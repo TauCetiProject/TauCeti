@@ -190,7 +190,7 @@ variable (R M K ι : Type*) [Ring R] [AddCommGroup M] [Module R M] [Field K] [To
 reflections of the standard Tits system of `GL_{d+1}(K)`, the generalized Steinberg
 representation `Sp_J(M)` is isomorphic to the hyperplane cocycles of degree `0`, both being `M`
 with the trivial action. -/
-theorem nonempty_equiv_hyperplaneCocycles_zero [Nontrivial Kˣ] (d : ℕ) :
+theorem nonempty_equiv_hyperplaneCocycles_zero (d : ℕ) :
     Nonempty (((glTitsSystem K d).generalizedSteinberg R M Set.univ).Equiv
       (hyperplaneCocycles R M K (Fin (d + 1)) 0).toRepresentation) :=
   ⟨((glTitsSystem K d).generalizedSteinbergUnivEquiv R M).trans

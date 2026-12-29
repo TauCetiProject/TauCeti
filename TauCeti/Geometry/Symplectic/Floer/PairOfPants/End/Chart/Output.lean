@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.RealChart
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
@@ -38,7 +39,9 @@ with the norm and signed longitudinal coordinate of the end chart `φ_∞`
   (`TauCeti.Floer.equivRealProdCLM_symm_positiveEndChart_inf_eq_sub`).
 * `TauCeti.Floer.positiveEndChart_inf_add_mem_thricePuncturedSphereReal`: beyond the height `0`,
   where `φ'_∞(ζ)` has norm at least `2`
-  (`TauCeti.Floer.two_le_norm_equivRealProdCLM_symm_positiveEndChart_inf`), the output end
+  (`TauCeti.Floer.two_le_norm_equivRealProdCLM_symm_positiveEndChart_inf`), so that it misses
+  the open disc `|c| < 2`
+  (`TauCeti.Floer.equivRealProdCLM_symm_positiveEndChart_inf_ne_of_norm_lt_two`), the output end
   translated by `c` with `|c| ≤ 1` stays in `S`. Conversely, for such `c` a
   point beyond the height `T + 1` of the output end recentred at `c` lies beyond the height `T ≥ 0`
   of the output end (`TauCeti.Floer.lt_fst_positiveEndCoord_inf_of_add_one_lt`), and beyond the
@@ -51,6 +54,9 @@ with the norm and signed longitudinal coordinate of the end chart `φ_∞`
   (`exists_lt_fst_positiveEndCoord_or_eq_positiveEndChart_inf_add_of_notMem_truncation`).
 * `TauCeti.Floer.eq_zero_and_fderiv_eq_zero_of_lt_fst_positiveEndCoord_inf_add`: a map vanishing on
   the output end recentred at `c` beyond some height vanishes there with its derivative.
+* `TauCeti.Floer.contDiff_uncurry_endStructure_of_eq_positiveEndChart_inf_add`: end structures
+  that agree, at one height of the output end recentred at `c`, with structures `Cⁿ` on a set
+  containing that circle are `Cⁿ`.
 * `TauCeti.Floer.smul_realChart_inv_endChart_inf`: the end chart `φ_∞` of the output end followed
   by the chart `y ↦ λ_R y⁻¹` at the pole, with `λ_R = 4 exp (2π (R + 3))`, is `φ'_∞` translated by
   `R + 3`.
@@ -219,6 +225,12 @@ theorem two_le_norm_equivRealProdCLM_symm_positiveEndChart_inf {ζ : ℝ × ℝ}
   have := add_one_le_exp (2 * π * ζ.1)
   nlinarith [pi_pos]
 
+/-- On the part `s ≥ 0` of the output end, the point `φ'_∞(ζ)` misses every point `c` of the open
+disc `|c| < 2`. -/
+theorem equivRealProdCLM_symm_positiveEndChart_inf_ne_of_norm_lt_two {c : ℂ} (hc : ‖c‖ < 2)
+    {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) : Complex.equivRealProdCLM.symm (positiveEndChart inf ζ) ≠ c :=
+  ne_of_apply_ne norm (hc.trans_le (two_le_norm_equivRealProdCLM_symm_positiveEndChart_inf hζ)).ne'
+
 /-- A point beyond the height `0` of the output end, translated by `c` with `|c| ≤ 1`, lies on
 the pair of pants `S`: the point `w = φ'_∞(ζ)` has `|w| > 2`, so `w + c` is neither `0` nor `1`. -/
 theorem positiveEndChart_inf_add_mem_thricePuncturedSphereReal {c : ℝ} (hc : |c| ≤ 1)
@@ -332,6 +344,25 @@ theorem eq_zero_and_fderiv_eq_zero_of_lt_fst_positiveEndCoord_inf_add {V : Type*
     (d := fun w ↦ d (w + (c, 0))) (q := inf) (fun w _ hw ↦ hd₀ w hw)
     (mem_thricePuncturedSphereReal_of_pos_fst_positiveEndCoord hz) hR
   exact ⟨h₀, by rwa [fderiv_comp_add_right] at h₁⟩
+
+/-- **End structures agreeing with regular ones along the recentred output end are as regular.**
+If the structures `J` are `Cⁿ` jointly in `(z, y)` on `U × V` and, at some height `s` of the output
+end recentred at `c`, the chart `t ↦ φ'_∞(s, t) + (c, 0)` lands in `U` and `J` there is the end
+structure `J_e(t)`, then `J_e` is `Cⁿ` jointly in `(t, y)`. This is the counterpart, for the output
+end recentred at `c` and structures regular on `U` only, of
+`TauCeti.Floer.PSSPlane.contDiff_uncurry_endStructure_of_eq`. -/
+theorem contDiff_uncurry_endStructure_of_eq_positiveEndChart_inf_add {V : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V}
+    {U : Set (ℝ × ℝ)} {c s : ℝ} {n : WithTop ℕ∞}
+    (hJ : ContDiffOn ℝ n (Function.uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (U ×ˢ univ))
+    (hU : ∀ t, positiveEndChart inf (s, t) + (c, 0) ∈ U)
+    (hJeq : ∀ t, J (positiveEndChart inf (s, t) + (c, 0)) = Je t) :
+    ContDiff ℝ n (Function.uncurry fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) :=
+  contDiff_uncurry_of_comp_eq hJ (((contDiff_positiveEndChart inf n).comp
+    (contDiff_const.prodMk contDiff_id)).add contDiff_const) hU
+    fun t ↦ congrArg (fun A y ↦ (A y).toLinearMap.toContinuousLinearMap) (hJeq t)
 
 /-- **The pole chart of the output plane at the long-neck end.** The end chart
 `φ_∞(z) = 2 exp (-2π z)` of the output end, followed by the chart `y ↦ λ_R y⁻¹` with

@@ -367,7 +367,7 @@ theorem isDiscriminatedBy_pi (ι : Type*) {A : Type*} [CommGroup A] [IsMulTorsio
     IsDiscriminatedBy (1 : Unit →* (ι → A)) (1 : Unit →* A) := by
   -- Every homomorphism from `A^ι` to `A` preserves the trivial coefficients.
   let ofHom (φ : (ι → A) →* A) : GHom (1 : Unit →* (ι → A)) (1 : Unit →* A) :=
-    ⟨φ, fun _ ↦ by simp only [MonoidHom.one_apply, OneHom.toFun_eq_coe, map_one]⟩
+    ⟨φ, fun _ ↦ by simp only [one_apply, OneHom.toFun_eq_coe, map_one]⟩
   refine IsSeparatedBy.isDiscriminatedBy_of_commGroup (fun g hg ↦ ?_) ⟨ofHom 1⟩
   -- Some coordinate of `g` is nontrivial, and the projection to it keeps `g`.
   obtain ⟨i, hi⟩ := Function.ne_iff.1 hg

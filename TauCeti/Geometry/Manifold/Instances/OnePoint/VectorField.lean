@@ -15,6 +15,10 @@ public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import Mathlib.RingTheory.Polynomial.Basic
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.Tangent.Basic
 public import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
+import TauCeti.Geometry.Manifold.Instances.OnePoint.Projectivization
+import TauCeti.Geometry.Manifold.Projectivization.VectorField
+import TauCeti.Geometry.Manifold.VectorField.GlobalGeneration
 
 /-!
 # Holomorphic vector fields on the Riemann sphere
@@ -39,12 +43,14 @@ entire.
 The holomorphic vector fields form the Lie algebra of `PSL₂(ℂ)`, and they are the kernel of the
 Cauchy–Riemann operator `∂bar` on `TS²`. Their real dimension `6`
 (`OnePoint.finrank_real_holomorphicVectorFields`) agrees with the value
-`n χ + 2 c₁ = 1 · 2 + 2 · 2` of the Riemann–Roch index formula. This file only computes the
-dimension of the kernel: identifying it with the index also needs the vanishing of the cokernel of
-`∂bar` and the evaluation `c₁(TS²)[S²] = 2`. The clutching form of that evaluation, the clutching
-number `2` of `TS²`, is `TauCeti.clutchingNumber_tangentSpace_riemannSphereSquare`; neither the
-vanishing of the cokernel nor the comparison of the clutching number with the `c₁` of the index
-formula is proved here.
+`n χ + 2 c₁ = 1 · 2 + 2 · 2` of the Riemann–Roch index formula. That this space is the kernel of the
+Sobolev realization of `∂bar`, whose cokernel vanishes, so that its dimension is the index, is
+`TauCeti.Geometry.Manifold.Instances.OnePoint.Tangent.CauchyRiemann`.
+
+The holomorphic vector fields take every value at every point, that is, the holomorphic tangent
+bundle is globally generated (`OnePoint.evalLinearMap_tangentSpace_surjective`). For a holomorphic
+curve `f` from a closed Riemann surface of genus zero into the sphere, this gives the surjectivity
+of the linearized Cauchy–Riemann operator `D_f`.
 
 ## Main declarations
 
@@ -56,6 +62,8 @@ formula is proved here.
   holomorphic vector fields and its isomorphism with `Polynomial.degreeLT ℂ 3`.
 * `OnePoint.finrank_holomorphicVectorFields` and `OnePoint.finrank_real_holomorphicVectorFields`:
   complex dimension `3` and real dimension `6`.
+* `OnePoint.evalLinearMap_tangentSpace_surjective`: the global `C^r` vector fields take every value
+  at every point, for every `r`, in particular the holomorphic ones (`r = ω`).
 
 ## References
 
@@ -69,7 +77,7 @@ public section
 
 open Bornology Bundle Filter Function Polynomial Set Topology
 
-open scoped Manifold
+open scoped ContDiff Manifold
 
 noncomputable section
 
@@ -279,5 +287,14 @@ theorem finrank_holomorphicVectorFields : Module.finrank ℂ holomorphicVectorFi
 the real dimension of `PSL₂(ℂ)`. -/
 theorem finrank_real_holomorphicVectorFields : Module.finrank ℝ holomorphicVectorFields = 6 := by
   rw [finrank_real_of_complex, finrank_holomorphicVectorFields]
+
+/-- **The tangent bundle of the Riemann sphere is globally generated**: at every point, the global
+`C^r` vector fields take every value, for every `r`. Here `C^r` is meant over `ℂ`, and for `r = ω`
+these are the holomorphic vector fields. -/
+theorem evalLinearMap_tangentSpace_surjective (r : ℕ∞ω) (x : OnePoint ℂ) :
+    Surjective (ContMDiffSection.evalLinearMap 𝓘(ℂ) ℂ r
+      (TangentSpace 𝓘(ℂ) : OnePoint ℂ → Type _) x) :=
+  (diffeomorphProjectivization ℂ ω).evalLinearMap_tangentSpace_surjective le_top
+    (Projectivization.evalLinearMap_tangentSpace_surjective r _)
 
 end OnePoint

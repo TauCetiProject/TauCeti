@@ -44,6 +44,8 @@ an open invariant subset. The free locus inherits the charts of the ambient mani
   discontinuous action by `C^n` maps on a `C^n` manifold is a `C^n` local diffeomorphism.
 * `TauCeti.isLocalDiffeomorph_addQuotientMk`: the same for additive actions, on Mathlib's
   additive orbit space `AddAction.orbitRel.Quotient`.
+* `TauCeti.mdifferentiable_quotientMk`, `TauCeti.mdifferentiable_addQuotientMk`: so the orbit
+  projection is differentiable for `n ≠ 0`, and holomorphic for complex manifolds.
 * `TauCeti.mfderiv_quotientMk_smul_apply`: the derivative of the orbit projection is invariant
   under the derivatives of the group elements.
 * `TauCeti.exists_trans_eq_of_mem_atlas_quotient`,
@@ -133,8 +135,8 @@ theorem contMDiff_chartedSpaceOfRightInverse [IsManifold I n M] (h : ContMDiffTr
 include hg in
 /-- A local inverse of a local homeomorphism satisfying `ContMDiffTransitions` is `C^n` on its
 source, for the charts the map pushes forward from a `C^n` manifold. -/
-private theorem contMDiffOn_localInverseAt [IsManifold I n M] (h : ContMDiffTransitions I n f)
-    (x : M) :
+private theorem contMDiffOn_localInverseAt_chartedSpaceOfRightInverse [IsManifold I n M]
+    (h : ContMDiffTransitions I n f) (x : M) :
     letI := hf.chartedSpaceOfRightInverse (H := H) hg
     ContMDiffOn I I n (hf.localInverseAt x) (hf.localInverseAt x).source := by
   let := hf.chartedSpaceOfRightInverse (H := H) hg
@@ -176,7 +178,7 @@ theorem isLocalDiffeomorph_chartedSpaceOfRightInverse [IsManifold I n M]
       open_source := L.open_target
       open_target := L.open_source
       contMDiffOn_toFun := (hf.contMDiff_chartedSpaceOfRightInverse hg h).contMDiffOn
-      contMDiffOn_invFun := hf.contMDiffOn_localInverseAt hg h x }
+      contMDiffOn_invFun := hf.contMDiffOn_localInverseAt_chartedSpaceOfRightInverse hg h x }
   exact Φ.isLocalDiffeomorphAt I I n hf.self_mem_localInverseAt_target
 
 end IsLocalHomeomorph
@@ -233,6 +235,14 @@ theorem isLocalDiffeomorph_quotientMk [IsManifold I n M] :
   (isQuotientCoveringMap_quotientMk_of_properlyDiscontinuousSMul (G := G) (E := M)).isCoveringMap
     |>.isLocalHomeomorph |>.isLocalDiffeomorph_chartedSpaceOfRightInverse
       Quotient.out_eq MulAction.contMDiffTransitions_quotientMk
+
+/-- The orbit projection of a free, properly discontinuous action by `C^n` maps on a `C^n` manifold
+is differentiable, for `n ≠ 0`. -/
+@[to_additive mdifferentiable_addQuotientMk /-- The orbit projection of a free, properly
+discontinuous additive action by `C^n` maps on a `C^n` manifold is differentiable, for `n ≠ 0`. -/]
+theorem mdifferentiable_quotientMk [IsManifold I n M] (hn : n ≠ 0) :
+    MDifferentiable I I (Quotient.mk (MulAction.orbitRel G M)) :=
+  (isLocalDiffeomorph_quotientMk (n := n)).mdifferentiable hn
 
 end Quotient
 

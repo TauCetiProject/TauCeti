@@ -10,7 +10,9 @@ public import Mathlib.MeasureTheory.Function.ConditionalLExpectation
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Measure.Count
 public import TauCeti.Algebra.BigOperators.Finset.Fiber.Average
+import Mathlib.MeasureTheory.Function.FactorsThrough
 import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
+import TauCeti.MeasureTheory.Integral.Bochner.Fintype
 import TauCeti.MeasureTheory.Integral.Bochner.PointwiseOperator
 import TauCeti.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.MeasureTheory.MeasurableSpace.Discrete
@@ -30,8 +32,8 @@ More generally, let `a` be a sub-σ-algebra containing finitely many disjoint ce
 that every set of `a` agrees almost everywhere with a union of cells, for instance the levels of
 a dyadic filtration (`TauCeti.DyadicLevel`). For a finite measure, the conditional expectation
 with respect to `a` is almost everywhere the function equal on each cell to the average over it.
-The σ-algebra `a` may contain further null sets, so it need not be the σ-algebra pulled back
-along the index of the cells.
+In particular it has a version with finitely many values. The σ-algebra `a` may contain further
+null sets, so it need not be the σ-algebra pulled back along the index of the cells.
 
 The same cell averages produce operator-measurable representatives of operator fields. Let
 `v : Ω → E →L[𝕜] Y` be an operator field whose orbits `ω ↦ v ω x` are almost everywhere strongly
@@ -56,9 +58,14 @@ scalar matrix.
 * `TauCeti.condLExp_comap_ae_eq_setLAverage`: for a countable partition into fibres of finite
   measure, the nonnegative conditional expectation of any `[0, ∞]`-valued function agrees almost
   everywhere with its average over the fibre of each point.
+* `TauCeti.integral_norm_condExp_comap_sub`: conditionally on a random variable `Y` with finitely
+  many values, the mean distance from `μ[f | Y]` to a constant `c` is
+  `∑ y, ‖∫ ω in Y ⁻¹' {y}, f ω ∂μ - μ.real (Y ⁻¹' {y}) • c‖`.
 * `TauCeti.condExp_ae_eq_sum_indicator_setAverage`: for a finite measure and cells generating
   `a` up to null sets, `μ[f | a]` is almost everywhere the sum over the cells of the indicator of
   the average of `f` over each cell.
+* `TauCeti.exists_finite_range_ae_eq_condExp`: in the same situation, `μ[f | a]` has an
+  `a`-strongly measurable version with finitely many values.
 * `TauCeti.exists_stronglyMeasurable_clm_ae_apply_eq`: for cells generating `a` up to null sets,
   an operator field with almost everywhere strongly `a`-measurable bounded orbits agrees orbitwise
   almost everywhere with the strongly `a`-measurable field of its cell averages.
@@ -151,6 +158,36 @@ theorem condLExp_comap_ae_eq_setLAverage (hm : MeasurableSpace.comap cell ⊤ �
 
 end CountablePartition
 
+section FinitePartition
+
+variable {Ω β E : Type*} {m₀ : MeasurableSpace Ω} {μ : Measure Ω} [IsFiniteMeasure μ]
+  [Fintype β] [MeasurableSpace β] [MeasurableSingletonClass β]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+
+/-- **The mean distance of a conditional expectation from a constant.** Let `Y` be a random
+variable with finitely many values. Given `Y`, the conditional expectation of an integrable `f` is
+constant on each event `Y = y`, so its mean distance from a constant `c` is a sum over the values
+of `Y`. With `f` the indicator of an event of probability `c`, this measures how far the event is
+from being independent of `Y`. -/
+theorem integral_norm_condExp_comap_sub {Y : Ω → β} (hY : Measurable Y) {f : Ω → E}
+    (hf : Integrable f μ) (c : E) :
+    ∫ ω, ‖μ[f | MeasurableSpace.comap Y inferInstance] ω - c‖ ∂μ =
+      ∑ y, ‖∫ ω in Y ⁻¹' {y}, f ω ∂μ - μ.real (Y ⁻¹' {y}) • c‖ := by
+  have hfib (y : β) : MeasurableSet (Y ⁻¹' {y}) := hY (measurableSet_singleton y)
+  -- The conditional expectation is a function `g` of `Y`.
+  obtain ⟨g, -, hg⟩ := (stronglyMeasurable_condExp (μ := μ) (f := f)
+    (m := MeasurableSpace.comap Y inferInstance)).exists_eq_measurable_comp
+  have hval (y : β) : ∫ ω in Y ⁻¹' {y}, f ω ∂μ = μ.real (Y ⁻¹' {y}) • g y := by
+    rw [← setIntegral_condExp hY.comap_le hf ⟨{y}, measurableSet_singleton y, rfl⟩, hg,
+      setIntegral_congr_fun (f := g ∘ Y) (g := fun _ ↦ g y) (hfib y) fun ω hω ↦ congrArg g hω,
+      setIntegral_const]
+  rw [hg]
+  refine (integral_comp_eq_sum_measureReal_preimage_singleton hY.aemeasurable
+    fun y ↦ ‖g y - c‖).trans (Finset.sum_congr rfl fun y _ ↦ ?_)
+  rw [hval, ← smul_sub, norm_smul, Real.norm_of_nonneg measureReal_nonneg, smul_eq_mul]
+
+end FinitePartition
+
 section AePartition
 
 open Function Set
@@ -187,6 +224,30 @@ theorem condExp_ae_eq_sum_indicator_setAverage [Fintype ι] [IsFiniteMeasure μ]
     simp
   rw [hsplit g hg, hsplit f hf]
   exact Finset.sum_congr rfl fun i _ ↦ hcell i
+
+/-- In the situation of `TauCeti.condExp_ae_eq_sum_indicator_setAverage`, the conditional
+expectation of any function has an `a`-strongly measurable version with finitely many values. -/
+theorem exists_finite_range_ae_eq_condExp [Finite ι] [IsFiniteMeasure μ] (ha : a ≤ m)
+    (hD : ∀ i, MeasurableSet[a] (D i)) (hdisj : Pairwise (Disjoint on D))
+    (hae : ∀ A, MeasurableSet[a] A → ∃ I : Set ι, A =ᵐ[μ] ⋃ i ∈ I, D i) (f : Ω → E) :
+    ∃ g : Ω → E, StronglyMeasurable[a] g ∧ (range g).Finite ∧ g =ᵐ[μ] μ[f | a] := by
+  classical
+  have := Fintype.ofFinite ι
+  by_cases hf : Integrable f μ
+  swap
+  · exact ⟨0, stronglyMeasurable_zero, finite_range_const, by rw [condExp_of_not_integrable hf]⟩
+  refine ⟨_, Finset.stronglyMeasurable_fun_sum (m := a) _
+      fun i _ ↦ stronglyMeasurable_const.indicator (hD i),
+    ((finite_range fun i ↦ ⨍ x in D i, f x ∂μ).insert 0).subset ?_,
+    (condExp_ae_eq_sum_indicator_setAverage ha hD hdisj hae hf).symm⟩
+  -- Each value is the average over the cell of the point, or zero off the cells.
+  rintro _ ⟨ω, rfl⟩
+  by_cases hω : ∃ i, ω ∈ D i
+  · obtain ⟨i, hi⟩ := hω
+    exact mem_insert_of_mem _ ⟨i, (Finset.sum_indicator_apply_of_mem (hdisj.set_pairwise _)
+      (Finset.mem_univ i) hi fun j _ ↦ ⨍ x in D j, f x ∂μ).symm⟩
+  · exact mem_insert_iff.2 (Or.inl (Finset.sum_eq_zero fun j _ ↦
+      indicator_of_notMem (fun hj ↦ hω ⟨j, hj⟩) _))
 
 end AePartition
 

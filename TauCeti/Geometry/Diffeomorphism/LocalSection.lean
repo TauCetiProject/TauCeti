@@ -8,7 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import TauCeti.Geometry.Diffeomorphism.Action
 public import TauCeti.Geometry.Diffeomorphism.Inversion
-public import TauCeti.Topology.Algebra.GroupAction.OrbitTrivialization
+public import TauCeti.Topology.Algebra.GroupAction.Orbit.Trivialization
 import TauCeti.Geometry.Manifold.Diffeomorph.PointMotion
 
 /-!

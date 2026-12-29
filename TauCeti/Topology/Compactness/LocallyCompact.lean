@@ -20,7 +20,9 @@ import Mathlib.Topology.Separation.Hausdorff
 # Local compactness from local data, and lifting compact sets along open maps
 
 A space in which every point has a locally compact neighbourhood is locally compact
-(`TauCeti.locallyCompactSpace_of_forall_exists_mem_nhds`).
+(`TauCeti.locallyCompactSpace_of_forall_exists_mem_nhds`). A space admitting a continuous
+retraction (left inverse) from a locally compact space is locally compact
+(`TauCeti.locallyCompactSpace_of_leftInverse`).
 
 In a locally compact subspace `S`, every neighbourhood within `S` of a compact set contains a
 compact one (`TauCeti.exists_mem_nhdsSetWithin_isCompact_subset`), and the tube lemma
@@ -29,10 +31,10 @@ compact one (`TauCeti.exists_mem_nhdsSetWithin_isCompact_subset`), and the tube 
 
 In a locally compact, second-countable space there is a countable family of compact sets such that
 every compact set `C` and every open set `W ⊇ C` have a member `K` of the family with
-`C ⊆ K ⊆ W` (`TauCeti.exists_countable_compact_between`; compare Mathlib's single-set
-`exists_compact_between`, which also gives `C ⊆ interior K`). This is what makes hyperspace
-topologies defined through compact sets, such as the Fell topology on the closed sets, second
-countable. No separation axiom is needed.
+`C ⊆ interior K` and `K ⊆ W` (`TauCeti.exists_countable_compact_between`; compare Mathlib's
+single-set `exists_compact_between`). This is what makes hyperspace topologies defined through
+compact sets, such as the Fell topology on the closed sets, second countable. No separation axiom
+is needed.
 
 On an open subset of a locally compact space, functions eventually bounded above on every compact
 subset are eventually bounded above near each point
@@ -87,6 +89,17 @@ theorem locallyCompactSpace_of_forall_exists_mem_nhds {X : Type*} [TopologicalSp
   exact ⟨(↑) '' K, Filter.image_mem_map hKx, image_subset_iff.mpr hKW,
     hKc.image continuous_subtypeVal⟩
 
+/-- A space with a continuous left-inverse retraction from a locally compact space is locally
+compact. -/
+theorem locallyCompactSpace_of_leftInverse {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    [LocallyCompactSpace Y] {f : X → Y} {r : Y → X} (hf : Continuous f) (hr : Continuous r)
+    (h : Function.LeftInverse r f) : LocallyCompactSpace X := by
+  refine ⟨fun x n hn ↦ ?_⟩
+  obtain ⟨K, hK_nhds, hKn, hK_comp⟩ := local_compact_nhds
+    ((hr.continuousAt (x := f x)).preimage_mem_nhds (by simpa [h x] using hn))
+  exact ⟨r '' K, Filter.mem_of_superset (hf.continuousAt.preimage_mem_nhds hK_nhds)
+    fun y hy ↦ ⟨f y, hy, h y⟩, image_subset_iff.mpr hKn, hK_comp.image hr⟩
+
 /-- **Compact neighbourhoods in a locally compact subspace.** If `S` is locally compact, every
 neighbourhood `u` within `S` of a compact set `K ⊆ S` contains a compact neighbourhood `L ⊆ S` of
 `K` within `S`. This is `exists_compact_between` in the subspace `S`, read in `X`. -/
@@ -106,11 +119,12 @@ theorem exists_mem_nhdsSetWithin_isCompact_subset {X : Type*} [TopologicalSpace 
 
 /-- **A countable family of compact sets between compact and open sets.** In a locally compact,
 second-countable space there is a countable family of compact sets such that every compact set
-`C` and every open set `W` containing it have a member `K` of the family with `C ⊆ K ⊆ W`. -/
+`C` and every open set `W` containing it have a member `K` of the family with `C ⊆ interior K` and
+`K ⊆ W`. -/
 theorem exists_countable_compact_between (X : Type*) [TopologicalSpace X] [LocallyCompactSpace X]
     [SecondCountableTopology X] :
     ∃ 𝒦 : Set (Set X), 𝒦.Countable ∧ (∀ K ∈ 𝒦, IsCompact K) ∧
-      ∀ C W, IsCompact C → IsOpen W → C ⊆ W → ∃ K ∈ 𝒦, C ⊆ K ∧ K ⊆ W := by
+      ∀ C W, IsCompact C → IsOpen W → C ⊆ W → ∃ K ∈ 𝒦, C ⊆ interior K ∧ K ⊆ W := by
   classical
   obtain ⟨B, hBc, -, hB⟩ := TopologicalSpace.exists_countable_basis X
   have := hBc.to_subtype
@@ -136,7 +150,9 @@ theorem exists_countable_compact_between (X : Type*) [TopologicalSpace X] [Local
     fun x hx ↦ (hB.isOpen (p x hx).1.property).mem_nhds (hxp x hx)
   refine ⟨_, ⟨t.image fun x : C ↦ p x x.property, rfl⟩, fun y hy ↦ ?_, iUnion₂_subset fun q hq ↦ ?_⟩
   · obtain ⟨x, hxt, hyx⟩ := mem_iUnion₂.1 (ht hy)
-    exact mem_biUnion (Finset.mem_image_of_mem _ hxt) ((hKP _ (hpK x x.property)).2.1 hyx)
+    exact interior_mono (subset_biUnion_of_mem (Finset.mem_image_of_mem _ hxt))
+      ((hB.isOpen (p x x.property).1.property).subset_interior_iff.2
+        (hKP _ (hpK x x.property)).2.1 hyx)
   · obtain ⟨x, -, rfl⟩ := Finset.mem_image.1 hq
     exact (hKP _ (hpK x x.property)).2.2.trans (hpW x x.property)
 

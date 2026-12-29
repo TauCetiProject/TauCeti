@@ -119,6 +119,12 @@ lemma div_pow (r : W.functionFieldˣ) (n : ℕ) : div (r ^ n) = n • div r := b
   | zero => simp
   | succ n ih => rw [pow_succ, div_mul, ih, succ_nsmul]
 
+/-- `div(rⁿ) = n div r`, for an integer `n`. -/
+@[simp]
+lemma div_zpow (r : W.functionFieldˣ) (n : ℤ) : div (r ^ n) = n • div r := by
+  ext x
+  simp [Scheme.ord_zpow]
+
 open CategoryTheory in
 /-- The pushforward of the principal cycle of `r` along an isomorphism `f : W ⟶ X` of locally
 Noetherian integral schemes is the principal cycle of the transported rational function
@@ -130,7 +136,7 @@ lemma map_height_div_of_isIso {X : Scheme.{u}} [IsIntegral X] [IsLocallyNoetheri
   ext x
   obtain ⟨w, rfl⟩ := f.surjective x
   rw [AlgebraicCycle.map_height_apply_of_isClosedImmersion, div_apply, div_apply, Units.coe_map]
-  refine Eq.trans ?_ (Scheme.ord_functionFieldMap (inv f) _ _).symm
+  refine Eq.trans ?_ ((inv f).ord_functionFieldMap_of_isIso_stalkMap _).symm
   exact congrArg _ (Scheme.hom_inv_apply (asIso f) w).symm
 
 /-- On a Noetherian integral scheme, the principal cycle of a rational function is the principal

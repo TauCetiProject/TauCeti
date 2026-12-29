@@ -15,7 +15,7 @@ import TauCeti.Analysis.Calculus.Bilinear
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Topology.MetricSpace.HausdorffDimension
 import TauCeti.Geometry.Euclidean.Angle.Unoriented.CrossProduct
-import TauCeti.Geometry.Manifold.Instances.Sphere
+import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 import TauCeti.Analysis.Normed.Module.Ball.LinearIsometry
 import TauCeti.Geometry.Manifold.TubularNeighborhood.Euclidean
 import TauCeti.Topology.Homeomorph.SetCongr
@@ -54,6 +54,8 @@ lets the orientation of a solid torus neighbourhood be read off its derivative a
   the loop `f`.
 * `TauCeti.SolidTorus.boundaryInclusion`: the inclusion of the boundary torus `S¹ × S¹` into the
   solid torus.
+* `TauCeti.SolidTorus.boundaryHomeomorph`: the parametrization `S¹ × S¹ ≃ₜ ∂V` of the boundary
+  torus of the solid torus `V = D² × S¹`.
 * `TauCeti.SolidTorus.twist`: the meridian-disc twist `(w, z) ↦ (w zⁿ, z)`.
 * `TauCeti.SolidTorus.coreReading Φ`: a map `Φ` from the solid torus read near the core point
   `(0, 1)` as `(u, t) ↦ Φ (u, exp (t i))` on `ℂ × ℝ`.
@@ -63,6 +65,9 @@ lets the orientation of a solid torus neighbourhood be read off its derivative a
 
 * `TauCeti.SolidTorus.extendsDisjointOpens_boundaryInclusion`: the inclusion of the boundary torus
   into the solid torus extends disjoint open sets, through open collars.
+* `TauCeti.SolidTorus.preimage_twist_range_boundaryInclusion`,
+  `TauCeti.SolidTorus.preimage_conjDisc_range_boundaryInclusion`: the twist and the reflection
+  preserve the boundary torus.
 * `TauCeti.IsSolidTorusNeighborhood.frontier_image`: the frontier of the image of the open solid
   torus, which is also the frontier of the knot exterior, is the image of the boundary torus
   when the ambient space is Hausdorff.
@@ -123,6 +128,17 @@ theorem SolidTorus.boundaryInclusion_snd (q : Circle × Circle) :
 theorem SolidTorus.isEmbedding_boundaryInclusion : IsEmbedding SolidTorus.boundaryInclusion :=
   (IsEmbedding.subtypeVal.codRestrict (closedBall (0 : ℂ) 1)
     fun z : Circle => mem_closedBall_zero_iff.mpr (Circle.norm_coe z).le).prodMap IsEmbedding.id
+
+/-- The parametrization `S¹ × S¹ ≃ₜ ∂V` of the boundary torus `∂V = ∂D² × S¹` of the solid torus
+`V = D² × S¹` by `TauCeti.SolidTorus.boundaryInclusion`. -/
+noncomputable def SolidTorus.boundaryHomeomorph : Circle × Circle ≃ₜ range boundaryInclusion :=
+  isEmbedding_boundaryInclusion.toHomeomorph
+
+/-- The parametrization of the boundary torus is `TauCeti.SolidTorus.boundaryInclusion`. -/
+@[simp]
+theorem SolidTorus.coe_boundaryHomeomorph_apply (x : Circle × Circle) :
+    (boundaryHomeomorph x : SolidTorus) = boundaryInclusion x :=
+  isEmbedding_boundaryInclusion.toHomeomorph_apply_coe x
 
 /-- The inclusion `S¹ × S¹ → D² × S¹` of the boundary torus
 (`TauCeti.SolidTorus.boundaryInclusion`), bundled as a continuous map. -/
@@ -218,6 +234,13 @@ theorem SolidTorus.twist_symm (n : ℤ) : (twist n).symm = twist (-n) := by
 theorem SolidTorus.twist_boundaryInclusion (n : ℤ) (q : Circle × Circle) :
     twist n (boundaryInclusion q) = boundaryInclusion (q.1 * q.2 ^ n, q.2) := by
   exact Prod.ext (Subtype.ext (by simp [boundaryInclusion])) rfl
+
+/-- The twist `(w, z) ↦ (w zⁿ, z)` preserves the boundary torus. -/
+@[simp]
+theorem SolidTorus.preimage_twist_range_boundaryInclusion (n : ℤ) :
+    twist n ⁻¹' range boundaryInclusion = range boundaryInclusion := by
+  ext x
+  simp [range_boundaryInclusion]
 
 /-- The open solid torus is dense in the closed solid torus. -/
 theorem SolidTorus.closure_setOf_norm_lt_one :
@@ -442,6 +465,13 @@ theorem conjDisc_conjDisc (p : SolidTorus) : conjDisc (conjDisc p) = p :=
 @[simp]
 theorem conjDisc_zero (z : Circle) : conjDisc (0, z) = (0, z) :=
   Prod.ext (Subtype.ext (by simp)) (by simp)
+
+/-- The reflection `(u, w) ↦ (conj u, w)` preserves the boundary torus. -/
+@[simp]
+theorem preimage_conjDisc_range_boundaryInclusion :
+    conjDisc ⁻¹' range boundaryInclusion = range boundaryInclusion := by
+  ext x
+  simp [range_boundaryInclusion]
 
 end SolidTorus
 

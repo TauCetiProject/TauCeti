@@ -125,6 +125,8 @@ symplectic form), the `Ω`-component integrates to zero over the manifold
 
 * `TauCeti.SeibergWitten.norm_roughLaplacian_add_smul_add_smul_le_of_diracOperator_eq_zero`:
   Taubes's vector equation at a point, as a bound on `∇'*∇'χ + (r / 4) (|χ|² - 1) χ + (r / 2) β`.
+* `TauCeti.SeibergWitten.forall_norm_roughLaplacian_add_smul_add_smul_le`: the same bound at
+  every point, for a solution read in Clifford frames.
 * `TauCeti.SeibergWitten.norm_sq_le_one_add_div_of_diracOperator_eq_zero`: `|χ|² ≤ 1 + O(r⁻¹)`,
   and so `|χ|² ≤ 2` and `|P χ|² ≤ 2` once `r ≥ C² + 8 C`
   (`TauCeti.SeibergWitten.norm_sq_le_two_of_diracOperator_eq_zero`,
@@ -334,7 +336,7 @@ theorem nonneg_of_two_mul_finrank_mul_add_add_le (x : M) {C : ℝ}
 omit [IsContMDiffRiemannianBundle I ∞ F V] hcov hP hPadj hPP hPJ hP₁ hP₂ in
 /-- **The vector equation everywhere.** Under the hypotheses of this section,
 `|∇'*∇'χ + (r / 4) (|χ|² - 1) χ + (r / 2) (χ - P χ)| ≤ (K + (√2 / 2) K_η) |χ|` at every point. -/
-private theorem forall_norm_roughLaplacian_add_smul_add_smul_le :
+theorem forall_norm_roughLaplacian_add_smul_add_smul_le :
     haveI := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
       (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
     ∀ y, ‖(cov.addOneForm (smulRightOneForm θ J)).roughLaplacian (leviCivitaConnection I M) σ y +
@@ -382,9 +384,9 @@ private theorem projected_inequalities_innerCovariantDerivative {C : ℝ}
   -- The twisted connection is metric, and it differentiates `P` as the reference connection does.
   have hcov' : cov'.IsMetricCompatible :=
     hcov.addOneForm_smulRightOneForm θ fun y ↦
-      inner_apply_eq_neg_inner_apply_of_isometry (κ y) (hκJ y)
+      inner_apply_eq_neg_inner_apply_of_isometry (κ y).toLinearIsometry (hκJ y)
   have hP₁' (y : M) : ‖cov'.hom cov' P y‖ ≤ c₁ := by
-    rw [hom_addOneForm_smulRightOneForm cov θ J ((hP y).mdifferentiableAt (by simp)) (hPJ y)]
+    rw [hom_addOneForm_smulRightOneForm_apply cov θ J ((hP y).mdifferentiableAt (by simp)) (hPJ y)]
     exact hP₁ y
   have hP₂' (y : M) : ‖(cov'.hom cov').roughLaplacian LC P y‖ ≤ c₂ := by
     rw [roughLaplacian_hom_addOneForm_smulRightOneForm cov LC θ hJs hJp hP hPJ]
@@ -713,7 +715,7 @@ theorem sqrt_integral_norm_sq_add_sqrt_mul_sqrt_integral_norm_sq_le_of_diracOper
             (fun z ↦ P z (σ z)) (fun z ↦ P z (σ z)) x ∂riemannianVolume I M) +
           √(2 * riemannianTotalVolume I M)) := by
   rcases isEmpty_or_nonempty M with hM | ⟨⟨x⟩⟩
-  · simp [integral_of_isEmpty, riemannianTotalVolume_def, Set.univ_eq_empty_iff.2 hM]
+  · simp [integral_of_isEmpty]
   obtain ⟨hC0, -⟩ := projected_inequalities o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd
     hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC x
   have hCr : 8 * C ≤ r := by nlinarith [sq_nonneg C]

@@ -19,18 +19,18 @@ import TauCeti.Analysis.Pseudodifferential.OutputSupport.Basic
 The composition symbol `a # b` of `TauCeti.Symbol.sharp` is built from the Fourier transforms of
 the position slices of `b`, so it needs `b` to have compact spatial support. This file removes that
 condition when the left factor is properly supported: let `a` be a symbol of order `m'` of
-propagation at most `ε` (`TauCeti.Symbol.HasPropagationLE`), so that `Op(a) w (x)` only depends on
-`w` on the ball of radius `ε` about `x`, and let `b` be any symbol of order `m`, with no condition
-on its spatial support. Then `Op(a) ∘ Op(b)` is the quantization of a symbol of order `m' + m`,
-`a.properSharp ha b`, which is computed near every position by the composition symbol of a
-localization of `b`:
+propagation at most `ε` (`TauCeti.Symbol.HasNearDiagonalKernel`), so that `Op(a) w (x)` only
+depends on `w` on the ball of radius `ε` about `x`, and let `b` be any symbol of order `m`, with no
+condition on its spatial support. Then `Op(a) ∘ Op(b)` is the quantization of a symbol of order
+`m' + m`, `a.properSharp ha b`, which is computed near every position by the composition symbol of
+a localization of `b`:
 
 `(a.properSharp ha b)(x, ξ) = (a # b')(x, ξ)`
 
 for every symbol `b'` with compact spatial support that agrees with `b` on the ball of radius `ε`
 about `x` (`TauCeti.Symbol.coefficient_properSharp_eq_sharp`), for instance `ψ(y) b(y, ξ)` for a
 cutoff `ψ` equal to `1` on that ball. This value does not depend on `b'`
-(`TauCeti.Symbol.HasPropagationLE.coefficient_sharp_congr`): `Op(a # b') u (x)` only involves
+(`TauCeti.Symbol.HasNearDiagonalKernel.coefficient_sharp_congr`): `Op(a # b') u (x)` only involves
 `Op(b') u` near `x`, where it equals `Op(b) u`.
 
 ## Main results
@@ -44,7 +44,7 @@ cutoff `ψ` equal to `1` on that ball. This value does not depend on `b'`
   `Op(a.properSharp ha b) u = Op(a) (Op(b) u)` whenever `Op(b) u` has compact support
   (`TauCeti.Symbol.quantizeSchwartzValue_properSharp_of_hasCompactSupport`), for instance when `u`
   has compact support and `b` has finite propagation.
-* `TauCeti.Symbol.HasPropagationLE.properSharp`: if `b` has propagation at most `ε'`, then the
+* `TauCeti.Symbol.HasNearDiagonalKernel.properSharp`: if `b` has propagation at most `ε'`, then the
   composition has propagation at most `ε + ε'`, so properly supported operators compose to
   properly supported operators.
 * `TauCeti.Symbol.isAsymptoticSum_properSharp`: the **composition expansion**
@@ -61,14 +61,14 @@ cutoff `ψ` equal to `1` on that ball. This value does not depend on `b'`
   `TauCeti.ClassicalSymbol.sharp` when `b` has compact spatial support
   (`TauCeti.ClassicalSymbol.properSharp_eq_sharp`), and is elliptic when `a` and `b` are
   (`TauCeti.ClassicalSymbol.IsElliptic.properSharp`).
-* `TauCeti.ClassicalSymbol.exists_isSmoothing_sub_and_hasPropagationLE`: every classical symbol is,
-  up to a smoothing symbol, a classical symbol of finite propagation with the same homogeneous
-  terms.
+* `TauCeti.ClassicalSymbol.exists_isSmoothing_sub_and_hasNearDiagonalKernel`: every classical
+  symbol is, up to a smoothing symbol, a classical symbol of finite propagation with the same
+  homogeneous terms.
 
-Together with `TauCeti.Symbol.exists_isSmoothing_sub_and_hasPropagationLE`, which replaces every
-symbol by one of finite propagation up to a smoothing symbol, this gives the composition calculus
-of properly supported operators without any compact support condition on the symbols, both for
-general symbols and within the classical symbols.
+Together with `TauCeti.Symbol.exists_isSmoothing_sub_and_hasNearDiagonalKernel`, which replaces
+every symbol by one of finite propagation up to a smoothing symbol, this gives the composition
+calculus of properly supported operators without any compact support condition on the symbols, both
+for general symbols and within the classical symbols.
 
 ## Implementation notes
 
@@ -152,7 +152,7 @@ variable [CompleteSpace V] [CompleteSpace W] [CompleteSpace U] {a : Symbol n W U
 /-- **Locality of the composition symbol.** If `a` has propagation at most `ε`, the composition
 symbol `a # b` at the position `x` only depends on the right factor `b` on the ball of radius `ε`
 about `x`. -/
-theorem HasPropagationLE.coefficient_sharp_congr (ha : a.HasPropagationLE ε)
+theorem HasNearDiagonalKernel.coefficient_sharp_congr (ha : a.HasNearDiagonalKernel ε)
     {b : Symbol n V W m} {b' : Symbol n V W μ} (hb : b.HasCompactSpatialSupport)
     (hb' : b'.HasCompactSpatialSupport) {x : CoordinateSpace n}
     (h : ∀ y ∈ ball x ε, ∀ ξ, b.coefficient (y, ξ) = b'.coefficient (y, ξ))
@@ -176,7 +176,7 @@ theorem HasPropagationLE.coefficient_sharp_congr (ha : a.HasPropagationLE ε)
 (`TauCeti.Symbol.quantizeSchwartzValue_properSharp`). At every position `x` it is the composition
 symbol `a # b'` of any localization `b'` of `b` that agrees with `b` on the ball of radius `ε`
 about `x` (`TauCeti.Symbol.coefficient_properSharp_eq_sharp`). -/
-def properSharp (a : Symbol n W U m') (ha : a.HasPropagationLE ε) (b : Symbol n V W m) :
+def properSharp (a : Symbol n W U m') (ha : a.HasNearDiagonalKernel ε) (b : Symbol n V W m) :
     Symbol n V U (m' + m) :=
   ofEventuallyEq
     (fun p ↦ (a.sharp (localize ε p.1 b) (hasCompactSpatialSupport_localize ε p.1 b)).coefficient p)
@@ -185,7 +185,7 @@ def properSharp (a : Symbol n W U m') (ha : a.HasPropagationLE ε) (b : Symbol n
       refine ha.coefficient_sharp_congr _ _ (fun z hz ξ ↦ ?_) η
       rw [coefficient_localize_add_one hy hz, coefficient_localize_of_mem_ball hz]⟩
 
-variable (ha : a.HasPropagationLE ε)
+variable (ha : a.HasNearDiagonalKernel ε)
 include ha
 
 /-- **The composition symbol is computed by localizations.** At the position `x`, the
@@ -201,7 +201,7 @@ theorem coefficient_properSharp_eq_sharp {b : Symbol n V W m} {b' : Symbol n V W
   rw [h y hy, coefficient_localize_of_mem_ball hy]
 
 /-- The composition symbol does not depend on the propagation bound of `a` used to build it. -/
-theorem properSharp_congr {ε' : ℝ} (ha' : a.HasPropagationLE ε') {b : Symbol n V W m} :
+theorem properSharp_congr {ε' : ℝ} (ha' : a.HasNearDiagonalKernel ε') {b : Symbol n V W m} :
     a.properSharp ha b = a.properSharp ha' b :=
   Symbol.ext <| funext fun ⟨x, ξ⟩ ↦ by
     have hb := hasCompactSpatialSupport_localize (max ε ε') x b
@@ -232,7 +232,7 @@ theorem quantizeSchwartzValue_properSharp (b : Symbol n V W m) (u : 𝓢(Coordin
 
 /-- **Composition of quantizations.** If `Op(b) u` has compact support, for instance when `u` has
 compact support and `b` has finite propagation
-(`TauCeti.Symbol.HasPropagationLE.hasCompactSupport_quantizeSchwartzValue`), then
+(`TauCeti.Symbol.HasNearDiagonalKernel.hasCompactSupport_quantizeSchwartzValue`), then
 `Op(a.properSharp ha b) u = Op(a) (Op(b) u)`. -/
 theorem quantizeSchwartzValue_properSharp_of_hasCompactSupport (b : Symbol n V W m)
     {u : 𝓢(CoordinateSpace n, V)} (hu : HasCompactSupport (quantizeSchwartzValue b.coefficient u))
@@ -245,11 +245,12 @@ theorem quantizeSchwartzValue_properSharp_of_hasCompactSupport (b : Symbol n V W
 /-- **Properly supported operators compose to properly supported operators.** If `a` has
 propagation at most `ε` and `b` has propagation at most `ε'`, then their composition has
 propagation at most `ε + ε'`. -/
-theorem HasPropagationLE.properSharp {b : Symbol n V W m} {ε' : ℝ} (hb : b.HasPropagationLE ε') :
-    (a.properSharp ha b).HasPropagationLE (ε + ε') := hasPropagationLE_iff.2 fun u x hu ↦ by
+theorem HasNearDiagonalKernel.properSharp {b : Symbol n V W m} {ε' : ℝ}
+    (hb : b.HasNearDiagonalKernel ε') : (a.properSharp ha b).HasNearDiagonalKernel (ε + ε') :=
+  hasNearDiagonalKernel_iff.2 fun u x hu ↦ by
   rw [quantizeSchwartzValue_properSharp ha b u (w := 0) fun y hy ↦ ?_,
     quantizeSchwartzValue_zero_right]
-  refine (hasPropagationLE_iff.1 hb u y fun z hz ↦ hu z (ball_subset_ball' ?_ hz)).symm
+  refine (hasNearDiagonalKernel_iff.1 hb u y fun z hz ↦ hu z (ball_subset_ball' ?_ hz)).symm
   linarith [mem_ball.1 hy]
 
 /-- If `a` also has compact spatial support, then so does the composition symbol. -/
@@ -348,8 +349,8 @@ theorem properSharp_sub (b₁ b₂ : Symbol n V W m) :
   rw [sub_eq_add_neg, properSharp_add, properSharp_neg, ← sub_eq_add_neg]
 
 omit ha in
-theorem add_properSharp {a₁ a₂ : Symbol n W U m'} (ha₁ : a₁.HasPropagationLE ε)
-    (ha₂ : a₂.HasPropagationLE ε) (b : Symbol n V W m) :
+theorem add_properSharp {a₁ a₂ : Symbol n W U m'} (ha₁ : a₁.HasNearDiagonalKernel ε)
+    (ha₂ : a₂.HasNearDiagonalKernel ε) (b : Symbol n V W m) :
     (a₁ + a₂).properSharp (ha₁.add ha₂) b = a₁.properSharp ha₁ b + a₂.properSharp ha₂ b := by
   ext1
   funext ⟨x, ξ⟩
@@ -365,8 +366,8 @@ theorem smul_properSharp (c : ℂ) (b : Symbol n V W m) :
 omit ha in
 @[simp]
 theorem zero_properSharp (b : Symbol n V W m) :
-    (0 : Symbol n W U m').properSharp (hasPropagationLE_zero ε) b = 0 := by
-  simpa using smul_properSharp (hasPropagationLE_zero ε) (0 : ℂ) b
+    (0 : Symbol n W U m').properSharp (hasNearDiagonalKernel_zero ε) b = 0 := by
+  simpa using smul_properSharp (hasNearDiagonalKernel_zero ε) (0 : ℂ) b
 
 @[simp]
 theorem neg_properSharp (b : Symbol n V W m) :
@@ -374,8 +375,8 @@ theorem neg_properSharp (b : Symbol n V W m) :
   simpa using smul_properSharp ha (-1 : ℂ) b
 
 omit ha in
-theorem sub_properSharp {a₁ a₂ : Symbol n W U m'} (ha₁ : a₁.HasPropagationLE ε)
-    (ha₂ : a₂.HasPropagationLE ε) (b : Symbol n V W m) :
+theorem sub_properSharp {a₁ a₂ : Symbol n W U m'} (ha₁ : a₁.HasNearDiagonalKernel ε)
+    (ha₂ : a₂.HasNearDiagonalKernel ε) (b : Symbol n V W m) :
     (a₁ - a₂).properSharp (ha₁.sub ha₂) b = a₁.properSharp ha₁ b - a₂.properSharp ha₂ b := by
   simpa [sub_eq_add_neg, neg_properSharp ha₂] using add_properSharp ha₁ ha₂.neg b
 
@@ -394,11 +395,11 @@ variable {n : ℕ} {m m' ε : ℝ} {V W U : Type*} [NormedAddCommGroup V] [Norme
 operator**, within the classical symbols. For every `ε > 0`, every classical symbol `b` differs by a
 smoothing symbol from a classical symbol `c` of propagation at most `ε`. The two have the same
 homogeneous terms (`TauCeti.ClassicalSymbol.isSmoothing_toSymbol_sub_iff`). -/
-theorem exists_isSmoothing_sub_and_hasPropagationLE [CompleteSpace V] [CompleteSpace W]
+theorem exists_isSmoothing_sub_and_hasNearDiagonalKernel [CompleteSpace V] [CompleteSpace W]
     (b : ClassicalSymbol n V W m) (hε : 0 < ε) :
     ∃ c : ClassicalSymbol n V W m,
-      (c - b).toSymbol.IsSmoothing ∧ c.toSymbol.HasPropagationLE ε := by
-  obtain ⟨c, hc, hcε⟩ := b.toSymbol.exists_isSmoothing_sub_and_hasPropagationLE hε
+      (c - b).toSymbol.IsSmoothing ∧ c.toSymbol.HasNearDiagonalKernel ε := by
+  obtain ⟨c, hc, hcε⟩ := b.toSymbol.exists_isSmoothing_sub_and_hasNearDiagonalKernel hε
   refine ⟨b + ofIsSmoothing _ hc, ?_, ?_⟩
   · simpa [toSymbol_sub, toSymbol_add] using hc
   · simpa [toSymbol_add] using hcε
@@ -412,14 +413,14 @@ order `m`, with no condition on the spatial support of `b`, the composition symb
 (`TauCeti.Symbol.quantizeSchwartzValue_properSharp`), is a classical symbol of order `m' + m`. As
 for `TauCeti.ClassicalSymbol.sharp`, its homogeneous terms are the formal composition
 `sharpTerms a.term b.term` of the expansions of `a` and `b`. -/
-def properSharp (a : ClassicalSymbol n W U m') (ha : a.toSymbol.HasPropagationLE ε)
+def properSharp (a : ClassicalSymbol n W U m') (ha : a.toSymbol.HasNearDiagonalKernel ε)
     (b : ClassicalSymbol n V W m) : ClassicalSymbol n V U (m' + m) where
   toSymbol := a.toSymbol.properSharp ha b.toSymbol
   term := sharpTerms a.term b.term
   exists_remainder' := ⟨default, exists_remainder_sharpTerms_of_isAsymptoticSum a b
     (Symbol.isAsymptoticSum_properSharp ha b.toSymbol) default⟩
 
-variable (a : ClassicalSymbol n W U m') (ha : a.toSymbol.HasPropagationLE ε)
+variable (a : ClassicalSymbol n W U m') (ha : a.toSymbol.HasNearDiagonalKernel ε)
   (b : ClassicalSymbol n V W m)
 
 @[simp]
@@ -456,7 +457,7 @@ theorem properSharp_eq_sharp (hb : b.toSymbol.HasCompactSpatialSupport) :
   ext (by rw [toSymbol_properSharp, toSymbol_sharp, Symbol.properSharp_eq_sharp ha hb])
 
 /-- The composition does not depend on the propagation bound of `a` used to build it. -/
-theorem properSharp_congr {ε' : ℝ} (ha' : a.toSymbol.HasPropagationLE ε') :
+theorem properSharp_congr {ε' : ℝ} (ha' : a.toSymbol.HasNearDiagonalKernel ε') :
     a.properSharp ha b = a.properSharp ha' b :=
   ext (Symbol.properSharp_congr ha ha')
 
@@ -482,27 +483,29 @@ theorem properSharp_sub (b₁ b₂ : ClassicalSymbol n V W m) :
 
 omit ha in
 @[simp]
-theorem zero_properSharp (ha : (0 : ClassicalSymbol n W U m').toSymbol.HasPropagationLE ε) :
+theorem zero_properSharp (ha : (0 : ClassicalSymbol n W U m').toSymbol.HasNearDiagonalKernel ε) :
     (0 : ClassicalSymbol n W U m').properSharp ha b = 0 :=
   ext (by simp)
 
 omit ha in
-theorem add_properSharp {a₁ a₂ : ClassicalSymbol n W U m'} (ha₁ : a₁.toSymbol.HasPropagationLE ε)
-    (ha₂ : a₂.toSymbol.HasPropagationLE ε) (ha : (a₁ + a₂).toSymbol.HasPropagationLE ε) :
+theorem add_properSharp {a₁ a₂ : ClassicalSymbol n W U m'}
+    (ha₁ : a₁.toSymbol.HasNearDiagonalKernel ε) (ha₂ : a₂.toSymbol.HasNearDiagonalKernel ε)
+    (ha : (a₁ + a₂).toSymbol.HasNearDiagonalKernel ε) :
     (a₁ + a₂).properSharp ha b = a₁.properSharp ha₁ b + a₂.properSharp ha₂ b :=
   ext (by simp [Symbol.add_properSharp ha₁ ha₂])
 
-theorem smul_properSharp (c : ℂ) (hca : (c • a).toSymbol.HasPropagationLE ε) :
+theorem smul_properSharp (c : ℂ) (hca : (c • a).toSymbol.HasNearDiagonalKernel ε) :
     (c • a).properSharp hca b = c • a.properSharp ha b :=
   ext (by simp [Symbol.smul_properSharp ha])
 
-theorem neg_properSharp (hna : (-a).toSymbol.HasPropagationLE ε) :
+theorem neg_properSharp (hna : (-a).toSymbol.HasNearDiagonalKernel ε) :
     (-a).properSharp hna b = -a.properSharp ha b :=
   ext (by simp [Symbol.neg_properSharp ha])
 
 omit ha in
-theorem sub_properSharp {a₁ a₂ : ClassicalSymbol n W U m'} (ha₁ : a₁.toSymbol.HasPropagationLE ε)
-    (ha₂ : a₂.toSymbol.HasPropagationLE ε) (ha : (a₁ - a₂).toSymbol.HasPropagationLE ε) :
+theorem sub_properSharp {a₁ a₂ : ClassicalSymbol n W U m'}
+    (ha₁ : a₁.toSymbol.HasNearDiagonalKernel ε) (ha₂ : a₂.toSymbol.HasNearDiagonalKernel ε)
+    (ha : (a₁ - a₂).toSymbol.HasNearDiagonalKernel ε) :
     (a₁ - a₂).properSharp ha b = a₁.properSharp ha₁ b - a₂.properSharp ha₂ b :=
   ext (by simp [Symbol.sub_properSharp ha₁ ha₂])
 

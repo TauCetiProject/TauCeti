@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Analysis.Normed.Operator.Extend
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Restrict
 
@@ -43,9 +44,16 @@ controlling each other give isomorphic closures (`LinearMap.rangeClosureCongr`).
   range.
 * `LinearMap.rangeClosure_ext`: a continuous linear map out of the closure is determined by its
   values on the elements `R u`.
+* `LinearMap.orthogonalProjectionOnto_rangeClosure_apply`: in an inner product space, the
+  orthogonal projection onto the closure fixes the elements `R u`.
 * `LinearMap.rangeClosureExtension_toRangeClosure`, `LinearMap.rangeClosureExtension_eq`: the
   extension of a map satisfying an a priori estimate agrees with it, and is the only continuous
   map that does; `LinearMap.rangeClosureExtension_comp`: extensions compose.
+* `LinearMap.comp_mem_rangeClosure`: for operator-valued `R`, `R'`, `R''`, if all compositions
+  `R' u' ∘ R u` lie in the closure of the range of `R''`, so do the compositions `T' ∘ T` of
+  elements of the closures of the ranges of `R'` and `R`.
+* `LinearMap.apply_comp_eq_of_forall_toRangeClosure`: an identity `f (T' ∘ T) = g T' ∘ h T` for
+  continuous `f`, `g`, `h` extends from the elements `R' u'`, `R u` to the closures.
 -/
 
 public section
@@ -308,5 +316,71 @@ theorem rangeClosureCongr_symm_toRangeClosure {R' : D →ₗ[𝕜] H'}
 theorem rangeClosureCongr_self (h h' : ∃ C, ∀ u, ‖R u‖ ≤ C * ‖R u‖) :
     R.rangeClosureCongr R h h' = ContinuousLinearEquiv.refl 𝕜 _ :=
   ContinuousLinearEquiv.coe_injective (rangeClosure_ext _ fun u ↦ by simp)
+
+end LinearMap
+
+/-! ### Compositions of operators in closures of ranges -/
+
+namespace LinearMap
+
+variable {𝕜 D D' D'' H H' H'' : Type*} [NontriviallyNormedField 𝕜] [AddCommGroup D] [Module 𝕜 D]
+  [AddCommGroup D'] [Module 𝕜 D'] [AddCommGroup D''] [Module 𝕜 D'']
+  [NormedAddCommGroup H] [NormedSpace 𝕜 H] [NormedAddCommGroup H'] [NormedSpace 𝕜 H']
+  [NormedAddCommGroup H''] [NormedSpace 𝕜 H'']
+  {R : D →ₗ[𝕜] H →L[𝕜] H'} {R' : D' →ₗ[𝕜] H' →L[𝕜] H''} {R'' : D'' →ₗ[𝕜] H →L[𝕜] H''}
+
+/-- **Compositions in closures of ranges.** If the compositions `R' u' ∘ R u` of operators lie in
+the closure of the range of `R''`, so do the compositions of the elements of the closures of the
+ranges of `R'` and `R`. -/
+theorem comp_mem_rangeClosure (hR : ∀ u' u, R' u' ∘L R u ∈ R''.rangeClosure)
+    {T' : H' →L[𝕜] H''} (hT' : T' ∈ R'.rangeClosure) {T : H →L[𝕜] H'} (hT : T ∈ R.rangeClosure) :
+    T' ∘L T ∈ R''.rangeClosure := by
+  refine R'.mem_of_mem_rangeClosure_of_forall (S := {S | S ∘L T ∈ R''.rangeClosure})
+    (R''.isClosed_rangeClosure.preimage (by fun_prop)) (fun u' ↦ ?_) hT'
+  exact R.mem_of_mem_rangeClosure_of_forall (S := {S | R' u' ∘L S ∈ R''.rangeClosure})
+    (R''.isClosed_rangeClosure.preimage (by fun_prop)) (fun u ↦ hR u' u) hT
+
+/-- **Multiplicativity extends to closures of ranges.** Let the compositions `R' u' ∘ R u` lie in
+the closure of the range of `R''`. Continuous operator-valued functions `f`, `g`, `h` on the
+closures of the ranges of `R''`, `R'`, `R` with `f (R' u' ∘ R u) = g (R' u') ∘ h (R u)` satisfy
+`f (T' ∘ T) = g T' ∘ h T` for all `T'`, `T` in the closures. -/
+theorem apply_comp_eq_of_forall_toRangeClosure {𝕜' V W X : Type*} [NontriviallyNormedField 𝕜']
+    [NormedAddCommGroup V] [NormedSpace 𝕜' V] [NormedAddCommGroup W] [NormedSpace 𝕜' W]
+    [NormedAddCommGroup X] [NormedSpace 𝕜' X]
+    (hR : ∀ u' u, R' u' ∘L R u ∈ R''.rangeClosure) {f : R''.rangeClosure → V →L[𝕜'] X}
+    (hf : Continuous f) {g : R'.rangeClosure → W →L[𝕜'] X} (hg : Continuous g)
+    {h : R.rangeClosure → V →L[𝕜'] W} (hh : Continuous h)
+    (hfgh : ∀ u' u, f ⟨R' u' ∘L R u, hR u' u⟩ = g (R'.toRangeClosure u') ∘L h (R.toRangeClosure u))
+    (T' : R'.rangeClosure) (T : R.rangeClosure) :
+    f ⟨T'.val ∘L T.val, comp_mem_rangeClosure hR T'.property T.property⟩ = g T' ∘L h T := by
+  have hcomp : Continuous fun p : R'.rangeClosure × R.rangeClosure ↦
+      (⟨p.1.val ∘L p.2.val, comp_mem_rangeClosure hR p.1.property p.2.property⟩ :
+        R''.rangeClosure) :=
+    Continuous.subtype_mk ((continuous_subtypeVal.comp continuous_fst).clm_comp
+      (continuous_subtypeVal.comp continuous_snd)) _
+  have hval (u' : D') (u : D) :
+      (⟨(R'.toRangeClosure u').val ∘L (R.toRangeClosure u).val, comp_mem_rangeClosure hR
+        (R'.toRangeClosure u').property (R.toRangeClosure u).property⟩ : R''.rangeClosure) =
+        ⟨R' u' ∘L R u, hR u' u⟩ :=
+    Subtype.ext (congrArg₂ (· ∘L ·) (R'.coe_toRangeClosure u') (R.coe_toRangeClosure u))
+  exact congrFun ((R'.denseRange_toRangeClosure.prodMap R.denseRange_toRangeClosure).equalizer
+    (hf.comp hcomp) ((hg.comp continuous_fst).clm_comp (hh.comp continuous_snd))
+    (funext fun p ↦ (congrArg f (hval p.1 p.2)).trans (hfgh p.1 p.2))) (T', T)
+
+end LinearMap
+
+/-! ### The orthogonal projection onto the closure -/
+
+namespace LinearMap
+
+variable {𝕜 D H : Type*} [RCLike 𝕜] [AddCommGroup D] [Module 𝕜 D]
+  [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] (R : D →ₗ[𝕜] H)
+
+/-- The orthogonal projection onto the closure of the range of `R` sends `R u` to `R u` as an
+element of the closure. -/
+@[simp]
+theorem orthogonalProjectionOnto_rangeClosure_apply [R.rangeClosure.HasOrthogonalProjection]
+    (u : D) : R.rangeClosure.orthogonalProjectionOnto (R u) = R.toRangeClosure u := by
+  rw [← coe_toRangeClosure, Submodule.orthogonalProjectionOnto_mem_subspace_eq_self]
 
 end LinearMap

@@ -63,6 +63,11 @@ roots of `F(X, 1)` multiplied by `a`.
 * `Polynomial.homogenize_eq_C_mul_X_pow_mul_prod`: if `p` has `natDegree p` roots and
   `natDegree p ≤ n`, then its homogenization of degree `n` is
   `leadingCoeff p * X₁ ^ (n - natDegree p) * ∏ (X₀ - a X₁)`.
+* `Polynomial.homogenize_eq_C_mul_multiset_prod`: the same factorization as
+  `leadingCoeff p * ∏ (ℓ.1 X₀ + ℓ.2 X₁)` over the multiset of the forms `X₀ - a X₁` and
+  `n - natDegree p` copies of `X₁`.
+* `Multiset.pairwise_det_ne_zero_map_add_replicate`: these linear forms are pairwise
+  non-proportional.
 * `Polynomial.sub_natDegree_le_one_of_not_sq_dvd_homogenize`,
   `Polynomial.nodup_roots_of_not_sq_dvd_homogenize`: if neither `X₁ ^ 2` nor any
   `(X₀ - a X₁) ^ 2` divides the homogenization of degree `n` (with `n ≥ natDegree p` for the
@@ -89,6 +94,7 @@ roots of `F(X, 1)` multiplied by `a`.
   sum `∑_{i < p} (X ^ m) ^ i` takes the value `∑_{i < p} (a ^ m) ^ i (b ^ m) ^ (p - 1 - i)`.
 * `MvPolynomial.aeval_X_one_map`: the dehomogenization `F(X, 1)` commutes with mapping the
   coefficients along a ring homomorphism.
+* `MvPolynomial.eval_aeval_X_one`: the value of `F(X, 1)` at `t` is `F(t, 1)`.
 * `MvPolynomial.coeff_zero_aeval_X_one`: the constant coefficient of `F(X, 1)` is `F(0, 1)`.
 * `MvPolynomial.IsHomogeneous.coeff_aeval_X_one`: for a binary form `F` of degree `n`, the
   coefficient of `X ^ n` in `F(X, 1)` is `F(1, 0)`.
@@ -109,6 +115,31 @@ roots of `F(X, 1)` multiplied by `a`.
 -/
 
 public section
+
+namespace Multiset
+
+variable {R : Type*} [CommRing R]
+
+/-- The linear forms `X₀ - α X₁` for `α ∈ s`, together with copies of `X₁`, are pairwise
+non-proportional: distinct coefficient vectors `ℓ, ℓ'` among them have
+`ℓ.1 ℓ'.2 - ℓ.2 ℓ'.1 ≠ 0`. For `s` the roots of `g`, these are the factors of
+`Polynomial.homogenize_eq_C_mul_multiset_prod`. -/
+theorem pairwise_det_ne_zero_map_add_replicate (s : Multiset R) (k : ℕ) :
+    {ℓ : R × R | ℓ ∈ s.map (fun α ↦ ((1 : R), -α)) + Multiset.replicate k (0, 1)}.Pairwise
+      fun ℓ ℓ' ↦ ℓ.1 * ℓ'.2 - ℓ.2 * ℓ'.1 ≠ 0 := by
+  intro ℓ hℓ ℓ' hℓ' hne
+  -- Over the zero ring all pairs are equal, so there are no distinct `ℓ, ℓ'`.
+  cases subsingleton_or_nontrivial R
+  · exact absurd (Subsingleton.elim ℓ ℓ') hne
+  simp only [Set.mem_ofPred_eq, Multiset.mem_add, Multiset.mem_map, Multiset.mem_replicate]
+    at hℓ hℓ'
+  rcases hℓ with ⟨α, -, rfl⟩ | ⟨-, rfl⟩ <;> rcases hℓ' with ⟨β, -, rfl⟩ | ⟨-, rfl⟩
+  · intro h
+    obtain rfl : α = β := by linear_combination h
+    exact hne rfl
+  all_goals simp_all
+
+end Multiset
 
 namespace Polynomial
 
@@ -131,7 +162,8 @@ theorem homogenize_multiset_prod_X_sub_C (s : Multiset R) :
 
 /-- The homogenization of `p` of degree `n ≥ natDegree p` is `X₁ ^ (n - natDegree p)` times its
 homogenization of degree `natDegree p`. -/
-theorem homogenize_eq_X_pow_mul_homogenize_natDegree {p : R[X]} {n : ℕ} (hn : p.natDegree ≤ n) :
+theorem homogenize_eq_X_pow_mul_homogenize_natDegree {R : Type*} [CommSemiring R]
+    {p : R[X]} {n : ℕ} (hn : p.natDegree ≤ n) :
     p.homogenize n = MvPolynomial.X 1 ^ (n - p.natDegree) * p.homogenize p.natDegree := by
   have h := homogenize_mul p 1 le_rfl (natDegree_one.trans_le (Nat.zero_le (n - p.natDegree)))
   rw [mul_one, Nat.add_sub_cancel' hn, homogenize_one] at h
@@ -151,6 +183,21 @@ theorem homogenize_eq_C_mul_X_pow_mul_prod [IsDomain R] {p : R[X]} {n : ℕ}
       = (C p.leadingCoeff * (p.roots.map fun a ↦ X - C a).prod).homogenize
           (Multiset.card p.roots) := by rw [hp, hroots]
     _ = _ := by rw [homogenize_C_mul, homogenize_multiset_prod_X_sub_C, MvPolynomial.C_mul']
+
+/-- If `natDegree g ≤ d` and `g` has as many roots as its degree, the homogenization of degree `d`
+of `g` is `lc(g) ∏ (ℓ.1 X₀ + ℓ.2 X₁)` over the explicit multiset of linear forms `X₀ - α X₁`
+for the roots `α` of `g` and `d - deg g` copies of `X₁`. -/
+theorem homogenize_eq_C_mul_multiset_prod [IsDomain R] {g : R[X]} {d : ℕ}
+    (hgd : g.natDegree ≤ d) (hroots : Multiset.card g.roots = g.natDegree) :
+    g.homogenize d = MvPolynomial.C g.leadingCoeff *
+      ((g.roots.map (fun α ↦ ((1 : R), -α)) + Multiset.replicate (d - g.natDegree) (0, 1)).map
+        fun ℓ : R × R ↦ MvPolynomial.C ℓ.1 * MvPolynomial.X 0 +
+          MvPolynomial.C ℓ.2 * MvPolynomial.X 1).prod := by
+  rw [g.homogenize_eq_C_mul_X_pow_mul_prod hgd hroots]
+  simp only [Multiset.map_add, Multiset.prod_add, Multiset.map_map, Multiset.map_replicate,
+    Multiset.prod_replicate, Function.comp_def, map_one, one_mul, map_zero, zero_mul, zero_add,
+    map_neg, neg_mul, ← sub_eq_add_neg]
+  ring
 
 /-- If `p` has as many roots as its degree, its homogenization `F` of degree `natDegree p`
 factors at every point as `F(x) = leadingCoeff p * ∏_{a ∈ roots p} (x 0 - a x 1)`. -/
@@ -423,16 +470,21 @@ theorem aeval_X_one_map {R S : Type*} [CommSemiring R] [CommSemiring S] (φ : R 
   · funext i
     fin_cases i <;> simp
 
+/-- The dehomogenization `F(X, 1)` of a polynomial in two variables takes the value `F(t, 1)`
+at `t`. -/
+@[simp]
+theorem eval_aeval_X_one {R : Type*} [CommSemiring R] (F : MvPolynomial (Fin 2) R) (t : R) :
+    (aeval ![Polynomial.X, 1] F : Polynomial R).eval t = eval ![t, 1] F := by
+  rw [← Polynomial.coe_aeval_eq_eval, comp_aeval_apply, ← coe_aeval_eq_eval]
+  refine congrArg (aeval · F) (funext fun i ↦ ?_)
+  fin_cases i <;> simp
+
 /-- The constant coefficient of the dehomogenization `F(X, 1)` of a binary form is its value
 `F(0, 1)`. -/
 @[simp]
 theorem coeff_zero_aeval_X_one {R : Type*} [CommSemiring R] (F : MvPolynomial (Fin 2) R) :
     (aeval ![Polynomial.X, 1] F : Polynomial R).coeff 0 = eval ![0, 1] F := by
-  rw [Polynomial.coeff_zero_eq_eval_zero]
-  induction F using MvPolynomial.induction_on with
-  | C a => simp
-  | add p q hp hq => simp [hp, hq]
-  | mul_X p i hp => fin_cases i <;> simp [hp]
+  rw [Polynomial.coeff_zero_eq_eval_zero, eval_aeval_X_one]
 
 /-- The coefficient of `X ^ n` in the dehomogenization `F(X, 1)` of a binary form `F` of degree
 `n` is its value `F(1, 0)`. -/
@@ -443,21 +495,6 @@ theorem IsHomogeneous.coeff_aeval_X_one {R : Type*} [CommSemiring R]
   conv_rhs => rw [← Polynomial.homogenize_eq_of_isHomogeneous hF rfl]
   rw [← _root_.MvPolynomial.aeval_eq_eval, Polynomial.aeval_homogenize_one_zero,
     Algebra.algebraMap_self_apply]
-
-/-- If `natDegree g ≤ d` and `g` has as many roots as its degree, the homogenization of degree `d`
-of `g` is `lc(g) ∏ (ℓ.1 X₀ + ℓ.2 X₁)` over the explicit multiset of linear forms `X₀ - α X₁`
-for the roots `α` of `g` and `d - deg g` copies of `X₁`. -/
-private theorem homogenize_eq_C_mul_multiset_prod {R : Type*} [CommRing R] [IsDomain R]
-    {g : Polynomial R} {d : ℕ} (hgd : g.natDegree ≤ d)
-    (hroots : Multiset.card g.roots = g.natDegree) :
-    g.homogenize d = C g.leadingCoeff *
-      ((g.roots.map (fun α ↦ ((1 : R), -α)) + Multiset.replicate (d - g.natDegree) (0, 1)).map
-        fun ℓ : R × R ↦ C ℓ.1 * X 0 + C ℓ.2 * X 1).prod := by
-  rw [g.homogenize_eq_C_mul_X_pow_mul_prod hgd hroots]
-  simp only [Multiset.map_add, Multiset.prod_add, Multiset.map_map, Multiset.map_replicate,
-    Multiset.prod_replicate, Function.comp_def, map_one, one_mul, map_zero, zero_mul, zero_add,
-    map_neg, neg_mul, ← sub_eq_add_neg]
-  ring
 
 /-- **Splitting of binary forms.** Let `F` be a binary form of degree `d` over a domain, with no
 squared linear factor (so `F ≠ 0`), whose dehomogenization `F(X, 1)` has as many roots as its
@@ -491,7 +528,7 @@ theorem IsHomogeneous.exists_linear_factors {R : Type*} [CommRing R] [IsDomain R
       ring
     rw [hG, ← e]
     exact hsq 1 (-α) (by simp)
-  have hfac := homogenize_eq_C_mul_multiset_prod hgd hroots
+  have hfac := g.homogenize_eq_C_mul_multiset_prod hgd hroots
   rw [hG] at hfac
   have hdk : g.natDegree + (d - g.natDegree) = d := Nat.add_sub_cancel' hgd
   generalize d - g.natDegree = k at hfac hdk hk
@@ -512,17 +549,14 @@ theorem IsHomogeneous.exists_linear_factors {R : Type*} [CommRing R] [IsDomain R
   set T : Finset (R × R) := ⟨s, hs⟩
   refine ⟨g.leadingCoeff, Polynomial.leadingCoeff_ne_zero.2 hg₀, T, ?_, ?_, ?_, ?_⟩
   · simp [T, s, hroots, hdk]
-  · intro ℓ hℓ ℓ' hℓ' hne
-    rcases hmem ℓ hℓ with ⟨α, -, rfl⟩ | rfl <;> rcases hmem ℓ' hℓ' with ⟨β, -, rfl⟩ | rfl
-    · intro h
-      obtain rfl : α = β := by linear_combination h
-      exact hne rfl
-    all_goals simp_all
+  · exact (g.roots.pairwise_det_ne_zero_map_add_replicate k).mono
+      fun ℓ hℓ ↦ Finset.mem_mk.1 hℓ
   · intro ℓ hℓ
-    rcases hmem ℓ hℓ with ⟨α, hα, rfl⟩ | rfl
+    rcases hmem ℓ (Finset.mem_mk.1 hℓ) with ⟨α, hα, rfl⟩ | rfl
     · exact Or.inr ⟨α, hα, rfl⟩
     · exact Or.inl rfl
-  · exact hfac
+  · rw [Finset.prod_mk]
+    exact hfac
 
 /-- **Splitting of binary forms**, with multiplicity. Let `F` be a binary form of degree `d` over a
 domain whose dehomogenization `F(X, 1)` has as many roots as its degree (for instance, over an
@@ -536,7 +570,7 @@ theorem IsHomogeneous.exists_eq_C_mul_multiset_prod {R : Type*} [CommRing R] [Is
       F = C a * (s.map fun ℓ ↦ C ℓ.1 * X 0 + C ℓ.2 * X 1).prod :=
   ⟨_, _, by simp [hroots, Nat.add_sub_cancel' hF.natDegree_aeval_X_one_le],
     (Polynomial.homogenize_eq_of_isHomogeneous hF rfl).symm.trans
-      (homogenize_eq_C_mul_multiset_prod hF.natDegree_aeval_X_one_le hroots)⟩
+      (Polynomial.homogenize_eq_C_mul_multiset_prod hF.natDegree_aeval_X_one_le hroots)⟩
 
 
 open scoped Polynomial in

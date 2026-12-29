@@ -28,6 +28,11 @@ adapted from the Vizing's-theorem stack of Mathlib pull requests
 [#43128](https://github.com/leanprover-community/mathlib4/pull/43128) and
 [#43130](https://github.com/leanprover-community/mathlib4/pull/43130) by Yiyang He and
 Daniel Raggi.
+
+An edge-colouring by `Option C` records a partial edge-colouring by `C`, with `none` marking the
+uncoloured edges: if it never uses `none` it gives an edge-colouring by `C`
+(`EdgeColoring.edgeColorableWith_of_forall_ne_none`), and a vertex with fewer neighbours than
+colours misses some colour of `C` (`EdgeColoring.exists_some_mem_missingColors`).
 -/
 
 public section
@@ -186,6 +191,17 @@ theorem subsingleton_neighborSet_colorClassSubgraph (c : G.EdgeColoring C) (v : 
   fun w₁ ⟨h₁, hc₁⟩ w₂ ⟨h₂, hc₂⟩ ↦ congrArg Subtype.val
     (c.injective_neighborSet v (a₁ := ⟨w₁, h₁⟩) (a₂ := ⟨w₂, h₂⟩) (hc₁.trans hc₂.symm))
 
+/-- Equal ends give equal colours, whatever the proofs of adjacency. -/
+theorem apply_mk_congr (c : G.EdgeColoring C) {x z z' : V} (h : z = z')
+    (hz : G.Adj x z) (hz' : G.Adj x z') : c ⟨s(x, z), hz⟩ = c ⟨s(x, z'), hz'⟩ := by
+  subst h
+  rfl
+
+/-- Two edges at `x` of the same colour are equal. -/
+theorem eq_of_apply_mk_eq (c : G.EdgeColoring C) {x z z' : V} (hz : G.Adj x z)
+    (hz' : G.Adj x z') (h : c ⟨s(x, z), hz⟩ = c ⟨s(x, z'), hz'⟩) : z = z' :=
+  congrArg Subtype.val (c.injective_neighborSet x (a₁ := ⟨z, hz⟩) (a₂ := ⟨z', hz'⟩) h)
+
 /-! ### Missing colours on another colouring -/
 
 /-- A colour missing at `x` for `c` is missing at `x` for `c'` when every edge at `x` that `c'`
@@ -269,6 +285,38 @@ theorem EdgeColorableWith.of_le (hGH : G ≤ H) (h : H.EdgeColorableWith C) :
 theorem EdgeColorableWith.of_embedding (f : C ↪ D) (h : G.EdgeColorableWith C) :
     G.EdgeColorableWith D :=
   ⟨G.lineGraph.recolorOfEmbedding f h.some⟩
+
+namespace EdgeColoring
+
+/-! ### Edge-colourings by `Option C`
+
+An edge-colouring by `Option C` is an edge-colouring by `C` in which some edges may be left
+uncoloured, marked by `none`. -/
+
+/-- An edge-colouring by `Option C` that never uses `none` gives an edge-colouring by `C`. -/
+theorem edgeColorableWith_of_forall_ne_none (c : G.EdgeColoring (Option C))
+    (h : ∀ e, c e ≠ none) : G.EdgeColorableWith C :=
+  ⟨mk (fun e ↦ (c e).get (Option.isSome_iff_ne_none.2 (h e))) fun _ _ _ hef he hf heq ↦
+    ne_of_mem c hef he hf (by simpa using congrArg some heq)⟩
+
+/-- A vertex with fewer neighbours than there are colours in `C` misses some colour of `C` in an
+edge-colouring by `Option C`. -/
+theorem exists_some_mem_missingColors [Finite C] (c : G.EdgeColoring (Option C)) {v : V}
+    (h : (G.neighborSet v).ncard < Nat.card C) : ∃ a, some a ∈ missingColors c v := by
+  by_contra hcon
+  push Not at hcon
+  have hsub : Set.range (some : C → Option C) ⊆ incidentColors c v := by
+    rintro _ ⟨a, rfl⟩
+    have ha := hcon a
+    rw [mem_missingColors] at ha
+    push Not at ha
+    exact mem_incidentColors.2 ha
+  have hle := Set.ncard_le_ncard hsub (Set.toFinite _)
+  rw [Set.ncard_range_of_injective (Option.some_injective C), incidentColors_eq_range,
+    Set.ncard_range_of_injective (c.injective_neighborSet v), Nat.card_coe_set_eq] at hle
+  omega
+
+end EdgeColoring
 
 /-- Graph and colour isomorphisms induce an equivalence of edge-colourings. -/
 def edgeColoringCongr (f : G ≃g G') (g : C ≃ D) : G.EdgeColoring C ≃ G'.EdgeColoring D :=

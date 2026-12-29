@@ -9,6 +9,7 @@ public import Mathlib.Basic.Rel
 public import TauCeti.Topology.MetricSpace.GromovHausdorff.Basic
 import TauCeti.Topology.MetricSpace.Gluing.Approximate
 import TauCeti.Topology.MetricSpace.Isometry.CompactLimit
+import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
 # Correspondences and the Gromov–Hausdorff distance
@@ -31,8 +32,10 @@ The surjectivity clauses of a correspondence are needed: the empty relation has 
 
 Correspondences of vanishing distortion between compact metric spaces have selections that
 converge uniformly along an ultrafilter to an isometry of one whole carrier onto the other.
-The marked uniqueness theorem
-`TauCeti.exists_isometryEquiv_of_forall_marked_distortion_lt` is a corollary.
+`TauCeti.exists_isometry_of_forall_marked_distortion_lt` extracts a mark-preserving isometry
+covering a specified target set from arbitrarily small-distortion marked relations.
+When the target set is the whole space,
+it gives `TauCeti.exists_isometryEquiv_of_forall_marked_distortion_lt`.
 
 ## Main definitions
 
@@ -45,6 +48,12 @@ The marked uniqueness theorem
   is at most the sum of the distortions, and inversion preserves distortion.
 * `TauCeti.ghDist_le_toReal_distortion_div_two`: a correspondence of distortion `D`
   bounds the Gromov–Hausdorff distance by `D / 2`.
+* `DenseRange.ghDist_le_div_two`: two maps from one type, with dense ranges in `X` and `Y`, bound
+  the Gromov–Hausdorff distance by half the supremum of the absolute differences between the
+  distances they induce.
+  The closure of the relation they trace is a correspondence
+  (`DenseRange.isCorrespondence_closure_range_prodMk`), with the same distortion
+  (`Set.distortion_closure`).
 * `TauCeti.isCorrespondence_and_distortion_le_ofReal_two_mul_hausdorffDist`: for isometric
   images at Hausdorff distance `r`, the pairs at distance at most `r` form a correspondence of
   distortion at most `2 r`.
@@ -52,6 +61,9 @@ The marked uniqueness theorem
 * `TauCeti.exists_isometryEquiv_tendstoUniformly_of_tendsto_distortion`: selections of
   correspondences of vanishing distortion converge uniformly along an ultrafilter to an
   isometry of one compact carrier onto the other.
+* `TauCeti.exists_isometry_of_forall_marked_distortion_lt`: relations of vanishing distortion
+  containing `(a, b)` and covering the source and a target set `K` give a mark-preserving
+  isometry whose range contains `K`.
 
 ## References
 
@@ -118,6 +130,27 @@ theorem isCorrespondence_graph {f : X → Y} (hf : Function.Surjective f) :
     IsCorrespondence (Function.graph f) :=
   ⟨fun x ↦ ⟨f x, rfl⟩, fun y ↦ (hf y).imp fun _ h ↦ h⟩
 
+/-- **Two dense parametrizations give a correspondence.** If the maps `p` and `q` from one type have
+dense ranges in compact spaces, the closure of the relation `{(p s, q s)}` is a correspondence. When
+`p` and `q` are onto, the relation itself is one. -/
+theorem _root_.DenseRange.isCorrespondence_closure_range_prodMk {S : Type*} [TopologicalSpace X]
+    [CompactSpace X] [TopologicalSpace Y] [CompactSpace Y] {p : S → X} {q : S → Y}
+    (hp : DenseRange p) (hq : DenseRange q) :
+    IsCorrespondence (closure (range fun s ↦ (p s, q s))) := by
+  set C := range fun s ↦ (p s, q s)
+  -- the projections of the compact product are closed maps
+  have hfst : closure (range p) ⊆ Prod.fst '' closure C := by
+    simpa only [C, ← range_comp, Function.comp_def] using
+      isClosedMap_fst_of_compactSpace.closure_image_subset C
+  have hsnd : closure (range q) ⊆ Prod.snd '' closure C := by
+    simpa only [C, ← range_comp, Function.comp_def] using
+      isClosedMap_snd_of_compactSpace.closure_image_subset C
+  refine isCorrespondence_iff.2 ⟨fun x ↦ ?_, fun y ↦ ?_⟩
+  · obtain ⟨⟨_, y⟩, h, rfl⟩ := hfst (hp x)
+    exact ⟨y, h⟩
+  · obtain ⟨⟨x, _⟩, h, rfl⟩ := hsnd (hq y)
+    exact ⟨x, h⟩
+
 /-- The empty relation is not a correspondence from a nonempty type. -/
 @[simp]
 theorem not_isCorrespondence_empty [Nonempty X] : ¬ IsCorrespondence (∅ : Set (X × Y)) :=
@@ -143,6 +176,13 @@ theorem distortion_le_iff {C : Set (X × Y)} {c : ℝ≥0∞} :
     distortion C ≤ c ↔ ∀ u ∈ C, ∀ v ∈ C, ENNReal.ofReal |dist u.1 v.1 - dist u.2 v.2| ≤ c := by
   simp only [distortion_def, iSup_le_iff]
 
+/-- Upper bounds on the distortion of the relation `{(p s, q s)}` traced by two maps with a common
+source compare the distances of `p s, p t` with those of `q s, q t`. -/
+theorem distortion_range_prodMk_le_iff {S : Type*} {p : S → X} {q : S → Y} {c : ℝ≥0∞} :
+    distortion (range fun s ↦ (p s, q s)) ≤ c ↔
+      ∀ s t, ENNReal.ofReal |dist (p s) (p t) - dist (q s) (q t)| ≤ c := by
+  simp only [distortion_le_iff, forall_mem_range]
+
 /-- The distortion dominates the discrepancy of each two pairs of the relation. -/
 theorem ofReal_abs_dist_sub_dist_le_distortion {C : Set (X × Y)} {u v : X × Y} (hu : u ∈ C)
     (hv : v ∈ C) : ENNReal.ofReal |dist u.1 v.1 - dist u.2 v.2| ≤ distortion C :=
@@ -166,6 +206,17 @@ theorem abs_dist_sub_dist_le_toReal_distortion {C : Set (X × Y)} (hC : distorti
 /-- The distortion is monotone in the relation. -/
 theorem distortion_mono {C D : Set (X × Y)} (hCD : C ⊆ D) : distortion C ≤ distortion D :=
   distortion_le_iff.2 fun _ hu _ hv ↦ ofReal_abs_dist_sub_dist_le_distortion (hCD hu) (hCD hv)
+
+/-- The closure of a relation has the same distortion. -/
+@[simp]
+theorem _root_.Set.distortion_closure (C : Set (X × Y)) :
+    distortion (closure C) = distortion C := by
+  refine le_antisymm (distortion_le_iff.2 fun u hu v hv ↦ ?_) (distortion_mono subset_closure)
+  have hcont : Continuous (Function.uncurry fun u v : X × Y ↦
+      ENNReal.ofReal |dist u.1 v.1 - dist u.2 v.2|) :=
+    ENNReal.continuous_ofReal.comp (by fun_prop)
+  exact isClosed_Iic.closure_subset (map_mem_closure₂ hcont hu hv fun _ ha _ hb ↦
+    ofReal_abs_dist_sub_dist_le_distortion ha hb)
 
 variable {Z : Type*} [PseudoMetricSpace Z] in
 /-- The distortion of a composite relation is at most the sum of the two distortions. -/
@@ -345,6 +396,19 @@ theorem ghDist_le_toReal_distortion_div_two {C : Set (X × Y)} (hC : IsCorrespon
     obtain ⟨x, hx⟩ := hC.2 y
     exact ⟨Sum.inl x, mem_range_self x, (dist_comm (Sum.inr y : X ⊕ Y) _ ▸ hglue ⟨(x, y), hx⟩).le⟩
 
+/-- **Two dense parametrizations bound the Gromov–Hausdorff distance.** If the maps `p` and `q` from
+one type have dense ranges in nonempty compact metric spaces, and the distances of `p s, p t` and of
+`q s, q t` differ by at most `r` for all `s, t`, then `d_GH(X, Y) ≤ r / 2`. -/
+theorem _root_.DenseRange.ghDist_le_div_two {S : Type*} {p : S → X} {q : S → Y}
+    (hp : DenseRange p) (hq : DenseRange q) {r : ℝ}
+    (h : ∀ s t, |dist (p s) (p t) - dist (q s) (q t)| ≤ r) : ghDist X Y ≤ r / 2 := by
+  obtain ⟨s⟩ := hp.nonempty_iff.2 ‹_›
+  have hD : distortion (closure (range fun s ↦ (p s, q s))) ≤ ENNReal.ofReal r := by
+    rw [Set.distortion_closure, distortion_range_prodMk_le_iff]
+    exact fun s t ↦ ENNReal.ofReal_le_ofReal (h s t)
+  linarith [ghDist_le_toReal_distortion_div_two (hp.isCorrespondence_closure_range_prodMk hq),
+    ENNReal.toReal_le_of_le_ofReal ((abs_nonneg _).trans (h s s)) hD]
+
 variable (X Y) in
 /-- **Correspondences compute the Gromov–Hausdorff distance.** For compact nonempty metric
 spaces, `d_GH(X, Y)` is half the infimum of the distortions of the correspondences between
@@ -370,22 +434,14 @@ section CompactLimits
 open Filter
 open scoped Topology
 
-/-- Selections of correspondences whose distortion tends to zero between compact metric spaces
-converge uniformly, along an ultrafilter finer than the given nontrivial filter, to an isometry
-of one whole carrier onto the other. The selections are arbitrary functions whose graphs lie in the
-correspondences; both graph membership and the correspondence property hold eventually along the
-given filter. The marked uniqueness theorem
-`TauCeti.exists_isometryEquiv_of_forall_marked_distortion_lt` is a corollary. Adapted from the
-frenzymath formalization by Axel Delaval, Zhiyuan Zhang and Leheng Chen; see Morgan–Tian, Section 5,
-and Kleiner–Lott, Theorem 41.2. -/
-theorem exists_isometryEquiv_tendstoUniformly_of_tendsto_distortion
-    {ι : Type*} [MetricSpace X] [CompactSpace X]
-    [MetricSpace Y] [CompactSpace Y] {l : Filter ι} [l.NeBot]
-    {C : ι → Set (X × Y)} {g : ι → X → Y}
-    (hC : ∀ᶠ i in l, IsCorrespondence (C i)) (hg : ∀ᶠ i in l, ∀ x, (x, g i x) ∈ C i)
-    (hD : Tendsto (fun i ↦ distortion (C i)) l (𝓝 0)) :
+private theorem exists_isometry_tendstoUniformly_of_tendsto_distortion
+    {ι : Type*} [PseudoMetricSpace X] [CompactSpace X] [MetricSpace Y] [CompactSpace Y]
+    {l : Filter ι} [l.NeBot] {C : ι → Set (X × Y)} {g : ι → X → Y} {K : Set Y}
+    (hg : ∀ᶠ i in l, ∀ x, (x, g i x) ∈ C i)
+    (hD : Tendsto (fun i ↦ distortion (C i)) l (𝓝 0))
+    (hK : ∀ y ∈ K, ∀ᶠ i in l, ∃ x, (x, y) ∈ C i) :
     ∃ U : Ultrafilter ι, (U : Filter ι) ≤ l ∧
-      ∃ e : X ≃ᵢ Y, TendstoUniformly g e (U : Filter ι) := by
+      ∃ e : X → Y, Isometry e ∧ TendstoUniformly g e (U : Filter ι) ∧ K ⊆ range e := by
   have hdist : TendstoUniformly (fun i ↦ fun p : X × X ↦ dist (g i p.1) (g i p.2))
       (fun p ↦ dist p.1 p.2) l := by
     rw [Metric.tendstoUniformly_iff]
@@ -397,12 +453,61 @@ theorem exists_isometryEquiv_tendstoUniformly_of_tendsto_distortion
     exists_common_isometric_limits_preserving_cross_distances
       (fun i (_ : Unit) ↦ g i) (fun _ _ ↦ dist) (fun () ↦ hdist)
       (fun _ _ x y ↦ hdist.tendsto_at (x, y))
-  have hsurj : Function.Surjective (e ()) := fun y ↦ hrange () y fun ε hε ↦ by
-    filter_upwards [hC, hg, hD.eventually_lt_const (ENNReal.ofReal_pos.mpr hε)] with i hCi hgi hi
-    obtain ⟨x, hx⟩ := (isCorrespondence_iff.mp hCi).2 y
-    exact ⟨x, by simpa [dist_comm] using
-      abs_dist_sub_dist_lt_of_distortion_lt hx (hgi x) hi⟩
-  exact ⟨U, hU, ⟨⟨Equiv.ofBijective (e ()) ⟨(he ()).injective, hsurj⟩, he ()⟩, hlim ()⟩⟩
+  refine ⟨U, hU, e (), he (), hlim (), fun y hy ↦ hrange () y fun ε hε ↦ ?_⟩
+  filter_upwards [hK y hy, hg, hD.eventually_lt_const (ENNReal.ofReal_pos.mpr hε)]
+    with i ⟨x, hx⟩ hgi hi
+  exact ⟨x, by simpa [dist_comm] using abs_dist_sub_dist_lt_of_distortion_lt hx (hgi x) hi⟩
+
+/-- Selections of correspondences whose distortion tends to zero between compact metric spaces
+converge uniformly, along an ultrafilter finer than the given nontrivial filter, to an isometry
+of one whole carrier onto the other. The selections are arbitrary functions whose graphs lie in the
+correspondences; both graph membership and the correspondence property hold eventually along the
+given filter. Adapted from the frenzymath formalization by Axel Delaval, Zhiyuan Zhang and
+Leheng Chen; see Morgan–Tian, Section 5, and Kleiner–Lott, Theorem 41.2. -/
+theorem exists_isometryEquiv_tendstoUniformly_of_tendsto_distortion
+    {ι : Type*} [MetricSpace X] [CompactSpace X]
+    [MetricSpace Y] [CompactSpace Y] {l : Filter ι} [l.NeBot]
+    {C : ι → Set (X × Y)} {g : ι → X → Y}
+    (hC : ∀ᶠ i in l, IsCorrespondence (C i)) (hg : ∀ᶠ i in l, ∀ x, (x, g i x) ∈ C i)
+    (hD : Tendsto (fun i ↦ distortion (C i)) l (𝓝 0)) :
+    ∃ U : Ultrafilter ι, (U : Filter ι) ≤ l ∧
+      ∃ e : X ≃ᵢ Y, TendstoUniformly g e (U : Filter ι) := by
+  obtain ⟨U, hU, e, he, hlim, hcover⟩ :=
+    exists_isometry_tendstoUniformly_of_tendsto_distortion (K := univ) hg hD
+      (fun y _ ↦ hC.mono fun _ hi ↦ (isCorrespondence_iff.mp hi).2 y)
+  exact ⟨U, hU, ⟨⟨Equiv.ofBijective e ⟨he.injective, fun y ↦ hcover (mem_univ y)⟩, he⟩, hlim⟩⟩
+
+/-- In compact spaces, arbitrarily small-distortion relations containing `(a, b)` and
+covering the source and a target set `K` give a mark-preserving isometry whose range contains `K`.
+The source may be pseudometric, while the target is a metric space.
+For metric sources and `K = Set.univ`, this gives the marked uniqueness theorem
+`TauCeti.exists_isometryEquiv_of_forall_marked_distortion_lt`. -/
+theorem exists_isometry_of_forall_marked_distortion_lt [PseudoMetricSpace X] [CompactSpace X]
+    [MetricSpace Y] [CompactSpace Y] {a : X} {b : Y} {K : Set Y}
+    (h : ∀ ε > (0 : ℝ), ∃ R : Set (X × Y),
+      (∀ x, ∃ y, (x, y) ∈ R) ∧ (a, b) ∈ R ∧ distortion R < ENNReal.ofReal ε ∧
+      ∀ y ∈ K, ∃ x, (x, y) ∈ R) :
+    ∃ e : X → Y, Isometry e ∧ e a = b ∧ K ⊆ range e := by
+  classical
+  let ε (n : ℕ) : ℝ := 1 / ((n : ℝ) + 1)
+  have hε (n : ℕ) : 0 < ε n := by dsimp [ε]; positivity
+  choose R hleft hbase hD hright using fun n ↦ h (ε n) (hε n)
+  have hchoice (n : ℕ) (x : X) : ∃ y, (x, y) ∈ R n ∧ (x = a → y = b) := by
+    by_cases hx : x = a
+    · exact ⟨b, hx.symm ▸ hbase n, fun _ ↦ rfl⟩
+    · obtain ⟨y, hy⟩ := hleft n x
+      exact ⟨y, hy, fun hxa ↦ (hx hxa).elim⟩
+  choose g hg hga using hchoice
+  have hεlim : Tendsto ε atTop (𝓝 0) := tendsto_one_div_add_atTop_nhds_zero_nat
+  have hDlim : Tendsto (fun n ↦ distortion (R n)) atTop (𝓝 0) :=
+    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (by simpa using ENNReal.tendsto_ofReal hεlim)
+      (fun _ ↦ bot_le) (fun n ↦ (hD n).le)
+  obtain ⟨U, _, e, he, hlim, hcover⟩ := exists_isometry_tendstoUniformly_of_tendsto_distortion
+    (.of_forall hg) hDlim (fun y hy ↦ .of_forall fun n ↦ hright n y hy)
+  refine ⟨e, he, tendsto_nhds_unique (hlim.tendsto_at a) ?_, hcover⟩
+  simpa only [hga _ _ rfl] using
+    (tendsto_const_nhds : Tendsto (fun _ : ℕ ↦ b) (U : Filter ℕ) (𝓝 b))
 
 end CompactLimits
 

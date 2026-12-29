@@ -7,6 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # Integrability and `Lᵖ` membership of polynomials against a finite-moment measure
@@ -28,6 +30,10 @@ integrable:
   and, eventually, against `μᵢ`, then `∫ q(g) dμᵢ` converges to `∫ q(g) dμ`;
 * `integrable_eval_of_forall_integrable_pow` — the all-moments corollary: every polynomial is
   integrable along `g` when every power of `g` is;
+* `isFiniteMeasure_of_forall_integrable_pow` — over a nontrivial normed ring, the measure is then
+  finite, since the power of order `0` is the constant `1`;
+* `integrable_eval_of_degree_lt` — the finite-order corollary: a polynomial of degree less than
+  `N` is integrable along `g` when `gᵏ` is for every `k < N`;
 * `memLp_eval_of_forall_mem_support` — likewise, `ω ↦ q(g ω)` lies in `Lᵖ` as soon as `gᵏ` does
   for every `k` in the support of `q`;
 * `memLp_pow_of_forall_integrable_pow` and `memLp_eval_of_forall_integrable_pow` — over a normed
@@ -38,6 +44,13 @@ integrable:
 * `integrable_pow_of_integrable_pow_two_mul` — on `ℝ`, against a finite measure, a finite moment
   of order `2k` makes every moment of order at most `2k` finite, so finiteness of the even moments
   gives the all-moments hypothesis.
+* `integrable_pow_of_forall_integral_pow_eq` — on `ℝ`, a measure with the moments of a measure
+  with finite moments that is not concentrated at `0` has finite moments itself.
+* `integral_eval_eq_of_forall_integral_pow_eq` and `eLpNorm_two_eval_eq_of_forall_integral_pow_eq`
+  — on `ℝ`, two measures whose moments of the orders occurring in a polynomial `q` with `RCLike`
+  coefficients (respectively in `q.map (starRingEnd 𝕜) * q`, where `q.map (starRingEnd 𝕜)` has
+  the conjugate coefficients) are finite and equal give the same integral (respectively the same
+  `L²` norm) to `q`.
 
 These results assume nothing about the measure beyond the moment hypotheses, so they apply
 verbatim to the Gaussian measure (all moments finite by Fernique) and to the compactly supported
@@ -63,6 +76,12 @@ open scoped ENNReal Topology
 section NormedRing
 
 variable {Ω A : Type*} [NormedRing A] [MeasurableSpace Ω] {μ : Measure Ω} {g : Ω → A}
+
+/-- Over a nontrivial normed ring, a measure against which every power of `g` is integrable is
+finite: the power of order `0` is the constant `1`. -/
+theorem isFiniteMeasure_of_forall_integrable_pow [Nontrivial A]
+    (hmom : ∀ k : ℕ, Integrable (fun ω => g ω ^ k) μ) : IsFiniteMeasure μ :=
+  (integrable_const_iff_isFiniteMeasure one_ne_zero).1 (by simpa using hmom 0)
 
 /-- A polynomial over a normed ring, evaluated along `g`, is integrable as soon as `gᵏ` is
 integrable for every `k` in its support, being a finite linear combination of these powers. -/
@@ -116,6 +135,14 @@ theorem integrable_eval_of_forall_integrable_pow
     Integrable (fun ω => q.eval (g ω)) μ :=
   integrable_eval_of_forall_mem_support fun k _ => hmom k
 
+/-- A polynomial of degree less than `N` over a normed ring, evaluated along `g`, is integrable as
+soon as `gᵏ` is integrable for every `k < N`. -/
+theorem integrable_eval_of_degree_lt {N : ℕ}
+    (hmom : ∀ k < N, Integrable (fun ω => g ω ^ k) μ) {q : A[X]} (hq : q.degree < N) :
+    Integrable (fun ω => q.eval (g ω)) μ :=
+  integrable_eval_of_forall_mem_support fun k hk =>
+    hmom k (by exact_mod_cast (Polynomial.le_degree_of_mem_supp k hk).trans_lt hq)
+
 /-- A polynomial over a normed ring, evaluated along `g`, lies in `Lᵖ` as soon as `gᵏ` does for
 every `k` in its support, being a finite linear combination of these powers. -/
 theorem memLp_eval_of_forall_mem_support {p : ℝ≥0∞} {q : A[X]}
@@ -135,8 +162,7 @@ theorem memLp_pow_of_forall_integrable_pow (hA : IsPowMul (‖·‖ : A → ℝ)
     MemLp (fun ω => g ω ^ k) p μ := by
   rcases subsingleton_or_nontrivial A with _ | _
   · convert MemLp.zero' (p := p) (μ := μ)
-  have : IsFiniteMeasure μ :=
-    (integrable_const_iff_isFiniteMeasure one_ne_zero).1 (by simpa using hmom 0)
+  have : IsFiniteMeasure μ := isFiniteMeasure_of_forall_integrable_pow hmom
   obtain ⟨n, hpn⟩ := ENNReal.exists_nat_gt hp
   have hn : 0 < n := by exact_mod_cast pos_of_gt hpn
   refine MemLp.mono_exponent ?_ hpn.le
@@ -164,6 +190,76 @@ theorem integrable_pow_of_integrable_pow_two_mul {μ : Measure ℝ} [IsFiniteMea
   (integrable_norm_iff (by fun_prop)).1 <| by
     simpa only [norm_pow, id] using integrable_norm_pow_of_le (f := id) aestronglyMeasurable_id hn
       (by simpa only [id, Real.norm_eq_abs, (even_two_mul k).pow_abs] using h)
+
+/-- **Matching a measure with finite moments gives finite moments.** A measure `μ` on `ℝ` whose
+polynomial moments are those of a measure `ν` with finite moments that is not concentrated at `0`
+has finite moments of all orders. A nonintegrable even power of `μ`, in particular the constant `1`
+when `μ` is infinite, would have Bochner integral `0`, whereas the even moments of `ν` are
+positive. -/
+theorem integrable_pow_of_forall_integral_pow_eq {μ ν : Measure ℝ}
+    (hν : ∀ n : ℕ, Integrable (fun x : ℝ ↦ x ^ n) ν) (hν₀ : ¬∀ᵐ x ∂ν, x = 0)
+    (h : ∀ n : ℕ, ∫ x, x ^ n ∂μ = ∫ x, x ^ n ∂ν) (n : ℕ) : Integrable (fun x : ℝ ↦ x ^ n) μ := by
+  have hEven (k : ℕ) : Integrable (fun x : ℝ ↦ x ^ (2 * k)) μ := by
+    by_contra hk
+    have h0 := h (2 * k)
+    rw [integral_undef hk, eq_comm, integral_eq_zero_iff_of_nonneg
+      (fun x => (even_two_mul k).pow_nonneg x) (hν _)] at h0
+    refine hν₀ ?_
+    filter_upwards [h0] with x hx
+    exact (pow_eq_zero_iff' (M₀ := ℝ)).1 hx |>.1
+  have : IsFiniteMeasure μ := by simpa [integrable_const_iff] using hEven 0
+  exact integrable_pow_of_integrable_pow_two_mul (k := n) (by omega) (hEven n)
+
+section Comparison
+
+open scoped ComplexConjugate
+
+variable {μ ν : Measure ℝ} {𝕜 : Type*} [RCLike 𝕜]
+
+/-- Two measures on `ℝ` whose moments of the orders in the support of `q` are finite and equal
+give the same integral to `q`. -/
+theorem integral_eval_eq_of_forall_integral_pow_eq {q : 𝕜[X]}
+    (hμ : ∀ n ∈ q.support, Integrable (fun x : ℝ ↦ x ^ n) μ)
+    (hν : ∀ n ∈ q.support, Integrable (fun x : ℝ ↦ x ^ n) ν)
+    (h : ∀ n ∈ q.support, ∫ x, x ^ n ∂ν = ∫ x, x ^ n ∂μ) :
+    ∫ x : ℝ, q.eval (x : 𝕜) ∂ν = ∫ x : ℝ, q.eval (x : 𝕜) ∂μ := by
+  rw [integral_eval_eq_sum_support (g := fun x : ℝ ↦ (x : 𝕜))
+      fun n hn ↦ by simpa using (hν n hn).ofReal (𝕜 := 𝕜),
+    integral_eval_eq_sum_support (g := fun x : ℝ ↦ (x : 𝕜))
+      fun n hn ↦ by simpa using (hμ n hn).ofReal (𝕜 := 𝕜)]
+  refine Finset.sum_congr rfl fun n hn ↦ ?_
+  simp only [← RCLike.ofReal_pow, integral_ofReal, h n hn]
+
+/-- Two measures on `ℝ` whose moments of the orders in the support of `q.map (starRingEnd 𝕜) * q`
+are finite and equal give the same `L²` norm to `q`: the polynomial `q.map (starRingEnd 𝕜)` has the
+conjugate coefficients, and on the real line `‖q‖²` is its product with `q`. -/
+theorem eLpNorm_two_eval_eq_of_forall_integral_pow_eq {q : 𝕜[X]}
+    (hμ : ∀ n ∈ (q.map (starRingEnd 𝕜) * q).support, Integrable (fun x : ℝ ↦ x ^ n) μ)
+    (hν : ∀ n ∈ (q.map (starRingEnd 𝕜) * q).support, Integrable (fun x : ℝ ↦ x ^ n) ν)
+    (h : ∀ n ∈ (q.map (starRingEnd 𝕜) * q).support, ∫ x, x ^ n ∂ν = ∫ x, x ^ n ∂μ) :
+    eLpNorm (fun x : ℝ ↦ q.eval (x : 𝕜)) 2 ν = eLpNorm (fun x : ℝ ↦ q.eval (x : 𝕜)) 2 μ := by
+  -- On the real line, `‖q‖²` is the product of `q` and the polynomial with conjugate coefficients.
+  have hsq (x : ℝ) : ((‖q.eval (x : 𝕜)‖ ^ 2 : ℝ) : 𝕜) =
+      (q.map (starRingEnd 𝕜) * q).eval (x : 𝕜) := by
+    have hconj : (q.map (starRingEnd 𝕜)).eval (x : 𝕜) = conj (q.eval (x : 𝕜)) := by
+      rw [eval_map, ← eval₂_hom, RCLike.conj_ofReal]
+    rw [eval_mul, hconj, RCLike.conj_mul, RCLike.ofReal_pow]
+  have hL {ρ : Measure ℝ}
+      (hρ : ∀ n ∈ (q.map (starRingEnd 𝕜) * q).support, Integrable (fun x : ℝ ↦ x ^ n) ρ) :
+      MemLp (fun x : ℝ ↦ q.eval (x : 𝕜)) 2 ρ := by
+    refine (memLp_two_iff_integrable_sq_norm
+      (q.continuous.comp RCLike.continuous_ofReal).aestronglyMeasurable).2 ?_
+    have hi := integrable_eval_of_forall_mem_support (g := fun x : ℝ ↦ (x : 𝕜))
+      fun n hn ↦ by simpa using (hρ n hn).ofReal (𝕜 := 𝕜)
+    simpa only [← hsq, RCLike.ofReal_re, Function.comp_apply] using hi.re
+  have hint : ∫ x : ℝ, ‖q.eval (x : 𝕜)‖ ^ 2 ∂ν = ∫ x : ℝ, ‖q.eval (x : 𝕜)‖ ^ 2 ∂μ := by
+    refine RCLike.ofReal_injective (K := 𝕜) ?_
+    simp only [← integral_ofReal, hsq]
+    exact integral_eval_eq_of_forall_integral_pow_eq hμ hν h
+  rw [(hL hν).eLpNorm_two_eq_ofReal_sqrt_integral, (hL hμ).eLpNorm_two_eq_ofReal_sqrt_integral,
+    hint]
+
+end Comparison
 
 section Real
 

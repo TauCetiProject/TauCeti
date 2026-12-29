@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Cocharacter
 public import TauCeti.LinearAlgebra.RootSystem.Reduced
 import Mathlib.LinearAlgebra.RootSystem.Basic
+import TauCeti.LinearAlgebra.Basis.SumCoords
 import TauCeti.LinearAlgebra.RootSystem.Swap
 
 /-!
@@ -34,6 +35,10 @@ reflecting root. The construction is independent of any choice of an enumeration
 * `TauCeti.SplitTorus.coordinateRootDatum`: the resulting reduced root datum.
 * `TauCeti.SplitTorus.coordinateRootDatum_coroot'_apply`: the coroot indexed by `(i, j)` evaluates
   a character `x` to `x i - x j`.
+* `TauCeti.SplitTorus.coordinateRootDatum_root'_apply`: the root indexed by `(i, j)` evaluates a
+  cocharacter `y` to `y i - y j`.
+* `TauCeti.SplitTorus.mem_corootSpan_coordinateRootDatum_iff`: the coroot lattice consists of the
+  cocharacters with coordinate sum `0`.
 * `TauCeti.SplitTorus.coordinateRootDatum_pairing_apply`: the closed formula for its Cartan
   integers.
 * `TauCeti.SplitTorus.coordinateRootDatum_reflection_apply` and
@@ -351,6 +356,40 @@ theorem coordinateRootDatum_coroot'_apply [Finite σ] (p : CoordinateRootIndex �
     x.sum_fintype (fun i c ↦ c * coordinateCoroot p.val.1 p.val.2 i) (by simp)]
   simp [coordinateCoroot_apply, mul_sub, mul_ite]
 
+/-- The root indexed by `p = (i, j)` evaluates a cocharacter `y` to the difference `y i - y j` of
+two of its coordinates. -/
+@[simp]
+theorem coordinateRootDatum_root'_apply [Finite σ] (p : CoordinateRootIndex σ) (y : σ → ℤ) :
+    (coordinateRootDatum σ).root' p y = y p.val.1 - y p.val.2 := by
+  classical
+  simp [RootPairing.root', dotPairing_apply, coordinateRoot]
+
+/-- **The coroot lattice of the coordinate root datum** consists of the cocharacters with coordinate
+sum `0`. -/
+theorem mem_corootSpan_coordinateRootDatum_iff [Fintype σ] {x : σ → ℤ} :
+    x ∈ (coordinateRootDatum σ).corootSpan ℤ ↔ ∑ i, x i = 0 := by
+  classical
+  have hker (y : σ → ℤ) : y ∈ LinearMap.ker (Pi.basisFun ℤ σ).sumCoords ↔ ∑ i, y i = 0 := by
+    rw [LinearMap.mem_ker, Basis.coe_sumCoords_of_fintype]
+    simp
+  rw [← hker]
+  constructor
+  · refine fun h ↦ Submodule.span_le.2 ?_ h
+    rintro _ ⟨p, rfl⟩
+    exact (hker _).2 (by simp)
+  · intro h
+    obtain _ | ⟨⟨j⟩⟩ := isEmpty_or_nonempty σ
+    · rw [Subsingleton.elim x 0]
+      exact zero_mem _
+    rw [(Pi.basisFun ℤ σ).ker_sumCoords_eq_span j] at h
+    refine Submodule.span_le.2 ?_ h
+    rintro _ ⟨i, rfl⟩
+    obtain rfl | hij := eq_or_ne i j
+    · simp
+    · refine Submodule.subset_span ⟨⟨(i, j), hij⟩, ?_⟩
+      ext a
+      simp [coordinateCoroot_apply, Pi.single_apply]
+
 open Classical in
 /-- Reflection in the coordinate root indexed by `p` precomposes an arbitrary character with the
 transposition of the two coordinates of `p`. -/
@@ -370,15 +409,9 @@ the transposition of the two coordinates of `p`. -/
 theorem coordinateRootDatum_coreflection_apply [Finite σ] (p : CoordinateRootIndex σ)
     (x : σ → ℤ) (a : σ) :
     (coordinateRootDatum σ).coreflection p x a = x ((Equiv.swap p.val.1 p.val.2) a) := by
-  rw [RootPairing.coreflection_apply]
-  simp only [RootPairing.root', coordinateRootDatum_root, coordinateRootDatum_coroot,
-    coordinateRootDatum_toLinearMap, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
+  rw [RootPairing.coreflection_apply, coordinateRootDatum_root'_apply]
+  simp only [coordinateRootDatum_coroot, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
     coordinateCoroot_apply]
-  have hpairing : dotPairing (coordinateRoot p.val.1 p.val.2) x =
-      x p.val.1 - x p.val.2 := by
-    classical
-    simp [dotPairing_apply, coordinateRoot]
-  rw [hpairing]
   simpa only [smul_eq_mul, mul_comm] using
     (apply_swap_eq x p.val.1 p.val.2 a).symm
 

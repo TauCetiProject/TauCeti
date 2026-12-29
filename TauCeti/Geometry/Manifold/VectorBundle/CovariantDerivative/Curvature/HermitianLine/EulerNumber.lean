@@ -89,34 +89,6 @@ variable {X : Type} [NormedAddCommGroup X] [InnerProductSpace ℝ X] [FiniteDime
   [IsContMDiffRiemannianBundle 𝓘(ℝ, X) ∞ F V]
   {cov : CovariantDerivative 𝓘(ℝ, X) F V} {J : Π x : M, V x →L[ℝ] V x}
 
-omit [FiniteDimensional ℝ X] [T2Space M] in
-/-- The loop of coordinates of `σ / ‖σ‖` in the frame `(e, J e)` along a loop `γ` avoiding the
-zeros of `σ` on which `e` has unit length. -/
-private theorem exists_frameCoordinate_loop (hL : cov.IsHermitianLine J) {σ e : Π x : M, V x}
-    (hσ : ContMDiff 𝓘(ℝ, X) (𝓘(ℝ, X).prod 𝓘(ℝ, F)) ∞ (T% σ))
-    (he : ContMDiff 𝓘(ℝ, X) (𝓘(ℝ, X).prod 𝓘(ℝ, F)) ∞ (T% e)) {γ : Circle → M} (hγ : Continuous γ)
-    (hγσ : ∀ ζ, σ (γ ζ) ≠ 0) (he₁ : ∀ ζ, ‖e (γ ζ)‖ = 1) :
-    ∃ d : C(Circle, Circle), ∀ ζ, (d ζ : ℂ) =
-      inner ℝ (e (γ ζ)) (‖σ (γ ζ)‖⁻¹ • σ (γ ζ)) +
-        inner ℝ (J (γ ζ) (e (γ ζ))) (‖σ (γ ζ)‖⁻¹ • σ (γ ζ)) * Complex.I := by
-  set c : M → ℂ := fun y ↦ inner ℝ (e y) (‖σ y‖⁻¹ • σ y) +
-    inner ℝ (J y (e y)) (‖σ y‖⁻¹ • σ y) * Complex.I
-  -- Away from the zeros of `σ`, both coordinates are continuous.
-  have hc (y : M) (hy : σ y ≠ 0) : ContinuousAt c y := by
-    have hu := TauCeti.VectorBundle.contMDiffAt_inv_norm_smul hσ hy
-    have hJe : ContMDiff 𝓘(ℝ, X) (𝓘(ℝ, X).prod 𝓘(ℝ, F)) ∞ (T% fun x ↦ J x (e x)) :=
-      hL.contMDiff.clm_bundle_apply he
-    exact (Complex.continuous_ofReal.continuousAt.comp ((he y).inner_bundle hu).continuousAt).add
-      ((Complex.continuous_ofReal.continuousAt.comp
-        ((hJe y).inner_bundle hu).continuousAt).mul continuousAt_const)
-  have hnorm (ζ : Circle) : ‖c (γ ζ)‖ = 1 := by
-    have h := hL.inner_sq_add_inner_apply_sq_eq_norm_sq (he₁ ζ) (‖σ (γ ζ)‖⁻¹ • σ (γ ζ))
-    have h₁ : ‖‖σ (γ ζ)‖⁻¹ • σ (γ ζ)‖ = 1 := norm_smul_inv_norm (𝕜 := ℝ) (hγσ ζ)
-    rw [h₁, one_pow] at h
-    rw [Complex.norm_add_mul_I, h, Real.sqrt_one]
-  refine ⟨⟨fun ζ ↦ ⟨c (γ ζ), mem_sphere_zero_iff_norm.2 (hnorm ζ)⟩, ?_⟩, fun ζ ↦ rfl⟩
-  exact (continuous_iff_continuousAt.2 fun ζ ↦ (hc _ (hγσ ζ)).comp hγ.continuousAt).subtype_mk _
-
 variable [ContMDiffCovariantDerivative cov ∞]
 
 /-- **The local data of Chern's computation at a transverse zero.** Let `p` be a point of the
@@ -148,8 +120,7 @@ private theorem exists_zero_data (hX : finrank ℝ X = 2)
       IsOpen W ∧ g '' closedBall 0 b ⊆ W ∧ (∀ y ∈ W, ‖e y‖ = 1) ∧
       (∀ x (v : TangentSpace 𝓘(ℝ, X) x), θ.val x ![v] = cov.phaseForm J e x v) ∧
       (∀ (ζ : Circle) (y : M), y = g (Complex.orthonormalBasisOneI.repr (r * ζ)) →
-        (d ζ : ℂ) = inner ℝ (e y) (‖σ y‖⁻¹ • σ y) +
-          inner ℝ (J y (e y)) (‖σ y‖⁻¹ • σ y) * Complex.I) ∧
+        (d ζ : ℂ) = frameCoord (J y) (e y) (‖σ y‖⁻¹ • σ y)) ∧
       Circle.degree d.toBasedLoop = o.sectionIndex (n := 1) hL.finrank_eq_two
         (oM.toHomologicalOrientation hX) hσ.continuous p := by
   by_cases hp : p ∈ Z
@@ -194,13 +165,13 @@ private theorem exists_zero_data (hX : finrank ℝ X = 2)
       rw [LinearIsometryEquiv.norm_map, norm_mul, Circle.norm_coe, mul_one, Complex.norm_real,
         Real.norm_of_nonneg hr0.le]
     exact ⟨mem_closedBall_zero_iff.2 (hn.trans_le hrb.le), fun h ↦ hr0.ne (by simpa [h] using hn)⟩
-  obtain ⟨d, hd⟩ := exists_frameCoordinate_loop hL hσ he
-    (γ := fun ζ ↦ g (Complex.orthonormalBasisOneI.repr (r * ζ))) (by fun_prop)
+  obtain ⟨d, hd⟩ := exists_continuousMap_frameCoord hL hσ contMDiff_id (e := e) he
+    (γ := fun ζ : Circle ↦ g (Complex.orthonormalBasisOneI.repr (r * ζ))) (by fun_prop)
     (fun ζ h ↦ (hcirc ζ).2 (hgZ _ (hcirc ζ).1 ((hZ _).1 h)))
     (fun ζ ↦ he₁ _ (hbW ⟨_, (hcirc ζ).1, rfl⟩))
   exact ⟨g, r, b, ψ, e, W, θ, d, fun _ ↦ ⟨hg, hgo, hg0, hgs, hr0, hgZ, hψ.of_le (by simp),
     fun x hx ↦ hψ1.self_of_nhdsSet _ ⟨x, hx, rfl⟩, hψb, he, hW, hbW, he₁, hθ,
-    fun ζ y hy ↦ hy ▸ hd ζ, hrw d fun ζ ↦ by simpa using hd ζ⟩⟩
+    fun ζ y hy ↦ hy ▸ hd ζ, hrw d fun ζ ↦ by simpa using (hd ζ).trans (frameCoord_def _ _ _)⟩⟩
 
 /-- **The curvature integral of a Hermitian line over a closed surface is `-2π` times its Euler
 number.** Let `(V, J, ∇)` be a Hermitian line over a closed surface `M` oriented by `oM`, with real

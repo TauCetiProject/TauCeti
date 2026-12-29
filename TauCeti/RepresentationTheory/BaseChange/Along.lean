@@ -1,0 +1,79 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LinearAlgebra.TensorProduct.Along
+public import TauCeti.RepresentationTheory.BaseChange
+
+/-!
+# Extension of scalars of a representation along a ring homomorphism
+
+For a ring homomorphism `φ : A →+* B` and a representation `ρ` of `G` on an `A`-module `V`, the
+representation `ρ.baseChangeAlong φ` of `G` on `B ⊗[A, φ] V` is `Representation.baseChange` for the
+`A`-algebra structure on `B` given by `φ`. Keeping `φ.toAlgebra` local and working over
+`TauCeti.TensorAlong` avoids conflicting algebra and module instances for nonidentity
+endomorphisms such as the Frobenius of a field `k` of characteristic `p`, where
+`ρ.baseChangeAlong (frobenius k p)` is the Frobenius twist `ρ^(p)` with character `g ↦ χ(g) ^ p`.
+
+## Main definitions
+
+* `Representation.baseChangeAlong`: the extension of scalars of `ρ` along `φ : A →+* B`.
+
+## Main results
+
+* `Representation.baseChangeAlong_def`: `ρ.baseChangeAlong φ` agrees with `ρ.baseChange B` under
+  `φ.toAlgebra`.
+* `Representation.baseChangeAlong_apply`, `Representation.baseChangeAlong_apply_tmul`: action of
+  `g : G` on `ρ.baseChangeAlong φ`.
+* `Representation.character_baseChangeAlong`: the character of `ρ.baseChangeAlong φ` is `φ ∘ χ`.
+-/
+
+public section
+
+open TauCeti
+
+namespace Representation
+
+section Semiring
+
+variable {A B G V : Type*} [CommSemiring A] [CommSemiring B] [Monoid G] [AddCommMonoid V]
+  [Module A V] (φ : A →+* B)
+
+/-- The **extension of scalars** of a representation `ρ` along a ring homomorphism `φ : A →+* B`:
+the representation on `B ⊗[A, φ] V` with `g` acting by `b ⊗ v ↦ b ⊗ ρ g v`. -/
+def baseChangeAlong (ρ : Representation A G V) : Representation B G (TensorAlong φ V) :=
+  letI := φ.toAlgebra
+  ρ.baseChange B
+
+/-- Unfolding of `Representation.baseChangeAlong` as `Representation.baseChange` under
+`φ.toAlgebra`. -/
+theorem baseChangeAlong_def (ρ : Representation A G V) :
+    ρ.baseChangeAlong φ = (letI := φ.toAlgebra; ρ.baseChange B) :=
+  (rfl)
+
+/-- Each group element acts on the extension of scalars by the extension of its action. -/
+theorem baseChangeAlong_apply (ρ : Representation A G V) (g : G) :
+    ρ.baseChangeAlong φ g = TensorAlong.map φ (ρ g) := by
+  let := φ.toAlgebra
+  rw [baseChangeAlong, Representation.baseChange_apply, TensorAlong.map_def]
+
+@[simp]
+theorem baseChangeAlong_apply_tmul (ρ : Representation A G V) (g : G) (b : B) (v : V) :
+    ρ.baseChangeAlong φ g (TensorAlong.tmul b v) = TensorAlong.tmul b (ρ g v) := by
+  rw [baseChangeAlong_apply, TensorAlong.map_tmul]
+
+end Semiring
+
+/-- The character of the extension of scalars along a homomorphism of fields `φ` is the character
+followed by `φ`. -/
+@[simp]
+theorem character_baseChangeAlong {k K G V : Type*} [Field k] [Field K] [Monoid G]
+    [AddCommGroup V] [Module k V] (φ : k →+* K) (ρ : Representation k G V) (g : G) :
+    (ρ.baseChangeAlong φ).character g = φ (ρ.character g) := by
+  let := φ.toAlgebra
+  exact ρ.character_baseChange (L := K) g
+
+end Representation

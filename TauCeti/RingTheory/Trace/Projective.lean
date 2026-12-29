@@ -7,7 +7,8 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Etale.Basic
-public import Mathlib.RingTheory.Trace.Defs
+public import Mathlib.RingTheory.IsTensorProduct
+public import TauCeti.Algebra.Algebra.Frobenius.Basic
 public import TauCeti.LinearAlgebra.Dual.BaseChange
 public import TauCeti.LinearAlgebra.Trace.Projective
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
@@ -46,6 +47,7 @@ sum of the values at the `R`-algebra maps `S → Ω`.
 * `Algebra.projectiveTrace_eq_trace`: on finite free algebras it is Mathlib's `Algebra.trace`.
 * `Algebra.projectiveTrace_tmul`: compatibility with base change,
   `Tr_{A ⊗ S/A}(a ⊗ s) = a · Tr_{S/R}(s)`.
+* `Algebra.projectiveTrace_algebraMap_of_isPushout`: compatibility with any pushout square.
 * `Algebra.algebraMap_projectiveTrace_one`: `Tr_{S/R}(1)` is the rank of `S` at every prime.
 * `Algebra.projectiveTrace_prod_apply`: the trace is additive on products of algebras.
 * `LinearMap.projectiveTrace_restrictScalars`: for a finite projective module `M` over a finite
@@ -53,6 +55,8 @@ sum of the values at the `R`-algebra maps `S → Ω`.
 * `Algebra.projectiveTrace_trans`: transitivity in towers, `Tr_{C/R} = Tr_{B/R} ∘ Tr_{C/B}`.
 * `Algebra.etale_iff_projectiveTraceForm_bijective`: a finite projective algebra is étale iff its
   trace pairing is perfect.
+* `Algebra.isFrobeniusFunctional_projectiveTrace`: the projective trace of a finite
+  projective étale algebra is a Frobenius functional.
 * `Algebra.algebraMap_projectiveTrace_eq_finsum`: for a finite projective étale algebra, the
   trace at a geometric point `R → Ω` of the base is the sum over the geometric points of `S`
   above it.
@@ -134,6 +138,16 @@ theorem projectiveTrace_tmul (A : Type*) [CommSemiring A] [Algebra R A] (a : A) 
     rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
   rw [hs, map_smul, projectiveTrace_apply, this, LinearMap.projectiveTrace_baseChange, smul_eq_mul,
     projectiveTrace_apply]
+
+/-- **The trace of a finite projective algebra commutes with pushouts**: if `S'` is the pushout of
+`S` and `R'` over `R`, then `Tr_{S'/R'}` of the image of `s` is the image of `Tr_{S/R}(s)`. -/
+theorem projectiveTrace_algebraMap_of_isPushout (R' S' : Type*) [CommSemiring R']
+    [CommSemiring S'] [Algebra R R'] [Algebra S S'] [Algebra R' S'] [Algebra R S']
+    [IsScalarTower R R' S'] [IsScalarTower R S S'] [Algebra.IsPushout R R' S S']
+    [Module.Finite R' S'] [Module.Projective R' S'] (s : S) :
+    projectiveTrace R' S' (algebraMap S S' s) = algebraMap R R' (projectiveTrace R S s) := by
+  simpa [Algebra.IsPushout.equiv_tmul] using
+    projectiveTrace_eq_of_algEquiv (Algebra.IsPushout.equiv R R' S S') (1 ⊗ₜ[R] s)
 
 /-- The trace is additive on products: `Tr_{S × T/R}(s, t) = Tr_{S/R}(s) + Tr_{T/R}(t)`. -/
 @[simp]
@@ -279,6 +293,21 @@ theorem etale_iff_projectiveTraceForm_bijective :
               ((LinearEquiv.ofBijective _ h).lTensor p.ResidueField).bijective)
         infer_instance
     exact Etale.of_formallyUnramified_of_flat
+
+/-- The projective trace of a finite projective étale algebra is a Frobenius functional.
+The perfect trace pairing identifies the algebra with its dual and sends `1` to the trace. -/
+theorem isFrobeniusFunctional_projectiveTrace [Etale R S] :
+    (projectiveTrace R S).IsFrobeniusFunctional := by
+  let e : S ≃ₗ[R] Module.Dual R S := LinearEquiv.ofBijective (projectiveTraceForm R S)
+    (etale_iff_projectiveTraceForm_bijective.mp inferInstance)
+  have he : e 1 = projectiveTrace R S := by
+    ext x
+    simp [e]
+  rw [← he]
+  apply LinearMap.isFrobeniusFunctional_apply_one
+  intro a c
+  ext b
+  simp [e, DomMulAct.smul_linearMap_apply, mul_assoc]
 
 /-- **The trace of a finite étale algebra is the sum over its geometric points.** Let `S` be a
 finite projective étale algebra over a commutative ring `R` and `Ω` an algebraically closed field

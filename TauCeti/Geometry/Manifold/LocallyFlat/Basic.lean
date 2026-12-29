@@ -76,6 +76,13 @@ locally flat embedded discs are the objects used to define topological sliceness
   linear form nonzero on the line is injective on the set, read in the chart.
 * `TauCeti.IsSliceChart.exists_target_eq`: a slice chart can be shrunk to have any prescribed open
   subset of its target as its target.
+* `TauCeti.IsSliceChart.preimage_of_eqOn_add`: if `ρ ∘ f ∘ φ⁻¹ = a + b` with `a` valued in a
+  submodule `W` and `b` in a submodule `Z` disjoint from it, and `ρ` flattens `B` onto `Z`, then
+  `φ` flattens `f⁻¹ B` onto the zeros of `a`.
+* `TauCeti.isSliceChart_singleton`: a chart flattens each point of its source onto its
+  coordinates.
+* `TauCeti.isSliceChart_univ_top` and `TauCeti.isSliceChart_singleton_bot`: a chart flattens its
+  whole space onto the top submodule of the model, and a point it sends to `0` onto the bottom one.
 * `TauCeti.isLocallyFlat_iff_isSliceEmbedding`, `TauCeti.isLocallyFlat_iff` and
   `TauCeti.IsLocallyFlat.exists_isSliceChart`: the defining flattening charts, as the slice
   embedding for the standard slice, in pointwise form, and as an eliminator.
@@ -95,7 +102,9 @@ locally flat embedded discs are the objects used to define topological sliceness
 * `TauCeti.IsLocallyFlat.prodMap`: a product of locally flat embeddings is locally flat.
 * `TauCeti.IsLocallyFlat.prodMap_of_isOpenEmbedding`: the product of a locally flat embedding with
   an open embedding is locally flat, with the same complementary model.
-* `TauCeti.isLocallyFlat_iff_isOpenEmbedding`: in codimension zero, locally flat means open.
+* `TauCeti.IsLocallyFlat.isOpenEmbedding`, `Topology.IsOpenEmbedding.isLocallyFlat` and
+  `TauCeti.isLocallyFlat_iff_isOpenEmbedding`: in codimension zero, locally flat means open; the
+  forward direction needs no chart on the ambient space, the converse a chart on `F`.
 * `TauCeti.IsLocallyFlat.isLocallyClosed_range`: a locally flat image is locally closed, as soon as
   the origin of the complementary model is closed.
 * `TauCeti.isLocallyFlat_prodMkLeft`: over a domain charted on `F`, the standard model
@@ -117,12 +126,12 @@ the layer on which transport is proved, because the closure properties genuinely
 varies (a product of standard slices is a standard slice only after a permutation of coordinates,
 which is where `IsSliceEmbedding.transHomeomorph` is used). Local flatness is
 `IsLocallyFlat F F' f`, which fixes the slice to be the standard one, and that predicate does have
-teeth: `TauCeti.isLocallyFlat_iff_isOpenEmbedding` shows that in codimension zero it is equivalent
-to openness of the embedding. When the origin of the complementary model is closed,
-`TauCeti.IsLocallyFlat.isLocallyClosed_range` rules out images that fail to be locally closed.
-Local closedness is only a necessary condition: a compact wild embedding in a Hausdorff space,
-such as the Alexander horned sphere, already has closed image, so this condition alone does not
-distinguish wildness.
+teeth: `TauCeti.isLocallyFlat_iff_isOpenEmbedding` shows that in codimension zero, over a space
+charted on `F`, it is equivalent to openness of the embedding. When the origin of the
+complementary model is closed, `TauCeti.IsLocallyFlat.isLocallyClosed_range` rules out images
+that fail to be locally closed. Local closedness is only a necessary condition: a compact wild
+embedding in a Hausdorff space, such as the Alexander horned sphere, already has closed image, so
+this condition alone does not distinguish wildness.
 
 No membership in a prescribed atlas is required of the flattening chart: an
 `OpenPartialHomeomorph M (F × F')` is automatically a chart of the maximal topological atlas of a
@@ -352,6 +361,23 @@ theorem prod {ψ : OpenPartialHomeomorph N F'} {S' : Set F'} {B : Set N}
   rw [OpenPartialHomeomorph.prod_source] at hp
   rw [OpenPartialHomeomorph.prod_apply, mem_prod, mem_prod, h.mem_iff hp.1, h'.mem_iff hp.2]
 
+/-- **Slice charts of preimages.** Let `ρ` be a slice chart of `B` onto a submodule `Z` of its
+model space, and let `W` be a submodule disjoint from `Z`. If `f` maps the source of a chart `φ`
+into that of `ρ`, and `ρ ∘ f ∘ φ⁻¹ = a + b` on the target of `φ` for maps `a` into `W` and `b`
+into `Z`, then `φ` is a slice chart of `f⁻¹ B` onto the zeros of `a`. -/
+theorem preimage_of_eqOn_add {R : Type*} [Ring R] [AddCommGroup F'] [Module R F']
+    {W Z : Submodule R F'} {ρ : OpenPartialHomeomorph N F'} {B : Set N}
+    (h : IsSliceChart ρ (Z : Set F') B) (hWZ : Disjoint W Z) {f : M → N}
+    (hf : MapsTo f φ.source ρ.source) {a : F → W} {b : F → Z}
+    (heq : EqOn (ρ ∘ f ∘ φ.symm) (fun v ↦ (a v : F') + b v) φ.target) :
+    IsSliceChart φ {v | a v = 0} (f ⁻¹' B) := by
+  refine isSliceChart_iff.2 fun y hy ↦ ?_
+  have hy' := heq (φ.map_source hy)
+  rw [Function.comp_apply, Function.comp_apply, φ.left_inv hy] at hy'
+  rw [mem_preimage, h.mem_iff (hf hy), hy', SetLike.mem_coe, add_mem_cancel_right (b _).property,
+    mem_ofPred_eq, ← ZeroMemClass.coe_eq_zero]
+  exact ⟨Submodule.disjoint_def.1 hWZ _ (a _).property, fun h0 ↦ h0 ▸ Z.zero_mem⟩
+
 section Parametrization
 
 open Filter
@@ -433,8 +459,9 @@ variable {G : Type*} [TopologicalSpace G] [Zero G] {s : Set M}
   (e : s → OpenPartialHomeomorph M (F × G))
   (he : ∀ x, IsSliceChart (e x) ((univ : Set F) ×ˢ ({0} : Set G)) s)
 
-/-- The induced chart at a point of the subset. The base point supplies the fallback value
-of the partial inverse outside the chart target, so no nonemptiness assumption is needed. -/
+/-- The induced chart at a point of the subset. The base point shows that the subset is nonempty,
+so no nonemptiness assumption is needed. Outside the chart target the partial inverse takes a
+point of the subset chosen by `Classical.choice`, which need not be the base point. -/
 noncomputable def linearSliceChart (x : s) : OpenPartialHomeomorph s F :=
   letI : Nonempty s := ⟨x⟩
   (he x).subtypeChart
@@ -518,6 +545,31 @@ set: this is the codimension-zero case. -/
 @[simp]
 theorem isSliceChart_univ_iff : IsSliceChart φ (univ : Set F) A ↔ φ.source ⊆ A := by
   simp [isSliceChart_iff, subset_def]
+
+/-- A chart is a slice chart of each point of its source onto the coordinates of that point, since
+it is injective on its source. -/
+theorem isSliceChart_singleton {p : M} (hp : p ∈ φ.source) : IsSliceChart φ {φ p} {p} :=
+  isSliceChart_iff.2 fun _ hy ↦ by
+    rw [mem_singleton_iff, mem_singleton_iff]
+    exact (φ.injOn.eq_iff hy hp).symm
+
+section Submodule
+
+variable {R : Type*} [Semiring R] [AddCommMonoid F] [Module R F]
+
+/-- A chart is a slice chart of its whole space onto the top submodule of the model. -/
+theorem isSliceChart_univ_top : IsSliceChart φ (⊤ : Submodule R F) univ := by
+  rw [Submodule.top_coe, isSliceChart_univ_iff]
+  exact subset_univ _
+
+/-- A chart is a slice chart of a point of its source that it sends to `0` onto the bottom
+submodule of the model. -/
+theorem isSliceChart_singleton_bot {p : M} (hp : p ∈ φ.source) (hφ0 : φ p = 0) :
+    IsSliceChart φ (⊥ : Submodule R F) {p} := by
+  rw [Submodule.bot_coe, ← hφ0]
+  exact isSliceChart_singleton hp
+
+end Submodule
 
 /-- A topological embedding `f : N → M` is a *slice embedding* for the model slice `S ⊆ F` if
 around every point of its image there is a chart of `M` with values in the model space `F` carrying
@@ -969,16 +1021,36 @@ theorem isLocallyFlat_iff :
       fun x => (h.exists_isSliceChart x).imp fun φ hφ => ⟨hφ.1, (key φ).1 hφ.2⟩⟩,
     fun h => ⟨h.1, fun x => (h.2 x).imp fun φ hφ => ⟨hφ.1, (key φ).2 hφ.2⟩⟩⟩
 
-/-- Codimension zero: with a trivial complementary model, over a space charted on `F × F'`, locally
-flat is exactly open embedding. In particular local flatness is strictly stronger than embedding:
-not every embedding is locally flat. -/
-theorem isLocallyFlat_iff_isOpenEmbedding [Subsingleton F'] [ChartedSpace (F × F') M] :
-    IsLocallyFlat F F' f ↔ IsOpenEmbedding f := by
-  have hzero : ({0} : Set F') = univ := eq_univ_of_forall fun x => Subsingleton.elim x 0
-  have h0 : ((univ : Set F) ×ˢ ({0} : Set F')) = (univ : Set (F × F')) := by
-    rw [hzero, univ_prod_univ]
-  rw [IsLocallyFlat, h0]
-  exact isSliceEmbedding_univ_iff
+/-- Codimension zero, with no chart on the ambient space: a locally flat map with a trivial
+complementary model is an open embedding. Its converse over a space charted on `F` is
+`Topology.IsOpenEmbedding.isLocallyFlat`, and the two together are
+`TauCeti.isLocallyFlat_iff_isOpenEmbedding`. -/
+theorem IsLocallyFlat.isOpenEmbedding [Subsingleton F'] (h : IsLocallyFlat F F' f) :
+    IsOpenEmbedding f := by
+  rw [isLocallyFlat_iff_isSliceEmbedding, show ({0} : Set F') = univ from
+    eq_univ_of_forall fun _ => Subsingleton.elim _ _, univ_prod_univ] at h
+  exact h.isOpenEmbedding
+
+/-- **Open embeddings are locally flat in codimension zero.** An open embedding into a space
+charted on `F` is locally flat with tangential model `F` and a trivial complementary model `F'`:
+the charts of the ambient space, restricted to the image, are slice charts once `F` is identified
+with `F × F'`. With `TauCeti.IsLocallyFlat.isOpenEmbedding` this characterizes local flatness in
+codimension zero over such a space, see `TauCeti.isLocallyFlat_iff_isOpenEmbedding`. -/
+theorem _root_.Topology.IsOpenEmbedding.isLocallyFlat [Subsingleton F'] [ChartedSpace F M]
+    (h : IsOpenEmbedding f) : IsLocallyFlat F F' f := by
+  let : Unique F' := uniqueOfSubsingleton 0
+  have hslice := (isSliceEmbedding_univ_of_isOpenEmbedding h).transHomeomorph
+    (Homeomorph.prodUnique F F').symm
+  rw [image_univ_of_surjective (Homeomorph.surjective _)] at hslice
+  rwa [isLocallyFlat_iff_isSliceEmbedding, show ({0} : Set F') = univ from
+    eq_univ_of_forall fun _ => Subsingleton.elim _ _, univ_prod_univ]
+
+/-- Codimension zero: with a trivial complementary model, over a space charted on `F`, locally flat
+is exactly open embedding. In particular local flatness is strictly stronger than embedding: not
+every embedding is locally flat. -/
+theorem isLocallyFlat_iff_isOpenEmbedding [Subsingleton F'] [ChartedSpace F M] :
+    IsLocallyFlat F F' f ↔ IsOpenEmbedding f :=
+  ⟨IsLocallyFlat.isOpenEmbedding, IsOpenEmbedding.isLocallyFlat⟩
 
 /-- The standard local model: over a space `N` charted on `F`, the inclusion of `N` as the slice
 `N × {0}` of `N × F'` is locally flat, its flattening charts being the charts of `N` times the

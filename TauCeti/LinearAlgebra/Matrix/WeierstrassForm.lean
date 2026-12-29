@@ -25,10 +25,10 @@ with
   `P B Q = diag (1, N)` and `P A Q = diag (C, 1)`.
 
 In these coordinates the equation splits into the ordinary differential equation `y' + C y = ·`
-and the algebraic part `N w' + w = ·`. Over a field, every regular pencil, one with
-`det (λ B + A) ≠ 0` for some `λ`, has a Weierstrass form: with `D = λ B + A` invertible, the
-Fitting decomposition of `D⁻¹ B` (`Module.End.exists_basis_toMatrix_eq_fromBlocks`) gives the two
-blocks, which are then normalized.
+and the algebraic part `N w' + w = ·`. Over a field `K`, every pencil with `det (λ B + A) ≠ 0` for
+some `λ` in `K` (over an infinite field, exactly the regular pencils) has a Weierstrass form: with
+`D = λ B + A` invertible, the Fitting decomposition of `D⁻¹ B`
+(`Module.End.exists_basis_toMatrix_eq_fromBlocks`) gives the two blocks, which are then normalized.
 
 Over a nontrivial coefficient ring, the size `q` of the nilpotent block is independent of the
 form. The nilpotency index of `N` is independent of the form even over the trivial ring.
@@ -42,10 +42,13 @@ has rank `q` when the coefficient ring is nontrivial.
 ## Main definitions
 
 * `TauCeti.WeierstrassForm B A`: the data of a Weierstrass form of the pencil `λ B + A`.
+* `TauCeti.WeierstrassForm.transpose`: the Weierstrass form of the transposed pencil
+  `λ Bᵀ + Aᵀ` obtained by transposing everything.
 
 ## Main results
 
-* `TauCeti.nonempty_weierstrassForm`: a regular pencil has a Weierstrass form.
+* `TauCeti.nonempty_weierstrassForm`: over a field `K`, a pencil with `det (λ B + A) ≠ 0` for some
+  `λ` in `K` has a Weierstrass form.
 * `TauCeti.WeierstrassForm.wongSequence_eq`: the Wong sequence of the pencil in the coordinates
   of a Weierstrass form.
 * `TauCeti.WeierstrassForm.nilpotencyClass_N`, `TauCeti.WeierstrassForm.q_eq_finrank`: the
@@ -108,8 +111,8 @@ structure WeierstrassForm [CommRing K] (B A : Matrix (Fin n) (Fin n) K) where
   /-- The transformed matrix `A` is `diag (C, 1)`. -/
   eq_A : P * A * Q = reindex e e (fromBlocks C 0 0 1)
 
-/-- **Existence of the Weierstrass form**: a regular pencil, one with `det (λ B + A) ≠ 0` for
-some `λ`, has a Weierstrass form. -/
+/-- **Existence of the Weierstrass form**: a pencil with `det (λ B + A) ≠ 0` for some `λ` in `K`
+(over an infinite field, exactly the regular pencils) has a Weierstrass form. -/
 theorem nonempty_weierstrassForm [Field K] {B A : Matrix (Fin n) (Fin n) K}
     (hreg : ∃ lam : K, (lam • B + A).det ≠ 0) : Nonempty (WeierstrassForm B A) := by
   classical
@@ -156,6 +159,25 @@ theorem nonempty_weierstrassForm [Field K] {B A : Matrix (Fin n) (Fin n) K}
 namespace WeierstrassForm
 
 variable [CommRing K] {B A : Matrix (Fin n) (Fin n) K} (W : WeierstrassForm B A)
+
+/-- The *transposed Weierstrass form*: a Weierstrass form of `λ B + A` gives one of the transposed
+pencil `λ Bᵀ + Aᵀ`, with transformations `Qᵀ`, `Pᵀ` and blocks `Cᵀ`, `Nᵀ`. -/
+@[expose, simps]
+def transpose : WeierstrassForm Bᵀ Aᵀ where
+  r := W.r
+  q := W.q
+  e := W.e
+  P := W.Qᵀ
+  Q := W.Pᵀ
+  C := W.Cᵀ
+  N := W.Nᵀ
+  isUnit_det_P := by simpa only [det_transpose] using W.isUnit_det_Q
+  isUnit_det_Q := by simpa only [det_transpose] using W.isUnit_det_P
+  isNilpotent_N := by
+    obtain ⟨k, hk⟩ := W.isNilpotent_N
+    exact ⟨k, by rw [← transpose_pow, hk, transpose_zero]⟩
+  eq_B := by simpa [Matrix.mul_assoc, fromBlocks_transpose] using congrArg Matrix.transpose W.eq_B
+  eq_A := by simpa [Matrix.mul_assoc, fromBlocks_transpose] using congrArg Matrix.transpose W.eq_A
 
 /-! ### The pencil in the coordinates of a Weierstrass form
 

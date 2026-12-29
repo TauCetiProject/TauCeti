@@ -45,6 +45,8 @@ and bialgebra laws. On coefficients, the product of a coefficient of `E X` and a
   coefficients of `E X` and `E Y` is a coefficient of `E (X ⊗ Y)`.
 * `CategoryTheory.Equivalence.transportedBialgebra_toCoalgebra`: the bialgebra retains the
   original coalgebra structure.
+* `CategoryTheory.Equivalence.markedTensorColinear_transportedBialgebra`: for this bialgebra the
+  marked tensor identifications are colinear, so `E.functor` lifts to a monoidal functor.
 
 ## References
 
@@ -305,6 +307,20 @@ theorem transportedBialgebra_algebraMap (r : k) :
     letI := E.transportedBialgebra ω θ
     algebraMap k B r = E.transportedUnit ω θ r :=
   (E.coefficientCompatibility_transportedTensorPresentation ω θ).bialgebra_algebraMap r
+
+/-- For the transported bialgebra structure, the identifications `E X ⊗ E Y ≃ E (X ⊗ Y)`
+prescribed by the marking are colinear for the diagonal coaction. So
+`CategoryTheory.Functor.markedMonoidal` makes `E.functor` strong monoidal with these tensor
+maps, and the marking `θ` monoidal. -/
+theorem markedTensorColinear_transportedBialgebra :
+    letI := E.transportedCommRing ω θ
+    letI := E.transportedBialgebra ω θ
+    E.functor.MarkedTensorColinear ω θ := by
+  let := E.transportedCommRing ω θ
+  let := E.transportedBialgebra ω θ
+  refine (Functor.markedTensorColinear_iff_markedTensorCoefficientMul _ _ _).2 <|
+    (Functor.markedTensorCoefficientMul_iff _ _ _).2 fun X Y m n φ ψ => ?_
+  exact (E.matrixCoefficient_mul_matrixCoefficient ω θ X Y φ ψ m n).symm
 
 end Braided
 

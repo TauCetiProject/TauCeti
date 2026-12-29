@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Group.BallSphere
 public import Mathlib.Analysis.Normed.Module.Convex
 public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.Topology.Sets.Opens
@@ -21,9 +22,10 @@ also bundled as open subsets.
 
 ## Main declarations
 
-* `TauCeti.unitBallOpens`: the open unit ball, as an open subset.
+* `TauCeti.unitBallOpens`, `TauCeti.ballOpens`: the open unit ball and open balls of any radius.
 * `TauCeti.normExterior`: the complement of a closed ball about the origin.
 * `TauCeti.puncturedSpace`: the complement of the origin.
+* `TauCeti.sphereWithoutPoles`: the unit sphere with an antipodal pair removed.
 * `TauCeti.isBounded_unitBallOpens`, `TauCeti.unitBallOpens_subset_closedBall`,
   `TauCeti.measure_unitBallOpens_ne_zero`: it is bounded, contained in the closed unit ball, and
   has positive measure for any measure positive on open sets.
@@ -58,6 +60,36 @@ theorem mem_puncturedSpace {v : F} : v ∈ puncturedSpace F ↔ v ≠ 0 := by
   rw [← SetLike.mem_coe, coe_puncturedSpace, mem_compl_iff, mem_singleton_iff]
 
 end Punctured
+
+section SphereWithoutPoles
+
+variable {F : Type*} [NormedAddCommGroup F]
+
+/-- The open complement of a point and its antipode in the unit sphere. -/
+def sphereWithoutPoles (v : sphere (0 : F) 1) : Opens (sphere (0 : F) 1) :=
+  ⟨{v}ᶜ ∩ {-v}ᶜ, isOpen_compl_singleton.inter isOpen_compl_singleton⟩
+
+/-- The underlying set of the unit sphere with both poles removed. -/
+@[simp]
+theorem coe_sphereWithoutPoles (v : sphere (0 : F) 1) :
+    (sphereWithoutPoles v : Set (sphere (0 : F) 1)) = {v}ᶜ ∩ {-v}ᶜ :=
+  (rfl)
+
+/-- A point of the unit sphere belongs to the complement of the poles precisely when it is
+different from the pole and its antipode. -/
+@[simp]
+theorem mem_sphereWithoutPoles {v x : sphere (0 : F) 1} :
+    x ∈ sphereWithoutPoles v ↔ x ≠ v ∧ x ≠ -v :=
+  Iff.rfl
+
+/-- The meet of the open complements of two antipodal points is the sphere without its poles. -/
+theorem compl_singleton_inf_compl_singleton_neg_eq_sphereWithoutPoles (v : sphere (0 : F) 1) :
+    (⟨{v}ᶜ, isOpen_compl_singleton⟩ : Opens (sphere (0 : F) 1)) ⊓
+      ⟨{-v}ᶜ, isOpen_compl_singleton⟩ = sphereWithoutPoles v := by
+  apply Opens.ext
+  simp only [Opens.coe_inf, Opens.coe_mk, coe_sphereWithoutPoles]
+
+end SphereWithoutPoles
 
 variable (F : Type*) [NormedAddCommGroup F]
 
@@ -103,6 +135,36 @@ variable {F} in
 @[simp]
 theorem mem_unitBallOpens {v : F} : v ∈ unitBallOpens F ↔ ‖v‖ < 1 := by
   rw [← SetLike.mem_coe, coe_unitBallOpens, mem_ball_zero_iff]
+
+/-- The open ball of radius `r` about the origin. -/
+def ballOpens (E : Type*) [NormedAddCommGroup E] (r : ℝ) : Opens E :=
+  ⟨ball 0 r, isOpen_ball⟩
+
+/-- The underlying set of the open ball of radius `r`. -/
+@[simp]
+theorem coe_ballOpens (E : Type*) [NormedAddCommGroup E] (r : ℝ) :
+    (ballOpens E r : Set E) = ball 0 r := (rfl)
+
+/-- Membership in the open ball of radius `r`. -/
+@[simp]
+theorem mem_ballOpens {E : Type*} [NormedAddCommGroup E] {v : E} {r : ℝ} :
+    v ∈ ballOpens E r ↔ ‖v‖ < r :=
+  mem_ball_zero_iff
+
+/-- The open ball of radius one is the open unit ball. -/
+@[simp]
+theorem ballOpens_one (E : Type*) [NormedAddCommGroup E] :
+    ballOpens E 1 = unitBallOpens E := (rfl)
+
+/-- Opening the ball about the origin is monotone in the radius. -/
+theorem ballOpens_mono {E : Type*} [NormedAddCommGroup E] {r s : ℝ} (h : r ≤ s) :
+    ballOpens E r ≤ ballOpens E s :=
+  fun _ hx ↦ mem_ballOpens.2 ((mem_ballOpens.1 hx).trans_le h)
+
+/-- The open unit ball is contained in every open ball of radius at least one about the origin. -/
+theorem unitBallOpens_le_ballOpens {E : Type*} [NormedAddCommGroup E] {r : ℝ} (hr : 1 ≤ r) :
+    unitBallOpens E ≤ ballOpens E r := by
+  simpa only [ballOpens_one] using (ballOpens_mono (E := E) hr)
 
 variable {F} in
 /-- A point lies in the open unit ball, as an open subset, exactly when it lies in `ball 0 1`. -/

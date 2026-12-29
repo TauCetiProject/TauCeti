@@ -77,11 +77,8 @@ theorem hasDerivAt_movingMetric_speed_sq {r : ℝ} (hn : 1 ≤ n)
     (hc.contDiffAt_movingMetric_speed_sq (z := (t, t)) (c := c) (g := g)
       contDiffAt_fst (contDiff_snd.prodMk contDiff_const).contDiffAt hg).differentiableAt
         one_ne_zero
-  have htime := (hasDerivAt_parameterCurve hG).unique hd
   have hfrozen := (g t).hasDerivAt_inner_curveVelocity_self hn hc
-  have hcurve := (hasFDerivAt_timeSlice hG).hasDerivAt.unique hfrozen
-  simpa only [id_eq, htime, hcurve] using
-    TauCeti.hasDerivAt_comp_prodMk hG (hasDerivAt_id t)
+  exact hG.hasDerivAt_comp_diag hd hfrozen
 
 end Speed
 

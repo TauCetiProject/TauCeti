@@ -34,6 +34,7 @@ gives Minkowski's inequality for the boundary energy.
 * `TauCeti.boundaryMeasure Ω`: the surface measure `μHE[d - 1]` restricted to `frontier Ω`.
 * `TauCeti.boundaryEnergy Ω s p g`: the boundary energy `[g]ᵖ_{s,p,∂Ω}`, as an iterated integral.
 * `TauCeti.boundarySobolevSet Ω s p`: the `Lᵖ(σ)` classes of finite boundary energy.
+* `TauCeti.surfaceMeasure Ω`: the surface measure as a measure on the subtype `frontier Ω`.
 
 ## Main statements
 
@@ -85,6 +86,18 @@ theorem boundaryMeasure_def (Ω : Set F) :
     boundaryMeasure Ω = (μHE[finrank ℝ F - 1] : Measure F).restrict (frontier Ω) :=
   (rfl)
 
+/-- For nonzero radius the surface measure of a ball is Euclidean Hausdorff measure
+restricted to its sphere. -/
+theorem boundaryMeasure_ball (c : F) {r : ℝ} (hr : r ≠ 0) :
+    boundaryMeasure (Metric.ball c r) =
+      (μHE[finrank ℝ F - 1] : Measure F).restrict (Metric.sphere c r) := by
+  rw [boundaryMeasure_def, frontier_ball c hr]
+
+/-- A ball of nonpositive radius is empty, so its surface measure vanishes. -/
+@[simp] theorem boundaryMeasure_ball_of_nonpos (c : F) {r : ℝ} (hr : r ≤ 0) :
+    boundaryMeasure (Metric.ball c r) = 0 := by
+  simp [boundaryMeasure_def, Metric.ball_eq_empty.2 hr]
+
 /-- The surface measure of `Ω` is carried by the frontier. -/
 @[simp]
 theorem boundaryMeasure_compl_frontier (Ω : Set F) :
@@ -106,6 +119,47 @@ theorem mem_boundarySobolevSet_iff {Ω : Set F} {s : ℝ} {p : ℝ≥0∞}
   Iff.rfl
 
 end Definitions
+
+section SurfaceMeasure
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [MeasurableSpace F] [BorelSpace F]
+
+/-- The surface measure of `Ω ⊆ F` as a measure on the subtype `frontier Ω`, the carrier of the
+continuous boundary densities: the pullback of `TauCeti.boundaryMeasure Ω` along the inclusion. -/
+def surfaceMeasure (Ω : Set F) : Measure (frontier Ω) :=
+  (boundaryMeasure Ω).comap Subtype.val
+
+/-- The surface measure on the frontier is the pullback of the surface measure. -/
+theorem surfaceMeasure_def (Ω : Set F) :
+    surfaceMeasure Ω = (boundaryMeasure Ω).comap Subtype.val :=
+  (rfl)
+
+/-- The surface measure of a set of boundary points is the surface measure of its image in `F`. -/
+theorem surfaceMeasure_apply (Ω : Set F) (s : Set (frontier Ω)) :
+    surfaceMeasure Ω s = boundaryMeasure Ω (Subtype.val '' s) := by
+  rw [surfaceMeasure_def,
+    (MeasurableEmbedding.subtypeVal isClosed_frontier.measurableSet).comap_apply]
+
+/-- The inclusion of the frontier pushes its surface measure forward to the boundary measure. -/
+@[simp] theorem map_surfaceMeasure (Ω : Set F) :
+    (surfaceMeasure Ω).map Subtype.val = boundaryMeasure Ω := by
+  rw [surfaceMeasure_def, map_comap_subtypeVal isClosed_frontier.measurableSet,
+    Measure.restrict_eq_self_of_ae_mem (ae_iff.mpr (boundaryMeasure_compl_frontier Ω))]
+
+/-- Integrating an ambient function on the frontier agrees with its boundary integral. -/
+theorem integral_surfaceMeasure {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    (Ω : Set F) (g : F → G) :
+    ∫ x : frontier Ω, g x ∂surfaceMeasure Ω = ∫ x, g x ∂boundaryMeasure Ω := by
+  rw [← (MeasurableEmbedding.subtypeVal isClosed_frontier.measurableSet).integral_map,
+    map_surfaceMeasure]
+
+/-- The lower integral on the frontier agrees with the ambient boundary integral. -/
+theorem lintegral_surfaceMeasure (Ω : Set F) (g : F → ℝ≥0∞) :
+    ∫⁻ x : frontier Ω, g x ∂surfaceMeasure Ω = ∫⁻ x, g x ∂boundaryMeasure Ω := by
+  rw [← (MeasurableEmbedding.subtypeVal isClosed_frontier.measurableSet).lintegral_map,
+    map_surfaceMeasure]
+
+end SurfaceMeasure
 
 section Energy
 

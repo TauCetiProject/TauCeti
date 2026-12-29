@@ -10,6 +10,7 @@ public import TauCeti.Probability.Moments.ComplexMGF
 public import Mathlib.Analysis.RCLike.Sqrt
 import TauCeti.Probability.Distributions.Affine
 import TauCeti.Probability.Distributions.Levy.Moments
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import Mathlib.Analysis.Complex.SqrtDeriv
 import Mathlib.Analysis.Complex.ReImTopology
 
@@ -19,6 +20,10 @@ import Mathlib.Analysis.Complex.ReImTopology
 The Lévy law with location `m` and positive scale `c` has characteristic function
 `exp (I * m * t - sqrt (-2 * I * c * t))`, with the principal complex square root.
 This connects the inverse-gamma construction of the law to stable characteristic exponents.
+On the closed left half-plane `Re z ≤ 0` the complex moment-generating function of the law is
+`exp (m z - √(-2 c z))` (`TauCeti.Probability.complexMGF_id_levyMeasure`). At location `0` this is
+the Laplace transform `∫₀^∞ e^{z t} f(t) dt = exp (-√(-2 c z))` of the Lévy density `f`
+(`TauCeti.Probability.integral_Ioi_cexp_mul_levyPDFReal`).
 
 The analytic-continuation argument follows the inverse Gaussian development in
 `TauCeti.Probability.Distributions.InverseGaussian.CharFun`. Here the imaginary axis is a
@@ -85,5 +90,42 @@ theorem charFun_levyMeasure {c : ℝ} (hc : 0 < c) (m t : ℝ) :
   congr 1
   push_cast
   ring_nf
+
+/-- **The complex moment-generating function of a Lévy law** with location `m` and positive scale
+`c` is `exp (m z - √(-2 c z))` on the closed left half-plane `Re z ≤ 0`, with the principal
+square root. -/
+theorem complexMGF_id_levyMeasure {c : ℝ} (hc : 0 < c) (m : ℝ) {z : ℂ} (hz : z.re ≤ 0) :
+    complexMGF id (levyMeasure m c) z = Complex.exp (m * z - Complex.sqrt (-2 * c * z)) := by
+  have hmeas : Measurable fun x : ℝ ↦ m + c * x := by fun_prop
+  -- `exp (z (m + c x)) = exp (m z) exp ((c z) x)`
+  have hexp (x : ℝ) : Complex.exp (z * ((m + c * x : ℝ) : ℂ)) =
+      Complex.exp (m * z) * Complex.exp (c * z * x) := by
+    rw [← Complex.exp_add]
+    push_cast
+    ring_nf
+  have hre : (c * z : ℂ).re ≤ 0 := by
+    simpa using mul_nonpos_of_nonneg_of_nonpos hc.le hz
+  rw [levyMeasure_eq_map_affine_levyMeasure_zero_one hc, complexMGF,
+    integral_map hmeas.aemeasurable (by fun_prop)]
+  have h1 := complexMGF_levyMeasure_zero_one hre
+  rw [complexMGF] at h1
+  simp only [id_eq, hexp, integral_const_mul] at h1 ⊢
+  rw [h1, ← Complex.exp_add, sub_eq_add_neg, mul_assoc]
+
+/-- The Laplace transform of the Lévy density with location `0` and positive scale `c`:
+`∫₀^∞ e^{z t} f(t) dt = exp (-√(-2 c z))` for `Re z ≤ 0`, with the principal square root. -/
+theorem integral_Ioi_cexp_mul_levyPDFReal {c : ℝ} (hc : 0 < c) {z : ℂ} (hz : z.re ≤ 0) :
+    ∫ t in Ioi (0 : ℝ), Complex.exp (z * t) * (levyPDFReal 0 c t : ℂ) =
+      Complex.exp (-Complex.sqrt (-2 * c * z)) := by
+  have h := complexMGF_id_levyMeasure hc 0 hz
+  rw [complexMGF, levyMeasure_eq_withDensity, funext (levyPDF_eq_ofReal 0 c),
+    MeasureTheory.integral_withDensity_ofReal (measurable_levyPDFReal 0 c).aemeasurable
+      (ae_of_all _ (levyPDFReal_nonneg 0 c)),
+    ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := Ioi 0) fun t ht ↦ by
+      rw [levyPDFReal_of_le (notMem_Ioi.mp ht), zero_smul]] at h
+  rw [Complex.ofReal_zero, zero_mul, zero_sub] at h
+  rw [← h]
+  refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
+  rw [id_eq, Complex.real_smul, mul_comm]
 
 end TauCeti.Probability

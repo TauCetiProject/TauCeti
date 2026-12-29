@@ -59,6 +59,9 @@ theorem supplies the basis, so the product decomposition holds for every profini
   `TauCeti.profiniteSolidIsoLocallyConstantIntDual_hom_naturality`: the pushforward of measures
   along a map of profinite sets, which corresponds to `(profiniteSolid R).map` under
   `profiniteSolidIsoLocallyConstantIntDual`.
+* `TauCeti.locallyConstantIntDualFunctor`,
+  `TauCeti.profiniteSolidIsoLocallyConstantIntDualFunctor`: the measures on a profinite set as a
+  functor, and its natural isomorphism with `profiniteSolid R`.
 * `TauCeti.isLimitLocallyConstantIntDualFan`, `TauCeti.locallyConstantIntDualIsoPi`: a `ℤ`-basis of
   `C(S, ℤ)` indexed by `I` exhibits `locallyConstantIntDual R S` as the product of `I` copies of
   the discrete condensed module `R`.
@@ -324,7 +327,7 @@ private noncomputable def isLimitHomCone : IsLimit (homCone R S T) where
       map_add' m₁ m₂ := by
         ext f : 1
         obtain ⟨j, φ, rfl⟩ := S.exists_structuredArrow_comap_eq f
-        simp only [AddMonoidHom.add_apply, homConeLiftAux_apply, homConeLiftFun_comap, map_add]
+        simp only [add_apply, homConeLiftAux_apply, homConeLiftFun_comap, map_add]
         exact DFunLike.congr_fun (map_add (locallyConstantFinsuppEquiv R _ T) _ _) φ
       map_smul' r m := by
         ext f : 1
@@ -543,6 +546,40 @@ theorem profiniteSolidIsoLocallyConstantIntDual_hom_naturality {S' : Profinite.{
   -- The components at `T` of composites of sheaf morphisms are by definition the composites of
   -- the components, so the two sides are the left-hand sides of `h₁` and `h₂`.
   exact h₁.trans ((congrArg (fun y ↦ locallyConstantFinsuppEquiv R _ _ y ψ) h₃).symm.trans h₂.symm)
+
+variable (R) in
+/-- The measures on a profinite set, as a functor of the profinite set: a map acts by the
+pushforward of measures `locallyConstantIntDualMap`. -/
+@[expose, simps]
+noncomputable def locallyConstantIntDualFunctor : Profinite.{u} ⥤ CondensedMod.{u} R where
+  obj S := locallyConstantIntDual R S
+  map f := locallyConstantIntDualMap R f
+
+variable (R) in
+/-- The free solid modules `R[S]^solid` are the condensed modules of measures on `S`, naturally in
+the profinite set `S`. -/
+noncomputable def profiniteSolidIsoLocallyConstantIntDualFunctor :
+    profiniteSolid.{u} R ≅ locallyConstantIntDualFunctor R :=
+  NatIso.ofComponents (profiniteSolidIsoLocallyConstantIntDual R)
+    (profiniteSolidIsoLocallyConstantIntDual_hom_naturality R)
+
+variable (R) in
+/-- The component of `profiniteSolidIsoLocallyConstantIntDualFunctor` at `S` is
+`profiniteSolidIsoLocallyConstantIntDual R S`. -/
+@[simp]
+theorem profiniteSolidIsoLocallyConstantIntDualFunctor_hom_app (S : Profinite.{u}) :
+    (profiniteSolidIsoLocallyConstantIntDualFunctor R).hom.app S =
+      (profiniteSolidIsoLocallyConstantIntDual R S).hom :=
+  (rfl)
+
+variable (R) in
+/-- The component of the inverse of `profiniteSolidIsoLocallyConstantIntDualFunctor` at `S` is the
+inverse of `profiniteSolidIsoLocallyConstantIntDual R S`. -/
+@[simp]
+theorem profiniteSolidIsoLocallyConstantIntDualFunctor_inv_app (S : Profinite.{u}) :
+    (profiniteSolidIsoLocallyConstantIntDualFunctor R).inv.app S =
+      (profiniteSolidIsoLocallyConstantIntDual R S).inv :=
+  (rfl)
 
 /-- The fan exhibiting `locallyConstantIntDual R S` as a product of copies of the discrete condensed
 module `R`, given a `ℤ`-basis `b` of `C(S, ℤ)`: its legs evaluate measures on the basis

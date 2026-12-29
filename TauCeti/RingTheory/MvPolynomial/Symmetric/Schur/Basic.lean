@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.Young.Kostka
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.Order.BigOperators.Sum.ByParts
 import TauCeti.Combinatorics.Young.Diagram
+import TauCeti.Combinatorics.Young.Partitions
 
 /-!
 # Schur polynomials
@@ -149,6 +150,14 @@ theorem prod_pow_weight_eq_prod_cells {M : Type*} [CommMonoid M]
   congr 1
   ext c
   simp [letter, Fin.ext_iff, and_comm]
+
+/-- The weight monomial of a bounded semistandard tableau is the product over the cells of its shape
+of the variables given by its entries. -/
+theorem monomial_weight_eq_prod_X {R : Type*} [CommSemiring R] (T : BoundedSSYT N μ) :
+    monomial T.weight (1 : R) = ∏ c : μ.cells,
+      X ⟨T.val c.val.1 c.val.2, T.entry_lt ((YoungDiagram.mem_cells _).mp c.property)⟩ := by
+  rw [monic_monomial_eq, Finsupp.prod_fintype _ _ fun _ => pow_zero _,
+    prod_pow_weight_eq_prod_cells]
 
 /-- Each letter occurs at most `μ.rowLen 0` times in a bounded semistandard tableau of shape
 `μ`. -/
@@ -579,10 +588,7 @@ theorem map_schurPoly {S : Type*} [CommSemiring S] (f : R →+* S) :
 empty tableau contributing the empty monomial. -/
 @[simp]
 theorem schurPoly_partition_zero (p : Nat.Partition 0) : schurPoly σ R p = 1 := by
-  have hbot : ofPartition p = ⊥ :=
-    YoungDiagram.ext ((Finset.card_eq_zero.mp (card_ofPartition p)).trans
-      YoungDiagram.cells_bot.symm)
-  rw [schurPoly, hbot, diagramSchurPoly_bot, map_one]
+  rw [schurPoly, YoungDiagram.ofPartition_partition_zero p, diagramSchurPoly_bot, map_one]
 
 /-- **A Schur polynomial vanishes for a partition with more parts than the alphabet has letters**,
 over every commutative semiring; `TauCeti.schurPoly_eq_zero_iff` is the converse over a nontrivial

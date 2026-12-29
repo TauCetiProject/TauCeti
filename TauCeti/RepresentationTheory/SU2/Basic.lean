@@ -61,6 +61,8 @@ inversion. That the trace is a *complete* conjugacy invariant is proved in
 * `TauCeti.SU2.torus`: the maximal torus of `SU(2)`, the range of `torusHom`.
 * `TauCeti.SU2.torusContinuousMulEquiv`: the isomorphism of topological groups `Circle ≃ₜ* T`.
 * `TauCeti.SU2.torusExp`: the torus element `diag (e^{iθ}, e^{-iθ})`.
+* `TauCeti.SU2.negOne`: the central element `-1 = torusHom (-1)`, which is also `torusExp π`
+  (`TauCeti.SU2.torusExp_pi`).
 * `TauCeti.SU2.ofPair a b h`: the element `[[a, b], [-conj b, conj a]]` for `|a|² + |b|² = 1`.
 
 ## Elements from their top row
@@ -282,6 +284,19 @@ theorem orderOf_torusHom_neg_one : orderOf (torusHom (-1)) = 2 := by
   -- `Circle.coeHom (-1)` is `-1 : ℂ` by definition.
   exact orderOf_neg_one.trans (by simp)
 
+/-- The central element `-1 = diag (-1, -1)` of `SU(2)`. It is an abbreviation, so that the lemmas
+about `torusHom (-1)` apply to it. -/
+noncomputable abbrev negOne : SU2 := torusHom (-1)
+
+/-- The element `-1` of `SU(2)` is not the identity. -/
+theorem negOne_ne_one : negOne ≠ 1 := fun h ↦ by
+  simpa [h] using orderOf_torusHom_neg_one
+
+/-- The element `-1` of `SU(2)` commutes with every element. -/
+theorem commute_negOne (u : SU2) : Commute negOne u :=
+  Subtype.ext (by
+    rw [Submonoid.coe_mul, Submonoid.coe_mul, coe_torusHom_neg_one, neg_one_mul, mul_neg_one])
+
 /-- The maximal torus of `SU(2)` *is* the circle group, as a topological group. -/
 noncomputable def torusContinuousMulEquiv : Circle ≃ₜ* torus where
   __ := MonoidHom.ofInjective torusHom_injective
@@ -437,6 +452,10 @@ theorem coe_torusExp_pi : (torusExp Real.pi : Matrix (Fin 2) (Fin 2) ℂ) = -1 :
   ext i j
   fin_cases i <;> fin_cases j <;> simp [Complex.exp_neg, Complex.exp_pi_mul_I]
 
+/-- The angle `π` gives the central element `-1` of `SU(2)`. -/
+theorem torusExp_pi : torusExp Real.pi = negOne :=
+  Subtype.ext (coe_torusExp_pi.trans coe_torusHom_neg_one.symm)
+
 /-- The trace of the torus element `diag (e^{iθ}, e^{-iθ})` is `2 cos θ`. This is not a `simp`
 lemma: `TauCeti.SU2.coe_torusExp` already rewrites the underlying matrix to a diagonal one, so its
 left-hand side is not in simp-normal form. -/
@@ -463,6 +482,7 @@ multiple of `2π`. -/
 theorem torusExp_eq_one_iff {θ : ℝ} : torusExp θ = 1 ↔ ∃ n : ℤ, θ = n * (2 * Real.pi) := by
   rw [torusExp, ← map_one torusHom, torusHom_injective.eq_iff, Circle.exp_eq_one]
 
+@[fun_prop]
 theorem continuous_torusExp : Continuous torusExp :=
   (continuous_torusHom.comp Circle.exp.continuous).congr fun θ => by
     rw [Function.comp_apply, torusExp]

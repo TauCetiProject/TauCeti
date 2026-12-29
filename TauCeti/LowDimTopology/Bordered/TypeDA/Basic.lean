@@ -10,7 +10,6 @@ public import TauCeti.LowDimTopology.Bordered.TypeA.Basic
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Multilinear.Family
-import TauCeti.RingTheory.Idempotents.Corner.Peirce
 
 /-!
 # Type `DA` bimodules and associativity of the box tensor product
@@ -54,9 +53,12 @@ unit), which enters only with the morphisms it induces.
   boundedness is a separate statement. If the coefficients of `N` strictly increase a height `h`
   and those of `δ¹₁` of `P` strictly increase a height `g`, then the coefficients of `P ⊠ N`
   strictly increase the height `(c + 1) h(x) + g(y)` on its generators `(y, x)`, with `c` the
-  largest value of `g` (`TauCeti.TypeDAStructure.lt_of_boxCoeff_ne_zero`), and `P ⊠ N` is bounded
-  (`TauCeti.TypeDAStructure.isBounded_boxTypeD_of_lt`). It can then be paired in turn with type `A`
-  modules and type `DA` bimodules whose operations do not vanish from any arity on.
+  largest value of `g` (`TauCeti.TypeDAStructure.lt_of_boxCoeff_ne_zero`), so `P ⊠ N` is bounded.
+  More generally `P ⊠ N` and `P ⊠_I N` are bounded when `P` is left bounded and `N` is bounded
+  (`TauCeti.TypeDAStructure.IsLeftBounded.isBounded_boxTypeD` and
+  `TauCeti.TypeDAStructure.IsLeftBounded.isBounded_boxTensorTypeD`, in
+  `TauCeti.LowDimTopology.Bordered.TypeDA.Box.Bounded`). They can then be paired in turn with type
+  `A` modules and type `DA` bimodules whose operations do not vanish from any arity on.
 * **Associativity.** The box tensor differential of the type `A` module `M ⊠ P` with `N`
   (`TauCeti.TypeDStructure.typeABoxDifferential`) is the box tensor differential
   `∂ φ = dM φ + φ ⬝ δ` of `M` with `P ⊠ N` (`TauCeti.TypeDStructure.boxDifferential`)
@@ -94,11 +96,14 @@ The tensor products in `M ⊠ P` and `P ⊠ N` are taken over `R` on the generat
 tensor differential of `TauCeti.LowDimTopology.Bordered.TypeA`; the elementary tensors `y ⊗ x` whose
 idempotents do not match are among the generators of `P ⊠ N`, and they vanish in the tensor product
 over the idempotents, which `P ⊠_I N` discards. The type `A` module `M ⊠ P` is built here from a
-differential module `M`; for a general `A∞` module `M` whose operations vanish from some arity on it
-is `TauCeti.TypeDAStructure.typeABoxModule`, in `TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA`,
-and the associativity `(M ⊠ P) ⊠ N = M ⊠ (P ⊠ N)` for such a module is
+differential module `M`; for a general `A∞` module `M`, when `P` is left bounded or the operations
+of `M` vanish from some arity on, it is `TauCeti.TypeDAStructure.typeABoxModule`, in
+`TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA`. The associativity `(M ⊠ P) ⊠ N = M ⊠ (P ⊠ N)`
+for such a module, when moreover `N` is bounded or the operations of `M` vanish from some arity
+on, and `N` is bounded or the operations of `P` vanish from some arity on, is
 `TauCeti.TypeDAStructure.typeABoxDifferential_typeABoxModule`, in
-`TauCeti.LowDimTopology.Bordered.TypeA.Associativity`.
+`TauCeti.LowDimTopology.Bordered.TypeA.Associativity`; so it holds for every `M` when `P` is left
+bounded and `N` is bounded.
 
 ## Main definitions
 
@@ -125,10 +130,8 @@ and the associativity `(M ⊠ P) ⊠ N = M ⊠ (P ⊠ N)` for such a module is
 
 * `TauCeti.TypeDAStructure.map_boxCoeff_add_boxCoeff_mul_boxCoeff`: the structure equation of
   `P ⊠ N`.
-* `TauCeti.TypeDAStructure.lt_of_boxCoeff_ne_zero`,
-  `TauCeti.TypeDAStructure.isBounded_boxTypeD_of_lt` and
-  `TauCeti.TypeDAStructure.isBounded_boxTensorTypeD_of_lt`: `P ⊠ N` and `P ⊠_I N` are bounded when
-  `N` and `δ¹₁` of `P` increase heights.
+* `TauCeti.TypeDAStructure.lt_of_boxCoeff_ne_zero`: the coefficients of `P ⊠ N` strictly increase
+  a height when those of `N` and of `δ¹₁` of `P` do.
 * `TauCeti.TypeDAStructure.typeABoxDifferential_boxModule_apply` and
   `TauCeti.TypeDAStructure.typeABoxDifferential_boxModule`: associativity,
   `(M ⊠ P) ⊠ N = M ⊠ (P ⊠ N)`, on row vectors and through the type `D` structure `P ⊠ N`.
@@ -396,9 +399,8 @@ variable {dA dB ιB Y}
 /-- A coefficient matrix of `P` only depends on the length and the entries of its tuple of
 inputs. -/
 theorem coeff_congr (P : TypeDAStructure dA dB ιB Y) {m n : ℕ} (h : m = n) {b : Fin m → A}
-    {a : Fin n → A} (hab : ∀ l, b l = a (Fin.cast h l)) : P.coeff m b = P.coeff n a := by
-  subst h
-  exact congrArg _ (funext hab)
+    {a : Fin n → A} (hab : ∀ l, b l = a (Fin.cast h l)) : P.coeff m b = P.coeff n a :=
+  multilinearFamily_congr P.coeff h hab
 
 /-! ### Restriction to generators closed under the operations -/
 
@@ -881,17 +883,6 @@ theorem boxMatrix_mem_morphisms {Y' : Type*} [Fintype Y'] (P' : TypeDAStructure 
     simpa only [boxTypeD_idem] using
       (⟨idem_mul_boxMatrix φ N h₁ p q, boxMatrix_mul_idem φ N h₂ p q⟩ : _ ∧ _)
 
-/-- **Boundedness of `P ⊠ N`.** If the coefficients of `N` strictly increase a height on its
-generators and those of `δ¹₁` of `P` strictly increase a height on its generators, then the type
-`D` structure `P ⊠ N` is bounded, so that it can itself be paired with type `A` modules and type
-`DA` bimodules whose operations do not vanish from any arity on. -/
-theorem isBounded_boxTypeD_of_lt [DecidableEq Y] (hdB : IsUngradedDGAlgebra dB)
-    (hN : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (g : Y → ℕ)
-    (hg : ∀ a y y', P.coeff 0 a y y' ≠ 0 → g y < g y') (h : X → ℕ)
-    (hh : ∀ x x', N.coeff x x' ≠ 0 → h x < h x') : (P.boxTypeD N hdB hN).IsBounded :=
-  TypeDStructure.isBounded_of_lt _ (fun p => (univ.sup g + 1) * h p.2 + g p.1)
-    fun _ _ hpq => P.lt_of_boxCoeff_ne_zero N g hg h hh hpq
-
 /-- **Associativity of the box tensor product**, `(M ⊠ P) ⊠ N = M ⊠ (P ⊠ N)`: the box tensor
 differential of the type `A` module `M ⊠ P` with `N` is the box tensor differential of the
 differential module `M` with the type `D` structure `P ⊠ N`, under the identification of the row
@@ -976,35 +967,41 @@ structure IsIdemBalanced (idemA : Y → T) : Prop where
 
 variable {ιA} {X : Type*} [Fintype X] [DecidableEq X] (N : TypeDStructure dA ιA X) {idemA : Y → T}
 
-/-- For a balanced bimodule compatible with the right idempotents, over orthogonal idempotents,
-the coefficient on the inputs `ιA uᵢ * aᵢ * ιA vᵢ` vanishes unless `u₁ = idemA y`,
-`vₙ = idemA y'` and `vᵢ = uᵢ₊₁` in between. -/
-private theorem coeff_idem_mul_mul_idem_eq_zero (hb : P.IsIdemBalanced ιA idemA)
-    (hP : P.IsRightIdemCompatible ιA idemA) (hιι : ∀ s, ιA s * ιA s = ιA s)
-    (hιo : ∀ s t, s ≠ t → ιA s * ιA t = 0) {m : ℕ} (a : Fin (m + 1) → A)
-    (r : Fin (m + 1) → T × T) {y y' : Y} (hr : ¬((r 0).1 = idemA y ∧
-      (r (Fin.last m)).2 = idemA y' ∧ ∀ t : Fin m, (r t.castSucc).2 = (r t.succ).1)) :
-    P.coeff (m + 1) (fun t => ιA (r t).1 * a t * ιA (r t).2) y y' = 0 := by
-  by_cases h₀ : (r 0).1 = idemA y
-  · by_cases h₁ : (r (Fin.last m)).2 = idemA y'
-    · -- An inner step changes the idempotent: pass `ιA (r t).2` on to the next input.
-      obtain ⟨t, ht⟩ : ∃ t : Fin m, (r t.castSucc).2 ≠ (r t.succ).1 := by
-        by_contra! h
-        exact hr ⟨h₀, h₁, h⟩
-      have he : Function.update (fun t => ιA (r t).1 * a t * ιA (r t).2) t.castSucc
-          (ιA (r t.castSucc).1 * a t.castSucc * ιA (r t.castSucc).2 * ιA (r t.castSucc).2) =
-          fun t => ιA (r t).1 * a t * ιA (r t).2 := by
-        rw [mul_assoc _ (ιA _), hιι]
-        exact Function.update_eq_self _ _
-      rw [← he, hb.coeff_update_mul_idem, MultilinearMap.map_coord_zero _ t.succ (by
-        simp only [Function.update_self, ← mul_assoc, hιo _ _ ht, zero_mul]), Matrix.zero_apply]
-    · -- The last input meets the right idempotent of `y'`.
-      rw [← hP.coeff_update_last_mul, MultilinearMap.map_coord_zero _ (Fin.last m) (by
-        simp only [Function.update_self, mul_assoc, hιo _ _ h₁, mul_zero]), Matrix.zero_apply]
-  · -- The first input meets the right idempotent of `y`.
-    rw [← hb.coeff_update_zero_idem_mul, MultilinearMap.map_coord_zero _ 0 (by
-      simp only [Function.update_self, ← mul_assoc, hιo _ _ (Ne.symm h₀), zero_mul]),
-      Matrix.zero_apply]
+/-- For a balanced bimodule compatible with the right idempotents, the right factors of the inputs
+`ιA wᵢ₋₁ * aᵢ * ιA wᵢ` between the idempotents of a path ending at `idemA y'` can be left out: each
+of them passes on to the next input, which already carries it, and the last one is absorbed by the
+right idempotent of `y'`. -/
+private theorem coeff_idem_mul_mul_idem (hb : P.IsIdemBalanced ιA idemA)
+    (hP : P.IsRightIdemCompatible ιA idemA) (hιι : ∀ s, ιA s * ιA s = ιA s) {m : ℕ}
+    (a : Fin (m + 1) → A) (w : Fin (m + 2) → T) (y : Y) {y' : Y}
+    (hw : w (Fin.last (m + 1)) = idemA y') :
+    P.coeff (m + 1) (fun t => ιA (w t.castSucc) * a t * ιA (w t.succ)) y y' =
+      P.coeff (m + 1) (fun t => ιA (w t.castSucc) * a t) y y' := by
+  -- Leave out the right factors of any set `S` of inputs other than the last.
+  have key (S : Finset (Fin m)) :
+      P.coeff (m + 1) (fun t => ιA (w t.castSucc) * a t *
+        if t ∈ S.map Fin.castSuccEmb then 1 else ιA (w t.succ)) =
+      P.coeff (m + 1) (fun t => ιA (w t.castSucc) * a t * ιA (w t.succ)) := by
+    induction S using Finset.induction_on with
+    | empty => simp
+    | insert i S hi ih =>
+      rw [← ih]
+      set c : Fin (m + 1) → A := fun t => ιA (w t.castSucc) * a t *
+        if t ∈ (insert i S).map Fin.castSuccEmb then 1 else ιA (w t.succ) with hc
+      have hS : (fun t => ιA (w t.castSucc) * a t *
+          if t ∈ S.map Fin.castSuccEmb then 1 else ιA (w t.succ)) =
+          Function.update c i.castSucc (c i.castSucc * ιA (w i.castSucc.succ)) := by
+        funext t
+        obtain rfl | ht := eq_or_ne t i.castSucc
+        · simp [hc, hi]
+        · simp [hc, ht]
+      rw [hS, hb.coeff_update_mul_idem, Function.update_eq_self_iff.mpr]
+      simp only [hc, Fin.succ_castSucc, ← mul_assoc, hιι]
+  rw [← key Finset.univ, ← hP.coeff_update_last_mul _ (fun t => ιA (w t.castSucc) * a t)]
+  refine congrFun (congrFun (congrArg _ (funext fun t => ?_)) y) y'
+  cases t using Fin.lastCases with
+  | last => simp [hw]
+  | cast t => simp [(Fin.castSucc_lt_last t).ne]
 
 /-- In length zero, the sum over the constant paths of idempotents from `idemA y` to `idemA y'`
 is the coefficient of `δ¹₁` when the right idempotents of `y` and `y'` agree, and both vanish
@@ -1026,60 +1023,51 @@ private theorem sum_coeff_zero_idem_mul_mul_idem [Fintype T] [DecidableEq T]
 
 variable {P} in
 /-- **A balanced bimodule reads its inputs between the idempotents of a path.** For a type `DA`
-bimodule balanced over and compatible with the right idempotents `idemA`, over orthogonal
-idempotents `ιA s` of `A` summing to `1`, the coefficient of `δ¹_{n+1}(y, a₁, …, aₙ)` from `y` to
-`y'` is the sum, over the paths `idemA y = w₀, w₁, …, wₙ = idemA y'` of idempotents, of the
-coefficients on the inputs `ιA wᵢ₋₁ * aᵢ * ιA wᵢ`. In length zero the only path is constant, and
-`δ¹₁` vanishes between generators with different right idempotents. -/
+bimodule balanced over and compatible with the right idempotents `idemA`, over idempotents `ιA s` of
+`A` summing to `1`, the coefficient of `δ¹_{n+1}(y, a₁, …, aₙ)` from `y` to `y'` is the sum, over
+the paths `idemA y = w₀, w₁, …, wₙ = idemA y'` of idempotents, of the
+coefficients on the inputs `ιA wᵢ₋₁ * aᵢ * ιA wᵢ`. The idempotents need not be orthogonal. In length
+zero the only path is constant, and `δ¹₁` vanishes between generators with different right
+idempotents. -/
 theorem IsIdemBalanced.sum_coeff_idem_mul_mul_idem [Fintype T] [DecidableEq T]
     (hb : P.IsIdemBalanced ιA idemA) (hP : P.IsRightIdemCompatible ιA idemA)
-    (hιι : ∀ s, ιA s * ιA s = ιA s) (hsum : ∑ s, ιA s = 1)
-    (hιo : ∀ s t, s ≠ t → ιA s * ιA t = 0) (n : ℕ) (a : Fin n → A) (y y' : Y) :
+    (hιι : ∀ s, ιA s * ιA s = ιA s) (hsum : ∑ s, ιA s = 1) (n : ℕ) (a : Fin n → A) (y y' : Y) :
     ∑ w : Fin (n + 1) → T, (if w 0 = idemA y ∧ w (Fin.last n) = idemA y' then
       P.coeff n (fun t => ιA (w t.castSucc) * a t * ιA (w t.succ)) y y' else 0) =
       P.coeff n a y y' := by
   cases n with
   | zero => exact P.sum_coeff_zero_idem_mul_mul_idem hP a y y'
   | succ m =>
-    -- Expand every input along `1 = ∑ s, ιA s`, on the left and on the right.
-    have hexp : P.coeff (m + 1) a y y' = ∑ r : Fin (m + 1) → T × T,
-        P.coeff (m + 1) (fun t => ιA (r t).1 * a t * ιA (r t).2) y y' := by
-      have hco : CompleteOrthogonalIdempotents ιA := ⟨⟨hιι, fun s t h => hιo s t h⟩, hsum⟩
-      have ha : a = fun t => ∑ u : T × T, ιA u.1 * a t * ιA u.2 := funext fun t => by
-        rw [Fintype.sum_prod_type, hco.sum_sum_mul_mul]
-      have hsum' : P.coeff (m + 1) a = ∑ r : Fin (m + 1) → T × T,
-          P.coeff (m + 1) (fun t => ιA (r t).1 * a t * ιA (r t).2) := by
-        conv_lhs => rw [ha]
-        exact MultilinearMap.map_sum _ _
-      rw [hsum', Matrix.sum_apply]
-    -- Only the expansions along a path of idempotents from `idemA y` to `idemA y'` survive.
-    have hzero (r : Fin (m + 1) → T × T) (hr : ¬((r 0).1 = idemA y ∧
-        (r (Fin.last m)).2 = idemA y' ∧ ∀ t : Fin m, (r t.castSucc).2 = (r t.succ).1)) :
-        P.coeff (m + 1) (fun t => ιA (r t).1 * a t * ιA (r t).2) y y' = 0 :=
-      P.coeff_idem_mul_mul_idem_eq_zero hb hP hιι hιo a r hr
-    rw [hexp, ← Finset.sum_filter, ← Finset.sum_filter_of_ne fun r _ hr =>
-      not_not.mp fun h => hr (hzero r h)]
-    refine Finset.sum_nbij' (fun w t => (w t.castSucc, w t.succ))
-      (fun r => Fin.cons (idemA y) fun t => (r t).2) ?_ ?_ ?_ ?_ fun _ _ => rfl
-    · intro w hw
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hw ⊢
-      exact ⟨hw.1, by rw [Fin.succ_last, hw.2], fun t => by rw [Fin.succ_castSucc]⟩
-    · intro r hr
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hr ⊢
-      exact ⟨Fin.cons_zero _ _, by rw [← Fin.succ_last, Fin.cons_succ, hr.2.1]⟩
+    -- Expand the first input along `idemA y`, and the others along `1 = ∑ s, ιA s`.
+    have ha : Function.update a 0 (ιA (idemA y) * a 0) =
+        fun t => ∑ s ∈ if t = 0 then {idemA y} else Finset.univ, ιA s * a t := funext fun t => by
+      obtain rfl | ht := eq_or_ne t 0
+      · simp
+      · simp [ht, ← Finset.sum_mul, hsum]
+    rw [← hb.coeff_update_zero_idem_mul, ha, MultilinearMap.map_sum_finset, Matrix.sum_apply,
+      ← Finset.sum_filter]
+    refine Finset.sum_nbij' (fun w t => w t.castSucc) (fun r => Fin.snoc r (idemA y'))
+      ?_ ?_ ?_ ?_ ?_
     · intro w hw
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hw
-      funext t
-      cases t using Fin.cases with
-      | zero => exact hw.1.symm
-      | succ t => rfl
+      refine Fintype.mem_piFinset.mpr fun t => ?_
+      obtain rfl | ht := eq_or_ne t 0
+      · simpa using hw.1
+      · simp [ht]
     · intro r hr
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hr
+      have h₀ : r 0 = idemA y := by simpa using Fintype.mem_piFinset.mp hr 0
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      exact ⟨by rw [← Fin.castSucc_zero, Fin.snoc_castSucc, h₀], Fin.snoc_last _ _⟩
+    · intro w hw
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hw
+      rw [← hw.2]
+      exact Fin.snoc_init_self w
+    · intro r _
       funext t
-      refine Prod.ext ?_ (by simp only [Fin.cons_succ])
-      cases t using Fin.cases with
-      | zero => exact hr.1.symm
-      | succ t => rw [← Fin.succ_castSucc, Fin.cons_succ, hr.2.2 t]
+      exact Fin.snoc_castSucc _ _ _
+    · intro w hw
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hw
+      exact P.coeff_idem_mul_mul_idem hb hP hιι a w y hw.2
 
 /-- **The generators of `P ⊠ N` over the idempotents are closed under `δ¹`.** If `P` is compatible
 with right idempotents `idemA` and the idempotents of `A` are orthogonal, the coefficient of
@@ -1132,22 +1120,6 @@ theorem boxTensorTypeD_eq_restrict :
         rw [boxTypeD_coeff]
         exact P.boxCoeff_eq_zero_of_isRightIdemCompatible N hP hιA hp hq :=
   (rfl)
-
-/-- **Boundedness of `P ⊠_I N`.** If the coefficients of `N` strictly increase a height on its
-generators and those of `δ¹₁` of `P` strictly increase a height on its generators, then the box
-tensor product over the idempotents is bounded, as `P ⊠ N` is
-(`TauCeti.TypeDAStructure.isBounded_boxTypeD_of_lt`). -/
-theorem isBounded_boxTensorTypeD_of_lt [DecidableEq Y]
-    (hP : P.IsRightIdemCompatible ιA idemA)
-    (hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0) (hdB : IsUngradedDGAlgebra dB)
-    (hN : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (g : Y → ℕ)
-    (hg : ∀ a y y', P.coeff 0 a y y' ≠ 0 → g y < g y') (h : X → ℕ)
-    (hh : ∀ x x', N.coeff x x' ≠ 0 → h x < h x') :
-    (P.boxTensorTypeD N hP hιA hdB hN).IsBounded :=
-  TypeDStructure.isBounded_of_lt _ (fun p => (univ.sup g + 1) * h p.val.2 + g p.val.1)
-    fun p q hpq => by
-      rw [boxTensorTypeD_coeff] at hpq
-      exact P.lt_of_boxCoeff_ne_zero N g hg h hh hpq
 
 end BoxTensor
 

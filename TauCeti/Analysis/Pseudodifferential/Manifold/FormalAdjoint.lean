@@ -99,12 +99,13 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 
 include he
 
-variable [MeasurableSpace M] [BorelSpace M] {μ : Measure M} {ρ : CoordinateSpace n → ℝ}
+variable [MeasurableSpace M] [OpensMeasurableSpace M] {μ : Measure M} {ρ : CoordinateSpace n → ℝ}
 
 /-- In the chart, the pairing `∫ ⟪Op_e(a) u, v⟫ dμ` is `∫ ⟪Op(a) w₁, φ ρ w₂⟫ dy`, for the readings
 `w₁ = ψ · (u ∘ e⁻¹)` and `w₂ = χ · (v ∘ e⁻¹)` of `u` and `v`, with `χ = 1` on the support of `φ`. -/
-private theorem integral_inner_chartQuantization_apply_eq (hρ : ContinuousOn ρ e.target)
-    (hρ0 : ∀ y ∈ e.target, 0 < ρ y)
+private theorem integral_inner_chartQuantization_apply_eq
+    (hρ : AEMeasurable ρ (volume.restrict e.target))
+    (hρ0 : ∀ᵐ y ∂volume.restrict e.target, 0 ≤ ρ y)
     (hμ : (μ.restrict e.source).map e =
       (volume.restrict e.target).withDensity fun y ↦ ENNReal.ofReal (ρ y))
     {φ ψ χ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hχ : EqOn χ 1 (tsupport φ))
@@ -114,11 +115,12 @@ private theorem integral_inner_chartQuantization_apply_eq (hρ : ContinuousOn ρ
     ∫ p, inner ℂ (e.chartQuantization he φ ψ a u p) (v p) ∂μ =
       ∫ y, inner ℂ (quantizeSchwartzValue a.toSymbol.coefficient w₁ y)
         (((φ y * ρ y : ℝ) : ℂ) * w₂ y) := by
-  rw [integral_eq_setIntegral_target_smul hμ (hρ.aemeasurable e.open_target.measurableSet)
-      (fun y hy ↦ (hρ0 y hy).le)
-      ((e.chartQuantization he φ ψ a u).contMDiff.continuous.inner
-        v.contMDiff.continuous).continuousOn
-      fun p hp ↦ by simp [chartQuantization_apply_of_notMem he _ _ a u hp],
+  have hf := (e.chartQuantization he φ ψ a u).contMDiff.continuous.inner
+    (𝕜 := ℂ) v.contMDiff.continuous
+  rw [integral_eq_setIntegral_target_smul hμ hρ hρ0
+      (hμ ▸ ((hf.comp_continuousOn e.continuousOn_symm).aestronglyMeasurable
+        e.open_target.measurableSet).mono_ac (withDensity_absolutelyContinuous _ _))
+      (ae_of_all _ fun p hp ↦ by simp [chartQuantization_apply_of_notMem he _ _ a u hp]),
     ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := e.target)
       (f := fun y ↦ inner ℂ (quantizeSchwartzValue a.toSymbol.coefficient w₁ y)
         (((φ y * ρ y : ℝ) : ℂ) * w₂ y)) fun y hy ↦ by
@@ -134,8 +136,9 @@ private theorem integral_inner_chartQuantization_apply_eq (hρ : ContinuousOn ρ
 
 /-- In the chart, the pairing `∫ ⟪u, Op_e(b) v⟫ dμ` is `∫_{e.target} ⟪u ∘ e⁻¹, ρ θ Op(b) w₂⟫ dy`,
 for the reading `w₂ = χ · (v ∘ e⁻¹)` of `v`. -/
-private theorem integral_inner_apply_chartQuantization_eq (hρ : ContinuousOn ρ e.target)
-    (hρ0 : ∀ y ∈ e.target, 0 < ρ y)
+private theorem integral_inner_apply_chartQuantization_eq
+    (hρ : AEMeasurable ρ (volume.restrict e.target))
+    (hρ0 : ∀ᵐ y ∂volume.restrict e.target, 0 ≤ ρ y)
     (hμ : (μ.restrict e.source).map e =
       (volume.restrict e.target).withDensity fun y ↦ ENNReal.ofReal (ρ y))
     (θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) {χ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
@@ -145,11 +148,12 @@ private theorem integral_inner_apply_chartQuantization_eq (hρ : ContinuousOn ρ
     ∫ p, inner ℂ (u p) (e.chartQuantization he θ χ b v p) ∂μ =
       ∫ y in e.target, inner ℂ (u (e.symm y))
         (((ρ y * θ y : ℝ) : ℂ) * quantizeSchwartzValue b.toSymbol.coefficient w₂ y) := by
-  rw [integral_eq_setIntegral_target_smul hμ (hρ.aemeasurable e.open_target.measurableSet)
-    (fun y hy ↦ (hρ0 y hy).le)
-    (u.contMDiff.continuous.inner
-      (e.chartQuantization he θ χ b v).contMDiff.continuous).continuousOn
-    fun p hp ↦ by simp [chartQuantization_apply_of_notMem he _ _ _ v hp]]
+  have hf := u.contMDiff.continuous.inner (𝕜 := ℂ)
+    (e.chartQuantization he θ χ b v).contMDiff.continuous
+  rw [integral_eq_setIntegral_target_smul hμ hρ hρ0
+    (hμ ▸ ((hf.comp_continuousOn e.continuousOn_symm).aestronglyMeasurable
+      e.open_target.measurableSet).mono_ac (withDensity_absolutelyContinuous _ _))
+    (ae_of_all _ fun p hp ↦ by simp [chartQuantization_apply_of_notMem he _ _ _ v hp])]
   refine setIntegral_congr_fun e.open_target.measurableSet fun y hy ↦ ?_
   rw [chartQuantization_apply_of_mem he θ χ b v hw₂ (e.map_target hy), e.right_inv hy]
   simp only [Complex.real_smul, RCLike.inner_apply, Complex.ofReal_mul]
@@ -188,16 +192,18 @@ theorem exists_integral_inner_chartQuantization_eq (hρ : ContDiffOn ℝ ∞ ρ 
       ψ.contDiff.contDiffOn ψ.tsupport_subset)
   -- `c = k a` has compact spatial support, and `b = q c*`.
   set c := ClassicalSymbol.smulLeft hk a
-  have hc : c.toSymbol.HasCompactSpatialSupport :=
-    ClassicalSymbol.toSymbol_smulLeft hk a ▸ Symbol.hasCompactSpatialSupport_smulLeft hk hkc _
+  have hc := ClassicalSymbol.hasCompactSpatialSupport_smulLeft hk a hkc
   refine ⟨ClassicalSymbol.smulLeft hq (c.adjoint hc), fun u v ↦ ?_, fun y ξ ↦ ?_⟩
   · -- Read `u` and `v` in the chart and apply the adjoint identity of `Op(c)` on `ℝⁿ`.
     set w₁ := e.cutoffPushforwardSchwartz he ψ u
     set w₂ := e.cutoffPushforwardSchwartz he χ v
     have hw₁ : ∀ y, w₁ y = ψ y • u (e.symm y) := e.cutoffPushforwardSchwartz_apply he ψ u
     have hw₂ : ∀ y, w₂ y = χ y • v (e.symm y) := e.cutoffPushforwardSchwartz_apply he χ v
-    rw [integral_inner_chartQuantization_apply_eq he hρ.continuousOn hρ0 hμ hχ a hw₁ hw₂,
-      integral_inner_apply_chartQuantization_eq he hρ.continuousOn hρ0 hμ θ _ u hw₂]
+    have hρm := hρ.continuousOn.aemeasurable (μ := volume) e.open_target.measurableSet
+    have hρnn := ae_restrict_of_forall_mem (μ := volume) e.open_target.measurableSet
+      fun y hy ↦ (hρ0 y hy).le
+    rw [integral_inner_chartQuantization_apply_eq he hρm hρnn hμ hχ a hw₁ hw₂,
+      integral_inner_apply_chartQuantization_eq he hρm hρnn hμ θ _ u hw₂]
     convert Symbol.integral_inner_quantizeSchwartzValue_adjoint c.toSymbol hc w₁ w₂ using 1
     · -- `⟪Op(a) w₁, k w₂⟫ = ⟪Op(c) w₁, w₂⟫`, since `k` is real.
       refine integral_congr_ae (Eventually.of_forall fun y ↦ ?_)
@@ -210,13 +216,11 @@ theorem exists_integral_inner_chartQuantization_eq (hρ : ContDiffOn ℝ ∞ ρ 
     refine setIntegral_congr_fun e.open_target.measurableSet fun y hy ↦ ?_
     rw [ClassicalSymbol.toSymbol_smulLeft, Symbol.quantizeSchwartzValue_smulLeft, hw₁,
       ClassicalSymbol.toSymbol_adjoint]
-    -- On the target, `ρ θ q = ψ`.
     by_cases hψy : ψ y = 0
     · simp [q, hψy]
     rw [hθ (subset_tsupport _ hψy)]
     simp only [q, smul_eq_mul, Complex.real_smul, RCLike.inner_apply, map_mul,
-      Complex.conj_ofReal, Complex.ofReal_mul, Complex.ofReal_inv, Pi.one_apply,
-      Complex.ofReal_one]
+      Complex.conj_ofReal, Complex.ofReal_mul, Complex.ofReal_inv, Pi.one_apply, Complex.ofReal_one]
     field_simp [(hρ0 y hy).ne']
   · -- `σ(b) = q (k σ(a))† = (ψ / ρ) (φ ρ) σ(a)† = φ ψ σ(a)†`.
     simp only [ClassicalSymbol.coefficient_principal_smulLeft, ClassicalSymbol.principal_adjoint,
@@ -277,7 +281,10 @@ theorem integral_inner_chartQuantization_weightedAdjoint (hρ0 : ∀ y ∈ e.tar
     (u v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
     ∫ p, inner ℂ (e.chartQuantization he φ ψ a u p) (v p) ∂μ =
       ∫ p, inner ℂ (u p) (e.chartQuantization he ψ φ (a.weightedAdjoint ha hg hgi hg) v p) ∂μ := by
-  have hρ : ContinuousOn ρ e.target := continuousOn_of_eq_smul_id hg.continuous hgρ
+  have hρ := (continuousOn_of_eq_smul_id hg.continuous hgρ).aemeasurable
+    (μ := volume) e.open_target.measurableSet
+  have hρnn := ae_restrict_of_forall_mem (μ := volume) e.open_target.measurableSet
+    fun y hy ↦ (hρ0 y hy).le
   obtain ⟨χ, hχ, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
     φ.hasCompactSupport.isCompact φ.tsupport_subset
   have hχ1 : EqOn χ 1 (tsupport φ) := fun y hy ↦ hχ.self_of_nhdsSet y hy
@@ -286,9 +293,9 @@ theorem integral_inner_chartQuantization_weightedAdjoint (hρ0 : ∀ y ∈ e.tar
   set w₂ := e.cutoffPushforwardSchwartz he φ v
   have hw₁ : ∀ y, w₁ y = ψ y • u (e.symm y) := e.cutoffPushforwardSchwartz_apply he ψ u
   have hw₂ : ∀ y, w₂ y = φ y • v (e.symm y) := e.cutoffPushforwardSchwartz_apply he φ v
-  rw [integral_inner_chartQuantization_apply_eq he hρ hρ0 hμ hχ1 a hw₁
+  rw [integral_inner_chartQuantization_apply_eq he hρ hρnn hμ hχ1 a hw₁
       (e.cutoffPushforwardSchwartz_apply he χ v),
-    integral_inner_apply_chartQuantization_eq he hρ hρ0 hμ ψ _ u hw₂]
+    integral_inner_apply_chartQuantization_eq he hρ hρnn hμ ψ _ u hw₂]
   -- On `ℝⁿ`, `∫ ⟪Op(a) w₁, φ ρ (χ v)⟫ = ∫ ⟪Op(a) w₁, g w₂⟫ = ∫ ⟪w₁, g Op(a^♯) w₂⟫`.
   calc _ = ∫ y, inner ℂ (quantizeSchwartzValue a.toSymbol.coefficient w₁ y) (g y (w₂ y)) := by
         refine integral_congr_ae (Eventually.of_forall fun y ↦ ?_)
@@ -381,7 +388,7 @@ end OpenPartialHomeomorph
 namespace TauCeti
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
-  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [MeasurableSpace M] [BorelSpace M]
+  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [MeasurableSpace M] [OpensMeasurableSpace M]
   {μ : Measure M} {m : ℝ}
 
 /-- **Formal adjoints of patched quantizations.** Let `∑ᵢ Op_{eᵢ}(aᵢ)` be a finite sum of chart

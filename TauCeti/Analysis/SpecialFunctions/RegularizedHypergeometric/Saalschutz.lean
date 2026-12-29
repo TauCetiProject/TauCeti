@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Terminating
+public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Terminating.Basic
 import Mathlib.Algebra.MvPolynomial.Eval
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination

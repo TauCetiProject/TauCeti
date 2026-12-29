@@ -9,6 +9,8 @@ public import TauCeti.Analysis.PDE.HeatKernel.Bounds
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
+import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
 # Gauss–Weierstrass integrals of measures of Gaussian growth
@@ -44,10 +46,24 @@ absorbed by the Gaussian at a slightly faster rate `c' > c`. Mathlib's
 ## Main declarations
 
 * `TauCeti.gaussWeierstrass`: the Gauss–Weierstrass integral `∫ K_t(x - y) dν(y)`.
+* `TauCeti.gaussWeierstrass_dirac`, `TauCeti.gaussWeierstrass_volume`: its values `K_t(x - x₀)` for
+  the point mass at `x₀` and `1` for Lebesgue measure.
+* `TauCeti.gaussWeierstrass_add_measure`, `TauCeti.gaussWeierstrass_smul_measure`: linearity in the
+  measure.
 * `TauCeti.heatKernel_sub_le_mul_exp`: the Gaussian-growth bound on the kernel.
+* `TauCeti.exp_neg_mul_sq_le_mul_heatKernel`: conversely, the Gaussian weight `exp(-c ‖y‖²)` is at
+  most a multiple of `K_t(y)` when `4ct ≥ 1`; `TauCeti.exp_neg_mul_sq_le_mul_heatKernel_real` is
+  its form on the line.
+* `TauCeti.heatKernel_sub_le_mul_exp_real`, `TauCeti.norm_heatKernel_sub_mul_exp_le_real`: on
+  the line, the Gaussian-growth bound, and the resulting bound on `y ↦ K_t(x - y) exp(c y²)`.
 * `TauCeti.integrable_heatKernel_sub`: the integral converges absolutely for `0 < t`, `4ct < 1`.
-* `TauCeti.gaussWeierstrass_nonneg`, `TauCeti.gaussWeierstrass_le`: positivity and the growth
-  bound.
+* `TauCeti.integrable_heatKernel_sub_of_forall`, `TauCeti.integrable_heatKernel_sub_of_forall_real`:
+  for data of Gaussian growth at every rate it converges for all `t > 0`, and on the line for all
+  real `t`.
+* `TauCeti.measurable_gaussWeierstrass`: joint measurability in time and space.
+* `TauCeti.gaussWeierstrass_le_of_le_smul_volume`: a density bounded by `C` gives the bound `C`.
+* `TauCeti.gaussWeierstrass_nonneg`, `TauCeti.gaussWeierstrass_pos`, `TauCeti.gaussWeierstrass_le`:
+  positivity and the growth bound.
 * `TauCeti.contDiffOn_heatKernel_sub`: on the line, joint smoothness of `(t, x) ↦ K_t(x - y)`
   for `t > 0`.
 * `TauCeti.contDiffOn_gaussWeierstrass`: on the line, joint smoothness in `(t, x)`.
@@ -73,7 +89,7 @@ noncomputable section
 namespace TauCeti
 
 open MeasureTheory Real Set Filter Topology InnerProductSpace Laplacian
-open scoped ContDiff Nat RealInnerProductSpace
+open scoped ContDiff NNReal Nat RealInnerProductSpace
 
 section General
 
@@ -108,6 +124,20 @@ theorem heatKernel_sub_le_mul_exp {t c : ℝ} (ht : 0 < t) (hct : 4 * c * t < 1)
   rw [heatKernel_apply, mul_assoc ((4 * π * t) ^ _) (exp _) (exp _), ← exp_add]
   exact mul_le_mul_of_nonneg_left (exp_le_exp.2 hexp) (by positivity)
 
+/-- **A Gaussian weight below the heat kernel.** For `t > 0` and `4ct ≥ 1`, the weight
+`exp(-c ‖y‖²)` is at most `(4πt)^(n/2) K_t(y)`, since then `c ‖y‖² ≥ ‖y‖² / (4t)`. -/
+theorem exp_neg_mul_sq_le_mul_heatKernel {t c : ℝ} (ht : 0 < t) (hct : 1 ≤ 4 * c * t) (y : E) :
+    exp (-c * ‖y‖ ^ 2) ≤ (4 * π * t) ^ ((Module.finrank ℝ E : ℝ) / 2) * heatKernel t y := by
+  -- The normalising factors cancel, leaving a comparison of exponents.
+  have hcancel : (4 * π * t) ^ ((Module.finrank ℝ E : ℝ) / 2) *
+      (4 * π * t) ^ (-(Module.finrank ℝ E : ℝ) / 2) = 1 := by
+    rw [neg_div, rpow_neg (by positivity), mul_inv_cancel₀ (by positivity)]
+  have hexp : ‖y‖ ^ 2 / (4 * t) ≤ c * ‖y‖ ^ 2 := by
+    rw [div_le_iff₀ (by positivity)]
+    nlinarith [mul_le_mul_of_nonneg_right hct (sq_nonneg ‖y‖)]
+  calc exp (-c * ‖y‖ ^ 2) ≤ exp (-‖y‖ ^ 2 / (4 * t)) := exp_le_exp.2 (by rw [neg_div]; linarith)
+    _ = _ := by rw [heatKernel_apply, ← mul_assoc, hcancel, one_mul]
+
 variable [MeasurableSpace E]
 
 /-- The **Gauss–Weierstrass integral** `u(t, x) = ∫ K_t(x - y) dν(y)` of a measure `ν`, where `K_t`
@@ -122,13 +152,41 @@ theorem gaussWeierstrass_def (ν : Measure E) (t : ℝ) (x : E) :
     gaussWeierstrass ν t x = ∫ y, heatKernel t (x - y) ∂ν :=
   (rfl)
 
-variable {ν : Measure E} {c t : ℝ}
+variable {ν ν' : Measure E} {c t : ℝ}
+
+/-- The Gauss–Weierstrass integral of a sum of two measures is the sum of the integrals, if both
+converge. -/
+theorem gaussWeierstrass_add_measure {x : E} (hν : Integrable (fun y ↦ heatKernel t (x - y)) ν)
+    (hν' : Integrable (fun y ↦ heatKernel t (x - y)) ν') :
+    gaussWeierstrass (ν + ν') t x = gaussWeierstrass ν t x + gaussWeierstrass ν' t x := by
+  simp only [gaussWeierstrass_def, integral_add_measure hν hν']
+
+/-- The Gauss–Weierstrass integral is homogeneous in the measure. -/
+@[simp]
+theorem gaussWeierstrass_smul_measure (C : ℝ≥0) (ν : Measure E) (t : ℝ) (x : E) :
+    gaussWeierstrass (C • ν) t x = C * gaussWeierstrass ν t x := by
+  simp only [gaussWeierstrass_def, integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul]
 
 /-- The Gauss–Weierstrass integral is nonnegative at nonnegative times. -/
 theorem gaussWeierstrass_nonneg (ht : 0 ≤ t) (x : E) : 0 ≤ gaussWeierstrass ν t x :=
   integral_nonneg fun _ ↦ by rw [heatKernel_apply]; positivity
 
+/-- For `t > 0`, the Gauss–Weierstrass integral of a nonzero measure is positive at every point
+where it converges. -/
+theorem gaussWeierstrass_pos (hν₀ : ν ≠ 0) (ht : 0 < t) {x : E}
+    (hν : Integrable (fun y ↦ heatKernel t (x - y)) ν) : 0 < gaussWeierstrass ν t x := by
+  rw [gaussWeierstrass_def, integral_pos_iff_support_of_nonneg
+    (fun y ↦ (heatKernel_pos ht (x - y)).le) hν,
+    Function.support_eq_univ fun y ↦ (heatKernel_pos ht (x - y)).ne']
+  exact Measure.measure_univ_pos.2 hν₀
+
 variable [OpensMeasurableSpace E]
+
+/-- The Gauss–Weierstrass integral of the point mass at `x₀` is the heat kernel centred at `x₀`. -/
+@[simp]
+theorem gaussWeierstrass_dirac (x₀ : E) (t : ℝ) (x : E) :
+    gaussWeierstrass (.dirac x₀) t x = heatKernel t (x - x₀) := by
+  rw [gaussWeierstrass_def, integral_dirac]
 
 /-- The Gauss–Weierstrass integral of a measure of Gaussian growth converges absolutely: if
 `y ↦ exp(-c ‖y‖²)` is `ν`-integrable, then so is `y ↦ K_t(x - y)` for `t > 0` and `4ct < 1`. -/
@@ -136,8 +194,7 @@ theorem integrable_heatKernel_sub (hν : Integrable (fun y ↦ exp (-c * ‖y‖
     (hct : 4 * c * t < 1) (x : E) : Integrable (fun y ↦ heatKernel t (x - y)) ν := by
   refine ((hν.const_mul ((4 * π * t) ^ (-(Module.finrank ℝ E : ℝ) / 2))).mul_const
     (exp (c * ‖x‖ ^ 2 / (1 - 4 * c * t)))).mono' ?_ (ae_of_all _ fun y ↦ ?_)
-  · exact ((contDiff_heatKernel (E := E) t (k := 0)).continuous.comp
-      (continuous_const.sub continuous_id)).aestronglyMeasurable
+  · exact (continuous_heatKernel_sub t x).aestronglyMeasurable
   · rw [Real.norm_eq_abs, abs_of_pos (heatKernel_pos ht _)]
     exact heatKernel_sub_le_mul_exp ht hct x y
 
@@ -152,13 +209,115 @@ theorem gaussWeierstrass_le (hν : Integrable (fun y ↦ exp (-c * ‖y‖ ^ 2))
   exact integral_mono (integrable_heatKernel_sub hν ht hct x)
     ((hν.const_mul _).mul_const _) fun y ↦ heatKernel_sub_le_mul_exp ht hct x y
 
+/-- If `y ↦ exp(-c ‖y‖²)` is `ν`-integrable for every `c > 0`, then the Gauss–Weierstrass integral
+of `ν` converges absolutely at every positive time. -/
+theorem integrable_heatKernel_sub_of_forall
+    (hν : ∀ c > 0, Integrable (fun y ↦ exp (-c * ‖y‖ ^ 2)) ν) (ht : 0 < t) (x : E) :
+    Integrable (fun y ↦ heatKernel t (x - y)) ν := by
+  refine integrable_heatKernel_sub (hν (1 / (8 * t)) (by positivity)) ht ?_ x
+  field_simp
+  norm_num
+
 end General
+
+section Measurability
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [SecondCountableTopology E]
+  [MeasurableSpace E] [OpensMeasurableSpace E]
+
+/-- The Gauss–Weierstrass integral of a measure is jointly measurable in time and space. The measure
+is arbitrary: if the integral converges at one time and point where the kernel is not zero, then the
+measure is σ-finite. -/
+theorem measurable_gaussWeierstrass (ν : Measure E) :
+    Measurable fun p : ℝ × E ↦ gaussWeierstrass ν p.1 p.2 := by
+  simp only [gaussWeierstrass_def]
+  by_cases hν : SFinite ν
+  · have h : Measurable fun q : (ℝ × E) × E ↦ heatKernel q.1.1 (q.1.2 - q.2) :=
+      measurable_fst.fst.heatKernel_sub measurable_fst.snd measurable_snd
+    exact h.stronglyMeasurable.integral_prod_right'.measurable
+  · convert measurable_const (a := (0 : ℝ)) using 2 with p
+    by_contra h
+    simp only [heatKernel_apply, integral_const_mul] at h
+    -- the integral of the exponential factor is not zero, so this factor is integrable
+    have := Measure.sigmaFinite_of_integrable_exp
+      (Integrable.of_integral_ne_zero (right_ne_zero_of_mul h))
+    exact hν inferInstance
+
+end Measurability
+
+section Volume
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {ν : Measure E} {t : ℝ}
+
+/-- The Gauss–Weierstrass integral of Lebesgue measure is the constant `1`. -/
+@[simp]
+theorem gaussWeierstrass_volume (ht : 0 < t) (x : E) :
+    gaussWeierstrass (volume : Measure E) t x = 1 := by
+  rw [gaussWeierstrass_def, integral_sub_left_eq_self (heatKernel t) volume x,
+    integral_heatKernel ht]
+
+/-- The Gauss–Weierstrass integral of a measure with density at most `C` is at most `C`. -/
+theorem gaussWeierstrass_le_of_le_smul_volume {C : ℝ≥0} (hν : ν ≤ C • volume) (ht : 0 < t)
+    (x : E) : gaussWeierstrass ν t x ≤ C := by
+  rw [← mul_one (C : ℝ), ← gaussWeierstrass_volume ht x, ← gaussWeierstrass_smul_measure,
+    gaussWeierstrass_def, gaussWeierstrass_def]
+  exact integral_mono_measure hν (.of_forall fun y ↦ (heatKernel_pos ht _).le)
+    ((integrable_heatKernel ht).comp_sub_left x).smul_measure_nnreal
+
+end Volume
 
 /-! ### Smoothness and the heat equation on the line -/
 
 section Line
 
 variable {ν : Measure ℝ} {c : ℝ}
+
+/-- **A Gaussian weight below the heat kernel on the line.** For `t > 0` and `4ct ≥ 1`, the
+weight `exp(-c y²)` is at most `(4πt)^(1/2) K_t(y)`. -/
+theorem exp_neg_mul_sq_le_mul_heatKernel_real {t : ℝ} (ht : 0 < t) (hct : 1 ≤ 4 * c * t)
+    (y : ℝ) : exp (-c * y ^ 2) ≤ (4 * π * t) ^ ((1 : ℝ) / 2) * heatKernel t y := by
+  simpa only [Real.norm_eq_abs, sq_abs, Module.finrank_self, Nat.cast_one] using
+    exp_neg_mul_sq_le_mul_heatKernel ht hct y
+
+/-- The Gaussian-growth bound on the heat kernel, on the line: for `t > 0` and `4ct < 1`,
+`K_t(x - y) ≤ (4πt)^(-1/2) exp(-c y²) exp(c x² / (1 - 4ct))`. -/
+theorem heatKernel_sub_le_mul_exp_real {t : ℝ} (ht : 0 < t) (hct : 4 * c * t < 1) (x y : ℝ) :
+    heatKernel t (x - y) ≤
+      (4 * π * t) ^ (-(1 : ℝ) / 2) * exp (-c * y ^ 2) * exp (c * x ^ 2 / (1 - 4 * c * t)) := by
+  have h := heatKernel_sub_le_mul_exp ht hct x y
+  rwa [Module.finrank_self, Nat.cast_one, Real.norm_eq_abs, Real.norm_eq_abs, sq_abs,
+    sq_abs] at h
+
+/-- On the line the Gauss–Weierstrass integral is zero at nonpositive times, since the kernel is. -/
+@[simp]
+theorem gaussWeierstrass_real_of_nonpos {t : ℝ} (ht : t ≤ 0) (ν : Measure ℝ) (x : ℝ) :
+    gaussWeierstrass ν t x = 0 := by
+  simp [gaussWeierstrass_def, ht]
+
+/-- If `y ↦ exp(-c y²)` is `ν`-integrable for every `c > 0`, then on the line the Gauss–Weierstrass
+integral of `ν` converges absolutely at every real time, since the kernel is zero for `t ≤ 0`. -/
+theorem integrable_heatKernel_sub_of_forall_real
+    (hν : ∀ c > 0, Integrable (fun y ↦ exp (-c * y ^ 2)) ν) (t x : ℝ) :
+    Integrable (fun y ↦ heatKernel t (x - y)) ν := by
+  rcases le_or_gt t 0 with ht | ht
+  · simp [ht]
+  · exact integrable_heatKernel_sub_of_forall (by simpa using hν) ht x
+
+/-- For `t > 0` and `4ct < 1`, the function `y ↦ K_t(x - y) exp(c y²)` is bounded by
+`(4πt)^(-1/2) exp(c x² / (1 - 4ct))`. -/
+theorem norm_heatKernel_sub_mul_exp_le_real {t : ℝ} (ht : 0 < t) (hct : 4 * c * t < 1)
+    (x y : ℝ) :
+    ‖heatKernel t (x - y) * exp (c * y ^ 2)‖ ≤
+      (4 * π * t) ^ (-(1 : ℝ) / 2) * exp (c * x ^ 2 / (1 - 4 * c * t)) := by
+  rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (heatKernel_pos ht _).le (exp_pos _).le)]
+  calc heatKernel t (x - y) * exp (c * y ^ 2)
+      ≤ (4 * π * t) ^ (-(1 : ℝ) / 2) * exp (-c * y ^ 2) *
+          exp (c * x ^ 2 / (1 - 4 * c * t)) * exp (c * y ^ 2) :=
+        mul_le_mul_of_nonneg_right (heatKernel_sub_le_mul_exp_real ht hct x y) (exp_pos _).le
+    _ = (4 * π * t) ^ (-(1 : ℝ) / 2) * exp (c * x ^ 2 / (1 - 4 * c * t)) := by
+        linear_combination (4 * π * t) ^ (-(1 : ℝ) / 2) * exp (c * x ^ 2 / (1 - 4 * c * t)) *
+          exp_mul_sq_mul_exp_neg_mul_sq c y
 
 /-- Below an admissible rate `c` at time `t₂` there is room for a faster nonnegative rate
 `c' > c` that is still admissible at time `t₂`. -/

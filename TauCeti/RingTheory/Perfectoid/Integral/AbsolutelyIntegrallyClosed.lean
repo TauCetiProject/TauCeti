@@ -8,8 +8,6 @@ module
 public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 public import TauCeti.RingTheory.Perfectoid.Integral.Basic
 
-import TauCeti.RingTheory.AdicCompletion.Pow
-
 /-!
 # Complete absolutely integrally closed domains are integral perfectoid
 
@@ -27,8 +25,9 @@ perfectoid base `R` such as `O_C`, tilting is fully faithful on such `R`-algebra
 structure maps (`PreTilt.algHomEquiv`).
 
 If `p = 0` in `V`, then `V` has characteristic `p`, its Frobenius is injective because `V` is a
-domain, and surjective because `X ^ p - x` has a root; so `V` is perfect, and perfect rings are
-integral perfectoid (`TauCeti.Perfectoid.IsIntegralPerfectoid.of_perfectRing`). Otherwise pick
+domain, and surjective because `X ^ p - x` has a root; so `V` is perfect
+(`PerfectRing.of_isAbsolutelyIntegrallyClosed`), and perfect rings are integral perfectoid
+(`TauCeti.Perfectoid.IsIntegralPerfectoid.of_perfectRing`). Otherwise pick
 `π` with `π ^ p = p`. Then `V` is `π`-adically complete, since `(π) ^ p = (p)`, and relative
 Frobenius `V ⧸ (π) → V ⧸ (π ^ p)` is bijective: it is onto because every element is a `p`-th
 power, and injective because `π ^ p ∣ y ^ p` forces `π ∣ y` in an integrally closed domain. This is
@@ -65,7 +64,8 @@ domain satisfies the hypotheses of the relative Frobenius criterion `of_bijectiv
 private theorem of_pow_eq_natCast {π : V} (hπ : π ^ p = p) (hp0 : (p : V) ≠ 0) :
     IsIntegralPerfectoid p V := by
   have hdvd : π ^ p ∣ (p : V) := hπ ▸ dvd_rfl
-  have : IsAdicComplete (span {π}) V := .of_span_singleton_pow_eq hp.out.ne_zero (by rw [hπ])
+  have : IsAdicComplete (span {π}) V :=
+    .span_singleton_of_pow_mem (mem_span_singleton.mpr hπ.symm.dvd)
   have hπ0 : π ≠ 0 := by
     rintro rfl
     exact hp0 (hπ.symm.trans (zero_pow hp.out.ne_zero))
@@ -83,8 +83,7 @@ variable (p V) in
 instance (priority := 100) of_isAbsolutelyIntegrallyClosed : IsIntegralPerfectoid p V := by
   by_cases hp0 : (p : V) = 0
   · have : CharP V p := (CharP.charP_iff_prime_eq_zero hp.out).mpr hp0
-    have : PerfectRing V p := .ofSurjective V p fun x ↦
-      IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq x hp.out.pos
+    have : PerfectRing V p := PerfectRing.of_isAbsolutelyIntegrallyClosed V p
     infer_instance
   · obtain ⟨π, hπ⟩ := IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq (p : V) hp.out.pos
     exact of_pow_eq_natCast hπ hp0

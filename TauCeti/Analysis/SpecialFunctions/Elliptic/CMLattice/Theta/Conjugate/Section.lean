@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.GaloisConjugate
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.CubicSection
-public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.IsogenyPullback
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.Isogeny.Pullback
 import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
@@ -81,9 +81,7 @@ theorem PeriodPair.inv_map_taylorSeries_translatedTheta_mul_cancel (L : PeriodPa
     (PowerSeries.map σ (taylorSeries (L.translatedTheta t) 0))⁻¹ *
       PowerSeries.map σ (taylorSeries (L.translatedTheta t) 0) = 1 :=
   PowerSeries.inv_mul_cancel _ (by
-    rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_map,
-      PowerSeries.coeff_zero_eq_constantCoeff_apply, constantCoeff_taylorSeries,
-      L.translatedTheta_zero ht, map_one]
+    rw [L.constantCoeff_map_taylorSeries_translatedTheta ht σ]
     exact one_ne_zero)
 
 namespace PeriodPair.IsNormalizedPointed

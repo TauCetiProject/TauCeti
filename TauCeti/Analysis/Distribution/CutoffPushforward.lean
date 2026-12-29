@@ -70,6 +70,8 @@ whatever the regularity of `T`.
 * `Distribution.dsupport_comp_pullbackCLM_subset`: for a proper map `Φ`,
   `spt (Φ_# T) ⊆ closure (Φ (Ω ∩ spt T))`.
 * `Distribution.mass_comp_cutoffPullbackCLM_le`: `M(Φ_# T) ≤ L ^ k M(T)`.
+* `Distribution.mass_comp_cutoffPullbackCLM_le_lintegral`: `M(Φ_# T) ≤ ∫ ‖DΦ‖ ^ k d‖T‖` for the
+  mass measure `‖T‖`.
 * `ContinuousLinearMap.comp_cutoffHomotopyPullbackCLM_congr`,
   `ContinuousLinearMap.comp_cutoffHomotopyPullbackCLM_eq_comp_homotopyPullbackCLM`: independence of
   the cutoff and agreement with the proper homotopy current.
@@ -78,6 +80,8 @@ whatever the regularity of `T`.
 * `Distribution.dsupport_comp_cutoffHomotopyPullbackCLM_subset`,
   `Distribution.mass_comp_cutoffHomotopyPullbackCLM_le`: the support and mass of the homotopy
   current.
+* `Distribution.mass_comp_cutoffHomotopyPullbackCLM_le_lintegral`: the mass of the homotopy current
+  is at most an integral for the mass measure `‖T‖`.
 * `Distribution.IsLocallyNormal.isNormal_comp_cutoffHomotopyPullbackCLM`,
   `Distribution.IsNormal.comp_cutoffHomotopyPullbackCLM`: the homotopy current `T ∘ K_χ` of a
   locally normal current `T` is normal.
@@ -106,7 +110,7 @@ whatever the regularity of `T`.
 
 public section
 
-open Set Filter TopologicalSpace TestFunction Distribution TauCeti
+open Set Filter MeasureTheory TopologicalSpace TestFunction Distribution TauCeti
 open scoped Distributions Topology NNReal ENNReal BoundedContinuousFunction
 
 /-- If `χ'` is equal to one near the image under `Φ` of the part of `s` in the support of `χ`, then
@@ -324,6 +328,24 @@ theorem mass_comp_cutoffPullbackCLM_le [NormedAddCommGroup V] [NormedSpace ℝ V
       _ = L ^ k := by ring
   · simp [image_eq_zero_of_notMem_tsupport hx]
 
+/-- **The mass of a smooth pushforward as an integral**: if `|χ| ≤ 1` on the support of `T`, then
+`M(T ∘ (χ Φ^*)) ≤ ∫ ‖DΦ‖ ^ k d‖T‖`. -/
+theorem mass_comp_cutoffPullbackCLM_le_lintegral [MeasurableSpace E] [BorelSpace E]
+    {T : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ} (hT : HasLocallyFiniteMass T)
+    (hχ : ∀ x ∈ dsupport T, |χ x| ≤ 1) :
+    mass (T ∘L (cutoffPullbackCLM χ Φ hΦ : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] _)) ≤
+      ∫⁻ x, ‖fderiv ℝ Φ x‖ₑ ^ k ∂massMeasure T := by
+  refine mass_le_iff.2 fun ω hω ↦ ?_
+  rw [ContinuousLinearMap.comp_apply]
+  refine (enorm_apply_le_lintegral_massMeasure hT _).trans (lintegral_mono_ae ?_)
+  filter_upwards [ae_mem_dsupport_massMeasure hT] with x hx
+  rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
+  refine ENNReal.ofReal_le_ofReal ((norm_cutoffPullbackCLM_apply_le ω (x : E)).trans ?_)
+  calc |χ x| * (‖ω (Φ x)‖ * ‖fderiv ℝ Φ x‖ ^ k) ≤ 1 * (1 * ‖fderiv ℝ Φ x‖ ^ k) := by
+        gcongr
+        exacts [hχ x hx, hω _]
+    _ = _ := by ring
+
 /-- **The mass of a pushforward, bounded on the support**: if `|χ| ≤ 1` and `‖DΦ‖ ≤ L` at the
 points of the support of `T`, then `M(T ∘ (χ Φ^*)) ≤ L ^ k M(T)`. -/
 theorem mass_comp_cutoffPullbackCLM_le_of_forall_mem_dsupport
@@ -333,15 +355,12 @@ theorem mass_comp_cutoffPullbackCLM_le_of_forall_mem_dsupport
     mass (T ∘L (cutoffPullbackCLM χ Φ hΦ : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] _)) ≤
       L ^ k * mass T := by
   borelize E
-  refine mass_le_iff.2 fun ω hω ↦ ?_
-  rw [ContinuousLinearMap.comp_apply]
-  refine enorm_apply_le_mul_mass_of_forall_mem_dsupport hT fun x hx ↦ ?_
-  have hreal : |χ x| * (‖ω (Φ x)‖ * ‖fderiv ℝ Φ x‖ ^ k) ≤ (L : ℝ) ^ k :=
-    calc |χ x| * (‖ω (Φ x)‖ * ‖fderiv ℝ Φ x‖ ^ k) ≤ 1 * (1 * (L : ℝ) ^ k) := by
-          gcongr
-          exacts [hχ x hx, hω _, hL x hx]
-      _ = L ^ k := by ring
-  exact_mod_cast (norm_cutoffPullbackCLM_apply_le ω x).trans hreal
+  refine (mass_comp_cutoffPullbackCLM_le_lintegral hT hχ).trans ?_
+  rw [← massMeasure_univ hT, ← lintegral_const]
+  refine lintegral_mono_ae ?_
+  filter_upwards [ae_mem_dsupport_massMeasure hT] with x hx
+  gcongr
+  exact eNorm_le_coe.2 (hL x hx)
 
 section Homotopy
 
@@ -387,6 +406,29 @@ theorem mass_comp_cutoffHomotopyPullbackCLM_le [NormedAddCommGroup V] [NormedSpa
   · rw [cutoffHomotopyPullbackCLM_apply, image_eq_zero_of_notMem_tsupport hx, zero_smul,
       norm_zero]
     positivity
+
+/-- **The mass of a homotopy current as an integral**: if, at every point `x` of the support of
+`T`, `|χ x| ≤ 1`, `‖∂ₜ H‖ ≤ a x` and the spatial derivative of `H` has operator norm at most `l x`
+along `{x} × [0, 1]`, then `M(T ∘ K_χ) ≤ ∫ a l ^ k d‖T‖` for a `k`-current `T`, where `K_χ` is the
+homotopy operator with cutoff `χ`. No measurability of `a` and `l` is assumed. -/
+theorem mass_comp_cutoffHomotopyPullbackCLM_le_lintegral [MeasurableSpace E] [BorelSpace E]
+    {T : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ} (hT : HasLocallyFiniteMass T)
+    (hχ : ∀ x ∈ dsupport T, |χ x| ≤ 1) {a l : E → ℝ≥0}
+    (ha : ∀ x ∈ dsupport T, ∀ t ∈ Icc (0 : ℝ) 1, ‖fderiv ℝ H (x, t) (0, 1)‖ ≤ a x)
+    (hl : ∀ x ∈ dsupport T, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖(fderiv ℝ H (x, t)).comp (.inl ℝ E ℝ)‖ ≤ l x) :
+    mass (T ∘L (cutoffHomotopyPullbackCLM χ hH :
+        𝓓(Ω', E' [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] _)) ≤
+      ∫⁻ x, (a x : ℝ≥0∞) * (l x : ℝ≥0∞) ^ k ∂massMeasure T := by
+  refine mass_le_iff.2 fun ω hω ↦ ?_
+  rw [ContinuousLinearMap.comp_apply]
+  refine (enorm_apply_le_lintegral_massMeasure hT _).trans (lintegral_mono_ae ?_)
+  filter_upwards [ae_mem_dsupport_massMeasure hT] with x hx
+  rw [← ENNReal.coe_pow, ← ENNReal.coe_mul, eNorm_le_coe]
+  refine (norm_cutoffHomotopyPullbackCLM_apply_le (B := 1) (fun t _ ↦ hω _) (ha x hx)
+    (hl x hx)).trans ?_
+  calc |χ x| * (1 * a x * l x ^ k : ℝ) ≤ 1 * (1 * a x * l x ^ k) := by gcongr; exact hχ x hx
+    _ = (a x * l x ^ k : ℝ≥0) := by push_cast; ring
 
 variable [CompleteSpace F]
 

@@ -8,10 +8,15 @@ module
 public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.Analysis.Analytic.TaylorSeries
 public import TauCeti.Analysis.Meromorphic.OrderFiltration
+public import TauCeti.Analysis.Meromorphic.Polynomial
 public import TauCeti.Analysis.Meromorphic.PrincipalPart
+import Mathlib.Analysis.Analytic.Polynomial
+import Mathlib.RingTheory.HahnSeries.Valuation
 import TauCeti.Analysis.Calculus.FormalMultilinearSeries
 import TauCeti.RingTheory.LaurentSeries.Basic
 import TauCeti.RingTheory.LaurentSeries.Multiplication
+import TauCeti.RingTheory.Valuation.AddValuation
+import TauCeti.RingTheory.Valuation.Root.Monic
 
 /-!
 # The Laurent expansion of a meromorphic germ
@@ -38,12 +43,17 @@ nonnegative coefficients are the Taylor coefficients of the regular part.
   `(z - a)⁻ᴺ h z` with `h` analytic at `a`.
 * `TauCeti.meromorphicGerms.orderTop_laurentSeries`: the Laurent order equals the germ order,
   with both equal to `⊤` for the zero germ.
+* `TauCeti.meromorphicGerms.order_nonneg_of_isRoot`: a meromorphic germ integral over the germs of
+  analytic functions is the germ of an analytic function.
 * `TauCeti.meromorphicGerms.coeff_laurentSeries_mul_eq_sum`: each coefficient of a product is a
   finite convolution over the interval determined by lower bounds on the germ orders.
 * `TauCeti.meromorphicGerms.coeff_principalPart_mul`: the negative coefficients of a product
   are finite convolutions with limits determined by lower bounds on the germ orders.
 * `TauCeti.meromorphicGerms.laurentSeries_injective`: a meromorphic germ is determined by its
   Laurent expansion.
+* `TauCeti.meromorphicGerms.laurentSeries_not_surjective`: not every formal Laurent series is the
+  expansion of a meromorphic germ.
+* `TauCeti.meromorphicGerms.laurentSeries_ofPolynomial_zero`: the expansion at `0` of a polynomial.
 * `TauCeti.meromorphicGerms.laurentSeries_evalInvSub`: the expansion of a polynomial in
   `(z - a)⁻¹`.
 * `TauCeti.meromorphicGerms.coeff_laurentSeries_neg`: the negative coefficients are those of the
@@ -206,6 +216,15 @@ theorem laurentSeries_mk_of_analyticAt {f : 𝕜 → 𝕜} (hf : AnalyticAt 𝕜
     laurentSeries a (mk f hf.meromorphicAt) = ofPowerSeries ℤ 𝕜 (taylorSeries f a) := by
   rw [laurentSeries_eq hf (N := 0) (by simp), Nat.cast_zero, neg_zero, single_zero_one, one_mul]
 
+/-- The Laurent expansion at `0` of the germ of a polynomial is the polynomial itself, with its
+coefficients mapped to `𝕜`. -/
+@[simp]
+theorem laurentSeries_ofPolynomial_zero {k : Type*} [CommSemiring k] [Algebra k 𝕜] (P : k[X]) :
+    laurentSeries (0 : 𝕜) (ofPolynomial k 0 P) =
+      ofPowerSeries ℤ 𝕜 ((P : PowerSeries k).map (algebraMap k 𝕜)) := by
+  rw [ofPolynomial_eq_mk, laurentSeries_mk_of_analyticAt (analyticAt_id.aeval_polynomial P)]
+  exact congrArg _ (taylorSeries_aeval_zero P)
+
 /-- Taking a Laurent coefficient commutes with multiplication by a constant scalar. -/
 @[simp]
 theorem coeff_laurentSeries_smul (c : 𝕜) (x : meromorphicGerms 𝕜 a) (m : ℤ) :
@@ -226,6 +245,30 @@ theorem norm_coeff_laurentSeries_le_mul_pow (x : meromorphicGerms 𝕜 a) :
   rw [LaurentSeries.coeff_coe_powerSeries, hp.coeff_taylorSeries]
   simpa only [FormalMultilinearSeries.norm_apply_eq_norm_coef, pow_add, mul_assoc,
     mul_comm (R ^ n)] using hbound (n + N)
+
+/-- The Laurent expansion is not surjective: the coefficients of a Laurent expansion have at most
+geometric growth, so a formal Laurent series such as `∑ c ^ (n * n) • X ^ n` with `1 < ‖c‖` is
+not the expansion of any meromorphic germ. -/
+theorem laurentSeries_not_surjective : ¬ Surjective (laurentSeries (𝕜 := 𝕜) a) := by
+  intro h
+  obtain ⟨c, hc⟩ := NormedField.exists_one_lt_norm 𝕜
+  obtain ⟨x, hx⟩ := h (ofPowerSeries ℤ 𝕜 (PowerSeries.mk fun n ↦ c ^ (n * n)))
+  obtain ⟨M, R, -, hR, hb⟩ := norm_coeff_laurentSeries_le_mul_pow x
+  obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt R hc
+  have hq : 1 < ‖c‖ ^ k / R := (one_lt_div hR).mpr hk
+  obtain ⟨m, hm⟩ := pow_unbounded_of_one_lt M hq
+  have hlt : M * R ^ max k m < (‖c‖ ^ k) ^ max k m :=
+    calc M * R ^ max k m < (‖c‖ ^ k / R) ^ m * R ^ max k m := by gcongr
+      _ ≤ (‖c‖ ^ k / R) ^ max k m * R ^ max k m := by
+        gcongr
+        exacts [hq.le, le_max_right k m]
+      _ = (‖c‖ ^ k) ^ max k m := by rw [div_pow, div_mul_cancel₀ _ (by positivity)]
+  have hle : (‖c‖ ^ k) ^ max k m ≤ ‖c‖ ^ (max k m * max k m) := by
+    rw [← pow_mul]
+    exact pow_le_pow_right₀ hc.le (Nat.mul_le_mul_right _ (le_max_left k m))
+  have hn := hb (max k m)
+  rw [hx, LaurentSeries.coeff_coe_powerSeries, PowerSeries.coeff_mk, norm_pow] at hn
+  linarith
 
 /-- A geometrically bounded sequence is realized by a Laurent expansion with no negative
 terms, hence by a germ regular at the center. -/
@@ -251,6 +294,20 @@ theorem exists_meromorphicGerm_with_laurentSeries_coeff_of_coeff_bound [Complete
 theorem laurentSeries_coordinate : laurentSeries a (coordinate a) = single 1 1 := by
   rw [coordinate_eq_mk a, laurentSeries_mk_of_analyticAt (by fun_prop), taylorSeries_sub_const,
     ofPowerSeries_X]
+
+/-- The Laurent expansion of an integer power of the coordinate is a single monomial. -/
+@[simp↓]
+theorem laurentSeries_coordinate_zpow (d : ℤ) :
+    laurentSeries a (coordinate a ^ d) = single d 1 := by
+  rw [map_zpow₀, laurentSeries_coordinate, ← RatFunc.single_zpow]
+
+/-- The Laurent expansion of a scalar multiple of an integer power of the coordinate. -/
+@[simp↓]
+theorem laurentSeries_smul_coordinate_zpow (c : 𝕜) (m : ℤ) :
+    laurentSeries a (c • coordinate a ^ m) = HahnSeries.single m c := by
+  ext k
+  rw [coeff_laurentSeries_smul, laurentSeries_coordinate_zpow, coeff_single, coeff_single]
+  split <;> simp
 
 /-- If `f` agrees with `(z - a) ^ m * u z` near `a` away from `a`, with `u` analytic at `a`,
 its Laurent expansion is `X ^ m` times the Taylor series of `u` at `a`. -/
@@ -284,6 +341,23 @@ theorem orderTop_laurentSeries (φ : meromorphicGerms 𝕜 a) :
         PowerSeries.isUnit_iff_constantCoeff.mpr (by simpa using hua)
     rw [laurentSeries_eq_zpow hu (hfu.mono fun z hz ↦ by simpa only [smul_eq_mul] using hz)]
     simp [orderTop_mul, orderTop_single, hu₀]
+
+/-- A root in the field of meromorphic germs of a monic polynomial whose coefficients have
+nonnegative order has nonnegative order. -/
+theorem order_nonneg_of_isRoot {p : (meromorphicGerms 𝕜 a)[X]} (hp : p.Monic)
+    (hcoeff : ∀ i, 0 ≤ order (p.coeff i)) {φ : meromorphicGerms 𝕜 a} (hφ : p.IsRoot φ) :
+    0 ≤ order φ := by
+  let v := (HahnSeries.addVal ℤ 𝕜).comap (laurentSeries a).toRingHom
+  have hv (ψ : meromorphicGerms 𝕜 a) : v.toValuation ψ ≤ 1 ↔ 0 ≤ order ψ := by
+    rw [← Valuation.mem_integer_iff, AddValuation.mem_integer_toValuation_iff]
+    simp [v, HahnSeries.addVal_apply]
+  exact (hv φ).mp (v.toValuation.le_one_of_root_monic hp (fun i _ ↦ (hv _).mpr (hcoeff i)) hφ)
+
+/-- Order at least `b` means that every earlier Laurent coefficient vanishes. -/
+theorem mem_orderGE_iff_coeff (a : 𝕜) (b : ℤ) (x : meromorphicGerms 𝕜 a) :
+    x ∈ orderGE a b ↔ ∀ k : ℤ, k < b → (laurentSeries a x).coeff k = 0 := by
+  rw [mem_orderGE, ← orderTop_laurentSeries, le_orderTop_iff_forall]
+  simp only [WithTop.coe_lt_coe]
 
 /-- In any integer degree, the Laurent coefficient of a product is the finite convolution
 over the interval determined by lower bounds on the two germ orders. -/

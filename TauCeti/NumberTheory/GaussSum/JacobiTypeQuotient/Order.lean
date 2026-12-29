@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Rat.Floor
+public import TauCeti.Algebra.AddCircle.FloorDiff
 import Mathlib.Data.Int.ModEq
 
 /-!
@@ -32,6 +33,8 @@ the arithmetic of `m_c`, which does not depend on ramification theory.
 * `TauCeti.jacobiTypeQuotientOrder_add_intCast`: `m_c(x + n) = m_c(x)` for every integer `n`.
 * `TauCeti.jacobiTypeQuotientOrder_zero`, `TauCeti.jacobiTypeQuotientOrder_neg`: `m_c(0) = 0`
   and `m_c(-x) = -m_c(x)`.
+* `TauCeti.jacobiTypeQuotientOrder_eq_floorDiff`: `m_c(x)` is `AddCircle.floorDiff c` at the class
+  of `x` in `ℚ/ℤ`, the form in which its distribution relation is stated.
 * `TauCeti.jacobiTypeQuotientOrder_natCast_div_natCast`: for natural numbers `a` and `n`,
   `m_c(a / n) = ⌊c r / n⌋ - ⌊c r' / n⌋`, where `r = a mod n` and `r' = (n - r) mod n`. For
   `n > 0`, `r'` is the residue of `-a`; for `n = 0` both sides are `0`, by Lean's convention
@@ -94,5 +97,10 @@ theorem jacobiTypeQuotientOrder_natCast_div_natCast (c a n : ℕ) :
     rw [← neg_div, ← Int.cast_natCast (R := ℚ) a, ← Int.cast_neg,
       Int.fract_div_intCast_eq_div_intCast_mod, hmod, Int.cast_natCast]
   rw [jacobiTypeQuotientOrder_def, Int.fract_div_natCast_eq_div_natCast_mod, hneg, hfloor, hfloor]
+
+/-- `m_c(x)` is the function `AddCircle.floorDiff c` of the class of `x` in `ℚ/ℤ`. -/
+theorem jacobiTypeQuotientOrder_eq_floorDiff (c : ℕ) (x : ℚ) :
+    jacobiTypeQuotientOrder c x = AddCircle.floorDiff c (x : AddCircle (1 : ℚ)) := by
+  rw [jacobiTypeQuotientOrder_def, AddCircle.floorDiff_coe, Int.cast_natCast]
 
 end TauCeti

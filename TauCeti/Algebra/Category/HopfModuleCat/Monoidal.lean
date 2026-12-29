@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
 public import Mathlib.CategoryTheory.Monoidal.Linear
+public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.Bialgebra.Module.TensorProduct
 public import TauCeti.Algebra.Category.HopfModuleCat.Basic
 
@@ -24,17 +25,26 @@ This is a tensor product over `k`, not over `H`: even when `H` is commutative, t
 `ModuleCat H` has a different monoidal structure, which is not used here.
 
 The coherence laws are pulled back along the faithful forgetful functor to `ModuleCat k` using
-`Monoidal.induced`. The forgetful functor is therefore monoidal, and the structure is
-preadditive and `k`-linear. The finite-dimensional modules `FiniteHopfModuleCat k H` form a full
-monoidal subcategory, whose structure is installed in
+`Monoidal.induced`. The forgetful functor is therefore monoidal, and the structure is preadditive
+and `k`-linear. Tensoring with a module on either side preserves epimorphisms, and it preserves
+monomorphisms, since every module is flat over the field `k`. The finite-dimensional modules
+`FiniteHopfModuleCat k H` form a full monoidal subcategory, whose structure is installed in
 `TauCeti.Algebra.Category.FiniteHopfModuleCat.Monoidal`.
 
 ## Main declarations
 
 * `MonoidalCategory (TauCeti.HopfModuleCat k H)`: the monoidal structure.
 * `(TauCeti.HopfModuleCat.forgetToModule k H).Monoidal`: the forgetful functor is monoidal.
+* `TauCeti.HopfModuleCat.preservesMonomorphisms_tensorLeft`,
+  `TauCeti.HopfModuleCat.preservesMonomorphisms_tensorRight`: tensoring with a module preserves
+  monomorphisms.
+* `TauCeti.HopfModuleCat.preservesEpimorphisms_tensorLeft`,
+  `TauCeti.HopfModuleCat.preservesEpimorphisms_tensorRight`: tensoring with a module preserves
+  epimorphisms.
 * `TauCeti.HopfModuleCat.tensor_ext`, `tensorHom_tmul`, `associator_hom_tmul`,
   `leftUnitor_hom_tmul`, `rightUnitor_hom_tmul`: the monoidal structure on pure tensors.
+* `TauCeti.HopfModuleCat.tensorEquiv_whiskerLeft_hom`, `tensorEquiv_whiskerRight_hom`: under
+  `BialgebraModule.tensorEquiv`, whiskering is `LinearMap.lTensor` or `LinearMap.rTensor` over `k`.
 
 ## References
 
@@ -91,6 +101,20 @@ theorem whiskerLeft_hom (g : N ⟶ N') :
 /-- Right whiskering tensors the underlying intertwiner with the identity on the right. -/
 theorem whiskerRight_hom (f : M ⟶ M') :
     (f ▷ N).hom = tensorMap k H f.hom LinearMap.id := (rfl)
+
+/-- Under `tensorEquiv`, left whiskering is `LinearMap.lTensor` over `k`. -/
+@[simp]
+theorem tensorEquiv_whiskerLeft_hom (g : N ⟶ N') (x : Tensor k H M N) :
+    tensorEquiv k H M N' ((M ◁ g).hom x) =
+      (g.hom.restrictScalars k).lTensor M (tensorEquiv k H M N x) := by
+  rw [whiskerLeft_hom, tensorEquiv_tensorMap, LinearMap.lTensor_def, LinearMap.restrictScalars_id]
+
+/-- Under `tensorEquiv`, right whiskering is `LinearMap.rTensor` over `k`. -/
+@[simp]
+theorem tensorEquiv_whiskerRight_hom (f : M ⟶ M') (x : Tensor k H M N) :
+    tensorEquiv k H M' N ((f ▷ N).hom x) =
+      (f.hom.restrictScalars k).rTensor N (tensorEquiv k H M N x) := by
+  rw [whiskerRight_hom, tensorEquiv_tensorMap, LinearMap.rTensor_def, LinearMap.restrictScalars_id]
 
 /-- The associator is the reassociation equivalence `BialgebraModule.assoc`. -/
 theorem associator_hom_hom : (α_ M N P).hom.hom = (assoc k H M N P).toLinearMap := (rfl)
@@ -231,6 +255,52 @@ theorem forgetToModule_μ (M N : HopfModuleCat k H) :
 theorem forgetToModule_ε :
     Functor.LaxMonoidal.ε (forgetToModule k H) =
       ModuleCat.ofHom (trivialEquiv k H).symm.toLinearMap := (rfl)
+
+/-- Tensoring on the left with a module preserves monomorphisms, since every module is flat over
+the field `k`. -/
+instance preservesMonomorphisms_tensorLeft (M : HopfModuleCat k H) :
+    (tensorLeft M).PreservesMonomorphisms where
+  preserves {X Y} f hf := by
+    rw [ModuleCat.mono_iff_injective] at hf ⊢
+    intro x y hxy
+    refine (tensorEquiv k H M X).injective ?_
+    exact Module.Flat.lTensor_preserves_injective_linearMap _ hf
+      ((tensorEquiv_whiskerLeft_hom f x).symm.trans
+        ((congrArg _ hxy).trans (tensorEquiv_whiskerLeft_hom f y)))
+
+/-- Tensoring on the right with a module preserves monomorphisms, since every module is flat over
+the field `k`. -/
+instance preservesMonomorphisms_tensorRight (M : HopfModuleCat k H) :
+    (tensorRight M).PreservesMonomorphisms where
+  preserves {X Y} f hf := by
+    rw [ModuleCat.mono_iff_injective] at hf ⊢
+    intro x y hxy
+    refine (tensorEquiv k H X M).injective ?_
+    exact Module.Flat.rTensor_preserves_injective_linearMap _ hf
+      ((tensorEquiv_whiskerRight_hom f x).symm.trans
+        ((congrArg _ hxy).trans (tensorEquiv_whiskerRight_hom f y)))
+
+/-- Tensoring on the left with a module preserves epimorphisms. -/
+instance preservesEpimorphisms_tensorLeft (M : HopfModuleCat k H) :
+    (tensorLeft M).PreservesEpimorphisms where
+  preserves {X Y} f hf := by
+    rw [ModuleCat.epi_iff_surjective] at hf ⊢
+    intro y
+    obtain ⟨x, hx⟩ := ((LinearMap.lTensor_surjective M (g := f.hom.restrictScalars k) hf).comp
+      (tensorEquiv k H M X).surjective) (tensorEquiv k H M Y y)
+    -- `(tensorLeft M).map f` is `M ◁ f` by definition.
+    exact ⟨x, (tensorEquiv k H M Y).injective ((tensorEquiv_whiskerLeft_hom f x).trans hx)⟩
+
+/-- Tensoring on the right with a module preserves epimorphisms. -/
+instance preservesEpimorphisms_tensorRight (M : HopfModuleCat k H) :
+    (tensorRight M).PreservesEpimorphisms where
+  preserves {X Y} f hf := by
+    rw [ModuleCat.epi_iff_surjective] at hf ⊢
+    intro y
+    obtain ⟨x, hx⟩ := ((LinearMap.rTensor_surjective M (g := f.hom.restrictScalars k) hf).comp
+      (tensorEquiv k H X M).surjective) (tensorEquiv k H Y M y)
+    -- `(tensorRight M).map f` is `f ▷ M` by definition.
+    exact ⟨x, (tensorEquiv k H Y M).injective ((tensorEquiv_whiskerRight_hom f x).trans hx)⟩
 
 end HopfModuleCat
 

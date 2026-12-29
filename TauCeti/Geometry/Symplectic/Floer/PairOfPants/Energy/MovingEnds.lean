@@ -59,6 +59,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
   `A + (∑ i, B i + Bout)`.
 * `integrableOn_hamiltonianCurvature_puncturedSpherePerturbation`: for bounded Hamiltonians, the
   curvature is integrable over the whole sphere minus its punctures along any map continuous there.
+* `tendsto_smoothTransition_mul_sum_sub_intervalIntegral`: the Hamiltonian terms along the boundary
+  circles of `Σ_R` converge to those at the asymptotic loops.
 * `IsNondegenerate.integral_floerEnergyDensity_puncturedSpherePerturbation`: the energy identity on
   the whole sphere minus its punctures, with the Hamiltonian terms at the asymptotic loops.
 * `IsNondegenerate.integrableOn_floerEnergyDensity_puncturedSpherePerturbation`: a nonnegative
@@ -116,7 +118,7 @@ namespace TauCeti.SmoothTwoForm
 open Floer
 
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
-  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ⊤ M]
+  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M]
   {ι : Type*} [Fintype ι] {c a : ι → ℂ} {H : ι → ℝ → M → ℝ} {Hout : ℝ → M → ℝ}
 
 variable [FiniteDimensional ℝ E] {ω : SmoothTwoForm I M}
@@ -346,11 +348,11 @@ theorem integrableOn_hamiltonianCurvature_puncturedSpherePerturbation (ω : Smoo
       hsep' hout' hB hBout u)).trans_lt ?_
   simp [ENNReal.sum_lt_top]
 
-omit [IsManifold I ⊤ M] [FiniteDimensional ℝ E] in
+omit [IsManifold I (⊤ : ℕ∞) M] [FiniteDimensional ℝ E] in
 /-- The Hamiltonian terms of the energy identity on the truncation `Σ_R`, along the boundary
 circles of the ends, converge to the Hamiltonian terms at the asymptotic loops as `R → ∞`, by
 dominated convergence. -/
-private theorem tendsto_smoothTransition_mul_sum_sub_intervalIntegral
+theorem tendsto_smoothTransition_mul_sum_sub_intervalIntegral
     (hHs : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H i)))
     (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry Hout)) (ha : ∀ i, a i ≠ 0)
     (hsep : Pairwise fun i j => ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
@@ -457,21 +459,15 @@ theorem IsNondegenerate.integral_floerEnergyDensity_puncturedSpherePerturbation
   set S := {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}
   set T : ℝ → Set (ℝ × ℝ) :=
     fun R ↦ Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a R
-  have hTm (R : ℝ) : MeasurableSet (T R) :=
-    (isCompact_preimage_puncturedSphereTruncation c a R).isClosed.measurableSet
-  have hmono : Monotone T := fun _ _ h ↦ preimage_mono (puncturedSphereTruncation_mono h)
-  have hTS : ⋃ R, T R = S := iUnion_preimage_puncturedSphereTruncation ha
   have hTsub (R : ℝ) : T R ⊆ S := fun _ hz i ↦ ne_of_mem_puncturedSphereTruncation (ha i) hz
-  -- Integrals over the truncations converge to integrals over `S`.
-  have hlim {f : ℝ × ℝ → ℝ} (hf : IntegrableOn f S) :
-      Tendsto (fun R ↦ ∫ z in T R, f z) atTop (𝓝 (∫ z in S, f z)) := by
-    simpa only [hTS] using tendsto_setIntegral_of_monotone hTm hmono (hTS ▸ hf)
   -- Both sides of the identity on the truncations converge as `R → ∞`.
-  refine tendsto_nhds_unique ((hlim hE).congr' ?_) (((hlim hA).add
+  refine tendsto_nhds_unique ((tendsto_setIntegral_puncturedSphereTruncation ha hE).congr' ?_)
+    (((tendsto_setIntegral_puncturedSphereTruncation ha hA).add
     (tendsto_smoothTransition_mul_sum_sub_intervalIntegral hHs hHouts ha hsep hout hB hBout
       hu.continuousOn hx hxout)).sub
-    (hlim (ω.integrableOn_hamiltonianCurvature_puncturedSpherePerturbation hH hHs hHout hHouts ha
-      hsep hout hB hBout hu.continuousOn)))
+    (tendsto_setIntegral_puncturedSphereTruncation ha
+      (ω.integrableOn_hamiltonianCurvature_puncturedSpherePerturbation hH hHs hHout hHouts ha
+        hsep hout hB hBout hu.continuousOn)))
   filter_upwards [eventually_ge_atTop 1] with R hR
   exact hω.integral_floerEnergyDensity_puncturedSpherePerturbation_truncation hH hHs hHout hHouts ha
     hsep hout (isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous) (hTsub R) hu hR

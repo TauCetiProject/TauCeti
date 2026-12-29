@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Algebra.Homology.DG.Algebra.Hom.Cohomology
 public import TauCeti.Algebra.Homology.DG.Algebra.TensorProduct
+public import TauCeti.Algebra.Homology.DG.Algebra.Prod
 public import TauCeti.AlgebraicTopology.RationalHomotopy.Polynomial.Interval
 
+import Mathlib.LinearAlgebra.Lagrange
 import TauCeti.Algebra.Homology.DG.Algebra.KoszulTwist
 
 /-!
@@ -35,6 +37,8 @@ ends, so homotopic maps induce the same map on cohomology.
 
 * `TauCeti.PolynomialInterval.tensorEval`: the evaluation `id_A ⊗ ε_a : A ⊗ Λ(t, dt) → A`, a
   morphism of differential graded algebras.
+* `TauCeti.PolynomialInterval.tensorEvalPair`: joint evaluation into the coordinatewise DG
+  product, surjective at distinct points in arbitrary characteristic.
 * `TauCeti.PolynomialInterval.tensorIntegral`: integration along the fibre
   `∫ₐᵇ : A ⊗ Λ(t, dt) → A`.
 * `TauCeti.DGAlgHom.Homotopic`: two morphisms `M → A` are homotopic when they are the two ends of
@@ -102,6 +106,51 @@ theorem tensorEval_comp_dgTensorIncludeLeft (hA : IsDGAlgebra 𝒜 dA) (a : K) :
 theorem tensorEval_surjective (hA : IsDGAlgebra 𝒜 dA) (a : K) :
     Function.Surjective (tensorEval hA a) :=
   fun x ↦ ⟨dgTensorIncludeLeft hA (isDGAlgebra K) x, by simp⟩
+
+/-- Simultaneous evaluation from `A ⊗ Λ(t, dt)` to `A × A` at two points. -/
+noncomputable def tensorEvalPair (hA : IsDGAlgebra 𝒜 dA) (a b : K) :
+    DGAlgHom (isDGAlgebra_gradedTensorGrading hA (isDGAlgebra K)) (hA.prod hA) :=
+  (tensorEval hA a).prod (tensorEval hA b)
+
+/-- Simultaneous evaluation is the product of the two evaluations. -/
+theorem tensorEvalPair_def (hA : IsDGAlgebra 𝒜 dA) (a b : K) :
+    tensorEvalPair hA a b = (tensorEval hA a).prod (tensorEval hA b) :=
+  (rfl)
+
+/-- The first projection of simultaneous evaluation is evaluation at the first point. -/
+@[simp]
+theorem fst_comp_tensorEvalPair (hA : IsDGAlgebra 𝒜 dA) (a b : K) :
+    (DGAlgHom.fst hA hA).comp (tensorEvalPair hA a b) = tensorEval hA a := by
+  rw [tensorEvalPair_def, DGAlgHom.fst_comp_prod]
+
+/-- The second projection of simultaneous evaluation is evaluation at the second point. -/
+@[simp]
+theorem snd_comp_tensorEvalPair (hA : IsDGAlgebra 𝒜 dA) (a b : K) :
+    (DGAlgHom.snd hA hA).comp (tensorEvalPair hA a b) = tensorEval hA b := by
+  rw [tensorEvalPair_def, DGAlgHom.snd_comp_prod]
+
+/-- Simultaneous evaluation is the pair of the two evaluations. -/
+@[simp]
+theorem tensorEvalPair_apply (hA : IsDGAlgebra 𝒜 dA) (a b : K) (x) :
+    tensorEvalPair hA a b x = (tensorEval hA a x, tensorEval hA b x) := by
+  simp only [tensorEvalPair, DGAlgHom.prod_apply]
+
+/-- Simultaneous evaluation is surjective at distinct points, in arbitrary characteristic. -/
+theorem tensorEvalPair_surjective (hA : IsDGAlgebra 𝒜 dA) {a b : K} (hab : a ≠ b) :
+    Function.Surjective (tensorEvalPair hA a b) := by
+  rintro ⟨x, y⟩
+  refine ⟨x ᵍ⊗ₜ[K] TrivSqZeroExt.inl (Lagrange.basisDivisor a b) +
+    y ᵍ⊗ₜ[K] TrivSqZeroExt.inl (Lagrange.basisDivisor b a), ?_⟩
+  apply Prod.ext
+  · simp only [map_add, tensorEvalPair_apply, Prod.fst_add, tensorEval_tmul,
+      eval_apply,
+      TrivSqZeroExt.fst_inl, Lagrange.eval_basisDivisor_right,
+      Lagrange.eval_basisDivisor_left_of_ne hab,
+      one_smul, zero_smul, add_zero]
+  · simp only [map_add, tensorEvalPair_apply, Prod.snd_add, tensorEval_tmul,
+      eval_apply,
+      TrivSqZeroExt.fst_inl, Lagrange.eval_basisDivisor_right,
+      Lagrange.eval_basisDivisor_left_of_ne hab.symm, one_smul, zero_smul, zero_add]
 
 /-- The evaluation of `1 ⊗ y` is the scalar `y (a)`. -/
 @[simp]

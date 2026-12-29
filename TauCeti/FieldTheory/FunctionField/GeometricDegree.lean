@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.Minpoly.IsIntegrallyClosedIn
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
+import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.IntermediateField.LinearDisjoint
 import TauCeti.FieldTheory.IntermediateField.Map
 
@@ -62,8 +63,12 @@ closure of `k`, this is Stichtenoth's splitting `[F' : F] = [F' · K : F · K] �
   intermediate field `E` of `F' / F`.
 * `TauCeti.constantCompositum_tower_eq_top`: if `F' = F · k'` and `F'' = F' · k''` in a compatible
   square of extensions, then `F'' = F · k''`.
+* `TauCeti.constantCompositum_eq_top_of_adjoin_image_eq_top`: if `F' = F · k'` and `E` is generated
+  over `F'` by elements of an extension `L` of `F`, then `E = L · k'`.
 * `TauCeti.constantCompositum_eq_top_iff_adjoin_range_eq_top`: `F'` is the compositum `F · k'`
   exactly when the image of `F` generates `F'` over `k'`.
+* `TauCeti.algHom_ext_of_constantCompositum_eq_top`: algebra maps out of a compositum `F' = F · k'`
+  over a `k'`-algebra are determined by their values on `F`.
 * `TauCeti.constantCompositum_eq_top_of_span_eq_top`: `F'` is the compositum `F · k'` when the
   image of `F` spans `F'` linearly over `k'`.
 * `TauCeti.finrank_constantCompositum_mul_geometricDegree`: the tower law
@@ -198,6 +203,16 @@ theorem constantCompositum_eq_top_of_eq_top (E : IntermediateField F F')
     (constantCompositum_le_iff F k' F').2 fun c ↦ algebraMap_mem_constantCompositum E k' F' c
   rw [h] at hle
   exact eq_top_iff.2 fun z _ ↦ hle IntermediateField.mem_top
+
+/-- **Enlarging the adjoined field keeps the compositum everything**: if `F' = F · K` and `K` maps
+into `F'` through a field `E'`, then `F' = F · E'`. -/
+theorem constantCompositum_eq_top_of_isScalarTower {K F E' F' : Type*} [CommSemiring K] [Field F]
+    [Field E'] [Field F'] [Algebra K E'] [Algebra K F'] [Algebra E' F'] [Algebra F F']
+    [IsScalarTower K E' F'] (h : constantCompositum F K F' = ⊤) :
+    constantCompositum F E' F' = ⊤ := by
+  refine top_le_iff.mp (h ▸ (constantCompositum_le_iff F K F').2 fun c ↦ ?_)
+  rw [IsScalarTower.algebraMap_apply K E' F']
+  exact algebraMap_mem_constantCompositum F E' F' _
 
 variable {F k' F'} in
 /-- **Transitivity of constant composita in a tower**: if `F' = F · k'` and `F'' = F' · k''` in a
@@ -349,6 +364,37 @@ theorem constantCompositum_eq_top_iff_adjoin_range_eq_top (F k' F' : Type*) [Fie
   rw [← IntermediateField.toSubfield_inj, ← IntermediateField.toSubfield_inj,
     IntermediateField.top_toSubfield, IntermediateField.top_toSubfield,
     constantCompositum_toSubfield_eq_adjoin_toSubfield]
+
+/-- **Extending constants passes to extensions generated downstairs**: let `F' = F · k'`, and let
+`E` be an extension of `F'` and of an extension `L` of `F`, compatibly. If `E` is generated over
+`F'` by the image of a subset of `L`, then `E = L · k'`. -/
+theorem constantCompositum_eq_top_of_adjoin_image_eq_top {F k' F' L E : Type*} [Field F] [Field k']
+    [Field F'] [Field L] [Field E] [Algebra F F'] [Algebra k' F'] [Algebra F L] [Algebra L E]
+    [Algebra F E] [Algebra F' E] [Algebra k' E] [IsScalarTower F L E] [IsScalarTower F F' E]
+    [IsScalarTower k' F' E] {s : Set L} (h : constantCompositum F k' F' = ⊤)
+    (hs : IntermediateField.adjoin F' (algebraMap L E '' s) = ⊤) :
+    constantCompositum L k' E = ⊤ := by
+  -- With the factors of each compositum swapped, this is transitivity in the tower `k'`, `F'`, `E`.
+  rw [constantCompositum_eq_top_iff_adjoin_range_eq_top, ← constantCompositum_def] at h ⊢
+  refine constantCompositum_tower_eq_top h (top_le_iff.1 ?_)
+  rw [← hs, constantCompositum_def]
+  exact IntermediateField.adjoin.mono _ _ _ (Set.image_subset_range _ _)
+
+/-- **Maps out of a constant compositum are determined on the original field.** Algebra maps
+`E' →ₐ[R] B` over an `L`-algebra `R` (for instance `L(t)`) out of `E' = E · L` are equal once they
+agree on `E`. -/
+theorem algHom_ext_of_constantCompositum_eq_top {L E E' R B : Type*} [Field L] [Field E]
+    [Field E'] [Algebra L E'] [Algebra E E'] [CommSemiring R] [Algebra L R] [Algebra R E']
+    [IsScalarTower L R E'] [Semiring B] [Algebra R B]
+    (hE : constantCompositum E L E' = ⊤) {φ₁ φ₂ : E' →ₐ[R] B}
+    (h : ∀ x : E, φ₁ (algebraMap E E' x) = φ₂ (algebraMap E E' x)) : φ₁ = φ₂ :=
+  -- Equip `B` with the `L`-algebra structure through `R`, so that both maps are `L`-linear.
+  letI := Algebra.compHom B (algebraMap L R)
+  haveI : IsScalarTower L R B := .of_algebraMap_eq' (Algebra.compHom_algebraMap_eq B _)
+  AlgHom.restrictScalars_injective L <| IntermediateField.algHom_ext_of_adjoin_eq_top
+    ((constantCompositum_eq_top_iff_adjoin_range_eq_top E L E').mp hE) <| by
+      rintro _ ⟨x, rfl⟩
+      exact h x
 
 /-! ### The compositum of an intermediate field with the constants -/
 

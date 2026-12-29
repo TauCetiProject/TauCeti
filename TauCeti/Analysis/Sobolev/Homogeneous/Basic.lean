@@ -55,7 +55,9 @@ critical one is `|u₀|_{\dot H^{1/2}}`.
   `MeasureTheory.Lp.eHomogeneousSobolevNorm_sq_eq_lintegral`: for every real `s`,
   `|f|²_{\dot H^s} = ∫ ((2π‖ξ‖)^s)² ‖𝓕 f(ξ)‖² dξ`.
 * `MeasureTheory.Lp.eHomogeneousSobolevNorm_ne_top_iff_memSobolev`: for `s ≥ 0`, `|f|_{\dot H^s}` is
-  finite if and only if `f` is in the Bessel-potential space `Hˢ`.
+  finite if and only if `f` is in the Bessel-potential space `Hˢ`; quantitatively
+  (`MeasureTheory.Lp.eHomogeneousSobolevNorm_le_of_besselPotential_eq`),
+  `|f|_{\dot H^s} ≤ (2π) ^ s ‖J^s f‖_{L²}`.
 * `MeasureTheory.Lp.eHomogeneousSobolevNorm_zero`: Plancherel, `|f|_{\dot H^0} = ‖f‖_{L²}`; in
   squared form, `MeasureTheory.Lp.enorm_sq_eq_lintegral_fourier`.
 * `MeasureTheory.Lp.sum_enorm_fourier_apply_sq_ae_eq` and
@@ -84,6 +86,8 @@ critical one is `|u₀|_{\dot H^{1/2}}`.
   and `θ ∈ [0, 1]`.
 * `MeasureTheory.Lp.eHomogeneousSobolevNorm_half_sq_le`: its case
   `|f|²_{\dot H^{1/2}} ≤ ‖f‖_{L²} |f|_{\dot H^1}`.
+* `MeasureTheory.Lp.eHomogeneousSobolevNorm_le_enorm_add`: its consequence
+  `|f|_{\dot H^s} ≤ ‖f‖_{L²} + |f|_{\dot H^t}` for `0 ≤ s ≤ t`.
 
 ## References
 
@@ -185,47 +189,61 @@ theorem eHomogeneousSobolevNorm_sq {s : ℝ} (hs : 0 ≤ s) (f : Lp F 2 (volume 
   rw [ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_rpow_of_nonneg (by positivity) hs,
     ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul, Nat.cast_ofNat, mul_comm s]
 
-/-- **`Hˢ` and the homogeneous seminorm.** For `s ≥ 0`, a function `f ∈ L²` is in the
-Bessel-potential space `Hˢ` if and only if `|f|_{\dot H^s}` is finite. -/
-theorem eHomogeneousSobolevNorm_ne_top_iff_memSobolev {s : ℝ} (hs : 0 ≤ s)
-    (f : Lp F 2 (volume : Measure E)) :
-    eHomogeneousSobolevNorm f s ≠ ∞ ↔ MemSobolev s 2 (f : 𝓢'(E, F)) := by
+/-- **The homogeneous seminorm is bounded by the Bessel-potential norm.** For `s ≥ 0`, if the
+Bessel potential `J^s f` of `f ∈ L²` is the `L²` function `g`, then
+`|f|_{\dot H^s} ≤ (2π) ^ s ‖g‖_{L²}`, since `(2π‖ξ‖) ^ s ≤ (2π) ^ s (1 + ‖ξ‖ ^ 2) ^ (s / 2)`. -/
+theorem eHomogeneousSobolevNorm_le_of_besselPotential_eq {s : ℝ} (hs : 0 ≤ s)
+    {f g : Lp F 2 (volume : Measure E)}
+    (h : besselPotential E F s (f : 𝓢'(E, F)) = (g : 𝓢'(E, F))) :
+    eHomogeneousSobolevNorm f s ≤ ENNReal.ofReal ((2 * π) ^ s) * ‖g‖ₑ := by
   have hm : AEStronglyMeasurable
       (fun ξ : E ↦ (2 * π * ‖ξ‖) ^ s • (𝓕 f : Lp F 2 (volume : Measure E)) ξ) volume :=
     (by fun_prop : Measurable fun ξ : E ↦ (2 * π * ‖ξ‖) ^ s).aestronglyMeasurable.smul
       (Lp.aestronglyMeasurable _)
   have hg : (fun ξ : E ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)).HasTemperateGrowth := by fun_prop
-  rw [memSobolev_iff_exists_smulLeftCLM_fourier, eHomogeneousSobolevNorm_def,
-    Lp.fourier_toTemperedDistribution_eq]
-  constructor
-  · intro h
-    have hmem : MemLp (fun ξ : E ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) •
-        (𝓕 f : Lp F 2 (volume : Measure E)) ξ) 2 volume := by
-      refine (((Lp.memLp (𝓕 f)).norm.add
-        ((memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 h.lt_top).norm).const_mul
-        (2 ^ (s / 2))).mono (hg.1.continuous.aestronglyMeasurable.smul
-          (Lp.aestronglyMeasurable _)) (.of_forall fun ξ ↦ ?_)
-      have hw := Real.one_add_sq_rpow_le_two_rpow_mul_one_add_mul_abs_rpow ‖ξ‖
-        (by linarith [two_le_pi] : 1 ≤ 2 * π) hs
-      rw [abs_norm] at hw
-      rw [norm_smul, Complex.norm_real, Real.norm_of_nonneg (by positivity), Pi.add_apply,
-        norm_mul, Real.norm_of_nonneg (by positivity : (0 : ℝ) ≤ 2 ^ (s / 2)),
-        Real.norm_of_nonneg (by positivity), norm_smul, Real.norm_of_nonneg (by positivity)]
-      calc _ ≤ 2 ^ (s / 2) * (1 + (2 * π * ‖ξ‖) ^ s) *
-            ‖(𝓕 f : Lp F 2 (volume : Measure E)) ξ‖ := by gcongr
-        _ = _ := by ring
-    refine ⟨hmem.toLp _, ?_⟩
-    exact ((toTemperedDistribution_eq_smulLeftCLM_iff hg _ _).2 hmem.coeFn_toLp).symm
-  · rintro ⟨g, h⟩
-    have hgf := (toTemperedDistribution_eq_smulLeftCLM_iff hg g (𝓕 f)).1 h.symm
-    refine ((eLpNorm_le_mul_eLpNorm_of_ae_le_mul (c := (2 * π) ^ s) (g := g) hm ?_ 2).trans_lt
-      (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (Lp.eLpNorm_lt_top g))).ne
-    filter_upwards [hgf] with ξ hξ
-    rw [hξ, norm_smul, norm_smul, Complex.norm_real, Real.norm_of_nonneg (by positivity),
-      Real.norm_of_nonneg (by positivity), mul_rpow (by positivity) (norm_nonneg ξ), ← mul_assoc]
-    gcongr
-    rw [← sq_rpow_div_two (norm_nonneg ξ)]
-    exact rpow_le_rpow (by positivity) (by linarith) (by positivity)
+  -- On the Fourier side, `𝓕 g = (1 + ‖ξ‖ ^ 2) ^ (s / 2) • 𝓕 f` almost everywhere.
+  have hgf : (𝓕 g : Lp F 2 (volume : Measure E)) =ᵐ[volume]
+      fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) • (𝓕 f : Lp F 2 (volume : Measure E)) ξ := by
+    refine (toTemperedDistribution_eq_smulLeftCLM_iff hg _ _).1 ?_
+    rw [← Lp.fourier_toTemperedDistribution_eq, ← Lp.fourier_toTemperedDistribution_eq, ← h,
+      fourier_besselPotential_eq_smulLeftCLM_fourier_apply]
+  rw [← ofReal_norm, ← norm_fourier_eq g, ofReal_norm, Lp.eNorm_def, eHomogeneousSobolevNorm_def]
+  refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul (c := (2 * π) ^ s) hm ?_ 2
+  filter_upwards [hgf] with ξ hξ
+  rw [hξ, norm_smul, norm_smul, Complex.norm_real, Real.norm_of_nonneg (by positivity),
+    Real.norm_of_nonneg (by positivity), mul_rpow (by positivity) (norm_nonneg ξ), ← mul_assoc]
+  gcongr
+  rw [← sq_rpow_div_two (norm_nonneg ξ)]
+  exact rpow_le_rpow (by positivity) (by linarith) (by positivity)
+
+/-- **`Hˢ` and the homogeneous seminorm.** For `s ≥ 0`, a function `f ∈ L²` is in the
+Bessel-potential space `Hˢ` if and only if `|f|_{\dot H^s}` is finite. -/
+theorem eHomogeneousSobolevNorm_ne_top_iff_memSobolev {s : ℝ} (hs : 0 ≤ s)
+    (f : Lp F 2 (volume : Measure E)) :
+    eHomogeneousSobolevNorm f s ≠ ∞ ↔ MemSobolev s 2 (f : 𝓢'(E, F)) := by
+  refine ⟨fun h ↦ ?_, fun ⟨g, hg⟩ ↦
+    ((eHomogeneousSobolevNorm_le_of_besselPotential_eq hs hg).trans_lt
+      (ENNReal.mul_lt_top ENNReal.ofReal_lt_top eNorm_lt_top)).ne⟩
+  have hg : (fun ξ : E ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)).HasTemperateGrowth := by fun_prop
+  rw [eHomogeneousSobolevNorm_def] at h
+  rw [memSobolev_iff_exists_smulLeftCLM_fourier, Lp.fourier_toTemperedDistribution_eq]
+  have hmem : MemLp (fun ξ : E ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) •
+      (𝓕 f : Lp F 2 (volume : Measure E)) ξ) 2 volume := by
+    refine (((Lp.memLp (𝓕 f)).norm.add
+      ((memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 h.lt_top).norm).const_mul
+      (2 ^ (s / 2))).mono (hg.1.continuous.aestronglyMeasurable.smul
+        (Lp.aestronglyMeasurable _)) (.of_forall fun ξ ↦ ?_)
+    have hw := Real.one_add_sq_rpow_le_two_rpow_mul_one_add_mul_abs_rpow ‖ξ‖
+      (by linarith [two_le_pi] : 1 ≤ 2 * π) hs
+    rw [abs_norm] at hw
+    rw [norm_smul, Complex.norm_real, Real.norm_of_nonneg (by positivity), Pi.add_apply,
+      norm_mul, Real.norm_of_nonneg (by positivity : (0 : ℝ) ≤ 2 ^ (s / 2)),
+      Real.norm_of_nonneg (by positivity), norm_smul, Real.norm_of_nonneg (by positivity)]
+    calc _ ≤ 2 ^ (s / 2) * (1 + (2 * π * ‖ξ‖) ^ s) *
+          ‖(𝓕 f : Lp F 2 (volume : Measure E)) ξ‖ := by gcongr
+      _ = _ := by ring
+  refine ⟨hmem.toLp _, ?_⟩
+  exact ((toTemperedDistribution_eq_smulLeftCLM_iff hg _ _).2 hmem.coeFn_toLp).symm
 
 /-- **Plancherel's identity** for the homogeneous seminorm of order zero:
 `|f|_{\dot H^0} = ‖f‖_{L²}`. -/
@@ -313,6 +331,27 @@ theorem eHomogeneousSobolevNorm_half_sq_le (f : Lp F 2 (volume : Measure E)) :
     ← ENNReal.mul_rpow_of_nonneg _ _ (by norm_num)] at h
   calc _ ≤ ((‖f‖ₑ * eHomogeneousSobolevNorm f 1) ^ (1 / 2 : ℝ)) ^ 2 := pow_le_pow_left h _
     _ = _ := by rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]; norm_num
+
+/-- **Lower homogeneous seminorms by the `L²` norm and a higher one.** For `0 ≤ s ≤ t` and
+`f ∈ L²(E, F)`, `|f|_{\dot H^s} ≤ ‖f‖₂ + |f|_{\dot H^t}`. -/
+theorem eHomogeneousSobolevNorm_le_enorm_add {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t)
+    (f : Lp F 2 (volume : Measure E)) :
+    eHomogeneousSobolevNorm f s ≤ ‖f‖ₑ + eHomogeneousSobolevNorm f t := by
+  rcases hs.eq_or_lt with rfl | hs
+  · rw [eHomogeneousSobolevNorm_zero]
+    exact le_self_add
+  have ht : 0 < t := hs.trans_le hst
+  set θ := s / t
+  have hθ₀ : 0 ≤ θ := by positivity
+  have hθ₁ : θ ≤ 1 := (div_le_one ht).2 hst
+  -- Interpolate between `0` and `t`, then bound the geometric mean by the arithmetic mean.
+  have h := eHomogeneousSobolevNorm_le_rpow_mul_rpow le_rfl ht.le hθ₀ hθ₁ f
+  rw [mul_zero, zero_add, div_mul_cancel₀ s ht.ne', eHomogeneousSobolevNorm_zero] at h
+  have h1 := ENNReal.geom_mean_le_arith_mean2_weighted (1 - θ).toNNReal θ.toNNReal ‖f‖ₑ
+    (eHomogeneousSobolevNorm f t) (by rw [← Real.toNNReal_add (by linarith) hθ₀]; simp)
+  rw [Real.coe_toNNReal _ (by linarith), Real.coe_toNNReal _ hθ₀] at h1
+  refine h.trans (h1.trans (add_le_add ?_ ?_)) <;>
+  · exact mul_le_of_le_one_left' (ENNReal.coe_le_one_iff.2 (Real.toNNReal_le_one.2 (by linarith)))
 
 /-- **Dilations scale the homogeneous seminorms.** The normalized dilation
 `f ↦ r ^ (-n / 2) • f (r⁻¹ • ·)` of `L²` by `r > 0`, where `n` is the dimension of `E`, multiplies

@@ -479,28 +479,6 @@ noncomputable def quotientRestrictedEquivMvPolynomialQuotient (hI : IsAdic I) (h
       MvPolynomial (Fin k) (A ⧸ I) :=
   quotientOneEquivOfPow (quotientPowRestrictedEquivMvPolynomialQuotient hI hfg 1)
 
-/-- Reduction of restricted power series modulo `(I · A⟨T⟩) ^ m` is `(A ⧸ I ^ m)[T]`. -/
-noncomputable def quotientRestrictedPowEquivMvPolynomialQuotient (hI : IsAdic I) (hfg : I.FG)
-    (m : ℕ) :
-    (weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set A)) isWeightFamily_one_weight ⧸
-      I.map (weightedC _ isWeightFamily_one_weight) ^ m) ≃ₐ[A]
-      MvPolynomial (Fin k) (A ⧸ I ^ m) :=
-  AlgEquiv.ofCommutes (e := (Ideal.quotEquivOfEq
-    (ker_restrictedReduction_pow (k := k) hI hfg m).symm).trans
-    ((restrictedReduction (I ^ m) (hI.isOpen_pow m)).quotientKerEquivOfSurjective
-      (restrictedReduction_surjective (I ^ m) (hI.isOpen_pow m)))) fun a ↦ by
-    rw [← Ideal.Quotient.mk_algebraMap]; simp [algebraMap_weightedRestrictedSubring]
-
-/-- On a represented series, `quotientRestrictedPowEquivMvPolynomialQuotient` computes its
-polynomial reduction modulo `I ^ m`. -/
-@[simp]
-theorem quotientRestrictedPowEquivMvPolynomialQuotient_mk (hI : IsAdic I) (hfg : I.FG) (m : ℕ)
-    (f : weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set A)) isWeightFamily_one_weight) :
-    quotientRestrictedPowEquivMvPolynomialQuotient hI hfg m (Ideal.Quotient.mk _ f) =
-      restrictedReduction (I ^ m) (hI.isOpen_pow m) f := by
-  simp [quotientRestrictedPowEquivMvPolynomialQuotient]
-
-
 /-- On a represented series the quotient comparison computes its polynomial reduction. -/
 @[simp]
 theorem quotientRestrictedEquivMvPolynomialQuotient_mk (hI : IsAdic I) (hfg : I.FG)
@@ -621,7 +599,8 @@ theorem ker_restrictedCompletionReduction_pow (hI : IsAdic I) (hfg : I.FG) (m : 
   ker_pow_of_ker (algebraMap A (WComp k A)) (fun J hJ ↦ restrictedCompletionReduction J hJ)
     (fun hJ hJfg ↦ ker_restrictedCompletionReduction hJ hJfg) hI hfg m
 
-/-- Infinitesimal thickening of order `m` on the completed carrier modulo `(I · A⟨T⟩) ^ m`. -/
+/-- Infinitesimal thickening of order `m` on the completed carrier modulo `(I · A⟨T⟩) ^ m`, with no
+completeness or separation assumption on `A`. -/
 noncomputable def quotientPowRestrictedCompletionEquivMvPolynomialQuotient (hI : IsAdic I)
     (hfg : I.FG) (m : ℕ) :
     (WComp k A ⧸ I.map (algebraMap A (WComp k A)) ^ m) ≃ₐ[A] MvPolynomial (Fin k) (A ⧸ I ^ m) :=
@@ -658,28 +637,6 @@ noncomputable def quotientPowRestrictedCompletionEquivMvPolynomialQuotient (hI :
     (quotientPowRestrictedCompletionEquivMvPolynomialQuotient (k := k) hI hfg m).symm
       (MvPolynomial.C (Ideal.Quotient.mk (I ^ m) a)) = algebraMap A _ a := by
   rw [AlgEquiv.symm_apply_eq, ← Ideal.Quotient.mk_algebraMap]; simp [-Ideal.Quotient.mk_algebraMap]
-
-/-- Reduction modulo `(I · A⟨T⟩) ^ m` of the completed restricted-series algebra is
-`(A ⧸ I ^ m)[T]`, with no completeness or separation assumption on `A`. -/
-noncomputable def quotientRestrictedCompletionPowEquivMvPolynomialQuotient
-    (hI : IsAdic I) (hfg : I.FG) (m : ℕ) :
-    (restrictedMvPowerSeriesCompletion k A ⧸
-      I.map (algebraMap A (restrictedMvPowerSeriesCompletion k A)) ^ m) ≃ₐ[A]
-      MvPolynomial (Fin k) (A ⧸ I ^ m) :=
-  AlgEquiv.ofCommutes (e := (Ideal.quotEquivOfEq
-    (ker_restrictedCompletionReduction_pow (k := k) hI hfg m).symm).trans
-    ((restrictedCompletionReduction (I ^ m) (hI.isOpen_pow m)).quotientKerEquivOfSurjective
-      (Ideal.restrictedCompletionReduction_surjective (I ^ m) (hI.isOpen_pow m)))) fun a ↦ by
-    rw [← Ideal.Quotient.mk_algebraMap]; simp
-
-/-- On a represented completion element,
-`quotientRestrictedCompletionPowEquivMvPolynomialQuotient` computes its completed reduction. -/
-@[simp]
-theorem quotientRestrictedCompletionPowEquivMvPolynomialQuotient_mk
-    (hI : IsAdic I) (hfg : I.FG) (m : ℕ) (x : restrictedMvPowerSeriesCompletion k A) :
-    quotientRestrictedCompletionPowEquivMvPolynomialQuotient hI hfg m (Ideal.Quotient.mk _ x) =
-      restrictedCompletionReduction (I ^ m) (hI.isOpen_pow m) x := by
-  simp [quotientRestrictedCompletionPowEquivMvPolynomialQuotient]
 
 /-- Reduction modulo a finitely generated ideal of definition of the completed restricted-series
 algebra is `(A ⧸ I)[T]`, with no completeness or separation assumption on `A`. -/
@@ -988,27 +945,27 @@ theorem restrictedCompletionReduction_pow_succ_injective (hI : IsAdic I) (hfg : 
     SModEq.mono (Submodule.pow_smul_top_le J _ m.le_succ) ?_
   rw [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top]
   exact Ideal.Quotient.eq.mp <|
-    (quotientRestrictedCompletionPowEquivMvPolynomialQuotient (k := k) hI hfg (m + 1)).injective <|
+    (quotientPowRestrictedCompletionEquivMvPolynomialQuotient (k := k) hI hfg (m + 1)).injective <|
       by simpa [J] using congrFun hxy m
 
-private theorem factorPow_quotientRestrictedCompletionPowEquiv_symm (hI : IsAdic I) (hfg : I.FG)
+private theorem factorPow_quotientPowRestrictedCompletionEquiv_symm (hI : IsAdic I) (hfg : I.FG)
     (φ : ∀ m : ℕ, MvPolynomial (Fin k) (A ⧸ I ^ (m + 1)))
     (hφ : ∀ m : ℕ, MvPolynomial.map
       (Ideal.Quotient.factor (Ideal.pow_le_pow_right m.succ.le_succ)) (φ (m + 1)) = φ m)
     (m : ℕ) :
     Ideal.Quotient.factorPow (I.map (algebraMap A (restrictedMvPowerSeriesCompletion k A)))
         (StrictMono.monotone (f := (· + 1)) (strictMono_id.add_const 1) m.le_succ)
-        ((quotientRestrictedCompletionPowEquivMvPolynomialQuotient (k := k) hI hfg (m + 2)).symm
+        ((quotientPowRestrictedCompletionEquivMvPolynomialQuotient (k := k) hI hfg (m + 2)).symm
           (φ (m + 1))) =
-      (quotientRestrictedCompletionPowEquivMvPolynomialQuotient (k := k) hI hfg (m + 1)).symm
+      (quotientPowRestrictedCompletionEquivMvPolynomialQuotient (k := k) hI hfg (m + 1)).symm
         (φ m) := by
-  let e₁ := quotientRestrictedCompletionPowEquivMvPolynomialQuotient (k := k) hI hfg (m + 1)
-  let e₂ := quotientRestrictedCompletionPowEquivMvPolynomialQuotient (k := k) hI hfg (m + 2)
+  let e₁ := quotientPowRestrictedCompletionEquivMvPolynomialQuotient (k := k) hI hfg (m + 1)
+  let e₂ := quotientPowRestrictedCompletionEquivMvPolynomialQuotient (k := k) hI hfg (m + 2)
   apply e₁.injective
   obtain ⟨x, hx⟩ := Ideal.Quotient.mk_surjective (e₂.symm (φ (m + 1)))
   rw [← hx]
   simp only [e₁, Ideal.Quotient.factor_mk,
-    quotientRestrictedCompletionPowEquivMvPolynomialQuotient_mk, AlgEquiv.apply_symm_apply,
+    quotientPowRestrictedCompletionEquivMvPolynomialQuotient_mk, AlgEquiv.apply_symm_apply,
     ← hφ m, ← map_restrictedCompletionReduction (hI.isOpen_pow (m + 2)) (hI.isOpen_pow (m + 1))
       (Ideal.pow_le_pow_right m.succ.le_succ) x]
   exact congrArg _ (by simpa [e₂] using congrArg e₂ hx)
@@ -1025,9 +982,9 @@ noncomputable def liftRestrictedCompletionReductionPowSucc {S : Type*} [NonAssoc
       (restrictedMvPowerSeriesCompletion k A) :=
     isAdicComplete_restrictedMvPowerSeriesCompletion k hI hfg
   IsAdicComplete.StrictMono.liftRingHom (a := (· + 1)) _ (strictMono_id.add_const 1)
-    (fun m ↦ (quotientRestrictedCompletionPowEquivMvPolynomialQuotient (k := k) hI hfg
+    (fun m ↦ (quotientPowRestrictedCompletionEquivMvPolynomialQuotient (k := k) hI hfg
       (m + 1)).symm.toRingHom.comp (φ m))
-    (fun {m} ↦ RingHom.ext fun s ↦ factorPow_quotientRestrictedCompletionPowEquiv_symm hI hfg
+    (fun {m} ↦ RingHom.ext fun s ↦ factorPow_quotientPowRestrictedCompletionEquiv_symm hI hfg
       (fun n ↦ φ n s) (fun n ↦ RingHom.congr_fun (hφ n) s) m)
 
 /-- Reducing `liftRestrictedCompletionReductionPowSucc hI hfg φ hφ s` modulo `I ^ (m + 1)` gives
@@ -1044,13 +1001,13 @@ theorem restrictedCompletionReduction_pow_succ_liftRestrictedCompletionReduction
   have : IsAdicComplete (I.map (algebraMap A (restrictedMvPowerSeriesCompletion k A)))
       (restrictedMvPowerSeriesCompletion k A) :=
     isAdicComplete_restrictedMvPowerSeriesCompletion k hI hfg
-  let e := quotientRestrictedCompletionPowEquivMvPolynomialQuotient (k := k) hI hfg (m + 1)
+  let e := quotientPowRestrictedCompletionEquivMvPolynomialQuotient (k := k) hI hfg (m + 1)
   have hmk : Ideal.Quotient.mk
       (I.map (algebraMap A (restrictedMvPowerSeriesCompletion k A)) ^ (m + 1))
       (liftRestrictedCompletionReductionPowSucc hI hfg φ hφ s) = e.symm (φ m s) :=
     IsAdicComplete.StrictMono.mk_liftRingHom (a := (· + 1)) (n := m)
       (I.map (algebraMap A (restrictedMvPowerSeriesCompletion k A))) (strictMono_id.add_const 1) _
-      (fun {m} ↦ RingHom.ext fun t ↦ factorPow_quotientRestrictedCompletionPowEquiv_symm hI hfg
+      (fun {m} ↦ RingHom.ext fun t ↦ factorPow_quotientPowRestrictedCompletionEquiv_symm hI hfg
         (fun n ↦ φ n t) (fun n ↦ RingHom.congr_fun (hφ n) t) m) s
   simpa [e] using congrArg e hmk
 

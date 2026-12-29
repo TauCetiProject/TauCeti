@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.CWComplex.Classical.Finite
+import TauCeti.Topology.CWComplex.Classical.CompactSupport
 
 /-!
 # Dimension bounds and compactness of CW complexes
@@ -18,8 +19,13 @@ dimensions at most `d`.
 A finite relative CW complex `C` over a compact base `D` is compact
 (`Topology.RelCWComplex.isCompact_of_finite`): it is the union of `D` and of its finitely many
 closed cells, each of which is the image of a closed ball. In particular a finite CW complex is
-compact (`Topology.CWComplex.isCompact_of_finite`), and a space carrying a finite CW structure on
-`univ` is a compact space, hence normal when it is Hausdorff.
+compact (`Topology.CWComplex.isCompact_of_finite`), hence a compact space
+(`Topology.CWComplex.compactSpace`), and a space carrying a finite CW structure on `univ` is a
+compact space, hence normal when it is Hausdorff.
+
+In a Hausdorff ambient space the converse holds (`Topology.RelCWComplex.isCompact_iff`,
+`Topology.CWComplex.isCompact_iff_finite`): a compact relative CW complex has a compact base and
+finitely many cells.
 -/
 
 public section
@@ -49,5 +55,26 @@ theorem RelCWComplex.isCompact_of_finite [RelCWComplex C D] [RelCWComplex.Finite
 /-- **A finite CW complex is compact.** -/
 theorem CWComplex.isCompact_of_finite [CWComplex C] [RelCWComplex.Finite C] : IsCompact C :=
   RelCWComplex.isCompact_of_finite isCompact_empty
+
+/-- **Compact relative CW complexes.** In a Hausdorff space, a relative CW complex is compact
+exactly when its base is compact and it has finitely many cells. -/
+theorem RelCWComplex.isCompact_iff [T2Space X] [RelCWComplex C D] :
+    IsCompact C ↔ IsCompact D ∧ RelCWComplex.Finite C := by
+  refine ⟨fun h ↦ ⟨h.of_isClosed_subset (isClosedBase C) base_subset_complex, ?_⟩,
+    fun ⟨hD, _⟩ ↦ isCompact_of_finite hD⟩
+  have hfin := TauCeti.finite_setOf_nonempty_inter_openCell_of_isCompact (C := C) h
+  rw [RelCWComplex.finite_iff_finite_cells, ← Set.finite_univ_iff]
+  exact hfin.subset fun e _ ↦
+    (openCell_nonempty e.1 e.2).mono (subset_inter (openCell_subset_complex e.1 e.2) subset_rfl)
+
+/-- **Compact CW complexes.** In a Hausdorff space, a CW complex is compact exactly when it has
+finitely many cells. -/
+theorem CWComplex.isCompact_iff_finite [T2Space X] [CWComplex C] :
+    IsCompact C ↔ RelCWComplex.Finite C :=
+  RelCWComplex.isCompact_iff.trans (and_iff_right isCompact_empty)
+
+/-- **A finite CW complex is a compact space.** -/
+instance CWComplex.compactSpace [CWComplex C] [RelCWComplex.Finite C] : CompactSpace C :=
+  isCompact_iff_compactSpace.1 CWComplex.isCompact_of_finite
 
 end Topology

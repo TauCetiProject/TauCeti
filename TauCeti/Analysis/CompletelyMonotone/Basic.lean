@@ -11,6 +11,8 @@ public import Mathlib.Analysis.Convex.Deriv
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Topology.Order.MonotoneConvergence
 public import TauCeti.Analysis.Calculus.IteratedDeriv.Within
+import TauCeti.Analysis.Convex.Function.Topology
+import TauCeti.Order.Monotone.Basic
 import TauCeti.Topology.Order.Monotone.Convergence
 
 /-!
@@ -69,7 +71,7 @@ point `0`); on the open half-line it agrees with the ordinary iterated derivativ
 * `TauCeti.IsCompletelyMonotoneOnIoi`: the open-half-line analogue, using ordinary iterated
   derivatives on `(0, ∞)`.
 * `TauCeti.IsCompletelyMonotoneOnIoi.convexOn`: a completely monotone function on `(0, ∞)` is
-  convex there.
+  convex there. `TauCeti.IsContinuousCompletelyMonotoneOnIoi.convexOn` is the version on `[0, ∞)`.
 * `TauCeti.isCompletelyMonotoneOnIoi_of_forall_comp_add_const`: complete monotonicity on
   `(0, ∞)` can be checked on the positive translates of a function, the converse of
   `TauCeti.IsCompletelyMonotoneOnIoi.isCompletelyMonotone_comp_add_const`.
@@ -500,6 +502,16 @@ lemma continuousOn (hf : IsContinuousCompletelyMonotoneOnIoi f) : ContinuousOn f
 lemma isCompletelyMonotoneOnIoi (hf : IsContinuousCompletelyMonotoneOnIoi f) :
     IsCompletelyMonotoneOnIoi f := hf.2
 
+/-- A function that is completely monotone on `(0, ∞)` and continuous within `[0, ∞)` at the origin
+satisfies the closed-half-line predicate. -/
+lemma _root_.TauCeti.IsCompletelyMonotoneOnIoi.isContinuousCompletelyMonotoneOnIoi
+    (hf : IsCompletelyMonotoneOnIoi f) (hcont : ContinuousWithinAt f (Ici 0) 0) :
+    IsContinuousCompletelyMonotoneOnIoi f := by
+  refine ⟨fun t ht => ?_, hf⟩
+  rcases (mem_Ici.mp ht).eq_or_lt with rfl | h
+  · exact hcont
+  · exact (hf.contDiffOn.continuousOn.continuousAt (Ioi_mem_nhds h)).continuousWithinAt
+
 /-- The stronger predicate `IsCompletelyMonotone` implies the closed-half-line predicate. -/
 lemma of_isCompletelyMonotone (hf : IsCompletelyMonotone f) :
     IsContinuousCompletelyMonotoneOnIoi f :=
@@ -547,6 +559,12 @@ lemma nonneg_zero (hf : IsContinuousCompletelyMonotoneOnIoi f) : 0 ≤ f 0 :=
 lemma le_apply_zero (hf : IsContinuousCompletelyMonotoneOnIoi f) {t : ℝ} (ht : 0 ≤ t) : f t ≤ f 0 :=
   hf.antitoneOn (mem_Ici.mpr le_rfl) (mem_Ici.mpr ht) ht
 
+/-- A closed-half-line completely monotone function is convex on `[0, ∞)`, the end point
+included. -/
+lemma convexOn (hf : IsContinuousCompletelyMonotoneOnIoi f) : ConvexOn ℝ (Ici 0) f := by
+  have h := hf.isCompletelyMonotoneOnIoi.convexOn.closure_of_continuousOn
+    (by simpa only [closure_Ioi] using hf.continuousOn)
+  rwa [closure_Ioi] at h
 
 /-- Closed-half-line complete monotonicity is determined by values on `[0, ∞)`. -/
 lemma congr (hf : IsContinuousCompletelyMonotoneOnIoi f) (h : EqOn g f (Ici 0)) :
@@ -566,17 +584,11 @@ protected lemma sum {ι : Type*} {s : Finset ι} {F : ι → ℝ → ℝ}
 
 end IsContinuousCompletelyMonotoneOnIoi
 
-/-- The `max`-truncation of a function antitone on a closed half-line is antitone everywhere:
-the totalization step of the half-line limit lemma below. -/
-private lemma antitone_comp_max {f : ℝ → ℝ} {a : ℝ} (hf : AntitoneOn f (Ici a)) :
-    Antitone fun t : ℝ => f (max t a) := fun _ _ hab =>
-  hf (mem_Ici.mpr (le_max_right _ _)) (mem_Ici.mpr (le_max_right _ _)) (max_le_max_right a hab)
-
 /-- A function antitone on a closed half-line lies above its limit at infinity there. -/
 private lemma le_of_tendsto_atTop_of_antitoneOn_Ici {f : ℝ → ℝ} {a : ℝ} (hf : AntitoneOn f (Ici a))
     {L : ℝ} (hL : Tendsto f atTop (𝓝 L)) {T : ℝ} (hT : a ≤ T) : L ≤ f T := by
   set g₀ := fun t : ℝ => f (max t a) with hg₀
-  have hg_anti : Antitone g₀ := antitone_comp_max hf
+  have hg_anti : Antitone g₀ := hf.comp_sup_right
   have := hg_anti.le_of_tendsto
     (hL.congr' (eventually_atTop.mpr ⟨a, fun t ht => by simp [hg₀, max_eq_left ht]⟩)) T
   simpa [hg₀, max_eq_left hT] using this

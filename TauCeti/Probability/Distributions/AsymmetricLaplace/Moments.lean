@@ -77,8 +77,8 @@ theorem integral_pow_sub_asymmetricLaplaceMeasure (hl : 0 < l) (hr : 0 < r) (m :
       ((expMeasure r).prod (expMeasure l)) := by
     have hneg : Integrable (fun y : ℝ ↦ (-y) ^ (n - k)) (expMeasure l) := by
       rw [hnegpow]
-      exact (integrable_pow_expMeasure hl (n - k)).const_mul _
-    exact ((integrable_pow_expMeasure hr k).mul_prod hneg).mul_const _
+      exact (integrable_pow_expMeasure (n - k)).const_mul _
+    exact ((integrable_pow_expMeasure k).mul_prod hneg).mul_const _
   rw [asymmetricLaplaceMeasure_eq_map, integral_map (by fun_prop) (by fun_prop)]
   have hcenter (z : ℝ × ℝ) : m + z.1 - z.2 - m = z.1 - z.2 := by ring
   simp_rw [hcenter]

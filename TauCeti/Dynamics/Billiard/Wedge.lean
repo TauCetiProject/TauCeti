@@ -286,7 +286,7 @@ theorem add_mul_eq_norm_mul_exp {ψ : ℝ} {p : ℂ} (u : Circle) (hp0 : p ≠ 0
     p + t * u = ‖p + t * u‖ * exp (unfoldedAngle ψ p u t * I) := by
   set w := conj (u : ℂ) * p with hw
   have hpw : p = u * w := by
-    rw [hw, ← mul_assoc, u.coe_mul_conj_self, one_mul]
+    rw [hw, ← mul_assoc, u.coe_mul_conj, one_mul]
   have hnorm : ‖w‖ = ‖p‖ := by simp [hw]
   have hr : (‖p‖ : ℂ) ≠ 0 := by exact_mod_cast norm_ne_zero_iff.2 hp0
   have hu : (u : ℂ) = exp ((ψ - arg w : ℝ) * I) := by

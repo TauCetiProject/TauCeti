@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.Opposite
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Actions
+public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Opposite.Congr
 
 /-!
 # Reversal of balanced tensors over the opposite base
@@ -49,42 +50,26 @@ local notation "U" => BalancedTensorProduct k Sᵐᵒᵖ (O W) (O V)
 local notation "tm" => BalancedTensorProduct.tmul k S
 local notation "ot" => BalancedTensorProduct.tmul k Sᵐᵒᵖ
 
-private def reverseMap : T →ₗ[k] U := by
-  let B := (((BalancedTensorProduct.mk k Sᵐᵒᵖ).comp (of k S W).toLinearMap).flip.comp
-    (of k S V).toLinearMap)
-  apply BalancedTensorProduct.lift B
-  intro s v w
-  simp only [B, LinearMap.comp_apply, LinearMap.flip_apply, LinearEquiv.coe_toLinearMap,
-    BalancedTensorProduct.mk_apply, of_op_smul, of_smul]
-  exact (BalancedTensorProduct.balance k Sᵐᵒᵖ (op s) _ _).symm
-
-private def unreverseMap : U →ₗ[k] T := by
-  let B := (((BalancedTensorProduct.mk k S).comp (of k S V).symm.toLinearMap).flip.comp
-    (of k S W).symm.toLinearMap)
-  apply BalancedTensorProduct.lift B
-  intro s w v
-  simp only [B, LinearMap.comp_apply, LinearMap.flip_apply, LinearEquiv.coe_toLinearMap,
-    BalancedTensorProduct.mk_apply, of_symm_apply, carrierAddEquiv_op_smul,
-    carrierAddEquiv_opOp_smul, unop_op]
-  rw [← BalancedTensorProduct.balance k S s.unop, op_unop]
-
 /-- Reversal carries a balanced tensor over the original base to a tensor in the opposite
 order over the opposite base. -/
 def tensorEquiv : T ≃ₗ[k] U :=
-  LinearEquiv.ofLinearMap (reverseMap k S V W) (unreverseMap k S V W)
-    (BalancedTensorProduct.hom_ext fun w v ↦ by simp [reverseMap, unreverseMap])
-    (BalancedTensorProduct.hom_ext fun v w ↦ by simp [reverseMap, unreverseMap])
+  BalancedTensorProduct.reverseCongr (Equiv.refl Sᵐᵒᵖ) (of k S V) (of k S W).symm
+    (of_op_smul k S V)
+    fun s w ↦ by simp only [of_symm_apply, carrierAddEquiv_opOp_smul, unop_op, Equiv.refl_apply]
 
 @[simp]
 theorem tensorEquiv_tmul (v : V) (w : W) :
     tensorEquiv k S V W (tm v w) = ot (of k S W w) (of k S V v) := by
-  simp [tensorEquiv, reverseMap]
+  refine (BalancedTensorProduct.reverseCongr_tmul (Equiv.refl Sᵐᵒᵖ) (of k S V)
+    (of k S W).symm (of_op_smul k S V) _ v w).trans ?_
+  simp only [LinearEquiv.symm_symm]
 
 @[simp]
 theorem tensorEquiv_symm_tmul (w : O W) (v : O V) :
     (tensorEquiv k S V W).symm (ot w v) =
       tm (carrierAddEquiv k S V v) (carrierAddEquiv k S W w) := by
-  simp [tensorEquiv, unreverseMap]
+  simp only [← of_symm_apply]
+  exact BalancedTensorProduct.reverseCongr_symm_tmul _ _ _ _ _ _ _
 
 attribute [local instance 100] BalancedTensorProduct.leftModule BalancedTensorProduct.rightModule
 
@@ -152,6 +137,32 @@ theorem reverseEquiv_map {V' : Type*} {W' : Type*} [AddCommGroup V'] [AddCommGro
   induction x using BalancedTensorProduct.induction_on with
   | ht v w => simp only [map_tmul, reverseEquiv_tmul]
   | ha x y hx hy => simp only [map_add, hx, hy]
+
+attribute [local instance 100] rightModule leftModule
+
+attribute [local instance] SMulCommClass.symm in
+/-- Reversing factors carries an outer action on the first factor to the same action on the
+second factor over the opposite ring. -/
+@[simp]
+theorem reverseEquiv_smul_left (T : Type*) [Semiring T] [Module T V] [SMulCommClass T k V]
+    [SMulCommClass T Sᵐᵒᵖ V] (h : ∀ (s : S) (w : W), op (op s) • w = s • w) (t : T)
+    (z : BalancedTensorProduct k S V W) :
+    reverseEquiv k S h (t • z) = t • reverseEquiv k S h z := by
+  induction z using induction_on with
+  | ht v w => simp only [smul_tmul_left, reverseEquiv_tmul, smul_tmul_right]
+  | ha x y hx hy => simp only [smul_add, map_add, hx, hy]
+
+/-- Reversing factors carries an outer action on the second factor to the same action on the
+first factor over the opposite ring. -/
+@[simp]
+theorem reverseEquiv_smul_right (T : Type*) [Semiring T] [Module T W] [SMulCommClass T k W]
+    [SMulCommClass S T W] [SMulCommClass T Sᵐᵒᵖᵐᵒᵖ W]
+    (h : ∀ (s : S) (w : W), op (op s) • w = s • w) (t : T)
+    (z : BalancedTensorProduct k S V W) :
+    reverseEquiv k S h (t • z) = t • reverseEquiv k S h z := by
+  induction z using induction_on with
+  | ht v w => simp only [smul_tmul_right, reverseEquiv_tmul, smul_tmul_left]
+  | ha x y hx hy => simp only [smul_add, map_add, hx, hy]
 
 end BalancedTensorProduct
 

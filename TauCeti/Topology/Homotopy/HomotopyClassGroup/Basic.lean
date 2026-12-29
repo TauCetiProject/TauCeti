@@ -201,6 +201,10 @@ def mk : C(X, G) →* HomotopyClassGroup X G :=
 theorem mk_surjective : Function.Surjective (mk X G) :=
   QuotientGroup.mk'_surjective _
 
+/-- There is only one map out of the empty space, hence only one homotopy class. -/
+instance [IsEmpty X] : Subsingleton (HomotopyClassGroup X G) :=
+  mk_surjective.subsingleton
+
 /-- The kernel of the quotient map consists of the maps homotopic to `1`. -/
 @[simp]
 theorem ker_mk : (mk X G).ker = homotopicOneSubgroup X G :=
@@ -250,7 +254,7 @@ variable (G) in
 path component of `f q`. It is well defined because a homotopy moves `f q` along a path. -/
 def eval (q : X) : HomotopyClassGroup X G →* G ⧸ Subgroup.pathComponentOne G :=
   lift ((QuotientGroup.mk' _).comp
-    ((Pi.evalMonoidHom (fun _ ↦ G) q).comp (FunLike.coeMonoidHom C(X, G) X (fun _ ↦ G))))
+    ((Pi.evalMonoidHom (fun _ ↦ G) q).comp (FunLike.coeMonoidHom C(X, G))))
     fun _ ⟨F⟩ ↦ QuotientGroup.mk_eq_one_iff_joined_pathComponentOne.2 ⟨F.evalAt q⟩
 
 @[simp]

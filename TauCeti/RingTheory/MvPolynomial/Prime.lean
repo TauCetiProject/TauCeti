@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.MvPolynomial.Basic
 import Mathlib.Algebra.MvPolynomial.Equiv
 import Mathlib.Algebra.Polynomial.Monic
 import TauCeti.Algebra.MvPolynomial.Coeff
+import TauCeti.Algebra.Regular.SMul
 import TauCeti.Logic.Function.Update
 
 /-!
@@ -21,14 +22,19 @@ the diagonal `X i = X j`, that is, those killed by renaming the variable `i` to 
 (`MvPolynomial.X_sub_X_dvd_iff`). Over a domain that renaming lands in a domain, so for `i ≠ j`
 the difference `X i - X j` is prime (`MvPolynomial.prime_X_sub_X`). These differences are the
 prime factors of the Vandermonde product, and so of the discriminant of the generic polynomial
-written in its roots. Over any commutative ring, differences of distinct variables are regular.
+written in its roots. Over any commutative ring, differences of distinct variables are regular,
+and over any nontrivial one the class of `X i` modulo `X i - X j` is neither zero nor a unit.
 
 ## Main results
 
+* `MvPolynomial.mk_rename_update_id`: modulo `X i - X j`, renaming `i` to `j` changes nothing.
 * `MvPolynomial.X_sub_X_dvd_iff`: `X i - X j ∣ p` iff `rename (Function.update id i j) p = 0`.
+* `MvPolynomial.mk_X_ne_zero`, `MvPolynomial.not_isUnit_mk_X`: modulo `X i - X j`, the class of
+  `X i` is neither zero nor a unit.
 * `MvPolynomial.X_sub_X_dvd_of_rename_swap`: if `2` is regular in `R`, `X i - X j` divides every
   polynomial that changes sign when `i` and `j` are exchanged.
-* `TauCeti.isRegular_X_sub_X`: the difference of distinct variables is regular.
+* `TauCeti.isRegular_X_sub_C_mul_X`, `TauCeti.isRegular_X_sub_X`: for distinct variables and any
+  scalar `r`, the elements `X i - r X j` and `X i - X j` are regular.
 * `MvPolynomial.prime_X_sub_X`: over a domain, `X i - X j` is prime for `i ≠ j`.
 * `MvPolynomial.prod_X_sub_X_dvd_of_forall_dvd`: such differences with distinct unordered
   endpoint pairs divide a polynomial jointly if they divide it individually.
@@ -40,6 +46,20 @@ namespace MvPolynomial
 
 variable {σ R : Type*} [CommRing R] [DecidableEq σ]
 
+/-- Modulo `X i - X j`, substituting `X j` for `X i` does not change the class of a polynomial. -/
+theorem mk_rename_update_id (i j : σ) (p : MvPolynomial σ R) :
+    Ideal.Quotient.mk (Ideal.span {X i - X j}) (rename (Function.update id i j) p) =
+      Ideal.Quotient.mk _ p := by
+  have hcomp : (Ideal.Quotient.mkₐ R (Ideal.span {X i - X j})).comp
+      (rename (Function.update id i j)) = Ideal.Quotient.mkₐ R (Ideal.span {X i - X j}) := by
+    ext k
+    rcases eq_or_ne k i with rfl | hk
+    · simp only [AlgHom.comp_apply, rename_X, Function.update_self, Ideal.Quotient.mkₐ_eq_mk]
+      rw [Ideal.Quotient.eq, ← neg_sub (X k)]
+      exact neg_mem (Ideal.mem_span_singleton_self _)
+    · simp [Function.update_of_ne hk]
+  exact congr($hcomp p)
+
 /-- The polynomial `p` is divisible by `X i - X j` exactly when substituting `X j` for `X i` in
 `p` gives zero. -/
 theorem X_sub_X_dvd_iff {i j : σ} {p : MvPolynomial σ R} :
@@ -48,17 +68,28 @@ theorem X_sub_X_dvd_iff {i j : σ} {p : MvPolynomial σ R} :
   · rintro ⟨q, rfl⟩
     simp [Function.update_apply]
   · intro h
-    rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq_zero_iff_mem]
-    -- Modulo `X i - X j`, renaming `i` to `j` changes nothing.
-    have hcomp : (Ideal.Quotient.mkₐ R (Ideal.span {X i - X j})).comp
-        (rename (Function.update id i j)) = Ideal.Quotient.mkₐ R (Ideal.span {X i - X j}) := by
-      ext k
-      rcases eq_or_ne k i with rfl | hk
-      · simp only [AlgHom.comp_apply, rename_X, Function.update_self, Ideal.Quotient.mkₐ_eq_mk]
-        rw [Ideal.Quotient.eq, ← neg_sub (X k)]
-        exact neg_mem (Ideal.mem_span_singleton_self _)
-      · simp [Function.update_of_ne hk]
-    simpa [h] using (congr($hcomp p)).symm
+    rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq_zero_iff_mem, ← mk_rename_update_id, h,
+      map_zero]
+
+omit [DecidableEq σ] in
+/-- The class of the variable `X i` modulo `X i - X j` is not zero. -/
+theorem mk_X_ne_zero [Nontrivial R] (i j : σ) :
+    Ideal.Quotient.mk (Ideal.span {X i - X j}) (X i : MvPolynomial σ R) ≠ 0 := fun h => by
+  -- Evaluating every variable at `1` kills `X i - X j` but not `X i`.
+  have := congr(Ideal.Quotient.lift _ (eval fun _ => (1 : R)) (fun a ha => by
+    obtain ⟨b, rfl⟩ := Ideal.mem_span_singleton'.1 ha
+    simp) $h)
+  simp at this
+
+omit [DecidableEq σ] in
+/-- The class of the variable `X i` modulo `X i - X j` is not a unit. -/
+theorem not_isUnit_mk_X [Nontrivial R] (i j : σ) :
+    ¬IsUnit (Ideal.Quotient.mk (Ideal.span {X i - X j}) (X i : MvPolynomial σ R)) := fun h => by
+  -- Evaluating every variable at `0` kills both `X i - X j` and `X i`.
+  have := h.map (Ideal.Quotient.lift _ (eval fun _ => (0 : R)) fun a ha => by
+    obtain ⟨b, rfl⟩ := Ideal.mem_span_singleton'.1 ha
+    simp)
+  simp at this
 
 /-- If `2` is regular in `R`, a polynomial that changes sign when the variables `i` and `j` are
 exchanged is divisible by `X i - X j`. -/
@@ -87,20 +118,23 @@ theorem prime_X_sub_X [IsDomain R] {i j : σ} (h : i ≠ j) :
     simpa only [X_sub_X_dvd_iff, map_mul, mul_eq_zero] using hab⟩
 
 omit [DecidableEq σ] in
-/-- The difference of two distinct variables is regular over any commutative coefficient ring. -/
-theorem _root_.TauCeti.isRegular_X_sub_X {i j : σ} (h : i ≠ j) :
-    IsRegular (X i - X j : MvPolynomial σ R) := by
+/-- For distinct variables, `X i - r X j` is regular over any commutative coefficient ring,
+even when `r` is a zero divisor. -/
+theorem _root_.TauCeti.isRegular_X_sub_C_mul_X {i j : σ} (h : i ≠ j) (r : R) :
+    IsRegular (X i - C r * X j : MvPolynomial σ R) := by
   classical
   -- Viewed as a univariate polynomial in `X i`, the difference is monic.
   let e := (renameEquiv R (Equiv.optionSubtypeNe i).symm).trans (optionEquivLeft R _)
-  have he : e (X i - X j) = Polynomial.X - Polynomial.C (X ⟨j, h.symm⟩) := by
-    simp [e, optionEquivLeft_X_none, Equiv.optionSubtypeNe_symm_of_ne h.symm]
-  suffices hreg : IsLeftRegular (X i - X j : MvPolynomial σ R) from
-    ⟨hreg, hreg.right_of_commute (Commute.all _)⟩
-  intro a b hab
-  apply e.injective
-  apply (Polynomial.monic_X_sub_C (X ⟨j, h.symm⟩)).isRegular.left
-  simpa only [map_mul, he] using congrArg e hab
+  have he : e (X i - C r * X j) = Polynomial.X - Polynomial.C (C r * X ⟨j, h.symm⟩) := by
+    simp [e, optionEquivLeft_X_none, optionEquivLeft_C, Equiv.optionSubtypeNe_symm_of_ne h.symm]
+  rw [← TauCeti.isRegular_map_iff e, he]
+  exact (Polynomial.monic_X_sub_C _).isRegular
+
+omit [DecidableEq σ] in
+/-- The difference of two distinct variables is regular over any commutative coefficient ring. -/
+theorem _root_.TauCeti.isRegular_X_sub_X {i j : σ} (h : i ≠ j) :
+    IsRegular (X i - X j : MvPolynomial σ R) := by
+  simpa using TauCeti.isRegular_X_sub_C_mul_X h (1 : R)
 
 open Finset in
 omit [DecidableEq σ] in

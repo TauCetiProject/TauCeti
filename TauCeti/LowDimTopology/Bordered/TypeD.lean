@@ -12,9 +12,12 @@ public import TauCeti.Algebra.CharP.Two
 public import TauCeti.Algebra.Homology.DG.Ungraded
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basic
 public import TauCeti.LinearAlgebra.PiTensorProduct.Dual
+public import TauCeti.LinearAlgebra.TensorAlgebra.ToTensorPower
 import Mathlib.Tactic.Abel
 import TauCeti.Data.Fin.StrictMono
+import TauCeti.Data.Matrix.Block
 import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.TensorAlgebra.MatrixPower
 
 /-!
 # Type `D` structures and the box tensor product
@@ -65,7 +68,8 @@ on matrices entrywise.
   same idempotents and coefficients (`TauCeti.TypeDStructure.restrict`) when no coefficient leads
   from a generator satisfying `p` to one that does not. This is how a box tensor product over the
   idempotents is cut out of the one over the ground ring. Between such generators its iterates are
-  those of the whole structure (`TauCeti.TypeDStructure.iteratedCoeff_restrict`).
+  those of the whole structure (`TauCeti.TypeDStructure.iteratedCoeff_restrict`), so a restriction
+  of a bounded structure is bounded (`TauCeti.TypeDStructure.IsBounded.restrict`).
 * **Relabelling.** The generators can be relabelled along an equivalence
   (`TauCeti.TypeDStructure.reindex`); relabelling matrices along the same equivalences preserves
   morphisms (`TauCeti.TypeDStructure.reindex_mem_morphisms_reindex_iff`), the identity morphism
@@ -76,7 +80,9 @@ on matrices entrywise.
   power of `A` over `R` (`TauCeti.TypeDStructure.iteratedCoeff`), with `δ⁰` the identity, `δ¹` the
   structure map and `δᵏ⁺¹ = (1 ⊗ δᵏ) ∘ δ¹`. A type `D` structure is bounded when `δᵏ = 0` for
   large `k` (`TauCeti.TypeDStructure.IsBounded`), for instance when its coefficients strictly
-  increase a height function (`TauCeti.TypeDStructure.isBounded_of_lt`). A finite set of
+  increase a height function (`TauCeti.TypeDStructure.isBounded_of_lt`), and exactly when its
+  coefficient matrix is nilpotent over the tensor algebra of `A`
+  (`TauCeti.TypeDStructure.isBounded_iff_isNilpotent`). A finite set of
   generators does not suffice: a generator whose only coefficient is a nonzero coefficient of
   itself gives nonzero iterates of every length over a field
   (`TauCeti.TypeDStructure.not_isBounded_of_coeff_eq_zero_of_coeff_ne_zero`). The tensor power over
@@ -128,6 +134,9 @@ one and so does not apply to an ungraded differential algebra.
 * `TauCeti.TypeDStructure.lift_iteratedCoeff_succ`: the recursion `δᵏ⁺¹ = (1 ⊗ δᵏ) ∘ δ¹`.
 * `TauCeti.TypeDStructure.add_le_of_iteratedCoeff_ne_zero`: a nonzero iterate `δᵏ` raises a
   height function increased by the coefficients by at least `k`.
+* `TauCeti.TypeDStructure.isBounded_iff_isNilpotent`: boundedness is nilpotence of the coefficient
+  matrix over the tensor algebra, and `TauCeti.TypeDStructure.isBounded_cone_iff`: a mapping cone
+  is bounded exactly when its source and target are.
 * `TauCeti.TypeDStructure.iteratedCoeff_eq_zero_of_lt` and
   `TauCeti.TypeDStructure.isBounded_of_lt`: a type `D` structure whose coefficients increase a
   height function is bounded.
@@ -248,29 +257,34 @@ theorem idMorphism_apply [DecidableEq X] (x y : X) :
     N.idMorphism x y = if x = y then ι (N.idem x) else 0 := by
   simp only [idMorphism, Matrix.diagonal_apply]
 
+/-- Left multiplication by the source identity fixes a matrix exactly when the source
+idempotents fix its rows. -/
+theorem idMorphism_mul_eq_self_iff [DecidableEq X] {Y : Type*} {F : Matrix X Y A} :
+    N.idMorphism * F = F ↔ ∀ x y, ι (N.idem x) * F x y = F x y := by
+  simp only [← Matrix.ext_iff, idMorphism_def, Matrix.diagonal_mul]
+
+/-- Right multiplication by the target identity fixes a matrix exactly when the target
+idempotents fix its columns. -/
+theorem mul_idMorphism_eq_self_iff [DecidableEq X'] {Y : Type*} {F : Matrix Y X' A} :
+    F * N'.idMorphism = F ↔ ∀ y x', F y x' * ι (N'.idem x') = F y x' := by
+  simp only [← Matrix.ext_iff, idMorphism_def, Matrix.mul_diagonal]
+
 /-- A matrix is a morphism exactly when the identity morphisms of its source and target are
 units for it on the left and on the right. -/
 theorem mem_morphisms_iff_mul [DecidableEq X] [DecidableEq X'] {F : Matrix X X' A} :
     F ∈ morphisms N N' ↔ N.idMorphism * F = F ∧ F * N'.idMorphism = F := by
-  constructor
-  · intro hF
-    constructor <;> ext x x' <;>
-      simp [idMorphism, Matrix.diagonal_mul, Matrix.mul_diagonal, (hF x x').1, (hF x x').2]
-  · rintro ⟨h₁, h₂⟩ x x'
-    exact ⟨by simpa [idMorphism, Matrix.diagonal_mul] using congrFun (congrFun h₁ x) x',
-      by simpa [idMorphism, Matrix.mul_diagonal] using congrFun (congrFun h₂ x) x'⟩
+  simp only [mem_morphisms_iff, idMorphism_mul_eq_self_iff, mul_idMorphism_eq_self_iff,
+    forall_and]
 
 /-- The identity morphism is a left unit for morphisms. -/
 theorem idMorphism_mul [DecidableEq X] {F : Matrix X X' A} (hF : F ∈ morphisms N N') :
-    N.idMorphism * F = F := by
-  classical
-  exact (mem_morphisms_iff_mul.mp hF).1
+    N.idMorphism * F = F :=
+  idMorphism_mul_eq_self_iff.mpr fun x x' => (mem_morphisms_iff.mp hF x x').1
 
 /-- The identity morphism is a right unit for morphisms. -/
 theorem mul_idMorphism [DecidableEq X'] {F : Matrix X X' A} (hF : F ∈ morphisms N N') :
-    F * N'.idMorphism = F := by
-  classical
-  exact (mem_morphisms_iff_mul.mp hF).2
+    F * N'.idMorphism = F :=
+  mul_idMorphism_eq_self_iff.mpr fun x x' => (mem_morphisms_iff.mp hF x x').2
 
 variable (N) in
 /-- When the `ι s` are idempotents, the identity morphism is a morphism. -/
@@ -393,6 +407,38 @@ theorem morphismDifferential_mem_morphisms (hd : IsUngradedDGAlgebra d) (hι : �
     morphismDifferential N N' F ∈ morphisms N N' :=
   add_mem (add_mem (map_mem_morphisms hd hι hF) (mul_mem_morphisms hF (coeff_mem_morphisms N')))
     (mul_mem_morphisms (coeff_mem_morphisms N) hF)
+
+/-! ### Unit idempotents -/
+
+/-- Assign the unit idempotent to every generator, preserving the coefficient matrix.
+Every matrix between structures of this form is a morphism, so any cycle admits a mapping cone
+with the same diagonal coefficient blocks. -/
+def withUnitIdem (N : TypeDStructure d ι X) : TypeDStructure d (fun _ : Unit => 1) X where
+  idem _ := ()
+  coeff := N.coeff
+  idem_mul_coeff _ _ := one_mul _
+  coeff_mul_idem _ _ := mul_one _
+  map_coeff_add_coeff_mul_coeff := N.map_coeff_add_coeff_mul_coeff
+
+@[simp]
+theorem withUnitIdem_coeff (N : TypeDStructure d ι X) :
+    N.withUnitIdem.coeff = N.coeff :=
+  (rfl)
+
+/-- With unit idempotents on both sides every matrix is a morphism. -/
+theorem mem_morphisms_withUnitIdem {T : Type*} {κ : T → A}
+    (N : TypeDStructure d ι X) (N' : TypeDStructure d κ X') (F : Matrix X X' A) :
+    F ∈ morphisms N.withUnitIdem N'.withUnitIdem :=
+  mem_morphisms_iff.mpr fun _ _ => ⟨one_mul _, mul_one _⟩
+
+/-- Replacing the idempotents by the unit preserves the differential on matrices. -/
+@[simp]
+theorem morphismDifferential_withUnitIdem (N : TypeDStructure d ι X)
+    (N' : TypeDStructure d ι X') :
+    morphismDifferential N.withUnitIdem N'.withUnitIdem = morphismDifferential N N' := by
+  refine LinearMap.ext fun F => ?_
+  rw [morphismDifferential_apply, morphismDifferential_apply, withUnitIdem_coeff,
+    withUnitIdem_coeff]
 
 /-! ### Mapping cones -/
 
@@ -1008,6 +1054,30 @@ theorem isBounded_iff :
     N.IsBounded ↔ ∃ K, ∀ k, K ≤ k → ∀ x z, N.iteratedCoeff k x z = 0 :=
   Iff.rfl
 
+/-- The iterate `δᵏ` is the `k`-th power of the coefficient matrix over the tensor algebra of `A`,
+in which products of coefficients are their tensor products. -/
+theorem toTensorAlgebra_iteratedCoeff (k : ℕ) (x z : X) :
+    TensorPower.toTensorAlgebra (N.iteratedCoeff k x z) =
+      (N.coeff.map (TensorAlgebra.ι R) ^ k) x z := by
+  rw [iteratedCoeff_def, map_sum, Matrix.map_ι_pow_apply]
+  simp only [TensorPower.toTensorAlgebra_tprod]
+
+/-- **A type `D` structure is bounded exactly when its coefficient matrix is nilpotent over the
+tensor algebra** of `A`. -/
+theorem isBounded_iff_isNilpotent :
+    N.IsBounded ↔ IsNilpotent (N.coeff.map (TensorAlgebra.ι R)) := by
+  have hk (k : ℕ) : (∀ x z, N.iteratedCoeff k x z = 0) ↔
+      N.coeff.map (TensorAlgebra.ι R) ^ k = 0 := by
+    simp only [← Matrix.ext_iff, ← toTensorAlgebra_iteratedCoeff, Matrix.zero_apply,
+      map_eq_zero_iff _ (TensorPower.toTensorAlgebra_injective k)]
+  simp only [isBounded_iff, hk]
+  exact ⟨fun ⟨K, h⟩ => ⟨K, h K le_rfl⟩, fun ⟨K, h⟩ => ⟨K, fun k hKk => pow_eq_zero_of_le hKk h⟩⟩
+
+/-- Assigning unit idempotents does not change boundedness. -/
+@[simp]
+theorem isBounded_withUnitIdem_iff : N.withUnitIdem.IsBounded ↔ N.IsBounded := by
+  rw [isBounded_iff_isNilpotent, isBounded_iff_isNilpotent, withUnitIdem_coeff]
+
 /-- A type `D` structure whose coefficients strictly increase a height function is bounded. -/
 theorem isBounded_of_lt (h : X → ℕ) (hh : ∀ x y, N.coeff x y ≠ 0 → h x < h y) : N.IsBounded :=
   ⟨Finset.univ.sup h + 1, fun _ hk => N.iteratedCoeff_eq_zero_of_lt h hh hk⟩
@@ -1095,6 +1165,13 @@ theorem iteratedCoeff_restrict {p : X → Prop} [DecidablePred p]
         rw [hp x y x.property y.property, map_zero, map_zero, LinearMap.zero_apply], add_zero]
     exact Finset.sum_congr rfl fun y _ => ih _ y
 
+variable {N} in
+/-- The restriction of a bounded type `D` structure to generators closed under its structure map is
+bounded. -/
+theorem IsBounded.restrict (hN : N.IsBounded) {p : X → Prop} [DecidablePred p]
+    (hp : ∀ x y, p x → ¬p y → N.coeff x y = 0) : (N.restrict p hp).IsBounded :=
+  hN.imp fun _ hK k hk x z => by rw [iteratedCoeff_restrict, hK k hk]
+
 /-- Relabelling the generators along `e` relabels the iterates: `δᵏ` of `N.reindex e` from `x` to
 `z` is `δᵏ` of `N` from `e.symm x` to `e.symm z`. -/
 @[simp]
@@ -1113,13 +1190,42 @@ theorem isBounded_reindex_iff [DecidableEq X'] (e : X ≃ X') :
 
 end Iterates
 
-/-- The mapping cone of a homomorphism between type `D` structures whose coefficients strictly
-increase heights on their generators is bounded. -/
+/-- **The mapping cone of a homomorphism of type `D` structures is bounded exactly when the source
+and the target are**: a path of its generators is a path in `N`, followed by at most one step
+through `F` and a path in `N'`. -/
+@[simp]
+theorem isBounded_cone_iff [DecidableEq X] [DecidableEq X'] {F : Matrix X X' A}
+    {hF : F ∈ morphisms N N'} {hF' : morphismDifferential N N' F = 0} :
+    (cone N N' F hF hF').IsBounded ↔ N.IsBounded ∧ N'.IsBounded := by
+  simp only [isBounded_iff_isNilpotent]
+  rw [cone_coeff, Matrix.fromBlocks_map, Matrix.map_zero _ (map_zero _)]
+  set D := N.coeff.map (TensorAlgebra.ι R)
+  set D' := N'.coeff.map (TensorAlgebra.ι R)
+  constructor
+  · -- The diagonal blocks of a vanishing power are the powers of the diagonal blocks.
+    rintro ⟨k, hk⟩
+    rw [Matrix.fromBlocks_zero₂₁_pow, ← Matrix.fromBlocks_zero, Matrix.fromBlocks_inj] at hk
+    exact ⟨⟨k, hk.1⟩, ⟨k, hk.2.2.2⟩⟩
+  rintro ⟨⟨m, hm⟩, ⟨n, hn⟩⟩
+  refine ⟨m + n, ?_⟩
+  -- The powers of a block upper-triangular matrix have the powers of its diagonal blocks.
+  rw [pow_add, Matrix.fromBlocks_zero₂₁_pow, Matrix.fromBlocks_zero₂₁_pow, hm, hn,
+    Matrix.fromBlocks_multiply]
+  simp
+
+/-- The mapping cone of a homomorphism between bounded type `D` structures is bounded. -/
 theorem isBounded_cone [DecidableEq X] [DecidableEq X'] {F : Matrix X X' A}
-    {hF : F ∈ morphisms N N'} {hF' : morphismDifferential N N' F = 0} {h : X → ℕ} {h' : X' → ℕ}
-    (hh : ∀ x y, N.coeff x y ≠ 0 → h x < h y) (hh' : ∀ x y, N'.coeff x y ≠ 0 → h' x < h' y) :
-    (cone N N' F hF hF').IsBounded :=
-  isBounded_of_lt _ _ (lt_of_cone_coeff_ne_zero hh hh')
+    {hF : F ∈ morphisms N N'} {hF' : morphismDifferential N N' F = 0} (hN : N.IsBounded)
+    (hN' : N'.IsBounded) : (cone N N' F hF hF').IsBounded :=
+  isBounded_cone_iff.2 ⟨hN, hN'⟩
+
+/-- With unit idempotents every matrix is a morphism, so a cycle `F` of the morphism differential
+between bounded type `D` structures has a bounded mapping cone. -/
+theorem isBounded_cone_withUnitIdem [DecidableEq X] [DecidableEq X'] {F : Matrix X X' A}
+    (hN : N.IsBounded) (hN' : N'.IsBounded)
+    (hF' : morphismDifferential N.withUnitIdem N'.withUnitIdem F = 0) :
+    (cone N.withUnitIdem N'.withUnitIdem F (mem_morphisms_withUnitIdem N N' F) hF').IsBounded :=
+  isBounded_cone (N.isBounded_withUnitIdem_iff.mpr hN) (N'.isBounded_withUnitIdem_iff.mpr hN')
 
 end TypeDStructure
 

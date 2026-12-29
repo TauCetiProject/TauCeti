@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.Order.Filter.AtTopBot.Basic
+import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Algebra.Ring.Periodic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Linarith
@@ -27,12 +29,17 @@ with arbitrary coefficient sequences `f` and `g`, phrased through the Casoratian
 Casoratian by `g n`, a vanishing Casoratian makes two solutions proportional, and when `g`
 vanishes nowhere a solution for large `n` extends backwards to a solution for all `n`.
 
+For the two-sided recurrence `y (n + 1) + y (n - 1) = β n * y n`, `n ∈ ℤ`, the Casoratian is
+constant, so two solutions that tend to zero at `+∞` are proportional.
+
 It also introduces the predicate `TauCeti.IsRecurrenceSolution a b y` for the three-term
 recurrence in continued-fraction form `y(n + 1) = bₙ y(n) + aₙ y(n - 1)` (`n ≥ 1`), with 1-indexed
 coefficients, and its elementary API.
 
 The majorant-step estimate is adapted from B. Braams, `lean-DLMF`
-(<https://github.com/bjbraams/lean-DLMF>), `DLMF/Heun/LocalSeries.lean` (`majorant_step`).
+(<https://github.com/bjbraams/lean-DLMF>), `DLMF/Heun/LocalSeries.lean` (`majorant_step`). The
+proportionality of two solutions of the two-sided recurrence that tend to zero is adapted from
+`DLMF/Mathieu/SecondSolutions/Ince.lean` of the same library.
 
 ## Main definitions
 
@@ -56,16 +63,27 @@ The majorant-step estimate is adapted from B. Braams, `lean-DLMF`
 * `TauCeti.exists_difference_solution_eventuallyEq` — if `g` vanishes nowhere, a solution of
   `w(n + 2) + fₙ w(n + 1) + gₙ w(n) = 0` for large `n` agrees for large `n` with a solution for
   all `n`.
+* `TauCeti.eq_zero_of_add_eq_mul_of_eq_zero` — a solution of `y(n + 1) + y(n - 1) = βₙ y(n)`,
+  `n ∈ ℤ`, with two consecutive zeros vanishes.
+* `TauCeti.exists_eq_smul_of_add_eq_mul_of_tendsto_zero` — two solutions of that recurrence that
+  tend to zero at `+∞` are proportional.
 * `TauCeti.IsRecurrenceSolution.add`, `TauCeti.IsRecurrenceSolution.smul`,
   `TauCeti.IsRecurrenceSolution.neg`, `TauCeti.IsRecurrenceSolution.sub` — solutions are closed
   under sums, scalar multiples, negation and differences.
 * `TauCeti.IsRecurrenceSolution.eq_zero_of_zero_of_one` — a solution vanishing at `0` and `1`
   vanishes.
+* `TauCeti.IsRecurrenceSolution.mul_add_mul_eq` — for a solution `y` and a solution `g` of the
+  adjoint backward recurrence `g(n) = bₙ₊₁ g(n + 1) + aₙ₊₂ g(n + 2)`, the quantity
+  `y(n + 1) g(n) + aₙ₊₁ y(n) g(n + 1)` does not depend on `n`, as far as the recurrence for
+  `g` holds.
+* `TauCeti.isRecurrenceSolution_of_backward` — such a `g` gives the solution
+  `(-1)ⁿ a₁ ⋯ aₙ g(n)`.
 -/
 
 public section
 
 open Filter
+open scoped Topology
 
 namespace TauCeti
 
@@ -212,6 +230,66 @@ theorem exists_difference_solution_eventuallyEq {f g w : ℕ → K}
 
 end Field
 
+/-! ### Two-sided recurrences `y(n + 1) + y(n - 1) = βₙ y(n)`, `n ∈ ℤ` -/
+
+/-- A solution `u : ℤ → R` of `y (n + 1) + y (n - 1) = β n * y n` with two consecutive zeros
+vanishes. -/
+theorem eq_zero_of_add_eq_mul_of_eq_zero {R : Type*} [NonUnitalNonAssocSemiring R]
+    {β u : ℤ → R} (hu : ∀ n, u (n + 1) + u (n - 1) = β n * u n) {m : ℤ} (h₀ : u m = 0)
+    (h₁ : u (m + 1) = 0) : u = 0 := by
+  have key (n : ℤ) : u (m + n) = 0 ∧ u (m + n + 1) = 0 := by
+    induction n using Int.induction_on with
+    | zero => simpa using ⟨h₀, h₁⟩
+    | succ n ih =>
+      rw [← add_assoc]
+      refine ⟨ih.2, ?_⟩
+      have h := hu (m + n + 1)
+      rwa [ih.2, add_sub_cancel_right, ih.1, mul_zero, add_zero] at h
+    | pred n ih =>
+      have h := hu (m + -n)
+      rw [ih.1, ih.2, mul_zero, zero_add] at h
+      rw [← add_sub_assoc, sub_add_cancel]
+      exact ⟨h, ih.1⟩
+  funext n
+  simpa using (key (n - m)).1
+
+/-- **Solutions that tend to zero are proportional.** If `u ≠ 0` and `v` solve the two-sided
+recurrence `y (n + 1) + y (n - 1) = β n * y n`, `n ∈ ℤ`, and both tend to `0` at `+∞`, then `v` is a
+constant multiple of `u`: their Casoratian `u n * v (n + 1) - u (n + 1) * v n` does not depend
+on `n`. -/
+theorem exists_eq_smul_of_add_eq_mul_of_tendsto_zero {K : Type*} [Field K] [TopologicalSpace K]
+    [ContinuousMul K] [ContinuousSub K] [T2Space K] {β u v : ℤ → K}
+    (hu : ∀ n, u (n + 1) + u (n - 1) = β n * u n) (hv : ∀ n, v (n + 1) + v (n - 1) = β n * v n)
+    (hu₀ : Tendsto u atTop (𝓝 0)) (hv₀ : Tendsto v atTop (𝓝 0)) (hne : u ≠ 0) :
+    ∃ c : K, v = c • u := by
+  set W : ℤ → K := fun n ↦ u n * v (n + 1) - u (n + 1) * v n with hW
+  have hper : Function.Periodic W 1 := fun n ↦ by
+    have h₁ := hu (n + 1)
+    have h₂ := hv (n + 1)
+    rw [add_sub_cancel_right] at h₁ h₂
+    simp only [hW]
+    linear_combination u (n + 1) * h₂ - v (n + 1) * h₁
+  have hconst (n : ℤ) : W n = W 0 := by simpa using hper.int_mul n 0
+  have hshift : Tendsto (fun n : ℤ ↦ n + 1) atTop atTop :=
+    tendsto_atTop_add_const_right _ _ tendsto_id
+  have hlim : Tendsto W atTop (𝓝 0) := by
+    simpa using (hu₀.mul (hv₀.comp hshift)).sub ((hu₀.comp hshift).mul hv₀)
+  have hzero (n : ℤ) : W n = 0 := by
+    rw [hconst]
+    exact tendsto_nhds_unique (tendsto_const_nhds.congr fun n ↦ (hconst n).symm) hlim
+  obtain ⟨m, hm⟩ := Function.ne_iff.1 hne
+  rw [Pi.zero_apply] at hm
+  refine ⟨v m / u m, sub_eq_zero.1 (eq_zero_of_add_eq_mul_of_eq_zero (β := β) (m := m) ?_ ?_ ?_)⟩
+  · intro n
+    simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+    linear_combination hv n - v m / u m * hu n
+  · simp [hm]
+  · have h := hzero m
+    simp only [hW] at h
+    simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+    field_simp
+    linear_combination h
+
 /-! ### The three-term recurrence `y(n + 1) = bₙ y(n) + aₙ y(n - 1)` -/
 
 section Recurrence
@@ -276,6 +354,31 @@ theorem IsRecurrenceSolution.eq_zero_of_zero_of_one [NonUnitalNonAssocSemiring K
   | zero => exact h0
   | one => exact h1
   | more m ih0 ih1 => rw [hy.eq (Nat.succ_pos m), Nat.succ_sub_one, ih0, ih1]; simp
+
+/-- If `y` solves `y(n + 1) = bₙ y(n) + aₙ y(n - 1)` (`n ≥ 1`) and `g` solves the adjoint backward
+recurrence `g(k) = bₖ₊₁ g(k + 1) + aₖ₊₂ g(k + 2)` for `k < n`, then
+`y(n + 1) g(n) + aₙ₊₁ y(n) g(n + 1)` equals its value `y(1) g(0) + a₁ y(0) g(1)` at `0`. -/
+theorem IsRecurrenceSolution.mul_add_mul_eq [CommSemiring K] {a b g y : ℕ → K}
+    (hy : IsRecurrenceSolution a b y) {n : ℕ}
+    (hg : ∀ k < n, g k = b (k + 1) * g (k + 1) + a (k + 2) * g (k + 2)) :
+    y (n + 1) * g n + a (n + 1) * y n * g (n + 1) = y 1 * g 0 + a 1 * y 0 * g 1 := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [← ih fun k hk => hg k (hk.trans n.lt_succ_self), hy.eq (Nat.le_add_left 1 n),
+      Nat.add_sub_cancel, hg n n.lt_succ_self]
+    ring
+
+/-- A solution `g` of the backward recurrence `g(n) = bₙ₊₁ g(n + 1) + aₙ₊₂ g(n + 2)` gives the
+solution `f(n) = (-1)ⁿ a₁ ⋯ aₙ g(n)` of `y(n + 1) = bₙ y(n) + aₙ y(n - 1)` (`n ≥ 1`). -/
+theorem isRecurrenceSolution_of_backward [CommRing K] {a b g : ℕ → K}
+    (hg : ∀ n, g n = b (n + 1) * g (n + 1) + a (n + 2) * g (n + 2)) :
+    IsRecurrenceSolution a b fun n => (-1) ^ n * (∏ j ∈ Finset.Icc 1 n, a j) * g n := by
+  refine isRecurrenceSolution_iff.2 fun n hn => ?_
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  simp only [Nat.add_sub_cancel, Finset.prod_Icc_succ_top (Nat.le_add_left 1 _), pow_succ]
+  linear_combination
+    (-1) ^ (n + 1) * (∏ j ∈ Finset.Icc 1 n, a j) * a (n + 1) * hg n
 
 end Recurrence
 

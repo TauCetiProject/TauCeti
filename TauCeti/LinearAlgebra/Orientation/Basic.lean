@@ -60,6 +60,8 @@ compatibility under linear equivalences.
 * `Orientation.map_linearEquiv_neg`: transport along the negation of an `n`-dimensional space
   multiplies an orientation by `(-1) ^ n`.
 * `Orientation.intCast_units_smul_ite_eq`: the relative sign reconstructs an orientation.
+* `Orientation.neg_neg_one_pow_smul_eq_iff`: the sign `-(-1) ^ n` relating two orientations,
+  unfolded by the parity of `n`.
 * `Orientation.exists_eq_neg_one_pow_smul`: every orientation is a signed copy `(-1) ^ i • y` of
   any other orientation `y`.
 * `Orientation.ite_eq_neg_eq_neg_ite`, `Orientation.ite_neg_eq_eq_neg_ite`: reversing either
@@ -230,6 +232,18 @@ theorem LinearEquiv.mapOrientation_neg {N : Type*} [AddCommGroup N] [Module R N]
     (ω : Orientation R M (Fin (finrank R M))) :
     f.mapOrientation (-ω) = -f.mapOrientation ω := by
   rw [mapOrientation_apply, mapOrientation_apply, Orientation.map_neg, Orientation.reindex_neg]
+
+/-- The sign `-(-1) ^ n` relating two orientations, unfolded by the parity of `n`. -/
+theorem Orientation.neg_neg_one_pow_smul_eq_iff {n : ℕ} (X Y : Orientation R M ι) :
+    -((-1 : Rˣ) ^ n • X) = Y ↔ X = if Even n then -Y else Y := by
+  rcases Nat.even_or_odd n with hn | hn
+  · rw [hn.neg_one_pow, one_smul]
+    simp only [hn, ↓reduceIte]
+    exact neg_eq_iff_eq_neg (G := Orientation R M ι)
+  · rw [hn.neg_one_pow, Module.Ray.units_smul_of_neg _ (by simp)]
+    simp only [Nat.not_even_iff_odd.mpr hn, ↓reduceIte]
+    -- `rw [neg_neg]` fails: the negation on `Module.Ray` is not syntactically `InvolutiveNeg.neg`.
+    exact Iff.of_eq (congrArg (· = Y) (neg_neg X))
 
 end CommRing
 

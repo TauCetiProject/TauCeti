@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.AdPairing
-public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.Basic
 public import TauCeti.Geometry.Lie.Exponential.MaurerCartan
 import TauCeti.Geometry.Lie.Adjoint.Infinitesimal
 import TauCeti.Geometry.Lie.Adjoint.InvariantForm
@@ -71,8 +71,11 @@ with the Atiyah–Bott form gives the moment map equation of the gauge action.
 * `TauCeti.PrincipalBundle.IsConnectionForm.isAdTensorialForm_gaugeCovariantDeriv`,
   `TauCeti.PrincipalBundle.IsConnectionForm.isAdTensorialForm_gaugeCovariantExtDeriv`: the
   covariant derivatives of tensorial zero- and one-forms are tensorial.
+* `TauCeti.PrincipalBundle.adBracket_gaugePullback`: `[Φ_u^* η ∧ Φ_u^* η'] = Φ_u^* [η ∧ η']`.
 * `TauCeti.PrincipalBundle.adCurvature_mpullback_gaugeMap`: the curvature of `Φ_u^* A` is
   `Φ_u^* F_A`.
+* `TauCeti.PrincipalBundle.adCurvature_add_gaugePullback_sub_adCurvature`: the residual curvature
+  `F_{A + η} - F_A` is gauge covariant.
 * `TauCeti.PrincipalBundle.adCurvature_add_smul`: the curvature along a line of connections,
   `F_(A + t b) = F_A + t d_A b + (t² / 2) [b ∧ b]`.
 * `TauCeti.PrincipalBundle.adPairing_adCovariantExtDeriv`: the covariant Leibniz rule
@@ -157,6 +160,13 @@ theorem coe_adBracket (η : adTensorialForms G P IB IG k) (η' : adTensorialForm
     (adBracket hβ η η' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG (k + l)) =
       SmoothForm.wedgeWith β (η : SmoothForm _ _ EG k) η' :=
   (rfl)
+
+/-- **The bracket under the gauge action**: `[Φ_u^* η ∧ Φ_u^* η'] = Φ_u^* [η ∧ η']`. -/
+@[simp]
+theorem adBracket_gaugePullback (u : gaugeGroup G P IB IG) (η : adTensorialForms G P IB IG k)
+    (η' : adTensorialForms G P IB IG l) :
+    adBracket hβ (gaugePullback u η) (gaugePullback u η') = gaugePullback u (adBracket hβ η η') :=
+  Subtype.ext <| by simp only [coe_adBracket, coe_gaugePullback, SmoothForm.mpullback_wedgeWith]
 
 end Bracket
 
@@ -302,6 +312,18 @@ theorem adCurvature_mpullback_gaugeMap (hA : IsConnectionForm A) (u : gaugeGroup
   Subtype.ext <| by
     rw [coe_adCurvature, coe_gaugePullback, coe_adCurvature]
     exact (mpullback_gaugeCurvature β _ _ A).symm
+
+/-- **The residual curvature is gauge covariant**: `F_{Φ_u^* A + Φ_u^* η} - F_{Φ_u^* A}` is
+`Φ_u^* (F_{A + η} - F_A)` for a tensorial one-form `η`. -/
+theorem adCurvature_add_gaugePullback_sub_adCurvature (hA : IsConnectionForm A)
+    (u : gaugeGroup G P IB IG) (η : adTensorialForms G P IB IG 1) :
+    adCurvature hβ ((hA.mpullback_gaugeMap u.property).add_isAdTensorialForm
+        (mem_adTensorialForms.1 (gaugePullback u η).property)) -
+      adCurvature hβ (hA.mpullback_gaugeMap u.property) =
+      gaugePullback u (adCurvature hβ (hA.add_isAdTensorialForm
+        (mem_adTensorialForms.1 η.property)) - adCurvature hβ hA) := by
+  rw [map_sub, ← adCurvature_mpullback_gaugeMap, ← adCurvature_mpullback_gaugeMap]
+  simp only [coe_gaugePullback, map_add]
 
 /-- The **covariant exterior derivative** `b ↦ d_A b` of a connection form `A` on tensorial
 one-forms. -/

@@ -7,12 +7,14 @@ module
 
 public import Mathlib.Algebra.Group.Center
 public import Mathlib.Algebra.Group.Units.Defs
+import Mathlib.Data.Set.Insert
 
 /-!
 # Centralizers, multiplicative equivalences, conjugation by units, and commutative magmas
 
 Basic lemmas for `Set.centralizer`:
 
+* `Set.mem_centralizer_singleton_iff`: centralizing a singleton means commuting with its element.
 * `Set.centralizer_image` (and its additive counterpart `Set.addCentralizer_image`): multiplicative
   equivalences commute with taking centralizers.
 * `Set.conj_mem_centralizer`: if conjugation by the inverse of a unit `u` maps a set `S` of a
@@ -31,6 +33,14 @@ Basic lemmas for `Set.centralizer`:
 public section
 
 namespace Set
+
+/-- An element centralizes a singleton precisely when it commutes with its member. -/
+@[to_additive mem_addCentralizer_singleton_iff
+  /-- An element additively centralizes a singleton precisely when it commutes additively with
+  its member. -/]
+theorem mem_centralizer_singleton_iff {M : Type*} [Mul M] {x y : M} :
+    y ∈ Set.centralizer {x} ↔ Commute x y := by
+  rw [mem_centralizer_iff, Set.forall_mem_singleton, commute_iff_eq]
 
 /-- A multiplicative equivalence maps the centralizer of a set onto the centralizer of its
 image. -/

@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Count
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
+import TauCeti.Analysis.MeanInequalities
 import TauCeti.MeasureTheory.Function.LpSeminorm.DiscreteCount
 
 /-!
@@ -30,6 +31,9 @@ integral kernels, be read as estimates in `lp`.
 ## Main results
 
 * `MeasureTheory.eLpNorm_count_eq_tsum`, `MeasureTheory.eLpNorm_count_top`: the two formulas.
+* `MeasureTheory.eLpNorm_count_le_of_exponent_le`: for `0 < p ≤ q`, the `ℓ^q` norm is at most
+  the `ℓ^p` norm, including `q = ∞`.
+* `MeasureTheory.eLpNorm_count_pow`: the `ℓ^p` norm of a geometric sequence `(x ^ k)_k`, `x ≤ 1`.
 * `MeasureTheory.eLpNorm_count_fin_eq_sum_range`: on `Fin n`, the first formula for the first `n`
   terms of a sequence, as a finite sum.
 * `MeasureTheory.eLpNorm_comp_equiv_count`, `MeasureTheory.eLpNorm_comp_neg_count`,
@@ -76,6 +80,33 @@ theorem eLpNorm_count_fin_eq_sum_range (g : ℕ → ε) (n : ℕ) {q : ℝ} (hq 
 /-- The `L^∞` seminorm for the counting measure is the supremum `⨆ i, ‖f i‖`. -/
 theorem eLpNorm_count_top (f : α → ε) : eLpNorm f ∞ count = ⨆ i, ‖f i‖ₑ := by
   rw [eLpNorm_exponent_top .of_discrete, eLpNormEssSup_count]
+
+/-- **`ℓ^p ⊆ ℓ^q` with norm at most `1`.** For `0 < p ≤ q`, including `q = ∞`, the `ℓ^q` norm of
+a function on a countable type is at most its `ℓ^p` norm. -/
+theorem eLpNorm_count_le_of_exponent_le {q : ℝ≥0∞} (hp : p ≠ 0) (hpq : p ≤ q) (f : α → ε) :
+    eLpNorm f q count ≤ eLpNorm f p count := by
+  rcases eq_or_ne q ∞ with rfl | hq
+  · rw [eLpNorm_count_top]
+    exact iSup_le fun i ↦ eNorm_le_eLpNorm_count f i hp
+  have hp' : p ≠ ∞ := ne_top_of_le_ne_top hq hpq
+  have hq0 : q ≠ 0 := (pos_iff_ne_zero.2 hp |>.trans_le hpq).ne'
+  rw [eLpNorm_count_eq_tsum hq0 hq, eLpNorm_count_eq_tsum hp hp']
+  exact ENNReal.Lq_le_Lp_tsum _ (ENNReal.toReal_pos hp hp') (ENNReal.toReal_mono hq hpq)
+
+/-- The `ℓ^p` norm of the geometric sequence `(x ^ k)_{k ∈ ℕ}` with ratio `x ≤ 1` is
+`((1 - x ^ p)⁻¹) ^ (1 / p)`, the `p`-th root of the sum of the geometric series of ratio `x ^ p`.
+For `p = ∞` both sides are `1`, since `1 / ∞ = 0`. -/
+theorem eLpNorm_count_pow {x : ℝ≥0∞} (hx : x ≤ 1) (hp : p ≠ 0) :
+    eLpNorm (fun k : ℕ ↦ x ^ k) p count = (1 - x ^ p.toReal)⁻¹ ^ (1 / p.toReal) := by
+  rcases eq_or_ne p ∞ with rfl | hp'
+  · rw [eLpNorm_count_top]
+    simp only [eNorm_eq_self, ENNReal.toReal_top, div_zero, ENNReal.rpow_zero]
+    exact le_antisymm (iSup_le fun k ↦ pow_le_one₀ zero_le hx) (le_iSup_of_le 0 (pow_zero x).ge)
+  · rw [eLpNorm_count_eq_tsum hp hp', ← ENNReal.tsum_geometric]
+    simp only [eNorm_eq_self]
+    congr 2 with k
+    rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul, ← ENNReal.rpow_mul,
+      mul_comm]
 
 /-- Reindexing by an equivalence preserves the `L^p` seminorm for the counting measure. -/
 theorem eLpNorm_comp_equiv_count {β : Type*} [MeasurableSpace β] [MeasurableSingletonClass β]
@@ -221,5 +252,12 @@ theorem eLpNorm_count [Fact (1 ≤ p)] (f : lp (fun _ : α ↦ E) p) :
     ← ENNReal.ofReal_rpow_of_nonneg (tsum_nonneg fun i ↦ by positivity) (by positivity),
     ENNReal.ofReal_tsum_of_nonneg (fun i ↦ by positivity) hsum]
   simp only [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp'.le]
+
+/-- For a dependent ℓᵖ family, the counting-measure seminorm of the coordinate norms
+is the norm of the family. This includes the supremum endpoint. -/
+theorem eLpNorm_count_norm {F : α → Type*} [∀ i, NormedAddCommGroup (F i)]
+    [Fact (1 ≤ p)] (f : lp F p) : eLpNorm (fun i ↦ ‖f i‖) p count = ‖f‖ₑ := by
+  exact (eLpNorm_count (lp.toNorm f)).trans
+    (by rw [← ofReal_norm, lp.norm_toNorm, ofReal_norm])
 
 end lp

@@ -41,7 +41,7 @@ so `G` is the group inverse `Δ^#` of `Δ` (`TauCeti.groupInverse_hodgeLaplacian
 form the complexification `S_ℂ` of `S` is a classical pseudodifferential operator of order `-1`
 (`complexifyLinearMap_primitiveSelectorSection_mem_sectionClassicalPseudodifferentialOperators`
 in the namespace `TauCeti`, in
-`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.DeRham.Hodge`).
+`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.DeRham.Hodge.Green`).
 
 ## Main definitions
 
@@ -232,14 +232,8 @@ theorem toL2Form_greenOperator_mem_graph_hodgeLaplacian
           (compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1)
             (harmonicProjection o hkl hkl' φ))) ∈
       (L2Form.hodgeLaplacian o hkl).graph := by
-  have hΔ : compactlySupportedForms.hodgeLaplacian o hkl'
-      (compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1)
-        (greenOperator o hkl hkl' φ)) =
-      compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1) φ -
-        compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1)
-          (harmonicProjection o hkl hkl' φ) :=
-    Subtype.ext (by simp)
-  rw [← map_sub, ← hΔ]
+  rw [← compactlySupportedForms.toL2Form_ofCompactSpace_sub, ← hodgeLaplacian_greenOperator,
+    ← compactlySupportedForms.hodgeLaplacian_ofCompactSpace]
   exact L2Form.toL2Form_mem_graph_hodgeLaplacian o hkl hkl' _
 
 end L2

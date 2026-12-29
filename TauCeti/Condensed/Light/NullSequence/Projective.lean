@@ -8,12 +8,16 @@ module
 public import TauCeti.Condensed.Light.NullSequence.Basic
 public import TauCeti.Condensed.Light.Sequence
 
+import TauCeti.CategoryTheory.Preadditive.Projective.Internal
+import TauCeti.Condensed.Light.Monoidal
+
 /-!
 # Internal projectivity of the null-sequence module
 
 Over a commutative ring in any site universe, internal Hom out of the null-sequence module
 preserves epimorphisms. The marked-point splitting exhibits the reduced module as a retract
-of the internally projective free module on the convergent sequence.
+of the internally projective free module on the convergent sequence. Since the tensor unit is
+projective, the null-sequence module is also projective.
 
 See Rodríguez Camargo, *Notes on Solid Geometry*, Theorem 2.3.3(3) and Definition 3.2.1.
 -/
@@ -34,5 +38,9 @@ instance internallyProjective_nullSeq : InternallyProjective (nullSeq R) := by
       ((lightProfiniteToLightCondSet ⋙ free R).obj (Under.mk inftyPoint.{u}).right) :=
     internallyProjective_free_liftedSequence R
   exact InternallyProjective.ofRetract (reducedLightFreeRetract R (Under.mk inftyPoint))
+
+/-- The null-sequence module is projective. -/
+instance projective_nullSeq : Projective (nullSeq R) :=
+  InternallyProjective.projective _
 
 end TauCeti

@@ -29,26 +29,28 @@ open Bicategory
 variable {B : Type u} [Bicategory.{w, v} B] {a b : B}
   {f : a ⟶ b} {g : b ⟶ a}
 
+/-- Transposition along `adj` is natural in its source: precomposing with a 2-morphism before
+transposing is the same as whiskering by the left adjoint afterwards. -/
+theorem homEquiv₂_naturality_left_symm (adj : f ⊣ g) {c : B} {X' X : c ⟶ a} {Y : c ⟶ b}
+    (α : X' ⟶ X) (β : X ⟶ Y ≫ g) :
+    adj.homEquiv₂.symm (α ≫ β) = α ▷ f ≫ adj.homEquiv₂.symm β := by
+  simp [homEquiv₂_symm_apply]
+
+/-- Transposition along `adj` is natural in its target: postcomposing with a 2-morphism before
+transposing is the same as whiskering by the right adjoint afterwards. -/
+theorem homEquiv₂_naturality_right (adj : f ⊣ g) {c : B} {X : c ⟶ a} {Y Y' : c ⟶ b}
+    (α : X ≫ f ⟶ Y) (β : Y ⟶ Y') :
+    adj.homEquiv₂ (α ≫ β) = adj.homEquiv₂ α ≫ β ▷ g := by
+  simp [homEquiv₂_apply]
+
 /-- Postcomposition with adjoint arrows is an adjoint pair of functors between
 hom-categories. -/
 def postcomp (adj : f ⊣ g) (c : B) :
     CategoryTheory.Adjunction (Bicategory.postcomp c f) (Bicategory.postcomp c g) :=
   CategoryTheory.Adjunction.mkOfHomEquiv {
     homEquiv _ _ := adj.homEquiv₂
-    homEquiv_naturality_left_symm α β := by
-      -- Match the hom-set transpose across the postcomposition functor object types.
-      erw [homEquiv₂_symm_apply, homEquiv₂_symm_apply]
-      erw [comp_whiskerRight]
-      simp only [Bicategory.postcomp_map]
-      erw [Category.assoc]
-      rfl
-    homEquiv_naturality_right α β := by
-      -- Match the hom-set transpose across the postcomposition functor object types.
-      erw [homEquiv₂_apply, homEquiv₂_apply]
-      erw [comp_whiskerRight]
-      simp only [Bicategory.postcomp_map]
-      erw [Category.assoc, Category.assoc, Category.assoc]
-      rfl }
+    homEquiv_naturality_left_symm α β := adj.homEquiv₂_naturality_left_symm α β
+    homEquiv_naturality_right α β := adj.homEquiv₂_naturality_right α β }
 
 /-- The hom-category adjunction uses the original bicategorical transpose. -/
 @[simp]

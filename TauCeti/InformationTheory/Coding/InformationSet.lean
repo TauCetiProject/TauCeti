@@ -7,7 +7,7 @@ module
 
 public import TauCeti.InformationTheory.Coding.Puncture.Coherence
 
-import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.LinearAlgebra.Dual.EvaluationBasis
 
 /-!
 # Information sets of linear codes
@@ -197,21 +197,7 @@ canonical; finite-length codes are a special case. -/
 theorem exists_isInformationSet (C : LinearCode F ι) [FiniteDimensional F C] :
     ∃ s : Set ι, s.Finite ∧ IsInformationSet C s := by
   classical
-  let v : ι → Module.Dual F C := fun i ↦ (LinearMap.proj i).comp C.subtype
-  have hv : Submodule.span F (Set.range v) = ⊤ := by
-    apply Submodule.span_eq_top_of_ne_zero
-    intro x hx
-    have hx' : (x : ι → F) ≠ 0 := by simpa using hx
-    obtain ⟨i, hi⟩ := Function.ne_iff.mp hx'
-    exact ⟨v i, Set.mem_range_self i, hi⟩
-  obtain ⟨s, _, _, hspan, hli⟩ :=
-    exists_linearIndepOn_extension (linearIndepOn_empty F v) (Set.empty_subset Set.univ)
-  have hs : Submodule.span F (Set.range fun i : s ↦ v i) = ⊤ := by
-    rw [← Set.image_eq_range]
-    apply top_unique
-    rw [← hv]
-    exact Submodule.span_le.mpr (by simpa using hspan)
-  let b : Module.Basis s F (Module.Dual F C) := Module.Basis.mk hli hs.ge
+  obtain ⟨s, b, -, hb⟩ := C.exists_basis_dual_proj_comp_subtype (linearIndepOn_empty F _)
   have : Finite s := Module.Finite.finite_basis b
   let e : C ≃ₗ[F] (s → F) := (Module.evalEquiv F C).trans b.dualBasis.equivFun
   have he : ∀ x : C, e x = fun i : s ↦ (x : ι → F) i := by
@@ -219,7 +205,7 @@ theorem exists_isInformationSet (C : LinearCode F ι) [FiniteDimensional F C] :
     funext i
     simp only [e, LinearEquiv.trans_apply, Module.Basis.dualBasis_equivFun,
       Module.evalEquiv_apply, Module.Dual.eval_apply]
-    exact congrArg (fun f : Module.Dual F C ↦ f x) (Module.Basis.mk_apply hli hs.ge i)
+    exact congrArg (fun f : Module.Dual F C ↦ f x) (hb i).symm
   refine ⟨s, Set.toFinite s, ?_⟩
   rw [isInformationSet_def, ← funext he]
   exact e.bijective

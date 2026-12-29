@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.AnnularLimits
+public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Annular.Limits
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Basic
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Truncation
 import TauCeti.Analysis.Fourier.Multiplier.Measure
@@ -14,7 +14,7 @@ import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 /-!
 # Hilbert principal values on the inverse Fourier core
 
-For integrable complex Banach-valued frequency data `a`, the annular Hilbert integrals of `𝓕⁻ a`
+For integrable frequency data `a` in a complex normed space, the annular Hilbert integrals of `𝓕⁻ a`
 converge uniformly on the whole real line to `𝓕⁻ (fun ξ ↦ rieszSymbol 1 ξ • a ξ)`.
 The inner cutoff tends to zero through positive values and the outer cutoff tends to infinity,
 independently. Thus the principal value on this core has symbol `-i sign ξ`, including the
@@ -38,10 +38,9 @@ open scoped ENNReal FourierTransform RealInnerProductSpace
 
 namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   {a : ℝ → E}
 
-omit [CompleteSpace E] in
 /-- Every finite positive annulus gives an integrable Hilbert integrand for inverse transforms
 of integrable frequency data, even when the spatial function is not integrable. -/
 theorem integrableOn_hilbertKernel_fourierInv {ε R : ℝ} (hε : 0 < ε)
@@ -62,7 +61,6 @@ theorem integral_hilbertKernel_fourierInv_eq {ε R : ℝ} (hε : 0 < ε)
   simpa only [Real.fourier_eq] using
     integral_smul_fourierInv_eq (integrable_truncatedHilbertKernel hε) ha x
 
-omit [CompleteSpace E] in
 /-- Multiplication of integrable frequency data by the truncated Hilbert symbols converges
 in `L¹` to multiplication by `-i sign ξ`, with independent inner and outer cutoffs. -/
 theorem tendsto_eLpNorm_fourier_truncatedHilbertKernel_smul_sub (ha : Integrable a) :
@@ -89,7 +87,7 @@ theorem tendsto_eLpNorm_fourier_truncatedHilbertKernel_smul_sub (ha : Integrable
   · simpa only [rieszSymbol_real, one_mul] using
       (tendsto_fourier_truncatedHilbertKernel ξ).smul_const (a ξ)
 
-/-- The principal-value Hilbert transform of an inverse transform of integrable Banach-valued
+/-- The principal-value Hilbert transform of an inverse transform of integrable frequency
 data is its multiplier with symbol `-i sign ξ`. Convergence is uniform in the spatial variable,
 as the two cutoffs tend independently to zero and infinity. -/
 theorem tendstoUniformly_integral_hilbertKernel_fourierInv (ha : Integrable a) :

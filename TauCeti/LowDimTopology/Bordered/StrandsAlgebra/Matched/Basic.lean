@@ -55,6 +55,8 @@ equals `TauCeti.StrandsAlgebra.matchedSubalgebra`, see
 * `TauCeti.StrandsAlgebra.matchedSubalgebra R M`: the matched subalgebra, a non-unital subalgebra
   of the strands algebra.
 * `TauCeti.StrandsAlgebra.matchedIdem R M s`: the idempotent `I(s)`.
+* `TauCeti.StrandsAlgebra.matchedSubalgebraIdem R M s`: the idempotent `I(s)` as an element of the
+  matched subalgebra.
 * `TauCeti.StrandsAlgebra.matchedSum R M φ`: the matched completion sum of a diagram.
 * `TauCeti.StrandsAlgebra.matchedOne R M`: the unit `∑ₛ I(s)` of `matchedSubalgebra R M`.
 * `TauCeti.StrandsAlgebra.matchedDifferential R M`: the differential restricted to the matched
@@ -69,6 +71,8 @@ equals `TauCeti.StrandsAlgebra.matchedSubalgebra`, see
   `TauCeti.StrandsAlgebra.matchedIdem_mul_matchedIdem`: the `I(s)` are orthogonal idempotents of the
   matched subalgebra.
 * `TauCeti.StrandsAlgebra.differential_matchedIdem`: the `I(s)` are cycles.
+* `TauCeti.StrandsAlgebra.matchedIdem_mul_differential`: over a ring of characteristic two,
+  multiplication on the left by `I(s)` commutes with the differential.
 * `TauCeti.StrandsAlgebra.matchedIdem_ne_zero`,
   `TauCeti.StrandsAlgebra.matchedIdem_mul_matchedIdem_ne_zero_iff`: over a nontrivial semiring
   `I(s)` is nonzero when every element of `s` is a value of `M`, so `I(s) I(t) ≠ 0` exactly when
@@ -314,6 +318,12 @@ theorem differential_matchedIdem (M : α → β) (s : Finset β) :
     differential R α (matchedIdem R M s) = 0 := by
   simp [matchedIdem_def]
 
+/-- Multiplying on the left by `I(s)` commutes with the differential, since `I(s)` is a cycle. -/
+theorem matchedIdem_mul_differential [CharP R 2] (M : α → β) (s : Finset β)
+    (x : StrandsAlgebra R α) :
+    matchedIdem R M s * differential R α x = differential R α (matchedIdem R M s * x) := by
+  rw [differential_mul, differential_matchedIdem, zero_mul, zero_add]
+
 /-- The coefficient of a diagram in `I(s)` is `1` when it is the identity diagram on a set mapped
 bijectively onto `s` by `M`, and `0` otherwise. -/
 theorem repr_matchedIdem_apply (M : α → β) (s : Finset β) (φ : StrandDiagram α) :
@@ -406,6 +416,32 @@ theorem matchedIdem_mul_matchedIdem_ne_zero_iff [Nontrivial R] {M : α → β} {
   split_ifs with hst
   · exact iff_of_true (matchedIdem_ne_zero hs) hst
   · exact iff_of_false (fun h ↦ h rfl) hst
+
+variable (R) in
+/-- The idempotent `I(s)` of a set `s` of pairs, as an element of the matched subalgebra. -/
+def matchedSubalgebraIdem (M : α → β) (s : Finset β) : matchedSubalgebra R M :=
+  ⟨matchedIdem R M s, matchedIdem_mem_matchedSubalgebra M s⟩
+
+/-- In the strands algebra, `matchedSubalgebraIdem R M s` is the idempotent `I(s)`. -/
+@[simp]
+theorem coe_matchedSubalgebraIdem (M : α → β) (s : Finset β) :
+    (matchedSubalgebraIdem R M s : StrandsAlgebra R α) = matchedIdem R M s :=
+  (rfl)
+
+/-- The idempotents `I(s)` of the matched subalgebra are orthogonal. -/
+theorem matchedSubalgebraIdem_mul_matchedSubalgebraIdem (M : α → β) (s t : Finset β) :
+    matchedSubalgebraIdem R M s * matchedSubalgebraIdem R M t =
+      if s = t then matchedSubalgebraIdem R M s else 0 := by
+  refine Subtype.ext ?_
+  rw [MulMemClass.coe_mul, coe_matchedSubalgebraIdem, coe_matchedSubalgebraIdem,
+    matchedIdem_mul_matchedIdem]
+  split_ifs <;> simp
+
+/-- Each `I(s)` is idempotent in the matched subalgebra. -/
+@[simp]
+theorem matchedSubalgebraIdem_mul_self (M : α → β) (s : Finset β) :
+    matchedSubalgebraIdem R M s * matchedSubalgebraIdem R M s = matchedSubalgebraIdem R M s := by
+  rw [matchedSubalgebraIdem_mul_matchedSubalgebraIdem, ite_eq_left rfl]
 
 end Idempotents
 
@@ -620,6 +656,15 @@ variable [DecidableEq β] in
 @[simp]
 theorem matchedDifferential_one : matchedDifferential R M 1 = 0 :=
   Subtype.ext (by simp)
+
+variable [DecidableEq β] in
+/-- The idempotents `I(s)` are cycles of the matched subalgebra. -/
+@[simp]
+theorem matchedDifferential_matchedSubalgebraIdem (s : Finset β) :
+    matchedDifferential R M (matchedSubalgebraIdem R M s) = 0 :=
+  Subtype.ext <| by
+    rw [coe_matchedDifferential, coe_matchedSubalgebraIdem, differential_matchedIdem,
+      ZeroMemClass.coe_zero]
 
 /-- Over a ring of characteristic two, such as `𝔽₂`, the matched subalgebra with the restricted
 differential is an ungraded differential algebra. -/

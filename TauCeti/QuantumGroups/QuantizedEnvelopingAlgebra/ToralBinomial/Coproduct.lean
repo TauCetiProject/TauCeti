@@ -5,14 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.TensorProduct.Subalgebra
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ToralBinomial
 
 /-!
 # The coproduct of toral binomials
 
-For a parameter `u` in a field `K` with `u^s ≠ u^(-s)` for `1 ≤ s ≤ m`, and a parameter `q` whose
-Serre quantum factorials are nonzero so that the coproduct `comulAlgHom D q hserre` is defined,
-this file proves the coproduct formula
+For a parameter `u` in a field `K` with `u^s ≠ u^(-s)` for `1 ≤ s ≤ m`, this file proves the
+coproduct formula
 
 `Δ([K_y; c choose m]_u) =
   ∑_{a+b=m} u^(cb) [K_y; c choose a]_u K_y^b ⊗ K_y^(-a) [K_y; 0 choose b]_u`
@@ -31,6 +31,10 @@ how `IntegralForm/Coproduct.lean` uses the formula.
 
 * `TauCeti.QuantizedEnvelopingAlgebra.comulAlgHom_toralBinomial`: the coproduct of
   `[K_y; c choose m]_u`.
+* `TauCeti.QuantizedEnvelopingAlgebra.comulAlgHom_toralBinomial_mem_range_tensorSquareMap_of_mem`:
+  for `q = v` and `u = v^d`, the coproduct of `[K_y; c choose m]_u` lies in the image of `B ⊗ B`
+  for every `ℤ[v, v⁻¹]`-subalgebra `B` containing the `K_z` and the binomials
+  `[K_y; c choose a]_u` and `[K_y; 0 choose a]_u`.
 
 ## References
 
@@ -49,16 +53,15 @@ namespace QuantizedEnvelopingAlgebra
 
 section Coproduct
 
-variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K]
+variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [DecidableEq ι]
   (D : CartanDatum ι X Y) (q : K)
-  (hserre : ∀ i j, i ≠ j → quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0)
 
 /-- **Coproduct of toral binomials**: when `u^s ≠ u^(-s)` for `1 ≤ s ≤ m`,
 `Δ([K_y; c choose m]_u) = ∑_{a=0}^m u^(c(m-a)) • ([K_y; c choose a]_u K_y^(m-a) ⊗
 K_y^(-a) [K_y; 0 choose m-a]_u)`. -/
 theorem comulAlgHom_toralBinomial {u : K} {m : ℕ}
     (hm : ∀ s < m, u ^ ((s : ℤ) + 1) - u ^ (-((s : ℤ) + 1)) ≠ 0) (y : Y) (c : ℤ) :
-    comulAlgHom D q hserre (toralBinomial D q u y c m) =
+    comulAlgHom D q (toralBinomial D q u y c m) =
       ∑ a ∈ range (m + 1), u ^ (c * (m - a : ℕ)) •
         ((toralBinomial D q u y c a * k D q ((m - a) • y)) ⊗ₜ[K]
           (k D q (-(a • y)) * toralBinomial D q u y 0 (m - a))) := by
@@ -77,7 +80,7 @@ theorem comulAlgHom_toralBinomial {u : K} {m : ℕ}
   have h₂ : φ ↑x'⁻¹ = 1 ⊗ₜ k D q (-y) := by
     rw [laurentEvalEquiv_symm_apply_inv, Algebra.TensorProduct.includeRight_apply]
     simp [φ]
-  have hΔ : (comulAlgHom D q hserre).comp (laurentEval (R := K) (kUnitsHom D q (.ofAdd y))) =
+  have hΔ : (comulAlgHom D q).comp (laurentEval (R := K) (kUnitsHom D q (.ofAdd y))) =
       φ.comp (laurentEval (x * x')) := by
     rw [comp_laurentEval, comp_laurentEval]
     congr 1
@@ -91,6 +94,35 @@ theorem comulAlgHom_toralBinomial {u : K} {m : ℕ}
   simp [φ, Algebra.TensorProduct.tmul_pow, toralBinomial_def]
 
 end Coproduct
+
+section Integral
+
+variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι]
+  {D : CartanDatum ι X Y} {K : Type*} [Field K] [Algebra ℤ[T;T⁻¹] K]
+
+/-- Let `u = v^d`. Then `Δ([K_y; c choose m]_u)` lies in the image of `B ⊗[A] B` for every
+`A`-subalgebra `B` of `U_v` containing the `K_z` and the binomials `[K_y; c choose a]_u` and
+`[K_y; 0 choose a]_u`. -/
+theorem comulAlgHom_toralBinomial_mem_range_tensorSquareMap_of_mem
+    {B : Subalgebra ℤ[T;T⁻¹] (QuantizedEnvelopingAlgebra D (laurentParameter K))} {d : ℕ} {y : Y}
+    {c : ℤ} (hk : ∀ z, k D (laurentParameter K) z ∈ B)
+    (hc : ∀ a, toralBinomial D (laurentParameter K) (laurentParameter K ^ d) y c a ∈ B)
+    (h0 : ∀ a, toralBinomial D (laurentParameter K) (laurentParameter K ^ d) y 0 a ∈ B) (m : ℕ) :
+    comulAlgHom D (laurentParameter K)
+        (toralBinomial D (laurentParameter K) (laurentParameter K ^ d) y c m) ∈
+      (Subalgebra.tensorSquareMap K B).range := by
+  by_cases H : ∀ s < m, (laurentParameter K ^ d) ^ ((s : ℤ) + 1) -
+      (laurentParameter K ^ d) ^ (-((s : ℤ) + 1)) ≠ 0
+  · rw [comulAlgHom_toralBinomial _ _ H]
+    exact sum_mem fun a _ => laurentParameter_pow_zpow_smul_mem _ _
+      (Subalgebra.tmul_mem_range_tensorSquareMap
+        (mul_mem (hc a) (hk _)) (mul_mem (hk _) (h0 _)))
+  · push Not at H
+    obtain ⟨s, hs, h⟩ := H
+    rw [toralBinomial_eq_zero_of_lt D _ hs h, map_zero]
+    exact zero_mem _
+
+end Integral
 
 end QuantizedEnvelopingAlgebra
 

@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Probability.Moments.SubGaussian
 import TauCeti.Analysis.Normed.Group.Real
+import TauCeti.Analysis.SpecialFunctions.Log.ScaledExp
+import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.MeasureTheory.Measure.Tail
 import TauCeti.Probability.Moments.SubGaussian.LinearForms
 
@@ -33,7 +35,13 @@ nearby target value.
 **Linear forms of independent coordinates.** For independent `Xᵢ` with variance proxies `cᵢ`,
 the linear combination `∑ᵢ aᵢ Xᵢ` has the two-sided tail `2 exp (-t² / (2 ∑ᵢ aᵢ² cᵢ))`; its
 variance proxy is `ProbabilityTheory.iIndepFun.hasSubgaussianMGF_dotProduct` from
-`TauCeti.Probability.Moments.SubGaussian.LinearForms`.
+`TauCeti.Probability.Moments.SubGaussian.LinearForms`. For the `r` rows of a real matrix whose
+rows have squared norm at most `v` and coordinates with a common proxy `c`, the union bound gives
+probability at most `r · 2 exp (-t² / (2cv))` that some row sum is at least `t` in absolute value.
+
+**Counts of independent events.** Among independent null-measurable events `Eᵢ`, `i ∈ s`, the number
+of those that occur differs from its mean `∑ i ∈ s, P(Eᵢ)` by at least `ε #s`, for `ε ≥ 0`, with
+probability at most `2 exp (-2 ε² #s)`, since each centered indicator has variance proxy `1 / 4`.
 
 ## Main results
 
@@ -42,6 +50,8 @@ variance proxy is `ProbabilityTheory.iIndepFun.hasSubgaussianMGF_dotProduct` fro
 * `TauCeti.measure_max_abs_gt_le`
 * `ProbabilityTheory.iIndepFun.measureReal_abs_sum_mul_ge_le_of_iIndepFun`,
   `ProbabilityTheory.iIndepFun.measureReal_abs_sum_mul_ge_le_of_iIndepFun_const`
+* `ProbabilityTheory.iIndepFun.measureReal_exists_abs_sum_mul_ge_le_of_sum_sq_le`
+* `ProbabilityTheory.iIndepSet.measureReal_le_abs_card_filter_sub_le`
 * `TauCeti.Probability.measureReal_abs_sub_ge_le_of_hasSubgaussianMGF`
 
 ## References
@@ -132,9 +142,6 @@ theorem measure_max_abs_gt_le {Ω ι : Type*} [MeasurableSpace Ω] {μ : Measure
       2 * exp (-t) := by
   have : IsFiniteMeasure μ := (hZ _ hs.choose_spec).isFiniteMeasure
   have hN : (0 : ℝ) < s.card := by exact_mod_cast hs.card_pos
-  -- Each of the `s.card` terms of the union bound is `2 exp (-t) / s.card`.
-  have hexp : exp (-(Real.log s.card + t)) = exp (-t) / s.card := by
-    rw [neg_add_rev, ← sub_eq_add_neg, Real.exp_sub, Real.exp_log hN]
   set r := √(2 * c * (Real.log s.card + t))
   have hset : {ω | r < s.sup' hs (fun j ↦ |Z j ω|)} = ⋃ j ∈ s, {ω | r < |Z j ω|} := by
     ext ω
@@ -147,7 +154,8 @@ theorem measure_max_abs_gt_le {Ω ι : Type*} [MeasurableSpace Ω] {μ : Measure
     _ ≤ ∑ _j ∈ s, 2 * exp (-(Real.log s.card + t)) :=
         Finset.sum_le_sum fun j hj ↦ (hZ j hj).measureReal_abs_gt_sqrt_le _
     _ = 2 * exp (-t) := by
-        rw [Finset.sum_const, nsmul_eq_mul, hexp]
+        -- Each of the `s.card` terms of the union bound is `2 exp (-t) / s.card`.
+        rw [Finset.sum_const, nsmul_eq_mul, Real.exp_neg_log_add hN]
         field_simp
 
 end TauCeti
@@ -182,4 +190,74 @@ theorem measureReal_abs_sum_mul_ge_le_of_iIndepFun_const
   simpa only [Finset.mul_sum, mul_comm] using
     h_indep.measureReal_abs_sum_mul_ge_le_of_iIndepFun hX a ht
 
+/-- **Union bound for the rows of a linear map** applied to independent sub-Gaussian coordinates:
+if the `Xⱼ` are independent, each with variance proxy `c`, and every row of the real matrix `A`
+has squared Euclidean norm at most `v`, then the probability that some row sum
+`∑ⱼ Aᵢⱼ Xⱼ` is at least `t ≥ 0` in absolute value is at most `r · 2 exp (-t² / (2cv))`, where
+`r` is the number of rows. -/
+theorem measureReal_exists_abs_sum_mul_ge_le_of_sum_sq_le {κ : Type*} [Fintype κ]
+    {μ : Measure Ω} {X : ι → Ω → ℝ} (h_indep : iIndepFun X μ) {c : ℝ≥0}
+    (hX : ∀ j, HasSubgaussianMGF (X j) c μ) {A : Matrix κ ι ℝ} {v : ℝ≥0}
+    (hA : ∀ i, ∑ j, A i j ^ 2 ≤ v) {t : ℝ} (ht : 0 ≤ t) :
+    μ.real {ω | ∃ i, t ≤ |∑ j, A i j * X j ω|} ≤
+      Fintype.card κ * (2 * Real.exp (-t ^ 2 / (2 * (c * v)))) := by
+  rw [Set.ofPred_exists]
+  refine μ.measureReal_iUnion_fintype_le_card_mul fun i ↦ ?_
+  have hS := h_indep.hasSubgaussianMGF_dotProduct (K := fun _ ↦ c) hX (A i)
+  have hdot : (fun ω ↦ (fun j ↦ X j ω) ⬝ᵥ A i) = fun ω ↦ ∑ j, A i j * X j ω :=
+    funext fun _ ↦ by simp only [dotProduct, mul_comm]
+  -- The proxy `∑ⱼ Aᵢⱼ² c` of row `i` is at most `c v`.
+  have hproxy : ∑ j, ‖A i j‖₊ ^ 2 * c ≤ c * v := by
+    rw [← NNReal.coe_le_coe]
+    simp only [NNReal.coe_sum, NNReal.coe_mul, Real.coe_nnNorm_sq, ← Finset.sum_mul,
+      mul_comm _ (c : ℝ)]
+    gcongr
+    exact hA i
+  rw [hdot] at hS
+  exact_mod_cast (hS.mono hproxy).measureReal_abs_ge_le ht
+
 end ProbabilityTheory.iIndepFun
+
+namespace ProbabilityTheory
+
+open scoped Finset in
+open Classical in
+/-- **Hoeffding's inequality for a number of events.** Among independent null-measurable events
+`E i`, `i ∈ s`, the number of those that occur differs from its mean `∑ i ∈ s, P(E i)` by at least
+`ε #s`, for `ε ≥ 0`, with probability at most `2 exp (-2 ε² #s)`. -/
+theorem iIndepSet.measureReal_le_abs_card_filter_sub_le {ι Ω : Type*}
+    [MeasurableSpace Ω] {P : Measure Ω} {E : ι → Set Ω} {s : Finset ι}
+    (hE : iIndepSet (fun i : s ↦ E i) P) (hM : ∀ i ∈ s, NullMeasurableSet (E i) P) {ε : ℝ}
+    (hε : 0 ≤ ε) :
+    P.real {ω | ε * #s ≤ |(#{i ∈ s | ω ∈ E i} : ℝ) - ∑ i ∈ s, P.real (E i)|} ≤
+      2 * Real.exp (-(2 * ε ^ 2 * #s)) := by
+  have := hE.isProbabilityMeasure
+  let Y (i : s) (ω : Ω) : ℝ := (E i).indicator (fun _ ↦ 1) ω - P.real (E i)
+  have hY : iIndepFun Y P :=
+    (hE.iIndepFun_indicator (β := ℝ)).comp (fun i x ↦ x - P.real (E i)) fun _ ↦
+      measurable_id.sub_const _
+  have hsub (i : s) : HasSubgaussianMGF (Y i) ((‖(1 : ℝ) - 0‖₊ / 2) ^ 2) P := by
+    have hmean : ∫ ω, (E i).indicator (fun _ ↦ (1 : ℝ)) ω ∂P = P.real (E i) := by
+      rw [integral_indicator₀ (hM i i.property), setIntegral_const, smul_eq_mul, mul_one]
+    have h := hasSubgaussianMGF_of_mem_Icc (μ := P) (a := 0) (b := 1)
+      (aemeasurable_const.indicator₀ (hM i i.property))
+      (.of_forall fun ω ↦ ⟨Set.indicator_nonneg (fun _ _ ↦ zero_le_one) ω,
+        Set.indicator_le_self' (fun _ _ ↦ zero_le_one) ω⟩)
+    rwa [hmean] at h
+  have hsum (ω : Ω) : ∑ i, Y i ω = (#{i ∈ s | ω ∈ E i} : ℝ) - ∑ i ∈ s, P.real (E i) := by
+    rw [Finset.sum_coe_sort s fun i ↦ (E i).indicator (fun _ ↦ (1 : ℝ)) ω - P.real (E i)]
+    simp [Finset.sum_sub_distrib, Set.indicator_apply]
+  have h := (HasSubgaussianMGF.sum_of_iIndepFun hY (s := Finset.univ)
+    fun i _ ↦ hsub i).measureReal_abs_ge_le (mul_nonneg hε (Nat.cast_nonneg #s))
+  simp only [hsum] at h
+  refine h.trans_eq ?_
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · simp
+  have : (#s : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hs.card_ne_zero
+  congr 2
+  simp only [Finset.univ_eq_attach, sub_zero, nnNorm_one, one_div, inv_pow, Finset.sum_const,
+    Finset.card_attach, nsmul_eq_mul, NNReal.coe_mul, NNReal.coe_natCast, NNReal.coe_inv,
+    NNReal.coe_pow, NNReal.coe_ofNat]
+  field_simp
+
+end ProbabilityTheory

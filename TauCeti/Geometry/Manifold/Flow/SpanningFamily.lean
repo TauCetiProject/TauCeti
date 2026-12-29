@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.Immersion
 public import Mathlib.Geometry.Manifold.Submersion
 public import TauCeti.Geometry.Manifold.Flow.Ordered
 public import TauCeti.Geometry.Manifold.VectorField.Chart.Spanning
 import TauCeti.Geometry.Manifold.Submersion.Split
+import TauCeti.Geometry.Manifold.Flow.Complete
+import TauCeti.Geometry.Manifold.Immersion.Differential
+import TauCeti.Geometry.Manifold.RegularValue.Partial
 
 /-!
 # Spanning vector fields and their submersive flow families
@@ -27,6 +31,8 @@ file shows that the family is a submersion near the times zero.
   `TauCeti.Geometry.Manifold.VectorField.Chart.Spanning`). The fields are complete
   (`TauCeti.isCompleteVectorField_of_isCompact_of_eq_zero_off`), and their ordered flows are the
   identity outside the compact set (`TauCeti.orderedFlowOf_eq_self_of_forall_eq_zero`).
+* **Smoothness.** For a `C^n` map `f` from a normed space and `C^n` fields vanishing outside one
+  compact set, the family is `C^n` (`TauCeti.contMDiff_orderedFlowOf_comp`).
 * **The family of a map.** At `(0, z)` the derivative of the family in the times is
   `τ ↦ ∑ i, τ i • V i (f z)` (`TauCeti.mfderiv_orderedFlowOf_zero_apply`). So for complete `C¹`
   fields whose values at `f z` span, the derivative of the family at `(0, z)` is onto, whatever
@@ -36,6 +42,18 @@ file shows that the family is a submersion near the times zero.
   fields this gives, for every smooth `f`, compactly supported fields whose flow family is a
   submersion near the times zero over all of `f⁻¹(K)`
   (`TauCeti.exists_forall_eventually_isSubmersionAt_orderedFlowOf_comp`).
+* **Independent fields.** Dually, for complete `C^n` fields, `1 ≤ n`, whose values at `x` are
+  linearly independent, `t ↦ orderedFlowOf V t x` is an immersion near the times zero
+  (`TauCeti.eventually_isImmersionAt_orderedFlowOf`): its derivative there is injective
+  (`TauCeti.injective_mfderiv_orderedFlowOf_zero`).
+
+On a compact manifold the fields can be taken spanning everywhere, and then the derivative of
+`t ↦ orderedFlowOf V t x` in the times is onto for all `x` and all `t` near zero, not only at
+`t = 0` (`TauCeti.exists_eventually_forall_surjective_mfderiv_orderedFlowOf`): onto partial
+derivatives form an open set (`TauCeti.isOpen_setOf_surjective_mfderiv_left`), and `M` is compact.
+So the ordered flows for the times `t` near zero, as diffeomorphisms
+(`TauCeti.orderedFlowDiffeomorph`), form a family of diffeomorphisms of `M` which moves every point
+in all directions, the hypothesis of parametric transversality arguments.
 
 For an open disc `σ` (a source with a boundaryless model), the family of discs
 `orderedFlowOf V t ∘ σ`, `t` near `0`, is therefore a submersive family. For a closed disc only
@@ -48,12 +66,18 @@ reconstruction of pseudoholomorphic curves from Seiberg–Witten solutions.
 
 ## Main results
 
+* `TauCeti.contMDiff_orderedFlowOf_comp`: a `C^n` map from a normed space moved by the flows of
+  compactly supported `C^n` fields is a `C^n` family of maps.
 * `TauCeti.surjective_mfderiv_orderedFlowOf_comp`: the flow family of a map has an onto derivative
   at the times zero over the points where the fields span.
 * `TauCeti.eventually_isSubmersionAt_orderedFlowOf_comp`: the flow family of a smooth map is a
   submersion near the times zero over those points.
+* `TauCeti.eventually_isImmersionAt_orderedFlowOf`: the ordered flow of fields linearly
+  independent at a point is an immersion near the times zero.
 * `TauCeti.exists_forall_eventually_isSubmersionAt_orderedFlowOf_comp`: compactly supported
   fields whose flow family of a smooth map is a submersion near the times zero over a compact set.
+* `TauCeti.exists_eventually_forall_surjective_mfderiv_orderedFlowOf`: on a compact manifold,
+  smooth fields whose ordered flows move every point in all directions for all times near zero.
 
 ## References
 
@@ -82,6 +106,24 @@ variable [T2Space M] [BoundarylessManifold I M] [IsManifold I 1 M] {k : ℕ}
   {V : Fin k → (x : M) → TangentSpace I x}
   {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
   {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N]
+
+/-- **Maps moved by flows form a smooth family.** Let `f : X → M` be a `C^n` map, `1 ≤ n`, from a
+normed space to a Hausdorff boundaryless manifold. Moving `f` along finitely many `C^n` vector
+fields `V`, all vanishing outside one compact set, gives a `C^n` family of maps
+`(t, x) ↦ orderedFlowOf V t (f x)`, with the normed space `ℝᵏ × X` as its source. -/
+theorem contMDiff_orderedFlowOf_comp [CompleteSpace E] {X : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℝ X] {n : ℕ∞} (hn : 1 ≤ n) [IsManifold I n M] {f : X → M}
+    (hf : ContMDiff 𝓘(ℝ, X) I n f) {C : Set M} (hC : IsCompact C)
+    (hV : ∀ i, ContMDiff I I.tangent n fun y ↦ (⟨y, V i y⟩ : TangentBundle I M))
+    (hVC : ∀ i, ∀ y ∉ C, V i y = 0) :
+    ContMDiff 𝓘(ℝ, (Fin k → ℝ) × X) I n
+      fun p : (Fin k → ℝ) × X ↦ orderedFlowOf V p.1 (f p.2) := by
+  have hc (i : Fin k) : IsCompleteVectorField (V i) :=
+    isCompleteVectorField_of_isCompact_of_eq_zero_off
+      ((hV i).of_le (by exact_mod_cast hn)) hC (hVC i)
+  rw [modelWithCornersSelf_prod, ← chartedSpaceSelf_prod]
+  exact (contMDiff_orderedFlowOf_uncurry hn hV hc).comp
+    (contMDiff_fst.prodMk (hf.comp contMDiff_snd))
 
 /-- **The flow family of a map has an onto derivative at time zero.** For complete `C¹` fields
 whose values at `f z` span its tangent space, the derivative of the family
@@ -133,6 +175,23 @@ theorem eventually_isSubmersionAt_orderedFlowOf_comp [FiniteDimensional ℝ E]
     (hF.contMDiffOn.isSubmersionAtOfComplement_of_surjective_mfderiv isOpen_univ (mem_univ _)
       hn1 hs)) fun _ hp ↦ hp.isSubmersionAt
 
+/-- **The ordered flow of independent fields is an immersion near time zero.** For complete
+`C^n` fields, `1 ≤ n`, whose values at `x` are linearly independent, the map
+`t ↦ orderedFlowOf V t x` is a `C^n` immersion at every time `t` near zero. -/
+theorem eventually_isImmersionAt_orderedFlowOf [FiniteDimensional ℝ E] [I.Boundaryless]
+    {n : ℕ∞} (hn : 1 ≤ n) [IsManifold I n M]
+    (hV : ∀ i, ContMDiff I I.tangent n fun y ↦ (⟨y, V i y⟩ : TangentBundle I M))
+    (hc : ∀ i, IsCompleteVectorField (V i)) {x : M} (hli : LinearIndependent ℝ fun i ↦ V i x) :
+    ∀ᶠ t in 𝓝 (0 : Fin k → ℝ),
+      IsImmersionAt 𝓘(ℝ, Fin k → ℝ) I n (fun s ↦ orderedFlowOf V s x) t := by
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  have hn1 : ((1 : ℕ∞) : WithTop ℕ∞) ≤ n := by exact_mod_cast hn
+  have hφ : ContMDiff 𝓘(ℝ, Fin k → ℝ) I n (fun s ↦ orderedFlowOf V s x) :=
+    (contMDiff_orderedFlowOf_uncurry hn hV hc).comp (contMDiff_id.prodMk contMDiff_const)
+  exact IsOpen.isImmersionAt.mem_nhds
+    ((hφ.contMDiffOn.isImmersionAt_iff_injective_mfderiv isOpen_univ (mem_univ _) hn1).2
+      (injective_mfderiv_orderedFlowOf_zero (fun i ↦ (hV i).of_le hn1) hc hli))
+
 /-- **A submersive flow family along a compact set.** Let `M` be a finite-dimensional Hausdorff
 boundaryless smooth manifold, `K ⊆ U ⊆ M` with `K` compact and `U` open, and `f : N → M` a smooth
 map from a manifold with a finite-dimensional boundaryless model. There are finitely many smooth
@@ -155,5 +214,34 @@ theorem exists_forall_eventually_isSubmersionAt_orderedFlowOf_comp [FiniteDimens
   exact eventually_isSubmersionAt_orderedFlowOf_comp le_top hV
     (fun i ↦ isCompleteVectorField_of_isCompact_of_eq_zero_off ((hV i).of_le (by simp)) hC (hVC i))
     hf (hspan _ hz)
+
+/-- **Spanning flows on a compact manifold.** On a compact Hausdorff boundaryless smooth manifold
+with a finite-dimensional model, there are finitely many smooth vector fields `V` such that, for all
+times `t` near zero and every point `x`, the derivative of `t ↦ orderedFlowOf V t x` at `t` is onto.
+The fields are complete (`TauCeti.isCompleteVectorField_of_compactSpace`), so their ordered flows
+form a family of diffeomorphisms (`TauCeti.orderedFlowDiffeomorph`) that moves every point in all
+directions for these times. -/
+theorem exists_eventually_forall_surjective_mfderiv_orderedFlowOf [FiniteDimensional ℝ E]
+    [IsManifold I ∞ M] [CompactSpace M] :
+    ∃ (k : ℕ) (V : Fin k → (p : M) → TangentSpace I p),
+      (∀ i, ContMDiff I I.tangent ∞ fun p ↦ (⟨p, V i p⟩ : TangentBundle I M)) ∧
+      ∀ᶠ t in 𝓝 (0 : Fin k → ℝ), ∀ x,
+        Surjective (mfderiv 𝓘(ℝ, Fin k → ℝ) I (fun t ↦ orderedFlowOf V t x) t) := by
+  obtain ⟨k, V, -, -, -, hV, -, hspan⟩ :=
+    exists_span_range_eq_top_of_isCompact (I := I) (M := M) isCompact_univ isOpen_univ subset_rfl
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  have hc (i : Fin k) : IsCompleteVectorField (V i) :=
+    isCompleteVectorField_of_compactSpace ((hV i).of_le (by simp))
+  refine ⟨k, V, hV, ?_⟩
+  -- The derivative in the times is onto on an open set containing `{0} × M`, hence, as `M` is
+  -- compact, on `B × M` for a neighbourhood `B` of `0`.
+  have hO := isOpen_setOf_surjective_mfderiv_left (contMDiff_orderedFlowOf_uncurry le_top hV hc)
+    (by exact_mod_cast le_top)
+  have h : ∀ᶠ t in 𝓝 (0 : Fin k → ℝ), ∀ x ∈ (univ : Set M),
+      Surjective (mfderiv 𝓘(ℝ, Fin k → ℝ) I (fun t ↦ orderedFlowOf V t x) t) :=
+    isCompact_univ.eventually_forall_of_forall_eventually fun x _ ↦ hO.mem_nhds
+      (surjective_mfderiv_orderedFlowOf_zero (fun i ↦ (hV i).of_le (by simp)) hc
+        (hspan x (mem_univ x)))
+  exact h.mono fun t ht x ↦ ht x (mem_univ x)
 
 end TauCeti

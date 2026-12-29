@@ -94,3 +94,33 @@ theorem trivial_group (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)) :
 end CovariantRepresentation
 
 end TauCeti.CStarAction
+
+open TauCeti.CStarAction
+
+namespace ContRepresentation.IsUnitary
+
+variable {G H : Type*} [Group G] [TopologicalSpace G]
+  [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+  {π : ContRepresentation ℂ G H} (hπ : π.IsUnitary) (hc : ∀ v, Continuous fun g => π g v)
+
+/-- The covariant pair `(z ↦ z • 1, π)` for the trivial action of `G` on `ℂ`.
+Unlike `CovariantRepresentation.trivial`, this keeps the given group representation. -/
+noncomputable def toCovariantRepresentation :
+    CovariantRepresentation (TauCeti.CStarAction.trivial : TauCeti.CStarAction G ℂ) H where
+  coefficient := (StarAlgHom.ofId ℂ (H →L[ℂ] H)).toNonUnitalStarAlgHom
+  group := π
+  isUnitary := hπ
+  continuous_orbit := hc
+  covariance _ _ _ := by simp
+
+@[simp]
+theorem toCovariantRepresentation_group : (hπ.toCovariantRepresentation hc).group = π :=
+  (rfl)
+
+@[simp]
+theorem toCovariantRepresentation_coefficient :
+    (hπ.toCovariantRepresentation hc).coefficient =
+      (StarAlgHom.ofId ℂ (H →L[ℂ] H)).toNonUnitalStarAlgHom :=
+  (rfl)
+
+end ContRepresentation.IsUnitary

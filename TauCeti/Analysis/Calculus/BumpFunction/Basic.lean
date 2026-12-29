@@ -37,10 +37,13 @@ gives the bump function `ξ ↦ φ (c⁻¹ • ξ)`.
 
 * `TauCeti.exists_contDiffBump_tsupport_subset_ball`: a bump centred at `c` whose topological
   support lies in the ball of radius `r` around `c`.
+* `TauCeti.exists_contDiffBump_and_isOpen_forall_ball_subset`: for a bounded set `Ω` with
+  `closure Ω ⊆ W`, `W` open, a bump of outer radius at most `r₀` whose balls around the points of
+  an open neighbourhood of `closure Ω` stay in `W`.
 * `ContDiffBump.continuousWithinAt_of_mul`: recover continuity at the centre of a bump
   from continuity of its product with a function.
 * `TauCeti.exists_contDiff_eventuallyEq_id_forall_mem_ball`: a smooth map into the ball of radius
-  `r` about `0` which is the identity near `0`.
+  `r` about `0` which is the identity near `0` and is supported in the closed ball.
 * `ContDiff.exists_contDiff_bdd_deriv_eventuallyEq`: a `C¹` function on `ℝ` agrees near `[-M, M]`
   with a `C¹` function of bounded derivative.
 * `ContDiffBump.apply_inv_smul_eq_zero_of_le_norm`, `ContDiffBump.ofReal_apply_inv_smul_eq_zero`:
@@ -50,6 +53,7 @@ gives the bump function `ξ ↦ φ (c⁻¹ • ξ)`.
 * `ContDiffBump.norm_iteratedFDeriv_one_sub_le`: bounds on the derivatives of `φ` also bound those
   of `1 - φ`.
 * `ContDiffBump.apply_center`: a bump function is `1` at its centre.
+* `ContDiffBump.exists_le_two_pow_mul_rIn`: every radius is at most some `2^N φ.rIn`.
 * `ContDiffBump.dilate`: the dilation of a bump function centred at `0` by a factor `c > 0`, with
   `ContDiffBump.dilate_apply`: its value at `ξ` is `φ (c⁻¹ • ξ)`.
 -/
@@ -87,12 +91,15 @@ theorem exists_contDiffBump_tsupport_subset_ball {E : Type*} [NormedAddCommGroup
 
 /-- A smooth self-map of a real normed space with smooth bump functions which is the identity near
 `0` and takes values in the ball of radius `r > 0` about `0`. It is `x ↦ b(x) • x` for a bump `b`
-equal to `1` near `0` and supported in that ball. -/
+equal to `1` near `0`, and its topological support lies in the closed ball of radius `r`; in
+finite dimension it is therefore compactly supported. -/
 theorem exists_contDiff_eventuallyEq_id_forall_mem_ball {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [HasContDiffBump E] {r : ℝ} (hr : 0 < r) :
-    ∃ ρ : E → E, ContDiff ℝ ∞ ρ ∧ ρ =ᶠ[𝓝 0] id ∧ ∀ x, ρ x ∈ ball (0 : E) r := by
+    ∃ ρ : E → E, ContDiff ℝ ∞ ρ ∧ ρ =ᶠ[𝓝 0] id ∧ (∀ x, ρ x ∈ ball (0 : E) r) ∧
+      tsupport ρ ⊆ closedBall 0 r := by
   let b : ContDiffBump (0 : E) := ⟨r / 2, r, half_pos hr, half_lt_self hr⟩
-  refine ⟨fun x ↦ b x • x, b.contDiff.smul contDiff_id, ?_, fun x ↦ ?_⟩
+  refine ⟨fun x ↦ b x • x, b.contDiff.smul contDiff_id, ?_, fun x ↦ ?_,
+    (tsupport_smul_subset_left _ _).trans b.tsupport_eq.subset⟩
   · filter_upwards [b.eventuallyEq_one] with x hx
     simp [hx]
   · dsimp only
@@ -101,6 +108,25 @@ theorem exists_contDiff_eventuallyEq_id_forall_mem_ball {E : Type*} [NormedAddCo
       exact (mul_le_of_le_one_left (norm_nonneg x) b.le_one).trans_lt hx
     · rw [b.zero_of_le_dist (by simpa using hx), zero_smul]
       exact mem_ball_self hr
+
+/-- Given a bounded set `Ω` in a proper normed group whose closure lies in an open set `W`, and
+`r₀ > 0`, there are a bump centred at `0` of outer radius at most `r₀` with `rOut ≤ 2 rIn` and an
+open neighbourhood `W'` of `closure Ω` such that `B(y, rOut) ⊆ W` for every `y ∈ W'`. Mollifying
+with such a bump only sees values on `W` at the points of `W'`. -/
+theorem exists_contDiffBump_and_isOpen_forall_ball_subset {E : Type*} [NormedAddCommGroup E]
+    [ProperSpace E] {Ω W : Set E} (hΩ : Bornology.IsBounded Ω) (hW : IsOpen W)
+    (hΩW : closure Ω ⊆ W) {r₀ : ℝ} (hr₀ : 0 < r₀) :
+    ∃ φ : ContDiffBump (0 : E), φ.rOut ≤ 2 * φ.rIn ∧ φ.rOut ≤ r₀ ∧ ∃ W' : Set E, IsOpen W' ∧
+      closure Ω ⊆ W' ∧ ∀ y ∈ W', ball y φ.rOut ⊆ W := by
+  obtain ⟨ε, hε, hεW⟩ := hΩ.isCompact_closure.exists_cthickening_subset_open hW hΩW
+  have hρ : 0 < min (ε / 2) r₀ := lt_min (half_pos hε) hr₀
+  refine ⟨⟨min (ε / 2) r₀ / 2, min (ε / 2) r₀, half_pos hρ, half_lt_self hρ⟩,
+    (mul_div_cancel₀ _ two_ne_zero).ge,
+    min_le_right _ _, thickening (ε / 2) (closure Ω), isOpen_thickening,
+    self_subset_thickening (half_pos hε) _, fun y hy => ?_⟩
+  refine (ball_subset_thickening hy _).trans ((thickening_thickening_subset _ _ _).trans
+    ((thickening_mono ?_ _).trans ((thickening_subset_cthickening _ _).trans hεW)))
+  linarith [min_le_left (ε / 2) r₀]
 
 /-- A `C¹` function `Φ : ℝ → G` agrees near every point of `[-M, M]` with a `C¹` function whose
 derivative is bounded, namely its product with a bump function equal to one on a neighbourhood of
@@ -146,6 +172,14 @@ theorem continuousWithinAt_of_mul [NormedSpace ℝ E] [HasContDiffBump E]
   filter_upwards [φ.eventuallyEq_one.filter_mono nhdsWithin_le_nhds] with t ht
   rw [ht, Pi.one_apply, one_mul]
 
+/-- Every radius `r` is at most some dyadic dilate `2^N φ.rIn` of the inner radius. For a bump
+function `φ` centred at `0`, it follows that every point of norm at most `r` lies in the ball on
+which `φ (2^{-N} ·) = 1`. -/
+theorem exists_le_two_pow_mul_rIn {E : Type*} {c : E} (φ : ContDiffBump c) (r : ℝ) :
+    ∃ N : ℕ, r ≤ 2 ^ N * φ.rIn := by
+  obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt (r / φ.rIn) (one_lt_two (α := ℝ))
+  exact ⟨N, ((div_lt_iff₀ φ.rIn_pos).1 hN).le⟩
+
 /-- The **dilation** of a bump function centred at `0` by a factor `c > 0`: the bump function with
 radii `c * φ.rIn` and `c * φ.rOut`, whose value at `ξ` is `φ (c⁻¹ • ξ)`
 (`ContDiffBump.dilate_apply`). -/
@@ -176,6 +210,11 @@ theorem dilate_apply [NormedSpace ℝ E] [HasContDiffBump E] (φ : ContDiffBump 
   have h₂ : (φ.dilate hc).rIn⁻¹ = φ.rIn⁻¹ * c⁻¹ := by
     rw [dilate_rIn, mul_inv, mul_comm]
   simp only [ContDiffBump.apply, sub_zero, smul_smul, h₁, h₂]
+
+/-- The dilation of `φ` by `c⁻¹` is `φ` evaluated at `c • ξ`. -/
+theorem dilate_inv_apply [NormedSpace ℝ E] [HasContDiffBump E] (φ : ContDiffBump (0 : E)) {c : ℝ}
+    (hc : 0 < c) (ξ : E) : φ.dilate (inv_pos.2 hc) ξ = φ (c • ξ) := by
+  rw [dilate_apply, inv_inv]
 
 section Rescale
 

@@ -57,9 +57,8 @@ theorem IsAcute.nonempty_linearIsometryEquiv (h : U.IsAcute V) : Nonempty (U ≃
         inner_orthogonalProjectionOnto_eq_of_mem_right] using
         inner_right_of_mem_orthogonal (LinearMap.mem_range_self (T : U →ₗ[𝕜] V) ⟨u, hu⟩) hv
     exact (mem_bot 𝕜).2 (Subtype.ext (disjoint_def.1 hVU _ v.property hvU))
-  have hsurj : Function.Surjective T.polarFactor :=
-    LinearMap.range_eq_top.1 (by rw [range_polarFactor, hdense])
-  exact ⟨LinearIsometryEquiv.ofSurjective (T.polarIsometry hinj)
-    (by rwa [coe_polarIsometry])⟩
+  refine ⟨T.polarIsometryEquiv hinj ?_⟩
+  rwa [DenseRange, ← ContinuousLinearMap.coe_coe, ← LinearMap.coe_range,
+    dense_iff_topologicalClosure_eq_top]
 
 end Submodule

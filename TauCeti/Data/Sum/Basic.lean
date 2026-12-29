@@ -13,7 +13,8 @@ public import Mathlib.Basic.Nontrivial.Defs
 /-!
 # Sum types: swapping, distinct pairs, injective maps out of a sum, and finite families
 
-Swapping a sum commutes with mapping its components, with the component maps exchanged.
+Swapping a sum commutes with mapping its components, with the component maps exchanged, and it
+takes the value `inr a` (respectively `inl b`) only at `inl a` (respectively `inr b`).
 
 In `α ⊕ α`, each label `p` has a partner `p.swap` with the same underlying element of `α`. Two
 labels that are neither equal nor partners have distinct underlying elements, so `α` has at least
@@ -30,6 +31,8 @@ do (`Sum.instFiniteElim`).
 ## Main results
 
 * `Sum.swap_map`: swapping after mapping exchanges the two component maps.
+* `Sum.swap_eq_inr_iff`, `Sum.swap_eq_inl_iff`: `x.swap = inr a` exactly when `x = inl a`, and
+  `x.swap = inl b` exactly when `x = inr b`.
 * `Sum.nontrivial_of_ne_of_ne_swap`: if `q ≠ p` and `q ≠ p.swap` in `α ⊕ α`, then `α` is
   nontrivial.
 * `Function.Injective.sumElim_comp`: if `Sum.elim f g` is injective, so is
@@ -51,6 +54,16 @@ namespace Sum
 theorem swap_map {α β γ δ : Type*} (f : α → γ) (g : β → δ) (x : α ⊕ β) :
     (x.map f g).swap = x.swap.map g f := by
   cases x <;> rfl
+
+/-- `Sum.swap` takes the value `inr a` only at `inl a`. -/
+@[simp]
+theorem swap_eq_inr_iff {α β : Type*} {x : α ⊕ β} {a : α} : x.swap = inr a ↔ x = inl a := by
+  cases x <;> simp
+
+/-- `Sum.swap` takes the value `inl b` only at `inr b`. -/
+@[simp]
+theorem swap_eq_inl_iff {α β : Type*} {x : α ⊕ β} {b : β} : x.swap = inl b ↔ x = inr b := by
+  cases x <;> simp
 
 variable {α : Type*}
 

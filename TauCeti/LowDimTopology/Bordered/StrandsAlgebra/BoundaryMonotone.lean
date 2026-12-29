@@ -80,6 +80,9 @@ strand diagram without horizontal strands, a chord from `i` up to `j` being a st
   `I(s) a(ρ)`, and when it is nonzero.
 * `TauCeti.StrandsAlgebra.isStronglyBoundaryMonotone_iff`: strong boundary monotonicity in terms
   of the idempotents.
+* `TauCeti.StrandsAlgebra.IsStronglyBoundaryMonotone.exists_eq_single_of_mem`: from a single
+  occupied pair, the sets of chords of a strongly boundary monotone sequence, none of which is
+  made of horizontal strands alone, are single chords.
 * `TauCeti.StrandsAlgebra.IsStronglyBoundaryMonotone.disjoint_image_source_image_target`: the
   chords of a sequence monotone on both sides do not end where they start.
 * `TauCeti.StrandsAlgebra.IsStronglyBoundaryMonotone.chordsOccupancy_map_reverse_compl`: the
@@ -328,6 +331,68 @@ theorem IsStronglyBoundaryMonotone.card_chordsOccupancy {s : Finset β}
   | cons ρ ρs ih => exact (ih h.2).trans h.1.card_chordOccupancy
 
 end Monotone
+
+/-! ### Chords from a single occupied pair -/
+
+section Single
+
+variable {M : α → β}
+
+/-- **From a single occupied pair, a boundary monotone step is one chord.** A boundary monotone
+step from the occupancy `{b}` that is not made of horizontal strands alone is a single chord from
+`i` up to `j > i`, starting at the pair `b`. -/
+theorem IsBoundaryMonotoneStep.exists_eq_single {b : β} {ρ : StrandDiagram α}
+    (h : IsBoundaryMonotoneStep M {b} ρ) (hρ : ρ ≠ idOn ρ.source) :
+    ∃ i j, ∃ hij : i < j, ρ = single i j hij.le ∧ M i = b := by
+  have hcard : #ρ.source ≤ 1 := by
+    simpa [card_image_of_injOn h.injOn_source] using card_le_card h.image_source_subset
+  have hne : ρ.source.Nonempty := by
+    rw [← ne_empty_iff_nonempty]
+    intro hemp
+    refine hρ (ext fun i ↦ ?_)
+    rw [apply_eq_none_of_notMem_source (by simp [hemp]), hemp, idOn_apply]
+    simp
+  obtain ⟨i, j, hij, rfl⟩ := exists_eq_single_of_card_source_eq_one (le_antisymm hcard hne.card_pos)
+  refine ⟨i, j, lt_of_le_of_ne hij fun hij' ↦ hρ ?_, rfl, ?_⟩
+  · subst hij'
+    rw [single_self, source_idOn]
+  · simpa [source_single] using h.image_source_subset
+
+/-- A single chord is a boundary monotone step from a single occupied pair exactly when it starts
+at that pair. -/
+@[simp]
+theorem isBoundaryMonotoneStep_singleton_single_iff {b : β} {i j : α} (h : i ≤ j) :
+    IsBoundaryMonotoneStep M {b} (single i j h) ↔ M i = b := by
+  refine ⟨fun hs ↦ by simpa [source_single] using hs.image_source_subset, fun hi ↦ ?_⟩
+  exact
+    { injOn_source := by simp [source_single]
+      injOn_target := by simp [target_single]
+      image_source_subset := by simp [source_single, hi]
+      disjoint_image_target := by simp [source_single, hi] }
+
+/-- A single chord starting at the only occupied pair moves the occupancy to the pair at which it
+ends. -/
+@[simp]
+theorem chordOccupancy_singleton_single {b : β} {i j : α} (h : i ≤ j) (hi : M i = b) :
+    chordOccupancy M {b} (single i j h) = {M j} := by
+  simp [chordOccupancy_def, source_single, target_single, hi]
+
+/-- Along a strongly boundary monotone sequence from a single occupied pair, if no set of Reeb
+chords of the sequence is made of horizontal strands alone, each set is a single chord. -/
+theorem IsStronglyBoundaryMonotone.exists_eq_single_of_mem {b : β} {ρs : List (StrandDiagram α)}
+    (h : IsStronglyBoundaryMonotone M {b} ρs) (hρs : ∀ ρ ∈ ρs, ρ ≠ idOn ρ.source)
+    {ρ : StrandDiagram α} (hρ : ρ ∈ ρs) : ∃ i j, ∃ hij : i < j, ρ = single i j hij.le := by
+  induction ρs generalizing b with
+  | nil => simp at hρ
+  | cons σ ρs ih =>
+    rw [isStronglyBoundaryMonotone_cons] at h
+    obtain ⟨i, j, hij, rfl, hi⟩ := h.1.exists_eq_single (hρs _ List.mem_cons_self)
+    rw [chordOccupancy_singleton_single _ hi] at h
+    rcases List.mem_cons.1 hρ with rfl | hρ
+    · exact ⟨i, j, hij, rfl⟩
+    · exact ih h.2 (fun ρ hρ ↦ hρs ρ (List.mem_cons_of_mem _ hρ)) hρ
+
+end Single
 
 /-! ### Strong boundary monotonicity and the idempotents -/
 

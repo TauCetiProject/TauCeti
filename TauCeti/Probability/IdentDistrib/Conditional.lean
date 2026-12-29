@@ -9,6 +9,7 @@ public import Mathlib.Probability.IdentDistrib
 public import Mathlib.MeasureTheory.Measure.Trim
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 import Mathlib.MeasureTheory.Measure.Prod
+import TauCeti.Probability.IdentDistrib.Basic
 
 /-!
 # Equality of conditional laws
@@ -91,11 +92,8 @@ theorem comp (h : CondIdentDistrib m f g μ) {u : α → β} (hu : Measurable u)
 /-- Replacing either variable by an almost everywhere equal one preserves its conditional
 law. -/
 theorem congr (h : CondIdentDistrib m f g μ) {f' g' : Ω → α}
-    (hf : f =ᵐ[μ] f') (hg : g =ᵐ[μ] g') : CondIdentDistrib m f' g' μ := by
-  intro s hs
-  exact ((IdentDistrib.of_ae_eq (h s hs).aemeasurable_fst
-    (ae_restrict_of_ae hf)).symm.trans (h s hs)).trans
-      (IdentDistrib.of_ae_eq (h s hs).aemeasurable_snd (ae_restrict_of_ae hg))
+    (hf : f =ᵐ[μ] f') (hg : g =ᵐ[μ] g') : CondIdentDistrib m f' g' μ :=
+  fun s hs ↦ (h s hs).congr (ae_restrict_of_ae hf) (ae_restrict_of_ae hg)
 
 /-- The two variables charge each measurable target event equally inside a past event. -/
 theorem measure_inter_preimage_eq (h : CondIdentDistrib m f g μ) (hm : m ≤ mΩ)
@@ -103,6 +101,18 @@ theorem measure_inter_preimage_eq (h : CondIdentDistrib m f g μ) (hm : m ≤ m�
     μ (s ∩ f ⁻¹' t) = μ (s ∩ g ⁻¹' t) := by
   simpa only [Measure.restrict_apply' (hm s hs), inter_comm] using
     (h s hs).measure_mem_eq ht
+
+/-- Equality of conditional laws pulls back along a measure-preserving map, together with the
+conditioning σ-algebra. The map need not be injective. -/
+theorem comp_measurePreserving {Ω' : Type*} {m' mΩ' : MeasurableSpace Ω'} {μ' : Measure Ω'}
+    {f' g' : Ω' → α} (h : CondIdentDistrib m' f' g' μ') (hm' : m' ≤ mΩ') {φ : Ω → Ω'}
+    (hφ : MeasurePreserving φ μ μ') :
+    CondIdentDistrib (m'.comap φ) (f' ∘ φ) (g' ∘ φ) μ := by
+  rintro s ⟨t, ht, rfl⟩
+  have hφt := (hφ.restrict_preimage (hm' t ht)).hasLaw
+  have hft := h t ht
+  have hf' := hasLaw_map hft.aemeasurable_fst
+  exact (hf'.comp hφt).identDistrib ((hft.hasLaw hf').comp hφt)
 
 end CondIdentDistrib
 

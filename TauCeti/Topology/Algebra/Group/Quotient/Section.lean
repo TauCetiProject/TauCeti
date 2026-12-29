@@ -6,26 +6,50 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Quotient
+public import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.Topology.Compactness.LocallyCompact
 
 /-!
 # Continuous right-coset factorizations
 
-A continuous section of `G → G ⧸ H` can be normalized to send the identity coset to `1`. It
-gives continuous maps `w : G → H` and `r : G → G` with `g = w g * r g`, where `w` is
-`H`-equivariant, `r` is constant on right cosets, and `w 1 = 1`. For an open subgroup the quotient
-is discrete, so `Quotient.out` supplies such a section.
+For a topological group `G`, a continuous section `s` of `G → G ⧸ H` gives the continuous map
+`g ↦ (s (g H))⁻¹ * g` to `H`. It can be normalized to send the identity coset to `1`, and it gives
+continuous maps `w : G → H` and `r : G → G` with `g = w g * r g`, where `w` is `H`-equivariant, `r`
+is constant on right cosets, and `w 1 = 1`. For an open subgroup the quotient is discrete, so
+`Quotient.out` supplies such a section.
+
+If a continuous map `φ : J → H` into a locally compact space `H` admits a continuous
+`J`-equivariant map `w : H → J` with `w (φ j * h) = j * w h`, then `h ↦ w h * (w 1)⁻¹` is a
+continuous left inverse to `φ`, so `J` is locally compact
+(`TauCeti.locallyCompactSpace_of_equivariant_map`).
 
 ## Main results
 
+* `QuotientGroup.continuous_sectionOffset`: the offset `(s (g H))⁻¹ * g` of `g` from a section `s`
+  is continuous in `g` if `q ↦ (s q)⁻¹` is continuous.
 * `Subgroup.exists_continuous_section_one_eq_one_of_section`: a continuous section of the quotient
   map can be normalized at the identity coset.
 * `Subgroup.exists_continuous_rightCosetFactorization_of_section`: factorization from any
   continuous section of the quotient map.
 * `Subgroup.exists_continuous_rightCosetFactorization_of_isOpen`: factorization for an open
   subgroup of any topological group.
+* `TauCeti.locallyCompactSpace_of_equivariant_map`: local compactness transfers back along a
+  continuous map admitting a continuous equivariant map.
 -/
 
 public section
+
+/-- The offset `(s (g H))⁻¹ * g` of `g` from a section `s` of `G → G ⧸ H` is continuous in `g` if
+the inverses of the representatives are continuous. For a topological group this is continuity of
+`s`; for `H` open it holds without continuity of inversion on `G`. -/
+@[to_additive /-- The offset `-s (g + H) + g` of `g` from a section `s` of `G → G ⧸ H` is continuous
+in `g` if the negatives of the representatives are continuous. For a topological group this is
+continuity of `s`; for `H` open it holds without continuity of negation on `G`. -/]
+theorem QuotientGroup.continuous_sectionOffset {G : Type*} [Group G] [TopologicalSpace G]
+    [ContinuousMul G] {H : Subgroup G} {s : G ⧸ H → G} (hs : ∀ q, (s q : G ⧸ H) = q)
+    (hs_inv : Continuous fun q => (s q)⁻¹) : Continuous (sectionOffset s hs) :=
+  continuous_induced_rng.2 <| ((hs_inv.comp QuotientGroup.continuous_mk).mul continuous_id).congr
+    fun g => (coe_sectionOffset s hs g).symm
 
 namespace Subgroup
 
@@ -89,3 +113,19 @@ theorem exists_continuous_rightCosetFactorization_of_isOpen (H : Subgroup G)
     continuous_of_discreteTopology QuotientGroup.out_eq'
 
 end Subgroup
+
+namespace TauCeti
+
+/-- If `φ : J → H` is continuous into a locally compact space `H` with `1` and multiplication,
+and admits a continuous `J`-equivariant map `w : H → J` with `w (φ j * h) = j * w h`, then `J`
+is locally compact (since `h ↦ w h * (w 1)⁻¹` is a continuous left inverse to `φ`). -/
+theorem locallyCompactSpace_of_equivariant_map
+    {J H : Type*} [Group J] [TopologicalSpace J] [ContinuousMul J]
+    [MulOneClass H] [TopologicalSpace H] [LocallyCompactSpace H]
+    {φ : J → H} (hφ : Continuous φ) {w : H → J} (hwc : Continuous w)
+    (hw : ∀ (j : J) (h : H), w (φ j * h) = j * w h) :
+    LocallyCompactSpace J :=
+  locallyCompactSpace_of_leftInverse hφ (hwc.mul continuous_const) fun j ↦ by
+    simpa [mul_one] using congrArg (· * (w 1)⁻¹) (hw j 1)
+
+end TauCeti

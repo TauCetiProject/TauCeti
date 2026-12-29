@@ -32,7 +32,9 @@ Accordingly, a coalgebra `C` for this comonad has a coaction `C.tensorCoaction :
 (`CategoryTheory.Comonad.Coalgebra.liftBaseChange_tensorCoaction` and
 `CategoryTheory.Comonad.Coalgebra.baseChange_tensorCoaction_tensorCoaction`), and coalgebra
 morphisms intertwine these coactions
-(`CategoryTheory.Comonad.Coalgebra.tensorCoaction_naturality`).
+(`CategoryTheory.Comonad.Coalgebra.tensorCoaction_naturality`). The comparison coalgebra of an
+`R`-module `M`, on `S ⊗_R M`, has coaction `s ⊗ m ↦ s ⊗ (1 ⊗ m)`
+(`CategoryTheory.Comonad.Coalgebra.tensorCoaction_comparison_obj_tmul`).
 -/
 
 public section
@@ -262,5 +264,25 @@ theorem tensorCoaction_naturality
     extendScalarsAlgebraMapIso_inv_tensorCoaction,
     extendScalarsAlgebraMapIso_inv_tensorCoaction]
   exact congr($f.h n)
+
+/-- The coaction of the comparison coalgebra of an `R`-module `M` sends `s ⊗ m` to
+`s ⊗ (1 ⊗ m)`: it is the extension of scalars of the unit `m ↦ 1 ⊗ m` of the adjunction. -/
+@[simp]
+theorem tensorCoaction_comparison_obj_tmul (M : ModuleCat.{u₁} R) (s : S) (m : M) :
+    tensorCoaction
+        ((Comonad.comparison (ModuleCat.extendRestrictScalarsAdj (algebraMap R S))).obj M)
+        (s ⊗ₜ[R, algebraMap R S] m) =
+      s ⊗ₜ[R] ((1 : S) ⊗ₜ[R, algebraMap R S] m :
+        res ((ModuleCat.extendScalars (algebraMap R S)).obj M)) := by
+  apply (ConcreteCategory.bijective_of_isIso (ModuleCat.extendScalarsAlgebraMapIso (S := S)
+    (res ((ModuleCat.extendScalars (algebraMap R S)).obj M))).inv).1
+  -- The comparison coaction is the extension of scalars of the unit of the adjunction.
+  refine (extendScalarsAlgebraMapIso_inv_tensorCoaction
+    ((Comonad.comparison (ModuleCat.extendRestrictScalarsAdj (algebraMap R S))).obj M)
+    (s ⊗ₜ[R, algebraMap R S] m)).trans ?_
+  rw [Comonad.comparison_obj_a]
+  exact ((ModuleCat.ExtendScalars.map_tmul _ _ s m).trans (congrArg (s ⊗ₜ[R, algebraMap R S] ·)
+    (ModuleCat.extendRestrictScalarsAdj_unit_app_apply _ M m))).trans
+      (ModuleCat.extendScalarsAlgebraMapIso_inv_tmul _ s _).symm
 
 end CategoryTheory.Comonad.Coalgebra

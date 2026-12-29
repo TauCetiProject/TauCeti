@@ -10,6 +10,8 @@ public import Mathlib.MeasureTheory.Group.Defs
 public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 import Mathlib.Logic.Equiv.Fintype
+import Mathlib.MeasureTheory.Group.Action
+import TauCeti.Data.Fin.ValComp
 import TauCeti.MeasureTheory.Measure.RelationalConfiguration
 
 /-!
@@ -25,10 +27,9 @@ set has two presentations.
 * **One invariant law on `ℕ`** (`InfiniteExchangeableRelationalLaw L`): a probability law on the
   relational configurations on `ℕ`, invariant under restriction along every permutation of `ℕ`.
 
-The two presentations agree (`exchangeableRelationalLawEquivInfinite`) when `L` has countably
-many relation symbols of each arity. From an infinite law, the marginals are its windows: the
-restrictions along `Fin.val : Fin k → ℕ`. Conversely, consistent marginals are the windows of a law
-over `ℕ` by Kolmogorov's extension theorem for configurations
+The two presentations agree (`exchangeableRelationalLawEquivInfinite`). From an infinite law, the
+marginals are its windows: the restrictions along `Fin.val : Fin k → ℕ`. Conversely, consistent
+marginals are the windows of a law over `ℕ` by Kolmogorov's extension theorem for configurations
 (`TauCeti.RelationalConfiguration.exists_map_restrict_val_eq`), which is unique because a finite
 measure on configurations over `ℕ` is determined by its windows
 (`measure_ext_of_map_restrict_val`).
@@ -50,6 +51,8 @@ Mathlib's `ErgodicSMul`, is the relational counterpart of the ergodicity of exch
 
 ## Main results
 
+* `TauCeti.Probability.ExchangeableRelationalLaw.instSMulInvariantMeasureLaw` — the marginals of
+  an exchangeable relational law are invariant under relabelling;
 * `TauCeti.Probability.InfiniteExchangeableRelationalLaw.instSMulInvariantMeasureLaw` — an
   exchangeable law on configurations over `ℕ` is invariant under finitary relabelling;
 * `TauCeti.Probability.exchangeableRelationalLawEquivInfinite_law_map_restrict` — the windows of
@@ -120,6 +123,20 @@ theorem ext {μ ν : ExchangeableRelationalLaw L} (h : ∀ k, μ.law k = ν.law 
 
 variable (μ : ExchangeableRelationalLaw L)
 
+/-- The marginals of an exchangeable relational law are invariant under relabelling. -/
+instance instSMulInvariantMeasureLaw (k : ℕ) :
+    SMulInvariantMeasure (Equiv.Perm (Fin k)) (RelationalConfiguration L (Fin k)) (μ.law k) :=
+  ⟨fun σ s hs => by
+    have hsmul : (fun c : RelationalConfiguration L (Fin k) => σ • c) =
+        restrict ⇑σ⁻¹.toEmbedding := funext (perm_smul_def σ)
+    rw [← Measure.map_apply (measurable_const_smul σ) hs, hsmul, μ.consistent]⟩
+
+/-- Relabelling a configuration does not change its mass under a marginal of an exchangeable
+relational law. -/
+theorem law_singleton_restrict {k : ℕ} (σ : Equiv.Perm (Fin k))
+    (c : RelationalConfiguration L (Fin k)) : μ.law k {c.restrict σ} = μ.law k {c} := by
+  rw [← measure_smul (μ.law k) σ⁻¹ {c}, Set.smul_set_singleton, perm_smul_def, inv_inv]
+
 /-! ### Dissociation -/
 
 /-- An exchangeable relational law is **dissociated** when restrictions to disjoint vertex windows
@@ -170,8 +187,6 @@ theorem isDissociated_iff_forall_map_restrict_prod :
 
 /-! ### Extension of the marginals to `ℕ` -/
 
-variable [∀ n, Countable (L.Relations n)]
-
 /-- The marginals are consistent under the inclusions `Fin n → Fin (n + 1)`, so they are the
 windows of a probability law on configurations over `ℕ`. -/
 private theorem exists_map_restrict_val_eq_law :
@@ -196,17 +211,13 @@ restriction of a larger window along an injection of vertices. -/
 private theorem extensionLaw_map_restrict_perm (σ : Equiv.Perm ℕ) :
     μ.extensionLaw.map (restrict ⇑σ) = μ.extensionLaw := by
   refine measure_ext_of_map_restrict_val fun n => ?_
-  obtain ⟨m, hm⟩ := Finset.exists_nat_subset_range (Finset.univ.image fun i : Fin n => σ i)
-  have hlt : ∀ i : Fin n, σ i < m := fun i =>
-    Finset.mem_range.1 (hm (Finset.mem_image_of_mem _ (Finset.mem_univ i)))
-  let f : Fin n ↪ Fin m :=
-    ⟨fun i => ⟨σ i, hlt i⟩, fun i j hij => Fin.ext (σ.injective (Fin.mk.inj_iff.1 hij))⟩
+  obtain ⟨m, f, hf⟩ :=
+    (σ.injective.comp (Fin.val_injective (n := n))).exists_embedding_val_comp_eq
   -- Relabelling by `σ` and taking the window below `n` is the window below `m` read along `f`.
   have hwin : restrict (L := L) (Fin.val : Fin n → ℕ) ∘ restrict ⇑σ =
       restrict ⇑f ∘ restrict Fin.val := by
     funext c
-    rw [Function.comp_apply, Function.comp_apply, ← restrict_comp, ← restrict_comp]
-    rfl
+    rw [Function.comp_apply, Function.comp_apply, ← restrict_comp, ← restrict_comp, hf]
   rw [Measure.map_map (measurable_restrict _) (measurable_restrict _), hwin,
     ← Measure.map_map (measurable_restrict _) (measurable_restrict _),
     μ.extensionLaw_map_restrict, μ.consistent, μ.extensionLaw_map_restrict]
@@ -273,12 +284,9 @@ end InfiniteExchangeableRelationalLaw
 
 /-! ### The two presentations agree -/
 
-variable [∀ n, Countable (L.Relations n)]
-
-/-- **Consistent finite marginals are an exchangeable law on configurations over `ℕ`.** For a
-language with countably many relation symbols of each arity, consistent marginals extend to a unique
-relabelling-invariant law over `ℕ` whose windows are those marginals; conversely the windows of
-such a law are consistent marginals. -/
+/-- **Consistent finite marginals are an exchangeable law on configurations over `ℕ`.** Consistent
+marginals extend to a unique relabelling-invariant law over `ℕ` whose windows are those marginals;
+conversely the windows of such a law are consistent marginals. -/
 def exchangeableRelationalLawEquivInfinite :
     ExchangeableRelationalLaw L ≃ InfiniteExchangeableRelationalLaw L where
   toFun μ := ⟨μ.extensionLaw, inferInstance, μ.extensionLaw_map_restrict_perm⟩

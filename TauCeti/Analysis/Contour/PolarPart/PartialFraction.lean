@@ -11,10 +11,14 @@ import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Topology.DiscreteSubset
 
 /-!
-# Partial fractions for functions with finitely many simple poles
+# Partial fractions for functions with finitely many poles
 
-A function on `ℂ` that is holomorphic away from a finite set `S`, has at most simple poles at the
-points of `S`, and tends to `0` at infinity is the sum of its principal parts:
+A function on `ℂ` that is holomorphic away from a finite set `S`, meromorphic at the points of
+`S`, and tends to `0` at infinity is the sum of its principal parts: off `S`, `f` is the sum over
+`s ∈ S` of its canonical polar parts `meromorphicPolarPartAt`, the Laurent tails
+`∑ k, c s k / (z - s) ^ (k + 1)` (`TauCeti.Contour.eqOn_meromorphicPolarPartTotal`). With poles of
+order at most `N`, the tails can be written with `N` coefficients each. For at most simple poles
+this reads
 
 `f z = ∑ s ∈ S, residue f s / (z - s)` for `z ∉ S`.
 
@@ -39,14 +43,21 @@ characterization identifies it with the Schwarz--Christoffel expression
 * `Finset.differentiableOn_sum_div_sub`, `Finset.tendsto_sum_div_sub_cobounded`
   and `TauCeti.Contour.tendsto_sub_mul_sum_div_sub` -- the sum `z ↦ ∑ s ∈ S, c s / (z - s)` is
   holomorphic off `S`, tends to `0` at infinity and has the limit `c s` of `(z - s) * _` at `s`.
+* `TauCeti.Contour.eqOn_meromorphicPolarPartTotal` -- a function with finitely many poles that
+  tends to `0` at infinity is the sum of its canonical polar parts.
 * `TauCeti.Contour.eqOn_sum_residue_div_sub` -- a function with finitely many at most simple poles
   that tends to `0` at infinity is the sum of its principal parts.
 * `TauCeti.Contour.eqOn_sum_div_sub_of_tendsto` -- the same with prescribed residues, stated
-  through the limits of `(z - s) * f z`.
+  through the limits of `(z - s) * f z`; `TauCeti.Contour.eqOn_sum_div_sub_of_tendsto_of_injective`
+  indexes the poles by an injective family `a i`, and
+  `TauCeti.Contour.tendsto_mul_cobounded_of_eqOn_sum_div_sub` recovers the sum of the
+  coefficients as the limit of `z * f z` at infinity.
 * `TauCeti.Contour.eqOn_sum_div_sub_iff` -- the resulting characterization of the functions
   `z ↦ ∑ s ∈ S, c s / (z - s)` off `S`.
 * `TauCeti.Contour.eq_of_eqOn_sum_div_sub` -- two such sums with the same distinct poles that agree
   on a set accumulating at every pole have the same coefficients.
+* `TauCeti.Contour.exists_eqOn_sum_sum_div_sub_pow` -- with poles of order at most `N`, the same
+  sum written with `N` coefficients at each pole, `∑ k < N, c s k / (z - s) ^ (k + 1)`.
 
 ## References
 
@@ -156,6 +167,39 @@ theorem eq_of_eqOn_sum_div_sub {ι : Type*} [Fintype ι] {a : ι → ℂ}
 
 /-! ### Identification by Liouville's theorem -/
 
+/-- **Partial fractions.** If `f` is holomorphic off a finite set `S`, meromorphic at each point
+of `S` and tends to `0` at infinity, then off `S` it is the sum of its canonical principal parts,
+`f z = ∑ s ∈ S, meromorphicPolarPartAt (hmero s _) z`.
+
+Points of `S` at which `f` is analytic are allowed; their polar parts vanish. -/
+theorem eqOn_meromorphicPolarPartTotal {f : ℂ → ℂ} {S : Finset ℂ}
+    (hf : DifferentiableOn ℂ f (↑S)ᶜ) (hmero : ∀ s ∈ S, MeromorphicAt f s)
+    (hlim : Tendsto f (cobounded ℂ) (𝓝 0)) :
+    EqOn f (meromorphicPolarPartTotal hmero) (↑S)ᶜ := by
+  rw [compl_eq_univ_sdiff] at hf
+  let D := PolarPartDecomposition.ofMeromorphic hf hmero
+  -- The total polar part tends to `0` at infinity.
+  have hP0 : Tendsto (meromorphicPolarPartTotal hmero) (cobounded ℂ) (𝓝 0) := by
+    have h := tendsto_finsetSum S.attach fun s _ => tendsto_finsetSum Finset.univ fun k _ =>
+      ((tendsto_inv₀_cobounded.comp (tendsto_sub_const_cobounded (s : ℂ))).pow
+        ((k : Fin (meromorphicPolarOrderAt f s)).val + 1)).const_mul
+        (meromorphicPolarCoeffAt (hmero s s.property) k)
+    simpa [funext (meromorphicPolarPartTotal_eq_sum hmero), meromorphicPolarPartAt_eq_sum,
+      div_eq_mul_inv, inv_pow] using h
+  -- So the entire analytic remainder tends to `0` at infinity, and vanishes by Liouville.
+  have hD0 : Tendsto D.analyticRemainder (cocompact ℂ) (𝓝 0) := by
+    rw [← Metric.cobounded_eq_cocompact]
+    have h := hlim.sub hP0
+    rw [sub_zero] at h
+    refine h.congr' ?_
+    filter_upwards [isBounded_def.mp S.finite_toSet.isBounded] with z hz
+    exact (PolarPartDecomposition.ofMeromorphic_analyticRemainder hz).symm
+  intro z hz
+  have h := PolarPartDecomposition.ofMeromorphic_analyticRemainder (hf := hf) (hMero := hmero) hz
+  rw [(differentiableOn_univ.mp D.analyticRemainder_differentiableOn).apply_eq_of_tendsto_cocompact
+    z hD0] at h
+  exact sub_eq_zero.1 h.symm
+
 /-- **Partial fractions for simple poles.** If `f` is holomorphic off a finite set `S`, has at
 most a simple pole at each point of `S` and tends to `0` at infinity, then off `S` it is the sum of
 its principal parts, `f z = ∑ s ∈ S, residue f s / (z - s)`.
@@ -166,17 +210,20 @@ theorem eqOn_sum_residue_div_sub {f : ℂ → ℂ} {S : Finset ℂ}
     (horder : ∀ s ∈ S, ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f s)
     (hlim : Tendsto f (cobounded ℂ) (𝓝 0)) :
     EqOn f (fun z => ∑ s ∈ S, residue f s / (z - s)) (↑S)ᶜ := by
-  rw [compl_eq_univ_sdiff] at hf ⊢
-  obtain ⟨g, hg, hfg⟩ := exists_simplePoleDecomposition hf hmero horder
-  -- The entire remainder `g` agrees with `f` minus the principal parts near infinity.
-  have hgf : (fun z => f z - ∑ s ∈ S, residue f s / (z - s)) =ᶠ[cobounded ℂ] g := by
-    filter_upwards [isBounded_def.mp S.finite_toSet.isBounded] with z hz
-    rw [hfg z (by rwa [← compl_eq_univ_sdiff]), add_sub_cancel_right]
-  have hg0 : Tendsto g (cocompact ℂ) (𝓝 0) := by
-    rw [← Metric.cobounded_eq_cocompact]
-    simpa using (hlim.sub (S.tendsto_sum_div_sub_cobounded (residue f))).congr' hgf
   intro z hz
-  rw [hfg z hz, (differentiableOn_univ.mp hg).apply_eq_of_tendsto_cocompact z hg0, zero_add]
+  rw [eqOn_meromorphicPolarPartTotal hf hmero hlim hz, meromorphicPolarPartTotal_eq_sum]
+  dsimp only
+  rw [← Finset.sum_attach S]
+  refine Finset.sum_congr rfl fun s _ => ?_
+  rw [meromorphicPolarPartAt_eq_sum, sum_fin_div_pow_eq_sum_range
+    (meromorphicPolarOrderAt_le_iff (k := 1).2 (horder s s.property)), Finset.sum_range_one,
+    zero_add, pow_one]
+  congr 1
+  rcases Nat.eq_zero_or_pos (meromorphicPolarOrderAt f s) with h0 | hpos
+  · rw [dite_eq_right (by omega), eq_comm]
+    refine residue_eq_zero_of_meromorphicOrderAt_nonneg (hmero s s.property) ?_
+    simpa [h0] using neg_meromorphicPolarOrderAt_le f s
+  · rw [dite_eq_left hpos, meromorphicPolarCoeffAt_zero_eq_residue]
 
 /-- **Partial fractions with prescribed residues.** If `f` is holomorphic off a finite set `S`,
 `(z - s) * f z → c s` as `z → s` for each `s ∈ S`, and `f` tends to `0` at infinity, then
@@ -199,6 +246,36 @@ theorem eqOn_sum_div_sub_of_tendsto {f : ℂ → ℂ} {S : Finset ℂ} {c : ℂ 
   refine Finset.sum_congr rfl fun s hs => ?_
   rw [residue_eq_of_tendsto_sub_mul (hmero s hs) (hpole s hs)]
 
+/-- **Partial fractions with prescribed residues, for an injective family of poles.** If `f` is
+holomorphic off the distinct points `a i`, `(z - a i) * f z → c i` as `z → a i` for each `i`, and
+`f` tends to `0` at infinity, then `f z = ∑ i, c i / (z - a i)` for every `z` off the poles. -/
+theorem eqOn_sum_div_sub_of_tendsto_of_injective {ι : Type*} [Fintype ι] {a : ι → ℂ}
+    (ha : Function.Injective a) {c : ι → ℂ} {f : ℂ → ℂ}
+    (hf : DifferentiableOn ℂ f (range a)ᶜ)
+    (hpole : ∀ i, Tendsto (fun z => (z - a i) * f z) (𝓝[≠] a i) (𝓝 (c i)))
+    (hlim : Tendsto f (cobounded ℂ) (𝓝 0)) :
+    EqOn f (fun z => ∑ i, c i / (z - a i)) (range a)ᶜ := by
+  classical
+  have hS : (↑(Finset.univ.image a) : Set ℂ) = range a := by simp
+  have h := eqOn_sum_div_sub_of_tendsto (S := Finset.univ.image a) (c := Function.extend a c 0)
+    (hS ▸ hf) (fun s hs => by
+      obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hs
+      simpa [ha.extend_apply] using hpole i) hlim
+  intro z hz
+  rw [h (hS ▸ hz)]
+  dsimp only
+  rw [Finset.sum_image fun i _ j _ hij => ha hij]
+  simp [ha.extend_apply]
+
+/-- If `f` agrees off the poles with the partial-fraction sum `z ↦ ∑ i, c i / (z - a i)`, then
+`z * f z` tends to the sum `∑ i, c i` of the coefficients at infinity. -/
+theorem tendsto_mul_cobounded_of_eqOn_sum_div_sub {ι : Type*} [Fintype ι] {a c : ι → ℂ}
+    {f : ℂ → ℂ} (hf : EqOn f (fun z => ∑ i, c i / (z - a i)) (range a)ᶜ) :
+    Tendsto (fun z => z * f z) (cobounded ℂ) (𝓝 (∑ i, c i)) := by
+  refine (tendsto_mul_sum_div_sub_cobounded (S := Finset.univ) a c).congr' ?_
+  filter_upwards [isBounded_def.mp (finite_range a).isBounded] with z hz
+  rw [hf hz]
+
 /-- **Characterization of partial-fraction sums.** Off a finite set `S`, a function `f` agrees
 with `z ↦ ∑ s ∈ S, c s / (z - s)` if and only if it is holomorphic off `S`, satisfies
 `(z - s) * f z → c s` as `z → s` for each `s ∈ S`, and tends to `0` at infinity. -/
@@ -216,6 +293,28 @@ theorem eqOn_sum_div_sub_iff {f : ℂ → ℂ} {S : Finset ℂ} {c : ℂ → ℂ
   · refine (S.tendsto_sum_div_sub_cobounded c).congr' ?_
     filter_upwards [isBounded_def.mp S.finite_toSet.isBounded] with z hz
     exact (h hz).symm
+
+/-- **Partial fractions for poles of bounded order.** If `f` is holomorphic off a finite set `S`,
+has a pole of order at most `N` at each point of `S` (meromorphic order at least `-N`) and tends to
+`0` at infinity, then off `S` it is the sum of its principal parts written with `N` coefficients
+each: `f z = ∑ s ∈ S, ∑ k < N, c s k / (z - s) ^ (k + 1)`. The coefficients are those of
+`TauCeti.Contour.eqOn_meromorphicPolarPartTotal`, padded with zeros. -/
+theorem exists_eqOn_sum_sum_div_sub_pow {f : ℂ → ℂ} {S : Finset ℂ} {N : ℕ}
+    (hf : DifferentiableOn ℂ f (↑S)ᶜ) (hmero : ∀ s ∈ S, MeromorphicAt f s)
+    (horder : ∀ s ∈ S, ((-N : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f s)
+    (hlim : Tendsto f (cobounded ℂ) (𝓝 0)) :
+    ∃ c : ℂ → ℕ → ℂ,
+      EqOn f (fun z => ∑ s ∈ S, ∑ k ∈ Finset.range N, c s k / (z - s) ^ (k + 1)) (↑S)ᶜ := by
+  classical
+  refine ⟨fun s k => if hs : s ∈ S then if hk : k < meromorphicPolarOrderAt f s then
+    meromorphicPolarCoeffAt (hmero s hs) ⟨k, hk⟩ else 0 else 0, fun z hz => ?_⟩
+  rw [eqOn_meromorphicPolarPartTotal hf hmero hlim hz, meromorphicPolarPartTotal_eq_sum]
+  dsimp only
+  rw [← Finset.sum_attach S]
+  refine Finset.sum_congr rfl fun s _ => ?_
+  rw [meromorphicPolarPartAt_eq_sum,
+    sum_fin_div_pow_eq_sum_range (meromorphicPolarOrderAt_le_iff.2 (horder s s.property))]
+  simp only [s.property, ↓reduceDIte]
 
 end TauCeti.Contour
 

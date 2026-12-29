@@ -21,11 +21,16 @@ In equal dimensions, composing with a linear equivalence `F ≃L[ℝ] E` reduces
 itself, and the inverse linear equivalence, being Lipschitz, carries the null image back to `F` by
 `LipschitzOnWith.addHaar_image_eq_zero`. When `F` has larger dimension, the image of `s` is null
 by `DifferentiableOn.addHaar_image_eq_zero_of_finrank_lt_finrank`, whether or not `s` is null.
+
+`DifferentiableOn.hasLusinN` applies this to every null subset of the domain. Only the source
+needs to be finite-dimensional when the target has at least the same finite rank.
 -/
 
 public section
 
 open MeasureTheory Module Set
+
+section
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
@@ -48,3 +53,22 @@ theorem DifferentiableOn.addHaar_image_eq_zero (μ : Measure E) [μ.IsAddHaarMea
     μ ν heq.le hz
   simpa only [image_comp, image_image, ContinuousLinearEquiv.coe_coe,
     ContinuousLinearEquiv.symm_apply_apply, image_id'] using him
+
+end
+
+open TauCeti
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [MeasurableSpace F] {f : E → F} {s : Set E}
+
+variable [BorelSpace E] [BorelSpace F]
+
+/-- A map differentiable on `s` has Lusin's property (N) for additive Haar measures
+if the target has at least the finite rank of the finite-dimensional source. -/
+theorem DifferentiableOn.hasLusinN (hf : DifferentiableOn ℝ f s)
+    (hdim : finrank ℝ E ≤ finrank ℝ F := by rfl)
+    (μ : Measure E := by volume_tac) (ν : Measure F := by volume_tac)
+    [μ.IsAddHaarMeasure] [ν.IsAddHaarMeasure] : HasLusinN f s μ ν :=
+  hasLusinN_of_finiteDimensional_target_imp_hasLusinN hdim fun _ ↦
+    hasLusinN_def.mpr fun _ ht ↦ (hf.mono ht).addHaar_image_eq_zero μ ν hdim

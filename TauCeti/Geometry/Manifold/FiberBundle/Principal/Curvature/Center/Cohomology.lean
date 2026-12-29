@@ -33,7 +33,11 @@ in degree two.
   and the quotient is `H^k(B; 𝔷_P)` (`TauCeti.PrincipalBundle.adCenterCohomology`). Neither space
   refers to a connection; for any connection form `A`, the exact central two-forms are the
   covariant derivatives `d_A a` of central tensorial one-forms
-  (`TauCeti.PrincipalBundle.mem_adCenterExactForms_iff_adCovariantExtDeriv`).
+  (`TauCeti.PrincipalBundle.mem_adCenterExactForms_iff_adCovariantExtDeriv`), the exact central
+  one-forms are the covariant derivatives of the sections with central values
+  (`TauCeti.PrincipalBundle.mem_adCenterExactForms_iff_adCovariantDeriv`), and the closed central
+  one-forms are the central one-forms `b` with `d_A b = 0`
+  (`TauCeti.PrincipalBundle.mem_adCenterClosedForms_one_iff`).
 * **The gauge action.** Pulling back along the automorphism `Φ_u : x ↦ x · u(x)` of a gauge
   transformation `u` preserves both spaces, so it induces a linear automorphism of `H^k(B; 𝔷_P)`
   (`TauCeti.PrincipalBundle.adCenterCohomology.gaugeEquiv`), and these form a right action of
@@ -49,6 +53,12 @@ in degree two.
   fixed by every gauge transformation
   (`TauCeti.PrincipalBundle.adCenterCohomology.gaugeEquiv_adCenterCurvatureClass`), because
   `F^𝔷_(Φ_u^* A) = Φ_u^* F^𝔷_A`, even where the gauge group acts nontrivially on `H²(B; 𝔷_P)`.
+* **The central curvatures form an affine space.** The central curvatures of the connection forms
+  on `P` are exactly the forms `F^𝔷_A + η` with `η` an exact central two-form
+  (`TauCeti.PrincipalBundle.exists_adCenterProjection_adCurvature_eq_add_iff`): the connection form
+  `A + p_𝔷 b` has central curvature `F^𝔷_A + d^𝔷 (p_𝔷 b)`. This is the twisted form of
+  `TauCeti.PrincipalBundle.IsConnectionForm.exists_curvaturePairing_eq_add_iff`, and needs no
+  element of `𝔨` fixed by the adjoint action.
 * **The obstruction to central flatness.** The class vanishes exactly when the bundle carries a
   connection form whose curvature has zero central part
   (`TauCeti.PrincipalBundle.adCenterCurvatureClass_eq_zero_iff`): if `F^𝔷_A = d^𝔷 (p_𝔷 b)`, the
@@ -82,17 +92,24 @@ in degree two.
   connection forms.
 * `TauCeti.PrincipalBundle.adCenterCohomology.gaugeEquiv_adCenterCurvatureClass`: the central
   curvature class is gauge invariant.
+* `TauCeti.PrincipalBundle.exists_adCenterProjection_adCurvature_eq_add_iff`: the central
+  curvatures form the affine space `F^𝔷_A + d^𝔷 Ω¹(B; 𝔷_P)`.
+* `TauCeti.PrincipalBundle.range_adCovariantExtDeriv_le_comap_adCenterExactForms`: every
+  `d_A b` has exact central part.
 * `TauCeti.PrincipalBundle.adCenterCurvatureClass_eq_zero_iff`: the class vanishes exactly when
   some connection has curvature with zero central part.
 * `TauCeti.PrincipalBundle.adCenterCurvatureClass_eq_zero_of_gaugeCurvature_eq_zero`: a flat
   connection forces the class to vanish.
+* `TauCeti.PrincipalBundle.exists_isConnectionForm_gaugeCurvature_eq_zero_iff`: for an abelian Lie
+  algebra, the class vanishes exactly when the bundle carries a flat connection.
 * `TauCeti.PrincipalBundle.adCenterCohomology.descendedPairing_adCenterCurvatureClass`: an
   `Ad`-invariant linear form sends `[F^𝔷_A]` to the de Rham class of `L ∘ F_A`.
 
 ## References
 
-* J. Huebschmann, *Symplectic and Poisson structures of certain moduli spaces I*, Duke Math. J. 80
-  (1995), 737–756, §1.2 (the central part of the curvature and its class).
+* J. Huebschmann, *The singularities of Yang–Mills connections for bundles on a surface. I. The
+  local model*, Math. Z. 220 (1995), 595–609, arXiv:dg-ga/9411006, §1.2 (the central part of the
+  curvature and its class).
 * M. F. Atiyah and R. Bott, *The Yang–Mills equations over Riemann surfaces*, Philos. Trans.
   Roy. Soc. London Ser. A 308 (1983), 523–615, §6 (the central curvature determined by the
   topology of the bundle).
@@ -360,6 +377,49 @@ theorem mem_adCenterExactForms_iff_adCovariantExtDeriv (hA : IsConnectionForm A)
   simp only [mem_adCenterExactForms, Subtype.ext_iff, coe_adCovariantExtDeriv_adCenterProjection,
     coe_adCenterProjection]
 
+/-- **The covariant derivatives `d_A b` have exact central part**, since
+`p_𝔷 (d_A b) = d^𝔷 (p_𝔷 b)`: the image of `d_A` lies in the space of the two-forms with exact
+central part, the direction of the central-curvature level. -/
+theorem range_adCovariantExtDeriv_le_comap_adCenterExactForms (hA : IsConnectionForm A) :
+    LinearMap.range (adCovariantExtDeriv hβ hA) ≤
+      (adCenterExactForms G P IB IG 2).comap (adCenterProjection G P IB IG 2) := by
+  rintro _ ⟨b, rfl⟩
+  rw [Submodule.mem_comap, adCenterProjection_adCovariantExtDeriv,
+    mem_adCenterExactForms_iff_adCovariantExtDeriv hβ hA]
+  exact ⟨b, rfl⟩
+
+omit [IB.Boundaryless] in
+/-- The exact central one-forms are the covariant derivatives `d_A (p_𝔷 ξ)` of the sections of
+`ad P` with central values, for any connection form `A`. -/
+theorem mem_adCenterExactForms_iff_adCovariantDeriv (hA : IsConnectionForm A)
+    {η : adTensorialForms G P IB IG 1} :
+    η ∈ adCenterExactForms G P IB IG 1 ↔
+      ∃ ξ : adTensorialForms G P IB IG 0,
+        adCovariantDeriv hβ hA (adCenterProjection G P IB IG 0 ξ) = η := by
+  simp only [mem_adCenterExactForms, Subtype.ext_iff,
+    coe_adCovariantDeriv_adCenterProjection hβ hA]
+
+/-- The closed central one-forms are the one-forms `b` with `d_A b = 0` and `p_𝔷 b = b`, for any
+connection form `A`. -/
+theorem mem_adCenterClosedForms_one_iff (hA : IsConnectionForm A)
+    {b : adTensorialForms G P IB IG 1} :
+    b ∈ adCenterClosedForms G P IB IG 1 ↔
+      b ∈ LinearMap.ker (adCovariantExtDeriv hβ hA) ∧ adCenterProjection G P IB IG 1 b = b := by
+  rw [mem_adCenterClosedForms, and_comm, LinearMap.mem_ker]
+  refine and_congr_left fun hp ↦ ?_
+  have h := coe_adCovariantExtDeriv_adCenterProjection hβ hA b
+  rw [← coe_adCenterProjection, hp] at h
+  rw [← h, ZeroMemClass.coe_eq_zero]
+
+/-- The central part of a one-form `b` with `d_A b = 0` is a closed central one-form. -/
+theorem adCenterProjection_mem_adCenterClosedForms_one_of_mem_ker
+    (hA : IsConnectionForm A) {b : adTensorialForms G P IB IG 1}
+    (hb : b ∈ LinearMap.ker (adCovariantExtDeriv hβ hA)) :
+    adCenterProjection G P IB IG 1 b ∈ adCenterClosedForms G P IB IG 1 :=
+  (mem_adCenterClosedForms_one_iff hβ hA).2
+    ⟨by rw [LinearMap.mem_ker, ← adCenterProjection_adCovariantExtDeriv, LinearMap.mem_ker.1 hb,
+      map_zero], adCenterProjection_adCenterProjection b⟩
+
 /-- The **central curvature** `F^𝔷_A = p_𝔷 ∘ F_A` of a connection form is a closed central
 two-form. -/
 theorem adCenterProjection_adCurvature_mem_adCenterClosedForms (hA : IsConnectionForm A) :
@@ -394,6 +454,26 @@ theorem adCenterCurvatureClass_eq (hA : IsConnectionForm A) (hA' : IsConnectionF
   rw [adCenterProjection_adCurvature_eq_add hβ hA hA', add_sub_cancel_left,
     coe_adCovariantExtDeriv_adCenterProjection, coe_adCenterProjection]
 
+/-- **The central curvatures form an affine space modelled on the exact central two-forms.** A
+tensorial two-form `η` satisfies `F^𝔷_A' = F^𝔷_A + η` for some connection form `A'` exactly when `η`
+is an exact central two-form. -/
+theorem exists_adCenterProjection_adCurvature_eq_add_iff (hA : IsConnectionForm A)
+    {η : adTensorialForms G P IB IG 2} :
+    (∃ (A' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) (hA' : IsConnectionForm A'),
+        adCenterProjection G P IB IG 2 (adCurvature hβ hA') =
+          adCenterProjection G P IB IG 2 (adCurvature hβ hA) + η) ↔
+      η ∈ adCenterExactForms G P IB IG 2 := by
+  rw [mem_adCenterExactForms_iff_adCovariantExtDeriv hβ hA]
+  constructor
+  · rintro ⟨A', hA', h⟩
+    rw [adCenterProjection_adCurvature_eq_add hβ hA' hA, add_right_inj] at h
+    exact ⟨_, h⟩
+  · rintro ⟨b, rfl⟩
+    refine ⟨A + (adCenterProjection G P IB IG 1 b : SmoothForm _ _ EG 1),
+      hA.add_isAdTensorialForm (mem_adTensorialForms.1 (adCenterProjection G P IB IG 1 b).property),
+      ?_⟩
+    rw [adCenterProjection_adCurvature_add hβ hA, adCenterProjection_adCenterProjection]
+
 /-- **The central curvature class is the obstruction to central flatness**: `[F^𝔷_A] = 0` exactly
 when the bundle carries a connection form `A'` whose curvature has zero central part,
 `F^𝔷_A' = 0`. If `F^𝔷_A = d^𝔷 (p_𝔷 b)`, then `A' = A - p_𝔷 b` is such a connection. -/
@@ -424,6 +504,21 @@ theorem adCenterCurvatureClass_eq_zero_of_gaugeCurvature_eq_zero (hA : IsConnect
   (adCenterCurvatureClass_eq_zero_iff hβ hA).2
     ⟨A', hA', by rw [show adCurvature hβ hA' = 0 from
       Subtype.ext (by rw [coe_adCurvature, hflat, Submodule.coe_zero]), map_zero]⟩
+
+/-- **For an abelian Lie algebra the central curvature class is the obstruction to flatness**: if
+`𝔨` is abelian, for instance for a torus or for `O(2)`, the bundle carries a flat connection form
+exactly when `[F^𝔷_A] = 0`. The whole curvature is then central. -/
+theorem exists_isConnectionForm_gaugeCurvature_eq_zero_iff [IsLieAbelian (GroupLieAlgebra IG G)]
+    (hA : IsConnectionForm A) :
+    (∃ A' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1,
+        IsConnectionForm A' ∧ gaugeCurvature β A' = 0) ↔ adCenterCurvatureClass hβ hA = 0 := by
+  refine ⟨fun ⟨_, hA', h⟩ ↦ adCenterCurvatureClass_eq_zero_of_gaugeCurvature_eq_zero hβ hA hA' h,
+    fun h ↦ ?_⟩
+  obtain ⟨A', hA', h'⟩ := (adCenterCurvatureClass_eq_zero_iff hβ hA).1 h
+  rw [(adCenterProjection_adCurvature_eq_self_iff hβ hA').2 fun _ _ _ ↦
+    (hβ _ _).trans
+      (trivial_lie_zero (GroupLieAlgebra IG G) (GroupLieAlgebra IG G) _ _)] at h'
+  exact ⟨A', hA', by rw [← coe_adCurvature hβ hA', h', Submodule.coe_zero]⟩
 
 namespace adCenterCohomology
 

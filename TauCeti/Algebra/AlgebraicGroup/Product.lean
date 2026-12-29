@@ -39,6 +39,8 @@ instances of pre-composition with the bialgebra morphisms from
   Hopf algebras these are convolution groups, so this is automatically a group isomorphism.
 * `TauCeti.AffineGroup.Product.mapDomain_projectLeft` and `mapDomain_projectRight`: precomposition
   with a tensor-product projection inserts a point into the corresponding product factor.
+* `TauCeti.AffineGroup.Product.pointsMulEquiv_mapDomain_mulBialgHom_comp_map`:
+  evaluation on a product morphism gives the pair of its images.
 * `TauCeti.AffineGroup.Product.pointsMulEquiv_mapValue`: the product-points equivalence is
   natural in the value algebra.
 
@@ -114,6 +116,17 @@ theorem pointsMulEquiv_symm_apply
     pointsMulEquiv.symm p = toConv (Algebra.TensorProduct.productMap p.1.ofConv p.2.ofConv) :=
   (rfl)
 
+variable {H : Type*} [CommSemiring H] [_root_.Bialgebra R H] in
+/-- A point evaluated on the product morphism gives the pair of its two images. -/
+theorem pointsMulEquiv_mapDomain_mulBialgHom_comp_map
+    (f : H₁ →ₐc[R] H) (g : H₂ →ₐc[R] H) (x : WithConv (H →ₐ[R] A)) :
+    pointsMulEquiv (BialgHom.mapDomain
+      ((_root_.Bialgebra.mulBialgHom R H).comp (_root_.Bialgebra.TensorProduct.map f g)) x) =
+      ((BialgHom.mapDomain f).prod (BialgHom.mapDomain g)) x := by
+  rw [pointsMulEquiv_apply, MonoidHom.prod_apply]
+  simp only [← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp,
+    mulBialgHom_comp_map_comp_includeLeft, mulBialgHom_comp_map_comp_includeRight]
+
 /-- Precomposition with the left tensor-product projection inserts a point as the left factor of
 the product, with the identity in the right factor. -/
 @[simp]
@@ -137,6 +150,27 @@ theorem mapDomain_projectRight (g : WithConv (H₂ →ₐ[R] A)) :
   apply Algebra.TensorProduct.ext'
   intro x y
   simp [AlgHom.convOne_apply, Algebra.smul_def]
+
+section
+
+variable {H : Type*} [Semiring H] [_root_.Bialgebra R H] (f : H →ₐc[R] H₁ ⊗[R] H₂)
+  (x : WithConv (H₁ →ₐ[R] A)) (y : WithConv (H₂ →ₐ[R] A))
+
+/-- Restricting a morphism out of a product to the first factor evaluates it at
+the identity in the second factor. -/
+theorem mapDomain_projectLeft_comp :
+    (projectLeft.comp f).mapDomain x = f.mapDomain (pointsMulEquiv.symm (x, 1)) := by
+  rw [BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+  rw [BialgHom.mapDomain_apply _ x, mapDomain_projectLeft]
+
+/-- Restricting a morphism out of a product to the second factor evaluates it at
+the identity in the first factor. -/
+theorem mapDomain_projectRight_comp :
+    (projectRight.comp f).mapDomain y = f.mapDomain (pointsMulEquiv.symm (1, y)) := by
+  rw [BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+  rw [BialgHom.mapDomain_apply _ y, mapDomain_projectRight]
+
+end
 
 variable {B : Type*} [CommSemiring B] [Algebra R B]
 

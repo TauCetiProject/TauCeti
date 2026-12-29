@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
+public import Mathlib.Algebra.Homology.QuasiIso
 public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Basic
 public import TauCeti.AlgebraicTopology.TopologicalSimplex
@@ -42,6 +43,9 @@ sum of the coefficients of a `0`-chain, natural and vanishing on boundaries.
   homology of `singularChains k`.
 * `ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map`: the induced linear map is
   the map of the singular homology functor.
+* `TauCeti.flat_singularChains_X`: the singular chain modules over a commutative ring are flat.
+* `TauCeti.quasiIso_singularChains_map_iff`: a map is a quasi-isomorphism on singular chains
+  exactly when it is an isomorphism on singular homology in every degree.
 * `TauCeti.subsingleton_singularChains_homology_iff_of_isIso`: a homology isomorphism identifies
   the vanishing of the homology of the chains of its source and target.
 * `TauCeti.singularChains_linearMap_ext`, `TauCeti.singularChains_addMonoidHom_ext`: linear maps,
@@ -77,12 +81,27 @@ variable (k : Type u) [Ring k]
 abbrev singularChains : TopCat.{u} ⥤ ChainComplex (ModuleCat.{u} k) ℕ :=
   (singularChainComplexFunctor (ModuleCat.{u} k)).obj (ModuleCat.of k k)
 
+/-- The singular chain modules `Cₙ(X; R)` with coefficients in a commutative ring `R` are flat
+`R`-modules (`SSet.flat_chainComplex_X`). -/
+instance flat_singularChains_X (R : Type u) [CommRing R] (X : TopCat.{u}) (n : ℕ) :
+    Module.Flat R (((singularChains R).obj X).X n) :=
+  SSet.flat_chainComplex_X (TopCat.toSSet.obj X) (ModuleCat.of R R) n
+
 /-- Singular homology with coefficients in `k` is, by definition, the homology of the simplicial
 singular chains `singularChains k`. -/
 theorem singularHomologyFunctor_obj_obj (X : TopCat.{u}) (i : ℕ) :
     ((singularHomologyFunctor (ModuleCat.{u} k) i).obj (ModuleCat.of k k)).obj X =
       ((singularChains k).obj X).homology i :=
   rfl
+
+/-- A map induces a quasi-isomorphism of singular chains with coefficients in `k` exactly when it
+induces an isomorphism on singular homology with coefficients in `k` in every degree. -/
+theorem quasiIso_singularChains_map_iff {X Y : TopCat.{u}} (f : X ⟶ Y) :
+    QuasiIso ((singularChains k).map f) ↔
+      ∀ n, IsIso (((singularHomologyFunctor (ModuleCat.{u} k) n).obj (ModuleCat.of k k)).map f) :=
+  -- As in `singularHomologyFunctor_obj_obj`, singular homology is by definition the homology of
+  -- the singular chains.
+  (quasiIso_iff _).trans (forall_congr' fun n ↦ quasiIsoAt_iff_isIso_homologyMap _ n)
 
 /-- A map inducing an isomorphism on singular homology with coefficients in `k` in degree `i`
 identifies the vanishing of the degree-`i` homology of the chains of its source and target. -/
@@ -225,12 +244,9 @@ theorem chainComplexMap_ι_f_ιChainComplex {X : TopCat.{u}} (A : (TopCat.toSSet
 theorem singularChains_d_simplexChain {X : TopCat.{u}} {n : ℕ}
     (σ : (TopCat.toSSet.obj X) _⦋n + 1⦌) (a : k) :
     ((singularChains k).obj X).d (n + 1) n (simplexChain σ a) =
-      ∑ i : Fin (n + 2), ((-1 : ℤ) ^ (i : ℕ)) • simplexChain ((TopCat.toSSet.obj X).δ i σ) a := by
-  have h := congrArg (fun g ↦ g.hom a)
-    (SSet.ιChainComplex_d (R := ModuleCat.of k k) (TopCat.toSSet.obj X) (n := n) σ)
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_sum, ModuleCat.hom_zsmul,
-    LinearMap.sum_apply, LinearMap.smul_apply] at h
-  exact h
+      ∑ i : Fin (n + 2), ((-1 : ℤ) ^ (i : ℕ)) • simplexChain ((TopCat.toSSet.obj X).δ i σ) a :=
+  -- `simplexChain` is by definition `ιChainComplex` of the singular simplicial set.
+  SSet.ιChainComplex_d_apply _ (ModuleCat.of k k) σ a
 
 /-- The augmentation of the simplicial singular chains vanishes on boundaries. -/
 @[simp]
@@ -321,6 +337,17 @@ theorem singularHomologyMap_eq_singularHomologyFunctor_map {Y Z : Type u} [Topol
       (((singularHomologyFunctor (ModuleCat.{u} k) n).obj (ModuleCat.of k k)).map
         (TopCat.ofHom g)).hom :=
   rfl
+
+variable {k n} in
+/-- The map induced on singular homology by a continuous map `g` is bijective exactly when the
+singular homology functor sends `g` to an isomorphism. -/
+theorem bijective_singularHomologyMap_iff {Y Z : Type u} [TopologicalSpace Y]
+    [TopologicalSpace Z] (g : C(Y, Z)) :
+    Function.Bijective (singularHomologyMap k n g) ↔
+      IsIso (((singularHomologyFunctor (ModuleCat.{u} k) n).obj (ModuleCat.of k k)).map
+        (TopCat.ofHom g)) := by
+  rw [singularHomologyMap_eq_singularHomologyFunctor_map]
+  exact (ConcreteCategory.isIso_iff_bijective _).symm
 
 variable {k n} in
 /-- The map induced on singular homology by a continuous map is the map induced on the homology of

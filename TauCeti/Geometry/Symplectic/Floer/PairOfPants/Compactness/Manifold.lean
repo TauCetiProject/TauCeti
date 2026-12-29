@@ -214,11 +214,11 @@ namespace SmoothTwoForm.IsNondegenerate
 open Floer
 
 variable [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [FiniteDimensional ℝ E]
-  [IsManifold I ⊤ M] {ω : SmoothTwoForm I M} {ω₀ : SymplecticForm V}
+  [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M} {ω₀ : SymplecticForm V}
   {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
   {J' : ℝ × ℝ → V → AlmostComplexStructure V}
 
-omit ω [IsManifold I ⊤ M] in
+omit ω [IsManifold I (⊤ : ℕ∞) M] in
 /-- **The Hamiltonian vector fields of the perturbation are `C²` in every chart.** For period-one
 `C³` Hamiltonians `H_q`, the Hamiltonian vector field of each component `z ↦ K_z(w)` of the
 pair-of-pants perturbation, read in the real coordinates of `S = ℂ ∖ {0, 1}` and in the chart of
@@ -444,7 +444,8 @@ theorem contMDiffOn_and_isComplexLinearMap_and_integral_le_comp_positiveEndChart
       ((hu.contMDiffAt (hU.mem_nhds (hS z hz))).mdifferentiableAt (by norm_num)) h
   -- The energy of `v` over `Ω` is at most the energy of `u` over `U`.
   have hlin := (setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_le_of_isOpen q hKH hH hHd
-    hU (hu.mdifferentiableOn (by norm_num)) (le_max_left T₀ 0) hUq R hΩ.measurableSet hΩT).trans hE
+    hU (hu.mdifferentiableOn (by norm_num)) (le_max_left T₀ 0) hUq R hΩ.measurableSet
+    fun z hz ↦ prod_mono subset_rfl Ioo_subset_Ico_self (hΩT z hz)).trans hE
   -- The Hamiltonian vector fields of `0` and of `H'_q(t)` are continuous, so the energy bound
   -- over `Ω` is one for the Bochner integral.
   have hX {F : ℝ × ℝ → M → ℝ} (hF : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 2 (uncurry F)) :
@@ -688,7 +689,8 @@ theorem contMDiff_and_isComplexLinearMap_and_integral_le_comp_positiveEndChart
   have hΩ : IsOpen (Ioi a ×ˢ Ioo (0 : ℝ) 1) := isOpen_Ioi.prod isOpen_Ioo
   have hlin := (setLIntegral_floerEnergyDensity_comp_positiveEndChart_le_of_subset_of_isOpen q
     hKH hH hHd hU (hu.mdifferentiableOn (by norm_num)) le_rfl (fun ζ _ ↦ hUq ζ)
-    hΩ.measurableSet (t₀ := 0) (by rw [zero_add])).trans hE
+    hΩ.measurableSet (t₀ := 0)
+    (by rw [zero_add]; exact prod_mono subset_rfl Ioo_subset_Ico_self)).trans hE
   have hnn (z : ℝ × ℝ) (hz : z ∈ Ioi a ×ˢ Ioo (0 : ℝ) 1) :=
     floerEnergyDensity_nonneg (u := v) hω (hJt _ _) (hvfl z hz.1.le)
   -- The vector fields of the data `0` and `H'_q(t) dt` are continuous.

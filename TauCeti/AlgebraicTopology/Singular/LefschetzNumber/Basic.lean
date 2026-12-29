@@ -59,10 +59,13 @@ actions of `f` on homology:
 (`ContinuousMap.lefschetzZeta_eq_prod_odd_mul_inv`, and without inverses
 `ContinuousMap.lefschetzZeta_mul_prod_even_eq_prod_odd`). The finite set of degrees in this product
 is any set outside which the homology vanishes. This is the trace–determinant formula
-`LinearMap.subst_exp_eq_prod_odd_mul_inv`, applied to the graded action of `f` on homology. When
+`Finset.subst_exp_eq_prod_odd_mul_inv`, applied to the graded action of `f` on homology. When
 every iterate of `f` has only nondegenerate fixed points, the Lefschetz fixed point theorem
 identifies `L(fⁿ)` with the signed count of the fixed points of `fⁿ`, and `ζ_f` becomes the
-dynamical zeta function of `f`; that theorem is not proved here.
+dynamical zeta function of `f`: on a compact manifold this is
+`TauCeti.intCast_finsum_sign_det_id_sub_fixedPointDerivative_eq_lefschetzNumber`, and on a compact
+Euclidean neighbourhood retract `ζ_f` is the fixed-point index zeta function
+(`ContinuousMap.fixedPointIndexZeta_eq_lefschetzZeta`).
 
 ## Main definitions
 
@@ -273,7 +276,7 @@ theorem lefschetzZeta_mul_prod_even_eq_prod_odd [Algebra ℚ k]
     f.lefschetzZeta k * ∏ i ∈ s with Even i, ((singularHomologyMap k i f).charpoly.reverse : k⟦X⟧) =
       ∏ i ∈ s with Odd i, ((singularHomologyMap k i f).charpoly.reverse : k⟦X⟧) := by
   rw [lefschetzZeta_eq_subst hs]
-  exact LinearMap.subst_exp_mul_prod_even_eq_prod_odd s fun i ↦ singularHomologyMap k i f
+  exact s.subst_exp_mul_prod_even_eq_prod_odd _root_.id fun i ↦ singularHomologyMap k i f
 
 /-- **The determinant formula for the Lefschetz zeta function.** Let `X` have finite-dimensional
 singular homology over a field `k` of characteristic zero, vanishing outside a finite set `s` of
@@ -292,7 +295,7 @@ theorem lefschetzZeta_eq_prod_odd_mul_inv [Algebra ℚ k]
       (∏ i ∈ s with Odd i, ((singularHomologyMap k i f).charpoly.reverse : k⟦X⟧)) *
         (∏ i ∈ s with Even i, ((singularHomologyMap k i f).charpoly.reverse : k⟦X⟧))⁻¹ := by
   rw [lefschetzZeta_eq_subst hs]
-  exact LinearMap.subst_exp_eq_prod_odd_mul_inv s fun i ↦ singularHomologyMap k i f
+  exact s.subst_exp_eq_prod_odd_mul_inv _root_.id fun i ↦ singularHomologyMap k i f
 
 /-- The Lefschetz zeta function of a self-map of a contractible space is `(1 - t)⁻¹`: every iterate
 has Lefschetz number one, so `ζ_f = exp (∑ₙ tⁿ / n)`. -/

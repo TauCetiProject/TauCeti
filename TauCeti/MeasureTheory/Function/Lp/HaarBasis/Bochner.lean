@@ -121,6 +121,62 @@ theorem haarCoeff_eq_integral {n : ℕ} (hf : IntegrableOn f (dyadicCell n)) (hn
   simp only [setAverage_eq, hleft, hright, inv_div, smul_sub, smul_smul]
   congr 1 <;> module
 
+section
+
+variable [CompleteSpace E] {m n : ℕ}
+
+/-- The cancellative Haar coefficient of a vector on cell `m` vanishes for `m < 2 * n`.
+Otherwise, the value of `haarFun n` at any point of the cell determines the sign,
+with value zero for disjoint support. -/
+theorem haarCoeff_indicator_dyadicCell (hn : 0 < n) {x : I} (hx : x ∈ dyadicCell m) (z : E) :
+    haarCoeff ((dyadicCell m).indicator fun _ ↦ z) n =
+      if m < 2 * n then 0 else
+        (volume.real (dyadicCell m) / volume.real (dyadicCell n)) • (haarFun n x • z) := by
+  have hi := (integrable_const (μ := volume) z).indicator (measurableSet_dyadicCell m)
+  rw [haarCoeff_eq_integral hi.integrableOn hn, ← Set.indicator_smul,
+    integral_indicator (measurableSet_dyadicCell m), integral_smul_const]
+  split_ifs with h
+  · rw [setIntegral_haarFun_eq_zero hn le_rfl (measurableSet_dyadicFiltration_dyadicCell h),
+      zero_smul, smul_zero]
+  · have he : Set.EqOn (haarFun n) (fun _ ↦ haarFun n x) (dyadicCell m) :=
+      fun _ hy ↦ haarFun_eq_of_mem_dyadicCell (by omega) hy hx
+    rw [setIntegral_congr_fun (measurableSet_dyadicCell m) he, setIntegral_const]
+    simp only [smul_eq_mul, div_eq_inv_mul, smul_smul, mul_assoc]
+
+/-- At the parent of either child the coefficient is half the vector, with positive
+sign for the left child and negative sign for the right child. -/
+@[simp]
+theorem haarCoeff_indicator_dyadicCell_two_mul_add (hn : 0 < n) {e : ℕ} (he : e < 2) (z : E) :
+    haarCoeff ((dyadicCell (2 * n + e)).indicator fun _ ↦ z) n =
+      (-1 : ℝ) ^ e • ((2⁻¹ : ℝ) • z) := by
+  obtain ⟨x, hx⟩ := nonempty_of_measure_ne_zero
+    (volume_dyadicCell_ne_zero (show 0 < 2 * n + e by omega))
+  have hs : haarFun n x = (-1 : ℝ) ^ e := by
+    rcases (by omega : e = 0 ∨ e = 1) with rfl | rfl
+    · simpa using haarFun_eq_one hn hx
+    · simpa using haarFun_eq_neg_one hn hx
+  have hv : volume.real (dyadicCell n) ≠ 0 := by
+    rw [volume_real_dyadicCell hn]
+    positivity
+  rw [haarCoeff_indicator_dyadicCell hn hx, ite_eq_right (by omega), hs,
+    volume_real_dyadicCell_two_mul_add hn he, div_div_cancel_left₀ hv, smul_comm]
+
+/-- A nonzero dyadic indicator has a nonzero coefficient at its parent, or at the
+mean for the whole interval. Later coefficients vanish by `haarCoeff_indicator_dyadicCell`. -/
+theorem haarCoeff_indicator_dyadicCell_div_two_ne_zero (hm : 0 < m) {z : E} (hz : z ≠ 0) :
+    haarCoeff ((dyadicCell m).indicator fun _ ↦ z) (m / 2) ≠ 0 := by
+  by_cases h : m = 1
+  · subst m
+    simpa [dyadicCell_one] using hz
+  have he : m = 2 * (m / 2) + m % 2 := by omega
+  have hc := haarCoeff_indicator_dyadicCell_two_mul_add (n := m / 2) (e := m % 2)
+    (by omega) (by omega) z
+  rw [← he] at hc
+  rw [hc]
+  exact smul_ne_zero (pow_ne_zero _ (by norm_num)) (smul_ne_zero (by norm_num) hz)
+
+end
+
 /-- The Haar coefficient maps separate the components of a vector-valued Haar expansion. -/
 @[simp]
 theorem haarCoeff_haarFun_smul [CompleteSpace E] (n m : ℕ) (z : E) :
@@ -141,6 +197,16 @@ theorem haarCoeff_haarFun_smul [CompleteSpace E] (n m : ℕ) (z : E) :
       · exact ENNReal.toReal_ne_zero.mpr ⟨volume_dyadicCell_ne_zero hn, measure_ne_top _ _⟩
     · rw [integral_haarFun_mul_of_ne hnm]
       simp [hnm]
+
+/-- A finite Haar polynomial has the prescribed coefficients on its index set and zero
+coefficients elsewhere. -/
+@[simp]
+theorem haarCoeff_finsetSum_haarFun_smul [CompleteSpace E]
+    (s : Finset ℕ) (v : ℕ → E) (k : ℕ) :
+    haarCoeff (fun x ↦ ∑ j ∈ s, haarFun j x • v j) k = if k ∈ s then v k else 0 := by
+  rw [haarCoeff_sum s _ (fun j _ ↦
+    ((memLp_haarFun 1 j).integrable le_rfl).smul_const _)]
+  simp only [haarCoeff_haarFun_smul, Finset.sum_ite_eq]
 
 /-- On each point, adding the next Haar component refines one dyadic average. -/
 private theorem average_dyadicAtom_succ {N : ℕ} (hf : IntegrableOn f (dyadicCell N))

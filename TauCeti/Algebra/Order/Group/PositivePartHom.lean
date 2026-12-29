@@ -48,6 +48,12 @@ variable {E : Type*} [AddCommGroup E] [Lattice E] [IsOrderedAddMonoid E]
 def posPartSupOn (φ : E →+ ℝ) (I : AddSubmonoid E) (x : E) : ℝ :=
   sSup (φ '' {y | 0 ≤ y ∧ y ≤ x ∧ y ∈ I})
 
+omit [IsOrderedAddMonoid E] in
+/-- On the full submonoid, the positive-part supremum ranges over the interval `Icc 0 x`. -/
+theorem posPartSupOn_top_eq_sSup_image_Icc (φ : E →+ ℝ) (x : E) :
+    posPartSupOn φ ⊤ x = sSup (φ '' Icc 0 x) := by
+  simp only [posPartSupOn, AddSubmonoid.mem_top, and_true, Set.Icc]
+
 section Supremum
 
 variable {φ : E →+ ℝ} {I : AddSubmonoid E}

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Computability.Hierarchy.Basic
 public import TauCeti.Computability.Jump.Basic
+public import TauCeti.Computability.SingleOracle.Trace
 import TauCeti.Computability.SingleOracle.Combinators
 import TauCeti.Computability.SingleOracle.Domain
 import TauCeti.Computability.SingleOracle.Relative
@@ -22,8 +23,9 @@ oracle is essential to computing bounded simulation.
 
 This gives the ordinary characterization by `REPred` at the empty oracle, the index and
 partial-range presentations (`TauCeti.ArithmeticalHierarchy.isSigma_one_iff_exists_code`,
-`TauCeti.ArithmeticalHierarchy.isSigma_one_iff_exists_recursiveIn_ran`), closure of relative
-`Σ⁰₁` sets under partial preimages (`RecursiveIn.isSigma_one_mem_preimage`), ranges
+`TauCeti.ArithmeticalHierarchy.isSigma_one_iff_exists_recursiveIn_ran`), the arithmetic-trace
+presentation (`TauCeti.ArithmeticalHierarchy.isSigma_one_iff_exists_validTrace`), closure of
+relative `Σ⁰₁` sets under partial preimages (`RecursiveIn.isSigma_one_mem_preimage`), ranges
 (`RecursiveIn.isSigma_one_mem_ran`, `ComputableIn.isSigma_one_mem_range`), and partial and total
 images (`RecursiveIn.isSigma_one_mem_image`, `ComputableIn.isSigma_one_mem_image`), and one-one
 and many-one completeness of the relative jump `Z'` and its complement `(Z')ᶜ` for `Σ⁰₁` and
@@ -136,6 +138,22 @@ theorem isSigma_one_iff_exists_code : IsSigma Z 1 p ↔
   · rintro ⟨c, heq⟩
     exact ((isSigma_one_dom_eval c).preimage Primrec.encode.computableIn).of_eq
       fun x => (heq x).symm
+
+/-- **Arithmetic trace characterization of `Σ⁰₁` predicates.** A predicate on a primitive-codable
+type is `Σ⁰₁` relative to `Z` if and only if some program number admits a valid arithmetic
+computation trace relative to `Z.oracle` on encoded inputs precisely where the predicate holds. -/
+theorem isSigma_one_iff_exists_validTrace :
+    IsSigma Z 1 p ↔ ∃ e : ℕ, ∀ x, p x ↔
+      ∃ (l : ℕ) (τ : Fin (l + 1) → Code.TraceEntry),
+        Code.ValidTrace Z.oracle τ ∧
+          (τ (Fin.last l)).code = e ∧ (τ (Fin.last l)).input = encode x := by
+  rw [isSigma_one_iff_exists_code]
+  constructor
+  · rintro ⟨c, hc⟩
+    exact ⟨encode c, fun x => (hc x).trans Code.dom_eval_iff_exists_validTrace_last⟩
+  · rintro ⟨e, he⟩
+    refine ⟨Denumerable.ofNat Code e, fun x => (he x).trans ?_⟩
+    rw [Code.dom_eval_iff_exists_validTrace_last, Denumerable.encode_ofNat]
 
 /-- The preimage of a relative Σ⁰₁ set under a partial function recursive in `Z` is Σ⁰₁ relative
 to `Z`. -/

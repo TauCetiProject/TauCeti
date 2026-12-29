@@ -10,6 +10,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.MeasureTheory.Integral.OddSymmetric
 public import TauCeti.Analysis.Normed.Lp.PiLp.Sign
 public import Mathlib.Probability.Distributions.Gaussian.Real
+public import Mathlib.Probability.HasLaw
 import TauCeti.MeasureTheory.Measure.Interval
 
 /-!
@@ -25,6 +26,11 @@ spaces (`TauCeti.Probability.map_linearIsometryEquiv_map_smul_stdGaussian`), cen
 Gaussian laws assign equal mass to opposite half-lines (giving positive-variance half-line mass
 `2⁻¹`), and centered real Gaussian laws and their independent products are invariant under
 multiplication by deterministic scalars of unit modulus.
+For a centered Gaussian measure `μ` and `|a| ≤ 1`, the vector `a X + √(1 - a²) Y` again has law
+`μ` for independent `X` and `Y` with law `μ`
+(`ProbabilityTheory.IsGaussian.map_smul_add_sqrt_smul_eq_self`), since it is the first coordinate
+of a rotation of `(X, Y)`; with `a = e^{-t}` this is the invariance of a centered Gaussian law under
+the Ornstein–Uhlenbeck (Mehler) transition.
 In particular, the standard Gaussian measure of a set and integrals against it are invariant under
 linear isometry equivalences (`LinearIsometryEquiv.stdGaussian_image`,
 `LinearIsometryEquiv.integral_comp_stdGaussian`), such as the
@@ -78,6 +84,36 @@ theorem integral_comp_sub_eq_zero_of_odd (μ : Measure E) [IsGaussian μ]
         (integral_map_equiv (μ := μ) (MeasurableEquiv.addRight (-μ[id])) f).symm
     _ = 0 := integral_eq_zero_of_odd (Filter.Eventually.of_forall hf)
 
+section Mehler
+
+variable {μ : Measure E} [IsGaussian μ]
+
+/-- **Mehler's interpolation.** For a centred Gaussian measure `μ`, `|a| ≤ 1` and independent
+vectors `X` and `Y` with law `μ`, the vector `a X + √(1 - a²) Y` again has law `μ`. This is the
+first coordinate of the rotation of angle `arccos a`, under which `μ.prod μ` is invariant
+(`ProbabilityTheory.IsGaussian.map_rotation_eq_self`). -/
+theorem map_smul_add_sqrt_smul_eq_self (hμ : μ[id] = 0) {a : ℝ} (ha : |a| ≤ 1) :
+    (μ.prod μ).map (fun q ↦ a • q.1 + √(1 - a ^ 2) • q.2) = μ := by
+  have hf : (fun q : E × E ↦ a • q.1 + √(1 - a ^ 2) • q.2) =
+      Prod.fst ∘ ContinuousLinearMap.rotation (Real.arccos a) := by
+    funext q
+    simp only [Function.comp_apply, ContinuousLinearMap.rotation_apply,
+      Real.cos_arccos (abs_le.1 ha).1 (abs_le.1 ha).2, Real.sin_arccos]
+  rw [hf, ← Measure.map_map measurable_fst (ContinuousLinearMap.rotation _).continuous.measurable,
+    map_rotation_eq_self hμ, Measure.map_fst_prod, measure_univ, one_smul]
+
+/-- The integral form of `ProbabilityTheory.IsGaussian.map_smul_add_sqrt_smul_eq_self`:
+`E f(a X + √(1 - a²) Y) = E f(X)` for `|a| ≤ 1` and independent vectors `X` and `Y` with the same
+centred Gaussian law `μ`. -/
+theorem integral_comp_smul_add_sqrt_smul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (hμ : μ[id] = 0) {a : ℝ} (ha : |a| ≤ 1) {f : E → F} (hf : AEStronglyMeasurable f μ) :
+    ∫ q, f (a • q.1 + √(1 - a ^ 2) • q.2) ∂μ.prod μ = ∫ x, f x ∂μ := by
+  have h := map_smul_add_sqrt_smul_eq_self hμ ha
+  rw [← h] at hf
+  rw [← integral_map (by fun_prop) hf, h]
+
+end Mehler
+
 end ProbabilityTheory.IsGaussian
 
 namespace TauCeti.Probability
@@ -112,6 +148,23 @@ instance isNegInvariant_gaussianReal_zero (v : ℝ≥0) : (gaussianReal 0 v).IsN
     gaussianReal 0 v (Iic 0) = 2⁻¹ :=
   have := nullSingletonClass_gaussianReal (μ := 0) hv
   (gaussianReal 0 v).measure_Iic_zero_eq_inv_two (measure_singleton 0)
+
+/-- A nondegenerate centered real Gaussian variable is positive with probability neither zero nor
+one, so the indicator of this event is not almost surely constant. -/
+theorem _root_.ProbabilityTheory.HasLaw.not_ae_eq_const_indicator_pos {Ω : Type*}
+    {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : Ω → ℝ} {v : ℝ≥0}
+    (hX : HasLaw X (gaussianReal 0 v) P) (hv : v ≠ 0) (c : ℝ) :
+    ¬ ({ω | 0 < X ω}.indicator 1 : Ω → ℝ) =ᵐ[P] fun _ ↦ c := fun h ↦ by
+  have h₂ : (2⁻¹ : ℝ≥0∞) ≠ 0 := by simp
+  by_cases hc : c = 0
+  · refine h₂ ((gaussianReal_zero_Ioi_zero hv).symm.trans ?_)
+    rw [← hX.map_eq, Measure.map_apply_of_aemeasurable hX.aemeasurable measurableSet_Ioi]
+    exact measure_eq_zero_iff_ae_notMem.2 <| h.mono fun ω hω (hlt : 0 < X ω) ↦ by
+      simp [hlt, hc] at hω
+  · refine h₂ ((gaussianReal_zero_Iio_zero hv).symm.trans ?_)
+    rw [← hX.map_eq, Measure.map_apply_of_aemeasurable hX.aemeasurable measurableSet_Iio]
+    refine measure_eq_zero_iff_ae_notMem.2 <| h.mono fun ω hω (hlt : X ω < 0) ↦ hc ?_
+    simpa [hlt.not_gt] using hω.symm
 
 /-- The standard Gaussian product law is invariant under reflection across a line. -/
 theorem measurePreserving_reflection_gaussianReal (θ : ℝ) :

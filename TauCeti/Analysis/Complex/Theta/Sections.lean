@@ -31,6 +31,8 @@ pulled back to the universal cover `ℂ`, of the degree-`k` theta line on the co
 * `TauCeti.thetaSections_add_intCast_left`, `TauCeti.thetaSections_add_intCast_right`,
   `TauCeti.thetaSections_add_intCast`, and `TauCeti.mul_mem_thetaSections`: integer characteristic
   invariance and level-additive multiplication of theta sections.
+* `TauCeti.prod_comp_add_mem_thetaSections`: a finite product of translated theta sections is a
+  theta section when the translations, weighted by the levels, add up to zero.
 
 ## References
 
@@ -134,5 +136,29 @@ theorem mul_mem_thetaSections {k₁ k₂ : ℕ} {τ : ℂ} {α₁ β₁ α₂ β
       k₂ α₂ β₂ 0 1 z
     simp only [thetaFactor_zero_one, Int.cast_add, Int.cast_natCast, Nat.cast_add] at hmul ⊢
     rw [mul_mul_mul_comm, hmul]
+
+/-- **Product rule.** Let `fᵢ`, `i ∈ S`, be theta sections of levels `kᵢ` and characteristics
+`(αᵢ, βᵢ)`, and let the translations `cᵢ` satisfy `∑ kᵢ cᵢ = 0`. Then `z ↦ ∏ᵢ fᵢ (z + cᵢ)` is a
+theta section of level `∑ kᵢ` and characteristics `(∑ αᵢ, ∑ βᵢ)`. -/
+theorem prod_comp_add_mem_thetaSections {ι : Type*} {S : Finset ι} {k : ι → ℕ} {τ : ℂ}
+    {α β : ι → ℝ} {c : ι → ℂ} {f : ι → ℂ → ℂ}
+    (hf : ∀ i ∈ S, f i ∈ thetaSections (k i) τ (α i) (β i)) (hc : ∑ i ∈ S, k i * c i = 0) :
+    (fun z ↦ ∏ i ∈ S, f i (z + c i)) ∈
+      thetaSections (∑ i ∈ S, k i) τ (∑ i ∈ S, α i) (∑ i ∈ S, β i) := by
+  simp only [mem_thetaSections_iff] at hf
+  refine mem_thetaSections_iff.2 ⟨?_, fun z ↦ ?_, fun z ↦ ?_⟩
+  · exact Differentiable.fun_finsetProd fun i hi ↦
+      (hf i hi).1.comp (differentiable_id.add_const (c i))
+  · rw [Finset.prod_congr rfl fun i hi ↦ by rw [add_right_comm, (hf i hi).2.1],
+      Finset.prod_mul_distrib, ← Complex.exp_sum, ← Finset.mul_sum, ofReal_sum]
+  · rw [Finset.prod_congr rfl fun i hi ↦ by rw [add_right_comm, (hf i hi).2.2],
+      Finset.prod_mul_distrib, ← Complex.exp_sum]
+    congr 2
+    have h : ∑ i ∈ S, 2 * π * I * k i * (z + c i) =
+        2 * π * I * (∑ i ∈ S, (k i : ℂ)) * z + 2 * π * I * ∑ i ∈ S, k i * c i := by
+      simp only [Finset.mul_sum, Finset.sum_mul, ← Finset.sum_add_distrib]
+      exact Finset.sum_congr rfl fun i _ ↦ by ring
+    rw [Finset.sum_sub_distrib, Finset.sum_sub_distrib, h, hc, ofReal_sum, Nat.cast_sum]
+    simp only [Finset.mul_sum, Finset.sum_mul, mul_zero, add_zero]
 
 end TauCeti

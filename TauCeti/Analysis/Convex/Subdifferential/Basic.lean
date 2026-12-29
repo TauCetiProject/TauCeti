@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Convex.Conjugate
+public import TauCeti.Analysis.Convex.Conjugate.Basic
+public import TauCeti.Analysis.Convex.MonotoneSet
 public import Mathlib.Analysis.Asymptotics.Defs
+import TauCeti.Analysis.Convex.Function.Basic
 
 /-!
 # The subdifferential and conjugate-subgradient reciprocity
@@ -18,8 +20,8 @@ set of subgradients is the *subdifferential* `∂f(x)`. It is empty wherever `f`
 
 The subdifferential is characterised by equality in the Fenchel–Young inequality: `y ∈ ∂f(x)`
 exactly when `f x + f⋆ y = ⟪x, y⟫`, where `f⋆` is the Legendre–Fenchel conjugate of
-`TauCeti.Analysis.Convex.Conjugate`. Equivalently, `x` maximises `x' ↦ ⟪x', y⟫ - f x'`. Since the
-equality is symmetric in `(f, x)` and `(f⋆, y)` up to the biconjugate, it gives the
+`TauCeti.Analysis.Convex.Conjugate.Basic`. Equivalently, `x` maximises `x' ↦ ⟪x', y⟫ - f x'`.
+Since the equality is symmetric in `(f, x)` and `(f⋆, y)` up to the biconjugate, it gives the
 *conjugate-subgradient reciprocity*: `y ∈ ∂f(x)` implies `x ∈ ∂f⋆(y)` (for the transposed
 pairing), and the converse holds at every point where `f⋆⋆ x = f x`, which is in particular the
 case whenever `∂f(x)` is nonempty. Almost nothing here needs `f` convex: the subdifferential of
@@ -48,15 +50,25 @@ convex.
   `TauCeti.mem_subdifferential_iff_forall_toReal_add_le` is the same statement between real
   representatives for an `f` that is never `⊥`, whose forward direction is
   `TauCeti.toReal_add_le_toReal_of_mem_subdifferential`;
+* `TauCeti.subdifferential_subset_subdifferential_of_le` — if `g ≤ f` and the two functions agree
+  at `x`, then `∂g(x) ⊆ ∂f(x)`;
+* `TauCeti.subdifferential_coe_const_mul` — `∂(c * g)(x) = c • ∂g(x)` for `c > 0` and a real
+  function `g`, for every pairing;
 * `TauCeti.mem_subdifferential_ite_iff` — for a real function extended by `⊤` off `Ω`, a
   subgradient at a point of `Ω` is a `y` satisfying the subgradient inequality on `Ω`;
+* `TauCeti.add_mem_subdifferential_of_forall_apply_sub_nonpos` — adding an outer normal of the
+  effective domain at `x` to a subgradient at `x` gives a subgradient at `x`;
 * `TauCeti.mem_subdifferential_add_affine_iff` and `TauCeti.subgradientImage_add_affine` —
   adding the affine function `z ↦ B z q + c` translates subdifferentials and subgradient images
-  by `q`, and `TauCeti.convex_epigraph_add_affine_iff` — it preserves convexity of the real
-  epigraph;
-* `TauCeti.apply_le_apply_of_mem_subdifferential` — the subdifferential is monotone;
+  by `q`, `TauCeti.subdifferential_add_const` — adding a real constant does not change the
+  subdifferential, and `TauCeti.convex_epigraph_add_affine_iff` — adding an affine function
+  preserves convexity of the real epigraph;
+* `TauCeti.apply_le_apply_of_mem_subdifferential` — the subdifferential is monotone, and
+  `TauCeti.isMonotoneSet_subdifferential` — its graph is a monotone set;
 * `StrictConvexOn.eq_of_mem_subdifferential` — a strictly convex function has disjoint
   subdifferentials at distinct points;
+* `TauCeti.mem_subdifferential_iff_of_forall_smul` — a subgradient at `x` of a positively
+  homogeneous function `f` is a `y` with `B · y ≤ f` and equality at `x`;
 * `TauCeti.convex_subdifferential` and `TauCeti.isClosed_subdifferential` — the subdifferential
   is convex, and closed for a topology making every `B x` continuous;
 * `TauCeti.convex_setOf_mem_subdifferential` — for a convex `f`, the points at which a fixed `y`
@@ -116,6 +128,14 @@ theorem add_le_of_mem_subdifferential (h : y ∈ subdifferential B f x) (x' : E)
     f x + (B (x' - x) y : EReal) ≤ f x' :=
   h.2.2 x'
 
+/-- Subgradients pass to larger functions with the same value: if `g ≤ f` and `f x ≤ g x`, then
+every subgradient of `g` at `x` is a subgradient of `f` at `x`. No convexity is needed. -/
+theorem subdifferential_subset_subdifferential_of_le {g : E → EReal} (hle : g ≤ f)
+    (hx : f x ≤ g x) : subdifferential B g x ⊆ subdifferential B f x := by
+  intro y hy
+  rw [mem_subdifferential_iff, le_antisymm hx (hle x)]
+  exact ⟨hy.1, hy.2.1, fun x' ↦ (hy.2.2 x').trans (hle x')⟩
+
 /-- A function with a subgradient somewhere never takes the value `⊥`: the affine minorant
 through the subgradient is real everywhere. -/
 theorem apply_ne_bot_of_mem_subdifferential (h : y ∈ subdifferential B f x) (x' : E) :
@@ -149,6 +169,29 @@ theorem mem_subdifferential_coe_iff_isMinOn_sub (f : E → ℝ) :
   rw [mem_subdifferential_coe_iff, isMinOn_iff]
   simp only [map_sub, LinearMap.sub_apply, Set.mem_univ, forall_const]
   constructor <;> intro h z <;> have := h z <;> linarith
+
+/-- Adding a real constant does not change the subdifferential. -/
+@[simp]
+theorem subdifferential_add_const (f : E → EReal) (c : ℝ) (x : E) :
+    subdifferential B (fun z => f z + (c : EReal)) x = subdifferential B f x := by
+  ext y
+  simp only [mem_subdifferential_iff, add_right_comm _ (c : EReal),
+    (EReal.addLECancellable_coe c).add_le_add_iff_right, ne_eq, EReal.add_eq_bot_iff,
+    EReal.coe_ne_bot, or_false, EReal.add_coe_eq_top_iff]
+
+open scoped Pointwise in
+/-- For `c > 0` the subgradients of `c * g` at `x`, for any pairing, are the `c`-multiples of the
+subgradients of `g` at `x`. -/
+theorem subdifferential_coe_const_mul {c : ℝ} (hc : 0 < c) (g : E → ℝ) (x : E) :
+    subdifferential B (fun z => ((c * g z : ℝ) : EReal)) x =
+      c • subdifferential B (fun z => (g z : EReal)) x := by
+  ext y
+  rw [Set.mem_smul_set_iff_inv_smul_mem₀ hc.ne', mem_subdifferential_coe_iff,
+    mem_subdifferential_coe_iff]
+  refine forall_congr' fun z => ?_
+  have h : c * (g x + B (z - x) (c⁻¹ • y)) = c * g x + B (z - x) y := by
+    rw [map_smul, smul_eq_mul, mul_add, mul_inv_cancel_left₀ hc.ne']
+  rw [← h, mul_le_mul_iff_right₀ hc]
 
 /-- For a real function `u` extended by `⊤` off `Ω`, a subgradient at a point `x ∈ Ω` is a `y`
 satisfying the subgradient inequality `u x + B (x' - x) y ≤ u x'` at every `x' ∈ Ω`. -/
@@ -204,6 +247,15 @@ theorem apply_le_apply_of_mem_subdifferential {x₁ x₂ : E} {y₁ y₂ : F}
   rw [← neg_sub x₂ x₁, map_neg, LinearMap.neg_apply] at e₂
   linarith
 
+/-- The graph `{(x, y) | y ∈ ∂f(x)}` of the subdifferential of any extended-real function is a
+monotone set for the pairing `B`. -/
+theorem isMonotoneSet_subdifferential {F : Type*} [AddCommGroup F] [Module ℝ F]
+    (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ) (f : E → EReal) :
+    IsMonotoneSet B {p : E × F | p.2 ∈ subdifferential B f p.1} :=
+  isMonotoneSet_iff.2 fun p hp q hq ↦ by
+    rw [map_sub (B (p.1 - q.1)), sub_nonneg]
+    exact apply_le_apply_of_mem_subdifferential B hq hp
+
 /-- **Strict convexity separates subdifferentials.** If `f` is strictly convex on `s`, two points
 of `s` at which `f` has a common subgradient coincide: the subdifferentials of `f` at distinct
 points of `s` are disjoint. -/
@@ -211,14 +263,12 @@ theorem _root_.StrictConvexOn.eq_of_mem_subdifferential {s : Set E} {f : E → �
     (hf : StrictConvexOn ℝ s f) {x₁ x₂ : E} (hx₁ : x₁ ∈ s) (hx₂ : x₂ ∈ s)
     (h₁ : y ∈ subdifferential B (fun x => (f x : EReal)) x₁)
     (h₂ : y ∈ subdifferential B (fun x => (f x : EReal)) x₂) : x₁ = x₂ := by
-  -- A common subgradient `y` makes `x₁` and `x₂` minimisers of the strictly convex `f - B · y`.
-  have hmin {x₀ : E} (h : y ∈ subdifferential B (fun x => (f x : EReal)) x₀) :
-      IsMinOn (f - ⇑(B.flip y)) s x₀ := fun x _ => by
-    have := (mem_subdifferential_coe_iff B f).1 h x
-    simp only [map_sub, LinearMap.sub_apply] at this
-    simp only [Set.mem_ofPred_eq, Pi.sub_apply, LinearMap.flip_apply]
-    linarith
-  exact (hf.sub_concaveOn ((B.flip y).concaveOn hf.1)).eq_of_isMinOn (hmin h₁) (hmin h₂) hx₁ hx₂
+  by_contra hne
+  have h₁₂ := hf.add_lt_of_forall_add_le (ℓ := B.flip y) hx₁
+    (fun z _ => (mem_subdifferential_coe_iff B f).1 h₁ z) hx₂ (Ne.symm hne)
+  have h₂₁ := (mem_subdifferential_coe_iff B f).1 h₂ x₁
+  simp only [map_sub, LinearMap.flip_apply, LinearMap.sub_apply] at h₁₂ h₂₁
+  linarith
 
 /-! ### Subgradient images -/
 
@@ -352,6 +402,33 @@ theorem subdifferential_eq_iInter (hr : f x = r) :
   simp only [mem_subdifferential_iff, hr, ne_eq, EReal.coe_ne_bot, EReal.coe_ne_top,
     not_false_eq_true, true_and, Set.mem_iInter, Set.mem_ofPred_eq, EReal.coe_add]
 
+/-- **Subgradients of a positively homogeneous function.** If `f (t • x) = t * f x` for all `t > 0`,
+then `y` is a subgradient of `f` at `x` exactly when the linear functional `B · y` is at most `f`
+everywhere and equals `f` at `x`. Homogeneity is needed only at the point `x`. -/
+theorem mem_subdifferential_iff_of_forall_smul
+    (hf : ∀ t : ℝ, 0 < t → f (t • x) = t * f x) :
+    y ∈ subdifferential B f x ↔ (∀ z, (B z y : EReal) ≤ f z) ∧ f x = B x y := by
+  constructor
+  · intro h
+    obtain ⟨r, hr⟩ : ∃ r : ℝ, f x = r :=
+      ⟨(f x).toReal, (EReal.coe_toReal (ne_top_of_mem_subdifferential B h)
+        (ne_bot_of_mem_subdifferential B h)).symm⟩
+    -- The subgradient inequality at `t • x` reads `r + (t - 1) * B x y ≤ t * r`.
+    have key (t : ℝ) (ht : 0 < t) : r + (t - 1) * B x y ≤ t * r := by
+      have h' := add_le_of_mem_subdifferential B h (t • x)
+      rw [hf t ht, hr] at h'
+      have h'' : r + B (t • x - x) y ≤ t * r := by exact_mod_cast h'
+      simpa only [map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul,
+        sub_one_mul] using h''
+    have hxy : r = B x y := by linarith [key 2 two_pos, key (1 / 2) one_half_pos]
+    refine ⟨fun z ↦ ?_, by rw [hr, hxy]⟩
+    have hz := add_le_of_mem_subdifferential B h z
+    rwa [hr, hxy, ← EReal.coe_add, map_sub, LinearMap.sub_apply, add_sub_cancel] at hz
+  · rintro ⟨hle, hx⟩
+    refine ⟨hx ▸ EReal.coe_ne_bot _, hx ▸ EReal.coe_ne_top _, fun z ↦ ?_⟩
+    rw [hx, ← EReal.coe_add, map_sub, LinearMap.sub_apply, add_sub_cancel]
+    exact hle z
+
 /-- The subdifferential is a convex set: it is an intersection of half-spaces, or empty. -/
 theorem convex_subdifferential (f : E → EReal) (x : E) : Convex ℝ (subdifferential B f x) := by
   rcases eq_or_ne (f x) ⊥ with hbot | hbot
@@ -428,6 +505,19 @@ section
 
 variable {E F : Type*} [AddCommGroup E] [Module ℝ E] [AddCommGroup F] [Module ℝ F]
   (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ) {f : E → EReal} {x : E} {y : F}
+
+/-- **Outer normals of the effective domain are recession directions of the subdifferential.** If
+`y` is a subgradient of `f` at `x` and `B (x' - x) v ≤ 0` for every `x'` in the effective domain,
+then `y + v` is a subgradient of `f` at `x`. -/
+theorem add_mem_subdifferential_of_forall_apply_sub_nonpos {v : F}
+    (hy : y ∈ subdifferential B f x) (hv : ∀ x', f x' ≠ ⊤ → B (x' - x) v ≤ 0) :
+    y + v ∈ subdifferential B f x := by
+  refine ⟨hy.1, hy.2.1, fun x' => ?_⟩
+  rcases eq_or_ne (f x') ⊤ with hx' | hx'
+  · exact hx' ▸ le_top
+  · refine le_trans (add_le_add_right (EReal.coe_le_coe_iff.2 ?_) _) (hy.2.2 x')
+    rw [map_add]
+    exact add_le_of_nonpos_right (hv x' hx')
 
 /-! ### Adding an affine function -/
 
@@ -558,9 +648,8 @@ theorem mem_subdifferential_fenchelConjugate_flip_of_le {g : F → EReal}
   let : AddCommGroup F := Module.addCommMonoidToAddCommGroup ℝ
   -- Reciprocity gives `x ∈ ∂f⋆(y)`; raising `f⋆` to `g` away from `y` keeps this subgradient.
   have h' := mem_subdifferential_fenchelConjugate_of_mem_subdifferential B h
-  have hx : x ∈ subdifferential B.flip g y := by
-    rw [mem_subdifferential_iff, le_antisymm hgy (hg y)]
-    exact ⟨h'.1, h'.2.1, fun y' => (h'.2.2 y').trans (hg y')⟩
+  have hx : x ∈ subdifferential B.flip g y :=
+    subdifferential_subset_subdifferential_of_le B.flip hg hgy h'
   simpa using mem_subdifferential_fenchelConjugate_of_mem_subdifferential B.flip hx
 
 end

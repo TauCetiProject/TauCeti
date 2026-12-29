@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import TauCeti.Analysis.Meromorphic.DifferenceEquation.Basic
-import Mathlib.Analysis.Normed.Module.FiniteDimension
+import TauCeti.Analysis.Matrix.GeneralLinearGroup.ContinuousLinearEquiv
 import TauCeti.Analysis.Normed.Module.BackwardRecurrence
 import TauCeti.LinearAlgebra.LinearMap.Coprod
 
@@ -18,12 +18,17 @@ import TauCeti.LinearAlgebra.LinearMap.Coprod
 Over a complete nontrivially normed field, the operator `x ↦ x(qz) - z^d Cx(z)` on
 meromorphic vector germs has a complement to its image consisting of the polynomials of
 degree less than `d` when the dilation is contracting and the constant matrix `C` is
-invertible. Multiplication by the system
-matrix `z^d C` carries the difference differential `(z^d C)⁻¹ σ_q - 1` to this normalized
-operator, so the kernel and cokernel compute the local difference cohomology. The finite
-principal part is solved
-from its lowest coefficient upwards. The Taylor tail is solved backwards on a space of
-bounded weighted sequences, where sufficiently late coefficients give a contraction.
+invertible. Multiplication by the system matrix `z^d C` carries the difference differential
+`(z^d C)⁻¹ σ_q - 1` to this normalized operator, so the kernel and cokernel compute the local
+difference cohomology. The finite principal part is solved from its lowest coefficient upwards.
+The Taylor tail is solved backwards on a space of bounded weighted sequences, where sufficiently
+late coefficients give a contraction.
+
+For `d > 0`, a unit `q`, a constant matrix `C` and an integer `b`, each meromorphic vector
+germ admits a unique Laurent polynomial `x` supported in exponents below `b` such that
+`x(qz) - z^d Cx(z)` agrees with the germ in every exponent below `b`. The operator preserves
+and reflects vanishing of the coefficients below `b`. Neither result requires completeness,
+contraction or invertibility of `C`.
 
 ## References
 
@@ -129,44 +134,72 @@ theorem mem_range_polynomialDegreeLTToGerm_iff (d : ℕ) (y : ι → K) :
     · rw [Int.toNat_of_nonneg h.1]
     · exact (hy m (by omega) i).symm
 
-private theorem exists_sub_rescaleSubMonomial_without_principalPart (q : 𝕜ˣ)
-    {d : ℕ} (hd : 0 < d) (C : Matrix ι ι 𝕜) (y : ι → K) :
-    ∃ z, ∀ m < 0, vectorLaurentCoeff m (y - rescaleSubMonomial q d C z) = 0 := by
-  obtain ⟨N, hN⟩ := exists_vectorLaurentCoeff_lower_bound y
-  induction N generalizing y with
-  | zero => exact ⟨0, by simpa using hN⟩
-  | succ N ih =>
-    let k : ℤ := -(N + 1 : ℕ)
-    let z := vectorLaurentMonomial k (((q : 𝕜) ^ k)⁻¹ • vectorLaurentCoeff k y)
-    have hz : ∀ m < -(N : ℤ), vectorLaurentCoeff m (y - rescaleSubMonomial q d C z) = 0 := by
-      intro m hm
-      rw [map_sub, vectorLaurentCoeff_rescaleSubMonomial]
-      dsimp only [z]
-      rw [vectorLaurentCoeff_vectorLaurentMonomial, vectorLaurentCoeff_vectorLaurentMonomial]
-      have hmd : m - d ≠ k := by dsimp [k]; omega
-      rw [ite_eq_right hmd, Matrix.mulVec_zero, sub_zero]
-      by_cases hmk : m = k
-      · subst m
-        simp [smul_smul, zpow_ne_zero _ (Units.ne_zero q)]
-      · rw [ite_eq_right hmk, smul_zero, sub_zero]
-        exact hN _ (by dsimp [k] at hmk; omega)
-    obtain ⟨w, hw⟩ := ih _ hz
-    exact ⟨z + w, by simpa only [map_add, sub_sub] using hw⟩
+/-- The normalized operator preserves and reflects every lower bound on Laurent
+exponents. Only the leading scalar must be invertible, so `C` may be singular. -/
+theorem vectorLaurentCoeff_rescaleSubMonomial_eq_zero_below_iff (q : 𝕜ˣ)
+    {d : ℕ} (hd : 0 < d) (C : Matrix ι ι 𝕜) (x : ι → K) (b : ℤ) :
+    (∀ m < b, vectorLaurentCoeff m (rescaleSubMonomial q d C x) = 0) ↔
+      ∀ m < b, vectorLaurentCoeff m x = 0 := by
+  constructor
+  · intro hx
+    obtain ⟨N, hN⟩ := exists_vectorLaurentCoeff_lower_bound x
+    have h (n : ℕ) : ∀ m < b, m < -(N : ℤ) + n → vectorLaurentCoeff m x = 0 := by
+      induction n with
+      | zero => exact fun m _ hm ↦ hN m (by omega)
+      | succ n ih =>
+        exact fun m hm hmn ↦ (vectorLaurentCoeff_rescaleSubMonomial_eq_zero_iff q d C
+          (ih (m - d) (by omega) (by omega))).mp (hx m hm)
+    exact fun m hm ↦ h (b + N).toNat m hm (by omega)
+  · exact fun h m hm ↦ (vectorLaurentCoeff_rescaleSubMonomial_eq_zero_iff q d C
+      (h (m - d) (by omega))).mpr (h m hm)
 
-private theorem vectorLaurentCoeff_neg_eq_zero_of_rescaleSubMonomial (q : 𝕜ˣ)
-    {d : ℕ} (hd : 0 < d) (C : Matrix ι ι 𝕜) (x : ι → K)
-    (hx : ∀ m < 0, vectorLaurentCoeff m (rescaleSubMonomial q d C x) = 0) :
-    ∀ m < 0, vectorLaurentCoeff m x = 0 := by
-  obtain ⟨N, hN⟩ := exists_vectorLaurentCoeff_lower_bound x
-  induction N with
-  | zero => simpa using hN
-  | succ N ih =>
-    apply ih
-    intro m hm
-    by_cases h : m < -(↑(N + 1) : ℤ)
-    · exact hN m h
-    · exact (vectorLaurentCoeff_rescaleSubMonomial_eq_zero_iff q d C
-        (hN (m - d) (by omega))).mp (hx m (by omega))
+/-- Solve the normalized difference equation below any integer cutoff with a unique
+Laurent polynomial supported strictly below that cutoff. Taking `b = 0` solves the
+principal part. Neither convergence estimates nor invertibility of `C` are needed. -/
+theorem existsUnique_rescaleSubMonomial_below (q : 𝕜ˣ)
+    {d : ℕ} (hd : 0 < d) (C : Matrix ι ι 𝕜) (y : ι → K) (b : ℤ) :
+    ∃! z, (∀ m < b, vectorLaurentCoeff m (y - rescaleSubMonomial q d C z) = 0) ∧
+      ∀ m ≥ b, vectorLaurentCoeff m z = 0 := by
+  obtain ⟨N, hN⟩ := exists_vectorLaurentCoeff_lower_bound y
+  have aux (n : ℕ) (u : ι → K) (hu : ∀ m < b - n, vectorLaurentCoeff m u = 0) :
+      ∃ z, (∀ m < b, vectorLaurentCoeff m (u - rescaleSubMonomial q d C z) = 0) ∧
+        ∀ m ≥ b, vectorLaurentCoeff m z = 0 := by
+    induction n generalizing u with
+    | zero => exact ⟨0, by simpa using hu, by simp⟩
+    | succ n ih =>
+      let k : ℤ := b - (n + 1 : ℕ)
+      let z := vectorLaurentMonomial k (((q : 𝕜) ^ k)⁻¹ • vectorLaurentCoeff k u)
+      have hz : ∀ m < b - n, vectorLaurentCoeff m (u - rescaleSubMonomial q d C z) = 0 := by
+        intro m hm
+        rw [map_sub, vectorLaurentCoeff_rescaleSubMonomial]
+        dsimp only [z]
+        rw [vectorLaurentCoeff_vectorLaurentMonomial, vectorLaurentCoeff_vectorLaurentMonomial,
+          ite_eq_right (show m - d ≠ k by dsimp [k]; omega), Matrix.mulVec_zero, sub_zero]
+        by_cases hmk : m = k
+        · subst m
+          simp [smul_smul, zpow_ne_zero _ (Units.ne_zero q)]
+        · rw [ite_eq_right hmk, smul_zero, sub_zero]
+          exact hu _ (by dsimp [k] at hmk; omega)
+      obtain ⟨w, hw, hw'⟩ := ih _ hz
+      refine ⟨z + w, by simpa only [map_add, sub_sub] using hw, fun m hm ↦ ?_⟩
+      rw [map_add, hw' m hm, add_zero, vectorLaurentCoeff_vectorLaurentMonomial,
+        ite_eq_right (by dsimp [k]; omega)]
+  obtain ⟨z, hz, hz'⟩ := aux (b + N).toNat y fun m hm ↦ hN m (by omega)
+  refine ⟨z, ⟨hz, hz'⟩, ?_⟩
+  rintro w ⟨hw, hw'⟩
+  have h := (vectorLaurentCoeff_rescaleSubMonomial_eq_zero_below_iff q hd C (w - z) b).mp
+    (fun m hm ↦ by
+      rw [map_sub, map_sub, sub_eq_zero]
+      have h₁ := hw m hm
+      have h₂ := hz m hm
+      rw [map_sub, sub_eq_zero] at h₁ h₂
+      exact h₁.symm.trans h₂)
+  apply vectorLaurentCoeff_injective
+  funext m
+  change vectorLaurentCoeff m w = vectorLaurentCoeff m z
+  rcases lt_or_ge m b with hm | hm
+  · exact sub_eq_zero.mp (by simpa only [map_sub] using h m hm)
+  · rw [hz' m hm, hw' m hm]
 
 /-- For positive `d`, the normalized difference operator has trivial kernel for every unit
 dilation and every constant matrix. -/
@@ -174,38 +207,26 @@ theorem rescaleSubMonomial_injective (q : 𝕜ˣ) {d : ℕ} (hd : 0 < d) (C : Ma
     Injective (rescaleSubMonomial q d C) := by
   rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
   intro x hx
-  have hneg := vectorLaurentCoeff_neg_eq_zero_of_rescaleSubMonomial q hd C x
-    (fun m _ ↦ by rw [hx, map_zero])
-  have hnat (n : ℕ) : vectorLaurentCoeff (n : ℤ) x = 0 := by
-    induction n using Nat.strong_induction_on with
-    | ind n ih =>
-      have hprev : vectorLaurentCoeff ((n : ℤ) - d) x = 0 := by
-        by_cases hn : (n : ℤ) - d < 0
-        · exact hneg _ hn
-        · rw [← Int.toNat_of_nonneg (le_of_not_gt hn)]
-          exact ih _ (by omega)
-      exact (vectorLaurentCoeff_rescaleSubMonomial_eq_zero_iff q d C hprev).mp
-        (by rw [hx, map_zero])
   apply vectorLaurentCoeff_injective
   funext m
-  simp only [map_zero]
-  by_cases hm : m < 0
-  · exact hneg m hm
-  · rw [← Int.toNat_of_nonneg (le_of_not_gt hm)]
-    exact hnat _
+  change vectorLaurentCoeff m x = vectorLaurentCoeff m 0
+  rw [map_zero]
+  exact (vectorLaurentCoeff_rescaleSubMonomial_eq_zero_below_iff q hd C x (m + 1)).mp
+    (by simp [hx]) m (by omega)
 
-variable [DecidableEq ι] [CompleteSpace 𝕜]
+variable [DecidableEq ι]
 
 private theorem vectorLaurentCoeff_rescaleSubMonomial_natAdd (q : 𝕜ˣ) (d : ℕ)
     (C : Matrix.GeneralLinearGroup ι 𝕜) (x : ι → K) (n : ℕ) :
     vectorLaurentCoeff (↑(n + d)) (rescaleSubMonomial q d (C : Matrix ι ι 𝕜) x) =
       (q : 𝕜) ^ (n + d) • vectorLaurentCoeff (↑(n + d)) x -
-        C.toLin.toLinearEquiv.toContinuousLinearEquiv (vectorLaurentCoeff n x) := by
+        C.toContinuousLinearEquiv (vectorLaurentCoeff n x) := by
   have hshift : ((n + d : ℕ) : ℤ) - d = (n : ℤ) := by omega
   rw [vectorLaurentCoeff_rescaleSubMonomial, hshift, zpow_natCast]
   simp
 
-private theorem exists_rescaleSubMonomial_taylor_tail (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ < 1)
+private theorem exists_rescaleSubMonomial_taylor_tail [CompleteSpace 𝕜]
+    (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ < 1)
     {d : ℕ} (hd : 0 < d) (C : Matrix.GeneralLinearGroup ι 𝕜) (y : ι → K) :
     ∃ x, (∀ m < 0, vectorLaurentCoeff m x = 0) ∧
       ∀ m : ℤ, d ≤ m →
@@ -213,7 +234,7 @@ private theorem exists_rescaleSubMonomial_taylor_tail (q : 𝕜ˣ) (hq : ‖(q :
           vectorLaurentCoeff m y := by
   obtain ⟨r, M, hr, hy⟩ := exists_weighted_vectorLaurentCoeff_bound y
   obtain ⟨c, A, ha, hc⟩ := exists_weighted_backwardRecurrence hq
-    (norm_pos_iff.mp hr) hd C.toLin.toLinearEquiv.toContinuousLinearEquiv
+    (norm_pos_iff.mp hr) hd C.toContinuousLinearEquiv
     (fun n ↦ vectorLaurentCoeff n y) hy
   obtain ⟨x, hx, hx'⟩ := exists_vector_of_weighted_laurentCoeff hr ha
   refine ⟨x, hx, fun m hm ↦ ?_⟩
@@ -225,16 +246,16 @@ private theorem eq_zero_of_rescaleSubMonomial_coeff_zero (q : 𝕜ˣ) (hq : ‖(
     {d : ℕ} (hd : 0 < d) (C : Matrix.GeneralLinearGroup ι 𝕜) (x : ι → K)
     (hx : ∀ m : ℤ, (m < 0 ∨ d ≤ m) →
       vectorLaurentCoeff m (rescaleSubMonomial q d (C : Matrix ι ι 𝕜) x) = 0) : x = 0 := by
-  have hn := vectorLaurentCoeff_neg_eq_zero_of_rescaleSubMonomial q hd _ x
+  have hn := (vectorLaurentCoeff_rescaleSubMonomial_eq_zero_below_iff q hd _ x 0).mp
     (fun m hm ↦ hx m (.inl hm))
   obtain ⟨r, M, hr, hb⟩ := exists_weighted_vectorLaurentCoeff_bound x
   have he (n : ℕ) :
       (q : 𝕜) ^ (n + d) • vectorLaurentCoeff (↑(n + d)) x -
-        C.toLin.toLinearEquiv.toContinuousLinearEquiv (vectorLaurentCoeff n x) = 0 := by
+        C.toContinuousLinearEquiv (vectorLaurentCoeff n x) = 0 := by
     rw [← vectorLaurentCoeff_rescaleSubMonomial_natAdd]
     exact hx (↑(n + d)) (.inr (by omega))
   have hz := eq_zero_of_weighted_backwardRecurrence hq
-    (norm_pos_iff.mp hr) hd C.toLin.toLinearEquiv.toContinuousLinearEquiv hb he
+    (norm_pos_iff.mp hr) hd C.toContinuousLinearEquiv hb he
   apply vectorLaurentCoeff_injective
   funext m
   have h : vectorLaurentCoeff m x = 0 := by
@@ -245,6 +266,21 @@ private theorem eq_zero_of_rescaleSubMonomial_coeff_zero (q : 𝕜ˣ) (hq : ‖(
       exact congrFun hz m.toNat
   exact h.trans (map_zero _).symm
 
+/-- For a contracting dilation, a positive degree bound `d` and an invertible constant matrix
+`C`, any vector germ `x` for which `rescaleSubMonomial q d C.val x` is a vector polynomial of
+degree less than `d` must be zero. -/
+theorem eq_zero_of_rescaleSubMonomial_mem_range (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ < 1)
+    {d : ℕ} (hd : 0 < d) (C : GL ι 𝕜) {x : ι → K}
+    (hx : rescaleSubMonomial q d C.val x ∈ LinearMap.range (polynomialDegreeLTToGerm d)) :
+    x = 0 := by
+  apply eq_zero_of_rescaleSubMonomial_coeff_zero q hq hd C x
+  intro m hm
+  funext i
+  simpa only [vectorLaurentCoeff_apply, Pi.zero_apply] using
+    (mem_range_polynomialDegreeLTToGerm_iff d _).mp hx m hm i
+
+variable [CompleteSpace 𝕜]
+
 /-- Each meromorphic vector germ is the sum of an image under the normalized negative-slope
 difference map and a polynomial of degree less than `d`. -/
 private theorem rescaleSubMonomial_coprod_surjective (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ < 1)
@@ -253,7 +289,7 @@ private theorem rescaleSubMonomial_coprod_surjective (q : 𝕜ˣ) (hq : ‖(q : 
       (polynomialDegreeLTToGerm d)) := by
   intro y
   let D := rescaleSubMonomial q d (C : Matrix ι ι 𝕜)
-  obtain ⟨z, hz⟩ := exists_sub_rescaleSubMonomial_without_principalPart q hd _ y
+  obtain ⟨z, ⟨hz, -⟩, -⟩ := existsUnique_rescaleSubMonomial_below q hd _ y 0
   obtain ⟨w, hw, hw'⟩ := exists_rescaleSubMonomial_taylor_tail q hq hd C (y - D z)
   let r := y - D z - D w
   have hr (m : ℤ) (hm : m < 0 ∨ d ≤ m) : vectorLaurentCoeff m r = 0 := by
@@ -279,12 +315,8 @@ private theorem rescaleSubMonomial_coprod_bijective (q : 𝕜ˣ) (hq : ‖(q : �
   rintro ⟨x, a⟩ h
   have e := LinearMap.mem_ker.mp h
   rw [LinearMap.coprod_apply] at e
-  have hx : x = 0 := eq_zero_of_rescaleSubMonomial_coeff_zero q hq hd C x fun m hm ↦ by
-    funext i
-    have hh := congrArg (vectorLaurentCoeff m) e
-    rw [map_add, map_zero] at hh
-    simpa only [Pi.add_apply, Pi.zero_apply, vectorLaurentCoeff_apply,
-      coeff_laurentSeries_polynomialDegreeLTToGerm_eq_zero a i hm, add_zero] using congrFun hh i
+  have hx : x = 0 := eq_zero_of_rescaleSubMonomial_mem_range q hq hd C
+    ⟨-a, by rw [map_neg]; exact (eq_neg_of_add_eq_zero_left e).symm⟩
   subst x
   have ea : polynomialDegreeLTToGerm d a = 0 := by simpa using e
   suffices a = 0 by simp [this]

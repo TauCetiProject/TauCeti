@@ -158,6 +158,15 @@ noncomputable def markedLineEval :
     linearProjection (markedLineValue n 1) x,
     linearProjection (markedLineValue n (Pi.single 0 1)) x)
 
+/-- The evaluation at the marked points is given by the three linear projections
+`[v] ↦ [A t]` of the homogeneous coordinates `A` of `[v]`, at `t = [0 : 1]`, `[1 : 1]` and
+`[1 : 0]`. -/
+theorem markedLineEval_def (x : ℙ 𝕜 (Fin (2 * n + 1 + 1) → 𝕜)) :
+    markedLineEval 𝕜 n x = (linearProjection (markedLineValue n (Pi.single 1 1)) x,
+      linearProjection (markedLineValue n 1) x,
+      linearProjection (markedLineValue n (Pi.single 0 1)) x) :=
+  (rfl)
+
 /-- On the space of marked lines, the evaluation sends `[v]` to the images of `[0 : 1]`, `[1 : 1]`
 and `[1 : 0]` under the map `ℙ¹ → ℙⁿ` induced by the injective linear map `A` with homogeneous
 coordinates `v`. -/

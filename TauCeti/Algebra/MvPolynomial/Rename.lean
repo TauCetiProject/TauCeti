@@ -42,11 +42,15 @@ discarding `X a` and renaming back.
 * `IsRegular.rename_equiv`: equivalence renaming preserves regular polynomials.
 * `MvPolynomial.coeff_rename_eq_embDomain`: injective renaming embeds the coefficient vector
   along the induced map of exponents.
+* `MvPolynomial.rename_swap_monomial_of_eq`: transposing two variables with equal exponents fixes
+  a monomial.
 * `MvPolynomial.isSumSq_rename_iff`: along an injective renaming, a polynomial is a sum of squares
   exactly when its renaming is.
 * `MvPolynomial.killCompl_X`: `killCompl` sends the variable `X (f i)` back to `X i`.
 * `MvPolynomial.killCompl_X_of_notMem_range`: a variable outside the range of an injective
   renaming is killed by `killCompl`.
+* `MvPolynomial.eval_comp_killCompl`: at a point whose coordinates outside the range of an
+  injective renaming vanish, `killCompl` does not change the value.
 * `MvPolynomial.aeval_snoc_X_zero_eq_killCompl`: setting the last of `n + 1` variables to zero is
   `killCompl` along `Fin.castSucc`.
 * `MvPolynomial.killCompl_castSucc_rename_rev`: discarding the last variable after reversing the
@@ -91,6 +95,16 @@ theorem IsRegular.rename_equiv {σ τ R : Type*} [CommSemiring R]
 namespace MvPolynomial
 
 variable {R σ τ : Type*} [CommSemiring R]
+
+/-- A monomial whose exponents of `xᵢ` and `xⱼ` agree is fixed by their transposition. -/
+@[simp]
+theorem rename_swap_monomial_of_eq [DecidableEq σ] {i j : σ} (d : σ →₀ ℕ) (r : R)
+    (hd : d i = d j) : rename (Equiv.swap i j) (monomial d r) = monomial d r := by
+  rw [rename_monomial]
+  apply congrArg (fun e : σ →₀ ℕ ↦ monomial e r)
+  ext l
+  simp only [Finsupp.mapDomain_equiv_apply, Equiv.symm_swap]
+  exact Equiv.apply_swap_eq_self (v := ⇑d) hd l
 
 /-- Injective variable renaming reindexes the native coefficient vector by the induced
 embedding of exponent vectors. -/
@@ -145,6 +159,19 @@ theorem killCompl_X_of_notMem_range (ha : a ∉ Set.range f) :
   rw [X]
   exact killCompl_monomial_eq_zero_of_notMem_range hf (s := Finsupp.single a 1) 1
     (a := a) (by simp) ha
+
+/-- At a point `x` whose coordinates outside the range of an injective renaming `f` vanish,
+discarding the variables outside the range does not change the value: `p` and `killCompl hf p` have
+the same value at `x` and at the restriction `x ∘ f`. -/
+theorem eval_comp_killCompl {x : τ → R} (hx : ∀ a ∉ Set.range f, x a = 0) (p : MvPolynomial τ R) :
+    eval (x ∘ f) (killCompl hf p) = eval x p := by
+  have h : (aeval (x ∘ f)).comp (killCompl hf) = (aeval x : MvPolynomial τ R →ₐ[R] R) :=
+    algHom_ext fun i ↦ by
+      by_cases hi : i ∈ Set.range f
+      · obtain ⟨j, rfl⟩ := hi
+        simp
+      · simp [killCompl_X_of_notMem_range hf hi, hx i hi]
+  simpa [coe_aeval_eq_eval] using AlgHom.congr_fun h p
 
 /-- **Setting the last variable to zero is discarding it**: evaluating the variables of
 `Fin (n + 1)` at `X 0, …, X (n - 1), 0` is `MvPolynomial.killCompl` along `Fin.castSucc`, so its

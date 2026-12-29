@@ -8,31 +8,34 @@ module
 public import TauCeti.MeasureTheory.Constructions.BorelSpace.ContinuousMap
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 public import TauCeti.Topology.CompactOpen
-import Mathlib.Probability.Process.FiniteDimensionalLaws
+import TauCeti.MeasureTheory.Constructions.Projective
+import TauCeti.MeasureTheory.Measure.Comap
 
 /-!
 # Laws on spaces of continuous maps
 
-A law on the path space `C(T, E)` whose time marginals at the times of a countable dense set are
-concentrated on a closed set `F` is concentrated on the paths with values in `F` at all times.
-When `F` is the range of a closed embedding `g : C(X, E)`, the law is therefore the image of a law
-on `C(T, X)` under postcomposition with `g`.
+A random path in `C(T, E)` which, at each time of a countable dense set, almost surely lies in a
+closed set `F`, almost surely lies in `F` at all times. When `F` is the range of a closed embedding
+`g : C(X, E)`, the law of the path is therefore the image of a law on `C(T, X)` under
+postcomposition with `g`.
 
 When `T` is second-countable and locally compact and `E` is second-countable and regular
 with its Borel measurable structure, finite Borel laws on `C(T, E)`, or on the fixed-basepoint
-subspace `BasedMap`, are uniquely determined by their finite-dimensional laws.
+subspace `BasedMap`, are uniquely determined by their finite-dimensional laws, and already by
+those at the times of any dense set.
 
 ## Main results
 
-* `TauCeti.ae_forall_apply_mem_of_dense`: a law on continuous paths whose time marginals at the
-  times of a countable dense set are concentrated on a closed set is concentrated on the paths
-  with values in that set.
+* `TauCeti.ae_forall_apply_mem_of_dense`: a random continuous path which almost surely lies in
+  a closed set at each time of a countable dense set almost surely lies in it at all times.
 * `TauCeti.ae_mem_range_postcomp_of_dense`: if the closed set is the range of a closed embedding
   `g`, the law is concentrated on the range of postcomposition with `g`.
 * `TauCeti.map_comap_postcomp_of_dense`: such a law is the pushforward of its pullback along
   postcomposition with `g`.
 * `TauCeti.isProbabilityMeasure_comap_postcomp_of_dense`: the pullback of such a probability law
   is a probability law.
+* `TauCeti.continuousMap_measure_ext_of_dense`: finite-dimensional laws at the times of a dense
+  set determine a finite Borel law on continuous maps.
 * `TauCeti.continuousMap_measure_ext_of_forall_finset_map_restrict_eq`: finite-dimensional
   laws determine a finite Borel law on continuous maps.
 * `TauCeti.basedMap_measure_ext_of_forall_finset_map_restrict_eq`: the corresponding
@@ -52,13 +55,15 @@ namespace TauCeti
 variable {T X E : Type*} [TopologicalSpace T] [TopologicalSpace X] [TopologicalSpace E]
   {D : Set T}
 
-/-- A law on paths `C(T, E)` whose time marginals at the times of a countable dense set `D` are
-concentrated on a closed set `F` is concentrated on the paths with values in `F` at all times. -/
-theorem ae_forall_apply_mem_of_dense [MeasurableSpace C(T, E)] {η : Measure C(T, E)}
-    (hDc : D.Countable) (hDd : Dense D) {F : Set E} (hF : IsClosed F)
-    (h : ∀ t ∈ D, ∀ᵐ γ ∂η, γ t ∈ F) : ∀ᵐ γ ∂η, ∀ t, γ t ∈ F := by
-  filter_upwards [(ae_ball_iff hDc).2 h] with γ hγ t
-  exact hDd.denseRange_subtypeVal.induction_on t (hF.preimage γ.continuous) fun s ↦ hγ s s.property
+/-- A random continuous path `e` which, at each time of a countable dense set `D`, almost surely
+lies in a closed set `F`, almost surely lies in `F` at all times. No measurability of `e` is
+needed. -/
+theorem ae_forall_apply_mem_of_dense {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {e : Ω → C(T, E)} (hDc : D.Countable) (hDd : Dense D) {F : Set E} (hF : IsClosed F)
+    (h : ∀ t ∈ D, ∀ᵐ ω ∂P, e ω t ∈ F) : ∀ᵐ ω ∂P, ∀ t, e ω t ∈ F := by
+  filter_upwards [(ae_ball_iff hDc).2 h] with ω hω t
+  exact hDd.denseRange_subtypeVal.induction_on t (hF.preimage (e ω).continuous) fun s ↦
+    hω s s.property
 
 /-- A law on paths `C(T, E)` that is concentrated, at the times of a countable dense set `D`, on
 the range of a closed embedding `g : C(X, E)` is concentrated on the paths obtained by
@@ -91,6 +96,41 @@ theorem isProbabilityMeasure_comap_postcomp_of_dense {g : C(X, E)} (hg : IsClose
     (ae_mem_range_postcomp_of_dense hg hDc hDd hD)
 
 /-- A Borel law on continuous paths agrees with a finite law if their finite-dimensional
+laws at the finite sets of times inside a dense set `D` agree. The empty marginal already forces
+equality of total masses. The topology on the path space is compact-open, not the pointwise
+topology. Evaluations at the times of `D` generate the Borel σ-algebra, since the evaluation at
+any other time is a pointwise limit of evaluations at times of `D`. -/
+theorem continuousMap_measure_ext_of_dense
+    [SecondCountableTopology T] [LocallyCompactSpace T]
+    [SecondCountableTopology E] [RegularSpace E] [MeasurableSpace E] [BorelSpace E]
+    (hD : Dense D) {μ ν : Measure C(T, E)} [IsFiniteMeasure ν]
+    (h : ∀ J : Finset T, ↑J ⊆ D →
+      μ.map (fun γ : C(T, E) ↦ J.restrict (γ : T → E)) =
+        ν.map (fun γ : C(T, E) ↦ J.restrict (γ : T → E))) : μ = ν := by
+  -- `r` restricts a path to the times of `D`.
+  set r : C(T, E) → D → E := fun γ d ↦ γ d
+  have hr : Measurable r := Measurable.of_eval fun d ↦ ContinuousMap.measurable_eval _
+  have hm : ContinuousMap.measurableSpace (X := T) (Y := E) =
+      MeasurableSpace.comap r MeasurableSpace.pi :=
+    hD.continuousMap_measurableSpace_eq_comap
+  -- Both restricted laws are projective limits of the finite-dimensional laws of `ν` at
+  -- the finite sets of times inside `D`.
+  let P : ∀ J : Finset T, Measure (J → E) := fun J ↦
+    ν.map fun γ : C(T, E) ↦ J.restrict (γ : T → E)
+  have hlim (ρ : Measure C(T, E)) (hρ : ∀ J : Finset T, ↑J ⊆ D →
+      ρ.map (fun γ : C(T, E) ↦ J.restrict (γ : T → E)) = P J) :
+      IsProjectiveLimit (ρ.map r)
+        ((⟨Subtype.val, Subtype.val_injective⟩ : D ↪ T).reindexFamily (X := fun _ ↦ E) P) := by
+    refine (Set.isProjectiveLimit_reindexFamily_iff (X := fun _ ↦ E) D P (ρ.map r)).2
+      fun J hJ ↦ ?_
+    rw [Measure.map_map (by fun_prop) hr]
+    exact hρ J hJ
+  -- Instance search cannot recover the constant fiber `fun _ ↦ E`, so supply finiteness.
+  have := Function.Embedding.reindexFamily.instIsFiniteMeasure
+    (X := fun _ ↦ E) (⟨Subtype.val, Subtype.val_injective⟩ : D ↪ T) P
+  exact Measure.map_injective_of_comap hm ((hlim μ h).unique (hlim ν fun _ _ ↦ rfl))
+
+/-- A Borel law on continuous paths agrees with a finite law if their finite-dimensional
 laws agree. The empty marginal already forces equality of total masses. The topology on
 the path space is compact-open, not the pointwise topology. -/
 theorem continuousMap_measure_ext_of_forall_finset_map_restrict_eq
@@ -99,22 +139,8 @@ theorem continuousMap_measure_ext_of_forall_finset_map_restrict_eq
     {μ ν : Measure C(T, E)} [IsFiniteMeasure ν]
     (h : ∀ I : Finset T,
       μ.map (fun γ : C(T, E) ↦ I.restrict (γ : T → E)) =
-        ν.map (fun γ : C(T, E) ↦ I.restrict (γ : T → E))) : μ = ν := by
-  have hcoe := ContinuousMap.measurable_coeFun (X := T) (Y := E)
-  have hμ := ProbabilityTheory.isProjectiveLimit_map (P := μ) hcoe.aemeasurable
-  have hν := ProbabilityTheory.isProjectiveLimit_map (P := ν) hcoe.aemeasurable
-  simp_rw [h] at hμ
-  have heq := hμ.unique hν
-  have hm : ContinuousMap.measurableSpace (X := T) (Y := E) =
-      (inferInstance : MeasurableSpace (T → E)).comap (fun γ : C(T, E) ↦ (γ : T → E)) := by
-    rw [ContinuousMap.measurableSpace_eq_iSup_comap_eval]
-    simp [MeasurableSpace.pi, MeasurableSpace.comap_iSup, MeasurableSpace.comap_comp,
-      Function.comp_def]
-  ext A hA
-  rw [hm, MeasurableSpace.measurableSet_comap] at hA
-  obtain ⟨B, hB, hBA⟩ := hA
-  rw [← hBA, ← Measure.map_apply hcoe hB, ← Measure.map_apply hcoe hB]
-  exact congrArg (fun ρ ↦ ρ B) heq
+        ν.map (fun γ : C(T, E) ↦ I.restrict (γ : T → E))) : μ = ν :=
+  continuousMap_measure_ext_of_dense dense_univ fun I _ ↦ h I
 
 /-- A law on based continuous paths agrees with a finite law if their finite-dimensional
 laws agree, including the empty set of observation times. -/

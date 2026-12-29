@@ -334,28 +334,22 @@ theorem cobarScaling_cobarWeight (k : ℤ) {m n : SimplexCategory} (f : m ⟶ n)
 /-! ### Coassociativity -/
 
 /-- **The coaction is coassociative**: conjugating by two pure scalings in succession is
-conjugating by their product. The right side applies the diagonal `T ↦ T ⊗ T` of `B[T, T⁻¹]`, which
-sends `b Tⁿ` to `(b Tⁿ) Tⁿ` in `B[T, T⁻¹][T, T⁻¹]` (inner variable first). -/
+conjugating by their product. The right side applies the comultiplication `T ↦ T ⊗ T` of
+`B[T, T⁻¹]` (`LaurentPolynomial.comulRingHom`), which sends `b Tⁿ` to `(b Tⁿ) Tⁿ` in
+`B[T, T⁻¹][T, T⁻¹]` (inner variable first). -/
 theorem mapRingHom_cobarScaling_comp_cobarScaling (n : ℕ) :
     (AddMonoidAlgebra.mapRingHom ℤ (cobarScaling n)).comp (cobarScaling n) =
-      ((rescale _ (genericUnit (cobarRing n))).toRingHom.comp
-        (AddMonoidAlgebra.mapRingHom ℤ C)).comp (cobarScaling n) := by
+      (comulRingHom (cobarRing n)).comp (cobarScaling n) := by
   apply (cobarRingEquiv _ n).injective
-  have hC' : ((rescale _ (genericUnit (cobarRing n))).toRingHom.comp
-      (AddMonoidAlgebra.mapRingHom ℤ C)).comp C = C.comp C :=
-    RingHom.ext fun b ↦ by
-      rw [RingHom.comp_apply, RingHom.comp_apply, mapRingHom_C, AlgHom.toRingHom_eq_coe,
-        RingHom.coe_coe, rescale_C, RingHom.comp_apply]
-  have hμ : Units.map (((rescale _ (genericUnit (cobarRing n))).toRingHom.comp
-        (AddMonoidAlgebra.mapRingHom ℤ C)) :
+  have hC' : (comulRingHom (cobarRing n)).comp C = C.comp C := RingHom.ext comulRingHom_C
+  have hμ : Units.map (comulRingHom (cobarRing n) :
         LaurentPolynomial (cobarRing n) →* LaurentPolynomial (LaurentPolynomial (cobarRing n)))
         (genericUnit (cobarRing n))⁻¹ =
       Units.map (C (R := LaurentPolynomial (cobarRing n)))
         (genericUnit (cobarRing n))⁻¹ * (genericUnit (LaurentPolynomial (cobarRing n)))⁻¹ := by
     refine Units.ext ?_
-    simp only [Units.coe_map, MonoidHom.coe_ofClass, Units.val_mul, genericUnit_inv,
-      RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
-    rw [mapRingHom_T, rescale_T, genericUnit_zpow_val]
+    simp only [Units.coe_map, MonoidHom.coe_ofClass, Units.val_mul, genericUnit_inv]
+    rw [comulRingHom_T]
   rw [cobarRingEquiv_comp_cobarScaling, cobarRingEquiv_comp_cobarScaling, mapRingHom_comp_C,
     cobarRingEquiv_comp_cobarScaling, map_inv, units_map_mapRingHom_genericUnit, hμ, hC']
   refine Prod.ext ?_ (funext fun i ↦ ?_)
@@ -384,8 +378,7 @@ theorem cobarScaling_cobarScalingComponent (n : ℕ) (w : ℤ) (x : cobarRing n)
     cobarScaling n (cobarScalingComponent n w x) = C (cobarScalingComponent n w x) * T w := by
   have h := congrArg (fun p ↦ p.coeff w)
     (RingHom.congr_fun (mapRingHom_cobarScaling_comp_cobarScaling n) x)
-  simp only [RingHom.comp_apply, AddMonoidAlgebra.coeff_mapRingHom, AlgHom.toRingHom_eq_coe,
-    RingHom.coe_coe, coeff_rescale, genericUnit_zpow_val] at h
+  simp only [RingHom.comp_apply, AddMonoidAlgebra.coeff_mapRingHom, coeff_comulRingHom] at h
   rw [cobarScalingComponent_apply, h, mul_comm]
 
 /-- **A cochain is the sum of its weight components.** -/

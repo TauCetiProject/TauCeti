@@ -89,4 +89,17 @@ theorem lintegral_load_le_poisson {m n : ℕ} (hm : 1 ≤ m) (f : (Fin n → ℕ
     |>.multinomialMeasure_le_exp_one_mul_sqrt_smul_pi_poissonMeasure hm) le_rfl).trans ?_
   rw [lintegral_smul_measure, smul_eq_mul]
 
+/-- The probability of any load event is at most `e √m` times its probability under
+independent Poisson loads of mean `m / n`. -/
+theorem measureReal_load_preimage_le_poisson {m n : ℕ} (hm : 1 ≤ m) (s : Set (Fin n → ℕ)) :
+    (uniformOn (Set.univ : Set (Fin m → Fin n))).real (load 1 ⁻¹' s) ≤
+      exp 1 * √(m : ℝ) * (Measure.pi fun _ : Fin n ↦ poissonMeasure ((m : ℝ≥0) / n)).real s := by
+  have h := lintegral_load_le_poisson hm (s.indicator 1)
+  have hs : MeasurableSet s := .of_discrete
+  rw [← lintegral_map (f := s.indicator 1) .of_discrete .of_discrete, lintegral_indicator_one hs,
+    Measure.map_apply .of_discrete hs, lintegral_indicator_one hs] at h
+  have hr := ENNReal.toReal_mono (by finiteness) h
+  rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity)] at hr
+  exact hr
+
 end TauCeti.Probability

@@ -38,6 +38,14 @@ with constants `α` and `η = (K / α) ^ q` (`TauCeti.StartedDistributionBound`,
 for a martingale transform enters Burkholder's good-λ method, which compares the maximal function
 of the transform with that of the martingale.
 
+A bound by the terminal value localizes in the same way, for all exponents `p` and `r`. Suppose that
+`‖∑_{a < k ≤ b} v k (g k - g (k - 1))‖_{p, r} ≤ K ‖g b‖_p` for all martingales on a cover `g` that
+vanish up to time `a`, are constant from time `b` on and have `g b ∈ Lᵖ`. Then
+`‖1_A ∑_{j < k ≤ b} v k (f k - f (k - 1))‖_{p, r} ≤ K ‖1_A (f b - f j)‖_p` for every martingale on a
+cover `f`, `a ≤ j ≤ b` and `A` in `ℱ j` with `1_A (f b - f j) ∈ Lᵖ`
+(`TauCeti.MartingaleOnCover.eLorentzNorm_indicator_sum_le`). Cotlar's inequality for the transform
+uses this form.
+
 ## Implementation notes
 
 The proof tests the weak bound on the martingale started at time `k` on `A` and stopped at
@@ -123,6 +131,43 @@ theorem sum_indicator_sub_min (v : ℤ → Ω → E →L[𝕜] Y) (f : ℤ → �
       min_eq_right hj.1.le, sub_sub_sub_cancel_right]
   · simp [Set.indicator_of_notMem hω]
 
+/-- **Localizing a terminal bound for martingale transforms.** Suppose that the transforms
+`∑_{a < k ≤ b} v k (g k - g (k - 1))` of all martingales on a cover `g` that vanish up to time `a`,
+are constant from time `b` on and have `g b ∈ Lᵖ` satisfy
+`‖∑_{a < k ≤ b} v k (g k - g (k - 1))‖_{p, r} ≤ K ‖g b‖_p`. Then, for `a ≤ j ≤ b`, every martingale
+on a cover `f` and every `ℱ j`-measurable set `A` with `1_A (f b - f j) ∈ Lᵖ` satisfy
+
+`‖1_A ∑_{j < k ≤ b} v k (f k - f (k - 1))‖_{p, r} ≤ K ‖1_A (f b - f j)‖_p`.
+
+No measurability of the coefficients and no σ-finiteness are needed. -/
+theorem eLorentzNorm_indicator_sum_le {v : ℤ → Ω → E →L[𝕜] Y} {p r K : ℝ≥0∞} {a j b : ℤ}
+    (haj : a ≤ j) (hjb : j ≤ b)
+    (hK : ∀ ⦃g : ℤ → Ω → E⦄, MartingaleOnCover g ℱ μ → (∀ k ≤ a, g k = 0) →
+      (∀ k, b ≤ k → g k = g b) → MemLp (g b) p μ →
+      eLorentzNorm (fun ω ↦ ∑ k ∈ Ioc a b, v k ω (g k ω - g (k - 1) ω)) p r μ ≤
+        K * eLpNorm (g b) p μ)
+    {f : ℤ → Ω → E} (hf : MartingaleOnCover f ℱ μ) {A : Set Ω} (hA : MeasurableSet[ℱ j] A)
+    (hfp : MemLp (A.indicator (f b - f j)) p μ) :
+    eLorentzNorm (A.indicator fun ω ↦ ∑ k ∈ Ioc j b, v k ω (f k ω - f (k - 1) ω)) p r μ ≤
+      K * eLpNorm (A.indicator (f b - f j)) p μ := by
+  -- Test the bound on `f` started at time `j` on `A` and stopped at time `b`.
+  have hge (k : ℤ) (hk : b ≤ k) :
+      A.indicator (f (min k b) - f (min k j)) = A.indicator (f b - f j) := by
+    rw [min_eq_right hk, min_eq_right (hjb.trans hk)]
+  have hle (k : ℤ) (hk : k ≤ j) : A.indicator (f (min k b) - f (min k j)) = 0 := by
+    rw [min_eq_left hk, min_eq_left (hk.trans hjb), sub_self, Set.indicator_zero']
+  have h := hK (hf.indicator_sub_min hjb hA) (fun k hk ↦ hle k (hk.trans haj))
+    (fun k hk ↦ (hge k hk).trans (hge b le_rfl).symm)
+    ((hge b le_rfl).symm ▸ hfp)
+  rw [hge b le_rfl] at h
+  -- The test vanishes up to time `j`, so its transform on `(a, b]` is that on `(j, b]`.
+  refine le_of_eq_of_le (congrArg (eLorentzNorm · p r μ) ?_) h
+  rw [← sum_indicator_sub_min v f j b A]
+  funext ω
+  refine sum_subset (Ioc_subset_Ioc_left haj) fun k hk hkj ↦ ?_
+  have hkj' : k ≤ j := by simp only [mem_Ioc] at hk hkj; omega
+  rw [hle k hkj', hle (k - 1) (by omega), sub_self, map_zero]
+
 variable [SigmaFiniteFiltration μ ℱ]
 
 /-- On a σ-finite filtration, every level of `f` started at time `k` on `A` and stopped at time
@@ -191,9 +236,8 @@ private theorem measure_inter_lt_eNorm_sum_le_of_lt_top {v : ℤ → Ω → E �
     · simp [min_eq_right hj, min_eq_right (hkb.trans hj), min_eq_right hkb]
     · refine (memLp_iff_eLpNorm_of_ne_zero hq0).2 (lt_of_le_of_lt ?_ (hmax.trans_lt
         (ENNReal.mul_lt_top hM.lt_top (ENNReal.rpow_lt_top_of_nonneg (by positivity) hAμ.ne))))
-      exact eLpNorm_mono_eNorm
+      exact eLpNorm_le_eLpNorm_runningMax (f := g) le_rfl
         (((hf.indicator_sub_min hkb hA).stronglyAdapted b).mono (ℱ.le b)).aestronglyMeasurable
-        fun ω ↦ (eNorm_le_runningMax (f := g) le_rfl).trans_eq (eNorm_eq_self _).symm
   -- The event is the set where `1_A S` exceeds `α M`.
   have hset : A ∩ {ω | α * M < ‖S ω‖ₑ} = {ω | α * M < ‖A.indicator S ω‖ₑ} := by
     ext ω

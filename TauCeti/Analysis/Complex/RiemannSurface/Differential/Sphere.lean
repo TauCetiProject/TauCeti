@@ -192,7 +192,7 @@ theorem holomorphicOneForms_onePoint_eq_bot : holomorphicOneForms (OnePoint ℂ)
   have hf0 : f = 0 := hf.eq_const_of_tendsto_cocompact hlim
   have hord : η.order ((0 : ℂ) : OnePoint ℂ) = ⊤ := by
     rw [OneForm.order_def, chartAt_coe, affineChart_coe]
-    exact meromorphicOrderAt_eq_top_iff.2 (Eventually.of_forall fun z ↦ congrFun hf0 z)
+    exact _root_.meromorphicOrderAt_eq_top_iff.2 (Eventually.of_forall fun z ↦ congrFun hf0 z)
   exact (OneForm.order_eq_top_iff_eq_zero hη' _).1 hord
 
 /-- **`h⁰(K) = 0` on the sphere**: the space of holomorphic `1`-forms on `OnePoint ℂ` has

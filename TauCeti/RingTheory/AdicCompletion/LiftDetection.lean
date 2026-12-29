@@ -13,9 +13,7 @@ public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.AdicCompletion.Algebra
 public import TauCeti.RingTheory.Ideal.Maps
 
-import Mathlib.RingTheory.AdicCompletion.Completeness
 import TauCeti.Algebra.Module.Projective.Vanishing
-import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Multiplicity
 import TauCeti.RingTheory.FiniteType.PointSeparation
 
@@ -112,9 +110,8 @@ private theorem exists_algebraMap_liftOfComplete_ne_zero (hk : Function.Surjecti
     ∃ a, algebraMap R k
       (AdicCompletion.liftOfComplete (P a : C →+* R) (Ideal.map_span_natCast _ p).le z) ≠ 0 := by
   -- Choose `y : C` congruent to `z` modulo `p`.
-  obtain ⟨y, hy⟩ :=
-    AdicCompletion.exists_sub_algebraMap_mem_map_pow (Submodule.fg_span_singleton _) 1 z
-  rw [pow_one, Ideal.map_span_natCast, Ideal.mem_span_singleton] at hy
+  obtain ⟨y, hy⟩ := AdicCompletion.exists_algebraMap_pow_dvd_sub z 1
+  rw [pow_one, map_natCast] at hy
   obtain ⟨w, hw⟩ := hy
   -- The reduction of `y` is nonzero, so `y` is nonzero at some residue point `a`.
   have hy' : y ∉ (RingHom.ker (algebraMap R k)).map (algebraMap R C) := by
@@ -139,10 +136,6 @@ theorem eq_zero_of_forall_awaySpecialization_eq_zero (hk : Function.Surjective (
     (P : (C →ₐ[R] k) → C →ₐ[R] R) (hP : ∀ a, (Algebra.ofId R k).comp (P a) = a)
     {x : Localization.Away (p : AdicCompletion (Ideal.span {(p : C)}) C)}
     (hx : ∀ a, awaySpecialization p (P a) hpL x = 0) : x = 0 := by
-  have : IsHausdorff (Ideal.span {(p : AdicCompletion (Ideal.span {(p : C)}) C)})
-      (AdicCompletion (Ideal.span {(p : C)}) C) :=
-    (IsHausdorff.span_natCast_iff (R := C) (M := AdicCompletion (Ideal.span {(p : C)}) C)
-      (S := AdicCompletion (Ideal.span {(p : C)}) C) p).mp inferInstance
   -- The common kernel of the specializations contracts into `p C^∧`, so it is zero.
   have hker₀ : ⨅ a, RingHom.ker (awaySpecialization p (P a) hpL) = ⊥ := by
     refine IsLocalization.Away.eq_bot_of_comap_le_span_singleton

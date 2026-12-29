@@ -6,12 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Center.Basic
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Differential
 public import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive
-import TauCeti.Algebra.AlgebraicGroup.Center.BaseChange
+public import TauCeti.Algebra.Bialgebra.GroupLike.Map
+import TauCeti.Algebra.AlgebraicGroup.Center.Lie
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Reductive.CompleteReducibility
+import TauCeti.Algebra.AlgebraicGroup.Tangent.GroupLike
 import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Cocentral
+import TauCeti.Algebra.Lie.AdjointAction.Basic
+import TauCeti.Algebra.Lie.Basic
 
 /-!
 # Central subgroups of linearly reductive groups are of multiplicative type
@@ -44,8 +52,18 @@ when it is a torus, and this file says nothing about the center there.
   linearly reductive affine group is of multiplicative type.
 * `TauCeti.linearlyReductiveCommHopfAlgProperty.multiplicativeType_of_isCocomm`: a commutative
   linearly reductive affine group is of multiplicative type.
+* `TauCeti.linearlyReductiveCommHopfAlgProperty.span_groupLike_quotient_centerDefiningIdeal_eq_top`:
+  over an algebraically closed field the center is diagonalizable.
+* `exists_mapGroupLike_mkQuotient_centerDefiningIdeal_eq_pow`, in the same namespace: over an
+  algebraically closed field a positive power of every character of the center extends to the group.
+* `eq_zero_of_mem_lieSubalgebra_centerDefiningIdeal`, in the same namespace: over an
+  algebraically closed field of characteristic zero the characters of the group separate the Lie
+  algebra of the center.
 * `TauCeti.reductiveCommHopfAlgProperty.multiplicativeType_center`: the center of a reductive
   group over a field of characteristic zero is of multiplicative type.
+* `TauCeti.reductiveCommHopfAlgProperty.eq_zero_of_differential_adjointComodule_eq_zero`: for
+  a reductive group over an algebraically closed field of characteristic zero, the adjoint
+  representation and the characters are jointly faithful on its Lie algebra.
 
 ## References
 
@@ -117,6 +135,58 @@ theorem multiplicativeType_of_isCocomm [_root_.Coalgebra.IsCocomm k H]
     (FiniteTypeCommHopfAlgCat.quotientBotIso H)
     (hH.multiplicativeType_quotient (HopfIdeal.isCentral_bot_iff_isCocomm.mpr inferInstance))
 
+section IsAlgClosed
+
+variable [IsAlgClosed k] {G : _root_.CommHopfAlgCat.{v} k}
+
+/-- **The center of a linearly reductive affine group over an algebraically closed field is
+diagonalizable**: its coordinate algebra is spanned by its characters. -/
+theorem span_groupLike_quotient_centerDefiningIdeal_eq_top
+    (hG : linearlyReductiveCommHopfAlgProperty k G) :
+    Submodule.span k (Set.range (GroupLike.val (R := k)
+      (A := CommHopfAlgCat.quotient G (CommHopfAlgCat.centerDefiningIdeal G)))) = ⊤ :=
+  Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.1
+    ((CommHopfAlgCat.isCentral_centerDefiningIdeal G).groupLikeSetSpan_quotient_eq_top hG)
+
+/-- **A positive power of every character of the center of a linearly reductive affine group
+extends to the group**, over an algebraically closed field. -/
+theorem exists_mapGroupLike_mkQuotient_centerDefiningIdeal_eq_pow
+    (hG : linearlyReductiveCommHopfAlgProperty k G) (ψ : GroupLike k
+      (CommHopfAlgCat.quotient G (CommHopfAlgCat.centerDefiningIdeal G))) :
+    ∃ n, 0 < n ∧ ∃ χ : GroupLike k G, (CommHopfAlgCat.mkQuotient G
+      (CommHopfAlgCat.centerDefiningIdeal G)).hom.mapGroupLike χ = ψ ^ n :=
+  BialgHom.exists_mapGroupLike_eq_pow (CommHopfAlgCat.mkQuotient_surjective G _)
+    (by simpa only [CommHopfAlgCat.hom_mkQuotient, HopfIdeal.kerOfSurjective_mkBialgHom] using
+      CommHopfAlgCat.isCentral_centerDefiningIdeal G)
+    hG.span_groupLike_quotient_centerDefiningIdeal_eq_top ψ
+
+/-- **Characters separate the Lie algebra of the center.** Let `G` be a linearly reductive affine
+group over an algebraically closed field of characteristic zero. A tangent vector of the center of
+`G` that is killed by the differentials of all characters of `G` is zero. -/
+theorem eq_zero_of_mem_lieSubalgebra_centerDefiningIdeal [CharZero k]
+    (hG : linearlyReductiveCommHopfAlgProperty k G)
+    {d : Derivation k G (Bialgebra.CounitAlgebra k G k)}
+    (hd : d ∈ (CommHopfAlgCat.centerDefiningIdeal G).lieSubalgebra (B := k))
+    (h : ∀ χ : GroupLike k G, d χ.val = 0) : d = 0 := by
+  rw [HopfIdeal.lieSubalgebra_eq_range, LieHom.mem_range] at hd
+  obtain ⟨d, rfl⟩ := hd
+  suffices d = 0 by rw [this, map_zero]
+  -- The coordinate algebra of the center is spanned by its characters `ψ`.
+  refine Derivation.ext <| LinearMap.congr_fun <|
+    LinearMap.ext_on_range hG.span_groupLike_quotient_centerDefiningIdeal_eq_top fun ψ ↦ ?_
+  -- Some power `ψ ^ n` with `0 < n` extends to `G`, and `d (ψ ^ n) = n * d ψ`.
+  obtain ⟨n, hn, χ, hχ⟩ := hG.exists_mapGroupLike_mkQuotient_centerDefiningIdeal_eq_pow ψ
+  have h0 : d (ψ.val ^ n) = 0 := by
+    apply (Bialgebra.CounitAlgebra.algEquivSelf k _ k).injective
+    have hd := congrArg (Bialgebra.CounitAlgebra.algEquivSelf k G k) (h χ)
+    rw [HopfIdeal.quotientLieHom_apply, algEquivSelf_derivationComp_apply] at hd
+    rw [← GroupLike.val_pow, ← hχ, BialgHom.val_mapGroupLike]
+    simpa only [CommHopfAlgCat.hom_mkQuotient, BialgHom.coe_toAlgHom, map_zero] using hd
+  rw [d.apply_pow_of_isGroupLikeElem ψ.isGroupLikeElem_val, ← Nat.cast_smul_eq_nsmul k] at h0
+  simpa using (smul_eq_zero_iff_right (Nat.cast_ne_zero.2 hn.ne')).1 h0
+
+end IsAlgClosed
+
 end linearlyReductiveCommHopfAlgProperty
 
 /-- **The center of a reductive group over a field of characteristic zero is of multiplicative
@@ -127,5 +197,26 @@ theorem reductiveCommHopfAlgProperty.multiplicativeType_center {k : Type u} [Fie
     multiplicativeTypeCommHopfAlgProperty k
       (FiniteTypeCommHopfAlgCat.quotient H (CommHopfAlgCat.centerDefiningIdeal H.obj)) :=
   hH.linearlyReductive.multiplicativeType_center
+
+attribute [local instance] Derivation.adjointComodule in
+/-- **The adjoint representation and the characters are jointly faithful on the Lie algebra** of a
+reductive group over an algebraically closed field of characteristic zero: a tangent vector that
+acts by zero in the adjoint representation, and is killed by the differentials of all characters of
+the group, is zero. -/
+theorem reductiveCommHopfAlgProperty.eq_zero_of_differential_adjointComodule_eq_zero {k : Type u}
+    [Field k] [IsAlgClosed k] [CharZero k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
+    (hH : reductiveCommHopfAlgProperty k H) {d : Derivation k H (Bialgebra.CounitAlgebra k H k)}
+    (hAd : Comodule.differential (R := k) (H := H)
+      (M := Module.Dual k (Bialgebra.CotangentSpace k H)) d = 0)
+    (h : ∀ χ : GroupLike k H, d χ.val = 0) : d = 0 := by
+  -- The first condition says that `d` is central, that is, a tangent vector of the center.
+  refine hH.linearlyReductive.eq_zero_of_mem_lieSubalgebra_centerDefiningIdeal ?_ h
+  rw [FiniteTypeCommHopfAlgCat.lieSubalgebra_centerDefiningIdeal_eq_center
+    hH.geometricallyConnected, LieIdeal.mem_toLieSubalgebra]
+  obtain ⟨x, rfl⟩ := (Derivation.cotangentDualLieEquiv (R := k) (H := H)).surjective d
+  rw [LieEquiv.coe_toLieHom] at hAd ⊢
+  rw [Derivation.cotangentDualLieEquiv_apply, differential_adjointComodule_cotangentLinearEquiv,
+    LieAlgebra.ad_eq_zero_iff] at hAd
+  exact (LieEquiv.apply_mem_center_iff _).2 hAd
 
 end TauCeti

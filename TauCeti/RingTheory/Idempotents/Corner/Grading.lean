@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
 public import TauCeti.Algebra.DirectSum.Internal
 public import Mathlib.RingTheory.GradedAlgebra.AlgHom
+import TauCeti.Algebra.Module.GradedModule.Internal
 
 /-!
 # Grading a corner at a homogeneous idempotent
@@ -26,6 +27,29 @@ preserves degrees; induction along it is extension of scalars along `f`.
 public section
 
 noncomputable section
+
+namespace TauCeti
+
+variable {R A ι : Type*} [Semiring R] [NonUnitalSemiring A] [Module R A]
+  [SMulCommClass R A A] [IsScalarTower R A A]
+  [AddMonoid ι] [DecidableEq ι] {𝒜 : ι → Submodule R A}
+  [SetLike.GradedMul 𝒜] [DirectSum.Decomposition 𝒜]
+
+/-- The corner cut out by two degree-zero elements is a homogeneous submodule. -/
+theorem isHomogeneous_cornerSubmodule {a b : A} (ha₀ : a ∈ 𝒜 0) (hb₀ : b ∈ 𝒜 0) :
+    DirectSum.SetLike.IsHomogeneous 𝒜 (cornerSubmodule R a b) := by
+  have hf : LinearMap.IsHomogeneous (LinearMap.mulLeftRight R (a, b)) 𝒜 𝒜 0 := by
+    apply LinearMap.isHomogeneous_def.2
+    intro j z hz
+    simpa only [LinearMap.mulLeftRight_apply, zero_add, add_zero] using
+      SetLike.mul_mem_graded (SetLike.mul_mem_graded ha₀ hz) hb₀
+  rw [cornerSubmodule_def]
+  exact (InternalGrading.isHomogeneous_ofDecomposition_piece_iff 𝒜 _).1
+    (LinearMap.IsHomogeneous.isHomogeneous_range
+      (G := .ofDecomposition 𝒜) (H := .ofDecomposition 𝒜) (r := 0)
+      (by simpa only [InternalGrading.ofDecomposition_piece] using hf))
+
+end TauCeti
 
 namespace IsIdempotentElem
 
@@ -52,6 +76,23 @@ theorem cornerAlgHom_mem_grading {B : Type*} [Semiring B] [Algebra R B]
   rw [mem_grading_iff, val_cornerAlgHom_apply]
   exact hf ((he.mem_grading_iff 𝒜 i a).1 ha)
 
+section GradedRing
+
+variable [AddMonoid ι] [DecidableEq ι] {σ : Type*} [SetLike σ A] [AddSubmonoidClass σ A]
+  (𝒜 : ι → σ) [GradedRing 𝒜]
+
+/-- Every homogeneous component of a corner element remains in the corner. -/
+theorem decompose_mem_corner (he₀ : e ∈ 𝒜 0) (i : ι) (x : he.Corner) :
+    (DirectSum.decompose 𝒜 x.val i : A) ∈ Subsemigroup.corner e := by
+  apply (Subsemigroup.mem_corner_iff he).mpr
+  constructor
+  · simpa only [he.mul_corner_val] using
+      (DirectSum.coe_decompose_mul_of_left_mem_zero 𝒜 he₀ (b := x.val) (j := i)).symm
+  · simpa only [he.corner_val_mul] using
+      (DirectSum.coe_decompose_mul_of_right_mem_zero 𝒜 he₀ (a := x.val) (i := i)).symm
+
+end GradedRing
+
 variable [AddMonoid ι] (𝒜 : ι → Submodule R A)
   (he₀ : e ∈ 𝒜 0)
 
@@ -71,6 +112,18 @@ theorem compress_mem_grading {i : ι} {x : A} (hx : x ∈ 𝒜 i) :
     he.compress x ∈ he.grading 𝒜 i := by
   rw [mem_grading_iff, val_compress]
   simpa using SetLike.mul_mem_graded (SetLike.mul_mem_graded he₀ hx) he₀
+
+/-- Compression by a degree-zero idempotent maps each piece onto the corresponding corner
+piece. -/
+theorem map_compressLinearMap_grading (i : ι) :
+    (𝒜 i).map (he.compressLinearMap (R := R)) = he.grading 𝒜 i := by
+  apply le_antisymm
+  · rintro _ ⟨x, hx, rfl⟩
+    rw [compressLinearMap_apply]
+    exact he.compress_mem_grading 𝒜 he₀ hx
+  · intro x hx
+    exact ⟨x.val, (he.mem_grading_iff 𝒜 i x).mp hx, by
+      rw [compressLinearMap_apply, compress_val]⟩
 
 end GradedMonoid
 
@@ -97,16 +150,6 @@ theorem grading_map {B : Type*} [Semiring B] [Algebra R B] [SetLike.GradedMonoid
 variable [DecidableEq ι] [GradedAlgebra 𝒜]
 
 include he₀
-
-/-- Every homogeneous component of a corner element remains in the corner. -/
-theorem decompose_mem_corner (i : ι) (x : he.Corner) :
-    (DirectSum.decompose 𝒜 x.val i : A) ∈ Subsemigroup.corner e := by
-  apply (Subsemigroup.mem_corner_iff he).mpr
-  constructor
-  · simpa only [he.mul_corner_val] using
-      (DirectSum.coe_decompose_mul_of_left_mem_zero 𝒜 he₀ (b := x.val) (j := i)).symm
-  · simpa only [he.corner_val_mul] using
-      (DirectSum.coe_decompose_mul_of_right_mem_zero 𝒜 he₀ (a := x.val) (i := i)).symm
 
 /-- The pieces inherited by a corner at a degree-zero idempotent form an internal direct sum. -/
 theorem isInternal_grading : DirectSum.IsInternal (he.grading 𝒜) :=

@@ -36,7 +36,11 @@ of `𝒪(n)` is, near each point, such a fraction on a standard open `D₊(g)` w
 degree (`AlgebraicGeometry.Proj.twistingSheaf.locally_const_basicOpen`).
 
 We also define the components `A_j → Γ(U, 𝒪(j))`, `r ↦ r / 1`, of the graded map
-`A → ⨁ₙ Γ(Proj A, 𝒪(n))` (`AlgebraicGeometry.Proj.toTwistingSheaf`), and, over each open `U`,
+`A → ⨁ₙ Γ(Proj A, 𝒪(n))` (`AlgebraicGeometry.Proj.toTwistingSheaf`); on `D₊(f)` the function
+`g / f` carries `f / 1` to `g / 1`
+(`AlgebraicGeometry.Proj.awayToSection_mk_smul_toTwistingSheaf`), and more generally `g / fᵏ`
+carries `fᵏ / 1` to `g / 1` (`AlgebraicGeometry.Proj.awayToSection_mk_smul_toTwistingSheaf_pow`).
+Over each open `U`, we define
 the `Γ(U, 𝒪)`-bilinear multiplication `Γ(U, 𝒪(m)) × Γ(U, 𝒪(n)) → Γ(U, 𝒪(m + n))` of sections,
 compatible with restriction (`AlgebraicGeometry.Proj.twistingSheaf.mul`); these are the
 ingredients of `𝒪(n) ≅ 𝒪(1)^{⊗ n}` when `A` is generated in degree one.
@@ -511,6 +515,28 @@ theorem toSpecCoeff_appTop_smul_toTwistingSheaf {R A : Type u} [CommRing R] [Com
   rw [twistingSheaf.smul_apply, toTwistingSheaf_apply_apply, toTwistingSheaf_apply_apply,
     val_toSpecCoeff_appTop_apply, Localization.mk_mul, one_mul, Submodule.coe_smul,
     Algebra.smul_def]
+
+/-- On `D₊(f)`, multiplying the section `fᵏ / 1` of `𝒪(n)` by the function `g / fᵏ` gives the
+section `g / 1`, for `f` homogeneous of degree `d` and for `fᵏ` and `g` of degree `j = n`. -/
+theorem awayToSection_mk_smul_toTwistingSheaf_pow {j d : ℕ} (h : (j : ℤ) = n) {f : A}
+    (hf : f ∈ 𝒜 d) (k : ℕ) (hfk : f ^ k ∈ 𝒜 j) (g : 𝒜 j) (hg : (g : A) ∈ 𝒜 (k • d)) :
+    awayToSection 𝒜 f (HomogeneousLocalization.Away.mk 𝒜 hf k g hg) •
+        toTwistingSheaf 𝒜 h (basicOpen 𝒜 f) ⟨f ^ k, hfk⟩ =
+      toTwistingSheaf 𝒜 h (basicOpen 𝒜 f) g := by
+  refine twistingSheaf.ext fun x ↦ ?_
+  rw [twistingSheaf.smul_apply, val_awayToSection_mk_apply, toTwistingSheaf_apply_apply,
+    toTwistingSheaf_apply_apply, Localization.mk_mul, Localization.mk_eq_mk_iff,
+    Localization.r_iff_exists]
+  exact ⟨1, by simp [mul_comm]⟩
+
+/-- On `D₊(f)`, multiplying the section `f / 1` of `𝒪(n)` by the function `g / f` gives the
+section `g / 1`, for `f` and `g` of degree `j = n`. -/
+theorem awayToSection_mk_smul_toTwistingSheaf {j : ℕ} (h : (j : ℤ) = n) (f g : 𝒜 j) :
+    awayToSection 𝒜 (f : A) (HomogeneousLocalization.Away.mk 𝒜 f.property 1 g (by simp)) •
+        toTwistingSheaf 𝒜 h (basicOpen 𝒜 (f : A)) f =
+      toTwistingSheaf 𝒜 h (basicOpen 𝒜 (f : A)) g := by
+  simpa only [pow_one] using
+    awayToSection_mk_smul_toTwistingSheaf_pow h f.property 1 (by simp) g (by simp)
 
 variable (𝒜) in
 /-- Over every open `U`, the sections of the structure sheaf of `Proj` are the sections of

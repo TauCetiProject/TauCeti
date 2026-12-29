@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Homotopy.PointedHomotopyCat.ReducedSuspension
 public import TauCeti.AlgebraicTopology.Homotopy.PointedHomotopyCat.WedgeSum
 public import TauCeti.Topology.Category.BasedTopologicalSpace.PairQuotient
+public import TauCeti.Topology.CWComplex.Classical.Image
 public import TauCeti.Topology.CWComplex.Classical.PairQuotient
 public import TauCeti.Topology.CWComplex.Classical.ReducedSuspension
 public import TauCeti.Topology.CWComplex.Classical.WedgeSum.Basic
@@ -19,7 +20,10 @@ public import TauCeti.Topology.CWComplex.Comparison
 A based space is a **pointed CW complex** (`TauCeti.BasedTopologicalSpace.isPointedCW`) when it is
 Hausdorff and carries a classical CW structure on the whole space in which its basepoint is a
 `0`-cell. Only the existence of such a structure is recorded: morphisms are all based maps, so
-the choice of cells plays no role in the homotopy category.
+the choice of cells plays no role in the homotopy category. The property is invariant under
+homeomorphisms preserving the basepoints
+(`TauCeti.BasedTopologicalSpace.isPointedCW_of_homeomorph`), and such a homeomorphism is an
+isomorphism of `TauCeti.PointedCWHomotopyCat` (`TauCeti.PointedCWHomotopyCat.isoOfHomeo`).
 
 The full subcategory of the pointed homotopy category on these spaces is
 `TauCeti.PointedCWHomotopyCat`. It is the domain of reduced cohomology theories, and it is closed
@@ -68,6 +72,21 @@ lemma isPointedCW_of_cwComplex (X : BasedTopologicalSpace.{u}) [T2Space X.carrie
     [CWComplex (univ : Set X.carrier)] (hX : X.basepoint ∈ skeletonLT (univ : Set X.carrier) 1) :
     isPointedCW X :=
   ⟨‹_›, ‹_›, hX⟩
+
+/-- A based space homeomorphic to a pointed CW complex by a homeomorphism preserving the basepoints
+is a pointed CW complex: the CW structure is carried along the homeomorphism. -/
+lemma isPointedCW_of_homeomorph {X Y : BasedTopologicalSpace.{u}} (hX : isPointedCW X)
+    (e : X.carrier ≃ₜ Y.carrier) (he : e X.basepoint = Y.basepoint) : isPointedCW Y := by
+  obtain ⟨_, _, h⟩ := hX
+  have hC : e '' univ = univ := image_univ_of_surjective e.surjective
+  have hD : e '' ∅ = ∅ := image_empty _
+  let _ : RelCWComplex (univ : Set Y.carrier) ∅ := e.isClosedEmbedding.relCWComplex hC hD
+  let _ : CWComplex (univ : Set Y.carrier) := RelCWComplex.toCWComplex _
+  have : T2Space Y.carrier := e.symm.isEmbedding.t2Space
+  refine ⟨inferInstance, inferInstance, ?_⟩
+  -- The `0`-skeleton of `Y` is the image of that of `X`.
+  rw [← SetLike.mem_coe, e.isClosedEmbedding.coe_skeletonLT_relCWComplex hC hD 1, ← he]
+  exact mem_image_of_mem e h
 
 /-- A wedge sum of pointed CW complexes is a pointed CW complex. -/
 lemma isPointedCW_wedgeSum {ι : Type u} {X : ι → BasedTopologicalSpace.{u}}
@@ -170,6 +189,31 @@ lemma homMk_eq_homMk_iff {X Y : BasedTopologicalSpace.{u}} {hX : isPointedCW X}
     homMk (hX := hX) (hY := hY) f = homMk g ↔
       f.toContinuousMap.HomotopicRel g.toContinuousMap {X.basepoint} :=
   ObjectProperty.hom_ext_iff.trans (PointedHomotopyCat.quotient_map_eq_iff f g)
+
+/-- The isomorphism of pointed CW complexes given by a homeomorphism preserving the basepoints. -/
+def isoOfHomeo {X Y : BasedTopologicalSpace.{u}} {hX : isPointedCW X} {hY : isPointedCW Y}
+    (e : X.carrier ≃ₜ Y.carrier) (he : e X.basepoint = Y.basepoint) : of X hX ≅ of Y hY where
+  hom := homMk ⟨⟨e, e.continuous⟩, he⟩
+  inv := homMk ⟨⟨e.symm, e.symm.continuous⟩, e.symm_apply_eq.2 he.symm⟩
+  hom_inv_id := by
+    rw [← homMk_comp, ← homMk_id]
+    exact congrArg homMk (BasedTopologicalSpace.Hom.ext (ContinuousMap.ext fun _ ↦ by simp))
+  inv_hom_id := by
+    rw [← homMk_comp, ← homMk_id]
+    exact congrArg homMk (BasedTopologicalSpace.Hom.ext (ContinuousMap.ext fun _ ↦ by simp))
+
+@[simp]
+lemma isoOfHomeo_hom {X Y : BasedTopologicalSpace.{u}} {hX : isPointedCW X}
+    {hY : isPointedCW Y} (e : X.carrier ≃ₜ Y.carrier) (he : e X.basepoint = Y.basepoint) :
+    (isoOfHomeo (hX := hX) (hY := hY) e he).hom = homMk ⟨⟨e, e.continuous⟩, he⟩ :=
+  (rfl)
+
+@[simp]
+lemma isoOfHomeo_inv {X Y : BasedTopologicalSpace.{u}} {hX : isPointedCW X}
+    {hY : isPointedCW Y} (e : X.carrier ≃ₜ Y.carrier) (he : e X.basepoint = Y.basepoint) :
+    (isoOfHomeo (hX := hX) (hY := hY) e he).inv =
+      homMk ⟨⟨e.symm, e.symm.continuous⟩, e.symm_apply_eq.2 he.symm⟩ :=
+  (rfl)
 
 /-- Every morphism of `TauCeti.PointedCWHomotopyCat` is the class of a based map. -/
 lemma homMk_surjective {X Y : BasedTopologicalSpace.{u}} {hX : isPointedCW X}

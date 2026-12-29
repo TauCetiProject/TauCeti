@@ -48,12 +48,20 @@ field is perfect.
 
 * `TauCeti.Isogeny.Hom.pointMap_add`: every morphism acts additively on points, over any field
   (Silverman III.4.8), with `pointMap_neg`, `pointMap_sub`, `pointMap_nsmul` and `pointMap_zsmul`.
+* `TauCeti.Isogeny.Hom.pointMapHom_ofIsogeny_eq_toPointHom`: for a separable isogeny over a
+  separably closed field the induced homomorphism agrees with the class-group point map.
 * `TauCeti.Isogeny.Hom.pointMap_surjective`: a nonzero morphism is surjective on points over an
   algebraically closed field (Silverman II.2.3).
 * `TauCeti.Isogeny.Hom.comp_add`: composition is additive in the inner morphism, over any field.
 * `TauCeti.Isogeny.Hom.compLeftHom`: postcomposition by a morphism, as an additive homomorphism.
 * The `Ring (Hom W W)`, `IsDomain (Hom W W)` and `CharZero (Hom W W)` instances.
 * `TauCeti.Isogeny.Hom.mapRingHom`: base change of endomorphisms, as a ring homomorphism.
+* `TauCeti.Isogeny.Hom.map_mem_range_intCast_iff`: an endomorphism is an integer exactly when its
+  base change is one.
+* `WeierstrassCurve.Affine.degree_intCast`: multiplication by an integer in the endomorphism
+  ring has degree the square of that integer.
+* `WeierstrassCurve.Affine.degree_natCast`: multiplication by a natural number in the
+  endomorphism ring has degree the square of that number.
 
 ## References
 
@@ -112,6 +120,22 @@ noncomputable def pointMapHom (f : Hom W₁ W₂) : W₁.Point →+ W₂.Point :
 theorem pointMapHom_apply (f : Hom W₁ W₂) (P : W₁.Point) : f.pointMapHom P = f.pointMap P :=
   (rfl)
 
+/-- For a separable isogeny over a separably closed field, the induced homomorphism on
+points is the class-group point map. -/
+theorem pointMapHom_ofIsogeny_eq_toPointHom [IsSepClosed F] (φ : Isogeny W₁ W₂)
+    [Algebra.IsSeparable φ.fieldPullback.fieldRange W₁.FunctionField] :
+    (ofIsogeny φ).pointMapHom = φ.toPointHom := by
+  ext P
+  rw [pointMapHom_apply, pointMap_ofIsogeny_eq_toPointHom]
+
+/-- Over a separably closed field, the kernel of a separable isogeny on points has
+cardinality equal to its degree. -/
+@[simp↓] theorem _root_.TauCeti.Isogeny.card_ker_pointMapHom_ofIsogeny
+    [IsSepClosed F] (φ : Isogeny W₁ W₂)
+    [Algebra.IsSeparable φ.fieldPullback.fieldRange W₁.FunctionField] :
+    Nat.card (Hom.ofIsogeny φ).pointMapHom.ker = φ.degree := by
+  rw [Hom.pointMapHom_ofIsogeny_eq_toPointHom, card_ker_toPointHom_eq_degree]
+
 /-- The identity morphism induces the identity point homomorphism. -/
 @[simp]
 theorem id_pointMapHom : (id W₁).pointMapHom = AddMonoidHom.id W₁.Point := by
@@ -129,6 +153,12 @@ theorem comp_pointMapHom [W₃.IsElliptic] (g : Hom W₂ W₃) (f : Hom W₁ W�
 theorem mem_ker_pointMapHom_iff (f : Hom W₁ W₂) (P : W₁.Point) :
     P ∈ f.pointMapHom.ker ↔ f.pointMap P = 0 := by
   rw [AddMonoidHom.mem_ker, pointMapHom_apply]
+
+/-- A morphism sends the underlying point of each element of its kernel to zero. -/
+@[simp↓]
+theorem pointMap_coe_ker (f : Hom W₁ W₂) (P : f.pointMapHom.ker) :
+    f.pointMap (P : W₁.Point) = 0 :=
+  (f.mem_ker_pointMapHom_iff _).mp P.property
 
 /-- The underlying function of `f.pointMapHom` is `f.pointMap`. -/
 theorem coe_pointMapHom (f : Hom W₁ W₂) : ⇑f.pointMapHom = f.pointMap :=
@@ -243,6 +273,22 @@ instance : CharZero (Hom W₁ W₁) :=
   ⟨fun m n h ↦ Int.ofNat_inj.mp <| zsmul_id_injective (W₁ := W₁) <| by
     simpa only [← one_def, natCast_zsmul, nsmul_one] using h⟩
 
+/-- **Multiplication by an integer in the endomorphism ring has degree its square**. -/
+@[simp]
+theorem _root_.WeierstrassCurve.Affine.degree_intCast {F : Type*} [Field F]
+    (W : WeierstrassCurve.Affine F) [W.IsElliptic] (n : ℤ) :
+    ((n : Hom W W)).degree = n.natAbs ^ 2 := by
+  have hn : ((n : Hom W W)) = n • Hom.id W := by
+    rw [← Hom.one_def, ← zsmul_one]
+  rw [hn, Hom.degree_zsmul, Hom.degree_id, mul_one]
+
+/-- **Multiplication by a natural number in the endomorphism ring has degree its square**. -/
+@[simp]
+theorem _root_.WeierstrassCurve.Affine.degree_natCast {F : Type*} [Field F]
+    (W : WeierstrassCurve.Affine F) [W.IsElliptic] (n : ℕ) :
+    ((n : Hom W W)).degree = n ^ 2 := by
+  simpa using W.degree_intCast (n : ℤ)
+
 section BaseChange
 
 variable {K : Type*} [Field K]
@@ -267,6 +313,18 @@ theorem mapRingHom_apply (f : F →+* K) (h : Hom W₁ W₁) : mapRingHom f h = 
 @[simp]
 theorem map_pow (h : Hom W₁ W₁) (n : ℕ) (f : F →+* K) : (h ^ n).map f = h.map f ^ n :=
   (mapRingHom f).map_pow h n
+
+/-- Base change preserves the integers among the endomorphisms. -/
+@[simp]
+theorem map_intCast (n : ℤ) (f : F →+* K) : (n : Hom W₁ W₁).map f = n :=
+  _root_.map_intCast (mapRingHom f) n
+
+/-- **Base change neither creates nor destroys integers**: an endomorphism is an integer exactly
+when its base change is one. -/
+theorem map_mem_range_intCast_iff (f : F →+* K) {h : Hom W₁ W₁} :
+    h.map f ∈ Set.range ((↑) : ℤ → Hom (W₁.map f) (W₁.map f)) ↔
+      h ∈ Set.range ((↑) : ℤ → Hom W₁ W₁) := by
+  simp only [Set.mem_range, ← map_intCast _ f, map_inj]
 
 end BaseChange
 

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+import Mathlib.Analysis.Calculus.Deriv.Shift
+import Mathlib.Tactic.Linarith
 
 /-!
 # Total derivative and derivative of a function of one variable
@@ -13,9 +15,35 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 For a function `f : 𝕜 → F`, the total derivative `fderiv 𝕜 f x` is
 `toSpanSingleton 𝕜 (deriv f x)`, so it vanishes exactly when `deriv f x` does.
 
+For a map from `ℝ` with a right derivative, the linear-approximation error and the displacement
+from the base point admit bounds on a common right interval. These bounds allow comparison of
+nearby secants using the derivative.
+
+Two functions that agree near `x` within an open set `s` have derivatives that agree near `x`
+within `s`; Mathlib's `Filter.EventuallyEq.deriv` and `Filter.EventuallyEq.nhdsNE_deriv` are the
+cases `s = univ` and `s = {x}ᶜ`. Likewise, functions of a real variable that agree near `+∞` or near
+`-∞` have derivatives that agree there. A function with derivatives within two adjacent closed
+intervals has them within their union, which is how solutions of evolution equations on
+consecutive time intervals are concatenated.
+
+If a bounded family of operators `B` sends `γ` to `-γ'`, as along a solution of `γ' + B γ = 0`, then
+`γ' = O(γ)`. In the reversed coordinate `s ↦ -s`, the curve `s ↦ γ (-s)` solves the equation of the
+family `s ↦ -B (-s)`.
+
 ## Main results
 
 * `TauCeti.fderiv_eq_zero_iff_deriv_eq_zero`: `fderiv 𝕜 f x = 0` if and only if `deriv f x = 0`.
+* `HasDerivWithinAt.exists_pos_norm_sub_smul_le_and_norm_sub_le`: a right derivative gives
+  simultaneous bounds on the linear-approximation error and the displacement.
+* `Filter.EventuallyEq.deriv_of_isOpen`: functions that agree on `𝓝[s] x` for an open set `s`
+  have derivatives that agree on `𝓝[s] x`.
+* `Filter.EventuallyEq.deriv_atTop`, `Filter.EventuallyEq.deriv_atBot`: functions that agree near
+  `±∞` have derivatives that agree near `±∞`.
+* `TauCeti.hasDerivWithinAt_Icc_of_Icc_of_Icc`: derivatives within `[a, b]` and `[b, c]` give the
+  derivative within `[a, c]`.
+* `TauCeti.deriv_isBigO_of_apply_eq_neg_deriv`: a function controls its derivative when a bounded
+  family of operators sends it to minus its derivative.
+* `TauCeti.apply_eq_neg_deriv_comp_neg`: the equation `γ' + B γ = 0` in the reversed coordinate.
 -/
 
 public section
@@ -31,3 +59,84 @@ theorem fderiv_eq_zero_iff_deriv_eq_zero {𝕜 F : Type*} [NontriviallyNormedFie
     ContinuousLinearMap.toSpanSingleton_inj]
 
 end TauCeti
+
+open Set Filter Topology
+
+/-- If `f₁` and `f` agree near `x` within an open set `s`, then so do their derivatives: at the
+points of the open set `s`, `𝓝[s] z` is the full neighbourhood filter of `z`. -/
+theorem Filter.EventuallyEq.deriv_of_isOpen {𝕜 F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f₁ f : 𝕜 → F} {x : 𝕜} {s : Set 𝕜} (hs : IsOpen s)
+    (h : f₁ =ᶠ[𝓝[s] x] f) : deriv f₁ =ᶠ[𝓝[s] x] deriv f := by
+  filter_upwards [eventually_eventually_nhdsWithin.2 h, self_mem_nhdsWithin] with z hz hzs
+  exact (hs.nhdsWithin_eq hzs ▸ hz : f₁ =ᶠ[𝓝 z] f).deriv_eq
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- Functions agreeing near `+∞` have derivatives agreeing near `+∞`. -/
+theorem Filter.EventuallyEq.deriv_atTop {f g : ℝ → E} (h : f =ᶠ[atTop] g) :
+    deriv f =ᶠ[atTop] deriv g := by
+  obtain ⟨T, hT⟩ := eventually_atTop.1 h
+  exact (eventually_gt_atTop T).mono fun s hs ↦
+    EventuallyEq.deriv_eq ((eventually_gt_nhds hs).mono fun r hr ↦ hT r hr.le)
+
+/-- Functions agreeing near `-∞` have derivatives agreeing near `-∞`. -/
+theorem Filter.EventuallyEq.deriv_atBot {f g : ℝ → E} (h : f =ᶠ[atBot] g) :
+    deriv f =ᶠ[atBot] deriv g := by
+  obtain ⟨T, hT⟩ := eventually_atBot.1 h
+  exact (eventually_lt_atBot T).mono fun s hs ↦
+    EventuallyEq.deriv_eq ((eventually_lt_nhds hs).mono fun r hr ↦ hT r hr.le)
+
+/-- **Derivatives within adjacent closed intervals.** If `f` has derivative `f'` at `t` within
+`[a, b]` when `t ∈ [a, b]`, and within `[b, c]` when `t ∈ [b, c]`, then it has derivative `f'` at
+`t` within `[a, c]`. At `t = b` the two one-sided derivatives combine; elsewhere `[a, c]` agrees
+near `t` with one of the two intervals. -/
+theorem TauCeti.hasDerivWithinAt_Icc_of_Icc_of_Icc {f : ℝ → E} {f' : E} {a b c t : ℝ}
+    (hl : t ∈ Icc a b → HasDerivWithinAt f f' (Icc a b) t)
+    (hr : t ∈ Icc b c → HasDerivWithinAt f f' (Icc b c) t) (ht : t ∈ Icc a c) :
+    HasDerivWithinAt f f' (Icc a c) t := by
+  rcases lt_trichotomy t b with htb | rfl | htb
+  · exact (hl ⟨ht.1, htb.le⟩).mono_of_mem_nhdsWithin <|
+      mem_of_superset (inter_mem_nhdsWithin _ (Iio_mem_nhds htb)) fun τ hτ ↦ ⟨hτ.1.1, hτ.2.le⟩
+  · rw [← Icc_union_Icc_eq_Icc ht.1 ht.2]
+    exact (hl ⟨ht.1, le_rfl⟩).union (hr ⟨le_rfl, ht.2⟩)
+  · exact (hr ⟨htb.le, ht.2⟩).mono_of_mem_nhdsWithin <|
+      mem_of_superset (inter_mem_nhdsWithin _ (Ioi_mem_nhds htb)) fun τ hτ ↦ ⟨hτ.2.le, hτ.1.2⟩
+
+/-- If, eventually along a filter `l`, a bounded family `B` sends `γ` to `-γ'`, then `γ' = O(γ)`
+along `l`. -/
+theorem TauCeti.deriv_isBigO_of_apply_eq_neg_deriv {γ : ℝ → E} {B : ℝ → E →L[ℝ] E} {K : ℝ}
+    {l : Filter ℝ} (hBK : ∀ᶠ s in l, ‖B s‖ ≤ K) (hBγ : ∀ᶠ s in l, B s (γ s) = -deriv γ s) :
+    deriv γ =O[l] γ :=
+  Asymptotics.IsBigO.of_bound K <| by
+    filter_upwards [hBK, hBγ] with s hs hsγ
+    rw [← norm_neg, ← hsγ]
+    exact (B s).le_of_opNorm_le hs _
+
+/-- **The equation `γ' + B γ = 0` in the reversed coordinate.** If a family of operators `B` sends
+`γ` to `-γ'` at `-s`, then the family `s ↦ -B (-s)` sends the reversed curve `s ↦ γ (-s)` to minus
+its derivative at `s`. -/
+theorem TauCeti.apply_eq_neg_deriv_comp_neg {γ : ℝ → E} {B : ℝ → E →L[ℝ] E} {s : ℝ}
+    (hBγ : B (-s) (γ (-s)) = -deriv γ (-s)) :
+    (-B (-s)) (γ (-s)) = -deriv (fun s ↦ γ (-s)) s := by
+  rw [neg_apply, hBγ, deriv_comp_neg]
+
+/-- For every positive error tolerance, a right derivative gives a common right interval on
+which the linear-approximation error is bounded by the tolerance times the parameter increment
+and the displacement is bounded by `(‖v‖ + ε) * (s - x)`.
+
+Adapted from Ayush Khaitan's Meeks–Yau corner formalization. -/
+theorem HasDerivWithinAt.exists_pos_norm_sub_smul_le_and_norm_sub_le {γ : ℝ → E} {v : E} {x ε : ℝ}
+    (h : HasDerivWithinAt γ v (Ici x) x) (hε : 0 < ε) :
+    ∃ δ > 0, ∀ s ∈ Icc x (x + δ),
+      ‖γ s - γ x - (s - x) • v‖ ≤ ε * (s - x) ∧
+      ‖γ s - γ x‖ ≤ (‖v‖ + ε) * (s - x) := by
+  obtain ⟨u, hu, hb⟩ := mem_nhdsGE_iff_exists_Icc_subset.mp (h.isLittleO.bound hε)
+  refine ⟨u - x, sub_pos.2 hu, fun s hs ↦ ?_⟩
+  have hsx : 0 ≤ s - x := sub_nonneg.2 hs.1
+  have he : ‖γ s - γ x - (s - x) • v‖ ≤ ε * ‖s - x‖ :=
+    hb ⟨hs.1, by simpa using hs.2⟩
+  rw [Real.norm_eq_abs, abs_of_nonneg hsx] at he
+  refine ⟨he, ?_⟩
+  have hn := norm_le_insert' (γ s - γ x) ((s - x) • v)
+  rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg hsx] at hn
+  nlinarith

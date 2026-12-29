@@ -51,7 +51,9 @@ function has stability less than `ρ`.
   `totalInfluence f`, and at `ρ = 0` it is `∑ i, walshCoeff f {i} ^ 2`.
 * `TauCeti.noiseStability_cubeDeriv`: `noiseStability ρ (cubeDeriv i f)` is
   `∑ S with i ∈ S, ρ ^ (#S - 1) * walshCoeff f S ^ 2`.
-* `TauCeti.sum_noiseStability_cubeDeriv`: the sum of these over `i` is
+* `TauCeti.sum_noiseStability_cubeDeriv_eq_sum_card_inter`: the sum of these over `i ∈ s` is
+  `∑ S, #(S ∩ s) * ρ ^ (#S - 1) * walshCoeff f S ^ 2`.
+* `TauCeti.sum_noiseStability_cubeDeriv`: the sum of these over all `i` is
   `∑ S, #S * ρ ^ (#S - 1) * walshCoeff f S ^ 2`.
 * `TauCeti.noiseStability_eq_sq_expect_add_sum`: `noiseStability ρ f` is `(𝔼 x, f x) ^ 2` plus
   the weight `∑ S with S.Nonempty, ρ ^ #S * walshCoeff f S ^ 2` of the nonempty sets.
@@ -195,15 +197,23 @@ theorem noiseStability_cubeDeriv (ρ : ℝ) (i : ι) (f : (ι → ZMod 2) → �
   exact sum_nbij' (insert i ·) (·.erase i) (by simp) (by simp) (by simp_all) (by simp_all)
     (by simp_all [card_insert_of_notMem])
 
+/-- Summed over a set `s` of coordinates, the noise stabilities of the derivatives give
+`∑ S, #(S ∩ s) * ρ ^ (#S - 1) * walshCoeff f S ^ 2`: each set `S` is counted once for each of its
+coordinates in `s`. -/
+theorem sum_noiseStability_cubeDeriv_eq_sum_card_inter (ρ : ℝ) (s : Finset ι)
+    (f : (ι → ZMod 2) → ℝ) :
+    ∑ i ∈ s, noiseStability ρ (cubeDeriv i f) =
+      ∑ S, (#(S ∩ s) : ℝ) * ρ ^ (#S - 1) * walshCoeff f S ^ 2 := by
+  simp_rw [noiseStability_cubeDeriv]
+  rw [sum_comm' (t' := univ) (s' := fun S ↦ S ∩ s) fun i S ↦ by simp [and_comm]]
+  simp [sum_const, nsmul_eq_mul, mul_assoc]
+
 /-- Summed over the coordinates, the noise stabilities of the derivatives give
 `∑ S, #S * ρ ^ (#S - 1) * walshCoeff f S ^ 2`, the derivative of the noise stability in `ρ`. -/
 theorem sum_noiseStability_cubeDeriv (ρ : ℝ) (f : (ι → ZMod 2) → ℝ) :
     ∑ i, noiseStability ρ (cubeDeriv i f) =
       ∑ S, (#S : ℝ) * ρ ^ (#S - 1) * walshCoeff f S ^ 2 := by
-  simp_rw [noiseStability_cubeDeriv]
-  simpa only [filter_univ_mem, nsmul_eq_mul, mul_assoc] using
-    sum_sum_filter_eq_sum_card_nsmul univ univ
-      (fun S ↦ ρ ^ (#S - 1) * walshCoeff f S ^ 2) fun S i ↦ i ∈ S
+  simp [sum_noiseStability_cubeDeriv_eq_sum_card_inter]
 
 /-! ### Coordinate functions maximize stability -/
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.BorelSpace
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 import TauCeti.Algebra.Module.ZLattice.Covolume
@@ -75,6 +76,13 @@ holds with `i = 0`, as `Θ_{r/3} ≤ Θ_r`.
 * `TauCeti.GlobalNumberFields.exists_abs_thetaSum_sub_thetaSum_le_mul_rpow`: so the theta sums of
   radius `r/3` of two ideles of the same module `l` differ by at most `C · l ^ δ` times the sum of
   their theta sums of radius `r`.
+* `TauCeti.GlobalNumberFields.adelicTent_eq_indicator`,
+  `TauCeti.GlobalNumberFields.measurable_adelicTent`,
+  `TauCeti.GlobalNumberFields.measurable_thetaSum`,
+  `TauCeti.GlobalNumberFields.tsum_principalSubgroup_adelicTent`, and
+  `TauCeti.GlobalNumberFields.thetaSum_principal_mul`: indicator form and measurability of
+  `adelicTent` and `thetaSum`, rewriting `thetaSum` as a sum over `IdeleGroup.principalSubgroup`,
+  and invariance under `IdeleGroup.principalSubgroup`.
 
 ## References
 
@@ -584,5 +592,61 @@ theorem exists_abs_thetaSum_sub_thetaSum_le_mul_rpow (d : 𝔸ᶠ[K]ˣ) {r : ℝ
     _ ≤ _ := by
         rw [mul_add]
         exact add_le_add (hi b rfl) (hi b' (by rw [hb]))
+
+open scoped Classical in
+/-- The adelic tent `adelicTent d r` is the indicator of `{x | d * (x_f - 1) ∈ Ô_K}` times the
+archimedean tent function. -/
+theorem adelicTent_eq_indicator (d : 𝔸ᶠ[K]ˣ) (r : ℝ) :
+    adelicTent d r =
+      Set.indicator
+        {x : 𝕀 | (d : 𝔸ᶠ[K]) * ((x : 𝔸[K]).2 - 1) ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K}
+        (fun x : 𝕀 ↦
+          max (r - dist (InfiniteAdeleRing.ringEquiv_mixedSpace K (x : 𝔸[K]).1) 1) 0) := by
+  funext x
+  simp [adelicTent, Set.indicator_apply]
+
+open scoped Classical in
+/-- The adelic tent function `adelicTent d r` is measurable on `𝔸_K^×`. -/
+theorem measurable_adelicTent (d : 𝔸ᶠ[K]ˣ) (r : ℝ) : Measurable (adelicTent d r) := by
+  rw [adelicTent_eq_indicator]
+  have hopen :
+      IsOpen {x : 𝕀 | (d : 𝔸ᶠ[K]) * ((x : 𝔸[K]).2 - 1) ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K} :=
+    (FiniteAdeleRing.isOpen_integralAdeles (𝓞 K) K).preimage
+      (continuous_const.mul ((continuous_snd.comp Units.continuous_val).sub continuous_const))
+  have hcont : Continuous (fun x : 𝕀 ↦
+      max (r - dist (InfiniteAdeleRing.ringEquiv_mixedSpace K (x : 𝔸[K]).1) 1) 0) :=
+    (continuous_const.sub
+      (((InfiniteAdeleRing.continuous_ringEquiv_mixedSpace K).comp
+        (continuous_fst.comp Units.continuous_val)).dist continuous_const)).max continuous_const
+  exact hcont.measurable.indicator hopen.measurableSet
+
+/-- The idelic theta sum `thetaSum d r` is measurable on `𝔸_K^×`. -/
+theorem measurable_thetaSum (d : 𝔸ᶠ[K]ˣ) (r : ℝ) : Measurable (thetaSum d r) := by
+  have : Countable Kˣ := Units.val_injective.countable
+  have hdef : thetaSum d r = fun b ↦
+      ∑' γ : Kˣ, adelicTent d r (IdeleGroup.unitEmbedding (𝓞 K) K γ * b) :=
+    funext (thetaSum_def d r)
+  rw [hdef]
+  exact Measurable.tsum fun γ ↦
+    (measurable_adelicTent d r).comp (continuous_const.mul continuous_id).measurable
+
+/-- Summing `adelicTent d r (γ * b)` over `γ ∈ IdeleGroup.principalSubgroup (𝓞 K) K` gives
+`thetaSum d r b`. -/
+theorem tsum_principalSubgroup_adelicTent (d : 𝔸ᶠ[K]ˣ) (r : ℝ) (b : 𝕀) :
+    (∑' γ : IdeleGroup.principalSubgroup (𝓞 K) K, adelicTent d r ((γ : 𝕀) * b)) =
+      thetaSum d r b := by
+  rw [thetaSum_def, ← (IdeleGroup.principalSubgroupEquiv (𝓞 K) K).toEquiv.tsum_eq
+    (fun γ : IdeleGroup.principalSubgroup (𝓞 K) K ↦ adelicTent d r ((γ : 𝕀) * b))]
+  exact tsum_congr fun γ ↦
+    congrArg (fun x ↦ adelicTent d r (x * b))
+      (IdeleGroup.coe_principalSubgroupEquiv_apply (𝓞 K) K γ)
+
+/-- Left multiplication by an element of `IdeleGroup.principalSubgroup (𝓞 K) K` leaves `thetaSum`
+unchanged. -/
+@[simp]
+theorem thetaSum_principal_mul (d : 𝔸ᶠ[K]ˣ) (r : ℝ) (γ : IdeleGroup.principalSubgroup (𝓞 K) K)
+    (b : 𝕀) : thetaSum d r ((γ : 𝕀) * b) = thetaSum d r b := by
+  obtain ⟨γ₀, hγ₀⟩ := γ.property
+  rw [← hγ₀, thetaSum_unitEmbedding_mul]
 
 end TauCeti.GlobalNumberFields

@@ -68,19 +68,13 @@ open Module TensorProduct
 
 namespace ContinuousLinearMap
 
-section Chart
+section AdaptedFamilies
 
-variable {𝕜 E F P Λ₁ Λ₂ G₁ G₂ : Type*} [Field 𝕜] [AddCommGroup E] [Module 𝕜 E]
+variable {𝕜 E F P Λ₁ Λ₂ : Type*} [Ring 𝕜] [AddCommGroup E] [Module 𝕜 E]
   [TopologicalSpace E] [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F] [ContinuousAdd F]
   [AddCommGroup P] [Module 𝕜 P] [TopologicalSpace P] [ContinuousAdd P] [AddCommGroup Λ₁]
   [Module 𝕜 Λ₁] [TopologicalSpace Λ₁] [AddCommGroup Λ₂] [Module 𝕜 Λ₂] [TopologicalSpace Λ₂]
-  [AddCommGroup G₁] [Module 𝕜 G₁] [TopologicalSpace G₁] [AddCommGroup G₂] [Module 𝕜 G₂]
-  [TopologicalSpace G₂]
-  {f : E →L[𝕜] F} {D₁ : Λ₁ →L[𝕜] F} {q₁ : E × Λ₁ →L[𝕜] G₁}
-  {g : F →L[𝕜] P} {D₂ : Λ₂ →L[𝕜] P} {q₂ : F × Λ₂ →L[𝕜] G₂}
-
--- Stabilized kernels `(D₁.coprod D₂).ker` are finite-dimensional when `D₁.ker` and `Λ` are.
-attribute [local instance] finiteDimensional_ker_coprod
+  {f : E →L[𝕜] F} {D₁ : Λ₁ →L[𝕜] F} {g : F →L[𝕜] P} {D₂ : Λ₂ →L[𝕜] P}
 
 /-! ### Adapted families -/
 
@@ -115,14 +109,12 @@ private structure CompData where
   hew : ∀ i, f (ew i) + D₁ (zw i) = (w i : F)
   he₂ : ∀ j, f (e₂ j).1 + D₁ (e₂ j).2 = (v₂ j : F × Λ₂).1
 
-variable [FiniteDimensional 𝕜 Λ₁] [FiniteDimensional 𝕜 Λ₂] [FiniteDimensional 𝕜 g.ker] in
-/-- Surjective stabilizations admit adapted families. -/
+/-- Surjective stabilizations admit adapted families. A block indexed by the `finrank` of a
+module of infinite rank is empty. -/
 private theorem nonempty_compData (hf : Function.Surjective (f.coprod D₁))
     (hg : Function.Surjective (g.coprod D₂)) : Nonempty (CompData f D₁ g D₂) := by
   have hf' := (parameterToCoker_surjective_iff_coprod_surjective f D₁).2 hf
   have hg' := (parameterToCoker_surjective_iff_coprod_surjective g D₂).2 hg
-  have := Module.Finite.of_surjective _ hf'
-  have := Module.Finite.of_surjective _ hg'
   obtain ⟨v, hv⟩ := LinearMap.exists_linearIndependent_comp
     ((f : E →ₗ[𝕜] F).kerCompToKer (g : F →ₗ[𝕜] P))
   obtain ⟨w, hw⟩ := LinearMap.exists_linearIndependent_comp
@@ -149,6 +141,22 @@ private theorem nonempty_compData (hf : Function.Surjective (f.coprod D₁))
       have h := hew i
       rw [ContinuousLinearMap.coe_coe] at h
       rw [h, sub_add_cancel], fun j ↦ by rw [← he₂ j, coprod_apply]⟩⟩
+
+end AdaptedFamilies
+
+section Chart
+
+variable {𝕜 E F P Λ₁ Λ₂ G₁ G₂ : Type*} [Field 𝕜] [AddCommGroup E] [Module 𝕜 E]
+  [TopologicalSpace E] [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F] [ContinuousAdd F]
+  [AddCommGroup P] [Module 𝕜 P] [TopologicalSpace P] [ContinuousAdd P] [AddCommGroup Λ₁]
+  [Module 𝕜 Λ₁] [TopologicalSpace Λ₁] [AddCommGroup Λ₂] [Module 𝕜 Λ₂] [TopologicalSpace Λ₂]
+  [AddCommGroup G₁] [Module 𝕜 G₁] [TopologicalSpace G₁] [AddCommGroup G₂] [Module 𝕜 G₂]
+  [TopologicalSpace G₂]
+  {f : E →L[𝕜] F} {D₁ : Λ₁ →L[𝕜] F} {q₁ : E × Λ₁ →L[𝕜] G₁}
+  {g : F →L[𝕜] P} {D₂ : Λ₂ →L[𝕜] P} {q₂ : F × Λ₂ →L[𝕜] G₂}
+
+-- Stabilized kernels `(D₁.coprod D₂).ker` are finite-dimensional when `D₁.ker` and `Λ` are.
+attribute [local instance] finiteDimensional_ker_coprod
 
 /-! ### The stabilized kernel of the composite -/
 

@@ -1,0 +1,102 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Convex.Basic
+public import TauCeti.Probability.RandomSums.Norm
+import Mathlib.MeasureTheory.Function.LpSpace.Complete
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Pi
+
+/-!
+# Semicontinuity of random norms
+
+The random norm `MeasureTheory.Measure.lawNorm ν s x` of a finite tuple `x` is lower
+semicontinuous in `x` for every coefficient law and every exponent, including laws without
+finite moments and `s = ∞`: this is Fatou's lemma for the pointwise convergent random sums
+(`MeasureTheory.Measure.lowerSemicontinuous_lawNorm`). In particular, the random norms of the
+values of strongly measurable functions depend measurably on the point
+(`MeasureTheory.Measure.measurable_lawNorm_apply`).
+
+For `1 ≤ s` the sublevel sets of the random norm are moreover convex, by the triangle inequality
+(`MeasureTheory.Measure.convex_setOf_lawNorm_le`).
+
+Lower semicontinuity under weak convergence of the vectors, again for every exponent, is
+`MeasureTheory.Measure.lawNorm_le_liminf_of_tendsto_dual` in
+`TauCeti.Probability.RandomSums.Norm.Dual`.
+
+## References
+
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
+  Springer, 2017, §8.1.b, pp. 182–183.
+-/
+
+public noncomputable section
+
+open Filter MeasureTheory Set Topology
+open scoped ENNReal ComplexOrder
+
+namespace MeasureTheory.Measure
+
+variable {ι : Type*} [Fintype ι]
+
+section NormedField
+
+variable {𝕜 E : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜] [OpensMeasurableSpace 𝕜]
+  [SecondCountableTopology 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+
+/-- The random norm of a finite sum is lower semicontinuous in its vector coefficients, for
+every coefficient law and every exponent, including laws without finite moments. -/
+theorem lowerSemicontinuous_lawNorm (ν : Measure 𝕜) (s : ℝ≥0∞) :
+    LowerSemicontinuous (fun x : ι → E ↦ ν.lawNorm s x) := by
+  refine lowerSemicontinuous_iff_isClosed_preimage.2 fun b ↦ IsSeqClosed.isClosed
+    fun {x y} hx hxy ↦ ?_
+  have hm (w : ι → E) : AEStronglyMeasurable (fun z : ι → 𝕜 ↦ ∑ i, z i • w i)
+      (Measure.pi fun _ : ι ↦ ν) :=
+    (by fun_prop : Continuous (fun z : ι → 𝕜 ↦ ∑ i, z i • w i)).aestronglyMeasurable
+  have hlim : ∀ z : ι → 𝕜,
+      Tendsto (fun n ↦ ∑ i, z i • x n i) atTop (𝓝 (∑ i, z i • y i)) := fun z ↦
+    tendsto_finsetSum _ fun i _ ↦ ((continuous_apply i).tendsto y |>.comp hxy).const_smul (z i)
+  calc ν.lawNorm s y ≤ atTop.liminf fun n ↦ ν.lawNorm s (x n) := by
+        simp only [lawNorm_def]
+        exact Lp.eLpNorm_lim_le_liminf_eLpNorm (fun n ↦ hm (x n)) _ (hm y) (.of_forall hlim)
+    _ ≤ b := liminf_le_of_frequently_le' (.of_forall hx)
+
+/-- The random norms of the values of finitely many strongly measurable functions depend
+measurably on the point, for every coefficient law and every exponent. -/
+theorem measurable_lawNorm_apply {T : Type*} [MeasurableSpace T] {ν : Measure 𝕜} {s : ℝ≥0∞}
+    {f : ι → T → E} (hf : ∀ i, StronglyMeasurable (f i)) :
+    Measurable fun t ↦ ν.lawNorm s fun i ↦ f i t := by
+  borelize (ι → E)
+  exact (lowerSemicontinuous_lawNorm ν s).measurable.comp
+    (StronglyMeasurable.of_eval hf).measurable
+
+end NormedField
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [OpensMeasurableSpace 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] {ν : Measure 𝕜} {s : ℝ≥0∞}
+
+omit [OpensMeasurableSpace 𝕜] in
+/-- At exponents `s ≥ 1` the sublevel sets of the random norm are convex, by the triangle
+inequality. The coefficient law is arbitrary. -/
+theorem convex_setOf_lawNorm_le (hs : 1 ≤ s) (b : ℝ≥0∞) :
+    Convex 𝕜 {w : ι → E | ν.lawNorm s w ≤ b} := by
+  intro w hw w' hw' t t' ht ht' htt'
+  obtain ⟨α, hα, rfl⟩ := RCLike.nonneg_iff_exists_ofReal.mp ht
+  obtain ⟨β, hβ, rfl⟩ := RCLike.nonneg_iff_exists_ofReal.mp ht'
+  have hαβ : α + β = 1 := by exact_mod_cast htt'
+  simp only [mem_ofPred_eq] at hw hw' ⊢
+  calc ν.lawNorm s ((α : 𝕜) • w + (β : 𝕜) • w')
+      ≤ ‖(α : 𝕜)‖ₑ * b + ‖(β : 𝕜)‖ₑ * b := by
+        refine (lawNorm_add_le hs _ _).trans ?_
+        rw [lawNorm_smul, lawNorm_smul]
+        gcongr
+    _ = b := by
+        rw [← add_mul]
+        simp only [← ofReal_norm, RCLike.norm_ofReal, abs_of_nonneg hα, abs_of_nonneg hβ,
+          ← ENNReal.ofReal_add hα hβ, hαβ]
+        simp
+
+end MeasureTheory.Measure

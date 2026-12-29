@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import Mathlib.Algebra.Polynomial.AlgebraMap
+import Mathlib.AlgebraicGeometry.PullbackCarrier
 import Mathlib.RingTheory.PolynomialAlgebra
 import Mathlib.RingTheory.TensorProduct.Pi
 
@@ -33,8 +34,8 @@ change `X ×_k Spec K`, over `Spec K`.
 Extension of coefficients `R[X] → S[X]` along an `R`-algebra `S` is a pushout of commutative
 rings, so `Spec S[X]` is the base change `Spec R[X] ×_{Spec R} Spec S` of the affine line.
 
-A split scheme `Spec (ι → L)` stays split after base change to a commutative `L`-algebra `F`,
-with model `Spec (ι → F)` and compatibility with both pullback projections.
+A split scheme `Spec (ι → L)`, with `ι` finite, stays split after base change to a commutative
+`L`-algebra `F`, with model `Spec (ι → F)` and compatibility with both pullback projections.
 
 ## Main declarations
 
@@ -42,6 +43,8 @@ with model `Spec (ι → F)` and compatibility with both pullback projections.
   identity functor.
 * `TauCeti.AlgebraicGeometry.Over.pullbackSpecMapComp`: pullback along `Spec.map (f ≫ g)` is a
   composite of pullbacks.
+* `TauCeti.AlgebraicGeometry.SpecMap_ofHom_comp`: `Spec.map` turns a composite of ring
+  homomorphisms into a composite of morphisms of schemes.
 * `TauCeti.AlgebraicGeometry.exists_isOpenImmersion_tensorProduct_of_isPullback`: the base change
   of an affine chart is an affine chart of the base change.
 * `TauCeti.AlgebraicGeometry.isPullback_SpecMap_polynomial`: `Spec S[X]` is the base change of
@@ -50,11 +53,18 @@ with model `Spec (ι → F)` and compatibility with both pullback projections.
   spectra over `Spec R`.
 * `TauCeti.AlgebraicGeometry.pullbackSpecIsoOfAlgEquiv`: an algebra equivalence
   identifies an affine base change over its new base.
+* `TauCeti.AlgebraicGeometry.homMk_SpecMap_comp_pullbackSpecIsoOfAlgEquiv_inv`: this identification
+  is natural in the algebra.
+* `TauCeti.AlgebraicGeometry.isPullback_SpecMap_of_algEquiv`: an isomorphism `T ⊗[R] B ≃ₐ[T] C`
+  exhibits `Spec C` as the base change of `Spec B`.
 * `CategoryTheory.IsPullback.exists_split`: a scheme split over a commutative ring stays split
   after affine base change, with the same finite index type.
+* `TauCeti.AlgebraicGeometry.exists_isPullback_of_algEquiv_tensorProduct`: an affine scheme over
+  `Spec S` whose algebra of functions is `S ⊗[R] A` is the base change of `Spec A`.
 * `TauCeti.AlgebraicGeometry.tensorProductChart`: affine charts `Spec A ⟶ X` and `Spec B ⟶ Y`
   over an affine chart `Spec C ⟶ Z` give an affine chart `Spec (A ⊗[C] B)` of a fibre product of
-  `X ⟶ Z ⟵ Y`.
+  `X ⟶ Z ⟵ Y`, whose image is the intersection of the preimages of the two charts
+  (`TauCeti.AlgebraicGeometry.range_tensorProductChart`).
 -/
 
 public section
@@ -81,6 +91,16 @@ noncomputable def Over.pullbackSpecMapComp (f : R ⟶ S) (g : S ⟶ T) :
     Over.pullback (Spec.map (f ≫ g)) ≅
       Over.pullback (Spec.map f) ⋙ Over.pullback (Spec.map g) :=
   eqToIso (by simp only [Spec.map_comp]) ≪≫ Over.pullbackComp (Spec.map g) (Spec.map f)
+
+/-- `Spec.map` turns a composite `g.comp f = h` of ring homomorphisms into a composite of morphisms
+of schemes. With `rfl` for the equation this normalises chains of `Spec.map (CommRingCat.ofHom _)`.
+-/
+@[reassoc]
+theorem SpecMap_ofHom_comp {A B C : Type u} [CommRing A] [CommRing B] [CommRing C] {f : A →+* B}
+    {g : B →+* C} {h : A →+* C} (hgf : g.comp f = h) :
+    Spec.map (CommRingCat.ofHom g) ≫ Spec.map (CommRingCat.ofHom f) =
+      Spec.map (CommRingCat.ofHom h) := by
+  rw [← Spec.map_comp, ← CommRingCat.ofHom_comp, hgf]
 
 /-- **The base change of an affine chart is an affine chart of the base change.** Let
 `φ : Spec A ⟶ X` be an open immersion of schemes over `Spec k`, and let `Y = X ×_k Spec K` be a
@@ -116,6 +136,16 @@ lemma isPullback_SpecMap_polynomial (R S : Type u) [CommRing R] [CommRing S] [Al
   exact isPullback_SpecMap_of_isPushout _ _ _ _
     (CommRingCat.isPushout_of_isPushout R S R[X] S[X]).flip
 
+/-- Extension of polynomial coefficients commutes with the structure morphisms to the
+spectra of the coefficient rings. -/
+@[reassoc]
+theorem SpecMap_polynomial_comp_algebraMap {R S : Type u} [CommRing R] [CommRing S]
+    (f : R →+* S) :
+    Spec.map (CommRingCat.ofHom (Polynomial.mapRingHom f)) ≫ Spec.algebraMap R R[X] =
+      Spec.algebraMap S S[X] ≫ Spec.map (CommRingCat.ofHom f) :=
+  letI : Algebra R S := f.toAlgebra
+  (isPullback_SpecMap_polynomial R S).w
+
 end Polynomial
 
 /-- An `R`-algebra isomorphism `B ≃ₐ[R] C` identifies `Spec B` with `Spec C` as schemes over
@@ -136,6 +166,13 @@ noncomputable def overSpecIsoOfAlgEquiv {R B C : Type u} [CommRing R] [CommRing 
 theorem overSpecIsoOfAlgEquiv_hom_left {R B C : Type u} [CommRing R] [CommRing B] [CommRing C]
     [Algebra R B] [Algebra R C] (e : B ≃ₐ[R] C) :
     (overSpecIsoOfAlgEquiv e).hom.left = Spec.map (CommRingCat.ofHom e.symm.toRingHom) :=
+  (rfl)
+
+/-- The inverse comparison is the spectrum map of the algebra equivalence. -/
+@[simp]
+theorem overSpecIsoOfAlgEquiv_inv_left {R B C : Type u} [CommRing R] [CommRing B] [CommRing C]
+    [Algebra R B] [Algebra R C] (e : B ≃ₐ[R] C) :
+    (overSpecIsoOfAlgEquiv e).inv.left = Spec.map (CommRingCat.ofHom e.toRingHom) :=
   (rfl)
 
 /-- An algebraic identification of a base-changed algebra induces an isomorphism over the
@@ -164,9 +201,91 @@ theorem pullbackSpecIsoOfAlgEquiv_hom_left (R B T C : Type u)
         (pullbackSpecIso R T B).hom ≫ Spec.map (CommRingCat.ofHom e.symm.toRingHom) :=
   (rfl)
 
+/-- The underlying map of the inverse of the affine base-change isomorphism is the spectrum map of
+the algebra equivalence followed by the inverse of the standard pullback comparison. -/
+@[simp]
+theorem pullbackSpecIsoOfAlgEquiv_inv_left (R B T C : Type u)
+    [CommRing R] [CommRing B] [CommRing T] [CommRing C]
+    [Algebra R B] [Algebra R T] [Algebra T C]
+    (e : T ⊗[R] B ≃ₐ[T] C) :
+    (pullbackSpecIsoOfAlgEquiv R B T C e).inv.left =
+      Spec.map (CommRingCat.ofHom e.toRingHom) ≫ (pullbackSpecIso R T B).inv ≫
+        (pullbackSymmetry (Spec.algebraMap R B) (Spec.algebraMap R T)).inv :=
+  (rfl)
+
+/-- The affine base-change isomorphisms are natural in the algebra: if `g : C →ₐ[T] C'` is the
+extension of scalars of `f : B →ₐ[R] B'`, then `Spec g` is the pullback of `Spec f`. -/
+@[reassoc]
+theorem homMk_SpecMap_comp_pullbackSpecIsoOfAlgEquiv_inv {R B B' T C C' : Type u}
+    [CommRing R] [CommRing B] [CommRing B'] [CommRing T] [CommRing C] [CommRing C']
+    [Algebra R B] [Algebra R B'] [Algebra R T] [Algebra T C] [Algebra T C'] (e : T ⊗[R] B ≃ₐ[T] C)
+    (e' : T ⊗[R] B' ≃ₐ[T] C') (f : B →ₐ[R] B') (g : C →ₐ[T] C')
+    (h : ∀ b, g (e (1 ⊗ₜ b)) = e' (1 ⊗ₜ f b)) :
+    Over.homMk (U := Over.mk (Spec.algebraMap T C')) (V := Over.mk (Spec.algebraMap T C))
+        (Spec.map (CommRingCat.ofHom (g : C →+* C')))
+        (by simp only [Over.mk_hom, Spec.algebraMap, ← Spec.map_comp, ← CommRingCat.ofHom_comp,
+          AlgHom.comp_algebraMap]) ≫
+        (pullbackSpecIsoOfAlgEquiv R B T C e).inv =
+      (pullbackSpecIsoOfAlgEquiv R B' T C' e').inv ≫
+        (Over.pullback (Spec.algebraMap R T)).map
+          (Over.homMk (U := Over.mk (Spec.algebraMap R B')) (V := Over.mk (Spec.algebraMap R B))
+            (Spec.map (CommRingCat.ofHom (f : B →+* B')))
+            (by simp only [Over.mk_hom, Spec.algebraMap, ← Spec.map_comp, ← CommRingCat.ofHom_comp,
+              AlgHom.comp_algebraMap])) := by
+  ext1
+  apply pullback.hom_ext
+  · simp only [Over.comp_left, Over.homMk_left, pullbackSpecIsoOfAlgEquiv_inv_left, Category.assoc,
+      Over.pullback_map_left, Over.mk_hom, pullback.lift_fst, pullbackSymmetry_inv_comp_fst,
+      pullbackSymmetry_inv_comp_fst_assoc, pullbackSpecIso_inv_snd, pullbackSpecIso_inv_snd_assoc,
+      SpecMap_ofHom_comp rfl]
+    exact congrArg (fun k ↦ Spec.map (CommRingCat.ofHom k)) (RingHom.ext h)
+  · simp only [Over.comp_left, Over.homMk_left, pullbackSpecIsoOfAlgEquiv_inv_left, Category.assoc,
+      Over.pullback_map_left, Over.mk_hom, pullback.lift_snd, pullbackSymmetry_inv_comp_snd,
+      pullbackSpecIso_inv_fst, SpecMap_ofHom_comp rfl]
+    refine congrArg (fun k ↦ Spec.map (CommRingCat.ofHom k)) (RingHom.ext fun t ↦ ?_)
+    -- Both sides are the structure map of the `T`-algebra `C'`.
+    exact (congrArg g (e.commutes t)).trans ((g.commutes t).trans (e'.commutes t).symm)
+
+/-- An isomorphism `e : T ⊗[R] B ≃ₐ[T] C` of `T`-algebras exhibits `Spec C` as the base change of
+`Spec B` along `Spec T ⟶ Spec R`, with projection to `Spec B` given by `b ↦ e (1 ⊗ b)`. -/
+theorem isPullback_SpecMap_of_algEquiv {R B T C : Type u} [CommRing R] [CommRing B] [CommRing T]
+    [CommRing C] [Algebra R B] [Algebra R T] [Algebra T C] (e : T ⊗[R] B ≃ₐ[T] C) :
+    IsPullback (Spec.map (CommRingCat.ofHom (e.toAlgHom.toRingHom.comp
+        (Algebra.TensorProduct.includeRight : B →ₐ[R] T ⊗[R] B).toRingHom)))
+      (Spec.algebraMap T C) (Spec.algebraMap R B) (Spec.algebraMap R T) := by
+  have : IsIso (CommRingCat.ofHom e.toAlgHom.toRingHom) :=
+    (ConcreteCategory.isIso_iff_bijective _).2 e.bijective
+  -- Paste the isomorphism `Spec e` over `Spec T` with the cartesian square of the tensor product.
+  have he : IsPullback (Spec.map (CommRingCat.ofHom e.toAlgHom.toRingHom)) (Spec.algebraMap T C)
+      (Spec.algebraMap T (T ⊗[R] B)) (𝟙 _) :=
+    .of_horiz_isIso ⟨by
+      rw [Category.comp_id, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
+      exact congrArg (fun f ↦ Spec.map (CommRingCat.ofHom f)) e.toAlgHom.comp_algebraMap⟩
+  have h := he.paste_horiz (isPullback_SpecMap_of_isPushout _ _ _ _
+    (CommRingCat.isPushout_tensorProduct R T B)).flip
+  rwa [Category.id_comp, ← Spec.map_comp, ← CommRingCat.ofHom_comp] at h
+
+/-- If `V` is affine over `Spec S` and `Γ(V, ⊤) ≅ S ⊗[R] A` as `S`-algebras, then `V` is the base
+change of `Spec A` along `Spec S ⟶ Spec R`. -/
+theorem exists_isPullback_of_algEquiv_tensorProduct {R S A : Type u} [CommRing R] [CommRing S]
+    [CommRing A] [Algebra R S] [Algebra R A] {V : Scheme.{u}} [IsAffine V] (v : V ⟶ Spec (.of S))
+    [Algebra S Γ(V, ⊤)]
+    (halg : algebraMap S Γ(V, ⊤) = ((Scheme.ΓSpecIso (.of S)).inv ≫ v.appTop).hom)
+    (e : Γ(V, ⊤) ≃ₐ[S] S ⊗[R] A) :
+    ∃ top : V ⟶ Spec (.of A), IsPullback top v (Spec.algebraMap R A) (Spec.algebraMap R S) := by
+  have hv : V.isoSpec.hom ≫ Spec.algebraMap S Γ(V, ⊤) = v := by
+    simp [Spec.algebraMap, halg, Spec.map_comp, Scheme.isoSpec_hom_naturality_assoc,
+      Scheme.isoSpec_Spec_hom]
+  let i : Over.mk v ≅ Over.mk (pullback.snd (Spec.algebraMap R A) (Spec.algebraMap R S)) :=
+    Over.isoMk (g := Over.mk (Spec.algebraMap S Γ(V, ⊤))) V.isoSpec hv ≪≫
+      (pullbackSpecIsoOfAlgEquiv R A S Γ(V, ⊤) e.symm).symm
+  have hi : i.hom.left ≫ pullback.snd _ _ = v := Over.w i.hom
+  exact ⟨i.hom.left ≫ pullback.fst _ _, .of_iso_pullback
+    ⟨by rw [Category.assoc, pullback.condition, reassoc_of% hi]⟩ ((Over.forget _).mapIso i) rfl hi⟩
+
 /-- **A split scheme stays split after base change.** If `s : S ⟶ Spec L` is identified with
-`Spec (ι → L) ⟶ Spec L`, then every base change `s' : S' ⟶ Spec F` of `s` along
-`Spec F ⟶ Spec L` is identified with `Spec (ι → F) ⟶ Spec F`, compatibly with the projection
+`Spec (ι → L) ⟶ Spec L` for a finite type `ι`, then every base change `s' : S' ⟶ Spec F` of `s`
+along `Spec F ⟶ Spec L` is identified with `Spec (ι → F) ⟶ Spec F`, compatibly with the projection
 to `S`. -/
 theorem _root_.CategoryTheory.IsPullback.exists_split {L F : Type (max u v)}
     [CommRing L] [CommRing F] [Algebra L F] {ι : Type v} [Finite ι]
@@ -232,6 +351,21 @@ theorem tensorProductChart_fst : tensorProductChart hP hA hB ≫ p₁ =
 theorem tensorProductChart_snd : tensorProductChart hP hA hB ≫ p₂ = Spec.map (CommRingCat.ofHom
     (Algebra.TensorProduct.includeRight (R := C) (A := A) (B := B)).toRingHom) ≫ iB := by
   simp [tensorProductChart]
+
+/-- The image of the tensor-product chart consists of the points whose projections lie in the
+images of the charts of `X` and of `Y`. -/
+theorem range_tensorProductChart [Mono iC] :
+    Set.range (tensorProductChart hP hA hB) = p₁ ⁻¹' Set.range iA ∩ p₂ ⁻¹' Set.range iB := by
+  have h : Set.range (tensorProductChart hP hA hB) =
+      hP.isoPullback.hom ⁻¹' Set.range (pullback.map _ _ _ _ iA iB iC hA hB) := by
+    rw [tensorProductChart, Scheme.Hom.comp_base, TopCat.coe_comp,
+      (pullbackSpecIso C A B).inv.surjective.range_comp, Scheme.Hom.comp_base, TopCat.coe_comp,
+      Set.range_comp]
+    exact hP.isoPullback.symm.schemeIsoToHomeo.image_eq_preimage_symm _
+  rw [h, Scheme.Pullback.range_map]
+  ext x
+  simp only [Set.mem_preimage, Set.mem_inter_iff, ← Scheme.Hom.comp_apply,
+    hP.isoPullback_hom_fst, hP.isoPullback_hom_snd]
 
 end TensorProductChart
 

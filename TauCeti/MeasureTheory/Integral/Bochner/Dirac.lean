@@ -6,9 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.Bochner.SMulMeasure
 
 /-!
-# Moving the mass of a measure outside a set to a point
+# Integrals against Dirac measures
+
+A finite nonnegative combination `∑ i ∈ s, cᵢ δ_{xᵢ}` of Dirac measures integrates a strongly
+measurable function to the weighted sum `∑ i ∈ s, cᵢ f(xᵢ)` of its values at the atoms. Mathlib's
+`MeasureTheory.integral_sum_dirac` asks for measurable singletons (and a finite-dimensional
+target) instead, which fails for the coarse σ-algebras of a filtration on a finite probability
+space.
 
 For a measure `μ`, a set `s` and a point `a`, the measure `μ|_s + μ(sᶜ) δₐ` keeps `μ` on `s` and
 moves the mass of `μ` outside `s` to the point `a`. It vanishes outside every measurable set
@@ -17,8 +24,15 @@ from the integrals against `μ` by at most `2 C μ(sᶜ)`. Moving the tails of a
 origin in this way gives a measure carried by a disc, which is how the compact moment lemma of
 `TauCeti.MeasureTheory.Measure.NewtonMoments` is extended to measures with small tails.
 
+Additional mass at `a`, even infinite, does not change the integrals of functions vanishing at `a`.
+
 ## Main results
 
+* `MeasureTheory.StronglyMeasurable.integral_finsetSum_smul_dirac`:
+  `∫ f d(∑ i ∈ s, cᵢ δ_{xᵢ}) = ∑ i ∈ s, cᵢ f(xᵢ)` for a strongly measurable `f`.
+* `TauCeti.integral_add_smul_dirac_of_eq_zero` and
+  `TauCeti.setIntegral_add_smul_dirac_of_eq_zero`: `∫ f d(μ + c δₐ) = ∫ f dμ` if `f a = 0`, over
+  the whole space and over any set.
 * `TauCeti.restrict_add_smul_dirac_apply_compl_eq_zero`: `μ|_s + c δₐ` vanishes outside every
   measurable set containing `s` and `a`.
 * `TauCeti.measureReal_univ_restrict_add_smul_dirac`: `μ|_s + μ(sᶜ) δₐ` has the same total mass
@@ -36,7 +50,7 @@ origin in this way gives a measure carried by a disc, which is how the compact m
 public section
 
 open MeasureTheory Set
-open scoped NNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
@@ -57,7 +71,24 @@ theorem measureReal_univ_restrict_add_smul_dirac [IsFiniteMeasure μ] (hs : Meas
   simp [measureReal_def, ENNReal.coe_toNNReal (measure_ne_top μ _), measure_add_measure_compl hs]
 
 variable [MeasurableSingletonClass α] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [CompleteSpace E] {f : α → E}
+  {f : α → E}
+
+/-- Additional mass `c ≤ ∞` at a point `a` does not change the integral of a function vanishing at
+`a`: `∫ f d(μ + c δₐ) = ∫ f dμ`. The function need not be integrable. -/
+theorem integral_add_smul_dirac_of_eq_zero (c : ℝ≥0∞) (hf : f a = 0) :
+    ∫ x, f x ∂(μ + c • Measure.dirac a) = ∫ x, f x ∂μ :=
+  integral_add_measure_of_ae_eq_zero
+    (Measure.ae_smul_measure (by simpa [Filter.EventuallyEq, ae_dirac_eq] using hf) c)
+
+/-- Additional mass `c ≤ ∞` at a point `a` does not change the integral over a set `s` of a function
+vanishing at `a`: `∫_s f d(μ + c δₐ) = ∫_s f dμ`. Neither integrability of the function nor
+measurability of the set is needed. -/
+theorem setIntegral_add_smul_dirac_of_eq_zero (c : ℝ≥0∞) (hf : f a = 0) :
+    ∫ x in s, f x ∂(μ + c • Measure.dirac a) = ∫ x in s, f x ∂μ := by
+  rw [Measure.restrict_add, Measure.restrict_smul, restrict_dirac_eq_smul, smul_smul,
+    integral_add_smul_dirac_of_eq_zero _ hf]
+
+variable [CompleteSpace E]
 
 /-- Integrals against `μ` with its mass outside `s` moved to the point `a`:
 `∫ f d(μ|_s + μ(sᶜ) δₐ) = ∫_s f dμ + μ(sᶜ) f(a)`. -/
@@ -101,3 +132,15 @@ theorem integral_ofReal_smul_add_ofReal_smul_dirac (hf : Integrable f μ) {ε : 
   simp [integral_smul_measure, hε₀, sub_nonneg.2 hε₁]
 
 end TauCeti
+
+/-- Integrals against a finite nonnegative combination of Dirac measures are the weighted sums of
+the values at the atoms: `∫ f d(∑ i ∈ s, cᵢ δ_{xᵢ}) = ∑ i ∈ s, cᵢ f(xᵢ)`. Unlike Mathlib's
+`MeasureTheory.integral_sum_dirac`, this needs no measurable singletons, only a strongly
+measurable `f`. -/
+theorem MeasureTheory.StronglyMeasurable.integral_finsetSum_smul_dirac {α E ι : Type*}
+    [MeasurableSpace α] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {f : α → E}
+    (hf : StronglyMeasurable f) (s : Finset ι) (c : ι → ℝ≥0) (x : ι → α) :
+    ∫ y, f y ∂(∑ i ∈ s, c i • Measure.dirac (x i)) = ∑ i ∈ s, (c i : ℝ) • f (x i) := by
+  rw [integral_finsetSum_measure fun i _ ↦
+    (integrable_dirac' hf eNorm_lt_top).smul_measure_nnreal]
+  simp [integral_smul_nnreal_measure, integral_dirac' _ _ hf, NNReal.smul_def]

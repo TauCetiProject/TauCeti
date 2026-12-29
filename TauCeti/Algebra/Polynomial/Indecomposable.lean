@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Bastiaan Braams, Claude
 -/
 module
 
@@ -24,6 +24,8 @@ any two complete decompositions of `f` have the same length and the same degrees
 
 ## Main definitions
 
+* `Polynomial.rightComponents f`: the monic polynomials `h` with `h(0) = 0` such that `f = g ∘ h`
+  for some polynomial `g`.
 * `Polynomial.Indecomposable`: degree at least `2`, and every decomposition has a factor of
   degree at most `1`.
 * `Polynomial.compList`: the composite `g₁ ∘ ⋯ ∘ gᵣ` of a list of polynomials.
@@ -36,6 +38,8 @@ any two complete decompositions of `f` have the same length and the same degrees
   composite is the product of the degrees.
 * `Polynomial.indecomposable_of_natDegree_prime`: over a domain, a polynomial of prime degree is
   indecomposable.
+* `Polynomial.isCompleteDecomposition_append_iff`: a concatenation is a complete decomposition of
+  `f` exactly when `f` is a composite of polynomials with the two parts as complete decompositions.
 * `Polynomial.exists_isCompleteDecomposition`: over a domain, every polynomial of degree at
   least `2` has a complete decomposition.
 * `Polynomial.indecomposable_comp_iff_left`, `Polynomial.indecomposable_comp_iff_right`: over a
@@ -49,12 +53,41 @@ its Applications 77, Cambridge University Press, 2000, §1.3 (Definition 1 and C
 B. Braams, `lean-POLY` (<https://github.com/bjbraams/lean-POLY>, commit `41d413c`), file
 `POLY/Composition/Basic.lean`, is a prior formalization of indecomposability, composites of
 lists, complete decompositions and their existence, and invariance under linear composition, in
-other forms.
+other forms. The definition of normalized right components is adapted from the same project,
+file `POLY/Composition/Luroth.lean`.
 -/
 
 public section
 
 namespace Polynomial
+
+section Semiring
+
+variable {R : Type*} [Semiring R] {f h : R[X]}
+
+/-- The **normalized right components** of `f`: the monic polynomials `h` with `h(0) = 0` such
+that `f = g.comp h` for some polynomial `g`. -/
+def rightComponents (f : R[X]) : Set R[X] :=
+  {h | h.Monic ∧ h.coeff 0 = 0 ∧ ∃ g : R[X], f = g.comp h}
+
+/-- `h` is a normalized right component of `f` when it is monic, vanishes at `0`, and `f = g ∘ h`
+for some `g`. -/
+theorem mem_rightComponents_iff :
+    h ∈ rightComponents f ↔ h.Monic ∧ h.coeff 0 = 0 ∧ ∃ g : R[X], f = g.comp h :=
+  Iff.rfl
+
+/-- `X` is a normalized right component of every polynomial. -/
+@[simp]
+theorem X_mem_rightComponents (f : R[X]) : X ∈ rightComponents f :=
+  ⟨monic_X, coeff_X_zero, f, comp_X.symm⟩
+
+/-- A polynomial is a normalized right component of itself exactly when it is monic and vanishes
+at `0`. -/
+@[simp]
+theorem self_mem_rightComponents_iff : f ∈ rightComponents f ↔ f.Monic ∧ f.coeff 0 = 0 :=
+  ⟨fun hf ↦ ⟨hf.1, hf.2.1⟩, fun hf ↦ ⟨hf.1, hf.2, X, X_comp.symm⟩⟩
+
+end Semiring
 
 section CommSemiring
 
@@ -159,6 +192,28 @@ theorem IsCompleteDecomposition.append {l₁ l₂ : List R[X]} (h₁ : IsComplet
     (h₂ : IsCompleteDecomposition h l₂) : IsCompleteDecomposition (g.comp h) (l₁ ++ l₂) :=
   ⟨fun p hp ↦ (List.mem_append.mp hp).elim (h₁.indecomposable) (h₂.indecomposable), by
     rw [compList_append, h₁.compList_eq, h₂.compList_eq]⟩
+
+/-- `l₁ ++ l₂` is a complete decomposition of `f` exactly when `f = g ∘ h` where `l₁` and `l₂` are
+complete decompositions of `g` and `h`. -/
+theorem isCompleteDecomposition_append_iff {l₁ l₂ : List R[X]} :
+    IsCompleteDecomposition f (l₁ ++ l₂) ↔ ∃ g h : R[X], IsCompleteDecomposition g l₁ ∧
+      IsCompleteDecomposition h l₂ ∧ g.comp h = f := by
+  refine ⟨fun H ↦ ⟨compList l₁, compList l₂, ⟨fun p hp ↦ ?_, rfl⟩, ⟨fun p hp ↦ ?_, rfl⟩, ?_⟩, ?_⟩
+  · exact H.indecomposable (List.mem_append_left l₂ hp)
+  · exact H.indecomposable (List.mem_append_right l₁ hp)
+  · rw [← compList_append, H.compList_eq]
+  · rintro ⟨g, h, h₁, h₂, rfl⟩
+    exact h₁.append h₂
+
+/-- Over a domain, a complete decomposition of a polynomial of degree one is empty. -/
+theorem IsCompleteDecomposition.eq_nil_of_natDegree_eq_one [NoZeroDivisors R] {l : List R[X]}
+    (hl : IsCompleteDecomposition f l) (hf : f.natDegree = 1) : l = [] := by
+  rcases l with - | ⟨g, l⟩
+  · rfl
+  · rw [← hl.compList_eq, compList_cons, natDegree_comp] at hf
+    have := (hl.indecomposable List.mem_cons_self).two_le_natDegree
+    have := Nat.eq_one_of_mul_eq_one_right hf
+    omega
 
 /-- Over a domain, every polynomial of degree at least `2` has a complete decomposition. -/
 theorem exists_isCompleteDecomposition [NoZeroDivisors R] (hf : 2 ≤ f.natDegree) :

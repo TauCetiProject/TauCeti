@@ -10,6 +10,8 @@ public import Mathlib.Algebra.DirectSum.Decomposition
 public import Mathlib.Algebra.GradedMonoid
 import Mathlib.Data.Int.Order.Units
 import Mathlib.Tactic.Abel
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Module
 
 /-!
 # Basic consequences of a signed graded Leibniz rule
@@ -33,6 +35,8 @@ In the endomorphism case `f = id`, this is the usual `s`-signed Leibniz rule
   satisfying an `s`-signed Leibniz rule annihilates `algebraMap R A r`.
 * `TauCeti.map_map_mul_of_leibniz_of_mem` and `TauCeti.map_map_mul_of_leibniz`: when `d` shifts
   degree by `q` and `s (i + q) = -s i`, `d ∘ d` is an unsigned derivation.
+* `TauCeti.comp_sub_smul_comp_mul_of_leibniz`: the graded commutator `d₁ ∘ d₂ - c • d₂ ∘ d₁` of
+  signed Leibniz maps is a signed Leibniz map with the product sign.
 
 ## References
 
@@ -161,5 +165,31 @@ theorem map_map_mul_of_leibniz [DecidableEq ι] [AddSubmonoidClass σ A]
     abel
 
 end SquareLeibniz
+
+section CommutatorLeibniz
+
+variable {R A ι σ : Type*} [CommSemiring R] [Ring A] [Algebra R A] [Add ι] [SetLike σ A]
+  (𝒜 : ι → σ) {s₁ s₂ : ι → ℤˣ} {q₁ q₂ : ι} {d₁ d₂ : A →ₗ[R] A}
+
+/-- **The graded commutator of signed Leibniz maps is a signed Leibniz map**: if `d₁` and `d₂`
+shift degree by `q₁` and `q₂`, satisfy the `s₁`- and `s₂`-signed Leibniz rules, and both signs
+change by the same unit `c` under the other map's shift, `s₁ (i + q₂) = c * s₁ i` and
+`s₂ (i + q₁) = c * s₂ i`, then `d₁ ∘ d₂ - c • d₂ ∘ d₁` satisfies the Leibniz rule with the product
+sign `s₁ i * s₂ i` on any homogeneous left factor `a ∈ 𝒜 i`. -/
+theorem comp_sub_smul_comp_mul_of_leibniz (c : ℤˣ)
+    (hd₁ : ∀ {i : ι} {a : A}, a ∈ 𝒜 i → d₁ a ∈ 𝒜 (i + q₁))
+    (hd₂ : ∀ {i : ι} {a : A}, a ∈ 𝒜 i → d₂ a ∈ 𝒜 (i + q₂))
+    (hl₁ : ∀ {i : ι} {a : A}, a ∈ 𝒜 i → ∀ b : A, d₁ (a * b) = d₁ a * b + s₁ i • (a * d₁ b))
+    (hl₂ : ∀ {i : ι} {a : A}, a ∈ 𝒜 i → ∀ b : A, d₂ (a * b) = d₂ a * b + s₂ i • (a * d₂ b))
+    (hs₁ : ∀ i, s₁ (i + q₂) = c * s₁ i) (hs₂ : ∀ i, s₂ (i + q₁) = c * s₂ i)
+    {i : ι} {a : A} (ha : a ∈ 𝒜 i) (b : A) :
+    (d₁ ∘ₗ d₂ - c • (d₂ ∘ₗ d₁)) (a * b) =
+      (d₁ ∘ₗ d₂ - c • (d₂ ∘ₗ d₁)) a * b + (s₁ i * s₂ i) • (a * (d₁ ∘ₗ d₂ - c • (d₂ ∘ₗ d₁)) b) := by
+  simp only [LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.comp_apply, hl₂ ha, hl₁ ha,
+    hl₁ (hd₂ ha), hl₂ (hd₁ ha), map_add, map_zsmul, hs₁, hs₂, Units.smul_def, Units.val_mul,
+    mul_sub, sub_mul, smul_add, smul_sub, mul_smul_comm, smul_mul_assoc]
+  linear_combination (norm := module) Int.units_coe_mul_self c • (-(s₂ i : ℤ) • (d₁ a * d₂ b))
+
+end CommutatorLeibniz
 
 end TauCeti

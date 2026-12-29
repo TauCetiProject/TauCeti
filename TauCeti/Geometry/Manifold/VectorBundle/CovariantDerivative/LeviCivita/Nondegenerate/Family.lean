@@ -19,6 +19,11 @@ Levi-Civita connection coefficients are jointly smooth in the parameter and base
 statements apply throughout base chart domains, including boundary and corner points.
 Neither positivity nor a fixed signature is needed.
 
+For a family of Riemannian metrics with jointly `C^(n+1)` inner products, the Levi-Civita
+connections `∇ᵖ` themselves are jointly `C^n`: `(p, x) ↦ ∇ᵖY(x)` is `C^n` for a `C^(n+1)` vector
+field `Y`, and is smooth when the metrics and `Y` are smooth
+(`Bundle.ContMDiffRiemannianMetric.contMDiffOn_uncurry_leviCivitaConnection`).
+
 Coefficient regularity is intrinsic to the chart domain and requires no extension of the metric
 beyond the model range.
 
@@ -46,16 +51,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 section RiemannianBundle
 
-variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)] {p : P}
-
-/-- If a smooth metric family evaluates at the parameter `p` to the installed inner product, so does
-its member `g.metric p`. -/
-theorem metric_apply_eq_inner_of_apply_eq_inner
-    (hg : ∀ y (u v : TangentSpace I y), g (p, y) u v = inner ℝ u v) (y : M)
-    (u v : TangentSpace I y) : g.metric p y u v = inner ℝ u v := by
-  rw [metric_apply, hg]
-
-variable [FiniteDimensional ℝ E]
+variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)] {p : P} [FiniteDimensional ℝ E]
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
   {cov : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
 
@@ -188,3 +184,38 @@ theorem contMDiffOn_christoffelSymbol {ι : Type*} (b : Module.Basis ι ℝ E)
   fun _ hq ↦ (g.contMDiffAt_christoffelSymbol b a hq i j k).contMDiffWithinAt
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetricFamily
+
+namespace Bundle.ContMDiffRiemannianMetric
+
+open TauCeti.Manifold
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  {EP : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP]
+  {HP : Type*} [TopologicalSpace HP] {IP : ModelWithCorners ℝ EP HP}
+  {P : Type*} [TopologicalSpace P] [ChartedSpace HP P] [IsManifold IP 1 P]
+  {g : P → ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _)}
+  {n : ℕ∞ω} {u : Set M} {Y : Π y : M, TangentSpace I y}
+
+/-- **The Levi-Civita connections of a family of Riemannian metrics are jointly regular.** Let
+`n ≤ ∞` and let `u` be an open set. If the inner products of the metrics `g_p` are jointly
+`C^(n+1)` in the parameter `p` and the point on `P × u`, and the vector field `Y` is `C^(n+1)` on
+`u`, then `(p, x) ↦ ∇ᵖY(x)` is `C^n` on `P × u`, as a map into `Hom(TM, TM)`, where `∇ᵖ` is the
+Levi-Civita connection of `g_p`. -/
+theorem contMDiffOn_uncurry_leviCivitaConnection (hn : n ≤ ∞) (hu : IsOpen u)
+    (hg : ContMDiffOn (IP.prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) (n + 1)
+      (fun q : P × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ)
+        q.2 ((g q.1).inner q.2)) (univ ×ˢ u))
+    (hY : CMDiff[u] (n + 1) (T% Y)) :
+    ContMDiffOn (IP.prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
+      (fun q : P × M ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y) q.2
+        ((g q.1).leviCivitaConnection (hn := by simp) Y q.2)) (univ ×ˢ u) :=
+  contMDiffOn_covariantDerivative_of_isLeviCivitaConnection
+    (g := fun p ↦ (g p).toNondegenerateMetric) (cov := fun p ↦ (g p).leviCivitaConnection)
+    (fun p ↦ (g p).isLeviCivitaConnection_toNondegenerateMetric_leviCivitaConnection (by simp))
+    hn hu (by simpa using hg) hY
+
+end Bundle.ContMDiffRiemannianMetric

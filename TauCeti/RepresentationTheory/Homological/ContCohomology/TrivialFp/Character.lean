@@ -40,6 +40,8 @@ shown to be nondegenerate.
   the class of its homogeneous cocycle.
 * `TauCeti.cohomFpLinearEquivContinuousZModDual_cohomFpMap`: pullback of degree-one classes is
   precomposition of their characters.
+* `TauCeti.coe_cohomFpMap_one`: so the degree-one cohomology map is the transpose on continuous
+  characters, conjugated by these identifications.
 * `TauCeti.mul_eq_mul_of_cupFp_eq_zero`: if `a ⌣ b = 0` then the characters `χ, ψ` of `a, b`
   satisfy `χ(x) ψ(y) = χ(y) ψ(x)` for commuting `x` and `y`.
 
@@ -163,7 +165,7 @@ theorem cohomFpLinearEquivContinuousZModDual_cohomFpMap (f : H →ₜ* G)
     _ = cohomFpMap p f 1 (π (trivialFp p G) 1 (characterCocycle p χ)) := by
       rw [cohomFpLinearEquivContinuousZModDual_symm_apply]
     _ = π (trivialFp p H) 1
-        (_root_.ContinuousCohomology.cocyclesMap f
+        (_root_.ContinuousCohomology.cocyclesResMap f
           (eqToHom (res_trivialFp_hom p f.toMonoidHom)) 1 (characterCocycle p χ)) := by
       rw [cohomFpMap_def, ContinuousCohomology.map_π_apply]
     _ = π (trivialFp p H) 1 (characterCocycle p (f.continuousZModDualMap χ)) := by
@@ -193,6 +195,14 @@ theorem cohomFpLinearEquivContinuousZModDual_cohomFpMap (f : H →ₜ* G)
     _ = (cohomFpLinearEquivContinuousZModDual p H).symm
         (f.continuousZModDualMap χ) :=
       (cohomFpLinearEquivContinuousZModDual_symm_apply p _).symm
+
+/-- **Degree-one pullback is the transpose on characters.** Read through the identifications of
+`H¹` with continuous `𝔽_p`-characters, the cohomology map along `f` is precomposition with `f`. -/
+theorem coe_cohomFpMap_one (f : H →ₜ* G) :
+    ⇑(cohomFpMap p f 1) = (cohomFpLinearEquivContinuousZModDual p H).symm ∘
+      f.continuousZModDualMap ∘ cohomFpLinearEquivContinuousZModDual p G :=
+  funext fun x ↦ (LinearEquiv.eq_symm_apply _).2
+    (cohomFpLinearEquivContinuousZModDual_cohomFpMap p f x)
 
 /-! ### The symmetry test for the cup product -/
 

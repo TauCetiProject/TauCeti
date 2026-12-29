@@ -39,11 +39,7 @@ theorem Convex.abs_inner_normalize_toLp_neg_one_gradient_sub_le
   set d := q.snd - p.snd
   have hu : 1 ≤ ‖u‖ := by simpa [u] using WithLp.norm_fst_le (x := u)
   have htaylor : |φ q.snd - φ p.snd - fderiv ℝ φ p.snd d| ≤ K * ‖d‖ * ‖d‖ := by
-    have h := hK.holderOnWith.norm_image_sub_sub_le_of_hasFDerivWithinAt
-      (fun w hw ↦ (hφ w hw).hasFDerivAt.hasFDerivWithinAt) (x := p.snd) (w := d)
-      (hs.segment_subset hp (by simpa [d] using hq))
-    -- `h` bounds by `K ‖d‖ ^ (1 + 1)` at `p.snd + d = q.snd`.
-    simpa [d, Real.norm_eq_abs, one_add_one_eq_two, sq, mul_assoc] using h
+    simpa [d, Real.norm_eq_abs, sq, mul_assoc] using hK.norm_sub_sub_fderiv_le hφ hs hp hq
   have hinner : ⟪u, p - q⟫ = φ q.snd - φ p.snd - fderiv ℝ φ p.snd d := by
     simp only [u, d, WithLp.prod_inner_apply, WithLp.ofLp_fst, WithLp.ofLp_snd, WithLp.sub_fst,
       WithLp.sub_snd]

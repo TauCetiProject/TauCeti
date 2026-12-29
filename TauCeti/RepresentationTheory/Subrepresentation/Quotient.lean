@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Subrepresentation
-import TauCeti.LinearAlgebra.Submodule.Quotient
+import TauCeti.LinearAlgebra.LinearMap.Ker
 
 /-!
 # The quotient by a subrepresentation
@@ -34,10 +34,21 @@ complement.
 
 * `Subrepresentation.mkQ`: the quotient map onto the quotient by a subrepresentation, as an
   intertwining map.
+* `Subrepresentation.liftQ`: the map on the quotient induced by an intertwining map that vanishes on
+  the subrepresentation. It is the only such map (`Subrepresentation.liftQ_unique`).
 * `Subrepresentation.quotientEquivOfIsCompl`: the quotient by a subrepresentation is equivalent to
   any complementary subrepresentation.
 * `Representation.IntertwiningMap.equivOfSurjectiveOfKerEq`: two surjective intertwining maps with
   the same kernel have equivalent targets, by the first isomorphism theorem.
+* `Representation.IntertwiningMap.quotientRangeCongr`: isomorphic intertwining maps have
+  isomorphic cokernels.
+
+## Main results
+
+* `Subrepresentation.quotient_hom_ext`: maps out of a quotient are determined by their composites
+  with the quotient map.
+* `Subrepresentation.ker_le_ker_quotient`: elements acting trivially also act trivially on each
+  quotient.
 -/
 
 public section
@@ -46,6 +57,15 @@ namespace Subrepresentation
 
 variable {A G W : Type*} [Ring A] [Monoid G] [AddCommGroup W] [Module A W]
   {ρ : Representation A G W}
+
+/-- The quotient by a subrepresentation acts on the class of a vector by the class of its image.
+This is `Subrepresentation.quotient_apply_mk` for classes written with `Submodule.Quotient.mk`, the
+form in which `simp` leaves them. -/
+@[simp]
+theorem quotient_apply_quotientMk (ρ' : Subrepresentation ρ) (g : G) (w : W) :
+    ρ'.quotient g (Submodule.Quotient.mk w) = Submodule.Quotient.mk (ρ g w) :=
+  -- `⟦w⟧` is `Submodule.Quotient.mk w` by definition.
+  ρ'.quotient_apply_mk g w
 
 /-- **The quotient map onto the quotient by a subrepresentation**, as an intertwining map from `ρ`
 to `ρ'.quotient`: the analogue of `Submodule.mkQ`, which is the linear map underlying it. It is
@@ -73,6 +93,58 @@ quotient map is the subrepresentation. -/
 theorem exact_subtype_mkQ (ρ' : Subrepresentation ρ) : Function.Exact ρ'.subtype ρ'.mkQ := by
   rw [coe_subtype, coe_mkQ]
   exact LinearMap.exact_subtype_mkQ ρ'.toSubmodule
+
+section liftQ
+
+variable {W₂ : Type*} [AddCommGroup W₂] [Module A W₂] {σ : Representation A G W₂}
+  (ρ' : Subrepresentation ρ) (f : ρ.IntertwiningMap σ)
+  (h : ρ'.toSubmodule ≤ LinearMap.ker f.toLinearMap)
+
+/-- **The intertwining map on the quotient by a subrepresentation** `ρ'` induced by an intertwining
+map `f` that vanishes on `ρ'`: the analogue of `Submodule.liftQ`, which is the linear map underlying
+it. -/
+def liftQ : ρ'.quotient.IntertwiningMap σ where
+  toLinearMap := ρ'.toSubmodule.liftQ f.toLinearMap h
+  isIntertwining' g := Submodule.linearMap_qext _ <| LinearMap.ext fun w ↦ by
+    simp only [LinearMap.comp_apply, Submodule.mkQ_apply, quotient_apply_quotientMk,
+      Submodule.liftQ_apply,
+      Representation.IntertwiningMap.toLinearMap_apply, f.isIntertwining]
+
+/-- The linear map underlying `Subrepresentation.liftQ` is `Submodule.liftQ`. -/
+@[simp]
+lemma toLinearMap_liftQ :
+    (ρ'.liftQ f h).toLinearMap = ρ'.toSubmodule.liftQ f.toLinearMap h := by
+  rfl
+
+/-- The induced map sends the class of a vector to the image of the vector. -/
+@[simp]
+lemma liftQ_mk (w : W) : ρ'.liftQ f h (Submodule.Quotient.mk w) = f w := by
+  rfl
+
+/-- The induced map composed with the quotient map is the original map. -/
+@[simp]
+lemma liftQ_comp_mkQ : (ρ'.liftQ f h).comp ρ'.mkQ = f :=
+  Representation.IntertwiningMap.ext <| LinearMap.ext fun w ↦ ρ'.liftQ_mk f h w
+
+/-- The map induced on the quotient by a surjective intertwining map is surjective. -/
+theorem liftQ_surjective (hf : Function.Surjective f) : Function.Surjective (ρ'.liftQ f h) :=
+  fun w ↦ (hf w).imp' Submodule.Quotient.mk fun v hv ↦ (ρ'.liftQ_mk f h v).trans hv
+
+/-- Two intertwining maps out of the quotient by a subrepresentation are equal if their composites
+with the quotient map are equal: the analogue of `Submodule.linearMap_qext`. -/
+@[ext]
+theorem quotient_hom_ext {g₁ g₂ : ρ'.quotient.IntertwiningMap σ}
+    (hg : g₁.comp ρ'.mkQ = g₂.comp ρ'.mkQ) : g₁ = g₂ :=
+  Representation.IntertwiningMap.ext <| Submodule.linearMap_qext _ <|
+    congrArg Representation.IntertwiningMap.toLinearMap hg
+
+/-- `Subrepresentation.liftQ` is the only map on the quotient whose composite with the quotient map
+is the original map. -/
+theorem liftQ_unique (g : ρ'.quotient.IntertwiningMap σ) (hg : g.comp ρ'.mkQ = f) :
+    g = ρ'.liftQ f h :=
+  quotient_hom_ext ρ' (hg.trans (liftQ_comp_mkQ ρ' f h).symm)
+
+end liftQ
 
 /-- **The quotient by a subrepresentation is equivalent to any complement of it.** If `ρ₁` and
 `ρ₂` are complementary subrepresentations of `ρ`, the representation `ρ₁.quotient` on `W ⧸ ρ₁` is
@@ -121,6 +193,19 @@ theorem sub_quotientEquivOfIsCompl_apply_mk_mem {ρ₁ ρ₂ : Subrepresentation
 
 end Subrepresentation
 
+namespace Subrepresentation
+
+variable {A G W : Type*} [Ring A] [Group G] [AddCommGroup W] [Module A W]
+  {ρ : Representation A G W}
+
+/-- An element that acts trivially on a representation acts trivially on each quotient of it. -/
+theorem ker_le_ker_quotient (ρ' : Subrepresentation ρ) : ρ.ker ≤ ρ'.quotient.ker := fun g hg ↦
+  MonoidHom.mem_ker.2 <| Submodule.linearMap_qext _ <| LinearMap.ext fun w ↦ by
+    simp only [LinearMap.comp_apply, Submodule.mkQ_apply, quotient_apply_quotientMk,
+      MonoidHom.mem_ker.1 hg, one_apply_eq_self]
+
+end Subrepresentation
+
 namespace Representation.IntertwiningMap
 
 variable {A G V W W' : Type*} [Ring A] [Monoid G] [AddCommGroup V] [Module A V]
@@ -157,5 +242,39 @@ theorem equivOfSurjectiveOfKerEq_symm_apply (f : ρ.IntertwiningMap σ) (g : ρ.
     (hf : Function.Surjective f) (hg : Function.Surjective g) (h : f.ker = g.ker) (v : V) :
     (equivOfSurjectiveOfKerEq f g hf hg h).symm (g v) = f v := by
   rw [← equivOfSurjectiveOfKerEq_apply f g hf hg h v, Equiv.symm_apply_apply]
+
+variable {V' : Type*} [AddCommGroup V'] [Module A V'] {ρ' : Representation A G V'}
+
+/-- **Isomorphic intertwining maps have isomorphic cokernels.** An isomorphism `(e₁, e₂)` between
+two intertwining maps `f` and `f'` induces an isomorphism between the quotients of their targets by
+their ranges. -/
+noncomputable def quotientRangeCongr (f : ρ.IntertwiningMap σ) (f' : ρ'.IntertwiningMap τ)
+    (e₁ : ρ.Equiv ρ') (e₂ : σ.Equiv τ) (h : ∀ v, e₂ (f v) = f' (e₁ v)) :
+    f.range.quotient.Equiv f'.range.quotient :=
+  .mk (Submodule.Quotient.equiv _ _ e₂.toLinearEquiv <| by
+      have h' : e₂.toLinearEquiv ∘ₗ f.toLinearMap = f'.toLinearMap ∘ₗ e₁.toLinearEquiv :=
+        LinearMap.ext h
+      rw [range_toSubmodule, range_toSubmodule, ← LinearMap.range_comp, h',
+        LinearMap.range_comp_of_range_eq_top _ e₁.toLinearEquiv.range]) fun g ↦ by
+    ext w
+    simp [IntertwiningMap.isIntertwining]
+
+/-- The isomorphism of cokernels induced by an isomorphism of intertwining maps, on classes. -/
+@[simp]
+theorem quotientRangeCongr_mk (f : ρ.IntertwiningMap σ) (f' : ρ'.IntertwiningMap τ)
+    (e₁ : ρ.Equiv ρ') (e₂ : σ.Equiv τ) (h : ∀ v, e₂ (f v) = f' (e₁ v)) (w : W) :
+    quotientRangeCongr f f' e₁ e₂ h (Submodule.Quotient.mk w) = Submodule.Quotient.mk (e₂ w) :=
+  -- `quotientRangeCongr` is `Submodule.Quotient.equiv`, which computes on classes.
+  (rfl)
+
+/-- The inverse of the isomorphism of cokernels induced by an isomorphism of intertwining maps, on
+classes. -/
+@[simp]
+theorem quotientRangeCongr_symm_mk (f : ρ.IntertwiningMap σ) (f' : ρ'.IntertwiningMap τ)
+    (e₁ : ρ.Equiv ρ') (e₂ : σ.Equiv τ) (h : ∀ v, e₂ (f v) = f' (e₁ v)) (w : W') :
+    (quotientRangeCongr f f' e₁ e₂ h).symm (Submodule.Quotient.mk w) =
+      Submodule.Quotient.mk (e₂.symm w) := by
+  rw [← e₂.apply_symm_apply w, ← quotientRangeCongr_mk f f' e₁ e₂ h, Equiv.symm_apply_apply,
+    e₂.apply_symm_apply]
 
 end Representation.IntertwiningMap

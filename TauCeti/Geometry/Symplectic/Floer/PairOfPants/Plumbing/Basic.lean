@@ -57,6 +57,11 @@ does not depend on `L`. The curvature of the neck itself vanishes, as the datum 
 
 ## Main results
 
+* `TauCeti.Floer.forall_ne_endCenter_plumbingMap_endCenter_iff`,
+  `TauCeti.Floer.realChart_sub_endCenter_div_mem_thricePuncturedSphereReal_iff`: in the real
+  coordinates, the points of the plumbed sphere are those of the receiving pair of pants other than
+  `ψ(1)`, and the points which `ψ⁻¹` sends to the inserted pair of pants are those other than `c_q`
+  and `ψ(1)`.
 * `TauCeti.Floer.pairOfPantsPerturbation_plumbingMap`: the two perturbations match on the neck.
 * `TauCeti.Floer.plumbedPerturbation_of_re_endCoord_le`: off the collar `Re z > L - 2` of the end
   `q`, the glued datum is the perturbation of the receiving pair of pants.
@@ -126,6 +131,27 @@ open TauCeti.Complex (realChart realChart_apply contDiff_realChart realChart_inj
 namespace TauCeti.Floer
 
 variable {M : Type*} {Ha Hb : Puncture → ℝ → M → ℝ} {q : Puncture} {L : ℝ}
+
+/-- A point of the plumbed sphere, the plane minus the centers `c_q`, `ψ(1)` and `c_r` of its three
+input ends, is a point of the receiving pair of pants other than `ψ(1)`. -/
+theorem forall_ne_endCenter_plumbingMap_endCenter_iff {r : Puncture} (hq : q ≠ inf) (hrq : r ≠ q)
+    (hr : r ≠ inf) {z : ℝ × ℝ} :
+    (∀ i, Complex.equivRealProdCLM.symm z ≠
+      ![q.endCenter, q.plumbingMap L 1, r.endCenter] i) ↔
+      z ∈ thricePuncturedSphereReal ∧ Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1 := by
+  rw [mem_thricePuncturedSphereReal_iff, ← plumbedCenters_def]
+  exact Set.ext_iff.1 (setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr L) z
+
+/-- The inverse plumbing map `ψ⁻¹(w) = (w - c_q) / f` sends a point to the inserted pair of pants
+exactly when the point is neither `c_q` nor `ψ(1)`. -/
+theorem realChart_sub_endCenter_div_mem_thricePuncturedSphereReal_iff (q : Puncture) (L : ℝ)
+    (z : ℝ × ℝ) :
+    realChart (fun w ↦ (w - q.endCenter) / q.plumbingFactor L) z ∈ thricePuncturedSphereReal ↔
+      Complex.equivRealProdCLM.symm z ≠ q.endCenter ∧
+        Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1 := by
+  rw [mem_thricePuncturedSphereReal_iff, equivRealProdCLM_symm_realChart]
+  refine and_congr ?_ (not_congr (sub_endCenter_div_plumbingFactor_eq_one_iff q L))
+  simp [q.plumbingFactor_ne_zero, sub_eq_zero]
 
 /-- **The components of the plumbed perturbation vanish on the core.** For a plumbing into an end
 `q ≠ ∞` with neck length `L ≥ 2`, at a point `z` in the real coordinates of the receiving pair of
@@ -289,10 +315,9 @@ private theorem perturbationPullback_realChart_plumbedPerturbation_stdComplexLin
     (h stdComplexLineImag).trans (by rw [equivRealProdCLM_symm_stdComplexLineImag])⟩
 
 omit [TopologicalSpace M] [ChartedSpace G M] in
-/-- For `L > 4`, the plumbing chart carries the points of the inserted pair of pants off the
-collar `s_∞ < 2 - L` into the plumbed four-punctured sphere. -/
-private theorem realChart_plumbingMap_mem_plumbedSphere_of_le_sub_two (hq : q ≠ inf)
-    (hL : 4 < L) {w : ℝ × ℝ}
+/-- The plumbing chart carries the points of the inserted pair of pants off the collar
+`s_∞ < 2 - L` into the plumbed four-punctured sphere. -/
+private theorem realChart_plumbingMap_mem_plumbedSphere_of_le_sub_two (hq : q ≠ inf) {w : ℝ × ℝ}
     (hw : Complex.equivRealProdCLM.symm w ≠ 0 ∧ Complex.equivRealProdCLM.symm w ≠ 1)
     (hwL : inf.endSign * (inf.endCoord (Complex.equivRealProdCLM.symm w)).re ≤ L - 2) :
     (Complex.equivRealProdCLM.symm (realChart (q.plumbingMap L) w) ≠ 0 ∧
@@ -300,7 +325,7 @@ private theorem realChart_plumbingMap_mem_plumbedSphere_of_le_sub_two (hq : q �
       Complex.equivRealProdCLM.symm (realChart (q.plumbingMap L) w) ≠ q.plumbingMap L 1 := by
   rw [endSign_inf, neg_one_mul] at hwL
   rw [equivRealProdCLM_symm_realChart]
-  exact mapsTo_plumbingMap hq (by linarith) ⟨hw, by linarith⟩
+  exact mapsTo_plumbingMap hq ⟨hw, by linarith⟩
 
 end TauCeti.Floer
 
@@ -312,7 +337,7 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
   {Ha Hb : Puncture → ℝ → M → ℝ} {q : Puncture} {L : ℝ}
 
-variable [IsManifold I ⊤ M]
+variable [IsManifold I (⊤ : ℕ∞) M]
 
 /-- Off the collar `Re z ≥ L - 2` of the end `q`, the curvature of the plumbed perturbation is
 the curvature of the perturbation of the receiving pair of pants. -/
@@ -721,7 +746,7 @@ theorem differentiableAt_uncurry_plumbedPerturbation_realChart_plumbingMap
   (contDiffAt_uncurry_plumbedPerturbation hq hHa hHb hHas hHbs hab hL
     (by
       rw [equivRealProdCLM_symm_realChart]
-      exact mapsTo_plumbingMap hq (by linarith) ⟨hw.1, by linarith [hw.2]⟩) y v).differentiableAt
+      exact mapsTo_plumbingMap hq ⟨hw.1, by linarith [hw.2]⟩) y v).differentiableAt
     one_ne_zero
 
 end TauCeti.Floer
@@ -806,7 +831,7 @@ theorem isComplexLinearMap_perturbedMFDeriv_comp_realChart_plumbingMap (ω : Smo
         (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x Complex.I)
         (u ∘ realChart (q.plumbingMap L)) w).toLinearMap := by
-  have hP := realChart_plumbingMap_mem_plumbedSphere_of_le_sub_two hq hL hw hwL
+  have hP := realChart_plumbingMap_mem_plumbedSphere_of_le_sub_two hq hw hwL
   obtain ⟨hs, ht⟩ := perturbationPullback_realChart_plumbedPerturbation_stdComplexLine hq hab
     hw.1 hwL
   rw [← ω.perturbedMFDeriv_congr_perturbation _ hs ht]
@@ -836,7 +861,7 @@ theorem floerEnergyDensity_comp_realChart_plumbingMap (ω : SmoothTwoForm I M) (
         (fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x Complex.I)
         u (realChart (q.plumbingMap L) w) := by
-  have hP := realChart_plumbingMap_mem_plumbedSphere_of_le_sub_two hq hL hw hwL
+  have hP := realChart_plumbingMap_mem_plumbedSphere_of_le_sub_two hq hw hwL
   obtain ⟨hs, ht⟩ := perturbationPullback_realChart_plumbedPerturbation_stdComplexLine hq hab
     hw.1 hwL
   rw [← ω.floerEnergyDensity_congr_perturbation _ hs ht]

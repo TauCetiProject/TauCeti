@@ -26,6 +26,9 @@ Both kinds are indexed by the finite sets `S` of the other elements `{b // b ≠
   to `insert a (S.map (Function.Embedding.subtype _))`.
 * `Finset.insertMapSubtypeNeOrderEmbedding a`: the order embedding
   `S ↦ insert a (S.map (Function.Embedding.subtype _))` of `Finset {b // b ≠ a}` into `Finset α`.
+* `Finset.subtypeNeEquivErase hi`: for `i ∈ s`, the equivalence `{j : s // j ≠ ⟨i, hi⟩} ≃ s.erase i`
+  between the elements of `s` other than `i` and the elements of `s.erase i`, evaluated by
+  `Finset.subtypeNeEquivErase_apply_coe` and `Finset.subtypeNeEquivErase_symm_apply_coe`.
 
 ## Main results
 
@@ -141,6 +144,36 @@ theorem subtypeNeSumEquiv_symm_apply (T : Finset α) :
     (subtypeNeSumEquiv a).symm T =
       if a ∈ T then .inr (T.subtype (· ≠ a)) else .inl (T.subtype (· ≠ a)) :=
   (rfl)
+
+section Erase
+
+variable {ι : Type*} [DecidableEq ι] {s : Finset ι} {i : ι}
+
+/-- The elements of `s` other than `i ∈ s` are the elements of `s.erase i`.
+
+This is an `abbrev` so that `MeasurableEquiv.piCongrLeft` along it, whose domain is
+`∀ b, α (subtypeNeEquivErase hi b)`, matches `∀ j : {j : s // j ≠ ⟨i, hi⟩}, α j` at reducible
+transparency, as `MeasurableEquiv.piFinsetSplitAt` and `simp` need. -/
+abbrev subtypeNeEquivErase (hi : i ∈ s) : {j : s // j ≠ ⟨i, hi⟩} ≃ s.erase i where
+  toFun j := ⟨j.val.val, Finset.mem_erase.2 ⟨fun h ↦ j.property (Subtype.ext h), j.val.property⟩⟩
+  invFun j := ⟨⟨j.val, Finset.mem_of_mem_erase j.property⟩, fun h ↦
+    Finset.ne_of_mem_erase j.property (congrArg Subtype.val h)⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+-- Not `@[simp]`: `simp` sees through the reducible `Finset.subtypeNeEquivErase` and closes these
+-- two evaluations with `Equiv.coe_fn_mk` and `Equiv.symm_mk`.
+/-- `Finset.subtypeNeEquivErase hi` keeps the underlying element of `ι`. -/
+theorem subtypeNeEquivErase_apply_coe (hi : i ∈ s) (j : {j : s // j ≠ ⟨i, hi⟩}) :
+    (subtypeNeEquivErase hi j : ι) = j :=
+  (rfl)
+
+/-- The inverse of `Finset.subtypeNeEquivErase hi` keeps the underlying element of `ι`. -/
+theorem subtypeNeEquivErase_symm_apply_coe (hi : i ∈ s) (j : s.erase i) :
+    ((subtypeNeEquivErase hi).symm j : s) = ⟨j, Finset.mem_of_mem_erase j.property⟩ :=
+  (rfl)
+
+end Erase
 
 end Finset
 

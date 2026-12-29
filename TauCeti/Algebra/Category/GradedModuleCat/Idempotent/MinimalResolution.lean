@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Category.GradedModuleCat.Ideal
 public import TauCeti.Algebra.Category.GradedModuleCat.LinearResolution.Converse
 public import TauCeti.Algebra.Category.GradedModuleCat.LinearResolution.Simple
-public import TauCeti.Algebra.Module.GradedModule.Nakayama
+public import TauCeti.Algebra.Module.GradedModule.Nakayama.Basic
 public import TauCeti.RingTheory.SimpleModule.Basic
 
 /-!

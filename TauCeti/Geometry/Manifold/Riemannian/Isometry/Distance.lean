@@ -27,7 +27,7 @@ The geometric fact is the invariance of Riemannian distance under isometries; se
 public section
 
 open Bundle Manifold
-open scoped ContDiff Manifold
+open scoped ContDiff ENNReal Manifold
 
 noncomputable section
 
@@ -72,6 +72,16 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'}
   {N : Type*} [PseudoEMetricSpace N] [ChartedSpace H' N]
   [RiemannianBundle (fun y : N ↦ TangentSpace J y)] [hN : IsRiemannianManifold J N]
+
+/-- A local Riemannian isometry maps each metric ball into the ball of the same radius
+centered at the image point. -/
+theorem _root_.TauCeti.IsLocalRiemannianIsometry.mapsTo_eball
+    {f : M → N} (hf : IsLocalRiemannianIsometry I J f) (x : M) (r : ℝ≥0∞) :
+    Set.MapsTo f (Metric.eball x r) (Metric.eball (f x) r) := by
+  intro y hy
+  simpa only [Metric.mem_eball, IsRiemannianManifold.out (I := J)] using
+    (hf.riemannianEDist_le y x).trans_lt
+      (by simpa only [Metric.mem_eball, IsRiemannianManifold.out (I := I)] using hy)
 
 /-- A smooth Riemannian isometry between spaces equipped with their Riemannian extended distances
 is an isometry of extended metric spaces; in particular it coerces to `M ≃ᵢ N`. -/

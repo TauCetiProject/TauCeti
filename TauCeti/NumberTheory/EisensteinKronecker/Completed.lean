@@ -45,6 +45,9 @@ part near `0` is the route to the meromorphic continuation and the functional eq
 
 * `TauCeti.EisensteinKronecker.hasSum_kroneckerTheta`: the theta function converges absolutely
   for `t > 0`.
+* `TauCeti.EisensteinKronecker.continuousOn_kroneckerTheta`,
+  `TauCeti.EisensteinKronecker.kroneckerTheta_isBigO_rpow_atTop`: it is continuous on `t > 0` and
+  decays faster than every power of `t` as `t → ∞`.
 * `TauCeti.EisensteinKronecker.mellin_kroneckerTheta`: for `Re s > d + |ν| / 2` the Mellin
   transform of `Θ^ν` is `π^(-s) Γ(s) K^ν`.
 * `TauCeti.EisensteinKronecker.differentiableOn_completedKroneckerSeries`: the completed series is
@@ -105,6 +108,24 @@ theorem completedKroneckerSeries_def (h : ι → ℝ) (Λ : Submodule ℤ (ι �
 
 variable {h : ι → ℝ} (Λ : Submodule ℤ (ι → ℂ)) (ν : ι → ℕ) (z w : ι → ℂ)
 
+/-- On `ℂ⁰` the Eisenstein–Kronecker series vanishes (`kroneckerSeries_of_isEmpty`), and so does
+its completion. -/
+@[simp]
+theorem completedKroneckerSeries_of_isEmpty [IsEmpty ι] :
+    completedKroneckerSeries h Λ ν z w = 0 := by
+  funext s
+  simp [completedKroneckerSeries_def]
+
+/-- Away from the poles `s ∈ -ℕ` of `Γ`, `π^s Γ(s)⁻¹` undoes the completion
+`M^ν = π^(-s) Γ(s) K^ν` of the series. -/
+theorem pi_cpow_mul_inv_Gamma_mul_completedKroneckerSeries {s : ℂ} (hs : ∀ n : ℕ, s ≠ -n) :
+    (Real.pi : ℂ) ^ s * (Gamma s)⁻¹ * completedKroneckerSeries h Λ ν z w s =
+      kroneckerSeries h Λ ν z w s := by
+  have hpi : (Real.pi : ℂ) ^ s ≠ 0 := cpow_ne_zero_iff.2 (Or.inl (ofReal_ne_zero.2 Real.pi_pos.ne'))
+  have hG : Gamma s ≠ 0 := Gamma_ne_zero hs
+  rw [completedKroneckerSeries_def, cpow_neg]
+  field_simp
+
 /-- The theta summand at the singular point `l = -z` is omitted. -/
 @[simp]
 theorem kroneckerThetaTerm_neg_self (t : ℝ) : kroneckerThetaTerm h ν z w t (-z) = 0 := by
@@ -156,6 +177,59 @@ theorem hasSum_kroneckerTheta [DiscreteTopology Λ] [IsZLattice ℝ Λ]
     (hh : ∀ i, 0 < h i) {t : ℝ} (ht : 0 < t) :
     HasSum (fun l : Λ ↦ kroneckerThetaTerm h ν z w t l) (kroneckerTheta h Λ ν z w t) :=
   (summable_norm_kroneckerThetaTerm Λ ν z w hh ht).of_norm.hasSum
+
+/-- The norm of a theta summand is antitone in `t`. -/
+private theorem norm_kroneckerThetaTerm_le_of_le (hh : ∀ i, 0 ≤ h i) {a t : ℝ} (hat : a ≤ t)
+    (l : ι → ℂ) : ‖kroneckerThetaTerm h ν z w t l‖ ≤ ‖kroneckerThetaTerm h ν z w a l‖ := by
+  by_cases hl : l = -z
+  · simp [hl]
+  rw [kroneckerThetaTerm_of_ne ν z w t hl, kroneckerThetaTerm_of_ne ν z w a hl, norm_mul,
+    norm_mul (_ * _)]
+  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+  simp only [norm_real, Real.norm_eq_abs, Real.abs_exp, Real.exp_le_exp]
+  have hN := mul_nonneg Real.pi_pos.le (re_hermitianPairing_self_nonneg hh (z + l))
+  nlinarith [mul_nonneg hN (sub_nonneg.2 hat)]
+
+/-- The Eisenstein–Kronecker theta function is continuous on `t > 0`. -/
+theorem continuousOn_kroneckerTheta [DiscreteTopology Λ] [IsZLattice ℝ Λ] (hh : ∀ i, 0 < h i) :
+    ContinuousOn (kroneckerTheta h Λ ν z w) (Set.Ioi 0) := by
+  rw [funext (kroneckerTheta_eq_tsum h Λ ν z w)]
+  intro t ht
+  -- On `[t / 2, ∞)` the summands are dominated by their norms at `t / 2`.
+  have hcont : ContinuousOn (fun t ↦ ∑' l : Λ, kroneckerThetaTerm h ν z w t l)
+      (Set.Ici (t / 2)) :=
+    continuousOn_tsum (fun l ↦ by unfold kroneckerThetaTerm; split_ifs <;> fun_prop)
+      (summable_norm_kroneckerThetaTerm Λ ν z w hh (half_pos ht))
+      fun l _ hx ↦ norm_kroneckerThetaTerm_le_of_le ν z w (fun i ↦ (hh i).le) hx l
+  exact (hcont.continuousAt (Ici_mem_nhds (half_lt_self ht))).continuousWithinAt
+
+/-- The Eisenstein–Kronecker theta function decays faster than every power of `t` as
+`t → ∞`. -/
+theorem kroneckerTheta_isBigO_rpow_atTop [DiscreteTopology Λ] [IsZLattice ℝ Λ]
+    (hh : ∀ i, 0 < h i) (r : ℝ) :
+    kroneckerTheta h Λ ν z w =O[Filter.atTop] (· ^ r) := by
+  obtain ⟨k, hk⟩ := exists_nat_gt (max (-r) ((Fintype.card ι : ℝ) + (∑ i, (ν i : ℝ)) / 2))
+  have hkr : -r ≤ k := (le_max_left _ _).trans hk.le
+  have hsum := summable_norm_kroneckerTerm Λ ν z w hh (s := k)
+    (by simpa using (le_max_right _ _).trans_lt hk)
+  set C := k.factorial * Real.pi⁻¹ ^ k * ∑' l : Λ, ‖kroneckerTerm h ν z w k l‖
+  have hC : 0 ≤ C := mul_nonneg (by positivity) (tsum_nonneg fun _ ↦ norm_nonneg _)
+  refine Asymptotics.IsBigO.of_bound C ?_
+  filter_upwards [Filter.eventually_ge_atTop 1] with t ht
+  have ht0 : 0 < t := one_pos.trans_le ht
+  rw [kroneckerTheta_eq_tsum]
+  calc ‖∑' l : Λ, kroneckerThetaTerm h ν z w t l‖
+      ≤ ∑' l : Λ, ‖kroneckerThetaTerm h ν z w t l‖ :=
+        norm_tsum_le_tsum_norm (summable_norm_kroneckerThetaTerm Λ ν z w hh ht0)
+    _ ≤ ∑' l : Λ, k.factorial * (Real.pi * t)⁻¹ ^ k * ‖kroneckerTerm h ν z w k l‖ :=
+        Summable.tsum_le_tsum (fun l ↦ norm_kroneckerThetaTerm_le ν z w hh ht0 k l)
+          (summable_norm_kroneckerThetaTerm Λ ν z w hh ht0) (hsum.mul_left _)
+    _ = C * t ^ (-(k : ℝ)) := by
+        rw [tsum_mul_left, Real.rpow_neg ht0.le, Real.rpow_natCast, mul_inv, mul_pow]
+        ring
+    _ ≤ C * ‖t ^ r‖ := by
+        rw [Real.norm_of_nonneg (Real.rpow_nonneg ht0.le r)]
+        exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le ht (by linarith)) hC
 
 /-- **The completed Eisenstein–Kronecker series is a Mellin transform.** In the half-plane
 `Re s > d + |ν| / 2` the Mellin transform of the theta function `Θ^ν(z, w, ·)` is

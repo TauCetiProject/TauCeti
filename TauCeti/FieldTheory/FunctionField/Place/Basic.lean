@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Valuation.Integral
 public import Mathlib.RingTheory.Valuation.IsTrivialOn
 public import TauCeti.RingTheory.Valuation.Discrete.UnitPart
 public import TauCeti.RingTheory.Valuation.IsTrivialOn
+import Mathlib.FieldTheory.Finiteness
 import TauCeti.Algebra.GroupWithZero.Range
 import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 import TauCeti.RingTheory.Valuation.Surjective
@@ -57,6 +58,8 @@ equality of valuations (`TauCeti.Place.eq_of_isEquiv`).
   Mathlib's uniformizers as the elements of order one — Stichtenoth's prime elements — and
   `TauCeti.Place.exists_eq_zpow_mul_unit` writing every nonzero `f : F` as `t ^ (ord_P f)` times
   a unit of `𝒪_P`.
+* `TauCeti.Place.natCard_residueField`: over `q` constants, a residue field finite over the
+  constants has `q ^ deg P` elements.
 * `TauCeti.Place.ord_add_eq_min_of_ord_ne`: the strict triangle inequality (Stichtenoth,
   Lemma 1.1.11), together with the finite-sum estimates
   `TauCeti.Place.sum_ne_zero_of_forall_ord_lt`, `TauCeti.Place.ord_sum_eq_of_forall_lt`,
@@ -68,7 +71,8 @@ equality of valuations (`TauCeti.Place.eq_of_isEquiv`).
   `algebraicClosure k F` is contained in `𝒪_P`
   (`TauCeti.Place.mem_integers_of_mem_algebraicClosure`).
 * `TauCeti.Place.eq_of_valuation_sub_lt_one`: a function agrees with at most one constant to first
-  order at a place.
+  order at a place. If that constant is nonzero, the function is a unit there
+  (`TauCeti.Place.ord_eq_zero_of_valuation_sub_algebraMap_lt_one`).
 * `TauCeti.Place.integers_injective`: a place is determined by its valuation ring
   (Stichtenoth, Theorem 1.1.13), and `TauCeti.Place.eq_of_integers_le`: the valuation ring of a
   place is a maximal proper subring of `F`, so a place whose valuation ring contains that of
@@ -84,7 +88,8 @@ equality of valuations (`TauCeti.Place.eq_of_isEquiv`).
   those whose residue field is exhausted by the constants, equivalently those at which every
   integral function agrees with a constant to first order;
   `TauCeti.Place.residueFieldEquivOfDegreeEqOne` identifies the residue field of such a place
-  with `k`.
+  with `k`, and `TauCeti.Place.exists_eq_map_algebraMap_of_degree_eq_one` writes each of its units
+  as a constant.
 
 ## Implementation notes
 
@@ -249,6 +254,12 @@ theorem ord_zpow_eq_zero {P : Place k F} {f : Fˣ} (hf : P.ord (f : F) = 0) (n :
   rw [← P.ordAddMonoidHom_apply] at hf ⊢
   rw [ofMul_zpow, map_zsmul, hf, smul_zero]
 
+/-- A finite product of order-zero units has order zero. -/
+theorem ord_prod_eq_zero {ι : Type*} {P : Place k F} {s : Finset ι} {f : ι → Fˣ}
+    (h : ∀ i ∈ s, P.ord (f i) = 0) : P.ord ((∏ i ∈ s, f i : Fˣ) : F) = 0 := by
+  rw [Units.coe_prod, ord_prod _ _ (fun i _ ↦ (f i).ne_zero)]
+  exact Finset.sum_eq_zero h
+
 /-- **A quotient of order-zero units has order zero.** -/
 theorem ord_div_eq_zero {P : Place k F} {f g : Fˣ} (hf : P.ord (f : F) = 0)
     (hg : P.ord (g : F) = 0) : P.ord ((f / g : Fˣ) : F) = 0 := by
@@ -291,7 +302,7 @@ theorem ord_add_eq_min_of_ord_ne {f g : F} (hf : f ≠ 0) (hg : g ≠ 0)
   Valuation.ord_add_eq_min_of_ord_ne P.valuation
     (P.valuation.ne_zero_iff.mpr hf) (P.valuation.ne_zero_iff.mpr hg) h
 
-/-- A finite sum one of whose summands has strictly least order at `P` does not vanish. -/
+/-- A finite sum with a nonzero summand of strictly least order at `P` does not vanish. -/
 theorem sum_ne_zero_of_forall_ord_lt {ι : Type*} {s : Finset ι} {f : ι → F} {j : ι} (hj : j ∈ s)
     (hfj : f j ≠ 0) (hlt : ∀ i ∈ s, i ≠ j → P.ord (f j) < P.ord (f i)) :
     ∑ i ∈ s, f i ≠ 0 :=
@@ -422,15 +433,22 @@ theorem eq_of_valuation_sub_lt_one {f : F} {a b : k} (ha : P.valuation (f - alge
   rw [sub_sub_sub_cancel_left, ← _root_.map_sub, P.isTrivialOn.eq_one _ (sub_ne_zero.mpr hne)] at h
   exact lt_irrefl _ h
 
+/-- **A function with a nonzero constant value is a unit at `P`**: if `f - c` vanishes at `P` for a
+constant `c ∈ kˣ`, then `f` has order zero at `P`. -/
+theorem ord_eq_zero_of_valuation_sub_algebraMap_lt_one {f : F} (c : kˣ)
+    (h : P.valuation (f - algebraMap k F c) < 1) : P.ord f = 0 := by
+  have hc : P.valuation (algebraMap k F c) = 1 := P.isTrivialOn.eq_one _ c.ne_zero
+  have hf : P.valuation f = 1 := (P.valuation.map_eq_of_sub_lt (hc.symm ▸ h)).trans hc
+  rw [ord_def, hf, WithZero.log_one, neg_zero]
+
 /-- A place of `F / k` is trivial on a subfield `R` precisely when its valuation ring contains the
 image of `R`. -/
 theorem isTrivialOn_iff_integers_comap_eq_top {R : Type*} [Field R] [Algebra R F] :
-    P.valuation.IsTrivialOn R ↔ P.integers.comap (algebraMap R F) = ⊤ :=
-  ⟨fun h ↦ ValuationSubring.ext _ _ fun f ↦
-      ⟨fun _ ↦ trivial, fun _ ↦ P.mem_integers_iff.mpr <| by
-        have := h; exact Valuation.IsTrivialOn.valuation_algebraMap_le_one P.valuation f⟩,
-    fun h ↦ .of_le_one P.valuation fun x ↦
-      P.mem_integers_iff.mp (ValuationSubring.mem_comap.mp (h.symm ▸ ValuationSubring.mem_top x))⟩
+    P.valuation.IsTrivialOn R ↔ P.integers.comap (algebraMap R F) = ⊤ := by
+  rw [Valuation.isTrivialOn_iff_forall_valuation_algebraMap_le_one, _root_.eq_top_iff]
+  simp only [← P.mem_integers_iff]
+  exact ⟨fun h x _ ↦ ValuationSubring.mem_comap.mpr (h x),
+    fun h x ↦ ValuationSubring.mem_comap.mp (h (ValuationSubring.mem_top x))⟩
 
 end Constants
 
@@ -473,6 +491,14 @@ theorem irreducible_of_isUniformizer {t : P.integers}
     (ht : P.valuation.IsUniformizer (t : F)) : Irreducible t :=
   (P.valuation.irreducible_iff_isUniformizer t).2 ht
 
+/-- A uniformizer in the field lifts to an irreducible element of the place's valuation ring. -/
+theorem exists_irreducible_algebraMap_eq_mk0_of_isUniformizer {t : F}
+    (ht : P.valuation.IsUniformizer t) :
+    ∃ ϖ : P.integers, Irreducible ϖ ∧ algebraMap P.integers F ϖ = Units.mk0 t ht.ne_zero := by
+  let ϖ : P.integers := ⟨t, P.mem_integers_iff.mpr ht.val_lt_one.le⟩
+  exact ⟨ϖ, P.irreducible_of_isUniformizer ht, by
+    rw [ValuationSubring.algebraMap_apply, Units.val_mk0]⟩
+
 theorem isUnit_iff_valuation_eq_one {x : P.integers} : IsUnit x ↔ P.valuation (x : F) = 1 :=
   Valuation.Integers.isUnit_iff_valuation_eq_one (Valuation.valuationSubring.integers P.valuation)
 
@@ -505,8 +531,8 @@ theorem mem_maximalIdeal_iff_valuation_lt_one {f : P.integers} :
     f ∈ IsLocalRing.maximalIdeal P.integers ↔ P.valuation (f : F) < 1 :=
   Valuation.mem_maximalIdeal_iff (v := P.valuation)
 
-/-- The elements of positive order are exactly those of valuation less than one: the maximal
-ideal of `𝒪_P`, read at the level of `F`. -/
+/-- The nonzero elements of positive order are exactly the nonzero elements of valuation less than
+one: the nonzero elements of the maximal ideal of `𝒪_P`, read at the level of `F`. -/
 theorem valuation_lt_one_iff_ord_pos {f : F} (hf : f ≠ 0) :
     P.valuation f < 1 ↔ 0 < P.ord f := by
   rw [P.valuation_eq_exp_neg_ord hf, ← WithZero.exp_zero, WithZero.exp_lt_exp]
@@ -586,6 +612,12 @@ noncomputable instance : Algebra k P.integers :=
 
 instance : IsScalarTower k P.integers F :=
   .of_algebraMap_eq fun _ => rfl
+
+/-- A module over the function field that is compatible with the constants is compatible with them
+as a module over the valuation ring of a place. -/
+instance isScalarTower_integers_module {V : Type*} [AddCommGroup V] [Module F V] [Module k V]
+    [IsScalarTower k F V] : IsScalarTower k P.integers V :=
+  IsScalarTower.to₁₂₄ k P.integers F V
 
 /-- A constant, viewed in `𝒪_P` and then back in `F`, is that constant.  The name says
 `constants` rather than `integers` because `TauCeti.Place.coe_algebraMap_integers` is the
@@ -674,7 +706,7 @@ noncomputable def eval : P.integers →ₐ[k] P.ResidueField :=
 theorem eval_apply (f : P.integers) : P.eval f = IsLocalRing.residue P.integers f := by
   rw [eval, IsScalarTower.toAlgHom_apply, IsLocalRing.ResidueField.algebraMap_eq]
 
-/-- Evaluation at a place vanishes exactly on elements of positive valuation. -/
+/-- Evaluation at a place vanishes exactly on the elements of valuation less than one. -/
 theorem residue_eq_zero_iff_valuation_lt_one {f : P.integers} :
     IsLocalRing.residue P.integers f = 0 ↔ P.valuation (f : F) < 1 := by
   rw [IsLocalRing.residue_eq_zero_iff, P.mem_maximalIdeal_iff_valuation_lt_one]
@@ -727,6 +759,12 @@ theorem one_le_degree [Module.Finite k P.ResidueField] : 1 ≤ P.degree := by
   rw [degree_eq_finrank]
   exact Module.finrank_pos
 
+/-- The residue field at a place of degree `d` has `q ^ d` elements, where `q` is the number of
+constants. For an infinite constant field both sides are `0`, as `d` is positive. -/
+theorem natCard_residueField [Module.Finite k P.ResidueField] :
+    Nat.card P.ResidueField = Nat.card k ^ P.degree := by
+  rw [Module.natCard_eq_pow_finrank (K := k), degree_eq_finrank]
+
 /-- A place has degree one exactly when every residue is the residue of a constant: the
 **rational** places (Stichtenoth, Definition 1.1.14). -/
 theorem degree_eq_one_iff_algebraMap_surjective :
@@ -774,6 +812,15 @@ noncomputable def residueFieldEquivOfDegreeEqOne (h : P.degree = 1) : k ≃ₐ[k
 theorem residueFieldEquivOfDegreeEqOne_apply (h : P.degree = 1) (c : k) :
     residueFieldEquivOfDegreeEqOne P h c = algebraMap k P.ResidueField c :=
   AlgEquiv.ofBijective_apply _ _ _
+
+/-- **At a place of degree one every residue is a constant**: a unit of the residue field is the
+image of a constant `c ∈ kˣ`. -/
+theorem exists_eq_map_algebraMap_of_degree_eq_one {P : Place k F} (hP : P.degree = 1)
+    (u : P.ResidueFieldˣ) :
+    ∃ c : kˣ, u = Units.map (algebraMap k P.ResidueField : k →* P.ResidueField) c := by
+  refine ⟨Units.map ((P.residueFieldEquivOfDegreeEqOne hP).symm : _ →* k) u, ?_⟩
+  ext
+  simp [← P.residueFieldEquivOfDegreeEqOne_apply hP]
 
 /-- A place `P` is rational if its degree is one (Stichtenoth, Definition 1.1.14). -/
 def IsRational : Prop := P.degree = 1

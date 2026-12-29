@@ -8,8 +8,9 @@ module
 public import TauCeti.Analysis.Convex.StdSimplex.ProbabilitySimplex
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.MeasureTheory.Measure.Interval
-import Mathlib.Order.Interval.Set.Union
+import TauCeti.Order.SuccPred.IntervalSucc
 import Mathlib.Order.SuccPred.IntervalSucc
 import Mathlib.Topology.Instances.ENNReal.Lemmas
 
@@ -86,6 +87,14 @@ theorem cutPoint_def (k : ℕ) :
 /-- The `k`-th piece is the half-open interval between the `k`-th and `(k + 1)`-th cut points. -/
 theorem piece_def (k : Fin m) : piece x k = Ico (cutPoint x k) (cutPoint x ((k : ℕ) + 1)) :=
   (rfl)
+
+/-- Prepending a piece shifts every subsequent cut point by its length. At a finite index `↑k + 1`
+the simplifier prefers `cutPoint_succ`. -/
+@[simp low]
+theorem cutPoint_cons_succ (y : ℝ) (k : ℕ) :
+    cutPoint (Fin.cons y x : Fin (m + 1) → ℝ) (k + 1) = y + cutPoint x k := by
+  simp only [cutPoint_def, Fin.sum_filter_univ_succ, Fin.cons_zero, Fin.cons_succ,
+    Fin.val_zero, Fin.val_succ, Nat.zero_lt_succ, ite_true, Nat.add_lt_add_iff_right]
 
 /-- The first cut point is `0`. -/
 @[simp]
@@ -186,14 +195,11 @@ theorem pairwise_disjoint_piece (hx : ∀ j, 0 ≤ x j) : Pairwise (Disjoint on 
 
 /-- For nonnegative piece lengths the pieces cover the interval from `0` to the total length. -/
 theorem iUnion_piece (hx : ∀ j, 0 ≤ x j) : ⋃ k, piece x k = Ico 0 (∑ j, x j) := by
-  refine (iUnion_subset fun k ↦ ?_).antisymm ?_
-  · rw [piece_def]
-    exact Ico_subset_Ico (cutPoint_nonneg hx k) (cutPoint_le_sum hx _)
-  · have h := Ico_subset_biUnion_Ico m (cutPoint x)
-    rw [cutPoint_zero, cutPoint_eq_sum_of_le x le_rfl] at h
-    refine h.trans (iUnion₂_subset fun i hi ↦ ?_)
-    have hi : i < m := Finset.mem_range.1 hi
-    exact (piece_def x ⟨i, hi⟩).symm.subset.trans (subset_iUnion (piece x) ⟨i, hi⟩)
+  rw [← cutPoint_eq_sum_of_le x le_rfl, ← cutPoint_zero x,
+    ← (cutPoint_monotone hx).biUnion_Ico_Ico_map_succ 0 m]
+  ext s
+  simp only [mem_iUnion, piece_def, Fin.exists_iff, Order.succ_eq_add_one, mem_Ico, zero_le,
+    true_and]
 
 /-- The pieces of a cut-set cover the cake `[0, 1)`. -/
 theorem iUnion_piece_of_mem_simplex (hx : x ∈ simplex (Fin m)) : ⋃ k, piece x k = Ico 0 1 := by

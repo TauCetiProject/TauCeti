@@ -27,6 +27,8 @@ multiplicativity `c(f * g) = c(f) * c(g)`.
 * `Polynomial.contentIdeal_C_mul_X_add_C`: the content ideal of `C a * X + C b` is `(a, b)`.
 * `Polynomial.contentIdeal_C_mul`: the content ideal of `C a * p` is `(a)` times the content
   ideal of `p`.
+* `Polynomial.map_ne_zero_of_contentIdeal_eq_top`: a polynomial whose coefficients generate the unit
+  ideal has nonzero image over every nontrivial ring.
 -/
 
 public section
@@ -45,6 +47,18 @@ theorem contentIdeal_le_iff {p : R[X]} {I : Ideal R} :
   refine ⟨fun h n => h (coeff_mem_contentIdeal p n), fun h => ?_⟩
   rw [contentIdeal_def, span_le, coe_coeffs_subset_iff]
   exact fun n _ => h n
+
+/-- Coefficients indexed by any family of degrees covering the support generate the content
+ideal. -/
+theorem contentIdeal_eq_span_of_support_subset_range {ι : Type*} (p : R[X]) (u : ι → ℕ)
+    (hu : ↑p.support ⊆ Set.range u) :
+    p.contentIdeal = span (Set.range fun i ↦ p.coeff (u i)) := by
+  refine le_antisymm ?_
+    (span_le.mpr (Set.range_subset_iff.mpr fun i ↦ p.coeff_mem_contentIdeal (u i)))
+  rw [contentIdeal_def, span_le, coe_coeffs_subset_iff]
+  intro n hn
+  obtain ⟨i, rfl⟩ := hu (mem_support_iff.mpr hn)
+  exact subset_span ⟨i, rfl⟩
 
 /-- The content ideal of `p + q` lies in the supremum of the content ideals of `p` and `q`. -/
 theorem contentIdeal_add_le (p q : R[X]) :
@@ -114,5 +128,12 @@ theorem contentIdeal_C_mul {R : Type*} [CommSemiring R] (a : R) (p : R[X]) :
     contentIdeal_le_iff.2 fun n => by
       simpa [coeff_C_mul] using coeff_mem_contentIdeal (C a * p) n
   simpa only [Submodule.mem_comap, LinearMap.mulLeft_apply] using hle hx
+
+/-- A polynomial whose coefficients generate the unit ideal is not mapped to zero by any ring
+homomorphism to a nontrivial ring. -/
+theorem map_ne_zero_of_contentIdeal_eq_top {R S : Type*} [CommSemiring R] [CommSemiring S]
+    [Nontrivial S] {p : R[X]} (hp : p.contentIdeal = ⊤) (φ : R →+* S) : p.map φ ≠ 0 := by
+  rw [Ne, ← contentIdeal_eq_bot_iff, contentIdeal_map_eq_map_contentIdeal, hp, Ideal.map_top]
+  exact top_ne_bot
 
 end Polynomial

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cellular.Basic
+public import Mathlib.Algebra.Star.Pi
 public import Mathlib.LinearAlgebra.Matrix.Action
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.RingTheory.SimpleModule.Basic
@@ -102,6 +103,12 @@ instance (μ : Λ) : Module.Free R (c.CellModule μ) :=
 instance (μ : Λ) : Module.Finite R (c.CellModule μ) :=
   Module.Finite.equiv (c.cellModuleEquiv μ).symm
 
+omit [∀ μ, DecidableEq (M μ)] in
+/-- The cell module of a cell `μ` is free of rank the cardinality of the index set `M μ`. -/
+theorem finrank_cellModule [StrongRankCondition R] (μ : Λ) :
+    finrank R (c.CellModule μ) = Fintype.card (M μ) :=
+  (c.cellModuleEquiv μ).finrank_eq.trans (finrank_fintype_fun_eq_card R)
+
 /-- The standard basis of the cell module, indexed by the cell's index set. -/
 noncomputable def cellBasis (μ : Λ) : Basis (M μ) R (c.CellModule μ) :=
   (Pi.basisFun R (M μ)).map (c.cellModuleEquiv μ).symm
@@ -117,6 +124,35 @@ omit [∀ μ, DecidableEq (M μ)] in
 theorem cellBasis_repr_apply (μ : Λ) (x : c.CellModule μ) (s : M μ) :
     (c.cellBasis μ).repr x s = c.cellModuleEquiv μ x s := by
   simp [cellBasis]
+
+section Star
+
+variable [StarRing R]
+
+/-- Over a star ring, the cell module carries the coordinatewise star, which conjugates the
+coefficients in the standard cell basis. -/
+instance (μ : Λ) : StarAddMonoid (c.CellModule μ) :=
+  inferInstanceAs (StarAddMonoid (M μ → R))
+
+instance (μ : Λ) : StarModule R (c.CellModule μ) :=
+  inferInstanceAs (StarModule R (M μ → R))
+
+omit [∀ μ, DecidableEq (M μ)] in
+/-- The star of the cell module conjugates the coordinates. -/
+@[simp]
+theorem cellModuleEquiv_star (μ : Λ) (x : c.CellModule μ) :
+    c.cellModuleEquiv μ (star x) = star (c.cellModuleEquiv μ x) :=
+  (rfl)
+
+omit [∀ μ, DecidableEq (M μ)] in
+/-- The standard basis vectors of the cell module are fixed by the star. -/
+@[simp]
+theorem star_cellBasis (μ : Λ) (s : M μ) : star (c.cellBasis μ s) = c.cellBasis μ s := by
+  classical
+  apply (c.cellModuleEquiv μ).injective
+  rw [cellModuleEquiv_star, cellModuleEquiv_cellBasis, Pi.star_single, star_one]
+
+end Star
 
 /-- The canonical bilinear form of the cell module, whose matrix is `gramMatrix`. -/
 noncomputable def cellForm (μ : Λ) : LinearMap.BilinForm R (c.CellModule μ) :=

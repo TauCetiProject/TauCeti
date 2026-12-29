@@ -12,6 +12,7 @@ public import Mathlib.Order.Filter.AtTopBot.Basic
 public import Mathlib.Order.Filter.Finite
 public import Mathlib.Order.WithBot
 
+import Mathlib.Order.Filter.AtTopBot.Archimedean
 import Mathlib.Order.SuccPred.Nat
 import TauCeti.Order.SuccPred.IntermediateValue
 
@@ -35,7 +36,8 @@ particular, a single subsequence makes countably many sequences converge at once
 subsequence of each of them has a convergent further subsequence
 (`TauCeti.extraction_forall_exists_tendsto`). This is the compactness step of the Arzelà–Ascoli
 theorem. For finitely many properties of extractions, each preserved by further
-extraction, the same holds one property at a time (`TauCeti.extraction_forall_mem_finset`).
+extraction, the same holds one property at a time (`TauCeti.extraction_forall_mem_finset`,
+and `TauCeti.extraction_forall_of_finite` for properties indexed by a finite type).
 
 Finally, a sequence converges along `atTop` exactly when it does so along real (or other floor
 semiring) cutoffs `x ↦ u ⌊x⌋₊` (`TauCeti.tendsto_comp_natFloor_iff`). This compares limits of
@@ -56,7 +58,8 @@ numbers `k` exactly when `a = b = 0`, and otherwise it is nonzero for all large 
 (`TauCeti.eventually_add_mul_eq_zero_iff`): it vanishes for at most one `k` unless `b = 0`. In an
 Archimedean ordered semiring, truncating a finite `WithTop` element at natural casts eventually
 stabilizes (`WithTop.eventually_min_natCast_eq`). For any integer `m`, `min 0 (m - n)` tends to
-`-∞` as `n : ℕ` tends to `∞` (`TauCeti.tendsto_min_zero_sub_nat`).
+`-∞` as `n : ℕ` tends to `∞` (`TauCeti.tendsto_min_zero_sub_nat`), and every real `r` eventually
+lies in `Set.Icc (-(n : ℝ)) n` (`TauCeti.eventually_mem_Icc_neg_natCast`).
 
 An eventual right inverse of a map monotone on a final interval tends to `atTop`
 (`MonotoneOn.tendsto_atTop_of_eventually_apply_eq`).
@@ -207,6 +210,18 @@ theorem extraction_forall_mem_finset {ι : Type*} {s : Finset ι} {P : ι → (�
     exact ⟨ψ ∘ ψ', hψ.comp hψ', (Finset.forall_mem_insert _ _ _).2
       ⟨ha, fun i hi ↦ hP i (Finset.mem_insert_of_mem hi) ψ ψ' hψ' (hs i hi)⟩⟩
 
+/-- **Common extraction for properties indexed by a finite type.** Let `P i` be properties of
+extractions `ψ : ℕ → ℕ`, for `i` in a finite type `ι`, each preserved by passing to a further
+extraction. If every extraction has, for each `i`, a further extraction with property `P i`, then
+a single extraction has every property `P i`. -/
+theorem extraction_forall_of_finite {ι : Type*} [Finite ι] {P : ι → (ℕ → ℕ) → Prop}
+    (h : ∀ i (ψ : ℕ → ℕ), StrictMono ψ → ∃ ψ' : ℕ → ℕ, StrictMono ψ' ∧ P i (ψ ∘ ψ'))
+    (hP : ∀ i (ψ ψ' : ℕ → ℕ), StrictMono ψ' → P i ψ → P i (ψ ∘ ψ')) :
+    ∃ ψ : ℕ → ℕ, StrictMono ψ ∧ ∀ i, P i ψ :=
+  have := Fintype.ofFinite ι
+  (extraction_forall_mem_finset (s := Finset.univ) (fun i _ ↦ h i) fun i _ ↦ hP i).imp
+    fun _ h ↦ ⟨h.1, fun i ↦ h.2 i (Finset.mem_univ i)⟩
+
 /-- A sequence `u` converges along `atTop` if and only if its values `u ⌊x⌋₊` at the natural
 floors of `x` converge as `x → ∞` in a floor semiring such as `ℝ`. -/
 theorem tendsto_comp_natFloor_iff {R X : Type*} [Semiring R] [LinearOrder R]
@@ -298,6 +313,15 @@ theorem eventually_add_mul_eq_zero_iff {R : Type*} [Ring R] [NoZeroDivisors R] [
 theorem tendsto_min_zero_sub_nat (m : ℤ) :
     Tendsto (fun n : ℕ ↦ min (0 : ℤ) (m - n)) atTop atBot :=
   tendsto_atBot.2 fun N ↦ eventually_atTop.2 ⟨(m - N).toNat, fun n hn ↦ by omega⟩
+
+/-- Every element `r` of an archimedean partially ordered ring eventually lies in the symmetric
+interval `[-n, n]`. -/
+theorem eventually_mem_Icc_neg_natCast {α : Type*} [Ring α] [PartialOrder α] [IsOrderedRing α]
+    [Archimedean α] (r : α) :
+    ∀ᶠ n : ℕ in atTop, r ∈ Set.Icc (-(n : α)) n := by
+  filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop (-r),
+    tendsto_natCast_atTop_atTop.eventually_ge_atTop r] with n hn₁ hn₂
+  exact ⟨neg_le.mp hn₁, hn₂⟩
 
 end TauCeti
 

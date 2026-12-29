@@ -9,8 +9,8 @@ public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.BoundaryDat
 import TauCeti.Analysis.Holder.Superposition
 import TauCeti.Analysis.PDE.Quasilinear.GlobalHolder
 import TauCeti.Analysis.PDE.Quasilinear.Regularity
-import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Global
 import TauCeti.Analysis.Sobolev.LipschitzDomain.ContDiff
+import TauCeti.Data.ENNReal.Inv
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.MetricSpace.Bounded
 import TauCeti.Topology.MetricSpace.Holder
@@ -28,9 +28,8 @@ whose coefficient matrix depends on the solution, with the boundary values attai
 that `u - g ∈ H¹₀(Ω)`. Suppose that `A(·, s)` is uniformly elliptic with constants `λ, Λ` on
 `closure Ω` for every `s`, and that on each bounded range `s ∈ [-M, M]` it is `α`-Hölder in `x` and
 Lipschitz in `s`, with constants depending on `M`; that `G` is `α`-Hölder on `closure Ω`, that `∇g`
-agrees almost everywhere with a field that is `α`-Hölder on `closure Ω`, and that `f ∈ L^q(Ω)`,
-`q ≥ 2`. This file proves that the gradient of a weak solution is Hölder continuous up to the
-boundary.
+agrees almost everywhere with a field that is `α`-Hölder on `closure Ω`, and that `f ∈ L^q(Ω)`. This
+file proves that the gradient of a weak solution is Hölder continuous up to the boundary.
 
 * If the solution itself is `γ`-Hölder on `Ω`, then `∇u` agrees almost everywhere on `Ω` with a
   function that is `β`-Hölder on `closure Ω`, for every `0 < β < 1` with `β ≤ α`, `β ≤ γ` and
@@ -100,7 +99,7 @@ derivative such that, inside a normal cylinder, `Ω` is the region above the gra
 `A(x, s)` be uniformly elliptic with constants `λ, Λ` on `closure Ω` for every `s` and, for every
 `M`, `α`-Hölder in `x ∈ closure Ω` uniformly in `s ∈ [-M, M]` and Lipschitz in `s ∈ [-M, M]`
 uniformly in `x ∈ closure Ω`. Let `G` be
-`α`-Hölder on `closure Ω`, let `f ∈ L^q(Ω)` with `q ≥ 2`, and let `u, g ∈ H¹(Ω)` with
+`α`-Hölder on `closure Ω`, let `f ∈ L^q(Ω)` with `0 < q ≤ ∞`, and let `u, g ∈ H¹(Ω)` with
 `u - g ∈ H¹₀(Ω)` and `∇g` almost everywhere equal to a field `Dg` that is `α`-Hölder on
 `closure Ω`. If `u` is a weak solution of
 
@@ -111,7 +110,7 @@ almost everywhere on `Ω` with a `γ`-Hölder function, then `∇u` agrees almos
 a function that is `β`-Hölder on `closure Ω`, for every `0 < β < 1` with `β ≤ α`, `β ≤ γ` and
 `β ≤ 1 - (n + 1) / q`, where `(n + 1) / ∞ = 0`. -/
 theorem exists_gradient_ae_eq_and_holderOnWith_closure_quasilinear_of_holderOnWith
-    {α β γ : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) (hβα : β ≤ α) (hβγ : β ≤ γ) (hq : 2 ≤ q)
+    {α β γ : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) (hβα : β ≤ α) (hβγ : β ≤ γ) (hq : q ≠ 0)
     (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal)
     (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
     (hchart : ∀ x ∈ frontier (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
@@ -183,8 +182,8 @@ theorem exists_gradient_ae_eq_and_holderOnWith_closure_quasilinear_of_holderOnWi
 /-- **Gradient regularity up to the boundary for quasilinear equations.** Let `Ω ⊆ ℝⁿ⁺¹` be a
 bounded open set with `C^{1,α}` boundary: for every frontier point `x` there are rigid coordinates
 `e` with `e x = 0` and a `C¹` function `ψ` with `ψ 0 = 0` and `α`-Hölder derivative such that,
-inside a normal cylinder, `Ω` is the region above the graph of `ψ`. Let `q ≥ 2` and `λ, Λ` be
-given. There is an exponent `α₀ > 0`, depending on `Ω`, its boundary charts, `α`, `n`, `q`, `λ`
+inside a normal cylinder, `Ω` is the region above the graph of `ψ`. Let `0 < q ≤ ∞` and `λ, Λ`
+be given. There is an exponent `α₀ > 0`, depending on `Ω`, its boundary charts, `α`, `n`, `q`, `λ`
 and `Λ`, with the following property.
 
 Let `A(x, s)` be uniformly elliptic with constants `λ, Λ` on `closure Ω` for every `s` and, for
@@ -199,7 +198,7 @@ solution of
 that is `∫_Ω ⟨A(x, u) ∇u, ∇φ⟩ = ∫_Ω f φ - ∫_Ω ⟨F, ∇φ⟩` for every `φ ∈ H¹₀(Ω)`, then `∇u` agrees
 almost everywhere on `Ω` with a function that is `β`-Hölder on `closure Ω`, for every `0 < β < 1`
 with `β ≤ α`, `β ≤ α₀` and `β ≤ 1 - (n + 1) / q`, where `(n + 1) / ∞ = 0`. -/
-theorem exists_gradient_ae_eq_and_holderOnWith_closure_quasilinear {α : ℝ≥0} (hq : 2 ≤ q)
+theorem exists_gradient_ae_eq_and_holderOnWith_closure_quasilinear {α : ℝ≥0} (hq : q ≠ 0)
     (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
     (hchart : ∀ x ∈ frontier (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
       ∃ (e : EuclideanSpace ℝ (Fin (n + 1)) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (ψ : E → ℝ) (h₀ r₀ : ℝ)
@@ -237,8 +236,7 @@ theorem exists_gradient_ae_eq_and_holderOnWith_closure_quasilinear {α : ℝ≥0
   by_cases hqn : (n : ℝ≥0∞) + 1 < q
   swap
   · exact ⟨1, one_pos, fun hβ _ _ _ hβq =>
-      absurd (natCast_add_one_lt_of_le_one_sub_div (NNReal.coe_pos.2 hβ)
-        (zero_lt_two.trans_le hq).ne' hβq) hqn⟩
+      absurd (ENNReal.natCast_add_one_lt_of_le_one_sub_div n (NNReal.coe_pos.2 hβ) hq hβq) hqn⟩
   have hΩL : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).IsLipschitzDomain E :=
     isLipschitzDomain_of_contDiffAt fun x hx => by
       obtain ⟨e, ψ, h₀, r₀, -, hex, hh₀, hr₀, hψ0, hψ, -, hgraph⟩ := hchart x hx

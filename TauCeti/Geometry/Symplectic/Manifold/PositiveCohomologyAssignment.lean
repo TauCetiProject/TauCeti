@@ -11,12 +11,14 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.LocalIndex
 public import TauCeti.Analysis.Complex.UnitDisc.Manifold
 public import TauCeti.Analysis.Complex.UnitDisc.Subdisc
 public import TauCeti.Geometry.Manifold.Complex.FundamentalClass
-public import TauCeti.Geometry.Symplectic.JHolomorphic.ComplexDifferentiable
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Pullback
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Restriction
 public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic
 public import TauCeti.Topology.Compactness.Compact
+import Mathlib.Topology.DerivedSet
+import Mathlib.Topology.DiscreteSubset
 import TauCeti.Analysis.Complex.UnitDisc.LocalIndex
+import TauCeti.Topology.Baire.Perfect
 
 /-!
 # Positive cohomology assignments
@@ -67,11 +69,20 @@ of `e` (`TauCeti.PositiveCohomologyAssignment.charge_comp_eq_sum_localCharge_of_
 in particular for a round disc `B(c, r)`
 (`TauCeti.PositiveCohomologyAssignment.charge_comp_subdisc_eq_sum_localCharge`,
 `TauCeti.PositiveCohomologyAssignment.localCharge_comp_subdisc`). For a `J`-holomorphic disc
-that is constant near none of the points of a finite `σ⁻¹(Z)`, every local charge is positive
+with finite `σ⁻¹(Z)`, every local charge at a point of `σ⁻¹(Z)` is positive
 (`TauCeti.PositiveCohomologyAssignment.localCharge_pos`), so `I(σ)` bounds the number of points of
-`σ⁻¹(Z)` (`TauCeti.PositiveCohomologyAssignment.card_le_charge`) and vanishes only when `σ` misses
+`σ⁻¹(Z)` (`TauCeti.PositiveCohomologyAssignment.card_le_charge`). It vanishes only when `σ` misses
 `Z` (`TauCeti.PositiveCohomologyAssignment.charge_eq_zero_iff`). These are the multiplicities that
 the reconstruction attaches to the components of the curve.
+
+For a `J`-holomorphic disc, finiteness of the compact set `σ⁻¹(Z)` follows from countability
+(`TauCeti.PositiveCohomologyAssignment.finite_preimage_of_countable`). If finitely many disjoint
+round discs contain `σ⁻¹(Z)` and each of them meets it, additivity and positivity bound their number
+by `I(σ)` (`TauCeti.PositiveCohomologyAssignment.card_le_charge_of_disjoint_ball`). If `σ⁻¹(Z)` were
+infinite and countable, its accumulation points would form a countable compact set, with an isolated
+point `p`. About `p` there are arbitrarily small circles missing `σ⁻¹(Z)`, with finitely many points
+of `σ⁻¹(Z)` between two of them, and the number of these points would be unbounded as the inner
+circle shrinks to `p`.
 
 Positive cohomology assignments to closed sets can be added. A `J`-holomorphic disc has
 nonnegative integer (`TauCeti.PositiveCohomologyAssignment.charge_nonneg`). So the integers
@@ -117,6 +128,9 @@ built.
 * `TauCeti.PositiveCohomologyAssignment.localCharge_eq_charge_comp_subdisc`: if `σ⁻¹(Z)` meets
   the disc `B(z, R)` only in `z`, the local charge of `σ` at `z` is the integer
   of `σ` on every round disc `B(z, r) ⊆ 𝔻` with `0 < r < R`.
+* `TauCeti.PositiveCohomologyAssignment.exists_forall_localCharge_eq_charge`: at an isolated
+  point of `σ⁻¹(Z)`, the local charge of `σ` is the integer of a small subdisc of `σ` meeting `Z`
+  at most at its centre, the same subdisc for every assignment.
 * `TauCeti.PositiveCohomologyAssignment.charge_eq_sum_localCharge`: for finite `σ⁻¹(Z)`, `I(σ)` is
   the sum of the local charges.
 * `TauCeti.PositiveCohomologyAssignment.localCharge_comp`: the local charge of `σ ∘ θ` at `w` is
@@ -128,13 +142,18 @@ built.
 * `TauCeti.PositiveCohomologyAssignment.charge_eq_sum_of_isOpenEmbedding`: for finite `σ⁻¹(Z)`,
   additivity over disjoint orientation-preserving embedded subdiscs containing `σ⁻¹(Z)`.
 * `TauCeti.PositiveCohomologyAssignment.card_le_charge`,
-  `TauCeti.PositiveCohomologyAssignment.charge_eq_zero_iff`: for a `J`-holomorphic disc that is
-  nowhere locally constant on a finite `σ⁻¹(Z)`, `I(σ)` is at least the number of its points, and
-  is zero exactly when `σ` misses `Z`.
+  `TauCeti.PositiveCohomologyAssignment.charge_eq_zero_iff`: for a `J`-holomorphic disc, `I(σ)` is
+  at least the number of points of a finite `σ⁻¹(Z)`, and is zero exactly when `σ` misses `Z`.
 * `TauCeti.PositiveCohomologyAssignment.localCharge_pos_of_finite`: a `J`-holomorphic disc meeting
   `Z` in a finite set has positive local charge at each point of `σ⁻¹(Z)`.
-* `TauCeti.PositiveCohomologyAssignment.charge_nonneg`: a `J`-holomorphic disc has nonnegative
-  integer.
+* `TauCeti.PositiveCohomologyAssignment.card_le_charge_of_disjoint_ball`: for a `J`-holomorphic
+  disc, `I(σ)` is at least the number of discs in a finite disjoint family of round discs that
+  contains `σ⁻¹(Z)` and each member of which meets it.
+* `TauCeti.PositiveCohomologyAssignment.finite_preimage_of_countable`: a `J`-holomorphic disc with
+  compact and countable `σ⁻¹(Z)` meets `Z` in finitely many points.
+* `TauCeti.PositiveCohomologyAssignment.charge_pos_of_mem`,
+  `TauCeti.PositiveCohomologyAssignment.charge_nonneg`: a `J`-holomorphic disc meeting `Z` has
+  positive integer, and every `J`-holomorphic disc has nonnegative integer.
 * `TauCeti.PositiveCohomologyAssignment.localCharge_add`,
   `TauCeti.PositiveCohomologyAssignment.localCharge_sum`,
   `TauCeti.PositiveCohomologyAssignment.localCharge_smul`: local charges at isolated points add
@@ -152,6 +171,8 @@ built.
 
 * C. H. Taubes, *SW ⇒ Gr: from the Seiberg–Witten equations to pseudo-holomorphic curves*,
   J. Amer. Math. Soc. 9 (1996), 845–918, Section 6.
+* L. Bonthrone and W. Zhang, *J-holomorphic curves from closed J-anti-invariant forms*,
+  arXiv:1808.09356, Definition 3.1 (a restatement of the axioms of Taubes).
 -/
 
 public section
@@ -172,7 +193,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {H : Type*} [Top
 an integer `charge σ h` for every continuous disc `σ : 𝔻 → Y` with compact preimage `σ⁻¹(Z)`,
 which vanishes on discs missing `Z`, is invariant under homotopies with compact total preimage of
 `Z`, multiplies by the degree under proper reparametrizations, is additive over disjoint round
-subdiscs containing `σ⁻¹(Z)`, and is positive on nonconstant `J`-holomorphic discs meeting `Z`. -/
+subdiscs containing `σ⁻¹(Z)`, and is positive on nonconstant `J`-holomorphic discs meeting `Z`.
+
+The positivity axiom is formally stronger than the one of Taubes (Section 6.1(a), as restated in
+Bonthrone and Zhang, Definition 3.1), which asks for it only when the `J`-holomorphic disc is an
+embedding. That the axioms of Taubes imply positivity on all nonconstant `J`-holomorphic discs
+meeting `Z` is not proved here. -/
 structure PositiveCohomologyAssignment (J : SmoothAlmostComplexStructure I Y) (Z : Set Y) where
   /-- The integer assigned to a disc whose preimage of `Z` is compact. -/
   charge (σ : C(𝔻, Y)) : IsCompact (σ ⁻¹' Z) → ℤ
@@ -221,6 +247,15 @@ theorem charge_congr {σ σ' : C(𝔻, Y)} (hσ : σ = σ') (h : IsCompact (σ �
 
 /-! ### Restriction to round subdiscs -/
 
+/-- **Additivity over one subdisc.** If `σ⁻¹(Z)` lies in one round disc `B(c, r) ⊆ 𝔻`, the
+integer of `σ` is that of its restriction to `B(c, r)`. -/
+theorem charge_eq_charge_comp_subdisc {σ : C(𝔻, Y)} (h : IsCompact (σ ⁻¹' Z)) {c : ℂ} {r : ℝ}
+    (hc : ‖c‖ + r ≤ 1) (hr : 0 < r) (hcov : ∀ z, σ z ∈ Z → (z : ℂ) ∈ ball c r)
+    (h' : IsCompact ((σ.comp (subdisc c r hc hr)) ⁻¹' Z)) :
+    A.charge σ h = A.charge _ h' := by
+  rw [A.charge_eq_sum σ h (fun _ : Unit ↦ c) (fun _ ↦ r) (fun _ ↦ hc) (fun _ ↦ hr)
+    Subsingleton.pairwise (fun z hz ↦ ⟨(), hcov z hz⟩) (fun _ ↦ h'), Fintype.sum_unique]
+
 /-- If every point of `σ⁻¹(Z)` in the disc `B(c, r')` lies in the smaller disc `B(c, r)`, the
 integers of `σ` on the round subdiscs `B(c, r)` and `B(c, r')` agree for `0 < r ≤ r'`. -/
 theorem charge_comp_subdisc_eq_of_le {σ : C(𝔻, Y)} {c : ℂ} {r r' : ℝ} (hc : ‖c‖ + r ≤ 1)
@@ -244,15 +279,13 @@ theorem charge_comp_subdisc_eq_of_le {σ : C(𝔻, Y)} {c : ℂ} {r r' : ℝ} (h
     simp only [coe_subdisc_apply, Complex.ofReal_div]
     field_simp
     ring
-  have hcov : ∀ z, τ z ∈ Z → ∃ _ : Unit, (z : ℂ) ∈ ball 0 (r / r') := by
+  have hcov : ∀ z, τ z ∈ Z → (z : ℂ) ∈ ball 0 (r / r') := by
     intro z hz
-    refine ⟨(), ?_⟩
     have hmem := hsub _ hz (mem_range_subdisc.1 ⟨z, rfl⟩)
     rw [mem_ball_zero_iff, lt_div_iff₀ hr']
     simpa [dist_eq_norm, abs_of_pos hr', mul_comm] using hmem
   have h'' : IsCompact ((τ.comp (subdisc 0 (r / r') h0 hpos)) ⁻¹' Z) := heq ▸ h
-  rw [A.charge_eq_sum τ h' (fun _ ↦ 0) (fun _ ↦ r / r') (fun _ ↦ h0) (fun _ ↦ hpos)
-    (Subsingleton.pairwise) hcov (fun _ ↦ h''), Fintype.sum_unique]
+  rw [A.charge_eq_charge_comp_subdisc h' h0 hpos hcov h'']
   exact (A.charge_congr heq _ _).symm
 
 /-- If `σ⁻¹(Z)` meets the disc `B(z, R)` only in `z`, then for `0 < r < R` the only point that the
@@ -307,6 +340,29 @@ theorem localCharge_eq_charge_comp_subdisc {σ : C(𝔻, Y)} {z : 𝔻} {r R : �
   refine (A.charge_comp_subdisc_eq_of_le hc' hc hr' hr'r (fun w hw hwb ↦ ?_) _ _).symm
   rw [hiso w hw (ball_subset_ball hrR.le hwb)]
   exact mem_ball_self hr'
+
+/-- **A local charge is the charge of a small disc.** Let `σ⁻¹(Z)` meet the disc `B(z, R)` only in
+`z`. For every neighbourhood `O` of `σ z`, some round subdisc of `σ` about `z` lies in `O`, meets
+`Z` at most at its centre, and has as charge the local charge of `σ` at `z`, for every positive
+cohomology assignment to `Z`. -/
+theorem exists_forall_localCharge_eq_charge {σ : C(𝔻, Y)} {z : 𝔻} {R : ℝ} (hR : 0 < R)
+    (hiso : ∀ w, σ w ∈ Z → (w : ℂ) ∈ ball (z : ℂ) R → w = z) {O : Set Y} (hO : O ∈ 𝓝 (σ z)) :
+    ∃ (τ : C(𝔻, Y)) (h : IsCompact (τ ⁻¹' Z)), τ 0 = σ z ∧ range τ ⊆ O ∧
+      (∀ w, τ w ∈ Z → w = 0) ∧
+      ∀ (J : SmoothAlmostComplexStructure I Y) (A : PositiveCohomologyAssignment J Z),
+        A.localCharge σ z = A.charge τ h := by
+  have hmem := σ.continuous.continuousAt.preimage_mem_nhds hO
+  rw [isEmbedding_coe.isInducing.nhds_eq_comap, mem_comap] at hmem
+  obtain ⟨T, hT, hTO⟩ := hmem
+  obtain ⟨R', hR', hball⟩ := Metric.mem_nhds_iff.1 hT
+  obtain ⟨r, hr, hrR, hc⟩ := exists_pos_lt_and_norm_add_le_one z (lt_min hR hR')
+  have hrR₁ : r < R := hrR.trans_le (min_le_left _ _)
+  refine ⟨σ.comp (subdisc z r hc hr),
+    isCompact_preimage_comp_subdisc_of_isolated hc hr hrR₁ hiso, by simp,
+    range_subset_iff.2 fun w ↦ hTO (hball ?_),
+    fun w hw ↦ eq_zero_of_comp_subdisc_mem_of_isolated hc hr hrR₁ hiso hw,
+    fun J A ↦ A.localCharge_eq_charge_comp_subdisc hc hr hrR₁ hiso⟩
+  exact ball_subset_ball (hrR.le.trans (min_le_right _ _)) (mem_range_subdisc.1 ⟨w, rfl⟩)
 
 /-- The local charge vanishes at points that `σ` does not send into `Z`. -/
 theorem localCharge_eq_zero {σ : C(𝔻, Y)} (hσ : IsCompact (σ ⁻¹' Z)) {z : 𝔻} (hz : σ z ∉ Z) :
@@ -393,11 +449,9 @@ theorem charge_comp_eq_localIndex_mul (o : HomologicalOrientation 𝔻 ℂ 2) {�
   obtain ⟨r, hr, hrρ, hc⟩ := exists_pos_lt_and_norm_add_le_one x hρ
   have hloc {ψ : C(𝔻, 𝔻)} (hψ : ψ ⁻¹' {φ x} = {x}) (hψc : IsCompact ((σ.comp ψ) ⁻¹' Z)) :
       A.charge (σ.comp ψ) hψc = A.charge ((σ.comp ψ).comp (subdisc x r hc hr))
-        (isCompact_preimage_comp_subdisc_of_isolated hc hr hrρ fun v hv _ ↦ hpre hψ v hv) := by
-    rw [A.charge_eq_sum _ hψc (fun _ : Unit ↦ (x : ℂ)) (fun _ ↦ r) (fun _ ↦ hc) (fun _ ↦ hr)
-      Subsingleton.pairwise (fun v hv ↦ ⟨(), by rw [hpre hψ v hv]; exact mem_ball_self hr⟩)
-      (fun _ ↦ isCompact_preimage_comp_subdisc_of_isolated hc hr hrρ fun v hv _ ↦ hpre hψ v hv),
-      Fintype.sum_unique]
+        (isCompact_preimage_comp_subdisc_of_isolated hc hr hrρ fun v hv _ ↦ hpre hψ v hv) :=
+    A.charge_eq_charge_comp_subdisc hψc hc hr
+      (fun v hv ↦ by rw [hpre hψ v hv]; exact mem_ball_self hr) _
   rw [hloc hφ h', ← hdeg o, ← A.charge_comp o σ h θ hθp hθZ, hloc hθ hθZ]
   refine A.charge_congr (ContinuousMap.ext fun v ↦ ?_) _ _
   simp only [ContinuousMap.comp_apply]
@@ -554,61 +608,33 @@ theorem charge_comp_subdisc_eq_sum_localCharge {σ : C(𝔻, Y)} (s : Finset �
 
 /-! ### Positivity -/
 
+/-- **Positivity.** A `J`-holomorphic disc meeting `Z`, with compact preimage of `Z`, has positive
+integer; no nonconstancy hypothesis is needed. -/
+theorem charge_pos_of_mem {σ : C(𝔻, Y)} (h : IsCompact (σ ⁻¹' Z)) (u : ℂ → Y)
+    (hu : ∀ z : 𝔻, u z = σ z)
+    (hhol : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u
+      (ball 0 1)) {z : 𝔻} (hz : σ z ∈ Z) : 0 < A.charge σ h := by
+  refine A.charge_pos σ h u hu hhol ?_ ⟨z, hz⟩
+  -- The preimage of `Z` under a constant disc is empty or the whole noncompact disc.
+  by_contra! hc
+  have huniv : σ ⁻¹' Z = univ := eq_univ_of_forall fun w ↦ mem_preimage.2 (hc z w ▸ hz)
+  exact noncompact_univ 𝔻 (huniv ▸ h)
+
 /-- **Positivity of local charges.** Let `σ` be the restriction to `𝔻` of a map `u` that is
-`J`-holomorphic on the unit disc. At an isolated point `z` of `σ⁻¹(Z)` near
-which `σ` is not constant, the local charge of `σ` is positive. -/
+`J`-holomorphic on the unit disc. At an isolated point `z` of `σ⁻¹(Z)` the local charge of `σ` is
+positive. -/
 theorem localCharge_pos {σ : C(𝔻, Y)} (u : ℂ → Y)
     (hu : ∀ z : 𝔻, u z = σ z)
     (hhol : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u
       (ball 0 1))
     {z : 𝔻} (hz : σ z ∈ Z) {R : ℝ} (hR : 0 < R)
-    (hiso : ∀ w, σ w ∈ Z → (w : ℂ) ∈ ball (z : ℂ) R → w = z)
-    (hnc : ∀ ε > 0, ∃ w : 𝔻, dist (w : ℂ) z < ε ∧ σ w ≠ σ z) :
-    0 < A.localCharge σ z := by
+    (hiso : ∀ w, σ w ∈ Z → (w : ℂ) ∈ ball (z : ℂ) R → w = z) : 0 < A.localCharge σ z := by
   obtain ⟨r, hr, hrR, hc⟩ := exists_pos_lt_and_norm_add_le_one z hR
-  have h := isCompact_preimage_comp_subdisc_of_isolated hc hr hrR hiso
   rw [A.localCharge_eq_charge_comp_subdisc hc hr hrR hiso]
-  set s := subdisc (z : ℂ) r hc hr
-  have hs0 : s 0 = z := subdisc_zero
-  refine A.charge_pos _ h (fun w ↦ u (z + r * w)) (fun w ↦ ?_) ?_ ?_ ⟨0, ?_⟩
+  refine A.charge_pos_of_mem _ (fun w ↦ u (z + r * w)) (fun w ↦ ?_)
+    (hhol.comp_add_mul hr (ball_subset_ball' (by simpa [add_comm] using hc))) (z := 0) ?_
   · rw [ContinuousMap.comp_apply, ← hu, coe_subdisc_apply]
-  · refine hhol.comp ((isPseudoholomorphicOn_constSmooth_iff _ _ _ _).2
-      (DifferentiableOn.isConstStructureJHolomorphicOn_ofComplexModule (by fun_prop)))
-      fun w hw ↦ ?_
-    simpa using norm_add_mul_lt_one hc hr (Complex.UnitDisc.mk w (mem_ball_zero_iff.1 hw))
-  · obtain ⟨w, hwz, hσw⟩ := hnc r hr
-    obtain ⟨w', rfl⟩ := (mem_range_subdisc (hc := hc) (hr := hr)).2 (mem_ball.2 hwz)
-    exact ⟨w', 0, by simpa [hs0] using hσw⟩
-  · simpa [hs0] using hz
-
-/-- **Counting bound.** If `σ` is the restriction to `𝔻` of a map that is `J`-holomorphic on the
-unit disc, `σ⁻¹(Z)` is the finite set `s`, and `σ` is constant near no point of `s`, then the
-integer of `σ` is at least the number of points of `s`. -/
-theorem card_le_charge {σ : C(𝔻, Y)} (h : IsCompact (σ ⁻¹' Z)) (u : ℂ → Y)
-    (hu : ∀ z : 𝔻, u z = σ z)
-    (hhol : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u
-      (ball 0 1))
-    (s : Finset 𝔻) (hs : ∀ z, σ z ∈ Z ↔ z ∈ s)
-    (hnc : ∀ z ∈ s, ∀ ε > 0, ∃ w : 𝔻, dist (w : ℂ) z < ε ∧ σ w ≠ σ z) :
-    (s.card : ℤ) ≤ A.charge σ h := by
-  rw [A.charge_eq_sum_localCharge h s hs, Finset.card_eq_sum_ones, Nat.cast_sum, Nat.cast_one]
-  refine Finset.sum_le_sum fun z hz ↦ ?_
-  obtain ⟨R, hR, hiso⟩ := z.exists_pos_forall_mem_ball_eq s
-  exact A.localCharge_pos u hu hhol ((hs z).2 hz) hR (fun w hw ↦ hiso w ((hs w).1 hw)) (hnc z hz)
-
-/-- Under the hypotheses of `TauCeti.PositiveCohomologyAssignment.card_le_charge`, the integer of
-`σ` vanishes exactly when `σ` misses `Z`. -/
-theorem charge_eq_zero_iff {σ : C(𝔻, Y)} (h : IsCompact (σ ⁻¹' Z)) (u : ℂ → Y)
-    (hu : ∀ z : 𝔻, u z = σ z)
-    (hhol : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u
-      (ball 0 1))
-    (s : Finset 𝔻) (hs : ∀ z, σ z ∈ Z ↔ z ∈ s)
-    (hnc : ∀ z ∈ s, ∀ ε > 0, ∃ w : 𝔻, dist (w : ℂ) z < ε ∧ σ w ≠ σ z) :
-    A.charge σ h = 0 ↔ ∀ z, σ z ∉ Z := by
-  refine ⟨fun h0 z hz ↦ ?_, A.charge_eq_zero σ h⟩
-  have := A.card_le_charge h u hu hhol s hs hnc
-  rw [h0, Nat.cast_nonpos, Finset.card_eq_zero] at this
-  simpa [this] using (hs z).1 hz
+  · rwa [ContinuousMap.comp_apply, subdisc_zero]
 
 /-- **Positivity of local charges on a finite intersection.** Let `σ` be the restriction to `𝔻` of
 a map `u` that is `J`-holomorphic on the unit disc, meeting `Z` in a finite set `s`. Then the local
@@ -619,15 +645,25 @@ theorem localCharge_pos_of_finite {σ : C(𝔻, Y)} (s : Finset 𝔻) (hs : ∀ 
       (ball 0 1))
     {z : 𝔻} (hz : σ z ∈ Z) : 0 < A.localCharge σ z := by
   obtain ⟨R, hR, hiso⟩ := z.exists_pos_forall_mem_ball_eq s
-  refine A.localCharge_pos u hu hhol hz hR (fun w hw ↦ hiso w ((hs w).1 hw)) fun ε hε ↦ ?_
-  -- Near `z` there are points of the disc outside the finite set `s`; there `σ` misses `Z`, so it
-  -- differs from `σ z ∈ Z`.
-  have hnhds : ball (z : ℂ) ε ∩ ball 0 1 ∈ 𝓝 (z : ℂ) :=
-    inter_mem (ball_mem_nhds _ hε) (isOpen_ball.mem_nhds (mem_ball_zero_iff.2 z.norm_lt_one))
-  obtain ⟨a, ⟨haε, ha1⟩, has⟩ :=
-    (infinite_of_mem_nhds (z : ℂ) hnhds).exists_notMem_finset (s.image (↑))
-  refine ⟨Complex.UnitDisc.mk a (mem_ball_zero_iff.1 ha1), haε, fun hσ ↦ has ?_⟩
-  exact Finset.mem_image.2 ⟨_, (hs _).1 (hσ ▸ hz), rfl⟩
+  exact A.localCharge_pos u hu hhol hz hR fun w hw ↦ hiso w ((hs w).1 hw)
+
+/-- **Counting bound.** If `σ` is the restriction to `𝔻` of a map that is `J`-holomorphic on the
+unit disc and `σ⁻¹(Z)` is the finite set `s`, then the integer of `σ` is at least the number of
+points of `s`. -/
+theorem card_le_charge {σ : C(𝔻, Y)} (h : IsCompact (σ ⁻¹' Z)) (u : ℂ → Y)
+    (hu : ∀ z : 𝔻, u z = σ z)
+    (hhol : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u
+      (ball 0 1))
+    (s : Finset 𝔻) (hs : ∀ z, σ z ∈ Z ↔ z ∈ s) : (s.card : ℤ) ≤ A.charge σ h := by
+  rw [A.charge_eq_sum_localCharge h s hs, Finset.card_eq_sum_ones, Nat.cast_sum, Nat.cast_one]
+  exact Finset.sum_le_sum fun z hz ↦ A.localCharge_pos_of_finite s hs u hu hhol ((hs z).2 hz)
+
+/-- The integer of a `J`-holomorphic disc vanishes exactly when the disc misses `Z`. -/
+theorem charge_eq_zero_iff {σ : C(𝔻, Y)} (h : IsCompact (σ ⁻¹' Z)) (u : ℂ → Y)
+    (hu : ∀ z : 𝔻, u z = σ z)
+    (hhol : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u
+      (ball 0 1)) : A.charge σ h = 0 ↔ ∀ z, σ z ∉ Z :=
+  ⟨fun h0 _ hz ↦ (A.charge_pos_of_mem h u hu hhol hz).ne' h0, A.charge_eq_zero σ h⟩
 
 /-- The local charges of a `J`-holomorphic disc meeting `Z` in a finite set are nonnegative. -/
 theorem localCharge_nonneg_of_finite {σ : C(𝔻, Y)} (s : Finset 𝔻) (hs : ∀ z, σ z ∈ Z ↔ z ∈ s)
@@ -639,22 +675,174 @@ theorem localCharge_nonneg_of_finite {σ : C(𝔻, Y)} (s : Finset 𝔻) (hs : �
   · exact (A.localCharge_pos_of_finite s hs u hu hhol hz).le
   · exact (A.localCharge_eq_zero_of_notMem s hs fun hzs ↦ hz ((hs z).2 hzs)).ge
 
-/-! ### Sums and positive multiples -/
-
-/-- A `J`-holomorphic disc has nonnegative integer. A constant disc meeting `Z` cannot occur,
-since its preimage of `Z` would be the whole noncompact disc. -/
+/-- A `J`-holomorphic disc has nonnegative integer. -/
 theorem charge_nonneg (σ : C(𝔻, Y)) (h : IsCompact (σ ⁻¹' Z)) (u : ℂ → Y)
     (hu : ∀ z : 𝔻, u z = σ z)
     (hhol : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u
       (ball 0 1)) : 0 ≤ A.charge σ h := by
   by_cases hZ : ∃ z, σ z ∈ Z
-  · by_cases hnc : ∃ z w, σ z ≠ σ w
-    · exact (A.charge_pos σ h u hu hhol hnc hZ).le
-    · obtain ⟨z, hz⟩ := hZ
-      refine absurd (h.of_isClosed_subset isClosed_univ fun w _ ↦ ?_) (noncompact_univ 𝔻)
-      by_contra hw
-      exact hnc ⟨z, w, fun e ↦ hw (show σ w ∈ Z from e ▸ hz)⟩
+  · exact (A.charge_pos_of_mem h u hu hhol hZ.choose_spec).le
   · exact (A.charge_eq_zero σ h fun z hz ↦ hZ ⟨z, hz⟩).ge
+
+/-- **Counting discs.** If finitely many pairwise disjoint round discs `B(cᵢ, rᵢ) ⊆ 𝔻` contain
+`σ⁻¹(Z)`, for a `J`-holomorphic disc `σ`, and each of them meets it, then the integer of `σ` is at
+least the number of discs. -/
+theorem card_le_charge_of_disjoint_ball {ι : Type*} [Fintype ι] {σ : C(𝔻, Y)}
+    (h : IsCompact (σ ⁻¹' Z)) (u : ℂ → Y) (hu : ∀ z : 𝔻, u z = σ z)
+    (hhol : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u
+      (ball 0 1)) {c : ι → ℂ} {r : ι → ℝ} (hc : ∀ i, ‖c i‖ + r i ≤ 1)
+    (hdisj : Pairwise fun i j ↦ Disjoint (ball (c i) (r i)) (ball (c j) (r j)))
+    (hcov : ∀ z, σ z ∈ Z → ∃ i, (z : ℂ) ∈ ball (c i) (r i))
+    (hne : ∀ i, ∃ z, σ z ∈ Z ∧ (z : ℂ) ∈ ball (c i) (r i)) :
+    (Fintype.card ι : ℤ) ≤ A.charge σ h := by
+  have hr (i : ι) : 0 < r i := let ⟨_, _, hz⟩ := hne i; pos_of_mem_ball hz
+  have h' (i : ι) : IsCompact ((σ.comp (subdisc (c i) (r i) (hc i) (hr i))) ⁻¹' Z) :=
+    isCompact_subdisc_preimage_of_subset_iUnion hc hr hdisj h hcov i
+  -- The additivity law is stated for index types in `Type`, so number the discs.
+  let e := (Fintype.equivFin ι).symm
+  have hsum : A.charge σ h = ∑ i, A.charge _ (h' i) :=
+    (A.charge_eq_sum σ h (c ∘ e) (r ∘ e) (fun k ↦ hc (e k)) (fun k ↦ hr (e k))
+      (hdisj.comp_of_injective e.injective) (fun z hz ↦ e.surjective.exists.1 (hcov z hz))
+      fun k ↦ h' (e k)).trans (e.sum_comp fun i ↦ A.charge _ (h' i))
+  rw [hsum, Fintype.card_eq_sum_ones, Nat.cast_sum, Nat.cast_one]
+  refine Finset.sum_le_sum fun i _ ↦ ?_
+  obtain ⟨z, hz, hzi⟩ := hne i
+  obtain ⟨w, rfl⟩ := (mem_range_subdisc (hc := hc i) (hr := hr i)).2 hzi
+  exact A.charge_pos_of_mem (h' i) (fun w ↦ u (c i + r i * w))
+    (fun w ↦ by rw [ContinuousMap.comp_apply, ← hu, coe_subdisc_apply])
+    (hhol.comp_add_mul (hr i) (ball_subset_ball' (by simpa [add_comm] using hc i))) (z := w) hz
+
+/-- Let `σ` be a `J`-holomorphic disc whose compact preimage of `Z` meets a disc `B(0, r)`, and
+let the points of `σ⁻¹(Z)` outside `B(0, r)` form a finite set `s`, none of them on the circle of
+radius `r`. Then the integer of `σ` is greater than the number of points of `s`. -/
+private theorem card_lt_charge_of_ball {σ : C(𝔻, Y)} (h : IsCompact (σ ⁻¹' Z)) (u : ℂ → Y)
+    (hu : ∀ z : 𝔻, u z = σ z)
+    (hhol : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u
+      (ball 0 1)) {r : ℝ} (hr1 : r ≤ 1) (hr : ∃ z, σ z ∈ Z ∧ ‖(z : ℂ)‖ < r)
+    (s : Finset 𝔻) (hs : ∀ z ∈ s, σ z ∈ Z ∧ r < ‖(z : ℂ)‖)
+    (hs' : ∀ z, σ z ∈ Z → r ≤ ‖(z : ℂ)‖ → z ∈ s) : (s.card : ℤ) < A.charge σ h := by
+  -- Small discs about the points of `s`, disjoint from each other and from the disc `B(0, r)`.
+  obtain ⟨ρ, hρ, hρ1, -, -, huniq⟩ := exists_isolating_radius s (g := fun _ ↦ (0 : ℝ))
+    (fun _ _ ↦ continuousAt_const) one_pos
+  set δ : 𝔻 → ℝ := fun z ↦ min (ρ z) (‖(z : ℂ)‖ - r)
+  have hδ (z : s) : 0 < δ z := lt_min (hρ z) (sub_pos.2 (hs z z.property).2)
+  have hδρ (z : 𝔻) : δ z ≤ ρ z := min_le_left _ _
+  have hdisj₀ (z : s) : Disjoint (ball (0 : ℂ) r) (ball ((z : 𝔻) : ℂ) (δ z)) := by
+    refine ball_disjoint_ball ?_
+    rw [dist_zero_left]
+    linarith [min_le_right (ρ z) (‖((z : 𝔻) : ℂ)‖ - r)]
+  have hcard := A.card_le_charge_of_disjoint_ball (ι := Option s) h u hu hhol
+    (c := fun i ↦ i.elim 0 fun z ↦ ((z : 𝔻) : ℂ)) (r := fun i ↦ i.elim r fun z ↦ δ z)
+    (by rintro (_ | z)
+        · simpa using hr1
+        · exact (add_le_add_right (hδρ z) _).trans (hρ1 z))
+    (by rintro (_ | z) (_ | w) hzw
+        · exact (hzw rfl).elim
+        · exact hdisj₀ w
+        · exact (hdisj₀ z).symm
+        · refine Set.disjoint_left.2 fun x hxz hxw ↦ hzw (congrArg some (Subtype.ext ?_))
+          have hxz' := ball_subset_ball (hδρ z) hxz
+          exact huniq (.mk x (mem_ball_zero_iff.1 (ball_subset_ball'
+            (by simpa [add_comm] using hρ1 z) hxz'))) z z.property w w.property hxz'
+            (ball_subset_ball (hδρ w) hxw))
+    (fun z hz ↦ by
+      by_cases hzr : ‖(z : ℂ)‖ < r
+      · exact ⟨none, mem_ball_zero_iff.2 hzr⟩
+      · exact ⟨some ⟨z, hs' z hz (not_lt.1 hzr)⟩, mem_ball_self (hδ _)⟩)
+    (by rintro (_ | z)
+        · exact hr.imp fun z hz ↦ ⟨hz.1, mem_ball_zero_iff.2 hz.2⟩
+        · exact ⟨z, (hs z z.property).1, mem_ball_self (hδ z)⟩)
+  rw [Fintype.card_option, Fintype.card_coe] at hcard
+  omega
+
+include A in
+/-- A `J`-holomorphic disc whose compact preimage of `Z` is countable and accumulates at most at
+the centre `0` meets `Z` in finitely many points. -/
+private theorem finite_preimage_of_derivedSet_subset {σ : C(𝔻, Y)} (h : IsCompact (σ ⁻¹' Z))
+    (hc : (σ ⁻¹' Z).Countable) (hacc : derivedSet (σ ⁻¹' Z) ⊆ {0}) (u : ℂ → Y)
+    (hu : ∀ z : 𝔻, u z = σ z)
+    (hhol : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u
+      (ball 0 1)) : (σ ⁻¹' Z).Finite := by
+  -- The points outside a small circle about `0` missing `σ⁻¹(Z)` are finitely many, and the integer
+  -- of `σ` bounds their number independently of the circle.
+  by_contra hinf
+  set K := σ ⁻¹' Z
+  -- The centre is a point of `K`, being an accumulation point of the compact set `K`.
+  have h0 : (0 : 𝔻) ∈ K := by
+    obtain ⟨z, hz, hzK⟩ := Set.Infinite.exists_accPt_of_subset_isCompact hinf h subset_rfl
+    rwa [← hacc hzK]
+  -- A circle of radius `r` missing `K`, with as many points of `K` outside it as the integer of
+  -- `σ`.
+  obtain ⟨t, htK, htc⟩ := (Set.Infinite.sdiff hinf (finite_singleton (0 : 𝔻))).exists_subset_card_eq
+    (A.charge σ h).toNat
+  have hev : ∀ᶠ r in 𝓝[>] (0 : ℝ), r < 1 ∧ ∀ z ∈ t, r < ‖(z : ℂ)‖ :=
+    ((eventually_lt_nhds one_pos).and ((Finset.eventually_all t).2 fun z hz ↦
+      eventually_lt_nhds (norm_pos_iff.2 fun h ↦ (htK hz).2 (coe_injective h)))).filter_mono
+        nhdsWithin_le_nhds
+  obtain ⟨b, hb, hbs⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 hev
+  obtain ⟨r, hrK, hr⟩ := ((hc.image fun z : 𝔻 ↦ ‖(z : ℂ)‖).dense_compl ℝ).exists_mem_open
+    isOpen_Ioo (nonempty_Ioo.2 hb)
+  obtain ⟨hr1, hrt⟩ := hbs hr
+  -- The points of `K` outside the circle are finitely many, since they do not accumulate.
+  have hsfin : (K ∩ {z : 𝔻 | r ≤ ‖(z : ℂ)‖}).Finite := by
+    by_contra hsinf
+    obtain ⟨z, hz, hzK⟩ := Set.Infinite.exists_accPt_of_subset_isCompact hsinf
+      (h.inter_right (isClosed_le continuous_const continuous_coe.norm)) subset_rfl
+    have hz0 : z = 0 := hacc (derivedSet_mono _ _ inter_subset_left hzK)
+    exact absurd hz.2 (by simpa [hz0] using hr.1)
+  have hlt := A.card_lt_charge_of_ball h u hu hhol hr1.le ⟨0, h0, by simpa using hr.1⟩
+    hsfin.toFinset (fun z hz ↦ by
+      obtain ⟨hzK, hzr⟩ := hsfin.mem_toFinset.1 hz
+      exact ⟨hzK, lt_of_le_of_ne hzr fun h ↦ hrK ⟨z, hzK, h.symm⟩⟩)
+    fun z hz hzr ↦ hsfin.mem_toFinset.2 ⟨hz, hzr⟩
+  have hcard := Finset.card_le_card (s := t) (t := hsfin.toFinset) fun z hz ↦
+    hsfin.mem_toFinset.2 ⟨(htK (Finset.mem_coe.2 hz)).1, (hrt z hz).le⟩
+  omega
+
+include A in
+/-- **A countable intersection is finite.** Let `σ` be the restriction to `𝔻` of a map that is
+`J`-holomorphic on the unit disc. If `σ⁻¹(Z)` is compact and countable, it is finite. So the
+integer of `σ` is then the sum of its local charges
+(`TauCeti.PositiveCohomologyAssignment.charge_eq_sum_localCharge`), all of them positive on
+`σ⁻¹(Z)` (`TauCeti.PositiveCohomologyAssignment.localCharge_pos_of_finite`). -/
+theorem finite_preimage_of_countable {σ : C(𝔻, Y)} (h : IsCompact (σ ⁻¹' Z))
+    (hc : (σ ⁻¹' Z).Countable) (u : ℂ → Y) (hu : ∀ z : 𝔻, u z = σ z)
+    (hhol : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u
+      (ball 0 1)) : (σ ⁻¹' Z).Finite := by
+  by_contra hinf
+  set K := σ ⁻¹' Z
+  -- The accumulation points of `K` form a nonempty countable compact set. Let `p` be isolated in
+  -- it.
+  have hDK : derivedSet K ⊆ K := (isClosed_iff_derivedSet_subset K).1 h.isClosed
+  obtain ⟨z, -, hz⟩ := Set.Infinite.exists_accPt_of_subset_isCompact hinf h subset_rfl
+  obtain ⟨p, hpK, hp⟩ := (h.of_isClosed_subset (isClosed_derivedSet K) hDK).exists_not_accPt
+    (hc.mono hDK) ⟨z, hz⟩
+  obtain ⟨R, hR, hiso⟩ := exists_pos_forall_eq_of_eventually_nhdsNE (p := (· ∈ derivedSet K))
+    (z := p) (by simpa [accPt_iff_frequently_nhdsNE] using hp)
+  -- On a round disc `B(p, r)` with boundary missing `K`, the set `K` accumulates only at `p`.
+  obtain ⟨r₀, hr₀, hr₀R, hr₀1⟩ := exists_pos_lt_and_norm_add_le_one p hR
+  obtain ⟨r, hrK, hr, hrr₀⟩ := ((hc.image fun z : 𝔻 ↦ ‖(z : ℂ) - p‖).dense_compl ℝ).exists_mem_open
+    isOpen_Ioo (nonempty_Ioo.2 hr₀)
+  have hpr : ‖(p : ℂ)‖ + r ≤ 1 := by linarith
+  set e := subdisc (p : ℂ) r hpr hr
+  have hfin : ((σ.comp e) ⁻¹' Z).Finite := by
+    refine A.finite_preimage_of_derivedSet_subset
+      (isCompact_subdisc_preimage h fun z hz hzr ↦ hrK ⟨z, hz, hzr⟩)
+      (hc.preimage subdisc_injective) (fun w hw ↦ subdisc_injective (?_ : e w = e 0))
+      (fun w ↦ u (p + r * w)) (fun w ↦ by rw [ContinuousMap.comp_apply, ← hu, coe_subdisc_apply])
+      (hhol.comp_add_mul hr (ball_subset_ball' (by simpa [add_comm] using hpr)))
+    rw [show e 0 = p from subdisc_zero]
+    refine hiso _ (derivedSet_mono _ _ (image_preimage_subset e K)
+      (e.continuous.image_derivedSet subdisc_injective ⟨w, hw, rfl⟩))
+      (ball_subset_ball (hrr₀.trans hr₀R).le (mem_range_subdisc.1 ⟨w, rfl⟩))
+  -- So `K` has finitely many points in the neighbourhood `B(p, r)` of its accumulation point `p`.
+  have hnhds : range e ∈ 𝓝 p :=
+    isOpenEmbedding_subdisc.isOpen_range.mem_nhds ⟨0, subdisc_zero⟩
+  refine Set.Infinite.of_accPt (AccPt.nhds_inter hpK hnhds) ?_
+  rw [inter_comm, ← image_preimage_eq_inter_range]
+  exact hfin.image e
+
+/-! ### Sums and positive multiples -/
 
 /-- The **positive multiple** `m • A` of a positive cohomology assignment, giving a disc `m` times
 its integer for `A`. -/

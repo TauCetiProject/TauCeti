@@ -11,11 +11,11 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.CubicSe
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.OrderTwoDoubling
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.KleinForm
 import Mathlib.Analysis.Normed.Ring.Ultra
-import TauCeti.Analysis.Complex.AppellHumbert.Torsion.Value
 import Mathlib.Data.ZMod.Basic
 import Mathlib.Topology.Algebra.Valued.NormedValued
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.ValuationIntegrality
 import TauCeti.AlgebraicGeometry.EllipticCurve.OrderTwoForm.GoodReduction
+import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.Normed.Ring.Ultra
 
 /-!
@@ -37,7 +37,11 @@ Through the Klein form `𝔨` (`PeriodPair.kleinForm`), the torsion values of `�
 `|θ[u]| = |𝔨(u + t; Λ)|` for every `u`, and `‖ι θ[u]‖ = ‖ι 𝔨(u + t; Λ)‖` at every torsion point
 `u`, for `ι` into any seminormed ring with multiplicative norm
 (`norm_torsionValue_translatedTheta`, `norm_map_torsionValue_translatedTheta`); both use that
-`𝔨(t; Λ)` is a fourth root of unity (`kleinForm_pow_four`).
+`𝔨(t; Λ)` is a fourth root of unity (`kleinForm_pow_four`). The torsion value of `σ ^ k` at `t` is
+a unit (`norm_map_torsionValue_reducedSigma_pow_eq_one`). Finally, torsion values pull back along a
+degree-`N` isogeny (`PeriodPair.torsionValue_comp_mul_of_isIsogeny`), so integrality of
+degree-`k` torsion values under a ring homomorphism into a seminormed ring is preserved by pullback
+(`PeriodPair.norm_map_torsionValue_comp_mul_le_one`).
 
 ## Provenance
 
@@ -61,7 +65,7 @@ generalized from `CMLattice d` and `ℂ_[p]` to any `PeriodPair.IsNormalizedPoin
 public section
 
 open Complex TauCeti
-open scoped Real
+open scoped NNReal Real
 
 namespace PeriodPair.IsNormalizedPointed
 
@@ -173,6 +177,18 @@ unity: `𝔨(t; Λ)⁴ = 1`. -/
 theorem kleinForm_pow_four (h : L.IsNormalizedPointed t a₁) : L.kleinForm t ^ 4 = 1 := by
   rw [kleinForm_eq_torsionValue_reducedSigma, AppellHumbertData.torsionValue_def,
     h.twistedTranslate_reducedSigma_zero_pow_four]
+
+/-- For a normalised pointed lattice `(Λ, t, a₁)`, the degree-`k` torsion value of `σ ^ k` at `t`
+is a unit for every ring homomorphism `ι` into a seminormed ring with multiplicative norm: it is
+the `k`-th power of a fourth root of unity. -/
+theorem norm_map_torsionValue_reducedSigma_pow_eq_one (h : L.IsNormalizedPointed t a₁)
+    {R : Type*} [SeminormedRing R] [NormMulClass R] [NormOneClass R] (ι : ℂ →+* R) (k : ℕ) :
+    ‖ι ((k • ZLattice.sigmaSignData L.lattice).torsionValue (L.reducedSigma ^ k) t)‖ = 1 := by
+  rw [AppellHumbertData.torsionValue_nsmul_pow, AppellHumbertData.torsionValue_def, map_pow,
+    norm_pow]
+  have h4 : ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate t L.reducedSigma 0) ^ 4 = 1 := by
+    rw [← map_pow, h.twistedTranslate_reducedSigma_zero_pow_four, map_one]
+  rw [TauCeti.norm_eq_one_of_pow_eq_one h4 four_ne_zero, one_pow]
 
 /-- **The absolute value of a torsion value of `θ`.** For a normalised pointed lattice
 `(Λ, t, a₁)` and every `u ∈ ℂ`, the torsion value `θ[u]` of `θ = L.translatedTheta t` has
@@ -464,3 +480,34 @@ theorem norm_twistedTranslate_monomialSection_zero_le_one (h : L.IsNormalizedPoi
   bound
 
 end PeriodPair.IsNormalizedPointed
+
+namespace PeriodPair
+
+/-- **Torsion values under an isogeny.** If `z ↦ a z` is an isogeny of degree `N` from `L` to
+`L'`, the degree-`(k N)` torsion value of `z ↦ g (a z)` at `u` is the degree-`k` torsion value of
+`g` at `a u`. -/
+theorem torsionValue_comp_mul_of_isIsogeny {L L' : PeriodPair} {a : ℂ} {N : ℕ}
+    (hiso : ZLattice.IsIsogeny L.lattice L'.lattice a N) (k : ℕ) (g : ℂ → ℂ) (u : ℂ) :
+    ((k * N) • ZLattice.sigmaSignData L.lattice).torsionValue (fun z ↦ g (a * z)) u =
+      (k • ZLattice.sigmaSignData L'.lattice).torsionValue g (a * u) := by
+  rw [AppellHumbertData.torsionValue_def, ZLattice.sigmaSignData_def,
+    ZLattice.twistedTranslate_nsmul_appellHumbertData_comp_mul_of_covolume_eq
+      (ZLattice.isAppellHumbertMultiplier_sigmaSign (Λ := L.lattice))
+      (ZLattice.isAppellHumbertMultiplier_sigmaSign (Λ := L'.lattice))
+      hiso.norm_sq_mul_covolume]
+  dsimp only
+  rw [mul_zero, ← ZLattice.sigmaSignData_def, ← AppellHumbertData.torsionValue_def]
+
+/-- Pulling back a function `g` with integral degree-`k` torsion values along a degree-`N`
+isogeny `z ↦ a * z` yields a function with integral degree-`(k * N)` torsion values. -/
+theorem norm_map_torsionValue_comp_mul_le_one {L L' : PeriodPair} {a : ℂ} {N k : ℕ}
+    (hiso : ZLattice.IsIsogeny L.lattice L'.lattice a N)
+    {K : Type*} [SeminormedRing K] (ι : ℂ →+* K) {g : ℂ → ℂ}
+    (hg_int : ∀ u : ℂ, ∀ n : ℕ, n ≠ 0 → (n : ℂ) * u ∈ L'.lattice →
+      ‖ι ((k • ZLattice.sigmaSignData L'.lattice).torsionValue g u)‖ ≤ 1)
+    {u : ℂ} {n : ℕ} (hn : n ≠ 0) (hnu : (n : ℂ) * u ∈ L.lattice) :
+    ‖ι (((k * N) • ZLattice.sigmaSignData L.lattice).torsionValue (fun z ↦ g (a * z)) u)‖ ≤ 1 := by
+  rw [torsionValue_comp_mul_of_isIsogeny hiso]
+  exact hg_int (a * u) n hn (by rw [mul_left_comm]; exact hiso.mul_mem hnu)
+
+end PeriodPair

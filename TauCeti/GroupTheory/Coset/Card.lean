@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Notation.Indicator
 public import Mathlib.Data.Set.Card
 public import Mathlib.GroupTheory.Index
+import TauCeti.GroupTheory.Coset.Basic
 
 /-!
 # Cardinality of coset spaces
@@ -14,8 +16,8 @@ public import Mathlib.GroupTheory.Index
 Let `W` be a subgroup of a group `G` and `K ⊆ G` a union of left cosets of `W`, that is
 `k * w ∈ K` for `k ∈ K` and `w ∈ W`. The left cosets of `W` meeting `K` are those contained in
 `K`, so `K` is recovered from its image in `G ⧸ W`. This file counts that image along a refinement
-`W' ≤ W`: each coset of `W` is the union of `[W : W']` cosets of `W'`. In particular a subgroup
-`U ≥ W` meets exactly `[U : W]` left cosets of `W`. These counts compute volumes of compact open
+`W' ≤ W`: each coset of `W` is the union of `[W : W']` cosets of `W'`. A subgroup `U`
+meets exactly `[U : W ⊓ U]` left cosets of `W`. These counts compute volumes of compact open
 sets in a locally profinite group, which are finite unions of cosets of a compact open subgroup.
 
 ## Main results
@@ -24,14 +26,22 @@ sets in a locally profinite group, which are finite unions of cosets of a compac
   of `g` lies in the image of `K` exactly when `g ∈ K`.
 * `Subgroup.ncard_image_mk_of_le`: for `W' ≤ W`, a union of left cosets of `W` meets `[W : W']`
   times as many left cosets of `W'` as of `W`.
-* `Subgroup.ncard_image_mk_eq_relIndex`: a subgroup `U ≥ W` meets `[U : W]` left cosets of `W`.
+* `Subgroup.ncard_image_mk_eq_relIndex`: a subgroup `U` meets `[U : W ⊓ U]` left cosets of `W`.
 * `Subgroup.relIndex_eq_ncard_orbit`: the relative index of `W` in any subgroup `U` is the number
   of left cosets of `W` in the orbit of the coset `W` under `U`.
+* `Subgroup.relIndex_eq_natCard_of_surjective`: if the fibres of a surjection `f : K → T` from a
+  subgroup `K` are the left cosets of `L ∩ K`, then `[K : L ∩ K]` is the number of elements of `T`.
+* `Subgroup.ncard_setOf_exists_inv_mul_out_mem`: for subgroups `J ≤ K`, `[J : L ∩ J]` of the left
+  cosets of `L ∩ K` in `K` meet `J`.
+* `Subgroup.relIndex_eq_relIndex_of_subset_mul`: for subgroups `J ≤ K` with `K ⊆ J L`, all of them
+  do, so `[K : L ∩ K] = [J : L ∩ J]`.
 * `Subgroup.finite_of_relIndex_ne_zero` and `Subgroup.natCard_le_of_relIndex_le`: one step of a
   tower of subgroups. A subgroup `U` in which a finite subgroup `W` has nonzero relative index is
   finite, and for `W ≤ U` a bound `n` on the relative index gives `|U| ≤ n * |W|`.
 * `Subgroup.card_quotient_lt_card_of_ne_bot`: in a finite group, the coset space of a
   nontrivial subgroup has smaller cardinality than the group.
+* `QuotientGroup.finite_support_indicator_of_isFiniteRelIndex`: if `K ∩ K'` has finite index in
+  `K'`, the indicator of `K'` is supported on finitely many left cosets of `K`.
 -/
 
 public section
@@ -86,29 +96,24 @@ theorem ncard_image_mk_of_le (hKW : ∀ k ∈ K, ∀ w ∈ W, k * w ∈ K) {W' :
   rw [← ncard_image_of_injective _ e.injective, himage, ncard_prod, ncard_univ,
     ← index_eq_card, relIndex]
 
-/-- A subgroup `U` containing `W` meets exactly `[U : W]` left cosets of `W`. -/
-@[to_additive /-- An additive subgroup `U` containing `W` meets exactly `[U : W]` cosets of
-`W`. -/]
-theorem ncard_image_mk_eq_relIndex {U : Subgroup G} (h : W ≤ U) :
-    (((↑) : G → G ⧸ W) '' U).ncard = W.relIndex U := by
-  have hU : ∀ k ∈ (U : Set G), ∀ w ∈ U, k * w ∈ (U : Set G) := fun _ hk _ hw ↦ U.mul_mem hk hw
-  have hone : ((↑) : G → G ⧸ U) '' U = {((1 : G) : G ⧸ U)} := by
-    ext q
-    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
-    rw [mk_mem_image_iff_of_forall_mul_mem hU, mem_singleton_iff, eq_comm, QuotientGroup.eq,
-      inv_one, one_mul, SetLike.mem_coe]
-  rw [ncard_image_mk_of_le hU h, hone, ncard_singleton, one_mul]
-
 /-- The relative index of `W` in a subgroup `U` is the number of left cosets of `W` in the orbit
-of the coset `W` under `U`. Unlike `Subgroup.ncard_image_mk_eq_relIndex`, this does not assume
-`W ≤ U`. -/
+of the coset `W` under `U`. -/
 @[to_additive /-- The relative index of `W` in an additive subgroup `U` is the number of cosets
-of `W` in the orbit of the coset `W` under `U`. Unlike `AddSubgroup.ncard_image_mk_eq_relIndex`,
-this does not assume `W ≤ U`. -/]
+of `W` in the orbit of the coset `W` under `U`. -/]
 theorem relIndex_eq_ncard_orbit (W U : Subgroup G) :
     W.relIndex U = (MulAction.orbit U ((1 : G) : G ⧸ W)).ncard := by
   rw [relIndex, ← MulAction.index_stabilizer, ← MulAction.stabilizer_subgroupOf,
     MulAction.stabilizer_quotient]
+
+/-- A subgroup `U` meets exactly `W.relIndex U = [U : W ⊓ U]` left cosets of `W`. -/
+@[to_additive /-- An additive subgroup `U` meets exactly `W.relIndex U = [U : W ⊓ U]` cosets of
+`W`. -/]
+theorem ncard_image_mk_eq_relIndex (W U : Subgroup G) :
+    (((↑) : G → G ⧸ W) '' U).ncard = W.relIndex U := by
+  rw [relIndex_eq_ncard_orbit, MulAction.orbit, ← Subtype.range_coe (s := (U : Set G)),
+    ← range_comp]
+  congr! with u
+  simp [Subgroup.smul_def]
 
 /-- A subgroup `U` in which a finite subgroup `W` has nonzero relative index is finite. -/
 @[to_additive /-- An additive subgroup `U` in which a finite additive subgroup `W` has nonzero
@@ -136,3 +141,68 @@ theorem card_quotient_lt_card_of_ne_bot [Finite G] (H : Subgroup G) (hH : H ≠ 
   exact lt_mul_of_one_lt_right Nat.card_pos hcard
 
 end Subgroup
+
+namespace Subgroup
+
+open scoped Pointwise
+
+variable {G : Type*} [Group G] {J K L : Subgroup G}
+
+/-- **Counting cosets through a function.** If `f : K → T` is surjective and takes the same value at
+`a` and `b` exactly when `a⁻¹ * b ∈ L`, then `[K : L ∩ K]` is the number of elements of `T`. -/
+@[to_additive /-- If `f : K → T` is surjective and takes the same value at `a` and `b` exactly when
+`-a + b ∈ L`, then `[K : L ∩ K]` is the number of elements of `T`. -/]
+theorem relIndex_eq_natCard_of_surjective {T : Type*} {f : K → T} (hf : Function.Surjective f)
+    (h : ∀ a b : K, f a = f b ↔ (a : G)⁻¹ * b ∈ L) : L.relIndex K = Nat.card T := by
+  rw [relIndex, index_eq_card]
+  refine Nat.card_congr ((Quotient.congrRight fun a b ↦ ?_).trans
+    (Setoid.quotientKerEquivOfSurjective f hf))
+  rw [QuotientGroup.leftRel_apply, mem_subgroupOf]
+  exact (h a b).symm
+
+/-- **The cosets that meet a subgroup.** For `J ≤ K`, the number of left cosets of `L ∩ K` in `K`
+that contain an element of `J` is `[J : L ∩ J]`. -/
+@[to_additive /-- For `J ≤ K`, the number of cosets of `L ∩ K` in `K` that contain an element of `J`
+is `[J : L ∩ J]`. -/]
+theorem ncard_setOf_exists_inv_mul_out_mem (hJK : J ≤ K) :
+    {q : K ⧸ L.subgroupOf K | ∃ b ∈ J, b⁻¹ * (q.out : G) ∈ L}.ncard = L.relIndex J := by
+  rw [← relIndex_subgroupOf hJK, relIndex_eq_ncard_orbit]
+  congr 1
+  ext q
+  simp only [Set.mem_ofPred_eq, MulAction.mem_orbit_iff]
+  constructor
+  · rintro ⟨b, hb, hq⟩
+    refine ⟨⟨⟨b, hJK hb⟩, mem_subgroupOf.2 hb⟩, ?_⟩
+    rw [← QuotientGroup.out_eq' q]
+    exact QuotientGroup.eq.2 (mem_subgroupOf.2 (by simpa using hq))
+  · rintro ⟨b, rfl⟩
+    refine ⟨b, mem_subgroupOf.1 b.property, ?_⟩
+    have h := QuotientGroup.eq.1 (QuotientGroup.out_eq' (b • ((1 : K) : K ⧸ L.subgroupOf K))).symm
+    simpa using mem_subgroupOf.1 h
+
+/-- **The index in a factor.** If `J ≤ K` and `K ⊆ J L`, then `[K : L ∩ K] = [J : L ∩ J]`. -/
+@[to_additive /-- If `J ≤ K` and `K ⊆ J + L`, then `[K : L ∩ K] = [J : L ∩ J]`. -/]
+theorem relIndex_eq_relIndex_of_subset_mul (hJK : J ≤ K) (h : (K : Set G) ⊆ (J : Set G) * L) :
+    L.relIndex K = L.relIndex J :=
+  (Nat.card_eq_of_bijective (quotientSubgroupOfEmbeddingOfLE L hJK)
+    ⟨(quotientSubgroupOfEmbeddingOfLE L hJK).injective,
+      quotientSubgroupOfEmbeddingOfLE_surjective_of_subset_mul L hJK h⟩).symm
+
+end Subgroup
+
+namespace QuotientGroup
+
+variable {A G : Type*} [Zero A] [One A] [Group G] {K K' : Subgroup G}
+
+/-- If `K ∩ K'` has finite index in `K'`, the indicator of `K'` is supported on finitely many left
+cosets of `K`: a left coset of `K` meeting `K'` is the image of a left coset of `K ∩ K'` in `K'`. -/
+theorem finite_support_indicator_of_isFiniteRelIndex [K.IsFiniteRelIndex K'] :
+    (Function.support fun q : G ⧸ K ↦ (K' : Set G).indicator (1 : G → A) q.out).Finite := by
+  refine (Set.finite_range fun q : K' ⧸ K.subgroupOf K' ↦ ((q.out : G) : G ⧸ K)).subset
+    fun q hq ↦ ?_
+  -- `q.out = q.out * 1 ∈ K' K` lies in the coset of the representative of a coset of `K` in `K'`
+  obtain ⟨w, hw⟩ := QuotientGroup.exists_out_inv_mul_mem (H := K)
+    (Set.mem_mul.mpr ⟨q.out, Set.mem_of_indicator_ne_zero hq, 1, K.one_mem, mul_one _⟩)
+  exact ⟨w, by rw [← QuotientGroup.out_eq' q, QuotientGroup.eq]; exact hw⟩
+
+end QuotientGroup

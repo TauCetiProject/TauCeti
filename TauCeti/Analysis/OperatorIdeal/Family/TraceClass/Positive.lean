@@ -64,6 +64,8 @@ trace of the covariance.
 * `ContinuousLinearMap.IsPositive.positiveTrace_eq_nuclearENorm` and
   `ContinuousLinearMap.IsPositive.mem_traceClass_iff_positiveTrace_ne_top`: a positive operator is
   trace class exactly when its positive trace is finite, and the positive trace is its trace norm.
+* `ContinuousLinearMap.IsPositive.nuclearENorm_eq_tsum_inner`: the trace norm of a positive operator
+  is the sum of its diagonal entries in any Hilbert basis.
 * `ContinuousLinearMap.IsPositive.trace_eq_toReal_positiveTrace`: on a positive operator the trace
   is the real value of the positive trace.
 * `ContinuousLinearMap.positiveTrace_modulus` and
@@ -213,6 +215,14 @@ theorem IsPositive.positiveTrace_eq_nuclearENorm {T : E →L[𝕜] E} (hT : T.Is
   obtain ⟨S, rfl⟩ := isPositive_iff_exists_eq_adjoint_comp_self.1 hT
   obtain ⟨_, b, -⟩ := exists_hilbertBasis 𝕜 E
   rw [positiveTrace_adjoint_comp_self S b, nuclearENorm_adjoint_comp_self S b]
+
+/-- **The trace norm of a positive operator is the sum of its diagonal entries** in any Hilbert
+basis: `‖T‖₁ = ∑ᵢ ⟪T bᵢ, bᵢ⟫` in `ℝ≥0∞`. -/
+theorem IsPositive.nuclearENorm_eq_tsum_inner {T : E →L[𝕜] E} (hT : T.IsPositive)
+    (b : HilbertBasis ι 𝕜 E) :
+    T.nuclearENorm = ∑' i, ENNReal.ofReal (re ⟪T (b i), b i⟫_𝕜) := by
+  simp only [← hT.positiveTrace_eq_nuclearENorm, hT.positiveTrace_eq_tsum b,
+    inner_re_symm (b _) (T _)]
 
 /-- **A positive operator is trace class exactly when its positive trace is finite.** -/
 theorem IsPositive.mem_traceClass_iff_positiveTrace_ne_top {T : E →L[𝕜] E}

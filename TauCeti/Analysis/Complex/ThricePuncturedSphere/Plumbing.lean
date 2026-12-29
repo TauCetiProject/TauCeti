@@ -45,6 +45,10 @@ maps on the plumbed sphere is computed.
   `w ↦ c_q + b_q e^{-2πL} w / 2`.
 * `TauCeti.ThricePuncturedSphere.Puncture.plumbedTruncation q L R`: the truncation `Σ_R` of the
   plumbed four-punctured sphere.
+* `TauCeti.ThricePuncturedSphere.Puncture.plumbedCenters q r L`,
+  `TauCeti.ThricePuncturedSphere.Puncture.plumbedScales q r L`: the centers `c_q`, `ψ_{q,L}(1)`,
+  `c_r` and the scales `b_q e^{-2πL} / 2`, `-b_q e^{-2πL} / 2`, `2 b_r` of the three input ends of
+  the plumbed four-punctured sphere, for the other input `r` of `S`.
 
 ## Main results
 
@@ -52,6 +56,10 @@ maps on the plumbed sphere is computed.
   lift of `q` at `z + L` is the plumbing map applied to the end lift of `∞` at `z`.
 * `TauCeti.ThricePuncturedSphere.Puncture.endCoord_plumbingMap`: in end coordinates the plumbing
   map is the translation `z ↦ z + L`, exactly, including the angular coordinate.
+* `TauCeti.ThricePuncturedSphere.Puncture.lt_re_endCoord_plumbingMap_one`,
+  `TauCeti.ThricePuncturedSphere.Puncture.ne_plumbingMap_one_of_re_endCoord_le`: the new puncture
+  `ψ_{q,L}(1)` lies beyond the height `L` of the end `q`, so it is none of the points up to that
+  height.
 * `TauCeti.ThricePuncturedSphere.Puncture.endAngularForm_plumbingMap`: the plumbing map pulls the
   angular form `dt` of the end `q` back to the angular form of the end at `∞`.
 * `TauCeti.ThricePuncturedSphere.Puncture.plumbingMap_image_union`: the image of the part
@@ -75,6 +83,13 @@ maps on the plumbed sphere is computed.
 * `TauCeti.ThricePuncturedSphere.Puncture.contDiff_plumbingMap`,
   `TauCeti.ThricePuncturedSphere.Puncture.contDiff_realChart_plumbingMap`: the plumbing map is
   smooth, also in the real coordinates.
+* `TauCeti.ThricePuncturedSphere.Puncture.ofReal_re_plumbingFactor`,
+  `TauCeti.ThricePuncturedSphere.Puncture.inv_re_plumbingFactor_smul_add`: the plumbing factor is
+  real, so in real coordinates the plumbing map and its inverse are homotheties;
+  `TauCeti.ThricePuncturedSphere.Puncture.fderiv_realChart_plumbingMap`: the derivative of the
+  plumbing map is multiplication by this factor.
+* `TauCeti.ThricePuncturedSphere.Puncture.norm_plumbingMap_sub_plumbingMap`: the plumbing map
+  scales distances by the norm of the plumbing factor.
 * `TauCeti.ThricePuncturedSphere.Puncture.mem_plumbedTruncation_iff`: membership in the
   truncation `Σ_R`; `TauCeti.ThricePuncturedSphere.Puncture.plumbedTruncation_div_two`: for
   `R = L/2` it is `S_{L/2} ∪ ψ_{q,L}(S_{L/2})`.
@@ -179,6 +194,24 @@ theorem plumbingFactor_zero (L : ℝ) :
   push_cast
   ring
 
+/-- **The plumbing factor is real.** The scales of the ends are real, so the factor of the plumbing
+map `ψ_{q,L}` is its own real part. -/
+@[simp]
+theorem ofReal_re_plumbingFactor (q : Puncture) (L : ℝ) :
+    ((q.plumbingFactor L).re : ℂ) = q.plumbingFactor L := by
+  have hb : q.endScale = (q.endScale.re : ℂ) := by cases q <;> simp
+  rw [plumbingFactor_eq_mul_ofReal, hb, ← Complex.ofReal_mul, Complex.ofReal_re]
+
+/-- The real plumbing factor does not vanish. -/
+theorem re_plumbingFactor_ne_zero (q : Puncture) (L : ℝ) : (q.plumbingFactor L).re ≠ 0 := fun h ↦
+  q.plumbingFactor_ne_zero L (by rw [← ofReal_re_plumbingFactor, h, Complex.ofReal_zero])
+
+/-- The absolute value of the real plumbing factor is the norm of the plumbing factor. -/
+@[simp]
+theorem abs_re_plumbingFactor (q : Puncture) (L : ℝ) :
+    |(q.plumbingFactor L).re| = ‖q.plumbingFactor L‖ := by
+  rw [← Real.norm_eq_abs, ← Complex.norm_real, ofReal_re_plumbingFactor]
+
 /-- The plumbing scale depends smoothly on the real neck length. -/
 theorem contDiff_plumbingFactor (q : Puncture) {n : WithTop ℕ∞} :
     ContDiff ℝ n (fun l : ℝ => q.plumbingFactor l) := by
@@ -214,6 +247,11 @@ theorem norm_plumbingFactor_eq_sq_div_of_ne_inf {q : Puncture} (hq : q ≠ inf) 
   rw [norm_plumbingFactor_of_ne_inf hq, ← Real.exp_natCast_mul]
   ring_nf
 
+/-- The plumbing map scales distances by the norm of the plumbing factor. -/
+theorem norm_plumbingMap_sub_plumbingMap (q : Puncture) (L : ℝ) (v v' : ℂ) :
+    ‖q.plumbingMap L v - q.plumbingMap L v'‖ = ‖q.plumbingFactor L‖ * ‖v - v'‖ := by
+  rw [plumbingMap_apply, plumbingMap_apply, add_sub_add_left_eq_sub, ← mul_sub, norm_mul]
+
 /-- The first input of the inserted sphere sits at the center of the end it is plumbed into. -/
 @[simp]
 theorem plumbingMap_zero (q : Puncture) (L : ℝ) : q.plumbingMap L 0 = q.endCenter := by
@@ -246,18 +284,55 @@ theorem plumbingMap_ne_endCenter (q : Puncture) (L : ℝ) {w : ℂ} (hw : w ≠ 
     q.plumbingMap L w ≠ q.endCenter := fun h ↦
   hw (q.plumbingMap_injective L (h.trans (q.plumbingMap_zero L).symm))
 
+/-- The centers `c_q`, `ψ(1)` and `c_r` of the three input ends of the plumbed sphere of neck
+length `L`, for the plumbing map `ψ` of the end `q` and the other input `r`. -/
+def plumbedCenters (q r : Puncture) (L : ℝ) : Fin 3 → ℂ :=
+  ![q.endCenter, q.plumbingMap L 1, r.endCenter]
+
+/-- The scales `f`, `-f` and `2 b_r` of the three input ends of the plumbed sphere of neck length
+`L`, for the plumbing factor `f` of the end `q` and the scale `b_r` of the other input `r`. -/
+def plumbedScales (q r : Puncture) (L : ℝ) : Fin 3 → ℂ :=
+  ![q.plumbingFactor L, -q.plumbingFactor L, 2 * r.endScale]
+
+/-- The centers of the plumbed sphere as a vector. -/
+theorem plumbedCenters_def (q r : Puncture) (L : ℝ) :
+    q.plumbedCenters r L = ![q.endCenter, q.plumbingMap L 1, r.endCenter] := (rfl)
+
+/-- The scales of the plumbed sphere as a vector. -/
+theorem plumbedScales_def (q r : Puncture) (L : ℝ) :
+    q.plumbedScales r L = ![q.plumbingFactor L, -q.plumbingFactor L, 2 * r.endScale] :=
+  (rfl)
+
+section PlumbedEnds
+
+variable {q r : Puncture} {L : ℝ}
+
+@[simp] theorem plumbedCenters_zero : q.plumbedCenters r L 0 = q.endCenter := (rfl)
+
+@[simp] theorem plumbedCenters_one : q.plumbedCenters r L 1 = q.plumbingMap L 1 := (rfl)
+
+@[simp] theorem plumbedCenters_two : q.plumbedCenters r L 2 = r.endCenter := (rfl)
+
+@[simp] theorem plumbedScales_zero : q.plumbedScales r L 0 = q.plumbingFactor L := (rfl)
+
+@[simp] theorem plumbedScales_one : q.plumbedScales r L 1 = -q.plumbingFactor L := (rfl)
+
+@[simp] theorem plumbedScales_two : q.plumbedScales r L 2 = 2 * r.endScale := (rfl)
+
+end PlumbedEnds
+
 /-- The plane minus the three input punctures `c_q`, `ψ(1)` and `c_r` of a plumbed sphere, listed
 as the centers of its input ends, is the plumbed four-punctured sphere `ℂ ∖ {0, 1, ψ(1)}`, for the
 other input `r` of the receiving pair of pants. -/
 theorem setOf_forall_ne_endCenter_plumbingMap_endCenter {q r : Puncture} (hq : q ≠ inf)
     (hrq : r ≠ q) (hr : r ≠ inf) (L : ℝ) :
-    {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
-        (![q.endCenter, q.plumbingMap L 1, r.endCenter] : Fin 3 → ℂ) i} =
+    {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ q.plumbedCenters r L i} =
       {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
         Complex.equivRealProdCLM.symm z ≠ 1) ∧
         Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1} := by
   ext z
-  simp only [mem_ofPred_eq, Fin.forall_fin_succ, Matrix.cons_val_zero, Matrix.cons_val_succ]
+  simp only [plumbedCenters_def, mem_ofPred_eq, Fin.forall_fin_succ, Matrix.cons_val_zero,
+    Matrix.cons_val_succ]
   rcases eq_zero_and_eq_one_or_eq_one_and_eq_zero hq hrq hr with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
     simp only [endCenter_zero, endCenter_one, IsEmpty.forall_iff, and_true] <;> tauto
 
@@ -349,6 +424,19 @@ theorem re_endCoord_plumbingMap (q : Puncture) (L : ℝ) {w : ℂ} (hw : w ≠ 0
     (q.endCoord (q.plumbingMap L w)).re = (inf.endCoord w).re + L := by
   rw [endCoord_plumbingMap q L hw, Complex.add_re, Complex.ofReal_re]
 
+/-- The new puncture `ψ(1)` lies beyond the height `L` of the end `q`. -/
+theorem lt_re_endCoord_plumbingMap_one (q : Puncture) (L : ℝ) :
+    L < (q.endCoord (q.plumbingMap L 1)).re := by
+  rw [re_endCoord_plumbingMap q L one_ne_zero]
+  linarith [re_endCoord_inf_one_pos]
+
+/-- A point whose longitudinal coordinate on the end `q` is at most `L` is not the new puncture
+`ψ(1)`. -/
+theorem ne_plumbingMap_one_of_re_endCoord_le (q : Puncture) {L : ℝ} {w : ℂ}
+    (hw : (q.endCoord w).re ≤ L) : w ≠ q.plumbingMap L 1 := by
+  rintro rfl
+  exact (q.lt_re_endCoord_plumbingMap_one L).not_ge hw
+
 /-- The point `(w - c_q) / ψ'` undoing the plumbing map is not the puncture `0` unless `w` is the
 center of the end. -/
 theorem sub_endCenter_div_plumbingFactor_ne_zero (q : Puncture) (L : ℝ) {w : ℂ}
@@ -433,6 +521,16 @@ theorem norm_plumbingMap_one_sub_endCenter_lt (q : Puncture) (L : ℝ) :
   have := Real.exp_pos (-(2 * π * L))
   nlinarith [mul_le_mul_of_nonneg_right hs this.le, mul_lt_mul_of_pos_right h2 this]
 
+/-- For a neck of length `L > 2` the plumbing map carries the disc `‖w‖ ≤ 2` inside the circle
+`s_q = L/2 + 1` of the finite end `q`. -/
+theorem norm_plumbingMap_sub_endCenter_lt {q : Puncture} (hq : q ≠ inf) {L : ℝ} (hL : 2 < L)
+    {w : ℂ} (hw : ‖w‖ ≤ 2) : ‖q.plumbingMap L w - q.endCenter‖ < q.endRadius (L / 2 + 1) := by
+  rw [plumbingMap_apply, add_sub_cancel_left, norm_mul, norm_plumbingFactor_of_ne_inf hq,
+    endRadius_of_ne_inf hq]
+  have : Real.exp (-(2 * π * L)) < Real.exp (-(2 * π * (L / 2 + 1))) :=
+    Real.exp_lt_exp.2 (by nlinarith [Real.pi_pos])
+  nlinarith [Real.exp_pos (-(2 * π * L)), norm_nonneg w]
+
 /-- The second input `ψ(1)` of the inserted sphere is at distance at least `1 - ‖f‖` from the
 center of the other finite end `r`, where `f` is the plumbing factor. -/
 theorem one_sub_norm_plumbingFactor_le {q r : Puncture} (hq : q ≠ inf) (hr : r ≠ inf) (hrq : r ≠ q)
@@ -508,6 +606,17 @@ theorem endAngularForm_plumbingMap (q : Puncture) (L : ℝ) (w v : ℂ) :
   · congr 1
     field_simp
 
+/-- The plumbing map sends the part `Re z > -L` of the inserted thrice-punctured sphere, measured
+in the end coordinate at `∞`, into the four-punctured sphere `ℂ ∖ {0, 1, ψ_{q,L}(1)}`. -/
+theorem mapsTo_plumbingMap {q : Puncture} (hq : q ≠ inf) {L : ℝ} :
+    MapsTo (q.plumbingMap L) {w | (w ≠ 0 ∧ w ≠ 1) ∧ -L < (inf.endCoord w).re}
+      {w | (w ≠ 0 ∧ w ≠ 1) ∧ w ≠ q.plumbingMap L 1} := fun w hw ↦ by
+  -- The image lies on the part `Re z > 0` of the end `q`, away from both finite punctures.
+  refine ⟨q.ne_zero_and_ne_one_of_endSign_mul_re_endCoord_pos ?_,
+    (q.plumbingMap_injective L).ne hw.1.2⟩
+  rw [endSign_eq_one hq, one_mul, re_endCoord_plumbingMap q L hw.1.1]
+  linarith [hw.2]
+
 /-- **The plumbed four-punctured sphere.** For a positive end `q` and a neck length `L > 0`, the
 image under the plumbing map of the part `Re z > -L` of the inserted thrice-punctured sphere,
 measured in the end coordinate at `∞`, together with the part `Re z < L` of the receiving one,
@@ -519,15 +628,9 @@ theorem plumbingMap_image_union {q : Puncture} (hq : q ≠ inf) {L : ℝ} (hL : 
   ext w
   simp only [mem_union, mem_image, mem_ofPred_eq]
   constructor
-  · rintro (⟨w', ⟨⟨hw0, hw1⟩, hw'⟩, rfl⟩ | ⟨hw, hwL⟩)
-    · -- The image lies on the part `Re z > 0` of the end `q`, away from both finite punctures.
-      refine ⟨q.ne_zero_and_ne_one_of_endSign_mul_re_endCoord_pos ?_,
-        (q.plumbingMap_injective L).ne hw1⟩
-      rw [endSign_eq_one hq, one_mul, re_endCoord_plumbingMap q L hw0]
-      linarith
-    · refine ⟨hw, fun h => ?_⟩
-      rw [h, re_endCoord_plumbingMap q L one_ne_zero] at hwL
-      linarith [re_endCoord_inf_one_pos]
+  · rintro (⟨w', hw', rfl⟩ | ⟨hw, hwL⟩)
+    · exact mapsTo_plumbingMap hq hw'
+    · exact ⟨hw, q.ne_plumbingMap_one_of_re_endCoord_le hwL.le⟩
   · rintro ⟨hw, hw1⟩
     rcases lt_or_ge (q.endCoord w).re L with hwL | hwL
     · exact Or.inr ⟨hw, hwL⟩
@@ -539,14 +642,6 @@ theorem plumbingMap_image_union {q : Puncture} (hq : q ≠ inf) {L : ℝ} (hL : 
         fun h => hw1 (by rw [← hw', h])⟩, ?_⟩, hw'⟩
       rw [re_endCoord_inf_sub_endCenter_div q L hc]
       linarith
-
-/-- The plumbing map sends the part `Re z > -L` of the inserted thrice-punctured sphere, measured
-in the end coordinate at `∞`, into the four-punctured sphere `ℂ ∖ {0, 1, ψ_{q,L}(1)}`. -/
-theorem mapsTo_plumbingMap {q : Puncture} (hq : q ≠ inf) {L : ℝ} (hL : 0 < L) :
-    MapsTo (q.plumbingMap L) {w | (w ≠ 0 ∧ w ≠ 1) ∧ -L < (inf.endCoord w).re}
-      {w | (w ≠ 0 ∧ w ≠ 1) ∧ w ≠ q.plumbingMap L 1} := fun _ hw => by
-  rw [← plumbingMap_image_union hq hL]
-  exact Or.inl (mem_image_of_mem _ hw)
 
 /-- **The neck of the plumbing.** The two pieces of `plumbingMap_image_union` overlap exactly in
 the image of the neck `-L < Re z < 0` of the end at `∞` of the inserted sphere, which is the part
@@ -626,6 +721,30 @@ theorem rightInverse_realChart_plumbingMap (q : Puncture) (L : ℝ) :
   rw [realChart_apply, realChart_apply, ContinuousLinearEquiv.symm_apply_apply,
     plumbingMap_sub_endCenter_div, ContinuousLinearEquiv.apply_symm_apply]
 
+/-- **The inverse plumbing map is a homothety of the real plane.** Since the plumbing factor `ψ'` is
+real, the map `ζ ↦ (ζ - c_q) / ψ'` undoing the plumbing map is `z ↦ b z + d` in real coordinates,
+with `b = 1 / ψ'` and `d = -b c_q`. -/
+theorem inv_re_plumbingFactor_smul_add (q : Puncture) (L : ℝ) (z : ℝ × ℝ) :
+    (q.plumbingFactor L).re⁻¹ • z +
+        -((q.plumbingFactor L).re⁻¹ • Complex.equivRealProdCLM q.endCenter) =
+      realChart (fun w ↦ (w - q.endCenter) / q.plumbingFactor L) z := by
+  apply Complex.equivRealProdCLM.symm.injective
+  rw [equivRealProdCLM_symm_realChart, map_add, map_neg, map_smul, map_smul,
+    ContinuousLinearEquiv.symm_apply_apply, ← smul_neg, ← smul_add, ← sub_eq_add_neg,
+    ← ofReal_re_plumbingFactor, Complex.real_smul, Complex.ofReal_inv, Complex.ofReal_re]
+  exact (div_eq_inv_mul _ _).symm
+
+/-- In real coordinates, the derivative of the plumbing map is multiplication by the real plumbing
+factor. -/
+theorem fderiv_realChart_plumbingMap (q : Puncture) (L : ℝ) (w : ℝ × ℝ) :
+    fderiv ℝ (realChart (q.plumbingMap L)) w =
+      (q.plumbingFactor L).re • ContinuousLinearMap.id ℝ (ℝ × ℝ) := by
+  refine ContinuousLinearMap.ext fun v ↦ ?_
+  rw [TauCeti.Complex.fderiv_realChart_apply (q.hasDerivAt_plumbingMap L _),
+    ← ofReal_re_plumbingFactor q L, ← Complex.real_smul, map_smul,
+    ContinuousLinearEquiv.apply_symm_apply, Complex.ofReal_re]
+  rfl
+
 /-- The plumbed four-punctured sphere `ℂ ∖ {0, 1, ψ(1)}`, in real coordinates, is open. -/
 theorem isOpen_plumbedSphere (q : Puncture) (L : ℝ) :
     IsOpen {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
@@ -673,9 +792,8 @@ plumbed four-punctured sphere. -/
 theorem mem_plumbedSphere_of_endSign_mul_re_endCoord_le (hq : q ≠ inf) (hL : 0 < L) {w : ℂ}
     (hw : w ≠ 0 ∧ w ≠ 1) (hwL : q.endSign * (q.endCoord w).re ≤ L / 2) :
     (w ≠ 0 ∧ w ≠ 1) ∧ w ≠ q.plumbingMap L 1 := by
-  refine ⟨hw, fun h ↦ ?_⟩
-  rw [h, endSign_eq_one hq, one_mul, re_endCoord_plumbingMap q L one_ne_zero] at hwL
-  linarith [re_endCoord_inf_one_pos]
+  rw [endSign_eq_one hq, one_mul] at hwL
+  exact ⟨hw, q.ne_plumbingMap_one_of_re_endCoord_le (by linarith)⟩
 
 /-- The receiving truncation `S_{L/2}` lies in the plumbed four-punctured sphere. -/
 theorem mem_plumbedSphere_of_mem_truncation (hq : q ≠ inf) (hL : 4 < L) {w : ℂ}
@@ -698,11 +816,8 @@ theorem le_re_endCoord_plumbingMap {w : ℂ}
 theorem plumbingMap_mem_plumbedSphere_of_endSign_mul_re_endCoord_le (hq : q ≠ inf) (hL : 0 < L)
     {w : ℂ} (hw : w ≠ 0 ∧ w ≠ 1) (hwL : inf.endSign * (inf.endCoord w).re ≤ L / 2) :
     (q.plumbingMap L w ≠ 0 ∧ q.plumbingMap L w ≠ 1) ∧ q.plumbingMap L w ≠ q.plumbingMap L 1 := by
-  refine ⟨q.ne_zero_and_ne_one_of_endSign_mul_re_endCoord_pos ?_,
-    fun h ↦ hw.2 (q.plumbingMap_injective L h)⟩
-  rw [endSign_eq_one hq, one_mul, re_endCoord_plumbingMap q L hw.1]
   rw [endSign_inf, neg_one_mul] at hwL
-  linarith
+  exact mapsTo_plumbingMap hq ⟨hw, by linarith⟩
 
 /-- The plumbing map `ψ_L` of a finite end `q`, for `L > 1`, carries every point of the inserted
 plane `ℂ` outside the circle `s_∞ = -L/2` of the end at `∞` to the capped puncture `c_q` or a point

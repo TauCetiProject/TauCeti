@@ -139,10 +139,8 @@ theorem exists_mem_ker_rayClassToClassGroup_forall_classMap_eq {ι : Type*} [Fin
   refine ⟨residueRayClass 𝔫 v, ?_, fun i ↦ ?_⟩
   · rw [← range_residueSignRayClass]
     exact ⟨(v, 1), (residueRayClass_apply 𝔫 v).symm⟩
-  · rw [← hu i, residueRayClass_apply, classMap_residueSignRayClass, residueRayClass_apply]
-    refine congrArg (residueSignRayClass (𝔮 i)) (Prod.ext (Units.ext ?_) rfl)
-    rw [coe_finiteUnitsMap, ← hv i, Units.coe_map, RingHom.toMonoidHom_eq_coe,
-      MonoidHom.coe_ofClass]
+  · rw [← hu i, classMap_residueRayClass]
+    exact congrArg (residueRayClass (𝔮 i)) (Units.ext (by simp [coe_finiteUnitsMap, ← hv i]))
 
 /-- For a modulus with prime finite part and empty infinite part, the order of the kernel of
 `rayClassToClassGroup` divides the absolute norm of the prime minus one.

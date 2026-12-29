@@ -137,8 +137,9 @@ theorem IsAlgebraic.exists_pos_le_norm_aeval_mul_supNorm_pow {ξ : ℂ} (hξ : I
   -- Since `γ` is a nonzero algebraic integer, its conjugate `σ₀ γ = s ^ d P(ξ)` is bounded below
   -- in terms of the bound `B H(P)` on its other conjugates.
   have key : 1 ≤ ‖σ₀ γ‖ * house (γ : F) ^ (D - 1) := by
-    simpa [← Rat.norm_cast_real, hD] using
-      (RingOfIntegers.one_le_abs_norm hγ0).trans (norm_norm_le_norm_mul_house_pow (γ : F) σ₀)
+    have h1 : (1 : ℝ) ≤ |(Algebra.norm ℚ (γ : F) : ℝ)| := by
+      exact_mod_cast RingOfIntegers.one_le_abs_norm hγ0
+    simpa [← Rat.norm_cast_real, hD] using h1.trans (norm_norm_le_norm_mul_house_pow (γ : F) σ₀)
   rw [hγ, hσ₀] at key
   have := house_nonneg (γ : F)
   rw [inv_le_iff_one_le_mul₀ (by positivity)]

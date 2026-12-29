@@ -10,7 +10,7 @@ public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
 public import Mathlib.RepresentationTheory.Homological.TateCohomology.Basic
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Connecting.GroupCohomology
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.DimensionShift
-public import TauCeti.RepresentationTheory.Rep.Trivial
+public import TauCeti.RepresentationTheory.Rep.Trivial.Basic
 import TauCeti.RepresentationTheory.Coinduced
 
 /-!
@@ -122,10 +122,10 @@ def characterDimensionShift
     rw [hzero, add_zero]
   map_zero' := by
     apply Subtype.ext
-    simp only [AddMonoidHom.zero_apply, ← Pi.zero_def, map_zero, ZeroMemClass.coe_zero]
+    simp only [zero_apply, ← Pi.zero_def, map_zero, ZeroMemClass.coe_zero]
   map_add' χ ψ := by
     apply Subtype.ext
-    simp only [AddMonoidHom.add_apply, ← Pi.add_def, map_add, AddMemClass.coe_add]
+    simp only [add_apply, ← Pi.add_def, map_add, AddMemClass.coe_add]
 
 omit [Fintype G] in
 /-- The underlying value of `characterDimensionShift` is the image in the first upward dimension

@@ -42,6 +42,10 @@ The direct sum `T_xM = E^s_x ⊕ ℝX(x) ⊕ E^u_x` is stated as `E^s_x ∩ ℝX
 
 * `TauCeti.FlowHyperbolicSplitting.ext`: a hyperbolic splitting is determined by its constants and
   its subspaces at the points of `Λ`.
+* `TauCeti.FlowHyperbolicSplitting.isCompl_unstable_sup_span`,
+  `TauCeti.FlowHyperbolicSplitting.isCompl_span_generator` and
+  `TauCeti.FlowHyperbolicSplitting.disjoint_stable_unstable`: the other groupings of the summands
+  of `T_xM = E^s_x ⊕ ℝX(x) ⊕ E^u_x`.
 * `TauCeti.IsFlowHyperbolicSet.subset`: a closed invariant subset of a hyperbolic set is
   hyperbolic.
 * `TauCeti.isFlowHyperbolicSet_empty`: the empty set is a hyperbolic set of every jointly `C¹` flow.
@@ -196,6 +200,45 @@ variable (I g) in
   map_unstable _ hx := hx.elim
   norm_stable_le _ hx := hx.elim
   norm_unstable_le _ hx := hx.elim
+
+/-- The derivative `Dg^t` maps the stable subspace at `x` into the stable subspace at `g^t x`. Off
+`Λ` the stable subspace at `x` is zero. -/
+theorem mfderiv_mem_stable (S : FlowHyperbolicSplitting I g Λ) {x : M} (t : ℝ)
+    {v : TangentSpace I x} (hv : v ∈ S.stable x) : mfderiv I I (g t) x v ∈ S.stable (g t x) := by
+  by_cases hx : x ∈ Λ
+  · exact S.map_stable x hx t ▸ Submodule.mem_map_of_mem hv
+  · rw [S.stable_eq_bot x hx, Submodule.mem_bot] at hv
+    rw [hv, map_zero]
+    exact zero_mem _
+
+/-- The derivative `Dg^t` maps the unstable subspace at `x` into the unstable subspace at `g^t x`.
+Off `Λ` the unstable subspace at `x` is zero. -/
+theorem mfderiv_mem_unstable (S : FlowHyperbolicSplitting I g Λ) {x : M} (t : ℝ)
+    {v : TangentSpace I x} (hv : v ∈ S.unstable x) :
+    mfderiv I I (g t) x v ∈ S.unstable (g t x) := by
+  by_cases hx : x ∈ Λ
+  · exact S.map_unstable x hx t ▸ Submodule.mem_map_of_mem hv
+  · rw [S.unstable_eq_bot x hx, Submodule.mem_bot] at hv
+    rw [hv, map_zero]
+    exact zero_mem _
+
+/-- The weak unstable and stable subspaces are complementary: `T_xM = (E^u_x ⊕ ℝX(x)) ⊕ E^s_x`. -/
+theorem isCompl_unstable_sup_span (S : FlowHyperbolicSplitting I g Λ) {x : M} (hx : x ∈ Λ) :
+    IsCompl (S.unstable x ⊔ Submodule.span ℝ {g.generator I x}) (S.stable x) := by
+  rw [sup_comm]
+  exact (Disjoint.isCompl_sup_right_of_isCompl_sup_left (S.disjoint_span_generator x hx)
+    (S.isCompl x hx)).symm
+
+/-- The flow direction is complementary to `E^s_x ⊕ E^u_x`. -/
+theorem isCompl_span_generator (S : FlowHyperbolicSplitting I g Λ) {x : M} (hx : x ∈ Λ) :
+    IsCompl (Submodule.span ℝ {g.generator I x}) (S.stable x ⊔ S.unstable x) :=
+  Disjoint.isCompl_sup_right_of_isCompl_sup_left (S.disjoint_span_generator x hx).symm
+    (sup_comm (S.stable x) _ ▸ S.isCompl x hx)
+
+/-- The stable and unstable subspaces of a flow meet only in zero. -/
+theorem disjoint_stable_unstable (S : FlowHyperbolicSplitting I g Λ) {x : M} (hx : x ∈ Λ) :
+    Disjoint (S.stable x) (S.unstable x) :=
+  (S.isCompl x hx).disjoint.mono_left le_sup_left
 
 /-- The hyperbolicity bound `Ce^(−κt)K` tends to zero as `t → ∞`. -/
 theorem tendsto_C_mul_exp_mul (S : FlowHyperbolicSplitting I g Λ) (K : ℝ) :

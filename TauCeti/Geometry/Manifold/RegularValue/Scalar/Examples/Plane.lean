@@ -69,7 +69,7 @@ theorem range_mfderiv_coe_regularLevel_fst (x : {p : ℝ × ℝ // p.1 = c}) :
         x).range =
       LinearMap.range (LinearMap.inr ℝ ℝ ℝ) := by
   rw [range_mfderiv_coe_regularLevel, mfderiv_eq_fderiv, fderiv_fst]
-  exact LinearMap.ker_fst ℝ ℝ ℝ
+  exact (LinearMap.ker_fst ℝ ℝ ℝ).trans (LinearMap.range_inr ℝ ℝ ℝ).symm
 
 /-- **A coordinate level is a copy of `ℝ`.** For the regular-level atlas, the second coordinate is a
 smooth diffeomorphism from the level `{p | p.1 = c}` of the first coordinate on `ℝ × ℝ` onto `ℝ`,

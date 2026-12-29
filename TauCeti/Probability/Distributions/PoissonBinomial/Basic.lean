@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Binomial.Basic
+import TauCeti.Algebra.BigOperators.Finset.Powerset
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 import TauCeti.MeasureTheory.Measure.Measurability
 
@@ -23,7 +24,9 @@ distributed real random variables.
 ## Main results
 
 * `poissonBinomialMeasure` is the native law on `ℕ`;
-* `poissonBinomialMeasure_singleton` gives its singleton masses as a sum over subsets, and
+* `poissonBinomialMeasure_singleton` gives its singleton masses as a sum over subsets,
+  `poissonBinomialMeasure_real_singleton_one` gives the probability `∑ i, p i * ∏ j ≠ i, (1 - p j)`
+  of exactly one success, and
   `poissonBinomialMeasure_real_Ioi_zero` and `poissonBinomialMeasure_real_Ioi_card_sub_one` give
   the endpoint upper tails `1 - ∏ i, (1 - p i)` and `∏ i, p i`;
 * `integral_poissonBinomialMeasure` writes integration as a finite sum over success sets;
@@ -251,6 +254,15 @@ theorem poissonBinomialMeasure_real_singleton_zero (p : ι → unitInterval) :
   rw [poissonBinomialMeasure_real_singleton]
   simp [NNReal.coe_prod]
 
+/-- The real singleton mass of a Poisson-binomial law at one, the probability of exactly one
+success, is `∑ i, p i * ∏ j ≠ i, (1 - p j)`. -/
+theorem poissonBinomialMeasure_real_singleton_one [DecidableEq ι] (p : ι → unitInterval) :
+    (poissonBinomialMeasure p).real {1} =
+      ∑ i, (p i : ℝ) * ∏ j ∈ Finset.univ.erase i, (1 - (p j : ℝ)) := by
+  rw [poissonBinomialMeasure_real_singleton, Finset.sum_powersetCard_one]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  simp [poissonBinomialWeight_def, NNReal.coe_prod, Finset.compl_singleton]
+
 /-- The mass of a Poisson-binomial law at `Fintype.card ι` is the product of the success
 probabilities. -/
 theorem poissonBinomialMeasure_singleton_card (p : ι → unitInterval) :
@@ -408,9 +420,8 @@ theorem poissonBinomialMeasure_eq_conv_bernoulliMeasure [DecidableEq ι]
       poissonBinomialMeasure (fun i : {i // i ≠ j} ↦ p i) ∗ Ber((1 : ℕ), 0, p j) := by
   classical
   apply measure_eq_of_pgf_eqOn
-  intro z hz
-  rw [Measure.pgf_conv_of_abs_le_one _ _ (abs_le.mpr ⟨hz.1.le, hz.2.le⟩)]
-  rw [pgf_poissonBinomialMeasure, pgf_poissonBinomialMeasure,
+  intro z _
+  rw [Measure.pgf_conv, pgf_poissonBinomialMeasure, pgf_poissonBinomialMeasure,
     pgf_bernoulliMeasure]
   let f : ι → ℝ := fun i => 1 - (p i : ℝ) + (p i : ℝ) * z
   have hsubtype : (∏ i : {i // i ≠ j}, f i) = ∏ i ∈ Finset.univ.erase j, f i := by

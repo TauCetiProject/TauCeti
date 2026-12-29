@@ -14,7 +14,9 @@ public import TauCeti.AlgebraicTopology.Singular.FilteredSpace.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Cochains.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.TopAdj
 public import TauCeti.CategoryTheory.Subobject.Cokernel
+import TauCeti.Algebra.Homology.Embedding.ExtendHomology.ExactAt
 import TauCeti.Algebra.Homology.Embedding.ExtendSubobject
+import TauCeti.CategoryTheory.Subobject.FactorThru
 
 /-!
 # The cohomology spectral sequence of a filtered space
@@ -62,8 +64,10 @@ on `X (p - 1)`.
   and `q + 1 < r` the object at `(p, q)` is the graded piece `F^p H^{p+q} / F^{p+1} H^{p+q}` of the
   filtration of the abutment
   (`TauCeti.filteredSpaceCohomologySpectralSequencePageXIsoGradedOfFirstQuadrant`). The piece
-  `F^p Hⁿ` of this filtration vanishes for `n < p`
-  (`TauCeti.isZero_filteredSpaceCohomologySpectralObject_abutmentFiltration`).
+  `F^p Hⁿ` of this filtration is everything for `p ≤ 0`
+  (`TauCeti.isIso_filteredSpaceCohomologySpectralObject_abutmentFiltrationι`) and vanishes for
+  `n < p` (`TauCeti.isZero_filteredSpaceCohomologySpectralObject_abutmentFiltration`), since
+  already `Hⁿ(Y, X (p - 1))` does (`TauCeti.isZero_singularCohomology_ofSubset_of_isZero_steps`).
 
 * **Naturality.** A map `g : Y ⟶ Y'` carrying each `X q` into the stage `X' q` of a filtration of
   `Y'` pulls back the cochains vanishing on `X' q` to cochains vanishing on `X q`
@@ -76,7 +80,32 @@ on `X (p - 1)`.
   steps (`TauCeti.isIso_filteredSpaceCohomologySpectralSequenceMap_hom_f`). The same pullback of
   cochains induces a morphism of the spectral objects
   (`TauCeti.filteredSpaceCohomologySpectralObjectMap`), which is the map `Hⁿ(g)` on the abutments
-  (`TauCeti.filteredSpaceCohomologyAbutmentIso_hom_naturality`).
+  (`TauCeti.filteredSpaceCohomologyAbutmentIso_hom_naturality`). For complete filtrations as above
+  the strong convergence isomorphisms are natural in `g`
+  (`TauCeti.filteredSpaceCohomologySpectralSequencePageXIsoGradedOfFirstQuadrant_hom_naturality`).
+* **Naturality in the coefficients.** Postcomposition with a morphism `φ : M ⟶ M'` of coefficient
+  objects sends the cochains with values in `M` vanishing on `X q` to cochains with values in `M'`
+  vanishing on `X q` (`TauCeti.factors_singularCochainFiltration_linearYonedaObjMap`), and so
+  induces a morphism from the cohomology spectral sequence with values in `M` to the one with
+  values in `M'` (`TauCeti.filteredSpaceCohomologySpectralSequenceCoefficientMap`), covariantly
+  functorial in `φ`. On the first page it is the change of coefficients
+  `Hⁿ(X p, X (p - 1); M) ⟶ Hⁿ(X p, X (p - 1); M')`
+  (`TauCeti.filteredSpaceCohomologySpectralSequenceFirstPageXIso_hom_coefficient_naturality`), so
+  it is an isomorphism from the first page on as soon as `φ` induces isomorphisms on the
+  cohomology of the steps
+  (`TauCeti.isIso_filteredSpaceCohomologySpectralSequenceCoefficientMap_hom_f`).
+  Postcomposition with `φ` also induces a morphism of the spectral objects
+  (`TauCeti.filteredSpaceCohomologySpectralObjectCoefficientMap`), compatible with the morphism of
+  spectral sequences page by page
+  (`TauCeti.filteredSpaceCohomologySpectralSequenceCoefficientMap_hom_f_comp_pageXIso_hom`). On
+  the abutments this morphism of spectral objects is the change of coefficients
+  `Hⁿ(Y; M) ⟶ Hⁿ(Y; M')`
+  (`TauCeti.filteredSpaceCohomologyAbutmentIso_hom_coefficient_naturality`), and the strong
+  convergence isomorphisms of complete filtrations are natural in the coefficients. The morphism of
+  spectral sequences commutes with the morphisms induced by maps of filtered spaces
+  (`TauCeti.filteredSpaceCohomologySpectralSequenceCoefficientMap_naturality`). For the filtration
+  of a total space by the preimages of the skeleta of the base, this is the naturality of the
+  cohomological Serre spectral sequence in its coefficients.
 
 Filtering the total space of a fibration by the preimages of the skeleta of the base gives the
 cohomology Serre spectral sequence, with `E₁^{p,q} = H^{p+q}(Eₚ, Eₚ₋₁)` and first differential the
@@ -381,6 +410,18 @@ lemma filteredSpaceCohomologySpectralSequenceFirstPageXIso_hom (p q a b : ℤ) (
         (extendHomologyIso _ ComplexShape.embeddingUpNat hn.symm).hom :=
   (rfl)
 
+/-- The identifications of the first page with relative singular cohomology for two presentations
+of the same indices differ by the transport along the equality of the pairs. This is the
+cohomological counterpart of `TauCeti.filteredSpaceSpectralSequenceFirstPageXIso_inv_congr`. -/
+lemma filteredSpaceCohomologySpectralSequenceFirstPageXIso_inv_congr (p q a b a' b' : ℤ)
+    (ha : a = p - 1) (hb : b = p) (ha' : a' = p - 1) (hb' : b' = p) (n : ℕ) (hn : p + q = n) :
+    (filteredSpaceCohomologySpectralSequenceFirstPageXIso R k M hX p q a b ha hb n hn).inv =
+      eqToHom (by subst ha hb ha' hb'; rfl) ≫
+        (filteredSpaceCohomologySpectralSequenceFirstPageXIso R k M hX p q a' b' ha' hb' n
+          hn).inv := by
+  subst ha hb ha' hb'
+  rw [eqToHom_refl, Category.id_comp]
+
 /-- The first page of the cohomology spectral sequence of a filtered space vanishes in negative
 total degree `p + q`, since singular cochains are concentrated in nonnegative degrees. -/
 lemma isZero_filteredSpaceCohomologySpectralSequence_page_one_X (p q : ℤ) (h : p + q < 0) :
@@ -397,6 +438,15 @@ def filteredSpaceCohomologyAbutmentIso (n : ℕ) :
       Y.singularCohomology R k M n :=
   CochainComplex.filtrationAbutmentIso _ _ _ ≪≫
     extendHomologyIso _ ComplexShape.embeddingUpNat rfl
+
+/-- **The filtration of the abutment is exhaustive.** If `X a = ∅`, then `F^p Hⁿ(Y)`, the image of
+the cohomology of `Y` relative to `X (p - 1)`, is all of the abutment `Hⁿ(Y)` for `p ≤ a + 1`; the
+piece `F^p` sits at the index `b = -p`, so the condition reads `-b - 1 ≤ a`. -/
+lemma isIso_filteredSpaceCohomologySpectralObject_abutmentFiltrationι {a b : ℤ} (ha : X a = ∅)
+    (hab : -b - 1 ≤ a) (n : ℤ) :
+    IsIso ((filteredSpaceCohomologySpectralObject R k M hX).abutmentFiltrationι b n) :=
+  CochainComplex.isIso_filtrationAbutmentFiltrationι _ _
+    (singularCochainFiltration_eq_top R k M (Set.subset_empty_iff.1 (ha ▸ hX hab))) n
 
 /-- **Strong convergence of the cohomology spectral sequence of a finite filtration of a space.**
 If `X a = ∅` and `X b` is all of `Y`, then on every page `r ≥ 1` with `b + 1 ≤ p + r` and
@@ -483,6 +533,32 @@ private lemma isZero_homology_filtrationCokernel (j m : ℤ)
       (Subobject.cokernelOfLEIsoOfEq (by rw [add_sub_cancel_right]) rfl _ _))
 
 include hX in
+/-- **The cohomology of a filtered space relative to a stage vanishes when that of the later steps
+does.** Suppose that every compact subset of `Y` lies in some `X q`, and that
+`Hⁿ(X j, X (j - 1)) = 0` for all `j > p`. Then `Hⁿ(Y, X p) = 0`. Only the degree `n` is involved,
+and the stages of the filtration need not reach `Y`. -/
+theorem isZero_singularCohomology_ofSubset_of_isZero_steps
+    (hK : ∀ K : Set Y, IsCompact K → ∃ q, K ⊆ X q) {p : ℤ} {n : ℕ}
+    (h : ∀ j, p < j →
+      IsZero ((TopPair.ofInclusion (hX (by lia : j - 1 ≤ j))).singularCohomology R k M n)) :
+    IsZero ((TopPair.ofSubset (X p)).singularCohomology R k M n) := by
+  have hz := CochainComplex.isZero_homology_of_antitone_of_isCompleteFiltration
+    (fun j ↦ singularCochainFiltration R k M X (j - 1))
+    (antitone_singularCochainFiltration_sub_one R k M hX) (a := p + 1) (m := n)
+    (by
+      convert isCompleteFiltration_singularCochainFiltration hX hK (-p) (n - 1) using 2
+      rw [sub_neg_eq_add, add_right_comm, add_sub_cancel_right, add_comm])
+    (fun x hx ↦ (isCompleteFiltration_singularCochainFiltration hX hK 1 n).eq_zero_of_forall_mem
+      x fun j ↦ hx j)
+    fun j hj ↦ isZero_homology_filtrationCokernel hX j n fun m hm ↦ by
+      obtain rfl : n = m := by exact_mod_cast hm
+      exact h j (by lia)
+  rw [add_sub_cancel_right] at hz
+  exact (hz.of_iso ((homologyFunctor (ModuleCat.{v} k) _ (n : ℤ)).mapIso
+    (singularCochainFiltrationIso R k M X p)).symm).of_iso
+      (extendHomologyIso _ ComplexShape.embeddingUpNat rfl).symm
+
+include hX in
 /-- **The filtration of the abutment vanishes above the degree.** Suppose that every compact
 subset of `Y` lies in some `X q` and that `Hⁿ(X j, X (j - 1)) = 0` whenever `n < j`. Then the piece
 `F^p Hⁿ(Y)` of the induced filtration of the abutment, the image of `Hⁿ(Y, X (p - 1))`, vanishes
@@ -496,27 +572,14 @@ theorem isZero_filteredSpaceCohomologySpectralObject_abutmentFiltration
   refine Abelian.SpectralObject.isZero_abutmentFiltration _
     (CochainComplex.isZero_spectralObject_H_bot _ _ (-p) n ?_)
   rw [Function.comp_apply, neg_neg]
-  rcases lt_or_ge n 0 with hn₀ | hn₀
-  · -- In negative degrees the extended cochains, and so their subcomplexes, vanish.
-    refine (HomologicalComplex.exactAt_iff_isZero_homology _ _).1
-      (HomologicalComplex.ExactAt.of_isZero (IsZero.of_mono
-        ((singularCochainFiltration R k M X (p - 1)).arrow.f n)
-        (isZero_extend_X _ _ n fun m hm ↦ ?_)))
-    have : (m : ℤ) = n := hm
-    lia
-  · -- Above degree `n` the graded pieces have no cohomology in degree `n`, and the stages from
-    -- `p ≥ 0` on form a complete filtration.
-    obtain ⟨p', rfl⟩ := Int.eq_ofNat_of_zero_le (by lia : 0 ≤ p)
-    exact CochainComplex.isZero_homology_of_antitone_of_isCompleteFiltration _
-      (antitone_singularCochainFiltration_sub_one R k M hX)
-      (by
-        convert (isCompleteFiltration_singularCochainFiltration hX hK 1 (n - 1)).comp_add_right p'
-          using 2
-        push_cast
-        rw [add_comm])
-      (fun x hx ↦ (isCompleteFiltration_singularCochainFiltration hX hK 1 n).eq_zero_of_forall_mem
-        x fun j ↦ hx j)
-      fun j hj ↦ isZero_homology_filtrationCokernel hX j n fun m hm ↦ hvanish j m (by lia)
+  -- The stage `F^p` is the reindexed complex of cochains relative to `X (p - 1)`.
+  refine IsZero.of_iso ?_ ((homologyFunctor (ModuleCat.{v} k) _ n).mapIso
+    (singularCochainFiltrationIso R k M X (p - 1)))
+  refine (exactAt_iff_isZero_homology _ _).1
+    ((extend_exactAt_iff_forall _ ComplexShape.embeddingUpNat n).2 fun m hm ↦ ?_)
+  rw [ComplexShape.embeddingUpNat_f] at hm
+  exact (exactAt_iff_isZero_homology _ _).2
+    (isZero_singularCohomology_ofSubset_of_isZero_steps hX hK fun j hj ↦ hvanish j m (by lia))
 
 /-- **Strong convergence of the cohomology spectral sequence of a complete filtration of a
 space.** Suppose that every compact subset of `Y` lies in some `X q`, that `X (-1) = ∅`, and that
@@ -1014,6 +1077,422 @@ theorem filteredSpaceCohomologyAbutmentIso_hom_naturality (n : ℕ) :
   -- index hypothesis of the generic lemma holds by `rfl`.
   exact CochainComplex.filtrationAbutmentIso_trans_extendHomologyIso_hom_naturality _ _ _ rfl
 
+/-- **The maps of the pieces of the filtrations are the restrictions of `Hⁿ(g)`.** Under the
+identifications `TauCeti.filteredSpaceCohomologyAbutmentIso` of the abutments in degree `n` with
+`Hⁿ(Y')` and `Hⁿ(Y)`, the map induced by the morphism of spectral objects of `g` on the pieces at
+index `b`, which are `F^p Hⁿ` for `b = -p`, followed by the inclusion into `Hⁿ(Y)`, is the inclusion
+into `Hⁿ(Y')` followed by `Hⁿ(g)`. -/
+@[reassoc]
+theorem filteredSpaceCohomologySpectralObjectMap_comp_abutmentFiltrationι (b : ℤ)
+    (n : ℕ) :
+    Abelian.SpectralObject.opcyclesMapOfHom
+        (filteredSpaceCohomologySpectralObjectMap R k M g hg hX hX')
+        (homOfLE (bot_le : (⊥ : EInt) ≤ b)) (homOfLE (le_top : (b : EInt) ≤ ⊤)) n ≫
+        (filteredSpaceCohomologySpectralObject R k M hX).abutmentFiltrationι b n ≫
+          (filteredSpaceCohomologyAbutmentIso R k M hX n).hom =
+      (filteredSpaceCohomologySpectralObject R k M hX').abutmentFiltrationι b n ≫
+        (filteredSpaceCohomologyAbutmentIso R k M hX' n).hom ≫
+          TopCat.singularCohomologyMap g n := by
+  rw [Abelian.SpectralObject.abutmentFiltrationι_naturality_assoc,
+    filteredSpaceCohomologyAbutmentIso_hom_naturality]
+
+variable {R k M} in
+/-- **Strong convergence for complete filtrations of spaces is natural.** Let `g : Y ⟶ Y'` carry
+each stage `X q` of a filtration of `Y` into the stage `X' q` of a filtration of `Y'`, both
+satisfying the hypotheses of
+`TauCeti.filteredSpaceCohomologySpectralSequencePageXIsoGradedOfFirstQuadrant`. Through these
+isomorphisms, on every page `r ≥ 1` with `p < r` and `q + 1 < r`, the morphism of cohomology
+spectral sequences induced by `g` is, on the object at `(p, q)`, the map induced by `g` on the
+graded pieces `F^p H^{p+q} / F^{p+1} H^{p+q}` of the filtrations of the abutments. -/
+@[reassoc]
+theorem filteredSpaceCohomologySpectralSequencePageXIsoGradedOfFirstQuadrant_hom_naturality
+    (hK : ∀ K : Set Y, IsCompact K → ∃ q, K ⊆ X q)
+    (hK' : ∀ K : Set Y', IsCompact K → ∃ q, K ⊆ X' q) (h₀ : X' (-1) = ∅)
+    (hvanish : ∀ (j : ℤ) (n : ℕ), n < j →
+      IsZero ((TopPair.ofInclusion (hX (by lia : j - 1 ≤ j))).singularCohomology R k M n))
+    (hvanish' : ∀ (j : ℤ) (n : ℕ), n < j →
+      IsZero ((TopPair.ofInclusion (hX' (by lia : j - 1 ≤ j))).singularCohomology R k M n))
+    (r : ℤ) (hr : 1 ≤ r) (p q : ℤ) (hp : p < r) (hq : q + 1 < r) :
+    ((filteredSpaceCohomologySpectralSequenceMap R k M g hg hX hX').hom r hr).f (p, q) ≫
+        (filteredSpaceCohomologySpectralSequencePageXIsoGradedOfFirstQuadrant hX hK
+          (Set.mapsTo_empty_iff.1 (h₀ ▸ hg (-1))) hvanish r hr p q hp hq).hom =
+      (filteredSpaceCohomologySpectralSequencePageXIsoGradedOfFirstQuadrant hX' hK' h₀ hvanish' r
+          hr p q hp hq).hom ≫
+        Abelian.SpectralObject.abutmentGradedMap
+          (filteredSpaceCohomologySpectralObjectMap R k M g hg hX hX') (-p - 1) (p + q) :=
+  CochainComplex.decreasingFiltrationSpectralSequencePageXIsoGradedOfFirstQuadrant_hom_naturality ..
+
 end Naturality
+
+section Coefficients
+
+variable {M} {M' M'' : C} (φ : M ⟶ M')
+
+/-- Changing the values of the singular cochains of `Y` along `φ : M ⟶ M'` restricts to the
+cochains relative to `X q`: there it is the change of values of the relative cochains of the pair
+`(Y, X q)`. -/
+@[reassoc]
+lemma singularCochainFiltrationι_comp_extendMap_linearYonedaObjMap (q : ℤ) :
+    singularCochainFiltrationι R k M X q ≫
+        extendMap (((TopCat.toSSet.obj Y).chainComplex R).linearYonedaObjMap k φ)
+          ComplexShape.embeddingUpNat =
+      extendMap (((TopPair.ofSubset (X q)).singularChainComplex R).linearYonedaObjMap k φ)
+          ComplexShape.embeddingUpNat ≫ singularCochainFiltrationι R k M' X q := by
+  rw [singularCochainFiltrationι_def, singularCochainFiltrationι_def]
+  -- Postcomposing with `φ` commutes with precomposing with the quotient map to relative chains.
+  -- The cochains of `Y` and of the ambient space of `(Y, X q)` agree only by unfolding, so the
+  -- equation is applied as a term.
+  exact (ChainComplex.extendMap_linearYonedaObjMap_comp_extendMap_linearYonedaFunctor_map k
+    ((TopPair.ofSubset (X q)).singularChainComplexπ R) φ _).symm
+
+/-- **Changing the values respects the filtrations.** A cochain of `Y` with values in `M` vanishing
+on `X q`, postcomposed with `φ : M ⟶ M'`, is a cochain with values in `M'` vanishing on `X q`. -/
+lemma factors_singularCochainFiltration_linearYonedaObjMap (q : ℤ) :
+    (singularCochainFiltration R k M' X q).Factors ((singularCochainFiltration R k M X q).arrow ≫
+      extendMap (((TopCat.toSSet.obj Y).chainComplex R).linearYonedaObjMap k φ)
+        ComplexShape.embeddingUpNat) := by
+  rw [← singularCochainFiltrationIso_hom_comp_singularCochainFiltrationι, Category.assoc,
+    singularCochainFiltrationι_comp_extendMap_linearYonedaObjMap, ← Category.assoc]
+  exact Subobject.factors_of_factors_right _ (Subobject.mk_factors_self _)
+
+variable (hX : Monotone X)
+
+/-- **The morphism of cohomology spectral sequences induced by a change of coefficients.** For an
+increasing family `X : ℤ → Set Y` of subsets of `Y`, postcomposition with `φ : M ⟶ M'` sends the
+cochains with values in `M` vanishing on `X (p - 1)` to cochains with values in `M'` vanishing on
+`X (p - 1)`, and so induces a morphism from the cohomology spectral sequence of the filtration
+with values in `M` to the one with values in `M'`. On the first page it is the change of
+coefficients of the relative singular cohomology of the steps
+(`TauCeti.filteredSpaceCohomologySpectralSequenceFirstPageXIso_hom_coefficient_naturality`). -/
+def filteredSpaceCohomologySpectralSequenceCoefficientMap :
+    filteredSpaceCohomologySpectralSequence R k M hX ⟶
+      filteredSpaceCohomologySpectralSequence R k M' hX :=
+  CochainComplex.decreasingFiltrationSpectralSequenceMap _ _
+    (extendMap (((TopCat.toSSet.obj Y).chainComplex R).linearYonedaObjMap k φ)
+      ComplexShape.embeddingUpNat)
+    fun p ↦ factors_singularCochainFiltration_linearYonedaObjMap R k φ (p - 1)
+
+/-- The identity of the coefficients induces the identity of the cohomology spectral sequence. -/
+@[simp]
+lemma filteredSpaceCohomologySpectralSequenceCoefficientMap_id :
+    filteredSpaceCohomologySpectralSequenceCoefficientMap R k (𝟙 M) hX = 𝟙 _ := by
+  -- Postcomposition with the identity is the identity of the cochains.
+  rw [filteredSpaceCohomologySpectralSequenceCoefficientMap,
+    CochainComplex.decreasingFiltrationSpectralSequenceMap_congr
+      (by rw [ChainComplex.linearYonedaObjMap_id, extendMap_id]),
+    CochainComplex.decreasingFiltrationSpectralSequenceMap_id]
+
+/-- A composite of changes of coefficients induces the composite of the morphisms of cohomology
+spectral sequences. -/
+@[reassoc]
+lemma filteredSpaceCohomologySpectralSequenceCoefficientMap_comp (φ' : M' ⟶ M'') :
+    filteredSpaceCohomologySpectralSequenceCoefficientMap R k (φ ≫ φ') hX =
+      filteredSpaceCohomologySpectralSequenceCoefficientMap R k φ hX ≫
+        filteredSpaceCohomologySpectralSequenceCoefficientMap R k φ' hX := by
+  -- Postcomposing with `φ ≫ φ'` is postcomposing with `φ` and then with `φ'`.
+  rw [filteredSpaceCohomologySpectralSequenceCoefficientMap,
+    filteredSpaceCohomologySpectralSequenceCoefficientMap,
+    filteredSpaceCohomologySpectralSequenceCoefficientMap,
+    CochainComplex.decreasingFiltrationSpectralSequenceMap_congr
+      (by rw [ChainComplex.linearYonedaObjMap_comp, extendMap_comp]),
+    CochainComplex.decreasingFiltrationSpectralSequenceMap_comp]
+
+/-- On the stage `F^p`, the change of values along `φ` is the change of values of the cochains
+relative to `X (p - 1)`, under the identifications of the stages with relative cochains. -/
+@[reassoc]
+private lemma factorThru_comp_singularCochainFiltrationIso_hom_coefficient (q : ℤ) :
+    (singularCochainFiltration R k M' X q).factorThru _
+        (factors_singularCochainFiltration_linearYonedaObjMap R k φ q) ≫
+        (singularCochainFiltrationIso R k M' X q).hom =
+      (singularCochainFiltrationIso R k M X q).hom ≫
+        extendMap (((TopPair.ofSubset (X q)).singularChainComplex R).linearYonedaObjMap k φ)
+          ComplexShape.embeddingUpNat := by
+  rw [← cancel_mono (singularCochainFiltrationι R k M' X q), Category.assoc,
+    singularCochainFiltrationIso_hom_comp_singularCochainFiltrationι, Subobject.factorThru_arrow,
+    Category.assoc, ← singularCochainFiltrationι_comp_extendMap_linearYonedaObjMap,
+    singularCochainFiltrationIso_hom_comp_singularCochainFiltrationι_assoc]
+
+/-- On the graded pieces `F^p / F^{p+1}`, identified with the relative singular cochains of the
+pairs `(X p, X (p - 1))`, the morphism of filtrations induced by `φ` is the change of values of
+these relative cochains. -/
+private lemma decreasingFiltrationGradedMap_comp_gradedIso_hom_coefficient (p : ℤ) :
+    CochainComplex.decreasingFiltrationGradedMap
+        (antitone_singularCochainFiltration_sub_one R k M hX)
+        (antitone_singularCochainFiltration_sub_one R k M' hX)
+        (extendMap (((TopCat.toSSet.obj Y).chainComplex R).linearYonedaObjMap k φ)
+          ComplexShape.embeddingUpNat)
+        (fun p ↦ factors_singularCochainFiltration_linearYonedaObjMap R k φ (p - 1)) p ≫
+      (singularCochainFiltrationGradedIso R k M' hX p (p - 1) p rfl rfl).hom =
+      (singularCochainFiltrationGradedIso R k M hX p (p - 1) p rfl rfl).hom ≫
+        extendMap (((TopPair.ofInclusion (hX (by lia : p - 1 ≤ p))).singularChainComplex
+          R).linearYonedaObjMap k φ) ComplexShape.embeddingUpNat := by
+  have π₁ := CochainComplex.π_decreasingFiltrationGradedMap
+    (hF := antitone_singularCochainFiltration_sub_one R k M hX)
+    (hG := antitone_singularCochainFiltration_sub_one R k M' hX) _
+    (fun p ↦ factors_singularCochainFiltration_linearYonedaObjMap R k φ (p - 1)) p
+  have hl := π_singularCochainFiltrationGradedIso_hom R k M' hX p (p - 1) p rfl rfl
+  have hr := π_singularCochainFiltrationGradedIso_hom R k M hX p (p - 1) p rfl rfl
+  simp only [Subobject.ofLE_refl, Category.id_comp] at hl hr
+  -- Restricting to the pair `(X p, X (p - 1))` commutes with changing the values along `φ`.
+  have h₂ : extendMap (((TopPair.ofSubset (X (p - 1))).singularChainComplex R).linearYonedaObjMap
+          k φ) ComplexShape.embeddingUpNat ≫
+        extendMap (TopPair.singularCochainComplexMap (R := R) (k := k) (M := M')
+          (TopTriple.innerToTotal.app (TopTriple.ofSubset (hX (by lia : p - 1 ≤ p)))))
+          ComplexShape.embeddingUpNat =
+      extendMap (TopPair.singularCochainComplexMap (R := R) (k := k) (M := M)
+          (TopTriple.innerToTotal.app (TopTriple.ofSubset (hX (by lia : p - 1 ≤ p)))))
+          ComplexShape.embeddingUpNat ≫
+        extendMap (((TopPair.ofInclusion (hX (by lia : p - 1 ≤ p))).singularChainComplex
+          R).linearYonedaObjMap k φ) ComplexShape.embeddingUpNat :=
+    ChainComplex.extendMap_linearYonedaObjMap_comp_extendMap_linearYonedaFunctor_map k
+      (TopPair.singularChainComplexMap
+        (TopTriple.innerToTotal.app (TopTriple.ofSubset (hX (by lia : p - 1 ≤ p)))) R) φ _
+  -- After the quotient map from `F^p`, both sides restrict the stage `F^p` with values in `M` to
+  -- the pair `(X p, X (p - 1))` and change the values along `φ`.
+  refine (cancel_epi (cokernel.π _)).1 ?_
+  rw [reassoc_of% π₁, hl, reassoc_of% hr]
+  exact (factorThru_comp_singularCochainFiltrationIso_hom_coefficient_assoc R k φ (p - 1) _).trans
+    (_ ≫= h₂)
+
+/-- **The change of coefficients of a cohomology spectral sequence on the first page.** Under the
+identifications of the first pages with relative singular cohomology
+(`TauCeti.filteredSpaceCohomologySpectralSequenceFirstPageXIso`), the morphism of cohomology
+spectral sequences induced by `φ : M ⟶ M'` is, at `(p, q)`, the change of coefficients
+`Hⁿ(X p, X (p - 1); M) ⟶ Hⁿ(X p, X (p - 1); M')`, where `p + q = n`. -/
+@[reassoc]
+theorem filteredSpaceCohomologySpectralSequenceFirstPageXIso_hom_coefficient_naturality
+    (p q a b : ℤ) (ha : a = p - 1) (hb : b = p) (n : ℕ) (hn : p + q = n) :
+    ((filteredSpaceCohomologySpectralSequenceCoefficientMap R k φ hX).hom 1 le_rfl).f (p, q) ≫
+        (filteredSpaceCohomologySpectralSequenceFirstPageXIso R k M' hX p q a b ha hb n hn).hom =
+      (filteredSpaceCohomologySpectralSequenceFirstPageXIso R k M hX p q a b ha hb n hn).hom ≫
+        homologyMap (((TopPair.ofInclusion (hX (by lia : a ≤ b))).singularChainComplex
+          R).linearYonedaObjMap k φ) n := by
+  subst a b
+  have e₁ := CochainComplex.decreasingFiltrationSpectralSequenceFirstPageXIso_hom_naturality
+    (hF := antitone_singularCochainFiltration_sub_one R k M hX)
+    (hG := antitone_singularCochainFiltration_sub_one R k M' hX) _
+    (fun p ↦ factors_singularCochainFiltration_linearYonedaObjMap R k φ (p - 1)) p q
+  have e₂ := congrArg (homologyMap · (p + q))
+    (decreasingFiltrationGradedMap_comp_gradedIso_hom_coefficient R k φ hX p)
+  simp only [homologyMap_comp] at e₂
+  have e₃ := extendHomologyIso_hom_naturality
+    (((TopPair.ofInclusion (hX (by lia : p - 1 ≤ p))).singularChainComplex R).linearYonedaObjMap
+      k φ) ComplexShape.embeddingUpNat (j := n) (j' := p + q) hn.symm
+  rw [filteredSpaceCohomologySpectralSequenceCoefficientMap,
+    filteredSpaceCohomologySpectralSequenceFirstPageXIso_hom,
+    filteredSpaceCohomologySpectralSequenceFirstPageXIso_hom, reassoc_of% e₁, reassoc_of% e₂, e₃]
+  simp only [Category.assoc]
+
+/-- **The comparison theorem for changes of coefficients.** If `φ : M ⟶ M'` induces isomorphisms
+`Hⁿ(X p, X (p - 1); M) ≅ Hⁿ(X p, X (p - 1); M')` on the relative cohomology of every step, then
+the induced morphism of cohomology spectral sequences is an isomorphism on every object of every
+page `r ≥ 1`. -/
+theorem isIso_filteredSpaceCohomologySpectralSequenceCoefficientMap_hom_f
+    (h : ∀ (p : ℤ) (n : ℕ), IsIso (homologyMap (((TopPair.ofInclusion
+      (hX (by lia : p - 1 ≤ p))).singularChainComplex R).linearYonedaObjMap k φ) n))
+    (r : ℤ) (hr : 1 ≤ r) (pq : ℤ × ℤ) :
+    IsIso (((filteredSpaceCohomologySpectralSequenceCoefficientMap R k φ hX).hom r hr).f pq) := by
+  refine SpectralSequence.Hom.isIso_hom_f_of_le _ 1 le_rfl (fun pq ↦ ?_) r hr pq
+  obtain ⟨p, q⟩ := pq
+  rcases lt_or_ge (p + q) 0 with hneg | hnn
+  · -- Below total degree `0` both first pages vanish.
+    exact (isZero_filteredSpaceCohomologySpectralSequence_page_one_X R k M hX p q hneg).isIso
+      (isZero_filteredSpaceCohomologySpectralSequence_page_one_X R k M' hX p q hneg) _
+  obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le hnn
+  have e := filteredSpaceCohomologySpectralSequenceFirstPageXIso_hom_coefficient_naturality R k φ
+    hX p q (p - 1) p rfl rfl n hn
+  rw [← Iso.eq_comp_inv] at e
+  have := h p n
+  rw [e]
+  infer_instance
+
+/-- **The morphism of spectral objects of the cohomology spectral sequences induced by a change of
+coefficients.** Postcomposition with `φ : M ⟶ M'` induces a morphism from the spectral object of
+the filtration of the cochains with values in `M` to that with values in `M'`, built from the same
+morphism of filtered cochain complexes as
+`TauCeti.filteredSpaceCohomologySpectralSequenceCoefficientMap`
+(`TauCeti.filteredSpaceCohomologySpectralSequenceCoefficientMap_hom_f_comp_pageXIso_hom`). On the
+abutments it is the change of coefficients `Hⁿ(Y; M) ⟶ Hⁿ(Y; M')`
+(`TauCeti.filteredSpaceCohomologyAbutmentIso_hom_coefficient_naturality`). -/
+abbrev filteredSpaceCohomologySpectralObjectCoefficientMap :
+    filteredSpaceCohomologySpectralObject R k M hX ⟶
+      filteredSpaceCohomologySpectralObject R k M' hX :=
+  CochainComplex.spectralObjectMap (CochainComplex.filtrationFunctorMap _ _
+    (extendMap (((TopCat.toSSet.obj Y).chainComplex R).linearYonedaObjMap k φ)
+      ComplexShape.embeddingUpNat)
+    fun t ↦ factors_singularCochainFiltration_linearYonedaObjMap R k φ (-t - 1))
+
+/-- The identity of the coefficients induces the identity of the spectral object. -/
+@[simp]
+lemma filteredSpaceCohomologySpectralObjectCoefficientMap_id :
+    filteredSpaceCohomologySpectralObjectCoefficientMap R k (𝟙 M) hX = 𝟙 _ := by
+  -- Postcomposition with the identity is the identity of the cochains.
+  rw [filteredSpaceCohomologySpectralObjectCoefficientMap,
+    CochainComplex.filtrationFunctorMap_congr (f' := 𝟙 _)
+      (by rw [ChainComplex.linearYonedaObjMap_id, extendMap_id]),
+    CochainComplex.filtrationFunctorMap_id, CochainComplex.spectralObjectMap_id]
+
+/-- A composite of changes of coefficients induces the composite of the morphisms of spectral
+objects. -/
+@[reassoc]
+lemma filteredSpaceCohomologySpectralObjectCoefficientMap_comp (φ' : M' ⟶ M'') :
+    filteredSpaceCohomologySpectralObjectCoefficientMap R k (φ ≫ φ') hX =
+      filteredSpaceCohomologySpectralObjectCoefficientMap R k φ hX ≫
+        filteredSpaceCohomologySpectralObjectCoefficientMap R k φ' hX := by
+  -- Postcomposing with `φ ≫ φ'` is postcomposing with `φ` and then with `φ'`.
+  rw [filteredSpaceCohomologySpectralObjectCoefficientMap,
+    CochainComplex.filtrationFunctorMap_congr
+      (f' := extendMap (((TopCat.toSSet.obj Y).chainComplex R).linearYonedaObjMap k φ)
+          ComplexShape.embeddingUpNat ≫
+        extendMap (((TopCat.toSSet.obj Y).chainComplex R).linearYonedaObjMap k φ')
+          ComplexShape.embeddingUpNat)
+      (by rw [ChainComplex.linearYonedaObjMap_comp, extendMap_comp]),
+    CochainComplex.filtrationFunctorMap_comp _ _
+      (fun t ↦ factors_singularCochainFiltration_linearYonedaObjMap R k φ (-t - 1))
+      (fun t ↦ factors_singularCochainFiltration_linearYonedaObjMap R k φ' (-t - 1)),
+    CochainComplex.spectralObjectMap_comp]
+
+/-- Under the identifications `CochainComplex.decreasingFiltrationSpectralSequencePageXIso` of the
+pages with the pages of the spectral sequences of the spectral objects, the morphism
+`TauCeti.filteredSpaceCohomologySpectralSequenceCoefficientMap` is, on page `r` at `(p, q)`, the
+morphism of spectral sequences of `TauCeti.filteredSpaceCohomologySpectralObjectCoefficientMap` on
+page `r + 1` at `(2p + q + 1, -p - 1)`. -/
+@[reassoc]
+lemma filteredSpaceCohomologySpectralSequenceCoefficientMap_hom_f_comp_pageXIso_hom (r r' : ℤ)
+    (hr : 1 ≤ r) (hr' : r + 1 = r') (p q a b : ℤ) (ha : a = 2 * p + q + 1) (hb : b = -p - 1) :
+    ((filteredSpaceCohomologySpectralSequenceCoefficientMap R k φ hX).hom r hr).f (p, q) ≫
+        (CochainComplex.decreasingFiltrationSpectralSequencePageXIso _
+          (antitone_singularCochainFiltration_sub_one R k M' hX) r r' hr hr' p q a b ha hb).hom =
+      (CochainComplex.decreasingFiltrationSpectralSequencePageXIso _
+          (antitone_singularCochainFiltration_sub_one R k M hX) r r' hr hr' p q a b ha hb).hom ≫
+        ((Abelian.SpectralObject.spectralSequenceMap Abelian.SpectralObject.coreE₂Cohomological
+          (filteredSpaceCohomologySpectralObjectCoefficientMap R k φ hX)).hom r' (by lia)).f
+          (a, b) :=
+  CochainComplex.decreasingFiltrationSpectralSequencePageXIso_hom_naturality ..
+
+/-- **The change of coefficients on the abutment.** Under the identifications
+`TauCeti.filteredSpaceCohomologyAbutmentIso` of the abutments in degree `n` with `Hⁿ(Y; M)` and
+`Hⁿ(Y; M')`, the morphism of spectral objects induced by `φ : M ⟶ M'` is the change of
+coefficients of singular cohomology. -/
+@[reassoc]
+theorem filteredSpaceCohomologyAbutmentIso_hom_coefficient_naturality (n : ℕ) :
+    ((filteredSpaceCohomologySpectralObjectCoefficientMap R k φ hX).hom n).app
+        (ComposableArrows.mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ ⊤))) ≫
+        (filteredSpaceCohomologyAbutmentIso R k M' hX n).hom =
+      (filteredSpaceCohomologyAbutmentIso R k M hX n).hom ≫ Y.singularCohomologyValueMap k φ n := by
+  rw [filteredSpaceCohomologyAbutmentIso, filteredSpaceCohomologyAbutmentIso]
+  -- The abutment is indexed by `ComplexShape.embeddingUpNat.f n`, which unfolds to `n`, so the
+  -- index hypothesis of the generic lemma holds by `rfl`.
+  exact CochainComplex.filtrationAbutmentIso_trans_extendHomologyIso_hom_naturality _ _ _ rfl
+
+/-- **The maps of the pieces of the filtrations are the restrictions of the change of
+coefficients.** Under the identifications `TauCeti.filteredSpaceCohomologyAbutmentIso` of the
+abutments in degree `n` with `Hⁿ(Y; M)` and `Hⁿ(Y; M')`, the map induced by the morphism of spectral
+objects of `φ : M ⟶ M'` on the pieces at index `b`, which are `F^p Hⁿ` for `b = -p`, followed by the
+inclusion into `Hⁿ(Y; M')`, is the inclusion into `Hⁿ(Y; M)` followed by the change of
+coefficients. -/
+@[reassoc]
+theorem filteredSpaceCohomologySpectralObjectCoefficientMap_comp_abutmentFiltrationι
+    (b : ℤ) (n : ℕ) :
+    Abelian.SpectralObject.opcyclesMapOfHom
+        (filteredSpaceCohomologySpectralObjectCoefficientMap R k φ hX)
+        (homOfLE (bot_le : (⊥ : EInt) ≤ b)) (homOfLE (le_top : (b : EInt) ≤ ⊤)) n ≫
+        (filteredSpaceCohomologySpectralObject R k M' hX).abutmentFiltrationι b n ≫
+          (filteredSpaceCohomologyAbutmentIso R k M' hX n).hom =
+      (filteredSpaceCohomologySpectralObject R k M hX).abutmentFiltrationι b n ≫
+        (filteredSpaceCohomologyAbutmentIso R k M hX n).hom ≫
+          Y.singularCohomologyValueMap k φ n := by
+  rw [Abelian.SpectralObject.abutmentFiltrationι_naturality_assoc,
+    filteredSpaceCohomologyAbutmentIso_hom_coefficient_naturality]
+
+variable {R k} in
+/-- **Strong convergence for complete filtrations of spaces is natural in the coefficients.** For a
+filtration of `Y` satisfying the hypotheses of
+`TauCeti.filteredSpaceCohomologySpectralSequencePageXIsoGradedOfFirstQuadrant` for the coefficients
+`M` and `M'`, these isomorphisms carry the morphism of cohomology spectral sequences induced by
+`φ : M ⟶ M'` on the object at `(p, q)` of every page `r ≥ 1` with `p < r` and `q + 1 < r` to the
+map induced by `φ` on the graded pieces `F^p H^{p+q} / F^{p+1} H^{p+q}` of the filtrations of the
+abutments. -/
+@[reassoc]
+theorem
+    filteredSpaceCohomologySpectralSequencePageXIsoGradedOfFirstQuadrant_hom_coefficient_naturality
+    (hK : ∀ K : Set Y, IsCompact K → ∃ q, K ⊆ X q) (h₀ : X (-1) = ∅)
+    (hvanish : ∀ (j : ℤ) (n : ℕ), n < j →
+      IsZero ((TopPair.ofInclusion (hX (by lia : j - 1 ≤ j))).singularCohomology R k M n))
+    (hvanish' : ∀ (j : ℤ) (n : ℕ), n < j →
+      IsZero ((TopPair.ofInclusion (hX (by lia : j - 1 ≤ j))).singularCohomology R k M' n))
+    (r : ℤ) (hr : 1 ≤ r) (p q : ℤ) (hp : p < r) (hq : q + 1 < r) :
+    ((filteredSpaceCohomologySpectralSequenceCoefficientMap R k φ hX).hom r hr).f (p, q) ≫
+        (filteredSpaceCohomologySpectralSequencePageXIsoGradedOfFirstQuadrant hX hK h₀ hvanish' r
+          hr p q hp hq).hom =
+      (filteredSpaceCohomologySpectralSequencePageXIsoGradedOfFirstQuadrant hX hK h₀ hvanish r hr
+          p q hp hq).hom ≫
+        Abelian.SpectralObject.abutmentGradedMap
+          (filteredSpaceCohomologySpectralObjectCoefficientMap R k φ hX) (-p - 1) (p + q) :=
+  CochainComplex.decreasingFiltrationSpectralSequencePageXIsoGradedOfFirstQuadrant_hom_naturality ..
+
+section Space
+
+variable {Y' : TopCat.{w}} {X' : ℤ → Set Y'} (g : Y ⟶ Y') (hg : ∀ q, Set.MapsTo g (X q) (X' q))
+  (hX' : Monotone X')
+
+/-- **The cohomology spectral object is natural in the space and the coefficients jointly.**
+Pulling back along a map `g : Y ⟶ Y'` of filtered spaces commutes with changing the coefficients
+along `φ : M ⟶ M'`. -/
+@[reassoc]
+lemma filteredSpaceCohomologySpectralObjectCoefficientMap_naturality :
+    filteredSpaceCohomologySpectralObjectMap R k M g hg hX hX' ≫
+        filteredSpaceCohomologySpectralObjectCoefficientMap R k φ hX =
+      filteredSpaceCohomologySpectralObjectCoefficientMap R k φ hX' ≫
+        filteredSpaceCohomologySpectralObjectMap R k M' g hg hX hX' := by
+  -- It suffices to compare the two composites on the filtered complexes.
+  unfold filteredSpaceCohomologySpectralObjectMap
+    filteredSpaceCohomologySpectralObjectCoefficientMap
+  rw [← CochainComplex.spectralObjectMap_comp, ← CochainComplex.spectralObjectMap_comp,
+    ← CochainComplex.filtrationFunctorMap_comp _ _ _ _
+      (fun t ↦ Subobject.factors_comp_of_factors
+        (factors_singularCochainFiltration R k M g hg (-t - 1))
+        (factors_singularCochainFiltration_linearYonedaObjMap R k φ (-t - 1))),
+    ← CochainComplex.filtrationFunctorMap_comp _ _ _ _
+      (fun t ↦ Subobject.factors_comp_of_factors
+        (factors_singularCochainFiltration_linearYonedaObjMap R k φ (-t - 1))
+        (factors_singularCochainFiltration R k M' g hg (-t - 1)))]
+  congr 1
+  exact CochainComplex.filtrationFunctorMap_congr
+    (ChainComplex.extendMap_linearYonedaObjMap_comp_extendMap_linearYonedaFunctor_map k
+      (SSet.chainComplexMap (TopCat.toSSet.map g) R) φ _).symm _
+
+/-- **The cohomology spectral sequence is natural in the space and the coefficients jointly.**
+Pulling back along a map `g : Y ⟶ Y'` of filtered spaces commutes with changing the coefficients
+along `φ : M ⟶ M'`. -/
+@[reassoc]
+lemma filteredSpaceCohomologySpectralSequenceCoefficientMap_naturality :
+    filteredSpaceCohomologySpectralSequenceMap R k M g hg hX hX' ≫
+        filteredSpaceCohomologySpectralSequenceCoefficientMap R k φ hX =
+      filteredSpaceCohomologySpectralSequenceCoefficientMap R k φ hX' ≫
+        filteredSpaceCohomologySpectralSequenceMap R k M' g hg hX hX' := by
+  apply SpectralSequence.hom_ext
+  intro r hr
+  apply HomologicalComplex.hom_ext
+  rintro ⟨p, q⟩
+  apply (cancel_mono (CochainComplex.decreasingFiltrationSpectralSequencePageXIso _
+    (antitone_singularCochainFiltration_sub_one R k M' hX) r (r + 1) hr rfl p q
+    (2 * p + q + 1) (-p - 1) rfl rfl).hom).mp
+  have component := congrArg (fun morphism ↦
+    ((Abelian.SpectralObject.spectralSequenceMap Abelian.SpectralObject.coreE₂Cohomological
+      morphism).hom (r + 1) (by lia : 2 ≤ r + 1)).f (2 * p + q + 1, -p - 1))
+    (filteredSpaceCohomologySpectralObjectCoefficientMap_naturality R k φ hX g hg hX')
+  simp only [Abelian.SpectralObject.spectralSequenceMap_comp, SpectralSequence.comp_hom,
+    HomologicalComplex.comp_f] at component
+  simp only [SpectralSequence.comp_hom, HomologicalComplex.comp_f, Category.assoc,
+    filteredSpaceCohomologySpectralSequenceCoefficientMap_hom_f_comp_pageXIso_hom,
+    filteredSpaceCohomologySpectralSequenceMap_hom_f_comp_pageXIso_hom_assoc,
+    filteredSpaceCohomologySpectralSequenceMap_hom_f_comp_pageXIso_hom,
+    filteredSpaceCohomologySpectralSequenceCoefficientMap_hom_f_comp_pageXIso_hom_assoc,
+    component]
+
+end Space
+
+end Coefficients
 
 end TauCeti

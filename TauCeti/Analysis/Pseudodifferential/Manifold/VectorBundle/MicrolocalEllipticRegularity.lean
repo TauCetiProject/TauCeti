@@ -8,11 +8,11 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.CharacteristicSet
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Microlocality
 import TauCeti.Analysis.InnerProductSpace.Dual
-import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.SymbolQuantization
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.Quantization
 import TauCeti.Analysis.Pseudodifferential.ProperSupport.Adjoint
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
-import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
-import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
+import TauCeti.Geometry.Manifold.MFDeriv.ModelChart.Frequency
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.ComplexLinear
 
 /-!
 # Microlocal elliptic regularity and elliptic test operators between bundles
@@ -72,7 +72,12 @@ negative covectors. For a distribution `u` all of whose Fourier modes are positi
 `∑_{k > 0} e^{ikθ}`, the real functional `T s = Re ∫ u s` satisfies `T ∘ P = 0`, while `T` is
 singular at the positive covectors over `θ = 0`, which are not characteristic. For differential
 operators the principal symbol at `-ξ` is `(-1)ᵐ` times that at `ξ`, and the two characteristic
-sets agree.
+sets agree. For complex-valued functionals which are conjugate-linear or complex-linear, one of the
+two sets suffices
+(`TauCeti.BundleTest.waveFrontSet_subset_union_sectionClassicalCharacteristicSet_of_conjLinear`),
+and the test operators only need to be noncharacteristic at one of `±ξ`
+(`notMem_waveFrontSet_iff_exists_sectionPseudodifferentialDualCLM_of_conjLinear`, in the same
+namespace).
 
 ## The argument
 
@@ -322,7 +327,7 @@ private theorem restrictCLM_re_inner_quantizeDistribution_eq [SigmaCompactSpace 
     (TestFunction.monoCLM ℝ φ' : 𝓓((⊤ : Opens (CoordinateSpace n)), ℝ))
   -- `Op(b) U` paired with `φ v` is `U` paired with `Op(a') (φ v) = eW ∘ Op(a) (φ eV⁻¹ v)`.
   rw [Distribution.restrictCLM_apply, Distribution.restrictCLM_apply, Distribution.mapCLM_apply,
-    Distribution.mapCLM_apply, chartComponent_apply,
+    Distribution.mapCLM_apply, chartComponent_apply, coe_algebraMap,
     sectionPseudodifferentialDualCLM_smulLeftDualCLM_chartTestCLM hP hc hcE hcF ha hΘs hρ hΘ1 T
       hχφ (eV.symm v)
       (u := (w.hasCompactSupport.toSchwartzMap w.contDiff).postcompCLM (eV.symm : V' →L[ℂ] V))
@@ -374,18 +379,21 @@ private theorem notMem_characteristicSet_properAdjoint_map
 end ChartSymbol
 
 /-- **The transpose of `ρ T` in a chart, read through the adjoint chart symbol.** Let `c` be a
-chart at `x` over which `E` and `F` are trivial, `ρ` a smooth function with compact support in the
-chart source not vanishing at `x`, and `ξ` a covector at `x` such that neither `ξ` nor `-ξ` is
-characteristic for `P`, read in the chart as `η`. After identifying the model fibres with Euclidean
-spaces `V'` and `W'`, there are a `W'`-valued distribution `U` on `ℝⁿ`, a symbol `b` with values in
-`W' →L[ℂ] V'` whose quantization has kernel supported near the diagonal, and an open neighbourhood
-`B` of `c x` in the chart target such that:
+chart at `x` over which `E` and `F` are trivial, and `ρ` a smooth function with compact support in
+the chart source not vanishing at `x`. Identify the model fibres with Euclidean spaces `V'` and `W'`
+by complex-linear isomorphisms `eV` and `eW`. There are a `W'`-valued distribution `U` on `ℝⁿ`, a
+symbol `b` with values in `W' →L[ℂ] V'` whose quantization has kernel supported near the diagonal,
+and an open neighbourhood `B` of `c x` in the chart target such that:
 
-* neither `(c x, η)` nor `(c x, -η)` is a characteristic point of `b`;
-* over `B`, the real part of every component of `Op(b) U` is a chart component of the transpose of
-  `ρ T`;
-* over the chart target, every chart component of `ρ T` is the real part of a component of `U`. -/
-private theorem exists_chartComponent_eq_re_inner [SigmaCompactSpace M]
+* for every covector `ξ` at `x` which is not characteristic for `P`, read in the chart as `η`, the
+  point `(c x, η)` is not characteristic for `b`;
+* over `B`, the real part `Re ⟪v, Op(b) U⟫` of every component of `Op(b) U` is the chart component
+  of the transpose of `ρ T` along `eV⁻¹ v`;
+* over the chart target, the real part `Re ⟪w, U⟫` of every component of `U` is the chart component
+  of `ρ T` along `eW⁻¹ w`.
+
+The functional `T` is only assumed to be real-linear. -/
+theorem exists_chartComponent_eq_re_inner [SigmaCompactSpace M]
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     {c : OpenPartialHomeomorph M (CoordinateSpace n)}
     (hc : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
@@ -393,29 +401,28 @@ private theorem exists_chartComponent_eq_re_inner [SigmaCompactSpace M]
     {tF : Trivialization W (π W F)} [MemTrivializationAtlas tF] (hcF : c.source ⊆ tF.baseSet)
     {ρ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} (hρc : IsCompact (tsupport ρ))
     (hρ : tsupport ρ ⊆ c.source) {x : M} (hρx : ρ x ≠ 0)
-    (T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℝ)
-    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ}
-    (hPξ : TotalSpace.mk x ξ ∉ sectionClassicalCharacteristicSet m P)
-    (hPξ' : TotalSpace.mk x (-ξ) ∉ sectionClassicalCharacteristicSet m P) :
-    ∃ (R : ℝ) (b : Symbol n (EuclideanSpace ℂ (Fin (Module.finrank ℂ W)))
+    (T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℝ) :
+    ∃ (eV : V ≃L[ℂ] EuclideanSpace ℂ (Fin (Module.finrank ℂ V)))
+      (eW : W ≃L[ℂ] EuclideanSpace ℂ (Fin (Module.finrank ℂ W)))
+      (R : ℝ) (b : Symbol n (EuclideanSpace ℂ (Fin (Module.finrank ℂ W)))
         (EuclideanSpace ℂ (Fin (Module.finrank ℂ V))) m) (hb : b.HasNearDiagonalKernel R)
       (U : 𝓓'((⊤ : Opens (CoordinateSpace n)), EuclideanSpace ℂ (Fin (Module.finrank ℂ W))))
       (B : Opens (CoordinateSpace n)), B ≤ ⟨c.target, c.open_target⟩ ∧ c x ∈ B ∧
-      (c x, (toDual ℝ (CoordinateSpace n)).symm
-        (ξ ∘L mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) c.symm (c x))) ∉
-          b.characteristicSet ∧
-      (c x, -(toDual ℝ (CoordinateSpace n)).symm
-        (ξ ∘L mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) c.symm (c x))) ∉
-          b.characteristicSet ∧
-      (∀ v, ∃ v₀ : V, (Distribution.restrictCLM (Distribution.mapCLM (ofRealCLM ∘L reCLM)
+      (∀ ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ,
+        TotalSpace.mk x ξ ∉ sectionClassicalCharacteristicSet m P →
+        (c x, (toDual ℝ (CoordinateSpace n)).symm
+          (ξ ∘L mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) c.symm (c x))) ∉
+            b.characteristicSet) ∧
+      (∀ v, (Distribution.restrictCLM (Distribution.mapCLM (ofRealCLM ∘L reCLM)
           (Distribution.mapCLM ((innerSL ℂ v).restrictScalars ℝ)
             (Symbol.quantizeDistribution hb U))) : 𝓓'(B, ℂ)) =
         Distribution.restrictCLM (tE.chartComponent c (contMDiffOn_of_mem_maximalAtlas hc) hcE
-          (sectionPseudodifferentialDualCLM P hP (smulLeftDualCLM ρ T)) v₀)) ∧
-      ∀ w : W, ∃ w', (Distribution.restrictCLM (Distribution.mapCLM (ofRealCLM ∘L reCLM)
-          (Distribution.mapCLM ((innerSL ℂ w').restrictScalars ℝ) U)) :
+          (sectionPseudodifferentialDualCLM P hP (smulLeftDualCLM ρ T)) (eV.symm v))) ∧
+      ∀ w, (Distribution.restrictCLM (Distribution.mapCLM (ofRealCLM ∘L reCLM)
+          (Distribution.mapCLM ((innerSL ℂ w).restrictScalars ℝ) U)) :
             𝓓'(⟨c.target, c.open_target⟩, ℂ)) =
-        tF.chartComponent c (contMDiffOn_of_mem_maximalAtlas hc) hcF (smulLeftDualCLM ρ T) w := by
+        tF.chartComponent c (contMDiffOn_of_mem_maximalAtlas hc) hcF (smulLeftDualCLM ρ T)
+          (eW.symm w) := by
   have hxc : x ∈ c.source := hρ (subset_tsupport _ hρx)
   have hcd := contMDiffOn_of_mem_maximalAtlas hc
   -- Cutoffs `Θ = 1` over the support of `ρ`, and `χ = 1` on a neighbourhood `B` of `c x`.
@@ -445,17 +452,11 @@ private theorem exists_chartComponent_eq_re_inner [SigmaCompactSpace M]
   -- `ρ T` as a vector-valued distribution `U` in the chart.
   obtain ⟨U, hU, hUg⟩ := exists_re_inner_eq_and_re_innerPairing_eq eW hcd hcF Θ.contDiff hΘs
     (smulLeftDualCLM ρ T)
-  refine ⟨R + 1, _, hb, U, B, hBt, hyB,
-    notMem_characteristicSet_properAdjoint_map hP hcF ha hxc hΘχ hΦ ha' hPξ,
-    fun h ↦ notMem_characteristicSet_properAdjoint_map hP hcF ha hxc hΘχ hΦ ha' hPξ' <| by
-      rw [← map_neg] at h
-      exact ContinuousLinearMap.neg_comp ξ
-        (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) c.symm (c x)) ▸ h,
-    fun v ↦ ⟨eV.symm v,
-      restrictCLM_re_inner_quantizeDistribution_eq hP hcF ha hΘs hρ hΘ1 T hBt hB1 hΦ ha' hb hUg v⟩,
-    fun w ↦ ⟨eW w, ?_⟩⟩
-  rw [hU, eW.symm_apply_apply, restrictCLM_cutoffCLM_chartComponent_smulLeftDualCLM hcd hcF
-    Θ.contDiff hΘs hΘ1]
+  refine ⟨eV, eW, R + 1, _, hb, U, B, hBt, hyB,
+    fun _ hξ ↦ notMem_characteristicSet_properAdjoint_map hP hcF ha hxc hΘχ hΦ ha' hξ,
+    restrictCLM_re_inner_quantizeDistribution_eq hP hcF ha hΘs hρ hΘ1 T hBt hB1 hΦ ha' hb hUg,
+    fun w ↦ ?_⟩
+  rw [hU, restrictCLM_cutoffCLM_chartComponent_smulLeftDualCLM hcd hcF Θ.contDiff hΘs hΘ1]
 
 /-- **Microlocal elliptic regularity in a chart.** Let `c` be a chart at `x` over which `E` and
 `F` are trivial, and `ρ` a smooth function with compact support in the chart source not vanishing
@@ -478,21 +479,20 @@ private theorem isMicrolocallySmoothAt_smulLeftDualCLM_of_sectionPseudodifferent
   have hxc : x ∈ c.source := hρ (subset_tsupport _ hρx)
   have hcd := contMDiffOn_of_mem_maximalAtlas hc
   have hcs := contMDiffOn_symm_of_mem_maximalAtlas hc
-  obtain ⟨R, b, hb, U, B, hBt, hyB, hbξ, hbξ', hY, hU⟩ :=
-    exists_chartComponent_eq_re_inner hP hc hcE hcF hρc hρ hρx T hPξ hPξ'
+  obtain ⟨eV, eW, R, b, hb, U, B, hBt, hyB, hbc, hY, hU⟩ :=
+    exists_chartComponent_eq_re_inner hP hc hcE hcF hρc hρ hρx T
   -- Microlocal elliptic regularity for the real parts of the components of `U` and of `Op(b) U`,
   -- which are the chart components of `ρ T` and, near `c x`, of its transpose.
   have hreg := Symbol.isMicrolocallySmoothAt_re_inner_of_quantizeDistribution hb U
     ((OpenPartialHomeomorph.toDual_symm_comp_mfderiv_symm_eq_zero_iff c hcd hcs hxc).not.2 hξ)
-    hbξ hbξ' fun v ↦ by
-      obtain ⟨v₀, hv₀⟩ := hY v
-      rw [← Distribution.isMicrolocallySmoothAt_restrictCLM_iff (Ω' := B) le_top hyB, hv₀,
+    (hbc ξ hPξ) (c.toDual_symm_neg_comp_mfderiv_symm ξ ▸ hbc (-ξ) hPξ') fun v ↦ by
+      rw [← Distribution.isMicrolocallySmoothAt_restrictCLM_iff (Ω' := B) le_top hyB, hY v,
         Distribution.isMicrolocallySmoothAt_restrictCLM_iff hBt hyB]
-      exact (isMicrolocallySmoothAt_iff _ hcd hcs hcE hxc ξ).1 h v₀
+      exact (isMicrolocallySmoothAt_iff _ hcd hcs hcE hxc ξ).1 h _
   refine (isMicrolocallySmoothAt_iff _ hcd hcs hcF hxc ξ).2 fun w ↦ ?_
-  obtain ⟨w', hw'⟩ := hU w
-  rw [← hw', Distribution.isMicrolocallySmoothAt_restrictCLM_iff le_top (c.map_source hxc)]
-  exact hreg w'
+  rw [← eW.symm_apply_apply w, ← hU, Distribution.isMicrolocallySmoothAt_restrictCLM_iff le_top
+    (c.map_source hxc)]
+  exact hreg _
 
 /-- **Microlocal Sobolev elliptic regularity in a chart.** Let `c` be a chart at `x` over which
 `E` and `F` are trivial, and `ρ` a smooth function with compact support in the chart source not
@@ -517,41 +517,21 @@ private theorem isMicrolocallySobolevAt_smulLeftDualCLM_of_sectionPseudodifferen
   have hxc : x ∈ c.source := hρ (subset_tsupport _ hρx)
   have hcd := contMDiffOn_of_mem_maximalAtlas hc
   have hcs := contMDiffOn_symm_of_mem_maximalAtlas hc
-  obtain ⟨R, b, hb, U, B, hBt, hyB, hbξ, hbξ', hY, hU⟩ :=
-    exists_chartComponent_eq_re_inner hP hc hcE hcF hρc hρ hρx T hPξ hPξ'
+  obtain ⟨eV, eW, R, b, hb, U, B, hBt, hyB, hbc, hY, hU⟩ :=
+    exists_chartComponent_eq_re_inner hP hc hcE hcF hρc hρ hρx T
   -- Microlocal Sobolev elliptic regularity for the real parts of the components of `U` and of
   -- `Op(b) U`, which are the chart components of `ρ T` and, near `c x`, of its transpose.
   have hreg := Symbol.isMicrolocallySobolevAt_re_inner_of_quantizeDistribution hb U
     ((OpenPartialHomeomorph.toDual_symm_comp_mfderiv_symm_eq_zero_iff c hcd hcs hxc).not.2 hξ)
-    hbξ hbξ' (s := s) fun v ↦ by
-      obtain ⟨v₀, hv₀⟩ := hY v
-      rw [← Distribution.isMicrolocallySobolevAt_restrictCLM_iff (Ω' := B) le_top hyB, hv₀,
+    (hbc ξ hPξ) (c.toDual_symm_neg_comp_mfderiv_symm ξ ▸ hbc (-ξ) hPξ') (s := s)
+    fun v ↦ by
+      rw [← Distribution.isMicrolocallySobolevAt_restrictCLM_iff (Ω' := B) le_top hyB, hY v,
         Distribution.isMicrolocallySobolevAt_restrictCLM_iff hBt hyB]
-      exact (isMicrolocallySobolevAt_iff _ hcd hcs hcE hxc ξ).1 h v₀
+      exact (isMicrolocallySobolevAt_iff _ hcd hcs hcE hxc ξ).1 h _
   refine (isMicrolocallySobolevAt_iff _ hcd hcs hcF hxc ξ).2 fun w ↦ ?_
-  obtain ⟨w', hw'⟩ := hU w
-  rw [← hw', Distribution.isMicrolocallySobolevAt_restrictCLM_iff le_top (c.map_source hxc)]
-  exact hreg w'
-
-omit [FiniteDimensional ℂ W] [∀ x, Module ℂ (F x)] [∀ x, IsScalarTower ℝ ℂ (F x)]
-  [VectorBundle ℂ W F] in
-/-- A smooth function `ρ` with compact support in an open set `O ∋ x`, equal to `1` near `x`: then
-`ρ T` and `T` differ by `(1 - ρ) T`, and `x` lies outside the support of `1 - ρ`. -/
-private theorem exists_smulLeftDualCLM_eq_sub {O : Set M} (hO : IsOpen O) {x : M} (hx : x ∈ O)
-    (T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℝ) :
-    ∃ ρ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯, IsCompact (tsupport ρ) ∧ tsupport ρ ⊆ O ∧
-      ρ x ≠ 0 ∧ x ∉ tsupport ⇑(1 - ρ) ∧ smulLeftDualCLM ρ T = T - smulLeftDualCLM (1 - ρ) T := by
-  obtain ⟨ρ, hρ, hρ1, hρc, hρs, -⟩ :=
-    isCompact_singleton.exists_contMDiff_one_nhds_tsupport_subset 𝓘(ℝ, CoordinateSpace n) hO
-      (singleton_subset_iff.2 hx)
-  rw [nhdsSet_singleton] at hρ1
-  let ρ' : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯ := ⟨ρ, hρ⟩
-  refine ⟨ρ', hρc.isCompact, hρs, by simp [ρ', hρ1.self_of_nhds],
-    notMem_tsupport_iff_eventuallyEq.2 (hρ1.mono fun y hy ↦ ?_), ?_⟩
-  · rw [ContMDiffMap.coe_sub]
-    simp [ρ', hy]
-  · rw [eq_sub_iff_add_eq, ← _root_.add_apply, ← smulLeftDualCLM_add, add_sub_cancel,
-      smulLeftDualCLM_one]
+  rw [← eW.symm_apply_apply w, ← hU, Distribution.isMicrolocallySobolevAt_restrictCLM_iff le_top
+    (c.map_source hxc)]
+  exact hreg _
 
 /-- **Microlocal elliptic regularity for pseudodifferential operators between bundles**
 (Hörmander III, §18.1). Let `P : Γ(E) → Γ(F)` be a classical pseudodifferential operator and `ξ` a
@@ -926,19 +906,56 @@ private theorem isMicrolocallyAt_sectionPseudodifferentialDualCLM_sectionChartQu
       (eW v₀), hP.restrictCLM_iff le_top (hψB hz)]
   exact hS _ _ _ hζ'
 
+/-- **A conjugate-linear functional as a vector-valued distribution in a chart.** Let `T'` be a
+conjugate-linear functional and `U` the reading in the chart of the real part of `ρ T'`, through a
+cutoff `θ` equal to `1` over the support of `ρ`. If `T'` satisfies an invariant notion of microlocal
+regularity `P` at a covector at `x`, then every component of `U`, and not only its real part,
+satisfies `P` at the reading of this covector. -/
+private theorem isMicrolocallyAt_inner_of_re_eq {W' : Type*} [NormedAddCommGroup W']
+    [InnerProductSpace ℂ W'] (eW : W ≃L[ℂ] W') {c : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (hc : ContMDiffOn 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) ∞ c c.source)
+    (hcs : ContMDiffOn 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) ∞ c.symm c.target)
+    {tF : Trivialization W (π W F)} [MemTrivializationAtlas tF] (hcF : c.source ⊆ tF.baseSet)
+    {θ : CoordinateSpace n → ℝ} (hθ : ContDiff ℝ ∞ θ)
+    (hθs : tsupport θ ∩ (⊤ : Opens (CoordinateSpace n)) ⊆ c.target)
+    {ρ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} (hθ1 : ∀ p ∈ tsupport ρ, θ (c p) = 1)
+    {T' : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℂ} (hT' : ∀ s, T' (I • s) = -(I * T' s))
+    {U : 𝓓'((⊤ : Opens (CoordinateSpace n)), W')}
+    (hU : ∀ w, Distribution.mapCLM (ofRealCLM ∘L reCLM)
+        (Distribution.mapCLM ((innerSL ℂ w).restrictScalars ℝ) U) =
+      Distribution.cutoffCLM hθ hθs (tF.chartComponent c hc hcF
+        (smulLeftDualCLM ρ (reCLM.postcompCompactConvergenceCLM _ T')) (eW.symm w)))
+    {P : (Ω : Opens (CoordinateSpace n)) → 𝓓'(Ω, ℂ) → CoordinateSpace n → CoordinateSpace n → Prop}
+    (hP : Distribution.IsInvariantMicrolocalRegularity P) {x : M} (hx : x ∈ c.source)
+    {ζ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (h : IsMicrolocallyAt P T' x ζ) (w : W') :
+    P ⊤ (Distribution.mapCLM ((innerSL ℂ w).restrictScalars ℝ) U) (c x)
+      ((toDual ℝ (CoordinateSpace n)).symm
+        (ζ ∘L mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) c.symm (c x))) := by
+  -- `ρ T'` is conjugate-linear, so its chart components are determined by those of its real part.
+  have hU' := restrictCLM_inner_eq_smulLeftDualCLM_of_re_eq (B := ⟨c.target, c.open_target⟩)
+    (S := U) eW.symm.toLinearMap hc hcF hT' ρ (fun w ↦ by
+      rw [hU w, restrictCLM_cutoffCLM_chartComponent_smulLeftDualCLM hc hcF hθ hθs hθ1,
+        Distribution.restrictCLM_self, LinearEquiv.coe_toLinearMap,
+        ContinuousLinearEquiv.coe_toLinearEquiv]) w
+  rw [← hP.restrictCLM_iff (Ω' := ⟨c.target, c.open_target⟩) le_top (c.map_source hx), hU',
+    hP.restrictCLM_iff le_rfl (c.map_source hx)]
+  exact (isMicrolocallyAt_iff hP _ hc hcs hcF hx ζ).1 (h.smulLeftDualCLM hP ρ) _
+
 /-- **The test operator of a covector.** Let `T` be a real functional on the bundle tests of `F`
 and `ξ` a nonzero covector at `x`. After identifying the model fibre of `F` with a Euclidean space
 `W'`, a `W'`-valued distribution `U` on `ℝⁿ` reads `T` near `x` in a chart, which reads `x` as `y₀`
 and `±ξ` as `±η₀`: whenever `T` satisfies an invariant notion of microlocal regularity `P` at `ξ`
 (respectively `-ξ`), the real parts of the components of `U` satisfy `P` at `(y₀, η₀)`
-(respectively `(y₀, -η₀)`).
+(respectively `(y₀, -η₀)`). If `T` is the real part of a conjugate-linear functional `T'` which
+satisfies `P` at `ξ`, then the components of `U` themselves satisfy `P` at `(y₀, η₀)`.
 
-For every open neighbourhood `U₀` of `y₀` and every open cone `Γ` containing the nonzero multiples
-of `η₀`, there are a classical pseudodifferential operator `Q : Γ(F) → Γ(F)` of order `0`,
-characteristic neither at `ξ` nor at `-ξ`, and a `W'`-valued distribution `S` with
-`WF(S) ⊆ (U₀ × Γ) ∩ WF(U)` and `WF_s(S) ⊆ WF_s(U)` for every `s`, which reads `T ∘ Q`: whenever the
-real parts of the components of `S` satisfy `P` at every nonzero covector, so does `T ∘ Q`. -/
-private theorem exists_testOperator [SigmaCompactSpace M]
+For every open neighbourhood `U₀` of `y₀`, every open cone `Γ` and every closed cone `C` whose
+nonzero elements lie in `Γ`, there are a classical pseudodifferential operator `Q : Γ(F) → Γ(F)` of
+order `0`, not characteristic at `ξ` if `η₀ ∈ C` and not characteristic at `-ξ` if `-η₀ ∈ C`, and a
+`W'`-valued distribution `S` with `WF(S) ⊆ (U₀ × Γ) ∩ WF(U)` and `WF_s(S) ⊆ WF_s(U)` for every
+`s`, which reads `T ∘ Q`: whenever the real parts of the components of `S` satisfy `P` at every
+nonzero covector, so does `T ∘ Q`. -/
+theorem exists_sectionPseudodifferentialDualCLM_forall_isMicrolocallyAt [SigmaCompactSpace M]
     (T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℝ) {x : M}
     {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) :
     ∃ (y₀ η₀ : CoordinateSpace n)
@@ -949,15 +966,18 @@ private theorem exists_testOperator [SigmaCompactSpace M]
         (IsMicrolocallyAt P T x ξ → P ⊤ (Distribution.mapCLM (ofRealCLM ∘L reCLM)
           (Distribution.mapCLM ((innerSL ℂ w).restrictScalars ℝ) U)) y₀ η₀) ∧
         (IsMicrolocallyAt P T x (-ξ) → P ⊤ (Distribution.mapCLM (ofRealCLM ∘L reCLM)
-          (Distribution.mapCLM ((innerSL ℂ w).restrictScalars ℝ) U)) y₀ (-η₀))) ∧
-      ∀ U₀ Γ : Set (CoordinateSpace n), IsOpen U₀ → y₀ ∈ U₀ → IsOpen Γ →
-        (∀ t : ℝ, 0 < t → ∀ η ∈ Γ, t • η ∈ Γ) →
-        (∀ η ∈ ((ℝ ∙ η₀ : Submodule ℝ (CoordinateSpace n)) : Set (CoordinateSpace n)), η ≠ 0 →
-          η ∈ Γ) →
+          (Distribution.mapCLM ((innerSL ℂ w).restrictScalars ℝ) U)) y₀ (-η₀)) ∧
+        ∀ T' : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℂ,
+          (∀ s, T' (I • s) = -(I * T' s)) → reCLM.postcompCompactConvergenceCLM _ T' = T →
+          IsMicrolocallyAt P T' x ξ →
+            P ⊤ (Distribution.mapCLM ((innerSL ℂ w).restrictScalars ℝ) U) y₀ η₀) ∧
+      ∀ U₀ Γ C : Set (CoordinateSpace n), IsOpen U₀ → y₀ ∈ U₀ → IsOpen Γ →
+        (∀ t : ℝ, 0 < t → ∀ η ∈ Γ, t • η ∈ Γ) → IsClosed C →
+        (∀ t : ℝ, 0 < t → ∀ η ∈ C, t • η ∈ C) → (∀ η ∈ C, η ≠ 0 → η ∈ Γ) →
         ∃ (Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
           (hQ : Q ∈ sectionClassicalPseudodifferentialOperators 0),
-          TotalSpace.mk x ξ ∉ sectionClassicalCharacteristicSet 0 Q ∧
-          TotalSpace.mk x (-ξ) ∉ sectionClassicalCharacteristicSet 0 Q ∧
+          (η₀ ∈ C → TotalSpace.mk x ξ ∉ sectionClassicalCharacteristicSet 0 Q) ∧
+          (-η₀ ∈ C → TotalSpace.mk x (-ξ) ∉ sectionClassicalCharacteristicSet 0 Q) ∧
           ∃ S : 𝓓'((⊤ : Opens (CoordinateSpace n)), EuclideanSpace ℂ (Fin (Module.finrank ℂ W))),
             S.vectorWaveFrontSet ⊆ (U₀ ×ˢ Γ) ∩ U.vectorWaveFrontSet ∧
             (∀ s, S.vectorSobolevWaveFrontSet s ⊆ U.vectorSobolevWaveFrontSet s) ∧
@@ -1004,13 +1024,14 @@ private theorem exists_testOperator [SigmaCompactSpace M]
     rw [hU]
     exact IsMicrolocallyAt.cutoffCLM_chartComponent hP hcd hcs hcF Θ.contDiff hΘs _ hxc
       EventuallyEq.rfl (hζ.smulLeftDualCLM hP ρ)
-  refine ⟨c x, η₀, U, hη₀, fun P hP w ↦ ⟨fun h ↦ hUP P hP h w, fun h ↦ ?_⟩,
-    fun U₀ Γ hU₀ hxU₀ hΓ hΓc hFΓ ↦ ?_⟩
+  refine ⟨c x, η₀, U, hη₀, fun P hP w ↦ ⟨fun h ↦ hUP P hP h w, fun h ↦ ?_, fun T' hT' hre h ↦
+    isMicrolocallyAt_inner_of_re_eq eW hcd hcs hcF Θ.contDiff hΘs hΘ1 hT' (hre ▸ hU) hP hxc h w⟩,
+    fun U₀ Γ C hU₀ hxU₀ hΓ hΓc hC hCc hCΓ ↦ ?_⟩
   · convert hUP P hP h w using 2
     rw [← map_neg]
     congr 1
   -- Step 3. A radius `r` with the ball of radius `4 r` about `c x` in the chart target over `O`,
-  -- and a properly supported test symbol `cE` of order `0`, the identity over `(c x, ±η₀)` and
+  -- and a properly supported test symbol `cE` of order `0`, the identity over `{c x} × C` and
   -- with `WF(Op(cE) S) ⊆ U₀ × Γ` for every `S`. Its adjoint read back in `W` is `a₀`, whose kernel
   -- is supported within distance `r` of the diagonal.
   have hO : IsOpen (c.target ∩ c.symm ⁻¹' O) :=
@@ -1021,8 +1042,7 @@ private theorem exists_testOperator [SigmaCompactSpace M]
   obtain ⟨cE, hcE, hcE1, hcET⟩ :=
     Symbol.exists_principal_eq_id_and_vectorWaveFrontSet_quantizeDistribution_subset
       (V := EuclideanSpace ℂ (Fin (Module.finrank ℂ W))) isCompact_singleton hU₀
-      (singleton_subset_iff.2 hxU₀) (Submodule.isClosed_of_finiteDimensional _)
-      (fun t _ η hη ↦ Submodule.smul_mem _ t hη) hΓ hΓc hFΓ (half_pos hr)
+      (singleton_subset_iff.2 hxU₀) hC hCc hΓ hΓc hCΓ (half_pos hr)
   let Ψ := (eW.symm.arrowCongr eW.symm).toContinuousLinearMap.restrictScalars ℝ
   have hΨ (A : EuclideanSpace ℂ (Fin (Module.finrank ℂ W)) →L[ℂ]
       EuclideanSpace ℂ (Fin (Module.finrank ℂ W))) :
@@ -1064,16 +1084,15 @@ private theorem exists_testOperator [SigmaCompactSpace M]
     exists_hasNearDiagonalKernel_of_quantizeSchwartzValue_eq_apply_chartCutoffSection hc tF hcF tF
       ha
   -- Step 5. `Q` is not characteristic at the covectors at `x` reading in the chart as points of the
-  -- line `ℝ η₀`, where the principal symbol of `a₀`, the adjoint of that of `cE`, is the identity.
+  -- cone `C`, where the principal symbol of `a₀`, the adjoint of that of `cE`, is the identity.
   have hΘφ₁ (y : CoordinateSpace n) (hy : y ∈ tsupport φ₁) : Θ y = 1 := by
     have h1 := hΘ1 (c.symm y) (subset_tsupport _ (show ρ (c.symm y) ≠ 0 by
       rw [hρO _ (hδO (hφ₁δ hy)).2]; exact one_ne_zero))
     rwa [c.right_inv (hδO (hφ₁δ hy)).1] at h1
   have hχψ₁ (y : CoordinateSpace n) (hy : y ∈ tsupport ψ₁) : χ y = 1 :=
     hB1 y ⟨hψB₀ hy, ψ₁.tsupport_subset hy⟩
-  have hQη (η : CoordinateSpace n) (hη : η ∈ ((ℝ ∙ η₀ : Submodule ℝ (CoordinateSpace n)) :
-      Set (CoordinateSpace n))) : TotalSpace.mk x ((innerSL ℝ η).comp
-        (mvfderiv 𝓘(ℝ, CoordinateSpace n) c x)) ∉ sectionClassicalCharacteristicSet 0 Q := by
+  have hQη (η : CoordinateSpace n) (hη : η ∈ C) : TotalSpace.mk x ((innerSL ℝ η).comp
+      (mvfderiv 𝓘(ℝ, CoordinateSpace n) c x)) ∉ sectionClassicalCharacteristicSet 0 Q := by
     refine mk_notMem_sectionClassicalCharacteristicSet_sectionChartQuantization hc hcF hφ₁F hψ₁F
       hQ ha hΘφ₁ hχψ₁ hr ha₀ hxc
       (fun y hy ↦ hφ₁1.self_of_nhdsSet y (Metric.ball_subset_closedBall hy))
@@ -1082,12 +1101,12 @@ private theorem exists_testOperator [SigmaCompactSpace M]
       ClassicalSymbol.principal_properAdjoint, HomogeneousSymbol.coefficient_adjoint,
       hcE1 (c x) rfl η hη hη0]
     simp
-  -- Step 6. The reading `η₀` of `ξ` reads back as `ξ`, so `Q` is characteristic neither at `ξ`
-  -- nor at `-ξ`.
+  -- Step 6. The reading `η₀` of `ξ` reads back as `ξ`, and `-η₀` as `-ξ`, so `Q` is not
+  -- characteristic at those of `±ξ` whose reading lies in `C`.
   have hξη : (innerSL ℝ η₀).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) c x) = ξ :=
     c.toDual_toDual_symm_comp_mfderiv_symm_comp_mfderiv hcd hcs hxc ξ
-  have hQξ' : TotalSpace.mk x (-ξ) ∉ sectionClassicalCharacteristicSet 0 Q := by
-    have h := hQη (-η₀) (Submodule.neg_mem _ (Submodule.mem_span_singleton_self η₀))
+  have hQξ' (h : -η₀ ∈ C) : TotalSpace.mk x (-ξ) ∉ sectionClassicalCharacteristicSet 0 Q := by
+    have h := hQη (-η₀) h
     rwa [map_neg, ContinuousLinearMap.neg_comp, hξη] at h
   -- Step 7. The adjoint `b` of `a` read in `W'` quantizes `U` to `S = ψ₁ Op(cE) (φ₁ U)`, whose
   -- singularities lie in `U₀ × Γ` and among those of `U`.
@@ -1105,7 +1124,7 @@ private theorem exists_testOperator [SigmaCompactSpace M]
     simp only [ClassicalSymbol.toSymbol_properAdjoint] at htest ⊢
     exact Symbol.quantizeDistribution_properAdjoint_eq_smulLeftCLM ha' (lt_add_one R) hcE
       (half_lt_self hr) φ₁.contDiff ψ₁.contDiff htest U
-  refine ⟨Q, hQ, hξη ▸ hQη η₀ (Submodule.mem_span_singleton_self η₀), hQξ',
+  refine ⟨Q, hQ, fun h ↦ hξη ▸ hQη η₀ h, hQξ',
     Symbol.quantizeDistribution hb U, fun p hp ↦ ?_, fun s p hp ↦ ?_, fun P hP hSP y ζ hζ ↦ ?_⟩
   · rw [hS] at hp
     have hp' := (Distribution.vectorWaveFrontSet_smulLeftCLM_subset _ ψ₁.contDiff hp).1
@@ -1155,12 +1174,13 @@ theorem exists_sectionPseudodifferentialDualCLM_of_notMem_waveFrontSet
   rcases eq_or_ne ξ 0 with rfl | hξ
   · refine ⟨0, zero_mem _, fun h ↦ (mem_sectionClassicalCharacteristicSet_iff.1 h).1 rfl,
       fun h ↦ (mem_sectionClassicalCharacteristicSet_iff.1 h).1 neg_zero, ?_⟩
-    convert waveFrontSet_zero (I := 𝓘(ℝ, CoordinateSpace n)) (F := W) (V := F)
+    convert waveFrontSet_zero (I := 𝓘(ℝ, CoordinateSpace n)) (F := W) (V := F) (𝕜 := ℝ)
     ext
     simp [sectionPseudodifferentialDualCLM_apply]
   have hP := Distribution.isInvariantMicrolocalRegularity_isMicrolocallySmoothAt
     (E := CoordinateSpace n)
-  obtain ⟨y₀, η₀, U, hη₀, hUP, hQ⟩ := exists_testOperator T hξ
+  obtain ⟨y₀, η₀, U, hη₀, hUP, hQ⟩ :=
+    exists_sectionPseudodifferentialDualCLM_forall_isMicrolocallyAt T hξ
   -- `T` is smooth at `±ξ`, so `U` is smooth at `(y₀, ±η₀)`, and on a region `U₀ × Γ`.
   have hsm (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ)
       (hζ : TotalSpace.mk x ζ ∉ waveFrontSet 𝓘(ℝ, CoordinateSpace n) T) (hζ0 : ζ ≠ 0) :
@@ -1171,11 +1191,14 @@ theorem exists_sectionPseudodifferentialDualCLM_of_notMem_waveFrontSet
       (Distribution.notMem_vectorWaveFrontSet_of_forall_re_inner fun w ↦
         (hUP _ hP w).1 (isMicrolocallySmoothAt_def.1 (hsm ξ hT hξ)))
       (Distribution.notMem_vectorWaveFrontSet_of_forall_re_inner fun w ↦
-        (hUP _ hP w).2 (isMicrolocallySmoothAt_def.1
+        (hUP _ hP w).2.1 (isMicrolocallySmoothAt_def.1
           (hsm (-ξ) (mk_neg_mem_waveFrontSet_iff.not.2 hT) (neg_ne_zero.2 hξ))))
   -- The test operator `Q`, read through `S`, which is smooth as its singularities would lie in
   -- `U₀ × Γ` among those of `U`.
-  obtain ⟨Q, hQ, hQξ, hQξ', S, hSWF, -, hSP⟩ := hQ U₀ Γ hU₀ hy₀ hΓ hΓc hηΓ
+  obtain ⟨Q, hQ, hQξ, hQξ', S, hSWF, -, hSP⟩ := hQ U₀ Γ (ℝ ∙ η₀ : Submodule ℝ _) hU₀ hy₀ hΓ hΓc
+    (Submodule.isClosed_of_finiteDimensional _) (fun t _ η hη ↦ Submodule.smul_mem _ t hη) hηΓ
+  replace hQξ := hQξ (Submodule.mem_span_singleton_self η₀)
+  replace hQξ' := hQξ' (Submodule.neg_mem _ (Submodule.mem_span_singleton_self η₀))
   have hS : S.vectorWaveFrontSet = ∅ := eq_empty_iff_forall_notMem.2 fun p hp ↦
     hU₀Γ p.1 (hSWF hp).1.1 p.2 (hSWF hp).1.2 (hSWF hp).2
   refine ⟨Q, hQ, hQξ, hQξ', eq_empty_iff_forall_notMem.2 fun ⟨y, ζ⟩ hp ↦
@@ -1223,12 +1246,13 @@ private theorem exists_sectionPseudodifferentialDualCLM_zero_of_notMem_sobolevWa
   rcases eq_or_ne ξ 0 with rfl | hξ
   · refine ⟨0, zero_mem _, fun h ↦ (mem_sectionClassicalCharacteristicSet_iff.1 h).1 rfl,
       fun h ↦ (mem_sectionClassicalCharacteristicSet_iff.1 h).1 neg_zero, ?_⟩
-    convert sobolevWaveFrontSet_zero (I := 𝓘(ℝ, CoordinateSpace n)) (F := W) (V := F) s
+    convert sobolevWaveFrontSet_zero (I := 𝓘(ℝ, CoordinateSpace n)) (F := W) (V := F) (𝕜 := ℝ) s
     ext
     simp [sectionPseudodifferentialDualCLM_apply]
   have hP := Distribution.isInvariantMicrolocalRegularity_isMicrolocallySobolevAt
     (E := CoordinateSpace n) s
-  obtain ⟨y₀, η₀, U, hη₀, hUP, hQ⟩ := exists_testOperator T hξ
+  obtain ⟨y₀, η₀, U, hη₀, hUP, hQ⟩ :=
+    exists_sectionPseudodifferentialDualCLM_forall_isMicrolocallyAt T hξ
   -- `T` is microlocally `H^s` at `±ξ`, so `U` is microlocally `H^s` at `(y₀, ±η₀)`, and on a region
   -- `U₀ × Γ`.
   have hsob (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ)
@@ -1240,11 +1264,14 @@ private theorem exists_sectionPseudodifferentialDualCLM_zero_of_notMem_sobolevWa
       (Distribution.notMem_vectorSobolevWaveFrontSet_of_forall_re_inner fun w ↦
         (hUP _ hP w).1 (isMicrolocallySobolevAt_def.1 (hsob ξ hT hξ)))
       (Distribution.notMem_vectorSobolevWaveFrontSet_of_forall_re_inner fun w ↦
-        (hUP _ hP w).2 (isMicrolocallySobolevAt_def.1
+        (hUP _ hP w).2.1 (isMicrolocallySobolevAt_def.1
           (hsob (-ξ) (mk_neg_mem_sobolevWaveFrontSet_iff.not.2 hT) (neg_ne_zero.2 hξ))))
   -- The test operator `Q`, read through `S`, which is microlocally `H^s` everywhere: its `H^s`
   -- singularities would be singularities in `U₀ × Γ` and `H^s` singularities of `U`.
-  obtain ⟨Q, hQ, hQξ, hQξ', S, hSWF, hSWFs, hSP⟩ := hQ U₀ Γ hU₀ hy₀ hΓ hΓc hηΓ
+  obtain ⟨Q, hQ, hQξ, hQξ', S, hSWF, hSWFs, hSP⟩ := hQ U₀ Γ (ℝ ∙ η₀ : Submodule ℝ _) hU₀ hy₀ hΓ
+    hΓc (Submodule.isClosed_of_finiteDimensional _) (fun t _ η hη ↦ Submodule.smul_mem _ t hη) hηΓ
+  replace hQξ := hQξ (Submodule.mem_span_singleton_self η₀)
+  replace hQξ' := hQξ' (Submodule.neg_mem _ (Submodule.mem_span_singleton_self η₀))
   have hS : S.vectorSobolevWaveFrontSet s = ∅ := eq_empty_iff_forall_notMem.2 fun p hp ↦ by
     have hp' := (hSWF (Distribution.vectorSobolevWaveFrontSet_subset_vectorWaveFrontSet s S hp)).1
     exact hU₀Γ p.1 hp'.1 p.2 hp'.2 (hSWFs s hp)
@@ -1253,6 +1280,33 @@ private theorem exists_sectionPseudodifferentialDualCLM_zero_of_notMem_sobolevWa
       (fun v z η hη ↦ ?_) y ζ (mem_sobolevWaveFrontSet_iff.1 hp).1))⟩
   exact Distribution.isMicrolocallySobolevAt_re_inner_of_notMem_vectorSobolevWaveFrontSet trivial
     hη (hS ▸ notMem_empty _) (hS ▸ notMem_empty _) v
+
+/-- **Changing the order of a test operator.** If the transpose of `T` by an operator `Q₀` of order
+`m₀` is microlocally `H^{s - m₀}` at every covector, then for every real `m` some operator `Q` of
+order `m` with the characteristic set of `Q₀` has transpose `T ∘ Q` microlocally `H^{s - m}` at
+every covector: `Q = Q₀ ∘ Λ` for an elliptic `Λ` of order `m - m₀`. -/
+theorem exists_sobolevWaveFrontSet_sectionPseudodifferentialDualCLM_eq_empty
+    [SigmaCompactSpace M] {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ]
+    [IsScalarTower ℝ 𝕜 ℂ] {T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] 𝕜} {s m₀ : ℝ}
+    {Q₀ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hQ₀ : Q₀ ∈ sectionClassicalPseudodifferentialOperators m₀)
+    (hWF : sobolevWaveFrontSet 𝓘(ℝ, CoordinateSpace n) (s - m₀)
+      (sectionPseudodifferentialDualCLM Q₀ hQ₀ T) = ∅) (m : ℝ) :
+    ∃ (Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
+      (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m),
+      sectionClassicalCharacteristicSet m Q = sectionClassicalCharacteristicSet m₀ Q₀ ∧
+      sobolevWaveFrontSet 𝓘(ℝ, CoordinateSpace n) (s - m)
+        (sectionPseudodifferentialDualCLM Q hQ T) = ∅ := by
+  obtain ⟨k, rfl⟩ : ∃ k, m = m₀ + k := ⟨m - m₀, by ring⟩
+  obtain ⟨Λ, hΛ, hΛe⟩ :=
+    exists_mem_sectionClassicalPseudodifferentialOperators_isSectionClassicalElliptic
+      (n := n) (V := W) (E := F) k
+  refine ⟨Q₀ ∘ₗ Λ, comp_mem_sectionClassicalPseudodifferentialOperators hQ₀ hΛ,
+    sectionClassicalCharacteristicSet_comp_of_isSectionClassicalElliptic_right hQ₀ hΛ hΛe, ?_⟩
+  -- The transpose by `Λ` costs `k` orders of microlocal regularity.
+  rw [sectionPseudodifferentialDualCLM_comp hQ₀ hΛ, ContinuousLinearMap.comp_apply, ← sub_sub]
+  exact subset_empty_iff.1
+    (hWF ▸ sobolevWaveFrontSet_sectionPseudodifferentialDualCLM_subset hΛ (s - m₀) _)
 
 /-- **Elliptic test operators of order `m` detect `H^s` regular covectors of functionals on bundle
 tests.** Let `T` be a real functional on the bundle tests of `F`, for instance a distributional
@@ -1270,27 +1324,12 @@ theorem exists_sectionPseudodifferentialDualCLM_of_notMem_sobolevWaveFrontSet
       TotalSpace.mk x (-ξ) ∉ sectionClassicalCharacteristicSet m Q ∧
       sobolevWaveFrontSet 𝓘(ℝ, CoordinateSpace n) (s - m)
         (sectionPseudodifferentialDualCLM Q hQ T) = ∅ := by
-  -- `Q = Q₀ ∘ Λ` for the test operator `Q₀` of order `0` and an elliptic `Λ` of order `m`, which
-  -- keeps the characteristic set of `Q₀` and costs `m` orders of microlocal regularity.
   obtain ⟨Q₀, hQ₀, hQ₀ξ, hQ₀ξ', hWF⟩ :=
     exists_sectionPseudodifferentialDualCLM_zero_of_notMem_sobolevWaveFrontSet hT
-  obtain ⟨Λ, hΛ, hΛe⟩ :=
-    exists_mem_sectionClassicalPseudodifferentialOperators_isSectionClassicalElliptic
-      (n := n) (V := W) (E := F) m
-  suffices h : ∃ (Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ]
-      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
-      (hQ : Q ∈ sectionClassicalPseudodifferentialOperators (0 + m)),
-      TotalSpace.mk x ξ ∉ sectionClassicalCharacteristicSet (0 + m) Q ∧
-      TotalSpace.mk x (-ξ) ∉ sectionClassicalCharacteristicSet (0 + m) Q ∧
-      sobolevWaveFrontSet 𝓘(ℝ, CoordinateSpace n) (s - m)
-        (sectionPseudodifferentialDualCLM Q hQ T) = ∅ by
-    rwa [zero_add] at h
-  refine ⟨Q₀ ∘ₗ Λ, comp_mem_sectionClassicalPseudodifferentialOperators hQ₀ hΛ, ?_, ?_, ?_⟩
-  · rwa [sectionClassicalCharacteristicSet_comp_of_isSectionClassicalElliptic_right hQ₀ hΛ hΛe]
-  · rwa [sectionClassicalCharacteristicSet_comp_of_isSectionClassicalElliptic_right hQ₀ hΛ hΛe]
-  · rw [sectionPseudodifferentialDualCLM_comp hQ₀ hΛ, ContinuousLinearMap.comp_apply]
-    exact subset_empty_iff.1
-      (hWF ▸ sobolevWaveFrontSet_sectionPseudodifferentialDualCLM_subset hΛ s _)
+  obtain ⟨Q, hQ, hC, hQWF⟩ :=
+    exists_sobolevWaveFrontSet_sectionPseudodifferentialDualCLM_eq_empty (s := s) hQ₀
+      (by rwa [sub_zero]) m
+  exact ⟨Q, hQ, hC ▸ hQ₀ξ, hC ▸ hQ₀ξ', hQWF⟩
 
 /-- **The `H^s` wave front set of a functional on bundle tests by elliptic test operators.** For
 every real `m`, a covector `ξ` at `x` lies outside the `H^s` wave front set of a real functional `T`

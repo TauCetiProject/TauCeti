@@ -42,7 +42,8 @@ factor.
   under diffeomorphisms of the target is `Diffeomorph.isInjectivePoint_diffeomorph_comp_iff`.
 
 * **Nonconstancy.** A somewhere injective map from a Riemann surface takes two distinct values
-  (`TauCeti.IsSomewhereInjective.exists_apply_ne`), since the injective point is not isolated.
+  (`TauCeti.IsSomewhereInjective.exists_apply_ne`), since the injective point is not isolated. In
+  particular a constant map is not somewhere injective (`TauCeti.not_isSomewhereInjective_const`).
 
 The converse, that a nonconstant closed pseudoholomorphic curve which factors only through covers
 of degree one has an injective point, rests on the factorization of every such curve through a
@@ -138,6 +139,13 @@ theorem IsSomewhereInjective.exists_apply_ne {S : Type*} [TopologicalSpace S] [C
   have := ChartedSpace.perfectSpace (H := ℂ) (X := S)
   obtain ⟨z', hz'⟩ := Filter.nonempty_of_mem (self_mem_nhdsWithin : {z}ᶜ ∈ nhdsWithin z {z}ᶜ)
   exact ⟨z', z, hz.apply_ne hz'⟩
+
+/-- **A constant map is not somewhere injective**: every point of a Riemann surface shares its
+image with the nearby points. -/
+theorem not_isSomewhereInjective_const {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S]
+    (y : N) : ¬IsSomewhereInjective 𝓘(ℝ, ℂ) I (fun _ : S ↦ y) := fun h ↦ by
+  obtain ⟨-, -, hne⟩ := h.exists_apply_ne
+  exact hne rfl
 
 end TauCeti
 

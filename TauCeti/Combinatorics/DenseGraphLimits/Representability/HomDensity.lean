@@ -9,6 +9,8 @@ public import TauCeti.Combinatorics.DenseGraphLimits.Representability.Connection
 public import TauCeti.Combinatorics.DenseGraphLimits.HomDensity.Structural
 import Mathlib.Data.Finset.Sym
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
+import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Constructions.Pi.Sum
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Integral.PosSemidef
 
@@ -228,21 +230,17 @@ private def glueCoord (A B : LabeledGraph k) :
   (MeasurableEquiv.sumPiEquivProdPi fun _ => Ω).symm.trans
     (MeasurableEquiv.arrowCongr' (A.glueEquiv B) (MeasurableEquiv.refl Ω))
 
--- `glueCoord` is a composite of two measurable equivalences whose underlying maps are, by
--- definition, `Sum.elim` (as `Sum.rec`) and precomposition with `(glueEquiv A B).symm`; Mathlib
--- states no application lemma for their composite, so it is read off definitionally here.
-private theorem glueCoord_apply (A B : LabeledGraph k)
-    (p : (Fin k → Ω) × (A.Unlabeled ⊕ B.Unlabeled → Ω)) :
-    glueCoord A B p = Sum.elim p.1 p.2 ∘ (A.glueEquiv B).symm := (rfl)
+private theorem coe_glueCoord (A B : LabeledGraph k) :
+    ⇑(glueCoord (Ω := Ω) A B) = fun p => Sum.elim p.1 p.2 ∘ (A.glueEquiv B).symm := by
+  rw [glueCoord, MeasurableEquiv.coe_sumPiEquivProdPi_symm_trans_arrowCongr']
 
 omit [IsProbabilityMeasure μ] in
 private theorem measurePreserving_glueCoord [SigmaFinite μ] (A B : LabeledGraph k) :
     MeasurePreserving (glueCoord A B)
       ((Measure.pi fun _ : Fin k => μ).prod (Measure.pi fun _ : A.Unlabeled ⊕ B.Unlabeled => μ))
-      (Measure.pi fun _ : Fin (A.glue B).n => μ) :=
-  (measurePreserving_arrowCongr' (fun _ => μ) (fun _ => μ) (A.glueEquiv B)
-      (MeasurableEquiv.refl Ω) fun _ => MeasurePreserving.id μ).comp
-    (measurePreserving_sumPiEquivProdPi_symm fun _ => μ)
+      (Measure.pi fun _ : Fin (A.glue B).n => μ) := by
+  rw [coe_glueCoord]
+  exact measurePreserving_sumElim_comp_symm (fun _ => μ) (A.glueEquiv B)
 
 /-- With the labels held at `x`, integrating out the unlabeled vertices of a gluing gives the
 labeled edge product times the two outer densities. -/
@@ -252,7 +250,7 @@ private theorem integral_prod_edgeFactor_glueCoord (A B : LabeledGraph k)
         ∂(Measure.pi fun _ => μ) =
       (∏ e ∈ labelEdges A ∪ labelEdges B, edgeFactor W x e) *
         (outerDensity W A x * outerDensity W B x) := by
-  simp_rw [glueCoord_apply, prod_edgeFactor_glue, comp_glue_label, comp_glueInl, comp_glueInr]
+  simp_rw [coe_glueCoord, prod_edgeFactor_glue, comp_glue_label, comp_glueInl, comp_glueInr]
   rw [integral_const_mul, outerDensity, outerDensity,
     ← integral_pi_sum_mul (fun _ : A.Unlabeled ⊕ B.Unlabeled => μ)]
   simp only [Function.comp_def]

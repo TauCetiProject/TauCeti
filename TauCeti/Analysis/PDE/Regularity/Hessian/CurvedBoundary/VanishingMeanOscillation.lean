@@ -10,11 +10,13 @@ public import TauCeti.Analysis.InnerProductSpace.Graph.Patch
 public import TauCeti.Analysis.PDE.Regularity.Hessian.HalfSpace.VanishingMeanOscillation
 import TauCeti.Analysis.Calculus.GraphFlattening.Volume
 import TauCeti.Analysis.PDE.Ellipticity.OperatorNorm
+import TauCeti.Analysis.PDE.Ellipticity.VanishingMeanOscillation
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.RellichKondrachov
 import TauCeti.Analysis.Sobolev.Wkp.Compactness
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
+import TauCeti.Analysis.Normed.Module.Ball
 
 /-!
 # The Calderón–Zygmund estimate up to a `C^{1,1}` boundary for VMO coefficients
@@ -57,7 +59,7 @@ boundary point the region `{z | γ z < ⟪z, ν⟫}` above the graph of a functi
   estimate near a point of such a boundary graph, in the chart `z ↦ z + γ z ν`;
 * `TauCeti.PDE.exists_norm_iteratedGradient_le_of_memVMO_of_lipschitzWith_fderiv_graph`: the
   global estimate `‖D²u‖_{Lᵖ(Ω)} ≤ C (‖f‖ + ‖∇u‖ + ‖u‖)` for `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`,
-  for `A` elliptic on a neighbourhood of `closure Ω`;
+  for `A` bounded and elliptic almost everywhere on `Ω`;
 * `TauCeti.PDE.exists_norm_le_of_memVMO_of_lipschitzWith_fderiv_graph`: the a priori estimate
   `‖u‖_{W^{2,p}(Ω)} ≤ C (‖f‖ + ‖u‖)` of Gilbarg–Trudinger's Theorem 9.14, by Ehrling's inequality
   on the Lipschitz domain `Ω`.
@@ -71,6 +73,15 @@ for all `A` with `η_A(r₀) ≤ δ` and all lower-order coefficients with given
 `TauCeti.PDE.exists_norm_le_of_vmoModulus_le_of_lipschitzWith_fderiv_graph`; the forms for a single
 field of vanishing mean oscillation follow by choosing `r₀` with `η_A(r₀) ≤ δ`. This is how the
 constants of Chiarenza–Frasca–Longo depend on the coefficients.
+
+The `_of_le_mul` forms state these with `δ` and `C` depending on `λ` and `Λ` only through a bound
+`ratio` for `Λ / λ`, uniformly over `λ > 0`: `A` is elliptic with constant `λ` and bounded by
+`ratio * λ`, `η_A(r₀) ≤ λ δ`, the lower-order bounds are multiples of `λ`, and `‖f‖` is replaced by
+`‖f‖ / λ`; among them
+`TauCeti.PDE.exists_norm_le_of_vmoModulus_le_of_lipschitzWith_fderiv_graph_of_le_mul`, giving
+`‖u‖_{W^{2,p}(Ω)} ≤ C (‖f‖ / λ + ‖u‖)`. They follow by dividing the equation by `λ`
+(`TauCeti.PDE.inv_smul_coefficients_of_le_mul`). The factor `1 / λ` cannot be dropped: for
+`A = λ I`, `b = 0` and `c = 0` the solutions of `λ Δu = f` are those of `Δu = f / λ`.
 
 ## The argument
 
@@ -100,6 +111,11 @@ continuous coefficients.
   pieces (`MeasureTheory.lpNorm_restrict_le_sum_of_subset_biUnion`). Ehrling's inequality then
   absorbs the lower-order terms
   (`TauCeti.Wkp.exists_norm_le_of_norm_iteratedGradient_succ_le_add_of_isCompactOperator`).
+* **Coefficients elliptic only on `Ω`.** The local estimates at a boundary point use `A` on a whole
+  ball about it. For the global estimates `A` is first replaced by a coefficient that is elliptic
+  and bounded everywhere, equals `A` almost everywhere on `Ω`, so that the equation is unchanged,
+  and has VMO modulus at most a dimensional constant times that of `A`
+  (`TauCeti.PDE.exists_forall_elliptic_ae_eq_and_vmoModulus_le`).
 
 ## References
 
@@ -247,8 +263,10 @@ private theorem exists_lpNorm_iteratedGradient_le_of_pullback {p : ℝ≥0∞} [
       simp only [hBdef, hC₁def, hL₁def]
       push_cast
       ring
-  exact hC₀ hA'li (fun x hx => nondivPullbackPrincipal_mem_ellipticCLMSet hΦ hΨ hΨΦ hΦΨ hx hlam
-    (hAΛ _) (hell _ (hΦ.mapsTo hx))) hη' hb' hbβ' hc' hcγ'
+  exact hC₀ hA'li (ae_restrict_of_forall_mem
+    ((H ⊓ U').isOpen.measurableSet.inter U'.isOpen.measurableSet) fun x hx =>
+      nondivPullbackPrincipal_mem_ellipticCLMSet hΦ hΨ hΨΦ hΦΨ hx.2 hlam (hAΛ _)
+        (hell _ (hΦ.mapsTo hx.2))) hη' hb' hbβ' hc' hcγ'
 
 /-- **The Calderón–Zygmund estimate near a boundary portion straightened by a `C^{1,1}` chart,
 uniformly in the VMO modulus.** Let `1 < p < ∞`, let `H = {x | t₀ < ⟪x, ν⟫}` with `ν ≠ 0` be a
@@ -498,17 +516,16 @@ hypotheses of
 `TauCeti.PDE.exists_norm_iteratedGradient_le_of_vmoModulus_le_of_lipschitzWith_fderiv_graph`,
 every point `x` of the closure of `Ω` has a neighbourhood `V` with a threshold `δ > 0` and, for
 every radius `r₀ > 0`, a constant `C` such that the `W^{2,p}` estimate holds on `Ω ∩ V` for
-solutions in `W^{1,p}_0(Ω)`, for all coefficients `A` with `η_A(r₀) ≤ δ`: by the interior estimate
-at points of `Ω`, by flattening the boundary at points of `∂Ω`. -/
+solutions in `W^{1,p}_0(Ω)`, for all coefficients `A` bounded by `Λ` and elliptic with constant `λ`
+on all of `ℝ^{n+1}` with `η_A(r₀) ≤ δ`: by the interior estimate at points of `Ω`, by flattening
+the boundary at points of `∂Ω`. -/
 private theorem exists_lpNorm_iteratedGradient_le_of_vmoModulus_le_of_mem_closure {p : ℝ≥0∞}
     [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ⊤) {Omega : Opens E}
-    (hbdry : (Omega : Set E).HasC11GraphBoundary) {W : Set E} (hW : IsOpen W) (Λ : ℝ≥0)
-    {lam : ℝ} (hlam : 0 < lam) (β κ : ℝ) {x : E} (hx : x ∈ closure (Omega : Set E))
-    (hxW : x ∈ W) :
+    (hbdry : (Omega : Set E).HasC11GraphBoundary) (Λ : ℝ≥0) {lam : ℝ}
+    (hlam : 0 < lam) (β κ : ℝ) {x : E} (hx : x ∈ closure (Omega : Set E)) :
     ∃ V ∈ 𝓝 x, ∃ δ : ℝ, 0 < δ ∧ ∀ {r₀ : ℝ}, 0 < r₀ → ∃ C : ℝ, ∀ {A : E → E →L[ℝ] E},
       AEStronglyMeasurable A volume → (∀ y, ‖A y‖ ≤ Λ) →
-      (∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) →
-      vmoModulus A volume r₀ ≤ ENNReal.ofReal δ →
+      (∀ y ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) → vmoModulus A volume r₀ ≤ ENNReal.ofReal δ →
       ∀ {b : E → E} {c₀ : E → ℝ}, AEStronglyMeasurable b (volume.restrict (Omega : Set E)) →
         (∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β) →
         AEStronglyMeasurable c₀ (volume.restrict (Omega : Set E)) →
@@ -530,62 +547,38 @@ private theorem exists_lpNorm_iteratedGradient_le_of_vmoModulus_le_of_mem_closur
       simpa only [value_firstOrder] using
         W1p.exists_w1p0_value_ae_eq_mul_of_mem_w1p0Submodule hψ hψc hu
   by_cases hxΩ : x ∈ (Omega : Set E)
-  · obtain ⟨ρ, hρ, hρΩ⟩ := Metric.isOpen_iff.1 (Omega.isOpen.inter hW) x ⟨hxΩ, hxW⟩
+  · obtain ⟨ρ, hρ, hρΩ⟩ := Metric.isOpen_iff.1 Omega.isOpen x hxΩ
     have hKρ := closedBall_subset_ball (x := x) (half_lt_self hρ)
     obtain ⟨δ, hδ, hint⟩ := exists_lpNorm_iteratedGradient_le_of_vmoModulus_le_of_ball_subset hp
-      hp_top (fun y hy => (hρΩ hy).1) (isCompact_closedBall x (ρ / 2)) hKρ Λ hlam β κ
+      hp_top hρΩ (isCompact_closedBall x (ρ / 2)) hKρ Λ hlam β κ
     refine ⟨closedBall x (ρ / 2), closedBall_mem_nhds x (half_pos hρ), δ, hδ, fun {r₀} hr₀ => ?_⟩
     obtain ⟨C, hC⟩ := hint hr₀
     refine ⟨C, fun {A} hAm hAΛ hell hη {b c₀} hb hbβ hc hcκ u f _ heq => ?_⟩
-    rw [inter_eq_right.2 (hKρ.trans fun y hy => (hρΩ hy).1)]
+    rw [inter_eq_right.2 (hKρ.trans hρΩ)]
     exact hC ((memLp_top_of_bound hAm Λ (ae_of_all _ hAΛ)).locallyIntegrable le_top)
-      (fun y _ => hAΛ y) (fun y hy => hell y (hρΩ hy).2) hη hb hbβ hc hcκ u f heq
+      (ae_of_all _ hAΛ) (ae_of_all _ hell) hη hb hbβ hc hcκ u f heq
   · obtain ⟨ν, γ, G, M, r, hν, hγ, hγν, hG, hM, hr, hΩr⟩ :=
       Set.hasC11GraphBoundary_iff.1 hbdry x ⟨hx, by rwa [Omega.isOpen.interior_eq]⟩
-    -- Shrink the chart ball into `W`, where `A` is elliptic.
-    obtain ⟨ρ, hρ, hρW⟩ := Metric.isOpen_iff.1 hW x hxW
-    set r' := min r ρ
-    have hr' : 0 < r' := lt_min hr hρ
-    have hΩr' : ball x r' ∩ (Omega : Set E) = ball x r' ∩ {z | γ z < ⟪z, ν⟫_ℝ} := by
-      have hsub : ball x r' ⊆ ball x r := ball_subset_ball (min_le_left _ _)
-      rw [← inter_eq_left.2 hsub, inter_assoc, hΩr, ← inter_assoc]
     obtain ⟨δ, hδ, hbd⟩ :=
       exists_lpNorm_iteratedGradient_le_of_vmoModulus_le_of_lipschitzWith_fderiv_graph hp hp_top
-        hν hγ hγν hG hM hΩr' (isCompact_closedBall x (r' / 2))
-        (closedBall_subset_ball (half_lt_self hr')) Λ hlam β κ
-    refine ⟨closedBall x (r' / 2), closedBall_mem_nhds x (half_pos hr'), δ, hδ,
-      fun {r₀} hr₀ => ?_⟩
+        hν hγ hγν hG hM hΩr (isCompact_closedBall x (r / 2))
+        (closedBall_subset_ball (half_lt_self hr)) Λ hlam β κ
+    refine ⟨closedBall x (r / 2), closedBall_mem_nhds x (half_pos hr), δ, hδ, fun {r₀} hr₀ => ?_⟩
     obtain ⟨C, hC⟩ := hbd hr₀
     exact ⟨C, fun {A} hAm hAΛ hell hη {b c₀} hb hbβ hc hcκ u f hu heq =>
-      hC hAm hAΛ (fun y hy => hell y (hρW (ball_subset_ball (min_le_right _ _) hy))) hη hb hbβ hc
-        hcκ u f (fun ψ hψ hψc _ => hu0 u hu ψ hψ hψc) heq⟩
+      hC hAm hAΛ (fun y _ => hell y) hη hb hbβ hc hcκ u f
+        (fun ψ hψ hψc _ => hu0 u hu ψ hψ hψc) heq⟩
 
-/-- **The global Calderón–Zygmund estimate on a bounded `C^{1,1}` domain, uniformly in the VMO
-modulus.** Let `1 < p < ∞`, let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,1}` graph boundary
-(`Set.HasC11GraphBoundary`), let `W` be an open set containing the closure of `Ω`, and fix `λ > 0`
-and bounds `Λ`, `β`, `κ`. There is a threshold `δ > 0` such that for every radius `r₀ > 0` there is
-a constant `C` with the following property. Let `A` be a measurable field of endomorphisms of
-`ℝ^{n+1}`, neither symmetric nor continuous in general, bounded by `Λ` on `ℝ^{n+1}` and elliptic
-with constant `λ` on `W`, whose VMO modulus satisfies `η_A(r₀) ≤ δ`, and let `b` and `c` be
-measurable with `‖b‖ ≤ β` and `|c| ≤ κ` almost everywhere on `Ω`. Then every `u ∈ W^{2,p}(Ω)` with
-`u ∈ W^{1,p}_0(Ω)` solving `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(Ω)` almost everywhere on `Ω`
-satisfies
-
-`‖D²u‖_{Lᵖ(Ω)} ≤ C (‖f‖_{Lᵖ(Ω)} + ‖∇u‖_{Lᵖ(Ω)} + ‖u‖_{Lᵖ(Ω)})`.
-
-The threshold depends only on `Ω`, `W`, `p`, `λ`, `Λ`, `β` and `κ`, and the constant only on these
-and `r₀`: the estimate holds with one constant for all coefficients sharing a VMO modulus, as in
-Chiarenza–Frasca–Longo's Theorem 4.4 (Trans. Amer. Math. Soc. 336 (1993)), whose constant depends on
-the coefficients only through their ellipticity, bound and VMO modulus. -/
-theorem exists_norm_iteratedGradient_le_of_vmoModulus_le_of_lipschitzWith_fderiv_graph
+/-- The estimate of
+`TauCeti.PDE.exists_norm_iteratedGradient_le_of_vmoModulus_le_of_lipschitzWith_fderiv_graph` for
+coefficients bounded by `Λ` and elliptic with constant `λ` at every point of `ℝ^{n+1}`. -/
+private theorem exists_norm_iteratedGradient_le_of_vmoModulus_le_of_forall_elliptic
     {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ⊤) {Omega : Opens E}
     (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary)
-    {W : Set E} (hW : IsOpen W) (hΩW : closure (Omega : Set E) ⊆ W) (Λ : ℝ≥0) {lam : ℝ}
-    (hlam : 0 < lam) (β κ : ℝ) :
+    (Λ : ℝ≥0) {lam : ℝ} (hlam : 0 < lam) (β κ : ℝ) :
     ∃ δ : ℝ, 0 < δ ∧ ∀ {r₀ : ℝ}, 0 < r₀ → ∃ C : ℝ, ∀ {A : E → E →L[ℝ] E},
       AEStronglyMeasurable A volume → (∀ y, ‖A y‖ ≤ Λ) →
-      (∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) →
-      vmoModulus A volume r₀ ≤ ENNReal.ofReal δ →
+      (∀ y ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) → vmoModulus A volume r₀ ≤ ENNReal.ofReal δ →
       ∀ {b : E → E} {c₀ : E → ℝ}, AEStronglyMeasurable b (volume.restrict (Omega : Set E)) →
         (∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β) →
         AEStronglyMeasurable c₀ (volume.restrict (Omega : Set E)) →
@@ -601,8 +594,8 @@ theorem exists_norm_iteratedGradient_le_of_vmoModulus_le_of_lipschitzWith_fderiv
   -- Every point of the closure of `Ω` has a neighbourhood `V` on whose part in `Ω` the estimate
   -- holds, with its own threshold.
   have hloc := fun x (hx : x ∈ closure (Omega : Set E)) =>
-    exists_lpNorm_iteratedGradient_le_of_vmoModulus_le_of_mem_closure hp hp_top hbdry hW Λ hlam
-      β κ hx (hΩW hx)
+    exists_lpNorm_iteratedGradient_le_of_vmoModulus_le_of_mem_closure hp hp_top hbdry Λ hlam
+      β κ hx
   choose! V hV δx hδx hCx using hloc
   -- Finitely many such neighbourhoods cover the compact closure of `Ω`; the smallest of their
   -- thresholds serves for all of them.
@@ -632,17 +625,68 @@ theorem exists_norm_iteratedGradient_le_of_vmoModulus_le_of_lipschitzWith_fderiv
     _ = (∑ x ∈ t, C x) * (‖f‖ + ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ +
           ‖Wkp.value 2 u‖) := (Finset.sum_mul _ _ _).symm
 
-/-- **The global Calderón–Zygmund estimate on a bounded `C^{1,1}` domain for VMO coefficients.**
-Let `1 < p < ∞` and let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,1}` graph boundary
-(`Set.HasC11GraphBoundary`): near every boundary point `x`, in a ball `B(x, r)`, `Ω` is the
-region `{z | γ z < ⟪z, ν⟫}` above the graph of a function `γ` over the hyperplane `ν^⊥`, where
-`ν` is a unit vector and `γ` is differentiable, invariant along `ν`, with `Dγ` bounded and Lipschitz
-on `ℝ^{n+1}`. Let `A` be a field of endomorphisms of `ℝ^{n+1}` of vanishing mean oscillation,
-neither symmetric nor continuous in general, bounded by `Λ` on `ℝ^{n+1}` and elliptic with constant
-`λ > 0` on an open set `W` containing the closure of `Ω`, and let `b` and `c` be measurable with
-`‖b‖ ≤ β` and `|c| ≤ κ` almost everywhere on `Ω`. Then there is a constant `C`, independent of `u`
-and `f`, such that every `u ∈ W^{2,p}(Ω)` with `u ∈ W^{1,p}_0(Ω)` solving
+/-- **The global Calderón–Zygmund estimate on a bounded `C^{1,1}` domain, uniformly in the VMO
+modulus.** Let `1 < p < ∞`, let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,1}` graph boundary
+(`Set.HasC11GraphBoundary`), and fix `λ > 0` and bounds `Λ`, `β`, `κ`. There is a threshold `δ > 0`
+such that for every radius `r₀ > 0` there is a constant `C` with the following property. Let `A` be
+a measurable field of endomorphisms of `ℝ^{n+1}`, neither symmetric nor continuous in general,
+bounded by `Λ` and elliptic with constant `λ` almost everywhere on `Ω`, whose VMO modulus on
+`ℝ^{n+1}` satisfies `η_A(r₀) ≤ δ`, and let `b` and `c` be measurable with `‖b‖ ≤ β` and `|c| ≤ κ`
+almost everywhere on `Ω`. Then every `u ∈ W^{2,p}(Ω)` with `u ∈ W^{1,p}_0(Ω)` solving
 `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(Ω)` almost everywhere on `Ω` satisfies
+
+`‖D²u‖_{Lᵖ(Ω)} ≤ C (‖f‖_{Lᵖ(Ω)} + ‖∇u‖_{Lᵖ(Ω)} + ‖u‖_{Lᵖ(Ω)})`.
+
+Nothing is asked of the size or the ellipticity of `A` outside `Ω`. The threshold depends only on
+`Ω`, `p`, `λ`, `Λ`, `β` and `κ`, and the constant only on these and `r₀`: the estimate holds with
+one constant for all coefficients sharing a VMO modulus, as in Chiarenza–Frasca–Longo's Theorem 4.4
+(Trans. Amer. Math. Soc. 336 (1993)), whose constant depends on the coefficients only through their
+ellipticity, bound and VMO modulus. -/
+theorem exists_norm_iteratedGradient_le_of_vmoModulus_le_of_lipschitzWith_fderiv_graph
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ⊤) {Omega : Opens E}
+    (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary)
+    (Λ : ℝ≥0) {lam : ℝ} (hlam : 0 < lam) (β κ : ℝ) :
+    ∃ δ : ℝ, 0 < δ ∧ ∀ {r₀ : ℝ}, 0 < r₀ → ∃ C : ℝ, ∀ {A : E → E →L[ℝ] E},
+      AEStronglyMeasurable A volume →
+      (∀ᵐ x ∂volume.restrict (Omega : Set E), ‖A x‖ ≤ Λ) →
+      (∀ᵐ x ∂volume.restrict (Omega : Set E), ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ) →
+      vmoModulus A volume r₀ ≤ ENNReal.ofReal δ →
+      ∀ {b : E → E} {c₀ : E → ℝ}, AEStronglyMeasurable b (volume.restrict (Omega : Set E)) →
+        (∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β) →
+        AEStronglyMeasurable c₀ (volume.restrict (Omega : Set E)) →
+        (∀ᵐ x ∂volume.restrict (Omega : Set E), |c₀ x| ≤ κ) →
+      ∀ (u : Wkp volume Omega p 2) (f : Lp ℝ p (volume.restrict (Omega : Set E))),
+        firstOrder 1 u ∈ w1p0Submodule volume Omega p →
+        (∀ᵐ x ∂volume.restrict (Omega : Set E),
+          traceCLM ℝ E (A x ∘L Wkp.iteratedGradient 1 u x) +
+            ⟪b x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x⟫_ℝ + c₀ x * Wkp.value 2 u x =
+              f x) →
+        ‖Wkp.iteratedGradient 1 u‖ ≤
+          C * (‖f‖ + ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ + ‖Wkp.value 2 u‖) := by
+  -- Replace `A` by a coefficient `A'` that is elliptic and bounded everywhere, equals `A` almost
+  -- everywhere on `Ω`, and has VMO modulus at most `δ'` where that of `A` is at most `δ' / L`.
+  obtain ⟨L, hL, hext⟩ := exists_forall_elliptic_ae_eq_and_vmoModulus_le_ofReal E E
+  obtain ⟨δ', hδ', hunif⟩ := exists_norm_iteratedGradient_le_of_vmoModulus_le_of_forall_elliptic hp
+    hp_top hΩ hbdry (max Λ lam.toNNReal) hlam β κ
+  refine ⟨δ' / L, by positivity, fun {r₀} hr₀ => ?_⟩
+  obtain ⟨C, hC⟩ := hunif hr₀
+  refine ⟨C, fun {A} hAm hAΛ hell hη {b c₀} hb hbβ hc hcκ u f hu heq => ?_⟩
+  obtain ⟨A', hA'm, hA'Λ, hA'ell, hA', hA'η⟩ := hext hAm hlam.le hAΛ hell hη
+  refine hC hA'm hA'Λ hA'ell hA'η hb hbβ hc hcκ u f hu ?_
+  filter_upwards [heq, hA'] with x hx hxA
+  rwa [hxA]
+
+/-- **The global Calderón–Zygmund estimate on a bounded `C^{1,1}` domain for VMO coefficients.** Let
+`1 < p < ∞` and let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,1}` graph boundary
+(`Set.HasC11GraphBoundary`): near every boundary point `x`, in a ball `B(x, r)`, `Ω` is the region
+`{z | γ z < ⟪z, ν⟫}` above the graph of a function `γ` over the hyperplane `ν^⊥`, where `ν` is a
+unit vector and `γ` is differentiable, invariant along `ν`, with `Dγ` bounded and Lipschitz on
+`ℝ^{n+1}`. Let `A` be a field of endomorphisms of `ℝ^{n+1}` of vanishing mean oscillation, neither
+symmetric nor continuous in general, bounded by `Λ` and elliptic with constant `λ > 0` almost
+everywhere on `Ω`, and let `b` and `c` be measurable with `‖b‖ ≤ β` and `|c| ≤ κ` almost everywhere
+on `Ω`. Then there is a constant `C`, independent of `u` and `f`, such that every `u ∈ W^{2,p}(Ω)`
+with `u ∈ W^{1,p}_0(Ω)` solving `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(Ω)` almost everywhere on `Ω`
+satisfies
 
 `‖D²u‖_{Lᵖ(Ω)} ≤ C (‖f‖_{Lᵖ(Ω)} + ‖∇u‖_{Lᵖ(Ω)} + ‖u‖_{Lᵖ(Ω)})`.
 
@@ -656,9 +700,11 @@ theorem exists_norm_iteratedGradient_le_of_memVMO_of_lipschitzWith_fderiv_graph 
     [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ⊤) {Omega : Opens E}
     (hΩ : Bornology.IsBounded (Omega : Set E))
     (hbdry : (Omega : Set E).HasC11GraphBoundary)
-    {A : E → E →L[ℝ] E} (hA : MemVMO A volume) {Λ : ℝ≥0} (hAΛ : ∀ y, ‖A y‖ ≤ Λ) {W : Set E}
-    (hW : IsOpen W) (hΩW : closure (Omega : Set E) ⊆ W) {lam : ℝ} (hlam : 0 < lam)
-    (hell : ∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) {b : E → E} {β : ℝ}
+    {A : E → E →L[ℝ] E} (hA : MemVMO A volume) {Λ : ℝ≥0}
+    (hAΛ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖A x‖ ≤ Λ)
+    {lam : ℝ} (hlam : 0 < lam)
+    (hell : ∀ᵐ x ∂volume.restrict (Omega : Set E), ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ)
+    {b : E → E} {β : ℝ}
     (hb : AEStronglyMeasurable b (volume.restrict (Omega : Set E)))
     (hbβ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β) {c₀ : E → ℝ} {κ : ℝ}
     (hc : AEStronglyMeasurable c₀ (volume.restrict (Omega : Set E)))
@@ -672,7 +718,7 @@ theorem exists_norm_iteratedGradient_le_of_memVMO_of_lipschitzWith_fderiv_graph 
         C * (‖f‖ + ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ + ‖Wkp.value 2 u‖) := by
   obtain ⟨δ, hδ, hunif⟩ :=
     exists_norm_iteratedGradient_le_of_vmoModulus_le_of_lipschitzWith_fderiv_graph hp hp_top hΩ
-      hbdry hW hΩW Λ hlam β κ
+      hbdry Λ hlam β κ
   obtain ⟨r₀, hr₀, hη⟩ := (memVMO_iff.1 hA).2 _ (ENNReal.ofReal_pos.2 hδ)
   obtain ⟨C, hC⟩ := hunif hr₀
   exact ⟨C, hC hA.memBMO.locallyIntegrable.aestronglyMeasurable hAΛ hell hη hb hbβ hc hcκ⟩
@@ -686,18 +732,18 @@ everywhere on `Ω`, for coefficients as there with `η_A(r₀) ≤ δ`, satisfie
 
 `‖u‖_{W^{2,p}(Ω)} ≤ C (‖f‖_{Lᵖ(Ω)} + ‖u‖_{Lᵖ(Ω)})`.
 
-The threshold depends only on `Ω`, `W`, `p`, `λ`, `Λ`, `β` and `κ`, and the constant only on these
-and `r₀`. The lower-order terms are absorbed by Ehrling's inequality on the bounded Lipschitz domain
+The threshold depends only on `Ω`, `p`, `λ`, `Λ`, `β` and `κ`, and the constant only on these and
+`r₀`. The lower-order terms are absorbed by Ehrling's inequality on the bounded Lipschitz domain
 `Ω`, whose constant depends only on `Ω` and the constant it absorbs. This is Gilbarg–Trudinger's
-Theorem 9.14 for VMO coefficients, with the constant depending on the coefficients only through
-`λ`, `Λ`, `β`, `κ` and the VMO modulus. -/
+Theorem 9.14 for VMO coefficients, with the constant depending on the coefficients only through `λ`,
+`Λ`, `β`, `κ` and the VMO modulus. -/
 theorem exists_norm_le_of_vmoModulus_le_of_lipschitzWith_fderiv_graph {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (hp : 1 < p) (hp_top : p ≠ ⊤) {Omega : Opens E} (hΩ : Bornology.IsBounded (Omega : Set E))
-    (hbdry : (Omega : Set E).HasC11GraphBoundary) {W : Set E} (hW : IsOpen W)
-    (hΩW : closure (Omega : Set E) ⊆ W) (Λ : ℝ≥0) {lam : ℝ} (hlam : 0 < lam) (β κ : ℝ) :
+    (hbdry : (Omega : Set E).HasC11GraphBoundary) (Λ : ℝ≥0) {lam : ℝ} (hlam : 0 < lam) (β κ : ℝ) :
     ∃ δ : ℝ, 0 < δ ∧ ∀ {r₀ : ℝ}, 0 < r₀ → ∃ C : ℝ, ∀ {A : E → E →L[ℝ] E},
-      AEStronglyMeasurable A volume → (∀ y, ‖A y‖ ≤ Λ) →
-      (∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) →
+      AEStronglyMeasurable A volume →
+      (∀ᵐ x ∂volume.restrict (Omega : Set E), ‖A x‖ ≤ Λ) →
+      (∀ᵐ x ∂volume.restrict (Omega : Set E), ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ) →
       vmoModulus A volume r₀ ≤ ENNReal.ofReal δ →
       ∀ {b : E → E} {c₀ : E → ℝ}, AEStronglyMeasurable b (volume.restrict (Omega : Set E)) →
         (∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β) →
@@ -712,7 +758,7 @@ theorem exists_norm_le_of_vmoModulus_le_of_lipschitzWith_fderiv_graph {p : ℝ�
         ‖u‖ ≤ C * (‖f‖ + ‖Wkp.value 2 u‖) := by
   obtain ⟨δ, hδ, hglob⟩ :=
     exists_norm_iteratedGradient_le_of_vmoModulus_le_of_lipschitzWith_fderiv_graph hp hp_top hΩ
-      hbdry hW hΩW Λ hlam β κ
+      hbdry Λ hlam β κ
   -- `Ω` is a Lipschitz domain, so Ehrling's inequality absorbs the lower-order terms.
   have hL : (Omega : Set E).IsLipschitzDomain (EuclideanSpace ℝ (Fin n)) :=
     hbdry.hasLipschitzGraphBoundary.isLipschitzDomain finrank_euclideanSpace_fin
@@ -740,9 +786,11 @@ dependence of `C` on `A` through its VMO modulus, see
 theorem exists_norm_le_of_memVMO_of_lipschitzWith_fderiv_graph {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (hp : 1 < p) (hp_top : p ≠ ⊤) {Omega : Opens E} (hΩ : Bornology.IsBounded (Omega : Set E))
     (hbdry : (Omega : Set E).HasC11GraphBoundary)
-    {A : E → E →L[ℝ] E} (hA : MemVMO A volume) {Λ : ℝ≥0} (hAΛ : ∀ y, ‖A y‖ ≤ Λ) {W : Set E}
-    (hW : IsOpen W) (hΩW : closure (Omega : Set E) ⊆ W) {lam : ℝ} (hlam : 0 < lam)
-    (hell : ∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) {b : E → E} {β : ℝ}
+    {A : E → E →L[ℝ] E} (hA : MemVMO A volume) {Λ : ℝ≥0}
+    (hAΛ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖A x‖ ≤ Λ)
+    {lam : ℝ} (hlam : 0 < lam)
+    (hell : ∀ᵐ x ∂volume.restrict (Omega : Set E), ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ)
+    {b : E → E} {β : ℝ}
     (hb : AEStronglyMeasurable b (volume.restrict (Omega : Set E)))
     (hbβ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β) {c₀ : E → ℝ} {κ : ℝ}
     (hc : AEStronglyMeasurable c₀ (volume.restrict (Omega : Set E)))
@@ -754,10 +802,225 @@ theorem exists_norm_le_of_memVMO_of_lipschitzWith_fderiv_graph {p : ℝ≥0∞} 
           ⟪b x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x⟫_ℝ + c₀ x * Wkp.value 2 u x = f x) →
       ‖u‖ ≤ C * (‖f‖ + ‖Wkp.value 2 u‖) := by
   obtain ⟨δ, hδ, hunif⟩ := exists_norm_le_of_vmoModulus_le_of_lipschitzWith_fderiv_graph hp
-    hp_top hΩ hbdry hW hΩW Λ hlam β κ
+    hp_top hΩ hbdry Λ hlam β κ
   obtain ⟨r₀, hr₀, hη⟩ := (memVMO_iff.1 hA).2 _ (ENNReal.ofReal_pos.2 hδ)
   obtain ⟨C, hC⟩ := hunif hr₀
   exact ⟨C, hC hA.memBMO.locallyIntegrable.aestronglyMeasurable hAΛ hell hη hb hbβ hc hcκ⟩
+
+section Normalized
+
+variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- **The Calderón–Zygmund estimate near a boundary portion straightened by a `C^{1,1}` chart,
+uniformly in the VMO modulus, with constants depending on the coefficients only through the
+ellipticity ratio.** Let `1 < p < ∞`, let `H = {x | t₀ < ⟪x, ν⟫}` with `ν ≠ 0` be a half-space of
+`ℝ^{n+1}`, let `Ω, U, U' ⊆ ℝ^{n+1}` be open, and let `Φ` and `Ψ` be mutually inverse changes of
+variables of order one between `U'` and `U`, with Lipschitz derivatives, such that `Φ` maps the
+part of `U'` in `H` onto `Ω ∩ U`. Suppose moreover that `Φ` is Lipschitz on `ℝ^{n+1}` with
+`Φ_* vol ≤ K₀ vol` and that `x ↦ DΨ(Φ x)` is bounded and uniformly continuous on `ℝ^{n+1}`. Let
+`K ⊆ U` be compact, and fix a bound `ratio` on the ellipticity ratio and bounds `β`, `γ`. There is
+a threshold `δ > 0` such that for every radius `r₀ > 0` there is a constant `C` with the following
+property. Let `λ > 0`, let `A` be a measurable field of endomorphisms of `ℝ^{n+1}`, bounded by
+`ratio * λ` on `ℝ^{n+1}` and elliptic with constant `λ` at every point of `U`, with VMO modulus
+`η_A(r₀) ≤ λ δ`, and let `b` and `c` be measurable with `‖b‖ ≤ β λ` and `|c| ≤ γ λ` almost
+everywhere on `Ω`. Then every `u ∈ W^{2,p}(Ω)` with `ψ u ∈ W^{1,p}_0(Ω)` for every smooth `ψ`
+compactly supported in `U` and solving `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(Ω)` almost
+everywhere on `Ω` satisfies
+
+`‖D²u‖_{Lᵖ(Ω ∩ K)} ≤ C (‖f‖_{Lᵖ(Ω)} / λ + ‖∇u‖_{Lᵖ(Ω)} + ‖u‖_{Lᵖ(Ω)})`.
+
+This is the normalized form of
+`TauCeti.PDE.exists_lpNorm_iteratedGradient_le_of_vmoModulus_le_of_lipschitzOnWith_fderiv`. -/
+theorem exists_lpNorm_iteratedGradient_le_of_vmoModulus_le_of_lipschitzOnWith_fderiv_of_le_mul
+    (hp : 1 < p) (hp_top : p ≠ ⊤) {H Omega U U' : Opens E} {ν : E} {t₀ : ℝ} (hν : ν ≠ 0)
+    (hH : ∀ x, x ∈ H ↔ t₀ < ⟪x, ν⟫_ℝ) {Φ Ψ : E → E} {L L' c c' : ℝ} {M M' : ℝ≥0}
+    (hΦ : IsChangeOfVariables 1 U' U Φ L c) (hΦM : LipschitzOnWith M (fderiv ℝ Φ) U')
+    (hΨ : IsChangeOfVariables 1 U U' Ψ L' c') (hΨM : LipschitzOnWith M' (fderiv ℝ Ψ) U)
+    (hΨΦ : LeftInvOn Ψ Φ U') (hΦΨ : RightInvOn Ψ Φ U)
+    (himage : Φ '' ((H : Set E) ∩ U') = (Omega : Set E) ∩ U) {L₀ K₀ N : ℝ≥0}
+    (hΦL : LipschitzWith L₀ Φ) (hmap : (volume : Measure E).map Φ ≤ K₀ • volume)
+    (hDΨ : UniformContinuous fun x => fderiv ℝ Ψ (Φ x)) (hDΨN : ∀ x, ‖fderiv ℝ Ψ (Φ x)‖ ≤ N)
+    {K : Set E} (hK : IsCompact K) (hKU : K ⊆ U) (ratio : ℝ≥0) (β γ : ℝ) :
+    ∃ δ : ℝ, 0 < δ ∧ ∀ {r₀ : ℝ}, 0 < r₀ → ∃ C : ℝ, ∀ {lam : ℝ}, 0 < lam →
+      ∀ {A : E → E →L[ℝ] E}, AEStronglyMeasurable A volume → (∀ y, ‖A y‖ ≤ ratio * lam) →
+      (∀ y ∈ (U : Set E), ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) →
+      vmoModulus A volume r₀ ≤ ENNReal.ofReal (lam * δ) →
+      ∀ {b : E → E} {c₀ : E → ℝ}, AEStronglyMeasurable b (volume.restrict (Omega : Set E)) →
+        (∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β * lam) →
+        AEStronglyMeasurable c₀ (volume.restrict (Omega : Set E)) →
+        (∀ᵐ x ∂volume.restrict (Omega : Set E), |c₀ x| ≤ γ * lam) →
+      ∀ (u : Wkp volume Omega p 2) (f : Lp ℝ p (volume.restrict (Omega : Set E))),
+        (∀ ψ : E → ℝ, ContDiff ℝ ∞ ψ → HasCompactSupport ψ → tsupport ψ ⊆ U →
+          ∃ v : W1p0 volume Omega p, W1p.value (v : W1p volume Omega p)
+            =ᵐ[volume.restrict (Omega : Set E)] fun x => ψ x * value 2 u x) →
+        (∀ᵐ x ∂volume.restrict (Omega : Set E),
+          traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) +
+            ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c₀ x * value 2 u x = f x) →
+        lpNorm (iteratedGradient 1 u) p (volume.restrict ((Omega : Set E) ∩ K)) ≤
+          C * (‖f‖ / lam + ‖iteratedGradient 0 (lowerOrder 1 u)‖ + ‖value 2 u‖) := by
+  obtain ⟨δ, hδ, hunif⟩ :=
+    exists_lpNorm_iteratedGradient_le_of_vmoModulus_le_of_lipschitzOnWith_fderiv hp hp_top hν hH
+      hΦ hΦM hΨ hΨM hΨΦ hΦΨ himage hΦL hmap hDΨ hDΨN hK hKU ratio one_pos β γ
+  refine ⟨δ, hδ, fun {r₀} hr₀ => ?_⟩
+  obtain ⟨C, hC⟩ := hunif hr₀
+  refine ⟨C, fun {lam} hlam {A} hAm hAΛ hell hη {b c₀} hb hbβ hc hcγ u f hu0 heq => ?_⟩
+  obtain ⟨hAΛ', hell'⟩ := inv_smul_principal_of_le_mul (S := univ) hlam (fun y _ => hAΛ y) hell
+  have hη' := vmoModulus_inv_smul_le hlam (hη.trans_eq (ENNReal.ofReal_mul hlam.le))
+  obtain ⟨hbβ', hcγ', heq'⟩ := inv_smul_coefficients_of_le_mul hlam hbβ hcγ heq
+  have key := hC (A := lam⁻¹ • A) (b := lam⁻¹ • b) (c₀ := fun x => lam⁻¹ * c₀ x)
+    (hAm.const_smul _) (fun y => hAΛ' y (mem_univ y)) hell' hη' (hb.const_smul _) hbβ'
+    (hc.const_mul _) hcγ' u _ hu0 heq'
+  rwa [norm_inv_smul_of_nonneg hlam.le] at key
+
+/-- **The Calderón–Zygmund estimate near a `C^{1,1}` boundary graph, uniformly in the VMO
+modulus, with constants depending on the coefficients only through the ellipticity ratio.** Let
+`1 < p < ∞`, let `Ω ⊆ ℝ^{n+1}` be open, and suppose that in the ball `B(x, r)` the set `Ω` is the
+region `{z | γ z < ⟪z, ν⟫}` above the graph of a function `γ` over the hyperplane `ν^⊥`: `ν` is a
+unit vector and `γ` is differentiable, invariant along `ν`, with `‖Dγ‖ ≤ G` and `Dγ` Lipschitz on
+`ℝ^{n+1}`. Let `K ⊆ B(x, r)` be compact, and fix a bound `ratio` on the ellipticity ratio and
+bounds `β`, `κ`. There is a threshold `δ > 0` such that for every radius `r₀ > 0` there is a
+constant `C` with the following property. Let `λ > 0`, let `A` be a measurable field of
+endomorphisms of `ℝ^{n+1}`, bounded by `ratio * λ` on `ℝ^{n+1}` and elliptic with constant `λ` at
+every point of `B(x, r)`, with VMO modulus `η_A(r₀) ≤ λ δ`, and let `b` and `c` be measurable with
+`‖b‖ ≤ β λ` and `|c| ≤ κ λ` almost everywhere on `Ω`. Then every `u ∈ W^{2,p}(Ω)` with
+`ψ u ∈ W^{1,p}_0(Ω)` for every smooth `ψ` compactly supported in `B(x, r)` and solving
+`tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(Ω)` almost everywhere on `Ω` satisfies
+
+`‖D²u‖_{Lᵖ(Ω ∩ K)} ≤ C (‖f‖_{Lᵖ(Ω)} / λ + ‖∇u‖_{Lᵖ(Ω)} + ‖u‖_{Lᵖ(Ω)})`.
+
+This is the normalized form of
+`TauCeti.PDE.exists_lpNorm_iteratedGradient_le_of_vmoModulus_le_of_lipschitzWith_fderiv_graph`. -/
+theorem
+exists_lpNorm_iteratedGradient_le_of_vmoModulus_le_of_lipschitzWith_fderiv_graph_of_le_mul
+    (hp : 1 < p) (hp_top : p ≠ ⊤) {Omega : Opens E} {x ν : E} {γ : E → ℝ} {G M : ℝ≥0} {r : ℝ}
+    (hν : ‖ν‖ = 1) (hγ : Differentiable ℝ γ) (hγν : ∀ z (t : ℝ), γ (z + t • ν) = γ z)
+    (hG : ∀ z, ‖fderiv ℝ γ z‖ ≤ G) (hM : LipschitzWith M (fderiv ℝ γ))
+    (hΩ : ball x r ∩ (Omega : Set E) = ball x r ∩ {z | γ z < ⟪z, ν⟫_ℝ}) {K : Set E}
+    (hK : IsCompact K) (hKr : K ⊆ ball x r) (ratio : ℝ≥0) (β κ : ℝ) :
+    ∃ δ : ℝ, 0 < δ ∧ ∀ {r₀ : ℝ}, 0 < r₀ → ∃ C : ℝ, ∀ {lam : ℝ}, 0 < lam →
+      ∀ {A : E → E →L[ℝ] E}, AEStronglyMeasurable A volume → (∀ y, ‖A y‖ ≤ ratio * lam) →
+      (∀ y ∈ ball x r, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) →
+      vmoModulus A volume r₀ ≤ ENNReal.ofReal (lam * δ) →
+      ∀ {b : E → E} {c₀ : E → ℝ}, AEStronglyMeasurable b (volume.restrict (Omega : Set E)) →
+        (∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β * lam) →
+        AEStronglyMeasurable c₀ (volume.restrict (Omega : Set E)) →
+        (∀ᵐ x ∂volume.restrict (Omega : Set E), |c₀ x| ≤ κ * lam) →
+      ∀ (u : Wkp volume Omega p 2) (f : Lp ℝ p (volume.restrict (Omega : Set E))),
+        (∀ ψ : E → ℝ, ContDiff ℝ ∞ ψ → HasCompactSupport ψ → tsupport ψ ⊆ ball x r →
+          ∃ v : W1p0 volume Omega p, W1p.value (v : W1p volume Omega p)
+            =ᵐ[volume.restrict (Omega : Set E)] fun x => ψ x * value 2 u x) →
+        (∀ᵐ x ∂volume.restrict (Omega : Set E),
+          traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) +
+            ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c₀ x * value 2 u x = f x) →
+        lpNorm (iteratedGradient 1 u) p (volume.restrict ((Omega : Set E) ∩ K)) ≤
+          C * (‖f‖ / lam + ‖iteratedGradient 0 (lowerOrder 1 u)‖ + ‖value 2 u‖) := by
+  obtain ⟨δ, hδ, hunif⟩ :=
+    exists_lpNorm_iteratedGradient_le_of_vmoModulus_le_of_lipschitzWith_fderiv_graph hp hp_top hν
+      hγ hγν hG hM hΩ hK hKr ratio one_pos β κ
+  refine ⟨δ, hδ, fun {r₀} hr₀ => ?_⟩
+  obtain ⟨C, hC⟩ := hunif hr₀
+  refine ⟨C, fun {lam} hlam {A} hAm hAΛ hell hη {b c₀} hb hbβ hc hcκ u f hu0 heq => ?_⟩
+  obtain ⟨hAΛ', hell'⟩ := inv_smul_principal_of_le_mul (S := univ) hlam (fun y _ => hAΛ y) hell
+  have hη' := vmoModulus_inv_smul_le hlam (hη.trans_eq (ENNReal.ofReal_mul hlam.le))
+  obtain ⟨hbβ', hcκ', heq'⟩ := inv_smul_coefficients_of_le_mul hlam hbβ hcκ heq
+  have key := hC (A := lam⁻¹ • A) (b := lam⁻¹ • b) (c₀ := fun x => lam⁻¹ * c₀ x)
+    (hAm.const_smul _) (fun y => hAΛ' y (mem_univ y)) hell' hη' (hb.const_smul _) hbβ'
+    (hc.const_mul _) hcκ' u _ hu0 heq'
+  rwa [norm_inv_smul_of_nonneg hlam.le] at key
+
+/-- **The global Calderón–Zygmund estimate on a bounded `C^{1,1}` domain, uniformly in the VMO
+modulus, with constants depending on the coefficients only through the ellipticity ratio.** Let
+`1 < p < ∞`, let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,1}` graph boundary
+(`Set.HasC11GraphBoundary`), and fix a bound `ratio` on the ellipticity ratio and bounds `β`, `κ`.
+There is a threshold `δ > 0` such that for every radius `r₀ > 0` there is a constant `C` with the
+following property. Let `λ > 0`, let `A` be a measurable field of endomorphisms of `ℝ^{n+1}`,
+bounded by `ratio * λ` and elliptic with constant `λ` almost everywhere on `Ω`, whose VMO modulus on
+`ℝ^{n+1}` satisfies `η_A(r₀) ≤ λ δ`, and let `b` and `c` be measurable with `‖b‖ ≤ β λ` and
+`|c| ≤ κ λ` almost everywhere on `Ω`. Then every `u ∈ W^{2,p}(Ω)` with `u ∈ W^{1,p}_0(Ω)` solving
+`tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(Ω)` almost everywhere on `Ω` satisfies
+
+`‖D²u‖_{Lᵖ(Ω)} ≤ C (‖f‖_{Lᵖ(Ω)} / λ + ‖∇u‖_{Lᵖ(Ω)} + ‖u‖_{Lᵖ(Ω)})`.
+
+This is the normalized form of
+`TauCeti.PDE.exists_norm_iteratedGradient_le_of_vmoModulus_le_of_lipschitzWith_fderiv_graph`. -/
+theorem exists_norm_iteratedGradient_le_of_vmoModulus_le_of_lipschitzWith_fderiv_graph_of_le_mul
+    (hp : 1 < p) (hp_top : p ≠ ⊤) {Omega : Opens E} (hΩ : Bornology.IsBounded (Omega : Set E))
+    (hbdry : (Omega : Set E).HasC11GraphBoundary) (ratio : ℝ≥0) (β κ : ℝ) :
+    ∃ δ : ℝ, 0 < δ ∧ ∀ {r₀ : ℝ}, 0 < r₀ → ∃ C : ℝ, ∀ {lam : ℝ}, 0 < lam →
+      ∀ {A : E → E →L[ℝ] E}, AEStronglyMeasurable A volume →
+      (∀ᵐ x ∂volume.restrict (Omega : Set E), ‖A x‖ ≤ ratio * lam) →
+      (∀ᵐ x ∂volume.restrict (Omega : Set E), ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ) →
+      vmoModulus A volume r₀ ≤ ENNReal.ofReal (lam * δ) →
+      ∀ {b : E → E} {c₀ : E → ℝ}, AEStronglyMeasurable b (volume.restrict (Omega : Set E)) →
+        (∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β * lam) →
+        AEStronglyMeasurable c₀ (volume.restrict (Omega : Set E)) →
+        (∀ᵐ x ∂volume.restrict (Omega : Set E), |c₀ x| ≤ κ * lam) →
+      ∀ (u : Wkp volume Omega p 2) (f : Lp ℝ p (volume.restrict (Omega : Set E))),
+        firstOrder 1 u ∈ w1p0Submodule volume Omega p →
+        (∀ᵐ x ∂volume.restrict (Omega : Set E),
+          traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) +
+            ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c₀ x * value 2 u x = f x) →
+        ‖iteratedGradient 1 u‖ ≤
+          C * (‖f‖ / lam + ‖iteratedGradient 0 (lowerOrder 1 u)‖ + ‖value 2 u‖) := by
+  obtain ⟨δ, hδ, hunif⟩ :=
+    exists_norm_iteratedGradient_le_of_vmoModulus_le_of_lipschitzWith_fderiv_graph hp hp_top hΩ
+      hbdry ratio one_pos β κ
+  refine ⟨δ, hδ, fun {r₀} hr₀ => ?_⟩
+  obtain ⟨C, hC⟩ := hunif hr₀
+  refine ⟨C, fun {lam} hlam {A} hAm hAΛ hell hη {b c₀} hb hbβ hc hcκ u f hu0 heq => ?_⟩
+  obtain ⟨hAΛ', hell'⟩ := eventually_inv_smul_principal_of_le_mul hlam hAΛ hell
+  have hη' := vmoModulus_inv_smul_le hlam (hη.trans_eq (ENNReal.ofReal_mul hlam.le))
+  obtain ⟨hbβ', hcκ', heq'⟩ := inv_smul_coefficients_of_le_mul hlam hbβ hcκ heq
+  have key := hC (A := lam⁻¹ • A) (b := lam⁻¹ • b) (c₀ := fun x => lam⁻¹ * c₀ x)
+    (hAm.const_smul _) hAΛ' hell' hη' (hb.const_smul _) hbβ'
+    (hc.const_mul _) hcκ' u _ hu0 heq'
+  rwa [norm_inv_smul_of_nonneg hlam.le] at key
+
+/-- **The `W^{2,p}` a priori estimate on a bounded `C^{1,1}` domain, uniformly in the VMO
+modulus, with constants depending on the coefficients only through the ellipticity ratio.** Under
+the hypotheses of
+`exists_norm_iteratedGradient_le_of_vmoModulus_le_of_lipschitzWith_fderiv_graph_of_le_mul`,
+there is a threshold `δ > 0` such that for every radius `r₀ > 0` there is a constant `C` such that,
+for every `λ > 0` and coefficients as there, every `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` solving
+`tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(Ω)` almost everywhere on `Ω` satisfies
+
+`‖u‖_{W^{2,p}(Ω)} ≤ C (‖f‖_{Lᵖ(Ω)} / λ + ‖u‖_{Lᵖ(Ω)})`.
+
+The threshold depends only on `Ω`, `p`, `ratio`, `β` and `κ`, and the constant only on these and
+`r₀`, not on `λ`. This is the normalized form of
+`TauCeti.PDE.exists_norm_le_of_vmoModulus_le_of_lipschitzWith_fderiv_graph`. -/
+theorem exists_norm_le_of_vmoModulus_le_of_lipschitzWith_fderiv_graph_of_le_mul (hp : 1 < p)
+    (hp_top : p ≠ ⊤) {Omega : Opens E} (hΩ : Bornology.IsBounded (Omega : Set E))
+    (hbdry : (Omega : Set E).HasC11GraphBoundary) (ratio : ℝ≥0) (β κ : ℝ) :
+    ∃ δ : ℝ, 0 < δ ∧ ∀ {r₀ : ℝ}, 0 < r₀ → ∃ C : ℝ, ∀ {lam : ℝ}, 0 < lam →
+      ∀ {A : E → E →L[ℝ] E}, AEStronglyMeasurable A volume →
+      (∀ᵐ x ∂volume.restrict (Omega : Set E), ‖A x‖ ≤ ratio * lam) →
+      (∀ᵐ x ∂volume.restrict (Omega : Set E), ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ) →
+      vmoModulus A volume r₀ ≤ ENNReal.ofReal (lam * δ) →
+      ∀ {b : E → E} {c₀ : E → ℝ}, AEStronglyMeasurable b (volume.restrict (Omega : Set E)) →
+        (∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β * lam) →
+        AEStronglyMeasurable c₀ (volume.restrict (Omega : Set E)) →
+        (∀ᵐ x ∂volume.restrict (Omega : Set E), |c₀ x| ≤ κ * lam) →
+      ∀ (u : Wkp volume Omega p 2) (f : Lp ℝ p (volume.restrict (Omega : Set E))),
+        firstOrder 1 u ∈ w1p0Submodule volume Omega p →
+        (∀ᵐ x ∂volume.restrict (Omega : Set E),
+          traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) +
+            ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c₀ x * value 2 u x = f x) →
+        ‖u‖ ≤ C * (‖f‖ / lam + ‖value 2 u‖) := by
+  obtain ⟨δ, hδ, hunif⟩ := exists_norm_le_of_vmoModulus_le_of_lipschitzWith_fderiv_graph hp hp_top
+    hΩ hbdry ratio one_pos β κ
+  refine ⟨δ, hδ, fun {r₀} hr₀ => ?_⟩
+  obtain ⟨C, hC⟩ := hunif hr₀
+  refine ⟨C, fun {lam} hlam {A} hAm hAΛ hell hη {b c₀} hb hbβ hc hcκ u f hu0 heq => ?_⟩
+  obtain ⟨hAΛ', hell'⟩ := eventually_inv_smul_principal_of_le_mul hlam hAΛ hell
+  have hη' := vmoModulus_inv_smul_le hlam (hη.trans_eq (ENNReal.ofReal_mul hlam.le))
+  obtain ⟨hbβ', hcκ', heq'⟩ := inv_smul_coefficients_of_le_mul hlam hbβ hcκ heq
+  have key := hC (A := lam⁻¹ • A) (b := lam⁻¹ • b) (c₀ := fun x => lam⁻¹ * c₀ x)
+    (hAm.const_smul _) hAΛ' hell' hη' (hb.const_smul _) hbβ'
+    (hc.const_mul _) hcκ' u _ hu0 heq'
+  rwa [norm_inv_smul_of_nonneg hlam.le] at key
+
+end Normalized
 
 end PDE
 

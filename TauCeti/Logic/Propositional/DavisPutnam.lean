@@ -18,14 +18,14 @@ Eliminating the variable `v` from a formula `F` in conjunctive normal form repla
 * the resolvents `resolve C D (v, true)` of a clause `C ∈ F` containing `(v, true)` but not
   `(v, false)` with a clause `D ∈ F` containing `(v, false)` but not `(v, true)`.
 
-Tautological clauses, which contain both literals of `v`, are dropped, and no resolvent mentions
-`v`. The models of `F.eliminate v` are exactly the assignments that become models of `F` after
-their value at `v` is changed suitably, so the elimination is equisatisfiable with `F`. Its
-variables are variables of `F` other than `v`, so it has fewer variables than `F` whenever `v`
-occurs in `F`. Each of its clauses is derivable from `F` by resolution. Iterating the
-elimination over the variables of a finite formula is the classical route to the refutational
-completeness of resolution: an unsatisfiable formula is reduced to one without variables that
-contains the empty clause.
+Clauses containing both literals of `v` are dropped, and no resolvent mentions `v`. A clause that is
+a tautology because of another variable is treated like any other clause. The models of
+`F.eliminate v` are exactly the assignments that become models of `F` after their value at `v` is
+changed suitably, so the elimination is equisatisfiable with `F`. Its variables are variables of `F`
+other than `v`, so it has fewer variables than `F` whenever `v` occurs in `F`. Each of its clauses
+is derivable from `F` by resolution. Iterating the elimination over the variables of a finite
+formula is the classical route to the refutational completeness of resolution: an unsatisfiable
+formula is reduced to one without variables that contains the empty clause.
 
 ## Main definitions
 
@@ -49,8 +49,6 @@ contains the empty clause.
 -/
 
 public section
-
-open Std.Sat (Literal)
 
 namespace TauCeti.Propositional
 

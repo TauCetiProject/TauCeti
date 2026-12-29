@@ -12,6 +12,7 @@ import TauCeti.Analysis.Calculus.TangentCone.Basic
 import TauCeti.Analysis.Complex.CauchyRiemann.RealBoundary.DifferentialInequality
 import TauCeti.Analysis.Complex.CauchyRiemann.RealBoundary.VariableStructure
 import TauCeti.Analysis.Complex.CauchyRiemann.UniqueContinuation.VariableStructure
+import TauCeti.Analysis.Complex.CauchyRiemann.Weak.HalfPlane
 import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.Sobolev.Local.HalfPlane
 import TauCeti.Topology.Codiscrete
@@ -682,18 +683,13 @@ private theorem setOf_ne_mem_codiscreteWithin_of_cauchyRiemann_inter_im_nonneg_o
   obtain ⟨Ω', hΩ', hΩs, heq⟩ := exists_isOpen_mapsTo_conj_inter_setOf_im_nonneg_eq hΩ
   have hsub {z : ℂ} (hz : z ∈ Ω') (h : 0 ≤ z.im) : z ∈ Ω := (heq.subset ⟨hz, h⟩).1
   rw [← heq] at hΩc hA hAA hu hne ⊢
-  have hOo : IsOpen (Ω' ∩ {z | 0 < z.im}) := hΩ'.inter (isOpen_lt continuous_const continuous_im)
-  have hOS : Ω' ∩ {z | 0 < z.im} ⊆ Ω' ∩ {z | 0 ≤ z.im} := fun w hw ↦ ⟨hw.1, hw.2.out.le⟩
   -- `ξ = u - x₀` is a weak solution of `∂ₛξ + A ∂ₜξ = 0` up to the axis
-  have hξu : ContDiffOn ℝ 1 (fun z ↦ u z - x₀) (Ω' ∩ {z | 0 ≤ z.im}) := hu.sub contDiffOn_const
-  have hξ : IsWeakLinearCauchyRiemannOn 3 (Ω' ∩ {z | 0 ≤ z.im}) A 0 (fun z ↦ u z - x₀) := by
-    refine isWeakCauchyRiemannOn_iff_continuousOn_memWkpLoc_interior.2
-      ⟨hξu.continuousOn, hξu.memWkpLoc_inter_setOf_im_nonneg hΩ', ?_⟩
-    rw [interior_inter_setOf_im_nonneg hΩ']
-    refine isWeakCauchyRiemannOn_of_contDiffOn (Ω := ⟨_, hOo⟩) (hξu.mono hOS)
-      fun z (hz : z ∈ Ω' ∩ {z | 0 < z.im}) ↦ ?_
-    simpa [fderiv_sub_const] using fderiv_apply_one_add_apply_fderiv_apply_I_eq_zero
-      (hAA z (hOS hz)) (hCR z (hsub hz.1 hz.2.out.le) hz.2)
+  have hξ : IsWeakLinearCauchyRiemannOn 3 (Ω' ∩ {z | 0 ≤ z.im}) A 0 (fun z ↦ u z - x₀) :=
+    isWeakCauchyRiemannOn_inter_setOf_im_nonneg_of_contDiffOn (Ω := ⟨Ω', hΩ'⟩)
+      (J := fun z _ ↦ A z) (hu.sub contDiffOn_const) fun z hz ↦ by
+        obtain ⟨hz, hz'⟩ := TopologicalSpace.Opens.mem_upperHalf.1 hz
+        simpa [fderiv_sub_const] using fderiv_apply_one_add_apply_fderiv_apply_I_eq_zero
+          (hAA z ⟨hz, hz'.le⟩) (hCR z (hsub hz hz'.le) hz')
   refine Filter.mem_of_superset
     (setOf_ne_zero_mem_codiscreteWithin_of_isWeakLinearCauchyRiemannOn_inter_im_nonneg
       (Ω := ⟨Ω', hΩ'⟩) (by norm_num) hΩs hΩc (hA.memWkpLoc_inter_setOf_im_nonneg hΩ')

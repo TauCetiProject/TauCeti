@@ -77,7 +77,6 @@ theorem baseChangeInvariantRestrictUnit_conj_chevalleyRootSubgroup
       (hθ (t.chevalleySystem ht α) v).trans
         (congrArg (fun x => ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ x) (θ v))
           (t.diagramLieEquiv_chevalleySystem ht hσ α))
-  have hscaled := dividedPower_zsmul_chevalleySystem_smul_mem ρ M hM hnil c β
   have hn := isNilpotent_apply_ι_chevalleySystem ρ hnil
   rw [mul_inv_eq_iff_eq_mul]
   apply Units.ext
@@ -89,7 +88,7 @@ theorem baseChangeInvariantRestrictUnit_conj_chevalleyRootSubgroup
     (dividedPower_chevalleySystem_smul_mem ρ M hM hnil α) (hn α)
     ((hn β).smul c) u z).trans
       (DFunLike.congr_fun (baseChangeExp_zsmul c M
-        (dividedPower_chevalleySystem_smul_mem ρ M hM hnil β) hscaled (hn β) u) _)
+        (dividedPower_chevalleySystem_smul_mem ρ M hM hnil β) (fun _ => hn β) u) _)
 
 end Lattice
 

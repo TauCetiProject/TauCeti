@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import TauCeti.Algebra.Quandle
 public import TauCeti.GroupTheory.GroupExtension.UniversalCentralExtension
 import TauCeti.Algebra.Group.Conj
+import TauCeti.LinearAlgebra.Finsupp.IntLinearMap
 
 /-!
 # Marked central extensions and the universal marked extension
@@ -42,7 +43,9 @@ comes with the `PresentedGroup` API for homomorphisms out of it and for generati
 Let `D = c / G` be the set of conjugacy classes meeting `c`. The *class degree*
 `U(G, c) →* ℤ^D` sends `[x]` to the basis vector of the class of `x`; composed with the map
 `ℤ^D → G^{ab}` that sends the basis vector of a class to the image of any of its elements, it is
-the abelianised projection.
+the abelianised projection. When `G^{ab}` is a vector space over `𝔽₂`, as when `c` consists of
+involutions and generates `G`, its reduction modulo `2` is the *parity map* `𝔽₂^D → G^{ab}`, on
+which the parities of degree vectors are read off.
 
 `U(G, c)` carries the lifting invariant of a `c`-valued branch tuple, the ordered product of the
 marked generators of its entries, which Wood uses to classify braid orbits of generating tuples
@@ -67,6 +70,8 @@ with large class multiplicities; the degree records the class multiplicities of 
 * `TauCeti.ReducedSchur.classSet c`, `TauCeti.ReducedSchur.degree c`: the classes `D` meeting `c`
   and the class degree `U(G, c) →* ℤ^D`.
 * `TauCeti.ReducedSchur.degreeToAbelianization c`: the map `ℤ^D → G^{ab}`.
+* `TauCeti.ReducedSchur.parityMap c`: its reduction modulo `2`, the `𝔽₂`-linear map
+  `𝔽₂^D → G^{ab}` for any `ZMod 2`-module structure on the abelianization.
 
 ## Main results
 
@@ -83,6 +88,9 @@ with large class multiplicities; the degree records the class multiplicities of 
 * `TauCeti.ReducedSchur.degreeToAbelianization_degree`: the degree followed by `ℤ^D → G^{ab}` is
   the abelianised projection, and `TauCeti.ReducedSchur.degreeToAbelianization_surjective` when
   `c` generates `G`.
+* `TauCeti.ReducedSchur.parityMap_mapRange_intCast`, `TauCeti.ReducedSchur.parityMap_surjective`:
+  the parity map agrees with `ℤ^D → G^{ab}` on reductions of integer degrees, and is surjective
+  when `c` generates `G`.
 
 ## References
 
@@ -599,6 +607,48 @@ theorem degreeToAbelianization_surjective (hgen : closure c = ⊤) :
   obtain ⟨g, hg⟩ := Group.Abelianization.surjective_of G a.toMul
   obtain ⟨u, rfl⟩ := projection_surjective hgen g
   exact ⟨(degree c u).toAdd, by rw [degreeToAbelianization_degree, hg, ofMul_toMul]⟩
+
+/-! ### The parity map -/
+
+section ParityMap
+
+variable [Module (ZMod 2) (Additive (Group.Abelianization G))]
+
+variable (c) in
+/-- **The parity map** `a : 𝔽₂^D → G^{ab}`, sending the basis vector of a class to the image of any
+of its elements in the abelianization; it is the reduction modulo `2` of
+`TauCeti.ReducedSchur.degreeToAbelianization c` (`parityMap_mapRange_intCast`).
+
+It is stated for any `ZMod 2`-module structure on `Additive G^{ab}`, which is unique when it
+exists. One exists when `c` consists of involutions and generates `G`: then the exponent of
+`G^{ab}` divides `2` (`Group.Abelianization.exponent_dvd_of_normalClosure_eq_top`), and
+`AddCommGroup.zmodModule` provides the structure. -/
+noncomputable def parityMap : (classSet c →₀ ZMod 2) →ₗ[ZMod 2] Additive (Group.Abelianization G) :=
+  Finsupp.intLinearMapEquiv _ (ZMod 2) _ (degreeToAbelianization c)
+
+@[simp]
+theorem parityMap_single (x : c) (k : ZMod 2) :
+    parityMap c (Finsupp.single (toClassSet x) k) =
+      k • .ofMul (Group.Abelianization.of (x : G)) := by
+  rw [parityMap, Finsupp.intLinearMapEquiv_apply_single, degreeToAbelianization_single, one_zsmul]
+
+/-- The parity map evaluated at the parities of an integer degree vector is the image of that
+degree vector in the abelianization. -/
+@[simp]
+theorem parityMap_mapRange_intCast (m : classSet c →₀ ℤ) :
+    parityMap c (m.mapRange (Int.cast : ℤ → ZMod 2) Int.cast_zero) =
+      degreeToAbelianization c m := by
+  rw [parityMap]
+  -- `intLinearMapEquiv_apply_mapRange` changes coefficients along `Int.castAddHom (ZMod 2)`.
+  simpa only [Int.coe_castAddHom] using Finsupp.intLinearMapEquiv_apply_mapRange _ m
+
+/-- When `c` generates `G`, the parity map is surjective. -/
+theorem parityMap_surjective (hgen : closure c = ⊤) : Function.Surjective (parityMap c) := by
+  intro a
+  obtain ⟨m, rfl⟩ := degreeToAbelianization_surjective hgen a
+  exact ⟨_, parityMap_mapRange_intCast m⟩
+
+end ParityMap
 
 end ReducedSchur
 

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Bilinear
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.LinearIndependent.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import Mathlib.RingTheory.TensorProduct.Basic
 
 /-!
 # Radicals of tracial linear functionals
@@ -17,6 +18,10 @@ For a tracial linear functional `τ : A →ₗ[R] R`, its trace radical consists
 `x` with `τ (x * y) = 0` for every `y`. It is a two-sided ideal, not merely the kernel of `τ`.
 The induced functional on the quotient is tracial and its multiplication pairing is
 nondegenerate. No positivity, finite dimensionality or field hypothesis is required.
+
+The tracial identity itself is preserved by precomposition with an algebra map
+(`LinearMap.comp_algHom_mul_comm`) and by extension of scalars
+(`LinearMap.liftBaseChange_mul_comm`).
 
 The radical is the largest left ideal (and, being two-sided, the largest two-sided ideal) on
 which `τ` vanishes. Under a surjective trace-preserving algebra map it pulls back exactly;
@@ -33,15 +38,32 @@ public section
 
 namespace LinearMap
 
+/-- Precomposing a linear map `τ` with `τ (x * y) = τ (y * x)` with an algebra map preserves this
+identity. The values of `τ` lie in an arbitrary module; a tracial linear functional is the case of
+values in the scalars. -/
+theorem comp_algHom_mul_comm {R A B N : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    [Semiring B] [Algebra R B] [AddCommMonoid N] [Module R N] (τ : A →ₗ[R] N)
+    (hτ : ∀ x y, τ (x * y) = τ (y * x)) (f : B →ₐ[R] A) (x y : B) :
+    (τ ∘ₗ f.toLinearMap) (x * y) = (τ ∘ₗ f.toLinearMap) (y * x) := by
+  simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, map_mul, hτ]
+
+open TensorProduct in
+/-- The `S`-linear extension `s ⊗ x ↦ s • τ x` to `S ⊗[R] A` of a linear map `τ` with
+`τ (x * y) = τ (y * x)` and values in an `S`-module satisfies the same identity. -/
+theorem liftBaseChange_mul_comm {R A N : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    (S : Type*) [CommSemiring S] [Algebra R S] [AddCommMonoid N] [Module R N] [Module S N]
+    [IsScalarTower R S N] {τ : A →ₗ[R] N} (hτ : ∀ x y, τ (x * y) = τ (y * x)) (x y : S ⊗[R] A) :
+    τ.liftBaseChange S (x * y) = τ.liftBaseChange S (y * x) := by
+  induction x using TensorProduct.inductionOn with
+  | add x x' hx hx' => simp only [add_mul, mul_add, map_add, hx, hx']
+  | tmul s a =>
+    induction y using TensorProduct.inductionOn with
+    | add y y' hy hy' => simp only [add_mul, mul_add, map_add, hy, hy']
+    | tmul s' a' => simp [hτ a a', mul_comm s s']
+
 variable {R A B : Type*} [CommRing R] [Ring A] [Algebra R A]
   [Ring B] [Algebra R B]
 variable (τ : A →ₗ[R] R) (hτ : ∀ x y, τ (x * y) = τ (y * x))
-
-/-- Precomposing a tracial linear functional with an algebra map preserves traciality. -/
-theorem comp_algHom_mul_comm (hτ : ∀ x y, τ (x * y) = τ (y * x))
-    (f : B →ₐ[R] A) (x y : B) :
-    (τ ∘ₗ f.toLinearMap) (x * y) = (τ ∘ₗ f.toLinearMap) (y * x) := by
-  simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, map_mul, hτ]
 
 /-- The two-sided radical of the multiplication pairing of a tracial linear functional. -/
 def traceRadical : Ideal A where

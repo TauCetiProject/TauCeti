@@ -8,14 +8,16 @@ module
 public import TauCeti.RingTheory.DiscreteValuationRing.IntegrallyClosed
 public import TauCeti.RingTheory.Henselian.Integral
 public import Mathlib.RingTheory.AdicCompletion.Basic
-public import TauCeti.RingTheory.Nagata
 import Mathlib.LinearAlgebra.Dimension.Free
+import Mathlib.LinearAlgebra.Dimension.Localization
+import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.RingTheory.AdicCompletion.Noetherian
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.LocalRing.Module
 import Mathlib.RingTheory.Localization.Module
 import TauCeti.RingTheory.AdicCompletion.Pi
 import TauCeti.RingTheory.DedekindDomain.IntegralClosure
+import TauCeti.RingTheory.Flat.ResidueBasis
 
 /-!
 # Integral closures of henselian and complete discrete valuation rings
@@ -37,8 +39,9 @@ Over a complete DVR the integral closure is moreover a finite free module withou
 assumption, on `L / K` or on the residue field extension. This covers, for instance, the
 inseparable extensions of `k((t))` for an imperfect field `k`, where the trace form vanishes and
 Mathlib's argument does not apply. Determinant norms of the integer ring of such an extension, and
-its finite filtrations by powers of the maximal ideal, need this finiteness. Consequently a
-complete DVR is a Japanese ring and a Nagata ring.
+its finite filtrations by powers of the maximal ideal, need this finiteness. That complete DVRs are
+Japanese and Nagata is a case of the corresponding results for complete Noetherian local rings, in
+`TauCeti/RingTheory/Nagata/CompleteLocal.lean`.
 
 `TauCeti.IsIntegralClosure.isDiscreteValuationRing` allows any model of the integral closure
 and any chosen fraction field. `TauCeti.integralClosure.isDiscreteValuationRing` specializes to
@@ -55,14 +58,10 @@ Mathlib's integral-closure instances.
   module. The instances `TauCeti.integralClosure.finite_of_isAdicComplete` and
   `TauCeti.integralClosure.free_of_isAdicComplete` give this for `integralClosure A L` over
   `FractionRing A`.
-* `TauCeti.Ring.IsJapanese.of_isAdicComplete` and `TauCeti.Ring.IsNagata.of_isAdicComplete`: a
-  complete DVR is Japanese and Nagata.
 
 ## References
 
 * J.-P. Serre, *Local Fields*, Chapter I, §4 and Chapter II, §2, Proposition 3.
-* [Stacks Project, Lemma 10.162.8 (032W)](https://stacks.math.columbia.edu/tag/032W): a complete
-  Noetherian local ring is Nagata; here only the DVR case is proved.
 -/
 
 public section
@@ -138,16 +137,13 @@ private theorem rank_residueField_tensorProduct_le [FiniteDimensional K L] :
     Module.rank (ResidueField A) (ResidueField A ⊗[A] B) ≤ Module.finrank K L := by
   have : Module.IsTorsionFree A L := .trans_faithfulSMul A K L
   have : Module.IsTorsionFree A B := IsIntegralClosure.isTorsionFree A L
-  apply rank_le
-  intro s hs
-  choose v hv using fun i : s ↦
-    TensorProduct.mk_surjective A B (ResidueField A) residue_surjective (i : ResidueField A ⊗[A] B)
-  have hvA : LinearIndependent A v :=
-    Module.IsLocalRing.linearIndependent_of_flat v (by convert hs using 1; ext i; exact hv i)
-  have hvL : LinearIndependent A (algebraMap B L ∘ v) :=
-    hvA.map' (IsScalarTower.toAlgHom A B L).toLinearMap
-      (LinearMap.ker_eq_bot.mpr (IsIntegralClosure.algebraMap_injective B A L))
-  simpa using ((LinearIndependent.iff_fractionRing A K).mp hvL).fintype_card_le_finrank
+  -- `B ⊆ L` gives `rank_A B ≤ rank_A L = [L : K]`; `B` is flat, being torsion-free over a DVR.
+  have hBL := LinearMap.lift_rank_le_of_injective (IsScalarTower.toAlgHom A B L).toLinearMap
+    (IsIntegralClosure.algebraMap_injective B A L)
+  rw [← IsFractionRing.rank_right_eq A K L, ← Module.finrank_eq_rank K L, Cardinal.lift_natCast,
+    Cardinal.lift_le_natCast_iff] at hBL
+  exact (Module.Flat.rank_baseChange_residueField_le (M := B)).trans
+    (Cardinal.lift_le_natCast_iff.mpr hBL)
 
 /-- **The integral closure of a complete DVR is finite.** Let `A` be a complete DVR with fraction
 field `K` and `L` a finite extension of `K`. The integral closure of `A` in `L`, in any model `B`,
@@ -215,24 +211,5 @@ instance free_of_isAdicComplete : Module.Free A (integralClosure A L) :=
   IsIntegralClosure.free_of_isAdicComplete A (FractionRing A) L _
 
 end integralClosure
-
-namespace Ring
-
-open _root_.IsLocalRing
-
-variable (A : Type*) [CommRing A] [IsDomain A] [IsDiscreteValuationRing A]
-  [IsAdicComplete (maximalIdeal A) A]
-
-/-- A complete DVR is Japanese: its integral closure in every finite extension of its fraction
-field is a finite module, by `TauCeti.IsIntegralClosure.finite_of_isAdicComplete`. -/
-instance IsJapanese.of_isAdicComplete : IsJapanese A :=
-  .of_finite_integralClosure (FractionRing A) fun L _ _ _ _ _ ↦
-    IsIntegralClosure.finite_of_isAdicComplete A (FractionRing A) L (integralClosure A L)
-
-/-- A complete DVR is a Nagata ring. -/
-instance IsNagata.of_isAdicComplete : IsNagata A :=
-  .of_isJapanese
-
-end Ring
 
 end TauCeti

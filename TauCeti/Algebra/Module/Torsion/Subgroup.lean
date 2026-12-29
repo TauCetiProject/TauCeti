@@ -17,6 +17,12 @@ Every additive subgroup `H` of a `ℤ`-torsion-free abelian group `G` inherits
 If an additive subgroup `D` contains all the `n`-torsion of `A`, then its own `n`-torsion is
 linearly equivalent to the ambient `n`-torsion over `ZMod n`, for any module structures on
 these groups (`AddSubgroup.torsionByEquivOfLE`). This includes `n = 0`.
+
+Every homomorphism from an additive monoid killed by `n` to an abelian group factors uniquely
+through the `n`-torsion subgroup of the target (`AddMonoidHom.torsionByEquiv`).
+
+Finiteness of torsion pulls back along injective homomorphisms: if `f : A →+ B` is injective and
+`B[n]` is finite, so is `A[n]` (`AddMonoidHom.finite_torsionBy_of_injective`).
 -/
 
 public section
@@ -59,4 +65,47 @@ theorem torsionByEquivOfLE_symm_apply_coe {A : Type*} [AddCommGroup A] (D : AddS
   simpa only [LinearEquiv.apply_symm_apply] using
     (D.torsionByEquivOfLE_apply_coe n hD ((D.torsionByEquivOfLE n hD).symm x)).symm
 
+section Finite
+
+variable {A : Type*} [AddCommGroup A]
+
+/-- Torsion subgroups are finite along injective homomorphisms into a group with finite
+torsion. -/
+theorem _root_.AddMonoidHom.finite_torsionBy_of_injective {B : Type*} [AddCommGroup B] {n : ℕ}
+    (f : A →+ B) (hf : Function.Injective f) [Finite B[n]] : Finite A[n] :=
+  Finite.of_injective (fun x : A[n] ↦ (⟨f x, torsionBy.nsmul_iff.2 <| by
+    rw [← map_nsmul, torsionBy.nsmul_iff.1 x.property, map_zero]⟩ : B[n]))
+    fun x y hxy ↦ Subtype.ext <| hf (congrArg Subtype.val hxy :)
+
+end Finite
+
 end AddSubgroup
+
+namespace AddMonoidHom
+
+open scoped AddSubgroup
+
+variable {A B : Type*} [AddMonoid A] [AddCommGroup B] {n : ℕ}
+
+/-- Homomorphisms from a monoid killed by `n` take values in the `n`-torsion of the target. -/
+def torsionByEquiv (h : ∀ x : A, n • x = 0) : (A →+ B[n]) ≃ (A →+ B) where
+  toFun f := (AddSubgroup.torsionBy B (n : ℤ)).subtype.comp f
+  invFun f := f.codRestrict _ fun x ↦ AddSubgroup.torsionBy.nsmul_iff.mpr
+    (by rw [← map_nsmul, h, map_zero])
+  -- Restriction and inclusion preserve values and change only the membership proof.
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+variable (h : ∀ x : A, n • x = 0)
+
+/-- Forgetting the torsion condition includes each value into the ambient group. -/
+@[simp↓]
+theorem torsionByEquiv_apply (f : A →+ B[n]) (x : A) :
+    torsionByEquiv h f x = (f x : B) := (rfl)
+
+/-- Restricting the codomain to torsion leaves each underlying value unchanged. -/
+@[simp↓]
+theorem torsionByEquiv_symm_apply (f : A →+ B) (x : A) :
+    ((torsionByEquiv h).symm f x : B) = f x := (rfl)
+
+end AddMonoidHom

@@ -30,6 +30,7 @@ The construction is the semilinear lift `LinearMap.liftBaseChangeSemilinear` of
 ## Main statements
 
 * `LinearMap.baseChangeSesq_tmul`: the value on pure tensors.
+* `LinearMap.baseChangeSesq_smul`: scalar extension respects scaling of forms.
 * `LinearMap.eq_baseChangeSesq_iff`: the universal property of the base change.
 * `LinearMap.toMatrix₂_baseChangeSesq`: the Gram matrix in the base-changed basis is the image of
   the Gram matrix.
@@ -78,6 +79,17 @@ theorem eq_baseChangeSesq_iff {g : K' ⊗[K] V →ₛₗ[σ'] K' ⊗[K] V →ₗ
   ⟨fun hg x y ↦ by rw [hg, baseChangeSesq_one_tmul],
     fun h ↦ ext_one_tmul₂ fun x y ↦ by rw [h, baseChangeSesq_one_tmul]⟩
 
+/-- **Naturality of the base change.** If a linear map `f` carries `B₁` to `B₂`, then its base
+change `1 ⊗ f` carries the base change of `B₁` to that of `B₂`. -/
+theorem baseChangeSesq_baseChange_apply_baseChange {V₁ V₂ : Type*} [AddCommMonoid V₁]
+    [Module K V₁] [AddCommMonoid V₂] [Module K V₂] {B₁ : V₁ →ₛₗ[σ] V₁ →ₗ[K] K}
+    {B₂ : V₂ →ₛₗ[σ] V₂ →ₗ[K] K} {f : V₁ →ₗ[K] V₂} (hf : ∀ x y, B₂ (f x) (f y) = B₁ x y)
+    (u v : K' ⊗[K] V₁) :
+    B₂.baseChangeSesq K' σ' hσ (f.baseChange K' u) (f.baseChange K' v) =
+      B₁.baseChangeSesq K' σ' hσ u v :=
+  congr_fun₂ (ext_one_tmul₂ (g₁ := ((B₂.baseChangeSesq K' σ' hσ).comp (f.baseChange K')).compl₂
+    (f.baseChange K')) (g₂ := B₁.baseChangeSesq K' σ' hσ) fun x y ↦ by simp [hf]) u v
+
 /-- **The Gram matrix of the base-changed form** in the basis `1 ⊗ bᵢ` is the image of the Gram
 matrix of the form in the basis `b`. -/
 theorem toMatrix₂_baseChangeSesq {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Basis ι K V) :
@@ -85,5 +97,22 @@ theorem toMatrix₂_baseChangeSesq {ι : Type*} [Fintype ι] [DecidableEq ι] (b
       (toMatrix₂ b b B).map (algebraMap K K') := by
   ext i j
   simp [toMatrix₂_apply, Basis.baseChange_apply]
+
+/-- Scaling a form before scalar extension scales its extension by the image of the scalar. -/
+@[simp]
+theorem baseChangeSesq_smul (c : K) :
+    (c • B).baseChangeSesq K' σ' hσ = algebraMap K K' c • B.baseChangeSesq K' σ' hσ := by
+  apply ext_one_tmul₂
+  intros
+  simp [Algebra.smul_def]
+
+/-- Scalar extension of the opposite form is the opposite of the scalar extension. -/
+@[simp]
+theorem baseChangeSesq_neg {R A M : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    [AddCommMonoid M] [Module R M] {ι : R →+* R} {κ : A →+* A}
+    (h : ∀ r, κ (algebraMap R A r) = algebraMap R A (ι r)) (C : M →ₛₗ[ι] M →ₗ[R] R) :
+    (-C).baseChangeSesq A κ h = -(C.baseChangeSesq A κ h) := by
+  rw [← neg_one_smul R C, baseChangeSesq_smul, map_neg, map_one]
+  exact neg_one_smul A (C.baseChangeSesq A κ h)
 
 end LinearMap

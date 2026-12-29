@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
 public import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 import Mathlib.Algebra.Polynomial.BigOperators
 import TauCeti.Data.Finsupp.Multiset
+import TauCeti.RingTheory.UniqueFactorizationDomain.NormalizedFactors
 import TauCeti.RingTheory.UniqueFactorizationDomain.SubsetProduct
 
 /-!
@@ -32,6 +33,9 @@ monic, also over `ℚ` by Gauss's lemma.
 
 * `Polynomial.Monic.monic_of_mem_normalizedFactors`: a normalized irreducible factor of a monic
   polynomial is monic.
+* `Polynomial.Monic.normalizedFactors_map_fraction_map`: over an integrally closed domain,
+  passing to the fraction field preserves the normalized factors of a monic polynomial
+  with their multiplicities.
 * `Polynomial.Monic.prod_toFinset_normalizedFactors_of_squarefree`: a squarefree monic
   polynomial is the product of its distinct normalized irreducible factors.
 * `Polynomial.Monic.exists_finset_prod_eq_of_squarefree`: a squarefree monic polynomial is the
@@ -40,10 +44,24 @@ monic, also over `ℚ` by Gauss's lemma.
   polynomial with nonzero discriminant.
 * `Polynomial.natDegree_eq_sum_mul_count_normalizedFactors`: the degree of a polynomial is
   the sum of the degrees of its normalized factors, counted with multiplicity.
+* `TauCeti.Polynomial.monicFactorizationOfDegree`: unique factorization as a bijection between the
+  multisets of monic irreducible polynomials of total degree `k` and the monic polynomials of
+  degree `k`.
+* `TauCeti.Polynomial.natCard_multiset_monicIrreducible`: over a field with `q` elements there are
+  `q ^ k` such multisets.
 * `TauCeti.Polynomial.sum_finsuppAntidiag_eq_sum_monicsOfDegree`: over a finite field, the monic
   polynomials of degree `n` whose normalized factors lie in a finite set `S` of monic irreducibles
   are the products `∏_{P ∈ S} P ^ (l P / deg P)` for the exponent vectors `l` on `S` with
   `∑ l = n` and `deg P ∣ l P`, so a sum over these polynomials is a sum over such `l`.
+
+## References
+
+* `TauCeti.Polynomial.natCard_multiset_monicIrreducible` is `card_multiset_monicIrreducible` in
+  `EnumerativeCombinatorics/FiniteFieldMatrix/OrbitTypeCount.lean` of
+  [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics)
+  (Colin Defant, Apache-2.0), commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`. It is part of the
+  proof of Proposition 1.10.2 of R. P. Stanley, *Enumerative Combinatorics, Volume 1*, 2nd ed.,
+  Cambridge University Press, 2012.
 -/
 
 public section
@@ -65,6 +83,24 @@ theorem monic_of_mem_normalizedFactors (hf : f.Monic) {g : R[X]}
       (by rw [← leadingCoeff_mul, ← hh, hf.leadingCoeff])
   rw [Monic, ← normalize_normalized_factor g hg, leadingCoeff_normalize,
     normalize_eq_one.mpr hu]
+
+section FractionField
+
+variable [IsIntegrallyClosed R]
+  (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K] {P : R[X]}
+
+/-- For a monic polynomial over an integrally closed domain, the monic irreducible factors
+over the fraction field are exactly the images of its normalized factors over the domain,
+including multiplicities. -/
+theorem normalizedFactors_map_fraction_map [DecidableEq K] (hP : P.Monic) :
+    normalizedFactors (P.map (algebraMap R K)) =
+      (normalizedFactors P).map (Polynomial.map (algebraMap R K)) := by
+  refine normalizedFactors_map_of_forall_mem (mapRingHom (algebraMap R K)) hP.ne_zero fun f hf ↦ ?_
+  have hm := hP.monic_of_mem_normalizedFactors hf
+  exact ⟨hm.irreducible_iff_irreducible_map_fraction_map.mp
+    (irreducible_of_normalized_factor f hf), (hm.map _).normalize_eq_self⟩
+
+end FractionField
 
 /-- A squarefree monic polynomial is the product of its distinct normalized irreducible
 factors. -/
@@ -110,12 +146,6 @@ theorem _root_.Polynomial.natDegree_eq_sum_mul_count_normalizedFactors [Decidabl
   refine (Finset.sum_subset hS fun g _ hg ↦ ?_).trans (Finset.sum_congr rfl fun g _ ↦ ?_)
   · rw [Multiset.count_eq_zero.2 fun h ↦ hg (Multiset.mem_toFinset.2 h), zero_smul]
   · rw [smul_eq_mul, mul_comm]
-
-/-- The integral case: a monic integral polynomial with nonzero discriminant is the product of
-distinct monic irreducible integral polynomials. -/
-example {f : ℤ[X]} (hf : f.Monic) (hd : f.discr ≠ 0) :
-    ∃ s : Finset ℤ[X], (∀ g ∈ s, g.Monic ∧ Irreducible g) ∧ ∏ g ∈ s, g = f :=
-  hf.exists_finset_prod_eq_of_discr_ne_zero hd
 
 end Polynomial.Monic
 
@@ -193,6 +223,40 @@ theorem natDegree_monicFactorization (s : Multiset (MonicIrreducible K)) :
   simpa only [Multiset.map_map, Function.comp_def] using
     natDegree_multiset_prod_of_monic (s.map Subtype.val) hm
 
+/-- **Unique factorization in a fixed degree**: multiplying the factors is a bijection from the
+multisets of monic irreducible polynomials of total degree `k` to the monic polynomials of
+degree `k`. -/
+noncomputable def monicFactorizationOfDegree (k : ℕ) :
+    {s : Multiset (MonicIrreducible K) // (s.map fun p ↦ p.val.natDegree).sum = k} ≃
+      {p : K[X] // p.Monic ∧ p.natDegree = k} :=
+  ((monicFactorization K).subtypeEquiv (q := fun p ↦ p.val.natDegree = k) fun s ↦ by
+    rw [coe_monicFactorization_apply, natDegree_monicFactorization]).trans
+      (Equiv.subtypeSubtypeEquivSubtypeInter Monic fun p ↦ p.natDegree = k)
+
+/-- The fixed-degree factorization equivalence multiplies the underlying polynomials. -/
+@[simp]
+theorem coe_monicFactorizationOfDegree_apply {k : ℕ}
+    (s : {s : Multiset (MonicIrreducible K) // (s.map fun p ↦ p.val.natDegree).sum = k}) :
+    (monicFactorizationOfDegree K k s).val = (s.val.map Subtype.val).prod := by
+  simp [monicFactorizationOfDegree]
+
+open Classical in
+/-- The inverse fixed-degree factorization equivalence lists the normalized factors. -/
+@[simp]
+theorem map_monicFactorizationOfDegree_symm_apply {k : ℕ}
+    (p : {p : K[X] // p.Monic ∧ p.natDegree = k}) :
+    ((monicFactorizationOfDegree K k).symm p).val.map Subtype.val = normalizedFactors p.val := by
+  rw [← normalizedFactors_prod_monicIrreducibles, ← coe_monicFactorizationOfDegree_apply,
+    Equiv.apply_symm_apply]
+
+/-- Over a field with `q` elements there are `q ^ k` multisets of monic irreducible polynomials of
+total degree `k`. Over an infinite field both sides are `0` for `k ≠ 0` and `1` for `k = 0`. -/
+theorem natCard_multiset_monicIrreducible (k : ℕ) :
+    Nat.card {s : Multiset (MonicIrreducible K) // (s.map fun p ↦ p.val.natDegree).sum = k} =
+      Nat.card K ^ k := by
+  rw [Nat.card_congr (monicFactorizationOfDegree K k), ← ncard_setOf_monic_natDegree_eq K k,
+    ← Nat.card_coe_set_eq, Set.coe_ofPred]
+
 /-- A monic polynomial is determined by the finite multiplicities of its monic factors. -/
 noncomputable def finsuppMonicFactorization :
     (MonicIrreducible K →₀ ℕ) ≃ {p : K[X] // p.Monic} := by
@@ -210,9 +274,7 @@ theorem coe_finsuppMonicFactorization_apply_multiset (s : MonicIrreducible K →
 @[simp]
 theorem coe_finsuppMonicFactorization_apply (s : MonicIrreducible K →₀ ℕ) :
     (finsuppMonicFactorization K s).val = s.prod (fun q n ↦ q.val ^ n) := by
-  classical
-  rw [coe_finsuppMonicFactorization_apply_multiset, Finsupp.toMultiset_map, Finsupp.prod_toMultiset]
-  exact Finsupp.prod_mapDomain_index (fun _ ↦ pow_zero _) (fun _ _ _ ↦ pow_add _ _ _)
+  rw [coe_finsuppMonicFactorization_apply_multiset, Finsupp.prod_map_toMultiset]
 
 /-- The product associated to finite multiplicities has degree given by their weighted sum. -/
 @[simp]

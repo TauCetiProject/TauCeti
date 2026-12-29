@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Riemannian.FirstVariation.MovingMetric
 public import TauCeti.Analysis.Calculus.Variational.QuadraticAction.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 
 /-!
@@ -36,6 +35,25 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 namespace Manifold
 
+/-- The quadratic chart density agrees almost everywhere with the intrinsic density of a
+moving metric and potential when the coordinate velocity lifts to the curve velocity. -/
+theorem ae_chartMetricDensity_eq_movingMetricDensity_of_ae_lift
+    {n : ℕ∞ω} {g : ℝ → ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x)}
+    {γ : ℝ → M} {a b : ℝ} (hab : a ≤ b) (x₀ : M) (U : ℝ → M → ℝ)
+    (hsrc : MapsTo γ (Icc a b) (extChartAt I x₀).source)
+    (w : ℝ → E) (hw : ∀ᵐ s ∂volume.restrict (Icc a b),
+      (trivializationAt E (TangentSpace I) x₀).symm (γ s) (w s) = curveVelocity I γ s) :
+    (fun s ↦ (g s).toNondegenerateMetric.chartMetric x₀ (extChartAt I x₀ (γ s)) (w s) (w s) / 2 +
+      U s ((extChartAt I x₀).symm (extChartAt I x₀ (γ s)))) =ᵐ[volume.restrict (uIoc a b)]
+    (fun s ↦ (g s).inner (γ s) (curveVelocity I γ s) (curveVelocity I γ s) / 2 + U s (γ s)) := by
+  rw [uIoc_of_le hab]
+  filter_upwards [ae_restrict_mem measurableSet_Ioc,
+    ae_mono (Measure.restrict_mono Ioc_subset_Icc_self le_rfl) hw] with s hs hws
+  have hs' := hsrc (Ioc_subset_Icc_self hs)
+  simp only [ContMDiffNondegenerateMetric.chartMetric_extChartAt_apply
+      (g s).toNondegenerateMetric hs',
+    ContMDiffRiemannianMetric.toNondegenerateMetric_apply, (extChartAt I x₀).left_inv hs', hws]
+
 /-- A coordinate velocity that lifts to the curve velocity almost everywhere gives the native
 moving-metric action on an ordered interval contained in the chart source. -/
 theorem quadraticAction_chartMetric_eq_movingMetricAction_of_ae_lift
@@ -47,17 +65,10 @@ theorem quadraticAction_chartMetric_eq_movingMetricAction_of_ae_lift
       (fun z : ℝ × E ↦ (g z.1).toNondegenerateMetric.chartMetric x₀ z.2)
       (fun z : ℝ × E ↦ U z.1 ((extChartAt I x₀).symm z.2))
       (extChartAt I x₀ ∘ γ) w a b =
-      movingMetricAction I (fun t ↦ (g t).ofLE (by norm_num)) U γ a b := by
+      movingMetricAction I g U γ a b := by
   rw [quadraticAction_def, movingMetricAction_def]
-  apply intervalIntegral.integral_congr_ae_restrict
-  rw [uIoc_of_le hab]
-  filter_upwards [ae_restrict_mem measurableSet_Ioc,
-    ae_mono (Measure.restrict_mono Ioc_subset_Icc_self le_rfl) hw] with s hs hws
-  have hs' := hsrc (Ioc_subset_Icc_self hs)
-  simp only [Function.comp_def,
-    ContMDiffNondegenerateMetric.chartMetric_extChartAt_apply (g s).toNondegenerateMetric hs',
-    ContMDiffRiemannianMetric.toNondegenerateMetric_apply,
-    (extChartAt I x₀).left_inv hs', ContMDiffRiemannianMetric.ofLE_inner, hws]
+  exact intervalIntegral.integral_congr_ae_restrict
+    (ae_chartMetricDensity_eq_movingMetricDensity_of_ae_lift hab x₀ U hsrc w hw)
 
 variable [I.Boundaryless] [CompleteSpace E]
 
@@ -73,7 +84,7 @@ theorem quadraticAction_chartMetric_eq_movingMetricAction
       (fun z : ℝ × E ↦ (g z.1).toNondegenerateMetric.chartMetric x₀ z.2)
       (fun z : ℝ × E ↦ U z.1 ((extChartAt I x₀).symm z.2))
       (extChartAt I x₀ ∘ γ) w a b =
-      movingMetricAction I (fun t ↦ (g t).ofLE (by norm_num)) U γ a b := by
+      movingMetricAction I g U γ a b := by
   let e := extChartAt I x₀
   let u := e ∘ γ
   have hdu := intervalIntegral.ae_hasDerivAt_of_forall_eq_add_integral hab u hw hprimitive
@@ -87,20 +98,11 @@ theorem quadraticAction_chartMetric_eq_movingMetricAction
   have heq : γ =ᶠ[𝓝 s] e.symm ∘ u := by
     filter_upwards [Ioo_mem_nhds hsI.1 hsI.2] with r hr
     exact (e.left_inv (hsrc (Ioo_subset_Icc_self hr))).symm
-  have hmd : MDifferentiableAt 𝓘(ℝ, E) I e.symm (u s) :=
-    ((contMDiffOn_extChartAt_symm (n := ∞) x₀ _ htarget).contMDiffAt
-      ((isOpen_extChartAt_target x₀).mem_nhds htarget)).mdifferentiableAt (by simp)
-  have hvel := hmd.curveVelocity_comp_mfderiv hs
+  have hvel := hs.curveVelocity_extChartAt_symm_comp htarget (by simp [I.range_eq_univ])
   rw [← heq.curveVelocity_eq] at hvel
-  have hbase : γ s ∈ (trivializationAt E (TangentSpace I) x₀).baseSet := by
-    exact TangentBundle.mem_trivializationAt_baseSet_of_mem_extChartAt_source hs'
-  have hcoord : curveVelocity I γ s =
-      (trivializationAt E (TangentSpace I) x₀).symm (γ s) (w s) := by
-    simp only [← Trivialization.symmL_apply (R := ℝ) _ hbase,
-      TangentBundle.symmL_trivializationAt (by simpa only [e, extChartAt_source] using hs'),
-      I.range_eq_univ, mfderivWithin_univ]
-    exact hvel
-  exact hcoord.symm
+  have heval : e.symm (u s) = γ s := e.left_inv hs'
+  rw [heval] at hvel
+  exact hvel.symm
 
 end Manifold
 

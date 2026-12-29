@@ -14,6 +14,8 @@ public import TauCeti.NumberTheory.WeilNumber.IotaWeight
 public import TauCeti.RepresentationTheory.Charpoly
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 
+import TauCeti.Algebra.Polynomial.Splits
+
 /-!
 # Representations pure of a weight outside a set of places
 
@@ -187,10 +189,9 @@ theorem isPureOutside_iff_forall_mem_aroots (Ω : Type*) [Field Ω] [IsAlgClosed
     [Algebra ℚ Ω] {w : ℤ} :
     ρ.IsPureOutside I F q T w ↔ ρ.IsUnramifiedOutside I T ∧
       ∀ v ∉ T, ∀ α ∈ (ρ (F v)).charpoly.aroots Ω, IsWeilNumber (q v : ℝ) w α := by
-  let φ : AlgebraicClosure E →ₐ[E] Ω := IsAlgClosed.lift
-  have hroots (p : E[X]) : p.aroots Ω = (p.aroots (AlgebraicClosure E)).map φ := by
-    rw [aroots_def, aroots_def, ← φ.comp_algebraMap, ← map_map]
-    exact (IsAlgClosed.splits _).roots_map_of_injective φ.injective
+  have hroots (p : E[X]) : p.aroots Ω = (p.aroots (AlgebraicClosure E)).map
+      (IsAlgClosed.lift : AlgebraicClosure E →ₐ[E] Ω) :=
+    ((IsAlgClosed.splits _).map_aroots_algHom _).symm
   refine ⟨fun h ↦ ⟨h.isUnramifiedOutside, fun v hv ↦ ?_⟩, fun h ↦ ⟨h.1, fun v hv ↦ ?_⟩⟩
   · rw [hroots, Multiset.forall_mem_map_iff]
     simpa only [isWeilNumber_map_iff] using h.isWeilNumber v hv
@@ -268,7 +269,7 @@ line of `χ` is pure of weight `-w` outside `T`. -/
 theorem isPureOutside_ofLinearCharacter_inv_iff {χ : G →* Eˣ} {w : ℤ} :
     (ofLinearCharacter χ⁻¹).IsPureOutside I F q T w ↔
       (ofLinearCharacter χ).IsPureOutside I F q T (-w) := by
-  simp only [isPureOutside_ofLinearCharacter_iff, MonoidHom.inv_apply, inv_eq_one,
+  simp only [isPureOutside_ofLinearCharacter_iff, inv_apply, inv_eq_one,
     Units.val_inv_eq_inv_val, isWeilNumber_inv_iff]
 
 /-- A character unramified outside `T` that sends each Frobenius element `F v`, `v ∉ T`, to
@@ -370,7 +371,7 @@ the line of `χ` is `ι`-pure of weight `-r` outside `T`. -/
 theorem isIotaPureOutside_ofLinearCharacter_inv_iff {χ : G →* Eˣ} {r : ℝ} :
     (ofLinearCharacter χ⁻¹).IsIotaPureOutside ι I F q T r ↔
       (ofLinearCharacter χ).IsIotaPureOutside ι I F q T (-r) := by
-  simp only [isIotaPureOutside_ofLinearCharacter_iff, MonoidHom.inv_apply,
+  simp only [isIotaPureOutside_ofLinearCharacter_iff, inv_apply,
     Units.val_inv_eq_inv_val, map_inv₀, norm_inv, neg_div, Real.rpow_neg (Nat.cast_nonneg _),
     inv_eq_iff_eq_inv, inv_one]
 

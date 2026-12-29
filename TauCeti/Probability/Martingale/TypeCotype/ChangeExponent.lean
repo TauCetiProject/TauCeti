@@ -168,8 +168,7 @@ private theorem MartingaleCotypeBound.eLorentzNorm_sum_single_le [Fact (1 ≤ EN
     _ ≤ C * eLpNorm (u (a + N)) (.ofReal r) ν := h.eLpNorm_jumpNorm_le hg N
     _ ≤ C * eLpNorm (runningMax u (a + N)) (.ofReal r) ν := by
         gcongr
-        exact eLpNorm_mono_eNorm (hum _).aestronglyMeasurable fun ω ↦
-          (eNorm_le_runningMax le_rfl).trans_eq (eNorm_eq_self _).symm
+        exact eLpNorm_le_eLpNorm_runningMax le_rfl (hum _).aestronglyMeasurable
 
 /-- A type bound with inner exponent `s ≥ 1` and outer exponent `r > 1` controls the synthesis of
 conditional differences in `Lʳ(ℓˢ)` with the constant `2 max (r, r') C`, in both ranges of the

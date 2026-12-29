@@ -349,6 +349,17 @@ theorem isRationalNormalPolyhedron_setOf_le {h : TauCeti.Toric.IsIntegralLattice
   ext x
   simp [g]
 
+/-- A level set of a rational normal is the intersection of two rational half-spaces. -/
+theorem isRationalNormalPolyhedron_setOf_eq_const {h : TauCeti.Toric.IsIntegralLattice i}
+    (ℓ : V →L[ℝ] ℝ) (hℓ : Toric.IsRationalFunctional h ℓ.toLinearMap) (c : ℝ) :
+    IsRationalNormalPolyhedron h {x | ℓ x = c} := by
+  have he : {x | ℓ x = c} = {x | ℓ x ≤ c} ∩ {x | (-ℓ) x ≤ -c} := by
+    ext x
+    simp [le_antisymm_iff]
+  rw [he]
+  exact (isRationalNormalPolyhedron_setOf_le ℓ hℓ c).inter
+    (isRationalNormalPolyhedron_setOf_le (-ℓ) hℓ.neg (-c))
+
 section Point
 
 variable [IsTopologicalAddGroup V] [ContinuousSMul ℝ V] [T2Space V]

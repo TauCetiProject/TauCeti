@@ -67,6 +67,8 @@ multiplied by its volume of `U₀`.
   (`TauCeti.HaarMeasureWithValues.isUnit_apply_toCompactOpens_of_hasUnitProOrder`).
 * `TauCeti.HaarMeasureWithValues.map_normalized`: the normalised measure is compatible with change
   of coefficients along a ring homomorphism.
+* `TauCeti.HaarMeasureWithValues.apply_toCompactOpens_ne_zero`: a nonzero Haar measure gives
+  every compact open subgroup of invertible pro-order nonzero volume.
 
 ## Implementation notes
 
@@ -284,7 +286,7 @@ theorem apply_toCompactOpens_eq_relIndex_smul {U W : OpenSubgroup G} (hU : IsCom
     (hW : IsCompact (W : Set G)) (h : W ≤ U) :
     μ (U.toCompactOpens hU) = (W : Subgroup G).relIndex U • μ (W.toCompactOpens hW) := by
   rw [μ.apply_eq_ncard_smul _ W hW (OpenSubgroup.forall_mul_mem_toCompactOpens hU h),
-    OpenSubgroup.ncard_image_mk_toCompactOpens hU h]
+    OpenSubgroup.ncard_image_mk_toCompactOpens hU W]
 
 end Cosets
 
@@ -439,7 +441,7 @@ theorem normalized_apply (K : CompactOpens G) {W : OpenSubgroup G} (hW : W ≤ U
 @[simp]
 theorem normalized_apply_self : normalized A U₀ hU₀ h (U₀.toCompactOpens hU₀) = 1 := by
   rw [normalized_apply hU₀ h _ le_rfl (OpenSubgroup.forall_mul_mem_toCompactOpens hU₀ le_rfl),
-    OpenSubgroup.ncard_image_mk_toCompactOpens hU₀ le_rfl, Subgroup.relIndex_self, Nat.cast_one,
+    OpenSubgroup.ncard_image_mk_toCompactOpens hU₀ U₀, Subgroup.relIndex_self, Nat.cast_one,
     Ring.inverse_one, mul_one]
 
 /-- **Uniqueness of `A`-valued Haar measures.** Every `A`-valued Haar measure is the normalised
@@ -479,7 +481,7 @@ theorem normalized_apply_toCompactOpens (U : OpenSubgroup G) (hU : IsCompact (U 
       ((U₀ : Subgroup G).relIndex U : A) * Ring.inverse ((U : Subgroup G).relIndex U₀ : A) := by
   rw [normalized_apply hU₀ h _ (W := U ⊓ U₀) inf_le_right
       (OpenSubgroup.forall_mul_mem_toCompactOpens hU inf_le_left),
-    OpenSubgroup.ncard_image_mk_toCompactOpens hU inf_le_left]
+    OpenSubgroup.ncard_image_mk_toCompactOpens hU ((U ⊓ U₀ : OpenSubgroup G) : Subgroup G)]
   simp [Subgroup.inf_relIndex_left, Subgroup.inf_relIndex_right]
 
 /-- **Unit criterion.** Under the measure normalised on `U₀`, a compact open subgroup `U` has unit
@@ -500,6 +502,13 @@ theorem isUnit_apply_toCompactOpens_of_hasUnitProOrder (μ : HaarMeasureWithValu
   have hU₀A := μ.hasUnitProOrder_of_isUnit U₀ hU₀ h₀
   rw [μ.apply_eq_normalized_mul hU₀ hU₀A]
   exact ((isUnit_normalized_apply_toCompactOpens_iff hU₀ hU₀A U hU).2 hUA).mul h₀
+
+include h in
+/-- **Nonzero Haar measures give compact open subgroups nonzero volume.** A Haar measure vanishing
+on a compact open subgroup `U₀` of invertible pro-order in `A` is zero by uniqueness. -/
+theorem apply_toCompactOpens_ne_zero {μ : HaarMeasureWithValues A G} (hμ : μ ≠ 0) :
+    μ (U₀.toCompactOpens hU₀) ≠ 0 := fun h0 ↦
+  hμ <| ext_of_apply_toCompactOpens_eq hU₀ h (by simp [h0])
 
 /-- **Change of coefficients.** The image of the normalised `A`-valued Haar measure under a ring
 homomorphism `f : A →+* B` is the normalised `B`-valued Haar measure. -/

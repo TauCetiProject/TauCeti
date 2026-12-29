@@ -168,7 +168,8 @@ theorem isIntegralPerfectoid_quotient (hξ : ξ.IsDistinguished)
   let t := (_root_.frobeniusEquiv S p).symm (ξ.coeff 0)
   have ht : t ^ p = ξ.coeff 0 := frobeniusEquiv_symm_pow_p S p _
   have htp : t ^ p ∣ ξ.coeff 0 := by rw [ht]
-  have : IsAdicComplete (span {t}) S := .of_span_singleton_pow_eq hp.out.ne_zero (by rw [ht])
+  have : IsAdicComplete (span {t}) S :=
+    .span_singleton_of_pow_mem (mem_span_singleton.mpr ht.symm.dvd)
   have ht₀ : ξ.coeff 0 ∈ (span {t}).radical :=
     le_radical (mem_span_singleton.mpr ((dvd_pow_self t hp.out.ne_zero).trans htp))
   have hAc := hξ.isAdicComplete_quotient ht₀
@@ -179,8 +180,7 @@ theorem isIntegralPerfectoid_quotient (hξ : ξ.IsDistinguished)
   let : Fact ¬IsUnit (p : WQ[ξ]) := ⟨hpu⟩
   let := hc
   have : IsAdicComplete ((span {ξ}).map constantCoeff) S := by
-    simpa only [Ideal.map_span, Set.image_singleton, constantCoeff_apply] using
-      (inferInstance : IsAdicComplete (span {ξ.coeff 0}) S)
+    rwa [map_constantCoeff_span_singleton]
   refine ⟨⟨WittVector.map ((span {ξ}).equivPreTiltQuotient : S →+* _) ξ, ?_⟩⟩
   simpa only [Ideal.map_span, Set.image_singleton] using
     (span {ξ}).ker_fontaineTheta_quotient_eq_map

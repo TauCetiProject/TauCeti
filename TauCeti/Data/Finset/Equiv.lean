@@ -5,11 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Finset.BooleanAlgebra
 public import Mathlib.Logic.Equiv.Fintype
 import Mathlib.Data.Set.Finite.Basic
 
 /-!
-# Permutations of pairs of finite subsets
+# Equivalences of finite subsets
+
+Relabelling indices transports complements and the range of a family restricted to a finset.
+
+For `s ⊆ t ⊆ u`, the difference `u \ s` is the disjoint union of `u \ t` and `t \ s`
+(`Equiv.Finset.sdiffSum`).
+
+The elements of a finset can be numbered by some `Fin m`, with maps defined on the whole types
+(`Finset.exists_fin_leftInvOn`).
 
 Two ordered pairs of finite subsets with equal individual and intersection cardinalities
 lie in the same permutation orbit. This gives the
@@ -19,7 +28,83 @@ depend only on the size of their intersection.
 
 public section
 
+/-- Relabelling a finset transports its complement by the same equivalence. -/
+theorem Equiv.compl_finsetCongr {α β : Type*} [Fintype α] [Fintype β] [DecidableEq α]
+    [DecidableEq β] (e : α ≃ β) (s : Finset α) :
+    (e.finsetCongr s)ᶜ = (sᶜ).map e.toEmbedding := by
+  ext
+  simp
+
+namespace Equiv
+
+variable {α : Type*} [DecidableEq α] {s t u : Finset α}
+
+/-- For `s ⊆ t ⊆ u`, the elements of `u \ s` are those of `u \ t` together with those of
+`t \ s`. -/
+@[expose] def Finset.sdiffSum (hst : s ⊆ t) (htu : t ⊆ u) : ↥(u \ t) ⊕ ↥(t \ s) ≃ ↥(u \ s) :=
+  (Equiv.Finset.union _ _ (disjoint_sdiff_self_left.mono_right Finset.sdiff_subset)).trans
+    (Finset.equivOfEq (Finset.sdiff_union_sdiff_cancel htu hst))
+
+/-- On `u \ t`, the equivalence `Equiv.Finset.sdiffSum` is the inclusion into `u \ s`. -/
+@[simp]
+theorem Finset.sdiffSum_inl (hst : s ⊆ t) (htu : t ⊆ u) (x : ↥(u \ t)) :
+    Finset.sdiffSum hst htu (.inl x) =
+      ⟨x, Finset.sdiff_subset_sdiff subset_rfl hst x.property⟩ :=
+  rfl
+
+/-- On `t \ s`, the equivalence `Equiv.Finset.sdiffSum` is the inclusion into `u \ s`. -/
+@[simp]
+theorem Finset.sdiffSum_inr (hst : s ⊆ t) (htu : t ⊆ u) (x : ↥(t \ s)) :
+    Finset.sdiffSum hst htu (.inr x) =
+      ⟨x, Finset.sdiff_subset_sdiff htu subset_rfl x.property⟩ :=
+  rfl
+
+/-- The inverse of `Equiv.Finset.sdiffSum` sends an element of `t` to the summand `t \ s`. -/
+@[simp]
+theorem Finset.sdiffSum_symm_apply_of_mem (hst : s ⊆ t) (htu : t ⊆ u) {x : ↥(u \ s)}
+    (hx : x.val ∈ t) :
+    (Finset.sdiffSum hst htu).symm x =
+      .inr ⟨x, Finset.mem_sdiff.2 ⟨hx, (Finset.mem_sdiff.1 x.property).2⟩⟩ := by
+  simp [Equiv.symm_apply_eq]
+
+/-- The inverse of `Equiv.Finset.sdiffSum` sends an element outside `t` to the summand
+`u \ t`. -/
+@[simp]
+theorem Finset.sdiffSum_symm_apply_of_notMem (hst : s ⊆ t) (htu : t ⊆ u) {x : ↥(u \ s)}
+    (hx : x.val ∉ t) :
+    (Finset.sdiffSum hst htu).symm x =
+      .inl ⟨x, Finset.mem_sdiff.2 ⟨(Finset.mem_sdiff.1 x.property).1, hx⟩⟩ := by
+  simp [Equiv.symm_apply_eq]
+
+end Equiv
+
 namespace Finset
+
+/-- Restricting a family to a relabelled finset gives the range of the reindexed family
+on the original finset. -/
+theorem image_coe_map {α β γ : Type*} (s : Finset α) (e : α ↪ β) (f : β → γ) :
+    f '' (s.map e : Set β) = Set.range ((f ∘ e) ∘ (Subtype.val : ↥s → α)) := by
+  rw [coe_map, ← Set.image_comp, Set.range_comp, Subtype.range_coe]
+
+/-- Enumerate a nonempty finset by a positive finite ordinal. -/
+noncomputable def embeddingOfNonempty {α : Type*} (s : Finset α) (hne : s.Nonempty) :
+    Σ k : ℕ, {a : Fin (k + 1) ↪ α // Finset.univ.map a = s} :=
+  let h := Nat.exists_eq_succ_of_ne_zero hne.card_ne_zero
+  let he := Function.Embedding.exists_of_card_eq_finset ((Fintype.card_fin _).trans
+    h.choose_spec.symm)
+  ⟨h.choose, he.choose, he.choose_spec⟩
+
+/-- The elements of a finset `s` can be numbered by some `Fin m`: there are maps `g : α → Fin m` and
+`h : Fin m → α`, defined on the whole types, such that `h (g a) = a` for every `a ∈ s`. -/
+theorem exists_fin_leftInvOn {α : Type*} (s : Finset α) :
+    ∃ (m : ℕ) (g : α → Fin m) (h : Fin m → α), Set.LeftInvOn h g s := by
+  classical
+  rcases isEmpty_or_nonempty α with _ | ⟨⟨a₀⟩⟩
+  · exact ⟨0, isEmptyElim, Fin.elim0, fun a ↦ isEmptyElim a⟩
+  · let e := (insert a₀ s).equivFin
+    refine ⟨_, fun a ↦ e (if ha : a ∈ insert a₀ s then ⟨a, ha⟩ else ⟨a₀, by simp⟩),
+      fun i ↦ e.symm i, fun a ha ↦ ?_⟩
+    simp [mem_coe.1 ha]
 
 variable {α : Type*} [DecidableEq α]
 

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import Mathlib.LinearAlgebra.Finsupp.Supported
 public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Matched.Basic
+import TauCeti.LinearAlgebra.Finsupp.Supported
 
 /-!
 # The parts of the strands algebra with a given number of strands
@@ -177,18 +178,14 @@ theorem mul_mem_strandCountPart_left {k : ℕ} (x : StrandsAlgebra R α) {y : St
 /-- Every element of the strands algebra is a sum of elements with fixed numbers of strands. -/
 theorem iSup_strandCountPart :
     ⨆ k, strandCountPart R k = (⊤ : Submodule R (StrandsAlgebra R α)) := by
-  have h : ⋃ k, {φ : StrandDiagram α | #φ.source = k} = Set.univ :=
-    Set.iUnion_eq_univ_iff.2 fun φ ↦ ⟨#φ.source, rfl⟩
-  simp only [strandCountPart, ← Submodule.map_iSup, ← Finsupp.supported_iUnion, h,
-    Finsupp.supported_univ, Submodule.map_top, LinearEquiv.range]
+  simp only [strandCountPart, ← Submodule.map_iSup, Finsupp.iSup_supported_setOf_eq,
+    Submodule.map_top, LinearEquiv.range]
 
 /-- The parts with different numbers of strands are independent. -/
 theorem iSupIndep_strandCountPart :
-    iSupIndep (strandCountPart R : ℕ → Submodule R (StrandsAlgebra R α)) := by
-  refine LinearMap.iSupIndep_map _ (basis R α).repr.symm.injective fun k ↦
-    (Finsupp.disjoint_supported_supported (s := {φ : StrandDiagram α | #φ.source = k})
-      (t := {φ | #φ.source ≠ k}) (Set.disjoint_left.2 fun _ hφ hφ' ↦ hφ' hφ)).mono_right ?_
-  exact iSup₂_le fun l hne ↦ Finsupp.supported_mono fun φ (hφ : #φ.source = l) ↦ hφ.trans_ne hne
+    iSupIndep (strandCountPart R : ℕ → Submodule R (StrandsAlgebra R α)) :=
+  LinearMap.iSupIndep_map _ (basis R α).repr.symm.injective
+    (Finsupp.iSupIndep_supported_setOf_eq (M := R) R fun φ : StrandDiagram α ↦ #φ.source)
 
 /-- Over a ring, the strands algebra is the internal direct sum of its parts `A(n, k)`. -/
 theorem isInternal_strandCountPart {R : Type*} [CommRing R] :

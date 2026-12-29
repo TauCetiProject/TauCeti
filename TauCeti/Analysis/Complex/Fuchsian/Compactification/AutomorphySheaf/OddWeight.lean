@@ -348,6 +348,50 @@ theorem forall_isZeroAt_iff (hk : Odd k)
 
 /-! ### Weight one -/
 
+/-- **The correction to squaring the weight-one descent** is the reduced irregular cusp
+divisor. The principal term expresses the square in the weight-two reference frame. -/
+theorem referenceFunctionDivisor_add_automorphyDivisor_one
+    (hr : IsMeromorphicReference Γ' 1 V r) :
+    hr.referenceFunctionDivisor ω hΓ hω hω₀ + automorphyDivisor ω 1 =
+      2 • hr.referenceDivisor ω hΓ hω hω₀ + (cuspDivisor Γ - regularCuspDivisor Γ') := by
+  refine Finsupp.ext fun x ↦ ?_
+  rw [add_apply, add_apply, smul_apply, nsmul_eq_mul,
+    sub_apply, hr.referenceDivisor_apply]
+  cases x with
+  | ofCusp C =>
+    rw [cuspDivisor_ofCusp]
+    have h := hr.referenceFunctionDivisor_add_automorphyDivisor_ofCusp_emod_two ω hΓ hω hω₀
+      odd_one C
+    omega
+  | ofQuotient q =>
+    obtain ⟨τ, rfl⟩ := Quotient.exists_rep q
+    rw [cuspDivisor_ofQuotient, regularCuspDivisor_ofQuotient]
+    have h := hr.referenceFunctionDivisor_add_automorphyDivisor_ofQuotient_emod_two ω hΓ hω hω₀ τ
+    have he := cardStabilizerOnOrbit_pos (Quotient.mk (orbitRel Γ ℍ) τ)
+    rw [floor_mul_orbifoldDefect_ofQuotient, Int.ediv_eq_zero_of_lt (by positivity)
+      (by push_cast; omega)] at h
+    omega
+
+/-- The square has exactly the weight-two divisor in the square reference frame if and
+only if every cusp is regular. -/
+theorem referenceFunctionDivisor_add_automorphyDivisor_one_eq_iff
+    (hr : IsMeromorphicReference Γ' 1 V r) :
+    hr.referenceFunctionDivisor ω hΓ hω hω₀ + automorphyDivisor ω 1 =
+      2 • hr.referenceDivisor ω hΓ hω hω₀ ↔ ∀ C : Γ.CuspOrbit, C.IsRegular Γ' := by
+  rw [hr.referenceFunctionDivisor_add_automorphyDivisor_one ω hΓ hω hω₀,
+    add_eq_left, sub_eq_zero]
+  constructor
+  · intro h C
+    by_contra hC
+    have he := DFunLike.congr_fun h (ofCusp C)
+    rw [cuspDivisor_ofCusp, regularCuspDivisor_ofCusp_of_not_isRegular hC] at he
+    exact one_ne_zero he
+  · intro h
+    refine Finsupp.ext fun x ↦ ?_
+    cases x with
+    | ofCusp C => rw [cuspDivisor_ofCusp, regularCuspDivisor_ofCusp_of_isRegular (h C)]
+    | ofQuotient q => rw [cuspDivisor_ofQuotient, regularCuspDivisor_ofQuotient]
+
 include hω hω₀ in
 /-- **In weight one, `2 D_1 - C_reg` is a canonical divisor**: it is
 `div ψ + div ω`, the divisor of the `1`-form `ψ ω`, since the floor corrections `⌊δ(x)⌋` are at

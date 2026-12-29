@@ -44,17 +44,15 @@ one common positive measure, so there are only finitely many of them
 (`CoxeterSystem.finite_of_geometricForm_posDef`). Here `ρ`, `C` and `D` are read in the coordinates
 `I → ℝ` of `CoxeterSystem.geometricRepresentationFun`, where Lebesgue measure lives.
 
-Positive definiteness passes to the restriction of `M` along an injective map of index types
-(`CoxeterMatrix.geometricForm_posDef_of_injective`), and a positive definite form has no infinite
-entry (`CoxeterMatrix.ne_zero_of_geometricForm_posDef`), since `B` vanishes at `αᵢ + αⱼ` when
-`M i j = 0` and `i ≠ j`.
+A positive definite form has no infinite entry (`CoxeterMatrix.ne_zero_of_geometricForm_posDef`),
+since `B` vanishes at `αᵢ + αⱼ` when `M i j = 0` and `i ≠ j`. For positive definiteness under
+restriction, see `CoxeterMatrix.geometricForm_posDef_of_eq` in
+`TauCeti.GroupTheory.Coxeter.Geometric.Comparison`.
 
 ## Main results
 
 * `CoxeterMatrix.geometricForm_posDef_of_invariant`: a positive definite form invariant under the
   simple reflections makes the canonical form positive definite.
-* `CoxeterMatrix.geometricForm_posDef_of_injective`: positive definiteness of the canonical form
-  passes to restricted Coxeter matrices.
 * `CoxeterMatrix.ne_zero_of_geometricForm_posDef`: a positive definite canonical form has no
   infinite entry.
 * `CoxeterSystem.eq_one_of_forall_geometricForm_pos`: an element of `W` that maps a vector of the
@@ -144,17 +142,6 @@ theorem geometricForm_posDef_of_invariant {B' : LinearMap.BilinForm ℝ (I →�
   intro x hx
   rw [LinearMap.BilinMap.toQuadraticMap_apply, hform, LinearMap.compl₁₂_apply]
   exact hSpos _ fun h ↦ hx (linearIndependent_iff.mp hΔ x h)
-
-/-- **Positive definiteness passes to restricted Coxeter matrices**: along an injective map of index
-types along which the Coxeter matrices agree, such as the inclusion of a subset of the index set or
-a bijection, a positive definite canonical form pulls back to a positive definite one. -/
-theorem geometricForm_posDef_of_injective {I' : Type*} {M' : CoxeterMatrix I'} {f : I → I'}
-    (hf : ∀ i j, M i j = M' (f i) (f j)) (hinj : Function.Injective f)
-    (hB : M'.geometricForm.toQuadraticMap.PosDef) : M.geometricForm.toQuadraticMap.PosDef :=
-  fun x hx ↦ by
-    have hfx : x.mapDomain f ≠ 0 :=
-      (Finsupp.mapDomain_injective hinj).ne_iff' Finsupp.mapDomain_zero |>.mpr hx
-    simpa [geometricForm_mapDomain_mapDomain hf] using hB _ hfx
 
 /-- **A positive definite canonical form has no infinite entry**: at an entry `M i j = 0`, read as
 `∞`, with `i ≠ j`, the canonical form vanishes at `αᵢ + αⱼ`. -/

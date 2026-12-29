@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.RootSystem.Base
 public import TauCeti.LinearAlgebra.PerfectPairing.Prod
+import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 
 /-!
 # Extending a root datum by a central rank-one torus
@@ -45,6 +46,8 @@ roots `(αᵢ, dᵢ)` and coroots `(αᵢ∨, 0)`. It is the flip of `extendCoro
 * `RootPairing.extendCoroot` and `RootPairing.extendRoot`: the two extensions, dual to one another
   (`RootPairing.flip_extendCoroot`, `RootPairing.flip_extendRoot`).
 * `RootPairing.extendCoroot_reflectionPerm`: the extension has the reflection permutations of `P`.
+* `RootPairing.instIsReducedExtendRoot`: the extension on the roots of a reduced root datum is
+  reduced.
 * `RootPairing.extendCoroot_toLinearMap_root_inr`: `ε₀∨` pairs to zero with every root.
 * `RootPairing.extendCoroot_toLinearMap_coroot_of_eq_neg`: `υ + 2ε₀` pairs to zero with every
   coroot.
@@ -316,6 +319,16 @@ theorem extendRoot_toLinearMap_apply (x : M × ℤ) (y : N × ℤ) :
 theorem extendRoot_pairing (i j : ι) : (P.extendRoot δ' d hd').pairing i j = P.pairing i j := by
   rw [← RootPairing.root_coroot_eq_pairing, ← RootPairing.root_coroot_eq_pairing,
     extendRoot_toLinearMap_apply, extendRoot_root, extendRoot_coroot, mul_zero, add_zero]
+
+/-- **The extension on the roots of a reduced root datum is reduced.** -/
+instance instIsReducedExtendRoot [P.IsReduced] : (P.extendRoot δ' d hd').IsReduced :=
+  Hom.isReduced_source (P₂ := P)
+    { weightMap := .fst ℤ M ℤ
+      coweightMap := .inl ℤ N ℤ
+      indexEquiv := .refl ι
+      weight_coweight_transpose := by ext <;> simp
+      root_weightMap := by ext; simp
+      coroot_coweightMap := by ext <;> simp }
 
 variable {P} in
 /-- A base of `P` is a base of the extension on the roots, on the same support. -/

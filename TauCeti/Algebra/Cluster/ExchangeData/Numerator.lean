@@ -271,17 +271,16 @@ theorem exchangeExponent_mutation_of_matrix_row_eq_zero {R : Type*} [CommSemirin
   · rw [exchangeExponent_apply_of_ne _ _ _ hi, exchangeExponent_apply_of_ne _ _ _ hi,
       hcol, mutation_polynomial, degree_mutatedPolynomial]
 
-/-- For a positive interaction, transporting the mutated exchange exponents by the signed
-lattice map with sign `-1` shifts all exponents of the second exchange by the same vector. -/
-theorem latticeMutation_exchangeExponent_mutation_sub_eq {R : Type*} [CommSemiring R] [Fintype I]
+/-- For distinct directions with a nonnegative interaction, the lattice map with sign `-1`
+shifts all mutated exponents of the second exchange by the same vector. -/
+theorem latticeMutation_exchangeExponent_mutation_sub_eq {R : Type*} [CommSemiring R] [Finite I]
     [DecidableEq I] [DecidableEq K] {d : ExchangeData 𝕂 row} (c : CoefficientSystem 𝕂 R)
-    {k j : K} (h : 0 < d.dividedColumn j (row k))
+    {k j : K} (hj : j ≠ k) (h : 0 ≤ d.dividedColumn j (row k))
     {l : ℕ} (hl : l ≤ (d.polynomial j).degree) :
     latticeMutation row d.exchange.matrix k (-1) ((d.mutation c k).exchangeExponent j l) -
         d.exchangeExponent j l =
       latticeMutation row d.exchange.matrix k (-1) ((d.mutation c k).exchangeExponent j 0) -
         d.exchangeExponent j 0 := by
-  have hj := d.ne_of_dividedColumn_row_ne_zero h.ne'
   have hl' : l ≤ ((d.mutation c k).polynomial j).degree := by simpa using hl
   have hexponent (e : ExchangeData 𝕂 row) (he : l ≤ (e.polynomial j).degree) (i : I) :
       e.exchangeExponent j l i = e.exchangeExponent j 0 i + (l : ℤ) * e.dividedColumn j i := by
@@ -301,24 +300,26 @@ theorem latticeMutation_exchangeExponent_mutation_sub_eq {R : Type*} [CommSemiri
         zero_mul, add_zero] using d.exchangeExponent_degree_apply_of_ne k hi
     have hcol : (d.mutation c k).dividedColumn j i = d.dividedColumn j i +
         (d.exchange.matrix i k)⁺ * d.dividedColumn j (row k) := by
-      simp [dividedColumn_mutation, hi, hj, posPart_eq_self.mpr h.le,
-        negPart_eq_zero.mpr h.le, hscale]
+      simp [dividedColumn_mutation, hi, hj, posPart_eq_self.mpr h,
+        negPart_eq_zero.mpr h, hscale]
     rw [latticeMutation_apply, latticeMutation_apply]
     simp only [ite_eq_right hi, neg_neg, one_mul, hexponent d hl, hexponent _ hl',
       dividedColumn_mutation_row, hcol]
     ring
 
-/-- The common shift of the transported exchange exponents vanishes at the row of the second
-exchange. -/
+/-- For distinct directions, the shift of the constant-term exponent vanishes at the
+row of the second exchange. -/
 theorem latticeMutation_exchangeExponent_mutation_sub_apply_row_eq_zero {R : Type*}
-    [CommSemiring R] [Fintype I] [DecidableEq I] [DecidableEq K] {d : ExchangeData 𝕂 row}
-    (c : CoefficientSystem 𝕂 R) {k j : K} (h : 0 < d.dividedColumn j (row k)) :
+    [CommSemiring R] [Finite I] [DecidableEq I] [DecidableEq K] {d : ExchangeData 𝕂 row}
+    (c : CoefficientSystem 𝕂 R) {k j : K} (hj : j ≠ k) :
     (latticeMutation row d.exchange.matrix k (-1) ((d.mutation c k).exchangeExponent j 0) -
       d.exchangeExponent j 0) (row j) = 0 := by
-  have hj := d.ne_of_dividedColumn_row_ne_zero h.ne'
-  have hneg := (d.dividedColumn_row_pos_iff j k).mp h
-  have hz := posPart_eq_zero.mpr ((d.dividedColumn_neg_iff k (row j)).mp hneg).le
-  simp [latticeMutation_apply, row.injective.ne hj, hz]
+  rcases lt_or_ge 0 (d.dividedColumn j (row k)) with h | h
+  · have hneg := (d.dividedColumn_row_pos_iff j k).mp h
+    have hz := posPart_eq_zero.mpr ((d.dividedColumn_neg_iff k (row j)).mp hneg).le
+    simp [latticeMutation_apply, row.injective.ne hj, hz]
+  · simp [latticeMutation_apply, row.injective.ne hj,
+      exchangeExponent_apply_of_ne _ _ _ (row.injective.ne hj.symm), posPart_eq_zero.mpr h]
 
 theorem exchangeExponent_of_column_eq_zero [Finite I] (d : ExchangeData 𝕂 row) {k : K}
     (h0 : ∀ i, d.exchange.matrix i k = 0) (l : ℕ) :

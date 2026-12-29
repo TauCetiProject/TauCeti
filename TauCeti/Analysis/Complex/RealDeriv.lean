@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.RealDeriv
 public import TauCeti.Analysis.Complex.Determinant
+import Mathlib.Analysis.Calculus.FDeriv.Star
 import TauCeti.Analysis.Calculus.FDeriv.RestrictScalars
 import TauCeti.Analysis.Complex.Coordinates
 
@@ -21,7 +22,8 @@ real-linear map `D` precomposed with it satisfies the Cauchy–Riemann combinati
 `D (f' 1) + A D (f' i) = a (D 1 + A D i) + b (D i - A D 1)`
 (`DifferentiableAt.comp_fderiv_apply_one_add_apply_I`). For `F` with complex derivative `F'` at
 `z`, the real derivatives of `Re F` and `Im F` send `v` to `Re (F' v)` and `Im (F' v)`
-(`HasDerivAt.fderiv_re_apply`, `HasDerivAt.fderiv_im_apply`).
+(`HasDerivAt.fderiv_re_apply`, `HasDerivAt.fderiv_im_apply`), and the real derivative of `conj ∘ F`
+is `v ↦ conj F' * conj v` (`HasDerivAt.complexToReal_fderiv_conj`).
 
 Complex conjugation is real differentiable (Mathlib's `Complex.differentiable_conj`), but its real
 derivative `conjCLE` is not complex linear: it sends `1` to `1` and `I` to `-I`. Hence conjugation,
@@ -78,6 +80,12 @@ theorem fderiv_im_apply (h : HasDerivAt F F' z) (v : ℂ) :
   have hd := Complex.imCLM.hasFDerivAt.comp z (h.hasFDerivAt.restrictScalars ℝ)
   simp only [Function.comp_def, Complex.imCLM_apply] at hd
   simp [hd.fderiv, mul_comm]
+
+/-- If `F` has complex derivative `F'` at `z`, then `conj ∘ F` has real derivative
+`v ↦ conj F' * conj v` at `z`. -/
+theorem complexToReal_fderiv_conj (h : HasDerivAt F F' z) :
+    HasFDerivAt (fun w ↦ conj (F w)) (conj F' • (Complex.conjCLE : ℂ →L[ℝ] ℂ)) z :=
+  h.complexToReal_fderiv.star.congr_fderiv (ContinuousLinearMap.ext fun v ↦ by simp)
 
 end HasDerivAt
 

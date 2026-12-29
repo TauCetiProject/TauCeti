@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Projection
 public import TauCeti.Algebra.HopfAlgebra.Integral.Sweedler
 import TauCeti.Algebra.HopfAlgebra.Cointegral.MonoidAlgebra
+import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 
 /-!
 # The Reynolds operator of a linearly reductive bialgebra
@@ -41,7 +42,8 @@ multiplicative, is treated in `TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Reynold
 * `TauCeti.Coalgebra.IsLinearlyReductive.isProj_reynolds`: it is a projection onto the fixed
   subcomodule.
 * `TauCeti.Coalgebra.IsLinearlyReductive.map_reynolds`: it commutes with every comodule
-  morphism.
+  morphism; in particular it preserves every subcomodule
+  (`TauCeti.Coalgebra.IsLinearlyReductive.reynolds_mem`).
 * `TauCeti.Coalgebra.IsLinearlyReductive.eq_reynolds`: a comodule endomorphism that is a
   projection onto the fixed subcomodule is the Reynolds operator.
 * `TauCeti.Coalgebra.IsLinearlyReductive.ker_reynolds`: its kernel is the sum of the simple
@@ -89,11 +91,8 @@ noncomputable def reynolds : Hom k H M M where
   toLinearMap := coactComponent (sweedlerIntegral hH.sSup_simpleCoefficientSubmodules_eq_top)
   map_coact := LinearMap.ext fun m ↦ by
     rw [LinearMap.comp_apply, LinearMap.comp_apply, ← LinearMap.rTensor_def]
-    exact (IsLeftCointegral.coact_coactComponent_eq_rTensor
-      (LinearMap.isLeftInvariantIntegral_iff_isLeftCointegral.mp
-        (isLeftInvariantIntegral_sweedlerIntegral _))
-      (LinearMap.isRightInvariantIntegral_iff_isRightCointegral.mp
-        (isRightInvariantIntegral_sweedlerIntegral _)) m).symm
+    exact ((isLeftCointegral_sweedlerIntegral _).coact_coactComponent_eq_rTensor
+      (isRightCointegral_sweedlerIntegral _) m).symm
 
 /-- The linear map underlying the Reynolds operator is the average of the coaction against
 Sweedler's invariant integral. -/
@@ -105,8 +104,7 @@ theorem reynolds_toLinearMap :
 /-- The Reynolds operator is a projection onto the fixed subcomodule. -/
 theorem isProj_reynolds :
     LinearMap.IsProj (fixedSubcomodule k H M).toSubmodule (hH.reynolds M).toLinearMap :=
-  (LinearMap.isLeftInvariantIntegral_iff_isLeftCointegral.mp
-    (isLeftInvariantIntegral_sweedlerIntegral _)).isProj_coactComponent (sweedlerIntegral_one _) M
+  (isLeftCointegral_sweedlerIntegral _).isProj_coactComponent (sweedlerIntegral_one _) M
 
 variable {M}
 
@@ -158,6 +156,12 @@ theorem map_reynolds (f : Hom k H M N) (m : M) : f (hH.reynolds M m) = hH.reynol
 /-- Naturality of the Reynolds operator, as an equality of comodule morphisms. -/
 theorem comp_reynolds (f : Hom k H M N) : f.comp (hH.reynolds M) = (hH.reynolds N).comp f :=
   Hom.ext (hH.map_reynolds f)
+
+/-- The Reynolds operator preserves every subcomodule. -/
+theorem reynolds_mem (N : Subcomodule k H M) {m : M} (hm : m ∈ N) : hH.reynolds M m ∈ N := by
+  have h := hH.map_reynolds (Subcomodule.subtype N) ⟨m, hm⟩
+  rw [Subcomodule.subtype_apply, Subcomodule.subtype_apply] at h
+  exact h ▸ (hH.reynolds N ⟨m, hm⟩).property
 
 /-- **Uniqueness of the Reynolds operator**: a comodule endomorphism that is a projection onto
 the invariants is the Reynolds operator. -/
@@ -245,8 +249,7 @@ theorem reynolds_toLinearMap_monoidAlgebra (M : Type w) [AddCommMonoid M] [Modul
     (hG.reynolds M).toLinearMap = weightProj k G M 1 := by
   have h := (isLeftCointegral_monoidAlgebra_iff_eq_smul
     (sweedlerIntegral hG.sSup_simpleCoefficientSubmodules_eq_top)).mp
-      (LinearMap.isLeftInvariantIntegral_iff_isLeftCointegral.mp
-        (isLeftInvariantIntegral_sweedlerIntegral _))
+      (isLeftCointegral_sweedlerIntegral _)
   have hcoord : (MonoidAlgebra.basis G k).coord 1 = monoidCoeff k G 1 :=
     LinearMap.ext fun x ↦ by simp [MonoidAlgebra.basis]
   rw [sweedlerIntegral_one, one_smul, hcoord] at h

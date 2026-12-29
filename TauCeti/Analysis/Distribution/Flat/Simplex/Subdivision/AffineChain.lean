@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Subdivision.AffineChain
 public import TauCeti.Analysis.Distribution.Flat.Simplex.Boundary
+import TauCeti.Analysis.Distribution.Flat.Simplex.Pushforward
 
 /-!
 # Currents of affine chains in a coordinate simplex
@@ -69,12 +70,10 @@ theorem isNormal_vertexCurrent (v : V[k, m]) : IsNormal (vertexCurrent v) := by
 /-- An affine simplex current is supported in the target coordinate simplex. -/
 theorem dsupport_vertexCurrent_subset (v : V[k, m]) :
     dsupport (vertexCurrent v) ⊆ fullSimplex m := by
+  rw [vertexCurrent_def]
   obtain ⟨L, hL⟩ := exists_lipschitzWith_coordinateAffineMap v
-  exact (dsupport_lipschitzPushforward_subset (isNormal_simplexCurrent k ⊤)
-    (isCompact_dsupport_simplexCurrent k) (by simp)
-    hL.lipschitzOnWith univ_mem).trans
-      (image_subset_iff.2 ((mapsTo_coordinateAffineMap v).mono
-        (dsupport_simplexCurrent_subset _) subset_rfl))
+  exact (dsupport_lipschitzPushforward_simplexCurrent_subset hL.lipschitzOnWith).trans
+    (image_subset_iff.2 (mapsTo_coordinateAffineMap v))
 
 /-- An affine simplex current has compact support. -/
 theorem isCompact_dsupport_vertexCurrent (v : V[k, m]) : IsCompact (dsupport (vertexCurrent v)) :=
@@ -177,16 +176,8 @@ theorem coordinateCurrent_map {l : ℕ} (v : V[m, l]) (c : C[k, m]) :
 theorem coordinateCurrent_simplex (k : ℕ) : coordinateCurrent k k (simplex k) =
     (simplexCurrent k ⊤ : Cur[k, k]) := by
   rw [simplex_def, coordinateCurrent_single, one_zsmul, vertexCurrent_def,
-    coordinateAffineMap_single, ContinuousAffineMap.coe_id]
-  obtain ⟨χ, hχ, -⟩ := TestFunction.exists_eventually_eq_one
-    (Ω := (⊤ : Opens (D[k]))) (n := ⊤) (isCompact_dsupport_simplexCurrent k) (by simp)
-  rw [lipschitzPushforward_eq_comp_cutoffPullbackCLM (isNormal_simplexCurrent k ⊤) hχ contDiffOn_id]
-  ext η
-  rw [ContinuousLinearMap.comp_apply]
-  apply map_eq_map_of_eventuallyEq
-  filter_upwards [hχ] with t ht
-  simp only [cutoffPullbackCLM_apply, id_eq, fderiv_id, ht, one_smul]
-  ext v
-  simp [ContinuousAlternatingMap.compContinuousLinearMap_apply]
+    coordinateAffineMap_single, ContinuousAffineMap.coe_id,
+    lipschitzPushforward_id (isNormal_simplexCurrent k ⊤) (isCompact_dsupport_simplexCurrent k)
+      (by simp)]
 
 end TauCeti.AffineChain

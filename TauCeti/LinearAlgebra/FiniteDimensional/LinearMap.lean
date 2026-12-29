@@ -6,49 +6,53 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
+import TauCeti.RingTheory.Finiteness.Pi
 
 /-!
-# Finite-dimensionality of a space of linear maps
+# Finite generation of a module of linear maps
 
-For vector spaces `M` and `N` over a field, `M →ₗ[K] N` is finite-dimensional when `M` and `N`
-are (Mathlib's instance `Module.Finite.linearMap`). Conversely, if `M` and `N` are nonzero and
-`M →ₗ[K] N` is finite-dimensional, then so are `M` and `N`: a nonzero functional `φ` on `M`
-embeds `N` into `M →ₗ[K] N` by `y ↦ φ(·) y`, and a nonzero vector `y₀` of `N` embeds the dual of
-`M` by `ψ ↦ ψ(·) y₀`, whose finiteness gives that of `M` (`Module.finite_dual_iff`).
+For a free module `M` with basis indexed by `ι`, the linear maps `M →ₗ[R] N` identify with
+`ι → N`. When `M` is nonzero, projection onto any coordinate gives `N` as a quotient. When
+`N` is nonzero, finite generation of the product forces `ι` to be finite by
+`Module.not_finite_pi_of_infinite`.
 
 ## Main results
 
-* `Module.finite_linearMap_iff`: for nonzero `M` and `N`, `M →ₗ[K] N` is finite-dimensional if
-  and only if `M` and `N` are.
+* `Module.finite_linearMap_of_finrank_ne_zero_imp_finite`: a finite source and target finiteness
+  conditional on nonzero source finrank make the space of linear maps finite-dimensional.
+* `Module.finite_linearMap_iff`: for nonzero `M` and `N` over a commutative semiring with `M`
+  free, `M →ₗ[R] N` is finitely generated if and only if `M` and `N` are.
 -/
 
 public section
 
 namespace Module
 
-variable {K M N : Type*} [Field K] [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
+variable {K M N : Type*} [Field K] [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N] in
+/-- A finite source and target finiteness on nonzero source finrank make the space of linear
+maps finite-dimensional. The target may be arbitrary when the source is zero. -/
+theorem finite_linearMap_of_finrank_ne_zero_imp_finite [Module.Finite K M]
+    (hN : Module.finrank K M ≠ 0 → Module.Finite K N) : Module.Finite K (M →ₗ[K] N) := by
+  by_cases hM : Module.finrank K M = 0
+  · have : Subsingleton M := Module.finrank_zero_iff.mp hM
+    infer_instance
+  · have := hN hM
+    infer_instance
 
-/-- **A space of linear maps between nonzero spaces is finite-dimensional exactly when both
-spaces are.** The nontriviality hypotheses are needed: `M →ₗ[K] 0` and `0 →ₗ[K] N` are zero
-whatever `M` and `N` are. -/
-theorem finite_linearMap_iff [Nontrivial M] [Nontrivial N] :
-    Module.Finite K (M →ₗ[K] N) ↔ Module.Finite K M ∧ Module.Finite K N := by
-  refine ⟨fun _ => ?_, fun ⟨_, _⟩ => inferInstance⟩
-  obtain ⟨x, hx⟩ := exists_ne (0 : M)
-  obtain ⟨φ, hφ⟩ := Projective.exists_dual_ne_zero K hx
-  obtain ⟨y₀, hy₀⟩ := exists_ne (0 : N)
-  -- `ψ ↦ ψ(·) y₀` embeds the dual of `M`, and `y ↦ φ(·) y` embeds `N`.
-  have hdual : Module.Finite K (Dual K M) :=
-    Module.Finite.of_injective (LinearMap.smulRightₗ.flip y₀) fun ψ ψ' h =>
-      LinearMap.ext fun x' => smul_left_injective K hy₀ <| by
-        simpa only [LinearMap.flip_apply, LinearMap.smulRightₗ_apply,
-          LinearMap.smulRight_apply] using LinearMap.congr_fun h x'
-  refine ⟨finite_dual_iff K |>.mp hdual,
-    Module.Finite.of_injective (LinearMap.smulRightₗ φ) fun y y' h => ?_⟩
-  have hx' := LinearMap.congr_fun h x
-  simp only [LinearMap.smulRightₗ_apply, LinearMap.smulRight_apply] at hx'
-  exact smul_right_injective N hφ hx'
+/-- **Linear maps from a nonzero free module to a nonzero module form a finitely generated
+module exactly when both modules are finitely generated.** If either module is zero then so
+is the Hom module, regardless of the other module. -/
+theorem finite_linearMap_iff {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    [Free R M] [AddCommMonoid N] [Module R N] [Nontrivial M] [Nontrivial N] :
+    Module.Finite R (M →ₗ[R] N) ↔ Module.Finite R M ∧ Module.Finite R N := by
+  let b := Free.chooseBasis R M
+  rw [← Module.Finite.equiv_iff (b.constr R (M' := N))]
+  refine ⟨fun h ↦ ?_, fun ⟨_, _⟩ ↦ inferInstance⟩
+  obtain ⟨i⟩ := b.index_nonempty
+  refine ⟨?_, Module.Finite.of_pi (fun _ ↦ N) i⟩
+  cases finite_or_infinite (Free.ChooseBasisIndex R M)
+  · exact .of_basis b
+  · exact (not_finite_pi_of_infinite h).elim
 
 end Module

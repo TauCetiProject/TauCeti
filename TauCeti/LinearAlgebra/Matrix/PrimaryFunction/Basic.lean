@@ -13,7 +13,10 @@ public import TauCeti.LinearAlgebra.Matrix.JordanBlock.Polynomial
 import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 import Mathlib.Algebra.Ring.Action.ConjAct
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
+import Mathlib.LinearAlgebra.Eigenspace.Matrix
+import Mathlib.LinearAlgebra.Lagrange
 import TauCeti.LinearAlgebra.HermiteInterpolation
+import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 import TauCeti.LinearAlgebra.Matrix.Transpose
 
 /-!
@@ -36,7 +39,8 @@ values below the index on the spectrum.
 The primary function is a polynomial in `A`, so it commutes with everything that commutes with
 `A`, and it is transported along algebra isomorphisms of matrix algebras, such as similarity and
 reindexing, and along transposition. Over an algebraically closed field of characteristic zero,
-its spectrum is the image of the spectrum of `A` under `μ ↦ jet μ 0`.
+it is linear in the jet, its spectrum is the image of the spectrum of `A` under `μ ↦ jet μ 0`,
+and the resolvent `(ζ - A)⁻¹` is the primary function of the jet of `z ↦ (ζ - z)⁻¹`.
 
 ## Main definitions
 
@@ -47,9 +51,13 @@ its spectrum is the image of the spectrum of `A` under `μ ↦ jet μ 0`.
 ## Main results
 
 * `TauCeti.exists_isHermiteInterpolant`: over a field of characteristic zero, every jet has an
-  interpolant.
+  interpolant, and `TauCeti.exists_isHermiteInterpolant_and_primaryFunction_eq_aeval`: the
+  primary function is the value of one.
 * `TauCeti.commute_primaryFunction`, `TauCeti.primaryFunction_conj`,
   `TauCeti.primaryFunction_transpose`: commutation, similarity and transposition.
+* `TauCeti.primaryFunction_diagonal`: the primary function of a diagonal matrix, over any field,
+  and `TauCeti.primaryFunction_sub_eq_conj_diagonal`: the difference of two primary functions of a
+  diagonalizable matrix `Z diag(d) Z⁻¹` is `Z diag(f(d i) - g(d i)) Z⁻¹`.
 
 Over an algebraically closed field of characteristic zero:
 
@@ -57,6 +65,12 @@ Over an algebraically closed field of characteristic zero:
   and `TauCeti.aeval_eq_primaryFunction_iff` is the converse.
 * `TauCeti.primaryFunction_eq_iff`: two jets give the same primary function exactly when they
   agree at every eigenvalue below the index.
+* `TauCeti.primaryFunctionLinearMap`: the primary function is linear in the jet
+  (`TauCeti.primaryFunction_add`, `TauCeti.primaryFunction_smul`, `TauCeti.primaryFunction_sum`),
+  and `TauCeti.primaryFunction_eq_sum_smul` expands it in the primary functions of the jets with
+  a single nonzero value.
+* `TauCeti.inv_smul_one_sub_eq_primaryFunction`: the resolvent `(ζ - A)⁻¹` is the primary function
+  of the jet of `z ↦ (ζ - z)⁻¹`.
 * `TauCeti.spectrum_primaryFunction`: spectral mapping.
 
 ## References
@@ -95,6 +109,19 @@ theorem IsHermiteInterpolant.eval_iterate_derivative {A : Matrix n n R} {jet : R
     {r : R[X]} (hr : IsHermiteInterpolant A jet r) {μ : R} (hμ : μ ∈ spectrum R A) {j : ℕ}
     (hj : j < jordanIndex A μ) : (derivative^[j] r).eval μ = jet μ j :=
   hr μ hμ j hj
+
+/-- The sum of Hermite interpolants of two jets is a Hermite interpolant of the sum of the jets. -/
+theorem IsHermiteInterpolant.add {A : Matrix n n R} {jet jet' : R → ℕ → R} {r r' : R[X]}
+    (hr : IsHermiteInterpolant A jet r) (hr' : IsHermiteInterpolant A jet' r') :
+    IsHermiteInterpolant A (jet + jet') (r + r') := fun μ hμ j hj ↦ by
+  rw [iterate_map_add, eval_add, hr μ hμ j hj, hr' μ hμ j hj, Pi.add_apply, Pi.add_apply]
+
+/-- A scalar multiple of a Hermite interpolant of a jet is a Hermite interpolant of the same
+multiple of the jet. -/
+theorem IsHermiteInterpolant.smul {A : Matrix n n R} {jet : R → ℕ → R} {r : R[X]}
+    (hr : IsHermiteInterpolant A jet r) (c : R) : IsHermiteInterpolant A (c • jet) (c • r) :=
+  fun μ hμ j hj ↦ by
+    rw [iterate_derivative_smul, eval_smul, hr μ hμ j hj, Pi.smul_apply, Pi.smul_apply]
 
 /-- The *primary matrix function* `f(A)` of the jet `jet`, where `jet μ j` stands for the `j`-th
 derivative `f⁽ʲ⁾(μ)`: the value `r(A)` of a Hermite interpolant `r` of the jet on the spectrum of
@@ -206,6 +233,39 @@ theorem exists_isHermiteInterpolant [CharZero K] (A : Matrix n n K) (jet : K →
     exact (jordanIndex_pos_iff A μ).2 hμ
   rw [← ordinaryHermiteJet_apply Subtype.val (fun μ : s ↦ jordanIndex A μ) f ⟨μ, hμs⟩ ⟨j, hj⟩, hf]
 
+/-- Over a field of characteristic zero, the primary function is the value at `A` of a Hermite
+interpolant of the jet. Over an algebraically closed field every interpolant gives it
+(`TauCeti.primaryFunction_eq_aeval`). -/
+theorem exists_isHermiteInterpolant_and_primaryFunction_eq_aeval [CharZero K] (A : Matrix n n K)
+    (jet : K → ℕ → K) : ∃ r, IsHermiteInterpolant A jet r ∧ primaryFunction A jet = aeval A r := by
+  have h := exists_isHermiteInterpolant A jet
+  exact ⟨h.choose, h.choose_spec, by rw [primaryFunction, dite_eq_left h]⟩
+
+/-- **Diagonal matrices.** Over any field, the primary function of a diagonal matrix applies the
+value `jet μ 0` of the jet to each diagonal entry `μ`. -/
+@[simp]
+theorem primaryFunction_diagonal (d : n → K) (jet : K → ℕ → K) :
+    primaryFunction (diagonal d) jet = diagonal fun i ↦ jet (d i) 0 := by
+  classical
+  have hd (i : n) : d i ∈ spectrum K (diagonal d) := by simp
+  -- All indices are at most one, so the Lagrange interpolant of the values is a Hermite one.
+  have h : ∃ r, IsHermiteInterpolant (diagonal d) jet r := by
+    refine ⟨Lagrange.interpolate (Finset.univ.image d) id fun μ ↦ jet μ 0, fun μ hμ j hj ↦ ?_⟩
+    obtain rfl : j = 0 := Nat.lt_one_iff.1 (hj.trans_le (jordanIndex_diagonal_le_one d μ))
+    exact Lagrange.eval_interpolate_at_node (v := id) _ (Set.injOn_id _) (by simpa using hμ)
+  rw [primaryFunction, dite_eq_left h, aeval_diagonal]
+  exact congrArg diagonal <| funext fun i ↦
+    h.choose_spec (d i) (hd i) 0 ((jordanIndex_pos_iff _ _).2 (hd i))
+
+/-- The difference of two primary functions of `A = Z diag(d) Z⁻¹` is `Z D Z⁻¹`, where `D` is the
+diagonal matrix of the differences of the two functions at the `d i`. -/
+theorem primaryFunction_sub_eq_conj_diagonal {A Z : Matrix n n K} {d : n → K} (hZ : IsUnit Z)
+    (hA : A = Z * diagonal d * Z⁻¹) (jet jet' : K → ℕ → K) :
+    primaryFunction A jet - primaryFunction A jet' =
+      Z * diagonal (fun i ↦ jet (d i) 0 - jet' (d i) 0) * Z⁻¹ := by
+  rw [hA, primaryFunction_conj _ _ hZ, primaryFunction_conj _ _ hZ, primaryFunction_diagonal,
+    primaryFunction_diagonal, ← Matrix.sub_mul, ← Matrix.mul_sub, diagonal_sub]
+
 section IsAlgClosed
 
 variable [IsAlgClosed K] [CharZero K]
@@ -240,6 +300,102 @@ theorem primaryFunction_eq_iff {A : Matrix n n K} {jet jet' : K → ℕ → K} :
     aeval_eq_aeval_iff_eval_iterate_derivative_eq]
   refine forall₂_congr fun μ hμ ↦ forall₂_congr fun j hj ↦ ?_
   rw [hr μ hμ j hj, hr' μ hμ j hj]
+
+/-- The primary function is additive in the jet. -/
+@[simp]
+theorem primaryFunction_add (A : Matrix n n K) (jet jet' : K → ℕ → K) :
+    primaryFunction A (jet + jet') = primaryFunction A jet + primaryFunction A jet' := by
+  obtain ⟨r, hr⟩ := exists_isHermiteInterpolant A jet
+  obtain ⟨r', hr'⟩ := exists_isHermiteInterpolant A jet'
+  rw [primaryFunction_eq_aeval (hr.add hr'), primaryFunction_eq_aeval hr,
+    primaryFunction_eq_aeval hr', map_add]
+
+/-- The primary function commutes with scalar multiplication of the jet. -/
+@[simp]
+theorem primaryFunction_smul (A : Matrix n n K) (c : K) (jet : K → ℕ → K) :
+    primaryFunction A (c • jet) = c • primaryFunction A jet := by
+  obtain ⟨r, hr⟩ := exists_isHermiteInterpolant A jet
+  rw [primaryFunction_eq_aeval (hr.smul c), primaryFunction_eq_aeval hr, map_smul]
+
+/-- The primary function `jet ↦ f(A)` of `A`, as a `K`-linear map in the jet. -/
+noncomputable def primaryFunctionLinearMap (A : Matrix n n K) :
+    (K → ℕ → K) →ₗ[K] Matrix n n K where
+  toFun := primaryFunction A
+  map_add' := primaryFunction_add A
+  map_smul' := primaryFunction_smul A
+
+/-- The linear map `primaryFunctionLinearMap A` sends a jet to its primary function. -/
+@[simp]
+theorem primaryFunctionLinearMap_apply (A : Matrix n n K) (jet : K → ℕ → K) :
+    primaryFunctionLinearMap A jet = primaryFunction A jet := (rfl)
+
+/-- The primary function of the zero jet is `0`. -/
+@[simp]
+theorem primaryFunction_zero (A : Matrix n n K) : primaryFunction A 0 = 0 :=
+  map_zero (primaryFunctionLinearMap A)
+
+/-- The primary function of the negative of a jet is the negative of its primary function. -/
+@[simp]
+theorem primaryFunction_neg (A : Matrix n n K) (jet : K → ℕ → K) :
+    primaryFunction A (-jet) = -primaryFunction A jet :=
+  map_neg (primaryFunctionLinearMap A) jet
+
+/-- The primary function is subtractive in the jet. -/
+@[simp]
+theorem primaryFunction_sub (A : Matrix n n K) (jet jet' : K → ℕ → K) :
+    primaryFunction A (jet - jet') = primaryFunction A jet - primaryFunction A jet' :=
+  map_sub (primaryFunctionLinearMap A) jet jet'
+
+/-- The primary function of a finite sum of jets is the sum of their primary functions. -/
+@[simp]
+theorem primaryFunction_sum {ι : Type*} (A : Matrix n n K) (s : Finset ι)
+    (jet : ι → K → ℕ → K) :
+    primaryFunction A (∑ i ∈ s, jet i) = ∑ i ∈ s, primaryFunction A (jet i) :=
+  map_sum (primaryFunctionLinearMap A) jet s
+
+/-- **Expansion in the Hermite basis.** The primary function of a jet is the linear combination,
+with coefficients the values `jet μ j` at the eigenvalues `μ` in the orders `j` below the index, of
+the primary functions of the jets `Pi.single μ (Pi.single j 1)`, which have the single nonzero
+value `1`, in order `j` at `μ`. The eigenvalues may be enumerated by any finite set `s` containing
+the spectrum, since the index vanishes off the spectrum. -/
+theorem primaryFunction_eq_sum_smul [DecidableEq K] (A : Matrix n n K) (jet : K → ℕ → K)
+    {s : Finset K} (hs : spectrum K A ⊆ s) :
+    primaryFunction A jet = ∑ μ ∈ s, ∑ j ∈ Finset.range (jordanIndex A μ),
+      jet μ j • primaryFunction A (Pi.single μ (Pi.single j 1)) := by
+  simp_rw [← primaryFunction_smul, ← primaryFunction_sum]
+  refine primaryFunction_eq_iff.2 fun ν hν i hi ↦ ?_
+  simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+  rw [Finset.sum_eq_single_of_mem ν (hs hν) fun μ _ hμ ↦ by simp [Ne.symm hμ],
+    Finset.sum_eq_single_of_mem i (Finset.mem_range.2 hi) fun j _ hj ↦ by
+      simp [Ne.symm hj]]
+  simp
+
+/-- **The resolvent as a primary function.** For `ζ` outside the spectrum of `A`, the resolvent
+`(ζ - A)⁻¹` is the primary function of the jet `μ ↦ j ↦ j! / (ζ - μ)^(j + 1)` of the function
+`z ↦ (ζ - z)⁻¹`. -/
+theorem inv_smul_one_sub_eq_primaryFunction (A : Matrix n n K) {ζ : K} (hζ : ζ ∉ spectrum K A) :
+    (ζ • (1 : Matrix n n K) - A)⁻¹ =
+      primaryFunction A fun μ j ↦ (j.factorial : K) / (ζ - μ) ^ (j + 1) := by
+  obtain ⟨r, hr⟩ := exists_isHermiteInterpolant A fun μ j ↦ (j.factorial : K) / (ζ - μ) ^ (j + 1)
+  rw [primaryFunction_eq_aeval hr]
+  refine inv_eq_left_inv ?_
+  -- `r(z) (ζ - z) - 1` has vanishing derivatives below the index at every eigenvalue.
+  have h : aeval A (r * (C ζ - X)) = aeval A (1 : K[X]) := by
+    refine aeval_eq_aeval_iff_eval_iterate_derivative_eq.2 fun μ hμ j hj ↦ ?_
+    have hne : ζ - μ ≠ 0 := sub_ne_zero.2 fun h ↦ hζ (h ▸ hμ)
+    rw [mul_sub, mul_comm r, iterate_derivative_sub, iterate_derivative_C_mul,
+      iterate_derivative_mul_X]
+    simp only [eval_sub, eval_add, eval_mul, eval_C, eval_X, eval_smul]
+    rw [hr μ hμ j hj]
+    rcases j with _ | j
+    · simp only [Nat.factorial_zero, Nat.cast_one, zero_add, pow_one, zero_nsmul, add_zero,
+        Function.iterate_zero, id_eq, eval_one]
+      field_simp
+    · simp only [hr μ hμ j (by omega), Nat.factorial_succ, Nat.cast_mul, add_tsub_cancel_right,
+        nsmul_eq_mul, iterate_derivative_one j.succ_pos, eval_zero]
+      field_simp
+      ring
+  simpa [Algebra.algebraMap_eq_smul_one, mul_sub] using h
 
 /-- The primary function of the jet of a polynomial `p` is `p(A)`. -/
 @[simp]

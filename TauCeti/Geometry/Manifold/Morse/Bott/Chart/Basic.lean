@@ -51,6 +51,7 @@ that are linear in such charts are in `TauCeti.Geometry.Manifold.Morse.Bott.Pseu
 * `TauCeti.MorseBottChart.restr`, `TauCeti.MorseBottChart.neg`: restriction to an open
   neighbourhood of the centre, and the chart of `-f` with the opposite weights.
 * `TauCeti.MorseBottChart.congr`: the same chart for a function agreeing with `f` on its source.
+* `TauCeti.MorseBottChart.isCompact_setOf_norm_coord_le`: a closed coordinate cube is compact.
 * `TauCeti.MorseBottChart.quadratic`: the quadratic normal form, with
   `TauCeti.MorseBottChart.eqOn_quadratic` and `TauCeti.MorseBottChart.contDiff_quadratic`.
 * `TauCeti.MorseBottChart.contMDiffOn` and `TauCeti.MorseBottChart.contMDiffAt`: a function is
@@ -291,15 +292,41 @@ theorem continuous_coord : Continuous φ.coord := by
   have := φ.finiteDimensional
   exact φ.coordL.continuous.congr φ.coordL_apply
 
+/-- A closed coordinate cube of a Morse–Bott chart is compact, as soon as the points with those
+coordinates belong to the chart. -/
+theorem isCompact_setOf_norm_coord_le {ρ : ℝ}
+    (hρ : ∀ z, ‖z‖ ≤ ρ → φ.coord.symm z ∈ φ.toChart.target) :
+    IsCompact {y | y ∈ φ.toChart.source ∧ ‖φ.coord (φ.toChart y)‖ ≤ ρ} := by
+  have h : IsCompact ((fun z ↦ φ.toChart.symm (φ.coordL.symm z)) '' Metric.closedBall 0 ρ) :=
+    (isCompact_closedBall 0 ρ).image_of_continuousOn <|
+      φ.toChart.continuousOn_symm.comp φ.coordL.symm.continuous.continuousOn fun z hz ↦ by
+        simpa using hρ z (by simpa using hz)
+  convert h using 1
+  ext y
+  refine ⟨fun hy ↦ ⟨φ.coord (φ.toChart y), by simpa using hy.2, ?_⟩, ?_⟩
+  · simpa using φ.toChart_symm_coord_symm_coord hy.1
+  · rintro ⟨z, hz, rfl⟩
+    have hzT := hρ z (by simpa using hz)
+    simp only [φ.coordL_symm_apply]
+    exact ⟨φ.toChart.map_target hzT, by simpa [φ.toChart.right_inv hzT] using hz⟩
+
+open Filter in
+/-- The points of the chart source whose coordinates have norm less than `ρ` form a
+neighbourhood of each such point. -/
+theorem eventually_mem_source_norm_coord_lt_of_mem {ρ : ℝ} {y : M} (hy : y ∈ φ.toChart.source)
+    (hyρ : ‖φ.coord (φ.toChart y)‖ < ρ) :
+    ∀ᶠ w in 𝓝 y, w ∈ φ.toChart.source ∧ ‖φ.coord (φ.toChart w)‖ < ρ := by
+  have hcont : ContinuousAt (fun w ↦ ‖φ.coord (φ.toChart w)‖) y :=
+    (φ.continuous_coord.norm.continuousAt).comp (φ.toChart.continuousAt hy)
+  filter_upwards [φ.toChart.open_source.mem_nhds hy, hcont.eventually_lt continuousAt_const hyρ]
+    with w hw hwρ using ⟨hw, hwρ⟩
+
 open Filter in
 /-- The points of the chart source whose coordinates have norm less than `ρ > 0` form a
 neighbourhood of the centre. -/
 theorem eventually_mem_source_norm_coord_lt {ρ : ℝ} (hρ : 0 < ρ) :
-    ∀ᶠ w in 𝓝 x, w ∈ φ.toChart.source ∧ ‖φ.coord (φ.toChart w)‖ < ρ := by
-  have hcont : ContinuousAt (fun w ↦ ‖φ.coord (φ.toChart w)‖) x :=
-    (φ.continuous_coord.norm.continuousAt).comp (φ.toChart.continuousAt φ.mem_source)
-  filter_upwards [φ.toChart.open_source.mem_nhds φ.mem_source,
-    hcont.eventually (gt_mem_nhds (by simpa [φ.apply_self] using hρ))] with w hw hwρ using ⟨hw, hwρ⟩
+    ∀ᶠ w in 𝓝 x, w ∈ φ.toChart.source ∧ ‖φ.coord (φ.toChart w)‖ < ρ :=
+  φ.eventually_mem_source_norm_coord_lt_of_mem φ.mem_source (by simpa [φ.apply_self] using hρ)
 
 open Filter in
 /-- The point with coordinates `w` tends to the centre as `w` tends to `0`. -/

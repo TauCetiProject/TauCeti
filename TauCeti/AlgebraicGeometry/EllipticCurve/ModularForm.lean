@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.ShortWeierstrass
+public import TauCeti.AlgebraicGeometry.EllipticCurve.JacobianCurve
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Universal
 public import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Representable
 public import TauCeti.RingTheory.MvPolynomial.ToricIdeal.Basic
@@ -82,7 +82,7 @@ and `β`.
   only be checked on elliptic curves, still over every commutative ring.
 * `WeierstrassCurve.isIntegralModularForm_smul_iff`: for a nonzero integer `n`, `n • f` is an
   integral modular form of weight `k` exactly when `f` is.
-* `WeierstrassCurve.IsIntegralModularForm.six_pow_mul_eq_specialize_shortCurve`: an integral
+* `WeierstrassCurve.IsIntegralModularForm.six_pow_mul_eq_specialize_jacobianCurve`: an integral
   modular form `f` of weight `k` satisfies `6ᵏ f = f(0, 0, 0, -27c₄, -54c₆)`.
 * `WeierstrassCurve.isIntegralModularForm_iff_exists_six_pow_mul_mem_adjoin`: the integral
   modular forms of weight `k` are the weighted homogeneous `f` of weight `k` with
@@ -169,18 +169,18 @@ coefficients over the coordinate ring `TauCeti.WeierstrassChange.Universal.Coord
 the changes of variables: every pair `(W, C)` is a specialization of that one. -/
 theorem isIntegralModularForm_iff_universal : IsIntegralModularForm k f ↔
     ((universalChange ℤ).map (algebraMap CoordinateRing (MvPolynomial Coeff CoordinateRing)) •
-        Universal.curve.map (MvPolynomial.map (Int.castRingHom CoordinateRing))).specialize f =
+        Universal.curveOver CoordinateRing).specialize f =
       ↑((universalChange ℤ).map
           (algebraMap CoordinateRing (MvPolynomial Coeff CoordinateRing))).u⁻¹ ^ k *
-        (Universal.curve.map (MvPolynomial.map (Int.castRingHom CoordinateRing))).specialize f := by
+        (Universal.curveOver CoordinateRing).specialize f := by
   refine ⟨fun hf ↦ hf.specialize_smul _ _, fun h R _ W C ↦ ?_⟩
   -- Specialize `h` along the classifying homomorphism `ψ` of `(W, C)`.
-  set ψ := eval₂Hom C.specialize (Coeff.rec W.a₁ W.a₂ W.a₃ W.a₄ W.a₆) with hψ
-  have hW : (Universal.curve.map (MvPolynomial.map (Int.castRingHom _))).map ψ = W := by
-    ext <;> simp [hψ]
+  let : Algebra CoordinateRing R := C.specialize.toAlgebra
+  let ψ := (W.specializeOver CoordinateRing : MvPolynomial Coeff CoordinateRing →+* R)
+  have hW : (Universal.curveOver CoordinateRing).map ψ = W := W.map_specializeOver CoordinateRing
   -- On the change-of-variables coordinates, `ψ` restricts to the classifying map of `C`.
-  have hψC : ψ.comp (algebraMap CoordinateRing _) = C.specialize :=
-    RingHom.ext fun _ ↦ by simp [hψ]
+  have hψC : ψ.comp (algebraMap CoordinateRing _) = C.specialize := by
+    rw [AlgHom.comp_algebraMap, RingHom.algebraMap_toAlgebra]
   have hC : ((universalChange ℤ).map (algebraMap _ _)).map ψ = C := by
     rw [VariableChange.map_map, hψC, VariableChange.map_specialize]
   clear_value ψ
@@ -198,19 +198,20 @@ theorem isIntegralModularForm_iff_forall_isElliptic : IsIntegralModularForm k f 
       (C • W).specialize f = ↑C.u⁻¹ ^ k * W.specialize f := by
   refine ⟨fun hf R _ W _ C ↦ hf.specialize_smul W C, fun h ↦ ?_⟩
   apply isIntegralModularForm_iff_universal.mpr
-  let W := Universal.curve.map (MvPolynomial.map (Int.castRingHom CoordinateRing))
+  let W := Universal.curveOver CoordinateRing
   let C := (TauCeti.WeierstrassChange.ChangeRing.universalChange ℤ).map
     (algebraMap CoordinateRing (MvPolynomial Coeff CoordinateRing))
   have hΔ : W.Δ ≠ 0 := by
     rw [map_Δ]
     exact (map_ne_zero_iff _ (MvPolynomial.map_injective _ (Int.castRingHom _).injective_int)).mpr
       Universal.curve_Δ_ne_zero
-  let S := Localization.Away W.Δ
+  let S := Universal.EllipticRingOver CoordinateRing
   let φ := algebraMap (MvPolynomial Coeff CoordinateRing) S
   have hφ : Function.Injective φ :=
     IsLocalization.injective _ (powers_le_nonZeroDivisors_of_noZeroDivisors hΔ)
+  -- `baseChange` is `map` along `algebraMap` by definition
   have : (W.map φ).IsElliptic :=
-    ⟨(map_Δ W φ).symm ▸ IsLocalization.Away.algebraMap_isUnit W.Δ⟩
+    inferInstanceAs (Universal.ellipticCurveOver CoordinateRing).IsElliptic
   -- `W` and `C` name precisely the universal pair in the criterion above.
   change (C • W).specialize f = ↑C.u⁻¹ ^ k * W.specialize f
   apply hφ
@@ -276,7 +277,7 @@ theorem isWeightedHomogeneous_iff_forall_specialize_mk_smul :
   -- Test `h` on the universal curve over `ℚ[a₁, ⋯, a₆]` and the scaling with `u⁻¹ = 2`, which
   -- multiplies each monomial of weight `n` by `2 ^ n`; these powers are pairwise distinct.
   set φ := MvPolynomial.map (Int.castRingHom ℚ) f
-  set W := Universal.curve.map (MvPolynomial.map (Int.castRingHom ℚ))
+  set W := Universal.curveOver ℚ
   set v : (MvPolynomial Coeff ℚ)ˣ :=
     Units.map (algebraMap ℚ _).toMonoidHom (Units.mk0 2 two_ne_zero)
   have hv : (v : MvPolynomial Coeff ℚ) = C 2 := (rfl)
@@ -327,12 +328,12 @@ theorem isIntegralModularForm_iff_of_mem_adjoin
 
 /-- **Integral modular forms after inverting `6`.** If `f` is an integral modular form of weight
 `k`, then `6ᵏ f` is the value of `f` at the short Weierstrass equation
-`y² = x³ - 27c₄x - 54c₆` of the universal curve. Over `ℤ[1/6]` every Weierstrass equation is
-carried to this one by the change of variables `(1/6, r, s, t)` for suitable `r`, `s`, `t`. -/
-theorem IsIntegralModularForm.six_pow_mul_eq_specialize_shortCurve
+`jacobianCurve c₄ c₆ : y² = x³ - 27c₄x - 54c₆` of the universal curve. Over `ℤ[1/6]` every
+Weierstrass equation is carried to this one by the change of variables `(1/6, r, s, t)` for
+suitable `r`, `s`, `t`. -/
+theorem IsIntegralModularForm.six_pow_mul_eq_specialize_jacobianCurve
     (hf : IsIntegralModularForm k f) :
-    6 ^ k * f =
-      (shortCurve (-27 * Universal.curve.c₄) (-54 * Universal.curve.c₆)).specialize f := by
+    6 ^ k * f = (jacobianCurve Universal.curve.c₄ Universal.curve.c₆).specialize f := by
   -- Compare both sides in the fraction field `K` of `ℤ[a₁, ⋯, a₆]`, where `2` and `3` are units.
   let K := FractionRing (MvPolynomial Coeff ℤ)
   let φ := algebraMap (MvPolynomial Coeff ℤ) K
@@ -349,10 +350,9 @@ theorem IsIntegralModularForm.six_pow_mul_eq_specialize_shortCurve
     rw [hf.specialize_smul, inv_one, Units.val_one, one_pow, one_mul]
   -- The scaling by `u = 1/6` carries `ofCInvariants W.c₄ W.c₆` to `y² = x³ - 27c₄x - 54c₆`.
   have hS : (⟨(Units.mk0 6 h6)⁻¹, 0, 0, 0⟩ : VariableChange K) • ofCInvariants W.c₄ W.c₆ =
-      (shortCurve (-27 * Universal.curve.c₄) (-54 * Universal.curve.c₆)).map φ := by
-    rw [ofCInvariants_eq_shortCurve, smul_shortCurve, map_shortCurve, inv_inv, Units.val_mk0]
-    simp only [W, map_c₄, map_c₆, map_mul, map_neg, map_ofNat]
-    congr 1 <;> field_simp <;> ring
+      (jacobianCurve Universal.curve.c₄ Universal.curve.c₆).map φ := by
+    rw [smul_ofCInvariants_eq_jacobianCurve, map_jacobianCurve]
+    simp only [W, map_c₄, map_c₆]
   have h := hf.specialize_smul (ofCInvariants W.c₄ W.c₆) ⟨(Units.mk0 6 h6)⁻¹, 0, 0, 0⟩
   rw [hS, specialize_map, inv_inv, Units.val_mk0, ← hW₀, specialize_map,
     Universal.specialize_curve] at h
@@ -364,9 +364,9 @@ theorem IsIntegralModularForm.six_pow_mul_eq_specialize_shortCurve
 weight `k` then `6ᵏ f` lies in the subring `ℤ[c₄, c₆]`. -/
 theorem IsIntegralModularForm.six_pow_mul_mem_adjoin (hf : IsIntegralModularForm k f) :
     6 ^ k * f ∈ Algebra.adjoin ℤ {Universal.curve.c₄, Universal.curve.c₆} := by
-  rw [hf.six_pow_mul_eq_specialize_shortCurve]
+  rw [hf.six_pow_mul_eq_specialize_jacobianCurve]
   -- The specialization is an `aeval`, with values `0`, `-27c₄` and `-54c₆` in `ℤ[c₄, c₆]`.
-  set S := shortCurve (-27 * Universal.curve.c₄) (-54 * Universal.curve.c₆)
+  set S := jacobianCurve Universal.curve.c₄ Universal.curve.c₆
   have h : S.specialize f ∈ (aeval fun i ↦ S.specialize.toIntAlgHom (X i)).range :=
     ⟨f, (DFunLike.congr_fun (aeval_unique S.specialize.toIntAlgHom) f).symm⟩
   rw [aeval_range] at h

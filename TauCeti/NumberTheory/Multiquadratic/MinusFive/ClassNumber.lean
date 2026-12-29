@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.ClassNumber
 public import TauCeti.NumberTheory.Multiquadratic.MinusFive.Basic
 public import TauCeti.NumberTheory.NumberField.RamifiedPrimes
+import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.NumberTheory.NumberField.Quadratic.InfinitePlace
 import TauCeti.NumberTheory.NumberField.Quadratic.RamifiedPrimesClassGroup
 import TauCeti.NumberTheory.NumberField.Quadratic.RingOfIntegers

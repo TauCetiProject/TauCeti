@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.FiniteHopfModuleCat.Monoidal
-public import TauCeti.Algebra.HopfAlgebra.Module.Dual
-import TauCeti.CategoryTheory.Monoidal.Rigid.DualFunctor
+public import TauCeti.Algebra.Category.FiniteHopfModuleCat.Monoidal.Basic
+public import TauCeti.Algebra.HopfAlgebra.Module.Dual.Basic
+import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
 
 /-!
 # Right duals of finite-dimensional Hopf algebra modules
@@ -33,6 +33,8 @@ be bijective. Left duals, which use the inverse of the antipode, are not constru
   right-dual coevaluation with `dualCoevaluation`.
 * `TauCeti.FiniteHopfModuleCat.instRightRigidCategory`: finite-dimensional modules over a Hopf
   algebra form a right rigid monoidal category.
+* `TauCeti.HopfModuleCat.exactPairingDual`: the contragredient of a finite-dimensional module is
+  also a right dual in the category of all modules.
 * `TauCeti.FiniteHopfModuleCat.evaluation_tmul`,
   `TauCeti.FiniteHopfModuleCat.dualEquiv_rightAdjointMate_apply` and
   `TauCeti.FiniteHopfModuleCat.tensor_evaluation_tmul`: on elements, evaluation applies a
@@ -177,12 +179,8 @@ theorem tensor_evaluation_tmul (X₁ X₂ : FiniteHopfModuleCat k H)
     (ε_ (X₁ ⊗ X₂) (X₂ᘁ ⊗ X₁ᘁ)).hom.hom
         (tmul k H (tmul k H β α : ↑(X₂ᘁ ⊗ X₁ᘁ)) (tmul k H x₁ x₂ : ↑(X₁ ⊗ X₂))) =
       (trivialEquiv k H).symm (dualEquiv k H X₁ α x₁ * dualEquiv k H X₂ β x₂) := by
-  have h : ε_ (X₁ ⊗ X₂) (X₂ᘁ ⊗ X₁ᘁ) = (α_ _ _ _).hom ≫
-      (X₂ᘁ : FiniteHopfModuleCat k H) ◁ (α_ _ _ _).inv ≫
-      (X₂ᘁ : FiniteHopfModuleCat k H) ◁ (ε_ X₁ X₁ᘁ ▷ X₂) ≫
-      (X₂ᘁ : FiniteHopfModuleCat k H) ◁ (λ_ X₂).hom ≫ ε_ X₂ X₂ᘁ := by
-    rw [ExactPairing.tensor_evaluation]; monoidal
-  rw [h, show ε_ X₁ X₁ᘁ = dualEvaluation X₁ from rfl, show ε_ X₂ X₂ᘁ = dualEvaluation X₂ from rfl]
+  rw [ExactPairing.tensor_evaluation_eq_comp, show ε_ X₁ X₁ᘁ = dualEvaluation X₁ from rfl,
+    show ε_ X₂ X₂ᘁ = dualEvaluation X₂ from rfl]
   simp only [hom_hom_comp, whiskerLeft_hom_hom, whiskerRight_hom_hom, associator_hom_hom,
     associator_inv_hom, leftUnitor_hom_hom, dualEvaluation_hom_hom]
   -- The carriers of the categorical tensor products and duals agree with the module-level
@@ -204,3 +202,41 @@ theorem dualEquiv_rightDualTensorIso_inv_tmul (X Y : FiniteHopfModuleCat k H)
   exact (trivialEquiv k H).symm.injective h
 
 end TauCeti.FiniteHopfModuleCat
+
+namespace TauCeti.HopfModuleCat
+
+open BialgebraModule
+
+universe u v
+
+variable {k : Type u} [Field k] {H : Type v} [Ring H] [HopfAlgebra k H] (M : HopfModuleCat k H)
+  [Module.Finite k M]
+
+/-- In the category of all modules, the contragredient of a finite-dimensional module is an exact
+right dual. It is the image of the pairing in the category of finite-dimensional modules. -/
+@[no_expose]
+instance exactPairingDual : ExactPairing M (of (k := k) (H := H) (Dual k H M)) :=
+  -- By definition the inclusion sends `FiniteHopfModuleCat.of M` to `M`, and its contragredient to
+  -- the module `Dual k H M`.
+  (FiniteHopfModuleCat.toHopfModuleCat k H).mapExactPairing (FiniteHopfModuleCat.of M)
+    (FiniteHopfModuleCat.dual (FiniteHopfModuleCat.of M))
+
+/-- The underlying map of the evaluation of the contragredient is `dualEval`. -/
+@[simp]
+theorem exactPairingDual_evaluation_hom :
+    (ε_ M (of (k := k) (H := H) (Dual k H M))).hom = dualEval k H M :=
+  -- The comparisons of the inclusion of finite-dimensional modules are identities by definition.
+  (congrArg (fun φ => φ.hom) (Functor.mapExactPairing_evaluation
+    (F := FiniteHopfModuleCat.toHopfModuleCat k H) (FiniteHopfModuleCat.of M)
+      (FiniteHopfModuleCat.dual (FiniteHopfModuleCat.of M)))).trans rfl
+
+/-- The underlying map of the coevaluation of the contragredient is `dualCoeval`. -/
+@[simp]
+theorem exactPairingDual_coevaluation_hom :
+    (η_ M (of (k := k) (H := H) (Dual k H M))).hom = dualCoeval k H M :=
+  -- As above, the comparisons are identities by definition.
+  (congrArg (fun φ => φ.hom) (Functor.mapExactPairing_coevaluation
+    (F := FiniteHopfModuleCat.toHopfModuleCat k H) (FiniteHopfModuleCat.of M)
+      (FiniteHopfModuleCat.dual (FiniteHopfModuleCat.of M)))).trans rfl
+
+end TauCeti.HopfModuleCat

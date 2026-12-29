@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.RingTheory.PowerSeries.CyclotomicSeries
 public import TauCeti.RingTheory.PowerSeries.MahlerDerivation
 
-import TauCeti.RingTheory.PowerSeries.Binomial
+import TauCeti.RingTheory.PowerSeries.Binomial.Basic
 import TauCeti.RingTheory.PowerSeries.Exp.Basic
 
 /-!

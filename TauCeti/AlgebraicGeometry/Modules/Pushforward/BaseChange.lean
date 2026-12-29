@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
+import TauCeti.AlgebraicGeometry.Modules.Sheaf
+import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 
 /-!
 # The base change morphism for the pushforward of modules
@@ -21,7 +23,9 @@ restricted to an open `W' ⊆ g⁻¹ W`, to the pullback of `s` along `g'` restr
 That the base change morphism is an isomorphism for quasi-coherent sheaves, a cartesian square,
 quasi-compact quasi-separated `f` and flat `g` is
 `Scheme.Modules.isIso_pushforwardBaseChange_app`, in
-`TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.BaseChange`.
+`TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.BaseChange`. When `g` is an open
+immersion, no hypothesis on `f` or on the sheaf is needed
+(`Scheme.Modules.isIso_pushforwardBaseChange_app_of_isOpenImmersion`).
 
 ## Main declarations
 
@@ -38,6 +42,8 @@ quasi-compact quasi-separated `f` and flat `g` is
   characterization through the units of the adjunctions, and
   `AlgebraicGeometry.Scheme.Modules.pushforwardBaseChange_app_app_pullbackSectionsLE`, its effect on
   pulled-back sections;
+* `CategoryTheory.CommSq.pullback_map_unitToPushforwardObjUnit_comp_pushforwardBaseChange`:
+  the comparison respects the maps from the structure sheaves.
 * `AlgebraicGeometry.Scheme.Modules.pullback_map_unit_comp_pushforwardBaseChange_app`: on a pullback
   `f^* N`, it turns the pullback of the unit of `f^* ⊣ f_*` into the unit of `f'^* ⊣ f'_*` followed
   by the identification `f'^* g^* N ≅ g'^* f^* N`. This is how it enters descent theory.
@@ -237,6 +243,28 @@ lemma pushforwardBaseChange_app_app_pullbackSectionsLE (w : CommSq g' f' f g) (M
   refine Eq.trans ?_ (Scheme.Hom.pullbackSectionsLE_apply g' M _ _ _ s).symm
   exact (((pullback g').obj M).presheaf.map_comp_apply _ _ _).symm
 
+/-- **Direct images commute with restriction to an open subscheme.** For a cartesian square
+`g' ≫ f = f' ≫ g` in which `g` is an open immersion, the base change morphism
+`g^* f_* M ⟶ f'_* g'^* M` is an isomorphism for every sheaf of modules `M` on `X`. -/
+theorem isIso_pushforwardBaseChange_app_of_isOpenImmersion (H : IsPullback g' f' f g)
+    [IsOpenImmersion g] (M : X.Modules) :
+    IsIso ((pushforwardBaseChange H.toCommSq).app M) := by
+  have : IsOpenImmersion g' := MorphismProperty.of_isPullback H.flip ‹_›
+  -- Every open of `S'` is the preimage of its image, an open contained in the image of `g`.
+  refine Hom.isIso_of_isBasis (B := fun V : S'.Opens ↦ g ⁻¹ᵁ (g ''ᵁ V)) _ ?_ fun V ↦ ?_
+  · exact TopologicalSpace.Opens.isBasis_iff_nbhd.mpr fun {V x} hx ↦
+      ⟨V, ⟨V, g.preimage_image_eq V⟩, hx, le_rfl⟩
+  have hV : g ''ᵁ V ≤ g.opensRange := g.image_le_opensRange V
+  have hV' : f ⁻¹ᵁ g ''ᵁ V ≤ g'.opensRange :=
+    (f.preimage_mono hV).trans (preimage_opensRange_of_isPullback H.flip).le
+  refine (ConcreteCategory.isIso_iff_bijective _).mpr ?_
+  refine (Function.Bijective.of_comp_iff _
+    (g.bijective_pullbackSections_of_le_opensRange ((pushforward f).obj M) _ hV)).mp ?_
+  rw [Function.comp_def,
+    funext (pushforwardBaseChange_app_app_pullbackSections H.toCommSq M (g ''ᵁ V))]
+  exact (ConcreteCategory.bijective_of_isIso _).comp
+    (g'.bijective_pullbackSections_of_le_opensRange M _ hV')
+
 /-- Transposing base change for the structure sheaf, followed by the canonical
 identification of its pullback, gives pushforward of pullback of regular functions. -/
 lemma homEquiv_pushforwardBaseChange_comp_pullbackObjUnitIso (w : CommSq g' f' f g) :
@@ -259,6 +287,26 @@ lemma homEquiv_pushforwardBaseChange_comp_pullbackObjUnitIso (w : CommSq g' f' f
     ((Adjunction.homEquiv_unit (pullbackPushforwardAdjunction g') _ _
       (pullbackObjUnitIso g').hom).symm.trans
       (pullbackPushforwardAdjunction_homEquiv_pullbackObjUnitIso_hom g'))
+
+/-- The comparison of direct images under base change takes the pullback of the
+structure map to the structure map of the new direct image. -/
+@[reassoc (attr := simp↓), simp↓]
+lemma _root_.CategoryTheory.CommSq.pullback_map_unitToPushforwardObjUnit_comp_pushforwardBaseChange
+    (w : CommSq g' f' f g) :
+    (pullback g).map (Y := (pushforward f).obj (𝟙_ X.Modules))
+        (SheafOfModules.unitToPushforwardObjUnit f.toRingCatSheafHom) ≫
+      (pushforwardBaseChange w).app (𝟙_ X.Modules) ≫
+        (pushforward f').map (pullbackObjUnitIso g').hom = (pullbackObjUnitIso g).hom ≫
+          SheafOfModules.unitToPushforwardObjUnit f'.toRingCatSheafHom := by
+  apply ((pullbackPushforwardAdjunction g).homEquiv _ _).injective
+  -- The unit maps live in the underlying sheaf category of the scheme modules.
+  erw [Adjunction.homEquiv_naturality_left, homEquiv_pushforwardBaseChange_comp_pullbackObjUnitIso,
+    Adjunction.homEquiv_naturality_right,
+    pullbackPushforwardAdjunction_homEquiv_pullbackObjUnitIso_hom]
+  have hu := NatTrans.IsMonoidal.unit (τ := (pushforwardComp g' f).hom ≫
+    (pushforwardCongr w.w).hom ≫ (pushforwardComp f' g).inv)
+  simp only [Functor.LaxMonoidal.comp_ε, pushforward_ε] at hu
+  exact (Category.assoc _ _ _).symm.trans hu
 
 /-- The base change morphism on a pullback `f^* N` of a module on `S`: the pullback along `g` of the
 unit `N ⟶ f_* f^* N`, followed by the base change morphism, is the unit `g^* N ⟶ f'_* f'^* g^* N`
@@ -292,6 +340,23 @@ lemma pullback_map_unit_comp_pushforwardBaseChange_app (w : CommSq g' f' f g) (N
   refine Eq.symm ((ConcreteCategory.comp_apply _ _ _).trans ?_)
   refine (congrArg _ h₁).trans ((ConcreteCategory.comp_apply _ _ _).trans ?_)
   exact (congrArg _ h₂).trans h₃
+
+/-- The adjunct of the pullback of a morphism `f^* N ⟶ M` is the pullback of its
+adjunct followed by the base change morphism for `M`. -/
+@[simp↓]
+lemma _root_.CategoryTheory.CommSq.homEquiv_pullbackCompIsoOfCommSq_hom_app_comp_pullback_map
+    (w : CommSq f' g' g f)
+    {N : S.Modules} {M : X.Modules} (a : (pullback f).obj N ⟶ M) :
+    (pullbackPushforwardAdjunction f').homEquiv _ _
+        ((pullbackCompIsoOfCommSq w).hom.app N ≫ (pullback g').map a) =
+      (pullback g).map ((pullbackPushforwardAdjunction f).homEquiv _ _ a) ≫
+        (pushforwardBaseChange w.flip).app M := by
+  have ha := (pushforwardBaseChange w.flip).naturality a
+  simp only [Functor.comp_map] at ha
+  simp only [Adjunction.homEquiv_unit, Functor.map_comp, Category.assoc]
+  rw [ha, ← Category.assoc ((pullback g).map ((pullbackPushforwardAdjunction f).unit.app N)),
+    pullback_map_unit_comp_pushforwardBaseChange_app]
+  simp only [pullbackCompIsoOfCommSq_hom_app, Functor.map_comp, Category.assoc]
 
 /-- On a commutative square `p₁ ≫ f = p₂ ≫ f` with a common section `s` of `p₁` and `p₂` (such as
 the diagonal of `X ×_S X`), the base change morphism `f^* f_* M ⟶ p₂_* p₁^* M` followed by
@@ -392,6 +457,17 @@ lemma pushforwardBaseChange_horiz_comp (w₁ : CommSq g' f' f g) (w₂ : CommSq 
     pushforward_obj_presheaf_map]
   rw [← Functor.map_comp_assoc]
   exact (this _).symm
+
+/-- The two base-change maps compose to the base change of the pasted square after
+identifying the iterated pullbacks. -/
+lemma _root_.CategoryTheory.CommSq.pullback_map_pushforwardBaseChange_app_comp
+    (w₁ : CommSq g' f' f g)
+    (w₂ : CommSq g'' f'' f' k) (M : X.Modules) :
+    (pullback k).map ((pushforwardBaseChange w₁).app M) ≫
+        (pushforwardBaseChange w₂).app ((pullback g').obj M) ≫
+        (pushforward f'').map ((pullbackComp g'' g').hom.app M) =
+      (pullbackComp k g).hom.app _ ≫ (pushforwardBaseChange (w₂.horiz_comp w₁)).app M := by
+  rw [pushforwardBaseChange_horiz_comp, Iso.hom_inv_id_app_assoc]
 
 end Paste
 

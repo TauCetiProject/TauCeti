@@ -52,8 +52,10 @@ the labelled fibres.
   `p` lies in its basic open set exactly when `f p = a`, and contains it exactly when `f p ≠ a`.
 * `PrimeSpectrum.fiberIdempotent_eq_zero_iff`, `PrimeSpectrum.fiberIdempotent_eq_one_iff`: it
   vanishes exactly off the range of `f`, and is `1` exactly when `f` is constantly `a`.
+* `PrimeSpectrum.map_fiberIdempotent_eq_ite`: its image under a map to a domain is `1` or `0`.
 * `PrimeSpectrum.completeOrthogonalIdempotents_fiberIdempotent`: the fibre idempotents of a finite
   set of values containing the range of `f` form a complete orthogonal family.
+* `PrimeSpectrum.span_range_fiberIdempotent`: all fibre idempotents generate the unit ideal.
 * `PrimeSpectrum.isInternal_smul_top_fiberIdempotent`: the resulting decomposition
   `M = ⨁ₐ eₐ • M` of an arbitrary `R`-module.
 * `PrimeSpectrum.projective_smul_top_fiberIdempotent`: each piece `eₐ • M` of a projective module
@@ -170,6 +172,18 @@ theorem fiberIdempotent_eq_one_iff {a : α} : fiberIdempotent hf a = 1 ↔ ∀ p
   rw [eq_comm, eq_fiberIdempotent_iff hf .one]
   simp [Set.ext_iff]
 
+/-- A ring homomorphism `φ` to a domain sends the fibre idempotent at `a` to `1` if `f` takes the
+value `a` at the kernel of `φ`, and to `0` otherwise. -/
+theorem map_fiberIdempotent_eq_ite {S : Type*} [CommRing S] [IsDomain S] (φ : R →+* S) (a : α)
+    [Decidable (f (comap φ ⊥) = a)] :
+    φ (fiberIdempotent hf a) = if f (comap φ ⊥) = a then 1 else 0 := by
+  have h : φ (fiberIdempotent hf a) = 0 ↔ f (comap φ ⊥) ≠ a := by
+    simpa using fiberIdempotent_mem_iff hf (p := comap φ ⊥) (a := a)
+  split_ifs with ha
+  · exact (IsIdempotentElem.iff_eq_zero_or_one.mp
+      ((isIdempotentElem_fiberIdempotent hf a).map φ)).resolve_left fun h0 ↦ h.mp h0 ha
+  · exact h.mpr ha
+
 /-- Fibre idempotents at distinct values are orthogonal. -/
 theorem fiberIdempotent_mul_fiberIdempotent_of_ne {a b : α} (hab : a ≠ b) :
     fiberIdempotent hf a * fiberIdempotent hf b = 0 := by
@@ -198,6 +212,12 @@ theorem completeOrthogonalIdempotents_fiberIdempotent {s : Finset α}
   refine p.asIdeal.sub_mem hb' (p.asIdeal.sum_mem fun a ha ↦ ?_)
   rw [fiberIdempotent_mem_iff]
   exact fun h ↦ Finset.ne_of_mem_erase ha (Subtype.ext h.symm)
+
+/-- The fibre idempotents of a locally constant function generate the unit ideal, with no
+finiteness assumption on its values. -/
+theorem span_range_fiberIdempotent : Ideal.span (Set.range (fiberIdempotent hf)) = ⊤ := by
+  rw [← zeroLocus_empty_iff_eq_top, zeroLocus_span, Set.eq_empty_iff_forall_notMem]
+  exact fun p hp ↦ (fiberIdempotent_mem_iff hf).mp (hp ⟨f p, rfl⟩) rfl
 
 /-- **Decomposition of a module along the fibres of a locally constant function**: over a finite
 set `s` of values containing the range of `f`, every `R`-module `M` is the internal direct sum of

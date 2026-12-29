@@ -53,7 +53,7 @@ which we reuse instead of redefining.
 * `TauCeti.Probability.map_columns_ginibreReal`: its columns are independent standard Gaussian
   vectors.
 * `TauCeti.Probability.map_wishartGram_columns_ginibreReal`: the Gram sum of the columns of a
-  real Ginibre matrix has the Wishart law, and `TauCeti.Probability.coe_wishartGram_columns`
+  real Ginibre matrix has the Wishart law, and `Matrix.coe_wishartGram_columns`
   identifies that Gram sum with `X Xᵀ`.
 * `TauCeti.Probability.inverseWishartMeasure_eq_map_ginibreReal`: for `m ≤ n`, the inverse of that
   Gram sum has the inverse-Wishart law.
@@ -171,15 +171,6 @@ theorem map_columns_ginibreReal (m n : ℕ) :
     funext z j
     ext i
     simp)
-
-/-- The Gram sum of the columns of `X`, as a symmetric matrix, is `X Xᵀ`. -/
-theorem coe_wishartGram_columns {m n : ℕ} (X : Matrix (Fin m) (Fin n) ℝ) :
-    ((wishartGram fun j ↦ WithLp.toLp 2 fun i ↦ X i j :
-        selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) ℝ)) : Matrix (Fin m) (Fin m) ℝ) =
-      X * Xᵀ := by
-  ext i k
-  simp [Matrix.mul_apply, Matrix.transpose_apply, coe_wishartGram, Matrix.sum_apply,
-    Matrix.vecMulVec_apply]
 
 /-- The Gram sum of the columns of a matrix is measurable in the matrix. -/
 theorem measurable_wishartGram_columns {m n : ℕ} :
@@ -470,7 +461,7 @@ theorem integrable_trace_inv_mul_transpose_self_ginibreReal (hmn : m + 2 ≤ n) 
     measurable_symmetricInv_wishartGram_columns.aemeasurable).1 (by
       rw [← inverseWishartMeasure_eq_map_ginibreReal (by omega)]
       exact (symmetricTrace m).integrable_comp
-        (integrable_id_inverseWishartMeasure PosDef.one (by exact_mod_cast (by omega : m + 1 < n))))
+        (integrable_id_inverseWishartMeasure (by exact_mod_cast (by omega : m + 1 < n))))
   simpa only [Function.comp_def, symmetricTrace_symmetricInv_wishartGram_columns] using h
 
 /-- **The mean of the inverse Gram matrix of a real Ginibre matrix.** For `m + 2 ≤ n`, the mean
@@ -483,7 +474,7 @@ theorem integral_trace_inv_mul_transpose_self_ginibreReal (hmn : m + 2 ≤ n) :
   rw [← integral_map (μ := ginibreReal m n) measurable_symmetricInv_wishartGram_columns.aemeasurable
       (symmetricTrace m).continuous.aestronglyMeasurable,
     ← inverseWishartMeasure_eq_map_ginibreReal (by omega),
-    (symmetricTrace m).integral_comp_comm (integrable_id_inverseWishartMeasure PosDef.one hlt),
+    (symmetricTrace m).integral_comp_comm (integrable_id_inverseWishartMeasure hlt),
     integral_id_inverseWishartMeasure PosDef.one hlt, map_smul, symmetricTrace_apply]
   simp [div_eq_inv_mul]
 

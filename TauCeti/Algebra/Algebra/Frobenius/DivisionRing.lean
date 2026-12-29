@@ -59,23 +59,10 @@ theorem existsUnique_unit_apply_eq_apply_mul (s t : L →ₗ[K] K)
     [FiniteDimensional K L] (hs : s ≠ 0) (ht : t ≠ 0) :
     ∃! u : Lˣ, ∀ x : L, t x = s ((u : L) * x) := by
   have hsFrob : s.IsFrobeniusFunctional := s.isFrobeniusFunctional_iff_ne_zero.mpr hs
-  let e := hsFrob.toDualEquiv
-  let a := e.symm t
-  have hta : e a = t := e.apply_symm_apply t
-  have happly (b x : L) : e b x = s (b * x) := hsFrob.toDualEquiv_apply_apply b x
-  have ha : a ≠ 0 := e.symm.map_ne_zero_iff.mpr ht
-  refine ⟨Units.mk0 a ha, ?_, ?_⟩
-  · intro x
-    rw [← hta, happly]
-    simp
-  · intro u hu
-    apply Units.ext
-    apply e.injective
-    calc
-      e (u : L) = t := by
-        ext x
-        rw [happly]
-        exact (hu x).symm
-      _ = e a := hta.symm
+  obtain ⟨u, hu⟩ :=
+    hsFrob.exists_unit_apply_eq_apply_mul (t.isFrobeniusFunctional_iff_ne_zero.mpr ht)
+  refine ⟨u, hu, fun v hv ↦ Units.ext (hsFrob.toDualEquiv.injective ?_)⟩
+  ext x
+  rw [hsFrob.toDualEquiv_apply_apply, hsFrob.toDualEquiv_apply_apply, ← hv x, ← hu x]
 
 end LinearMap

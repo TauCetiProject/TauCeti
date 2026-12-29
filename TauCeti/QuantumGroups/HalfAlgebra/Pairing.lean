@@ -47,6 +47,7 @@ ring, it also proves that the common kernel of the `Lᵢ` modulo `J` consists of
 * `TauCeti.freePairing_ι_ι`: the generators are orthonormal.
 * `TauCeti.freePairing_freeRemove_left`: `B(Lᵢ x, y) = B(x, θᵢ y)` when `χ i j = χ j i` for all
   `j`.
+* `TauCeti.freePairing_swap`: transposing `χ` exchanges the arguments of `B`.
 * `TauCeti.isSymm_freePairing`: `B` is symmetric when `χ` is.
 * `TauCeti.freePairing_diagScale_left`: every diagonal scaling is self-adjoint for `B`.
 * `TauCeti.freePairing_star_star`: `B` is invariant under word reversal when `χ` is symmetric.
@@ -64,8 +65,9 @@ ring, it also proves that the common kernel of the `Lᵢ` modulo `J` consists of
 
 The form is defined through the algebra map `θᵢ ↦ Lᵢ` from `T` to the opposite of the
 endomorphism algebra of `T`, followed by the constant term, so linearity in both arguments and the
-recursion `B(θᵢ y, z) = B(y, Lᵢ z)` hold by construction. Symmetry is then proved from the
-adjunction `B(Lᵢ x, y) = B(x, θᵢ y)`, by induction on words.
+recursion `B(θᵢ y, z) = B(y, Lᵢ z)` hold by construction. The effect of transposing `χ`, and so
+symmetry, then follows from the adjunction `B(L'ᵢ x, y) = B(x, θᵢ y)`, where `L'ᵢ` is the left skew
+derivative for the transpose of `χ`, and the uniqueness of the form.
 
 ## References
 
@@ -170,16 +172,24 @@ theorem freePairing_ι_mul_ι (i j : I) (a : FreeAlgebra R I) :
   rw [freePairing_ι_left, ← algebraMapInv_freeRemoveRight, freeRemoveRight_mul_ι]
   by_cases hij : i = j <;> simp [hij]
 
-/-- **Adjunction of the left skew derivative and left multiplication**:
-`B(Lᵢ x, y) = B(x, θᵢ y)`, when `χ i j = χ j i` for every `j`. -/
-theorem freePairing_freeRemove_left {i : I} (hχ : ∀ j, χ i j = χ j i) (x y : FreeAlgebra R I) :
-    freePairing χ (freeRemove χ i x) y = freePairing χ x (ι R i * y) := by
+/-- **Adjunction of the left skew derivative and left multiplication** for a braiding that need not
+be symmetric: `B(L'ᵢ x, y) = B(x, θᵢ y)`, where `B` is the form for `χ` and `L'ᵢ` is the left skew
+derivative for a braiding `χ'` with `χ' i j = χ j i` for every `j`. -/
+theorem freePairing_freeRemove_left_of_swap {χ' : I → I → R} {i : I} (h : ∀ j, χ' i j = χ j i)
+    (x y : FreeAlgebra R I) :
+    freePairing χ (freeRemove χ' i x) y = freePairing χ x (ι R i * y) := by
   induction x using FreeAlgebra.induction_ι_mul generalizing y with
   | one => simp
   | smul r a ha => simp [ha]
   | add a b ha hb => simp [ha, hb]
   | ι_mul j a ha =>
-    simp [freeRemove_ι_mul, ← ha, hχ j, apply_ite, ite_apply, eq_comm (a := j)]
+    simp [freeRemove_ι_mul, ← ha, h j, apply_ite, ite_apply, eq_comm (a := j)]
+
+/-- **Adjunction of the left skew derivative and left multiplication**:
+`B(Lᵢ x, y) = B(x, θᵢ y)`, when `χ i j = χ j i` for every `j`. -/
+theorem freePairing_freeRemove_left {i : I} (hχ : ∀ j, χ i j = χ j i) (x y : FreeAlgebra R I) :
+    freePairing χ (freeRemove χ i x) y = freePairing χ x (ι R i * y) :=
+  freePairing_freeRemove_left_of_swap χ hχ x y
 
 /-- The operator by which a word acts in `removeAction` commutes with `Rᵢ` when `χ` is symmetric
 at `i`. -/
@@ -200,14 +210,17 @@ theorem freePairing_mul_ι_left {i : I} (hχ : ∀ j, χ i j = χ j i) (y z : Fr
   rw [freePairing_mul_left, freePairing_ι_left, freePairing_apply,
     removeAction_freeRemoveRight χ hχ, algebraMapInv_freeRemoveRight]
 
+/-- **Transposing the braiding exchanges the arguments of the form**: if `χ' i j = χ j i` for all
+`i` and `j`, then `B'(x, z) = B(z, x)` for the forms `B'` and `B` of `χ'` and `χ`. -/
+theorem freePairing_swap {χ' : I → I → R} (h : ∀ i j, χ' i j = χ j i) (x z : FreeAlgebra R I) :
+    freePairing χ' x z = freePairing χ z x :=
+  (LinearMap.congr_fun₂ ((eq_freePairing_iff χ' (B := (freePairing χ).flip)).2
+    ⟨freePairing_one_right χ, fun i y z ↦
+      (freePairing_freeRemove_left_of_swap χ (h i) z y).symm⟩) x z).symm
+
 /-- **The form is symmetric** when `χ` is. -/
-theorem isSymm_freePairing (hχ : ∀ i j, χ i j = χ j i) : (freePairing χ).IsSymm := by
-  refine ⟨fun x z => ?_⟩
-  induction x using FreeAlgebra.induction_ι_mul generalizing z with
-  | one => simp
-  | smul r a ha => simp [ha]
-  | add a b ha hb => simp [ha, hb]
-  | ι_mul i a ha => rw [freePairing_ι_mul_left, ha, freePairing_freeRemove_left χ (hχ i)]
+theorem isSymm_freePairing (hχ : ∀ i j, χ i j = χ j i) : (freePairing χ).IsSymm :=
+  ⟨freePairing_swap χ hχ⟩
 
 /-- Every diagonal scaling is self-adjoint for the form: `B(c · x, z) = B(x, c · z)`. Both sides
 vanish unless `x` and `z` have the same multidegree `β`, where they are multiplied by `c^β`. -/
@@ -343,6 +356,26 @@ theorem star_mem_halfRadical_iff (hχ : ∀ i j, χ i j = χ j i) {x : FreeAlgeb
   · rw [← freePairing_star_star χ hχ, h]
   · rw [← star_star z, freePairing_star_star χ hχ, h]
 
+variable {A : Type*} [Semiring A] [Algebra R A]
+
+/-- The zero family satisfies the relations of Lusztig's radical. -/
+theorem lift_zero_eq_zero_of_mem_halfRadical {x : FreeAlgebra R I} (hx : x ∈ halfRadical χ) :
+    lift R (0 : I → A) x = 0 := by
+  have h : lift R (0 : I → A) = (Algebra.ofId R A).comp algebraMapInv :=
+    FreeAlgebra.hom_ext (funext fun i => by simp)
+  rw [h, AlgHom.comp_apply, algebraMapInv_eq_zero_of_mem_halfRadical hx, map_zero]
+
+/-- A family satisfying the relations of Lusztig's radical for a symmetric `χ` satisfies them in
+the opposite algebra. -/
+theorem lift_op_eq_zero_of_mem_halfRadical (hχ : ∀ i j, χ i j = χ j i) {a : I → A}
+    (ha : ∀ x ∈ halfRadical χ, lift R a x = 0) {x : FreeAlgebra R I} (hx : x ∈ halfRadical χ) :
+    lift R (fun i => MulOpposite.op (a i)) x = 0 := by
+  have h : lift R (fun i => MulOpposite.op (a i)) =
+      (AlgHom.op (lift R a)).comp FreeAlgebra.starHom.toAlgHom :=
+    FreeAlgebra.hom_ext (funext fun i => by simp [starHom_apply])
+  rw [h]
+  simp [starHom_apply, ha _ ((star_mem_halfRadical_iff hχ).2 hx)]
+
 end CommSemiring
 
 section CommRing
@@ -366,6 +399,20 @@ theorem forall_freeRemove_mem_halfRadical_iff (hχ : ∀ i j, χ i j = χ j i)
       rw [freePairing_ι_mul_left, map_sub, freeRemove_algebraMap, sub_zero]
       exact (mem_halfRadical_iff_right hχ).1 (h i) a
   · simpa using freeRemove_mem_halfRadical (hχ i) h
+
+/-- When `χ i j = χ j i = 1`, the commutator of `θᵢ` and `θⱼ` lies in the radical. -/
+theorem ι_mul_ι_sub_mem_halfRadical {i j : I} (hij : χ i j = 1) (hji : χ j i = 1) :
+    ι R i * ι R j - ι R j * ι R i ∈ halfRadical χ := by
+  refine mem_halfRadical.2 fun z => ?_
+  rw [map_sub, LinearMap.sub_apply, sub_eq_zero]
+  simp only [freePairing_ι_mul_left, freePairing_ι_left]
+  induction z using FreeAlgebra.induction_ι_mul with
+  | one => simp
+  | smul r a h => simp [h]
+  | add a b ha hb => simp [ha, hb]
+  | ι_mul l a _ =>
+    simp only [freeRemove_ι_mul, map_add, map_smul]
+    by_cases hi : i = l <;> by_cases hj : j = l <;> simp_all [add_comm]
 
 end CommRing
 

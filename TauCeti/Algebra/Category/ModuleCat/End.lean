@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.Algebra.Module.LinearMap.End
 public import TauCeti.CategoryTheory.Functor.RingEquivEnd
+import TauCeti.CategoryTheory.Endomorphism
 
 /-!
 # Endomorphisms in `ModuleCat`
@@ -20,7 +21,9 @@ An automorphism of a ring as a module over itself sends one to a unit. Consequen
 the scalar comparing the images of one under two isomorphisms is a unit as well.
 
 A natural number or integer `e` kills a module `M` exactly when the endomorphism `e • 𝟙 M`
-vanishes (`ModuleCat.nsmul_id_eq_zero_iff`, `ModuleCat.zsmul_id_eq_zero_iff`).
+vanishes (`ModuleCat.nsmul_id_eq_zero_iff`, `ModuleCat.zsmul_id_eq_zero_iff`). Over a commutative
+ring, `r • 𝟙 M` vanishes exactly when `r` lies in the annihilator of `M`
+(`ModuleCat.smul_id_eq_zero_iff_mem_annihilator`).
 
 Conjugating an endomorphism by an isomorphism of modules does not change its trace
 (`ModuleCat.trace_hom_conj`).
@@ -30,13 +33,20 @@ On a module isomorphic to `ULift ℤ`, every endomorphism is multiplication by a
 
 `TauCeti.rightRegularEndRingEquiv` identifies a ring with the endomorphism ring of its lifted right
 regular module (`TauCeti.rightRegularEndRingEquiv_apply_asHom` and
-`TauCeti.rightRegularEndRingEquiv_symm_apply`).
+`TauCeti.rightRegularEndRingEquiv_symm_apply`). Dually, `TauCeti.leftRegularEndRingEquiv` identifies
+the opposite ring with the endomorphism ring of the lifted left regular module, through right
+multiplication.
 
 An `R`-linear, additive, fully faithful functor `F : ModuleCat A ⥤ ModuleCat B`, for instance a
 Morita equivalence, identifies the endomorphism algebras:
 `Module.End A M ≃ₐ[R] Module.End B (F M)`
 (`CategoryTheory.Functor.FullyFaithful.moduleEndAlgEquiv`, with `moduleEndAlgEquiv_apply` and
 `moduleEndAlgEquiv_symm_apply`).
+
+A functor `F` to modules sends a power of an endomorphism to the power of the induced linear map
+(`CategoryTheory.Functor.hom_map_asHom_pow`). If `F` is faithful and preserves zero
+morphisms, this linear map is nilpotent exactly when the endomorphism is
+(`CategoryTheory.Functor.isNilpotent_hom_map_asHom_iff`).
 -/
 
 public noncomputable section
@@ -69,6 +79,30 @@ theorem rightRegularEndRingEquiv_apply_asHom {A : Type u} [Ring A] (a : A) :
 theorem rightRegularEndRingEquiv_symm_apply {A : Type u} [Ring A]
     (f : End (ModuleCat.of Aᵐᵒᵖ (ULift.{v} A))) :
     rightRegularEndRingEquiv.{u, v}.symm f = (f.asHom (ULift.up 1)).down :=
+  (rfl)
+
+/-- Right multiplication identifies the opposite of a ring with the endomorphism ring of its left
+regular module, lifted to the caller's module universe. -/
+def leftRegularEndRingEquiv {A : Type u} [Ring A] :
+    Aᵐᵒᵖ ≃+* End (ModuleCat.of A (ULift.{v} A)) :=
+  ((RingEquiv.moduleEndSelf A).trans
+    (ULift.moduleEquiv (R := A) (M := A)).symm.conjRingEquiv).trans
+      (ModuleCat.endRingEquiv (ModuleCat.of A (ULift.{v} A))).symm
+
+/-- The endomorphism of the lifted left regular module associated to `a : Aᵐᵒᵖ` is lifted right
+multiplication by `a.unop`. -/
+@[simp]
+theorem leftRegularEndRingEquiv_apply_asHom {A : Type u} [Ring A] (a : Aᵐᵒᵖ) :
+    (leftRegularEndRingEquiv.{u, v} a).asHom = ModuleCat.ofHom
+      (ULift.moduleEquiv.symm.toLinearMap ∘ₗ DistribSMul.toLinearMap A A a ∘ₗ
+        ULift.moduleEquiv.toLinearMap) :=
+  (rfl)
+
+/-- The inverse of `TauCeti.leftRegularEndRingEquiv` evaluates an endomorphism at `ULift.up 1`. -/
+@[simp]
+theorem leftRegularEndRingEquiv_symm_apply {A : Type u} [Ring A]
+    (f : End (ModuleCat.of A (ULift.{v} A))) :
+    leftRegularEndRingEquiv.{u, v}.symm f = MulOpposite.op (f.asHom (ULift.up 1)).down :=
   (rfl)
 
 end TauCeti
@@ -107,6 +141,13 @@ theorem trace_hom_conj {R : Type u} [CommRing R] {M N : ModuleCat.{v} R} (e : M 
 for every element `x` of `M`. -/
 theorem zsmul_id_eq_zero_iff {M : ModuleCat R} {e : ℤ} : e • 𝟙 M = 0 ↔ ∀ x : M, e • x = 0 :=
   ⟨fun h x ↦ by simpa using congr($h x), fun h ↦ by ext x; simpa using h x⟩
+
+/-- An element `r` of a commutative ring satisfies `r • 𝟙 M = 0` exactly when it lies in the
+annihilator of the module `M`. -/
+theorem smul_id_eq_zero_iff_mem_annihilator {R : Type u} [CommRing R] {M : ModuleCat.{v} R}
+    {r : R} : r • 𝟙 M = 0 ↔ r ∈ Module.annihilator R M := by
+  rw [← ModuleCat.lsmul_eq_smul_id, ← ModuleCat.hom_injective.eq_iff]
+  simp only [ModuleCat.hom_ofHom, ModuleCat.hom_zero, Module.mem_annihilator_iff_lsmul_eq_zero]
 
 end ModuleCat
 
@@ -176,3 +217,33 @@ theorem moduleEndAlgEquiv_symm_apply (M : ModuleCat.{v} A) (g : Module.End B (F.
 
 end CategoryTheory.Functor.FullyFaithful
 
+namespace CategoryTheory.Functor
+
+variable {R : Type*} [Ring R] {C : Type*} [Category* C] (F : C ⥤ ModuleCat R) {X : C}
+
+/-- `N ↦ (F.map N.asHom).hom` is a composite of two multiplicative maps. -/
+private theorem hom_map_asHom_eq_endRingEquiv (N : End X) :
+    (F.map N.asHom).hom = ModuleCat.endRingEquiv (F.obj X) (F.mapEnd X N) := by
+  rw [ModuleCat.endRingEquiv_apply, F.mapEnd_apply_asHom]
+
+/-- A functor to modules sends a power of an endomorphism to the power of the induced linear map. -/
+@[simp]
+theorem hom_map_asHom_pow (N : End X) (r : ℕ) :
+    (F.map (N ^ r).asHom).hom = (F.map N.asHom).hom ^ r := by
+  simp only [hom_map_asHom_eq_endRingEquiv, map_pow]
+
+/-- For a faithful functor to modules that preserves zero morphisms, the linear map induced by an
+endomorphism is nilpotent exactly when the endomorphism is. -/
+@[simp]
+theorem isNilpotent_hom_map_asHom_iff [Preadditive C] [F.PreservesZeroMorphisms] [F.Faithful]
+    {N : End X} : IsNilpotent (F.map N.asHom).hom ↔ IsNilpotent N := by
+  let φ : End X →*₀ Module.End R (F.obj X) :=
+    { (ModuleCat.endRingEquiv (F.obj X)).toMonoidHom.comp (F.mapEnd X) with
+      map_zero' := by simp }
+  have hφ : Function.Injective φ :=
+    (ModuleCat.endRingEquiv (F.obj X)).injective.comp
+      ((F.mapEnd_injective_iff X).2 F.map_injective)
+  rw [hom_map_asHom_eq_endRingEquiv]
+  exact IsNilpotent.map_iff hφ
+
+end CategoryTheory.Functor

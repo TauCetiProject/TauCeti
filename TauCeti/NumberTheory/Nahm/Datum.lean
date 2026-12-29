@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Star.Rat
 public import Mathlib.Algebra.Order.Star.Real
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
@@ -50,10 +51,13 @@ denominator is a strong period. A strong period need not be divisible by a denom
 
 * `TauCeti.quadraticExponent_inv_two_smul_add_transpose`: the quadratic exponent only depends on
   the symmetric part of `A`.
+* `TauCeti.quadraticExponent_smul_add`: the quadratic exponent on a residue class.
 * `TauCeti.quadraticExponent_fromBlocks`: a block diagonal sum adds quadratic exponents.
 * `TauCeti.exists_isQuadraticDenominator`: every rational quadratic exponent has a denominator.
 * `TauCeti.IsQuadraticDenominator.isQuadraticStrongPeriod_two_mul`: twice a denominator is a
   strong period, for every rational matrix, symmetric or not.
+* `TauCeti.IsQuadraticDenominator.intCast_num_mul_quadraticExponent`: for a denominator `d` and an
+  integer tuple `n`, the number `d Q(n)` is equal to its numerator.
 
 ## References
 
@@ -114,6 +118,24 @@ theorem quadraticExponent_smul (c : K) (x : ι → K) :
   simp only [quadraticExponent_def, mulVec_smul, dotProduct_smul, smul_dotProduct, smul_eq_mul]
   ring
 
+omit A in
+/-- The quadratic exponent on a residue class: for a symmetric matrix `A`,
+`Q(c x + y) = c² Q'(x) + Q(y)`, where `Q'` has the same matrix `A`, the linear part
+`c⁻¹ (A y + B)` and the constant `0`. -/
+theorem quadraticExponent_smul_add [NeZero (2 : K)] {A : Matrix ι ι K} (hA : A.IsSymm) (c : K)
+    (x y : ι → K) :
+    quadraticExponent A B C (c • x + y) =
+      c ^ 2 * quadraticExponent A (c⁻¹ • (A *ᵥ y + B)) 0 x + quadraticExponent A B C y := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
+  have h₁ : y ⬝ᵥ A *ᵥ x = x ⬝ᵥ A *ᵥ y := hA.dotProduct_mulVec_comm
+  have h₂ : A *ᵥ y ⬝ᵥ x = x ⬝ᵥ A *ᵥ y := dotProduct_comm _ _
+  have h2 : (2 : K) ≠ 0 := NeZero.ne 2
+  simp only [quadraticExponent_def, mulVec_add, mulVec_smul, dotProduct_add, add_dotProduct,
+    dotProduct_smul, smul_dotProduct, smul_eq_mul, h₁, h₂]
+  field_simp
+  ring
+
 /-- Scaling a quadratic exponent by `c` and subtracting `b` times the coordinate sum gives a
 quadratic exponent again: `c Q(x) - b ∑ i, x i` is the quadratic exponent of `(c A, c B - b, c C)`.
 -/
@@ -125,6 +147,11 @@ theorem mul_quadraticExponent_sub_mul_sum (c b : K) (x : ι → K) :
   have : (fun _ : ι ↦ b) ⬝ᵥ x = b * ∑ i, x i := by simp [dotProduct, Finset.mul_sum]
   rw [this]
   ring
+
+/-- Scaling `A`, `B` and `C` scales the quadratic exponent. -/
+theorem quadraticExponent_smul_smul_mul (c : K) (x : ι → K) :
+    quadraticExponent (c • A) (c • B) (c * C) x = c * quadraticExponent A B C x := by
+  simpa [← Pi.zero_def] using (mul_quadraticExponent_sub_mul_sum A B C c 0 x).symm
 
 /-- Transposing `A` does not change the quadratic exponent. -/
 @[simp]
@@ -242,13 +269,13 @@ section toReal
 
 /-- The real analytic datum underlying a rational analytic datum. -/
 @[expose, simps -fullyApplied]
-noncomputable def toReal [Finite ι] (D : NahmDatum ℚ ι) : NahmDatum ℝ ι where
+noncomputable def toReal (D : NahmDatum ℚ ι) : NahmDatum ℝ ι where
   A := D.A.map (↑)
   B := (↑) ∘ D.B
   C := D.C
-  posDef := TauCeti.Matrix.posDef_map_ratCast_iff.2 D.posDef
+  posDef := Matrix.posDef_map_ratCast_iff.2 D.posDef
 
-theorem toReal_injective [Finite ι] :
+theorem toReal_injective :
     Function.Injective (toReal : NahmDatum ℚ ι → NahmDatum ℝ ι) := by
   intro D D' h
   have hA := congrArg NahmDatum.A h
@@ -261,7 +288,7 @@ theorem toReal_injective [Finite ι] :
   · exact hC
 
 @[simp]
-theorem toReal_inj [Finite ι] {D D' : NahmDatum ℚ ι} : D.toReal = D'.toReal ↔ D = D' :=
+theorem toReal_inj {D D' : NahmDatum ℚ ι} : D.toReal = D'.toReal ↔ D = D' :=
   toReal_injective.eq_iff
 
 theorem quadraticExponent_toReal [Fintype ι] (D : NahmDatum ℚ ι) (x : ι → ℚ) :
@@ -269,11 +296,11 @@ theorem quadraticExponent_toReal [Fintype ι] (D : NahmDatum ℚ ι) (x : ι →
       ((quadraticExponent D.A D.B D.C x : ℚ) : ℝ) :=
   quadraticExponent_map D.A D.B D.C (Rat.castHom ℝ) x
 
-theorem toReal_reindex [Finite ι] [Finite κ] (e : ι ≃ κ) (D : NahmDatum ℚ ι) :
+theorem toReal_reindex (e : ι ≃ κ) (D : NahmDatum ℚ ι) :
     (D.reindex e).toReal = D.toReal.reindex e := by
   ext <;> simp
 
-theorem toReal_blockSum [Finite ι] [Finite κ] (D : NahmDatum ℚ ι) (D' : NahmDatum ℚ κ) :
+theorem toReal_blockSum (D : NahmDatum ℚ ι) (D' : NahmDatum ℚ κ) :
     (D.blockSum D').toReal = D.toReal.blockSum D'.toReal := by
   ext (i | i) (j | j) <;> simp
 
@@ -322,7 +349,7 @@ def toNahmDatum (F : FormalNahmDatum ι) (hF : F.A.PosDef) : NahmDatum ℚ ι wh
   A := F.A.map (↑)
   B := 0
   C := 0
-  posDef := TauCeti.Matrix.posDef_map_intCast hF
+  posDef := Matrix.posDef_map_intCast_iff.2 hF
 
 /-- Passing from positive definite formal data to analytic data is injective. -/
 @[simp]
@@ -437,6 +464,18 @@ theorem of_dvd (h : IsQuadraticDenominator A B C d) {d' : ℕ} (hdd' : d ∣ d')
   obtain ⟨k, hk⟩ := h.exists_intCast_eq n
   exact ⟨t * k, by push_cast; rw [hk]; ring⟩
 
+/-- If `d` is a denominator of `Q` and `m > 0`, then `m d` is a denominator of `(a / m) Q` for every
+integer `a`. -/
+theorem intCast_div_smul (h : IsQuadraticDenominator A B C d) (a : ℤ) {m : ℕ} (hm : 0 < m) :
+    IsQuadraticDenominator ((a / m : ℚ) • A) ((a / m : ℚ) • B) (a / m * C) (m * d) := by
+  refine ⟨Nat.mul_pos hm h.pos, fun n ↦ ?_⟩
+  obtain ⟨k, hk⟩ := h.exists_intCast_eq n
+  refine ⟨a * k, ?_⟩
+  rw [quadraticExponent_smul_smul_mul]
+  push_cast
+  rw [hk]
+  field_simp
+
 /-- Twice a denominator is a strong period. This holds for every rational matrix, symmetric or
 not. -/
 theorem isQuadraticStrongPeriod_two_mul (h : IsQuadraticDenominator A B C d) :
@@ -493,6 +532,13 @@ theorem fromBlocks {A' : Matrix κ κ ℚ} {B' : κ → ℚ} {C' : ℚ} (h : IsQ
   rw [quadraticExponent_fromBlocks_intCast]
   push_cast
   linear_combination hk + hk'
+
+/-- If `d` is a denominator of `Q`, then the rational number `d Q(n)` is equal to its numerator. -/
+theorem intCast_num_mul_quadraticExponent (h : IsQuadraticDenominator A B C d) (n : ι → ℤ) :
+    ((d * quadraticExponent A B C (Int.cast ∘ n)).num : ℚ) =
+      d * quadraticExponent A B C (Int.cast ∘ n) := by
+  obtain ⟨k, hk⟩ := h.exists_intCast_eq n
+  rw [← hk, Rat.num_intCast]
 
 end IsQuadraticDenominator
 

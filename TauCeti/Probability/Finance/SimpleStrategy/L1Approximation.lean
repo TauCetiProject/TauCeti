@@ -26,7 +26,7 @@ holding is required. For finite measures, weight one gives unweighted approximat
 The construction uses Mathlib's simple-function approximation, then the finite-grid L²
 approximation in `TauCeti.Probability.Finance.SimpleStrategy.Approximation`. Simple functions
 are square integrable under a finite measure, and the finite-measure L²-to-L¹ comparison
-`TauCeti.MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm` controls the second
+`MeasureTheory.tendsto_eLpNorm_zero_of_exponent_le` controls the second
 approximation. The grids need not be nested.
 
 ## References
@@ -70,7 +70,7 @@ theorem exists_seq_simpleHolding_tendsto_eLpNorm_one
     (ENNReal.inv_pos.mpr (ENNReal.natCast_ne_top k))
   choose n τ a C hτ₀ hτ ha hb herr using helem
   refine ⟨n, τ, a, C, hτ₀, hτ, ha, hb, ?_⟩
-  have hfirst := TauCeti.MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm one_le_two
+  have hfirst := MeasureTheory.tendsto_eLpNorm_zero_of_exponent_le one_le_two
     (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
       ENNReal.tendsto_inv_nat_nhds_zero (fun _ ↦ zero_le) fun k ↦ (herr k).le)
   have hsecond : Tendsto (fun k ↦ eLpNorm (fun p ↦ g k p - H p.1 p.2) 1 μ) atTop (𝓝 0) :=
@@ -103,7 +103,7 @@ theorem exists_seq_simpleHolding_tendsto_eLpNorm_one_of_isStronglyPredictable
         (fun p ↦ simpleHolding (τ k) (n k) (a k) p.1 p.2 - H p.1 p.2) 1 ν)
         atTop (𝓝 0) := by
   have hset : MeasurableSet[ℱ.predictable] ({0} ×ˢ (univ : Set Ω)) := by
-    simpa only [NNReal.bot_eq_zero] using
+    simpa only [bot_eq_zero] using
       measurableSet_predictable_singleton_bot_prod (𝓕 := ℱ) MeasurableSet.univ
   obtain ⟨n, τ, a, C, hτ₀, hτ, ha, hb, hlim⟩ :=
     ℱ.exists_seq_simpleHolding_tendsto_eLpNorm_one (ν.trim ℱ.predictable_le_prod)

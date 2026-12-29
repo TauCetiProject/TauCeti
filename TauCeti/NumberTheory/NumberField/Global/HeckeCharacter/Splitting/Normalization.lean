@@ -81,6 +81,26 @@ theorem IsSplitting.infinityType_mul_zpow_mul_normPow (hυ : υ.IsSplitting Φ)
     by_cases hw : w.val.embedding ∈ Φ <;>
       simp [ComplexEmbedding.conjugate, hw, hc] <;> ring
 
+open scoped Classical in
+/-- The normalized splitting character `υ |·|^{-1/2}` has algebraic infinity type with exponent `0`
+on `Φ` and `-1` on the conjugate embeddings. -/
+theorem IsSplitting.infinityType_mul_normPow_neg_half (hυ : υ.IsSplitting Φ) :
+    (υ * normPow E (-(2⁻¹ : ℂ))).infinityType =
+      AlgebraicInfinityType.toContinuous (fun φ ↦ if φ ∈ Φ then 0 else -1) := by
+  have h := hυ.infinityType_mul_zpow_mul_normPow (χ := 1) (n := 0) (by simp) (-1) (-1)
+  have heq : (1 : HeckeCharacter E) * υ ^ (-(-1 : ℤ)) *
+      normPow E (((-1 : ℤ) : ℂ) - ((-1 : ℤ) : ℂ) / 2) = υ * normPow E (-(2⁻¹ : ℂ)) := by
+    congr 1
+    · ext c
+      simp
+    · congr 1
+      norm_num
+  have hexp : (fun φ ↦ (0 : AlgebraicInfinityType E) φ + (-1) - if φ ∈ Φ then -1 else 0) =
+      (fun φ ↦ if φ ∈ Φ then 0 else -1) := by
+    ext φ
+    by_cases hφ : φ ∈ Φ <;> simp [hφ]
+  rwa [heq, hexp] at h
+
 /-- Twisting by a power of a splitting character and any power of the idele norm leaves the
 conductor exponent at every finite place unchanged. -/
 theorem IsSplitting.conductorExponent_mul_zpow_mul_normPow (hυ : υ.IsSplitting Φ)

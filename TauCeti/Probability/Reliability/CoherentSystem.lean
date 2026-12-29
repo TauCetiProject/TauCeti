@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Notation.Indicator
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Fintype.Powerset
@@ -12,6 +13,7 @@ import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Data.Finset.Piecewise
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.BigOperators.Finset.ProductWeight
 
 /-!
 # Coherent systems and the reliability function
@@ -28,6 +30,8 @@ system works with probability `reliability W p`.
   component is relevant.
 * `TauCeti.Reliability.IsMonotoneSystem`: the family of working sets is an upper set, the empty
   set fails and the full set works.
+* `TauCeti.Reliability.parallelSystem`: the parallel system, whose working sets are the nonempty
+  sets.
 * `TauCeti.Reliability.reliability`: the reliability function
   `∑ s ∈ W, (∏ i ∈ s, p i) * ∏ i ∈ sᶜ, (1 - p i)`, for every `p : ι → ℝ`.
 
@@ -38,10 +42,18 @@ system works with probability `reliability W p`.
   `TauCeti.Reliability.IsMonotoneSystem.empty_notMem`,
   `TauCeti.Reliability.IsMonotoneSystem.univ_mem`: the parts of the definitions of a coherent
   system and of a monotone system.
+* `TauCeti.Reliability.isCoherent_singleton_univ`,
+  `TauCeti.Reliability.isCoherent_parallelSystem`: the series system and the parallel system are
+  coherent.
 * `TauCeti.Reliability.reliability_eq_mul_update_one_add_mul_update_zero`: the pivotal
   decomposition `h p = p i * h (update p i 1) + (1 - p i) * h (update p i 0)`, for every real `p`.
 * `TauCeti.Reliability.reliability_nonneg`, `TauCeti.Reliability.reliability_le_one`: the
   reliability function takes values in `[0, 1]` on `[0, 1]^ι`.
+* `TauCeti.Reliability.reliability_indicator_one`: at the indicator vector of a set `s`, the
+  reliability function is `1` when `s` is a working set and `0` otherwise.
+* `TauCeti.Reliability.reliability_singleton_univ`,
+  `TauCeti.Reliability.reliability_parallelSystem`: the reliability functions of the series system
+  and of the parallel system.
 * `TauCeti.Reliability.reliability_mono`: for a system closed upwards, the reliability function
   is monotone on `[0, 1]^ι`.
 * `TauCeti.Reliability.reliability_update_zero_lt_one_of_isUpperSet`: for a system closed
@@ -122,6 +134,25 @@ theorem IsCoherent.isMonotoneSystem [Fintype ι] [DecidableEq ι] [Nonempty ι]
   · exact mem_coe.1 (hW.1 (Finset.empty_subset s) (mem_coe.2 h))
   · exact mem_coe.1 (hW.1 (Finset.subset_univ _) (mem_coe.2 his))
 
+/-- The series system, which works when every component works, is coherent. -/
+theorem isCoherent_singleton_univ [Fintype ι] [DecidableEq ι] :
+    IsCoherent ({Finset.univ} : Finset (Finset ι)) :=
+  ⟨fun _ _ hst hs ↦ by simp_all [Finset.univ_subset_iff], fun i ↦ ⟨Finset.univ.erase i, by simp⟩⟩
+
+/-- The parallel system on `ι`, which works when at least one component works: its working sets
+are the nonempty sets. -/
+def parallelSystem (ι : Type*) [Fintype ι] : Finset (Finset ι) :=
+  univ.filter Finset.Nonempty
+
+/-- The working sets of the parallel system are the nonempty sets. -/
+@[simp]
+theorem mem_parallelSystem [Fintype ι] {s : Finset ι} : s ∈ parallelSystem ι ↔ s.Nonempty := by
+  simp [parallelSystem]
+
+/-- The parallel system is coherent. -/
+theorem isCoherent_parallelSystem [Fintype ι] [DecidableEq ι] : IsCoherent (parallelSystem ι) :=
+  ⟨fun _ _ hst hs ↦ by simpa using (mem_parallelSystem.1 hs).mono hst, fun _ ↦ ⟨∅, by simp⟩⟩
+
 variable [Fintype ι] [DecidableEq ι]
 
 /-- The reliability function of the system `W`: the probability that the system works when
@@ -145,6 +176,24 @@ theorem reliability_univ (p : ι → ℝ) : reliability (Finset.univ : Finset (F
   rw [reliability_def, ← Fintype.prod_add]
   simp
 
+/-- The series system, which works when every component works, has reliability `∏ i, p i`. -/
+@[simp]
+theorem reliability_singleton_univ (p : ι → ℝ) :
+    reliability ({Finset.univ} : Finset (Finset ι)) p = ∏ i, p i := by
+  simp [reliability_def]
+
+/-- The parallel system fails when every component fails: its reliability is
+`1 - ∏ i, (1 - p i)`. -/
+@[simp]
+theorem reliability_parallelSystem (p : ι → ℝ) :
+    reliability (parallelSystem ι) p = 1 - ∏ i, (1 - p i) := by
+  have hW : parallelSystem ι = Finset.univ.erase ∅ := by
+    ext s
+    simp
+  rw [hW, reliability_def, Finset.sum_erase_eq_sub (Finset.mem_univ ∅), ← reliability_def,
+    reliability_univ]
+  simp
+
 /-- The term of `s` in the reliability function is nonnegative when `p` lies in `[0, 1]^ι`. -/
 private theorem term_nonneg {p : ι → ℝ} (hp : ∀ i, p i ∈ Icc 0 1) (s : Finset ι) :
     0 ≤ (∏ i ∈ s, p i) * ∏ i ∈ sᶜ, (1 - p i) :=
@@ -165,10 +214,14 @@ theorem reliability_le_one (W : Finset (Finset ι)) {p : ι → ℝ} (hp : ∀ i
 /-- The term of `s` in the reliability function is a product over all components. -/
 theorem reliability_eq_sum_prod_ite (W : Finset (Finset ι)) (p : ι → ℝ) :
     reliability W p = ∑ s ∈ W, ∏ j, if j ∈ s then p j else 1 - p j := by
-  rw [reliability_def]
-  refine Finset.sum_congr rfl fun s _ ↦ ?_
-  rw [Finset.prod_ite]
-  simp [← Finset.compl_filter]
+  simp only [reliability_def, Finset.prod_mul_prod_compl_eq_prod_ite]
+
+/-- At the indicator vector of a set `s` of components, the reliability function is `1` when `s`
+is a working set and `0` otherwise: on `{0, 1}^ι` it is the structure function of the system. -/
+@[simp]
+theorem reliability_indicator_one (W : Finset (Finset ι)) (s : Finset ι) :
+    reliability W ((s : Set ι).indicator 1) = if s ∈ W then 1 else 0 := by
+  simp only [reliability_def, Finset.prod_indicator_mul_prod_compl_eq_ite, Finset.sum_ite_eq]
 
 /-- The factors of the term of `s` at the coordinates other than `i`. -/
 private noncomputable def offWeight (p : ι → ℝ) (i : ι) (s : Finset ι) : ℝ :=

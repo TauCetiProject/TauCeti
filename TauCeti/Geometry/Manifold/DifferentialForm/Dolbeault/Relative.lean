@@ -558,19 +558,19 @@ theorem restriction_comp_extendMap_map (p : ℕ) :
 `U₁`. It pulls back both coordinates (`map_f_XEquiv_symm`). -/
 def map (p : ℕ) :
     relativeDolbeaultComplex E₂ M₂ F U₂ p ⟶ relativeDolbeaultComplex E₁ M₁ F U₁ p :=
-  (mappingCone.map (restriction E₂ M₂ F U₂ p) (restriction E₁ M₁ F U₁ p)
+  mappingCocone.map (restriction E₂ M₂ F U₂ p) (restriction E₁ M₁ F U₁ p)
     (extendMap (dolbeaultComplex.map hf hJ p) ComplexShape.embeddingUpNat)
     (extendMap (dolbeaultComplex.map hg hJg p) ComplexShape.embeddingUpNat)
-    (restriction_comp_extendMap_map hf hJ hg hJg hfg p))⟦(-1 : ℤ)⟧'
+    (restriction_comp_extendMap_map hf hJ hg hJg hfg p)
 
-/-- The cochain map induced by a holomorphic map of pairs is the shifted map of mapping cones
+/-- The cochain map induced by a holomorphic map of pairs is the map of mapping cocones
 induced by the extended cochain maps of `f` and `g`. -/
 theorem map_def (p : ℕ) :
     map (F := F) hf hJ hg hJg hfg p =
-      (mappingCone.map (restriction E₂ M₂ F U₂ p) (restriction E₁ M₁ F U₁ p)
+      mappingCocone.map (restriction E₂ M₂ F U₂ p) (restriction E₁ M₁ F U₁ p)
         (extendMap (dolbeaultComplex.map hf hJ p) ComplexShape.embeddingUpNat)
         (extendMap (dolbeaultComplex.map hg hJg p) ComplexShape.embeddingUpNat)
-        (restriction_comp_extendMap_map hf hJ hg hJg hfg p))⟦(-1 : ℤ)⟧' :=
+        (restriction_comp_extendMap_map hf hJ hg hJg hfg p) :=
   (rfl)
 
 /-- The cochain map induced by a holomorphic map of pairs depends only on the maps. -/
@@ -625,8 +625,7 @@ theorem map_id (p : ℕ) :
     map (F := F) (U₁ := U₁) (U₂ := U₁) (f := id) contMDiff_id
       (isPseudoholomorphic_id (ofComplexManifold E₁ M₁)) (g := id) contMDiff_id
       (isPseudoholomorphic_id (ofComplexManifold E₁ U₁)) (fun _ ↦ rfl) p = 𝟙 _ := by
-  simp only [map, dolbeaultComplex.map_id, extendMap_id, mappingCone.map_id]
-  exact (CategoryTheory.shiftFunctor (CochainComplex (ModuleCat ℂ) ℤ) (-1 : ℤ)).map_id _
+  simp only [map, dolbeaultComplex.map_id, extendMap_id, mappingCocone.map_id]
 
 /-- The maps induced by holomorphic maps of pairs reverse composition. -/
 theorem map_comp {f' : M₂ → M₃} (hf' : ContMDiff 𝓘(ℝ, E₂) 𝓘(ℝ, E₃) ∞ f')
@@ -643,10 +642,9 @@ theorem map_comp {f' : M₂ → M₃} (hf' : ContMDiff 𝓘(ℝ, E₂) 𝓘(ℝ,
     (dolbeaultComplex.map_comp (F := F) hg hJg hg' hJg' p)
   simp only [extendMap_comp] at ha hb
   simp only [map, ha, hb]
-  rw [mappingCone.map_comp _ (restriction E₂ M₂ F U₂ p) _ _ _
+  exact mappingCocone.map_comp _ (restriction E₂ M₂ F U₂ p) _ _ _
     (restriction_comp_extendMap_map hf' hJ' hg' hJg' hfg' p) _ _
-    (restriction_comp_extendMap_map hf hJ hg hJg hfg p)]
-  exact (CategoryTheory.shiftFunctor (CochainComplex (ModuleCat ℂ) ℤ) (-1 : ℤ)).map_comp _ _
+    (restriction_comp_extendMap_map hf hJ hg hJg hfg p)
 
 include hfg in
 /-- Pullback along a holomorphic map of pairs commutes with restriction of type forms. -/

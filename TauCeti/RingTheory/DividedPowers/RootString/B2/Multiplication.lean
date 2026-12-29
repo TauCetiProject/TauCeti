@@ -38,6 +38,8 @@ namespace TauCeti.Associative.B2
 
 open Finset
 
+attribute [local instance] HasUniqueDiv.of_module_rat
+
 variable {A : Type*} [Semiring A] [Algebra ℚ A] {x y z w : A}
 
 private theorem prefix_mul_orderedMonomial
@@ -80,11 +82,11 @@ theorem orderedMonomial_mul_orderedMonomial
           orderedMonomial x y z w (a + (e - p.1 - p.2)) (b + (p.1 + (f - k)))
             (c + (p.2 + k + g)) (d - p.1 - 2 * p.2 - k + h) := by
   classical
-  have hxzQ : x * z = z * x + (2 : ℚ) • w := by
-    simpa only [← Nat.cast_smul_eq_nsmul ℚ, Nat.cast_ofNat] using hxz
-  have hunit : IsUnit (2 : ℚ) := isUnit_iff_ne_zero.mpr (by norm_num)
-  have hyw := hyz.of_commutator_eq_of_commutator_eq_smul_left hxy hxzQ hunit
-  have hzw := hxw.of_commutator_eq_of_commutator_eq_smul hxy hxzQ hyz hunit
+  -- The rational action supplies subtraction for the Jacobi identity.
+  let : Ring A := Algebra.semiringToRing ℚ
+  have hyw := hyz.of_commutator_eq_of_commutator_eq_smul_left hxy hxz
+    (.nat_of_hasUniqueDiv two_ne_zero)
+  have hzw := hxw.of_commutator_eq hyw hxy
   -- Keep the first three factors together while collecting the last one.
   conv_lhs => rw [orderedMonomial_def x y z w a b c d]
   rw [mul_assoc, dividedPower_mul_orderedMonomial hxy hxz hxw hyz]

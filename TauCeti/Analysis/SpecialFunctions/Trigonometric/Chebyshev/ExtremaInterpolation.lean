@@ -7,7 +7,10 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Extremal
 public import Mathlib.LinearAlgebra.Lagrange
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.RootsExtrema
 import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.Algebra.Order.Ring.Abs
+import TauCeti.LinearAlgebra.Lagrange
 
 /-!
 # Chebyshev interpolation at extrema and aliasing
@@ -20,10 +23,14 @@ import Mathlib.Topology.Algebra.Polynomial
 
 For positive degree `n`, `TauCeti.chebyshevAlias n k` lies in `[0, n]`, and
 `TauCeti.eval_T_node_eq_eval_T_chebyshevAlias_node` states that `T_k` and the aliased
-polynomial agree at all extrema nodes. `TauCeti.node_chebyshevAlias` reduces node indices,
+polynomial agree at all extrema nodes, so that the latter is the interpolant of the former
+(`TauCeti.chebyshevInterp_T`). `TauCeti.node_chebyshevAlias` reduces node indices,
 and `TauCeti.chebyshevInterp_node` proves agreement with the data there. At degree zero,
 the alias leaves indices unchanged, while all node values equal the sole interpolation
 point `1`, represented by index `0`.
+
+The Lagrange basis polynomials `ℓ_i` of these nodes satisfy `(-1)^i ℓ_i(x) ≥ 0` at every `x ≥ 1`
+(`TauCeti.abs_eval_basis_range_node`).
 
 ## References
 
@@ -235,5 +242,47 @@ theorem chebyshevInterp_node {M : Type*} [AddCommMonoid M] [Module ℝ M] (f : �
     Lagrange.eval_basis_self hinj hi', one_smul]
   intro l _ hli
   rw [Lagrange.eval_basis_of_ne hli hi', zero_smul]
+
+/-- A linear map sends the Chebyshev interpolant of `f` to that of its composition with `f`. -/
+theorem _root_.LinearMap.map_chebyshevInterp {M N : Type*} [AddCommMonoid M] [Module ℝ M]
+    [AddCommMonoid N] [Module ℝ N] (φ : M →ₗ[ℝ] N) (f : ℝ → M) (n : ℕ) (x : ℝ) :
+    φ (chebyshevInterp f n x) = chebyshevInterp (fun y ↦ φ (f y)) n x := by
+  simp only [chebyshevInterp_def, map_sum, map_smul]
+
+/-- For `n ≠ 0`, the Chebyshev interpolant of degree `n` of `T_k` is the aliased polynomial `T_m`,
+`m = chebyshevAlias n k`. For `n = 0` it is the constant `1`, by `TauCeti.chebyshevInterp_zero`. -/
+theorem chebyshevInterp_T {n : ℕ} (hn : n ≠ 0) (k : ℕ) :
+    chebyshevInterp (fun x ↦ (Chebyshev.T ℝ k).eval x) n =
+      fun x ↦ (Chebyshev.T ℝ (chebyshevAlias n k)).eval x := by
+  refine chebyshevInterp_eq_eval_of_degree_le n ?_ fun j _ ↦
+    (eval_T_node_eq_eval_T_chebyshevAlias_node n k j).symm
+  rw [Chebyshev.degree_T, Int.natAbs_natCast]
+  exact_mod_cast chebyshevAlias_le hn k
+
+/-- The Chebyshev interpolants of the polynomials `T_k` are bounded by `1` on `[-1, 1]`. -/
+theorem abs_chebyshevInterp_T_le_one (n k : ℕ) {x : ℝ} (hx : x ∈ Set.Icc (-1) 1) :
+    |chebyshevInterp (fun y ↦ (Chebyshev.T ℝ k).eval y) n x| ≤ 1 := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  · rw [chebyshevInterp_T hn]
+    exact Chebyshev.abs_eval_T_real_le_one _ (abs_le.2 hx)
+
+/-- For `1 ≤ x`, the Lagrange basis polynomial `ℓ_i` of the extremal point `cos(iπ/n)` satisfies
+`|ℓ_i(x)| = (-1)^i ℓ_i(x)`, that is `(-1)^i ℓ_i(x) ≥ 0`. At `x = 1` every `ℓ_i` with `i ≠ 0`
+vanishes. -/
+theorem abs_eval_basis_range_node {n i : ℕ} (hi : i ≤ n) {x : ℝ} (hx : 1 ≤ x) :
+    |(Lagrange.basis (Finset.range (n + 1)) (Chebyshev.node n) i).eval x| =
+      (Lagrange.basis (Finset.range (n + 1)) (Chebyshev.node n) i).eval x * (-1) ^ i := by
+  have hnum : 0 ≤ ∏ j ∈ (Finset.range (n + 1)).erase i, (x - Chebyshev.node n j) :=
+    Finset.prod_nonneg fun j _ ↦ sub_nonneg.2 (Chebyshev.node_mem_Icc.2.trans hx)
+  have hden := Chebyshev.zero_lt_prod_node_sub_node hi
+  have h : (-1) ^ i * (Lagrange.basis (Finset.range (n + 1)) (Chebyshev.node n) i).eval x =
+      (∏ j ∈ (Finset.range (n + 1)).erase i, (x - Chebyshev.node n j)) /
+        ((-1) ^ i *
+          ∏ j ∈ (Finset.range (n + 1)).erase i, (Chebyshev.node n i - Chebyshev.node n j)) := by
+    rw [Lagrange.eval_basis, Finset.prod_div_distrib]
+    rcases neg_one_pow_eq_or ℝ i with h | h <;> rw [h] <;> simp [div_neg]
+  exact (abs_eq_mul_of_abs_eq_one (abs_neg_one_pow i) (h ▸ div_nonneg hnum hden.le)).trans
+    (mul_comm _ _)
 
 end TauCeti

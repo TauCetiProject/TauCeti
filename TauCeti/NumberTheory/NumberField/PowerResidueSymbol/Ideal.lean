@@ -42,6 +42,8 @@ zero ideal, which has no prime factors, is the trivial character.
 * `Ideal.powerResidueSymbolIdeal_pow_right`: `(α / 𝔞 ^ k)_n = ((α / 𝔞)_n) ^ k`.
 * `Ideal.powerResidueSymbolIdeal_prod_right`: `(α / ∏ᵢ 𝔞ᵢ)_n = ∏ᵢ (α / 𝔞ᵢ)_n` for nonzero ideals
   `𝔞ᵢ`.
+* `Ideal.powerResidueSymbolIdeal_mk_eq_finprod`: `(α / 𝔞)_n = ∏ᶠ 𝔭, (α / 𝔭)_n ^ v_𝔭(𝔞)` for
+  nonzero `𝔞`, the product running over all maximal ideals.
 * `Ideal.powerResidueSymbolIdeal_top`: `(α / 𝓞 K)_n = 1`.
 * `Ideal.powerResidueSymbolIdeal_bot`: the symbol at the zero ideal is the trivial character.
 * `Ideal.powerResidueSymbolIdeal_mk_eq_zero_iff`: `(α / 𝔞)_n = 0` exactly when `α` and `𝔞` are
@@ -49,9 +51,11 @@ zero ideal, which has no prime factors, is the trivial character.
 * `Ideal.powerResidueSymbolIdeal_pow_eq_one`: on units the symbol is an `n`-th root of unity.
 * `Ideal.powerResidueSymbolIdeal_eq_zero_or_pow_eq_one`: every value of the symbol is either `0` or
   an `n`-th root of unity.
-* `Ideal.powerResidueSymbolIdeal_pow_div`: when `d ∣ n` and `N 𝔞` is prime to `n`, raising the
+* `Ideal.powerResidueSymbolIdeal_pow_div`: when `d ∣ n` and `N 𝔞` is prime to `n / d`, raising the
   character to `n / d` gives the `d`-th power residue character.
 * `Ideal.powerResidueSymbolIdeal_neg`: `(-x / 𝔞)_n = (x / 𝔞)_n` for odd `n`.
+* `Ideal.powerResidueSymbolIdeal_span_singleton_neg`: `(b / -a)_n = (b / a)_n` at principal
+  ideals.
 * `Ideal.powerResidueSymbolIdeal_mk_of_pow_eq_one`: `(ζ / 𝔞)_n = ζ ^ ((N 𝔞 - 1) / n)` for an
   `n`-th root of unity `ζ` of `𝓞 K`, when `N 𝔞` is prime to `n`.
 * `Ideal.map_powerResidueSymbolIdeal`: Galois equivariance, `σ ((α / 𝔞)_n) = (σ α / σ 𝔞)_n` for a
@@ -206,6 +210,31 @@ theorem powerResidueSymbolIdeal_pow_right (𝔞 : Ideal (𝓞 K)) (α : 𝓞 K) 
       · rw [MulChar.map_nonunit _ hα, zero_pow k.succ_ne_zero]
     rw [pow_succ, powerResidueSymbolIdeal_mul_right (pow_ne_zero k h𝔞) h𝔞, ih, pow_succ]
 
+open _root_.IsDedekindDomain in
+/-- **The symbol at an ideal as a product over all primes.** For a nonzero ideal `𝔞`,
+`(α / 𝔞)_n = ∏ᶠ 𝔭, (α / 𝔭)_n ^ v_𝔭(𝔞)`, where `v_𝔭(𝔞)` is the multiplicity of `𝔭` in `𝔞`. -/
+theorem powerResidueSymbolIdeal_mk_eq_finprod (h𝔞 : 𝔞 ≠ ⊥) (α : 𝓞 K) :
+    powerResidueSymbolIdeal 𝔞 n (Quotient.mk 𝔞 α) =
+      ∏ᶠ v : HeightOneSpectrum (𝓞 K),
+        powerResidueSymbol v.asIdeal n (Quotient.mk v.asIdeal α) ^ multiplicity v.asIdeal 𝔞 := by
+  have key (s : Finset (HeightOneSpectrum (𝓞 K))) (m : HeightOneSpectrum (𝓞 K) → ℕ)
+      (h : ∏ v ∈ s, v.asIdeal ^ m v = 𝔞) :
+      powerResidueSymbolIdeal 𝔞 n (Quotient.mk 𝔞 α) =
+        ∏ v ∈ s, powerResidueSymbol v.asIdeal n (Quotient.mk v.asIdeal α) ^ m v := by
+    subst h
+    rw [powerResidueSymbolIdeal_prod_right s _ fun v _ ↦ pow_ne_zero _ v.ne_bot]
+    exact Finset.prod_congr rfl fun v _ ↦ by
+      rw [powerResidueSymbolIdeal_pow_right, powerResidueSymbolIdeal_of_isMaximal]
+  -- Both products are supported on the finitely many primes of nonzero multiplicity.
+  have hfin := hasFiniteSupport_multiplicity 𝔞
+  have hsub {M : Type _} [Monoid M] (f : HeightOneSpectrum (𝓞 K) → M) :
+      Function.mulSupport (fun v ↦ f v ^ multiplicity v.asIdeal 𝔞) ⊆ hfin.toFinset :=
+    fun v hv ↦ hfin.mem_toFinset.mpr fun h ↦ hv (by simp only [h, pow_zero])
+  have hprod := finprod_heightOneSpectrum_pow_multiplicity h𝔞
+  rw [finprod_eq_prod_of_mulSupport_subset _ (hsub _)] at hprod
+  rw [finprod_eq_prod_of_mulSupport_subset _ (hsub _)]
+  exact key _ _ hprod
+
 /-- On the units of `𝓞 K ⧸ 𝔞`, the symbol at `𝔞` is an `n`-th root of unity. -/
 theorem powerResidueSymbolIdeal_pow_eq_one {x : 𝓞 K ⧸ 𝔞} (hx : IsUnit x) :
     powerResidueSymbolIdeal 𝔞 n x ^ n = 1 := by
@@ -252,10 +281,10 @@ theorem powerResidueSymbolIdeal_pow_right_pow_eq_one {k m : ℕ} (h : n ∣ k * 
   obtain ⟨l, hl⟩ := h
   rw [hl, pow_mul, powerResidueSymbolIdeal_pow_eq_one hu', one_pow]
 
-/-- **Compatibility with divisors of `n` at composite moduli.** At an ideal of norm prime to `n`,
+/-- **Compatibility with divisors of `n` at composite moduli.** For norm prime to `n / d`,
 the `n / d`-th power of the `n`-th power residue character is the `d`-th power residue character.
 No squarefreeness is required. -/
-theorem powerResidueSymbolIdeal_pow_div (h𝔞 : (absNorm 𝔞).Coprime n) {d : ℕ} [NeZero d]
+theorem powerResidueSymbolIdeal_pow_div {d : ℕ} [NeZero d] (h𝔞 : (absNorm 𝔞).Coprime (n / d))
     [HasEnoughRootsOfUnity (𝓞 K) d] (hd : d ∣ n) :
     powerResidueSymbolIdeal 𝔞 n ^ (n / d) = powerResidueSymbolIdeal 𝔞 d := by
   refine MulChar.ext fun u ↦ ?_
@@ -275,6 +304,16 @@ theorem powerResidueSymbolIdeal_neg (hn : Odd n) (x : 𝓞 K ⧸ 𝔞) :
     powerResidueSymbolIdeal 𝔞 n (-x) = powerResidueSymbolIdeal 𝔞 n x := by
   rw [neg_eq_neg_one_mul, map_mul,
     MulChar.val_neg_one_eq_one_of_odd_order hn powerResidueSymbolIdeal_pow_self, one_mul]
+
+/-- The symbol at the principal ideal `a 𝓞 K` is unchanged when `a` changes sign:
+`(b / -a)_n = (b / a)_n`. It is stated for the whole application so that `simp` can strip the
+sign; `simp` cannot rewrite with `Ideal.span_singleton_neg` alone, since the quotient type
+depends on the ideal. -/
+@[simp]
+theorem powerResidueSymbolIdeal_span_singleton_neg (a b : 𝓞 K) :
+    powerResidueSymbolIdeal (span {-a}) n (Quotient.mk _ b) =
+      powerResidueSymbolIdeal (span {a}) n (Quotient.mk _ b) := by
+  rw [span_singleton_neg]
 
 /-- **The power residue symbol of a root of unity at an ideal.** If `N 𝔞` is prime to `n` and `ζ`
 is an `n`-th root of unity of `𝓞 K`, then `(ζ / 𝔞)_n = ζ ^ ((N 𝔞 - 1) / n)`. At a prime this is
@@ -299,7 +338,7 @@ theorem powerResidueSymbolIdeal_mk_of_pow_eq_one (h𝔞 : (absNorm 𝔞).Coprime
     -- With `N P = 1 + n u` and `N 𝔞 = 1 + n v`, the exponent at `P 𝔞` is `u + v + n u v`.
     obtain ⟨u, hu⟩ := dvd_absNorm_sub_one h𝔞.1
     have h𝔞₁ : 1 ≤ absNorm 𝔞 := Nat.one_le_iff_ne_zero.mpr (absNorm_eq_zero_iff.not.mpr h𝔞₀)
-    obtain ⟨v, hv⟩ := (Nat.modEq_iff_dvd' h𝔞₁).mp (absNorm_modEq_one h𝔞.2).symm
+    obtain ⟨v, hv⟩ := dvd_absNorm_sub_one h𝔞.2
     have hP₁ : 1 ≤ absNorm P := Nat.one_le_iff_ne_zero.mpr (absNorm_eq_zero_iff.not.mpr hP.ne_zero)
     have hPu : absNorm P = n * u + 1 := by omega
     have h𝔞v : absNorm 𝔞 = n * v + 1 := by omega

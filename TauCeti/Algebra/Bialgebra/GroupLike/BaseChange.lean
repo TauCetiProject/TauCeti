@@ -139,7 +139,7 @@ theorem groupLikeBaseChange_bijective
       TauCeti.MonoidAlgebra.val_groupLikeEquiv_symm,
       MonoidAlgebra.scalarTensorBialgEquiv_symm_single,
       BialgEquiv.ofBijective_apply, Bialgebra.TensorProduct.map_tmul,
-      BialgHom.id_apply, MonoidAlgebra.liftGroupLikeBialgHom_single, one_smul,
+      BialgHom.id_apply, g.liftGroupLikeBialgHom_single, one_smul,
       val_groupLikeBaseChange]
   have hfun : (q : _ → _) = groupLikeBaseChange (R := R) (K := K) (A := A) := funext hq
   rw [← hfun]

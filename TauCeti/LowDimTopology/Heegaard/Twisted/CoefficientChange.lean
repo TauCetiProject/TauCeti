@@ -102,10 +102,10 @@ homology is its hat homology
 * P. Ozsváth and Z. Szabó, *Holomorphic disks and three-manifold invariants: properties and
   applications*, Ann. of Math. **159** (2004),
   [arXiv:math/0105202](https://arxiv.org/abs/math/0105202), §8 (Floer homology with twisted
-  coefficients, and its universal coefficient spectral sequence).
+  coefficients, including coefficients in a module over the group ring).
 * P. Ozsváth, A. Stipsicz and Z. Szabó, *Combinatorial Heegaard Floer homology and nice Heegaard
-  diagrams*, Adv. Math. **231** (2012), [arXiv:0912.0830](https://arxiv.org/abs/0912.0830), §10
-  (twisted coefficients and the change of coefficients to `𝔽₂`).
+  diagrams*, Adv. Math. **231** (2012), [arXiv:0912.0830](https://arxiv.org/abs/0912.0830), §9
+  (twisted coefficients for nice diagrams with several basepoints).
 -/
 
 public section
@@ -253,13 +253,10 @@ theorem exact_smul_augmentationChainMap (hgen : AddSubgroup.zmultiples P = ⊤) 
     Function.Exact
       ((1 + single (Multiplicative.ofAdd P) (1 : ZMod 2)) • · :
         (H.Generator →₀ MonoidAlgebra (ZMod 2) (Multiplicative H.periodicDomains)) → _)
-      H.augmentationChainMap := by
-  -- The monomial `t^P` generates the group of periodic domains, written multiplicatively.
-  have hgen' : Subgroup.zpowers (Multiplicative.ofAdd P) = ⊤ := SetLike.coe_injective <| by
-    rw [← ofAdd_image_zmultiples_eq_zpowers_ofAdd, hgen, AddSubgroup.coe_top,
-      Set.image_univ_of_surjective Multiplicative.ofAdd.surjective, Subgroup.coe_top]
-  exact Finsupp.exact_smul_mapRange_of_ker_eq_span_singleton
-    (TauCeti.MonoidAlgebra.ker_augmentation_eq_span_one_add_single (ZMod 2) hgen')
+      H.augmentationChainMap :=
+  Finsupp.exact_smul_mapRange_of_ker_eq_span_singleton
+    (TauCeti.MonoidAlgebra.ker_augmentation_eq_span_one_add_single_of_zmultiples_eq_top
+      (ZMod 2) hgen)
 
 end Cyclic
 

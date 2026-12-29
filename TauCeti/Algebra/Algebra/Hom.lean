@@ -43,7 +43,8 @@ several do.
 ## Powers equal to a scalar
 
 A power `α ^ n` of an element of an algebra into which the base ring embeds equals the image of a
-scalar `a ≠ 1` only when `n ≠ 0`.
+scalar `a ≠ 1` only when `n ≠ 0`. In particular `α ^ (e * n) = u * ϖ ^ e` with `ϖ` not a unit and
+`e ≠ 0` forces `n ≠ 0`.
 
 ## Main results
 
@@ -68,6 +69,8 @@ scalar `a ≠ 1` only when `n ≠ 0`.
   finite-dimensional simple algebra, such as a division algebra, to an algebra of the same finrank
   is bijective, hence an algebra equivalence. It is the algebra analogue of Mathlib's
   `LinearMap.linearEquivOfInjective`, with injectivity supplied by the simple source.
+* `AlgHom.instModuleFiniteRange`: the range of an algebra homomorphism out of a finite module is
+  finite.
 * `AlgHom.range_comp_left_of_injective`, `AlgHom.exists_comp_eq_of_range_subset`,
   `AlgHom.range_comp_left_eq_of_adjoin_eq_top` and
   `AlgHom.range_comp_right_of_surjective`: ranges of composition maps on algebra homomorphisms,
@@ -79,8 +82,10 @@ scalar `a ≠ 1` only when `n ≠ 0`.
   descent is the only homomorphism factoring it.
 * `Function.Injective.smul_eq_smul_of_mul_eq`: clearing a scalar factor `w₁` from
   `j b = α * j b'` and `α * w₁ = w₀` along an injective `W`-algebra homomorphism `j : B →ₐ[W] L`.
-* `RingHom.toSemilinearMapOfAlgebra`: views an algebra-compatible ring endomorphism `ψ : K →+* K`
-  as a `φ`-semilinear endomorphism `K →ₛₗ[φ] K`.
+* `RingHom.pow_apply_algebraMap`: if a ring endomorphism `σ` of an algebra restricts to `τ` on
+  scalars, then `σ ^ n` restricts to `τ ^ n`.
+* `RingHom.toSemilinearMapOfAlgebra`: views a ring homomorphism `ψ : K →+* K'` compatible with
+  `φ : B →+* B'` on scalars as a `φ`-semilinear map `K →ₛₗ[φ] K'`.
 
 ## Implementation notes
 
@@ -264,12 +269,18 @@ theorem AlgHom.algEquivOfFinrankEq_apply (f : L →ₐ[K] M)
 
 end FinrankEq
 
-/-! ### Ranges of composition maps -/
+/-! ### Ranges of algebra homomorphisms and of composition maps -/
 
 section Ranges
 
 variable {k A R S : Type*} [CommSemiring k]
   [Semiring A] [Algebra k A] [Semiring R] [Algebra k R] [Semiring S] [Algebra k S]
+
+/-- The range of an algebra homomorphism out of a finite module is finite. This is the
+`Subalgebra` form of Mathlib's `Module.Finite.range` for linear maps. -/
+instance AlgHom.instModuleFiniteRange [Module.Finite k R] (f : R →ₐ[k] S) :
+    Module.Finite k f.range :=
+  .of_surjective f.rangeRestrict.toLinearMap f.rangeRestrict_surjective
 
 /-- A homomorphism lifts through an injective coefficient map exactly when all its values lie
 in the image. -/
@@ -392,6 +403,15 @@ theorem Algebra.ne_zero_of_pow_eq_algebraMap_of_injective
   rintro rfl
   exact ha (hinj (by rw [map_one]; simpa using hα.symm))
 
+/-- If `R` embeds into `S`, `ϖ` is not a unit and `e ≠ 0`, then `α ^ (e * n)` can equal the image
+of `u * ϖ ^ e` only for `n ≠ 0`, since `u * ϖ ^ e` is not a unit. -/
+theorem Algebra.ne_zero_of_pow_mul_eq_algebraMap_mul_pow_of_injective
+    (hinj : Function.Injective (algebraMap R S))
+    {u ϖ : R} (hϖ : ¬IsUnit ϖ) {e n : ℕ} (he : e ≠ 0) {α : S}
+    (hα : α ^ (e * n) = algebraMap R S (u * ϖ ^ e)) : n ≠ 0 :=
+  right_ne_zero_of_mul (Algebra.ne_zero_of_pow_eq_algebraMap_of_injective hinj
+    (fun h ↦ hϖ ((isUnit_pow_iff he).mp (isUnit_of_mul_isUnit_right (h ▸ isUnit_one)))) hα)
+
 end PowEqAlgebraMap
 
 /-- If `j : B →ₐ[W] L` is an injective `W`-algebra homomorphism with `j b = α * j b'` and
@@ -407,20 +427,27 @@ theorem Function.Injective.smul_eq_smul_of_mul_eq {W B L : Type*} [CommSemiring 
 
 section Semilinear
 
-/-- View a ring endomorphism `ψ : K →+* K` compatible with `φ : B →+* B` along `algebraMap B K`
-as a `φ`-semilinear endomorphism `K →ₛₗ[φ] K`. -/
-def RingHom.toSemilinearMapOfAlgebra {B K : Type*} [CommSemiring B] [Semiring K] [Algebra B K]
-    (ψ : K →+* K) {φ : B →+* B} (hφψ : ∀ b : B, ψ (algebraMap B K b) = algebraMap B K (φ b)) :
-    K →ₛₗ[φ] K where
+/-- If `σ` restricts to `τ` on scalars, then `σ ^ n` restricts to `τ ^ n`. -/
+theorem RingHom.pow_apply_algebraMap {F A : Type*} [CommSemiring F] [Semiring A] [Algebra F A]
+    {σ : A →+* A} {τ : F →+* F} (h : ∀ a, σ (algebraMap F A a) = algebraMap F A (τ a)) (n : ℕ)
+    (a : F) : (σ ^ n) (algebraMap F A a) = algebraMap F A ((τ ^ n) a) := by
+  have := Function.Semiconj.iterate_right (f := algebraMap F A) (fun a ↦ (h a).symm) n
+  simpa using (this.eq a).symm
+
+/-- View a ring homomorphism `ψ : K →+* K'` from a `B`-algebra to a `B'`-algebra, compatible with
+`φ : B →+* B'` along the structure maps, as a `φ`-semilinear map `K →ₛₗ[φ] K'`. -/
+def RingHom.toSemilinearMapOfAlgebra {B B' K K' : Type*} [CommSemiring B] [CommSemiring B']
+    [Semiring K] [Semiring K'] [Algebra B K] [Algebra B' K'] (ψ : K →+* K') {φ : B →+* B'}
+    (hφψ : ∀ b : B, ψ (algebraMap B K b) = algebraMap B' K' (φ b)) : K →ₛₗ[φ] K' where
   toFun := ψ
   map_add' := map_add ψ
   map_smul' b y := by rw [Algebra.smul_def, map_mul, hφψ, ← Algebra.smul_def]
 
 /-- `RingHom.toSemilinearMapOfAlgebra` agrees pointwise with the underlying ring homomorphism. -/
 @[simp]
-theorem RingHom.toSemilinearMapOfAlgebra_apply {B K : Type*} [CommSemiring B] [Semiring K]
-    [Algebra B K] (ψ : K →+* K) {φ : B →+* B}
-    (hφψ : ∀ b : B, ψ (algebraMap B K b) = algebraMap B K (φ b)) (x : K) :
+theorem RingHom.toSemilinearMapOfAlgebra_apply {B B' K K' : Type*} [CommSemiring B]
+    [CommSemiring B'] [Semiring K] [Semiring K'] [Algebra B K] [Algebra B' K'] (ψ : K →+* K')
+    {φ : B →+* B'} (hφψ : ∀ b : B, ψ (algebraMap B K b) = algebraMap B' K' (φ b)) (x : K) :
     ψ.toSemilinearMapOfAlgebra hφψ x = ψ x := (rfl)
 
 end Semilinear

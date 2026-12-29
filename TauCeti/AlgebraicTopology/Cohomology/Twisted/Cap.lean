@@ -723,7 +723,7 @@ def twistedPushforwardCapChainMap (n : ℕ)
     (hφ : (P.twistedChainComplex ((LocalCoefficientSystem.pullback p₀.hom).obj L)).d (n + 1) n ≫
       φ = 0) :
     P.twistedChainComplex ((LocalCoefficientSystem.pullback p₀.hom).obj K) ⟶
-      N.twistedChainComplex.extend (embeddingDownNatAdd n) :=
+      N.twistedChainComplex.extend (embeddingDownAdd n) :=
   TauCeti.ChainComplex.capChainMap R
     (P.twistedChainComplexCoefficientMap
         ((LocalCoefficientSystem.pullback p₀.hom).map ε ≫ (pullbackTensorIso p₀.hom L N).hom) ≫
@@ -764,8 +764,8 @@ lemma twistedPushforwardCapChainMap_f_comp_extendXIso_hom {n : ℕ}
     (hφ : (P.twistedChainComplex ((LocalCoefficientSystem.pullback p₀.hom).obj L)).d (n + 1) n ≫
       φ = 0) (p m : ℕ) (h : n + p = m) :
     (P.twistedPushforwardCapChainMap p₀ L ε n φ hφ).f m ≫
-        (N.twistedChainComplex.extendXIso (embeddingDownNatAdd n)
-          (by rw [embeddingDownNatAdd_f]; omega)).hom =
+        (N.twistedChainComplex.extendXIso (embeddingDownAdd n)
+          (by rw [embeddingDownAdd_f]; omega)).hom =
       ((-1 : ℤ) ^ (n * p)) • TauCeti.ChainComplex.capChain R
         (P.twistedChainComplexCoefficientMap
             ((LocalCoefficientSystem.pullback p₀.hom).map ε ≫ (pullbackTensorIso p₀.hom L N).hom) ≫
@@ -789,8 +789,8 @@ theorem homologyMap_twistedPushforwardCapChainMap_comp_extendHomologyIso_hom {n 
           ((P.twistedCochainComplex ((LocalCoefficientSystem.pullback p₀.hom).obj L) R
             (ModuleCat.of R R)).iCycles n φ)
           (TauCeti.ChainComplex.d_comp_linearYonedaObj_iCycles n (n + 1) φ)) m ≫
-        (N.twistedChainComplex.extendHomologyIso (embeddingDownNatAdd n)
-          ((embeddingDownNatAdd_f n p).trans (by omega))).hom =
+        (N.twistedChainComplex.extendHomologyIso (embeddingDownAdd n)
+          ((embeddingDownAdd_f n p).trans (by omega))).hom =
       ((-1 : ℤ) ^ (n * p)) • P.twistedPushforwardCap p₀ L ε n p m h
         ((P.twistedCochainComplex ((LocalCoefficientSystem.pullback p₀.hom).obj L) R
           (ModuleCat.of R R)).homologyπ n φ) := by
@@ -925,7 +925,7 @@ theorem twistedPushforwardCapChainMap_coefficient_naturality (hε : ε ≫ (η �
             ((LocalCoefficientSystem.pullback p₀.hom).map η)).f n ≫ φ)
           (HomologicalComplex.d_comp_f_comp_eq_zero _ hφ) ≫
         extendMap (LocalCoefficientSystem.twistedChainComplexCoefficientMap θN)
-          (embeddingDownNatAdd n) := by
+          (embeddingDownAdd n) := by
   have hD : P.twistedChainComplexCoefficientMap ((LocalCoefficientSystem.pullback p₀.hom).map θK) ≫
       P.twistedChainComplexCoefficientMap
           ((LocalCoefficientSystem.pullback p₀.hom).map ε' ≫

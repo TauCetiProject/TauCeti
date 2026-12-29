@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Operator.LinearIsometry
 public import Mathlib.Analysis.Normed.Operator.NormedSpace
 public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.Topology.Algebra.Module.Equiv.Pi
@@ -18,7 +19,8 @@ import TauCeti.Analysis.Real.Sqrt
 The file also bounds the inverse of a continuous linear equivalence from a quadratic lower
 bound on the equivalence itself. `ContinuousLinearEquiv.isBounded_image_iff` shows that
 continuous semilinear equivalences over isometrically isomorphic fields preserve and reflect
-norm-bounded sets, using their Lipschitz bounds in both directions.
+norm-bounded sets, using their Lipschitz bounds in both directions. A linear isometric change of
+coordinates preserves a pointwise inverse bound (`ContinuousLinearEquiv.norm_symm_conj_apply_le`).
 
 Rescaling a continuous linear equivalence `T` between normed spaces by a nonzero scalar does not
 change `‖T‖ * ‖T⁻¹‖`. Using Mathlib's `rescale_to_shell`, every equivalence
@@ -38,6 +40,10 @@ For two continuous linear equivalences `e` and `e'`, the resolvent identity
 inverses, inversion is Lipschitz, as in the dependence of the solution operator of a linear problem
 on its coefficients. A map read as a continuous linear map `L` through equivalences `e₁` and `e₂`
 is bounded by `‖e₂⁻¹‖ ‖L‖ ‖e₁‖` (`ContinuousLinearEquiv.norm_apply_le_of_apply_eq`).
+
+A continuous linear map `T` with `a ‖x‖ ≤ ‖T x‖ ≤ b ‖x‖`, where `0 < a`, is an equivalence onto its
+range, of norm at most `b` and with inverse of norm at most `a⁻¹`
+(`ContinuousLinearMap.exists_equiv_range_norm_le`).
 -/
 
 public section
@@ -152,6 +158,16 @@ theorem norm_symm_apply_le_inv_sqrt_mul_norm (e : E ≃L[𝕜] F) {lam : ℝ} (h
   exact (Real.le_sqrt_of_sq_le hsq).trans_eq
     (by rw [Real.sqrt_mul_sq, abs_norm])
 
+/-- Conjugating a continuous linear automorphism by a linear isometric equivalence preserves
+any pointwise norm bound on its inverse. -/
+theorem norm_symm_conj_apply_le (e : E ≃L[𝕜] E) (j : E ≃ₗᵢ[𝕜] F) {C : ℝ}
+    (h : ∀ x, ‖e.symm x‖ ≤ C * ‖x‖) (y : F) :
+    ‖((j.toContinuousLinearEquiv.symm.trans e).trans j.toContinuousLinearEquiv).symm y‖ ≤
+      C * ‖y‖ := by
+  simpa only [symm_trans_apply, symm_symm, LinearIsometryEquiv.coe_symm_toContinuousLinearEquiv,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.norm_map]
+    using h (j.symm y)
+
 end ContinuousLinearEquiv
 
 namespace ContinuousLinearEquiv
@@ -217,3 +233,29 @@ theorem norm_apply_le_of_apply_eq {E' F' : Type*} [SeminormedAddCommGroup E'] [N
     (by gcongr; exact ContinuousLinearMap.opNorm_comp_le _ _)
 
 end ContinuousLinearEquiv
+
+namespace ContinuousLinearMap
+
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- A continuous linear map `T` with `a * ‖x‖ ≤ ‖T x‖ ≤ b * ‖x‖`, where `0 < a`, is a continuous
+linear equivalence onto its range, of norm at most `b` and with inverse of norm at most `a⁻¹`.
+Neither the spaces nor the field need be complete. -/
+theorem exists_equiv_range_norm_le {T : E →L[𝕜] F} {a b : ℝ} (ha : 0 < a) (hb : 0 ≤ b)
+    (hT : ∀ x, a * ‖x‖ ≤ ‖T x‖ ∧ ‖T x‖ ≤ b * ‖x‖) :
+    ∃ e : E ≃L[𝕜] LinearMap.range (T : E →ₗ[𝕜] F), (∀ x, (e x : F) = T x) ∧
+      ‖(e : E →L[𝕜] LinearMap.range (T : E →ₗ[𝕜] F))‖ ≤ b ∧
+      ‖(e.symm : LinearMap.range (T : E →ₗ[𝕜] F) →L[𝕜] E)‖ ≤ a⁻¹ := by
+  have hlow (x : E) : ‖x‖ ≤ a⁻¹ * ‖T x‖ := (le_inv_mul_iff₀ ha).2 (hT x).1
+  let e₀ : E ≃ₗ[𝕜] LinearMap.range (T : E →ₗ[𝕜] F) :=
+    LinearEquiv.ofInjective (T : E →ₗ[𝕜] F) (injective_of_forall_norm_le hlow)
+  have he (x : E) : (e₀ x : F) = T x := by simp [e₀]
+  have hto (x : E) : ‖e₀ x‖ ≤ b * ‖x‖ := by simpa [← Submodule.norm_coe, he] using (hT x).2
+  have hinv (y : LinearMap.range (T : E →ₗ[𝕜] F)) : ‖e₀.symm y‖ ≤ a⁻¹ * ‖y‖ := by
+    obtain ⟨x, rfl⟩ := e₀.surjective y
+    simpa [← Submodule.norm_coe, he] using hlow x
+  exact ⟨e₀.toContinuousLinearEquivOfBounds b a⁻¹ hto hinv, he,
+    opNorm_le_bound _ hb hto, opNorm_le_bound _ (inv_nonneg.2 ha.le) hinv⟩
+
+end ContinuousLinearMap

@@ -31,6 +31,8 @@ a free `ℤ`-module and a finitely generated algebra over a Noetherian ring. Lik
 formation of `D_S(M)` commutes with base change, over an affine base `Spec R` it is `Spec R[M]`, and
 so its fibre at a point `s` is `Spec κ(s)[M]`; these identifications are natural in `M`.
 
+When `M` is finite the group algebra has a finite basis, so `D_S(M)` is finite over `S`.
+
 ## Main declarations
 
 * `TauCeti.GroupScheme.diagonalizable`: the group scheme `D_S(M)` over `S`.
@@ -40,6 +42,7 @@ so its fibre at a point `s` is `Spec κ(s)[M]`; these identifications are natura
   `locallyOfFinitePresentation_diagonalizable`: `D_S(M)` is affine, flat and of finite
   presentation over `S`; it is commutative by `TauCeti.GroupScheme.isCommMonObj_ofSpecZ`. With
   `TauCeti.GroupScheme.surjective_hom_of_monObj`, it is faithfully flat over `S`.
+* `TauCeti.GroupScheme.isFinite_diagonalizable`: finiteness for finite `M`.
 * `TauCeti.GroupScheme.diagonalizableFst`: the projection `D_S(M) ⟶ D_ℤ(M)`, with the
   extensionality lemma `diagonalizable_hom_ext`.
 * `TauCeti.GroupScheme.diagonalizableBaseChangeIso`: the base change of `D_S(M)` along
@@ -53,7 +56,8 @@ so its fibre at a point `s` is `Spec κ(s)[M]`; these identifications are natura
   homomorphisms `D(φ)` (`diagonalizableMap_left_diagonalizableBaseChangeMap`), and its
   functoriality (`diagonalizableBaseChangeMap_id`, `diagonalizableBaseChangeMap_comp`).
 * `TauCeti.GroupScheme.diagonalizableSpecIso`: `D_{Spec R}(M)` is
-  `TauCeti.DiagonalizableGroup.groupScheme R M`, the spectrum of `R[M]`.
+  `TauCeti.DiagonalizableGroup.groupScheme R M`, the spectrum of `R[M]`, and
+  `diagonalizableSpecIso_inv_left_fst`: its projection to `D_ℤ(M)` is given by `ℤ[M] → R[M]`.
 * `TauCeti.GroupScheme.diagonalizableFiberIso`: the fibre of `D_S(M)` at `s` is the spectrum of
   `κ(s)[M]`.
 
@@ -138,11 +142,14 @@ instance isAffineHom_diagonalizable : IsAffineHom (diagonalizable S M).X.hom :=
       morphismProperty_hopfSpec_obj_X_hom_iff (P := @IsAffineHom) (ULift.{u} ℤ)]
     infer_instance
 
+/-- A diagonalizable group scheme with finite character group is finite over its base. -/
+instance isFinite_diagonalizable (A : Type u) [AddCommGroup A] [Finite A] :
+    IsFinite (diagonalizable S A).X.hom :=
+  ofSpecZ_X_hom_of_isStableUnderBaseChange (P := @IsFinite) S inferInstance
+
 /-- `D_S(M)` is flat over `S`, since `ℤ[M]` is a free `ℤ`-module. -/
 instance flat_diagonalizable : Flat (diagonalizable S M).X.hom :=
-  ofSpecZ_X_hom_of_isStableUnderBaseChange (P := @Flat) S <| by
-    rw [DiagonalizableGroup.groupScheme_def, ← moduleFlat_iff_flat_hopfSpec]
-    infer_instance
+  ofSpecZ_X_hom_of_isStableUnderBaseChange (P := @Flat) S inferInstance
 
 /-- `D_S(M)` is locally of finite presentation over `S`, since `ℤ[M]` is a finitely generated
 algebra over the Noetherian ring `ℤ`. -/
@@ -242,9 +249,8 @@ theorem diagonalizableBaseChangeMap_diagonalizableFst :
   -- `diagonalizableToPullback` is a component of `Over.pullbackCompIsoOfEq`
   have h : (diagonalizableBaseChangeIso M f).inv.hom.hom =
       (Over.pullbackCompIsoOfEq (specULiftZIsTerminal.hom_ext (f ≫ specULiftZIsTerminal.from S)
-        (specULiftZIsTerminal.from S'))).inv.app _ := by
-    rw [Over.pullbackCompIsoOfEq_inv_app]
-    exact Over.mapGrpPullbackCompOfEq_inv_app_hom_hom _ _ _
+        (specULiftZIsTerminal.from S'))).inv.app _ :=
+    Over.mapGrpPullbackCompOfEq_inv_app_hom_hom_eq_pullbackCompIsoOfEq_inv_app _ _ _
   have h' : diagonalizableToPullback M f = _ := congrArg (fun φ ↦ φ.left) h
   rw [← diagonalizableToPullback_fst, Category.assoc, h']
   exact Over.pullbackCompIsoOfEq_inv_app_left_fst_fst _ _
@@ -350,6 +356,48 @@ theorem diagonalizableSpecIso_hom_naturality (φ : N →+ M) :
   congr 1
   exact ofSpecZSpecIso_hom_naturality_assoc _ _ _ _ _
     (DiagonalizableGroup.baseChangeCoordinateHopfAlgebraIso_hom_naturality (ULift.{u} ℤ) R _) _
+
+/-- `ofSpecZSpecIso_inv_left_fst` for group schemes which are only equal to Hopf spectra, as the
+diagonalizable group schemes are by `DiagonalizableGroup.groupScheme_def`. -/
+private theorem eqToIso_ofSpecZSpecIso_inv_left_fst [Algebra (ULift.{u} ℤ) R]
+    {H : CommHopfAlgCat.{u} (ULift.{u} ℤ)} {A : CommHopfAlgCat.{u} R}
+    (e : CommHopfAlgCat.baseChange (K := R) H ≅ A) {G : Grp (Over (Spec (.of (ULift.{u} ℤ))))}
+    {G' : Grp (Over (Spec (.of R)))} (hG : G = (hopfSpec (.of (ULift.{u} ℤ))).obj (.op H))
+    (hG' : G' = (hopfSpec (.of R)).obj (.op A)) (hH : G.X.left = Spec (.of H))
+    (hA : G'.X.left = Spec (.of A)) {φ : H →+* A}
+    (hφ : ∀ x : H, e.hom.hom (Algebra.TensorProduct.includeRight (R := ULift.{u} ℤ) (A := R)
+      (B := H) x) = φ x) :
+    (eqToIso (congrArg (Over.pullback (specULiftZIsTerminal.from (Spec (.of R)))).mapGrp.obj hG) ≪≫
+        ofSpecZSpecIso R H e ≪≫ eqToIso hG'.symm).inv.hom.hom.left ≫
+      pullback.fst G.X.hom (specULiftZIsTerminal.from _) =
+    eqToHom hA ≫ Spec.map (CommRingCat.ofHom φ) ≫ eqToHom hH.symm := by
+  subst hG hG'
+  simp only [eqToIso_refl, Iso.refl_trans, Iso.trans_refl]
+  -- `hA` and `hH` are now equalities between terms which agree by definition
+  exact (ofSpecZSpecIso_inv_left_fst R H e hφ).trans
+    ((Category.id_comp _).trans (Category.comp_id _)).symm
+
+/-- **The projection of `Spec R[M]` to `D_ℤ(M)`.** Under the comparison `diagonalizableSpecIso` of
+`D_{Spec R}(M)` with `Spec R[M]`, the projection to `D_ℤ(M) = Spec ℤ[M]` is `Spec` of the change of
+coefficients `ℤ[M] → R[M]`. -/
+theorem diagonalizableSpecIso_inv_left_fst :
+    (diagonalizableSpecIso M R).inv.hom.hom.left ≫ diagonalizableFst (Spec (.of R)) M =
+      eqToHom (DiagonalizableGroup.groupScheme_X_left R _) ≫
+        Spec.map (CommRingCat.ofHom (MonoidAlgebra.mapRingHom (Multiplicative M)
+          ((Int.castRingHom R).comp ULift.ringEquiv.toRingHom : ULift.{u} ℤ →+* R))) ≫
+        eqToHom (DiagonalizableGroup.groupScheme_X_left (ULift.{u} ℤ)
+          (FGCommGrpCat.of (Multiplicative M))).symm := by
+  let : Algebra (ULift.{u} ℤ) R :=
+    ((Int.castRingHom R).comp ULift.ringEquiv.toRingHom).toAlgebra
+  rw [diagonalizableSpecIso, diagonalizableFst]
+  refine eqToIso_ofSpecZSpecIso_inv_left_fst R _ (DiagonalizableGroup.groupScheme_def _ _)
+    (DiagonalizableGroup.groupScheme_def _ _) (DiagonalizableGroup.groupScheme_X_left _ _)
+    (DiagonalizableGroup.groupScheme_X_left _ _) fun x ↦ ?_
+  rw [Algebra.TensorProduct.includeRight_apply,
+    DiagonalizableGroup.baseChangeCoordinateHopfAlgebraIso_hom_apply,
+    MonoidAlgebra.scalarTensorBialgEquiv_tmul, one_smul]
+  -- the algebra structure of `R` is defined by the homomorphism `ULift ℤ → R` of the statement
+  rfl
 
 end Spec
 

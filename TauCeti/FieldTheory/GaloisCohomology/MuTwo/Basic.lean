@@ -8,7 +8,6 @@ module
 public import TauCeti.FieldTheory.GaloisCohomology.Kummer.Basic
 public import TauCeti.FieldTheory.SquareClassGroup.Multiplicative
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.TrivialF2
-public import TauCeti.RingTheory.RootsOfUnity.ZMod
 public import TauCeti.Topology.Algebra.Group.Generation.Basic
 import TauCeti.RepresentationTheory.Homological.ContCohomology.TopologicallyFinitelyGenerated
 
@@ -22,11 +21,10 @@ coefficient object `TauCeti.trivialF2 G_K` of the profinite-cohomology layer.
 The identification is elementary: an element of `μ₂` is a root of unity `ζ` of a separable closure
 with `ζ ^ 2 = 1`, so `ζ` is `±1`, and `±1 ∈ K`, so the Galois action on `μ₂` is trivial
 (`TauCeti.mu2_smul_eq_self`). The value dictionary `TauCeti.mu2EquivZMod2` is the specialization of
-the general roots-of-unity dictionary `IsPrimitiveRoot.zmodEquivRootsOfUnity` of
-`TauCeti.RingTheory.RootsOfUnity.ZMod` at the primitive root `-1`, which is primitive at every
-characteristic other than `2` (`IsPrimitiveRoot.neg_one`); it sends `0` to `0` and `-1` to `1`,
-and its type pins it, because `ZMod 2` has no additive self-equivalence other than the identity,
-so sending `0` to `0` already determines it.
+the general trivialization `IsPrimitiveRoot.kummerCoeffTrivialization` of `μₙ` at the root `-1` of
+`K`, which is primitive in every characteristic other than `2` (`IsPrimitiveRoot.neg_one_iff`);
+it sends `0` to `0` and `-1` to `1`, and its type pins it, because `ZMod 2` has no additive
+self-equivalence other than the identity, so sending `0` to `0` already determines it.
 
 Crossed with the universe lift of `TauCeti.trivialF2Equiv`, the value dictionary is an
 isomorphism of coefficient objects `TauCeti.kummerCoeffIsoTrivialF2` from the `KummerCoeff K 2`
@@ -178,38 +176,26 @@ theorem mu2_smul_eq_self (g : AbsoluteGaloisGroup K) (x : KummerCoeff K 2) :
 
 variable [Invertible (2 : K)]
 
-/-- **`-1` is a primitive `2`nd root of unity in a separable closure**: this is Mathlib's
-`IsPrimitiveRoot.neg_one`, read at the characteristic of the separable closure, which is not `2`
-because `2` is invertible in the base field, and transferred to the units by
-`IsPrimitiveRoot.coe_units_iff`. It is what makes the value dictionary the specialization of the
-general roots-of-unity equivalence `IsPrimitiveRoot.zmodEquivRootsOfUnity` of
-`TauCeti.RingTheory.RootsOfUnity.ZMod` rather than a hand-built one. -/
-private theorem isPrimitiveRoot_mu2NegOne : IsPrimitiveRoot (-1 : (SeparableClosure K)ˣ) 2 := by
-  have h : IsPrimitiveRoot (-1 : (SeparableClosure K)) 2 :=
-    IsPrimitiveRoot.neg_one (p := ringChar (SeparableClosure K)) (h := ringChar.of_eq rfl)
-      ringChar_ne_two
-  exact IsPrimitiveRoot.coe_units_iff.mp h
-
 /-- **The `μ₂` coefficient module is `ZMod 2`**, as an additive group: it is the specialization of
-`IsPrimitiveRoot.zmodEquivRootsOfUnity` at the primitive root `-1` (`IsPrimitiveRoot.neg_one`,
-since the characteristic of `Kˢ` is not `2` when `2` is invertible in `K`), read backwards. The
+`IsPrimitiveRoot.kummerCoeffTrivialization` at the primitive root `-1`
+(`IsPrimitiveRoot.neg_one_iff`, as `2 ≠ 0` when `2` is invertible in `K`), read backwards. The
 generator is canonical: it is the nontrivial element `-1` of `μ₂`, so the dictionary sends `0` to
 `0` and `-1` to `1`, and there is only one additive equivalence `ZMod 2 ≃+ ZMod 2`. -/
 noncomputable def mu2EquivZMod2 : KummerCoeff K 2 ≃+ ZMod 2 :=
-  (isPrimitiveRoot_mu2NegOne K).zmodEquivRootsOfUnity.symm
+  (IsPrimitiveRoot.neg_one_iff.2 (Invertible.ne_zero (2 : K))).kummerCoeffTrivialization
+    |>.symm.toAddEquiv
 
-/-- The value dictionary sends the nontrivial element of `μ₂` to `1`, read at the exponent
-`1` from the inverse rule `IsPrimitiveRoot.zmodEquivRootsOfUnity_symm_apply_pow`. -/
+/-- The value dictionary sends the nontrivial element `-1` of `μ₂` to `1`. -/
 @[simp]
 theorem mu2EquivZMod2_apply_mu2NegOne : mu2EquivZMod2 K mu2NegOne = 1 := by
   -- `mu2NegOne` is `-1` read as a `2`nd root of unity, so it is the element `ζ ^ 1` that the
-  -- inverse rule is specialized at, for `ζ = -1` and `i = 1`.
-  have hone : Additive.ofMul ⟨(-1 : (SeparableClosure K)ˣ) ^ (1 : ℕ), by simp⟩ = mu2NegOne := by
-    refine Additive.toMul.injective (Subtype.ext (Units.ext ?_))
-    simp [toMul_mu2NegOne]
-  have hone' :=
-    (isPrimitiveRoot_mu2NegOne K).zmodEquivRootsOfUnity_symm_apply_pow (1 : ℕ) (by simp)
-  rw [mu2EquivZMod2, ← hone, hone', Nat.cast_one]
+  -- inverse rule `IsPrimitiveRoot.kummerCoeffTrivialization_symm_apply_of_eq_zpow` is specialized
+  -- at, for `ζ = -1` and `k = 1`.
+  have h := IsPrimitiveRoot.kummerCoeffTrivialization_symm_apply_of_eq_zpow
+    (IsPrimitiveRoot.neg_one_iff.2 (Invertible.ne_zero (2 : K))) (x := mu2NegOne) (k := 1)
+    (by simp [toMul_mu2NegOne])
+  simpa only [mu2EquivZMod2, LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply,
+    Int.cast_one] using h
 
 /-- The value dictionary sends an element of `μ₂` to `1` exactly when it is the nontrivial
 element: the dictionary is an equivalence, and it sends `mu2NegOne` to `1`. -/
@@ -361,11 +347,11 @@ theorem toMul_kummerCoeffIncl_trivialF2ToMu2 (b : (trivialF2 (AbsoluteGaloisGrou
 
 /-- The degree-one map on continuous cohomology induced by the coefficient isomorphism
 `TauCeti.kummerCoeffIsoTrivialF2`, read off the image isomorphism the continuous-cohomology functor
-`TauCeti.ContinuousCohomology.continuousCohomologyFunctor` assigns to it. -/
+`continuousCohomologyFunctor` assigns to it. -/
 noncomputable def kummerCohomMap :
     continuousCohomology 1 (ofDiscreteModule ℤ (AbsoluteGaloisGroup K) (KummerCoeff K 2)) ⟶
       continuousCohomology 1 (trivialF2 (AbsoluteGaloisGroup K)) :=
-  (ContinuousCohomology.continuousCohomologyFunctor ℤ (AbsoluteGaloisGroup K) 1).mapIso
+  (continuousCohomologyFunctor ℤ (AbsoluteGaloisGroup K) 1).mapIso
     (kummerCoeffIsoTrivialF2 K) |>.hom
 
 /-- **`TauCeti.kummerCohomMap` factors through the coefficient map of the dictionary**: it is
@@ -373,22 +359,21 @@ the coefficient map of `TauCeti.kummerCoeffToTrivialF2` followed by the transpor
 `TauCeti.ofDiscreteModule_trivialF2` on degree-one continuous cohomology. -/
 private theorem kummerCohomMap_eq_coeffMap_comp :
     kummerCohomMap K =
-      ContinuousCohomology.coeffMap (kummerCoeffToTrivialF2 K) 1 ≫
+      (continuousCohomologyFunctor _ _ 1).map (kummerCoeffToTrivialF2 K) ≫
         eqToHom (congrArg (continuousCohomology 1)
           (ofDiscreteModule_trivialF2 (AbsoluteGaloisGroup K))) := by
-  rw [kummerCohomMap, Functor.mapIso_hom,
-    ContinuousCohomology.continuousCohomologyFunctor_map, kummerCoeffIsoTrivialF2_hom,
-    ContinuousCohomology.coeffMap_comp, ContinuousCohomology.coeffMap_eqToHom]
+  rw [kummerCohomMap, Functor.mapIso_hom, kummerCoeffIsoTrivialF2_hom,
+    CategoryTheory.Functor.map_comp, ContinuousCohomology.coeffMap_eqToHom]
 
 /-- **The coefficient isomorphism read on degree-one continuous cohomology, as an equivalence of
 additive groups**: the equivalence of additive groups that
-`TauCeti.ContinuousCohomology.continuousCohomologyFunctor` assigns to
+`continuousCohomologyFunctor` assigns to
 `TauCeti.kummerCoeffIsoTrivialF2`, read off the image isomorphism's own equivalence API rather
 than reassembled from the bijectivity of the morphism `TauCeti.kummerCohomMap`. -/
 private noncomputable def kummerCohomAddEquiv :
     continuousCohomology 1 (ofDiscreteModule ℤ (AbsoluteGaloisGroup K) (KummerCoeff K 2)) ≃+
       continuousCohomology 1 (trivialF2 (AbsoluteGaloisGroup K)) :=
-  (ContinuousCohomology.continuousCohomologyFunctor ℤ (AbsoluteGaloisGroup K) 1).mapIso
+  (continuousCohomologyFunctor ℤ (AbsoluteGaloisGroup K) 1).mapIso
     (kummerCoeffIsoTrivialF2 K) |>.toContinuousLinearEquiv.toAddEquiv
 
 /-- The degree-one coefficient isomorphism applies as the degree-one map it is read off. -/
@@ -608,7 +593,7 @@ theorem kummerCohomMap_explicitH1 (x : H1 (AbsoluteGaloisGroup K) (KummerCoeff K
       (kummerCoeffEquiv K).toAddMonoidHom.toIntLinearMap
         (fun g m ↦ kummerCoeffEquiv_equivariant K g m) = kummerCoeffToTrivialF2 K :=
     ofDiscreteModulePair_eq_of_hom_apply _ _ _ _ fun _ ↦ rfl
-  rw [ContinuousCohomology.coeffMap_def, ← hpair,
+  rw [continuousCohomologyFunctor_map, ← hpair,
     explicitH1AddEquivContinuousCohomology_map (AbsoluteGaloisGroup K) (KummerCoeff K 2)
       (AbsoluteGaloisGroup K) (trivialF2 (AbsoluteGaloisGroup K)).V
       (ContinuousMonoidHom.id _) (kummerCoeffEquiv K).toAddMonoidHom

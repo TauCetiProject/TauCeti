@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Sites.Descent.IsStack
 public import TauCeti.CategoryTheory.Bicategory.Functor.Pi
 public import TauCeti.CategoryTheory.Pi.Basic
+import TauCeti.CategoryTheory.Functor.Basic
 
 /-!
 # Products of stacks
@@ -58,15 +59,6 @@ lemma pullHom_apply ⦃X₁ X₂ : C⦄ ⦃M₁ : (pi F).obj (.mk (op X₁))⦄ 
   -- The two sides differ only in the implicit objects of the compositions.
   rfl
 
-/-- An identity component on either side of a morphism between images of two functors can be
-dropped. This discharges the compatibility conditions of `DescentData.isoMk` for identity
-components: there the identities live in the fibers of `pi F`, which are product categories only
-definitionally, so `Functor.map_id` does not rewrite them directly. -/
-private lemma map_id_comp_eq_comp_map_id {D₁ D₂ E : Type*} [Category D₁] [Category D₂]
-    [Category E] (G : D₁ ⥤ E) (G' : D₂ ⥤ E) {x : D₁} {y : D₂} {φ ψ : G.obj x ⟶ G'.obj y}
-    (h : φ = ψ) : G.map (𝟙 x) ≫ φ = ψ ≫ G'.map (𝟙 y) := by
-  simp [h]
-
 variable {ι : Type t} {S : C} {X : ι → C} (f : ∀ j, X j ⟶ S)
 
 /-- The `i`-th projection of descent data for the product. -/
@@ -110,7 +102,7 @@ def descentDataEquiv : (pi F).DescentData f ≌ ∀ i, (F i).DescentData f where
   unitIso := NatIso.ofComponents
     (fun D ↦ DescentData.isoMk (fun j ↦ Iso.refl (D.obj j)) (fun _ _ _ _ _ _ _ _ ↦ by
       dsimp only [Iso.refl_hom]
-      exact map_id_comp_eq_comp_map_id _ _ rfl))
+      exact Functor.map_id_comp_eq_comp_map_id _ _ rfl))
     (fun _ ↦ by
       ext j
       exact (Category.comp_id _).trans (Category.id_comp _).symm)
@@ -118,7 +110,7 @@ def descentDataEquiv : (pi F).DescentData f ≌ ∀ i, (F i).DescentData f where
     (fun D ↦ Pi.isoMk fun i ↦ DescentData.isoMk (fun j ↦ Iso.refl ((D i).obj j))
       (fun _ _ _ _ _ _ _ _ ↦ by
         dsimp only [Iso.refl_hom]
-        exact map_id_comp_eq_comp_map_id _ _ rfl))
+        exact Functor.map_id_comp_eq_comp_map_id _ _ rfl))
     (fun _ ↦ by
       funext i
       ext j
@@ -150,7 +142,7 @@ def toDescentDataCompDescentDataEquivIso :
     (fun j ↦ Iso.refl (((F i).map (f j).op.toLoc).toFunctor.obj (M i)))
     (fun Y q j₁ j₂ f₁ f₂ hf₁ hf₂ ↦ by
       dsimp only [Iso.refl_hom]
-      exact map_id_comp_eq_comp_map_id _ _
+      exact Functor.map_id_comp_eq_comp_map_id _ _
         (toDescentData_obj_hom_apply f M q f₁ f₂ hf₁ hf₂ i).symm))
     (fun _ ↦ by
       funext i

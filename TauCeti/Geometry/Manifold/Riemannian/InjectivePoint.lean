@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.MFDeriv.InjectivePoint
-public import TauCeti.Topology.MetricSpace.Antilipschitz
+public import TauCeti.Topology.MetricSpace.Antilipschitz.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Antilipschitz
 import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
 

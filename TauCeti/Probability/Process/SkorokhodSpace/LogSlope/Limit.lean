@@ -8,6 +8,8 @@ module
 public import TauCeti.Probability.Process.SkorokhodSpace.LogSlope
 
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.Topology.EMetricSpace.Basic
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence.Order
 
 
 /-!
@@ -21,6 +23,9 @@ proves that these log-slopes tend to zero.
 `OrderIso.tendsto_apply_of_tendsto_logSlope` and
 `OrderIso.tendsto_symm_apply_of_tendsto_logSlope` show that time changes whose log-slopes tend
 to `0`, and their inverses, converge at every fixed time.
+`OrderIso.tendsto_iSup_Iic_edist_of_tendsto_logSlope` gives uniform convergence to the identity
+on each bounded interval, and `OrderIso.tendstoLocallyUniformly_of_tendsto_logSlope` states it as
+locally uniform convergence.
 
 ## References
 
@@ -57,6 +62,31 @@ theorem tendsto_symm_apply_of_tendsto_logSlope {ι : Type*} {l : Filter ι}
   have hsymm : Tendsto (fun i ↦ ((clocks i).symm).logSlope) l (𝓝 0) := by
     simpa only [OrderIso.logSlope_symm] using hlog
   exact OrderIso.tendsto_apply_of_tendsto_logSlope hsymm s
+
+/-- Time changes of vanishing log-slope approach the identity uniformly on bounded intervals. -/
+theorem tendsto_iSup_Iic_edist_of_tendsto_logSlope {ι : Type*} {l : Filter ι}
+    {r : ι → ℝ≥0 ≃o ℝ≥0} (hr : Tendsto (fun i ↦ (r i).logSlope) l (𝓝 0)) (T : ℝ≥0) :
+    Tendsto (fun i ↦ ⨆ t ∈ Iic T, edist (r i t) t) l (𝓝 0) := by
+  have h : Tendsto (fun i ↦ ENNReal.ofReal (T * (Real.exp (r i).logSlope.toReal - 1)))
+      l (𝓝 0) := by
+    have hγ := (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hr
+    simpa using ENNReal.tendsto_ofReal ((hγ.rexp.sub_const 1).const_mul (T : ℝ))
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h
+    (Eventually.of_forall fun _ ↦ zero_le) ?_
+  filter_upwards [hr.eventually_lt_const ENNReal.zero_lt_top] with i hi
+  refine iSup₂_le fun t ht ↦ ?_
+  rw [edist_dist, NNReal.dist_eq]
+  exact ENNReal.ofReal_le_ofReal (((r i).abs_sub_le_mul_exp_logSlope hi.ne t).trans
+    (mul_le_mul_of_nonneg_right (NNReal.coe_le_coe.2 ht)
+      (sub_nonneg.2 (Real.one_le_exp ENNReal.toReal_nonneg))))
+
+/-- Time changes whose log-slopes tend to `0` converge to the identity locally uniformly. -/
+theorem tendstoLocallyUniformly_of_tendsto_logSlope {ι : Type*} {l : Filter ι}
+    {r : ι → ℝ≥0 ≃o ℝ≥0} (hr : Tendsto (fun i ↦ (r i).logSlope) l (𝓝 0)) :
+    TendstoLocallyUniformly (fun i ↦ ⇑(r i)) id l :=
+  TauCeti.tendstoLocallyUniformly_of_forall_tendstoUniformlyOn_Iic fun T ↦
+    TauCeti.tendstoUniformlyOn_iff_tendsto_iSup_edist.2
+      (tendsto_iSup_Iic_edist_of_tendsto_logSlope hr T)
 
 private theorem secant_bounds_of_logSlope_le_toReal {l : ℝ≥0 ≃o ℝ≥0} {c : ℝ≥0∞}
     (hc : c ≠ ∞) (hl : l.logSlope ≤ c) {s t : ℝ≥0} (hst : s < t) :

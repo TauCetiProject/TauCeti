@@ -23,7 +23,9 @@ structures with mapping cones.
   components `a : X → M` and `b : X' → M`, the box tensor differential of the cone is
   `Sum.elim (∂ a) (T_F a + ∂' b)`, when the operations of the matrix module of `X ⊕ X'` along
   `fromBlocks δ F 0 δ'` vanish from some arity on
-  (`TauCeti.TypeDStructure.typeABoxDifferential_cone_sumElim`).
+  (`TauCeti.TypeDStructure.typeABoxDifferential_cone_sumElim`). When `N` and `N'` are bounded, it
+  squares to zero, so `T_F` is a chain map
+  (`TypeDStructure.typeABoxDifferential_typeABoxMap_of_morphismDifferential_eq_zero_of_isBounded`).
 * **The box tensor product over the idempotents.** A row vector lies in `M ⊗ cone F` exactly when
   its two components lie in `M ⊗ N` and `M ⊗ N'`
   (`TauCeti.TypeDStructure.mem_typeABoxTensor_cone_iff`), so
@@ -132,6 +134,35 @@ theorem typeABoxDifferential_cone_sumElim_of_act_eq_zero (hK : ∀ n, K ≤ n �
   typeABoxDifferential_cone_sumElim (K := K) (fun n hn => by
     rw [Mm.matrixAct_eq_zero_of_act_eq_zero _ (hK n hn), zero_apply]) a b
 
+/-- **The operations vanish along the coefficients of a bounded mapping cone from some arity on**:
+if the mapping cone of `F` is bounded, then for each module, `m_{n+1}(·, C, …, C)` vanishes for
+large `n`, where `C = fromBlocks δ F 0 δ'`. -/
+theorem IsBounded.exists_matrixAct_fromBlocks_eq_zero (hC : (cone N N' F hF hF').IsBounded)
+    (Mm : UngradedAInfinityRightModule d M) :
+    ∃ K, ∀ n, K ≤ n →
+      (Mm.matrixAct (X ⊕ X') n fun _ => Matrix.fromBlocks N.coeff F 0 N'.coeff) = 0 := by
+  obtain ⟨K, hK⟩ := hC.exists_matrixAct_eq_zero
+  exact ⟨K, by simpa only [cone_coeff] using hK Mm⟩
+
+/-- **A homomorphism of bounded type `D` structures induces a chain map of box tensor products.**
+Over a ring of characteristic two, if the iterates of `N` and `N'` vanish eventually and `∂F = 0`,
+then `∂' ∘ T_F = T_F ∘ ∂`, whatever the operations of `M`: the box tensor differential of the
+mapping cone of `F` squares to zero, and this is its component from `N` to `N'`. -/
+theorem typeABoxDifferential_typeABoxMap_of_morphismDifferential_eq_zero_of_isBounded [CharP R 2]
+    (hN : N.IsBounded) (hN' : N'.IsBounded) (hF' : morphismDifferential N N' F = 0) (φ : X → M) :
+    N'.typeABoxDifferential Mm (typeABoxMap N N' Mm F φ) =
+      typeABoxMap N N' Mm F (N.typeABoxDifferential Mm φ) := by
+  rw [← morphismDifferential_withUnitIdem] at hF'
+  have hC := isBounded_cone_withUnitIdem hN hN' hF'
+  obtain ⟨K, hK⟩ := hC.exists_matrixAct_fromBlocks_eq_zero Mm
+  have h (a : X → M) (b : X' → M) := typeABoxDifferential_cone_sumElim
+    (hF := mem_morphisms_withUnitIdem N N' F) (hF' := hF') hK a b
+  have hsq := typeABoxDifferential_typeABoxDifferential_of_isBounded _ Mm hC (Sum.elim φ 0)
+  rw [h, h, map_zero, add_zero] at hsq
+  have hz := congrArg (· ∘ Sum.inr) hsq
+  simp only [Sum.elim_comp_inr, typeABoxDifferential_withUnitIdem, typeABoxMap_withUnitIdem] at hz
+  exact ((add_eq_zero_iff_eq_of_charTwo R).mp hz).symm
+
 end Differential
 
 /-! ### The box tensor product of a mapping cone over the idempotents -/
@@ -203,6 +234,16 @@ section StrictUnit
 variable [DecidableEq X] [DecidableEq X'] [CharP R 2] (hMm : Mm.IsStrictlyUnital ι)
   (hι : ∀ s, d (ι s) = 0)
 
+/-- **A homomorphism of bounded type `D` structures induces a chain map of box tensor products over
+the idempotents**, for a strictly unital module, whatever its operations: `T_F ∘ ∂ = ∂' ∘ T_F`. -/
+theorem typeABoxTensorMap_comp_typeABoxTensorDifferential_of_isBounded (hN : N.IsBounded)
+    (hN' : N'.IsBounded) (hF : F * N'.idMorphism = F) (hF' : morphismDifferential N N' F = 0) :
+    typeABoxTensorMap N N' Mm hMm hι hF ∘ₗ N.typeABoxTensorDifferential hMm hι =
+      N'.typeABoxTensorDifferential hMm hι ∘ₗ typeABoxTensorMap N N' Mm hMm hι hF :=
+  LinearMap.ext fun φ => Subtype.ext <| by
+    simpa using (typeABoxDifferential_typeABoxMap_of_morphismDifferential_eq_zero_of_isBounded
+      hN hN' hF' (φ : X → M)).symm
+
 variable {K : ℕ} (hK : ∀ n, K ≤ n → Mm.act n = 0)
 
 include hK in
@@ -215,7 +256,8 @@ theorem typeABoxTensorConeEquiv_comp_typeABoxTensorDifferential :
     (typeABoxTensorConeEquiv N N' Mm F hF hF').toLinearMap ∘ₗ
         (cone N N' F hF hF').typeABoxTensorDifferential hMm hι =
       LinearMap.mappingCone (N.typeABoxTensorDifferential hMm hι)
-          (N'.typeABoxTensorDifferential hMm hι) (typeABoxTensorMap N N' Mm hMm hι hF) ∘ₗ
+          (N'.typeABoxTensorDifferential hMm hι)
+          (typeABoxTensorMap N N' Mm hMm hι (mul_idMorphism hF)) ∘ₗ
         (typeABoxTensorConeEquiv N N' Mm F hF hF').toLinearMap := by
   refine LinearMap.ext fun φ => ?_
   have hφ : φ.val = Sum.elim (φ.val ∘ Sum.inl) (φ.val ∘ Sum.inr) :=
@@ -270,7 +312,7 @@ latter onto `M ⊗ N` form an exact triangle
 places. -/
 theorem exact_typeABoxTensor_cone :
     Function.Exact
-        (LinearMap.homologyMap (typeABoxTensorMap N N' Mm hMm hι hF)
+        (LinearMap.homologyMap (typeABoxTensorMap N N' Mm hMm hι (mul_idMorphism hF))
           (typeABoxTensorDifferential_comp_self_eq_zero_of_act_eq_zero hMm hι hK)
           (typeABoxTensorDifferential_comp_self_eq_zero_of_act_eq_zero hMm hι hK)
           (typeABoxTensorMap_comp_typeABoxTensorDifferential hMm hι hK hF'))
@@ -292,7 +334,7 @@ theorem exact_typeABoxTensor_cone :
           (typeABoxTensorDifferential_comp_self_eq_zero_of_act_eq_zero hMm hι hK)
           (typeABoxTensorDifferential_comp_self_eq_zero_of_act_eq_zero hMm hι hK)
           (typeABoxTensorConeFst_comp_typeABoxTensorDifferential hMm hι hK))
-        (LinearMap.homologyMap (typeABoxTensorMap N N' Mm hMm hι hF)
+        (LinearMap.homologyMap (typeABoxTensorMap N N' Mm hMm hι (mul_idMorphism hF))
           (typeABoxTensorDifferential_comp_self_eq_zero_of_act_eq_zero hMm hι hK)
           (typeABoxTensorDifferential_comp_self_eq_zero_of_act_eq_zero hMm hι hK)
           (typeABoxTensorMap_comp_typeABoxTensorDifferential hMm hι hK hF')) := by
@@ -300,7 +342,8 @@ theorem exact_typeABoxTensor_cone :
   have hN' := typeABoxTensorDifferential_comp_self_eq_zero_of_act_eq_zero (N := N') hMm hι hK
   have hC :=
     typeABoxTensorDifferential_comp_self_eq_zero_of_act_eq_zero (N := cone N N' F hF hF') hMm hι hK
-  have hT := typeABoxTensorMap_comp_typeABoxTensorDifferential (hF := hF) hMm hι hK hF'
+  have hT := typeABoxTensorMap_comp_typeABoxTensorDifferential
+    (hF := mul_idMorphism hF) hMm hι hK hF'
   have hmodel := LinearMap.mappingCone_comp_self _ hN hN' hT
   -- Transport the exact triangle of the mapping cone of `T_F` along `M ⊗ cone F ≃ M ⊗ N × M ⊗ N'`.
   set E := typeABoxTensorConeEquiv N N' Mm F hF hF'
@@ -357,16 +400,17 @@ box tensor product with the cone to that of `M ⊗ N''` induced by `T_{Q₀}`, t
 homology by `T_F`, by `Φ` after the inclusion of `M ⊗ N'` into the cone, and by the projection onto
 `M ⊗ N` after `Φ⁻¹` form an exact triangle `H(M ⊠ N) → H(M ⊠ N') → H(M ⊠ N'') → H(M ⊠ N)`. -/
 theorem exact_typeABoxTensor_of_homotopyEquiv_cone
-    (hP₀ : P₀ ∈ morphisms N'' (cone N N' F hF hF'))
+    (hP₀ : P₀ * (cone N N' F hF hF').idMorphism = P₀)
     (hP₀' : morphismDifferential N'' (cone N N' F hF hF') P₀ = 0)
-    (hQ₀ : Q₀ ∈ morphisms (cone N N' F hF hF') N'')
-    (hQ₀' : morphismDifferential (cone N N' F hF hF') N'' Q₀ = 0) (hH₀ : H₀ ∈ morphisms N'' N'')
+    (hQ₀ : Q₀ * N''.idMorphism = Q₀)
+    (hQ₀' : morphismDifferential (cone N N' F hF hF') N'' Q₀ = 0)
+    (hH₀ : H₀ * N''.idMorphism = H₀)
     (hH₀₁ : morphismDifferential N'' N'' H₀ = P₀ * Q₀ + N''.idMorphism)
-    (hH₀' : H₀' ∈ morphisms (cone N N' F hF hF') (cone N N' F hF hF'))
+    (hH₀' : H₀' * (cone N N' F hF hF').idMorphism = H₀')
     (hH₀₂ : morphismDifferential (cone N N' F hF hF') (cone N N' F hF hF') H₀' =
       Q₀ * P₀ + (cone N N' F hF hF').idMorphism) :
     Function.Exact
-        (LinearMap.homologyMap (typeABoxTensorMap N N' Mm hMm hι hF)
+        (LinearMap.homologyMap (typeABoxTensorMap N N' Mm hMm hι (mul_idMorphism hF))
           (typeABoxTensorDifferential_comp_self_eq_zero_of_act_eq_zero hMm hι hK)
           (typeABoxTensorDifferential_comp_self_eq_zero_of_act_eq_zero hMm hι hK)
           (typeABoxTensorMap_comp_typeABoxTensorDifferential hMm hι hK hF'))
@@ -396,7 +440,7 @@ theorem exact_typeABoxTensor_of_homotopyEquiv_cone
             (typeABoxTensorConeFst_comp_typeABoxTensorDifferential hMm hι hK) ∘ₗ
           (typeABoxTensorHomologyEquiv (cone N N' F hF hF') N'' Mm hMm hι hK hQ₀ hQ₀' hP₀ hP₀'
             hH₀' hH₀₂ hH₀ hH₀₁).symm.toLinearMap)
-        (LinearMap.homologyMap (typeABoxTensorMap N N' Mm hMm hι hF)
+        (LinearMap.homologyMap (typeABoxTensorMap N N' Mm hMm hι (mul_idMorphism hF))
           (typeABoxTensorDifferential_comp_self_eq_zero_of_act_eq_zero hMm hι hK)
           (typeABoxTensorDifferential_comp_self_eq_zero_of_act_eq_zero hMm hι hK)
           (typeABoxTensorMap_comp_typeABoxTensorDifferential hMm hι hK hF')) := by

@@ -6,20 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Multiplier
+public import Mathlib.RingTheory.TwoSidedIdeal.Basic
 
 /-!
 # Basic double centralizer lemmas
 
 Dependency-light API for Mathlib's multiplier algebra `𝓜(𝕜, A)` of a normed algebra `A`,
-requiring only `Mathlib.Analysis.CStarAlgebra.Multiplier` (without Banach closed-graph theory or
-approximate units):
+requiring only `Mathlib.Analysis.CStarAlgebra.Multiplier` and
+`Mathlib.RingTheory.TwoSidedIdeal.Basic` (without Banach closed-graph theory or approximate units):
 
 * `DoubleCentralizer.ext_fst_snd`, `DoubleCentralizer.continuous_toProd`: extensionality and
   norm continuity of the projection to `(A →L[𝕜] A) × (A →L[𝕜] A)`.
 * `DoubleCentralizer.coe_zero`, `coe_add`, `coe_mul`, `coe_neg`, `coe_sub`, `coe_smul`,
   `coe_star`, `coe_one`: algebraic compatibility of the canonical inclusion `A → 𝓜(𝕜, A)`.
-* `DoubleCentralizer.ofUnitalAlgEquiv`, `DoubleCentralizer.ofUnitalStarAlgEquiv`,
-  `DoubleCentralizer.coeStarAlgEquiv`: for unital normed (`⋆`-)algebras, `A ≃ 𝓜(𝕜, A)`.
+* `DoubleCentralizer.ofUnitalAlgEquiv`, `DoubleCentralizer.coeStarAlgEquiv`: for unital normed
+  (`⋆`-)algebras, `A ≃ 𝓜(𝕜, A)`.
 * `DoubleCentralizer.fst_mul`, `DoubleCentralizer.snd_mul`, `DoubleCentralizer.coe_injective`,
   `DoubleCentralizer.ext_fst`: module laws, injectivity, and left-centralizer extensionality under
   `FaithfulSMul`.
@@ -30,6 +31,7 @@ approximate units):
   `DoubleCentralizer.eq_zero_of_forall_coe_mul_eq_zero`,
   `DoubleCentralizer.forall_commute_iff_fst_eq_snd`, `DoubleCentralizer.mem_center_iff`:
   essentiality and centrality criteria under `FaithfulSMul`.
+* `DoubleCentralizer.coeTwoSidedIdeal`: `A` as a two-sided ideal of `𝓜(𝕜, A)` under `FaithfulSMul`.
 -/
 
 public section
@@ -173,21 +175,6 @@ theorem coe_surjective : Function.Surjective (DoubleCentralizer.coe 𝕜 : A →
 theorem coe_bijective : Function.Bijective (DoubleCentralizer.coe 𝕜 : A → 𝓜(𝕜, A)) :=
   (ofUnitalAlgEquiv 𝕜 A).bijective
 
-variable (𝕜 A) in
-/-- For a unital normed `⋆`-algebra `A`, the canonical inclusion `A → 𝓜(𝕜, A)` is a unital
-`⋆`-algebra isomorphism with inverse `m ↦ m.fst 1`. -/
-def ofUnitalStarAlgEquiv [StarRing 𝕜] [StarRing A] [StarModule 𝕜 A] [NormedStarGroup A] :
-    A ≃⋆ₐ[𝕜] 𝓜(𝕜, A) where
-  __ := ofUnitalAlgEquiv 𝕜 A
-  map_smul' := coe_smul
-  map_star' := coe_star
-
-@[simp] theorem ofUnitalStarAlgEquiv_apply [StarRing 𝕜] [StarRing A] [StarModule 𝕜 A]
-    [NormedStarGroup A] (a : A) : ofUnitalStarAlgEquiv 𝕜 A a = a := (rfl)
-
-@[simp] theorem ofUnitalStarAlgEquiv_symm_apply [StarRing 𝕜] [StarRing A] [StarModule 𝕜 A]
-    [NormedStarGroup A] (m : 𝓜(𝕜, A)) : (ofUnitalStarAlgEquiv 𝕜 A).symm m = m.fst 1 := (rfl)
-
 end Unital
 
 section FaithfulMulOpposite
@@ -322,6 +309,29 @@ theorem mem_center_iff {m : 𝓜(𝕜, A)} :
   Subring.mem_center_iff.trans <|
     (forall_congr' fun g => (commute_iff_eq (a := g) (b := m)).symm.trans Commute.symm_iff).trans
       forall_commute_iff_fst_eq_snd
+
+variable (𝕜 A) in
+/-- An algebra `A` with zero left and right annihilators, as a two-sided ideal of its multiplier
+algebra. -/
+def coeTwoSidedIdeal : TwoSidedIdeal 𝓜(𝕜, A) :=
+  .mk' (Set.range (DoubleCentralizer.coe 𝕜 : A → 𝓜(𝕜, A))) ⟨0, coe_zero⟩
+    (by rintro _ _ ⟨a, rfl⟩ ⟨b, rfl⟩; exact ⟨a + b, coe_add a b⟩)
+    (by rintro _ ⟨a, rfl⟩; exact ⟨-a, coe_neg a⟩)
+    (by rintro m _ ⟨a, rfl⟩; exact ⟨m.fst a, (mul_coe_eq_coe_fst m a).symm⟩)
+    (by rintro _ m ⟨a, rfl⟩; exact ⟨m.snd a, (coe_mul_eq_coe_snd a m).symm⟩)
+
+/-- A multiplier lies in the ideal `A` of `𝓜(𝕜, A)` if and only if it is the image of an element
+of `A`. -/
+@[simp]
+theorem mem_coeTwoSidedIdeal {m : 𝓜(𝕜, A)} :
+    m ∈ coeTwoSidedIdeal 𝕜 A ↔ ∃ a : A, (a : 𝓜(𝕜, A)) = m :=
+  TwoSidedIdeal.mem_mk' _ _ _ _ _ _ m
+
+/-- The underlying set of the ideal `A` of `𝓜(𝕜, A)` is the range of the canonical inclusion. -/
+@[simp]
+theorem coe_coeTwoSidedIdeal :
+    (coeTwoSidedIdeal 𝕜 A : Set 𝓜(𝕜, A)) = Set.range (DoubleCentralizer.coe 𝕜 : A → 𝓜(𝕜, A)) :=
+  TwoSidedIdeal.coe_mk' _ _ _ _ _ _
 
 end Essential
 

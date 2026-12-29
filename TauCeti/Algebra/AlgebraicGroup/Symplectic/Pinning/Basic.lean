@@ -74,9 +74,6 @@ theorem isSimpleRoot_diagonalRoot_iff
     (p : GLSymplecticFin.RootSubgroupIndex m) :
     (splitMaximalTorus R m).IsSimpleRoot (IsotropicFlag.definingHopfIdeal R m)
         ((diagonalRootDatum.{u} m).root p) ↔ p ∈ (diagonalRootBase.{u} m).support := by
-  let : Finite (GLSymplecticFin.RootSubgroupIndex m) :=
-    Finite.of_equiv (DynkinType.TypeCIndex m)
-      (GLSymplecticFin.RootSubgroupIndex.equivTypeCIndex m).symm
   rw [SplitMaximalTorus.isSimpleRoot_iff, mem_support_iff_isPos_and_forall_ne_add]
   refine and_congr (isPositiveRoot_diagonalRoot_iff p) ?_
   constructor
@@ -133,12 +130,8 @@ and normalized root-subgroup differentials. -/
 def standardPinning (R : Type u) [CommRing R] [Nontrivial R]
     [ConnectedSpace (PrimeSpectrum R)] (m : ℕ) :
     Pinning R (coordinateHopfAlgebra R m) m where
-  reductive := by
-    have h : finiteTypeCoordinateHopfAlgebra R m =
-        FiniteTypeCommHopfAlgCat.of R (coordinateHopfAlgebra R m) := by
-      apply CategoryTheory.ObjectProperty.FullSubcategory.ext
-      exact finiteTypeCoordinateHopfAlgebra_obj R m
-    exact h ▸ reductiveCommHopfAlgPropertyOver_finiteTypeCoordinateHopfAlgebra R m
+  reductive := finiteTypeCoordinateHopfAlgebra_eq_of R m ▸
+    reductiveCommHopfAlgPropertyOver_finiteTypeCoordinateHopfAlgebra R m
   torus := splitMaximalTorus R m
   borel := IsotropicFlag.definingHopfIdeal R m
   isBorel := IsotropicFlag.isBorelOver_definingHopfIdeal R m

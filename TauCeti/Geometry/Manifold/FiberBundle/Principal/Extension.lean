@@ -19,11 +19,13 @@ and the smoothness proof `ContMDiff IG IH n ρ` cannot be recovered by typeclass
 `ContMDiffFiberBundle` or `IsManifold` on `ManifoldTotalSpace H (Extend P ρ hρ)` should install it
 locally (e.g. `haveI := Extend.contMDiffFiberBundle IG hρ'`).
 
-We prove `C^n` smoothness of `(p, h) ↦ [p, h]` and `p ↦ [p, 1]` in fibre charts, smooth universal
-comparison (`diffeomorphOfEquivariant`), congruence (`congrDiffeomorph`), functoriality under
-identity and composition (`idDiffeomorph`, `compDiffeomorph`), pullback (`pullbackDiffeomorph`),
-associated-bundle identification (`associatedDiffeomorph`), and compatibility with pushforward on
-nonabelian Čech `H¹` (`TauCeti.NonabelianCechH1.mk_coordChange_extend`).
+We prove `C^n` smoothness of `(p, h) ↦ [p, h]` and `p ↦ [p, 1]` in fibre charts, `C^n` smoothness of
+maps `[p, h] ↦ φ p · σ h` out of an extension (`contMDiff_fiberwiseMap_of_apply_mk`), smooth
+universal comparison (`diffeomorphOfEquivariant`), congruence (`congrDiffeomorph`), functoriality
+under identity and composition (`idDiffeomorph`, `compDiffeomorph`), pullback
+(`pullbackDiffeomorph`), associated-bundle identification (`associatedDiffeomorph`), and
+compatibility with pushforward on nonabelian Čech `H¹`
+(`TauCeti.NonabelianCechH1.mk_coordChange_extend`).
 
 ## References
 
@@ -63,7 +65,7 @@ multiplication, and `ρ : G →* H` is `C^n`, `Extend P ρ hρ` is a `C^n` fibre
 This is a theorem rather than a global instance because `IG` and `ContMDiff IG IH n ρ` cannot be
 synthesized from the target type; install it locally with `haveI := Extend.contMDiffFiberBundle ...`
 when `ContMDiffFiberBundle` or `IsManifold` is needed. -/
-theorem TauCeti.PrincipalBundle.Extend.contMDiffFiberBundle [hP : ContMDiffFiberBundle n G P IB IG]
+theorem TauCeti.PrincipalBundle.Extend.contMDiffFiberBundle [ContMDiffFiberBundle n G P IB IG]
     {ρ : G →* H} {hρ : Continuous ρ} (hρ' : ContMDiff IG IH n ρ) :
     ContMDiffFiberBundle n H (Extend P ρ hρ) IB IH := by
   refine (TauCeti.PrincipalBundle.contMDiffFiberBundle_iff n H IB IH (Extend P ρ hρ)).2
@@ -72,12 +74,8 @@ theorem TauCeti.PrincipalBundle.Extend.contMDiffFiberBundle [hP : ContMDiffFiber
   rw [← Extend.trivializationAt_eq_localTriv ρ hρ b,
     ← Extend.trivializationAt_eq_localTriv ρ hρ b',
     Extend.baseSet_trivializationAt, Extend.baseSet_trivializationAt]
-  have htr : ContMDiffOn IB IG n
-      (fun x ↦ (trivializationAt G P b).coordChange (trivializationAt G P b') x 1)
-      ((trivializationAt G P b).baseSet ∩ (trivializationAt G P b').baseSet) :=
-    (hP.contMDiffOn_coordChange (trivializationAt G P b) (trivializationAt G P b')).comp
-      (contMDiffOn_id.prodMk contMDiffOn_const) fun _ hx ↦ ⟨hx, mem_univ _⟩
-  refine (hρ'.comp_contMDiffOn htr).congr fun x hx ↦ ?_
+  refine (hρ'.comp_contMDiffOn (ContMDiffFiberBundle.contMDiffOn_coordChange_apply
+    (trivializationAt G P b) (trivializationAt G P b') 1)).congr fun x hx ↦ ?_
   rw [Function.comp_apply, Extend.coordChange_trivializationAt ρ hρ hx.1 hx.2 1, mul_one]
 
 section
@@ -143,6 +141,47 @@ theorem contMDiff_inl {ρ : G →* H} (hρ : Continuous ρ) (hρ' : ContMDiff IG
     (contMDiff_id.congr fun x : ManifoldTotalSpace G P ↦ by
       simp only [TotalSpace.eta, Homeomorph.apply_symm_apply, id_eq]).totalSpaceMk_extendMk
       hρ contMDiff_const hρ'
+
+section EquivariantMap
+variable {K EK HK : Type*} [NormedAddCommGroup EK] [NormedSpace 𝕜 EK] [TopologicalSpace HK]
+  {IK : ModelWithCorners 𝕜 EK HK} [Group K] [TopologicalSpace K] [ChartedSpace HK K]
+  [ContMDiffMul IK n K]
+  {R : B → Type*} [TopologicalSpace (TotalSpace K R)] [∀ b, TopologicalSpace (R b)]
+  [FiberBundle K R] [∀ b, MulAction Kᵐᵒᵖ (R b)] [PrincipalBundle K R]
+
+omit [ContMDiffMul IH n H] in
+/-- **Smoothness of maps out of an extension.** A family of fibrewise maps `Ψ` from the extension
+`Extend P ρ hρ` to a principal `K`-bundle `R`, given by `Ψ [p, h] = φ p · σ h` for a `C^n` map of
+fibres `φ : P → R` and a `C^n` map `σ : H → K`, is `C^n` on total spaces. The map `σ` need not be
+the identity, so `Ψ` may be equivariant along a nontrivial homomorphism of structure groups. -/
+theorem contMDiff_fiberwiseMap_of_apply_mk {ρ : G →* H} {hρ : Continuous ρ} {σ : H → K}
+    (hσ : ContMDiff IH IK n σ) {φ : ∀ b, P b → R b}
+    (hφ : ContMDiff (IB.prod IG) (IB.prod IK) n (fiberwiseMap (F := G) (F' := K) φ))
+    {Ψ : ∀ b, Extend P ρ hρ b → R b}
+    (hΨ : ∀ b (p : P b) (h : H), Ψ b (mk ρ hρ p h) = op (σ h) • φ b p) :
+    ContMDiff (IB.prod IH) (IB.prod IK) n (fiberwiseMap (F := H) (F' := K) Ψ) := by
+  have := nonempty_fiber_of_nonempty G P
+  intro x₀
+  let b₀ := ((homeomorph H (Extend P ρ hρ)).symm x₀).proj
+  let eP := trivializationAt G P b₀
+  have hπ := contMDiff_proj n H (Extend P ρ hρ) IB IH x₀
+  -- Near `x₀`, `[p, h]` is `[s, k]` for a smooth section `s` of `P` and the coordinate `k`.
+  have hs := contMDiffAt_section_comp (1 : G)
+    ((hφ.congr fun x ↦ (congrFun (fiberwiseMap_eq φ) x).symm).contMDiffAt) hπ
+  refine (hs.totalSpaceMk_smul ((hσ _).comp x₀
+    (contMDiffAt_trivializationAt_snd n IB IH x₀))).congr_of_eventuallyEq ?_
+  filter_upwards [hπ.continuousAt.preimage_mem_nhds
+    (eP.open_baseSet.mem_nhds (mem_baseSet_trivializationAt G P b₀))] with y hy
+  obtain ⟨⟨b, z⟩, rfl⟩ := (homeomorph H (Extend P ρ hρ)).surjective y
+  have hbP : b ∈ eP.baseSet := by simpa using hy
+  obtain ⟨h, rfl⟩ := (mk_bijective ρ hρ (eP.symm b 1)).surjective z
+  rw [fiberwiseMap_homeomorph]
+  dsimp only [Function.comp_def]
+  rw [Homeomorph.symm_apply_apply]
+  exact congrArg (fun w ↦ homeomorph K R ⟨b, w⟩) <| by
+    rw [hΨ, trivializationAt_mk_snd ρ hρ hbP, congrArg Prod.snd (eP.apply_mk_symm hbP 1), map_one,
+      one_mul]
+end EquivariantMap
 end TauCeti.PrincipalBundle.Extend
 end SmoothExtend
 
@@ -166,24 +205,9 @@ variable {H EG HG EH HH : Type*}
 def diffeomorphOfEquivariant :
     ManifoldTotalSpace H (Extend P ρ hρ) ≃ₘ^n⟮IB.prod IH, IB.prod IH⟯ ManifoldTotalSpace H Q :=
   PrincipalBundle.diffeomorphOfEquivariant H (fun b ↦ equivOfEquivariant ρ hρ φ hφ b)
-    (equivOfEquivariant_smul ρ hρ φ hφ) <| by
-    have := nonempty_fiber_of_nonempty G P
-    intro x₀
-    let b₀ := ((homeomorph H (Extend P ρ hρ)).symm x₀).proj
-    let eP := trivializationAt G P b₀
-    have hπ := contMDiff_proj n H (Extend P ρ hρ) IB IH x₀
-    refine ((contMDiffAt_section_comp 1 hφc.contMDiffAt hπ).totalSpaceMk_smul
-      (contMDiffAt_trivializationAt_snd n IB IH x₀)).congr_of_eventuallyEq ?_
-    filter_upwards [hπ.continuousAt.preimage_mem_nhds
-      (eP.open_baseSet.mem_nhds (mem_baseSet_trivializationAt G P b₀))] with y hy
-    obtain ⟨⟨b, z⟩, rfl⟩ := (homeomorph H (Extend P ρ hρ)).surjective y
-    have hbP : b ∈ eP.baseSet := by simpa using hy
-    obtain ⟨h, rfl⟩ := (mk_bijective ρ hρ (eP.symm b 1)).surjective z
-    rw [fiberwiseMap_homeomorph]
-    dsimp only [Function.comp_def]; rw [Homeomorph.symm_apply_apply]
-    exact congrArg (fun w ↦ homeomorph H Q ⟨b, w⟩) <| by
-      rw [equivOfEquivariant_mk, trivializationAt_mk_snd ρ hρ hbP,
-        congrArg Prod.snd (eP.apply_mk_symm hbP 1), map_one, one_mul]
+    (equivOfEquivariant_smul ρ hρ φ hφ) <|
+    contMDiff_fiberwiseMap_of_apply_mk contMDiff_id (hφc.congr (congrFun (fiberwiseMap_eq φ)))
+      fun _ p h ↦ equivOfEquivariant_mk ρ hρ φ hφ p h
 
 @[simp] theorem diffeomorphOfEquivariant_apply (z : TotalSpace H (Extend P ρ hρ)) :
     diffeomorphOfEquivariant ρ hρ φ hφ hφc (homeomorph H _ z) =
@@ -265,11 +289,13 @@ theorem congrDiffeomorph_symm_mk {b : B} (p : P b) (x : H) :
 @[simp] theorem congrDiffeomorph_op_smul (a : H) (x : ManifoldTotalSpace H (Extend P ρ₁ hρ₁)) :
     congrDiffeomorph (n := n) (IB := IB) (IH := IH) h hρ₁ hρ₂ (op a • x) =
       op a • congrDiffeomorph (n := n) (IB := IB) (IH := IH) h hρ₁ hρ₂ x := by
-  obtain ⟨z, rfl⟩ := (homeomorph H _).surjective x; simp [congrHomeomorph_apply]
+  obtain ⟨z, rfl⟩ := (homeomorph H _).surjective x
+  simp only [smul_homeomorph_eq, congrDiffeomorph_apply, congrHomeomorph_smul]
 @[simp] theorem congrDiffeomorph_symm_op_smul (a : H) (x : ManifoldTotalSpace H (Extend P ρ₂ hρ₂)) :
     (congrDiffeomorph (n := n) (IB := IB) (IH := IH) h hρ₁ hρ₂).symm (op a • x) =
       op a • (congrDiffeomorph (n := n) (IB := IB) (IH := IH) h hρ₁ hρ₂).symm x := by
-  obtain ⟨z, rfl⟩ := (homeomorph H _).surjective x; simp [congrHomeomorph_symm_apply]
+  obtain ⟨z, rfl⟩ := (homeomorph H _).surjective x
+  simp only [smul_homeomorph_eq, congrDiffeomorph_symm_apply, congrHomeomorph_symm_smul]
 end Congr
 
 section Id
@@ -309,11 +335,13 @@ theorem idDiffeomorph_mk {b : B} (p : P b) (g : G) :
     (x : ManifoldTotalSpace G (Extend P (MonoidHom.id G) continuous_id)) :
     idDiffeomorph (n := n) (IB := IB) (IG := IG) (op g • x) =
       op g • idDiffeomorph (n := n) (IB := IB) (IG := IG) x := by
-  obtain ⟨z, rfl⟩ := (homeomorph G _).surjective x; simp [idHomeomorph_apply]
+  obtain ⟨z, rfl⟩ := (homeomorph G _).surjective x
+  simp only [smul_homeomorph_eq, idDiffeomorph_apply, idHomeomorph_smul]
 @[simp] theorem idDiffeomorph_symm_op_smul (g : G) (x : ManifoldTotalSpace G P) :
     (idDiffeomorph (n := n) (IB := IB) (IG := IG)).symm (op g • x) =
       op g • (idDiffeomorph (n := n) (IB := IB) (IG := IG)).symm x := by
-  obtain ⟨z, rfl⟩ := (homeomorph G P).surjective x; simp [idHomeomorph_symm_apply]
+  obtain ⟨z, rfl⟩ := (homeomorph G P).surjective x
+  simp only [smul_homeomorph_eq, idDiffeomorph_symm_apply, idHomeomorph_symm_smul]
 end Id
 
 section Comp
@@ -360,12 +388,14 @@ theorem compDiffeomorph_symm_mk {b : B} (p : P b) (k : K) :
     (x : ManifoldTotalSpace K (Extend (Extend P ρ hρ) σ hσ)) :
     compDiffeomorph (n := n) (IB := IB) (IK := IK) ρ hρ σ hσ (op k • x) =
       op k • compDiffeomorph (n := n) (IB := IB) (IK := IK) ρ hρ σ hσ x := by
-  obtain ⟨z, rfl⟩ := (homeomorph K _).surjective x; simp [compHomeomorph_apply]
+  obtain ⟨z, rfl⟩ := (homeomorph K _).surjective x
+  simp only [smul_homeomorph_eq, compDiffeomorph_apply, compHomeomorph_smul]
 @[simp] theorem compDiffeomorph_symm_op_smul (k : K)
     (x : ManifoldTotalSpace K (Extend P (σ.comp ρ) (hσ.comp hρ))) :
     (compDiffeomorph (n := n) (IB := IB) (IK := IK) ρ hρ σ hσ).symm (op k • x) =
       op k • (compDiffeomorph (n := n) (IB := IB) (IK := IK) ρ hρ σ hσ).symm x := by
-  obtain ⟨z, rfl⟩ := (homeomorph K _).surjective x; simp [compHomeomorph_symm_apply]
+  obtain ⟨z, rfl⟩ := (homeomorph K _).surjective x
+  simp only [smul_homeomorph_eq, compDiffeomorph_symm_apply, compHomeomorph_symm_smul]
 end Comp
 
 section Associated
@@ -425,7 +455,7 @@ variable {ι H EG HG EH HH : Type*}
 /-- The nonabelian Čech `H¹` transition-cocycle class of the extended principal bundle
 `Extend P ρ hρ` is the pushforward along `ρ` of the transition-cocycle class of `P`. -/
 theorem mk_coordChange_extend (u : ι → B) {U : ι → Set B}
-    (hu : ∀ i, (trivializationAt G P (u i)).baseSet = U i)
+    (hu : ∀ i, U i ⊆ (trivializationAt G P (u i)).baseSet)
     (ρ : G →* H) (hρ : Continuous ρ) (hρ' : ContMDiff IG IH n ρ) :
     mk (fun i j x ↦ (trivializationAt H (Extend P ρ hρ) (u i)).coordChange
           (trivializationAt H (Extend P ρ hρ) (u j)) x 1)
@@ -433,14 +463,14 @@ theorem mk_coordChange_extend (u : ι → B) {U : ι → Set B}
           Extend.contMDiffFiberBundle (P := P) (IB := IB) (hρ := hρ) IG hρ'
         isContMDiffGroupCocycle_coordChange IB IH n
           (fun i ↦ trivializationAt H (Extend P ρ hρ) (u i))
-          (fun i ↦ (Extend.baseSet_trivializationAt ρ hρ (u i)).trans (hu i))) =
+          (fun i ↦ (hu i).trans (Extend.baseSet_trivializationAt (P := P) ρ hρ (u i)).ge)) =
       map ρ hρ'
         (mk (fun i j x ↦ (trivializationAt G P (u i)).coordChange (trivializationAt G P (u j)) x 1)
           (isContMDiffGroupCocycle_coordChange IB IG n
             (fun i ↦ trivializationAt G P (u i)) hu)) := by
   rw [map_mk]
   refine mk_eq_mk_iff.2 (.of_eqOn fun i j x hx ↦ ?_)
-  rw [Extend.coordChange_trivializationAt ρ hρ ((hu i).symm ▸ hx.1) ((hu j).symm ▸ hx.2) 1, mul_one]
+  rw [Extend.coordChange_trivializationAt ρ hρ (hu i hx.1) (hu j hx.2) 1, mul_one]
 end TauCeti.NonabelianCechH1
 end SmoothBase
 
@@ -499,11 +529,13 @@ theorem pullbackDiffeomorph_symm_mk (x : B') (p : P (f x)) (h : H) :
     (x : ManifoldTotalSpace H (Extend ((f : B' → B) *ᵖ P) ρ hρ)) :
     pullbackDiffeomorph (n := n) (IB' := IB') (IH := IH) f ρ hρ (op h' • x) =
       op h' • pullbackDiffeomorph (n := n) (IB' := IB') (IH := IH) f ρ hρ x := by
-  obtain ⟨z, rfl⟩ := (homeomorph H _).surjective x; simp [pullbackHomeomorph_apply]
+  obtain ⟨z, rfl⟩ := (homeomorph H _).surjective x
+  simp only [smul_homeomorph_eq, pullbackDiffeomorph_apply, pullbackHomeomorph_smul]
 @[simp] theorem pullbackDiffeomorph_symm_op_smul (h' : H)
     (x : ManifoldTotalSpace H ((f : B' → B) *ᵖ (Extend P ρ hρ))) :
     (pullbackDiffeomorph (n := n) (IB' := IB') (IH := IH) f ρ hρ).symm (op h' • x) =
       op h' • (pullbackDiffeomorph (n := n) (IB' := IB') (IH := IH) f ρ hρ).symm x := by
-  obtain ⟨z, rfl⟩ := (homeomorph H _).surjective x; simp [pullbackHomeomorph_symm_apply]
+  obtain ⟨z, rfl⟩ := (homeomorph H _).surjective x
+  simp only [smul_homeomorph_eq, pullbackDiffeomorph_symm_apply, pullbackHomeomorph_symm_smul]
 end Pullback
 end TauCeti.PrincipalBundle.Extend

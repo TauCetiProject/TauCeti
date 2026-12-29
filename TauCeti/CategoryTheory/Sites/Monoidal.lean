@@ -25,6 +25,9 @@ sheaf `𝟙_ A`.
 
 * `CategoryTheory.Sheaf.toTensorObj F G`: the canonical map `F.obj ⊗ G.obj ⟶ (F ⊗ G).obj`.
 * `CategoryTheory.Sheaf.toTensorObj_naturality`: it is natural in `F` and `G`.
+* `CategoryTheory.Sheaf.toTensorObj_comp_whiskerLeft_hom`,
+  `CategoryTheory.Sheaf.toTensorObj_comp_whiskerRight_hom`: its compatibility with whiskering in
+  one variable.
 * `CategoryTheory.Sheaf.tensorObj_hom_ext`: morphisms of sheaves out of `F ⊗ G` agreeing after
   `Sheaf.toTensorObj F G` are equal.
 * `CategoryTheory.Sheaf.toTensorUnit J A`: the canonical map `𝟙_ (Cᵒᵖ ⥤ A) ⟶ (𝟙_ (Sheaf J A)).obj`.
@@ -91,6 +94,19 @@ lemma toTensorObj_naturality {F F' G G' : Sheaf J A} (f : F ⟶ F') (g : G ⟶ G
       tensorHom_comp_tensorHom, hF, hG]
   rw [toTensorObj_def, toTensorObj_def, toSheafify_naturality_assoc, Category.assoc]
   exact congrArg (toSheafify J _ ≫ ·.hom) h
+
+/-- Whiskering a morphism of sheaves on the left is determined on sections by whiskering there. -/
+@[reassoc]
+lemma toTensorObj_comp_whiskerLeft_hom (F : Sheaf J A) {G G' : Sheaf J A} (g : G ⟶ G') :
+    toTensorObj F G ≫ (F ◁ g).hom = (F.obj ◁ g.hom) ≫ toTensorObj F G' := by
+  simpa using (toTensorObj_naturality (𝟙 F) g).symm
+
+/-- Whiskering a morphism of sheaves on the right is determined on sections by whiskering
+there. -/
+@[reassoc]
+lemma toTensorObj_comp_whiskerRight_hom {F F' : Sheaf J A} (f : F ⟶ F') (G : Sheaf J A) :
+    toTensorObj F G ≫ (f ▷ G).hom = (f.hom ▷ G.obj) ≫ toTensorObj F' G := by
+  simpa using (toTensorObj_naturality f (𝟙 G)).symm
 
 variable (J A) in
 /-- The canonical map from the unit `𝟙_ (Cᵒᵖ ⥤ A)` of presheaves, the constant presheaf `𝟙_ A`, to

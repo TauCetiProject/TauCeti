@@ -5,15 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Distribution.TestFunction
+public import Mathlib.Topology.Algebra.ContinuousAffineMap
 public import TauCeti.Analysis.Distribution.TestFunction.Basic
 import TauCeti.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Calculus.IteratedFDeriv.FDerivApply
 import TauCeti.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Complex.RealDeriv
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import Mathlib.Analysis.Calculus.Gradient.Basic
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import TauCeti.Topology.Instances.RealVectorSpace
 import TauCeti.Analysis.Calculus.ContDiff.Indicator
@@ -53,6 +58,9 @@ indices; the statements about `lineDerivCLM`, the classical derivatives and the 
   `∂_{v} φ` are bounded by `‖v‖` times a bound on those of order at most `r + 1` of `φ`.
 * `TestFunction.lineDerivOp_one_apply_eq_deriv`: on the real line, `∂_{1} φ` is the derivative
   of `φ`.
+* `TestFunction.intervalIntegral_lineDerivOp_one_eq_sub`,
+  `TestFunction.intervalIntegral_eq_sub_of_ae_eq_lineDerivOp_one`: the fundamental theorem of
+  calculus for a test function on the real line, `∫ s in a..b, ∂_{1} φ s = φ b - φ a`.
 * `TestFunction.coe_iterate_lineDerivOp_one`: repeated derivatives on the real line agree with
   the iterates of the ordinary derivative.
 * `TestFunction.im_lineDerivOp_ofReal_apply_ofReal`: in the plane, a derivative along a real
@@ -71,11 +79,19 @@ indices; the statements about `lineDerivCLM`, the classical derivatives and the 
   derivatives of test functions commute.
 * `TestFunction.lineDeriv_lineDerivOp_eq_fderiv_fderiv`: the classical directional derivative of
   `∂_{v} φ` in the direction `w` is `D²φ(x) v w`.
+* `TestFunction.lineDerivOp_left_add_lineDerivOp_left_add`: expands `∂_{v + w} (∂_{v + w} φ)`.
+* `TestFunction.integral_lineDerivOp_left_add_lineDerivOp_left_add_smul`: the same expansion for
+  the second distributional derivative of a locally integrable function.
+* `TestFunction.norm_lineDerivOp_lineDerivOp_le_of_eq_comp`: a bound for the second derivatives of a
+  test function that is the composite of a function with a continuous affine map.
 * `TestFunction.lineDerivOp_laplacianCLM`: the Laplacian of test functions commutes with
   directional derivatives.
 * `TestFunction.lineDeriv_fun_smul_of_differentiableOn`: the product of a `C^n` test function on
   `Ω`, `1 ≤ n`, with a function differentiable on `Ω`, valued in a normed ring that is a real
   normed space and acts continuously, obeys the product rule.
+* `TestFunction.lineDerivOp_smulLeftCLM_apply`: the product rule for the multiplication
+  `TestFunction.smulLeftCLM` of a test function by a smooth function, and
+  `TestFunction.lineDerivOp_smulLeftCLM`: the same rule as an equality of test functions.
 * `TestFunction.sum_lineDerivCLM_lineDerivCLM_apply`: summing the second directional derivatives
   of a `C^n` test function along an orthonormal basis, taken through `C^k` and `C^l` test
   functions with `k + 1 ≤ n` and `l + 1 ≤ k`, evaluates pointwise to its classical Laplacian.
@@ -83,6 +99,9 @@ indices; the statements about `lineDerivCLM`, the classical derivatives and the 
   classical Laplacian.
 * `TestFunction.integrable_laplacian_smul`: `x ↦ Δφ(x) • u x` is integrable for a `C^n` test
   function `φ` on `Ω` with `2 ≤ n` when `u` is locally integrable on `Ω`.
+* `TestFunction.norm_integral_laplacian_smul_le_mul_setIntegral_norm`: the pairing
+  `∫ Δψ • u` of a `C^n` test function `ψ` with a locally integrable `u` has norm at most
+  `sup |Δψ| ∫_{tsupport ψ} ‖u‖`.
 * `TestFunction.lineDerivCLM_apply_eq_inner`: `∂_{v} φ x = ⟪v, ∇φ x⟫` for a scalar `C^n` test
   function `φ`, with the derivative taken as a `C^k` test function, `k + 1 ≤ n`.
 * `TauCeti.exists_testFunction_mul`: for a `C^n` test function `φ` on `U`, `1 ≤ n`, and `ζ` that
@@ -163,6 +182,22 @@ derivative. -/
 theorem lineDerivOp_one_apply_eq_deriv {Ω : Opens ℝ} (φ : 𝓓(Ω, F)) (x : ℝ) :
     ∂_{(1 : ℝ)} φ x = deriv φ x := by
   rw [lineDerivOp_apply_eq_fderiv, fderiv_apply_one_eq_deriv]
+
+/-- **The fundamental theorem of calculus for a test function on the real line.** -/
+theorem intervalIntegral_lineDerivOp_one_eq_sub [CompleteSpace F] {Ω : Opens ℝ} (φ : 𝓓(Ω, F))
+    (a b : ℝ) : ∫ s in a..b, ∂_{(1 : ℝ)} φ s = φ b - φ a :=
+  intervalIntegral.integral_eq_sub_of_hasDerivAt (fun s _ ↦ by
+    rw [lineDerivOp_one_apply_eq_deriv]
+    exact (φ.contDiff.differentiable (by simp) s).hasDerivAt)
+    ((∂_{(1 : ℝ)} φ : 𝓓(Ω, F)).continuous.intervalIntegrable a b)
+
+/-- **The fundamental theorem of calculus for a test function on the real line**, for a function
+almost everywhere equal to the derivative `∂_{1} φ`. -/
+theorem intervalIntegral_eq_sub_of_ae_eq_lineDerivOp_one [CompleteSpace F] {Ω : Opens ℝ}
+    {g : ℝ → F} {φ : 𝓓(Ω, F)} (h : g =ᵐ[MeasureTheory.volume] ⇑(∂_{(1 : ℝ)} φ : 𝓓(Ω, F)))
+    (a b : ℝ) : ∫ s in a..b, g s = φ b - φ a := by
+  rw [intervalIntegral.integral_congr_ae (h.mono fun s hs _ ↦ hs)]
+  exact intervalIntegral_lineDerivOp_one_eq_sub φ a b
 
 /-- Iterating the directional derivative in direction `1` on a real-line test function
 agrees with iterating its ordinary derivative. -/
@@ -302,6 +337,45 @@ theorem lineDeriv_lineDerivOp_eq_fderiv_fderiv (φ : 𝓓(Ω, F)) (v w x : E) :
   rw [lineDeriv_lineDerivOp_comm, ← lineDerivOp_apply, lineDerivOp_eq_lineDerivCLM ℝ,
     lineDerivOp_eq_lineDerivCLM ℝ, lineDerivCLM_lineDerivCLM_apply φ le_top le_top]
 
+/-- Expanding the second derivative of a test function in the direction `v + w`. -/
+theorem lineDerivOp_left_add_lineDerivOp_left_add (φ : 𝓓(Ω, F)) (v w : E) :
+    ∂_{v + w} (∂_{v + w} φ) = ∂_{v} (∂_{v} φ) + (2 : ℝ) • ∂_{v} (∂_{w} φ) + ∂_{w} (∂_{w} φ) := by
+  simp only [lineDerivOp_add, lineDerivOp_left_add, φ.lineDerivOp_comm w v, two_smul]
+  abel
+
+open MeasureTheory in
+/-- Expanding the second distributional derivative of a locally integrable function in the direction
+`v + w`. -/
+theorem integral_lineDerivOp_left_add_lineDerivOp_left_add_smul [MeasurableSpace E]
+    [OpensMeasurableSpace E] {μ : Measure E} (φ : 𝓓(Ω, ℝ)) {u : E → F}
+    (hu : LocallyIntegrableOn u Ω μ) (v w : E) :
+    ∫ x, ∂_{v + w} (∂_{v + w} φ) x • u x ∂μ = ∫ x, ∂_{v} (∂_{v} φ) x • u x ∂μ +
+      (2 : ℝ) • ∫ x, ∂_{v} (∂_{w} φ) x • u x ∂μ + ∫ x, ∂_{w} (∂_{w} φ) x • u x ∂μ := by
+  have hint (χ : 𝓓(Ω, ℝ)) : Integrable (fun x => χ x • u x) μ := χ.integrable_smul hu
+  simp only [lineDerivOp_left_add_lineDerivOp_left_add, _root_.add_apply, _root_.smul_apply,
+    add_smul, smul_assoc]
+  have h2 := (hint (∂_{v} (∂_{w} φ))).fun_smul (2 : ℝ)
+  rw [integral_add ((hint _).fun_add h2) (hint _), integral_add (hint _) h2, integral_smul]
+
+/-- If a test function is the composite of `χ` with a continuous affine map `g`, `χ` is `C^2` at
+`g x`, and the second derivative of `χ` at `g x` is bounded by `D`, then
+`‖∂_v ∂_w φ x‖ ≤ D * ‖g.contLinear v‖ * ‖g.contLinear w‖`. -/
+theorem norm_lineDerivOp_lineDerivOp_le_of_eq_comp {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] (φ : 𝓓(Ω, F)) {χ : G → F} {g : E →ᴬ[ℝ] G} (hφ : ⇑φ = χ ∘ g) {x : E}
+    (hχ : ContDiffAt ℝ 2 χ (g x)) {D : ℝ} (hD : ‖iteratedFDeriv ℝ 2 χ (g x)‖ ≤ D) (v w : E) :
+    ‖∂_{v} (∂_{w} φ) x‖ ≤ D * ‖g.contLinear v‖ * ‖g.contLinear w‖ := by
+  have h2 : fderiv ℝ (fderiv ℝ φ) x v w = iteratedFDeriv ℝ 2 φ x ![v, w] := by
+    simp [iteratedFDeriv_two_apply]
+  have h : ∂_{v} (∂_{w} φ) x = iteratedFDeriv ℝ 2 χ (g x) fun i => g.contLinear (![v, w] i) := by
+    rw [lineDerivOp_comm, lineDerivOp_apply, lineDeriv_lineDerivOp_eq_fderiv_fderiv,
+      h2, hφ, g.iteratedFDeriv_comp_right hχ le_rfl,
+      ContinuousMultilinearMap.compContinuousLinearMap_apply]
+  rw [h]
+  refine ((iteratedFDeriv ℝ 2 χ (g x)).le_opNorm _).trans ?_
+  rw [Fin.prod_univ_two, ← mul_assoc]
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
+  gcongr
+
 /-! ### Multiplication by a function differentiable on `Ω` -/
 
 /-- **The product rule for a `C^n` test function, `1 ≤ n`, times a function differentiable on
@@ -328,6 +402,28 @@ theorem lineDeriv_fun_smul_of_differentiableOn {R : Type*} [NormedRing R] [Norme
     have hx' : x ∉ tsupport fun y => g y • φ y := fun h ↦ hx (tsupport_smul_subset_right g φ h)
     rw [TauCeti.lineDeriv_of_notMem_tsupport hx', TauCeti.lineDeriv_of_notMem_tsupport hx,
       image_eq_zero_of_notMem_tsupport hx, smul_zero, smul_zero, add_zero]
+
+/-- **The product rule for `TestFunction.smulLeftCLM`**: for a smooth `g`, the directional
+derivative of the test function `g φ` is `∂_v (g φ) = g ∂_v φ + (∂_v g) φ`. -/
+theorem lineDerivOp_smulLeftCLM_apply {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAlgebra ℝ 𝕜] [NormedSpace 𝕜 F] {g : E → 𝕜} (hg : ContDiff ℝ ∞ g)
+    (φ : 𝓓(Ω, F)) (v x : E) :
+    ∂_{v} (smulLeftCLM Ω F ⊤ g φ) x = g x • ∂_{v} φ x + fderiv ℝ g x v • φ x := by
+  rw [lineDerivOp_apply, smulLeftCLM_apply hg, lineDerivOp_apply,
+    lineDeriv_fun_smul_of_differentiableOn (hg.differentiable (by simp)).differentiableOn φ le_top]
+
+/-- **The product rule for `TestFunction.smulLeftCLM`**, as an equality of test functions: for a
+smooth `g`, `∂_v (g φ) = g ∂_v φ + (∂_v g) φ`. -/
+theorem lineDerivOp_smulLeftCLM {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAlgebra ℝ 𝕜] [NormedSpace 𝕜 F] {g : E → 𝕜} (hg : ContDiff ℝ ∞ g)
+    (φ : 𝓓(Ω, F)) (v : E) :
+    ∂_{v} (smulLeftCLM Ω F ⊤ g φ) =
+      smulLeftCLM Ω F ⊤ g (∂_{v} φ) + smulLeftCLM Ω F ⊤ (fun x ↦ fderiv ℝ g x v) φ := by
+  have hdg : ContDiff ℝ ∞ fun x ↦ fderiv ℝ g x v :=
+    (hg.fderiv_right (m := ∞) (by simp)).clm_apply contDiff_const
+  ext x
+  rw [lineDerivOp_smulLeftCLM_apply hg, add_apply, smulLeftCLM_apply_apply (n := ⊤) hg,
+    smulLeftCLM_apply_apply (n := ⊤) hdg]
 
 end TestFunction
 
@@ -378,6 +474,25 @@ theorem integrable_laplacian_smul [MeasurableSpace E] [OpensMeasurableSpace E] {
       (one_add_one_eq_two.trans_le hn) (zero_add 1).le b] using
     (∑ i, (lineDerivCLM ℝ (b i) (lineDerivCLM ℝ (b i) φ : 𝓓^{1}(Ω, ℝ)) :
       𝓓^{0}(Ω, ℝ))).integrable_smul hu
+
+open MeasureTheory InnerProductSpace Laplacian in
+/-- The pairing of a function `u` locally integrable on `Ω` with the Laplacian of a `C^n` test
+function `ψ` on `Ω` has norm at most a bound `C` for `|Δψ|` times the integral of `‖u‖` over the
+support of `ψ`. -/
+theorem norm_integral_laplacian_smul_le_mul_setIntegral_norm [MeasurableSpace E]
+    [OpensMeasurableSpace E] {μ : Measure E} {n : ℕ∞} (ψ : 𝓓^{n}(Ω, ℝ)) {u : E → F}
+    (hu : LocallyIntegrableOn u Ω μ) {C : ℝ} (hC : ∀ x, |Δ (ψ : E → ℝ) x| ≤ C) :
+    ‖∫ x, Δ (ψ : E → ℝ) x • u x ∂μ‖ ≤ C * ∫ x in tsupport (ψ : E → ℝ), ‖u x‖ ∂μ := by
+  have hK : IsCompact (tsupport (ψ : E → ℝ)) := ψ.hasCompactSupport.isCompact
+  have hCu : IntegrableOn (fun x ↦ C * ‖u x‖) (tsupport (ψ : E → ℝ)) μ :=
+    (hu.integrableOn_compact_subset ψ.tsupport_subset hK).norm.const_mul C
+  rw [← integral_const_mul, ← integral_indicator hK.measurableSet]
+  refine norm_integral_le_of_norm_le (hCu.integrable_indicator hK.measurableSet)
+    (.of_forall fun x ↦ ?_)
+  by_cases hx : x ∈ tsupport (ψ : E → ℝ)
+  · rw [Set.indicator_of_mem hx, norm_smul, Real.norm_eq_abs]
+    exact mul_le_mul_of_nonneg_right (hC x) (norm_nonneg _)
+  · rw [Set.indicator_of_notMem hx, TauCeti.laplacian_of_notMem_tsupport hx, zero_smul, norm_zero]
 
 end TestFunction
 

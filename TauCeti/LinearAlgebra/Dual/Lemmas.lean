@@ -13,8 +13,10 @@ import Mathlib.Algebra.Module.Submodule.Union
 import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Order.Interval.Set.Infinite
+import TauCeti.Algebra.Module.Submodule.FilteredIntersection
 import TauCeti.LinearAlgebra.LinearIndependent.Extend
 import TauCeti.LinearAlgebra.LinearMap.Comp
+import TauCeti.LinearAlgebra.LinearMap.Ker
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -52,6 +54,8 @@ space contains such a family, which gives coordinates on the space.
   finite.
 * `Module.Dual.apply_eq_mul_apply_of_nonneg`: over an ordered ring, if `f x = 1`, a functional `g`
   nonnegative on the half-space `{v | 0 ≤ f v}` is the multiple `g x • f` of `f`.
+* `Module.Dual.exists_nonpos_smul_eq_of_max_nonneg`: over a linearly ordered field, if `φ ≠ 0` and
+  `0 ≤ max (φ y) (ψ y)` for every `y`, then `ψ = c • φ` for some `c ≤ 0`.
 * `Module.Dual.finrank_ker_inf_add_one`: if `f` does not vanish on a finite-dimensional subspace
   `U`, then `ker f ⊓ U` has codimension one in `U`. This is the relative form of Mathlib's
   `Module.Dual.finrank_ker_add_one_of_ne_zero`.
@@ -69,6 +73,8 @@ space contains such a family, which gives coordinates on the space.
   `span K {p} ⊔ (ker φ₁ ⊓ ker φ₂) ≠ ⊤`.
 * `TauCeti.exists_forall_pos_and_forall_notMem`: find a point preserving finitely many strict
   linear inequalities while avoiding finitely many proper submodules.
+* `Module.Dual.exists_mem_span_eqOn`: the span of a separating family contains a form agreeing
+  with any prescribed functional on a given finite-dimensional subspace.
 * `Module.Dual.span_range_comp_eq_top_of_injective`: pulling a spanning family of forms back along
   an injective linear map still spans the dual.
 * `Submodule.exists_dual_ker_eq_of_finrank_quotient_eq_one`: every codimension-one subspace
@@ -82,6 +88,8 @@ space contains such a family, which gives coordinates on the space.
 * `Module.Finite.of_finite_end`: a vector space is finite-dimensional once its endomorphism
   algebra is, and `Module.Finite.of_surjective_end`: in particular once a finite-dimensional space
   maps linearly onto its endomorphism algebra.
+* `Module.Dual.finite_of_iInf_ker_eq_bot`: over a ring with the strong rank condition, finitely
+  many functionals on `R^κ` with no common zero but `0` force `κ` to be finite.
 * `LinearMap.finrank_range_flip`: a pairing `B : V₁ →ₗ[K] V₂ →ₗ[K] K` with `V₂` reflexive and
   its transpose `B.flip` have the same rank.
 * `LinearIndependent.exists_dual_forall_apply_eq_ite`: a linearly independent family of vectors
@@ -104,6 +112,9 @@ space contains such a family, which gives coordinates on the space.
   ordered division ring, any two linear functionals are both nonpositive at some nonzero vector.
 * `Module.Dual.exists_bijective_pi_of_iInf_ker_eq_bot`: on a finite-dimensional space, a family
   of functionals with no common zero but `0` contains `finrank K V` members that form coordinates.
+* `Module.Dual.exists_finset_forall_eq_of_separating_ker`: if a family of functionals separates
+  the finite-dimensional kernel of a linear map `P`, then finitely many of them separate all
+  vectors together with `P`, over a division ring and with no cardinality assumption on the family.
 * `Module.Dual.exists_eq_sum_smul_of_iInf_ker_le_ker`: on a finite-dimensional space, a functional
   vanishing on the common kernel of a family of functionals is a finite combination of its members.
 * `Matrix.of_apply_eq_mul_transpose_toMatrix'_pi` and `Matrix.det_of_apply_eq_det_mul_det_pi`:
@@ -290,6 +301,30 @@ theorem span_sub_div_smul_eq_ker (f : Dual K V) {ι : Type*} [Fintype ι]
     rw [finrank_span_eq_card hli, Fintype.card_subtype_compl, Fintype.card_subtype_eq, hcard]
     exact Nat.sub_eq_of_eq_add hker.symm
 
+/-- **A finite separating subfamily.** If a linear map `P` has finite-dimensional kernel and a
+family `L` of functionals separates that kernel, then finitely many members of `L` already
+separate all of `V` together with `P`: there is a finite `s` such that two vectors with the same
+image under `P` and the same values under every `L i`, `i ∈ s`, are equal. The ambient space need
+not be finite-dimensional, the target of `P` is only an additive monoid, and no cardinality
+assumption is made on the index type. -/
+theorem exists_finset_forall_eq_of_separating_ker {ι U : Type*} [AddCommMonoid U] [Module K U]
+    (P : V →ₗ[K] U) [FiniteDimensional K (LinearMap.ker P)] (L : ι → Dual K V)
+    (hsep : ∀ x : V, P x = 0 → (∀ i, L i x = 0) → x = 0) :
+    ∃ s : Finset ι, ∀ F G : V, P F = P G → (∀ i ∈ s, L i F = L i G) → F = G := by
+  classical
+  let S (s : Finset ι) : Submodule K V := ⨅ i ∈ s, LinearMap.ker (L i)
+  have hS : Antitone S := fun _ _ hst ↦ biInf_mono fun _ hi ↦ hst hi
+  have hbot : LinearMap.ker P ⊓ ⨅ s, S s = ⊥ := by
+    refine eq_bot_iff.mpr fun x hx ↦ (Submodule.mem_bot K).mpr ?_
+    simp only [S, Submodule.mem_inf, Submodule.mem_iInf, LinearMap.mem_ker] at hx
+    exact hsep x hx.1 fun i ↦ hx.2 {i} i (Finset.mem_singleton_self i)
+  obtain ⟨s, hs⟩ := Submodule.exists_forall_inf_eq_inf_iInf_of_antitone (LinearMap.ker P) S hS
+  refine ⟨s, fun F G hP hL ↦ sub_eq_zero.mp ((Submodule.mem_bot K).mp ?_)⟩
+  rw [← hbot, ← hs s le_rfl]
+  refine Submodule.mem_inf.mpr ⟨(LinearMap.sub_mem_ker_iff_eq P).mpr hP, ?_⟩
+  simp only [S, Submodule.mem_iInf, LinearMap.mem_ker, map_sub]
+  exact fun i hi ↦ sub_eq_zero.mpr (hL i hi)
+
 end DivisionRing
 
 section Field
@@ -362,6 +397,24 @@ theorem span_sup_inf_ker_ne_top {φ₁ φ₂ : Dual K V} {p : V}
   rw [htop, top_le_iff] at hle
   exact hψ0 (LinearMap.ker_eq_top.mp hle)
 
+/-- If a set of functionals separates points, linear combinations of them realize
+any prescribed functional on a finite-dimensional subspace. -/
+theorem exists_mem_span_eqOn (f : Dual K V) {S : Set (Dual K V)}
+    (hS : ∀ v ≠ 0, ∃ f ∈ S, f v ≠ 0)
+    (P : Submodule K V) [FiniteDimensional K P] :
+    ∃ g ∈ Submodule.span K S, Set.EqOn g f P := by
+  have htop : Submodule.span K (P.dualRestrict '' S) = ⊤ := by
+    apply Submodule.span_eq_top_of_ne_zero
+    intro v hv
+    obtain ⟨g, hg, hgv⟩ := hS v (fun h ↦ hv (Subtype.ext h))
+    exact ⟨_, ⟨g, hg, rfl⟩, hgv⟩
+  rw [← Submodule.map_span] at htop
+  have hf : P.dualRestrict f ∈ (Submodule.span K S).map P.dualRestrict := by
+    rw [htop]
+    exact Submodule.mem_top
+  obtain ⟨g, hg, he⟩ := Submodule.mem_map.mp hf
+  exact ⟨g, hg, fun {v} hv ↦ LinearMap.congr_fun he ⟨v, hv⟩⟩
+
 /-- Pulling a spanning family of forms back along an injective linear map still spans the dual. -/
 theorem span_range_comp_eq_top_of_injective {W : Type*} [AddCommGroup W] [Module K W]
     {L : ι → Dual K V} (hL : Submodule.span K (Set.range L) = ⊤) {f : W →ₗ[K] V}
@@ -385,7 +438,46 @@ theorem mul_apply_eq_mul_apply_of_ker_le_ker {f g : Dual K V}
   simp only [LinearMap.smul_apply, smul_eq_mul]
   ring
 
+/-- Two forms with nested kernels that are both positive on one vector have the same
+positive half-space. -/
+theorem pos_iff_of_ker_le_ker [LinearOrder K] [IsStrictOrderedRing K]
+    {f g : Dual K V} {r : V} (v : V) (hf : 0 < f r) (hg : 0 < g r)
+    (h : f.ker ≤ g.ker) : 0 < f v ↔ 0 < g v := by
+  rw [← mul_pos_iff_of_pos_left hg,
+    ← mul_apply_eq_mul_apply_of_ker_le_ker h r v, mul_pos_iff_of_pos_left hf]
+
 end Field
+
+/-- Over a linearly ordered field, if `φ ≠ 0` and `0 ≤ max (φ y) (ψ y)` for every vector `y`,
+then `ψ = c • φ` for some scalar `c ≤ 0`. -/
+theorem exists_nonpos_smul_eq_of_max_nonneg {K V : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] [AddCommGroup V] [Module K V] {φ ψ : Dual K V}
+    (hφ : φ ≠ 0) (h : ∀ y, 0 ≤ max (φ y) (ψ y)) : ∃ c ≤ (0 : K), ψ = c • φ := by
+  obtain ⟨u, hu⟩ : ∃ u : V, φ u ≠ 0 := by
+    by_contra! h0
+    exact hφ (LinearMap.ext h0)
+  obtain ⟨u₀, hu₀⟩ : ∃ u₀ : V, φ u₀ < 0 :=
+    (lt_or_gt_of_ne hu).elim (⟨u, ·⟩) fun hpos ↦ ⟨-u, by simpa using hpos⟩
+  -- Every vector in `ker φ` lies in `ker ψ`, otherwise `u₀ + t • y` makes both functionals
+  -- negative.
+  have hker : LinearMap.ker φ ≤ LinearMap.ker ψ := by
+    intro y huy
+    rw [LinearMap.mem_ker] at huy ⊢
+    by_contra hvy
+    let t : K := -(ψ u₀ + 1) / ψ y
+    have h1 : φ (u₀ + t • y) < 0 := by simp [huy, hu₀]
+    have h2 : ψ (u₀ + t • y) < 0 := by
+      simp only [map_add, map_smul, smul_eq_mul, t, div_mul_cancel₀ _ hvy]
+      have : ψ u₀ + -(ψ u₀ + 1) = -1 := by ring
+      rw [this]
+      exact neg_lt_zero.mpr zero_lt_one
+    exact not_lt_of_ge (h (u₀ + t • y)) (max_lt h1 h2)
+  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp (mem_span_singleton_of_ker_le_ker hker)
+  refine ⟨c, ?_, hc.symm⟩
+  have hψu₀ : 0 ≤ c * φ u₀ := by
+    have h0 := (le_max_iff.mp (h u₀)).resolve_left (not_le.mpr hu₀)
+    simpa [← hc] using h0
+  exact nonpos_of_mul_nonneg_left hψu₀ hu₀
 
 /-- The coordinate forms span the dual of `R^ι`. -/
 theorem span_range_proj {R ι : Type*} [CommSemiring R] [Finite ι] :
@@ -545,6 +637,14 @@ theorem of_surjective_end {K E S F : Type*} [Field K] [AddCommMonoid E] [Module 
 
 end Module.Finite
 
+/-- Over a ring with the strong rank condition, finitely many functionals on `R^κ` with no common
+zero but `0` force `κ` to be finite: they embed `R^κ` into `R^ι`. -/
+theorem Module.Dual.finite_of_iInf_ker_eq_bot {R ι κ : Type*} [Ring R] [StrongRankCondition R]
+    [Finite ι] (L : ι → Dual R (κ → R)) (h : ⨅ i, LinearMap.ker (L i) = ⊥) : Finite κ := by
+  classical
+  exact ((Pi.linearIndependent_single_one κ R).map' (LinearMap.pi L)
+    (by rw [LinearMap.ker_pi, h])).finite
+
 namespace LinearMap
 
 variable {K V₁ V₂ : Type*} [Field K] [AddCommGroup V₁] [Module K V₁] [AddCommGroup V₂]
@@ -577,13 +677,8 @@ coordinate on the span of the family. -/
 theorem exists_dual_forall_apply_eq_ite {v : ι → V} (hv : LinearIndependent K v) :
     ∃ f : ι → Dual K V, ∀ i j, f i (v j) = if i = j then 1 else 0 := by
   choose f hf using fun i ↦
-    LinearMap.exists_extend ((FunLike.evalLinearMap K (ι →₀ K) i).comp hv.repr)
-  refine ⟨f, fun i j ↦ ?_⟩
-  have hj : v j ∈ Submodule.span K (Set.range v) := Submodule.subset_span ⟨j, rfl⟩
-  have := LinearMap.congr_fun (hf i) ⟨v j, hj⟩
-  rw [LinearMap.comp_apply, Submodule.subtype_apply] at this
-  rw [this, LinearMap.comp_apply, hv.repr_eq_single j _ rfl,
-    FunLike.evalLinearMap_apply, Finsupp.single_apply]
+    hv.exists_linearMap_forall_apply_eq (fun j ↦ if i = j then (1 : K) else 0)
+  exact ⟨f, hf⟩
 
 /-- On a finite-dimensional space, a linearly independent family of functionals has a
 **biorthogonal family of vectors**: `f i (v j)` is `1` for `i = j` and `0` otherwise. -/

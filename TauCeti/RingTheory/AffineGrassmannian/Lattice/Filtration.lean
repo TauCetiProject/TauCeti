@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-public import TauCeti.Algebra.Module.ProjectiveLattice
 public import TauCeti.LinearAlgebra.Pi
 import TauCeti.Algebra.Algebra.IsUnit
 
@@ -39,15 +38,15 @@ base change along any ring map `B → B'` for which `B'` also embeds in its coef
 
 * `TauCeti.pow_smul_mem_diagonalLattice_iff`: `ξ ^ m v ∈ μ(ξ) Bⁿ` exactly when `v` lies in the
   lattice of the cocharacter `μ - m`.
-* `TauCeti.diagonalLattice_eq_toSubmodule_map`: when `B` embeds in `K`, the lattice of a
-  cocharacter is the image of the standard lattice under a diagonal unit, so it is finite
-  projective and spans `Kⁿ`; the standard lattice is that of the zero cocharacter
-  (`TauCeti.toSubmodule_standard_eq_diagonalLattice_zero`).
+* `TauCeti.fg_diagonalLattice`, `TauCeti.span_diagonalLattice`: the lattice of a cocharacter is
+  finitely generated and spans `Kⁿ`.
 * `Submodule.monotone_latticeFiltration`: `Fil^m Λ ⊆ Fil^{m'} Λ` for `m ≤ m'`.
 * `Submodule.latticeFiltration_map_mulVecLin`: `Fil^m (g Λ) = (g mod ξ) Fil^m Λ` for
   `g ∈ GLₙ(B)`.
 * `Submodule.latticeFiltration_diagonalLattice`: `Fil^m (μ(ξ) Bⁿ)` consists of the vectors
   vanishing at every `i` with `m < k_i`.
+* `Submodule.latticeFiltration_eq_bot`, `Submodule.latticeFiltration_eq_top`: if
+  `ξ^b Bⁿ ⊆ Λ ⊆ ξ^a Bⁿ`, then `Fil^m Λ` is zero for `m < a` and everything for `b ≤ m`.
 * `Submodule.latticeFiltration_map_diagonalLattice_eq`: `Fil^m (g μ(ξ) Bⁿ)` is the image under
   `g mod ξ` of the coordinate subspace spanned by the `e_i` with `k_i ≤ m`.
 * `Submodule.finrank_latticeFiltration_map_diagonalLattice`: `Fil^m (g μ(ξ) Bⁿ)` has rank
@@ -231,40 +230,6 @@ theorem span_diagonalLattice [Finite n] (k : n → ℤ) (hξ : IsUnit (algebraMa
     Units.smul_def, smul_eq_mul, mul_one]
   exact Submodule.subset_span hmem
 
-section Diagonal
-
-variable [FaithfulSMul B K] [Finite n]
-
-/-- The lattice `μ(ξ) Bⁿ` of a cocharacter `μ = (k_i)` is the image of the standard lattice under
-the diagonal automorphism `μ(ξ)`, which multiplies the `i`-th coordinate by the unit `ξ ^ k_i`. -/
-theorem diagonalLattice_eq_toSubmodule_map (k : n → ℤ) (hξ : IsUnit (algebraMap B K ξ)) :
-    diagonalLattice k hξ =
-      ((ProjectiveLattice.standard B K n).map
-        (LinearEquiv.piCongrRight fun i ↦ LinearEquiv.smulOfUnit (hξ.unit ^ k i))).toSubmodule := by
-  ext v
-  rw [ProjectiveLattice.mem_toSubmodule, ProjectiveLattice.mem_map,
-    ProjectiveLattice.mem_standard, mem_diagonalLattice]
-  refine forall_congr' fun i ↦ ⟨fun ⟨b, hb⟩ ↦ ⟨b, ?_⟩, fun ⟨b, hb⟩ ↦ ⟨b, ?_⟩⟩
-  · simp [LinearEquiv.smulOfUnit, Units.smul_def, hb]
-  · exact (Units.inv_mul_eq_iff_eq_mul _).mp
-      (by simpa [LinearEquiv.smulOfUnit, Units.smul_def] using hb.symm)
-
-/-- The lattice of a cocharacter is projective, as the image of the standard lattice. -/
-instance (k : n → ℤ) (hξ : IsUnit (algebraMap B K ξ)) :
-    Module.Projective B (diagonalLattice k hξ) :=
-  .of_equiv (LinearEquiv.ofEq _ _ (diagonalLattice_eq_toSubmodule_map k hξ).symm)
-
-variable (n) in
-/-- The standard lattice is the lattice of the zero cocharacter. -/
-theorem toSubmodule_standard_eq_diagonalLattice_zero (hξ : IsUnit (algebraMap B K ξ)) :
-    (ProjectiveLattice.standard B K n).toSubmodule = diagonalLattice (fun _ : n ↦ (0 : ℤ)) hξ := by
-  ext v
-  simp only [ProjectiveLattice.mem_toSubmodule, ProjectiveLattice.mem_standard, Set.mem_range,
-    mem_diagonalLattice, zpow_zero, Units.val_one, one_mul]
-  exact forall_congr' fun i ↦ ⟨fun ⟨b, hb⟩ ↦ ⟨b, hb.symm⟩, fun ⟨b, hb⟩ ↦ ⟨b, hb.symm⟩⟩
-
-end Diagonal
-
 end TauCeti
 
 namespace Submodule
@@ -307,6 +272,23 @@ theorem latticeFiltration_diagonalLattice (hinj : Function.Injective (algebraMap
       split_ifs with h
       · simp [hy i h]
       · exact hx i
+
+/-- If `B → K` is injective and `Λ ⊆ ξ^a Bⁿ`, then `Fil^m Λ = 0` for `m < a`. -/
+theorem latticeFiltration_eq_bot (hinj : Function.Injective (algebraMap B K))
+    {Λ : Submodule B (n → K)} {hξ : IsUnit (algebraMap B K ξ)} {a m : ℤ}
+    (h : Λ ≤ diagonalLattice (fun _ ↦ a) hξ) (hm : m < a) : Λ.latticeFiltration hξ m = ⊥ := by
+  refine eq_bot_iff.2 ((latticeFiltration_mono h hξ m).trans ?_)
+  rw [latticeFiltration_diagonalLattice hinj]
+  exact fun y hy ↦ (mem_bot _).2 (funext fun i ↦ hy i hm)
+
+/-- If `ξ^a Bⁿ ⊆ Λ`, then `Fil^m Λ = (B ⧸ ξ)ⁿ` for `a ≤ m`. -/
+theorem latticeFiltration_eq_top {Λ : Submodule B (n → K)} {hξ : IsUnit (algebraMap B K ξ)}
+    {a m : ℤ} (h : diagonalLattice (fun _ ↦ a) hξ ≤ Λ) (hm : a ≤ m) :
+    Λ.latticeFiltration hξ m = ⊤ := by
+  refine eq_top_iff.2 fun y _ ↦ ?_
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective.comp_left y
+  refine ⟨x, h (mem_diagonalLattice.2 fun i ↦ ⟨ξ ^ (m - a).toNat * x i, ?_⟩), rfl⟩
+  simp [Units.smul_def, hξ.val_unit_zpow_eq_mul_algebraMap_pow_of_le hm, mul_assoc]
 
 variable [Fintype n] [DecidableEq n]
 

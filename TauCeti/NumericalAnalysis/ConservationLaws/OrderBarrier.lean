@@ -5,14 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import TauCeti.NumericalAnalysis.ConservationLaws.ConservativeScheme
+public import TauCeti.NumericalAnalysis.ConservationLaws.LinearScheme
+import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Darboux
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Algebra.BigOperators.Finset.WeightedVariance
 import TauCeti.Analysis.Calculus.FDeriv.Monotone
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 import TauCeti.Topology.Order.IntermediateValue
 
 /-!
@@ -32,8 +36,9 @@ linearization of the scheme is then a translation by an integer number of cells.
 
 **Godunov's barrier.** A semi-discretization `w_j' = (a / h) ∑ₖ γₖ w_{j+k}` of advection with
 `a γₖ ≥ 0` for `k ≠ 0` and `∑ₖ k γₖ = -1` has `|∑ₖ k² γₖ| ≥ 1`, so it is at most first-order
-accurate. A nonnegative stencil with the first three moments of a translation by `ν` cells is that
-translation: `ν` is an integer and the stencil is a unit mass at `ν`.
+accurate. A nonnegative stencil with moments `1`, `ν` and `ν ^ 2` is a unit mass at an integer
+`k` with `k = ν`. This applies in particular to linear schemes preserving monotonicity for data of
+finite total variation with values in a set containing at least two points.
 
 ## Main definitions
 
@@ -50,6 +55,8 @@ translation: `ν` is an integer and the stencil is a unit mass at `ν`.
 * `TauCeti.one_le_abs_sum_sq_mul`: Godunov's barrier for positive semi-discretizations.
 * `TauCeti.exists_int_eq_of_positive_stencil_secondMoment`: Godunov's barrier for nonnegative
   stencils.
+* `TauCeti.exists_int_linearScheme_apply_eq_of_isMonotonicityPreservingOn`: Godunov's theorem
+  for linear schemes, using `TauCeti.exists_int_eq_of_positive_stencil_secondMoment`.
 
 ## References
 
@@ -154,6 +161,22 @@ theorem IsConsistentFlux.hasDerivAt {ι : Type*} [Finite ι] {F : (ι → ℝ) �
   have heq : (F ∘ fun t ↦ fun _ ↦ t) = f := funext (isConsistentFlux_iff.1 hcons)
   rwa [heq] at h
 
+/-- If a numerical flux `F` consistent with `f` is of class `C^n` at the constant state
+`(u, …, u)`, then `f` is of class `C^n` at `u`. -/
+theorem IsConsistentFlux.contDiffAt {𝕜 E G ι : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup G] [NormedSpace 𝕜 G] [Fintype ι]
+    {F : (ι → E) → G} {f : E → G} (hcons : IsConsistentFlux F f) {n : WithTop ℕ∞} {u : E}
+    (hF : ContDiffAt 𝕜 n F fun _ ↦ u) : ContDiffAt 𝕜 n f u := by
+  have heq : (fun v ↦ F fun _ : ι ↦ v) = f := funext (isConsistentFlux_iff.1 hcons)
+  exact heq ▸ hF.comp u (contDiffAt_pi.2 fun _ ↦ contDiffAt_id)
+
+/-- If a numerical flux `F` consistent with `f` is of class `C^n`, then so is `f`. -/
+theorem IsConsistentFlux.contDiff {𝕜 E G ι : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup G] [NormedSpace 𝕜 G] [Fintype ι]
+    {F : (ι → E) → G} {f : E → G} (hcons : IsConsistentFlux F f) {n : WithTop ℕ∞}
+    (hF : ContDiff 𝕜 n F) : ContDiff 𝕜 n f :=
+  contDiff_iff_contDiffAt.2 fun _ ↦ hcons.contDiffAt hF.contDiffAt
+
 /-- At a constant state, the partial derivatives of the scheme map sum to `1`. -/
 theorem sum_fderiv_schemeMap_const {u : ℝ} (hF : DifferentiableAt ℝ F fun _ ↦ u) :
     ∑ i, fderiv ℝ (schemeMap p q F μ) (fun _ ↦ u) (Pi.single i 1) = 1 := by
@@ -168,13 +191,10 @@ theorem sum_offset_mul_fderiv_schemeMap_const (hcons : IsConsistentFlux F f) {u 
     ∑ i : Fin (p + q + 2), ((i : ℝ) - (p + 1)) *
       fderiv ℝ (schemeMap p q F μ) (fun _ ↦ u) (Pi.single i 1) = -(μ * deriv f u) := by
   -- The sum is the derivative applied to the vector of offsets.
-  have h : ∀ i : Fin (p + q + 2), ((i : ℝ) - (p + 1)) *
-      fderiv ℝ (schemeMap p q F μ) (fun _ ↦ u) (Pi.single i 1) =
-        fderiv ℝ (schemeMap p q F μ) (fun _ ↦ u) (Pi.single i ((i : ℝ) - (p + 1))) := fun i ↦ by
-    rw [← smul_eq_mul, ← map_smul, ← Pi.single_smul', smul_eq_mul, mul_one]
-  rw [Finset.sum_congr rfl fun i _ ↦ h i, ← map_sum,
-    Finset.univ_sum_single (fun i : Fin (p + q + 2) ↦ (i : ℝ) - (p + 1)),
-    fderiv_schemeMap_const_apply hF, (hcons.hasDerivAt hF).deriv]
+  have h := (fderiv ℝ (schemeMap p q F μ) fun _ ↦ u).apply_eq_sum_smul_single
+    fun i : Fin (p + q + 2) ↦ (i : ℝ) - (p + 1)
+  simp only [smul_eq_mul] at h
+  rw [← h, fderiv_schemeMap_const_apply hF, (hcons.hasDerivAt hF).deriv]
   simp only [Fin.val_succ, Fin.val_castSucc]
   push_cast
   -- the offsets of the two flux arguments differ by `1` in every slot
@@ -183,6 +203,27 @@ theorem sum_offset_mul_fderiv_schemeMap_const (hcons : IsConsistentFlux F f) {u 
     funext i
     ring
   rw [hone]
+  ring
+
+/-- At a constant state `u` at which the flux `F` is differentiable, the Harten–Hyman–Lax
+coefficient is `β(u) = -μ DF(u, …, u) (2 (i - p) - 1)ᵢ - μ² f'(u)²`. -/
+theorem hhlBeta_eq_fderiv {u : ℝ} (hF : DifferentiableAt ℝ F fun _ ↦ u) :
+    hhlBeta p q F μ f u =
+      -(μ * fderiv ℝ F (fun _ ↦ u) fun i ↦ 2 * ((i : ℝ) - p) - 1) - μ ^ 2 * deriv f u ^ 2 := by
+  -- The sum is the derivative applied to the vector of squared offsets.
+  have h := (fderiv ℝ (schemeMap p q F μ) fun _ ↦ u).apply_eq_sum_smul_single
+    fun i : Fin (p + q + 2) ↦ ((i : ℝ) - (p + 1)) ^ 2
+  simp only [smul_eq_mul] at h
+  rw [hhlBeta_def, ← h, fderiv_schemeMap_const_apply hF]
+  simp only [Fin.val_succ, Fin.val_castSucc]
+  push_cast
+  -- the squared offsets of the two flux arguments differ by `2 (i - p) - 1` in slot `i`
+  have hdiff : (fun i : Fin (p + q + 1) ↦
+      (((i : ℕ) : ℝ) + 1 - (p + 1)) ^ 2 - (((i : ℕ) : ℝ) - (p + 1)) ^ 2) =
+        fun i : Fin (p + q + 1) ↦ 2 * (((i : ℕ) : ℝ) - p) - 1 := by
+    funext i
+    ring
+  rw [hdiff]
   ring
 
 /-- **Harten–Hyman–Lax, the coefficient.** Let `F` be a numerical flux consistent with `f`,
@@ -348,6 +389,24 @@ theorem exists_int_eq_of_positive_stencil_secondMoment (s : Finset ℤ) (c : ℤ
     Int.cast_injective.injOn).1 (by rw [h1']; linarith)
   obtain ⟨hck, hsum⟩ := Finset.eq_one_and_sum_mul_eq_of_sum_eq_one s h0 hk hother fun j ↦ (j : R)
   exact ⟨k, hk, hsum.symm.trans h1', hck, hother⟩
+
+/-- **Godunov's theorem.** Suppose a linear scheme preserves monotonicity for data of finite
+total variation with values in a set containing at least two points. If the moments of orders
+`0`, `1` and `2` are `1`, `ν` and `ν ^ 2`, then `ν` equals an integer `k` and the scheme translates
+the grid by `k` cells. -/
+theorem exists_int_linearScheme_apply_eq_of_isMonotonicityPreservingOn {c : ℤ →₀ ℝ} {I : Set ℝ}
+    (hI : I.Nontrivial) (h : IsMonotonicityPreservingOn (linearScheme c) I) {ν : ℝ}
+    (h0 : (c.sum fun _ a ↦ a) = 1) (h1 : (c.sum fun k a ↦ (k : ℝ) * a) = ν)
+    (h2 : (c.sum fun k a ↦ (k : ℝ) ^ 2 * a) = ν ^ 2) :
+    ∃ k : ℤ, (k : ℝ) = ν ∧ ∀ v j, linearScheme c v j = v (j + k) := by
+  simp only [Finsupp.sum] at h0 h1 h2
+  obtain ⟨k, _, hkν, hck, hne⟩ := exists_int_eq_of_positive_stencil_secondMoment c.support c ν
+    (fun k _ ↦ nonneg_of_isMonotonicityPreservingOn_linearScheme c hI h k) h0 h1 h2
+  have hc : c = Finsupp.single k 1 := by
+    refine Finsupp.eq_single_iff.mpr ⟨fun i hi ↦ Finset.mem_singleton.mpr ?_, hck⟩
+    exact of_not_not fun hik ↦ Finsupp.mem_support_iff.mp hi (hne i hi hik)
+  refine ⟨k, hkν, fun v j ↦ ?_⟩
+  rw [hc, linearScheme_single, one_mul]
 
 end Godunov
 

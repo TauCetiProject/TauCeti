@@ -110,7 +110,7 @@ theorem mapKernelOfMatrix_coefficientComparison_apply
   rw [coefficientComparison_apply, coeff_map]
   refine finsum_mem_congr ?_ fun _ _ => rfl
   ext A
-  simp only [Set.mem_preimage, Set.mem_singleton_iff, AddMonoidHom.neg_apply,
+  simp only [Set.mem_preimage, Set.mem_singleton_iff, neg_apply,
     neg_eq_iff_eq_neg, neg_sub]
 
 variable {μ₁ : (Σ i, P₁ i) → ℤ} {μ₀ : (Σ k, P₀ k) → ℤ}

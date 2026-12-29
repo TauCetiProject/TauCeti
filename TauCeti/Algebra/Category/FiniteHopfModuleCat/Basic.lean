@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.Algebra.Module.Shrink
 public import Mathlib.RingTheory.Finiteness.Small
 public import TauCeti.Algebra.Category.HopfModuleCat.Basic
+import TauCeti.Algebra.Category.ModuleCat.FullSubcategory
 
 /-!
 # Finite-dimensional modules over an algebra
@@ -109,6 +110,41 @@ theorem toHopfModuleCat_map {M N : FiniteHopfModuleCat k H} (f : M ⟶ N) :
 instance : (toHopfModuleCat k H).Additive where
 
 instance : (toHopfModuleCat k H).Linear k where
+
+/-- Finiteness over the scalar field implies finite generation over the algebra. -/
+theorem isFinite_le_isFG : HopfModuleCat.isFinite k H ≤ ModuleCat.isFG H := by
+  intro M hM
+  let X : FiniteHopfModuleCat k H := ⟨M, hM⟩
+  let : Module.Finite k X := X.property
+  exact (ModuleCat.isFG_iff _).mpr (Module.Finite.of_restrictScalars_finite k H X)
+
+/-- Compare finite-dimensional modules with finitely generated algebra modules. -/
+def toFGModuleCat : FiniteHopfModuleCat k H ⥤ FGModuleCat.{u} H :=
+  ObjectProperty.ιOfLE (isFinite_le_isFG k H)
+
+/-- The finite-module comparison is the inclusion induced by finite generation. -/
+theorem toFGModuleCat_eq_ιOfLE :
+    toFGModuleCat k H = ObjectProperty.ιOfLE (isFinite_le_isFG k H) := (rfl)
+
+instance : (toFGModuleCat k H).Full :=
+  ObjectProperty.full_ιOfLE (isFinite_le_isFG k H)
+
+instance : (toFGModuleCat k H).Faithful :=
+  ObjectProperty.faithful_ιOfLE (isFinite_le_isFG k H)
+
+instance : (toFGModuleCat k H).Additive where
+
+/-- The comparison keeps the underlying algebra module. -/
+@[simp]
+theorem toFGModuleCat_obj_obj (M : FiniteHopfModuleCat k H) :
+    ((toFGModuleCat k H).obj M).obj = M.obj := (rfl)
+
+/-- The comparison sends a morphism to its underlying algebra-linear map. -/
+@[simp]
+theorem toFGModuleCat_map_hom {M N : FiniteHopfModuleCat k H} (f : M ⟶ N) :
+    ((toFGModuleCat k H).map f).hom =
+      eqToHom (toFGModuleCat_obj_obj k H M) ≫ f.hom ≫
+        eqToHom (toFGModuleCat_obj_obj k H N).symm := (rfl)
 
 /-- Forget the `H`-action: the inclusion followed by the forgetful functor of all modules,
 native restriction of scalars to `k`. -/
@@ -223,6 +259,12 @@ theorem isoToLinearEquiv_apply {M N : FiniteHopfModuleCat k H} (e : M ≅ N) (x 
 @[simp]
 theorem isoToLinearEquiv_symm_apply {M N : FiniteHopfModuleCat k H} (e : M ≅ N) (x : N) :
     (isoToLinearEquiv e).symm x = e.inv.hom.hom x := (rfl)
+
+/-- Two objects of `FiniteHopfModuleCat k H` are isomorphic exactly when they are isomorphic as
+`H`-modules. -/
+theorem nonempty_iso_iff (M N : FiniteHopfModuleCat k H) :
+    Nonempty (M ≅ N) ↔ Nonempty (M ≃ₗ[H] N) :=
+  ModuleCat.nonempty_iso_fullSubcategory_iff (C := HopfModuleCat.isFinite k H)
 
 /-- Morphisms of finite-dimensional modules are determined by their native linear maps. -/
 @[ext]

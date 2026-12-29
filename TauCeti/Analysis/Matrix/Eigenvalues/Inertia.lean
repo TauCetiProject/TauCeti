@@ -23,7 +23,10 @@ squared norm on a subspace, then at least as many sorted eigenvalues of `G` as i
 at most `θ` (apply the first count to `G - θ • 1`). If the form is less than `θ` times the squared
 norm at every nonzero vector of a subspace, then at least as many sorted eigenvalues as its
 dimension are less than `θ`: the eigenvectors with eigenvalue at least `θ` span a subspace on
-which the form is at least `θ` times the squared norm.
+which the form is at least `θ` times the squared norm. If the form is only at most `θ` times the
+squared norm on the subspace, the vectors where that span meets it are eigenvectors for `θ`, so its
+dimension is at most the number of sorted eigenvalues less than `θ` plus the dimension of its
+intersection with the eigenspace of `θ`.
 
 If the form is nonpositive on a subspace `W`, nonnegative on a subspace `W'`, and the dimensions
 of `W` and `W'` add up to at least the size of `G`, then either `G` is singular or exactly
@@ -40,7 +43,16 @@ of `W` and `W'` add up to at least the size of `G`, then either `G` is singular 
 * `Matrix.IsHermitian.finrank_le_card_eigenvalues₀_lt`: if the form is less than `θ` times the
   squared norm at every nonzero vector of a subspace, at least its dimension of the sorted
   eigenvalues are less than `θ`.
+* `Matrix.IsHermitian.finrank_le_card_eigenvalues₀_lt_add_finrank_inf_eigenspace`: if the form is
+  at most `θ` times the squared norm on a subspace, its dimension is at most the number of sorted
+  eigenvalues less than `θ` plus the dimension of its intersection with the eigenspace of `θ`.
 * `Matrix.IsHermitian.neg_one_pow_finrank_mul_re_det_nonneg`: the sign of the determinant.
+* `Matrix.IsHermitian.card_neg_eigenvalues_le_rank`: there are at most as many negative
+  eigenvalues as the rank.
+* `Matrix.IsHermitian.one_le_card_neg_eigenvalues_of_diag_neg`: a negative diagonal entry gives a
+  negative eigenvalue.
+* `Matrix.IsHermitian.card_le_card_pos_eigenvalues_add_one`: if the form is positive at the
+  nonzero vectors vanishing at one coordinate, at most one eigenvalue is not positive.
 -/
 
 public section
@@ -195,6 +207,78 @@ theorem finrank_le_card_eigenvalues₀_lt (hG : G.IsHermitian) {θ : ℝ} {W : S
   simp only [not_lt, card_univ, Fintype.card_fin] at hsplit
   omega
 
+/-- The eigenvectors of `G` with index satisfying `P` are eigenvectors: `G` acts on their
+coordinates by the eigenvalues. -/
+private theorem mul_eigenColumns (hG : G.IsHermitian) (P : ι → Prop) [DecidablePred P] :
+    G * hG.eigenColumns P =
+      hG.eigenColumns P * diagonal fun i : {i // P i} ↦ (hG.eigenvalues i.val : 𝕜) := by
+  -- `G U = U (Uᴴ G U)` is `U` times the diagonal matrix of eigenvalues, as `U` is unitary.
+  have hU : G * (hG.eigenvectorUnitary : Matrix ι ι 𝕜) =
+      (hG.eigenvectorUnitary : Matrix ι ι 𝕜) * diagonal (RCLike.ofReal ∘ hG.eigenvalues) := by
+    have h := hG.conjStarAlgAut_star_eigenvectorUnitary
+    rw [Unitary.conjStarAlgAut_star_apply] at h
+    rw [← h, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
+      Unitary.mul_star_self_of_mem hG.eigenvectorUnitary.property, Matrix.one_mul]
+  calc G * hG.eigenColumns P = (G * hG.eigenvectorUnitary).submatrix id Subtype.val := by
+        rw [submatrix_mul _ _ _ _ _ Function.bijective_id, submatrix_id_id]
+    _ = _ := by
+        rw [hU]
+        ext k j
+        simp only [submatrix_apply, mul_diagonal, Function.comp_apply, id]
+
+/-- A combination of eigenvectors of `G` whose eigenvalues are at least `θ`, on which the form of
+`G` is at most `θ` times the squared norm, is an eigenvector of `G` for `θ`. -/
+private theorem eigenColumns_mulVec_mem_eigenspace (hG : G.IsHermitian) {θ : ℝ}
+    (c : {i // θ ≤ hG.eigenvalues i} → 𝕜)
+    (hc : RCLike.re (star (hG.eigenColumns _ *ᵥ c) ⬝ᵥ G *ᵥ (hG.eigenColumns _ *ᵥ c)) ≤
+      θ * RCLike.re (star (hG.eigenColumns _ *ᵥ c) ⬝ᵥ hG.eigenColumns _ *ᵥ c)) :
+    hG.eigenColumns _ *ᵥ c ∈ Module.End.eigenspace (toLin' G) (θ : 𝕜) := by
+  rw [re_star_dotProduct_mulVec_eigenColumns, re_star_dotProduct_eigenColumns, Finset.mul_sum,
+    ← sub_nonpos, ← Finset.sum_sub_distrib] at hc
+  -- Every term `(λᵢ - θ) ‖cᵢ‖²` is nonnegative and their sum is not positive, so each vanishes.
+  have hterm (i : {i // θ ≤ hG.eigenvalues i}) : (hG.eigenvalues i - θ) * ‖c i‖ ^ 2 = 0 := by
+    have hnn (j : {i // θ ≤ hG.eigenvalues i}) : 0 ≤ (hG.eigenvalues j - θ) * ‖c j‖ ^ 2 :=
+      mul_nonneg (sub_nonneg.2 j.property) (sq_nonneg _)
+    refine (Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦ hnn j).1 ?_ i (Finset.mem_univ _)
+    refine le_antisymm (le_of_eq_of_le (Finset.sum_congr rfl fun j _ ↦ ?_) hc)
+      (Finset.sum_nonneg fun j _ ↦ hnn j)
+    ring
+  -- The columns are eigenvectors, so `G` acts on the coordinates by the eigenvalues.
+  rw [Module.End.mem_eigenspace_iff, toLin'_apply', mulVecLin_apply, mulVec_mulVec,
+    hG.mul_eigenColumns, ← mulVec_mulVec, ← mulVec_smul]
+  congr 1
+  ext i
+  rw [mulVec_diagonal, Pi.smul_apply, smul_eq_mul]
+  rcases mul_eq_zero.1 (hterm i) with h | h
+  · rw [sub_eq_zero.1 h]
+  · rw [norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 h), mul_zero, mul_zero]
+
+open Finset in
+/-- **Eigenvalues below a bound and the eigenspace.** If the form of the Hermitian matrix `G` is
+at most `θ` times the squared norm on a subspace `W`, then the dimension of `W` is at most the
+number of sorted eigenvalues of `G` less than `θ` plus the dimension of the part of `W` in the
+eigenspace of `θ`. -/
+theorem finrank_le_card_eigenvalues₀_lt_add_finrank_inf_eigenspace (hG : G.IsHermitian)
+    {θ : ℝ} {W : Submodule 𝕜 (ι → 𝕜)}
+    (hW : ∀ v ∈ W, RCLike.re (star v ⬝ᵥ G *ᵥ v) ≤ θ * RCLike.re (star v ⬝ᵥ v)) :
+    finrank 𝕜 W ≤ #{i | hG.eigenvalues₀ i < θ} +
+      finrank 𝕜 ↥(W ⊓ Module.End.eigenspace (toLin' G) (θ : 𝕜)) := by
+  -- The span `U` of the eigenvectors with eigenvalue at least `θ` meets `W` inside the
+  -- eigenspace of `θ`, and `dim W + dim U ≤ size + dim (W ⊓ U)`.
+  set U := LinearMap.range (hG.eigenColumns fun i ↦ θ ≤ hG.eigenvalues i).mulVecLin
+  have hsub : W ⊓ U ≤ W ⊓ Module.End.eigenspace (toLin' G) (θ : 𝕜) := by
+    rintro _ ⟨hvW, c, rfl⟩
+    exact ⟨hvW, hG.eigenColumns_mulVec_mem_eigenspace c (hW _ hvW)⟩
+  have hdim := Submodule.finrank_sup_add_finrank_inf_eq W U
+  have hsup := Submodule.finrank_le (W ⊔ U)
+  have hU : finrank 𝕜 U = _ := hG.finrank_range_eigenColumns fun i ↦ θ ≤ hG.eigenvalues i
+  have hmono := Submodule.finrank_mono hsub
+  rw [hG.card_eigenvalues_eq_card_eigenvalues₀ (θ ≤ ·)] at hU
+  have hsplit := card_filter_add_card_filter_not (s := univ) fun i ↦ hG.eigenvalues₀ i < θ
+  simp only [not_lt, card_univ, Fintype.card_fin] at hsplit
+  rw [finrank_fintype_fun_eq_card] at hsup
+  omega
+
 /-- **The sign of the determinant of a Hermitian matrix.** If the form of the Hermitian matrix
 `G` is nonpositive on a subspace `W` and nonnegative on a subspace `W'`, and the dimensions of
 `W` and `W'` add up to at least the size of `G`, then `(-1) ^ dim W * det G ≥ 0`: either `G` is
@@ -227,5 +311,57 @@ theorem neg_one_pow_finrank_mul_re_det_nonneg (hG : G.IsHermitian) {W W' : Submo
   exact mul_nonneg
     (Finset.prod_nonneg fun i hi => neg_nonneg.2 (Finset.mem_filter.1 hi).2.le)
     (Finset.prod_nonneg fun i hi => not_lt.1 (Finset.mem_filter.1 hi).2)
+
+open Finset in
+/-- A Hermitian matrix has at most as many negative eigenvalues as its rank. -/
+theorem card_neg_eigenvalues_le_rank (hG : G.IsHermitian) :
+    #{i | hG.eigenvalues i < 0} ≤ G.rank := by
+  rw [hG.rank_eq_card_non_zero_eigs, Fintype.card_subtype]
+  exact card_le_card (monotone_filter_right _ fun _ _ ↦ ne_of_lt)
+
+open Finset in
+/-- A negative value of the Hermitian form guarantees a negative eigenvalue. -/
+theorem one_le_card_neg_eigenvalues_of_re_dotProduct_neg (hG : G.IsHermitian) {x : ι → 𝕜}
+    (hx : RCLike.re (star x ⬝ᵥ G *ᵥ x) < 0) : 1 ≤ #{i | hG.eigenvalues i < 0} := by
+  by_contra h
+  simp only [not_le, Nat.lt_one_iff, card_eq_zero, filter_eq_empty_iff, mem_univ, not_lt,
+    true_imp_iff] at h
+  have hpos := hG.posSemidef_iff_eigenvalues_nonneg.2 fun i ↦ by simpa using h (x := i)
+  exact hx.not_ge (hpos.re_dotProduct_nonneg x)
+
+open Finset in
+open scoped ComplexOrder in
+/-- A Hermitian matrix with a negative diagonal entry has a negative eigenvalue. -/
+theorem one_le_card_neg_eigenvalues_of_diag_neg (hG : G.IsHermitian) {v : ι} (hv : G v v < 0) :
+    1 ≤ #{i | hG.eigenvalues i < 0} := by
+  apply hG.one_le_card_neg_eigenvalues_of_re_dotProduct_neg (x := Pi.single v 1)
+  simpa [Pi.star_single, single_dotProduct, mulVec_single] using (RCLike.neg_iff.mp hv).1
+
+open Finset in
+/-- The dimension of a subspace on which the Hermitian form is positive definite is bounded
+by the number of positive eigenvalues. -/
+theorem finrank_le_card_pos_eigenvalues (hG : G.IsHermitian) {W : Submodule 𝕜 (ι → 𝕜)}
+    (hW : ∀ x ∈ W, x ≠ 0 → 0 < RCLike.re (star x ⬝ᵥ G *ᵥ x)) :
+    finrank 𝕜 W ≤ #{i | 0 < hG.eigenvalues i} := by
+  have h := hG.neg.finrank_le_card_eigenvalues₀_lt (θ := 0) (W := W)
+    fun x hx hx0 ↦ by simpa [neg_mulVec] using hW x hx hx0
+  have hrev : #{i | hG.neg.eigenvalues₀ i < 0} = #{i | 0 < hG.eigenvalues₀ i} := by
+    simp only [hG.eigenvalues₀_neg, neg_lt_zero, card_filter]
+    exact Equiv.sum_comp Fin.revPerm fun i ↦ if 0 < hG.eigenvalues₀ i then 1 else 0
+  rw [hrev, ← hG.card_eigenvalues_eq_card_eigenvalues₀ (0 < ·), Fintype.card_subtype] at h
+  exact h
+
+open Finset in
+/-- **Codimension one.** If the form of the Hermitian matrix `G` is positive at the nonzero
+vectors that vanish at the coordinate `v`, then at most one eigenvalue of `G` is not positive. -/
+theorem card_le_card_pos_eigenvalues_add_one (hG : G.IsHermitian) (v : ι)
+    (h : ∀ x : ι → 𝕜, x v = 0 → x ≠ 0 → 0 < RCLike.re (star x ⬝ᵥ G *ᵥ x)) :
+    Fintype.card ι ≤ #{i | 0 < hG.eigenvalues i} + 1 := by
+  let p : (ι → 𝕜) →ₗ[𝕜] 𝕜 := LinearMap.proj v
+  have hW := hG.finrank_le_card_pos_eigenvalues (W := LinearMap.ker p) fun x hx ↦
+    h x (by simpa [p] using hx)
+  have hp : p ≠ 0 := LinearMap.ne_zero_of_surjective (LinearMap.proj_surjective v)
+  simpa only [Module.Dual.finrank_ker_add_one_of_ne_zero hp, finrank_fintype_fun_eq_card] using
+    Nat.add_le_add_right hW 1
 
 end Matrix.IsHermitian

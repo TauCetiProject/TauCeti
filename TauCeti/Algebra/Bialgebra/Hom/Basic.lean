@@ -8,6 +8,7 @@ module
 public import Mathlib.Order.DirectedInverseSystem
 public import Mathlib.RingTheory.Bialgebra.Hom
 public import Mathlib.RingTheory.Ideal.Maps
+public import TauCeti.Algebra.TensorProduct.Ideal
 
 /-!
 # Basic facts about bialgebra morphisms
@@ -16,6 +17,7 @@ public import Mathlib.RingTheory.Ideal.Maps
 with the coercion `CoalgHom.ofClass`. `BialgHom.toCoalgHom_toLinearMap` identifies the linear map
 underlying that coalgebra morphism with the linear map underlying the bialgebra morphism; it
 complements Mathlib's `BialgHom.toAlgHom_toLinearMap`, which concerns the algebra morphism.
+`BialgHom.toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap` compares the two.
 
 `BialgHom.id_toRingHom` and `BialgHom.comp_toRingHom` identify the direct ring-homomorphism
 coercions of the identity and composition. They complement Mathlib's `BialgHom.id_toAlgHom`
@@ -23,11 +25,17 @@ and `BialgHom.comp_toAlgHom`, which concern the algebra-homomorphism coercions.
 
 The ordinary kernel of a bialgebra morphism is killed by the counit, and its comultiplication
 lies in the kernel of the tensor-square map. These facts require only the algebra and coalgebra
-structures used to define a bialgebra morphism, without an antipode.
+structures used to define a bialgebra morphism, without an antipode. Over a commutative ring, the
+kernel of a surjective bialgebra morphism `f : A →ₐc[R] B` is a coideal: its comultiplication lies
+in `ker f ⊗ A + A ⊗ ker f`
+(`BialgHom.comul_mem_leftTensorIdeal_sup_rightTensorIdeal_of_surjective`).
 `BialgHom.mem_ker_toAlgHom_toRingHom` reads membership in the kernel of the underlying ring
 homomorphism as vanishing under the bialgebra morphism.
 
 `Bialgebra.unitBialgHom_apply` evaluates Mathlib's unit bialgebra morphism as the structure map.
+The composite of the unit with the counit is the trivial morphism, and its composites with other
+bialgebra morphisms are trivial (`BialgHom.comp_unitBialgHom_comp_counitBialgHom`,
+`BialgHom.unitBialgHom_comp_counitBialgHom_comp`).
 `BialgHom.comulAlgHom_apply_map` evaluates the comultiplication at the image of a bialgebra
 morphism.
 
@@ -49,6 +57,8 @@ theorem id_toRingHom : (BialgHom.id R A : A →+* A) = RingHom.id A := rfl
 
 variable {R A}
 /-- Forget the coalgebra structure of bialgebra endomorphisms, preserving composition. -/
+-- Twisting modules by a group action needs the underlying algebra map by definition.
+@[expose]
 def toAlgHomMonoidHom : (A →ₐc[R] A) →* (A →ₐ[R] A) where
   toFun := BialgHom.toAlgHom
   map_one' := rfl
@@ -71,6 +81,13 @@ underlying the bialgebra morphism. -/
 theorem toCoalgHom_toLinearMap (f : A →ₐc[R] B) :
     ((f.toCoalgHom : A →ₗc[R] B) : A →ₗ[R] B) = f :=
   rfl
+
+/-- The linear maps underlying the coalgebra morphism and the algebra morphism of a bialgebra
+morphism are equal. -/
+theorem toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap (f : A →ₐc[R] B) :
+    f.toCoalgHom.toLinearMap = (f : A →ₐ[R] B).toLinearMap := by
+  rw [CoalgHom.toLinearMap_eq_ofClass, toCoalgHom_toLinearMap, AlgHom.toLinearMap_eq_coe,
+    toAlgHom_toLinearMap]
 
 /-- The ring homomorphism underlying a composite of bialgebra morphisms is the composite
 of the underlying ring homomorphisms. -/
@@ -109,6 +126,25 @@ theorem mem_ker_toAlgHom_toRingHom {f : A →ₐc[R] B} {x : A} :
 
 end BialgHom
 
+namespace BialgHom
+
+variable {R A B : Type*} [CommRing R] [Ring A] [Ring B] [Algebra R A] [Algebra R B]
+  [CoalgebraStruct R A] [CoalgebraStruct R B]
+
+/-- The kernel of a surjective bialgebra morphism `f : A →ₐc[R] B` is a coideal: the
+comultiplication of an element of the kernel lies in `ker f ⊗ A + A ⊗ ker f`. Surjectivity
+identifies this ideal with the kernel of the tensor-square map. -/
+theorem comul_mem_leftTensorIdeal_sup_rightTensorIdeal_of_surjective (f : A →ₐc[R] B)
+    (hf : Function.Surjective f) {x : A} (hx : x ∈ RingHom.ker (f.toAlgHom : A →+* B)) :
+    Coalgebra.comul (R := R) x ∈
+      Ideal.leftTensorIdeal R A (RingHom.ker (f.toAlgHom : A →+* B)) ⊔
+        Ideal.rightTensorIdeal R A (RingHom.ker (f.toAlgHom : A →+* B)) := by
+  rw [← AlgHom.ker_tensorProduct_map_eq_leftTensorIdeal_sup_rightTensorIdeal
+    f.toAlgHom f.toAlgHom hf hf]
+  exact f.comul_mem_ker_tensorProduct_map hx
+
+end BialgHom
+
 namespace Bialgebra
 
 variable {R A : Type*} [CommSemiring R] [Semiring A] [Bialgebra R A]
@@ -123,6 +159,30 @@ namespace BialgHom
 
 variable {R A B : Type*} [CommSemiring R] [Semiring A] [Bialgebra R A] [Semiring B]
   [Bialgebra R B]
+
+section Trivial
+
+variable {C : Type*} [Semiring C] [Bialgebra R C]
+
+/-- The composite of the trivial morphism `C → A` with a morphism `A → B` is trivial. -/
+@[simp]
+theorem comp_unitBialgHom_comp_counitBialgHom (f : A →ₐc[R] B) :
+    f.comp ((Bialgebra.unitBialgHom R A).comp (Bialgebra.counitBialgHom R C)) =
+      (Bialgebra.unitBialgHom R B).comp (Bialgebra.counitBialgHom R C) := by
+  -- There is only one morphism from `R` to a bialgebra.
+  rw [← comp_assoc]
+  exact congrArg (BialgHom.comp · _) ext_of_ring
+
+/-- The composite of a morphism `C → A` with the trivial morphism `A → B` is trivial. -/
+@[simp]
+theorem unitBialgHom_comp_counitBialgHom_comp (f : C →ₐc[R] A) :
+    ((Bialgebra.unitBialgHom R B).comp (Bialgebra.counitBialgHom R A)).comp f =
+      (Bialgebra.unitBialgHom R B).comp (Bialgebra.counitBialgHom R C) := by
+  -- There is only one morphism from a bialgebra to `R`.
+  rw [comp_assoc]
+  exact congrArg _ (Subsingleton.elim _ _)
+
+end Trivial
 
 /-- The comultiplication of `B` at `f a` is `(f ⊗ f) (Δ a)`. -/
 theorem comulAlgHom_apply_map (f : A →ₐc[R] B) (a : A) :

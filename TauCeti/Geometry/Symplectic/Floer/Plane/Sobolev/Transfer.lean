@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.Conformal.BandChart
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev
 import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Algebra.Ring.Periodic
+import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.Complex.RealChart
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Radial
@@ -39,20 +40,27 @@ plane.
   reduced to `[0, 1)`; the part `s < 0` of the band covers the unit disc. The derivative of `φ`
   at `ζ` is a rotation followed by multiplication by the **conformal scale**
   `r(ζ) = 2π exp (2π s)` (`TauCeti.Floer.PSSPlane.endLiftScale`), whose square is the Jacobian.
+  The rotation is by the unit vector `(cos (2π t), sin (2π t))`
+  (`TauCeti.Floer.PSSPlane.inv_scale_smul_fderiv_endLiftBandChart_chart`).
   The band coordinates read smooth sections of the cylinder as smooth maps away from the pole
   (`TauCeti.Floer.PSSPlane.contDiffAt_comp_endBandCoord`), as the transfer of `W^{1,2}` requires.
   On the end `s ≥ 0`, where `1 ≤ r √ρ ≤ 2π`, the derivative of a map in the cylindrical metric and
   its derivative in the end lift control each other
-  (`norm_inv_sqrt_smul_fderiv_apply_le_norm_fderiv_comp_realChart_cylindricalEndLift` and
-  `norm_fderiv_comp_realChart_cylindricalEndLift_le`, in the namespace `TauCeti.Floer.PSSPlane`).
+  (`norm_inv_sqrt_smul_fderiv_le_two_mul_norm_fderiv_comp_realChart_cylindricalEndLift` and
+  `norm_fderiv_comp_realChart_cylindricalEndLift_le`, in the namespace `TauCeti.Floer.PSSPlane`),
+  so a derivative bounded in the end lift is bounded in the cylindrical metric
+  (`TauCeti.Floer.PSSPlane.exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le`).
   The weighted conformal scale is `r √ρ = 2π / √(1 + exp (-4π s))`
   (`TauCeti.Floer.PSSPlane.endLiftBandChart_scale_mul_sqrt_cylindricalWeight`), so it tends to `2π`
   far out on the end
   (`TauCeti.Floer.PSSPlane.tendsto_endLiftBandChart_scale_mul_sqrt_cylindricalWeight`).
 * **The end cutoffs.** The end cutoff at the height `T` (`TauCeti.Floer.PSSPlane.endCutoff`) is
   the radial cutoff `ψ(exp (-4π T) |w|² - 1)`, for the smooth transition function `ψ`. Read in the
-  end lift it vanishes below the height `T - 1` and is one beyond the height `T + 1`, and `|β|`,
-  `|w| √ρ |β|` and `|w| ‖dβ‖` are bounded uniformly in `T`
+  end lift it vanishes below the height `T - 1` and is one beyond the height `T + 1`. On the
+  plane it vanishes near every point of the disc `|w|² < exp (4π T)`
+  (`TauCeti.Floer.PSSPlane.endCutoff_eventuallyEq_zero_of_norm_sq_lt`) and is one where
+  `|w|² ≥ 2 exp (4π T)` (`TauCeti.Floer.PSSPlane.endCutoff_eq_one_of_two_mul_exp_le_norm_sq`).
+  The quantities `|β|`, `|w| √ρ |β|` and `|w| ‖dβ‖` are bounded uniformly in `T`
   (`TauCeti.Floer.PSSPlane.exists_endCutoff_bound`). Hence the jet coefficients of the transfers
   with the end cutoffs are bounded uniformly in `T`
   (`TauCeti.Floer.PSSPlane.exists_forall_norm_transferCoeff_endCutoff_le`), and beyond the height
@@ -139,22 +147,13 @@ theorem sq_endLiftScale (ζ : ℝ × ℝ) :
     endLiftScale ζ ^ 2 = (fderiv ℝ (realChart positive.cylindricalEndLift) ζ).det := by
   rw [det_fderiv_realChart_cylindricalEndLift, endLiftScale_eq_mul_norm]
 
-/-- The complex derivative of the end lift of the positive plane at the point `ζ` of the
-cylinder. -/
-private theorem hasDerivAt_cylindricalEndLift_positive (ζ : ℝ × ℝ) :
-    HasDerivAt positive.cylindricalEndLift
-      ((2 * π * positive.endSign : ℝ) *
-        positive.cylindricalEndLift (Complex.equivRealProdCLM.symm ζ))
-      (Complex.equivRealProdCLM.symm ζ) :=
-  positive.hasDerivAt_cylindricalEndLift _
-
 /-- The derivative of the end lift along `(0, 1)` is `dφ(ζ)(1, 0)` turned by a right angle. -/
 theorem fderiv_realChart_positive_zero_one (ζ : ℝ × ℝ) :
     fderiv ℝ (realChart positive.cylindricalEndLift) ζ (0, 1) =
       (-(fderiv ℝ (realChart positive.cylindricalEndLift) ζ (1, 0)).2,
         (fderiv ℝ (realChart positive.cylindricalEndLift) ζ (1, 0)).1) := by
-  rw [TauCeti.Complex.fderiv_realChart_apply (hasDerivAt_cylindricalEndLift_positive ζ),
-    TauCeti.Complex.fderiv_realChart_apply (hasDerivAt_cylindricalEndLift_positive ζ)]
+  rw [TauCeti.Complex.fderiv_realChart_apply (positive.hasDerivAt_cylindricalEndLift _),
+    TauCeti.Complex.fderiv_realChart_apply (positive.hasDerivAt_cylindricalEndLift _)]
   simp [Complex.equivRealProdCLM_symm_apply, Complex.equivRealProdCLM_apply]
 
 /-- The derivative of the end lift `φ(s, t) = exp (2π (s + i t))` of the positive plane maps the
@@ -173,7 +172,7 @@ theorem sq_endLiftScale_eq_sq_add_sq (ζ : ℝ × ℝ) :
       (fderiv ℝ (realChart positive.cylindricalEndLift) ζ (1, 0)).1 ^ 2 +
         (fderiv ℝ (realChart positive.cylindricalEndLift) ζ (1, 0)).2 ^ 2 := by
   rw [sq_endLiftScale, TauCeti.Complex.sq_add_sq_fderiv_realChart
-    (hasDerivAt_cylindricalEndLift_positive ζ)]
+    (positive.hasDerivAt_cylindricalEndLift _)]
 
 /-- The **end coordinates** of a point `z` of the plane in the end lift of the positive plane:
 `(log ‖w‖ / 2π, arg w / 2π)` for `w` the point `z` read in `ℂ`. Away from the pole the end lift
@@ -191,6 +190,13 @@ theorem measurable_endLiftCoord : Measurable endLiftCoord := by
   unfold endLiftCoord
   simp_rw [re_endCoord, im_endCoord]
   fun_prop
+
+/-- Off the disc `|w| ≤ e^{2π T}`, a point of the plane lies beyond the height `T` of the end. -/
+theorem lt_fst_endLiftCoord_of_exp_lt_norm {T : ℝ} {z : ℝ × ℝ}
+    (hz : exp (2 * π * T) < ‖Complex.equivRealProdCLM.symm z‖) : T < (endLiftCoord z).1 := by
+  rw [endLiftCoord_apply, re_endCoord_positive, lt_div_iff₀ two_pi_pos,
+    lt_log_iff_exp_lt ((exp_pos _).trans hz), mul_comm]
+  exact hz
 
 /-- **Sections of the cylinder in end coordinates are smooth away from the pole.** A `Cⁿ` map of
 period one in the angular coordinate, read in the end coordinates of the positive plane, is `Cⁿ`
@@ -315,22 +321,33 @@ theorem contDiff_endLiftBandChart_chart {n : WithTop ℕ∞} :
   rw [endLiftBandChart_chart]
   exact contDiff_realChart positive.contDiff_cylindricalEndLift
 
+/-- The derivative of the end lift `φ` of the positive plane along `∂s`, read in `ℂ`, is the complex
+derivative `φ'`. -/
+theorem equivRealProdCLM_symm_fderiv_endLiftBandChart_chart (s t : ℝ) :
+    Complex.equivRealProdCLM.symm (fderiv ℝ endLiftBandChart.chart (s, t) (1, 0)) =
+      deriv positive.cylindricalEndLift (s + t * Complex.I) := by
+  rw [endLiftBandChart_chart, TauCeti.Complex.fderiv_realChart_apply
+    ((positive.hasDerivAt_cylindricalEndLift _).differentiableAt.hasDerivAt)]
+  simp [Complex.equivRealProdCLM_symm_apply]
+
+/-- **The rotation part of the end lift as a band chart.** The derivative of the end lift of the
+positive plane along `∂s`, divided by the conformal scale, is the unit vector
+`(cos (2π t), sin (2π t))`. -/
+theorem inv_scale_smul_fderiv_endLiftBandChart_chart (ζ : ℝ × ℝ) :
+    (endLiftBandChart.scale ζ)⁻¹ • fderiv ℝ endLiftBandChart.chart ζ (1, 0) =
+      (Real.cos (2 * π * ζ.2), Real.sin (2 * π * ζ.2)) := by
+  have hr := (endLiftScale_pos ζ).ne'
+  rw [endLiftBandChart_chart, endLiftBandChart_scale, fderiv_realChart_positive_one_zero,
+    Prod.smul_mk, smul_eq_mul, smul_eq_mul, inv_mul_cancel_left₀ hr, inv_mul_cancel_left₀ hr]
+
 /-- **The end lift leaves every compact set.** Since `|φ(s, t)| = exp (2π s)`, for every compact
-subset `K` of the plane there is a height beyond which the end lift misses `K`. -/
+subset `K` of the plane there is a height beyond which the end lift misses `K`
+(`TauCeti.Floer.PSSPlane.exists_forall_le_fst_realChart_positive_cylindricalEndLift_notMem`, read
+through the end lift as a band chart). -/
 theorem exists_forall_le_fst_endLiftBandChart_chart_notMem (K : Set (ℝ × ℝ))
     (hK : IsCompact K) : ∃ N, ∀ ζ : ℝ × ℝ, N ≤ ζ.1 → endLiftBandChart.chart ζ ∉ K := by
-  obtain ⟨M, hM⟩ := (hK.image Complex.equivRealProdCLM.symm.continuous).isBounded.exists_norm_le
-  refine ⟨|M| + 1, fun ζ hζ hmem ↦ ?_⟩
-  have hlt : Real.exp (2 * π * |M|) <
-      ‖Complex.equivRealProdCLM.symm (realChart positive.cylindricalEndLift ζ)‖ := by
-    rw [norm_symm_realChart_cylindricalEndLift, endSign_positive, one_mul, Real.exp_lt_exp]
-    nlinarith [Real.pi_pos]
-  have hmem' : realChart positive.cylindricalEndLift ζ ∈ K := by
-    rwa [endLiftBandChart_chart] at hmem
-  have hle := hM _ (mem_image_of_mem _ hmem')
-  have hexp : |M| < Real.exp (2 * π * |M|) := by
-    nlinarith [Real.add_one_le_exp (2 * π * |M|), abs_nonneg M, Real.two_le_pi]
-  linarith [le_abs_self M]
+  simpa only [endLiftBandChart_chart] using
+    exists_forall_le_fst_realChart_positive_cylindricalEndLift_notMem K hK
 
 /-- Beyond the height `0` of the end lift, its weighted conformal scale `r √ρ` is at least `1`,
 read through the end lift as a band chart
@@ -423,6 +440,46 @@ theorem norm_fderiv_comp_realChart_cylindricalEndLift_le {w : ℝ × ℝ → V} 
     _ ≤ 2 * B * (2 * π) := by gcongr
     _ = 4 * π * B := by ring
 
+/-- **The derivative in the cylindrical metric is bounded by the derivative in the end lift.** At
+the point `φ(ζ)` of the end of the plane, with `ζ.1 ≥ 0`, the derivative of `w`, measured in the
+cylindrical metric `ρ |dw|²` of the plane, is at most twice the derivative of `w ∘ φ` at `ζ`. -/
+theorem norm_inv_sqrt_smul_fderiv_le_two_mul_norm_fderiv_comp_realChart_cylindricalEndLift
+    {w : ℝ × ℝ → V} {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1)
+    (hw : DifferentiableAt ℝ w (realChart positive.cylindricalEndLift ζ)) :
+    ‖(√(cylindricalWeight (realChart positive.cylindricalEndLift ζ)))⁻¹ •
+        fderiv ℝ w (realChart positive.cylindricalEndLift ζ)‖ ≤
+      2 * ‖fderiv ℝ (w ∘ realChart positive.cylindricalEndLift) ζ‖ := by
+  have h := endLiftBandChart.norm_inv_smul_fderiv_le_two_mul_norm_fderiv_comp_chart_div (w := w)
+    (ζ := ζ) (by rwa [endLiftBandChart_chart])
+    (Real.sqrt_nonneg (cylindricalWeight (endLiftBandChart.chart ζ)))
+  have hρ := one_le_endLiftBandChart_scale_mul_sqrt_cylindricalWeight hζ
+  rw [endLiftBandChart_chart] at h hρ
+  exact h.trans (div_le_self (by positivity) hρ)
+
+/-- **A bounded derivative on the end is a bounded derivative in the cylindrical metric.** Let `u`
+be a `C¹` map of the plane, with the derivative of its reading `u ∘ φ` in the end lift bounded on
+the band `[b, ∞) × [0, 1]`. Then `ρ^(-1/2) ‖du‖` is bounded on the plane, for the cylindrical weight
+`ρ`. -/
+theorem exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le {u : ℝ × ℝ → V}
+    (hu : ContDiff ℝ 1 u) {b C : ℝ} (hub : ∀ ζ : ℝ × ℝ, b ≤ ζ.1 → ζ.2 ∈ Icc (0 : ℝ) 1 →
+      ‖fderiv ℝ (u ∘ realChart positive.cylindricalEndLift) ζ‖ ≤ C) :
+    ∃ C, ∀ z, ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ u z‖ ≤ C := by
+  -- On a compact disc this is continuity; beyond it, the derivative is read in the end lift.
+  obtain ⟨C₀, hC₀⟩ := (isCompact_setOf_norm_equivRealProdCLM_symm_le
+    (Real.exp (2 * π * max b 0))).exists_bound_of_continuousOn
+    (((isWeight_cylindricalWeight.continuousOn.sqrt.inv₀ fun z hz ↦
+      (Real.sqrt_pos.2 (isWeight_cylindricalWeight.pos z hz)).ne').smul
+        (hu.continuous_fderiv one_ne_zero).continuousOn).mono (subset_univ _))
+  refine ⟨max C₀ (2 * C), fun z ↦ ?_⟩
+  rcases le_or_gt ‖Complex.equivRealProdCLM.symm z‖ (Real.exp (2 * π * max b 0)) with hz | hz
+  · exact (hC₀ z hz).trans (le_max_left _ _)
+  obtain ⟨ζ, hζ, hζt, rfl⟩ := positive.exists_realChart_cylindricalEndLift_eq hz
+  rw [endSign_positive, one_mul, max_lt_iff] at hζ
+  refine (norm_inv_sqrt_smul_fderiv_le_two_mul_norm_fderiv_comp_realChart_cylindricalEndLift
+    hζ.2.le (hu.differentiable one_ne_zero _)).trans (le_max_of_le_right ?_)
+  gcongr
+  exact hub ζ hζ.1.le (Ico_subset_Icc_self hζt)
+
 end EndLiftDerivative
 
 /-! ### The end cutoff -/
@@ -456,6 +513,34 @@ theorem endCutoff_nonneg (T : ℝ) (z : ℝ × ℝ) : 0 ≤ endCutoff T z :=
 /-- The end cutoffs are at most one. -/
 theorem endCutoff_le_one (T : ℝ) (z : ℝ × ℝ) : endCutoff T z ≤ 1 :=
   smoothTransition.le_one _
+
+/-- The argument `exp (-4π T) |w|² - 1` of the end cutoff at the height `T` is
+`exp (-4π T) (|w|² - exp (4π T))`, so its sign compares `|w|²` with `exp (4π T)`. -/
+private theorem endCutoffArg_eq_mul_sub (T s : ℝ) :
+    -1 + Real.exp (-(4 * π * T)) * s = Real.exp (-(4 * π * T)) * (s - Real.exp (4 * π * T)) := by
+  rw [mul_sub, ← Real.exp_add, neg_add_cancel, Real.exp_zero]
+  ring
+
+/-- The end cutoff at the height `T` vanishes near every point of the disc
+`|w|² < exp (4π T)`. -/
+theorem endCutoff_eventuallyEq_zero_of_norm_sq_lt {T : ℝ} {z : ℝ × ℝ}
+    (hz : ‖Complex.equivRealProdCLM.symm z‖ ^ 2 < Real.exp (4 * π * T)) :
+    endCutoff T =ᶠ[𝓝 z] fun _ ↦ 0 := by
+  have hc : Continuous fun z : ℝ × ℝ ↦ ‖Complex.equivRealProdCLM.symm z‖ ^ 2 := by fun_prop
+  filter_upwards [(isOpen_lt hc continuous_const).mem_nhds hz] with z' hz'
+  rw [endCutoff_apply, endCutoffArg_eq_mul_sub]
+  exact smoothTransition.zero_of_nonpos
+    (mul_nonpos_of_nonneg_of_nonpos (Real.exp_pos _).le (sub_nonpos.2 hz'.le))
+
+/-- The end cutoff at the height `T` is one where `|w|² ≥ 2 exp (4π T)`. -/
+theorem endCutoff_eq_one_of_two_mul_exp_le_norm_sq {T : ℝ} {z : ℝ × ℝ}
+    (hz : 2 * Real.exp (4 * π * T) ≤ ‖Complex.equivRealProdCLM.symm z‖ ^ 2) :
+    endCutoff T z = 1 := by
+  rw [endCutoff_apply, endCutoffArg_eq_mul_sub]
+  refine smoothTransition.one_of_one_le ?_
+  calc (1 : ℝ) = Real.exp (-(4 * π * T)) * Real.exp (4 * π * T) := by
+        rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
+    _ ≤ _ := by gcongr; linarith
 
 /-- Read in the end lift, the argument of the end cutoff at the height `T` is
 `exp (4π (s - T)) - 1`. -/

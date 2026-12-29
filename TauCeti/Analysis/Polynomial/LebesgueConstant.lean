@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Lagrange
 public import TauCeti.Analysis.Polynomial.BestApproximation
 import Mathlib.Topology.Algebra.Polynomial
+import Mathlib.Topology.MetricSpace.Pseudo.Real
 import Mathlib.Topology.Order.Compact
 import TauCeti.LinearAlgebra.Lagrange
 
@@ -19,6 +20,7 @@ For a finite set of nodes `v i`, `i ∈ s`, with Lagrange basis polynomials
 `x ↦ ∑ᵢ |ℓᵢ(x)|`, and the *Lebesgue constant* `TauCeti.lebesgueConstant a b s v`, written `Λ`, is
 its supremum over `[a, b]`. The Lebesgue function is continuous, so on a nonempty interval the
 supremum is a maximum (`TauCeti.exists_lebesgueFunction_eq_lebesgueConstant`).
+If `y` is at least as far from each node as `x` is, then `λ(x) ≤ λ(y)`.
 
 The value at `x` of the interpolating polynomial of values bounded by `C` is at most
 `λ(x) C` (`TauCeti.abs_eval_interpolate_le`), so interpolation at nodes of `[a, b]`, seen as an
@@ -37,9 +39,27 @@ Lagrange basis polynomial at a point where the Lebesgue function attains `Λ`. L
 distinct: if two labels of `s` name the same point, both their basis polynomials vanish
 (`Lagrange.basis_eq_zero_iff`), so the sign chosen there does not matter.
 
+If `d + 1` nodes in `[a,b]` have pairwise distances at least `η (b - a)` for `η > 0`,
+each basis polynomial has absolute value at most `η⁻¹ ^ d` on the interval. The Lebesgue
+function is at most `(d + 1) η⁻¹ ^ d`. A polynomial of degree at most `d` with absolute
+values at most `M` at the nodes has absolute value at most `(d + 1) M η⁻¹ ^ d` throughout.
+
 ## Main declarations
 
+* `TauCeti.abs_eval_basis_le_of_separated` bounds each basis polynomial for separated nodes.
+* `TauCeti.lebesgueFunction_le_of_separated` bounds the sum of their absolute values.
+* `TauCeti.abs_eval_le_of_separated` extends the bound at the nodes to the interval.
+
 * `TauCeti.lebesgueFunction`: the Lebesgue function `x ↦ ∑ᵢ |ℓᵢ(x)|` of the nodes.
+* `TauCeti.lebesgueFunction_le_of_abs_sub_le` compares values by distances to the nodes.
+* `TauCeti.lebesgueFunction_mul_add`: invariance under nonconstant affine maps of the nodes and the
+  point.
+* `TauCeti.lebesgueFunction_zero`: the explicit value `∑ᵢ ∏_{j ≠ i} |vⱼ| / |vⱼ - vᵢ|` at `0`.
+* `TauCeti.norm_eval_sq_le_lebesgueFunction_mul_sum`: `|p(x)|² ≤ λ(x) ∑ᵢ |ℓᵢ(x)| |p(vᵢ)|²` for
+  distinct nodes and polynomials `p` of degree less than the number of nodes.
+* `TauCeti.exists_degree_lt_eval_eq_one_abs_eval_le_inv`: for a nonempty set of distinct nodes,
+  some polynomial `p` of degree less than the number of nodes has `p(x) = 1` and
+  `|p(vᵢ)| ≤ 1 / λ(x)` at every node.
 * `TauCeti.lebesgueConstant`: its supremum `Λ` over `[a, b]`.
 * `TauCeti.one_le_lebesgueFunction`, `TauCeti.one_le_lebesgueConstant`: for distinct nodes the
   Lebesgue function is at least `1`, with equality at the nodes
@@ -90,6 +110,15 @@ theorem lebesgueFunction_nonneg (x : ℝ) : 0 ≤ lebesgueFunction s v x :=
 theorem continuous_lebesgueFunction : Continuous (lebesgueFunction s v) :=
   continuous_finsetSum _ fun _ _ ↦ (Polynomial.continuous _).abs
 
+/-- Moving no closer to any node cannot decrease the Lebesgue function. -/
+theorem lebesgueFunction_le_of_abs_sub_le {x y : ℝ}
+    (h : ∀ i ∈ s, |x - v i| ≤ |y - v i|) :
+    lebesgueFunction s v x ≤ lebesgueFunction s v y := by
+  simp only [lebesgueFunction_def, Lagrange.eval_basis, Finset.abs_prod]
+  refine Finset.sum_le_sum fun i _ ↦ Finset.prod_le_prod₀ (fun _ _ ↦ abs_nonneg _) fun j hj ↦ ?_
+  rw [abs_div, abs_div]
+  exact div_le_div_of_nonneg_right (h j (Finset.mem_of_mem_erase hj)) (abs_nonneg _)
+
 /-- Without nodes, the Lebesgue function vanishes. -/
 @[simp]
 theorem lebesgueFunction_empty (v : ι → ℝ) (x : ℝ) : lebesgueFunction ∅ v x = 0 := by
@@ -128,6 +157,41 @@ theorem abs_eval_interpolate_le {r : ι → ℝ} {C : ℝ} (hr : ∀ i ∈ s, |r
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i hi ↦ ?_)
   rw [eval_mul, eval_C, abs_mul, mul_comm]
   exact mul_le_mul_of_nonneg_left (hr i hi) (abs_nonneg _)
+
+/-- The Lebesgue function is invariant under a nonconstant affine map of the nodes and the point. -/
+theorem lebesgueFunction_mul_add {c : ℝ} (hc : c ≠ 0) (d : ℝ) (s : Finset ι) (v : ι → ℝ) (x : ℝ) :
+    lebesgueFunction s (fun i ↦ c * v i + d) (c * x + d) = lebesgueFunction s v x := by
+  simp only [lebesgueFunction_def, Lagrange.eval_basis, add_sub_add_right_eq_sub, ← mul_sub,
+    mul_div_mul_left _ _ hc]
+
+/-- The Lebesgue function at the origin is `∑ᵢ ∏_{j ≠ i} |vⱼ| / |vⱼ - vᵢ|`. -/
+theorem lebesgueFunction_zero (s : Finset ι) (v : ι → ℝ) :
+    lebesgueFunction s v 0 = ∑ i ∈ s, ∏ j ∈ s.erase i, |v j| / |v j - v i| := by
+  simp only [lebesgueFunction_def, Lagrange.eval_basis, Finset.abs_prod, abs_div, zero_sub,
+    abs_neg, abs_sub_comm (v _) (v _)]
+
+/-- **The mean-square bound for values of polynomials.** Let `p` be a real or complex polynomial of
+degree less than the number of the distinct real nodes `v i`, `i ∈ s`. Then
+`|p(x)|² ≤ λ(x) ∑ᵢ |ℓᵢ(x)| |p(vᵢ)|²` at every real `x`, where `ℓᵢ` are the Lagrange basis
+polynomials and `λ = ∑ᵢ |ℓᵢ|` is the Lebesgue function. -/
+theorem norm_eval_sq_le_lebesgueFunction_mul_sum {𝕜 : Type*} [RCLike 𝕜] (hv : InjOn v s) {p : 𝕜[X]}
+    (hp : p.degree < s.card) (x : ℝ) :
+    ‖p.eval (x : 𝕜)‖ ^ 2 ≤ lebesgueFunction s v x *
+      ∑ i ∈ s, |(Lagrange.basis s v i).eval x| * ‖p.eval (v i : 𝕜)‖ ^ 2 := by
+  have hv' : InjOn (fun i ↦ (v i : 𝕜)) s := fun i hi j hj h ↦ hv hi hj (RCLike.ofReal_injective h)
+  have hle : ‖p.eval (x : 𝕜)‖ ≤ ∑ i ∈ s, |(Lagrange.basis s v i).eval x| * ‖p.eval (v i : 𝕜)‖ := by
+    have hsum := Lagrange.sum_aeval_basis_mul_algebraMap_eval hv' hp (x : 𝕜)
+    simp only [coe_aeval_eq_eval, Algebra.algebraMap_self_apply] at hsum
+    rw [← hsum]
+    refine (norm_sum_le _ _).trans_eq (Finset.sum_congr rfl fun i _ ↦ ?_)
+    have h := Lagrange.eval_map_basis (algebraMap ℝ 𝕜) s v i x
+    simp only [RCLike.algebraMap_eq_ofReal] at h
+    rw [h, norm_mul, RCLike.norm_ofReal]
+  calc ‖p.eval (x : 𝕜)‖ ^ 2
+      ≤ (∑ i ∈ s, |(Lagrange.basis s v i).eval x| * ‖p.eval (v i : 𝕜)‖) ^ 2 :=
+        pow_le_pow_left₀ (norm_nonneg _) hle 2
+    _ ≤ _ := Finset.sum_sq_le_sum_mul_sum_of_sq_le_mul s (fun _ _ ↦ abs_nonneg _)
+        (fun _ _ ↦ by positivity) fun _ _ ↦ (by ring : _ = _).le
 
 /-! ### The Lebesgue constant -/
 
@@ -296,6 +360,22 @@ private theorem signAt_mul_eval_basis (s : Finset ι) (v : ι → ℝ) (x : ℝ)
   · push Not at h
     rw [one_mul, abs_of_nonneg (h i hi rfl)]
 
+/-- For a nonempty set of distinct nodes, some polynomial of degree less than the number of nodes
+has value `1` at `x` and absolute value at most `1 / λ(x)` at the nodes, where `λ` is the Lebesgue
+function. No smaller bound at the nodes is possible, by `TauCeti.abs_eval_interpolate_le`. -/
+theorem exists_degree_lt_eval_eq_one_abs_eval_le_inv (hv : InjOn v s) (hs : s.Nonempty) (x : ℝ) :
+    ∃ p : ℝ[X], p.degree < s.card ∧ p.eval x = 1 ∧
+      ∀ i ∈ s, |p.eval (v i)| ≤ (lebesgueFunction s v x)⁻¹ := by
+  have hpos : 0 < lebesgueFunction s v x := one_pos.trans_le (one_le_lebesgueFunction hv hs x)
+  refine ⟨Lagrange.interpolate s v fun i ↦ (lebesgueFunction s v x)⁻¹ * signAt s v x (v i),
+    Lagrange.degree_interpolate_lt _ hv, ?_, fun i hi ↦ ?_⟩
+  · rw [Lagrange.interpolate_apply, eval_finsetSum]
+    simp only [eval_mul, eval_C, mul_assoc]
+    rw [← Finset.mul_sum, Finset.sum_congr rfl fun i hi ↦ signAt_mul_eval_basis s v x hi,
+      ← lebesgueFunction_def, inv_mul_cancel₀ hpos.ne']
+  · rw [Lagrange.eval_interpolate_at_node _ hv hi, abs_mul, abs_signAt, mul_one,
+      abs_of_pos (inv_pos.2 hpos)]
+
 /-- A continuous function on `[a, b]` with values in `[-1, 1]` taking the sign data at the node
 points: the interpolant of the signs at the distinct node points, clamped to `[-1, 1]`. -/
 private def signFunction (s : Finset ι) (v : ι → Icc a b) (x : ℝ) : C(Icc a b, ℝ) :=
@@ -351,5 +431,71 @@ theorem norm_interpolate_le_and_exists_eq (s : Finset ι) (v : ι → Icc a b) :
       (Icc a b)) ⟨x, hx⟩
   rwa [toContinuousMapOn_apply, toContinuousMap_apply, Real.norm_eq_abs, heval,
     abs_of_nonneg lebesgueConstant_nonneg] at hle
+
+end TauCeti
+
+namespace TauCeti
+
+section Separated
+
+variable {d : ℕ} {a b η M : ℝ} {s : Finset ℝ}
+
+/-- A Lagrange basis polynomial is bounded on an interval when its nodes are separated
+by a positive fraction of the length of the interval. -/
+theorem abs_eval_basis_le_of_separated (hη : 0 < η)
+    (hs : ∀ x ∈ s, x ∈ Icc a b)
+    (hsep : (s : Set ℝ).Pairwise fun x y ↦ η * (b - a) ≤ |x - y|)
+    (hcard : s.card = d + 1) {x t : ℝ} (hx : x ∈ s) (ht : t ∈ Icc a b) :
+    |(Lagrange.basis s id x).eval t| ≤ η⁻¹ ^ d := by
+  classical
+  rw [Lagrange.basis, eval_prod, Finset.abs_prod]
+  have hcard' : (s.erase x).card = d := by rw [Finset.card_erase_of_mem hx, hcard]; simp
+  have hprod : (∏ _ ∈ s.erase x, η⁻¹) = η⁻¹ ^ d := by rw [Finset.prod_const, hcard']
+  rw [← hprod]
+  apply Finset.prod_le_prod₀ (fun _ _ ↦ abs_nonneg _)
+  intro y hy
+  obtain ⟨hyx, hys⟩ := Finset.mem_erase.mp hy
+  have hd := hsep hx hys hyx.symm
+  have hpos : 0 < |x - y| := abs_pos.mpr (sub_ne_zero.mpr hyx.symm)
+  have hy' := hs y hys
+  have hty := Real.dist_le_of_mem_Icc ht hy'
+  rw [Real.dist_eq] at hty
+  simp only [Lagrange.basisDivisor, eval_mul, eval_C, eval_sub, eval_X, id, abs_mul, abs_inv]
+  rw [inv_mul_le_iff₀ hpos, le_mul_inv_iff₀' hη]
+  exact (mul_le_mul_of_nonneg_left hty hη.le).trans hd
+
+/-- The Lebesgue function for `d + 1` separated nodes is bounded on the interval.
+This uses the interpolation estimate in Kleinbock and Margulis (1998), Proposition 3.2. -/
+theorem lebesgueFunction_le_of_separated (hη : 0 < η)
+    (hs : ∀ x ∈ s, x ∈ Icc a b)
+    (hsep : (s : Set ℝ).Pairwise fun x y ↦ η * (b - a) ≤ |x - y|)
+    (hcard : s.card = d + 1) {t : ℝ} (ht : t ∈ Icc a b) :
+    TauCeti.lebesgueFunction s id t ≤ (d + 1 : ℝ) * η⁻¹ ^ d := by
+  rw [TauCeti.lebesgueFunction_def]
+  apply (Finset.sum_le_card_nsmul _ _ _ fun _ hx ↦
+    abs_eval_basis_le_of_separated hη hs hsep hcard hx ht).trans
+  simp [hcard, nsmul_eq_mul]
+
+/-- A bound for the whole interval from `d + 1` values separated by a fraction
+`η` of its length. -/
+theorem abs_eval_le_of_separated {p : ℝ[X]} (hp : p.natDegree ≤ d)
+    (hη : 0 < η)
+    (hs : ∀ x ∈ s, x ∈ Icc a b)
+    (hsep : (s : Set ℝ).Pairwise fun x y ↦ η * (b - a) ≤ |x - y|)
+    (hcard : s.card = d + 1) (h : ∀ x ∈ s, |p.eval x| ≤ M) {t : ℝ} (ht : t ∈ Icc a b) :
+    |p.eval t| ≤ (d + 1 : ℝ) * (M * η⁻¹ ^ d) := by
+  classical
+  have hsize : p.natDegree < s.card := by omega
+  have hd : p.degree < ↑s.card :=
+    degree_le_natDegree.trans_lt (by exact_mod_cast hsize)
+  rw [Lagrange.eq_interpolate (s := s) (injOn_id _) hd]
+  apply (TauCeti.abs_eval_interpolate_le (v := id) h t).trans
+  obtain ⟨x, hx⟩ := Finset.card_pos.mp (show 0 < s.card by omega)
+  have hM := (abs_nonneg _).trans (h x hx)
+  rw [mul_comm M, ← mul_assoc]
+  exact mul_le_mul_of_nonneg_right
+    (TauCeti.lebesgueFunction_le_of_separated hη hs hsep hcard ht) hM
+
+end Separated
 
 end TauCeti

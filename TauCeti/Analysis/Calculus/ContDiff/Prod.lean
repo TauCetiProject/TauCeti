@@ -25,16 +25,28 @@ of a curried family `(p, x, y) ↦ H p x y` that is `Cⁿ` on `P × E × G`
 (`TauCeti.contDiff_uncurry_apply`). A map that the slices `f p` of a jointly `Cⁿ` family equal
 eventually along a nontrivial filter is `Cⁿ`
 (`TauCeti.contDiff_of_contDiff_uncurry_of_eventually_eq`), and in particular every slice `f p` of a
-jointly `Cⁿ` family is `Cⁿ` (`ContDiff.uncurry_left`). A `Cⁿ` family `(t, x) ↦ f t x` pulled
-back along the second projection, `((s, t), x) ↦ f t x`, is `Cⁿ` (`ContDiff.uncurry_comp_snd`),
-and so is its reflection in time `(t, x) ↦ -f (-t) x` (`ContDiff.uncurry_neg_comp_neg`).
+jointly `Cⁿ` family is `Cⁿ` (`ContDiff.uncurry_left`). A family `g t` that the slices
+`f (p, t)` of a jointly `Cⁿ` family equal eventually in `p` is jointly `Cⁿ` in `(t, x)`
+(`TauCeti.contDiff_uncurry_of_contDiff_uncurry_of_eventually_eq`), and a family `g t` that is the
+slice `f (χ t)` along a `Cⁿ` map `χ` of a family `f` jointly `Cⁿ` on `U × G` is jointly `Cⁿ` in
+`(t, y)` (`TauCeti.contDiff_uncurry_of_comp_eq`). A `Cⁿ` family
+`(t, x) ↦ f t x` pulled back along the second projection, `((s, t), x) ↦ f t x`, is `Cⁿ`
+(`ContDiff.uncurry_comp_snd`), and so are its reflection in time `(t, x) ↦ -f (-t) x`
+(`ContDiff.uncurry_neg_comp_neg`) and its translate in time `(t, x) ↦ f (t + a) x`
+(`ContDiff.uncurry_comp_add_right`).
 
 The second and third derivatives of a product map `Prod.map g₁ g₂` act factorwise
 (`TauCeti.fderiv_fderiv_prodMap` and `TauCeti.fderiv_fderiv_fderiv_prodMap_apply`).
 
 A slice `f p` of a family `f : P → E → X` that is jointly `C^n` at `(p, x)` is `C^n` at `x`
 (`ContDiffAt.uncurry_left`), and so is the slice `(x, y) ↦ H ((p, x), y)` of a family `H` on
-`(P × E) × G` that is `C^n` at `((p, x), y)` (`ContDiffAt.comp_prodMap_prodMk_right`).
+`(P × E) × G` that is `C^n` at `((p, x), y)` (`ContDiffAt.comp_prodMap_prodMk_right`). On sets,
+the slice at `p` of a family that is `Cⁿ` on `W ×ˢ T` is `Cⁿ` on the slice of `W` times `T`
+(`ContDiffOn.comp_prodMap_prodMk_right`), and data that do not depend on the parameter form a
+family that is as regular as they are (`ContDiffOn.comp_prodMap_snd`). For a family that is `Cⁿ`
+over a set `O` of parameters, the members at `p ∈ O` are `Cⁿ`
+(`ContDiffOn.contDiff_slice`), and over open sets the family is `Cⁿ` jointly at
+each point (`ContDiffOn.contDiffAt_prod_prod_univ`).
 
 For a family `F : P × E → X` smooth at `(p, x)`, the spatial differential
 `(q, y) ↦ fderiv (F (q, ·)) y` is smooth jointly (`ContDiffAt.fderiv_slice`), smoothness persists
@@ -112,6 +124,36 @@ theorem contDiff_of_contDiff_uncurry_of_eventually_eq {P : Type*} [NormedAddComm
     (hf : ContDiff 𝕜 n (Function.uncurry f)) (hl : ∀ᶠ p in l, f p = g) : ContDiff 𝕜 n g := by
   obtain ⟨p, rfl⟩ := hl.exists
   exact hf.comp (contDiff_prodMk_right p)
+
+/-- **An eventual slice of a jointly smooth two-parameter family is jointly smooth**: if
+`((p, t), x) ↦ f (p, t) x` is `Cⁿ` and `f (p, ·) = g` for `p` eventually along a nontrivial filter,
+then `(t, x) ↦ g t x` is `Cⁿ`. For instance, cylindrical data that the data of a Floer cylinder
+equal for all large `s` are as smooth as those. -/
+theorem contDiff_uncurry_of_contDiff_uncurry_of_eventually_eq {P T : Type*}
+    [NormedAddCommGroup P] [NormedSpace 𝕜 P] [NormedAddCommGroup T] [NormedSpace 𝕜 T]
+    {f : P × T → E → F} {g : T → E → F} {l : Filter P} [l.NeBot]
+    (hf : ContDiff 𝕜 n (Function.uncurry f)) (hl : ∀ᶠ p in l, ∀ t, f (p, t) = g t) :
+    ContDiff 𝕜 n (Function.uncurry g) := by
+  obtain ⟨p, hp⟩ := hl.exists
+  -- By `hp`, the uncurried `g` is the slice of `uncurry f` at the parameter `p`.
+  have heq : Function.uncurry g = fun q : T × E ↦ Function.uncurry f ((p, q.1), q.2) := by
+    funext q
+    simp only [Function.uncurry_def, hp]
+  rw [heq]
+  exact contDiff_comp_prodMap_prodMk_right hf p
+
+/-- **A family that is, along a curve, the slices of a regular family is as regular.** If `f` is
+`Cⁿ` jointly in `(x, y)` on `U × G` and `g t` is the slice `f (χ t)` along a `Cⁿ` map `χ` with
+values in `U`, then `g` is `Cⁿ` jointly in `(t, y)`. -/
+theorem contDiff_uncurry_of_comp_eq {T : Type*} [NormedAddCommGroup T] [NormedSpace 𝕜 T]
+    {f : E → G → F} {g : T → G → F} {χ : T → E} {U : Set E}
+    (hf : ContDiffOn 𝕜 n (Function.uncurry f) (U ×ˢ Set.univ)) (hχ : ContDiff 𝕜 n χ)
+    (hχU : ∀ t, χ t ∈ U) (hfg : ∀ t, f (χ t) = g t) : ContDiff 𝕜 n (Function.uncurry g) := by
+  have h : Function.uncurry g = Function.uncurry f ∘ fun q : T × G ↦ (χ q.1, q.2) := by
+    ext1 ⟨t, y⟩
+    simp [hfg t]
+  rw [h]
+  exact hf.comp_contDiff ((hχ.comp contDiff_fst).prodMk contDiff_snd) fun q ↦ ⟨hχU q.1, trivial⟩
 
 section ProdMap
 
@@ -201,7 +243,53 @@ theorem uncurry_neg_comp_neg {f : T → E → F} (hf : ContDiff 𝕜 n (Function
     ContDiff 𝕜 n (Function.uncurry fun t x ↦ -f (-t) x) :=
   (hf.comp (contDiff_fst.neg.prodMk contDiff_snd)).neg
 
+/-- **Moving the time origin of a family**: if `(t, x) ↦ f t x` is `Cⁿ`, then so is
+`(t, x) ↦ f (t + a) x`. For instance, the Hamiltonian `H_a(t, y) = H(t + a, y)` whose time origin
+is moved by `a` is jointly `Cⁿ` when `H` is. -/
+theorem uncurry_comp_add_right {f : T → E → F} (hf : ContDiff 𝕜 n (Function.uncurry f)) (a : T) :
+    ContDiff 𝕜 n (Function.uncurry fun t ↦ f (t + a)) :=
+  hf.comp ((contDiff_fst.add contDiff_const).prodMk contDiff_snd)
+
 end ContDiff
+
+namespace ContDiffOn
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {P E F G : Type*} [NormedAddCommGroup P] [NormedSpace 𝕜 P]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [NormedAddCommGroup G] [NormedSpace 𝕜 G] {n : WithTop ℕ∞} {T : Set G}
+
+/-- **Slices of a family at a fixed parameter**: if `f` is `Cⁿ` on `W ×ˢ T` for a set `W` of pairs
+`(p, x)`, and `(p, x) ∈ W` for all `x ∈ U`, then the slice `(x, y) ↦ f ((p, x), y)` at `p` is `Cⁿ`
+on `U ×ˢ T`. This is the form of `TauCeti.contDiff_comp_prodMap_prodMk_right` on a set. -/
+theorem comp_prodMap_prodMk_right {f : (P × E) × G → F} {W : Set (P × E)} {U : Set E}
+    (hf : ContDiffOn 𝕜 n f (W ×ˢ T)) {p : P} (hU : Set.MapsTo (Prod.mk p) U W) :
+    ContDiffOn 𝕜 n (fun q : E × G ↦ f ((p, q.1), q.2)) (U ×ˢ T) :=
+  hf.comp ((contDiff_prodMk_right p).prodMap contDiff_id).contDiffOn fun _ hq ↦ ⟨hU hq.1, hq.2⟩
+
+/-- **Constant families are as regular as their members**: if `f` is `Cⁿ` on `U ×ˢ T`, then
+`((p, x), y) ↦ f (x, y)` is `Cⁿ` on `(O ×ˢ U) ×ˢ T` for every set `O` of parameters. -/
+theorem comp_prodMap_snd {f : E × G → F} {U : Set E} (hf : ContDiffOn 𝕜 n f (U ×ˢ T))
+    (O : Set P) : ContDiffOn 𝕜 n (fun q : (P × E) × G ↦ f (q.1.2, q.2)) ((O ×ˢ U) ×ˢ T) :=
+  hf.comp (contDiff_snd.prodMap contDiff_id).contDiffOn fun _ hq ↦ ⟨hq.1.2, hq.2⟩
+
+/-- **Members of a family over a set of parameters**: if `f` is `Cⁿ` on `(O ×ˢ univ) ×ˢ univ`, then
+for every `p ∈ O` the slice `(x, y) ↦ f ((p, x), y)` is `Cⁿ` on `E × G`. This is the case of
+`ContDiffOn.comp_prodMap_prodMk_right` where the slice is the whole space. -/
+theorem contDiff_slice {f : (P × E) × G → F} {O : Set P}
+    (hf : ContDiffOn 𝕜 n f ((O ×ˢ Set.univ) ×ˢ Set.univ)) {p : P} (hp : p ∈ O) :
+    ContDiff 𝕜 n fun q : E × G ↦ f ((p, q.1), q.2) := by
+  rw [← contDiffOn_univ, ← Set.univ_prod_univ]
+  exact hf.comp_prodMap_prodMk_right fun _ ↦ Set.mk_mem_prod hp
+
+/-- **Joint regularity of a family at a point**: if `f` is `Cᵐ` on `(O ×ˢ U) ×ˢ univ` for open sets
+`O` and `U`, then `f` is `Cⁿ` at `((p, x), y)` for all `p ∈ O`, `x ∈ U` and `y`, and `n ≤ m`. -/
+theorem contDiffAt_prod_prod_univ {m : WithTop ℕ∞} {f : (P × E) × G → F} {O : Set P} {U : Set E}
+    (hf : ContDiffOn 𝕜 m f ((O ×ˢ U) ×ˢ Set.univ)) (hO : IsOpen O) (hU : IsOpen U) {p : P}
+    (hp : p ∈ O) {x : E} (hx : x ∈ U) (y : G) (hn : n ≤ m) : ContDiffAt 𝕜 n f ((p, x), y) :=
+  (hf.contDiffAt (((hO.prod hU).prod isOpen_univ).mem_nhds ⟨⟨hp, hx⟩, Set.mem_univ y⟩)).of_le hn
+
+end ContDiffOn
 
 namespace ContDiffAt
 
@@ -278,6 +366,7 @@ theorem contDiffAt_iterate_deriv_fst {m n : WithTop ℕ∞} {g : 𝕜 × E → X
   induction k generalizing n g with
   | zero => simpa using hg.of_le (by simpa using hmn)
   | succ k ih =>
+    simp only [Function.iterate_succ_apply]
     refine ih (hg.contDiffAt_deriv_fst (m := m + k) ?_) le_rfl
     rw [add_assoc]
     exact_mod_cast hmn

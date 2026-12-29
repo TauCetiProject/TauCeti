@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Chart.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ContMDiffSection
@@ -50,10 +51,10 @@ which lifts the pointwise `(0,1)`-projection
 
 ## Main results
 
-* `TauCeti.FiniteBundleAtlas.isZeroOneForm_iff_coord_tangentHom`,
-  `TauCeti.FiniteBundleAtlas.coord_tangentHom_zeroOnePart`: on the image of a chart, a one-form is a
-  `(0,1)`-form exactly when its reading is complex antilinear, and its `(0,1)`-part is read as the
-  complex antilinear part of its reading.
+* `TauCeti.FiniteBundleAtlas.coord_tangentHom_zeroOnePart`: the `(0,1)`-part of a one-form is read
+  in a chart as the complex antilinear part of its reading.
+* `TauCeti.FiniteBundleAtlas.coord_tangentHom_apply_eq_conj_smul`: over a complex curve, the
+  reading of a `(0,1)`-form is `θᵢ ξ = conj ξ • θᵢ 1`.
 * `TauCeti.FiniteBundleAtlas.complexAntilinearPartL_coordChangeL_comp`: taking the complex
   antilinear part commutes with the one-form coordinate change `η ↦ g ∘ η ∘ dτ` on overlaps.
 * `TauCeti.mem_zeroOneSobolevSections_iff`: membership is complex antilinearity of the chart data
@@ -136,18 +137,6 @@ theorem coord_tangentHom_zeroOnePart (i : Fin A.n)
     ext v
     simp [ContinuousLinearMap.inCoordinates, Trivialization.symmL_apply_of_notMem _ hx']
 
-/-- On the image of a chart, a one-form is read as a complex antilinear map exactly when it is a
-`(0,1)`-form at the corresponding point. -/
-theorem isZeroOneForm_iff_coord_tangentHom (i : Fin A.n)
-    (θ : ∀ x, TangentSpace 𝓘(ℝ, E) x →L[ℝ] V x) {y : E} (hy : y ∈ A.image i) :
-    (ofComplexManifold E M).IsZeroOneForm (θ ((A.chart i).symm y)) ↔
-      ∀ v, A.tangentHom.coord i θ y (Complex.I • v) =
-        -(Complex.I • A.tangentHom.coord i θ y v) := by
-  rw [coord_tangentHom]
-  exact isZeroOneForm_iff_inCoordinates
-    (inTangentCoordinates_ofComplexManifold (A.dom_subset_chart_source i (A.symm_mem_dom hy)))
-    (A.dom_subset_baseSet i (A.symm_mem_dom hy))
-
 variable [∀ x, IsScalarTower ℝ ℂ (V x)] in
 /-- A real multiple of the one-form that reads in chart `i` as `G`, and vanishes off the chart
 domain, is a `(0,1)`-form if `G` takes complex antilinear values on the chart image. -/
@@ -201,6 +190,17 @@ theorem complexAntilinearPartL_coordChangeL_comp {i i' : Fin A.n} {y : ℂ}
   rw [A.coord_tangentHom_zeroOnePart, A.coord_tangentHom_zeroOnePart, h₁,
     A.tangentHom.coord_triv_symm L hτ] at h₂
   exact h₂
+
+omit [∀ x, IsScalarTower ℝ ℂ (V x)] in
+open ComplexConjugate in
+/-- On the image of chart `i`, the reading of a `(0,1)`-form is complex antilinear:
+`θᵢ ξ = conj ξ • θᵢ 1`. -/
+theorem coord_tangentHom_apply_eq_conj_smul {θ : Π x, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
+    {i : Fin A.n} {y : ℂ} (hy : y ∈ A.image i)
+    (hθ : (ofComplexManifold ℂ M).IsZeroOneForm (θ ((A.chart i).symm y))) (ξ : ℂ) :
+    A.tangentHom.coord i θ y ξ = conj ξ • A.tangentHom.coord i θ y 1 := by
+  simpa using (A.tangentHom.coord i θ y).toLinearMap.map_smul_eq_conj_smul_of_map_I_smul
+    ((A.isZeroOneForm_iff_coord_tangentHom i θ hy).1 hθ) ξ 1
 
 end TangentHom
 
@@ -466,6 +466,19 @@ theorem chartValueL_zeroOnePartSobolevL_ae_coord {w : SobolevSection A.tangentHo
 theorem zeroOnePartSobolevL_coe (w : zeroOneSobolevSections A μ p k) :
     zeroOnePartSobolevL A μ p k w = w :=
   Subtype.ext (zeroOnePartEnd_of_mem w.property)
+
+/-- A Sobolev `(0,1)`-form is represented by a one-form which is of type `(0,1)` at every point, not
+only almost everywhere. -/
+theorem SobolevSection.exists_isZeroOneForm_represents (w : zeroOneSobolevSections A μ p k) :
+    ∃ θ : ∀ x, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x,
+      (∀ x, (ofComplexManifold ℂ M).IsZeroOneForm (θ x)) ∧
+        (w : SobolevSection A.tangentHom μ p k).Represents θ := by
+  have : ∀ x, ContinuousSMul ℂ (V x) := VectorBundle.continuousSMul ℂ F V
+  obtain ⟨θ, hθ⟩ := SobolevSection.exists_ae_eq_coord (w : SobolevSection A.tangentHom μ p k)
+  refine ⟨fun x ↦ (ofComplexManifold ℂ M).zeroOnePart (θ x),
+    fun x ↦ isZeroOneForm_zeroOnePart (θ x), fun i ↦ ?_⟩
+  have h := chartValueL_zeroOnePartSobolevL_ae_coord (hθ i)
+  rwa [zeroOnePartSobolevL_coe] at h
 
 /-- An element of `W^{k,p}` of `V`-valued one-forms is fixed by the `(0,1)`-projection exactly when
 it is a `(0,1)`-form. -/

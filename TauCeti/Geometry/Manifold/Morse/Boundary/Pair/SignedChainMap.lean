@@ -58,6 +58,9 @@ assembled with the coordinates of `S`, pulled back to the records, by the genera
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair`:
 
+* `exists_isOrientingCoordinates_closure_pairRecords`: the compactified intersection is oriented
+  by coordinates with a local minimum or maximum at each broken configuration according to its
+  sign.
 * `finsum_mem_targetBrokenPairSign_eq_finsum_mem_sourceBrokenPairSign`: the configurations broken
   at the target and at the source have the same signed counts.
 * `signedMorseBoundary_comp_signedPairMap`: the integral pair map is a chain map, over every ring.
@@ -131,7 +134,7 @@ private theorem pairRecords_facts :
   refine isOpen_setOf_mem_and_eventually_mem_of_closure_image_subset
     (π := fun w : M × M × M ↦ w.2.1) (fun _ _ ↦ by simp)
     (h.closure_pairRecords_subset h₀ h₁ hf₀ hf₁ hind hc₀ hgap₀ hc₁ hgap₁) (fun w hw hwS ↦ ?_)
-    (h.finite_brokenRecords h₀ h₁ hf₀ hf₁ hc₀ hgap₀ hc₁ hgap₁)
+    (h.finite_brokenRecords h₀ h₁ hf₀ hf₁)
   -- Records of broken configurations do not have their middle component in `S`.
   rcases hw with hw | hw
   · rw [hX₀.sourceBrokenRecords_eq_image hX₁ hc₀ hgap₀] at hw
@@ -212,12 +215,8 @@ private theorem exists_coordinate_of_notMem {g : M → M → ℝ}
         with h' | h' <;> simp [h']) (.inl rfl)
       (hA.1.congr fun w ↦ (one_mul _).symm) (by
         filter_upwards [hA.2.2, hB] with w ⟨hwS, hwc⟩ hwB
-        refine ⟨(hX₀.continuousOn_levelCrossingTime_unstableSet hc₀ hgap₀ _
-          ⟨hwS.1, hwc.trans hc₀⟩).mono_of_mem_nhdsWithin ?_, hwB⟩
-        filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds
-          ((hX₀.mdifferentiable.continuous.tendsto _).eventually (gt_mem_nhds (hwc.trans hc₀)))]
-          with y hyS hy
-        exact ⟨hyS.1, hy⟩)
+        exact ⟨(hX₀.continuousWithinAt_levelCrossingTime_and_eventually_of_mapsTo_unstableSet hc₀
+          (V := id) continuousWithinAt_id (fun _ ↦ And.left) hwS hwc).1, hwB⟩)
     refine ⟨V, ψ, hVo, hxV, hψc, hψi, hψ, fun c' hc' hc'x ↦ ?_, fun c' hc' hc'x ↦ ?_⟩
     · obtain rfl : c' = c :=
         hX₀.injOn_sourceBrokenRecords hX₁ hc₀ hgap₀ hc' hc (hc'x.symm.trans hcx.symm)
@@ -242,12 +241,8 @@ private theorem exists_coordinate_of_notMem {g : M → M → ℝ}
         with h' | h' <;> simp [h']) (.inr rfl)
       ((tendsto_neg_atTop_atBot.comp hA.1).congr fun w ↦ (neg_one_mul _).symm) (by
         filter_upwards [hA.2.2, hB] with w ⟨hwS, hwc⟩ hwB
-        refine ⟨(hX₁.continuousOn_levelCrossingTime_stableSet hc₁ hgap₁ _
-          ⟨hwS.2, hc₁.trans hwc⟩).mono_of_mem_nhdsWithin ?_, hwB⟩
-        filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds
-          ((hX₁.mdifferentiable.continuous.tendsto _).eventually (lt_mem_nhds (hc₁.trans hwc)))]
-          with y hyS hy
-        exact ⟨hyS.2, hy⟩)
+        exact ⟨(hX₁.continuousWithinAt_levelCrossingTime_and_eventually_of_mapsTo_stableSet hc₁
+          (V := id) continuousWithinAt_id (fun _ ↦ And.right) hwS hwc).1, hwB⟩)
     refine ⟨V, ψ, hVo, hxV, hψc, hψi, hψ, fun c' hc' hc'x ↦ ?_, fun c' hc' hc'x ↦ ?_⟩
     · exact absurd hc'x.symm (hdisj.ne_of_mem (hRs.symm.subset (mem_image_of_mem _ hc')) hxt)
     · obtain rfl : c' = c :=
@@ -261,10 +256,15 @@ extending the orientation of the intersection given by `𝔬₀` and `𝔬₁`. 
 configuration broken at the source, the coordinate has a local minimum when the sign of the
 configuration is `1` and a local maximum when it is `-1`; at the record of a configuration broken
 at the target, the other way round. -/
-private theorem exists_isOrientingCoordinates_pairRecordClosure :
-    ∃ (U : pairRecordClosure hX₀ hX₁ p r c₀ c₁ → Set (pairRecordClosure hX₀ hX₁ p r c₀ c₁))
-      (φ : pairRecordClosure hX₀ hX₁ p r c₀ c₁ → pairRecordClosure hX₀ hX₁ p r c₀ c₁ → ℝ),
-      IsOrientingCoordinates U φ ∧ ∀ x : pairRecordClosure hX₀ hX₁ p r c₀ c₁,
+theorem exists_isOrientingCoordinates_closure_pairRecords :
+    ∃ (U : closure (hX₀.pairRecord hX₁ c₀ c₁ '' (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r)) →
+        Set (closure (hX₀.pairRecord hX₁ c₀ c₁ ''
+          (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r))))
+      (φ : closure (hX₀.pairRecord hX₁ c₀ c₁ '' (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r)) →
+        closure (hX₀.pairRecord hX₁ c₀ c₁ '' (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r)) →
+          ℝ),
+      IsOrientingCoordinates U φ ∧ ∀ x : closure (hX₀.pairRecord hX₁ c₀ c₁ ''
+          (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r)),
         (x : M × M × M).2.1 ∉ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r →
       (∀ c ∈ hX₀.morseSourceBrokenPairSet hX₁ p r,
         (x : M × M × M) = (hX₀.levelPoint c₀ c.2.1, c.2.2, hX₁.lowerLevelPoint c₁ c.2.2) →
@@ -350,7 +350,7 @@ private theorem ncard_add_ncard_eq_ncard_add_ncard :
   obtain ⟨_, hBm, hXm, hBimg⟩ :=
     pairRecordClosure_localModels h h₀ h₁ hf₀ hf₁ hind hc₀ hgap₀ hc₁ hgap₁
   obtain ⟨U, φ, hφ, hQ⟩ :=
-    exists_isOrientingCoordinates_pairRecordClosure h h₀ h₁ hf₀ hf₁ 𝔬₀ 𝔬₁ hind hc₀ hgap₀ hc₁ hgap₁
+    exists_isOrientingCoordinates_closure_pairRecords h h₀ h₁ hf₀ hf₁ 𝔬₀ 𝔬₁ hind hc₀ hgap₀ hc₁ hgap₁
   have hexact := fun x hx ↦
     hφ.isLocalMax_iff_not_isLocalMin_of_forall_exists_homeomorph_Ico (Module.finrank_self ℝ) hBm
       hXm (x := x) hx

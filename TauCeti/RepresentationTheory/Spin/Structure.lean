@@ -10,10 +10,10 @@ public import TauCeti.LinearAlgebra.CliffordAlgebra.Dimension
 public import TauCeti.LinearAlgebra.Matrix.ToLin
 public import TauCeti.RepresentationTheory.Spin.Polarization.Exists
 public import TauCeti.RepresentationTheory.Spin.Dimension
--- Private: `LinearMap.injective_iff_surjective_of_finrank_eq_finrank` is used only inside a proof.
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 -- Private: `LinearMap.ofIsCompl` and its evaluation lemmas are used only inside proofs.
 import Mathlib.LinearAlgebra.Projection
+-- Private: the hyperbolic basis `SpinPolarizationData.typeDBasis` is used only inside a proof.
+import TauCeti.RepresentationTheory.Spin.Polarization.EvenBasis
 -- Private: `IsSimpleRing.of_ringEquiv` is used only inside a proof.
 import Mathlib.RingTheory.SimpleRing.Congr
 
@@ -44,6 +44,17 @@ field of characteristic different from two, this specializes to the field-level 
 
 The direction of the argument is worth recording: the spin module is built first and the structure
 theorem is derived *from* it.
+
+Faithfulness does not need a field. Over any commutative ring, if the polarization has no
+remainder and `W` is finite free, then `V ≅ W × W*` is finite free of rank `2 * rank W`, so both
+sides of the count are again free of rank `2 ^ (2 * rank W)`, and a surjection between finite free
+modules of the same rank over a commutative ring is injective
+(`OrzechProperty.bijective_of_surjective_of_finrank_le`). This is
+`TauCeti.spinAction_injective_of_line_eq_bot`; it applies, for instance, to the standard split form
+over `ℤ`. Since the Fock action sends central elements to scalars, the centre of the Clifford
+algebra is then the scalars (`TauCeti.center_cliffordAlgebra_eq_bot_of_line_eq_bot`). The
+field-level faithfulness and centrality (`TauCeti.spinAction_injective`,
+`TauCeti.SpinPolarizationData.isCentral_cliffordAlgebra`) are derived from these.
 
 The same action identifies the even Clifford subalgebra with the product of the endomorphism
 algebras of the exterior-parity summands `S⁺` and `S⁻`. Surjectivity onto that product is the
@@ -78,18 +89,21 @@ algebras.
 
 * `TauCeti.spinAction_bijective`: the Fock action is faithful, hence
   bijective, in even dimension.
+* `TauCeti.spinAction_injective_of_line_eq_bot`: over a commutative ring, the Fock action is
+  faithful when the polarization has no remainder and its first isotropic summand is finite free.
+* `TauCeti.center_cliffordAlgebra_eq_bot_of_line_eq_bot`: under the same hypotheses the centre of
+  the Clifford algebra is the scalars.
 * `TauCeti.evenSpinActionProd_surjective`: the even Clifford action exhausts the paired
   endomorphism algebras of the half-spin summands.
 * `CliffordAlgebra.nonempty_algEquiv_matrix_of_finrank_eq_two_mul`: the matrix-algebra equivalence
-  over a separably closed field.
+  for a nondegenerate form over a separably closed field of characteristic different from two.
 
 ## References
 
 * W. Fulton and J. Harris, *Representation Theory: A First Course* (1991), §20.1, Lemma 20.9 and
-  Proposition 20.15: the
-  Clifford algebra of an even-dimensional space acts on `⋀·W` through the full endomorphism
-  algebra, the dimension count that makes the action an isomorphism, and the product decomposition
-  of the even subalgebra on the two half-spin summands.
+  (20.13): the Clifford algebra of an even-dimensional space acts on `⋀·W` through the full
+  endomorphism algebra, the dimension count that makes the action an isomorphism, and the product
+  decomposition of the even subalgebra on the two half-spin summands.
 * C. Chevalley, *The Algebraic Theory of Spinors* (1954), Chapter II.
 -/
 
@@ -101,6 +115,51 @@ namespace TauCeti
 
 universe u v
 
+/-! ### Faithfulness over a commutative ring
+
+The count is `finrank (CliffordAlgebra Q) = 2 ^ finrank V = 2 ^ (2 * rank W) = (2 ^ rank W) ^ 2 =
+finrank (Module.End K S)` for a polarization with no remainder and finite free `W`, since then
+`V ≅ W × W*`. A surjection between finite free modules of the same rank over a commutative ring is
+injective, so the Fock action is faithful; no hypothesis on `2` is needed. The field statements
+below are the special case, since over a field `Even (finrank K V)` forces `P.line = ⊥`. -/
+
+section CommRing
+
+variable {K : Type u} [CommRing K] {V : Type v} [AddCommGroup V] [Module K V]
+  {Q : QuadraticForm K V} (P : SpinPolarizationData Q)
+
+/-- **The Fock action is faithful over a commutative ring** when the polarization has no remainder
+and its first isotropic summand `W` is finite free. Over a field, `TauCeti.spinAction_injective`
+gives the same conclusion from `Even (finrank K V)`. -/
+theorem spinAction_injective_of_line_eq_bot [Module.Free K P.W] [Module.Finite K P.W]
+    (hline : P.line = ⊥) : Function.Injective (spinAction Q P) := by
+  classical
+  rcases subsingleton_or_nontrivial K with hK | hK
+  · have : Subsingleton (CliffordAlgebra Q) := Module.subsingleton K _
+    exact Function.injective_of_subsingleton _
+  -- The hyperbolic basis of `V`, indexed by two copies of a basis of `W`.
+  let b := Module.Free.chooseBasis K P.W
+  have : Module.Free K V := .of_basis (P.typeDBasis b hline)
+  have : Module.Finite K V := .of_basis (P.typeDBasis b hline)
+  have hV : finrank K V = finrank K P.W + finrank K P.W := by
+    rw [finrank_eq_card_basis (P.typeDBasis b hline), finrank_eq_card_basis b, Fintype.card_sum]
+  refine (OrzechProperty.bijective_of_surjective_of_finrank_le (spinAction Q P).toLinearMap
+    (spinAction_surjective P) (le_of_eq ?_)).1
+  rw [CliffordAlgebra.finrank_eq_two_pow, Module.finrank_linearMap,
+    TauCeti.ExteriorAlgebra.finrank_eq_two_pow, hV, pow_add]
+
+/-- **The centre of the Clifford algebra is the scalars over a commutative ring** when the
+polarization has no remainder and its first isotropic summand is finite free: the Fock action sends
+a central element to a scalar and is faithful. -/
+theorem center_cliffordAlgebra_eq_bot_of_line_eq_bot [Module.Free K P.W] [Module.Finite K P.W]
+    (hline : P.line = ⊥) : Subalgebra.center K (CliffordAlgebra Q) = ⊥ := by
+  refine eq_bot_iff.2 fun x hx ↦ ?_
+  obtain ⟨a, ha⟩ := exists_spinAction_eq_algebraMap_of_mem_center P hx
+  exact Algebra.mem_bot.2
+    ⟨a, spinAction_injective_of_line_eq_bot P hline (by rw [AlgHom.commutes, ha])⟩
+
+end CommRing
+
 namespace SpinPolarizationData
 
 variable {K : Type u} [Field K] {V : Type v} [AddCommGroup V] [Module K V]
@@ -108,11 +167,10 @@ variable {K : Type u} [Field K] {V : Type v} [AddCommGroup V] [Module K V]
 
 /-! ### The structure theorem in even dimension
 
-The count is `finrank (CliffordAlgebra Q) = 2 ^ finrank V = 2 ^ (2 * l) = (2 ^ l) ^ 2 =
-finrank (Module.End K S)`, where the outer two equalities hold for every quadratic form on a
-finite free module and the inner one is the even-dimensional reading of the summand dimensions
-above. Injectivity of the Fock action is then forced by its surjectivity. Neither step needs a
-hypothesis on `2`. -/
+Over a field, an even-dimensional polarization has no remainder
+(`SpinPolarizationData.line_eq_bot_of_even_finrank`), so the Fock action is faithful by
+`TauCeti.spinAction_injective_of_line_eq_bot` and onto by `TauCeti.spinAction_surjective`. The
+spinor module of a `2 * l`-dimensional space has dimension `2 ^ l`. -/
 
 section Structure
 
@@ -124,19 +182,6 @@ theorem finrank_exteriorAlgebra_W_of_finrank_eq_two_mul {l : ℕ}
     (hV : finrank K V = 2 * l) : finrank K (ExteriorAlgebra K P.W) = 2 ^ l := by
   rw [TauCeti.ExteriorAlgebra.finrank_eq_two_pow, P.finrank_W_eq_of_finrank_eq_two_mul hV]
 
-/-- **The Clifford algebra and the operator algebra of the spinor module have equal dimension** in
-even dimension: `2 ^ (2 * l)` on the left, `(2 ^ l) ^ 2` on the right. This is the dimension count
-that upgrades the surjection `spinAction_surjective` to an isomorphism. -/
-theorem finrank_cliffordAlgebra_eq_finrank_end (h : Even (finrank K V)) :
-    finrank K (CliffordAlgebra Q) = finrank K (Module.End K (ExteriorAlgebra K P.W)) := by
-  obtain ⟨l, hl⟩ := h
-  have hS : finrank K (ExteriorAlgebra K P.W) = 2 ^ l :=
-    P.finrank_exteriorAlgebra_W_of_finrank_eq_two_mul (by omega)
-  have hEnd : finrank K (Module.End K (ExteriorAlgebra K P.W)) =
-      finrank K (ExteriorAlgebra K P.W) * finrank K (ExteriorAlgebra K P.W) :=
-    Module.finrank_linearMap K K (ExteriorAlgebra K P.W) (ExteriorAlgebra K P.W)
-  rw [hEnd, CliffordAlgebra.finrank_eq_two_pow, hS, hl, pow_add]
-
 end Structure
 
 end SpinPolarizationData
@@ -146,13 +191,11 @@ section Structure
 variable {K : Type u} [Field K] {V : Type v} [AddCommGroup V] [Module K V]
   {Q : QuadraticForm K V} (P : SpinPolarizationData Q) [FiniteDimensional K V]
 
-/-- **The Fock action is faithful in even dimension.** It is surjective onto an algebra of the same
-dimension, so it is injective. -/
+/-- **The Fock action is faithful in even dimension**: an even-dimensional polarization has no
+remainder, so this is the field case of `TauCeti.spinAction_injective_of_line_eq_bot`. -/
 theorem spinAction_injective (h : Even (finrank K V)) :
     Function.Injective (spinAction Q P) :=
-  (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-    (f := (spinAction Q P).toLinearMap)
-    (P.finrank_cliffordAlgebra_eq_finrank_end h)).2 (spinAction_surjective P)
+  spinAction_injective_of_line_eq_bot P (P.line_eq_bot_of_even_finrank h)
 
 /-- **The Fock action is bijective in even dimension**: surjective for every polarization with a
 finite free isotropic summand, and injective by the dimension count. -/
@@ -210,11 +253,11 @@ theorem isSimpleRing_cliffordAlgebra (P : SpinPolarizationData Q) (h : Even (fin
     IsSimpleRing (CliffordAlgebra Q) :=
   IsSimpleRing.of_ringEquiv (cliffordEquivEnd P h).symm.toRingEquiv inferInstance
 
-/-- **An even-dimensional polarized Clifford algebra has center the base field.** The Fock action
-identifies it with the endomorphism algebra of its spinor module. -/
+/-- **An even-dimensional polarized Clifford algebra has center the base field**: the field case of
+`TauCeti.center_cliffordAlgebra_eq_bot_of_line_eq_bot`. -/
 theorem isCentral_cliffordAlgebra (P : SpinPolarizationData Q) (h : Even (finrank K V)) :
     Algebra.IsCentral K (CliffordAlgebra Q) :=
-  Algebra.IsCentral.of_algEquiv K _ _ (cliffordEquivEnd P h).symm
+  ⟨(center_cliffordAlgebra_eq_bot_of_line_eq_bot P (P.line_eq_bot_of_even_finrank h)).le⟩
 
 end Structure
 
@@ -252,10 +295,10 @@ private theorem spinAction_eq_zero_on_of_maps_le
     exact ⟨hM, hN⟩
   simpa using this
 
-/-- **A Clifford element whose action preserves both half-spin summands is even.** Splitting it
-into an even and an odd part, the odd part acts by an operator that both preserves and reverses
-exterior parity, so it acts by zero; in even dimension the Fock action is faithful, so the odd part
-itself vanishes. -/
+/-- **A Clifford element whose action preserves both half-spin summands is even**, when the
+polarization has no remainder. Splitting it into an even and an odd part, the odd part acts by an
+operator that both preserves and reverses exterior parity, so it acts by zero; in even dimension the
+Fock action is faithful, so the odd part itself vanishes. -/
 theorem mem_even_of_map_spinPlus_le_of_map_spinMinus_le (hline : P.line = ⊥)
     {x : CliffordAlgebra Q}
     (hplus : (spinPlus Q P).map (spinAction Q P x) ≤ spinPlus Q P)
@@ -290,7 +333,7 @@ theorem mem_even_of_map_spinPlus_le_of_map_spinMinus_le (hline : P.line = ⊥)
   exact hx₀even
 
 /-- **An endomorphism of the spinor module preserving both half-spin summands is the action of an
-even Clifford element.** -/
+even Clifford element**, when the polarization has no remainder. -/
 theorem exists_mem_even_spinAction_eq (hline : P.line = ⊥)
     (f : Module.End K (ExteriorAlgebra K P.W))
     (hplus : (spinPlus Q P).map f ≤ spinPlus Q P)
@@ -322,9 +365,10 @@ theorem evenSpinActionProd_injective (hline : P.line = ⊥) :
   exact Subtype.ext
     (spinAction_injective P (P.even_finrank_of_line_eq_bot hline) (by simp [hzero]))
 
-/-- **The even subalgebra exhausts the pair of endomorphism algebras.** A pair of endomorphisms of
-the two summands assembles, along the splitting `S = S⁺ ⊕ S⁻`, into a parity-preserving
-endomorphism of `S`, and those are exactly the actions of even Clifford elements. -/
+/-- **The even subalgebra exhausts the pair of endomorphism algebras**, when the polarization has no
+remainder. A pair of endomorphisms of the two summands assembles, along the splitting `S = S⁺ ⊕ S⁻`,
+into a parity-preserving endomorphism of `S`, and those are exactly the actions of even Clifford
+elements. -/
 theorem evenSpinActionProd_surjective (hline : P.line = ⊥) :
     Function.Surjective (evenSpinActionProd Q P hline) := by
   rintro ⟨g₁, g₂⟩
@@ -353,14 +397,16 @@ theorem evenSpinActionProd_surjective (hline : P.line = ⊥) :
   · refine LinearMap.ext fun s => Subtype.ext ?_
     rw [coe_spinMinusAction_apply, hx, hfminus s s.property]
 
-/-- The even Clifford action on `S⁺` is onto its full endomorphism algebra. -/
+/-- When the polarization has no remainder, the even Clifford action on `S⁺` is onto its full
+endomorphism algebra. -/
 theorem spinPlusAction_surjective (hline : P.line = ⊥) :
     Function.Surjective (spinPlusAction Q P hline) := by
   intro g
   obtain ⟨x, hx⟩ := Prod.fst_surjective.comp (evenSpinActionProd_surjective P hline) g
   exact ⟨x, by simpa only [Function.comp_apply, evenSpinActionProd_apply] using hx⟩
 
-/-- The even Clifford action on `S⁻` is onto its full endomorphism algebra. -/
+/-- When the polarization has no remainder, the even Clifford action on `S⁻` is onto its full
+endomorphism algebra. -/
 theorem spinMinusAction_surjective (hline : P.line = ⊥) :
     Function.Surjective (spinMinusAction Q P hline) := by
   intro g
@@ -386,8 +432,8 @@ theorem SpinPolarizationData.evenCliffordEquivProdEnd_apply (hline : P.line = �
   rw [evenCliffordEquivProdEnd]
   exact congrFun (AlgEquiv.coe_ofBijective _ _) x
 
-/-- **The matrix form of the even structure theorem**: in dimension `2 * l`, the even Clifford
-subalgebra is a product of two matrix algebras of size `2 ^ (l - 1)`. -/
+/-- **The matrix form of the even structure theorem**: in dimension `2 * l` with `W ≠ 0`, the even
+Clifford subalgebra is a product of two matrix algebras of size `2 ^ (l - 1)`. -/
 noncomputable def SpinPolarizationData.evenCliffordEquivProdMatrix {l : ℕ}
     (hW : P.W ≠ ⊥) (hV : finrank K V = 2 * l) :
     CliffordAlgebra.even Q ≃ₐ[K]
@@ -436,8 +482,9 @@ universe u v
 variable {F : Type u} [Field F] [NeZero (2 : F)]
   {V : Type v} [AddCommGroup V] [Module F V] [FiniteDimensional F V] {Q : QuadraticForm F V}
 
-/-- **The structure theorem over a separably closed field**: the Clifford algebra of a
-nondegenerate quadratic form on a `2l`-dimensional space is the matrix algebra `M_{2^l}(F)`.
+/-- **The structure theorem over a separably closed field**: in characteristic different from two,
+the Clifford algebra of a nondegenerate quadratic form on a `2l`-dimensional space is the matrix
+algebra `M_{2^l}(F)`.
 
 The isomorphism is not canonical — it is read in a basis of the spinor module of a polarization,
 and neither the polarization nor the basis is unique — so the statement is `Nonempty`. The

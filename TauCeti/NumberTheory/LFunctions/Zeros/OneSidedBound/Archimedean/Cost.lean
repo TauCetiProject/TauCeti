@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.PrimeGai
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.MainAmount.Admissible
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TotalRemainder
 public import TauCeti.NumberTheory.ThetaLift.LiftDiagram
+import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Size
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ModOne
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.AdmissiblePrimeSum
@@ -63,23 +64,22 @@ theorem liftRowCost_def (c : ℝ) (j : ℕ) :
 
 /-- At logarithmic scale `log(M/Ω)` from the auxiliary primes and host jet scale, the sum
 of the lift row costs is bounded by the reference cost of the long rows and direction rows,
-plus half the error unit `f * a * (log b)^3`. -/
+plus half the error unit `D.errorUnit`. -/
 theorem sum_liftRowCost_le :
     let m := (2 : ℕ) ^ D.e
     let k := (3 : ℕ) ^ D.e' + 1 - m
     let c := log ((D.p₀ : ℝ) * D.p₁ / P.jetScale (P.hostField (22 * D.e)))
     let a := x * D.b
-    let f := Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ
     ∑ j ∈ range m, D.liftRowCost c j ≤
       m * (D.aPlaces.card * jetSize c a + k * ∑ τ, jetSize c (D.cutoffWeight τ)) +
-        (f : ℝ) * (a : ℝ) * log (D.b : ℝ) ^ 3 / 2 := by
-  intro m k c a f
+        D.errorUnit / 2 := by
+  intro m k c a
   obtain ⟨hx₁, h₁b⟩ := D.x_le_x₁_and_x₁_le_b
   have hxb := hx₁.trans h₁b
   have hc := D.log_auxiliaryLevel_div_jetScale_mem_Icc
   have hrow (j : ℕ) (hj : j < m) (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) (i : ℕ) :=
     D.rowLen_liftDiagram_le_row_budget τ hj.le i
-  simp only [liftRowCost_def, jetSize_def]
+  simp only [liftRowCost_def, jetSize_def, errorUnit_def, errorScale_def, ← Nat.cast_mul x]
   refine Finset.sum_row_size_sum_le D.aPlaces D.cutoffWeight _ _ D.chainLength_le_cutoff hx₁ hxb
     ((by norm_num : (13 : ℝ) ≤ 64).trans D.sixty_four_le_log_b)
     ((by positivity : 0 ≤ 20 * log (D.b : ℝ)).trans hc.1) hc.2
@@ -163,13 +163,13 @@ theorem sum_liftRowCost_sub_card_aPlaces_mul_log_N_le :
     (∑ j ∈ range m, D.liftRowCost c j) - D.aPlaces.card * (a : ℝ) * log (D.N : ℝ) ≤
       main - m * P.totalRemainder s D.bPlaces a a x D.x₁ +
         2 * (∑ p ∈ (Nat.primesLE a).filter (fun p ↦ p < D.x₁ ∧ legendreSym P.d p ≠ 1),
-          gain p * log p) + (f : ℝ) * (a : ℝ) * log (D.b : ℝ) ^ 3 / 2 +
+          gain p * log p) + D.errorUnit / 2 +
         32 * (f : ℝ) * (a : ℝ) * log (D.b : ℝ) := by
   intro s m k a f c κ main gain
-  let expected := (a : ℝ) * (log a - (𝔼 τ, log (κ τ)) + (logDerivMean P.d 1 1).re)
   have hrem : P.totalRemainder s D.bPlaces a a x D.x₁ =
-      ∑ τ ∈ D.aPlaces, (P.placePrimeSum s a κ a τ - expected) := by
-    simpa only [Parameters.primeSum_def] using D.totalRemainder_eq_sum_sub_mainPrimeSum
+      ∑ τ ∈ D.aPlaces, (P.placePrimeSum s a κ a τ - D.mainPrimeSum) := by
+    simpa only [Parameters.primeSum_def] using
+      D.totalRemainder_eq_sum_sub_mainPrimeSum
   have hgain := two_mul_sum_smallNonsplit_chainPrimeGain_mul_log P.d
     (A := a) (m := m) (k := k) (S := D.aPlaces) (next := fun n τ ↦ P.placeOfInt s (-(n : ℤ)) * τ)
     (Nat.cast_pos.mpr D.x₁_pos) (Nat.cast_nonneg a)
@@ -187,7 +187,7 @@ theorem sum_liftRowCost_sub_card_aPlaces_mul_log_N_le :
     ((by norm_num : (2 : ℝ) ≤ 64).trans D.sixty_four_le_log_b) D.log_longOrder_le
     D.log_auxiliaryLevel_mul_rootDiscr_div_le D.logLevelMin_le_log_N hG
   dsimp only at hcost
-  rw [← D.log_auxiliaryLevel_div_jetScale_eq, ← hrem] at hcost
+  rw [← D.log_auxiliaryLevel_div_jetScale_eq, ← D.mainPrimeSum_def, ← hrem] at hcost
   have hcard : (D.aPlaces.card : ℝ) ≤ f := by
     exact_mod_cast (card_le_univ D.aPlaces)
   have hnonneg : 0 ≤ 32 * (a : ℝ) * log (D.b : ℝ) := by positivity

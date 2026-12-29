@@ -17,10 +17,10 @@ public import Mathlib.Algebra.Ring.NonZeroDivisors
 
 A multiplicative isomorphism `e : R ≃* S`, for instance a ring isomorphism, preserves and reflects
 the elements whose left multiplication is injective: `a` is `IsSMulRegular` in `R` if and only if
-`e a` is in `S` (`TauCeti.isSMulRegular_map_iff`), and likewise `a` is `IsRegular` in `R` if and
-only if `e a` is in `S` (`TauCeti.isRegular_map_iff`). This specializes Mathlib's
-`Equiv.isSMulRegular_congr` to an element acting on its own ring, where the compatibility
-hypothesis is `map_mul`.
+`e a` is in `S` (`TauCeti.isSMulRegular_map_iff`), and likewise for `IsLeftRegular`
+(`TauCeti.isLeftRegular_map_iff`) and `IsRegular` (`TauCeti.isRegular_map_iff`). This
+specializes Mathlib's `Equiv.isSMulRegular_congr` to an element acting on its own ring, where the
+compatibility hypothesis is `map_mul`.
 
 Over a commutative ring, `IsSMulRegular R a` is equivalent to `a ∈ nonZeroDivisors R`
 (`TauCeti.isSMulRegular_iff_mem_nonZeroDivisors`).
@@ -31,7 +31,8 @@ supplied directly, `IsSMulRegular.eq_zero_of_add_self` and `IsSMulRegular.eq_zer
 `a = 0` from `a + a = 0` or `a = -a`.
 
 Two companion notions for scalar actions live here as well: `c`-divisibility of a type
-(`TauCeti.IsSMulDivisible`), surjectivity of multiplication by `c`, and reductions modulo
+(`TauCeti.IsSMulDivisible`), surjectivity of multiplication by `c`, which passes to images under
+equivariant surjections (`TauCeti.IsSMulDivisible.of_surjective`), and reductions modulo
 a scalar (`TauCeti.IsSMulReductionMod`), the quotients by the multiples of a scalar that
 appear in mod-`a` exact sequences for coefficient functors.
 -/
@@ -64,6 +65,15 @@ theorem isSMulDivisible_iff {R : Type*} (c : R) (M : Type*) [SMul R M] :
     IsSMulDivisible c M ↔ Function.Surjective (c • · : M → M) :=
   Iff.rfl
 
+/-- The image of a `c`-divisible type under a surjection commuting with multiplication by `c` is
+`c`-divisible. -/
+theorem IsSMulDivisible.of_surjective {R M N : Type*} [SMul R M] [SMul R N] {c : R} {f : M → N}
+    (hf : Function.Surjective f) (hc : ∀ x, f (c • x) = c • f x) (h : IsSMulDivisible c M) :
+    IsSMulDivisible c N := fun y ↦ by
+  obtain ⟨x, rfl⟩ := hf y
+  obtain ⟨x, rfl⟩ := h x
+  exact ⟨f x, (hc x).symm⟩
+
 /-- A function `f : A → B`, where `A` carries an action of `R`, is a *reduction modulo `m`*
 if it is surjective and `f x = 0` exactly when `x` is a multiple of `m`. This is the notion
 `IsReductionMod` of the ShortProof formalization of p-adic comparison: `grh-lean`,
@@ -88,15 +98,21 @@ of `S` if and only if `a` is one of `R`. -/
 theorem isSMulRegular_map_iff (e : F) (a : R) : IsSMulRegular S (e a) ↔ IsSMulRegular R a :=
   (Equiv.isSMulRegular_congr (e := EquivLike.toEquiv e) fun b ↦ map_mul e a b).symm
 
+/-- A multiplicative isomorphism preserves and reflects left-regular elements: `e a` is
+left-regular in `S` if and only if `a` is left-regular in `R`. -/
+@[simp]
+theorem isLeftRegular_map_iff (e : F) (a : R) : IsLeftRegular (e a) ↔ IsLeftRegular a := by
+  rw [isLeftRegular_iff, isLeftRegular_iff, isSMulRegular_map_iff]
+
 /-- A multiplicative isomorphism preserves and reflects regular elements: `e a` is regular in `S`
 if and only if `a` is regular in `R`. -/
 @[simp]
 theorem isRegular_map_iff (e : F) (a : R) : IsRegular (e a) ↔ IsRegular a := by
   refine ⟨fun h ↦ ⟨?_, ?_⟩, fun h ↦ ⟨?_, ?_⟩⟩
-  · exact isLeftRegular_iff.mpr ((isSMulRegular_map_iff e a).mp (isLeftRegular_iff.mp h.left))
+  · exact (isLeftRegular_map_iff e a).mp h.left
   · intro x y hxy
     exact EquivLike.injective e (h.right (by simpa only [← map_mul] using congrArg e hxy))
-  · exact isLeftRegular_iff.mpr ((isSMulRegular_map_iff e a).mpr (isLeftRegular_iff.mp h.left))
+  · exact (isLeftRegular_map_iff e a).mpr h.left
   · intro x y hxy
     obtain ⟨x', rfl⟩ := EquivLike.surjective e x
     obtain ⟨y', rfl⟩ := EquivLike.surjective e y

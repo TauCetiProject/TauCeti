@@ -116,14 +116,20 @@ theorem support_faceInclusion_mem {P : PreAbstractSimplicialComplex ι}
       L.isRelLowerSet_faces.prop_of_mem (support_mem L (faceInclusion L ⟨σ, hP hσ⟩ x)))
 
 /-- The polyhedron of any precomplex inside a weak realization is closed, including when the
-precomplex omits ambient vertices or has no faces. -/
-theorem isClosed_setOf_support_mem {P : PreAbstractSimplicialComplex ι}
-    (hP : P ≤ L.toPreAbstractSimplicialComplex) :
+precomplex omits ambient vertices, has faces outside the ambient complex, or has no faces. -/
+theorem isClosed_setOf_support_mem (P : PreAbstractSimplicialComplex ι) :
     IsClosed {x : Realization L | x.val.support ∈ P} := by
+  -- Every support is a face of `L`, so the polyhedron of `P` is that of `P ⊓ L`.
+  have hP : P ⊓ L.toPreAbstractSimplicialComplex ≤ L.toPreAbstractSimplicialComplex :=
+    fun _ hσ => hσ.2
+  have hPL : {x : Realization L | x.val.support ∈ P} =
+      {x : Realization L | x.val.support ∈ P ⊓ L.toPreAbstractSimplicialComplex} :=
+    Set.ext fun x => (and_iff_left (mem_toPreAbstractSimplicialComplex.2 (support_mem L x))).symm
+  rw [hPL]
   apply isClosed_of_faceInclusion hP (fun _ hx => hx)
   intro σ hσ
   have heq : faceInclusion L ⟨σ, hP hσ⟩ ⁻¹'
-      {x : Realization L | x.val.support ∈ P} = univ := by
+      {x : Realization L | x.val.support ∈ P ⊓ L.toPreAbstractSimplicialComplex} = univ := by
     ext x
     exact iff_true_intro (support_faceInclusion_mem hP hσ x)
   exact heq.symm ▸ isClosed_univ
@@ -144,7 +150,7 @@ theorem continuous_subtype_iff_faceInclusion {X : Type*} [TopologicalSpace X]
   · intro hg
     apply continuous_iff_isClosed.mpr
     intro t ht
-    rw [(isClosed_setOf_support_mem hP).isClosedEmbedding_subtypeVal.isClosed_iff_image_isClosed]
+    rw [(isClosed_setOf_support_mem P).isClosedEmbedding_subtypeVal.isClosed_iff_image_isClosed]
     apply isClosed_of_faceInclusion hP
     · rintro x ⟨y, _, rfl⟩
       exact y.property

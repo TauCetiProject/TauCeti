@@ -382,12 +382,12 @@ theorem norm_weightedBlocks_apply (u : BesovSpace F φ s p q) (j : ℕ) :
 
 /-- The weighted block norms `2^{js} ‖Δⱼ u‖_p` of `u ∈ B^s_{p,q}`, as an element of `ℓ^q`. -/
 def weightedBlockNorms (u : BesovSpace F φ s p q) : lp (fun _ : ℕ ↦ ℝ) q :=
-  lp.normSeq u.weightedBlocks
+  lp.toNorm u.weightedBlocks
 
 @[simp]
 theorem weightedBlockNorms_apply (u : BesovSpace F φ s p q) (j : ℕ) :
     u.weightedBlockNorms j = 2 ^ (s * j) * ‖u.block j‖ :=
-  (lp.normSeq_apply _ j).trans (norm_weightedBlocks_apply u j)
+  by rw [weightedBlockNorms, lp.coe_toNorm, norm_weightedBlocks_apply]
 
 @[simp]
 theorem block_zero (j : ℕ) : (0 : BesovSpace F φ s p q).block j = 0 := by
@@ -484,7 +484,7 @@ theorem rpow_mul_norm_block_le_norm_sub_add (u v : BesovSpace F φ s p q) (j : �
 /-- The `ℓ^q` norm of the weighted block norms of `u` is the Besov norm of `u`. -/
 @[simp]
 theorem norm_weightedBlockNorms (u : BesovSpace F φ s p q) : ‖u.weightedBlockNorms‖ = ‖u‖ := by
-  rw [weightedBlockNorms, lp.norm_normSeq, norm_weightedBlocks]
+  rw [weightedBlockNorms, lp.norm_toNorm, norm_weightedBlocks]
 
 /-- **The single-block bound, unweighted:** `‖Δⱼ u‖_p ≤ (2^{-s})^j ‖u‖`. -/
 theorem norm_block_le (u : BesovSpace F φ s p q) (j : ℕ) :
@@ -537,19 +537,8 @@ omit [Fact (1 ≤ q)] in
 /-- For `q < ∞` the weighted blocks vanish at high frequency: `2^{js} ‖Δⱼ u‖_p → 0`. -/
 theorem tendsto_rpow_mul_norm_block (hq : q ≠ ∞) (u : BesovSpace F φ s p q) :
     Tendsto (fun j : ℕ ↦ 2 ^ (s * j) * ‖u.block j‖) atTop (𝓝 0) := by
-  simp_rw [← norm_weightedBlocks_apply]
-  have hmem := lp.memℓp u.weightedBlocks
-  rcases eq_or_ne q 0 with rfl | hq0'
-  · -- For `q = 0` only finitely many blocks are nonzero.
-    refine tendsto_const_nhds.congr' ?_
-    rw [← Nat.cofinite_eq_atTop]
-    filter_upwards [hmem.finite_dsupport.compl_mem_cofinite] with j hj
-    exact (norm_eq_zero.2 (not_not.1 hj)).symm
-  · have hq0 : 0 < q.toReal := ENNReal.toReal_pos hq0' hq
-    have h := (hmem.summable hq0).tendsto_atTop_zero.rpow_const
-      (p := q.toReal⁻¹) (Or.inr (inv_nonneg.2 hq0.le))
-    rw [Real.zero_rpow (inv_ne_zero hq0.ne')] at h
-    exact h.congr fun j ↦ Real.rpow_rpow_inv (norm_nonneg _) hq0.ne'
+  simpa only [norm_weightedBlocks_apply, Nat.cofinite_eq_atTop] using
+    (lp.memℓp u.weightedBlocks).tendsto_norm_cofinite_zero hq
 
 open Filter Topology in
 /-- The set of `u ∈ B^s_{p,q}` whose weighted block norms `2^{js} ‖Δⱼ u‖_p` vanish at high
@@ -890,37 +879,30 @@ variable {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
 /-- Bundles a bilinear series of `Lʳ` pieces whose sums in `𝓢'(E, F)` belong to `B^γ_{r,q}` with a
 bilinear norm bound as a continuous bilinear map into `B^γ_{r,q}`. -/
 def mkContinuousOfHasSum₂ : X →L[ℂ] Y →L[ℂ] BesovSpace F φ γ r q :=
-  (LinearMap.mk₂ ℂ (fun x y ↦ (hC x y).choose)
-    (fun x₁ x₂ y ↦ ext <| (hC (x₁ + x₂) y).choose_spec.1.unique <| by
-      simpa only [map_add, LinearMap.add_apply, Lp.toTemperedDistribution_add, toDistr_add] using
-        (hC x₁ y).choose_spec.1.add (hC x₂ y).choose_spec.1)
-    (fun c x y ↦ ext <| (hC (c • x) y).choose_spec.1.unique <| by
-      simpa only [map_smul, LinearMap.smul_apply, Lp.toTemperedDistribution_smul,
-        toDistr_smul] using (hC x y).choose_spec.1.const_smul c)
-    (fun x y₁ y₂ ↦ ext <| (hC x (y₁ + y₂)).choose_spec.1.unique <| by
-      simpa only [map_add, Lp.toTemperedDistribution_add, toDistr_add] using
-        (hC x y₁).choose_spec.1.add (hC x y₂).choose_spec.1)
-    (fun c x y ↦ ext <| (hC x (c • y)).choose_spec.1.unique <| by
-      simpa only [map_smul, Lp.toTemperedDistribution_smul, toDistr_smul] using
-        (hC x y).choose_spec.1.const_smul c)).mkContinuous₂ C
-    fun x y ↦ (hC x y).choose_spec.2
+  .ofHasSumOfInjective₂ (toDistrCLM F φ γ r q) toDistrCLM_injective
+    (fun j ↦ (term j).compr₂ (Lp.toTemperedDistributionCLM F volume r).toLinearMap)
+    fun x y ↦ by simpa using hC x y
 
 /-- The bilinear map built by `mkContinuousOfHasSum₂` has underlying tempered distribution equal to
 the sum of the series `∑' j, (term j x y : 𝓢'(E, F))`. -/
 theorem hasSum_mkContinuousOfHasSum₂ (x : X) (y : Y) :
     HasSum (fun j ↦ (term j x y : 𝓢'(E, F)))
-      (mkContinuousOfHasSum₂ term hC x y).toDistr :=
-  (hC x y).choose_spec.1
+      (mkContinuousOfHasSum₂ term hC x y).toDistr := by
+  simpa [mkContinuousOfHasSum₂] using
+    ContinuousLinearMap.hasSum_ofHasSumOfInjective₂ (toDistrCLM F φ γ r q)
+      toDistrCLM_injective
+      (fun j ↦ (term j).compr₂ (Lp.toTemperedDistributionCLM F volume r).toLinearMap) (C := C)
+      _ x y
 
 /-- Pointwise norm bound for `mkContinuousOfHasSum₂`. -/
 theorem norm_mkContinuousOfHasSum₂_apply_le (x : X) (y : Y) :
     ‖mkContinuousOfHasSum₂ term hC x y‖ ≤ C * ‖x‖ * ‖y‖ :=
-  (hC x y).choose_spec.2
+  ContinuousLinearMap.norm_ofHasSumOfInjective₂_apply_le _ _ _ _ x y
 
 /-- Operator-norm bound for `mkContinuousOfHasSum₂`. -/
 theorem norm_mkContinuousOfHasSum₂_le (hC0 : 0 ≤ C) :
     ‖mkContinuousOfHasSum₂ term hC‖ ≤ C :=
-  LinearMap.mkContinuous₂_norm_le _ hC0 _
+  ContinuousLinearMap.norm_ofHasSumOfInjective₂_le _ _ _ _ hC0
 
 end BilinearSeries
 

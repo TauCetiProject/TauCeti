@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.HomologySequenceLemmas
 public import TauCeti.Algebra.Category.ModuleCat.Topology.Homology
 public import TauCeti.Algebra.Category.ModuleCat.Topology.Iso
 public import TauCeti.Algebra.Category.ModuleCat.Topology.Zero
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Additive
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.CompactDiscrete
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.TopHomologySequence
 
@@ -46,7 +47,7 @@ coefficients (`forget₂_map_delta_eq_topShortExact_delta`), from which the comp
 representatives and the exactness statements are transported. The naturality squares are
 transported from `ModuleCat ℤ` in the same way.
 
-The coefficient maps are the named `TauCeti.ContinuousCohomology.coeffMap` of the canonical
+The coefficient maps are the images under `continuousCohomologyFunctor` of the canonical
 coefficient maps `TauCeti.ofDiscreteModuleMap`, the form in which a consumer meets them.
 
 ## Main definitions
@@ -144,12 +145,13 @@ theorem delta_apply (n : ℕ) (z₃ : cocycles (ofDiscreteModule ℤ G C) n)
     (S.delta n).hom (π (ofDiscreteModule ℤ G C) n z₃) =
       π (ofDiscreteModule ℤ G A) (n + 1) z₁ :=
   (ConcreteCategory.congr_hom (S.forget₂_map_delta_eq_topShortExact_delta n) _).trans
-    (S.topShortExact.delta_apply n z₃ x₂ hx₂ z₁ hx₁)
+    (S.topShortExact.delta_apply n z₃ x₂ (by simp only [cochainsResMap_id_eq]; exact hx₂) z₁
+      (by simp only [cochainsResMap_id_eq]; exact hx₁))
 
 omit [CompactSpace G] in
 /-- The data `TauCeti.ContCohomology.DiscreteShortExact.delta_apply` computes the connecting map
 from: a lift `x₂` of the cocycle `z` to `B`, and a cocycle `z₁` on `A` whose image is `d x₂`. -/
-theorem exists_delta_witness [LocallyCompactSpace G] (m : ℕ)
+theorem exists_delta_witness (m : ℕ)
     (z : cocycles (ofDiscreteModule ℤ G C) m) :
     ∃ (x₂ : (TopRep.homogeneousCochains (ofDiscreteModule ℤ G B)).X m)
       (z₁ : cocycles (ofDiscreteModule ℤ G A) (m + 1)),
@@ -157,8 +159,10 @@ theorem exists_delta_witness [LocallyCompactSpace G] (m : ℕ)
           (TopRep.homogeneousCochains (ofDiscreteModule ℤ G C)).iCycles m z ∧
         (S.continuousCochainsShortExact.f.f (m + 1)).hom
             ((TopRep.homogeneousCochains (ofDiscreteModule ℤ G A)).iCycles (m + 1) z₁) =
-          ((TopRep.homogeneousCochains (ofDiscreteModule ℤ G B)).d m (m + 1)).hom x₂ :=
-  S.topShortExact.exists_delta_witness m z
+          ((TopRep.homogeneousCochains (ofDiscreteModule ℤ G B)).d m (m + 1)).hom x₂ := by
+  obtain ⟨x₂, z₁, h₂, h₁⟩ := S.topShortExact.exists_delta_witness m z
+  simp only [cochainsResMap_id_eq] at h₂ h₁
+  exact ⟨x₂, z₁, h₂, h₁⟩
 
 /-- **The connecting map is an isomorphism when the middle term is acyclic in the two adjacent
 degrees**: if `Hⁿ(G, B)` and `Hⁿ⁺¹(G, B)` vanish, then `δ : Hⁿ(G, C) ⟶ Hⁿ⁺¹(G, A)` is an
@@ -189,72 +193,147 @@ theorem isIso_delta (n : ℕ) [Subsingleton (continuousCohomology n (ofDiscreteM
 /-- **Exactness at `Hⁿ⁺¹(G, A)`**: the image of the connecting map `Hⁿ(G, C) ⟶ Hⁿ⁺¹(G, A)` is
 the kernel of the coefficient map induced by `A → B`. -/
 theorem longExact_exact₁ (n : ℕ) :
-    Function.Exact (S.delta n)
-      (coeffMap (ofDiscreteModuleMap S.incl.toIntLinearMap S.incl_equivariant) (n + 1)) := by
+    Function.Exact (M := continuousCohomology n (ofDiscreteModule ℤ G C))
+      (N := continuousCohomology (n + 1) (ofDiscreteModule ℤ G A))
+      (P := continuousCohomology (n + 1) (ofDiscreteModule ℤ G B)) (S.delta n)
+      ((continuousCohomologyFunctor ℤ G (n + 1)).map
+        (ofDiscreteModuleMap S.incl.toIntLinearMap S.incl_equivariant)) := by
   -- The underlying maps are those of the general sequence for topological coefficients.
   have h := S.topShortExact.longExact_exact₁ n
   rwa [← S.forget₂_map_delta_eq_topShortExact_delta] at h
 
 omit [CompactSpace G] in
 /-- **Exactness at `Hⁿ(G, B)`**: the image of the coefficient map induced by `A → B` is the
-kernel of the coefficient map induced by `B → C`. No connecting map is involved, so local
-compactness of `G` suffices. -/
-theorem longExact_exact₂ [LocallyCompactSpace G] (n : ℕ) :
-    Function.Exact (coeffMap (ofDiscreteModuleMap S.incl.toIntLinearMap S.incl_equivariant) n)
-      (coeffMap (ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant) n) :=
+kernel of the coefficient map induced by `B → C`. No connecting map is involved, so `G`
+need not be compact. -/
+theorem longExact_exact₂ (n : ℕ) :
+    Function.Exact (M := continuousCohomology n (ofDiscreteModule ℤ G A))
+      (N := continuousCohomology n (ofDiscreteModule ℤ G B))
+      (P := continuousCohomology n (ofDiscreteModule ℤ G C))
+      ((continuousCohomologyFunctor ℤ G n).map
+        (ofDiscreteModuleMap S.incl.toIntLinearMap S.incl_equivariant))
+      ((continuousCohomologyFunctor ℤ G n).map
+        (ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant)) :=
   S.topShortExact.longExact_exact₂ n
 
 /-- **Exactness at `Hⁿ(G, C)`**: the image of the coefficient map induced by `B → C` is the
 kernel of the connecting map `Hⁿ(G, C) ⟶ Hⁿ⁺¹(G, A)`. -/
 theorem longExact_exact₃ (n : ℕ) :
-    Function.Exact (coeffMap (ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant) n)
-      (S.delta n) := by
+    Function.Exact (M := continuousCohomology n (ofDiscreteModule ℤ G B))
+      (N := continuousCohomology n (ofDiscreteModule ℤ G C))
+      (P := continuousCohomology (n + 1) (ofDiscreteModule ℤ G A))
+      ((continuousCohomologyFunctor ℤ G n).map
+        (ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant)) (S.delta n) := by
   -- The underlying maps are those of the general sequence for topological coefficients.
   have h := S.topShortExact.longExact_exact₃ n
   rwa [← S.forget₂_map_delta_eq_topShortExact_delta] at h
 
+-- The `simp` lemmas below state their coefficient maps through `dsimp% only`: Mathlib's
+-- `continuousCohomologyFunctor` is an `abbrev`, which `simp` unfolds to a `homologyMap` before it
+-- looks a term up, so the plain `(continuousCohomologyFunctor _ _ n).map f` form is never found.
 /-- The connecting map kills the image of `Hⁿ(G, B) → Hⁿ(G, C)`. -/
 @[reassoc (attr := simp)]
 theorem coeffMap_proj_comp_delta (n : ℕ) :
-    coeffMap (ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant) n ≫ S.delta n = 0 :=
+    (dsimp% only [Functor.comp_map, HomologicalComplex.homologyFunctor_map]
+      ((continuousCohomologyFunctor _ _ n).map
+        (ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant))) ≫ S.delta n = 0 :=
   ConcreteCategory.hom_ext _ _ fun x ↦ (S.longExact_exact₃ n).apply_apply_eq_zero x
 
 /-- The coefficient map `Hⁿ⁺¹(G, A) → Hⁿ⁺¹(G, B)` kills the image of the connecting map. -/
 @[reassoc (attr := simp)]
 theorem delta_comp_coeffMap_incl (n : ℕ) :
-    S.delta n ≫ coeffMap (ofDiscreteModuleMap S.incl.toIntLinearMap S.incl_equivariant) (n + 1) =
+    S.delta n ≫
+      (dsimp% only [Functor.comp_map, HomologicalComplex.homologyFunctor_map]
+        ((continuousCohomologyFunctor _ _ (n + 1)).map
+          (ofDiscreteModuleMap S.incl.toIntLinearMap S.incl_equivariant))) =
       0 :=
   ConcreteCategory.hom_ext _ _ fun x ↦ (S.longExact_exact₁ n).apply_apply_eq_zero x
 
 omit [CompactSpace G] in
 /-- If `Hⁿ(G, A)` vanishes, the coefficient map `Hⁿ(G, B) → Hⁿ(G, C)` is injective, by exactness
 at `Hⁿ(G, B)`. -/
-theorem coeffMap_proj_injective [LocallyCompactSpace G] {n : ℕ}
+theorem coeffMap_proj_injective {n : ℕ}
     [Subsingleton (continuousCohomology n (ofDiscreteModule ℤ G A))] :
-    Function.Injective
-      (coeffMap (ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant) n) :=
-  (injective_iff_map_eq_zero _).2 fun x hx ↦ by
-    obtain ⟨a, rfl⟩ := (S.longExact_exact₂ n x).1 hx
-    rw [Subsingleton.elim a 0, _root_.map_zero]
+    Function.Injective (α := continuousCohomology n (ofDiscreteModule ℤ G B))
+      (β := continuousCohomology n (ofDiscreteModule ℤ G C))
+      ((continuousCohomologyFunctor ℤ G n).map
+        (ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant)) :=
+  (LinearMap.injective_iff_eq_zero_of_exact (S.longExact_exact₂ n)).2
+    (Subsingleton.elim _ _)
 
+omit [CompactSpace G] in
 /-- If `Hⁿ(G, C)` vanishes, the coefficient map `Hⁿ⁺¹(G, A) → Hⁿ⁺¹(G, B)` is injective, by
-exactness at `Hⁿ⁺¹(G, A)`. -/
+exactness at `Hⁿ⁺¹(G, A)`. The group need not be compact. -/
 theorem coeffMap_incl_injective {n : ℕ}
     [Subsingleton (continuousCohomology n (ofDiscreteModule ℤ G C))] :
-    Function.Injective
-      (coeffMap (ofDiscreteModuleMap S.incl.toIntLinearMap S.incl_equivariant) (n + 1)) :=
-  (injective_iff_map_eq_zero _).2 fun x hx ↦ by
-    obtain ⟨c, rfl⟩ := (S.longExact_exact₁ n x).1 hx
-    rw [Subsingleton.elim c 0, _root_.map_zero]
+    Function.Injective (α := continuousCohomology (n + 1) (ofDiscreteModule ℤ G A))
+      (β := continuousCohomology (n + 1) (ofDiscreteModule ℤ G B))
+      ((continuousCohomologyFunctor ℤ G (n + 1)).map
+        (ofDiscreteModuleMap S.incl.toIntLinearMap S.incl_equivariant)) :=
+  (LinearMap.injective_iff_eq_zero_of_exact (S.topShortExact.longExact_exact₁ n)).2
+    (LinearMap.ext fun c ↦ (congrArg _
+      (Subsingleton.elim (α := continuousCohomology n (ofDiscreteModule ℤ G C)) c 0)).trans
+        (_root_.map_zero (S.topShortExact.delta n).hom))
 
+omit [CompactSpace G] in
 /-- If `Hⁿ⁺¹(G, A)` vanishes, the coefficient map `Hⁿ(G, B) → Hⁿ(G, C)` is surjective, by
 exactness at `Hⁿ(G, C)`: the connecting map `δ : Hⁿ(G, C) ⟶ Hⁿ⁺¹(G, A)` is zero, so every class
-of `Hⁿ(G, C)` lies in its kernel, which is the image of `Hⁿ(G, B)`. -/
+of `Hⁿ(G, C)` lies in its kernel, which is the image of `Hⁿ(G, B)`. The group need not be
+compact. -/
 theorem coeffMap_proj_surjective {n : ℕ}
     [Subsingleton (continuousCohomology (n + 1) (ofDiscreteModule ℤ G A))] :
-    Function.Surjective
-      (coeffMap (ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant) n) :=
-  fun y ↦ (S.longExact_exact₃ n y).1 (Subsingleton.elim _ 0)
+    Function.Surjective (α := continuousCohomology n (ofDiscreteModule ℤ G B))
+      (β := continuousCohomology n (ofDiscreteModule ℤ G C))
+      ((continuousCohomologyFunctor ℤ G n).map
+        (ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant)) :=
+  (LinearMap.surjective_iff_eq_zero_of_exact (S.topShortExact.longExact_exact₃ n)).2
+    (LinearMap.ext fun _ ↦
+      Subsingleton.elim (α := continuousCohomology (n + 1) (ofDiscreteModule ℤ G A)) _ _)
+
+omit [CompactSpace G] in
+/-- Let `0 → K → M → I → 0` and `0 → I → M → Q → 0` be short exact sequences of discrete
+`G`-modules such that the composite `M → I → M` is multiplication by `p`. If `Hʲ⁺¹(G, K)` and
+`Hʲ(G, Q)` vanish, then multiplication by `p` is injective on `Hʲ⁺¹(G, M)`. -/
+theorem nsmul_right_injective_of_shortExact {p : ℕ} {K M I Q : Type u}
+    [AddCommGroup K] [TopologicalSpace K] [DiscreteTopology K] [DistribMulAction G K]
+    [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M] [DistribMulAction G M]
+    [ContinuousSMul G M]
+    [AddCommGroup I] [TopologicalSpace I] [DiscreteTopology I] [DistribMulAction G I]
+    [AddCommGroup Q] [TopologicalSpace Q] [DiscreteTopology Q] [DistribMulAction G Q]
+    (S₁ : DiscreteShortExact G K M I) (S₂ : DiscreteShortExact G I M Q)
+    (hS : ∀ m, S₂.incl (S₁.proj m) = p • m) (j : ℕ)
+    [Subsingleton (continuousCohomology (j + 1) (ofDiscreteModule ℤ G K))]
+    [Subsingleton (continuousCohomology j (ofDiscreteModule ℤ G Q))] :
+    Function.Injective
+      fun x : continuousCohomology (j + 1) (ofDiscreteModule ℤ G M) ↦ p • x := by
+  -- `Hʲ⁺¹(G, M) → Hʲ⁺¹(G, I)` and `Hʲ⁺¹(G, I) → Hʲ⁺¹(G, M)` are injective
+  have hinj₁ := S₁.coeffMap_proj_injective (n := j + 1)
+  have hinj₂ := S₂.coeffMap_incl_injective (n := j)
+  -- multiplication by `p` on `M`, as the composite `M → I → M`
+  have hfac : ofDiscreteModuleMap (nsmulAddMonoidHom p : M →+ M).toIntLinearMap
+        (fun g m ↦ smul_comm p g m) =
+      ofDiscreteModuleMap S₁.proj.toIntLinearMap S₁.proj_equivariant ≫
+        ofDiscreteModuleMap S₂.incl.toIntLinearMap S₂.incl_equivariant := by
+    ext (m : M)
+    have h := TopRep.comp_apply (ofDiscreteModuleMap S₁.proj.toIntLinearMap S₁.proj_equivariant)
+      (ofDiscreteModuleMap S₂.incl.toIntLinearMap S₂.incl_equivariant) m
+    refine (ofDiscreteModuleMap_hom_apply _ _ m).trans (.symm (h.trans ?_))
+    refine (ofDiscreteModuleMap_hom_apply _ _ _).trans
+      ((congrArg S₂.incl.toIntLinearMap (ofDiscreteModuleMap_hom_apply _ _ m)).trans ?_)
+    exact (hS m).trans (nsmulAddMonoidHom_apply p m).symm
+  have hmap : (continuousCohomologyFunctor ℤ G (j + 1)).map
+      (ofDiscreteModuleMap (nsmulAddMonoidHom p : M →+ M).toIntLinearMap
+        (fun g m ↦ smul_comm p g m)) =
+      p • 𝟙 (continuousCohomology (j + 1) (ofDiscreteModule ℤ G M)) :=
+    ContinuousCohomology.coeffMap_nsmulAddMonoidHom (G := G) p (j + 1)
+  rw [hfac, CategoryTheory.Functor.map_comp] at hmap
+  have hinj : Function.Injective
+      (p • 𝟙 (continuousCohomology (j + 1) (ofDiscreteModule ℤ G M))).hom := by
+    rw [← hmap]
+    exact hinj₂.comp hinj₁
+  refine fun x y hxy ↦ hinj ?_
+  simpa only [TopModuleCat.hom_nsmul, smul_apply, TopModuleCat.hom_id,
+    ContinuousLinearMap.id_apply] using hxy
 
 section Map
 
@@ -282,19 +361,20 @@ private theorem cochainsMap_comp_cochainsMap_id
     (i : M →+ M') (hi : ∀ (g : G) (m : M), i (g • m) = g • i m)
     (j : N →+ N') (hj : ∀ (h : H) (n : N), j (h • n) = h • j n)
     (hcomm : ∀ m : M, f' (i m) = j (f m)) :
-    cochainsMap φ (ofDiscreteModulePair (φ : H →* G) f.toIntLinearMap hf) ≫
-        (continuousCochainsFunctor ℤ H).map (ofDiscreteModuleMap j.toIntLinearMap hj) =
-      (continuousCochainsFunctor ℤ G).map (ofDiscreteModuleMap i.toIntLinearMap hi) ≫
-        cochainsMap φ (ofDiscreteModulePair (φ : H →* G) f'.toIntLinearMap hf') :=
+    cochainsResMap φ (ofDiscreteModulePair (φ : H →* G) f.toIntLinearMap hf) ≫
+        (homogeneousCochainsFunctor ℤ H).map (ofDiscreteModuleMap j.toIntLinearMap hj) =
+      (homogeneousCochainsFunctor ℤ G).map (ofDiscreteModuleMap i.toIntLinearMap hi) ≫
+        cochainsResMap φ (ofDiscreteModulePair (φ : H →* G) f'.toIntLinearMap hf') := by
+  rw [← cochainsResMap_id_eq, ← cochainsResMap_id_eq]
   -- Both compositions act along `φ`; equality reduces to the coefficient maps on elements.
-  (cochainsMap_comp φ (ContinuousMonoidHom.id H) _ _).symm.trans <|
-    (congrArg (cochainsMap φ) <| by
+  exact (cochainsResMap_comp φ (ContinuousMonoidHom.id H) _ _).symm.trans <|
+    (congrArg (cochainsResMap φ) <| by
       ext (m : M)
       exact (congrArg j
         (ofDiscreteModulePair_hom_apply (φ : H →* G) f.toIntLinearMap hf m)).trans <|
           (hcomm m).symm.trans
             (ofDiscreteModulePair_hom_apply (φ : H →* G) f'.toIntLinearMap hf' (i m)).symm).trans <|
-    cochainsMap_comp (ContinuousMonoidHom.id G) φ _ _
+    cochainsResMap_comp (ContinuousMonoidHom.id G) φ _ _
 
 /-- **Naturality of the connecting map in compatible pairs.** Let `φ : H →ₜ* G` be a continuous
 homomorphism of compact groups, `S` a short exact sequence of discrete `G`-modules and `T` one of
@@ -321,16 +401,16 @@ theorem delta_map (T : DiscreteShortExact H A' B' C') (φ : H →ₜ* G)
     (hC : ∀ (h : H) (c : C), fC (φ h • c) = h • fC c)
     (hincl : ∀ a : A, fB (S.incl a) = T.incl (fA a))
     (hproj : ∀ b : B, fC (S.proj b) = T.proj (fB b)) (n : ℕ) :
-    S.delta n ≫ map φ (ofDiscreteModulePair (φ : H →* G) fA.toIntLinearMap hA) (n + 1) =
-      map φ (ofDiscreteModulePair (φ : H →* G) fC.toIntLinearMap hC) n ≫ T.delta n := by
+    S.delta n ≫ resMap φ (ofDiscreteModulePair (φ : H →* G) fA.toIntLinearMap hA) (n + 1) =
+      resMap φ (ofDiscreteModulePair (φ : H →* G) fC.toIntLinearMap hC) n ≫ T.delta n := by
   -- The morphism of short exact sequences of homogeneous-cochain complexes given by the three
   -- compatible pairs, and its image on the forgotten complexes.
-  let ψ : S.toShortComplex.map (continuousCochainsFunctor ℤ G) ⟶
-      T.toShortComplex.map (continuousCochainsFunctor ℤ H) :=
+  let ψ : S.toShortComplex.map (homogeneousCochainsFunctor ℤ G) ⟶
+      T.toShortComplex.map (homogeneousCochainsFunctor ℤ H) :=
     ShortComplex.homMk
-      (cochainsMap φ (ofDiscreteModulePair (φ : H →* G) fA.toIntLinearMap hA))
-      (cochainsMap φ (ofDiscreteModulePair (φ : H →* G) fB.toIntLinearMap hB))
-      (cochainsMap φ (ofDiscreteModulePair (φ : H →* G) fC.toIntLinearMap hC))
+      (cochainsResMap φ (ofDiscreteModulePair (φ : H →* G) fA.toIntLinearMap hA))
+      (cochainsResMap φ (ofDiscreteModulePair (φ : H →* G) fB.toIntLinearMap hB))
+      (cochainsResMap φ (ofDiscreteModulePair (φ : H →* G) fC.toIntLinearMap hC))
       (cochainsMap_comp_cochainsMap_id φ fA hA fB hB S.incl S.incl_equivariant T.incl
         T.incl_equivariant hincl)
       (cochainsMap_comp_cochainsMap_id φ fB hB fC hC S.proj S.proj_equivariant T.proj
@@ -382,10 +462,10 @@ theorem delta_naturality (T : DiscreteShortExact G A' B' C')
     (hincl : ∀ a : A, fB (S.incl a) = T.incl (fA a))
     (hproj : ∀ b : B, fC (S.proj b) = T.proj (fB b)) (n : ℕ) :
     S.delta n ≫
-        coeffMap (ofDiscreteModuleMap fA.toAddMonoidHom.toIntLinearMap fun g a ↦ map_smul fA g a)
-          (n + 1) =
-      coeffMap (ofDiscreteModuleMap fC.toAddMonoidHom.toIntLinearMap fun g c ↦ map_smul fC g c)
-          n ≫
+        (continuousCohomologyFunctor _ _ (n + 1)).map
+          (ofDiscreteModuleMap fA.toAddMonoidHom.toIntLinearMap fun g a ↦ map_smul fA g a) =
+      (continuousCohomologyFunctor _ _ n).map
+        (ofDiscreteModuleMap fC.toAddMonoidHom.toIntLinearMap fun g c ↦ map_smul fC g c) ≫
         T.delta n := by
   -- A coefficient map is the compatible pair at `φ = id`.
   -- `_root_.map_smul` is named in full: the bare name also resolves to
@@ -398,7 +478,7 @@ theorem delta_naturality (T : DiscreteShortExact G A' B' C')
       fC.toAddMonoidHom.toIntLinearMap (fun g c ↦ _root_.map_smul fC g c) =
       ofDiscreteModuleMap fC.toAddMonoidHom.toIntLinearMap fun g c ↦ _root_.map_smul fC g c :=
     ofDiscreteModulePair_eq_of_hom_apply _ _ _ _ fun _ ↦ rfl
-  rw [coeffMap_def, coeffMap_def, ← hA, ← hC]
+  rw [continuousCohomologyFunctor_map, continuousCohomologyFunctor_map, ← hA, ← hC]
   exact S.delta_map T (ContinuousMonoidHom.id G) fA.toAddMonoidHom fB.toAddMonoidHom
     fC.toAddMonoidHom (fun g a ↦ _root_.map_smul fA g a) (fun g b ↦ _root_.map_smul fB g b)
     (fun g c ↦ _root_.map_smul fC g c) hincl hproj n

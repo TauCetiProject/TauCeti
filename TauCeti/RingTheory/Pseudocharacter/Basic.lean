@@ -11,6 +11,7 @@ public import TauCeti.GroupTheory.Perm.Cycle.Product
 public import TauCeti.RingTheory.TraceFunctional.Radical
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Fin.VecNotation
+import Mathlib.Data.Nat.Factorial.BigOperators
 import Mathlib.GroupTheory.Perm.Option
 import Mathlib.Tactic.LinearCombination
 
@@ -36,6 +37,11 @@ points included, is the cycle term `TauCeti.cycleTerm` of
 * `TauCeti.cycleSum_fin_three`: the alternating sum over `S₃`, written out.
 * `TauCeti.cycleSum_snoc`: for `T(ab) = T(ba)`, the recursion
   `∑ sgn T^σ(x, y) = T(y) ∑ sgn T^σ(x) − ∑ₖ ∑ sgn T^σ(x₀, …, y xₖ, …)` in the last entry.
+* `TauCeti.cycleSum_comp_perm`, `TauCeti.cycleSum_cons`: for such `T`, the alternating sum is
+  symmetric, and satisfies the same recursion in the first entry.
+* `TauCeti.cycleSum_one`: the alternating sum at `(1, …, 1)` is a falling factorial of `T(1)`.
+* `TauCeti.IsPseudocharacter.cycleSum_one`: for a `d`-dimensional pseudocharacter and `d` entries,
+  this value is `d!`.
 * `TauCeti.IsPseudocharacter.comp`, `TauCeti.isPseudocharacter_comp_iff`: pseudocharacters restrict
   along algebra homomorphisms, and descend along surjective ones; in particular
   `TauCeti.IsPseudocharacter.quotientTrace`, to the quotient by the radical of the trace pairing.
@@ -136,6 +142,11 @@ theorem cycleSum_comp {R' F : Type*} [Monoid R] [Monoid R'] [FunLike F R R']
     cycleSum T (f ∘ x) = cycleSum (T ∘ f) x := by
   simp [cycleSum_def, cycleTerm_comp]
 
+/-- A ring homomorphism takes the cycle sums of `T` to the cycle sums of its composite with `T`. -/
+theorem map_cycleSum {B F : Type*} [CommRing B] [FunLike F A B] [RingHomClass F A B] [Monoid R]
+    (f : F) (T : R → A) (x : Fin n → R) : f (cycleSum T x) = cycleSum (f ∘ T) x := by
+  simp [cycleSum_def, cycleTerm_def]
+
 /-- **The cycle-sum recursion.** For `T` with `T(ab) = T(ba)`, adjoining a new last entry `y`
 to `x` gives `T(y)` times the cycle sum of `x`, minus the cycle sums of the tuples obtained from
 `x` by replacing one entry `x k` with `y * x k`. -/
@@ -175,6 +186,51 @@ theorem cycleSum_snoc [Monoid R] {T : R → A} (hT : ∀ a b, T (a * b) = T (b *
     sub_eq_add_neg, reduceCtorEq, ite_true, ite_false, one_mul, Units.val_neg, neg_mul, neg_smul,
     mul_smul_comm]
 
+/-- The alternating sum of the empty tuple is `1`. -/
+@[simp]
+theorem cycleSum_fin_zero [Monoid R] (T : R → A) (x : Fin 0 → R) : cycleSum T x = 1 := by
+  simp [cycleSum_def]
+
+/-- For `T` with `T(ab) = T(ba)`, the alternating sum of the cycle terms is symmetric in the
+entries. -/
+theorem cycleSum_comp_perm [Monoid R] {T : R → A} (hT : ∀ a b, T (a * b) = T (b * a))
+    (x : Fin n → R) (τ : Perm (Fin n)) : cycleSum T (x ∘ τ) = cycleSum T x := by
+  rw [cycleSum_def, cycleSum_def, ← (MulAut.conj τ⁻¹).toEquiv.sum_comp]
+  refine Finset.sum_congr rfl fun σ _ ↦ ?_
+  have h := cycleTerm_conj hT σ τ⁻¹ x
+  rw [inv_inv] at h
+  simp [h, mul_right_comm]
+
+/-- **The cycle-sum recursion in the first entry.** This is `cycleSum_snoc` with the new entry `y`
+placed first. -/
+theorem cycleSum_cons [Monoid R] {T : R → A} (hT : ∀ a b, T (a * b) = T (b * a))
+    (y : R) (x : Fin n → R) :
+    cycleSum T (Fin.cons y x) =
+      T y * cycleSum T x - ∑ k, cycleSum T (Function.update x k (y * x k)) := by
+  rw [← cycleSum_snoc hT, Fin.snoc_eq_cons_rotate]
+  exact (cycleSum_comp_perm hT _ (finRotate (n + 1))).symm
+
+/-- The alternating sum at `(1, …, 1)` is the falling factorial
+`T(1) (T(1) - 1) ⋯ (T(1) - n + 1)`. -/
+theorem cycleSum_one [Monoid R] (T : R → A) (n : ℕ) :
+    cycleSum T (1 : Fin n → R) = ∏ i ∈ Finset.range n, (T 1 - i) := by
+  -- Only the value `T 1` occurs, so `T` may be replaced by a constant function.
+  wlog hT : ∀ a b, T (a * b) = T (b * a) generalizing T
+  · have h : (1 : Fin n → R) = (1 : R →* R) ∘ (1 : Fin n → R) := by
+      ext
+      simp
+    rw [h, cycleSum_comp, this (T ∘ (1 : R →* R)) (by simp)]
+    simp
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have h : (1 : Fin (n + 1) → R) = Fin.cons 1 1 :=
+      (Fin.cons_self_tail (1 : Fin (n + 1) → R)).symm
+    have h' (k : Fin n) : Function.update (1 : Fin n → R) k (1 * (1 : Fin n → R) k) = 1 := by simp
+    rw [h, cycleSum_cons hT, Finset.prod_range_succ, ← ih]
+    simp only [h', Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+    ring
+
 variable [Semiring R] [Module A R]
 
 /-- A `d`-dimensional `A`-valued pseudocharacter on `R`: an `A`-linear map `T : R → A` with
@@ -187,6 +243,14 @@ structure IsPseudocharacter (T : R →ₗ[A] A) (d : ℕ) : Prop where
   map_one : T 1 = d
   /-- The pseudocharacter identity in `d + 1` variables. -/
   cycleSum_eq_zero : ∀ x : Fin (d + 1) → R, cycleSum T x = 0
+
+/-- The alternating cycle sum of a `d`-dimensional pseudocharacter at `(1, …, 1) ∈ R^d` is `d!`. -/
+@[simp]
+theorem IsPseudocharacter.cycleSum_one {T : R →ₗ[A] A} {d : ℕ} (hT : IsPseudocharacter T d) :
+    cycleSum T (1 : Fin d → R) = d.factorial := by
+  rw [TauCeti.cycleSum_one, hT.map_one, ← Nat.descFactorial_self,
+    Nat.descFactorial_eq_prod_range, Nat.cast_prod]
+  exact Finset.prod_congr rfl fun i hi ↦ (Nat.cast_sub (Finset.mem_range.mp hi).le).symm
 
 /-- The `1`-dimensional pseudocharacters are the linear maps preserving `1` and products. -/
 theorem isPseudocharacter_one_iff (T : R →ₗ[A] A) :

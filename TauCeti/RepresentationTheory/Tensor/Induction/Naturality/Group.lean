@@ -298,7 +298,8 @@ theorem map_smoothTensorInducedDiagonalClass
     {z : X.obj.gradedResolutionModule} (hz : z ∈ X.obj.gradedResolutionPiece n)
     (hinv : ∀ u, X.obj.gradedResolutionTopRep.ρ u z = z)
     (hdz : X.obj.gradedResolutionDifferential z = 0) :
-    ContinuousCohomology.map φ (smoothTensorInducedPairHom hU hV φ hψ he s (ofSmoothDiscretePair F))
+    ContinuousCohomology.resMap φ
+        (smoothTensorInducedPairHom hU hV φ hψ he s (ofSmoothDiscretePair F))
         (Fintype.card (G ⧸ U) * n)
         (smoothTensorInducedDiagonalClass.{u, v, w} U hU (s.map (φ : H →* G) e he) X hX z hz
           hinv hdz) =

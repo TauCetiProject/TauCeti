@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.MeanInequalitiesPow
 public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+public import TauCeti.Topology.EMetricSpace.RVariation.Basic
 import TauCeti.Analysis.MeanInequalities
 
 /-!
@@ -39,8 +40,16 @@ The structure `ControlOn` and the power `ControlOn.rpow` follow the shape of Mat
 
 ## Main results
 
-* `TauCeti.ControlOn.toFun_le_toFun_right`, `TauCeti.ControlOn.toFun_le_toFun_left`: a control
-  is monotone under enlarging the interval.
+* `TauCeti.ControlOn.toFun_le_toFun_right`, `TauCeti.ControlOn.toFun_le_toFun_left`,
+  `TauCeti.ControlOn.toFun_le_toFun_of_le`: a control is monotone under enlarging the interval.
+* `TauCeti.ControlOn.sum_toFun_le`: along a monotone sequence in `s`, the control of the pieces
+  sums to at most the control of the whole.
+* `TauCeti.rEVariationOn_inv_le_of_controlOn`: if `d(f x, f y) ≤ C ω(x, y) ^ α` on `[a, b]`, then
+  the `1/α`-variation of `f` on `[a, b]` is at most `C ω(a, b) ^ α`.
+  `TauCeti.rEVariationOn_inv_le_of_norm_sub_le_controlOn` is the version for a real-valued norm
+  bound in a seminormed group.
+* `TauCeti.rEVariationOn_inv_le_of_holderOnWith`: an `α`-Hölder path with constant `C` on
+  `[a, b]`, `α > 0`, has `1/α`-variation at most `C (b - a) ^ α`.
 
 The controls of this file follow Friz–Victoir, Exercise 1.9, p. 22: powers with exponent `≥ 1`,
 sums, products `ω₁ ^ a * ω₂ ^ b` with `a + b ≥ 1`, and the length `(s, t) ↦ t - s`. The product
@@ -83,6 +92,25 @@ theorem toFun_le_toFun_right (ω : ControlOn α s) {a b c : α} (ha : a ∈ s) (
 theorem toFun_le_toFun_left (ω : ControlOn α s) {a b c : α} (ha : a ∈ s) (hb : b ∈ s)
     (hc : c ∈ s) (hab : a ≤ b) (hbc : b ≤ c) : ω.toFun b c ≤ ω.toFun a c :=
   le_add_self.trans (ω.superadd ha hb hc hab hbc)
+
+/-- A control on a subinterval is at most the control on the whole interval: for `a ≤ x ≤ y ≤ b`
+in `s`, `ω(x, y) ≤ ω(a, b)`. -/
+theorem toFun_le_toFun_of_le (ω : ControlOn α s) {a x y b : α} (ha : a ∈ s) (hx : x ∈ s)
+    (hy : y ∈ s) (hb : b ∈ s) (hax : a ≤ x) (hxy : x ≤ y) (hyb : y ≤ b) :
+    ω.toFun x y ≤ ω.toFun a b :=
+  (ω.toFun_le_toFun_left ha hx hy hax hxy).trans
+    (ω.toFun_le_toFun_right ha hy hb (hax.trans hxy) hyb)
+
+/-- Along a monotone sequence `u` in `s`, the sum of the control over the pieces
+`[u i, u (i + 1)]`, `i < n`, is at most the control over `[u 0, u n]`. -/
+theorem sum_toFun_le (ω : ControlOn α s) {u : ℕ → α} (hu : Monotone u) (us : ∀ i, u i ∈ s)
+    (n : ℕ) : ∑ i ∈ Finset.range n, ω.toFun (u i) (u (i + 1)) ≤ ω.toFun (u 0) (u n) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Finset.sum_range_succ]
+    exact (add_le_add_left ih _).trans
+      (ω.superadd (us 0) (us n) (us (n + 1)) (hu n.zero_le) (hu n.le_succ))
 
 /-- The sum of two controls is a control. -/
 instance : Add (ControlOn α s) where
@@ -172,5 +200,82 @@ theorem length_toFun (s : Set ℝ) (a b : ℝ) : (length s).toFun a b = Real.toN
   (rfl)
 
 end ControlOn
+
+/-- **A path controlled by a control has finite variation.** Let `ω` be a control on `[a, b]`,
+`α > 0` and `C ∈ [0, ∞]`. If `edist (f y) (f x) ≤ C ω(x, y) ^ α` for `a ≤ x ≤ y ≤ b`, then the
+`1/α`-variation of `f` on `[a, b]` is at most `C ω(a, b) ^ α`. With `ω` the length control this
+is the bound for Hölder paths; with `C = 1` and `α = 1/p` it says that a path whose increments
+satisfy `d(f x, f y) ^ p ≤ ω(x, y)` has `p`-th power of its `p`-variation at most `ω(a, b)`. -/
+theorem rEVariationOn_inv_le_of_controlOn {ι E : Type*} [LinearOrder ι] [TopologicalSpace ι]
+    [EDist E] {a b : ι} (ω : ControlOn ι (Icc a b)) {α : ℝ≥0} (hα : 0 < α) {C : ℝ≥0∞}
+    {f : ι → E}
+    (hf : ∀ x y, a ≤ x → x ≤ y → y ≤ b →
+      edist (f y) (f x) ≤ C * (ω.toFun x y : ℝ≥0∞) ^ (α : ℝ)) :
+    rEVariationOn ((α⁻¹ : ℝ≥0) : ℝ≥0∞) f (Icc a b) ≤ C * (ω.toFun a b : ℝ≥0∞) ^ (α : ℝ) := by
+  have hα' : (0 : ℝ) < α := hα
+  have hr0 : ((α⁻¹ : ℝ≥0) : ℝ≥0∞) ≠ 0 := by simpa using hα.ne'
+  rw [rEVariationOn_le_iff hr0 ENNReal.coe_ne_top]
+  intro n u hu us
+  rw [ENNReal.coe_toReal, NNReal.coe_inv, inv_inv]
+  -- Each increment contributes at most `C ^ (1/α) ω(u i, u (i + 1))`.
+  have hterm (i : ℕ) : edist (f (u (i + 1))) (f (u i)) ^ (α : ℝ)⁻¹ ≤
+      C ^ (α : ℝ)⁻¹ * (ω.toFun (u i) (u (i + 1)) : ℝ≥0∞) := by
+    calc edist (f (u (i + 1))) (f (u i)) ^ (α : ℝ)⁻¹
+        ≤ (C * (ω.toFun (u i) (u (i + 1)) : ℝ≥0∞) ^ (α : ℝ)) ^ (α : ℝ)⁻¹ := by
+          exact ENNReal.rpow_le_rpow (hf _ _ (us i).1 (hu i.le_succ) (us (i + 1)).2)
+            (inv_nonneg.2 hα'.le)
+      _ = C ^ (α : ℝ)⁻¹ * (ω.toFun (u i) (u (i + 1)) : ℝ≥0∞) := by
+          rw [ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 hα'.le), ← ENNReal.rpow_mul,
+            mul_inv_cancel₀ hα'.ne', ENNReal.rpow_one]
+  -- By superadditivity, the pieces sum to at most `ω(a, b)`.
+  have hsum : ∑ i ∈ Finset.range n, (ω.toFun (u i) (u (i + 1)) : ℝ≥0∞) ≤ ω.toFun a b := by
+    rw [← ENNReal.ofNNReal_finsetSum, ENNReal.coe_le_coe]
+    have hab : a ≤ b := (us 0).1.trans (us 0).2
+    exact (ω.sum_toFun_le hu us n).trans (ω.toFun_le_toFun_of_le (left_mem_Icc.2 hab) (us 0)
+      (us n) (right_mem_Icc.2 hab) (us 0).1 (hu n.zero_le) (us n).2)
+  calc (∑ i ∈ Finset.range n, edist (f (u (i + 1))) (f (u i)) ^ (α : ℝ)⁻¹) ^ (α : ℝ)
+      ≤ (C ^ (α : ℝ)⁻¹ * (ω.toFun a b : ℝ≥0∞)) ^ (α : ℝ) := by
+        refine ENNReal.rpow_le_rpow ?_ hα'.le
+        refine (Finset.sum_le_sum fun i _ ↦ hterm i).trans ?_
+        rw [← Finset.mul_sum]
+        gcongr
+    _ = C * (ω.toFun a b : ℝ≥0∞) ^ (α : ℝ) := by
+        rw [ENNReal.mul_rpow_of_nonneg _ _ hα'.le, ← ENNReal.rpow_mul, inv_mul_cancel₀ hα'.ne',
+          ENNReal.rpow_one]
+
+
+/-- **A path controlled in norm has finite variation.** Let `ω` be a control on `[a, b]`, `α > 0`
+and `C ∈ ℝ`. If `‖f y - f x‖ ≤ C ω(x, y) ^ α` for `a ≤ x ≤ y ≤ b`, then the `1/α`-variation of
+`f` on `[a, b]` is at most `C ω(a, b) ^ α`. This is `TauCeti.rEVariationOn_inv_le_of_controlOn`
+for a real-valued bound in a seminormed group. -/
+theorem rEVariationOn_inv_le_of_norm_sub_le_controlOn {ι E : Type*} [LinearOrder ι]
+    [TopologicalSpace ι] [SeminormedAddCommGroup E] {a b : ι} (ω : ControlOn ι (Icc a b))
+    {α : ℝ≥0} (hα : 0 < α) {C : ℝ} {f : ι → E}
+    (hf : ∀ x y, a ≤ x → x ≤ y → y ≤ b → ‖f y - f x‖ ≤ C * (ω.toFun x y : ℝ) ^ (α : ℝ)) :
+    rEVariationOn ((α⁻¹ : ℝ≥0) : ℝ≥0∞) f (Icc a b) ≤
+      ENNReal.ofReal C * (ω.toFun a b : ℝ≥0∞) ^ (α : ℝ) := by
+  refine rEVariationOn_inv_le_of_controlOn ω hα fun x y hx hxy hy ↦ ?_
+  rw [edist_dist, dist_eq_norm, ← ENNReal.ofReal_coe_nnreal,
+    ENNReal.ofReal_rpow_of_nonneg (ω.toFun x y).coe_nonneg α.coe_nonneg,
+    ← ENNReal.ofReal_mul' (by positivity)]
+  exact ENNReal.ofReal_le_ofReal (hf x y hx hxy hy)
+
+/-- **Hölder paths have finite variation.** An `α`-Hölder path `X` with constant `C` on `[a, b]`,
+`α > 0`, has `1/α`-variation on `[a, b]` at most `C (b - a) ^ α`. This is
+`TauCeti.rEVariationOn_inv_le_of_controlOn` for the length control. -/
+theorem rEVariationOn_inv_le_of_holderOnWith {E : Type*} [PseudoEMetricSpace E] {a b : ℝ}
+    {C α : ℝ≥0} (hα : 0 < α) {X : ℝ → E} (hX : HolderOnWith C α X (Icc a b)) :
+    rEVariationOn ((α⁻¹ : ℝ≥0) : ℝ≥0∞) X (Icc a b) ≤ C * ENNReal.ofReal ((b - a) ^ (α : ℝ)) := by
+  refine (rEVariationOn_inv_le_of_controlOn (ControlOn.length (Icc a b)) hα (C := C)
+    fun x y hx hxy hy ↦ ?_).trans ?_
+  · have h := hX y ⟨hx.trans hxy, hy⟩ x ⟨hx, hxy.trans hy⟩
+    rw [edist_dist, Real.dist_eq, abs_of_nonneg (sub_nonneg.2 hxy)] at h
+    rwa [ControlOn.length_toFun, ENNReal.ofNNReal_toNNReal]
+  · rcases le_or_gt a b with hab | hab
+    · rw [ControlOn.length_toFun, ENNReal.ofNNReal_toNNReal,
+        ENNReal.ofReal_rpow_of_nonneg (sub_nonneg.2 hab) α.coe_nonneg]
+    · rw [ControlOn.length_toFun, Real.toNNReal_of_nonpos (sub_nonpos.2 hab.le),
+        ENNReal.coe_zero, ENNReal.zero_rpow_of_pos (by exact_mod_cast hα), mul_zero]
+      exact zero_le
 
 end TauCeti

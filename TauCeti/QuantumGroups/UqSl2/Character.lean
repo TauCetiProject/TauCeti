@@ -180,12 +180,12 @@ theorem formalCharacter_tensor_of_isWeightModule [Fact (q ≠ 0)] {S T : Set ℂ
   obtain ⟨b, wt, hb⟩ := hV.exists_basis_mem_weightSpace
   obtain ⟨c, wt', hc⟩ := hW.exists_basis_mem_weightSpace
   -- The pure tensors of the two weight bases form a weight basis of the tensor product.
-  let bc := (b.tensorProduct c).map (BialgebraModule.tensorEquiv ℂ (UqSl2 q) V W).symm
+  let bc := BialgebraModule.tensorBasis ℂ (UqSl2 q) b c
   have hbc (p : Fin (finrank ℂ V) × Fin (finrank ℂ W)) :
       bc p ∈ weightSpace q _ (wt p.1 * wt' p.2) := by
     obtain ⟨i, j⟩ := p
-    simp only [bc, mem_weightSpace_iff, Basis.map_apply, Basis.tensorProduct_apply,
-      BialgebraModule.tensorEquiv_symm_tmul, k_smul_tmul, mem_weightSpace_iff.mp (hb i),
+    simp only [bc, mem_weightSpace_iff, BialgebraModule.tensorBasis_apply,
+      k_smul_tmul, mem_weightSpace_iff.mp (hb i),
       mem_weightSpace_iff.mp (hc j), BialgebraModule.tmul_smul, ← BialgebraModule.smul_tmul']
     rw [mul_comm, mul_smul]
   rw [bc.uqSl2FormalCharacter_eq_sum _ hbc, b.uqSl2FormalCharacter_eq_sum wt hb,
@@ -310,8 +310,14 @@ theorem finrank_linearMap_ladderModule_eq_formalCharacter_coeff_sub
       (formalCharacter q V).coeff (ε * q ^ m) - (formalCharacter q V).coeff (ε * q ^ (m + 2)) := by
   classical
   obtain ⟨n, m', ε', ⟨e''⟩⟩ := exists_linearEquiv_pi_ladderModule hq (V := V)
-  have := LadderModule.isSimpleModule hq (q := q) (m := m) (ε := ε)
-  have (i : Fin n) := LadderModule.isSimpleModule hq (q := q) (m := m' i) (ε := ε' i)
+  have :=
+    LadderModule.isSimpleModule
+      (quantumFactorial_ne_zero hq _)
+      (q := q) (m := m) (ε := ε)
+  have (i : Fin n) :=
+    LadderModule.isSimpleModule
+      (quantumFactorial_ne_zero hq _)
+      (q := q) (m := m' i) (ε := ε' i)
   rw [finrank_linearMap_eq_natCard_of_linearEquiv_pi (k := ℂ) e'', formalCharacter_congr e'',
     formalCharacter_pi, MonoidAlgebra.coeff_sum, sum_apply, sum_apply,
     ← Finset.sum_sub_distrib]
@@ -330,14 +336,11 @@ theorem nonempty_linearEquiv_iff_formalCharacter_eq (hq : IsGenericQuantumParame
     have hV := finrank_linearMap_ladderModule_eq_formalCharacter_coeff_sub hq (V := V) p.1 p.2
     rw [h, ← finrank_linearMap_ladderModule_eq_formalCharacter_coeff_sub hq] at hV
     exact_mod_cast hV
-  have (p : ℕ × ℤˣ) := LadderModule.isSimpleModule hq (q := q) (m := p.1) (ε := p.2)
-  -- A space of `UqSl2 q`-linear maps embeds in the finite-dimensional space of linear maps.
-  have (p : ℕ × ℤˣ) : FiniteDimensional ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] V) :=
-    .of_injective (LinearMap.restrictScalarsₗ (R := ℂ) (S := UqSl2 q) (R₁ := ℂ)
-      (M := LadderModule q p.1 p.2) (N := V)) (LinearMap.restrictScalars_injective ℂ)
-  have (p : ℕ × ℤˣ) : FiniteDimensional ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] W) :=
-    .of_injective (LinearMap.restrictScalarsₗ (R := ℂ) (S := UqSl2 q) (R₁ := ℂ)
-      (M := LadderModule q p.1 p.2) (N := W)) (LinearMap.restrictScalars_injective ℂ)
+  have (p : ℕ × ℤˣ) :=
+    LadderModule.isSimpleModule
+      (quantumFactorial_ne_zero hq _)
+      (q := q) (m := p.1) (ε := p.2)
+  -- Mathlib supplies finite-dimensionality of the multiplicity spaces directly.
   exact ⟨(ladderModuleTensorHomEquiv hq).symm.trans ((DFinsupp.mapRange.linearEquiv fun p ↦
     TensorProduct.AlgebraTensorModule.congr (LinearEquiv.refl _ _)
       (LinearEquiv.ofFinrankEq _ _ (hdim p))).trans (ladderModuleTensorHomEquiv hq))⟩

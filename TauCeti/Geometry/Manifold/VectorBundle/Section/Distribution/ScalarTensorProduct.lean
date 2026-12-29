@@ -16,13 +16,14 @@ import TauCeti.MeasureTheory.Measure.Haar.Unique
 # Tensor products of scalar distributions on manifolds
 
 Let `M` and `N` be manifolds without boundary modelled on finite-dimensional real inner product
-spaces `E` and `E'`, and let `S` and `T` be scalar distributions on `M` and `N`
-(`TauCeti.BundleDistribution I M ℝ (Bundle.Trivial M ℝ)`): continuous linear functionals on the
+spaces `E` and `E'`, and let `S` and `T` be scalar distributions on `M` and `N` with values in `ℝ`
+or in `ℂ`, or more generally in a field `𝕜` between them
+(`TauCeti.BundleDistribution I M ℝ (Bundle.Trivial M ℝ) 𝕜`): continuous linear functionals on the
 test densities. Their **tensor product** `S ⊗ T` is a scalar distribution on `M × N`, which carries
 the Euclidean product model `I.prodWithLp J` on `WithLp 2 (E × E')`
 (`TauCeti.BundleDistribution.tensorProduct`). It is the tensor product of distributions on a
-manifold of Hörmander (Hörmander I, §6.3 and Theorem 5.1.1), and it is what the product of
-distributions on a manifold is a pullback of, along the diagonal.
+manifold of Hörmander (Hörmander I, §6.3 and Theorem 5.1.1). For real-valued `S` and `T`, the
+product of distributions on a manifold is its pullback along the diagonal.
 
 The tensor product is defined chart by chart. A scalar distribution is a compatible family of chart
 distributions (`TauCeti.BundleDistribution.ofChartReadings`): its readings
@@ -37,7 +38,8 @@ and multiplied by the constant `c_W / (c_E c_{E'})`
 `TauCeti.BundleDistribution.chartReading_tensorProduct`). Here `c_X` is the constant with
 `μ_X = c_X • volume` for the Haar measure `μ_X` of the basis `Module.finBasis ℝ X`, in which the
 readings pair with functions (`TauCeti.BundleDistribution.chartReading_ofSection`), and
-`W = WithLp 2 (E × E')`. Three facts make these a compatible family of real distributions.
+`W = WithLp 2 (E × E')`. Three facts make these a compatible family of distributions
+with values in the field `𝕜` between `ℝ` and `ℂ` in which `S` and `T` have their values.
 
 * On a box `U₁ × U₂` of the overlap of two preferred charts of `M × N`, the chart transition is the
   product `σ × τ` of chart transitions of `M` and `N`. The Euclidean tensor product commutes with
@@ -46,12 +48,12 @@ readings pair with functions (`TauCeti.BundleDistribution.chartReading_ofSection
   (`Distribution.restrictCLM_tensorProduct`), so on the box
   `S_β ⊗ T_β = σ^* S_α ⊗ τ^* T_α = (σ × τ)^* (S_α ⊗ T_α)`. Distributions which agree near every
   point agree (`Distribution.eq_of_forall_restrictCLM_eq`).
-* The readings are real, and the tensor product of real distributions is real
-  (`Distribution.mapCLM_conj_tensorProduct`).
+* For `𝕜 = ℝ` the readings are real, and the tensor product of real distributions is real
+  (`Distribution.mapCLM_conj_tensorProduct`); for `𝕜 = ℂ` there is nothing to check.
 * The preferred chart at `α` sends `α` into the product of the targets.
 
-The tensor product is bilinear. Its normalization is the one for which the pullback of `S ⊗ T`
-along the diagonal of `M` is the product `S T` of scalar distributions
+The tensor product is bilinear. Its normalization is the one for which, for real-valued `S` and
+`T`, the pullback of `S ⊗ T` along the diagonal of `M` is the product `S T` of scalar distributions
 (`TauCeti.BundleDistribution.pullback_diagonalWithLp_tensorProduct_eq_product`).
 
 ## Main declarations
@@ -69,6 +71,9 @@ along the diagonal of `M` is the product `S T` of scalar distributions
   `TauCeti.BundleDistribution.zero_tensorProduct`, `TauCeti.BundleDistribution.tensorProduct_zero`,
   `TauCeti.BundleDistribution.sum_tensorProduct`, `TauCeti.BundleDistribution.tensorProduct_sum`:
   bilinearity.
+* `TauCeti.BundleDistribution.tensorProduct_algebraMap_postcomp`,
+  `TauCeti.BundleDistribution.tensorProduct_conj_postcomp`: the tensor product does not depend on
+  the field of values, and commutes with complex conjugation.
 * `TauCeti.BundleDistribution.smulLeftDualCLM_tensorProduct`: multiplying `S ⊗ T` by
   `(x, y) ↦ f x g y` gives `f S ⊗ g T`.
 
@@ -87,7 +92,7 @@ noncomputable section
 
 open Bundle Function MeasureTheory Set TopologicalSpace WithLp OpenPartialHomeomorph Distribution
   Complex
-open scoped Manifold ContDiff Distributions
+open scoped Manifold ContDiff Distributions CompactConvergenceCLM
 
 namespace TauCeti
 
@@ -105,7 +110,7 @@ with the product of the preferred charts of `M` at `α.1` and of `N` at `α.2`. 
 theorem scalarDensityChart_prodWithLp_eqOnSource (α : M × N) :
     scalarDensityChart (I.prodWithLp J) α ≈
       (scalarDensityChart I α.1).prodWithLp (scalarDensityChart J α.2) :=
-  ⟨by simp [baseSetChart_source], fun q _ ↦ by simp [coe_baseSetChart]⟩
+  ⟨by simp [baseSetChart_source], fun q _ ↦ by simp⟩
 
 /-- The preferred chart of `M × N` at `α` reads `(x, y)` as the pair of the readings of `x` and `y`
 in the preferred charts at `α.1` and `α.2`. -/
@@ -113,7 +118,7 @@ in the preferred charts at `α.1` and `α.2`. -/
 theorem scalarDensityChart_prodWithLp_apply (α q : M × N) :
     scalarDensityChart (I.prodWithLp J) α q =
       toLp 2 (scalarDensityChart I α.1 q.1, scalarDensityChart J α.2 q.2) := by
-  simp [coe_baseSetChart]
+  simp
 
 /-- The target of the preferred chart of `M × N` at `α` is the product of the targets of the
 preferred charts at `α.1` and `α.2`, read in `WithLp 2 (E × E')`. -/
@@ -147,6 +152,7 @@ namespace BundleDistribution
 
 variable [T2Space M] [T2Space N] [MeasurableSpace E] [BorelSpace E] [MeasurableSpace E']
   [BorelSpace E']
+  {𝕜 : Type} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
 
 /-! ### The readings of the tensor product -/
 
@@ -178,8 +184,8 @@ theorem tensorProductScale_ne_zero : tensorProductScale E E' ≠ 0 :=
 /-- The Euclidean tensor product of the readings of `S` at `α.1` and of `T` at `α.2`, moved to the
 Euclidean product and multiplied by `c_W / (c_E c_{E'})`
 (`TauCeti.BundleDistribution.tensorProductScale`). -/
-private def tensorReading (S : BundleDistribution I M ℝ (Trivial M ℝ))
-    (T : BundleDistribution J N ℝ (Trivial N ℝ)) (α : M × N) :
+private def tensorReading (S : BundleDistribution I M ℝ (Trivial M ℝ) 𝕜)
+    (T : BundleDistribution J N ℝ (Trivial N ℝ) 𝕜) (α : M × N) :
     𝓓'(⟨(scalarDensityChart (I.prodWithLp J) α).target,
       (scalarDensityChart (I.prodWithLp J) α).open_target⟩, ℂ) :=
   tensorProductScale E E' •
@@ -187,19 +193,23 @@ private def tensorReading (S : BundleDistribution I M ℝ (Trivial M ℝ))
       (mapsTo_scalarDensityChart_prodWithLp_target α)
       ((S.chartReading α.1).tensorProduct (T.chartReading α.2) (Opens.coe_prod _ _).subset)
 
-/-- The scaled Euclidean tensor products of the readings are real distributions. -/
-private theorem mapCLM_conj_tensorReading (S : BundleDistribution I M ℝ (Trivial M ℝ))
-    (T : BundleDistribution J N ℝ (Trivial N ℝ)) (α : M × N) :
-    mapCLM conjCLE.toContinuousLinearMap (tensorReading S T α) = tensorReading S T α := by
-  rw [tensorReading, map_smul, mapCLM_transportCLM, mapCLM_conj_tensorProduct,
-    mapCLM_conj_chartReading, mapCLM_conj_chartReading]
+/-- The scaled Euclidean tensor products of the readings of `S` and `T` have values in `𝕜`, as `S`
+and `T` do. -/
+private theorem tensorReading_apply_mem_range (S : BundleDistribution I M ℝ (Trivial M ℝ) 𝕜)
+    (T : BundleDistribution J N ℝ (Trivial N ℝ) 𝕜) (α : M × N)
+    (φ : 𝓓(⟨(scalarDensityChart (I.prodWithLp J) α).target,
+      (scalarDensityChart (I.prodWithLp J) α).open_target⟩, ℝ)) :
+    tensorReading S T α φ ∈ range (algebraMap 𝕜 ℂ) :=
+  apply_mem_range_algebraMap_of_mapCLM_conj (fun h𝕜 ↦ by
+    rw [tensorReading, map_smul, mapCLM_transportCLM, mapCLM_conj_tensorProduct,
+      mapCLM_conj_chartReading h𝕜, mapCLM_conj_chartReading h𝕜]) φ
 
 /-- On a box `U₁ × U₂` of the overlap of the preferred charts of `M × N` at `β` and `α`, whose
 factors lie in the domains of the chart transitions `σ` of `M` and `τ` of `N`, the scaled tensor
 product of the readings at `β` is the pullback of that at `α` along the chart transition, which is
 `σ × τ` there. -/
-private theorem restrictCLM_tensorReading_eq (S : BundleDistribution I M ℝ (Trivial M ℝ))
-    (T : BundleDistribution J N ℝ (Trivial N ℝ)) (α β : M × N) {U₁ : Opens E} {U₂ : Opens E'}
+private theorem restrictCLM_tensorReading_eq (S : BundleDistribution I M ℝ (Trivial M ℝ) 𝕜)
+    (T : BundleDistribution J N ℝ (Trivial N ℝ) 𝕜) (α β : M × N) {U₁ : Opens E} {U₂ : Opens E'}
     (hU₁ : (U₁ : Set E) ⊆
       ((scalarDensityChart I β.1).symm.trans (scalarDensityChart I α.1)).source)
     (hU₂ : (U₂ : Set E') ⊆
@@ -239,7 +249,9 @@ private theorem restrictCLM_tensorReading_eq (S : BundleDistribution I M ℝ (Tr
     fun p hp ↦ Opens.mem_prod.2 ⟨hU₁β (Opens.mem_prod.1 hp).1, hU₂β (Opens.mem_prod.1 hp).2⟩
   -- On `Z`, the transition `κ` of `M × N` is the product of the transitions `σ` and `τ`.
   have heq : EqOn κ (L.symm ∘ Prod.map σ τ ∘ L) Z := fun z hz ↦ by
-    simp [κ, σ, τ, L, scalarDensityChart_prodWithLp_symm_apply β (hZβ hz), Prod.ext_iff]
+    simp only [κ, OpenPartialHomeomorph.trans_apply,
+      scalarDensityChart_prodWithLp_symm_apply β (hZβ hz)]
+    simp [σ, τ, L, Prod.ext_iff]
   have hκs := surjective_fderiv_scalarDensityChart_symm_trans (I := I.prodWithLp J) α β hZκ
   -- The left side is the tensor product of the pullbacks of the readings at `α.1` and `α.2`, and
   -- so is the right side, by `compCLMOfSubmersion_transportCLM_tensorProduct`.
@@ -262,7 +274,7 @@ private theorem restrictCLM_tensorReading_eq (S : BundleDistribution I M ℝ (Tr
 
 /-- The scaled Euclidean tensor products of the readings form a compatible family. -/
 private theorem isCompatibleChartFamily_tensorReading
-    (S : BundleDistribution I M ℝ (Trivial M ℝ)) (T : BundleDistribution J N ℝ (Trivial N ℝ)) :
+    (S : BundleDistribution I M ℝ (Trivial M ℝ) 𝕜) (T : BundleDistribution J N ℝ (Trivial N ℝ) 𝕜) :
     IsCompatibleChartFamily (I.prodWithLp J)
       (fun α ↦ ⟨(scalarDensityChart (I.prodWithLp J) α).target,
         (scalarDensityChart (I.prodWithLp J) α).open_target⟩) (tensorReading S T) := by
@@ -282,7 +294,7 @@ private theorem isCompatibleChartFamily_tensorReading
       (scalarDensityChart_prodWithLp_eqOnSource α).source_eq, prodWithLp_source] at hzα
     obtain ⟨u, v, hu, hv, hzu, hzv, hus, hvt, huv⟩ :=
       WithLp.exists_isOpen_prod_preimage_ofLp_subset B.isOpen z.property σ.open_source
-        τ.open_source (by simpa [σ] using ⟨hzβ'.1, hzα.1⟩) (by simpa [τ] using ⟨hzβ'.2, hzα.2⟩)
+        τ.open_source ⟨hzβ'.1, hzα.1⟩ ⟨hzβ'.2, hzα.2⟩
     exact ⟨⟨u, hu⟩, ⟨v, hv⟩, Opens.mem_prod.2 ⟨hzu, hzv⟩, hus, hvt, huv⟩
   choose U₁ U₂ hz hU₁ hU₂ hUB using hbox
   let Z (z : B) : Opens (WithLp 2 (E × E')) :=
@@ -304,7 +316,8 @@ private theorem isCompatibleChartFamily_tensorReading
 
 /-! ### The tensor product -/
 
-variable (S : BundleDistribution I M ℝ (Trivial M ℝ)) (T : BundleDistribution J N ℝ (Trivial N ℝ))
+variable (S : BundleDistribution I M ℝ (Trivial M ℝ) 𝕜)
+  (T : BundleDistribution J N ℝ (Trivial N ℝ) 𝕜)
 
 /-- **The tensor product of scalar distributions** on a product of manifolds (Hörmander I, §6.3).
 For scalar distributions `S` on `M` and `T` on `N`, `S ⊗ T` is the scalar distribution on `M × N`,
@@ -313,9 +326,9 @@ Euclidean tensor product `S_{α.1} ⊗ T_{α.2}` of the readings of `S` and `T`,
 `WithLp 2 (E × E')` and multiplied by the constant `c_W / (c_E c_{E'})` relating the Haar measures
 in which the readings of `M`, `N` and `M × N` pair with functions
 (`TauCeti.BundleDistribution.chartReading_tensorProduct`). -/
-def tensorProduct : BundleDistribution (I.prodWithLp J) (M × N) ℝ (Trivial (M × N) ℝ) :=
+def tensorProduct : BundleDistribution (I.prodWithLp J) (M × N) ℝ (Trivial (M × N) ℝ) 𝕜 :=
   ofChartReadings (fun _ ↦ le_rfl) extChartAt_mem_scalarDensityChart_target
-    (mapCLM_conj_tensorReading S T) (isCompatibleChartFamily_tensorReading S T)
+    (tensorReading_apply_mem_range S T) (isCompatibleChartFamily_tensorReading S T)
 
 /-- **The tensor product in charts.** The reading of `S ⊗ T` in the preferred chart at `α` is the
 Euclidean tensor product of the readings of `S` at `α.1` and of `T` at `α.2`, moved to
@@ -331,7 +344,7 @@ theorem chartReading_tensorProduct (α : M × N) :
           ((S.chartReading α.1).tensorProduct (T.chartReading α.2)
             (Opens.coe_prod _ _).subset) := by
   have hα := restrictCLM_chartReading_ofChartReadings (fun _ ↦ le_rfl)
-    extChartAt_mem_scalarDensityChart_target (mapCLM_conj_tensorReading S T)
+    extChartAt_mem_scalarDensityChart_target (tensorReading_apply_mem_range S T)
     (isCompatibleChartFamily_tensorReading S T) α
   rwa [Distribution.restrictCLM_self] at hα
 
@@ -340,7 +353,7 @@ variable {S T} in
 when its reading in every preferred chart is the scaled Euclidean tensor product of the readings of
 `S` and `T` of `TauCeti.BundleDistribution.chartReading_tensorProduct`. -/
 theorem eq_tensorProduct_iff
-    {P : BundleDistribution (I.prodWithLp J) (M × N) ℝ (Trivial (M × N) ℝ)} :
+    {P : BundleDistribution (I.prodWithLp J) (M × N) ℝ (Trivial (M × N) ℝ) 𝕜} :
     P = S.tensorProduct T ↔ ∀ α, P.chartReading α =
       tensorProductScale E E' •
         transportCLM (prodContinuousLinearEquiv 2 ℝ E E')
@@ -348,14 +361,14 @@ theorem eq_tensorProduct_iff
           ((S.chartReading α.1).tensorProduct (T.chartReading α.2) (Opens.coe_prod _ _).subset) :=
   ⟨fun hP α ↦ hP ▸ chartReading_tensorProduct S T α, fun hP ↦
     (eq_ofChartReadings_iff (fun _ ↦ le_rfl) extChartAt_mem_scalarDensityChart_target
-      (mapCLM_conj_tensorReading S T) (isCompatibleChartFamily_tensorReading S T)).2
+      (tensorReading_apply_mem_range S T) (isCompatibleChartFamily_tensorReading S T)).2
       fun α ↦ by rw [Distribution.restrictCLM_self, hP α, tensorReading]⟩
 
 /-! ### Bilinearity -/
 
 /-- The tensor product is additive in the first factor. -/
 @[simp]
-theorem add_tensorProduct (S' : BundleDistribution I M ℝ (Trivial M ℝ)) :
+theorem add_tensorProduct (S' : BundleDistribution I M ℝ (Trivial M ℝ) 𝕜) :
     (S + S').tensorProduct T = S.tensorProduct T + S'.tensorProduct T := by
   refine ((eq_tensorProduct_iff).2 fun α ↦ ?_).symm
   rw [chartReading_add, chartReading_tensorProduct, chartReading_tensorProduct, chartReading_add,
@@ -363,7 +376,7 @@ theorem add_tensorProduct (S' : BundleDistribution I M ℝ (Trivial M ℝ)) :
 
 /-- The tensor product is additive in the second factor. -/
 @[simp]
-theorem tensorProduct_add (T' : BundleDistribution J N ℝ (Trivial N ℝ)) :
+theorem tensorProduct_add (T' : BundleDistribution J N ℝ (Trivial N ℝ) 𝕜) :
     S.tensorProduct (T + T') = S.tensorProduct T + S.tensorProduct T' := by
   refine ((eq_tensorProduct_iff).2 fun α ↦ ?_).symm
   rw [chartReading_add, chartReading_tensorProduct, chartReading_tensorProduct, chartReading_add,
@@ -371,31 +384,33 @@ theorem tensorProduct_add (T' : BundleDistribution J N ℝ (Trivial N ℝ)) :
 
 /-- The tensor product is homogeneous in the first factor. -/
 @[simp]
-theorem smul_tensorProduct (a : ℝ) : (a • S).tensorProduct T = a • S.tensorProduct T := by
+theorem smul_tensorProduct (a : 𝕜) : (a • S).tensorProduct T = a • S.tensorProduct T := by
   refine ((eq_tensorProduct_iff).2 fun α ↦ ?_).symm
   rw [chartReading_smul, chartReading_tensorProduct, chartReading_smul,
     Distribution.smul_tensorProduct, smul_comm, transportCLM_smul]
 
 /-- The tensor product is homogeneous in the second factor. -/
 @[simp]
-theorem tensorProduct_smul (a : ℝ) : S.tensorProduct (a • T) = a • S.tensorProduct T := by
+theorem tensorProduct_smul (a : 𝕜) : S.tensorProduct (a • T) = a • S.tensorProduct T := by
   refine ((eq_tensorProduct_iff).2 fun α ↦ ?_).symm
   rw [chartReading_smul, chartReading_tensorProduct, chartReading_smul,
     Distribution.tensorProduct_smul, smul_comm, transportCLM_smul]
 
 /-- The tensor product with zero on the left is zero. -/
 @[simp]
-theorem zero_tensorProduct : (0 : BundleDistribution I M ℝ (Trivial M ℝ)).tensorProduct T = 0 := by
-  simpa using smul_tensorProduct (0 : BundleDistribution I M ℝ (Trivial M ℝ)) T 0
+theorem zero_tensorProduct :
+    (0 : BundleDistribution I M ℝ (Trivial M ℝ) 𝕜).tensorProduct T = 0 := by
+  simpa using add_tensorProduct (0 : BundleDistribution I M ℝ (Trivial M ℝ) 𝕜) T 0
 
 /-- The tensor product with zero on the right is zero. -/
 @[simp]
-theorem tensorProduct_zero : S.tensorProduct (0 : BundleDistribution J N ℝ (Trivial N ℝ)) = 0 := by
-  simpa using tensorProduct_smul S (0 : BundleDistribution J N ℝ (Trivial N ℝ)) 0
+theorem tensorProduct_zero :
+    S.tensorProduct (0 : BundleDistribution J N ℝ (Trivial N ℝ) 𝕜) = 0 := by
+  simpa using tensorProduct_add S (0 : BundleDistribution J N ℝ (Trivial N ℝ) 𝕜) 0
 
 /-- The tensor product is additive over finite sums in the first factor. -/
 theorem sum_tensorProduct {ι : Type*} (s : Finset ι)
-    (S : ι → BundleDistribution I M ℝ (Trivial M ℝ)) :
+    (S : ι → BundleDistribution I M ℝ (Trivial M ℝ) 𝕜) :
     (∑ i ∈ s, S i).tensorProduct T = ∑ i ∈ s, (S i).tensorProduct T := by
   classical
   induction s using Finset.induction_on with
@@ -404,12 +419,35 @@ theorem sum_tensorProduct {ι : Type*} (s : Finset ι)
 
 /-- The tensor product is additive over finite sums in the second factor. -/
 theorem tensorProduct_sum {ι : Type*} (s : Finset ι)
-    (T : ι → BundleDistribution J N ℝ (Trivial N ℝ)) :
+    (T : ι → BundleDistribution J N ℝ (Trivial N ℝ) 𝕜) :
     S.tensorProduct (∑ i ∈ s, T i) = ∑ i ∈ s, S.tensorProduct (T i) := by
   classical
   induction s using Finset.induction_on with
   | empty => simp
   | insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, tensorProduct_add, ih]
+
+/-! ### Extension of the values and conjugation -/
+
+/-- The tensor product does not depend on the field of values: the tensor product of `S` and `T`,
+read as a complex-valued distribution, is that of `S` and `T` read as complex-valued
+distributions. -/
+theorem tensorProduct_algebraMap_postcomp :
+    tensorProduct (((algebraMapCLM 𝕜 ℂ).restrictScalars ℝ).postcompCompactConvergenceCLM _ S)
+        (((algebraMapCLM 𝕜 ℂ).restrictScalars ℝ).postcompCompactConvergenceCLM _ T) =
+      ((algebraMapCLM 𝕜 ℂ).restrictScalars ℝ).postcompCompactConvergenceCLM _
+        (S.tensorProduct T) := by
+  refine (eq_tensorProduct_iff.2 fun α ↦ ?_).symm
+  simp only [chartReading_algebraMap_postcomp, chartReading_tensorProduct]
+
+/-- The tensor product commutes with complex conjugation. -/
+theorem tensorProduct_conj_postcomp (S : BundleDistribution I M ℝ (Trivial M ℝ) ℂ)
+    (T : BundleDistribution J N ℝ (Trivial N ℝ) ℂ) :
+    tensorProduct (conjCLE.toContinuousLinearMap.postcompCompactConvergenceCLM _ S)
+        (conjCLE.toContinuousLinearMap.postcompCompactConvergenceCLM _ T) =
+      conjCLE.toContinuousLinearMap.postcompCompactConvergenceCLM _ (S.tensorProduct T) := by
+  refine (eq_tensorProduct_iff.2 fun α ↦ ?_).symm
+  simp only [chartReading_conj_postcomp, chartReading_tensorProduct, map_smul,
+    mapCLM_transportCLM, mapCLM_conj_tensorProduct]
 
 /-! ### Products with smooth functions -/
 

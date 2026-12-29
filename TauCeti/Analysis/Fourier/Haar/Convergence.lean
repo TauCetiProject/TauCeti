@@ -165,15 +165,7 @@ theorem summable_haarBlockShiftTermLp_haarCoeff (ha : ∀ j, 0 < j → |a j| ≤
   have hf := ((hB.cubeBound hA).hasSum_haarProjection hp f).summable
     |>.comp_injective (fun a b h ↦ Nat.add_right_cancel h : Function.Injective
       (fun n : ℕ ↦ n + 1))
-  rw [summable_iff_vanishing_norm] at hf ⊢
-  intro ε hε
-  obtain ⟨s, hs⟩ := hf (ε / ((A * B : ℝ≥0) + 1)) (by positivity)
-  refine ⟨s, fun t ht ↦ (norm_sum_haarBlockShiftTermLp_le ha hA hB hp t f).trans_lt ?_⟩
-  calc
-    _ ≤ ((A * B : ℝ≥0) + 1) * ‖∑ n ∈ t, haarProjection ℝ E p (n + 1) f‖ := by
-      gcongr; exact le_add_of_nonneg_right zero_le_one
-    _ < ((A * B : ℝ≥0) + 1) * (ε / ((A * B : ℝ≥0) + 1)) := by gcongr; exact hs t ht
-    _ = ε := mul_div_cancel₀ _ (by positivity)
+  exact hf.of_norm_sum_le fun t ↦ norm_sum_haarBlockShiftTermLp_le ha hA hB hp t f
 
 /-- The unconditionally convergent block shift of an arbitrary input has norm bounded
 by the product of the lower and upper real-sign randomized martingale bounds. -/

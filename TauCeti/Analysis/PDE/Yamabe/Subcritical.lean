@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Yamabe.Sobolev
 import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Normed.Operator.DunfordPettis.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.PowSign
 import TauCeti.Analysis.Variational.MinimizingSequence
 import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Rellich
 import TauCeti.MeasureTheory.Integral.AbsRpow
@@ -111,8 +112,7 @@ private theorem rpow_integral_abs_toLp_rpow_le {q q' : ℝ} (hq : 0 < q) (hqq' :
       (∫ x, |SobolevH1.toLp w x| ^ q' ∂riemannianVolume I M) ^ (2 / q') *
         riemannianTotalVolume I M ^ (2 / q - 2 / q') := by
   have hq'0 : 0 < q' := hq.trans_le hqq'
-  have hn : 2 < finrank ℝ E := criticalExponent_pos_iff.1 (hq'0.trans_le hq')
-  have h := (SobolevH1.memLp_toLp hn (ENNReal.ofReal_le_ofReal
+  have h := (SobolevH1.memLp_toLp (ENNReal.ofReal_le_ofReal
     (hq'.trans (criticalExponent_def _).le)) w).integral_abs_rpow_le_mul_measureReal_univ_rpow
       hq hqq'
   rw [← riemannianTotalVolume_def] at h
@@ -151,8 +151,7 @@ private theorem norm_toLp_sq_le {q : ℝ} (hq : 2 ≤ q) (hqp : q ≤ criticalEx
 private theorem rpow_integral_abs_toLp_rpow_pos {q : ℝ} (hq : 0 < q)
     (hqp : q ≤ criticalExponent (finrank ℝ E)) {w : SobolevH1 I M} (hw : w ≠ 0) :
     0 < (∫ x, |SobolevH1.toLp w x| ^ q ∂riemannianVolume I M) ^ (2 / q) :=
-  Real.rpow_pos_of_pos ((SobolevH1.integral_abs_toLp_rpow_pos_iff
-    (criticalExponent_pos_iff.1 (hq.trans_le hqp)) hq
+  Real.rpow_pos_of_pos ((SobolevH1.integral_abs_toLp_rpow_pos_iff hq
     (hqp.trans (criticalExponent_def _).le)).2 hw) _
 
 /-! ### Lower bounds -/
@@ -326,10 +325,10 @@ private theorem tendsto_subcriticalYamabeQuotient_nhdsLT (hn : 2 < finrank ℝ E
       (𝓝[<] criticalExponent (finrank ℝ E))
       (𝓝 (∫ x, |SobolevH1.toLp w x| ^ criticalExponent (finrank ℝ E)
         ∂riemannianVolume I M)) :=
-    ((SobolevH1.memLp_toLp hn (ENNReal.ofReal_le_ofReal (criticalExponent_def _).le)
+    ((SobolevH1.memLp_toLp (ENNReal.ofReal_le_ofReal (criticalExponent_def _).le)
       w).continuousOn_integral_abs_rpow _ ⟨hp, le_rfl⟩).mono_of_mem_nhdsWithin
       (mem_of_superset (Ioo_mem_nhdsLT hp) Ioo_subset_Ioc_self)
-  have hN0 := (SobolevH1.integral_abs_toLp_rpow_pos_iff hn hp (criticalExponent_def _).le).2 hw
+  have hN0 := (SobolevH1.integral_abs_toLp_rpow_pos_iff hp (criticalExponent_def _).le).2 hw
   have hD := hN.rpow ((tendsto_const_nhds (x := (2 : ℝ))).div tendsto_id hp.ne'
     |>.mono_left nhdsWithin_le_nhds) (Or.inl hN0.ne')
   rw [weakYamabeQuotient_def]
@@ -422,15 +421,14 @@ private theorem sInf_subcriticalYamabeQuotient_pos_of_isCoercive [Nonempty M] {q
     0 < sInf (subcriticalYamabeQuotient I q '' {w : SobolevH1 I M | w ≠ 0}) := by
   obtain ⟨C, hC, hcoer⟩ := hE
   have hq0 : 0 < q := two_pos.trans_le hq
-  have hn : 2 < finrank ℝ E := criticalExponent_pos_iff.1 (hq0.trans_le hqp)
   have : Fact ((1 : ℝ≥0∞) ≤ ENNReal.ofReal q) := ⟨ENNReal.one_le_ofReal.2 (one_le_two.trans hq)⟩
   have hqp' := ENNReal.ofReal_le_ofReal (hqp.trans (criticalExponent_def (finrank ℝ E)).le)
-  set T := SobolevH1.toLpOfLE (I := I) (M := M) hn hqp'
+  set T := SobolevH1.toLpOfLE (I := I) (M := M) hqp'
   obtain ⟨w₀, hw₀⟩ := exists_ne (0 : SobolevH1 I M)
   refine (by positivity : 0 < C / (‖T‖ ^ 2 + 1)).trans_le
     (le_csInf ⟨_, w₀, hw₀, rfl⟩ fun _ ⟨w, hw, h⟩ ↦ h ▸ ?_)
   have hden : (∫ x, |SobolevH1.toLp w x| ^ q ∂riemannianVolume I M) ^ (2 / q) = ‖T w‖ ^ 2 := by
-    have h := SobolevH1.integral_abs_toLp_rpow_eq_norm_toLpOfLE_rpow hn hqp' w
+    have h := SobolevH1.integral_abs_toLp_rpow_eq_norm_toLpOfLE_rpow hqp' w
     rw [ENNReal.toReal_ofReal hq0.le] at h
     rw [h, ← Real.rpow_mul (norm_nonneg _), mul_div_cancel₀ _ hq0.ne', Real.rpow_two]
   rw [subcriticalYamabeQuotient_def, le_div_iff₀ (rpow_integral_abs_toLp_rpow_pos hq0 hqp hw),
@@ -529,7 +527,7 @@ theorem norm_sq_le_of_integral_eq_one {q K : ℝ} (hn : 2 < finrank ℝ E) (hq :
 
 /-- On a nonempty closed manifold, for `2 ≤ q ≤ pₙ` there is a minimizing sequence of `Q^q_g` with
 unit `q`-th moments. -/
-private theorem exists_seq_integral_eq_one_tendsto_sInf [Nonempty M] {q : ℝ} (hq : 2 ≤ q)
+theorem exists_seq_integral_eq_one_tendsto_sInf [Nonempty M] {q : ℝ} (hq : 2 ≤ q)
     (hqp : q ≤ criticalExponent (finrank ℝ E)) :
     ∃ w : ℕ → SobolevH1 I M,
       (∀ k, ∫ x, |SobolevH1.toLp (w k) x| ^ q ∂riemannianVolume I M = 1) ∧
@@ -541,8 +539,8 @@ private theorem exists_seq_integral_eq_one_tendsto_sInf [Nonempty M] {q : ℝ} (
     (⟨_, w₀, hw₀, rfl⟩ : (subcriticalYamabeQuotient I q '' {w : SobolevH1 I M | w ≠ 0}).Nonempty)
     (bddBelow_image_subcriticalYamabeQuotient hq hqp)
   choose u hu0 hu using hyS
-  have hN (k : ℕ) := (SobolevH1.integral_abs_toLp_rpow_pos_iff (criticalExponent_pos_iff.1
-    (hq0.trans_le hqp)) hq0 (hqp.trans (criticalExponent_def _).le)).2 (hu0 k)
+  have hN (k : ℕ) := (SobolevH1.integral_abs_toLp_rpow_pos_iff hq0
+    (hqp.trans (criticalExponent_def _).le)).2 (hu0 k)
   refine ⟨fun k ↦ (∫ x, |SobolevH1.toLp (u k) x| ^ q ∂riemannianVolume I M) ^ (-q⁻¹) • u k,
     fun k ↦ ?_, hy.congr fun k ↦ ?_⟩
   · rw [map_smul SobolevH1.toLp]
@@ -552,15 +550,15 @@ private theorem exists_seq_integral_eq_one_tendsto_sInf [Nonempty M] {q : ℝ} (
 
 omit [I.Boundaryless] in
 /-- In dimension `n > 2`, for `2 ≤ q`, a sequence in `H¹(M)` with unit `q`-th moments and
-convergent energies is bounded. -/
-private theorem isBounded_range_of_integral_eq_one {q c : ℝ} (hn : 2 < finrank ℝ E) (hq : 2 ≤ q)
+energies bounded above is bounded. -/
+theorem isBounded_range_of_integral_eq_one {q : ℝ} (hn : 2 < finrank ℝ E) (hq : 2 ≤ q)
     {w : ℕ → SobolevH1 I M}
     (hw : ∀ k, ∫ x, |SobolevH1.toLp (w k) x| ^ q ∂riemannianVolume I M = 1)
-    (hc : Tendsto (fun k ↦ energyForm I (w k) (w k)) atTop (𝓝 c)) :
+    (hc : BddAbove (range fun k ↦ energyForm I (w k) (w k))) :
     Bornology.IsBounded (range w) := by
   obtain ⟨K, hK, hS⟩ :=
     (CovariantDerivative.leviCivitaConnection I M).exists_nonneg_forall_neg_le_scalarCurvature
-  obtain ⟨C, hC⟩ := hc.bddAbove_range
+  obtain ⟨C, hC⟩ := hc
   have ha := conformalCoefficient_pos hn
   set V := riemannianTotalVolume I M ^ (1 - 2 / q)
   refine isBounded_iff_forall_norm_le.2
@@ -582,17 +580,16 @@ private theorem integral_abs_toLp_rpow_eq_one_of_tendsto {q : ℝ} (hq : 1 ≤ q
       (𝓝 (toWeakSpace ℝ (SobolevH1 I M) z))) :
     ∫ x, |SobolevH1.toLp z x| ^ q ∂riemannianVolume I M = 1 := by
   have hq0 : 0 < q := zero_lt_one.trans_le hq
-  have hn : 2 < finrank ℝ E := criticalExponent_pos_iff.1 (hq0.trans hqp)
   have : Fact ((1 : ℝ≥0∞) ≤ ENNReal.ofReal q) := ⟨ENNReal.one_le_ofReal.2 hq⟩
   have hqc : ENNReal.ofReal q < ENNReal.ofReal (2 * finrank ℝ E / (finrank ℝ E - 2)) :=
     (ENNReal.ofReal_lt_ofReal_iff (hq0.trans (hqp.trans_eq (criticalExponent_def _)))).2
       (hqp.trans_eq (criticalExponent_def _))
   have hT := ContinuousLinearMap.isDunfordPettis_def.1
-    (SobolevH1.isCompactOperator_toLpOfLE (I := I) (M := M) hn hqc).isDunfordPettis hz
+    (SobolevH1.isCompactOperator_toLpOfLE (I := I) (M := M) hqc).isDunfordPettis hz
   have hNT (v : SobolevH1 I M) : ∫ x, |SobolevH1.toLp v x| ^ q ∂riemannianVolume I M =
-      ‖SobolevH1.toLpOfLE hn hqc.le v‖ ^ q := by
+      ‖SobolevH1.toLpOfLE hqc.le v‖ ^ q := by
     simpa only [ENNReal.toReal_ofReal hq0.le] using
-      SobolevH1.integral_abs_toLp_rpow_eq_norm_toLpOfLE_rpow hn hqc.le v
+      SobolevH1.integral_abs_toLp_rpow_eq_norm_toLpOfLE_rpow hqc.le v
   rw [hNT]
   refine tendsto_nhds_unique (hT.norm.rpow_const (Or.inr hq0.le)) ?_
   simp only [← hNT, hw, tendsto_const_nhds_iff]
@@ -617,12 +614,13 @@ theorem exists_isMinOn_subcriticalYamabeQuotient [Nonempty M] {q : ℝ} (hq : 2 
     (T := {w : SobolevH1 I M | ∫ x, |SobolevH1.toLp w x| ^ q ∂riemannianVolume I M = 1})
     TauCeti.surjective_inclusionInDoubleDual_of_uniformConvexSpace
     (bddBelow_image_subcriticalYamabeQuotient hq hqp.le)
-    (fun _ _ hw hv ↦ (SobolevH1.integral_abs_toLp_rpow_pos_iff hn hq0
+    (fun _ _ hw hv ↦ (SobolevH1.integral_abs_toLp_rpow_pos_iff hq0
       (hqp.le.trans (criticalExponent_def _).le)).1
         (integral_abs_toLp_rpow_eq_one_of_tendsto hq1 hqp hw hv ▸ one_pos))
     (fun _ _ _ hw hv hr ↦ hQ (integral_abs_toLp_rpow_eq_one_of_tendsto hq1 hqp hw hv) ▸
       energyForm_self_le_of_tendsto hv (hr.congr fun k ↦ hQ (hw k)))
-    huN (isBounded_range_of_integral_eq_one hn hq huN (hu.congr fun k ↦ hQ (huN k))) hu
+    huN (isBounded_range_of_integral_eq_one hn hq huN
+      (hu.congr fun k ↦ hQ (huN k)).bddAbove_range) hu
   have hzN := integral_abs_toLp_rpow_eq_one_of_tendsto hq1 hqp (w := fun k ↦ u (φ k))
     (fun k ↦ huN (φ k)) hz
   -- The absolute value of `z` has the same moment and no larger energy, so it attains `Y_q`.
@@ -649,8 +647,8 @@ theorem energyForm_eq_of_isLocalMin_subcriticalYamabeQuotient {q : ℝ} (hq : 1 
   rcases eq_or_ne w 0 with rfl | hw
   · simp
   have hq0 : 0 < q := zero_lt_one.trans hq
-  have hN := (SobolevH1.integral_abs_toLp_rpow_pos_iff (criticalExponent_pos_iff.1
-    (hq0.trans_le hqp)) hq0 (hqp.trans (criticalExponent_def _).le)).2 hw
+  have hN := (SobolevH1.integral_abs_toLp_rpow_pos_iff hq0
+    (hqp.trans (criticalExponent_def _).le)).2 hw
   -- Along the line `t ↦ w + t • v`, the quotient has a local minimum at `t = 0`.
   have hloc : IsLocalMin (fun t : ℝ ↦ subcriticalYamabeQuotient I q (w + t • v)) 0 := by
     have h : IsLocalMin (subcriticalYamabeQuotient I q) (w + (0 : ℝ) • v) := by simpa using hmin
@@ -676,9 +674,8 @@ theorem exists_subcriticalYamabeQuotient_eq_sInf_and_energyForm_eq [Nonempty M] 
         sInf (subcriticalYamabeQuotient I q '' {w : SobolevH1 I M | w ≠ 0}) *
           ∫ x, SobolevH1.toLp w x ^ (q - 1) * SobolevH1.toLp v x ∂riemannianVolume I M := by
   have hq0 : 0 < q := two_pos.trans_le hq
-  have hn : 2 < finrank ℝ E := criticalExponent_pos_iff.1 (hq0.trans hqp)
   obtain ⟨w, hw0, hwN, hmin⟩ := exists_isMinOn_subcriticalYamabeQuotient (I := I) (M := M) hq hqp
-  have hw : w ≠ 0 := (SobolevH1.integral_abs_toLp_rpow_pos_iff hn hq0
+  have hw : w ≠ 0 := (SobolevH1.integral_abs_toLp_rpow_pos_iff hq0
     (hqp.le.trans (criticalExponent_def _).le)).1 (hwN ▸ one_pos)
   have hY := (isMinOn_iff_eq_csInf hw (bddBelow_image_subcriticalYamabeQuotient hq hqp.le)).1 hmin
   refine ⟨w, hw0, ?_, hY, fun v ↦ ?_⟩
@@ -689,7 +686,6 @@ theorem exists_subcriticalYamabeQuotient_eq_sInf_and_energyForm_eq [Nonempty M] 
   congr 1
   refine integral_congr_ae (hw0.mono fun x hx ↦ ?_)
   dsimp only
-  rw [abs_of_nonneg hx, ← Real.rpow_add_one' hx (by linarith)]
-  ring_nf
+  rw [Real.abs_rpow_sub_two_mul_of_nonneg (one_lt_two.trans_le hq).ne' hx]
 
 end TauCeti.Yamabe

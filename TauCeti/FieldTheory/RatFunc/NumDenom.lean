@@ -11,7 +11,8 @@ public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 # Normalized fractions and change of coefficients
 
 A rational function has a unique relatively prime numerator and monic denominator, and every
-representation `p / q` of it is a common multiple `(c · num, c · denom)` of that one. Consequently,
+representation `p / q` of it is a common multiple `(c · num, c · denom)` of that one, with `c` a
+nonzero constant when `p` and `q` are relatively prime. Consequently,
 an embedding of coefficient fields carries its normalized numerator and denominator to those of
 the image. These compatibility results allow invariance of a rational function to be checked on
 its polynomial coefficients. Subtracting a constant `c` from `P / Q` gives `(P - c Q) / Q`, again in
@@ -115,6 +116,12 @@ theorem eval_id_eq_div (t : K) (z : RatFunc K) :
     eval (RingHom.id K) t z = z.num.eval t / z.denom.eval t := by
   rw [eval, eval₂_id, eval₂_id]
 
+/-- Evaluating a rational function over `F` at a point `a` of an extension field of `F` divides the
+values at `a` of its reduced numerator and denominator. -/
+theorem eval_algebraMap_eq_div [Algebra F K] (a : K) (z : RatFunc F) :
+    eval (algebraMap F K) a z = aeval a z.num / aeval a z.denom := by
+  rw [eval, aeval_def, aeval_def]
+
 /-- If `q` has a simple root at `a`, then `p / q` has a pole at `a`, that is, its normalized
 denominator vanishes at `a`, exactly when `p` does not vanish at `a`. -/
 theorem isRoot_denom_div_iff {p q u : K[X]} {a : K} (hq : q = (Polynomial.X - Polynomial.C a) * u)
@@ -171,6 +178,17 @@ theorem exists_eq_mul_num_and_eq_mul_denom {z : RatFunc K} {p q : K[X]} (hq : q 
   have hcross := (num_mul_eq_mul_denom_iff hq).2 hz
   rw [hc] at hcross
   exact ⟨c, mul_right_cancel₀ (denom_ne_zero z) (by rw [← hcross]; ring), by rw [hc, mul_comm]⟩
+
+/-- A representation `z = p / q` by relatively prime polynomials is a nonzero constant multiple of
+the normalized one: `p = c · num z` and `q = c · denom z` for a constant `c ≠ 0`. -/
+theorem exists_ne_zero_eq_C_mul_num_and_eq_C_mul_denom {z : RatFunc K} {p q : K[X]}
+    (hpq : IsCoprime p q) (hq : q ≠ 0)
+    (hz : z = algebraMap K[X] (RatFunc K) p / algebraMap K[X] (RatFunc K) q) :
+    ∃ c : K, c ≠ 0 ∧ p = Polynomial.C c * z.num ∧ q = Polynomial.C c * z.denom := by
+  obtain ⟨c, rfl, rfl⟩ := exists_eq_mul_num_and_eq_mul_denom hq hz
+  obtain ⟨r, hr, rfl⟩ :=
+    Polynomial.isUnit_iff.1 (hpq.isUnit_of_dvd' (dvd_mul_right _ _) (dvd_mul_right _ _))
+  exact ⟨r, hr.ne_zero, rfl, rfl⟩
 
 /-- Where `q` does not vanish, the rational function `p / q` evaluates to the quotient of the values
 of `p` and `q`. -/

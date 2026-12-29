@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.Transform.Maximal.Lp
-public import TauCeti.Probability.Martingale.PaleyWalsh.Basic
+public import TauCeti.Probability.Martingale.PaleyWalsh.FiniteFiltration
+import TauCeti.Probability.Martingale.PaleyWalsh.JumpNorm
 import TauCeti.Probability.Martingale.MaximalInequality.Weighted
 
 /-!
@@ -20,8 +21,10 @@ input norm at exponent `p`, given a weak Hardy bound `K` at exponent `q` and the
 coefficient bound `L ≤ 2 ^ (1 / q) * K`. This avoids the additional loss from a
 Davis decomposition.
 
-Paley–Walsh martingales have predictable jump norms. The binary specialization below
-includes the initial value and all positive finite exponents in the maximal estimate.
+Martingales on a finite binary filtration (`TauCeti.BinaryFiltrationThrough`), in particular
+Paley–Walsh martingales, have predictable jump norms through the horizon. The binary
+specialization below includes the initial value and all positive finite exponents in the
+maximal estimate.
 For `p > 1`, Doob's inequality gives the terminal estimate with one further factor `p'`.
 The constants are independent of the horizon and of the Banach spaces.
 
@@ -109,21 +112,20 @@ theorem MartingaleOnCover.eLpNorm_iSup_transform_le_of_predictable_norm
   rw [hC, ENNReal.ofReal_mul (q := 2) (by positivity), ENNReal.ofReal_ofNat]
   ring
 
-namespace IsPaleyWalshFiltration
-
-variable {r : ℕ → Ω → Bool}
+namespace BinaryFiltrationThrough
 
 omit [SigmaFiniteFiltration μ F] in
 /-- Binary martingales satisfy the maximal extrapolation estimate with no decomposition
-loss. The initial value may be nonzero, and `p` and `q` may be any positive finite exponents. -/
-theorem eLpNorm_iSup_transform_le (hF : IsPaleyWalshFiltration μ F r)
+loss, on a window up to the horizon of a finite binary filtration. The initial value may be
+nonzero, and `p` and `q` may be any positive finite exponents. -/
+theorem eLpNorm_iSup_transform_le {n : ℕ} (hF : BinaryFiltrationThrough μ F n)
     (hq₀ : q ≠ 0) (hq : q ≠ ∞) (hp₀ : p ≠ 0) (hp : p ≠ ∞)
     (hK : ∀ ⦃a b : ℤ⦄, a ≤ b → ∀ ⦃u : ℤ → Ω → E⦄, MartingaleOnCover u F μ →
       (∀ j ≤ a, u j = 0) → (∀ j, b ≤ j → u j = u b) → MemLp (u b) q μ →
       eLorentzNorm (fun ω ↦ ∑ j ∈ Ioc a b, v j ω (u j ω - u (j - 1) ω)) q ∞ μ ≤
         K * eLpNorm (runningMax u b) q μ)
     (hLK : (L : ℝ) ≤ 2 ^ q.toReal⁻¹ * K)
-    {f : ℤ → Ω → E} (hf : Martingale f F μ) {g : ℤ → Ω → Y} (n : ℕ)
+    {f : ℤ → Ω → E} (hf : MartingaleOnCover f F μ) {g : ℤ → Ω → Y}
     (hg : ∀ j ∈ Icc 0 (n : ℤ), StronglyMeasurable[F j] (g j))
     (hg₀ : ∀ᵐ ω ∂μ, ‖g 0 ω‖ ≤ L * ‖f 0 ω‖)
     (hgv : ∀ j ∈ Ioc 0 (n : ℤ), ∀ᵐ ω ∂μ,
@@ -134,27 +136,23 @@ theorem eLpNorm_iSup_transform_le (hF : IsPaleyWalshFiltration μ F r)
       ENNReal.ofReal (2 ^ (p.toReal⁻¹ + q.toReal⁻¹ + 1) * (3 * Real.exp 1 + 1) *
         (1 + p.toReal / q.toReal)) * K *
           eLpNorm (fun ω ↦ ⨆ j ∈ Icc 0 (n : ℤ), ‖f j ω‖ₑ) p μ := by
-  have := hF.iIndepFun.isProbabilityMeasure
-  refine hf.martingaleOnCover.eLpNorm_iSup_transform_le_of_predictable_norm
-    hq₀ hq hp₀ hp hK hLK hg hg₀ hgv hvL fun j hj ↦ ?_
-  have hj₀ : 0 ≤ j - 1 := by have := (mem_Ioc.mp hj).1; omega
-  obtain ⟨k, hk⟩ := Int.eq_ofNat_of_zero_le hj₀
-  have hsucc : ((k + 1 : ℕ) : ℤ) = j := by omega
-  rw [hk, ← hsucc]
-  exact hF.aestronglyMeasurable_norm_sub hf k
+  have := hF.isProbabilityMeasure
+  refine hf.eLpNorm_iSup_transform_le_of_predictable_norm
+    hq₀ hq hp₀ hp hK hLK hg hg₀ hgv hvL fun j hj ↦
+      hF.aestronglyMeasurable_norm_sub hf (mem_Ioc.mp hj).2
 
 omit [SigmaFiniteFiltration μ F] in
-/-- On a binary filtration, a weak Hardy bound at `q` controls the terminal transform
-at every real exponent `p > 1`. The coefficient is the direct binary maximal estimate
-times Doob's factor `p / (p - 1)`, and includes a transformed initial value. -/
-theorem eLpNorm_transform_le (hF : IsPaleyWalshFiltration μ F r)
+/-- On a finite binary filtration, a weak Hardy bound at `q` controls the terminal transform
+at the horizon at every real exponent `p > 1`. The coefficient is the direct binary maximal
+estimate times Doob's factor `p / (p - 1)`, and includes a transformed initial value. -/
+theorem eLpNorm_transform_le {n : ℕ} (hF : BinaryFiltrationThrough μ F n)
     (hq₀ : q ≠ 0) (hq : q ≠ ∞) {p : ℝ} (hp : 1 < p)
     (hK : ∀ ⦃a b : ℤ⦄, a ≤ b → ∀ ⦃u : ℤ → Ω → E⦄, MartingaleOnCover u F μ →
       (∀ j ≤ a, u j = 0) → (∀ j, b ≤ j → u j = u b) → MemLp (u b) q μ →
       eLorentzNorm (fun ω ↦ ∑ j ∈ Ioc a b, v j ω (u j ω - u (j - 1) ω)) q ∞ μ ≤
         K * eLpNorm (runningMax u b) q μ)
     (hLK : (L : ℝ) ≤ 2 ^ q.toReal⁻¹ * K)
-    {f : ℤ → Ω → E} (hf : Martingale f F μ) {g : ℤ → Ω → Y} (n : ℕ)
+    {f : ℤ → Ω → E} (hf : MartingaleOnCover f F μ) {g : ℤ → Ω → Y}
     (hg : ∀ j ∈ Icc 0 (n : ℤ), StronglyMeasurable[F j] (g j))
     (hg₀ : ∀ᵐ ω ∂μ, ‖g 0 ω‖ ≤ L * ‖f 0 ω‖)
     (hgv : ∀ j ∈ Ioc 0 (n : ℤ), ∀ᵐ ω ∂μ,
@@ -164,9 +162,9 @@ theorem eLpNorm_transform_le (hF : IsPaleyWalshFiltration μ F r)
     eLpNorm (g n) (.ofReal p) μ ≤
       ENNReal.ofReal (2 ^ (p⁻¹ + q.toReal⁻¹ + 1) * (3 * Real.exp 1 + 1) *
         (1 + p / q.toReal) * (p / (p - 1))) * K * eLpNorm (f n) (.ofReal p) μ := by
-  have := hF.iIndepFun.isProbabilityMeasure
+  have := hF.isProbabilityMeasure
   have ht := hF.eLpNorm_iSup_transform_le (p := .ofReal p) hq₀ hq
-    (ENNReal.ofReal_pos.mpr (by linarith)).ne' ENNReal.ofReal_ne_top hK hLK hf n hg hg₀ hgv hvL
+    (ENNReal.ofReal_pos.mpr (by linarith)).ne' ENNReal.ofReal_ne_top hK hLK hf hg hg₀ hgv hvL
   rw [ENNReal.toReal_ofReal (by linarith : 0 ≤ p)] at ht
   have hfm := measurable_iSup_enorm (a := 0) (b := n) (ℱ := F) fun j _ ↦ hf.stronglyAdapted j
   calc
@@ -183,12 +181,12 @@ theorem eLpNorm_transform_le (hF : IsPaleyWalshFiltration μ F r)
       exact (eLpNorm_mono_eNorm hfm.aestronglyMeasurable fun ω ↦ by
         simp only [eNorm_eq_self]
         exact biSup_mono fun j hj ↦ (mem_Icc.mp hj).2).trans
-          (hf.martingaleOnCover.eLpNorm_biSup_eNorm_le hp)
+          (hf.eLpNorm_biSup_eNorm_le hp)
     _ = _ := by
       rw [ENNReal.ofReal_mul (p := 2 ^ (p⁻¹ + q.toReal⁻¹ + 1) * (3 * Real.exp 1 + 1) *
         (1 + p / q.toReal)) (by positivity)]
       ring
 
-end IsPaleyWalshFiltration
+end BinaryFiltrationThrough
 
 end TauCeti

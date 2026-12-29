@@ -39,7 +39,10 @@ is, over a ring of characteristic two, and compares it with the twisted complexe
   (`c = 1`) have entries of degree `ind' y - ind x`, and homotopies (`c = l⁻¹`) entries of degree
   `ind' y - ind x - 1`. The degree of a row vector in the balanced product `S ×_G T` of the
   grading sets of a right module and of `N` determines its lifted total degree
-  (`TauCeti.boxGradedPart_mk_le_twistedTotalGrading`).
+  (`TauCeti.boxGradedPart_mk_le_twistedTotalGrading`). More generally, along any map
+  `π : S → U → V` of grading sets with `ψ_V(π s u) = ψ_S(s) - ψ(u)`, the coarsening along `ψ_V` of
+  the grading of row vectors is the twisted total grading
+  (`TauCeti.coarsenGrading_boxGradedPartAlong`).
 * **Signs.** In characteristic two every sign `(-1) ^ e` is `1`, so the type `D` structure
   equation `d δ + δ * δ = 0` is the twisting equation
   `d (coeff x y) = ∑ z, (-1) ^ (ind x - ind z) coeff x z * coeff z y`
@@ -75,6 +78,8 @@ is, over a ring of characteristic two, and compares it with the twisted complexe
 
 * `TauCeti.mem_coarsenGrading_of_mem_homogeneousMatrices`: the lifted degrees of the entries of a
   homogeneous matrix.
+* `TauCeti.coarsenGrading_boxGradedPartAlong`: the coarsened grading of row vectors along `π` is
+  the twisted total grading.
 * `TauCeti.TypeDStructure.coeff_mem_of_mem_homogeneousMatrices`: an integer lift makes the
   coefficients of a graded type `D` structure of degree `ind y - ind x + 1`.
 * `TauCeti.TypeDStructure.d_coeff_eq_sum_negOnePow_smul`: the structure equation is the twisting
@@ -149,6 +154,34 @@ theorem boxGradedPart_mk_le_twistedTotalGrading (φ : G →* Multiplicative ℤ)
   exact iSup_le hle (mem_boxGradedPart_iff.mp hf x)
 
 end BoxGradedPart
+
+section BoxGradedPartAlong
+
+variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] {S U V X : Type*}
+  {Mg : S → Submodule R M}
+
+/-- **The total degree of a row vector along `π`.** Let `ψ_S : S → ℤ`, `ψ : U → ℤ` and
+`ψ_V : V → ℤ` satisfy `ψ_V(π s u) = ψ_S(s) - ψ(u)`. For finitely many generators, the row vectors
+`f : X → M` of lifted degree `k`, the sums of row vectors of degrees `v` along `π` with
+`ψ_V(v) = k`, are those with each `f x` of lifted degree `k + ψ(gr x)`: the coarsening along
+`ψ_V` of the grading of row vectors along `π` is the twisted total grading of the lifted grading
+of the module and the integers `ψ(gr x)`. -/
+theorem coarsenGrading_boxGradedPartAlong [Finite X] {π : S → U → V} (gr : X → U) (ψS : S → ℤ)
+    (ψ : U → ℤ) {ψV : V → ℤ} (hπ : ∀ s u, ψV (π s u) = ψS s - ψ u) :
+    coarsenGrading (boxGradedPartAlong Mg π gr) ψV =
+      twistedTotalGrading (coarsenGrading Mg ψS) (ψ ∘ gr) := by
+  funext k
+  ext f
+  rw [coarsenGrading_apply, iSup_subtype', mem_iSup_boxGradedPartAlong_iff,
+    mem_twistedTotalGrading_iff]
+  -- Entrywise, the degrees `s` with `ψ_V(π s (gr x)) = k` are those with `ψ_S(s) = k + ψ(gr x)`.
+  refine forall_congr' fun x ↦ Eq.to_iff (congrArg (f x ∈ ·) (le_antisymm ?_ ?_))
+  · exact iSup_le fun s ↦ (le_coarsenGrading Mg ψS s.val).trans_eq
+      (congrArg _ (by have := s.property; rw [hπ] at this; simp only [Function.comp_apply]; omega))
+  · exact coarsenGrading_le_iff.2 fun s hs ↦
+      le_iSup_of_le (⟨s, by rw [hπ, hs]; simp⟩ : {s : S // ψV (π s (gr x)) = k}) le_rfl
+
+end BoxGradedPartAlong
 
 namespace TypeDStructure
 

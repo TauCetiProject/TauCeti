@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Grading
-public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
+public import TauCeti.Algebra.Coalgebra.Comodule.Algebra.PointsAction
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
 public import TauCeti.RingTheory.GradedAlgebra.DecomposeTensor
 public import TauCeti.RingTheory.TensorProduct.Maps
@@ -44,8 +44,9 @@ Following `Comodule.tensor`, `Comodule.exteriorAlgebra` is not a global instance
   inclusion of generators and the functoriality of the exterior algebra, as comodule morphisms.
 * `TauCeti.Comodule.exteriorAlgebraCoact_mem_decomposeTensor`: the coaction preserves degrees.
 * `TauCeti.Comodule.exteriorPowerSubcomodule`: the exterior power `⋀[R]^n M` as a subcomodule.
-* `TauCeti.Comodule.exteriorAlgebraEndOfPoint`: the action of a point on the scalar extension
-  of the exterior algebra, as an algebra homomorphism.
+* `TauCeti.Comodule.isRightComoduleAlgebra_exteriorAlgebra`: the coaction is an algebra
+  homomorphism, so points act on the scalar extension of the exterior algebra by
+  `IsRightComoduleAlgebra.endOfPointAlgHom`.
 
 ## References
 
@@ -294,52 +295,13 @@ end ExteriorPower
 
 section Points
 
-variable {A : Type*} [CommSemiring A] [Algebra R A]
-
-/-- The action of an `A`-point `g` of `H` on the scalar extension `A ⊗[R] ExteriorAlgebra R M`,
-as an `A`-algebra homomorphism. Its underlying linear map is `endOfPoint`
-(`exteriorAlgebraEndOfPoint_toLinearMap`), so points act on the exterior algebra
-multiplicatively. -/
-noncomputable def exteriorAlgebraEndOfPoint (g : H →ₐ[R] A) :
-    A ⊗[R] ExteriorAlgebra R M →ₐ[A] A ⊗[R] ExteriorAlgebra R M :=
-  Algebra.TensorProduct.lift (Algebra.ofId A _)
-    ((Algebra.TensorProduct.comm R (ExteriorAlgebra R M) A).toAlgHom.comp
-      ((Algebra.TensorProduct.map (AlgHom.id R (ExteriorAlgebra R M)) g).comp
-        (exteriorAlgebraCoact R H M)))
-    fun a _ ↦ by rw [Algebra.ofId_apply]; exact Algebra.commute_algebraMap_left a _
-
-/-- The algebra homomorphism `exteriorAlgebraEndOfPoint g` is the action `endOfPoint` of the
-point `g` on the exterior-algebra comodule. -/
-theorem exteriorAlgebraEndOfPoint_toLinearMap (g : H →ₐ[R] A) :
-    (exteriorAlgebraEndOfPoint (M := M) g).toLinearMap = endOfPoint (ExteriorAlgebra R M) g := by
-  apply LinearMap.restrictScalars_injective R
-  refine TensorProduct.ext' fun a x ↦ ?_
-  have hcomm (z : ExteriorAlgebra R M ⊗[R] H) :
-      Algebra.TensorProduct.comm R (ExteriorAlgebra R M) A
-          (Algebra.TensorProduct.map (AlgHom.id R (ExteriorAlgebra R M)) g z) =
-        TensorProduct.comm R (ExteriorAlgebra R M) A (g.toLinearMap.lTensor _ z) := by
-    induction z using TensorProduct.inductionOn with
-    | tmul y h => simp
-    | add z w hz hw => simp only [map_add, hz, hw]
-  simp only [LinearMap.restrictScalars_apply, AlgHom.toLinearMap_apply, exteriorAlgebraEndOfPoint,
-    Algebra.TensorProduct.lift_tmul, endOfPoint_tmul, exteriorAlgebra_coact, Algebra.ofId_apply,
-    ← Algebra.smul_def, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, hcomm]
-
-@[simp]
-theorem exteriorAlgebraEndOfPoint_apply (g : H →ₐ[R] A) (x : A ⊗[R] ExteriorAlgebra R M) :
-    exteriorAlgebraEndOfPoint g x = endOfPoint (ExteriorAlgebra R M) g x := by
-  rw [← AlgHom.toLinearMap_apply, exteriorAlgebraEndOfPoint_toLinearMap]
-
-/-- Points fix the unit of the scalar extension of the exterior algebra. -/
-theorem endOfPoint_exteriorAlgebra_one (g : H →ₐ[R] A) :
-    endOfPoint (ExteriorAlgebra R M) g 1 = 1 := by
-  rw [← exteriorAlgebraEndOfPoint_apply, map_one]
-
-/-- Points act on the scalar extension of the exterior algebra multiplicatively. -/
-theorem endOfPoint_exteriorAlgebra_mul (g : H →ₐ[R] A) (x y : A ⊗[R] ExteriorAlgebra R M) :
-    endOfPoint (ExteriorAlgebra R M) g (x * y) =
-      endOfPoint (ExteriorAlgebra R M) g x * endOfPoint (ExteriorAlgebra R M) g y := by
-  simp only [← exteriorAlgebraEndOfPoint_apply, map_mul]
+variable (R H M) in
+/-- The coaction of the exterior-algebra comodule is unital and multiplicative, so the points of
+`H` act on the scalar extension of the exterior algebra by algebra homomorphisms
+(`IsRightComoduleAlgebra.endOfPointAlgHom`). -/
+theorem isRightComoduleAlgebra_exteriorAlgebra :
+    IsRightComoduleAlgebra (exteriorAlgebra R H M) :=
+  .of_toLinearMap_eq_coact exteriorAlgebra_coact.symm
 
 end Points
 

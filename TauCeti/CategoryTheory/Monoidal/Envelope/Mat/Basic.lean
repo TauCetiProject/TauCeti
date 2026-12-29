@@ -117,6 +117,13 @@ theorem associator_hom_comp_apply (M N P : Mat_ C) {Q : Mat_ C} (g : M ⊗ N ⊗
       (α_ (M.X p.1.1) (N.X p.1.2) (P.X p.2)).hom ≫ g (p.1.1, p.1.2, p.2) k :=
   isoOfEquiv_hom_comp_apply _ _ g p k
 
+/-- Precomposing with the inverse associator of `Mat_ C` rebrackets the row indices. -/
+theorem associator_inv_comp_apply (M N P : Mat_ C) {Q : Mat_ C} (g : (M ⊗ N) ⊗ P ⟶ Q)
+    (p : (M ⊗ N ⊗ P).ι) (k : Q.ι) :
+    ((α_ M N P).inv ≫ g) p k =
+      (α_ (M.X p.1) (N.X p.2.1) (P.X p.2.2)).inv ≫ g ((p.1, p.2.1), p.2.2) k :=
+  isoOfEquiv_inv_comp_apply _ _ g ((p.1, p.2.1), p.2.2) k
+
 theorem comp_associator_inv_apply (M N P : Mat_ C) {Q : Mat_ C} (f : Q ⟶ M ⊗ N ⊗ P) (k : Q.ι)
     (p : ((M ⊗ N) ⊗ P).ι) :
     (f ≫ (α_ M N P).inv) k p =
@@ -269,6 +276,18 @@ as an isomorphism with `(embedding C).obj (𝟙_ C)`, is the unit of `Mat_.embed
 noncomputable def embeddingUnitIso : 𝟙_ (Mat_ C) ≅ (embedding C).obj (𝟙_ C) :=
   Iso.refl _
 
+/-- The unit comparison of the one-term embedding is the identity matrix. -/
+@[simp]
+theorem embeddingUnitIso_hom : (embeddingUnitIso (C := C)).hom =
+    𝟙 ((embedding C).obj (𝟙_ C)) := by
+  exact (Eq.refl _).symm
+
+/-- The inverse unit comparison of the one-term embedding is the identity matrix. -/
+@[simp]
+theorem embeddingUnitIso_inv : (embeddingUnitIso (C := C)).inv =
+    𝟙 ((embedding C).obj (𝟙_ C)) := by
+  exact (Eq.refl _).symm
+
 @[simp]
 theorem embeddingUnitIso_hom_apply (u : (𝟙_ (Mat_ C)).ι) (v : ((embedding C).obj (𝟙_ C)).ι) :
     (embeddingUnitIso (C := C)).hom u v = 𝟙 (𝟙_ C) := by
@@ -376,8 +395,10 @@ noncomputable instance embeddingMonoidal : (embedding C).Monoidal :=
         simp }
 
 @[simp]
-theorem embedding_ε : Functor.LaxMonoidal.ε (embedding C) = (embeddingUnitIso (C := C)).hom :=
-  (rfl)
+theorem embedding_ε : Functor.LaxMonoidal.ε (embedding C) =
+    𝟙 ((embedding C).obj (𝟙_ C)) := by
+  -- The matrix tensor unit and the embedded tensor unit are the same one-term family.
+  rfl
 
 @[simp]
 theorem embedding_η : Functor.OplaxMonoidal.η (embedding C) = (embeddingUnitIso (C := C)).inv :=
@@ -392,6 +413,30 @@ theorem embedding_μ (X Y : C) :
 theorem embedding_δ (X Y : C) :
     Functor.OplaxMonoidal.δ (embedding C) X Y = (embeddingTensorIso X Y).inv :=
   (rfl)
+
+/-- Left unit compatibility of the strong monoidal one-term embedding. -/
+theorem embedding_leftUnitality (X : C) :
+    (λ_ ((embedding C).obj X)).hom =
+      Functor.LaxMonoidal.μ (embedding C) (𝟙_ C) X ≫ (embedding C).map (λ_ X).hom := by
+  have h := Functor.LaxMonoidal.left_unitality (embedding C) X
+  have hε : Functor.LaxMonoidal.ε (embedding C) ▷ (embedding C).obj X =
+      𝟙 ((embedding C).obj (𝟙_ C) ⊗ (embedding C).obj X) := by
+    rw [embedding_ε]
+    exact CategoryTheory.MonoidalCategory.id_whiskerRight _ _
+  erw [hε, Category.id_comp] at h
+  exact h
+
+/-- Right unit compatibility of the strong monoidal one-term embedding. -/
+theorem embedding_rightUnitality (X : C) :
+    (ρ_ ((embedding C).obj X)).hom =
+      Functor.LaxMonoidal.μ (embedding C) X (𝟙_ C) ≫ (embedding C).map (ρ_ X).hom := by
+  have h := Functor.LaxMonoidal.right_unitality (embedding C) X
+  have hε : (embedding C).obj X ◁ Functor.LaxMonoidal.ε (embedding C) =
+      𝟙 ((embedding C).obj X ⊗ (embedding C).obj (𝟙_ C)) := by
+    rw [embedding_ε]
+    exact CategoryTheory.MonoidalCategory.whiskerLeft_id _ _
+  erw [hε, Category.id_comp] at h
+  exact h
 
 end CategoryTheory.Mat_
 

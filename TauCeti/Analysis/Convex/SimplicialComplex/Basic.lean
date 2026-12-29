@@ -8,13 +8,20 @@ module
 public import Mathlib.Analysis.Convex.SimplicialComplex.Basic
 public import Mathlib.Analysis.Convex.Topology
 public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
+import TauCeti.Analysis.Convex.Hull
 
 /-!
 # Vertices and underlying spaces of geometric simplicial complexes
 
-Points of faces are vertices, and the vertex set is monotone under inclusion of complexes. The
-underlying space is compact for a finite face set, and closed when its closed simplices form a
-locally finite family.
+Points of faces are vertices, the vertex set is monotone under inclusion of complexes, and it is
+finite exactly when the face set is. A simplex is the convex hull of the points in it of any set
+containing the vertices (`Geometry.SimplicialComplex.convexHull_inter_convexHull_eq`). If every
+point of a set `A` in the underlying space is a vertex, as for a full lattice triangulation and its
+lattice, a face with vertices in `A` contains no other points of `A`
+(`Geometry.SimplicialComplex.convexHull_inter_eq_of_inter_subset_vertices`). The underlying
+space lies in the affine span of the vertices, so its `vectorSpan` is finite-dimensional when there
+are finitely many of them. It is compact for a finite face set, and closed when its closed simplices
+form a locally finite family.
 -/
 
 public section
@@ -32,6 +39,50 @@ theorem mem_vertices_of_mem_faces {s : Finset E} (hs : s ∈ K.faces) {x : E} (h
 /-- The vertices of a subcomplex are vertices of the larger complex. -/
 theorem vertices_mono {L : SimplicialComplex 𝕜 E} (h : K ≤ L) : K.vertices ⊆ L.vertices :=
   fun _ hx => h hx
+
+/-- A geometric complex with finitely many faces has finitely many vertices. -/
+theorem finite_vertices (hK : K.faces.Finite) : K.vertices.Finite := by
+  rw [vertices_eq]
+  exact hK.biUnion fun s _ => s.finite_toSet
+
+/-- A geometric complex with finitely many vertices has finitely many faces. -/
+theorem finite_faces_of_finite_vertices (hK : K.vertices.Finite) : K.faces.Finite :=
+  hK.toFinset.powerset.finite_toSet.subset fun _ hs => Finset.mem_coe.2 <|
+    Finset.mem_powerset.2 <| hK.subset_toFinset.2 fun _ hx => mem_vertices_of_mem_faces hs hx
+
+/-- If `A` contains the vertices of a complex, then the convex hull of the points of `A` in a
+simplex of the complex is the simplex. -/
+theorem convexHull_inter_convexHull_eq {A : Set E} (hKA : K.vertices ⊆ A) {s : Finset E}
+    (hs : s ∈ K.faces) :
+    convexHull 𝕜 (A ∩ convexHull 𝕜 (s : Set E)) = convexHull 𝕜 (s : Set E) :=
+  TauCeti.convexHull_inter_convexHull_of_subset fun _ hx => hKA (mem_vertices_of_mem_faces hs hx)
+
+/-- If every point of a set `A` in the underlying space of a complex is a vertex, then a face with
+vertices in `A` contains no points of `A` but its vertices. For a full lattice triangulation, `A`
+is the lattice. Other vertices of the complex need not lie in `A`. -/
+theorem convexHull_inter_eq_of_inter_subset_vertices {A : Set E} (hK : K.space ∩ A ⊆ K.vertices)
+    {s : Finset E} (hs : s ∈ K.faces) (hsA : (s : Set E) ⊆ A) :
+    convexHull 𝕜 (s : Set E) ∩ A = s :=
+  Set.Subset.antisymm
+    (fun _ hx => (K.vertex_mem_convexHull_iff
+      (hK ⟨K.convexHull_subset_space hs hx.1, hx.2⟩) hs).1 hx.1)
+    fun _ hx => ⟨subset_convexHull 𝕜 _ hx, hsA hx⟩
+
+/-- The underlying space of a geometric complex lies in the affine span of its vertices. -/
+theorem space_subset_affineSpan_vertices : K.space ⊆ affineSpan 𝕜 K.vertices := fun x hx => by
+  obtain ⟨s, hs, hxs⟩ := mem_space_iff.1 hx
+  exact affineSpan_mono 𝕜 (fun _ hy => mem_vertices_of_mem_faces hs hy)
+    (convexHull_subset_affineSpan _ hxs)
+
+/-- The underlying space of a geometric complex with finitely many vertices spans a
+finite-dimensional space of directions. -/
+theorem finiteDimensional_vectorSpan_space {𝕜 E : Type*} [DivisionRing 𝕜] [PartialOrder 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] {K : SimplicialComplex 𝕜 E} (hK : K.vertices.Finite) :
+    FiniteDimensional 𝕜 (vectorSpan 𝕜 K.space) := by
+  have := finite_vectorSpan_of_finite 𝕜 hK
+  refine Submodule.finiteDimensional_of_le (S₂ := vectorSpan 𝕜 K.vertices) ?_
+  simpa only [direction_affineSpan] using
+    AffineSubspace.direction_le (affineSpan_le.2 K.space_subset_affineSpan_vertices)
 
 /-- The underlying space of a geometric complex with finitely many faces is compact. -/
 theorem isCompact_space_of_finite {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜]

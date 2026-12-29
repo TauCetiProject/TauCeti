@@ -29,6 +29,9 @@ instance to count primes in a progression modulo `k`
   `∑_{1 ≤ n < N} 1 / n ≤ (k / φ(k)) ∑_{1 ≤ d < N, (d, k) = 1} μ(d)² / φ(d)`.
 * `ArithmeticFunction.totient_div_mul_log_le_sum_moebius_sq_div_totient`: the logarithmic
   lower bound above.
+* `TauCeti.log_lt_sum_Icc_moebius_sq_div_totient`: for `k = 1`, the strict bound
+  `log u < ∑_{1 ≤ q ≤ u} μ(q)² / φ(q)` for every real `u > 0`, the trivial half of
+  Montgomery–Vaughan's diagonal bound.
 
 ## Implementation notes
 
@@ -40,6 +43,7 @@ sum `∑_{n < z} 1 / n ≥ log z` with `k / φ(k)` times the coprime sum.
 ## References
 
 * D. R. Heath-Brown, *Lectures on sieves*, §3, proof of Corollary 3.1, display (3.2).
+* H. L. Montgomery and R. C. Vaughan, *The large sieve*, Mathematika 20 (1973), Lemma 7.
 -/
 
 public section
@@ -156,3 +160,24 @@ theorem totient_div_mul_log_le_sum_moebius_sq_div_totient (k : ℕ) {z : ℝ} (h
         field_simp
 
 end ArithmeticFunction
+
+namespace TauCeti
+
+open ArithmeticFunction
+
+/-- For every real `u > 0`, `log u < ∑_{1 ≤ q ≤ u} μ(q)² / φ(q)`: the sum is at least the harmonic
+number `H(⌊u⌋) ≥ log (⌊u⌋ + 1)`. -/
+theorem log_lt_sum_Icc_moebius_sq_div_totient {u : ℝ} (hu : 0 < u) :
+    Real.log u < ∑ q ∈ Icc 1 ⌊u⌋₊, (μ q : ℝ) ^ 2 / φ q := by
+  have hcomp := sum_Ico_inv_le_mul_sum_moebius_sq_div_totient one_ne_zero (⌊u⌋₊ + 1)
+  simp only [Nat.cast_one, Nat.totient_one, div_one, one_mul, Nat.coprime_one_right_eq_true,
+    filter_true, Ico_add_one_right_eq_Icc] at hcomp
+  calc Real.log u < Real.log ((⌊u⌋₊ + 1 : ℕ) : ℝ) := by
+        rw [Nat.cast_add_one]
+        exact Real.log_lt_log hu (Nat.lt_floor_add_one u)
+    _ ≤ harmonic ⌊u⌋₊ := log_add_one_le_harmonic _
+    _ = ∑ n ∈ Icc 1 ⌊u⌋₊, (n : ℝ)⁻¹ := by
+        simp only [harmonic_eq_sum_Icc, Rat.cast_sum, Rat.cast_inv, Rat.cast_natCast]
+    _ ≤ _ := hcomp
+
+end TauCeti

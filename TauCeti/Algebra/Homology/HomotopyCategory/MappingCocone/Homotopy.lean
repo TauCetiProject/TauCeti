@@ -20,6 +20,9 @@ In relative coordinates, with differential `(x,y) ↦ (dx, f x - dy)`, a square 
 Applying this to the product difference maps of strict module towers gives maps of their
 homotopy limits, including the contribution of the specified square homotopy.
 
+For strictly commuting squares, homotopies of the two vertical maps which are compatible with the
+horizontal maps induce a homotopy of fibre maps (`mapHomotopy`).
+
 The construction uses Joël Riou's `CochainComplex.mappingCone.mapOfHomotopy` and
 `mappingCone.descHomotopy`, rather than introducing another fibre complex.
 
@@ -48,11 +51,11 @@ def mapOfHomotopy (H : Homotopy (f₁ ≫ v) (u ≫ f₂)) :
     mappingCocone f₁ ⟶ mappingCocone f₂ :=
   (mappingCone.mapOfHomotopy H)⟦(-1 : ℤ)⟧'
 
-/-- A strictly commuting square gives the usual shifted cone map. -/
+/-- A strictly commuting square gives the usual map of mapping cocones. -/
 @[simp]
 lemma mapOfHomotopy_ofEq (h : f₁ ≫ v = u ≫ f₂) :
-    mapOfHomotopy (Homotopy.ofEq h) = (mappingCone.map f₁ f₂ u v h)⟦(-1 : ℤ)⟧' := by
-  rw [mapOfHomotopy, mappingCone.map_eq_mapOfHomotopy]
+    mapOfHomotopy (Homotopy.ofEq h) = map f₁ f₂ u v h := by
+  rw [mapOfHomotopy, map, mappingCone.map_eq_mapOfHomotopy]
 
 /-- The fibre map commutes with the first projections. -/
 @[reassoc (attr := simp)]
@@ -131,6 +134,82 @@ lemma mapOfHomotopyHomotopy_hom (H H' : Homotopy (f₁ ≫ v) (u ≫ f₂))
       (p + -1) (p + -1 + 1) (q + -1) rfl (by omega),
     ← Cochain.comp_v t s (show 1 + -2 = -1 by omega)
       (p + -1) p (q + -1) (by omega) (by omega)]
+
+section MapHomotopy
+
+variable {u' : K₁ ⟶ K₂} {v' : L₁ ⟶ L₂} (comm : f₁ ≫ v = u ≫ f₂) (comm' : f₁ ≫ v' = u' ≫ f₂)
+  (hu : Homotopy u u') (hv : Homotopy v v')
+  (h : ∀ p q, f₁.f p ≫ hv.hom p q = hu.hom p q ≫ f₂.f q)
+
+/-- Homotopies `hu` and `hv` of the vertical maps of a commutative square which are compatible with
+its horizontal maps, `f₁ ≫ hv = hu ≫ f₂` in every pair of degrees, induce a homotopy of the maps of
+mapping fibres. In relative coordinates it is `(x, y) ↦ (hu x, -hv y)`. -/
+def mapHomotopy : Homotopy (map f₁ f₂ u v comm) (map f₁ f₂ u' v' comm') :=
+  (mappingCone.mapHomotopy f₁ f₂ u v comm comm' hu hv h).shift (-1)
+
+/-- The homotopy of maps of mapping fibres is, in each pair of degrees, the negative of the homotopy
+of maps of mapping cones. This is stated for composites, so that the right-hand side only mentions
+the objects of the mapping cones. -/
+private lemma mapHomotopy_hom_comp (p q : ℤ) {A : C} (g : (mappingCone f₂).X (q + -1) ⟶ A) :
+    (mapHomotopy comm comm' hu hv h).hom p q ≫ g =
+      -((mappingCone.mapHomotopy f₁ f₂ u v comm comm' hu hv h).hom (p + -1) (q + -1) ≫ g) := by
+  rw [mapHomotopy, Homotopy.shift_hom, Int.negOnePow_neg, Int.negOnePow_one, Units.neg_smul,
+    one_smul]
+  -- `mappingCocone f` is `(mappingCone f)⟦-1⟧` only up to unfolding; `exact` sees through this.
+  exact Preadditive.neg_comp ..
+
+/-- The first projection of the homotopy of maps of mapping fibres is the homotopy `hu` of the maps
+between the sources. -/
+@[reassoc (attr := simp)]
+lemma mapHomotopy_hom_fst_f (p q : ℤ) :
+    (mapHomotopy comm comm' hu hv h).hom p q ≫ (fst f₂).f q = (fst f₁).f p ≫ hu.hom p q := by
+  obtain rfl | hpq := eq_or_ne (p + -1) q
+  · have hc : (mappingCone.mapHomotopy f₁ f₂ u v comm comm' hu hv h).hom (p + -1) (p + -1 + -1) ≫
+          (mappingCone.fst f₂).val.v (p + -1 + -1) (p + -1) (by lia) =
+        -((mappingCone.fst f₁).val.v (p + -1) p (by lia) ≫ hu.hom p (p + -1)) := by
+      apply mappingCone.ext_from _ p (p + -1) (by lia) <;> simp
+    rw [fst_f, fst_f]
+    -- As in `mapHomotopy_hom_comp`, the terms of the cocone are those of the cone by unfolding.
+    exact (mapHomotopy_hom_comp ..).trans (neg_eq_iff_eq_neg.mpr hc)
+  · rw [Homotopy.zero _ p q (by simp; lia), hu.zero p q (by simp; lia), Limits.zero_comp,
+      Limits.comp_zero]
+
+/-- The second projection of the homotopy of maps of mapping fibres is minus the homotopy `hv` of
+the maps between the targets. -/
+@[reassoc (attr := simp)]
+lemma mapHomotopy_hom_snd_v (p q : ℤ) :
+    (mapHomotopy comm comm' hu hv h).hom p q ≫ (snd f₂).v q (q + -1) rfl =
+      -((snd f₁).v p (p + -1) rfl ≫ hv.hom (p + -1) (q + -1)) := by
+  obtain rfl | hpq := eq_or_ne (p + -1) q
+  · have hc : (mappingCone.mapHomotopy f₁ f₂ u v comm comm' hu hv h).hom (p + -1) (p + -1 + -1) ≫
+          (mappingCone.snd f₂).v (p + -1 + -1) (p + -1 + -1) (add_zero _) =
+        (mappingCone.snd f₁).v (p + -1) (p + -1) (add_zero _) ≫
+          hv.hom (p + -1) (p + -1 + -1) := by
+      apply mappingCone.ext_from _ p (p + -1) (by lia) <;> simp
+    rw [snd_v, snd_v]
+    -- As in `mapHomotopy_hom_comp`, the terms of the cocone are those of the cone by unfolding.
+    exact (mapHomotopy_hom_comp ..).trans (congrArg _ hc)
+  · rw [Homotopy.zero _ p q (by simp; lia), hv.zero (p + -1) (q + -1) (by simp; lia),
+      Limits.zero_comp, Limits.comp_zero, neg_zero]
+
+/-- The homotopies of maps of mapping fibres are natural: if the vertical maps of two squares, `a`
+and `b` between the sources and `a'` and `b'` between the targets, commute with the homotopies `hu`,
+`ku` and `hv`, `kv`, then the maps of mapping fibres which they induce commute with the induced
+homotopies. -/
+@[reassoc]
+lemma map_f_comp_mapHomotopy_hom {K₄ L₄ : CochainComplex C ℤ} {f₄ : K₄ ⟶ L₄} {x x' : K₃ ⟶ K₄}
+    {y y' : L₃ ⟶ L₄} (sq : f₃ ≫ y = x ≫ f₄) (sq' : f₃ ≫ y' = x' ≫ f₄) (ku : Homotopy x x')
+    (kv : Homotopy y y') (h' : ∀ p q, f₃.f p ≫ kv.hom p q = ku.hom p q ≫ f₄.f q) (a : K₁ ⟶ K₃)
+    (b : L₁ ⟶ L₃) (a' : K₂ ⟶ K₄) (b' : L₂ ⟶ L₄) (w : f₁ ≫ b = a ≫ f₃) (w' : f₂ ≫ b' = a' ≫ f₄)
+    (ha : ∀ p q, a.f p ≫ ku.hom p q = hu.hom p q ≫ a'.f q)
+    (hb : ∀ p q, b.f p ≫ kv.hom p q = hv.hom p q ≫ b'.f q) (p q : ℤ) :
+    (map f₁ f₃ a b w).f p ≫ (mapHomotopy sq sq' ku kv h').hom p q =
+      (mapHomotopy comm comm' hu hv h).hom p q ≫ (map f₂ f₄ a' b' w').f q := by
+  apply ext_to _ q (q + -1) rfl
+  · simp [ha]
+  · simp [hb]
+
+end MapHomotopy
 
 section Modules
 

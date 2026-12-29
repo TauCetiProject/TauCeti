@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicTopology.Singular.Homotopy.WeakHomotopyEquivalenc
 public import TauCeti.Topology.Homotopy.Contractible
 public import TauCeti.Topology.Homotopy.SerreFibration.WeakHomotopyEquivalence
 public import TauCeti.Topology.Homotopy.TopCat.Path
+import TauCeti.CategoryTheory.MorphismProperty.Retract
 
 /-!
 # The local system of fibre homology of a Serre fibration
@@ -46,7 +47,9 @@ When `p` has a lifting function `Λ`, so that it is a Hurewicz fibration with a 
 the lifts of `γ` give a homotopy, in `γ*E`, from the inclusion of the fibre over `b₀` to the
 transport followed by the inclusion of the fibre over `b₁`. So the local system of fibre homology
 agrees with the one built from a lifting function
-(`TauCeti.TopCat.serreFiberLocalSystemIsoFiberLocalSystem`, against `TauCeti.fiberLocalSystem`).
+(`TauCeti.TopCat.serreFiberLocalSystemIsoFiberLocalSystem`, against `TauCeti.fiberLocalSystem`),
+naturally in maps of fibrations
+(`CommSq.serreFiberLocalSystemMap_comp_serreFiberLocalSystemIsoFiberLocalSystem_hom`).
 
 A map of Serre fibrations, that is, a commutative square from `p` to `p'` over `g : B → B'`, maps
 the local system of fibre homology of `p` to the pullback along `g` of that of `p'`, acting on the
@@ -58,10 +61,20 @@ fibre homology of the base change is the pullback along `g` of that of `p`
 `B'` (`TauCeti.TopCat.serreFiberLocalSystemOnPullbackFstIso`). A linear map of coefficient
 modules likewise maps the local system of fibre homology with coefficients in one to that with
 coefficients in the other (`TauCeti.TopCat.serreFiberLocalSystemMapCoeff`). For a map `f` over the
-identity of `B`, the morphism of the local systems restricted to a subspace `C ⊆ B`
-(`TauCeti.TopCat.serreFiberLocalSystemOnMap`) acts on the fibre over each point of `C` by the map
-induced by `f`; these are the coefficient maps of the cellular chains of `C` under which the first
-page of the Serre spectral sequence is natural in `f`.
+identity of `B`, the morphism of local systems (`TauCeti.TopCat.serreFiberLocalSystemMapOver`) and
+its restriction to a subspace `C ⊆ B` (`TauCeti.TopCat.serreFiberLocalSystemOnMap`) act on the
+fibre over each point by the map induced by `f`; these are the coefficient maps of the cellular
+chains of `C` under which the first page of the Serre spectral sequence is natural in `f`. The
+identification of the local system of fibre homology of a base change with a pullback is natural in
+such maps
+(`TauCeti.TopCat.serreFiberLocalSystemOnMap_comp_serreFiberLocalSystemOnPullbackFstIso_hom`).
+
+Contractible parameter spaces also compare the fibres of `p` with larger parts of its total space. A
+map `f` over `B` is a homology isomorphism on the base changes along a map `g : C ⟶ B` from a
+contractible space exactly when it is one on the fibres over any given point `g c`
+(`TauCeti.TopCat.isIso_singularHomologyMap_pullbackMapOfCompEq_iff`), and it is one on the fibres
+over the points `g c` if it is one over a nonempty subset of `B` whose inclusion factors through `g`
+(`TauCeti.TopCat.isIso_singularHomologyMap_preimageMap_singleton_of_comp_eq`).
 
 ## Main definitions
 
@@ -75,8 +88,9 @@ page of the Serre spectral sequence is natural in `f`.
   of Serre fibrations.
 * `TauCeti.TopCat.serreFiberLocalSystemMapCoeff`: the morphism of local systems induced by a map of
   coefficient modules.
-* `TauCeti.TopCat.serreFiberLocalSystemOnMap`: the morphism of the local systems restricted to a
-  subspace induced by a map of Serre fibrations over the base.
+* `TauCeti.TopCat.serreFiberLocalSystemMapOver`: the morphism of local systems induced by a map of
+  Serre fibrations over the base.
+* `TauCeti.TopCat.serreFiberLocalSystemOnMap`: its restriction to a subspace of the base.
 * `TauCeti.TopCat.serreFiberLocalSystemPullbackFstIso`,
   `TauCeti.TopCat.serreFiberLocalSystemOnPullbackFstIso`: the local system of fibre homology of a
   base change, on the whole base and on a subspace, is the pullback of that of `p`.
@@ -97,6 +111,19 @@ page of the Serre spectral sequence is natural in `f`.
 * `TauCeti.TopCat.isIso_serreFiberLocalSystemOnMap`: a map over the base that is a weak homotopy
   equivalence on every fibre over `C` induces an isomorphism of local systems of fibre homology on
   `C`.
+* `TauCeti.TopCat.isIso_singularHomologyMap_preimageMap_singleton_iff_of_joined`: whether a map over
+  the base is a homology isomorphism on the fibres over a point depends only on the path component
+  of the point.
+* `TauCeti.TopCat.serreFiberLocalSystemMapOver_id`,
+  `TauCeti.TopCat.serreFiberLocalSystemMapOver_comp_serreFiberLocalSystemMapOver`,
+  `TauCeti.TopCat.serreFiberLocalSystemOnMap_id`,
+  `TauCeti.TopCat.serreFiberLocalSystemOnMap_comp_serreFiberLocalSystemOnMap`: the morphisms
+  induced by maps over the base are functorial.
+* `TauCeti.TopCat.serreFiberLocalSystemOnMap_comp_serreFiberLocalSystemOnPullbackFstIso_hom`: the
+  local system of fibre homology of a base change is the pullback of that of `p`, naturally in maps
+  over the base.
+* `CommSq.serreFiberLocalSystemMap_comp_serreFiberLocalSystemIsoFiberLocalSystem_hom`:
+  the comparison with the local system of a lifting function is natural in maps of fibrations.
 
 ## References
 
@@ -647,7 +674,132 @@ theorem isIso_serreFiberLocalSystemMap (h : ∀ b, (sq.fiberMap b).hom.IsWeakHom
     (serreFiberLocalSystemObjIso hp' M n (.mk (g b.as))).inv)
   infer_instance
 
+/-- **The comparison with the local system of a lifting function is natural in maps of
+fibrations.** For Serre fibrations `p` and `p'` with lifting functions `Λ` and `Λ'`, the
+identifications `TauCeti.TopCat.serreFiberLocalSystemIsoFiberLocalSystem` of the local systems of
+simplicial and cubical fibre homology carry the morphism of local systems induced by a commutative
+square from `p` to `p'` on simplicial homology (`CategoryTheory.CommSq.serreFiberLocalSystemMap`) to
+the one it induces on cubical homology (`CategoryTheory.CommSq.fiberLocalSystemMap`). -/
+@[reassoc]
+theorem serreFiberLocalSystemMap_comp_serreFiberLocalSystemIsoFiberLocalSystem_hom
+    (Λ : LiftingFunction p.hom) (Λ' : LiftingFunction p'.hom) (k : Type u) [Ring k] :
+    sq.serreFiberLocalSystemMap hp hp' (ModuleCat.of k k) n ≫
+        (LocalCoefficientSystem.pullback g.hom).map
+          (serreFiberLocalSystemIsoFiberLocalSystem hp' n Λ' k).hom =
+      (serreFiberLocalSystemIsoFiberLocalSystem hp n Λ k).hom ≫
+        sq.fiberLocalSystemMap Λ Λ' k n := by
+  ext b x
+  apply (fiberLocalSystemSingularObjIso Λ' k n (.mk (g b.as))).toLinearEquiv.injective
+  -- The fibre of the pulled-back local systems at `b` is the fibre at `.mk (g b.as)` only up to
+  -- unfolding `FundamentalGroupoid.map`, so `change` states both sides at that point.
+  change (fiberLocalSystemSingularObjIso Λ' k n (.mk (g b.as))).hom
+        ((serreFiberLocalSystemIsoFiberLocalSystem hp' n Λ' k).hom.app (.mk (g b.as))
+          ((sq.serreFiberLocalSystemMap hp hp' (ModuleCat.of k k) n).app b x)) =
+      (fiberLocalSystemSingularObjIso Λ' k n (.mk (g b.as))).hom
+        ((sq.fiberLocalSystemMap Λ Λ' k n).app b
+          ((serreFiberLocalSystemIsoFiberLocalSystem hp n Λ k).hom.app b x))
+  rw [sq.fiberLocalSystemSingularObjIso_hom_fiberLocalSystemMap_app]
+  -- `serreFiberLocalSystemObjIso` is the identity, the components of the comparison
+  -- `serreFiberLocalSystemIsoFiberLocalSystem` invert `fiberLocalSystemSingularObjIso`, and the
+  -- map induced on `singularHomologyFunctor` is by definition the map induced on the homology of
+  -- `singularChains`.
+  change (fiberLocalSystemSingularObjIso Λ' k n (.mk (g b.as))).hom
+        ((fiberLocalSystemSingularObjIso Λ' k n (.mk (g b.as))).inv
+          (ContinuousMap.singularHomologyMap k n (sq.fiberMap b.as).hom x)) =
+      ContinuousMap.singularHomologyMap k n (sq.fiberMap b.as).hom
+        ((fiberLocalSystemSingularObjIso Λ k n b).hom
+          ((fiberLocalSystemSingularObjIso Λ k n b).inv x))
+  rw [Iso.inv_hom_id_apply]
+  exact congrArg _ (Iso.inv_hom_id_apply (fiberLocalSystemSingularObjIso Λ k n b) x).symm
+
 end CategoryTheory.CommSq
+
+/-! ### Maps of Serre fibrations over the base -/
+
+namespace TauCeti.TopCat
+
+variable {E E' B : TopCat.{u}} {p : E ⟶ B} {p' : E' ⟶ B} {f : E ⟶ E'}
+  (hp : serreFibrations p) (hp' : serreFibrations p') {R : Type w} [Ring R] (M : ModuleCat.{u} R)
+
+/-- **The morphism of local systems of fibre homology induced by a map over the base.** A map
+`f : E ⟶ E'` with `f ≫ p' = p` between Serre fibrations over `B` maps the local system
+`b ↦ Hq(p⁻¹(b); M)` of `p` to that of `p'`, acting on the fibre over each point `b` by the map
+induced by the restriction `p⁻¹(b) ⟶ p'⁻¹(b)` of `f`
+(`TauCeti.TopCat.serreFiberLocalSystemMapOver_app`). It is
+`CategoryTheory.CommSq.serreFiberLocalSystemMap` for the square of `f` over the identity of `B`,
+read through the identification of the pullback along the identity. -/
+def serreFiberLocalSystemMapOver (hf : f ≫ p' = p) (q : ℕ) :
+    serreFiberLocalSystem hp M q ⟶ serreFiberLocalSystem hp' M q :=
+  (CommSq.mk (hf.trans (Category.comp_id p).symm)).serreFiberLocalSystemMap hp hp' M q ≫
+    (LocalCoefficientSystem.pullbackIdIso B).hom.app (serreFiberLocalSystem hp' M q)
+
+/-- `TauCeti.TopCat.serreFiberLocalSystemMapOver` is the morphism
+`CategoryTheory.CommSq.serreFiberLocalSystemMap` of the square of `f` over the identity of `B`,
+followed by the identification of the pullback along the identity. -/
+theorem serreFiberLocalSystemMapOver_def (hf : f ≫ p' = p) (q : ℕ) :
+    serreFiberLocalSystemMapOver hp hp' M hf q =
+      (CommSq.mk (hf.trans (Category.comp_id p).symm)).serreFiberLocalSystemMap hp hp' M q ≫
+        (LocalCoefficientSystem.pullbackIdIso B).hom.app (serreFiberLocalSystem hp' M q) :=
+  (rfl)
+
+/-- On the fibre over `b`, the morphism of local systems of fibre homology induced by a map `f`
+over the base is the map induced on homology by the restriction `p⁻¹(b) ⟶ p'⁻¹(b)` of `f`. -/
+@[simp]
+theorem serreFiberLocalSystemMapOver_app (hf : f ≫ p' = p) (q : ℕ) (b : FundamentalGroupoid B) :
+    (serreFiberLocalSystemMapOver hp hp' M hf q).app b =
+      (serreFiberLocalSystemObjIso hp M q b).hom ≫
+        ((singularHomologyFunctor (ModuleCat.{u} R) q).obj M).map (f.preimageMap hf {b.as}) ≫
+        (serreFiberLocalSystemObjIso hp' M q b).inv := by
+  rw [serreFiberLocalSystemMapOver_def, NatTrans.comp_app, CommSq.serreFiberLocalSystemMap_app,
+    LocalCoefficientSystem.pullbackIdIso_hom_app_app, CommSq.fiberMap_eq_preimageMap _ hf]
+  -- The trailing identity is on the fibre of the pullback of the local system of `p'` along
+  -- `𝟙 B`, which is the fibre of `p'` over the same point only up to unfolding the pullback, so
+  -- `rw [Category.comp_id]` does not see it and the identity is removed definitionally.
+  exact Category.comp_id _
+
+/-- The identity of `E` induces the identity morphism of local systems of fibre homology. -/
+@[simp]
+theorem serreFiberLocalSystemMapOver_id (q : ℕ) :
+    serreFiberLocalSystemMapOver hp hp M (f := 𝟙 E) (Category.id_comp p) q = 𝟙 _ := by
+  ext b : 2
+  rw [serreFiberLocalSystemMapOver_app, TopCat.Hom.preimageMap_id, CategoryTheory.Functor.map_id]
+  -- The `serreFiberLocalSystemObjIso` factors are identities, on fibres of the local systems that
+  -- are those of the singular homology functor only up to unfolding, so `Category.id_comp` cannot
+  -- remove them by rewriting and they are removed definitionally.
+  rfl
+
+/-- The morphisms of local systems of fibre homology induced by maps over the base compose: the
+morphism induced by `f ≫ f'` is the composite of those induced by `f` and by `f'`. -/
+@[reassoc (attr := simp)]
+theorem serreFiberLocalSystemMapOver_comp_serreFiberLocalSystemMapOver {E'' : TopCat.{u}}
+    {p'' : E'' ⟶ B} {f' : E' ⟶ E''} (hp'' : serreFibrations p'') (hf : f ≫ p' = p)
+    (hf' : f' ≫ p'' = p') (q : ℕ) :
+    serreFiberLocalSystemMapOver hp hp' M hf q ≫ serreFiberLocalSystemMapOver hp' hp'' M hf' q =
+      serreFiberLocalSystemMapOver hp hp'' M (f := f ≫ f') (by rw [Category.assoc, hf', hf]) q := by
+  ext b : 2
+  rw [NatTrans.comp_app, serreFiberLocalSystemMapOver_app, serreFiberLocalSystemMapOver_app,
+    serreFiberLocalSystemMapOver_app, ← TopCat.Hom.preimageMap_comp_preimageMap _ _ hf hf',
+    Functor.map_comp]
+  -- The `serreFiberLocalSystemObjIso` factors are identities, on fibres of the local systems that
+  -- are those of the singular homology functor only up to unfolding, so `Category.id_comp` cannot
+  -- remove them by rewriting and they are removed definitionally.
+  rfl
+
+/-- **A homology isomorphism on one fibre is one along its path component.** If `b` and `b'` are
+joined by a path in the base, a map `f` over the base between Serre fibrations induces an
+isomorphism on the homology of the fibres over `b` exactly when it does so over `b'`. -/
+theorem isIso_singularHomologyMap_preimageMap_singleton_iff_of_joined (hp : serreFibrations p)
+    (hp' : serreFibrations p') (hf : f ≫ p' = p) (q : ℕ) {b b' : B} (h : Joined b b') :
+    IsIso (((singularHomologyFunctor (ModuleCat.{u} R) q).obj M).map (f.preimageMap hf {b})) ↔
+    IsIso (((singularHomologyFunctor (ModuleCat.{u} R) q).obj M).map
+      (f.preimageMap hf {b'})) := by
+  obtain ⟨γ⟩ := h
+  have := NatTrans.isIso_app_iff_of_iso (serreFiberLocalSystemMapOver hp hp' M hf q)
+    (asIso (FundamentalGroupoid.fromPath (.mk γ)))
+  simpa only [serreFiberLocalSystemMapOver_app, isIso_comp_left_iff, isIso_comp_right_iff]
+    using this
+
+end TauCeti.TopCat
 
 /-! ### Maps of Serre fibrations over the base, on a subspace -/
 
@@ -660,21 +812,25 @@ variable {E E' B : TopCat.{u}} {p : E ⟶ B} {p' : E' ⟶ B} {f : E ⟶ E'}
 subspace.** A map `f : E ⟶ E'` with `f ≫ p' = p` between Serre fibrations over `B` maps the local
 system `b ↦ Hq(p⁻¹(b); R)` restricted to `C ⊆ B` to the corresponding local system of `p'`, acting
 on the fibre over each point of `C` by the map induced by the restriction of `f` to the fibres
-(`TauCeti.TopCat.serreFiberLocalSystemOnMap_app`). It is the restriction to `C` of
-`CategoryTheory.CommSq.serreFiberLocalSystemMap` for the square of `f` over the identity of `B`. -/
+(`TauCeti.TopCat.serreFiberLocalSystemOnMap_app`). It is the restriction to `C` of the morphism
+`TauCeti.TopCat.serreFiberLocalSystemMapOver` of local systems on `B`. -/
 def serreFiberLocalSystemOnMap (hf : f ≫ p' = p) (q : ℕ) :
     serreFiberLocalSystemOn C R hp q ⟶ serreFiberLocalSystemOn C R hp' q :=
-  -- The universes and the type of the morphism being restricted are given explicitly: without them
-  -- elaboration times out unifying the pullback along `𝟙 B` with the one along
-  -- `ContinuousMap.id B` inside the restriction functor.
+  -- The universes are given explicitly: without them elaboration times out unifying the pullback
+  -- along `𝟙 B` with the one along `ContinuousMap.id B` inside the restriction functor.
   (LocalCoefficientSystem.pullback.{u, u, u, u} (R := R) (X := TopCat.of C) (Y := B)
       ⟨Subtype.val, continuous_subtypeVal⟩).map
-    (((CommSq.mk (hf.trans (Category.comp_id p).symm)).serreFiberLocalSystemMap hp hp'
-        (ModuleCat.of R R) q ≫
-      (LocalCoefficientSystem.pullbackIdIso B).hom.app
-        (serreFiberLocalSystem hp' (ModuleCat.of R R) q) :
-      serreFiberLocalSystem hp (ModuleCat.of R R) q ⟶
-        serreFiberLocalSystem hp' (ModuleCat.of R R) q))
+    (serreFiberLocalSystemMapOver hp hp' (ModuleCat.of R R) hf q)
+
+/-- `TauCeti.TopCat.serreFiberLocalSystemOnMap` is the restriction to `C`, along
+`ContinuousMap.subtypeVal C`, of the morphism `TauCeti.TopCat.serreFiberLocalSystemMapOver` of
+local systems of fibre homology on `B` induced by `f`. -/
+theorem serreFiberLocalSystemOnMap_def (hf : f ≫ p' = p) (q : ℕ) :
+    serreFiberLocalSystemOnMap C R hp hp' hf q =
+      (LocalCoefficientSystem.pullback.{u, u, u, u} (R := R) (X := TopCat.of C) (Y := B)
+          (ContinuousMap.subtypeVal C)).map
+        (serreFiberLocalSystemMapOver hp hp' (ModuleCat.of R R) hf q) :=
+  (rfl)
 
 /-- On the fibre over a point `b` of `C`, the morphism of local systems induced by a map `f` over
 the base is the map induced on homology by the restriction `p⁻¹(b) ⟶ p'⁻¹(b)` of `f`. -/
@@ -686,13 +842,10 @@ theorem serreFiberLocalSystemOnMap_app (hf : f ≫ p' = p) (q : ℕ)
         ((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).map
           (f.preimageMap hf {x.as.val}) ≫
         (serreFiberLocalSystemObjIso hp' (ModuleCat.of R R) q (.mk x.as.val)).inv := by
-  rw [serreFiberLocalSystemOnMap, LocalCoefficientSystem.pullback_map_app, NatTrans.comp_app,
-    CommSq.serreFiberLocalSystemMap_app, LocalCoefficientSystem.pullbackIdIso_hom_app_app,
-    CommSq.fiberMap_eq_preimageMap _ hf]
-  -- The trailing identity is on the fibre of the pullback of the local system of `p'` along
-  -- `𝟙 B`, which is the fibre of `p'` over the same point only up to unfolding the pullback, so
-  -- `rw [Category.comp_id]` does not see it and the identity is removed definitionally.
-  exact Category.comp_id _
+  rw [serreFiberLocalSystemOnMap, LocalCoefficientSystem.pullback_map_app,
+    serreFiberLocalSystemMapOver_app]
+  -- The image of `x` in the fundamental groupoid of `B` is the point `x.as.val` by definition.
+  rfl
 
 /-- When a map `f` over the base restricts to weak homotopy equivalences `p⁻¹(b) ⟶ p'⁻¹(b)` of the
 fibres over all points `b` of `C`, the induced morphism of local systems of fibre homology on `C` is
@@ -710,6 +863,24 @@ theorem isIso_serreFiberLocalSystemOnMap (hf : f ≫ p' = p)
   -- map on fibre homology up to unfolding; instance search does not see their `IsIso` instances
   -- through the restriction to `C`, so the isomorphism is closed definitionally.
   exact this
+
+/-- The identity of `E` induces the identity morphism of local systems of fibre homology on `C`. -/
+@[simp]
+theorem serreFiberLocalSystemOnMap_id (q : ℕ) :
+    serreFiberLocalSystemOnMap C R hp hp (f := 𝟙 E) (Category.id_comp p) q = 𝟙 _ := by
+  rw [serreFiberLocalSystemOnMap, serreFiberLocalSystemMapOver_id, CategoryTheory.Functor.map_id]
+
+/-- The morphisms of local systems of fibre homology induced by maps over the base compose: the
+morphism induced by `f ≫ f'` is the composite of those induced by `f` and by `f'`. It is stated in
+this direction so that `simp` can use it, as for `TopCat.Hom.preimageMap_comp_preimageMap`. -/
+@[reassoc (attr := simp)]
+theorem serreFiberLocalSystemOnMap_comp_serreFiberLocalSystemOnMap {E'' : TopCat.{u}}
+    {p'' : E'' ⟶ B} {f' : E' ⟶ E''} (hp'' : serreFibrations p'') (hf : f ≫ p' = p)
+    (hf' : f' ≫ p'' = p') (q : ℕ) :
+    serreFiberLocalSystemOnMap C R hp hp' hf q ≫ serreFiberLocalSystemOnMap C R hp' hp'' hf' q =
+      serreFiberLocalSystemOnMap C R hp hp'' (f := f ≫ f') (by rw [Category.assoc, hf', hf]) q := by
+  rw [serreFiberLocalSystemOnMap, serreFiberLocalSystemOnMap, serreFiberLocalSystemOnMap,
+    ← Functor.map_comp, serreFiberLocalSystemMapOver_comp_serreFiberLocalSystemMapOver]
 
 end TauCeti.TopCat
 
@@ -796,6 +967,123 @@ theorem serreFiberLocalSystemOnPullbackFstIso_hom_app (b' : FundamentalGroupoid 
   -- The image of `b'` in the fundamental groupoid of `B'` is the point `b'.as.val` by definition.
   rfl
 
+/-- **The local system of fibre homology of a base change is natural in maps over the base.** For
+a map `f` over `B` between Serre fibrations `p` and `p'`, the identifications
+`TauCeti.TopCat.serreFiberLocalSystemOnPullbackFstIso` of the local systems of fibre homology of the
+base changes along `g`, restricted to `C ⊆ B'`, carry the morphism induced by the base change of
+`f` to the pullback of the morphism `TauCeti.TopCat.serreFiberLocalSystemMapOver` induced by `f`. -/
+@[reassoc]
+theorem serreFiberLocalSystemOnMap_comp_serreFiberLocalSystemOnPullbackFstIso_hom
+    {E' : TopCat.{u}} {p' : E' ⟶ B} {f : E ⟶ E'} (hp' : serreFibrations p') (hf : f ≫ p' = p) :
+    serreFiberLocalSystemOnMap C R (mem_serreFibrations_pullbackFst hp g)
+        (mem_serreFibrations_pullbackFst hp' g)
+        (_root_.TopCat.pullbackMapOfCompEq_comp_pullbackFst g hf) q ≫
+        (serreFiberLocalSystemOnPullbackFstIso hp' R C g q).hom =
+      (serreFiberLocalSystemOnPullbackFstIso hp R C g q).hom ≫
+        (LocalCoefficientSystem.pullback (X := TopCat.of C)
+          (g.hom.comp ⟨Subtype.val, continuous_subtypeVal⟩)).map
+          (serreFiberLocalSystemMapOver hp hp' (ModuleCat.of R R) hf q) := by
+  ext x : 2
+  rw [NatTrans.comp_app, NatTrans.comp_app, serreFiberLocalSystemOnMap_app,
+    serreFiberLocalSystemOnPullbackFstIso_hom_app, serreFiberLocalSystemOnPullbackFstIso_hom_app,
+    LocalCoefficientSystem.pullback_map_app, serreFiberLocalSystemMapOver_app]
+  -- The `serreFiberLocalSystemObjIso` factors are identities, so both sides are the maps induced
+  -- on homology by the two sides of the naturality square of `TopCat.Hom.fiberPullbackFstIso`.
+  change ((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).map _ ≫
+      ((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).map _ =
+    ((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).map _ ≫
+      ((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).map _
+  exact (Functor.map_comp _ _ _).symm.trans <| (congrArg _
+    (TopCat.Hom.preimageMap_pullbackMapOfCompEq_comp_fiberPullbackFstIso_hom g hf x.as.val)).trans
+      (Functor.map_comp _ _ _)
+
 end
+
+end TauCeti.TopCat
+
+/-! ### Base change to a contractible space -/
+
+namespace TauCeti.TopCat
+
+variable {E E' B : _root_.TopCat.{u}} {p : E ⟶ B} {p' : E' ⟶ B} {f : E ⟶ E'}
+
+variable (hp : serreFibrations p) (hp' : serreFibrations p') {R : Type w} [Ring R]
+  (M : ModuleCat.{u} R) (q : ℕ)
+include hp hp'
+
+/-- **Base change along a contractible space sees the fibre.** For a map `f` of Serre fibrations
+over `B` and a map `g : C ⟶ B` from a contractible space, `f` induces an isomorphism on the homology
+of the base changes along `g` exactly when it induces one on the homology of the fibres over `g c`.
+-/
+theorem isIso_singularHomologyMap_pullbackMapOfCompEq_iff (hf : f ≫ p' = p)
+    {C : _root_.TopCat.{u}} [ContractibleSpace C] (g : C ⟶ B) (c : C) :
+    IsIso (((singularHomologyFunctor (ModuleCat.{u} R) q).obj M).map
+      (_root_.TopCat.pullbackMapOfCompEq g hf)) ↔
+    IsIso (((singularHomologyFunctor (ModuleCat.{u} R) q).obj M).map
+      (f.preimageMap hf {g c})) := by
+  let H := (singularHomologyFunctor (ModuleCat.{u} R) q).obj M
+  have h₁ : IsIso (H.map (p.pullbackFiberι g (rfl : g c = g c))) :=
+    isIso_singularHomologyMap_pullbackFiberι hp M q g rfl
+  have h₂ : IsIso (H.map (p'.pullbackFiberι g (rfl : g c = g c))) :=
+    isIso_singularHomologyMap_pullbackFiberι hp' M q g rfl
+  have hcomm : p.pullbackFiberι g (rfl : g c = g c) ≫ _root_.TopCat.pullbackMapOfCompEq g hf =
+      f.preimageMap hf {g c} ≫ p'.pullbackFiberι g rfl := by
+    refine ConcreteCategory.hom_ext _ _ fun x ↦ Subtype.ext ?_
+    rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
+      _root_.TopCat.coe_pullbackMapOfCompEq_apply, TopCat.Hom.coe_pullbackFiberι_apply,
+      TopCat.Hom.coe_pullbackFiberι_apply, TopCat.Hom.coe_preimageMap_apply]
+  have hH := congrArg H.map hcomm
+  rw [H.map_comp, H.map_comp] at hH
+  exact ⟨fun _ ↦ IsIso.of_isIso_fac_right hH.symm, fun _ ↦ IsIso.of_isIso_fac_left hH⟩
+
+/-- **A homology isomorphism over a subset contractible in the base is one on fibres.** Let `f` be a
+map of Serre fibrations over `B`, and `S ⊆ B` a nonempty subset whose inclusion factors as `j ≫ g`
+through a contractible space `C`. If `f` induces an isomorphism on the homology of the parts over
+`S`, it induces one on the homology of the fibres over every point `g c`. -/
+theorem isIso_singularHomologyMap_preimageMap_singleton_of_comp_eq (hf : f ≫ p' = p) {S : Set B}
+    {C : _root_.TopCat.{u}} [ContractibleSpace C] (g : C ⟶ B) (j : _root_.TopCat.of S ⟶ C)
+    (hj : j ≫ g = _root_.TopCat.ofHom (ContinuousMap.subtypeVal S)) (hS : S.Nonempty)
+    (h : IsIso (((singularHomologyFunctor (ModuleCat.{u} R) q).obj M).map
+      (f.preimageMap hf S))) (c : C) :
+    IsIso (((singularHomologyFunctor (ModuleCat.{u} R) q).obj M).map
+      (f.preimageMap hf {g c})) := by
+  let H := (singularHomologyFunctor (ModuleCat.{u} R) q).obj M
+  obtain ⟨b, hb⟩ := hS
+  have hjb (s : S) : g (j s) = s := ConcreteCategory.congr_hom hj s
+  -- By the previous theorem the points of `C` are interchangeable, so take the one under `b ∈ S`.
+  rw [← isIso_singularHomologyMap_pullbackMapOfCompEq_iff hp hp' M q hf g c,
+    isIso_singularHomologyMap_pullbackMapOfCompEq_iff hp hp' M q hf g (j ⟨b, hb⟩), hjb ⟨b, hb⟩]
+  -- The part of a space over `S` maps to the base change along `g`, by `x ↦ (j (r x), x)`.
+  let l {X : _root_.TopCat.{u}} (r : X ⟶ B) : _root_.TopCat.of (r ⁻¹' S) ⟶
+      _root_.TopCat.of {x : C × X // g x.1 = r x.2} :=
+    _root_.TopCat.ofHom ⟨fun x ↦ ⟨(j ⟨r x, x.property⟩, x), hjb _⟩, by fun_prop⟩
+  have hl_coe {X : _root_.TopCat.{u}} (r : X ⟶ B) (x : r ⁻¹' S) :
+      (l r x : C × X) = (j ⟨r x, x.property⟩, x.val) := rfl
+  have hi_coe {X : _root_.TopCat.{u}} (r : X ⟶ B) (x : r.fiber b) :
+      (r.hom.preimageInclusion hb x : X) = x.val := r.hom.coe_preimageInclusion_apply hb x
+  -- The composite of the inclusion of the fibre with this map is the inclusion of the fibre in the
+  -- base change, a homology isomorphism.
+  have hil {X : _root_.TopCat.{u}} (r : X ⟶ B) (hr : serreFibrations r) :
+      IsIso (H.map (r.hom.preimageInclusion hb) ≫ H.map (l r)) := by
+    have : r.hom.preimageInclusion hb ≫ l r = r.pullbackFiberι g (hjb ⟨b, hb⟩) := by
+      refine ConcreteCategory.hom_ext _ _ fun x ↦ Subtype.ext ?_
+      have hx : r x.val = b := x.property
+      rw [ConcreteCategory.comp_apply, hl_coe, TopCat.Hom.coe_pullbackFiberι_apply]
+      simp only [hi_coe, hx]
+    rw [← H.map_comp, this]
+    exact isIso_singularHomologyMap_pullbackFiberι hr M q g _
+  have hl : l p ≫ _root_.TopCat.pullbackMapOfCompEq g hf = f.preimageMap hf S ≫ l p' := by
+    refine ConcreteCategory.hom_ext _ _ fun x ↦ Subtype.ext ?_
+    have hx : p' (f x.val) = p x.val := ConcreteCategory.congr_hom hf x.val
+    have hy : (f.preimageMap hf S x : E') = f x.val := TopCat.Hom.coe_preimageMap_apply ..
+    rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
+      _root_.TopCat.coe_pullbackMapOfCompEq_apply, hl_coe, hl_coe]
+    simp only [hy, hx]
+  -- So on homology the map of fibres is a retract of the map of the parts over `S`.
+  have := hil p hp
+  have := hil p' hp'
+  exact (MorphismProperty.isomorphisms _).of_ladder_isIso_comp
+    ((CommSq.mk (f.preimageInclusion_comp_preimageMap hf hb)).map H).w
+    ((CommSq.mk hl).map H).w h
 
 end TauCeti.TopCat

@@ -7,8 +7,11 @@ module
 
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Scale
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Rank
+import TauCeti.Analysis.InnerProductSpace.RankOne
+import TauCeti.Analysis.Normed.Operator.Compact.Interpolation
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Adjoint
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Compact
+import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Power
 
 /-!
 # Ideal property and invariances of the extended Schatten gauge
@@ -30,8 +33,23 @@ Together with the inequality `aₙ(V X W) ≤ ‖V‖ aₙ(X) ‖W‖` and the a
 * `‖X†‖_p = ‖X‖_p` (`TauCeti.schattenGauge_adjoint`);
 * `‖U X W†‖_p = ‖X‖_p` for isometries `U`, `W`, in particular `‖U X U†‖_p = ‖X‖_p`
   (`TauCeti.schattenGauge_linearIsometry_comp_comp_adjoint`): `X = U†(U X W†)W`;
+* `‖U X W⁻¹‖_p = ‖X‖_p` for linear isometric equivalences `U`, `W`
+  (`TauCeti.schattenGauge_linearIsometryEquiv_comp_comp_symm`);
 * finite-rank operators lie in every `S_p` (`TauCeti.schattenGauge_lt_top_of_rank_le`), their
-  approximation numbers vanishing from the rank on.
+  approximation numbers vanishing from the rank on; in particular every operator into a
+  finite-dimensional space does
+  (`TauCeti.mem_finiteSubmodule_schattenOperatorGauge_of_finiteDimensional`);
+* an operator of rank at most one has a single nonzero approximation number, so all its Schatten
+  gauges, including the compact endpoint, are its operator norm
+  (`TauCeti.schattenGauge_of_rank_le_one`); in particular `‖x ⊗ y*‖_p = ‖x‖ ‖y‖` for every `p`
+  (`TauCeti.schattenGauge_rankOne`);
+* the Gram operator controls the squared gauge: `‖X‖_q² ≤ ‖X† X‖_p` for `q ≥ 2p`
+  (`ContinuousLinearMap.sq_schattenGauge_le_schattenGauge_adjoint_comp_self`), including infinite
+  gauges and the compact endpoint; this is the constant-one square estimate used in Cotlar's
+  doubling argument for Schatten-valued Hilbert transforms;
+* if the Gram operator `X† X` lies in `S_p`, then `X` lies in `S_q` for every `q ≥ 2p`
+  (`TauCeti.mem_finiteSubmodule_schattenOperatorGauge_of_adjoint_comp_self_mem`), since
+  `aₙ(X)² ≤ aₙ(X† X)`.
 
 The corresponding statements for the Schatten classes are
 `TauCeti.comp_comp_mem_finiteSubmodule_schattenOperatorGauge`,
@@ -43,6 +61,8 @@ contraction `B ↦ U† B U'` as a left inverse (`TauCeti.SchattenClass.compComp
 
 ## References
 
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
+  Springer, 2016, Section 5.4 (Cotlar's doubling argument).
 * B. Simon, *Trace Ideals and Their Applications*, second edition, AMS, 2005, Chapter 2.
 * I. C. Gohberg, M. G. Krein, *Introduction to the Theory of Linear Nonselfadjoint Operators*,
   Translations of Mathematical Monographs 18, AMS, 1969, Chapter III.
@@ -165,6 +185,19 @@ theorem schattenGauge_linearIsometry_comp_comp_adjoint (U : F →ₗᵢ[𝕜] F'
     _ ≤ _ := schattenGauge_comp_comp_le_of_norm_le_one p U.norm_adjoint_toContinuousLinearMap_le
         W.norm_toContinuousLinearMap_le _
 
+/-- **Unitary invariance.** For linear isometric equivalences `U` and `W`,
+`‖U X W⁻¹‖_p = ‖X‖_p`. -/
+theorem schattenGauge_linearIsometryEquiv_comp_comp_symm (U : F ≃ₗᵢ[𝕜] F') (X : E →L[𝕜] F)
+    (W : E ≃ₗᵢ[𝕜] E') :
+    schattenGauge p ((U : F →L[𝕜] F') ∘L X ∘L (W.symm : E' →L[𝕜] E)) = schattenGauge p X := by
+  rw [← LinearIsometryEquiv.adjoint_eq_symm]
+  exact schattenGauge_linearIsometry_comp_comp_adjoint p U.toLinearIsometry X W.toLinearIsometry
+
+/-- The extended Schatten `∞`-gauge of a finite-rank operator is its operator norm. -/
+theorem schattenGauge_top_of_rank_le {X : E →L[𝕜] F} {k : ℕ} (hX : X.rank ≤ k) :
+    schattenGauge ∞ X = ‖X‖ₑ :=
+  schattenGauge_top_of_isCompactOperator (isCompactOperator_of_rank_le hX)
+
 /-- **Finite-rank operators lie in every Schatten class.** -/
 theorem schattenGauge_lt_top_of_rank_le {X : E →L[𝕜] F} {k : ℕ} (hX : X.rank ≤ k) :
     schattenGauge p X < ∞ := by
@@ -181,11 +214,46 @@ theorem schattenGauge_lt_top_of_rank_le {X : E →L[𝕜] F} {k : ℕ} (hX : X.r
   simpa only [OperatorGauge.mem_finiteSubmodule, schattenOperatorGauge_apply] using
     (mem_finiteSubmodule_schattenOperatorGauge_iff p hp' X).2 hsum
 
+/-- Every Schatten gauge of an operator of rank at most one is its operator norm. -/
+theorem schattenGauge_of_rank_le_one {X : E →L[𝕜] F} (hX : X.rank ≤ 1) :
+    schattenGauge p X = ‖X‖ₑ := by
+  rcases eq_or_ne p ∞ with rfl | hp
+  · exact schattenGauge_top_of_rank_le (k := 1) (by simpa using hX)
+  have hp0 : 0 < p.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le Fact.out).ne' hp
+  rw [schattenGauge_eq_tsum_of_ne_top p hp, tsum_eq_single 0 fun n hn ↦ ?_,
+    X.singularValue_zero, ← ENNReal.rpow_mul, mul_one_div_cancel hp0.ne', ENNReal.rpow_one,
+    eNorm_eq_nnNorm]
+  rw [X.singularValue_eq_zero_of_rank_le
+    (hX.trans (by exact_mod_cast Nat.one_le_iff_ne_zero.2 hn)), ENNReal.coe_zero,
+    ENNReal.zero_rpow_of_pos hp0]
+
+/-- Every Schatten gauge of the rank-one operator `z ↦ ⟪y, z⟫ x` is `‖x‖ ‖y‖`. -/
+@[simp]
+theorem schattenGauge_rankOne (x : F) (y : E) :
+    schattenGauge p (InnerProductSpace.rankOne 𝕜 x y) = ‖x‖ₑ * ‖y‖ₑ := by
+  rw [schattenGauge_of_rank_le_one p (InnerProductSpace.rank_rankOne_le x y),
+    InnerProductSpace.eNorm_rankOne]
+
 /-- Finite-rank operators lie in every Schatten class `S_p`. -/
 theorem mem_finiteSubmodule_schattenOperatorGauge_of_rank_le {X : E →L[𝕜] F} {k : ℕ}
     (hX : X.rank ≤ k) : X ∈ (schattenOperatorGauge p E F).finiteSubmodule :=
   OperatorGauge.mem_finiteSubmodule.2 <| by
     simpa only [schattenOperatorGauge_apply] using schattenGauge_lt_top_of_rank_le p hX
+
+/-- The Schatten classes of operators between nonzero Hilbert spaces are nonzero, since they contain
+the operators of rank one. -/
+instance [Nontrivial E] [Nontrivial F] : Nontrivial (SchattenClass 𝕜 p E F) := by
+  obtain ⟨e, he⟩ := exists_ne (0 : E)
+  obtain ⟨f, hf⟩ := exists_ne (0 : F)
+  refine ⟨⟨⟨InnerProductSpace.rankOne 𝕜 f e, mem_finiteSubmodule_schattenOperatorGauge_of_rank_le p
+    (k := 1) (by exact_mod_cast InnerProductSpace.rank_rankOne_le f e)⟩, 0, fun h ↦ ?_⟩⟩
+  simpa [he, hf] using congrArg OperatorGauge.Carrier.toContinuousLinearMap h
+
+/-- Every operator into a finite-dimensional space belongs to every Schatten class `S_p`. -/
+theorem mem_finiteSubmodule_schattenOperatorGauge_of_finiteDimensional [FiniteDimensional 𝕜 F]
+    (X : E →L[𝕜] F) : X ∈ (schattenOperatorGauge p E F).finiteSubmodule :=
+  mem_finiteSubmodule_schattenOperatorGauge_of_rank_le p (k := Module.finrank 𝕜 F) <|
+    (LinearMap.rank_le_range _).trans_eq (Module.finrank_eq_rank 𝕜 F).symm
 
 /-- The canonical embedding of finite-rank operators from `E` to `F` in `S_p(E, F)`,
 for `1 ≤ p ≤ ∞`. -/
@@ -241,6 +309,53 @@ theorem adjoint_mem_finiteSubmodule_schattenOperatorGauge_iff (X : E →L[𝕜] 
       X ∈ (schattenOperatorGauge p E F).finiteSubmodule := by
   simp only [OperatorGauge.mem_finiteSubmodule, schattenOperatorGauge_apply,
     schattenGauge_adjoint]
+
+/-- The extended Schatten gauge of a Gram operator bounds the square of the Schatten
+`q`-gauge whenever `2p ≤ q`. No Schatten membership or compactness is assumed. -/
+theorem _root_.ContinuousLinearMap.sq_schattenGauge_le_schattenGauge_adjoint_comp_self
+    (X : E →L[𝕜] F) (p : ℝ≥0∞) [Fact (1 ≤ p)] {q : ℝ≥0∞} [Fact (1 ≤ q)] (hpq : 2 * p ≤ q) :
+    schattenGauge q X ^ 2 ≤ schattenGauge p (X† ∘L X) := by
+  by_cases hp : p = ∞
+  · subst p
+    obtain rfl : q = ∞ := top_le_iff.mp (by simpa using hpq)
+    by_cases hX : IsCompactOperator X
+    · rw [schattenGauge_top_of_isCompactOperator hX,
+        schattenGauge_top_of_isCompactOperator (hX.clm_comp (X†))]
+      exact le_of_eq (by
+        rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _),
+          norm_adjoint_comp_self, pow_two])
+    · rw [schattenGauge_top_of_not_isCompactOperator
+        (fun h ↦ hX h.of_adjoint_comp_self)]
+      exact le_top
+  have hpR : 0 < p.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le Fact.out).ne' hp
+  have : Fact (1 ≤ 2 * p) :=
+    ⟨(Fact.out : 1 ≤ p).trans (le_mul_of_one_le_left zero_le (by norm_num))⟩
+  have hsq : schattenGauge (2 * p) X ^ 2 ≤ schattenGauge p (X† ∘L X) := by
+    apply (ENNReal.rpow_le_rpow_iff hpR).mp
+    have hpow : (schattenGauge (2 * p) X ^ 2) ^ p.toReal =
+        schattenGauge (2 * p) X ^ (2 * p).toReal := by
+      rw [← ENNReal.rpow_two, ← ENNReal.rpow_mul,
+        ENNReal.toReal_mul, ENNReal.toReal_ofNat]
+    rw [hpow, rpow_schattenGauge_of_ne_top _ (ENNReal.mul_ne_top ENNReal.ofNat_ne_top hp),
+      rpow_schattenGauge_of_ne_top p hp]
+    apply tsum_le_tsum
+    intro n
+    have hn : (X.singularValue n : ℝ≥0∞) ^ 2 ≤
+        ((X† ∘L X).singularValue n : ℝ≥0∞) := by
+      exact_mod_cast (X.singularValue_adjoint_comp_self n).ge
+    simpa only [ENNReal.toReal_mul, ENNReal.toReal_ofNat, ENNReal.rpow_mul,
+      ENNReal.rpow_two] using ENNReal.rpow_le_rpow hn hpR.le
+  exact (pow_le_pow_left₀ (by positivity) (schattenGauge_le_of_le (2 * p) hpq X) 2).trans hsq
+
+/-- **Square-root estimate.** If the Gram operator `X† X` lies in `S_p`, then `X` lies in `S_q`
+for every `q ≥ 2p`. -/
+theorem mem_finiteSubmodule_schattenOperatorGauge_of_adjoint_comp_self_mem {q : ℝ≥0∞}
+    [Fact (1 ≤ q)] (hpq : 2 * p ≤ q) {X : E →L[𝕜] F}
+    (hX : X† ∘L X ∈ (schattenOperatorGauge p E E).finiteSubmodule) :
+    X ∈ (schattenOperatorGauge q E F).finiteSubmodule := by
+  rw [OperatorGauge.mem_finiteSubmodule, schattenOperatorGauge_apply] at hX ⊢
+  have hsq := (X.sq_schattenGauge_le_schattenGauge_adjoint_comp_self p hpq).trans_lt hX
+  simpa only [ENNReal.pow_lt_top_iff, OfNat.ofNat_ne_zero, or_false] using hsq
 
 /-! ### Two-sided multiplication on a Schatten class -/
 

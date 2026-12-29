@@ -8,10 +8,12 @@ module
 public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Topology.MetricSpace.ProperSpace
 public import Mathlib.Analysis.Normed.Module.Basic
+public import Mathlib.Topology.Algebra.Constructions
+import Mathlib.Topology.Algebra.GroupWithZero
 import Mathlib.Topology.Order.Compact
 
 /-!
-# Closed and rescaled annuli
+# Closed, open and rescaled annuli
 
 In any metric space, `rescaledClosedAnnulus` selects points whose distance from the center,
 divided by a positive scale `L`, lies between the given radii. The metric on
@@ -20,8 +22,15 @@ divided by a positive scale `L`, lies between the given radii. The metric on
 `TauCeti.Topology.MetricSpace.AsymptoticCone.Annulus`.
 
 The closed annulus `{z | a ≤ dist z c ∧ dist z c ≤ b}` about `c` is compact in a proper space
-(`Metric.isCompact_annulus`), and likewise when it is written with the norm. Shrinking the radii
-gives a smaller annulus (`TauCeti.setOf_le_norm_sub_le_subset`); in particular
+(`Metric.isCompact_annulus`), and likewise when it is written with the norm; in a proper normed
+division ring the units in a closed annulus `a ≤ ‖x‖ ≤ b` about `0` with `0 < a` are compact
+(`TauCeti.isCompact_setOf_le_norm_val_le`). The open annulus `{a < ‖x‖ < b}` about `0`, written as
+the preimage of `Ioo a b` under the norm, is open (`TauCeti.isOpen_preimage_norm_Ioo`). Its closure
+lies in the closed annulus (`TauCeti.closure_preimage_norm_Ioo_subset`), and is compact in a proper
+space (`TauCeti.isCompact_closure_preimage_norm_Ioo`).
+
+Shrinking the radii of a closed annulus gives a smaller annulus
+(`TauCeti.setOf_le_norm_sub_le_subset`); in particular
 `a ≤ ‖z - c‖ ≤ b` lies in `a / 2 ≤ ‖z - c‖ ≤ 3b / 2` for radii of any sign
 (`TauCeti.setOf_le_norm_sub_le_subset_half_three_halves`). An annulus of inner radius `a > 0`
 and outer radius `b < R` about `c` lies in the punctured ball of radius `R`
@@ -109,6 +118,46 @@ end Rescaled
 theorem isCompact_setOf_le_norm_sub_le {E : Type*} [SeminormedAddCommGroup E] [ProperSpace E]
     (c : E) (a b : ℝ) : IsCompact {z : E | a ≤ ‖z - c‖ ∧ ‖z - c‖ ≤ b} := by
   simpa only [dist_eq_norm] using Metric.isCompact_annulus c a b
+
+/-- In a proper normed division ring, the units in a closed annulus `a ≤ ‖x‖ ≤ b` with `0 < a`
+form a compact set: the annulus is compact in `K` and avoids `0`. -/
+theorem isCompact_setOf_le_norm_val_le {K : Type*} [NormedDivisionRing K] [ProperSpace K] {a : ℝ}
+    (ha : 0 < a) (b : ℝ) :
+    IsCompact {x : Kˣ | a ≤ ‖(x : K)‖ ∧ ‖(x : K)‖ ≤ b} := by
+  have h : ((↑) : Kˣ → K) '' {x | a ≤ ‖(x : K)‖ ∧ ‖(x : K)‖ ≤ b} = {w | a ≤ ‖w‖ ∧ ‖w‖ ≤ b} := by
+    ext w
+    refine ⟨?_, fun hw ↦ ⟨Units.mk0 w (norm_pos_iff.1 (ha.trans_le hw.1)), hw, rfl⟩⟩
+    rintro ⟨x, hx, rfl⟩
+    exact hx
+  rw [Units.isEmbedding_val₀.isCompact_iff, h]
+  simpa only [sub_zero] using isCompact_setOf_le_norm_sub_le (0 : K) a b
+
+/-- In a proper normed division ring, the units of norm one form a compact set. -/
+theorem isCompact_setOf_norm_val_eq_one {K : Type*} [NormedDivisionRing K] [ProperSpace K] :
+    IsCompact {x : Kˣ | ‖(x : K)‖ = 1} := by
+  simpa only [← Set.mem_Icc, Set.Icc_self, Set.mem_singleton_iff] using
+    isCompact_setOf_le_norm_val_le (K := K) one_pos 1
+
+section Shell
+
+variable {E : Type*} [SeminormedAddCommGroup E] {a b : ℝ}
+
+/-- The shell `{a < ‖x‖ < b}` is open. -/
+theorem isOpen_preimage_norm_Ioo : IsOpen ((fun x : E ↦ ‖x‖) ⁻¹' Ioo a b) :=
+  isOpen_Ioo.preimage continuous_norm
+
+/-- The closure of the shell `{a < ‖x‖ < b}` lies in the closed shell `{a ≤ ‖x‖ ≤ b}`. -/
+theorem closure_preimage_norm_Ioo_subset :
+    closure ((fun x : E ↦ ‖x‖) ⁻¹' Ioo a b) ⊆ (fun x : E ↦ ‖x‖) ⁻¹' Icc a b :=
+  closure_minimal (preimage_mono Ioo_subset_Icc_self) (isClosed_Icc.preimage continuous_norm)
+
+/-- In a proper space the shell `{a < ‖x‖ < b}` has compact closure. -/
+theorem isCompact_closure_preimage_norm_Ioo [ProperSpace E] :
+    IsCompact (closure ((fun x : E ↦ ‖x‖) ⁻¹' Ioo a b)) :=
+  (isCompact_closedBall (0 : E) b).of_isClosed_subset isClosed_closure fun _ hx ↦
+    mem_closedBall_zero_iff.2 (closure_preimage_norm_Ioo_subset hx).2
+
+end Shell
 
 /-- The closed annulus `r₁ ≤ ‖z - c‖ ≤ r₂` lies in `a ≤ ‖z - c‖ ≤ b` when `a ≤ r₁` and
 `r₂ ≤ b`. -/

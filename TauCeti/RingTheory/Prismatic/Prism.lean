@@ -46,6 +46,8 @@ elements unique up to units in the rigidity of maps of prisms (Bhatt and Scholze
   lie in the Jacobson radical of `B`.
 * `TauCeti.Prism.isBounded_of_isLeftRegular` and `TauCeti.Prism.isBounded_of_pow_eq_zero`:
   a prism is bounded if `B ⧸ J` has no `p`-torsion, or if a power of `p` vanishes in `B ⧸ J`.
+* `TauCeti.Prism.isTransversal_iff_isSMulRegular`: a prism is transversal exactly when `p` is a
+  nonzerodivisor on the `B`-module `B ⧸ J`.
 * `TauCeti.Prism.IsTransversal.isBounded`: every transversal prism is bounded.
 * `TauCeti.Prism.IsTransversal.isLeftRegular_natCast`: if a prism is transversal, then `p`
   acts injectively on `B`.
@@ -91,6 +93,10 @@ variable {p B} (P : Prism p B)
 instance instInvertibleIdeal : Module.Invertible B P.ideal :=
   P.invertible
 
+/-- The ideal of a prism is finitely generated, being an invertible module. -/
+theorem fg_ideal : P.ideal.FG :=
+  Module.Finite.iff_fg.mp inferInstance
+
 /-- A prism `(B, J)` is **bounded** if `B ⧸ J` has bounded `p`-power torsion: some power `p ^ n`
 kills every element of `B ⧸ J` killed by a power of `p`. -/
 def IsBounded : Prop :=
@@ -116,6 +122,13 @@ This is not a simp lemma so that simplification preserves `IsTransversal` as a n
 theorem isTransversal_iff : P.IsTransversal ↔ IsLeftRegular (p : B ⧸ P.ideal) :=
   Iff.rfl
 
+/-- A prism `(B, J)` is transversal exactly when `p`, as an element of `B`, is a nonzerodivisor on
+the `B`-module `B ⧸ J`. -/
+theorem isTransversal_iff_isSMulRegular :
+    P.IsTransversal ↔ IsSMulRegular (B ⧸ P.ideal) (p : B) := by
+  rw [isTransversal_iff, ← map_natCast (algebraMap B (B ⧸ P.ideal)), isLeftRegular_iff]
+  exact isSMulRegular_algebraMap_iff (B ⧸ P.ideal)
+
 /-- A transversal prism is bounded since its quotient has no `p`-torsion. -/
 theorem IsTransversal.isBounded {P : Prism p B} (h : P.IsTransversal) : P.IsBounded :=
   P.isBounded_of_isLeftRegular (P.isTransversal_iff.mp h)
@@ -124,8 +137,7 @@ theorem IsTransversal.isBounded {P : Prism p B} (h : P.IsTransversal) : P.IsBoun
 theorem IsTransversal.isLeftRegular_natCast {P : Prism p B} (h : P.IsTransversal) :
     IsLeftRegular (p : B) := by
   have hc : IsDerivedComplete P.ideal B := P.isDerivedComplete.of_le le_sup_right
-  have hfg : P.ideal.FG := Module.Finite.iff_fg.mp inferInstance
-  exact hc.isLeftRegular_of_quotient hfg (by
+  exact hc.isLeftRegular_of_quotient P.fg_ideal (by
     rw [map_natCast]
     exact P.isTransversal_iff.mp h)
 

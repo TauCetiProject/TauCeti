@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.AbsoluteValue.Equivalence
 public import Mathlib.Data.Int.WithZero
 public import TauCeti.RingTheory.Valuation.AbsoluteValue
+import TauCeti.Data.Int.WithZero
 
 /-!
 # Weak approximation for discrete valuations
@@ -40,27 +41,6 @@ open scoped NNReal WithZero
 
 namespace Valuation
 
-private noncomputable def withZeroMulIntToReal : ℤᵐ⁰ →*₀ ℝ :=
-  NNReal.toRealHom.toMonoidWithZeroHom.comp
-    (WithZeroMulInt.toNNReal (by norm_num : (2 : ℝ≥0) ≠ 0))
-
-private theorem withZeroMulIntToReal_strictMono :
-    StrictMono withZeroMulIntToReal := by
-  intro m n hmn
-  exact_mod_cast
-    WithZeroMulInt.toNNReal_strictMono (by norm_num : (1 : ℝ≥0) < 2) hmn
-
--- `AbsoluteValue K ℝ` uses `Real.partialOrder`, while the bundled strict-monotonicity theorem
--- infers `Real.instPreorder`; spell out the propositionally identical comparison needed by the
--- generic constructor to avoid an order-instance diamond.
-private theorem withZeroMulIntToReal_monotone {m n : ℤᵐ⁰}
-    (hmn : @LE.le ℤᵐ⁰ (@Preorder.toLE ℤᵐ⁰
-      (@WithZero.instPreorder (Multiplicative ℤ)
-        (@Multiplicative.preorder ℤ Int.instPreorder))) m n) :
-    @LE.le ℝ Real.partialOrder.toLE (withZeroMulIntToReal m) (withZeroMulIntToReal n) := by
-  exact_mod_cast
-    WithZeroMulInt.toNNReal_strictMono (by norm_num : (1 : ℝ≥0) < 2) |>.monotone hmn
-
 section DivisionRing
 
 variable {K : Type*} [DivisionRing K]
@@ -71,9 +51,8 @@ its value group. This changes neither comparisons nor equivalence of valuations.
 A division ring is needed already here: an `AbsoluteValue` vanishes only at `0`, whereas a
 valuation on a general ring may have nontrivial support. -/
 noncomputable def toRealAbsoluteValue (v : Valuation K ℤᵐ⁰) : AbsoluteValue K ℝ :=
-  @toAbsoluteValue K ℝ ℤᵐ⁰ _ _ _ Real.partialOrder (by infer_instance) v
-    withZeroMulIntToReal
-    (fun {_ _} h ↦ withZeroMulIntToReal_monotone h)
+  v.toAbsoluteValue (WithZeroMulInt.toReal (by norm_num : (2 : ℝ≥0) ≠ 0))
+    (WithZeroMulInt.toReal_monotone _ (by norm_num))
     (fun _ ↦ map_eq_zero _)
     (fun _ ↦ v.zero_iff)
 
@@ -81,13 +60,36 @@ noncomputable def toRealAbsoluteValue (v : Valuation K ℤᵐ⁰) : AbsoluteValu
 theorem toRealAbsoluteValue_apply (v : Valuation K ℤᵐ⁰) (x : K) :
     v.toRealAbsoluteValue x =
       (WithZeroMulInt.toNNReal (by norm_num : (2 : ℝ≥0) ≠ 0) (v x) : ℝ) :=
-  by simp [toRealAbsoluteValue, withZeroMulIntToReal]
+  by simp [toRealAbsoluteValue]
 
 /-- Passing a discrete valuation to its real absolute value preserves and reflects inequalities. -/
 theorem toRealAbsoluteValue_le_iff (v : Valuation K ℤᵐ⁰) {x y : K} :
     v.toRealAbsoluteValue x ≤ v.toRealAbsoluteValue y ↔ v x ≤ v y := by
-  simp only [toRealAbsoluteValue_apply]
-  exact withZeroMulIntToReal_strictMono.le_iff_le
+  simp only [toRealAbsoluteValue, toAbsoluteValue_apply]
+  exact (WithZeroMulInt.toReal_strictMono one_lt_two).le_iff_le
+
+/-- Passing a discrete valuation to its real absolute value preserves and reflects strict
+inequalities. -/
+theorem toRealAbsoluteValue_lt_iff (v : Valuation K ℤᵐ⁰) {x y : K} :
+    v.toRealAbsoluteValue x < v.toRealAbsoluteValue y ↔ v x < v y :=
+  lt_iff_lt_of_le_iff_le (toRealAbsoluteValue_le_iff v)
+
+/-- The real absolute value of a discrete valuation is at most `1` exactly where the valuation
+is. -/
+theorem toRealAbsoluteValue_le_one_iff (v : Valuation K ℤᵐ⁰) {x : K} :
+    v.toRealAbsoluteValue x ≤ 1 ↔ v x ≤ 1 := by
+  rw [← v.toRealAbsoluteValue.map_one, toRealAbsoluteValue_le_iff, map_one]
+
+/-- The real absolute value of a discrete valuation is less than `1` exactly where the valuation
+is. -/
+theorem toRealAbsoluteValue_lt_one_iff (v : Valuation K ℤᵐ⁰) {x : K} :
+    v.toRealAbsoluteValue x < 1 ↔ v x < 1 := by
+  rw [← v.toRealAbsoluteValue.map_one, toRealAbsoluteValue_lt_iff, map_one]
+
+/-- The real absolute value of a discrete valuation is nonarchimedean. -/
+theorem isNonarchimedean_toRealAbsoluteValue (v : Valuation K ℤᵐ⁰) :
+    IsNonarchimedean v.toRealAbsoluteValue :=
+  isNonarchimedean_toAbsoluteValue _ _ _ _ _
 
 /-- Passing discrete valuations to real absolute values preserves and reflects equivalence. -/
 @[simp]
@@ -106,8 +108,7 @@ theorem toRealAbsoluteValue_isNontrivial_iff (v : Valuation K ℤᵐ⁰) :
   · rintro ⟨x, hx0, hx1⟩
     refine ⟨x, v.ne_zero_iff.mp hx0, fun hx ↦ hx1 ?_⟩
     rw [toRealAbsoluteValue_apply] at hx
-    refine withZeroMulIntToReal_strictMono.injective ?_
-    simpa [withZeroMulIntToReal] using hx
+    exact (WithZeroMulInt.toReal_strictMono one_lt_two).injective (by simpa using hx)
 
 end DivisionRing
 
@@ -160,7 +161,8 @@ theorem exists_forall_sub_lt {ι : Type*} [Finite ι] (v : ι → Valuation K �
       have hiradius : radius ≤
           (WithZeroMulInt.toNNReal (by norm_num : (2 : ℝ≥0) ≠ 0) (ε i) : ℝ) :=
         Finset.inf'_le _ (Finset.mem_univ i)
-      exact withZeroMulIntToReal_strictMono.lt_iff_lt.mp (hxi.trans_le hiradius)
+      exact (WithZeroMulInt.toReal_strictMono one_lt_two).lt_iff_lt.mp
+        (by simpa using hxi.trans_le hiradius)
 
 /-- Equality-form weak approximation for finitely many normalized discrete valuations. The error
 at index `i` has the prescribed valuation `exp (-r i)`, hence the prescribed additive order

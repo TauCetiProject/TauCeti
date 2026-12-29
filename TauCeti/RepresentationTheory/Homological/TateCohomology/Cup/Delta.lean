@@ -40,6 +40,9 @@ anticommute (`TauCeti.TateCohomology.δ_comp_δ_eq_neg`).
 * `TauCeti.TateCohomology.cup_δ_of_leftInverse`: for a short exact sequence whose first map has a
   `k`-linear retraction, `x ∪ δ y = (-1)^p δ (x ∪ y)` for `x` of degree `p` and `y` of any degree
   `q`.
+* `TauCeti.TateCohomology.cup_δ_bijective_iff_of_leftInverse`: if moreover the Tate cohomology of
+  `M ⊗ N₂` vanishes in degrees `p + q` and `p + q + 1`, then cup product with `δ y` is bijective on
+  `Ĥᵖ(G, M)` exactly when cup product with `y` is.
 * `TauCeti.TateCohomology.cup_δ_of_flat`: if the underlying module of `M` is flat over `k`, then
   `x ∪ δ y = (-1)^p δ (x ∪ y)` for every short exact sequence, `x` of degree `p` and `y` of any
   degree `q`.
@@ -193,8 +196,26 @@ theorem cup_δ_of_leftInverse (M : Rep k G) {S : ShortComplex (Rep k G)} (hS : S
   rcases le_or_gt 0 q with hq | hq
   · exact cup_δ_of_leftInverse_of_nonneg M hS hr _ hq h x y
   · have := hS.epi_g
-    obtain ⟨s, hs⟩ := Rep.exists_rightInverse_of_leftInverse hS.exact hr
+    obtain ⟨s, hs, -⟩ := hS.exact.rep_exists_rightInverse_of_leftInverse hr
     exact cup_δ_of_rightInverse_of_neg M hS hs _ hq h x y
+
+/-- **Cup product with a connecting class.** Let `S` be a short exact sequence whose first map has a
+`k`-linear retraction, and suppose that the Tate cohomology of `M ⊗ S.X₂` vanishes in the degrees
+`n = p + q` and `n + 1`. Then cup product with `δ y` is bijective on `Ĥᵖ(G, M)` if and only if cup
+product with `y` is. -/
+theorem cup_δ_bijective_iff_of_leftInverse (M : Rep k G) {S : ShortComplex (Rep k G)}
+    (hS : S.ShortExact) {r : S.X₂.V →ₗ[k] S.X₁.V} (hr : Function.LeftInverse r S.f.hom)
+    {p q n : ℤ} (h : p + q = n) (h₀ : IsZero (tateCohomology (M ⊗ S.X₂) n))
+    (h₁ : IsZero (tateCohomology (M ⊗ S.X₂) (n + 1))) (y : tateCohomology S.X₃ q) :
+    (Function.Bijective fun x : tateCohomology M p ↦
+        cup M S.X₁ p (q + 1) (n + 1) (by omega) x (_root_.TateCohomology.δ hS q y)) ↔
+      Function.Bijective fun x : tateCohomology M p ↦ cup M S.X₃ p q n h x y := by
+  have := hS.epi_g
+  have hδ := δ_bijective_of_isZero_X₂ (shortExact_map_tensorLeft_of_leftInverse hS.exact M hr) n
+    h₀ h₁
+  refine (iff_of_eq (congrArg Function.Bijective
+    (funext fun x ↦ cup_δ_of_leftInverse M hS hr h x y))).trans ?_
+  exact ((MulAction.bijective p.negOnePow).of_comp_iff' _).trans (hδ.of_comp_iff' _)
 
 /- Proof of `cup_δ_of_flat` for `S : 0 → N₁ → N₂ → N₃ → 0`. The sequence
 `T : 0 → K → Ind_⊥^G N₂ → N₃ → 0`, whose last map is the projection onto `N₂` followed by
@@ -253,7 +274,8 @@ theorem cup_δ_of_flat (M : Rep k G) [Module.Flat k M.V] {S : ShortComplex (Rep 
   have hD : D.ShortExact :=
     dimensionShiftDownSES_shortExact S.X₃
   have := hD.mono_f
-  obtain ⟨r, hr⟩ := exists_leftInverse_of_rightInverse hD.exact (rightInverse_indBotCounit S.X₃)
+  obtain ⟨r, hr, -⟩ := hD.exact.rep_exists_leftInverse_of_rightInverse
+    (rightInverse_indBotCounit S.X₃)
   -- The morphisms `φ : T ⟶ S` and `ψ : T ⟶ D`, both the identity on `N₃`.
   let φ : T ⟶ S := ShortComplex.homMk
     (hS.exact.lift (T.f ≫ indBotCounit S.X₂) ((Category.assoc _ _ _).trans T.zero))
@@ -348,7 +370,6 @@ private theorem δ_comp_δ_tensor {S T : ShortComplex (Rep k G)} (hS : S.ShortEx
     (Rep.shortExact_map_tensorLeft_of_leftInverse hT.exact S.X₂ hr')
     (Rep.shortExact_map_tensorLeft_of_leftInverse hT.exact S.X₃ hr')
     (Rep.shortExact_map_tensorRight_of_leftInverse hS.exact T.X₁ hr)
-    (Rep.shortExact_map_tensorRight_of_leftInverse hS.exact T.X₂ hr)
     (Rep.shortExact_map_tensorRight_of_leftInverse hS.exact T.X₃ hr) n
   exact ConcreteCategory.congr_hom key c
 
@@ -411,7 +432,7 @@ private theorem δ_cup_of_leftInverse_of_add_one (N : Rep k G) {p q n : ℤ} (hq
   have hD : (ShortComplex.mk (dimensionShiftDownι N) (indBotCounit N)
       (dimensionShiftDownι_comp_indBotCounit N)).ShortExact :=
     dimensionShiftDownSES_shortExact N
-  obtain ⟨ρ, hρ⟩ := Rep.exists_leftInverse_of_rightInverse hD.exact (rightInverse_indBotCounit N)
+  obtain ⟨ρ, hρ, -⟩ := hD.exact.rep_exists_leftInverse_of_rightInverse (rightInverse_indBotCounit N)
   refine (tensorDimensionShiftDownIso N S.X₁ (n + 1) (n + 1 + 1) rfl).toLinearEquiv.injective ?_
   rw [Iso.toLinearEquiv_apply, Iso.toLinearEquiv_apply]
   have key := δ_comp_δ_tensor hS hr hD hρ n (cup S.X₃ N p q n h x y)

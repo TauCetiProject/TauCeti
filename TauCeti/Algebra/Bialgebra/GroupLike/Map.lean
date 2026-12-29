@@ -51,6 +51,15 @@ theorem mapGroupLike_injective {f : A →ₐc[R] B} (hf : Function.Injective f) 
     Function.Injective f.mapGroupLike := fun _ _ hxy ↦
   GroupLike.val_injective (hf (by simpa only [val_mapGroupLike] using congr(($hxy).val)))
 
+/-- A bialgebra map injective on group-like elements reflects their linear independence. -/
+theorem linearIndep_groupLikeVal_of_mapGroupLike_injective (f : A →ₐc[R] B)
+    (hf : Function.Injective f.mapGroupLike)
+    (hB : LinearIndependent R (GroupLike.val (R := R) (A := B))) :
+    LinearIndependent R (GroupLike.val (R := R) (A := A)) := by
+  apply LinearIndependent.of_comp (f : A →ₗ[R] B)
+  simpa only [Function.comp_def, val_mapGroupLike, BialgHom.coe_toLinearMap] using
+    hB.comp f.mapGroupLike hf
+
 /-- Mapping group-like elements respects identity bialgebra morphisms. -/
 @[simp]
 theorem mapGroupLike_id : (BialgHom.id R A).mapGroupLike = MonoidHom.id _ :=

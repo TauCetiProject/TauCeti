@@ -108,8 +108,7 @@ theorem exists_eventually_forall_hasDerivAt_fderiv_of_contDiffOn {X : ℝ → E 
     contDiff_timeDependentFlow_apply hS hY s t
   -- Rest points of the field are rest points of the cut-off field, hence fixed by its flow.
   have hfix (y : E) (hy : ∀ t ∈ T, X t y = 0) (t : ℝ) : timeDependentFlow Y hS 0 t y = y :=
-    (eq_timeDependentFlow Y hS (y := fun _ ↦ y)
-      (fun t ↦ by rw [hYrest y hy]; exact hasDerivAt_const t y) 0 t).symm
+    timeDependentFlow_eq_self_of_forall_eq_zero Y hS (fun t ↦ by rw [hYrest y hy]) 0 t
   have hψx₀ (t : ℝ) : timeDependentFlow Y hS 0 t x₀ = x₀ := hfix x₀ hX₀ t
   -- Orbits starting near `x₀` stay, up to time one, where the cut-off field is the given one.
   have hcont : Continuous fun p : ℝ × E ↦ (p.1, timeDependentFlow Y hS 0 p.1 p.2) :=

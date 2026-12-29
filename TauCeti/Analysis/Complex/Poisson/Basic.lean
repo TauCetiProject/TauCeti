@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Poisson
+import TauCeti.MeasureTheory.Integral.Circle.Average
 
 /-!
 # Similarity invariance and pointwise estimates for the complex Poisson kernel
@@ -41,6 +42,12 @@ theorem poissonKernel_inv_mul_sub {c a z q : ℂ} (hq : q ≠ 0) :
   simp only [poissonKernel_def, sub_zero, sub_sub_sub_cancel_right, ← mul_sub, norm_mul,
     norm_inv]
   field_simp
+
+/-- The Herglotz–Riesz kernel centered at zero is homogeneous of degree zero: multiplying the pole
+and the evaluation point by the same nonzero complex number does not change its value. -/
+theorem herglotzRieszKernel_mul_mul {q : ℂ} (hq : q ≠ 0) (w z : ℂ) :
+    herglotzRieszKernel 0 (q * w) (q * z) = herglotzRieszKernel 0 w z := by
+  simp only [herglotzRieszKernel_def, sub_zero, ← mul_add, ← mul_sub, mul_div_mul_left _ _ hq]
 
 /-- The Poisson kernel is nonnegative when its pole `w` is no farther from the center `c` than
 the evaluation point `z`; in particular for a pole in the closed disk and `z` on its boundary
@@ -104,9 +111,7 @@ theorem CircleIntegrable.re_circleAverage_herglotzRieszKernel_smul_nonneg
     (hnonneg : ∀ ζ ∈ sphere c |R|, 0 ≤ f ζ) (hw : w ∈ ball c |R|) :
     0 ≤ (circleAverage (fun ζ ↦ herglotzRieszKernel c w ζ • (f ζ : ℂ)) c R).re := by
   have hw_not : w ∉ sphere c |R| := Set.disjoint_right.mp sphere_disjoint_ball hw
-  have hf_c : CircleIntegrable (fun ζ ↦ (f ζ : ℂ)) c R := by
-    simp only [CircleIntegrable, intervalIntegrable_iff] at hf ⊢
-    exact Complex.ofRealCLM.integrable_comp hf
+  have hf_c : CircleIntegrable (fun ζ ↦ (f ζ : ℂ)) c R := hf.ofReal
   have hK : CircleIntegrable (fun ζ ↦ herglotzRieszKernel c w ζ • (f ζ : ℂ)) c R :=
     hf_c.continuousOn_smul (continuousOn_herglotzRieszKernel_sphere hw_not)
   rw [← Complex.reCLM_apply, ← Complex.reCLM.circleAverage_comp_comm hK]

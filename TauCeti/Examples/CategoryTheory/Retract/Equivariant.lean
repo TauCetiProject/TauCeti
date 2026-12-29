@@ -48,7 +48,7 @@ example : IsEmpty (EquivariantRetract (X := ModuleCat.of ℤ ℤ) (Y := ModuleCa
   refine ⟨fun h ↦ ?_⟩
   have hi : h.i.hom 1 = 2 * h.i.hom 1 := by
     simpa using congr($(h.i_w ()).hom 1)
-  have h0 : h.i.hom 1 = 0 := by lia
+  have h0 : h.i.hom 1 = 0 := by lia -filterFacts
   have hr := congr($(h.retract).hom 1)
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply, h0, map_zero, ModuleCat.hom_id,
     LinearMap.id_apply] at hr

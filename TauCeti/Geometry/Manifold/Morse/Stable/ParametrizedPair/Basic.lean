@@ -82,6 +82,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   for a family `Ψ` of left inverses of `Φ`.
 * `IsParametrizedMorseSmalePair.manifoldMorseIndex_le_add_one` and
   `IsParametrizedMorseSmalePair.parametrizedPairSlice_eq_empty`: the index rises by at most one.
+* `manifoldMorseIndex_le_add_one_of_map_sup_eq_top`: the same bound at a single transverse point
+  of the cut of `ℝ × W^u_{X₀}(a)` by the preimage of `W^s_{X₁}(b)` under any map
+  `F : ℝ × M → M'`, such as a homotopy.
 * `IsParametrizedMorseSmalePair.isDiscrete_parametrizedPairSlice`: rigid parametrized intersections
   are discrete.
 * `fst_mem_Ioo_of_manifoldMorseIndex_eq_add_one`: rigid points lie off transverse edges.
@@ -344,6 +347,33 @@ theorem finrank_quotient_span_mtangentConeAt_stableSet (hX₁ : IsAdaptedPseudoG
     (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hX₁.flow.stableSet b) y))
   omega
 
+/-- **The index rises by at most one across a transverse parametrized cut.** Let `F : ℝ × M → M'`
+and `z = (λ, y)` with `y ∈ W^u_{X₀}(a)` and `F z ∈ W^s_{X₁}(b)`, at which the derivative of `F`
+carries `ℝ × T_y W^u_{X₀}(a)` onto a subspace which, with the tangent space of `W^s_{X₁}(b)`, spans
+the tangent space of `M'`. Then the index of `b` for `f₁` is at most the index of `a` for `f₀` plus
+one: the quotient of `E'` by `T W^s_{X₁}(b)`, of dimension `ind b`, is the image of
+`ℝ × T W^u_{X₀}(a)`, of dimension `1 + ind a`. For `F` the map `(λ, y) ↦ Φ λ y` of a family of
+maps, this is `IsParametrizedMorseSmalePair.manifoldMorseIndex_le_add_one`. -/
+theorem manifoldMorseIndex_le_add_one_of_map_sup_eq_top (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
+    {hX₁ : IsAdaptedPseudoGradient f₁ X₁} {F : ℝ × M → M'} (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+    (hzu : z.2 ∈ hX₀.flow.unstableSet a) (hzs : F z ∈ hX₁.flow.stableSet b)
+    (htr : (((⊤ : Submodule ℝ ℝ).prod
+        (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) z.2))).map
+          (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') F z).toLinearMap : Submodule ℝ E') ⊔
+      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hX₁.flow.stableSet b) (F z)) = ⊤) :
+    manifoldMorseIndex 𝓘(ℝ, E') f₁ b ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1 := by
+  -- The derivative on `ℝ × T W^u(a)`, followed by the quotient by `T W^s(b)`, is onto.
+  have hsurj : Surjective
+      ((Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hX₁.flow.stableSet b) (F z))).mkQ ∘ₗ
+        ((mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') F z).toLinearMap : ℝ × E →ₗ[ℝ] E') ∘ₗ
+        ((⊤ : Submodule ℝ ℝ).prod
+          (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) z.2))).subtype) :=
+    Submodule.surjective_mkQ_comp_comp_subtype_of_map_sup_eq_top htr
+  have hle := LinearMap.finrank_le_finrank_of_surjective hsurj
+  rw [hX₁.finrank_quotient_span_mtangentConeAt_stableSet hzs,
+    hX₀.finrank_prod_span_mtangentConeAt_unstableSet hf₀ hzu] at hle
+  omega
+
 /-- **Rigid points lie off transverse edges.** Let `z = (λ, y)` be a point of the parametrized
 intersection from `a` to `b`, where `ind b = ind a + 1`. If at `λ = 0` and at `λ = 1` the
 derivative of `y ↦ Φ λ y` carries `T_y W^u_{X₀}(a)` onto a subspace which, with the tangent space
@@ -411,32 +441,14 @@ theorem neg (h : IsParametrizedMorseSmalePair hX₀ hX₁ Φ) (hf₀ : IsMorse �
   refine Submodule.map_top_prod_sup_eq_top_of_map_top_prod_sup_eq_top (fun μ v ↦ ?_) htr
   exact (hΨ z).mfderiv_uncurry_apply_mfderiv_uncurry_apply (hΦ _) hΨΦ (hΦΨ z.1 z.2) μ v
 
-/-- Transversality makes the derivative of `(λ, y) ↦ Φ λ y` on `ℝ × T W^u(a)`, followed by the
-quotient by `T W^s(b)`, onto. -/
-private theorem surjective_mkQ_comp_mfderiv_comp_subtype
-    (h : IsParametrizedMorseSmalePair hX₀ hX₁ Φ)
-    (hz : z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b) :
-    Surjective
-      ((Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hX₁.flow.stableSet b) (Φ z.1 z.2))).mkQ ∘ₗ
-        ((mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') (uncurry Φ) z).toLinearMap : ℝ × E →ₗ[ℝ] E') ∘ₗ
-        ((⊤ : Submodule ℝ ℝ).prod
-          (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) z.2))).subtype) :=
-  Submodule.surjective_mkQ_comp_comp_subtype_of_map_sup_eq_top
-    (h.map_sup_span_mtangentConeAt_eq_top hz)
-
 /-- **The index rises by at most one along a Morse–Smale family.** If the parametrized
 intersection from `a` to `b` is nonempty, then the index of `b` for `f₁` is at most the index of
 `a` for `f₀` plus one. -/
 theorem manifoldMorseIndex_le_add_one (h : IsParametrizedMorseSmalePair hX₀ hX₁ Φ)
     (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hz : z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b) :
-    manifoldMorseIndex 𝓘(ℝ, E') f₁ b ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1 := by
-  -- The quotient of `E'` by `T W^s(b)`, of dimension `ind b`, is the image of `ℝ × T W^u(a)`, of
-  -- dimension `1 + ind a`.
-  have hle := LinearMap.finrank_le_finrank_of_surjective
-    (surjective_mkQ_comp_mfderiv_comp_subtype h hz)
-  rw [hX₁.finrank_quotient_span_mtangentConeAt_stableSet hz.2.2,
-    hX₀.finrank_prod_span_mtangentConeAt_unstableSet hf₀ hz.2.1] at hle
-  omega
+    manifoldMorseIndex 𝓘(ℝ, E') f₁ b ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1 :=
+  hX₀.manifoldMorseIndex_le_add_one_of_map_sup_eq_top hf₀ (F := uncurry Φ) hz.2.1 hz.2.2
+    (h.map_sup_span_mtangentConeAt_eq_top hz)
 
 /-- **The parametrized intersection is empty when the index rises by more than one.** -/
 theorem parametrizedPairSlice_eq_empty (h : IsParametrizedMorseSmalePair hX₀ hX₁ Φ)

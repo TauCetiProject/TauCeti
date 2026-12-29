@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.Analysis.Normed.Operator.LinearIsometry
+import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import Mathlib.Order.Filter.AtTopBot.Archimedean
 import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.Normed.Lp.Basic
@@ -32,7 +34,9 @@ Consequently the **window sums** `j ↦ ∑_{j - L ≤ k < j + L} f k` of a sequ
 a sum of `2 L` shifts, lie in `ℓᵖ`, and for `1 ≤ p` their norm is at most `2 L ‖f‖`
 (`Memℓp.sum_Ico_sub_add`, `lp.norm_le_of_forall_eq_sum_Ico_sub_add`); together, for `f ∈ ℓᵖ`
 they give an element of `ℓᵖ` with these entries and norm bound
-(`lp.exists_eq_sum_Ico_sub_add_and_norm_le`). Over an additive group the sums
+(`lp.exists_eq_sum_Ico_sub_add_and_norm_le`); a sequence whose entries are bounded by `K` times the
+window sums of the norms of a sequence `v ∈ ℓᵖ` lies in `ℓᵖ`, with norm at most `K (2 L) ‖v‖`
+(`lp.exists_eq_and_norm_le_of_forall_norm_le_sum_Ico_sub_add`). Over an additive group the sums
 `j ↦ ∑_{i ∈ S} f (j + i)` of finitely many shifts satisfy the bound `#S ‖f‖`
 (`lp.exists_eq_sum_add_and_norm_le`), so over `ℤ` the window sums `j ↦ ∑_{-L ≤ i < L} f (j + i)`
 satisfy the same bound `2 L ‖f‖` (`lp.exists_eq_sum_Ico_add_and_norm_le`).
@@ -55,6 +59,9 @@ sequences in `ℓᵖ` of norm at most `(1 - r)⁻¹ ‖f‖` and `r (1 - r)⁻¹
 arising when each dyadic piece interacts with all pieces of higher or lower index with
 geometrically decaying weights.
 
+At exponent `∞`, precomposition by any map preserves boundedness and cannot increase the norm
+(`lp.compInfty`, `lp.norm_compInfty_le`).
+
 When `g : ι' → ι` is injective, precomposing a (possibly dependent) family on `ι` with `g`
 preserves `ℓᵖ` membership without increasing the norm (`Memℓp.comp_injective`,
 `lp.norm_le_of_forall_norm_eq_comp`, `lp.norm_le_of_forall_eq_comp`); for `1 ≤ p < ∞` the sum
@@ -62,7 +69,9 @@ of the `p`-th powers of the extended norms of the precomposed family is at most 
 even when that family is not given as an element of `ℓᵖ` (`lp.tsum_enorm_rpow_comp_le`).
 Extending a sequence by zero along any map also preserves `ℓᵖ` membership
 (`Memℓp.extend_zero`), with the converse for injective maps
-(`Function.Injective.memℓp_extend_zero_iff`). In particular, when
+(`Function.Injective.memℓp_extend_zero_iff`). For an injection, extension by zero preserves
+the norm (`lp.norm_extend_zero`) and gives the linear isometric embedding
+`LinearIsometry.lpExtendByZero` when `1 ≤ p`. In particular, when
 `e : ι' ≃ ι` is a bijection between index types (possibly in different universes), precomposing a
 family on `ι` with `e` preserves `ℓᵖ` membership (`Memℓp.comp_equiv`, `Equiv.memℓp_apply_iff`,
 `Equiv.memℓp_comp_iff`) and the `ℓᵖ` norm (`lp.norm_eq_of_forall_norm_eq_comp_equiv`,
@@ -72,7 +81,9 @@ isometric equivalence `LinearIsometryEquiv.lpCongrLeft` between `ℓᵖ(ι, G)` 
 Reading a sequence `b ∈ ℓᵖ(ℤ)` along `k ↦ -k` and weighting it by `2^{(e - s) (-k)}` gives a
 summable series over `k : ℕ` when `s < e`, or `s = e` and `p ≤ 1`
 (`Memℓp.summable_two_rpow_mul_neg`). This is the summability of the low-frequency
-Littlewood–Paley blocks below the critical regularity.
+Littlewood–Paley blocks below the critical regularity. The weighted sequence `2^{(e - s) j} bⱼ`
+tends to `0` as `j → -∞` when `s < e`, or `s = e` and `p < ∞`
+(`Memℓp.tendsto_two_rpow_mul_atBot`).
 -/
 
 public section
@@ -216,6 +227,29 @@ theorem lp.exists_eq_sum_Ico_sub_add_and_norm_le [Fact (1 ≤ p)] (f : lp (fun _
   have h (j : ℕ) : f' j = ∑ k ∈ Finset.Ico (j - L) (j + L), f k := by simp [f']
   exact ⟨f', h, lp.norm_le_of_forall_eq_sum_Ico_sub_add L h⟩
 
+/-- **Domination by window sums.** For `1 ≤ p` and `0 ≤ K`, if the entries of a sequence `f` satisfy
+`‖f j‖ ≤ K ∑_{j - L ≤ k < j + L} ‖v k‖` for some `v ∈ ℓᵖ`, then `f` is the sequence of entries of an
+element of `ℓᵖ` of norm at most `K (2 L) ‖v‖`. -/
+theorem lp.exists_eq_and_norm_le_of_forall_norm_le_sum_Ico_sub_add [Fact (1 ≤ p)]
+    {H : Type*} [NormedAddCommGroup H] {K : ℝ} (hK : 0 ≤ K) {L : ℕ}
+    (v : lp (fun _ : ℕ ↦ G) p) {f : ℕ → H}
+    (h : ∀ j, ‖f j‖ ≤ K * ∑ k ∈ Finset.Ico (j - L) (j + L), ‖v k‖) :
+    ∃ f' : lp (fun _ : ℕ ↦ H) p, (∀ j, f' j = f j) ∧ ‖f'‖ ≤ K * (2 * L) * ‖v‖ := by
+  -- The window sums of the norms of the entries of `v`, as an element of `ℓᵖ`.
+  obtain ⟨w, hw, hwn⟩ := lp.exists_eq_sum_Ico_sub_add_and_norm_le (lp.toNorm v) L
+  have hle (j : ℕ) : ‖f j‖ ≤ (K • w) j := by
+    rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, hw]
+    simpa only [lp.coe_toNorm] using h j
+  set f' : lp (fun _ : ℕ ↦ H) p := ⟨f, (lp.memℓp (K • w)).mono hle⟩
+  have hf' (j : ℕ) : f' j = f j := rfl
+  refine ⟨f', hf', ?_⟩
+  calc ‖f'‖ ≤ ‖K • w‖ :=
+        lp.norm_mono (zero_lt_one.trans_le Fact.out).ne' fun j ↦ by
+          rw [hf']; exact (hle j).trans (Real.le_norm_self _)
+    _ = K * ‖w‖ := by rw [norm_smul, Real.norm_of_nonneg hK]
+    _ ≤ K * (2 * L * ‖lp.toNorm v‖) := by gcongr
+    _ = K * (2 * L) * ‖v‖ := by rw [lp.norm_toNorm, mul_assoc K]
+
 /-- **Interactions dominated by a summable kernel in `ℓᵖ`.** Let `1 ≤ p`, `0 ≤ c`,
 `x ∈ ℓᵖ(ℕ, G)` with `G` complete, and `a : ℤ → ℝ` nonnegative and summable. If
 `‖w j k‖ ≤ c a(k - j) ‖x k‖` for all `j, k`, then for every `j` the series `∑ₖ w j k` converges,
@@ -254,15 +288,15 @@ theorem lp.exists_hasSum_and_norm_le_of_summable [Fact (1 ≤ p)] [CompleteSpace
   have hT (d : ℤ) : ‖T d‖ ≤ c * ‖x‖ * a d := by
     -- Compare with the real sequence of the norms of `z d`.
     have had := ha0 d
-    set n := lp.normSeq (z d)
+    set n := lp.toNorm (z d)
     calc ‖T d‖ ≤ ‖(c * a d) • n‖ := lp.norm_mono hp fun j ↦ by
-          rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, lp.normSeq_apply,
+          rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, lp.coe_toNorm,
             Real.norm_of_nonneg (by positivity)]
           exact ht d j
       _ ≤ c * a d * ‖x‖ := by
           rw [lp.norm_const_smul hp, Real.norm_of_nonneg (by positivity)]
           gcongr
-          exact (lp.norm_normSeq _).le.trans (hz d)
+          exact lp.norm_toNorm.le.trans (hz d)
       _ = _ := by ring
   have hTs : Summable T := Summable.of_norm_bounded (ha.mul_left (c * ‖x‖)) hT
   refine ⟨∑' d, T d, fun j ↦ ?_, ?_⟩
@@ -302,7 +336,7 @@ theorem lp.exists_forall_hasSum_pow_smul_add_and_norm_le [Fact (1 ≤ p)] [Norme
   have hsum : Summable fun d ↦ r ^ d • T d := Summable.of_norm_bounded hgeom hbound
   refine ⟨∑' d, r ^ d • T d, fun j ↦ ?_, ?_⟩
   · have h := Pi.hasSum.1 (hsum.hasSum.map
-      (FunLike.coeAddMonoidHom (lp (fun _ : ℕ ↦ G) p) ℕ (fun _ ↦ G))
+      (FunLike.coeAddMonoidHom (lp (fun _ : ℕ ↦ G) p))
       lp.uniformContinuous_coe.continuous) j
     simpa [FunLike.coeAddMonoidHom_apply, FunLike.coe_smul, hT] using h
   · calc ‖∑' d, r ^ d • T d‖ ≤ ∑' d, ‖f‖ * r ^ d := tsum_of_norm_bounded hgeom.hasSum hbound
@@ -417,7 +451,7 @@ theorem lp.norm_le_of_forall_norm_eq_comp {α : Type*} {β : Type*}
     [∀ j, NormedAddCommGroup (E j)] [∀ i, NormedAddCommGroup (E' i)] {q : ℝ≥0∞}
     {f : lp E q} {g : lp E' q} {e : α → β} (he : Function.Injective e)
     (h : ∀ i, ‖g i‖ = ‖f (e i)‖) : ‖g‖ ≤ ‖f‖ := by
-  rw [← lp.norm_normSeq g, ← lp.norm_normSeq f]
+  rw [← lp.norm_toNorm (x := g), ← lp.norm_toNorm (x := f)]
   exact lp.norm_le_of_forall_eq_indicator_comp (s := Set.univ) he.injOn fun i ↦ by
     simpa using h i
 
@@ -427,6 +461,96 @@ theorem lp.norm_le_of_forall_eq_comp {α : Type*} {β : Type*} {H : Type*}
     {g : lp (fun _ : α ↦ H) q} {e : α → β} (he : Function.Injective e) (h : ∀ i, g i = f (e i)) :
     ‖g‖ ≤ ‖f‖ :=
   lp.norm_le_of_forall_norm_eq_comp he fun i ↦ congrArg norm (h i)
+
+namespace lp
+
+section CompInfty
+
+variable {F : ι → Type*} [∀ i, NormedAddCommGroup (F i)]
+
+/-- Pull back a bounded family along an arbitrary map of index types. -/
+def compInfty (v : lp F ∞) (f : ι' → ι) : lp (fun i ↦ F (f i)) ∞ :=
+  ⟨fun i ↦ v (f i), memℓp_infty_iff.2 ⟨‖v‖, by
+    rintro _ ⟨i, rfl⟩
+    exact norm_apply_le_norm ENNReal.top_ne_zero v (f i)⟩⟩
+
+/-- The underlying function of a pulled-back bounded family. -/
+@[simp]
+theorem coeFn_compInfty (v : lp F ∞) (f : ι' → ι) :
+    ⇑(v.compInfty f) = fun i ↦ v (f i) :=
+  (rfl)
+
+/-- Evaluate a pulled-back bounded family. -/
+@[simp]
+theorem compInfty_apply (v : lp F ∞) (f : ι' → ι) (i : ι') :
+    v.compInfty f i = v (f i) :=
+  (rfl)
+
+/-- Precomposition cannot increase the supremum norm. -/
+theorem norm_compInfty_le (v : lp F ∞) (f : ι' → ι) :
+    ‖v.compInfty f‖ ≤ ‖v‖ :=
+  norm_le_of_forall_le (norm_nonneg v) fun i ↦
+    norm_apply_le_norm ENNReal.top_ne_zero v (f i)
+
+end CompInfty
+
+variable {α β E : Type*} [NormedAddCommGroup E] {p : ℝ≥0∞}
+
+/-- Extension by zero along an injection preserves the ℓᵖ norm, at every exponent. -/
+theorem norm_extend_zero (x : lp (fun _ : α ↦ E) p) (e : α ↪ β) :
+    ‖(⟨Function.extend e x 0, (lp.memℓp x).extend_zero⟩ : lp (fun _ : β ↦ E) p)‖ = ‖x‖ := by
+  classical
+  set y : lp (fun _ : β ↦ E) p := ⟨Function.extend e x 0, (lp.memℓp x).extend_zero⟩
+  apply le_antisymm ?_ (lp.norm_le_of_forall_eq_comp e.injective fun i ↦ by
+    exact (e.injective.extend_apply _ _ i).symm)
+  rcases isEmpty_or_nonempty α with hα | hα
+  · have hy : y = 0 := by
+      ext j
+      exact Function.extend_apply' _ _ _ (by simp)
+    simp [hy, Subsingleton.elim x 0]
+  · apply lp.norm_le_of_forall_eq_indicator_comp
+      (s := Set.range e) (g := Function.invFun e)
+      (fun j hj k hk heq ↦ by
+        rw [← Function.invFun_eq (Set.mem_range.1 hj),
+          ← Function.invFun_eq (Set.mem_range.1 hk), heq])
+    intro j
+    by_cases hj : j ∈ Set.range e
+    · simp [y, hj, Function.extend_apply_of_mem_range e x 0 hj]
+    · simp [y, hj, Function.extend_apply' _ _ _ hj]
+
+end lp
+
+namespace LinearIsometry
+
+variable (p : ℝ≥0∞) [Fact (1 ≤ p)] (𝕜 : Type*) [NormedField 𝕜]
+  (E : Type*) [NormedAddCommGroup E] [NormedSpace 𝕜 E] {α β : Type*}
+
+/-- Extension by zero along an injection as a linear isometric embedding of ℓᵖ spaces. -/
+noncomputable def lpExtendByZero (e : α ↪ β) :
+    lp (fun _ : α ↦ E) p →ₗᵢ[𝕜] lp (fun _ : β ↦ E) p where
+  toLinearMap :=
+    { toFun x := ⟨Function.extend e x 0, (lp.memℓp x).extend_zero⟩
+      map_add' x y := lp.ext ((Function.ExtendByZero.linearMap 𝕜 E e).map_add x y)
+      map_smul' c x := lp.ext ((Function.ExtendByZero.linearMap 𝕜 E e).map_smul c x) }
+  norm_map' x := lp.norm_extend_zero x e
+
+/-- The coordinate function of extension by zero is `Function.extend` with zero fallback. -/
+@[simp] theorem coe_lpExtendByZero (e : α ↪ β) (x : lp (fun _ : α ↦ E) p) :
+    ⇑(lpExtendByZero p 𝕜 E e x) = Function.extend e x 0 := (rfl)
+
+/-- Extension by zero retains the original coordinates. -/
+@[simp] theorem lpExtendByZero_apply (e : α ↪ β) (x : lp (fun _ : α ↦ E) p) (i : α) :
+    lpExtendByZero p 𝕜 E e x (e i) = x i := by
+  exact congrFun (coe_lpExtendByZero p 𝕜 E e x) (e i) |>.trans
+    (e.injective.extend_apply _ _ i)
+
+/-- Every coordinate outside the range of the injection vanishes. -/
+@[simp] theorem lpExtendByZero_apply_eq_zero (e : α ↪ β) (x : lp (fun _ : α ↦ E) p)
+    {j : β} (hj : j ∉ Set.range e) : lpExtendByZero p 𝕜 E e x j = 0 := by
+  exact congrFun (coe_lpExtendByZero p 𝕜 E e x) j |>.trans
+    (Function.extend_apply' _ _ _ hj)
+
+end LinearIsometry
 
 /-- Reading a sequence in `ℓᵖ` along an injective map, for `1 ≤ p < ∞`, gives a family whose sum
 of `p`-th powers of extended norms is at most the `p`-th power of the extended `ℓᵖ` norm. The
@@ -606,6 +730,17 @@ theorem lpCongrLeft_trans_apply (e₁ : α ≃ β) (e₂ : β ≃ γ) (v : lp (f
     lpCongrLeft q 𝕜 H e₂ (lpCongrLeft q 𝕜 H e₁ v) = lpCongrLeft q 𝕜 H (e₁.trans e₂) v := by
   rw [← LinearIsometryEquiv.trans_apply, lpCongrLeft_trans]
 
+/-- Reindexing by a product of permutations composes the two isometries. -/
+theorem lpCongrLeft_mul (e f : Equiv.Perm α) :
+    lpCongrLeft q 𝕜 H (e * f) = lpCongrLeft q 𝕜 H e * lpCongrLeft q 𝕜 H f := by
+  rw [Equiv.Perm.mul_def, LinearIsometryEquiv.mul_def, lpCongrLeft_trans]
+
+/-- Reindexing by an integer power gives the same power of the isometry. -/
+theorem lpCongrLeft_zpow (e : Equiv.Perm α) (k : ℤ) :
+    lpCongrLeft q 𝕜 H (e ^ k) = lpCongrLeft q 𝕜 H e ^ k :=
+  map_zpow (MonoidHom.mk' (fun f : Equiv.Perm α ↦ lpCongrLeft q 𝕜 H f)
+    lpCongrLeft_mul) e k
+
 /-- `LinearIsometryEquiv.lpCongrLeft` transports single-coordinate vectors along `e`. -/
 @[simp high]
 theorem lpCongrLeft_single [DecidableEq α] [DecidableEq β] (e : α ≃ β) (i : α) (v : H) :
@@ -630,6 +765,22 @@ theorem coe_lpCongrLeft (e : α ≃ β) :
 end LinearIsometryEquiv
 
 end Equiv
+
+open Filter Topology in
+/-- **Weighted decay towards `-∞`.** Let `bⱼ`, `j ∈ ℤ`, be a real sequence in `ℓᵖ`. If `s < e`, or
+`s = e` and `p < ∞`, then `2^{(e - s) j} bⱼ → 0` as `j → -∞`: the weights tend to `0` when `s < e`,
+and otherwise `b` itself does. -/
+theorem Memℓp.tendsto_two_rpow_mul_atBot {b : ℤ → ℝ} (hb : Memℓp b p) {s e : ℝ}
+    (hs : s < e ∨ (s = e ∧ p ≠ ∞)) :
+    Tendsto (fun j : ℤ ↦ (2 : ℝ) ^ ((e - s) * j) * b j) atBot (𝓝 0) := by
+  rcases hs with hs | ⟨rfl, hp⟩
+  · -- The weights tend to `0` and the sequence is bounded.
+    obtain ⟨M, hM⟩ := memℓp_infty_iff.1 (hb.of_exponent_ge le_top)
+    refine Tendsto.zero_mul_isBoundedUnder_le ?_ (isBoundedUnder_of ⟨M, fun j ↦ hM ⟨j, rfl⟩⟩)
+    exact (tendsto_rpow_atBot_of_base_gt_one 2 one_lt_two).comp
+      (Tendsto.const_mul_atBot (sub_pos.2 hs) (tendsto_intCast_atBot_iff.2 tendsto_id))
+  · simpa using tendsto_zero_iff_norm_tendsto_zero.2
+      ((hb.tendsto_norm_cofinite_zero hp).mono_left (Int.cofinite_eq ▸ le_sup_left))
 
 /-- **Weighted summability over the nonpositive integers.** Let `bⱼ`, `j ∈ ℤ`, be a real
 sequence in `ℓᵖ`. If `s < e`, or `s = e` and `p ≤ 1`, then `2^{(e - s) j} bⱼ` is summable over the

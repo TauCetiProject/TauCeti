@@ -111,11 +111,7 @@ theorem finrank_permutationModuleFDRep [Nontrivial R] {n : ℕ} (μ : n.Partitio
       n.factorial / (μ.parts.map Nat.factorial).prod :=
   finrank_permutationModule μ
 
-end CommRing
-
-variable {R : Type*} [Field R]
-
-/-- The character of `M^μ` at `σ` is the number of `μ`-tabloids fixed by `σ`. -/
+/-- The character of `M^μ` at `σ` is the number of `μ`-tabloids fixed by `σ`, cast into `R`. -/
 theorem char_permutationModule {n : ℕ} (μ : n.Partition)
     (σ : Equiv.Perm (Fin n)) :
     (permutationModule (R := R) μ).ρ.character σ =
@@ -123,6 +119,10 @@ theorem char_permutationModule {n : ℕ} (μ : n.Partition)
         {q : Equiv.Perm (Fin n) ⧸ youngSubgroup μ // σ • q = q} : R) := by
   let : Finite (Equiv.Perm (Fin n) ⧸ youngSubgroup μ) := inferInstance
   exact char_ofMulAction R _ σ
+
+end CommRing
+
+variable {R : Type*} [Field R]
 
 /-- The character of the bundled Young permutation module counts fixed tabloids. -/
 @[simp]

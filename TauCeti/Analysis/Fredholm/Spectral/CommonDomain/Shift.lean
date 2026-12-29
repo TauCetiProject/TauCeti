@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fredholm.Spectral.CommonDomain.RegularCrossings
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
+import TauCeti.Analysis.Fredholm.Spectral.CommonDomain.Homotopy
 import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.Spectrum
 import TauCeti.LinearAlgebra.QuadraticForm.Radical
 import TauCeti.LinearAlgebra.QuadraticForm.Signature
@@ -44,6 +45,11 @@ cylinder moves when the end is given an exponential weight: conjugating the traj
   number of eigenvalues in `(λ b, λ a)` minus the number in `(λ a, λ b)`
   (`TauCeti.domainSpectralFlow_sub_smul_comp_eq_finsum_sub_finsum`): it only depends on the
   endpoints `λ a` and `λ b`.
+* **Shifts along a path.** For a path `A` with `A μ - c ι` invertible for every `μ ∈ [p, q]` and
+  some `c ≥ 0`, the spectral flow around the rectangle `(ε, μ) ↦ A μ - ε ι`, `ε ∈ [0, c]`, vanishes
+  and its side at `ε = c` has none. So the spectral flow of `A` from `p` to `q` is the spectral
+  flow of the shifts of `A p` from `0` to `c` minus that of the shifts of `A q`
+  (`TauCeti.domainSpectralFlow_eq_sub_of_forall_isInvertible_sub_smul`).
 
 ## Main results
 
@@ -53,6 +59,9 @@ cylinder moves when the end is given an exponential weight: conjugating the traj
   the number of eigenvalues crossed.
 * `TauCeti.domainSpectralFlow_sub_smul_comp_eq_finsum_sub_finsum`: the spectral flow of a path of
   shifts `s ↦ B - λ(s) ι` is the signed number of eigenvalues crossed by `λ`.
+* `TauCeti.domainSpectralFlow_eq_sub_of_forall_isInvertible_sub_smul`: over an interval along
+  which one shift `A μ - c ι` stays invertible, the spectral flow of `A` is a difference of
+  spectral flows of shifts at the ends.
 
 ## References
 
@@ -185,5 +194,31 @@ theorem domainSpectralFlow_sub_smul_comp_eq_finsum_sub_finsum (hι : IsCompactOp
   · rw [domainSpectralFlow_comp_of_mapsTo_of_ge hι hab hlam hmaps h hA hsymm h₀,
       domainSpectralFlow_sub_smul_eq_neg_finsum hι hSymm h hb ha, Ioo_eq_empty_of_le h,
       finsum_mem_empty, sub_zero, neg_neg]
+
+/-- **The spectral flow over an interval of invertible shifts.** Let `ι` be compact and `A` a path
+of operators continuous on `[p, q]`, each symmetric through `ι`. If `A μ - c ι` is invertible for
+every `μ ∈ [p, q]`, with `c ≥ 0`, the spectral flow of `A` from `p` to `q` is the spectral flow of
+the shifts `ε ↦ A p - ε ι` from `0` to `c` minus that of `ε ↦ A q - ε ι`: the spectral flow around
+the rectangle `(ε, μ) ↦ A μ - ε ι` vanishes, and its side at `ε = c` has none. -/
+theorem domainSpectralFlow_eq_sub_of_forall_isInvertible_sub_smul (hι : IsCompactOperator ι)
+    {A : ℝ → D →L[ℝ] H} {p q c : ℝ} (hpq : p ≤ q) (hc : 0 ≤ c) (hA : ContinuousOn A (Icc p q))
+    (hSymm : ∀ μ ∈ Icc p q, ∀ x y, ⟪A μ x, ι y⟫_ℝ = ⟪ι x, A μ y⟫_ℝ)
+    (hinv : ∀ μ ∈ Icc p q, (A μ - c • ι).IsInvertible) :
+    domainSpectralFlow ι A p q =
+      domainSpectralFlow ι (fun ε ↦ A p - ε • ι) 0 c -
+        domainSpectralFlow ι (fun ε ↦ A q - ε • ι) 0 c := by
+  have hrect := domainSpectralFlow_add_domainSpectralFlow_eq_add hι
+    (G := fun ε μ ↦ A μ - ε • ι) hpq hc
+    ((hA.comp continuousOn_snd fun _ (hz : _ ∈ Icc 0 c ×ˢ Icc p q) ↦ hz.2).sub
+      (continuousOn_fst.smul continuousOn_const))
+    (fun ε _ μ hμ ↦ inner_sub_smul_apply_comm (hSymm μ hμ) ε)
+    (fun ε _ μ hμ ↦ exists_isInvertible_smul_sub_sub_smul (hinv μ hμ) ε)
+  have h0 : domainSpectralFlow ι (fun μ ↦ A μ - (0 : ℝ) • ι) p q = domainSpectralFlow ι A p q :=
+    domainSpectralFlow_congr fun μ _ ↦ by simp
+  beta_reduce at hrect
+  rw [h0, domainSpectralFlow_eq_zero_of_forall_isInvertible (A := fun μ ↦ A μ - c • ι) hι hpq
+    (hA.sub continuousOn_const)
+    (fun μ hμ ↦ inner_sub_smul_apply_comm (hSymm μ hμ) c) hinv, add_zero] at hrect
+  omega
 
 end TauCeti

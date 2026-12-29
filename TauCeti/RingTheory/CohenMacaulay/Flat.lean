@@ -14,10 +14,11 @@ import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import Mathlib.RingTheory.PolynomialAlgebra
 import Mathlib.RingTheory.RegularLocalRing.Polynomial
-import Mathlib.RingTheory.TensorProduct.MvPolynomial
 import TauCeti.RingTheory.Depth.Flat
 import TauCeti.RingTheory.Flat.Noetherian
+import TauCeti.RingTheory.KrullDimension.FiniteType
 import TauCeti.RingTheory.KrullDimension.Module
+import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Basic
 import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
 
 /-!
@@ -48,9 +49,14 @@ over themselves (Stacks, Definition 10.103.12 (0AAH)).
   ring of the fibre `κ(p) ⊗[R] S` at the point corresponding to `q` is.
 * `TauCeti.Ring.IsCohenMacaulay.of_flat`: a flat Noetherian algebra over a Cohen–Macaulay ring
   whose fibres `κ(p) ⊗[R] S` are Cohen–Macaulay rings is a Cohen–Macaulay ring.
+* `TauCeti.Ring.IsCohenMacaulay.of_finite_of_flat`: in particular a finite flat algebra over a
+  Cohen–Macaulay ring is Cohen–Macaulay, as its fibres are Artinian.
 * `Polynomial.isCohenMacaulay_localization_atPrime` and
   `MvPolynomial.isCohenMacaulay_localization_atPrime`: polynomial rings in finitely many variables
   over a Noetherian Cohen–Macaulay ring are Cohen–Macaulay (Stacks, Lemma 10.103.13 (0AAI)).
+* `MvPolynomial.isCohenMacaulay_localization_quotient_map`: at a closed point of a fibre of a
+  polynomial ring over an arbitrary ring, the closed fibre of the local ring is Cohen–Macaulay, and
+  its dimension is the number of variables.
 
 ## References
 
@@ -145,10 +151,7 @@ theorem isCohenMacaulay_localization_atPrime_of_flat (p : Ideal R) [p.IsPrime] (
       IsCohenMacaulay (Localization.AtPrime Q) (Localization.AtPrime Q)) :
     IsCohenMacaulay (Localization.AtPrime q) (Localization.AtPrime q) := by
   -- `q` corresponds to a prime `Q` of the fibre over `p`.
-  obtain ⟨Q, _, rfl⟩ : ∃ Q : Ideal (p.Fiber S), Q.IsPrime ∧
-      Q.comap (includeRight : S →ₐ[R] p.Fiber S) = q :=
-    ⟨_, ((PrimeSpectrum.primesOverOrderIsoFiber R S p) ⟨q, ‹_›, ‹_›⟩).isPrime,
-      congrArg Subtype.val ((PrimeSpectrum.primesOverOrderIsoFiber R S p).symm_apply_apply _)⟩
+  obtain ⟨Q, _, rfl⟩ := p.exists_isPrime_comap_includeRight_eq q
   set r := Q.comap ((includeRight : S →ₐ[R] p.Fiber S) : S →+* p.Fiber S)
   let := Localization.AtPrime.algebraOfLiesOver p r
   have : IsLocalHom (algebraMap (Localization.AtPrime p) (Localization.AtPrime r)) :=
@@ -193,7 +196,50 @@ theorem IsCohenMacaulay.of_flat [IsCohenMacaulay R] [IsNoetherianRing S] [Module
       (IsCohenMacaulay.isCohenMacaulay_localization _) fun Q _ _ ↦
         (h (q.under R)).isCohenMacaulay_localization Q
 
+/-- **Finite flat algebras over Cohen–Macaulay rings.** A finite flat algebra `S` over a
+Cohen–Macaulay ring `R` is Cohen–Macaulay: each fibre `κ(p) ⊗[R] S` is a finite algebra over a
+field, hence Artinian, and Artinian rings are Cohen–Macaulay. -/
+theorem IsCohenMacaulay.of_finite_of_flat [IsCohenMacaulay R] [Module.Finite R S]
+    [Module.Flat R S] : IsCohenMacaulay S :=
+  have : IsNoetherianRing S := Algebra.FiniteType.isNoetherianRing R S
+  IsCohenMacaulay.of_flat (R := R) fun p _ ↦
+    have : IsArtinianRing (p.Fiber S) := IsArtinianRing.of_finite p.ResidueField _
+    IsCohenMacaulay.of_krullDimLE_zero
+
 end TauCeti.Ring
+
+/-- **Closed points of the fibres of a polynomial ring.** Let `Q` be a prime of `R[xᵢ]` over `p`
+that is a closed point `Q'` of its fibre `κ(p)[xᵢ]`. Then the closed fibre `R[xᵢ]_Q ⧸ p R[xᵢ]_Q` is
+a Cohen–Macaulay local ring, and its dimension is the number of variables. -/
+theorem MvPolynomial.isCohenMacaulay_localization_quotient_map {R ι : Type*} [CommRing R]
+    [Finite ι] (p : Ideal R) [p.IsPrime] (Q' : Ideal (p.Fiber (MvPolynomial ι R))) [Q'.IsMaximal]
+    (Q : Ideal (MvPolynomial ι R)) [Q.IsPrime]
+    (hQ : Q'.comap (Algebra.TensorProduct.includeRight :
+      MvPolynomial ι R →ₐ[R] p.Fiber (MvPolynomial ι R)) = Q) :
+    ∃ _ : IsLocalRing (Localization.AtPrime Q ⧸ p.map (algebraMap R (Localization.AtPrime Q))),
+      Module.IsCohenMacaulay
+        (Localization.AtPrime Q ⧸ p.map (algebraMap R (Localization.AtPrime Q)))
+        (Localization.AtPrime Q ⧸ p.map (algebraMap R (Localization.AtPrime Q))) ∧
+      ringKrullDim (Localization.AtPrime Q ⧸ p.map (algebraMap R (Localization.AtPrime Q))) =
+        Nat.card ι := by
+  subst hQ
+  -- The fibre is a polynomial ring over the residue field.
+  let e := (MvPolynomial.algebraTensorAlgEquiv (σ := ι) R p.ResidueField).toRingEquiv
+  have : TauCeti.Ring.IsCohenMacaulay (p.Fiber (MvPolynomial ι R)) :=
+    have : IsRegularRing (MvPolynomial ι p.ResidueField) := inferInstance
+    e.isCohenMacaulay_iff.2 .of_isRegularRing
+  have hdim : ringKrullDim (Localization.AtPrime Q') = Nat.card ι := by
+    refine (IsLocalization.AtPrime.ringKrullDim_eq_height Q' (Localization.AtPrime Q')).trans ?_
+    rw [← e.symm.height_comap Q']
+    have := Ideal.comap_isMaximal_of_equiv e.symm (p := Q')
+    exact congrArg _ (MvPolynomial.height_eq_natCard_of_isMaximal _)
+  let := Localization.AtPrime.algebraOfLiesOver p (Q'.comap ((Algebra.TensorProduct.includeRight :
+    MvPolynomial ι R →ₐ[R] p.Fiber (MvPolynomial ι R)) : MvPolynomial ι R →+* _))
+  let e' := (Ideal.Fiber.localizationAlgEquivQuotient p Q').toRingEquiv
+  have h := e'.isLocalRing
+  exact ⟨h, e'.isCohenMacaulay_self_iff.mp
+    (TauCeti.Ring.IsCohenMacaulay.isCohenMacaulay_localization Q'),
+    e'.ringKrullDim.symm.trans hdim⟩
 
 open Module
 

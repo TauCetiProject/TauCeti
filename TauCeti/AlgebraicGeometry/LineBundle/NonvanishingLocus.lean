@@ -12,10 +12,12 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Power
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.ResidueField
 public import TauCeti.AlgebraicGeometry.Modules.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Sections
+public import TauCeti.AlgebraicGeometry.Scheme.Opens
 public import TauCeti.RingTheory.LocalRing.Module
 import TauCeti.Algebra.Module.Equiv.SpanSingleton
-import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
 import Mathlib.Order.Preorder.Finite
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.LocalBasis
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
 
 /-!
 # The nonvanishing locus of a section of an invertible sheaf
@@ -39,8 +41,7 @@ of the restriction of `s`. In other words, `s` trivializes `M` over `X_s`.
 On an affine open `U`, the nonvanishing locus of every section over `U` is affine: over a cover of
 `U` by basic opens trivializing `M` it is a basic open of each member. Moreover the sections over
 `U` generate every stalk, since the sections over a basic open `D(f) ⊆ U` are the localization at
-`f` of the sections over `U`. These are the two facts making every invertible sheaf on an affine
-scheme ample.
+`f` of the sections over `U`. These two facts make every invertible sheaf on an affine scheme ample.
 
 Pullback of sections commutes with nonvanishing loci for every scheme morphism, and the
 nonvanishing locus of a tensor product of sections is the intersection of their loci. Positive
@@ -49,6 +50,17 @@ class. These operations transport affine nonvanishing neighbourhoods in the stud
 
 The pullback, fibre and tensor arguments are adapted from `roed-math/TauCeti-w2-fresh`, branch
 `lookahead/StableReduction/relative-ampleness`, commit `efa6fc8f3735`.
+
+For a section of a line bundle on `X`, the image of its nonvanishing locus under
+`f : X ⟶ Y` detects exactly which fibers contain a point where the section generates.
+This description commutes with arbitrary base change. On reduced fibers it detects
+nonzero restriction, while on nonreduced fibers a nonzero section can vanish at every point.
+
+When `X` is integral and `f` is open over an open set `V` meeting its image, every nonzero section
+restricts nontrivially after any base change meeting a suitable nonempty open in `V`
+(`Scheme.Hom.exists_open_pullbackSections_ne_zero`). In particular this applies to tensor powers of
+a twisted canonical line before identifying their restrictions by adjunction, as in the fiber
+argument of OpenAI, *The reverse logarithmic Kodaira inequality and additivity*, §2.2, paragraph 1.
 
 For a line bundle `L` whose class in the Picard group is trivial, `L` is only isomorphic to `𝒪_X`,
 not equal to it, but the nonvanishing loci of its sections over `U` are still exactly the basic
@@ -71,8 +83,7 @@ a global section of `L` therefore vanishes either everywhere or nowhere.
 * `AlgebraicGeometry.Scheme.Modules.nonvanishingLocus_eq_bot_iff`: on a reduced scheme, `X_s` is
   empty only for `s = 0`;
 * `AlgebraicGeometry.Scheme.Modules.nonvanishingLocus_eq_bot_of_mem_smul_top`: on a scheme over
-  `S`, `X_s` is empty for a section `s ∈ J • Γ(M, U)` with `J` an ideal of nilpotent elements of
-  `S`;
+  `S`, `X_s` is empty for a section `s ∈ J • Γ(M, U)` with `J` a nil ideal of `S`;
 * `AlgebraicGeometry.Scheme.Modules.le_nonvanishingLocus_iff`: `s` is a basis of `M` exactly over
   open subsets of `X_s`;
 * `AlgebraicGeometry.Scheme.Modules.nonvanishingLocus_hom_app`: the nonvanishing locus is
@@ -88,12 +99,19 @@ a global section of `L` therefore vanishes either everywhere or nowhere.
 * `AlgebraicGeometry.IsAffineOpen.nonvanishingLocus`: on an affine open, `X_s` is affine;
   `AlgebraicGeometry.IsAffineOpen.inf_nonvanishingLocus`: if `V` is affine and `V ≤ W`,
   then `V ∩ X_t` is affine for a section `t` over `W`;
+* `AlgebraicGeometry.Scheme.Modules.exists_eq_mul_of_isAffineOpen_nonvanishingLocus`: if `X_s` is
+  affine, every function on `X_s ∩ X_t` is a product of functions on `X_s` and on `X_t`;
+* `AlgebraicGeometry.Scheme.Modules.isSeparated_of_forall_isAffineOpen_nonvanishingLocus`: a scheme
+  covered by affine nonvanishing loci of global sections of `M` is separated;
 * `AlgebraicGeometry.Scheme.Modules.isAffineHom_nonvanishingLocus_ι`: the inclusion of the
   nonvanishing locus of a global section is affine;
 * `AlgebraicGeometry.Scheme.Modules.isCompact_nonvanishingLocus`: the nonvanishing locus of a
   section over a quasi-compact open is quasi-compact;
 * `AlgebraicGeometry.Scheme.Modules.exists_mem_nonvanishingLocus_of_isAffineOpen`: every point of
   an affine open `U` lies in `X_s` for some section `s` over `U`;
+* `AlgebraicGeometry.Scheme.Modules.exists_basicOpen_inf_nonvanishingLocus_eq`: on a
+  quasi-compact quasi-separated open `U`, for every section `t` over `X_g ⊆ U` some section `s`
+  over `U` satisfies `X_g ∩ X_s = X_t`;
 * `AlgebraicGeometry.Scheme.Modules.exists_finset_iSup_nonvanishingLocus_eq_top`: on a
   quasi-compact scheme, finitely many nonvanishing loci from a pointwise cover already cover it;
 * `AlgebraicGeometry.Scheme.Modules.mem_nonvanishingLocus_sub`: subtracting a section vanishing
@@ -103,6 +121,12 @@ a global section of `L` therefore vanishes either everywhere or nowhere.
   of a pulled-back or restricted section is the preimage;
 * `AlgebraicGeometry.Scheme.Hom.pullbackSections_ne_zero_of_nonvanishingLocus_eq_top`: a nowhere
   vanishing section pulls back to a nonzero section on a nonempty scheme;
+* `CategoryTheory.IsPullback.nonvanishingLocus_pullbackSections_ne_bot_iff`,
+  `CategoryTheory.IsPullback.pullbackSections_ne_zero` and
+  `CategoryTheory.IsPullback.pullbackSections_ne_zero_iff`: criteria for generation somewhere
+  and nonzero restriction after base change.
+* `AlgebraicGeometry.Scheme.Hom.exists_open_pullbackSections_ne_zero`: generic nonvanishing
+  over an open set on which the morphism is open.
 * `AlgebraicGeometry.Scheme.Hom.pullbackSections_injective_of_isDominant`: on a reduced scheme,
   pullback of sections along a dominant morphism is injective;
 * `AlgebraicGeometry.Scheme.Hom.pullbackSections_injective_of_isSchemeTheoreticallyDominant`:
@@ -132,10 +156,8 @@ a global section of `L` therefore vanishes either everywhere or nowhere.
 
 ## References
 
-* The Stacks Project, Tag 01CT (the open `X_s` attached to a section of an invertible sheaf) and
-  Tag 01PS (ample invertible sheaves).
-* The Stacks Project, *Properties of Schemes*, the section on ample invertible sheaves (around
-  Tag 01PS), for the affineness of `X_s` on an affine scheme.
+* The Stacks Project, Tag 01PS (ampleness), [Tag 01CY](https://stacks.math.columbia.edu/tag/01CY)
+  (`X_s` is open) and [Tag 01PV](https://stacks.math.columbia.edu/tag/01PV) (affine if `U` is).
 * R. Hartshorne, *Algebraic Geometry*, Chapter II, Section 7.
 -/
 
@@ -336,20 +358,9 @@ theorem surjective_smul_of_le_nonvanishingLocus {U : X.Opens} {s : Γ(M, U)}
     have hs := (mem_nonvanishingLocus_iff_of_mem x.property).mp (h x.property)
     obtain ⟨a, ha⟩ := (Submodule.span_singleton_eq_top_iff _ _).mp hs
         (M.presheaf.germ U x x.property m)
-    obtain ⟨W, hxW, r, rfl⟩ := X.presheaf.exists_germ_eq a
-    let p : W ⊓ U ⟶ W := homOfLE inf_le_left
-    let q : W ⊓ U ⟶ U := homOfLE inf_le_right
-    have hxWU : (x : X) ∈ W ⊓ U := ⟨hxW, x.property⟩
-    have ha' : M.presheaf.germ (W ⊓ U) x hxWU
-        (X.presheaf.map p.op r • M.presheaf.map q.op s) =
-          M.presheaf.germ (W ⊓ U) x hxWU (M.presheaf.map q.op m) := by
-      rw [germ_smul, TopCat.Presheaf.germ_res_apply, TopCat.Presheaf.germ_res_apply,
-        TopCat.Presheaf.germ_res_apply]
-      exact ha
-    obtain ⟨N, hxN, k, k', hk⟩ := M.presheaf.germ_eq _ hxWU hxWU _ _ ha'
-    rw [Subsingleton.elim k' k] at hk
-    refine ⟨N, hxN, k ≫ q, X.presheaf.map (k ≫ p).op r, ?_⟩
-    simpa only [map_smul, op_comp, Functor.map_comp, ConcreteCategory.comp_apply] using hk
+    obtain ⟨N, hN, _, hxN, r, hr⟩ :=
+      M.exists_smul_map_eq_map_of_smul_germ_eq x.property x.property ha
+    exact ⟨N, hxN, homOfLE hN, r, hr⟩
   choose N hxN k r hr using hloc
   have hcover : U ≤ iSup N := fun x hx ↦ Opens.mem_iSup.mpr ⟨⟨x, hx⟩, hxN ⟨x, hx⟩⟩
   -- The local coefficients agree on overlaps, because `s` is a nonzerodivisor there.
@@ -398,6 +409,155 @@ theorem le_nonvanishingLocus_iff {U W : X.Opens} (s : Γ(M, U)) (i : W ⟶ U) :
     rw [← TopCat.Presheaf.germ_res_apply M.presheaf (j ≫ i) _ hx, ← germ_smul, hr,
       TopCat.Presheaf.germ_res_apply]
 
+/-- Two sections with full nonvanishing locus differ by multiplication by a unit. -/
+theorem exists_units_smul_eq_of_nonvanishingLocus_eq {U : X.Opens} {M : X.Modules}
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M] {s t : Γ(M, U)}
+    (hs : M.nonvanishingLocus s = U) (ht : M.nonvanishingLocus t = U) :
+    ∃ a : Γ(X, U)ˣ, (a : Γ(X, U)) • t = s := by
+  let e := LinearEquiv.ofBijective (LinearMap.toSpanSingleton Γ(X, U) Γ(M, U) t)
+    ⟨injective_smul_of_le_nonvanishingLocus ht.ge, surjective_smul_of_le_nonvanishingLocus ht.ge⟩
+  exact e.symm.exists_units_smul_eq_of_span_singleton_eq_top
+    ((Submodule.span_singleton_eq_top_iff _ _).mpr (surjective_smul_of_le_nonvanishingLocus ht.ge))
+    ((Submodule.span_singleton_eq_top_iff _ _).mpr (surjective_smul_of_le_nonvanishingLocus hs.ge))
+
+/-- Restricting a nowhere-vanishing section gives a nowhere-vanishing section. -/
+theorem nonvanishingLocus_map_eq {M : X.Modules}
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M]
+    {U W : X.Opens} (j : W ⟶ U) {s : Γ(M, U)} (hs : M.nonvanishingLocus s = U) :
+    M.nonvanishingLocus (M.presheaf.map j.op s) = W := by
+  rw [nonvanishingLocus_map, hs, inf_eq_left.mpr j.le]
+
+/-- Multiplying a section by a unit preserves its nonvanishing locus. -/
+@[simp high]
+theorem nonvanishingLocus_units_smul {M : X.Modules}
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M]
+    {U : X.Opens} (a : Γ(X, U)ˣ) (s : Γ(M, U)) :
+    M.nonvanishingLocus ((a : Γ(X, U)) • s) = M.nonvanishingLocus s := by
+  rw [nonvanishingLocus_smul, X.basicOpen_of_isUnit a.isUnit,
+    inf_eq_right.mpr (nonvanishingLocus_le s)]
+
+/-- A nowhere-vanishing section freely generates the sections on each smaller open. -/
+theorem bijective_smul_of_nonvanishingLocus_eq {U : X.Opens} {a : Γ(M, U)}
+    (ha : M.nonvanishingLocus a = U) (W : X.Opens) (j : W ⟶ U) :
+    Function.Bijective fun r : Γ(X, W) ↦ r • M.presheaf.map j.op a := by
+  simpa only [Category.comp_id] using (le_nonvanishingLocus_iff a (𝟙 U)).mp ha.ge W j
+
+/-- A nowhere-vanishing global section induces an isomorphism from the structure sheaf. -/
+theorem isIso_unitHomEquivTop_symm_of_nonvanishingLocus_eq_top {s : Γ(M, ⊤)}
+    (hs : M.nonvanishingLocus s = ⊤) : IsIso (M.unitHomEquivTop.symm s) :=
+  M.isIso_unitHomEquivTop_symm_of_bijective s fun U ↦
+    bijective_smul_of_nonvanishingLocus_eq hs U U.leTop
+
+/-- Two nowhere-vanishing sections on the same open give an isomorphism between the restricted
+line bundles that carries the first section to the second. -/
+noncomputable def frameIso {M N : X.Modules}
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M]
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X N]
+    {U : X.Opens} {a : Γ(M, U)} {b : Γ(N, U)}
+    (ha : M.nonvanishingLocus a = U) (hb : N.nonvanishingLocus b = U) :
+    M.over U ≅ N.over U :=
+  (TauCeti.SheafOfModules.unitOverIsoOfBijectiveSMul a
+    (bijective_smul_of_nonvanishingLocus_eq ha)).symm ≪≫
+    TauCeti.SheafOfModules.unitOverIsoOfBijectiveSMul b (bijective_smul_of_nonvanishingLocus_eq hb)
+
+/-- Swapping the two frames gives the inverse frame isomorphism. -/
+@[simp]
+theorem frameIso_symm {M N : X.Modules}
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M]
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X N]
+    {U : X.Opens} {a : Γ(M, U)} {b : Γ(N, U)}
+    (ha : M.nonvanishingLocus a = U) (hb : N.nonvanishingLocus b = U) :
+    (frameIso ha hb).symm = frameIso hb ha := by
+  simp only [frameIso, Iso.trans_symm, Iso.symm_symm_eq]
+
+/-- On each subopen, the frame isomorphism preserves the scalar coefficient of a section
+in the two frames. -/
+@[simp]
+theorem frameIso_hom_apply {M N : X.Modules}
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M]
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X N]
+    {U W : X.Opens} {a : Γ(M, U)} {b : Γ(N, U)}
+    (ha : M.nonvanishingLocus a = U) (hb : N.nonvanishingLocus b = U)
+    (j : W ⟶ U) (r : Γ(X, W)) :
+    (frameIso ha hb).hom.val.app (op (Over.mk j)) (r • M.presheaf.map j.op a) =
+      r • N.presheaf.map j.op b := by
+  let e := TauCeti.SheafOfModules.unitOverIsoOfBijectiveSMul a
+    (bijective_smul_of_nonvanishingLocus_eq ha)
+  let f := TauCeti.SheafOfModules.unitOverIsoOfBijectiveSMul b
+    (bijective_smul_of_nonvanishingLocus_eq hb)
+  let J := op (Over.mk j)
+  have he : e.hom.val.app J r = r • M.presheaf.map j.op a :=
+    TauCeti.SheafOfModules.unitOverIsoOfBijectiveSMul_hom_val_app a
+      (bijective_smul_of_nonvanishingLocus_eq ha) (Over.mk j) r
+  have hf : f.hom.val.app J r = r • N.presheaf.map j.op b :=
+    TauCeti.SheafOfModules.unitOverIsoOfBijectiveSMul_hom_val_app b
+      (bijective_smul_of_nonvanishingLocus_eq hb) (Over.mk j) r
+  simp only [frameIso, Iso.trans_hom, SheafOfModules.comp_val, PresheafOfModules.comp_app,
+    Iso.symm_hom]
+  rw [← he]
+  have h : e.inv.val.app J (e.hom.val.app J r) = r :=
+    Iso.hom_inv_id_apply ((SheafOfModules.evaluation (X.ringCatSheaf.over U) J).mapIso e) r
+  exact (congrArg (f.hom.val.app J) h).trans hf
+
+/-- The inverse frame isomorphism preserves scalar coefficients on each subopen. -/
+@[simp]
+theorem frameIso_inv_apply {M N : X.Modules}
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M]
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X N]
+    {U W : X.Opens} {a : Γ(M, U)} {b : Γ(N, U)}
+    (ha : M.nonvanishingLocus a = U) (hb : N.nonvanishingLocus b = U)
+    (j : W ⟶ U) (r : Γ(X, W)) :
+    (frameIso ha hb).inv.val.app (op (Over.mk j)) (r • N.presheaf.map j.op b) =
+      r • M.presheaf.map j.op a := by
+  simpa only [← Iso.symm_hom (frameIso ha hb), frameIso_symm] using
+    frameIso_hom_apply hb ha j r
+
+/-- The forward map carries the restricted source frame to the restricted target frame. -/
+@[simp]
+theorem frameIso_hom_apply_map {M N : X.Modules}
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M]
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X N]
+    {U W : X.Opens} {a : Γ(M, U)} {b : Γ(N, U)}
+    (ha : M.nonvanishingLocus a = U) (hb : N.nonvanishingLocus b = U)
+    (j : W ⟶ U) :
+    (frameIso ha hb).hom.val.app (op (Over.mk j)) (M.presheaf.map j.op a) =
+      N.presheaf.map j.op b := by
+  simpa only [one_smul] using frameIso_hom_apply ha hb j 1
+
+/-- The inverse map carries the restricted target frame to the restricted source frame. -/
+@[simp]
+theorem frameIso_inv_apply_map {M N : X.Modules}
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M]
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X N]
+    {U W : X.Opens} {a : Γ(M, U)} {b : Γ(N, U)}
+    (ha : M.nonvanishingLocus a = U) (hb : N.nonvanishingLocus b = U)
+    (j : W ⟶ U) :
+    (frameIso ha hb).inv.val.app (op (Over.mk j)) (N.presheaf.map j.op b) =
+      M.presheaf.map j.op a := by
+  simpa only [one_smul] using frameIso_inv_apply ha hb j 1
+
+/-- At the identity open, the forward frame isomorphism sends the source frame to the target. -/
+@[simp]
+theorem frameIso_hom_apply_self {M N : X.Modules}
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M]
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X N]
+    {U : X.Opens} {a : Γ(M, U)} {b : Γ(N, U)}
+    (ha : M.nonvanishingLocus a = U) (hb : N.nonvanishingLocus b = U) :
+    (frameIso ha hb).hom.val.app (op (Over.mk (𝟙 U))) a = b := by
+  simpa only [op_id, M.presheaf.map_id, N.presheaf.map_id, ConcreteCategory.id_apply] using
+    frameIso_hom_apply_map ha hb (𝟙 U)
+
+/-- At the identity open, the inverse frame isomorphism sends the target frame to the source. -/
+@[simp]
+theorem frameIso_inv_apply_self {M N : X.Modules}
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M]
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X N]
+    {U : X.Opens} {a : Γ(M, U)} {b : Γ(N, U)}
+    (ha : M.nonvanishingLocus a = U) (hb : N.nonvanishingLocus b = U) :
+    (frameIso ha hb).inv.val.app (op (Over.mk (𝟙 U))) b = a := by
+  simpa only [op_id, N.presheaf.map_id, M.presheaf.map_id, ConcreteCategory.id_apply] using
+    frameIso_inv_apply_map ha hb (𝟙 U)
+
 /-- The nonvanishing locus is invariant under isomorphisms of invertible sheaves. -/
 @[simp]
 theorem nonvanishingLocus_hom_app {N : X.Modules}
@@ -442,27 +602,6 @@ theorem basicOpen_eq_inf_nonvanishingLocus {U V : X.Opens} (i : V ⟶ U) (s : Γ
     (hf : f • e = M.presheaf.map i.op s) : X.basicOpen f = V ⊓ M.nonvanishingLocus s := by
   rw [← inf_eq_left.mpr ((X.basicOpen_le f).trans he), ← nonvanishingLocus_smul, hf,
     nonvanishingLocus_map]
-
-/-- A scheme covered by affine nonvanishing loci of global sections of an invertible sheaf is
-quasi-separated: two such loci `X_s` and `X_t` meet in the basic open of `X_s` cut out by the
-function `t / s`, which is affine. -/
-theorem quasiSeparatedSpace_of_forall_isAffineOpen_nonvanishingLocus
-    (h : ∀ x : X, ∃ s : Γ(M, ⊤), x ∈ M.nonvanishingLocus s ∧
-      IsAffineOpen (M.nonvanishingLocus s)) :
-    QuasiSeparatedSpace X := by
-  let S := {s : Γ(M, ⊤) // IsAffineOpen (M.nonvanishingLocus s)}
-  refine Scheme.quasiSeparatedSpace_of_isOpenCover (fun s : S ↦ M.nonvanishingLocus s.val)
-    (top_unique fun x _ ↦ ?_) (fun s ↦ s.property) fun s t ↦ ?_
-  · obtain ⟨s, hxs, hs⟩ := h x
-    exact Opens.mem_iSup.mpr ⟨⟨s, hs⟩, hxs⟩
-  -- On `X_s`, write `t = g • s`; then `X_s ∩ X_t` is the basic open of `g` in `X_s`.
-  let j : M.nonvanishingLocus s.val ⟶ ⊤ := homOfLE le_top
-  have hss : M.nonvanishingLocus s.val ≤ M.nonvanishingLocus (M.presheaf.map j.op s.val) := by
-    rw [nonvanishingLocus_map]
-    exact le_inf le_rfl le_rfl
-  obtain ⟨g, hg⟩ := surjective_smul_of_le_nonvanishingLocus hss (M.presheaf.map j.op t.val)
-  rw [← Opens.coe_inf, ← basicOpen_eq_inf_nonvanishingLocus j t.val hss hg]
-  exact (s.property.basicOpen g).isCompact
 
 /-- On the structure sheaf `𝒪_X`, regarded as an invertible sheaf, the nonvanishing locus of a
 regular function `r` is its basic open set `X_r`. -/
@@ -517,6 +656,94 @@ theorem _root_.AlgebraicGeometry.IsAffineOpen.inf_nonvanishingLocus {V W : X.Ope
   rw [← nonvanishingLocus_map (homOfLE hVW) t]
   exact hV.nonvanishingLocus _
 
+/-- **Functions on the intersection of two nonvanishing loci.** Let `s` and `t` be sections over
+`U` of an invertible sheaf with `X_s` affine. Every function on `X_s ∩ X_t` is the product of the
+restrictions of a function on `X_s` and a function on `X_t`. On `X_s` write `t = g • s`, and on
+`X_t` write `s = h • t`. Then `X_s ∩ X_t` is the basic open set of `g` in `X_s`, and `h` restricts
+to the inverse of `g` there, so a function `a / gⁿ` on it is the product of `a` and `hⁿ`. -/
+theorem exists_eq_mul_of_isAffineOpen_nonvanishingLocus {U : X.Opens} {s t : Γ(M, U)}
+    (hs : IsAffineOpen (M.nonvanishingLocus s))
+    (f : Γ(X, M.nonvanishingLocus s ⊓ M.nonvanishingLocus t)) :
+    ∃ (a : Γ(X, M.nonvanishingLocus s)) (b : Γ(X, M.nonvanishingLocus t)),
+      f = X.presheaf.map (homOfLE inf_le_left).op a *
+        X.presheaf.map (homOfLE inf_le_right).op b := by
+  let jU : M.nonvanishingLocus s ⟶ U := homOfLE (nonvanishingLocus_le s)
+  let jV : M.nonvanishingLocus t ⟶ U := homOfLE (nonvanishingLocus_le t)
+  let p : M.nonvanishingLocus s ⊓ M.nonvanishingLocus t ⟶ M.nonvanishingLocus s :=
+    homOfLE inf_le_left
+  let q : M.nonvanishingLocus s ⊓ M.nonvanishingLocus t ⟶ M.nonvanishingLocus t :=
+    homOfLE inf_le_right
+  have hU : M.nonvanishingLocus s ≤ M.nonvanishingLocus (M.presheaf.map jU.op s) := by
+    rw [nonvanishingLocus_map]
+    exact le_inf le_rfl le_rfl
+  have hV : M.nonvanishingLocus t ≤ M.nonvanishingLocus (M.presheaf.map jV.op t) := by
+    rw [nonvanishingLocus_map]
+    exact le_inf le_rfl le_rfl
+  -- On `X_s` write `t = g • s`, and on `X_t` write `s = h • t`.
+  obtain ⟨g, hg⟩ := surjective_smul_of_le_nonvanishingLocus hU (M.presheaf.map jU.op t)
+  obtain ⟨h, hh⟩ := surjective_smul_of_le_nonvanishingLocus hV (M.presheaf.map jV.op s)
+  dsimp only at hg hh
+  -- `X_s ∩ X_t` is the basic open set of `g` in the affine open `X_s`.
+  have hb : M.nonvanishingLocus s ⊓ M.nonvanishingLocus t = X.basicOpen g :=
+    (basicOpen_eq_inf_nonvanishingLocus jU t hU hg).symm
+  -- The restrictions of `g` and `h` to `X_s ∩ X_t` are inverse to each other: writing `k` for the
+  -- inclusion of `X_s ∩ X_t` in `U`, there `t = g • s` and `s = h • t`, and `t` vanishes nowhere.
+  let k : M.nonvanishingLocus s ⊓ M.nonvanishingLocus t ⟶ U := p ≫ jU
+  have hts : M.presheaf.map k.op t = X.presheaf.map p.op g • M.presheaf.map k.op s := by
+    simp only [k, op_comp, Functor.map_comp, ConcreteCategory.comp_apply, ← hg, map_smul]
+  have hst : M.presheaf.map k.op s = X.presheaf.map q.op h • M.presheaf.map k.op t := by
+    rw [show k = q ≫ jV from rfl]
+    simp only [op_comp, Functor.map_comp, ConcreteCategory.comp_apply, ← hh, map_smul]
+  have hgh : X.presheaf.map p.op g * X.presheaf.map q.op h = 1 := by
+    have hW : M.nonvanishingLocus s ⊓ M.nonvanishingLocus t ≤
+        M.nonvanishingLocus (M.presheaf.map k.op t) := by
+      rw [nonvanishingLocus_map]
+      exact le_inf le_rfl inf_le_right
+    apply injective_smul_of_le_nonvanishingLocus hW
+    dsimp only
+    rw [one_smul, mul_smul, ← hst, ← hts]
+  -- Write `f = a / gⁿ` in the localization of the functions on `X_s` at `g`.
+  let := (X.presheaf.map p.op).hom.toAlgebra
+  have := hs.isLocalization_of_eq_basicOpen g p hb
+  obtain ⟨⟨a, _, n, rfl⟩, ha⟩ := IsLocalization.surj (Submonoid.powers g) f
+  refine ⟨a, h ^ n, ?_⟩
+  rw [RingHom.algebraMap_toAlgebra] at ha
+  calc f = f * (X.presheaf.map p.op g * X.presheaf.map q.op h) ^ n := by
+        rw [hgh, one_pow, mul_one]
+    _ = (f * X.presheaf.map p.op (g ^ n)) * X.presheaf.map q.op (h ^ n) := by
+        rw [mul_pow, map_pow, map_pow, mul_assoc]
+    _ = _ := by rw [ha]
+
+/-- **A scheme covered by affine nonvanishing loci of global sections of one invertible sheaf is
+separated.** Two such loci `X_s` and `X_t` meet in an affine open, the basic open set of `t / s` in
+`X_s`, whose functions are products of functions on `X_s` and on `X_t`
+(`Scheme.Modules.exists_eq_mul_of_isAffineOpen_nonvanishingLocus`); so
+`Scheme.IsSeparated.of_iSup_eq_top_of_isAffineOpen` applies. -/
+theorem isSeparated_of_forall_isAffineOpen_nonvanishingLocus
+    (h : ∀ x : X, ∃ s : Γ(M, ⊤), x ∈ M.nonvanishingLocus s ∧
+      IsAffineOpen (M.nonvanishingLocus s)) :
+    X.IsSeparated := by
+  let S := {s : Γ(M, ⊤) // IsAffineOpen (M.nonvanishingLocus s)}
+  refine Scheme.IsSeparated.of_iSup_eq_top_of_isAffineOpen
+    (fun s : S ↦ M.nonvanishingLocus s.val) (top_unique fun x _ ↦ ?_) (fun s ↦ s.property)
+    (fun s t _ ↦ IsAffineOpen.inf_nonvanishingLocus s.property le_top t.val)
+    fun s t _ ↦ eq_top_iff.mpr fun f _ ↦ ?_
+  · obtain ⟨s, hxs, hs⟩ := h x
+    exact Opens.mem_iSup.mpr ⟨⟨s, hs⟩, hxs⟩
+  · obtain ⟨a, b, rfl⟩ := exists_eq_mul_of_isAffineOpen_nonvanishingLocus s.property f
+    exact Subring.mul_mem _ (mem_of_le_of_mem le_sup_left ⟨a, rfl⟩)
+      (mem_of_le_of_mem le_sup_right ⟨b, rfl⟩)
+
+/-- A scheme covered by affine nonvanishing loci of global sections of an invertible sheaf is
+quasi-separated, since it is even separated
+(`Scheme.Modules.isSeparated_of_forall_isAffineOpen_nonvanishingLocus`). -/
+theorem quasiSeparatedSpace_of_forall_isAffineOpen_nonvanishingLocus
+    (h : ∀ x : X, ∃ s : Γ(M, ⊤), x ∈ M.nonvanishingLocus s ∧
+      IsAffineOpen (M.nonvanishingLocus s)) :
+    QuasiSeparatedSpace X :=
+  have := isSeparated_of_forall_isAffineOpen_nonvanishingLocus h
+  inferInstance
+
 /-- The inclusion of the nonvanishing locus of a global section of an invertible sheaf is an
 affine morphism. -/
 instance isAffineHom_nonvanishingLocus_ι (s : Γ(M, ⊤)) :
@@ -559,6 +786,37 @@ theorem exists_mem_nonvanishingLocus_of_isAffineOpen {U : X.Opens} (hU : IsAffin
   refine ⟨⟨hxf, ?_⟩, hxf, hxV⟩
   rw [SetLike.mem_coe, X.mem_basicOpen _ _ hx, map_pow]
   exact ((X.mem_basicOpen _ _ hx).mp hxf).pow n
+
+variable (M) in
+/-- **Nonvanishing loci from a basic open.** Let `U` be a quasi-compact quasi-separated open of
+`X` and `g` a function on `U`. For every section `t` of an invertible sheaf over the basic open
+`X_g ⊆ U`, some section `s` over `U` satisfies `X_g ∩ X_s = X_t`. -/
+theorem exists_basicOpen_inf_nonvanishingLocus_eq {U : X.Opens} (hU : IsCompact (U : Set X))
+    (hU' : IsQuasiSeparated (U : Set X)) (g : Γ(X, U)) (t : Γ(M, X.basicOpen g)) :
+    ∃ s : Γ(M, U), X.basicOpen g ⊓ M.nonvanishingLocus s = M.nonvanishingLocus t := by
+  have : M.IsQuasicoherent :=
+    TauCeti.AlgebraicGeometry.InvertibleSheaf.isQuasicoherent_obj ⟨M, ‹_›⟩
+  obtain ⟨⟨s, ⟨_, k, rfl⟩⟩, hs⟩ := (M.isLocalizedModule_basicOpenRestrict_of_qcqs hU hU' g).surj t
+  refine ⟨s, ?_⟩
+  -- The restriction of `s` to `X_g` is `g ^ k • t`, and `X_t ⊆ X_g ⊆ X_{g ^ k}`.
+  have h := congrArg M.nonvanishingLocus hs
+  simp only [Submonoid.smul_def, basicOpen_smul_def, nonvanishingLocus_smul, X.basicOpen_res,
+    basicOpenRestrict_apply, nonvanishingLocus_map] at h
+  rw [← h, inf_eq_right.mpr (le_inf (nonvanishingLocus_le t) ?_)]
+  rcases k.eq_zero_or_pos with rfl | hk
+  · simpa using (nonvanishingLocus_le t).trans (X.basicOpen_le g)
+  · rw [X.basicOpen_pow g hk]
+    exact nonvanishingLocus_le t
+
+variable (M) in
+/-- **Extending a generating section from a basic open.** Let `U` be a quasi-compact
+quasi-separated open of `X` and `g` a function on `U`. If a section of an invertible sheaf over the
+basic open `X_g ⊆ U` does not vanish at `x`, then some section over `U` does not vanish at `x`
+either. -/
+theorem exists_mem_nonvanishingLocus_of_basicOpen {U : X.Opens} (hU : IsCompact (U : Set X))
+    (hU' : IsQuasiSeparated (U : Set X)) (g : Γ(X, U)) (t : Γ(M, X.basicOpen g)) {x : X}
+    (hx : x ∈ M.nonvanishingLocus t) : ∃ s : Γ(M, U), x ∈ M.nonvanishingLocus s :=
+  (M.exists_basicOpen_inf_nonvanishingLocus_eq hU hU' g t).imp fun _ hs ↦ (hs ▸ hx).2
 
 variable (M) in
 /-- **Finitely many nonvanishing loci cover a quasi-compact scheme.** If every point `x` of a
@@ -765,12 +1023,18 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.pullbackSections_ne_zero_of_nonvanis
 of `V` with the preimage of the original nonvanishing locus. -/
 @[simp]
 theorem _root_.AlgebraicGeometry.Scheme.Hom.nonvanishingLocus_pullbackSectionsLE
-    {Y : Scheme.{u}} (g : Y ⟶ X) {U : X.Opens} {V : Y.Opens} (hV : V ≤ g ⁻¹ᵁ U)
-    (s : Γ(M, U)) :
+    {Y : Scheme.{u}} (g : Y ⟶ X) {U : X.Opens} {V : Y.Opens} (hV : V ≤ g ⁻¹ᵁ U) (s : Γ(M, U)) :
     ((pullback g).obj M).nonvanishingLocus (g.pullbackSectionsLE M U V hV s) =
       V ⊓ g ⁻¹ᵁ M.nonvanishingLocus s := by
   rw [Scheme.Hom.pullbackSectionsLE_apply, nonvanishingLocus_map,
     Scheme.Hom.nonvanishingLocus_pullbackSections]
+
+/-- The nonvanishing locus of the pull-back of `s` lies over the nonvanishing locus of `s`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.nonvanishingLocus_pullbackSectionsLE_le
+    {Y : Scheme.{u}} (g : Y ⟶ X) {U : X.Opens} {V : Y.Opens} (hV : V ≤ g ⁻¹ᵁ U) (s : Γ(M, U)) :
+    ((pullback g).obj M).nonvanishingLocus (g.pullbackSectionsLE M U V hV s) ≤
+      g ⁻¹ᵁ M.nonvanishingLocus s :=
+  (g.nonvanishingLocus_pullbackSectionsLE hV s).trans_le inf_le_right
 
 /-- The nonvanishing locus of the global pullback is the preimage of the original locus. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.nonvanishingLocus_pullbackSectionsLE_top
@@ -812,6 +1076,17 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.preimage_nonvanishingLocus_eq_of_iso
         (nonvanishingLocus_hom_app φ _).symm
     _ = g ⁻¹ᵁ M.nonvanishingLocus s :=
         (congrArg _ hs).trans (g.nonvanishingLocus_pullbackSections s)
+
+/-- A nonzero section of a line bundle over a field generates everywhere. -/
+theorem nonvanishingLocus_eq_top_of_ne_zero_of_field {K : Type u} [Field K]
+    {F : (Spec (.of K)).Modules}
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible (Spec (.of K)) F]
+    {s : Γ(F, ⊤)} (hs : s ≠ 0) : F.nonvanishingLocus s = ⊤ := by
+  obtain ⟨x, hx⟩ := (TopologicalSpace.Opens.ne_bot_iff_nonempty _).mp
+    ((Scheme.Modules.nonvanishingLocus_eq_bot_iff s).not.mpr hs)
+  -- The points of an affine spectrum are definitionally the points of the prime spectrum.
+  have : Subsingleton (Spec (.of K)) := inferInstanceAs (Subsingleton (PrimeSpectrum K))
+  exact top_unique fun y _ ↦ (Subsingleton.elim x y) ▸ hx
 
 end Pullback
 
@@ -893,6 +1168,22 @@ theorem bijective_tensorWithSection_app {L : X.Modules}
   ext t
   exact tensorWithSection_app_apply F s V t
 
+/-- Tensoring with an everywhere generating global section is an isomorphism. -/
+noncomputable def tensorWithSectionIsoOfNonvanishing {Z : Scheme.{u}} {K : Z.Modules}
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible Z K] (F : Z.Modules) (t : Γ(K, ⊤))
+    (ht : ⊤ ≤ K.nonvanishingLocus t) : F ≅ F ⊗ K :=
+  @asIso Z.Modules _ _ _ (tensorWithSection F t) (Hom.isIso_iff_isIso_app.mpr fun _ ↦
+    (ConcreteCategory.isIso_iff_bijective _).mpr
+      (bijective_tensorWithSection_app F t (le_top.trans ht)))
+
+/-- The forward map is tensoring with the given section. -/
+@[simp]
+theorem tensorWithSectionIsoOfNonvanishing_hom {Z : Scheme.{u}} {K : Z.Modules}
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible Z K] (F : Z.Modules) (t : Γ(K, ⊤))
+    (ht : ⊤ ≤ K.nonvanishingLocus t) :
+    (tensorWithSectionIsoOfNonvanishing F t ht).hom = tensorWithSection F t :=
+  (rfl)
+
 end TensorProduct
 
 section TensorPow
@@ -920,23 +1211,31 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 open TauCeti.AlgebraicGeometry
 
+/-- Pullback of a nonzero section of a line bundle over a field generates everywhere. -/
+theorem nonvanishingLocus_pullbackSections_eq_top_of_ne_zero_of_field
+    {K : Type u} [Field K] {Z : Scheme.{u}} (q : Z ⟶ Spec (.of K))
+    {F : (Spec (.of K)).Modules} [SheafOfModules.isInvertible (Spec (.of K)) F]
+    [SheafOfModules.isInvertible Z ((Scheme.Modules.pullback q).obj F)]
+    {s : Γ(F, ⊤)} (hs : s ≠ 0) :
+    ((Scheme.Modules.pullback q).obj F).nonvanishingLocus (q.pullbackSections F ⊤ s) = ⊤ := by
+  rw [q.nonvanishingLocus_pullbackSections,
+    Scheme.Modules.nonvanishingLocus_eq_top_of_ne_zero_of_field hs, q.preimage_top]
+
 variable {X Y : Scheme.{u}}
 
-/-- If global sections pull back surjectively, any nonvanishing locus of a global section of
-the pullback lies over the nonvanishing locus of a global section of the original bundle. -/
-theorem exists_mapsTo_nonvanishingLocus_of_surjective_pullbackSectionsLE
+/-- Surjective pullback on sections realizes the nonvanishing locus of each section
+of the pullback as the preimage of a nonvanishing locus on the base. -/
+theorem exists_preimage_nonvanishingLocus_eq_of_surjective_pullbackSectionsLE
     (g : Y ⟶ X) (L : InvertibleSheaf X)
     (hsurj : Function.Surjective (g.pullbackSectionsLE L.obj ⊤ ⊤ g.preimage_top.ge))
     (t : Γ(((InvertibleSheaf.pullback g).obj L).obj, ⊤)) :
-    ∃ s : Γ(L.obj, ⊤), ∀ y : Y,
-      y ∈ ((InvertibleSheaf.pullback g).obj L).obj.nonvanishingLocus t →
-        g y ∈ L.obj.nonvanishingLocus s := by
+    ∃ s : Γ(L.obj, ⊤), g ⁻¹ᵁ L.obj.nonvanishingLocus s =
+      ((InvertibleSheaf.pullback g).obj L).obj.nonvanishingLocus t := by
   let c := eqToIso (InvertibleSheaf.pullback_obj_obj g L)
   obtain ⟨s, hs⟩ := hsurj (c.hom.app ⊤ t)
-  refine ⟨s, fun y hy ↦ ?_⟩
+  refine ⟨s, ?_⟩
   rw [← Scheme.Modules.nonvanishingLocus_hom_app c, ← hs,
-    g.nonvanishingLocus_pullbackSectionsLE, top_inf_eq] at hy
-  exact hy
+    g.nonvanishingLocus_pullbackSectionsLE, top_inf_eq]
 
 /-- **Pullback of sections of a line bundle along a quasi-compact scheme-theoretically dominant
 morphism is injective.** Along a quasi-compact scheme-theoretically dominant morphism
@@ -972,6 +1271,65 @@ theorem pullbackSections_injective_of_isSchemeTheoreticallyDominant (g : Y ⟶ X
   rw [← map_smulₛₗ (g.pullbackSections M _), ha, ← Scheme.Hom.pullbackSections_restrict, hs,
     map_zero]
 
+section BaseChange
+
+variable {T P : Scheme.{u}} {M : X.Modules} [SheafOfModules.isInvertible X M] {W : X.Opens}
+  {i : P ⟶ X} {p : P ⟶ T} {f : X ⟶ Y} {g : T ⟶ Y}
+
+/-- The pulled-back section generates somewhere exactly when the base change meets
+the image of its nonvanishing locus. This criterion does not require reducedness. -/
+theorem _root_.CategoryTheory.IsPullback.nonvanishingLocus_pullbackSections_ne_bot_iff
+    (h : IsPullback i p f g) (s : Γ(M, W)) :
+    ((Modules.pullback i).obj M).nonvanishingLocus (i.pullbackSections M W s) ≠ ⊥ ↔
+      (f '' M.nonvanishingLocus s ∩ Set.range g).Nonempty := by
+  rw [nonvanishingLocus_pullbackSections, Opens.ne_bot_iff_nonempty,
+    ← Set.nonempty_preimage_iff, ← Scheme.image_preimage_eq_of_isPullback h,
+    Set.image_nonempty, coe_preimage]
+
+/-- If the base change meets the image of the nonvanishing locus, the pulled-back
+section is nonzero, even when the new total space is nonreduced. -/
+theorem _root_.CategoryTheory.IsPullback.pullbackSections_ne_zero
+    (h : IsPullback i p f g) {s : Γ(M, W)}
+    (hg : (f '' M.nonvanishingLocus s ∩ Set.range g).Nonempty) :
+    i.pullbackSections M W s ≠ 0 := by
+  rw [← h.nonvanishingLocus_pullbackSections_ne_bot_iff] at hg
+  exact fun he ↦ hg (by rw [he, Modules.nonvanishingLocus_zero])
+
+/-- When the pullback scheme is reduced, meeting the image of the nonvanishing locus
+is also necessary for the pulled-back section to be nonzero. -/
+theorem _root_.CategoryTheory.IsPullback.pullbackSections_ne_zero_iff [IsReduced P]
+    (h : IsPullback i p f g) (s : Γ(M, W)) :
+    i.pullbackSections M W s ≠ 0 ↔ (f '' M.nonvanishingLocus s ∩ Set.range g).Nonempty := by
+  rw [← h.nonvanishingLocus_pullbackSections_ne_bot_iff]
+  exact (Modules.nonvanishingLocus_eq_bot_iff _).not.symm
+
+/-- Over an open `V` meeting the image of `f` where `f` is open, a nonzero section on
+an integral scheme stays nonzero on every base change meeting some nonempty open
+`U ≤ V`. In particular one may take any model of the fiber at any point of `U`. -/
+theorem exists_open_pullbackSections_ne_zero [IsReduced X] [PreirreducibleSpace X]
+    (f : X ⟶ Y) {V : Y.Opens} (hV : (f ⁻¹ᵁ V : Set X).Nonempty)
+    (hf : IsOpenMap (f ∣_ V)) {s : Γ(M, W)} (hs : s ≠ 0) :
+    ∃ U : Y.Opens, U ≤ V ∧ (U : Set Y).Nonempty ∧
+      ∀ {T P : Scheme.{u}} {i : P ⟶ X} {p : P ⟶ T} {g : T ⟶ Y},
+        IsPullback i p f g → ((U : Set Y) ∩ Set.range g).Nonempty →
+          i.pullbackSections M W s ≠ 0 := by
+  let D := M.nonvanishingLocus s
+  have hD : (D : Set X).Nonempty :=
+    (Opens.ne_bot_iff_nonempty _).mp ((Modules.nonvanishingLocus_eq_bot_iff s).not.mpr hs)
+  have hopen : IsOpen ((V : Set Y) ∩ f '' D) := by
+    rw [← V.range_ι, ← Set.image_preimage_eq_range_inter,
+      ← Scheme.image_preimage_eq_of_isPullback (isPullback_morphismRestrict f V).flip]
+    exact V.ι.isOpenEmbedding.isOpenMap _
+      (hf _ (D.isOpen.preimage (f ⁻¹ᵁ V).ι.continuous))
+  refine ⟨⟨_, hopen⟩, Set.inter_subset_left, ?_, ?_⟩
+  · obtain ⟨x, hxV, hxD⟩ := nonempty_preirreducible_inter (f ⁻¹ᵁ V).isOpen D.isOpen hV hD
+    exact ⟨f x, f.mem_preimage.mp hxV, x, hxD, rfl⟩
+  · intro T P i p g h hg
+    exact h.pullbackSections_ne_zero
+      (hg.mono (Set.inter_subset_inter_left _ Set.inter_subset_right))
+
+end BaseChange
+
 end AlgebraicGeometry.Scheme.Hom
 
 namespace TauCeti.AlgebraicGeometry.LineBundleClass
@@ -980,13 +1338,9 @@ variable {X : Scheme.{u}}
 
 /-- A global section with full nonvanishing locus trivializes a line bundle. -/
 theorem mk_eq_one_of_top_le_nonvanishingLocus {L : InvertibleSheaf X}
-    (s : Γ(L.obj, ⊤)) (h : ⊤ ≤ L.obj.nonvanishingLocus s) : mk L = 1 := by
-  have := TauCeti.SheafOfModules.isIso_unitHomEquiv_symm (L.obj.sectionsEquivTop.symm s)
-    fun W ↦ by
-      rw [PresheafOfModules.sections.eval, Scheme.Modules.sectionsEquivTop_symm_val]
-      exact (Scheme.Modules.le_nonvanishingLocus_iff s (𝟙 ⊤)).mp h W.unop W.unop.leTop
-  exact mk_eq_one_iff.mpr
-    ⟨(asIso (L.obj.unitHomEquiv.symm (L.obj.sectionsEquivTop.symm s))).symm⟩
+    (s : Γ(L.obj, ⊤)) (h : ⊤ ≤ L.obj.nonvanishingLocus s) : mk L = 1 :=
+  letI := Scheme.Modules.isIso_unitHomEquivTop_symm_of_nonvanishingLocus_eq_top (top_unique h)
+  mk_eq_one_iff.mpr ⟨(asIso (L.obj.unitHomEquivTop.symm s)).symm⟩
 
 /-- If `L` is a line bundle of class `aⁿ` and `s` is a global section of `L`, then the restriction
 of `a` to the nonvanishing locus `X_s` has trivial `n`-th power: `s` vanishes nowhere on `X_s`, so
@@ -1006,6 +1360,17 @@ namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
 open LineBundleClass
 
 variable {X : Scheme.{u}}
+
+/-- A section generating the sections over an affine open has full nonvanishing locus. -/
+theorem nonvanishingLocus_eq_of_surjective_smul {Y : Scheme.{u}} (L : InvertibleSheaf Y)
+    {U : Y.Opens} (hU : IsAffineOpen U) (e : Γ(L.obj, U))
+    (he : Function.Surjective fun r : Γ(Y, U) ↦ r • e) :
+    L.obj.nonvanishingLocus e = U := by
+  refine le_antisymm (L.obj.nonvanishingLocus_le e) fun x hx ↦ ?_
+  obtain ⟨s, hs⟩ := L.obj.exists_mem_nonvanishingLocus_of_isAffineOpen hU hx
+  obtain ⟨r, rfl⟩ := he s
+  rw [Scheme.Modules.nonvanishingLocus_smul] at hs
+  exact (inf_le_right : Y.basicOpen r ⊓ _ ≤ _) hs
 
 /-- **Powers of a section.** A section `s₀` of a line bundle `L₀` gives, in every line bundle
 `L` of class `(mk L₀)ᵏ` with `k > 0`, a section with the same nonvanishing locus: the

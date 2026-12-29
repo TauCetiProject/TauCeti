@@ -19,7 +19,8 @@ which cancel `j` steps of a left inverse against `n ≥ j` steps of the map it i
 steps of a map against `n ≥ j` steps of its left inverse, and
 `Function.iterate_comp_right_apply`, which computes the iterates of precomposition with a map,
 and `Function.setOf_mem_and_apply_eq_of_iterate`, which reads a unique fixed point of `f` off a
-unique fixed point of `f^[n]`.
+unique fixed point of `f^[n]`, and `Function.setOf_mem_and_iterate_mul_eq`, which identifies the
+fixed points of `f^[k * n]` in a set with those of `f^[n]` when the former are fixed by `f^[n]`.
 For a self-equivalence `e`, `Equiv.iterate_apply_iterate_symm_apply` and
 `Equiv.iterate_symm_apply_iterate_apply` cancel `n` steps of `e` against `n` steps of `e.symm`.
 
@@ -43,10 +44,15 @@ single steps have to be inspected, and the lengths of the stretches never have t
   `f` is a left inverse of `g`.
 * `Function.LeftInverse.iterate_iterate_of_ge`: `f^[n] (g^[j] x) = f^[n - j] x` for `j ≤ n` when
   `f` is a left inverse of `g`.
+* `Function.Injective.of_iterate`, `Function.Surjective.of_iterate`,
+  `Function.Bijective.of_iterate`: a self-map with an injective, surjective or bijective positive
+  iterate is injective, surjective or bijective.
 * `Function.iterate_comp_right_apply`: the iterates of precomposition with `f` are precomposition
   with the iterates of `f`.
 * `Function.setOf_mem_and_apply_eq_of_iterate`: a fixed point of `f` that is the only point of `s`
   fixed by `f^[n]` is the only point of `s` fixed by `f`.
+* `Function.setOf_mem_and_iterate_mul_eq`: if the points of `s` fixed by `f^[k * n]` are fixed by
+  `f^[n]`, the two iterates have the same fixed points in `s`.
 * `Equiv.iterate_apply_iterate_symm_apply`, `Equiv.iterate_symm_apply_iterate_apply`: the
   iterates of a self-equivalence and of its inverse cancel.
 -/
@@ -75,6 +81,23 @@ namespace Function
 theorem iterate_two {α : Type*} (f : α → α) : f^[2] = f ∘ f := by
   rw [iterate_succ, iterate_one]
 
+/-- A self-map with an injective positive iterate is injective. -/
+theorem Injective.of_iterate {α : Type*} {f : α → α} {n : ℕ} (hn : n ≠ 0) (h : Injective f^[n]) :
+    Injective f := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  exact .of_comp (iterate_succ f n ▸ h)
+
+/-- A self-map with a surjective positive iterate is surjective. -/
+theorem Surjective.of_iterate {α : Type*} {f : α → α} {n : ℕ} (hn : n ≠ 0)
+    (h : Surjective f^[n]) : Surjective f := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  exact .of_comp (iterate_succ' f n ▸ h)
+
+/-- A self-map with a bijective positive iterate is bijective. -/
+theorem Bijective.of_iterate {α : Type*} {f : α → α} {n : ℕ} (hn : n ≠ 0) (h : Bijective f^[n]) :
+    Bijective f :=
+  ⟨h.injective.of_iterate hn, h.surjective.of_iterate hn⟩
+
 /-- If `f` is a left inverse of `g`, then `j` steps of `f` undo `j` of the `n ≥ j` steps of `g`. -/
 theorem LeftInverse.iterate_iterate_of_le {α : Type*} {f g : α → α} (h : LeftInverse f g)
     {j n : ℕ} (hj : j ≤ n) (x : α) : f^[j] (g^[n] x) = g^[n - j] x := by
@@ -102,6 +125,16 @@ theorem setOf_mem_and_apply_eq_of_iterate {α : Type*} {f : α → α} {s : Set 
   refine ⟨fun ⟨hzs, hz⟩ ↦ ?_, fun (hz : z = p) ↦ hz ▸ ⟨((Set.ext_iff.1 h p).2 rfl).1, hp⟩⟩
   have hz' : z ∈ {z | z ∈ s ∧ f^[n] z = z} := ⟨hzs, iterate_fixed hz n⟩
   rwa [h] at hz'
+
+/-- If every point of `s` fixed by `f^[k * n]` is fixed by `f^[n]`, then the points of `s` fixed by
+`f^[k * n]` are those fixed by `f^[n]`, since every fixed point of `f^[n]` is fixed by its
+iterates. -/
+theorem setOf_mem_and_iterate_mul_eq {α : Type*} {f : α → α} {s : Set α} {k n : ℕ}
+    (h : ∀ z ∈ s, f^[k * n] z = z → f^[n] z = z) :
+    {z | z ∈ s ∧ f^[k * n] z = z} = {z | z ∈ s ∧ f^[n] z = z} :=
+  Set.ext fun z ↦ and_congr_right fun hz ↦ ⟨h z hz, fun hz' ↦ by
+    rw [Nat.mul_comm, iterate_mul]
+    exact iterate_fixed hz' k⟩
 
 end Function
 

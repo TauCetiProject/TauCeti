@@ -12,12 +12,16 @@ public import Mathlib.CategoryTheory.Limits.FunctorCategory.Shapes.Products
 public import Mathlib.CategoryTheory.Category.Preorder
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Dimension.LinearMap
+public import Mathlib.LinearAlgebra.Dimension.RankNullity
 public import Mathlib.SetTheory.Cardinal.ENat
+import Mathlib.CategoryTheory.MorphismProperty.Retract
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 import TauCeti.Algebra.Category.ModuleCat.Products
+import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
 import TauCeti.CategoryTheory.Limits.FunctorCategory.Shapes.Products
 import TauCeti.LinearAlgebra.Dimension.DirectSum
 import TauCeti.LinearAlgebra.Dimension.LinearMap
+import TauCeti.LinearAlgebra.Dimension.RankComp
 
 /-!
 # Persistence modules, rank invariants and `q`-tameness
@@ -35,6 +39,9 @@ a positive gap has finite rank.
 * `TauCeti.PersistenceModule R`: the functor category `ℝ ⥤ ModuleCat.{0} R`.
 * `TauCeti.IsPFD V`: every `V_t` is a finite `R`-module (pointwise finite generation; over a
   field this is pointwise finite-dimensionality).
+* `TauCeti.PersistenceModule.IsCriticalSet V A`: the structure maps are isomorphisms across
+  intervals `(s, t]` avoiding `A`.
+* `TauCeti.PersistenceModule.IsFiniteType V`: `IsPFD V` with a finite critical set.
 * `TauCeti.rankInv V s t`: the rank invariant.
 * `TauCeti.IsQTame V`: `rankInv V s t < ⊤` whenever `s < t`.
 
@@ -43,6 +50,11 @@ a positive gap has finite rank.
 * `TauCeti.rankInv_le_rankInv`: ranks are monotone, `rankInv V s' t' ≤ rankInv V s t` for
   `s' ≤ s ≤ t ≤ t'`, since the long map factors through the short one; the one-sided forms are
   `TauCeti.rankInv_le_rankInv_left` and `TauCeti.rankInv_le_rankInv_right`.
+* `TauCeti.rankInv_add_rankInv_le`: over a ring with rank–nullity,
+  `rankInv V r t + rankInv V s u ≤ rankInv V s t + rankInv V r u` for `r ≤ s ≤ t ≤ u`.
+* `TauCeti.PersistenceModule.map_hom_comp_map_hom`: two composable structure maps compose to the
+  structure map across, with the elementwise forms `TauCeti.PersistenceModule.map_hom_map_hom_apply`
+  and `TauCeti.PersistenceModule.map_hom_map_hom_apply_eq`.
 * `TauCeti.rankInv_self`: on the diagonal the rank invariant is the rank of `V_t`.
 * `CategoryTheory.Iso.rankInv_congr`, `CategoryTheory.Iso.isPFD_congr`,
   `CategoryTheory.Iso.isQTame_congr`: the three notions are invariant under isomorphism of
@@ -84,6 +96,26 @@ Over a field this says that every `V_t` is finite-dimensional (pointwise finite-
 def IsPFD (V : PersistenceModule R) : Prop :=
   ∀ t, Module.Finite R (V.obj t)
 
+/-- A finite set `A` is a critical set for `V` if the structure map from `s` to `t` is an
+isomorphism whenever `(s, t]` avoids `A`. The set need not be minimal. -/
+def PersistenceModule.IsCriticalSet (V : PersistenceModule R) (A : Finset ℝ) : Prop :=
+  ∀ s t (h : s ≤ t), (∀ a ∈ A, a ∉ Set.Ioc s t) → IsIso (V.map (homOfLE h))
+
+/-- The structure map condition characterizing a critical set. -/
+theorem PersistenceModule.isCriticalSet_iff {V : PersistenceModule R} {A : Finset ℝ} :
+    V.IsCriticalSet A ↔ ∀ s t (h : s ≤ t), (∀ a ∈ A, a ∉ Set.Ioc s t) →
+      IsIso (V.map (homOfLE h)) := Iff.rfl
+
+/-- A persistence module is of **finite type** if each fiber is finitely generated and
+the structure maps are isomorphisms across every interval `(s, t]` avoiding some fixed
+finite set of critical parameters. -/
+def PersistenceModule.IsFiniteType (V : PersistenceModule R) : Prop :=
+  IsPFD V ∧ ∃ A, V.IsCriticalSet A
+
+/-- The pointwise finiteness and critical set conditions for finite type. -/
+theorem PersistenceModule.isFiniteType_iff {V : PersistenceModule R} :
+    V.IsFiniteType ↔ IsPFD V ∧ ∃ A, V.IsCriticalSet A := Iff.rfl
+
 /-- The rank invariant: `rankInv V s t` is the rank of the structure map `V_s → V_t` in `ℕ∞`
 (an infinite rank is `⊤`) when `s ≤ t`, and `0` when `t < s`. -/
 def rankInv (V : PersistenceModule R) (s t : ℝ) : ℕ∞ :=
@@ -98,6 +130,12 @@ variable {V W : PersistenceModule R} {s s' t t' : ℝ}
 
 /-- Unfolding `IsPFD`. -/
 theorem isPFD_iff : IsPFD V ↔ ∀ t, Module.Finite R (V.obj t) := Iff.rfl
+
+/-- Pointwise finite generation passes to retracts of persistence modules. -/
+theorem IsPFD.of_retract (hV : IsPFD V) (r : Retract W V) : IsPFD W :=
+  isPFD_iff.mpr fun t ↦
+    have := isPFD_iff.mp hV t
+    (r.app t).moduleFinite
 
 /-- Unfolding `rankInv`. -/
 theorem rankInv_def (V : PersistenceModule R) (s t : ℝ) :
@@ -141,26 +179,39 @@ theorem rankInv_le_rank_obj_right (V : PersistenceModule R) (s t : ℝ) :
   · exact OrderHomClass.mono _ (LinearMap.rank_le_range _)
   · exact zero_le
 
-/-- The structure map across `r ≤ s ≤ t` is the composite of the two shorter structure maps,
-as linear maps. -/
-private theorem hom_map_homOfLE_trans (V : PersistenceModule R) {r : ℝ} (hrs : r ≤ s)
-    (hst : s ≤ t) :
-    (V.map (homOfLE (hrs.trans hst))).hom =
-      (V.map (homOfLE hst)).hom ∘ₗ (V.map (homOfLE hrs)).hom := by
-  simp [← ModuleCat.hom_comp, ← V.map_comp]
+/-- Two composable structure maps of a persistence module compose to the structure map across,
+as linear maps: morphisms of `ℝ` with the same ends are equal. -/
+theorem PersistenceModule.map_hom_comp_map_hom (V : PersistenceModule R) {r s t : ℝ} (f : r ⟶ s)
+    (g : s ⟶ t) (h : r ⟶ t) : (V.map g).hom ∘ₗ (V.map f).hom = (V.map h).hom := by
+  rw [← ModuleCat.hom_comp, ← V.map_comp, Subsingleton.elim (f ≫ g) h]
+
+/-- Two composable structure maps of a persistence module compose to the structure map across,
+evaluated at an element. -/
+theorem PersistenceModule.map_hom_map_hom_apply (V : PersistenceModule R) {r s t : ℝ} (f : r ⟶ s)
+    (g : s ⟶ t) (h : r ⟶ t) (x : V.obj r) : (V.map g).hom ((V.map f).hom x) = (V.map h).hom x :=
+  LinearMap.congr_fun (V.map_hom_comp_map_hom f g h) x
+
+/-- Two composites of structure maps of a persistence module with the same ends agree, evaluated
+at an element. -/
+theorem PersistenceModule.map_hom_map_hom_apply_eq (V : PersistenceModule R) {r s s' t : ℝ}
+    (f : r ⟶ s) (g : s ⟶ t) (f' : r ⟶ s') (g' : s' ⟶ t) (x : V.obj r) :
+    (V.map g).hom ((V.map f).hom x) = (V.map g').hom ((V.map f').hom x) := by
+  rw [V.map_hom_map_hom_apply f g (f ≫ g), V.map_hom_map_hom_apply f' g' (f ≫ g)]
 
 /-- Lowering the first index can only lower the rank invariant: for `s' ≤ s ≤ t`, the map
 `V_{s'} → V_t` factors through `V_s → V_t`. -/
 theorem rankInv_le_rankInv_left (V : PersistenceModule R) (hs : s' ≤ s) (hst : s ≤ t) :
     rankInv V s' t ≤ rankInv V s t := by
-  rw [rankInv_of_le V (hs.trans hst), rankInv_of_le V hst, hom_map_homOfLE_trans V hs hst]
+  rw [rankInv_of_le V (hs.trans hst), rankInv_of_le V hst,
+    ← V.map_hom_comp_map_hom (homOfLE hs) (homOfLE hst)]
   exact OrderHomClass.mono _ (LinearMap.rank_comp_le_left _ _)
 
 /-- Raising the second index can only lower the rank invariant: for `s ≤ t ≤ t'`, the map
 `V_s → V_{t'}` factors through `V_s → V_t`. -/
 theorem rankInv_le_rankInv_right (V : PersistenceModule R) (hst : s ≤ t) (ht : t ≤ t') :
     rankInv V s t' ≤ rankInv V s t := by
-  rw [rankInv_of_le V (hst.trans ht), rankInv_of_le V hst, hom_map_homOfLE_trans V hst ht]
+  rw [rankInv_of_le V (hst.trans ht), rankInv_of_le V hst,
+    ← V.map_hom_comp_map_hom (homOfLE hst) (homOfLE ht)]
   exact OrderHomClass.mono _ (LinearMap.rank_comp_le_right _ _)
 
 /-- Ranks are monotone: `rankInv V s' t' ≤ rankInv V s t` for `s' ≤ s ≤ t ≤ t'`, since the map
@@ -168,6 +219,21 @@ theorem rankInv_le_rankInv_right (V : PersistenceModule R) (hst : s ≤ t) (ht :
 theorem rankInv_le_rankInv (V : PersistenceModule R) (hs : s' ≤ s) (hst : s ≤ t)
     (ht : t ≤ t') : rankInv V s' t' ≤ rankInv V s t :=
   (rankInv_le_rankInv_left V hs (hst.trans ht)).trans (rankInv_le_rankInv_right V hst ht)
+
+/-- Over a ring with rank–nullity (for instance a division ring), the rank invariant satisfies
+`rankInv V r t + rankInv V s u ≤ rankInv V s t + rankInv V r u` for `r ≤ s ≤ t ≤ u`: this is the
+Frobenius rank inequality for `V_r → V_s → V_t → V_u`. -/
+theorem rankInv_add_rankInv_le [HasRankNullity.{0} R] (V : PersistenceModule R) {r s t u : ℝ}
+    (hrs : r ≤ s) (hst : s ≤ t) (htu : t ≤ u) :
+    rankInv V r t + rankInv V s u ≤ rankInv V s t + rankInv V r u := by
+  have h := LinearMap.rank_comp_add_rank_comp_le (V.map (homOfLE hrs)).hom
+    (V.map (homOfLE hst)).hom (V.map (homOfLE htu)).hom
+  rw [V.map_hom_comp_map_hom _ _ (homOfLE (hrs.trans hst)),
+    V.map_hom_comp_map_hom _ _ (homOfLE (hst.trans htu)),
+    V.map_hom_comp_map_hom _ _ (homOfLE (hrs.trans (hst.trans htu)))] at h
+  rw [rankInv_of_le V (hrs.trans hst), rankInv_of_le V (hst.trans htu), rankInv_of_le V hst,
+    rankInv_of_le V (hrs.trans (hst.trans htu)), ← map_add, ← map_add]
+  exact OrderHomClass.mono _ h
 
 /-- Over a ring with the strong rank condition, every rank invariant of a pointwise finitely
 generated module is finite, on and off the diagonal. -/
@@ -243,3 +309,32 @@ theorem isQTame_congr (e : V ≅ W) : IsQTame V ↔ IsQTame W := by
   simp only [isQTame_iff, e.rankInv_congr]
 
 end CategoryTheory.Iso
+
+namespace TauCeti.PersistenceModule
+
+variable {R : Type*} [Ring R] {V W : PersistenceModule R} {A B : Finset ℝ}
+
+/-- Every finite superset of a critical set is also a critical set. -/
+theorem IsCriticalSet.mono (h : V.IsCriticalSet A) (hAB : A ⊆ B) :
+    V.IsCriticalSet B :=
+  fun s t hst hgap ↦ h s t hst fun a ha ↦ hgap a (hAB ha)
+
+/-- A critical set for a persistence module is also a critical set for each retract. -/
+theorem IsCriticalSet.of_retract (h : V.IsCriticalSet A) (r : Retract W V) :
+    W.IsCriticalSet A := by
+  intro s t hst hgap
+  exact (MorphismProperty.isomorphisms _).of_retract
+    (((evaluation ℝ (ModuleCat.{0} R)).map (homOfLE hst)).retractArrowApp r)
+    (h s t hst hgap)
+
+/-- A critical set for a persistence module works for any isomorphic module. -/
+theorem IsCriticalSet.of_iso (h : V.IsCriticalSet A) (e : V ≅ W) :
+    W.IsCriticalSet A :=
+  fun s t hst hgap ↦ (NatIso.isIso_map_iff e _).mp (h s t hst hgap)
+
+/-- Finite type is preserved by isomorphisms of persistence modules. -/
+theorem IsFiniteType.of_iso (h : V.IsFiniteType) (e : V ≅ W) : W.IsFiniteType := by
+  obtain ⟨hV, A, hA⟩ := h
+  exact ⟨e.isPFD_congr.mp hV, A, hA.of_iso e⟩
+
+end TauCeti.PersistenceModule

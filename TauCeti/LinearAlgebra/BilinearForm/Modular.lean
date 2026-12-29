@@ -159,6 +159,11 @@ theorem isModular_of_subsingleton [Subsingleton M] : B.IsModular a := by
   refine ⟨0, Subsingleton.elim _ _, ⟨?_, ?_⟩⟩ <;>
     exact ⟨fun x y _ ↦ Subsingleton.elim x y, fun f ↦ ⟨0, Subsingleton.elim _ _⟩⟩
 
+/-- Transposing a modular form preserves its scale. -/
+theorem IsModular.flip (h : B.IsModular a) : B.flip.IsModular a := by
+  obtain ⟨C, rfl, hC⟩ := h
+  exact ⟨C.flip, LinearMap.ext₂ fun x y ↦ by simp, hC.flip⟩
+
 /-- Modularity is transported along a linear equivalence of the underlying modules. -/
 theorem IsModular.congr {M' : Type*} [AddCommMonoid M'] [Module R M'] (h : B.IsModular a)
     (e : M ≃ₗ[R] M') : (congr e B).IsModular a := by
@@ -373,6 +378,13 @@ theorem _root_.Module.Basis.isModular_of_isUnit_det {ι : Type*} [Fintype ι] [D
   have hC : C (b i) (b j) = G i j := by
     simpa [LinearMap.toMatrix₂_apply] using congrFun (congrFun hCG i) j
   simp [LinearMap.toMatrix₂_apply, hC, hG]
+
+/-- **A rank-one form is modular.** The form `⟨a * u⟩` on `R¹`, with `u` a unit, is
+`a`-modular. -/
+theorem isModular_toBilin'_mul {u : R} (hu : IsUnit u) :
+    (Matrix.toBilin' !![a * u]).IsModular a :=
+  (Pi.basisFun R (Fin 1)).isModular_of_isUnit_det (G := !![u])
+    (fun i j ↦ by fin_cases i; fin_cases j; simp [Matrix.toBilin'_apply']) (by simpa using hu)
 
 /-- **A Gram block of unit determinant spans a modular submodule.** If the Gram matrix of a finite
 family `v` is `a` times a matrix of unit determinant, with `a` a non-zero-divisor, then the

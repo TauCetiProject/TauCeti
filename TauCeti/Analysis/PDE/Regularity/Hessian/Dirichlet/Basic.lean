@@ -15,7 +15,9 @@ public import TauCeti.Analysis.Sobolev.Wkp.Compactness
 public import TauCeti.Analysis.Sobolev.Wkp.Exponent
 public import TauCeti.Analysis.Sobolev.Wkp.FirstOrderZero
 import TauCeti.Analysis.InnerProductSpace.Positive.Definite
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.Normed.Operator.MethodOfContinuity
+import TauCeti.Analysis.PDE.Ellipticity.Basic
 import TauCeti.Analysis.PDE.Regularity.Hessian.CurvedBoundary.Regularity
 import TauCeti.Analysis.Sobolev.Wkp.Chain
 import TauCeti.Data.ENNReal.Mul
@@ -88,7 +90,9 @@ into the a priori estimates of the Dirichlet problem `L u = f` in `Ω`,
   (`TauCeti.exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq`).
   For constant coefficients the constant is uniform over the class of matrices `A` with
   `λ ‖ξ‖² ≤ ⟪A ξ, ξ⟫` and `‖A‖ ≤ Λ`
-  (`TauCeti.exists_norm_le_of_traceCLM_comp_iteratedGradient_eq_of_norm_le`).
+  (`TauCeti.exists_norm_le_of_traceCLM_comp_iteratedGradient_eq_of_norm_le`), and in the form
+  `λ ‖u‖_{W^{2,p}} ≤ C ‖L u‖` its constant depends on `λ` and `Λ` only through a bound
+  `K ≥ Λ / λ` (`TauCeti.exists_mul_norm_le_of_traceCLM_comp_iteratedGradient_eq_of_norm_le_mul`).
 
 ## The arguments
 
@@ -183,6 +187,25 @@ theorem exists_norm_le_of_continuousWithinAt_of_locallyLipschitz_fderiv_graph (h
     (isCompactOperator_lowerOrderL_of_isLipschitzDomain (mu := volume) (p := p) hL.isLipschitzDomain
       hΩ 1) C₀
   exact ⟨D, fun u f hu0 heq => hD u ‖f‖ (norm_nonneg f) (hC₀ u f hu0 heq)⟩
+
+/-- On a set `Ω` of finite measure, lowering the exponent of `u ∈ W^{2,q}(Ω)` to `p ≤ q` keeps
+the equation `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f` almost everywhere on `Ω`, for any function `f`. -/
+theorem ae_traceCLM_comp_ofExponentLEL_add_inner_add_mul_eq {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F]
+    {μ : Measure F} [μ.IsAddHaarMeasure] {Omega : Opens F}
+    [IsFiniteMeasure (μ.restrict (Omega : Set F))] {q : ℝ≥0∞} [Fact (1 ≤ q)] (hpq : p ≤ q)
+    {A : F → F →L[ℝ] F} {b : F → F} {c : F → ℝ} {u : Wkp μ Omega q 2} {f : F → ℝ}
+    (heq : ∀ᵐ x ∂μ.restrict (Omega : Set F),
+      traceCLM ℝ F (A x ∘L iteratedGradient 1 u x) +
+        ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c x * value 2 u x = f x) :
+    ∀ᵐ x ∂μ.restrict (Omega : Set F),
+      traceCLM ℝ F (A x ∘L iteratedGradient 1 (ofExponentLEL hpq 2 u) x) +
+        ⟪b x, iteratedGradient 0 (lowerOrder 1 (ofExponentLEL hpq 2 u)) x⟫_ℝ +
+          c x * value 2 (ofExponentLEL hpq 2 u) x = f x := by
+  filter_upwards [heq, iteratedGradient_ofExponentLEL_ae hpq 1 u,
+    iteratedGradient_lowerOrder_ofExponentLEL_ae hpq 0 u, value_ofExponentLEL_ae hpq 2 u]
+    with x h₁ h₂ h₃ h₄
+  rw [h₂, h₃, h₄, h₁]
 
 section Uniqueness
 
@@ -690,9 +713,9 @@ private theorem abs_le_mul_eLpNorm_of_traceCLM_comp_iteratedGradient_add_inner_a
   -- The Aleksandrov–Bakelman–Pucci estimate with a drift for `v` and for `-v`.
   refine abs_le_mul_eLpNorm_of_le_mul_eLpNorm_negPart hf hK (fun hfneg => ?_) (fun hfpos => ?_)
   · exact (PDE.le_add_mul_eLpNorm_negPart_of_le_traceCLM_comp_iteratedGradient_add_inner_add_mul
-      hb rfl v hcont (hv.trans huū) hlam hA hbβ hc hfneg (by
-        filter_upwards [heq, hv, hD, hG] with y hy hvy hDy hGy
-        rw [hvy, hDy, hGy, hy]) le_rfl (fun z hz => (hfr hz).le) hx).trans_eq (zero_add _)
+      hb rfl v hcont (hv.trans huū) hlam hA hbβ hc hfneg
+      ((ae_traceCLM_comp_ofExponentLEL_add_inner_add_mul_eq hpn heq).mono fun _ hy => hy.ge)
+      le_rfl (fun z hz => (hfr hz).le) hx).trans_eq (zero_add _)
   · exact (PDE.le_add_mul_eLpNorm_negPart_of_le_traceCLM_comp_iteratedGradient_add_inner_add_mul
       hb rfl (-v) hcont.neg ((value_neg_ae 2 v).trans (hv.trans huū).neg) hlam hA hbβ hc
       (f := -f) hfpos (by
@@ -1058,10 +1081,8 @@ private theorem exists_norm_le_mul_norm_hessianTraceL (hp : 1 < p) (hp_top : p �
     have : ProperSpace (WithLp 2 (ℝ × E) →L[ℝ] WithLp 2 (ℝ × E)) := by
       simpa +instances using
         FiniteDimensional.proper ℝ (WithLp 2 (ℝ × E) →L[ℝ] WithLp 2 (ℝ × E))
-    refine (isCompact_closedBall 0 Λ).inter_left ?_
-    simp only [ofPred_forall]
-    exact isClosed_iInter fun ξ => isClosed_le continuous_const
-      ((continuous_id.clm_apply continuous_const).inner continuous_const)
+    exact (isCompact_closedBall 0 Λ).inter_left
+      (PDE.isClosed_setOf_forall_mul_norm_sq_le_inner _ lam)
   -- The Banach space `M = W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` and the family `A ↦ tr (A ∘ D²·)` on it.
   set M := firstOrderW1p0Submodule (volume : Measure (WithLp 2 (ℝ × E))) Omega p 1
   have hLc : Continuous fun A : WithLp 2 (ℝ × E) →L[ℝ] WithLp 2 (ℝ × E) =>
@@ -1113,5 +1134,53 @@ theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_eq_of_norm_le (hp : 1 <
     filter_upwards [coeFn_hessianTraceL Omega A u, hf] with x h1 h2
     rw [h1, h2]
   exact hT ▸ hC A hA hAΛ u hu
+
+omit [Fact (1 ≤ p)] in
+/-- Scaling a constant operator `A` and the right-hand side `f ∈ Lᵖ` by the same factor `c`
+preserves the equation `tr (A ∘ G) = f` almost everywhere. -/
+theorem ae_traceCLM_smul_comp_eq_smul {X F : Type*} [MeasurableSpace X] {μ : Measure X}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] {A : F →L[ℝ] F}
+    {G : X → F →L[ℝ] F} {f : Lp ℝ p μ} (c : ℝ) (h : ∀ᵐ x ∂μ, traceCLM ℝ F (A ∘L G x) = f x) :
+    ∀ᵐ x ∂μ, traceCLM ℝ F ((c • A) ∘L G x) = (c • f) x := by
+  filter_upwards [h, Lp.coeFn_smul c f] with x hx hfx
+  rw [hfx, ContinuousLinearMap.smul_comp, map_smul, hx, Pi.smul_apply]
+
+/-- **The a priori estimate, uniformly in the coefficients, with a constant depending on them only
+through the ellipticity ratio** (Gilbarg–Trudinger, Lemma 9.17, for constant coefficients). Let
+`Ω ⊆ ℝ × E` be a bounded open set with `C^{1,1}` boundary, as in
+`TauCeti.exists_norm_le_of_traceCLM_comp_iteratedGradient_eq_of_norm_le`, let `1 < p < ∞`, and fix
+a bound `K` on the ellipticity ratio. There is one constant `C` such that for every `λ > 0` and
+every constant matrix `A` with `λ ‖ξ‖² ≤ ⟪A ξ, ξ⟫` and `‖A‖ ≤ K λ`, every
+`u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` with `tr (A ∘ D²u) = f` almost everywhere on `Ω` satisfies
+
+`λ ‖u‖_{W^{2,p}(Ω)} ≤ C ‖f‖_{Lᵖ(Ω)}`.
+
+Dividing `A` and `f` by `λ` does not change `u`, and turns the ellipticity constant `λ` and the
+bound `K λ` into `1` and `K`. The factor `λ` cannot be dropped: the solution of `λ Δu = f` is
+`λ⁻¹` times that of `Δu = f`. -/
+theorem exists_mul_norm_le_of_traceCLM_comp_iteratedGradient_eq_of_norm_le_mul (hp : 1 < p)
+    (hp_top : p ≠ ⊤) {Omega : Opens (WithLp 2 (ℝ × E))}
+    (hΩ : Bornology.IsBounded (Omega : Set (WithLp 2 (ℝ × E))))
+    (hbdry : ∀ x ∈ frontier (Omega : Set (WithLp 2 (ℝ × E))),
+      ∃ (e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ) (h₀ r₀ : ℝ),
+        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ Differentiable ℝ φ ∧
+          LocallyLipschitz (fderiv ℝ φ) ∧
+          ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ φ z.snd < z.fst))
+    (K : ℝ) :
+    ∃ C : ℝ, ∀ {lam : ℝ}, 0 < lam → ∀ A : WithLp 2 (ℝ × E) →L[ℝ] WithLp 2 (ℝ × E),
+      (∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A ξ, ξ⟫_ℝ) → ‖A‖ ≤ K * lam →
+        ∀ (u : Wkp (volume : Measure (WithLp 2 (ℝ × E))) Omega p 2)
+          (f : Lp ℝ p ((volume : Measure (WithLp 2 (ℝ × E))).restrict Omega)),
+          firstOrder 1 u ∈ w1p0Submodule volume Omega p →
+          (∀ᵐ x ∂(volume : Measure (WithLp 2 (ℝ × E))).restrict Omega,
+            traceCLM ℝ (WithLp 2 (ℝ × E)) (A ∘L iteratedGradient 1 u x) = f x) →
+          lam * ‖u‖ ≤ C * ‖f‖ := by
+  -- The estimate for ellipticity constant `1`, applied to `A` and `f` divided by `λ`.
+  obtain ⟨C, hC⟩ := exists_norm_le_of_traceCLM_comp_iteratedGradient_eq_of_norm_le hp hp_top hΩ
+    hbdry one_pos K
+  refine ⟨C, fun {lam} hlam A hA hAK u f hu hf => ?_⟩
+  obtain ⟨hAK', hA'⟩ := PDE.inv_smul_principal_const_of_le_mul hlam hAK hA
+  exact mul_norm_le_of_norm_le_mul_norm_inv_smul hlam
+    (hC (lam⁻¹ • A) hA' hAK' u (lam⁻¹ • f) hu (ae_traceCLM_smul_comp_eq_smul lam⁻¹ hf))
 
 end TauCeti

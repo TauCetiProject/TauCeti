@@ -120,7 +120,7 @@ theorem ae_rank_eq_min (μ : Measure (m → n → K)) (hμ : μ ≪ volume) :
   filter_upwards [μ.ae_det_submatrix_ne_zero hμ r c] with A hA
   apply le_antisymm (le_min (Matrix.of A).rank_le_card_height (Matrix.of A).rank_le_card_width)
   simpa only [Matrix.rank_of_det_ne_zero hA, Fintype.card_fin] using
-    (Matrix.of A).rank_submatrix_le r c
+    (Matrix.of A).rank_submatrix_le_of_finite_width r c
 
 /-- A matrix whose law is absolutely continuous with respect to product volume has maximal rank
 almost surely when scalar volume is sigma-finite and null on singletons, including when one
@@ -134,5 +134,12 @@ theorem ae_rank_eq_min_matrix (μ : Measure (Matrix m n K)) (hμ : μ ≪ volume
     (Matrix.ofMeasurableEquiv m n K)).quasiMeasurePreserving.ae hflat
   refine hμ.ae_le (hmatrix.mono fun X hX ↦ ?_)
   simpa only [Matrix.ofMeasurableEquiv_symm_apply, Equiv.apply_symm_apply] using hX
+
+/-- A square matrix whose law is absolutely continuous with respect to product volume has nonzero
+determinant almost surely. -/
+theorem ae_det_ne_zero [DecidableEq n] (μ : Measure (Matrix n n K)) (hμ : μ ≪ volume) :
+    ∀ᵐ X ∂μ, X.det ≠ 0 := by
+  filter_upwards [μ.ae_rank_eq_min_matrix hμ] with X hX
+  exact X.rank_eq_card_iff_det_ne_zero.1 (hX.trans (min_self _))
 
 end MeasureTheory.Measure

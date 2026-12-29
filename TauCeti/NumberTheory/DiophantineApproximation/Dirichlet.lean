@@ -31,6 +31,8 @@ lower bounds behind exponents of approximation.
   `|(A y)ᵢ - xᵢ| ≤ ‖y‖∞ ^ (-n / m)`.
 * `TauCeti.simultaneous_dirichlet`: for `α ∈ ℝᵐ` and `Q > 1` there are integers `x` and
   `0 < y ≤ Q ^ m` with `|xᵢ - αᵢ y| ≤ Q⁻¹`.
+* `Matrix.exists_ne_zero_int_norm_mulVec_lt_of_exists_mulVec_eq_zero` gives nonzero integer
+  vectors with arbitrarily small images when the real kernel is nontrivial.
 * `TauCeti.dirichlet_linearForm_infinite`: the case of a single linear form.
 * `Real.infinite_setOf_mul_abs_mul_sub_round_le_one`: for every real `α`, infinitely many
   `q ≥ 1` satisfy `q ‖q α‖ ≤ 1`, where `‖x‖ = |x - round x|`.
@@ -236,6 +238,40 @@ theorem simultaneous_dirichlet (α : ι → ℝ) {Q : ℝ} (hQ : 1 < Q) :
   · refine ⟨x, y (), hpos, ?_, fun i ↦ ?_⟩
     · simpa [abs_of_pos (Int.cast_pos.2 hpos)] using hyQ ()
     · simpa [abs_sub_comm] using hx i
+
+open Matrix in
+/-- If the kernel of a real matrix contains a nonzero vector, the images of nonzero integer
+vectors have arbitrarily small sup norm. -/
+theorem _root_.Matrix.exists_ne_zero_int_norm_mulVec_lt_of_exists_mulVec_eq_zero
+    (A : Matrix κ ι ℝ) (hA : ∃ v ≠ 0, A *ᵥ v = 0) {ε : ℝ} (hε : 0 < ε) :
+    ∃ z : ι → ℤ, z ≠ 0 ∧ ‖A *ᵥ (fun i ↦ (z i : ℝ))‖ < ε := by
+  -- Normalize one coordinate to ensure that the integer approximation is nonzero.
+  obtain ⟨v, hv, hAv⟩ := hA
+  obtain ⟨j, hj⟩ := Function.ne_iff.mp hv
+  simp only [Pi.zero_apply] at hj
+  let w := (v j)⁻¹ • v
+  have hw : w j = 1 := by simp [w, hj]
+  have hAw : A *ᵥ w = 0 := by simp [w, mulVec_smul, hAv]
+  have hc : Continuous (fun x ↦ A *ᵥ x) := by
+    simpa only [Matrix.coe_mulVecLin] using A.mulVecLin.continuous_of_finiteDimensional
+  obtain ⟨δ, hδ, hd⟩ := Metric.continuousAt_iff.mp (hc.continuousAt (x := 0)) ε hε
+  obtain ⟨Q, hQ, hsmall⟩ := exists_gt (max 1 δ⁻¹) |>.imp fun _ h ↦ max_lt_iff.mp h
+  obtain ⟨z, y, hy, _, hz⟩ := simultaneous_dirichlet w hQ
+  refine ⟨z, ?_, ?_⟩
+  · intro h
+    have hl : (1 : ℝ) ≤ y := Int.cast_one_le_of_pos hy
+    have hu := hz j
+    rw [h, Pi.zero_apply, Int.cast_zero, hw, one_mul, zero_sub, abs_neg,
+      abs_of_pos (zero_lt_one.trans_le hl)] at hu
+    exact hl.not_gt (hu.trans_lt (inv_lt_one_of_one_lt₀ hQ))
+  · have hdist : dist ((fun i ↦ (z i : ℝ)) - (y : ℝ) • w) 0 < δ := by
+      rw [dist_zero_right]
+      refine (pi_norm_lt_iff hδ).mpr fun i ↦ ?_
+      rw [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, mul_comm (y : ℝ), Real.norm_eq_abs]
+      exact (hz i).trans_lt ((inv_lt_comm₀ (zero_lt_one.trans hQ) hδ).mpr hsmall)
+    have hlt := hd hdist
+    simpa only [mulVec_sub, mulVec_smul, hAw, smul_zero, sub_zero, mulVec_zero,
+      dist_zero_right] using hlt
 
 /-- **Dirichlet's theorem for one linear form, infinitely many solutions.** Let `αⱼ`, `j ∈ κ`,
 be real numbers and `n = |κ| ≥ 1`. Then infinitely many pairs `(x, y)` with `y ≠ 0` satisfy

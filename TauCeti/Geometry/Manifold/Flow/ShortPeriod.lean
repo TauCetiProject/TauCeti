@@ -120,7 +120,7 @@ theorem exists_mem_nhds_forall_isMIntegralCurve_eq_const_of_periodic
       rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_nonneg hs.1]
       linarith [hs.2, min_le_left (ε / 2) (c / (K + 1))])
     have h := hWU (mk_mem_prod hγ0 hsU)
-    rwa [mem_preimage, ← flowOf_apply, flowOf_eq_of_isMIntegralCurve hv hγ, hst] at h
+    rwa [mem_preimage, ← flowOf_apply, hγ.flowOf_eq (fun _ ↦ hv _), hst] at h
   -- Read in the chart, `γ` is a `T`-periodic solution of `x' = g(x)`, with `g` `K`-Lipschitz along
   -- it, so it is constant by Yorke's theorem; and the chart is injective on `N`.
   have hx (t : ℝ) : HasDerivAt (fun t ↦ φ (γ t)) (g (φ (γ t))) t := by
@@ -190,7 +190,7 @@ theorem exists_pos_forall_flowOf_eq_self_iff_of_isCompact
       (t, x) ∈ flowDomain v ∧ flowOf v t x = x ↔ v x = 0 := by
   obtain ⟨T₀, hT₀, h⟩ := exists_pos_forall_isMIntegralCurve_eq_const_of_periodic_of_isCompact hv hK
   refine ⟨T₀, hT₀, fun t ht htT₀ x hx ↦ ⟨fun ⟨hdom, hfix⟩ ↦ ?_,
-    fun h0 ↦ ⟨mem_flowDomain_of_eq_zero h0 t, flowOf_eq_self_of_eq_zero hv h0 t⟩⟩⟩
+    fun h0 ↦ ⟨mem_flowDomain_of_eq_zero h0 t, hv.contMDiffAt.flowOf_eq_self_of_eq_zero h0 t⟩⟩⟩
   -- The flow line through `x` returns to `x` at time `t ≠ 0`, so it is defined for all time and
   -- `|t|`-periodic.
   have hper := periodic_flowOf_of_flowOf_eq hv hdom hfix

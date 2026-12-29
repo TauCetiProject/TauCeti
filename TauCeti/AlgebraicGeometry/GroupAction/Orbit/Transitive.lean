@@ -5,7 +5,8 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Stabilizer
+public import TauCeti.Algebra.Category.CommAlgCat.Fppf
+public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Stabilizer.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
 
 /-!
@@ -20,7 +21,13 @@ scheme-theoretic stabilizer is smooth. The acting group need not be reduced.
 
 These statements transfer the orbit projection's scheme-theoretic properties to a homogeneous
 variety. In particular they provide the cover needed to descend morphisms from the group to
-the variety; a bijection on rational points alone would not provide such descent.
+the variety; a bijection on rational points alone would not provide such descent: the orbit
+map induces a locally surjective map of fppf sheaves of points
+(`TauCeti.SchemeAction.isLocallySurjective_pointsSheafFunctor_map_orbitMap`).
+
+For an arbitrary group scheme acting on a connected scheme locally of finite type, it is enough
+that the orbits of all rational points are open: then there is only one orbit
+(`TauCeti.SchemeAction.orbit_eq_univ_of_forall_isOpen`).
 
 ## References
 
@@ -35,6 +42,34 @@ open CategoryTheory MonoidalCategory AlgebraicGeometry
 namespace TauCeti.SchemeAction
 
 universe u
+
+/-- **Open orbits fill a connected scheme.** Let a group scheme `G` over an algebraically closed
+field `k` act on a connected scheme `X` locally of finite type over `k`. If the geometric orbit of
+every rational point of `X` is open, then the geometric orbit of each rational point is all
+of `X`. -/
+theorem orbit_eq_univ_of_forall_isOpen {k : Type u} [Field k] [IsAlgClosed k]
+    (G : Over (Spec (.of k))) {X : Over (Spec (.of k))} [GrpObj G] [ModObj G X]
+    [LocallyOfFiniteType X.hom] [PreconnectedSpace X.left]
+    (h : ∀ y : 𝟙_ (Over (Spec (.of k))) ⟶ X, IsOpen (orbit G y))
+    (x : 𝟙_ (Over (Spec (.of k))) ⟶ X) : orbit G x = Set.univ := by
+  -- The orbits disjoint from that of `x` cover its complement, since every nonempty closed subset
+  -- of `X` contains a rational point and orbits which meet are equal.
+  let W : Set X.left := ⋃ (y) (_ : Disjoint (orbit G x) (orbit G y)), orbit G y
+  have hW : IsOpen W := isOpen_iUnion fun y ↦ isOpen_iUnion fun _ ↦ h y
+  have hcover : orbit G x ∪ W = Set.univ := by
+    by_contra hne
+    obtain ⟨z, hz, hzC⟩ := ((h x).union hW).isClosed_compl.isLocallyClosed.exists_rationalPoint_mem
+      X.hom (Set.nonempty_compl.2 hne)
+    let y : 𝟙_ (Over (Spec (.of k))) ⟶ X := Over.homMk z hz
+    have hy : z (IsLocalRing.closedPoint k) ∈ orbit G y := left_apply_mem_orbit G y _
+    by_cases hd : Disjoint (orbit G x) (orbit G y)
+    · exact hzC (Or.inr (Set.mem_iUnion₂.2 ⟨y, hd, hy⟩))
+    · have hxy : orbit G x = orbit G y :=
+        orbit_eq_orbit_of_nonempty_inter G x y (Set.not_disjoint_iff_nonempty_inter.1 hd)
+      exact hzC (Or.inl (hxy ▸ hy))
+  have hclopen : IsClopen (orbit G x) := isClopen_of_disjoint_cover_open hcover.ge (h x) hW
+    (Set.disjoint_iUnion₂_right.2 fun _ hd ↦ hd)
+  exact hclopen.eq_univ ⟨_, left_apply_mem_orbit G x (IsLocalRing.closedPoint k)⟩
 
 variable {k : Type u} [Field k] [IsAlgClosed k]
   (G : Over (Spec (.of k))) {X : Over (Spec (.of k))} [GrpObj G] [ModObj G X]
@@ -126,5 +161,21 @@ theorem smooth_orbitMap_iff_of_transitive [IsReduced X.left]
   refine ⟨fun _ ↦ ?_, fun _ ↦ inferInstance⟩
   simpa only [Category.assoc, IsIso.hom_inv_id, Category.comp_id] using
     (inferInstance : Smooth ((toOrbit G x ≫ orbitι G x) ≫ inv (orbitι G x)))
+
+omit [CompactSpace X.left] in
+/-- **Transitive orbit maps are fppf covers.** For a finite-type group acting transitively on the
+rational points of a reduced finite-type scheme over an algebraically closed field, every
+`A`-valued point of the scheme lifts along the orbit map after an fppf cover of `Spec A`. -/
+theorem isLocallySurjective_pointsSheafFunctor_map_orbitMap [IsReduced X.left]
+    (h : ∀ y : 𝟙_ (Over (Spec (.of k))) ⟶ X,
+      ∃ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, g • x = y) :
+    Sheaf.IsLocallySurjective ((CommAlgCat.pointsSheafFunctor k).map (orbitMap G x)) := by
+  have := surjective_orbitMap_of_transitive G x h
+  have : CompactSpace X.left :=
+    Function.Surjective.compactSpace (orbitMap G x).left.continuous (orbitMap G x).left.surjective
+  have := flat_orbitMap_of_transitive G x h
+  have : IsLocallyNoetherian X.left := LocallyOfFiniteType.isLocallyNoetherian X.hom
+  -- Over the noetherian scheme `X`, finite type gives finite presentation.
+  infer_instance
 
 end TauCeti.SchemeAction

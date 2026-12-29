@@ -5,13 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
+public import TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet
 public import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Manifold
+import TauCeti.Analysis.ODE.PeriodicOrbitLimit.Convergence
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.Geometry.Symplectic.Floer.Rotation
 import TauCeti.Geometry.Symplectic.Floer.Tameness
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 import TauCeti.MeasureTheory.Integral.Rectangle
 
 /-!
@@ -60,8 +62,13 @@ tame with respect to `e`: `c ‖d e v‖² ≤ ω(v, J_t v)` with `c > 0`.
   `ε` of a single `1`-periodic orbit on `[a + η, b - η] × ℝ`
   (`IsNondegenerate.exists_pos_forall_exists_mem_periodicSolutions_forall_dist_lt_of_floer`).
   The constants depend neither on `u` nor on the length of the window.
+* **Good loops on long bands.** Since the total energy is bounded, among many consecutive windows
+  of a band one carries little energy, so in every long enough interval of heights there is one at
+  which the loop is close to an orbit and the derivative of `e ∘ u` is bounded by a constant
+  independent of the cylinder
+  (`IsNondegenerate.exists_forall_exists_loop_near_orbit`).
 
-As in `TauCeti.Geometry.Symplectic.Floer.Compactness.Closed`, the structures and the Hamiltonian
+As in `TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet`, the structures and the Hamiltonian
 vector fields are assumed `C²` in the charts of `M`. The results are in the namespace
 `TauCeti.SmoothTwoForm`.
 
@@ -274,6 +281,56 @@ private theorem IsNondegenerate.integrableOn_and_setIntegral_floerEnergyDensity_
       measurableSet_ball) hnonneg subset_rfl (by positivity) hint
 
 omit [FiniteDimensional ℝ F] in
+/-- **Energy concentrates where Floer cylinders in a closed manifold blow up**, on the window
+`(-1, 1) × (-1/2, 3/2)`: there is `δ > 0` such that, if the energy densities of `C³` solutions
+`vₙ` of the Floer equation `∂_s v + J_t(v) (∂_t v - X_{H_t}(v)) = 0` on the window tend to `∞` along
+points `wₙ` converging to a point `w₀` of the window, every disc about `w₀` eventually carries
+energy at least `δ`. -/
+private theorem
+    IsNondegenerate.exists_pos_forall_eventually_le_setIntegral_floerEnergyDensity_ball_cylindrical
+    [CompactSpace M] [I.Boundaryless] (hω : ω.IsNondegenerate)
+    {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α fun z : ℝ × ℝ ↦ J z.2)
+      (univ ×ˢ (extChartAt I α).target))
+    (hX : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α fun z : ℝ × ℝ ↦ H z.2)
+      (univ ×ˢ (extChartAt I α).target))
+    (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e)
+    (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x)) {c B : ℝ} (hc : 0 < c)
+    (hJc : ∀ t x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J t x v))
+    (hB : ∀ t x, ‖mvfderiv I e x (ω.hamiltonianVectorField (H t) x)‖ ≤ B) :
+    ∃ δ > 0, ∀ ⦃v : ℕ → ℝ × ℝ → M⦄ ⦃w : ℕ → ℝ × ℝ⦄ ⦃w₀ : ℝ × ℝ⦄,
+      (∀ n, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 (v n) (ball ((0 : ℝ), (1 / 2 : ℝ)) 1)) →
+      (∀ n, ∀ y ∈ ball ((0 : ℝ), (1 / 2 : ℝ)) 1,
+        IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y.2 (v n y))
+          (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (v n) y).toLinearMap) →
+      (∀ n, IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (v n))
+        (ball ((0 : ℝ), (1 / 2 : ℝ)) 1)) →
+      w₀ ∈ ball ((0 : ℝ), (1 / 2 : ℝ)) 1 → Tendsto w atTop (𝓝 w₀) →
+      Tendsto (fun n ↦ ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (v n) (w n))
+        atTop atTop →
+      ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball w₀ ε ∩ ball ((0 : ℝ), (1 / 2 : ℝ)) 1,
+        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (v n) y := by
+  -- The constant family over the one-point parameter space `Unit`.
+  have hπ (α : M) : MapsTo (fun q : (Unit × (ℝ × ℝ)) × E ↦ (q.1.2, q.2))
+      (univ ×ˢ (extChartAt I α).target) (univ ×ˢ (extChartAt I α).target) :=
+    fun _ hq ↦ ⟨mem_univ _, hq.2⟩
+  have : T2Space M := .of_injective_continuous he_inj
+    (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt)
+  obtain ⟨δ, hδ, hconc⟩ := hω.exists_pos_forall_eventually_le_setIntegral_floerEnergyDensity_ball
+    (J := fun _ z ↦ J z.2) (Ks := fun _ _ _ ↦ 0) (Kt := fun _ z ↦ H z.2) (C := univ)
+    isCompact_univ (fun x _ ↦ he x) he_inj.injOn isOpen_univ isCompact_univ
+    (isCompact_closedBall ((0 : ℝ), (1 / 2 : ℝ)) 1) (subset_univ _)
+    (fun α ↦ Floer.contDiffOn_almostComplexInChartAt_uncurry_const (hJ α) (hπ α))
+    (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const
+      (contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α) (hπ α))
+    (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const (hX α) (hπ α))
+    (fun _ _ z _ x _ ↦ hJt z.2 x) hc (fun _ _ z _ x _ v ↦ hJc z.2 x v) (B := max B 0)
+    (fun _ _ _ _ x _ ↦ norm_mvfderiv_hamiltonianVectorField_zero_le B x)
+    (fun _ _ z _ x _ ↦ (hB z.2 x).trans (le_max_left _ _))
+  exact ⟨δ, hδ, fun v w w₀ hv hfl hint hw₀ hw hblow ↦ hconc (p := fun _ ↦ ()) isOpen_ball
+    ball_subset_closedBall (fun _ ↦ mem_univ _) (fun _ ↦ mapsTo_univ _ _) hv hfl hint hw₀ hw hblow⟩
+
+omit [FiniteDimensional ℝ F] in
 /-- **Floer cylinders of small energy in a closed manifold have bounded energy density.** Let `ω`
 be a nondegenerate two-form on a compact boundaryless manifold `M`, `H` a Hamiltonian, `1`-periodic
 in time, and `J_t` almost complex structures, with `J_t` and the Hamiltonian vector fields `X_{H_t}`
@@ -307,20 +364,9 @@ theorem IsNondegenerate.exists_pos_forall_floerEnergyDensity_le_of_setLIntegral_
       ∀ z : ℝ × ℝ, z.1 ∈ Icc (a + 1) (b - 1) →
         ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z ≤ A := by
   have hJt (t : ℝ) (x : M) := hω.tames_of_mul_norm_sq_le (hde x) hc (hJc t x)
-  -- The constant family over the one-point parameter space `Unit`.
-  have hπ (α : M) : MapsTo (fun q : (Unit × (ℝ × ℝ)) × E ↦ (q.1.2, q.2))
-      (univ ×ˢ (extChartAt I α).target) (univ ×ˢ (extChartAt I α).target) :=
-    fun _ hq ↦ ⟨mem_univ _, hq.2⟩
-  obtain ⟨δ, hδ, hconc⟩ := hω.exists_pos_forall_eventually_le_setIntegral_floerEnergyDensity_ball
-    (J := fun _ z ↦ J z.2) (Ks := fun _ _ _ ↦ 0) (Kt := fun _ z ↦ H z.2) (C := univ) he he_inj
-    isOpen_univ isCompact_univ (isCompact_closedBall ((0 : ℝ), (1 / 2 : ℝ)) 1) (subset_univ _)
-    (fun α ↦ Floer.contDiffOn_almostComplexInChartAt_uncurry_const (hJ α) (hπ α))
-    (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const
-      (contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α) (hπ α))
-    (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const (hX α) (hπ α))
-    (fun _ _ z _ x ↦ hJt z.2 x) hc (fun _ _ z _ x v ↦ hJc z.2 x v) (B := max B 0)
-    (fun _ _ _ _ x ↦ norm_mvfderiv_hamiltonianVectorField_zero_le B x)
-    (fun _ _ z _ x ↦ (hB z.2 x).trans (le_max_left _ _))
+  obtain ⟨δ, hδ, hconc⟩ :=
+    hω.exists_pos_forall_eventually_le_setIntegral_floerEnergyDensity_ball_cylindrical
+      hJ hX he he_inj hJt hc hJc hB
   refine ⟨δ / 4, by positivity, ?_⟩
   by_contra! hA
   -- Cylinders `uₖ` of energy at most `δ / 4` whose densities exceed `k` at points `zₖ`.
@@ -352,9 +398,8 @@ theorem IsNondegenerate.exists_pos_forall_floerEnergyDensity_le_of_setLIntegral_
       add_zero]
     exact (hρ (φ n)).le.trans_eq (htz (φ n))
   -- So energy `δ` concentrates near `w₀`, but the translates have energy at most `3 δ / 4`.
-  obtain ⟨n, hn⟩ := (hconc (p := fun _ ↦ ()) isOpen_ball ball_subset_closedBall
-    (fun _ ↦ mem_univ _) (fun n ↦ (hv (φ n)).1) (fun n ↦ (hv (φ n)).2) (fun n ↦ (hint (φ n)).1)
-    hw₀Ω hlim hblow 1 one_pos).exists
+  obtain ⟨n, hn⟩ := (hconc (fun n ↦ (hv (φ n)).1) (fun n ↦ (hv (φ n)).2)
+    (fun n ↦ (hint (φ n)).1) hw₀Ω hlim hblow 1 one_pos).exists
   have hle := (setIntegral_mono_set (hint (φ n)).1 (ae_restrict_of_forall_mem measurableSet_ball
     fun w hw ↦ floerEnergyDensity_nonneg hω (hJt _ _) ((hv (φ n)).2 w hw))
     (Eventually.of_forall fun _ (hx : _ ∈ ball w₀ 1 ∩ ball ((0 : ℝ), (1 / 2 : ℝ)) 1) ↦ hx.2)).trans
@@ -431,5 +476,74 @@ theorem IsNondegenerate.exists_pos_forall_exists_mem_periodicSolutions_forall_di
     ((lintegral_mono_set (prod_mono hsub le_rfl)).trans_lt
       (hE.trans_le (ENNReal.ofReal_le_ofReal (min_le_right _ _))))
   exact ⟨x, hx, fun s hs ↦ hxd s ⟨by linarith [hs.1], by linarith [hs.2]⟩⟩
+
+/-- **Every long band has a loop close to an orbit, with bounded velocity.** Under the hypotheses of
+`IsNondegenerate.exists_pos_forall_exists_mem_periodicSolutions_forall_dist_lt_of_floer` there is a
+constant `C` such that for every bound `B` for the energy and every `ε > 0` there is a length
+`R > 0` such that every Floer cylinder of energy at most `B` on a band `(a, b) × ℝ` has, in every
+interval `(a', a' + R)` inside `(a, b)`, a height at which the loop is `ε`-close to a periodic orbit
+and the derivative of `e ∘ u` is at most `C`. -/
+theorem IsNondegenerate.exists_forall_exists_loop_near_orbit [CompactSpace M] [I.Boundaryless]
+    (hω : ω.IsNondegenerate)
+    (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 2 (uncurry H)) (hHper : Periodic H 1)
+    {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α fun z : ℝ × ℝ ↦ J z.2)
+      (univ ×ˢ (extChartAt I α).target))
+    (hX : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α fun z : ℝ × ℝ ↦ H z.2)
+      (univ ×ˢ (extChartAt I α).target))
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
+    (hde : ∀ p, Injective (mvfderiv I e p)) {c : ℝ} (hc : 0 < c)
+    (hJc : ∀ t x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J t x v))
+    (hiso : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+      ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+        x' 0 = y → x' = x) :
+    ∃ C, ∀ ⦃B : ℝ≥0∞⦄, B ≠ ∞ → ∀ ⦃ε : ℝ⦄, 0 < ε → ∃ R > 0, ∀ ⦃u : ℝ × ℝ → M⦄ ⦃a b : ℝ⦄,
+      ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u (Ioo a b ×ˢ univ) →
+      (∀ s ∈ Ioo a b, Periodic (fun t ↦ u (s, t)) 1) →
+      (∀ z ∈ Ioo a b ×ˢ univ, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (J z.2 (u z)) (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z).toLinearMap) →
+      ∫⁻ z in Ioo a b ×ˢ Icc 0 1,
+        ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) ≤ B →
+      ∀ ⦃a' : ℝ⦄, a ≤ a' → a' + R ≤ b → ∃ s ∈ Ioo a' (a' + R),
+        (∃ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+          ∀ t, dist (e (u (s, t))) (e (x t)) < ε) ∧ ∀ t, ‖fderiv ℝ (e ∘ u) (s, t)‖ ≤ C := by
+  obtain ⟨X, hXb⟩ := hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le
+    (hH.of_le one_le_two) hHper he
+  obtain ⟨δ₁, hδ₁, A, hA⟩ := hω.exists_pos_forall_floerEnergyDensity_le_of_setLIntegral_le hHper
+    hJ hX (fun _ ↦ he.mdifferentiableAt one_ne_zero) he_inj hde hc hJc hXb
+  refine ⟨2 * (√(A / c) + max X 0), fun B hB ε hε ↦ ?_⟩
+  obtain ⟨δ₂, hδ₂, η, -, hneck⟩ :=
+    hω.exists_pos_forall_exists_mem_periodicSolutions_forall_dist_lt_of_floer hH hHper hJ hX he
+      he_inj hde hc hJc hiso hε
+  -- One of `N` consecutive windows of length `L = 2 max(η, 1)` carries energy less than `δ₁`, `δ₂`.
+  have hδ : 0 < min δ₁ δ₂ := lt_min hδ₁ hδ₂
+  obtain ⟨N, hN⟩ := ENNReal.exists_nat_mul_gt (ENNReal.ofReal_pos.2 hδ).ne' hB
+  set L := 2 * max η 1
+  have hL : 0 < L := by positivity
+  have hN₀ : 0 < N := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hN
+  refine ⟨N * L, by positivity, fun u a b hu hper hfl hE a' ha' hb ↦ ?_⟩
+  obtain ⟨s, hs, hsL, hsδ⟩ := exists_setLIntegral_Ioo_add_prod_lt_of_lt_mul hL.le
+    (((lintegral_mono_set (prod_mono (Ioo_subset_Ioo ha' hb) subset_rfl)).trans hE).trans_lt hN)
+  have hsub : Ioo s (s + L) ⊆ Ioo a b := Ioo_subset_Ioo (ha'.trans hs) (hsL.trans hb)
+  have hu' := hu.mono (prod_mono hsub (subset_refl (univ : Set ℝ)))
+  have hper' : ∀ s' ∈ Ioo s (s + L), Periodic (fun t ↦ u (s', t)) 1 := fun s' h ↦ hper s' (hsub h)
+  have hfl' : ∀ z ∈ Ioo s (s + L) ×ˢ univ, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J z.2 (u z)) (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z).toLinearMap :=
+    fun z hz ↦ hfl z ⟨hsub hz.1, hz.2⟩
+  obtain ⟨hη, h1⟩ : η ≤ L / 2 ∧ 1 ≤ L / 2 := by
+    rw [mul_div_cancel_left₀ _ (two_ne_zero' ℝ)]
+    exact ⟨le_max_left _ _, le_max_right _ _⟩
+  obtain ⟨x, hx, hxu⟩ := hneck (by linarith) hu' hper' hfl'
+    (hsδ.trans_le (ENNReal.ofReal_le_ofReal (min_le_right _ _)))
+  refine ⟨s + L / 2, ⟨by linarith, by linarith⟩,
+    ⟨x, hx, hxu _ ⟨by linarith, by linarith⟩⟩, fun t ↦ ?_⟩
+  have hmem : ((s + L / 2, t) : ℝ × ℝ) ∈ Ioo s (s + L) ×ˢ univ :=
+    ⟨⟨by linarith, by linarith⟩, mem_univ t⟩
+  exact hω.norm_fderiv_comp_le_of_floerEnergyDensity_le hc (he.mdifferentiableAt one_ne_zero)
+    ((hu'.contMDiffAt ((isOpen_Ioo.prod isOpen_univ).mem_nhds hmem)).mdifferentiableAt (by simp))
+    (hJc t _) ((norm_mvfderiv_hamiltonianVectorField_zero_le_zero ω e _).trans (le_max_right X 0))
+    ((hXb t _).trans (le_max_left X 0)) (hfl' _ hmem)
+    (hA hu' hper' hfl' (hsδ.le.trans (ENNReal.ofReal_le_ofReal (min_le_left _ _))) _
+      ⟨by linarith, by linarith⟩)
 
 end TauCeti.SmoothTwoForm

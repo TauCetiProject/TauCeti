@@ -30,7 +30,8 @@ Bernstein coefficients of `f` on `[a, b]` is
 
 * `Polynomial.intervalSignVariations f a b`: the Descartes bound `V_{a,b}(f)`.
 * `Polynomial.countP_pos_roots_homogSubst`: for `a ≤ b`, the positive entries of the roots of the
-  transformed polynomial, counted with multiplicity, are as many as the roots of `f` in `(a, b)`.
+  transformed polynomial, counted with multiplicity, are as many as the roots of `f` in `(a, b)`;
+  the transform may be taken in any degree `n ≥ natDegree f`.
 * `Polynomial.countP_roots_Ioo_le_intervalSignVariations`: **Descartes' rule of signs on an
   interval**, the number of roots of `f` in `(a, b)`, counted with multiplicity, is at most
   `V_{a,b}(f)`.
@@ -41,6 +42,9 @@ Bernstein coefficients of `f` on `[a, b]` is
 * `Polynomial.intervalSignVariations_X_sub_C_mul_left`,
   `Polynomial.intervalSignVariations_X_sub_C_mul_right`: a root at an endpoint is not seen by
   `V_{a,b}`, so removing the factor `X - a` or `X - b` keeps it.
+* `Polynomial.intervalSignVariations_X_sub_C_pow_mul_left`,
+  `Polynomial.intervalSignVariations_X_sub_C_pow_mul_right`: the same for a root of any
+  multiplicity, the factor `(X - a) ^ m` or `(X - b) ^ m`.
 
 ## References
 
@@ -136,6 +140,23 @@ theorem intervalSignVariations_X_sub_C_mul_right (g : R[X]) (a b : R) :
   rw [intervalSignVariations_comm, intervalSignVariations_X_sub_C_mul_left,
     intervalSignVariations_comm]
 
+/-- A root of any multiplicity `m` at the left endpoint is not seen by the Descartes bound:
+`V_{a,b}((X - a) ^ m g) = V_{a,b}(g)`. -/
+@[simp]
+theorem intervalSignVariations_X_sub_C_pow_mul_left (g : R[X]) (a b : R) (m : ℕ) :
+    intervalSignVariations ((X - C a) ^ m * g) a b = intervalSignVariations g a b := by
+  induction m with
+  | zero => simp
+  | succ m ih => rw [pow_succ', mul_assoc, intervalSignVariations_X_sub_C_mul_left, ih]
+
+/-- A root of any multiplicity `m` at the right endpoint is not seen by the Descartes bound:
+`V_{a,b}((X - b) ^ m g) = V_{a,b}(g)`. -/
+@[simp]
+theorem intervalSignVariations_X_sub_C_pow_mul_right (g : R[X]) (a b : R) (m : ℕ) :
+    intervalSignVariations ((X - C b) ^ m * g) a b = intervalSignVariations g a b := by
+  rw [intervalSignVariations_comm, intervalSignVariations_X_sub_C_pow_mul_left,
+    intervalSignVariations_comm]
+
 end StrictOrderedCommRing
 
 section OrderedField
@@ -187,10 +208,8 @@ private theorem countP_pos_roots_homogSubst_self (f : K[X]) (a : K) :
   obtain ⟨g, rfl⟩ := dvd_iff_isRoot.mpr hr
   exact hT.1 (by rw [X_sub_C_mul_homogSubst_interval]; simp)
 
-/-- For `a ≤ b`, the positive entries of the roots of `(y + 1) ^ n f((b y + a) / (y + 1))`,
-`n = natDegree f`, counted with multiplicity, are as many as the roots of `f` in `(a, b)`. Both
-counts are zero when `f = 0`, whose multiset of roots is empty. -/
-theorem countP_pos_roots_homogSubst (f : K[X]) {a b : K} (hab : a ≤ b) :
+/-- The case `n = natDegree f` of `Polynomial.countP_pos_roots_homogSubst`. -/
+private theorem countP_pos_roots_homogSubst_natDegree (f : K[X]) {a b : K} (hab : a ≤ b) :
     (f.homogSubst f.natDegree !![b, a; 1, 1]).roots.countP (0 < ·) =
       f.roots.countP (fun x => a < x ∧ x < b) := by
   rcases hab.lt_or_eq with hab | rfl
@@ -227,13 +246,33 @@ theorem countP_pos_roots_homogSubst (f : K[X]) {a b : K} (hab : a ≤ b) :
     exact Multiset.countP_eq_zero.mpr fun y hy hy0 =>
       hroot _ (isRoot_of_isRoot_homogSubst hy0 (isRoot_of_mem_roots hy))
 
+/-- For `a ≤ b` and `f` of degree at most `n`, the positive entries of the roots of
+`(y + 1) ^ n f((b y + a) / (y + 1))`, counted with multiplicity, are as many as the roots of `f` in
+`(a, b)`. Both counts are zero when `f = 0`, whose multiset of roots is empty. -/
+theorem countP_pos_roots_homogSubst {f : K[X]} {n : ℕ} (hn : f.natDegree ≤ n) {a b : K}
+    (hab : a ≤ b) :
+    (f.homogSubst n !![b, a; 1, 1]).roots.countP (0 < ·) =
+      f.roots.countP (fun x => a < x ∧ x < b) := by
+  rw [← countP_pos_roots_homogSubst_natDegree f hab]
+  -- Raising the formal degree by `m` multiplies the transform by `(y + 1) ^ m`.
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  have h : f.homogSubst (m + f.natDegree) !![b, a; 1, 1] =
+      (X + C 1) ^ m * f.homogSubst f.natDegree !![b, a; 1, 1] := by
+    simpa using homogSubst_add_left f m le_rfl !![b, a; 1, 1]
+  rw [h]
+  by_cases h0 : f.homogSubst f.natDegree !![b, a; 1, 1] = 0
+  · rw [h0, mul_zero]
+  rw [roots_mul (mul_ne_zero (pow_ne_zero _ (X_add_C_ne_zero 1)) h0), roots_pow, roots_X_add_C,
+    Multiset.countP_add, Multiset.countP_nsmul]
+  simp [← Multiset.cons_zero, Multiset.countP_cons_of_neg]
+
 /-- **Descartes' rule of signs on an interval.** Over an ordered field, the number of roots of `f`
 in `(a, b)`, counted with multiplicity in `Polynomial.roots`, is at most `V_{a,b}(f)`. For `b < a`
 the interval is empty and the bound is trivial. -/
 theorem countP_roots_Ioo_le_intervalSignVariations (f : K[X]) (a b : K) :
     f.roots.countP (fun x => a < x ∧ x < b) ≤ intervalSignVariations f a b := by
   rcases le_or_gt a b with hab | hba
-  · rw [← countP_pos_roots_homogSubst f hab]
+  · rw [← countP_pos_roots_homogSubst le_rfl hab]
     exact roots_countP_pos_le_signVariations _
   · rw [Multiset.countP_eq_zero.mpr fun x _ h => lt_asymm (h.1.trans h.2) hba]
     exact Nat.zero_le _

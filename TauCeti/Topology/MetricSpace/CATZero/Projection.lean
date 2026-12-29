@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.MetricSpace.CATZero
+public import TauCeti.Topology.MetricSpace.CATZero.Geodesic
 public import TauCeti.Topology.MetricSpace.Length.Minimizer
 
 /-!
@@ -31,6 +31,9 @@ minimizers of midpoint strongly convex functions in
   `y` exactly when it satisfies the Pythagoras inequality against every point of `C`.
 * `IsMinOn.dist_le_dist_of_isMinOn`: nearest points `p, p'` to `y, y'` satisfy
   `d(p, p') ≤ d(y, y')`.
+* `Isometry.dist_sq_add_sq_le_of_isMinOn`: the Pythagoras inequality
+  `d(y, c t)² + (s - t)² ≤ d(y, c s)²` for a nearest point `c t` to `y` on a geodesic line `c`,
+  in a pseudometric space, where the range of `c` need not be geodesically convex.
 * `TauCeti.exists_isMinOn_dist`: a nonempty complete geodesically convex set has a nearest point
   to every point.
 * `TauCeti.existsUnique_isMinOn_dist`: in a CAT(0) metric space this nearest point is unique.
@@ -57,7 +60,7 @@ private theorem dist_sq_le_of_dist_eq_half_left (y : X) {q q' m : X}
 
 end TauCeti
 
-open TauCeti
+open Set TauCeti
 
 /-- **The Pythagoras inequality for nearest points.** Let `C` be a geodesically convex set of a
 CAT(0) space and `p ∈ C` a nearest point of `C` to `y`. Then `d(y, p)² + d(p, q)² ≤ d(y, q)²` for
@@ -87,6 +90,30 @@ theorem IsMinOn.dist_le_dist_of_isMinOn (hp : IsMinOn (dist y) C p)
   rw [dist_comm p' p] at h₂ h₃
   rw [dist_comm p y] at h₃
   nlinarith [dist_nonneg (x := p) (y := p'), dist_nonneg (x := y) (y := y')]
+
+/-- **The Pythagoras inequality for nearest points of a geodesic line.** Let `c : ℝ → X` be a
+geodesic line (an isometry) in a CAT(0) space and `c t` a nearest point of its range to `y`. Then
+`d(y, c t)² + (s - t)² ≤ d(y, c s)²` for every `s`. The space may be pseudometric, so the range
+of `c` need not be geodesically convex. -/
+theorem Isometry.dist_sq_add_sq_le_of_isMinOn {c : ℝ → X} (hc : Isometry c) {t : ℝ}
+    (hmin : IsMinOn (dist y) (range c) (c t)) (s : ℝ) :
+    dist y (c t) ^ 2 + (s - t) ^ 2 ≤ dist y (c s) ^ 2 := by
+  -- By Busemann convexity the points at distance `0` from the line form a geodesically convex
+  -- set, and `c t` is a nearest point of it to `y`.
+  let C := {z | ∃ u, dist z (c u) = 0}
+  have hconv : IsGeodesicallyConvexSet C := by
+    rw [isGeodesicallyConvexSet_def]
+    rintro x ⟨a, ha⟩ x' ⟨b, hb⟩ γ hγ τ hτ
+    refine ⟨AffineMap.lineMap a b τ, le_antisymm ?_ dist_nonneg⟩
+    simpa [ha, hb] using
+      hγ.dist_le_of_isCATZeroSpace ((isGeodesicSegment_lineMap a b).comp_isometry hc) hτ
+  have hmem (u : ℝ) : c u ∈ C := ⟨u, dist_self _⟩
+  have hminC : IsMinOn (dist y) C (c t) := isMinOn_iff.2 fun z ⟨u, hu⟩ ↦ by
+    rw [dist_congr_left hu]
+    exact isMinOn_iff.1 hmin _ (mem_range_self u)
+  have h := hminC.dist_sq_add_dist_sq_le hconv (hmem t) (hmem s)
+  rw [hc.dist_eq, Real.dist_eq, sq_abs] at h
+  linarith [sub_sq_comm t s]
 
 namespace TauCeti
 

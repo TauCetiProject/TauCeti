@@ -21,7 +21,9 @@ assumptions on either factor.
 In particular, graphs with values in a space without isolated points have empty interior.
 The interior of the preimage of a set under a projection is the preimage of its interior
 (`TauCeti.interior_preimage_fst`, `TauCeti.interior_preimage_snd`), so the vertical and
-horizontal lines through non-isolated points have empty interior.
+horizontal lines through non-isolated points have empty interior. Every compact subset of a
+product has empty interior exactly when this holds in one of the factors
+(`TauCeti.forall_isCompact_interior_eq_empty_prod_iff`).
 
 The file also records the underlying function of the homeomorphism between functions on a
 sum type and pairs of functions, identifies a disjoint union of copies of one space, indexed by
@@ -39,8 +41,10 @@ of the open half-space (`TauCeti.eventuallyEq_comp_snd_of_lt`,
 `TauCeti.eventuallyEq_comp_snd_of_gt`). A function on a product that is continuous at every
 point of the graph of a map over a set, where the map is continuous, restricts to a continuous map
 on that graph (`TauCeti.continuousOn_comp_prodMk_of_continuousAt`,
-`TauCeti.continuous_comp_prodMk_of_continuousAt`). Pairing with a fixed point `x` sends a
-filter `l` to `𝓝 x ×ˢ l` (`TauCeti.tendsto_prodMk_right_nhds`). A map of `X × Y` continuous on
+`TauCeti.continuous_comp_prodMk_of_continuousAt`). The slice `t ↦ G (c, t)` of a jointly
+continuous family `G : P × S → X → Z` is jointly continuous (`TauCeti.continuous_uncurry_of_eq`).
+Pairing with a fixed point `x` sends a filter `l` to `𝓝 x ×ˢ l`
+(`TauCeti.tendsto_prodMk_right_nhds`). A map of `X × Y` continuous on
 `univ ×ˢ S` and sending it into `univ ×ˢ S'` restricts to a continuous map `X × S → X' × S'`
 (`ContinuousOn.continuous_restrict_univ_prod`). If a family `g i` tends jointly to a filter `la`
 near `z` along a filter `l`, then each member of `la` receives a common open neighbourhood of `z`
@@ -256,6 +260,18 @@ theorem continuous_comp_prodMk_of_continuousAt {Z : Type*} [TopologicalSpace Z] 
   continuousOn_univ.1 <|
     continuousOn_comp_prodMk_of_continuousAt (fun x _ ↦ hF x) hu.continuousOn
 
+/-- **The slices of a jointly continuous family are jointly continuous.** If the family
+`G : P × S → X → Z` is jointly continuous and its slice at `c : P` is `H`, that is
+`G (c, t) = H t` for every `t`, then `H` is jointly continuous. -/
+theorem continuous_uncurry_of_eq {P S Z : Type*} [TopologicalSpace P] [TopologicalSpace S]
+    [TopologicalSpace Z] {G : P × S → X → Z} {H : S → X → Z} {c : P}
+    (hG : Continuous (Function.uncurry G)) (hc : ∀ t, G (c, t) = H t) :
+    Continuous (Function.uncurry H) := by
+  have h : Function.uncurry H = fun p : S × X ↦ Function.uncurry G ((c, p.1), p.2) :=
+    funext fun ⟨t, x⟩ ↦ by simp [hc]
+  rw [h]
+  exact hG.comp (by fun_prop)
+
 /-- If `f (s, t) = g t` for `s ≤ a`, then `f` agrees with `(s, t) ↦ g t` near every point with
 `s < a`. -/
 theorem eventuallyEq_comp_snd_of_lt {α E : Type*} [TopologicalSpace α] [LinearOrder α]
@@ -318,5 +334,24 @@ theorem interior_preimage_fst_singleton (x : X) [NeBot (𝓝[≠] x)] :
 theorem interior_preimage_snd_singleton (y : Y) [NeBot (𝓝[≠] y)] :
     interior (Prod.snd ⁻¹' {y} : Set (X × Y)) = ∅ := by
   rw [interior_preimage_snd, interior_singleton, preimage_empty]
+
+/-- In a product of two spaces, every compact set has empty interior if and only if this holds in
+one of the factors. -/
+theorem forall_isCompact_interior_eq_empty_prod_iff :
+    (∀ K : Set (X × Y), IsCompact K → interior K = ∅) ↔
+      (∀ K : Set X, IsCompact K → interior K = ∅) ∨ ∀ K : Set Y, IsCompact K → interior K = ∅ := by
+  refine ⟨fun h ↦ ?_, fun h K hK ↦ eq_empty_iff_forall_notMem.2 fun x hx ↦ ?_⟩
+  · by_contra! hne
+    obtain ⟨⟨K, hK, hKi⟩, L, hL, hLi⟩ := hne
+    have := h _ (hK.prod hL)
+    rw [interior_prod_eq, prod_eq_empty_iff] at this
+    exact this.elim hKi.ne_empty hLi.ne_empty
+  -- The projections of a compact set are compact and contain the projections of its interior,
+  -- which are open.
+  rcases h with h | h
+  · have := isOpenMap_fst.image_interior_subset K (mem_image_of_mem _ hx)
+    rwa [h _ (hK.image continuous_fst)] at this
+  · have := isOpenMap_snd.image_interior_subset K (mem_image_of_mem _ hx)
+    rwa [h _ (hK.image continuous_snd)] at this
 
 end TauCeti

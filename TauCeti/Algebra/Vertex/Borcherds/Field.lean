@@ -120,7 +120,7 @@ private theorem borcherdsLHS_add_one {A B : VertexOperator R V} {N : ℕ}
     simp only [borcherdsLHSTerm, Nat.cast_add, Nat.cast_one]
     rw [show n + ((i : ℤ) + 1) = n + 1 + i by omega,
       show m + 1 + r - ((i : ℤ) + 1) = m + r - i by omega]
-  have hsum := TauCeti.Ring.finsum_choose_add_one_smul (R := ℤ) m hu
+  have hsum := hu.finsum_ringChoose_add_one_smul m
   rw [finsum_congr fun i ↦ congrArg (Ring.choose m i • ·) (h₁ i),
     finsum_congr fun i ↦ congrArg (Ring.choose m i • ·) (h₂ i)] at hsum
   exact hsum
@@ -136,8 +136,8 @@ private theorem borcherdsRHS_add_one (A B : VertexOperator R V) (v : V) (m n r :
   have hu₂ : Function.HasFiniteSupport (borcherdsRHSTerm₂ A B v m n (r + 1)) :=
     TauCeti.hasFiniteSupport_of_forall_eq_zero K₂ fun i hi ↦ by
       simp [borcherdsRHSTerm₂, hK₂ i hi]
-  have h₁ := TauCeti.Ring.finsum_neg_one_pow_mul_choose_smul (R := ℤ) n hu₁
-  have h₂ := TauCeti.Ring.finsum_neg_one_pow_mul_choose_smul (R := ℤ) n hu₂
+  have h₁ := hu₁.finsum_neg_one_pow_mul_ringChoose_smul n
+  have h₂ := hu₂.finsum_neg_one_pow_mul_ringChoose_smul n
   have h₁_shift (i : ℕ) :
       borcherdsRHSTerm₁ A B v (m + 1) n r (i + 1) = borcherdsRHSTerm₁ A B v m n (r + 1) i := by
     simp only [borcherdsRHSTerm₁, Nat.cast_add, Nat.cast_one]

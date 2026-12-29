@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.MvPolynomial.Ideal
 
+import TauCeti.Algebra.Algebra.Hom.Ker
 import TauCeti.LinearAlgebra.Matrix.Determinant.IdealDivisibility
 import TauCeti.RingTheory.MvPolynomial.Ideal
 
@@ -47,6 +48,8 @@ at `P`. Over a field, the ideals of distinct points, and their squares, are copr
 * `TauCeti.sub_sum_mem_ker_eval_sq`: the first-order Taylor expansion modulo `𝔪_P²`.
 * `TauCeti.jetAlgebra_surjective`, `TauCeti.ker_jetAlgebra`: the first jet is surjective with
   kernel `𝔪_P²`.
+* `TauCeti.mem_ker_eval_sq_iff`: a polynomial lies in `𝔪_P²` exactly when its value and its first
+  partial derivatives vanish at `P`.
 * `TauCeti.sum_mul_X_sub_C_mem_ker_eval_sq_iff`: `∑ⱼ aⱼ (Xⱼ - Pⱼ) ∈ 𝔪_P²` exactly when every
   `aⱼ` vanishes at `P`; `TauCeti.det_mem_ker_eval_pow_card`: so a square matrix whose rows are
   such relations has its determinant in `𝔪_P ^ n`.
@@ -127,13 +130,9 @@ variable {k : Type*} [Field k]
 /-- Over a field, the ideals of two distinct points are coprime. -/
 theorem isCoprime_ker_eval {P Q : σ → k} (h : P ≠ Q) :
     IsCoprime (RingHom.ker (eval P)) (RingHom.ker (eval Q)) := by
-  obtain ⟨j, hj⟩ := Function.ne_iff.1 h
-  rw [Ideal.isCoprime_iff_sup_eq]
-  refine Ideal.eq_top_of_isUnit_mem _ (x := C (Q j - P j)) ?_
-    ((isUnit_iff_ne_zero.2 (sub_ne_zero.2 hj.symm)).map C)
-  rw [show C (Q j - P j) = (X j - C (P j)) - (X j - C (Q j)) by simp [map_sub]]
-  exact Ideal.sub_mem _ (Ideal.mem_sup_left (X_sub_C_mem_ker_eval P j))
-    (Ideal.mem_sup_right (X_sub_C_mem_ker_eval Q j))
+  have hne : (aeval P : MvPolynomial σ k →ₐ[k] k) ≠ aeval Q := fun h' ↦
+    h (funext fun j ↦ by simpa using DFunLike.congr_fun h' (X j))
+  simpa only [coe_aeval_eq_eval] using AlgHom.isCoprime_ker hne
 
 /-- Over a field, the squares of the ideals of two distinct points are coprime. -/
 theorem isCoprime_ker_eval_sq {P Q : σ → k} (h : P ≠ Q) :
@@ -223,6 +222,14 @@ theorem ker_jetAlgebra [Finite σ] (P : σ → R) :
     rw [RingHom.mem_ker] at hf hg ⊢
     rw [RingHom.coe_coe, map_mul, jetAlgebra_apply, jetAlgebra_apply, hf, hg]
     simp
+
+omit [DecidableEq σ] in
+/-- A polynomial lies in the square of the ideal of `P` exactly when its value and all its first
+partial derivatives vanish at `P`. -/
+theorem mem_ker_eval_sq_iff [Finite σ] (P : σ → R) (f : MvPolynomial σ R) :
+    f ∈ RingHom.ker (eval P) ^ 2 ↔ eval P f = 0 ∧ ∀ j, eval P (pderiv j f) = 0 := by
+  classical
+  rw [← ker_jetAlgebra, RingHom.mem_ker, RingHom.coe_coe, jetAlgebra_eq_zero_iff]
 
 omit [DecidableEq σ] in
 /-- **Linear relations modulo `𝔪_P²`.** A combination `∑ⱼ aⱼ (Xⱼ - Pⱼ)` lies in the square of the

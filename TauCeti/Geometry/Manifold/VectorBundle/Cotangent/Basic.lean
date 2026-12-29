@@ -34,7 +34,9 @@ This file computes the trivializations and charts in coordinates. The canonical 
 tangent case of `TauCeti.dual_trivializationAt_apply_snd`), and it is the identity over `x` itself
 (`TauCeti.CotangentBundle.inCoordinates_self`,
 `TauCeti.CotangentBundle.continuousLinearMapAt_trivializationAt_self`,
-`TauCeti.CotangentBundle.symmL_trivializationAt_self`). The preferred chart at a covector over
+`TauCeti.CotangentBundle.symmL_trivializationAt_self`). Its inverse reads a model covector `p` as
+`p` on the coordinates of tangent vectors in the tangent trivialization at `x`
+(`TauCeti.CotangentBundle.symmL_trivializationAt_apply`). The preferred chart at a covector over
 `x₀` sends a covector `p` at `x` to `(φ₀ x, p ∘ d(φ₀⁻¹))`, where `φ₀` is the extended chart of `M`
 at `x₀` (`TauCeti.CotangentBundle.extChartAt_apply`,
 `TauCeti.CotangentBundle.extChartAt_symm_apply`).
@@ -170,6 +172,15 @@ theorem symmL_trivializationAt_self (x : M) (p : E →L[𝕜] 𝕜) :
       (FiberBundle.mem_baseSet_trivializationAt (E →L[𝕜] 𝕜)
         (fun y : M ↦ TangentSpace I y →L[𝕜] 𝕜) x) p)
 
+/-- The inverse of the canonical trivialization at `x` reads a model covector `p` as the covector
+that is `p` on the coordinates of tangent vectors in the tangent trivialization at `x`: the tangent
+case of `TauCeti.dual_trivializationAt_symmL_apply`. At `x` itself this is
+`TauCeti.CotangentBundle.symmL_trivializationAt_self`. -/
+theorem symmL_trivializationAt_apply (x y : M) (p : E →L[𝕜] 𝕜) :
+    (trivializationAt (E →L[𝕜] 𝕜) (fun x : M ↦ TangentSpace I x →L[𝕜] 𝕜) x).symmL 𝕜 y p =
+      p ∘L (trivializationAt E (TangentSpace I) x).continuousLinearMapAt 𝕜 y :=
+  dual_trivializationAt_symmL_apply (TangentSpace I) x y p
+
 /-- The preferred chart of the cotangent bundle at `z₀` sends a covector `z` to the chart image of
 its base point and to the covector precomposed with the inverse of the tangent chart at `z₀`. -/
 theorem extChartAt_apply (z₀ z : CotangentBundle I M) :
@@ -177,6 +188,14 @@ theorem extChartAt_apply (z₀ z : CotangentBundle I M) :
       (extChartAt I z₀.proj z.proj,
         z.snd ∘L (trivializationAt E (TangentSpace I) z₀.proj).symmL 𝕜 z.proj) := by
   simp [ContinuousLinearMap.inCoordinates]
+
+/-- A covector lies in the source of the preferred chart of the cotangent bundle at `z₀` as soon
+as its base point lies in the source of the extended chart of `M` at the base point of `z₀`. -/
+theorem mk'_mem_extChartAt_source (z₀ : CotangentBundle I M) {x : M}
+    (hx : x ∈ (extChartAt I z₀.proj).source) (ξ : TangentSpace I x →L[𝕜] 𝕜) :
+    TotalSpace.mk' (E →L[𝕜] 𝕜) x ξ ∈ (extChartAt (I.prod 𝓘(𝕜, E →L[𝕜] 𝕜)) z₀).source := by
+  simp only [extChartAt_source] at hx
+  simpa [FiberBundle.chartedSpace_chartAt, hom_trivializationAt_apply] using hx
 
 /-- The inverse of the preferred chart of the cotangent bundle at `z₀` sends a point `q` of the
 base chart and a model covector `p` to the covector `p` composed with the tangent chart, at the
@@ -191,12 +210,7 @@ theorem extChartAt_symm_apply (z₀ : CotangentBundle I M) {q : E} (p : E →L[�
   have hb : (extChartAt I z₀.proj).symm q ∈
       (trivializationAt E (TangentSpace I) z₀.proj).baseSet := by
     simpa [extChartAt_source] using hx
-  have hw : TotalSpace.mk' (E →L[𝕜] 𝕜) ((extChartAt I z₀.proj).symm q)
-      (p ∘L (trivializationAt E (TangentSpace I) z₀.proj).continuousLinearMapAt 𝕜
-        ((extChartAt I z₀.proj).symm q)) ∈ (extChartAt (I.prod 𝓘(𝕜, E →L[𝕜] 𝕜)) z₀).source := by
-    simp only [extChartAt_source] at hx
-    simpa [FiberBundle.chartedSpace_chartAt, hom_trivializationAt_apply] using hx
-  rw [← (extChartAt _ z₀).left_inv hw, extChartAt_apply]
+  rw [← (extChartAt _ z₀).left_inv (mk'_mem_extChartAt_source z₀ hx _), extChartAt_apply]
   congr
   · exact ((extChartAt I z₀.proj).right_inv hq).symm
   · ext v
@@ -582,8 +596,7 @@ continuous linear map `L`: `c ∘ ι = L ∘ φ` on the source of `φ`. A covect
 vanishes on the image of `dι_{y₀}` exactly when its reading `ξ ∘ D(c⁻¹)(c (ι y₀))` in `c` vanishes
 on the range of `L`, since near `y₀` the map `ι` is `c⁻¹ ∘ L ∘ φ`. -/
 theorem comp_mfderiv_eq_zero_iff_of_eq_linearMap {ι : N → M} {y₀ : N}
-    (hι : MDifferentiableAt J I ι y₀) {c : OpenPartialHomeomorph M G}
-    {φ : OpenPartialHomeomorph N E'} {L : E' →L[𝕜] G}
+    {c : OpenPartialHomeomorph M G} {φ : OpenPartialHomeomorph N E'} {L : E' →L[𝕜] G}
     (hc : MDifferentiableAt 𝓘(𝕜, G) I c.symm (c (ι y₀)))
     (hφ : MDifferentiableAt J 𝓘(𝕜, E') φ y₀) (hφs : MDifferentiableAt 𝓘(𝕜, E') J φ.symm (φ y₀))
     (hy₀ : y₀ ∈ φ.source) (hmaps : Set.MapsTo ι φ.source c.source)
@@ -595,6 +608,8 @@ theorem comp_mfderiv_eq_zero_iff_of_eq_linearMap {ι : N → M} {y₀ : N}
   have h₁ : ι =ᶠ[𝓝 y₀] (c.symm ∘ L) ∘ φ :=
     eventually_of_mem (φ.open_source.mem_nhds hy₀) fun y hy ↦ by
       simp [← hcL y hy, c.left_inv (hmaps hy)]
+  have hι : MDifferentiableAt J I ι y₀ :=
+    ((hc'.comp _ L.mdifferentiableAt).comp y₀ hφ).congr_of_eventuallyEq h₁
   have h₂ : c.symm ∘ L =ᶠ[𝓝 (φ y₀)] ι ∘ φ.symm :=
     eventually_of_mem (φ.open_target.mem_nhds (φ.map_source hy₀)) fun u hu ↦ by
       have h := hcL _ (φ.map_target hu)

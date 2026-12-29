@@ -8,17 +8,19 @@ module
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
+public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Signed
 public import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 public import TauCeti.Combinatorics.SimpleGraph.IncMatrix
+public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.QuadraticForm
 import Mathlib.Analysis.Normed.Algebra.Spectrum
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
-import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # The signless Laplacian of a graph
@@ -65,6 +67,14 @@ Mathlib's `incMatrix` at the edges), `Q = U Uᵀ` over each non-associative semi
 * `SimpleGraph.signlessLapEigenvalues_le_two_mul_maxDegree`: the spectrum bound
   `spectrum.norm_le_norm_of_mem` bounds all eigenvalues of `Q` by twice the maximum degree.
 * `SimpleGraph.dotProduct_mulVec_signlessLapMatrix_self`: `uᵀ Q u = ∑_{xy ∈ E} (u_x + u_y)²`.
+* `SimpleGraph.sum_sum_ite_adj_add_sq`: the sum of `(u x + u y)²` over ordered pairs of
+  adjacent vertices is `2 uᵀ Q u`.
+* `SimpleGraph.dotProduct_mulVec_signlessLapMatrix_nonneg`: `0 ≤ xᵀ Q x` over a linearly ordered
+  ring.
+* `SimpleGraph.dotProduct_mulVec_signlessLapMatrix_abs`: the identity
+  `|u|ᵀ Q |u| = uᵀ L u + 2 ∑_{xy ∈ E} (|u_x u_y| + u_x u_y)`.
+* `SimpleGraph.dotProduct_mulVec_lapMatrix_eq_signlessLapMatrix_abs_iff`: the two forms
+  agree exactly when `u_x u_y ≤ 0` along every edge `xy`.
 * `SimpleGraph.posSemidef_signlessLapMatrix`: `Q` is positive semidefinite over a linearly
   ordered ring with trivial star.
 * `SimpleGraph.signlessLapMatrix_mulVec_eq_zero_iff`: over a linearly and strictly ordered ring,
@@ -78,7 +88,12 @@ Mathlib's `incMatrix` at the edges), `Q = U Uᵀ` over each non-associative semi
   semidefinite over a star-ordered ring.
 * `SimpleGraph.signDiagonal_mul_lapMatrix_mul_signDiagonal`: `S L S = Q` for the sign matrix `S`
   of a proper `2`-colouring.
+* `SimpleGraph.IsBipartite.charpoly_lapMatrix_eq_charpoly_signlessLapMatrix`: for a bipartite
+  graph, `L` and `Q` have the same characteristic polynomial.
+* `SimpleGraph.degMatrix_sub_signedAdjMatrix_eq_sum`: for a signing `s`, `D - A_s` is the sum of
+  the edge Laplacians of the edges signed `1` and the signless edge contributions of the others.
 * `SimpleGraph.signlessLapEigenvalues_nonneg`: the signless Laplacian eigenvalues are nonnegative.
+* `SimpleGraph.dotProduct_mulVec_signlessLapMatrix_le`: the Rayleigh bound `xᵀ Q x ≤ q₁ xᵀ x`.
 
 The second-moment identity `SimpleGraph.sum_map_sq_signlessLapSpectrum` is adapted from
 `ASGT/LineSystemsAndSwitching/SpectralDetermination.lean` of the project `lean-ASGT`
@@ -316,13 +331,73 @@ theorem dotProduct_mulVec_signlessLapMatrix_self {R : Type*} [Semiring R] (u : V
   refine sum_congr rfl fun e _ ↦ ?_
   induction e using Sym2.ind with | _ x y => simp only [Sym2.lift_mk]; noncomm_ring
 
+/-- The sum of `(u x + u y)²` over the ordered pairs of adjacent vertices is `2 uᵀ Q u`. -/
+theorem sum_sum_ite_adj_add_sq {R : Type*} [Semiring R] (u : V → R) :
+    (∑ x, ∑ y, if G.Adj x y then (u x + u y) ^ 2 else 0) =
+      2 * u ⬝ᵥ (G.signlessLapMatrix R *ᵥ u) := by
+  rw [sum_sum_ite_adj_eq_sum_edgeFinset, dotProduct_mulVec_signlessLapMatrix_self, mul_sum]
+  refine sum_congr rfl fun e _ ↦ ?_
+  induction e using Sym2.ind with
+  | _ x y => simp only [Sym2.lift_mk]; rw [add_comm (u y) (u x), two_mul]
+
+/-- The quadratic form of the signless Laplacian is nonnegative: `0 ≤ xᵀ Q x` for every vector
+`x` over a linearly ordered ring. -/
+theorem dotProduct_mulVec_signlessLapMatrix_nonneg {R : Type*} [Ring R] [LinearOrder R]
+    [IsOrderedRing R] (x : V → R) : 0 ≤ x ⬝ᵥ (G.signlessLapMatrix R *ᵥ x) := by
+  rw [dotProduct_mulVec_signlessLapMatrix_self]
+  refine sum_nonneg fun e _ ↦ ?_
+  induction e using Sym2.ind with | _ a b => rw [Sym2.lift_mk]; exact sq_nonneg _
+
+section Abs
+
+variable {R : Type*} [CommRing R] [LinearOrder R] [IsOrderedRing R]
+
+/-- The signless Laplacian form at the entrywise absolute value: `|u|ᵀ Q |u|` is the Laplacian
+form `uᵀ L u` plus `2 ∑_{xy ∈ E} (|u_x u_y| + u_x u_y)`. -/
+theorem dotProduct_mulVec_signlessLapMatrix_abs (u : V → R) :
+    |u| ⬝ᵥ (G.signlessLapMatrix R *ᵥ |u|) = u ⬝ᵥ (G.lapMatrix R *ᵥ u) +
+      2 * ∑ e ∈ G.edgeFinset, Sym2.lift ⟨fun x y ↦ |u x * u y| + u x * u y,
+        fun _ _ ↦ by dsimp only; rw [mul_comm]⟩ e := by
+  rw [dotProduct_mulVec_signlessLapMatrix_self, dotProduct_mulVec_lapMatrix_self, mul_sum,
+    ← sum_add_distrib]
+  refine sum_congr rfl fun e _ ↦ ?_
+  induction e using Sym2.ind with | _ x y =>
+    simp only [Sym2.lift_mk, Pi.abs_apply, abs_mul]
+    linear_combination sq_abs (u x) + sq_abs (u y)
+
+omit [Fintype V] [DecidableEq V] in
+/-- Each edge term `|u_x u_y| + u_x u_y` of `SimpleGraph.dotProduct_mulVec_signlessLapMatrix_abs`
+is nonnegative. -/
+private theorem lift_abs_mul_add_mul_nonneg (u : V → R) (e : Sym2 V) :
+    0 ≤ Sym2.lift ⟨fun x y ↦ |u x * u y| + u x * u y,
+      fun _ _ ↦ by dsimp only; rw [mul_comm]⟩ e := by
+  induction e using Sym2.ind with | _ x y =>
+    exact neg_le_iff_add_nonneg'.mp (neg_abs_le _)
+
+/-- `uᵀ L u = |u|ᵀ Q |u|` exactly when `u_x u_y ≤ 0` along every
+edge `xy`. -/
+theorem dotProduct_mulVec_lapMatrix_eq_signlessLapMatrix_abs_iff (u : V → R) :
+    u ⬝ᵥ (G.lapMatrix R *ᵥ u) = |u| ⬝ᵥ (G.signlessLapMatrix R *ᵥ |u|) ↔
+      ∀ ⦃x y⦄, G.Adj x y → u x * u y ≤ 0 := by
+  have hs := fun e (_ : e ∈ G.edgeFinset) ↦ lift_abs_mul_add_mul_nonneg u e
+  rw [dotProduct_mulVec_signlessLapMatrix_abs, left_eq_add, two_mul,
+    add_eq_zero_iff_of_nonneg_left (sum_nonneg hs) (sum_nonneg hs), and_self,
+    sum_eq_zero_iff_of_nonneg hs]
+  refine ⟨fun h x y hxy ↦ ?_, fun h e he ↦ ?_⟩
+  · have hxy := h s(x, y) (mem_edgeFinset.2 hxy)
+    rw [Sym2.lift_mk] at hxy
+    exact abs_eq_neg_self.mp (eq_neg_of_add_eq_zero_left hxy)
+  · induction e using Sym2.ind with | _ x y =>
+      simp only [Sym2.lift_mk]
+      rw [abs_of_nonpos (h (mem_edgeFinset.1 he)), neg_add_cancel]
+
+end Abs
+
 /-- The signless Laplacian is positive semidefinite. -/
 theorem posSemidef_signlessLapMatrix (R : Type*) [Ring R] [LinearOrder R] [IsOrderedRing R]
-    [StarRing R] [TrivialStar R] : (G.signlessLapMatrix R).PosSemidef := by
-  refine .of_dotProduct_mulVec_nonneg (G.isHermitian_signlessLapMatrix R) fun u ↦ ?_
-  rw [star_trivial, dotProduct_mulVec_signlessLapMatrix_self]
-  refine sum_nonneg fun e _ ↦ ?_
-  induction e using Sym2.ind with | _ x y => rw [Sym2.lift_mk]; exact sq_nonneg _
+    [StarRing R] [TrivialStar R] : (G.signlessLapMatrix R).PosSemidef :=
+  .of_dotProduct_mulVec_nonneg (G.isHermitian_signlessLapMatrix R) fun u ↦ by
+    rw [star_trivial]; exact G.dotProduct_mulVec_signlessLapMatrix_nonneg u
 
 /-- `Q u = 0` exactly when `u_x + u_y = 0` along every edge `xy`. -/
 theorem signlessLapMatrix_mulVec_eq_zero_iff {R : Type*} [Ring R] [LinearOrder R]
@@ -412,6 +487,61 @@ theorem signDiagonal_mul_lapMatrix_mul_signDiagonal (R : Type*) [NonAssocRing R]
       cases c i <;> cases c j <;> simp
     · simp [adjMatrix_apply, ha]
 
+variable {G} in
+/-- For a bipartite graph, the Laplacian and the signless Laplacian have the same
+characteristic polynomial over any commutative ring. -/
+theorem IsBipartite.charpoly_lapMatrix_eq_charpoly_signlessLapMatrix (hG : G.IsBipartite)
+    (R : Type*) [CommRing R] :
+    (G.lapMatrix R).charpoly = (G.signlessLapMatrix R).charpoly := by
+  obtain ⟨c⟩ := hG
+  let c' : G.Coloring Bool := G.recolorOfEquiv finTwoEquiv c
+  have hS : diagonal (fun x ↦ if c' x then (-1 : R) else 1) *
+      diagonal (fun x ↦ if c' x then (-1 : R) else 1) = 1 := by
+    let ε : V → ℤˣ := fun x ↦ if c' x then -1 else 1
+    have hε (x : V) : (ε x : R) = if c' x then -1 else 1 := by
+      unfold ε
+      split <;> simp
+    simpa only [hε] using TauCeti.diagonal_intCast_units_mul_self (R := R) ε
+  rw [← G.signDiagonal_mul_lapMatrix_mul_signDiagonal R c', charpoly_mul_comm,
+    ← Matrix.mul_assoc, hS, Matrix.one_mul]
+
+/-- **The signed Laplacian as a sum of edge contributions.** For a signing `s` of `G`, the
+signed Laplacian `D - A_s` is the sum over the edges `e` of the edge Laplacian of `e` where
+`s e = 1` and of the signless edge contribution of `e` where `s e = -1`. -/
+theorem degMatrix_sub_signedAdjMatrix_eq_sum (R : Type*) [NonAssocRing R] (s : G.edgeSet → ℤˣ) :
+    G.degMatrix R - (G.signedAdjMatrix s).map (Int.castRingHom R) =
+      ∑ e : G.edgeSet, (if s e = 1 then (e : Sym2 V).edgeLapMatrix R
+        else (e : Sym2 V).edgeSignlessLapMatrix R) := by
+  ext i j
+  have hent (e : G.edgeSet) :
+      (if s e = 1 then (e : Sym2 V).edgeLapMatrix R else (e : Sym2 V).edgeSignlessLapMatrix R) i j =
+        if i ∈ (e : Sym2 V) ∧ j ∈ (e : Sym2 V) then (if i = j then 1 else -(s e : R)) else 0 := by
+    have he := G.not_isDiag_of_mem_edgeSet e.property
+    rcases Int.units_eq_one_or (s e) with h | h
+    · simp only [h, ↓reduceIte, Sym2.edgeLapMatrix_apply, he, not_false_eq_true, true_and,
+        Units.val_one, Int.cast_one]
+      -- The edge Laplacian decides its entries classically.
+      convert rfl
+    · simp [h, he]
+  simp only [Matrix.sum_apply, hent, Matrix.sub_apply, map_apply, degMatrix, diagonal_apply]
+  rcases eq_or_ne i j with rfl | hij
+  · rw [signedAdjMatrix_apply_self]
+    simp only [and_self, ↓reduceIte, map_zero, sub_zero]
+    rw [sum_boole, ← G.card_incidenceSet_eq_degree i, ← Fintype.card_subtype]
+    exact congrArg _ <| Fintype.card_congr <| Equiv.symm <|
+      (Equiv.subtypeEquivRight fun _ ↦ G.edge_mem_incidenceSet_iff.symm).trans
+        (Equiv.subtypeSubtypeEquivSubtype (G.incidenceSet_subset i ·))
+  · simp only [hij, ↓reduceIte, zero_sub, Sym2.mem_and_mem_iff hij]
+    by_cases hadj : G.Adj i j
+    · rw [signedAdjMatrix_apply_of_adj s hadj]
+      rw [Fintype.sum_eq_single ⟨s(i, j), G.mem_edgeSet.2 hadj⟩]
+      · simp
+      · intro e he
+        rw [ite_eq_right fun h ↦ he (Subtype.ext h)]
+    · rw [signedAdjMatrix_apply_of_not_adj s hadj, map_zero, neg_zero]
+      refine (Fintype.sum_eq_zero _ fun e ↦ ite_eq_right fun h ↦ hadj ?_).symm
+      exact G.mem_edgeSet.1 (h ▸ e.property)
+
 /-- The eigenvalues of the real signless Laplacian of `G`, counted with multiplicity. -/
 noncomputable def signlessLapSpectrum : Multiset ℝ :=
   (G.signlessLapMatrix ℝ).charpoly.roots
@@ -466,6 +596,14 @@ theorem signlessLapSpectrum_eq_map_signlessLapEigenvalues :
 theorem signlessLapEigenvalues_nonneg (i : Fin (Fintype.card V)) :
     0 ≤ G.signlessLapEigenvalues i :=
   (G.posSemidef_signlessLapMatrix ℝ).eigenvalues₀_nonneg i
+
+/-- **The variational upper bound for the largest signless Laplacian eigenvalue.** For every real
+vector `x`, the quadratic form `xᵀ Q x` is at most `q₁ · xᵀ x`. -/
+theorem dotProduct_mulVec_signlessLapMatrix_le [Nonempty V] (x : V → ℝ) :
+    x ⬝ᵥ (G.signlessLapMatrix ℝ *ᵥ x) ≤
+      G.signlessLapEigenvalues ⟨0, Fintype.card_pos⟩ * (x ⬝ᵥ x) := by
+  simpa [signlessLapEigenvalues_def] using
+    ((G.isHermitian_signlessLapMatrix ℝ).re_star_dotProduct_mulVec_mem_Icc x).2
 
 /-- Each sorted eigenvalue of `G.signlessLapMatrix ℝ` is at most twice the maximum vertex degree.
 See Brouwer–Haemers, *Spectra of Graphs*, Corollary 3.9.2. -/

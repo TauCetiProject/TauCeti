@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.VectorBundle.InternalHom.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 public import TauCeti.CategoryTheory.Monoidal.Closed.Functor
-import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.InternalHom.LocallyFree
 
 /-!
 # Pullback of internal Hom from a finite locally free sheaf
@@ -17,8 +17,8 @@ For a finite locally free sheaf `E` and an arbitrary sheaf of modules `F` on `Y`
 comparison `f* 𝓗om(E, F) ⟶ 𝓗om(f* E, f* F)` is an isomorphism for every scheme morphism
 `f : X ⟶ Y`. No flatness assumption on `f` or finiteness assumption on `F` is needed.
 
-The comparison is `CategoryTheory.Functor.ihomComparison` for module pullback. Its
-exact-pairing criterion applies using the internal-Hom dual of a finite locally free sheaf.
+The comparison is `CategoryTheory.Functor.ihomComparison` for module pullback. Its invertibility
+is the scheme specialization of `SheafOfModules.isIso_pullback_ihomComparison_of_isLocallyFree`.
 
 ## References
 
@@ -39,15 +39,11 @@ noncomputable section
 
 variable {X Y : Scheme.{u}} (E : FiniteLocallyFreeSheaf Y) (f : X ⟶ Y)
 
-/-- The internal-Hom dual of `E` forms an exact pairing with `E` in sheaves of modules. -/
-local instance : ExactPairing (dual E).obj E.obj :=
-  exactPairingOfIsIsoDualTensorIhom (Y := E.obj)
-
 /-- The canonical internal-Hom base-change comparison is invertible for a finite locally free
 source and an arbitrary target sheaf of modules. -/
 instance isIso_pullback_ihomComparison :
     IsIso ((Scheme.Modules.pullback f).ihomComparison E.obj) :=
-  (Scheme.Modules.pullback f).ihomComparison_isIso_of_exactPairing (dual E).obj E.obj
+  SheafOfModules.isIso_pullback_ihomComparison_of_isLocallyFree f.toRingCatSheafHom E.obj
 
 /-- Arbitrary pullback commutes with internal Hom from a finite locally free sheaf, naturally
 in every target sheaf of modules. -/
@@ -65,3 +61,18 @@ theorem pullbackIhomIso_hom :
 end
 
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
+
+namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
+
+open _root_.AlgebraicGeometry
+
+universe u
+
+/-- The internal-Hom pullback comparison is invertible when its source is a line bundle. -/
+instance isIso_pullback_ihomComparison {X Y : Scheme.{u}} (f : X ⟶ Y)
+    (L : InvertibleSheaf Y) : IsIso ((Scheme.Modules.pullback f).ihomComparison L.obj) := by
+  have hL : ((toFiniteLocallyFree Y).obj L).obj = L.obj := ObjectProperty.ιOfLE_obj_obj _ _
+  rw [← hL]
+  infer_instance
+
+end TauCeti.AlgebraicGeometry.InvertibleSheaf

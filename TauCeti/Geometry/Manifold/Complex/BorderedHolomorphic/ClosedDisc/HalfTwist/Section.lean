@@ -16,18 +16,20 @@ sections with values in `z^{k/2} ℝ` along the circle and finitely many zeros, 
 sections of the doubled bundle over the Riemann sphere with finitely many zeros. The sum of the
 local indices of the zeros of the doubled section, a zero of order `m` at `0` on each sheet (with
 sign) and, for odd `k`, a simple zero at `-1` on the seam, is `k`; it computes the Maslov index
-`μ(halfTwistCore k) = k`.
+`μ(halfTwistCore k) = k` (`Complex.UnitClosedDisc.maslovIndex_halfTwistCore`).
 
 Write `|k| = 2m + e` with `e ∈ {0, 1}`. The *half-twist profile* (`halfTwistProfile k`) is the
 function `z ↦ z^m (1 + z)^e` for `k ≥ 0` and its complex conjugate for `k < 0`. On the circle,
 divided by the frame `z^{k/2}` of the pair, it becomes the real number `(r + r⁻¹)^e` for
 `r = z^{1/2}`, as `r⁻¹ = conj r` (`cpow_inv_mul_halfTwistProfile`). Its zeros are `0` (for
-`|k| ≥ 2`) and `-1` (for odd `k`) (`halfTwistProfile_eq_zero_iff`).
+`|k| ≥ 2`) and `-1` (for odd `k`) (`halfTwistProfile_eq_zero_iff`). Its coefficients are real, so
+conjugating it conjugates its argument (`conj_halfTwistProfile`).
 
 The section `halfTwistSection k` of `halfTwistCore k` is the profile, read through the isomorphism
 `halfTwistIso k` with the trivial line core. It is real along the circle
 (`halfTwistSection_real`), vanishes exactly at the zeros of the profile
-(`halfTwistSection_eq_zero_iff`), and its double
+(`halfTwistSection_eq_zero_iff`). Read in the frame at a point `i`, it is the profile divided by
+that frame (`coordChange_fiberMap_halfTwistSection`). Its double
 (`TauCeti.FiniteRankBundleCore.doubleAlongSection`) has finitely many zeros
 (`finite_setOf_doubleAlongSection_halfTwistSection_eq_zero`).
 
@@ -83,6 +85,13 @@ theorem halfTwistProfile_eq_zero_iff {k : ℤ} {z : ℂ} :
   rcases le_or_gt 0 k with hk | hk
   · rw [halfTwistProfile_of_nonneg hk, h]
   · rw [halfTwistProfile_of_neg hk, map_eq_zero, h]
+
+/-- The half-twist profile is real on the real line: conjugating it conjugates its argument. -/
+theorem conj_halfTwistProfile (k : ℤ) (w : ℂ) :
+    conj (halfTwistProfile k w) = halfTwistProfile k (conj w) := by
+  rcases le_or_gt 0 k with hk | hk
+  · simp [halfTwistProfile_of_nonneg hk]
+  · simp [halfTwistProfile_of_neg hk]
 
 /-- **The half-twist profile divided by the frame is real on the circle**: for `‖a‖ = 1`,
 `a^{-k/2}` times the profile at `a` is `(r + r⁻¹)^e` with `r = a^{1/2}` and `e = |k| mod 2`, a real
@@ -148,6 +157,26 @@ theorem fiberMap_halfTwistSection (k : ℤ) (z : 𝕔𝔻) :
   rw [halfTwistSection, fiberMap_comp, fiberMap_smulTrivial, fiberMap_halfTwistIso_inv]
   -- The fibres of both cores are `Fin 1 → ℂ` (`rank_trivial`, `rank_halfTwistCore`).
   exact h _ _
+
+/-- Read in the half-twisted frame at `i`, the boundary-real section of the half-twisted pair is
+the half-twist profile divided by the frame. -/
+theorem coordChange_fiberMap_halfTwistSection (k : ℤ) {i z : 𝕔𝔻} (hz : z ∈ halfTwistDomain i)
+    (v : Fin 1 → ℂ) :
+    (halfTwistCore k).core.coordChange z i z ((halfTwistSection k).fiberMap z v) =
+      ((exp (halfTwistExponent k i z))⁻¹ * halfTwistProfile k z) • v := by
+  rw [fiberMap_halfTwistSection]
+  -- The transition of `halfTwistCore k = (halfTwistFrames k).core` is the frame at `z` followed by
+  -- the inverse frame at `i` (`LocalFrames.coordChange_core_apply`). The fibres are written through
+  -- the rank of the core, `1` by `rfl` (`rank_halfTwistCore`), so `rw` cannot apply that lemma.
+  change ((halfTwistFrames k).frameAt i z).symm ((halfTwistFrames k).frameAt z z
+    (((exp (halfTwistExponent k z z))⁻¹ * halfTwistProfile k z) • v)) = _
+  rw [(halfTwistFrames k).frameAt_of_mem (by rw [halfTwistFrames_domain]; exact hz),
+    (halfTwistFrames k).frameAt_of_mem
+      (by rw [halfTwistFrames_domain]; exact mem_halfTwistDomain_self z),
+    halfTwistFrames_frame_apply,
+    halfTwistFrames_frame_symm_apply, smul_smul, smul_smul]
+  congr 1
+  field_simp [exp_ne_zero]
 
 /-- The section of the half-twisted pair is real along the circle: its values there lie in
 `z^{k/2} ℝ`. -/

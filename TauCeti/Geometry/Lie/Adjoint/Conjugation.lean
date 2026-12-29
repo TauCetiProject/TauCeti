@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.Algebra.LieGroup
 public import Mathlib.Geometry.Manifold.Algebra.SMul
 public import TauCeti.Geometry.Diffeomorphism.Group
+public import TauCeti.Topology.Algebra.Group.ConjAct
 
 /-!
 # Smooth conjugation in a Lie group
@@ -15,12 +16,19 @@ public import TauCeti.Geometry.Diffeomorphism.Group
 This file packages conjugation by an element of a Lie group as a smooth self-diffeomorphism. The
 resulting map from the group to its group of smooth self-diffeomorphisms is a group homomorphism.
 Differentiating each conjugation diffeomorphism at the identity yields the group adjoint action
-developed in subsequent files.
+developed in subsequent files. With the charts and the group law of `G`, the conjugation-action
+copy `ConjAct G` (with the topology `TauCeti.instTopologicalSpaceConjAct`) is itself a Lie group, so
+that the orbit spaces of conjugation actions are treated by the quotient manifold theorems for Lie
+group actions.
 
 ## Main definitions
 
 * `TauCeti.Lie.conjDiffeomorph`: conjugation by `g` as a smooth diffeomorphism.
 * `TauCeti.Lie.conj`: the conjugation homomorphism into smooth self-diffeomorphisms.
+
+## Main results
+
+* `TauCeti.Lie.instLieGroupConjAct`: `ConjAct G` is a Lie group.
 -/
 
 public section
@@ -32,14 +40,17 @@ open scoped Manifold ContDiff
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
-  {G : Type*} [topG : TopologicalSpace G] [chartsG : ChartedSpace H G] [Group G]
+  {G : Type*} [TopologicalSpace G] [chartsG : ChartedSpace H G] [Group G]
   {n : ℕ∞ω} [LieGroup I n G]
-
-/-- The conjugation-action copy of a Lie group carries the original topology. -/
-instance instTopologicalSpaceConjAct : TopologicalSpace (ConjAct G) := topG
 
 /-- The conjugation-action copy of a Lie group carries the original manifold charts. -/
 instance instChartedSpaceConjAct : ChartedSpace H (ConjAct G) := chartsG
+
+/-- The conjugation-action copy of a Lie group, with the charts and the group law of `G`, is a Lie
+group. -/
+instance instLieGroupConjAct : LieGroup I n (ConjAct G) :=
+  -- The topology, charts and group law of `ConjAct G` are by definition those of `G`.
+  inferInstanceAs (LieGroup I n G)
 
 /-- **Conjugation is jointly `C^n`.** The map `(g, x) ↦ g * x * g⁻¹` on a Lie group is `C^n` as a
 map out of the product manifold; this is the manifold counterpart of

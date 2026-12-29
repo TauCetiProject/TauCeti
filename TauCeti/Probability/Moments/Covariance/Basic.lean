@@ -9,7 +9,9 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Probability.Moments.CovarianceBilin
 import Mathlib.Analysis.Matrix.Hermitian
 import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
+import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
+import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
@@ -30,6 +32,10 @@ totalized coordinate by coordinate.
 
 * `TauCeti.inner_toLp_sub_integral` identifies the `L²` inner product of centred observables
   with their covariance.
+* `TauCeti.covariance_add_sub` computes the covariance of the sum and the difference of two
+  square-integrable variables as the difference of their variances.
+* `TauCeti.sq_covariance_le_variance_mul_variance` is the Cauchy–Schwarz inequality for
+  covariances.
 * `TauCeti.covariance_sub_sub_sum_mul_right` expands covariance with a finite affine
   combination.
 * `TauCeti.variance_inner_eq_inner_integral_rankOne` expresses the variance of a projection as
@@ -65,6 +71,14 @@ open MeasureTheory ProbabilityTheory
 
 open scoped RealInnerProductSpace
 
+/-- The real L² inner product of two mean-zero functions is their covariance. -/
+theorem MeasureTheory.MemLp.inner_toLp_eq_covariance_of_integral_eq_zero
+    {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {f g : Ω → ℝ}
+    (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) (hf0 : μ[f] = 0) (hg0 : μ[g] = 0) :
+    ⟪hf.toLp f, hg.toLp g⟫ = cov[f, g; μ] := by
+  simp only [L2.toLp_inner_of_ae_eq hf hg.coeFn_toLp, Real.inner_apply, covariance, hf0, hg0,
+    sub_zero]
+
 namespace TauCeti
 
 /-- In `L²(P)`, the inner product of the centred versions of two square-integrable random
@@ -78,6 +92,26 @@ theorem inner_toLp_sub_integral {Ω : Type*} [MeasurableSpace Ω] {P : Measure �
   filter_upwards [(hX.sub (memLp_const P[X])).coeFn_toLp,
     (hY.sub (memLp_const P[Y])).coeFn_toLp] with ω h₁ h₂
   rw [h₁, h₂, Pi.sub_apply, Pi.sub_apply, Real.inner_apply]
+
+/-- The covariance of the sum and the difference of two square-integrable random variables is the
+difference of their variances. -/
+theorem covariance_add_sub {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsFiniteMeasure P]
+    {X Y : Ω → ℝ} (hX : MemLp X 2 P) (hY : MemLp Y 2 P) :
+    cov[X + Y, X - Y; P] = Var[X; P] - Var[Y; P] := by
+  rw [covariance_add_left hX hY (hX.sub hY), covariance_sub_right hX hX hY,
+    covariance_sub_right hY hX hY, covariance_comm Y X,
+    covariance_self hX.aestronglyMeasurable.aemeasurable,
+    covariance_self hY.aestronglyMeasurable.aemeasurable]
+  ring
+
+/-- **The Cauchy–Schwarz inequality for covariances**: the square of the covariance of two
+square-integrable random variables is at most the product of their variances. -/
+theorem sq_covariance_le_variance_mul_variance {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsFiniteMeasure P] {X Y : Ω → ℝ} (hX : MemLp X 2 P) (hY : MemLp Y 2 P) :
+    cov[X, Y; P] ^ 2 ≤ Var[X; P] * Var[Y; P] := by
+  rw [covariance, variance_eq_integral hX.aemeasurable, variance_eq_integral hY.aemeasurable]
+  exact sq_integral_mul_le_integral_sq_mul_integral_sq (hX.sub (memLp_const _))
+    (hY.sub (memLp_const _))
 
 /-- The covariance of `X` with the error `ψ − c − ∑ wⱼ Yⱼ` of an affine predictor is
 `Cov(X, ψ) − ∑ wⱼ Cov(X, Yⱼ)`. -/
@@ -143,6 +177,21 @@ theorem covariance_eq_integral_mul_add {Ω : Type*} [MeasurableSpace Ω] {ν : M
   rw [integral_sub hl hr, integral_sub hXY' hXc, integral_sub hcY hc]
   simp_rw [integral_mul_const, integral_const_mul, integral_const, smul_eq_mul]
   simp only [Pi.mul_apply]
+  ring
+
+/-- The covariance of two event indicators is the joint probability minus the product
+of the probabilities. -/
+theorem covariance_indicator_one {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsProbabilityMeasure P] {s t : Set Ω}
+    (hs : NullMeasurableSet s P) (ht : NullMeasurableSet t P) :
+    cov[s.indicator 1, t.indicator 1; P] = P.real (s ∩ t) - P.real s * P.real t := by
+  have h : Integrable (1 : Ω → ℝ) P := integrable_const 1
+  have hst := h.indicator₀ (hs.inter ht)
+  rw [Set.inter_indicator_one] at hst
+  rw [covariance_eq_integral_mul_add (h.indicator₀ hs) (h.indicator₀ ht) hst,
+    ← Set.inter_indicator_one]
+  simp only [integral_indicator₀ hs, integral_indicator₀ ht, integral_indicator₀ (hs.inter ht),
+    setIntegral_const, Pi.one_def, smul_eq_mul, mul_one, probReal_univ]
   ring
 
 /-- The variance of a scalar projection is the covariance form evaluated twice in that

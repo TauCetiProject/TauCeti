@@ -23,9 +23,18 @@ Alexander polynomial to the square of the Conway variable.
 
 The rescaled Chebyshev polynomials of the second kind give the companion identity
 `(T - T⁻¹) Sₙ(T + T⁻¹) = Tⁿ⁺¹ - T⁻ⁿ⁻¹` for the antisymmetric Laurent polynomials.
+An antisymmetric Laurent polynomial with vanishing constant term is the difference of its
+polynomial part and the inversion of that part
+(`LaurentPolynomial.toLaurent_trunc_sub_invert_of_invert_eq_neg`); this is the splitting used to
+construct elements fixed by a bar involution.
 
 Over a ring of characteristic two, a Laurent polynomial fixed by inversion evaluates at `T = 1` to
 its constant term (`LaurentPolynomial.eval₂_one_eq_coeff_zero_of_invert_eq_self`).
+
+Two facts about the projective line: a polynomial in `T` that equals a polynomial in `T⁻¹` is
+constant (`LaurentPolynomial.exists_eq_C_of_toLaurent_eq_invert`, `H⁰(ℙ¹, 𝒪) = k`), and
+every Laurent polynomial is the sum of a polynomial in `T` and a polynomial in `T⁻¹`
+(`LaurentPolynomial.surjective_toLaurent_add_invert`, `H¹(ℙ¹, 𝒪) = 0`).
 
 Finally, a family of symmetric Laurent polynomials whose coefficients are read off a nested power
 series that is symmetric in its two variables consists of constants
@@ -107,6 +116,40 @@ the double-counted constant term. -/
     · simp
     · have he : ((n.toNat : ℕ) : ℤ) = n := by omega
       simp [hn.le, hn.not_ge, he, ← single_eq_C_mul_T, hn.ne']
+
+/-- A Laurent polynomial negated by inversion and with vanishing constant term is the difference
+of its polynomial part and the inversion of that part. -/
+theorem toLaurent_trunc_sub_invert_of_invert_eq_neg {p : R[T;T⁻¹]} (hp : invert p = -p)
+    (h0 : p.coeff 0 = 0) : (trunc p).toLaurent - invert (trunc p).toLaurent = p := by
+  simpa [hp, h0, sub_eq_add_neg] using toLaurent_trunc_add_invert p
+
+/-- `H⁰(ℙ¹, 𝒪) = k`: if `P(T) = Q(T⁻¹)` as Laurent polynomials over the commutative semiring `k`,
+then `P` and `Q` are the same constant. -/
+theorem exists_eq_C_of_toLaurent_eq_invert {k : Type*} [CommSemiring k] (P Q : k[X])
+    (hPQ : P.toLaurent = invert Q.toLaurent) :
+    ∃ c : k, P = Polynomial.C c ∧ Q = Polynomial.C c := by
+  -- `trunc` cuts off the negative powers of `T`: it returns `P` on the left side, and of the right
+  -- side, with `Q` written as a sum of monomials, only the constant term of `Q` remains.
+  have hP : P = .C (Q.coeff 0) := by
+    rw [Q.as_sum_range] at hPQ
+    simpa using congrArg trunc hPQ
+  -- So `Q(T⁻¹) = P(T)` is that constant, and `Q ↦ Q(T⁻¹)` is injective.
+  have hQ : Q = .C (Q.coeff 0) := by
+    rw [← Polynomial.toLaurent_inj, ← invert.injective.eq_iff, ← hPQ, hP]
+    simp
+  exact ⟨Q.coeff 0, hP, hQ⟩
+
+/-- `H¹(ℙ¹, 𝒪) = 0`: every Laurent polynomial is a polynomial in `T` plus a polynomial in `T⁻¹`
+without constant term, that is, `(P, Q) ↦ P(T) + T⁻¹ Q(T⁻¹)` is surjective. -/
+theorem surjective_toLaurent_add_invert :
+    Function.Surjective fun ((P, Q) : R[X] × R[X]) ↦
+      P.toLaurent + invert (Polynomial.X * Q).toLaurent := by
+  intro f
+  refine ⟨(trunc f, (trunc (invert f)).divX), ?_⟩
+  -- `X * divX q = q - C (q.coeff 0)`, so this is the splitting `toLaurent_trunc_add_invert`
+  dsimp only
+  rw [eq_sub_of_add_eq (Polynomial.X_mul_divX_add (trunc (invert f)))]
+  simpa [sub_eq_add_neg, add_assoc] using toLaurent_trunc_add_invert f
 
 end LaurentPolynomial
 

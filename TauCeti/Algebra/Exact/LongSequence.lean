@@ -125,7 +125,7 @@ def rotate (L : LongExactSeq.{u}) : LongExactSeq.{u} where
   injective_f := fun _ _ _ ↦ rfl
   exact_f_g
     | 0 => fun x ↦ by
-      simp only [AddMonoidHom.zero_apply, Set.mem_range, exists_const, eq_comm (a := (0 : L.A 0))]
+      simp only [zero_apply, Set.mem_range, exists_const, eq_comm (a := (0 : L.A 0))]
       exact ⟨fun h ↦ L.injective_f (h.trans (map_zero (L.f 0)).symm), fun h ↦ h ▸ map_zero _⟩
     | n + 1 => L.exact_delta_f n
   exact_g_delta := L.exact_f_g

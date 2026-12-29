@@ -32,10 +32,11 @@ chains on the total space `E'`, which is homotopy equivalent to `E`
 (`TauCeti.MooreReplacement.homotopyEquiv`). It commutes with the differentials
 (`TauCeti.BrownModel.fibrationComparison_coefficientDifferential`): appending is balanced over the
 loops at `b`, and the twisting equation of `m` corresponds through `g` to the boundaries of the
-chains `g(x)`. Followed by the projection `E' → E`, it is natural in maps over `B`
-(`TauCeti.BrownModel.cubicalChainModuleLinearMap_proj_fibrationComparison_mapRange`): a map
-`h : E → E''` over `B` acts on the coefficients by the push-forward along the induced map of
-fibres, the map of DG local systems `TauCeti.fibrationLocalSystemMap`, and on `E` by push-forward.
+chains `g(x)`. It is natural in maps over `B`
+(`TauCeti.BrownModel.fibrationComparison_mapRange`): a map `h : E → E''` over `B` acts on the
+coefficients by the push-forward along the induced map of fibres, the map of DG local systems
+`TauCeti.fibrationLocalSystemMap`, and on `E'` by the push-forward along the induced map of
+replacements `TauCeti.MooreReplacement.mapOver`.
 
 Brown's theorem, the form of the fibration theorem of Barraud, Damian, Humilière and Oancea for a
 Brown model, says that for path-connected `B` this comparison is a quasi-isomorphism, so that the
@@ -60,11 +61,13 @@ Both comparisons pair the coefficients with the chains `g(x)` along a balanced m
 
 * `TauCeti.BrownModel.fibrationComparison_coefficientDifferential`: the comparison commutes with the
   differentials.
-* `TauCeti.BrownModel.cubicalChainModuleLinearMap_proj_fibrationComparison_mapRange`: followed by
-  the projection to `E`, it is natural in maps over `B`.
-* `TauCeti.cubicalChainModuleLinearMap_proj_coefficientPairing_appendFromMap_mapRange`: the same
+* `TauCeti.BrownModel.fibrationComparison_mapRange`: it is natural in maps over `B`.
+* `TauCeti.BrownModel.fibrationComparison_changePhantom`: moving the model to another phantom
+  parameter composes the comparison with the change of phantom monoid.
+* `TauCeti.coefficientPairing_appendFromMap_mapRange`,
+  `TauCeti.cubicalChainModuleLinearMap_proj_coefficientPairing_appendFromMap_mapRange`: the same
   naturality for pairing along appending paths with any family of chains on the based path
-  space.
+  space, and its form after the projections to `E''` and `E`.
 * `TauCeti.BrownModel.exists_coefficientDifferential_eq_and_fibrationComparison_subtypeVal_add_eq`:
   for the inclusion of a point joined to `b` by a path, it is a quasi-isomorphism.
 
@@ -87,10 +90,29 @@ variable {E E'' B : Type u} [TopologicalSpace E] [TopologicalSpace E''] [Topolog
   {b : B} {H : Type*} {R : Type*} [CommRing R] {P : Type*} {ind : P → ℤ}
 
 /-- **Pairing along appending paths is natural in maps over `B`.** Let `c` be a family of chains
-on the Moore paths from `b` and `h : E → E''` a map over `B`, from `p` to `p''`. Followed by the
-projections of the total spaces of the Moore-path replacements to `E''` and to `E`, pairing with
-`c` along appending paths the coefficients pushed forward along the induced map of fibres is the
-push-forward along `h` of pairing the coefficients themselves. -/
+on the Moore paths from `b` and `h : E → E''` a map over `B`, from `p` to `p''`. Pairing with `c`
+along appending paths the coefficients pushed forward along the induced map of fibres is the
+push-forward, along the induced map of Moore-path replacements, of pairing the coefficients
+themselves. -/
+theorem coefficientPairing_appendFromMap_mapRange
+    (c : P → cubicalChainModule (MoorePathFrom B b) H R) {p : C(E, B)} {p'' : C(E'', B)}
+    (h : C(E, E'')) (hh : p''.comp h = p)
+    (f : P →₀ cubicalChainModule (MooreReplacement.Fiber p b) (MooreLoopSpace B b) R) :
+    coefficientPairing (G := MooreLoopSpace B b) c (MooreReplacement.Fiber.appendFromMap p'' b)
+        (Finsupp.mapRange.linearMap
+          (cubicalChainModuleLinearMap R (MooreReplacement.Fiber.map h hh)) f) =
+      cubicalChainModuleLinearMap (G' := H) R (MooreReplacement.mapOver h hh)
+        (coefficientPairing (G := MooreLoopSpace B b) c
+          (MooreReplacement.Fiber.appendFromMap p b) f) := by
+  -- Both sides pair the coefficients with `c` along the map `((e, γ), δ) ↦ (h e, γ · δ)`.
+  rw [coefficientPairing_mapRange_cubicalChainModuleLinearMap,
+    cubicalChainModuleLinearMap_coefficientPairing,
+    MooreReplacement.Fiber.mapOver_comp_appendFromMap]
+
+/-- **Pairing along appending paths, followed by the projection, is natural in maps over `B`.**
+Followed by the projections of the total spaces of the Moore-path replacements to `E''` and to
+`E`, pairing with `c` along appending paths the coefficients pushed forward along the induced map
+of fibres is the push-forward along `h` of pairing the coefficients themselves. -/
 theorem cubicalChainModuleLinearMap_proj_coefficientPairing_appendFromMap_mapRange
     (c : P → cubicalChainModule (MoorePathFrom B b) H R) {p : C(E, B)} {p'' : C(E'', B)}
     (h : C(E, E'')) (hh : p''.comp h = p)
@@ -103,14 +125,9 @@ theorem cubicalChainModuleLinearMap_proj_coefficientPairing_appendFromMap_mapRan
         (cubicalChainModuleLinearMap (G' := H) R (MooreReplacement.proj p)
           (coefficientPairing (G := MooreLoopSpace B b) c
             (MooreReplacement.Fiber.appendFromMap p b) f)) := by
-  -- Both sides pair the coefficients with `c` along the map `((e, γ), δ) ↦ h e`.
-  have hmap : (MooreReplacement.proj p'').comp ((MooreReplacement.Fiber.appendFromMap p'' b).comp
-      ((MooreReplacement.Fiber.map h hh).prodMap (ContinuousMap.id (MoorePathFrom B b)))) =
-        h.comp ((MooreReplacement.proj p).comp (MooreReplacement.Fiber.appendFromMap p b)) :=
-    ContinuousMap.ext fun q ↦ by simp
-  rw [coefficientPairing_mapRange_cubicalChainModuleLinearMap,
-    cubicalChainModuleLinearMap_coefficientPairing, cubicalChainModuleLinearMap_coefficientPairing,
-    cubicalChainModuleLinearMap_coefficientPairing, hmap]
+  rw [coefficientPairing_appendFromMap_mapRange, ← LinearMap.comp_apply,
+    ← cubicalChainModuleLinearMap_comp, MooreReplacement.proj_comp_mapOver,
+    cubicalChainModuleLinearMap_comp, LinearMap.comp_apply]
 
 namespace BrownModel
 
@@ -143,6 +160,26 @@ theorem fibrationComparison_single (M : BrownModel B b H R P ind) (p : C(E, B)) 
         (M.comparison x) :=
   coefficientPairing_single _ _ x σ
 
+/-- **The fibration comparison under a change of phantom parameter.** The fibration comparison of a
+Brown model moved to the phantom parameter `H` (`TauCeti.BrownModel.changePhantom`) is that of the
+model followed by the change of phantom monoid of the chains on the total space of the Moore-path
+replacement. -/
+theorem fibrationComparison_changePhantom {H' : Type*} (M : BrownModel B b H' R P ind) (p : C(E, B))
+    (u : P →₀ cubicalChainModule (MooreReplacement.Fiber p b) (MooreLoopSpace B b) R) :
+    (M.changePhantom H).fibrationComparison p u =
+      cubicalChainModulePhantomEquiv (MooreReplacement p) H' H R (M.fibrationComparison p u) := by
+  induction u using Finsupp.induction_linear with
+  | zero => rw [map_zero, map_zero, map_zero]
+  | add u v hu hv => rw [map_add, map_add, map_add, hu, hv]
+  | single x σ =>
+    rw [fibrationComparison_single, fibrationComparison_single, changePhantom_comparison,
+      cubicalChainModuleLeftPhantomEquiv_apply]
+    refine (cubicalChainModuleEquiv (MooreReplacement p) H R).injective ?_
+    rw [cubicalChainModuleEquiv_cubicalChainPairing, cubicalChainModulePhantomEquiv_apply,
+      cubicalChainModulePhantomEquiv_apply, cubicalChainModuleEquiv_linearMap,
+      cubicalChainModuleEquiv_linearMap, cubicalChainModuleEquiv_cubicalChainPairing,
+      cubicalChainSumMap_id, cubicalChainSumMap_id, LinearMap.id_apply, LinearMap.id_apply]
+
 /-- **The fibration comparison commutes with the differentials**: it sends the twisted
 differential, with coefficients in the DG local system `C_*(F'_b)` of `p`, to the boundary of
 chains on the total space of the Moore-path replacement of `p`. -/
@@ -172,23 +209,17 @@ theorem proj_comp_fibrationComparison_coefficientDifferential (M : BrownModel B 
     ← cubicalChainModuleDifferential_linearMap, LinearMap.comp_apply]
 
 /-- **Naturality of the fibration comparison in maps over `B`.** Let `h : E → E''` be a map over
-`B`, from `p` to `p''`. Followed by the projections of the total spaces of the replacements to
-`E''` and to `E`, the comparison of `p''` on the coefficients pushed forward along the induced map
-of fibres (the map `TauCeti.fibrationLocalSystemMap` of DG local systems) is the push-forward along
-`h` of the comparison of `p`. -/
-theorem cubicalChainModuleLinearMap_proj_fibrationComparison_mapRange
-    (M : BrownModel B b H R P ind) {p : C(E, B)} {p'' : C(E'', B)} (h : C(E, E''))
-    (hh : p''.comp h = p)
+`B`, from `p` to `p''`. The comparison of `p''` on the coefficients pushed forward along the induced
+map of fibres (the map `TauCeti.fibrationLocalSystemMap` of DG local systems) is the push-forward,
+along the induced map `TauCeti.MooreReplacement.mapOver` of the total spaces of the Moore-path
+replacements, of the comparison of `p`. -/
+theorem fibrationComparison_mapRange (M : BrownModel B b H R P ind) {p : C(E, B)}
+    {p'' : C(E'', B)} (h : C(E, E'')) (hh : p''.comp h = p)
     (f : P →₀ cubicalChainModule (MooreReplacement.Fiber p b) (MooreLoopSpace B b) R) :
-    cubicalChainModuleLinearMap (G' := H) R (MooreReplacement.proj p'')
-        (M.fibrationComparison p'' (Finsupp.mapRange.linearMap
-          (cubicalChainModuleLinearMap R (MooreReplacement.Fiber.map h hh)) f)) =
-      cubicalChainModuleLinearMap R h
-        (cubicalChainModuleLinearMap (G' := H) R (MooreReplacement.proj p)
-          (M.fibrationComparison p f)) := by
-  rw [fibrationComparison_def, fibrationComparison_def]
-  exact cubicalChainModuleLinearMap_proj_coefficientPairing_appendFromMap_mapRange
-    M.comparison h hh f
+    M.fibrationComparison p'' (Finsupp.mapRange.linearMap
+        (cubicalChainModuleLinearMap R (MooreReplacement.Fiber.map h hh)) f) =
+      cubicalChainModuleLinearMap R (MooreReplacement.mapOver h hh) (M.fibrationComparison p f) :=
+  coefficientPairing_appendFromMap_mapRange M.comparison h hh f
 
 /-! ### The inclusion of a point -/
 

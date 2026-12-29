@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.InvariantLattice
+public import TauCeti.Algebra.Category.FrobeniusModuleCat.StableSubmodule
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Category
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Operations
+
+public import TauCeti.RingTheory.Valuation.AddValuation
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
 
 /-!
 # The matrix criterion for invariant lattices
@@ -51,19 +55,17 @@ theorem exists_systemMatrix_eq_map_of_invariant (L : Submodule R M.carrier) [L.I
     (b : Basis ι R L) :
     ∃ B : GL ι R, M.systemMatrix (b.extendOfIsFullLattice K) =
       GeneralLinearGroup.map (algebraMap R K) B := by
-  let F := M.restrictFrobeniusEquiv hρ L hF hFinv
-  let : IsIso ((ModuleCat.extendScalarsHomEquivSemilinearMap (ρ : R →+* R)
-      (ModuleCat.of R L) (ModuleCat.of R L)).symm F.toLinearMap) :=
-    (ModuleCat.isIso_extendScalarsHomEquivSemilinearMap_symm_iff ρ _).mpr F.bijective
-  let P := ofFrobenius (ModuleCat.of R L) F.toLinearMap
+  let P := M.restrictToSubmodule (algebraMap R K) (RingHom.ext hρ) L hF hFinv
+  -- By `restrictToSubmodule_carrier`, the basis `b` is a basis of `P.carrier = ModuleCat.of R L`.
   let B := P.systemMatrix b
   refine ⟨B, (M.systemMatrix_eq_iff _ _).mpr fun j ↦ ?_⟩
-  have hb : F (b j) = ∑ i, (B⁻¹).val i j • b i :=
-    (DFunLike.congr_fun (frobenius_ofFrobenius (ModuleCat.of R L) F.toLinearMap) (b j)).symm.trans
-      (P.frobenius_basis b j)
+  have hb : P.frobenius (b j) = ∑ i, (B⁻¹).val i j • b i := P.frobenius_basis b j
   calc
-    M.frobenius (b.extendOfIsFullLattice K j) = (F (b j) : M.carrier) := by
-      simp only [Basis.extendOfIsFullLattice_apply, F, coe_restrictFrobeniusEquiv_apply]
+    -- Restricting scalars leaves the underlying carrier of `M` unchanged.
+    M.frobenius (b.extendOfIsFullLattice K j) = (show M.carrier from (P.frobenius (b j)).val) := by
+      rw [Basis.extendOfIsFullLattice_apply]
+      exact (restrictToSubmodule_frobenius_val M (algebraMap R K) (RingHom.ext hρ) L hF hFinv
+        (b j)).symm
     _ = _ := by
       rw [hb, Submodule.coe_sum, ← map_inv]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -143,12 +145,65 @@ theorem hasInvariantLattice_iff_exists_systemMatrix_eq_map [IsPrincipalIdealRing
   · rintro ⟨b, B, hB⟩
     exact hasInvariantLattice_of_systemMatrix_eq_map hρ b B hB
 
+/-- Suppose the scalar automorphism preserves an additive valuation and the coefficient
+ring maps onto a subring containing its valuation ring. If Frobenius has integral entries
+in a finite basis and the determinant of the inverse matrix is integral, both Frobenius
+and its inverse preserve the span of that basis over the coefficient ring. -/
+theorem invariant_span_of_nonneg_valuation {Γ : Type*} [LinearOrderedAddCommMonoidWithTop Γ]
+    (v : AddValuation K Γ) (hv : ∀ z, v (τ z) = v z)
+    {R : Type*} [CommRing R] [Algebra R K]
+    (hR : ∀ z : K, 0 ≤ v z → z ∈ (algebraMap R K).range)
+    (b : Basis ι K M.carrier) (hd : 0 ≤ v (M.systemMatrix b).val.det)
+    (hf : ∀ i j, 0 ≤ v (b.repr (M.frobenius (b j)) i)) :
+    Set.MapsTo M.frobenius (Submodule.span R (Set.range b)) (Submodule.span R (Set.range b)) ∧
+      Set.MapsTo M.frobeniusEquiv.symm (Submodule.span R (Set.range b))
+        (Submodule.span R (Set.range b)) := by
+  let A := M.systemMatrix b
+  let S : Subalgebra R K := ⊥
+  have memS {z : K} : z ∈ S ↔ z ∈ (algebraMap R K).range :=
+    Algebra.mem_bot.trans RingHom.mem_range'.symm
+  have hS (z : K) (hz : 0 ≤ v z) : z ∈ S := memS.mpr (hR z hz)
+  have he (i j : ι) : (A⁻¹).val i j ∈ S := by
+    rw [show A = M.systemMatrix b from rfl, coe_systemMatrix_inv_eq_toMatrix,
+      Basis.toMatrix_apply, Function.comp_apply]
+    exact hS _ (hf i j)
+  obtain ⟨B, hB⟩ :=
+    (Matrix.GeneralLinearGroup.mem_range_map_val_iff_inv_det_mem S A⁻¹).mpr
+      ⟨he, by rw [map_inv, inv_inv, Matrix.GeneralLinearGroup.val_det_apply]; exact hS _ hd⟩
+  have hτ (z : K) : z ∈ S.toSubring ↔ τ z ∈ S.toSubring :=
+    ⟨v.mem_of_le_of_mem (S := S.toSubring) hS (hv z).ge,
+      v.mem_of_le_of_mem (S := S.toSubring) hS (hv z).le⟩
+  let ρ := RingEquiv.restrict τ S.toSubring S.toSubring hτ
+  have hs : Function.Surjective (algebraMap R S) := by
+    rintro ⟨z, hz⟩
+    obtain ⟨r, hr⟩ := RingHom.mem_range'.mp (memS.mp hz)
+    exact ⟨r, Subtype.ext ((Subalgebra.coe_algebraMap S r).trans hr)⟩
+  rw [← Submodule.restrictScalars_span R S hs]
+  have hρ : Function.Semiconj (algebraMap S K) ρ τ := by
+    intro z
+    rw [Subalgebra.algebraMap_apply, Subalgebra.algebraMap_apply]
+    exact RingEquiv.restrict_apply_coe τ S.toSubring S.toSubring hτ z
+  apply invariant_span_of_systemMatrix_eq_map hρ b B⁻¹
+  rw [map_inv, ← _root_.inv_inj, inv_inv]
+  exact hB.symm
+
 end Matrix
 
 section Operations
 
-variable [IsPrincipalIdealRing R] [IsFractionRing R K] {ρ : R ≃+* R}
+variable [IsFractionRing R K] {ρ : R ≃+* R}
   (hρ : Semiconj (algebraMap R K) ρ τ)
+
+include hρ in
+/-- The tensor unit has an invariant lattice in its standard basis. -/
+theorem HasInvariantLattice.tensorUnit :
+    (𝟙_ (FrobeniusModuleCat (τ : K →+* K))).HasInvariantLattice R := by
+  refine hasInvariantLattice_of_systemMatrix_eq_map hρ
+    (Module.Basis.singleton Unit K) (1 : GL Unit _) ?_
+  rw [map_one]
+  exact systemMatrix_tensorUnit (σ := (τ : K →+* K))
+
+variable [IsPrincipalIdealRing R]
 
 include hρ in
 /-- An invariant lattice provides integral coordinates indexed by the dimension of the module. -/
@@ -225,14 +280,13 @@ theorem hasInvariantLattice_toFrobeniusModule_iff (A : MatrixDifferenceSystem (�
     -- The old coordinates use the standard basis of the realization.
     have hA : A.toFrobeniusModule.systemMatrix b₀ = A.matrix := A.systemMatrix_toFrobeniusModule
     rw [hA, hB] at hg
-    have hG : (GeneralLinearGroup.map (τ : K →+* K) G).val =
-        (b.toMatrix b₀).map (τ : K →+* K) :=
-      Matrix.ext fun i j ↦ GeneralLinearGroup.map_apply _ i j G
-    have hGauge : (GeneralLinearGroup.map (τ : K →+* K) G * A.matrix * G⁻¹).val =
+    have hGauge : (Units.map (RingHom.mapMatrix (m := Fin A.size) (τ : K →+* K) :
+        Matrix _ _ K →* Matrix _ _ K) G *
+        A.matrix * G⁻¹).val =
         (b.toMatrix b₀).map (τ : K →+* K) * A.matrix.val * b₀.toMatrix b := by
-      simp only [Units.val_mul, hG, G, Units.inv_mk]
-    rw [gauge_matrix, hGauge]
-    exact hg
+      simp [Units.val_mul, G]
+    rw [gauge_matrix]
+    exact hGauge.trans hg
   · rintro ⟨G, B, hB⟩
     have h : (A.gauge G).toFrobeniusModule.HasInvariantLattice R :=
       FrobeniusModuleCat.hasInvariantLattice_of_systemMatrix_eq_map hρ (Pi.basisFun K _) B

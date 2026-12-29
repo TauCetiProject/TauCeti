@@ -8,7 +8,9 @@ module
 public import TauCeti.Combinatorics.DenseGraphLimits.ExchangeableGraphLaw.Coordinates
 public import TauCeti.Combinatorics.DenseGraphLimits.ExchangeableGraphLaw.Defs
 import Mathlib.Logic.Equiv.Fintype
-import TauCeti.MeasureTheory.Measure.ProjectiveLimit.Countable
+import Mathlib.MeasureTheory.Measure.Dirac.Basic
+import TauCeti.Data.Fin.ValComp
+import TauCeti.MeasureTheory.Measure.ProjectiveLimit.StandardBorel
 
 /-!
 # Exchangeable laws on infinite graphs
@@ -155,7 +157,7 @@ private theorem isProjectiveMeasureFamily_coordFamily :
 /-- **Kolmogorov extension** of the coordinate laws prescribed by the marginals. -/
 private theorem exists_isProjectiveLimit_coordFamily :
     ∃ μ : Measure (EdgeIndex → Bool), IsProbabilityMeasure μ ∧ IsProjectiveLimit μ L.coordFamily :=
-  TauCeti.Measure.exists_isProjectiveLimit_of_countable (X := fun _ : EdgeIndex => Bool)
+  TauCeti.Measure.exists_isProjectiveLimit (X := fun _ : EdgeIndex => Bool)
     L.coordFamily L.isProjectiveMeasureFamily_coordFamily
 
 /-- The law of the edge coordinates of the extension: the projective limit of `coordFamily`. -/
@@ -215,18 +217,14 @@ restriction of a larger window along an injection of labels. -/
 private theorem extensionLaw_map_comap (σ : Equiv.Perm ℕ) :
     L.extensionLaw.map (SimpleGraph.comap ⇑σ) = L.extensionLaw := by
   refine SimpleGraph.measure_ext_of_map_restrictFin fun n => ?_
-  obtain ⟨m, hm⟩ := Finset.exists_nat_subset_range (Finset.univ.image fun i : Fin n => σ i)
-  have hlt : ∀ i : Fin n, σ i < m := fun i =>
-    Finset.mem_range.1 (hm (Finset.mem_image_of_mem _ (Finset.mem_univ i)))
-  let f : Fin n ↪ Fin m :=
-    ⟨fun i => ⟨σ i, hlt i⟩, fun i j hij => Fin.ext (σ.injective (Fin.mk.inj_iff.1 hij))⟩
+  obtain ⟨m, f, hf⟩ :=
+    (σ.injective.comp (Fin.val_injective (n := n))).exists_embedding_val_comp_eq
+  have hf' (a : Fin n) : (f a : ℕ) = σ a := congrFun hf a
   have hwin : (fun G : SimpleGraph ℕ => G.restrictFin n) ∘ SimpleGraph.comap ⇑σ =
       SimpleGraph.comap ⇑f ∘ fun G : SimpleGraph ℕ => G.restrictFin m := by
     funext G
     ext a b
-    simp only [Function.comp_apply, SimpleGraph.restrictFin_adj, SimpleGraph.comap_adj]
-    -- The label `f a` below `m` is `σ a`, read in `Fin m`.
-    exact Iff.rfl
+    simp only [Function.comp_apply, SimpleGraph.restrictFin_adj, SimpleGraph.comap_adj, hf']
   rw [Measure.map_map (SimpleGraph.measurable_restrictFin n) (SimpleGraph.measurable_comap _),
     hwin, ← Measure.map_map (SimpleGraph.measurable_comap _) (SimpleGraph.measurable_restrictFin m),
     L.extensionLaw_map_restrictFin, L.consistent, L.extensionLaw_map_restrictFin]

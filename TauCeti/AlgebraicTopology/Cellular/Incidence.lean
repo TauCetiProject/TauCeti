@@ -31,7 +31,7 @@ Before passing to relative homology, the range of the connecting morphism
 `Hₙ₊₁(Xⁿ⁺¹, Xⁿ) ⟶ Hₙ(Xⁿ)` is spanned by these attaching spheres (`TauCeti.range_skeletonPairδ`).
 The bases use the disk and sphere generators of `cellularChainGroupIso`. The sphere generator
 in `reducedSingularHomologyTopCatSphereIso` is fixed by the ordered standard orthonormal basis,
-starting with the reduced degree-zero class `[-e₀] - [e₀]`. The disk generator maps to it under
+starting with the reduced degree-zero class `[e₀] - [-e₀]`. The disk generator maps to it under
 the connecting morphism, as expressed by
 `singularHomologyDiskBoundaryPairIso_inv_comp_singularHomologyδ`.
 
@@ -87,6 +87,16 @@ lemma cellularChainBasis_apply (n : ℕ) (j : cell C n) :
   simp only [Iso.inv_hom_id_apply,
     ModuleCat.ι_coprodIsoDirectSum_hom_apply (fun _ : cell C n ↦ ModuleCat.of R R) j,
     finsuppLEquivDirectSum_symm_lof]
+
+/-- The cellular basis vector of a cell is the image of the generator of `Hₙ(Dⁿ, Sⁿ⁻¹; R)` under
+the characteristic map of the cell. -/
+theorem cellularChainBasis_eq_singularHomologyMap_characteristicCellPairMap {n : ℕ}
+    (j : cell C n) :
+    cellularChainBasis C R n j = TopPair.singularHomologyMap (characteristicCellPairMap C j)
+      (ModuleCat.of R R) n ((singularHomologyDiskBoundaryPairIso (ModuleCat.of R R) n).inv 1) := by
+  rw [cellularChainBasis_apply, ← ModuleCat.comp_apply,
+    ι_cellularChainGroupIso_inv_eq_singularHomologyMap_characteristicCellPairMap,
+    ModuleCat.comp_apply]
 
 /-- The boundary column of an `(n + 1)`-cell, with finite support on the `n`-cells. -/
 def cellularBoundaryColumn (n : ℕ) (j : cell C (n + 1)) : cell C n →₀ R :=

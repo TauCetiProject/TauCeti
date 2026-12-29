@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPowerSeries.GaussNorm
 import TauCeti.RingTheory.MvPowerSeries.NormCoeff
-import TauCeti.RingTheory.PowerSeries.Binomial
+import TauCeti.RingTheory.PowerSeries.Binomial.Basic
 import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!

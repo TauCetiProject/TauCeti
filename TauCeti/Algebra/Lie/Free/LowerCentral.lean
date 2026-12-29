@@ -20,6 +20,8 @@ This identifies lower central quotients with word-length truncations, so their
 elements can be studied through the homogeneous pieces of the free Lie algebra. In the language
 of degree tails, `TauCeti.FreeLieAlgebra.degreeTail_eq_lowerCentralSeries` states that the degree
 tail of word length at least `c + 1` is the `c`-th term of the lower central series.
+Thus two representatives give the same class exactly when their components agree through
+degree `c` (`TauCeti.FreeLieAlgebra.mk_eq_mk_iff_forall_decompose_eq`).
 
 On the free Lie algebra on two generators, evaluation at a pair `(x, y)` whose bracket `⁅x, y⁆`
 commutes with `x` and `y` kills the second term of the lower central series
@@ -35,7 +37,7 @@ Adapted from `Mei/Algebra/Lie/Free/LowerCentral.lean` in
 
 ## References
 
-* `TauCeti.lie_lowerCentralSeries_le`: bracket estimate for lower central terms.
+* `TauCeti.LieFiltration.lieTreeEval_mem_layer`: weight estimate for Lie trees in a filtration.
 -/
 
 public section
@@ -52,15 +54,10 @@ attribute [local instance] LieRing.ofAssociativeRing
 /-- A bracketed word of length `n` belongs to lower-central order `n - 1`. -/
 theorem word_mem_lowerCentralSeries (w : FreeMagma S) :
     word R w ∈ LieModule.lowerCentralSeries R F F (w.length - 1) := by
-  induction w with
-  | ih1 s => simp only [FreeMagma.length, Nat.sub_self, LieModule.lowerCentralSeries_zero]; trivial
-  | ih2 u v hu hv =>
-    have h := TauCeti.lie_lowerCentralSeries_le F (u.length - 1) (v.length - 1)
-      (LieSubmodule.lie_mem_lie hu hv)
-    have hp := u.length_pos
-    have hq := v.length_pos
-    have he : u.length - 1 + (v.length - 1) + 1 = (u.length + v.length) - 1 := by omega
-    simpa only [word_mul, FreeMagma.length, he] using h
+  have h := (LieFiltration.lowerCentral R F).lieTreeEval_mem_layer
+    (v := _root_.FreeLieAlgebra.of R) (w := fun _ => 1) (t := w) (by simp)
+  rwa [← word_def, FreeMagma.weight_const, smul_eq_mul, mul_one,
+    LieFiltration.lowerCentral_layer_eq_toSubmodule, LieSubmodule.mem_toSubmodule] at h
 
 private theorem lie_mem_span_words_above {k l : ℕ} {x y : F}
     (hx : x ∈ Submodule.span R (word R '' {w : FreeMagma S | k < w.length}))
@@ -126,6 +123,18 @@ theorem degreeTail_eq_lowerCentralSeries (c : ℕ) :
   refine iSup_congr fun n => iSup_congr_Prop ?_ fun _ => rfl
   simp only [Nat.coe_castAddMonoidHom]
   omega
+
+/-- Two elements have the same image in the free nilpotent quotient of class at most `c`
+exactly when their homogeneous components agree in every degree at most `c`. -/
+theorem mk_eq_mk_iff_forall_decompose_eq {c : ℕ} {z w : F} :
+    (LieSubmodule.Quotient.mk z : F ⧸ LieModule.lowerCentralSeries R F F c) =
+      LieSubmodule.Quotient.mk w ↔
+    ∀ n ≤ c, DirectSum.decompose (homogeneousSubmodule R S) z n =
+      DirectSum.decompose (homogeneousSubmodule R S) w n := by
+  refine (Submodule.Quotient.eq _).trans ?_
+  rw [← degreeTail_eq_lowerCentralSeries, DirectSum.mem_degreeTail_iff]
+  simp only [Nat.coe_castAddMonoidHom, Int.ofNat_lt, Nat.lt_succ_iff, DirectSum.decompose_sub,
+    DirectSum.sub_apply, Submodule.coe_sub, sub_eq_zero, Subtype.val_inj]
 
 section ClassTwo
 

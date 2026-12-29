@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
+public import Mathlib.Data.ZMod.Basic
 public import TauCeti.Combinatorics.SimpleGraph.AdditiveFunction
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Diagram
+import TauCeti.Combinatorics.SimpleGraph.CycleGraph
+import TauCeti.Data.ZMod.Basic
 
 /-!
 # Affine simply-laced Dynkin diagrams
@@ -263,29 +266,14 @@ instance : (t : AffineDynkinType) → DecidableRel t.graph.Adj
       (i, j) ∈ [((0 : Fin 9), (1 : Fin 9)), (0, 2), (2, 3), (0, 4), (4, 5), (5, 6), (6, 7),
         (7, 8)]).Adj)
 
-/-- The node number of a difference in `Fin (n + 1)` is `1` exactly when the two node numbers are
-consecutive or wrap around the whole cycle. This is the arithmetic behind
-`TauCeti.AffineDynkinType.graph_A_adj`. -/
-private lemma sub_val_eq_one_iff {n : ℕ} (hn : 1 ≤ n) (u v : Fin (n + 1)) :
-    ((u - v : Fin (n + 1)) : ℕ) = 1 ↔ (v : ℕ) + 1 = (u : ℕ) ∨ ((u : ℕ) = 0 ∧ (v : ℕ) = n) := by
-  have hv : (v : ℕ) < n + 1 := v.isLt
-  rcases le_or_gt v u with h | h
-  · rw [Fin.coe_sub_iff_le.2 h]
-    rw [Fin.le_def] at h
-    omega
-  · rw [Fin.coe_sub_iff_lt.2 h]
-    rw [Fin.lt_def] at h
-    omega
-
 /-- **Adjacency in the cycle `Ãₙ`**, as a condition on node numbers: consecutive numbers, together
 with the edge joining the two ends `0` and `n`. -/
 lemma graph_A_adj {n : ℕ} (hn : 1 ≤ n) (i j : Fin (A n).nodes) :
     (A n).graph.Adj i j ↔ (i : ℕ) + 1 = (j : ℕ) ∨ (j : ℕ) + 1 = (i : ℕ) ∨
       ((i : ℕ) = 0 ∧ (j : ℕ) = n) ∨ ((j : ℕ) = 0 ∧ (i : ℕ) = n) := by
   have hcycle : (A n).graph.Adj i j ↔ (SimpleGraph.cycleGraph (n + 1)).Adj i j := by rw [graph_A]
-  rw [hcycle, SimpleGraph.cycleGraph_adj' (n := n + 1) (u := i) (v := j),
-    sub_val_eq_one_iff hn i j, sub_val_eq_one_iff hn j i]
-  tauto
+  rw [hcycle, TauCeti.cycleGraph_adj_iff_val (m := n + 1) (i := i) (j := j) (by omega)]
+  omega
 
 /-- **Adjacency in `Dₙ`**, as a condition on node numbers: consecutive numbers along the path
 `0 - 1 - ⋯ - (n-2)`, the leaf `n - 1` at node `1`, and the leaf `n` at node `n - 3`, each in both
@@ -579,6 +567,59 @@ lemma cartanMatrix_apply_of_not_adj {t : AffineDynkinType} {i j : Fin t.nodes} (
     rw [graph_A, SimpleGraph.cycleGraph_two_eq_top] at h
     exact (h ((SimpleGraph.top_adj i j).2 hij)).elim
   · simp [cartanMatrix_apply ht, hij, h]
+
+open Fin.CommRing in
+/-- The entries of the affine `Aₘ` generalized Cartan matrix (`1 ≤ m`) in cyclic `ZMod (m + 1)`
+coordinates: `2` on the diagonal, minus `1` for each cyclic neighbour (which combine to `-2`
+when `m = 1`). -/
+theorem cartanMatrix_A_apply_finEquiv {m : ℕ} (hm : 1 ≤ m) (i j : Fin (m + 1)) :
+    (A m).cartanMatrix i j =
+      2 * (if i = j then 1 else 0) -
+        (if ZMod.finEquiv (m + 1) j = ZMod.finEquiv (m + 1) i + 1 then 1 else 0) -
+        (if ZMod.finEquiv (m + 1) j = ZMod.finEquiv (m + 1) i - 1 then 1 else 0) := by
+  rcases m with _ | _ | m
+  · omega
+  · have hA1 : (A 1).cartanMatrix i j = if i = j then 2 else -2 :=
+      cartanMatrix_A_one_apply i j
+    rw [hA1]
+    fin_cases i <;> fin_cases j <;> decide
+  · have hg : (A (m + 2)).IsGraphical := by simp [isGraphical_iff_ne_A_one]
+    let e := ZMod.finEquiv (m + 3)
+    have hnext : j - i = 1 ↔ e j = e i + 1 := by
+      rw [← e.injective.eq_iff, map_sub, map_one, sub_eq_iff_eq_add, add_comm 1 (e i)]
+    have hprev : i - j = 1 ↔ e j = e i - 1 := by
+      rw [← e.injective.eq_iff, map_sub, map_one, sub_eq_iff_eq_add, eq_sub_iff_add_eq,
+        add_comm 1 (e j), eq_comm]
+    have hcycle : (A (m + 2)).graph.Adj i j ↔ (SimpleGraph.cycleGraph (m + 3)).Adj i j := by
+      rw [graph_A]
+    have hadj : (A (m + 2)).graph.Adj i j ↔ e j = e i + 1 ∨ e j = e i - 1 := by
+      rw [hcycle, SimpleGraph.cycleGraph_adj, hnext, hprev, or_comm]
+    by_cases hij : i = j
+    · subst j
+      have hn : e i ≠ e i + 1 := fun h ↦
+        ZMod.zero_ne_one' (m + 1) (add_left_cancel (h.symm.trans (add_zero (e i)).symm)).symm
+      have hp : e i ≠ e i - 1 := fun h ↦ hn (eq_sub_iff_add_eq.mp h).symm
+      have hdiag : (A (m + 2)).cartanMatrix i i = 2 := cartanMatrix_apply_same (A (m + 2)) i
+      rw [hdiag]
+      simp [e, hn, hp]
+    · have hsep : e i + 1 ≠ e i - 1 := by
+        simp only [sub_eq_add_neg, ne_eq, add_right_inj]
+        intro h
+        exact absurd h.symm (by simp [ZMod.neg_one_eq_one_iff])
+      by_cases hn : e j = e i + 1
+      · have hval : (A (m + 2)).cartanMatrix i j = -1 :=
+          cartanMatrix_apply_of_adj hg (hadj.mpr (.inl hn))
+        rw [hval]
+        simp [e, hij, hn, hsep]
+      · by_cases hp : e j = e i - 1
+        · have hval : (A (m + 2)).cartanMatrix i j = -1 :=
+            cartanMatrix_apply_of_adj hg (hadj.mpr (.inr hp))
+          rw [hval]
+          simp [e, hij, hp, hsep.symm]
+        · have hval : (A (m + 2)).cartanMatrix i j = 0 :=
+            cartanMatrix_apply_of_not_adj hij (hadj.not.mpr (by simp [hn, hp]))
+          rw [hval]
+          simp [e, hij, hn, hp]
 
 open scoped Classical in
 /-- The affine `E₆` Cartan matrix entries, with the conditional indexed by `Fin 7`: the Cartan API

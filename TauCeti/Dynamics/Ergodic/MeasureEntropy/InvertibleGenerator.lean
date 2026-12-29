@@ -64,8 +64,8 @@ theorem partitionEntropyRate_eq_zero_of_generator (e : X ≃ᵐ X) (he : Measure
   have hle : (⨆ k : ℕ, MeasurableSpace.comap (fun x ↦ ξ (e^[k] x)) ‹_›).comap e ≤
       ⨆ j : ℕ, MeasurableSpace.comap (ξ ∘ e^[j + 1]) ‹_› := by
     rw [MeasurableSpace.comap_iSup]
-    -- `(fun x ↦ ξ (e^[k] x)) ∘ e` is `ξ ∘ e^[k + 1]` by the definition of `Nat.iterate`.
-    exact iSup_mono fun k ↦ (MeasurableSpace.comap_comp ..).le
+    -- `(fun x ↦ ξ (e^[k] x)) ∘ e` is `ξ ∘ e^[k + 1]` by `Function.iterate_succ`.
+    exact iSup_mono fun k ↦ by rw [MeasurableSpace.comap_comp, Function.iterate_succ]; exact le_rfl
   refine condExpCountablePartitionEntropy_eq_zero_of_ae_eq fun i ↦ ?_
   obtain ⟨t, ht, hst⟩ := hgen (e.symm ⁻¹' (ξ ⁻¹' {i}))
     (e.symm.measurable (hξ (measurableSet_singleton i)))

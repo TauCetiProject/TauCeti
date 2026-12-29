@@ -16,9 +16,7 @@ import TauCeti.Geometry.Manifold.Morse.CWModel
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.SmoothSingular.DeRham.PrescribedPeriods
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
-import TauCeti.Geometry.Symplectic.Manifold.Flat
-import TauCeti.Topology.VectorBundle.Hom
-import TauCeti.Topology.VectorBundle.Riemannian.Comparison
+import TauCeti.Geometry.Symplectic.Manifold.Taming
 
 /-!
 # Comass bounds for the classes of closed pseudoholomorphic curves
@@ -38,12 +36,12 @@ pseudoholomorphic curves.
 
 (`TauCeti.SmoothTwoForm.Tames.exists_abs_eval₂_le_mul_eval₂`). Only taming is used. In an
 auxiliary continuous Riemannian metric, `θ(·, J ·)` is bounded by `C |v|²`
-(`IsCompact.exists_bound_of_continuousOn_bilinear_bundle`) and `σ(·, J ·)` is coercive,
-`c |v|² ≤ σ(v, J v)` (`IsCompact.exists_pos_forall_mul_norm_sq_le_bundle`), uniformly over the
-compact `X`, so `K = C / c` works. When `σ` is compatible with `J` and `X` carries the metric
-`σ(·, J ·)`, any bound for the comass of `θ` is such a `K`. The same argument, run over `P × X`,
-gives one constant for a family `p ↦ J p` of structures tamed by `σ` over a compact parameter
-space `P`, as soon as the endomorphisms `J p x` vary continuously in `(p, x)`
+(`TauCeti.SmoothTwoForm.exists_forall_abs_eval₂_le_mul_norm_sq`) and `σ(·, J ·)` is coercive,
+`c |v|² ≤ σ(v, J v)` (`TauCeti.SmoothTwoForm.exists_pos_forall_mul_norm_sq_le_eval₂`), uniformly
+over the compact `X`, so `K = C / c` works. When `σ` is compatible with `J` and `X` carries the
+metric `σ(·, J ·)`, any bound for the comass of `θ` is such a `K`. The same argument, run over
+`P × X`, gives one constant for a family `p ↦ J p` of structures tamed by `σ` over a compact
+parameter space `P`, as soon as the endomorphisms `J p x` vary continuously in `(p, x)`
 (`TauCeti.SmoothTwoForm.exists_abs_eval₂_le_mul_eval₂_of_continuous`); a single `J` is the family
 over a point.
 
@@ -52,9 +50,9 @@ over a point.
 integral fundamental class `μ` of a closed connected surface `C` under a nonconstant smooth
 `J`-holomorphic map `u : (C, j) → (X, J)`, where `μ` is the fundamental class matching the complex
 orientation of `C` under integration: the period of every closed two-form `β` of `X` on `A` is the
-integral `∫_C u^* β` over `C` oriented by the frames `(e, j e)`. This `μ` is minus the fundamental
+integral `∫_C u^* β` over `C` oriented by the frames `(e, j e)`. This `μ` is the fundamental
 class of the homological orientation of the complex orientation
-(`TauCeti.closedFormHomologyPeriod_singularHomologyMap_intFundamentalClass_eq_neg_integralTopForm`).
+(`TauCeti.closedFormHomologyPeriod_singularHomologyMap_intFundamentalClass`).
 Every nonconstant closed connected curve has such a class: for either fundamental class `μ` of `C`,
 one of `u_* μ` and `-u_* μ` is a curve class
 (`TauCeti.SmoothAlmostComplexStructure.isCurveClass_or_isCurveClass_neg`), because the periods on
@@ -65,9 +63,9 @@ every period on `u_* μ` is the integral over the complex-oriented surface
 (`TauCeti.closedFormHomologyPeriod_singularHomologyMap_eq_integralTopForm`), and if `u` is not
 constant, the period of `θ` on `u_* μ` is nonzero
 (`TauCeti.closedFormHomologyPeriod_singularHomologyMap_ne_zero`). For the fundamental class of the
-complex orientation of a compact connected Riemann surface the sign does not depend on the curve:
-`-u_*[C]` is a curve class for every nonconstant `J`-holomorphic map `u` from such a surface
-(`TauCeti.isCurveClass_neg_mapFundamentalClass`).
+complex orientation of a compact connected Riemann surface there is no sign to choose: `u_*[C]` is
+a curve class for every nonconstant `J`-holomorphic map `u` from such a surface
+(`TauCeti.isCurveClass_mapFundamentalClass`).
 
 **Area and periods of curve classes.** The period of `σ` on a curve class `A`, its symplectic area,
 is positive (`TauCeti.SmoothAlmostComplexStructure.IsCurveClass.closedFormHomologyPeriod_pos`).
@@ -168,37 +166,17 @@ theorem SmoothTwoForm.exists_abs_eval₂_le_mul_eval₂_of_continuous [FiniteDim
   have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
       (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
-  -- The bilinear forms `-β(J p ·, ·)` vary continuously over `P × M` and are `β(·, J p ·)` on
-  -- the diagonal.
-  have hdiag (β : SmoothTwoForm I M) (q : P × M) (v : TangentSpace I q.2) :
-      ((-β).flat q.2).comp ((J q.1).toEndomorphism q.2) v v = β.eval₂ q.2 v (J q.1 q.2 v) := by
-    rw [ContinuousLinearMap.comp_apply, SmoothTwoForm.flat_apply, SmoothBundleForm.eval₂_neg,
-      SmoothBundleForm.eval₂_swap, neg_neg]
-  have hφ (β : SmoothTwoForm I M) : Continuous fun q : P × M ↦
-      TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) q.2
-        (((-β).flat q.2).comp ((J q.1).toEndomorphism q.2)) :=
-    Continuous.clm_bundle_comp (F₃ := E →L[ℝ] ℝ) (E₃ := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)
-      (ψ := fun q : P × M ↦ (-β).flat q.2) ((-β).contMDiff_flat.continuous.comp continuous_snd) hJ
-  obtain ⟨c, hc, hcσ⟩ := isCompact_univ.exists_pos_forall_mul_norm_sq_le_bundle (b := Prod.snd)
-    (φ := fun q ↦ ((-σ).flat q.2).comp ((J q.1).toEndomorphism q.2)) (hφ σ).continuousOn
-    fun q _ v hv ↦ by
-      rw [hdiag]
-      exact SmoothTwoForm.tames_iff.1 (hσ q.1) q.2 v hv
-  obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn_bilinear_bundle (b := Prod.snd)
-    (φ := fun q ↦ ((-θ).flat q.2).comp ((J q.1).toEndomorphism q.2)) (hφ θ).continuousOn
-  refine ⟨max C 0 / c, by positivity, fun p x v ↦ ?_⟩
-  have hθ : |θ.eval₂ x v (J p x v)| ≤ max C 0 * ‖v‖ * ‖v‖ := by
-    rw [← hdiag θ (p, x), ← Real.norm_eq_abs]
-    refine (ContinuousLinearMap.le_opNorm₂ _ _ _).trans ?_
-    gcongr
-    exact (hC (p, x) (mem_univ _)).trans (le_max_left C 0)
-  calc |θ.eval₂ x v (J p x v)| ≤ max C 0 / c * (c * ‖v‖ ^ 2) := by
-        rw [← mul_assoc, div_mul_cancel₀ _ hc.ne', sq, ← mul_assoc]
-        exact hθ
-    _ ≤ max C 0 / c * σ.eval₂ x v (J p x v) := by
+  obtain ⟨c, hc, hcσ⟩ := SmoothTwoForm.exists_pos_forall_mul_norm_sq_le_eval₂ (b := Prod.snd)
+    (J := fun q ↦ J q.1) hJ.continuousOn isCompact_univ
+    fun q _ ↦ SmoothTwoForm.tames_iff.1 (hσ q.1) q.2
+  obtain ⟨C, hC₀, hC⟩ := θ.exists_forall_abs_eval₂_le_mul_norm_sq (b := Prod.snd)
+    (J := fun q ↦ J q.1) hJ.continuousOn isCompact_univ
+  refine ⟨C / c, by positivity, fun p x v ↦ ?_⟩
+  calc |θ.eval₂ x v (J p x v)| ≤ C / c * (c * ‖v‖ ^ 2) := by
+        rw [← mul_assoc, div_mul_cancel₀ _ hc.ne']
+        exact hC (p, x) (mem_univ _) v
+    _ ≤ C / c * σ.eval₂ x v (J p x v) := by
         gcongr
-        rw [← hdiag σ (p, x)]
         exact hcσ (p, x) (mem_univ _) v
 
 /-- **The comparison constant of a taming form.** On a compact manifold, let the two-form `σ` tame
@@ -409,45 +387,49 @@ theorem IsCurveClass.closedFormHomologyPeriod_pos {σ : closedForms I X 2}
 
 end SmoothAlmostComplexStructure
 
+omit [T2Space X] [SigmaCompactSpace X] in
+/-- **Curve classes with integer coefficients.** For a continuous map `u` from a compact Riemann
+surface `C`, the class `u_*[C]` of the complex orientation, carried to chain coefficients `ℤ` by
+`TauCeti.uliftIntHomologyIso`, is the image of the integral fundamental class of `C` under `u`. -/
+theorem uliftIntHomologyIso_hom_mapFundamentalClass_eq_singularHomologyMap {C : Type}
+    [TopologicalSpace C] [T2Space C] [ChartedSpace ℂ C] [IsManifold 𝓘(ℂ) ∞ C] [CompactSpace C]
+    (u : C(C, X)) :
+    (uliftIntHomologyIso (TopCat.of X) 2).hom.hom
+        ((complexHomologicalOrientation C).mapFundamentalClass Complex.finrank_real_complex u) =
+      ContinuousMap.singularHomologyMap ℤ 2 u
+        ((complexHomologicalOrientation C).intFundamentalClass Complex.finrank_real_complex) := by
+  rw [uliftIntHomologyIso_hom]
+  -- The map of the singular homology functor on `TopCat.ofHom u` is
+  -- `ContinuousMap.singularHomologyMap` by definition.
+  exact (complexHomologicalOrientation C).map_uliftIntIso_mapFundamentalClass _ _
+
 open SmoothAlmostComplexStructure in
 open scoped ComplexManifold in
-/-- **Classes of closed curves are curve classes, after one sign.** For every nonconstant smooth
-`J`-holomorphic map `u : C → X` from a compact connected Riemann surface, minus the image `u_*[C]`
-of the fundamental class of the complex orientation of `C`, read with integer coefficients, is a
-curve class of `J`. The sign does not depend on the curve: periods of closed two-forms on `u_*[C]`
-are minus the integrals over the complex-oriented surface
-(`TauCeti.closedFormHomologyPeriod_singularHomologyMap_intFundamentalClass_eq_neg_integralTopForm`).
--/
-theorem isCurveClass_neg_mapFundamentalClass {C : Type} [TopologicalSpace C] [T2Space C]
+/-- **Classes of closed curves are curve classes.** For every nonconstant smooth `J`-holomorphic map
+`u : C → X` from a compact connected Riemann surface, the image `u_*[C]` of the fundamental class of
+the complex orientation of `C`, read with integer coefficients, is a curve class of `J`: periods of
+closed two-forms on `u_*[C]` are the integrals over the complex-oriented surface
+(`TauCeti.closedFormHomologyPeriod_singularHomologyMap_intFundamentalClass`). -/
+theorem isCurveClass_mapFundamentalClass {C : Type} [TopologicalSpace C] [T2Space C]
     [ChartedSpace ℂ C] [IsManifold 𝓘(ℂ) ∞ C] [CompactSpace C] [ConnectedSpace C]
     {J : SmoothAlmostComplexStructure I X} {u : C → X} (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u)
     (hhol : IsPseudoholomorphic (ofComplexManifold ℂ C) J u) (hnc : ∃ c c', u c ≠ u c') :
-    J.IsCurveClass 𝓘(ℝ, ℂ) (-(uliftIntHomologyIso (TopCat.of X) 2).hom.hom
+    J.IsCurveClass 𝓘(ℝ, ℂ) ((uliftIntHomologyIso (TopCat.of X) 2).hom.hom
       ((complexHomologicalOrientation C).mapFundamentalClass Complex.finrank_real_complex
         ⟨u, hu.continuous⟩)) := by
   have h : 2 * finrank ℂ ℂ = 2 := by simp
-  have hcls : (uliftIntHomologyIso (TopCat.of X) 2).hom.hom
-      ((complexHomologicalOrientation C).mapFundamentalClass Complex.finrank_real_complex
-        ⟨u, hu.continuous⟩) = ContinuousMap.singularHomologyMap ℤ 2 ⟨u, hu.continuous⟩
-        ((complexHomologicalOrientation C).intFundamentalClass Complex.finrank_real_complex) := by
-    rw [uliftIntHomologyIso_hom]
-    -- The map of the singular homology functor on `TopCat.ofHom u` is
-    -- `ContinuousMap.singularHomologyMap` by definition.
-    exact (complexHomologicalOrientation C).map_uliftIntIso_mapFundamentalClass _ _
-  rw [hcls]
+  rw [uliftIntHomologyIso_hom_mapFundamentalClass_eq_singularHomologyMap]
   -- The frames `(e, i e)` are positive for the complex orientation of `C`.
   have hc := isCurveClass_zsmul_singularHomologyMap hu
     (orientation_eq_orientationAt_of_apply_one_eq_ofComplexManifold h)
     (fun c ↦ isPseudoholomorphic_iff.1 hhol c) hnc
     ((complexHomologicalOrientation C).isFundamentalClass_intFundamentalClass
       Complex.finrank_real_complex)
-    (Or.inr rfl : (-1 : ℤ) = 1 ∨ (-1 : ℤ) = -1) fun β ↦ by
+    (Or.inl rfl : (1 : ℤ) = 1 ∨ (1 : ℤ) = -1) fun β ↦ by
       rw [complexHomologicalOrientation_def,
-        closedFormHomologyPeriod_singularHomologyMap_intFundamentalClass_eq_neg_integralTopForm
-          Complex.finrank_real_complex _ hu]
-      push_cast
-      ring
-  rwa [neg_one_zsmul] at hc
+        closedFormHomologyPeriod_singularHomologyMap_intFundamentalClass
+          Complex.finrank_real_complex _ hu, Int.cast_one, one_mul]
+  rwa [one_zsmul] at hc
 
 variable (I') in
 /-- **Sums of curve classes have nonnegative area.** If the closed two-form `σ` tames every

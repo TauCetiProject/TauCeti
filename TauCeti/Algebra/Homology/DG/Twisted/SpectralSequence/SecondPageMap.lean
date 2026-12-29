@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence.Classical
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 
 import TauCeti.Algebra.Homology.SpectralSequence.Basic
+import TauCeti.CategoryTheory.CommSq
 
 /-!
 # Continuation maps on the second page of the index spectral sequence
@@ -588,32 +589,23 @@ private theorem indexSecondPageShortComplexIso_hom_naturality (a b : ℤ) :
       (mP.indexSecondPageShortComplexIso hM a b).hom ≫
         (HomologicalComplex.shortComplexFunctor' _ _ (b + 1 + 1) (b + 1) b).map
           (indexClassicalMap hM hν (a + 2 * b + 1)) := by
-  have key : ∀ (q : ℤ) {XP XQ : ModuleCat.{max uM uP} R} (f : XP ⟶ XQ)
-      (eP : XP ⟶ (mP.indexClassicalComplex hM (a + 2 * b + 1)).X q)
-      (eQ : XQ ⟶ (mQ.indexClassicalComplex hM (a + 2 * b + 1)).X q)
-      (FP : XP ⟶ ∏ᶜ fun _ : {x : P // ind x = q} ↦
-        (shiftedModuleComplex.{uR, uA, uM, uP} hM q).homology (a + 2 * b + 1 - q))
-      (FQ : XQ ⟶ ∏ᶜ fun _ : {y : Q // indQ y = q} ↦
-        (shiftedModuleComplex.{uR, uA, uM, uP} hM q).homology (a + 2 * b + 1 - q)),
-      eP ≫ (mP.indexClassicalComplexXIso hM (a + 2 * b + 1) q).hom = FP →
-      eQ ≫ (mQ.indexClassicalComplexXIso hM (a + 2 * b + 1) q).hom = FQ →
-      f ≫ FQ = FP ≫ indexClassicalHom hM hν (a + 2 * b + 1) q →
-      f ≫ eQ = eP ≫ (indexClassicalMap hM hν (a + 2 * b + 1)).f q := by
-    intro q XP XQ f eP eQ FP FQ hP hQ hf
-    rw [← cancel_mono (mQ.indexClassicalComplexXIso hM (a + 2 * b + 1) q).hom, Category.assoc, hQ,
-      hf, ← hP, Category.assoc, Category.assoc,
-      ← indexClassicalComplexXIso_inv_comp_indexClassicalMap_f, Iso.hom_inv_id_assoc]
   refine ShortComplex.hom_ext _ _ ?_ ?_ ?_
-  · exact key _ _ _ _ _ _ (mP.indexSecondPageShortComplexIso_hom_τ₁ hM a b)
+  · exact CommSq.w_of_vert_comp_w_of_iso _ _
+      (indexClassicalComplexXIso_inv_comp_indexClassicalMap_f hM hν _ _)
       (mQ.indexSecondPageShortComplexIso_hom_τ₁ hM a b)
+      (mP.indexSecondPageShortComplexIso_hom_τ₁ hM a b)
       (indexSpectralSequenceMap_hom_two_f_comp hM hν _ (a - 2, b + 1) (b + 1) (b + 1 + 1) rfl rfl
         (by dsimp only; ring))
-  · exact key _ _ _ _ _ _ (mP.indexSecondPageShortComplexIso_hom_τ₂ hM a b)
+  · exact CommSq.w_of_vert_comp_w_of_iso _ _
+      (indexClassicalComplexXIso_inv_comp_indexClassicalMap_f hM hν _ _)
       (mQ.indexSecondPageShortComplexIso_hom_τ₂ hM a b)
+      (mP.indexSecondPageShortComplexIso_hom_τ₂ hM a b)
       (indexSpectralSequenceMap_hom_two_f_comp hM hν _ (a, b) b (b + 1) rfl rfl
         (by dsimp only; ring))
-  · exact key _ _ _ _ _ _ (mP.indexSecondPageShortComplexIso_hom_τ₃ hM a b)
+  · exact CommSq.w_of_vert_comp_w_of_iso _ _
+      (indexClassicalComplexXIso_inv_comp_indexClassicalMap_f hM hν _ _)
       (mQ.indexSecondPageShortComplexIso_hom_τ₃ hM a b)
+      (mP.indexSecondPageShortComplexIso_hom_τ₃ hM a b)
       (indexSpectralSequenceMap_hom_two_f_comp hM hν _ (a + 2, b - 1) (b - 1) b rfl
         (by dsimp only; ring) (by dsimp only; ring))
 

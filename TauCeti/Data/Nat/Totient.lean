@@ -27,6 +27,8 @@ positive powers of any `n > 1` are strictly increasing.
 * `TauCeti.Nat.totient_prime_pow_eq_one_iff`: for a prime `p`, `φ(p ^ k) = 1` iff `k = 0`, or
   `p = 2` and `k = 1`.
 * `TauCeti.Nat.totient_le_two_iff`: `φ(n) ≤ 2` iff `n ∈ {0, 1, 2, 3, 4, 6}`.
+* `TauCeti.Nat.mod_eq_one_or_eq_sub_one_of_totient_le_two`: when `φ(m) ≤ 2`, the only residues
+  modulo `m` prime to `m` are `1` and `m - 1`.
 * `Nat.cast_totient_mul_prod_primeFactors`: Mathlib's `Nat.totient_mul_prod_primeFactors`,
   `φ(n) ∏_{p ∣ n} p = n ∏_{p ∣ n} (p - 1)`, cast into a commutative ring.
 * `TauCeti.Nat.prod_inv_one_sub_inv_eq_div_totient`: if `n` is nonzero in the field `K`, then
@@ -34,10 +36,16 @@ positive powers of any `n > 1` are strictly increasing.
 * `Nat.totient_mul_of_primeFactors_subset`: if `k` introduces no new prime factors into `n`,
   then `φ(nk) = k φ(n)`.
 * `Nat.totient_eq_prod_primeFactors_sub_one`: `φ(n) = ∏_{p ∣ n} (p - 1)` for squarefree `n`.
+* `Nat.cast_totient_eq_prod_primeFactors_sub_one`: the squarefree formula in any commutative ring.
 * `Nat.totient_pow_succ`: `φ(ℓ ^ (m + 1)) = ℓ ^ m φ(ℓ)` for every `ℓ`.
 * `Nat.sum_map_totient_sort_divisors`: the totients of the sorted positive divisors of `n` sum
   to `n`.
+* `Nat.sum_range_totient_prime_pow`: `∑_{i ≤ k} φ(p ^ i) = p ^ k` for a prime `p`.
+* `Nat.sum_range_totient_gcd_prime_pow`, `Nat.sum_range_totient_gcd_prime_pow_add`: the lower and
+  the upper `k + 1` terms `φ(gcd(d, p ^ e / d))` of the divisor sum over `d ∣ p ^ e` each sum to
+  `p ^ k`, when `2 k ≤ e`.
 * `Nat.strictMono_totient_pow_succ`: `φ(n ^ (k + 1))` strictly increases with `k` for `n > 1`.
+* `Nat.totient_two_mul_le`: `φ(2n) ≤ n`.
 * `Nat.Coprime.mul_div_totient_mul`: for coprime `m` and `n`,
   `m n / φ(m n) = (m / φ(m)) (n / φ(n))`.
 
@@ -87,6 +95,20 @@ theorem totient_le_two_iff {n : ℕ} :
     exact absurd (hdvd 9 (Dvd.dvd.mul_left (Dvd.dvd.mul_right (Nat.pow_dvd_pow 3 hb) _) _))
       (by decide)
   interval_cases a <;> interval_cases b <;> revert h <;> decide
+
+/-- When `φ(m) ≤ 2`, the only residues modulo `m` prime to `m` are `1` and `-1`: by
+`TauCeti.Nat.totient_le_two_iff`, `m` is one of `0, 1, 2, 3, 4, 6`. For `m = 0` the only `n` prime
+to `m` is `n = 1`. -/
+theorem mod_eq_one_or_eq_sub_one_of_totient_le_two {m n : ℕ} (hφ : m.totient ≤ 2)
+    (hn : n.Coprime m) : n % m = 1 % m ∨ n % m = m - 1 := by
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · exact Or.inl (by rw [(Nat.coprime_zero_right n).mp hn])
+  have hr : (n % m).Coprime m := (ZMod.coprime_mod_iff_coprime n m).mpr hn
+  have hlt := Nat.mod_lt n hm
+  generalize n % m = r at hr hlt ⊢
+  rcases totient_le_two_iff.mp hφ with rfl | rfl | rfl | rfl | rfl | rfl
+  · omega
+  all_goals interval_cases r <;> revert hr <;> decide
 
 /-- Mathlib's Euler product formula `Nat.totient_mul_prod_primeFactors`,
 `φ(n) ∏_{p ∣ n} p = n ∏_{p ∣ n} (p - 1)`, cast into a commutative ring, with each factor `p - 1`
@@ -147,6 +169,12 @@ theorem totient_eq_prod_primeFactors_sub_one {n : ℕ} (hn : Squarefree n) :
   rw [totient_eq_div_primeFactors_mul, prod_primeFactors_of_squarefree hn,
     Nat.div_self (Nat.pos_of_ne_zero hn.ne_zero), one_mul]
 
+/-- The product formula for the totient of a squarefree number in a commutative ring. -/
+theorem cast_totient_eq_prod_primeFactors_sub_one {R : Type*} [CommRing R] {n : ℕ}
+    (hn : Squarefree n) : (n.totient : R) = ∏ p ∈ n.primeFactors, ((p : R) - 1) := by
+  rw [totient_eq_prod_primeFactors_sub_one hn, Nat.cast_prod]
+  exact Finset.prod_congr rfl fun p hp ↦ Nat.cast_pred (Nat.pos_of_mem_primeFactors hp)
+
 /-- `φ(ℓ ^ (m + 1)) = ℓ ^ m φ(ℓ)` for every `ℓ`, not only for primes as in Mathlib's
 `Nat.totient_prime_pow_succ`. -/
 theorem totient_pow_succ (ℓ m : ℕ) : (ℓ ^ (m + 1)).totient = ℓ ^ m * ℓ.totient := by
@@ -158,6 +186,19 @@ theorem strictMono_totient_pow_succ {n : ℕ} (hn : 1 < n) :
     StrictMono fun k : ℕ ↦ (n ^ (k + 1)).totient := by
   simp only [totient_pow_succ]
   exact (pow_right_strictMono₀ hn).mul_const (totient_pos.2 (zero_lt_one.trans hn))
+
+/-- `φ(2n) ≤ n`: the integers below `2n` that are prime to `2n` are odd. -/
+theorem totient_two_mul_le (n : ℕ) : (2 * n).totient ≤ n := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    rcases Nat.even_or_odd n with ⟨j, rfl⟩ | hn
+    · rcases Nat.eq_zero_or_pos j with rfl | hj
+      · simp
+      rw [totient_two_mul_of_even ⟨j, rfl⟩, ← two_mul]
+      have := ih j (by omega)
+      omega
+    · rw [totient_two_mul_of_odd hn]
+      exact totient_le n
 
 /-- For coprime `m` and `n`, `m n / φ(m n) = (m / φ(m)) (n / φ(n))` in a division semiring: the
 quotient `n / φ(n)` is multiplicative on coprime arguments. -/
@@ -189,5 +230,32 @@ theorem card_filter_range_coprime_of_dvd {g d : ℕ} (h : g ∣ d) :
 theorem sum_map_totient_sort_divisors (n : ℕ) : (n.divisors.sort.map Nat.totient).sum = n := by
   rw [← Multiset.sum_coe, ← Multiset.map_coe, Finset.sort_eq, ← Finset.sum_eq_multiset_sum,
     Nat.sum_totient]
+
+/-- The totients of the powers `p ^ i`, `i ≤ k`, of a prime `p` sum to `p ^ k`: these powers are
+the divisors of `p ^ k`. -/
+theorem sum_range_totient_prime_pow {p : ℕ} (hp : p.Prime) (k : ℕ) :
+    ∑ i ∈ Finset.range (k + 1), (p ^ i).totient = p ^ k := by
+  rw [← Nat.sum_divisors_prime_pow hp, Nat.sum_totient]
+
+/-- The lower `k + 1` terms `φ(gcd(p ^ i, p ^ e / p ^ i))`, `i ≤ k`, sum to `p ^ k` when
+`2 k ≤ e`: the term at `p ^ i` is `φ(p ^ i)`. -/
+theorem sum_range_totient_gcd_prime_pow {p e k : ℕ} (hp : p.Prime) (hk : 2 * k ≤ e) :
+    ∑ i ∈ Finset.range (k + 1), ((p ^ i).gcd (p ^ e / p ^ i)).totient = p ^ k := by
+  rw [← sum_range_totient_prime_pow hp k]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  have hi := Finset.mem_range_succ_iff.1 hi
+  rw [Nat.pow_div (by omega) hp.pos, Nat.gcd_eq_left (Nat.pow_dvd_pow p (by omega))]
+
+/-- The upper `k + 1` terms `φ(gcd(p ^ (j + i), p ^ (j + k) / p ^ (j + i)))`, `i ≤ k`, sum to
+`p ^ k` when `k ≤ j`: the term at `p ^ (j + i)` is `φ(p ^ (k - i))`. -/
+theorem sum_range_totient_gcd_prime_pow_add {p j k : ℕ} (hp : p.Prime) (hkj : k ≤ j) :
+    ∑ i ∈ Finset.range (k + 1), ((p ^ (j + i)).gcd (p ^ (j + k) / p ^ (j + i))).totient =
+      p ^ k := by
+  rw [← Finset.sum_range_reflect, ← sum_range_totient_prime_pow hp k]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  have hi := Finset.mem_range_succ_iff.1 hi
+  rw [Nat.pow_div (by omega) hp.pos, Nat.gcd_eq_right (Nat.pow_dvd_pow p (by omega))]
+  congr 2
+  omega
 
 end Nat

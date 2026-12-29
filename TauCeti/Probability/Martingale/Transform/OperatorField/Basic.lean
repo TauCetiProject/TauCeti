@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Process.Filtration
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Data.Int.Interval
 import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Apply
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
@@ -50,8 +51,12 @@ The adjoint pairing of the transform with a dual-valued martingale is proved in
   `TauCeti.martingaleTransform_eq_of_constant_after`: padding by zero differences does not change
   the transform; `TauCeti.martingaleTransform_ae_eq_of_constant_before` and
   `TauCeti.martingaleTransform_ae_eq_of_constant_after` are the almost everywhere versions.
-* `TauCeti.martingaleTransform_add_sub_min`: the transform of a process started at `a`, stopped
-  at `b` and shifted by `c` is `z c` plus the weighted differences over `(a, b]`.
+* `TauCeti.martingaleTransform_add_sub_min`: at any time `n ≤ b`, the transform of a process
+  started at `a`, stopped at `b` and shifted by `c` is `z c` plus the weighted differences over
+  `(a, n]`; by `TauCeti.martingaleTransform_eq_add_sub_min_add`, at time `b` the transform of the
+  process itself exceeds it by `z (g a - c)`.
+* `TauCeti.martingaleTransform_sub_eq_sum_Ioc`: the increment of the transform between two times is
+  the sum of the weighted differences between them.
 
 ## References
 
@@ -97,6 +102,22 @@ theorem martingaleTransform_of_le (h : n ≤ a) (f : ℤ → Ω → E) (ω : Ω)
     martingaleTransform z v a f n ω = z ω (f a ω) := by
   simp [martingaleTransform_apply, Ioc_eq_empty_of_le h]
 
+/-- Before its starting time `a` the transform repeats its starting value, so its maximum up to a
+time `b ≥ a` is its maximum over `[a, b]`. -/
+theorem iSup_le_eNorm_martingaleTransform_eq_iSup_Icc (hab : a ≤ b) (f : ℤ → Ω → E) :
+    (fun ω ↦ ⨆ j ≤ b, ‖martingaleTransform z v a f j ω‖ₑ) =
+      fun ω ↦ ⨆ j ∈ Icc a b, ‖martingaleTransform z v a f j ω‖ₑ := by
+  funext ω
+  refine le_antisymm (iSup₂_le fun j hj ↦ ?_)
+    (iSup₂_mono' fun j hj ↦ ⟨j, (mem_Icc.1 hj).2, le_rfl⟩)
+  rcases le_total j a with hja | haj
+  · rw [martingaleTransform_of_le z v hja]
+    refine le_iSup₂_of_le (f := fun j (_ : j ∈ Icc a b) ↦ ‖martingaleTransform z v a f j ω‖ₑ)
+      a (left_mem_Icc.2 hab) ?_
+    rw [martingaleTransform_of_le z v le_rfl]
+  · exact le_iSup₂_of_le (f := fun j (_ : j ∈ Icc a b) ↦ ‖martingaleTransform z v a f j ω‖ₑ)
+      j (mem_Icc.2 ⟨haj, hj⟩) le_rfl
+
 variable (z v a) in
 /-- From a time `n` at or after the starting time `a`, one more step of the transform adds the
 next coefficient applied to the next difference. -/
@@ -107,6 +128,16 @@ theorem martingaleTransform_add_one (h : a ≤ n) (f : ℤ → Ω → E) (ω : �
     sum_insert (by simp)]
   simp only [add_sub_cancel_right]
   abel
+
+variable (z v) in
+/-- Between two times `j ≤ b` at or after the starting time, the transform changes by the weighted
+differences over `(j, b]`. -/
+theorem martingaleTransform_sub_eq_sum_Ioc {j : ℤ} (haj : a ≤ j) (hjb : j ≤ b) (f : ℤ → Ω → E)
+    (ω : Ω) :
+    martingaleTransform z v a f b ω - martingaleTransform z v a f j ω =
+      ∑ k ∈ Ioc j b, v k ω (f k ω - f (k - 1) ω) := by
+  rw [martingaleTransform_apply, martingaleTransform_apply, ← sum_Ioc_add_sum_Ioc _ haj hjb,
+    add_sub_add_left_eq_sub, add_sub_cancel_left]
 
 section Linear
 
@@ -165,18 +196,29 @@ theorem martingaleTransform_restrictScalars (𝕜' : Type*) [NormedField 𝕜'] 
 end Linear
 
 variable (z v) in
-/-- The transform at time `b` of `g` started at time `a ≤ b`, stopped at time `b` and shifted by
-`c`, namely `n ↦ c + (g (min n b) - g (min n a))`, is the initial coefficient applied to `c` plus
-the weighted differences of `g` over `(a, b]`. -/
-theorem martingaleTransform_add_sub_min (c : Ω → E) (hab : a ≤ b) (ω : Ω) :
-    martingaleTransform z v a (fun n ↦ c + (g (min n b) - g (min n a))) b ω =
-      z ω (c ω) + ∑ j ∈ Ioc a b, v j ω (g j ω - g (j - 1) ω) := by
+/-- The transform at a time `n ≤ b` of `g` started at time `a ≤ b`, stopped at time `b` and
+shifted by `c`, namely `k ↦ c + (g (min k b) - g (min k a))`, is the initial coefficient applied
+to `c` plus the weighted differences of `g` over `(a, n]`. -/
+theorem martingaleTransform_add_sub_min (c : Ω → E) (hab : a ≤ b) (hnb : n ≤ b) (ω : Ω) :
+    martingaleTransform z v a (fun k ↦ c + (g (min k b) - g (min k a))) n ω =
+      z ω (c ω) + ∑ j ∈ Ioc a n, v j ω (g j ω - g (j - 1) ω) := by
   rw [martingaleTransform_apply, min_eq_left hab, min_self, sub_self, add_zero]
   refine congrArg _ (sum_congr rfl fun j hj ↦ ?_)
   obtain ⟨h₁, h₂⟩ := mem_Ioc.1 hj
-  rw [min_eq_left h₂, min_eq_right h₁.le, min_eq_left (by omega : j - 1 ≤ b),
+  rw [min_eq_left (h₂.trans hnb), min_eq_right h₁.le, min_eq_left (by omega : j - 1 ≤ b),
     min_eq_right (by omega : a ≤ j - 1)]
   simp
+
+variable (z v) in
+/-- The transform at time `b` of `g` started at time `a ≤ b` is the transform of the shifted
+stopped process `k ↦ c + (g (min k b) - g (min k a))` plus the initial coefficient applied to
+`g a - c`. -/
+theorem martingaleTransform_eq_add_sub_min_add (c : Ω → E) (hab : a ≤ b) (ω : Ω) :
+    martingaleTransform z v a g b ω =
+      martingaleTransform z v a (fun k ↦ c + (g (min k b) - g (min k a))) b ω +
+        z ω (g a ω - c ω) := by
+  rw [martingaleTransform_add_sub_min z v c hab le_rfl, martingaleTransform_apply, map_sub]
+  abel
 
 /-- The weighted differences of a process vanish on a stretch of times where it is constant. -/
 private theorem clm_apply_sub_eq_zero_of_constant {ω : Ω} {c d : ℤ} {x : E}

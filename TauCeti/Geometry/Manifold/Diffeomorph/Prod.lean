@@ -1,14 +1,18 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import TauCeti.Geometry.Manifold.IsManifold.Prod
 public import TauCeti.Geometry.Manifold.VectorField.Prod
+public import TauCeti.Topology.Homeomorph.Prod
+public import TauCeti.Topology.Sets.Opens.Prod
+import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
 /-!
 # Diffeomorphisms of products
@@ -24,6 +28,8 @@ and target of the second factor share one.
 
 `Diffeomorph.prodAssocOfModels` reassociates three manifold factors with independent model
 vector spaces, generalizing Mathlib's `Diffeomorph.prodAssoc`, where the last two coincide.
+`Diffeomorph.prodUniqueOfModels` is the projection `M × N → M` onto the first factor when `N` is
+a single point, with independent models.
 `Diffeomorph.prodAssocSymmSelf` regroups a triple product of normed spaces `E × F × E'`, carrying
 its own model, as the product manifold `(E × F) × E'`.
 
@@ -42,6 +48,10 @@ for manifolds modelled on a single normed space apply to a product. Its differen
 (`Diffeomorph.mfderiv_prodCongrChartedSpaceProd_apply`), so it pulls a product vector field back to
 the product of the pulled-back fields
 (`Diffeomorph.mpullback_prodCongrChartedSpaceProd_prodVectorField`).
+
+`Diffeomorph.prodOpens` identifies a product with an open second factor with the
+corresponding open subset of the ambient product manifold. The map and its inverse
+retain the ambient coordinates and have identity differentials on the common model space.
 -/
 
 public section
@@ -136,6 +146,31 @@ theorem prodAssocOfModels_symm_apply (p : M × (N × M')) :
     (prodAssocOfModels I J I' M N M' n).symm p = ((p.1, p.2.1), p.2.2) := (rfl)
 
 end prodAssocOfModels
+
+section prodUniqueOfModels
+
+variable (I J M N n) [Unique N]
+
+/-- The projection `M × N → M` onto the first factor, when the second factor is a single point, as
+a diffeomorphism; the models of the two factors are independent. -/
+def prodUniqueOfModels : (M × N) ≃ₘ^n⟮I.prod J, I⟯ M where
+  toEquiv := Equiv.prodUnique M N
+  contMDiff_toFun := contMDiff_fst
+  contMDiff_invFun := contMDiff_id.prodMk contMDiff_const
+
+/-- The projection onto the first factor is `Prod.fst`. -/
+@[simp]
+theorem coe_prodUniqueOfModels : ⇑(prodUniqueOfModels I J M N n) = Prod.fst := (rfl)
+
+/-- The projection onto the first factor sends `(x, y)` to `x`. -/
+theorem prodUniqueOfModels_apply (p : M × N) : prodUniqueOfModels I J M N n p = p.1 := (rfl)
+
+/-- The inverse of the projection sends `x` to `(x, default)`. -/
+@[simp]
+theorem prodUniqueOfModels_symm_apply (x : M) :
+    (prodUniqueOfModels I J M N n).symm x = (x, default) := (rfl)
+
+end prodUniqueOfModels
 
 section prodAssocSymmSelf
 
@@ -278,5 +313,127 @@ theorem mpullback_prodCongrChartedSpaceProd_prodVectorField (hn : n ≠ 0)
     exact (h₂.mfderiv_apply_mpullback hn Y z.2).symm
 
 end prodCongrChartedSpaceProd
+
+end Diffeomorph
+
+/-! ### Products with an open second factor -/
+
+namespace Diffeomorph
+
+section Opens
+
+open Set TopologicalSpace Manifold
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  {G : Type*} [TopologicalSpace G] {J : ModelWithCorners 𝕜 F G}
+  {N : Type*} [TopologicalSpace N] [ChartedSpace G N] {n : ℕ∞ω}
+
+private def prodOpensHomeomorph (V : Opens N) :
+    (M × V) ≃ₜ (⊤ ×ˢ V : Opens (M × N)) :=
+  (Homeomorph.Set.preimageSnd (X := M) (V : Set N)).symm.trans
+    (Homeomorph.setCongr Set.univ_prod.symm)
+
+private theorem prodOpensHomeomorph_apply_coe {V : Opens N} (p : M × V) :
+    (prodOpensHomeomorph V p : M × N) = (p.1, p.2.val) := by
+  -- The final set congruence changes only the membership proof.
+  change ((Homeomorph.Set.preimageSnd (X := M) (V : Set N)).symm p : M × N) = _
+  simpa only [Function.comp_apply] using congrFun
+    (Homeomorph.Set.subtypeVal_comp_preimageSnd_symm (X := M) (t := (V : Set N))) p
+
+private theorem prodOpensHomeomorph_symm_apply_coe {V : Opens N}
+    (p : (⊤ ×ˢ V : Opens (M × N))) :
+    let q := (prodOpensHomeomorph V).symm p
+    (q.1, q.2.val) = p.val := by
+  -- Going back through the set congruence likewise keeps the underlying pair.
+  let r := Homeomorph.setCongr (Set.univ_prod (α := M) (t := (V : Set N))) p
+  change ((Homeomorph.Set.preimageSnd (X := M) (V : Set N) r).1,
+    (Homeomorph.Set.preimageSnd (X := M) (V : Set N) r).2.val) = r.val
+  have h := congrFun
+    (Homeomorph.Set.subtypeVal_comp_preimageSnd_symm (X := M) (t := (V : Set N)))
+    (Homeomorph.Set.preimageSnd (X := M) (V : Set N) r)
+  simpa only [Function.comp_apply, Homeomorph.symm_apply_apply] using h.symm
+
+/-- The product with an open second factor is diffeomorphic to the corresponding open subset
+of the ambient product manifold. -/
+def prodOpens (V : Opens N) :
+    (M × V) ≃ₘ^n⟮I.prod J, I.prod J⟯ (⊤ ×ˢ V : Opens (M × N)) where
+  toEquiv := (prodOpensHomeomorph V).toEquiv
+  contMDiff_toFun := by
+    apply (TauCeti.ContMDiff.subtypeVal_comp_iff _ _).mp
+    exact (contMDiff_fst.prodMk (contMDiff_subtypeVal.comp contMDiff_snd)).congr fun p ↦
+      prodOpensHomeomorph_apply_coe p
+  contMDiff_invFun := by
+    let inv : (⊤ ×ˢ V : Opens (M × N)) → M × V := (prodOpensHomeomorph V).symm
+    have hfst : ContMDiff (I.prod J) I n (fun p ↦ (inv p).1) := by
+      have h : ContMDiff (I.prod J) I n (fun p : (⊤ ×ˢ V : Opens (M × N)) ↦ p.val.1) :=
+        contMDiff_fst.comp contMDiff_subtypeVal
+      exact h.congr fun p ↦ congrArg Prod.fst (prodOpensHomeomorph_symm_apply_coe p)
+    have hsnd : ContMDiff (I.prod J) J n (fun p ↦ (inv p).2) := by
+      apply (TauCeti.ContMDiff.subtypeVal_comp_iff _ _).mp
+      exact (contMDiff_snd.comp contMDiff_subtypeVal).congr fun p ↦
+        congrArg Prod.snd (prodOpensHomeomorph_symm_apply_coe p)
+    exact hfst.prodMk (N' := V) hsnd
+
+/-- The open product diffeomorphism retains both ambient coordinates. -/
+@[simp]
+theorem prodOpens_apply_coe {V : Opens N} (p : M × V) :
+    (prodOpens (I := I) (J := J) (n := n) V p : M × N) = (p.1, p.2.val) :=
+  prodOpensHomeomorph_apply_coe p
+
+/-- The inverse of the open product diffeomorphism retains the first ambient coordinate. -/
+@[simp]
+theorem prodOpens_symm_apply_fst {V : Opens N} (p : (⊤ ×ˢ V : Opens (M × N))) :
+    ((prodOpens (I := I) (J := J) (n := n) V).symm p).1 = p.val.1 :=
+  congrArg Prod.fst (prodOpensHomeomorph_symm_apply_coe p)
+
+/-- The inverse of the open product diffeomorphism retains the second ambient coordinate. -/
+@[simp]
+theorem prodOpens_symm_apply_snd_coe {V : Opens N} (p : (⊤ ×ˢ V : Opens (M × N))) :
+    (((prodOpens (I := I) (J := J) (n := n) V).symm p).2 : N) = p.val.2 :=
+  congrArg Prod.snd (prodOpensHomeomorph_symm_apply_coe p)
+
+-- Compute the differential before simplifying the coercions of the product maps.
+/-- The differential of the open product identification is the identity on the common model
+space. -/
+@[simp↓]
+theorem mfderiv_prodOpens_apply (V : Opens N) (p : M × V) (u : TangentSpace (I.prod J) p) :
+    mfderiv (I.prod J) (I.prod J) (prodOpens (I := I) (J := J) (n := n) V) p u = u := by
+  let e := prodOpens (I := I) (J := J) (M := M) (n := n) V
+  have he : (Subtype.val : (⊤ ×ˢ V : Opens (M × N)) → M × N) ∘ e =
+      Prod.map id (Subtype.val : V → N) := by
+    funext q
+    exact prodOpens_apply_coe (I := I) (J := J) (n := n) q
+  rw [← TauCeti.Manifold.mfderiv_subtype_val_comp_apply (I := I.prod J) (J := I.prod J)
+    (f := e), he]
+  have h := TauCeti.Manifold.mfderiv_prodMap_apply (p := p) (I := I) (I' := I)
+    (J := J) (J' := J) mdifferentiableAt_id
+    ((contMDiff_subtypeVal (I := J)).mdifferentiableAt one_ne_zero)
+    (TauCeti.Manifold.tangentSpaceProdEquiv (I := I) (J := J) p u)
+  rw [ContinuousLinearEquiv.symm_apply_apply, mfderiv_id, ContinuousLinearMap.id_apply,
+    TauCeti.Manifold.mfderiv_subtype_val_apply, TauCeti.Manifold.tangentSpaceProdEquiv_symm_apply,
+    TauCeti.Manifold.tangentSpaceProdEquiv_apply] at h
+  exact h
+
+/-- The differential of the inverse open product identification is the identity on the common
+model space. -/
+@[simp↓]
+theorem mfderiv_prodOpens_symm_apply (V : Opens N) (p : (⊤ ×ˢ V : Opens (M × N)))
+    (u : TangentSpace (I.prod J) p) :
+    mfderiv (I.prod J) (I.prod J) (prodOpens (I := I) (J := J) (n := n) V).symm p u = u := by
+  let e := prodOpens (I := I) (J := J) (M := M) (n := 1) V
+  -- The underlying maps are independent of the regularity index.
+  have hfun : ((prodOpens (I := I) (J := J) (M := M) (n := n) V).symm : _ → _) =
+      (e.symm : _ → _) := rfl
+  rw [hfun]
+  obtain ⟨q, rfl⟩ := e.surjective p
+  exact (mfderiv_prodOpens_apply (I := I) (J := J) (n := 1) V q _).symm.trans
+    (e.mfderiv_apply_mfderiv_symm_apply one_ne_zero q u)
+
+
+end Opens
 
 end Diffeomorph

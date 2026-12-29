@@ -70,8 +70,25 @@ noncomputable section
 
 namespace Scheme.CartierDivisor
 
-variable {X : Scheme.{u}} [IsIntegral X] [NoetherianSpace X]
-  (hX : ∀ x : X, Order.coheight x ≤ 1)
+variable {X : Scheme.{u}} [IsIntegral X]
+
+/-- A Cartier divisor is effective if it has a regular equation on one member of a two-open
+cover and restricts to zero on the other. -/
+theorem isEffective_of_restrict_eq_zero {U W : X.Opens} [Nonempty U]
+    (hUW : U ⊔ W = ⊤) {D : CartierDivisor X} {f : X.functionFieldˣ} {a : Γ(X, U)}
+    (ha : X.germToFunctionField U a = f)
+    (hDU : D |_ U = rationalUnitClass X U (Additive.ofMul f)) (hDW : D |_ W = 0) :
+    D.IsEffective := isEffective_iff_exists.mpr fun x ↦ by
+  by_cases hx : x ∈ U
+  · refine ⟨f, isLocalEquationAt_of_rationalUnitClass_eq hDU.symm hx, ?_⟩
+    rw [← ha, ← Scheme.algebraMap_germ_eq_germToFunctionField X hx]
+    exact RingHom.mem_range_self _ _
+  · have hxW : x ∈ W := (Opens.mem_sup.mp (hUW ▸ Opens.mem_top x)).resolve_left hx
+    have : Nonempty W := ⟨⟨x, hxW⟩⟩
+    refine ⟨1, isLocalEquationAt_of_rationalUnitClass_eq (V := W) ?_ hxW, Subring.one_mem _⟩
+    rw [hDW, ofMul_one, map_zero]
+
+variable [NoetherianSpace X] (hX : ∀ x : X, Order.coheight x ≤ 1)
 include hX
 
 /-- **The divisor of zeros of a regular function.** On an integral scheme whose underlying space
@@ -114,15 +131,7 @@ theorem exists_isEffective_restrict_eq {V : X.Opens} [Nonempty V] (b : Γ(X, V))
     (by
       rw [← rationalUnitClass_restrict X hle, hzero]
       simp only [TopCat.Presheaf.restrictOpen, TopCat.Presheaf.restrict, map_zero])
-  refine ⟨G, isEffective_iff_exists.mpr fun x ↦ ?_, hGV⟩
-  by_cases hx : x ∈ V
-  · refine ⟨f, isLocalEquationAt_of_rationalUnitClass_eq hGV.symm hx, ?_⟩
-    rw [← hf, ← Scheme.algebraMap_germ_eq_germToFunctionField X hx]
-    exact RingHom.mem_range_self _ _
-  · have hxW : x ∈ W := fun h ↦ hx h.1
-    have : Nonempty W := ⟨⟨x, hxW⟩⟩
-    refine ⟨1, isLocalEquationAt_of_rationalUnitClass_eq (V := W) ?_ hxW, Subring.one_mem _⟩
-    rw [hGW, ofMul_one, map_zero]
+  exact ⟨G, isEffective_of_restrict_eq_zero hVW hf hGV hGW, hGV⟩
 
 /-- Near every point, a Cartier divisor `D` becomes effective after adding an effective divisor:
 there are an open neighbourhood `A` of `x` and an effective `G` such that `D + G` has a regular

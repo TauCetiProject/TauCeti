@@ -10,7 +10,8 @@ public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import Mathlib.Topology.Maps.Basic
 public import Mathlib.Topology.ContinuousMap.Basic
 public import TauCeti.AlgebraicTopology.FundamentalGroupoid.Basic
-public import TauCeti.AlgebraicTopology.FundamentalGroup.Homeomorph.Basic
+import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
+import TauCeti.AlgebraicTopology.FundamentalGroup.HomotopyEquiv
 
 /-!
 # Incompressible embeddings
@@ -23,6 +24,10 @@ manifold hypotheses so that this API can be reused in their presence.
 The main predicate `IsIncompressible` combines a topological embedding with injectivity of the
 fundamental-group map at every basepoint.  A continuous retraction supplies both properties, and
 the product inclusion `x ↦ (x, y₀)` is the basic example.
+
+A continuous left inverse `r ∘ i = id` makes `i` incompressible (`isIncompressible_of_leftInverse`).
+The homotopy-retract version of fundamental-group injectivity used here, and the corresponding
+transfer of simple connectivity, are in `TauCeti.AlgebraicTopology.FundamentalGroup.HomotopyEquiv`.
 
 The definition follows the standard usage in 3-manifold topology; see A. Hatcher,
 *Algebraic Topology*, §1.2, and W. Jaco, *Lectures on Three-Manifold Topology*, Chapter II.
@@ -38,7 +43,10 @@ variable {S M : Type*} [TopologicalSpace S] [TopologicalSpace M]
 
 /-- A continuous map is incompressible when it is a topological embedding and induces an injective
 map on fundamental groups at every basepoint.  The separate embedding conjunct is intentional:
-π₁-injectivity alone does not prevent a map from identifying points. -/
+π₁-injectivity alone does not prevent a map from identifying points.
+
+If `S` is simply connected, every embedding of `S` satisfies this, so an embedded sphere counts as
+incompressible even when it bounds a ball. Many authors exclude spheres from the notion. -/
 def IsIncompressible (f : C(S, M)) : Prop :=
   IsEmbedding f ∧ ∀ s : S, Function.Injective (FundamentalGroup.map f s)
 
@@ -70,12 +78,7 @@ theorem comp {T : Type*} [TopologicalSpace T] {g : C(M, T)}
   intro γ₁ γ₂ hγ
   apply hf.fundamentalGroup_injective s
   apply hg.fundamentalGroup_injective (f s)
-  have hcomp (γ : FundamentalGroup S s) :
-      FundamentalGroup.map (g.comp f) s γ =
-        FundamentalGroup.map g (f s) (FundamentalGroup.map f s γ) := by
-    exact CategoryTheory.End.ext (FundamentalGroupoid.map_comp_map g f γ.asHom)
-  rw [hcomp γ₁, hcomp γ₂] at hγ
-  exact hγ
+  simpa only [FundamentalGroup.map_comp, MonoidHom.comp_apply] using hγ
 
 end IsIncompressible
 
@@ -88,13 +91,9 @@ theorem isIncompressible_of_leftInverse {f : C(S, M)} {r : C(M, S)}
       exact congrFun (congrArg DFunLike.coe h) x
     · exact r.continuous
     · exact f.continuous
-  · have hbase : r (f s) = s := congrFun (congrArg DFunLike.coe h) s
-    have hleft : Function.LeftInverse (FundamentalGroup.mapOfEq r hbase)
-        (FundamentalGroup.map f s) := by
-      intro γ
-      simpa only [FundamentalGroup.mapOfEq_rfl] using
-        (FundamentalGroup.mapOfEq_mapOfEq_of_comp_eq_id r f rfl hbase h γ)
-    exact hleft.injective
+  · have hhom : (r.comp f).Homotopic (ContinuousMap.id S) :=
+      h ▸ ContinuousMap.Homotopic.refl _
+    exact hhom.fundamentalGroup_map_injective_of_comp_homotopic_id s
 
 /-- The product inclusion into a slice is incompressible. -/
 theorem isIncompressible_prodMk (y₀ : M) :

@@ -196,11 +196,11 @@ class of a principal ideal. This is the "composition is one" half of exactness a
 @[simp] theorem toClassGroup_comp_mkPrincipal :
     (toClassGroup (K := K)).comp mkPrincipal = 1 := by
   ext x
-  rw [MonoidHom.comp_apply, MonoidHom.one_apply, mkPrincipal_apply, toClassGroup_mk]
+  rw [MonoidHom.comp_apply, one_apply, mkPrincipal_apply, toClassGroup_mk]
   exact ClassGroup.mk_toPrincipalIdeal x
 
 @[simp] theorem toClassGroup_mkPrincipal (x : Kˣ) : toClassGroup (mkPrincipal (K := K) x) = 1 := by
-  rw [← MonoidHom.comp_apply, toClassGroup_comp_mkPrincipal, MonoidHom.one_apply]
+  rw [← MonoidHom.comp_apply, toClassGroup_comp_mkPrincipal, one_apply]
 
 /-- **Exactness at `Cl⁺(K)`** of `Kˣ → Cl⁺(K) → Cl(K) → 1`: the kernel of the forgetful map to the
 ordinary class group is exactly the image of the principal-class map. Together with
@@ -298,10 +298,10 @@ generator. -/
     rfl
 
 /-- **A principal ideal with a totally positive generator has trivial narrow class.** -/
-theorem mk0_eq_one_of_isTotallyPositive {a : 𝓞 K} (ha : a ≠ 0)
-    (hpos : IsTotallyPositive (a : K)) {I : (Ideal (𝓞 K))⁰}
-    (hI : (I : Ideal (𝓞 K)) = Ideal.span {a}) : mk0 I = 1 := by
-  exact mk0_eq_one_iff.mpr ⟨a, ha, hpos, hI⟩
+theorem mk0_eq_one_of_isTotallyPositive {a : 𝓞 K} (hpos : IsTotallyPositive (a : K))
+    {I : (Ideal (𝓞 K))⁰} (hI : (I : Ideal (𝓞 K)) = Ideal.span {a}) : mk0 I = 1 :=
+  mk0_eq_one_iff.mpr ⟨a, nonZeroDivisors.ne_zero
+    (Ideal.span_singleton_nonZeroDivisors.mp (hI ▸ I.property)), hpos, hI⟩
 
 /-- **The narrow class of a principal ideal is `2`-torsion**, since the square of any generator is
 totally positive. -/
@@ -312,7 +312,7 @@ theorem mk0_sq_eq_one_of_eq_span_singleton {a : 𝓞 K} {I : (Ideal (𝓞 K))⁰
     exact nonZeroDivisors.coe_ne_zero I
       (by rw [hI, Ideal.span_singleton_eq_bot.mpr rfl, Ideal.zero_eq_bot])
   rw [← map_pow]
-  refine mk0_eq_one_of_isTotallyPositive (a := a ^ 2) (pow_ne_zero 2 ha) ?_ ?_
+  refine mk0_eq_one_of_isTotallyPositive (a := a ^ 2) ?_ ?_
   · push_cast
     exact isTotallyPositive_sq (RingOfIntegers.coe_ne_zero_iff.mpr ha)
   · rw [SubmonoidClass.coe_pow, hI, ← Ideal.span_singleton_pow]
@@ -407,7 +407,7 @@ theorem mk0_eq_mk0_iff {I J : (Ideal (𝓞 K))⁰} :
     have hxy : mk0 ⟨Ideal.span {x}, hspx⟩ = mk0 ⟨Ideal.span {y}, hspy⟩ := by
       have hone : mk0 ⟨Ideal.span {x}, hspx⟩ * mk0 ⟨Ideal.span {y}, hspy⟩ = 1 := by
         rw [← map_mul]
-        refine mk0_eq_one_of_isTotallyPositive (a := x * y) (mul_ne_zero hx hy) ?_ ?_
+        refine mk0_eq_one_of_isTotallyPositive (a := x * y) ?_ ?_
         · push_cast
           exact hpos
         · rw [Submonoid.coe_mul, Ideal.span_singleton_mul_span_singleton]

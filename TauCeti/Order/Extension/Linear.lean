@@ -14,8 +14,9 @@ public import Mathlib.Order.Extension.Linear
 Mathlib's `LinearExtension S` is a copy of a partially ordered type `S` carrying a chosen linear
 order which extends the order of `S`, with the monotone identity map `toLinearExtension`. This file
 adds the identity map back, `TauCeti.ofLinearExtension`, which need not be monotone, so that an
-element of the linear extension can be compared in the original order of `S`, and records that the
-linear extension of a finite type is finite.
+element of the linear extension can be compared in the original order of `S`. The two maps form the
+equivalence `TauCeti.linearExtensionEquiv`. The map `toLinearExtension` is strictly monotone
+(`TauCeti.strictMono_toLinearExtension`), and the linear extension of a finite type is finite.
 -/
 
 public section
@@ -45,9 +46,29 @@ lemma le_of_ofLinearExtension_le {a b : LinearExtension S}
     (h : ofLinearExtension a ≤ ofLinearExtension b) : a ≤ b :=
   (toLinearExtension (α := S)).monotone h
 
-instance [Finite S] : Finite (LinearExtension S) :=
-  .of_equiv S ⟨toLinearExtension, ofLinearExtension, ofLinearExtension_toLinearExtension,
+/-- The identity map from `S` to its linear extension, as an equivalence. It is monotone
+(`TauCeti.monotone_linearExtensionEquiv`); its inverse `TauCeti.ofLinearExtension` need not be. -/
+noncomputable def linearExtensionEquiv : S ≃ LinearExtension S :=
+  ⟨toLinearExtension, ofLinearExtension, ofLinearExtension_toLinearExtension,
     toLinearExtension_ofLinearExtension⟩
+
+@[simp]
+lemma coe_linearExtensionEquiv : ⇑(linearExtensionEquiv (S := S)) = toLinearExtension := (rfl)
+
+@[simp]
+lemma coe_linearExtensionEquiv_symm :
+    ⇑(linearExtensionEquiv (S := S)).symm = ofLinearExtension := (rfl)
+
+/-- The identification of `S` with its linear extension is monotone. -/
+lemma monotone_linearExtensionEquiv : Monotone (linearExtensionEquiv (S := S)) := by
+  simpa only [coe_linearExtensionEquiv] using toLinearExtension.monotone
+
+/-- The identity map from `S` to its linear extension is strictly monotone. -/
+lemma strictMono_toLinearExtension : StrictMono (toLinearExtension (α := S)) :=
+  toLinearExtension.monotone.strictMono_of_injective linearExtensionEquiv.injective
+
+instance [Finite S] : Finite (LinearExtension S) :=
+  .of_equiv S linearExtensionEquiv
 
 end LinearExtension
 

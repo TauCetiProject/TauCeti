@@ -15,6 +15,7 @@ public import TauCeti.Data.Finset.Pi
 public import TauCeti.Data.Finset.Update
 import Mathlib.Basic.Finite.Prod
 import Mathlib.Basic.Finite.Sigma
+import TauCeti.Logic.Function.Extend
 
 /-!
 # Shrinking open sets into dense open sets of finite products
@@ -41,6 +42,15 @@ and contracting two adjacent entries of a tuple by a jointly continuous binary o
 Density in a product only has to be checked on finitely many coordinates at a time, which is how
 approximation theorems at finitely many places give density in a product of completions. The
 finitely supported functions are dense in `ι → M`, whatever the index type `ι`.
+In an infinite product of noncompact spaces, such as Baire space `ℕ → ℕ`, compact sets have empty
+interior; more precisely, in a product of spaces this happens exactly when it happens in
+some factor or infinitely many factors are noncompact.
+
+In a product of discrete spaces, prescribing the coordinates on a finite block of indices defines an
+open set. Given infinitely many pairwise disjoint finite blocks, with prescribed coordinates on
+each, the points that agree with the prescription on some block form a dense open set. This is the
+topological counterpart of the second Borel–Cantelli lemma, as used for generic extension
+properties.
 
 ## Main results
 
@@ -67,8 +77,16 @@ finitely supported functions are dense in `ι → M`, whatever the index type `�
 * `TauCeti.exists_finset_forall_mem_of_mem_nhds`: for a neighbourhood of a point of a product,
   there is a finite set of indices such that the neighbourhood contains every point agreeing with
   the given one there.
+* `TauCeti.forall_isCompact_interior_eq_empty_pi_iff`: in a product of spaces, every compact
+  set has empty interior if and only if this holds in some factor or infinitely many
+  factors are noncompact.
+* `IsCompact.interior_eq_empty_pi`: in an infinite product of noncompact spaces, every compact
+  set has empty interior.
 * `TauCeti.exists_finset_forall_exists_mem_set_pi`: finitely many basic open cylinders, each
   around its own point, cover a compact product.
+* `TauCeti.isOpen_setOf_exists_forall_eq`, `TauCeti.dense_setOf_exists_forall_eq`: agreeing with a
+  prescription on one of infinitely many pairwise disjoint finite blocks of coordinates is an open
+  dense condition, for discrete factors in the blocks.
 * `TauCeti.dense_setOf_support_finite`: the finitely supported functions are dense in a product.
 * `Finset.continuous_extendByZero₂`: extension by zero of dependent functions on a finite set
   `s` to a finite set `t` is continuous.
@@ -257,6 +275,56 @@ theorem exists_finset_forall_mem_of_mem_nhds {ι : Type*} {Y : ι → Type*}
   obtain ⟨s, V, hV, hs⟩ := Filter.mem_pi'.1 hU
   exact ⟨s, fun y hy ↦ hs fun i hi ↦ (hy i hi).symm ▸ mem_of_mem_nhds (hV i)⟩
 
+/-- In a product of spaces, every compact set has empty interior if and only if this holds in some
+factor or infinitely many factors are noncompact. No nonemptiness hypothesis is needed: an empty
+factor makes both sides true. -/
+theorem forall_isCompact_interior_eq_empty_pi_iff {ι : Type*} {Y : ι → Type*}
+    [∀ i, TopologicalSpace (Y i)] :
+    (∀ K : Set (∀ i, Y i), IsCompact K → interior K = ∅) ↔
+      (∃ i, ∀ K : Set (Y i), IsCompact K → interior K = ∅) ∨
+        {i | NoncompactSpace (Y i)}.Infinite := by
+  classical
+  refine ⟨fun h ↦ ?_, fun h K hK ↦ eq_empty_iff_forall_notMem.2 fun x hx ↦ ?_⟩
+  · -- Otherwise, the product of compact sets with nonempty interior over the finitely many
+    -- noncompact factors is a compact set with nonempty interior.
+    by_contra! hne
+    obtain ⟨hK, hfin⟩ := hne
+    choose L hL hLi using hK
+    have hc : IsCompact ({i | NoncompactSpace (Y i)}.pi L) := by
+      rw [← univ_pi_ite]
+      refine isCompact_univ_pi fun i ↦ ?_
+      split_ifs with hi
+      · exact hL i
+      · have : CompactSpace (Y i) := by_contra fun h ↦ hi (not_compactSpace_iff.1 h)
+        exact isCompact_univ
+    have := h _ hc
+    rw [interior_pi_set hfin, pi_eq_empty_iff] at this
+    obtain ⟨i, hi | ⟨-, hi⟩⟩ := this
+    · exact (hLi i).ne_empty (interior (L i)).eq_empty_of_isEmpty
+    · exact (hLi i).ne_empty hi
+  rcases h with ⟨i, hi⟩ | hinf
+  · -- The projection of `K` to the factor `i` is compact and contains the projection of the
+    -- interior of `K`, which is open.
+    have := (isOpenMap_eval i).image_interior_subset K (mem_image_of_mem _ hx)
+    rwa [hi _ (hK.image (continuous_apply i))] at this
+  · -- A neighbourhood of `x` in `K` leaves free all but finitely many coordinates, so `K` projects
+    -- onto some noncompact factor.
+    obtain ⟨s, hs⟩ := exists_finset_forall_mem_of_mem_nhds (mem_interior_iff_mem_nhds.1 hx)
+    obtain ⟨j, hj, hjs⟩ := (hinf.sdiff s.finite_toSet).nonempty
+    have : NoncompactSpace (Y j) := hj
+    have himage : Function.eval j '' K = univ := eq_univ_of_forall fun y ↦ by
+      refine ⟨Function.update x j y, hs _ fun i hi ↦ ?_, Function.update_self ..⟩
+      exact Function.update_of_ne (by rintro rfl; exact hjs hi) _ _
+    exact noncompact_univ (Y j) (himage ▸ hK.image (continuous_apply j))
+
+/-- In an infinite product of noncompact spaces, such as Baire space `ℕ → ℕ`, every compact set
+has empty interior. -/
+theorem _root_.IsCompact.interior_eq_empty_pi {ι : Type*} {Y : ι → Type*}
+    [∀ i, TopologicalSpace (Y i)] [Infinite ι] [∀ i, NoncompactSpace (Y i)]
+    {K : Set (∀ i, Y i)} (hK : IsCompact K) : interior K = ∅ :=
+  forall_isCompact_interior_eq_empty_pi_iff.2
+    (Or.inr (by simpa only [‹∀ i, NoncompactSpace (Y i)›, ofPred_true] using infinite_univ)) K hK
+
 /-- On a compact product, finitely many basic open cylinders `(Δ x).pi (u x)`, each around its
 own point `x`, cover the product. -/
 theorem exists_finset_forall_exists_mem_set_pi {ι : Type*} {Y : ι → Type*}
@@ -269,6 +337,42 @@ theorem exists_finset_forall_exists_mem_set_pi {ι : Type*} {Y : ι → Type*}
   refine ⟨F, fun y ↦ ?_⟩
   obtain ⟨x, hx, hy⟩ := mem_iUnion₂.1 (hF (mem_univ y))
   exact ⟨x, hx, hy⟩
+
+section Blocks
+
+variable {ι τ : Type*} {Y : ι → Type*} [∀ i, TopologicalSpace (Y i)]
+  {κ : τ → Type*} {e : ∀ j, κ j → ι}
+
+/-- In a product of spaces, the points that agree with a prescribed family `y j` on at least one of
+the finite blocks `Set.range (e j)` form an open set, if the factors in the blocks are discrete. -/
+theorem isOpen_setOf_exists_forall_eq [∀ j, Finite (κ j)] [∀ j a, DiscreteTopology (Y (e j a))]
+    (y : ∀ j a, Y (e j a)) : IsOpen {x : ∀ i, Y i | ∃ j, ∀ a, x (e j a) = y j a} := by
+  simp only [ofPred_exists, ofPred_forall]
+  exact isOpen_iUnion fun j ↦ isOpen_iInter_of_finite fun a ↦
+    (isOpen_discrete {y j a}).preimage (continuous_apply (e j a))
+
+/-- In a product of spaces, the points that agree with a prescribed family `y j` on at least one of
+infinitely many pairwise disjoint blocks `Set.range (e j)` form a dense set: a finite set of indices
+misses some block. -/
+theorem dense_setOf_exists_forall_eq [Infinite τ] (hinj : ∀ j, Injective (e j))
+    (he : Pairwise (Function.onFun Disjoint fun j ↦ range (e j))) (y : ∀ j a, Y (e j a)) :
+    Dense {x : ∀ i, Y i | ∃ j, ∀ a, x (e j a) = y j a} := by
+  refine fun x ↦ mem_closure_iff_nhds.2 fun U hU ↦ ?_
+  obtain ⟨s, hs⟩ := exists_finset_forall_mem_of_mem_nhds hU
+  -- Only finitely many of the disjoint blocks meet the finite set `s`.
+  obtain ⟨j, hj⟩ : ∃ j, Disjoint (range (e j)) s := by
+    by_contra! h
+    choose f hf using fun j ↦ not_disjoint_iff.1 (h j)
+    have hfi : Injective fun j ↦ (⟨f j, (hf j).2⟩ : s) := fun j k hjk ↦ by
+      by_contra hne
+      have hfjk : f j = f k := congrArg Subtype.val hjk
+      exact disjoint_left.1 (he hne) (hf j).1 (hfjk ▸ (hf k).1 : f j ∈ range (e k))
+    exact not_injective_infinite_finite _ hfi
+  exact ⟨(hinj j).piExtend (y j) x,
+    hs _ fun i hi ↦ (hinj j).piExtend_apply_of_notMem _ _ fun hij ↦ disjoint_left.1 hj hij hi,
+    j, (hinj j).piExtend_apply _ _⟩
+
+end Blocks
 
 /-- The finitely supported functions are dense in `ι → M` with the product topology. -/
 theorem dense_setOf_support_finite {ι M : Type*} [Zero M] [TopologicalSpace M] :

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.ImplicitAtlas.FiberProduct
 public import TauCeti.Topology.ImplicitAtlas.LocallyOrientable.Prod
-import TauCeti.AlgebraicTopology.Singular.LocalHomology.Slice
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.Slice.Basic
 
 /-!
 # Local orientability of transverse cuts and fiber products
@@ -98,9 +98,9 @@ theorem IsLocallyOrientable.transverseCut {𝒜' : ImplicitAtlas Γ E ρ T act X
   have hamb := h.localHomologyMap_eq hreg hx₀ hgx (n := finrank ℝ V + n) (by push_cast; omega)
   -- The normal coordinate is invariant, so `g` acts on that of `C_I` by the same sign.
   exact localHomologyMap_uliftInt_slice_eq_smul e heC x.property hxe hgx
-    (act_preimage_singleton_subset hgx) (heν g hgx) (fun y ↦ coe_restrictAct_apply _ _)
-    (act_preimage_singleton_subset hg) rfl
-    finrank_euclideanSpace_fin hamb
+    (Homeomorph.preimage_singleton_subset_of_apply_eq hgx) (heν g hgx)
+    (fun y ↦ coe_restrictAct_apply _ _)
+    (Homeomorph.preimage_singleton_subset_of_apply_eq hg) rfl hamb
 
 end TransverseCut
 

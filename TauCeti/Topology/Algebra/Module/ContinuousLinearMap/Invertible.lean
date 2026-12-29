@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.InvariantBasisNumber
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import Mathlib.Topology.Algebra.Module.Equiv.Prod
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Restrict
 public import TauCeti.Topology.Algebra.Module.Equiv.SMul
+import Mathlib.LinearAlgebra.Dimension.Finite
+import Mathlib.LinearAlgebra.StdBasis
 import Mathlib.Tactic.Abel
 
 /-!
@@ -37,7 +40,13 @@ A one-sided inverse of an invertible map is its inverse
 `g ∘L f` with `g` injective is invertible exactly when both factors are
 (`ContinuousLinearMap.isInvertible_comp_iff_of_injective_left`), without any dimension or
 completeness assumption; this is how invertibility of a derivative of a composite passes to
-the factors.
+the factors. Composing `g` and `h` with the same invertible map does not change `g.inverse ∘L h`
+(`ContinuousLinearMap.IsInvertible.inverse_comp_comp_comp`). A coordinate space `ι → R` with an
+invertible map to a finite module has finite `ι` (`ContinuousLinearMap.IsInvertible.finite_of_pi`).
+
+An invertible map is a continuous linear equivalence whose inverse is `ContinuousLinearMap.inverse`
+(`ContinuousLinearMap.IsInvertible.toContinuousLinearEquiv`), so it can be used with API stated for
+continuous linear equivalences, such as Schur complements of block operators.
 
 An endomorphism is invertible exactly when it is a unit of the endomorphism ring
 (`ContinuousLinearMap.isInvertible_iff_isUnit`), and two invertible maps determine a transition
@@ -77,8 +86,10 @@ to `q` (`ContinuousLinearMap.IsInvertible.codRestrictOfTower_comp`,
 `ContinuousLinearMap.IsInvertible.coe_inverse_codRestrictOfTower_comp_apply`).
 
 The rectangular Jacobson identity says that `1 - u ∘ v` and `1 - v ∘ u` are invertible together,
-even for maps between different modules. It transports invertibility from an operator to its
-extension through a continuous linear retract, without any choice of complementary submodule.
+even for maps between different modules (`ContinuousLinearMap.isUnit_one_sub_comp_comm`), with
+`(1 - u ∘ v)⁻¹ = 1 + u ∘ (1 - v ∘ u)⁻¹ ∘ v` (`ContinuousLinearMap.ringInverse_one_sub_comp`). It
+transports invertibility from an operator to its extension through a continuous linear retract,
+without any choice of complementary submodule.
 -/
 
 public section
@@ -95,6 +106,12 @@ theorem isInvertible_id {R M : Type*} [Semiring R] [TopologicalSpace M] [AddComm
     [Module R M] : (ContinuousLinearMap.id R M).IsInvertible := by
   rw [← ContinuousLinearEquiv.coe_refl]
   exact isInvertible_equiv
+
+/-- The inverse of the identity endomorphism is the identity. -/
+@[simp]
+theorem inverse_one {R M : Type*} [Semiring R] [TopologicalSpace M] [AddCommMonoid M]
+    [Module R M] : (1 : M →L[R] M).inverse = 1 := by
+  rw [one_def, inverse_id]
 
 /-- A continuous linear map equal to the equality cast between its fibres is invertible. -/
 theorem isInvertible_of_eq_cast {R M : Type*} [Semiring R] {V : M → Type*}
@@ -256,6 +273,38 @@ theorem IsInvertible.eq_inverse_of_comp_eq_id_right (hf : f.IsInvertible)
 
 end OneSided
 
+section ToContinuousLinearEquiv
+
+variable {R M M₂ : Type*} [Semiring R] [TopologicalSpace M] [AddCommMonoid M] [Module R M]
+  [TopologicalSpace M₂] [AddCommMonoid M₂] [Module R M₂] {f : M →L[R] M₂}
+
+/-- An invertible continuous linear map `f` as a continuous linear equivalence, with inverse
+`ContinuousLinearMap.inverse f`. -/
+noncomputable def IsInvertible.toContinuousLinearEquiv (hf : f.IsInvertible) : M ≃L[R] M₂ :=
+  .ofContinuousLinearMap f f.inverse hf.self_comp_inverse hf.inverse_comp_self
+
+@[simp]
+theorem IsInvertible.coe_toContinuousLinearEquiv (hf : f.IsInvertible) :
+    (hf.toContinuousLinearEquiv : M →L[R] M₂) = f :=
+  ContinuousLinearEquiv.toContinuousLinearMap_ofContinuousLinearMap _ _ _ _
+
+@[simp]
+theorem IsInvertible.toContinuousLinearEquiv_apply (hf : f.IsInvertible) (x : M) :
+    hf.toContinuousLinearEquiv x = f x :=
+  (rfl)
+
+@[simp]
+theorem IsInvertible.coe_toContinuousLinearEquiv_symm (hf : f.IsInvertible) :
+    (hf.toContinuousLinearEquiv.symm : M₂ →L[R] M) = f.inverse := by
+  rw [← inverse_equiv, coe_toContinuousLinearEquiv]
+
+@[simp]
+theorem IsInvertible.toContinuousLinearEquiv_symm_apply (hf : f.IsInvertible) (y : M₂) :
+    hf.toContinuousLinearEquiv.symm y = f.inverse y :=
+  DFunLike.congr_fun hf.coe_toContinuousLinearEquiv_symm y
+
+end ToContinuousLinearEquiv
+
 section Comp
 
 variable {R M₁ M₂ M₃ : Type*} [Semiring R]
@@ -278,6 +327,21 @@ theorem isInvertible_comp_iff_of_injective_left {f : M₁ →L[R] M₂} {g : M�
   obtain ⟨e, rfl⟩ : g.IsInvertible :=
     .of_isHomeomorph (isHomeomorph_iff_isQuotientMap_injective.2 ⟨hgq, hg⟩)
   exact ⟨isInvertible_equiv_comp.1 h, isInvertible_equiv⟩
+
+/-- Composing two maps with the same invertible map `f` does not change the transition between
+them. -/
+theorem IsInvertible.inverse_comp_comp_comp {M₄ : Type*} [TopologicalSpace M₄] [AddCommMonoid M₄]
+    [Module R M₄] {f : M₂ →L[R] M₃} (hf : f.IsInvertible) (g : M₁ →L[R] M₂) (h : M₄ →L[R] M₂) :
+    (f ∘L g).inverse ∘L (f ∘L h) = g.inverse ∘L h := by
+  rw [hf.inverse_comp_of_left, comp_assoc, ← comp_assoc _ _ h, hf.inverse_comp_self, id_comp]
+
+/-- If `ι → R` is isomorphic to a finite module, then `ι` is finite. -/
+theorem IsInvertible.finite_of_pi {ι : Type*} [TopologicalSpace R] [StrongRankCondition R]
+    [Module.Finite R M₁] {f : (ι → R) →L[R] M₁} (hf : f.IsInvertible) : Finite ι := by
+  classical
+  obtain ⟨e, -⟩ := hf
+  have : Module.Finite R (ι → R) := .equiv e.symm.toLinearEquiv
+  exact (Pi.linearIndependent_single_one ι R).finite
 
 end Comp
 
@@ -596,25 +660,46 @@ variable {R M N : Type*} [Ring R]
   [TopologicalSpace M] [AddCommGroup M] [Module R M] [IsTopologicalAddGroup M]
   [TopologicalSpace N] [AddCommGroup N] [Module R N] [IsTopologicalAddGroup N]
 
+-- Both identities for `1 + u ∘ t ∘ v` are `u` applied to those for `t` at `v x`, rearranged.
+private theorem one_sub_comp_mul_one_add_comp (u : N →L[R] M) (v : M →L[R] N) {t : N →L[R] N}
+    (ht : (1 - v.comp u) * t = 1) : (1 - u.comp v) * (1 + u.comp (t.comp v)) = 1 := by
+  ext x
+  have := sub_eq_zero.mpr (congrArg u (DFunLike.congr_fun ht (v x)))
+  simp only [mul_apply_eq_comp, sub_apply, add_apply, one_apply_eq_self, comp_apply, map_add,
+    map_sub] at this ⊢
+  exact sub_eq_zero.mp (.trans (by abel) this)
+
+private theorem one_add_comp_mul_one_sub_comp (u : N →L[R] M) (v : M →L[R] N) {t : N →L[R] N}
+    (ht : t * (1 - v.comp u) = 1) : (1 + u.comp (t.comp v)) * (1 - u.comp v) = 1 := by
+  ext x
+  have := sub_eq_zero.mpr (congrArg u (DFunLike.congr_fun ht (v x)))
+  simp only [mul_apply_eq_comp, sub_apply, add_apply, one_apply_eq_self, comp_apply,
+    map_sub] at this ⊢
+  exact sub_eq_zero.mp (.trans (by abel) this)
+
 private theorem isUnit_one_sub_comp_of (u : N →L[R] M) (v : M →L[R] N)
     (h : IsUnit (1 - v.comp u)) : IsUnit (1 - u.comp v) := by
   obtain ⟨t, ht, ht'⟩ := isUnit_iff_exists.mp h
-  -- Both identities for `1 + u ∘ t ∘ v` are `u` applied to those for `t` at `v x`, rearranged.
-  refine isUnit_iff_exists.mpr ⟨1 + u.comp (t.comp v), ?_, ?_⟩ <;> ext x
-  · have := sub_eq_zero.mpr (congrArg u (DFunLike.congr_fun ht (v x)))
-    simp only [mul_apply_eq_comp, sub_apply, add_apply, one_apply_eq_self, comp_apply, map_add,
-      map_sub] at this ⊢
-    exact sub_eq_zero.mp (.trans (by abel) this)
-  · have := sub_eq_zero.mpr (congrArg u (DFunLike.congr_fun ht' (v x)))
-    simp only [mul_apply_eq_comp, sub_apply, add_apply, one_apply_eq_self, comp_apply,
-      map_sub] at this ⊢
-    exact sub_eq_zero.mp (.trans (by abel) this)
+  exact isUnit_iff_exists.mpr ⟨1 + u.comp (t.comp v), one_sub_comp_mul_one_add_comp u v ht,
+    one_add_comp_mul_one_sub_comp u v ht'⟩
 
 /-- The rectangular Jacobson identity: for maps between two topological modules,
 `1 - u ∘ v` is invertible exactly when `1 - v ∘ u` is invertible. -/
 theorem isUnit_one_sub_comp_comm (u : N →L[R] M) (v : M →L[R] N) :
     IsUnit (1 - u.comp v) ↔ IsUnit (1 - v.comp u) :=
   ⟨isUnit_one_sub_comp_of v u, isUnit_one_sub_comp_of u v⟩
+
+/-- The inverse in the rectangular Jacobson identity: if `1 - v ∘ u` is invertible, then
+`(1 - u ∘ v)⁻¹ = 1 + u ∘ (1 - v ∘ u)⁻¹ ∘ v`, with inverses `Ring.inverse` in the endomorphism
+rings. -/
+theorem ringInverse_one_sub_comp (u : N →L[R] M) (v : M →L[R] N) (h : IsUnit (1 - v.comp u)) :
+    Ring.inverse (1 - u.comp v) = 1 + u.comp ((Ring.inverse (1 - v.comp u)).comp v) := by
+  calc Ring.inverse (1 - u.comp v)
+      = Ring.inverse (1 - u.comp v) *
+          ((1 - u.comp v) * (1 + u.comp ((Ring.inverse (1 - v.comp u)).comp v))) := by
+        rw [one_sub_comp_mul_one_add_comp u v (Ring.mul_inverse_cancel _ h), mul_one]
+    _ = 1 + u.comp ((Ring.inverse (1 - v.comp u)).comp v) :=
+        Ring.inverse_mul_cancel_left _ _ ((isUnit_one_sub_comp_comm u v).2 h)
 
 end OneSubComp
 

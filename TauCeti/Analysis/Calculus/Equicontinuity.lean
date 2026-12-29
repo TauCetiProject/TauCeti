@@ -13,6 +13,7 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Topology.ContinuousMap.Ascoli
 import TauCeti.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
 
@@ -28,6 +29,11 @@ boundary of a closed convex set `s`, for maps on `s ∩ Ω` with `Ω` open whose
 `s` are bounded on compact subsets of `s ∩ Ω`
 (`TauCeti.equicontinuousOn_inter_of_forall_isCompact_norm_fderivWithin_le`), the form needed for
 estimates up to the boundary of a half-space.
+
+For maps `uₙ` into a compact subset `K` of a topological space, such as a manifold, the derivatives
+are those of `e ∘ uₙ` for a continuous injection `e` of `K` into a normed space. Bounds on them give
+a subsequence converging locally uniformly through `e`, with a limit in `K`
+(`IsCompact.exists_strictMono_tendstoLocallyUniformlyOn_comp_of_norm_fderiv_le`).
 
 Applied to the derivatives themselves, Arzelà–Ascoli gives convergence in `C¹`
 (`TauCeti.exists_strictMono_tendstoLocallyUniformlyOn_fderiv`): if `uₙ → v` pointwise on an open
@@ -47,9 +53,19 @@ convergence of the derivatives of orders at most `ℓ` of `C^ℓ` maps bounds th
 uniformly along the sequence
 (`TauCeti.exists_forall_norm_iteratedFDeriv_le_of_tendstoLocallyUniformly`).
 
+On an open subset of a locally compact domain, uniform convergence of the derivatives
+of order `0` on every compact subset gives locally uniform convergence of the maps
+(`IsOpen.tendstoLocallyUniformlyOn_of_forall_isCompact_iteratedFDeriv_zero`).
+
 For `1`-periodic curves on `ℝ`, a bound on the velocities over one period suffices: such curves in
 a compact set are uniformly Lipschitz, so a subsequence converges uniformly on `ℝ` to a continuous
 `1`-periodic curve (`TauCeti.exists_strictMono_tendstoUniformly_of_periodic_of_norm_deriv_le`).
+
+For maps on a convex set parametrized by the plane through a Lipschitz map, such as a closed
+half-plane of `ℂ`, a bound on the derivatives on growing balls, with values in a compact set, gives
+a subsequence converging pointwise on the set
+(`TauCeti.exists_subseq_tendsto_of_norm_fderivWithin_le`, and on the whole space
+`TauCeti.exists_subseq_tendsto_of_norm_fderiv_le`).
 -/
 
 public section
@@ -70,6 +86,19 @@ theorem tendstoLocallyUniformlyOn_iteratedFDeriv_zero_iff {𝕜 E F ι : Type*}
   simp only [iteratedFDeriv_zero_eq_comp]
   refine ⟨fun h ↦ ?_, e.symm.isometry.uniformContinuous.comp_tendstoLocallyUniformlyOn⟩
   simpa [Function.comp_def, e] using e.isometry.uniformContinuous.comp_tendstoLocallyUniformlyOn h
+
+/-- Uniform convergence of the derivatives of order zero on compact subsets of an open set
+implies locally uniform convergence of the maps. -/
+theorem _root_.IsOpen.tendstoLocallyUniformlyOn_of_forall_isCompact_iteratedFDeriv_zero
+    {𝕜 E F ι : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [LocallyCompactSpace E]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {u : ι → E → F} {v : E → F} {l : Filter ι} {s : Set E} (hs : IsOpen s)
+    (h : ∀ K, IsCompact K → K ⊆ s →
+      TendstoUniformlyOn (fun i ↦ iteratedFDeriv 𝕜 0 (u i)) (iteratedFDeriv 𝕜 0 v) l K) :
+    TendstoLocallyUniformlyOn u v l s :=
+  tendstoLocallyUniformlyOn_iteratedFDeriv_zero_iff.1
+    ((tendstoLocallyUniformlyOn_iff_forall_isCompact hs).2 fun K hKs hK ↦ h K hK hKs)
 
 /-- Locally uniform convergence of the derivatives of order `0` on the whole space is locally
 uniform convergence of the maps themselves: the case `s = univ` of
@@ -149,6 +178,29 @@ theorem equicontinuousOn_of_forall_isCompact_norm_fderiv_le
     EquicontinuousOn u Ω := by
   simpa using equicontinuousOn_inter_of_forall_isCompact_norm_fderivWithin_le convex_univ
     isClosed_univ hΩ (by simpa using hu) (by simpa [fderivWithin_univ] using hb)
+
+/-- **Arzelà–Ascoli for maps into a compact set, read through an injection.** Let `uₙ` map an open
+subset `Ω` of a finite-dimensional space into a compact set `K` of a topological space `M`, and let
+`e : M → F` be a map into a normed space, continuous and injective on `K`, such as an embedding of a
+manifold. If the maps `e ∘ uₙ` are differentiable on `Ω`, with derivatives uniformly bounded on
+every compact subset of `Ω`, then a subsequence converges, locally uniformly on `Ω` after applying
+`e` and pointwise in `M`, to a map `v` continuous on `Ω` with values in `K`. -/
+theorem _root_.IsCompact.exists_strictMono_tendstoLocallyUniformlyOn_comp_of_norm_fderiv_le
+    {M : Type*} [TopologicalSpace M] {K : Set M} (hK : IsCompact K) {e : M → F}
+    (he : ContinuousOn e K) (he_inj : InjOn e K) (hΩ : IsOpen Ω) {u : ℕ → E → M}
+    (hu : ∀ n, DifferentiableOn ℝ (e ∘ u n) Ω) (huK : ∀ n, MapsTo (u n) Ω K)
+    (hb : ∀ C, IsCompact C → C ⊆ Ω → ∃ B, ∀ n, ∀ x ∈ C, ‖fderiv ℝ (e ∘ u n) x‖ ≤ B) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ v : E → M, ContinuousOn v Ω ∧ MapsTo v Ω K ∧
+      TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop Ω ∧
+      ∀ x ∈ Ω, Tendsto (fun n ↦ u (φ n) x) atTop (𝓝 (v x)) := by
+  -- Arzelà–Ascoli for the maps `e ∘ uₙ`, with values in the compact set `e(K)`.
+  obtain ⟨φ, hφ, G, hGc, hconvG⟩ := exists_strictMono_tendstoLocallyUniformlyOn_of_equicontinuousOn
+    hΩ (equicontinuousOn_of_forall_isCompact_norm_fderiv_le hΩ hu hb)
+    fun x hx ↦ ⟨e '' K, hK.image_of_continuousOn he, fun n ↦ mem_image_of_mem e (huK n hx)⟩
+  -- The limit is read back in `K` through `e`.
+  obtain ⟨v, hv, hvK, hev, hpt⟩ := hK.exists_tendsto_of_tendsto_comp he he_inj
+    (fun x hx ↦ .of_forall fun n ↦ huK (φ n) hx) hGc fun x hx ↦ hconvG.tendsto_at hx
+  exact ⟨φ, hφ, v, hv, hvK, hconvG.congr_right hev.symm, hpt⟩
 
 /-- **Arzelà–Ascoli in `C¹`.** Let `uₙ` be differentiable on an open subset `Ω` of a
 finite-dimensional space, with values in a finite-dimensional space, and converge pointwise on
@@ -297,5 +349,48 @@ theorem exists_strictMono_tendstoUniformly_of_periodic_of_norm_deriv_le {K : Set
   rw [dist_eq_norm]
   exact norm_image_sub_le_of_norm_deriv_le_segment' (fun t _ ↦ (hu n t).hasDerivWithinAt)
     (fun t ht ↦ hB n t ⟨ht₁.1.trans ht.1, ht.2.le.trans ht₂.2⟩) t₂ ⟨h₁₂, le_rfl⟩
+
+omit [ProperSpace E] in
+/-- **Arzelà–Ascoli from a derivative bound on a parametrized convex set.** Let `s` be a convex set,
+the range of a Lipschitz map `Q : ℝ × ℝ → E`. Maps that are eventually differentiable on the
+pieces `ball (Q 0) ρₙ ∩ s`, with values there in a compact set and derivatives within `s` of norm
+at most `M`, where `ρₙ → ∞`, have a subsequence converging pointwise on `s`. -/
+theorem exists_subseq_tendsto_of_norm_fderivWithin_le {K : Set F} (hK : IsCompact K) {s : Set E}
+    (hs : Convex ℝ s) {Q : ℝ × ℝ → E} {C : ℝ≥0} (hQ : LipschitzWith C Q) (hQs : range Q = s)
+    {v : ℕ → E → F} {ρ : ℕ → ℝ} (hρ : Tendsto ρ atTop atTop) {M : ℝ}
+    (h : ∀ᶠ n in atTop, DifferentiableOn ℝ (v n) (ball (Q 0) (ρ n) ∩ s) ∧
+      MapsTo (v n) (ball (Q 0) (ρ n) ∩ s) K ∧
+      ∀ y ∈ ball (Q 0) (ρ n) ∩ s, ‖fderivWithin ℝ (v n) s y‖ ≤ M) :
+    ∃ (φ : ℕ → ℕ) (g : E → F), StrictMono φ ∧
+      ∀ y ∈ s, Tendsto (fun n ↦ v (φ n) y) atTop (𝓝 (g y)) := by
+  refine exists_subseq_tendsto_of_lipschitzOnWith_inter_closedBall hK hQ hQs (L := M.toNNReal)
+    (tendsto_atTop_add_const_right _ (-1) hρ) (h.mono fun n ⟨hd, hnK, hbd⟩ ↦ ?_)
+  -- The maps are `M`-Lipschitz on the convex pieces `s ∩ closedBall (Q 0) (ρₙ - 1)`.
+  have hsub : s ∩ closedBall (Q 0) (ρ n + -1) ⊆ ball (Q 0) (ρ n) ∩ s :=
+    fun w hw ↦ ⟨closedBall_subset_ball (by linarith) hw.2, hw.1⟩
+  refine ⟨(hs.inter (convex_closedBall _ _)).lipschitzOnWith_of_nnNorm_hasFDerivWithin_le
+      (f' := fderivWithin ℝ (v n) s) (fun w hw ↦ ?_) (fun w hw ↦ ?_), fun w hw ↦ hnK (hsub hw)⟩
+  · have hdw := hd w (hsub hw)
+    rw [inter_comm] at hdw
+    exact ((differentiableWithinAt_inter (isOpen_ball.mem_nhds (hsub hw).1)).1
+      hdw).hasFDerivWithinAt.mono inter_subset_left
+  · rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal']
+    exact le_max_of_le_left (hbd w (hsub hw))
+
+omit [ProperSpace E] in
+/-- **Arzelà–Ascoli from a derivative bound on growing balls.** Let `Q : ℝ × ℝ → E` be a
+Lipschitz surjection. Maps that are eventually differentiable on the balls `ball (Q 0) ρₙ`, with
+values there in a compact set and derivatives of norm at most `M`, where `ρₙ → ∞`, have a
+subsequence converging pointwise. This is the case `s = univ` of
+`TauCeti.exists_subseq_tendsto_of_norm_fderivWithin_le`. -/
+theorem exists_subseq_tendsto_of_norm_fderiv_le {K : Set F} (hK : IsCompact K) {Q : ℝ × ℝ → E}
+    {C : ℝ≥0} (hQ : LipschitzWith C Q) (hQs : Function.Surjective Q) {v : ℕ → E → F}
+    {ρ : ℕ → ℝ} (hρ : Tendsto ρ atTop atTop) {M : ℝ}
+    (h : ∀ᶠ n in atTop, DifferentiableOn ℝ (v n) (ball (Q 0) (ρ n)) ∧
+      MapsTo (v n) (ball (Q 0) (ρ n)) K ∧ ∀ y ∈ ball (Q 0) (ρ n), ‖fderiv ℝ (v n) y‖ ≤ M) :
+    ∃ (φ : ℕ → ℕ) (g : E → F), StrictMono φ ∧ ∀ y, Tendsto (fun n ↦ v (φ n) y) atTop (𝓝 (g y)) := by
+  obtain ⟨φ, g, hφ, hg⟩ := exists_subseq_tendsto_of_norm_fderivWithin_le hK convex_univ hQ
+    hQs.range_eq hρ (by simpa only [inter_univ, fderivWithin_univ] using h)
+  exact ⟨φ, g, hφ, fun y ↦ hg y (mem_univ y)⟩
 
 end TauCeti

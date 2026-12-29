@@ -9,7 +9,11 @@ public import TauCeti.Geometry.Manifold.FiberProduct.Submersion
 public import TauCeti.Geometry.Manifold.Sard.Basic
 import Mathlib.Topology.Category.TopCat.Limits.Pullbacks
 import TauCeti.Geometry.Manifold.ChartedSpace
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.LinearAlgebra.Dimension.LinearMap
 import TauCeti.LinearAlgebra.Submodule.FiberProduct
 
 /-!
@@ -69,6 +73,9 @@ diagonal exactly where the slices of `F` are transverse to `g`. Two consequences
   dense.
 * `ContMDiff.isNullSet_setOf_exists_not_transverse_of_secondCountableTopology`: the same null set
   against any map `g`, for second countable `M` and `Z`.
+* `ContMDiff.exists_mem_forall_sup_range_mfderiv_eq_top`: if `F` is transverse to `g` over a
+  product of open sets `U × Ω`, some slice with parameter in `Ω` is transverse to `g` at the points
+  of `U`.
 * `ContMDiff.isNullSet_setOf_exists_eq_of_finrank_add_lt`: generic slices miss a map whose
   dimension is too small.
 * `ContMDiff.isNullSet_setOf_not_exists_isManifold_isSmoothEmbedding`: generic incidence sets are
@@ -154,7 +161,7 @@ theorem isRegularPoint_snd_fst_transverseFiberProduct_iff (hn : 1 ≤ n)
     (d := (0 : TangentSpace IS s →ₗ[ℝ] TangentSpace IS s))
     (by rw [sup_comm]; exact htrans ((x, s), z) hp) (by rw [Submodule.range_snd, top_sup_eq])
   rw [LinearMap.range_zero, sup_bot_eq, Submodule.comap_bot, LinearMap.ker_snd,
-    ← LinearMap.range_comp, sup_comm] at key
+    ← LinearMap.range_inl, ← LinearMap.range_comp, sup_comm] at key
   dsimp only at hrange ⊢
   rw [isRegularPoint_iff, hd, hslice]
   refine Iff.trans ?_ key
@@ -386,6 +393,49 @@ theorem _root_.ContMDiff.isNullSet_setOf_exists_not_transverse_of_secondCountabl
   dsimp only at hxz hsl ⊢
   exact sup_range_mfderiv_eq_top_of_sup_range_mfderiv_prodMk_eq_top hn0 hF hg hsl
 
+/-- **Parametric transversality over open sets.** Let `F : M × S → N` be a `C^n` family of maps
+and `g : Z → N` a `C^n` map, with `M` and `Z` second countable and `n > dim M + dim Z - dim N`. If
+`F` is transverse to `g` over `U × Ω`, for open sets `U` of `M` and `Ω` of `S` with `Ω` nonempty,
+for instance if its derivative in the parameter is onto there, then some slice `F (·, s)` with
+`s ∈ Ω` is transverse to `g` at the points of `U`. -/
+theorem _root_.ContMDiff.exists_mem_forall_sup_range_mfderiv_eq_top
+    [SecondCountableTopology M] [SecondCountableTopology Z]
+    (hF : ContMDiff (IM.prod IS) IN n F) (hg : ContMDiff IZ IN n g)
+    (hk : ((finrank ℝ EM + finrank ℝ EZ - finrank ℝ EN + 1 : ℕ) : ℕ∞ω) ≤ n) {U : Set M}
+    (hU : IsOpen U) {Ω : Set S} (hΩ : IsOpen Ω) (hne : Ω.Nonempty)
+    (htrans : ∀ x ∈ U, ∀ s ∈ Ω, ∀ z, F (x, s) = g z →
+      (mfderiv (IM.prod IS) IN F (x, s)).range ⊔
+        (((tangentSpaceCast IN (g z) (F (x, s))).toContinuousLinearMap).comp
+          (mfderiv IZ IN g z)).range = ⊤) :
+    ∃ s ∈ Ω, ∀ x ∈ U, ∀ z, F (x, s) = g z →
+      LinearMap.range ((mfderiv IM IN (fun x ↦ F (x, s)) x).toLinearMap : EM →ₗ[ℝ] EN) ⊔
+        LinearMap.range ((mfderiv IZ IN g z).toLinearMap : EZ →ₗ[ℝ] EN) = ⊤ := by
+  have hn0 : n ≠ 0 := by
+    rintro rfl
+    exact absurd hk (by norm_num)
+  borelize ES
+  -- Restrict the family to the open sets `U` and `Ω`, which are manifolds.
+  let U' : Opens M := ⟨U, hU⟩
+  let Ω' : Opens S := ⟨Ω, hΩ⟩
+  have : Nonempty Ω' := hne.to_subtype
+  let G : U' × Ω' → N := fun z ↦ F (z.1, z.2)
+  have hG : ContMDiff (IM.prod IS) IN n G :=
+    hF.comp (contMDiff_subtypeVal.prodMap contMDiff_subtypeVal)
+  -- The restricted family is transverse to `g`, as the inclusion is a local diffeomorphism, so
+  -- almost every slice is.
+  have hnull := hG.isNullSet_setOf_exists_not_transverse_of_secondCountableTopology hg hk
+    fun p hp ↦ by
+      rw [show G = F ∘ Prod.map Subtype.val Subtype.val from rfl,
+        ((isLocalDiffeomorph_subtype_val (n := n)).prodMap isLocalDiffeomorph_subtype_val
+          p.1).range_mfderiv_comp hn0]
+      exact htrans _ p.1.1.property _ p.1.2.property _ hp
+  obtain ⟨s, hs⟩ := hnull.dense_compl.nonempty
+  refine ⟨s, s.property, fun x hx z hxz ↦ ?_⟩
+  by_contra hne
+  refine hs ⟨(⟨x, hx⟩, z), hxz, fun htop ↦ hne (top_unique (htop.ge.trans (sup_le_sup_right ?_ _)))⟩
+  exact ((isLocalDiffeomorph_subtype_val (I := IM) (U := U') (n := n)
+    ⟨x, hx⟩).range_mfderiv_comp (g := fun x ↦ F (x, s)) hn0).le
+
 /-- **Generic slices miss a map of small dimension.** Let `F : M × S → N` be a `C^n` family of
 maps, `n ≥ 1`, and `g : Z → N` a `C^n` map, with `M` and `Z` second countable and
 `dim M + dim Z < dim N`. If `F` is transverse to `g`, then the parameters `s` for which the slice
@@ -405,11 +455,7 @@ theorem _root_.ContMDiff.isNullSet_setOf_exists_eq_of_finrank_add_lt
   rintro s ⟨p, hp⟩
   refine ⟨p, hp, fun htop ↦ hdim.not_ge ?_⟩
   -- The two images span a space of dimension at most `dim M + dim Z`.
-  calc finrank ℝ EN = finrank ℝ (⊤ : Submodule ℝ (TangentSpace IN (F (p.1, s)))) :=
-        (finrank_top ℝ _).symm
-    _ ≤ _ := by rw [← htop]; exact Submodule.finrank_add_le_finrank_add_finrank _ _
-    _ ≤ finrank ℝ EM + finrank ℝ EZ :=
-        add_le_add (LinearMap.finrank_range_le _) (LinearMap.finrank_range_le _)
+  exact LinearMap.finrank_le_add_of_range_sup_range_eq_top (M₀ := EM) (M₁ := EZ) (N := EN) htop
 
 /-- **Generic incidence sets are manifolds of the expected dimension.** Let `F : M × S → N` be a
 `C^n` family of maps and `g : Z → N` a `C^n` map, with `M` and `Z` second countable and

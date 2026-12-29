@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import TauCeti.Geometry.Manifold.Boundary.Model
+public import TauCeti.Geometry.Manifold.ModelTransport.Diffeomorph
 
 /-!
 # The product collar of a Euclidean half-space
@@ -47,11 +48,12 @@ proved here.
 * `EuclideanHalfSpace.collarDiffeomorph_apply_zero`: the inward normal is coordinate zero.
 * `EuclideanHalfSpace.model_collarDiffeomorph`: read in the models with corners, the collar
   diffeomorphism is `collarAmbientEquiv`.
-* `EuclideanHalfSpace.contMDiff_collarDiffeomorph_modelProd` and
-  `EuclideanHalfSpace.contMDiff_collarDiffeomorph_symm_modelProd`: its smoothness for the product
-  model charted over itself, the chart structure used by charts of product manifolds.
 * `EuclideanHalfSpace.exists_continuousLinearEquiv_image_range_prod`: the product model
   `ℝⁿ × [0, ∞)` and the half-space model are linearly equivalent, with matching ranges.
+* `ModelWithCorners.exists_continuousLinearEquiv_image_range_prod`: the same for the product of any
+  boundaryless model of dimension `n` with `[0, ∞)`.
+* `TauCeti.EuclideanHalfSpace.ext_of_boundaryProj`: a point of `EuclideanHalfSpace (n + 1)` is
+  determined by its boundary coordinates and its normal coordinate.
 
 ## Downstream target
 
@@ -214,41 +216,14 @@ theorem collarDiffeomorph_symm_apply_coe (n : ℕ) {k : WithTop ℕ∞}
       (collarAmbientEquiv n).symm y.val :=
   (rfl)
 
-/-- The collar diffeomorphism is smooth from the product model `ModelProd` charted over itself,
-the chart structure of charts of manifolds modelled on `(𝓡 n).prod (𝓡∂ 1)`. -/
-theorem contMDiff_collarDiffeomorph_modelProd (n : ℕ) {k : WithTop ℕ∞} :
-    ContMDiff ((𝓡 n).prod (𝓡∂ 1)) (𝓡∂ (n + 1)) k
-      (fun p : ModelProd (EuclideanSpace ℝ (Fin n)) (EuclideanHalfSpace 1) ↦
-        collarDiffeomorph (k := ⊤) n p) := by
-  have h := (collarDiffeomorph (k := k) n).contMDiff
-  -- Restate `h` for `collarEquiv`, whose type, unlike that of the diffeomorphism, does not mention
-  -- the product charted space, so that the charted space can be rewritten.
-  change ContMDiff _ _ _ (collarEquiv n) at h
-  rw [chartedSpaceSelf_prod] at h
-  exact h
-
-/-- The inverse collar diffeomorphism is smooth to the product model `ModelProd` charted over
-itself, the chart structure of charts of manifolds modelled on `(𝓡 n).prod (𝓡∂ 1)`. -/
-theorem contMDiff_collarDiffeomorph_symm_modelProd (n : ℕ) {k : WithTop ℕ∞} :
-    ContMDiff (𝓡∂ (n + 1)) ((𝓡 n).prod (𝓡∂ 1))
-      (M' := ModelProd (EuclideanSpace ℝ (Fin n)) (EuclideanHalfSpace 1)) k
-      (fun y ↦ (collarDiffeomorph (k := ⊤) n).symm y) := by
-  have h := (collarDiffeomorph (k := k) n).symm.contMDiff
-  -- As above, restate `h` for `collarEquiv` so that the charted space can be rewritten.
-  change ContMDiff _ _ _ (collarEquiv n).symm at h
-  rw [chartedSpaceSelf_prod] at h
-  exact h
-
 /-- The collar diffeomorphism out of the product model `ModelProd` charted over itself, the chart
 structure of charts of manifolds modelled on `(𝓡 n).prod (𝓡∂ 1)`. Its underlying equivalence does
 not depend on `k` (`toHomeomorph_collarModelDiffeomorph`), so charts transported along it serve
 every regularity at once. -/
 def collarModelDiffeomorph (n : ℕ) (k : WithTop ℕ∞) :
     ModelProd (EuclideanSpace ℝ (Fin n)) (EuclideanHalfSpace 1) ≃ₘ^k⟮(𝓡 n).prod (𝓡∂ 1),
-      𝓡∂ (n + 1)⟯ EuclideanHalfSpace (n + 1) where
-  toEquiv := (collarDiffeomorph (k := ⊤) n).toEquiv
-  contMDiff_toFun := contMDiff_collarDiffeomorph_modelProd n
-  contMDiff_invFun := contMDiff_collarDiffeomorph_symm_modelProd n
+      𝓡∂ (n + 1)⟯ EuclideanHalfSpace (n + 1) :=
+  (collarDiffeomorph (k := ⊤) n).toModelProd le_top
 
 /-- The collar diffeomorphism out of the product model acts as `collarDiffeomorph`. -/
 @[simp]
@@ -331,6 +306,31 @@ theorem exists_continuousLinearEquiv_image_range_prod (n : ℕ) :
     range_modelWithCornersEuclideanHalfSpace, range_modelWithCornersEuclideanHalfSpace]
   simp [collarAmbientEquiv_symm_apply_snd_apply_zero]
 
+/-- The product of a boundaryless model `J` of dimension `n` with the half-line `𝓡∂ 1` is linearly
+the half-space model of dimension `n + 1`: a continuous linear equivalence of the ambient spaces
+carries the range of `J.prod (𝓡∂ 1)` onto the range `{y | 0 ≤ y 0}` of `𝓡∂ (n + 1)`. -/
+theorem _root_.ModelWithCorners.exists_continuousLinearEquiv_image_range_prod {E H : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
+    (J : ModelWithCorners ℝ E H) [J.Boundaryless] {n : ℕ} (hn : Module.finrank ℝ E = n) :
+    ∃ A : (E × EuclideanSpace ℝ (Fin 1)) ≃L[ℝ] EuclideanSpace ℝ (Fin (n + 1)),
+      A '' range (J.prod (𝓡∂ 1)) = range (𝓡∂ (n + 1)) := by
+  obtain ⟨A, hA⟩ := TauCeti.EuclideanHalfSpace.exists_continuousLinearEquiv_image_range_prod n
+  let e : E ≃L[ℝ] EuclideanSpace ℝ (Fin n) :=
+    ContinuousLinearEquiv.ofFinrankEq (by rw [hn, finrank_euclideanSpace_fin])
+  -- Since `J` is boundaryless, `e × id` carries the range of `J.prod (𝓡∂ 1)` onto that of
+  -- `(𝓡 n).prod (𝓡∂ 1)`.
+  have he : e.prodCongr (ContinuousLinearEquiv.refl ℝ (EuclideanSpace ℝ (Fin 1))) ''
+      range (J.prod (𝓡∂ 1)) = range ((𝓡 n).prod (𝓡∂ 1)) := by
+    ext ⟨v, s⟩
+    simp only [ModelWithCorners.range_prod, ModelWithCorners.Boundaryless.range_eq_univ,
+      mem_image, mem_prod, mem_univ, true_and, Prod.exists,
+      ContinuousLinearEquiv.prodCongr_apply, ContinuousLinearEquiv.coe_refl', id_eq,
+      Prod.mk.injEq]
+    exact ⟨fun ⟨_, _, hb, _, hs⟩ ↦ hs ▸ hb, fun hs ↦ ⟨e.symm v, s, hs, by simp, rfl⟩⟩
+  refine ⟨(e.prodCongr (ContinuousLinearEquiv.refl ℝ _)).trans A, ?_⟩
+  rw [← hA, ← he, image_image]
+  exact image_congr fun x _ ↦ ContinuousLinearEquiv.trans_apply _ _ x
+
 end TauCeti.EuclideanHalfSpace
 
 /-! ### The normal coordinate in `ℝ≥0` -/
@@ -401,5 +401,13 @@ theorem euclideanHalfSpaceBoundaryProj_euclideanHalfSpaceHomeomorphProd_symm_app
     (p : EuclideanSpace ℝ (Fin n) × ℝ≥0) :
     euclideanHalfSpaceBoundaryProj n ((euclideanHalfSpaceHomeomorphProd n).symm p).val = p.1 := by
   rw [← euclideanHalfSpaceHomeomorphProd_fst, Homeomorph.apply_symm_apply]
+
+/-- Two points of `EuclideanHalfSpace (n + 1)` are equal when their boundary coordinates
+(`TauCeti.euclideanHalfSpaceBoundaryProj`) and their normal coordinates agree. -/
+theorem EuclideanHalfSpace.ext_of_boundaryProj {n : ℕ} {x y : EuclideanHalfSpace (n + 1)}
+    (h : euclideanHalfSpaceBoundaryProj n x.val = euclideanHalfSpaceBoundaryProj n y.val)
+    (h₀ : x.val 0 = y.val 0) : x = y :=
+  (euclideanHalfSpaceHomeomorphProd n).injective <| Prod.ext (by simpa using h) <|
+    NNReal.eq (by simpa using h₀)
 
 end TauCeti

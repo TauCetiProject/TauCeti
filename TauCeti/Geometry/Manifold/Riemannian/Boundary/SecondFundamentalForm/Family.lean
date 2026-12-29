@@ -98,7 +98,7 @@ private theorem continuousAt_inv_gradientNorm_normal
   have hf : ContMDiffOn (𝓡∂ (n + 1)) 𝓘(ℝ) 1 f c.source :=
     fun x hx ↦ (contMDiffAt_neg_chartAt_normal (k := ∞) hx).of_le
       (by simp) |>.contMDiffWithinAt
-  have hsq := continuousOn_norm_sq_mgradient_family
+  have hsq := continuousOn_norm_sq_mgradient_family (s := Set.univ)
     (fun p ↦ (g.riemannianMetric hpos p).toContinuousRiemannianMetric)
     (g.contMDiff_riemannianMetric_inner hpos).continuous.continuousOn c.open_source hf
   have hΓ : Continuous (fun z : P × (𝓡∂ (n + 1)).boundary M ↦ (z.1, (z.2 : M))) :=

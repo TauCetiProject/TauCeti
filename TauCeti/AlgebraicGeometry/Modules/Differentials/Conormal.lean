@@ -7,9 +7,9 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
-public import TauCeti.AlgebraicGeometry.IdealSheaf.Module
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Pullback
+public import TauCeti.AlgebraicGeometry.Modules.Differentials.Relative.Conormal
 
 import Mathlib.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
@@ -48,7 +48,11 @@ follow because the opens `i⁻¹ U` form a basis of `Z`.
 
 * `AlgebraicGeometry.Scheme.IdealSheafData.conormalMap`: the conormal map
   `i^* I ⟶ i^* Ω_{X/R}`, characterized on pulled-back sections by
-  `AlgebraicGeometry.Scheme.IdealSheafData.conormalMap_app_pullbackSections`.
+  `AlgebraicGeometry.Scheme.IdealSheafData.conormalMap_app_pullbackSections`. It is the general
+  conormal map `AlgebraicGeometry.Scheme.Hom.conormalMap` for `s = i` and the structure morphism
+  `X ⟶ Spec R`, followed by the pullback along `i` of
+  `AlgebraicGeometry.Scheme.relativeDifferentialsOverSpecIso`. See
+  `AlgebraicGeometry.Scheme.IdealSheafData.conormalMap_comp_map_relativeDifferentialsOverSpecIso_hom`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.conormalSequence`: the short complex
   `i^* I ⟶ i^* Ω_{X/R} ⟶ Ω_{Z/R}`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.exact_conormalSequence`: it is exact.
@@ -83,46 +87,36 @@ variable {X : Scheme.{u}} (I : X.IdealSheafData) (R : Type u) [CommRing R]
 local notation "i" => I.subschemeι
 local notation "Ωₓ" => X.relativeDifferentials R
 
-private def conormalMapAdjointApp (U : X.Opens) :
-    Γ(I.sheaf, U) →ₗ[Γ(X, U)] Γ((pushforward i).obj ((pullback i).obj Ωₓ), U) where
-  toFun s := (i).pullbackSections Ωₓ U ((X.universalDerivation R).d (I.sheafι.app U s))
-  map_add' s t := by
-    rw [map_add]
-    exact (congrArg _ ((X.universalDerivation R).d.map_add _ _)).trans (map_add _ _ _)
-  map_smul' a s := by
-    let x : Γ(X, U) := I.sheafι.app U s
-    have hx : (i).app U x = 0 := I.subschemeι_app_sheafι_app U s
-    have h : (I.sheafι.app U (a • s) : Γ(X, U)) = a * x :=
-      Scheme.Modules.Hom.app_smul I.sheafι (U := U) a s
-    let d : Γ(X, U) →+ Γ(Ωₓ, U) := (X.universalDerivation R).d
-    let p := (i).pullbackSections Ωₓ U
-    -- Scalars on the pushforward act through restriction of functions.
-    change p (d (I.sheafι.app U (a • s))) = (i).app U a • p (d x)
-    have hd : d (a * x) = a • d x + x • d a :=
-      (X.universalDerivation R).d_mul (X := op U) a x
-    rw [h, hd, map_add, p.map_smulₛₗ, p.map_smulₛₗ]
-    simp [hx]
-
-private def conormalMapAdjoint : I.sheaf ⟶ (pushforward i).obj ((pullback i).obj Ωₓ) where
-  val :=
-    { app := fun U ↦ ConcreteCategory.ofHom (I.conormalMapAdjointApp R U.unop)
-      naturality := fun {U V} f ↦ by
-        ext s
-        -- Both restriction maps here are the underlying maps of presheaves.
-        change (i).pullbackSections Ωₓ V.unop
-            ((X.universalDerivation R).d (I.sheafι.app V.unop (I.sheaf.presheaf.map f s))) =
-          ((pullback i).obj Ωₓ).presheaf.map ((TopologicalSpace.Opens.map (i).base).map f.unop).op
-            ((i).pullbackSections Ωₓ U.unop ((X.universalDerivation R).d (I.sheafι.app U.unop s)))
-        symm
-        exact (i).pullbackSections_restrict Ωₓ U.unop f.unop _ |>.trans
-          (congrArg ((i).pullbackSections Ωₓ V.unop)
-            (((X.universalDerivation R).d_map f _).symm.trans
-              (congrArg (X.universalDerivation R).d (I.sheafι_app_map f.unop s).symm))) }
-
 /-- The conormal map of a closed subscheme sends the pullback of a local ideal section
-to its differential in the restricted ambient cotangent sheaf. -/
+to its differential in the restricted ambient cotangent sheaf. It is the conormal map
+`AlgebraicGeometry.Scheme.Hom.conormalMap` over `Spec R`, carried over to the differentials
+over `R`. -/
 def conormalMap : (pullback i).obj I.sheaf ⟶ (pullback i).obj Ωₓ :=
-  ((pullbackPushforwardAdjunction i).homEquiv _ _).symm (I.conormalMapAdjoint R)
+  (i).conormalMap (X ↘ Spec (.of R)) I.ker_subschemeι.ge ≫
+    (pullback i).map (X.relativeDifferentialsOverSpecIso R).hom
+
+/-- The conormal map over `Spec R`, for the differentials of the structure morphism, corresponds
+to the conormal map for the differentials over `R`. -/
+@[reassoc (attr := simp)]
+theorem conormalMap_comp_map_relativeDifferentialsOverSpecIso_hom :
+    (i).conormalMap (X ↘ Spec (.of R)) I.ker_subschemeι.ge ≫
+        (pullback i).map (X.relativeDifferentialsOverSpecIso R).hom =
+      I.conormalMap R := by
+  rw [conormalMap]
+
+/-- Over an open `V ≤ i⁻¹ U`, the conormal map takes the class of an ideal section over `U` to the
+restricted differential of its image in the structure sheaf. -/
+@[simp]
+theorem conormalMap_app_pullbackSectionsLE (U : X.Opens) (V : I.subscheme.Opens)
+    (hV : V ≤ i ⁻¹ᵁ U) (s : Γ(I.sheaf, U)) :
+    (I.conormalMap R).app V ((i).pullbackSectionsLE I.sheaf U V hV s) =
+      (i).pullbackSectionsLE Ωₓ U V hV ((X.universalDerivation R).d (I.sheafι.app U s)) := by
+  rw [conormalMap, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply,
+    Scheme.Hom.conormalMap_app_pullbackSectionsLE]
+  -- `d s` is typed as a section of `.val`, which is by definition a section of `.presheaf`.
+  exact ((i).pullbackSectionsLE_naturality _ U V hV _ _).trans
+    (congrArg ((i).pullbackSectionsLE Ωₓ U V hV) ((Scheme.Modules.Hom.app_apply _ U _).trans
+      (X.relativeDifferentialsOverSpecIso_hom_app_d R (U := op U) _)))
 
 /-- The conormal map takes the class of a local ideal section to the restricted differential
 of its image in the structure sheaf. -/
@@ -130,13 +124,9 @@ of its image in the structure sheaf. -/
 theorem conormalMap_app_pullbackSections (U : X.Opens) (s : Γ(I.sheaf, U)) :
     (I.conormalMap R).app (i ⁻¹ᵁ U) ((i).pullbackSections I.sheaf U s) =
       (i).pullbackSections Ωₓ U ((X.universalDerivation R).d (I.sheafι.app U s)) := by
-  have h := (pullbackPushforwardAdjunction i).homEquiv I.sheaf
-    ((pullback i).obj Ωₓ) |>.apply_symm_apply (I.conormalMapAdjoint R)
-  rw [Adjunction.homEquiv_unit] at h
-  rw [Scheme.Hom.pullbackSections_apply]
-  have h' := congrArg (fun f : I.sheaf ⟶ (pushforward i).obj ((pullback i).obj Ωₓ) ↦ f.app U) h
-  rw [Scheme.Modules.Hom.comp_app, Scheme.Modules.pushforward_map_app] at h'
-  exact ConcreteCategory.congr_hom h' s
+  rw [← Scheme.Hom.pullbackSectionsLE_self, conormalMap_app_pullbackSectionsLE]
+  -- `d s` is typed as a section of `.val`, which is by definition a section of `.presheaf`.
+  exact (i).pullbackSectionsLE_self Ωₓ U _
 
 section Affine
 
@@ -221,6 +211,7 @@ private theorem conormalMap_app_affineConormalEquiv (x : Ideal.Cotangent J) :
     pullbackRelativeDifferentialsSectionsEquiv_tmul_D, one_smul,
     idealSectionsEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
     coe_sheafSectionsEquiv_apply]
+  -- `d s` is typed as a section of `.val`, which is by definition a section of `.presheaf`.
   exact (Scheme.Hom.pullbackSectionsLE_self i Ωₓ U.val
     ((X.universalDerivation R).d (X := op U.val) (I.sheafι.app U.val s))).symm
 
@@ -265,26 +256,10 @@ closed subscheme. -/
 @[reassoc (attr := simp)]
 theorem conormalMap_comp_cotangentMap :
     I.conormalMap R ≫ cotangentMap R i = 0 := by
-  let adj := pullbackPushforwardAdjunction i
-  apply (adj.homEquiv _ _).injective
-  rw [Adjunction.homEquiv_naturality_right]
-  have hzero : adj.homEquiv I.sheaf (I.subscheme.relativeDifferentials R) 0 = 0 := by
-    rw [Adjunction.homEquiv_unit, Functor.map_zero, CategoryTheory.Limits.comp_zero]
-  rw [hzero]
-  have hAdj : adj.homEquiv I.sheaf ((pullback i).obj Ωₓ) (I.conormalMap R) =
-      I.conormalMapAdjoint R := Equiv.apply_symm_apply _ _
-  rw [hAdj]
-  apply Scheme.Modules.hom_ext
-  intro U
-  apply ConcreteCategory.hom_ext
-  intro s
-  -- A section of the pushforward over U is a section over the inverse image of U.
-  change (cotangentMap R i).app (i ⁻¹ᵁ U) ((i).pullbackSections Ωₓ U
-    ((X.universalDerivation R).d (I.sheafι.app U s))) = 0
-  let d : Γ(I.subscheme, i ⁻¹ᵁ U) →+ Γ(I.subscheme.relativeDifferentials R, i ⁻¹ᵁ U) :=
-    (I.subscheme.universalDerivation R).d
-  exact (cotangentMap_app_pullbackSections_d R i U (I.sheafι.app U s)).trans
-    ((congrArg d (I.subschemeι_app_sheafι_app U s)).trans d.map_zero)
+  let C := (i).commSq_specMap_algebraMap_self R
+  rw [cotangentMap_eq_relativeDifferentialsPullbackHom R i C, conormalMap, Category.assoc,
+    ← C.relativeDifferentialsPullbackHom_comp_relativeDifferentialsOverSpecIso_hom,
+    C.conormalMap_comp_relativeDifferentialsPullbackHom_assoc, Limits.zero_comp]
 
 /-- The conormal sequence of a closed subscheme over the base ring. -/
 abbrev conormalSequence : ShortComplex I.subscheme.Modules :=
@@ -311,12 +286,11 @@ private theorem surjective_conormalKernelLift_app (U : X.affineOpens) :
   have hy : g.app V ((kernel.ι g).app V y) = 0 := by
     have h := congrArg (fun f ↦ f.app V) (kernel.condition g)
     rw [Scheme.Modules.Hom.comp_app, Hom.zero_app] at h
-    simpa only [ConcreteCategory.comp_apply, AddCommGrpCat.hom_zero, AddMonoidHom.zero_apply] using
+    simpa only [ConcreteCategory.comp_apply, AddCommGrpCat.hom_zero, zero_apply] using
       ConcreteCategory.congr_hom h y
   obtain ⟨x, hx⟩ := (I.conormalMap_exact_on_affine R U _).mp hy
-  refine ⟨x, ?_⟩
-  apply (ModuleCat.mono_iff_injective ((sectionsFunctor V).map (kernel.ι g))).mp inferInstance
-  exact (I.conormalKernelLift_ι_app R V x).trans hx
+  exact ⟨x, (kernel.ι g).app_injective_of_mono V
+    ((I.conormalKernelLift_ι_app R V x).trans hx)⟩
 
 /-- The conormal sequence of a closed subscheme is exact at the restricted ambient
 differentials, without a smoothness assumption. -/

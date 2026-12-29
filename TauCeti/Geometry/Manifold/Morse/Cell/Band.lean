@@ -177,8 +177,7 @@ theorem IsMorse.isZero_singularHomology_sublevel_of_manifoldMorseIndex_le [HasCo
   have hzero := hf.isZero_singularHomology_sublevelPair_of_manifoldMorseIndex_le hab hband ha hb
     (fun p hp ↦ hd p hp.1 hp.2.2) R hn
   -- Relative homology modulo the empty sublevel is the homology of `{f ≤ b}`.
-  have hπ : IsIso ((sublevelPair f hab).singularHomologyπ R n) := inferInstance
-  exact hzero.of_iso (@asIso _ _ _ _ _ hπ)
+  exact hzero.of_iso ((sublevelPair f hab).singularHomologyIsoOfIsEmpty R n)
 
 /-- **Homology of a compact manifold vanishes above the largest index.** If every critical point
 of a Morse function on a compact boundaryless manifold `M` has index at most `d`, then the singular
@@ -222,7 +221,7 @@ theorem IsMorse.exists_regular_sublevel_isColimit_singularHomology (hf : IsMorse
   refine ⟨a, hmono.monotone, hreg, fun j ↦ hKa j ▸ K.isCompact j, fun R n ↦ ⟨?_⟩⟩
   -- The regular sublevels `{f ≤ a j}` and their inclusions into `M` form a cocone of embeddings,
   -- and every compact subset of `M` lies in one of them.
-  exact isColimitMapCoconeSingularHomology R n _ (fun _ ↦ IsEmbedding.subtypeVal) fun L hL ↦ by
+  exact isColimitMapCoconeSingularHomology R n _ (fun _ ↦ IsEmbedding.subtypeVal) fun L hL _ ↦ by
     obtain ⟨j, hj⟩ := K.exists_superset_of_isCompact hL
     exact ⟨j, fun x hx ↦ ⟨⟨x, by simpa [hKa j] using hj hx⟩, rfl⟩⟩
 

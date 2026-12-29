@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Tangent.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
 # Local Riemannian isometries
@@ -35,8 +34,6 @@ from Riccardo Brasca's `ForTauCeti` formalization.
   vector field to the original field.
 * `TauCeti.IsLocalRiemannianIsometry.inner_mpullback`: pulling back vector fields preserves their
   pointwise inner products.
-* `TauCeti.IsLocalRiemannianIsometry.exists_contMDiff_mpullback_apply_eq`: every tangent vector is
-  the value of the pullback of a smooth vector field.
 * `TauCeti.IsLocalRiemannianIsometry.isLocalDiffeomorph`: out of a boundaryless manifold, a local
   Riemannian isometry is a local diffeomorphism, by the inverse function theorem.
 * `TauCeti.IsLocalRiemannianIsometry.id` and `TauCeti.IsLocalRiemannianIsometry.comp`: the identity
@@ -132,6 +129,12 @@ theorem exists_linearIsometryEquiv_eq_mfderiv (hf : IsLocalRiemannianIsometry I 
   exists_linearIsometryEquiv_eq_mfderiv_of_isInvertible (hf.isInvertible_mfderiv x)
     (hf.inner_mfderiv x)
 
+/-- A local Riemannian isometry defined at `x` forces the model spaces to have equal finrank. -/
+theorem finrank_eq (hf : IsLocalRiemannianIsometry I J f) (x : M) :
+    Module.finrank ℝ E = Module.finrank ℝ F := by
+  obtain ⟨e, _⟩ := hf.exists_linearIsometryEquiv_eq_mfderiv x
+  exact e.toLinearEquiv.finrank_eq
+
 /-- The differential of a local Riemannian isometry sends the pullback of a vector field at `x` to
 the value of the field at `f x`. -/
 @[simp]
@@ -175,21 +178,6 @@ theorem contMDiff_mpullback (hf : IsLocalRiemannianIsometry I J f)
 
 end Regularity
 
-section Extension
-
-variable [FiniteDimensional ℝ F] [IsManifold J ∞ N] [T2Space N]
-
-/-- Every tangent vector `u` at `x` is the value at `x` of the pullback of a smooth vector field
-on `N`, namely of any smooth field taking the value `df_x u` at `f x`. -/
-theorem exists_contMDiff_mpullback_apply_eq (hf : IsLocalRiemannianIsometry I J f) {x : M}
-    (u : TangentSpace I x) :
-    ∃ X : Π y : N, TangentSpace J y,
-      CMDiff ∞ (T% X) ∧ mpullback I J f X x = u ∧ X (f x) = mfderiv I J f x u := by
-  obtain ⟨X, hX, hXu⟩ := FiberBundle.exists_contMDiff_section_eq J F ∞ (mfderiv I J f x u)
-  exact ⟨X, hX, (hf.mpullback_apply_eq_iff X u).2 hXu, hXu⟩
-
-end Extension
-
 section LocalDiffeomorph
 
 variable [CompleteSpace E] [BoundarylessManifold I M]
@@ -218,10 +206,15 @@ protected theorem id : IsLocalRiemannianIsometry I I (id : M → M) where
   inner_mfderiv x v w := by
     simp only [mfderiv_id, ContinuousLinearMap.id_apply]
 
-variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+end IsLocalRiemannianIsometry
+
+variable {f : M → N}
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
   {H'' : Type*} [TopologicalSpace H''] {K : ModelWithCorners ℝ G H''}
   {P : Type*} [TopologicalSpace P] [ChartedSpace H'' P]
   [RiemannianBundle (fun z : P ↦ TangentSpace K z)]
+
+namespace IsLocalRiemannianIsometry
 
 /-- The composite of two local Riemannian isometries is a local Riemannian isometry. -/
 protected theorem comp {g : N → P} (hg : IsLocalRiemannianIsometry J K g)
@@ -254,6 +247,24 @@ theorem of_comp_left {g : N → P} (hgf : IsLocalRiemannianIsometry I K (g ∘ f
     exact h
 
 end IsLocalRiemannianIsometry
+
+namespace RiemannianIsometry
+
+variable (e : M ≃ₘ^∞⟮I, J⟯ N) {g : N → P} (hg : IsLocalRiemannianIsometry J K g)
+  (h : IsLocalRiemannianIsometry I K (g ∘ e))
+
+/-- A diffeomorphism is an isometry if postcomposition by a local Riemannian isometry
+makes it a local Riemannian isometry. -/
+def ofCompLeft : RiemannianIsometry I J M N :=
+  ⟨e, (h.of_comp_left hg e.contMDiff).inner_mfderiv⟩
+
+@[simp]
+theorem toDiffeomorph_ofCompLeft : (ofCompLeft e hg h).toDiffeomorph = e := (rfl)
+
+@[simp]
+theorem coe_ofCompLeft : ⇑(ofCompLeft e hg h) = e := (rfl)
+
+end RiemannianIsometry
 
 /-- A smooth Riemannian isometry is a local Riemannian isometry. -/
 @[simp]

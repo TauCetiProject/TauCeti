@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
 public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
 public import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
-import Mathlib.Algebra.BigOperators.Field
+import TauCeti.Analysis.InnerProductSpace.CompleteSquare
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.CosSinCombination
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 
 /-!
@@ -32,9 +34,14 @@ Euclidean norm `(n + 1) / 2`.
   `TauCeti.smul_tridiagonalToeplitz`, `TauCeti.tridiagonalToeplitz_one_zero`: sums, differences,
   scalar multiples and the identity stay tridiagonal Toeplitz, so `1 - c • T` is again of this
   form.
+* `TauCeti.tridiagonalToeplitz_map`: a map sending `0` to `0`, applied entrywise, gives the
+  tridiagonal Toeplitz matrix of the images of the coefficients.
 * `TauCeti.tridiagonalToeplitz_mulVec_of_zero_boundary`: the matrix acts on the interior values
   of a sequence with zero boundary values by the three-point stencil
   `a w_i + b w_{i-1} + b w_{i+1}`.
+* `TauCeti.norm_sq_tridiagonalToeplitz_neg_two_one_le`: `‖T x‖² ≤ -4 Re ⟪T x, x⟫` for
+  `T = tridiag(1, -2, 1)`.
+* `TauCeti.sum_tridiagonalToeplitz_apply`: the row sums.
 * `TauCeti.tridiagonalToeplitz_mulVec_sineVector`: the sine vectors are nonzero eigenvectors of
   every `tridiagonalToeplitz n a b`, with eigenvalue `a + 2 b cos (π (j + 1) / (n + 1))`; for the
   discrete Dirichlet Laplacian `tridiag(-1, 2, -1)` the eigenvalue is
@@ -108,24 +115,21 @@ theorem tridiagonalToeplitz_apply_eq_zero {n : ℕ} (a b : R) {i j : Fin n}
 theorem tridiagonalToeplitz_add (n : ℕ) (a b a' b' : R) :
     tridiagonalToeplitz n a b + tridiagonalToeplitz n a' b' =
       tridiagonalToeplitz n (a + a') (b + b') := by
-  ext i j
-  simp only [Matrix.add_apply, tridiagonalToeplitz_apply]
-  split_ifs <;> simp
+  simp only [tridiagonalToeplitz_def, jacobiMatrix_add]
+  rfl
 
 /-- Tridiagonal Toeplitz matrices subtract entrywise in their coefficients. -/
 theorem tridiagonalToeplitz_sub (n : ℕ) (a b a' b' : R) :
     tridiagonalToeplitz n a b - tridiagonalToeplitz n a' b' =
       tridiagonalToeplitz n (a - a') (b - b') := by
-  ext i j
-  simp only [Matrix.sub_apply, tridiagonalToeplitz_apply]
-  split_ifs <;> simp
+  simp only [tridiagonalToeplitz_def, jacobiMatrix_sub]
+  rfl
 
 /-- A scalar multiple of a tridiagonal Toeplitz matrix is tridiagonal Toeplitz. -/
 theorem smul_tridiagonalToeplitz (n : ℕ) (c a b : R) :
     c • tridiagonalToeplitz n a b = tridiagonalToeplitz n (c * a) (c * b) := by
-  ext i j
-  simp only [Matrix.smul_apply, tridiagonalToeplitz_apply, smul_eq_mul]
-  split_ifs <;> simp
+  simp only [tridiagonalToeplitz_def, smul_jacobiMatrix]
+  rfl
 
 /-- The tridiagonal Toeplitz matrix with coefficients `1` and `0` is the identity. -/
 @[simp]
@@ -140,6 +144,15 @@ theorem tridiagonalToeplitz_zero_zero (n : ℕ) : tridiagonalToeplitz n (0 : R) 
   ext i j
   rw [tridiagonalToeplitz_apply, Matrix.zero_apply]
   split_ifs <;> rfl
+
+/-- A map sending `0` to `0`, applied entrywise, sends a tridiagonal Toeplitz matrix to the
+tridiagonal Toeplitz matrix of the images of its coefficients. -/
+@[simp]
+theorem tridiagonalToeplitz_map {S : Type*} [CommRing S] (n : ℕ) (a b : R) {f : R → S}
+    (hf : f 0 = 0) : (tridiagonalToeplitz n a b).map f = tridiagonalToeplitz n (f a) (f b) := by
+  ext i j
+  rw [Matrix.map_apply, tridiagonalToeplitz_apply, tridiagonalToeplitz_apply]
+  split_ifs <;> simp [hf]
 
 /-- A tridiagonal Toeplitz matrix is symmetric. -/
 theorem isSymm_tridiagonalToeplitz (n : ℕ) (a b : R) : (tridiagonalToeplitz n a b).IsSymm :=
@@ -168,7 +181,42 @@ theorem tridiagonalToeplitz_mulVec_of_zero_boundary {n : ℕ} (a b : R) {w : ℕ
   · rw [jacobiMatrix_mulVec_apply_succ (w := fun k ↦ w (k + 1)) _ _ _ hₙ hm]
     ring
 
+/-- The row sums of a tridiagonal Toeplitz matrix: the diagonal entry `a`, and one entry `b` for
+each of the neighbours `i - 1` and `i + 1` that lies in the index range. -/
+theorem sum_tridiagonalToeplitz_apply (n : ℕ) (a b : R) (i : Fin n) :
+    ∑ j, tridiagonalToeplitz n a b i j =
+      a + (if 0 < i.val then b else 0) + if i.val + 1 < n then b else 0 := by
+  -- Apply the stencil to the indicator of `1, …, n`.
+  have h := tridiagonalToeplitz_mulVec_of_zero_boundary a b
+    (w := fun k ↦ if 0 < k ∧ k ≤ n then 1 else 0) (by simp) (by simp) i
+  simpa [mulVec, dotProduct, Nat.succ_le_iff, i.isLt.le] using h
+
 end Ring
+
+open scoped InnerProductSpace Matrix.Norms.L2Operator in
+/-- The second-difference matrix `T = tridiag(1, -2, 1)` satisfies `‖T x‖² ≤ -4 Re ⟪T x, x⟫`.
+Since `T` is Hermitian, this says that its eigenvalues lie in `[-4, 0]`. -/
+theorem norm_sq_tridiagonalToeplitz_neg_two_one_le {𝕜 : Type*} [RCLike 𝕜] (m : ℕ)
+    (x : EuclideanSpace 𝕜 (Fin m)) :
+    ‖toEuclideanCLM (𝕜 := 𝕜) (tridiagonalToeplitz m (-2) 1) x‖ ^ 2 ≤
+      -4 * RCLike.re ⟪toEuclideanCLM (𝕜 := 𝕜) (tridiagonalToeplitz m (-2) 1) x, x⟫_𝕜 := by
+  set J : Matrix (Fin m) (Fin m) 𝕜 := (SimpleGraph.pathGraph m).adjMatrix 𝕜 with hJ
+  have hJx : ‖toEuclideanCLM (𝕜 := 𝕜) J x‖ ≤ 2 * ‖x‖ := by
+    refine (ContinuousLinearMap.le_opNorm _ _).trans ?_
+    rw [l2_opNorm_toEuclideanCLM]
+    gcongr
+    exact SimpleGraph.l2_opNorm_adjMatrix_pathGraph_le_two 𝕜 m
+  have hT : toEuclideanCLM (𝕜 := 𝕜) (tridiagonalToeplitz m (-2) 1) x =
+      toEuclideanCLM (𝕜 := 𝕜) J x - (2 : 𝕜) • x := by
+    rw [tridiagonalToeplitz_eq_smul_one_add_smul_adjMatrix, ← hJ]
+    simp only [map_add, map_smul, map_one, one_smul, _root_.add_apply, _root_.smul_apply,
+      one_apply_eq_self]
+    module
+  have h := (norm_add_smul_le_norm_sub_smul_iff (𝕜 := 𝕜) 1 0 ((2 : 𝕜) • x)
+    (toEuclideanCLM (𝕜 := 𝕜) (tridiagonalToeplitz m (-2) 1) x)).mp (by
+      simpa [hT, add_sub_cancel, norm_smul] using hJx)
+  norm_num [two_smul 𝕜 x, inner_add_right] at h
+  linarith
 
 /-- The discrete sine vector of frequency `j + 1` on `n` interior points:
 `ℓ ↦ sin (π (j + 1) (ℓ + 1) / (n + 1))`. -/
@@ -259,23 +307,16 @@ theorem sineVector_dotProduct_self (n : ℕ) (j : Fin n) :
   have hN : sin ((n + 1) * θ) = 0 := by
     rw [mul_comm, hθ, div_mul_cancel₀ _ (by positivity), mul_comm]
     simpa using sin_nat_mul_pi (j + 1)
-  -- The sum of `cos (2 θ (i + 1))` over `i < n` is `-1`.
-  have hsum : ∑ i ∈ range n, cos (2 * θ * i + 2 * θ) = -1 := by
-    have h := sin_mul_sum_cos n (2 * θ) (2 * θ)
-    rw [show 2 * θ / 2 = θ by ring, show (n : ℝ) * (2 * θ) / 2 = (n + 1) * θ - θ by ring,
-      show ((n : ℝ) - 1) * (2 * θ) / 2 + 2 * θ = (n + 1) * θ by ring, sin_sub, hN] at h
-    have hc : cos ((n + 1) * θ) ^ 2 = 1 := by rw [cos_sq', hN]; ring
-    apply mul_left_cancel₀ hs
-    linear_combination h - sin θ * hc
-  have hterm (l : Fin n) : sineVector n j l * sineVector n j l =
-      1 / 2 - cos (2 * θ * (l : ℕ) + 2 * θ) / 2 := by
-    rw [← sq, sineVector_apply, sin_sq_eq_half_sub, hθ]
-    congr 3
+  have h := sum_range_sq_mul_cos_add_mul_sin hs 0 1 (n := n + 1) (by exact_mod_cast hN)
+  -- The summand at `0` vanishes, and the remaining ones are the squared entries.
+  rw [sum_range_succ', ← Fin.sum_univ_eq_sum_range
+    (fun i ↦ (0 * cos ((i + 1 : ℕ) * θ) + 1 * sin ((i + 1 : ℕ) * θ)) ^ 2)] at h
+  have hterm (l : Fin n) : sineVector n j l = sin (((l : ℕ) + 1 : ℕ) * θ) := by
+    rw [sineVector_apply, hθ]
+    congr 1
+    push_cast
     ring
-  simp only [dotProduct, hterm]
-  rw [Fin.sum_univ_eq_sum_range (fun i ↦ 1 / 2 - cos (2 * θ * i + 2 * θ) / 2)]
-  simp [sum_sub_distrib, ← Finset.sum_div, hsum]
-  ring
+  simpa [dotProduct, hterm, ← sq] using h
 
 /-- The sine vectors are pairwise orthogonal, with squared Euclidean norm `(n + 1) / 2`. -/
 theorem sineVector_dotProduct (n : ℕ) (j k : Fin n) :

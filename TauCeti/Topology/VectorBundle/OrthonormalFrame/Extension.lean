@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Topology.FiberBundle.Principal.Extension
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Lift.Basic
+public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Lift.Fiber
 
 /-!
 # Extending a lift of the orthonormal frame bundle along a structure group homomorphism
@@ -43,8 +44,9 @@ extending along `τ ∘ σ` (`TauCeti.OrthonormalFrameLift.extendCompEquiv`).
 
 ## Main results
 
-* `TauCeti.OrthonormalFrameLift.toFrame_extend_inl` and
-  `TauCeti.OrthonormalFrameLift.frameAt_extend_inl`: the frame of `[p, 1]` is the frame of `p`.
+* `TauCeti.OrthonormalFrameLift.toFrame_extend_inl`,
+  `TauCeti.OrthonormalFrameLift.frameAt_extend_inl` and
+  `TauCeti.OrthonormalFrameLift.frameFiber_extend_inl`: the frame of `[p, 1]` is the frame of `p`.
 * `TauCeti.OrthonormalFrameLift.toFrame_extend_mk`: the frame of `[p, h]` is the frame of `p`
   composed with `ρ' h`.
 
@@ -156,8 +158,8 @@ noncomputable def extend : OrthonormalFrameLift F E n H ρ' where
   proj_toFrame := s.proj_extendToFrame σ hσ hρ'n
   toFrame_smul x z h v := by
     obtain ⟨p, h₀, rfl⟩ := Extend.exists_mk z
-    rw [Extend.smul_mk, extendToFrame_mk s σ hσ hσρ, extendToFrame_mk s σ hσ hσρ, map_mul,
-      mul_apply_eq_comp]
+    rw [Extend.op_smul_mk, extendToFrame_mk s σ hσ hσρ, extendToFrame_mk s σ hσ hσρ,
+      map_mul, mul_apply_eq_comp]
 
 /-- The principal bundle of the extension is the extension of structure group of the principal
 bundle of the lift. -/
@@ -189,6 +191,14 @@ theorem frameAt_extend_inl {x : X} (p : s.P x) :
   have h := ((s.extend σ hσ hσρ hρ'n hρ'c).toFrame_mk (Extend.inl σ hσ p)).symm.trans
     ((s.toFrame_extend_inl σ hσ hσρ hρ'n hρ'c x p).trans (s.toFrame_mk p))
   exact OrthonormalFrameBundle.mk_eq_mk_iff.1 h
+
+/-- **The frame of `[p, 1]`** in the extension of a lift is the frame of `p`, as points of the
+orthonormal frame principal bundle. -/
+@[simp]
+theorem frameFiber_extend_inl {x : X} (p : s.P x) :
+    (s.extend σ hσ hσρ hρ'n hρ'c).frameFiber x (Extend.inl σ hσ p) = s.frameFiber x p :=
+  OrthonormalFrameBundle.Fiber.ext ((frame_frameFiber _ _).trans
+    ((s.frameAt_extend_inl σ hσ hσρ hρ'n hρ'c p).trans (frame_frameFiber s p).symm))
 
 end Construction
 

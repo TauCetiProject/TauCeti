@@ -8,7 +8,8 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.StronglyRegular
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 
-import Mathlib.Tactic.Ring
+import Mathlib.Tactic.LinearCombination
+import TauCeti.Combinatorics.SimpleGraph.Degree
 
 /-!
 # The strongly regular equation
@@ -43,12 +44,20 @@ parameter bounds specify separately when a nonadjacent pair, an edge, or just a 
   `n - (2 * k - ℓ)` does not truncate when the graph has a vertex. The inner subtraction does
   not truncate exactly when `ℓ ≤ 2 * k`, which is guaranteed if the graph has an edge.
 * `SimpleGraph.IsSRGWith.succ_le_card`: `k + 1 ≤ n` when the graph has a vertex.
+* `SimpleGraph.IsSRGWith.eq_top_iff`, `SimpleGraph.IsSRGWith.eq_top_iff_eq_top`: a strongly
+  regular graph with a vertex is complete exactly when `k + 1 = n`, so of two strongly regular
+  graphs with the same number of vertices and the same degree, one is complete exactly when the
+  other is.
 * `SimpleGraph.IsSRGWith.ne_bot`: a strongly regular graph with `0 < μ` that is not complete has
+  an edge.
+* `SimpleGraph.IsSRGWith.ne_bot_of_pos`: a strongly regular graph with a vertex and `0 < k` has
   an edge.
 * `SimpleGraph.IsSRGWith.connected_iff`: a strongly regular graph that is not complete is
   connected exactly when `0 < μ`.
 * `SimpleGraph.IsSRGWith.param_eq_cast`: the parameter relation `k (k - ℓ - 1) = (n - k - 1) μ`
   with subtraction in a commutative ring.
+* `SimpleGraph.IsSRGWith.card_eq_sq_add_one`: a strongly regular graph with parameters
+  `(n, k, 0, 1)` and at least one vertex has `n = k² + 1`.
 * `SimpleGraph.IsSRGWith.cliqueFree_three`: a strongly regular graph with `ℓ = 0` has no
   triangle.
 * `SimpleGraph.IsSRGWith.commonNeighbors_subsingleton`,
@@ -197,10 +206,27 @@ theorem IsSRGWith.ne_bot (h : G.IsSRGWith n k ℓ μ) (hμ : 0 < μ) (htop : G �
     exact hμ
   exact ne_bot_iff_exists_adj.2 ⟨v, u, ((G.mem_commonNeighbors).1 hu).1⟩
 
+/-- A strongly regular graph with a vertex and `0 < k` has an edge. -/
+theorem IsSRGWith.ne_bot_of_pos (h : G.IsSRGWith n k ℓ μ) (v : V) (hk : 0 < k) : G ≠ ⊥ := by
+  obtain ⟨w, hvw⟩ := (G.degree_pos_iff_exists_adj v).1 (h.regular v ▸ hk)
+  exact ne_bot_iff_exists_adj.2 ⟨v, w, hvw⟩
+
 /-- A strongly regular graph with a vertex has at least `k + 1` vertices. -/
 theorem IsSRGWith.succ_le_card (h : G.IsSRGWith n k ℓ μ) (v : V) : k + 1 ≤ n := by
   rw [← h.card, ← h.regular v]
   exact G.degree_lt_card_verts v
+
+/-- A strongly regular graph is complete exactly when its degree is one less than its number of
+vertices, or it has no vertex. -/
+theorem IsSRGWith.eq_top_iff (h : G.IsSRGWith n k ℓ μ) : G = ⊤ ↔ (0 < n → k + 1 = n) := by
+  simpa only [h.card] using h.regular.eq_top_iff
+
+/-- Of two strongly regular graphs with the same number of vertices and the same degree, one is
+complete exactly when the other is. The numbers of common neighbours may differ. -/
+theorem IsSRGWith.eq_top_iff_eq_top {W : Type*} [Fintype W] {H : SimpleGraph W}
+    [DecidableRel H.Adj] {ℓ' μ' : ℕ} (hG : G.IsSRGWith n k ℓ μ) (hH : H.IsSRGWith n k ℓ' μ') :
+    G = ⊤ ↔ H = ⊤ :=
+  hG.eq_top_iff.trans hH.eq_top_iff.symm
 
 /-- **The parameter relation in a commutative ring.** For a strongly regular graph with at least
 one vertex, `k (k - ℓ - 1) = (n - k - 1) μ` with subtraction in any commutative ring, in
@@ -216,11 +242,18 @@ theorem IsSRGWith.param_eq_cast {R : Type*} [CommRing R] (h : G.IsSRGWith n k �
   have hL : (k : R) * ((k : R) - ℓ - 1) = ((k * (k - ℓ - 1) : ℕ) : R) := by
     rcases Nat.eq_zero_or_pos k with rfl | hk
     · simp
-    obtain ⟨w, hvw⟩ := (G.degree_pos_iff_exists_adj v).1 (h.regular v ▸ hk)
-    have hℓk : ℓ + 1 ≤ k := h.lt_of_ne_bot (ne_bot_iff_exists_adj.2 ⟨v, w, hvw⟩)
+    have hℓk : ℓ + 1 ≤ k := h.lt_of_ne_bot (h.ne_bot_of_pos v hk)
     push_cast [Nat.sub_sub, Nat.cast_sub hℓk]
     ring
   rw [hL, hR, h.param_eq G hn]
+
+/-- A strongly regular graph with parameters `(n, k, 0, 1)` and at least one vertex has
+`n = k² + 1` vertices: the parameter relation reads `k (k - 1) = n - k - 1`. -/
+theorem IsSRGWith.card_eq_sq_add_one (h : G.IsSRGWith n k 0 1) (hn : 0 < n) :
+    n = k ^ 2 + 1 := by
+  have hparam := h.param_eq_cast (R := ℤ) hn
+  push_cast at hparam
+  exact_mod_cast (by linear_combination -hparam : (n : ℤ) = k ^ 2 + 1)
 
 /-- **Connectedness of a strongly regular graph.** A strongly regular graph that is not complete
 is connected exactly when `0 < μ`, that is, when two distinct nonadjacent vertices always have a

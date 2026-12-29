@@ -293,10 +293,8 @@ end TauCeti.SmoothTwoForm.IsNondegenerate
 
 /-! ### The output end recentred at the parameter
 
-The readings of solutions through a moved end chart
-(`contMDiffOn_and_floer_and_setIntegral_le_realChart_add_mul_positiveEndChart`) are stated for the
-manifold structure `IsManifold I ⊤ M`, so the results along the recentred output end are stated
-for it as well. -/
+The results of this section read solutions through a moved end chart
+(`contMDiffOn_and_floer_and_setIntegral_le_realChart_add_mul_positiveEndChart`). -/
 
 namespace TauCeti.SmoothTwoForm.IsNondegenerate
 
@@ -304,11 +302,11 @@ open Floer
 
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
+  [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {e : M → F}
   {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ⊤ M] [CompactSpace M] in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] in
 /-- **The recentred output end of the left capping family as an end read through an affine map.**
 For the member `K_{L,c}`, `L ≥ 2`, `0 ≤ c ≤ 1`, of the left capping family, read through the
 translation `w ↦ c + 1 w` in the positive end chart of the output end: beyond the height `max T₀ 2`

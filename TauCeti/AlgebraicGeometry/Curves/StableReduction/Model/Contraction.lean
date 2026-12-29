@@ -7,9 +7,11 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.StableReduction.Fibers
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.Castelnuovo
-public import TauCeti.AlgebraicGeometry.Morphisms.Contraction
+public import TauCeti.AlgebraicGeometry.Morphisms.Contraction.Basic
+public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Image
 public import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.IsoLocus
+public import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.Basic
 
 import TauCeti.AlgebraicGeometry.Fibers.Composition
 import TauCeti.AlgebraicGeometry.Morphisms.Proper
@@ -27,8 +29,8 @@ of the target needs to be checked only at the centre.
 
 Combined with Castelnuovo's contraction
 (`IsExceptionalCurveOfFirstKind.exists_contraction_of_isAmple`),
-this contracts an exceptional curve of the first kind in the special fibre of an integral, regular,
-proper model carrying an ample line bundle, to a regular proper model
+this contracts an exceptional curve of the first kind in the special fibre of a regular proper
+model carrying an ample line bundle, to a regular proper model
 (`TauCeti.Model.exists_hom_isContraction_of_isExceptionalCurveOfFirstKind`).
 
 ## References
@@ -93,7 +95,7 @@ finite type target, with its original generic-fibre identification. -/
   have : Flat (f ≫ g) := w.symm ▸ M.flat
   have : QuasiCompact (f ≫ g) := w.symm ▸ M.quasiCompact
   have : QuasiSeparated (f ≫ g) := w.symm ▸ M.quasiSeparated
-  have : Flat g := f.flat_of_isSchemeTheoreticallyDominant_of_flat_comp g
+  have : Flat g := f.flat_of_isSchemeTheoreticallyDominant_of_flat_comp (fun _ ↦ inferInstance) g
   have : QuasiCompact g := QuasiCompact.of_comp_surjective f g
   have : QuasiSeparated g := QuasiSeparated.of_comp_surjective f g
   exact ofIsPullback g (M.isPullback_genericι_comp_of_centre_subset_specialFiber f g w hc)
@@ -144,23 +146,29 @@ theorem isRegular_total_ofContraction [IsRegular M.total]
   exact f.isRegular_of_isRegularLocalRing_of_mem_centre h
 
 omit f g [IsContraction f] [LocallyOfFiniteType g] in
-/-- **Castelnuovo's contraction of models.** Let `M` be an integral, regular, proper model over a
-discrete valuation ring whose total space carries an ample line bundle, and let `E` be an
-exceptional curve of the first kind lying in the special fibre. Then there is a morphism of models
+/-- **Castelnuovo's contraction of models.** Let `M` be a regular proper model over a discrete
+valuation ring whose total space carries an ample line bundle, and let `E` be an exceptional curve
+of the first kind lying in the special fibre. Then there is a morphism of models
 `φ : M ⟶ M'` to a regular proper model `M'` which is a contraction, with centre a single closed
 point `q` whose scheme-theoretic fibre is `E`; in particular `φ` is an isomorphism away from
 `E`. -/
 theorem exists_hom_isContraction_of_isExceptionalCurveOfFirstKind [M.IsProper]
-    [IsIntegral M.total] [IsRegular M.total] {E : M.total.IdealSheafData}
-    (hE : E.IsExceptionalCurveOfFirstKind)
+    [IsRegular M.total] {E : M.total.IdealSheafData} (hE : E.IsExceptionalCurveOfFirstKind)
     (hEs : (E.support : Set M.total) ⊆ M.toBase ⁻¹' {IsLocalRing.closedPoint R})
     {a : LineBundleClass M.total} (ha : a.IsAmple) :
     ∃ (M' : Model R K C toK) (φ : M ⟶ M') (q : M'.total),
       M'.IsProper ∧ IsRegular M'.total ∧ IsContraction φ.hom ∧
       IsClosed ({q} : Set M'.total) ∧ φ.hom.centre = {q} ∧
       (M'.total.fromSpecResidueField q).ker.comap φ.hom = E := by
-  obtain ⟨Y, c, g, q, hcon, _, w, hq, hc, hfib, hreg, -⟩ :=
+  obtain ⟨Y, c, g, q, hcon, hproj, w, hq, hc, hfib, hreg, -⟩ :=
     hE.exists_contraction_of_isAmple M.toBase ha
+  let : Y.Over (Spec (.of R)) := ⟨g⟩
+  have : Y.IsProjectiveOver R := hproj
+  -- The local over-structure uses the morphism supplied by the contraction theorem.
+  have hg : Y ↘ Spec (.of R) = g := rfl
+  have : AlgebraicGeometry.IsProper g := by
+    rw [← hg]
+    infer_instance
   -- The curve lies over the closed point of `R`, and it is the fibre over `q`.
   have := hE.isIntegral_subscheme
   obtain ⟨x, hx⟩ : (E.support : Set M.total).Nonempty := by

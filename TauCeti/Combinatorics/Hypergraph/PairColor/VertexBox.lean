@@ -29,11 +29,11 @@ a partition, which are either equal or disjoint.
 * A regular pair is vertex-box regular with the same parameter.
 * For disjoint sets and `0 ≤ ε`, vertex-box regularity at `δ ≤ ε ^ 2` gives pair regularity at
   `ε`, since a box of two sides of relative sizes at least `ε` has relative size at least `ε ^ 2`.
-* For a set paired with itself, the converse needs large sets: once `ε * #s ≤ 1`, the box
-  `{u} ×ˢ {u}` passes the thresholds of pair regularity at `ε`, where every color has density
-  zero, but it carries no distinct pair, so the vertex-box condition at a positive parameter
-  never tests it. If `2 ≤ ε * #s`, vertex-box regularity at `δ` with
-  `2 * δ ≤ ε ^ 2` gives pair regularity at `ε`.
+* For a set paired with itself, the converse needs large sets: if `2 ≤ #s` and `ε * #s ≤ 1`, the box
+  `{u} ×ˢ {u}` passes the thresholds of pair regularity at `ε`, where every color has density zero,
+  but it carries no distinct pair, so the vertex-box condition at a positive parameter never tests
+  it. If `2 ≤ ε * #s`, vertex-box regularity at `δ` with `2 * δ ≤ ε ^ 2` gives pair regularity at
+  `ε`.
 
 For lower skeletons this says that pair-color regularity implies vertex-box regularity of every
 pair of cells, and conversely when all cells are large.
@@ -121,8 +121,9 @@ theorem IsVertexBoxRegularPair.nonneg [Nonempty κ] (h : S.IsVertexBoxRegularPai
   simpa using mul_nonpos_of_nonpos_of_nonneg hε.le (Nat.cast_nonneg _)
 
 /-- **Pair regularity implies vertex-box regularity.** A regular pair of sets that are equal or
-disjoint, such as two cells of a partition, is vertex-box regular with the same parameter: a box
-carrying an `ε`-fraction of the distinct pairs has sides of relative sizes at least `ε`. -/
+disjoint, such as two cells of a partition, is vertex-box regular with the same parameter: if
+`s ×ˢ t` contains a distinct pair, a box carrying an `ε`-fraction of the distinct pairs has sides of
+relative sizes at least `ε`; otherwise all densities vanish. -/
 theorem IsRegularPair.isVertexBoxRegularPair (h : S.IsRegularPair ε s t)
     (hst : s = t ∨ Disjoint s t) : S.IsVertexBoxRegularPair ε s t := by
   intro c s' hs' t' ht' hN
@@ -154,8 +155,8 @@ theorem IsRegularPair.isVertexBoxRegularPair (h : S.IsRegularPair ε s t)
   exact key (hst.imp Eq.symm fun h ↦ h.symm) ht' hs' h₀ hN
 
 /-- **Vertex-box regularity implies pair regularity for disjoint sets.** If `(s, t)` is a
-`δ`-vertex-box-regular pair of disjoint sets and `δ ≤ ε ^ 2`, then it is `ε`-regular: sides of
-relative sizes at least `ε` span a box of relative size at least `ε ^ 2`. -/
+`δ`-vertex-box-regular pair of disjoint sets, `0 ≤ ε` and `δ ≤ ε ^ 2`, then it is `ε`-regular: sides
+of relative sizes at least `ε` span a box of relative size at least `ε ^ 2`. -/
 theorem IsVertexBoxRegularPair.isRegularPair_of_disjoint (h : S.IsVertexBoxRegularPair δ s t)
     (hst : Disjoint s t) (hε : 0 ≤ ε) (hδ : δ ≤ ε ^ 2) : S.IsRegularPair ε s t := by
   obtain hε₁ | hε₁ := le_or_gt 1 ε
@@ -168,9 +169,9 @@ theorem IsVertexBoxRegularPair.isRegularPair_of_disjoint (h : S.IsVertexBoxRegul
   nlinarith [mul_le_mul hs ht (by positivity) (Nat.cast_nonneg _)]
 
 /-- **Vertex-box regularity implies pair regularity for a large set paired with itself.** If
-`(s, s)` is `δ`-vertex-box-regular, `2 * δ ≤ ε ^ 2` and `2 ≤ ε * #s`, then `(s, s)` is
-`ε`-regular. Some size condition is needed: once `ε * #s ≤ 1`, the box `{u} ×ˢ {u}` passes
-the thresholds of pair regularity but carries no distinct pair. -/
+`(s, s)` is `δ`-vertex-box-regular, `2 * δ ≤ ε ^ 2` and `2 ≤ ε * #s`, then `(s, s)` is `ε`-regular.
+Some size condition is needed: if `2 ≤ #s` and `ε * #s ≤ 1`, the box `{u} ×ˢ {u}` passes the
+thresholds of pair regularity but carries no distinct pair. -/
 theorem IsVertexBoxRegularPair.isRegularPair_self (h : S.IsVertexBoxRegularPair δ s s)
     (hδ : 2 * δ ≤ ε ^ 2) (hs : 2 ≤ ε * #s) : S.IsRegularPair ε s s := by
   obtain hε₁ | hε₁ := le_or_gt 1 ε
@@ -181,7 +182,7 @@ theorem IsVertexBoxRegularPair.isRegularPair_self (h : S.IsVertexBoxRegularPair 
   -- Each `u ∈ s'` is paired with at least `#t' - 1 ≥ #t' / 2` elements of `t'`.
   have hlow : #s' * (#t' - 1) ≤ #{p ∈ s' ×ˢ t' | p.1 ≠ p.2} := by
     rw [card_filter_ne_product, ← smul_eq_mul, ← sum_const]
-    exact sum_le_sum fun u _ ↦ pred_card_le_card_erase
+    exact sum_le_sum fun u _ ↦ card_sub_one_le_card_erase
   have hlow' : (#s' : ℝ) * (#t' - 1) ≤ #{p ∈ s' ×ˢ t' | p.1 ≠ p.2} := by
     have ht'₁ : 1 ≤ #t' := by exact_mod_cast (show (1 : ℝ) ≤ #t' by linarith)
     have := (Nat.cast_le (α := ℝ)).2 hlow

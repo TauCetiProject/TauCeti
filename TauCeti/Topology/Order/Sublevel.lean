@@ -14,6 +14,7 @@ public import Mathlib.Topology.Homotopy.Basic
 public import Mathlib.Topology.Homotopy.Equiv
 public import Mathlib.Topology.Sets.Opens
 public import TauCeti.Topology.Category.TopPair
+import TauCeti.Analysis.SpecialFunctions.BarTent
 import Mathlib.Tactic.Linarith
 import TauCeti.Dynamics.Flow.Basic
 import Mathlib.Tactic.Positivity
@@ -427,6 +428,13 @@ of `X`. -/
 abbrev sublevelPair {X : Type*} [TopologicalSpace X] {β : Type*} [Preorder β] (f : X → β)
     {a b : β} (hab : a ≤ b) : TopPair :=
   TopPair.ofInclusion (X := TopCat.of X) (sublevel_mono f hab)
+
+/-- Read in `X`, the subspace of the sublevel pair `({f ≤ b}, {f ≤ a})` is `{f ≤ a}`. -/
+theorem image_val_range_sublevelPair_map {X : Type*} [TopologicalSpace X] {β : Type*} [Preorder β]
+    (f : X → β) {a b : β} (hab : a ≤ b) :
+    ((↑) : {x | f x ≤ b} → X) '' range (sublevelPair f hab).map = {x | f x ≤ a} := by
+  rw [TopPair.range_ofInclusion_map]
+  exact (Subtype.image_preimage_coe _ _).trans (inter_eq_right.2 (sublevel_mono f hab))
 
 /-- The band pair `(f⁻¹[a, b], f⁻¹(a))` of a function `f` for `a ≤ b`: the band of values between
 `a` and `b`, relative to its lower level. -/
@@ -914,7 +922,7 @@ theorem exists_homotopyEquiv_sublevel_band (hf : Continuous f) {s : ℝ} (has : 
     ⟨(hV _).1 (y : V).property, y.property⟩
   -- The point `y` is pushed down for the time `σ y`, which carries the middle level of the collar
   -- to `a`, and back up for the time `θ y`.
-  let σ : X → ℝ := fun y ↦ max 0 (min (f y - a) (s - f y))
+  let σ : X → ℝ := fun y ↦ TauCeti.barTent (a, s) (f y)
   have hσc : Continuous σ := by fun_prop
   let θ : X → ℝ := fun y ↦ max 0 (s - f y) / 2
   have hθc : Continuous θ := by fun_prop
@@ -923,11 +931,12 @@ theorem exists_homotopyEquiv_sublevel_band (hf : Continuous f) {s : ℝ} (has : 
       f (φ (t * σ y) y) = f y - t * σ y ∧ a ≤ f y - t * σ y ∧ f y - t * σ y ≤ b := by
     rcases le_or_gt (f y) s with hys | hys
     · have h0 : 0 ≤ min (f y - a) (s - f y) := le_min (by linarith) (by linarith)
-      have hσy : σ y = min (f y - a) (s - f y) := max_eq_right h0
+      have hσy : σ y = min (f y - a) (s - f y) :=
+        (TauCeti.barTent_def _ _).trans (max_eq_right h0)
       have h1 : σ y ≤ f y - a := hσy ▸ min_le_left _ _
       exact ⟨hφ _ _ ⟨hya, hys⟩ ⟨by nlinarith [ht.1, ht.2], by nlinarith [ht.1, ht.2]⟩,
         by nlinarith [ht.1, ht.2], by nlinarith [ht.1, ht.2]⟩
-    · have hσy : σ y = 0 := max_eq_left ((min_le_right _ _).trans (by linarith))
+    · have hσy : σ y = 0 := TauCeti.barTent_eq_zero_iff.2 (.inr hys.le)
       rw [hσy, mul_zero, Flow.map_zero_apply, sub_zero]
       exact ⟨rfl, hya, hyb⟩
   -- Flowing back for any time between `0` and `θ y` keeps a point `y` of the band in the band,
@@ -991,7 +1000,7 @@ theorem exists_homotopyEquiv_sublevel_band (hf : Continuous f) {s : ℝ} (has : 
   -- At the middle level of the collar `σ` is the distance to `a`.
   have hσy : σ (y : V) = (a + s) / 2 - a := by
     have hmid : s - (a + s) / 2 = (a + s) / 2 - a := by ring
-    simp only [σ, hy]
+    simp only [σ, TauCeti.barTent_def, hy]
     rw [hmid, min_self, max_eq_right (by linarith)]
   simp only [k, p₁, ContinuousMap.coe_mk, hσy]
 

@@ -40,6 +40,8 @@ be combined with other permutation sums, such as those defining wedge products.
 * `ContinuousAlternatingMap.alternatizeUncurryFin_curryLeft_comp`: alternating contractions with
   `A v` gives the derivative at the identity, in the direction `A`, of pullback of alternating
   maps, over any nontrivially normed field.
+* `ContinuousAlternatingMap.sum_neg_one_pow_smul_apply_vecCons_removeNth`: the same identity
+  evaluated on a family of vectors.
 * `ContinuousAlternatingMap.alternatizeUncurryFin_compContinuousLinearMap`: alternatization
   commutes with pullback along a continuous linear map.
 * `ContinuousAlternatingMap.alternatizeUncurryFin_fderivCompContinuousLinearMap_comp_apply`: the
@@ -261,5 +263,18 @@ theorem alternatizeUncurryFin_curryLeft_comp (ω : E [⋀^Fin (n + 1)]→L[𝕜]
   refine h.trans (Finset.sum_congr rfl fun i _ ↦ congrArg ω (funext fun j ↦ ?_))
   simpa using (Function.apply_update (fun j (L : E →L[𝕜] E) ↦ L (v j))
     (fun _ ↦ ContinuousLinearMap.id 𝕜 E) i A j).symm
+
+/-- The alternating sum of the contractions `ω(A vᵢ, v₀, …, v̂ᵢ, …, vₙ)` is the derivation of `A`
+on `ω` evaluated at `v`, the sum of the values of `ω` with `A` applied to one argument at a time:
+`alternatizeUncurryFin_curryLeft_comp` evaluated at `v`. -/
+theorem sum_neg_one_pow_smul_apply_vecCons_removeNth (ω : E [⋀^Fin (n + 1)]→L[𝕜] F)
+    (A : E →L[𝕜] E) (v : Fin (n + 1) → E) :
+    ∑ i : Fin (n + 1), (-1 : 𝕜) ^ (i : ℕ) • ω (Matrix.vecCons (A (v i)) (i.removeNth v)) =
+      ∑ i, ω (Function.update v i (A (v i))) := by
+  have h := congrArg (fun f ↦ f v) (AlternatingMap.alternatizeUncurryFin_curryLeft_comp
+    ω.toAlternatingMap A.toLinearMap)
+  simp only [AlternatingMap.alternatizeUncurryFin_apply, LinearMap.alternatingDerivation_apply,
+    LinearMap.comp_apply, AlternatingMap.curryLeft_apply_apply] at h
+  simpa [← Int.cast_smul_eq_zsmul 𝕜] using h
 
 end ContinuousAlternatingMap

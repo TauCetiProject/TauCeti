@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.ModularForms.LevelOne.DimensionFormula
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 public import TauCeti.NumberTheory.ModularForms.Norm.Trace
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
+import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
 import TauCeti.NumberTheory.ModularForms.FiniteDimensional
 
 /-!
@@ -35,6 +36,9 @@ vanishing of `f` at `∞` to the norm.
   bound are equal, with no discreteness assumption on the strict periods;
   `CuspForm.eq_of_sturm_bound_SL2Z` is the classical form for finite-index subgroups of
   `SL(2, ℤ)`.
+* `CuspForm.sturmCoeffsₗ` records the coefficients `a₁, …, a_B` up to the Sturm bound `B`,
+  omitting the constant term. For finite relative index this linear map is injective
+  (`CuspForm.sturmCoeffsₗ_injective`).
 * `CuspForm.eq_zero_of_mul_index_lt_twelve`, `CuspForm.finrank_eq_zero_of_mul_index_lt_twelve`:
   if `k · [SL(2, ℤ) : Γ] < 12`, the cusp forms of weight `k` for `Γ` vanish, so
   `dim S_k(Γ) = 0`.
@@ -43,6 +47,8 @@ vanishing of `f` at `∞` to the norm.
   to it (`ModularForm.sturmLength_eq_sturmBound_add_one`), and the `ℂ`-linear map recording them,
   which is injective (`ModularForm.sturmCoeffsₗ_injective`). The bound is positive when there is a
   nonzero cusp form (`ModularForm.sturmBound_pos`).
+* `TauCeti.CuspForm.linearIndependent_of_forall_qExpansion_coeff_mem`: cusp forms with coefficients
+  at `∞` in a subring `O` of `ℂ` that are independent over `O` are independent over `ℂ`.
 * `TauCeti.finiteDimensional_modularForm_finiteIndex`: `ModularForm 𝒢 k` is
   finite-dimensional over `ℂ`.
 * `TauCeti.sturmBound N k`: the Sturm bound `ModularForm.sturmBound` of `Γ₁(N)`, which is
@@ -204,6 +210,39 @@ theorem eq_of_sturm_bound {𝒢 : Subgroup (GL (Fin 2) ℝ)} [𝒢.IsFiniteRelIn
       exact DFunLike.ext _ _ (congrFun (CuspFormClass.coe_eq_zero_of_coe_eq_const hc))
     rw [h0 f, h0 g]
 
+section
+
+variable {𝒢 : Subgroup (GL (Fin 2) ℝ)} [𝒢.HasDetOne] {k : ℤ}
+
+/-- The Fourier coefficients `a₁, …, a_B` of a cusp form at `∞`, where
+`B = ModularForm.sturmBound 𝒢 k`. At width zero the expansion is constant, so this map is zero. -/
+def sturmCoeffsₗ (k : ℤ) : CuspForm 𝒢 k →ₗ[ℂ] Fin (ModularForm.sturmBound 𝒢 k) → ℂ :=
+  if hh : 0 < 𝒢.strictWidthInfty then
+    LinearMap.pi fun i ↦ qExpansionCoeffₗ hh 𝒢.strictWidthInfty_mem_strictPeriods k (i.val + 1)
+  else 0
+
+/-- Entry `i` records the coefficient of `q ^ (i + 1)`, skipping the constant term. -/
+@[simp]
+theorem sturmCoeffsₗ_apply (f : CuspForm 𝒢 k) (i : Fin (ModularForm.sturmBound 𝒢 k)) :
+    sturmCoeffsₗ k f i = (qExpansion 𝒢.strictWidthInfty f).coeff (i.val + 1) := by
+  by_cases hh : 0 < 𝒢.strictWidthInfty
+  · simp [sturmCoeffsₗ, hh]
+  · rw [TauCeti.UpperHalfPlane.qExpansion_of_nonpos (le_of_not_gt hh)]
+    simp [sturmCoeffsₗ, hh]
+
+/-- A cusp form for a subgroup of finite relative index is determined by its coefficients
+`a₁, …, a_B` up to the Sturm bound, even when the strict periods are not discrete. -/
+theorem sturmCoeffsₗ_injective [𝒢.IsFiniteRelIndex 𝒮ℒ] :
+    Function.Injective (sturmCoeffsₗ (𝒢 := 𝒢) k) := by
+  intro f g h
+  apply eq_of_sturm_bound
+  rw [← ModularForm.sturmBound_def]
+  intro n hn hnB
+  simpa only [sturmCoeffsₗ_apply, Nat.sub_add_cancel (Nat.succ_le_of_lt hn)] using
+    congrFun h ⟨n - 1, by omega⟩
+
+end
+
 open Matrix.SpecialLinearGroup in
 /-- **Cusp forms agreeing up to the Sturm bound are equal**, for a finite-index subgroup `Γ` of
 `SL(2, ℤ)`: two weight-`k` cusp forms for `Γ` whose `q`-expansions at `∞`, of width the strict
@@ -282,6 +321,33 @@ instance finiteDimensional_cuspForm_finiteIndex
     [DiscreteTopology 𝒢.strictPeriods] {k : ℤ} :
     Module.Finite ℂ (CuspForm 𝒢 k) :=
   Module.Finite.of_injective CuspForm.toModularFormₗ CuspForm.toModularFormₗ_injective
+
+/-- **Independence over a subring of `ℂ`.** Cusp forms for `𝒢` of finite relative index in `𝒮ℒ`
+whose `q`-expansion coefficients at the width `𝒢.strictWidthInfty` all lie in a subring `O` of `ℂ`
+and that are linearly independent over `O` are linearly independent over `ℂ`. -/
+theorem CuspForm.linearIndependent_of_forall_qExpansion_coeff_mem
+    {𝒢 : Subgroup (GL (Fin 2) ℝ)} [𝒢.HasDetOne] [𝒢.IsFiniteRelIndex 𝒮ℒ] {k : ℤ}
+    {O : Subring ℂ} {ι : Type*} {v : ι → _root_.CuspForm 𝒢 k}
+    (hv : ∀ i n, (qExpansion 𝒢.strictWidthInfty (v i)).coeff n ∈ O)
+    (h : LinearIndependent O v) : LinearIndependent ℂ v := by
+  -- The coefficients up to the Sturm bound embed the forms into finitely many copies of `O`,
+  -- compatibly with the injective map `CuspForm.sturmCoeffsₗ` into finitely many copies of `ℂ`,
+  -- and vectors with entries in `O` that are independent over `O` are independent over `ℂ`
+  -- (`linearIndependent_algebraMap_comp_iff`).
+  let T := _root_.CuspForm.sturmCoeffsₗ (𝒢 := 𝒢) k
+  -- coordinates in `O` of the forms `v i`
+  let w : ι → Fin (ModularForm.sturmBound 𝒢 k) → O := fun i j ↦ ⟨_, hv i (j.val + 1)⟩
+  have hTw : (fun i ↦ algebraMap O ℂ ∘ w i) = T ∘ v := by
+    ext i j
+    simp [T, w, Algebra.algebraMap_ofSubsemiring_apply]
+  have hO : LinearIndependent O (fun i ↦ algebraMap O ℂ ∘ w i) := by
+    rw [hTw]
+    exact h.map' (T.restrictScalars O)
+      (LinearMap.ker_eq_bot_of_injective _root_.CuspForm.sturmCoeffsₗ_injective)
+  have hC : LinearIndependent ℂ (T ∘ v) := by
+    rw [← hTw, linearIndependent_algebraMap_comp_iff]
+    exact hO.of_comp (LinearMap.compLeft (Algebra.linearMap O ℂ) _)
+  exact hC.of_comp T
 
 /-- The **Sturm bound** of `Γ₁(N)` in weight `k`: `ModularForm.sturmBound` of `Γ₁(N)`, one less
 than its `ModularForm.sturmLength`. It is `B = max 0 ⌊k [SL(2, ℤ) : Γ₁(N)] / 12⌋`

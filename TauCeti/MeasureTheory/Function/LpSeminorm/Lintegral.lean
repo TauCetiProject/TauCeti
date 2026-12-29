@@ -11,6 +11,9 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
+import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
+import TauCeti.Order.Filter.AtTopBot.CompleteLattice
+import TauCeti.Topology.Algebra.InfiniteSum.Cumulative
 
 /-!
 # The `Lᵖ` integral is bounded by the `p`-th power of the `Lᵖ` seminorm
@@ -20,7 +23,9 @@ For a finite exponent `p ≠ 0`, Mathlib's `MeasureTheory.eLpNorm_nnreal_pow_eq_
 measurability the seminorm is `∞` by convention, so the inequality
 `∫⁻ ‖f‖ₑ ^ p ∂μ ≤ eLpNorm f p μ ^ p` holds for every `f`
 (`TauCeti.lintegral_rpow_enorm_le_rpow_eLpNorm`). This is the form in which a bound on the `Lᵖ`
-seminorm is used to bound an integral, with no measurability side condition. For a natural
+seminorm is used to bound an integral, with no measurability side condition; in particular
+convergence to zero in `Lᵖ` gives convergence to zero of the integrals
+(`TauCeti.tendsto_lintegral_rpow_enorm_of_tendsto_eLpNorm`). For a natural
 exponent `n ≠ 0` and measurable `f` the identity reads `∫⁻ ‖f‖ₑ ^ n ∂μ = eLpNorm f n μ ^ n`
 (`TauCeti.lintegral_enorm_pow_eq_eLpNorm_pow`); for `n = 2` and `f` with values in `[0, ∞]` it
 reads `eLpNorm f 2 μ ^ 2 = ∫⁻ f ^ 2 ∂μ` (`TauCeti.eLpNorm_two_sq_eq_lintegral_sq`). For an
@@ -32,20 +37,44 @@ bound `‖k x‖ ^ q ≤ t ^ (q - p) ‖f x‖ ^ p` with `t = ‖f‖_p` integra
 divides the seminorm by `c`: `eLpNorm (‖f‖ₑ / c) p μ = eLpNorm f p μ / c`
 (`MeasureTheory.eLpNorm_enorm_div_const`).
 
+For finite nonzero exponents `p` and `q`, the same identification turns a comparison
+`‖f‖_q ≤ K ‖f‖_p` of seminorms into the inequality
+`∫⁻ ‖f‖ₑ ^ q ≤ K ^ q (∫⁻ ‖f‖ₑ ^ p) ^ (q / p)` between lintegrals of powers
+(`MeasureTheory.eLpNorm_le_mul_eLpNorm_iff_lintegral_rpow`).
+
 Consequently a function in `Lᵖ` for `p ≠ 0` is finite almost everywhere
 (`MeasureTheory.MemLp.ae_enorm_lt_top`), including for `p = ∞`. For a real exponent `p > 0`, a
 function in `L^{ofReal p}` has finite `p`-th power integral `∫⁻ ‖f‖ₑ ^ p ∂μ`
-(`MeasureTheory.MemLp.lintegral_enorm_rpow_ne_top`).
+(`MeasureTheory.MemLp.lintegral_enorm_rpow_ne_top`). Conversely, for `p ≥ 0`, an almost everywhere
+strongly measurable function whose `p`-th power integral is finite is in `L^{ofReal p}`
+(`MeasureTheory.AEStronglyMeasurable.memLp_ofReal_of_lintegral_rpow_eNorm_lt_top`).
 
 For an almost everywhere strongly measurable function, square integrability is equivalent to
 finiteness of the lower integral of its squared extended norm
-(`MeasureTheory.AEStronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top`).
+(`MeasureTheory.AEStronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top`). Hence adding a
+square integrable function to one that is not square integrable gives a function whose squared
+extended norm has lower integral `∞` (`MeasureTheory.lintegral_enorm_add_sq_eq_top_of_not_memLp`).
 
 The same identification gives monotone convergence for the seminorm: the `Lᵖ` seminorm of the
 supremum of an increasing sequence of functions with values in `[0, ∞]` is the supremum of their
-seminorms (`MeasureTheory.eLpNorm_iSup_eq_iSup_eLpNorm`), also for `p = ∞`. Fatou's lemma bounds
+seminorms (`MeasureTheory.eLpNorm_iSup_eq_iSup_eLpNorm`), also for `p = ∞`. The same holds for a
+family indexed by a directed order, possibly uncountable, whose filter `atTop` is countably
+generated, through its running suprema `⨆ t ≤ T, f t` when these are almost everywhere measurable
+(`MeasureTheory.eLpNorm_iSup_eq_iSup_eLpNorm_biSup_le`). If the members of such a family are almost
+everywhere measurable and the family is monotone almost everywhere, each running supremum agrees
+almost everywhere with a member, and the seminorm of the supremum is the supremum of the seminorms
+(`MeasureTheory.eLpNorm_iSup_eq_iSup_eLpNorm_of_monotone`). For two families indexed by such an
+order without maximal elements, this computes the seminorm of the larger of one supremum and a
+multiple of the other from the suprema up to each index, when these are almost everywhere measurable
+(`MeasureTheory.eLpNorm_max_iSup_eq_iSup_eLpNorm`). Likewise the seminorm of a sum over a nonempty
+directed order whose filter `atTop` is countably generated is the supremum of the seminorms of its
+cumulative sums, when these are almost everywhere measurable
+(`MeasureTheory.eLpNorm_add_tsum_eq_iSup_eLpNorm`). Fatou's lemma bounds
 the seminorm of an almost everywhere limit of such functions by the `liminf` of their seminorms
-(`MeasureTheory.eLpNorm_le_liminf_eLpNorm_of_ae_tendsto`), also for `p = ∞`. With the triangle
+(`MeasureTheory.eLpNorm_le_liminf_eLpNorm_of_ae_tendsto`), also for `p = ∞`. More generally, a
+function dominated almost everywhere by the pointwise `liminf` of such functions has seminorm at
+most the `liminf` of their seminorms (`MeasureTheory.eLpNorm_le_liminf_of_ae_le_liminf`), even
+when the sequence itself does not converge. With the triangle
 inequality the identification gives Minkowski's inequality for series: for `1 ≤ p` the `Lᵖ`
 seminorm of the sum of a countable family of functions with values in `[0, ∞]` is at most the sum
 of their seminorms (`MeasureTheory.eLpNorm_tsum_le`). In particular a step function `∑ᵢ cᵢ 1_{Aᵢ}`
@@ -84,6 +113,16 @@ theorem eLpNorm_two_sq_eq_lintegral_sq {f : α → ℝ≥0∞} (hf : AEMeasurabl
     eLpNorm f 2 μ ^ 2 = ∫⁻ x, f x ^ 2 ∂μ := by
   simpa using (lintegral_enorm_pow_eq_eLpNorm_pow two_ne_zero hf.aestronglyMeasurable).symm
 
+/-- If the `Lᵖ` seminorms of `f i` tend to zero, `p ≠ 0`, so do the integrals of `‖f i‖ₑ ^ p`. No
+measurability is needed. -/
+theorem tendsto_lintegral_rpow_enorm_of_tendsto_eLpNorm {ι : Type*} {l : Filter ι} {p : ℝ≥0}
+    (hp : p ≠ 0) {f : ι → α → ε} (hf : Tendsto (fun i ↦ eLpNorm (f i) p μ) l (𝓝 0)) :
+    Tendsto (fun i ↦ ∫⁻ x, ‖f i x‖ₑ ^ (p : ℝ) ∂μ) l (𝓝 0) := by
+  have h := ((ENNReal.continuous_rpow_const (y := (p : ℝ))).tendsto 0).comp hf
+  rw [ENNReal.zero_rpow_of_pos (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hp))] at h
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h (fun _ ↦ zero_le)
+    fun i ↦ lintegral_rpow_enorm_le_rpow_eLpNorm hp (f i)
+
 end TauCeti
 
 namespace MeasureTheory
@@ -97,6 +136,25 @@ theorem AEStronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top
   rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top
     (by norm_num) (by norm_num) hf]
   norm_num only [ENNReal.toReal_ofNat, ENNReal.rpow_two]
+
+/-- For a real exponent `p ≥ 0`, an almost everywhere strongly measurable function whose `p`-th
+power integral `∫⁻ ‖f‖ₑ ^ p ∂μ` is finite is in `L^{ofReal p}`. -/
+theorem AEStronglyMeasurable.memLp_ofReal_of_lintegral_rpow_eNorm_lt_top
+    {ε : Type*} [TopologicalSpace ε] [ENorm ε] {f : α → ε} (hf : AEStronglyMeasurable f μ) {p : ℝ}
+    (hp : 0 ≤ p) (h : ∫⁻ x, ‖f x‖ₑ ^ p ∂μ < ∞) : MemLp f (.ofReal p) μ := by
+  rcases hp.eq_or_lt with rfl | hp
+  · rw [ENNReal.ofReal_zero, memLp_zero_iff]
+    exact ⟨hf, (measure_mono (Set.subset_univ _)).trans_lt (by simpa using h)⟩
+  · rwa [memLp_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.2 hp).ne' ENNReal.ofReal_ne_top
+      hf, ENNReal.toReal_ofReal hp.le]
+
+/-- If an almost everywhere strongly measurable `f` is not in `L²` and `g` is, then `f + g` is not
+in `L²` either: the lower integral of its squared extended norm is `∞`. -/
+theorem lintegral_enorm_add_sq_eq_top_of_not_memLp {E : Type*} [NormedAddCommGroup E]
+    {f g : α → E} (hf : AEStronglyMeasurable f μ) (hf₂ : ¬MemLp f 2 μ) (hg : MemLp g 2 μ) :
+    ∫⁻ x, ‖f x + g x‖ₑ ^ 2 ∂μ = ∞ :=
+  not_lt_top_iff.1 <| mt (hf.add hg.aestronglyMeasurable).memLp_two_iff_lintegral_enorm_sq_lt_top.2
+    (mt (memLp_add_iff_memLp_left hg).1 hf₂)
 
 /-- For `p ≠ 0, ∞`, the integral of `‖f‖ₑ ^ p` is the `p`-th power of the `Lᵖ` seminorm of `f`. -/
 theorem lintegral_rpow_enorm_eq_eLpNorm_rpow {f : α → ε} {p : ℝ≥0∞} (hp0 : p ≠ 0)
@@ -170,6 +228,74 @@ theorem eLpNorm_iSup_eq_iSup_eLpNorm {f : ℕ → α → ℝ≥0∞} (hf : ∀ n
     (hmono.mono fun x hx m n hmn ↦ ENNReal.rpow_le_rpow (hx hmn) hr.le),
     ENNReal.iSup_rpow_of_pos (by positivity)]
 
+/-- **Monotone convergence for the `Lᵖ` seminorm of a running supremum.** For a family of functions
+with values in `[0, ∞]` indexed by a directed order whose filter `atTop` is countably generated, and
+whose running suprema `⨆ t ≤ T, f t` are almost everywhere measurable, the `Lᵖ` seminorm of the
+supremum over all indices is the supremum over `T` of the `Lᵖ` seminorms of the running suprema.
+The index need not be countable. -/
+theorem eLpNorm_iSup_eq_iSup_eLpNorm_biSup_le {ι : Type*} [Preorder ι] [IsDirectedOrder ι]
+    [(atTop : Filter ι).IsCountablyGenerated] {f : ι → α → ℝ≥0∞}
+    (hf : ∀ T, AEMeasurable (fun x ↦ ⨆ t ≤ T, f t x) μ) {p : ℝ≥0∞} :
+    eLpNorm (fun x ↦ ⨆ t, f t x) p μ = ⨆ T, eLpNorm (fun x ↦ ⨆ t ≤ T, f t x) p μ := by
+  cases isEmpty_or_nonempty ι
+  · simp
+  have h := TauCeti.map_iSup_eq_iSup_map_biSup_le (f := f) (Φ := fun g ↦ eLpNorm g p μ)
+    fun u hu ↦ by
+      simpa only [← iSup_apply] using eLpNorm_iSup_eq_iSup_eLpNorm (fun n ↦ hf (u n))
+        (ae_of_all _ fun x _ _ hmn ↦ biSup_mono fun _ ht ↦ ht.trans (hu hmn))
+  simpa only [← iSup_apply] using h
+
+/-- **Monotone convergence for the `Lᵖ` seminorm along a directed order.** For a family of almost
+everywhere measurable functions with values in `[0, ∞]` that is monotone almost everywhere and
+indexed by a directed order whose filter `atTop` is countably generated, the `Lᵖ` seminorm of the
+supremum is the supremum of the `Lᵖ` seminorms. The index need not be countable. -/
+theorem eLpNorm_iSup_eq_iSup_eLpNorm_of_monotone {ι : Type*} [Preorder ι] [IsDirectedOrder ι]
+    [(atTop : Filter ι).IsCountablyGenerated] {f : ι → α → ℝ≥0∞} (hf : ∀ i, AEMeasurable (f i) μ)
+    (hmono : ∀ᵐ x ∂μ, Monotone fun i ↦ f i x) {p : ℝ≥0∞} :
+    eLpNorm (fun x ↦ ⨆ i, f i x) p μ = ⨆ i, eLpNorm (f i) p μ := by
+  have h (i : ι) : (fun x ↦ ⨆ j ≤ i, f j x) =ᵐ[μ] f i :=
+    hmono.mono fun _ hx ↦ biSup_le_eq_of_monotone hx i
+  rw [eLpNorm_iSup_eq_iSup_eLpNorm_biSup_le fun i ↦ (hf i).congr (h i).symm]
+  exact iSup_congr fun i ↦ eLpNorm_congr_ae (h i)
+
+/-- **Monotone convergence for the maximum of two suprema.** For two families of functions with
+values in `[0, ∞]`, indexed by a directed order without maximal elements whose filter `atTop` is
+countably generated, and whose running suprema `⨆ i ≤ n, f i` and `⨆ i < n, g i` are almost
+everywhere measurable, the `Lᵖ` seminorm of `max (⨆ i, f i) (c * ⨆ i, g i)` is the supremum over
+`n` of those of `max (⨆ i ≤ n, f i) (c * ⨆ i < n, g i)`. The index need not be countable. -/
+theorem eLpNorm_max_iSup_eq_iSup_eLpNorm {ι : Type*} [Preorder ι] [IsDirectedOrder ι]
+    [NoMaxOrder ι] [(atTop : Filter ι).IsCountablyGenerated] {f g : ι → α → ℝ≥0∞}
+    (hf : ∀ n, AEMeasurable (fun x ↦ ⨆ i ≤ n, f i x) μ)
+    (hg : ∀ n, AEMeasurable (fun x ↦ ⨆ i < n, g i x) μ) (c : ℝ≥0∞) {p : ℝ≥0∞} :
+    eLpNorm (fun x ↦ max (⨆ i, f i x) (c * ⨆ i, g i x)) p μ =
+      ⨆ n, eLpNorm (fun x ↦ max (⨆ i ≤ n, f i x) (c * ⨆ i < n, g i x)) p μ := by
+  have hsup (x : α) : max (⨆ i, f i x) (c * ⨆ i, g i x) =
+      ⨆ n, max (⨆ i ≤ n, f i x) (c * ⨆ i < n, g i x) := by
+    rw [iSup_sup_eq, ← ENNReal.mul_iSup, biSup_le_eq_iSup, biSup_lt_eq_iSup]
+  simp only [hsup]
+  refine eLpNorm_iSup_eq_iSup_eLpNorm_of_monotone (fun n ↦ (hf n).max ((hg n).const_mul c))
+    (ae_of_all _ fun x i j hij ↦ ?_)
+  exact max_le_max (biSup_mono fun _ hk ↦ hk.trans hij)
+    (mul_le_mul_right (biSup_mono fun _ hk ↦ hk.trans_le hij) c)
+
+/-- **Monotone convergence for the `Lᵖ` seminorm of a cumulative sum.** Let `a` be an almost
+everywhere measurable function and `d` a family of functions, all with values in `[0, ∞]`. If `d` is
+indexed by a nonempty directed order whose filter `atTop` is countably generated, and its cumulative
+sums `∑_{i ≤ n} d i` are almost everywhere measurable, then the `Lᵖ` seminorm of `a + ∑ᵢ d i` is the
+supremum over `n` of those of `a + ∑_{i ≤ n} d i`. The index need not be countable. -/
+theorem eLpNorm_add_tsum_eq_iSup_eLpNorm {ι : Type*} [Preorder ι] [IsDirectedOrder ι] [Nonempty ι]
+    [(atTop : Filter ι).IsCountablyGenerated] {a : α → ℝ≥0∞} {d : ι → α → ℝ≥0∞}
+    (ha : AEMeasurable a μ) (hd : ∀ n : ι, AEMeasurable (fun x ↦ ∑' i : Set.Iic n, d i x) μ)
+    {p : ℝ≥0∞} :
+    eLpNorm (fun x ↦ a x + ∑' i, d i x) p μ =
+      ⨆ n : ι, eLpNorm (fun x ↦ a x + ∑' i : Set.Iic n, d i x) p μ := by
+  have hmono (x : α) : Monotone fun n : ι ↦ ∑' i : Set.Iic n, d i x := fun _ _ hmn ↦
+    tsum_mono_subtype (d · x) (Set.Iic_subset_Iic.2 hmn)
+  simp only [TauCeti.tsum_eq_iSup_tsum_Iic (ι := ι), ENNReal.add_iSup]
+  exact eLpNorm_iSup_eq_iSup_eLpNorm_of_monotone
+    (f := fun n x ↦ a x + ∑' i : Set.Iic n, d i x) (fun n ↦ ha.add (hd n))
+    (ae_of_all _ fun x ↦ (hmono x).const_add (a x))
+
 /-- **Minkowski's inequality for series.** For `1 ≤ p`, the `Lᵖ` seminorm of the pointwise sum of
 a countable family of almost everywhere measurable functions with values in `[0, ∞]` is at most the
 sum of their `Lᵖ` seminorms. -/
@@ -201,37 +327,46 @@ theorem eLpNorm_tsum_indicator_const_le {ι : Type*} [Countable ι] {A : ι → 
     tsum_le_tsum fun i ↦ by
       simpa only [eNorm_eq_self] using eLpNorm_indicator_const_le (c i) p (hA i)
 
+/-- **Fatou's inequality with domination.** If `H ≤ liminf h n` almost everywhere, then its
+`Lᵖ` seminorm is at most `liminf ‖h n‖_p`, including at `p = ∞`. -/
+theorem eLpNorm_le_liminf_of_ae_le_liminf {p : ℝ≥0∞} {h : ℕ → α → ℝ≥0∞} {H : α → ℝ≥0∞}
+    (hh : ∀ n, AEMeasurable (h n) μ) (hH : AEMeasurable H μ)
+    (hle : ∀ᵐ x ∂μ, H x ≤ liminf (fun n ↦ h n x) atTop) :
+    eLpNorm H p μ ≤ liminf (fun n ↦ eLpNorm (h n) p μ) atTop := by
+  simp_rw [liminf_eq_iSup_iInf_of_nat] at hle ⊢
+  refine (eLpNorm_mono_eNorm_ae (g := fun x ↦ ⨆ n, ⨅ k ≥ n, h k x)
+    hH.aestronglyMeasurable (by
+      simpa only [eNorm_eq_self] using hle)).trans ?_
+  rw [eLpNorm_iSup_eq_iSup_eLpNorm
+    (fun n ↦ .iInf fun k ↦ .iInf fun _ ↦ hh k) (ae_of_all _ fun x a b hab ↦ ?_)]
+  · refine iSup_le fun n ↦ le_iSup_of_le n (le_iInf fun k ↦ le_iInf fun hnk ↦ ?_)
+    exact eLpNorm_mono_eNorm_ae (AEMeasurable.iInf fun k ↦ .iInf fun _ ↦ hh k).aestronglyMeasurable
+      (ae_of_all _ fun x ↦ by
+        simpa only [eNorm_eq_self] using iInf_le_of_le k (iInf_le_of_le hnk le_rfl))
+  · exact le_iInf fun k ↦ le_iInf fun hbk ↦
+      iInf_le_of_le k (iInf_le_of_le (hab.trans hbk) le_rfl)
+
+/-- For finite nonzero exponents `p` and `q`, the comparison `‖f‖_q ≤ K ‖f‖_p` of extended `Lᵖ`
+seminorms is the inequality `∫⁻ ‖f‖ₑ ^ q ≤ K ^ q (∫⁻ ‖f‖ₑ ^ p) ^ (q / p)` between lintegrals of
+powers. -/
+theorem eLpNorm_le_mul_eLpNorm_iff_lintegral_rpow {f : α → ε} (hf : AEStronglyMeasurable f μ)
+    {p q : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞) (hq0 : q ≠ 0) (hq : q ≠ ∞) (K : ℝ≥0∞) :
+    eLpNorm f q μ ≤ K * eLpNorm f p μ ↔
+      ∫⁻ a, ‖f a‖ₑ ^ q.toReal ∂μ ≤
+        K ^ q.toReal * (∫⁻ a, ‖f a‖ₑ ^ p.toReal ∂μ) ^ (q.toReal / p.toReal) := by
+  have hr : 0 < q.toReal := ENNReal.toReal_pos hq0 hq
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp hf,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal hq0 hq hf, one_div, one_div,
+    ENNReal.rpow_inv_le_iff hr, ENNReal.mul_rpow_of_nonneg _ _ hr.le, ← ENNReal.rpow_mul,
+    inv_mul_eq_div]
+
 /-- **Fatou's lemma for the `Lᵖ` seminorm.** If functions `h n` with values in `[0, ∞]` converge
 almost everywhere to `H`, then `‖H‖_q ≤ liminf ‖h n‖_q`, for every exponent `q`. -/
 theorem eLpNorm_le_liminf_eLpNorm_of_ae_tendsto {q : ℝ≥0∞} {h : ℕ → α → ℝ≥0∞} {H : α → ℝ≥0∞}
     (hh : ∀ n, AEMeasurable (h n) μ) (hlim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ h n x) atTop (𝓝 (H x))) :
-    eLpNorm H q μ ≤ liminf (fun n ↦ eLpNorm (h n) q μ) atTop := by
-  have hH : AEMeasurable H μ := aemeasurable_of_tendsto_metrizable_ae' hh hlim
-  rcases eq_or_ne q 0 with rfl | hq0
-  · simp [eLpNorm_exponent_zero hH.aestronglyMeasurable]
-  rcases eq_or_ne q ∞ with rfl | hq
-  · rw [eLpNorm_exponent_top hH.aestronglyMeasurable]
-    have hbd : ∀ᵐ x ∂μ, ∀ n, h n x ≤ eLpNorm (h n) ∞ μ := ae_all_iff.2 fun n ↦ by
-      simpa only [eLpNorm_exponent_top (hh n).aestronglyMeasurable, eNorm_eq_self] using
-        ae_le_eLpNormEssSup (f := h n) (μ := μ)
-    refine eLpNormEssSup_le_of_ae_eNorm_bound ?_
-    filter_upwards [hlim, hbd] with x hx hb
-    rw [eNorm_eq_self, ← hx.liminf_eq]
-    exact liminf_le_liminf (.of_forall hb)
-  have hq' : 0 < q.toReal := ENNReal.toReal_pos hq0 hq
-  have hpow {f : α → ℝ≥0∞} (hf : AEMeasurable f μ) :
-      ∫⁻ x, f x ^ q.toReal ∂μ = eLpNorm f q μ ^ q.toReal := by
-    simpa only [eNorm_eq_self] using
-      lintegral_rpow_enorm_eq_eLpNorm_rpow hq0 hq hf.aestronglyMeasurable
-  have hmono : Monotone fun t : ℝ≥0∞ ↦ t ^ q.toReal := fun _ _ hst ↦ ENNReal.rpow_le_rpow hst hq'.le
-  rw [← ENNReal.rpow_le_rpow_iff hq', ← hpow hH,
-    hmono.map_liminf_of_continuousAt _ (ENNReal.continuous_rpow_const.continuousAt)]
-  calc ∫⁻ x, H x ^ q.toReal ∂μ = ∫⁻ x, liminf (fun n ↦ h n x ^ q.toReal) atTop ∂μ :=
-        lintegral_congr_ae (hlim.mono fun x hx ↦
-          ((ENNReal.continuous_rpow_const.tendsto _).comp hx).liminf_eq.symm)
-    _ ≤ liminf (fun n ↦ ∫⁻ x, h n x ^ q.toReal ∂μ) atTop :=
-        lintegral_liminf_le' fun n ↦ (hh n).pow_const _
-    _ = _ := by simp only [hpow (hh _), Function.comp_def]
+    eLpNorm H q μ ≤ liminf (fun n ↦ eLpNorm (h n) q μ) atTop :=
+  eLpNorm_le_liminf_of_ae_le_liminf hh (aemeasurable_of_tendsto_metrizable_ae' hh hlim)
+    (hlim.mono fun _ hx ↦ hx.liminf_eq.ge)
 
 end MeasureTheory
 

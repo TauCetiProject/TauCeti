@@ -63,8 +63,8 @@ theorem sum_range_neg_one_pow_finrank_smul_piece_eq_of_piece_eq_bot (p : ℤ) (n
     (fun i ↦ GradedModuleCat.smulPieceMap e (r.differential i) p)
     (GradedModuleCat.smulPieceMap e r.augmentation p)
     (GradedModuleCat.smulPieceMap_surjective r.surjective_π p)
-    (GradedModuleCat.exact_smulPieceMap he he₀ r.exact_d_π p)
-    (fun i ↦ GradedModuleCat.exact_smulPieceMap he he₀ (r.exact_d_d i) p) n hfinite
+    (GradedModuleCat.exact_smulPieceMap he he₀ r.exact_d_π p) n
+    (fun i _ ↦ GradedModuleCat.exact_smulPieceMap he he₀ (r.exact_d_d i) p) hfinite
   have : Subsingleton ↥(e • (r.grading (n + 1)).piece p) := by
     rw [hzero, Submodule.smul_bot']
     infer_instance

@@ -18,7 +18,7 @@ import TauCeti.Geometry.Diffeomorphism.Composition
 import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Group
 import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Path
 import TauCeti.Geometry.Manifold.ContMDiffMap.WeakWhitney.Open
-import TauCeti.Geometry.Manifold.Instances.Sphere
+import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 
 /-!
 # Diffeomorphisms of a sphere near the identity are diffeotopic to it
@@ -39,7 +39,7 @@ function theorem (`LipschitzWith.contDiffAt_idAddSmulHomeomorph_symm`).
 
 The weak Whitney topology controls the first derivatives of `f` on the sphere, read in `E` through
 the radial projection of the punctured space, so for `f` near the identity the displacement is
-small and `1 / 4`-Lipschitz, and its cone is `5 / 8`-Lipschitz (`TauCeti.lipschitzWith_sphereCone`).
+small and `1 / 4`-Lipschitz, and its cone is `5 / 8`-Lipschitz (`LipschitzWith.sphereCone`).
 This is the **local isotopy lemma** for spheres: every diffeomorphism in a neighbourhood of the
 identity of `Diff(Sⁿ)` is the final diffeomorphism of a diffeotopy
 (`TauCeti.eventually_exists_diffeotopy_final_eq`). So the final diffeomorphisms of diffeotopies,
@@ -413,7 +413,7 @@ private theorem eventually_exists_lipschitzWith_sphereCone_sub (hk : 1 ≤ k) :
     rcases le_or_gt ‖(p : E) - q‖ 1 with hpq | hpq
     · exact norm_sub_le_of_norm_fderiv_sphereExtend_le hk hg hd hpq
     · linarith [norm_sub_le (g p) (g q), hg₀ p, hg₀ q]
-  refine ⟨1 / 8 + 2 * (1 / 4), ?_, lipschitzWith_sphereCone (fun x ↦ ?_) hg₁⟩
+  refine ⟨1 / 8 + 2 * (1 / 4), ?_, hg₁.sphereCone fun x ↦ ?_⟩
   · rw [← NNReal.coe_lt_coe]
     push_cast
     norm_num

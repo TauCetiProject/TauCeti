@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
+public import TauCeti.Analysis.ODE.DysonSeries.Path
 public import TauCeti.Analysis.Matrix.SymplecticGroup.ConleyZehnder.Naturality
 public import TauCeti.Geometry.Symplectic.SymplecticTransport
 public import TauCeti.LinearAlgebra.QuadraticForm.Signature
 public import TauCeti.Topology.Algebra.SymplecticGroup
 
+import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 import TauCeti.Analysis.Matrix.SymplecticGroup.ConleyZehnder.Normalization
 import TauCeti.Analysis.Matrix.SymplecticGroup.ConleyZehnder.Zero
 import TauCeti.Analysis.Matrix.SymplecticGroup.L2OpNorm
@@ -44,6 +46,12 @@ identity to `1`, compositions to products and inverses, or left inverses, to inv
 `TauCeti.SymplecticForm.toGLSymplectic_of_leftInverse`,
 `TauCeti.SymplecticForm.toGLSymplectic_symm`).
 
+* **Paths of linear symplectic maps.** Concatenation, reversal, restriction and pointwise
+  composition preserve paths through linear maps preserving `ω`
+  (`TauCeti.SymplecticForm.apply_path_trans_apply` and its siblings), and so does solving a linear
+  equation: the propagator `TauCeti.propagatorPath` of `ζ' = S_t ζ` for a continuous path `S` of
+  infinitesimally symplectic maps runs through maps preserving `ω`
+  (`TauCeti.SymplecticForm.apply_propagatorPath_apply`).
 * **Independence of the basis.** Two symplectic bases `b` and `b'` indexed by the same type differ
   by the change of basis matrix `b'.toMatrix b`, which is itself symplectic
   (`LinearMap.BilinForm.basis_toMatrix_mem_symplecticGroup_of_toMatrix_eq_J`), and the matrices of
@@ -125,6 +133,18 @@ theorem toMatrix_mem_symplecticGroup {b : Basis (ι ⊕ ι) ℝ V}
     (hA : ∀ u v, ω (A u) (A v) = ω u v) :
     LinearMap.toMatrix b b A ∈ symplecticGroup ι ℝ :=
   (TauCeti.BilinForm.isIsometry_iff.2 hA).toMatrix_mem_symplecticGroup b hb
+
+/-- **Symplectic matrices are matrices of symplectic maps.** In a symplectic basis `b` of
+`(V, ω)`, the linear map with a symplectic matrix preserves `ω`. -/
+theorem apply_toLin_of_mem_symplecticGroup {b : Basis (ι ⊕ ι) ℝ V}
+    (hb : LinearMap.BilinForm.toMatrix b ω.toBilinForm = J ι ℝ)
+    {N : Matrix (ι ⊕ ι) (ι ⊕ ι) ℝ} (hN : N ∈ symplecticGroup ι ℝ) (u v : V) :
+    ω (Matrix.toLin b b N u) (Matrix.toLin b b N v) = ω u v := by
+  have h : TauCeti.BilinForm.IsIsometry ω.toBilinForm (Matrix.toLin b b N) := by
+    rw [TauCeti.BilinForm.isIsometry_toLin_iff_mem_isometryMatrices b, hb,
+      Matrix.mem_isometryMatrices]
+    simpa [SymplecticGroup.mem_iff] using SymplecticGroup.transpose_mem hN
+  exact TauCeti.BilinForm.isIsometry_iff.1 h u v
 
 /-- The matrix of a linear map `A` preserving `ω` in a symplectic basis `b`, as an element of the
 symplectic group `TauCeti.GLSymplectic`. -/
@@ -368,12 +388,31 @@ theorem apply_path_symm_apply {A B : V →L[ℝ] V} {Ψ : Path A B}
   exact hΨ _ u v
 
 omit [FiniteDimensional ℝ V] in
+/-- The restriction of a path of linear maps preserving `ω` to the interval from `p` to `q` runs
+through maps preserving `ω`. -/
+theorem apply_path_subpath_apply {A B : V →L[ℝ] V} {Ψ : Path A B}
+    (hΨ : ∀ t u v, ω (Ψ t u) (Ψ t v) = ω u v) (p q t : I) (u v : V) :
+    ω (Ψ.subpath p q t u) (Ψ.subpath p q t v) = ω u v :=
+  -- `Ψ.subpath p q t` is `Ψ` at the time `Set.Icc.convexComb p q t`.
+  hΨ (Set.Icc.convexComb p q t) u v
+
+omit [FiniteDimensional ℝ V] in
 /-- The pointwise composition of two paths of linear maps preserving `ω` runs through maps
 preserving `ω`. -/
 theorem apply_path_mul_apply {A₁ B₁ A₂ B₂ : V →L[ℝ] V} {Ψ₁ : Path A₁ B₁} {Ψ₂ : Path A₂ B₂}
     (h₁ : ∀ t u v, ω (Ψ₁ t u) (Ψ₁ t v) = ω u v) (h₂ : ∀ t u v, ω (Ψ₂ t u) (Ψ₂ t v) = ω u v)
     (t : I) (u v : V) : ω ((Ψ₁.mul Ψ₂) t u) ((Ψ₁.mul Ψ₂) t v) = ω u v := by
   rw [Path.mul_apply, mul_apply_eq_comp, mul_apply_eq_comp, h₁, h₂]
+
+/-- **The propagator of an infinitesimally symplectic path is symplectic.** For a continuous path
+`S` of linear maps of `V` that are infinitesimally symplectic for `ω`, every map of the propagator
+`TauCeti.propagatorPath` of `ζ' = S_t ζ` preserves `ω`. -/
+theorem apply_propagatorPath_apply {S : ℝ → V →L[ℝ] V} (hS : Continuous S)
+    (hSω : ∀ t v w, ω (S t v) w + ω v (S t w) = 0) (t : I) (v w : V) :
+    ω (propagatorPath hS t v) (propagatorPath hS t w) = ω v w := by
+  rw [propagatorPath_apply]
+  exact apply_dysonSeriesLeft_apply_dysonSeriesLeft hS ω.toBilinForm.toContinuousBilinearMap
+    hSω t v w
 
 /-- The matrices of a concatenation of two paths of linear maps preserving `ω` are, at each time,
 the concatenation of their matrices. -/

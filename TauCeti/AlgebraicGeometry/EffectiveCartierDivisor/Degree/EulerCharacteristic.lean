@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Rank
 public import TauCeti.AlgebraicGeometry.Curves.Degree.Basic
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Finite
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Invertible
-import TauCeti.AlgebraicGeometry.Curves.Smooth
+import TauCeti.AlgebraicGeometry.Curves.Smooth.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 
 /-!
@@ -116,8 +116,8 @@ theorem IsEffectiveCartier.eulerDegree_mk_mul_mk_toInvertibleSheaf (hI : I.IsEff
   let E := (InvertibleSheaf.toFixedRankOne X).obj L
   have hE : E.obj.obj = L.obj := by
     rw [InvertibleSheaf.toFixedRankOne_obj_obj, ObjectProperty.ιOfLE_obj_obj]
-  have : FiniteDimensional k (Cohomology E.obj.obj 0) := hE ▸ inferInstance
-  have : FiniteDimensional k (Cohomology E.obj.obj 1) := hE ▸ inferInstance
+  have : FiniteDimensional k (Cohomology E.obj.obj 0) := by rw [hE]; infer_instance
+  have : FiniteDimensional k (Cohomology E.obj.obj 1) := by rw [hE]; infer_instance
   have h := eulerCharBelow_tensor_sheaf k I E default
   rw [hE, Nat.cast_one, one_mul] at h
   rw [hI.eulerDegree_toInvertibleSheaf k I default, ← LineBundleClass.mk_tensorProduct,
@@ -144,11 +144,9 @@ theorem IsEffectiveCartier.eulerDegree_mk_mul_inv_mk_toInvertibleSheaf
   have hML : LineBundleClass.mk M * LineBundleClass.mk hI.toInvertibleSheaf =
       LineBundleClass.mk L := by
     rw [hM, inv_mul_cancel_right]
-  obtain ⟨e⟩ := LineBundleClass.mk_eq_mk_iff.mp
-    ((LineBundleClass.mk_tensorProduct M hI.toInvertibleSheaf).trans hML)
+  obtain ⟨e⟩ := LineBundleClass.mk_eq_mul_iff.mp hML.symm
   let e' : M.obj ⊗ I.sheaf ≅ L.obj :=
-    eqToIso (by rw [IsEffectiveCartier.toInvertibleSheaf_obj]) ≪≫
-      (InvertibleSheaf.tensorProductObjIso M hI.toInvertibleSheaf).symm ≪≫ e
+    eqToIso (by rw [IsEffectiveCartier.toInvertibleSheaf_obj]) ≪≫ e
   have hiff := I.finiteDimensional_cohomology_tensor_sheaf_iff (k := k)
     (E := (InvertibleSheaf.toFixedRankOne X).obj M)
   rw [InvertibleSheaf.toFixedRankOne_obj_obj, ObjectProperty.ιOfLE_obj_obj] at hiff

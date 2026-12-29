@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.CStarAlgebra.Module.Action
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Order
 public import TauCeti.Analysis.CStarAlgebra.Module.Orthogonal
-
-import TauCeti.Analysis.CStarAlgebra.Module.Action
 
 /-!
 # Kernels and ranges of adjointable operators
@@ -34,16 +33,27 @@ injective, but its range is not dense.
 
 * `TauCeti.AdjointableMap.kerSubmodule`, `TauCeti.AdjointableMap.rangeSubmodule`: the kernel and
   the range of an adjointable operator as C⋆-submodules.
+* `TauCeti.AdjointableMap.codRestrict`, `TauCeti.AdjointableMap.rangeRestrict`: restrict the
+  codomain to a C⋆-submodule containing the image or to the range itself.
+* `TauCeti.AdjointableMap.completeSpace_rangeSubmodule_of_isIdempotentElem`: the range of an
+  adjointable idempotent on a complete module is complete.
+* `TauCeti.AdjointableMap.instModuleRangeSubmodule`,
+  `TauCeti.AdjointableMap.instModuleFiniteRangeSubmodule`: over a unital coefficient ring `A`, the
+  range is an `A`-module, finitely generated if the domain is.
 * `TauCeti.AdjointableMap.kerSubmodule_eq_orthogonal_rangeSubmodule_adjoint`,
-  `kerSubmodule_adjoint_eq_orthogonal_rangeSubmodule`: kernels are orthogonal complements of the
-  ranges of the adjoints.
+  `kerSubmodule_adjoint_eq_orthogonal_rangeSubmodule`,
+  `kerSubmodule_eq_orthogonal_topologicalClosure_rangeSubmodule_adjoint`: kernels are orthogonal
+  complements of the ranges of the adjoints and of their closures.
 * `TauCeti.AdjointableMap.topologicalClosure_rangeSubmodule_adjoint_le_orthogonal_kerSubmodule`:
   `closure (range T*) ≤ (ker T)ᗮ`.
 * `TauCeti.AdjointableMap.adjoint_apply_mem_closure_range_adjoint_comp_self`: `T* y` is a limit of
   vectors `T* T x`, through the estimate `‖(1 - T* T (T* T + ε)⁻¹) T*‖ ≤ √ε / 2`.
 * `TauCeti.AdjointableMap.topologicalClosure_rangeSubmodule_adjoint_comp_self`,
   `topologicalClosure_rangeSubmodule_abs`: `closure (range (T* T)) = closure (range T*)` and
-  `closure (range |T|) = closure (range T*)`.
+  `closure (range |T|) = closure (range T*)`; in particular `|T|` has dense range exactly when `T*`
+  does (`denseRange_abs_iff`).
+* `TauCeti.AdjointableMap.denseRange_codRestrict_abs`: `|T|` has dense range in
+  `closure (range T*)`.
 * `TauCeti.AdjointableMap.isUnit_iff_exists_antilipschitzWith`: a normal adjointable operator is
   invertible if and only if it is bounded below.
 * `TauCeti.AdjointableMap.exists_antilipschitzWith_adjoint_of_surjective`,
@@ -66,7 +76,10 @@ namespace TauCeti
 
 namespace AdjointableMap
 
-variable {A E F : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A]
+section Algebraic
+
+variable {A E F : Type*} [NonUnitalRing A] [StarRing A] [Module ℂ A] [StarModule ℂ A]
+  [PartialOrder A] [Norm A]
   [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul A E] [CStarModule A E]
   [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F]
 
@@ -107,6 +120,87 @@ theorem coe_rangeSubmodule (T : AdjointableMap A E F) :
     (T.rangeSubmodule : Set F) = Set.range T :=
   Set.ext fun _ ↦ mem_rangeSubmodule
 
+/-- Restrict the codomain to any C⋆-submodule containing the image. Its inclusion need
+not be adjointable. -/
+noncomputable def codRestrict (T : AdjointableMap A E F) (P : CStarSubmodule A F)
+    (h : ∀ x, T x ∈ P) : AdjointableMap A E P where
+  toContinuousLinearMap := T.toContinuousLinearMap.codRestrict P.toSubmodule h
+  adjoint' := T.adjoint.toContinuousLinearMap.comp P.subtypeL
+  inner_map_eq' x y := by
+    rw [CStarSubmodule.inner_coe, ContinuousLinearMap.comp_apply, CStarSubmodule.subtypeL_apply,
+      toContinuousLinearMap_apply, adjoint_inner_right]
+    -- Coercing the codomain restriction forgets the membership proof.
+    rfl
+
+/-- Forgetting adjointability commutes with codomain restriction. -/
+@[simp]
+theorem toContinuousLinearMap_codRestrict (T : AdjointableMap A E F) (P : CStarSubmodule A F)
+    (h : ∀ x, T x ∈ P) :
+    (T.codRestrict P h).toContinuousLinearMap =
+      T.toContinuousLinearMap.codRestrict P.toSubmodule h := (rfl)
+
+@[simp]
+theorem coe_codRestrict_apply (T : AdjointableMap A E F) (P : CStarSubmodule A F)
+    (h : ∀ x, T x ∈ P) (x : E) : (T.codRestrict P h x : F) = T x := (rfl)
+
+@[simp]
+theorem adjoint_codRestrict_apply (T : AdjointableMap A E F) (P : CStarSubmodule A F)
+    (h : ∀ x, T x ∈ P) (y : P) : (T.codRestrict P h).adjoint y = T.adjoint y := by
+  rw [codRestrict, adjoint_mk_apply, ContinuousLinearMap.comp_apply,
+    CStarSubmodule.subtypeL_apply, toContinuousLinearMap_apply]
+
+/-- Restrict the codomain to the range, which need not be closed. -/
+noncomputable def rangeRestrict (T : AdjointableMap A E F) :
+    AdjointableMap A E T.rangeSubmodule :=
+  T.codRestrict T.rangeSubmodule fun x ↦ mem_rangeSubmodule.mpr (Set.mem_range_self x)
+
+@[simp]
+theorem coe_rangeRestrict_apply (T : AdjointableMap A E F) (x : E) :
+    (T.rangeRestrict x : F) = T x := T.coe_codRestrict_apply _ _ x
+
+@[simp]
+theorem adjoint_rangeRestrict_apply (T : AdjointableMap A E F) (y : T.rangeSubmodule) :
+    T.rangeRestrict.adjoint y = T.adjoint y :=
+  T.adjoint_codRestrict_apply _ _ y
+
+theorem surjective_rangeRestrict (T : AdjointableMap A E F) :
+    Function.Surjective T.rangeRestrict := by
+  rw [rangeRestrict, ← coe_toContinuousLinearMap, toContinuousLinearMap_codRestrict,
+    ContinuousLinearMap.coe_codRestrict, Set.surjective_codRestrict, coe_toContinuousLinearMap,
+    CStarSubmodule.coe_toSubmodule, coe_rangeSubmodule]
+
+/-- The range of an adjointable idempotent on a complete Hilbert C⋆-module is complete. -/
+theorem completeSpace_rangeSubmodule_of_isIdempotentElem [CompleteSpace E]
+    {P : AdjointableMap A E E} (hP : IsIdempotentElem P) : CompleteSpace P.rangeSubmodule :=
+  IsClosed.completeSpace_coe (hs := by
+    simpa only [coe_rangeSubmodule] using isClosed_range_of_isIdempotentElem hP)
+
+/-- Over a unital coefficient ring `A`, the range of an adjointable map is an `A`-module. This is
+`CStarModule.module`, which is not a global instance; it is registered for ranges only, since an
+instance on every C⋆-submodule slows down the search for the coefficient action when `A` is not
+unital. -/
+noncomputable instance instModuleRangeSubmodule {A E F : Type*} [Ring A] [StarRing A] [Module ℂ A]
+    [StarModule ℂ A] [PartialOrder A] [Norm A]
+    [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul A E] [CStarModule A E]
+    [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F]
+    (T : AdjointableMap A E F) : Module A T.rangeSubmodule :=
+  CStarModule.module A T.rangeSubmodule
+
+/-- Over a unital coefficient ring `A`, the range of an adjointable map out of a finitely generated
+`A`-module is finitely generated. -/
+instance instModuleFiniteRangeSubmodule {A E F : Type*} [Ring A] [StarRing A] [Module ℂ A]
+    [StarModule ℂ A] [PartialOrder A] [Norm A]
+    [NormedAddCommGroup E] [NormedSpace ℂ E] [Module A E] [CStarModule A E]
+    [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F] [Module.Finite A E]
+    (T : AdjointableMap A E F) : Module.Finite A T.rangeSubmodule :=
+  .of_surjective T.rangeRestrict.toCoeffLinearMap (by simpa using T.surjective_rangeRestrict)
+
+end Algebraic
+
+variable {A E F : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A]
+  [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul A E] [CStarModule A E]
+  [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F]
+
 /-- The kernel of `T` is the orthogonal complement of the range of `T*`. -/
 theorem kerSubmodule_eq_orthogonal_rangeSubmodule_adjoint (T : AdjointableMap A E F) :
     T.kerSubmodule = T.adjoint.rangeSubmodule.orthogonal := by
@@ -121,6 +215,14 @@ theorem kerSubmodule_eq_orthogonal_rangeSubmodule_adjoint (T : AdjointableMap A 
 theorem kerSubmodule_adjoint_eq_orthogonal_rangeSubmodule (T : AdjointableMap A E F) :
     T.adjoint.kerSubmodule = T.rangeSubmodule.orthogonal := by
   rw [kerSubmodule_eq_orthogonal_rangeSubmodule_adjoint, adjoint_adjoint]
+
+variable [StarOrderedRing A] in
+/-- The kernel of `T` is the orthogonal complement of the closure of the range of `T*`. -/
+theorem kerSubmodule_eq_orthogonal_topologicalClosure_rangeSubmodule_adjoint
+    (T : AdjointableMap A E F) :
+    T.kerSubmodule = T.adjoint.rangeSubmodule.topologicalClosure.orthogonal := by
+  rw [CStarSubmodule.orthogonal_topologicalClosure,
+    kerSubmodule_eq_orthogonal_rangeSubmodule_adjoint]
 
 variable [StarOrderedRing A] in
 /-- The closure of the range of `T*` lies in the orthogonal complement of the kernel of `T`. -/
@@ -245,6 +347,29 @@ theorem topologicalClosure_rangeSubmodule_abs (T : AdjointableMap A E F) :
   have hs : T.abs.adjoint = T.abs := (isSelfAdjoint_abs T).star_eq
   rw [hs, ← mul_def, abs_mul_abs] at h
   rw [← h, topologicalClosure_rangeSubmodule_adjoint_comp_self]
+
+/-- The modulus `|T|` of an adjointable map has dense range if and only if `T*` does. -/
+theorem denseRange_abs_iff {T : AdjointableMap A E F} :
+    DenseRange T.abs ↔ DenseRange T.adjoint := by
+  have h := congrArg ((↑) : CStarSubmodule A E → Set E) (topologicalClosure_rangeSubmodule_abs T)
+  simp only [CStarSubmodule.coe_topologicalClosure, coe_rangeSubmodule] at h
+  rw [DenseRange, DenseRange, ← dense_closure, h, dense_closure]
+
+/-- The modulus `|T|` takes values in the closure of the range of `T*`. -/
+theorem abs_apply_mem_topologicalClosure_rangeSubmodule_adjoint (T : AdjointableMap A E F)
+    (x : E) : T.abs x ∈ T.adjoint.rangeSubmodule.topologicalClosure := by
+  rw [← topologicalClosure_rangeSubmodule_abs]
+  exact CStarSubmodule.le_topologicalClosure _ (mem_rangeSubmodule.2 ⟨x, rfl⟩)
+
+/-- The modulus `|T|`, with codomain restricted to the closure of the range of `T*`, has dense
+range. -/
+theorem denseRange_codRestrict_abs (T : AdjointableMap A E F) :
+    DenseRange
+      (T.abs.codRestrict _ (abs_apply_mem_topologicalClosure_rangeSubmodule_adjoint T)) := by
+  have h := congrArg ((↑) : CStarSubmodule A E → Set E) (topologicalClosure_rangeSubmodule_abs T)
+  rw [CStarSubmodule.coe_topologicalClosure, coe_rangeSubmodule] at h
+  rw [DenseRange, Subtype.dense_iff, ← Set.range_comp]
+  exact h.symm.subset
 
 end Closure
 

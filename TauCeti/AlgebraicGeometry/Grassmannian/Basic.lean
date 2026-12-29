@@ -213,6 +213,26 @@ theorem chartι_toSpec (x : Fin k → M) :
       Spec.map (CommRingCat.ofHom (algebraMap R (ChartAlgebra R x))) :=
   Multicoequalizer.π_desc _ _ _ _ _
 
+/-- If the ranks `k` and `k'` are equal, the identification of `G(k, M)` with `G(k', M)` lies over
+`Spec R`. -/
+@[reassoc (attr := simp)]
+theorem eqToHom_comp_toSpec {k' : ℕ} (hk : k = k') :
+    eqToHom (congrArg (scheme R M) hk) ≫ toSpec R M k' = toSpec R M k := by
+  subst hk
+  simp
+
+/-- The morphism to the Grassmannian from a quotient of an affine chart is over the base. -/
+@[reassoc]
+theorem specMap_quotient_mk_chartι_toSpec {x : Fin k → M} (I : Ideal (ChartAlgebra R x)) :
+    Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I)) ≫ chartι R x ≫ toSpec R M k =
+      Spec.map (CommRingCat.ofHom (algebraMap R (ChartAlgebra R x ⧸ I))) := by
+  rw [chartι_toSpec, ← Spec.map_comp]
+  apply congrArg Spec.map
+  apply CommRingCat.hom_ext
+  simp only [CommRingCat.hom_comp, CommRingCat.hom_ofHom,
+    IsScalarTower.algebraMap_eq R (ChartAlgebra R x) (ChartAlgebra R x ⧸ I),
+    Ideal.Quotient.algebraMap_eq]
+
 /-- **The charts cover the Grassmannian.** -/
 theorem chartι_jointly_surjective (z : scheme R M k) :
     ∃ (x : Fin k → M) (y : Spec (.of (ChartAlgebra R x))), chartι R x y = z :=

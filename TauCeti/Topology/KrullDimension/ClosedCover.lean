@@ -98,6 +98,14 @@ theorem topologicalKrullDim_closure_iUnion_of_finite {X ι : Type*} [Topological
   have hi : closure (s i) ⊆ U := Set.subset_iUnion (fun j ↦ closure (s j)) i
   rwa [Subtype.range_val, Set.inter_eq_left.mpr hi] at h
 
+/-- The dimension of the union of two closed subsets is the maximum of their dimensions. -/
+theorem _root_.IsClosed.topologicalKrullDim_union {X : Type*} [TopologicalSpace X] {A B : Set X}
+    (hA : IsClosed A) (hB : IsClosed B) :
+    topologicalKrullDim ↥(A ∪ B) = topologicalKrullDim A ⊔ topologicalKrullDim B := by
+  have h := topologicalKrullDim_closure_iUnion_of_finite fun b : Bool ↦ cond b A B
+  rwa [← union_eq_iUnion, (hA.union hB).closure_eq, iSup_bool_eq, Bool.cond_true, Bool.cond_false,
+    hA.closure_eq, hB.closure_eq] at h
+
 end TauCeti
 
 namespace IsOpen
@@ -109,7 +117,7 @@ theorem topologicalKrullDim_compl_lt {X : Type*} [TopologicalSpace X]
     (hdim : topologicalKrullDim X ≠ ⊤) :
     topologicalKrullDim ↥(Uᶜ) < topologicalKrullDim X := by
   classical
-  let := (NoetherianSpace.finite_irreducibleComponents (α := X)).fintype
+  let := (NoetherianSpace.finite_irreducibleComponents (X := X)).fintype
   obtain ⟨x⟩ := ‹Nonempty X›
   have : Nonempty (irreducibleComponents X) :=
     ⟨⟨irreducibleComponent x, irreducibleComponent_mem_irreducibleComponents x⟩⟩

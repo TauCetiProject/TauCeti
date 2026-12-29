@@ -19,21 +19,21 @@ Let `Z i` be subsets of a topological space `X`, indexed along a filter `l`. A s
 * every neighbourhood of a point of `Z₀` eventually meets `Z i`, and
 * every point outside `Z₀` has a neighbourhood that `Z i` eventually misses.
 
-So `Z₀` is at the same time the lower limit (the points every neighbourhood of which eventually
-meets the sets) and the upper limit (the points every neighbourhood of which frequently meets
-them) of the family; this is Painlevé–Kuratowski convergence. Along a nontrivial filter the limit
-is determined by the family (`TauCeti.IsKuratowskiLimit.mem_iff_eventually`,
-`TauCeti.IsKuratowskiLimit.mem_iff_frequently`, `TauCeti.IsKuratowskiLimit.unique`) and is
-closed (`TauCeti.IsKuratowskiLimit.isClosed`); the constant family `s` has limit `closure s`
-(`TauCeti.isKuratowskiLimit_const`).
+Along a nontrivial filter, `Z₀` is then at the same time the lower limit (the points every
+neighbourhood of which eventually meets the sets) and the upper limit (the points every
+neighbourhood of which frequently meets them) of the family; this is Painlevé–Kuratowski
+convergence. So the limit is determined by the family
+(`TauCeti.IsKuratowskiLimit.mem_iff_eventually`, `TauCeti.IsKuratowskiLimit.mem_iff_frequently`,
+`TauCeti.IsKuratowskiLimit.unique`) and is closed (`TauCeti.IsKuratowskiLimit.isClosed`); the
+constant family `s` has limit `closure s` (`TauCeti.isKuratowskiLimit_const`).
 
 Unlike convergence in the Hausdorff distance, Kuratowski convergence is local, and it is the
 notion of convergence of the zero sets of a sequence of sections on a noncompact manifold:
 
 * **Compact separation.** A compact set disjoint from the limit has a neighbourhood that the sets
   eventually miss (`TauCeti.IsKuratowskiLimit.exists_mem_nhdsSet_eventually_disjoint`).
-* **Limits of points.** If `y i ∈ Z i` eventually and `y i → x`, then `x ∈ Z₀`
-  (`TauCeti.IsKuratowskiLimit.mem_of_tendsto`).
+* **Limits of points.** Along a nontrivial filter, if `y i ∈ Z i` eventually and `y i → x`, then
+  `x ∈ Z₀` (`TauCeti.IsKuratowskiLimit.mem_of_tendsto`).
 * **Sequential compactness.** In a second-countable space every sequence of sets has a
   subsequence with a Kuratowski limit (`TauCeti.exists_strictMono_isKuratowskiLimit`). The proof
   records, for each set `b` of a countable basis, whether `Z n` meets `b`; this is a point of the
@@ -86,6 +86,17 @@ namespace IsKuratowskiLimit
 
 variable {l : Filter ι} {Z : ι → Set X} {Z₀ Z₁ : Set X}
 
+/-- Pullback along a continuous open map preserves Kuratowski convergence. -/
+theorem preimage (h : IsKuratowskiLimit l Z Z₀) {Y : Type*} [TopologicalSpace Y]
+    {f : Y → X} (hf : Continuous f) (ho : IsOpenMap f) :
+    IsKuratowskiLimit l (fun i ↦ f ⁻¹' Z i) (f ⁻¹' Z₀) where
+  eventually_inter_nonempty y hy U hU := by
+    simpa only [← Set.image_preimage_inter, Set.image_nonempty] using
+      h.eventually_inter_nonempty (f y) hy _ (ho.image_mem_nhds hU)
+  exists_mem_nhds_eventually_disjoint y hy := by
+    obtain ⟨U, hU, hd⟩ := h.exists_mem_nhds_eventually_disjoint (f y) hy
+    exact ⟨_, hf.continuousAt.preimage_mem_nhds hU, hd.mono fun _ hi ↦ hi.preimage f⟩
+
 /-- Kuratowski limits are preserved by reindexing along a map tending to the filter, in
 particular by passing to a subsequence or to a finer filter. -/
 theorem comp (h : IsKuratowskiLimit l Z Z₀) {l' : Filter κ} {φ : κ → ι}
@@ -94,6 +105,18 @@ theorem comp (h : IsKuratowskiLimit l Z Z₀) {l' : Filter κ} {φ : κ → ι}
   exists_mem_nhds_eventually_disjoint x hx := by
     obtain ⟨U, hU, hZU⟩ := h.exists_mem_nhds_eventually_disjoint x hx
     exact ⟨U, hU, hφ.eventually hZU⟩
+
+/-- Kuratowski convergence depends only on the eventual values of the family. -/
+theorem congr' (h : IsKuratowskiLimit l Z Z₀) {Z' : ι → Set X} (hZ : Z =ᶠ[l] Z') :
+    IsKuratowskiLimit l Z' Z₀ where
+  eventually_inter_nonempty x hx U hU := by
+    filter_upwards [h.eventually_inter_nonempty x hx U hU, hZ] with i hi hi'
+    rwa [← hi']
+  exists_mem_nhds_eventually_disjoint x hx := by
+    obtain ⟨U, hU, hZU⟩ := h.exists_mem_nhds_eventually_disjoint x hx
+    refine ⟨U, hU, ?_⟩
+    filter_upwards [hZU, hZ] with i hi hi'
+    rwa [← hi']
 
 /-- Along a nontrivial filter, a point lies in the Kuratowski limit exactly when every
 neighbourhood of it eventually meets the sets. -/

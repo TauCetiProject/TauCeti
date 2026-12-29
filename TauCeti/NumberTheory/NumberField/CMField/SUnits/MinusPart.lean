@@ -11,6 +11,7 @@ import Mathlib.RingTheory.Flat.Domain
 import Mathlib.RingTheory.Flat.Stability
 import TauCeti.Algebra.Module.Torsion.Localization
 import TauCeti.LinearAlgebra.End.AntiInvariant
+import TauCeti.NumberTheory.NumberField.CMField.Basic
 
 /-!
 # The valuation of S-units of a CM field on minus parts
@@ -124,10 +125,7 @@ def sUnitsValuationMinusEquiv (hc : ∀ x, c x = IsCMField.complexConj L x) :
   LinearEquiv.ofBijective _ <| TauCeti.End.bijective_restrict_ker_one_add
     (f := (sUnitsValuation S).hom.toLinearMap.baseChange R)
     (by
-      -- `c` is an involution, since it acts on `L` as the complex conjugation.
-      have hcc : c * c = 1 := AlgEquiv.ext fun x ↦ by
-        rw [AlgEquiv.mul_apply, hc, hc, IsCMField.complexConj_apply_apply, AlgEquiv.one_apply]
-      rw [← baseChange_pow, ← map_pow, sq, hcc]
+      rw [← baseChange_pow, ← map_pow, sq, IsCMField.mul_self_eq_one_of_forall_eq_complexConj hc]
       simp)
     (by rw [← baseChange_comp, ← baseChange_comp, (sUnitsValuation S).hom.isIntertwining' c])
     (baseChange_sUnitsValuation_surjective S R) (ker_baseChange_sUnitsValuation_le S R hc)

@@ -53,6 +53,8 @@ nontrivial monodromy.
 
 * `TauCeti.Lie.lieSubalgebraOfSubgroup_center_le`: `Lie(Z(G)) ≤ 𝔷(𝔤)`.
 * `TauCeti.Lie.lieSubalgebraOfSubgroup_center`: `Lie(Z(G)) = 𝔷(𝔤)` for connected `G`.
+* `TauCeti.Lie.finrank_center_conjAct`: the centre of the Lie algebra of the conjugation copy
+  `ConjAct G` has the dimension of `𝔷(𝔤)`.
 * `TauCeti.Lie.Ad_apply_eq_self_of_mem_center` and
   `TauCeti.Lie.mem_center_iff_forall_Ad_apply_eq_self`: the adjoint action of a central element
   is trivial, and for connected `G` the centre is the kernel of the adjoint representation.
@@ -82,8 +84,12 @@ nontrivial monodromy.
   the connected component. On the tangent space at the identity, the identity component acts
   trivially on `𝔷(𝔤)` by
   `TauCeti.Lie.adjointContinuousLinearMap_apply_eq_self_of_mem_connectedComponentOfOne`.
+* `TauCeti.Lie.finite_range_adjointContinuousLinearMap_apply_of_mem_center`: for `G` with finitely
+  many components, for instance compact, the adjoint orbit of a central vector is finite.
 * `TauCeti.Lie.center_le_invariants_adjointRepresentation_comp`: for connected `G`, every central
   vector is fixed by `Ad ∘ ρ` for any homomorphism `ρ : Γ → G`.
+* `TauCeti.Lie.invariants_adjointRepresentation_le_center`: conversely, for any `G`, a vector
+  fixed by the adjoint action is central.
 * `TauCeti.Lie.centerSubrepresentation` and `TauCeti.Lie.componentGroupCenterRepresentation`: the
   centre as a subrepresentation of the adjoint representation, and the induced representation of
   the component group `G ⧸ G⁰` on it.
@@ -470,6 +476,24 @@ theorem Ad_apply_eq_Ad_apply_of_mk_eq_mk_of_mem_center {g g' : G}
   rw [← mul_inv_cancel_left g g', map_mul, mul_apply_eq_comp,
     Ad_apply_eq_self_of_mem_connectedComponentOfOne h hY]
 
+/-- **The adjoint orbit of a central vector is finite** for a Lie group with finitely many
+connected components, for instance a compact one
+(`Subgroup.finite_quotient_connectedComponentOfOne`): the identity component acts trivially on the
+centre (`TauCeti.Lie.adjointContinuousLinearMap_apply_eq_self_of_mem_connectedComponentOfOne`). -/
+theorem finite_range_adjointContinuousLinearMap_apply_of_mem_center
+    [Finite (G ⧸ Subgroup.connectedComponentOfOne G)] {X : GroupLieAlgebra I G}
+    (hX : X ∈ center ℝ (GroupLieAlgebra I G)) :
+    (Set.range fun g : G ↦ adjointContinuousLinearMap (I := I) g X).Finite := by
+  refine (Set.finite_range fun q : G ⧸ Subgroup.connectedComponentOfOne G ↦
+    adjointContinuousLinearMap (I := I) q.out X).subset ?_
+  rintro _ ⟨g, rfl⟩
+  obtain ⟨h, hh⟩ := QuotientGroup.mk_out_eq_mul (Subgroup.connectedComponentOfOne G) g
+  refine ⟨(g : G ⧸ Subgroup.connectedComponentOfOne G), ?_⟩
+  dsimp only
+  rw [hh, adjointContinuousLinearMap_mul]
+  exact congrArg (adjointContinuousLinearMap (I := I) g)
+    (adjointContinuousLinearMap_apply_eq_self_of_mem_connectedComponentOfOne h.property hX)
+
 end IdentityComponent
 
 /-- **For a connected group every central vector is fixed by `Ad ∘ ρ`**, since the identity
@@ -482,5 +506,40 @@ theorem center_le_invariants_adjointRepresentation_comp [PreconnectedSpace G] {�
   have hγ : ρ γ ∈ Subgroup.connectedComponentOfOne G := by simp
   rw [MonoidHom.comp_apply, adjointRepresentation_apply]
   exact adjointContinuousLinearMap_apply_eq_self_of_mem_connectedComponentOfOne hγ hX
+
+/-- **The adjoint action of a connected Lie group fixes the centre of its Lie algebra.** -/
+theorem adjointContinuousLinearMap_apply_eq_self_of_mem_center [PreconnectedSpace G] (g : G)
+    {X : GroupLieAlgebra I G} (hX : X ∈ center ℝ (GroupLieAlgebra I G)) :
+    adjointContinuousLinearMap (I := I) g X = X :=
+  mem_invariants_adjointRepresentation_iff.1
+    (center_le_invariants_adjointRepresentation_comp (MonoidHom.id G) hX) g
+
+/-- **Vectors fixed by the adjoint action are central**, for any Lie group, connected or not: if
+`Ad_g Y = Y` for every `g ∈ G`, then differentiating `Ad_(exp (s X)) Y = Y` at `s = 0` gives
+`⁅X, Y⁆ = 0`. For a connected group this is the converse of
+`TauCeti.Lie.center_le_invariants_adjointRepresentation_comp` with `ρ = id`. -/
+theorem invariants_adjointRepresentation_le_center :
+    (adjointRepresentation ℝ I G).invariants ≤ (center ℝ (GroupLieAlgebra I G)).toSubmodule := by
+  intro Y hY
+  rw [mem_invariants_adjointRepresentation_iff] at hY
+  let e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+    (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G))
+  refine (LieModule.mem_maxTrivSubmodule ℝ _ _ Y).2 fun X ↦ ?_
+  have h : ⁅e.symm X, e.symm Y⁆ = 0 := Ad_lieExp_smul_apply_eq_self_iff.1 fun s ↦
+    e.injective <| (leftInvariantDerivationLieEquivGroupLieAlgebra_Ad _ _).trans <| by
+      rw [e.apply_symm_apply, tangentAd_apply, hY]
+      exact (e.apply_symm_apply Y).symm
+  simpa only [LieEquiv.map_lie, LieEquiv.apply_symm_apply, map_zero] using congrArg e h
+
+omit [T2Space G] in
+/-- **The centre of the Lie algebra of `ConjAct G` has the dimension of `𝔷(𝔤)`.** The conjugation
+copy `ConjAct G` has the group law and the charts of `G`, so the two Lie algebras agree. -/
+theorem finrank_center_conjAct :
+    Module.finrank ℝ (center ℝ (LeftInvariantDerivation I (ConjAct G)) :
+      LieSubalgebra ℝ (LeftInvariantDerivation I (ConjAct G))).toSubmodule =
+      Module.finrank ℝ (LieSubmodule.toSubmodule (center ℝ (GroupLieAlgebra I G))) :=
+  (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := ConjAct G)
+    (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : ConjAct G))
+    ).centerCongr.toLinearEquiv.finrank_eq
 
 end TauCeti.Lie

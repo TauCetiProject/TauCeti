@@ -79,13 +79,6 @@ local notation "J" => currentField (envelopingAction (M := VacuumModule Φ hΦ h
 /-- The eigenspaces of the degree operator `L₀`, indexed by integers. -/
 local notation "G" => fun q : ℤ ↦ Module.End.eigenspace (vacuumDegreeOperator Φ hΦ hΦs a) (q : K)
 
-/-- In characteristic zero, the degree `n` piece is the eigenspace of `L₀` at the integer `n`, as
-indexed by the eigenspace grading. -/
-private theorem vacuumDegreePiece_eq_eigenspace_intCast (n : ℕ) :
-    vacuumDegreePiece Φ hΦ hΦs a n =
-      (vacuumDegreeOperator Φ hΦ hΦs a).eigenspace ((n : ℤ) : K) := by
-  rw [Int.cast_natCast, vacuumDegreePiece_eq_eigenspace]
-
 /-- The states whose field has weight `p` for the eigenspace grading of `L₀`. -/
 private def weightSubmodule (p : ℤ) : Submodule K (VacuumModule Φ hΦ hΦs a) where
   carrier := {v | HasWeight G p ((vacuumFormalVertexAxioms Φ hΦ hΦs a).field v)}
@@ -125,7 +118,7 @@ private theorem ncoeff_currentField_apply_mem_iSup (x : L) (n : ℤ) {p : ℕ}
   rcases le_or_gt 0 ((p : ℤ) - n) with hpn | hpn
   · obtain ⟨m, hm⟩ := Int.eq_ofNat_of_zero_le hpn
     refine Submodule.mem_iSup_of_mem m (Submodule.mem_inf.mpr ⟨?_, hm ▸ hweight⟩)
-    rwa [vacuumDegreePiece_eq_eigenspace_intCast, ← hm]
+    rwa [vacuumDegreePiece_eq_eigenspace, ← Int.cast_natCast, ← hm]
   · rw [eigenspace_vacuumDegreeOperator_intCast_eq_bot Φ hΦ hΦs a hpn] at hmem
     rw [(Submodule.mem_bot K).mp hmem]
     exact Submodule.zero_mem _
@@ -171,12 +164,12 @@ def vacuumGradedFormalVertexAxioms : GradedFormalVertexAxioms K (VacuumModule Φ
     exact vacuumDegreePiece_zero_eq_span Φ hΦ hΦs a
   ncoeff_field_apply_mem_grading := by
     intro p q r n v w hv hw hr
-    rw [vacuumDegreePiece_eq_eigenspace_intCast] at hw ⊢
+    rw [vacuumDegreePiece_eq_eigenspace, ← Int.cast_natCast] at hw ⊢
     have h := (hasWeight_vacuumFormalVertexAxioms_field Φ hΦ hΦs a hv).map_mem n hw
     rwa [show (q : ℤ) + p - n - 1 = r by omega] at h
   ncoeff_field_apply_eq_zero := by
     intro p q n v w hv hw hn
-    rw [vacuumDegreePiece_eq_eigenspace_intCast] at hw
+    rw [vacuumDegreePiece_eq_eigenspace, ← Int.cast_natCast] at hw
     have h := (hasWeight_vacuumFormalVertexAxioms_field Φ hΦ hΦs a hv).map_mem n hw
     rwa [eigenspace_vacuumDegreeOperator_intCast_eq_bot Φ hΦ hΦs a (by omega),
       Submodule.mem_bot] at h
@@ -231,7 +224,9 @@ def vacuumWeightOneLieEquiv : L ≃ₗ⁅K⁆ (vacuumGradedFormalVertexAxioms Φ
       (a := a) (m := -1) (by norm_num) (by
         simpa only [coe_vacuumWeightOneLieHom_apply] using congrArg Subtype.val hxy),
     fun v ↦ by
-      obtain ⟨x, hx⟩ := (mem_vacuumDegreePiece_one_iff Φ hΦ hΦs a v).mp v.property
+      have hv : (v : VacuumModule Φ hΦ hΦs a) ∈ vacuumDegreePiece Φ hΦ hΦs a 1 := by
+        simpa only [vacuumGradedFormalVertexAxioms_grading] using v.property
+      obtain ⟨x, hx⟩ := (mem_vacuumDegreePiece_one_iff Φ hΦ hΦs a v).mp hv
       exact ⟨x, Subtype.ext <| (coe_vacuumWeightOneLieHom_apply Φ hΦ hΦs a x).trans hx⟩⟩
 
 /-- The isomorphism sends `x` to the generating state `x₋₁|0⟩`. -/

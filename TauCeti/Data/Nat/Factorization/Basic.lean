@@ -27,6 +27,8 @@ divisor of `n` that does not divide `n / p` is divisible by the full `p`-part `p
 For a divisor `m` of `M ≠ 0`, `p` divides `M / m` exactly when `m` is not divisible by
 `p ^ v_p(M)` (`Nat.Prime.dvd_div_iff_not_ordProj_dvd`). If also `p ∣ M`, the same condition says
 that `m` divides `M / p` (`Nat.Prime.dvd_div_prime_iff_not_ordProj_dvd`).
+At a prime `p`, the exponent `n.factorization p` is the `p`-adic valuation `padicValNat p n`
+(`Nat.factorization_eq_padicValNat`).
 The product of any set of prime factors of `n` divides `n`, and for `n ≠ 0` a number is coprime to
 the product of all the prime factors of `n` exactly when it is coprime to `n`. Monomial products of
 an injective family of primes (or fixed positive powers of their casts in characteristic zero) are
@@ -42,6 +44,8 @@ interval `[a, b)` with `0 < a` and `b ≤ p ^ k`) counts the multiples of `p ^ i
 (`Nat.sum_factorization_eq_sum_card_filter_pow_dvd`,
 `Nat.sum_Ico_factorization_eq_sum_card_filter_pow_dvd`), and summing `c.factorization p` over
 `c ∈ [1, n]` gives `(n !).factorization p` (`Nat.sum_Icc_factorization_eq_factorization_factorial`).
+
+Every `p`-part `p ^ v_p(n)` of `n` is nonzero (`Nat.neZero_ordProj`), so it is a nonzero modulus.
 
 For `n ≠ 0`, the primes dividing `n` form the set of prime factors of `n`
 (`Nat.setOf_prime_and_dvd`). Conversely, a nonzero `n` is coprime to `q` once no prime factor of
@@ -63,6 +67,11 @@ Apache-2.0, commit `2baa76f742bdb4fb8ee323fabba41203bd390e08`, file `StrongMulti
 public section
 
 namespace Nat
+
+/-- The `p`-part `p ^ v_p(n)` of `n` is nonzero, for every `n` and `p`, so it is a nonzero
+modulus for `ZMod`. -/
+instance neZero_ordProj (n p : ℕ) : NeZero (ordProj[p] n) :=
+  ⟨(ordProj_pos n p).ne'⟩
 
 /-- The product of a set of prime factors of `n` divides `n`. -/
 theorem prod_dvd_of_subset_primeFactors {n : ℕ} {s : Finset ℕ} (h : s ⊆ n.primeFactors) :
@@ -206,6 +215,12 @@ theorem forall_mem_primeFactors_mem_empty_iff {n : ℕ} (hn : n ≠ 0) :
   simp only [Set.mem_empty_iff_false, imp_false, ← Finset.eq_empty_iff_forall_notMem,
     primeFactors_eq_empty]
   omega
+
+/-- At a prime `p`, the exponent of `p` in the factorization of `n` is the `p`-adic valuation of
+`n`. -/
+theorem factorization_eq_padicValNat (n : ℕ) {p : ℕ} (hp : p.Prime) :
+    n.factorization p = padicValNat p n :=
+  (factorization_def n hp).trans padicValNat_def.symm
 
 /-- For a prime `p` and `m ≠ 0`, the exponent of `q` in `p ^ k * m` is that of `q` in `m`, plus
 `k` when `q = p`. -/

@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Simplex
 public import TauCeti.NumericalAnalysis.FiniteElement.AffineScaling
 import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Affine
-import TauCeti.MeasureTheory.Measure.Hausdorff
+import TauCeti.Geometry.Euclidean.Volume.Measure
 
 /-!
 # Scaled Sobolev trace bounds on simplex facets
@@ -49,23 +49,17 @@ private theorem norm_facetTrace_le_of_continuous (K : Simplex ℝ 𝔼 (n + 1))
     ‖K.facetTrace finrank_euclideanSpace_fin hp i u‖ ≤
       (‖K.cellJacobian.toContinuousLinearMap‖ ^ n) ^ (1 / p).toReal *
         ‖K̂.facetTrace finrank_euclideanSpace_fin hp i v‖ := by
-  have hfin : Module.finrank ℝ 𝔼 - 1 = n := by simp
   have ht := K.facetTrace_ae_eq_of_continuousOn finrank_euclideanSpace_fin hp i hf.continuousOn hu
   have ht₀ := K̂.facetTrace_ae_eq_of_continuousOn finrank_euclideanSpace_fin hp i
     (hf.comp K.cellMap.continuous_of_finiteDimensional).continuousOn hv
   simp only [Lp.norm_def]
-  rw [eLpNorm_congr_ae ht, eLpNorm_congr_ae ht₀, hfin]
-  have h := K.lipschitzWith_cellMap.lipschitzOnWith.eLpNorm_restrict_image_smul_hausdorffMeasure_le
-    (s := (K̂.faceOpposite i).closedInterior) (d := n)
-    (c := Measure.addHaarScalarFactor (volume : Measure (EuclideanSpace ℝ (Fin n)))
-      μH[(n : ℝ)])
-    K.cellMap.continuous_of_finiteDimensional.aemeasurable n.cast_nonneg hf.aestronglyMeasurable p
-  rw [K.cellMap_image_closedInterior_faceOpposite, ← Measure.euclideanHausdorffMeasure_def] at h
-  have hfinite :
-      eLpNorm (f ∘ K.cellMap) p (μHE[n].restrict (K̂.faceOpposite i).closedInterior) ≠ ⊤ := by
-    have hne := Lp.eLpNorm_ne_top (K̂.facetTrace finrank_euclideanSpace_fin hp i v)
-    rw [eLpNorm_congr_ae ht₀] at hne
-    simpa only [hfin] using hne
+  rw [eLpNorm_congr_ae ht, eLpNorm_congr_ae ht₀]
+  have hLip := K.lipschitzWith_cellMap.lipschitzOnWith (s := (K̂.faceOpposite i).closedInterior)
+  have h := hLip.eLpNorm_restrict_image_euclideanHausdorffMeasure_le n
+    K.cellMap.continuous_of_finiteDimensional.aemeasurable hf.aestronglyMeasurable p
+  rw [K.cellMap_image_closedInterior_faceOpposite] at h
+  have hfinite := Lp.eLpNorm_ne_top (K̂.facetTrace finrank_euclideanSpace_fin hp i v)
+  rw [eLpNorm_congr_ae ht₀] at hfinite
   have hfactor : ((‖K.cellJacobian.toContinuousLinearMap‖₊ : ℝ≥0∞) ^ (n : ℝ)) ^
       (1 / p).toReal ≠ ⊤ := by
     exact ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg
@@ -167,5 +161,24 @@ theorem exists_norm_facetTrace_le (hp : p ≠ ⊤) (σ : ℝ) :
     _ = _ := by
       rw [Real.mul_rpow hD (inv_nonneg.mpr hh), Real.inv_rpow hh, Real.rpow_neg hh]
       ring
+
+/-- Squared L² trace estimate on a shape-regular simplex. Multiplying the squared
+facet norm by the cell diameter gives a bound uniform in the cell and facet. -/
+theorem exists_cellDiam_mul_norm_facetTrace_sq_le (σ : ℝ) :
+    ∃ D : ℝ, 0 ≤ D ∧ ∀ K : Simplex ℝ 𝔼 (n + 1),
+      K.cellDiam ≤ σ * K.cellInball → ∀ (a : Fin (n + 2)) (v : W1p volume K.cellOpen 2),
+        K.cellDiam * ‖K.facetTrace finrank_euclideanSpace_fin ENNReal.ofNat_ne_top a v‖ ^ 2 ≤
+          (D * (‖W1p.value v‖ + K.cellDiam * ‖W1p.gradient v‖)) ^ 2 := by
+  obtain ⟨D, hD, htrace⟩ := exists_norm_facetTrace_le (n := n) (p := 2)
+    ENNReal.ofNat_ne_top σ
+  refine ⟨D, hD, fun K hK a v ↦ ?_⟩
+  have hh := K.cellDiam_pos
+  have h := htrace K hK a v
+  simp only [ENNReal.toReal_div, ENNReal.toReal_one, ENNReal.toReal_ofNat,
+    Real.rpow_neg hh.le, ← Real.sqrt_eq_rpow] at h
+  rw [← div_eq_mul_inv, div_mul_eq_mul_div] at h
+  conv_lhs => rw [← Real.sq_sqrt hh.le, ← mul_pow]
+  exact pow_le_pow_left₀ (by positivity) ((mul_comm _ _).trans_le
+    ((le_div_iff₀ (Real.sqrt_pos.2 hh)).1 h)) 2
 
 end TauCeti

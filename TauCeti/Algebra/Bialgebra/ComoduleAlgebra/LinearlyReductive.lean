@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Orbit
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.SymmetricAlgebra
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
+import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Multiplication
+import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Evaluation
 import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Fixed
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Noetherian
@@ -49,6 +53,8 @@ the theorems of Nagata and Haboush instead.
 
 * `TauCeti.ComoduleAlgebra.mulLeftHom`: multiplication by an invariant element as a comodule
   endomorphism.
+* `TauCeti.ComoduleAlgebra.coinvariantsMap_surjective`: a surjective equivariant map is
+  surjective on invariants.
 * `TauCeti.ComoduleAlgebra.comap_map_coinvariants`: over a linearly reductive bialgebra,
   every ideal of the invariants is the contraction of the ideal it generates.
 * `TauCeti.ComoduleAlgebra.symmetricAlgebra`: the comodule algebra structure on the symmetric
@@ -58,6 +64,9 @@ the theorems of Nagata and Haboush instead.
   algebra.
 * `TauCeti.ComoduleAlgebra.finiteType_coinvariants`: **the invariants of a finitely generated
   comodule algebra form a finitely generated algebra.**
+* `TauCeti.ComoduleAlgebra.exists_mem_coinvariants_forall_apply_eq`: on the fiber of an equivariant
+  map over a point `q` such that `H` is faithfully flat over the image of the orbit map of `q`, each
+  function agrees with an invariant function at the points that are fixed by the stabilizer.
 
 ## References
 
@@ -76,6 +85,28 @@ namespace TauCeti
 namespace ComoduleAlgebra
 
 universe u v w
+
+section Surjective
+
+variable {k : Type u} [Field k] {H : Type v} [Semiring H] [Bialgebra k H]
+  {A C : Type*} [Semiring A] [Algebra k A] [ComoduleAlgebra k H A]
+  [Semiring C] [Algebra k C] [ComoduleAlgebra k H C]
+
+/-- Over a linearly reductive bialgebra, a surjective equivariant map of comodule algebras is
+surjective on invariants. -/
+theorem coinvariantsMap_surjective (hH : Coalgebra.IsLinearlyReductive.{u, v, u} k H)
+    {π : A →ₐ[k] C}
+    (hπ : ∀ a : A, Comodule.coact (R := k) (C := H) (π a) =
+      Algebra.TensorProduct.map π (AlgHom.id k H) (Comodule.coact (R := k) (C := H) a))
+    (hs : Function.Surjective π) : Function.Surjective (coinvariantsMap π hπ) := fun c ↦ by
+  have hs' : Function.Surjective (toComoduleHom π hπ) := fun x ↦
+    (hs x).imp fun a ha ↦ (toComoduleHom_apply π hπ a).trans ha
+  obtain ⟨a, ha⟩ := (toComoduleHom π hπ).fixedMap_surjective_of_isLinearlyReductive hH hs'
+    ⟨c, mem_coinvariants_iff_mem_fixedSubcomodule.mp c.property⟩
+  refine ⟨⟨a, mem_coinvariants_iff_mem_fixedSubcomodule.mpr a.property⟩, Subtype.ext ?_⟩
+  simpa using congrArg Subtype.val ha
+
+end Surjective
 
 section Field
 
@@ -154,28 +185,65 @@ theorem finiteType_coinvariants (hH : Coalgebra.IsLinearlyReductive.{u, v, u} k 
     (fun a ↦ Subcomodule.exists_finite_subcomodule_mem (R := k) (C := H) a) s.finite_toSet
   have : Module.Finite k V := hVfin
   -- `Sym V` maps onto `A`, equivariantly.
-  let φ := liftSubcomoduleHom V
-  have hrange : (SymmetricAlgebra.lift (SMulMemClass.subtype V)).range = ⊤ := by
+  let φ := SymmetricAlgebra.lift V.subtype.toLinearMap
+  have hφ (x : SymmetricAlgebra k V) : Comodule.coact (R := k) (C := H) (φ x) =
+      Algebra.TensorProduct.map φ (AlgHom.id k H) (Comodule.coact (R := k) (C := H) x) :=
+    coact_lift V.subtype x
+  have hrange : φ.range = ⊤ := by
     rw [eq_top_iff, ← hs, Algebra.adjoin_le_iff]
     intro a ha
-    exact ⟨SymmetricAlgebra.ι k V ⟨a, hsV ha⟩, by simp⟩
-  -- By exactness of invariants, the invariants of `A` are the image of those of `Sym V`.
-  have himage : (coinvariants k H (SymmetricAlgebra k V)).map
-      (SymmetricAlgebra.lift (SMulMemClass.subtype V)) = coinvariants k H A := by
-    apply le_antisymm
-    · rintro _ ⟨y, hy, rfl⟩
-      exact mem_coinvariants.2 (Comodule.mem_fixedSubcomodule.1 (by
-        simpa [φ] using
-          φ.mem_fixedSubcomodule (Comodule.mem_fixedSubcomodule.2 (mem_coinvariants.1 hy))))
-    · intro a ha
-      obtain ⟨y, hy⟩ := (AlgHom.mem_range _).1 (hrange ▸ Algebra.mem_top : a ∈ _)
-      obtain ⟨z, hz, hza⟩ := φ.exists_fixed_preimage_of_isLinearlyReductive hH
-        (Comodule.mem_fixedSubcomodule.2 (mem_coinvariants.1 ha)) ⟨y, by simpa [φ] using hy⟩
-      exact ⟨z, mem_coinvariants.2 (Comodule.mem_fixedSubcomodule.1 hz), by simpa [φ] using hza⟩
-  rw [← Subalgebra.fg_iff_finiteType, ← himage]
-  exact (fg_coinvariants_symmetricAlgebra hH V).map _
+    exact ⟨SymmetricAlgebra.ι k V ⟨a, hsV ha⟩, by simp [φ]⟩
+  -- By exactness of invariants, the invariants of `Sym V` map onto those of `A`.
+  have : Algebra.FiniteType k (coinvariants k H (SymmetricAlgebra k V)) :=
+    (Subalgebra.fg_iff_finiteType _).mp (fg_coinvariants_symmetricAlgebra hH V)
+  exact .of_surjective (coinvariantsMap φ hφ)
+    (coinvariantsMap_surjective hH hφ ((AlgHom.range_eq_top φ).mp hrange))
 
 end FiniteType
+
+section Evaluation
+
+variable {k : Type u} {H : Type v} {A M : Type*} [Field k] [CommRing H] [HopfAlgebra k H]
+  [Ring A] [Algebra k A] [ComoduleAlgebra k H A] [Ring M] [Algebra k M]
+  [ComoduleAlgebra k H M]
+
+attribute [local instance] Comodule.tensor in
+/-- **Agreement with invariants at the points that the stabilizer fixes.** Let `G = Spec H` be
+linearly reductive, and let `r` be an equivariant map `Y → X` from `Y = Spec M` to `X = Spec A`. Let
+`q` be a rational point of `X` such that `H` is faithfully flat over the image of the orbit map `A →
+H` of `q`. This is the case if the orbit is closed, `X` is of finite type, and `H` is geometrically
+reduced and of finite type. Then for each function `m` on `Y` there is an invariant function `t` on
+`Y` that agrees with `m` at each rational point `p` over `q` that is fixed by the stabilizer of `q`.
+The stabilizers are group schemes, so the last condition is about the points of `G` with values in
+all `k`-algebras `T`. -/
+theorem exists_mem_coinvariants_forall_apply_eq
+    (hH : Coalgebra.IsLinearlyReductive.{u, v, u} k H) (r : A →ₐ[k] M)
+    (hr : ∀ a, Comodule.coact (R := k) (C := H) (r a) =
+      Algebra.TensorProduct.map r (.id k H) (Comodule.coact (R := k) (C := H) a))
+    (q : A →ₐ[k] k) [Module.FaithfullyFlat (orbitAlgHom H q).range H] (m : M) :
+    ∃ t ∈ coinvariants k H M, ∀ p : M →ₐ[k] k, p.comp r = q →
+      (∀ (T : Type v) [CommRing T] [Algebra k T] (g : WithConv (H →ₐ[k] T)),
+        ((Algebra.ofId k T).comp q).pointAct g = (Algebra.ofId k T).comp q →
+          ((Algebra.ofId k T).comp p).pointAct g = (Algebra.ofId k T).comp p) →
+      p t = p m := by
+  have hB : (orbitAlgHom H q).range.toSubmodule =
+      LinearMap.range (Comodule.matrixCoefficientLinear (R := k) (C := H) q.toLinearMap) := by
+    ext x
+    simp [orbitAlgHom_apply]
+  obtain ⟨t, ht, h⟩ := Comodule.exists_mem_fixedSubcomodule_forall_apply_eq hH q.toLinearMap hB m
+  -- Restrict the invariant function `t` on `Y × X` to the graph of the equivariant map `Y → X`.
+  let w : Comodule.Hom k H (M ⊗[k] A) M :=
+    (mulHom k H M).comp (Comodule.Hom.tensorMap (Comodule.Hom.id k H M) (toComoduleHom r hr))
+  refine ⟨w t, mem_coinvariants_iff_mem_fixedSubcomodule.2 (w.mem_fixedSubcomodule ht),
+    fun p hp hstab ↦ ?_⟩
+  · have hpw : p.toLinearMap ∘ₗ w.toLinearMap = (TensorProduct.rid k k).toLinearMap ∘ₗ
+        TensorProduct.map p.toLinearMap q.toLinearMap :=
+      TensorProduct.ext' fun m a ↦ by simp [w, ← hp, mul_comm]
+    refine (LinearMap.congr_fun hpw t).trans (h p.toLinearMap fun T _ _ c hc ↦ ?_)
+    rw [AlgHom.toLinearMap_baseChange_comp_endOfPoint_eq_iff] at hc ⊢
+    exact hstab T _ hc
+
+end Evaluation
 
 end ComoduleAlgebra
 

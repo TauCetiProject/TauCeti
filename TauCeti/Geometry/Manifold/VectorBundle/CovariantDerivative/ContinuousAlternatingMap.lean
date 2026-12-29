@@ -44,7 +44,8 @@ instance).
 
 ## Main results
 
-* `CovariantDerivative.continuousAlternatingMap_apply`: the evaluation rule.
+* `CovariantDerivative.continuousAlternatingMap_apply`,
+  `CovariantDerivative.continuousAlternatingMap_apply_vecCons`: the evaluation rule.
 * `CovariantDerivative.covariantDerivative_continuousAlternatingMap_apply`: the Leibniz rule
   `∇_v (A(s₁, …, sₖ)) = (∇_v A)(s₁, …, sₖ) + ∑ᵢ A(s₁, …, ∇_v sᵢ, …, sₖ)`.
 * `CovariantDerivative.continuousAlternatingMap_eq_of_apply`: uniqueness.
@@ -244,6 +245,34 @@ theorem covariantDerivative_continuousAlternatingMap_apply [DecidableEq ι]
       covV.continuousAlternatingMap ι covW A x v (fun i ↦ s i x) +
         ∑ i, A x (update (fun j ↦ s j x) i (covV (s i) x v)) := by
   rw [continuousAlternatingMap_apply covV covW hA hs v, sub_add_cancel]
+
+/-- **The evaluation rule on a family `(s₀, s₁, …, sₖ)`**, written with `Matrix.vecCons`:
+`(∇_v A)(s₀, s) = ∇_v (A(s₀, s)) - A(∇_v s₀, s) - ∑ᵢ A(s₀, s₁, …, ∇_v sᵢ, …, sₖ)`. -/
+theorem continuousAlternatingMap_apply_vecCons {n : ℕ}
+    {A : Π x : M, V x [⋀^Fin (n + 1)]→L[𝕜] W x} {x : M}
+    (hA : MDifferentiableAt I (I.prod 𝓘(𝕜, F [⋀^Fin (n + 1)]→L[𝕜] G))
+      (fun y ↦ TotalSpace.mk' (F [⋀^Fin (n + 1)]→L[𝕜] G)
+        (E := fun z ↦ V z [⋀^Fin (n + 1)]→L[𝕜] W z) y (A y)) x)
+    {s₀ : Π x : M, V x} {s : Fin n → Π x : M, V x} (hs₀ : MDiffAt (T% s₀) x)
+    (hs : ∀ i, MDiffAt (T% (s i)) x) (v : TangentSpace I x) :
+    covV.continuousAlternatingMap (Fin (n + 1)) covW A x v
+        (Matrix.vecCons (s₀ x) fun i ↦ s i x) =
+      covW (fun y ↦ A y (Matrix.vecCons (s₀ y) fun i ↦ s i y)) x v -
+        A x (Matrix.vecCons (covV s₀ x v) fun i ↦ s i x) -
+        ∑ i, A x (Matrix.vecCons (s₀ x) (update (fun j ↦ s j x) i (covV (s i) x v))) := by
+  have htuple (y : M) : (fun i ↦ Matrix.vecCons s₀ s i y) =
+      Matrix.vecCons (s₀ y) fun i ↦ s i y := by
+    funext i
+    cases i using Fin.cases <;> simp
+  have h := continuousAlternatingMap_apply covV covW hA (s := Matrix.vecCons s₀ s)
+    (fun i ↦ by
+      cases i using Fin.cases with
+      | zero => simpa using hs₀
+      | succ i => simpa using hs i) v
+  rw [htuple, Fin.sum_univ_succ] at h
+  simp only [htuple, Matrix.cons_val_zero, Matrix.cons_val_succ] at h
+  simp only [Matrix.vecCons, Fin.update_cons_zero, Fin.cons_update] at h ⊢
+  rw [h, sub_sub]
 
 /-- Evaluate the induced connection on fibre vectors through their local extensions. -/
 theorem continuousAlternatingMap_apply_eq_extend [DecidableEq ι]

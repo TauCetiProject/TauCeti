@@ -9,9 +9,10 @@ public import TauCeti.Analysis.PDE.Quasilinear.GlobalHolder
 import TauCeti.Analysis.Holder.Superposition
 import TauCeti.Analysis.PDE.Quasilinear.Regularity
 import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.BoundaryData
-import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Global
 import TauCeti.Analysis.Sobolev.LipschitzDomain.ContDiff
 import TauCeti.Analysis.Sobolev.W1p.Lipschitz.Representative
+import TauCeti.Data.ENNReal.ExponentAboveDimension
+import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.HolderOnWith
 import TauCeti.MeasureTheory.Measure.OpenPos
@@ -44,6 +45,15 @@ there by `C`, for every `0 < β < 1` with `β ≤ α` and `β ≤ 1 - (n + 1) / 
 only on `Ω`, its boundary charts, `n`, `α`, `β`, `q`, `λ`, `Λ`, `M`, `K_x`, `L` and `D`, and not on
 `A`, `G`, `f`, `g` or `u` otherwise. For zero boundary values, `u ∈ H¹₀(Ω)`, this is
 `TauCeti.PDE.exists_holderOnWith_gradient_closure_and_norm_le_quasilinear`.
+
+The estimate is also stated normalized by the ellipticity constant: if `Λ ≤ ratio · λ`, the
+constants of `A` are `K_x λ` and `L λ`, and the Hölder constant of `G` and the `L^q` norm of `f`
+are at most `D λ`, then the constant depends on `ratio` in place of `λ, Λ`, and holds for every
+`λ > 0` (in the `TauCeti.PDE` namespace,
+`exists_holderOnWith_gradient_closure_and_norm_le_quasilinear_of_sub_mem_w1p0Submodule_of_le_mul`
+and `exists_holderOnWith_gradient_closure_and_norm_le_quasilinear_of_le_mul`). Dividing `A`, `G`
+and `f` by `λ` does not change the weak solutions, and reduces these to the estimates at the
+ellipticity constants `1, ratio`.
 
 So only the constants of `A` on the range of the solution enter, as in the qualitative theorem
 `TauCeti.PDE.exists_holderOnWith_gradient_closure_of_sub_mem_w1p0Submodule_of_quasilinear_eq`,
@@ -118,7 +128,7 @@ the value of `g` is bounded by `D` and `D`-Lipschitz on `Ω`. -/
 private theorem exists_holderOnWith_value_of_quasilinear_eq
     (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
     (hΩL : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).IsLipschitzDomain E) {α : ℝ≥0}
-    (hα : 0 < α) {q : ℝ≥0∞} (hq : 2 ≤ q) (hqn : (n : ℝ≥0∞) + 1 < q) (lam Lam : ℝ) (D : ℝ≥0) :
+    (hα : 0 < α) {q : ℝ≥0∞} (hqn : (n : ℝ≥0∞) + 1 < q) (lam Lam : ℝ) (D : ℝ≥0) :
     ∃ γ₀ K : ℝ≥0, 0 < γ₀ ∧ γ₀ ≤ 1 ∧ ∀ {u g : W1p volume Ω 2}
       {A : EuclideanSpace ℝ (Fin (n + 1)) → ℝ → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
       {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
@@ -155,20 +165,16 @@ private theorem exists_holderOnWith_value_of_quasilinear_eq
   obtain ⟨hAΩ, hAm, hAc⟩ := caratheodory_of_holderOnWith hα hA (fun _ => ⟨Kx, fun s _ => hAx s⟩)
     fun _ => ⟨L, fun x hx => (hAs x hx).lipschitzOnWith.mono (subset_univ _)⟩
   -- Shift `G` by its value at a point of `Ω`, so that it is bounded by `D d^α`.
-  obtain ⟨c, hGc⟩ : ∃ c, ∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
-      ‖-(G x - c)‖ ≤ D * d ^ (α : ℝ) := by
-    rcases (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).eq_empty_or_nonempty with h | ⟨x₀, hx₀⟩
-    · exact ⟨0, by simp [h]⟩
-    refine ⟨G x₀, fun x hx => (norm_neg _).trans_le ?_⟩
-    rw [← dist_eq_norm]
-    exact ((hG.mono_const hKG).dist_le (subset_closure hx) (subset_closure hx₀)).trans (by
-      gcongr; exact dist_le_diam_of_mem hΩ.closure (subset_closure hx) (subset_closure hx₀))
+  obtain ⟨c, hc⟩ := (hG.mono_const hKG).exists_forall_norm_sub_le hΩ.closure
+  have hGc : ∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), ‖-(G x - c)‖ ≤ D * d ^ (α : ℝ) :=
+    fun x hx => (norm_neg _).trans_le (hc x (subset_closure hx))
   have hGtop : MemLp G ⊤ μ := hG.memLp_top hα hΩ.closure Ω.isOpen.measurableSet subset_closure
   have hFtop : MemLp (fun x => -(G x - c)) ⊤ μ := (hGtop.sub (memLp_const c)).neg
   obtain ⟨v, huv, hv⟩ := hDG (u := u) (g := g) (G := w) (K₀ := D) (K₁ := D)
     (F := fun x => -(G x - c)) hAΩ hAm hAc (hf.mono_exponent hrq) (hFtop.mono_exponent le_top) hug
-    (energyFormH1_quasilinear_eq_setIntegral_sub_setIntegral_neg_inner hAΩ hAm hAc
-      ((hGtop.sub (memLp_const c)).mono_exponent le_top) (hf.mono_exponent hq) hu) hgw hwL hw0
+    (energyFormH1_quasilinear_eq_setIntegral_sub_setIntegral_neg_inner hΩ.measure_lt_top.ne hAΩ hAm
+      hAc ((hGtop.sub (memLp_const c)).mono_exponent le_top) (le_add_self.trans hqn.le)
+      (ENNReal.two_mul_lt_mul_add_two_of_lt (by simpa using hqn)) hf hu) hgw hwL hw0
   refine ⟨v, huv, hv.mono_const (Real.toNNReal_le_toNNReal ?_)⟩
   -- The data norms are bounded in terms of `D`.
   have hfr : (eLpNorm f r μ).toReal ≤ cf * D := by
@@ -197,7 +203,7 @@ weak solution of `-∂ᵢ(Aⁱʲ(x, u) ∂ⱼu) = f - div G`, then `∇u` agrees
 function that is `β`-Hölder on `closure Ω` with constant `C` and bounded there by `C`. -/
 private theorem exists_holderOnWith_gradient_of_holderOnWith_value
     {α α' γ β : ℝ≥0} (hα'α : α' ≤ α) (hα'γ : α' ≤ γ) (hα'1 : α' ≤ 1) (hβ : 0 < β) (hβ1 : β < 1)
-    (hβα' : β ≤ α') {q : ℝ≥0∞} (hq : 2 ≤ q) (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal)
+    (hβα' : β ≤ α') {q : ℝ≥0∞} (hq : q ≠ 0) (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal)
     (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
     (hbdry : ∀ x ∈ frontier (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
       ∃ (e : EuclideanSpace ℝ (Fin (n + 1)) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (ψ : E → ℝ) (h₀ r₀ : ℝ)
@@ -266,7 +272,7 @@ private theorem exists_holderOnWith_gradient_of_holderOnWith_value
 `Ω ⊆ ℝⁿ⁺¹` be a bounded open set with `C^{1,α}` boundary: for every frontier point `x` there are
 rigid coordinates `e` with `e x = 0` and a `C¹` function `ψ` with `ψ 0 = 0` and `α`-Hölder
 derivative such that, inside a normal cylinder, `Ω` is the region above the graph of `ψ`. Let
-`0 < β < 1` with `β ≤ α`, let `2 ≤ q ≤ ∞` with `β ≤ 1 - (n + 1) / q`, where `(n + 1) / ∞ = 0`, and
+`0 < β < 1` with `β ≤ α`, let `0 < q ≤ ∞` with `β ≤ 1 - (n + 1) / q`, where `(n + 1) / ∞ = 0`, and
 fix `λ, Λ`, a range bound `M ≥ 0`, constants `K_x, L` and a bound `D` on the data. There is a
 constant `C ≥ 0` such that the following holds.
 
@@ -289,7 +295,7 @@ The constant depends only on `Ω`, its boundary charts, `n`, `α`, `β`, `q`, `�
 `L` and `D`: only the constants of `A` on the range `[-M, M]` of the solution enter, and of the
 boundary datum only bounds on its values and on the `C^{0,α}` norm of its gradient. -/
 theorem exists_holderOnWith_gradient_closure_and_norm_le_quasilinear_of_sub_mem_w1p0Submodule
-    {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : 2 ≤ q)
+    {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : q ≠ 0)
     (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal)
     (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
     (hbdry : ∀ x ∈ frontier (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
@@ -333,8 +339,8 @@ theorem exists_holderOnWith_gradient_closure_and_norm_le_quasilinear_of_sub_mem_
   -- Continuous representatives with continuous bounded gradients are Lipschitz on `Ω`.
   obtain ⟨CL, hCL⟩ :=
     W1p.exists_forall_hasFDerivAt_and_lipschitzOnWith_of_ae_eq (μ := volume) hΩ hΩL (p := 2)
-  obtain ⟨γ₀, Kv, hγ₀, hγ₀1, hDG⟩ := exists_holderOnWith_value_of_quasilinear_eq hΩ hΩL hα hq
-    (natCast_add_one_lt_of_le_one_sub_div (NNReal.coe_pos.2 hβ) (zero_lt_two.trans_le hq).ne' hβq)
+  obtain ⟨γ₀, Kv, hγ₀, hγ₀1, hDG⟩ := exists_holderOnWith_value_of_quasilinear_eq hΩ hΩL hα
+    (ENNReal.natCast_add_one_lt_of_le_one_sub_div n (NNReal.coe_pos.2 hβ) hq hβq)
     lam Lam (D + CL * (D + D))
   -- The first Schauder step, at the exponent `β₁ = min β (min α γ₀)`.
   have hβ₁ : 0 < min β (min α γ₀) := lt_min hβ (lt_min hα hγ₀)
@@ -380,7 +386,7 @@ theorem exists_holderOnWith_gradient_closure_and_norm_le_quasilinear_of_sub_mem_
 set with `C^{1,α}` boundary: for every frontier point `x` there are rigid coordinates `e` with
 `e x = 0` and a `C¹` function `ψ` with `ψ 0 = 0` and `α`-Hölder derivative such that, inside a
 normal cylinder, `Ω` is the region above the graph of `ψ`. Let `0 < β < 1` with `β ≤ α`, let
-`2 ≤ q ≤ ∞` with `β ≤ 1 - (n + 1) / q`, where `(n + 1) / ∞ = 0`, and fix `λ, Λ`, a range bound
+`0 < q ≤ ∞` with `β ≤ 1 - (n + 1) / q`, where `(n + 1) / ∞ = 0`, and fix `λ, Λ`, a range bound
 `M ≥ 0`, constants `K_x, L` and a bound `D` on the data. There is a constant `C ≥ 0` such that the
 following holds.
 
@@ -401,7 +407,7 @@ The constant depends only on `Ω`, its boundary charts, `n`, `α`, `β`, `q`, `�
 case `g = 0` of the estimate with boundary values (in the `TauCeti.PDE` namespace,
 `exists_holderOnWith_gradient_closure_and_norm_le_quasilinear_of_sub_mem_w1p0Submodule`). -/
 theorem exists_holderOnWith_gradient_closure_and_norm_le_quasilinear
-    {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : 2 ≤ q)
+    {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : q ≠ 0)
     (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal)
     (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
     (hbdry : ∀ x ∈ frontier (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
@@ -436,6 +442,143 @@ theorem exists_holderOnWith_gradient_closure_and_norm_le_quasilinear
       hβα hq hβq hΩ hbdry lam Lam hM Kx L D
   refine ⟨C, hC, fun {u A G f KG} hA hAx hAs hG hKG hf hfD huD huM hu => ?_⟩
   exact H (g := 0) (w := 0) (Dg := 0) (Kg := 0) hA hAx hAs hG hKG hf hfD
+    (by rw [sub_zero]; exact u.property) (by rwa [sub_zero])
+    (by rw [map_zero]; exact Lp.coeFn_zero ..) continuousOn_const (fun _ _ => by simp)
+    (by rw [map_zero]; exact Lp.coeFn_zero ..) (fun _ _ _ _ => by simp) zero_le
+    (fun _ _ => by simp) huM hu
+
+/-! ### The global estimate, normalized by the ellipticity constant -/
+
+/-- **The global `C^{1,β}` estimate for quasilinear equations with boundary values, normalized by
+the ellipticity constant.** Let `Ω`, `α`, `β` and `q` be as in
+`TauCeti.PDE.exists_holderOnWith_gradient_closure_and_norm_le_quasilinear_of_sub_mem_w1p0Submodule`,
+and fix `ratio`, a range bound `M ≥ 0`, constants `K_x, L` and a bound `D`. There is a constant
+`C ≥ 0`, depending only on `Ω`, its boundary charts, `n`, `α`, `β`, `q`, `ratio`, `M`, `K_x`, `L`
+and `D`, such that the following holds for every `λ > 0`.
+
+Let `A(x, s)` be, for `s ∈ [-M, M]`, uniformly elliptic with constants `λ, Λ` on `closure Ω`, where
+`Λ ≤ ratio · λ`, `α`-Hölder in `x ∈ closure Ω` with constant `K_x λ` and Lipschitz in
+`s ∈ [-M, M]` with constant `L λ`. Let `G` be `α`-Hölder on `closure Ω` with constant at most `D λ`
+and let `f ∈ L^q(Ω)` with `‖f‖_{L^q(Ω)} ≤ D λ`. Let the boundary datum `g`, the solution `u` and
+the remaining bounds be as in the estimate for fixed `λ, Λ`. Then `∇u` agrees almost everywhere on
+`Ω` with a function that is `β`-Hölder on `closure Ω` with constant `C` and bounded there by `C`.
+
+Dividing `A`, `G` and `f` by `λ` does not change the weak solutions, so the ellipticity constants
+enter only through their ratio, while the constants of `A` and the data are measured relative to
+`λ`. The bounds on `g` and `u` are not divided, since they concern the solution. -/
+theorem
+exists_holderOnWith_gradient_closure_and_norm_le_quasilinear_of_sub_mem_w1p0Submodule_of_le_mul
+    {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : q ≠ 0)
+    (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal)
+    (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
+    (hbdry : ∀ x ∈ frontier (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+      ∃ (e : EuclideanSpace ℝ (Fin (n + 1)) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (ψ : E → ℝ) (h₀ r₀ : ℝ)
+        (Kψ : ℝ≥0), e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ ψ 0 = 0 ∧ ContDiff ℝ 1 ψ ∧
+          HolderWith Kψ α (fderiv ℝ ψ) ∧
+          ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Ω ↔ ψ z.snd < z.fst))
+    (ratio : ℝ) {M : ℝ} (hM : 0 ≤ M) (Kx L D : ℝ≥0) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {lam : ℝ≥0} {Lam : ℝ} {u g : W1p volume Ω 2}
+      {A : EuclideanSpace ℝ (Fin (n + 1)) → ℝ → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+      {G Dg : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
+      {f w : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {KG Kg : ℝ≥0}, Lam ≤ ratio * lam →
+      (∀ s ∈ Icc (-M) M, UniformlyEllipticOn
+        (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) (fun x => A x s) lam Lam) →
+      (∀ s ∈ Icc (-M) M, HolderOnWith (Kx * lam) α (fun x => matrixBilinearForm (A x s))
+        (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))) →
+      (∀ x ∈ closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+        LipschitzOnWith (L * lam) (fun s => matrixBilinearForm (A x s)) (Icc (-M) M)) →
+      HolderOnWith KG α G (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) → KG ≤ D * lam →
+      MemLp f q (volume.restrict Ω) → (eLpNorm f q (volume.restrict Ω)).toReal ≤ D * lam →
+      u - g ∈ w1p0Submodule volume Ω 2 → ‖u - g‖ ≤ D →
+      W1p.value g =ᵐ[volume.restrict Ω] w → ContinuousOn w Ω →
+      (∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), |w x| ≤ D) →
+      ⇑(W1p.gradient g) =ᵐ[volume.restrict Ω] Dg →
+      HolderOnWith Kg α Dg (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) → Kg ≤ D →
+      (∀ y ∈ closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), ‖Dg y‖ ≤ D) →
+      (∀ᵐ x ∂volume.restrict Ω, |W1p.value u x| ≤ M) →
+      (∀ φ : 𝓓(Ω, ℝ), energyFormH1 (fun x => A x (W1p.value u x)) 0 0 u
+          (W1p.ofTestFunctionₗ volume Ω 2 φ) =
+        (∫ x in Ω, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) +
+          ∫ x in Ω, f x * φ x) →
+      ∃ h : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1)),
+        ⇑(W1p.gradient u) =ᵐ[volume.restrict Ω] h ∧
+        HolderOnWith C.toNNReal β h (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) ∧
+        ∀ y ∈ closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), ‖h y‖ ≤ C := by
+  obtain ⟨C, hC, H⟩ :=
+    exists_holderOnWith_gradient_closure_and_norm_le_quasilinear_of_sub_mem_w1p0Submodule hβ hβ1
+      hβα hq hβq hΩ hbdry 1 ratio hM Kx L D
+  refine ⟨C, hC, fun {lam Lam u g A G Dg f w KG Kg} hratio hA hAx hAs hG hKG hf hfD hug hugD hgw
+    hwc hw0 hDg hDgK hKg hDgM huM hu => ?_⟩
+  have hlam : (0 : ℝ) < lam := (hA 0 ⟨neg_nonpos.2 hM, hM⟩).pos
+  -- Divide `A`, `G` and `f` by `λ`.
+  obtain ⟨hA', hAx', hAs'⟩ :=
+    uniformlyEllipticOn_and_holderOnWith_and_lipschitzOnWith_inv_smul_of_le_mul hratio hA hAx hAs
+  refine H (A := fun x s => (lam : ℝ)⁻¹ • A x s) (G := (lam : ℝ)⁻¹ • G) (f := (lam : ℝ)⁻¹ • f)
+    (KG := KG * ‖(lam : ℝ)⁻¹‖₊) hA' hAx' hAs' (hG.smul _) ?_ (hf.const_smul _) ?_ hug hugD hgw hwc
+    hw0 hDg hDgK hKg hDgM huM fun φ => by
+      have hφ := energyFormH1_smul_coefficients_eq_of_eq (lam : ℝ)⁻¹ (hu φ)
+      simp only [smul_zero] at hφ
+      exact hφ
+  · rw [← NNReal.coe_le_coe]
+    simpa using coe_mul_nnnorm_inv_mul_le_of_le_mul (s := 1) hlam
+      (by simpa using NNReal.coe_le_coe.2 hKG)
+  · rw [eLpNorm_const_smul, ENNReal.toReal_mul, toReal_eNorm,
+      Real.norm_of_nonneg (inv_nonneg.2 hlam.le)]
+    exact (inv_mul_le_iff₀' hlam).2 hfD
+
+/-- **The global `C^{1,β}` estimate for quasilinear equations, normalized by the ellipticity
+constant.** Let `Ω`, `α`, `β` and `q` be as in
+`TauCeti.PDE.exists_holderOnWith_gradient_closure_and_norm_le_quasilinear`, and fix `ratio`, a
+range bound `M ≥ 0`, constants `K_x, L` and a bound `D`. There is a constant `C ≥ 0`, depending
+only on `Ω`, its boundary charts, `n`, `α`, `β`, `q`, `ratio`, `M`, `K_x`, `L` and `D`, such that
+the following holds for every `λ > 0`.
+
+Let `A(x, s)` be, for `s ∈ [-M, M]`, uniformly elliptic with constants `λ, Λ` on `closure Ω`, where
+`Λ ≤ ratio · λ`, `α`-Hölder in `x ∈ closure Ω` with constant `K_x λ` and Lipschitz in
+`s ∈ [-M, M]` with constant `L λ`. Let `G` be `α`-Hölder on `closure Ω` with constant at most `D λ`,
+let `f ∈ L^q(Ω)` with `‖f‖_{L^q(Ω)} ≤ D λ`, and let `u ∈ H¹₀(Ω)` with `‖u‖_{H¹(Ω)} ≤ D` and
+`|u| ≤ M` almost everywhere on `Ω` be a weak solution of `-∂ᵢ(Aⁱʲ(x, u) ∂ⱼu) = f - div G` in `Ω`.
+Then `∇u` agrees almost everywhere on `Ω` with a function that is `β`-Hölder on `closure Ω` with
+constant `C` and bounded there by `C`. This is the case `g = 0` of the estimate with boundary values
+(in the `TauCeti.PDE` namespace,
+`exists_holderOnWith_gradient_closure_and_norm_le_quasilinear_of_sub_mem_w1p0Submodule_of_le_mul`).
+-/
+theorem exists_holderOnWith_gradient_closure_and_norm_le_quasilinear_of_le_mul
+    {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : q ≠ 0)
+    (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal)
+    (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
+    (hbdry : ∀ x ∈ frontier (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+      ∃ (e : EuclideanSpace ℝ (Fin (n + 1)) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (ψ : E → ℝ) (h₀ r₀ : ℝ)
+        (Kψ : ℝ≥0), e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ ψ 0 = 0 ∧ ContDiff ℝ 1 ψ ∧
+          HolderWith Kψ α (fderiv ℝ ψ) ∧
+          ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Ω ↔ ψ z.snd < z.fst))
+    (ratio : ℝ) {M : ℝ} (hM : 0 ≤ M) (Kx L D : ℝ≥0) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {lam : ℝ≥0} {Lam : ℝ} {u : W1p0 volume Ω 2}
+      {A : EuclideanSpace ℝ (Fin (n + 1)) → ℝ → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+      {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
+      {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {KG : ℝ≥0}, Lam ≤ ratio * lam →
+      (∀ s ∈ Icc (-M) M, UniformlyEllipticOn
+        (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) (fun x => A x s) lam Lam) →
+      (∀ s ∈ Icc (-M) M, HolderOnWith (Kx * lam) α (fun x => matrixBilinearForm (A x s))
+        (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))) →
+      (∀ x ∈ closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+        LipschitzOnWith (L * lam) (fun s => matrixBilinearForm (A x s)) (Icc (-M) M)) →
+      HolderOnWith KG α G (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) → KG ≤ D * lam →
+      MemLp f q (volume.restrict Ω) → (eLpNorm f q (volume.restrict Ω)).toReal ≤ D * lam →
+      ‖u‖ ≤ D → (∀ᵐ x ∂volume.restrict Ω, |W1p.value (u : W1p volume Ω 2) x| ≤ M) →
+      (∀ φ : 𝓓(Ω, ℝ), energyFormH1 (fun x => A x (W1p.value (u : W1p volume Ω 2) x)) 0 0
+          (u : W1p volume Ω 2) (W1p.ofTestFunctionₗ volume Ω 2 φ) =
+        (∫ x in Ω, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) +
+          ∫ x in Ω, f x * φ x) →
+      ∃ h : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1)),
+        ⇑(W1p.gradient (u : W1p volume Ω 2)) =ᵐ[volume.restrict Ω] h ∧
+        HolderOnWith C.toNNReal β h (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) ∧
+        ∀ y ∈ closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), ‖h y‖ ≤ C := by
+  obtain ⟨C, hC, H⟩ :=
+    exists_holderOnWith_gradient_closure_and_norm_le_quasilinear_of_sub_mem_w1p0Submodule_of_le_mul
+      hβ hβ1 hβα hq hβq hΩ hbdry ratio hM Kx L D
+  refine ⟨C, hC, fun {lam Lam u A G f KG} hratio hA hAx hAs hG hKG hf hfD huD huM hu => ?_⟩
+  exact H (g := 0) (w := 0) (Dg := 0) (Kg := 0) hratio hA hAx hAs hG hKG hf hfD
     (by rw [sub_zero]; exact u.property) (by rwa [sub_zero])
     (by rw [map_zero]; exact Lp.coeFn_zero ..) continuousOn_const (fun _ _ => by simp)
     (by rw [map_zero]; exact Lp.coeFn_zero ..) (fun _ _ _ _ => by simp) zero_le

@@ -33,6 +33,8 @@ constant `f` by `0` is `f`.
 * `Polynomial.pseudoDivModAux f g k`: the state of the loop after `k` steps.
 * `Polynomial.pseudoQuo f g`, `Polynomial.pseudoRem f g`: the pseudo-quotient and the
   pseudo-remainder, the state after `δ` steps.
+* `Polynomial.pseudoRemSeq f g`: the pseudo-remainder sequence `p₀ = f`, `p₁ = g`,
+  `pᵢ₊₂ = pseudoRem pᵢ pᵢ₊₁`.
 
 ## Main results
 
@@ -41,8 +43,12 @@ constant `f` by `0` is `f`.
 * `Polynomial.degree_pseudoRem_lt`: `deg (pseudoRem f g) < deg g` for `g ≠ 0`.
 * `Polynomial.eq_pseudoQuo_of_eq`: uniqueness of `q` and `r` when `lc(g)` is not a zero divisor.
 * `Polynomial.dvd_pseudoRem`: a common divisor of `f` and `g` divides the pseudo-remainder.
+* `Polynomial.exists_forall_dvd_C_mul_sub_sum`: over a reduced ring, for finitely many `f i`
+  there is one constant `q ≠ 0` such that each `q f i` is congruent modulo `g` to a combination of
+  `1, X, …, X ^ (natDegree g - 1)`.
 * `Polynomial.map_pseudoQuo_pseudoRem`: base change along a ring homomorphism that preserves the
-  degrees of `f` and of `g`.
+  degrees of `f` and of `g`, and `Polynomial.map_pseudoRemSeq`: base change of the
+  pseudo-remainder sequence along an injective ring homomorphism.
 * `Polynomial.pseudoQuo_eq_divByMonic`, `Polynomial.pseudoRem_eq_modByMonic`: for a monic `g`,
   pseudo-division is division with remainder by `g`.
 * `Polynomial.pseudoQuo_eq_C_mul_div`, `Polynomial.pseudoRem_eq_C_mul_mod`: over a field, the
@@ -59,7 +65,8 @@ constant `f` by `0` is `f`.
 The definitions and the results of pseudo-division over a commutative ring are adapted from
 B. Braams, `lean-POLY` (<https://github.com/bjbraams/lean-POLY>), file
 `POLY/Division/PseudoDivision.lean`; the generalization of the identity to every ring, the base
-change and the comparison with division with remainder are new, written with AI assistance (Claude).
+change, the comparison with division with remainder and the pseudo-remainder sequence are new,
+written with AI assistance (Claude).
 -/
 
 public section
@@ -201,6 +208,44 @@ theorem map_pseudoQuo_pseudoRem {S : Type*} [Ring S] (φ : R →+* S) {f g : R[X
     ← map_pseudoDivModAux φ hf hg]
   simp only [Prod.map_fst, Prod.map_snd, and_self]
 
+/-! ### The pseudo-remainder sequence -/
+
+/-- The pseudo-remainder sequence of `f` and `g`: `p₀ = f`, `p₁ = g`, and `pᵢ₊₂` is the
+pseudo-remainder of `pᵢ` by `pᵢ₊₁`. Since the pseudo-remainder by `0` is `0`
+(`Polynomial.pseudoRem_zero_right`), a zero entry `pᵢ₊₁ = 0` is followed by `pᵢ₊₂ = 0`. -/
+noncomputable def pseudoRemSeq (f g : R[X]) : ℕ → R[X]
+  | 0 => f
+  | 1 => g
+  | i + 2 => pseudoRem (pseudoRemSeq f g i) (pseudoRemSeq f g (i + 1))
+
+/-- `p₀ = f`. -/
+@[simp]
+theorem pseudoRemSeq_zero (f g : R[X]) : pseudoRemSeq f g 0 = f := by
+  rw [pseudoRemSeq]
+
+/-- `p₁ = g`. -/
+@[simp]
+theorem pseudoRemSeq_one (f g : R[X]) : pseudoRemSeq f g 1 = g := by
+  rw [pseudoRemSeq]
+
+/-- The recursion `pᵢ₊₂ = pseudoRem pᵢ pᵢ₊₁`. -/
+theorem pseudoRemSeq_add_two (f g : R[X]) (i : ℕ) :
+    pseudoRemSeq f g (i + 2) = pseudoRem (pseudoRemSeq f g i) (pseudoRemSeq f g (i + 1)) := by
+  rw [pseudoRemSeq]
+
+/-- **Base change of the pseudo-remainder sequence.** An injective ring homomorphism maps the
+pseudo-remainder sequence of `f` and `g` to that of the images of `f` and `g`, since it preserves
+the degree of every polynomial (`Polynomial.map_pseudoQuo_pseudoRem`). -/
+theorem map_pseudoRemSeq {S : Type*} [Ring S] (φ : R →+* S) (hφ : Function.Injective φ)
+    (f g : R[X]) : ∀ i, (pseudoRemSeq f g i).map φ = pseudoRemSeq (f.map φ) (g.map φ) i
+  | 0 => by rw [pseudoRemSeq_zero, pseudoRemSeq_zero]
+  | 1 => by rw [pseudoRemSeq_one, pseudoRemSeq_one]
+  | i + 2 => by
+    rw [pseudoRemSeq_add_two, pseudoRemSeq_add_two, ← map_pseudoRemSeq φ hφ f g i,
+      ← map_pseudoRemSeq φ hφ f g (i + 1)]
+    exact (map_pseudoQuo_pseudoRem φ (natDegree_map_eq_of_injective hφ _)
+      (natDegree_map_eq_of_injective hφ _)).2
+
 end Ring
 
 section CommRing
@@ -281,6 +326,28 @@ theorem pseudoRem_eq_modByMonic (f : R[X]) {g : R[X]} (hg : g.Monic) :
   have h := C_leadingCoeff_pow_mul_eq f g
   rw [hg.leadingCoeff, C_1, one_pow, one_mul, pseudoQuo_eq_divByMonic f hg] at h
   linear_combination -h - modByMonic_add_div f g
+
+/-- **Simultaneous reduction modulo `g`.** Over a reduced ring, for finitely many polynomials
+`f i` and a nonzero `g` there is a common factor `q ≠ 0` such that every `q f i` is congruent
+modulo `g` to a linear combination of `1, X, …, X ^ (natDegree g - 1)`. -/
+theorem exists_forall_dvd_C_mul_sub_sum [IsReduced R] {ι : Type*} [Finite ι] {g : R[X]}
+    (hg : g ≠ 0) (f : ι → R[X]) :
+    ∃ q ≠ 0, ∃ M : ι → Fin g.natDegree → R,
+      ∀ i, g ∣ C q * f i - ∑ j, C (M i j) * X ^ (j : ℕ) := by
+  have := Fintype.ofFinite ι
+  let e (i : ι) := (f i).natDegree + 1 - g.natDegree
+  let u (i : ι) := g.leadingCoeff ^ (∑ i, e i - e i)
+  refine ⟨g.leadingCoeff ^ ∑ i, e i,
+    fun h ↦ hg (leadingCoeff_eq_zero.mp (isNilpotent_iff_eq_zero.mp ⟨_, h⟩)),
+    fun i j ↦ u i * (pseudoRem (f i) g).coeff j, fun i ↦ ⟨C (u i) * pseudoQuo (f i) g, ?_⟩⟩
+  have hu : g.leadingCoeff ^ ∑ i, e i = u i * g.leadingCoeff ^ e i :=
+    (pow_sub_mul_pow _ (Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i))).symm
+  have hrem : ∑ j : Fin g.natDegree, C ((pseudoRem (f i) g).coeff j) * X ^ (j : ℕ) =
+      pseudoRem (f i) g := by
+    rw [Polynomial.sum_fin (fun j c ↦ C c * X ^ j) (by simp)
+      ((degree_pseudoRem_lt _ hg).trans_eq (degree_eq_natDegree hg)), sum_C_mul_X_pow_eq]
+  simp only [C_mul, mul_assoc, ← Finset.mul_sum, hrem, hu, C_pow]
+  linear_combination C (u i) * C_leadingCoeff_pow_mul_eq (f i) g
 
 end CommRing
 

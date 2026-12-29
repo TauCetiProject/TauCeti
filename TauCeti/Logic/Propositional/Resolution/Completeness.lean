@@ -50,9 +50,9 @@ private theorem lift_eliminate {F : CNF V} {v : V}
   obtain ⟨h, -⟩ | ⟨A, hA, ha, ha', B, hB, hb, hb', rfl⟩ := CNF.mem_eliminate.1 hC
   · exact hF _ h hnt
   have hparents : ¬ A.IsTautology ∧ ¬ B.IsTautology := by
-    simp only [Clause.isTautology_iff, mem_resolve, Std.Sat.Literal.negate_mk,
+    simp only [Clause.isTautology_iff, mem_resolve, Literal.negate_mk,
       Bool.not_true] at hnt ⊢
-    grind [Std.Sat.Literal.negate_negate, Std.Sat.Literal.negate_mk]
+    grind [Literal.negate_negate, Literal.negate_mk]
   obtain ⟨L, hL, hAL, htL⟩ := hF A hA hparents.1
   obtain ⟨M, hM, hBM, htM⟩ := hF B hB hparents.2
   refine ⟨_, (hL.append hM).cons_resolve (List.mem_append_left _ hAL)

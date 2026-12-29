@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
 public import Mathlib.RingTheory.TotallySplit
 import TauCeti.Algebra.AlgebraicGroup.Center.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Etale
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.BaseChange
@@ -67,10 +68,9 @@ theorem isCentral_map_centerDefiningIdeal_of_finiteSplit_kernel [IsAlgClosed k] 
       DFunLike.congr_fun (BialgHom.mapValue_mapDomain f.hom j) t
     rw [he]
     exact (HopfAlgebra.isCentralPoint_def _).mp hc j _
-  have hp : p ∈ quotientPointsSubgroup K (kernelHopfIdeal f) V := by
-    apply (mapPointsFunctor_app_eq_one_iff f V p).mp
-    rw [← BialgHom.mapDomain_apply]
-    simp only [p, map_mul, map_inv, hcomm.eq, mul_inv_cancel]
+  have hp : p ∈ quotientPointsSubgroup K (kernelHopfIdeal f) V :=
+    (mul_inv_mem_quotientPointsSubgroup_kernelHopfIdeal_iff f).mpr
+      (by rw [map_mul, map_mul, hcomm.eq])
   let q := (liftQuotientPoint K (kernelHopfIdeal f) V p
     ((mem_quotientPointsSubgroup_iff _ _ _ _).mp hp)).ofConv
   have hq (z : K) : q (Ideal.Quotient.mkₐ k (kernelHopfIdeal f).toIdeal z) = p.ofConv z :=
@@ -104,8 +104,7 @@ theorem IsIsogeny.map_centerDefiningIdeal_eq_of_isReduced_kernel {f : H ⟶ K} (
     (hK : geometricallyConnectedCommHopfAlgProperty k K)
     [IsReduced (K ⧸ (kernelHopfIdeal f).toIdeal)] :
     (centerDefiningIdeal H).map f.hom = centerDefiningIdeal K := by
-  refine le_antisymm (HopfIdeal.map_le_iff.mpr fun _ hx ↦
-    HopfIdeal.mem_comap.mp (centerDefiningIdeal_le_comap f hf.injective hx)) ?_
+  refine le_antisymm (map_centerDefiningIdeal_le f hf.injective) ?_
   apply (centerDefiningIdeal_le_iff K _).mpr
   let S := AlgebraicClosure k
   apply (isCentral_baseChangeHopfIdeal_iff (K := S) _).mp

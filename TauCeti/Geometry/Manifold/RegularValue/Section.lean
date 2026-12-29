@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.RegularValue
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Slice
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 
 /-!
 # Local sections through regular points
@@ -22,6 +23,12 @@ general manifolds over any nontrivially normed field, any point in the image of 
 section (`n ≠ 0`) where `f` is `C^n` is a regular point
 (`TauCeti.isRegularPoint_of_contMDiffOn_section`).
 
+For a map `f : M → V` into a finite-dimensional real space, `C^n` near `x`, and a linear map
+`L : V × K → T_x M` with `df_x (L (a, b)) = a`, the sections can moreover be chosen as a family
+`s (a, b)` with `f (s (a, b)) = a`, parametrised by the extra slice coordinates `b ∈ K`, whose
+differential at `(f x, 0)` is `L` up to a linear isomorphism of `V × K`
+(`TauCeti.exists_contMDiffOn_section_prod_mfderiv_eq_comp`).
+
 Such sections show that near a regular point the level sets of `f` are transverse to a smooth
 family of points meeting each level once. For instance, a group action preserving `f` whose orbits
 fill out the tangent spaces of the levels sweeps out a neighbourhood from the section.
@@ -30,6 +37,9 @@ fill out the tangent spaces of the levels sweeps out a neighbourhood from the se
 
 * `TauCeti.IsRegularPoint.exists_contMDiffOn_section`: a `C^n` map has a `C^n` local section
   through each of its regular points.
+* `TauCeti.exists_contMDiffOn_section_prod_mfderiv_eq_comp`: a family of `C^n` local sections of a
+  map into a vector space along a chart slice, whose differential at `(f x, 0)` is a prescribed
+  `L` up to a linear isomorphism of `V × K`.
 * `TauCeti.isRegularPoint_of_contMDiffOn_section`: a `C^n` map admitting a `C^n` local section
   (`n ≠ 0`) is regular at points of the section.
 
@@ -54,6 +64,72 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {N : Type*} [TopologicalSpace N] [ChartedSpace G N]
   {n : WithTop ℕ∞} [IsManifold I n M] {u : Set M} {x : M}
 
+/-- **Sections of a smooth map along a chart slice.** Let `f : M → V` be `C^n`, `1 ≤ n`, on an
+open neighbourhood `u` of `x`, and `L : V × K → T_x M` linear with `df_x (L (a, b)) = a`. Then
+over an open neighbourhood of `(f x, 0)` there is a `C^n` map `s` through `s (f x, 0) = x` with
+`f (s (a, b)) = a`, whose differential at `(f x, 0)` is `L` precomposed with a linear isomorphism.
+-/
+theorem exists_contMDiffOn_section_prod_mfderiv_eq_comp
+    {V K : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+    [NormedAddCommGroup K] [NormedSpace ℝ K] [FiniteDimensional ℝ K] {f : M → V}
+    (hf : ContMDiffOn I 𝓘(ℝ, V) n f u) (hu : IsOpen u) (hx : x ∈ u) (hn : 1 ≤ n)
+    {L : V × K →L[ℝ] E}
+    (hL : ∀ p, mfderiv I 𝓘(ℝ, V) f x (L p) = p.1) :
+    ∃ W : Set (V × K), IsOpen W ∧ (f x, 0) ∈ W ∧ ∃ s : V × K → M, s (f x, 0) = x ∧
+      ContMDiffOn 𝓘(ℝ, V × K) I n s W ∧ (∀ p ∈ W, f (s p) = p.1) ∧
+      ∃ T : (V × K) ≃L[ℝ] (V × K),
+        mfderiv 𝓘(ℝ, V × K) I s (f x, 0) = L.comp (T : V × K →L[ℝ] V × K) := by
+  have hn0 : n ≠ 0 := by rintro rfl; exact absurd hn (by simp)
+  -- The chart slice `ψ v = φ⁻¹(φ x + L v)`, on the parameters `D` it sends into the chart target
+  -- and into `u`, and the map `F v = (f (ψ v), v.2)`.
+  let ψ : V × K → M := fun v ↦ (extChartAt I x).symm (extChartAt I x x + L v)
+  let D : Set (V × K) := {v | extChartAt I x x + L v ∈ (extChartAt I x).target} ∩ ψ ⁻¹' u
+  have hψS : ContMDiffOn 𝓘(ℝ, V × K) I n ψ _ := contMDiffOn_extChartAt_symm_add x L
+  have hDψ : IsOpen D := hψS.continuousOn.isOpen_inter_preimage
+    (isOpen_setOf_extChartAt_add_mem_target (I := I) x L) hu
+  have hψ0 : ψ 0 = x := by simp [ψ]
+  have h0 : (0 : V × K) ∈ D :=
+    ⟨zero_mem_setOf_extChartAt_add_mem_target (I := I) x L, by rw [mem_preimage, hψ0]; exact hx⟩
+  have hψ : ContMDiffOn 𝓘(ℝ, V × K) I n ψ D := hψS.mono inter_subset_left
+  have hψ' := hasMFDerivAt_extChartAt_symm_add (I := I) x L
+  let F : V × K → V × K := fun v ↦ (f (ψ v), v.2)
+  have hF : ContMDiffOn 𝓘(ℝ, V × K) 𝓘(ℝ, V × K) n F D :=
+    ((contMDiffOn_iff_contDiffOn.1 (hf.comp hψ fun _ hv ↦ hv.2)).prodMk
+      contDiffOn_snd).contMDiffOn
+  -- `F` has differential the identity at `0`, so it is a local diffeomorphism there.
+  have hF' : HasFDerivAt F (ContinuousLinearMap.id ℝ (V × K)) 0 := by
+    have hfx : HasMFDerivAt I 𝓘(ℝ, V) f (ψ 0) (mfderiv I 𝓘(ℝ, V) f x) := by
+      rw [hψ0]
+      exact ((hf.contMDiffAt (hu.mem_nhds hx)).mdifferentiableAt hn0).hasMFDerivAt
+    have hcomp := hfx.comp 0 hψ'
+    rw [hasMFDerivAt_iff_hasFDerivAt] at hcomp
+    exact (hcomp.prodMk hasFDerivAt_snd).congr_fderiv
+      (ContinuousLinearMap.ext fun v ↦ Prod.ext (hL v) rfl)
+  obtain ⟨Φ, h0Φ, hΦD, hFΦ⟩ := (isLocalDiffeomorphAt_of_injective_mfderiv hF hDψ h0
+    BoundarylessManifold.isInteriorPoint hn
+    (by rw [hF'.hasMFDerivAt.mfderiv]; exact injective_id) rfl).exists_partialDiffeomorph_eqOn
+    (hDψ.mem_nhds h0)
+  have hF0 : F 0 = (f x, 0) := by simp [F, hψ0]
+  have hp₀ : (f x, (0 : K)) ∈ Φ.target := by
+    have := Φ.map_source h0Φ
+    rwa [← hFΦ h0Φ, hF0] at this
+  have hΦ0 : Φ.symm (f x, 0) = 0 := by
+    rw [← hF0, hFΦ h0Φ]
+    exact Φ.left_inv h0Φ
+  -- The section `ψ ∘ Φ⁻¹`, whose differential at `(f x, 0)` is `L ∘ dΦ⁻¹`.
+  have hΦd := Φ.symm.isLocalDiffeomorphAt _ _ _ hp₀
+  have hψd : mfderiv 𝓘(ℝ, V × K) I ψ (Φ.symm (f x, 0)) = L := by
+    rw [hΦ0]
+    exact hψ'.mfderiv
+  have hd := mfderiv_comp_of_eq hψ'.mdifferentiableAt (hΦd.mdifferentiableAt hn0) hΦ0
+  rw [hψd] at hd
+  refine ⟨Φ.target, Φ.open_target, hp₀, ψ ∘ Φ.symm, (congrArg ψ hΦ0).trans hψ0,
+    hψ.comp Φ.symm.contMDiffOn fun p hp ↦ hΦD (Φ.map_target hp),
+    fun p hp ↦ congrArg Prod.fst ((hFΦ (Φ.map_target hp)).trans (Φ.right_inv hp)),
+    hΦd.mfderivToContinuousLinearEquiv hn0, ?_⟩
+  rw [hd]
+  exact congrArg L.comp (hΦd.mfderivToContinuousLinearEquiv_coe hn0).symm
+
 /-- The local section theorem for maps into a finite-dimensional real space. -/
 private theorem IsRegularPoint.exists_contMDiffOn_section_normedSpace
     {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] {f : M → V}
@@ -61,39 +137,19 @@ private theorem IsRegularPoint.exists_contMDiffOn_section_normedSpace
     (hf : ContMDiffOn I 𝓘(ℝ, V) n f u) (hu : IsOpen u) (hx : x ∈ u) (hn : 1 ≤ n) :
     ∃ t : Set V, IsOpen t ∧ f x ∈ t ∧ ∃ s : V → M, s (f x) = x ∧
       ContMDiffOn 𝓘(ℝ, V) I n s t ∧ ∀ y ∈ t, f (s y) = y := by
-  set e := extChartAt I x with he
   -- A linear right inverse `A` of the surjective derivative `D = df_x`, read on the model spaces.
   set D : E →L[ℝ] V := mfderiv I 𝓘(ℝ, V) f x
   obtain ⟨A₀, hA₀⟩ := (D : E →ₗ[ℝ] V).exists_rightInverse_of_surjective
     (LinearMap.range_eq_top.2 (isRegularPoint_iff.1 hreg))
   set A : V →L[ℝ] E := LinearMap.toContinuousLinearMap A₀
   have hfA (w : V) : D (A w) = w := LinearMap.congr_fun hA₀ w
-  -- The transversal `γ w = e⁻¹ (e x + A w)` through `x`, read in the chart at `x`.
-  set γ : V → M := fun w ↦ e.symm (e x + A w) with hγ
-  have hγ0 : γ 0 = x := by simp [hγ, he]
-  set s₀ : Set V := (fun w ↦ e x + A w) ⁻¹' (e.target ∩ e.symm ⁻¹' u) with hs₀
-  have hs₀open : IsOpen s₀ :=
-    ((continuousOn_extChartAt_symm x).isOpen_inter_preimage (isOpen_extChartAt_target x)
-      hu).preimage (continuous_const.add A.continuous)
-  have hs₀0 : (0 : V) ∈ s₀ := by
-    simp only [hs₀, mem_preimage, map_zero, add_zero, mem_inter_iff]
-    exact ⟨mem_extChartAt_target x, by simpa [he] using hx⟩
-  have hγs : ContMDiffOn 𝓘(ℝ, V) I n γ s₀ :=
-    (contMDiffOn_extChartAt_symm_add x A).mono fun _ hw ↦ hw.1
-  -- Since `df_x ∘ A = id`, the slice theorem makes `f ∘ γ` a local diffeomorphism at `0`.
-  have hL : IsLocalDiffeomorphAt 𝓘(ℝ, V) 𝓘(ℝ, V) n (f ∘ γ) 0 :=
-    isLocalDiffeomorphAt_comp_extChartAt_symm_add hn hu hf hx (L := A)
-      (fun a b h ↦ (hfA a).symm.trans (h.trans (hfA b)))
-  set h := hL.localInverse with hh
-  have hfγ0 : (f ∘ γ) 0 = f x := by simp [hγ0]
-  have hh0 : h (f x) = 0 := by
-    rw [← hfγ0, hh, hL.localInverse_left_inv hL.localInverse_mem_target]
-  refine ⟨h.source ∩ h ⁻¹' s₀,
-    hL.contMDiffOn_localInverse.continuousOn.isOpen_inter_preimage h.open_source hs₀open,
-    ⟨hfγ0 ▸ hL.localInverse_mem_source, by rw [mem_preimage, hh0]; exact hs₀0⟩,
-    γ ∘ h, by rw [comp_apply, hh0, hγ0], ?_, fun y hy ↦ ?_⟩
-  · exact hγs.comp (hL.contMDiffOn_localInverse.mono inter_subset_left) fun y hy ↦ hy.2
-  · exact hL.localInverse_right_inv hy.1
+  -- Sections along the chart slice of `A ∘ fst`, restricted to the slice `V × {0}`.
+  obtain ⟨W, hW, hxW, s, hsx, hs, hfs, -⟩ := exists_contMDiffOn_section_prod_mfderiv_eq_comp
+    (K := ℝ) hf hu hx hn (L := A.comp (ContinuousLinearMap.fst ℝ V ℝ)) fun p ↦ hfA p.1
+  have hι : ContMDiff 𝓘(ℝ, V) 𝓘(ℝ, V × ℝ) n fun w : V ↦ (w, (0 : ℝ)) :=
+    (contDiff_id.prodMk contDiff_const).contMDiff
+  exact ⟨(fun w : V ↦ (w, (0 : ℝ))) ⁻¹' W, hW.preimage hι.continuous, hxW,
+    fun w ↦ s (w, 0), hsx, hs.comp hι.contMDiffOn fun _ hw ↦ hw, fun y hy ↦ hfs _ hy⟩
 
 /-- **Local sections through regular points.** Let `f` be a map from a boundaryless manifold to a
 manifold modelled on a finite-dimensional real space which is `C^n`, `1 ≤ n`, on an open set `u`,

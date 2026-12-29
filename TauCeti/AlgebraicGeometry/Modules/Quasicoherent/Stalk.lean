@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Localization
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
+public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Generators
+public import Mathlib.RingTheory.Finiteness.Basic
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 
 /-!
@@ -29,6 +31,8 @@ This is the affine computation of the stalks of a quasi-coherent module, and so 
   localization at the prime ideal of `x`;
 * `AlgebraicGeometry.Scheme.Modules.isBaseChange_germₗ`: equivalently, it is the base change along
   `Γ(X, U) ⟶ 𝒪_{X,x}`.
+* `AlgebraicGeometry.Scheme.Modules.finrank_stalk_of_basis`: every stalk at a point of
+  `U` has as `Module.finrank` the number of elements of a basis of `Γ(M, U)`.
 
 ## References
 
@@ -44,6 +48,8 @@ universe u
 noncomputable section
 
 namespace AlgebraicGeometry.Scheme.Modules
+
+section Affine
 
 variable {X : Scheme.{u}} (M : X.Modules) {U : X.Opens} (x : U)
 
@@ -99,5 +105,18 @@ theorem isBaseChange_germₗ [M.IsQuasicoherent] (hU : IsAffineOpen U) :
   have := hU.isLocalization_stalk x
   have := M.isLocalizedModule_germₗ x hU
   IsLocalizedModule.isBaseChange (hU.primeIdealOf x).asIdeal.primeCompl _ _
+
+/-- **A frame gives the rank of the stalks.** If the sections of a quasi-coherent `𝒪_X`-module `M`
+over an affine open `U` have a basis over `Γ(X, U)` indexed by `ι`, then at every point `x` of `U`
+the stalk `M_x` has `Module.finrank` `Nat.card ι` over `𝒪_{X,x}`. -/
+theorem finrank_stalk_of_basis [M.IsQuasicoherent] (hU : IsAffineOpen U) {ι : Type*}
+    (b : Module.Basis ι Γ(X, U) Γ(M, U)) :
+    Module.finrank (X.presheaf.stalk x) (M.presheaf.stalk x) = Nat.card ι := by
+  let := X.presheaf.algebra_section_stalk x; let := M.moduleSectionStalk x
+  let := M.isScalarTower_sectionStalk x
+  exact Module.finrank_eq_nat_card_basis ((b.baseChange (X.presheaf.stalk x)).map
+    (M.isBaseChange_germₗ x hU).equiv)
+
+end Affine
 
 end AlgebraicGeometry.Scheme.Modules

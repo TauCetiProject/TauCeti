@@ -7,11 +7,11 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.FilteredSpace.Basic
 public import TauCeti.Geometry.Manifold.Morse.Bott.SpectralSequence
-public import TauCeti.Geometry.Manifold.Morse.Bott.TwistedInequalities
-import TauCeti.Algebra.Category.ModuleCat.Colimits
+public import TauCeti.Geometry.Manifold.Morse.Bott.TwistedBettiNumber
+import Mathlib.Order.SuccPred.IntervalSucc
 import TauCeti.Algebra.Homology.SpectralSequence.Degeneration
-import TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.EulerCharacteristic
 import TauCeti.AlgebraicTopology.Singular.FilteredSpace.Finrank
+import TauCeti.Geometry.Manifold.Morse.Bott.Family.TwistedHomology
 import TauCeti.Geometry.Manifold.Morse.CWModel
 
 /-!
@@ -526,7 +526,7 @@ end TwoEqZero
 
 section Lacunary
 
-open LocalCoefficientSystem _root_.Module VectorBundleOrientationCover
+open LocalCoefficientSystem _root_.Module
 
 variable {E M : Type u} {H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiniteDimensional ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
@@ -591,34 +591,13 @@ private theorem sum_Ico_finsum_mem_Ioc_eq_finsum [CompactSpace M] (ha : Monotone
   rw [← hunion, finsum_mem_biUnion hdisj (finite_Ico _ _) fun _ _ ↦ toFinite _,
     ← Finset.coe_Ico, finsum_mem_coe_finset]
 
-variable (hlac : letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-      fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
-    letI : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-      fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
-    letI : ∀ j, TopologicalSpace (TotalSpace (κ j → ℝ)
-        fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-          (g j).toRiemannianMetric s) :=
-      fun j ↦ subbundleTopology (P j)
-        ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn (g j).toRiemannianMetric)
-    letI : ∀ j, FiberBundle (κ j → ℝ) fun s ↦
-        (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-          (g j).toRiemannianMetric s :=
-      fun j ↦ (hV j).fiberBundle
-    haveI : ∀ j, VectorBundle ℝ (κ j → ℝ) fun s ↦
-        (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-          (g j).toRiemannianMetric s :=
-      fun j ↦ (hV j).vectorBundle
-    ∀ n : ℕ,
-      (∀ j, Fintype.card (κ j) ≤ n → IsZero (twistedHomology (signLocalSystem (κ j → ℝ)
-        (fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-          (g j).toRiemannianMetric s) K
-        ((Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm))
-        (n - Fintype.card (κ j)))) ∨
-      ∀ j, Fintype.card (κ j) ≤ n + 1 → IsZero (twistedHomology (signLocalSystem (κ j → ℝ)
-        (fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-          (g j).toRiemannianMetric s) K
-        ((Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm))
-        (n + 1 - Fintype.card (κ j))))
+variable (hlac : ∀ n : ℕ,
+  (∀ j, Fintype.card (κ j) ≤ n →
+    IsZero (twistedHomology (h.negativeNormalOrientationSystem hn hdim g hV K j)
+      (n - Fintype.card (κ j)))) ∨
+  ∀ j, Fintype.card (κ j) ≤ n + 1 →
+    IsZero (twistedHomology (h.negativeNormalOrientationSystem hn hdim g hV K j)
+      (n + 1 - Fintype.card (κ j))))
 
 include hV hlac
 
@@ -643,72 +622,29 @@ filtration of the abutment of the spectral sequence, which is `Hₙ(M)` in total
 theorem finrank_cokernel_abutmentFiltrationMap_of_forall_isZero_twistedHomology_or_isZero
     (ha : IsCriticalBandCut I f a) {q₀ q₁ : ℤ} (hq₀ : ∀ x, a q₀ < f x) (hq₁ : ∀ x, f x ≤ a q₁)
     (pq : ℤ × ℤ) (n : ℕ) (hpq : pq.1 + pq.2 = -n) :
-    letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-      fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
-    letI : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-      fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
-    letI : ∀ j, TopologicalSpace (TotalSpace (κ j → ℝ)
-        fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-          (g j).toRiemannianMetric s) :=
-      fun j ↦ subbundleTopology (P j)
-        ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn (g j).toRiemannianMetric)
-    letI : ∀ j, FiberBundle (κ j → ℝ) fun s ↦
-        (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-          (g j).toRiemannianMetric s :=
-      fun j ↦ (hV j).fiberBundle
-    haveI : ∀ j, VectorBundle ℝ (κ j → ℝ) fun s ↦
-        (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-          (g j).toRiemannianMetric s :=
-      fun j ↦ (hV j).vectorBundle
     finrank K (cokernel ((filteredSpaceSpectralObject (Y := TopCat.of M) (ModuleCat.of K K)
         ((sublevel_mono f).comp ha.monotone)).abutmentFiltrationMap pq.2 (pq.1 + pq.2)) :
         ModuleCat K) =
       ∑ᶠ j ∈ {j | (∀ s, f (i j s) ∈ Ioc (a pq.2) (a (pq.2 + 1))) ∧ Fintype.card (κ j) ≤ n},
-        finrank K (twistedHomology (signLocalSystem (κ j → ℝ)
-          (fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric s) K
-          ((Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm))
+        finrank K (twistedHomology (h.negativeNormalOrientationSystem hn hdim g hV K j)
           (n - Fintype.card (κ j))) := by
-  let _ : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-    fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
-  let _ : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-    fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
-  let _ : ∀ j, TopologicalSpace (TotalSpace (κ j → ℝ)
-      fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-        (g j).toRiemannianMetric s) :=
-    fun j ↦ subbundleTopology (P j)
-      ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn (g j).toRiemannianMetric)
-  let _ : ∀ j, FiberBundle (κ j → ℝ) fun s ↦
-      (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-        (g j).toRiemannianMetric s :=
-    fun j ↦ (hV j).fiberBundle
-  have : ∀ j, VectorBundle ℝ (κ j → ℝ) fun s ↦
-      (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-        (g j).toRiemannianMetric s :=
-    fun j ↦ (hV j).vectorBundle
   let p (j : ι) : Prop :=
     (∀ s, f (i j s) ∈ Ioc (a pq.2) (a (pq.2 + 1))) ∧ Fintype.card (κ j) ≤ n
   have : Finite {j // p j} := h.finite_subtype_of_forall_mem_Icc
     (ha.isCriticalBand pq.2).isCompact fun _ hj s ↦ Ioc_subset_Icc_self (hj.1 s)
   let _ := Fintype.ofFinite {j // p j}
   let W (j : ι) : ModuleCat K :=
-    twistedHomology (signLocalSystem (κ j → ℝ)
-      (fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-        (g j).toRiemannianMetric s) K
-      ((Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm))
+    twistedHomology (h.negativeNormalOrientationSystem hn hdim g hV K j)
       (n - Fintype.card (κ j))
   obtain ⟨e⟩ :=
     h.nonempty_cokernel_abutmentFiltrationMap_iso_sigma_twistedHomology_of_forall_isZero_or_isZero
       hn hdim g hV K hlac ha hq₀ hq₁ pq n hpq
   -- Each summand is finitely generated: it is the twisted homology of a compact piece.
-  have (j : {j // p j}) : Module.Finite K (W j) := by
-    have : CompactSpace (S j) := h.compactSpace_of_range_subset (ha.isCriticalBand pq.2).isCompact
-      (range_subset_iff.2 fun s ↦ Ioc_subset_Icc_self (j.property.1 s))
+  have (j : {j // p j}) : Module.Finite K (W j) :=
     have : T2Space (S j) := (i j).isEmbedding.t2Space
-    have := FiniteCWType.of_isManifold (I := J j) (M := S j)
-    exact finite_twistedHomology_of_finiteCWType (S j) _ _
-  have := ModuleCat.finite_coproduct_of_finite_support (fun j : {j // p j} ↦ W j) (Set.toFinite _)
-  have := Module.Finite.equiv e.symm.toLinearEquiv
+    h.finite_twistedHomology_of_range_subset K (ha.isCriticalBand pq.2).isCompact
+      (range_subset_iff.2 fun s ↦ Ioc_subset_Icc_self (j.property.1 s)) _ _
+  have := ModuleCat.finite_of_iso_sigma e
   rw [ModuleCat.finrank_eq_sum_of_iso_sigma e, ← finsum_eq_sum_of_fintype]
   exact finsum_set_coe_eq_finsum_mem (s := {j | p j}) (f := fun j ↦ finrank K (W j))
 
@@ -727,30 +663,10 @@ vanishing of groups, so it sees their torsion: a piece whose twisted homology is
 group in some degree counts as present there, although it contributes nothing to the rank. -/
 theorem finrank_singularHomology_eq_finsum_finrank_twistedHomology_of_forall_isZero_or_isZero
     [CompactSpace M] (n : ℕ) :
-    letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-      fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
-    letI : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-      fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
-    letI : ∀ j, TopologicalSpace (TotalSpace (κ j → ℝ)
-        fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-          (g j).toRiemannianMetric s) :=
-      fun j ↦ subbundleTopology (P j)
-        ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn (g j).toRiemannianMetric)
-    letI : ∀ j, FiberBundle (κ j → ℝ) fun s ↦
-        (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-          (g j).toRiemannianMetric s :=
-      fun j ↦ (hV j).fiberBundle
-    haveI : ∀ j, VectorBundle ℝ (κ j → ℝ) fun s ↦
-        (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-          (g j).toRiemannianMetric s :=
-      fun j ↦ (hV j).vectorBundle
     finrank K (((singularHomologyFunctor (ModuleCat.{u} K) n).obj (ModuleCat.of K K)).obj
         (TopCat.of M)) =
       ∑ᶠ j ∈ {j | Fintype.card (κ j) ≤ n},
-        finrank K (twistedHomology (signLocalSystem (κ j → ℝ)
-          (fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric s) K
-          ((Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm))
+        finrank K (twistedHomology (h.negativeNormalOrientationSystem hn hdim g hV K j)
           (n - Fintype.card (κ j))) := by
   obtain ⟨a, ha, ⟨q₀, hq₀⟩, ⟨q₁, hq₁⟩⟩ := exists_isCriticalBandCut_of_finite_image_criticalPoints
     (I := I) h.contMDiff.continuous (h.finite_image_criticalPoints hn)

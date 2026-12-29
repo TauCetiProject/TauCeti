@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Euclidean
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Metric
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Basic
 
 /-!
@@ -86,3 +87,27 @@ theorem scalarCurvature_leviCivitaConnection_model_space (x : F) :
     (curvatureTensor_leviCivitaConnection_model_space x)
 
 end TauCeti.Manifold
+
+namespace Bundle.ContMDiffRiemannianMetric
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+
+/-- The standard metric on a finite-dimensional real inner product space is flat. -/
+theorem isConstantCurvatureTensor_riemannianMetricVectorSpace_ofLE (h : (∞ : ℕ∞ω) ≤ ω) :
+    ((riemannianMetricVectorSpace F).ofLE h).IsConstantCurvatureTensor 0 := by
+  have hg : RiemannianBundle.g = ((riemannianMetricVectorSpace F).ofLE h).toRiemannianMetric := by
+    rw [toRiemannianMetric_ofLE, TauCeti.toRiemannianMetric_riemannianMetricVectorSpace]
+  rw [isConstantCurvatureTensor_iff_of_riemannianBundle_eq hg]
+  intro x u v w
+  rw [zero_smul, TauCeti.Manifold.curvatureTensor_leviCivitaConnection_model_space]
+  simp
+
+/-- The standard Riemannian metric, viewed as a smooth metric, has zero scalar curvature. -/
+@[simp]
+theorem scalarCurvature_riemannianMetricVectorSpace_ofLE (h : (∞ : ℕ∞ω) ≤ ω) (x : F) :
+    ((riemannianMetricVectorSpace F).ofLE h).scalarCurvature x = 0 := by
+  rw [scalarCurvature_eq_scalarCurvature_leviCivitaConnection _
+    (toRiemannianMetric_ofLE _ _).symm,
+    TauCeti.Manifold.scalarCurvature_leviCivitaConnection_model_space]
+
+end Bundle.ContMDiffRiemannianMetric

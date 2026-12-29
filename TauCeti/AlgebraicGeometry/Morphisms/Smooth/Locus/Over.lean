@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Basic
 public import TauCeti.AlgebraicGeometry.Pullback.Over
+public import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Basic
 import TauCeti.AlgebraicGeometry.Restrict
 
 /-!
@@ -22,6 +24,18 @@ public section
 open CategoryTheory
 
 namespace AlgebraicGeometry.Scheme.Hom
+
+/-- Smoothness over a base descends on the isomorphism locus of a morphism over it. -/
+theorem isoLocus_le_smoothLocus {Y Y' S : Scheme} [Y.Over S] [Y'.Over S]
+    (b : Y ⟶ Y') [b.IsOver S] [Smooth (Y ↘ S)] [LocallyOfFinitePresentation (Y' ↘ S)] :
+    b.isoLocus ≤ (Y' ↘ S).smoothLocus := by
+  rw [← Scheme.Hom.smooth_ι_comp_iff_le_smoothLocus]
+  have hcomp : (b ∣_ b.isoLocus) ≫ b.isoLocus.ι ≫ (Y' ↘ S) =
+      (b ⁻¹ᵁ b.isoLocus).ι ≫ (Y ↘ S) := by
+    rw [morphismRestrict_ι_assoc, HomIsOver.comp_over]
+  have : Smooth ((b ∣_ b.isoLocus) ≫ b.isoLocus.ι ≫ (Y' ↘ S)) :=
+    hcomp ▸ inferInstance
+  exact (MorphismProperty.cancel_left_of_respectsIso (P := @Smooth) (b ∣_ b.isoLocus) _).mp this
 
 /-- The projection from the smooth locus of `p ≫ f` to the source of `f` over `S` is an
 isomorphism after base change to an open where `p` is an isomorphism and `f` is smooth. -/

@@ -9,8 +9,11 @@ public import Mathlib.Algebra.Order.AbsoluteValue.Int
 public import Mathlib.Algebra.Order.Ring.IsNonarchimedean
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.LinearAlgebra.Matrix.Kronecker
+public import TauCeti.Analysis.AbsoluteValue.LogTwo
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Data.Fintype.Order
+import TauCeti.Analysis.AbsoluteValue.LinearForms
 
 /-!
 # Entrywise absolute-value bounds for matrices
@@ -41,7 +44,8 @@ Over a linearly ordered commutative ring, the same entrywise reasoning bounds `|
 of a matrix product by the inner dimension times the product of the entrywise bounds, and of the
 entries of an adjugate, which are determinants, through the factorial bound. Every finite matrix
 is bounded entrywise, so multiplying a family of matrices by fixed factors on both sides keeps it
-bounded entrywise.
+bounded entrywise. For a nonarchimedean absolute value the inner dimension does not enter, and
+factors with entries in the unit ball preserve the entrywise bound itself.
 
 ## Main results
 
@@ -49,6 +53,11 @@ bounded entrywise.
 * `Matrix.abv_det_le_prod_sum_abv'`: `abv A.det ≤ ∏ j, ∑ i, abv (A i j)`, the column form.
 * `Matrix.abs_det_le_prod_sum_abs` and `Matrix.abs_det_le_prod_sum_abs'`: the same bounds for
   `|·|` over a linearly ordered commutative ring.
+* `Matrix.abv_det_one_add_le_prod_one_add_sum_abv` and
+  `Matrix.abv_det_one_add_le_prod_one_add_sum_abv'`: for a perturbation of the identity,
+  `abv (1 + E).det ≤ ∏ i, (1 + ∑ j, abv (E i j))`, and the column form.
+* `Matrix.abs_det_one_add_le_prod_one_add_sum_abs` and
+  `Matrix.abs_det_one_add_le_prod_one_add_sum_abs'`: the same bounds for `|·|`.
 * `Matrix.abv_det_le_prod_of_le` and `Matrix.abv_det_le_prod_of_le'`: for nonarchimedean `abv`,
   entrywise row bounds `b i` or column bounds `b j` give `abv A.det ≤ ∏ i, b i` and
   `abv A.det ≤ ∏ j, b j`.
@@ -59,8 +68,21 @@ bounded entrywise.
 * `Matrix.abv_det_le_factorial_prod` and `Matrix.abv_det_le_factorial_prod'`: for any absolute
   value, entrywise row bounds `b i` or column bounds `b j` give
   `abv A.det ≤ n! · ∏ i, b i` and `abv A.det ≤ n! · ∏ j, b j`.
+* `Matrix.abv_cramer_apply_le`: entrywise bounds `M` on `A` and `M'` on `b` give
+  `abv (cramer A b i) ≤ n! · M ^ (n - 1) · M'`.
 * `Matrix.abs_mul_apply_le` and `Matrix.abs_adjugate_apply_le`: entrywise bounds on `|·|` for a
   product of two matrices and for the adjugate of a square matrix.
+* `Matrix.abv_mul_mul_apply_le_of_isNonarchimedean`: for nonarchimedean `abv`, multiplying on both
+  sides by matrices with entries in the unit ball preserves an entrywise bound.
+  Multiplying by such matrices also preserves an entrywise bound on the difference of two matrices
+  (`Matrix.abv_mul_mul_apply_sub_mul_mul_apply_le_of_isNonarchimedean`).
+* `Matrix.sup_logTwo_mul_mul_le_of_isNonarchimedean`: for nonarchimedean `abv`, such
+  multiplications do not increase the largest `log₂ (abv x)` over the entries `x`.
+* `Matrix.abv_one_apply_le_one`: the entries of the identity matrix are in the unit ball.
+* `Matrix.abv_kronecker_apply_le`: entrywise bounds for two matrices multiply to one for their
+  Kronecker product.
+* `Matrix.abv_blockDiagonal'_apply_le`: a common entrywise bound for a family of matrices bounds the
+  entries of their block diagonal matrix.
 * `Matrix.abs_mulVec_le`: the entrywise triangle inequality `|A *ᵥ v| ≤ |A| *ᵥ |v|`.
 * `Matrix.abs_mul_apply_le_mul_apply`: entrywise bounds `|A| ≤ P` and `|B| ≤ Q` along a row and
   a column give `|(A * B) i j| ≤ (P * Q) i j`.
@@ -117,6 +139,42 @@ theorem abs_det_le_prod_sum_abs' (A : Matrix n n S) : |A.det| ≤ ∏ j, ∑ i, 
 `|det A|` is at most the product of the `ℓ¹` norms of the rows of `A`. -/
 theorem abs_det_le_prod_sum_abs (A : Matrix n n S) : |A.det| ≤ ∏ i, ∑ j, |A i j| :=
   abv_det_le_prod_sum_abv A AbsoluteValue.abs
+
+/-- **Hadamard's bound for a perturbation of the identity, row form.** For an absolute value `abv`,
+`abv (1 + E).det ≤ ∏ i, (1 + ∑ j, abv (E i j))`. -/
+theorem abv_det_one_add_le_prod_one_add_sum_abv (E : Matrix n n R) (abv : AbsoluteValue R S) :
+    abv (1 + E).det ≤ ∏ i, (1 + ∑ j, abv (E i j)) := by
+  refine (abv_det_le_prod_sum_abv _ abv).trans <|
+    prod_le_prod₀ (fun i _ ↦ sum_nonneg fun j _ ↦ abv.nonneg _) fun i _ ↦ ?_
+  have hone : ∑ j, abv ((1 : Matrix n n R) i j) ≤ 1 := by
+    rcases subsingleton_or_nontrivial R with hR | hR
+    · have h0 (x : R) : abv x = 0 := by rw [Subsingleton.elim x 0, map_zero]
+      simp [h0]
+    · simp [Matrix.one_apply, apply_ite abv]
+  calc ∑ j, abv ((1 + E) i j) ≤ ∑ j, (abv ((1 : Matrix n n R) i j) + abv (E i j)) :=
+        sum_le_sum fun j _ ↦ abv.add_le _ _
+    _ ≤ 1 + ∑ j, abv (E i j) := by
+      rw [sum_add_distrib]
+      gcongr
+
+/-- **Hadamard's bound for a perturbation of the identity, column form.** For an absolute value
+`abv`, `abv (1 + E).det ≤ ∏ j, (1 + ∑ i, abv (E i j))`. -/
+theorem abv_det_one_add_le_prod_one_add_sum_abv' (E : Matrix n n R) (abv : AbsoluteValue R S) :
+    abv (1 + E).det ≤ ∏ j, (1 + ∑ i, abv (E i j)) := by
+  rw [← det_transpose, transpose_add, transpose_one]
+  simpa only [transpose_apply] using abv_det_one_add_le_prod_one_add_sum_abv Eᵀ abv
+
+/-- **Hadamard's bound for a perturbation of the identity, row form, for `|·|`.** Over a linearly
+ordered commutative ring, `|det (1 + E)| ≤ ∏ i, (1 + ∑ j, |E i j|)`. -/
+theorem abs_det_one_add_le_prod_one_add_sum_abs (E : Matrix n n S) :
+    |(1 + E).det| ≤ ∏ i, (1 + ∑ j, |E i j|) :=
+  abv_det_one_add_le_prod_one_add_sum_abv E AbsoluteValue.abs
+
+/-- **Hadamard's bound for a perturbation of the identity, column form, for `|·|`.** Over a
+linearly ordered commutative ring, `|det (1 + E)| ≤ ∏ j, (1 + ∑ i, |E i j|)`. -/
+theorem abs_det_one_add_le_prod_one_add_sum_abs' (E : Matrix n n S) :
+    |(1 + E).det| ≤ ∏ j, (1 + ∑ i, |E i j|) :=
+  abv_det_one_add_le_prod_one_add_sum_abv' E AbsoluteValue.abs
 
 /-- **Ultrametric Hadamard bound, column form.** For a nonarchimedean absolute value `abv`, if
 column `j` of `A` is bounded entrywise in `abv` by `b j`, then `abv A.det ≤ ∏ j, b j`. -/
@@ -199,6 +257,106 @@ theorem abv_det_le_factorial_prod (A : Matrix n n R) (abv : AbsoluteValue R S) {
     abv A.det ≤ (Fintype.card n).factorial * ∏ i, b i := by
   simpa only [det_transpose, transpose_apply] using
     abv_det_le_factorial_prod' Aᵀ abv fun i j ↦ hA j i
+
+/-- **Cramer's rule with bounded entries.** If every entry of `A` has `abv` at most `M` and every
+entry of `b` has `abv` at most `M'`, then every entry of `cramer A b` has `abv` at most
+`n! · M ^ (n - 1) · M'`, where `n` is the size of the matrix. When `A` is invertible, the solution
+of `A x = b` is `(det A)⁻¹ • cramer A b`. -/
+theorem abv_cramer_apply_le {A : Matrix n n R} {b : n → R} {abv : AbsoluteValue R S} {M M' : S}
+    (hA : ∀ i j, abv (A i j) ≤ M) (hb : ∀ i, abv (b i) ≤ M') (i : n) :
+    abv (cramer A b i) ≤ (Fintype.card n).factorial * (M ^ (Fintype.card n - 1) * M') := by
+  rw [cramer_apply]
+  -- Column `i` of `A.updateCol i b` is `b`; the other columns are those of `A`.
+  refine (abv_det_le_factorial_prod' _ abv (b := fun j ↦ if j = i then M' else M)
+    fun k j ↦ ?_).trans_eq ?_
+  · by_cases h : j = i
+    · simpa [h] using hb k
+    · simpa [h] using hA k j
+  · rw [Fintype.prod_eq_mul_prod_compl i, prod_congr rfl fun j hj ↦
+      ite_eq_right_iff.mpr fun h ↦ absurd h (by simpa using hj)]
+    simp [card_compl, mul_comm M']
+
+/-- **Integral factors preserve an entrywise bound.** For a nonarchimedean absolute value `abv`, if
+the entries of `A` have `abv` at most `ε ≥ 0`, and row `i` of `P` and column `j` of `Q` have entries
+in the unit ball, then `abv ((P * A * Q) i j) ≤ ε`. The matrices may be rectangular. -/
+theorem abv_mul_mul_apply_le_of_isNonarchimedean {R S l m o p : Type*} [Semiring R] [Semiring S]
+    [LinearOrder S] [IsOrderedRing S] [Fintype m] [Fintype o] {abv : AbsoluteValue R S}
+    (habv : IsNonarchimedean abv) {P : Matrix l m R} {A : Matrix m o R} {Q : Matrix o p R} {ε : S}
+    (hε : 0 ≤ ε) {i : l} {j : p} (hP : ∀ k, abv (P i k) ≤ 1) (hA : ∀ k k', abv (A k k') ≤ ε)
+    (hQ : ∀ k, abv (Q k j) ≤ 1) : abv ((P * A * Q) i j) ≤ ε := by
+  rw [Matrix.mul_apply']
+  refine (abv.apply_dotProduct_le_mul_of_isNonarchimedean habv hε zero_le_one (fun k ↦ ?_)
+    hQ).trans_eq (mul_one ε)
+  rw [Matrix.mul_apply']
+  exact (abv.apply_dotProduct_le_mul_of_isNonarchimedean habv zero_le_one hε hP
+    fun k' ↦ hA k' k).trans_eq (one_mul ε)
+
+/-- **Integral factors do not increase the largest entry.** For a nonarchimedean absolute value
+`abv`, if the entries of `P` and `Q` are in the unit ball, the largest `log₂ (abv x)` over the
+entries `x` of `P * A * Q` is at most the largest over the entries of `A`. -/
+theorem sup_logTwo_mul_mul_le_of_isNonarchimedean {R l m o p : Type*} [Semiring R] [Fintype l]
+    [Fintype m] [Fintype o] [Fintype p] {abv : AbsoluteValue R ℝ} (habv : IsNonarchimedean abv)
+    {P : Matrix l m R} {A : Matrix m o R} {Q : Matrix o p R} (hP : ∀ i k, abv (P i k) ≤ 1)
+    (hQ : ∀ k j, abv (Q k j) ≤ 1) :
+    univ.sup (fun x : l × p ↦ abv.logTwo ((P * A * Q) x.1 x.2)) ≤
+      univ.sup fun x : m × o ↦ abv.logTwo (A x.1 x.2) := by
+  refine Finset.sup_le fun x _ ↦ ?_
+  rcases isEmpty_or_nonempty (m × o) with h | h
+  · -- without entries, `A` and so `P * A * Q` vanish
+    have hA : A = 0 := Matrix.ext fun i j ↦ (h.false (i, j)).elim
+    simp [hA]
+  obtain ⟨q, -, hq⟩ := univ.exists_max_image (fun q : m × o ↦ abv (A q.1 q.2)) univ_nonempty
+  refine (AbsoluteValue.logTwo_le_logTwo_iff.2 ?_).trans
+    (le_sup (f := fun x : m × o ↦ abv.logTwo (A x.1 x.2)) (mem_univ q))
+  exact abv_mul_mul_apply_le_of_isNonarchimedean habv (abv.nonneg _) (hP x.1)
+    (fun i j ↦ hq (i, j) (mem_univ _)) fun j ↦ hQ j x.2
+
+/-- The entries of the identity matrix have absolute value at most `1`. -/
+theorem abv_one_apply_le_one {R S m : Type*} [Semiring R] [Semiring S] [LinearOrder S]
+    [IsStrictOrderedRing S] [DecidableEq m] (abv : AbsoluteValue R S) (i j : m) :
+    abv ((1 : Matrix m m R) i j) ≤ 1 := by
+  rcases subsingleton_or_nontrivial R
+  · simp [Subsingleton.elim ((1 : Matrix m m R) i j) 0]
+  rw [Matrix.one_apply]
+  split_ifs <;> simp
+
+/-- **Integral factors preserve approximations.** For a nonarchimedean absolute value `abv`, if the
+entries of `A - B` have `abv` at most `ε ≥ 0`, and row `i` of `P` and column `j` of `Q` have entries
+in the unit ball, then the `(i, j)` entries of `P * A * Q` and `P * B * Q` differ by an element of
+`abv` at most `ε`. -/
+theorem abv_mul_mul_apply_sub_mul_mul_apply_le_of_isNonarchimedean {R S l m o p : Type*} [Ring R]
+    [Semiring S] [LinearOrder S] [IsOrderedRing S] [Fintype m] [Fintype o] {abv : AbsoluteValue R S}
+    (habv : IsNonarchimedean abv) {P : Matrix l m R} {A B : Matrix m o R} {Q : Matrix o p R} {ε : S}
+    (hε : 0 ≤ ε) {i : l} {j : p} (hP : ∀ k, abv (P i k) ≤ 1)
+    (hAB : ∀ k k', abv (A k k' - B k k') ≤ ε) (hQ : ∀ k, abv (Q k j) ≤ 1) :
+    abv ((P * A * Q) i j - (P * B * Q) i j) ≤ ε := by
+  rw [← Matrix.sub_apply, ← Matrix.sub_mul, ← Matrix.mul_sub]
+  exact abv_mul_mul_apply_le_of_isNonarchimedean habv hε hP
+    (fun k k' ↦ by rw [Matrix.sub_apply]; exact hAB k k') hQ
+
+/-- If the entries of all the matrices `M t` have `abv` at most `a ≥ 0`, so do the entries of the
+block diagonal matrix with blocks `M t`. -/
+theorem abv_blockDiagonal'_apply_le {R S τ : Type*} [Semiring R] [Semiring S] [PartialOrder S]
+    [DecidableEq τ] {l m : τ → Type*} {abv : AbsoluteValue R S} {M : ∀ t, Matrix (l t) (m t) R}
+    {a : S} (ha : 0 ≤ a) (h : ∀ t i j, abv (M t i j) ≤ a) (x : Σ t, l t) (y : Σ t, m t) :
+    abv (blockDiagonal' M x y) ≤ a := by
+  obtain ⟨t, i⟩ := x
+  obtain ⟨s, j⟩ := y
+  by_cases hts : t = s
+  · subst hts
+    rw [blockDiagonal'_apply_eq]
+    exact h t i j
+  · rwa [blockDiagonal'_apply_ne _ _ _ hts, map_zero]
+
+open scoped Kronecker in
+/-- Bounds `a` and `b` on the absolute values of an entry of `P` and an entry of `Q` give the bound
+`a * b` for their product, an entry of the Kronecker product `P ⊗ₖ Q`. -/
+theorem abv_kronecker_apply_le {R S l m o p : Type*} [Semiring R] [Semiring S] [PartialOrder S]
+    [IsOrderedRing S] {abv : AbsoluteValue R S} {P : Matrix l m R} {Q : Matrix o p R} {a b : S}
+    {i : l × o} {j : m × p} (hP : abv (P i.1 j.1) ≤ a) (hQ : abv (Q i.2 j.2) ≤ b) :
+    abv ((P ⊗ₖ Q) i j) ≤ a * b := by
+  rw [kroneckerMap_apply, map_mul]
+  exact mul_le_mul hP hQ (abv.nonneg _) ((abv.nonneg _).trans hP)
 
 /-- The matrix `1 + |F|` is entrywise nonnegative. -/
 theorem one_add_map_abs_nonneg {T ι : Type*} [AddCommGroup T] [LinearOrder T]

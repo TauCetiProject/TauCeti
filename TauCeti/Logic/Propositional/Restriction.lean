@@ -20,8 +20,6 @@ unit clause, and pure literal rules of propositional search.
 
 public section
 
-open Std.Sat (Literal)
-
 namespace TauCeti.Propositional
 
 variable {V : Type*} [DecidableEq V] {F : CNF V} {M : Clause V} {l : Literal V} {τ : V → Bool}

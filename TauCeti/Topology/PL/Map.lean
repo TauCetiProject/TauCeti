@@ -64,6 +64,9 @@ such a family of affine pieces.
   argument.
 * `TauCeti.IsPLOn.mono`, `TauCeti.IsPLOn.congr`, `TauCeti.isPLOn_of_locally`,
   `TauCeti.IsPLOn.comp`: the four closure properties a `Pregroupoid` property must have.
+* `TauCeti.isPiecewiseAffineOn_of_inter_of_inter`, `TauCeti.isPLOn_of_inter_of_inter`: a map
+  piecewise affine, or piecewise linear, on the two parts of a set cut by two convex polyhedra
+  covering it is so on the whole set.
 * `TauCeti.isPLOn_iff_forall_isPLWithinAt`, `TauCeti.isPLWithinAt_inter`,
   `TauCeti.IsPLWithinAt.congr`, `TauCeti.IsPLWithinAt.comp`: the germ form and the closure
   properties which make it a local invariant property of charted spaces.
@@ -75,6 +78,8 @@ such a family of affine pieces.
   piecewise-linear curve is two segments from the image of the point, meeting only there.
 * `TauCeti.isPLOn_abs` and `TauCeti.not_exists_continuousAffineMap_eq_abs`: the absolute value is
   piecewise linear and is not affine, so the predicate is strictly weaker than affineness.
+* `TauCeti.IsPLOn.exists_eqOn_initial_interval` gives a continuous affine piece on an interval
+  `[0, ε]` with `0 < ε ≤ r` for a piecewise-linear map on `[0, r]` with `0 < r`.
 
 The piecewise-linear groupoid built from it lives in
 `TauCeti/Geometry/Manifold/PLGroupoid/Basic.lean`.
@@ -125,6 +130,25 @@ theorem IsPiecewiseAffineOn.mono (h : IsPiecewiseAffineOn f V) (hWV : W ⊆ V) :
     IsPiecewiseAffineOn f W := by
   obtain ⟨n, C, A, hC, hcov, heq⟩ := h
   exact ⟨n, C, A, hC, hWV.trans hcov, fun i => (heq i).mono (inter_subset_inter_left _ hWV)⟩
+
+/-- **Gluing along a polyhedral split.** If the convex polyhedra `P` and `Q` cover `V` and `f` is
+piecewise affine on the two parts `V ∩ P` and `V ∩ Q`, then it is piecewise affine on `V`: the
+cells of the two decompositions, cut down by `P` and by `Q`, decompose `V`. -/
+theorem isPiecewiseAffineOn_of_inter_of_inter {P Q : Set E} (hP : IsConvexPolyhedron P)
+    (hQ : IsConvexPolyhedron Q) (hV : V ⊆ P ∪ Q) (hfP : IsPiecewiseAffineOn f (V ∩ P))
+    (hfQ : IsPiecewiseAffineOn f (V ∩ Q)) : IsPiecewiseAffineOn f V := by
+  obtain ⟨n, C, A, hC, hcov, heq⟩ := hfP
+  obtain ⟨m, D, B, hD, hcov', heq'⟩ := hfQ
+  refine isPiecewiseAffineOn_of_finite (C := Sum.elim (fun i => C i ∩ P) fun j => D j ∩ Q)
+    (A := Sum.elim A B) (Sum.forall.2 ⟨fun i => (hC i).inter hP, fun j => (hD j).inter hQ⟩)
+    (fun x hx => ?_) (Sum.forall.2 ⟨fun i x hx => heq i ⟨⟨hx.1, hx.2.2⟩, hx.2.1⟩,
+      fun j x hx => heq' j ⟨⟨hx.1, hx.2.2⟩, hx.2.1⟩⟩)
+  rw [iUnion_sum]
+  rcases hV hx with hxP | hxQ
+  · obtain ⟨i, hi⟩ := mem_iUnion.1 (hcov ⟨hx, hxP⟩)
+    exact Or.inl (mem_iUnion.2 ⟨i, hi, hxP⟩)
+  · obtain ⟨j, hj⟩ := mem_iUnion.1 (hcov' ⟨hx, hxQ⟩)
+    exact Or.inr (mem_iUnion.2 ⟨j, hj, hxQ⟩)
 
 /-- Piecewise affineness only depends on the values of the map on the set. -/
 theorem IsPiecewiseAffineOn.congr (h : IsPiecewiseAffineOn f V) (hf' : EqOn f' f V) :
@@ -189,6 +213,33 @@ def IsPLOn (f : E → F) (s : Set E) : Prop :=
 /-- The local finite-decomposition characterization of piecewise linearity. -/
 theorem isPLOn_iff :
     IsPLOn f s ↔ ∀ x ∈ s, ∃ V ∈ 𝓝[s] x, IsPiecewiseAffineOn f V := Iff.rfl
+
+/-- **Gluing along a polyhedral split.** If the convex polyhedra `P` and `Q` cover `s` and `f` is
+piecewise linear on the two parts `s ∩ P` and `s ∩ Q`, then it is piecewise linear on `s`. -/
+theorem isPLOn_of_inter_of_inter {P Q : Set E} (hP : IsConvexPolyhedron P)
+    (hQ : IsConvexPolyhedron Q) (hs : s ⊆ P ∪ Q) (hfP : IsPLOn f (s ∩ P))
+    (hfQ : IsPLOn f (s ∩ Q)) : IsPLOn f s := by
+  -- Near a point `x` of `s`, the part of `s` in a closed piece `C` lies in a piecewise affine
+  -- domain of `f`: by hypothesis when `x ∈ C`, and because it is empty near `x` otherwise.
+  have key {C : Set E} (hC : IsConvexPolyhedron C) (hfC : IsPLOn f (s ∩ C)) {x : E} (hx : x ∈ s) :
+      ∃ U ∈ 𝓝 x, IsPiecewiseAffineOn f (s ∩ C ∩ U) := by
+    by_cases hxC : x ∈ C
+    · obtain ⟨V, hV, hpa⟩ := hfC x ⟨hx, hxC⟩
+      obtain ⟨U, hU, hUV⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.1 hV
+      exact ⟨U, hU, hpa.mono fun y hy => hUV ⟨hy.2, hy.1⟩⟩
+    · refine ⟨Cᶜ, hC.isClosed.isOpen_compl.mem_nhds hxC, ?_⟩
+      refine ((isPiecewiseAffineOn_continuousAffineMap (ContinuousAffineMap.const ℝ E (f x))
+        ∅).congr fun _ h => h.elim).mono fun y hy => hy.2 hy.1.2
+  intro x hx
+  obtain ⟨U, hU, hpaU⟩ := key hP hfP hx
+  obtain ⟨W, hW, hpaW⟩ := key hQ hfQ hx
+  refine ⟨s ∩ (U ∩ W), inter_mem_nhdsWithin s (inter_mem hU hW),
+    isPiecewiseAffineOn_of_inter_of_inter hP hQ (fun y hy => hs hy.1) (hpaU.mono ?_)
+      (hpaW.mono ?_)⟩
+  · rintro y ⟨⟨hys, hyU, -⟩, hyP⟩
+    exact ⟨⟨hys, hyP⟩, hyU⟩
+  · rintro y ⟨⟨hys, -, hyW⟩, hyQ⟩
+    exact ⟨⟨hys, hyQ⟩, hyW⟩
 
 /-- A piecewise affine map is piecewise linear on the set carrying its decomposition. -/
 theorem IsPiecewiseAffineOn.isPLOn (h : IsPiecewiseAffineOn f V) : IsPLOn f V :=
@@ -526,6 +577,22 @@ theorem isPLOn_abs (s : Set ℝ) : IsPLOn (fun x : ℝ => |x|) s := by
     (B := ContinuousAffineMap.id ℝ ℝ)
     (fun x hx => by simp [abs_of_nonpos (mem_Iic.1 hx)])
     (fun x hx => by simp [abs_of_nonneg (mem_Ici.1 hx)]) s
+
+/-- A piecewise-linear map on `[0, r]` with `0 < r` agrees with a continuous affine map
+on `[0, ε]` for some `0 < ε ≤ r`. -/
+theorem IsPLOn.exists_eqOn_initial_interval
+    {g : ℝ → F} {r : ℝ} (hg : IsPLOn g (Icc 0 r)) (hr : 0 < r) :
+    ∃ ε > 0, ε ≤ r ∧ ∃ B : ℝ →ᴬ[ℝ] F, EqOn g B (Icc 0 ε) := by
+  have h_abs : MapsTo (fun x : ℝ => |x|) (Icc (-r) r) (Icc 0 r) :=
+    fun x hx => ⟨abs_nonneg x, abs_le.mpr hx⟩
+  obtain ⟨ε, hε, -, B, -, hB⟩ :=
+    (hg.comp (isPLOn_abs _) h_abs.subset_preimage).exists_eqOn_Icc
+      (Icc_mem_nhds (neg_lt_zero.mpr hr) hr)
+  rw [zero_add] at hB
+  refine ⟨min ε r, lt_min hε hr, min_le_right _ _, B, ?_⟩
+  intro x hx
+  simpa only [Function.comp_apply, abs_of_nonneg hx.1]
+    using hB.mono (Icc_subset_Icc_right (min_le_left ε r)) hx
 
 /-- The absolute value on `ℝ` is not affine, so the piecewise-linear maps are strictly more than
 the affine ones. -/

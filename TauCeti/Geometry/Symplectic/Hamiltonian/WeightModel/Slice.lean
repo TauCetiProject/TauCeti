@@ -9,7 +9,9 @@ public import TauCeti.Analysis.Convex.LocalToGlobal
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Basic
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 import Mathlib.Analysis.Normed.Module.Complemented
+import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Convexity
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Precomp
 import TauCeti.Topology.OpenPartialHomeomorph.Germ
 
@@ -56,8 +58,8 @@ Condevaux–Dazord–Molino and Hilgert–Neeb–Plank (`TauCeti.IsConvexChart`)
   under `z ↦ (v - ν - μ_α(z), z)`
   (`TauCeti.isPreconnected_prod_inter_preimage_add_weightMomentMap`).
 * **Transport through a chart.** A map `f` reading as this model in a chart
-  `e : X → P × (A × ℂ^ι)` has, when `P` is locally connected, a convexity chart around every point
-  of the source of `e` on the zero section `z = 0`, that is, on the orbit
+  `e : X → P × (A × ℂ^ι)` has, when `P` is locally connected, a convexity chart inside the source
+  of `e` around every point of the source on the zero section `z = 0`, that is, on the orbit
   (`TauCeti.exists_isConvexChart_of_eqOn_add_weightMomentMap`), and the germ of the image of `f`
   at every point of the source is that of the local cone `ν + A + cone{-αₖ}`
   (`TauCeti.map_nhds_eq_nhdsWithin_vadd_add_range_weightMomentMap`). At a point `x` of the zero
@@ -80,7 +82,9 @@ Condevaux–Dazord–Molino and Hilgert–Neeb–Plank (`TauCeti.IsConvexChart`)
   map when `βₖ = 0` off `s` (`TauCeti.weightMomentMap_comp_eq`). The vectors
   supported in a set `s` of coordinates form the subspace `TauCeti.coordSubmodule s`, a complement
   of the one for the complement of `s` (`TauCeti.isCompl_coordSubmodule`) and symplectically
-  orthogonal to it (`TauCeti.stdSymplecticForm_eq_zero_of_mem_coordSubmodule`).
+  orthogonal to it (`TauCeti.stdSymplecticForm_eq_zero_of_mem_coordSubmodule`). On the vectors
+  whose coordinates of positive weight `αₖ(η)` vanish, `μ_α(·)(η)` is nonnegative, with zeros the
+  vectors supported on the weights `αₖ(η) = 0` (`TauCeti.weightMomentMap_nonneg_and_eq_zero_iff`).
 
 The disjointness of `A` from the span of the weights is what makes the `A`-component of a value
 well defined; it holds in the slice model since `𝔥⁰ ∩ 𝔪⁰ = (𝔥 + 𝔪)⁰ = 0`. Constructing such
@@ -108,6 +112,12 @@ the weight normal form at a fixed point.
 * `TauCeti.range_prod_finsetCoord_eq_top`: the derivative of slice coordinates
   `(Q ∘ D, (zₖ)_{k ∈ s})` is onto when `Q` maps the annihilator of the image of `i` onto its
   target, and `D` is onto that annihilator and does not see the coordinates in `s`.
+* `TauCeti.fderiv_apply_eq_zero_of_mem_coordSubmodule`: the derivative of a map whose germ is
+  invariant under a half-turn of each coordinate in `s` vanishes on the vectors supported in `s`.
+* `TauCeti.fderiv_apply_eq_zero_of_comp_weightRotation_eventuallyEq`: the derivative at `0` of a map
+  invariant under the rotations of the weights vanishes on the coordinates of nonzero weight.
+* `TauCeti.coord_eq_zero_of_comp_weightRotation_eventuallyEq`: vectors symplectically dual to the
+  derivative at `0` of such a map have no coordinates of nonzero weight.
 * `TauCeti.exists_isConvexChart_of_comp_eq_weightMomentMap`: a map reading as the weight model
   along an injective `i : 𝔥 → 𝔱`, with derivative onto the annihilator of the image of `i`, has a
   convexity chart at the base point.
@@ -374,6 +384,37 @@ theorem mem_coordSubmodule_of_weightMomentMap_apply_eq_zero {η : 𝔱}
   rw [hη k hk, one_mul] at hk'
   constructor <;> nlinarith [sq_nonneg (w.1 k), sq_nonneg (w.2 k)]
 
+/-- **The weight model moment map off the positive weights.** At a point `z` of `ℂ^ι` whose
+coordinates of positive weight `αₖ(η) > 0` vanish, the component `μ_α(z)(η)` is nonnegative, and it
+vanishes exactly when the coordinates of `z` of nonzero weight `αₖ(η) ≠ 0` vanish too. -/
+theorem weightMomentMap_nonneg_and_eq_zero_iff {η : 𝔱}
+    {z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι} (hz : z ∈ coordSubmodule {k | ¬0 < α k η}) :
+    0 ≤ weightMomentMap α z η ∧
+      (weightMomentMap α z η = 0 ↔ z ∈ coordSubmodule {k | α k η = 0}) := by
+  rw [mem_coordSubmodule] at hz
+  -- Every term `-αₖ(η) (qₖ² + pₖ²)` of `2 μ_α(z)(η)` is nonnegative.
+  have hterm (k : ι) : 0 ≤ -(α k η * (z.1 k ^ 2 + z.2 k ^ 2)) := by
+    by_cases hk : 0 < α k η
+    · simp [(hz k (by simpa using hk)).1, (hz k (by simpa using hk)).2]
+    · exact neg_nonneg.2 (mul_nonpos_of_nonpos_of_nonneg (not_lt.1 hk) (by positivity))
+  have hw : weightMomentMap α z η = (1 / 2) * ∑ k, -(α k η * (z.1 k ^ 2 + z.2 k ^ 2)) := by
+    rw [weightMomentMap_apply, Finset.sum_neg_distrib]
+    ring
+  refine ⟨hw ▸ mul_nonneg (by norm_num) (Finset.sum_nonneg fun k _ ↦ hterm k), ?_⟩
+  rw [hw, mul_eq_zero, or_iff_right (by norm_num),
+    Finset.sum_eq_zero_iff_of_nonneg fun k _ ↦ hterm k, mem_coordSubmodule]
+  refine forall_congr' fun k ↦ ?_
+  simp only [Finset.mem_univ, true_implies, neg_eq_zero, mul_eq_zero, mem_ofPred_eq]
+  constructor
+  · rintro (hk | hk) hk'
+    · exact absurd hk hk'
+    · exact ⟨by nlinarith [sq_nonneg (z.1 k), sq_nonneg (z.2 k)],
+        by nlinarith [sq_nonneg (z.1 k), sq_nonneg (z.2 k)]⟩
+  · intro hk
+    by_cases hk' : α k η = 0
+    · exact Or.inl hk'
+    · simp [(hk hk').1, (hk hk').2]
+
 end CoordSubmodule
 
 variable [FiniteDimensional ℝ 𝔱]
@@ -499,14 +540,15 @@ variable {X P : Type*} [TopologicalSpace X]
 /-- **Convexity charts of a map reading as the slice model.** Let `A` be a subspace of `𝔱*`
 meeting the span of the weights `αₖ` trivially. If, in a chart `e : X → P × (A × ℂ^ι)`, a map `f`
 reads `(θ, a, z) ↦ ν + a - ½ Σₖ |zₖ|² αₖ` with `P` locally connected, then every point of the
-source of `e` sent to the zero section `z = 0` lies in a convexity chart of `f`. -/
+source of `e` sent to the zero section `z = 0` lies in a convexity chart of `f` contained in the
+source of `e`. -/
 theorem exists_isConvexChart_of_eqOn_add_weightMomentMap [TopologicalSpace P]
     [LocallyConnectedSpace P]
     {e : OpenPartialHomeomorph X (P × (A × (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)))}
     {f : X → StrongDual ℝ 𝔱} {ν : StrongDual ℝ 𝔱} (hA : Disjoint A (Submodule.span ℝ (range α)))
     (hf : EqOn f ((fun y ↦ ν + ((y.2.1 : StrongDual ℝ 𝔱) + weightMomentMap α y.2.2)) ∘ e)
       e.source) {x : X} (hx : x ∈ e.source) (hx0 : (e x).2.2 = 0) :
-    ∃ U, x ∈ U ∧ IsConvexChart f U := by
+    ∃ U ⊆ e.source, x ∈ U ∧ IsConvexChart f U := by
   -- A product of a connected open set of `P`, a ball of `A` and a ball `‖q‖² + ‖p‖² < ε²` inside
   -- the target of `e`.
   have hex : e x = ((e x).1, ((e x).2.1, 0)) := Prod.ext rfl (Prod.ext rfl hx0)
@@ -537,7 +579,7 @@ theorem exists_isConvexChart_of_eqOn_add_weightMomentMap [TopologicalSpace P]
   have hηa' : ((↑) : A → StrongDual ℝ 𝔱) ⁻¹' ball ((e x).2.1 : StrongDual ℝ 𝔱) η ⊆ a :=
     fun b hb ↦ hηa (by rwa [mem_preimage, mem_ball, ← Subtype.dist_eq] at hb)
   have hDt : D ⊆ e.target := (prod_mono hBu ((prod_mono hηa' hRw).trans haw)).trans huw
-  refine ⟨e.source ∩ e ⁻¹' D, ⟨hx, ?_⟩, hD.source_inter_preimage hDt hf⟩
+  refine ⟨e.source ∩ e ⁻¹' D, inter_subset_left, ⟨hx, ?_⟩, hD.source_inter_preimage hDt hf⟩
   rw [mem_preimage, hex]
   exact ⟨hxB, mem_ball_self hη, by simpa using pow_pos hε 2⟩
 
@@ -649,19 +691,16 @@ theorem coe_ker_precomp_add_range_weightMomentMap_comp {i : 𝔥 →L[ℝ] 𝔱}
     ((ContinuousLinearMap.precomp ℝ i : StrongDual ℝ 𝔱 →L[ℝ] StrongDual ℝ 𝔥).ker :
         Set (StrongDual ℝ 𝔱)) + range (weightMomentMap α) =
       {ν | ν.comp i ∈ range (weightMomentMap fun k ↦ (α k).comp i)} := by
-  -- Composing the weight model of the `αₖ` with `i` gives the weight model of the `αₖ ∘ i`.
-  have hw (z) : (weightMomentMap α z).comp i = weightMomentMap (fun k ↦ (α k).comp i) z := by
-    ext η
-    simp [weightMomentMap_apply]
   ext ν
   constructor
   · rintro ⟨a, ha, _, ⟨z, rfl⟩, rfl⟩
     have ha' : a.comp i = 0 := by simpa using ha
-    exact ⟨z, by rw [ContinuousLinearMap.add_comp, ha', zero_add, hw]⟩
+    exact ⟨z, by rw [ContinuousLinearMap.add_comp, ha', zero_add, weightMomentMap_comp]⟩
   · rintro ⟨z, hz⟩
     -- Split `ν` into a covector vanishing on the image of `i` and a value of the weight model.
-    refine ⟨ν - weightMomentMap α z, by simp [ContinuousLinearMap.sub_comp, hw, hz], _,
-      ⟨z, rfl⟩, sub_add_cancel _ _⟩
+    refine ⟨ν - weightMomentMap α z,
+      by simp [ContinuousLinearMap.sub_comp, hz], _, ⟨z, rfl⟩,
+      sub_add_cancel _ _⟩
 
 omit [FiniteDimensional ℝ 𝔱] in
 /-- **Covectors restricting into a weight cone, through a left inverse.** Let `r` be a left
@@ -743,6 +782,82 @@ private theorem exists_eqOn_add_weightMomentMap_of_comp_eq
     weightMomentMap_comp_eq s fun k hk ↦ not_not.1 fun h ↦ hk ((hs k).2 h)]
   abel
 
+/-- **Derivatives of maps invariant under half-turns.** If, for every coordinate `k ∈ s`, some
+rotation `weightRotation θ` with `θₖ = π` fixes `z` and preserves the germ of `g` at `z`, then
+the derivative of `g` at `z` vanishes on the vectors supported in `s`: that rotation acts by `-1`
+on the `k`-th coordinate plane. -/
+theorem fderiv_apply_eq_zero_of_mem_coordSubmodule {W : Type*} [NormedAddCommGroup W]
+    [NormedSpace ℝ W] {g : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι → W}
+    {z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι} {s : Set ι}
+    (hrot : ∀ k ∈ s, ∃ θ : ι → ℝ, θ k = Real.pi ∧ weightRotation θ z = z ∧
+      g ∘ weightRotation θ =ᶠ[𝓝 z] g)
+    {w : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι} (hw : w ∈ coordSubmodule s) :
+    fderiv ℝ g z w = 0 := by
+  classical
+  by_cases hg : DifferentiableAt ℝ g z
+  swap
+  · simp [fderiv_zero_of_not_differentiableAt hg]
+  -- Split `w` into its coordinate planes; those outside `s` vanish.
+  have hdec : w = ∑ k, (EuclideanSpace.single k (w.1 k), EuclideanSpace.single k (w.2 k)) := by
+    ext j <;> simp [Prod.fst_sum, Prod.snd_sum, Finset.sum_apply, Pi.single_apply]
+  rw [hdec, map_sum]
+  refine Finset.sum_eq_zero fun k _ ↦ ?_
+  set u : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι :=
+    (EuclideanSpace.single k (w.1 k), EuclideanSpace.single k (w.2 k)) with hu
+  by_cases hk : k ∈ s
+  swap
+  · have h0 : u = 0 := by ext <;> simp [hu, (mem_coordSubmodule.1 hw k hk).1,
+      (mem_coordSubmodule.1 hw k hk).2]
+    rw [h0, map_zero]
+  -- The rotation of `hrot` preserves the derivative at `z` and negates `u`.
+  obtain ⟨θ, hθ, hθz, hinv⟩ := hrot k hk
+  have hneg : weightRotation θ u = -u := by
+    ext j <;> by_cases hj : j = k <;> simp [hu, hj, hθ]
+  have h1 := congr($(hg.hasFDerivAt.comp_eq_of_eventuallyEq (weightRotation θ).hasFDerivAt hθz
+    hinv) u)
+  rw [ContinuousLinearMap.comp_apply, hneg, map_neg, eq_comm, eq_neg_iff_add_eq_zero,
+    ← two_smul ℝ] at h1
+  exact (smul_eq_zero.1 h1).resolve_left two_ne_zero
+
+/-- **Derivatives of rotation-invariant maps.** If a map `g` on `ℂ^ι` is invariant near `0` under
+the rotations by the angles `βₖ(ξ)`, for weights `βₖ ∈ 𝔥*`, then its derivative at `0` vanishes on
+the vectors whose coordinates of weight zero vanish: some rotation acts by `-1` on any given
+coordinate of nonzero weight. This is the vanishing hypothesis of
+`TauCeti.exists_isConvexChart_of_comp_eq_weightMomentMap` for maps invariant under the rotations. -/
+theorem fderiv_apply_eq_zero_of_comp_weightRotation_eventuallyEq {W : Type*} [NormedAddCommGroup W]
+    [NormedSpace ℝ W] {β : ι → StrongDual ℝ 𝔥}
+    {g : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι → W}
+    (h : ∀ ξ, g ∘ weightRotation (fun k ↦ β k ξ) =ᶠ[𝓝 0] g)
+    {w : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι}
+    (hw : ∀ k, β k = 0 → w.1 k = 0 ∧ w.2 k = 0) : fderiv ℝ g 0 w = 0 := by
+  refine fderiv_apply_eq_zero_of_mem_coordSubmodule (s := {k | β k ≠ 0}) (fun k hk ↦ ?_)
+    (mem_coordSubmodule.2 fun k hk ↦ hw k (not_not.1 hk))
+  -- For `βₖ(ξ) = π`, the rotation by the angles `βⱼ(ξ)` acts by `-1` on `zₖ`.
+  obtain ⟨ξ, hξ⟩ := ContinuousLinearMap.surjective_iff_ne_zero.2 hk Real.pi
+  exact ⟨fun j ↦ β j ξ, hξ, map_zero _, h ξ⟩
+
+omit [FiniteDimensional ℝ 𝔱] in
+/-- **Orbit directions have no coordinates of nonzero weight.** Let `g : ℂ^ι → 𝔱*` be invariant near
+`0` under the rotations by the angles `βₖ(ξ)`, for weights `βₖ ∈ 𝔥*`, as a moment map read in weight
+coordinates is. If `A : 𝔱 → ℂ^ι` is symplectically dual to the derivative of `g` at `0`, in the
+sense that `ω(A τ, v) = Dg(0) v τ`, then `A τ` has no coordinates of nonzero weight. -/
+theorem coord_eq_zero_of_comp_weightRotation_eventuallyEq {β : ι → StrongDual ℝ 𝔥}
+    {g : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι → StrongDual ℝ 𝔱}
+    (h : ∀ ξ, g ∘ weightRotation (fun k ↦ β k ξ) =ᶠ[𝓝 0] g)
+    {A : 𝔱 →ₗ[ℝ] EuclideanSpace ℝ ι × EuclideanSpace ℝ ι}
+    (hA : ∀ τ v, stdSymplecticForm (A τ) v = fderiv ℝ g 0 v τ) (τ : 𝔱) {k : ι} (hk : β k ≠ 0) :
+    (A τ).1 k = 0 ∧ (A τ).2 k = 0 := by
+  classical
+  have hz (a b : ℝ) : stdSymplecticForm (A τ)
+      (EuclideanSpace.single k a, EuclideanSpace.single k b) = 0 := by
+    rw [hA, fderiv_apply_eq_zero_of_comp_weightRotation_eventuallyEq h fun j hj ↦ ?_]
+    · exact zero_apply _
+    · have hjk : j ≠ k := by rintro rfl; exact hk hj
+      simp [hjk]
+  constructor
+  · simpa [stdSymplecticForm_apply, EuclideanSpace.inner_single_right] using hz 0 1
+  · simpa [stdSymplecticForm_apply, EuclideanSpace.inner_single_right] using hz 1 0
+
 /-- **Convexity charts from a chart reading a map as the slice model.** Let `i : 𝔥 → 𝔱` be
 injective and let `ψ` be a chart of `X` at `x` with values in `ℂ^ι`, `ψ x = 0`, in which
 `(f - f(x)) ∘ i` is the weight model moment map `μ_β` of weights `βₖ ∈ 𝔥*`. Suppose that
@@ -763,7 +878,8 @@ theorem exists_isConvexChart_of_comp_eq_weightMomentMap
   classical
   obtain ⟨r, -, C, e, hA, hfe, hxe, hx0⟩ := exists_eqOn_add_weightMomentMap_of_comp_eq hx hψx hi
     (s := Finset.univ.filter fun k ↦ β k ≠ 0) (by simp) hf hD hrange hvan
-  exact exists_isConvexChart_of_eqOn_add_weightMomentMap hA hfe hxe hx0
+  obtain ⟨U, -, hxU, hU⟩ := exists_isConvexChart_of_eqOn_add_weightMomentMap hA hfe hxe hx0
+  exact ⟨U, hxU, hU⟩
 
 /-- **The local cone from a chart reading a map as the slice model.** Let `i : 𝔥 → 𝔱` be
 injective and let `ψ` be a chart of `X` at `x` with values in `ℂ^ι`, `ψ x = 0`, in which

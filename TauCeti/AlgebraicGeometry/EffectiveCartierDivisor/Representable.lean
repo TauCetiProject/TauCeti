@@ -33,10 +33,14 @@ two cases `d = 0` and `d = 1`, where `Sym⁰ X = S` and `Sym¹ X = X`.
   divisors of degree zero are the empty divisor;
 * the instances `Unique` on the values of `Div⁰_{X/S}` and
   `(relativeEffectiveCartierDegreeSubfunctor f 0).toFunctor.IsRepresentable`;
+* `isIso_hom_of_representableBy_relativeEffectiveCartierDegreeSubfunctor_zero`, in the namespace
+  `TauCeti.AlgebraicGeometry`: any scheme representing `Div⁰_{X/S}` is isomorphic to `S` over `S`;
 * `TauCeti.AlgebraicGeometry.range_graphDivisor`: the image of the graph divisor is
   `Div¹_{X/S}`;
 * `TauCeti.AlgebraicGeometry.graphDivisorDegreeOne`: the graph divisor as a natural
   transformation `Hom_S(-, X) ⟶ Div¹_{X/S}`, which is an isomorphism;
+* `TauCeti.AlgebraicGeometry.curveDegreeOneRepresentableBy`: the curve represents `Div¹_{X/S}`,
+  through the graph divisor of degree one;
 * `TauCeti.AlgebraicGeometry.graphDivisorDegreeOne_app_basePoint`: under it, the base point
   given by a section `x₀` corresponds to the degree-one divisor `x₀_T` on every base change;
 * the instance `(relativeEffectiveCartierDegreeSubfunctor f 1).toFunctor.IsRepresentable`.
@@ -91,6 +95,19 @@ terminal object `S` of the category of `S`-schemes. -/
 instance : (relativeEffectiveCartierDegreeSubfunctor f 0).toFunctor.IsRepresentable :=
   (Functor.RepresentableBy.ofIsTerminal
     (relativeEffectiveCartierDegreeSubfunctor f 0).toFunctor Over.mkIdTerminal).isRepresentable
+
+variable {f} in
+/-- **A representing object of `Div⁰_{X/S}` is `S`**: the structure morphism of a scheme
+representing the functor of divisors of degree zero is an isomorphism. -/
+lemma isIso_hom_of_representableBy_relativeEffectiveCartierDegreeSubfunctor_zero {H : Over S}
+    (e : (relativeEffectiveCartierDegreeSubfunctor f 0).toFunctor.RepresentableBy H) :
+    IsIso H.hom := by
+  let i : H ≅ Over.mk (𝟙 S) := e.uniqueUpToIso
+    (Functor.RepresentableBy.ofIsTerminal _ Over.mkIdTerminal)
+  -- `(Over.mk (𝟙 S)).hom` is `𝟙 S` by definition (`Over.mk_hom`).
+  have : IsIso (Over.mk (𝟙 S)).hom := inferInstanceAs (IsIso (𝟙 S))
+  rw [← Over.w i.hom]
+  infer_instance
 
 end DegreeZero
 
@@ -149,6 +166,19 @@ instance : IsIso (graphDivisorDegreeOne f) := by
 /-- **`X` represents `Div¹_{X/S}`**, through the graph divisor of degree one. -/
 instance : (relativeEffectiveCartierDegreeSubfunctor f 1).toFunctor.IsRepresentable :=
   .mk' (asIso (graphDivisorDegreeOne f))
+
+/-- The curve `X` represents the relative effective Cartier divisors of degree one: a point of `X`
+corresponds to its graph. -/
+def curveDegreeOneRepresentableBy :
+    (relativeEffectiveCartierDegreeSubfunctor f 1).toFunctor.RepresentableBy (Over.mk f) :=
+  (Functor.RepresentableBy.yoneda (Over.mk f)).ofIso (asIso (graphDivisorDegreeOne f))
+
+/-- A point of the curve represents its graph divisor of degree one. -/
+@[simp↓]
+theorem curveDegreeOneRepresentableBy_homEquiv {T : Over S} (x : T ⟶ Over.mk f) :
+    (curveDegreeOneRepresentableBy f).homEquiv x = (graphDivisorDegreeOne f).app (op T) x := by
+  simp only [curveDegreeOneRepresentableBy, Functor.RepresentableBy.ofIso_homEquiv_apply,
+    Functor.RepresentableBy.coyoneda_homEquiv, Equiv.refl_apply, asIso_hom]
 
 /-- Under the isomorphism `Hom_S(-, X) ≅ Div¹_{X/S}`, the base point `T ⟶ S ⟶ X` given by a
 section `x₀` of `f` corresponds to the degree-one divisor of the base-changed section

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.ModelTheory.Semantics
+public import TauCeti.ModelTheory.Term.Substitution
 
 /-!
 # Realization of first-order terms and closed formulas
@@ -19,7 +20,20 @@ the same realization under two valuations that agree on its free variables
 `BoundedFormula.freeVarFinset`; it is derived from Mathlib's
 `BoundedFormula.realize_restrictFreeVar'`. In particular, changing a valuation at a variable that
 is not free does not change the realization
-(`FirstOrder.Language.BoundedFormula.realize_update_of_notMem_freeVarFinset`).
+(`FirstOrder.Language.BoundedFormula.realize_update_of_notMem_freeVarFinset`), and a formula with
+free variables in `α ⊕ β` keeps its realization when its free variables of `α` are restricted to
+the finitely many that occur free in it
+(`FirstOrder.Language.BoundedFormula.restrictFreeVarLeft`,
+`FirstOrder.Language.BoundedFormula.realize_restrictFreeVarLeft`): statements about formulas
+with parameters indexed by a finite type extend to arbitrary parameter types.
+
+`FirstOrder.Language.Term.realize_liftAt_self` and
+`FirstOrder.Language.Term.realize_liftAt_one_snoc` simplify the realization of a term lifted past
+trailing bound variables under `Sum.elim` and `Fin.snoc`.
+`FirstOrder.Language.Term.realize_sumElim_relabel_inl`,
+`FirstOrder.Language.Term.realize_sumElim_var_inl`, and
+`FirstOrder.Language.Term.realize_liftSubst` express the valuation of substituted and
+lifted-substitution terms under `Sum.elim`.
 
 `FirstOrder.Language.Formula.realize_all` characterizes realization of a formula `∀'φ`, with `φ`
 in one bound variable, as realization of `φ` at every value of the bound variable.
@@ -29,6 +43,10 @@ formula after its free variables are relabelled, some of them to free variables 
 bound variables of a context, as happens when a formula is substituted into a schema. It
 generalizes Mathlib's `Formula.realize_relabel_sumInr`, which sends all free variables to bound
 ones.
+
+`FirstOrder.Language.Formula.realize_relabel_comp_of_leftInvOn` says that renaming the free
+variables of a formula by a map with a left inverse on them does not change its truth value, when
+the valuation is composed with the left inverse.
 
 `FirstOrder.Language.Sentence.realize_relabel` says that a sentence read as a formula with free
 variables holds under every assignment exactly when the sentence holds.
@@ -40,6 +58,14 @@ as realization at some tuple.
 
 `FirstOrder.Language.Sentence.realize_ex_bdEqual_self_iff` says that a sentence `∃ x, t = t`,
 such as `∃ x, x = x`, holds exactly in the nonempty structures.
+`FirstOrder.Language.Sentence.realize_cardGe_two_iff` says that Mathlib's sentence
+`Sentence.cardGe L 2`, asserting two distinct elements, holds exactly in the nontrivial structures.
+
+`FirstOrder.Language.Formula.exists_forall_realize_of_forall_realize_imp` transfers finite
+satisfiability: if every formula true at a tuple `a` is true at a tuple `b`, then finitely many
+formulas in further variables that have a common solution over `a` have one over `b`. This is how
+partial types with parameters move along elementary embeddings and along embeddings of
+substructures into models of a theory with quantifier elimination.
 -/
 
 public section
@@ -60,6 +86,56 @@ theorem realize_congr_varFinsetLeft [DecidableEq α] {t : L.Term (α ⊕ β)} {v
   rw [← realize_restrictVarLeft' subset_rfl (v := v),
     ← realize_restrictVarLeft' subset_rfl (v := v'), ← Set.domRestrict_eq, ← Set.domRestrict_eq,
     Set.domRestrict_eq_domRestrict_iff.2 h]
+
+/-- Lifting a term over `α ⊕ Fin n` by `k` at position `n` restricts the trailing bound-variable
+valuation along `Fin.castAdd k`. -/
+@[simp high]
+theorem realize_liftAt_self {n k : ℕ} {t : L.Term (α ⊕ Fin n)} {v : α → M}
+    {xs : Fin (n + k) → M} :
+    (t.liftAt k n).realize (Sum.elim v xs) = t.realize (Sum.elim v (xs ∘ Fin.castAdd k)) := by
+  rw [realize_liftAt]
+  congr 1
+  ext (a | i)
+  · rfl
+  · simp
+
+/-- Lifting a term over `α ⊕ Fin n` by `1` at position `n` ignores the newly appended bound
+variable `x` in `Fin.snoc xs x`. -/
+@[simp high + 1]
+theorem realize_liftAt_one_snoc {n : ℕ} {t : L.Term (α ⊕ Fin n)} {v : α → M} {xs : Fin n → M}
+    {x : M} :
+    (t.liftAt 1 n).realize (Sum.elim v (Fin.snoc xs x)) = t.realize (Sum.elim v xs) := by
+  rw [liftAt_one_self, realize_relabel, Sum.elim_comp_map, Function.comp_id,
+    Fin.snoc_comp_castSucc]
+
+/-- Realizing a free-variable substitution `σ` lifted past `γ` bound positions agrees with
+evaluating `σ` under `v` on the left summand and keeping `xs` on the right. -/
+theorem realize_sumElim_relabel_inl {γ : Type*} (σ : α → L.Term β) (v : β → M) (xs : γ → M) :
+    (fun x : α ⊕ γ =>
+        (Sum.elim (relabel Sum.inl ∘ σ) (var ∘ Sum.inr) x).realize (Sum.elim v xs)) =
+      Sum.elim (fun a => (σ a).realize v) xs := by
+  funext x
+  rcases x with a | i <;> simp
+
+/-- Realizing a bound-variable substitution `σ` that keeps free variables unchanged gives `v` on
+free variables and the realized terms of `σ` on bound positions. -/
+theorem realize_sumElim_var_inl {γ δ : Type*} (σ : γ → L.Term (α ⊕ δ)) (v : α → M)
+    (xs : δ → M) :
+    (fun a : α ⊕ γ => (Sum.elim (var ∘ Sum.inl) σ a).realize (Sum.elim v xs)) =
+      Sum.elim v fun i => (σ i).realize (Sum.elim v xs) := by
+  funext a
+  cases a <;> rfl
+
+/-- Realizing a lifted bound substitution `liftSubst σ` at an extended valuation `Fin.snoc xs y`
+appends `y` to the realized terms of `σ` at `xs`. -/
+theorem realize_liftSubst {m k : ℕ} (σ : Fin m → L.Term (α ⊕ Fin k)) (v : α → M)
+    (xs : Fin k → M) (y : M) :
+    (fun i => (liftSubst σ i).realize (Sum.elim v (Fin.snoc xs y))) =
+      Fin.snoc (fun i => (σ i).realize (Sum.elim v xs)) y := by
+  funext i
+  induction i using Fin.lastCases with
+  | last => simp
+  | cast i => simp [Sum.elim_comp_map]
 
 end Term
 
@@ -84,6 +160,38 @@ theorem realize_update_of_notMem_freeVarFinset [DecidableEq α] {n : ℕ}
   realize_congr_freeVarFinset (fun x hx => Function.update_of_ne
     (fun hxa : x = a => ha (hxa ▸ hx)) m v) xs
 
+section RestrictFreeVarLeft
+
+variable {β : Type*} [DecidableEq α] [DecidableEq β]
+
+/-- The bounded formula `φ` with free variables in `α ⊕ β`, its free variables of `α` restricted to
+those that occur free in it, `φ.freeVarFinset.toLeft`, which form a finite type; the free variables
+of `β` are kept. It is the analogue, for an arbitrary type `α`, of the restriction to finitely many
+parameters that Mathlib builds inline in the proof of `Set.definable_iff_finitely_definable`. -/
+def restrictFreeVarLeft {n : ℕ} (φ : L.BoundedFormula (α ⊕ β) n) :
+    L.BoundedFormula (φ.freeVarFinset.toLeft ⊕ β) n :=
+  φ.restrictFreeVar fun
+    | ⟨.inl a, ha⟩ => .inl ⟨a, Finset.mem_toLeft.2 ha⟩
+    | ⟨.inr b, _⟩ => .inr b
+
+/-- Restricting the free variables of `α` of a bounded formula to those that occur free in it does
+not change its realization. -/
+@[simp]
+theorem realize_restrictFreeVarLeft {n : ℕ} (φ : L.BoundedFormula (α ⊕ β) n) (v : α → M)
+    (w : β → M) (xs : Fin n → M) :
+    φ.restrictFreeVarLeft.Realize (Sum.elim (v ∘ (↑)) w) xs ↔ φ.Realize (Sum.elim v w) xs :=
+  realize_restrictFreeVar _ fun | ⟨.inl _, _⟩ => rfl | ⟨.inr _, _⟩ => rfl
+
+/-- Restricting the free variables of `α` of a formula to those that occur free in it does not
+change its realization. -/
+@[simp]
+theorem _root_.FirstOrder.Language.Formula.realize_restrictFreeVarLeft
+    (φ : L.Formula (α ⊕ β)) (v : α → M) (w : β → M) :
+    Formula.Realize φ.restrictFreeVarLeft (Sum.elim (v ∘ (↑)) w) ↔ φ.Realize (Sum.elim v w) :=
+  BoundedFormula.realize_restrictFreeVarLeft φ v w default
+
+end RestrictFreeVarLeft
+
 end BoundedFormula
 
 /-- A formula `∀'φ`, with `φ` in one bound variable, holds exactly when `φ` holds at every value
@@ -105,6 +213,15 @@ theorem Formula.boundedFormula_realize_relabel {L : Language} {α β M : Type*} 
     (BoundedFormula.relabel (k := 0) g φ).Realize v xs ↔ φ.Realize (Sum.elim v xs ∘ g) := by
   rw [BoundedFormula.realize_relabel, Fin.castAdd_zero, Fin.cast_refl, Function.comp_id]
   exact Formula.boundedFormula_realize_eq_realize _ _ _
+
+/-- Renaming the free variables of a formula `φ` by a map `g` with a left inverse `h` on them does
+not change its truth value: the renamed formula holds at `v ∘ h` exactly when `φ` holds at `v`. -/
+theorem Formula.realize_relabel_comp_of_leftInvOn {L : Language} {α β M : Type*} [L.Structure M]
+    [DecidableEq α] {φ : L.Formula α} {g : α → β} {h : β → α}
+    (hgh : Set.LeftInvOn h g φ.freeVarFinset) {v : α → M} :
+    (φ.relabel g).Realize (v ∘ h) ↔ φ.Realize v := by
+  rw [Formula.realize_relabel]
+  exact BoundedFormula.realize_congr_freeVarFinset (fun a ha ↦ congrArg v (hgh ha)) _
 
 /-- A sentence, read as a formula with free variables in `α`, holds under an assignment exactly
 when the sentence holds. -/
@@ -134,6 +251,23 @@ the nonempty structures. The case `t = x` is the sentence `∃ x, x = x`. -/
 theorem Sentence.realize_ex_bdEqual_self_iff {L : Language} {M : Type*} [L.Structure M]
     (t : L.Term (Empty ⊕ Fin 1)) : M ⊨ (∃' (t =' t) : L.Sentence) ↔ Nonempty M := by
   simp [Sentence.Realize, Formula.Realize]
+
+/-- The sentence `Sentence.cardGe L 2`, asserting that there are two distinct elements, holds
+exactly in the nontrivial structures. -/
+theorem Sentence.realize_cardGe_two_iff {L : Language} {M : Type*} [L.Structure M] :
+    M ⊨ Sentence.cardGe L 2 ↔ Nontrivial M := by
+  rw [Sentence.realize_cardGe, Nat.cast_ofNat, Cardinal.two_le_iff_one_lt,
+    Cardinal.one_lt_iff_nontrivial]
+
+/-- If every formula true at `a : α → M` is true at `b : α → N`, then every finite set of formulas
+in the further variables `γ` that is realized together over `a` is realized together over `b`. -/
+theorem Formula.exists_forall_realize_of_forall_realize_imp {L : Language} {α γ M N : Type*}
+    [L.Structure M] [L.Structure N] [Finite γ] {a : α → M} {b : α → N}
+    (hab : ∀ φ : L.Formula α, φ.Realize a → φ.Realize b) (s : Finset (L.Formula (α ⊕ γ)))
+    (hs : ∃ x : γ → M, ∀ φ ∈ s, φ.Realize (Sum.elim a x)) :
+    ∃ y : γ → N, ∀ φ ∈ s, φ.Realize (Sum.elim b y) := by
+  -- Apply `hab` to the existential closure of the conjunction of `s`.
+  simpa using hab ((Formula.iInf fun φ : s => (φ : L.Formula (α ⊕ γ))).iExs γ) (by simpa using hs)
 
 end Language
 

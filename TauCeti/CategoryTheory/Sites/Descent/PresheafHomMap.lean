@@ -331,4 +331,41 @@ theorem overMapCompPresheafHomIso_hom_id (M N : F.obj (.mk (op S))) :
   erw [presheafHomPostcomp_app_apply]
   exact h
 
+/-- Sectionwise form of the coherence of Hom-presheaf restriction along the identity. -/
+lemma overMapCompPresheafHomIso_hom_id_apply (M N : F.obj (.mk (op S))) (T : (Over S)ᵒᵖ)
+    (p : (F.presheafHom M N).obj ((Over.map (𝟙 S)).op.obj T)) :
+    (F.overMapCompPresheafHomIso M N (𝟙 S)).hom.app T p =
+      (F.map T.unop.hom.op.toLoc).toFunctor.map (F.idIso M).hom ≫
+        (F.presheafHom M N).map ((Over.mapId S).inv.app T.unop).op p ≫
+        (F.map T.unop.hom.op.toLoc).toFunctor.map (F.idIso N).inv := by
+  have h := ConcreteCategory.congr_hom
+    (NatTrans.congr_app (F.overMapCompPresheafHomIso_hom_id M N) T) p
+  simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, Functor.whiskerRight_app,
+    presheafHomPrecomp_app_apply] at h
+  -- The postcomposition argument is a section of the presheaf obtained by slice restriction.
+  erw [presheafHomPostcomp_app_apply] at h
+  simpa only [NatTrans.op_app, op_id, Quiver.Hom.id_toLoc, mapId'_eq_mapId,
+    ← idIso_hom, ← idIso_inv] using h
+
+/-- Sectionwise form of the coherence of Hom-presheaf restriction along a composite. -/
+lemma overMapCompPresheafHomIso_hom_comp_apply (M N : F.obj (.mk (op S))) {T T' : Over S}
+    (p : T' ⟶ T) (Z : (Over T'.left)ᵒᵖ)
+    (q : (F.presheafHom M N).obj ((Over.map T.hom).op.obj ((Over.map p.left).op.obj Z))) :
+    (F.map Z.unop.hom.op.toLoc).toFunctor.map
+        (F.compIso T.hom.op p.left.op T'.hom.op (by rw [← op_comp, Over.w p]) M).hom ≫
+      (F.overMapCompPresheafHomIso ((F.map T.hom.op.toLoc).toFunctor.obj M)
+        ((F.map T.hom.op.toLoc).toFunctor.obj N) p.left).hom.app Z
+          ((F.overMapCompPresheafHomIso M N T.hom).hom.app ((Over.map p.left).op.obj Z) q) ≫
+      (F.map Z.unop.hom.op.toLoc).toFunctor.map
+        (F.compIso T.hom.op p.left.op T'.hom.op (by rw [← op_comp, Over.w p]) N).inv =
+      (F.overMapCompPresheafHomIso M N T'.hom).hom.app Z
+        ((F.presheafHom M N).map ((Over.mapCompOfHom p).hom.app Z.unop).op q) := by
+  have h := ConcreteCategory.congr_hom
+    (NatTrans.congr_app (F.overMapCompPresheafHomIso_hom_comp M N p) Z) q
+  simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, Functor.whiskerLeft_app,
+    Functor.whiskerRight_app, presheafHomPrecomp_app_apply] at h
+  -- The postcomposition argument is a section of the twice-restricted presheaf.
+  erw [presheafHomPostcomp_app_apply] at h
+  simpa only [NatTrans.op_app, compIso_hom, compIso_inv] using h
+
 end CategoryTheory.Pseudofunctor

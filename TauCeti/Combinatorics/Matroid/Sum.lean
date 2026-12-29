@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.Matroid.Loop
 public import Mathlib.Combinatorics.Matroid.Rank.ENat
 public import Mathlib.Combinatorics.Matroid.Sum
 public import Mathlib.Data.Set.Card.Arithmetic
 
 /-!
-# Ranks in sums of matroids
+# Ranks, closures and flats in sums of matroids
 
 For a family `M : (i : ι) → Matroid (α i)` of matroids, Mathlib's `Matroid.sigma M` is the
 matroid on `(i : ι) × α i` in which a set is independent when its fibre over each `i` is
@@ -19,12 +20,37 @@ its fibres. The same holds for `Matroid.sum' M`, the sum of a family `M : ι →
 matroids on one type, viewed as a matroid on `ι × α`.
 Matroid union arguments use this to compute ranks in the sum of a family of matroids.
 
+For a binary sum `M.sum N`, Mathlib's `Matroid.sum_isBasis_iff` describes bases by their
+preimages under the two injections. The same description holds for `Matroid.IsBasis'`, which
+takes a basis of the intersection with the ground set. Thus ranks add and closures split
+even for sets containing elements outside the ground set. A set is a flat exactly when
+both preimages are flats. If both ground sets are finite, so is the ground set of the sum.
+
+For a family `M : ι → Matroid α` of matroids on one type with pairwise disjoint ground sets,
+Mathlib's `Matroid.disjointSigma M h` is their direct sum on the union of the ground sets. For
+finitely many summands, the rank of a set in it is the sum of the ranks of that set in the
+summands, and the direct sum of finitely many finite matroids is finite. A direct sum of loopless
+matroids is loopless. The direct sum can be computed one summand at a time, and the direct sum
+`M.disjointSum N h` of two matroids is a relabelling of the binary sum `M.sum N`.
+
 ## Main declarations
 
 * `Matroid.eRk_sigma`: the rank function of the sum of finitely many matroids.
 * `Matroid.eRank_sigma`: the rank of that sum.
 * `Matroid.eRk_sum'`, `Matroid.eRank_sum'`: the same for the sum of finitely many matroids on one
   type.
+* `Matroid.sum_finite`: the binary sum of finite matroids is finite.
+* `Matroid.sum_isBasis'_iff`: bases split in a binary sum.
+* `Matroid.eRk_sum`, `Matroid.eRank_sum`: subset ranks and total ranks add in a binary sum.
+* `Matroid.sum_closure_eq`, `Matroid.sum_isFlat_iff`: closure and flatness in a binary sum
+  are computed componentwise.
+* `Matroid.loopless_sum_iff`: a binary sum is loopless exactly when both matroids are.
+* `Matroid.disjointSum_eq_map_sum`: the direct sum of two matroids on one type with disjoint ground
+  sets is the image of their binary sum.
+* `Matroid.disjointSigma_comp_equiv`, `Matroid.disjointSigma_option`: reindexing a direct sum, and
+  splitting off one summand.
+* `Matroid.eRk_disjointSigma`, `Matroid.eRank_disjointSigma`: ranks add in the direct sum of
+  finitely many matroids with disjoint ground sets.
 -/
 
 public section
@@ -88,5 +114,199 @@ lemma eRk_sum' [Fintype ι] (M : ι → Matroid α) (X : Set (ι × α)) :
 lemma eRank_sum' [Fintype ι] (M : ι → Matroid α) :
     (Matroid.sum' M).eRank = ∑ i, (M i).eRank := by
   rw [Matroid.sum', mapEquiv_eq_map, eRank_map, eRank_sigma]
+
+variable {β : Type*} {M : Matroid α} {N : Matroid β} {I X : Set (α ⊕ β)}
+
+/-- The binary sum of two finite matroids is finite. -/
+instance sum_finite [M.Finite] [N.Finite] : (M.sum N).Finite where
+  ground_finite := by
+    rw [sum_ground]
+    exact (M.ground_finite.image _).union (N.ground_finite.image _)
+
+/-- A basis of the part of `X` on the ground of a binary sum is a pair of bases of the
+corresponding parts in the summands. -/
+@[simp]
+lemma sum_isBasis'_iff : (M.sum N).IsBasis' I X ↔
+    M.IsBasis' (Sum.inl ⁻¹' I) (Sum.inl ⁻¹' X) ∧ N.IsBasis' (Sum.inr ⁻¹' I) (Sum.inr ⁻¹' X) := by
+  simp [isBasis'_iff_isBasis_inter_ground, preimage_image_eq _ Sum.inl_injective,
+    preimage_image_eq _ Sum.inr_injective]
+
+section
+
+variable (M N X)
+
+/-- The rank of a set in a binary sum is the sum of the ranks of its two preimages. -/
+@[simp]
+lemma eRk_sum :
+    (M.sum N).eRk X = M.eRk (Sum.inl ⁻¹' X) + N.eRk (Sum.inr ⁻¹' X) := by
+  obtain ⟨I, hI⟩ := (M.sum N).exists_isBasis' X
+  obtain ⟨hL, hR⟩ := sum_isBasis'_iff.mp hI
+  rw [hI.eRk_eq_encard, ← image_preimage_inl_union_image_preimage_inr I,
+    encard_union_eq disjoint_image_inl_image_inr]
+  simp only [Sum.inl_injective.encard_image, Sum.inr_injective.encard_image,
+    hL.eRk_eq_encard, hR.eRk_eq_encard]
+
+/-- The rank of a binary sum is the sum of the ranks of its summands. -/
+@[simp]
+lemma eRank_sum : (M.sum N).eRank = M.eRank + N.eRank := by
+  rw [← eRk_univ_eq, eRk_sum]
+  simp
+
+/-- The closure of `X` in a binary sum is the union of the images of the closures of its
+two preimages. -/
+lemma sum_closure_eq :
+    (M.sum N).closure X =
+      Sum.inl '' M.closure (Sum.inl ⁻¹' X) ∪ Sum.inr '' N.closure (Sum.inr ⁻¹' X) := by
+  obtain ⟨I, hI⟩ := (M.sum N).exists_isBasis' X
+  obtain ⟨hL, hR⟩ := sum_isBasis'_iff.mp hI
+  rw [← hI.closure_eq_closure, ← hL.closure_eq_closure, ← hR.closure_eq_closure]
+  refine eq_of_forall_le_iff fun Y ↦ ?_
+  rw [← Set.sumEquiv_symm_apply (s := (_, _)), Set.sumEquiv.le_symm_apply,
+    Set.sumEquiv_apply, Prod.mk_le_mk]
+  -- The three inclusions say precisely that adjoining the test set preserves each basis.
+  simpa only [preimage_union, isBasis_union_iff_indep_closure, hI.indep, hL.indep, hR.indep,
+    true_and] using (sum_isBasis_iff (M := M) (N := N) (I := I) (X := I ∪ Y))
+
+/-- A binary sum of matroids is loopless exactly when both matroids are loopless. -/
+@[simp]
+lemma loopless_sum_iff {M : Matroid α} {N : Matroid β} :
+    (M.sum N).Loopless ↔ M.Loopless ∧ N.Loopless := by
+  simp [loopless_iff, loops, sum_closure_eq]
+
+/-- The binary sum of two loopless matroids is loopless. -/
+instance sum_loopless [M.Loopless] [N.Loopless] : (M.sum N).Loopless :=
+  loopless_sum_iff.2 ⟨‹_›, ‹_›⟩
+
+end
+
+/-- A set is a flat of a binary sum exactly when both preimages are flats. -/
+@[simp]
+lemma sum_isFlat_iff : (M.sum N).IsFlat X ↔
+    M.IsFlat (Sum.inl ⁻¹' X) ∧ N.IsFlat (Sum.inr ⁻¹' X) := by
+  simp only [isFlat_iff_closure_eq, sum_closure_eq]
+  rw [← Set.sumEquiv_symm_apply (s := (_, _)), Set.sumEquiv.symm_apply_eq,
+    Set.sumEquiv_apply, Prod.mk.injEq]
+
+section disjointSum
+
+variable {M N : Matroid α} {h : Disjoint M.E N.E}
+
+/-- The two injections of the summands of `M.sum N` into the common type combine to a map that is
+injective on the ground set when the ground sets of `M` and `N` are disjoint. -/
+lemma injOn_sumElim_id_id_sum_ground (h : Disjoint M.E N.E) :
+    InjOn (Sum.elim id id) (M.sum N).E := by
+  rw [sum_ground, ← Set.sumEquiv_symm_apply (s := (M.E, N.E))]
+  exact (injOn_id _).sumElim (injOn_id _) fun x hx y hy ↦ h.ne_of_mem hx hy
+
+/-- The direct sum of two matroids on one type with disjoint ground sets is the image of their sum
+on the disjoint union of two copies of the type. -/
+lemma disjointSum_eq_map_sum (h : Disjoint M.E N.E) :
+    M.disjointSum N h = (M.sum N).map (Sum.elim id id) (injOn_sumElim_id_id_sum_ground h) := by
+  have hpre (I : Set α) : Sum.elim id id '' (Sum.inl '' (I ∩ M.E) ∪ Sum.inr '' (I ∩ N.E)) =
+      I ∩ (M.E ∪ N.E) := by
+    simp [image_union, image_image, inter_union_distrib_left]
+  refine ext_indep (by simp [image_union, image_image]) fun I hI ↦ ?_
+  rw [disjointSum_ground_eq] at hI
+  rw [disjointSum_indep_iff, map_indep_iff]
+  refine ⟨fun ⟨hM, hN, _⟩ ↦ ⟨Sum.inl '' (I ∩ M.E) ∪ Sum.inr '' (I ∩ N.E), ?_, ?_⟩, ?_⟩
+  · simpa [preimage_image_eq _ Sum.inl_injective, preimage_image_eq _ Sum.inr_injective]
+      using ⟨hM, hN⟩
+  · rw [hpre, inter_eq_left.2 hI]
+  · rintro ⟨J, hJ, rfl⟩
+    rw [sum_indep_iff] at hJ
+    refine ⟨?_, ?_, hI⟩
+    · refine hJ.1.subset ?_
+      rintro x ⟨⟨y | y, hy, rfl⟩, hx⟩
+      · exact hy
+      · exact (h.notMem_of_mem_left hx (hJ.2.subset_ground hy)).elim
+    · refine hJ.2.subset ?_
+      rintro x ⟨⟨y | y, hy, rfl⟩, hx⟩
+      · exact (h.notMem_of_mem_left (hJ.1.subset_ground hy) hx).elim
+      · exact hy
+
+/-- The direct sum of two finite matroids with disjoint ground sets is finite. -/
+instance disjointSum_finite [M.Finite] [N.Finite] : (M.disjointSum N h).Finite where
+  ground_finite := by
+    rw [disjointSum_ground_eq]
+    exact M.ground_finite.union N.ground_finite
+
+/-- The direct sum of two loopless matroids with disjoint ground sets is loopless. -/
+instance disjointSum_loopless [M.Loopless] [N.Loopless] : (M.disjointSum N h).Loopless := by
+  refine loopless_iff_forall_isNonloop.2 fun e he ↦ ?_
+  rw [disjointSum_ground_eq] at he
+  rw [← indep_singleton, disjointSum_indep_iff]
+  exact ⟨M.subsingleton_indep (subsingleton_singleton.anti inter_subset_left) inter_subset_right,
+    N.subsingleton_indep (subsingleton_singleton.anti inter_subset_left) inter_subset_right,
+    singleton_subset_iff.2 he⟩
+
+end disjointSum
+
+section disjointSigma
+
+variable {M : ι → Matroid α} {h : Pairwise (Disjoint on fun i ↦ (M i).E)}
+
+/-- The direct sum of finitely many finite matroids with disjoint ground sets is finite. -/
+instance disjointSigma_finite [Finite ι] [∀ i, (M i).Finite] :
+    (Matroid.disjointSigma M h).Finite where
+  ground_finite := by
+    rw [disjointSigma_ground_eq]
+    exact finite_iUnion fun i ↦ (M i).ground_finite
+
+/-- The direct sum of loopless matroids with disjoint ground sets is loopless. -/
+instance disjointSigma_loopless [∀ i, (M i).Loopless] : (Matroid.disjointSigma M h).Loopless := by
+  refine loopless_iff_forall_isNonloop.2 fun e he ↦ ?_
+  rw [disjointSigma_ground_eq] at he
+  rw [← indep_singleton, disjointSigma_indep_iff]
+  exact ⟨fun i ↦ (M i).subsingleton_indep (subsingleton_singleton.anti inter_subset_left)
+    inter_subset_right, singleton_subset_iff.2 he⟩
+
+/-- Reindexing the summands does not change a direct sum of matroids with disjoint ground sets. -/
+lemma disjointSigma_comp_equiv {κ : Type*} (e : κ ≃ ι) :
+    Matroid.disjointSigma (M ∘ e) (h.comp_of_injective e.injective) =
+      Matroid.disjointSigma M h := by
+  refine ext_indep ?_ fun I _ ↦ ?_
+  · simpa using e.surjective.iUnion_comp fun i ↦ (M i).E
+  · simp only [disjointSigma_indep_iff, Function.comp_apply,
+      e.surjective.iUnion_comp fun i ↦ (M i).E, e.surjective.forall]
+
+/-- The direct sum of matroids indexed by `Option ι` is the direct sum of the matroid at `none`
+and the direct sum of the others. -/
+lemma disjointSigma_option {M : Option ι → Matroid α}
+    (h : Pairwise (Disjoint on fun i ↦ (M i).E)) :
+    Matroid.disjointSigma M h =
+      (M none).disjointSum
+        (Matroid.disjointSigma (fun i ↦ M (some i))
+          (h.comp_of_injective (Option.some_injective ι)))
+        (by simpa using fun i ↦ h (Option.some_ne_none i).symm) := by
+  have hE : ⋃ i, (M i).E = (M none).E ∪ ⋃ i, (M (some i)).E := iUnion_option _
+  refine ext_indep (by simpa using hE) fun I _ ↦ ?_
+  have hsub (i : ι) : (M (some i)).E ⊆ ⋃ i, (M (some i)).E :=
+    subset_iUnion (fun i ↦ (M (some i)).E) i
+  simp only [disjointSum_indep_iff, disjointSigma_indep_iff, disjointSigma_ground_eq, Option.forall,
+    inter_assoc, inter_eq_right.2 (hsub _), inter_subset_right, and_true, hE, and_assoc]
+
+/-- The rank of a set `X` in the direct sum of finitely many matroids `M i` with disjoint ground
+sets is the sum over `i` of the ranks of `X` in `M i`. -/
+@[simp]
+lemma eRk_disjointSigma [Fintype ι] (X : Set α) :
+    (Matroid.disjointSigma M h).eRk X = ∑ i, (M i).eRk X := by
+  obtain ⟨I, hI⟩ := (Matroid.disjointSigma M h).exists_isBasis' X
+  obtain ⟨hIi, hIX, hXE⟩ := disjointSigma_isBasis_iff.1 hI.isBasis_inter_ground
+  have hIE : I = ⋃ i, I ∩ (M i).E := by
+    rw [← inter_iUnion, inter_eq_left.2 (hIX.trans hXE)]
+  rw [hI.eRk_eq_encard, hIE, encard_iUnion_of_finite fun i j hij ↦ (h hij).mono inter_subset_right
+    inter_subset_right, finsum_eq_sum_of_fintype]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [← (hIi i).eRk_eq_encard, disjointSigma_ground_eq, inter_assoc,
+    inter_eq_right.2 (subset_iUnion (fun j ↦ (M j).E) i), eRk_inter_ground]
+
+/-- The rank of the direct sum of finitely many matroids with disjoint ground sets is the sum of
+their ranks. -/
+@[simp]
+lemma eRank_disjointSigma [Fintype ι] :
+    (Matroid.disjointSigma M h).eRank = ∑ i, (M i).eRank := by
+  simp [← eRk_univ_eq]
+
+end disjointSigma
 
 end Matroid

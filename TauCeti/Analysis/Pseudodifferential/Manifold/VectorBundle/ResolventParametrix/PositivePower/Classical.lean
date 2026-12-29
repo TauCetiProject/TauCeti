@@ -9,7 +9,11 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Inverse
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ResolventParametrix.PositivePower
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev.Remainder
+public import TauCeti.Geometry.Manifold.DifferentialOperator.LaplaceType.Section
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Green
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ResolventParametrix.PositivePower.PrincipalSymbol
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ResolventParametrix.PrincipalSymbol
 
 /-!
 # Positive powers of elliptic operators on bundles as classical pseudodifferential operators
@@ -50,6 +54,19 @@ normalizes elliptic operators to order `1`, a classical pseudodifferential opera
 This is the bundle form of
 `TauCeti.exists_mem_classicalPseudodifferentialOperators_posPow_chartSobolevRealization`.
 
+**Principal symbols.** For such `P`, every operator `T` on smooth sections which is `A^σ` there has
+principal symbol of order `2 σ` equal to `(-r) ^ σ • id` at every nonzero covector `ξ ∈ T*ₓM` at
+which the geometric principal symbol of `P` is `r • id`
+(`sectionClassicalPrincipalSymbol_eq_rpow_of_posPow_sectionChartSobolevRealization` in the
+namespace `TauCeti`): Seeley's description provides a classical `Q` with this principal symbol
+which is `A^σ` modulo remainders gaining every order from `L²`
+(`TauCeti.exists_sectionClassicalPrincipalSymbol_eq_rpow_and_posPow_eq_sub`), and by the first
+result `T - Q` has order `-∞`. For an operator of Laplace type with constant `c` this is
+`c ^ σ ‖ξ‖ ^ (2 σ) • id`
+(`IsSectionLaplaceType.sectionClassicalPrincipalSymbol_eq_of_posPow_sectionChartSobolevRealization`
+in the namespace `TauCeti`); for `L = 1 + ∇*∇` and `s ≥ 0`, `L^{s/2}` is a classical operator of
+order `s` with principal symbol `‖ξ‖ ^ s • id`.
+
 ## The argument
 
 The inverse `G` of `P` on smooth sections, which is `A^{-1}` there, is a left inverse of `P`, so
@@ -73,6 +90,11 @@ form of the argument of
 * `exists_mem_sectionClassicalPseudodifferentialOperators_posPow_sectionChartSobolevRealization` in
   the namespace `TauCeti`: the positive powers of an operator of Laplace type on a vector bundle
   are classical of order `2 σ` on smooth sections.
+* `sectionClassicalPrincipalSymbol_eq_rpow_of_posPow_sectionChartSobolevRealization` in the
+  namespace `TauCeti`: their principal symbol is `(-r) ^ σ • id`.
+* `IsSectionLaplaceType.sectionClassicalPrincipalSymbol_eq_of_posPow_sectionChartSobolevRealization`
+  in the namespace `TauCeti`: for an operator of Laplace type with constant `c`, it is
+  `c ^ σ ‖ξ‖ ^ (2 σ) • id`.
 
 ## References
 
@@ -141,7 +163,7 @@ private theorem exists_linearMap_posPow_eq_toLp
   set A := sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm.le
   have hdom (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
       ContMDiffSection.toLp 2 μ u ∈ (A.posPow hA h σ).domain :=
-    hPe.toLp_mem_domain_posPow_sectionChartSobolevRealization hA h hpos hP hker σ u
+    hA.toLp_mem_domain_posPow_sectionChartSobolevRealization h hpos hP hker σ u
   let L : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] LpSection ℂ V E 2 μ :=
     (A.posPow hA h σ).toFun ∘ₗ
       (ContMDiffSection.toLp 2 μ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] _).codRestrict _
@@ -155,18 +177,15 @@ private theorem exists_linearMap_posPow_eq_toLp
     fun u ↦ (LinearMap.congr_fun (L.comp_codLift _ _ hL) u).symm⟩
 
 /-- **The inverse of `P` on smooth sections.** There is a classical pseudodifferential operator
-`G` of order `-m` which is `A^{-1}` on smooth sections; and every smooth `w` is `A^{-1} (P w)`. -/
+`G` of order `-m` which is `A^{-1}` on smooth sections. -/
 private theorem exists_inverse [NeZero n]
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (hPe : IsSectionClassicalElliptic m P) :
     ∃ G : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
       G ∈ sectionClassicalPseudodifferentialOperators (-m) ∧
-      (∀ u, (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
+      ∀ u, (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
           hm.le).negPow hA h 1 (ContMDiffSection.toLp 2 μ u) =
-        ContMDiffSection.toLp 2 μ (G u)) ∧
-      ∀ w, (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
-          hm.le).negPow hA h 1 (ContMDiffSection.toLp 2 μ (P w)) =
-        ContMDiffSection.toLp 2 μ w := by
+        ContMDiffSection.toLp 2 μ (G u) := by
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
   set A := sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm.le
   -- `G` is the Green operator `A^{-1}` on smooth sections, which preserves smoothness.
@@ -179,43 +198,37 @@ private theorem exists_inverse [NeZero n]
   have hA1 (w) : A.negPow hA h 1 (ContMDiffSection.toLp 2 μ (P w)) =
       ContMDiffSection.toLp 2 μ w := by
     simpa only [pow_one, Nat.cast_one] using
-      hPe.negPow_natCast_toLp_pow_apply hP hm.le hA h hpos hker 1 w
+      negPow_natCast_contMDiffSectionToLp_pow_apply hP hm.le hA h hpos hker 1 w
   have hGP : G ∘ₗ P = LinearMap.id :=
     LinearMap.ext fun w ↦ ContMDiffSection.toLp_injective 2 μ <| by
       rw [LinearMap.comp_apply, ← hG, hA1, LinearMap.id_apply]
-  exact ⟨_, hPe.mem_sectionClassicalPseudodifferentialOperators_of_comp_eq_id hP hGP, hG, hA1⟩
+  exact ⟨_, hPe.mem_sectionClassicalPseudodifferentialOperators_of_comp_eq_id hP hGP, hG⟩
 
 /-- **`A^σ` commutes with the inverse of `P` on smooth sections.** If `G` is `A^{-1}` on smooth
 sections, inverting `P` there, and `T` is `A^σ` on smooth sections, then `T = P T G`. -/
 private theorem comp_comp_eq_of_posPow_eq_toLp {σ : ℝ≥0}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     {G T : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
     (hG : ∀ u, (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
         hm.le).negPow hA h 1 (ContMDiffSection.toLp 2 μ u) = ContMDiffSection.toLp 2 μ (G u))
-    (hA1 : ∀ w, (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
-        hm.le).negPow hA h 1 (ContMDiffSection.toLp 2 μ (P w)) = ContMDiffSection.toLp 2 μ w)
-    (hdom : ∀ u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, ContMDiffSection.toLp 2 μ u ∈
-      ((sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
-        hm.le).posPow hA h σ).domain)
     (hT : ∀ u, (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
-        hm.le).posPow hA h σ ⟨_, hdom u⟩ = ContMDiffSection.toLp 2 μ (T u)) :
+        hm.le).posPow hA h σ
+          ⟨_, hA.toLp_mem_domain_posPow_sectionChartSobolevRealization h hpos hP hker σ u⟩ =
+        ContMDiffSection.toLp 2 μ (T u)) :
     P ∘ₗ T ∘ₗ G = T := by
-  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
   set A := sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm.le
   -- `A^{-σ}` inverts `A^σ`: `u = A^{-σ} (T u)`.
   have hσ (u) : ContMDiffSection.toLp 2 μ u = A.negPow hA h σ (ContMDiffSection.toLp 2 μ (T u)) :=
     (LinearPMap.posPow_apply_eq_iff hpos hker σ _ _).1 (hT u)
-  have hcomm (f) :=
-    congrArg (· f) (LinearPMap.commute_negPow_negPow (hA := hA) (h := h) hpos 1 σ).eq
-  simp only [mul_apply_eq_comp] at hcomm
   -- `T (G u) = A^{-1} (T u)`: both are sent to `A^{-1} u` by the injective `A^{-σ}`.
   have hTG (u) : ContMDiffSection.toLp 2 μ (T (G u)) =
       A.negPow hA h 1 (ContMDiffSection.toLp 2 μ (T u)) :=
     LinearPMap.negPow_injective (hA := hA) (h := h) hpos hker σ <| by
-      rw [← hσ, ← hG, hσ u, hcomm]
-  -- Both `T (G u)` and `P (T (G u))` have the image `A^{-1} (T u)` under `A^{-1}`.
-  exact LinearMap.ext fun u ↦ ContMDiffSection.toLp_injective 2 μ <|
-    LinearPMap.negPow_injective (hA := hA) (h := h) hpos hker 1 <| by
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, hA1, hTG]
+      rw [← hσ, ← hG, hσ u, (LinearPMap.commute_negPow_negPow hpos 1 σ).apply_apply]
+  refine LinearMap.ext fun u ↦ ?_
+  simpa only [LinearMap.comp_apply, pow_one] using
+    pow_apply_eq_of_contMDiffSectionToLp_eq_negPow_natCast hP hm.le hA h hpos hker 1
+      (w := T (G u)) (u := T u) (by simpa only [Nat.cast_one] using hTG u)
 
 /-- **Positive powers agreeing with classical operators modulo smoothing remainders are
 classical.** On a compact manifold of positive dimension, let `P : Γ(E) → Γ(E)` be an elliptic
@@ -247,9 +260,9 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_posPow_of_eq_sub 
             hm.le).posPow hA h σ).domain,
         (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
             hm.le).posPow hA h σ ⟨_, hu⟩ = ContMDiffSection.toLp 2 μ (T u) := by
-  obtain ⟨G, hGmem, hG, hA1⟩ := exists_inverse hm hA h hpos hker hP hPe
+  obtain ⟨G, hGmem, hG⟩ := exists_inverse hm hA h hpos hker hP hPe
   obtain ⟨hdom, T, hT⟩ := exists_linearMap_posPow_eq_toLp hm hA h hpos hker hP hPe σ
-  have hPTG := comp_comp_eq_of_posPow_eq_toLp hm hA h hpos hker hG hA1 hdom hT
+  have hPTG := comp_comp_eq_of_posPow_eq_toLp hm hA h hpos hker hP hG hT
   -- The remainder `T - Q` maps `H⁰(M; E)` into every `H^s(M; E)`.
   obtain ⟨C₀, hC₀⟩ := exists_norm_toLp_le_norm_sectionChartReading_zero he ψ t ρ hρ b hμ hψ hρψ
   have hTQ := sub_mem_sectionSmoothingPseudodifferentialOperators_of_comp_comp_eq (t := t)
@@ -480,20 +493,13 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_posPow_sectionCha
     exists_posPow_sectionChartSobolevRealization_eq_quantization_classicalSymbol_sub b he₀ hρ₀
       hφ₀ hρ₀φ₀ he ht hρ hμ g hP hφ hφψ hθψ hρθ σ hA h hpos hker
   -- The cutoffs `θᵢ` and `φᵢ` are supported in the chart targets, and `ρᵢ = 1` over them.
-  have hθt (i : γ) : (e i).symm '' tsupport (θ i) ⊆ ((t i).complexification).baseSet := by
-    rw [Trivialization.baseSet_complexification]
-    exact (image_mono (θ i).tsupport_subset).trans
-      ((e i).symm_image_target_eq_source.subset.trans (ht i))
+  have hθt := symm_image_tsupport_subset_baseSet_complexification ht θ
+  have hφt := symm_image_tsupport_subset_baseSet_complexification ht φ
   have hφθ (i : γ) : ∀ y ∈ tsupport (φ i), θ i y = 1 := fun y hy ↦ hθψ i y
     (tsupport_subset_tsupport_of_forall_eq_one (hφψ i).self_of_nhdsSet hy)
-  have hφt (i : γ) := image_tsupport_subset_of_forall_eq_one (hφθ i) (hθt i)
   -- The chart quantization `∑ᵢ Op(dᵢ)` on smooth sections, of order `2 σ`.
-  have hQ : ∑ i, (e i).sectionChartQuantization (he i) (t i).complexification
-      (t i).complexification (θ i) (φ i) (hθt i) (hφt i) ((d i).map Φ) ∈
-        sectionClassicalPseudodifferentialOperators (2 * σ) :=
-    Submodule.sum_mem _ fun i _ ↦
-      (e i).sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators (he i)
-        (t i).complexification (t i).complexification (θ i) (φ i) (hθt i) (hφt i) ((d i).map Φ)
+  have hQ := sum_sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators b he g hθt
+    hφt d
   refine (exists_mem_sectionClassicalPseudodifferentialOperators_posPow_of_eq_sub two_pos hA h hpos
     hker hP' hPe hQ fun s ↦ ?_).imp fun _ hT ↦ ⟨hT.1, hT.2.2⟩
   -- The remainder `S`, read in `H^s(M; ℂ ⊗ V)`, and Seeley's description at `u`.
@@ -511,6 +517,107 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_posPow_sectionCha
     sectionChartSobolevToLpSection_sectionChartSobolevQuantization_toLp hμ b he₀ hρ₀ hφ₀ hρ₀φ₀ he
       hρ g hθt hφt (fun i y hy ↦ hρθ i y (tsupport_subset_tsupport_of_forall_eq_one (hφθ i) hy))
       hρθ, hincl]
+
+open IsSectionClassicalElliptic in
+include ht hρ in
+/-- **The principal symbol of the positive powers of an operator of Laplace type on a bundle.**
+Let `P` be a real differential operator of order at most `2` on the sections of `V` whose geometric
+principal symbol is a negative scalar at every nonzero covector, let the charts, frames and cutoffs
+be as in the classicality of the powers (in the namespace `TauCeti`,
+`exists_mem_sectionClassicalPseudodifferentialOperators_posPow_sectionChartSobolevRealization`), and
+suppose that the realization `A` of the complexification of `P` in `L²(ℂ ⊗ V, μ)` with domain
+`H²(M; ℂ ⊗ V)` is self-adjoint, strictly positive and has compact resolvent. Let `σ ≥ 0` and let
+`T` be an operator on the smooth sections of `ℂ ⊗ V` which is `A^σ` there: every smooth section `u`
+lies in the domain of `A^σ` and `A^σ u = T u`. Then at every nonzero covector `ξ ∈ T*ₓM` at which
+the geometric principal symbol of `P` is `r • id`, the principal symbol of order `2 σ` of `T` is
+`(-r) ^ σ • id`, the `σ`-th power of the principal symbol `-r • id` of the complexification of
+`P`. This is the bundle form of
+`TauCeti.classicalPrincipalSymbol_eq_rpow_of_posPow_chartSobolevRealization`. -/
+theorem sectionClassicalPrincipalSymbol_eq_rpow_of_posPow_sectionChartSobolevRealization
+    [NeZero n]
+    (hP : ∀ (y : M) (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace n) y →L[ℝ] ℝ), ζ ≠ 0 →
+      ∃ q : ℝ, q < 0 ∧ sectionPrincipalSymbol 𝓘(ℝ, CoordinateSpace n)
+        BoundarylessManifold.isInteriorPoint P ζ = q • LinearMap.id)
+    {φ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
+    (hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1)
+    (hρφ : ∀ i, ∀ᶠ y in 𝓝ˢ (tsupport (φ i)), ρ i ((e i).symm y) = 1) {σ : ℝ≥0} :
+    withComplexifiedMetric F V n g in
+    ∀ (hA : IsSelfAdjoint 𝒜) (h : (𝒜).HasCompactResolvent)
+      (_ : ∀ u : (𝒜).domain, 0 ≤ RCLike.re (inner ℂ (𝒜 u) (u : LpSection ℂ (Complexification F)
+        (fun x ↦ ℂ ⊗[ℝ] V x) 2 μ)))
+      (_ : (𝒜).ker = ⊥)
+      {T : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); Complexification F, fun x ↦ ℂ ⊗[ℝ] V x⟯},
+      (∀ u, ∃ hu : ContMDiffSection.toLp 2 μ u ∈ ((𝒜).posPow hA h σ).domain,
+        (𝒜).posPow hA h σ ⟨_, hu⟩ = ContMDiffSection.toLp 2 μ (T u)) →
+      ∀ (x : M) {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ}, ξ ≠ 0 → ∀ {r : ℝ},
+        sectionPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) BoundarylessManifold.isInteriorPoint P ξ =
+          r • (LinearMap.id : V x →ₗ[ℝ] V x) →
+        sectionClassicalPrincipalSymbol (2 * σ) T x ξ =
+          (((-r) ^ (σ : ℝ) : ℝ) : ℂ) • (LinearMap.id : ℂ ⊗[ℝ] V x →ₗ[ℂ] ℂ ⊗[ℝ] V x) := by
+  intro hA h hpos hker T hT x ξ hξ r hr
+  refine withComplexifiedMetric F V n g in ?_
+  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
+  have hP' : ContMDiffSection.complexifyLinearMap P.val ∈
+      sectionClassicalPseudodifferentialOperators 2 := by
+    simpa using complexifyLinearMap_mem_sectionClassicalPseudodifferentialOperators P.property
+  have hPe : IsSectionClassicalElliptic 2 (ContMDiffSection.complexifyLinearMap P.val) := by
+    simpa using isSectionClassicalElliptic_complexifyLinearMap_of_sectionPrincipalSymbol_eq_smul_id
+      P.property fun y ζ hζ ↦ (hP y ζ hζ).imp fun _ hq ↦ ⟨hq.1.ne, hq.2⟩
+  obtain ⟨ψ, θ, hφψ, hθψ, hρθ⟩ := exists_cutoffs (ρ := fun i ↦ ρ i) hρφ
+  -- A classical `Q` of order `2 σ` with principal symbol `(-r) ^ σ • id`, which is `A^σ` modulo
+  -- remainders gaining every order from `L²`.
+  obtain ⟨Q, hQ, hQσ, hS⟩ := exists_sectionClassicalPrincipalSymbol_eq_rpow_and_posPow_eq_sub hμ b
+    he₀ hρ₀ hφ₀ hρ₀φ₀ he ht hρ g hP hφ hφψ hθψ hρθ σ hA h hpos hker
+  -- Such a remainder has order `-∞`, and `T` is the classical operator it turns `Q` into.
+  obtain ⟨T', -, hT'Q, hT'⟩ :=
+    exists_mem_sectionClassicalPseudodifferentialOperators_posPow_of_eq_sub two_pos hA h hpos hker
+      hP' hPe hQ hS
+  obtain rfl : T = T' := LinearMap.ext fun u ↦ ContMDiffSection.toLp_injective 2 μ <| by
+    obtain ⟨hu, hTu⟩ := hT u
+    obtain ⟨hu', hT'u⟩ := hT' u
+    rw [← hTu, ← hT'u]
+  rw [← add_sub_cancel Q T, sectionClassicalPrincipalSymbol_add_of_mem_sub_one
+    (sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators _
+      hT'Q), hQσ x hξ hr]
+
+namespace IsSectionLaplaceType
+
+include ht hρ in
+/-- **The principal symbol of the positive powers of an operator of Laplace type on a bundle**, in
+terms of the metric. If `P` is of Laplace type with constant `c`, `σ(P)(ξ) = -c ‖ξ‖² • id`
+(`TauCeti.IsSectionLaplaceType`), then an operator `T` on the smooth sections of `ℂ ⊗ V` which is
+`A^σ` there has principal symbol `c ^ σ ‖ξ‖ ^ (2 σ) • id` of order `2 σ` at every nonzero covector
+`ξ ∈ T*ₓM`. For instance, if `A` is the realization of `L = 1 + ∇*∇` for a metric connection, then
+`L^{s/2}`, `s ≥ 0`, is classical of order `s` with principal symbol `‖ξ‖ ^ s • id`. -/
+theorem sectionClassicalPrincipalSymbol_eq_of_posPow_sectionChartSobolevRealization
+    [NeZero n] [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)] {c : ℝ}
+    (hL : IsSectionLaplaceType P c) {φ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
+    (hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1)
+    (hρφ : ∀ i, ∀ᶠ y in 𝓝ˢ (tsupport (φ i)), ρ i ((e i).symm y) = 1) {σ : ℝ≥0} :
+    withComplexifiedMetric F V n g in
+    ∀ (hA : IsSelfAdjoint 𝒜) (h : (𝒜).HasCompactResolvent)
+      (_ : ∀ u : (𝒜).domain, 0 ≤ RCLike.re (inner ℂ (𝒜 u) (u : LpSection ℂ (Complexification F)
+        (fun x ↦ ℂ ⊗[ℝ] V x) 2 μ)))
+      (_ : (𝒜).ker = ⊥)
+      {T : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); Complexification F, fun x ↦ ℂ ⊗[ℝ] V x⟯},
+      (∀ u, ∃ hu : ContMDiffSection.toLp 2 μ u ∈ ((𝒜).posPow hA h σ).domain,
+        (𝒜).posPow hA h σ ⟨_, hu⟩ = ContMDiffSection.toLp 2 μ (T u)) →
+      ∀ (x : M) {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ}, ξ ≠ 0 →
+        sectionClassicalPrincipalSymbol (2 * σ) T x ξ =
+          ((c ^ (σ : ℝ) * ‖ξ‖ ^ (2 * (σ : ℝ)) : ℝ) : ℂ) •
+            (LinearMap.id : ℂ ⊗[ℝ] V x →ₗ[ℂ] ℂ ⊗[ℝ] V x) := by
+  intro hA h hpos hker T hT x ξ hξ
+  refine withComplexifiedMetric F V n g in ?_
+  rw [sectionClassicalPrincipalSymbol_eq_rpow_of_posPow_sectionChartSobolevRealization hμ b he₀ hρ₀
+      hφ₀ hρ₀φ₀ he ht hρ g
+      (fun _ _ ↦ hL.exists_neg_sectionPrincipalSymbol_eq_smul_id
+        BoundarylessManifold.isInteriorPoint)
+      hφ hρφ hA h hpos hker hT x hξ
+      (hL.sectionPrincipalSymbol_eq BoundarylessManifold.isInteriorPoint ξ),
+    neg_neg, Real.mul_rpow hL.pos.le (by positivity), ← Real.rpow_natCast_mul (norm_nonneg ξ),
+    Nat.cast_ofNat]
+
+end IsSectionLaplaceType
 
 end LaplaceType
 

@@ -32,7 +32,8 @@ When ring automorphisms preserving a two-sided ideal have continuous inverses, s
 automorphisms they induce on the quotient (`MonoidHom.continuous_quotientRingAut_symm`).
 We also define *full* elements of a topological ring (`TauCeti.IsFull`, generating `⊤` as a closed
 two-sided ideal), together with basic facts for units (`TauCeti.IsFull.of_isUnit`,
-`TauCeti.isFull_one`) and zero (`TauCeti.not_isFull_zero`).
+`TauCeti.isFull_one`), zero (`TauCeti.not_isFull_zero`), and nonzero elements of a ring without
+proper nonzero closed two-sided ideals (`TauCeti.IsFull.of_ne_zero`).
 
 The preimage of a closed two-sided ideal under a continuous ring homomorphism is closed
 (`TwoSidedIdeal.isClosed_comap`). Under a dense-range nonunital ring homomorphism into a
@@ -489,6 +490,15 @@ theorem not_isFull_zero {A : Type*} [NonUnitalRing A] [TopologicalSpace A] [IsTo
         (TwoSidedIdeal.span_le.mpr (by simp [TwoSidedIdeal.coe_bot]))
   rw [hbot]
   exact bot_ne_top
+
+/-- In a topological ring whose only closed two-sided ideals are `⊥` and `⊤`, every nonzero
+element is full. -/
+theorem IsFull.of_ne_zero {A : Type*} [NonUnitalRing A] [TopologicalSpace A]
+    [IsTopologicalRing A] (hA : ∀ J : TwoSidedIdeal A, IsClosed (J : Set A) → J = ⊥ ∨ J = ⊤)
+    {a : A} (ha : a ≠ 0) : IsFull a :=
+  (hA _ (TwoSidedIdeal.isClosed_topologicalClosure _)).resolve_left fun h =>
+    ha <| (TwoSidedIdeal.mem_bot A).mp <|
+      h ▸ TwoSidedIdeal.le_topologicalClosure _ (TwoSidedIdeal.subset_span rfl)
 
 end Full
 

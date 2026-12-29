@@ -27,6 +27,11 @@ It is all that is needed for the generic basis API -- `Module.Basis.coe_sumCoord
   standard-basis dual equivalence are evaluations on basis vectors.
 * `MonoidAlgebra.span_single_one_eq_span_single_one_iff`: distinct basis vectors `single i 1`
   over a nontrivial semiring span distinct lines.
+* `LinearMap.map_monoidAlgebra_single`: `T (single g r) = r • T (single g 1)` for a linear map `T`.
+* `MonoidAlgebra.basis_constr_single`: the linear extension of `τ` along the standard basis takes
+  `single g r` to `r • τ g`.
+* `MonoidAlgebra.coeff_apply_of_apply_basis`: the coefficients of the values of a linear map to
+  `R[G]` that sends the elements of a basis to monomials with distinct exponents.
 -/
 
 public section
@@ -55,3 +60,40 @@ theorem MonoidAlgebra.span_single_one_eq_span_single_one_iff {R : Type*} [Semiri
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
   have hi := h.le (Submodule.mem_span_singleton_self (MonoidAlgebra.single i (1 : R)))
   simpa using (MonoidAlgebra.single_mem_span_single (s := {j})).mp (by simpa using hi)
+
+/-- A linear map on a monoid algebra takes `single g r` to `r` times its value on `single g 1`. -/
+theorem LinearMap.map_monoidAlgebra_single {R M N : Type*} [Semiring R] [AddCommMonoid N]
+    [Module R N] (T : MonoidAlgebra R M →ₗ[R] N) (g : M) (r : R) :
+    T (MonoidAlgebra.single g r) = r • T (MonoidAlgebra.single g 1) := by
+  rw [← T.map_smul, MonoidAlgebra.smul_single', mul_one]
+
+/-- If a linear map `f` to a monoid algebra sends the element `b i` of a basis to the monomial
+`single (e i) (c i)`, for an injective map `e`, then the coefficient of `f u` at `e i` is the
+coordinate of `u` at `i`, times `c i`. -/
+@[to_additive (dont_translate := R)]
+theorem MonoidAlgebra.coeff_apply_of_apply_basis {R M ι G : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] (b : Module.Basis ι R M) (f : M →ₗ[R] MonoidAlgebra R G) {e : ι → G}
+    (he : Function.Injective e) (c : ι → R) (hf : ∀ i, f (b i) = single (e i) (c i)) (u : M)
+    (i : ι) : (f u).coeff (e i) = b.repr u i * c i := by
+  classical
+  conv_lhs => rw [← b.linearCombination_repr u]
+  simp +contextual [Finsupp.linearCombination_apply, Finsupp.sum, hf, Finsupp.single_apply,
+    he.eq_iff]
+
+section Constr
+
+namespace MonoidAlgebra
+
+variable {R M N : Type*} [Semiring R] [AddCommMonoid N] [Module R N]
+  {S : Type*} [Semiring S] [Module S N] [SMulCommClass R S N]
+
+/-- The linear extension of a function `τ : M → N` to `R[M]` along the standard basis takes
+`single g r` to `r • τ g`. -/
+@[simp]
+theorem basis_constr_single (τ : M → N) (g : M) (r : R) :
+    (basis M R).constr S τ (single g r) = r • τ g := by
+  rw [LinearMap.map_monoidAlgebra_single, ← basis_apply R g, Module.Basis.constr_basis]
+
+end MonoidAlgebra
+
+end Constr

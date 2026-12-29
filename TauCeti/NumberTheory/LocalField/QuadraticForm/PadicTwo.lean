@@ -14,6 +14,7 @@ public import TauCeti.NumberTheory.LocalField.QuadraticForm.HilbertSymbolForm
 import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.NumberTheory.LocalField.Padic
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 
 /-!
 # The Hilbert symbol over `ℚ_2`
@@ -43,6 +44,8 @@ full `8 × 8` table of the symbol over `ℚ_2`, the check that pins the dyadic s
 ## Main results
 
 * `TauCeti.hilbertSymbol_padicTwo`: Serre's formula for the Hilbert symbol over `ℚ_2`.
+* `TauCeti.hilbertSymbol_padicTwo_of_eq_two_zpow_mul_intCast`: the same formula for `2 ^ α m` and
+  `2 ^ β n` with odd integers `m` and `n`, with `ε(m) = (m - 1)/2` and `ω(m) = (m² - 1)/8`.
 * `TauCeti.hilbertSymbol_natCast_natCast_padicTwo`: for odd natural numbers `m` and `n`,
   `(m, n) = (-1) ^ ((m - 1)/2 · (n - 1)/2)` over `ℚ_2`.
 * `TauCeti.coe_hilbertSymbol_neg_one_natCast_padicTwo`,
@@ -65,6 +68,8 @@ full `8 × 8` table of the symbol over `ℚ_2`, the check that pins the dyadic s
   each square class of `ℚ_2` exactly once.
 * `TauCeti.hilbertSymbol_padicTwoSquareClassRep`: the `8 × 8` table of the symbol on these
   representatives.
+* `TauCeti.hilbertSymbol_neg_one_padicTwo_of_eq_neg_one_add_four_mul`: `(-1, -1 + 4 w) = −1`
+  over `ℚ_2` for `w ∈ ℤ_2`.
 
 ## References
 
@@ -198,18 +203,36 @@ theorem hilbertSymbol_padicTwo {a b : ℚ_[2]ˣ} {α β : ℤ} {u v : ℤ_[2]ˣ}
   simp only [Int.cast_natCast, ZMod.natCast_zmod_val]
   ring
 
+/-- **Serre's formula over `ℚ_2` for integers.** For `a = 2 ^ α m` and `b = 2 ^ β n` with odd
+integers `m` and `n`,
+
+`(a, b) = (-1) ^ ((m - 1)/2 · (n - 1)/2 + α (n² - 1)/8 + β (m² - 1)/8)`. -/
+theorem hilbertSymbol_padicTwo_of_eq_two_zpow_mul_intCast {a b : ℚ_[2]ˣ} {α β m n : ℤ}
+    (hm : Odd m) (hn : Odd n) (ha : (a : ℚ_[2]) = 2 ^ α * m) (hb : (b : ℚ_[2]) = 2 ^ β * n) :
+    hilbertSymbol a b = (-1 : ℤˣ) ^ ((((m - 1) / 2 * ((n - 1) / 2) + α * ((n ^ 2 - 1) / 8) +
+      β * ((m ^ 2 - 1) / 8) : ℤ) : ZMod 2)) := by
+  have hum := PadicInt.isUnit_intCast_iff (p := 2) |>.2 (by simpa [← even_iff_two_dvd] using hm)
+  have hun := PadicInt.isUnit_intCast_iff (p := 2) |>.2 (by simpa [← even_iff_two_dvd] using hn)
+  rw [hilbertSymbol_padicTwo (α := α) (β := β) (u := hum.unit) (v := hun.unit) (by simp [ha])
+    (by simp [hb]),
+    serreEps_eq_intCast_of_coe_eq_intCast hum.unit_spec,
+    serreEps_eq_intCast_of_coe_eq_intCast hun.unit_spec,
+    serreOmega_eq_intCast_of_coe_eq_intCast hum.unit_spec,
+    serreOmega_eq_intCast_of_coe_eq_intCast hun.unit_spec]
+  simp only [Int.cast_add, Int.cast_mul]
+
 /-- **The Hilbert symbol of two odd natural numbers over `ℚ_2`**: `(m, n) = (-1) ^ ((m - 1)/2 ·
 (n - 1)/2)`, which is `-1` exactly when `m ≡ n ≡ 3 (mod 4)`. This is the dyadic factor of the
 product formula behind quadratic reciprocity. -/
 theorem hilbertSymbol_natCast_natCast_padicTwo {m n : ℕ} (hm : Odd m) (hn : Odd n) :
     hilbertSymbol (Units.mk0 (m : ℚ_[2]) (Nat.cast_ne_zero.2 hm.pos.ne'))
       (Units.mk0 (n : ℚ_[2]) (Nat.cast_ne_zero.2 hn.pos.ne')) = (-1) ^ (m / 2 * (n / 2)) := by
-  have hum := PadicInt.isUnit_natCast_of_coprime (p := 2) (Nat.coprime_two_left.2 hm)
-  have hun := PadicInt.isUnit_natCast_of_coprime (p := 2) (Nat.coprime_two_left.2 hn)
-  rw [hilbertSymbol_padicTwo (α := 0) (β := 0) (u := hum.unit) (v := hun.unit) (by simp)
-    (by simp), serreEps_eq_natCast_div_two_of_coe_eq_natCast hum.unit_spec,
-    serreEps_eq_natCast_div_two_of_coe_eq_natCast hun.unit_spec]
-  simp only [Int.cast_zero, zero_mul, add_zero, ← Nat.cast_mul, uzpow_natCast]
+  have hm2 := Nat.odd_iff.1 hm
+  have hn2 := Nat.odd_iff.1 hn
+  rw [hilbertSymbol_padicTwo_of_eq_two_zpow_mul_intCast (α := 0) (β := 0) (m := m) (n := n)
+    hm.natCast hn.natCast (by simp) (by simp), show ((m : ℤ) - 1) / 2 = ((m / 2 : ℕ) : ℤ) by omega,
+    show ((n : ℤ) - 1) / 2 = ((n / 2 : ℕ) : ℤ) by omega]
+  simp only [zero_mul, add_zero, ← Nat.cast_mul, Int.cast_natCast, uzpow_natCast]
 
 /-- **The Hilbert symbol of `-1` and an odd natural number over `ℚ_2`**: `(-1, n) = χ₄(n)`, which is
 `-1` exactly when `n ≡ 3 (mod 4)`. This is the dyadic factor of the product formula behind the
@@ -459,5 +482,22 @@ theorem hilbertSymbol_padicTwoSquareClassRep (i j : Fin 8) :
   rw [padicTwoSquareClassRep_eq_basisProd, padicTwoSquareClassRep_eq_basisProd,
     hilbertSymbol_basisProd]
   fin_cases i <;> fin_cases j <;> decide
+
+/-- Over `ℚ_2`, the Hilbert symbol of `-1` and a unit `d` with value `-1 + 4 w` for some
+`w ∈ ℤ_2` is `-1`. -/
+theorem hilbertSymbol_neg_one_padicTwo_of_eq_neg_one_add_four_mul {w : ℤ_[2]} {d : ℚ_[2]ˣ}
+    (hd : (d : ℚ_[2]) = ((-1 + 4 * w : ℤ_[2]) : ℚ_[2])) : hilbertSymbol (-1) d = -1 := by
+  have hu : IsUnit (-1 + 4 * w) :=
+    IsLocalRing.isUnit_add_of_dvd PadicInt.maximalIdeal_eq_span_p isUnit_one.neg
+      ⟨2 * w, by push_cast; ring⟩
+  have hev : serreEps hu.unit = 1 := by
+    rw [serreEps_eq_one_iff, IsUnit.unit_spec]
+    simp only [map_add, map_neg, map_one, map_mul, map_ofNat]
+    generalize PadicInt.toZModPow 3 w = r
+    revert r
+    decide
+  rw [hilbertSymbol_padicTwo (α := 0) (β := 0) (u := -1) (v := hu.unit) (by simp)
+    (by simp [hd]), serreEps_neg_one, hev]
+  simp
 
 end TauCeti

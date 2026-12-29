@@ -23,7 +23,9 @@ power series ring, before applying Frobenius substitution.
 
 The comparison on polynomials uses the powers of `1 + X`, as in the polynomial root
 average `IsPrimitiveRoot.sum_eval₂_mul_one_add_X_sub_one`. Continuity for the coefficient
-topology then gives the identity on all series. After applying Frobenius and extending
+topology then gives the identity on all series. Since the trace is linear over Frobenius
+substitution, so is `TauCeti.psiSeries`: this is the projection formula
+`TauCeti.psiSeries_phi_mul`. After applying Frobenius and extending
 coefficients to the integers of `ℂ_p`, the trace becomes a sum of root translates by
 `IsPrimitiveRoot.sum_rootTranslation`.
 
@@ -78,6 +80,15 @@ theorem frobeniusBasis_repr_zero_eq_psiSeries (f : ℤ_[p]⟦X⟧) :
     (trace_frobeniusAlgebra_eq_mul_psiSeries f)
 
 end PowerSeries
+
+/-- **Projection formula for `ψ`**: `ψ` is linear over Frobenius substitution,
+`ψ (G((1 + T) ^ p - 1) F) = G ψ F`. -/
+theorem TauCeti.psiSeries_phi_mul (G F : ℤ_[p]⟦X⟧) :
+    psiSeries p (G.subst ((1 + X : ℤ_[p]⟦X⟧) ^ p - 1) * F) = G * psiSeries p F := by
+  have h := trace_frobeniusAlgebra_frobeniusSubst_mul (R := ℤ_[p]) p G F
+  rw [trace_frobeniusAlgebra_eq_mul_psiSeries, trace_frobeniusAlgebra_eq_mul_psiSeries,
+    frobeniusSubst_apply, mul_left_comm] at h
+  exact mul_left_cancel₀ (Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero) h
 
 open TauCeti.IwasawaAveraging
 open PadicComplex (integralCoefficientMap)

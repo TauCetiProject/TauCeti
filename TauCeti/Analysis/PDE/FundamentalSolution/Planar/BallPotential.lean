@@ -48,6 +48,14 @@ computed outside and inside the disc by
 `TauCeti.Probability.logarithmicPotential_uniformBallMeasure_of_le_norm_sub` and
 `TauCeti.Probability.logarithmicPotential_uniformBallMeasure_of_norm_sub_lt`.
 
+Dividing by `π R²` gives the averages of the kernel `y ↦ G(x - y)` over discs. Over a disc not
+containing the pole they equal the value at the centre; over a disc containing the pole off its
+centre they are strictly smaller (`TauCeti.setAverage_ball_planarNewtonianKernel_sub_lt`), which is
+the inequality `(R² - d²) / (2R²) < log (R / d)` for `0 < d = ‖x - c‖ < R`. So `G` satisfies the
+super-mean-value inequality across its pole. Over the disc `B(x, R)` centred at the pole the
+average is `G(R) + (4π)⁻¹ = -(2π)⁻¹ (log R - 1/2)`
+(`TauCeti.setAverage_ball_planarNewtonianKernel_sub_self`).
+
 Across the circle the potential is `C^{1,1}` and no better. Its derivative is
 `h ↦ -⟪x - c, h⟫ / 2` on the closed disc and `h ↦ -R² ⟪x - c, h⟫ / (2 ‖x - c‖²)` outside the open
 disc (`TauCeti.hasFDerivAt_setIntegral_ball_planarNewtonianKernel_sub_of_norm_sub_le`,
@@ -80,6 +88,14 @@ jump across the circle, where the datum does.
   `1/2`-Lipschitz.
 * `TauCeti.not_contDiffAt_setIntegral_ball_planarNewtonianKernel_sub`: it is not `C²` at any point
   of the circle.
+* `TauCeti.setAverage_ball_planarNewtonianKernel_sub_of_le_norm_sub`,
+  `TauCeti.setAverage_ball_planarNewtonianKernel_sub_lt`,
+  `TauCeti.setAverage_ball_planarNewtonianKernel_sub_le`: the kernel equals its averages over the
+  discs not containing its pole, exceeds those over the discs containing it off their centre, and
+  so dominates its averages over all discs not centred at the pole.
+* `TauCeti.setAverage_ball_planarNewtonianKernel_sub_self`,
+  `TauCeti.strictAntiOn_setAverage_ball_planarNewtonianKernel_sub`: over the discs centred at the
+  pole the average is `G(R) + (4π)⁻¹`, strictly decreasing in the radius.
 
 ## References
 
@@ -235,6 +251,89 @@ theorem harmonicAt_setIntegral_ball_planarNewtonianKernel_sub {x c : ℂ} {R : �
   exact (harmonicAt_congr_nhds heq).2 (harmonicAt_planarNewtonianKernel_sub hxc).const_smul
 
 end Disc
+
+/-! ### Averages of the kernel over a disc -/
+
+section Average
+
+/-- **The mean-value property of the planar kernel off its pole.** For a disc `B(c, R)`, `R > 0`,
+not containing the pole `x` of `y ↦ G(x - y)`, the average of the kernel over the disc is its
+value at the centre: `⨍_{B(c, R)} G(x - y) dy = G(x - c)`. -/
+theorem setAverage_ball_planarNewtonianKernel_sub_of_le_norm_sub {x c : ℂ} {R : ℝ} (hR : 0 < R)
+    (hRx : R ≤ ‖x - c‖) :
+    ⨍ y in ball c R, planarNewtonianKernel (x - y) = planarNewtonianKernel (x - c) := by
+  have hvol : volume.real (ball c R) ≠ 0 := by
+    rw [Complex.volume_real_ball c hR.le]
+    positivity
+  rw [setAverage_eq, setIntegral_ball_planarNewtonianKernel_sub_of_le_norm_sub hRx, smul_eq_mul,
+    inv_mul_cancel_left₀ hvol]
+
+/-- **The planar kernel exceeds its average over a disc containing the pole off its centre.** For
+a disc `B(c, R)` containing the pole `x` of `y ↦ G(x - y)`, with `x ≠ c`,
+`⨍_{B(c, R)} G(x - y) dy < G(x - c)`. With `d = ‖x - c‖ < R` this is the inequality
+`(R² - d²) / (2R²) < log (R / d)`, an instance of `log t < t - 1` at `t = (d / R)²`. -/
+theorem setAverage_ball_planarNewtonianKernel_sub_lt {x c : ℂ} {R : ℝ} (hxc : x ≠ c)
+    (hR : ‖x - c‖ < R) :
+    ⨍ y in ball c R, planarNewtonianKernel (x - y) < planarNewtonianKernel (x - c) := by
+  set d := ‖x - c‖ with hd_def
+  have hd : 0 < d := norm_pos_iff.2 (sub_ne_zero.2 hxc)
+  have hR0 : 0 < R := hd.trans hR
+  have hdR : (d / R) ^ 2 ≠ 1 :=
+    (pow_lt_one₀ (by positivity) ((div_lt_one hR0).2 hR) two_ne_zero).ne
+  have hlog := Real.log_lt_sub_one_of_pos (by positivity) hdR
+  rw [Real.log_pow, Real.log_div hd.ne' hR0.ne', div_pow] at hlog
+  have hR2 : R ^ 2 * (d ^ 2 / R ^ 2 - 1) = d ^ 2 - R ^ 2 := by field_simp
+  have key : R ^ 2 - d ^ 2 < 2 * R ^ 2 * (log R - log d) := by
+    have := mul_lt_mul_of_pos_left hlog (by positivity : 0 < R ^ 2)
+    push_cast at this
+    linarith
+  rw [setAverage_eq, setIntegral_ball_planarNewtonianKernel_sub_of_norm_sub_le hR.le,
+    Complex.volume_real_ball c hR0.le, smul_eq_mul, planarNewtonianKernel_def, ← hd_def,
+    ← sub_pos]
+  have hrw : -(2 * π)⁻¹ * log d - (π * R ^ 2)⁻¹ * ((R ^ 2 - d ^ 2) / 4 - R ^ 2 * log R / 2) =
+      (2 * R ^ 2 * (log R - log d) - (R ^ 2 - d ^ 2)) / (4 * π * R ^ 2) := by
+    field_simp
+    ring
+  rw [hrw]
+  exact div_pos (by linarith) (by positivity)
+
+/-- **The planar kernel dominates its averages over discs not centred at the pole.** For `x ≠ c`
+and `R > 0`, `⨍_{B(c, R)} G(x - y) dy ≤ G(x - c)`: equality holds for the discs not containing
+the pole (`TauCeti.setAverage_ball_planarNewtonianKernel_sub_of_le_norm_sub`) and strict
+inequality for those containing it (`TauCeti.setAverage_ball_planarNewtonianKernel_sub_lt`). This
+is the super-mean-value inequality of `G` across its pole. -/
+theorem setAverage_ball_planarNewtonianKernel_sub_le {x c : ℂ} {R : ℝ} (hxc : x ≠ c)
+    (hR : 0 < R) :
+    ⨍ y in ball c R, planarNewtonianKernel (x - y) ≤ planarNewtonianKernel (x - c) := by
+  rcases le_or_gt R ‖x - c‖ with h | h
+  · exact (setAverage_ball_planarNewtonianKernel_sub_of_le_norm_sub hR h).le
+  · exact (setAverage_ball_planarNewtonianKernel_sub_lt hxc h).le
+
+/-- **The average of the planar kernel over a disc centred at its pole** is
+`⨍_{B(x, R)} G(x - y) dy = G(R) + (4π)⁻¹ = -(2π)⁻¹ (log R - 1/2)`. It is finite although the
+kernel tends to `+∞` at the pole. -/
+theorem setAverage_ball_planarNewtonianKernel_sub_self (x : ℂ) {R : ℝ} (hR : 0 < R) :
+    ⨍ y in ball x R, planarNewtonianKernel (x - y) = planarNewtonianKernel R + (4 * π)⁻¹ := by
+  have hxx : ‖x - x‖ ≤ R := by rw [sub_self, norm_zero]; exact hR.le
+  rw [setAverage_eq, setIntegral_ball_planarNewtonianKernel_sub_of_norm_sub_le hxx,
+    Complex.volume_real_ball x hR.le, smul_eq_mul, planarNewtonianKernel_ofReal, sub_self,
+    norm_zero]
+  field_simp
+  ring
+
+/-- **No value at the pole gives the mean-value property.** The average of the planar kernel
+`y ↦ G(x - y)` over the disc `B(x, R)` centred at its pole is a strictly decreasing function of
+the radius `R > 0`. -/
+theorem strictAntiOn_setAverage_ball_planarNewtonianKernel_sub (x : ℂ) :
+    StrictAntiOn (fun R ↦ ⨍ y in ball x R, planarNewtonianKernel (x - y)) (Ioi 0) := by
+  intro R₁ hR₁ R₂ hR₂ hR
+  dsimp only
+  rw [setAverage_ball_planarNewtonianKernel_sub_self x hR₁,
+    setAverage_ball_planarNewtonianKernel_sub_self x hR₂, add_lt_add_iff_right,
+    planarNewtonianKernel_ofReal, planarNewtonianKernel_ofReal]
+  exact mul_lt_mul_of_neg_left (Real.log_lt_log hR₁ hR) (neg_neg_of_pos (by positivity))
+
+end Average
 
 /-! ### Regularity across the circle -/
 

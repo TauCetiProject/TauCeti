@@ -9,8 +9,11 @@ public import Mathlib.RingTheory.Flat.Tensor
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Ideal.Colon
 import Mathlib.RingTheory.OrderOfVanishing.Basic
+import Mathlib.RingTheory.Regular.IsSMulRegular
+import TauCeti.Algebra.TensorProduct.Mul
 import TauCeti.RingTheory.Ideal.Quotient.Colon
 import TauCeti.RingTheory.Flat.Extensions
+import TauCeti.RingTheory.TensorProduct.Quotient
 
 /-!
 # Flat quotients by universally regular elements
@@ -36,6 +39,9 @@ once `I ⊗[R] (B ⧸ (g)) → R ⊗[R] (B ⧸ (g))` is injective for every fini
 ## Main results
 
 * `Module.Flat.quotient_span_singleton_of_lTensor_mulLeft_injective`: the statement above.
+* `Module.Flat.quotient_span_singleton_of_forall_mul_mem_map`: the same conclusion when `g` is a
+  nonzerodivisor modulo `I B` for every finitely generated ideal `I`, as `B ⧸ I B` is
+  `(R ⧸ I) ⊗[R] B` (`Ideal.isSMulRegular_quotient_mk_iff_one_tmul`).
 * `Module.Flat.lTensor_mulLeft_injective_of_quotient_span_singleton`: flatness of `B ⧸ (g)`
   makes multiplication by a regular `g` stay injective after tensoring with any module.
 * `Module.Flat.isSMulRegular_one_tmul_of_quotient_span_singleton`: after any algebra base change
@@ -116,9 +122,8 @@ theorem isSMulRegular_one_tmul_of_quotient_span_singleton {g : B}
     (S : Type w) [Semiring S] [Algebra R S] :
     IsSMulRegular (S ⊗[R] B) ((1 : S) ⊗ₜ[R] g) := by
   let _ : AddCommGroup S := Module.addCommMonoidToAddCommGroup R
-  simpa only [IsSMulRegular, smul_eq_mul, ← LinearMap.mulLeft_apply (R := R),
-    LinearMap.mulLeft_tmul, LinearMap.mulLeft_one, ← LinearMap.lTensor_def] using
-    lTensor_mulLeft_injective_of_quotient_span_singleton (R := R) hg S
+  exact (Algebra.TensorProduct.isSMulRegular_one_tmul_iff_lTensor_mulLeft_injective S g).mpr
+    (lTensor_mulLeft_injective_of_quotient_span_singleton (R := R) hg S)
 
 /-! ### Universal regularity gives a flat quotient -/
 
@@ -135,6 +140,19 @@ theorem quotient_span_singleton_of_lTensor_mulLeft_injective [Flat R B] (g : B)
     (Ideal.Quotient.mkₐ R (Ideal.span {g})).toLinearMap
     (fun y ↦ by simp [Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton', mul_comm])
     Ideal.Quotient.mk_surjective hg
+
+/-- **A flat algebra modulo an element regular modulo each extended ideal is flat.** Let `B` be a
+flat `R`-algebra and `g ∈ B`. If `g` is a nonzerodivisor on `B ⧸ I B` for every finitely
+generated ideal `I` of `R`, then `B ⧸ (g)` is a flat `R`-module. -/
+theorem quotient_span_singleton_of_forall_mul_mem_map [Flat R B] (g : B)
+    (hg : ∀ ⦃I : Ideal R⦄, I.FG → ∀ x : B,
+      g * x ∈ I.map (algebraMap R B) → x ∈ I.map (algebraMap R B)) :
+    Flat R (B ⧸ Ideal.span {g}) := by
+  refine quotient_span_singleton_of_lTensor_mulLeft_injective g fun I hI ↦ ?_
+  rw [← Algebra.TensorProduct.isSMulRegular_one_tmul_iff_lTensor_mulLeft_injective,
+    ← I.isSMulRegular_quotient_mk_iff_one_tmul, ← Ideal.Quotient.algebraMap_eq,
+    isSMulRegular_algebraMap_iff, isSMulRegular_quotient_iff_mem_of_smul_mem]
+  exact hg hI
 
 /-- For a flat `R`-algebra `B` and a nonzerodivisor `g`, the quotient `B ⧸ (g)` is flat over `R`
 if and only if multiplication by `g` remains injective after tensoring with every `R`-module. -/
@@ -178,8 +196,8 @@ theorem quotient_span_singleton_iff_forall_isSMulRegular_one_tmul [Flat R B] (g 
       (Equiv.isSMulRegular_congr (e := e.toEquiv)
         (r := (1 : ULift.{w} (R ⧸ I)) ⊗ₜ[R] g) fun x ↦ by
           simp [e, smul_eq_mul]).mp (h (ULift.{w} (R ⧸ I)))
-    simpa only [IsSMulRegular, smul_eq_mul, ← LinearMap.mulLeft_apply (R := R),
-      LinearMap.mulLeft_tmul, LinearMap.mulLeft_one, ← LinearMap.lTensor_def] using hregular
+    exact (Algebra.TensorProduct.isSMulRegular_one_tmul_iff_lTensor_mulLeft_injective
+      (R ⧸ I) g).mp hregular
 
 end Module.Flat
 

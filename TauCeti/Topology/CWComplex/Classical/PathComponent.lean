@@ -20,6 +20,11 @@ contains. It is therefore a subcomplex of `C` (`Topology.CWComplex.pathComponent
 whose cells are those of `C` with centre joined to `x` inside `C`. When `x ∉ C` it is the empty
 subcomplex.
 
+Every point of a CW complex is joined inside it to the point of a `0`-cell
+(`TauCeti.exists_joinedIn_map_zero`), since the boundary sphere of a cell of positive dimension is
+nonempty and lies in cells of lower dimension. So a CW complex whose `0`-cells are all at one point
+is path connected. No separation axiom is needed.
+
 The path components partition the cells: every cell lies in the subcomplex of the path component
 of its centre and in no other. This is how constructions on a connected CW complex, such as
 Brown's semi-free model of the chains on the based path space, are carried to a CW complex that
@@ -35,8 +40,17 @@ need not be path connected, one path component at a time.
   centre is joined to `x` in `C`.
 * `Topology.CWComplex.pathComponent_subset_pathComponentInSubcomplex`: it contains the path
   component of `x` in the ambient space whenever `C` does.
-* `Topology.CWComplex.sigmaPathComponentCellEquiv`: for a basepoint chosen in each path component,
-  the cells of the subcomplexes of the path components are together the cells of the complex.
+* `Topology.CWComplex.pairwise_disjoint_pathComponentInSubcomplex`,
+  `Topology.CWComplex.mem_pathComponentInSubcomplex_point_mk`,
+  `Topology.CWComplex.mem_pathComponentInSubcomplex_of_joined`: for a basepoint chosen in each path
+  component of a CW complex that is all of `X`, the subcomplexes of the path components partition
+  `X` into pieces closed under joining by paths.
+* `Topology.CWComplex.pathComponentCellEquiv`: for a basepoint chosen in each path component, the
+  `n`-cells of the subcomplexes of the path components are together the `n`-cells of the complex.
+* `TauCeti.exists_joinedIn_map_zero`: every point is joined to the point of a `0`-cell.
+* `TauCeti.pathConnectedSpace_of_forall_map_zero_eq`,
+  `TauCeti.pathConnectedSpace_of_unique_cell_zero`: a nonempty CW complex whose `0`-cells are all
+  at one point, and a CW complex with a single `0`-cell, are path connected.
 
 ## References
 
@@ -116,39 +130,114 @@ theorem pathComponent_subset_pathComponentInSubcomplex {x : X} (h : pathComponen
     pathComponent x ⊆ pathComponentInSubcomplex C x :=
   isPathConnected_pathComponent.subset_pathComponentIn (mem_pathComponent_self x) h
 
-/-- **The path components of a CW complex partition its cells.** For a CW complex `C` that is
-all of `X` and a choice `β` of a basepoint in each path component of `X`, the cells of the
-subcomplexes of the path components of the basepoints are together the cells of `C`, each once:
-a cell lies in the path component of its centre. -/
-def sigmaPathComponentCellEquiv (β : TauCeti.PathComponentBasepoints X)
-    (hC : ∀ x, x ∈ C) :
-    (Σ c : ZerothHomotopy X, Σ n, cell (pathComponentInSubcomplex C (β.point c) : Set X) n) ≃
-      Σ n, cell C n where
-  toFun x := ⟨x.2.1, x.2.2.val⟩
-  invFun x := ⟨ZerothHomotopy.mk (map x.1 x.2 0), x.1, x.2,
-    (joinedIn_univ.2 (β.joined_point_mk _)).mono fun y _ ↦ hC y⟩
+/-- The subcomplexes of the path components of the chosen basepoints are pairwise disjoint. -/
+theorem pairwise_disjoint_pathComponentInSubcomplex (β : TauCeti.PathComponentBasepoints X) :
+    Pairwise (Function.onFun Disjoint fun c : ZerothHomotopy X ↦
+      (pathComponentInSubcomplex C (β.point c) : Set X)) := by
+  refine fun c c' hcc' ↦ Set.disjoint_left.2 fun x hx hx' ↦ hcc' ?_
+  rw [← β.mk_point c, ← β.mk_point c', ZerothHomotopy.mk_eq_mk_iff]
+  exact (JoinedIn.joined hx).trans (JoinedIn.joined hx').symm
+
+/-- If `C` is all of `X`, every point lies in the subcomplex of the path component of the chosen
+basepoint of its path component. -/
+theorem mem_pathComponentInSubcomplex_point_mk (β : TauCeti.PathComponentBasepoints X)
+    (hC : ∀ x, x ∈ C) (x : X) :
+    x ∈ (pathComponentInSubcomplex C (β.point (ZerothHomotopy.mk x)) : Set X) :=
+  (joinedIn_univ.2 (β.joined_point_mk x)).mono fun y _ ↦ hC y
+
+/-- If `C` is all of `X`, the subcomplex of a path component is closed under joining by paths. -/
+theorem mem_pathComponentInSubcomplex_of_joined (hC : ∀ x, x ∈ C) {x y z : X} (hxy : Joined x y)
+    (hx : x ∈ (pathComponentInSubcomplex C z : Set X)) :
+    y ∈ (pathComponentInSubcomplex C z : Set X) :=
+  JoinedIn.trans hx ((joinedIn_univ.2 hxy).mono fun w _ ↦ hC w)
+
+/-- **The path components of a CW complex partition its cells of each dimension.** For a CW
+complex `C` that is all of `X`, a choice `β` of a basepoint in each path component of `X` and a
+dimension `n`, the `n`-cells of the subcomplexes of the path components of the basepoints are
+together the `n`-cells of `C`, each once: a cell lies in the path component of its centre. The
+body is exposed so that a family indexed by the cells of `C`, read at
+`pathComponentCellEquiv C β hC n x`, is definitionally the family at the cell `x.2.val`. -/
+@[expose] def pathComponentCellEquiv (β : TauCeti.PathComponentBasepoints X) (hC : ∀ x, x ∈ C)
+    (n : ℕ) : (Σ c : ZerothHomotopy X, cell (pathComponentInSubcomplex C (β.point c) : Set X) n) ≃
+      cell C n where
+  toFun x := x.2.val
+  invFun j := ⟨ZerothHomotopy.mk (map n j 0), j, (mem_pathComponentInSubcomplex_I_iff C).2
+    ((joinedIn_univ.2 (β.joined_point_mk _)).mono fun y _ ↦ hC y)⟩
   left_inv := by
-    rintro ⟨c, n, j, hj⟩
+    rintro ⟨c, j, hj⟩
+    rw [mem_pathComponentInSubcomplex_I_iff C] at hj
     obtain rfl : ZerothHomotopy.mk (map n j 0) = c := by
       rw [← β.mk_point c, ZerothHomotopy.mk_eq_mk_iff]
       exact hj.joined.symm
     rfl
   right_inv _ := rfl
 
-/-- The cell of `C` underlying a cell of the partition `sigmaPathComponentCellEquiv`. -/
+/-- The `n`-cell of `C` underlying an `n`-cell of the partition `pathComponentCellEquiv`. -/
 @[simp]
-theorem sigmaPathComponentCellEquiv_apply (β : TauCeti.PathComponentBasepoints X) (hC : ∀ x, x ∈ C)
-    (x : Σ c : ZerothHomotopy X, Σ n, cell (pathComponentInSubcomplex C (β.point c) : Set X) n) :
-    sigmaPathComponentCellEquiv C β hC x = ⟨x.2.1, x.2.2.val⟩ :=
+theorem pathComponentCellEquiv_apply (β : TauCeti.PathComponentBasepoints X) (hC : ∀ x, x ∈ C)
+    (n : ℕ) (x : Σ c : ZerothHomotopy X, cell (pathComponentInSubcomplex C (β.point c) : Set X) n) :
+    pathComponentCellEquiv C β hC n x = x.2.val :=
   (rfl)
 
-/-- A cell of `C` lies in the subcomplex of the path component of its centre. -/
+/-- An `n`-cell of `C` lies in the subcomplex of the path component of its centre. -/
 @[simp]
-theorem sigmaPathComponentCellEquiv_symm_apply_fst (β : TauCeti.PathComponentBasepoints X)
-    (hC : ∀ x, x ∈ C) (x : Σ n, cell C n) :
-    ((sigmaPathComponentCellEquiv C β hC).symm x).1 = ZerothHomotopy.mk (map x.1 x.2 0) :=
+theorem pathComponentCellEquiv_symm_apply_fst (β : TauCeti.PathComponentBasepoints X)
+    (hC : ∀ x, x ∈ C) (n : ℕ) (j : cell C n) :
+    ((pathComponentCellEquiv C β hC n).symm j).1 = ZerothHomotopy.mk (map n j 0) :=
   (rfl)
 
 end CWComplex
 
 end Topology
+
+/-! ### Joining points to `0`-cells -/
+
+namespace TauCeti
+
+open Topology Topology.RelCWComplex
+
+variable {X : Type*} [TopologicalSpace X] {C : Set X} [CWComplex C]
+
+/-- **Every point of a CW complex is joined to the point of a `0`-cell**, by a path in the complex.
+No separation axiom is needed: the boundary of a cell of positive dimension lies in finitely many
+cells of lower dimension. -/
+theorem exists_joinedIn_map_zero {y : X} (hy : y ∈ C) :
+    ∃ i : cell C 0, JoinedIn C (map 0 i 0) y := by
+  -- The boundary sphere of a cell of positive dimension is nonempty and lies in the closed cells
+  -- of lower dimension, so descending from any cell reaches a `0`-cell.
+  have key (n : ℕ) : ∀ e : cell C n, ∀ y ∈ closedCell n e,
+      ∃ i : cell C 0, JoinedIn C (map 0 i 0) y := by
+    induction n using Nat.strong_induction_on with
+    | _ n ih =>
+      intro e y hy
+      rcases n with _ | n
+      · exact ⟨e, (isPathConnected_closedCell 0 e).joinedIn _ (map_zero_mem_closedCell 0 e) _ hy
+          |>.mono (closedCell_subset_complex 0 e)⟩
+      obtain ⟨s, hs⟩ := CWComplex.mapsTo (C := C) (n + 1) e
+      obtain ⟨z, hz⟩ := (NormedSpace.sphere_nonempty (E := Fin (n + 1) → ℝ)).2 zero_le_one
+      obtain ⟨m, hm, j, -, hj⟩ := by simpa only [mem_iUnion, exists_prop] using hs hz
+      obtain ⟨i, hi⟩ := ih m hm j _ hj
+      exact ⟨i, hi.trans <| (isPathConnected_closedCell (n + 1) e).joinedIn _
+        (mem_image_of_mem _ (sphere_subset_closedBall hz)) _ hy |>.mono
+          (closedCell_subset_complex _ e)⟩
+  rw [← CWComplex.union (C := C)] at hy
+  obtain ⟨n, e, he⟩ := by simpa only [mem_iUnion] using hy
+  exact key n e y he
+
+/-- **A nonempty CW complex all of whose `0`-cells are at one point is path connected.** -/
+theorem pathConnectedSpace_of_forall_map_zero_eq (hC : C.Nonempty) {x : X}
+    (h : ∀ e : cell C 0, map 0 e 0 = x) : PathConnectedSpace C := by
+  have hx ⦃y : X⦄ (hy : y ∈ C) : JoinedIn C x y := by
+    obtain ⟨i, hi⟩ := exists_joinedIn_map_zero hy
+    rwa [h i] at hi
+  obtain ⟨y, hy⟩ := hC
+  exact isPathConnected_iff_pathConnectedSpace.1 ⟨x, (hx hy).source_mem, hx⟩
+
+variable (C) in
+/-- **A CW complex with a single `0`-cell is path connected.** -/
+theorem pathConnectedSpace_of_unique_cell_zero [Unique (cell C 0)] : PathConnectedSpace C :=
+  pathConnectedSpace_of_forall_map_zero_eq
+    ⟨_, closedCell_subset_complex 0 default (map_zero_mem_closedCell 0 default)⟩
+    fun e ↦ by rw [Unique.eq_default e]
+
+end TauCeti

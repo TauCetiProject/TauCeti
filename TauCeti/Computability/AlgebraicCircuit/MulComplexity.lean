@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import TauCeti.Computability.AlgebraicCircuit.Basic
 import TauCeti.Algebra.MvPolynomial.Degrees
+import TauCeti.Data.Fintype.Fin
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
@@ -34,6 +35,13 @@ component, and for a product `g h` that component is `g₀ h₂ + g₁ h₁ + g�
 so this holds over every commutative semiring; no elimination of divisions is needed, as the
 circuits have none.
 
+Conversely, a decomposition of `T` with `r` terms gives a circuit with at most `r` nonscalar
+multiplications: it computes the linear forms `u_m = ∑ i, A₀ i m x_i` and `v_m = ∑ j, A₁ j m y_j`
+by additions and multiplications by constants, the `r` products `u_m v_m`, and then the bilinear
+forms `∑ m, A₂ l m u_m v_m`, again for free. Such circuits are built gate by gate with
+`TauCeti.Circuit.snoc`, which keeps the gates, so that the count of nonscalar multiplications can
+be followed.
+
 ## Main declarations
 
 * `TauCeti.Circuit.IsNonscalarMul`, `TauCeti.Circuit.nonscalarCount`: nonscalar multiplication
@@ -48,6 +56,13 @@ circuits have none.
 * `TauCeti.Circuit.exists_eq_sum_of_val_eq_bilinearForms`,
   `TauCeti.exists_eq_sum_two_mul_mulComplexity`: an array whose bilinear forms are computed with
   `L` nonscalar multiplications is a sum of `2 L` products.
+* `TauCeti.Circuit.nonscalarCount_snoc`: appending a gate adds a nonscalar multiplication exactly
+  when the new gate is one.
+* `TauCeti.Circuit.exists_extend_of_mem_span`, `TauCeti.Circuit.exists_extend_mul`: linear
+  combinations of computed values are free, and each product of two computed values costs at
+  most one nonscalar multiplication.
+* `TauCeti.mulComplexity_bilinearForms_le`: conversely, an array that is a sum of `r` products has
+  bilinear forms computed with at most `r` nonscalar multiplications.
 
 ## References
 
@@ -103,6 +118,186 @@ theorem nonscalarCount_eq_card_filter (c : Circuit V R s) [DecidablePred c.IsNon
 /-- A circuit has at most as many nonscalar multiplications as gates. -/
 theorem nonscalarCount_le (c : Circuit V R s) : c.nonscalarCount ≤ s :=
   (Finite.card_subtype_le _).trans_eq (Nat.card_eq_fintype_card.trans (Fintype.card_fin s))
+
+/-- Appending a gate does not change which of the earlier positions are nonscalar
+multiplications. -/
+@[simp]
+theorem isNonscalarMul_snoc_castSucc_iff (c : Circuit V R s) (g : Gate V R s) (k : Fin s) :
+    (c.snoc g).IsNonscalarMul k.castSucc ↔ c.IsNonscalarMul k := by
+  -- The argument positions below `k` carry the same values in both circuits.
+  have h (i : Fin k) : (c.snoc g).val (Fin.castLT i (i.isLt.trans k.castSucc.isLt)) =
+      c.val (Fin.castLT i (i.isLt.trans k.isLt)) :=
+    c.val_snoc_castSucc g (Fin.castLT i (i.isLt.trans k.isLt))
+  constructor
+  · rintro ⟨i, j, hij, hi, hj⟩
+    exact ⟨i, j, (c.snoc_castSucc g k).symm.trans hij, (h i).symm ▸ hi, (h j).symm ▸ hj⟩
+  · rintro ⟨i, j, hij, hi, hj⟩
+    exact ⟨i, j, (c.snoc_castSucc g k).trans hij, (h i).symm ▸ hi, (h j).symm ▸ hj⟩
+
+/-- The appended position is a nonscalar multiplication exactly when the appended gate multiplies
+two values of positive total degree. -/
+theorem isNonscalarMul_snoc_last_iff (c : Circuit V R s) (g : Gate V R s) :
+    (c.snoc g).IsNonscalarMul (Fin.last s) ↔
+      ∃ i j : Fin s, g = Gate.mul i j ∧ 0 < (c.val i).totalDegree ∧ 0 < (c.val j).totalDegree := by
+  -- The argument positions below the last one carry the values of `c`.
+  have h (i : Fin s) :
+      (c.snoc g).val (Fin.castLT i (i.isLt.trans (Fin.last s).isLt)) = c.val i :=
+    c.val_snoc_castSucc g i
+  simp only [isNonscalarMul_iff, snoc_last]
+  exact exists_congr fun i ↦ exists_congr fun j ↦ by rw [h i, h j]
+
+/-- An appended variable gate is not a nonscalar multiplication. -/
+@[simp]
+theorem not_isNonscalarMul_snoc_var_last (c : Circuit V R s) (v : V) :
+    ¬ (c.snoc (.var v)).IsNonscalarMul (Fin.last s) := by
+  simp [isNonscalarMul_snoc_last_iff]
+
+/-- An appended constant gate is not a nonscalar multiplication. -/
+@[simp]
+theorem not_isNonscalarMul_snoc_const_last (c : Circuit V R s) (a : R) :
+    ¬ (c.snoc (.const a)).IsNonscalarMul (Fin.last s) := by
+  simp [isNonscalarMul_snoc_last_iff]
+
+/-- An appended addition gate is not a nonscalar multiplication. -/
+@[simp]
+theorem not_isNonscalarMul_snoc_add_last (c : Circuit V R s) (i j : Fin s) :
+    ¬ (c.snoc (.add i j)).IsNonscalarMul (Fin.last s) := by
+  simp [isNonscalarMul_snoc_last_iff]
+
+/-- An appended multiplication gate is a nonscalar multiplication exactly when both of its
+arguments have positive total degree. -/
+@[simp]
+theorem isNonscalarMul_snoc_mul_last_iff (c : Circuit V R s) (i j : Fin s) :
+    (c.snoc (.mul i j)).IsNonscalarMul (Fin.last s) ↔
+      0 < (c.val i).totalDegree ∧ 0 < (c.val j).totalDegree := by
+  simp [isNonscalarMul_snoc_last_iff, and_assoc]
+
+/-- Appending a gate adds one to the number of nonscalar multiplications when the new position is
+one, and nothing otherwise. -/
+theorem nonscalarCount_snoc (c : Circuit V R s) (g : Gate V R s)
+    [Decidable ((c.snoc g).IsNonscalarMul (Fin.last s))] :
+    (c.snoc g).nonscalarCount =
+      c.nonscalarCount + if (c.snoc g).IsNonscalarMul (Fin.last s) then 1 else 0 := by
+  classical
+  simp only [nonscalarCount_eq_card_filter, Fin.card_filter_univ_castSucc,
+    isNonscalarMul_snoc_castSucc_iff]
+  congr
+
+/-- Appending a gate adds at most one nonscalar multiplication. -/
+theorem nonscalarCount_snoc_le (c : Circuit V R s) (g : Gate V R s) :
+    (c.snoc g).nonscalarCount ≤ c.nonscalarCount + 1 := by
+  classical
+  rw [nonscalarCount_snoc]
+  split_ifs <;> omega
+
+/-- Appending a gate that is not a nonscalar multiplication keeps the number of nonscalar
+multiplications. -/
+theorem nonscalarCount_snoc_of_not_isNonscalarMul {c : Circuit V R s} {g : Gate V R s}
+    (h : ¬ (c.snoc g).IsNonscalarMul (Fin.last s)) :
+    (c.snoc g).nonscalarCount = c.nonscalarCount := by
+  classical
+  simp [nonscalarCount_snoc, h]
+
+/-- Appending a gate that is not a nonscalar multiplication: the values of `c` and the value of
+the gate are among the values of a circuit with as many nonscalar multiplications as `c`. -/
+private theorem exists_snoc_of_not_isNonscalarMul (c : Circuit V R s) (g : Gate V R s)
+    {p : MvPolynomial V R} (hp : g.eval c.val = p) (h : ¬ (c.snoc g).IsNonscalarMul (Fin.last s)) :
+    ∃ t, ∃ c' : Circuit V R t, Set.range c.val ⊆ Set.range c'.val ∧
+      p ∈ Set.range c'.val ∧ c'.nonscalarCount = c.nonscalarCount :=
+  ⟨s + 1, c.snoc g, c.range_val_subset_range_val_snoc g, ⟨Fin.last s, (c.val_snoc_last g).trans hp⟩,
+    nonscalarCount_snoc_of_not_isNonscalarMul h⟩
+
+/-- One polynomial in the span of the values of `c`, the variables and `1` is computed, together
+with the values of any circuit `d` extending the values of `c`, without new nonscalar
+multiplications. -/
+private theorem exists_extend_of_mem_span_aux (c : Circuit V R s) {p : MvPolynomial V R}
+    (hp : p ∈ Submodule.span R (Set.range c.val ∪ Set.range X ∪ {1})) {t : ℕ}
+    (d : Circuit V R t) (hd : Set.range c.val ⊆ Set.range d.val) :
+    ∃ t', ∃ d' : Circuit V R t', Set.range d.val ⊆ Set.range d'.val ∧ p ∈ Set.range d'.val ∧
+      d'.nonscalarCount = d.nonscalarCount := by
+  induction hp using Submodule.span_induction generalizing t with
+  | mem p hp =>
+    rcases hp with (hp | ⟨v, rfl⟩) | hp
+    · exact ⟨t, d, subset_rfl, hd hp, rfl⟩
+    · exact d.exists_snoc_of_not_isNonscalarMul (.var v) (Gate.eval_var v _)
+        (by simp)
+    · exact d.exists_snoc_of_not_isNonscalarMul (.const 1)
+        ((Gate.eval_const 1 _).trans (C_1.trans (Set.mem_singleton_iff.mp hp).symm))
+        (by simp)
+  | zero =>
+    exact d.exists_snoc_of_not_isNonscalarMul (.const 0) ((Gate.eval_const 0 _).trans C_0)
+      (by simp)
+  | add p q _ _ hp hq =>
+    obtain ⟨t₁, d₁, h₁, ⟨k₁, hk₁⟩, n₁⟩ := hp d hd
+    obtain ⟨t₂, d₂, h₂, ⟨k₂, hk₂⟩, n₂⟩ := hq d₁ (hd.trans h₁)
+    obtain ⟨k₁', hk₁'⟩ := h₂ ⟨k₁, rfl⟩
+    obtain ⟨t₃, d₃, h₃, hp₃, n₃⟩ := d₂.exists_snoc_of_not_isNonscalarMul (.add k₁' k₂)
+      (by rw [Gate.eval_add, hk₁', hk₁, hk₂]) (by simp)
+    exact ⟨t₃, d₃, h₁.trans (h₂.trans h₃), hp₃, n₃.trans (n₂.trans n₁)⟩
+  | smul a p _ hp =>
+    -- Append the constant `a`, then multiply it with `p`: a multiplication by a constant.
+    obtain ⟨t₁, d₁, h₁, ⟨k₁, hk₁⟩, n₁⟩ := hp d hd
+    set d₂ := d₁.snoc (.const a)
+    obtain ⟨t₃, d₃, h₃, hp₃, n₃⟩ :=
+      d₂.exists_snoc_of_not_isNonscalarMul (.mul (Fin.last t₁) k₁.castSucc)
+        (p := a • p)
+        (by rw [Gate.eval_mul, val_snoc_last, val_snoc_castSucc, Gate.eval_const, hk₁,
+          smul_eq_C_mul]) (by simp [d₂])
+    exact ⟨t₃, d₃, h₁.trans ((d₁.range_val_subset_range_val_snoc _).trans h₃), hp₃,
+      n₃.trans ((nonscalarCount_snoc_of_not_isNonscalarMul (by simp)).trans n₁)⟩
+
+/-- **Linear combinations are free.** A finite family of polynomials in the span of the values
+of `c`, the variables and `1` is computed, together with the values of `c`, by a circuit with as
+many nonscalar multiplications as `c`. -/
+theorem exists_extend_of_mem_span {ι : Type*} [Finite ι] (c : Circuit V R s)
+    {f : ι → MvPolynomial V R}
+    (hf : ∀ i, f i ∈ Submodule.span R (Set.range c.val ∪ Set.range X ∪ {1})) :
+    ∃ t, ∃ c' : Circuit V R t, Set.range c.val ⊆ Set.range c'.val ∧
+      (∀ i, ∃ k, c'.val k = f i) ∧ c'.nonscalarCount = c.nonscalarCount := by
+  classical
+  have : Fintype ι := Fintype.ofFinite ι
+  suffices ∀ S : Finset ι, ∃ t, ∃ c' : Circuit V R t, Set.range c.val ⊆ Set.range c'.val ∧
+      (∀ i ∈ S, ∃ k, c'.val k = f i) ∧ c'.nonscalarCount = c.nonscalarCount by
+    obtain ⟨t, c', h, hf', n⟩ := this Finset.univ
+    exact ⟨t, c', h, fun i ↦ hf' i (Finset.mem_univ i), n⟩
+  intro S
+  induction S using Finset.induction_on with
+  | empty => exact ⟨s, c, subset_rfl, by simp, rfl⟩
+  | insert i S _ ih =>
+    obtain ⟨t, c', h, hS, n⟩ := ih
+    obtain ⟨t', c'', h', hi, n'⟩ := c.exists_extend_of_mem_span_aux (hf i) c' h
+    refine ⟨t', c'', h.trans h', fun i' hi' ↦ ?_, n'.trans n⟩
+    rcases Finset.mem_insert.mp hi' with rfl | hi'
+    · exact hi
+    · exact h' (hS i' hi')
+
+/-- **Each product costs at most one.** For finite families `u`, `v` of values of `c`, the products
+`u m * v m` are computed, together with the values of `c`, by a circuit with at most
+`c.nonscalarCount + Nat.card κ` nonscalar multiplications. -/
+theorem exists_extend_mul {κ : Type*} [Finite κ] (c : Circuit V R s)
+    {u v : κ → MvPolynomial V R} (hu : ∀ m, ∃ k, c.val k = u m) (hv : ∀ m, ∃ k, c.val k = v m) :
+    ∃ t, ∃ c' : Circuit V R t, Set.range c.val ⊆ Set.range c'.val ∧
+      (∀ m, ∃ k, c'.val k = u m * v m) ∧ c'.nonscalarCount ≤ c.nonscalarCount + Nat.card κ := by
+  classical
+  have : Fintype κ := Fintype.ofFinite κ
+  suffices ∀ S : Finset κ, ∃ t, ∃ c' : Circuit V R t, Set.range c.val ⊆ Set.range c'.val ∧
+      (∀ m ∈ S, ∃ k, c'.val k = u m * v m) ∧ c'.nonscalarCount ≤ c.nonscalarCount + S.card by
+    obtain ⟨t, c', h, huv, n⟩ := this Finset.univ
+    exact ⟨t, c', h, fun m ↦ huv m (Finset.mem_univ m),
+      n.trans_eq (by rw [Finset.card_univ, Nat.card_eq_fintype_card])⟩
+  intro S
+  induction S using Finset.induction_on with
+  | empty => exact ⟨s, c, subset_rfl, by simp, by simp⟩
+  | insert m S hm ih =>
+    obtain ⟨t, c', h, hS, n⟩ := ih
+    obtain ⟨i, hi⟩ := h (hu m)
+    obtain ⟨j, hj⟩ := h (hv m)
+    refine ⟨t + 1, c'.snoc (.mul i j), h.trans (c'.range_val_subset_range_val_snoc _),
+      fun m' hm' ↦ ?_,
+      (c'.nonscalarCount_snoc_le _).trans (by rw [Finset.card_insert_of_notMem hm]; omega)⟩
+    rcases Finset.mem_insert.mp hm' with rfl | hm'
+    · exact ⟨Fin.last t, by rw [val_snoc_last, Gate.eval_mul, hi, hj]⟩
+    · exact c'.range_val_subset_range_val_snoc (.mul i j) (hS m' hm')
 
 /-- The product of the degree-one components of the two argument values of a multiplication
 gate, and `0` at a gate of another kind. -/
@@ -274,6 +469,57 @@ theorem Circuit.exists_eq_sum_of_val_eq_bilinearForms {T : Fin a → Fin b → F
     coeff_single_add_single_homogeneousComponent_one_mul Sum.inl_ne_inr]
   simp only [Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one, x, y]
   ring
+
+/-- The bilinear forms of `T = ∑ m, A₀ i m * A₁ j m * A₂ l m` are the combinations, with the
+coefficients `A₂ l m`, of the products of the linear forms `∑ i, A₀ i m x_i` and
+`∑ j, A₁ j m y_j`. -/
+theorem bilinearForms_eq_sum_smul_mul {T : Fin a → Fin b → Fin c → R} {r : ℕ}
+    {A₀ : Matrix (Fin a) (Fin r) R} {A₁ : Matrix (Fin b) (Fin r) R} {A₂ : Matrix (Fin c) (Fin r) R}
+    (h : ∀ i j l, T i j l = ∑ m, A₀ i m * A₁ j m * A₂ l m) (l : Fin c) :
+    bilinearForms T l = ∑ m, A₂ l m • ((∑ i, C (A₀ i m) * X (.inl i)) *
+      ∑ j, C (A₁ j m) * X (.inr j)) := by
+  simp_rw [Finset.sum_mul_sum]
+  simp only [bilinearForms_apply, h, map_sum, map_mul, Finset.sum_mul, Finset.smul_sum,
+    smul_eq_C_mul]
+  -- Both sides are sums over `(i, j, m)`, in the orders `i, j, m` and `m, i, j`.
+  rw [Finset.sum_comm_cycle]
+  refine Finset.sum_congr rfl fun m _ ↦ Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl
+    fun j _ ↦ ?_
+  ring
+
+/-- **Multiplicative complexity and decompositions.** If `T` is a sum of `r` products
+`T i j l = ∑ m, A₀ i m * A₁ j m * A₂ l m`, then its bilinear forms are computed with at most `r`
+nonscalar multiplications: the products of the linear forms `∑ i, A₀ i m x_i` and
+`∑ j, A₁ j m y_j`, combined linearly with the coefficients `A₂ l m`. -/
+theorem mulComplexity_bilinearForms_le {T : Fin a → Fin b → Fin c → R} {r : ℕ}
+    {A₀ : Matrix (Fin a) (Fin r) R} {A₁ : Matrix (Fin b) (Fin r) R} {A₂ : Matrix (Fin c) (Fin r) R}
+    (h : ∀ i j l, T i j l = ∑ m, A₀ i m * A₁ j m * A₂ l m) :
+    mulComplexity (bilinearForms T) ≤ r := by
+  set u : Fin r → MvPolynomial (Fin a ⊕ Fin b) R := fun m ↦ ∑ i, C (A₀ i m) * X (.inl i)
+  set v : Fin r → MvPolynomial (Fin a ⊕ Fin b) R := fun m ↦ ∑ j, C (A₁ j m) * X (.inr j)
+  -- Start from the empty circuit and add the linear forms `u m` and `v m`, at no cost.
+  let γ₀ : Circuit (Fin a ⊕ Fin b) R 0 := fun k ↦ k.elim0
+  have hlin {n : ℕ} (γ : Circuit (Fin a ⊕ Fin b) R n) {ι : Type} [Fintype ι] (e : ι → Fin a ⊕ Fin b)
+      (w : ι → R) :
+      ∑ i, C (w i) * X (e i) ∈ Submodule.span R (Set.range γ.val ∪ Set.range X ∪ {1}) := by
+    simp only [C_mul']
+    exact Submodule.sum_smul_mem _ w fun i _ ↦
+      Submodule.subset_span (Or.inl (Or.inr ⟨e i, rfl⟩))
+  obtain ⟨s₁, γ₁, -, huv, n₁⟩ := γ₀.exists_extend_of_mem_span (f := Sum.elim u v)
+    fun m ↦ m.casesOn (fun m ↦ hlin γ₀ _ _) (fun m ↦ hlin γ₀ _ _)
+  -- At most one nonscalar multiplication for each product `u m * v m`.
+  obtain ⟨s₂, γ₂, -, hprod, n₂⟩ :=
+    γ₁.exists_extend_mul (u := u) (v := v) (fun m ↦ huv (.inl m)) (fun m ↦ huv (.inr m))
+  -- The bilinear forms are linear combinations of these products, again at no cost.
+  obtain ⟨s₃, γ₃, -, hT, n₃⟩ := γ₂.exists_extend_of_mem_span (f := bilinearForms T) fun l ↦ by
+    rw [bilinearForms_eq_sum_smul_mul h l]
+    refine Submodule.sum_smul_mem _ (A₂ l) fun m _ ↦ Submodule.subset_span ?_
+    obtain ⟨k, hk⟩ := hprod m
+    exact Or.inl (Or.inl ⟨k, hk⟩)
+  refine (mulComplexity_le_nonscalarCount γ₃ hT).trans ?_
+  have := γ₀.nonscalarCount_le
+  rw [Nat.card_fin] at n₂
+  omega
 
 /-- **Rank and multiplicative complexity.** An array `T` is a sum of `2 L` products of a vector
 indexed by `Fin a`, one indexed by `Fin b` and one indexed by `Fin c`, where `L` is the

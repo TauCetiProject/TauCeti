@@ -11,20 +11,24 @@ public import TauCeti.RepresentationTheory.Induction.ClassFunction
 public import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Basic
 public import Mathlib.CategoryTheory.Simple
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+import TauCeti.LinearAlgebra.Pi
 -- Non-public: Schur's lemma and the scalar character formula are used only inside a proof.
 import TauCeti.RepresentationTheory.Character.Basic
+import TauCeti.RepresentationTheory.Induction.InnerConjugation
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Simple.Basic
 
 /-!
 # Characters of induced representations
 
-This file proves the coset-representative formula for the character of a representation induced
-from a finite-index subgroup. The formula is valid over any field and has no division by the
-subgroup order.
+The character of a representation induced from a finite-index subgroup is a sum over fixed
+cosets, with no division by the subgroup order. The formula holds for free modules of any rank
+over a commutative ring. In infinite rank both characters vanish by the definition of trace.
 
-## Main result
+## Main results
 
+* `Representation.character_ind_subtype` computes the character of `Representation.ind S.subtype ρ`
+  as `S.indClassFun ρ.character` for a free module over a commutative ring.
 * `TauCeti.character_indFDRep` identifies the character of `TauCeti.indFDRep` with the
   character of Mathlib's `Representation.ind`, the two differing only by the small carrier model.
 * `TauCeti.character_indFDRep_sum_quotient` expresses an induced character as a sum over left
@@ -39,8 +43,8 @@ subgroup order.
 * `TauCeti.character_indFDRep_mulEquiv`: induced characters are natural under a group isomorphism
   carrying one finite-index subgroup onto another; it is the specialization of
   `Subgroup.indClassFun_mulEquiv` to a character.
-* `TauCeti.ofCharacter_ind_of_injective`: the character of a representation induced along an
-  injective homomorphism is the class function induced from its range.
+* `TauCeti.ofCharacter_ind_of_injective`: for a representation on a free module, induction along
+  an injection with finite-index range induces the character from that range.
 * `FDRep.center_le_of_character_eq_indClassFun`: over an algebraically closed field, a subgroup
   from which the character of a simple representation of nonzero degree in the field is induced
   contains the centre.
@@ -58,62 +62,42 @@ open CategoryTheory
 
 universe u v
 
-namespace Rep
-
-variable {k : Type u} {G : Type v} [Field k] [Group G] {S : Subgroup G}
-
-private abbrev RightCosets (S : Subgroup G) := Quotient (QuotientGroup.rightRel S)
-
-open scoped Classical in
-/-- The trace of the induced action, computed on the right-coset model. -/
-private theorem trace_ind_eq_sum_rightCosets [S.FiniteIndex] [Fintype (RightCosets S)]
-    (A : Rep.{u} k S) [FiniteDimensional k A] (g : G) :
-    LinearMap.trace k (Rep.ind S.subtype A) ((Rep.ind S.subtype A).ρ g) =
-      ∑ q : RightCosets S,
-        if Quotient.mk'' (q.out * g) = q then
-          LinearMap.trace k A (A.ρ (rightCosetFactor (S := S) (q.out * g)))
-        else 0 := by
-  let e := Representation.indVEquivPi A.ρ
-  rw [← LinearMap.trace_conj' ((Rep.ind S.subtype A).ρ g) e]
-  have hT (x : RightCosets S → A) (q : RightCosets S) :
-      e.conj ((Rep.ind S.subtype A).ρ g) x q =
-        A.ρ (rightCosetFactor (S := S) (q.out * g))
-          (x (Quotient.mk'' (q.out * g))) := by
-    rw [← S.rightCosetPerm_out]
-    exact Representation.indVEquivPi_conj_ind_apply A.ρ g x q
-  rw [LinearMap.trace_pi]
-  apply Finset.sum_congr rfl
-  intro q _
-  have hblock :
-      LinearMap.proj q ∘ₗ e.conj ((Rep.ind S.subtype A).ρ g) ∘ₗ
-        LinearMap.single k (fun _ : RightCosets S => A) q =
-      if Quotient.mk'' (q.out * g) = q then
-        A.ρ (rightCosetFactor (S := S) (q.out * g)) else 0 := by
-    ext a
-    simp only [LinearMap.comp_apply, LinearMap.proj_apply, LinearMap.single_apply, hT]
-    by_cases hq : Quotient.mk'' (q.out * g) = q <;> simp [hq]
-  rw [hblock]
-  split_ifs <;> simp
-
-open scoped Classical in
-/-- The trace computation expressed as the standard character summand, still indexed by right
-cosets. -/
-private theorem trace_ind_eq_sum_terms [S.FiniteIndex] [Fintype (RightCosets S)]
-    (A : Rep.{u} k S) [FiniteDimensional k A] (g : G) :
-    LinearMap.trace k (Rep.ind S.subtype A) ((Rep.ind S.subtype A).ρ g) =
-      ∑ q : RightCosets S, Function.indTerm A.ρ.character g q.out⁻¹ := by
-  rw [trace_ind_eq_sum_rightCosets A g]
-  apply Finset.sum_congr rfl
-  intro q _
-  by_cases hq : Quotient.mk'' (q.out * g) = q
-  · have hmem := (S.out_mul_mul_out_inv_mem_iff g q).mpr hq
-    rw [ite_eq_left hq, Function.indTerm_apply, dite_eq_left (by simpa [mul_assoc] using hmem),
-      rightCosetFactor_eq_of_fixed S g q hq]
-    simp only [Representation.character, inv_inv]
-  · have hmem := mt (S.out_mul_mul_out_inv_mem_iff g q).mp hq
-    rw [ite_eq_right hq, Function.indTerm_apply, dite_eq_right (by simpa [mul_assoc] using hmem)]
-
-end Rep
+/-- **The character of a representation induced from a finite-index subgroup** on a free module
+of any rank is the induced class function of its character. In right-coset coordinates only
+fixed cosets contribute diagonal blocks. Inverting their representatives gives the left-coset
+sum defining `Subgroup.indClassFun`. -/
+theorem _root_.Representation.character_ind_subtype {k G V : Type*} [CommRing k] [Group G]
+    {S : Subgroup G} [S.FiniteIndex] [AddCommGroup V] [Module k V] [Module.Free k V]
+    (ρ : Representation k S V) (g : G) :
+    (Representation.ind S.subtype ρ).character g = S.indClassFun ρ.character g := by
+  classical
+  let e := Representation.indVEquivPi ρ
+  by_cases hV : Module.Finite k V
+  · let := Fintype.ofFinite (G ⧸ S)
+    let : Fintype (Quotient (QuotientGroup.rightRel S)) := QuotientGroup.fintypeQuotientRightRel
+    rw [Representation.character, ← LinearMap.trace_conj' _ e, LinearMap.trace_pi,
+      ← S.sum_rightCosets_indTerm_eq_indClassFun (ClassFunction.mem_iff.mpr ρ.char_conj) g]
+    refine Finset.sum_congr rfl fun q _ ↦ ?_
+    have hblock :
+        LinearMap.proj q ∘ₗ e.conj (Representation.ind S.subtype ρ g) ∘ₗ
+          LinearMap.single k (fun _ : Quotient (QuotientGroup.rightRel S) ↦ V) q =
+        if h : q.out * g * q.out⁻¹ ∈ S then ρ ⟨q.out * g * q.out⁻¹, h⟩ else 0 := by
+      ext v
+      simp only [e, LinearMap.comp_apply, LinearMap.proj_apply, LinearMap.single_apply,
+        Representation.indVEquivPi_conj_ind_apply, S.rightCosetPerm_out]
+      split_ifs with h
+      · have hq := (S.out_mul_mul_out_inv_mem_iff g q).mp h
+        rw [hq, Pi.single_eq_same, Rep.rightCosetFactor_eq_of_fixed S g q hq]
+      · rw [Pi.single_eq_of_ne (mt (S.out_mul_mul_out_inv_mem_iff g q).mpr h), map_zero,
+          LinearMap.zero_apply]
+    rw [hblock, Function.indTerm_apply]
+    simp only [inv_inv, apply_dite (LinearMap.trace k V), map_zero, Representation.character]
+  · -- Evaluation at the identity coset is onto, so the induced module is not finite either.
+    have hind : ¬Module.Finite k (Representation.IndV S.subtype ρ) := fun _ ↦
+      hV (LinearMap.finite_of_surjective_pi e.toLinearMap e.surjective (Quotient.mk _ 1))
+    simp [Subgroup.indClassFun_apply, Representation.character,
+      TauCeti.LinearMap.trace_eq_zero_of_not_finite hV,
+      TauCeti.LinearMap.trace_eq_zero_of_not_finite hind]
 
 /-- **The character of `TauCeti.indFDRep` is Mathlib's induced character.** Passing to the
 finite-dimensional model only replaces the carrier of `Representation.ind` by a small one, which
@@ -139,41 +123,8 @@ theorem character_indFDRep_sum_quotient {k : Type u} {G : Type v} [Field k] [Gro
         if h : (Quotient.out t)⁻¹ * g * Quotient.out t ∈ S then
           A.character ⟨(Quotient.out t)⁻¹ * g * Quotient.out t, h⟩
         else 0 := by
-  have hindCharacter :
-    (indFDRep (k := k) (G := G) A).character g =
-        (Rep.ind S.subtype ((forget₂ (FDRep k S) (Rep k S)).obj A)).ρ.character g :=
-    (FDRep.character_forget₂_obj (indFDRep (k := k) (G := G) A) g).symm.trans (congrFun
-      (Representation.char_iso (indFDRepForgetEquiv A)) g)
-  let := Fintype.ofFinite (G ⧸ S)
-  let A' : Rep.{u} k S := (forget₂ (FDRep k S) (Rep k S)).obj A
-  let : DecidableRel (QuotientGroup.rightRel S) := Classical.decRel _
-  let : Fintype (Rep.RightCosets S) := QuotientGroup.fintypeQuotientRightRel
-  have hforgetCharacter (s : S) : A'.ρ.character s = A.character s :=
-    FDRep.character_forget₂_obj A s
-  have hcharacter :
-      (indFDRep (k := k) (G := G) A).character g =
-        LinearMap.trace k (Rep.ind S.subtype A') ((Rep.ind S.subtype A').ρ g) := by
-    rw [hindCharacter, Representation.character]
-  rw [hcharacter, Rep.trace_ind_eq_sum_terms A' g,
-    S.sum_rightCosets_indTerm_eq_indClassFun (ClassFunction.mem_iff.mpr A'.ρ.char_conj) g,
+  rw [character_indFDRep, Representation.character_ind_subtype, funext (FDRep.character_ρ A),
     Subgroup.indClassFun_apply]
-  apply Finset.sum_congr rfl
-  intro t _
-  by_cases hmem : t.out⁻¹ * g * t.out ∈ S
-  · rw [dite_eq_left hmem, dite_eq_left hmem, hforgetCharacter]
-  · rw [dite_eq_right hmem, dite_eq_right hmem]
-
-/-- **An induced character vanishes outside a normal subgroup.** For a normal subgroup `S` of
-finite index, the character of a representation induced from `S` is supported on `S`, so computing
-it only takes describing its values on `S`. -/
-@[simp]
-theorem character_indFDRep_eq_zero_of_notMem {k : Type u} {G : Type v} [Field k] [Group G]
-    {S : Subgroup G} [S.Normal] [S.FiniteIndex] (A : FDRep k S) {g : G} (hg : g ∉ S) :
-    (indFDRep (k := k) (G := G) A).character g = 0 := by
-  classical
-  rw [character_indFDRep_sum_quotient]
-  refine Finset.sum_eq_zero fun t _ => dite_eq_right fun hmem => hg ?_
-  simpa [mul_assoc] using ‹S.Normal›.conj_mem _ hmem (Quotient.out t)
 
 section ClassFun
 
@@ -230,34 +181,38 @@ theorem character_indFDRep_mulEquiv [S.FiniteIndex] {G' : Type*} [Group G'] {S' 
     Subgroup.indClassFun_mulEquiv S φ hφ A'.char_conj]
   simp only [hA]
 
+end ClassFun
+
 /-- **The character of a representation induced along an injective homomorphism.** Along an
-injective `φ : G →* H` whose range has finite index, the character of `Representation.ind φ ρ` is
-the class function induced from the range of `φ` by the character of `ρ`, transported to the range
-along `MonoidHom.ofInjective`. -/
-theorem ofCharacter_ind_of_injective {H : Type*} [Group H] {V : Type u} [AddCommGroup V]
-    [Module k V] [FiniteDimensional k V] {φ : G →* H} (hφ : Function.Injective φ)
-    [φ.range.FiniteIndex] (ρ : Representation k G V) :
+injective `φ : G →* H` whose range has finite index, the character of `Representation.ind φ ρ`
+is induced from the character of `ρ` transported to the range along `MonoidHom.ofInjective`.
+The carrier of `ρ` may be a free module of any rank over a commutative ring. -/
+theorem ofCharacter_ind_of_injective {k : Type u} {G : Type v} [CommRing k] [Group G]
+    {H : Type*} [Group H] {V : Type*} [AddCommGroup V] [Module k V] [Module.Free k V]
+    {φ : G →* H} (hφ : Function.Injective φ) [φ.range.FiniteIndex] (ρ : Representation k G V) :
     ClassFunction.ofCharacter (Representation.ind φ ρ) =
       Subgroup.indClassFunction φ.range
         (ClassFunction.comap (MonoidHom.ofInjective hφ).symm.toMonoidHom
           (ClassFunction.ofCharacter ρ)) := by
   set e := MonoidHom.ofInjective hφ
   have hφe : φ.range.subtype.comp e.toMonoidHom = φ := MonoidHom.ext fun _ => rfl
-  -- Induction along `φ` is induction from its range, and `TauCeti.character_indFDRep` computes
-  -- the character of the latter.
   have hchar := Representation.char_iso (Representation.indCompMulEquiv φ.range.subtype e ρ)
   rw [hφe] at hchar
-  let A := FDRep.of (ρ.comp e.symm.toMonoidHom)
+  rw [MonoidHom.comap_ofCharacter]
   refine Subtype.ext (funext fun h => ?_)
-  rw [ClassFunction.ofCharacter_apply, hchar, Subgroup.indClassFunction_apply,
-    ← FDRep.of_ρ' (ρ.comp e.symm.toMonoidHom), ← character_indFDRep A h,
-    ← Subgroup.indClassFun_ofFDRep_character]
-  congr 1
-  funext s
-  rw [ClassFunction.comap_apply, ClassFunction.ofCharacter_apply, ← FDRep.character_ρ,
-    FDRep.of_ρ', Representation.character_comp, Function.comp_apply]
+  rw [ClassFunction.ofCharacter_apply, hchar, Representation.character_ind_subtype,
+    Subgroup.indClassFunction_apply,
+    funext (ClassFunction.ofCharacter_apply (ρ.comp e.symm.toMonoidHom))]
 
-end ClassFun
+/-- **An induced character vanishes outside a normal subgroup.** For a normal subgroup `S` of
+finite index, the character of a representation induced from `S` is supported on `S`, so computing
+it only takes describing its values on `S`. -/
+@[simp]
+theorem character_indFDRep_eq_zero_of_notMem {k : Type u} {G : Type v} [Field k] [Group G]
+    {S : Subgroup G} [S.Normal] [S.FiniteIndex] (A : FDRep k S) {g : G} (hg : g ∉ S) :
+    (indFDRep (k := k) (G := G) A).character g = 0 := by
+  rw [← Subgroup.indClassFun_ofFDRep_character]
+  exact Subgroup.indClassFun_apply_of_notMem S A.character hg
 
 section Center
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Rank
+public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.RingTheory.MvPolynomial.HasseDeriv.JetEvaluation
 public import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
 import Mathlib.LinearAlgebra.Dimension.Constructions
@@ -13,7 +14,10 @@ import Mathlib.LinearAlgebra.Dimension.Finrank
 import TauCeti.Algebra.MvPolynomial.Equiv
 import TauCeti.Data.Finsupp.Weight
 import TauCeti.LinearAlgebra.HermiteInterpolation
+import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.RingTheory.Ideal.Quotient.Finrank
 import TauCeti.RingTheory.MvPolynomial.Finrank
+import TauCeti.RingTheory.MvPolynomial.FirstJet
 
 /-!
 # Interpolation of values and first derivatives by bounded-degree polynomials
@@ -66,19 +70,35 @@ when `d + 1 ≤ 2 * card ι` and surjective when `2 * card ι ≤ d + 1`; under 
   multiplication by its matrix is onto.
 * `TauCeti.rank_firstJetMatrix_eq_finrank_range`, `TauCeti.rank_firstJetMatrix_le`: matrix rank
   equals the rank of the range of `firstJetMap P d` and is bounded by the row and column counts.
+* `TauCeti.rank_firstJetMatrix_eq_finrank_map_mk`: over a commutative ring, the rank is the number
+  of conditions that the intersection `⋂ᵢ 𝔪_{Pᵢ}²` of the squared ideals of the points imposes on
+  the polynomials of bounded degree.
 * `TauCeti.wellPoised_iff`: the points are well poised iff the first-jet map is surjective.
 * `TauCeti.WellPoised.rank_firstJetMatrix`, `TauCeti.WellPoised.card_mul_le_choose`,
   `TauCeti.wellPoised_iff_rank`: well-poisedness forces full row rank and the dimension bound, and
   over a field is equivalent to full row rank `|ι| (|σ| + 1)`.
+* `TauCeti.firstJetMap_injective_iff_rank`: over a field, the first-jet map is injective iff the
+  first-jet matrix has full column rank `(d + |σ|).choose |σ|`.
 * `TauCeti.injective_of_det_submatrix_firstJetMatrix_ne_zero`,
   `TauCeti.wellPoised_of_isUnit_det_submatrix_firstJetMatrix`: a configuration at which a maximal
   minor of the first-jet matrix does not vanish consists of distinct points, and it is well poised
   when that minor is a unit, for instance a nonzero element of a field.
+* `TauCeti.le_rank_firstJetMatrix_of_isUnit_submatrix`,
+  `TauCeti.rank_firstJetMatrix_eq_of_isUnit_submatrix`: integer rank witnesses. For a
+  configuration with natural coordinates, a square submatrix of size `t` of the first-jet matrix
+  that is invertible over some field, such as `ZMod p`, bounds the rank below by `t` over every
+  field of characteristic zero, and gives rank exactly `t` when `t` is the largest possible rank.
+* `TauCeti.eq_zero_of_isUnit_submatrix_firstJetMatrix`: the homogeneous integer witness. A square
+  submatrix of the first-jet matrix on all the monomials of degree exactly `d` that is invertible
+  over some field kills, over every field of characteristic zero, every form of degree `d` whose
+  first-jet entries vanish at its rows.
 * `TauCeti.firstJetMap_comp`, `TauCeti.firstJetValueMap_comp`, `TauCeti.firstJetDerivMap_comp`,
   `TauCeti.rank_firstJetMatrix_comp_equiv`: reindexing the points.
 * `TauCeti.WellPoised.mono`, `TauCeti.WellPoised.comp_injective`,
   `TauCeti.wellPoised_comp_equiv`: raising the degree and passing to a subfamily or a
   reindexing of the points preserve well-poisedness.
+* `TauCeti.WellPoised.injective`: over a nontrivial commutative semiring, well-poised points are
+  distinct.
 * `TauCeti.wellPoised_of_isEmpty`, `TauCeti.wellPoised_of_subsingleton`,
   `TauCeti.not_wellPoised_zero`: empty configurations are well poised in every degree, singleton
   configurations (in finitely many variables over a commutative ring) are well poised in positive
@@ -358,6 +378,20 @@ theorem WellPoised.comp_injective (hP : WellPoised P d) {e : κ → ι}
   rw [LinearMap.funLeft_apply]
   exact he.extend_apply t 0 k
 
+/-- Over a nontrivial commutative semiring, well-poised points are distinct: two equal points
+cannot be given two different values. -/
+theorem WellPoised.injective [Nontrivial R] (hP : WellPoised P d) : Function.Injective P := by
+  classical
+  intro i j hij
+  by_contra hne
+  obtain ⟨f, hf⟩ := hP fun l (_ : Option σ) ↦ if l = i then (1 : R) else 0
+  have hi : eval (P i) (f : MvPolynomial σ R) = 1 := by
+    simpa using congr_fun (congr_fun hf i) none
+  have hj : eval (P j) (f : MvPolynomial σ R) = 0 := by
+    simpa [Ne.symm hne] using congr_fun (congr_fun hf j) none
+  rw [← hij, hi] at hj
+  exact one_ne_zero hj
+
 /-- Well-poisedness does not depend on the indexing of the points. -/
 theorem wellPoised_comp_equiv (e : κ ≃ ι) : WellPoised (P ∘ e) d ↔ WellPoised P d := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.comp_injective e.injective⟩
@@ -428,6 +462,17 @@ section CommRing
 
 variable [CommRing R] {P : ι → σ → R} {d : ℕ}
 
+variable (P d) in
+/-- The rank of the first-jet matrix is the number of conditions that the intersection of the
+squared ideals of the points imposes on the polynomials of total degree at most `d`. -/
+theorem rank_firstJetMatrix_eq_finrank_map_mk [Finite ι] [Finite σ] :
+    (firstJetMatrix P d).rank = Module.finrank R ((restrictTotalDegree σ R d).map
+      (Ideal.Quotient.mkₐ R (⨅ i, RingHom.ker (eval (P i)) ^ 2)).toLinearMap) := by
+  rw [rank_firstJetMatrix_eq_finrank_range]
+  refine Ideal.finrank_range_eq_finrank_map_mk _ _ fun p ↦ ?_
+  rw [← LinearMap.mem_ker, mem_ker_firstJetMap_iff]
+  simp [mem_ker_eval_sq_iff]
+
 /-- The first-jet map is onto iff the values can be prescribed and the derivatives of the
 polynomials vanishing at the points can be prescribed. -/
 theorem firstJetMap_surjective_iff :
@@ -474,6 +519,17 @@ theorem wellPoised_iff_rank {k : Type*} [Field k] [Fintype ι] [Fintype σ] {P :
   rw [WellPoised, firstJetMap_surjective_iff_mulVec_surjective,
     Matrix.mulVec_surjective_iff_rank_eq_card, Fintype.card_prod, Fintype.card_option]
 
+/-- Over a field, the first-jet map is injective iff the first-jet matrix has full column rank,
+the number `(d + card σ).choose (card σ)` of monomials of total degree at most `d`. -/
+theorem firstJetMap_injective_iff_rank {k : Type*} [Field k] [Finite ι] [Fintype σ]
+    {P : ι → σ → k} :
+    Function.Injective (firstJetMap P d) ↔
+      (firstJetMatrix P d).rank = (d + Fintype.card σ).choose (Fintype.card σ) := by
+  have h := (firstJetMap P d).finrank_range_add_finrank_ker
+  rw [finrank_restrictTotalDegree] at h
+  rw [rank_firstJetMatrix_eq_finrank_range, ← LinearMap.ker_eq_bot, ← Submodule.finrank_eq_zero]
+  omega
+
 /-- If a maximal minor, with all the jet rows, of the first-jet matrix of a configuration does not
 vanish, the points of the configuration are distinct: two equal points give two equal value rows. -/
 theorem injective_of_det_submatrix_firstJetMatrix_ne_zero [Fintype ι] [DecidableEq ι]
@@ -502,6 +558,97 @@ theorem wellPoised_of_isUnit_det_submatrix_firstJetMatrix [Fintype ι] [Decidabl
   exact ⟨_, Matrix.mulVec_mulVec _ _ _⟩
 
 end CommRing
+
+section NatCast
+
+/-- The first-jet matrix of a configuration with natural coordinates over a commutative ring is the
+image of the integer first-jet matrix of the configuration. -/
+theorem map_firstJetMatrix_intCast [CommRing R] (P : ι → σ → ℕ) (d : ℕ) :
+    (firstJetMatrix (fun i j ↦ (P i j : ℤ)) d).map (Int.castRingHom R) =
+      firstJetMatrix (fun i j ↦ (P i j : R)) d := by
+  rw [firstJetMatrix_map]
+  simp
+
+/-- **Integer rank witnesses for first jets.** If the first-jet matrix of a configuration with
+natural coordinates has a square submatrix of size `t` that is invertible over some field `S`, for
+instance `ZMod p` for a prime `p`, then its rank over every field of characteristic zero is at
+least `t`. -/
+theorem le_rank_firstJetMatrix_of_isUnit_submatrix {K S : Type*} [Field K] [CharZero K] [Field S]
+    [Finite ι] [Finite σ] (P : ι → σ → ℕ) (d : ℕ) {t : ℕ} (e : Fin t → ι × Option σ)
+    (c : Fin t → {s : σ →₀ ℕ // s.degree ≤ d})
+    (h : IsUnit ((firstJetMatrix (fun i j ↦ (P i j : S)) d).submatrix e c)) :
+    t ≤ (firstJetMatrix (fun i j ↦ (P i j : K)) d).rank := by
+  rw [← map_firstJetMatrix_intCast] at h ⊢
+  exact Matrix.le_rank_map_intCast_of_isUnit_submatrix _ e c h
+
+/-- If the first-jet matrix of a configuration with natural coordinates has a square submatrix of
+the largest possible size `t`, the bound of `TauCeti.rank_firstJetMatrix_le`, that is invertible
+over some field `S`, then its rank over every field of characteristic zero is `t`. -/
+theorem rank_firstJetMatrix_eq_of_isUnit_submatrix {K S : Type*} [Field K] [CharZero K] [Field S]
+    [Fintype ι] [Fintype σ] (P : ι → σ → ℕ) (d : ℕ) {t : ℕ}
+    (ht : min ((d + Fintype.card σ).choose (Fintype.card σ))
+      (Fintype.card ι * (Fintype.card σ + 1)) ≤ t)
+    (e : Fin t → ι × Option σ) (c : Fin t → {s : σ →₀ ℕ // s.degree ≤ d})
+    (h : IsUnit ((firstJetMatrix (fun i j ↦ (P i j : S)) d).submatrix e c)) :
+    (firstJetMatrix (fun i j ↦ (P i j : K)) d).rank = t :=
+  le_antisymm ((rank_firstJetMatrix_le _ d).trans ht)
+    (le_rank_firstJetMatrix_of_isUnit_submatrix P d e c h)
+
+/-- **Integer witnesses for forms killed by first jets.** Let `P` be a configuration with natural
+coordinates, and suppose that the first-jet matrix of `P` in degree `d` has a square submatrix,
+with columns at monomials of degree exactly `d` and as many rows `e k` as there are such monomials,
+that is invertible over some field `S`, for instance `ZMod p` for a prime `p`. Then over every field
+`K` of characteristic zero, a form of degree `d` whose first-jet entries at the rows `e k` vanish
+is zero. -/
+theorem eq_zero_of_isUnit_submatrix_firstJetMatrix {K S : Type*} [Field K] [CharZero K] [Field S]
+    [Fintype σ] (P : ι → σ → ℕ) {d t : ℕ} (ht : t = (Fintype.card σ).multichoose d)
+    (e : Fin t → ι × Option σ) (c : Fin t → {s : σ →₀ ℕ // s.degree ≤ d})
+    (hc : ∀ k, (c k : σ →₀ ℕ).degree = d)
+    (h : IsUnit ((firstJetMatrix (fun i j ↦ (P i j : S)) d).submatrix e c))
+    {f : restrictTotalDegree σ K d} (hf : (f : MvPolynomial σ K).IsHomogeneous d)
+    (hjet : ∀ k, firstJetMap (fun i j ↦ (P i j : K)) d f (e k).1 (e k).2 = 0) : f = 0 := by
+  classical
+  -- The submatrix over `K` has rank `t`, by the integer rank witness, so its columns are linearly
+  -- independent.
+  have hrank := Matrix.le_rank_map_intCast_of_isUnit_submatrix (K := K) (S := S)
+    ((firstJetMatrix (fun i j ↦ (P i j : ℤ)) d).submatrix e c) id id
+    (by rwa [Matrix.submatrix_id_id, ← Matrix.submatrix_map, map_firstJetMatrix_intCast])
+  rw [← Matrix.submatrix_map, map_firstJetMatrix_intCast] at hrank
+  have hcols :
+      LinearIndependent K ((firstJetMatrix (fun i j ↦ (P i j : K)) d).submatrix e c).col :=
+    Matrix.mulVec_injective_iff.1 ((Matrix.rank_eq_card_iff_mulVec_injective _).1
+      (le_antisymm (Matrix.rank_le_card_width _) (by simpa using hrank)))
+  -- The first jets at the rows `e k` form a linear map on the forms of degree `d`.
+  have hle := homogeneousSubmodule_le_restrictTotalDegree σ K (le_refl d)
+  let ψ : homogeneousSubmodule σ K d →ₗ[K] Fin t → K := LinearMap.pi fun k ↦
+    LinearMap.proj (e k).2 ∘ₗ LinearMap.proj (e k).1 ∘ₗ firstJetMap (fun i j ↦ (P i j : K)) d ∘ₗ
+      Submodule.inclusion hle
+  -- It sends the monomial `X ^ c k` to the column `k` of the invertible submatrix.
+  let m : Fin t → homogeneousSubmodule σ K d := fun k ↦
+    ⟨monomial (c k : σ →₀ ℕ) 1, isHomogeneous_monomial 1 (hc k)⟩
+  have hψm : ψ ∘ m = ((firstJetMatrix (fun i j ↦ (P i j : K)) d).submatrix e c).col := by
+    funext k k'
+    have hm : Submodule.inclusion hle (m k) = basisRestrictTotalDegree σ K d (c k) :=
+      Subtype.ext (coe_basisRestrictTotalDegree (R := K) d (c k)).symm
+    simp [ψ, hm, firstJetMap_basisRestrictTotalDegree]
+  have hli : LinearIndependent K (ψ ∘ m) := hψm ▸ hcols
+  -- Hence the range of `ψ` has dimension `t`, the dimension of its source, and `ψ` is injective.
+  have hrange : t ≤ Module.finrank K (LinearMap.range ψ) := by
+    calc t = Module.finrank K (Submodule.span K (Set.range (ψ ∘ m))) := by
+          rw [finrank_span_eq_card hli, Fintype.card_fin]
+      _ ≤ _ := Submodule.finrank_mono (Submodule.span_le.2 (Set.range_comp_subset_range m ψ))
+  have hker := ψ.finrank_range_add_finrank_ker
+  rw [finrank_homogeneousSubmodule_eq_multichoose, ← ht] at hker
+  have hψ : LinearMap.ker ψ = ⊥ := Submodule.finrank_eq_zero.1 (by omega)
+  have hincl : Submodule.inclusion hle ⟨f, hf⟩ = f := Subtype.ext (Submodule.coe_inclusion hle _)
+  have hf' : (⟨f, hf⟩ : homogeneousSubmodule σ K d) ∈ LinearMap.ker ψ := by
+    rw [LinearMap.mem_ker]
+    funext k
+    simpa [ψ, hincl] using hjet k
+  rw [hψ, Submodule.mem_bot] at hf'
+  exact Subtype.ext (by simpa using congrArg Subtype.val hf')
+
+end NatCast
 
 section Univariate
 

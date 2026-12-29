@@ -126,6 +126,15 @@ theorem ker_veluIsogeny : (veluIsogeny W Φ).ker = Φ := by
   rw [Isogeny.ker_def, fieldRange_fieldPullback_veluIsogeny,
     translationFixingSubgroup_translationFixedField]
 
+/-- A point of finite order generates the kernel of an isogeny of that degree. -/
+theorem exists_isogeny_degree_eq_addOrderOf_ker_eq_zmultiples
+    (P : (W⁄F).toAffine.Point) (hP : 0 < addOrderOf P) :
+    ∃ (W' : Affine F) (ι : Isogeny W W'),
+      ι.degree = addOrderOf P ∧ ι.ker = AddSubgroup.zmultiples P := by
+  have : Finite (AddSubgroup.zmultiples P) := (addOrderOf_pos_iff.mp hP).finite_zmultiples
+  refine ⟨_, veluIsogeny W (AddSubgroup.zmultiples P), ?_, ker_veluIsogeny ..⟩
+  rw [degree_veluIsogeny, Nat.card_zmultiples]
+
 /-- **The universal property of the quotient by `Φ`** (Silverman III.4.11): an isogeny `ψ` out of
 `W` factors as `χ ∘ veluIsogeny W Φ`, for a unique isogeny `χ` out of `W / Φ`, exactly when its
 kernel contains `Φ`. -/

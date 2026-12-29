@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.Family
 public import TauCeti.AlgebraicGeometry.Curves.Node.Fiber
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
+public import Mathlib.AlgebraicGeometry.Geometrically.Reduced
+import TauCeti.AlgebraicGeometry.Curves.Node.Reduced
 
 /-!
 # Prestable families of curves
@@ -17,9 +19,10 @@ Nodality is the scheme-theoretic criterion of syntomicity of relative dimension 
 unramifiedness of the relative singular subscheme. In particular, the fibres have pure
 dimension one. No genus bound or projectivity hypothesis is part of this notion.
 
-Prestable families are families of curves. They are invariant under isomorphisms, local on
-the base, and stable under arbitrary base change; thus their restrictions and fibres are
-again prestable. Smooth proper geometrically connected relative curves provide examples.
+Prestable families are families of curves with geometrically reduced fibres. They are invariant
+under isomorphisms, local on the base, and stable under arbitrary base change; thus their
+restrictions and fibres are again prestable. Smooth proper geometrically connected relative
+curves provide examples.
 
 Over a local domain of Krull dimension at most one, for instance a discrete valuation ring, a
 morphism is a prestable family exactly when it is proper, flat and locally of finite presentation
@@ -59,6 +62,12 @@ instance syntomic (f : X ⟶ S) [PrestableFamily f] : SyntomicOfRelativeDimensio
 has relative dimension at most one. -/
 instance familyOfCurves (f : X ⟶ S) [PrestableFamily f] : FamilyOfCurves f :=
   ⟨⟩
+
+/-- A prestable family has geometrically reduced fibres, as every nodal relative curve does. With
+`Scheme.Hom.isIso_app_of_flat_of_geometricallyReduced_of_geometricallyConnected`
+this gives `f_* 𝒪_X = 𝒪_S` for a prestable family over a locally Noetherian base. -/
+instance geometricallyReduced (f : X ⟶ S) [PrestableFamily f] : GeometricallyReduced f :=
+  (atWorstNodalOfRelativeDimensionOne (f := f)).geometricallyReduced
 
 /-- Prestable families are stable under arbitrary base change. -/
 instance isStableUnderBaseChange :

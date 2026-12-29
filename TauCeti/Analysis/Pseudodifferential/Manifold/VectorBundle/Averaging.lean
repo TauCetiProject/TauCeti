@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Diffeomorph
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.SymbolQuantization
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.Quantization
 public import TauCeti.Geometry.Diffeomorphism.PushforwardOperator
 public import TauCeti.RepresentationTheory.Invariants
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
@@ -157,7 +157,7 @@ theorem sectionClassicalPrincipalSymbol_averageMap_linHom [FiniteDimensional ℂ
   have hmem (g : G) :=
     (linHom_apply_mem_sectionClassicalPseudodifferentialOperators_iff hσE hσF g).2 hP
   rw [Representation.averageMap_apply,
-    sectionClassicalPrincipalSymbol_smul (Submodule.sum_mem _ fun g _ ↦ hmem g),
+    sectionClassicalPrincipalSymbol_smul,
     sectionClassicalPrincipalSymbol_sum _ fun g _ ↦ hmem g]
 
 /-! ### Actions through fibre maps -/

@@ -6,15 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
+public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 public import TauCeti.AlgebraicGeometry.ResidueDegree
 public import TauCeti.RingTheory.Length
-public import TauCeti.RingTheory.Flat.Rank
+public import TauCeti.RingTheory.Flat.Rank.Basic
 public import TauCeti.RingTheory.RingHom.FiniteLocallyFree
 public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
 public import Mathlib.AlgebraicGeometry.Fiber
 import Mathlib.AlgebraicGeometry.Morphisms.RingHomProperties
+import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 import TauCeti.RingTheory.Spectrum.Prime.Finite
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.FiniteScheme
 
 /-!
 # The rank of finite flat morphisms
@@ -54,6 +57,9 @@ over `K` of the intersection as the sum of the local intersection multiplicities
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.Hom.bijective_of_finrank_le_natCard`: over a bijectively
+  labelled base, distinct labelled points in each fibre of a finite flat morphism
+  enumerate the source when their number bounds the local rank from above.
 * `TauCeti.finrank_eq_of_nonempty_iso_over`: isomorphic schemes over `S` have the same rank.
 * `TauCeti.finiteLocallyFree_iff_of_iso`: being finite locally free of constant rank `k` over `S`
   is invariant under isomorphism over `S`.
@@ -62,12 +68,17 @@ over `K` of the intersection as the sum of the local intersection multiplicities
 * `AlgebraicGeometry.Scheme.Hom.finrank_fromSpec_eq_finrank_SpecMap_appLE`: over an affine open
   `U` of the target, the rank of a finite flat morphism is that of the spectrum of its map of
   coordinate rings over `U`.
+* `AlgebraicGeometry.Scheme.Hom.finrank_le_of_isSchemeTheoreticallyDominant`: precomposing
+  with a scheme-theoretically dominant map can only increase the rank of a finite flat map
+  when the composite is finite flat.
 * `AlgebraicGeometry.Scheme.Hom.finrank_comp`: the rank of a composite whose first factor has
   constant rank.
 * `AlgebraicGeometry.Scheme.Hom.finrank_comp_of_fiber`: the rank of a composite whose first factor
   has constant rank on a fibre of the second.
 * `AlgebraicGeometry.Scheme.Hom.finrank_eq_zero_iff_notMem_range`: the rank vanishes exactly at
   the points outside the image.
+* `AlgebraicGeometry.Scheme.Hom.finrank_eq_finrank_of_free`: over an affine base, free global
+  sections compute the rank at every point.
 * `AlgebraicGeometry.Scheme.Hom.finrank_eq_finrank_of_field`: over a field, the rank is the
   dimension of the global sections.
 * `AlgebraicGeometry.Scheme.Hom.finrank_eq_finsum_residueDegree_mul_length`: over a field, the rank
@@ -163,6 +174,21 @@ lemma Scheme.Hom.finrank_eq_finrank_appTop {Y : Scheme.{u}} [IsAffine Y]
   rw [← finrank_comp_right_of_isIso f Y.isoSpec.hom, ← Scheme.isoSpec_hom_naturality,
     finrank_comp_left_of_isIso, finrank_SpecMap_eq_finrank f.finite_appTop f.flat_appTop]
 
+/-- Over an affine base, if the global sections of the source of a finite morphism
+are free over those of the base, their rank is the rank of the morphism at every point. -/
+theorem Scheme.Hom.finrank_eq_finrank_of_free [IsAffine Y] (f : X ⟶ Y) [IsFinite f]
+    [hf : letI := f.appTop.hom.toAlgebra; Module.Free Γ(Y, ⊤) Γ(X, ⊤)] (y : Y) :
+    letI := f.appTop.hom.toAlgebra
+    f.finrank y = Module.finrank Γ(Y, ⊤) Γ(X, ⊤) := by
+  let := f.appTop.hom.toAlgebra
+  have : IsAffine X := isAffine_of_isAffineHom f
+  have : Flat f := HasRingHomProperty.iff_of_isAffine.mpr
+    (RingHom.flat_algebraMap_iff.mpr (inferInstance : Module.Flat Γ(Y, ⊤) Γ(X, ⊤)))
+  rw [f.finrank_eq_finrank_appTop, ← RingHom.algebraMap_toAlgebra f.appTop.hom,
+    RingHom.finrank_algebraMap, Module.rankAtStalk_eq_finrank_of_free]
+  -- The rank of a free module is the constant function with value its `finrank`.
+  rfl
+
 /-- A finite flat morphism whose rank is locally constant is locally of finite presentation. -/
 theorem Scheme.Hom.locallyOfFinitePresentation_of_isLocallyConstant_finrank (f : X ⟶ Y)
     [IsFinite f] [Flat f] (hrank : IsLocallyConstant f.finrank) :
@@ -237,6 +263,43 @@ theorem Scheme.Hom.finrank_eq_zero_iff_notMem_range (f : X ⟶ Y) [Flat f] [IsFi
   algebraize [φ.hom]
   rw [← RingHom.algebraMap_toAlgebra φ.hom, RingHom.finrank_algebraMap, ← Nat.le_zero, ← not_lt]
   exact fun h ↦ hy ((PrimeSpectrum.rankAtStalk_pos_iff_mem_range_comap _).mp h)
+
+/-- Precomposing a finite flat morphism with a scheme-theoretically dominant morphism
+can only increase its rank, provided the composite is also finite flat. -/
+theorem Scheme.Hom.finrank_le_of_isSchemeTheoreticallyDominant
+    (π : X ⟶ Y) (f : Y ⟶ S) [IsSchemeTheoreticallyDominant π]
+    [IsFinite f] [Flat f] [IsFinite (π ≫ f)] [Flat (π ≫ f)] (s : S) :
+    f.finrank s ≤ (π ≫ f).finrank s := by
+  obtain ⟨U, hU, hs, -⟩ := exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top s)
+  have h {V : Scheme.{u}} (g : V ⟶ S) [IsFinite g] [Flat g]
+      (p : PrimeSpectrum Γ(S, U)) : g.finrank (hU.fromSpec p) = (g.app U).hom.finrank p := by
+    refine (g.finrank_fromSpec_eq_finrank_SpecMap_appLE hU p).trans ?_
+    rw [← g.app_eq_appLE]
+    have hf := g.flat_appLE hU (hU.preimage g) le_rfl
+    rw [← g.app_eq_appLE] at hf
+    exact congrFun (Scheme.Hom.finrank_SpecMap_eq_finrank (g.finite_app U hU) hf) p
+  have : QuasiCompact π := QuasiCompact.of_comp π f
+  obtain ⟨p, rfl⟩ : s ∈ Set.range hU.fromSpec := by rwa [hU.range_fromSpec]
+  have : p.asIdeal.IsPrime := p.isPrime
+  -- The two algebra structures are given by pullback along f and along π ≫ f.
+  let a := (f.app U).hom
+  let b := (π.app (f ⁻¹ᵁ U)).hom
+  let := a.toAlgebra
+  let := (b.comp a).toAlgebra
+  have : Module.Finite Γ(S, U) Γ(X, π ⁻¹ᵁ (f ⁻¹ᵁ U)) := (π ≫ f).finite_app U hU
+  let i : Γ(Y, f ⁻¹ᵁ U) →ₐ[Γ(S, U)] Γ(X, π ⁻¹ᵁ (f ⁻¹ᵁ U)) :=
+    { b with commutes' := fun _ ↦ rfl }
+  have hi := LocalizedModule.map_injective p.asIdeal.primeCompl i.toLinearMap (π.app_injective _)
+  calc
+    _ = a.finrank p := h f p
+    _ ≤ (b.comp a).finrank p := by
+      rw [← RingHom.algebraMap_toAlgebra (b.comp a), ← RingHom.algebraMap_toAlgebra a,
+        RingHom.finrank_algebraMap, RingHom.finrank_algebraMap]
+      exact LinearMap.finrank_le_finrank_of_injective hi
+    _ = ((π ≫ f).app U).hom.finrank p := by
+      rw [Scheme.Hom.comp_app]
+      exact congrFun (congrArg RingHom.finrank (CommRingCat.hom_comp (f.app U) (π.app _)).symm) p
+    _ = _ := (h (π ≫ f) p).symm
 
 /-- **The rank is multiplicative in towers.** If `f : X ⟶ Y` and `g : Y ⟶ S` are finite and flat
 and `f` has constant rank `n`, then the rank of `f ≫ g` is `n` times the rank of `g`. -/
@@ -313,22 +376,11 @@ theorem Scheme.Hom.finrank_eq_finrank_of_field {K : Type u} [Field K] {X : Schem
     (f : X ⟶ Spec (.of K)) [IsFinite f] [Algebra K Γ(X, ⊤)]
     (hf : algebraMap K Γ(X, ⊤) = ((Scheme.ΓSpecIso (.of K)).inv ≫ f.appTop).hom)
     (s : Spec (.of K)) : f.finrank s = Module.finrank K Γ(X, ⊤) := by
-  have : IsAffine X := isAffine_of_isAffineHom f
-  have : Module.Finite K Γ(X, ⊤) := f.moduleFinite_appTop hf
-  have hfin : (CommRingCat.ofHom (algebraMap K Γ(X, ⊤))).hom.Finite := by
-    rwa [CommRingCat.hom_ofHom, RingHom.finite_algebraMap]
-  -- `f` is the spectrum of the map of global sections, up to the isomorphism `X ≅ Spec Γ(X, ⊤)`.
-  have e : f = X.isoSpec.hom ≫ Spec.map (CommRingCat.ofHom (algebraMap K Γ(X, ⊤))) := by
-    rw [hf, CommRingCat.ofHom_hom, Spec.map_comp, Scheme.isoSpec_hom,
-      ← Scheme.toSpecΓ_naturality_assoc, toSpecΓ_SpecMap_ΓSpecIso_inv, Category.comp_id]
-  have : IsFinite (Spec.map (CommRingCat.ofHom (algebraMap K Γ(X, ⊤)))) :=
-    (IsFinite.SpecMap_iff _).mpr hfin
-  have : Flat (Spec.map (CommRingCat.ofHom (algebraMap K Γ(X, ⊤)))) :=
-    Flat.SpecMap_iff.mpr (RingHom.flat_algebraMap_iff.mpr inferInstance)
-  rw [e, finrank_comp_left_of_isIso, finrank_SpecMap_algebraMap K Γ(X, ⊤) s,
-    Module.rankAtStalk_eq_finrank_of_free]
-  -- The rank of a free module is the constant function with value its `finrank`.
-  rfl
+  let e := (Scheme.ΓSpecIso (.of K)).commRingCatIsoToRingEquiv
+  let := (e.toMulEquiv.isField (Field.toIsField K)).toField
+  let := f.appTop.hom.toAlgebra
+  exact (f.finrank_eq_finrank_of_free s).trans (Algebra.finrank_eq_of_equiv_equiv e (.refl _)
+    (RingHom.ext <| by simp [hf, e, Iso.commRingCatIsoToRingEquiv, RingHom.algebraMap_toAlgebra]))
 
 /-- **Over a field, the rank is a sum of local lengths.** Let `f : X ⟶ Spec K` be finite.
 Then the rank of `f` is the sum over the finitely many points `x` of `X` of the length
@@ -337,36 +389,24 @@ theorem Scheme.Hom.finrank_eq_finsum_residueDegree_mul_length {K : Type u} [Fiel
     {X : Scheme.{u}} (f : X ⟶ Spec (.of K)) [IsFinite f] (s : Spec (.of K)) :
     f.finrank s = ∑ᶠ x : X,
       f.residueDegree x * (Module.length (X.presheaf.stalk x) (X.presheaf.stalk x)).toNat := by
-  let : Algebra K Γ(X, ⊤) := ((Scheme.ΓSpecIso (.of K)).inv ≫ f.appTop).hom.toAlgebra
-  have : IsAffine X := isAffine_of_isAffineHom f
-  have : Module.Finite K Γ(X, ⊤) := f.moduleFinite_appTop rfl
-  have : IsArtinianRing Γ(X, ⊤) := IsArtinianRing.of_finite K Γ(X, ⊤)
-  have := Fintype.ofFinite (PrimeSpectrum Γ(X, ⊤))
-  have hU := isAffineOpen_top X
-  rw [f.finrank_eq_finrank_of_field rfl s, IsArtinianRing.finrank_eq_sum_primeSpectrum,
-    ← finsum_eq_sum_of_fintype]
-  -- The points of the affine scheme `X` are the primes of `Γ(X, ⊤)`.
-  let e : X ≃ PrimeSpectrum Γ(X, ⊤) :=
-    { toFun := fun x ↦ hU.primeIdealOf ⟨x, trivial⟩
-      invFun := hU.fromSpec
-      left_inv := fun x ↦ hU.fromSpec_primeIdealOf ⟨x, trivial⟩
-      right_inv := fun p ↦ hU.fromSpec.isOpenEmbedding.injective
-        (hU.fromSpec_primeIdealOf ⟨hU.fromSpec p, trivial⟩) }
-  rw [← finsum_comp_equiv e]
+  -- With this `Over` instance, the structure morphism `X ↘ Spec K` is definitionally `f`.
+  let : X.Over (Spec (.of K)) := ⟨f⟩
+  have : IsFinite (X ↘ Spec (.of K)) := ‹IsFinite f›
+  let : Algebra K Γ(X, ⊤) := ((X.baseRingToStructurePresheaf K).app (.op ⊤)).hom.toAlgebra
+  have hf : algebraMap K Γ(X, ⊤) = ((Scheme.ΓSpecIso (.of K)).inv ≫ f.appTop).hom := by
+    rw [RingHom.algebraMap_toAlgebra, Scheme.baseRingToStructurePresheaf_app_top,
+      CommRingCat.hom_ofHom]
+    exact RingHom.ext fun c ↦ Scheme.Modules.baseRingToGlobalSections_apply K X c
+  let G := Scheme.Modules.unit X
+  have : G.IsFinitePresentation := (SheafOfModules.isFinitePresentation X.ringCatSheaf).prop_unit
+  let e : Γ(G, ⊤) ≃ₗ[K] Γ(X, ⊤) := Scheme.Modules.structureSheafSectionsBaseLinearEquiv K X
+  rw [f.finrank_eq_finrank_of_field hf s, ← e.finrank_eq,
+    Scheme.Modules.finrank_globalSections_eq_finsum_of_isFinite K G]
   refine finsum_congr fun x ↦ ?_
-  -- The local ring `𝒪_{X,x}` is the localization of `Γ(X, ⊤)` at the prime of `x`.
-  let := X.presheaf.algebra_section_stalk (⟨x, trivial⟩ : (⊤ : X.Opens))
-  have := hU.isLocalization_stalk ⟨x, trivial⟩
-  let : Algebra K (X.presheaf.stalk x) :=
-    ((X.presheaf.germ ⊤ x trivial).hom.comp (algebraMap K Γ(X, ⊤))).toAlgebra
-  have : IsScalarTower K Γ(X, ⊤) (X.presheaf.stalk x) := IsScalarTower.of_algebraMap_eq' rfl
-  let φ := IsLocalization.algEquiv (hU.primeIdealOf ⟨x, trivial⟩).asIdeal.primeCompl
-    (Localization.AtPrime (hU.primeIdealOf ⟨x, trivial⟩).asIdeal) (X.presheaf.stalk x)
-  have h := TauCeti.finrank_eq_length_mul_finrank_residueField K
-    (X.presheaf.stalk x) (X.presheaf.stalk x)
-  have he : e x = hU.primeIdealOf ⟨x, trivial⟩ := rfl
-  rw [mul_comm, he, (φ.restrictScalars K).toLinearEquiv.finrank_eq, h,
-    f.finrank_residueField_stalk x rfl]
+  let ε : X.presheaf.stalk x ≃ₗ[X.presheaf.stalk x] G.presheaf.stalk x :=
+    Scheme.Modules.unitStalkLinearEquiv x
+  rw [← ε.length_eq]
+  rfl
 
 /-- A finite scheme over a field has at most as many points as its rank. -/
 lemma Scheme.Hom.natCard_le_finrank_of_field {K : Type u} [Field K] {X : Scheme.{u}}
@@ -395,6 +435,30 @@ theorem Scheme.Hom.ncard_preimage_singleton_le_finrank {X Y : Scheme.{u}} (f : X
       (finrank_pullback_snd f (Y.fromSpecResidueField y) s).trans
         (congrArg f.finrank (Y.fromSpecResidueField_apply y s))
 
+/-- If points over each labelled base point are distinct and their number
+bounds the local rank from above, they enumerate the whole source. -/
+theorem Scheme.Hom.bijective_of_finrank_le_natCard {ι κ : Type*}
+    {X Y : Scheme.{u}} (p : X ⟶ Y)
+    [IsFinite p] [Flat p] (s : ι → Y) (hs : Function.Bijective s)
+    (b : ι × κ → X) (hb : ∀ i, p (b i) = s i.1)
+    (hd : ∀ i, Function.Injective fun k ↦ b (i, k))
+    (hr : ∀ i, p.finrank (s i) ≤ Nat.card κ) : Function.Bijective b := by
+  constructor
+  · rintro ⟨i, k⟩ ⟨j, l⟩ he
+    have hij : i = j := hs.1 ((hb _).symm.trans ((congrArg p he).trans (hb _)))
+    subst j
+    rw [hd i he]
+  · intro x
+    obtain ⟨i, hi⟩ := hs.2 (p x)
+    have h : Set.range (fun k ↦ b (i, k)) ⊆ p ⁻¹' {s i} := by
+      rintro _ ⟨k, rfl⟩
+      exact hb (i, k)
+    have he := Set.eq_of_subset_of_ncard_le h (by
+      rw [Set.ncard_range_of_injective (hd i)]
+      exact (p.ncard_preimage_singleton_le_finrank _).trans (hr i)) (p.finite_preimage_singleton _)
+    obtain ⟨k, hk⟩ : x ∈ Set.range (fun k ↦ b (i, k)) := by rw [he]; exact hi.symm
+    exact ⟨(i, k), hk⟩
+
 /-- **Rank at a point via the fibre over its residue field.** For a finite flat morphism
 `g : X ⟶ S` and `p : S`, `g.finrank p` is the `S.residueField p`-dimension of the global sections
 of the fibre `Spec (S.residueField p) ×_S X`. -/
@@ -414,5 +478,35 @@ theorem Scheme.Hom.finrank_eq_finrank_pullback_fromSpecResidueField
       rw [← pullbackSymmetry_hom_comp_fst g r, Scheme.Hom.finrank_comp_left_of_isIso]
     _ = Module.finrank (S.residueField p) Γ(pullback r g, ⊤) :=
       Scheme.Hom.finrank_eq_finrank_of_field (K := S.residueField p) (pullback.fst r g) hg q
+
+/-- Base change preserves the length of the residue-field fiber of a finite morphism. -/
+theorem _root_.CategoryTheory.IsPullback.finrank_fiberToSpecResidueField
+    {Z : Scheme.{u}} {a : Z ⟶ X} {f : X ⟶ S}
+    {b : Z ⟶ Y} {g : Y ⟶ S} [IsFinite f] (h : IsPullback a b f g) (y : Y) :
+    (b.fiberToSpecResidueField y).finrank (IsLocalRing.closedPoint (Y.residueField y)) =
+      (f.fiberToSpecResidueField (g y)).finrank
+        (IsLocalRing.closedPoint (S.residueField (g y))) := by
+  have h' := isPullback_fiberToSpecResidueField_of_isPullback h y
+  exact (Scheme.Hom.finrank_of_isPullback _ _ (f.fiberToSpecResidueField (g y)) _ h' _).trans
+      (congrArg _ (Subsingleton.elim _ _))
+
+/-- The fiber length of an affine algebra map is the dimension of its algebraic fiber. -/
+theorem Scheme.Hom.finrank_fiberToSpecResidueField_SpecMap_algebraMap
+    (R A : Type u) [CommRing R] [CommRing A]
+    [Algebra R A] [Module.Finite R A] (p : PrimeSpectrum R)
+    (y : Spec ((Spec (.of R)).residueField p)) :
+    ((Spec.map (CommRingCat.ofHom (algebraMap R A))).fiberToSpecResidueField p).finrank y =
+      Module.finrank p.asIdeal.ResidueField (p.asIdeal.Fiber A) := by
+  let e := Spec.fiberToSpecResidueFieldIso R A p
+  let g := Spec.map (CommRingCat.ofHom (algebraMap p.asIdeal.ResidueField (p.asIdeal.Fiber A)))
+  have : IsFinite g := (IsFinite.SpecMap_iff _).mpr
+    (RingHom.finite_algebraMap.mpr (inferInstance : Module.Finite _ _))
+  have : IsIso e.hom.left := inferInstance
+  have : IsIso e.hom.right := inferInstance
+  have h := Scheme.Hom.finrank_of_isPullback e.hom.left _ g e.hom.right
+    (IsPullback.of_horiz_isIso ⟨e.hom.w⟩) y
+  let x : PrimeSpectrum p.asIdeal.ResidueField := e.hom.right y
+  exact h.trans ((Scheme.Hom.finrank_SpecMap_algebraMap _ _ x).trans
+    (congrFun (Module.rankAtStalk_eq_finrank_of_free (M := p.asIdeal.Fiber A)) x))
 
 end AlgebraicGeometry

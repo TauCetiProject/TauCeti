@@ -40,7 +40,7 @@ The group `CurveHomology` in which the classes `ε(x, y)` live is identified wit
 `α ∪ β` whose `β`-part has total coefficient `s` winds `s` times around the `y`-direction, and the
 equivalence sends its class to `-q s`. Under this identification `ε(x_a, x_b) = b - a`. So the
 `p` generators lie in the `p` distinct classes, and no domain joins two distinct generators. Since
-`s_z(x) - s_z(y)` is Poincaré dual to `ε(x, y)`, this puts one generator in each of the `p` spin^c
+`s_z(y) - s_z(x)` is Poincaré dual to `ε(x, y)`, this puts one generator in each of the `p` spin^c
 structures of `L(p, q)`. The diagram has no nonzero periodic domain, so it is weakly admissible.
 These are the combinatorial inputs to the computation `HF̂(L(p, q)) ≅ 𝔽₂^p`: the hat differential
 only counts domains joining two generators, and weak admissibility excludes index-one domains from
@@ -407,9 +407,19 @@ theorem eq_zero_of_isDomainBetween_of_maslovIndex_eq_zero_lensSpace (χ : ZMod p
         (lensSpace p q r).maslovIndex χ x y E = 0 → E = 0 :=
   fun _ _ _ hE hz _ _ => eq_zero_of_isDomainBetween_lensSpace hE hz
 
+/-- In the genus-one diagram of `L(p, q)`, for any region Euler characteristics `χ`, every
+nonnegative domain of nonpositive Maslov index between two generators avoiding the basepoint is
+zero. This is `TauCeti.HeegaardRegionSystem.eq_zero_of_isDomainBetween_lensSpace` in the form taken
+by the twisted hat complex after adding several basepoints. -/
+theorem eq_zero_of_isDomainBetween_of_maslovIndex_nonpos_lensSpace (χ : ZMod p → ℤ) :
+    ∀ x y E, (lensSpace p q r).IsDomainBetween x y E →
+      (∀ z, E ((lensSpace p q r).basepoint z) = 0) → 0 ≤ E →
+        (lensSpace p q r).maslovIndex χ x y E ≤ 0 → E = 0 :=
+  fun _ _ _ hE hz _ _ => eq_zero_of_isDomainBetween_lensSpace hE hz
+
 /-- The lens space diagram is weakly admissible. -/
 theorem weaklyAdmissible_lensSpace : (lensSpace p q r).WeaklyAdmissible :=
-  weaklyAdmissible_iff.mpr fun P hP _ => by simpa using hP
+  weaklyAdmissible_of_periodicDomains_eq_bot periodicDomains_lensSpace
 
 /-- Each region `R_j` has four corners, at the points `x_j`, `x_{j+1}`, `x_{j+q}` and
 `x_{j+q+1}`. -/

@@ -33,6 +33,12 @@ order of integration over the triangle between `t₀` and `t`
   continuous on `[a, b]`.
 * `TauCeti.propagator_apply_add_integral_eq`: it solves the inhomogeneous equation.
 * `TauCeti.eq_propagator_apply_add_integral`: every continuous solution is given by it.
+* `TauCeti.eq_add_integral_add_iff`: the same for the equation
+  `x t = y₀ + ∫ u in t₀..t, (P u (x u) + F u) + n t` with a continuous path `n`, which need not have
+  bounded variation. This is the pathwise form of a linear equation with additive noise.
+* `TauCeti.eq_exp_smul_apply_add_integral_of_hasDerivWithinAt`: for a constant coefficient `B`,
+  every solution of `z' = B z + f σ` is `z τ = exp ((τ - s) B) z s + ∫ σ in s..τ,
+  exp ((τ - σ) B) (f σ)`.
 * `TauCeti.propagator_sub_propagator_eq_integral`: Duhamel's formula
   `N_{P'}(t, t₀) - N_P(t, t₀) = ∫ s in t₀..t, N_P(t, s) (P' s - P s) N_{P'}(s, t₀)` comparing the
   propagators of two coefficients.
@@ -103,19 +109,19 @@ end VariationOfConstants
 open VariationOfConstants
 
 /-- On `[a, b]`, the Duhamel term `∫ s in t₀..t, N_P(t, s) (F s)` is
-`N_P(t, a) (∫ s in t₀..t, N_P(a, s) (F s))`. -/
+`N_P(t, c) (∫ s in t₀..t, N_P(c, s) (F s))` for every `c ∈ [a, b]`. -/
 private theorem integral_propagator_apply_eq_propagator_apply (hP : IntegrableOn P (Icc a b))
-    (hF : IntegrableOn F (Icc a b)) (h₀ : t₀ ∈ Icc a b) (ht : t ∈ Icc a b) :
+    (hF : IntegrableOn F (Icc a b)) {c : ℝ} (hc : c ∈ Icc a b) (h₀ : t₀ ∈ Icc a b)
+    (ht : t ∈ Icc a b) :
     ∫ s in t₀..t, propagator P t s (F s) =
-      propagator P t a (∫ s in t₀..t, propagator P a s (F s)) := by
-  have ha : a ∈ Icc a b := ⟨le_rfl, h₀.1.trans h₀.2⟩
-  have hI : IntervalIntegrable (fun s ↦ propagator P a s (F s)) volume t₀ t :=
-    ((hF.continuousOn_clm_apply (continuousOn_propagator_right hP ha) isCompact_Icc).mono_set
+      propagator P t c (∫ s in t₀..t, propagator P c s (F s)) := by
+  have hI : IntervalIntegrable (fun s ↦ propagator P c s (F s)) volume t₀ t :=
+    ((hF.continuousOn_clm_apply (continuousOn_propagator_right hP hc) isCompact_Icc).mono_set
       (uIcc_subset_Icc h₀ ht)).intervalIntegrable
   rw [← ContinuousLinearMap.intervalIntegral_comp_comm _ hI]
   refine integral_congr fun s hs ↦ ?_
   rw [← ContinuousLinearMap.comp_apply,
-    propagator_comp_propagator hP ha (uIcc_subset_Icc h₀ ht hs) ht]
+    propagator_comp_propagator hP hc (uIcc_subset_Icc h₀ ht hs) ht]
 
 /-- The Duhamel term `t ↦ ∫ s in t₀..t, N_P(t, s) (F s)` is continuous on `[a, b]`. -/
 private theorem continuousOn_integral_propagator_apply (hP : IntegrableOn P (Icc a b))
@@ -130,7 +136,7 @@ private theorem continuousOn_integral_propagator_apply (hP : IntegrableOn P (Icc
       (by rwa [uIcc_of_le hab])
     rwa [uIcc_of_le hab] at this
   exact ((continuousOn_propagator_left hP ha).clm_apply hG).congr fun t ht ↦
-    integral_propagator_apply_eq_propagator_apply hP hF h₀ ht
+    integral_propagator_apply_eq_propagator_apply hP hF ha h₀ ht
 
 /-- **The Duhamel term solves the inhomogeneous equation with zero initial value.** For `t₀, t` in
 `[a, b]`, `w t = ∫ s in t₀..t, N_P(t, s) (F s)` satisfies
@@ -209,6 +215,77 @@ theorem eq_propagator_apply_add_integral (hP : IntegrableOn P (Icc a b))
     (fun r hr ↦ (h r hr).trans (hpicard x r).symm)
     (fun r hr ↦ (propagator_apply_add_integral_eq hP hF h₀ hr (x t₀)).trans
       (hpicard _ r).symm) ht
+
+/-- **Variation of constants for a constant coefficient.** A solution of `z' = B z + f σ` on
+`[s, τ]`, with `f` integrable, satisfies
+`z τ = exp ((τ - s) B) z s + ∫ σ in s..τ, exp ((τ - σ) B) (f σ)`. -/
+theorem eq_exp_smul_apply_add_integral_of_hasDerivWithinAt {B : E →L[𝕜] E} {f z : ℝ → E}
+    {s τ : ℝ} (hsτ : s ≤ τ) (hf : IntegrableOn f (Icc s τ))
+    (hz : ∀ σ ∈ Icc s τ, HasDerivWithinAt z (B (z σ) + f σ) (Icc s τ) σ) :
+    z τ = NormedSpace.exp ((τ - s) • B) (z s) +
+      ∫ σ in s..τ, NormedSpace.exp ((τ - σ) • B) (f σ) := by
+  have hzc : ContinuousOn z (Icc s τ) := fun σ hσ ↦ (hz σ hσ).continuousWithinAt
+  have hz' : IntegrableOn (fun σ ↦ B (z σ) + f σ) (Icc s τ) :=
+    (B.continuous.comp_continuousOn hzc).integrableOn_Icc.add hf
+  have hint : ∀ u ∈ Icc s τ, z u = z s + ∫ v in s..u, ((fun _ ↦ B) v (z v) + f v) := by
+    intro u hu
+    have hsub : Icc s u ⊆ Icc s τ := Icc_subset_Icc_right hu.2
+    rw [integral_eq_sub_of_hasDeriv_right_of_le hu.1 (hzc.mono hsub)
+        (fun v hv ↦ ((hz v (Ioo_subset_Icc_self ⟨hv.1, hv.2.trans_le hu.2⟩)).hasDerivAt
+          (Icc_mem_nhds hv.1 (hv.2.trans_le hu.2))).hasDerivWithinAt)
+        ((intervalIntegrable_iff_integrableOn_Icc_of_le hu.1).2 (hz'.mono_set hsub))]
+    abel
+  simpa only [propagator_const, ← RCLike.real_smul_eq_coe_smul] using
+    eq_propagator_apply_add_integral (P := fun _ ↦ B) continuousOn_const.integrableOn_Icc hf
+      ⟨le_rfl, hsτ⟩ ⟨hsτ, le_rfl⟩ hzc hint
+
+/-- **Variation of constants with an additive perturbation.** For `P` and `F` integrable and `n` and
+`x` continuous on `[a, b]` and `t₀ ∈ [a, b]`, the equation
+`x t = y₀ + ∫ u in t₀..t, (P u (x u) + F u) + n t` holds on `[a, b]` if and only if `x` is the
+solution given by the propagator, in which `n` enters through
+`N_P(t₀, t) (n t) + ∫ u in t₀..t, N_P(t₀, u) (P u (n u))`. For a continuously differentiable `n`
+this is `n t₀ + ∫ u in t₀..t, N_P(t₀, u) (n' u)`, but `n` need not have bounded variation. -/
+theorem eq_add_integral_add_iff (hP : IntegrableOn P (Icc a b)) (hF : IntegrableOn F (Icc a b))
+    (h₀ : t₀ ∈ Icc a b) {n x : ℝ → E} (hn : ContinuousOn n (Icc a b))
+    (hx : ContinuousOn x (Icc a b)) (y₀ : E) :
+    (∀ t ∈ Icc a b, x t = y₀ + (∫ u in t₀..t, (P u (x u) + F u)) + n t) ↔
+      ∀ t ∈ Icc a b, x t = propagator P t t₀ (y₀ + (∫ u in t₀..t, propagator P t₀ u (F u)) +
+        (propagator P t₀ t (n t) + ∫ u in t₀..t, propagator P t₀ u (P u (n u)))) := by
+  have hPn : IntegrableOn (fun u ↦ P u (n u)) (Icc a b) :=
+    hP.clm_apply_continuousOn hn isCompact_Icc
+  have hG : IntegrableOn (fun u ↦ P u (n u) + F u) (Icc a b) := hPn.add hF
+  have hsub {t : ℝ} (ht : t ∈ Icc a b) : uIcc t₀ t ⊆ Icc a b := uIcc_subset_Icc h₀ ht
+  have hNi {G : ℝ → E} (hG : IntegrableOn G (Icc a b)) {t : ℝ} (ht : t ∈ Icc a b) :
+      IntervalIntegrable (fun u ↦ propagator P t₀ u (G u)) volume t₀ t :=
+    ((hG.continuousOn_clm_apply (continuousOn_propagator_right hP h₀)
+      isCompact_Icc).mono_set (hsub ht)).intervalIntegrable
+  -- The right-hand side is `n` plus the solution with inhomogeneity `P n + F`.
+  have key {t : ℝ} (ht : t ∈ Icc a b) : propagator P t t₀ (y₀ +
+      (∫ u in t₀..t, propagator P t₀ u (F u)) + (propagator P t₀ t (n t) +
+        ∫ u in t₀..t, propagator P t₀ u (P u (n u)))) = propagator P t t₀ y₀ +
+          (∫ u in t₀..t, propagator P t u (P u (n u) + F u)) + n t := by
+    have hinv : propagator P t t₀ (propagator P t₀ t (n t)) = n t := by
+      rw [← ContinuousLinearMap.comp_apply, propagator_comp_propagator_swap hP ht h₀,
+        one_apply_eq_self]
+    rw [integral_propagator_apply_eq_propagator_apply hP hG h₀ h₀ ht]
+    simp only [map_add]
+    rw [integral_add (hNi hPn ht) (hNi hF ht), map_add, hinv]
+    abel
+  have hx' : ContinuousOn (fun u ↦ x u - n u) (Icc a b) := hx.sub hn
+  constructor <;> intro h t ht
+  · have hx₀ : x t₀ - n t₀ = y₀ := by simp [h t₀ h₀]
+    have hz : ∀ r ∈ Icc a b, x r - n r = (x t₀ - n t₀) +
+        ∫ u in t₀..r, (P u (x u - n u) + (P u (n u) + F u)) := fun r hr ↦ by
+      rw [hx₀, h r hr]
+      simp [← add_assoc]
+    rw [key ht, ← sub_eq_iff_eq_add, eq_propagator_apply_add_integral hP hG h₀ ht hx' hz, hx₀]
+  · have hz : ∀ r ∈ Icc a b, x r - n r = propagator P r t₀ y₀ +
+        ∫ u in t₀..r, propagator P r u (P u (n u) + F u) := fun r hr ↦ by
+      rw [h r hr, key hr, add_sub_cancel_right]
+    rw [← sub_eq_iff_eq_add, hz t ht, propagator_apply_add_integral_eq hP hG h₀ ht y₀]
+    refine congrArg (y₀ + ·) (integral_congr fun u hu ↦ ?_)
+    simp only [← hz u (hsub ht hu), map_sub]
+    abel
 
 /-- For `P` and `P'` integrable on `[a, b]` and `s, t ∈ [a, b]`, the integrand
 `r ↦ N_P(t, r) (P' r - P r) N_{P'}(r, s)` of Duhamel's formula

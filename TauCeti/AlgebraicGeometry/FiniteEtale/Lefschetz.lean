@@ -43,8 +43,8 @@ so they are isomorphic.
 
 The main case is the quotient `A' = A ⧸ I` by an ideal for which `(A, I)` is a henselian pair,
 where every finite étale scheme over `Spec (A ⧸ I)` lifts
-(`TauCeti.FiniteEtaleScheme.essSurj_pullback_quotient`). For `I = (f)` this is the reduction, in
-the proof of the local Lefschetz extension theorem (Stacks, Lemma 58.20.7 (0BLM)), of the
+(`TauCeti.FiniteEtaleScheme.isEquivalence_pullback_quotient`). For `I = (f)` this is the reduction,
+in the proof of the local Lefschetz extension theorem (Stacks, Lemma 58.20.7 (0BLM)), of the
 extension of a cover `V` whose restriction to the hypersurface section extends, to the full
 faithfulness of restriction to the punctured spectrum of `A ⧸ (f)` (Stacks, Lemma 58.19.7 (0BLJ),
 for depth at least three). The same argument shows that purity (`TauCeti.IsLocalRing.PurityHolds`)
@@ -72,14 +72,14 @@ least two. Choosing `a, b` with `f, a, b` weakly regular, `C_a` and `C_b` are fo
 of `A` restricting to the given isomorphism, hence an isomorphism, as restriction reflects
 isomorphisms in depth at least two. Purity therefore passes from `A ⧸ (f)` to `A`.
 
-Completeness along `f` can then be dropped. For `A` Noetherian of depth at least three, a finite
-étale cover of the punctured spectrum extends exactly when its base change to the punctured
-spectrum of the `𝔪`-adic completion `Â` extends
-(`TauCeti.IsLocalRing.extends_iff_completion_extends_of_two_le_depth`). The completion is flat
-over `A`, so it again has depth at least three and `f` stays regular on it, and it is complete
-along `f`. Pulling the extension over `Spec (A ⧸ (f))` back to `Spec (Â ⧸ (f))`, through the
-square of local rings `A → A ⧸ (f) → Â ⧸ (f)` and `A → Â → Â ⧸ (f)`
-(`TauCeti.IsLocalRing.pullbackPuncturedComp`), the complete case applies to `Â`.
+Completeness along `f` can then be dropped. For `A` Noetherian, a finite étale cover of the
+punctured spectrum extends exactly when its base change to the punctured spectrum of the
+`𝔪`-adic completion `Â` extends (`TauCeti.IsLocalRing.extends_iff_completion_extends`). The
+completion is flat over `A`, so it again has depth at least three and `f` stays regular on it,
+and it is complete along `f`. Pulling the extension over `Spec (A ⧸ (f))` back to
+`Spec (Â ⧸ (f))`, through the square of local rings `A → A ⧸ (f) → Â ⧸ (f)` and
+`A → Â → Â ⧸ (f)` (`TauCeti.IsLocalRing.pullbackPuncturedComp`), the complete case applies to
+`Â`.
 
 ## Main results
 
@@ -134,7 +134,8 @@ section Quotient
 variable {A : Type u} [CommRing A] [IsLocalRing A] (I : Ideal A) [IsLocalRing (A ⧸ I)]
   [HenselianRing A I]
 
-/-- `TauCeti.FiniteEtaleScheme.essSurj_pullback_quotient`, stated for `algebraMap A (A ⧸ I)`,
+/-- The essential surjectivity contained in
+`TauCeti.FiniteEtaleScheme.isEquivalence_pullback_quotient`, stated for `algebraMap A (A ⧸ I)`,
 which is `Ideal.Quotient.mk I`. -/
 local instance : (FiniteEtaleScheme.pullback
     (Spec.map (CommRingCat.ofHom (algebraMap A (A ⧸ I))))).EssSurj := by
@@ -343,7 +344,8 @@ end Lifting
 variable {f : A} [IsLocalRing (A ⧸ Ideal.span {f})]
 
 /-- The pullback of finite étale schemes along `Spec (A ⧸ (f)) ⟶ Spec A` is essentially surjective
-when `A` is `f`-adically complete, by `TauCeti.FiniteEtaleScheme.essSurj_pullback_quotient`. -/
+when `A` is `f`-adically complete, by
+`TauCeti.FiniteEtaleScheme.isEquivalence_pullback_quotient`. -/
 local instance [IsAdicComplete (Ideal.span {f}) A] : (FiniteEtaleScheme.pullback
     (Spec.map (CommRingCat.ofHom (algebraMap A (A ⧸ Ideal.span {f}))))).EssSurj := by
   have := IsAdicComplete.henselianRing A (Ideal.span {f})
@@ -440,7 +442,7 @@ theorem extends_of_extends_quotient_span_singleton (hf : IsSMulRegular A f)
   have hdepth' : 3 ≤ depth (ModuleCat.of Â Â) := by
     rw [depth_eq_add_of_flat (R := A)]
     exact hdepth.trans le_self_add
-  rw [extends_iff_completion_extends_of_two_le_depth (le_trans (by norm_num) hdepth) V]
+  rw [extends_iff_completion_extends V]
   refine extends_of_extends_quotient_of_isAdicComplete hf.of_flat hdepth' _ ?_
   -- Pull the extension over `Spec (A ⧸ (f))` back to `Spec (Â ⧸ (f))`, through the square of
   -- local rings `A → A ⧸ (f) → Â ⧸ (f)` and `A → Â → Â ⧸ (f)`.

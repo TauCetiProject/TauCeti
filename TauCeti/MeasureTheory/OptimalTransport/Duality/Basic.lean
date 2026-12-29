@@ -8,6 +8,7 @@ module
 public import TauCeti.Data.EReal.Operations
 public import TauCeti.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.MeasureTheory.OptimalTransport.Cost.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.Clipping
 
 /-!
 # Kantorovich dual feasibility and weak duality
@@ -213,6 +214,26 @@ theorem kantorovichDualValue_eq_integral (hπ : IsCoupling π μ ν) (hφ : Inte
     integral_add (hπ.integrable_comp_fst hφ) (hπ.integrable_comp_snd hψ),
     hπ.integral_comp_fst hφ.aestronglyMeasurable,
     hπ.integral_comp_snd hψ.aestronglyMeasurable]
+
+/-- Clamping both potentials to `[-M, M]` makes their split sum integrable against any
+coupling of finite marginals. -/
+theorem IsCoupling.integrable_add_split_max_neg_min [IsFiniteMeasure μ]
+    (hπ : IsCoupling π μ ν) (hφ : AEMeasurable φ μ) (hψ : AEMeasurable ψ ν) (M : ℝ) :
+    Integrable (fun z ↦ max (-M) (min (φ z.1) M) + max (-M) (min (ψ z.2) M)) π := by
+  have : IsFiniteMeasure ν := ⟨hπ.measure_univ_eq ▸ measure_lt_top μ Set.univ⟩
+  simpa only [min_comm M] using hπ.integrable_add_split
+    (hφ.aestronglyMeasurable.integrable_max_min M) (hψ.aestronglyMeasurable.integrable_max_min M)
+
+/-- Against any coupling of finite marginals, the dual value of the potentials clamped to
+`[-M, M]` is the integral of their split sum. -/
+theorem IsCoupling.kantorovichDualValue_max_neg_min_eq_integral [IsFiniteMeasure μ]
+    (hπ : IsCoupling π μ ν) (hφ : AEMeasurable φ μ) (hψ : AEMeasurable ψ ν) (M : ℝ) :
+    kantorovichDualValue μ ν (fun x ↦ max (-M) (min (φ x) M))
+        (fun y ↦ max (-M) (min (ψ y) M)) =
+      ∫ z, max (-M) (min (φ z.1) M) + max (-M) (min (ψ z.2) M) ∂π := by
+  have : IsFiniteMeasure ν := ⟨hπ.measure_univ_eq ▸ measure_lt_top μ Set.univ⟩
+  simpa only [min_comm M] using kantorovichDualValue_eq_integral hπ
+    (hφ.aestronglyMeasurable.integrable_max_min M) (hψ.aestronglyMeasurable.integrable_max_min M)
 
 section WeakDuality
 

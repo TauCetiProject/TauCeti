@@ -83,7 +83,7 @@ values in the discrete module `InternalHom G C A`: the image of
 `TauCeti.PointwiseHom.topRepIsoInternalHom`. -/
 noncomputable def discreteSplittingCochain (s : S.AddSection) :
     (TopRep.homogeneousCochains (ofDiscreteModule ℤ G (InternalHom G C A))).X 1 :=
-  (cochainsMap (ContinuousMonoidHom.id G) (PointwiseHom.topRepIsoInternalHom G C A).hom).f 1
+  (cochainsResMap (ContinuousMonoidHom.id G) (PointwiseHom.topRepIsoInternalHom G C A).hom).f 1
     (S.splittingCochain s)
 
 /-- The discrete splitting cochain takes the value `g₁ • s -ᵥ g₀ • s`, read in `InternalHom G C A`,
@@ -112,30 +112,37 @@ the discrete splitting cochain of any additive section
 (`TauCeti.ContCohomology.DiscreteShortExact.discreteSplittingClass_eq`). -/
 noncomputable def discreteSplittingClass [Nonempty S.AddSection] :
     continuousCohomology 1 (ofDiscreteModule ℤ G (InternalHom G C A)) :=
-  coeffMap (PointwiseHom.topRepIsoInternalHom G C A).hom 1 S.splittingClass
+  (continuousCohomologyFunctor _ _ 1).map (PointwiseHom.topRepIsoInternalHom G C A).hom
+    S.splittingClass
 
 /-- The discrete splitting class is the image of the pointwise splitting class under the
 coefficient map of `TauCeti.PointwiseHom.topRepIsoInternalHom`. -/
 theorem discreteSplittingClass_def [Nonempty S.AddSection] :
     S.discreteSplittingClass =
-      coeffMap (PointwiseHom.topRepIsoInternalHom G C A).hom 1 S.splittingClass := by
+      (continuousCohomologyFunctor _ _ 1).map (PointwiseHom.topRepIsoInternalHom G C A).hom
+        S.splittingClass := by
   rw [discreteSplittingClass]
 
+-- The left-hand side is stated through `dsimp% only`: Mathlib's `continuousCohomologyFunctor` is
+-- an `abbrev`, which `simp` unfolds to a `homologyMap` before it looks a term up.
 /-- The inverse of `TauCeti.PointwiseHom.topRepIsoInternalHom` carries the discrete splitting class
 back to the pointwise splitting class. -/
 @[simp]
 theorem coeffMap_inv_discreteSplittingClass [Nonempty S.AddSection] :
-    coeffMap (PointwiseHom.topRepIsoInternalHom G C A).inv 1 S.discreteSplittingClass =
+    (dsimp% only [Functor.comp_map, HomologicalComplex.homologyFunctor_map]
+      ((continuousCohomologyFunctor.{0, u, u} _ _ 1).map
+        (PointwiseHom.topRepIsoInternalHom G C A).inv)) S.discreteSplittingClass =
       S.splittingClass := by
-  rw [discreteSplittingClass_def, ← ConcreteCategory.comp_apply, ← coeffMap_comp, Iso.hom_inv_id,
-    coeffMap_id, ConcreteCategory.id_apply]
+  rw [discreteSplittingClass_def]
+  exact ((continuousCohomologyFunctor _ _ 1).mapIso
+    (PointwiseHom.topRepIsoInternalHom G C A)).hom_inv_id_apply S.splittingClass
 
 /-- The discrete splitting class is the class of the discrete splitting cochain of any additive
 section. -/
 theorem discreteSplittingClass_eq [Nonempty S.AddSection] (s : S.AddSection) :
     S.discreteSplittingClass = (ofDiscreteModule ℤ G (InternalHom G C A)).cochainClass 1
       (S.discreteSplittingCochain s) (S.d_discreteSplittingCochain s) := by
-  rw [discreteSplittingClass_def, S.splittingClass_eq s, coeffMap_def]
+  rw [discreteSplittingClass_def, S.splittingClass_eq s, continuousCohomologyFunctor_map]
   exact map_cochainClass (ContinuousMonoidHom.id G) _ _ _
 
 /-- **The discrete splitting class vanishes exactly when the sequence has an equivariant additive
@@ -172,7 +179,9 @@ theorem delta_eq_cup_discreteSplittingClass [Nonempty S.AddSection] (m : ℕ)
       rw [TopRep.id_apply, TopRep.id_apply]
       exact (PointwiseHom.ofDiscreteModulePairing_bil_topRepIsoInternalHom_hom
         φ c).symm) 1 m S.splittingClass x
-  rwa [coeffMap_id, coeffMap_id, ConcreteCategory.id_apply, ConcreteCategory.id_apply] at h
+  rwa
+    [CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id, ConcreteCategory.id_apply,
+      ConcreteCategory.id_apply] at h
 
 end ContCohomology.DiscreteShortExact
 

@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.Quadratic.EmbeddingBound
 public import TauCeti.NumberTheory.NumberField.Quadratic.Model
 public import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
 
+import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 import Mathlib.Tactic.NormNum.RealSqrt
 
 /-!
@@ -21,6 +22,8 @@ Checks for the degree `log #(E / 𝓞 K • s) - Σ_σ log ‖s‖_σ` of
 * Degrees of hermitian lines: the Gaussian ideal `(1 + i)` of `ℚ(i)` with its standard metric
   has degree `-log 2` and normalized degree `-(1/2) log 2`; over `ℚ`, `(ℤ, r |·|)` has degree
   `-log r`.
+* The lattice index term: for `ℤ ⊂ ½ ℤ` with the absolute value metric, the degree of `½ ℤ` is
+  `log 2`.
 * Independence of the section, term by term: in `Ō_ℚ`, the section `2` has finite term `log 2`
   and archimedean term `log 2`. In `ℚ(√2)`, the unit `1 + √2` leaves the finite term and the sum
   of the archimedean terms unchanged, although it changes the norm at the embedding `√2 ↦ √2`.
@@ -119,6 +122,32 @@ example :
   rw [hdeg, QuadraticAlgebra.finrank_eq_two]
   ring
 
+/-! ### The lattice index term -/
+
+/-- The lattices `ℤ ⊂ ½ ℤ` with the absolute value metric, modelled as multiplication by `2` from
+`Ō_ℚ` to `Ō_ℚ(log 2)`, whose norm is `|x| / 2`: the degree of `½ ℤ` computed with the section `1`
+(the element `2` of `Ō_ℚ(log 2)`) is `log 2 = 0 + log #((½ ℤ) / ℤ)`. -/
+theorem sectionDegree_rescale_trivial_log_two_two :
+    ((HermitianMetric.trivial ℚ).rescale (Real.log 2)).sectionDegree 2 = Real.log 2 := by
+  let f : 𝓞 ℚ →ₗ[𝓞 ℚ] 𝓞 ℚ := LinearMap.toSpanSingleton (𝓞 ℚ) (𝓞 ℚ) 2
+  have hcard : ((LinearMap.range f).cardQuot : ℝ) = 2 := by
+    rw [LinearMap.range_toSpanSingleton, cardQuot_span_two, Module.finrank_self, pow_one]
+  have : Finite (𝓞 ℚ ⧸ LinearMap.range f) :=
+    Submodule.finite_quotient_of_cardQuot_ne_zero (by exact_mod_cast hcard.trans_ne two_ne_zero)
+  have : Finite (𝓞 ℚ ⧸ Submodule.span (𝓞 ℚ) {(1 : 𝓞 ℚ)}) := by
+    rw [← Ideal.span, Ideal.span_singleton_one]
+    infer_instance
+  have hnorm (σ : ℚ →+* ℂ) :
+      ((HermitianMetric.trivial ℚ).rescale (Real.log 2)).norm σ (1 ⊗ₜ f 1) =
+        (HermitianMetric.trivial ℚ).norm σ (1 ⊗ₜ 1) := by
+    simp only [f, HermitianMetric.norm_rescale, HermitianMetric.norm_trivial_tmul,
+      LinearMap.toSpanSingleton_apply, smul_eq_mul, RingOfIntegers.coe_eq_algebraMap, map_mul,
+      map_ofNat, norm_mul, Complex.norm_ofNat, Real.exp_neg, Real.exp_log two_pos]
+    ring
+  have h := (HermitianMetric.trivial ℚ).sectionDegree_map_eq_add_log_cardQuot_range f 1 hnorm
+  rwa [HermitianMetric.sectionDegree_trivial_one, hcard, zero_add,
+    LinearMap.toSpanSingleton_apply, one_smul] at h
+
 /-! ### Independence of the section -/
 
 /-- In `Ō_ℚ`, the section `2` has finite term `log #(ℤ / 2) = log 2` and archimedean term
@@ -185,12 +214,11 @@ example :
       zero_add, Finset.sum_const, Finset.card_univ, NumberField.Embeddings.card,
       QuadraticAlgebra.finrank_eq_two, nsmul_eq_mul, Nat.cast_ofNat, Complex.norm_ofNat]
   · simp only [HermitianMetric.placeNorm_trivial (K := K)]
-    have hv (v : InfinitePlace K) : v 2 = 2 := by simpa using v.map_natCast 2
     have := QuadraticAlgebra.isTotallyComplex_iff.mpr (by norm_num : ((-1 : ℤ) : ℚ) < 0)
     have hcard : Fintype.card (InfinitePlace K) = 1 := by
       rw [InfinitePlace.card_eq_nrRealPlaces_add_nrComplexPlaces,
         QuadraticAlgebra.nrComplexPlaces_eq_one (by norm_num),
         IsTotallyComplex.nrRealPlaces_eq_zero]
-    simp only [h2, hv, Finset.sum_const, Finset.card_univ, hcard, one_smul]
+    simp only [h2, InfinitePlace.map_ofNat, Finset.sum_const, Finset.card_univ, hcard, one_smul]
 
 end TauCeti.ArakelovDegreeChecks

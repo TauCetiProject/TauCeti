@@ -59,6 +59,9 @@ if and only if `η = vol`.
 * `TauCeti.abs_integralTopForm_inner_smul_riemannianVolumeForm_le`: on a compact manifold, the
   `L²` pairing of continuous forms satisfies `|∫_M ⟨α, β⟩ vol| ≤ K ∫_M |β| vol` when `|α| ≤ K`
   pointwise.
+* `TauCeti.abs_integralTopForm_le_integralTopForm_smul_riemannianVolumeForm`: on a compact
+  manifold, a top form `η` with comass `‖η‖ ≤ ρ` pointwise, for a continuous function `ρ`,
+  satisfies `|∫_M η| ≤ ∫_M ρ vol`.
 
 ## References
 
@@ -134,6 +137,26 @@ private theorem zeroDim_summand_le (o : Manifold.Orientation I M (Fin 0))
   · rw [hs, Units.val_neg, Units.val_one, Int.cast_neg, Int.cast_one, neg_one_mul, neg_one_mul,
       neg_neg]
     exact (neg_le_abs _).trans hbdd
+
+/-- The dimension-zero case of
+`TauCeti.abs_integralTopForm_le_integralTopForm_smul_riemannianVolumeForm`: there `M` is finite,
+both integrals are sums over its points with the signs `±1` of `o`, and `vol` is that sign at each
+point. -/
+private theorem abs_integralTopForm_le_integralTopForm_smul_riemannianVolumeForm_zeroDim
+    [CompactSpace M] (o : Manifold.Orientation I M (Fin 0)) {η : RoughForm I M ℝ 0} {ρ : M → ℝ}
+    (hηρ : ∀ x, ‖η x‖ ≤ ρ x) :
+    |integralTopForm o η| ≤ integralTopForm o (fun x ↦ ρ x • riemannianVolumeForm o x) := by
+  have hcard : Module.finrank ℝ E = 0 := by simpa using o.card_eq.symm
+  have : Subsingleton E := Module.finrank_zero_iff.mp hcard
+  have : DiscreteTopology M := I.discreteTopology M
+  have : Finite M := finite_of_compact_of_discrete
+  let : Fintype M := Fintype.ofFinite M
+  let b := Module.finBasisOfFinrankEq ℝ E hcard
+  rw [integralTopForm_finite_zeroDim o b, integralTopForm_finite_zeroDim o b]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun x _ ↦ ?_)
+  have hη : |η x ![]| ≤ ρ x := ((η x).le_opNorm ![]).trans (by simpa using hηρ x)
+  rcases Int.units_eq_one_or (Orientation.signBasis (o.orientationAt x) b) with h | h <;>
+    simpa [h, riemannianVolumeForm_zeroDim_apply_eq_signBasis o b x] using hη
 
 section ContinuousMetric
 
@@ -365,6 +388,59 @@ theorem abs_integralTopForm_inner_smul_riemannianVolumeForm_le {k : ℕ}
     integralTopForm_smul_riemannianVolumeForm o hg (.of_compactSpace _), ← Real.norm_eq_abs]
   exact norm_integral_le_of_norm_le (hg.integrable_of_hasCompactSupport (.of_compactSpace _))
     (ae_of_all _ hpt)
+
+/-- **The integral of a top form bounded by a function.** On a compact oriented Riemannian
+manifold, if a top form `η` has comass `‖η x‖ ≤ ρ x` at every point, for a continuous function
+`ρ`, then `|∫_M η| ≤ ∫_M ρ vol`. No continuity or integrability hypothesis on `η` is needed. -/
+theorem abs_integralTopForm_le_integralTopForm_smul_riemannianVolumeForm
+    {η : RoughForm I M ℝ m} {ρ : M → ℝ} (hρ : Continuous ρ) (hηρ : ∀ x, ‖η x‖ ≤ ρ x) :
+    |integralTopForm o η| ≤ integralTopForm o (fun x ↦ ρ x • riemannianVolumeForm o x) := by
+  by_cases hm : m = 0
+  · subst hm
+    exact abs_integralTopForm_le_integralTopForm_smul_riemannianVolumeForm_zeroDim o hηρ
+  have : NeZero m := ⟨hm⟩
+  by_cases hiη : IntegrableTopForm η
+  swap
+  · rw [integralTopForm_eq_zero_of_not_integrable o _ hiη, abs_zero]
+    exact integralTopForm_smul_riemannianVolumeForm_nonneg o fun x ↦
+      le_trans (by positivity) (hηρ x)
+  set ν : RoughForm I M ℝ m := fun x ↦ ρ x • riemannianVolumeForm o x
+  -- Pointwise, `±η ≤ ρ vol` on positive bases: `(ρ + ε)⁻¹ η` has comass less than one.
+  have hpt (s : ℝ) (hs : |s| = 1) (x : M) (c : Module.Basis (Fin m) ℝ (TangentSpace I x))
+      (hc : c.orientation = o.orientationAt x) : s * η x c ≤ ν x c := by
+    have hρ₀ : 0 ≤ ρ x := le_trans (by positivity) (hηρ x)
+    have hvol := riemannianVolumeForm_apply_pos o x c hc
+    refine le_of_forall_pos_le_add fun δ hδ ↦ ?_
+    set ε := δ / riemannianVolumeForm o x c
+    have hε : 0 < ε := div_pos hδ hvol
+    have h := apply_le_riemannianVolumeForm o x ((ρ x + ε)⁻¹ • (s • η x)) (fun v hv ↦ by
+      have hv₁ : ∏ i, ‖v i‖ = 1 := Finset.prod_eq_one fun i _ ↦ hv.1 i
+      have hηv := ((η x).le_opNorm v).trans_eq (by rw [hv₁, mul_one])
+      simp only [smul_apply, smul_eq_mul, abs_mul, abs_inv, hs, one_mul]
+      rw [abs_of_pos (by positivity), inv_mul_le_one₀ (by positivity), ← Real.norm_eq_abs]
+      linarith [hηρ x]) c hc
+    simp only [smul_apply, smul_eq_mul] at h
+    rw [inv_mul_le_iff₀ (by positivity)] at h
+    have hν : ν x c = ρ x * riemannianVolumeForm o x c := by simp [ν]
+    rw [hν]
+    calc s * η x c ≤ (ρ x + ε) * riemannianVolumeForm o x c := h
+      _ = ρ x * riemannianVolumeForm o x c + δ := by
+          rw [add_mul, div_mul_cancel₀ _ hvol.ne']
+  have hcν : IsCompact (_root_.tsupport (α := E [⋀^Fin m]→L[ℝ] ℝ) ν) :=
+    (isClosed_tsupport _).isCompact
+  let b := Module.finBasisOfFinrankEq ℝ E (by simpa using o.card_eq.symm)
+  have hiν := (isSmoothForm_smul_riemannianVolumeForm o hρ).integrableTopForm hcν b
+  have h₁ := integralTopForm_nonneg o (φ := ν - η) fun x c hc ↦ by
+    have := hpt 1 (by simp) x c hc
+    simp only [Pi.sub_apply, sub_apply] at this ⊢
+    linarith
+  have h₂ := integralTopForm_nonneg o (φ := ν - (-1 : ℝ) • η) fun x c hc ↦ by
+    have := hpt (-1) (by simp) x c hc
+    simp only [Pi.sub_apply, Pi.smul_apply, sub_apply, smul_apply, smul_eq_mul] at this ⊢
+    linarith
+  rw [integralTopForm_sub_of_integrable o hiν hiη] at h₁
+  rw [integralTopForm_sub_of_integrable o hiν (hiη.smul (-1)), integralTopForm_smul] at h₂
+  exact abs_le.2 ⟨by linarith, by linarith⟩
 
 end Continuous
 

@@ -221,8 +221,9 @@ private theorem transportedNormalExp_eq :
   rw [ContinuousLinearMap.comp_apply, transportedNormalExp]
 
 omit [FiniteDimensional ℝ E] [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
-  [IsManifold I ∞ Q] [IsManifold J ∞ M]
+  [IsManifold I ∞ Q] [IsManifold J ∞ M] [K.Boundaryless]
   [IsContMDiffRiemannianBundle J ∞ V (fun y : M ↦ TangentSpace J y)] in
+omit [T2Space N] in
 /-- The transported normal exponential sends the zero section to `g`. -/
 private theorem transportedNormalExp_zeroSection (q : Q) :
     transportedNormalExp i hn A (zeroSection P (fun q ↦ i.isImmersion.NormalSpace q hn) q) =
@@ -305,7 +306,7 @@ private theorem isLocalDiffeomorphAt_transportedNormalExp_zeroSection [I.Boundar
 /-- The transported normal exponential is a partial diffeomorphism on a neighbourhood of the zero
 section, with image inside a prescribed open neighbourhood of the image of `g`. -/
 private theorem exists_partialDiffeomorph_transportedNormalExp [I.Boundaryless] [Nonempty Q]
-    [SecondCountableTopology M] [SecondCountableTopology N] [J.Boundaryless] [T2Space M]
+    [SecondCountableTopology N] [J.Boundaryless] [T2Space M]
     (hdim : Module.finrank ℝ P = Module.finrank ℝ V - Module.finrank ℝ E)
     (hg : ContMDiff I K ∞ g) (hgi : IsInducing g)
     (hA : ∀ q, ContMDiffAt I 𝓘(ℝ, V →L[ℝ] F) ∞ (inTangentCoordinates J K i g A q) q)
@@ -320,27 +321,16 @@ private theorem exists_partialDiffeomorph_transportedNormalExp [I.Boundaryless] 
   let := i.normalSpaceFiberBundle hn hdim
   let := i.normalSpaceVectorBundle hn hdim
   have : T2Space Q := i.isEmbedding.t2Space
-  have : SecondCountableTopology Q := i.isEmbedding.isInducing.secondCountableTopology
-  have : LocallyCompactSpace H' := K.locallyCompactSpace
-  have : LocallyCompactSpace N := ChartedSpace.locallyCompactSpace H' N
-  have : MetrizableSpace N := Manifold.metrizableSpace K N
-  have : LocallyCompactSpace H := I.locallyCompactSpace
-  have : LocallyCompactSpace Q := ChartedSpace.locallyCompactSpace H Q
-  have : MetrizableSpace (TotalSpace P (fun q ↦ i.isImmersion.NormalSpace q hn)) :=
-    Manifold.metrizableSpace (I.prod 𝓘(ℝ, P)) _
-  have : Nonempty (TotalSpace P (fun q ↦ i.isImmersion.NormalSpace q hn)) :=
-    Nonempty.map (zeroSection P (fun q ↦ i.isImmersion.NormalSpace q hn)) inferInstance
   have hTZ : transportedNormalExp i hn A ∘ zeroSection P (fun q ↦ i.isImmersion.NormalSpace q hn) =
       g :=
     funext (transportedNormalExp_zeroSection i hn A)
-  obtain ⟨Φ, hΦZ, -, hΦO', -, hΦ⟩ := exists_partialDiffeomorph_near_section_of_isLocalDiffeomorphAt
-    (isLocalDiffeomorphAt_transportedNormalExp_zeroSection i hn A hdim hg hA hAinv hAi)
-    (isOpen_transportedNormalExpDomain i hn A hdim hg hA)
-    (range_subset_iff.2 (zeroSection_mem_transportedNormalExpDomain i hn A)) hO'
-    (by rw [hTZ]; exact hgO') (_root_.Bundle.Trivialization.continuous_zeroSection ℝ)
-    (π P (fun q ↦ i.isImmersion.NormalSpace q hn))
-    (FiberBundle.continuous_proj _ _) (fun _ ↦ rfl) (by rw [hTZ]; exact hgi)
-  exact ⟨Φ, fun q ↦ hΦZ (mem_range_self q), hΦO', hΦ⟩
+  obtain ⟨Φ, hΦZ, -, hΦO', -, hΦ⟩ :=
+    exists_partialDiffeomorph_near_zeroSection_of_isLocalDiffeomorphAt
+      (isLocalDiffeomorphAt_transportedNormalExp_zeroSection i hn A hdim hg hA hAinv hAi)
+      (isOpen_transportedNormalExpDomain i hn A hdim hg hA)
+      (zeroSection_mem_transportedNormalExpDomain i hn A) hO'
+      (by rw [hTZ]; exact hgO') (by rw [hTZ]; exact hgi)
+  exact ⟨Φ, hΦZ, hΦO', hΦ⟩
 
 end Riemannian
 
@@ -516,7 +506,7 @@ variable [RiemannianBundle (fun y : N ↦ TangentSpace K y)]
   [ContMDiffConstSMul K ∞ Γ N]
 
 omit [FiniteDimensional ℝ E] [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
-  [IsManifold I ∞ Q] [IsManifold J ∞ M] in
+  [IsManifold I ∞ Q] [IsManifold J ∞ M] [K.Boundaryless] in
 /-- If `Γ` acts by isometries of `M` and `N`, the maps `i` and `g` are equivariant, and `A`
 intertwines the differentials of the action, then the transported normal exponential intertwines
 the action on the normal bundle of `i`, by the maps of the squares `(a • ·) ∘ i = i ∘ (a • ·)`,

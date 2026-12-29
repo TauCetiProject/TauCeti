@@ -10,7 +10,9 @@ public import Mathlib.Analysis.Calculus.DSlope
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+import TauCeti.Analysis.Calculus.Deriv.Integrable
 import TauCeti.Analysis.Normed.Algebra.OneSubExpNegDivSelf.Basic
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.EqOne
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
@@ -31,6 +33,11 @@ function (`TauCeti.continuous_dslope_exp_zero`) and is interval integrable on ev
 `∑' n, u ^ n / (n + 1)!` (`Real.hasSum_dslope_exp_zero`, `Real.dslope_exp_zero_eq_tsum`). Termwise
 integration and quantitative estimates for the resulting exponential-integral series live in
 `TauCeti.Analysis.SpecialFunctions.Exp.ExpIntegralSeries`.
+
+The divided difference `dslope exp 0 w` of the complex exponential vanishes exactly at the nonzero
+periods `2πin`, so it is nonzero on the open disc `‖w‖ < 2π` (`Complex.dslope_exp_zero_ne_zero`).
+Its reciprocal, the generating function `w / (exp w - 1)` of the Bernoulli numbers, is therefore
+holomorphic there.
 -/
 
 public section
@@ -150,8 +157,20 @@ theorem dslope_exp_zero_eq_tsum (u : ℝ) :
 (including across `0`). -/
 theorem intervalIntegrable_exp_sub_one_div (a b : ℝ) :
     IntervalIntegrable (fun u : ℝ ↦ (exp u - 1) / u) volume a b := by
-  refine (TauCeti.continuous_dslope_exp_zero.intervalIntegrable a b).congr_ae ?_
-  filter_upwards [ae_restrict_of_ae (volume.ae_ne (0 : ℝ))] with u hu
-  exact TauCeti.dslope_exp_zero_of_ne hu
+  simpa [div_eq_inv_mul] using
+    continuous_exp.locallyIntegrable.intervalIntegrable_inv_smul_sub (differentiableAt_exp (x := 0))
+      a b
 
 end Real
+
+namespace Complex
+
+/-- The divided difference `dslope exp 0 w` of the complex exponential does not vanish on the
+open disc `‖w‖ < 2π`: its zeros are the nonzero periods `2πin` of `exp`. -/
+theorem dslope_exp_zero_ne_zero {w : ℂ} (hw : ‖w‖ < 2 * Real.pi) : dslope exp 0 w ≠ 0 := by
+  rcases eq_or_ne w 0 with rfl | hw0
+  · simp [dslope_same]
+  rw [dslope_of_ne _ hw0, slope_def_field, exp_zero, sub_zero]
+  exact div_ne_zero (sub_ne_zero.2 fun h ↦ hw0 (eq_zero_of_exp_eq_one_of_norm_lt h hw)) hw0
+
+end Complex

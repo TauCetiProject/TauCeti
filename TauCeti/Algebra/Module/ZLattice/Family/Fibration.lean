@@ -36,6 +36,8 @@ transport along any path is `Submodule.orbitRelQuotientMap` of `torusFamilyParal
 * `TauCeti.torusFamilyParallelTransport_period`, `TauCeti.eq_torusFamilyParallelTransport`,
   `TauCeti.torusFamilyParallelTransport_eq_of_basis`: uniqueness and basis independence of
   `torusFamilyParallelTransport`.
+* `TauCeti.torusFamilyParallelTransport_map_range`: period parallel transport maps one period
+  lattice onto the other.
 * `TauCeti.torusFamilyLiftingFunction_transport_comp_fiberHomeomorph`,
   `TauCeti.torusFamilyLiftingFunction_transport_fiberHomeomorph`: path transport acts on translation
   quotients as `Submodule.orbitRelQuotientMap` of `torusFamilyParallelTransport`.
@@ -129,13 +131,22 @@ theorem torusFamilyParallelTransport_trans (y y' y'' : Y) :
   ContinuousLinearEquiv.toLinearEquiv_injective <| LinearEquiv.toLinearMap_injective <|
     eq_torusFamilyParallelTransport P hinj _ fun l ↦ by simp
 
+/-- Period parallel transport maps the period lattice at `y` onto the period lattice at `y'`. -/
+theorem torusFamilyParallelTransport_map_range (y y' : Y) :
+    (LinearMap.range (P y)).map
+        ((torusFamilyParallelTransport P hinj y y').toLinearMap.restrictScalars ℤ) =
+      LinearMap.range (P y') := by
+  rw [← LinearMap.range_comp]
+  refine congrArg LinearMap.range (LinearMap.ext fun l ↦ ?_)
+  simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap,
+    ContinuousLinearEquiv.coe_toLinearEquiv, torusFamilyParallelTransport_period]
+
 /-- Period parallel transport maps the period lattice at `y` into the period lattice at `y'`. -/
 theorem torusFamilyParallelTransport_le_comap_range (y y' : Y) :
     LinearMap.range (P y) ≤
       (LinearMap.range (P y')).comap
-        ((torusFamilyParallelTransport P hinj y y').toLinearMap.restrictScalars ℤ) := by
-  rintro _ ⟨l, rfl⟩
-  exact ⟨l, (torusFamilyParallelTransport_period P hinj y y' l).symm⟩
+        ((torusFamilyParallelTransport P hinj y y').toLinearMap.restrictScalars ℤ) :=
+  Submodule.map_le_iff_le_comap.mp (torusFamilyParallelTransport_map_range P hinj y y').le
 
 /-- Period parallel transport is jointly continuous in the source parameter, target parameter, and
 vector when the periods vary continuously. -/

@@ -14,8 +14,10 @@ import TauCeti.GroupTheory.Coset.Fiber
 /-!
 # Fibers of the relative Artin–Schreier map
 
-In a finite field extension `E/F` the map `y ↦ y ^ #F - y` has kernel `F` and image the
-trace-zero subspace. A nontrivial additive character of `F` detects the size of each fiber.
+For finite fields `E/F`, the map `y ↦ y ^ #F - y` has kernel `F` and image the
+trace-zero subspace (`TauCeti.FiniteField.exists_pow_card_sub_eq_iff_trace_eq_zero`).
+A nontrivial additive character of `F` detects the size of each fiber, and the number of
+solutions of `y ^ #F - y = g(x)` is `#F` times the number of `x` with `Tr_{E/F}(g(x)) = 0`.
 
 ## References
 
@@ -36,7 +38,7 @@ theorem FiniteField.natCard_pow_card_sub_eq (c : E) [Decidable (Algebra.trace F 
   let g := _root_.FiniteField.frobeniusAlgEquivOfAlgebraic F E
   let f : E →+ E := g.toLinearMap.toAddMonoidHom - AddMonoidHom.id E
   have hf (y : E) : f y = y ^ Fintype.card F - y := by
-    simp only [f, AddMonoidHom.sub_apply, AddMonoidHom.id_apply, LinearMap.toAddMonoidHom_coe,
+    simp only [f, sub_apply, AddMonoidHom.id_apply, LinearMap.toAddMonoidHom_coe,
       AlgEquiv.toLinearMap_apply, g, _root_.FiniteField.coe_frobeniusAlgEquivOfAlgebraic]
   have hmem : c ∈ Set.range f ↔ Algebra.trace F E c = 0 := by
     apply exists_apply_sub_eq_iff_trace_eq_zero (g := g)
@@ -52,6 +54,13 @@ theorem FiniteField.natCard_pow_card_sub_eq (c : E) [Decidable (Algebra.trace F 
   rw [f.natCard_fiber_eq_ite, Nat.card_congr e, Nat.card_eq_fintype_card]
   rw [if_congr hmem rfl rfl]
 
+/-- The relative Artin–Schreier equation over a finite field is solvable exactly at trace zero. -/
+theorem FiniteField.exists_pow_card_sub_eq_iff_trace_eq_zero (c : E) :
+    (∃ y, y ^ Fintype.card F - y = c) ↔ Algebra.trace F E c = 0 := by
+  classical
+  rw [← nonempty_subtype, ← Finite.card_pos_iff, FiniteField.natCard_pow_card_sub_eq]
+  split <;> simp [*, Fintype.card_pos]
+
 /-- Additive characters detect the relative Artin–Schreier fibers. -/
 theorem FiniteField.natCard_pow_card_sub_eq_sum_addChar {R : Type*} [CommRing R] [IsDomain R]
     {ψ : AddChar F R} (hψ : ψ ≠ 1) (c : E) :
@@ -59,5 +68,20 @@ theorem FiniteField.natCard_pow_card_sub_eq_sum_addChar {R : Type*} [CommRing R]
       ∑ t : F, ψ (t * Algebra.trace F E c) := by
   classical
   rw [FiniteField.natCard_pow_card_sub_eq, AddChar.sum_mulShift _ (.of_ne_one hψ)]
+
+omit [Finite E] in
+open Finset in
+/-- The number of pairs `(x, y)` with `y ^ #F - y = g(x)` is `#F` times the number of `x` with
+`Tr_{E/F}(g(x)) = 0`, for any function `g` into a finite extension `E` of `F`. -/
+theorem FiniteField.card_filter_pow_sub_eq_mul_card_filter_trace [Fintype E] [DecidableEq E]
+    [DecidableEq F] {α : Type*} [Fintype α] (g : α → E) :
+    #{z : α × E | z.2 ^ Fintype.card F - z.2 = g z.1} =
+      Fintype.card F * #{x | Algebra.trace F E (g x) = 0} := by
+  rw [card_filter, Fintype.sum_prod_type, card_filter, mul_sum]
+  refine sum_congr rfl fun x _ ↦ ?_
+  have h := natCard_pow_card_sub_eq (F := F) (g x)
+  rw [Nat.card_eq_fintype_card, Fintype.card_subtype] at h
+  rw [← card_filter, h]
+  split_ifs <;> simp
 
 end TauCeti

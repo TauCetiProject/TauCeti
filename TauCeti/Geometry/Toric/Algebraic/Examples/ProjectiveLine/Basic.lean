@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Toric.Algebraic.Examples.AffineRay
 public import TauCeti.Geometry.Toric.Algebraic.Fan.Divisor.ClassGroup
 public import TauCeti.Geometry.Toric.Algebraic.Fan.Divisor.GradedCone
+public import TauCeti.Geometry.Toric.Algebraic.Fan.OppositeRays
 
 /-!
 # The fan of the projective line
@@ -59,121 +60,51 @@ theorem negativeRayCone_def :
     ext j
     simp [Subsingleton.elim j 0]
 
+private theorem isPrimitive_finOne_one : IsPrimitive (1 : Fin 1 → ℤ) := by
+  simpa only [basisFun_finOne_eq_one] using (Pi.basisFun ℤ (Fin 1)).isPrimitive 0
+
+private theorem rayCone_finOne_one :
+    rayCone ((Int.castAddHom ℝ).compLeft (Fin 1)) (1 : Fin 1 → ℤ) = affineRayCone := by
+  rw [rayCone_def, intCast_finOne_one, affineRayCone_def]
+
+private theorem rayCone_finOne_neg_one :
+    rayCone ((Int.castAddHom ℝ).compLeft (Fin 1)) (-(1 : Fin 1 → ℤ)) = negativeRayCone := by
+  rw [rayCone_def, map_neg, intCast_finOne_one, negativeRayCone_def]
+
 /-- The negative standard ray is regular. -/
 theorem isRegularCone_negativeRayCone :
-    IsRegularCone ((Int.castAddHom ℝ).compLeft (Fin 1)) negativeRayCone := by
-  have hv : IsPrimitive (-(1 : Fin 1 → ℤ)) := by
-    simpa only [basisFun_finOne_eq_one] using
-      (Pi.basisFun ℤ (Fin 1)).isPrimitive 0 |>.neg
-  have hi : ((Int.castAddHom ℝ).compLeft (Fin 1)) (-(1 : Fin 1 → ℤ)) =
-      -(1 : Fin 1 → ℝ) := by
-    simp only [map_neg, intCast_finOne_one]
-  simpa only [negativeRayCone, hi] using
-    isRegularCone_hull_singleton (isIntegralLattice_intCast 1) hv
+    IsRegularCone ((Int.castAddHom ℝ).compLeft (Fin 1)) negativeRayCone :=
+  rayCone_finOne_neg_one ▸ isRegularCone_rayCone (isIntegralLattice_intCast 1)
+    isPrimitive_finOne_one.neg
 
 /-- The positive and negative standard rays meet only at the origin. -/
 theorem affineRayCone_inf_negativeRayCone :
     affineRayCone ⊓ negativeRayCone = ⊥ := by
-  apply le_antisymm _ bot_le
-  intro x hx
-  have hx0 : x 0 = 0 := le_antisymm (mem_negativeRayCone_iff x |>.mp hx.2)
-    (mem_affineRayCone_iff x |>.mp hx.1)
-  have h : x = 0 := by
-    ext j
-    simpa [Subsingleton.elim j 0] using hx0
-  exact h ▸ Submodule.zero_mem _
+  rw [← rayCone_finOne_one, ← rayCone_finOne_neg_one,
+    rayCone_inf_rayCone_neg]
 
-private theorem inf_eq_bot_of_le_affineRayCone_of_le_negativeRayCone
-    {σ τ : PointedCone ℝ (Fin 1 → ℝ)} (hσ : σ ≤ affineRayCone)
-    (hτ : τ ≤ negativeRayCone) : σ ⊓ τ = ⊥ := by
-  apply le_antisymm _ bot_le
-  calc
-    σ ⊓ τ ≤ affineRayCone ⊓ negativeRayCone := inf_le_inf hσ hτ
-    _ = ⊥ := affineRayCone_inf_negativeRayCone
-
-/-- The complete fan with the positive and negative standard rays. A cone belongs to this fan
-exactly when it is a face of one of the two rays. -/
-def projectiveLineFan : Fan ((Int.castAddHom ℝ).compLeft (Fin 1)) where
-  lattice := isIntegralLattice_intCast 1
-  cones := {σ | σ.IsFaceOf affineRayCone ∨ σ.IsFaceOf negativeRayCone}
-  finite_cones := by
-    have heq : {σ : PointedCone ℝ (Fin 1 → ℝ) |
-        σ.IsFaceOf affineRayCone ∨ σ.IsFaceOf negativeRayCone} =
-        (Fan.ofCone (isIntegralLattice_intCast 1)
-          isRegularCone_affineRayCone.toIsToricCone).cones ∪
-        (Fan.ofCone (isIntegralLattice_intCast 1)
-          isRegularCone_negativeRayCone.toIsToricCone).cones := by
-      ext σ
-      simp only [Set.mem_ofPred_eq, Set.mem_union, Fan.mem_ofCone_cones]
-    rw [heq]
-    exact ((Fan.ofCone (isIntegralLattice_intCast 1)
-      isRegularCone_affineRayCone.toIsToricCone).finite_cones.union
-      (Fan.ofCone (isIntegralLattice_intCast 1)
-        isRegularCone_negativeRayCone.toIsToricCone).finite_cones)
-  isToricCone := by
-    intro σ hσ
-    rcases hσ with hσ | hσ
-    · exact isRegularCone_affineRayCone.toIsToricCone.of_isFaceOf hσ
-    · exact isRegularCone_negativeRayCone.toIsToricCone.of_isFaceOf hσ
-  mem_of_isFaceOf := by
-    intro σ τ hσ hτσ
-    exact hσ.elim (fun h ↦ Or.inl (hτσ.trans h)) (fun h ↦ Or.inr (hτσ.trans h))
-  inf_isFaceOf_left := by
-    intro σ τ hσ hτ
-    rcases hσ with hσ | hσ
-    · rcases hτ with hτ | hτ
-      · exact (PointedCone.IsFaceOf.isFaceOf_iff_le (hσ.inf_left hτ) hσ).2 inf_le_left
-      · have hbot : σ ⊓ τ = ⊥ := by
-          exact inf_eq_bot_of_le_affineRayCone_of_le_negativeRayCone hσ.le hτ.le
-        rw [hbot]
-        exact (isRegularCone_affineRayCone.toIsToricCone.of_isFaceOf hσ).salient.bot_isFaceOf
-    · rcases hτ with hτ | hτ
-      · have hbot : σ ⊓ τ = ⊥ := by
-          rw [inf_comm]
-          exact inf_eq_bot_of_le_affineRayCone_of_le_negativeRayCone hτ.le hσ.le
-        rw [hbot]
-        exact (isRegularCone_negativeRayCone.toIsToricCone.of_isFaceOf hσ).salient.bot_isFaceOf
-      · exact (PointedCone.IsFaceOf.isFaceOf_iff_le (hσ.inf_left hτ) hσ).2 inf_le_left
+/-- The complete fan with the positive and negative standard rays and their common zero face. -/
+def projectiveLineFan : Fan ((Int.castAddHom ℝ).compLeft (Fin 1)) :=
+  Fan.oppositeRays (isIntegralLattice_intCast 1) isPrimitive_finOne_one
 
 /-- The only cones of the projective-line fan are the origin and its two rays. -/
 @[simp]
 theorem mem_projectiveLineFan_cones (σ : PointedCone ℝ (Fin 1 → ℝ)) :
     σ ∈ projectiveLineFan.cones ↔
       σ = ⊥ ∨ σ = affineRayCone ∨ σ = negativeRayCone := by
-  simp only [projectiveLineFan, Set.mem_ofPred_eq]
-  constructor
-  · rintro (h | h)
-    · rw [affineRayCone_def] at h
-      rcases h.eq_bot_or_eq_of_hull_singleton 1 with h | h
-      · exact Or.inl h
-      · exact Or.inr (Or.inl (h.trans affineRayCone_def.symm))
-    · rw [negativeRayCone_def] at h
-      rcases h.eq_bot_or_eq_of_hull_singleton (-(1 : Fin 1 → ℝ)) with h | h
-      · exact Or.inl h
-      · exact Or.inr (Or.inr (h.trans negativeRayCone_def.symm))
-  · rintro (h | h | h)
-    · subst σ
-      exact Or.inl isRegularCone_affineRayCone.toIsToricCone.salient.bot_isFaceOf
-    · subst σ
-      exact Or.inl (PointedCone.IsFaceOf.refl _)
-    · subst σ
-      exact Or.inr (PointedCone.IsFaceOf.refl _)
+  rw [projectiveLineFan, Fan.mem_oppositeRays_cones_iff, rayCone_finOne_one, rayCone_finOne_neg_one]
 
 /-- The positive affine-ray chart belongs to the projective-line fan. -/
-theorem affineRayCone_mem_projectiveLineFan : affineRayCone ∈ projectiveLineFan.cones :=
-  Or.inl (PointedCone.IsFaceOf.refl _)
+theorem affineRayCone_mem_projectiveLineFan : affineRayCone ∈ projectiveLineFan.cones := by
+  simp
 
 /-- The negative affine-ray chart belongs to the projective-line fan. -/
-theorem negativeRayCone_mem_projectiveLineFan : negativeRayCone ∈ projectiveLineFan.cones :=
-  Or.inr (PointedCone.IsFaceOf.refl _)
+theorem negativeRayCone_mem_projectiveLineFan : negativeRayCone ∈ projectiveLineFan.cones := by
+  simp
 
 /-- The projective-line fan is regular, so its analytic realization is a complex manifold. -/
-theorem isRegular_projectiveLineFan : projectiveLineFan.IsRegular := by
-  rw [Fan.isRegular_iff]
-  intro σ hσ
-  rcases hσ with hσ | hσ
-  · exact isRegularCone_affineRayCone.of_isFaceOf hσ
-  · exact isRegularCone_negativeRayCone.of_isFaceOf hσ
+theorem isRegular_projectiveLineFan : projectiveLineFan.IsRegular :=
+  Fan.isRegular_oppositeRays (isIntegralLattice_intCast 1) isPrimitive_finOne_one
 
 /-- Every real vector lies in one of the two rays of the projective-line fan. -/
 theorem isComplete_projectiveLineFan : projectiveLineFan.IsComplete := by
@@ -323,9 +254,9 @@ theorem divisorClass_projectiveLineFan_eq_iff {a b : projectiveLineFan.Ray → �
     projectiveLineFan.divisorClass a = projectiveLineFan.divisorClass b ↔
       a projectiveLinePositiveRay + a projectiveLineNegativeRay =
         b projectiveLinePositiveRay + b projectiveLineNegativeRay := by
-  rw [Fan.divisorClass_eq_divisorClass_iff]
+  rw [divisorClass_eq_divisorClass_iff]
   refine ⟨fun ⟨u, hu⟩ ↦ ?_, fun h ↦ ?_⟩
-  · simp only [hu, Pi.add_apply, Fan.characterDivisor_apply,
+  · simp only [hu, Pi.add_apply, characterDivisor_apply,
       primitiveGenerator_projectiveLinePositiveRay, primitiveGenerator_projectiveLineNegativeRay,
       map_neg]
     omega
@@ -333,7 +264,7 @@ theorem divisorClass_projectiveLineFan_eq_iff {a b : projectiveLineFan.Ray → �
       Pi.evalAddMonoidHom (fun _ : Fin 1 ↦ ℤ) 0, funext fun rho ↦ ?_⟩
     rcases projectiveLineFan_ray_eq_or rho with rfl | rfl
     · simp
-    · simp only [Pi.add_apply, Fan.characterDivisor_apply,
+    · simp only [Pi.add_apply, characterDivisor_apply,
         primitiveGenerator_projectiveLineNegativeRay, map_neg, AddMonoidHom.smul_apply,
         Pi.evalAddMonoidHom_apply, Pi.one_apply, smul_eq_mul, mul_one]
       omega
@@ -353,17 +284,17 @@ theorem finrank_classGroup_projectiveLineFan :
 invariant divisor. -/
 noncomputable def projectiveLineFanClassGroupAddEquivInt : projectiveLineFan.ClassGroup ≃+ ℤ :=
   AddEquiv.ofBijective
-    (Fan.ClassGroup.lift
+    (ClassGroup.lift (v := Fan.Ray.primitiveGenerator)
       (LinearMap.proj (R := ℤ) (φ := fun _ ↦ ℤ) projectiveLinePositiveRay +
         LinearMap.proj (R := ℤ) (φ := fun _ ↦ ℤ) projectiveLineNegativeRay) fun u ↦ by
-      simp [Fan.characterDivisor_apply, primitiveGenerator_projectiveLinePositiveRay,
+      simp [primitiveGenerator_projectiveLinePositiveRay,
         primitiveGenerator_projectiveLineNegativeRay]).toAddMonoidHom
     ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ by
-      obtain ⟨a, rfl⟩ := Fan.divisorClass_surjective x
+      obtain ⟨a, rfl⟩ := divisorClass_surjective x
       rw [← map_zero projectiveLineFan.divisorClass, divisorClass_projectiveLineFan_eq_iff]
-      simpa [Fan.ClassGroup.lift_divisorClass] using hx,
+      simpa using hx,
     fun d ↦ ⟨projectiveLineFan.divisorClass (Pi.single projectiveLinePositiveRay d), by
-      simp [Fan.ClassGroup.lift_divisorClass, projectiveLinePositiveRay_ne_negativeRay.symm]⟩⟩
+      simp [projectiveLinePositiveRay_ne_negativeRay.symm]⟩⟩
 
 /-- `projectiveLineFanClassGroupAddEquivInt` sends the class of an invariant divisor to its degree
 `a₊ + a₋`. -/
@@ -371,7 +302,7 @@ noncomputable def projectiveLineFanClassGroupAddEquivInt : projectiveLineFan.Cla
 theorem projectiveLineFanClassGroupAddEquivInt_divisorClass (a : projectiveLineFan.Ray → ℤ) :
     projectiveLineFanClassGroupAddEquivInt (projectiveLineFan.divisorClass a) =
       a projectiveLinePositiveRay + a projectiveLineNegativeRay :=
-  Fan.ClassGroup.lift_divisorClass
+  ClassGroup.lift_divisorClass
     (LinearMap.proj (R := ℤ) (φ := fun _ ↦ ℤ) projectiveLinePositiveRay +
       LinearMap.proj (R := ℤ) (φ := fun _ ↦ ℤ) projectiveLineNegativeRay) _ a
 

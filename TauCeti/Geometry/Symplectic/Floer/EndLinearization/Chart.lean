@@ -65,7 +65,9 @@ factor of a metric that is cylindrical on the end. Since the half-cylinder estim
 `C²` fields, `ψ` is assumed `C³` and `J` and `u` `C²` far out on the end, so that `η'` is `C²`.
 
 Off solutions, the Floer operator of the cylindrical datum along `u ∘ ψ` is `a F(u) - b J F(u)` for
-the Floer operator `F(u)` on the surface (`floerOperator_comp_of_chart`), and the adjoint of the
+the Floer operator `F(u)` on the surface (`floerOperator_comp_of_chart`), the zeroth-order part
+of the linearized operator acquires the correction `-b (dJ(·)) F(u)`
+(`floerLinearizationCoeff_comp_of_chart_eq_sub`), and the adjoint of the
 pulled-back data acquires the correction `-b η' ∘ (dJ(·)) F(u)`
 (`floerLinearizationAdjoint_covectorPullback_of_chart_eq_sub`). This is the form in which the
 transformation laws apply to approximate solutions, such as pre-glued maps.
@@ -287,6 +289,42 @@ theorem floerOperator_comp_of_chart (ω : SymplecticForm V) {He : ℝ → V → 
   refine Eq.trans ?_ (ω.floerOperator_perturbationPullback hψ hψJ hu (hKsd _) (hKtd _))
   -- The Floer operator at `ζ` sees the structures and the perturbation only at `ζ`.
   simp only [floerOperator_def, hJeq, hKs, hKt, Pi.zero_def]
+
+/-- **The zeroth-order part of the linearized operator of an end, read in a holomorphic chart,
+off solutions.** At a point `ζ` where `dψ_ζ` is complex linear and nonzero, `J (ψ ζ) = J_e(ζ.2)`
+and the pulled-back perturbation is `H_e(ζ.2) dt`, the zeroth-order part of the linearized
+operator of the cylindrical datum `(J_e, 0, H_e)` along `u ∘ ψ` at `ζ` is
+`a C - b J C - b (dJ(·)) F(u)`, for the zeroth-order part `C` and the Floer operator `F(u)` at
+`ψ ζ`, `J = J(ψ ζ, u (ψ ζ))`, the target derivative `dJ` of `J(ψ ζ, ·)` and
+`(a, b) = dψ_ζ (1, 0)`. -/
+theorem floerLinearizationCoeff_comp_of_chart_eq_sub (ω : SymplecticForm V) {He : ℝ → V → ℝ}
+    (hHe : ContDiff ℝ 2 (uncurry He)) {Je : ℝ → V → AlmostComplexStructure V}
+    {ψ : ℝ × ℝ → ℝ × ℝ} {ζ : ℝ × ℝ} (hψ : DifferentiableAt ℝ ψ ζ)
+    (hψJ : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (AlmostComplexStructure.product ℝ) (fderiv ℝ ψ ζ : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ))
+    (hψ₀ : fderiv ℝ ψ ζ ≠ 0) {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    (hJeq : J (ψ ζ) = Je ζ.2) {Ks Kt : ℝ × ℝ → V → ℝ}
+    (hKs : perturbationPullback ψ Ks Kt stdComplexLineReal ζ = 0)
+    (hKt : perturbationPullback ψ Ks Kt stdComplexLineImag ζ = He ζ.2) {u : ℝ × ℝ → V}
+    (hu : DifferentiableAt ℝ u (ψ ζ)) :
+    ω.floerLinearizationCoeff (fun z y ↦ (Je z.2 y).toLinearMap.toContinuousLinearMap)
+        (fun _ _ ↦ 0) (fun z ↦ He z.2) (u ∘ ψ) ζ =
+      (fderiv ℝ ψ ζ stdComplexLineReal).1 • ω.floerLinearizationCoeff
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u (ψ ζ) -
+        (fderiv ℝ ψ ζ stdComplexLineReal).2 •
+          ((J (ψ ζ) (u (ψ ζ))).toLinearMap.toContinuousLinearMap.comp
+            (ω.floerLinearizationCoeff (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+              Ks Kt u (ψ ζ))) -
+        (fderiv ℝ ψ ζ stdComplexLineReal).2 •
+          (fderiv ℝ (fun y ↦ (J (ψ ζ) y).toLinearMap.toContinuousLinearMap) (u (ψ ζ))).flip
+            (ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
+              (ψ ζ)) := by
+  obtain ⟨hKsd, hKtd, hXs, hXt⟩ := ω.differentiableAt_of_perturbationPullback
+    (hHe.comp (contDiff_const.prodMk contDiff_id)) hψJ hψ₀ hKs hKt
+  refine Eq.trans ?_ (ω.floerLinearizationCoeff_perturbationPullback_eq_sub hψ hψJ hu
+    (.of_forall hKsd) (.of_forall hKtd) (hXs _) (hXt _))
+  -- The zeroth-order part at `ζ` sees the structures and the perturbation only at `ζ`.
+  exact ω.floerLinearizationCoeff_congr_data _ (by simp only [hJeq]) hKs.symm hKt.symm
 
 /-- **The adjoint of an end, read in a holomorphic chart, off solutions.** Beyond the height `R₁`
 of the chart `ψ`, where the structures are `J_e(t)` and the pulled-back perturbation is

@@ -12,21 +12,28 @@ public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 # Sums of two squares
 
 A prime `p` has at most one representation `p = a² + b²` up to the order and signs of `a` and `b`
-(`Nat.Prime.sq_add_sq_unique`); Mathlib's `Nat.Prime.sq_add_sq` gives one when `p ≢ 3 (mod 4)`.
-The argument goes back to Euler: two representations satisfy
+(`Nat.Prime.sq_add_sq_unique`), and it has one exactly when `p ≢ 3 (mod 4)`
+(`Nat.Prime.eq_sq_add_sq_iff`); the existence is Mathlib's `Nat.Prime.sq_add_sq`.
+The argument for uniqueness goes back to Euler: two representations satisfy
 `(a d - b c) (a d + b c) = p (a² - c²)` and `(a c + b d)² + (a d - b c)² = p²`, so `p` divides one
 of `a d ∓ b c`, which is then `0` or `±p`. Normalising the odd member of an odd prime's
 representation to be `1` modulo `4` fixes it (`Nat.Prime.eq_of_sq_add_sq_of_emod_four_eq_one`).
 
-A rational number is a sum of two rational squares exactly when it is nonnegative and its
-valuation at every prime congruent to `3` modulo `4` is even. This is the rational form of
-Fermat's two-square criterion, and describes the norms from the Gaussian rational field.
+An integer, or a rational number, is a sum of two squares exactly when it is nonnegative and its
+valuation at every prime congruent to `3` modulo `4` is even. These are the integer and rational
+forms of Fermat's two-square criterion; the rational form describes the norms from the Gaussian
+rational field.
 
-The proof uses Mathlib's `Nat.eq_sq_add_sq_iff` after clearing denominators, and
-`Rat.num_den_even_padicVal_of_even_padicVal` in the converse direction.
+Both proofs reduce to Mathlib's `Nat.eq_sq_add_sq_iff`: the integer form through the absolute
+value, the rational form after clearing denominators and, in the converse direction, through
+`Rat.num_den_even_padicVal_of_even_padicVal`.
 
 In particular a natural number is a sum of two natural squares exactly when it is a sum of two
 rational squares (`Nat.eq_sq_add_sq_iff_rat`).
+
+The criterion also shows that a product of two coprime natural numbers is a sum of two squares
+exactly when both factors are (`Nat.Coprime.mul_eq_sq_add_sq_iff`): the indicator function of the
+sums of two squares is multiplicative.
 
 ## References
 
@@ -107,7 +114,52 @@ theorem eq_of_sq_add_sq_of_emod_four_eq_one (hp : p.Prime) (hab : a ^ 2 + b ^ 2 
   · exact h
   · omega
 
+/-- **Fermat's theorem on sums of two squares.** A prime is a sum of two squares if and only if it
+is not congruent to `3` modulo `4`. -/
+theorem eq_sq_add_sq_iff (hp : p.Prime) : (∃ x y : ℕ, p = x ^ 2 + y ^ 2) ↔ p % 4 ≠ 3 := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨x, y, rfl⟩
+    have hx := Int.sq_emod_four x
+    have hy := Int.sq_emod_four y
+    norm_cast at hx hy
+    lia
+  · have : Fact p.Prime := ⟨hp⟩
+    obtain ⟨x, y, hxy⟩ := Nat.Prime.sq_add_sq h
+    exact ⟨x, y, hxy.symm⟩
+
 end Nat.Prime
+
+namespace Int
+
+/-- **Fermat's two-square criterion over the integers.** An integer is a sum of two integer squares
+if and only if it is nonnegative and has even valuation at every prime congruent to `3` modulo
+`4`. -/
+theorem eq_sq_add_sq_iff {n : ℤ} :
+    (∃ x y : ℤ, n = x ^ 2 + y ^ 2) ↔
+      0 ≤ n ∧ ∀ p : ℕ, p.Prime → p % 4 = 3 → Even (padicValInt p n) := by
+  -- Mathlib's criterion for the absolute value, with the quantifier over all primes.
+  have hnat : (∃ x y : ℕ, n.natAbs = x ^ 2 + y ^ 2) ↔
+      ∀ p : ℕ, p.Prime → p % 4 = 3 → Even (padicValInt p n) := by
+    simp only [Nat.eq_sq_add_sq_iff, padicValInt, Nat.padicValNat_def, Nat.mem_primeFactors]
+    refine ⟨fun h p hp hp4 => ?_, fun h p hp hp4 => h p hp.1 hp4⟩
+    by_cases hpn : p ∣ n.natAbs ∧ n.natAbs ≠ 0
+    · exact h p ⟨hp, hpn⟩ hp4
+    · rw [not_and_or, not_not] at hpn
+      rcases hpn with hpn | hpn
+      · rw [multiplicity_eq_zero_of_not_dvd hpn]
+        exact Even.zero
+      · rw [hpn, multiplicity_zero_right]
+        exact Even.zero
+  rw [← hnat]
+  constructor
+  · rintro ⟨x, y, rfl⟩
+    refine ⟨by positivity, x.natAbs, y.natAbs, ?_⟩
+    zify
+    rw [abs_of_nonneg (by positivity), sq_abs, sq_abs]
+  · rintro ⟨hn, x, y, hxy⟩
+    exact ⟨x, y, by rw [← Int.natAbs_of_nonneg hn, hxy]; push_cast; ring⟩
+
+end Int
 
 namespace Rat
 
@@ -201,6 +253,28 @@ theorem eq_sq_add_sq_iff {a : ℚ} :
 end Rat
 
 namespace Nat
+
+/-- A product of two coprime natural numbers is a sum of two squares if and only if both factors
+are. -/
+theorem Coprime.mul_eq_sq_add_sq_iff {m n : ℕ} (h : m.Coprime n) :
+    (∃ x y : ℕ, m * n = x ^ 2 + y ^ 2) ↔
+      (∃ x y : ℕ, m = x ^ 2 + y ^ 2) ∧ ∃ x y : ℕ, n = x ^ 2 + y ^ 2 := by
+  -- A prime dividing `a` does not divide `b`, so it has the same valuation at `a` and at `a * b`.
+  have key {a b : ℕ} (hab : a.Coprime b) (H : ∃ x y : ℕ, a * b = x ^ 2 + y ^ 2) :
+      ∃ x y : ℕ, a = x ^ 2 + y ^ 2 := by
+    simp only [Nat.eq_sq_add_sq_iff, Nat.padicValNat_def] at H ⊢
+    intro q hq hq4
+    have hqp := Nat.prime_of_mem_primeFactors hq
+    have : Fact q.Prime := ⟨hqp⟩
+    have hqb : ¬q ∣ b := fun hdvd ↦
+      hqp.one_lt.ne' (Nat.eq_one_of_dvd_coprimes hab (Nat.dvd_of_mem_primeFactors hq) hdvd)
+    have hb : b ≠ 0 := fun h0 ↦ hqb (h0 ▸ dvd_zero q)
+    have ha : a ≠ 0 := (Nat.mem_primeFactors.1 hq).2.2
+    have := H q (Nat.primeFactors_mono (_root_.dvd_mul_right a b) (mul_ne_zero ha hb) hq) hq4
+    rwa [Nat.multiplicity_mul ha hb, multiplicity_eq_zero_of_not_dvd hqb, add_zero] at this
+  refine ⟨fun H ↦ ⟨key h H, key h.symm (by rwa [mul_comm])⟩, ?_⟩
+  rintro ⟨⟨a, b, rfl⟩, c, d, rfl⟩
+  exact Nat.sq_add_sq_mul rfl rfl
 
 /-- A natural number is a sum of two squares of natural numbers if and only if it is a sum of two
 squares of rational numbers. -/

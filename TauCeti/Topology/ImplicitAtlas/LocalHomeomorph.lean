@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.LocalHomeomorph
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.LocallyRepresented
 public import TauCeti.CategoryTheory.Preadditive.NSMul
+public import TauCeti.Topology.Homeomorph.Action
 public import TauCeti.Topology.ImplicitAtlas.Basic
 
 import TauCeti.Topology.IsLocalHomeomorph.Basic
@@ -35,7 +37,12 @@ for local homology, on which the orientation lines of the charts of an implicit 
   local homology `Hₖ(Z_IJ, Z_IJ ∖ {x})` of the zero set with the local homology
   `Hₖ(X_I, X_I ∖ {ψ_IJ x})` of the thickening at the image point
   (`TauCeti.ImplicitAtlas.Core.localHomologyFootprintMapIso`), through excision into
-  `ψ_IJ⁻¹(X_I^reg)` and `TauCeti.localHomologyIsoOfIsLocalHomeomorph`.
+  `ψ_IJ⁻¹(X_I^reg)` and `TauCeti.localHomologyIsoOfIsLocalHomeomorph`. It is the isomorphism of any
+  open partial homeomorphism at `x` that agrees with `ψ_IJ` near `x`
+  (`TauCeti.ImplicitAtlas.Core.localHomologyFootprintMapIso_eq_localHomologyIso`).
+* **Local constancy.** These identifications preserve and reflect the families of local homology
+  classes which are locally represented by a single class
+  (`TauCeti.ImplicitAtlas.Core.isLocallyRepresentedAt_localHomologyFootprintMapIso_hom_iff`).
 * **Equivariance.** The action of `g ∈ Γ_J` on `Z_IJ` (`TauCeti.ImplicitAtlas.Core.zeroSetAct`)
   covers the action of its restriction `g|_I ∈ Γ_I` on `X_I`, so these identifications intertwine
   the maps the two actions induce on local homology
@@ -176,6 +183,59 @@ theorem localHomologyFootprintMapIso_hom {I J : Finset A} (h : I ⊆ J)
           ⟨x, hx⟩ k).hom := by
   simp only [localHomologyFootprintMapIso, Iso.trans_hom, Iso.symm_hom]
 
+/-- **The isomorphism of a footprint map, in a chart.** The isomorphism
+`TauCeti.ImplicitAtlas.Core.localHomologyFootprintMapIso` at `x` is that of every open partial
+homeomorphism `Ψ` defined at `x` which agrees with `ψ_IJ` near `x`, such as those provided by
+`TauCeti.ImplicitAtlas.Core.isLocalHomeomorphOn_footprintMap`. -/
+theorem localHomologyFootprintMapIso_eq_localHomologyIso {I J : Finset A} (h : I ⊆ J)
+    (x : kuranishiZeroSet 𝒜.kuranishi I J) (hx : 𝒜.footprintMap h x ∈ 𝒜.regLocus I)
+    (Ψ : OpenPartialHomeomorph (kuranishiZeroSet 𝒜.kuranishi I J) (T I)) (hxΨ : x ∈ Ψ.source)
+    (hΨ : ∀ᶠ y in 𝓝 x, Ψ y = 𝒜.footprintMap h y) (k : ℕ) :
+    𝒜.localHomologyFootprintMapIso R h x hx k =
+      Ψ.localHomologyIso R hxΨ hΨ.self_of_nhds k := by
+  have hi := (𝒜.isOpen_preimage_regLocus h).isOpenEmbedding_subtypeVal
+  have : Nonempty (𝒜.footprintMap h ⁻¹' 𝒜.regLocus I) := ⟨⟨x, hx⟩⟩
+  let i := hi.toOpenPartialHomeomorph
+  have hi' : (⟨x, hx⟩ : 𝒜.footprintMap h ⁻¹' 𝒜.regLocus I) ∈ i.source := by simp [i]
+  have hix : i ⟨x, hx⟩ = x := by simp [i]
+  have hval : (localHomologyIsoOfIsOpenEmbedding R hi
+      (⟨x, hx⟩ : 𝒜.footprintMap h ⁻¹' 𝒜.regLocus I) k).hom =
+        (i.localHomologyIso R hi' hix k).hom := by
+    rw [localHomologyIsoOfIsOpenEmbedding_hom]
+    exact (i.localHomologyIso_hom_eq_localHomologyMap R hi' hix
+      (Eventually.of_forall fun y ↦ by simp [i]) _ k).symm
+  ext : 1
+  rw [localHomologyFootprintMapIso_hom, Iso.inv_comp_eq, hval, ← Iso.trans_hom,
+    ← OpenPartialHomeomorph.localHomologyIso_trans]
+  exact congrArg Iso.hom (localHomologyIsoOfIsLocalHomeomorph_eq_localHomologyIso R _ _ _
+    ((continuous_subtypeVal.continuousAt.eventually hΨ).mono fun y hy ↦ by simp [i, hy]) k)
+
+/-- **The local homology isomorphisms of the footprint maps are locally constant.** Let `α` be a
+family of local homology classes of `Z_IJ` at points `q y` over the regular locus of `X_I`. It is
+locally represented at `y₀` exactly when its image in the local homology of `X_I` at the points
+`ψ_IJ (q y)` is. -/
+theorem isLocallyRepresentedAt_localHomologyFootprintMapIso_hom_iff {Λ : Type w} [Ring Λ]
+    (N : ModuleCat.{w} Λ) {I J : Finset A} (h : I ⊆ J) {Y : Type*} [TopologicalSpace Y]
+    {q : Y → kuranishiZeroSet 𝒜.kuranishi I J} (hreg : ∀ y, 𝒜.footprintMap h (q y) ∈ 𝒜.regLocus I)
+    {k : ℕ} {α : ∀ y, (localHomology N {q y} k : ModuleCat.{w} Λ)} {y₀ : Y}
+    (hq : ContinuousAt q y₀) :
+    IsLocallyRepresentedAt N (fun y ↦ 𝒜.footprintMap h (q y)) k
+        (fun y ↦ (𝒜.localHomologyFootprintMapIso N h (q y) (hreg y) k).hom (α y)) y₀ ↔
+      IsLocallyRepresentedAt N q k α y₀ := by
+  have key : ∀ α : ∀ y, (localHomology N {q y} k : ModuleCat.{w} Λ),
+      IsLocallyRepresentedAt N q k α y₀ → IsLocallyRepresentedAt N (fun y ↦ 𝒜.footprintMap h (q y))
+        k (fun y ↦ (𝒜.localHomologyFootprintMapIso N h (q y) (hreg y) k).hom (α y)) y₀ := by
+    intro α hα
+    -- Near `q y₀`, the footprint map is an open partial homeomorphism.
+    obtain ⟨Ψ, hΨ₀, hΨ⟩ := 𝒜.isLocalHomeomorphOn_footprintMap h (q y₀) (hreg y₀)
+    refine hα.localHomologyIso hq Ψ ((hq.eventually_mem (Ψ.open_source.mem_nhds hΨ₀)).mono
+      fun y hy ↦ ⟨hy, congrFun hΨ.symm _, ?_⟩)
+    rw [𝒜.localHomologyFootprintMapIso_eq_localHomologyIso N h (q y) (hreg y) Ψ hy
+      (.of_forall (congrFun hΨ.symm))]
+  exact ⟨.of_map _ key
+    (.of_forall fun y ↦ ((ConcreteCategory.isIso_iff_bijective _).1 inferInstance).1) hq
+    ((𝒜.continuous_footprintMap h).continuousAt.comp hq), key α⟩
+
 /-- **The local homology isomorphisms of the footprint maps are equivariant.** For `g ∈ Γ_J`
 sending `x ∈ Z_IJ` over the regular locus to `y`, the map induced by `g` from the local homology
 of `Z_IJ` at `x` to that at `y`, followed by the isomorphism of the footprint map at `y`, is the
@@ -186,7 +246,7 @@ theorem localHomologyMap_zeroSetAct_comp_localHomologyFootprintMapIso_hom {I J :
     (h : I ⊆ J) (g : (α : J) → Γ α) {x y : kuranishiZeroSet 𝒜.kuranishi I J}
     (hxy : 𝒜.zeroSetAct I g x = y) (hx : 𝒜.footprintMap h x ∈ 𝒜.regLocus I) (k : ℕ) :
     localHomologyMap R (𝒜.zeroSetAct I g).toContinuousMap
-          (𝒜.zeroSetAct_preimage_singleton_subset I g hxy) k ≫
+          (Homeomorph.preimage_singleton_subset_of_apply_eq hxy) k ≫
         (𝒜.localHomologyFootprintMapIso R h y
           (𝒜.footprintMap_zeroSetAct_mem_regLocus h g hxy hx) k).hom =
       (𝒜.localHomologyFootprintMapIso R h x hx k).hom ≫
@@ -219,16 +279,16 @@ theorem localHomologyMap_zeroSetAct_comp_localHomologyFootprintMapIso_hom {I J :
   -- On `Z_IJ`, the action of `g` is read on `P` by excision.
   have e₂ : (localHomologyIsoOfIsOpenEmbedding R hP ⟨x, hx'⟩ k).hom ≫
       localHomologyMap R (𝒜.zeroSetAct I g).toContinuousMap
-        (𝒜.zeroSetAct_preimage_singleton_subset I g rfl) k =
+        (Homeomorph.preimage_singleton_subset_of_apply_eq (e := 𝒜.zeroSetAct I g) rfl) k =
       localHomologyMap R gP.toContinuousMap hgP k ≫
         (localHomologyIsoOfIsOpenEmbedding R hP ⟨𝒜.zeroSetAct I g x, hy⟩ k).hom :=
     localHomologyIsoOfIsOpenEmbedding_hom_comp_localHomologyMap R hP hP ⟨x, hx'⟩
       ⟨𝒜.zeroSetAct I g x, hy⟩ (fun z ↦ (hgP_coe z).symm) hgP
-      (𝒜.zeroSetAct_preimage_singleton_subset I g rfl) k
+      (Homeomorph.preimage_singleton_subset_of_apply_eq (e := 𝒜.zeroSetAct I g) rfl) k
   have e₃ : (localHomologyIsoOfIsOpenEmbedding R hP ⟨x, hx'⟩ k).inv ≫
       localHomologyMap R gP.toContinuousMap hgP k =
       localHomologyMap R (𝒜.zeroSetAct I g).toContinuousMap
-        (𝒜.zeroSetAct_preimage_singleton_subset I g rfl) k ≫
+        (Homeomorph.preimage_singleton_subset_of_apply_eq (e := 𝒜.zeroSetAct I g) rfl) k ≫
         (localHomologyIsoOfIsOpenEmbedding R hP ⟨𝒜.zeroSetAct I g x, hy⟩ k).inv := by
     rw [Iso.inv_comp_eq, reassoc_of% e₂, Iso.hom_inv_id, Category.comp_id]
   rw [localHomologyFootprintMapIso_hom, localHomologyFootprintMapIso_hom, Category.assoc,
@@ -243,7 +303,7 @@ theorem localHomologyMap_zeroSetAct_eq_zsmul_id_iff {I J : Finset A} (h : I ⊆ 
     (g : (α : J) → Γ α) {x : kuranishiZeroSet 𝒜.kuranishi I J} (hgx : 𝒜.zeroSetAct I g x = x)
     (hx : 𝒜.footprintMap h x ∈ 𝒜.regLocus I) (k : ℕ) (c : ℤ) :
     localHomologyMap R (𝒜.zeroSetAct I g).toContinuousMap
-        (𝒜.zeroSetAct_preimage_singleton_subset I g hgx) k = c • 𝟙 _ ↔
+        (Homeomorph.preimage_singleton_subset_of_apply_eq hgx) k = c • 𝟙 _ ↔
       localHomologyMap R (act I (Finset.restrict₂ (π := Γ) h g)).toContinuousMap
         (𝒜.act_preimage_singleton_footprintMap_subset h g hgx) k = c • 𝟙 _ :=
   (𝒜.localHomologyFootprintMapIso R h x hx k).eq_zsmul_id_iff_of_comp_hom_eq_hom_comp

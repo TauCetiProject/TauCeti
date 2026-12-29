@@ -20,6 +20,11 @@ A natural transformation `η : F ⟶ G` between functors `F G : C ⥤ D` induces
 `η.classifyingSpaceHomotopy` from `BF` to `BG`: the realization of the simplicial homotopy of
 nerves `CategoryTheory.NatTrans.nerveHomotopy`. Its track at the vertex `[c]` of an object `c` is
 the edge path of `η.app c` (`CategoryTheory.NatTrans.classifyingSpaceHomotopy_apply_vertex`).
+Whiskering `η` with a functor on either side composes the homotopy with the map induced by that
+functor (`CategoryTheory.NatTrans.classifyingSpaceHomotopy_whiskerRight_apply`,
+`CategoryTheory.NatTrans.classifyingSpaceHomotopy_whiskerLeft_apply`), and the transformation of
+constant functors given by an arrow moves every point along the edge path of that arrow
+(`CategoryTheory.NatTrans.classifyingSpaceHomotopy_const_map_apply`).
 
 Natural transformations need not have invertible components, and homotopy is symmetric, so
 functors joined by a zigzag of natural transformations, in either direction, have homotopic
@@ -35,7 +40,9 @@ classifying spaces (`CategoryTheory.Functor.classifyingSpaceMap_homotopic_of_zig
   particular this holds for a category with a terminal or an initial object
   (`CategoryTheory.Limits.IsTerminal.contractibleSpace_classifyingSpace`,
   `CategoryTheory.Limits.IsInitial.contractibleSpace_classifyingSpace`). The empty category has
-  neither, and its classifying space is empty.
+  neither, and its classifying space is empty. It also holds for a preorder contracted in two steps,
+  `A ≤ L A ≥ z`, by a monotone map `L`
+  (`TauCeti.CategoryTheory.contractibleSpace_classifyingSpace_of_isThin_of_conicalContraction`).
 
 ## References
 
@@ -79,6 +86,44 @@ theorem classifyingSpaceHomotopy_apply_vertex (η : F ⟶ G) (t : I) (c : C) :
     SSet.toTop_map_toTopObjMk, nerveHomotopy_h_app_verticalEdge, edge_eq_toTopPath]
   exact (SSet.Edge.toTopPath_apply _ t).symm
 
+/-- Whiskering `η` with a functor `H` out of the target composes the homotopy induced by `η` with
+`BH`. -/
+@[simp]
+theorem classifyingSpaceHomotopy_whiskerRight_apply {E : Type u} [Category.{v} E] (η : F ⟶ G)
+    (H : D ⥤ E) (t : I) (p : classifyingSpace C) :
+    (Functor.whiskerRight η H).classifyingSpaceHomotopy (t, p) =
+      H.classifyingSpaceMap (η.classifyingSpaceHomotopy (t, p)) := by
+  rw [classifyingSpaceHomotopy_def, classifyingSpaceHomotopy_def, SSet.Homotopy.toTop_apply,
+    SSet.Homotopy.toTop_apply, nerveHomotopy_whiskerRight_h, Functor.map_comp,
+    ConcreteCategory.comp_apply]
+
+/-- Whiskering `η` with a functor `K` into the source precomposes the homotopy induced by `η` with
+`BK`. -/
+@[simp]
+theorem classifyingSpaceHomotopy_whiskerLeft_apply {B : Type u} [Category.{v} B] (K : B ⥤ C)
+    (η : F ⟶ G) (t : I) (p : classifyingSpace B) :
+    (Functor.whiskerLeft K η).classifyingSpaceHomotopy (t, p) =
+      η.classifyingSpaceHomotopy (t, K.classifyingSpaceMap p) := by
+  rw [classifyingSpaceHomotopy_def, classifyingSpaceHomotopy_def, SSet.Homotopy.toTop_apply,
+    SSet.Homotopy.toTop_apply, nerveHomotopy_whiskerLeft_h, Functor.map_comp,
+    ConcreteCategory.comp_apply, SSet.toTopCylinder_naturality]
+
+/-- An identity transformation induces the constant homotopy. -/
+@[simp]
+theorem classifyingSpaceHomotopy_id (F : C ⥤ D) :
+    (𝟙 F : F ⟶ F).classifyingSpaceHomotopy = .refl _ := by
+  ext ⟨t, p⟩
+  rw [classifyingSpaceHomotopy_def, SSet.Homotopy.toTop_apply, nerveHomotopy_id_h,
+    Functor.map_comp, ConcreteCategory.comp_apply, SSet.toTop_fst_toTopCylinder,
+    ContinuousMap.Homotopy.refl_apply]
+
+/-- The transformation given by an equality of functors induces a constant homotopy. -/
+@[simp]
+theorem classifyingSpaceHomotopy_eqToHom_apply (h : F = G) (t : I) (p : classifyingSpace C) :
+    (eqToHom h).classifyingSpaceHomotopy (t, p) = F.classifyingSpaceMap p := by
+  subst h
+  simp
+
 end CategoryTheory.NatTrans
 
 namespace CategoryTheory.Functor
@@ -113,6 +158,29 @@ theorem classifyingSpaceMap_const (d : D) :
   rw [h, TopCat.hom_ofHom]
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory.NatTrans
+
+variable {C D : Type u} [Category.{v} C] [Category.{v} D]
+
+/-- The transformation of constant functors given by an arrow `f` moves every point along the edge
+path of `f`. -/
+@[simp]
+theorem classifyingSpaceHomotopy_const_map_apply {X Y : D} (f : X ⟶ Y) (t : I)
+    (p : classifyingSpace C) :
+    ((Functor.const C).map f).classifyingSpaceHomotopy (t, p) = edge f t := by
+  obtain ⟨c⟩ : Nonempty C := not_isEmpty_iff.1 fun _ ↦ IsEmpty.false p
+  have hc : ((Functor.const C).obj c).classifyingSpaceMap p = vertex c := by simp
+  -- The transformation is unchanged by whiskering with the constant endofunctor at `c`, which
+  -- moves `p` to the vertex of `c`. This holds by definition: a constant functor precomposed with
+  -- any functor is the same constant functor, and all components are `f`.
+  have hw : (Functor.const C).map f =
+      Functor.whiskerLeft ((Functor.const C).obj c) ((Functor.const C).map f) := rfl
+  rw [hw]
+  refine (classifyingSpaceHomotopy_whiskerLeft_apply _ _ t p).trans ?_
+  rw [hc, classifyingSpaceHomotopy_apply_vertex, Functor.const_map_app]
+
+end CategoryTheory.NatTrans
 
 namespace CategoryTheory.Adjunction
 
@@ -184,6 +252,24 @@ theorem contractibleSpace_classifyingSpace_of_zigzag {c : C}
   rw [Functor.classifyingSpaceMap_id, Functor.classifyingSpaceMap_const, TopCat.hom_id] at hc
   have : Nonempty C := ⟨c⟩
   exact (contractible_iff_id_nullhomotopic _).2 ⟨vertex c, hc⟩
+
+/-- **Conical contraction.** Let `C` be a category with at most one arrow between any two objects,
+that is, a preorder. If there are an object `z` and a map `L` on objects, monotone for the
+existence of arrows, with arrows `A ⟶ L A` and `z ⟶ L A` for every `A`, then the classifying space
+of `C` is contractible. -/
+theorem contractibleSpace_classifyingSpace_of_isThin_of_conicalContraction [Quiver.IsThin C]
+    (L : C → C) (z : C) (hL : ∀ A, Nonempty (A ⟶ L A)) (hz : ∀ A, Nonempty (z ⟶ L A))
+    (hmap : ∀ {A A' : C}, (A ⟶ A') → Nonempty (L A ⟶ L A')) :
+    ContractibleSpace (classifyingSpace C) :=
+  let T : C ⥤ C :=
+    { obj := L
+      map f := (hmap f).some
+      map_id _ := Subsingleton.elim _ _
+      map_comp _ _ := Subsingleton.elim _ _ }
+  let η : 𝟭 C ⟶ T := { app A := (hL A).some, naturality _ _ _ := Subsingleton.elim _ _ }
+  let ζ : (Functor.const C).obj z ⟶ T :=
+    { app A := (hz A).some, naturality _ _ _ := Subsingleton.elim _ _ }
+  contractibleSpace_classifyingSpace_of_zigzag ((Zigzag.of_hom η).trans (Zigzag.of_inv ζ))
 
 end TauCeti.CategoryTheory
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Closed
+import TauCeti.Geometry.Manifold.MFDeriv.Translation
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
@@ -36,7 +37,7 @@ open Floer
 
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
+  [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F]
   {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {e : M → F}
 
@@ -170,8 +171,7 @@ private theorem concentration_and_tendstoLocallyUniformlyOn_window_some
       lt_add_of_lt_of_nonneg (hT.trans hs) (Nat.cast_nonneg m)
     And.intro (max_lt h.1 hpos) h.2
   have hû (k : ℕ) : MDifferentiableOn 𝓘(ℝ, ℝ × ℝ) I (fun w ↦ u k (w + o k)) (U k) :=
-    (hu k).comp ((contMDiff_id.add contMDiff_const).mdifferentiable one_ne_zero).mdifferentiableOn
-      fun _ hw ↦ hw
+    (hu k).comp_add_right (o k)
   -- The translates converge on `g(endWindow) \ g(Z)`, to a continuous limit.
   obtain ⟨v', hv'⟩ := exists_tendstoLocallyUniformlyOn_image_positiveEndChart_add
     (isOpen_endWindow T b) hΩT hZ (f := fun n ↦ e ∘ fun w ↦ u (φ n) (w + o (φ n))) hv

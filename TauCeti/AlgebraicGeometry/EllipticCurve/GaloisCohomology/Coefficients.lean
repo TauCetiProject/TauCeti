@@ -42,7 +42,8 @@ itself. Both modules are discrete `G_K`-modules in the sense continuous cohomolo
 asks for: the stabilizer of a point is open, because its coordinates lie in `Kˢ`, which is
 algebraic over `K` (`WeierstrassCurve.PointCoeff.instContinuousSMul`).
 
-For `m` invertible in `K`, multiplication by `m` gives the **Kummer sequence** of `W`,
+For `W` elliptic and `m` invertible in `K`, multiplication by `m` gives the **Kummer sequence** of
+`W`,
 
 ```text
 0 ⟶ E(Kˢ)[m] ⟶ E(Kˢ) ⟶ E(Kˢ) ⟶ 0,
@@ -65,7 +66,8 @@ automorphisms of an algebraic closure are the points over the perfect closure of
 * `WeierstrassCurve.pointCoeffEquiv`: its identification with the points of `W⁄Kˢ`.
 * `WeierstrassCurve.TorsionCoeff`: the `m`-torsion of `W.PointCoeff`, a discrete `G_K`-module.
 * `WeierstrassCurve.torsionCoeffIncl`: the equivariant inclusion `E(Kˢ)[m] → E(Kˢ)`.
-* `WeierstrassCurve.kummerShortExact`: the Kummer sequence `0 → E[m] → E → E → 0` of `W`.
+* `WeierstrassCurve.kummerShortExact`: the Kummer sequence `0 → E[m] → E → E → 0` of `W`, for `W`
+  elliptic and `m` invertible in `K`.
 * `WeierstrassCurve.basePointCoeff`: the inclusion `E(K) → E(Kˢ)`, the transport of points along
   `K → Kˢ` (`WeierstrassCurve.basePointCoeff_eq_pointCoeffEquiv_mapAlong`).
 * `WeierstrassCurve.basePointEquivInvariants`: the isomorphism `E(K) ≅ H⁰(G_K, E(Kˢ))`.
@@ -83,8 +85,12 @@ automorphisms of an algebraic closure are the points over the perfect closure of
   `WeierstrassCurve.torsionGaloisAction`.
 * `WeierstrassCurve.Affine.Point.map_map_separableClosure_val`: an automorphism of `K^{alg}` acts
   on the points of `E(Kˢ)` through its restriction to `Kˢ`.
-* `WeierstrassCurve.natCard_torsionCoeff`: `E(Kˢ)[m]` has `m²` points for `m` invertible in `K`.
-* `WeierstrassCurve.isAddKleinFour_torsionCoeff_two`: `E(Kˢ)[2]` is a Klein four-group.
+* `WeierstrassCurve.natCard_torsionCoeff`: `E(Kˢ)[m]` has `m²` points for `W` elliptic and `m`
+  invertible in `K`.
+* `WeierstrassCurve.natCard_quotient_torsionCoeff`: so its quotient by a subgroup of order `m`
+  has order `m`.
+* `WeierstrassCurve.isAddKleinFour_torsionCoeff_two`: `E(Kˢ)[2]` is a Klein four-group for `W`
+  elliptic and `2` invertible in `K`.
 * `WeierstrassCurve.cast_pointCoeff_smul`, `WeierstrassCurve.cast_torsionCoeff_smul`: transport of
   the coefficients along an equality of curves, such as `(W⁄L)⁄M = W⁄M`, is `G_K`-equivariant.
 * `WeierstrassCurve.mem_H0_pointCoeff_iff`: a point of `E(Kˢ)` fixed by `G_K` comes from `E(K)`,
@@ -285,22 +291,27 @@ theorem torsionCoeffIncl_apply {m : ℕ} (P : W.TorsionCoeff m) :
   (rfl)
 
 open scoped Classical in
-/-- **`E(Kˢ)[m]` has `m²` points** when `m` is invertible in `K`. -/
+/-- **`E(Kˢ)[m]` has `m²` points** when `W` is elliptic and `m` is invertible in `K`. -/
 theorem natCard_torsionCoeff [W.IsElliptic] {m : ℕ} (hm : IsUnit (m : K)) :
     Nat.card (W.TorsionCoeff m) = m ^ 2 := by
   have hm' : (((m : ℕ) : ℤ) : SeparableClosure K) ≠ 0 := by
     rw [Int.cast_natCast]
     exact hm.natCast_ne_zero_of_algebra
   rw [Nat.card_congr (AddEquiv.torsionByCongr W.pointCoeffEquiv.symm _).toEquiv]
-  -- `W.PointCoeff` carries the group law for one choice of decidable equality on `Kˢ`, and
-  -- `natCard_torsionBy` is stated for another; the two choices agree.
-  have hI : (fun a b ↦ Subtype.instDecidableEq a b : DecidableEq (SeparableClosure K)) =
-      fun a b ↦ Classical.propDecidable (a = b) := Subsingleton.elim _ _
-  rw [hI, WeierstrassCurve.natCard_torsionBy (W.baseChange (SeparableClosure K)) hm',
+  rw [WeierstrassCurve.natCard_torsionBy (W.baseChange (SeparableClosure K)) hm',
     Int.natAbs_natCast]
 
-/-- **`E(Kˢ)[2]` is a Klein four-group** when `2` is invertible in `K`: it has `2² = 4` points,
-each killed by `2`. -/
+/-- **The quotient of `E(Kˢ)[n]` by a subgroup of order `n` has order `n`**, for `W` elliptic and
+`n` invertible in `K`, since `E(Kˢ)[n]` has `n²` points. -/
+theorem natCard_quotient_torsionCoeff [W.IsElliptic] {n : ℕ} (C : AddSubgroup (W.TorsionCoeff n))
+    (hn : IsUnit (n : K)) (hCn : Nat.card C = n) : Nat.card (W.TorsionCoeff n ⧸ C) = n := by
+  have hn0 : 0 < n := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hn
+  have h := C.card_eq_card_quotient_mul_card_addSubgroup
+  rw [W.natCard_torsionCoeff hn, hCn, sq] at h
+  exact (Nat.eq_of_mul_eq_mul_right hn0 h).symm
+
+/-- **`E(Kˢ)[2]` is a Klein four-group** when `W` is elliptic and `2` is invertible in `K`: it has
+`2² = 4` points, each killed by `2`. -/
 theorem isAddKleinFour_torsionCoeff_two [W.IsElliptic] (h2 : IsUnit ((2 : ℕ) : K)) :
     IsAddKleinFour (W.TorsionCoeff 2) :=
   letI := AddSubgroup.torsionBy.zmodModule (A := W.PointCoeff) (n := 2)
@@ -348,8 +359,8 @@ end Cast
 
 /-! ### The Kummer sequence -/
 
-/-- **The Kummer sequence** `0 → E(Kˢ)[m] → E(Kˢ) → E(Kˢ) → 0` of `W`, for `m` invertible in
-`K`. Exactness on the right is the divisibility of `E(Kˢ)` by `m`. -/
+/-- **The Kummer sequence** `0 → E(Kˢ)[m] → E(Kˢ) → E(Kˢ) → 0` of `W`, for `W` elliptic and `m`
+invertible in `K`. Exactness on the right is the divisibility of `E(Kˢ)` by `m`. -/
 def kummerShortExact [W.IsElliptic] (m : ℕ) (hm : IsUnit (m : K)) :
     DiscreteShortExact (AbsoluteGaloisGroup K) (W.TorsionCoeff m) W.PointCoeff W.PointCoeff where
   incl := (AddSubgroup.torsionBy W.PointCoeff m).subtype

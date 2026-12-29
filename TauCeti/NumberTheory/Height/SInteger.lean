@@ -24,6 +24,9 @@ for an S-unit as a product over the infinite places and S
 (`NumberField.prod_abs_eq_one_of_mem_unit`).
 The set S may be arbitrary; finset versions give ordinary products and sums.
 At `S = ∅` the element `1 / 2` shows that the S-integer hypothesis cannot be dropped.
+At `S = ∅` the height of an algebraic integer is carried by the infinite places, and by one of
+them alone when it is at most `1` at all the others
+(`NumberField.absLogHeight₁_eq_of_forall_le_one`).
 
 Adapted from Ralf Stephan's `ArithmeticHeights/SUnit.lean` in `rwst/Subspace-Theorems`,
 commit `e443c2479e19f7665b31d8e94e2317c8ced1ca06` (Apache 2.0), using Mathlib's height API.
@@ -211,6 +214,20 @@ theorem mulHeight₁_eq_iff_mem_integer (S : Set (HeightOneSpectrum (𝓞 K))) {
   rw [mul_one, hsing] at key
   exact le_of_max_le_left key
 
+/-- **The height of an algebraic integer concentrated at one infinite place**: if an algebraic
+integer `α` is at most `1` at every infinite place other than `w₀`, then
+`h(α) = mult w₀ · log⁺ (w₀ α) / [K : ℚ]`. -/
+theorem absLogHeight₁_eq_of_forall_le_one {α : K} (hα : IsIntegral ℤ α)
+    (w₀ : InfinitePlace K)
+    (h : ∀ w : InfinitePlace K, w ≠ w₀ → w α ≤ 1) :
+    absLogHeight₁ α = w₀.mult * log⁺ (w₀ α) / Module.finrank ℚ K := by
+  have hα' : α ∈ (∅ : Set (IsDedekindDomain.HeightOneSpectrum (𝓞 K))).integer K :=
+    (Set.mem_integer_empty_iff K).mpr ⟨⟨α, hα⟩, rfl⟩
+  rw [absLogHeight₁_eq_div, logHeight₁_eq_of_mem_integer _ hα', finsum_mem_empty, add_zero,
+    Finset.sum_eq_single w₀ (fun w _ hw ↦ by
+      rw [(posLog_eq_zero_iff _).2 (abs_le.2 ⟨by linarith [apply_nonneg w α], h w hw⟩), mul_zero])
+      (fun h ↦ absurd (Finset.mem_univ w₀) h)]
+
 /-!
 ### The `S`-integer hypothesis cannot be dropped
 
@@ -222,8 +239,7 @@ height is `2 ^ [K : ℚ]`, all of it carried by the finite places above `2`.
 -- `1 / 2` has absolute value `1 / 2` at every infinite place, so its infinite factor is `1`.
 example : ∏ w : InfinitePlace K, max (w (2⁻¹ : K)) 1 ^ w.mult = 1 := by
   refine Finset.prod_eq_one fun w _ ↦ ?_
-  have h : w (2 : K) = 2 := by simpa using w.map_natCast 2
-  rw [map_inv₀, h, max_eq_right (by norm_num), one_pow]
+  rw [map_inv₀, InfinitePlace.map_ofNat, max_eq_right (by norm_num), one_pow]
 
 -- The height of `1 / 2` is that of `2`, which is `2 ^ [K : ℚ]`.
 example : mulHeight₁ (2⁻¹ : K) = 2 ^ Module.finrank ℚ K := by

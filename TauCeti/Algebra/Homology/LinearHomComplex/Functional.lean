@@ -8,8 +8,8 @@ module
 public import TauCeti.Algebra.Homology.LinearHomComplex.Bidual
 public import TauCeti.Algebra.Homology.LinearHomComplex.Curry
 public import TauCeti.Algebra.Homology.LinearHomComplex.DualTensor
-public import TauCeti.Algebra.Homology.LinearHomComplex.Tensor
-public import TauCeti.Algebra.Homology.ModuleCat.Tensor
+public import TauCeti.Algebra.Homology.LinearHomComplex.Tensor.Basic
+public import TauCeti.Algebra.Homology.ModuleCat.Tensor.Basic
 
 /-!
 # Reading functionals on `A ⊗ B∨` as operators from `A` to `B`

@@ -8,7 +8,9 @@ module
 public import Mathlib.AlgebraicGeometry.Cover.Directed
 public import TauCeti.AlgebraicGeometry.GroupAction.InvariantOpen
 public import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.UniversalProperty
+public import TauCeti.CategoryTheory.Aut.CategoricalQuotient
 import TauCeti.AlgebraicGeometry.Morphisms.Integral.TargetLocal
+import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 
 /-!
 # Quotients of schemes by finite groups with an invariant affine open cover
@@ -50,15 +52,20 @@ also constructed relatively in `TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.R
 * `TauCeti.InvariantQuotient.chartDiagram σ`: the diagram of affine invariant quotients.
 * `TauCeti.InvariantQuotient.quotient σ`: the quotient `X/G`, the colimit of the chart diagram, with
   the open immersions `TauCeti.InvariantQuotient.chartι σ U : Spec Γ(X, U)ᴳ ⟶ X/G`.
-* `TauCeti.InvariantQuotient.HasInvariantAffineCover σ`: the invariant affine opens cover `X`.
+* `TauCeti.InvariantQuotient.HasInvariantAffineCover σ`: the invariant affine opens cover `X`
+  (`TauCeti.InvariantQuotient.hasInvariantAffineCover_iff`).
 * `TauCeti.InvariantQuotient.projection σ hσ`: the quotient projection `X ⟶ X/G`.
 * `TauCeti.InvariantQuotient.desc σ f hf`: the morphism `X/G ⟶ Z` induced by a `G`-invariant
   morphism `f : X ⟶ Z`.
+* `TauCeti.InvariantQuotient.map σ hτ f hf`: the morphism `X/G ⟶ Y/G` induced by a `G`-equivariant
+  morphism `f : X ⟶ Y`.
 
 ## Main results
 
 * `TauCeti.InvariantQuotient.isOpenImmersion_chartDiagram_map`: the transition maps of the chart
   diagram are open immersions.
+* `TauCeti.InvariantQuotient.HasInvariantAffineCover.of_isPullback`: covers by invariant affine
+  opens pull back along equivariant base changes.
 * `TauCeti.InvariantQuotient.isPullback_projection_fromSpec`: over the chart of an invariant affine
   open `U`, the projection is the affine invariant quotient projection of `Γ(X, U)`.
 * `TauCeti.InvariantQuotient.projection_iff`: a property local on the target holds for the
@@ -70,7 +77,19 @@ also constructed relatively in `TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.R
 * `TauCeti.InvariantQuotient.exists_comp_eq_of_comp_projection_eq`: two points of `X` with values
   in a field and the same image in the quotient differ by an element of `G`.
 * `TauCeti.InvariantQuotient.existsUnique_projection_comp_eq`: the universal property of the
-  quotient for arbitrary target schemes.
+  quotient for arbitrary target schemes, also stated as
+  `TauCeti.InvariantQuotient.isCategoricalQuotient_projection`.
+* `TauCeti.InvariantQuotient.isFinite_projection_of_locallyOfFiniteType`: the projection is finite
+  if X admits an invariant morphism locally of finite type.
+* `TauCeti.InvariantQuotient.desc_preimage_eq_opensRange_chartι`: the preimage of an open subset of
+  `Z` under the morphism `X/G ⟶ Z` induced by `X ⟶ Z` is a chart if its preimage in `X` is affine.
+* `TauCeti.InvariantQuotient.isIso_desc_of_forall_exists`: an affine invariant morphism `X ⟶ Y`
+  identifies `Y` with `X/G` if, locally on `Y`, the sections of `Y` are the invariant sections of
+  `X`.
+* `TauCeti.InvariantQuotient.isPullback_map_of_isIso_desc`: the quotient commutes with a base change
+  if the base change of the projection is again a quotient by `G`.
+* `TauCeti.InvariantQuotient.isAffineHom_desc`: if `X` is affine over a base `S` and `G` acts over
+  `S`, then `X/G` is affine over `S`.
 
 ## References
 
@@ -453,6 +472,11 @@ noncomputable def chartι (U : InvariantAffineOpens σ) : (chartDiagram σ).obj 
 instance (U : InvariantAffineOpens σ) : IsOpenImmersion (chartι σ U) :=
   inferInstanceAs (IsOpenImmersion (colimit.ι (chartDiagram σ) U))
 
+/-- The charts cover the glued scheme, even when the invariant affine opens do not cover X. -/
+lemma chartι_jointly_surjective (z : quotient σ) :
+    ∃ (U : InvariantAffineOpens σ) (y : (chartDiagram σ).obj U), chartι σ U y = z :=
+  Scheme.IsLocallyDirected.ι_jointly_surjective (chartDiagram σ) z
+
 /-- The charts of the quotient are compatible with the transition maps. -/
 @[simp, reassoc]
 lemma chartDiagram_map_chartι {U V : InvariantAffineOpens σ} (f : V ⟶ U) :
@@ -476,6 +500,12 @@ def HasInvariantAffineCover : Prop :=
   ∀ x : X, ∃ U : InvariantAffineOpens σ, x ∈ U.val
 
 omit [Finite G] in
+/-- The invariant affine opens cover `X` exactly when every point lies in one of them. -/
+lemma hasInvariantAffineCover_iff :
+    HasInvariantAffineCover σ ↔ ∀ x : X, ∃ U : InvariantAffineOpens σ, x ∈ U.val :=
+  Iff.rfl
+
+omit [Finite G] in
 /-- An affine scheme has an invariant affine cover, by the open `⊤`. -/
 lemma hasInvariantAffineCover_of_isAffine [IsAffine X] : HasInvariantAffineCover σ :=
   fun _ ↦ ⟨⟨⊤, isAffineOpen_top X, .top σ⟩, trivial⟩
@@ -486,8 +516,42 @@ preimages of the affine opens of `S` form an invariant affine cover. -/
 lemma hasInvariantAffineCover_of_isAffineHom {S : Scheme.{u}} (π : X ⟶ S) [IsAffineHom π]
     (hπ : ∀ g, (σ g).asIso.hom ≫ π = π) : HasInvariantAffineCover σ := fun x ↦ by
   obtain ⟨V, hV, hx, -⟩ := exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top (π x))
-  refine ⟨⟨π ⁻¹ᵁ V, hV.preimage π, Scheme.Opens.isInvariant_iff.mpr fun g ↦ ?_⟩, hx⟩
-  rw [← Scheme.Hom.comp_preimage, hπ g]
+  exact ⟨⟨π ⁻¹ᵁ V, hV.preimage π, .preimage_of_comp_eq hπ V⟩, hx⟩
+
+/-- **Invariant affine covers pull back.** If the invariant affine opens cover `X`, and `X'` is the
+base change along `g : S' ⟶ S` of `X` over `S`, with an action of `G` over `S'` for which
+`f : X' ⟶ X` is equivariant, then the invariant affine opens cover `X'`. -/
+lemma HasInvariantAffineCover.of_isPullback (hσ : HasInvariantAffineCover σ) {X' S S' : Scheme.{u}}
+    {σ' : G →* Aut X'} {f : X' ⟶ X} {π' : X' ⟶ S'} {π : X ⟶ S} {g : S' ⟶ S}
+    (sq : IsPullback f π' π g) (hf : ∀ a : G, (σ' a).asIso.hom ≫ f = f ≫ (σ a).asIso.hom)
+    (hπ' : ∀ a : G, (σ' a).asIso.hom ≫ π' = π') : HasInvariantAffineCover σ' := fun x ↦ by
+  obtain ⟨V, hV, hxV, -⟩ := exists_isAffineOpen_mem_and_subset
+    (TopologicalSpace.Opens.mem_top (g (π' x)))
+  obtain ⟨W, hW, hxW, hWV⟩ := exists_isAffineOpen_mem_and_subset (g.mem_preimage.mpr hxV)
+  -- The translates of `f x` lie over `V`, so `f x` lies in the largest invariant open `O` over `V`.
+  let O : X.Opens := ⨅ a : G, (σ a).asIso.hom ⁻¹ᵁ π ⁻¹ᵁ V
+  have hO {y : X} : y ∈ O ↔ ∀ a : G, ((σ a).asIso.hom ≫ π) y ∈ V := by
+    simp [O, ← SetLike.mem_coe, TopologicalSpace.Opens.coe_iInf]
+  have hfx : f x ∈ O := hO.mpr fun a ↦ by
+    rwa [← Scheme.Hom.comp_apply, ← reassoc_of% hf a, sq.w, reassoc_of% hπ' a,
+      Scheme.Hom.comp_apply]
+  have hOinv : O.IsInvariant σ := Scheme.Opens.isInvariant_iff.mpr fun b ↦ by
+    ext y
+    rw [SetLike.mem_coe, SetLike.mem_coe, Scheme.Hom.mem_preimage]
+    rw [hO, hO, ← (Equiv.mulRight b).forall_congr_right (q := fun a ↦ ((σ a).asIso.hom ≫ π) y ∈ V)]
+    simp [Aut.mul_asIso]
+  -- Shrink an invariant affine open around `f x` to one lying over `V`.
+  obtain ⟨U₀, hxU₀⟩ := hσ (f x)
+  obtain ⟨r, hxU, hUO⟩ := exists_basicOpen_le U₀ hOinv hxU₀ hfx
+  let U := U₀.basicOpen r
+  have hUV : U.val ≤ π ⁻¹ᵁ V := fun y hy ↦ by simpa using hO.mp (hUO hy) 1
+  have : IsAffine V := hV
+  have : IsAffine W := hW
+  have : IsAffine U.val := U.property.1
+  have hA : IsAffineOpen (f ⁻¹ᵁ U.val ⊓ π' ⁻¹ᵁ W) :=
+    .of_isIso (Scheme.Hom.isPullback_resLE sq hWV hUV rfl).isoPullback.hom
+  exact ⟨⟨f ⁻¹ᵁ U.val ⊓ π' ⁻¹ᵁ W, hA, (U.property.2.preimage hf).inf (.preimage_of_comp_eq hπ' W)⟩,
+    hxU, hxW⟩
 
 variable (σ) in
 /-- The open cover of `X` by the spectra `Spec Γ(X, U)` of its invariant affine opens. -/
@@ -597,7 +661,7 @@ lemma asIso_hom_projection (hσ : HasInvariantAffineCover σ) (g : G) :
 /-- The quotient projection is surjective. -/
 instance (hσ : HasInvariantAffineCover σ) : Surjective (projection σ hσ) where
   surj z := by
-    obtain ⟨U, y, rfl⟩ := Scheme.IsLocallyDirected.ι_jointly_surjective (chartDiagram σ) z
+    obtain ⟨U, y, rfl⟩ := chartι_jointly_surjective z
     let := Scheme.sectionsMulSemiringAction σ U.property.2
     obtain ⟨p, rfl⟩ := Surjective.surj (f := AffineInvariantQuotient.projection Γ(X, U.val) G) y
     exact ⟨U.property.1.fromSpec p, congr($(fromSpec_projection hσ U) p)⟩
@@ -605,7 +669,7 @@ instance (hσ : HasInvariantAffineCover σ) : Surjective (projection σ hσ) whe
 /-- **The charts of the quotient.** Over the chart `Spec Γ(X, U)ᴳ` of an invariant affine open `U`,
 the quotient projection `X ⟶ X/G` is the affine invariant quotient projection
 `Spec Γ(X, U) ⟶ Spec Γ(X, U)ᴳ`: the square formed with `Spec Γ(X, U) ⟶ X` is a pullback square.
-In particular the preimage of the chart is `U`. -/
+In particular the preimage of the chart is `U` (`projection_preimage_opensRange_chartι`). -/
 theorem isPullback_projection_fromSpec (hσ : HasInvariantAffineCover σ)
     (U : InvariantAffineOpens σ) :
     letI := Scheme.sectionsMulSemiringAction σ U.property.2
@@ -634,6 +698,14 @@ theorem isPullback_projection_fromSpec (hσ : HasInvariantAffineCover σ)
   · obtain ⟨p, rfl⟩ : x ∈ Set.range U.property.1.fromSpec := U.property.1.range_fromSpec.ge hx
     exact ⟨AffineInvariantQuotient.projection Γ(X, U.val) G p,
       congr($(fromSpec_projection hσ U) p).symm⟩
+
+/-- The preimage in `X` of the chart of an invariant affine open `U` is `U`. -/
+theorem projection_preimage_opensRange_chartι (hσ : HasInvariantAffineCover σ)
+    (U : InvariantAffineOpens σ) :
+    projection σ hσ ⁻¹ᵁ (chartι σ U).opensRange = U.val := by
+  let := Scheme.sectionsMulSemiringAction σ U.property.2
+  exact (Scheme.preimage_opensRange_of_isPullback (isPullback_projection_fromSpec hσ U)).trans
+    U.property.1.opensRange_fromSpec
 
 /-- **Fibres of the quotient on field-valued points are orbits.** Two morphisms from the spectrum
 of a field to `X` with the same image in `X/G` differ by the action of an element of `G`. -/
@@ -781,6 +853,30 @@ lemma projection_desc (hσ : HasInvariantAffineCover σ) (f : X ⟶ Z)
   let := Scheme.sectionsMulSemiringAction σ U.property.2
   rw [fromSpec_projection_assoc, chartι_desc, AffineInvariantQuotient.projection_descOfFinite]
 
+/-- If X admits a G-invariant morphism locally of finite type to a scheme S, the quotient
+projection is finite. -/
+theorem isFinite_projection_of_locallyOfFiniteType (hσ : HasInvariantAffineCover σ)
+    {S : Scheme.{u}} (π : X ⟶ S) [LocallyOfFiniteType π]
+    (hπ : ∀ g, (σ g).asIso.hom ≫ π = π) : IsFinite (projection σ hσ) := by
+  have : LocallyOfFiniteType (projection σ hσ ≫ desc σ π hπ) := by
+    rw [projection_desc]
+    infer_instance
+  exact (IsFinite.iff_isIntegralHom_and_locallyOfFiniteType _).mpr
+    ⟨inferInstance, locallyOfFiniteType_of_comp _ (desc σ π hπ)⟩
+
+/-- The morphisms out of the quotient induced by invariant morphisms are compatible with composition
+on the right. -/
+@[reassoc]
+lemma desc_comp (f : X ⟶ Z) (hf : ∀ g : G, (σ g).asIso.hom ≫ f = f) {W : Scheme.{u}} (k : Z ⟶ W) :
+    desc σ f hf ≫ k = desc σ (f ≫ k) (fun g ↦ by rw [reassoc_of% hf g]) := by
+  refine colimit.hom_ext fun U ↦ ?_
+  let := Scheme.sectionsMulSemiringAction σ U.property.2
+  apply AffineInvariantQuotient.hom_ext_of_finite (A := Γ(X, U.val)) (G := G)
+  -- `chartι σ U` is by definition the coprojection `colimit.ι (chartDiagram σ) U`.
+  change _ ≫ chartι σ U ≫ _ = _ ≫ chartι σ U ≫ _
+  rw [chartι_desc_assoc, chartι_desc, AffineInvariantQuotient.projection_descOfFinite_assoc,
+    AffineInvariantQuotient.projection_descOfFinite, Category.assoc]
+
 /-- Morphisms out of the quotient are determined by their composition with the quotient
 projection. -/
 lemma hom_ext (hσ : HasInvariantAffineCover σ) {h₁ h₂ : quotient σ ⟶ Z}
@@ -802,6 +898,11 @@ theorem existsUnique_projection_comp_eq (hσ : HasInvariantAffineCover σ) (f : 
   ⟨desc σ f hf, projection_desc hσ f hf, fun _ hh ↦
     hom_ext hσ (hh.trans (projection_desc hσ f hf).symm)⟩
 
+/-- The quotient projection is a categorical quotient of `X` by `G` in the category of schemes. -/
+theorem isCategoricalQuotient_projection (hσ : HasInvariantAffineCover σ) :
+    CategoryTheory.IsCategoricalQuotient σ (projection σ hσ) :=
+  .of_existsUnique_comp_eq (asIso_hom_projection hσ) fun _ ↦ existsUnique_projection_comp_eq hσ
+
 /-- Descending the composite of the quotient projection with a morphism out of the quotient
 recovers that morphism. -/
 @[simp]
@@ -809,7 +910,142 @@ lemma desc_projection_comp (hσ : HasInvariantAffineCover σ) (h : quotient σ �
     desc σ (projection σ hσ ≫ h) (fun g ↦ by rw [asIso_hom_projection_assoc]) = h :=
   hom_ext hσ (projection_desc hσ _ _)
 
+/-- Let `p : X ⟶ Z` be a `G`-invariant morphism and `W` an open subset of `Z` whose preimage in `X`
+is an invariant affine open `U`. Then the preimage of `W` under the descent `X/G ⟶ Z` of `p` is the
+chart of `U`. -/
+lemma desc_preimage_eq_opensRange_chartι (hσ : HasInvariantAffineCover σ) (p : X ⟶ Z)
+    (hp : ∀ g : G, (σ g).asIso.hom ≫ p = p) {W : Z.Opens} (U : InvariantAffineOpens σ)
+    (hU : U.val = p ⁻¹ᵁ W) : desc σ p hp ⁻¹ᵁ W = (chartι σ U).opensRange := by
+  ext z
+  obtain ⟨x, rfl⟩ := (projection σ hσ).surjective z
+  rw [SetLike.mem_coe, SetLike.mem_coe, ← Scheme.Hom.mem_preimage (projection σ hσ),
+    ← Scheme.Hom.mem_preimage (projection σ hσ), projection_preimage_opensRange_chartι,
+    ← Scheme.Hom.comp_preimage, projection_desc, hU]
+
+/-- **Quotients of schemes affine over a base are affine over the base.** If `G` acts by
+automorphisms over a base `S` along an affine morphism `π : X ⟶ S`, then the induced morphism
+`X/G ⟶ S` is affine: over an affine open `V` of `S` it is the chart of `π ⁻¹ᵁ V`. -/
+theorem isAffineHom_desc {S : Scheme.{u}} (π : X ⟶ S) [IsAffineHom π]
+    (hπ : ∀ g : G, (σ g).asIso.hom ≫ π = π) : IsAffineHom (desc σ π hπ) where
+  isAffine_preimage V hV := by
+    have hσ := hasInvariantAffineCover_of_isAffineHom π hπ
+    let U : InvariantAffineOpens σ := ⟨π ⁻¹ᵁ V, hV.preimage π,
+      .preimage_of_comp_eq hπ V⟩
+    rw [desc_preimage_eq_opensRange_chartι hσ π hπ U rfl]
+    exact isAffineOpen_opensRange (chartι σ U)
+
+/-- **Recognition of the quotient by a finite group.** Let `p : X ⟶ Y` be an affine `G`-invariant
+morphism. If every point of `Y` has an affine open neighbourhood `W` such that pullback identifies
+the sections over `W` with the `G`-invariant sections over `p⁻¹(W)`, then `p` induces an isomorphism
+`X/G ≅ Y`. -/
+theorem isIso_desc_of_forall_exists {Y : Scheme.{u}} (p : X ⟶ Y) [IsAffineHom p]
+    (hp : ∀ g, (σ g).asIso.hom ≫ p = p)
+    (h : ∀ y : Y, ∃ W : Y.Opens, y ∈ W ∧ IsAffineOpen W ∧ Function.Injective (p.app W) ∧
+      letI := Scheme.sectionsMulSemiringAction σ (.preimage_of_comp_eq hp W)
+      ∀ a : Γ(X, p ⁻¹ᵁ W), (∀ g : G, g • a = a) → a ∈ Set.range (p.app W)) :
+    IsIso (desc σ p hp) := by
+  choose W hyW hW hinj hinv using h
+  have hσ : HasInvariantAffineCover σ := hasInvariantAffineCover_of_isAffineHom p hp
+  let 𝒰 : Y.OpenCover := .mkOfCovers Y (fun y ↦ Spec Γ(Y, W y)) (fun y ↦ (hW y).fromSpec)
+    (fun y ↦ ⟨y, (hW y).range_fromSpec.ge (hyW y)⟩) inferInstance
+  refine IsZariskiLocalAtTarget.of_openCover (P := MorphismProperty.isomorphisms Scheme) 𝒰
+    fun (y : Y) ↦ ?_
+  let U : InvariantAffineOpens σ := ⟨p ⁻¹ᵁ W y, (hW y).preimage p, .preimage_of_comp_eq hp (W y)⟩
+  let := Scheme.sectionsMulSemiringAction σ U.property.2
+  let φ : Γ(Y, W y) →+* FixedPoints.subring Γ(X, U.val) G :=
+    (p.app (W y)).hom.codRestrict _ fun s g ↦ Scheme.smul_app_apply hp (W y) g s
+  have hφ : Function.Bijective φ :=
+    ⟨fun a b hab ↦ hinj y congr(($hab).val), fun a ↦
+      have ⟨s, hs⟩ := hinv y a.val a.property
+      ⟨s, Subtype.ext hs⟩⟩
+  have : IsIso (CommRingCat.ofHom φ) := (ConcreteCategory.isIso_iff_bijective _).mpr hφ
+  -- On the chart of `p⁻¹(W)`, the descent of `p` is the spectrum of the bijection `φ`.
+  have hw : chartι σ U ≫ desc σ p hp = Spec.map (CommRingCat.ofHom φ) ≫ (hW y).fromSpec := by
+    apply AffineInvariantQuotient.hom_ext_of_finite (A := Γ(X, U.val)) (G := G)
+    rw [chartι_desc, AffineInvariantQuotient.projection_descOfFinite,
+      AffineInvariantQuotient.projection_def, ← Spec.map_comp_assoc,
+      ← IsAffineOpen.SpecMap_appLE_fromSpec p (hW y) U.property.1 le_rfl, ← Scheme.Hom.app_eq_appLE]
+    -- the composite of `φ` with the inclusion of the invariants is `p.app (W y)` by definition
+    rfl
+  have hsq : IsPullback (chartι σ U) (Spec.map (CommRingCat.ofHom φ)) (desc σ p hp)
+      (hW y).fromSpec := by
+    refine (IsOpenImmersion.isPullback _ _ _ _ hw ?_).flip
+    rw [IsAffineOpen.opensRange_fromSpec, desc_preimage_eq_opensRange_chartι hσ p hp U rfl]
+  have : IsIso (pullback.snd (desc σ p hp) (hW y).fromSpec) := by
+    rw [← hsq.isoPullback_inv_snd]
+    infer_instance
+  -- `𝒰.pullbackHom _ y` is by definition this projection
+  exact (MorphismProperty.isomorphisms.iff _).mpr this
+
 end UniversalProperty
+
+/-! ### Functoriality of the quotient -/
+
+section Map
+
+variable {Y Z : Scheme.{u}} {τ : G →* Aut Y} {υ : G →* Aut Z}
+
+variable (σ) in
+/-- The morphism of quotients `X/G ⟶ Y/G` induced by a `G`-equivariant morphism `f : X ⟶ Y`. -/
+noncomputable def map (hτ : HasInvariantAffineCover τ) (f : X ⟶ Y)
+    (hf : ∀ g : G, (σ g).asIso.hom ≫ f = f ≫ (τ g).asIso.hom) : quotient σ ⟶ quotient τ :=
+  desc σ (f ≫ projection τ hτ) fun g ↦ by rw [reassoc_of% hf g, asIso_hom_projection]
+
+/-- The quotient projections are natural for equivariant morphisms. -/
+@[reassoc (attr := simp)]
+lemma projection_map (hσ : HasInvariantAffineCover σ) (hτ : HasInvariantAffineCover τ) (f : X ⟶ Y)
+    (hf : ∀ g : G, (σ g).asIso.hom ≫ f = f ≫ (τ g).asIso.hom) :
+    projection σ hσ ≫ map σ hτ f hf = f ≫ projection τ hτ :=
+  projection_desc hσ _ _
+
+/-- The identity induces the identity of the quotient. -/
+@[simp]
+lemma map_id (hσ : HasInvariantAffineCover σ) :
+    map σ hσ (𝟙 X) (fun _ ↦ by rw [Category.comp_id, Category.id_comp]) = 𝟙 (quotient σ) :=
+  hom_ext hσ (by rw [projection_map, Category.id_comp, Category.comp_id])
+
+/-- The morphism induced by an equivariant morphism, followed by the descent of an invariant
+morphism, is the descent of the composite. -/
+@[reassoc (attr := simp)]
+lemma map_desc (hτ : HasInvariantAffineCover τ) (f : X ⟶ Y)
+    (hf : ∀ g : G, (σ g).asIso.hom ≫ f = f ≫ (τ g).asIso.hom) (f' : Y ⟶ Z)
+    (hf' : ∀ g : G, (τ g).asIso.hom ≫ f' = f') :
+    map σ hτ f hf ≫ desc τ f' hf' =
+      desc σ (f ≫ f') (fun g ↦ by rw [reassoc_of% hf g, hf' g]) := by
+  simp [map, desc_comp]
+
+/-- The morphisms of quotients induced by equivariant morphisms compose. -/
+@[reassoc (attr := simp)]
+lemma map_comp_map (hτ : HasInvariantAffineCover τ) (hυ : HasInvariantAffineCover υ) (f : X ⟶ Y)
+    (hf : ∀ g : G, (σ g).asIso.hom ≫ f = f ≫ (τ g).asIso.hom) (f' : Y ⟶ Z)
+    (hf' : ∀ g : G, (τ g).asIso.hom ≫ f' = f' ≫ (υ g).asIso.hom) :
+    map σ hτ f hf ≫ map τ hυ f' hf' =
+      map σ hυ (f ≫ f') (fun g ↦ by rw [reassoc_of% hf g, hf' g, Category.assoc]) := by
+  simp [map, desc_comp]
+
+/-- **Base change of the quotient by a finite group, reduced to the projection.** Let `π : X ⟶ S` be
+a `G`-invariant morphism, and let `X'` be the base change of `X` along `g : S' ⟶ S`, with an action
+of `G` over `S'` for which `f : X' ⟶ X` is equivariant. Then `X'` is also the base change of the
+projection `X ⟶ X/G` along `X/G ×_S S' ⟶ X/G`. If every `G`-invariant `q : X' ⟶ X/G ×_S S'` which
+exhibits `X'` as this base change identifies `X/G ×_S S'` with `X'/G`, then `X'/G` is the base
+change of `X/G` along `g`. -/
+theorem isPullback_map_of_isIso_desc (hσ : HasInvariantAffineCover σ) {X' S S' : Scheme.{u}}
+    {σ' : G →* Aut X'} {f : X' ⟶ X} {π' : X' ⟶ S'} {π : X ⟶ S} {g : S' ⟶ S}
+    (sq : IsPullback f π' π g) (hf : ∀ a : G, (σ' a).asIso.hom ≫ f = f ≫ (σ a).asIso.hom)
+    (hπ' : ∀ a : G, (σ' a).asIso.hom ≫ π' = π') (hπ : ∀ a : G, (σ a).asIso.hom ≫ π = π)
+    (h : ∀ (q : X' ⟶ pullback (desc σ π hπ) g) (hq : ∀ a : G, (σ' a).asIso.hom ≫ q = q),
+      IsPullback f q (projection σ hσ) (pullback.fst (desc σ π hπ) g) → IsIso (desc σ' q hq)) :
+    IsPullback (map σ' hσ f hf) (desc σ' π' hπ') (desc σ π hπ) g := by
+  have hσ' : HasInvariantAffineCover σ' := hσ.of_isPullback sq hf hπ'
+  let q : X' ⟶ pullback (desc σ π hπ) g :=
+    pullback.lift (f ≫ projection σ hσ) π' (by simp [sq.w])
+  have hq (a : G) : (σ' a).asIso.hom ≫ q = q := by
+    ext <;> simp [q, reassoc_of% hf a, hπ' a]
+  have := h q hq (.of_bot (by simpa [q] using sq) (by simp [q]) (IsPullback.of_hasPullback _ g))
+  refine .of_iso_pullback ⟨hom_ext hσ' (by simp [sq.w])⟩ (asIso (desc σ' q hq)) ?_ ?_ <;>
+    exact hom_ext hσ' (by simp [q])
+
+end Map
 
 end Quotient
 

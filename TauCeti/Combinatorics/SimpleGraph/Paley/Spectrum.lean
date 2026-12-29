@@ -33,6 +33,8 @@ lemma for Paley graphs.
   and `-(√q + 1)/2` at the remaining `(q - 1)/2` indices.
 * `TauCeti.smallestEigenvalue_paleyGraph`: for `q ≡ 1 (mod 4)`, the smallest adjacency
   eigenvalue of the Paley graph is `-(√q + 1)/2`.
+* `TauCeti.nontrivialSpectralRadius_paleyGraph`: for `q ≡ 1 (mod 4)`, the nontrivial spectral
+  radius of the Paley graph is `(√q + 1)/2`.
 
 ## References
 
@@ -46,8 +48,9 @@ open SimpleGraph
 
 namespace TauCeti
 
-variable {F : Type*} [Field F] [Finite F] [DecidableEq F]
+variable {F : Type*} [Field F] [Fintype F] [DecidableEq F]
 
+-- Used in the proofs, after the given `Fintype` instance is replaced by this one.
 attribute [local instance] Fintype.ofFinite
 
 /-- **The spectrum of the Paley graph.** For a finite field with `q ≡ 1 (mod 4)` elements, the
@@ -58,6 +61,10 @@ theorem adjEigenvalues_paleyGraph (hF : Nat.card F % 4 = 1) (i : Fin (Fintype.ca
       if (i : ℕ) = 0 then ((Nat.card F : ℝ) - 1) / 2
       else if (i : ℕ) ≤ (Nat.card F - 1) / 2 then (√(Nat.card F) - 1) / 2
       else -(√(Nat.card F) + 1) / 2 := by
+  -- Replace the `Fintype` instance by the one of `TauCeti.paleyGraph_isSRGWith`, built from a
+  -- `Finite` instance that does not mention it.
+  have : Finite F := inferInstance
+  obtain rfl : ‹Fintype F› = Fintype.ofFinite F := Subsingleton.elim _ _
   have h := paleyGraph_isSRGWith hF
   have htop : paleyGraph F ≠ ⊤ :=
     paleyGraph_ne_top ((FiniteField.isSquare_neg_one_iff_natCard (K := F)).mpr (by omega))
@@ -107,5 +114,19 @@ theorem smallestEigenvalue_paleyGraph (hF : Nat.card F % 4 = 1) :
   have hcard : Fintype.card F = Nat.card F := Nat.card_eq_fintype_card.symm
   rw [smallestEigenvalue_def, adjEigenvalues_paleyGraph hF, Fin.val_mk, hcard,
     ite_eq_right (by omega), ite_eq_right (by omega)]
+
+/-- For a finite field with `q ≡ 1 (mod 4)` elements, the nontrivial spectral radius of the Paley
+graph, the largest absolute value of an adjacency eigenvalue after the first, is `(√q + 1)/2`. -/
+theorem nontrivialSpectralRadius_paleyGraph (hF : Nat.card F % 4 = 1) :
+    (paleyGraph F).nontrivialSpectralRadius = (√(Nat.card F) + 1) / 2 := by
+  have hs : 0 ≤ √(Nat.card F : ℝ) := Real.sqrt_nonneg _
+  refine le_antisymm (((paleyGraph F).nontrivialSpectralRadius_le_iff (by positivity)).2
+    fun i hi ↦ ?_) ?_
+  · rw [adjEigenvalues_paleyGraph hF, ite_eq_right hi]
+    split_ifs <;> rw [abs_le] <;> constructor <;> linarith
+  · -- The smallest eigenvalue `-(√q + 1)/2` attains the bound.
+    rw [nontrivialSpectralRadius_eq_max, smallestEigenvalue_paleyGraph hF]
+    refine le_trans ?_ (le_max_right _ _)
+    rw [abs_of_nonpos (by linarith), neg_div, neg_neg]
 
 end TauCeti

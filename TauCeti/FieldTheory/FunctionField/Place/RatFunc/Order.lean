@@ -8,6 +8,8 @@ module
 public import TauCeti.FieldTheory.FunctionField.Place.Filtration
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
 public import TauCeti.FieldTheory.RatFunc.Basic
+import TauCeti.Algebra.Polynomial.LinearFactor.Basic
+import TauCeti.FieldTheory.RatFunc.Degree
 
 /-!
 # Orders at the finite places of the rational function field
@@ -33,6 +35,8 @@ rational function field.
   order one at the place it defines and order zero elsewhere, and
   `TauCeti.Place.ord_adicOfIrreducible_algebraMap_of_squarefree` extends this to squarefree
   polynomials;
+  `TauCeti.Place.ord_valuation_adicOfIrreducible_polyUnit_self` is the first of these for the
+  order of the valuation;
   `TauCeti.Place.ord_adicOfIrreducible_X` and its two `simp` specializations spell this out
   for `X`, and `TauCeti.Place.ord_adicOfIrreducible_X_sub_C_self` and
   `TauCeti.Place.ord_adicOfIrreducible_X_sub_C_of_not_associated` for `X - a`, whose order at
@@ -56,7 +60,6 @@ rational function field.
 * `TauCeti.Place.valuation_ofIrreducible_le_one_iff` and
   `TauCeti.Place.residue_adicOfIrreducible_eq_zero_iff`: regularity and vanishing in the residue
   field are detected by the denominator and numerator respectively.
-* `RatFunc.pow_ne_X`: `X` is not a proper power in `k(X)`.
 * `TauCeti.Place.forall_ord_adicOfIrreducible_nonneg_iff`: the functions regular at every finite
   place are the polynomials.
 
@@ -75,6 +78,18 @@ open IsDedekindDomain Polynomial
 namespace TauCeti.Place
 
 variable {k : Type*} [Field k]
+
+/-- The order of the unit representing `(X - a)^m` is `m` times the order of the linear factor. -/
+theorem ord_polyUnit_X_sub_C_zpow (P : Place k (RatFunc k)) (a : k) (m : ℤ) :
+    P.ord (TauCeti.RatFunc.polyUnit (Polynomial.X - Polynomial.C a)
+      (Polynomial.X_sub_C_ne_zero a) ^ m : (RatFunc k)ˣ).val =
+        m * P.ord (RatFunc.X - RatFunc.C a) := by
+  simp
+
+
+/-- Constants have order zero, including zero by the convention for `Place.ord`. -/
+@[simp] theorem ord_C (v : Place k (RatFunc k)) (c : k) : v.ord (RatFunc.C c) = 0 := by
+  rw [← RatFunc.algebraMap_eq_C, ord_algebraMap]
 
 /-- The order at the finite place associated to `q` of a polynomial `r` is the
 multiplicity of `q` in `r`. -/
@@ -103,6 +118,15 @@ theorem ord_adicOfIrreducible_algebraMap_irreducible {q p : k[X]} (hq : Irreduci
     norm_num
   · rw [Nat.cast_eq_zero, multiplicity_eq_zero (.of_not_isUnit hq.not_isUnit hp.ne_zero)]
     exact fun hdiv ↦ h (hq.associated_of_dvd hp hdiv)
+
+/-- An irreducible polynomial, as a unit of `k(X)`, has order one at its own place. This is stated
+for the order of the valuation, the form in which reduced unit parts and the residues of Milnor
+K-theory take their uniformizer; `TauCeti.Place.ord_valuation` turns it into `Place.ord`. -/
+theorem ord_valuation_adicOfIrreducible_polyUnit_self {q : k[X]} (hq : Irreducible q) :
+    (adicOfIrreducible hq).valuation.ord (TauCeti.RatFunc.polyUnit q hq.ne_zero : RatFunc k) =
+      1 := by
+  rw [ord_valuation, TauCeti.RatFunc.coe_polyUnit,
+    ord_adicOfIrreducible_algebraMap_irreducible hq hq, ite_eq_left (.refl q)]
 
 /-- A polynomial fraction with a power of `q` as denominator is integral at
 every finite place distinct from the place of `q`. -/
@@ -156,14 +180,6 @@ theorem ord_adicOfIrreducible_X_self :
   classical
   rw [ord_adicOfIrreducible_X, ite_eq_left (Associated.refl _)]
 
-/-- `X` is not a proper power in `k(X)`: it has order one at the place `X = 0`. -/
-theorem _root_.RatFunc.pow_ne_X {n : ℕ} (hn : 1 < n) (c : RatFunc k) : c ^ n ≠ RatFunc.X := by
-  intro h
-  have h1 := congrArg (adicOfIrreducible (irreducible_X (R := k))).ord h
-  rw [ord_pow, ord_adicOfIrreducible_X_self] at h1
-  have := Int.eq_one_of_dvd_one (by positivity) ⟨_, h1.symm⟩
-  omega
-
 /-- `X` has order zero at every finite place other than its own. -/
 @[simp]
 theorem ord_adicOfIrreducible_X_of_not_associated {q : k[X]} (hq : Irreducible q)
@@ -171,6 +187,13 @@ theorem ord_adicOfIrreducible_X_of_not_associated {q : k[X]} (hq : Irreducible q
     (adicOfIrreducible hq).ord (RatFunc.X : RatFunc k) = 0 := by
   classical
   rw [ord_adicOfIrreducible_X, ite_eq_right h]
+
+/-- The function `1/X` is regular at every finite place other than `X = 0`. -/
+theorem inv_X_mem_integers_adicOfIrreducible_of_not_associated {q : k[X]} (hq : Irreducible q)
+    (h : ¬ Associated q X) :
+    (RatFunc.X⁻¹ : RatFunc k) ∈ (adicOfIrreducible hq).integers := by
+  rw [mem_integers_iff_ord_nonneg, ord_inv, ord_adicOfIrreducible_X_of_not_associated hq h]
+  simp
 
 /-- `X - a` has order one at its own finite place. -/
 @[simp]
@@ -186,6 +209,16 @@ theorem ord_adicOfIrreducible_X_sub_C_self (a : k) :
 theorem ord_infty_X_sub_C (a : k) : (infty k).ord (RatFunc.X - RatFunc.C a) = -1 := by
   rw [ord_infty, ← RatFunc.algebraMap_X, ← RatFunc.algebraMap_C, ← map_sub,
     RatFunc.intDegree_polynomial, natDegree_X_sub_C, Nat.cast_one]
+
+/-- A quotient of nonzero polynomials has order zero at infinity exactly for equal degrees. -/
+theorem ord_infty_polyUnit_div_polyUnit_eq_zero_iff {A B : k[X]}
+    (hA : A ≠ 0) (hB : B ≠ 0) :
+    (infty k).ord ((RatFunc.polyUnit A hA / RatFunc.polyUnit B hB : (RatFunc k)ˣ) :
+        RatFunc k) = 0 ↔ A.natDegree = B.natDegree := by
+  have hd := RatFunc.intDegree_algebraMap_div_pow hA hB 1
+  rw [pow_one, Nat.cast_one, one_mul] at hd
+  rw [ord_infty, neg_eq_zero, Units.val_div_eq_div_val, RatFunc.coe_polyUnit,
+    RatFunc.coe_polyUnit, hd, sub_eq_zero, Nat.cast_inj]
 
 /-- `X - a` vanishes to order at least one at the place `X = a`. -/
 theorem X_sub_C_mem_filtration_one_adicOfIrreducible (a : k) :
@@ -215,11 +248,8 @@ theorem one_sub_X_div_C_zpow_mem_filtration_adicOfIrreducible (u : kˣ) (n : ℤ
 
 /-- For `u ≠ 0`, the function `1/X` is regular at the place `X = u`. -/
 theorem inv_X_mem_integers_adicOfIrreducible_X_sub_C {u : k} (hu : u ≠ 0) :
-    (RatFunc.X⁻¹ : RatFunc k) ∈ (adicOfIrreducible (irreducible_X_sub_C u)).integers := by
-  rw [mem_integers_iff_ord_nonneg, ord_inv,
-    ord_adicOfIrreducible_X_of_not_associated _ fun h ↦ hu (by
-      simpa using eq_of_monic_of_associated (monic_X_sub_C u) monic_X h)]
-  simp
+    (RatFunc.X⁻¹ : RatFunc k) ∈ (adicOfIrreducible (irreducible_X_sub_C u)).integers :=
+  inv_X_mem_integers_adicOfIrreducible_of_not_associated _ (not_associated_X_sub_C_X hu)
 
 /-- `X - a` has order zero at every finite place other than its own. -/
 @[simp]
@@ -247,6 +277,21 @@ theorem ord_X_sub_C_eq_zero_of_ne (a : k) {P : Place k (RatFunc k)}
   · exact absurd rfl hPinf
   · exact ord_adicOfIrreducible_X_sub_C_of_not_associated hq fun h ↦
       hPa ((adicOfIrreducible_eq_adicOfIrreducible_iff hq (irreducible_X_sub_C a)).mpr h)
+
+/-- The order of a linear factor at a distinct rational point is zero. -/
+@[simp]
+theorem ord_adicOfIrreducible_X_sub_C_X_sub_C_eq_zero_of_ne {a b : k}
+    (h : a ≠ b) :
+    (adicOfIrreducible (irreducible_X_sub_C b)).ord (RatFunc.X - RatFunc.C a) = 0 :=
+  ord_X_sub_C_eq_zero_of_ne a (adicOfIrreducible_X_sub_C_injective.ne h.symm)
+    (adicOfIrreducible_ne_infty _)
+
+/-- A linear factor with nonzero root has order zero at the origin. -/
+@[simp]
+theorem ord_adicOfIrreducible_X_X_sub_C (a : kˣ) :
+    (adicOfIrreducible (irreducible_X (R := k))).ord
+      (RatFunc.X - RatFunc.C a.val) = 0 := by
+  simpa using ord_adicOfIrreducible_X_sub_C_X_sub_C_eq_zero_of_ne a.ne_zero
 
 /-- **`X = a` is the only zero of `X - a`**: a place of `k(X)` is the place `X = a` exactly when
 `X - a` has positive order there. -/
@@ -283,9 +328,8 @@ theorem ord_adicOfIrreducible_X_algebraMap_mul_X_zpow_mul_X_sub_one_zpow {c : k}
     (a b : ℤ) :
     (adicOfIrreducible (irreducible_X (R := k))).ord
       (algebraMap k (RatFunc k) c * RatFunc.X ^ a * (RatFunc.X - 1) ^ b) = a := by
-  have h : ¬Associated (X : k[X]) (X - C 1) := fun h ↦ by
-    simpa using
-      congrArg (Polynomial.eval 0) (eq_of_monic_of_associated monic_X (monic_X_sub_C 1) h)
+  have h : ¬Associated (X : k[X]) (X - C 1) :=
+    fun h ↦ not_associated_X_sub_C_X one_ne_zero h.symm
   have h1 := ord_adicOfIrreducible_X_sub_C_of_not_associated (irreducible_X (R := k)) h
   rw [map_one RatFunc.C] at h1
   rw [ord_algebraMap_mul_X_zpow_mul_X_sub_one_zpow _ hc, ord_adicOfIrreducible_X_self, h1]
@@ -319,9 +363,7 @@ theorem ord_adicOfIrreducible_X_sub_one_algebraMap_mul_X_zpow_mul_X_sub_one_zpow
     (hc : c ≠ 0) (a b : ℤ) :
     (adicOfIrreducible (irreducible_X_sub_C (1 : k))).ord
       (algebraMap k (RatFunc k) c * RatFunc.X ^ a * (RatFunc.X - 1) ^ b) = b := by
-  have h : ¬Associated (X - C 1 : k[X]) X := fun h ↦ by
-    simpa using
-      congrArg (Polynomial.eval 0) (eq_of_monic_of_associated (monic_X_sub_C 1) monic_X h)
+  have h : ¬Associated (X - C 1 : k[X]) X := not_associated_X_sub_C_X one_ne_zero
   have h1 := ord_adicOfIrreducible_X_sub_C_self (1 : k)
   rw [map_one RatFunc.C] at h1
   rw [ord_algebraMap_mul_X_zpow_mul_X_sub_one_zpow _ hc,

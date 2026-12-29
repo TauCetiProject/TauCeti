@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.ModularForms.SlashActions
-public import TauCeti.Geometry.Shimura.AutomorphicBundles.ClassicalForms.AutomorphyFactor.Basic
+public import TauCeti.Algebra.Group.AutomorphyFactor.Basic
 
 import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
@@ -108,6 +108,16 @@ theorem slashActionOfAutomorphyFactor_changeFrame_map (J : β → AutomorphyFact
   funext fun x ↦ by simp [slashActionOfAutomorphyFactor_map_apply, mul_smul]
 
 end Slash
+
+/-- A linear map commutes with a slash transform defined by unit-valued automorphy factors. -/
+theorem _root_.LinearMap.comp_slash {R β G X V W : Type*} [Semiring R] [Monoid G]
+    [MulAction G X] [AddCommMonoid V] [Module R V] [AddCommMonoid W] [Module R W]
+    (L : V →ₗ[R] W) (J : β → AutomorphicBundles.AutomorphyFactor G X Rˣ)
+    (k : β) (g : G) (F : X → V) :
+    (fun x ↦ L ((AutomorphicBundles.slashActionOfAutomorphyFactor J).map k g F x)) =
+      (AutomorphicBundles.slashActionOfAutomorphyFactor J).map k g (fun x ↦ L (F x)) := by
+  funext x
+  simp [AutomorphicBundles.slashActionOfAutomorphyFactor_map_apply, Units.smul_def]
 
 /-! ### The modular automorphy factor -/
 

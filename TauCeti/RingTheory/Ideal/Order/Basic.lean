@@ -10,6 +10,8 @@ public import Mathlib.RingTheory.Filtration
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.Defs
 public import TauCeti.RingTheory.Ideal.AssociatedGraded
+public import TauCeti.RingTheory.Ideal.Order.Adic
+import Mathlib.RingTheory.Nakayama
 import Mathlib.RingTheory.LocalRing.RingHom.Basic
 
 /-!
@@ -20,6 +22,9 @@ it is contained in the `n`-th power of the maximal ideal. Its value lies in `ℕ
 The threshold characterization gives formulas for sums and generating families, including
 empty families. No Noetherian hypothesis is needed for these formulas; Krull intersection
 is needed to characterize infinite order by vanishing.
+
+The local order of a principal ideal `(x)` is the `𝔪`-adic order of `x`
+(`Ideal.localOrder_span_singleton`).
 
 `Ideal.orderAt` applies this construction after localization at a prime. It is the local
 algebraic order used in order-threshold loci of marked ideals, rather than the order of their
@@ -32,6 +37,9 @@ in particular in a regular local ring, where `gr_𝔪 R` is a polynomial ring ov
 It is not multiplicative in an arbitrary local ring: in `k[ε] ⧸ (ε²)` the maximal ideal has
 order one while its square is zero, of order `∞`.
 
+For an arbitrary ideal `I` of a commutative ring, the `I`-adic order of elements multiplies by `k`
+on `k`-th powers, for `k ≠ 0`, when `gr_I R` is reduced (`Ideal.adicOrder_pow`).
+
 This is the order convention of Bierstone–Milman, *Canonical desingularization in
 characteristic zero by blowing up the maximum strata of a local invariant* (1997),
 Remark 1.8 and §4.1.
@@ -42,6 +50,29 @@ public section
 namespace Ideal
 
 open IsLocalRing
+
+section AdicOrder
+
+variable {R : Type*} [CommRing R] (I : Ideal R) [IsReduced I.AssociatedGraded]
+
+/-- If the associated graded ring of `I` is reduced, the `I`-adic order is homogeneous:
+`ord_I(xᵏ) = k · ord_I(x)` for `k ≠ 0`. For `k = 0` it fails when `I = R`, where
+`ord_I(1) = ∞`. -/
+@[simp]
+theorem adicOrder_pow (x : R) {k : ℕ} (hk : k ≠ 0) : I.adicOrder (x ^ k) = k • I.adicOrder x := by
+  refine le_antisymm ?_ (nsmul_adicOrder_le_adicOrder_pow I x k)
+  cases hx : I.adicOrder x with
+  | top => simp [hk]
+  | coe r =>
+    obtain ⟨hr, hr'⟩ := (adicOrder_eq_natCast_iff I r).mp hx
+    -- the `k`-th power of the initial form of `x` is the class of `x ^ k` in degree `k * r`
+    have h := (pow_eq_zero_iff hk).not.mpr ((AssociatedGraded.mk_eq_zero_iff ⟨x, hr⟩).not.mpr hr')
+    rw [AssociatedGraded.mk_pow, AssociatedGraded.mk_eq_zero_iff,
+      ← natCast_le_adicOrder_iff, not_le] at h
+    rw [nsmul_eq_mul, ← Nat.cast_mul]
+    exact Order.le_of_lt_add_one (by exact_mod_cast h)
+
+end AdicOrder
 
 section Local
 
@@ -86,11 +117,35 @@ theorem localOrder_eq_natCast_iff (I : Ideal R) (n : ℕ) :
       exact hge
     exact le_antisymm (Order.le_of_lt_add_one hlt) ((natCast_le_localOrder_iff I n).mpr h1)
 
+/-- Each nonzero power of a finitely generated maximal ideal in a local ring has order
+equal to its exponent. -/
+theorem localOrder_maximalIdeal_pow_of_ne_bot
+    (hfg : (maximalIdeal R).FG) {n : ℕ}
+    (h : maximalIdeal R ^ n ≠ ⊥) : (maximalIdeal R ^ n).localOrder = n := by
+  rw [localOrder_eq_natCast_iff]
+  refine ⟨le_rfl, fun hle ↦ h ?_⟩
+  rw [pow_succ'] at hle
+  exact Submodule.eq_bot_of_le_smul_of_le_jacobson _ _ hfg.pow hle
+    (by rw [ringJacobson_eq_maximalIdeal])
+
+/-- A finitely generated maximal ideal of a local ring that is not a field has order one. -/
+theorem localOrder_maximalIdeal_eq_one_of_not_isField
+    (hfg : (maximalIdeal R).FG)
+    (h : ¬ IsField R) : (maximalIdeal R).localOrder = 1 := by
+  have hm : maximalIdeal R ^ 1 ≠ ⊥ := by
+    rwa [pow_one, ne_eq, ← isField_iff_maximalIdeal_eq]
+  simpa only [pow_one, Nat.cast_one] using localOrder_maximalIdeal_pow_of_ne_bot hfg hm
+
 /-- A principal ideal has order `1` exactly when its generator lies in `𝔪 \ 𝔪²`. -/
 theorem localOrder_span_singleton_eq_one_iff (x : R) :
     (span {x}).localOrder = 1 ↔ x ∈ maximalIdeal R ∧ x ∉ maximalIdeal R ^ 2 := by
   simpa only [Nat.cast_one, pow_one, span_singleton_le_iff_mem] using
     localOrder_eq_natCast_iff (span {x}) 1
+
+/-- The local order of a principal ideal `(x)` is the `𝔪`-adic order of `x`. -/
+theorem localOrder_span_singleton (x : R) :
+    (span {x}).localOrder = (maximalIdeal R).adicOrder x :=
+  ENat.eq_of_forall_natCast_le_iff fun n ↦ by simp
 
 /-- Inclusion of ideals reverses their local orders. -/
 theorem localOrder_anti {I J : Ideal R} (h : I ≤ J) : J.localOrder ≤ I.localOrder := by
@@ -294,6 +349,12 @@ theorem natCast_le_orderAt_iff (I : Ideal R) (p : PrimeSpectrum R) (n : ℕ) :
         maximalIdeal (Localization.AtPrime p.asIdeal) ^ n :=
   natCast_le_localOrder_iff _ _
 
+/-- An ideal contained in the `n`-th power of a prime has order at least `n` there. -/
+theorem natCast_le_orderAt_of_le_pow {I : Ideal R} {p : PrimeSpectrum R} {n : ℕ}
+    (h : I ≤ p.asIdeal ^ n) : (n : ℕ∞) ≤ I.orderAt p := by
+  rw [natCast_le_orderAt_iff, ← Localization.AtPrime.map_eq_maximalIdeal, ← Ideal.map_pow]
+  exact map_mono h
+
 /-- If the associated graded ring of a prime has no zero divisors, order thresholds at that
 prime are given by containment in its ordinary powers. -/
 theorem natCast_le_orderAt_iff_of_noZeroDivisors (I : Ideal R) (p : PrimeSpectrum R)
@@ -339,10 +400,17 @@ theorem orderAt_sup (I J : Ideal R) (p : PrimeSpectrum R) :
     (I ⊔ J).orderAt p = min (I.orderAt p) (J.orderAt p) := by
   simp [orderAt, map_sup]
 
+/-- The order at a prime of an ideal generated by a family of ideals is the infimum of their
+orders. -/
+@[simp]
+theorem orderAt_iSup {ι : Sort*} (I : ι → Ideal R) (p : PrimeSpectrum R) :
+    (⨆ i, I i).orderAt p = ⨅ i, (I i).orderAt p := by
+  simp only [orderAt, map_iSup, localOrder_iSup]
+
 /-- At a prime, generator orders compute the ideal order, including for an empty family. -/
 theorem orderAt_span_range {ι : Type*} (f : ι → R) (p : PrimeSpectrum R) :
     (span (Set.range f)).orderAt p = ⨅ i, (span {f i}).orderAt p := by
-  simp only [orderAt, span_range_eq_iSup, map_iSup, localOrder_iSup]
+  rw [span_range_eq_iSup, orderAt_iSup]
 
 /-- Order at a prime is superadditive on products. -/
 theorem orderAt_add_le_orderAt_mul (I J : Ideal R) (p : PrimeSpectrum R) :
@@ -379,6 +447,21 @@ theorem orderAt_prod {ι : Type*} (s : Finset ι) (I : ι → Ideal R) (p : Prim
     [NoZeroDivisors (maximalIdeal (Localization.AtPrime p.asIdeal)).AssociatedGraded] :
     (∏ i ∈ s, I i).orderAt p = ∑ i ∈ s, (I i).orderAt p := by
   simp only [orderAt_def, ← Ideal.mapHom_apply, map_prod, localOrder_prod]
+
+/-- At a prime whose local ring has an associated graded ring without zero divisors, for instance
+a prime with regular localization, if each `x i` lying in `p` has order one there, the order of
+the monomial `∏ i ∈ s, x i ^ e i` at `p` is the sum of the exponents of the `x i` lying in `p`. -/
+theorem orderAt_span_singleton_prod_pow {ι : Type*} (s : Finset ι) (x : ι → R) (e : ι → ℕ)
+    {p : PrimeSpectrum R} [DecidablePred fun i ↦ x i ∈ p.asIdeal]
+    [NoZeroDivisors (maximalIdeal (Localization.AtPrime p.asIdeal)).AssociatedGraded]
+    (hx : ∀ i ∈ s, x i ∈ p.asIdeal → (span {x i}).orderAt p = 1) :
+    (span {∏ i ∈ s, x i ^ e i}).orderAt p = ∑ i ∈ s with x i ∈ p.asIdeal, (e i : ℕ∞) := by
+  rw [← prod_span_singleton, orderAt_prod, Finset.sum_filter]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  rw [← span_singleton_pow, orderAt_pow]
+  split_ifs with hp
+  · rw [hx i hi hp, nsmul_one]
+  · rw [(orderAt_eq_zero_iff _ _).2 (by rwa [span_singleton_le_iff_mem]), smul_zero]
 
 end AtPrime
 

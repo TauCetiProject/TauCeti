@@ -6,20 +6,26 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Finite.GaloisField
+public import Mathlib.RingTheory.Spectrum.Prime.Topology
+import Mathlib.Algebra.CharP.CharAndCard
 import Mathlib.FieldTheory.Finite.Extension
 import TauCeti.Algebra.Field.Basic
 import TauCeti.Algebra.GroupWithZero.Units.Finite
 import TauCeti.Algebra.Polynomial.AlgebraMap
+import TauCeti.FieldTheory.Finite.ProdXSubC
+import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 
 /-!
 # The fixed points of the `q`-power map over a finite field
 
-For a finite field `K` with `q` elements and any commutative domain `L` that is a `K`-algebra, an
-element of `L` is fixed by the `q`-power map exactly when it comes from `K`:
+For a finite field `K` with `q` elements and any commutative `K`-algebra `L` with connected prime
+spectrum, for example a domain, an element of `L` is fixed by the `q`-power map exactly when it
+comes from `K`:
 
 `a ^ q = a ↔ a ∈ Set.range (algebraMap K L)`.
 
-So an element outside `K` is moved by the map, and for any such domain `L` it stays outside `K`.
+So an element outside `K` is moved by the map. In a reduced `K`-algebra, also a noncommutative one,
+the `q`-th power of an element outside `K` is outside `K`.
 For higher powers, an element of a reduced `K`-algebra is fixed by the `q ^ n`-power map exactly
 when the irreducible factors of its minimal polynomial have degrees dividing `n`. So in a
 quadratic extension, and more generally in any reduced `K`-algebra of dimension at most two, the
@@ -31,6 +37,8 @@ conjugacy classes of `GL₂(𝔽_q)` are read off from.
 
 * `TauCeti.FiniteField.pow_card_eq_self_iff_mem_range_algebraMap`: the criterion above, with
   `TauCeti.FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap` its `Nat.card` spelling.
+* `TauCeti.FiniteField.add_div_mem_range_algebraMap_of_pow_natCard_add_one_eq`: if
+  `u ^ (q + 1) = a` with `a` in the base field, then `u + a / u` lies in the base field.
 * `TauCeti.FiniteField.pow_mem_range_algebraMap_of_orderOf_dvd`: `a ^ m` comes from the base field
   when the order of `a` divides `m * (q - 1)`.
 * `TauCeti.FiniteField.splits_of_forall_aeval_eq_zero_pow_natCard_eq` and
@@ -63,9 +71,10 @@ conjugacy classes of `GL₂(𝔽_q)` are read off from.
   elements of a reduced `K`-algebra are all fixed by one positive iterate of the `q`-power map.
 * `TauCeti.FiniteField.pow_natCard_pow_natCard`: its case `n = 2`, that in a reduced `K`-algebra
   of dimension at most two, such as a quadratic extension, the `q`-power map is an involution.
-  `TauCeti.FiniteField.pow_natCard_ne` and
-  `TauCeti.FiniteField.pow_natCard_notMem_range_algebraMap` say that an element outside `K` is
-  moved by the map and stays outside `K`; neither needs a dimension hypothesis.
+* `TauCeti.FiniteField.pow_natCard_ne`: if the spectrum of `L` is connected, the `q`-power map moves
+  each element outside `K`. This fails for `K × K`, where `(1, 0)` is fixed.
+* `TauCeti.FiniteField.pow_natCard_notMem_range_algebraMap`: in a reduced `K`-algebra, which may be
+  noncommutative, the `q`-power of an element outside `K` is outside `K`.
 * `TauCeti.FiniteField.pow_card_eq_neg_sub_of_notMem_range_algebraMap`: the `q`-power map sends a
   root outside `K` of a monic quadratic over `K` to the other root, and
   `TauCeti.FiniteField.pow_card_eq_neg_sub_of_not_exists_root` its form for a monic quadratic over
@@ -81,9 +90,14 @@ Mathlib has the easy direction (`FiniteField.pow_card`) but not the equivalence.
 being fixed, but it needs `[FiniteDimensional F E]` and quantifies over the whole Galois group
 rather than the single `q`-power map.
 
-`L` need not be a field: a commutative domain is enough, which covers polynomial rings over `K`,
-and the coordinate ring of an integral affine curve such as a Weierstrass curve, as well as field
-extensions. Nor need `L` be algebraically closed, which is the only case the source states.
+`L` need not be a field or a domain. For the criterion itself it is enough that `Spec L` is
+connected: for an element `a` with `a ^ q = a`, each `a - c` with `c` in `K` is zero or a unit, and
+the product of all `a - c` is `a ^ q - a = 0`. In this form the criterion is the input to Drinfeld's
+lemma for the partial Frobenius (V. Lafforgue, *Chtoucas pour les groupes réductifs et
+paramétrisation de Langlands globale*, J. Amer. Math. Soc. 31 (2018), Section 8). The case of a
+domain covers polynomial rings over `K`, and the coordinate ring of an integral affine curve such as
+a Weierstrass curve, as well as field extensions. Nor need `L` be algebraically closed, which is the
+only case the source states.
 
 This is the elementary field-theoretic input to the Silverman V.1 route to the Hasse bound: it says
 that the `K`-rational coordinates are exactly the Frobenius-fixed ones.
@@ -95,13 +109,17 @@ Ported from the AINTLIB `HasseWeil` project (`github.com/CBirkbeck/AINTLIB`, Apa
 `HasseWeil/Curves/FrobeniusFixedLocus.lean`, declaration `frobenius_fixed_iff_mem_baseField`.
 
 Changes from the source. It is stated there only for `L = AlgebraicClosure K`; here `L` is an
-arbitrary commutative domain over `K`, since nothing in the argument uses algebraic closedness or
-inverses. The source builds the root-set transport by hand, through a separability argument and a
-finset count; here it is Mathlib's `Polynomial.Splits.mem_range_of_isRoot` (a root in `L` of a
-nonzero polynomial that splits over `K` comes from `K`), applied to `X ^ q - X`, which splits
-over `K` by `FiniteField.isSplittingField_sub`. And the source's other public theorem is stated
-in terms of its own `private` finsets, so it cannot be applied from outside; it is not
-reproduced. Nine declarations become one.
+arbitrary commutative `K`-algebra with connected spectrum: each `a - c` is zero or a unit
+(`TauCeti.eq_zero_or_isUnit_of_pow_eq_self`), and the product of these elements is `a ^ q - a`. The
+source builds the root-set transport by hand, through a
+separability argument and a finset count; here it is the identity `∏ c : K, (a - c) = a ^ q - a`
+(`TauCeti.FiniteField.prod_sub_algebraMap_eq_pow_card_sub`). And the source's
+other public theorem is stated in terms of its own `private` finsets, so it cannot be applied from
+outside; it is not reproduced. Nine declarations become one.
+
+`add_div_mem_range_algebraMap_of_pow_natCard_add_one_eq` is adapted from the Dickson criterion of
+B. Braams, `lean-POLY` (<https://github.com/bjbraams/lean-POLY>), file
+`POLY/FiniteField/PermutationPolynomial.lean`.
 
 `splits_of_forall_aeval_eq_zero_pow_natCard_eq` and
 `splits_iff_forall_aeval_eq_zero_pow_natCard_eq` are adapted from
@@ -127,29 +145,57 @@ namespace TauCeti
 
 namespace FiniteField
 
-/-- **An element of a domain over a finite field is fixed by the `q`-power map exactly when it
-comes from the base field**, where `q` is the cardinality of the base. -/
+/-- **An element of an algebra with connected prime spectrum over a finite field is fixed by the
+`q`-power map exactly when it comes from the base field**, where `q` is the cardinality of the base.
+The algebra can have zero divisors; a domain has connected spectrum. -/
 @[simp]
 theorem pow_card_eq_self_iff_mem_range_algebraMap {K L : Type*} [Field K] [Fintype K]
-    [CommRing L] [IsDomain L] [Algebra K L] (a : L) :
+    [CommRing L] [PreconnectedSpace (PrimeSpectrum L)] [Algebra K L] (a : L) :
     a ^ Fintype.card K = a ↔ a ∈ Set.range (algebraMap K L) := by
   refine ⟨fun h ↦ ?_, ?_⟩
-  · -- `a` is a root of `X ^ q - X`, which splits over `K`, so `a` comes from `K`
-    -- (`Splits.mem_range_of_isRoot`)
-    have hsplits : (X ^ Fintype.card K - X : K[X]).Splits := by
-      -- `K` is a splitting field of `X ^ q - X` over itself
-      have := IsSplittingField.splits (L := K) (X ^ Fintype.card K - X : K[X])
-      rwa [Algebra.algebraMap_self, Polynomial.map_id] at this
-    have hroot : ((X ^ Fintype.card K - X : K[X]).map (algebraMap K L)).IsRoot a := by
-      simp [h]
-    rw [← RingHom.coe_range]
-    exact hsplits.mem_range_of_isRoot (X_pow_sub_X_ne_zero Fintype.one_lt_card) hroot
+  · cases subsingleton_or_nontrivial L
+    · exact ⟨0, Subsingleton.elim _ _⟩
+    by_contra hne
+    -- If `a` is not in `K`, each `a - c` is a unit, because `(a - c) ^ q = a - c` and `a ≠ c`.
+    have hu (c : K) : IsUnit (a - algebraMap K L c) := by
+      refine (eq_zero_or_isUnit_of_pow_eq_self (Fintype.one_lt_card (α := K)) ?_).resolve_left
+        fun h0 ↦ hne ⟨c, (sub_eq_zero.mp h0).symm⟩
+      have h1 := map_sub (_root_.FiniteField.frobeniusAlgHom K L) a (algebraMap K L c)
+      simpa only [AlgHom.commutes, _root_.FiniteField.coe_frobeniusAlgHom, h] using h1
+    -- The product of these units is `a ^ q - a = 0`.
+    have hprod : ∏ c : K, (a - algebraMap K L c) = 0 := by
+      rw [prod_sub_algebraMap_eq_pow_card_sub, h, sub_self]
+    have hunit := IsUnit.prod_univ_iff.mpr hu
+    rw [hprod] at hunit
+    exact not_isUnit_zero hunit
   · rintro ⟨c, rfl⟩
     rw [← map_pow, _root_.FiniteField.pow_card]
 
+/-- If `u ^ (q + 1) = a` in a field extension `L` of a field `K` with `q` elements, then
+`u + a / u` comes from `K`: the `q`-power map sends `u` to `a / u` and so fixes `u + a / u`. For
+infinite `K`, where `Nat.card K = 0`, the hypothesis says `u = a`. -/
+theorem add_div_mem_range_algebraMap_of_pow_natCard_add_one_eq {K L : Type*} [Field K]
+    [Field L] [Algebra K L] {a : K} {u : L} (hua : u ^ (Nat.card K + 1) = algebraMap K L a) :
+    u + algebraMap K L a / u ∈ Set.range (algebraMap K L) := by
+  cases finite_or_infinite K
+  swap
+  · rw [Nat.card_eq_zero_of_infinite, zero_add, pow_one] at hua
+    exact ⟨a + a / a, by rw [map_add, map_div₀, hua]⟩
+  rcases eq_or_ne u 0 with rfl | hu
+  · exact ⟨0, by simp⟩
+  have := Fintype.ofFinite K
+  have hq : u ^ Fintype.card K = algebraMap K L a / u := by
+    rw [eq_div_iff hu, ← pow_succ, ← hua, Nat.card_eq_fintype_card]
+  have hf := _root_.FiniteField.coe_frobeniusAlgHom K L
+  refine (pow_card_eq_self_iff_mem_range_algebraMap _).mp ?_
+  have h1 := congrFun hf (u + algebraMap K L a / u)
+  rw [map_add, map_div₀, AlgHom.commutes, congrFun hf u, hq] at h1
+  have ha0 : algebraMap K L a ≠ 0 := by rw [← hua]; exact pow_ne_zero _ hu
+  rw [← h1, div_div_cancel₀ ha0, add_comm]
+
 section Finite
 
-variable {K L : Type*} [Field K] [Finite K] [CommRing L] [IsDomain L] [Algebra K L]
+variable {K L : Type*} [Field K] [Finite K] [CommRing L] [Algebra K L]
 
 /-- **The `Nat.card` spelling of
 `TauCeti.FiniteField.pow_card_eq_self_iff_mem_range_algebraMap`**, for a base field given as
@@ -157,7 +203,8 @@ variable {K L : Type*} [Field K] [Finite K] [CommRing L] [IsDomain L] [Algebra K
 
 This is deliberately not a simp lemma: after synthesizing a `Fintype K` instance, simp rewrites
 `Nat.card K` to `Fintype.card K` and applies the preceding criterion, making this rule redundant. -/
-theorem pow_natCard_eq_self_iff_mem_range_algebraMap (a : L) :
+theorem pow_natCard_eq_self_iff_mem_range_algebraMap [PreconnectedSpace (PrimeSpectrum L)]
+    (a : L) :
     a ^ Nat.card K = a ↔ a ∈ Set.range (algebraMap K L) := by
   let _ := Fintype.ofFinite K
   rw [Nat.card_eq_fintype_card]
@@ -165,7 +212,8 @@ theorem pow_natCard_eq_self_iff_mem_range_algebraMap (a : L) :
 
 /-- Over a field of size `q`, the power `a ^ m` belongs to the image of the base field if the
 multiplicative order of `a` divides `m * (q - 1)`. -/
-theorem pow_mem_range_algebraMap_of_orderOf_dvd {a : L} {m : ℕ}
+theorem pow_mem_range_algebraMap_of_orderOf_dvd [PreconnectedSpace (PrimeSpectrum L)]
+    {a : L} {m : ℕ}
     (h : orderOf a ∣ m * (Nat.card K - 1)) : a ^ m ∈ Set.range (algebraMap K L) := by
   have hone : (a ^ m) ^ (Nat.card K - 1) = 1 := by
     rw [← pow_mul]
@@ -174,23 +222,9 @@ theorem pow_mem_range_algebraMap_of_orderOf_dvd {a : L} {m : ℕ}
   rw [← pow_sub_one_mul (Nat.card_pos (α := K)).ne']
   simp [hone]
 
-/-- **The `q`-th power of an element outside the base field is again outside it**, for any
-commutative domain `L` over a finite field `K` with `q` elements; no quadratic hypothesis on `L`
-is needed. -/
-theorem pow_natCard_notMem_range_algebraMap {a : L}
-    (ha : a ∉ Set.range (algebraMap K L)) : a ^ Nat.card K ∉ Set.range (algebraMap K L) := by
-  -- If `a ^ q = c` came from `K` then `c ^ q = c`, so `(a ^ q) ^ q = a ^ q`; the `q`-power map,
-  -- a power of the Frobenius endomorphism, is injective.
-  intro hmem
-  have h1 := (pow_natCard_eq_self_iff_mem_range_algebraMap _).mpr hmem
-  have : Fintype K := Fintype.ofFinite K
-  obtain ⟨p, _, n, hp, hn⟩ := _root_.FiniteField.card' K
-  have : Fact p.Prime := ⟨hp⟩
-  have : CharP L p := charP_of_injective_algebraMap' K p
-  have hinj : Function.Injective (fun x : L ↦ x ^ Nat.card K) := by
-    rw [Nat.card_eq_fintype_card, hn]
-    exact iterateFrobenius_inj L p n
-  exact ha ((pow_natCard_eq_self_iff_mem_range_algebraMap a).mp (hinj h1))
+section Connected
+
+variable [PreconnectedSpace (PrimeSpectrum L)]
 
 omit [Finite K] in
 /-- **An element outside the base field is not fixed by the `q`-power map.** (For an infinite base
@@ -201,6 +235,10 @@ theorem pow_natCard_ne {a : L} (ha : a ∉ Set.range (algebraMap K L)) : a ^ Nat
   · rw [not_finite_iff_infinite] at hK
     rw [Nat.card_eq_zero_of_infinite, pow_zero]
     exact fun h => ha ⟨1, by rw [map_one, h]⟩
+
+end Connected
+
+variable [IsDomain L]
 
 /-- **A polynomial over a finite field `K` that splits over a domain `L` splits over `K` if every
 root in `L` is fixed by the `q`-power map.** -/
@@ -241,6 +279,27 @@ variable {K L : Type*} [Field K] [Finite K]
 section Ring
 
 variable [Ring L] [IsReduced L] [Algebra K L]
+
+/-- **The `q`-th power of an element outside the base field is again outside it**, for any reduced
+algebra `L` over a finite field `K` with `q` elements. The algebra can be noncommutative, no
+quadratic hypothesis on `L` is needed, and the spectrum need not be connected. A reduced `L` is
+necessary: in the dual numbers `K[ε]` the element `ε` is not in `K`, but `ε ^ q = 0` is. -/
+theorem pow_natCard_notMem_range_algebraMap {a : L}
+    (ha : a ∉ Set.range (algebraMap K L)) : a ^ Nat.card K ∉ Set.range (algebraMap K L) := by
+  -- If `a ^ q = c` with `c` in `K`, then `c ^ q = c`, so `c - a` has the `q`-th power zero.
+  rintro ⟨c, hc⟩
+  cases subsingleton_or_nontrivial L
+  · exact ha ⟨0, Subsingleton.elim _ _⟩
+  have : Fintype K := Fintype.ofFinite K
+  obtain ⟨p, _, n, hp, hn⟩ := _root_.FiniteField.card' K
+  have : Fact p.Prime := ⟨hp⟩
+  have : CharP L p := charP_of_injective_algebraMap' K p
+  have hcard : Nat.card K = p ^ (n : ℕ) := by rw [Nat.card_eq_fintype_card, hn]
+  have hca : algebraMap K L c ^ Nat.card K = a ^ Nat.card K := by
+    rw [← hc, ← map_pow, Nat.card_eq_fintype_card, _root_.FiniteField.pow_card]
+  have h0 : (algebraMap K L c - a) ^ Nat.card K = 0 := by
+    rw [hcard, sub_pow_expChar_pow_of_commute _ _ (Algebra.commutes c a), ← hcard, hca, sub_self]
+  exact ha ⟨c, sub_eq_zero.1 (IsReduced.eq_zero _ ⟨_, h0⟩)⟩
 
 /-- **An element of a reduced algebra over a field with `q` elements is fixed by the
 `q ^ n`-power map exactly when every irreducible factor of its minimal polynomial has degree
@@ -440,8 +499,8 @@ theorem frobeniusAlgHom_eq_inv_and_sq_ne_four_of_notMem_range_algebraMap
         (b := -t) (c := 1) hns (by simpa [sub_eq_add_neg] using hμ),
       _root_.map_neg, neg_neg, (sq_sub_mul_add_one_eq_zero_iff.mp hμ).2, add_sub_cancel_left]
   refine ⟨hf, fun h ↦ ?_⟩
-  have he := sq_sub_four_eq_sub_inv_sq hμ
-  rw [← _root_.map_pow, h, map_ofNat, sub_self, eq_comm, sq_eq_zero_iff, sub_eq_zero] at he
+  have he : μ = μ⁻¹ :=
+    (sq_eq_four_iff_eq_inv hμ).1 (by rw [← _root_.map_pow, h, map_ofNat])
   exact hns ((pow_card_eq_self_iff_mem_range_algebraMap μ).mp (hf.trans he.symm))
 
 end FiniteField
@@ -467,6 +526,17 @@ theorem FiniteField.exists_natCast_eq_of_pow_eq_self {L : Type*} [CommRing L] [I
       (by rwa [Nat.card_zmod])
   refine ⟨m.val, m.val_lt, ?_⟩
   rw [← map_natCast (algebraMap (ZMod p) L), ZMod.natCast_zmod_val, hm]
+
+/-- In a field of prime order, every element can be cancelled by adding fewer than
+the field order many copies of any chosen nonzero element. -/
+theorem FiniteField.exists_lt_add_mul_eq_zero {F : Type*} [Field F] [Fintype F]
+    (hp : (Fintype.card F).Prime) (x : F)
+    {a : F} (ha : a ≠ 0) : ∃ m < Fintype.card F, x + (m : F) * a = 0 := by
+  let : Fact (Fintype.card F).Prime := ⟨hp⟩
+  let : CharP F (Fintype.card F) := charP_of_card_eq_prime rfl
+  obtain ⟨m, hlt, hm⟩ := FiniteField.exists_natCast_eq_of_pow_eq_self hp.ne_zero
+    (_root_.FiniteField.pow_card (-x / a))
+  exact ⟨m, hlt, by rw [hm, div_mul_cancel₀ _ ha, add_neg_cancel]⟩
 
 /-- **The roots of `X ^ p - X` modulo a prime ideal are the integers.** If `I` is a prime ideal
 of `R` such that `R ⧸ I` has characteristic `p` and `x ^ p - x ∈ I`, then `x` is congruent

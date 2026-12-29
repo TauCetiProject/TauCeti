@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Sobolev.Wkp.Restriction
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.SectionChartData.Basic
 
@@ -61,20 +62,24 @@ This file also records the chart-data compatibilities for derived atlases (`ofBa
   chart images that agree almost everywhere with the chart expressions of a section are the chart
   expressions of a continuous section.
 * `TauCeti.SobolevSection.instCompleteSpace`: completeness of `W^{k,p}(V)`.
-* `TauCeti.SobolevSection.exists_section_ae_eq_coord`,
-  `TauCeti.SobolevSection.exists_ae_eq_coord`: every element of `W^{k,p}(V)` consists of the
+* `TauCeti.SobolevSection.exists_ae_eq_coord`: every element of `W^{k,p}(V)` consists of the
   coordinates of a section.
 * `TauCeti.SobolevSection.eq_of_ae_eq_coord`: an element of `W^{k,p}(V)` is determined by the
   section whose coordinates its chart data are.
 * `TauCeti.SobolevSection.chartValueL_add_ae_coord`,
   `TauCeti.SobolevSection.chartValueL_smul_ae_coord`: the chart data of a sum or a multiple are the
   coordinates of the sum or the multiple of the sections.
+* `TauCeti.SobolevSection.value_restrictL_ae_eq_repr_coord`: on an open subset of a chart image, the
+  restricted chart components are the coordinates of the reading of a representing section.
 * `TauCeti.SobolevSection.represents_lowerOrdersL_iff`,
   `TauCeti.SobolevSection.represents_lowerOrderL_iff`: forgetting the highest derivatives keeps
   the representatives; `TauCeti.SobolevSection.exists_represents_of_le` lowers the order of a
   represented section.
 * `TauCeti.SobolevSection.exists_represents_iff_forall_memLp_repr_coord`: the sections representing
   elements of `W^{0,p}(V) = Lᵖ(V)` are those whose chart coordinates lie in `Lᵖ`.
+* `TauCeti.SobolevSection.exists_represents_iff_forall_exists_value_ae_eq`: the sections
+  representing elements of `W^{k,p}(V)` are those whose chart coordinates agree almost everywhere
+  with elements of the scalar Sobolev space `W^{k,p}`.
 
 ## References
 
@@ -397,15 +402,6 @@ the tuples of chartwise Sobolev components of sections, with the maximum of the 
 abbrev SobolevSection : Type u :=
   A.sectionChartData.sobolevSections μ p k
 
-/-- An element of the finite-atlas Sobolev space has an actual section representative, whose
-readings in every chart agree almost everywhere with its chart data. -/
-theorem SobolevSection.exists_section_ae_eq_coord (w : SobolevSection A μ p k) :
-    ∃ s : ∀ x, V x, ∀ i, A.sectionChartData.chartValueL μ p k i w
-      =ᵐ[μ.restrict (A.image i)] A.coord i s := by
-  obtain ⟨s, hs⟩ := A.sectionChartData.exists_section μ p k w
-  refine ⟨s, fun i ↦ ?_⟩
-  exact (hs i).trans (A.sectionChartData_coord_ae_eq μ i s)
-
 /-- **Completeness.** The Sobolev space of sections of a vector bundle is a Banach space. -/
 instance SobolevSection.instCompleteSpace [IsManifold 𝓘(ℝ, E) 1 M] :
     CompleteSpace (SobolevSection A μ p k) :=
@@ -460,6 +456,19 @@ variable {A μ p k} in
 almost everywhere with the reading `A.coord i s`. -/
 abbrev SobolevSection.Represents (w : SobolevSection A μ p k) (s : ∀ x, V x) : Prop :=
   ∀ i, A.sectionChartData.chartValueL μ p k i w =ᵐ[μ.restrict (A.image i)] A.coord i s
+
+variable {A μ p k} in
+/-- If the chart data of `w` in chart `i` are the reading of a section `s`, then on every open set
+`U` inside the chart image `A.image i` the restriction of the `j`-th chart-`i` component of `w` has
+the values of the `j`-th coordinate of `A.coord i s` in the basis `Module.finBasis ℝ F`. -/
+theorem SobolevSection.value_restrictL_ae_eq_repr_coord {w : SobolevSection A μ p k}
+    {s : ∀ x, V x} {i : Fin A.n}
+    (hs : A.sectionChartData.chartValueL μ p k i w =ᵐ[μ.restrict (A.image i)] A.coord i s)
+    {U : Opens E} (hU : U ≤ A.image i) (j : Fin (Module.finrank ℝ F)) :
+    (Wkp.value k (Wkp.restrictL hU k ((w : A.sectionChartData.SobolevData μ p k) i j)) : E → ℝ)
+      =ᵐ[μ.restrict U] fun y ↦ (Module.finBasis ℝ F).repr (A.coord i s y) j :=
+  (Wkp.value_restrictL_ae hU k _).trans (ae_restrict_of_ae_restrict_of_subset
+    (SetLike.coe_subset_coe.2 hU) (SectionChartData.value_ae_eq_repr_coord hs j))
 
 variable {A μ p k} in
 /-- Representatives of two Sobolev sections add to a representative of their sum. -/
@@ -528,6 +537,31 @@ theorem SobolevSection.represents_representative (w : SobolevSection A μ p k) :
     w.Represents w.representative :=
   (exists_ae_eq_coord w).choose_spec
 
+variable {A μ p k} in
+/-- **Sections with Sobolev components.** A section `s` represents an element of `W^{k,p}(V)`
+exactly when, in every chart, the components of its reading agree almost everywhere on the chart
+image with elements of the scalar Sobolev space `W^{k,p}`. For `k = 0`,
+`exists_represents_iff_forall_memLp_repr_coord` states this with `Lᵖ` membership. -/
+theorem SobolevSection.exists_represents_iff_forall_exists_value_ae_eq {s : ∀ x, V x} :
+    (∃ w : SobolevSection A μ p k, w.Represents s) ↔
+      ∀ (i : Fin A.n) (j : Fin (Module.finrank ℝ F)), ∃ u : Wkp μ (A.image i) p k,
+        (Wkp.value k u : E → ℝ) =ᵐ[μ.restrict (A.image i)]
+          fun y ↦ (Module.finBasis ℝ F).repr (A.coord i s y) j := by
+  refine ⟨fun ⟨w, hw⟩ i j ↦ ⟨(w : A.sectionChartData.SobolevData μ p k) i j,
+    (SectionChartData.value_ae_eq_repr_coord
+      ((A.ae_eq_sectionChartData_coord_iff μ).2 (hw i)) j).trans
+        ((A.sectionChartData_coord_ae_eq μ i s).fun_comp
+          fun v ↦ (Module.finBasis ℝ F).repr v j)⟩, fun h ↦ ?_⟩
+  choose u hu using h
+  have hcoord (i : Fin A.n) : A.sectionChartData.chartValueL μ p k i u
+      =ᵐ[μ.restrict (A.image i)] A.sectionChartData.coord i s := by
+    refine A.sectionChartData.chartValueL_ae_eq_coord μ p k fun j ↦ ?_
+    filter_upwards [hu i j, A.sectionChartData_coord_ae_eq μ i s] with y hy hy'
+    rw [hy', Module.Basis.coord_apply]
+    exact hy
+  exact ⟨⟨u, (A.sectionChartData.mem_sobolevSections_iff μ p k).2 ⟨s, hcoord⟩⟩,
+    fun i ↦ (hcoord i).trans (A.sectionChartData_coord_ae_eq μ i s)⟩
+
 variable {A μ p} in
 /-- **`Lᵖ` sections.** A section `t` represents an element of `W^{0,p}(V) = Lᵖ(V)` exactly when, in
 every chart, the coordinates of its reading lie in `Lᵖ` of the chart image. -/
@@ -536,21 +570,10 @@ theorem SobolevSection.exists_represents_iff_forall_memLp_repr_coord {t : ∀ x,
       ∀ (j : Fin A.n) (m : Fin (Module.finrank ℝ F)),
         MemLp (fun y ↦ (Module.finBasis ℝ F).repr (A.coord j t y) m) p
           (μ.restrict (A.image j)) := by
-  refine ⟨fun ⟨w, hw⟩ j m ↦ (Lp.memLp _).ae_eq (SectionChartData.value_ae_eq_repr_coord
-    ((A.ae_eq_sectionChartData_coord_iff μ).2 (hw j)) m |>.trans
-      ((A.sectionChartData_coord_ae_eq μ j t).fun_comp fun v ↦ (Module.finBasis ℝ F).repr v m)),
-    fun ht ↦ ?_⟩
-  -- The coordinates, as elements of `Lᵖ = W^{0,p}` of the chart images, are the chart components
-  -- of a Sobolev section with the readings of `t`.
-  let v : A.sectionChartData.SobolevData μ p 0 := fun j m ↦ (ht j m).toLp _
-  have hcoord (j : Fin A.n) : A.sectionChartData.chartValueL μ p 0 j v
-      =ᵐ[μ.restrict (A.image j)] A.sectionChartData.coord j t := by
-    refine A.sectionChartData.chartValueL_ae_eq_coord μ p 0 fun m ↦ ?_
-    filter_upwards [(ht j m).coeFn_toLp, A.sectionChartData_coord_ae_eq μ j t] with y hy hy'
-    rw [Wkp.value_zero, hy', Module.Basis.coord_apply]
-    exact hy
-  exact ⟨⟨v, (A.sectionChartData.mem_sobolevSections_iff μ p 0).2 ⟨t, hcoord⟩⟩,
-    fun j ↦ (hcoord j).trans (A.sectionChartData_coord_ae_eq μ j t)⟩
+  refine exists_represents_iff_forall_exists_value_ae_eq.trans
+    (forall₂_congr fun j m ↦ ⟨fun ⟨u, hu⟩ ↦ (Lp.memLp _).ae_eq hu, fun h ↦ ⟨h.toLp _, ?_⟩⟩)
+  rw [Wkp.value_zero]
+  exact h.coeFn_toLp
 
 end Sobolev
 

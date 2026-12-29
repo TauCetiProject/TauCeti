@@ -20,7 +20,9 @@ The conditional mean `condStat` has logistic coordinates at the hidden biases, t
 bits at the visible biases, and products of the two at the weights.
 
 The derivative for an arbitrary data law is obtained by averaging the pointwise derivatives.
-Its representing vector is the data mean minus the model mean of `condStat`.
+Its representing vector is the data mean minus the model mean of `condStat`; in particular it
+vanishes when the data law is the visible law itself, so every machine is a critical point of its
+own average log-likelihood.
 
 ## References
 
@@ -158,5 +160,12 @@ theorem hasFDerivAt_integral_log_visibleLaw (θ : Params ι κ) (q : Measure (ι
   simp_rw [integral_fintype (μ := q) Integrable.of_finite, map_sum, map_smul]
   exact HasFDerivAt.fun_sum fun v _ ↦
     (hasFDerivAt_log_visibleLaw_real_singleton θ v).const_mul (q.real {v})
+
+/-- **A machine is a critical point of its own likelihood**: under the data law `visibleLaw θ`
+the average visible log-likelihood has derivative zero at `θ`. -/
+theorem hasFDerivAt_integral_log_visibleLaw_self (θ : Params ι κ) :
+    HasFDerivAt (fun η ↦ ∫ v, log ((visibleLaw η).real {v}) ∂visibleLaw θ)
+      (0 : Params ι κ →L[ℝ] ℝ) θ := by
+  simpa using hasFDerivAt_integral_log_visibleLaw θ (visibleLaw θ)
 
 end TauCeti.RestrictedBoltzmannMachine

@@ -59,10 +59,11 @@ Further:
   is admissible (`TauCeti.Potential.IsAbsSummable.isAdmissible`): `|H_Λ|` is bounded by
   `∑_{i ∈ Λ} ∑_{B ∋ i} ‖Φ_B‖∞`, so `Z_Λ(ω)` is at most a constant times `ρ(E)^{|Λ|}`;
 * for a finite spin space with counting measure the partition function, the Gibbs
-  distribution and the specification are those of the finite-spin theory,
-  `TauCeti.Potential.partitionFunction`, `TauCeti.Potential.gibbsDistribution` and
-  `TauCeti.Potential.gibbsSpecification` (`TauCeti.Potential.partitionFunctionWith_count`,
-  `TauCeti.Potential.gibbsDistributionWith_count`,
+  distribution, the Gibbs kernels and the specification are those of the finite-spin theory,
+  `TauCeti.Potential.partitionFunction`, `TauCeti.Potential.gibbsDistribution`,
+  `TauCeti.Potential.gibbsKernel` and `TauCeti.Potential.gibbsSpecification`
+  (`TauCeti.Potential.partitionFunctionWith_count`,
+  `TauCeti.Potential.gibbsDistributionWith_count`, `TauCeti.Potential.gibbsKernelWith_count`,
   `TauCeti.Potential.gibbsSpecificationWith_count`), so the finite-spin theorems apply to them;
   there every absolutely summable potential is admissible
   (`TauCeti.Potential.IsAbsSummable.isAdmissible_count`);
@@ -580,15 +581,22 @@ theorem isGibbs_gibbsSpecificationWith_iff [NeZero ρ] (hΦ : Φ.IsAdmissible ρ
   rw [Measure.bind_apply hA ((gibbsSpecificationWith Γ hΦ).measurable_kernel Λ).aemeasurable]
   simp only [gibbsSpecificationWith_kernel, gibbsKernelWith_apply]
 
+/-- **Agreement with finite spins: the Gibbs kernels.** For a finite spin space with counting
+measure, the Gibbs kernels of an absolutely summable potential are the finite-spin kernels
+`TauCeti.Potential.gibbsKernel`. -/
+theorem gibbsKernelWith_count [Finite E] [MeasurableSingletonClass E] (hΦ : Φ.IsAbsSummable)
+    (Λ : Finset I) : gibbsKernelWith Γ hΦ.isAdmissible_count Λ = gibbsKernel Γ hΦ Λ :=
+  Kernel.ext fun ω ↦ Measure.ext fun C _ ↦ by
+    rw [gibbsKernelWith_apply, gibbsKernel_apply, gibbsDistributionWith_count]
+
 /-- **Agreement with finite spins: the specification.** For a finite nonempty spin space with
 counting measure, the Gibbsian specification of an absolutely summable potential is the
 finite-spin specification `TauCeti.Potential.gibbsSpecification`. -/
 theorem gibbsSpecificationWith_count [Finite E] [Nonempty E] [MeasurableSingletonClass E]
     (hΦ : Φ.IsAbsSummable) :
-    gibbsSpecificationWith Γ hΦ.isAdmissible_count = gibbsSpecification Γ hΦ := by
-  refine Specification.ext fun Λ ↦ Kernel.ext fun ω ↦ Measure.ext fun C _ ↦ ?_
-  rw [gibbsSpecificationWith_kernel, gibbsSpecification_kernel, gibbsKernelWith_apply,
-    gibbsKernel_apply, gibbsDistributionWith_count]
+    gibbsSpecificationWith Γ hΦ.isAdmissible_count = gibbsSpecification Γ hΦ :=
+  Specification.ext fun Λ ↦ by
+    rw [gibbsSpecificationWith_kernel, gibbsSpecification_kernel, gibbsKernelWith_count]
 
 end Specification
 

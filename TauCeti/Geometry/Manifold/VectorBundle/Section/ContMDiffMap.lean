@@ -20,8 +20,11 @@ them; the zero section of the bundle is `(0 : Cₛ^n⟮I; F, V⟯).toContMDiffMa
 
 * `ContMDiffSection.toContMDiffMap`: a `C^n` section as a `C^n` map into the total space.
 * `ContMDiffSection.toContMDiffMap_injective`: a section is determined by its graph.
+* `ContMDiffSection.mem_range_toContMDiffMap_iff`: a `C^n` map into the total space is the graph
+  of a section exactly when it lies over the identity of the base.
 * `ContMDiffSection.toContMDiffMap_zero_apply`: the graph of the zero section is the zero section
   of the bundle.
+* `ContMDiffMap.totalSpaceProj`: the bundle projection `TotalSpace F V → M`, as a `C^n` map.
 -/
 
 public section
@@ -57,6 +60,34 @@ theorem toContMDiffMap_injective :
 theorem toContMDiffMap_inj {s t : Cₛ^n⟮I; F, V⟯} : s.toContMDiffMap = t.toContMDiffMap ↔ s = t :=
   toContMDiffMap_injective.eq_iff
 
+/-- A `C^n` map into the total space of a vector bundle is the graph of a section exactly when it
+lies over the identity of the base. -/
+theorem mem_range_toContMDiffMap_iff
+    {S : C^n⟮I, M; I.prod 𝓘(𝕜, F), TotalSpace F V⟯} :
+    S ∈ Set.range (toContMDiffMap : Cₛ^n⟮I; F, V⟯ → _) ↔ ∀ x, (S x).proj = x := by
+  constructor
+  · rintro ⟨s, rfl⟩ x
+    rw [toContMDiffMap_apply]
+  · intro hproj
+    have hcast (x : M) :
+        TotalSpace.mk' F x (cast (congrArg V (hproj x)) (S x).snd) = S x :=
+      (TotalSpace.mk_cast (F := F) (E := V) (hproj x) (S x).snd).trans
+        (TotalSpace.eta (S x))
+    let s : Cₛ^n⟮I; F, V⟯ :=
+      { toFun := fun x ↦ cast (congrArg V (hproj x)) (S x).snd
+        contMDiff_toFun := by
+          have hSeq : (fun x ↦
+              TotalSpace.mk' F x (cast (congrArg V (hproj x)) (S x).snd)) = S := by
+            funext x
+            exact hcast x
+          rw [hSeq]
+          exact S.contMDiff }
+    refine ⟨s, ?_⟩
+    apply ContMDiffMap.ext
+    intro x
+    rw [toContMDiffMap_apply]
+    exact hcast x
+
 /-- The graph of the zero section is the zero section `Bundle.zeroSection` of the bundle. -/
 theorem toContMDiffMap_zero_apply [∀ x, AddCommGroup (V x)] [∀ x, Module 𝕜 (V x)]
     [VectorBundle 𝕜 F V] (x : M) :
@@ -64,3 +95,23 @@ theorem toContMDiffMap_zero_apply [∀ x, AddCommGroup (V x)] [∀ x, Module �
   (rfl)
 
 end ContMDiffSection
+
+namespace ContMDiffMap
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E : Type*} [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] {n : WithTop ℕ∞}
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x : M, TopologicalSpace (V x)]
+  [FiberBundle F V]
+
+/-- The projection `TotalSpace F V → M` of a fibre bundle, as a `C^n` map. -/
+def totalSpaceProj : C^n⟮I.prod 𝓘(𝕜, F), TotalSpace F V; I, M⟯ :=
+  ⟨TotalSpace.proj, Bundle.contMDiff_proj V⟩
+
+@[simp]
+theorem totalSpaceProj_apply (v : TotalSpace F V) :
+    (totalSpaceProj : C^n⟮I.prod 𝓘(𝕜, F), TotalSpace F V; I, M⟯) v = v.proj :=
+  (rfl)
+
+end ContMDiffMap

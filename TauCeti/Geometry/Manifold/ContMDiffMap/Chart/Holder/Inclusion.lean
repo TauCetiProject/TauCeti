@@ -21,22 +21,35 @@ The inclusion is a continuous linear map of norm at most `2 N + 1`, for `N` the 
 (`TauCeti.CompactChartAtlas.CkHolderSpace.norm_inclusionL_le`). This is the piecewise form of
 the Euclidean inclusion `TauCeti.HolderSpace.inclusionL`.
 
-One derivative pays for any exponent at most one: over `ℝ` or `ℂ` and for `β ≤ 1`, every element of
-`A.CkHolderSpace (k + 1) α F` lies in `A.CkHolderSpace k β F`, whatever `α`. In a chart, the `k`th
-coordinate derivative of a `C^{k+1}` map is `C^1` on the extended chart target, whose intersection
-with a small ball is convex, so it is locally Lipschitz
+One derivative pays for any exponent at most one: over `ℝ` or `ℂ`, every element of
+`A.CkHolderSpace k α F` lies in `A.CkHolderSpace k' β F` whenever `k' ≤ k`, `β ≤ 1` and
+`k' + β ≤ k + α`. For `k' = k` this is the inclusion above, and for `k' < k` the exponents play no
+role: in a chart, the `k'`th coordinate derivative of a `C^{k'+1}` map is `C^1` on the extended
+chart target, whose intersection with a small ball is convex, so it is locally Lipschitz
 (`ContMDiffMap.locallyLipschitz_chartIteratedFDeriv`); on the compact pieces it is then Lipschitz,
 by a Lebesgue-number argument, and so `β`-Hölder. The pieces need not be convex. Both spaces are
 Banach when the model space is locally compact and `F` complete, and evaluation at points is
 continuous on both, so the closed graph theorem makes the inclusion continuous
-(`TauCeti.CompactChartAtlas.CkHolderSpace.inclusionSuccL`).
+(`TauCeti.CompactChartAtlas.CkHolderSpace.inclusionOrderL`).
+
+For `β < α`, the norms of `C^{k,β}(M, F)` and of the finite-atlas `C^k` space define the same
+convergence on bounded subsets of `C^{k,α}(M, F)`
+(`TauCeti.CompactChartAtlas.CkHolderSpace.tendsto_inclusionL_iff_tendsto_finiteAtlasSeminorm`).
+On a piece, the `k`th coordinate derivatives of the differences with the limit are `α`-Hölder with
+a common constant and tend to zero uniformly, so their `β`-Hölder seminorms tend to zero
+(`TendstoUniformlyOn.eventually_holderOnWith`). A limit in the finite-atlas `C^k` norm of a
+bounded family lies in `C^{k,α}(M, F)`, since Hölder bounds pass to pointwise limits
+(`TauCeti.CompactChartAtlas.CkHolderSpace.exists_toContMDiffMap_eq_and_tendsto_inclusionL`).
+So a subsequence of a bounded family that converges in the finite-atlas `C^k` norm (for
+instance one obtained from the Arzelà–Ascoli theorem on the pieces, for finite-dimensional `F`)
+also converges in `C^{k,β}(M, F)`.
 
 ## Main definitions
 
 * `TauCeti.CompactChartAtlas.CkHolderSpace.inclusionL`: the inclusion
   `C^{k,α}(M, F) → C^{k,β}(M, F)` for `β ≤ α`.
-* `TauCeti.CompactChartAtlas.CkHolderSpace.inclusionSuccL`: the inclusion
-  `C^{k+1,α}(M, F) → C^{k,β}(M, F)` for `β ≤ 1`.
+* `TauCeti.CompactChartAtlas.CkHolderSpace.inclusionOrderL`: the inclusion
+  `C^{k,α}(M, F) → C^{k',β}(M, F)` for `k' ≤ k`, `β ≤ 1` and `k' + β ≤ k + α`.
 
 ## Main results
 
@@ -45,6 +58,12 @@ continuous on both, so the closed graph theorem makes the inclusion continuous
 * `TauCeti.CompactChartAtlas.CkHolderSpace.norm_inclusionL_le`: the inclusion has norm at most
   `2 N + 1`.
 * `TauCeti.CompactChartAtlas.CkHolderSpace.inclusionL_injective`: the inclusion is injective.
+* `TauCeti.CompactChartAtlas.CkHolderSpace.tendsto_inclusionL_iff_tendsto_finiteAtlasSeminorm`:
+  for `β < α`, a bounded family converges in `C^{k,β}(M, F)` exactly when it converges in the
+  finite-atlas `C^k` norm.
+* `TauCeti.CompactChartAtlas.CkHolderSpace.exists_toContMDiffMap_eq_and_tendsto_inclusionL`: the
+  finite-atlas `C^k` limit of a bounded family lies in `C^{k,α}(M, F)`, and the family converges
+  to it in `C^{k,β}(M, F)` for `β < α`.
 * `ContMDiffMap.memChartHolder_of_contMDiff_of_isCompact`: the `k`th coordinate derivative of a
   `C^{k+1}` map is `β`-Hölder on every compact subset of a chart target, for `β ≤ 1`.
 
@@ -206,86 +225,214 @@ theorem inclusionL_comp_inclusionL {γ : ℝ≥0} (hγβ : γ ≤ β) (hβα : �
     (inclusionL A k F hγβ).comp (inclusionL A k F hβα) = inclusionL A k F (hγβ.trans hβα) :=
   ContinuousLinearMap.ext fun _ ↦ ext fun _ ↦ by simp
 
+/-- For `β < α`, the `β`-Hölder seminorms on a piece of the differences of a family eventually
+bounded in `C^{k,α}(M, F)` and an element `f` tend to zero when the differences tend to zero in
+the finite-atlas `C^k` norm. -/
+private theorem tendsto_chartHolderNorm_sub (hβα : β < α) {ι : Type*} {l : Filter ι}
+    {u : ι → A.CkHolderSpace k α F} {f : A.CkHolderSpace k α F} {C : ℝ}
+    (hC : ∀ᶠ i in l, ‖u i‖ ≤ C)
+    (hu : Tendsto (fun i ↦ ContMDiffMap.finiteAtlasSeminorm A.center A.piece k le_rfl
+      (toContMDiffMap A k α F (u i - f))) l (𝓝 0)) (j : A.ι) :
+    Tendsto (fun i ↦ (ContMDiffMap.chartHolderNorm (A.center j) (A.piece j) k le_rfl β
+      (toContMDiffMap A k α F (u i - f)) : ℝ)) l (𝓝 0) := by
+  -- The `k`th coordinate derivatives of the differences tend to zero uniformly on the piece.
+  have hunif : TendstoUniformlyOn (fun i ↦ ⇑(ContMDiffMap.chartIteratedFDeriv
+      (toContMDiffMap A k α F (u i - f)) (A.center j) k le_rfl)) 0 l (A.piece j) := by
+    refine Metric.tendstoUniformlyOn_iff.2 fun D hD ↦ ?_
+    filter_upwards [(tendsto_order.1 hu).2 D hD] with i hi z hz
+    rw [Pi.zero_apply, dist_zero_left]
+    exact ((ContMDiffMap.finiteAtlasSeminorm_le_iff A.center A.piece k le_rfl _
+      (apply_nonneg _ _)).1 le_rfl j k le_rfl z hz).trans_lt hi
+  -- They are `α`-Hölder on the piece with the common constant `C + ‖f‖`.
+  have hHolder : ∀ᶠ i in l, HolderOnWith (C + ‖f‖).toNNReal α (ContMDiffMap.chartIteratedFDeriv
+      (toContMDiffMap A k α F (u i - f)) (A.center j) k le_rfl) (A.piece j) := by
+    filter_upwards [hC] with i hi
+    refine HolderOnWith.of_dist_le fun z hz w hw ↦ ?_
+    rw [dist_eq_norm]
+    refine (norm_chartIteratedFDeriv_sub_le (u i - f) j hz hw).trans ?_
+    gcongr
+    exact (norm_sub_le _ _).trans ((add_le_add_left hi _).trans (Real.le_coe_toNNReal _))
+  refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
+  filter_upwards [TendstoUniformlyOn.eventually_holderOnWith hunif hHolder hβα
+    (ε := (ε / 2).toNNReal) (Real.toNNReal_pos.2 (half_pos hε))] with i hi
+  rw [Real.dist_eq, sub_zero, abs_of_nonneg (NNReal.coe_nonneg _)]
+  refine (NNReal.coe_le_coe.2 (ContMDiffMap.chartHolderNorm_le_of_holderOnWith hi)).trans_lt ?_
+  rw [Real.coe_toNNReal _ (half_pos hε).le]
+  exact half_lt_self hε
+
+/-- **Convergence in lower Hölder exponents on a compact manifold.** For `β < α`, a family which is
+eventually bounded in `C^{k,α}(M, F)` converges to `f` in `C^{k,β}(M, F)` exactly when the
+underlying `C^k` maps converge to that of `f` in the finite-atlas `C^k` norm. Only the
+convergence in `C^{k,β}(M, F)` uses the bound in `C^{k,α}(M, F)`; for `β = α` it fails even for
+bounded families, such as the translates of a function with an `α`-cusp on the circle. -/
+theorem tendsto_inclusionL_iff_tendsto_finiteAtlasSeminorm (hβα : β < α) {ι : Type*}
+    {l : Filter ι} {u : ι → A.CkHolderSpace k α F} {f : A.CkHolderSpace k α F} {C : ℝ}
+    (hC : ∀ᶠ i in l, ‖u i‖ ≤ C) :
+    Tendsto (fun i ↦ inclusionL A k F hβα.le (u i)) l (𝓝 (inclusionL A k F hβα.le f)) ↔
+      Tendsto (fun i ↦ ContMDiffMap.finiteAtlasSeminorm A.center A.piece k le_rfl
+        (toContMDiffMap A k α F (u i) - toContMDiffMap A k α F f)) l (𝓝 0) := by
+  -- The `C^{k,β}` norm of a difference is its finite-atlas `C^k` norm plus its `β`-Hölder
+  -- seminorms on the pieces.
+  have hnorm (i : ι) : ‖inclusionL A k F hβα.le (u i) - inclusionL A k F hβα.le f‖ =
+      ContMDiffMap.finiteAtlasSeminorm A.center A.piece k le_rfl
+        (toContMDiffMap A k α F (u i) - toContMDiffMap A k α F f) +
+      ∑ j, (ContMDiffMap.chartHolderNorm (A.center j) (A.piece j) k le_rfl β
+        (toContMDiffMap A k α F (u i - f)) : ℝ) := by
+    rw [← map_sub, norm_def, toContMDiffMap_inclusionL, map_sub]
+  rw [tendsto_iff_norm_sub_tendsto_zero, funext hnorm]
+  constructor
+  · refine fun h ↦ squeeze_zero (fun _ ↦ apply_nonneg _ _) (fun i ↦ ?_) h
+    exact le_add_of_nonneg_right (Finset.sum_nonneg fun _ _ ↦ NNReal.coe_nonneg _)
+  · intro hu
+    have hu' : Tendsto (fun i ↦ ContMDiffMap.finiteAtlasSeminorm A.center A.piece k le_rfl
+        (toContMDiffMap A k α F (u i - f))) l (𝓝 0) := by
+      simpa only [map_sub] using hu
+    simpa using hu.add (tendsto_finsetSum Finset.univ fun j _ ↦
+      tendsto_chartHolderNorm_sub hβα hC hu' j)
+
+/-- **Limits of bounded families lie in the Hölder space.** For `β < α`, if a family which is
+eventually bounded in `C^{k,α}(M, F)` converges in the finite-atlas `C^k` norm to a `C^k` map `g`,
+then `g` lies in `C^{k,α}(M, F)` and the family converges to it in `C^{k,β}(M, F)`. -/
+theorem exists_toContMDiffMap_eq_and_tendsto_inclusionL (hβα : β < α) {ι : Type*}
+    {l : Filter ι} [l.NeBot] {u : ι → A.CkHolderSpace k α F} {g : C^k⟮I, M; 𝓘(𝕜, F), F⟯}
+    {C : ℝ} (hC : ∀ᶠ i in l, ‖u i‖ ≤ C)
+    (hg : Tendsto (fun i ↦ ContMDiffMap.finiteAtlasSeminorm A.center A.piece k le_rfl
+      (toContMDiffMap A k α F (u i) - g)) l (𝓝 0)) :
+    ∃ f : A.CkHolderSpace k α F, toContMDiffMap A k α F f = g ∧
+      Tendsto (fun i ↦ inclusionL A k F hβα.le (u i)) l (𝓝 (inclusionL A k F hβα.le f)) := by
+  have hmem (j : A.ι) : ContMDiffMap.MemChartHolder (A.center j) (A.piece j) k le_rfl α g := by
+    refine ContMDiffMap.MemChartHolder.of_tendsto (C := C.toNNReal)
+      (fun z hz ↦ ContMDiffMap.tendsto_chartIteratedFDeriv_of_tendsto_finiteAtlasSeminorm hg j
+        le_rfl hz) (.of_forall fun i ↦ memChartHolder (u i) j) ?_
+    filter_upwards [hC] with i hi
+    rw [← NNReal.coe_le_coe]
+    exact (chartHolderNorm_le_norm (u i) j).trans (hi.trans (Real.le_coe_toNNReal _))
+  refine ⟨mk g hmem, toContMDiffMap_mk g hmem, ?_⟩
+  rw [tendsto_inclusionL_iff_tendsto_finiteAtlasSeminorm hβα hC, toContMDiffMap_mk]
+  exact hg
+
 end Exponent
 
-section Succ
+section Order
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] {H : Type*} [TopologicalSpace H]
   {I : ModelWithCorners 𝕜 E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-  {A : CompactChartAtlas I M} {k : ℕ} {α β : ℝ≥0}
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] [IsManifold I k M]
-  [IsManifold I (k + 1 : ℕ) M]
+  {A : CompactChartAtlas I M} {k k' : ℕ} {α β : ℝ≥0}
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] [IsManifold I k M] [IsManifold I k' M]
 
-omit [IsRCLikeNormedField 𝕜] [IsManifold I k M] in
-/-- The underlying `C^k` map of an element of `C^{k+1,α}(M, F)`. -/
-private noncomputable def toContMDiffMapSucc (f : A.CkHolderSpace (k + 1) α F) :
-    C^k⟮I, M; 𝓘(𝕜, F), F⟯ :=
-  ⟨f, (toContMDiffMap A (k + 1) α F f).contMDiff.of_le (by exact_mod_cast k.le_succ)⟩
+omit [IsRCLikeNormedField 𝕜] [IsManifold I k' M] in
+/-- The underlying `C^k'` map of an element of `C^{k,α}(M, F)`, for `k' ≤ k`. -/
+private noncomputable def toContMDiffMapOfLE (hk : k' ≤ k) (f : A.CkHolderSpace k α F) :
+    C^k'⟮I, M; 𝓘(𝕜, F), F⟯ :=
+  ⟨f, f.contMDiff.of_le (Nat.cast_le.mpr hk)⟩
 
-omit [IsRCLikeNormedField 𝕜] [IsManifold I k M] in
-private theorem coe_toContMDiffMapSucc (f : A.CkHolderSpace (k + 1) α F) :
-    ⇑(toContMDiffMapSucc f) = f :=
+omit [IsRCLikeNormedField 𝕜] [IsManifold I k' M] in
+private theorem coe_toContMDiffMapOfLE (hk : k' ≤ k) (f : A.CkHolderSpace k α F) :
+    ⇑(toContMDiffMapOfLE hk f) = f :=
   rfl
 
-variable (A k α F) in
-/-- For `β ≤ 1`, the inclusion `C^{k+1,α}(M, F) → C^{k,β}(M, F)`, as a linear map. -/
-noncomputable def inclusionSuccLinearMap (hβ : β ≤ 1) :
-    A.CkHolderSpace (k + 1) α F →ₗ[𝕜] A.CkHolderSpace k β F where
-  toFun f := mk (toContMDiffMapSucc f) fun i ↦
-    ContMDiffMap.memChartHolder_of_contMDiff_of_isCompact hβ (toContMDiffMapSucc f)
-      (by simpa [coe_toContMDiffMapSucc] using (toContMDiffMap A (k + 1) α F f).contMDiff) _
-      (A.piece i).isCompact le_rfl
-  map_add' _ _ := ext fun _ ↦ by simp [coe_toContMDiffMapSucc]
-  map_smul' _ _ := ext fun _ ↦ by simp [coe_toContMDiffMapSucc]
+omit [IsRCLikeNormedField 𝕜] in
+private theorem toContMDiffMapOfLE_refl (f : A.CkHolderSpace k α F) :
+    toContMDiffMapOfLE le_rfl f = toContMDiffMap A k α F f :=
+  DFunLike.coe_injective <| by rw [coe_toContMDiffMapOfLE, coe_toContMDiffMap]
+
+/-- For `k' ≤ k`, `β ≤ 1` and `k' + β ≤ k + α`, the `k'`th coordinate derivatives of an element of
+`C^{k,α}(M, F)` are `β`-Hölder on the pieces of the atlas. -/
+private theorem memChartHolder_of_order_le (hk : k' ≤ k) (hβ : β ≤ 1)
+    (h : (k' : ℝ≥0) + β ≤ k + α) (f : A.CkHolderSpace k α F) (i : A.ι) :
+    ContMDiffMap.MemChartHolder (A.center i) (A.piece i) k' le_rfl β
+      (toContMDiffMapOfLE hk f) := by
+  obtain rfl | hlt := hk.eq_or_lt
+  · rw [toContMDiffMapOfLE_refl]
+    exact ContMDiffMap.memChartHolder_iff.2
+      ⟨_, holderWith_restrict_chartIteratedFDeriv_of_le (by simpa using h) f i⟩
+  · have hk1 : ((k' + 1 : ℕ) : WithTop ℕ∞) ≤ k := Nat.cast_le.mpr hlt
+    have : IsManifold I (k' + 1 : ℕ) M := .of_le hk1
+    have hf : ContMDiff I 𝓘(𝕜, F) (k' + 1 : ℕ) (toContMDiffMapOfLE hk f) := by
+      simpa only [coe_toContMDiffMapOfLE] using f.contMDiff.of_le hk1
+    exact ContMDiffMap.memChartHolder_of_contMDiff_of_isCompact hβ _ hf _ (A.piece i).isCompact
+      le_rfl
+
+variable (A F) in
+/-- For `k' ≤ k`, `β ≤ 1` and `k' + β ≤ k + α`, the inclusion `C^{k,α}(M, F) → C^{k',β}(M, F)`, as
+a linear map. -/
+noncomputable def inclusionOrderLinearMap (hk : k' ≤ k) (hβ : β ≤ 1)
+    (h : (k' : ℝ≥0) + β ≤ k + α) : A.CkHolderSpace k α F →ₗ[𝕜] A.CkHolderSpace k' β F where
+  toFun f := mk (toContMDiffMapOfLE hk f) (memChartHolder_of_order_le hk hβ h f)
+  map_add' _ _ := ext fun _ ↦ by simp [coe_toContMDiffMapOfLE]
+  map_smul' _ _ := ext fun _ ↦ by simp [coe_toContMDiffMapOfLE]
 
 @[simp]
-theorem coe_inclusionSuccLinearMap (hβ : β ≤ 1) (f : A.CkHolderSpace (k + 1) α F) :
-    ⇑(inclusionSuccLinearMap A k α F hβ f) = f := by
-  ext y
-  simp [inclusionSuccLinearMap, coe_toContMDiffMapSucc]
+theorem coe_inclusionOrderLinearMap (hk : k' ≤ k) (hβ : β ≤ 1) (h : (k' : ℝ≥0) + β ≤ k + α)
+    (f : A.CkHolderSpace k α F) : ⇑(inclusionOrderLinearMap A F hk hβ h f) = f :=
+  coe_mk _ _
 
 variable [LocallyCompactSpace E] [CompleteSpace F]
 
 /-- When the model space is locally compact and `F` is complete, the inclusion
-`C^{k+1,α}(M, F) → C^{k,β}(M, F)` is continuous, by the closed graph theorem. -/
-theorem continuous_inclusionSuccLinearMap (hβ : β ≤ 1) :
-    Continuous (inclusionSuccLinearMap A k α F hβ) :=
-  continuous_of_coe_eq _ (coe_inclusionSuccLinearMap hβ)
+`C^{k,α}(M, F) → C^{k',β}(M, F)` is continuous, by the closed graph theorem. -/
+theorem continuous_inclusionOrderLinearMap (hk : k' ≤ k) (hβ : β ≤ 1)
+    (h : (k' : ℝ≥0) + β ≤ k + α) : Continuous (inclusionOrderLinearMap A F hk hβ h) :=
+  continuous_of_coe_eq _ (coe_inclusionOrderLinearMap hk hβ h)
 
-variable (A k α F) in
-/-- **Lowering the order of a Hölder space.** Over `ℝ` or `ℂ`, when the model space is locally
-compact and `F` is complete, every element of `C^{k+1,α}(M, F)` lies in `C^{k,β}(M, F)` for each
-`β ≤ 1`, whatever `α`, and the inclusion is a continuous linear map. -/
-noncomputable def inclusionSuccL (hβ : β ≤ 1) :
-    A.CkHolderSpace (k + 1) α F →L[𝕜] A.CkHolderSpace k β F :=
-  ⟨inclusionSuccLinearMap A k α F hβ, continuous_inclusionSuccLinearMap hβ⟩
+variable (A F) in
+/-- **Inclusions between Hölder spaces of different orders.** Over `ℝ` or `ℂ`, when the model
+space is locally compact and `F` is complete, every element of `C^{k,α}(M, F)` lies in
+`C^{k',β}(M, F)` whenever `k' ≤ k`, `β ≤ 1` and `k' + β ≤ k + α`, and the inclusion is a continuous
+linear map. -/
+noncomputable def inclusionOrderL (hk : k' ≤ k) (hβ : β ≤ 1) (h : (k' : ℝ≥0) + β ≤ k + α) :
+    A.CkHolderSpace k α F →L[𝕜] A.CkHolderSpace k' β F :=
+  ⟨inclusionOrderLinearMap A F hk hβ h, continuous_inclusionOrderLinearMap hk hβ h⟩
 
 @[simp]
-theorem coe_inclusionSuccL (hβ : β ≤ 1) (f : A.CkHolderSpace (k + 1) α F) :
-    ⇑(inclusionSuccL A k α F hβ f) = f :=
-  coe_inclusionSuccLinearMap hβ f
+theorem coe_inclusionOrderL (hk : k' ≤ k) (hβ : β ≤ 1) (h : (k' : ℝ≥0) + β ≤ k + α)
+    (f : A.CkHolderSpace k α F) : ⇑(inclusionOrderL A F hk hβ h f) = f :=
+  coe_inclusionOrderLinearMap hk hβ h f
 
-/-- The inclusion `C^{k+1,α}(M, F) → C^{k,β}(M, F)` is injective. -/
-theorem inclusionSuccL_injective (hβ : β ≤ 1) :
-    Function.Injective (inclusionSuccL A k α F hβ) :=
-  fun f g h ↦ ext fun y ↦ by
-    simpa using congrArg (fun g : A.CkHolderSpace k β F ↦ g y) h
+/-- An inclusion of Hölder spaces of different orders sends a constant map to the same constant
+map. -/
+@[simp]
+theorem inclusionOrderL_const (hk : k' ≤ k) (hβ : β ≤ 1) (h : (k' : ℝ≥0) + β ≤ k + α) (v : F) :
+    inclusionOrderL A F hk hβ h (const A k α v) = const A k' β v :=
+  ext fun _ ↦ by simp
 
-/-- The order-lowering inclusion followed by an exponent inclusion is again an order-lowering
-inclusion. -/
-theorem inclusionL_comp_inclusionSuccL {γ : ℝ≥0} (hγβ : γ ≤ β) (hβ : β ≤ 1) :
-    (inclusionL A k F hγβ).comp (inclusionSuccL A k α F hβ) =
-      inclusionSuccL A k α F (hγβ.trans hβ) :=
+/-- The inclusion `C^{k,α}(M, F) → C^{k',β}(M, F)` is injective. -/
+theorem inclusionOrderL_injective (hk : k' ≤ k) (hβ : β ≤ 1) (h : (k' : ℝ≥0) + β ≤ k + α) :
+    Function.Injective (inclusionOrderL A F hk hβ h) :=
+  fun f g hfg ↦ ext fun y ↦ by
+    simpa using congrArg (fun g : A.CkHolderSpace k' β F ↦ g y) hfg
+
+/-- At equal orders, the inclusion is the inclusion lowering the exponent. -/
+theorem inclusionOrderL_eq_inclusionL (hβ : β ≤ 1) (hβα : β ≤ α) :
+    inclusionOrderL A F (le_refl k) hβ (by gcongr) = inclusionL A k F hβα :=
   ContinuousLinearMap.ext fun _ ↦ ext fun _ ↦ by simp
 
-/-- An exponent inclusion followed by the order-lowering inclusion is the order-lowering
-inclusion. -/
-theorem inclusionSuccL_comp_inclusionL {γ : ℝ≥0} (hγα : γ ≤ α) (hβ : β ≤ 1) :
-    (inclusionSuccL A k γ F hβ).comp (inclusionL A (k + 1) F hγα) =
-      inclusionSuccL A k α F hβ :=
+/-- An inclusion of Hölder spaces of different orders followed by an inclusion lowering the exponent
+is an inclusion of Hölder spaces of different orders. -/
+theorem inclusionL_comp_inclusionOrderL {γ : ℝ≥0} (hγβ : γ ≤ β) (hk : k' ≤ k) (hβ : β ≤ 1)
+    (h : (k' : ℝ≥0) + β ≤ k + α) :
+    (inclusionL A k' F hγβ).comp (inclusionOrderL A F hk hβ h) =
+      inclusionOrderL A F hk (hγβ.trans hβ) ((add_le_add_right hγβ _).trans h) :=
   ContinuousLinearMap.ext fun _ ↦ ext fun _ ↦ by simp
 
-end Succ
+/-- An inclusion lowering the exponent followed by an inclusion of Hölder spaces of different orders
+is an inclusion of Hölder spaces of different orders. The exponents of the first inclusion may
+exceed one. -/
+theorem inclusionOrderL_comp_inclusionL {γ : ℝ≥0} (hγα : γ ≤ α) (hk : k' ≤ k) (hβ : β ≤ 1)
+    (h : (k' : ℝ≥0) + β ≤ k + γ) :
+    (inclusionOrderL A F hk hβ h).comp (inclusionL A k F hγα) =
+      inclusionOrderL A F hk hβ (h.trans (add_le_add_right hγα _)) :=
+  ContinuousLinearMap.ext fun _ ↦ ext fun _ ↦ by simp
+
+/-- Inclusions between Hölder spaces of different orders compose. -/
+theorem inclusionOrderL_comp_inclusionOrderL {l : ℕ} {γ : ℝ≥0} [IsManifold I l M]
+    (hl : l ≤ k') (hγ : γ ≤ 1) (h' : (l : ℝ≥0) + γ ≤ k' + β)
+    (hk : k' ≤ k) (hβ : β ≤ 1) (h : (k' : ℝ≥0) + β ≤ k + α) :
+    (inclusionOrderL A F hl hγ h').comp (inclusionOrderL A F hk hβ h) =
+      inclusionOrderL A F (hl.trans hk) hγ (h'.trans h) :=
+  ContinuousLinearMap.ext fun _ ↦ ext fun _ ↦ by simp
+
+end Order
 
 end TauCeti.CompactChartAtlas.CkHolderSpace

@@ -42,13 +42,15 @@ sum of squares of a linear model are in `TauCeti.Statistics.LinearModel.Residual
 * `TauCeti.IsCenteredWithCovariance.unique`, `TauCeti.IsCenteredWithCovariance.isPositive`: the
   covariance operator is determined by `ε`, and it is symmetric and positive semidefinite.
 * `TauCeti.IsCenteredWithCovariance.integral_inner_add`,
+  `TauCeti.IsCenteredWithCovariance.integral_inner_add_add_const`,
   `TauCeti.IsCenteredWithCovariance.covariance_inner_add`,
   `TauCeti.IsCenteredWithCovariance.variance_inner_add`: means, covariances and variances of the
-  coordinates of `μ + ε`.
+  coordinates of `μ + ε`, and the mean of an affine function of `μ + ε`.
 * `TauCeti.IsCenteredWithCovariance.comp`: a linear image `B ε` is centred with covariance
   operator `B S B†`.
 * `TauCeti.isCenteredWithCovariance_iff_covarianceBilin`: agreement with Mathlib's covariance
-  bilinear form `ProbabilityTheory.covarianceBilin` of the law of `ε`; and
+  bilinear form `ProbabilityTheory.covarianceBilin` of the law of `ε`;
+  `TauCeti.isCenteredWithCovariance_id_map_iff`: the property depends only on the law of `ε`; and
   `TauCeti.IsCenteredWithCovariance.eq_covarianceOperator`: `S` is Mathlib's
   `ProbabilityTheory.covarianceOperator` of the law of `ε`.
 * `ProbabilityTheory.HasLaw.isCenteredWithCovariance_smul_stdGaussian`: `σ • Z`, for `Z` standard
@@ -116,6 +118,18 @@ theorem isPositive (h : IsCenteredWithCovariance ε S P) : S.IsPositive :=
     rw [real_inner_comm, h.inner_apply_self]
     exact integral_nonneg fun _ ↦ sq_nonneg _⟩
 
+/-- A random vector almost surely equal to a centred one with covariance operator `S` is centred
+with covariance operator `S`. -/
+theorem congr_ae {ε' : Ω → F} (h : IsCenteredWithCovariance ε S P) (hε : ε =ᵐ[P] ε') :
+    IsCenteredWithCovariance ε' S P where
+  memLp := h.memLp.ae_eq hε
+  integral_inner u := by
+    rw [← h.integral_inner u]
+    exact integral_congr_ae (hε.mono fun ω hω ↦ by simp only [hω])
+  integral_inner_mul_inner u v := by
+    rw [← h.integral_inner_mul_inner u v]
+    exact integral_congr_ae (hε.mono fun ω hω ↦ by simp only [hω])
+
 /-! ### Coordinates of `μ + ε` -/
 
 /-- Every coordinate of a centred random vector is square integrable. -/
@@ -135,6 +149,13 @@ theorem integral_inner_add [IsProbabilityMeasure P] (h : IsCenteredWithCovarianc
   simp_rw [inner_add_right]
   rw [integral_add (integrable_const _) ((h.memLp_inner u).integrable one_le_two),
     h.integral_inner]
+  simp
+
+/-- The affine function `⟪u, μ + ε⟫ + t` of `μ + ε` has mean `⟪u, μ⟫ + t`. -/
+theorem integral_inner_add_add_const [IsProbabilityMeasure P] (h : IsCenteredWithCovariance ε S P)
+    (μ u : F) (t : ℝ) : ∫ ω, (⟪u, μ + ε ω⟫ + t) ∂P = ⟪u, μ⟫ + t := by
+  rw [integral_add ((h.memLp_inner_add μ u).integrable one_le_two) (integrable_const t),
+    h.integral_inner_add]
   simp
 
 /-- The second moments of the coordinates of `μ + ε`:
@@ -281,6 +302,23 @@ theorem isCenteredWithCovariance_iff_covarianceBilin [IsFiniteMeasure P] :
     refine ⟨hε, fun u ↦ ?_, fun u v ↦ ?_⟩
     · rw [integral_inner (hε.integrable one_le_two), h0, inner_zero_right]
     · rw [← hcov hε h0, hS]
+
+omit [CompleteSpace F] in
+/-- Being centred with covariance operator `S` depends only on the law: an almost everywhere
+measurable random vector `ε` is centred with covariance operator `S` exactly when the identity is,
+under the law of `ε`. -/
+theorem isCenteredWithCovariance_id_map_iff (hε : AEMeasurable ε P) :
+    IsCenteredWithCovariance id S (P.map ε) ↔ IsCenteredWithCovariance ε S P := by
+  have hint {g : F → ℝ} (hg : Continuous g) : ∫ x, g x ∂(P.map ε) = ∫ ω, g (ε ω) ∂P :=
+    integral_map hε hg.aestronglyMeasurable
+  have hmem := memLp_map_measure_iff (p := 2) aestronglyMeasurable_id hε
+  constructor
+  · rintro ⟨h₁, h₂, h₃⟩
+    exact ⟨hmem.1 h₁, fun u ↦ (hint (g := fun x ↦ ⟪u, x⟫) (by fun_prop)).symm.trans (h₂ u),
+      fun u v ↦ (hint (g := fun x ↦ ⟪u, x⟫ * ⟪v, x⟫) (by fun_prop)).symm.trans (h₃ u v)⟩
+  · rintro ⟨h₁, h₂, h₃⟩
+    exact ⟨hmem.2 h₁, fun u ↦ (hint (g := fun x ↦ ⟪u, x⟫) (by fun_prop)).trans (h₂ u),
+      fun u v ↦ (hint (g := fun x ↦ ⟪u, x⟫ * ⟪v, x⟫) (by fun_prop)).trans (h₃ u v)⟩
 
 /-- The covariance operator of a centred random vector is Mathlib's covariance operator
 `ProbabilityTheory.covarianceOperator` of its law, which is the uncentred second-moment operator

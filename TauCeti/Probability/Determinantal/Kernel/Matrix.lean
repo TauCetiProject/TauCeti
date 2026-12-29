@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.Analysis.Real.Sqrt
+import TauCeti.Analysis.Matrix.DeterminantBound.Hadamard
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
+import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
 
 /-!
 # Kernel matrices of determinantal point processes
@@ -39,6 +41,9 @@ collects those facts.
   determinant of the reduced kernel at the remaining points, and the reduced kernel of a
   positive-semidefinite kernel is positive semidefinite. The reduced kernel at `u` is the kernel
   of the reduced Palm distribution of a determinantal process at `u`.
+* If kernels converge uniformly on `s × s` to a kernel bounded there, their kernel determinants
+  converge uniformly on `sᵏ`, by the Lipschitz bound of the determinant on bounded matrices. For
+  the kernels of determinantal point processes these are the correlation functions.
 
 Positive semidefiniteness of a kernel is Mathlib's `Matrix.PosSemidef K`; its kernel matrices are
 positive semidefinite by `Matrix.PosSemidef.submatrix`, and Hadamard's inequality
@@ -68,6 +73,8 @@ point makes a kernel determinant vanish, by `Matrix.det_submatrix_eq_zero_of_app
   determinants.
 * `Matrix.PosSemidef.reducedKernel`: the reduced kernel of a positive-semidefinite kernel is
   positive semidefinite.
+* `TendstoUniformlyOn.tendstoUniformlyOn_det_submatrix`: kernel determinants converge uniformly
+  under uniform convergence of the kernels.
 
 ## References
 
@@ -365,3 +372,46 @@ theorem PosSemidef.reducedKernel (hK : PosSemidef K) (u : S) :
   ring
 
 end Matrix
+
+/-! ### Uniform convergence of kernel determinants -/
+
+open Set Filter Function in
+/-- **Kernel determinants under uniform convergence.** If kernels `Kᵢ` converge to `K` uniformly
+on `s × s` and `K` is bounded on `s × s`, the kernel determinants `det [Kᵢ (xₚ, x_q)]` converge to
+`det [K (xₚ, x_q)]` uniformly on `sᵏ`. For the kernels of determinantal point processes these
+determinants are the `k`-point correlation functions. -/
+theorem TendstoUniformlyOn.tendstoUniformlyOn_det_submatrix {S 𝕜 ι : Type*} [RCLike 𝕜]
+    {l : Filter ι} {K : S → S → 𝕜} {Kᵢ : ι → S → S → 𝕜} {s : Set S} {c : ℝ}
+    (h : TendstoUniformlyOn (fun i ↦ uncurry (Kᵢ i)) (uncurry K) l (s ×ˢ s))
+    (hK : ∀ x ∈ s, ∀ y ∈ s, ‖K x y‖ ≤ c) (k : ℕ) :
+    TendstoUniformlyOn (fun i (x : Fin k → S) ↦ ((Matrix.of (Kᵢ i)).submatrix x x).det)
+      (fun x ↦ ((Matrix.of K).submatrix x x).det) l (univ.pi fun _ ↦ s) := by
+  have hK' (q : S × S) (hq : q ∈ s ×ˢ s) : ‖uncurry K q‖ ≤ |c| :=
+    (hK _ hq.1 _ hq.2).trans (le_abs_self c)
+  rw [Metric.tendstoUniformlyOn_iff]
+  intro ε hε
+  -- The determinant is Lipschitz with constant `L` on matrices with entries of norm at most
+  -- `|c| + 1`.
+  obtain ⟨L, hL⟩ : ∃ L : ℝ, L = k * (√(k : ℝ) * (|c| + 1)) ^ (k - 1) * √(k : ℝ) := ⟨_, rfl⟩
+  have hL0 : 0 ≤ L := by
+    rw [hL]
+    positivity
+  have hδ : 0 < ε / (L + 1) := div_pos hε (by linarith)
+  have hδL : L * (ε / (L + 1)) < ε := by
+    rw [mul_div_assoc', div_lt_iff₀ (by linarith)]
+    nlinarith
+  filter_upwards [Metric.tendstoUniformlyOn_iff.1 h _ hδ,
+    h.eventually_forall_norm_le_add_one hK'] with i hi hb x hx
+  have hxs (p q : Fin k) : (x p, x q) ∈ s ×ˢ s :=
+    mk_mem_prod (hx p (mem_univ _)) (hx q (mem_univ _))
+  rw [dist_eq_norm]
+  calc ‖((Matrix.of K).submatrix x x).det - ((Matrix.of (Kᵢ i)).submatrix x x).det‖
+      ≤ k * (√(k : ℝ) * (|c| + 1)) ^ (k - 1) * (√(k : ℝ) * (ε / (L + 1))) := by
+        simpa using norm_det_sub_det_le_sqrt_card (A := (Matrix.of K).submatrix x x)
+          (B := (Matrix.of (Kᵢ i)).submatrix x x)
+          (fun p q ↦ (hK' _ (hxs p q)).trans (by linarith)) (fun p q ↦ hb _ (hxs p q))
+          fun p q ↦ by simpa [dist_eq_norm] using (hi _ (hxs p q)).le
+    _ = L * (ε / (L + 1)) := by
+        rw [hL]
+        ring
+    _ < ε := hδL

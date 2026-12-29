@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Flow.StableTransversality
 public import TauCeti.Geometry.Manifold.Morse.Stable.Manifold
 public import TauCeti.Geometry.Manifold.TangentCone.Basic
 import TauCeti.Geometry.Manifold.Flow.HittingTime
@@ -41,7 +42,7 @@ for a negative-gradient flow on a vector space. The intersection is read in the 
 `y`, where the slice charts of `W^u(a)` and `W^s(b)` given by
 `TauCeti.IsAdaptedPseudoGradient.exists_isSliceChart_unstableSet` and
 `TauCeti.IsAdaptedPseudoGradient.exists_isSliceChart_stableSet` meet transversally, and
-`TauCeti.exists_isSliceChart_inter_of_span_mtangentConeAt_sup_eq_top` applies.
+`TauCeti.exists_isSliceChart_inter_and_span_mtangentConeAt_inter_eq` applies.
 
 The same dimension count applies to any set `Z` flattened by a chart, of dimension `n - ind q` and
 transverse to `W^u(q)` at a regular point `y`: the tangent spaces of `Z` and `W^u(q)` at `y` meet
@@ -80,6 +81,8 @@ by the local uniqueness of hitting times of a transverse section
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`: the Morse–Smale condition, with
   `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_unstableSet_inter_stableSet_isManifold`:
   the space of trajectories from `a` to `b` is a smooth manifold of dimension `ind a - ind b`.
+* `TauCeti.IsAdaptedPseudoGradient.isMorseSmale_iff_hasTransverseStableSets`: the Morse–Smale
+  condition is `Flow.HasTransverseStableSets` for the flow of the pseudo-gradient.
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.neg`: reversing a Morse–Smale pseudo-gradient
   gives a Morse–Smale pseudo-gradient.
 * `span_mtangentConeAt_unstableSet_sup_span_mtangentConeAt_stableSet_self` (in the namespace
@@ -247,14 +250,9 @@ theorem exists_unstableSet_inter_stableSet_chart (hX₀ : IsAdaptedPseudoGradien
     hX₀.exists_isSliceChart_unstableSet hf₀ (hX₀.mfderiv_eq_zero_of_mem_unstableSet hy.1) hy.1
   obtain ⟨L₂, q₂, -, hy₂, hq₂, h₂⟩ :=
     hX₁.exists_isSliceChart_stableSet (hX₁.mfderiv_eq_zero_of_mem_stableSet hy.2) hy.2
-  exact exists_isSliceChart_inter_of_span_mtangentConeAt_sup_eq_top (by simp) hq₁ hq₂ h₁ h₂ hy₁
-    hy₂ htr
-    (Submodule.ClosedComplemented.of_finiteDimensional_quotient
-      (Submodule.isClosed_of_finiteDimensional _))
-    (Submodule.ClosedComplemented.of_finiteDimensional_quotient
-      (Submodule.isClosed_of_finiteDimensional _))
-    (Submodule.ClosedComplemented.of_finiteDimensional_quotient
-      (Submodule.isClosed_of_finiteDimensional _))
+  obtain ⟨q, hyq, hq, hs, -⟩ :=
+    exists_isSliceChart_inter_and_span_mtangentConeAt_inter_eq (by simp) hq₁ hq₂ h₁ h₂ hy₁ hy₂ htr
+  exact ⟨q, hyq, hq, hs⟩
 
 omit hX in
 /-- **The tangent space of a transverse intersection.** Let `X₀` and `X₁` be pseudo-gradients
@@ -274,14 +272,9 @@ theorem span_mtangentConeAt_unstableSet_inter_stableSet (hX₀ : IsAdaptedPseudo
     hX₀.exists_isSliceChart_unstableSet hf₀ (hX₀.mfderiv_eq_zero_of_mem_unstableSet hy.1) hy.1
   obtain ⟨L₂, q₂, -, hy₂, hq₂, h₂⟩ :=
     hX₁.exists_isSliceChart_stableSet (hX₁.mfderiv_eq_zero_of_mem_stableSet hy.2) hy.2
-  exact span_mtangentConeAt_inter_of_span_mtangentConeAt_sup_eq_top (by simp) hq₁ hq₂ h₁ h₂ hy₁
-    hy₂ htr
-    (Submodule.ClosedComplemented.of_finiteDimensional_quotient
-      (Submodule.isClosed_of_finiteDimensional _))
-    (Submodule.ClosedComplemented.of_finiteDimensional_quotient
-      (Submodule.isClosed_of_finiteDimensional _))
-    (Submodule.ClosedComplemented.of_finiteDimensional_quotient
-      (Submodule.isClosed_of_finiteDimensional _))
+  obtain ⟨-, -, -, -, hT⟩ :=
+    exists_isSliceChart_inter_and_span_mtangentConeAt_inter_eq (by simp) hq₁ hq₂ h₁ h₂ hy₁ hy₂ htr
+  exact hT
 
 omit hX in
 /-- **The intersection has dimension the index difference.** Let `X₀` and `X₁` be pseudo-gradients
@@ -385,6 +378,18 @@ theorem IsMorseSmale.of_forall {hX : IsAdaptedPseudoGradient f X}
         Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.stableSet b) y) = ⊤) :
     hX.IsMorseSmale :=
   h
+
+/-- A pseudo-gradient adapted to `f` is Morse–Smale exactly when its flow has transverse stable
+sets: the limits of its trajectories are critical points of `f`. -/
+theorem isMorseSmale_iff_hasTransverseStableSets (hX : IsAdaptedPseudoGradient f X) :
+    hX.IsMorseSmale ↔ hX.flow.HasTransverseStableSets 𝓘(ℝ, E) := by
+  have hcrit {x : M} (hx : ∀ t, hX.flow t x = x) : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0 :=
+    by_contra fun h ↦ hX.ne_zero_of_mfderiv_ne_zero h <|
+      (forall_globalFlow_eq_self_iff (hX.contMDiff.of_le (by simp)) hX.isCompleteVectorField x).1
+        fun t ↦ by rw [globalFlow_apply, ← hX.flow_apply, hx]
+  rw [Flow.hasTransverseStableSets_def]
+  exact ⟨fun h _ _ _ hp hq ↦ h (hcrit (Flow.fixed_of_mem_unstableSet hp))
+      (hcrit (Flow.fixed_of_mem_stableSet hq)) ⟨hp, hq⟩, fun h _ _ _ _ _ hy ↦ h hy.1 hy.2⟩
 
 /-- **The Morse–Smale condition is only a condition between intermediate indices.** Let `f` be a
 Morse function on a manifold of dimension `n`. A pseudo-gradient adapted to `f` is Morse–Smale as

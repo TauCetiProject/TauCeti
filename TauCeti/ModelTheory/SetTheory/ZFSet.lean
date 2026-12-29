@@ -19,10 +19,15 @@ is regarded as a model of set theory, such as the ground model of a forcing exte
 
 The universe of sets satisfies every axiom of ZFC (`ZFSet.model_zfc`); for the Axiom of Choice, a
 set of nonempty pairwise disjoint sets has a selector, a set meeting each of them in exactly one
-element (`ZFSet.exists_selector`). A set satisfies Foundation,
-since membership is well-founded, and a transitive set satisfies Extensionality; a transitive set
-satisfies the Empty Set Axiom exactly when the empty set belongs to it. The remaining axioms
-depend on closure properties of the set.
+element (`ZFSet.exists_selector`). A set satisfies Foundation, since membership is well-founded, and
+a transitive set satisfies Extensionality; a transitive set satisfies the Empty Set Axiom exactly
+when the empty set belongs to it. The remaining axioms depend on closure properties of the set,
+which `TauCeti.ModelTheory.SetTheory.Class.Axioms` describes for classes and sets.
+
+The same holds for substructures of the universe of sets, such as a generic extension: each
+satisfies Foundation, a nonempty one satisfies the Empty Set Axiom, and one that is transitive, in
+that the elements of its members are members, satisfies Extensionality. A substructure whose members
+are the elements of a set is isomorphic to that set, so the two satisfy the same sentences.
 
 A set embeds into the universe of sets as a structure. When the set is transitive, the universe is
 an end extension of it, so `Δ₀` formulas are absolute: such a formula holds in a transitive set
@@ -45,11 +50,16 @@ exactly when it holds in the universe at the same elements.
   `ZFSet.IsTransitive.exists_mem_mem_and_iff_exists_mem`: in a transitive set, equality of an
   element with a set of elements, and quantifiers bounded by an element, are determined inside the
   set.
+* `ZFSet.IsTransitive.pair_mem_sep_prod_iff`: in a transitive set, membership of a pair in a
+  relation between two of its elements, cut out of their product by quantifiers over the set.
 * `ZFSet.IsTransitive.realize_extensionality`: a transitive set satisfies Extensionality.
 * `ZFSet.IsTransitive.realize_emptySet_iff`: a transitive set satisfies the Empty Set Axiom
   exactly when it contains the empty set.
-* `ZFSet.IsTransitive.sep_mem_of_realize_separation`: a transitive set satisfying an instance of
-  the Separation schema is closed under the corresponding separation.
+* `ZFSet.realize_foundation_substructure`, `ZFSet.realize_emptySet_substructure`,
+  `ZFSet.realize_extensionality_substructure`: Foundation, Empty Set and Extensionality in
+  substructures of the universe of sets.
+* `ZFSet.realize_sentence_substructure_iff`: a substructure of the universe of sets whose members
+  form a set satisfies the same sentences as that set.
 
 ## References
 
@@ -180,6 +190,21 @@ theorem IsTransitive.exists_mem_mem_and_iff_exists_mem {M X : ZFSet.{u}} (hM : M
     (hX : X ∈ M) {φ : ZFSet.{u} → Prop} : (∃ a ∈ X, a ∈ M ∧ φ a) ↔ ∃ a ∈ X, φ a :=
   ⟨fun ⟨a, ha, _, h⟩ ↦ ⟨a, ha, h⟩, fun ⟨a, ha, h⟩ ↦ ⟨a, ha, hM.mem_trans ha hX, h⟩⟩
 
+/-- In a transitive set `M`, a pair belongs to the subset of a product `X × Y` of elements of `M`
+cut out by a relation `p`, quantified over the elements of `M`, exactly when its entries lie in
+`X` and `Y` and are related by `p`. -/
+theorem IsTransitive.pair_mem_sep_prod_iff {M X Y x y : ZFSet.{u}} (hM : M.IsTransitive)
+    {p : ZFSet.{u} → ZFSet.{u} → Prop} (hX : X ∈ M) (hY : Y ∈ M) :
+    pair x y ∈ (prod X Y).sep (fun w ↦ ∃ x y : M, w = pair (x : ZFSet.{u}) y ∧ p x y) ↔
+      x ∈ X ∧ y ∈ Y ∧ p x y := by
+  simp only [mem_sep, pair_mem_prod, Subtype.exists, exists_prop]
+  constructor
+  · rintro ⟨⟨hx, hy⟩, x', -, y', -, he, h⟩
+    obtain ⟨rfl, rfl⟩ := pair_inj.1 he
+    exact ⟨hx, hy, h⟩
+  · rintro ⟨hx, hy, h⟩
+    exact ⟨⟨hx, hy⟩, x, hM.mem_trans hx hX, y, hM.mem_trans hy hY, rfl, h⟩
+
 /-- A transitive set satisfies Extensionality: two of its elements with the same elements in it
 have the same elements, all of which belong to it. -/
 @[simp high]
@@ -200,22 +225,49 @@ theorem IsTransitive.realize_emptySet_iff {M : ZFSet.{u}} (hM : M.IsTransitive) 
   convert x.prop
   exact ((eq_empty x).2 fun z hz ↦ hx ⟨z, hM.mem_trans hz x.prop⟩ (by simpa using hz)).symm
 
-/-- A transitive set `M` satisfying the Separation instance for a formula `φ` is closed under
-separation by `φ`: for values `v` of the parameters in `M` and each element `z` of `M`, the
-elements of `z` satisfying `φ` in `M` form an element of `M`. -/
-theorem IsTransitive.sep_mem_of_realize_separation {M : ZFSet.{u}} (hM : M.IsTransitive)
-    {α : Type*} [Finite α] {φ : Language.set.Formula (α ⊕ Fin 1)} (h : M ⊨ set.separation φ)
-    (v : α → M) {z : ZFSet.{u}} (hz : z ∈ M) :
-    z.sep (fun x ↦ ∃ hx : x ∈ M, φ.Realize (Sum.elim v ![⟨x, hx⟩])) ∈ M := by
-  obtain ⟨y, hy⟩ := (set.realize_separation φ).1 h v ⟨z, hz⟩
-  suffices z.sep (fun x ↦ ∃ hx : x ∈ M, φ.Realize (Sum.elim v ![⟨x, hx⟩])) = y from
-    this ▸ y.prop
-  refine ext fun w ↦ ⟨fun hw ↦ ?_, fun hw ↦ ?_⟩
-  · obtain ⟨hwz, hwM, hφ⟩ := mem_sep.1 hw
-    exact (hy ⟨w, hwM⟩).2 ⟨hwz, hφ⟩
-  · have hwM := hM.mem_trans hw y.prop
-    obtain ⟨hwz, hφ⟩ := (hy ⟨w, hwM⟩).1 hw
-    exact mem_sep.2 ⟨hwz, hwM, hφ⟩
+/-! ### Substructures of the universe of sets -/
+
+section Substructure
+
+variable {S : Language.set.Substructure ZFSet.{u}}
+
+/-- Every substructure of the universe of sets satisfies Foundation, since membership is
+well-founded. -/
+@[simp high]
+theorem realize_foundation_substructure (S : Language.set.Substructure ZFSet.{u}) :
+    S ⊨ set.foundation :=
+  set.realize_foundation_of_wellFounded <| by
+    simp only [relMap_mem_substructure, Matrix.cons_val_zero, Matrix.cons_val_one]
+    exact InvImage.wf Subtype.val mem_wf
+
+/-- A nonempty substructure of the universe of sets satisfies the Empty Set Axiom. -/
+theorem realize_emptySet_substructure (hS : (S : Set ZFSet.{u}).Nonempty) : S ⊨ set.emptySet := by
+  -- A member of `S` that is minimal for membership has no elements in `S`.
+  rw [set.realize_emptySet]
+  obtain ⟨x, hx, hmin⟩ := mem_wf.has_min _ hS
+  exact ⟨⟨x, hx⟩, fun y hy ↦ hmin y y.prop (by simpa using hy)⟩
+
+/-- A substructure `S` of the universe of sets that is transitive, in that the elements of its
+members are members of it, satisfies Extensionality. -/
+theorem realize_extensionality_substructure (hS : ∀ x : ZFSet.{u}, x ∈ S → ∀ y ∈ x, y ∈ S) :
+    S ⊨ set.extensionality := by
+  rw [set.realize_extensionality]
+  refine fun x y h ↦ Subtype.ext <| ext fun z ↦ ⟨fun hz ↦ ?_, fun hz ↦ ?_⟩
+  · simpa using (h ⟨z, hS _ x.prop z hz⟩).1 (by simpa using hz)
+  · simpa using (h ⟨z, hS _ y.prop z hz⟩).2 (by simpa using hz)
+
+/-- A substructure `S` of the universe of sets whose members are the elements of a set `E`
+satisfies the same sentences as `E` with the inherited membership: the two structures are
+isomorphic. -/
+theorem realize_sentence_substructure_iff {E : ZFSet.{u}} (h : ∀ x, x ∈ S ↔ x ∈ E)
+    (φ : Language.set.Sentence) : S ⊨ φ ↔ E ⊨ φ :=
+  StrongHomClass.realize_sentence
+    ({ toEquiv := Equiv.subtypeEquivRight h
+       map_rel' := by
+         rintro _ ⟨⟩ x
+         simp } : S ≃[Language.set] E) φ
+
+end Substructure
 
 end ZFSet
 

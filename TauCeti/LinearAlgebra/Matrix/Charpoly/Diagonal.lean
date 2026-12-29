@@ -9,9 +9,13 @@ public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
-import TauCeti.LinearAlgebra.Matrix.Polynomial
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
+import TauCeti.LinearAlgebra.Matrix.Gram.Basic
+import TauCeti.LinearAlgebra.Matrix.Permutation
+import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 import TauCeti.Algebra.BigOperators.Finset.Periodic
 import TauCeti.Algebra.Polynomial.Map.Basic
+import TauCeti.Data.Fintype.Fiber.Basic
 
 /-!
 # Characteristic roots of diagonal matrices
@@ -20,19 +24,26 @@ Over an integral domain, the characteristic roots of a diagonal matrix are its d
 counted with multiplicity. A diagonal with distinct entries is therefore determined by its
 characteristic polynomial up to permutation, with one diagonal for each permutation. This gives
 the multiplicity `n!` in the spectral change of variables of Anderson, Guionnet and Zeitouni,
-*An Introduction to Random Matrices* (2010), §4.1.
+*An Introduction to Random Matrices* (2010), §4.1. With repeated entries the permutation still
+exists, but it is not unique.
 
 A matrix conjugate to a diagonal matrix has the same characteristic polynomial, so the diagonal
 entries of a diagonalisation are the characteristic roots of the matrix.
 
 ## Main results
 
+* `Matrix.charpoly_mul_transpose_self_mul_mul_transpose_self` — an orthogonal factorization of
+  `Uᵀ * L` with diagonal entries `η i` gives the characteristic polynomial of `U * Uᵀ * (L * Lᵀ)`
+  as the product of `X - C (η i ^ 2)`, padded with powers of `X` for a thin factorization.
 * `Matrix.roots_charpoly_diagonal` — the characteristic roots of a diagonal are its entries.
 * `Matrix.charpoly_eq_prod_of_mul_eq_mul_diagonal`, `Matrix.roots_charpoly_of_mul_eq_mul_diagonal`,
   `Matrix.mem_roots_charpoly_of_mul_eq_mul_diagonal` — the diagonal entries of a diagonalisation
   `M * P = P * diagonal d` are the characteristic roots of `M`, with multiplicity.
 * `Matrix.det_eq_prod_of_mul_eq_mul_diagonal` — the determinant of a diagonalisable matrix is the
   product of the diagonal entries.
+* `Matrix.charpoly_diagonal_eq_iff_exists_perm`, `Matrix.isConj_diagonal_iff_exists_perm` — over an
+  integral domain, two diagonal matrices have the same characteristic polynomial, or are conjugate,
+  if and only if their entries agree up to a permutation.
 * `Matrix.diagonalCharpolyFiber` — the diagonals with the same characteristic polynomial as a
   given diagonal.
 * `Matrix.permEquivDiagonalCharpolyFiber` — permutations parametrize that fiber when the given
@@ -70,6 +81,31 @@ theorem det_eq_prod_of_mul_eq_mul_diagonal {M : Matrix ι ι R} {P : GL ι R} {d
     (hP : M * P = P * diagonal d) : M.det = ∏ i, d i := by
   rw [(Units.eq_mul_inv_iff_mul_eq (c := P)).2 hP, det_units_conj, det_diagonal]
 
+/-- If `Uᵀ * L = Z * diagonal η * Yᵀ` with orthonormal columns in `Z` and `Y`, the
+characteristic polynomial of `U * Uᵀ * (L * Lᵀ)` has one factor `X - C (η i ^ 2)` per diagonal
+entry and one factor `X` per remaining dimension. -/
+theorem charpoly_mul_transpose_self_mul_mul_transpose_self
+    {u v r : Type*} [Fintype u] [Fintype v] [Fintype r] [DecidableEq r]
+    (U : Matrix ι u R) {L : Matrix ι v R} {Z : Matrix u r R} {Y : Matrix v r R} {η : r → R}
+    (hr : Fintype.card r ≤ Fintype.card ι) (hZ : Zᵀ * Z = 1) (hY : Yᵀ * Y = 1)
+    (h : Uᵀ * L = Z * diagonal η * Yᵀ) :
+    (U * Uᵀ * (L * Lᵀ)).charpoly =
+      X ^ (Fintype.card ι - Fintype.card r) * ∏ i, (X - C (η i ^ 2)) := by
+  have ht : Lᵀ * U = Y * diagonal η * Zᵀ := by
+    simpa only [transpose_mul, transpose_transpose, diagonal_transpose, Matrix.mul_assoc]
+      using congrArg Matrix.transpose h
+  have hd : Yᵀ * (Lᵀ * U) * Z = diagonal η := by
+    rw [ht, ← Matrix.mul_assoc Yᵀ, ← Matrix.mul_assoc Yᵀ, hY, Matrix.one_mul,
+      Matrix.mul_assoc, hZ, Matrix.mul_one]
+  calc
+    _ = (U * Z * (diagonal η * (Yᵀ * Lᵀ))).charpoly := by
+      rw [U.mul_transpose_self_mul_mul_transpose_self_eq_of_mul_eq h]
+    _ = X ^ (Fintype.card ι - Fintype.card r) *
+        (diagonal η * (Yᵀ * (Lᵀ * U) * Z)).charpoly := by
+      rw [charpoly_mul_comm_of_le _ _ hr]
+      simp only [Matrix.mul_assoc]
+    _ = _ := by rw [hd, diagonal_mul_diagonal, charpoly_diagonal]; simp only [sq]
+
 variable [IsDomain R]
 
 /-- The characteristic roots of a diagonal matrix are its diagonal entries with multiplicity. -/
@@ -92,34 +128,39 @@ theorem mem_roots_charpoly_of_mul_eq_mul_diagonal {M : Matrix ι ι R} {P : GL �
   rw [roots_charpoly_of_mul_eq_mul_diagonal hP]
   exact Multiset.mem_map_of_mem d (Finset.mem_univ_val i)
 
-private theorem injective_of_roots_charpoly_diagonal_eq {d e : ι → R} (hd : Function.Injective d)
-    (h : (diagonal e).charpoly.roots = (diagonal d).charpoly.roots) : Function.Injective e := by
-  simp only [roots_charpoly_diagonal] at h
-  have hn : (Finset.univ.val.map e).Nodup := h ▸ (Finset.univ.nodup.map hd)
-  exact fun i j hij ↦ Multiset.inj_on_of_nodup_map hn i (by simp) j (by simp) hij
+/-- **Diagonal matrices with the same characteristic polynomial.** Over an integral domain, two
+diagonal matrices have the same characteristic polynomial if and only if their entries agree up to
+a permutation. The entries may be repeated. -/
+theorem charpoly_diagonal_eq_iff_exists_perm {d e : ι → R} :
+    (diagonal e).charpoly = (diagonal d).charpoly ↔ ∃ σ : Equiv.Perm ι, e = d ∘ σ := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · have hr := congrArg roots h
+    rw [roots_charpoly_diagonal, roots_charpoly_diagonal] at hr
+    obtain ⟨σ, hσ⟩ := Function.exists_perm_of_map_univ_eq hr
+    exact ⟨σ, hσ.symm⟩
+  · rintro ⟨σ, rfl⟩
+    exact charpoly_eq_of_isConj (isConj_diagonal_comp_perm d σ)
+
+/-- **Conjugate diagonal matrices.** Over an integral domain, two diagonal matrices are conjugate by
+an invertible matrix if and only if their entries agree up to a permutation. -/
+theorem isConj_diagonal_iff_exists_perm {d e : ι → R} :
+    IsConj (diagonal d) (diagonal e) ↔ ∃ σ : Equiv.Perm ι, e = d ∘ σ := by
+  refine ⟨fun h ↦ charpoly_diagonal_eq_iff_exists_perm.1 (charpoly_eq_of_isConj h), ?_⟩
+  rintro ⟨σ, rfl⟩
+  exact isConj_diagonal_comp_perm d σ
 
 /-- All diagonals with the same characteristic polynomial as a simple diagonal
 are its permutations, with a unique permutation for each diagonal. -/
 noncomputable def permEquivDiagonalCharpolyFiber (d : ι → R) (hd : Function.Injective d) :
     Equiv.Perm ι ≃ diagonalCharpolyFiber d := by
   let f (σ : Equiv.Perm ι) : diagonalCharpolyFiber d :=
-    ⟨d ∘ σ, by
-      simp only [mem_diagonalCharpolyFiber, charpoly_diagonal, Function.comp_apply]
-      exact Equiv.prod_comp σ (fun i ↦ X - C (d i))⟩
+    ⟨d ∘ σ, mem_diagonalCharpolyFiber.2 (charpoly_diagonal_eq_iff_exists_perm.2 ⟨σ, rfl⟩)⟩
   refine Equiv.ofBijective f ⟨?_, ?_⟩
   · intro σ τ h
     exact Equiv.ext fun i ↦ hd (congrFun (congrArg Subtype.val h) i)
   · intro ⟨e, he⟩
-    have hr := congrArg roots (mem_diagonalCharpolyFiber.mp he)
-    have hi := injective_of_roots_charpoly_diagonal_eq hd hr
-    have hmem (i : ι) : e i ∈ Set.range d := by
-      have h : e i ∈ (diagonal e).charpoly.roots := by simp [roots_charpoly_diagonal]
-      rw [hr, roots_charpoly_diagonal] at h
-      simpa using h
-    choose σ hσ using hmem
-    have hs : Function.Injective σ := fun i j hij ↦ hi (by rw [← hσ i, ← hσ j, hij])
-    exact ⟨Equiv.ofBijective σ ⟨hs, Finite.surjective_of_injective hs⟩,
-      Subtype.ext (funext hσ)⟩
+    obtain ⟨σ, rfl⟩ := charpoly_diagonal_eq_iff_exists_perm.1 (mem_diagonalCharpolyFiber.1 he)
+    exact ⟨σ, rfl⟩
 
 /-- The permutation-to-diagonal map evaluates the original diagonal at permuted indices. -/
 @[simp] theorem permEquivDiagonalCharpolyFiber_apply (d : ι → R) (hd : Function.Injective d)

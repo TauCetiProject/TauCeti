@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.NumberField.QuadraticAlgebra
 public import Mathlib.RingTheory.QuadraticAlgebra
 public import TauCeti.NumberTheory.NumberField.Quadratic.ComplexEmbedding
 public import TauCeti.NumberTheory.NumberField.IntegralSqrt
-public import TauCeti.Algebra.QuadraticAlgebra.RootsOfUnity
 import TauCeti.Algebra.Squarefree
 import TauCeti.NumberTheory.NumberField.Quadratic.Units
 
@@ -52,14 +51,9 @@ the lattice `ℤ + ℤ √(-d) i`, respectively `ℤ + ℤ (1 + √(-d) i)/2`.
   of the model satisfies the hypotheses of the intrinsic quadratic API, and
   `ringOfIntegersEquiv_symm_omega`, `ringOfIntegersEquivHalf_symm_omega` identify the generators
   of the integral models with `NumberField.integralSqrt` and `NumberField.halfGen`.
-
 * `QuadraticAlgebra.card_units_neg_one_zero` and `QuadraticAlgebra.card_units_neg_one_one` count
   the units of the Gaussian and Eisenstein integer models using
   `TauCeti.NumberField.Units.card_units_of_isTotallyComplex_of_discr`.
-* `QuadraticAlgebra.zpowers_unitsOmega_neg_one_zero` and
-  `QuadraticAlgebra.zpowers_unitsOmega_neg_one_one` show that every unit in these models is a power
-  of `QuadraticAlgebra.unitsOmega`, using its orders from
-  `TauCeti.Algebra.QuadraticAlgebra.RootsOfUnity`.
 
 ## References
 
@@ -115,6 +109,18 @@ variable (hsf : Squarefree d) (hd4 : d % 4 ≠ 1)
     ((ringOfIntegersEquiv hsf hd4).symm z : QuadraticAlgebra ℚ (d : ℚ) 0) = ⟨z.re, z.im⟩ := by
   rw [ringOfIntegersEquiv, TauCeti.NumberField.ringOfIntegersAlgEquivGen_symm_apply]
   ext <;> simp [zsmul_eq_mul]
+
+/-- The generator of `ℤ[√d]` corresponds to `√d`. -/
+theorem ringOfIntegersEquiv_symm_omega_coe :
+    ((ringOfIntegersEquiv hsf hd4).symm ω : QuadraticAlgebra ℚ (d : ℚ) 0) = ω := by
+  ext <;> simp
+
+/-- Every algebraic integer of `ℚ(√d)`, `d ≢ 1 (mod 4)`, is `m + n √d` with `m, n ∈ ℤ`. -/
+theorem exists_eq_intCast_add_mul_ringOfIntegersEquiv_symm_omega
+    (y : 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)) :
+    ∃ m n : ℤ, y = m + n * (ringOfIntegersEquiv hsf hd4).symm ω :=
+  ⟨(ringOfIntegersEquiv hsf hd4 y).re, (ringOfIntegersEquiv hsf hd4 y).im,
+    (ringOfIntegersEquiv hsf hd4).injective (by ext <;> simp)⟩
 
 /-- The generator `√d` of `ℤ[√d]` corresponds to the intrinsic square root `ω` of `ℚ(√d)`. -/
 theorem ringOfIntegersEquiv_symm_omega :
@@ -207,10 +213,29 @@ noncomputable def ringOfIntegersEquivHalf :
   rw [ringOfIntegersEquivHalf, TauCeti.NumberField.ringOfIntegersAlgEquivHalfGen_symm_apply]
   ext <;> simp [zsmul_eq_mul, QuadraticAlgebra.norm_def] <;> ring
 
+/-- The coordinates of `(1 + √d)/2` in `ℚ(√d)`. -/
+theorem one_add_omega_div_two_eq :
+    ((1 + ω) / 2 : QuadraticAlgebra ℚ (d : ℚ) 0) = ⟨1 / 2, 1 / 2⟩ := by
+  rw [div_eq_iff two_ne_zero]
+  ext <;> simp
+
 /-- The generator of `ℤ[(1 + √d)/2]` corresponds to `(1 + √d)/2`. -/
 theorem ringOfIntegersEquivHalf_symm_omega_coe :
     ((ringOfIntegersEquivHalf hsf hd4).symm ω : QuadraticAlgebra ℚ (d : ℚ) 0) = ⟨1 / 2, 1 / 2⟩ := by
   ext <;> simp
+
+/-- The generator of `ℤ[(1 + √d)/2]` corresponds to `(1 + √d)/2`, written as such. -/
+theorem ringOfIntegersEquivHalf_symm_omega_coe_eq_one_add_omega_div_two :
+    ((ringOfIntegersEquivHalf hsf hd4).symm ω : QuadraticAlgebra ℚ (d : ℚ) 0) = (1 + ω) / 2 := by
+  rw [ringOfIntegersEquivHalf_symm_omega_coe, one_add_omega_div_two_eq]
+
+/-- Every algebraic integer of `ℚ(√d)`, `d ≡ 1 (mod 4)`, is `m + n (1 + √d)/2` with
+`m, n ∈ ℤ`. -/
+theorem exists_eq_intCast_add_mul_ringOfIntegersEquivHalf_symm_omega
+    (y : 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)) :
+    ∃ m n : ℤ, y = m + n * (ringOfIntegersEquivHalf hsf hd4).symm ω :=
+  ⟨(ringOfIntegersEquivHalf hsf hd4 y).re, (ringOfIntegersEquivHalf hsf hd4 y).im,
+    (ringOfIntegersEquivHalf hsf hd4).injective (by ext <;> simp)⟩
 
 /-- The generator of `ℤ[(1 + √d)/2]` corresponds to the intrinsic half-generator
 `NumberField.halfGen` of `ℚ(√d)`. -/
@@ -319,23 +344,5 @@ theorem card_units_neg_one_one : Nat.card (QuadraticAlgebra ℤ (-1) 1)ˣ = 6 :=
     TauCeti.NumberField.Units.card_units_of_isTotallyComplex_of_discr (finrank_eq_two _ _),
     discr_eq_of_mod_four_eq_one hsf hd4]
   norm_num
-
-/-- Every unit of the Gaussian integer model is an integer power of the unit `ω`. -/
-theorem zpowers_unitsOmega_neg_one_zero : Subgroup.zpowers (unitsOmega (0 : ℤ)) = ⊤ := by
-  have hcard : Nat.card (QuadraticAlgebra ℤ (-1) 0)ˣ ≠ 0 := by
-    rw [card_units_neg_one_zero]
-    decide
-  let := Nat.finite_of_card_ne_zero hcard
-  rw [← Subgroup.card_eq_iff_eq_top, Nat.card_zpowers,
-    IsPrimitiveRoot.iff_orderOf.mp isPrimitiveRoot_unitsOmega_neg_one_zero, card_units_neg_one_zero]
-
-/-- Every unit of the Eisenstein integer model is an integer power of the unit `ω`. -/
-theorem zpowers_unitsOmega_neg_one_one : Subgroup.zpowers (unitsOmega (1 : ℤ)) = ⊤ := by
-  have hcard : Nat.card (QuadraticAlgebra ℤ (-1) 1)ˣ ≠ 0 := by
-    rw [card_units_neg_one_one]
-    decide
-  let := Nat.finite_of_card_ne_zero hcard
-  rw [← Subgroup.card_eq_iff_eq_top, Nat.card_zpowers,
-    IsPrimitiveRoot.iff_orderOf.mp isPrimitiveRoot_unitsOmega_neg_one_one, card_units_neg_one_one]
 
 end QuadraticAlgebra

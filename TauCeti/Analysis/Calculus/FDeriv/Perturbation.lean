@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Comp
 import TauCeti.Analysis.Calculus.ContDiff.Comp
 import TauCeti.Analysis.Normed.Operator.Basic
+import TauCeti.Analysis.Calculus.FDeriv.ParametricSum
 import TauCeti.Topology.MetricSpace.Lebesgue
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Normed.Group.Bounded
@@ -57,7 +58,11 @@ satisfies the triangle inequality (`TauCeti.norm_sub_and_norm_fderiv_sub_le_of_a
 
 For a family of maps depending `C¹` on a parameter, an open condition on the derivative that holds
 on a compact set at one parameter value persists for nearby parameters
-(`IsCompact.eventually_forall_fderiv_mem`).
+(`IsCompact.eventually_forall_fderiv_mem`). An open condition that holds on a set `S` also
+survives, on `S`, adding a map supported in a compact subset of `S` with small derivative
+(`IsCompact.exists_pos_forall_fderiv_add_mem`). Finite combinations `∑ i, β i z • c i` of
+compactly supported `C¹` functions `β i` are uniformly `C¹`-small for small coefficients `c i`
+(`TauCeti.eventually_forall_norm_sum_smul_lt`).
 
 ## Main results
 
@@ -67,6 +72,9 @@ on a compact set at one parameter value persists for nearby parameters
   maps.
 * `TauCeti.IsNearId`: closeness to the identity in `C¹`, with its composition law
   `TauCeti.IsNearId.comp`.
+* `ContinuousLinearEquiv.norm_apply_apply_symm_sub_le`,
+  `ContinuousLinearEquiv.norm_fderiv_comp_comp_symm_sub_id_le`: conjugating by a linear
+  equivalence scales the closeness to the identity in value and derivative.
 * `TauCeti.eventually_forall_isNearId_comp`: `C¹`-open conditions on `g` hold for `g ∘ ψ` with `ψ`
   close enough to the identity.
 * `IsCompact.eventually_forall_norm_iterate_sub_le`: iterates of maps `C¹`-close everywhere.
@@ -74,8 +82,12 @@ on a compact set at one parameter value persists for nearby parameters
   `C¹`-small perturbation of the identity.
 * `IsCompact.exists_pos_forall_fderiv_add_apply_lt`: strict bounds on a directional derivative
   survive compactly supported perturbations.
+* `IsCompact.exists_pos_forall_fderiv_add_mem`: open conditions on the derivative survive
+  compactly supported perturbations.
 * `TauCeti.exists_pos_forall_fderiv_add_sum_apply_lt`: strict bounds on a directional derivative
   survive small combinations of compactly supported variations.
+* `TauCeti.eventually_forall_norm_sum_smul_lt`: small combinations of compactly supported `C¹`
+  functions are uniformly `C¹`-small.
 * `TauCeti.norm_sub_and_norm_fderiv_sub_le_of_add_le`: the triangle inequality for closeness in
   value and derivative at every point.
 * `IsCompact.eventually_forall_fderiv_mem`: open conditions on the derivatives of a `C¹` family
@@ -278,6 +290,25 @@ theorem IsCompact.exists_pos_forall_fderiv_add_apply_lt [NormedSpace ℝ E] {K :
   · rw [fderiv_of_notMem_tsupport ℝ fun h ↦ hzK (hkK h), zero_apply, add_zero]
     exact hlt z hz
 
+/-- **Open conditions on the derivative survive compactly supported perturbations.** Let `f` be
+`C¹`, let `s` be an open set of continuous linear maps containing the derivative of `f` at every
+point of a set `S`, and let `K ⊆ S` be compact. There is `ε > 0` such that for every differentiable
+`k` supported in `K` whose derivative has norm less than `ε`, the derivative of `f + k` still lies
+in `s` at every point of `S`. -/
+theorem IsCompact.exists_pos_forall_fderiv_add_mem {K : Set E} (hK : IsCompact K) {f : E → F}
+    (hf : ContDiff 𝕜 1 f) {s : Set (E →L[𝕜] F)} (hs : IsOpen s) {S : Set E}
+    (hfs : ∀ z ∈ S, fderiv 𝕜 f z ∈ s) (hKS : K ⊆ S) :
+    ∃ ε > 0, ∀ k : E → F, Differentiable 𝕜 k → tsupport k ⊆ K → (∀ z, ‖fderiv 𝕜 k z‖ < ε) →
+      ∀ z ∈ S, fderiv 𝕜 (f + k) z ∈ s := by
+  obtain ⟨ε, hε, hεs⟩ := (hK.image (hf.continuous_fderiv one_ne_zero)).exists_thickening_subset_open
+    hs (Set.image_subset_iff.2 fun z hz ↦ hfs z (hKS hz))
+  refine ⟨ε, hε, fun k hk hkK hkε z hz ↦ ?_⟩
+  rw [fderiv_add (hf.differentiable one_ne_zero z) (hk z)]
+  by_cases hzK : z ∈ K
+  · exact hεs (Metric.mem_thickening_iff.2 ⟨_, Set.mem_image_of_mem _ hzK, by simpa using hkε z⟩)
+  · rw [fderiv_of_notMem_tsupport 𝕜 fun h ↦ hzK (hkK h), add_zero]
+    exact hfs z hz
+
 /-- **Open conditions on the derivative persist in a `C¹` family.** Let `f x : F → G` be a family
 of maps, jointly `C¹` in the parameter `x` and the variable. If the derivative of `f x₀` lies in an
 open set `s` at every point of a compact set `K`, then so does the derivative of `f x` for every
@@ -292,6 +323,35 @@ theorem IsCompact.eventually_forall_fderiv_mem {f : E → F → G} {K : Set F} (
       (by norm_num)).continuous
   exact hK.eventually_forall_of_forall_eventually fun z hz ↦
     hc.continuousAt.preimage_mem_nhds (hs.mem_nhds (h₀ z hz))
+
+/-! ### Conjugation by a linear equivalence -/
+
+/-- **Displacement of a conjugate.** If `ψ` moves no point by more than `a`, its conjugate
+`e ∘ ψ ∘ e⁻¹` by a continuous linear equivalence `e` moves no point by more than `‖e‖ a`. -/
+theorem ContinuousLinearEquiv.norm_apply_apply_symm_sub_le (e : E ≃L[𝕜] F) {ψ : E → E} {a : ℝ}
+    (h : ∀ w, ‖ψ w - w‖ ≤ a) (z : F) : ‖e (ψ (e.symm z)) - z‖ ≤ ‖(e : E →L[𝕜] F)‖ * a := by
+  calc ‖e (ψ (e.symm z)) - z‖ = ‖(e : E →L[𝕜] F) (ψ (e.symm z) - e.symm z)‖ := by
+        rw [ContinuousLinearEquiv.coe_coe, map_sub, e.apply_symm_apply]
+    _ ≤ ‖(e : E →L[𝕜] F)‖ * a :=
+        ((e : E →L[𝕜] F).le_opNorm _).trans (mul_le_mul_of_nonneg_left (h _) (norm_nonneg _))
+
+/-- **Derivative of a conjugate.** If the derivative of `ψ` is within `b` of the identity
+everywhere, the derivative of its conjugate `e ∘ ψ ∘ e⁻¹` by a continuous linear equivalence `e` is
+within `‖e‖ b ‖e⁻¹‖` of the identity everywhere. -/
+theorem ContinuousLinearEquiv.norm_fderiv_comp_comp_symm_sub_id_le (e : E ≃L[𝕜] F) {ψ : E → E}
+    {b : ℝ} (h : ∀ w, ‖fderiv 𝕜 ψ w - ContinuousLinearMap.id 𝕜 E‖ ≤ b) (z : F) :
+    ‖fderiv 𝕜 (e ∘ ψ ∘ e.symm) z - ContinuousLinearMap.id 𝕜 F‖ ≤
+      ‖(e : E →L[𝕜] F)‖ * (b * ‖(e.symm : F →L[𝕜] E)‖) := by
+  -- `D(e ∘ ψ ∘ e⁻¹) - 1 = e ∘ (Dψ - 1) ∘ e⁻¹`.
+  have hid : ContinuousLinearMap.id 𝕜 F = (e : E →L[𝕜] F).comp
+      ((ContinuousLinearMap.id 𝕜 E).comp (e.symm : F →L[𝕜] E)) := by
+    ext v
+    simp
+  rw [e.comp_fderiv, e.symm.comp_right_fderiv, hid, ← ContinuousLinearMap.comp_sub,
+    ← ContinuousLinearMap.sub_comp]
+  exact ((e : E →L[𝕜] F).opNorm_comp_le _).trans (mul_le_mul_of_nonneg_left
+    ((ContinuousLinearMap.opNorm_comp_le _ _).trans
+      (mul_le_mul_of_nonneg_right (h _) (norm_nonneg _))) (norm_nonneg _))
 
 namespace TauCeti
 
@@ -349,6 +409,34 @@ theorem exists_pos_forall_fderiv_add_sum_apply_lt [NormedSpace ℝ E] {f φ : E 
       _ < ε₀ * 1 := mul_lt_mul_of_pos_left
           ((div_lt_one hden).2 (lt_add_one _)) hε₀
       _ = ε₀ := mul_one ε₀
+
+section SumSMul
+
+variable {ι : Type*} [Fintype ι] {β : ι → E → 𝕜}
+
+/-- **Small combinations of compactly supported functions are `C¹`-small.** The combinations
+`z ↦ ∑ i, β i z • c i` of finitely many compactly supported `C¹` functions `β i` are, uniformly in
+`z`, small together with their derivatives for all small enough coefficients `c`. -/
+theorem eventually_forall_norm_sum_smul_lt (hβ : ∀ i, ContDiff 𝕜 1 (β i))
+    (hβc : ∀ i, HasCompactSupport (β i)) {δ : ℝ} (hδ : 0 < δ) :
+    ∀ᶠ c in 𝓝 (0 : ι → F), ∀ z, ‖∑ i, β i z • c i‖ < δ ∧
+      ‖fderiv 𝕜 (fun z ↦ ∑ i, β i z • c i) z‖ < δ := by
+  choose A hA using fun i ↦ (hβc i).exists_bound_of_continuous (hβ i).continuous
+  choose B hB using fun i ↦ ((hβc i).fderiv 𝕜).exists_bound_of_continuous
+    ((hβ i).continuous_fderiv one_ne_zero)
+  have hlim (C : ι → ℝ) : ∀ᶠ c in 𝓝 (0 : ι → F), ∑ i, C i * ‖c i‖ < δ := by
+    have hc : Continuous fun c : ι → F ↦ ∑ i, C i * ‖c i‖ := by fun_prop
+    exact hc.continuousAt.eventually_lt continuousAt_const (by simpa using hδ)
+  filter_upwards [hlim A, hlim B] with c hcA hcB z
+  refine ⟨(norm_sum_le_of_le _ fun i _ ↦ ?_).trans_lt hcA, ?_⟩
+  · rw [norm_smul]
+    exact mul_le_mul_of_nonneg_right (hA i z) (norm_nonneg _)
+  · rw [fderiv_sum_smul (fun i ↦ (hβ i).differentiable one_ne_zero z)]
+    refine (norm_sum_le_of_le _ fun i _ ↦ ?_).trans_lt hcB
+    rw [ContinuousLinearMap.norm_smulRight_apply]
+    exact mul_le_mul_of_nonneg_right (hB i z) (norm_nonneg _)
+
+end SumSMul
 
 /-- **Closeness in value and derivative satisfies the triangle inequality.** If `f₁` is within
 `a` of `f₀` and `f₂` within `b` of `f₁`, in value and derivative at every point, then `f₂` is

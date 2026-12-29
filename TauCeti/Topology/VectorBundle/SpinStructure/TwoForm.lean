@@ -30,7 +30,7 @@ the corresponding fibre of `E`:
 `⋀² (E x) ≃ Λ²_s x`,  `α ↦ [p, ⋀² κ_p α]`
 
 (`TauCeti.SpinCStructure.twoFormEquiv`), where `κ_p : E x ≃ V` is the linear isometry of a point
-`p` of `P` over `x` (`TauCeti.SpinCStructure.vectorFrame`). The class does not depend on `p`
+`p` of `P` over `x` (`TauCeti.OrthonormalFrameLift.vectorFrame`). The class does not depend on `p`
 (`TauCeti.SpinCStructure.twoFormEquiv_apply`): changing `p` to `p • g` replaces `κ_p` by
 `π(g)⁻¹ κ_p`, and `[p • g, v] = [p, g • v]`.
 
@@ -59,6 +59,9 @@ identifications (`TauCeti.OrthonormalFrameLift.Equiv.associatedContinuousLinearE
 
 * `TauCeti.SpinCStructure.TwoFormModel.toExteriorPower_smul`: `g` acts on the model two-vectors
   by `⋀² π(g)`.
+* `TauCeti.SpinCStructure.vectorRepresentation_chargeConj`,
+  `TauCeti.SpinCStructure.TwoFormModel.chargeConj_smul`: `g` and its charge conjugate have the same
+  rotation, so they act in the same way on the model two-vectors.
 * `TauCeti.SpinCStructure.twoFormEquiv_apply`: `α ↦ [p, ⋀² κ_p α]` in every frame `p`.
 * `TauCeti.OrthonormalFrameLift.Equiv.associatedContinuousLinearEquiv_twoFormEquiv`: equivalences
   of `Spinᶜ` structures preserve the identification `⋀² (E x) ≃ Λ²_s x`.
@@ -140,6 +143,16 @@ theorem continuous_vectorRepresentation_apply (v : V) :
     (b.negRealCliffordFormIsometryEquiv hQ).toLinearEquiv.toLinearMap).comp
       (spinCGroup.continuous_toSpecialOrthogonal_apply u)
 
+omit [Fact (finrank ℝ V = 4)] in
+/-- **Charge conjugation covers the identity rotation** of the model four-space: `χ g` and `g` have
+the same vector representation. -/
+@[simp]
+theorem vectorRepresentation_chargeConj (g : SpinC) :
+    vectorRepresentation hQ b (spinCGroup.chargeConj (realCliffordForm 4 0) hpos g) =
+      vectorRepresentation hQ b g := by
+  rw [vectorRepresentation_apply, vectorRepresentation_apply,
+    OrthonormalBasis.realSpinCGroupHom_chargeConj, spinCGroup.toSpecialOrthogonal_chargeConj]
+
 /-- The rotation `π(g)` of `V` by `g ∈ Spinᶜ(4)`, as a linear isometry equivalence. -/
 def vectorRepresentationIsometryEquiv (g : SpinC) : V ≃ₗᵢ[ℝ] V :=
   { (rot g) with norm_map' := norm_vectorRepresentation_apply hQ b g }
@@ -210,6 +223,14 @@ theorem toExteriorPower_smul (g : SpinC) (α : TwoFormModel hQ b) :
   -- `g` acts on the model through `DistribMulAction.compHom` of this representation.
   rfl
 
+/-- **Charge conjugation acts trivially on two-vectors**: `χ g` and `g` act in the same way on the
+model two-vectors. -/
+@[simp]
+theorem chargeConj_smul (g : SpinC) (α : TwoFormModel hQ b) :
+    spinCGroup.chargeConj (realCliffordForm 4 0) hpos g • α = g • α :=
+  toExteriorPower.injective (by
+    rw [toExteriorPower_smul, toExteriorPower_smul, vectorRepresentation_chargeConj])
+
 instance instSMulCommClass : SMulCommClass SpinC ℝ (TwoFormModel hQ b) where
   smul_comm g c α := toExteriorPower.injective (by
     simp only [toExteriorPower_smul, map_smul])
@@ -236,6 +257,7 @@ instance instContinuousSMul : ContinuousSMul SpinC (TwoFormModel hQ b) := by
   -- `g • α` is `⋀² π(g) α` read through the isometry `toExteriorPower`, where `⋀² V` carries
   -- the topology of its norm rather than that of a subspace of the exterior algebra.
   let : TopologicalSpace (⋀[ℝ]^2 V) := UniformSpace.toTopologicalSpace
+  have : IsModuleTopology ℝ V := isModuleTopologyOfFiniteDimensional
   refine ((toExteriorPower (hQ := hQ) (b := b)).symm.continuous.comp
     ((vectorRepresentation hQ b).continuous_exteriorPower_apply
       (continuous_vectorRepresentation_apply hQ b) 2 (toExteriorPower α))).congr fun g ↦ ?_

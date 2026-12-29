@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.Augment
 public import Mathlib.Algebra.Homology.Homotopy
 public import Mathlib.Algebra.Category.ModuleCat.EpiMono
 public import Mathlib.RingTheory.Nakayama
 public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
+import TauCeti.Algebra.Homology.Homotopy
 import TauCeti.Algebra.Module.LinearMap.EndQuotient
 import TauCeti.CategoryTheory.EpiMono
 
@@ -95,10 +97,8 @@ theorem IsMinimal.sub_mem_of_homotopy (hK : K.IsMinimal) (hL : L.IsMinimal)
   have hm := (Submodule.smul_top_le_comap_smul_top (Ring.jacobson R)
     (h.hom (c.next i) i).hom) hd
   have hp := hL.d_apply_mem (c.prev i) i ((h.hom i (c.prev i)).hom x)
-  have he := congrArg (fun a : K.X i ⟶ L.X i ↦ a.hom x) (h.comm i)
-  simp only [dNext, prevD, AddMonoidHom.mk'_apply, ModuleCat.hom_add,
-    ModuleCat.hom_comp, LinearMap.add_apply, LinearMap.comp_apply] at he
-  rw [he, add_sub_cancel_right]
+  rw [← LinearMap.sub_apply, ← ModuleCat.hom_sub, h.sub_f_eq]
+  simp only [ModuleCat.hom_add, ModuleCat.hom_comp, LinearMap.add_apply, LinearMap.comp_apply]
   exact Submodule.add_mem _ hm hp
 
 /-- A self-map homotopic to the identity on a minimal complex of finite modules is an
@@ -146,5 +146,10 @@ theorem isMinimal_iff_range_d_succ_le_maximalIdeal_smul {R : Type u} [CommRing R
     ∀ n, LinearMap.range (K.d (n + 1) n).hom ≤
       IsLocalRing.maximalIdeal R • (⊤ : Submodule R (K.X n)) := by
   rw [isMinimal_iff_range_d_succ_le, IsLocalRing.ringJacobson_eq_maximalIdeal]
+
+/-- Dropping the degree-zero term of a minimal chain complex leaves a minimal complex. -/
+theorem _root_.HomologicalComplex.IsMinimal.truncate_obj {R : Type u} [CommRing R]
+    {K : ChainComplex (ModuleCat.{v} R) ℕ} (hK : K.IsMinimal) : (truncate.obj K).IsMinimal :=
+  fun i j ↦ hK (i + 1) (j + 1)
 
 end ChainComplex

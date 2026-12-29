@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.Morse.SpectralSplitting
-public import TauCeti.Analysis.InnerProductSpace.LyapunovForm.Inertia
+public import TauCeti.Analysis.ODE.ExponentialDichotomy.StableSubspace
 public import TauCeti.Analysis.ODE.LyapunovPerron.VectorField
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Calculus.Gradient
@@ -147,6 +147,12 @@ theorem fderiv_metricGradient_id (f : E → ℝ) :
 /-- Applying the metric to the metric gradient recovers the gradient. -/
 theorem apply_metricGradient (hG : (G y).IsInvertible) : G y (metricGradient G f y) = ∇ f y :=
   hG.self_apply_inverse _
+
+/-- For the metric `⟪(G y)⁻¹ u, v⟫` given by the inverses of invertible operators `G y`, the
+metric gradient of `f` at `y` is `G y (∇ f y)`. -/
+theorem metricGradient_inverse (hG : (G y).IsInvertible) :
+    metricGradient (fun y ↦ (G y).inverse) f y = G y (∇ f y) := by
+  rw [metricGradient_apply, hG.inverse_inverse]
 
 /-- **Characterization of the metric gradient.** When `G y` is invertible, a vector `w` is the
 metric gradient of `f` at `y` exactly when `⟪G y w, v⟫ = df_y v` for every `v`. -/

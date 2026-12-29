@@ -22,6 +22,18 @@ This comparison permits further covariant differentiation of curvature using the
 Hom-bundle connections, while retaining the existing pointwise tensor and its identities.
 Neither metric compatibility nor vanishing torsion is required.
 
+In particular, for vector fields `Y` and `Z`, the curvature `R(Y, Z)` is a field of endomorphisms of
+`V`, and its derivative is given by the product rule
+`∇_v (R(Y, Z)) = (∇_v R)(Y, Z) + R(∇ᵀ_v Y, Z) + R(Y, ∇ᵀ_v Z)`.
+
+## Main results
+
+* `CovariantDerivative.derivCurvatureTensorCLM_eq_hom`: the derivative of the curvature is that of
+  the induced connection.
+* `CovariantDerivative.mdifferentiableAt_curvatureTensorCLM_apply`,
+  `CovariantDerivative.hom_curvatureTensorCLM_apply`: the endomorphism field `R(Y, Z)` is
+  differentiable, with the derivative above.
+
 ## References
 
 * J. M. Lee, *Introduction to Riemannian Manifolds*, second edition, Chapters 4 and 7
@@ -41,7 +53,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
-  [∀ x, NormedAddCommGroup (V x)] [∀ x, NormedSpace ℝ (V x)]
+  [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
+  [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
   [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
   (cov : CovariantDerivative I F V) [ContMDiffCovariantDerivative cov ∞]
   (covT : CovariantDerivative I E (TangentSpace I : M → Type _))
@@ -79,6 +92,48 @@ theorem derivCurvatureTensorCLM_eq_hom (x : M) :
     ext y
     exact cov.curvatureTensor_apply y hY hZ hσ
   rw [heq]
+  abel
+
+/-- For vector fields `Y` and `Z` differentiable at `x`, the curvature `R(Y, Z)` of a smooth
+connection is a field of endomorphisms differentiable at `x`. -/
+theorem mdifferentiableAt_curvatureTensorCLM_apply {Y Z : Π y : M, TangentSpace I y} {x : M}
+    (hY : MDiffAt (T% Y) x) (hZ : MDiffAt (T% Z) x) :
+    MDiffAt (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y
+      (cov.curvatureTensorCLM y (Y y) (Z y))) x := by
+  -- Cache the nested operator norms to bound instance search for the Hom-bundle evaluations.
+  let _ : NormedAddCommGroup (F →L[ℝ] F) := inferInstance
+  let _ : NormedSpace ℝ (F →L[ℝ] F) := inferInstance
+  let _ : NormedAddCommGroup (E →L[ℝ] F →L[ℝ] F) := inferInstance
+  let _ : NormedSpace ℝ (E →L[ℝ] F →L[ℝ] F) := inferInstance
+  let _ : NormedAddCommGroup (E →L[ℝ] E →L[ℝ] F →L[ℝ] F) := inferInstance
+  let _ : NormedSpace ℝ (E →L[ℝ] E →L[ℝ] F →L[ℝ] F) := inferInstance
+  have hR := (cov.contMDiff_curvatureTensorCLM x).mdifferentiableAt (by simp)
+  have hRY := hR.clm_bundle_apply hY
+  exact hRY.clm_bundle_apply hZ
+
+/-- **The product rule for the curvature.** For vector fields `Y` and `Z` differentiable at `x`, the
+derivative of the endomorphism field `R(Y, Z)` is
+`∇_v (R(Y, Z)) s = (∇_v R)(Y, Z) s + R(∇ᵀ_v Y, Z) s + R(Y, ∇ᵀ_v Z) s` at `x`, for any connection
+`∇ᵀ` on the tangent bundle. -/
+theorem hom_curvatureTensorCLM_apply {Y Z : Π y : M, TangentSpace I y} {x : M}
+    (hY : MDiffAt (T% Y) x) (hZ : MDiffAt (T% Z) x) (v : TangentSpace I x) (s : V x) :
+    cov.hom cov (fun y ↦ cov.curvatureTensorCLM y (Y y) (Z y)) x v s =
+      cov.derivCurvatureTensor covT x v (Y x) (Z x) s +
+        cov.curvatureTensor x (covT Y x v) (Z x) s +
+          cov.curvatureTensor x (Y x) (covT Z x v) s := by
+  -- Cache the nested operator norms to bound instance search for the Hom-bundle evaluations.
+  let _ : NormedAddCommGroup (F →L[ℝ] F) := inferInstance
+  let _ : NormedSpace ℝ (F →L[ℝ] F) := inferInstance
+  let _ : NormedAddCommGroup (E →L[ℝ] F →L[ℝ] F) := inferInstance
+  let _ : NormedSpace ℝ (E →L[ℝ] F →L[ℝ] F) := inferInstance
+  let _ : NormedAddCommGroup (E →L[ℝ] E →L[ℝ] F →L[ℝ] F) := inferInstance
+  let _ : NormedSpace ℝ (E →L[ℝ] E →L[ℝ] F →L[ℝ] F) := inferInstance
+  have h := hom_hom_apply covT covT (cov.hom cov)
+    ((cov.contMDiff_curvatureTensorCLM x).mdifferentiableAt (by simp)) hY hZ v
+  rw [← derivCurvatureTensorCLM_eq_hom] at h
+  have h' := DFunLike.congr_fun h s
+  simp only [sub_apply, derivCurvatureTensorCLM_apply, curvatureTensorCLM_apply] at h'
+  rw [h']
   abel
 
 end CovariantDerivative

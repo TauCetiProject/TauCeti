@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.PowerSeries.WeierstrassPreparation
 public import Mathlib.RingTheory.Polynomial.Quotient
 public import TauCeti.RingTheory.Polynomial.Distinguished
 import Mathlib.RingTheory.AdjoinRoot
-import TauCeti.RingTheory.PowerSeries.Weierstrass.AlgHom
+import TauCeti.RingTheory.PowerSeries.Weierstrass.AlgHom.Basic
 
 /-!
 # Evaluating power series at a root of a distinguished polynomial
@@ -42,7 +42,7 @@ polynomial, which is distinguished at the maximal ideal of `O`.
   `A⟦X⟧ →ₐ[A] B` sending `X` to a root of `g`.
 * `Polynomial.IsDistinguishedAt.map_aevalRoot`: algebra homomorphisms commute with it.
 * `Polynomial.IsDistinguishedAt.aevalRoot_subst`: evaluating `φ(ψ)` at `s` is evaluating `φ` at
-  the value of `ψ` at `s`, when that value is again a root of `g`.
+  the value of `ψ` at `s`, when that value is again a root of a distinguished polynomial.
 * `Polynomial.IsDistinguishedAt.exists_aevalRoot_eq_aeval`: every value is a polynomial in `s`.
 * `TauCeti.PowerSeries.quotientSpanXSubCAlgEquiv_mk`: `A⟦X⟧ ⧸ (X - a) ≃ A` is the evaluation
   `Polynomial.IsDistinguishedAt.aevalRoot` at `a`.
@@ -90,12 +90,6 @@ theorem aevalRoot_coe (p : A[X]) : H.aevalRoot hs (p : A⟦X⟧) = aeval s p := 
 theorem aevalRoot_X : H.aevalRoot hs PowerSeries.X = s := by
   simpa using H.aevalRoot_coe hs Polynomial.X
 
-/-- Equal roots give the same value of every power series. -/
-theorem aevalRoot_congr {s' : B} (hs' : aeval s' g = 0) (h : s = s') (φ : A⟦X⟧) :
-    H.aevalRoot hs φ = H.aevalRoot hs' φ := by
-  subst h
-  rfl
-
 /-- Evaluation at a root of `g` kills every multiple of `g`. -/
 theorem aevalRoot_eq_zero_of_mem {φ : A⟦X⟧} (hφ : φ ∈ Ideal.span {(g : A⟦X⟧)}) :
     H.aevalRoot hs φ = 0 := by
@@ -125,6 +119,12 @@ that root. -/
 theorem eq_aevalRoot {φ : A⟦X⟧ →ₐ[A] B} (hφX : φ PowerSeries.X = s) : φ = H.aevalRoot hs :=
   H.algHom_ext (by rw [PowerSeries.algHom_coe_eq_aeval, hφX, hs]) (by rw [hφX, aevalRoot_X])
 
+/-- The value of a power series at `s` depends only on `s`, and not on the distinguished polynomial
+of which `s` is a root. -/
+theorem aevalRoot_congr {g' : A[X]} (H' : g'.IsDistinguishedAt I) {s' : B} (hs' : aeval s' g' = 0)
+    (h : s = s') (φ : A⟦X⟧) : H.aevalRoot hs φ = H'.aevalRoot hs' φ :=
+  DFunLike.congr_fun (H'.eq_aevalRoot hs' ((H.aevalRoot_X hs).trans h)) φ
+
 /-- An `A`-algebra homomorphism `ψ : B →ₐ[A] C` commutes with evaluation at a root of `g`: the
 image of the value of `φ` at `s` is the value of `φ` at the root `ψ s`. -/
 theorem map_aevalRoot {C : Type*} [CommRing C] [Algebra A C] (ψ : B →ₐ[A] C)
@@ -140,11 +140,12 @@ theorem aeval_aevalRoot (p : A[X]) {ψ : A⟦X⟧} (hψ : HasSubst ψ) :
     aeval (H.aevalRoot hs ψ) p = H.aevalRoot hs ((p : A⟦X⟧).subst ψ) := by
   rw [subst_coe hψ, Polynomial.aeval_algHom_apply]
 
-/-- Evaluating `φ(ψ)` at `s` is evaluating `φ` at the value `ψ(s)`, provided it is again a root
-of `g`. -/
-theorem aevalRoot_subst {ψ : A⟦X⟧} (hψ : HasSubst ψ) (hs' : aeval (H.aevalRoot hs ψ) g = 0)
-    (φ : A⟦X⟧) : H.aevalRoot hs (φ.subst ψ) = H.aevalRoot hs' φ := by
-  have h := H.eq_aevalRoot hs' (φ := (H.aevalRoot hs).comp (substAlgHom hψ))
+/-- Evaluating `φ(ψ)` at a root `s` of `g` is evaluating `φ` at the value `ψ(s)`, provided that
+value is a root of a distinguished polynomial `g'`, which may be `g` itself. -/
+theorem aevalRoot_subst {g' : A[X]} (H' : g'.IsDistinguishedAt I) {ψ : A⟦X⟧} (hψ : HasSubst ψ)
+    (hs' : aeval (H.aevalRoot hs ψ) g' = 0) (φ : A⟦X⟧) :
+    H.aevalRoot hs (φ.subst ψ) = H'.aevalRoot hs' φ := by
+  have h := H'.eq_aevalRoot hs' (φ := (H.aevalRoot hs).comp (substAlgHom hψ))
     (by rw [AlgHom.comp_apply, substAlgHom_X])
   simpa [coe_substAlgHom] using DFunLike.congr_fun h φ
 

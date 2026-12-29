@@ -13,6 +13,9 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import Mathlib.SetTheory.Cardinal.NatCard
 -- Non-public: `Fintype.natCard_subtype_lt` counts the pairs `i < j`.
 import TauCeti.SetTheory.Cardinal.Finite
+import Mathlib.Algebra.CharP.Lemmas
+import Mathlib.Data.Nat.GCD.BigOperators
+import TauCeti.Data.Nat.GCD
 
 /-!
 # The order of the upper-unitriangular group
@@ -90,6 +93,18 @@ theorem index_upperUnitriangularGroup :
       simp
 
 end Field
+
+/-- The index of the upper-unitriangular subgroup is prime to the characteristic. -/
+theorem not_dvd_index_upperUnitriangularGroup (ι : Type*) [Fintype ι] [LinearOrder ι]
+    (K : Type*) [Field K] [Finite K] (p : ℕ) [CharP K p] :
+    ¬ p ∣ (upperUnitriangularGroup ι K).index := by
+  have hq : p ∣ Nat.card K := by
+    let := Fintype.ofFinite K
+    rw [Nat.card_eq_fintype_card, ← CharP.cast_eq_zero_iff K p]
+    exact Nat.cast_card_eq_zero K
+  rw [index_upperUnitriangularGroup, ← (CharP.char_is_prime K p).coprime_iff_not_dvd]
+  refine Nat.Coprime.prod_right fun i _ ↦ ?_
+  exact Nat.Coprime.of_dvd_left hq (Nat.coprime_pow_sub_one Nat.card_pos.ne' (Nat.succ_ne_zero i))
 
 end TauCeti
 

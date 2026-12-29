@@ -14,8 +14,12 @@ public import TauCeti.Algebra.Vertex.Hom
 A morphism of formal vertex algebras pulls back a full weak module by composing its
 state–field correspondence with the morphism. The vacuum and module Jacobi identities
 are transported through preservation of the vacuum and every state product. The underlying
-module and its fields are unchanged. Weak-module morphisms restrict by the same linear map,
-and this operation preserves their identities and compositions.
+scalar module is unchanged. Weak-module morphisms restrict by the same linear map,
+and this operation preserves their identities and compositions. For a surjective vertex
+morphism, every restricted all-mode intertwiner recovers uniquely to an original intertwiner;
+restriction is therefore an equivalence of the two morphism types. When `V` and `W` have no
+additive torsion, so that their adjoint modules are defined, a morphism `V → W` is itself a morphism
+of weak modules from the adjoint module of `V` to the restriction of the adjoint module of `W`.
 
 The full weak-module identity and all-mode morphisms follow Fedor K. Popov's formalization
 of Leonardo Rastelli's VOA mathematics, `VOA/Modules/WeakModule.lean` at revision
@@ -96,5 +100,69 @@ theorem pullback_comp (h : Hom E F) (g : Hom B E) (f : A.Hom C) :
   ext x
   simp
 
+/-- Restriction along a surjective vertex morphism recovers every all-mode module morphism. -/
+def ofPullback (f : A.Hom C) (hf : Function.Surjective f)
+    (g : Hom (B.pullback f) (E.pullback f)) : Hom B E where
+  toLinearMap := g.toLinearMap
+  map_ncoeff_field_apply' a n x := by
+    obtain ⟨b, rfl⟩ := hf a
+    simpa only [pullback_field, LinearMap.comp_apply, LinearMap.toFun_eq_coe,
+      FormalVertexAxioms.Hom.coe_toLinearMap, coe_toLinearMap]
+      using g.map_ncoeff_field_apply b n x
+
+/-- Recovering a restricted morphism keeps its underlying linear map. -/
+@[simp]
+theorem toLinearMap_ofPullback (f : A.Hom C) (hf : Function.Surjective f)
+    (g : Hom (B.pullback f) (E.pullback f)) :
+    (ofPullback f hf g).toLinearMap = g.toLinearMap := (rfl)
+
+/-- Restriction is an equivalence of all-mode morphism types for a surjective state map. -/
+def pullbackEquiv (f : A.Hom C) (hf : Function.Surjective f) :
+    Hom B E ≃ Hom (B.pullback f) (E.pullback f) where
+  toFun g := g.pullback f
+  invFun g := ofPullback f hf g
+  left_inv g := by
+    apply toLinearMap_injective
+    rfl
+  right_inv g := by
+    apply toLinearMap_injective
+    rfl
+
+/-- The forward equivalence restricts a morphism along the state map. -/
+@[simp]
+theorem pullbackEquiv_apply (f : A.Hom C) (hf : Function.Surjective f) (g : Hom B E) :
+    pullbackEquiv f hf g = g.pullback f := (rfl)
+
+/-- The inverse equivalence recovers the all-state intertwiner. -/
+@[simp]
+theorem pullbackEquiv_symm_apply (f : A.Hom C) (hf : Function.Surjective f)
+    (g : Hom (B.pullback f) (E.pullback f)) :
+    (pullbackEquiv f hf).symm g = ofPullback f hf g := (rfl)
+
 end Hom
 end TauCeti.FormalVertexAxioms.WeakModule
+
+namespace TauCeti.FormalVertexAxioms.Hom
+
+variable {R V W : Type*} [CommRing R] [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
+  [HasUniqueDiv V] [HasUniqueDiv W] {A : FormalVertexAxioms R V} {C : FormalVertexAxioms R W}
+
+/-- A morphism of formal vertex algebras `V → W`, as a morphism of weak modules from the adjoint
+module of `V` to the restriction to `V` of the adjoint module of `W`. -/
+def toAdjointPullback (f : A.Hom C) :
+    WeakModule.Hom A.adjointWeakModule (C.adjointWeakModule.pullback f) where
+  toLinearMap := f.toLinearMap
+  map_ncoeff_field_apply' a n x := by simp
+
+/-- The morphism of weak modules given by a morphism of vertex algebras has the same underlying
+linear map. -/
+@[simp]
+theorem toLinearMap_toAdjointPullback (f : A.Hom C) :
+    f.toAdjointPullback.toLinearMap = f.toLinearMap := (rfl)
+
+/-- The morphism of weak modules given by a morphism of vertex algebras acts by the original
+morphism. -/
+@[simp]
+theorem coe_toAdjointPullback (f : A.Hom C) : ⇑f.toAdjointPullback = f := (rfl)
+
+end TauCeti.FormalVertexAxioms.Hom

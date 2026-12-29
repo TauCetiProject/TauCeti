@@ -7,18 +7,25 @@ module
 
 public import TauCeti.RepresentationTheory.Augmentation.Basic
 public import TauCeti.RepresentationTheory.Irreducible
+import Mathlib.Algebra.CharP.Two
 import TauCeti.RepresentationTheory.Induction.Permutation
+import TauCeti.RepresentationTheory.OfMulAction
+import TauCeti.RepresentationTheory.Quotient
 
 /-!
 # The standard representation of the symmetric group
 
-Over a field `k`, the symmetric group on a finite type `α` acts on `k[α]` by permuting the
-standard basis. Its **standard representation** is the subrepresentation of dimension `|α| - 1`
-on which the coefficients sum to zero. For nonempty `α`, the sum of the basis spans an invariant
-line carrying the trivial representation. When `|α|` is invertible in `k`, this line and the
-standard subrepresentation are complementary, so the permutation representation splits as their
-direct sum. This file proves that the standard representation is irreducible whenever `|α| ≥ 2`
-and either `|α| = 2` or `|α|` is invertible in `k`.
+The symmetric group on a type `α` acts on `k[α]` by permuting the standard basis. Its
+**standard representation** is the subrepresentation on which the coefficients sum to zero.
+Over a nontrivial ring it is faithful except on two labels in characteristic two, when it is
+the trivial line. The faithfulness criterion also applies to infinite sets of labels.
+
+For finite nonempty `α` over a commutative ring `k`, the quotient is the trivial representation
+on `k`, so the standard character is the permutation character minus `1`. When `|α|` is a unit
+in `k`, the sum of the basis spans a complementary invariant line.
+
+For finite `α` over a field, the standard representation has dimension `|α| - 1`. This file
+proves that it is irreducible whenever `|α| ≥ 2` and either `|α| = 2` or `|α|` is invertible in `k`.
 
 The hypothesis `2 ≤ |α|` is needed: for `|α| ≤ 1` the standard representation is zero, and the zero
 representation is not irreducible.  Given `2 ≤ |α|`, the disjunction is sharp.  Invertibility of
@@ -50,21 +57,22 @@ arbitrary `z` produces all the others, and those differences span.
 * `TauCeti.isAtom_augmentationSubrepresentation`: the standard subrepresentation is an atom of the
   lattice of subrepresentations of `k[α]` over any division ring.
 * `TauCeti.isIrreducible_standardRepresentation`: over a field, the standard representation is
-  irreducible.
-* `TauCeti.char_standardRepresentation`: its character is the character of `k[α]` less `1`, the
-  `1` being the character of the trivial quotient of `k[α]` by the standard subrepresentation.
+  irreducible under the cardinality and characteristic hypotheses above.
+* `TauCeti.char_standardRepresentation`: for finite nonempty `α` over any commutative ring,
+  the standard character is the character of `k[α]` less `1`.
 * `TauCeti.char_standardRepresentation_fin_three`: for `α = Fin 3` the character is `2` at the
-  identity, `0` at the transpositions and `-1` at the three-cycles, over every field.
-* `TauCeti.not_nonempty_equiv_trivial_standardRepresentation`: unless `|α| = 2`, the standard
-  representation is not equivalent to the trivial line.
-* `TauCeti.standardRepresentation_injective`: over a nontrivial ring, the standard representation
-  is faithful when `|α| ≥ 3`.
+  identity, `0` at the transpositions and `-1` at the three-cycles, over every commutative ring.
+* `TauCeti.nonempty_equiv_trivial_standardRepresentation_iff`: over a nontrivial semiring, the
+  standard representation is equivalent to the trivial line exactly on two labels with `2 = 0`.
+* `TauCeti.standardRepresentation_injective_iff`: over a nontrivial ring, the standard
+  representation is faithful in exactly the other cases.
 
-The two remaining halves of the picture hold for an arbitrary permutation representation and are
-proved there, in `TauCeti.RepresentationTheory.Augmentation.Basic`: that `k[α]` is the direct sum of
-the invariant line and the standard subrepresentation, again under `|α| ≠ 0` in `k` (or `α` empty),
-is `TauCeti.isCompl_invariantLine_augmentationSubrepresentation`, and that the standard
-subrepresentation has dimension `|α| - 1` is `TauCeti.finrank_augmentationSubrepresentation`.
+Two general results on permutation representations come from
+`TauCeti.RepresentationTheory.Augmentation.Basic`. For finite `α` over a nontrivial commutative
+ring the standard representation has rank `|α| - 1`
+(`TauCeti.finrank_augmentationSubrepresentation`). The invariant line complements it exactly
+when `α` is empty or `|α|` is a unit in `k`
+(`TauCeti.isCompl_invariantLine_augmentationSubrepresentation_iff`).
 
 ## References
 
@@ -150,28 +158,21 @@ end Defn
 
 section Character
 
-variable {k : Type*} [Field k] {α : Type*} [Finite α] [Nonempty α]
+variable {k : Type*} [CommRing k]
 
-/-- **The character of the standard representation** is the character of the permutation
-representation `k[α]` less `1`.  The subtracted `1` is the character of the one-dimensional
-quotient of `k[α]` by the standard subrepresentation, which is trivial in every characteristic --
-the quotient map is the augmentation `k[α] → k` -- so no hypothesis on `|α|` in `k` is needed.
-Only when
-`(Fintype.card α : k) ≠ 0` is that quotient realised inside `k[α]`, as the invariant line
-complementing the standard subrepresentation and splitting a trivial constituent off it; when
-`(Fintype.card α : k) = 0` and `3 ≤ |α|` the invariant line lies *inside* the standard
-subrepresentation instead. -/
+/-- For finite nonempty `α`, **the character of the standard representation** is the character
+of the permutation representation `k[α]` less `1`. The coefficient sum maps `k[α]` onto the
+trivial representation on `k`, whose character is `1`. Additivity of trace gives the formula
+even when `|α|` is not a unit in `k` and the invariant line does not complement the kernel. -/
 @[simp]
-theorem char_standardRepresentation (g : Equiv.Perm α) :
+theorem char_standardRepresentation {α : Type*} [Finite α] [Nonempty α] (g : Equiv.Perm α) :
     (standardRepresentation k α).character g =
       (Representation.ofMulAction k (Equiv.Perm α) α).character g - 1 :=
   character_augmentationSubrepresentation g
 
-end Character
-
-/-- **The character of the standard representation of `S₃`**, over every field: it is `2` at the
-identity, `0` at the transpositions (the odd permutations) and `-1` at the three-cycles. -/
-theorem char_standardRepresentation_fin_three {k : Type*} [Field k] (σ : Equiv.Perm (Fin 3)) :
+/-- **The character of the standard representation of `S₃`** over any commutative ring is `2` at
+the identity, `0` at the transpositions (the odd permutations) and `-1` at the three-cycles. -/
+theorem char_standardRepresentation_fin_three (σ : Equiv.Perm (Fin 3)) :
     (standardRepresentation k (Fin 3)).character σ =
       if σ = 1 then 2 else if Equiv.Perm.sign σ = -1 then 0 else -1 := by
   have hc : Nat.card {x : Fin 3 // σ • x = x} =
@@ -181,6 +182,8 @@ theorem char_standardRepresentation_fin_three {k : Type*} [Field k] (σ : Equiv.
     decide
   rw [char_standardRepresentation, char_ofMulAction, hc]
   split_ifs <;> norm_num
+
+end Character
 
 section Ring
 
@@ -313,41 +316,110 @@ theorem isIrreducible_standardRepresentation_fin_three {k : Type*} [Field k]
     (h : (3 : k) ≠ 0) : (standardRepresentation k (Fin 3)).IsIrreducible :=
   isIrreducible_standardRepresentation (by decide) (Or.inr (by simpa using h))
 
-/-- **The trivial line and the standard representation are not equivalent unless `|α| = 2`**:
-over any nontrivial commutative ring they have ranks `1` and `|α| - 1`. -/
-theorem not_nonempty_equiv_trivial_standardRepresentation {k : Type*} [CommRing k]
-    [Nontrivial k] {α : Type*} [Fintype α] (h : Fintype.card α ≠ 2) :
-    ¬ Nonempty
-      ((Representation.trivial k (Equiv.Perm α) k).Equiv (standardRepresentation k α)) := by
-  rintro ⟨φ⟩
-  have h' := φ.toLinearEquiv.finrank_eq
-  rw [Module.finrank_self, finrank_augmentationSubrepresentation] at h'
-  omega
+/-! ### Faithfulness and the trivial line -/
 
 section Faithful
 
-variable {k : Type*} [Ring k] [Nontrivial k] {α : Type*} [Fintype α]
+variable {k : Type*} {α : Type*}
 
-/-- **The standard representation is faithful** as soon as `α` has three elements, over any
-nontrivial ring. For `|α| = 2` the hypothesis is needed: the transposition acts on the standard
-line by `-1`, which is the identity in characteristic `2`. -/
-theorem standardRepresentation_injective (h3 : 3 ≤ Fintype.card α) :
-    Function.Injective (standardRepresentation k α) := by
+/-- If a kernel element moves `x`, test it on the vector with cancelling coefficients `a, b`
+at `x, z`. Reading the coefficient at `g x` forces every `z ≠ x` to be `g x`, and `a = b`. -/
+private theorem card_eq_two_and_add_self_eq_zero_of_standardRepresentation_eq_one [Semiring k]
+    {g : Equiv.Perm α} (hg : standardRepresentation k α g = 1) {x : α} (hx : g x ≠ x)
+    {a b : k} (ha : a ≠ 0) (hab : a + b = 0) : Nat.card α = 2 ∧ a + a = 0 := by
   classical
-  rw [injective_iff_map_eq_one]
-  intro g hg
-  by_contra hne
-  obtain ⟨x, hx⟩ : ∃ x, g x ≠ x := by
-    by_contra! h
-    exact hne (Equiv.ext h)
-  -- A third point `z`: then `g` moves `x - z` to `g x - g z`, whose coefficient at `g x` is `1`.
-  obtain ⟨z, -, hz⟩ := Finset.exists_mem_notMem_of_card_lt_card (s := {x, g x})
-    (t := Finset.univ) (by grw [Finset.card_le_two, Finset.card_univ]; omega)
-  simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hz
-  have hv := congrArg Subtype.val (LinearMap.congr_fun hg
-    ⟨_, single_sub_single_mem_augmentationSubrepresentation (G := Equiv.Perm α) x z⟩)
-  have hc := congrArg (MonoidAlgebra.coeff · (g x)) hv
-  simp [Representation.ofMulAction_single, Ne.symm hx, Ne.symm hz.2, hz.1] at hc
+  have hcoeff (z : α) (hz : z ≠ x) : a = if g x = z then b else 0 := by
+    have hv : single x a + single z b ∈ augmentationSubrepresentation k (Equiv.Perm α) α := by
+      rw [mem_augmentationSubrepresentation_iff, map_add]
+      simpa using hab
+    have he := congrArg Subtype.val (LinearMap.congr_fun hg ⟨_, hv⟩)
+    simpa [Equiv.Perm.smul_def, Finsupp.single_apply, hx, Ne.symm hz] using
+      congrArg (MonoidAlgebra.coeff · (g x)) he
+  constructor
+  · refine (Nat.card_eq_two_iff' x).mpr ⟨g x, hx, fun z hz ↦ ?_⟩
+    by_contra hne
+    exact ha (by simpa [Ne.symm hne] using hcoeff z hz)
+  · have h : a = b := by simpa using hcoeff (g x) hx
+    simpa [h] using hab
+
+/-- **The standard representation is equivalent to the trivial line** exactly on two labels
+in characteristic two. Even over a semiring, a nonzero vector of coefficient sum zero supplies
+a nonzero coefficient with an additive inverse. -/
+theorem nonempty_equiv_trivial_standardRepresentation_iff [Semiring k] [Nontrivial k] :
+    Nonempty ((Representation.trivial k (Equiv.Perm α) k).Equiv (standardRepresentation k α)) ↔
+      Nat.card α = 2 ∧ (2 : k) = 0 := by
+  classical
+  constructor
+  · rintro ⟨e⟩
+    have hg (g : Equiv.Perm α) : standardRepresentation k α g = 1 := by
+      simp only [← MonoidHom.mem_ker, ← e.ker_eq, Representation.ker_trivial, Subgroup.mem_top]
+    let v : MonoidAlgebra k α := e 1
+    have hv : v ≠ 0 :=
+      Submodule.coe_eq_zero.not.mpr (e.toLinearEquiv.map_ne_zero_iff.mpr one_ne_zero)
+    obtain ⟨x, hx⟩ := Finsupp.support_nonempty_iff.mpr (coeff_eq_zero.not.mpr hv)
+    have ha := Finsupp.mem_support_iff.mp hx
+    have hs : ∑ z ∈ v.coeff.support, v.coeff z = 0 := by
+      simpa only [Module.Basis.coe_sumCoords, basis_repr, Finsupp.sum, id_eq] using
+        (mem_augmentationSubrepresentation_iff (G := Equiv.Perm α)).mp (e 1).property
+    rw [← Finset.add_sum_erase _ _ hx] at hs
+    have hrest : ∑ z ∈ v.coeff.support.erase x, v.coeff z ≠ 0 :=
+      fun h ↦ ha (by simpa [h] using hs)
+    obtain ⟨y, hy, -⟩ := Finset.exists_ne_zero_of_sum_ne_zero hrest
+    obtain ⟨hcard, h2⟩ := card_eq_two_and_add_self_eq_zero_of_standardRepresentation_eq_one
+      (hg (Equiv.swap x y)) (x := x) (by simpa using (Finset.mem_erase.mp hy).1) ha hs
+    -- All coefficients of `e 1` agree, so `e (1 + 1) = 0`.
+    have hfix (g : Equiv.Perm α) : Representation.ofMulAction k (Equiv.Perm α) α g v = v := by
+      simpa only [coe_standardRepresentation_apply, one_apply_eq_self] using
+        congrArg Subtype.val (LinearMap.congr_fun (hg g) (e 1))
+    refine ⟨hcard, EquivLike.injective e (Subtype.ext ?_)⟩
+    suffices v + v = 0 by
+      rwa [← one_add_one_eq_two, map_add, map_zero, Submodule.coe_add, Submodule.coe_zero]
+    ext z
+    have hz : v.coeff z = v.coeff x := by
+      simpa [Equiv.Perm.smul_def] using coeff_smul_of_forall_ofMulAction_eq hfix (Equiv.swap x z) x
+    simp [hz, h2]
+  · rintro ⟨hcard, h2⟩
+    obtain ⟨hne, hfin⟩ := Nat.card_ne_zero.mp (hcard.trans_ne (by decide))
+    let := Fintype.ofFinite α
+    have : CharP k 2 := CharTwo.of_one_ne_zero_of_two_eq_zero one_ne_zero h2
+    obtain ⟨x, y, hxy, hu⟩ := Nat.card_eq_two_iff.mp hcard
+    have huniv : (Finset.univ : Finset α) = {x, y} :=
+      Finset.coe_injective (by simpa using hu.symm)
+    have hline : augmentationSubrepresentation k (Equiv.Perm α) α =
+        invariantLine k (Equiv.Perm α) α := SetLike.ext fun v ↦ by
+      rw [mem_augmentationSubrepresentation_iff_sum_coeff, huniv, Finset.sum_pair hxy,
+        CharTwo.add_eq_zero, mem_invariantLine_iff]
+      refine ⟨fun h ↦ ⟨v.coeff x, ?_⟩, ?_⟩
+      · ext z
+        have hz := Finset.mem_univ z
+        rw [huniv, Finset.mem_insert, Finset.mem_singleton] at hz
+        rcases hz with rfl | rfl <;> simp [h]
+      · rintro ⟨c, rfl⟩
+        simp
+    rw [← toRepresentation_augmentationSubrepresentation, hline]
+    exact ⟨(invariantLineEquivTrivial k (Equiv.Perm α) α).symm⟩
+
+/-- **The standard representation is faithful** over a nontrivial ring except on two labels
+in characteristic two. This includes empty and singleton label types, whose permutation groups
+are trivial, as well as infinite types. -/
+theorem standardRepresentation_injective_iff [Ring k] [Nontrivial k] :
+    Function.Injective (standardRepresentation k α) ↔ Nat.card α ≠ 2 ∨ (2 : k) ≠ 0 := by
+  constructor
+  · intro h
+    by_contra! hh
+    obtain ⟨e⟩ := nonempty_equiv_trivial_standardRepresentation_iff.mpr hh
+    obtain ⟨x, y, hxy, -⟩ := Nat.card_eq_two_iff.mp hh.1
+    have := nontrivial_of_ne x y hxy
+    rw [← MonoidHom.ker_eq_bot_iff, ← e.ker_eq, Representation.ker_trivial] at h
+    exact top_ne_bot h
+  · rw [injective_iff_map_eq_one]
+    intro h g hg
+    refine Equiv.ext fun x ↦ ?_
+    by_contra hx
+    obtain ⟨hcard, h2⟩ := card_eq_two_and_add_self_eq_zero_of_standardRepresentation_eq_one
+      hg hx one_ne_zero (add_neg_cancel (1 : k))
+    rw [one_add_one_eq_two] at h2
+    exact h.elim (· hcard) (· h2)
 
 end Faithful
 

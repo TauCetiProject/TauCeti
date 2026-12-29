@@ -20,11 +20,11 @@ quotient (`TauCeti.IsComputedResidualQuotient`), its inner sum evaluated in any 
 lower triangular matrix the division is omitted, and back substitution for an upper triangular
 `U` is forward substitution with the indices reversed by `Fin.rev`.
 
-Under the standard model with unit roundoff `u` and `n u < 1`, the computed solution `x̂` solves a
-nearby system exactly: `(T + E) x̂ = b` with `|eᵢⱼ| ≤ γ_(i+1) |tᵢⱼ| ≤ γₙ |tᵢⱼ|`, where
-`γ_k = k u / (1 - k u)`. The bound is `γᵢ` in the unit case and `γ_(n-i)` for back substitution.
-With Skeel's condition numbers this gives the forward error bound
-`‖x - x̂‖∞ ≤ cond(T, x) γₙ / (1 - cond(T) γₙ) · ‖x‖∞`.
+If no diagonal entry of the matrix is zero, then under the standard model with unit roundoff `u` and
+`n u < 1` the computed solution `x̂` solves a nearby system exactly: `(T + E) x̂ = b` with
+`|eᵢⱼ| ≤ γ_(i+1) |tᵢⱼ| ≤ γₙ |tᵢⱼ|`, where `γ_k = k u / (1 - k u)`. The bound is `γᵢ` in the unit
+case and `γ_(n-i)` for back substitution. With Skeel's condition numbers this gives, if
+`cond(T) γₙ < 1`, the forward error bound `‖x - x̂‖∞ ≤ cond(T, x) γₙ / (1 - cond(T) γₙ) · ‖x‖∞`.
 
 ## Main definitions
 
@@ -39,6 +39,8 @@ With Skeel's condition numbers this gives the forward error bound
   case, without divisions.
 * `TauCeti.IsRoundedBackSubstitution.exists_backwardError`: the backward error of back
   substitution.
+* `TauCeti.IsRoundedForwardSubstitution.unitRoundoff_nonneg`,
+  `TauCeti.IsRoundedBackSubstitution.unitRoundoff_nonneg`: `0 ≤ u` as soon as there is a row.
 * `TauCeti.IsRoundedForwardSubstitution.norm_sub_le`,
   `TauCeti.IsRoundedBackSubstitution.norm_sub_le`: the forward error bounds.
 
@@ -92,6 +94,18 @@ theorem isRoundedForwardSubstitution_iff {T : Matrix (Fin n) (Fin n) ℝ} {b x :
       (b i) (fun j : Fin i ↦ T i (Fin.castLE i.isLt.le j)) (fun j ↦ x (Fin.castLE i.isLt.le j))
       (T i i) (x i) :=
   Iff.rfl
+
+/-- The unit roundoff of a computed forward substitution with at least one row is nonnegative,
+because the division of that row has a relative error at most `u`. -/
+theorem IsRoundedForwardSubstitution.unitRoundoff_nonneg {T : Matrix (Fin n) (Fin n) ℝ}
+    {b x : Fin n → ℝ} (h : IsRoundedForwardSubstitution rnd u T b x) (i : Fin n) : 0 ≤ u :=
+  let ⟨_, _, hdiv⟩ := isComputedResidualQuotient_iff.1 (h i)
+  hdiv.nonneg
+
+/-- The unit roundoff of a computed back substitution with at least one row is nonnegative. -/
+theorem IsRoundedBackSubstitution.unitRoundoff_nonneg {U : Matrix (Fin n) (Fin n) ℝ}
+    {b x : Fin n → ℝ} (h : IsRoundedBackSubstitution rnd u U b x) (i : Fin n) : 0 ≤ u :=
+  IsRoundedForwardSubstitution.unitRoundoff_nonneg h i
 
 /-- Unfolding `IsRoundedUnitForwardSubstitution`. -/
 theorem isRoundedUnitForwardSubstitution_iff {T : Matrix (Fin n) (Fin n) ℝ} {b x : Fin n → ℝ} :
@@ -151,9 +165,7 @@ theorem IsRoundedForwardSubstitution.exists_backwardError {T : Matrix (Fin n) (F
   obtain ⟨E, hE, hbound⟩ := exists_add_mulVec_eq_of_rows (g := fun i ↦ roundingGamma u (i + 1))
     hT fun i ↦ (h i).exists_eq (hdiag i) (hk i)
   refine ⟨E, hE, hbound, fun i j ↦ (hbound i j).trans ?_⟩
-  -- `0 ≤ u`, because the rounded division of row `i` has a relative error `|δ| ≤ u`
-  obtain ⟨-, -, δ, hδ, -⟩ := isComputedResidualQuotient_iff.1 (h i)
-  exact mul_le_mul_of_nonneg_right (roundingGamma_mono ((abs_nonneg δ).trans hδ) i.isLt hn)
+  exact mul_le_mul_of_nonneg_right (roundingGamma_mono (h.unitRoundoff_nonneg i) i.isLt hn)
     (abs_nonneg _)
 
 /-- **Backward error of unit lower triangular substitution.** For `T` lower triangular with unit

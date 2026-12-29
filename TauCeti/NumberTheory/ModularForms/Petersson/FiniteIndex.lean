@@ -54,6 +54,8 @@ positive-definite Hermitian form is all that the adjoint theory downstream needs
 * `CuspForm.peterssonInnerCosets_add_left`/`_right`, `_smul_right`, `_smul_left`:
   sesquilinearity.
 * `CuspForm.peterssonInnerCosets_definite`: positive definiteness.
+* `CuspForm.peterssonInnerCosets_eq_peterssonInnerFd_of_withCenter_eq_top`: when `Γ·{±I}` is all
+  of `SL₂(ℤ)` the sum has a single term, the level-one-domain pairing `peterssonInnerFd`.
 * `CuspForm.peterssonInnerCosets_restrict_restrict`: restricting two forms for `Γ` to a finite-index
   `Γ' ≤ Γ` multiplies their pairing by the index `[Γ·{±I} : Γ'·{±I}]`.
 * `CuspForm.peterssonInnerCosetsCore`: the pairing bundled as an `InnerProductSpace.Core`.
@@ -129,23 +131,22 @@ private theorem out_one_mem_WithCenter :
 
 omit [Γ.FiniteIndex] in
 /-- **Slashing by `Γ·{±I}` scales every form by one and the same unimodular constant**: by `1`
-on `Γ` itself, where the forms are invariant, and by `(-1)^k` on its negatives, since `-I` acts
-trivially on `ℍ` and contributes only the automorphy factor. Unimodularity `conj c * c = 1` is
-what makes the constant invisible to the conjugate-linear Petersson pairing. -/
+on `Γ` itself, where the forms are invariant, and by `(-1)^k` on its negatives outside `Γ`, since
+`-I` acts trivially on `ℍ` and contributes only the automorphy factor. The constant is `ε(γ) ^ k`
+for the sign indicator `ε` of `Γ`, by `TauCeti.ModularForm.slash_eq_zpow_signIndicator_smul`.
+Unimodularity `conj c * c = 1` is what makes the constant invisible to the conjugate-linear
+Petersson pairing. -/
 theorem exists_slash_eq_smul_of_mem_withCenter {γ : SL(2, ℤ)} (hγ : γ ∈ Γ.withCenter) :
     ∃ c : ℂ, conj c * c = 1 ∧ ∀ f : CuspForm (Γ.map (mapGL ℝ)) k, ⇑f ∣[k] γ = c • ⇑f := by
-  obtain ⟨γ', hγ', hcase⟩ := Subgroup.mem_withCenter_iff_exists_eq_or_eq_neg.mp hγ
-  rcases hcase with rfl | rfl
-  · exact ⟨1, by simp, fun f ↦ by rw [SlashInvariantFormClass.SL_slash_eq f _ hγ', one_smul]⟩
-  · refine ⟨(-1 : ℂ) ^ k, ?_, fun f ↦ ?_⟩
-    · have hreal : conj ((-1 : ℂ) ^ k) = (-1 : ℂ) ^ k := by simp
-      rw [hreal, ← zpow_add₀ (by norm_num : (-1 : ℂ) ≠ 0), ← two_mul, _root_.zpow_mul]
-      norm_num
-    · -- the `SL(2, ℤ)` slash action goes through `mapGL ℝ`, which sends `-I` to `-I`
-      have hcoe : ((-1 : SL(2, ℤ)) : GL (Fin 2) ℝ) = -1 := mapGL_neg_one
-      rw [← mul_neg_one γ', SlashAction.slash_mul, ModularForm.SL_slash (γ := (-1 : SL(2, ℤ))),
-        hcoe, ModularForm.slash_neg_one, SlashInvariantFormClass.SL_slash_eq f _ hγ']
-      rfl
+  rw [Subgroup.withCenter_eq_adjoinNegOne] at hγ
+  -- the constant is the `k`-th power of the sign of `γ`, which is `±1`
+  refine ⟨((Γ.signIndicator γ : ℤ) : ℂ) ^ k, ?_, fun f ↦
+    TauCeti.ModularForm.slash_eq_zpow_signIndicator_smul (SlashInvariantFormClass.SL_slash_eq f) hγ⟩
+  rcases Int.units_eq_one_or (Γ.signIndicator γ) with h | h
+  · simp [h]
+  · have hreal : conj ((-1 : ℂ) ^ k) = (-1 : ℂ) ^ k := by simp
+    rw [h, Units.val_neg, Units.val_one, Int.cast_neg, Int.cast_one, hreal, ← mul_zpow]
+    norm_num
 
 omit [Γ.FiniteIndex] in
 /-- **Slashing both arguments by an element of `Γ·{±I}` is invisible to the level-one-domain
@@ -299,6 +300,18 @@ theorem peterssonInnerCosets_self_im (f : CuspForm (Γ.map (mapGL ℝ)) k) :
 theorem peterssonInnerCosets_self_eq_zero (f : CuspForm (Γ.map (mapGL ℝ)) k) :
     peterssonInnerCosets f f = 0 ↔ f = 0 :=
   ⟨peterssonInnerCosets_definite f, fun h ↦ by rw [h]; exact peterssonInnerCosets_zero_left 0⟩
+
+/-! ### A single coset -/
+
+/-- **With a single coset the Petersson product is the level-one-domain pairing.** When
+`Γ·{±I}` is all of `SL₂(ℤ)`, as for `Γ = Γ₁(1)`, the coset sum defining `peterssonInnerCosets`
+has one term, and that term is the integral `peterssonInnerFd` over `𝒟`. -/
+theorem peterssonInnerCosets_eq_peterssonInnerFd_of_withCenter_eq_top
+    (hΓ : Γ.withCenter = ⊤) (f g : CuspForm (Γ.map (mapGL ℝ)) k) :
+    peterssonInnerCosets f g = peterssonInnerFd f g := by
+  have : Subsingleton (SL(2, ℤ) ⧸ Γ.withCenter) := hΓ ▸ QuotientGroup.subsingleton_quotient_top
+  rw [peterssonInnerCosets_def, Fintype.sum_subsingleton _ (QuotientGroup.mk 1)]
+  exact peterssonInner_slash_of_mem_withCenter f g (hΓ ▸ Subgroup.mem_top _)
 
 /-! ### Restriction to a sublevel -/
 

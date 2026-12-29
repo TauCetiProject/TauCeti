@@ -48,6 +48,10 @@ and restriction along a monoid isomorphism is an equivalence of representation c
 * `MonoidHom.resFunctor_id`: restriction along the identity is the identity functor.
 * `Representation.isTrivial_comp`: the restriction of a trivial representation along a
   homomorphism of monoids is trivial; in particular `Rep.res f A` is trivial when `A` is.
+* `Rep.bijective_isIntertwiningMap_trivial_toRes`: the comparison map between the trivial
+  representations on `V` along a homomorphism is bijective.
+* `Rep.isTrivial_of_injective`: a representation embedded in the restriction of a trivial one is
+  trivial.
 * `Representation.invariants_le_invariants_comp`: an invariant vector remains invariant under
   restriction along any homomorphism of groups.
 * `Representation.isIntertwiningMap_conj`: the action of a group element intertwines the
@@ -56,7 +60,8 @@ and restriction along a monoid isomorphism is an equivalence of representation c
   intertwining maps along homomorphisms of monoids compose, and invert along an isomorphism when
   their linear part is an equivalence.
 * `Representation.IsIntertwiningMap.comp_norm`: an intertwining map along an isomorphism of
-  finite groups intertwines the two norms.
+  finite groups intertwines the two norms. So the norm does not change along such an isomorphism
+  (`Representation.norm_comp_mulEquiv`).
 * `Representation.IsIntertwiningMap.tensor`: the tensor product of two intertwining maps along
   one homomorphism of monoids is intertwining along it.
 * `Rep.isIntertwiningMap_tensor_res`: restriction and tensor products are compatible along a
@@ -67,6 +72,8 @@ and restriction along a monoid isomorphism is an equivalence of representation c
   along the identity isomorphism of its monoid.
 * `Rep.isIntertwiningMap_res`: the identity map is intertwining along `f` between a restricted
   representation and the representation it restricts.
+* `Rep.isIntertwiningMap_hom_res`: the linear part of a morphism `M ⟶ Res(f)(N)` is intertwining
+  along `f`, the converse of `Representation.IsIntertwiningMap.toRes`.
 * `Rep.isIntertwiningMap_res_res` and `Rep.isIntertwiningMap_res_res_toRes_naturality`: the identity
   map is intertwining between the restrictions along two factorisations of one homomorphism,
   naturally in the representation.
@@ -157,6 +164,12 @@ theorem IsIntertwiningMap.comp_norm {ρ : Representation R G V} {σ : Representa
     Fintype.sum_equiv e.toEquiv (fun g ↦ φ (ρ g x)) (fun h ↦ σ h (φ x))
       fun g ↦ hφ.isIntertwining g x
 
+/-- **The norm does not change along an isomorphism of finite groups.** -/
+@[simp]
+theorem norm_comp_mulEquiv (ρ : Representation R H V) (e : G ≃* H) :
+    norm (ρ.comp (e : G →* H)) = ρ.norm := by
+  simpa using IsIntertwiningMap.comp_norm (σ := ρ) (e := e) (φ := LinearMap.id) ⟨fun _ _ ↦ rfl⟩
+
 end Norm
 
 /-- The action of `g` intertwines `ρ` with its pullback along inner conjugation by `g`. -/
@@ -202,6 +215,14 @@ theorem isIntertwiningMap_res_res {K : Type uK} {L : Type uL} [Monoid K] [Monoid
       (LinearMap.id : N.V →ₗ[R] N.V) :=
   ⟨fun k v ↦ congr(N.ρ ($hfg.symm k) v)⟩
 
+/-- A representation embedded in the restriction of a trivial one along a homomorphism of monoids is
+trivial. Over a ring the two conditions are Mathlib's `Rep.IsTrivial`, which is not defined over a
+semiring. -/
+theorem isTrivial_of_injective {A : Rep.{uV} R G} {B : Rep.{uV} R H} [B.ρ.IsTrivial] {f : G →* H}
+    (φ : A ⟶ Rep.res f B) (hφ : Function.Injective φ.hom) : A.ρ.IsTrivial :=
+  ⟨fun g ↦ LinearMap.ext fun a ↦ hφ ((Rep.hom_comm_apply φ g a).trans
+    (Representation.isTrivial_apply B.ρ (f g) (φ.hom a)))⟩
+
 end Rep
 
 variable {M : Rep.{uV} R G} {N : Rep.{uV} R H} {φ : M.V →ₗ[R] N.V}
@@ -237,6 +258,21 @@ def ofRes {e : G ≃* H} (hφ : M.ρ.IsIntertwiningMap (N.ρ.comp (e : G →* H)
 end IsIntertwiningMap
 
 end Representation
+
+/-- The coefficient map between trivial representations on `V` along any homomorphism of monoids is
+bijective: it is the identity of `V`. -/
+theorem Rep.bijective_isIntertwiningMap_trivial_toRes (V : Type uV) [AddCommGroup V] [Module R V]
+    (f : G →* H) : Function.Bijective (isIntertwiningMap_trivial (R := R) V f).toRes.hom := by
+  have h : ⇑(isIntertwiningMap_trivial (R := R) V f).toRes.hom = id := funext fun v ↦
+    Representation.IsIntertwiningMap.toRes_hom_apply _ v
+  exact h ▸ Function.bijective_id
+
+open CategoryTheory in
+/-- The linear part of a morphism `M ⟶ Res(f)(N)` is an intertwining map along `f`. This is the
+converse of `Representation.IsIntertwiningMap.toRes`. -/
+theorem Rep.isIntertwiningMap_hom_res {f : G →* H} (φ : M ⟶ Rep.res f N) :
+    M.ρ.IsIntertwiningMap (N.ρ.comp f) φ.hom.toLinearMap :=
+  ⟨fun g v ↦ Rep.hom_comm_apply φ g v⟩
 
 open CategoryTheory in
 /-- The comparison morphisms `(isIntertwiningMap_res_res N hfg).toRes` from `Res(f₁)(Res(f₂)(N))`

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Group.FundamentalDomain
 public import TauCeti.MeasureTheory.Group.QuotientGroup
+import TauCeti.MeasureTheory.Function.LusinN.Basic
 
 /-!
 # Fundamental domains in a quotient by a normal subgroup
@@ -15,9 +16,9 @@ Let `N` be a countable normal subgroup of a group `G` with a left invariant meas
 `Γ` be a subgroup containing `N`. Give `G ⧸ N` the quotient σ-algebra and the push-forward
 measure `μ.map QuotientGroup.mk`. The image of a fundamental domain `s` of the left action of `Γ`
 on `G` is a fundamental domain of the left action of the image of `Γ` on `G ⧸ N`, and its measure
-is that of the saturation `⋃ n ∈ N, n • s`, a union of almost disjoint translates of `s`. When `N`
-is finite, `Γ` is countable and `Γ` has a fundamental domain, the covolume of the image of `Γ` is
-therefore `Nat.card N` times the covolume of `Γ`.
+is that of the saturation `⋃ n ∈ N, n • s`, a union of almost disjoint translates of `s`: it is
+`ENat.card N * μ s`. When `Γ` is countable and has a fundamental domain, the covolume of the image
+of `Γ` is therefore `ENat.card N` times the covolume of `Γ`.
 
 This is the comparison of covolumes along a finite quotient such as `SL(2, ℝ) → PSL(2, ℝ)`, where
 the image of `SL(2, ℤ)` has twice the covolume of `SL(2, ℤ)`.
@@ -36,9 +37,9 @@ the image of `SL(2, ℤ)` has twice the covolume of `SL(2, ℤ)`.
   its preimage is null.
 * `MeasureTheory.IsFundamentalDomain.image_mk`: the image of a fundamental domain of `Γ` is a
   fundamental domain of `Γ.map (QuotientGroup.mk' N)`.
-* `MeasureTheory.IsFundamentalDomain.map_mk_image`: it has measure `Nat.card N * μ s`.
-* `MeasureTheory.covolume_map_mk'`: the covolume of the image of `Γ` is `Nat.card N` times the
-  covolume of `Γ`, when `Γ` has a fundamental domain.
+* `MeasureTheory.IsFundamentalDomain.map_mk_image`: it has measure `ENat.card N * μ s`.
+* `MeasureTheory.covolume_map_mk'`: the covolume of the image of `Γ` is `ENat.card N` times the
+  covolume of `Γ`, when `Γ` is countable and has a fundamental domain.
 -/
 
 public section
@@ -129,10 +130,12 @@ theorem IsFundamentalDomain.image_mk (hNΓ : N ≤ Γ) (hs : IsFundamentalDomain
     IsFundamentalDomain (Γ.map (QuotientGroup.mk' N)) ((QuotientGroup.mk : G → G ⧸ N) '' s)
       (μ.map QuotientGroup.mk) where
   nullMeasurableSet := by
-    obtain ⟨h₁, h₂⟩ := ae_eq_set.mp hs.nullMeasurableSet.toMeasurable_ae_eq
-    refine (measurableSet_image_mk (measurableSet_toMeasurable μ s)).nullMeasurableSet.congr
-      (ae_eq_set.mpr ⟨?_, ?_⟩) <;>
-      exact measure_mono_null (subset_image_sdiff _ _ _) (map_mk_image_eq_zero ‹_›)
+    have hn : TauCeti.HasLusinN (QuotientGroup.mk : G → G ⧸ N) (toMeasurable μ s) μ
+        (μ.map QuotientGroup.mk) :=
+      TauCeti.hasLusinN_def.mpr fun _ _ ↦ map_mk_image_eq_zero
+    exact (measurableSet_image_mk (measurableSet_toMeasurable μ s)).nullMeasurableSet.congr
+      (hn.image_ae_eq_image_of_subset (subset_toMeasurable μ s)
+        hs.nullMeasurableSet.toMeasurable_ae_eq.symm).symm
   ae_covers := by
     refine ae_iff.mpr (map_mk_apply_eq_zero (measure_mono_null ?_ (ae_iff.mp hs.ae_covers)))
     intro x hx ⟨γ, hγ⟩
@@ -157,29 +160,31 @@ theorem IsFundamentalDomain.image_mk (hNΓ : N ≤ Γ) (hs : IsFundamentalDomain
           using h')
     exact hs.aedisjoint hne'
 
-/-- **Measure of a descended fundamental domain.** For a finite normal subgroup `N` contained in
+/-- **Measure of a descended fundamental domain.** For a countable normal subgroup `N` contained in
 `Γ` and a left invariant `μ`, the image in `G ⧸ N` of a fundamental domain `s` of `Γ` has
-push-forward measure `Nat.card N * μ s`: its preimage is the almost disjoint union of the `|N|`
+push-forward measure `ENat.card N * μ s`: its preimage is the almost disjoint union of the
 translates `n • s`, `n ∈ N`. -/
-theorem IsFundamentalDomain.map_mk_image [Finite N] (hNΓ : N ≤ Γ)
+theorem IsFundamentalDomain.map_mk_image (hNΓ : N ≤ Γ)
     (hs : IsFundamentalDomain Γ s μ) :
-    μ.map QuotientGroup.mk ((QuotientGroup.mk : G → G ⧸ N) '' s) = Nat.card N * μ s := by
+    μ.map QuotientGroup.mk ((QuotientGroup.mk : G → G ⧸ N) '' s) = ENat.card N * μ s := by
   rw [map_apply₀ measurable_coe.aemeasurable (hs.image_mk hNΓ).nullMeasurableSet,
     preimage_image_mk_eq_iUnion_smul, measure_iUnion₀]
-  · simp [measure_smul, ENNReal.tsum_const, ENat.card_eq_coe_natCard]
+  · simp [measure_smul, ENNReal.tsum_const]
   · intro n m hnm
     have hne : (⟨n, hNΓ n.property⟩ : Γ) ≠ ⟨m, hNΓ m.property⟩ := fun h ↦
       hnm (Subtype.ext (congrArg (fun g : Γ ↦ (g : G)) h))
     exact hs.aedisjoint hne
   · exact fun n ↦ hs.nullMeasurableSet.smul _
 
-/-- **Covolume along a finite quotient.** For a countable subgroup `Γ` of `G` containing a
-finite normal subgroup `N`, and a left invariant `μ`, the covolume of the image of `Γ` in
-`G ⧸ N` for the push-forward measure is `Nat.card N` times the covolume of `Γ`, provided `Γ` has a
-fundamental domain. -/
-theorem covolume_map_mk' [Finite N] [Countable Γ] (hNΓ : N ≤ Γ) (h : HasFundamentalDomain Γ G μ) :
+omit [Countable N] in
+/-- **Covolume along a quotient.** For a countable subgroup `Γ` of `G` containing a normal
+subgroup `N`, and a left invariant `μ`, the covolume of the image of `Γ` in `G ⧸ N` for the
+push-forward measure is `ENat.card N` times the covolume of `Γ`, provided `Γ` has a fundamental
+domain. -/
+theorem covolume_map_mk' [Countable Γ] (hNΓ : N ≤ Γ) (h : HasFundamentalDomain Γ G μ) :
     covolume (Γ.map (QuotientGroup.mk' N)) (G ⧸ N) (μ.map QuotientGroup.mk) =
-      Nat.card N * covolume Γ G μ := by
+      ENat.card N * covolume Γ G μ := by
+  have : Countable N := (Subgroup.inclusion_injective hNΓ).countable
   obtain ⟨s, hs⟩ := h.ExistsIsFundamentalDomain
   have : Countable (Γ.map (QuotientGroup.mk' N)) :=
     Function.Surjective.countable (f := fun γ : Γ ↦ ⟨QuotientGroup.mk' N γ, γ, γ.property, rfl⟩)

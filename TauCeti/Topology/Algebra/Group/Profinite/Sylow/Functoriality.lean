@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Topology.Algebra.Group.Profinite.MaximalProP
 public import TauCeti.Topology.Algebra.Group.Profinite.Sylow.Basic
 import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.Topology.Algebra.Group.Profinite.Sylow.Containment
 
 /-!
 # Images of Sylow pro-`p` subgroups under continuous surjections
@@ -23,10 +25,14 @@ a Sylow subgroup onto a Sylow subgroup. Unlike invariance under a topological is
 in `TauCeti.Topology.Algebra.Group.Profinite.Sylow.Basic`, it must account for the kernel of the
 homomorphism.
 
-## Main result
+## Main results
 
 * `TauCeti.IsProPSylow.map_of_surjective`: the image of a Sylow pro-`p` subgroup under a
   continuous surjective homomorphism with compact source and Hausdorff target is Sylow pro-`p`.
+* `TauCeti.IsProPSylow.subgroupOf_map`: for `P ≤ S` with `S` compact, a continuous homomorphism
+  carries a Sylow pro-`p` subgroup `P` of `S` to one of the image of `S`.
+* `TauCeti.IsProPSylow.map_maximalProPQuotient_mk_eq_top`: a Sylow pro-`p` subgroup of a profinite
+  group maps onto the maximal pro-`p` quotient.
 
 ## References
 
@@ -68,6 +74,31 @@ theorem map_of_surjective (hP : IsProPSylow p P) (f : G →* H) (hf : Continuous
     rw [← Subgroup.map_quotientGroupMap_map_mk' P f hVU] at hpU
     exact hP.not_dvd_index V (hpU.trans ((P.map (QuotientGroup.mk' V.toSubgroup)).index_map_dvd
       hqsurj))
+
+omit [CompactSpace G] in
+/-- If `P` is Sylow pro-`p` in a compact subgroup `S`, then `f(P)` is Sylow pro-`p` in `f(S)`.
+The ambient homomorphism need not be surjective. -/
+theorem subgroupOf_map {S : Subgroup G} [CompactSpace S] (hP : IsProPSylow p (P.subgroupOf S))
+    (hle : P ≤ S) (f : G →* H) (hf : Continuous f) :
+    IsProPSylow p ((P.map f).subgroupOf (S.map f)) := by
+  have himage : (P.subgroupOf S).map (f.subgroupMap S) = (P.map f).subgroupOf (S.map f) := by
+    ext x
+    constructor
+    · rintro ⟨y, hy, rfl⟩
+      exact ⟨y, hy, rfl⟩
+    · rintro ⟨y, hy, he⟩
+      exact ⟨⟨y, hle hy⟩, hy, Subtype.ext he⟩
+  rw [← himage]
+  exact hP.map_of_surjective _ (continuous_induced_rng.mpr (hf.comp continuous_subtypeVal))
+    (f.subgroupMap_surjective S)
+
+/-- A Sylow pro-`p` subgroup of a profinite group maps onto the maximal pro-`p` quotient: its image
+is a Sylow pro-`p` subgroup of a pro-`p` group. -/
+theorem map_maximalProPQuotient_mk_eq_top [Fact p.Prime] [IsTopologicalGroup G]
+    [TotallyDisconnectedSpace G] (hP : IsProPSylow p P) :
+    P.map (maximalProPQuotient.mk p G) = ⊤ :=
+  (hP.map_of_surjective _ (maximalProPQuotient.continuous_mk p G)
+    (maximalProPQuotient.mk_surjective p G)).eq_top isProP_maximalProPQuotient
 
 end IsProPSylow
 

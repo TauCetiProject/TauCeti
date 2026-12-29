@@ -12,8 +12,9 @@ import Mathlib.RingTheory.TensorProduct.Free
 import TauCeti.Algebra.Algebra.SMulDistribClass
 import TauCeti.Algebra.Group.Submonoid.MulAction
 import TauCeti.Algebra.Module.LinearMap.CompHom
+import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 public import TauCeti.Algebra.Group.Action.MulDistribMulAction
-public import TauCeti.RepresentationTheory.Coinduced.Semilinear
+public import TauCeti.RepresentationTheory.Coinduced.Semilinear.Basic
 
 /-!
 # `(φ, N, G)`-modules and their endomorphism algebras
@@ -71,6 +72,9 @@ the `D_pst` component. Coinduction is right adjoint to restriction (Frobenius re
 * `TauCeti.PhiNGModule.homSubmodule M M'`: the `F`-submodule of morphisms in `D →ₗ[L] D'`.
 * `TauCeti.PhiNGModule.endSubalgebra M`: the `F`-subalgebra of endomorphisms in
   `Module.End L D`.
+* `TauCeti.PhiNGModule.operators M`: the scalars from `L`, the Frobenius, the monodromy and the
+  elements of `G`, as `F`-linear maps, and `TauCeti.PhiNGModule.endSubalgebraEquivCentralizer M`:
+  the endomorphism algebra is their centralizer.
 * `TauCeti.PhiNGModule.restrict M f hD`: the restriction of `M` along `f : H →* G`, and
   `TauCeti.PhiNGModule.restrictSubmonoid H M` its special case for a submonoid `H` of `G`.
 * `TauCeti.PhiNGModule.coind M hσ hc`: the coinduction of a `(φ, N, H)`-module to `G`.
@@ -198,7 +202,8 @@ theorem linearIndependent_of_homSubmodule
     (hfix : ∀ x : L, σ x = x → x ∈ (algebraMap F L).range)
     {ι : Type*} {f : ι → M.homSubmodule M'} (hf : LinearIndependent F f) :
     LinearIndependent L fun i ↦ (f i : D →ₗ[L] D') :=
-  linearIndependent_of_intertwining hfix M.frobenius_bijective.surjective (ψ := M'.frobenius)
+  linearIndependent_of_intertwining hfix
+    (by rw [M.frobenius_bijective.surjective.range_eq, Submodule.span_univ]) (ψ := M'.frobenius)
     (fun i ↦ (f i).property.1) <| hf.map' (M.homSubmodule M').subtype (Submodule.ker_subtype _)
 
 /-- If every element of `L` fixed by `σ` comes from `F`, then
@@ -206,7 +211,8 @@ theorem linearIndependent_of_homSubmodule
 theorem rank_homSubmodule_le [FiniteDimensional L D] [FiniteDimensional L D']
     (hfix : ∀ x : L, σ x = x → x ∈ (algebraMap F L).range) :
     Module.rank F (M.homSubmodule M') ≤ (finrank L D * finrank L D' : ℕ) :=
-  rank_le_of_intertwining hfix M.frobenius_bijective.surjective fun _ hf ↦ hf.1
+  rank_le_of_intertwining hfix
+    (by rw [M.frobenius_bijective.surjective.range_eq, Submodule.span_univ]) fun _ hf ↦ hf.1
 
 end Hom
 
@@ -236,6 +242,64 @@ theorem mem_endSubalgebra_iff {f : Module.End L D} :
 theorem endSubalgebra_le_semilinearCentralizer :
     M.endSubalgebra ≤ semilinearCentralizer F (σ : L →+* L) (by simp) M.frobenius :=
   fun _ hf ↦ mem_semilinearCentralizer_iff.2 hf.1
+
+/-- The operators of a `(φ, N, G)`-module as `F`-linear maps: the scalars from `L`, the Frobenius,
+the monodromy and the elements of `G`. -/
+def operators : Set (Module.End F D) :=
+  {T | (∃ a : L, ∀ x, T x = a • x) ∨ (∀ x, T x = M.frobenius x) ∨ (∀ x, T x = M.monodromy x) ∨
+    ∃ g : G, ∀ x, T x = g • x}
+
+omit [SMulCommClass G F L] [IsScalarTower F L D] in
+theorem mem_operators_iff {T : Module.End F D} :
+    T ∈ M.operators ↔ (∃ a : L, ∀ x, T x = a • x) ∨ (∀ x, T x = M.frobenius x) ∨
+      (∀ x, T x = M.monodromy x) ∨ ∃ g : G, ∀ x, T x = g • x :=
+  Iff.rfl
+
+/-- An `F`-linear map commutes with the operators exactly when it is `L`-linear and commutes with
+the Frobenius, the monodromy and the action of `G`. -/
+theorem mem_centralizer_operators_iff {f : Module.End F D} :
+    f ∈ Subalgebra.centralizer F M.operators ↔ (∀ (a : L) x, f (a • x) = a • f x) ∧
+      (∀ x, f (M.frobenius x) = M.frobenius (f x)) ∧
+      (∀ x, f (M.monodromy x) = M.monodromy (f x)) ∧ ∀ (g : G) x, f (g • x) = g • f x := by
+  rw [Subalgebra.mem_centralizer_iff]
+  constructor
+  · intro h
+    have key {T : Module.End F D} (hT : T ∈ M.operators) (x : D) : f (T x) = T (f x) :=
+      (LinearMap.congr_fun (h T hT) x).symm
+    have := MulSemiringAction.smulCommClass_of_smulDistribClass F L G D
+    obtain ⟨φ, hφ⟩ : ∃ φ : Module.End F D, ∀ x, φ x = M.frobenius x :=
+      ⟨M.frobenius.restrictScalarsₛₗ (τ := RingHom.id F) (by simp), fun _ ↦ by simp⟩
+    exact ⟨fun a ↦ key (T := Algebra.lsmul F F D a) (.inl ⟨a, fun _ ↦ rfl⟩),
+      fun x ↦ by simpa only [hφ] using key (.inr (.inl hφ)) x,
+      key (T := M.monodromy.restrictScalars F) (.inr (.inr (.inl fun _ ↦ rfl))),
+      fun g ↦ key (T := DistribSMul.toLinearMap F D g) (.inr (.inr (.inr ⟨g, fun _ ↦ rfl⟩)))⟩
+  · rintro ⟨hL, hφ, hN, hG⟩ T hT
+    ext x
+    obtain ⟨a, h⟩ | h | h | ⟨g, h⟩ := M.mem_operators_iff.1 hT <;> simp [h, hL, hφ, hN, hG]
+
+/-- The endomorphism algebra of a `(φ, N, G)`-module is the centralizer of its operators. -/
+def endSubalgebraEquivCentralizer :
+    M.endSubalgebra ≃ₐ[F] Subalgebra.centralizer F M.operators where
+  toFun f := ⟨f.val.restrictScalars F, M.mem_centralizer_operators_iff.2
+    ⟨f.val.map_smul, mem_endSubalgebra_iff.1 f.property⟩⟩
+  invFun f :=
+    ⟨{ f.val with map_smul' := (M.mem_centralizer_operators_iff.1 f.property).1 },
+      mem_endSubalgebra_iff.2 (M.mem_centralizer_operators_iff.1 f.property).2⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_mul' _ _ := rfl
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+@[simp]
+theorem coe_endSubalgebraEquivCentralizer (f : M.endSubalgebra) :
+    (M.endSubalgebraEquivCentralizer f : Module.End F D) = f.val.restrictScalars F :=
+  (rfl)
+
+@[simp]
+theorem endSubalgebraEquivCentralizer_symm_apply (f : Subalgebra.centralizer F M.operators)
+    (x : D) : (M.endSubalgebraEquivCentralizer.symm f).val x = f.val x :=
+  (rfl)
 
 end Endomorphism
 
@@ -484,6 +548,12 @@ theorem tensorUnit_frobenius_apply (a : L) : (tensorUnit c hσ).frobenius a = σ
 
 @[simp]
 theorem tensorUnit_monodromy : (tensorUnit c hσ).monodromy = 0 := (rfl)
+
+/-- The unit module restricted to a submonoid `H` of `G` is the unit module of `H`. -/
+@[simp]
+theorem restrictSubmonoid_tensorUnit {S : Type*} [SetLike S G] [SubmonoidClass S G] (H : S) :
+    (tensorUnit c hσ).restrictSubmonoid H = tensorUnit c fun (h : H) a ↦ hσ h a := by
+  ext <;> simp
 
 variable [SMulCommClass G F L]
 

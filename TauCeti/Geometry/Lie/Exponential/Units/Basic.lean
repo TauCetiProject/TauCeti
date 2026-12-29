@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Exponential
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.ContinuousMap.Units
 public import TauCeti.Analysis.Normed.Algebra.Basic
+public import TauCeti.Algebra.Algebra.Unipotent
 
 /-!
 # Banach-algebra exponentials as units
@@ -33,8 +34,11 @@ the abstract construction recovers `expUnit`; see
 * `TauCeti.continuous_expUnit`: the units-valued exponential is continuous.
 * `TauCeti.expUnit_add_of_commute`: the exponential addition law as an equality of units.
 * `TauCeti.expUnit_zero`, `TauCeti.expUnit_neg`: the identity and inverse laws.
-* `TauCeti.expUnit_units_conj`, `TauCeti.expUnit_star`: compatibility with conjugation by a unit
-  and with a continuous star.
+* `TauCeti.expUnit_conj_eq` expresses conjugation by an exponential unit in the algebra.
+* `TauCeti.expUnit_units_conj`, `TauCeti.expUnit_units_conj'`, `TauCeti.expUnit_star`: compatibility
+  with conjugation by a unit or its inverse, and with a continuous star.
+* `TauCeti.expUnit_smul_mul`, `TauCeti.inv_mul_expUnit_smul`: moving `expUnit (t • x)` across a unit
+  `y` on its right, or `y⁻¹` on its left, replaces `x` by `y⁻¹ * x * y`.
 * `TauCeti.expUnit_natCast_smul`: the exponential of `n • x` is the `n`-th power.
 * `TauCeti.val_list_prod_map_expUnit`: a product of exponential units has value the product of
   the exponentials.
@@ -94,6 +98,11 @@ theorem expUnit_units_conj (y : Rˣ) (x : R) :
     expUnit ((y : R) * x * ↑y⁻¹) = y * expUnit x * y⁻¹ :=
   Units.ext <| by rw [expUnit_coe, Units.val_mul, Units.val_mul, expUnit_coe, exp_units_conj]
 
+/-- The unit exponential commutes with conjugation by the inverse of a unit. -/
+theorem expUnit_units_conj' (y : Rˣ) (x : R) :
+    expUnit ((↑y⁻¹ : R) * x * y) = y⁻¹ * expUnit x * y := by
+  simpa only [inv_inv] using expUnit_units_conj y⁻¹ x
+
 /-- The unit exponential commutes with a continuous star. -/
 theorem expUnit_star [StarRing R] [ContinuousStar R] (x : R) :
     expUnit (star x) = star (expUnit x) :=
@@ -105,6 +114,12 @@ theorem val_list_prod_map_expUnit (l : List R) :
     ((l.map expUnit).prod : R) = (l.map exp).prod := by
   rw [← Units.coeHom_apply, map_list_prod, List.map_map]
   simp [Function.comp_def]
+
+/-- Conjugation by an exponential unit acts by left and right multiplication
+by the exponentials of `x` and `-x`. -/
+theorem expUnit_conj_eq (x y : R) :
+    (expUnit x).val * y * ↑((expUnit x)⁻¹) = exp x * y * exp (-x) := by
+  rw [← expUnit_neg, expUnit_coe, expUnit_coe]
 
 end Rat
 
@@ -120,6 +135,17 @@ theorem expUnit_add_smul (x : R) (s t : ℝ) :
     expUnit ((s + t) • x) = expUnit (s • x) * expUnit (t • x) := by
   rw [add_smul]
   exact expUnit_add_of_commute (((Commute.refl x).smul_left s).smul_right t)
+
+/-- Moving `expUnit (t • x)` across a unit `y` replaces `x` by `y⁻¹ * x * y`. -/
+theorem expUnit_smul_mul (y : Rˣ) (x : R) (t : ℝ) :
+    expUnit (t • x) * y = y * expUnit (t • ((↑y⁻¹ : R) * x * y)) := by
+  rw [← smul_mul_assoc, ← mul_smul_comm, expUnit_units_conj', mul_assoc, mul_inv_cancel_left]
+
+/-- Moving `expUnit (t • x)` across the inverse of a unit `y` on its left replaces `x` by
+`y⁻¹ * x * y`. -/
+theorem inv_mul_expUnit_smul (y : Rˣ) (x : R) (t : ℝ) :
+    y⁻¹ * expUnit (t • x) = expUnit (t • ((↑y⁻¹ : R) * x * y)) * y⁻¹ := by
+  rw [inv_mul_eq_iff_eq_mul, ← mul_assoc, ← expUnit_smul_mul, mul_inv_cancel_right]
 
 /-- The unit exponential of `n • x`, for a natural number `n` acting as a real scalar, is the
 `n`-th power of the unit exponential of `x`. -/
@@ -151,6 +177,17 @@ theorem coe_expUnitHom_real (x t : ℝ) :
 theorem coe_expUnitHom_complex (s : ℂ) (t : ℝ) :
     (expUnitHom s (Multiplicative.ofAdd t) : ℂ) = Complex.exp (t * s) := by
   rw [expUnitHom_apply, expUnit_coe, ← Complex.exp_eq_exp_ℂ, Complex.real_smul]
+
+/-- A positive integer power cancels division of the exponential parameter. -/
+theorem expUnit_one_div_smul_pow (x : R) {n : ℕ} (hn : 0 < n) :
+    expUnit ((1 / (n : ℝ)) • x) ^ n = expUnit x := by
+  rw [← expUnit_natCast_smul, smul_smul, mul_one_div_cancel (Nat.cast_ne_zero.mpr hn.ne'),
+    one_smul]
+
+/-- The exponential takes linear conjugation to conjugation in the unit group. -/
+theorem expUnit_conjLinear (a : Rˣ) (v : R) :
+    expUnit (Units.conjLinear ℝ a v) = a * expUnit v * a⁻¹ := by
+  rw [Units.conjLinear_apply, Units.inv_eq_val_inv, expUnit_units_conj]
 
 end Real
 

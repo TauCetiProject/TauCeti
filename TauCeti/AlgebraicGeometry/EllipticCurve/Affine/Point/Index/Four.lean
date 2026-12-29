@@ -26,7 +26,7 @@ Let `v` be a valuation on a field `F`, with valuation ring `O`, maximal ideal `�
 residue field `κ`, and let `W` be a Weierstrass curve over `F` with an integral model `W_O` over
 `O`. The points with nonsingular reduction form the subgroup `E₀(F)` of `W(F)`
 (`WeierstrassCurve.Affine.nonsingularReduction`). When `F` is complete for a discrete valuation
-with perfect residue field and the equation is minimal, the index `[E(F) : E₀(F)]` is the local
+with finite residue field and the equation is minimal, the index `[E(F) : E₀(F)]` is the local
 index `c_v` that Tate's algorithm computes (Silverman, *Advanced Topics*, IV.9, Table 4.1). This
 file computes the index at the reduction symbols `Iₙ*` with `n ≥ 1`, which Tate's algorithm reaches
 through the subprocedure of its Step 7 (`WeierstrassCurve.IsTateOddStage`,
@@ -300,7 +300,7 @@ private theorem exists_mem_farPoints_even [HenselianLocalRing v.valuationSubring
   have hderUnit : IsUnit (f.derivative.eval X₀) := by
     rw [hder]
     exact isUnit_add_of_dvd hϖ (hsimple X₀ hX₀) (dvd_mul_right _ _)
-  obtain ⟨X, hX, -⟩ := Polynomial.exists_isRoot_sub_mem f
+  obtain ⟨X, hX, -⟩ := HenselianRing.exists_isRoot (f := f)
     (a₀ := X₀) (by rw [heval, mem_maximalIdeal_iff_dvd hϖ]; exact dvd_add (dvd_mul_right _ _) hX₀)
     (hderUnit.map _)
   have hroot := hX.eq_zero

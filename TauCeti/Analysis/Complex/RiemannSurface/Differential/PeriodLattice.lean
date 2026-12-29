@@ -38,8 +38,9 @@ subgroup of `ℂ`, and on a compact connected surface a lattice
 
 On a compact connected surface of genus one, a nonzero holomorphic `1`-form vanishes nowhere, so
 its periods form a lattice `Λ`
-(`TauCeti.RiemannSurface.isZLattice_range_periodHom_of_genus_eq_one`). This is the lattice that
-integration of `ω` will use to map the surface to the complex torus `ℂ ⧸ Λ`.
+(`TauCeti.RiemannSurface.isZLattice_range_periodHom_of_genus_eq_one`). Integration of `ω` modulo
+`Λ` identifies the surface with the complex torus `ℂ ⧸ Λ`
+(`TauCeti.RiemannSurface.OneForm.integralModPeriodsDiffeomorph`).
 
 ## Main results
 

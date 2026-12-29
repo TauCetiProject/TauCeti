@@ -128,6 +128,8 @@ with algebraic multiplicity. At a nondegenerate fixed point it is `(-1) ^ i₊`
 
 ## Main results
 
+* `TauCeti.isNondegenerateFixedPt_iff_not_hasEigenvalue_one`: the eigenvalue test at a
+  differentiable fixed point, without a finite-dimensionality assumption.
 * `Diffeomorph.isNondegenerateFixedPt_iff_of_semiconj`: nondegeneracy is invariant under
   conjugation by a diffeomorphism.
 * `PartialDiffeomorph.isNondegenerateFixedPt_of_eventuallyEq_symm_comp`: nondegeneracy of a map
@@ -155,6 +157,8 @@ with algebraic multiplicity. At a nondegenerate fixed point it is `(-1) ^ i₊`
   `N` excludes every `ε` with `ε ^ j = 1` as an eigenvalue of the return map of the `m`-fold cover
   of an orbit of period `k` when `k * m * j ≤ N`. For `j = 2`, nondegeneracy up to period `2 * N`
   excludes the eigenvalues `±1` of the return maps of all covers of period at most `N`.
+* `TauCeti.toLinearMap_mfderiv_eq_fixedPointDerivative`: at a fixed point, the fixed-point
+  derivative is the differential read as an endomorphism of the model space.
 * `TauCeti.fixedPointDerivative_iterate`: at a fixed point where `f` is differentiable, the
   fixed-point derivative of `f^[n]` is the `n`-th power of that of `f`.
 * `TauCeti.det_id_sub_fixedPointDerivative_apply_iterate`: for a periodic point `x` of period `n`
@@ -240,6 +244,21 @@ theorem isNondegenerateFixedPt_iff :
       IsFixedPt f x ∧ MDifferentiableAt I I f x ∧
         ∀ v : TangentSpace I x, mfderiv I I f x v = v → v = 0 :=
   Iff.rfl
+
+/-- A differentiable fixed point is nondegenerate exactly when the differential
+has no eigenvalue `1`. The two tangent spaces at `x` and `f x` are both modelled on `E`,
+so the differential can be read as an endomorphism of the tangent space at `x`. -/
+theorem isNondegenerateFixedPt_iff_not_hasEigenvalue_one (hx : IsFixedPt f x)
+    (hf : MDifferentiableAt I I f x) :
+    IsNondegenerateFixedPt I f x ↔
+      ¬Module.End.HasEigenvalue (mfderiv I I f x).toLinearMap 1 := by
+  simp only [isNondegenerateFixedPt_iff, hx, hf, true_and]
+  -- The differential targets the tangent space at `f x`. Both tangent spaces unfold to `E`,
+  -- but the eigenspace simp lemmas need an endomorphism with matching base points.
+  let D : TangentSpace I x →L[𝕜] TangentSpace I x := mfderiv I I f x
+  change (∀ v, D v = v → v = 0) ↔ ¬Module.End.HasEigenvalue D.toLinearMap 1
+  simp only [Module.End.hasEigenvalue_iff, not_ne_iff, Submodule.eq_bot_iff,
+    Module.End.mem_eigenspace_iff, one_smul, ContinuousLinearMap.coe_coe]
 
 namespace IsNondegenerateFixedPt
 
@@ -620,6 +639,12 @@ theorem _root_.HasMFDerivAt.fixedPointDerivative_eq {x : {x // f x = x}}
     fixedPointDerivative I f x = D :=
   LinearMap.ext fun v ↦ by rw [fixedPointDerivative_apply, hD.mfderiv]; rfl
 
+/-- At a fixed point `x`, the fixed-point derivative is the differential `df_x`, read as an
+endomorphism of the model space `E`. -/
+theorem toLinearMap_mfderiv_eq_fixedPointDerivative (hx : f x = x) :
+    (mfderiv I I f x).toLinearMap = fixedPointDerivative I f ⟨x, hx⟩ :=
+  LinearMap.ext fun v ↦ (fixedPointDerivative_apply ⟨x, hx⟩ v).symm
+
 /-- On a normed space, with its trivial chart, the fixed-point derivative acts as the Fréchet
 derivative. -/
 theorem fixedPointDerivative_modelSpace_apply (f : E → E) (x : {x // f x = x})
@@ -894,7 +919,7 @@ theorem det_id_sub_fderivWithin_extChartAt_comp_extChartAt_symm [IsManifold I 1 
   rw [hchart, hconj, LinearMap.det_conj]
   -- Both sides are `det (1 - D)`, computed on `E` and on `T_x M`, which is `E` by definition.
   congr 2
-  exact LinearMap.ext fun v ↦ (fixedPointDerivative_apply (I := I) (f := f) ⟨x, hx⟩ v).symm
+  exact toLinearMap_mfderiv_eq_fixedPointDerivative hx
 
 /-- **Nondegeneracy read in a chart.** Let `x` be a fixed point of `f`, at which `f` is
 differentiable, lying in the extended chart at `x'`. If the coordinate expression of `f` in that
@@ -980,7 +1005,7 @@ theorem fixedPointDet_eq_det_id_sub_fixedPointDerivative (hx : IsFixedPt f x) :
     fixedPointDet I f x = LinearMap.det (LinearMap.id - fixedPointDerivative I f ⟨x, hx⟩) := by
   rw [fixedPointDet_def]
   congr 2
-  exact LinearMap.ext fun v ↦ (fixedPointDerivative_apply (I := I) ⟨x, hx⟩ v).symm
+  exact toLinearMap_mfderiv_eq_fixedPointDerivative hx
 
 /-- On a normed space, with its trivial chart, `fixedPointDet` is `det (1 - f')` for the Fréchet
 derivative `f'` of `f`. -/

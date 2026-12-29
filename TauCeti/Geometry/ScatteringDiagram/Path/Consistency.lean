@@ -96,3 +96,17 @@ theorem isConsistent_iff_wallPathProduct_eq_one_at
   isConsistent_iff_wallPathProduct_eq_one_at_of_reachable (AdmissiblePLPath.nonempty hpoly hdim b)
 
 end TauCeti.WallComplement
+
+namespace TauCeti.WallComplement
+
+variable {V ι G : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+
+/-- Consistency does not depend on the presentation of an equal family of walls. -/
+public theorem isConsistent_congr [Finite ι] [Group G] {W₁ W₂ : ι → Set V} (hW : W₁ = W₂)
+    {ν : ι → V →ₗ[ℝ] ℝ} {label : ι → G}
+    {hc₁ : ∀ i j, affineSpan ℝ (W₁ i) = affineSpan ℝ (W₁ j) → Commute (label i) (label j)}
+    {hc₂ : ∀ i j, affineSpan ℝ (W₂ i) = affineSpan ℝ (W₂ j) → Commute (label i) (label j)}
+    (h : WallComplement.IsConsistent ν label hc₁) : WallComplement.IsConsistent ν label hc₂ := by
+  subst hW; exact h
+
+end TauCeti.WallComplement

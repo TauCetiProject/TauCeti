@@ -83,6 +83,9 @@ see `TauCeti.Topology.Algebra.Group.Profinite.ProP.LowerCentralSeries`.
 * `MonoidHom.map_pLowerCentralSeries_le`, `MonoidHom.map_pLowerCentralSeries_eq_of_surjective`,
   `ContinuousMulEquiv.map_pLowerCentralSeries_eq`: functoriality of the series.
 * `TauCeti.isTopCharacteristic_pLowerCentralSeries`: every term is topologically characteristic.
+* `TauCeti.isNilpotent_quotient_pLowerCentralSeries`,
+  `TauCeti.nilpotencyClass_quotient_pLowerCentralSeries_le`: `G ⧸ λ_k` is nilpotent of class at
+  most `k`.
 * `TauCeti.pLowerCentralSeries_eq_topologicalClosure`,
   `TauCeti.pLowerCentralSeries_eq_of_discreteTopology`: comparison with the abstract lower
   `p`-central series of the underlying group.
@@ -478,8 +481,7 @@ theorem commutator_mem_pLowerCentralSeries_succ {k : ℕ} {x : G}
 theorem map_mk'_pLowerCentralSeries_le_center (k : ℕ) :
     (pLowerCentralSeries p G k).map (QuotientGroup.mk' (pLowerCentralSeries p G (k + 1))) ≤
       center (G ⧸ pLowerCentralSeries p G (k + 1)) := by
-  rw [← commutator_top_right_eq_bot_iff_le_center,
-    ← map_top_of_surjective _ (QuotientGroup.mk'_surjective _), ← commutator_le_iff_map_mk'_eq_bot]
+  rw [map_mk'_le_center_iff, commutator_comm]
   exact commutator_pLowerCentralSeries_top_le k
 
 /-- The first term of the lower `p`-series is the topological closure of `Gᵖ [G, G]`. -/
@@ -578,6 +580,26 @@ theorem pLowerCentralSeries_eq_topologicalClosure (k : ℕ) :
       exact le_sup_right.trans (le_topologicalClosure _)
     · rintro _ ⟨x, hx, rfl⟩
       exact pow_mem_pLowerCentralStep (le_topologicalClosure _ hx)
+
+/-- The lower central series of `G ⧸ λ_k` vanishes at `k`. -/
+theorem lowerCentralSeries_quotient_pLowerCentralSeries_eq_bot (k : ℕ) :
+    (⊤ : Subgroup (G ⧸ pLowerCentralSeries p G k)).lowerCentralSeries k = ⊥ := by
+  rw [← map_top_of_surjective _ (QuotientGroup.mk'_surjective (pLowerCentralSeries p G k)),
+    ← map_lowerCentralSeries, Subgroup.map_eq_bot_iff, QuotientGroup.ker_mk',
+    pLowerCentralSeries_eq_topologicalClosure]
+  exact (lowerCentralSeries_le_pLowerCentralSeries p ⊤ k).trans (le_topologicalClosure _)
+
+/-- The quotient `G ⧸ λ_k` is nilpotent. -/
+instance isNilpotent_quotient_pLowerCentralSeries (k : ℕ) :
+    Group.IsNilpotent (G ⧸ pLowerCentralSeries p G k) :=
+  nilpotent_iff_lowerCentralSeries.mpr
+    ⟨k, lowerCentralSeries_quotient_pLowerCentralSeries_eq_bot k⟩
+
+/-- The quotient `G ⧸ λ_k` has nilpotency class at most `k`. -/
+theorem nilpotencyClass_quotient_pLowerCentralSeries_le (k : ℕ) :
+    Group.nilpotencyClass (G ⧸ pLowerCentralSeries p G k) ≤ k :=
+  lowerCentralSeries_eq_bot_iff_nilpotencyClass_le.mp
+    (lowerCentralSeries_quotient_pLowerCentralSeries_eq_bot k)
 
 /-! ### Functoriality -/
 
@@ -693,7 +715,7 @@ theorem top_pLowerCentralSeries_multiplicative_zmod_pow_eq_bot (n : ℕ) :
     (⊤ : Subgroup (Multiplicative (ZMod (p ^ n)))).pLowerCentralSeries p n = ⊥ := by
   rw [Subgroup.top_pLowerCentralSeries_eq_range_powMonoidHom, MonoidHom.range_eq_bot_iff]
   refine MonoidHom.ext fun x ↦ ?_
-  rw [powMonoidHom_apply, MonoidHom.one_apply, ← ofAdd_toAdd x, ← ofAdd_nsmul, nsmul_eq_mul,
+  rw [powMonoidHom_apply, one_apply, ← ofAdd_toAdd x, ← ofAdd_nsmul, nsmul_eq_mul,
     ZMod.natCast_self, zero_mul, ofAdd_zero]
 
 variable {H : Type*} [Group H] [TopologicalSpace H] [DiscreteTopology H]

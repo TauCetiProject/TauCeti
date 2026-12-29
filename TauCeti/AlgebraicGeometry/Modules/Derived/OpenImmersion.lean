@@ -7,12 +7,11 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Restriction
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Adjunction
-import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Comp.Basic
 public import TauCeti.Algebra.Homology.HomotopyCategory.Functor
 public import TauCeti.Algebra.Homology.HomotopyCategory.KInjective
 public import TauCeti.AlgebraicGeometry.Modules.Derived.Restrict
 public import TauCeti.AlgebraicGeometry.Modules.Derived.TotalDirectImage
-public import TauCeti.AlgebraicGeometry.Modules.Restriction.ExtensionByZero
+public import TauCeti.AlgebraicGeometry.Modules.Restriction.ExtensionByZero.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.Pushforward
 
 /-!
@@ -28,6 +27,8 @@ For an open immersion `j : U ⟶ X`, this file compares the total direct image
 * `Scheme.Hom.derivedRestrictAdjunction`: derived restriction is left adjoint to total direct image.
 * `Scheme.Hom.totalDirectImageCompDerivedRestrictIso`: the derived counit `(Rj_* K)|_U ≅ K`, induced
   by the counit isomorphism `(j_* M)|_U ≅ M` of module sheaves.
+* `Scheme.Hom.isZero_derivedRestrict_of_distinguished`: the fibre of the unit `K ⟶ Rj_* (K|_U)`
+  restricts to zero on `U`.
 * `Scheme.Hom.totalDirectImageRestrict`: for open immersions `i : W ⟶ U` and `j : U ⟶ X` with
   composite `k`, the restriction map `Rj_* K ⟶ Rk_* (K|_W)`, induced by the restriction map
   `j_* M ⟶ k_* (M|_W)` of module sheaves (`Scheme.Modules.pushforwardRestriction`, constructed
@@ -254,49 +255,16 @@ instance isIso_derivedRestrict_map_unit (K : DerivedCategory X.Modules) :
     IsIso (j.derivedRestrict.map (j.derivedRestrictAdjunction.unit.app K)) :=
   inferInstanceAs (IsIso ((whiskerRight j.derivedRestrictAdjunction.unit j.derivedRestrict).app K))
 
-/-- The total direct image along a composite whose first map is an open immersion is the
-composite of the total direct image functors. -/
-def totalDirectImageCompIsoOfIsOpenImmersion (f : X ⟶ W) :
-    (j ≫ f).totalDirectImage ≅ j.totalDirectImage ⋙ f.totalDirectImage :=
-  NatIso.rightDerivedFunctor (pushforwardComp j f).symm ≪≫
-    (pushforward j).rightDerivedFunctorCompIsoOfAdjunction (pushforward f) (restrictAdjunction j)
-
-/-- The comparison `R(j ≫ f)_* ≅ Rf_* ∘ Rj_*` along an open immersion `j` is induced by the
-identification of pushforward along a composite, on the homotopy category. -/
-@[reassoc]
-lemma totalDirectImageCompIsoOfIsOpenImmersion_hom_app_fac (f : X ⟶ W)
-    (K : HomotopyCategory U.Modules (.up ℤ)) :
-    (pushforward (j ≫ f)).rightDerivedFunctorUnith.app K ≫
-        (j.totalDirectImageCompIsoOfIsOpenImmersion f).hom.app (Qh.obj K) =
-      Qh.map ((NatIso.mapHomotopyCategory (pushforwardComp j f).symm (.up ℤ)).hom.app K) ≫
-        Qh.map ((mapHomotopyCategoryCompIso
-          (Iso.refl (pushforward j ⋙ pushforward f)) (.up ℤ)).inv.app K) ≫
-        (pushforward f).rightDerivedFunctorUnith.app
-          (((pushforward j).mapHomotopyCategory (.up ℤ)).obj K) ≫
-        f.totalDirectImage.map ((pushforward j).rightDerivedFunctorUnith.app K) := by
-  simp only [totalDirectImageCompIsoOfIsOpenImmersion, Iso.trans_hom, NatTrans.comp_app,
-    rightDerivedFunctorCompIsoOfAdjunction_eq]
-  rw [NatIso.comp_rightDerivedFunctor_hom_app_assoc, comp_rightDerivedFunctorCompIso_hom_app]
-
-/-- The total direct image along a morphism `g` factoring as `j ≫ f` with `j` an open immersion
-is the composite of the total direct image functors along `j` and `f`. -/
-def totalDirectImageCompIsoOfIsOpenImmersionOfEq (f : X ⟶ W) {g : U ⟶ W} (h : j ≫ f = g) :
-    g.totalDirectImage ≅ j.totalDirectImage ⋙ f.totalDirectImage :=
-  NatIso.rightDerivedFunctor (pushforwardCongr h).symm ≪≫
-    j.totalDirectImageCompIsoOfIsOpenImmersion f
-
-/-- The comparison `Rg_* ≅ Rf_* ∘ Rj_*` for `j ≫ f = g` is the comparison for `j ≫ f`, after the
-identification of pushforward along `g` with pushforward along `j ≫ f`. -/
-@[reassoc]
-lemma totalDirectImageCompIsoOfIsOpenImmersionOfEq_hom_app_fac (f : X ⟶ W) {g : U ⟶ W}
-    (h : j ≫ f = g) (K : HomotopyCategory U.Modules (.up ℤ)) :
-    (pushforward g).rightDerivedFunctorUnith.app K ≫
-        (j.totalDirectImageCompIsoOfIsOpenImmersionOfEq f h).hom.app (Qh.obj K) =
-      Qh.map ((NatIso.mapHomotopyCategory (pushforwardCongr h).symm (.up ℤ)).hom.app K) ≫
-        (pushforward (j ≫ f)).rightDerivedFunctorUnith.app K ≫
-        (j.totalDirectImageCompIsoOfIsOpenImmersion f).hom.app (Qh.obj K) := by
-  simp only [totalDirectImageCompIsoOfIsOpenImmersionOfEq, Iso.trans_hom, NatTrans.comp_app]
-  rw [NatIso.comp_rightDerivedFunctor_hom_app_assoc]
+/-- The fibre of the unit `K ⟶ Rj_* (K|_U)` restricts to zero on `U`: if `F ⟶ K ⟶ Rj_* (K|_U)` is
+part of a distinguished triangle of `D(𝒪_X)`, then `F|_U` is zero, as the restriction of the unit
+is an isomorphism. -/
+theorem isZero_derivedRestrict_of_distinguished {K F : DerivedCategory X.Modules} {a : F ⟶ K}
+    {b : j.totalDirectImage.obj (j.derivedRestrict.obj K) ⟶ F⟦(1 : ℤ)⟧}
+    (hT : Pretriangulated.Triangle.mk a (j.derivedRestrictAdjunction.unit.app K) b ∈
+      distTriang _) :
+    IsZero (j.derivedRestrict.obj F) :=
+  (Pretriangulated.Triangle.isZero₁_iff_isIso₂ _ (j.derivedRestrict.map_distinguished _ hT)).2
+    (isIso_derivedRestrict_map_unit j K)
 
 end Counit
 

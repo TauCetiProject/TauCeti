@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DeRham.ComplexCoefficients
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Complexification.Section
 public import TauCeti.Geometry.Manifold.DifferentialOperator.ExteriorDerivative
+public import TauCeti.Topology.Algebra.Module.Alternating.Complex
 
 /-!
 # Complex-valued forms as sections of the complexified form bundles
@@ -26,7 +27,9 @@ There are two carriers for complex-valued differential `k`-forms on a real manif
 This file identifies them: `TauCeti.complexifiedFormSectionEquiv` is a complex-linear equivalence
 sending a section `σ` to the form `Re σ + i Im σ`, where `Re σ` and `Im σ` are the real and
 imaginary parts of `σ`, read as real-valued forms
-(`TauCeti.complexifiedFormSectionEquiv_apply`). It is the composite of the identifications of
+(`TauCeti.complexifiedFormSectionEquiv_apply`). In the fibre at `x` it is the equivalence
+`ContinuousAlternatingMap.complexificationEquiv`, which sends `z ⊗ α` to `z α`
+(`TauCeti.complexifiedFormSectionEquiv_val_apply`). It is the composite of the identifications of
 both carriers with the scalar extension `ℂ ⊗[ℝ] Ω^k(M)` of the real-valued forms
 (`ContMDiffSection.complexificationEquiv` and `TauCeti.SmoothForm.complexificationEquiv`). It
 intertwines the two exterior derivatives
@@ -60,8 +63,8 @@ metric:
 
 On a compact oriented Riemannian manifold modelled on `ℝⁿ`, this identifies the cohomology which
 the Hodge theory of the elliptic complex `d_ℂ` represents by harmonic sections
-(`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.DeRham.Hodge`) with the
-de Rham cohomology of `M`.
+(`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.DeRham.Hodge.Cohomology`)
+with the de Rham cohomology of `M`.
 
 ## References
 
@@ -120,9 +123,41 @@ theorem complexifiedFormSectionEquiv_symm_apply (φ : SmoothForm I M ℂ k) :
           (SmoothBundleForm.toContMDiffSection (SmoothForm.mapCoeff Complex.imCLM φ)) := by
   simp [complexifiedFormSectionEquiv, complexificationEquiv_tmul_eq_smul, I_smul_oneTmulLinearMap]
 
+/-- **The identification is fibrewise**: the value at `x` of the form of a section `σ` of
+`ℂ ⊗ Λᵏ T*M` is the complex-valued alternating map of `σ x` under
+`ContinuousAlternatingMap.complexificationEquiv`, which sends `z ⊗ α` to `z α`. -/
+theorem complexifiedFormSectionEquiv_val_apply
+    (σ : Cₛ^∞⟮I; Complexification (E [⋀^Fin k]→L[ℝ] ℝ),
+      fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M ℝ x)⟯) (x : M) :
+    (complexifiedFormSectionEquiv I M k σ).val x =
+      ContinuousAlternatingMap.complexificationEquiv (M := TangentSpace I x) (σ x) := by
+  rw [complexifiedFormSectionEquiv_apply]
+  conv_rhs => rw [← oneTmulLinearMap_realPartLinearMap_add_ITmulLinearMap_imaginaryPartLinearMap σ,
+    ContMDiffSection.coe_add, Pi.add_apply, map_add]
+  ext v
+  simp [RoughForm.mapCoeff_apply]
+
 end Carrier
 
 variable [IsManifold I ∞ M]
+
+/-- **A complex subspace of complex sections read through real and imaginary parts.** If a smooth
+section of `ℂ ⊗ Λʲ T*M` lies in `K` exactly when its real and imaginary parts, read as smooth
+`j`-forms, lie in `H`, then the complex dimension of `K` is the real dimension of `H`. -/
+theorem finrank_eq_finrank_of_forall_mem_iff_ofContMDiffSection {j : ℕ}
+    {K : Submodule ℂ Cₛ^∞⟮I; Complexification (E [⋀^Fin j]→L[ℝ] ℝ),
+      fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I x [⋀^Fin j]→L[ℝ] Trivial M ℝ x)⟯}
+    {H : Submodule ℝ (SmoothForm I M ℝ j)}
+    (h : ∀ u, u ∈ K ↔
+      SmoothBundleForm.ofContMDiffSection (realPartLinearMap I _ ∞ _ u) ∈ H ∧
+        SmoothBundleForm.ofContMDiffSection (imaginaryPartLinearMap I _ ∞ _ u) ∈ H) :
+    finrank ℂ K = finrank ℝ H := by
+  set e := SmoothBundleForm.toContMDiffSectionEquiv I ℝ (Trivial M ℝ) j
+  rw [← e.finrank_map_eq]
+  refine finrank_eq_finrank_of_forall_mem_iff fun u ↦ ?_
+  rw [h, Submodule.mem_map_equiv, Submodule.mem_map_equiv,
+    SmoothBundleForm.toContMDiffSectionEquiv_symm_apply,
+    SmoothBundleForm.toContMDiffSectionEquiv_symm_apply]
 
 /-- **The identification intertwines the exterior derivatives**: the form of `d_ℂ σ` is the
 exterior derivative of the form of `σ`. -/

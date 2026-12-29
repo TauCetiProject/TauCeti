@@ -7,16 +7,16 @@ module
 
 public import Mathlib.Topology.Constructions
 public import Mathlib.Topology.ContinuousMap.Basic
+public import TauCeti.Data.Set.Prod
 import Mathlib.Topology.Maps.Proper.Basic
 import Mathlib.Topology.SeparatedMap
-import TauCeti.Data.Set.Prod
 
 /-!
 # Quotients by setoids, fibre products, and subtypes of topological spaces
 
 This file adds to Mathlib's quotient-topology API for `Quotient.mk s`, where `s : Setoid X`, to
 the topology of the fibre product `Function.Pullback f g`, a subspace of the product, and to the
-subtype-topology convergence API for continuous maps on subtypes.
+subtype-topology API for continuous maps on and into subtypes.
 
 ## Main results
 
@@ -29,6 +29,8 @@ subtype-topology convergence API for continuous maps on subtypes.
   that is closed in `X × X` is a closed map.
 * `Function.Pullback.continuous_fst`, `Function.Pullback.continuous_snd`: the projections of the
   fibre product are continuous.
+* `Function.Pullback.fstPreimageHomeomorph`: the fibre of the projection `X ×_Y Z → X` over `x`
+  is homeomorphic to the fibre of `g` over `f x`.
 * `Topology.IsInducing.isOpenMap_rangeFactorization_snd_comp`: open maps are stable under
   pullback; the projection of a fibre product to one factor is open onto its range when the map
   from the other factor is.
@@ -48,9 +50,12 @@ subtype-topology convergence API for continuous maps on subtypes.
   pullback over an open part of the parameters into the pullback over all of them.
 * `ContinuousAt.tendsto_comap_val`, `Continuous.tendsto_comap_val`: a continuous function on a
   subtype tends to `f x` along `Filter.comap Subtype.val (𝓝 x.val)`.
+* `Topology.IsOpenEmbedding.codRestrict`: an open embedding stays one with its codomain restricted.
 * `Topology.IsQuotientMap.of_comp_eq_comp`: quotient maps are stable under pullback along a
   continuous injection when the pulled-back inclusion is a closed map, as for the restriction of a
   quotient map to the preimage of a closed set.
+* `Topology.IsQuotientMap.continuousOn_isOpen_iff_sumElim`: when two maps are jointly a quotient
+  map, continuity on an open set is tested on its preimages under the two maps.
 * `IsOpenMap.of_comp_eq_comp`: open maps are stable under pullback along a continuous injection
   when the pulled-back inclusion is inducing, as for the restriction of an open map to the
   preimage of any set.
@@ -132,6 +137,39 @@ theorem Function.Pullback.continuous_fst : Continuous (Pullback.fst : f.Pullback
 @[fun_prop]
 theorem Function.Pullback.continuous_snd : Continuous (Pullback.snd : f.Pullback g → Z) :=
   _root_.continuous_snd.comp continuous_subtypeVal
+
+/-- The fibre over `x` of the projection `X ×_Y Z → X` is homeomorphic to the fibre of `g` over
+`f x`: this is `Function.Pullback.fstPreimageEquiv` with its continuity. -/
+def Function.Pullback.fstPreimageHomeomorph (x : X) :
+    (Pullback.fst : f.Pullback g → X) ⁻¹' {x} ≃ₜ g ⁻¹' {f x} where
+  toEquiv := Pullback.fstPreimageEquiv x
+  continuous_toFun := by
+    have h : Subtype.val ∘ Pullback.fstPreimageEquiv x =
+        fun y : (Pullback.fst : f.Pullback g → X) ⁻¹' {x} ↦ y.val.snd :=
+      funext (Pullback.fstPreimageEquiv_apply_coe x)
+    exact continuous_induced_rng.2 (h ▸ by fun_prop)
+  continuous_invFun := by
+    have h : Subtype.val ∘ Subtype.val ∘ (Pullback.fstPreimageEquiv x).symm =
+        fun z : g ⁻¹' {f x} ↦ (x, z.val) :=
+      funext fun z ↦ Prod.ext (Pullback.fst_fstPreimageEquiv_symm_apply x z)
+        (Pullback.snd_fstPreimageEquiv_symm_apply x z)
+    exact continuous_induced_rng.2 (continuous_induced_rng.2 (h ▸ by fun_prop))
+
+@[simp]
+theorem Function.Pullback.fstPreimageHomeomorph_apply_coe (x : X)
+    (y : (Pullback.fst : f.Pullback g → X) ⁻¹' {x}) :
+    (Pullback.fstPreimageHomeomorph x y : Z) = y.val.snd :=
+  Pullback.fstPreimageEquiv_apply_coe x y
+
+@[simp]
+theorem Function.Pullback.fst_fstPreimageHomeomorph_symm_apply (x : X) (z : g ⁻¹' {f x}) :
+    ((Pullback.fstPreimageHomeomorph x).symm z : f.Pullback g).fst = x :=
+  Pullback.fst_fstPreimageEquiv_symm_apply x z
+
+@[simp]
+theorem Function.Pullback.snd_fstPreimageHomeomorph_symm_apply (x : X) (z : g ⁻¹' {f x}) :
+    ((Pullback.fstPreimageHomeomorph x).symm z : f.Pullback g).snd = z :=
+  Pullback.snd_fstPreimageEquiv_symm_apply x z
 
 /-- **Open maps are stable under pullback.** Let `f : X → Y` be open onto its range and
 `g : Z → Y` continuous, and let `ι : P → X × Z` induce the topology of `P` and have image the
@@ -391,6 +429,14 @@ theorem Continuous.tendsto_comap_val (hf : Continuous f) (x : Subtype p) :
     Filter.Tendsto f (Filter.comap Subtype.val (𝓝 x.val)) (𝓝 (f x)) :=
   hf.continuousAt.tendsto_comap_val
 
+/-- An open embedding stays an open embedding when its codomain is restricted to a set containing
+its range. -/
+theorem Topology.IsOpenEmbedding.codRestrict {g : X → Y} (hg : IsOpenEmbedding g) (s : Set Y)
+    (hs : ∀ x, g x ∈ s) : IsOpenEmbedding (s.codRestrict g hs) :=
+  ⟨hg.isEmbedding.codRestrict s hs, by
+    rw [range_codRestrict]
+    exact hg.isOpen_range.preimage continuous_subtypeVal⟩
+
 end Subtype
 
 /-- **Quotient maps are stable under closed pullback.** Let `f : X → Y` be a quotient map and
@@ -420,6 +466,24 @@ theorem Topology.IsQuotientMap.of_comp_eq_comp {X X' Y Y' : Type*} [TopologicalS
   have hjs : IsClosed (j '' s) := hf.isCoinducing.isClosed_preimage.1 (himage ▸ hi _ hs)
   rw [← hji.preimage_image s]
   exact hjs.preimage hj
+
+/-- If two maps `f` and `g` into `Y` are jointly a quotient map, then a function on `Y` is
+continuous on an open set exactly when its composites with `f` and `g` are continuous on the
+preimages of this set. -/
+theorem Topology.IsQuotientMap.continuousOn_isOpen_iff_sumElim {X X' Y Z : Type*}
+    [TopologicalSpace X] [TopologicalSpace X'] [TopologicalSpace Y] [TopologicalSpace Z]
+    {f : X → Y} {g : X' → Y} (hq : IsQuotientMap (Sum.elim f g)) {h : Y → Z} {s : Set Y}
+    (hs : IsOpen s) :
+    ContinuousOn h s ↔ ContinuousOn (h ∘ f) (f ⁻¹' s) ∧ ContinuousOn (h ∘ g) (g ⁻¹' s) := by
+  refine (hq.continuousOn_isOpen_iff hs).trans
+    ⟨fun H ↦ ⟨H.comp continuous_inl.continuousOn fun _ ↦ id,
+      H.comp continuous_inr.continuousOn fun _ ↦ id⟩, fun ⟨hf, hg⟩ p hp ↦ ?_⟩
+  have ho := hs.preimage hq.continuous
+  rcases p with x | x
+  · exact (IsOpenEmbedding.inl.continuousAt_iff.1 <|
+      hf.continuousAt ((ho.preimage continuous_inl).mem_nhds hp)).continuousWithinAt
+  · exact (IsOpenEmbedding.inr.continuousAt_iff.1 <|
+      hg.continuousAt ((ho.preimage continuous_inr).mem_nhds hp)).continuousWithinAt
 
 /-- **Open maps are stable under inducing pullback.** Let `f : X → Y` be an open map and
 `j : Y' → Y` a continuous injection. Let `g : X' → Y'` lie over `f` through an inducing map

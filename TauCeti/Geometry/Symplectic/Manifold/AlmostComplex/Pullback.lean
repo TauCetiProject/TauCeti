@@ -63,6 +63,7 @@ family of almost complex structures on a mapping torus has to reach after one tu
   `TauCeti.ContMDiffAlmostComplexStructure.pullback_neg`: regularity downgrade and negation.
 * The corresponding `TauCeti.SmoothAlmostComplexStructure` theorems are the infinite-order
   specializations of these results.
+* `Diffeomorph.pullback_neg`: smooth almost complex structure pullback commutes with negation.
 * `TauCeti.SmoothAlmostComplexStructure.pullback_mul`,
   `TauCeti.SmoothAlmostComplexStructure.pullback_one`: pullback is a right action of the group of
   self-diffeomorphisms.
@@ -402,6 +403,13 @@ theorem toContMDiff_pullback (n : ℕ∞) :
   rw [toContMDiff_apply, pullback_apply, ContMDiffAlmostComplexStructure.pullback_apply,
     toContMDiff_apply]
 
+/-- Negating a smooth almost complex structure commutes with pullback. -/
+@[simp]
+theorem _root_.Diffeomorph.pullback_neg (h : M ≃ₘ⟮I, I'⟯ N)
+    (J : SmoothAlmostComplexStructure I' N) : pullback h (-J) = -pullback h J := by
+  ext x v
+  simp only [pullback_apply, neg_apply, map_neg]
+
 /-- The pullback `h^* J` is the only almost complex structure on `M` for which every
 differential of `h` is complex linear into `J`. -/
 theorem eq_pullback_iff {K : SmoothAlmostComplexStructure I M} :
@@ -454,6 +462,12 @@ theorem pullback_symm_pullback (K : SmoothAlmostComplexStructure I' N) :
 theorem pullback_pullback_symm (K : SmoothAlmostComplexStructure I M) :
     pullback h (pullback h.symm K) = K := by
   rw [← pullback_trans, Diffeomorph.self_trans_symm, pullback_refl]
+
+variable {h J} in
+/-- If `h` pulls `J` back to `K`, then its inverse pulls `K` back to `J`. -/
+theorem pullback_symm_eq_of_pullback_eq {K : SmoothAlmostComplexStructure I M}
+    (hJK : pullback h J = K) : pullback h.symm K = J := by
+  rw [← hJK, pullback_symm_pullback]
 
 /-- The pullback `h^* J` is the only almost complex structure on `M` for which the diffeomorphism
 `h` is pseudoholomorphic into `J`. -/

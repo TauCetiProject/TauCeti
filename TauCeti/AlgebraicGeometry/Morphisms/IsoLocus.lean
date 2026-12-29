@@ -12,6 +12,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 public import TauCeti.AlgebraicGeometry.Restrict
 import Mathlib.AlgebraicGeometry.PullbackCarrier
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
 # The iso locus and centre of a morphism of schemes
@@ -33,9 +34,14 @@ open neighbourhood of that point.
 * `AlgebraicGeometry.Scheme.Hom.isoLocus f`: the largest open of `Y` over which `f` is an
   isomorphism.
 * `AlgebraicGeometry.Scheme.Hom.centre f`: its complement, a closed subset of `Y`.
+* `AlgebraicGeometry.Scheme.Hom.liftOfRangeSubsetIsoLocus`: the lift through `f` of a morphism
+  with range in the iso locus of `f`, unique by
+  `AlgebraicGeometry.Scheme.Hom.eq_liftOfRangeSubsetIsoLocus`.
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.Hom.ext_of_dense_preimage_isoLocus`: two lifts from a reduced
+  scheme through a separated morphism agree if the preimage of its iso locus is dense.
 * `AlgebraicGeometry.Scheme.Hom.isIso_morphismRestrict_iSup`: an isomorphism over each of a
   family of opens is an isomorphism over their union.
 * `AlgebraicGeometry.Scheme.Hom.le_isoLocus_iff`: an open lies in the iso locus exactly when `f`
@@ -50,6 +56,8 @@ open neighbourhood of that point.
   the pointwise descriptions of the two loci.
 * `AlgebraicGeometry.Scheme.Hom.injOn_preimage_isoLocus`: `f` is injective on the preimage of
   its iso locus.
+* `AlgebraicGeometry.Scheme.Hom.isClosed_singleton_of_mem_isoLocus`: a point over a closed point
+  of `Y` lying in the iso locus is closed.
 * `AlgebraicGeometry.Scheme.Hom.isClosed_centre`: the centre is closed.
 * `AlgebraicGeometry.Scheme.Hom.centre_eq_empty_iff`: the centre is empty exactly when `f` is an
   isomorphism.
@@ -59,6 +67,10 @@ open neighbourhood of that point.
 * `AlgebraicGeometry.Scheme.Hom.isIso_stalkMap_of_mem_isoLocus` and
   `AlgebraicGeometry.Scheme.Hom.quasiFiniteAt_of_mem_isoLocus`: over the iso locus, `f` induces
   isomorphisms of stalks and is quasi-finite.
+* `AlgebraicGeometry.Scheme.Hom.coheight_apply_of_mem_isoLocus`: over the iso locus, `f`
+  preserves the coheight of points.
+* `AlgebraicGeometry.Scheme.Hom.isDominant_of_mem_isoLocus`: a morphism to an irreducible scheme
+  with nonempty iso locus is dominant.
 * `AlgebraicGeometry.Scheme.Hom.le_isoLocus_of_isDominant_of_comp_eq_ι`: a separated morphism with
   reduced source is an isomorphism over an open over which it has a section with dense range.
 
@@ -114,16 +126,9 @@ theorem le_isoLocus_iff (f : X ⟶ Y) {U : Y.Opens} : U ≤ f.isoLocus ↔ IsIso
 /-- A base change is an isomorphism over the inverse image of the original iso locus. -/
 theorem preimage_isoLocus_le_of_isPullback (f : X ⟶ Y) {P Z : Scheme.{u}}
     {g : P ⟶ Z} {a : P ⟶ X} {b : Z ⟶ Y}
-    (h : IsPullback g a b f) : b ⁻¹ᵁ f.isoLocus ≤ g.isoLocus := by
-  let U := f.isoLocus
-  have he : g ⁻¹ᵁ (b ⁻¹ᵁ U) = g ⁻¹ᵁ (b ⁻¹ᵁ U) ⊓ a ⁻¹ᵁ (f ⁻¹ᵁ U) := by
-    rw [← comp_preimage, ← comp_preimage, h.w, inf_idem]
-  have hr := isPullback_resLE h (US := U) (UT := f ⁻¹ᵁ U)
-    (UX := b ⁻¹ᵁ U) le_rfl le_rfl he
-  apply g.le_isoLocus_iff.mpr
-  simpa only [resLE_eq_morphismRestrict] using
-    hr.isIso_fst_of_isIso (by simpa only [resLE_eq_morphismRestrict] using
-      isIso_morphismRestrict_isoLocus f)
+    (h : IsPullback g a b f) : b ⁻¹ᵁ f.isoLocus ≤ g.isoLocus :=
+  g.le_isoLocus_iff.mpr ((h.flip.restrictTarget (le_refl (b ⁻¹ᵁ f.isoLocus))).isIso_snd_of_isIso
+    (isIso_morphismRestrict_isoLocus f))
 
 /-- A commutative square `i ≫ f = e ≫ j` whose left map `e` is an isomorphism and whose bottom map
 `j` lands in the iso locus of `f` is cartesian: over its iso locus `f` changes nothing, so `A` is
@@ -185,10 +190,24 @@ theorem mem_centre_iff (f : X ⟶ Y) {y : Y} :
 theorem isClosed_centre (f : X ⟶ Y) : IsClosed f.centre :=
   f.isoLocus.isOpen.isClosed_compl
 
+/-- A singleton center of a morphism is a closed point. -/
+theorem isClosed_singleton_of_centre_eq_singleton (f : X ⟶ Y) {y : Y} (h : f.centre = {y}) :
+    IsClosed ({y} : Set Y) := h ▸ f.isClosed_centre
+
 /-- `f` is an isomorphism over the complement of its centre. -/
 @[simp]
 theorem compl_centre (f : X ⟶ Y) : f.centreᶜ = f.isoLocus :=
   compl_compl _
+
+/-- The isomorphism locus consists of the points outside the centre. -/
+theorem mem_isoLocus_iff_notMem_centre (f : X ⟶ Y) {y : Y} :
+    y ∈ f.isoLocus ↔ y ∉ f.centre := by
+  rw [← SetLike.mem_coe, ← f.compl_centre, Set.mem_compl_iff]
+
+/-- A morphism with singleton centre is an isomorphism away from that point. -/
+theorem mem_isoLocus_of_centre_eq_singleton (f : X ⟶ Y) {q y : Y}
+    (hc : f.centre = {q}) (hy : y ≠ q) : y ∈ f.isoLocus :=
+  f.mem_isoLocus_iff_notMem_centre.mpr (by rw [hc]; exact hy)
 
 /-- An open avoids the centre of `f` exactly when `f` is an isomorphism over it. -/
 theorem disjoint_centre_iff (f : X ⟶ Y) {U : Y.Opens} :
@@ -206,6 +225,22 @@ theorem image_subset_isoLocus_iff (f : X ⟶ Y) {s : Set X} :
 theorem injOn_preimage_isoLocus (f : X ⟶ Y) : Set.InjOn f (f ⁻¹' (f.isoLocus : Set Y)) :=
   fun _ hx _ _ hxy ↦ (f.existsUnique_apply_eq_of_isIso_morphismRestrict f.isoLocus hx).unique
     rfl hxy.symm
+
+/-- The fibre over a point in the isomorphism locus has at most one point. -/
+theorem subsingleton_preimage_singleton_of_mem_isoLocus (f : X ⟶ Y) {y : Y}
+    (hy : y ∈ f.isoLocus) : (f ⁻¹' {y}).Subsingleton := by
+  intro a ha b hb
+  simp only [Set.mem_preimage, Set.mem_singleton_iff] at ha hb
+  have h : f a ∈ f.isoLocus := ha.symm ▸ hy
+  have h' : f b ∈ f.isoLocus := hb.symm ▸ hy
+  exact f.injOn_preimage_isoLocus h h' (ha.trans hb.symm)
+
+/-- A point over a closed point of `Y` lying in the iso locus is closed: it is the whole fibre. -/
+theorem isClosed_singleton_of_mem_isoLocus (f : X ⟶ Y) {x : X}
+    (hfx : IsClosed ({f x} : Set Y)) (h : f x ∈ f.isoLocus) : IsClosed ({x} : Set X) := by
+  rw [← (f.subsingleton_preimage_singleton_of_mem_isoLocus h).eq_singleton_of_mem
+    (Set.mem_singleton (f x))]
+  exact hfx.preimage f.continuous
 
 /-- The centre of `f` is empty exactly when `f` is an isomorphism. -/
 @[simp]
@@ -256,6 +291,90 @@ theorem isIso_stalkMap_of_mem_isoLocus (f : X ⟶ Y) {x : X} (hx : f x ∈ f.iso
     (morphismRestrictStalkMap f f.isoLocus ⟨x, hx⟩)).mp
     (((isIso_iff_isIso_stalkMap (f ∣_ f.isoLocus)).mp inferInstance).2 _)
 
+/-- The lift through `f` of a morphism `j : B ⟶ Y` whose range lies in the iso locus of `f`: `j`
+followed by the inverse of `f` over its iso locus. -/
+noncomputable def liftOfRangeSubsetIsoLocus (f : X ⟶ Y) {B : Scheme.{u}} (j : B ⟶ Y)
+    (hj : Set.range j ⊆ f.isoLocus) : B ⟶ X :=
+  IsOpenImmersion.lift f.isoLocus.ι j (by rwa [Scheme.Opens.range_ι]) ≫
+    inv (f ∣_ f.isoLocus) ≫ (f ⁻¹ᵁ f.isoLocus).ι
+
+/-- The lift of `j` through `f` over its iso locus is a lift. -/
+@[reassoc (attr := simp)]
+theorem liftOfRangeSubsetIsoLocus_comp (f : X ⟶ Y) {B : Scheme.{u}} (j : B ⟶ Y)
+    (hj : Set.range j ⊆ f.isoLocus) : f.liftOfRangeSubsetIsoLocus j hj ≫ f = j := by
+  simp [liftOfRangeSubsetIsoLocus, ← morphismRestrict_ι]
+
+/-- The lift of an open immersion through `f` over its iso locus is an open immersion. -/
+instance isOpenImmersion_liftOfRangeSubsetIsoLocus (f : X ⟶ Y) {B : Scheme.{u}} (j : B ⟶ Y)
+    [IsOpenImmersion j] (hj : Set.range j ⊆ f.isoLocus) :
+    IsOpenImmersion (f.liftOfRangeSubsetIsoLocus j hj) := by
+  dsimp only [liftOfRangeSubsetIsoLocus]
+  infer_instance
+
+/-- **Uniqueness of the lift over the iso locus.** Every lift of `j` through `f` is the lift
+`f.liftOfRangeSubsetIsoLocus j hj`: it factors through the preimage of the iso locus, over which
+`f` is an isomorphism. -/
+theorem eq_liftOfRangeSubsetIsoLocus (f : X ⟶ Y) {B : Scheme.{u}} {j : B ⟶ Y}
+    (hj : Set.range j ⊆ f.isoLocus) (h : B ⟶ X) (hh : h ≫ f = j) :
+    h = f.liftOfRangeSubsetIsoLocus j hj := by
+  have hh' : Set.range h ⊆ Set.range (f ⁻¹ᵁ f.isoLocus).ι := by
+    rintro _ ⟨b, rfl⟩
+    rw [Scheme.Opens.range_ι, SetLike.mem_coe, Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply,
+      hh]
+    exact hj ⟨b, rfl⟩
+  rw [← IsOpenImmersion.lift_fac _ _ hh', liftOfRangeSubsetIsoLocus, ← Category.assoc]
+  congr 1
+  rw [IsIso.eq_comp_inv, ← cancel_mono f.isoLocus.ι]
+  simp [hh]
+
+/-- Two lifts from a reduced scheme through a separated morphism agree if the preimage
+of its iso locus is dense. -/
+theorem ext_of_dense_preimage_isoLocus {S : Scheme.{u}} [IsReduced X] (q : Y ⟶ S)
+    [IsSeparated q] {a b : X ⟶ Y} (h : a ≫ q = b ≫ q)
+    (hd : Dense ((a ≫ q) ⁻¹ᵁ q.isoLocus : Set X)) : a = b := by
+  let U := (a ≫ q) ⁻¹ᵁ q.isoLocus
+  have := Opens.isDominant_ι hd
+  have hr : Set.range (U.ι ≫ a ≫ q) ⊆ q.isoLocus := Set.range_subset_iff.mpr fun x ↦ x.property
+  apply ext_of_isDominant_of_isSeparated q h U.ι
+  exact (q.eq_liftOfRangeSubsetIsoLocus hr _ (Category.assoc ..)).trans
+    (q.eq_liftOfRangeSubsetIsoLocus hr _ (by rw [Category.assoc, h])).symm
+
+/-- Precomposing the lift of `j` through `f` over its iso locus gives the lift of the composite. -/
+@[reassoc]
+theorem comp_liftOfRangeSubsetIsoLocus (f : X ⟶ Y) {B B' : Scheme.{u}} (k : B' ⟶ B) (j : B ⟶ Y)
+    (hj : Set.range j ⊆ f.isoLocus) :
+    k ≫ f.liftOfRangeSubsetIsoLocus j hj = f.liftOfRangeSubsetIsoLocus (k ≫ j)
+      (.trans (by simp [Set.range_comp_subset_range]) hj) :=
+  f.eq_liftOfRangeSubsetIsoLocus _ _ (by simp)
+
+/-- A point of `X` over `j b` is the image of `b` under the lift of `j` through `f` over its iso
+locus, since `f` is injective over the iso locus. -/
+theorem liftOfRangeSubsetIsoLocus_apply_eq (f : X ⟶ Y) {B : Scheme.{u}} {j : B ⟶ Y}
+    (hj : Set.range j ⊆ f.isoLocus) {b : B} {x : X} (hx : f x = j b) :
+    f.liftOfRangeSubsetIsoLocus j hj b = x := by
+  have hb : f (f.liftOfRangeSubsetIsoLocus j hj b) = j b := by
+    rw [← Scheme.Hom.comp_apply, liftOfRangeSubsetIsoLocus_comp]
+  refine f.injOn_preimage_isoLocus ?_ ?_ (hb.trans hx.symm)
+  · rw [Set.mem_preimage, hb]; exact hj ⟨b, rfl⟩
+  · rw [Set.mem_preimage, hx]; exact hj ⟨b, rfl⟩
+
+/-- A point lying over the iso locus has the same coheight as its image: the stalk map there is
+an isomorphism, and the coheight of a point is the Krull dimension of its local ring. -/
+theorem coheight_apply_of_mem_isoLocus (f : X ⟶ Y) {x : X} (hx : f x ∈ f.isoLocus) :
+    Order.coheight (f x) = Order.coheight x := by
+  have := f.isIso_stalkMap_of_mem_isoLocus hx
+  refine WithBot.coe_injective ?_
+  rw [← ringKrullDim_stalk_eq_coheight, ← ringKrullDim_stalk_eq_coheight]
+  exact ringKrullDim_eq_of_ringEquiv (asIso (f.stalkMap x)).commRingCatIsoToRingEquiv
+
+/-- A morphism to an irreducible scheme with nonempty iso locus is dominant: the iso locus is a
+nonempty, hence dense, open subset of the target, and it lies in the range. -/
+theorem isDominant_of_mem_isoLocus [PreirreducibleSpace Y] (f : X ⟶ Y) {y : Y}
+    (hy : y ∈ f.isoLocus) : IsDominant f :=
+  have := f.le_isoLocus_iff.mp le_rfl
+  ⟨(f.isoLocus.isOpen.dense ⟨_, hy⟩).mono fun _ hx ↦
+    (f.existsUnique_apply_eq_of_isIso_morphismRestrict _ hx).exists⟩
+
 /-- A morphism is quasi-finite at the points lying over its iso locus. -/
 theorem quasiFiniteAt_of_mem_isoLocus (f : X ⟶ Y) {x : X} (hx : f x ∈ f.isoLocus) :
     f.QuasiFiniteAt x :=
@@ -276,5 +395,28 @@ theorem le_isoLocus_of_isDominant_of_comp_eq_ι (f : X ⟶ Y) [IsReduced X] [IsS
   have : IsDominant (t ≫ (f ⁻¹ᵁ U).ι) := ht ▸ ‹IsDominant s›
   have : IsDominant t := IsDominant.of_comp_of_isOpenImmersion t (f ⁻¹ᵁ U).ι
   exact f.le_isoLocus_iff.mpr (isIso_of_isDominant_of_comp_eq_id (s := t) (H.lift_snd _ _ _))
+
+end AlgebraicGeometry.Scheme.Hom
+
+open CategoryTheory TopologicalSpace
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+/-- Two points have the same image under a morphism with singleton centre if and only if
+they are equal or both belong to the fibre over that centre. -/
+theorem apply_eq_iff_of_centre_eq_singleton {X Y : Scheme.{u}} (c : X ⟶ Y) {q : Y}
+    (hc : c.centre = {q}) (x y : X) :
+    c x = c y ↔ x = y ∨ (x ∈ c ⁻¹' {q} ∧ y ∈ c ⁻¹' {q}) := by
+  simp only [Set.mem_preimage, Set.mem_singleton_iff]
+  constructor
+  · intro hxy
+    by_cases hxq : c x = q
+    · exact Or.inr ⟨hxq, hxy ▸ hxq⟩
+    · left
+      have hxiso := c.mem_isoLocus_of_centre_eq_singleton hc hxq
+      exact c.subsingleton_preimage_singleton_of_mem_isoLocus hxiso rfl hxy.symm
+  · rintro (rfl | ⟨hx, hy⟩)
+    · rfl
+    · exact hx.trans hy.symm
 
 end AlgebraicGeometry.Scheme.Hom

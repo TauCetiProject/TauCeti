@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.Multiplier.Norm
 import TauCeti.Analysis.Fourier.Multiplier.Limit
+import TauCeti.Analysis.Fourier.Multiplier.AffineChangeOfVariables
 import TauCeti.Analysis.Fourier.Multiplier.SymbolLowerBound
 
 /-!
@@ -19,8 +20,11 @@ supplies it from the multiplier bounds.
 
 The optimal multiplier norm of the limit is at most the liminf of the multiplier norms.
 This permits limits of regularized symbols without loss of the operator bound, for example
-when a frequency coordinate in a Riesz symbol is frozen. The results hold at every nonzero
-extended exponent, for arbitrary complex Banach fibres, without reflexivity or separability.
+when a frequency coordinate in a Riesz symbol is frozen. Since dilations preserve multiplier
+bounds, the bound of a symbol also passes to every strong limit of its high-frequency dilates
+(`TauCeti.FourierMultiplierBound.of_ae_tendsto_natCast_add_one_smul`). The results hold at every
+nonzero extended exponent, for arbitrary complex Banach fibres, without reflexivity or
+separability.
 
 ## References
 
@@ -52,13 +56,7 @@ theorem FourierMultiplierBound.of_ae_tendsto (hp : p ≠ 0)
     (hC : ∀ n, FourierMultiplierBound p (M n) C)
     (hlim : ∀ᵐ ξ ∂volume, ∀ x, Tendsto (fun n ↦ M n ξ x) atTop (𝓝 (m ξ x))) :
     FourierMultiplierBound p m C := by
-  have hB (n : ℕ) : ∀ᵐ ξ ∂volume, ‖M n ξ‖ ≤ C := by
-    obtain ⟨B, hB⟩ := (isFourierSymbol_iff.mp (hC n).isFourierSymbol).1
-    have hi : LocallyIntegrable (M n) volume :=
-      (locallyIntegrable_const B).mono (hM n)
-        (hB.mono fun ξ hξ ↦ hξ.trans (le_abs_self B))
-    exact ae_norm_symbol_le_of_fourierInv_bound hp hi
-      (fun a ha hap _ ↦ ((hC n).memLp_and_eLpNorm_le ha hap).2)
+  have hB (n : ℕ) : ∀ᵐ ξ ∂volume, ‖M n ξ‖ ≤ C := (hC n).ae_norm_le hp (hM n)
   have hBm : ∀ᵐ ξ ∂volume, ‖m ξ‖ ≤ C := by
     filter_upwards [ae_all_iff.2 hB, hlim] with ξ hξ hξlim
     refine (m ξ).opNorm_le_bound C.coe_nonneg fun x ↦ ?_
@@ -96,5 +94,21 @@ theorem fourierMultiplierNorm_le_liminf (hp : p ≠ 0)
     exact (hξ x).comp hφ.tendsto_atTop
   exact (not_lt_of_ge (FourierMultiplierBound.of_ae_tendsto hp (fun n ↦ hM (φ n))
     hb hl).norm_le) hCm
+
+/-- **High-frequency dilation.** A multiplier bound for an operator-norm Bochner-measurable
+symbol passes, with the same constant, to every strong almost-everywhere limit of its dilates
+`ξ ↦ m₀ ((n + 1) • ξ)`: each dilate has the same multiplier bound. -/
+theorem FourierMultiplierBound.of_ae_tendsto_natCast_add_one_smul (hp : p ≠ 0)
+    {m₀ : V → X →L[ℂ] Y} (h : FourierMultiplierBound p m₀ C)
+    (hm₀ : AEStronglyMeasurable m₀ volume)
+    (hlim : ∀ᵐ ξ ∂volume, ∀ x,
+      Tendsto (fun n : ℕ ↦ m₀ (((n : ℝ) + 1) • ξ) x) atTop (𝓝 (m ξ x))) :
+    FourierMultiplierBound p m C := by
+  refine FourierMultiplierBound.of_ae_tendsto hp (M := fun n ξ ↦ m₀ (((n : ℝ) + 1) • ξ))
+    (fun n ↦ hm₀.comp_quasiMeasurePreserving
+      (Measure.quasiMeasurePreserving_smul volume (by positivity))) (fun n ↦ ?_) hlim
+  let e : V ≃L[ℝ] V := ContinuousLinearEquiv.smulLeft (Units.mk0 ((n : ℝ) + 1) (by positivity))
+  have he (ξ : V) : e ξ = ((n : ℝ) + 1) • ξ := by simp [e, Units.smul_def]
+  simpa only [he, add_zero] using h.comp_affine e 0
 
 end TauCeti

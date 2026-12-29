@@ -52,8 +52,9 @@ Nonnegative random variables whose real coercions have a common law are identica
 
 Finite product laws are characterized by coordinate independence and marginal laws, and the
 common factor of a product law of a random vector under a probability measure is itself a
-probability measure; measurable equivalences let these characterizations pass to other
-representations.
+probability measure. A random vector with a finite product law lies in a measurable box with
+probability the product of the masses of its sides. Measurable equivalences let these
+characterizations pass to other representations.
 
 ## Main results
 
@@ -62,10 +63,14 @@ representations.
 * `ProbabilityTheory.HasLaw.isProbabilityMeasure_of_pi` — if a random vector has the product law
   `μ ^ ι` of a σ-finite `μ` under a probability measure and `ι` is nonempty, then `μ` is a
   probability measure;
+* `ProbabilityTheory.HasLaw.measure_forall_mem_of_pi` — a random vector with a finite product
+  law lies in a measurable box with probability the product of the masses of its sides;
 * `MeasurableEquiv.hasLaw_map_iff` — laws transport in both directions along a measurable
   equivalence;
 * `ProbabilityTheory.HasLaw.ae` — almost-everywhere properties of a law transfer to any random
   variable with that law, without requiring the property to be measurable;
+* `ProbabilityTheory.HasLaw.integral_eq'` — the integral of a random
+  variable is the integral of the identity against its law, with no second countability assumed;
 * `ProbabilityTheory.HasLaw.integrable_comp_iff` — integrability of a measurable observable is
   equivalent under a random variable and its law;
 * `ProbabilityTheory.HasLaw.eLpNorm_eq_enorm_mul_of_map_mul` — a random variable whose law is
@@ -89,6 +94,8 @@ representations.
   `ProbabilityTheory.HasLaw.ae_exists_nat_eq_of_map_natCast` — real random variables whose law is
   pushed forward from `ℕ` along `Nat.cast` recover that `ℕ`-law under `Nat.floor` and are almost
   surely natural-valued;
+* `ProbabilityTheory.HasLaw.ae_one_le_of_apply_zero` — a random variable whose law is a measure on
+  `ℕ` not charging `0` is almost surely at least `1`;
 * `ProbabilityTheory.IndepFun.hasLaw_apply_bind` — applying an indexed family to an independent
   selector and noise variable gives a measure bind;
 * `ProbabilityTheory.HasLaw.eval_bind` — evaluating a countable family at an independent selector
@@ -104,6 +111,8 @@ representations.
 * `TauCeti.Probability.hasLaw_dirac_of_prob_eq_one` — an a.e. measurable map whose level set
   `{T = y}` has mass one, under a measure that is zero or a probability measure, has law
   `Measure.dirac y`;
+* `ProbabilityTheory.HasLaw.exists_mem_of_measure_univ_lt_add` finds a point of the source set
+  mapped into the target event when their masses sum to more than the total mass.
 * `ProbabilityTheory.HasLaw.mapsTo_support_of_continuousOn` — a map continuous on a carrier of
   `μ` inside its support sends that carrier into the support of its law;
 * `ProbabilityTheory.HasLaw.measure_eq_zero_or_measure_eq_zero_of_continuousOn` — a map
@@ -161,6 +170,19 @@ theorem _root_.ProbabilityTheory.HasLaw.isProbabilityMeasure_of_pi {Ω ι E : Ty
   exact ⟨by rw [← ENNReal.pow_rpow_inv_natCast (Fintype.card_ne_zero (α := ι)) (μ Set.univ), h,
     ENNReal.one_rpow]⟩
 
+/-- A random vector with a finite product law lies in a box of measurable sides with
+probability the product of the masses of the sides. -/
+theorem _root_.ProbabilityTheory.HasLaw.measure_forall_mem_of_pi {Ω ι : Type*}
+    [MeasurableSpace Ω] [Fintype ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
+    {μ : ∀ i, Measure (α i)} [∀ i, SigmaFinite (μ i)] {P : Measure Ω} {X : Ω → ∀ i, α i}
+    (hX : HasLaw X (Measure.pi μ) P) {s : ∀ i, Set (α i)} (hs : ∀ i, MeasurableSet (s i)) :
+    P {ω | ∀ i, X ω i ∈ s i} = ∏ i, μ i (s i) := by
+  have hset : {ω | ∀ i, X ω i ∈ s i} = X ⁻¹' Set.univ.pi s := by
+    ext ω
+    simp
+  rw [hset]
+  exact (hX.measure_eq (MeasurableSet.univ_pi hs)).trans (Measure.pi_pi μ s)
+
 /-- Transport by a measurable equivalence can be undone when identifying a law. -/
 theorem _root_.MeasurableEquiv.hasLaw_map_iff {Ω α β : Type*}
     [MeasurableSpace Ω] [MeasurableSpace α] [MeasurableSpace β]
@@ -181,6 +203,17 @@ protected theorem _root_.ProbabilityTheory.HasLaw.ae (hT : HasLaw T ν μ) {p : 
     (hp : ∀ᵐ y ∂ν, p y) : ∀ᵐ x ∂μ, p (T x) :=
   ae_of_ae_map hT.aemeasurable (hT.map_eq ▸ hp)
 
+/-- If the mass of `A` and the mass of `B` under the law of `T` sum to more than the total
+mass, some point of `A` maps into `B`. The source set need not be measurable. -/
+theorem _root_.ProbabilityTheory.HasLaw.exists_mem_of_measure_univ_lt_add
+    (hT : HasLaw T ν μ) {A : Set X} {B : Set Y} (hB : MeasurableSet B)
+    (h : μ Set.univ < μ A + ν B) : ∃ x ∈ A, T x ∈ B := by
+  by_contra! hAB
+  have hd : Disjoint A (T ⁻¹' B) := Set.disjoint_left.2 fun x hx ↦ hAB x hx
+  have hpre : μ (T ⁻¹' B) = ν B := hT.measure_eq (p := fun y ↦ y ∈ B) hB
+  rw [← hpre, ← measure_union₀ (hT.aemeasurable.nullMeasurable hB) hd.aedisjoint] at h
+  exact h.not_ge (measure_mono (Set.subset_univ _))
+
 /-- The probability that a real random variable is at most `x` is the cdf of its law at `x`. -/
 theorem _root_.ProbabilityTheory.HasLaw.measureReal_le_eq_cdf
     {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
@@ -188,6 +221,17 @@ theorem _root_.ProbabilityTheory.HasLaw.measureReal_le_eq_cdf
     P.real {ω | X ω ≤ x} = cdf ν x := by
   rw [hX.measureReal_eq (p := fun y : ℝ ↦ y ≤ x) measurableSet_Iic, Set.Iic_def,
     ← cdf_eq_real]
+
+/-- The integral of a random variable is the integral of the identity against its law. Unlike
+`ProbabilityTheory.HasLaw.integral_eq`, this needs no second countability of the codomain. If the
+random variable is not integrable, both sides are `0`. -/
+theorem _root_.ProbabilityTheory.HasLaw.integral_eq' {Ω E : Type*}
+    [MeasurableSpace Ω] [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
+    [OpensMeasurableSpace E] {P : Measure Ω} {μ : Measure E} {X : Ω → E} (hX : HasLaw X μ P) :
+    ∫ ω, X ω ∂P = ∫ x, x ∂μ :=
+  @IdentDistrib.integral_eq Ω E E _ _ (borel E) P μ X id _ _ (@BorelSpace.mk E _ (borel E) rfl)
+    (@IdentDistrib.comp Ω E E E _ _ _ (borel E) P μ X id id
+      (hX.identDistrib HasLaw.id) (measurable_id'' OpensMeasurableSpace.borel_le))
 
 /-- Integrability of a measurable observable under a random variable is equivalent to its
 integrability under the variable's law. -/
@@ -298,6 +342,13 @@ theorem _root_.ProbabilityTheory.HasLaw.ae_exists_nat_eq_of_map_natCast
     exact ae_map_mem_range (Set.countable_range _).measurableSet hc.aemeasurable
   filter_upwards [ae_of_ae_map hX.aemeasurable hmem] with ω ⟨n, hn⟩
   exact ⟨n, hn.symm⟩
+
+/-- If a measure `μ` on `ℕ` does not charge `0`, then a random variable with law `μ` is almost
+surely at least `1`. -/
+theorem _root_.ProbabilityTheory.HasLaw.ae_one_le_of_apply_zero {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {X : Ω → ℕ} {μ : Measure ℕ} (hX : HasLaw X μ P) (h0 : μ {0} = 0) :
+    ∀ᵐ ω ∂P, 1 ≤ X ω :=
+  (hX.ae_iff .of_discrete).2 (by simpa [ae_iff] using h0)
 
 /-- Completing the source measure does not change a random variable's law. -/
 theorem _root_.ProbabilityTheory.HasLaw.completion (hT : HasLaw T ν μ) :

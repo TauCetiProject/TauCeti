@@ -61,6 +61,25 @@ theorem coe_inv_unitsSingle (p : Rˣ × Mˣ) :
       single ((p.2⁻¹ : Mˣ) : M) ((p.1⁻¹ : Rˣ) : R) := by
   rw [← map_inv, coe_unitsSingle, Prod.snd_inv, Prod.fst_inv]
 
+/-- Monomial units are natural in the monoid: the ring homomorphism induced by `φ : M →* N` keeps
+the coefficient unit and applies `φ` to the unit exponent. -/
+@[simp]
+theorem units_map_mapDomainRingHom_unitsSingle {N : Type*} [Monoid N] (φ : M →* N)
+    (p : Rˣ × Mˣ) :
+    Units.map (mapDomainRingHom R φ : MonoidAlgebra R M →* MonoidAlgebra R N) (unitsSingle p) =
+      unitsSingle (p.1, Units.map φ p.2) :=
+  Units.ext (by simp)
+
+/-- A monomial whose exponent and coefficient are units is a unit. -/
+@[to_additive (dont_translate := R) isUnit_single
+/-- A monomial whose exponent is an additive unit and whose coefficient is a unit is a unit. -/]
+theorem isUnit_single {a : M} {r : R} (ha : IsUnit a) (hr : IsUnit r) :
+    IsUnit (single a r : MonoidAlgebra R M) := by
+  obtain ⟨u, rfl⟩ := ha
+  obtain ⟨v, rfl⟩ := hr
+  exact isUnit_iff_exists.mpr ⟨single ((u⁻¹ : Mˣ) : M) ((v⁻¹ : Rˣ) : R),
+    by simp [single_mul_single, one_def], by simp [single_mul_single, one_def]⟩
+
 /-- A monomial is a unit exactly when its exponent and coefficient are units. This does not
 require a domain or a unique-products hypothesis. -/
 @[to_additive (dont_translate := R) (attr := simp) isUnit_single_iff
@@ -88,9 +107,7 @@ theorem isUnit_single_iff [Nontrivial R] (a : M) (r : R) :
       (fun _ _ ↦ Units.mul_eq_one_iff_eq_inv)] at hs
     exact ⟨u.isUnit, isUnit_iff_exists.mpr
       ⟨g.coeff ((u⁻¹ : Mˣ) : M), by simpa using hr, by simpa using hs⟩⟩
-  · rintro ⟨⟨u, rfl⟩, ⟨v, rfl⟩⟩
-    exact isUnit_iff_exists.mpr ⟨single ((u⁻¹ : Mˣ) : M) ((v⁻¹ : Rˣ) : R),
-      by simp [single_mul_single, one_def], by simp [single_mul_single, one_def]⟩
+  · exact fun h ↦ isUnit_single h.1 h.2
 
 /-- The coefficient unit and the unit exponent of a monomial unit are unique. -/
 theorem unitsSingle_injective [Nontrivial R] :
@@ -235,6 +252,16 @@ theorem coe_inv_unitsSingle (p : Rˣ × Multiplicative (AddUnits M)) :
     (((unitsSingle p)⁻¹ : (AddMonoidAlgebra R M)ˣ) : AddMonoidAlgebra R M) =
       single ((-p.2.toAdd : AddUnits M) : M) ((p.1⁻¹ : Rˣ) : R) := by
   rw [← map_inv, coe_unitsSingle, Prod.snd_inv, Prod.fst_inv, toAdd_inv]
+
+/-- Monomial units are natural in the additive monoid: the ring homomorphism induced by
+`φ : M →+ N` keeps the coefficient unit and applies `φ` to the additive unit exponent. -/
+@[simp]
+theorem units_map_mapDomainRingHom_unitsSingle {N : Type*} [AddMonoid N] (φ : M →+ N)
+    (p : Rˣ × Multiplicative (AddUnits M)) :
+    Units.map (mapDomainRingHom R φ : AddMonoidAlgebra R M →* AddMonoidAlgebra R N)
+        (unitsSingle p) =
+      unitsSingle (p.1, (AddUnits.map φ).toMultiplicative p.2) :=
+  Units.ext (by simp)
 
 /-- The coefficient unit and the additive unit exponent of a monomial unit are unique. -/
 theorem unitsSingle_injective [Nontrivial R] :

@@ -9,7 +9,10 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSect
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet
 import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
-import Mathlib.Geometry.Manifold.PartitionOfUnity
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.Gluing
+import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.ComplexValued
+import TauCeti.Geometry.Manifold.VectorBundle.Trivial
+import TauCeti.Topology.Algebra.Module.Spaces.CompactConvergenceCLM
 
 /-!
 # Smooth sections and the singular support of distributional sections
@@ -29,7 +32,11 @@ singular support exactly when `T = ofSection u` for a smooth section `u`
 
 In particular a smooth section `u` has empty singular support and empty wave front set
 (`TauCeti.BundleDistribution.singularSupport_ofSection_eq_empty`,
-`TauCeti.BundleDistribution.waveFrontSet_ofSection_eq_empty`). More precisely, a locally
+`TauCeti.BundleDistribution.waveFrontSet_ofSection_eq_empty`), and so has a smooth function,
+also when it is read with values in a field `𝕜` between `ℝ` and `ℂ`
+(`TauCeti.BundleDistribution.waveFrontSet_ofSection_contMDiffMap`,
+`TauCeti.BundleDistribution.waveFrontSet_algebraMap_postcomp_ofSection_contMDiffMap`). More
+precisely, a locally
 integrable section that is smooth on a neighbourhood of `x` is smooth near `x` as a distributional
 section (`TauCeti.BundleDistribution.notMem_singularSupport_ofSection`).
 
@@ -66,12 +73,17 @@ extension of its chart localization along a cutoff equal to `1` on its support.
 * `TauCeti.BundleDistribution.singularSupport_ofSection_eq_empty`,
   `TauCeti.BundleDistribution.waveFrontSet_ofSection_eq_empty`: a smooth section has empty
   singular support and empty wave front set.
+* `TauCeti.BundleDistribution.waveFrontSet_ofSection_contMDiffMap`,
+  `TauCeti.BundleDistribution.waveFrontSet_algebraMap_postcomp_ofSection_contMDiffMap`: a smooth
+  function has empty wave front set as a scalar distribution, with real values or with values in
+  `𝕜`.
 * `TauCeti.BundleDistribution.notMem_singularSupport_iff_exists_notMem_dsupport_sub_ofSection`:
   `x` lies outside the singular support of `T` exactly when `T` agrees near `x` with the
   distributional section of a smooth section.
 * `TauCeti.BundleDistribution.singularSupport_eq_empty_iff_exists_contMDiffSection`: on a
   σ-compact base, `T` has empty singular support exactly when `T = ofSection u` for a smooth
-  section `u`, obtained by gluing local representatives with a smooth partition of unity.
+  section `u`, obtained by gluing the local representatives
+  (`TauCeti.BundleDistribution.exists_eq_ofSection_iff_forall_exists_notMem_dsupport_sub`).
 
 ## References
 
@@ -111,16 +123,6 @@ private theorem exists_pos_integral_finBasis_addHaar_eq :
   conv_lhs => rw [Measure.isAddLeftInvariant_eq_smul (Module.finBasis ℝ E).addHaar volume]
   rw [integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul]
 
-omit [MeasurableSpace E] [BorelSpace E] [T2Space M] [SigmaCompactSpace M] [FiniteDimensional ℝ G]
-  [ContMDiffVectorBundle ∞ G W I] in
-/-- A point of the preferred chart at `x`, restricted to the base set of the preferred frame of
-the dual-density bundle, lies in the first-jet chart domain of `W` at `x`. -/
-private theorem mem_firstJetBundle_baseSet {x y : M}
-    (hy : y ∈ (baseSetChart (G →L[ℝ] ℝ) I (fun x ↦ W x →L[ℝ] DensityBundle I M x) x).source) :
-    y ∈ FirstJetBundle.baseSet (H := H) G W x := by
-  have h := source_subset_of_subset_baseSet _ (baseSetChart_source_subset _ x) hy
-  exact (FirstJetBundle.mem_baseSet_iff G W).2 ⟨h.2, h.1⟩
-
 /-- **A section smooth near a point is smooth there as a distributional section.** If a locally
 integrable section `u` of `W` is smooth on a neighbourhood `U` of `x`, then `x` lies outside the
 singular support of its distributional section. -/
@@ -141,13 +143,15 @@ theorem notMem_singularSupport_ofSection {u : (x : M) → W x} (hu : LocallyInte
       ⟨c.map_source hxc, by rwa [mem_preimage, c.left_inv hxc]⟩,
       fun z ↦ ((r * v (FirstJetBundle.localRep I G u x z) : ℝ) : ℂ), fun z hz ↦ ?_, fun φ _ ↦ ?_⟩
   · -- The reading of `u` is smooth at the chart images of the points of `U`.
-    have hy := c.map_target hz.1
+    have hy := baseSetChart_source_subset V x (c.map_target hz.1)
+    rw [baseSet_trivializationAt_dualDensity] at hy
     have h := FirstJetBundle.contDiffAt_localRep I G (hus.contMDiffAt (hU.mem_nhds hz.2))
-      (mem_firstJetBundle_baseSet hy)
+      ((FirstJetBundle.mem_baseSet_iff G W).2 ⟨hy.2, hy.1⟩)
     rw [extChartAt_baseSetChart_symm V x hz.1] at h
     exact (Complex.ofRealCLM.contDiff.comp_contDiffAt _
       (contDiffAt_const.mul (v.contDiff.contDiffAt.comp _ h))).contDiffWithinAt
-  · rw [Trivialization.chartComponent_apply, ← Trivialization.chartDistributionCLM_apply_apply,
+  · rw [Trivialization.chartComponent_apply, Complex.coe_algebraMap,
+      ← Trivialization.chartDistributionCLM_apply_apply,
       chartDistributionCLM_ofSection_apply_apply c hc _ hcα hu, hr, ← integral_const_mul,
       ← integral_complex_ofReal]
     refine integral_congr_ae (ae_of_all _ fun z ↦ ?_)
@@ -168,6 +172,21 @@ theorem waveFrontSet_ofSection_eq_empty {u : (x : M) → W x}
     (hu : ContMDiff I (I.prod 𝓘(ℝ, G)) ∞ fun y ↦ TotalSpace.mk' G y (u y)) :
     waveFrontSet I (ofSection I G u) = ∅ :=
   singularSupport_eq_empty_iff_waveFrontSet_eq_empty.1 (singularSupport_ofSection_eq_empty hu)
+
+/-- **A smooth function has empty wave front set** as a scalar distribution. -/
+@[simp]
+theorem waveFrontSet_ofSection_contMDiffMap (f : C^∞⟮I, M; ℝ⟯) :
+    waveFrontSet I (ofSection I ℝ (W := Trivial M ℝ) f) = ∅ :=
+  waveFrontSet_ofSection_eq_empty (Trivial.contMDiff_mk_iff.2 ⟨contMDiff_id, f.contMDiff⟩)
+
+/-- A smooth function has empty wave front set also as a scalar distribution with values in a field
+`𝕜` between `ℝ` and `ℂ`, since the wave front set does not depend on the field of values
+(`TauCeti.BundleTest.waveFrontSet_algebraMap_postcomp`). -/
+theorem waveFrontSet_algebraMap_postcomp_ofSection_contMDiffMap {𝕜 : Type*} [NormedField 𝕜]
+    [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ] (f : C^∞⟮I, M; ℝ⟯) :
+    waveFrontSet I (((algebraMapCLM ℝ 𝕜).restrictScalars ℝ).postcompCompactConvergenceCLM _
+      (ofSection I ℝ (W := Trivial M ℝ) f)) = ∅ := by
+  rw [waveFrontSet_algebraMap_postcomp, waveFrontSet_ofSection_contMDiffMap]
 
 /-! ### The singular support is where a distributional section is not a smooth section -/
 
@@ -198,7 +217,8 @@ private theorem exists_contDiffOn_chartDistributionCLM_eq_integral
   -- The component along `bᵢ` is a real distribution, given by the real part of `fᵢ`.
   have hi (i) : t.chartDistributionCLM c hc hct T φ (b i) = ∫ z, φ z * (f i z).re := by
     have h := congrArg Complex.re (hTf i φ (hφ.trans (iInter_subset _ i)))
-    rw [Trivialization.chartComponent_apply, ← Trivialization.chartDistributionCLM_apply_apply,
+    rw [Trivialization.chartComponent_apply, Complex.coe_algebraMap,
+      ← Trivialization.chartDistributionCLM_apply_apply,
       Complex.ofReal_re, ← Complex.reCLM_apply,
       ← ContinuousLinearMap.integral_comp_comm _ (hint i)] at h
     simpa using h
@@ -210,24 +230,6 @@ private theorem exists_contDiffOn_chartDistributionCLM_eq_integral
   simp only [_root_.sum_apply, _root_.smul_apply, LinearMap.coe_toContinuousLinearMap',
     Module.Basis.coord_apply, smul_eq_mul, Finset.mul_sum]
   exact Finset.sum_congr rfl fun i _ ↦ by ring
-
-omit [MeasurableSpace E] [BorelSpace E] [T2Space M] [SigmaCompactSpace M] [FiniteDimensional ℝ G]
-  [ContMDiffVectorBundle ∞ G W I] in
-/-- Read in the preferred chart `c` at `x`, restricted to the base set of the preferred frame of
-the dual-density bundle, the section `y ↦ ρ y • τ⁻¹ (k (c y))` is `k` wherever `ρ` is `1`, for the
-preferred trivialization `τ` of `W` at `x`. -/
-private theorem localRep_smul_symm_eq {x : M} {ρ : M → ℝ} {k : E → G} {z : E}
-    (hz : z ∈ (baseSetChart (G →L[ℝ] ℝ) I (fun x ↦ W x →L[ℝ] DensityBundle I M x) x).target)
-    (hρ : ρ ((baseSetChart (G →L[ℝ] ℝ) I (fun x ↦ W x →L[ℝ] DensityBundle I M x) x).symm z) = 1) :
-    FirstJetBundle.localRep I G (fun y ↦ ρ y • (trivializationAt G W x).symm y
-      (k (baseSetChart (G →L[ℝ] ℝ) I (fun x ↦ W x →L[ℝ] DensityBundle I M x) x y))) x z =
-      k z := by
-  set c := baseSetChart (G →L[ℝ] ℝ) I (fun x ↦ W x →L[ℝ] DensityBundle I M x) x
-  have hy := c.map_target hz
-  have hy' := (FirstJetBundle.mem_baseSet_iff G W).1 (mem_firstJetBundle_baseSet hy)
-  rw [FirstJetBundle.localRep_apply, ← symm_eq_extChartAt_symm c (baseSetChart_source_subset _ x)
-    (eqOn_baseSetChart_extChartAt _ x) hz, hρ, one_smul,
-    (trivializationAt G W x).apply_mk_symm hy'.1, c.right_inv hz]
 
 /-- The reading of a distributional section near a point outside its singular support, divided by
 the factor between the two Haar measures, is the reading of a smooth section cut off away from the
@@ -257,8 +259,8 @@ private theorem exists_contMDiff_notMem_dsupport_sub_ofSection {T : BundleDistri
     I hU₀ (singleton_subset_iff.2 ⟨hxc, hxB⟩)
   obtain ⟨N, hN1, hN, hxN⟩ := eventually_nhds_iff.1 (by simpa [nhdsSet_singleton] using hρ1)
   set τ := trivializationAt G W x
-  have hτ {y : M} (hy : y ∈ c.source) : y ∈ τ.baseSet :=
-    ((FirstJetBundle.mem_baseSet_iff G W).1 (mem_firstJetBundle_baseSet hy)).1
+  have hs := hct.trans (baseSet_trivializationAt_dualDensity _).le
+  have hτ {y : M} (hy : y ∈ c.source) : y ∈ τ.baseSet := (hs hy).2
   have hu : ContMDiff I (I.prod 𝓘(ℝ, G)) ∞
       fun y ↦ TotalSpace.mk' G y (ρ y • τ.symm y (k (c y))) := by
     refine ContMDiffOn.smul_section_of_tsupport hρ.contMDiffOn hU₀ hρU
@@ -281,8 +283,9 @@ private theorem exists_contMDiff_notMem_dsupport_sub_ofSection {T : BundleDistri
   · simp [hz]
   obtain ⟨⟨hzc, hzN⟩, -⟩ := hφ (subset_tsupport _ hz)
   dsimp only
-  rw [localRep_smul_symm_eq hzc (hN1 _ hzN), map_smul, apply_inclusionInDoubleDualEquiv_symm,
-    smul_eq_mul]
+  have hk' : FirstJetBundle.localRep I G (fun y ↦ ρ y • τ.symm y (k (c y))) x z = k z :=
+    c.toPartialEquiv.localRep_smul_symm_eq (k := k) hs hcα hzc (hN1 _ hzN)
+  rw [hk', map_smul, apply_inclusionInDoubleDualEquiv_symm, smul_eq_mul]
   field_simp
 
 /-- **The singular support of a distributional section.** On a manifold without boundary, a point
@@ -300,74 +303,13 @@ theorem notMem_singularSupport_iff_exists_notMem_dsupport_sub_ofSection
   · exact hx (singularSupport_subset_dsupport _ h)
   · rwa [singularSupport_ofSection_eq_empty hu] at h
 
-omit [FiniteDimensional ℝ G] in
-/-- Smooth local representatives with respect to a subordinate partition give a smooth
-representative of the distributional section. -/
-private theorem exists_ofSection_eq_of_isVanishingOn_partition {ι : Type*}
-    (ρ : SmoothPartitionOfUnity ι I M univ) {U : ι → Set M} (hρ : ρ.IsSubordinate U)
-    {T : BundleDistribution I M G W} (u : ι → Cₛ^∞⟮I; G, W⟯)
-    (hu : ∀ i, IsVanishingOn ⇑(T - ofSection I G (u i)) (U i)) :
-    ∃ w : Cₛ^∞⟮I; G, W⟯, T = ofSection I G w := by
-  classical
-  let v (i : ι) (x : M) : W x := ρ i x • u i x
-  have hv (i : ι) : ContMDiff I (I.prod 𝓘(ℝ, G)) ∞ (fun x ↦ TotalSpace.mk' G x (v i x)) :=
-    (ρ i).contMDiff.smul_section (u i).contMDiff
-  have hloc : LocallyFinite (fun i ↦ {x | v i x ≠ 0}) :=
-    ρ.locallyFinite.subset fun _ _ hx ↦ left_ne_zero_of_smul hx
-  let w (x : M) : W x := ∑ᶠ i, v i x
-  have hw : ContMDiff I (I.prod 𝓘(ℝ, G)) ∞ (fun x ↦ TotalSpace.mk' G x (w x)) :=
-    ContMDiff.finsum_section_of_locallyFinite hloc hv
-  refine ⟨⟨w, hw⟩, ContinuousLinearMap.ext fun φ ↦ ?_⟩
-  -- Only the parts that meet the test's compact support occur in its evaluation.
-  let F := (ρ.locallyFinite.finite_nonempty_inter_compact φ.isCompact_tsupport).toFinset
-  have hF {x : M} (hx : x ∈ closure {y | φ y ≠ 0}) {i : ι} (hi : ρ i x ≠ 0) : i ∈ F := by
-    rw [Set.Finite.mem_toFinset]
-    exact ⟨x, hi, hx⟩
-  have hsum : φ = ∑ i ∈ F, smulLeftCLM (ρ i) φ :=
-    (sum_smulLeftCLM_eq_self F fun x hx ↦ by
-      rw [← finsum_eq_sum_of_support_subset _ (fun _ hi ↦ hF hx hi),
-        ρ.sum_eq_one (mem_univ x)]).symm
-  have hpair (i : ι) : T (smulLeftCLM (ρ i) φ) =
-      integralDensity (fun x ↦ φ x (v i x)) := by
-    have hvan := isVanishingOn_iff.1 (hu i) (smulLeftCLM (ρ i) φ)
-      ((tsupport_smulLeftCLM_subset (ρ i) φ).trans (inter_subset_left.trans (hρ i)))
-    rw [_root_.sub_apply, sub_eq_zero] at hvan
-    rw [hvan, ofSection_apply ((u i).contMDiff.continuous.locallyIntegrableSection I)]
-    congr 1
-    funext x
-    simp only [smulLeftCLM_apply, map_smul, v, _root_.smul_apply]
-  calc
-    T φ = ∑ i ∈ F, T (smulLeftCLM (ρ i) φ) := (congrArg T hsum).trans (map_sum T _ _)
-    _ = ∑ i ∈ F, integralDensity (fun x ↦ φ x (v i x)) :=
-      Finset.sum_congr rfl fun i _ ↦ hpair i
-    _ = ofSection I G w φ := by
-      rw [ofSection_apply (hw.continuous.locallyIntegrableSection I),
-        ← integralDensity_sum (fun i x ↦ φ x (v i x)) F
-          (fun i _ ↦ ((hv i).continuous.locallyIntegrableSection I).integrableDensity φ)]
-      congr 1
-      funext x
-      rw [Finset.sum_apply]
-      by_cases hx : x ∈ closure {y | φ y ≠ 0}
-      · have hread : w x = ∑ i ∈ F, v i x :=
-          finsum_eq_sum_of_support_subset _ fun _ hi ↦ hF hx (left_ne_zero_of_smul hi)
-        rw [hread, map_sum]
-      · simp [Bundle.apply_eq_zero_of_notMem_closure hx]
-
 /-- A distributional section has empty singular support exactly when it is the distributional
 section of a smooth section. -/
 theorem singularSupport_eq_empty_iff_exists_contMDiffSection
     {T : BundleDistribution I M G W} :
     singularSupport I T = ∅ ↔ ∃ u : Cₛ^∞⟮I; G, W⟯, T = ofSection I G u := by
-  constructor
-  · intro h
-    have hloc (x : M) := (notMem_singularSupport_iff_exists_notMem_dsupport_sub_ofSection
-      (T := T) (x := x)).1 (by simp [h])
-    choose u hu hzero using hloc
-    choose U hU hxU hvan using fun x ↦ notMem_dsupport_iff.1 (hzero x)
-    obtain ⟨ρ, hρ⟩ := SmoothPartitionOfUnity.exists_isSubordinate I isClosed_univ U hU
-      fun x _ ↦ mem_iUnion.2 ⟨x, hxU x⟩
-    exact exists_ofSection_eq_of_isVanishingOn_partition ρ hρ (fun i ↦ ⟨u i, hu i⟩) hvan
-  · rintro ⟨u, rfl⟩
-    exact singularSupport_ofSection_eq_empty u.contMDiff
+  rw [exists_eq_ofSection_iff_forall_exists_notMem_dsupport_sub, eq_empty_iff_forall_notMem]
+  refine forall_congr' fun x ↦ notMem_singularSupport_iff_exists_notMem_dsupport_sub_ofSection.trans
+    ⟨fun ⟨u, hu, hx⟩ ↦ ⟨⟨u, hu⟩, hx⟩, fun ⟨u, hx⟩ ↦ ⟨u, u.contMDiff, hx⟩⟩
 
 end TauCeti.BundleDistribution

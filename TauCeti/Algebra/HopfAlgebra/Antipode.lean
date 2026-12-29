@@ -7,6 +7,9 @@ module
 
 public import Mathlib.RingTheory.HopfAlgebra.Convolution
 public import TauCeti.Algebra.Coalgebra.Convolution
+import Mathlib.Algebra.Group.Units.Opposite
+import TauCeti.Algebra.TensorProduct.MapLinear
+import TauCeti.LinearAlgebra.TensorProduct.Retraction
 
 /-!
 # Antipode identities for Hopf algebras
@@ -33,6 +36,8 @@ commutative affine group.
   `TauCeti.HopfAlgebra.antipode_involutive_of_isCocomm`,
   `TauCeti.HopfAlgebra.antipode_bijective_of_isCocomm`: the antipode of a cocommutative Hopf
   algebra is involutive, hence bijective.
+* `TauCeti.HopfAlgebra.isUnit_antipode_iff_of_isCocomm`: the antipode of a cocommutative Hopf
+  algebra preserves and reflects units.
 * `TauCeti.HopfAlgebra.antipodeAlgEquiv`: the antipode as an algebra equivalence in the
   commutative case.
 * `TauCeti.HopfAlgebra.antipodeAlgEquiv_toAlgHom`: the underlying algebra homomorphism is
@@ -40,6 +45,8 @@ commutative affine group.
 * `TauCeti.HopfAlgebra.antipodeAlgEquiv_symm`: the antipode equivalence is its own inverse.
 * `TauCeti.HopfAlgebra.antipodeBialgHom`: inversion as a bialgebra endomorphism in the
   commutative and cocommutative case.
+* `TensorProduct.map_antipode_map_antipode`: the antipode of a commutative Hopf algebra on the
+  second factor of a tensor product is involutive.
 * `Coalgebra.Repr.antipode`: swapping legs and applying the antipode represents `Δ (S c)`.
 
 ## Implementation notes
@@ -206,6 +213,14 @@ theorem antipode_bijective_of_isCocomm :
     Function.Bijective (HopfAlgebra.antipode R : C →ₗ[R] C) :=
   antipode_involutive_of_isCocomm.bijective
 
+/-- **The antipode of a cocommutative Hopf algebra preserves units, and reflects them**: it
+reverses products, and it is involutive. -/
+@[simp]
+theorem isUnit_antipode_iff_of_isCocomm {c : C} :
+    IsUnit (HopfAlgebraStruct.antipode R c) ↔ IsUnit c := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩ <;>
+    simpa using (h.map (_root_.HopfAlgebra.antipodeAlgHomOp R C)).unop
+
 end Cocommutative
 
 /-- Postcomposing the antipode convolution identity `LinearMap.antipode_mul_id` with an algebra
@@ -346,6 +361,16 @@ end
 end HopfAlgebra
 
 end TauCeti
+
+/-- The antipode of a commutative Hopf algebra `H`, applied twice to the second factor of `A ⊗ H`,
+is the identity. -/
+@[simp]
+theorem TensorProduct.map_antipode_map_antipode {R H A : Type*} [CommSemiring R] [CommSemiring H]
+    [HopfAlgebra R H] [Semiring A] [Algebra R A] (t : A ⊗[R] H) :
+    Algebra.TensorProduct.map (AlgHom.id R A) (HopfAlgebra.antipodeAlgHom R H)
+      (Algebra.TensorProduct.map (AlgHom.id R A) (HopfAlgebra.antipodeAlgHom R H) t) = t := by
+  rw [Algebra.TensorProduct.map_apply_eq_map, Algebra.TensorProduct.map_apply_eq_map]
+  exact TensorProduct.leftInverse_map (fun _ ↦ rfl) (fun x ↦ by simp) t
 
 section Repr
 

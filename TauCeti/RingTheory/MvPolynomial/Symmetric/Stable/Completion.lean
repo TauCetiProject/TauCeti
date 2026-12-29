@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.GradedAlgebra.DirectSum
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.GeneratingSeries
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.JacobiTrudi
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.MvPowerSeries
+public import TauCeti.RingTheory.MvPowerSeries.HomogeneousComponentSeries
 
 /-!
 # The completion of the ring of symmetric functions
@@ -35,8 +36,8 @@ series that are invariant under every permutation of the variables, with no boun
 (`TauCeti.CompletedSymmetricFunction.range_toMvPowerSeries`).
 
 Over a commutative ring, an element of `Λ̂_R` is a unit exactly when its component of degree `0` is
-a unit of `Λ_R` (`TauCeti.CompletedSymmetricFunction.isUnit_iff_isUnit_coeff_zero`). For instance,
-over a nontrivial `R`, `1 - h₁ = 1 - x₀ - x₁ - ⋯` is not a unit of `Λ_R`, since its inverse power
+a unit of `Λ_R` (`TauCeti.gradedCompletion.isUnit_iff_isUnit_coeff_zero`). For instance, over a
+nontrivial `R`, `1 - h₁ = 1 - x₀ - x₁ - ⋯` is not a unit of `Λ_R`, since its inverse power
 series `Σₙ h₁ⁿ` has unbounded degree, but it is a unit of `Λ̂_R`.
 
 The operations on `Λ_R` that preserve degrees extend to `Λ̂_R` degree by degree: the change of
@@ -84,12 +85,18 @@ read `Ω = exp (Σ_(k ≥ 1) pₖ / k)` and `Σₙ eₙ = exp (Σ_(k ≥ 1) (-1)
   an identity holding in each degree lifts to the completion.
 * `TauCeti.CompletedSymmetricFunction.toMvPowerSeries_toGradedCompletion`: the power series map of
   `Λ̂_R` extends that of `Λ_R`.
-* `TauCeti.CompletedSymmetricFunction.isUnit_iff_isUnit_coeff_zero`: the unit criterion.
+* `TauCeti.CompletedSymmetricFunction.isUnit_iff_isUnit_constantCoeff`: an element of `Λ̂_R` is a
+  unit exactly when the constant term of its power series is a unit.
 * `TauCeti.CompletedSymmetricFunction.killCompl_toMvPowerSeries`,
   `TauCeti.CompletedSymmetricFunction.specialization_toGradedCompletion`,
   `TauCeti.CompletedSymmetricFunction.homogeneousComponent_specialization`: the specialization to
   `d` variables sets the other variables to zero, extends that of `Λ_R`, and is computed degree by
   degree.
+* `TauCeti.CompletedSymmetricFunction.homogeneousComponentSeries_specialization`: replacing every
+  `xᵢ` by `xᵢ t` in the specialization of `Σₙ fₙ` gives the power series in `t` whose coefficients
+  are the specializations of the `fₙ`, and
+  `TauCeti.CompletedSymmetricFunction.specialization_mk_mul_eq_iff` checks an identity between
+  power series in `d` variables on these series in `t`.
 * `TauCeti.CompletedSymmetricFunction.coeff_map`, `TauCeti.CompletedSymmetricFunction.coeff_omega`:
   the change of coefficients and `ω` act degree by degree.
 * `TauCeti.CompletedSymmetricFunction.omega_hsymmSum`: `ω Ω = Σₙ eₙ`.
@@ -230,8 +237,9 @@ private theorem coeff_toMvPowerSeries_coeff_of_degree_ne (f : CompletedSymmetric
     {n : ℕ} {s : ℕ →₀ ℕ} (hs : s.degree ≠ n) : MvPowerSeries.coeff s
       (SymmetricFunction.toMvPowerSeries R (PowerSeries.coeff n (f : PowerSeries _))) = 0 := by
   obtain ⟨y, hy⟩ := mem_summand.mp ((mem_gradedCompletion_iff _).mp f.property n)
-  rw [← hy, SymmetricFunction.coeff_toMvPowerSeries_eq_of_degree, of_eq_of_ne _ _ _ hs,
-    map_zero, map_zero, map_zero]
+  rw [← hy]
+  exact MvPowerSeries.IsHomogeneous.coeff_eq_zero
+    (SymmetricFunction.isHomogeneous_toMvPowerSeries_of y) hs
 
 /-- Implementation of `TauCeti.CompletedSymmetricFunction.toMvPowerSeries`: the coefficient at `s`
 is that of the power series of the component of degree `|s|`. -/
@@ -391,15 +399,35 @@ theorem homogeneousComponent_specialization (n d : ℕ) (f : CompletedSymmetricF
     MvPowerSeries.homogeneousComponent n (specialization R d f) =
       (SymmetricFunction.specialization R d (PowerSeries.coeff n (f : PowerSeries _)) :
         MvPowerSeries (Fin d) R) := by
-  -- Setting variables to zero commutes with taking homogeneous components, as it preserves the
-  -- degrees of the monomials it keeps.
   rw [← killCompl_toMvPowerSeries, ← SymmetricFunction.killCompl_toMvPowerSeries,
-    ← homogeneousComponent_toMvPowerSeries]
-  ext t
-  have ht : (t.embDomain Fin.valEmbedding).degree = t.degree := by
-    rw [Finsupp.embDomain_eq_mapDomain, Finsupp.degree_mapDomain]
-  rw [MvPowerSeries.coeff_homogeneousComponent, MvPowerSeries.coeff_killCompl,
-    MvPowerSeries.coeff_killCompl, MvPowerSeries.coeff_homogeneousComponent, ht]
+    ← homogeneousComponent_toMvPowerSeries, MvPowerSeries.killCompl_homogeneousComponent]
+
+/-- **The specialization to `d` variables, with the degree recorded by a variable `t`**: replacing
+every `xᵢ` by `xᵢ t` in the specialization of `f = Σₙ fₙ` gives the power series in `t` whose
+coefficient of index `n` is the specialization of `fₙ`. -/
+theorem homogeneousComponentSeries_specialization (d : ℕ) (f : CompletedSymmetricFunction R) :
+    MvPowerSeries.homogeneousComponentSeries (Fin d) R (specialization R d f) =
+      PowerSeries.mk fun n =>
+        (SymmetricFunction.specialization R d (PowerSeries.coeff n (f : PowerSeries _)) :
+          MvPowerSeries (Fin d) R) := by
+  ext1 n
+  rw [MvPowerSeries.coeff_homogeneousComponentSeries, homogeneousComponent_specialization,
+    PowerSeries.coeff_mk]
+
+/-- **A criterion for the product of the specialization of a formal sum with a power series**: in
+`d` variables, `Σₙ aₙ` specializes to a power series whose product with `P` is `Q` exactly when this
+holds with the degree recorded by a variable `t`, that is, when the product of `Σₙ aₙ tⁿ` and
+`Σₙ Pₙ tⁿ` is `Σₙ Qₙ tⁿ`, for `Pₙ` and `Qₙ` the homogeneous components. -/
+theorem specialization_mk_mul_eq_iff {d : ℕ} {a : ∀ n, stableSymmetricSubmodule R n}
+    {P Q : MvPowerSeries (Fin d) R} :
+    specialization R d (mk a) * P = Q ↔
+      PowerSeries.mk (fun n =>
+        ((stableSymmetricProj R n d (a n) : MvPolynomial (Fin d) R) : MvPowerSeries (Fin d) R)) *
+          MvPowerSeries.homogeneousComponentSeries (Fin d) R P =
+        MvPowerSeries.homogeneousComponentSeries (Fin d) R Q := by
+  rw [← MvPowerSeries.homogeneousComponentSeries_injective.eq_iff, map_mul,
+    homogeneousComponentSeries_specialization]
+  simp only [coeff_mk, SymmetricFunction.specialization_of]
 
 /-- **A criterion for the specialization of a formal sum**: if, in `d` variables, each `fₙ` is the
 homogeneous component of degree `n` of a polynomial `p`, then `Σₙ fₙ` specializes to `p`. -/
@@ -677,24 +705,6 @@ theorem isUnit_iff_isUnit_constantCoeff {f : CompletedSymmetricFunction R} :
   obtain ⟨g, hg⟩ := (AlgHom.mem_range _).mp hinv
   refine IsUnit.of_mul_eq_one g (toMvPowerSeries_injective ?_)
   rw [map_mul, hg, ← hu, u.mul_inv, map_one]
-
-/-- **The unit criterion**: an element of the completion is a unit exactly when its component of
-degree `0` is a unit of `Λ_R`. -/
-theorem isUnit_iff_isUnit_coeff_zero {f : CompletedSymmetricFunction R} :
-    IsUnit f ↔ IsUnit (PowerSeries.coeff 0 (f : PowerSeries (SymmetricFunction R))) := by
-  have h : SymmetricFunction.toMvPowerSeries R (PowerSeries.coeff 0 (f : PowerSeries _)) =
-      MvPowerSeries.C (MvPowerSeries.constantCoeff (toMvPowerSeries R f)) := by
-    rw [← homogeneousComponent_toMvPowerSeries, MvPowerSeries.homogeneousComponent_zero]
-  rw [isUnit_iff_isUnit_constantCoeff]
-  refine ⟨fun hc => ?_, fun hu => ?_⟩
-  · have hof : PowerSeries.coeff 0 (f : PowerSeries (SymmetricFunction R)) =
-        algebraMap R _ (MvPowerSeries.constantCoeff (toMvPowerSeries R f)) :=
-      SymmetricFunction.toMvPowerSeries_injective <| by
-        rw [h, AlgHom.commutes, MvPowerSeries.c_eq_algebraMap]
-    rw [hof]
-    exact hc.map _
-  · simpa only [h, MvPowerSeries.constantCoeff_C] using
-      (hu.map (SymmetricFunction.toMvPowerSeries R)).map MvPowerSeries.constantCoeff
 
 /-! ### The exponential -/
 

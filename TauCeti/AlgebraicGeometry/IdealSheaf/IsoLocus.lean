@@ -12,6 +12,8 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.IsoLocus
 
+public import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
+
 /-!
 # Closed subschemes over the iso locus of a morphism
 
@@ -43,6 +45,8 @@ the centre, the images of disjoint closed subschemes stay disjoint, and contract
 * `AlgebraicGeometry.Scheme.IdealSheafData.preimage_centre_comp_of_disjoint_centre`: contracting
   the image of such a closed subscheme afterwards contracts exactly that subscheme together with
   what was contracted before.
+* `AlgebraicGeometry.Scheme.Hom.comap_ker_fromSpecResidueField_of_mem_isoLocus`: the ideal of a
+  closed point of `Y` lying in the iso locus pulls back to the ideal of the point over it.
 
 ## References
 
@@ -152,3 +156,30 @@ theorem preimage_centre_comp_of_disjoint_centre (I : X.IdealSheafData) (f : X �
     ← support_comap, I.comap_map_of_disjoint_centre f hd]
 
 end AlgebraicGeometry.Scheme.IdealSheafData
+
+open CategoryTheory TopologicalSpace
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+/-- The complement of the point ideal of a singleton centre is the isomorphism locus. -/
+theorem support_compl_ker_fromSpecResidueField_eq_isoLocus {X Y : Scheme.{u}}
+    (c : X ⟶ Y) {q : Y} (hc : c.centre = {q}) :
+    (Y.fromSpecResidueField q).ker.support.compl = c.isoLocus := by
+  have hq : IsClosed ({q} : Set Y) := c.isClosed_singleton_of_centre_eq_singleton hc
+  rw [← SetLike.coe_set_eq, Closeds.coe_compl, ← c.compl_centre, hc,
+    Scheme.support_ker_fromSpecResidueField_of_isClosed hq]
+
+/-- **The ideal of a point in the iso locus pulls back to the ideal of the point over it.** If the
+image of a point `x` of `X` under `f : X ⟶ Y` is a closed point lying in the iso locus of `f`, the
+ideal of the reduced point `f x` pulls back to the ideal of the reduced point `x`. -/
+theorem comap_ker_fromSpecResidueField_of_mem_isoLocus {X Y : Scheme.{u}} (f : X ⟶ Y) {x : X}
+    (hfx : IsClosed ({f x} : Set Y)) (h : f x ∈ f.isoLocus) :
+    (Y.fromSpecResidueField (f x)).ker.comap f = (X.fromSpecResidueField x).ker := by
+  have himg : f '' ((X.fromSpecResidueField x).ker.support : Set X) = {f x} := by
+    rw [Scheme.support_ker_fromSpecResidueField_of_isClosed
+      (f.isClosed_singleton_of_mem_isoLocus hfx h), Set.image_singleton]
+  rw [← f.map_ker_fromSpecResidueField x]
+  exact (X.fromSpecResidueField x).ker.comap_map_of_image_subset_isoLocus f (himg ▸ hfx)
+    (himg ▸ Set.singleton_subset_iff.mpr h)
+
+end AlgebraicGeometry.Scheme.Hom

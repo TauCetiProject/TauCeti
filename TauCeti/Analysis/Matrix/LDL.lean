@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Matrix.LDL
-public import TauCeti.LinearAlgebra.Matrix.LU
+public import TauCeti.LinearAlgebra.Matrix.GaussianElimination
+import TauCeti.LinearAlgebra.Matrix.PosDef.Sylvester
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
@@ -32,8 +33,16 @@ Together these give the Cholesky factorization over `ℝ` or `ℂ`: writing `S =
   without an order, where `P` is not required to be triangular.
 * `Matrix.PosDef.exists_isUpperTriangular_conjTranspose_mul_self_eq` — a positive-definite matrix
   is `Bᴴ B` for an upper triangular `B` with positive diagonal (Cholesky factorization).
+* `Matrix.IsUpperTriangular.det_leadingBlock_conjTranspose_mul_self` and
+  `Matrix.IsUpperTriangular.re_det_leadingBlock_conjTranspose_mul_self_succ_div` — for `T` upper
+  triangular, the leading principal minors of `Tᴴ T` are the products of the first `‖Tᵢᵢ‖²`, and the
+  ratios of consecutive ones are the `‖Tᵢᵢ‖²`.
 * `Matrix.PosDef.isLU_ldl` — the LDL decomposition `S = L D Lᴴ` is the LU factorization
   `S = L (D Lᴴ)`.
+* `Matrix.PosDef.gaussLower_eq_ldlLower`, `Matrix.PosDef.gaussReduced_eq_ldlDiag_mul`,
+  `Matrix.PosDef.gaussPivot_eq_ldlDiagEntries` — for a positive-definite matrix `A = L D Lᴴ`,
+  elimination without pivoting gives the multiplier matrix `L`, the reduced matrix `D Lᴴ`,
+  and the diagonal entries of `D` as pivots.
 -/
 
 public section
@@ -97,8 +106,9 @@ theorem _root_.Matrix.PosDef.exists_isUpperTriangular_conjTranspose_mul_self_eq 
       Real.mul_self_sqrt (RCLike.pos_iff.1 (hd i)).1.le, hre]
   have hLH := (LDL.isLowerTriangular_lower hS).conjTranspose_of_toDual (b := id)
   refine ⟨diagonal t * (LDL.lower hS)ᴴ, (blockTriangular_diagonal _).mul hLH, fun i => ?_, ?_⟩
-  · rw [mul_apply_diag_of_isUpperTriangular (blockTriangular_diagonal _) hLH, diagonal_apply_eq,
-      conjTranspose_apply, LDL.lower_apply_diag, star_one, mul_one]
+  · have hdiag := congrFun (IsUpperTriangular.diag_mul (blockTriangular_diagonal t) hLH) i
+    simp only [Pi.mul_apply, diag_apply] at hdiag
+    rw [hdiag, diagonal_apply_eq, conjTranspose_apply, LDL.lower_apply_diag, star_one, mul_one]
     exact ht i
   · calc (diagonal t * (LDL.lower hS)ᴴ)ᴴ * (diagonal t * (LDL.lower hS)ᴴ)
         = LDL.lower hS * ((diagonal t)ᴴ * diagonal t) * (LDL.lower hS)ᴴ := by
@@ -122,6 +132,39 @@ theorem _root_.Matrix.PosDef.isLU_ldl :
 end TauCeti
 
 namespace Matrix.PosDef
+
+section
+
+variable {𝕜 : Type*} [RCLike 𝕜] {n : ℕ} {A : Matrix (Fin n) (Fin n) 𝕜}
+
+/-- The two statements of `gaussLower_eq_ldlLower` and `gaussReduced_eq_ldlDiag_mul`, from the
+uniqueness of the LU decomposition. -/
+private theorem gaussLower_eq_and_gaussReduced_eq (hA : A.PosDef) :
+    gaussLower A = LDL.lower hA ∧ gaussReduced A n = LDL.diag hA * (LDL.lower hA)ᴴ := by
+  have hmin (k : ℕ) (hk : k < n) : (A.leadingBlock k hk.le).det ≠ 0 :=
+    ((posDef_iff_forall_det_leadingMinor_pos hA.isHermitian).1 hA k hk.le).ne'
+  exact (isLU_gaussLower_gaussReduced A ((gaussPivot_ne_zero_iff A).2 hmin)).unique
+    hA.isLU_ldl hmin
+
+/-- For a positive-definite matrix `A = L D Lᴴ`, the multipliers of elimination without pivoting
+are the entries of the unit lower triangular factor `L` of the LDL decomposition. -/
+theorem gaussLower_eq_ldlLower (hA : A.PosDef) : gaussLower A = LDL.lower hA :=
+  (gaussLower_eq_and_gaussReduced_eq hA).1
+
+/-- For a positive-definite matrix `A = L D Lᴴ`, elimination without pivoting reduces `A` to the
+upper triangular matrix `D Lᴴ` of the LDL decomposition. -/
+theorem gaussReduced_eq_ldlDiag_mul (hA : A.PosDef) :
+    gaussReduced A n = LDL.diag hA * (LDL.lower hA)ᴴ :=
+  (gaussLower_eq_and_gaussReduced_eq hA).2
+
+/-- The pivots of elimination on a positive-definite matrix are the diagonal entries of
+the factor `D` in its LDL decomposition. -/
+theorem gaussPivot_eq_ldlDiagEntries (hA : A.PosDef) (k : Fin n) :
+    gaussPivot A k = LDL.diagEntries hA k := by
+  rw [← gaussReduced_apply_self A k.isLt.le, gaussReduced_eq_ldlDiag_mul hA, LDL.diag,
+    diagonal_mul, conjTranspose_apply, LDL.lower_apply_diag, star_one, mul_one]
+
+end
 
 variable {𝕜 n : Type*} [RCLike 𝕜] [LinearOrder n] [Fintype n] {S : Matrix n n 𝕜}
 
@@ -172,3 +215,34 @@ theorem exists_conjTranspose_mul_mul_eq_one [DecidableEq n] (hS : S.PosDef) :
   exact ⟨P, by convert hP⟩
 
 end Matrix.PosDef
+
+namespace Matrix
+
+variable {𝕜 : Type*} [RCLike 𝕜] {n : ℕ}
+
+/-- The leading principal minor of order `k` of `Tᴴ T`, for `T` upper triangular, is the product
+of the first `k` squared diagonal moduli `‖Tᵢᵢ‖²`. -/
+theorem IsUpperTriangular.det_leadingBlock_conjTranspose_mul_self {T : Matrix (Fin n) (Fin n) 𝕜}
+    (hT : T.IsUpperTriangular) (k : ℕ) (hk : k ≤ n) :
+    ((Tᴴ * T).leadingBlock k hk).det =
+      ((∏ i : Fin k, ‖T (Fin.castLE hk i) (Fin.castLE hk i)‖ ^ 2 : ℝ) : 𝕜) := by
+  rw [leadingBlock_mul_of_isUpperTriangular hT, leadingBlock_conjTranspose, det_mul,
+    det_conjTranspose, det_of_isUpperTriangular (hT.leadingBlock k hk), RCLike.star_def,
+    RCLike.conj_mul, norm_prod]
+  simp [Finset.prod_pow]
+
+/-- For `T` upper triangular, the ratio of the leading principal minors of `Tᴴ T` of orders `i + 1`
+and `i` is `‖Tᵢᵢ‖²`, provided the earlier diagonal entries do not vanish. -/
+theorem IsUpperTriangular.re_det_leadingBlock_conjTranspose_mul_self_succ_div
+    {T : Matrix (Fin n) (Fin n) 𝕜} (hT : T.IsUpperTriangular) {i : Fin n}
+    (hd : ∀ j < i, T j j ≠ 0) :
+    RCLike.re ((Tᴴ * T).leadingBlock (i + 1) i.isLt).det /
+      RCLike.re ((Tᴴ * T).leadingBlock i i.isLt.le).det = ‖T i i‖ ^ 2 := by
+  have hlast : Fin.castLE i.isLt (Fin.last i) = i := Fin.ext (Fin.val_last _)
+  rw [hT.det_leadingBlock_conjTranspose_mul_self, hT.det_leadingBlock_conjTranspose_mul_self,
+    RCLike.ofReal_re, RCLike.ofReal_re, Fin.prod_univ_castSucc]
+  simp only [Fin.castLE_castSucc, hlast]
+  exact mul_div_cancel_left₀ _
+    (Finset.prod_ne_zero_iff.2 fun j _ ↦ pow_ne_zero 2 (norm_ne_zero_iff.2 (hd _ j.isLt)))
+
+end Matrix

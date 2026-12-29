@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Fredholm
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
 import TauCeti.Geometry.Symplectic.Floer.Linearization.Quadratic
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.ModelKernel
 import TauCeti.Geometry.Symplectic.Complex.ImInner.QuadraticHamiltonian
 import TauCeti.Analysis.Complex.HolomorphicFunctions.Lp.Covector
 import TauCeti.Analysis.Complex.ThricePuncturedSphere.End.SmoothTransition
@@ -96,12 +97,6 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
 
 /-! ### The exponent of the model -/
 
-/-- The center of an end of the sphere: `c i` for the input end `i`, and `0` for the output end,
-whose end coordinate is centered there. -/
-private def modelCenter (c : ι → ℂ) : Option ι → ℂ
-  | none => 0
-  | some i => c i
-
 /-- The rate `b_e β(±s_e - 1)` at which the model perturbation is switched on along the end `e`, for
 the longitudinal coordinate `s_e` of the end and the smooth transition `β`. -/
 private def modelRate (c a : ι → ℂ) (b : ι → ℝ) (bout : ℝ) (w : ℂ) : Option ι → ℝ
@@ -117,11 +112,11 @@ private theorem puncturedSpherePerturbation_div_two_mul_norm_sq (ha : ∀ i, a i
     (fun y : F ↦ puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
       (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) w y v) = fun y ↦
       (∑ e, modelRate c a b bout w e / 2 *
-        ((-(2 * π * (w - modelCenter c e)))⁻¹ * v).im) * ‖y‖ ^ 2 := by
+        ((-(2 * π * (w - movingEndCenter c e)))⁻¹ * v).im) * ‖y‖ ^ 2 := by
   funext y
   have hin (i : ι) : inputEndPerturbation (c i) (a i) (fun _ y ↦ b i / 2 * ‖y‖ ^ 2) w y v =
       modelRate c a b bout w (some i) / 2 *
-        ((-(2 * π * (w - modelCenter c (some i))))⁻¹ * v).im * ‖y‖ ^ 2 := by
+        ((-(2 * π * (w - movingEndCenter c (some i))))⁻¹ * v).im * ‖y‖ ^ 2 := by
     have hκ : (-(2 * π * ((w - c i) / a i - 0)))⁻¹ * ((a i)⁻¹ * v) =
         (-(2 * π * (w - c i)))⁻¹ * v := by
       have hai := ha i
@@ -133,14 +128,14 @@ private theorem puncturedSpherePerturbation_div_two_mul_norm_sq (ha : ∀ i, a i
       field_simp
     rw [inputEndPerturbation_apply, positivePlanePerturbation_def,
       smul_apply, endAngularForm_apply, endCenter_zero, hκ, smul_eq_mul]
-    simp only [modelRate, modelCenter]
+    simp only [modelRate, movingEndCenter_some]
     ring
   have hout : negativePlanePerturbation (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) w y v =
       modelRate c a b bout w none / 2 *
-        ((-(2 * π * (w - modelCenter c none)))⁻¹ * v).im * ‖y‖ ^ 2 := by
+        ((-(2 * π * (w - movingEndCenter c none)))⁻¹ * v).im * ‖y‖ ^ 2 := by
     rw [negativePlanePerturbation_def, smul_apply, endAngularForm_apply,
       endCenter_inf, smul_eq_mul]
-    simp only [modelRate, modelCenter]
+    simp only [modelRate, movingEndCenter_none]
     ring
   rw [puncturedSpherePerturbation_def, add_apply, sum_apply, Fintype.sum_option, add_mul,
     Finset.sum_mul, hout]
@@ -159,7 +154,7 @@ private def modelWeight (c a : ι → ℂ) (b : ι → ℝ) (bout : ℝ) (w : �
 of the differential `(-2π (w - p_e))⁻¹ dw` of the end coordinate. -/
 private def modelSlope (c a : ι → ℂ) (b : ι → ℝ) (bout : ℝ) (w : ℂ) : ℂ →L[ℝ] ℝ :=
   ∑ e, modelRate c a b bout w e •
-    (reCLM ∘L ContinuousLinearMap.mul ℝ ℂ (-(2 * π * (w - modelCenter c e)))⁻¹)
+    (reCLM ∘L ContinuousLinearMap.mul ℝ ℂ (-(2 * π * (w - movingEndCenter c e)))⁻¹)
 
 /-- The term of an input end in the exponent `g` has derivative `b_i β(s_i - 1) ds_i` away from the
 center of the end. -/
@@ -221,7 +216,7 @@ private theorem hasFDerivAt_modelWeight (ha : ∀ i, a i ≠ 0) (b : ι → ℝ)
     hasFDerivAt_input (c i) (a i) (ha i) (b i) (hw i)).add (hasFDerivAt_output bout w)
   refine (h.congr_fderiv ?_).congr_of_eventuallyEq (Eventually.of_forall fun w ↦ ?_)
   · rw [modelSlope, Fintype.sum_option, add_comm]
-    simp only [modelRate, modelCenter]
+    simp only [modelRate, movingEndCenter_none, movingEndCenter_some]
   · simp only [modelWeight, Pi.add_apply, sub_eq_add_neg]
 
 /-- **The weight on the input ends and at the output end.** If `b_i ≤ 0` on every input end and
@@ -259,7 +254,7 @@ private theorem modelPerturbation_apply (ha : ∀ i, a i ≠ 0) (b : ι → ℝ)
     (z : ℝ × ℝ) :
     modelPerturbation (F := F) c a b bout v z = fun y ↦
       (∑ e, modelRate c a b bout (equivRealProdCLM.symm z) e / 2 *
-        ((-(2 * π * (equivRealProdCLM.symm z - modelCenter c e)))⁻¹ * v).im) * ‖y‖ ^ 2 :=
+        ((-(2 * π * (equivRealProdCLM.symm z - movingEndCenter c e)))⁻¹ * v).im) * ‖y‖ ^ 2 :=
   puncturedSpherePerturbation_div_two_mul_norm_sq ha b bout _ v
 
 /-- **The zeroth-order coefficient of the model operator.** Along the constant map `0` it is
@@ -362,44 +357,6 @@ theorem contDiffAt_uncurry_puncturedSpherePerturbation_div_two_mul_norm_sq (ha :
   contDiffAt_uncurry_puncturedSpherePerturbation (fun _ _ ↦ rfl)
     (fun i ↦ contDiff_uncurry_model (b i)) (fun _ ↦ rfl) (contDiff_uncurry_model bout) ha hz x v
 
-/-- The coefficient field of the quadratic model operator on conformal jets is essentially
-bounded. -/
-private theorem memLp_floerConformalJetCoeff_model (ha : ∀ i, a i ≠ 0)
-    (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
-    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) (b : ι → ℝ) (bout : ℝ) :
-    MemLp ((imInnerSymplecticForm F).floerConformalJetCoeff (movingEndsWeight c)
-      modelComplexStructure (modelPerturbation c a b bout 1) (modelPerturbation c a b bout I)
-      (fun _ ↦ 0)) ∞ (volume.restrict {z | ∀ i, equivRealProdCLM.symm z ≠ c i}) := by
-  -- The constant map `0` has vanishing slice defect for every quadratic Hamiltonian.
-  have hdef (k : ℝ) := sliceDefect_comp_snd_eq_zero
-    (hasDerivAt_const_zero_hamiltonianVectorField_mul_norm_sq (G := F) k)
-  refine memLp_floerConformalJetCoeff_of_movingEnds (imInnerSymplecticForm F) (R₁ := 2)
-    (H := fun i _ y ↦ b i / 2 * ‖y‖ ^ 2) (Hout := fun _ y ↦ bout / 2 * ‖y‖ ^ 2)
-    (fun _ _ ↦ rfl) (fun i ↦ contDiff_uncurry_model (b i)) (fun _ ↦ rfl)
-    (contDiff_uncurry_model bout) ha hsep hout (x := fun _ _ ↦ 0)
-    (fun _ ↦ continuousOn_const) (Je := fun _ _ _ ↦ AlmostComplexStructure.ofComplexModule F)
-    (fun _ ↦ contDiff_const) (xout := fun _ ↦ 0) continuousOn_const
-    (Jout := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) contDiff_const
-    (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) (fun _ _ _ ↦ rfl) (fun _ _ ↦ rfl)
-    (fun _ _ _ ↦ ⟨rfl, rfl⟩) (fun _ _ ↦ ⟨rfl, rfl⟩) (fun _ _ ↦ contDiffAt_const)
-    (fun z hz ↦ contDiffAt_uncurry_puncturedSpherePerturbation_div_two_mul_norm_sq ha b
-        bout 1 hz 0)
-    (fun z hz ↦ contDiffAt_uncurry_puncturedSpherePerturbation_div_two_mul_norm_sq ha b
-        bout I hz 0)
-    (fun _ _ ↦ contDiffAt_const) (fun _ ζ _ ↦
-      isComplexLinearMap_perturbedFDeriv_movingEnds_div_two_mul_norm_sq_of_eventuallyEq_zero ha b
-        bout EventuallyEq.rfl)
-    (fun ζ _ ↦
-      isComplexLinearMap_perturbedFDeriv_movingEnds_div_two_mul_norm_sq_of_eventuallyEq_zero ha b
-        bout EventuallyEq.rfl)
-    (fun _ ↦ tendsto_const_nhds.tendstoUniformlyOn_const _) ?_
-    (tendsto_const_nhds.tendstoUniformlyOn_const _) ?_
-  · intro i
-    simp only [Function.comp_def, hdef, Pi.zero_apply]
-    exact tendsto_const_nhds.tendstoUniformlyOn_const _
-  · simp only [← neg_mul, Function.comp_def, hdef, Pi.zero_apply]
-    exact tendsto_const_nhds.tendstoUniformlyOn_const _
-
 /-! ### The cokernel of the model operator -/
 
 /-- **Square-integrable cokernel fields vanish.** A differentiable covector field off the
@@ -466,7 +423,8 @@ theorem denseRange_floerConformalSobolevOperator_movingEnds_div_two_mul_norm_sq
           bout 1 hz 0)
       (fun z hz ↦ contDiffAt_uncurry_puncturedSpherePerturbation_div_two_mul_norm_sq ha b
           bout I hz 0)
-      (fun _ _ ↦ contDiffAt_const) (memLp_floerConformalJetCoeff_model ha hsep hout b bout) hh
+      (fun _ _ ↦ contDiffAt_const)
+      (memLp_floerConformalJetCoeff_movingEnds_div_two_mul_norm_sq ha hsep hout b bout) hh
     have hη (z : ℝ × ℝ) (hz : z ∈ U) : DifferentiableAt ℝ η z :=
       (hηc.contDiffAt (hρ.isOpen.mem_nhds hz)).differentiableAt two_ne_zero
     obtain ⟨hnorm, hi⟩ := Lp.integral_norm_sq_eq_and_integrable_of_innerSL_ae_eq hηae

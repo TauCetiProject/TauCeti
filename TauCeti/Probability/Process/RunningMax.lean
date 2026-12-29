@@ -33,6 +33,7 @@ maximum.
 * `TauCeti.runningMax_le_iff`: it is bounded by `c` iff every earlier norm is.
 * `TauCeti.lt_runningMax_iff`: it exceeds `c` iff some earlier norm does.
 * `TauCeti.runningMax_eq_max`: `runningMax f n = max (runningMax f (n - 1)) ‖f n‖ₑ`.
+* `TauCeti.eLpNorm_le_eLpNorm_runningMax`: it bounds the `Lᵖ` norm of every earlier value.
 * `TauCeti.measurable_runningMax`: for a strongly adapted process it is measurable at time `n`.
 * `TauCeti.tendsto_runningMax_atBot`: along a path tending to `l` at `-∞` it tends to `‖l‖ₑ`.
 * `TauCeti.runningMax_ne_top`: along such a path it is finite at every time.
@@ -87,6 +88,13 @@ theorem runningMax_eq_max (f : ℤ → Ω → E) (n : ℤ) (ω : Ω) :
   rcases hj.lt_or_eq with hj | rfl
   · exact le_max_of_le_left (eNorm_le_runningMax (by omega))
   · exact le_max_right _ _
+
+/-- Every `Lᵖ` norm up to time `n` is bounded by the `Lᵖ` norm of the running maximum at time
+`n`. -/
+theorem eLpNorm_le_eLpNorm_runningMax [TopologicalSpace E] [MeasurableSpace Ω] {μ : Measure Ω}
+    {p : ℝ≥0∞} {j : ℤ} (hj : j ≤ n) (hf : AEStronglyMeasurable (f j) μ) :
+    eLpNorm (f j) p μ ≤ eLpNorm (runningMax f n) p μ :=
+  eLpNorm_mono_eNorm hf fun _ ↦ (eNorm_le_runningMax hj).trans_eq (eNorm_eq_self _).symm
 
 end ENorm
 

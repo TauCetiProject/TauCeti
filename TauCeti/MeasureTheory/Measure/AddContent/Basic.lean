@@ -20,12 +20,14 @@ actions. Finitely additive probabilities on all subsets of a type are the set-th
 means on bounded functions, and on a group the invariant ones correspond to invariant means;
 unlike measures, they cannot be replaced by countably additive set functions on a σ-algebra.
 
-* For a ring of sets `C`, every content satisfies inclusion–exclusion, a content with values in an
-  additive group satisfies the difference formula `m (t \ s) = m t - m s` for `s ⊆ t`, and a
-  nonnegative content with values in an ordered additive monoid is monotone and finitely
-  subadditive. Mathlib proves the last facts only for canonically ordered values such as `ℝ≥0∞`,
-  which excludes real-valued contents. A content vanishing on the null sets of an outer measure
-  takes the same value at sets that agree almost everywhere (`MeasureTheory.addContent_congr_ae`).
+* For a ring of sets `C`, every content satisfies inclusion–exclusion and is the sum of its point
+  masses on finite sets whose singletons lie in `C`
+  (`MeasureTheory.addContent_coe_finset_eq_sum_singleton`), a content with values in an additive
+  group satisfies the difference formula `m (t \ s) = m t - m s` for `s ⊆ t`, and a nonnegative
+  content with values in an ordered additive monoid is monotone and finitely subadditive. Mathlib
+  proves the last facts only for canonically ordered values such as `ℝ≥0∞`, which excludes
+  real-valued contents. A content vanishing on the null sets of an outer measure takes the same
+  value at sets that agree almost everywhere (`MeasureTheory.addContent_congr_ae`).
 * `MeasureTheory.AddContent.toReal` turns a content with finite values on `C` into a real-valued
   one, and `MeasureTheory.AddContent.ofReal` turns a nonnegative real-valued content into an
   `ℝ≥0∞`-valued one. They are inverse on `C`, hence inverse when `C` is the set of all subsets.
@@ -43,6 +45,11 @@ unlike measures, they cannot be replaced by countably additive set functions on 
   real content on all subsets, as a nonnegative content. Pushforward along an equivariant map
   preserves invariance under a group action, and invariance of a content on all subsets is
   invariance under pushforward by every group element.
+
+* The zero, addition, negation, subtraction and scalar multiplication of additive contents
+  are pointwise. The commutative monoid, group and module instances use those operations.
+* `MeasureTheory.AddContent.exists_lt_of_apply_lt_card_mul` finds a small member of a large
+  disjoint family under a nonnegative real additive content on a ring of sets.
 
 ## References
 
@@ -82,6 +89,13 @@ theorem addContent_union_add_inter [AddCommMonoid G] {m : AddContent G C} (hC : 
       inter_union_sdiff]
   rw [hunion, ht']
   abel
+
+/-- The value of a content on a finite set is the sum of the contents of its points. -/
+theorem addContent_coe_finset_eq_sum_singleton [AddCommMonoid G] {m : AddContent G C}
+    (hC : IsSetRing C) {T : Finset α} (hT : ∀ a ∈ T, {a} ∈ C) : m T = ∑ a ∈ T, m {a} := by
+  have h : (T : Set α) = ⋃ a ∈ T, {a} := by ext; simp
+  rw [h]
+  exact addContent_biUnion hT (fun _ _ _ _ hab => by simpa using hab) (hC.biUnion_mem T hT)
 
 /-- In a ring of sets, a content with values in an additive group takes the difference of two
 nested sets to the difference of their values. -/
@@ -179,10 +193,8 @@ theorem addContent_eq_natCard_div_natCard {Γ : Type*} [SMul Γ α]
     rw [← smul_set_singleton, hm]
   -- Finite additivity writes every set as the sum over its points.
   have hsum (t : Set α) : m t = Nat.card t * m {x₀} := by
-    have ht : t = ⋃ x ∈ t.toFinset, ({x} : Set α) := by simp
-    nth_rw 1 [ht]
-    rw [addContent_biUnion_eq isSetRing_univ (fun _ _ ↦ mem_univ _)
-      (fun x _ y _ hxy ↦ disjoint_singleton.2 hxy)]
+    rw [← coe_toFinset t,
+      addContent_coe_finset_eq_sum_singleton isSetRing_univ fun _ _ ↦ mem_univ _]
     simp [hsingleton]
   have hx₀ : m {x₀} = (Nat.card α : ℝ≥0∞)⁻¹ := by
     have h := hsum univ
@@ -316,6 +328,118 @@ theorem forall_map_smul_eq_iff (m : AddContent G (univ : Set (Set α))) :
   simpa [preimage_smul] using DFunLike.congr_fun (h c⁻¹) u
 
 end Map
+
+end AddContent
+
+namespace AddContent
+
+section Operations
+
+variable {α G : Type*} {C : Set (Set α)}
+
+instance instZero [AddCommMonoid G] : Zero (AddContent G C) where
+  zero :=
+    { toFun := fun _ => 0
+      empty' := rfl
+      sUnion' := by simp }
+
+@[simp]
+theorem zero_apply [AddCommMonoid G] (s : Set α) :
+    (0 : AddContent G C) s = 0 := (rfl)
+
+instance instAdd [AddCommMonoid G] : Add (AddContent G C) where
+  add m n :=
+    { toFun := fun s => m s + n s
+      empty' := by simp
+      sUnion' := fun I hI hd hu => by
+        rw [addContent_sUnion (m := m) hI hd hu, addContent_sUnion (m := n) hI hd hu,
+          Finset.sum_add_distrib] }
+
+/-- Addition of contents is pointwise. -/
+@[simp]
+theorem add_apply [AddCommMonoid G] (m n : AddContent G C) (s : Set α) :
+    (m + n) s = m s + n s := by rfl
+
+instance instSMul {R : Type*} [AddCommMonoid G] [DistribSMul R G] : SMul R (AddContent G C) where
+  smul n m :=
+    { toFun := fun s => n • m s
+      empty' := by simp
+      sUnion' := fun I hI hd hu => by
+        rw [addContent_sUnion (m := m) hI hd hu, Finset.smul_sum] }
+
+instance instAddCommMonoid [AddCommMonoid G] : AddCommMonoid (AddContent G C) :=
+  DFunLike.coe_injective.addCommMonoid DFunLike.coe rfl (fun _ _ => rfl) (fun _ _ => rfl)
+
+/-- Scalar multiplication of contents is pointwise. -/
+@[simp]
+theorem smul_apply {R : Type*} [AddCommMonoid G] [DistribSMul R G]
+    (r : R) (m : AddContent G C) (s : Set α) : (r • m) s = r • m s := (rfl)
+
+instance instNeg [AddCommGroup G] : Neg (AddContent G C) where
+  neg m :=
+    { toFun := fun s => -m s
+      empty' := by simp
+      sUnion' := fun I hI hd hu => by
+        rw [addContent_sUnion (m := m) hI hd hu, Finset.sum_neg_distrib] }
+
+/-- Negation of contents is pointwise. -/
+@[simp]
+theorem neg_apply [AddCommGroup G] (m : AddContent G C) (s : Set α) :
+    (-m) s = -m s := by rfl
+
+instance instSub [AddCommGroup G] : Sub (AddContent G C) where
+  sub m n := m + -n
+
+@[simp]
+theorem sub_apply [AddCommGroup G] (m n : AddContent G C) (s : Set α) :
+    (m - n) s = m s - n s := by
+  rw [sub_eq_add_neg]
+  rfl
+
+instance instAddCommGroup [AddCommGroup G] : AddCommGroup (AddContent G C) :=
+  DFunLike.coe_injective.addCommGroup DFunLike.coe rfl (fun _ _ => rfl) (fun _ => rfl)
+    (fun m n => funext (sub_apply m n)) (fun _ _ => rfl) (fun _ _ => rfl)
+
+/-- The zero content coerces to the zero function. -/
+@[simp, norm_cast] theorem coe_zero [AddCommMonoid G] :
+    ⇑(0 : AddContent G C) = (0 : Set α → G) := (rfl)
+
+/-- Addition of contents coerces to addition of functions. -/
+@[simp, norm_cast] theorem coe_add [AddCommMonoid G] (m n : AddContent G C) :
+    ⇑(m + n) = ⇑m + ⇑n := (rfl)
+
+/-- Negation of contents coerces to negation of functions. -/
+@[simp, norm_cast] theorem coe_neg [AddCommGroup G] (m : AddContent G C) :
+    ⇑(-m) = -⇑m := (rfl)
+
+/-- Subtraction of contents coerces to subtraction of functions. -/
+@[simp, norm_cast] theorem coe_sub [AddCommGroup G] (m n : AddContent G C) :
+    ⇑(m - n) = ⇑m - ⇑n := funext (sub_apply m n)
+
+/-- Scalar multiplication of contents coerces to scalar multiplication of functions. -/
+@[simp, norm_cast] theorem coe_smul {R : Type*} [AddCommMonoid G] [DistribSMul R G]
+    (r : R) (m : AddContent G C) : ⇑(r • m) = r • ⇑m := (rfl)
+
+instance instModule {R : Type*} [Semiring R] [AddCommMonoid G] [Module R G] :
+    Module R (AddContent G C) :=
+  DFunLike.coe_injective.module R
+    ({ toFun := DFunLike.coe, map_zero' := coe_zero, map_add' := coe_add } :
+      AddContent G C →+ (Set α → G)) coe_smul
+
+end Operations
+
+/-- A nonnegative content has a small member in a sufficiently large disjoint family. -/
+theorem exists_lt_of_apply_lt_card_mul {α ι : Type*} {C : Set (Set α)}
+    (m : AddContent ℝ C) (hC : IsSetRing C) (hm : ∀ A ∈ C, 0 ≤ m A)
+    {A : ι → Set α} {s : Finset ι} (hA : ∀ i ∈ s, A i ∈ C)
+    (hdis : (s : Set ι).PairwiseDisjoint A)
+    {U : Set α} (hU : U ∈ C) (hsub : ∀ i ∈ s, A i ⊆ U)
+    {ε : ℝ} (h : m U < s.card * ε) : ∃ i ∈ s, m (A i) < ε := by
+  have hadd := addContent_biUnion_eq (m := m) hC hA hdis
+  have htotal := addContent_mono_of_nonneg (m := m) hC hm
+    (hC.biUnion_mem s hA) hU (iUnion₂_subset hsub)
+  rw [hadd] at htotal
+  exact Finset.exists_lt_of_sum_lt (by simpa using htotal.trans_lt h)
 
 end AddContent
 

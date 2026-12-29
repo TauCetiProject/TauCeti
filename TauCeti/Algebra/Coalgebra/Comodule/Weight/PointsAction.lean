@@ -9,8 +9,12 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Decomposition
-public import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
+public import TauCeti.Algebra.Coalgebra.Comodule.Weight.ScalarAut
+public import TauCeti.Algebra.Coalgebra.GroupLike.ScalarAut
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
+public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarTower
+import TauCeti.Algebra.Coalgebra.Comodule.Weight.BaseChange
+import TauCeti.RingTheory.TensorProduct.LiftEquiv
 
 /-!
 # Point actions on weight spaces and character values
@@ -35,7 +39,10 @@ Two consequences relate eigenvalues of points to character values.
   eigenvector.
 
 So, for a group of multiplicative type, the eigenvalues of a point in all finite-dimensional
-representations are exactly the values of the geometric characters at that point.
+representations are exactly the values of the geometric characters at that point. If the group
+already splits over an intermediate field `L` of `k → K`, the characters are defined over `L`,
+so the eigenvalues of an `L`-point, viewed as a `K`-point, are values of characters over `L` and
+lie in `L`.
 
 ## Main declarations
 
@@ -43,10 +50,15 @@ representations are exactly the values of the geometric characters at that point
   coaction followed by the extended point on the coefficient factor.
 * `TauCeti.Comodule.endOfPoint_eq_smul_of_mem_weightSpace`: a point acts on the `χ`-weight space
   by the value of `χ`.
+* `TauCeti.Comodule.iterate_endOfPoint_semilinearMap_mem_groupLikeWeightSpace`: the `m`-th iterate
+  of `f ∘ (σ ⊗ id)`, for an automorphism `σ` of `K`, maps the weight space of `χ` into that of
+  `σᵐ χ`.
 * `TauCeti.Comodule.exists_liftEquiv_eq_of_hasEigenvalue_endOfPoint`: over a group-like-spanned
   base change, every eigenvalue of a point is a character value.
 * `TauCeti.Comodule.exists_hasEigenvalue_endOfPoint_liftEquiv`: every character value is an
   eigenvalue on a finite-dimensional subcomodule of the regular comodule.
+* `TauCeti.Comodule.exists_algebraMap_liftEquiv_eq_of_hasEigenvalue_endOfPoint`: over a
+  splitting field `L`, every eigenvalue of an `L`-point is the value of a character over `L`.
 
 ## References
 
@@ -92,6 +104,25 @@ theorem endOfPoint_eq_smul_of_mem_weightSpace (f : H →ₐ[k] K) {χ : GroupLik
   rw [endOfPoint_eq_comp_baseChangeCoact, LinearMap.comp_apply, LinearMap.comp_apply, hv]
   simp
 
+/-- Let `Φ = f ∘ (σ ⊗ id)` be the `σ`-semilinear endomorphism of `K ⊗[k] M` given by a `K`-point `f`
+and an automorphism `σ` of `K` over `k`. Then `Φ ^ m` maps the weight space of `χ` into the weight
+space of `σᵐ χ`. -/
+theorem iterate_endOfPoint_semilinearMap_mem_groupLikeWeightSpace (σ : K ≃ₐ[k] K) (f : H →ₐ[k] K)
+    {χ : GroupLike K (K ⊗[k] H)} {v : K ⊗[k] M}
+    (hv : letI := baseChange (R := k) (H := H) (M := M) K
+      v ∈ GroupLike.weightSpace (M := K ⊗[k] M) χ) (m : ℕ) :
+    letI := baseChange (R := k) (H := H) (M := M) K
+    (endOfPoint M f ∘ₛₗ ScalarAut.semilinearMap σ)^[m] v ∈
+      GroupLike.weightSpace (M := K ⊗[k] M) (σ ^ m • χ) := by
+  let _ := baseChange (R := k) (H := H) (M := M) K
+  induction m with
+  | zero => simpa using hv
+  | succ m ih =>
+    have h := smul_mem_groupLikeWeightSpace σ ih
+    rw [Function.iterate_succ_apply', LinearMap.comp_apply, ScalarAut.semilinearMap_apply,
+      endOfPoint_eq_smul_of_mem_weightSpace _ h, pow_succ', mul_smul]
+    exact Submodule.smul_mem _ _ h
+
 end CommSemiring
 
 section Field
@@ -135,29 +166,41 @@ an eigenvector. -/
 theorem exists_hasEigenvalue_endOfPoint_liftEquiv (f : H →ₐ[k] K) (χ : GroupLike K (K ⊗[k] H)) :
     ∃ N : Subcomodule k H H, Module.Finite k N ∧
       Module.End.HasEigenvalue (endOfPoint N f) (AlgHom.liftEquiv k K H K f χ) := by
-  obtain ⟨N, hN, hχ⟩ := Subcomodule.exists_finite_subcomodule_subset_range (R := k) (C := H)
-    {(χ : K ⊗[k] H)} (Set.finite_singleton _)
-  obtain ⟨v, hv⟩ := hχ rfl
-  have hι : Function.Injective ((Subcomodule.subtype N).toLinearMap.baseChange K) :=
-    Module.Flat.lTensor_preserves_injective_linearMap _ <| by
-      rw [Subcomodule.subtype_toLinearMap]
-      exact Subtype.val_injective
+  obtain ⟨N, hN, v, hvχ, hv⟩ := exists_finite_subcomodule_mem_groupLikeWeightSpace χ
   refine ⟨N, hN, Module.End.hasEigenvalue_of_hasEigenvector (x := v) ⟨?_, ?_⟩⟩
-  · -- The regular comodule's action sends `χ` to `f(χ) • χ`, and the inclusion of `N`
-    -- intertwines the actions.
-    have hreg : endOfPoint H f χ = AlgHom.liftEquiv k K H K f χ • (χ : K ⊗[k] H) := by
-      refine endOfPoint_eq_smul_of_mem_weightSpace f ?_
-      rw [baseChange_self, GroupLike.mem_weightSpace, instSelf_coact]
-      exact χ.isGroupLikeElem_val.comul_eq_tmul_self
-    rw [Module.End.mem_eigenspace_iff]
-    apply hι
-    have hnat := LinearMap.congr_fun (baseChange_comp_endOfPoint (Subcomodule.subtype N) f) v
-    simp only [LinearMap.comp_apply] at hnat
-    rw [map_smul, hnat, hv, hreg]
+  · rw [Module.End.mem_eigenspace_iff]
+    exact endOfPoint_eq_smul_of_mem_weightSpace f hvχ
   · rintro rfl
     simp only [map_zero] at hv
     exact χ.isGroupLikeElem_val.ne_zero hv.symm
 
 end Ring
+
+section Tower
+
+variable {k H M L K : Type*} [Field k] [CommRing H] [Bialgebra k H] [AddCommGroup M] [Module k M]
+  [Comodule k H M] [Field L] [Algebra k L] [Field K] [Algebra k K] [Algebra L K]
+  [IsScalarTower k L K]
+
+/-- **Eigenvalues of points of a split group are character values over the splitting field.**
+If `L ⊗[k] H` is spanned by its group-like elements, then every eigenvalue of an `L`-point `g`,
+viewed as a `K`-point through `L → K`, is the image of the value `g(ψ) ∈ L` of a group-like element
+`ψ` of `L ⊗[k] H`, a character defined over `L`. In particular it lies in the image of `L`. -/
+theorem exists_algebraMap_liftEquiv_eq_of_hasEigenvalue_endOfPoint
+    (hspan : Submodule.span L (Set.range (GroupLike.val (R := L) (A := L ⊗[k] H))) = ⊤)
+    (g : H →ₐ[k] L) {μ : K}
+    (hμ : Module.End.HasEigenvalue (endOfPoint M ((IsScalarTower.toAlgHom k L K).comp g)) μ) :
+    ∃ ψ : GroupLike L (L ⊗[k] H), algebraMap L K (AlgHom.liftEquiv k L H L g ψ) = μ := by
+  obtain ⟨χ, rfl⟩ := exists_liftEquiv_eq_of_hasEigenvalue_endOfPoint
+    (Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.mpr
+      (span_groupLike_eq_top_of_scalarTower hspan)) _ hμ
+  -- The character `χ` over `K` is the extension of a character `ψ` over `L`.
+  obtain ⟨ψ, rfl⟩ := (groupLikeScalarTowerEquiv (K := K) hspan).surjective χ
+  refine ⟨ψ, ?_⟩
+  rw [val_groupLikeScalarTowerEquiv]
+  exact (g.liftEquiv_rTensor_apply (IsScalarTower.toAlgHom k L K) (IsScalarTower.toAlgHom k L K)
+    (fun _ ↦ rfl) _).symm
+
+end Tower
 
 end TauCeti.Comodule

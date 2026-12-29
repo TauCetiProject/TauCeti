@@ -10,7 +10,10 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 import TauCeti.AlgebraicGeometry.Morphisms.UnderlyingMap
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
+import TauCeti.RingTheory.Localization.Annihilator
 import Mathlib.RingTheory.RingHom.Injective
+import Mathlib.Algebra.GroupWithZero.Action.Regular
+import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
 
 /-!
 # Schematic density and separated targets
@@ -39,9 +42,24 @@ image of a scheme-theoretically dominant morphism is its whole target
 scheme-theoretically dense in the other, have the same scheme-theoretic closure
 (`AlgebraicGeometry.Scheme.Opens.ker_ι_eq_of_isSchemeTheoreticallyDominant`). The inclusion of a
 dense open `V` of a reduced open `U` is scheme-theoretically dominant
-(`AlgebraicGeometry.Opens.isSchemeTheoreticallyDominant_homOfLE`). If `a : U ⟶ T` precomposed with
+(`AlgebraicGeometry.Opens.isSchemeTheoreticallyDominant_homOfLE`), and so is the inclusion of any
+open containing the image of a scheme-theoretically dominant morphism
+(`AlgebraicGeometry.Scheme.Opens.isSchemeTheoreticallyDominant_ι_of_range_subset`).
+If `a : U ⟶ T` precomposed with
 a scheme-theoretically dominant morphism factors through `b : A ⟶ T`, then the kernel of `b` lies
 in that of `a` (`AlgebraicGeometry.Scheme.Hom.ker_le_ker_of_comp_eq`).
+
+An open `U` of a scheme is scheme-theoretically dense as soon as, at every point outside `U`, the
+maximal ideal of the local ring contains a nonzerodivisor
+(`AlgebraicGeometry.Scheme.Opens.isSchemeTheoreticallyDominant_ι_of_exists_isSMulRegular`), with
+no Noetherian or quasi-compactness hypothesis: restriction of functions from any open `V` to
+`V ∩ U` is then injective
+(`AlgebraicGeometry.Scheme.presheaf_map_injective_of_exists_isSMulRegular`). Hence two morphisms
+into a separated scheme that agree on `U` are equal
+(`AlgebraicGeometry.Scheme.Opens.ext_of_ι_comp_eq_of_exists_isSMulRegular`). This is the
+injectivity half of Hartogs extension along a closed subset whose local rings have positive depth,
+Česnavičius–Scholze, *Purity for flat cohomology*, Lemma 7.2.7 (a).
+
 Taking the fibre product with a flat scheme preserves schematic dominance for quasi-compact
 morphisms. The fibre product of two such morphisms is schematically dominant if the target of the
 first and the source of the second are flat over the base
@@ -67,6 +85,16 @@ theorem _root_.AlgebraicGeometry.IsSchemeTheoreticallyDominant.of_comp
   constructor
   exact eq_bot_iff.mpr ((Scheme.Hom.le_ker_comp f g).trans (f ≫ g).ker_eq_bot.le)
 
+/-- An open containing the image of a scheme-theoretically dominant morphism is scheme-theoretically
+dense. -/
+theorem _root_.AlgebraicGeometry.Scheme.Opens.isSchemeTheoreticallyDominant_ι_of_range_subset
+    {V : X.Opens} (f : W ⟶ X) [IsSchemeTheoreticallyDominant f] (h : Set.range f ⊆ V) :
+    IsSchemeTheoreticallyDominant V.ι :=
+  have h' : Set.range f ⊆ Set.range V.ι := by rwa [Scheme.Opens.range_ι]
+  have : IsSchemeTheoreticallyDominant (IsOpenImmersion.lift V.ι f h' ≫ V.ι) := by
+    rwa [IsOpenImmersion.lift_fac]
+  .of_comp (IsOpenImmersion.lift V.ι f h') V.ι
+
 /-- Precomposition with a scheme-theoretically dominant morphism does not change the kernel. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.ker_comp_of_isSchemeTheoreticallyDominant
     (f : W ⟶ X) [IsSchemeTheoreticallyDominant f] (g : X ⟶ Y) : (f ≫ g).ker = g.ker := by
@@ -86,6 +114,13 @@ theorem _root_.AlgebraicGeometry.Opens.isSchemeTheoreticallyDominant_homOfLE {U 
     IsSchemeTheoreticallyDominant (X.homOfLE hVU) :=
   have := (Opens.isDominant_homOfLE_iff hVU).mpr hV
   IsSchemeTheoreticallyDominant.of_isDominant _
+
+/-- For equal opens `U` and `V`, the inclusion of `U` into `V` is an isomorphism, hence
+scheme-theoretically dominant. -/
+theorem _root_.AlgebraicGeometry.Opens.isSchemeTheoreticallyDominant_homOfLE_of_eq {U V : X.Opens}
+    (h : U = V) : IsSchemeTheoreticallyDominant (X.homOfLE h.le) := by
+  rw [← X.isoOfEq_hom h]
+  infer_instance
 
 /-- If `a : X ⟶ T` precomposed with a scheme-theoretically dominant `i : W ⟶ X` factors as
 `m ≫ b`, then `ker b ≤ ker a`. -/
@@ -178,6 +213,104 @@ instance IsOpenImmersion.isSchemeTheoreticallyDominant_lift {W V Z : Scheme.{u}}
     (H : Set.range u ⊆ Set.range v) :
     IsSchemeTheoreticallyDominant (IsOpenImmersion.lift v u H) :=
   IsSchemeTheoreticallyDominant.of_isPullback (IsOpenImmersion.isPullback_lift_id u v H).flip
+
+open IsLocalRing in
+/-- The affine case of `Scheme.presheaf_map_injective_of_exists_isSMulRegular`. -/
+private theorem IsAffineOpen.presheaf_map_injective_of_exists_isSMulRegular {V W : X.Opens}
+    (hV : IsAffineOpen V) (hWV : W ≤ V)
+    (h : ∀ x ∈ V, x ∉ W →
+      ∃ m ∈ maximalIdeal (X.presheaf.stalk x), IsSMulRegular (X.presheaf.stalk x) m) :
+    Function.Injective (X.presheaf.map (homOfLE hWV).op) := by
+  rw [injective_iff_map_eq_zero]
+  intro s hs
+  by_contra hs0
+  -- a minimal prime `p` over the annihilator `I` of `s` is a point `x` of `V` at which `s` has
+  -- nonzero germ
+  set I : Ideal Γ(X, V) := (Ideal.span {s}).annihilator
+  have hI : I ≠ ⊤ := by
+    rwa [Ne, Submodule.annihilator_eq_top_iff, Ideal.span_singleton_eq_bot]
+  obtain ⟨p, hp⟩ := Ideal.nonempty_minimalPrimes hI
+  have hpp := hp.1.1
+  obtain ⟨x, hx⟩ : ∃ x : V, hV.primeIdealOf x = ⟨p, hpp⟩ := hV.isoSpec.hom.surjective _
+  have : IsLocalization.AtPrime (X.presheaf.stalk (x : X)) p := by
+    have := hV.isLocalization_stalk x
+    rwa [hx] at this
+  have hgerm : algebraMap Γ(X, V) (X.presheaf.stalk (x : X)) s ≠ 0 := by
+    intro h0
+    obtain ⟨t, ht⟩ := (IsLocalization.map_eq_zero_iff (M := p.primeCompl)
+      (S := X.presheaf.stalk (x : X)) s).mp h0
+    exact t.property (hp.1.2 ((Submodule.mem_annihilator_span_singleton s (t : Γ(X, V))).mpr ht))
+  -- the point lies outside `W`, since the germ of `s` vanishes on `W`
+  have hxW : (x : X) ∉ W := fun hxW ↦ hgerm <| by
+    rw [TopCat.Presheaf.stalk_open_algebraMap, ← X.presheaf.germ_res_apply (homOfLE hWV) _ hxW,
+      hs, map_zero]
+  obtain ⟨m, hm, hreg⟩ := h x x.property hxW
+  -- `I` generates an ideal of the stalk whose radical is the maximal ideal, and it kills the
+  -- germ of `s`; so a power of the nonzerodivisor `m` kills the germ, which forces it to vanish
+  rw [← IsLocalization.AtPrime.map_eq_maximalIdeal p,
+    ← IsLocalization.AtPrime.radical_map_of_mem_minimalPrimes _ p I hp] at hm
+  obtain ⟨n, hn⟩ := hm
+  have hle := (IsLocalization.map_annihilator_span_singleton p.primeCompl
+    (X.presheaf.stalk (x : X)) s).le
+  exact hgerm (IsSMulRegular.right_eq_zero_of_smul (hreg.pow n)
+    ((Submodule.mem_annihilator_span_singleton _ _).mp (hle hn)))
+
+open IsLocalRing in
+/-- Restriction of functions from an open `V` to an open `W ⊆ V` is injective if at every point
+of `V` outside `W` the maximal ideal of the local ring contains a nonzerodivisor. No Noetherian
+hypothesis is needed; for a Noetherian local ring the condition says that its depth is
+positive. -/
+theorem Scheme.presheaf_map_injective_of_exists_isSMulRegular {V W : X.Opens} (hWV : W ≤ V)
+    (h : ∀ x ∈ V, x ∉ W →
+      ∃ m ∈ maximalIdeal (X.presheaf.stalk x), IsSMulRegular (X.presheaf.stalk x) m) :
+    Function.Injective (X.presheaf.map (homOfLE hWV).op) := by
+  rw [injective_iff_map_eq_zero]
+  intro s hs
+  -- a section is zero if it vanishes on each affine open `V'` of a basis covering `V`
+  refine X.IsSheaf.section_ext fun x hx ↦ ?_
+  obtain ⟨_, ⟨V', hV', rfl⟩, hxV', hV'V : V' ≤ V⟩ :=
+    X.isBasis_affineOpens.exists_subset_of_mem_open hx V.isOpen
+  refine ⟨V', hV'V, hxV', ?_⟩
+  rw [map_zero]
+  refine hV'.presheaf_map_injective_of_exists_isSMulRegular (inf_le_left : V' ⊓ W ≤ V')
+    (fun z hz hzW ↦ h z (hV'V hz) fun hz' ↦ hzW ⟨hz, hz'⟩) ?_
+  -- both restriction paths from `V` to `V' ⊓ W` are the same map
+  simpa only [map_zero, ← CommRingCat.comp_apply, ← Functor.map_comp, ← op_comp, homOfLE_comp]
+    using congr(X.presheaf.map (homOfLE (inf_le_right : V' ⊓ W ≤ W)).op $hs)
+
+open IsLocalRing in
+/-- **The complement of a closed subset of positive regular depth is scheme-theoretically
+dense.** If at every point outside an open `U` of a scheme the maximal ideal of the local ring
+contains a nonzerodivisor, the inclusion of `U` is scheme-theoretically dominant. No Noetherian
+hypothesis is needed, and `U` need not be quasi-compact. -/
+theorem Scheme.Opens.isSchemeTheoreticallyDominant_ι_of_exists_isSMulRegular (U : X.Opens)
+    (h : ∀ x ∉ U,
+      ∃ m ∈ maximalIdeal (X.presheaf.stalk x), IsSMulRegular (X.presheaf.stalk x) m) :
+    IsSchemeTheoreticallyDominant U.ι := by
+  rw [isSchemeTheoreticallyDominant_iff]
+  ext V : 2
+  rw [Scheme.IdealSheafData.ideal_bot, Pi.bot_apply, ← le_bot_iff]
+  -- on each affine open `V`, the inclusion of `U` restricts functions from `V` to `V ⊓ U`
+  refine (U.ι.ideal_ker_le V).trans ?_
+  exact ((RingHom.injective_iff_ker_eq_bot _).mp
+    (Scheme.presheaf_map_injective_of_exists_isSMulRegular (U.ι.image_preimage_le V)
+      fun x hxV hx ↦ h x fun hxU ↦ hx <| by
+        rw [Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι]
+        exact ⟨hxU, hxV⟩)).le
+
+open IsLocalRing in
+/-- **Hartogs injectivity for separated targets.** Two morphisms from a scheme `X` to a scheme
+separated over a base, which agree over the base, agree as soon as they agree on an open `U`
+such that at every point outside `U` the maximal ideal of the local ring contains a
+nonzerodivisor. In particular, taking the base to be `X`, an `X`-section of a separated
+`X`-scheme is determined by its restriction to `U`. -/
+theorem Scheme.Opens.ext_of_ι_comp_eq_of_exists_isSMulRegular {S : Scheme.{u}} (U : X.Opens)
+    (h : ∀ x ∉ U,
+      ∃ m ∈ maximalIdeal (X.presheaf.stalk x), IsSMulRegular (X.presheaf.stalk x) m)
+    {f g : X ⟶ Y} (s : Y ⟶ S) [IsSeparated s] (hfg : f ≫ s = g ≫ s)
+    (hU : U.ι ≫ f = U.ι ≫ g) : f = g :=
+  have := U.isSchemeTheoreticallyDominant_ι_of_exists_isSMulRegular h
+  TauCeti.ext_of_isSchemeTheoreticallyDominant U.ι s hfg hU
 
 end AlgebraicGeometry
 

@@ -28,7 +28,7 @@ Let `v` be a valuation on a field `F`, with valuation ring `O`, maximal ideal `�
 `k`, and let `W` be a Weierstrass curve over `F` with an integral model `W_O` over `O` whose
 reduction is singular at the origin, that is `a₃, a₄, a₆ ∈ 𝔪`. The points with nonsingular
 reduction form the subgroup `E₀(F)` of `W(F)` (`WeierstrassCurve.Affine.nonsingularReduction`).
-When `F` is complete for a discrete valuation with perfect residue field and the equation is
+When `F` is complete for a discrete valuation with finite residue field and the equation is
 minimal, the index `[E(F) : E₀(F)]` is the local index `c_v` that Tate's algorithm computes
 (Silverman, *Advanced Topics*, IV.9, Table 4.1). This file computes the index at the reduction
 symbols `III` and `III*`, where `c_v = 2`, and shows that it divides `2` when the tangent quadratic
@@ -61,7 +61,7 @@ singular reduction exists, so the index is exactly `2`. Writing `x = ϖ X` and `
 becomes a cubic in `X` whose reduction is linear with unit coefficient `a₄ / ϖ − s a₃ / ϖ`: this is
 again the condition `ϖ³ ∤ b₈`. Its leading coefficient `ϖ` is not a unit, so the root is lifted by
 Hensel's lemma for polynomials that are not monic
-(`Polynomial.exists_isRoot_sub_mem`).
+(`HenselianRing.exists_isRoot`).
 
 At the symbol `III*`, where `ϖ ∣ a₁`, `ϖ² ∣ a₂`, `ϖ³ ∣ a₃`, `ϖ³ ∣ a₄`, `ϖ⁵ ∣ a₆` and
 `ϖ⁴ ∤ a₄`, comparing powers of `ϖ` in the Weierstrass equation shows that a point with singular
@@ -230,7 +230,7 @@ private theorem exists_cubic_eq_zero {R : Type*} [CommRing R] [HenselianLocalRin
   set X₀ := -(γ * ↑he₁.unit⁻¹)
   have hX₀ : e₁ * X₀ = -γ := by
     rw [mul_neg, mul_left_comm, IsUnit.mul_val_inv, mul_one]
-  obtain ⟨X, hX, -⟩ := Polynomial.exists_isRoot_sub_mem (J := maximalIdeal R) p
+  obtain ⟨X, hX, -⟩ := HenselianRing.exists_isRoot (I := maximalIdeal R) (f := p)
     (a₀ := X₀) (by
       have hpX₀ : p.eval X₀ = ϖ * -X₀ ^ 3 + e₂ * X₀ ^ 2 := by
         simp only [hp, eval_sub, eval_add, eval_mul, eval_neg, eval_C, eval_pow, eval_X]

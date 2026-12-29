@@ -34,6 +34,11 @@ Smoothness of maps out of `M` is unchanged as well
 `Diffeomorph.contMDiffOn_chartedSpaceComp_left_iff`,
 `Diffeomorph.contMDiff_chartedSpaceComp_left_iff`). For instance, a model with corners described as
 a subset of `ℂ` can be compared with Mathlib's native half-spaces in this way.
+
+A diffeomorphism out of a product manifold `H × G` is also one out of the model `ModelProd H G`
+charted over itself, the chart structure of charts of manifolds modelled on `I.prod J`
+(`Diffeomorph.toModelProd`). The two charted spaces are equal (`chartedSpaceSelf_prod`) but not
+definitionally so.
 -/
 
 public section
@@ -303,3 +308,57 @@ theorem contMDiff_chartedSpaceComp_left_iff :
 end Left
 
 end Diffeomorph
+
+section ModelProd
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] {G : Type*} [TopologicalSpace G]
+  {J : ModelWithCorners 𝕜 F G} {X : Type*} [TopologicalSpace X] [ChartedSpace H' X] {r : ℕ∞ω}
+
+namespace Diffeomorph
+
+-- The body is exposed so that charted spaces built by `Homeomorph.chartedSpaceComp` along it unfold
+-- to it in other modules: diffeomorphisms out of such charted spaces (such as
+-- `TauCeti.prodHalfSpaceDiffeomorph`) are data and need this definitional unfolding.
+/-- A `C^n` diffeomorphism out of the product manifold `H × G`, read out of the model
+`ModelProd H G` charted over itself, the chart structure of charts of manifolds modelled on
+`I.prod J`, at any regularity `r ≤ n`. -/
+@[expose] def toModelProd (Φ : (H × G) ≃ₘ^n⟮I.prod J, I'⟯ X) (hr : r ≤ n) :
+    ModelProd H G ≃ₘ^r⟮I.prod J, I'⟯ X where
+  toEquiv := Φ.toEquiv
+  contMDiff_toFun := by
+    -- Generalize the map, whose type then no longer mentions the product charted space, so
+    -- that the charted space can be rewritten.
+    obtain ⟨f, hf⟩ : ∃ f, f = ⇑Φ := ⟨_, rfl⟩
+    have h := Φ.contMDiff.of_le hr
+    rw [← hf, chartedSpaceSelf_prod] at h
+    subst hf
+    exact h
+  contMDiff_invFun := by
+    -- As for the forward map: generalize so that the charted space can be rewritten.
+    obtain ⟨f, hf⟩ : ∃ f, f = ⇑Φ.symm := ⟨_, rfl⟩
+    have h := Φ.symm.contMDiff.of_le hr
+    rw [← hf, chartedSpaceSelf_prod] at h
+    subst hf
+    exact h
+
+/-- `Diffeomorph.toModelProd` has the same underlying map. -/
+@[simp]
+theorem coe_toModelProd (Φ : (H × G) ≃ₘ^n⟮I.prod J, I'⟯ X) (hr : r ≤ n) :
+    ⇑(Φ.toModelProd hr) = Φ :=
+  (rfl)
+
+/-- `Diffeomorph.toModelProd` has the same inverse. -/
+@[simp]
+theorem coe_toModelProd_symm (Φ : (H × G) ≃ₘ^n⟮I.prod J, I'⟯ X) (hr : r ≤ n) :
+    ⇑(Φ.toModelProd hr).symm = Φ.symm :=
+  (rfl)
+
+/-- `Diffeomorph.toModelProd` has the same underlying homeomorphism. -/
+@[simp]
+theorem toHomeomorph_toModelProd (Φ : (H × G) ≃ₘ^n⟮I.prod J, I'⟯ X) (hr : r ≤ n) :
+    (Φ.toModelProd hr).toHomeomorph = Φ.toHomeomorph :=
+  (rfl)
+
+end Diffeomorph
+
+end ModelProd

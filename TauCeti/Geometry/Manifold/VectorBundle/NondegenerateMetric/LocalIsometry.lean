@@ -37,11 +37,14 @@ Riemannian isometries `TauCeti.IsLocalRiemannianIsometry`.
 
 In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 
+* `injective_mfderiv_of_apply_mfderiv`: a differential that pulls some metric back to a
+  nondegenerate one is injective.
 * `IsLocalIsometry`: a smooth map with invertible differentials pulling one nondegenerate metric
   back to another.
 * `IsLocalIsometry.mfderiv_apply_mpullback`: the differential cancels the pullback of a vector
   field.
 * `IsLocalIsometry.id` and `IsLocalIsometry.comp`: the identity and composites.
+* `IsLocalIsometry.contMDiff_mpullback`: pullbacks of smooth vector fields are smooth.
 * `isLocalIsometry_ofRiemannianBundle_iff`: for Riemannian metrics, local isometries are the local
   Riemannian isometries.
 * `IsLocalIsometry.koszul_mpullback`: the Koszul expression is natural under local isometries.
@@ -79,6 +82,17 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'}
   {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J ∞ N]
+
+/-- If the differential of `f` at `x` pulls a nondegenerate metric on `N` back to a nondegenerate
+metric on `M`, then it is injective. The Riemannian case is
+`TauCeti.injective_mfderiv_of_inner_mfderiv`. -/
+theorem injective_mfderiv_of_apply_mfderiv {k l : ℕ∞ω}
+    {g : ContMDiffNondegenerateMetric (I := I) (M := M) k}
+    {g' : ContMDiffNondegenerateMetric (I := J) (M := N) l} {f : M → N} {x : M}
+    (h : ∀ v w : TangentSpace I x, g' (f x) (mfderiv I J f x v) (mfderiv I J f x w) = g x v w) :
+    Function.Injective (mfderiv I J f x) := by
+  refine (injective_iff_map_eq_zero _).mpr fun v hv ↦ (g.nondegenerate x).1 v fun w ↦ ?_
+  rw [ContinuousLinearMap.toBilinForm_apply, ← h, hv, map_zero, zero_apply]
 
 /-- A smooth map `f : M → N` is a *local isometry* from the nondegenerate metric `g` on `M` to the
 nondegenerate metric `g'` on `N` if its differential at every point is invertible and pulls `g'`
@@ -170,6 +184,11 @@ theorem mdifferentiableAt_mpullback [CompleteSpace E] (hf : g.IsLocalIsometry g'
     (hY : MDiffAt (T% Y) (f x)) :
     MDiffAt (T% (mpullback I J f Y)) x :=
   hY.mpullback_vectorField hf.contMDiff.contMDiffAt (hf.isInvertible_mfderiv x) (by simp)
+
+/-- Pulling back a smooth vector field along a local isometry gives a smooth vector field. -/
+theorem contMDiff_mpullback [CompleteSpace E] (hf : g.IsLocalIsometry g' f)
+    (hY : CMDiff ∞ (T% Y)) : CMDiff ∞ (T% (mpullback I J f Y)) :=
+  hY.mpullback_vectorField hf.contMDiff hf.isInvertible_mfderiv (by simp)
 
 /-- **Naturality of the Koszul expression.** The Koszul expression of `g` on the pullbacks of three
 vector fields along a local isometry `f` is the Koszul expression of `g'` on the fields themselves,

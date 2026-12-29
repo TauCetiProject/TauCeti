@@ -25,6 +25,8 @@ ring acting on both factors can give two different actions on the quotient.
 
 public section
 
+universe w
+
 namespace TauCeti.BalancedTensorProduct
 
 open MulOpposite
@@ -112,6 +114,28 @@ theorem congr_smul_left (f : M ≃ₗ[k] M') (g : N ≃ₗ[k] N')
     congr f g hf hg (s • z) = s • congr f g hf hg z := by
   rw [congr_apply, congr_apply]
   exact map_smul_left S f.toLinearMap g.toLinearMap hf hg hfs s z
+
+/-- Lifting the universes of the factors respects the outer left action. -/
+theorem ulift_smul_left (s : S) (z : BalancedTensorProduct k A (ULift.{w} M) (ULift.{w} N)) :
+    ulift (s • z) = s • ulift z := by
+  induction z using induction_on with
+  | ht m n => simp [ULift.ext_iff]
+  | ha x y hx hy => simp only [smul_add, map_add, hx, hy]
+
+variable (k M) [LinearMap.CompatibleSMul N N' k A]
+
+/-- Tensoring on the left preserves the outer action on the unchanged factor. -/
+def lTensorLeft (g : N →ₗ[A] N') :
+    BalancedTensorProduct k A M N →ₗ[S] BalancedTensorProduct k A M N' where
+  __ := (lTensor k M g).toAddHom
+  map_smul' s z := by
+    rw [lTensor_eq_map]
+    exact map_smul_left S LinearMap.id (g.restrictScalars k)
+      (fun _ _ ↦ rfl) g.map_smul (fun _ _ ↦ rfl) s z
+
+@[simp]
+theorem lTensorLeft_apply (g : N →ₗ[A] N') (z : BalancedTensorProduct k A M N) :
+    lTensorLeft k M S g z = lTensor k M g z := (rfl)
 
 end Map
 
@@ -211,6 +235,30 @@ theorem congr_smul_right (f : M ≃ₗ[k] M') (g : N ≃ₗ[k] N')
     congr f g hf hg (t • z) = t • congr f g hf hg z := by
   rw [congr_apply, congr_apply]
   exact map_smul_right T f.toLinearMap g.toLinearMap hf hg hgt t z
+
+/-- Lifting the universes of the factors respects the outer right action. -/
+theorem ulift_smul_right (t : T) (z : BalancedTensorProduct k A (ULift.{w} M) (ULift.{w} N)) :
+    ulift (t • z) = t • ulift z := by
+  induction z using induction_on with
+  | ht m n => simp [ULift.ext_iff]
+  | ha x y hx hy => simp only [smul_add, map_add, hx, hy]
+
+variable (k N) [LinearMap.CompatibleSMul M M' k Aᵐᵒᵖ]
+
+/-- The `T`-linear map `M ⊗_A N → M' ⊗_A N` sending `m ⊗ n` to `f m ⊗ n` for a right
+`A`-linear map `f`, with `T` acting on `N`. -/
+def rTensorRight (f : M →ₗ[Aᵐᵒᵖ] M') :
+    BalancedTensorProduct k A M N →ₗ[T] BalancedTensorProduct k A M' N where
+  __ := (rTensor k N f).toAddHom
+  map_smul' t z := by
+    rw [rTensor_eq_map]
+    exact map_smul_right T (f.restrictScalars k) LinearMap.id
+      (fun a m ↦ f.map_smul (op a) m) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) t z
+
+/-- The `T`-linear map `rTensorRight` has the same values as the `k`-linear map `rTensor`. -/
+@[simp]
+theorem rTensorRight_apply (f : M →ₗ[Aᵐᵒᵖ] M') (z : BalancedTensorProduct k A M N) :
+    rTensorRight k N T f z = rTensor k N f z := (rfl)
 
 end Map
 

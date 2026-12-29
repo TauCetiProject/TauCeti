@@ -121,11 +121,10 @@ theorem exists_isogeny_gammaOneThreeForm_one_three_degree_eq_three_ker_eq_zmulti
     nonsingular_gammaOneThreeForm_zero (1 : ℚ) three_ne_zero
   have hP : addOrderOf (Affine.Point.some 0 0 h) = 3 :=
     addOrderOf_gammaOneThreeForm_zero (1 : ℚ) three_ne_zero
-  have : Finite (AddSubgroup.zmultiples (Affine.Point.some 0 0 h)) :=
-    (addOrderOf_pos_iff.mp (by omega)).finite_zmultiples
-  refine ⟨_, Affine.veluIsogeny _ (AddSubgroup.zmultiples (.some 0 0 h)), h, ?_,
-    Affine.ker_veluIsogeny ..⟩
-  rw [Affine.degree_veluIsogeny, Nat.card_zmultiples, hP]
+  obtain ⟨W', ι, hdegree, hker⟩ :=
+    Affine.exists_isogeny_degree_eq_addOrderOf_ker_eq_zmultiples _ (.some 0 0 h)
+      (by omega)
+  exact ⟨W', ι, h, hdegree.trans hP, hker⟩
 
 /-- `357911 / 2160` is not a `3`-adic integer: `357911 = 71³` is prime to `3` while `3³` divides
 `2160`, so it has `3`-adic valuation `-3`. -/

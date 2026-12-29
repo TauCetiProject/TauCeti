@@ -5,9 +5,9 @@ Authors: Claude
 -/
 module
 
-public import TauCeti.Combinatorics.DenseGraphLimits.Sampling.Summability
 public import TauCeti.Combinatorics.DenseGraphLimits.Sampling.Infinite
 public import TauCeti.Combinatorics.DenseGraphLimits.StepGraphon.FiniteGraph.Basic
+import TauCeti.Combinatorics.DenseGraphLimits.Sampling.AlmostSure.Marginals
 
 /-!
 # Almost-sure convergence of sampled homomorphism densities
@@ -62,24 +62,10 @@ the graphon density:
 theorem tendsto_homDensityFin_infiniteSampleLaw_ae (W : Graphon Ω μ) {V : Type*} [Fintype V]
     (F : SimpleGraph V) [DecidableRel F.Adj] :
     ∀ᵐ G ∂infiniteSampleLaw W,
-      Tendsto (fun n => homDensityFin F (G.restrictFin n)) atTop (𝓝 (homDensity F W)) := by
-  -- Borel--Cantelli at each tolerance `1 / (m + 1)`, through the finite marginals.
-  have htol (m : ℕ) : ∀ᵐ G ∂infiniteSampleLaw W, ∀ᶠ n in atTop,
-      |homDensityFin F (G.restrictFin (n + 1)) - homDensity F W| < 1 / ((m : ℝ) + 1) := by
-    have hsum := SimpleGraph.tsum_sampleGraph_homDensityFin_tail_ne_top F W
-      (Nat.one_div_pos_of_nat (n := m))
-    simp_rw [← infiniteSampleLaw_map_restrictFin W,
-      Measure.map_apply (SimpleGraph.measurable_restrictFin _) MeasurableSet.of_discrete] at hsum
-    filter_upwards [ae_eventually_notMem hsum] with G hG
-    filter_upwards [hG] with n hn
-    simpa using hn
-  filter_upwards [ae_all_iff.2 htol] with G hG
-  rw [← tendsto_add_atTop_iff_nat 1, Metric.tendsto_nhds]
-  intro ε hε
-  obtain ⟨m, hm⟩ := exists_nat_one_div_lt hε
-  filter_upwards [hG m] with n hn
-  rw [Real.dist_eq]
-  exact hn.trans hm
+      Tendsto (fun n => homDensityFin F (G.restrictFin n)) atTop (𝓝 (homDensity F W)) :=
+  -- Each window has the law `G(n, W)`, so the coupling theorem applies to the windows.
+  SimpleGraph.ae_tendsto_homDensityFin_of_hasLaw_sampleGraph F W fun n ↦
+    ⟨(SimpleGraph.measurable_restrictFin n).aemeasurable, infiniteSampleLaw_map_restrictFin W n⟩
 
 /-- **Almost-sure convergence of all sampled homomorphism densities.** Almost every infinite
 `W`-random graph `G` has windows whose homomorphism densities converge to those of `W`, for every

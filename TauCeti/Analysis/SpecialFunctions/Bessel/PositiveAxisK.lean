@@ -69,6 +69,7 @@ axis it agrees with Macdonald's function `K_ν(z)`, which is holomorphic on the 
   `Complex.positiveAxisBesselK_eq_integral_cosh`: the Mellin form, the full-line form
   `½ ∫_ℝ e^{ν t} e^{−c cosh t} dt` and the cosh form (DLMF 10.32.9).
 * `Complex.positiveAxisBesselK_neg`: `K_{−ν}(c) = K_ν(c)` (DLMF 10.27.3).
+* `Complex.positiveAxisBesselK_eq_of_sq_eq`: `K_μ(c) = K_ν(c)` whenever `μ² = ν²`.
 * `Complex.positiveAxisBesselK_ofReal_eq_integral`, `Complex.im_positiveAxisBesselK_ofReal`,
   `Complex.re_positiveAxisBesselK_ofReal_pos`: `K_σ(c)` is real for real `σ`, and positive for
   `c > 0`.
@@ -88,6 +89,10 @@ axis it agrees with Macdonald's function `K_ν(z)`, which is holomorphic on the 
   derivative is `½ ∫₀^∞ (log u)^j exp(−c (u + u⁻¹) / 2) exp(ν log u) du / u`.
 * `Complex.hasDerivAt_positiveAxisBesselK_arg`: `c ↦ K_ν(c)` has derivative
   `−(K_{ν+1}(c) + K_{ν−1}(c))/2` for `c ≠ 0` (DLMF 10.29.2).
+* `Complex.hasDerivAt_deriv_positiveAxisBesselK`: `K_ν′` has derivative
+  `−(K_{ν+1}′(c) + K_{ν−1}′(c))/2` at `c ≠ 0`.
+* `Complex.exists_norm_positiveAxisBesselK_and_norm_deriv_le_exp`: `|K_ν(x)|` and `|K_ν′(x)|` are
+  at most `C e^{−x}` for `x ≥ 1`.
 * `Complex.positiveAxisBesselK_add_one_sub_sub_one`:
   `c (K_{ν+1}(c) − K_{ν−1}(c)) = 2νK_ν(c)` (DLMF 10.29.1).
 * `Complex.re_positiveAxisBesselK_add_one_sub_sub_one`: the real part of this recurrence
@@ -185,6 +190,14 @@ theorem positiveAxisBesselK_neg (ν : ℂ) (c : ℝ) :
     positiveAxisBesselK (-ν) c = positiveAxisBesselK ν c := by
   rw [positiveAxisBesselK_eq_mellin, positiveAxisBesselK_eq_mellin, ← mellin_comp_inv]
   simp only [inv_inv, add_comm]
+
+/-- Orders with equal squares give the same kernel: `K_μ(c) = K_ν(c)` whenever `μ² = ν²`, since
+then `μ = ±ν` and `K` is even in the order. -/
+theorem positiveAxisBesselK_eq_of_sq_eq {μ ν : ℂ} (h : μ ^ 2 = ν ^ 2) (c : ℝ) :
+    positiveAxisBesselK μ c = positiveAxisBesselK ν c := by
+  obtain rfl | rfl := sq_eq_sq_iff_eq_or_eq_neg.1 h
+  · rfl
+  · exact positiveAxisBesselK_neg ν c
 
 /-! ### The kernels `(log u)^j e^{−(c / 2)(u + u⁻¹)}` -/
 
@@ -597,6 +610,43 @@ theorem hasDerivAt_positiveAxisBesselK_arg (ν : ℂ) {c : ℝ} (hc : c ≠ 0) :
       add_mul, sub_mul, one_mul, exp_add, exp_sub, exp_neg]
     ring
 
+/-- The derivative `K_ν′` of `positiveAxisBesselK ν` in the real argument has derivative
+`−(K_{ν+1}′(c) + K_{ν−1}′(c))/2` at every `c ≠ 0` (differentiating DLMF 10.29.2). -/
+theorem hasDerivAt_deriv_positiveAxisBesselK (ν : ℂ) {c : ℝ} (hc : c ≠ 0) :
+    HasDerivAt (deriv (positiveAxisBesselK ν))
+      (-(deriv (positiveAxisBesselK (ν + 1)) c + deriv (positiveAxisBesselK (ν - 1)) c) / 2) c := by
+  have he : deriv (positiveAxisBesselK ν) =ᶠ[𝓝 c] fun x ↦
+      -(positiveAxisBesselK (ν + 1) x + positiveAxisBesselK (ν - 1) x) / 2 := by
+    filter_upwards [isOpen_compl_singleton.mem_nhds (mem_compl_singleton_iff.mpr hc)] with x hx
+    exact (hasDerivAt_positiveAxisBesselK_arg ν (mem_compl_singleton_iff.mp hx)).deriv
+  rw [(hasDerivAt_positiveAxisBesselK_arg (ν + 1) hc).deriv,
+    (hasDerivAt_positiveAxisBesselK_arg (ν - 1) hc).deriv]
+  exact (((hasDerivAt_positiveAxisBesselK_arg (ν + 1) hc).add
+    (hasDerivAt_positiveAxisBesselK_arg (ν - 1) hc)).neg.div_const 2).congr_of_eventuallyEq he
+
+/-- **Exponential decay of the kernel and its derivative.** There is `C ≥ 0` with
+`|K_ν(x)| ≤ C e^{−x}` and `|K_ν′(x)| ≤ C e^{−x}` for all `x ≥ 1`. -/
+theorem exists_norm_positiveAxisBesselK_and_norm_deriv_le_exp (ν : ℂ) :
+    ∃ C, 0 ≤ C ∧ ∀ x : ℝ, 1 ≤ x → ‖positiveAxisBesselK ν x‖ ≤ C * Real.exp (-x) ∧
+      ‖deriv (positiveAxisBesselK ν) x‖ ≤ C * Real.exp (-x) := by
+  have hs : Bornology.IsBounded (re '' {ν - 1, ν, ν + 1}) :=
+    ((toFinite _).image _).isBounded
+  obtain ⟨C, hC⟩ := exists_norm_positiveAxisBesselK_le hs
+  have hb (μ : ℂ) (hμ : μ ∈ ({ν - 1, ν, ν + 1} : Set ℂ)) (x : ℝ) (hx : 1 ≤ x) :
+      ‖positiveAxisBesselK μ x‖ ≤ max C 0 * Real.exp (-x) := by
+    refine (hC μ hμ x hx).trans ?_
+    have hr : x ^ (-(1 / 2) : ℝ) ≤ 1 := Real.rpow_le_one_of_one_le_of_nonpos hx (by norm_num)
+    calc C * x ^ (-(1 / 2) : ℝ) * Real.exp (-x)
+        ≤ max C 0 * x ^ (-(1 / 2) : ℝ) * Real.exp (-x) := by gcongr; exact le_max_left _ _
+      _ ≤ max C 0 * 1 * Real.exp (-x) := by gcongr
+      _ = max C 0 * Real.exp (-x) := by rw [mul_one]
+  refine ⟨max C 0, le_max_right _ _, fun x hx ↦ ⟨hb ν (by simp) x hx, ?_⟩⟩
+  rw [(hasDerivAt_positiveAxisBesselK_arg ν (by linarith : x ≠ 0)).deriv, norm_div, norm_neg,
+    RCLike.norm_ofNat]
+  have h₁ := hb (ν + 1) (by simp) x hx
+  have h₂ := hb (ν - 1) (by simp) x hx
+  linarith [norm_add_le (positiveAxisBesselK (ν + 1) x) (positiveAxisBesselK (ν - 1) x)]
+
 /-- The adjacent-order difference for `positiveAxisBesselK` (DLMF 10.29.1), with the
 denominator cleared. For `c ≤ 0`, all three terms vanish. -/
 theorem positiveAxisBesselK_add_one_sub_sub_one (ν : ℂ) (c : ℝ) :
@@ -660,15 +710,10 @@ theorem positiveAxisBesselK_ode (ν : ℂ) (c : ℝ) :
   by_cases hc : c = 0
   · subst c
     simp [positiveAxisBesselK_of_nonpos ν le_rfl]
-  have he : deriv (positiveAxisBesselK ν) =ᶠ[𝓝 c] fun x ↦
-      -(positiveAxisBesselK (ν + 1) x + positiveAxisBesselK (ν - 1) x) / 2 := by
-    have hn : ({0}ᶜ : Set ℝ) ∈ 𝓝 c :=
-      isOpen_compl_singleton.mem_nhds (mem_compl_singleton_iff.mpr hc)
-    filter_upwards [hn] with x hx
-    exact (hasDerivAt_positiveAxisBesselK_arg ν (mem_compl_singleton_iff.mp hx)).deriv
-  have hd := (((hasDerivAt_positiveAxisBesselK_arg (ν + 1) hc).add
-    (hasDerivAt_positiveAxisBesselK_arg (ν - 1) hc)).neg.div_const 2).congr_of_eventuallyEq he
-  rw [Function.iterate_succ_apply', Function.iterate_one, hd.deriv,
+  rw [Function.iterate_succ_apply', Function.iterate_one,
+    (hasDerivAt_deriv_positiveAxisBesselK ν hc).deriv,
+    (hasDerivAt_positiveAxisBesselK_arg (ν + 1) hc).deriv,
+    (hasDerivAt_positiveAxisBesselK_arg (ν - 1) hc).deriv,
     (hasDerivAt_positiveAxisBesselK_arg ν hc).deriv]
   rw [add_sub_cancel_right, sub_add_cancel]
   have h₁ := positiveAxisBesselK_add_one_sub_sub_one (ν + 1) c
@@ -686,6 +731,18 @@ theorem positiveAxisBesselK_eq_cpow_mul_integral (ν : ℂ) {c : ℝ} (hc : 0 < 
     positiveAxisBesselK ν c = (c / 2 : ℂ) ^ (-ν) / 2 *
       ∫ s in Ioi (0 : ℝ), (s : ℂ) ^ (ν - 1) * Real.exp (-(s + c ^ 2 / 4 / s)) := by
   rw [positiveAxisBesselK_eq_integral_cosh ν hc, integral_exp_neg_mul_cosh_mul_cosh_Ioi hc]
+
+/-- The Macdonald integral (DLMF 10.32.10) for the real part of `K_σ(c)` at real order. -/
+theorem re_positiveAxisBesselK_ofReal_eq_integral (σ : ℝ) {c : ℝ} (hc : 0 < c) :
+    (positiveAxisBesselK σ c).re = (c / 2) ^ (-σ) / 2 *
+      ∫ s in Ioi (0 : ℝ), s ^ (σ - 1) * Real.exp (-(s + c ^ 2 / 4 / s)) := by
+  rw [positiveAxisBesselK_eq_cpow_mul_integral _ hc, ← ofReal_re (_ * _ : ℝ)]
+  apply congrArg Complex.re
+  simp only [ofReal_mul, ofReal_div, ofReal_cpow (show 0 ≤ c / 2 by positivity),
+    ofReal_neg, ofReal_ofNat, ← integral_complex_ofReal]
+  congr 1
+  refine setIntegral_congr_fun measurableSet_Ioi fun s hs ↦ ?_
+  simp only [ofReal_cpow (mem_Ioi.1 hs).le, ofReal_sub, ofReal_one]
 
 /-- **The behaviour at `0`** (DLMF 10.30.2): for `Re ν > 0`, `K_ν(c) ~ ½ Γ(ν) (c / 2)^{−ν}` as
 `c → 0⁺`, in the form `(c / 2)^ν K_ν(c) → Γ(ν) / 2`. -/

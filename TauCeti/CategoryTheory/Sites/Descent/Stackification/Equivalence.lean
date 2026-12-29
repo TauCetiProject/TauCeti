@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Sites.Descent.RelativeGerbe
 public import TauCeti.CategoryTheory.Sites.Descent.Stackification.IsStack
-public import TauCeti.CategoryTheory.Sites.Descent.Stackification.Map
+public import TauCeti.CategoryTheory.Sites.Descent.Stackification.Universal
 
 /-!
 # Equivalences between stackifications
@@ -23,10 +23,17 @@ equivalent along `φ` have equivalent stackifications. This is how a local isomo
 of groupoids, such as a quasi-isomorphism of complexes of sheaves in Deligne's `h¹/h⁰`
 construction, gives an equivalence of the associated stacks.
 
+If `G` is a stack and the stackification of `F` along `w`-small covering families is a stack, then
+such a `φ` exhibits `G` as the stackification of `F`: the extension
+`TauCeti.Stack.stackificationLift J φ` of `φ` to the stackification is an equivalence on every fibre
+(`TauCeti.Stack.isEquivalence_stackificationLift_app`).
+
 * If the components of `φ` are fully faithful, so are those of `stackificationMap J φ`
   (`TauCeti.Stack.Stackification.Obj.fullyFaithfulMapFunctor`): a morphism between descent data is
   a compatible family of local morphisms of `F`, and these lift uniquely along `φ`
   (`Pseudofunctor.StrongTrans.mapPullHomEquiv`).
+  So the components of the extension of `φ` to the stackification are fully faithful if `G` is a
+  stack (`TauCeti.Stack.fullyFaithfulStackificationLiftApp`).
 * If `φ` is locally essentially surjective, so is `stackificationMap J φ`
   (`TauCeti.Stack.isLocallyEssSurj_stackificationMap`): every descent datum for `G` is locally the
   descent datum given by an object of `G` (`TauCeti.Stack.stackification_locally_essSurj`), which
@@ -34,6 +41,8 @@ construction, gives an equivalence of the associated stacks.
 * A strong transformation from a stack to a prestack with fully faithful components which is
   locally essentially surjective has components that are equivalences
   (`Pseudofunctor.StrongTrans.isEquivalence_of_isLocallyEssSurj`).
+* The unit `TauCeti.Stack.toStackification J F` is a relative gerbe
+  (`TauCeti.Stack.isRelativeGerbe_toStackification`).
 
 ## References
 
@@ -102,6 +111,13 @@ instance isLocallyEssSurj_stackificationMap (φ : F ⟶ G) [φ.IsLocallyEssSurj 
       (toObjFunctor.{w} J G W).mapIso a ≪≫ (toStackificationNatIso.{w} J G h).app (M hg) ≪≫
         (pullFunctor J G h).mapIso b.symm ≪≫ ((pullFunctorComp J G g h (h ≫ g) rfl).app A).symm⟩⟩
 
+/-- The canonical strong transformation from a prestack to its stackification is a relative gerbe:
+it is locally essentially surjective and its components are fully faithful. -/
+instance isRelativeGerbe_toStackification
+    (F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{max w v', max (w + 1) u v v' u'}) [F.IsPrestack J] :
+    (toStackification.{w, v', u'} J F).IsRelativeGerbe J :=
+  isRelativeGerbe_of_fullyFaithful _ fun U ↦ fullyFaithfulToObjFunctor.{w} J F U
+
 /-- **Locally equivalent prestacks have equivalent stackifications.** If the components of a
 strong transformation `φ : F ⟶ G` of prestacks are fully faithful and `φ` is locally essentially
 surjective, then the components of the induced strong transformation between the stackifications
@@ -110,5 +126,34 @@ theorem isEquivalence_stackificationMap_app [(stackification.{w} J F).IsStack J]
     (hφ : ∀ U : C, (φ.app (.mk (op U))).toFunctor.FullyFaithful) [φ.IsLocallyEssSurj J]
     (U : C) : ((stackificationMap.{w} J φ).app (.mk (op U))).toFunctor.IsEquivalence :=
   isEquivalence_of_isLocallyEssSurj (J := J) _ (fullyFaithfulMapFunctor.{w} J φ hφ) U
+
+/-- **A stack with a fully faithful, locally essentially surjective transformation from a prestack
+is its stackification.** If the components of a strong transformation `ψ : F ⟶ G` from a prestack
+to a stack are fully faithful and `ψ` is locally essentially surjective, then the components of
+its extension `stackificationLift ψ` to the stackification are equivalences of categories, provided
+the stackification of `F` along `w`-small covering families is itself a stack. -/
+theorem isEquivalence_stackificationLift_app
+    {F G : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{max w v', max (w + 1) u v v' u'}} [F.IsPrestack J]
+    [G.IsStack J] [(stackification.{w} J F).IsStack J] (ψ : F ⟶ G)
+    (hψ : ∀ U : C, (ψ.app (.mk (op U))).toFunctor.FullyFaithful) [ψ.IsLocallyEssSurj J]
+    (U : C) : ((stackificationLift.{w, v', u'} J ψ).app (.mk (op U))).toFunctor.IsEquivalence := by
+  have := isEquivalence_stackificationMap_app.{w} J ψ hψ U
+  have := Bicategory.Equivalence.isEquivalence_inv_app
+    (stackificationOfIsStack.{w, v', u'} J G) (.mk (op U))
+  exact Functor.isEquivalence_trans ((stackificationMap.{w} J ψ).app (.mk (op U))).toFunctor
+    ((stackificationOfIsStack.{w, v', u'} J G).inv.app (.mk (op U))).toFunctor
+
+/-- If the components of a strong transformation `ψ : F ⟶ G` from a prestack to a stack are fully
+faithful, then so are the components of its extension `stackificationLift ψ` to the
+stackification. -/
+def fullyFaithfulStackificationLiftApp
+    {F G : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{max w v', max (w + 1) u v v' u'}} [F.IsPrestack J]
+    [G.IsStack J] (ψ : F ⟶ G)
+    (hψ : ∀ U : C, (ψ.app (.mk (op U))).toFunctor.FullyFaithful) (U : C) :
+    ((stackificationLift.{w, v', u'} J ψ).app (.mk (op U))).toFunctor.FullyFaithful :=
+  have := Bicategory.Equivalence.isEquivalence_inv_app
+    (stackificationOfIsStack.{w, v', u'} J G) (.mk (op U))
+  (fullyFaithfulMapFunctor.{w} J ψ hψ U).comp
+    (.ofFullyFaithful ((stackificationOfIsStack.{w, v', u'} J G).inv.app (.mk (op U))).toFunctor)
 
 end TauCeti.Stack

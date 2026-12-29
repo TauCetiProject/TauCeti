@@ -19,6 +19,7 @@ import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfectoid.Away
 import TauCeti.RingTheory.Perfectoid.Integral.Map
 import TauCeti.RingTheory.Perfectoid.Integral.Untilt
+import TauCeti.RingTheory.WittVector.Quotient
 import TauCeti.RingTheory.WittVector.Units
 
 /-!
@@ -46,7 +47,7 @@ For the Huber pair structure `(A, A⁺)`, the identification of `A♭⁺` and `P
 and Fontaine's `ker θ = (ξ)`, see `TauCeti.RingTheory.Perfectoid.PrimitiveUntilt.Pair`; for the
 almost vanishing of `A° ⧸ A⁺`, apply
 `TauCeti.Perfectoid.almostSetupPlus_isAlmostZero_powerBounded_quotient` in
-`TauCeti.RingTheory.Perfectoid.AlmostSetup` to the ring of integral elements supplied by
+`TauCeti.RingTheory.Perfectoid.Almost.Setup` to the ring of integral elements supplied by
 `TauCeti.RingTheory.Perfectoid.PrimitiveUntilt.Pair`.
 
 ## Main definitions
@@ -427,8 +428,8 @@ private theorem toTiltHom_surjective [hξ : Fact ξ.IsPrimitive] :
   have : IsAdicComplete (span {(p : A₀)}) A₀ := isAdicComplete_quotient_natCast hξ.out
   have := IsUniform.of_perfectRing (R := R) p
   have : IsAdicComplete (J.map constantCoeff) P.plus := by
-    simpa only [J, Ideal.map_span, Set.image_singleton, constantCoeff_apply] using
-      isAdicComplete_coeff_zero hξ.out
+    rw [WittVector.map_constantCoeff_span_singleton]
+    exact isAdicComplete_coeff_zero hξ.out
   have : Nontrivial A₀ := (algebraMap A₀ A).domain_nontrivial
   have : Fact ¬IsUnit (p : A₀) := ⟨by
     simpa only [map_natCast] using

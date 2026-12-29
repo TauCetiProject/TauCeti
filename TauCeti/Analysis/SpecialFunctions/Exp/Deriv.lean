@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.ContDiff.RestrictScalars
 import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
+import TauCeti.Analysis.Calculus.Gradient.Exp
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
@@ -24,16 +25,21 @@ every real iterated derivative of `Complex.exp` at `z` has norm `‖exp z‖`. T
 Faà di Bruno bound needs for compositions `Complex.exp ∘ f` with a real-differentiable `f`.
 
 For a function `f` on `ℝ`, `f ∘ exp` is differentiable at `y` exactly when `f` is differentiable
-at `exp y`, so the chain rule `(f ∘ exp)'(y) = e^y f'(e^y)` holds with no hypothesis on `f`.
+at `exp y`, so the chain rule `(f ∘ exp)'(y) = e^y f'(e^y)` holds with no hypothesis on `f`. The
+same is true of `(exp ∘ f)'(y) = e^{f(y)} f'(y)`, since `f = log ∘ exp ∘ f`.
 
 ## Main results
 
+* `Real.hasDerivAt_exp_neg_div`: the derivative of `y ↦ exp (-y / b)`.
+* `HasDerivAt.cexp_neg_mul_comp_const_mul`: the derivative of `x ↦ exp (-c * x) * g (a * x)`.
 * `TauCeti.hasDerivAt_mul_exp_neg_mul`: `t ↦ c exp (-k t)` has derivative `-k c exp (-k t)`, so
   it solves `x' = -k x`.
 * `TauCeti.deriv_mul_exp_comp_sq`: for `b(r) = r e^{φ(r²)}`, `b′(r) = e^{φ(r²)} (1 + 2r² φ′(r²))`.
 * `TauCeti.differentiableAt_comp_exp_iff`: `f ∘ exp` is differentiable at `y` exactly when `f` is
   differentiable at `exp y`.
 * `TauCeti.deriv_comp_exp`: `(f ∘ exp)'(y) = e^y • f'(e^y)`, unconditionally.
+* `TauCeti.deriv_exp_comp`: `(exp ∘ f)'(y) = e^{f(y)} f'(y)`, unconditionally, and
+  `TauCeti.deriv_deriv_exp_comp`: `(exp ∘ f)''(y) = e^{f(y)} (f''(y) + f'(y)²)`.
 * `TauCeti.norm_fderiv_exp_two_mul_mul_sq_norm_le`: for a real function `v` and a function `g`
   into a real inner product space, the derivative of `exp (2 v) |g|²` is at most
   `2 exp v |g| (exp v |Dg| + exp v |g| |Dv|)`.
@@ -73,6 +79,11 @@ theorem hasDerivAt_exp_mul (a x : ℝ) :
     deriv (fun y : ℝ => exp (a * y)) x = a * exp (a * x) :=
   (hasDerivAt_exp_mul a x).deriv
 
+/-- The derivative of the decaying exponential `y ↦ exp (-y / b)`. -/
+theorem hasDerivAt_exp_neg_div (b x : ℝ) :
+    HasDerivAt (fun y : ℝ => exp (-y / b)) (-(exp (-x / b) / b)) x :=
+  ((hasDerivAt_neg x).div_const b).exp.congr_deriv (by ring)
+
 /-- The norm of the Fréchet derivative of an exponential with linear exponent. -/
 @[simp] theorem norm_fderiv_exp_mul (a x : ℝ) :
     ‖fderiv ℝ (fun y : ℝ => exp (a * y)) x‖ = |a| * exp (a * x) := by
@@ -80,6 +91,14 @@ theorem hasDerivAt_exp_mul (a x : ℝ) :
     abs_of_pos (exp_pos _)]
 
 end Real
+
+/-- Differentiate `x ↦ exp (-c * x) * g (a * x)` using the derivative of `g` at `a * x`. -/
+theorem HasDerivAt.cexp_neg_mul_comp_const_mul {g : ℂ → ℂ} {g' a c x : ℂ}
+    (hg : HasDerivAt g g' (a * x)) :
+    HasDerivAt (fun y => Complex.exp (-c * y) * g (a * y))
+      (Complex.exp (-c * x) * (a * g' - c * g (a * x))) x := by
+  exact ((hasDerivAt_const_mul (-c)).cexp.mul (hg.comp x (hasDerivAt_const_mul a))).congr_deriv
+    (by simp only [Function.comp_apply]; ring)
 
 namespace TauCeti
 
@@ -159,6 +178,22 @@ theorem deriv_comp_exp : deriv (fun y ↦ f (exp y)) y = exp y • deriv f (exp 
   · exact (hf.hasDerivAt.scomp y (hasDerivAt_exp y)).deriv
   · rw [deriv_zero_of_not_differentiableAt hf, smul_zero,
       deriv_zero_of_not_differentiableAt (mt differentiableAt_comp_exp_iff.1 hf)]
+
+/-- The chain rule for `exp ∘ f`, with no differentiability hypothesis: where `f` is not
+differentiable, neither is `exp ∘ f`, and both sides are `0`. For differentiable `f` this is
+Mathlib's `deriv_exp`; `TauCeti.gradient_exp` is the case of several variables. -/
+@[simp]
+theorem deriv_exp_comp (f : ℝ → ℝ) (y : ℝ) :
+    deriv (fun y ↦ exp (f y)) y = exp (f y) * deriv f y := by
+  simpa only [gradient_eq_deriv', smul_eq_mul] using gradient_exp f y
+
+/-- The second derivative of `exp ∘ f` is `exp f · (f'' + f'²)`, where `f` is twice
+differentiable. -/
+theorem deriv_deriv_exp_comp {f : ℝ → ℝ} (hf : DifferentiableAt ℝ f y)
+    (hf' : DifferentiableAt ℝ (deriv f) y) :
+    deriv (deriv fun y ↦ exp (f y)) y = exp (f y) * (deriv (deriv f) y + deriv f y ^ 2) := by
+  rw [funext (deriv_exp_comp f), deriv_fun_mul hf.exp hf', deriv_exp_comp]
+  ring
 
 end ExpComp
 

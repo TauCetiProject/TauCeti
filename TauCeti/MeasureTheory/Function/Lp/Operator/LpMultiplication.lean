@@ -49,12 +49,15 @@ Multiplication by the indicator of a measurable set `s` is the operator
 by zero (`TauCeti.extendByZeroRestrict_LpToLpRestrictCLM`), is the identity for `univ`,
 zero for `∅` and composes by intersection (`indicatorMultiplication_comp_indicatorMultiplication`),
 cut-offs to a set and its complement add up to the identity (`indicatorMultiplication_add_compl`),
-so their norms bound the norm (`norm_le_norm_indicatorMultiplication_add_compl`),
+as do those to the members of a finite partition (`sum_indicatorMultiplication_eq`),
+so the norms of the former bound the norm (`norm_le_norm_indicatorMultiplication_add_compl`),
 it splits as `1_{s ∪ t} f = 1_s f + 1_{t \ s} f`
 (`indicatorMultiplication_add_indicatorMultiplication_diff`), it restricts constant indicator
 classes (`indicatorMultiplication_indicatorConstLp`), it is a contraction
 (`norm_indicatorMultiplication_le`), so restricting an operator to a smaller set does not increase
-its norm (`norm_comp_indicatorMultiplication_mono_ae`), the `Lʳ` seminorm of `1_s f` is that
+its norm (`norm_comp_indicatorMultiplication_mono_ae`), two distinct such operators are at
+operator-norm distance exactly `1` (`TauCeti.norm_indicatorMultiplication_sub_eq_one`), the `Lʳ`
+seminorm of `1_s f` is that
 of `f` on `s` (`eLpNorm_indicatorMultiplication`), the `p`-th powers of the `Lᵖ` norms add over
 almost disjoint sets for `p < ∞` (`norm_indicatorMultiplication_add_rpow_of_aedisjoint`), cutoffs
 along shrinking sets with empty intersection tend to zero (`tendsto_norm_indicatorMultiplication`)
@@ -64,7 +67,8 @@ converge strongly to the identity (`tendsto_indicatorMultiplication_spanningSets
 almost-everywhere equal sets induce equal operators (`indicatorMultiplication_congr`) and
 conversely on finite-measure sets (`ae_eq_of_indicatorMultiplication_eq`,
 `indicatorMultiplication_inj`), and it is self-adjoint on `L²`
-(`inner_indicatorMultiplication_left`, `adjoint_indicatorMultiplication`).
+(`inner_indicatorMultiplication_left`, `adjoint_indicatorMultiplication`), where its quadratic form
+at `f` is the integral of `‖f‖²` over `s` (`inner_indicatorMultiplication_self`).
 
 Compare `MeasureTheory.Lp.multiplicationOperator` and `BoundedContinuousFunction.mulLp`.
 -/
@@ -405,6 +409,21 @@ theorem indicatorMultiplication_add_compl (hs : MeasurableSet s) (f : Lp E p μ)
   simpa [Set.compl_eq_univ_sdiff] using
     indicatorMultiplication_add_indicatorMultiplication_diff (𝕜 := 𝕜) hs .univ f
 
+/-- The cut-offs of an `Lᵖ` class to finitely many measurable sets which partition almost all of the
+space add up to the class. -/
+theorem sum_indicatorMultiplication_eq {ι : Type*} [Fintype ι] {A : ι → Set α}
+    (hAm : ∀ i, MeasurableSet (A i)) (hA : ∀ᵐ x ∂μ, ∃! i, x ∈ A i) (f : Lp E p μ) :
+    ∑ i, indicatorMultiplication 𝕜 p (hAm i) f = f := by
+  refine Lp.ext ?_
+  filter_upwards [hA, Lp.coeFn_fun_finsetSum Finset.univ fun i ↦
+    indicatorMultiplication 𝕜 p (hAm i) f,
+    ae_all_iff.2 fun i ↦ indicatorMultiplication_ae (𝕜 := 𝕜) (hAm i) f] with x hx h₁ h₂
+  obtain ⟨i, hi, huniq⟩ := hx
+  rw [h₁, Finset.sum_eq_single i, h₂ i, Set.indicator_of_mem hi]
+  · intro j _ hj
+    rw [h₂ j, Set.indicator_of_notMem fun hxj ↦ hj (huniq j hxj)]
+  · simp
+
 /-- The `Lᵖ` norm of a class is at most the sum of the norms of its cut-offs to a measurable set
 and to its complement. -/
 theorem norm_le_norm_indicatorMultiplication_add_compl (hs : MeasurableSet s) (f : Lp E p μ) :
@@ -423,6 +442,36 @@ theorem norm_indicatorMultiplication_le (hs : MeasurableSet s) :
     ‖(indicatorMultiplication 𝕜 p hs : Lp E p μ →L[𝕜] Lp E p μ)‖ ≤ 1 :=
   opNorm_le_bound _ zero_le_one fun f ↦ by
     simpa only [one_mul] using norm_indicatorMultiplication_apply_le hs f
+
+/-- Two distinct indicator multiplication operators are at operator-norm distance exactly `1`.
+Their difference multiplies by `1_s - 1_t`, which takes values in `{-1, 0, 1}`. -/
+theorem _root_.TauCeti.norm_indicatorMultiplication_sub_eq_one {t : Set α}
+    (hs : MeasurableSet s) (ht : MeasurableSet t)
+    (h : indicatorMultiplication (E := E) (μ := μ) 𝕜 p hs ≠ indicatorMultiplication 𝕜 p ht) :
+    ‖(indicatorMultiplication 𝕜 p hs - indicatorMultiplication 𝕜 p ht :
+      Lp E p μ →L[𝕜] Lp E p μ)‖ = 1 := by
+  set Q : Lp E p μ →L[𝕜] Lp E p μ :=
+    indicatorMultiplication 𝕜 p hs - indicatorMultiplication 𝕜 p ht
+  have hQ (f : Lp E p μ) : Q f =ᵐ[μ] fun x ↦ s.indicator f x - t.indicator f x := by
+    filter_upwards [Lp.coeFn_sub (indicatorMultiplication 𝕜 p hs f)
+      (indicatorMultiplication 𝕜 p ht f), indicatorMultiplication_ae (𝕜 := 𝕜) hs f,
+      indicatorMultiplication_ae (𝕜 := 𝕜) ht f] with x hx hxs hxt
+    rw [sub_apply, hx, Pi.sub_apply, hxs, hxt]
+  refine le_antisymm (opNorm_le_bound _ zero_le_one fun f ↦ ?_) ?_
+  · rw [one_mul]
+    refine Lp.norm_le_norm_of_ae_le ?_
+    filter_upwards [hQ f] with x hx
+    rw [hx]
+    by_cases hxs : x ∈ s <;> by_cases hxt : x ∈ t <;> simp [hxs, hxt]
+  · obtain ⟨f, hf⟩ := DFunLike.ne_iff.mp h
+    -- `Q` preserves the norm of `g = Q f ≠ 0`, because `(1_s - 1_t) ^ 2 = |1_s - 1_t|`.
+    have hg : 0 < ‖Q f‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hf)
+    have hQg : ‖Q (Q f)‖ = ‖Q f‖ := by
+      refine le_antisymm (Lp.norm_le_norm_of_ae_le ?_) (Lp.norm_le_norm_of_ae_le ?_) <;>
+      · filter_upwards [hQ f, hQ (Q f)] with x h₁ h₂
+        by_cases hxs : x ∈ s <;> by_cases hxt : x ∈ t <;> simp [hxs, hxt, h₁, h₂]
+    refine le_of_mul_le_mul_right ?_ hg
+    simpa only [one_mul, hQg] using le_opNorm Q (Q f)
 
 /-- Restricting an operator on `Lᵖ` to the functions supported in a smaller set does not increase
 its norm: `‖T ∘ 1_s‖ ≤ ‖T ∘ 1_t‖` if `s ⊆ t` up to a null set. -/
@@ -542,6 +591,20 @@ theorem inner_indicatorMultiplication_left (hs : MeasurableSet s) (f g : Lp E 2 
   filter_upwards [indicatorMultiplication_ae (𝕜 := 𝕜) hs f,
     indicatorMultiplication_ae (𝕜 := 𝕜) hs g] with x hf hg
   by_cases hx : x ∈ s <;> simp [hf, hg, hx]
+
+/-- The quadratic form of multiplication by the indicator of `s` on `L²` is the mass of `s` for the
+measure `‖f‖² μ`: `⟪f, 1_s f⟫ = ∫_s ‖f‖² dμ`. -/
+theorem inner_indicatorMultiplication_self (hs : MeasurableSet s) (f : Lp E 2 μ) :
+    ⟪f, indicatorMultiplication 𝕜 2 hs f⟫_𝕜 =
+      (((μ.withDensity fun x ↦ ‖f x‖ₑ ^ 2) s).toReal : 𝕜) := by
+  have h : (fun x ↦ ⟪f x, indicatorMultiplication 𝕜 2 hs f x⟫_𝕜) =ᵐ[μ]
+      s.indicator fun x ↦ ((‖f x‖ₑ ^ 2).toReal : 𝕜) := by
+    filter_upwards [indicatorMultiplication_ae (𝕜 := 𝕜) hs f] with x hx
+    by_cases hxs : x ∈ s <;> simp [hx, hxs, inner_self_eq_norm_sq_to_K]
+  have hmeas : AEMeasurable (fun x ↦ ‖f x‖ₑ ^ 2) (μ.restrict s) :=
+    ((Lp.aestronglyMeasurable f).eNorm.pow_const 2).restrict
+  rw [L2.inner_def, integral_congr_ae h, integral_indicator hs, integral_ofReal,
+    withDensity_apply _ hs, integral_toReal hmeas (ae_of_all _ fun x ↦ by simp)]
 
 /-- Postcomposition by a skew-adjoint operator `J` (`⟪J u, v⟫ = -⟪u, J v⟫`) is skew-adjoint on
 `L²`: `⟪J ∘ f, g⟫ = -⟪f, J ∘ g⟫`. -/

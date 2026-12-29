@@ -22,20 +22,25 @@ so a polynomial with vanishing derivative has no critical values.
 
 The chain rule `(p ∘ q)′ = (p′ ∘ q) · q′` gives the bookkeeping for composites used in Belyi's
 construction: the critical values of `p ∘ q` lie in the image under `p` of the critical values
-of `q` together with the critical values of `p`, with equality over an algebraically closed
-field of characteristic zero when `p` and `q` are nonconstant.
+of `q` together with the critical values of `p`, with equality whenever the derivatives of `p`
+and `q` do not vanish after mapping into `S` and every critical point of `p` lies in the range
+of `q` (in particular, over any algebraically closed field).
 
 ## Main declarations
 
 * `Polynomial.criticalValues`: the critical values of `p` in `S`.
 * `Polynomial.mem_criticalValues_self_iff`: membership in the critical values of a polynomial
   over a domain, computed in the domain itself, via roots of `p′`.
+* `Polynomial.criticalValues_mapsTo`: functoriality of critical values along an algebra
+  homomorphism into a faithful domain.
 * `Polynomial.criticalValues_comp_subset`: the critical values of a composite.
-* `Polynomial.criticalValues_comp`: equality for nonconstant polynomials over a field of
-  characteristic zero, computed in an algebraically closed field.
+* `Polynomial.criticalValues_comp_of_subset_range`: equality for composites when the derivatives
+  remain nonzero and all critical points of `p` lie in the range of `q`.
+* `Polynomial.criticalValues_comp`: equality over an algebraically closed field when the
+  derivatives of `p` and `q` remain nonzero.
 * `Polynomial.algebraMap_mem_criticalValues_of_isAlgClosed`: a critical value lying in the
-  coefficient field, attained in some field extension, is attained in every algebraically closed
-  one.
+  base ring, attained in some faithful domain algebra, is attained in every faithful algebraically
+  closed field algebra.
 
 ## References
 
@@ -87,12 +92,20 @@ theorem criticalValues_finite (p : R[X]) : (p.criticalValues S).Finite :=
 /-- A polynomial of degree at most one has no critical values. -/
 theorem criticalValues_eq_empty_of_natDegree_le_one {p : R[X]} (hp : p.natDegree ≤ 1) :
     p.criticalValues S = ∅ := by
-  rw [criticalValues, eq_C_of_natDegree_le_zero
+  rw [criticalValues_def, eq_C_of_natDegree_le_zero
     ((natDegree_derivative_le p).trans (Nat.sub_le_of_le_add hp)), rootSet_C, Set.image_empty]
 
 @[simp]
 theorem criticalValues_C (a : R) : (C a).criticalValues S = ∅ :=
   criticalValues_eq_empty_of_natDegree_le_one (by rw [natDegree_C]; exact zero_le_one)
+
+@[simp]
+theorem criticalValues_zero : (0 : R[X]).criticalValues S = ∅ := by
+  rw [← C_0, criticalValues_C]
+
+@[simp]
+theorem criticalValues_one : (1 : R[X]).criticalValues S = ∅ := by
+  rw [← C_1, criticalValues_C]
 
 @[simp]
 theorem criticalValues_X : (X : R[X]).criticalValues S = ∅ :=
@@ -104,7 +117,25 @@ variable (S) in
 theorem criticalValues_map {T : Type*} [CommRing T] [Algebra R T] [Algebra T S]
     [IsScalarTower R T S] (p : R[X]) :
     (p.map (algebraMap R T)).criticalValues S = p.criticalValues S := by
-  simp [criticalValues, derivative_map, aeval_map_algebraMap]
+  simp [criticalValues_def, derivative_map, aeval_map_algebraMap]
+
+/-- An `R`-algebra homomorphism carries critical values to critical values whenever the derivative
+does not vanish in the target without already vanishing in the source. -/
+theorem criticalValues_mapsTo' {S' : Type*} [CommRing S'] [IsDomain S'] [Algebra R S'] {p : R[X]}
+    (hp : (derivative p).map (algebraMap R S') = 0 → (derivative p).map (algebraMap R S) = 0)
+    (f : S →ₐ[R] S') : (p.criticalValues S).MapsTo f (p.criticalValues S') := by
+  rintro _ ⟨x, hx, rfl⟩
+  rw [← aeval_algHom_apply]
+  exact aeval_mem_criticalValues (rootSet_maps_to' hp f hx)
+
+/-- An `R`-algebra homomorphism into a faithful `R`-algebra domain carries critical values to
+critical values. -/
+theorem criticalValues_mapsTo {S' : Type*} [CommRing S'] [IsDomain S'] [Algebra R S']
+    [FaithfulSMul R S'] {p : R[X]} (f : S →ₐ[R] S') :
+    (p.criticalValues S).MapsTo f (p.criticalValues S') :=
+  criticalValues_mapsTo' (fun h ↦ by
+    rw [(Polynomial.map_eq_zero_iff (FaithfulSMul.algebraMap_injective R S')).mp h,
+      Polynomial.map_zero]) f
 
 /-- The critical values of `p ∘ q` lie in the image under `p` of the critical values of `q`,
 together with the critical values of `p`. -/
@@ -121,56 +152,65 @@ theorem criticalValues_comp_subset (p q : R[X]) :
     refine Or.inr (aeval_mem_criticalValues (mem_rootSet'.mpr ⟨fun h' ↦ ?_, h⟩))
     exact right_ne_zero_of_mul hne (by rw [map_comp, h', zero_comp])
 
-/-- Over a field of characteristic zero, computed in an algebraically closed field, the critical
-values of a composite of nonconstant polynomials are the image under `p` of the critical values
-of `q`, together with the critical values of `p`. -/
-theorem criticalValues_comp {K L : Type*} [Field K] [CharZero K] [Field L] [IsAlgClosed L]
-    [Algebra K L] {p q : K[X]} (hp : 0 < p.natDegree) (hq : 0 < q.natDegree) :
-    (p.comp q).criticalValues L = (fun y ↦ aeval y p) '' q.criticalValues L ∪
-      p.criticalValues L := by
+/-- If the derivatives of `p` and `q` remain nonzero after mapping into `S` and every critical
+point of `p` in `S` lies in the range of `x ↦ q(x)`, then the critical values of `p ∘ q` in `S`
+are the image under `p` of the critical values of `q`, together with the critical values of `p`. -/
+theorem criticalValues_comp_of_subset_range {p q : R[X]}
+    (hp : (derivative p).map (algebraMap R S) ≠ 0)
+    (hq : (derivative q).map (algebraMap R S) ≠ 0)
+    (hrange : (derivative p).rootSet S ⊆ Set.range fun x : S ↦ aeval x q) :
+    (p.comp q).criticalValues S = (fun y ↦ aeval y p) '' q.criticalValues S ∪
+      p.criticalValues S := by
   refine (criticalValues_comp_subset p q).antisymm ?_
-  have hp' : derivative p ≠ 0 := derivative_ne_zero.mpr hp.ne'
-  have hq' : derivative q ≠ 0 := derivative_ne_zero.mpr hq.ne'
-  have hpq : derivative (p.comp q) ≠ 0 := by
-    rw [derivative_comp]
-    refine mul_ne_zero hq' fun h ↦ ?_
+  have hpq : (derivative (p.comp q)).map (algebraMap R S) ≠ 0 := by
+    rw [derivative_comp, Polynomial.map_mul, map_comp]
+    refine mul_ne_zero hq fun h ↦ ?_
     rcases comp_eq_zero_iff.mp h with h | ⟨-, h⟩
-    · exact hp' h
-    · rw [h, natDegree_C] at hq
-      exact hq.false
+    · exact hp h
+    · exact hq (by rw [← derivative_map, h, derivative_C])
   -- A root `x` of either factor of `(p′ ∘ q) · q′` is a root of `(p ∘ q)′`.
-  have key : ∀ x : L, aeval x (derivative q) * aeval (aeval x q) (derivative p) = 0 →
-      aeval (aeval x q) p ∈ (p.comp q).criticalValues L := fun x hx ↦ by
+  have key (x : S) (hx : aeval x (derivative q) * aeval (aeval x q) (derivative p) = 0) :
+      aeval (aeval x q) p ∈ (p.comp q).criticalValues S := by
     rw [← aeval_comp]
-    refine aeval_mem_criticalValues ((mem_rootSet_of_ne hpq).mpr ?_)
+    refine aeval_mem_criticalValues (mem_rootSet'.mpr ⟨hpq, ?_⟩)
     rwa [derivative_comp, map_mul, aeval_comp]
   rintro _ (⟨_, ⟨x, hx, rfl⟩, rfl⟩ | ⟨y, hy, rfl⟩)
   · exact key x (by rw [aeval_eq_zero_of_mem_rootSet hx, zero_mul])
-  · -- Every value of `q` is attained over the algebraically closed field `L`.
-    obtain ⟨x, hx⟩ := IsAlgClosed.eval_surjective (p := q.map (algebraMap K L))
-      (by rw [natDegree_map]; exact hq.ne') y
-    have hxy : aeval x q = y := by rwa [← eval_map_algebraMap]
-    rw [← hxy]
-    exact key x (by rw [hxy, aeval_eq_zero_of_mem_rootSet hy, mul_zero])
+  · obtain ⟨x, rfl⟩ := hrange hy
+    exact key x (by rw [aeval_eq_zero_of_mem_rootSet hy, mul_zero])
 
-/-- A critical value of `p ∈ K[X]` that lies in `K` and is attained at a critical point in some
-field extension `L` of `K` is also a critical value of `p` in every algebraically closed field
-extension `Ω` of `K`. -/
-theorem algebraMap_mem_criticalValues_of_isAlgClosed {K L Ω : Type*} [Field K] [Field L]
-    [Field Ω] [IsAlgClosed Ω] [Algebra K L] [Algebra K Ω] {p : K[X]} {c : K}
-    (h : algebraMap K L c ∈ p.criticalValues L) : algebraMap K Ω c ∈ p.criticalValues Ω := by
+/-- Over an algebraically closed field `L`, the critical values of a composite `p ∘ q` whose
+factors have nonzero derivatives in `L[X]` are the image under `p` of the critical values of `q`,
+together with the critical values of `p`. -/
+theorem criticalValues_comp {L : Type*} [Field L] [IsAlgClosed L] [Algebra R L] {p q : R[X]}
+    (hp : (derivative p).map (algebraMap R L) ≠ 0)
+    (hq : (derivative q).map (algebraMap R L) ≠ 0) :
+    (p.comp q).criticalValues L = (fun y ↦ aeval y p) '' q.criticalValues L ∪
+      p.criticalValues L := by
+  refine criticalValues_comp_of_subset_range hp hq fun y _ ↦ ?_
+  have hqdeg : (q.map (algebraMap R L)).natDegree ≠ 0 := fun h ↦
+    hq (by rw [← derivative_map, derivative_of_natDegree_zero h])
+  obtain ⟨x, hx⟩ := IsAlgClosed.eval_surjective hqdeg y
+  exact ⟨x, by simpa [eval_map_algebraMap] using hx⟩
+
+/-- A critical value of `p ∈ R[X]` that lies in `R` and is attained at a critical point in some
+faithful `R`-algebra domain `S` is also a critical value of `p` in every algebraically closed
+field `Ω` that is a faithful `R`-algebra. -/
+theorem algebraMap_mem_criticalValues_of_isAlgClosed {Ω : Type*} [Field Ω] [IsAlgClosed Ω]
+    [Algebra R Ω] [FaithfulSMul R S] [FaithfulSMul R Ω] {p : R[X]} {c : R}
+    (h : algebraMap R S c ∈ p.criticalValues S) : algebraMap R Ω c ∈ p.criticalValues Ω := by
   obtain ⟨x, hx, hxc⟩ := mem_criticalValues.mp h
-  have hp' : derivative p ≠ 0 := ne_zero_of_mem_rootSet hx
-  have hx' := aeval_eq_zero_of_mem_rootSet hx
-  have hint : IsIntegral K x := IsAlgebraic.isIntegral ⟨_, hp', hx'⟩
-  -- A root `ξ ∈ Ω` of the minimal polynomial of the critical point `x` is a common root of `p′`
-  -- and of `p - c`, as `x` is.
-  obtain ⟨ξ, hξ⟩ := IsAlgClosed.exists_aeval_eq_zero_of_injective Ω (algebraMap K Ω).injective
-    (minpoly K x) (minpoly.degree_pos hint).ne'
-  have aeval_eq_zero {q : K[X]} (hq : aeval x q = 0) : aeval ξ q = 0 := by
-    obtain ⟨r, hr⟩ := minpoly.dvd K x hq
-    rw [hr, map_mul, hξ, zero_mul]
-  refine ⟨ξ, (mem_rootSet_of_ne hp').mpr (aeval_eq_zero hx'), ?_⟩
-  simpa [sub_eq_zero] using aeval_eq_zero (q := p - C c) (by simp [hxc])
+  have : IsDomain R := IsDomain.of_faithfulSMul R S
+  have hx_alg : IsAlgebraic R x :=
+    ⟨derivative p, ne_zero_of_mem_rootSet hx, aeval_eq_zero_of_mem_rootSet hx⟩
+  let A := Algebra.adjoin R ({x} : Set S)
+  have : Algebra.IsAlgebraic R A :=
+    (Subalgebra.isAlgebraic_iff A).mp (Algebra.isAlgebraic_adjoin_singleton_iff.mpr hx_alg)
+  have hmem : algebraMap R A c ∈ p.criticalValues A := by
+    refine ⟨⟨x, Algebra.subset_adjoin rfl⟩, ?_, ?_⟩
+    · refine (mem_rootSet_of_ne (ne_zero_of_mem_rootSet hx)).mpr ?_
+      exact Subtype.ext (by simp [aeval_eq_zero_of_mem_rootSet hx])
+    · exact Subtype.ext (by simp [hxc])
+  simpa using criticalValues_mapsTo (IsAlgClosed.lift (R := R) (S := A) (M := Ω)) hmem
 
 end Polynomial

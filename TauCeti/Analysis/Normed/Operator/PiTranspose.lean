@@ -172,4 +172,23 @@ theorem piTranspose_kronecker_eq_homCoordConj (S : (Fin m' → 𝕜) →L[𝕜] 
 
 end Kronecker
 
+section
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+
+/-- Taking the transpose of the inverse is multiplicative on invertible operators. -/
+noncomputable def inverseTransposeHom [CompleteSpace 𝕜] {r : ℕ} :
+    ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ →* ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜) where
+  toFun u := u⁻¹.val.piTranspose
+  map_one' := by simp [one_def]
+  map_mul' u v := by
+    simp only [_root_.mul_inv_rev, Units.val_mul, mul_def,
+      piTranspose_comp]
+
+@[simp] theorem inverseTransposeHom_apply [CompleteSpace 𝕜] {r : ℕ}
+    (u : ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ) :
+    inverseTransposeHom u = u⁻¹.val.piTranspose := by rfl
+
+end
+
 end ContinuousLinearMap

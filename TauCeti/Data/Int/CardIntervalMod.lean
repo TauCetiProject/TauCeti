@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Int.CardIntervalMod
 import Mathlib.Algebra.Ring.Divisibility.Basic
+import Mathlib.Data.Finset.Max
 import TauCeti.Algebra.Order.Floor.Abs
 
 /-!
@@ -28,6 +29,16 @@ the count differs from `(b - a) / r` by less than one.
 `Nat.abs_card_Ioc_filter_modEq_sub_div_lt` is the same statement for natural endpoints, modulus
 and residue. This is the remainder bound for a sieve
 on an arithmetic progression.
+
+For a real interval `(x, x + y]` of length `y ≥ 0`, any two natural numbers of it in one residue
+class modulo `r > 0` differ by a multiple of `r` less than `y`, so there are fewer than
+`y / r + 1` of them (`Nat.card_Ioc_floor_filter_modEq_lt`). For `x ≥ 0`, the natural numbers of
+`(0, x]` in one residue class modulo `r > 0` number `x / r` up to an error of absolute value less
+than one (`Nat.abs_card_Ioc_floor_filter_modEq_sub_div_lt`).
+
+Modulo `0` a residue class has at most one member (`Nat.card_filter_modEq_zero_le_one`). For
+coprime `d` and `k`, the multiples of `d` congruent to `a` modulo `k` form one residue class
+modulo `d k`, by the Chinese remainder theorem (`Nat.filter_dvd_and_modEq_eq_filter_modEq_mul`).
 
 ## Provenance
 
@@ -147,5 +158,98 @@ theorem abs_card_Ioc_filter_modEq_sub_div_lt {r : ℕ} (hr : 0 < r) {a b : ℕ} 
     (a := a) (b := b) (by exact_mod_cast hab) v
   rw [← Nat.Ioc_filter_modEq_cast a b, card_map] at h
   simpa only [Int.cast_natCast] using h
+
+/-- For `y ≥ 0` and `r > 0`, the natural numbers of `(⌊x⌋₊, ⌊x + y⌋₊]` in one residue class
+modulo `r` number fewer than `y / r + 1`: any two of them differ by a multiple of `r` less
+than `y`. -/
+theorem card_Ioc_floor_filter_modEq_lt {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] [FloorSemiring K] (x : K) {y : K} (hy : 0 ≤ y) {r : ℕ} (hr : 0 < r)
+    (v : ℕ) : (#{n ∈ Ioc ⌊x⌋₊ ⌊x + y⌋₊ | n ≡ v [MOD r]} : K) < y / r + 1 := by
+  rcases ({n ∈ Ioc ⌊x⌋₊ ⌊x + y⌋₊ | n ≡ v [MOD r]}).eq_empty_or_nonempty with hS | hS
+  · rw [hS, card_empty, Nat.cast_zero]
+    positivity
+  -- All members lie in the class of the least member `m`, in `[m, ⌊x + y⌋₊]`.
+  set m := Finset.min' _ hS
+  obtain ⟨hmI, hmv⟩ := mem_filter.mp (Finset.min'_mem _ hS)
+  obtain ⟨hm₁, hm₂⟩ := mem_Ioc.mp hmI
+  have hsub : {n ∈ Ioc ⌊x⌋₊ ⌊x + y⌋₊ | n ≡ v [MOD r]} ⊆
+      insert m {n ∈ Ioc m ⌊x + y⌋₊ | n ≡ m [MOD r]} := by
+    intro n hn
+    obtain ⟨hnI, hnv⟩ := mem_filter.mp hn
+    rcases (Finset.min'_le _ n hn).eq_or_lt with h | h
+    · rw [← h]
+      exact mem_insert_self _ _
+    · exact mem_insert_of_mem
+        (mem_filter.mpr ⟨mem_Ioc.mpr ⟨h, (mem_Ioc.mp hnI).2⟩, hnv.trans hmv.symm⟩)
+  -- The members above `m` number `⌊(⌊x + y⌋₊ - m) / r⌋`.
+  have hcount : (#{n ∈ Ioc m ⌊x + y⌋₊ | n ≡ m [MOD r]} : ℚ) ≤ ((⌊x + y⌋₊ : ℚ) - m) / r := by
+    have h := Nat.Ioc_filter_modEq_card m ⌊x + y⌋₊ hr m
+    rw [sub_self, zero_div, Int.floor_zero, sub_zero] at h
+    have hz : (0 : ℚ) ≤ ((⌊x + y⌋₊ : ℚ) - m) / r :=
+      div_nonneg (sub_nonneg.2 (by exact_mod_cast hm₂)) (by positivity)
+    have h' : ((#{n ∈ Ioc m ⌊x + y⌋₊ | n ≡ m [MOD r]} : ℤ) : ℚ) ≤ ((⌊x + y⌋₊ : ℚ) - m) / r := by
+      rw [h, Int.cast_max, Int.cast_zero]
+      exact max_le (Int.floor_le _) hz
+    exact_mod_cast h'
+  have hcountK := (Rat.cast_le (K := K)).mpr hcount
+  push_cast at hcountK
+  -- `⌊x + y⌋₊ ≤ x + y` and `m > x`, so `⌊x + y⌋₊ - m < y`.
+  have hxy : 0 ≤ x + y := by
+    have h := Nat.floor_pos.mp (by omega : 0 < ⌊x + y⌋₊)
+    linarith
+  have hlen : (⌊x + y⌋₊ : K) - m < y := by
+    have h₁ := Nat.floor_le hxy
+    have h₂ : x < m := (Nat.lt_floor_add_one x).trans_le (by exact_mod_cast hm₁)
+    linarith
+  have hS' := card_le_card hsub
+  have hins := card_insert_le m {n ∈ Ioc m ⌊x + y⌋₊ | n ≡ m [MOD r]}
+  have hcard : (#{n ∈ Ioc ⌊x⌋₊ ⌊x + y⌋₊ | n ≡ v [MOD r]} : K) ≤
+      #{n ∈ Ioc m ⌊x + y⌋₊ | n ≡ m [MOD r]} + 1 := by
+    exact_mod_cast hS'.trans hins
+  calc _ ≤ ((⌊x + y⌋₊ : K) - m) / r + 1 := by linarith
+    _ < y / r + 1 := by gcongr
+
+/-- For real `x ≥ 0` and `r > 0`, the natural numbers `n` with `0 < n ≤ x` in one residue class
+modulo `r` number `x / r`, up to an error of absolute value less than one. -/
+theorem abs_card_Ioc_floor_filter_modEq_sub_div_lt {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] [FloorSemiring K] {x : K} (hx : 0 ≤ x) {r : ℕ} (hr : 0 < r)
+    (v : ℕ) : |(#{n ∈ Ioc 0 ⌊x⌋₊ | n ≡ v [MOD r]} : K) - x / r| < 1 := by
+  set c := #{n ∈ Ioc 0 ⌊x⌋₊ | n ≡ v [MOD r]}
+  have hrK : (0 : K) < r := by exact_mod_cast hr
+  rw [abs_sub_lt_iff]
+  constructor
+  · have h := card_Ioc_floor_filter_modEq_lt (0 : K) hx hr v
+    rw [Nat.floor_zero, zero_add] at h
+    linarith
+  · -- The exact count gives `⌊x⌋₊ < r (c + 1)`, hence `⌊x⌋₊ + 1 ≤ r (c + 1)`, which exceeds `x`.
+    have hrQ : (0 : ℚ) < r := by exact_mod_cast hr
+    have h := (abs_sub_lt_iff.mp (abs_card_Ioc_filter_modEq_sub_div_lt hr (zero_le ⌊x⌋₊) v)).2
+    rw [Nat.cast_zero, sub_zero, sub_lt_iff_lt_add, div_lt_iff₀ hrQ] at h
+    have hN : ⌊x⌋₊ < r * (c + 1) := by
+      have h' : (⌊x⌋₊ : ℚ) < r * (c + 1) := by linarith
+      exact_mod_cast h'
+    have hxc : x < r * (c + 1) := by
+      have h' : ((⌊x⌋₊ + 1 : ℕ) : K) ≤ r * (c + 1) := by exact_mod_cast hN
+      push_cast at h'
+      linarith [Nat.lt_floor_add_one x]
+    rw [sub_lt_iff_lt_add, div_lt_iff₀ hrK]
+    linarith
+
+/-- Modulo `0` a residue class has at most one member: `n ≡ a [MOD 0]` means `n = a`. -/
+theorem card_filter_modEq_zero_le_one (s : Finset ℕ) (a : ℕ) : #{n ∈ s | n ≡ a [MOD 0]} ≤ 1 :=
+  card_le_one.2 fun m hm n hn ↦ by
+    simp only [mem_filter, Nat.modEq_zero_iff] at hm hn
+    rw [hm.2, hn.2]
+
+/-- **The Chinese remainder theorem for a filter.** For coprime `d` and `k`, the `n` with `d ∣ n`
+and `n ≡ a [MOD k]` are those congruent modulo `d * k` to the solution `chineseRemainder h 0 a`
+of the two congruences. -/
+theorem filter_dvd_and_modEq_eq_filter_modEq_mul {d k : ℕ} (h : d.Coprime k) (s : Finset ℕ)
+    (a : ℕ) : {n ∈ s | d ∣ n ∧ n ≡ a [MOD k]} =
+      {n ∈ s | n ≡ (chineseRemainder h 0 a : ℕ) [MOD d * k]} := by
+  refine filter_congr fun n _ ↦ ⟨fun ⟨h1, h2⟩ ↦ ?_, fun hn ↦ ⟨?_, ?_⟩⟩
+  · exact chineseRemainder_modEq_unique h (modEq_zero_iff_dvd.2 h1) h2
+  · exact modEq_zero_iff_dvd.1 ((ModEq.of_mul_right k hn).trans (chineseRemainder h 0 a).prop.1)
+  · exact (ModEq.of_mul_left d hn).trans (chineseRemainder h 0 a).prop.2
 
 end Nat

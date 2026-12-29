@@ -101,6 +101,15 @@ open TauCeti
     ⟪v, bilinFormToEnd B u⟫ = B u v := by
   rw [real_inner_comm, inner_bilinFormToEnd_left]
 
+/-- Pairing a linear functional with the coefficients of a bilinear form in an orthonormal
+basis evaluates it on the metric-raised vector. -/
+theorem sum_mul_apply_eq_apply_bilinFormToEnd {ι F : Type*} [Fintype ι]
+    [FunLike F E ℝ] [LinearMapClass F ℝ E ℝ]
+    (B : BilinForm ℝ E) (e : OrthonormalBasis ι ℝ E) (u : E) (L : F) :
+    (∑ i, B u (e i) * L (e i)) = L (bilinFormToEnd B u) := by
+  simpa only [B.inner_bilinFormToEnd_right, mul_comm] using
+    e.sum_apply_mul_inner L (bilinFormToEnd B u)
+
 /-- Lowering `bilinFormToEnd B` with `innerₗ E` recovers `B`. -/
 @[simp] theorem innerₗ_comp_bilinFormToEnd (B : BilinForm ℝ E) :
     (innerₗ E).comp (bilinFormToEnd B) = B := by

@@ -8,8 +8,11 @@ module
 public import Mathlib.Algebra.MonoidAlgebra.Ideal
 public import Mathlib.Algebra.MonoidAlgebra.Module
 public import Mathlib.Algebra.Order.Monoid.Canonical.Defs
-public import Mathlib.LinearAlgebra.Isomorphisms
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+import TauCeti.Algebra.MonoidAlgebra.Basis
+import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.Basis.QuotientSpan
+import TauCeti.LinearAlgebra.Submodule.Quotient
 
 /-!
 # Monomial ideals of additive monoid algebras
@@ -48,11 +51,19 @@ regular toric chart.
   of `D` consists of the elements whose coefficients vanish off `D`.
 * `AddMonoidAlgebra.mem_ideal_span_of'_inl_image_iff`: membership in the monomial ideal of the
   exponents `(a, 0)` with `a ∈ s`, for `M` canonically ordered.
+* `AddMonoidAlgebra.single_sum_mem_ideal_span_of'_image_pow`: the monomial of a sum of `k`
+  elements of `s` lies in the `k`-th power of the monomial ideal of `s`.
+* `AddMonoidAlgebra.ideal_span_of'_image_add` and `AddMonoidAlgebra.ideal_span_of'_image_nsmul`:
+  the monomial ideal of a sum set is the product of the monomial ideals, and that of the `k`-fold
+  sum set `k • A` is the `k`-th power of the monomial ideal of `A`.
 * `AddMonoidAlgebra.map_mapRingHom_ideal_span_of'_image`: changing coefficients extends a monomial
   ideal to the monomial ideal with the same exponents.
 * `AddMonoidAlgebra.quotientSpanOf'ImageBasis`: the basis of the quotient by a translation-stable
   monomial ideal given by the monomials off `D`, with `quotientSpanOf'ImageBasis_apply` and
-  `quotientSpanOf'ImageBasis_repr_mk`.
+  `quotientSpanOf'ImageBasis_repr_mk`. It is the case of `Module.Basis.quotientSpanImage` for the
+  basis of monomials. The monomial basis `TauCeti.Toric.boundaryQuotientBasis` of the boundary of a
+  regular toric chart is the case where `D` is the set of exponents with every ray coordinate
+  nonzero.
 * `AddMonoidAlgebra.quotientSpanOf'ImageBasis_repr_quotientMap`: the basis is natural in the
   coefficient ring.
 
@@ -60,9 +71,6 @@ regular toric chart.
 
 * D. Cox, J. Little and D. O'Shea, *Ideals, Varieties, and Algorithms*, Chapter 2, §4, for monomial
   ideals of polynomial rings.
-* The construction by restricting coefficients to the exponents off `D` follows the monomial basis
-  `TauCeti.Toric.boundaryQuotientBasis` of the boundary of a regular toric chart, which is the case
-  where `D` is the set of exponents with every ray coordinate nonzero.
 -/
 
 public section
@@ -125,42 +133,52 @@ theorem mem_ideal_span_of'_inl_image_iff {s : Set M} {x : AddMonoidAlgebra R (M 
 
 end CanonicallyOrdered
 
-section Coeff
+section CommSemiring
 
-variable [Semiring R] (D : Set M)
+variable [CommSemiring R] [AddCommMonoid M] {s : Set M}
 
-/-- The coefficients off `D`, as an `R`-linear map. Its kernel is the monomial ideal of a
-translation-stable `D`. -/
-private noncomputable def coeffCompl : AddMonoidAlgebra R M →ₗ[R] ↥Dᶜ →₀ R :=
-  Finsupp.lcomapDomain Subtype.val Subtype.val_injective ∘ₗ (coeffLinearEquiv R).toLinearMap
+/-- The monomial of a sum of the elements of a multiset `t` of elements of `s` lies in the
+`card t`-th power of the monomial ideal of `s`. -/
+theorem single_sum_mem_ideal_span_of'_image_pow (t : Multiset M) (hts : ∀ g ∈ t, g ∈ s) :
+    single t.sum (1 : R) ∈ Ideal.span (of' R M '' s) ^ Multiset.card t := by
+  induction t using Multiset.induction_on with
+  | empty => simp
+  | cons g t ih =>
+    rw [Multiset.sum_cons, Multiset.card_cons, pow_succ', ← mul_one (1 : R), ← single_mul_single]
+    exact Ideal.mul_mem_mul (Ideal.subset_span ⟨g, hts g (Multiset.mem_cons_self g t), rfl⟩)
+      (ih fun g hg ↦ hts g (Multiset.mem_cons_of_mem hg))
 
-private theorem coeffCompl_apply (p : AddMonoidAlgebra R M) (m : ↥Dᶜ) :
-    coeffCompl D p m = p.coeff m := by
-  simp [coeffCompl]
+open Pointwise in
+/-- The monomial ideal of the sum set `A + B` is the product of the monomial ideals of `A` and
+`B`. -/
+theorem ideal_span_of'_image_add (A B : Set M) :
+    Ideal.span (of' R M '' (A + B)) = Ideal.span (of' R M '' A) * Ideal.span (of' R M '' B) := by
+  rw [Ideal.span_mul_span, ← Set.image2_add, ← Set.image2_mul,
+    Set.image_image2_distrib (f' := (· * ·)) (g₁ := of' R M) (g₂ := of' R M)
+      fun a b ↦ by simp [of'_apply]]
 
-private theorem coeffCompl_surjective : Function.Surjective (coeffCompl (R := R) D) := by
-  intro g
-  obtain ⟨f, rfl⟩ := Finsupp.comapDomain_surjective (α := ↥Dᶜ) Subtype.val_injective g
-  obtain ⟨p, rfl⟩ := (coeffLinearEquiv R).surjective f
-  exact ⟨p, Finsupp.ext fun m ↦ by simp [coeffCompl_apply]⟩
+open Pointwise in
+/-- The monomial ideal of the `k`-fold sum set `k • A` is the `k`-th power of the monomial ideal
+of `A`. -/
+theorem ideal_span_of'_image_nsmul (A : Set M) (k : ℕ) :
+    Ideal.span (of' R M '' (k • A)) = Ideal.span (of' R M '' A) ^ k := by
+  induction k with
+  | zero => simp [of'_apply, ← one_def]
+  | succ k ih => rw [succ_nsmul, ideal_span_of'_image_add, ih, pow_succ]
 
-variable [AddMonoid M] {D}
-
-private theorem coeffCompl_eq_zero_iff (hD : ∀ d m, m ∈ D → d + m ∈ D) (p : AddMonoidAlgebra R M) :
-    coeffCompl D p = 0 ↔ p ∈ Ideal.span (of' R M '' D) := by
-  simp [mem_ideal_span_of'_image_iff hD, Finsupp.ext_iff, coeffCompl_apply]
-
-end Coeff
+end CommSemiring
 
 section CommRing
 
 variable [CommRing R] [AddCommMonoid M] {D : Set M} (hD : ∀ d m, m ∈ D → d + m ∈ D)
 
 include hD in
-private theorem ker_coeffCompl :
-    LinearMap.ker (coeffCompl (R := R) D) = (Ideal.span (of' R M '' D)).restrictScalars R :=
+private theorem span_basis_image_eq :
+    Submodule.span R (AddMonoidAlgebra.basis M R '' D) =
+      (Ideal.span (of' R M '' D)).restrictScalars R :=
   Submodule.ext fun p ↦ by
-    rw [LinearMap.mem_ker, Submodule.restrictScalars_mem, coeffCompl_eq_zero_iff hD]
+    simp only [Module.Basis.mem_span_image_iff_repr_eq_zero, Submodule.restrictScalars_mem,
+      mem_ideal_span_of'_image_iff hD, AddMonoidAlgebra.basis_repr]
 
 variable (R) in
 /-- The quotient of `R[M]` by the ideal spanned by the monomials with exponent in a
@@ -168,16 +186,17 @@ translation-stable set `D` is free over `R`, with basis the classes of the coeff
 monomials with exponent outside `D`. -/
 noncomputable def quotientSpanOf'ImageBasis :
     Module.Basis ↥Dᶜ R (AddMonoidAlgebra R M ⧸ Ideal.span (of' R M '' D)) :=
-  .ofRepr <| (Submodule.Quotient.restrictScalarsEquiv R _).symm ≪≫ₗ
-    Submodule.quotEquivOfEq _ _ (ker_coeffCompl hD).symm ≪≫ₗ
-    (coeffCompl (R := R) D).quotKerEquivOfSurjective (coeffCompl_surjective D)
+  ((AddMonoidAlgebra.basis M R).quotientSpanImage D).map
+    (Submodule.quotEquivOfEqRestrictScalars _ _ (span_basis_image_eq hD))
 
 /-- The coordinates of the class of `p` in the monomial basis are the coefficients of `p` off
 `D`. -/
 @[simp]
 theorem quotientSpanOf'ImageBasis_repr_mk (p : AddMonoidAlgebra R M) (m : ↥Dᶜ) :
     (quotientSpanOf'ImageBasis R hD).repr (Ideal.Quotient.mk _ p) m = p.coeff m := by
-  simp [quotientSpanOf'ImageBasis, ← Ideal.Quotient.mk_eq_mk, coeffCompl_apply]
+  rw [← Ideal.Quotient.mk_eq_mk, quotientSpanOf'ImageBasis, Module.Basis.map_repr,
+    LinearEquiv.trans_apply, Submodule.quotEquivOfEqRestrictScalars_symm_mk,
+    Module.Basis.quotientSpanImage_repr_mk, AddMonoidAlgebra.basis_repr]
 
 /-- The basis vector indexed by `m ∉ D` is the class of the monomial `single m 1`. -/
 @[simp]

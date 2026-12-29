@@ -186,7 +186,7 @@ theorem forall_finite_lt_iff_bddAbove_degree (hτ : 0 < τ) (g : PeriodGroup ω 
       BddAbove (degree ω c '' support g) := by
   -- On the period group `-area = -(τ / 2) • degree`.
   have hval (γ : PeriodGroup ω c) : (-area ω c) γ = -(τ / 2) * degree ω c γ := by
-    rw [AddMonoidHom.neg_apply, area_eq_mul_chern h, degree_apply]
+    rw [neg_apply, area_eq_mul_chern h, degree_apply]
     push_cast
     ring
   refine ⟨fun hg => ?_, fun ⟨D, hD⟩ C => ?_⟩
@@ -229,7 +229,7 @@ theorem isField_iff {S : Type*} [AddCommGroup S] {ω : S →+ ℝ} {c : S →+ �
     IsField (NovikovRing R ω c) ↔ IsField R ∧ Injective (area ω c) := by
   rw [NovikovSeries.isField_iff]
   refine and_congr_right' ⟨fun h γ γ' hγ ↦ h ?_, fun h γ γ' hγ ↦ h (by simpa using hγ)⟩
-  rw [AddMonoidHom.neg_apply, AddMonoidHom.neg_apply, hγ]
+  rw [neg_apply, neg_apply, hγ]
 
 end NovikovRing
 

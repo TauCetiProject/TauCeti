@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Constructions
+public import TauCeti.Logic.Function.Basic
 
 /-!
 # Embeddings onto the complement of a closed set
@@ -20,6 +21,13 @@ Read the same way, an embedding carries neighbourhoods to neighbourhoods within 
 (`Topology.IsEmbedding.mem_nhdsWithin_of_image_subset`): a subset `T` of `S` whose image in `B`
 contains the values of `g` near `a` is a neighbourhood of `g a` within the range of `g`. This is
 how a face of a compactified moduli space is seen to contain a neighbourhood of a point in it.
+
+Two embeddings `a : A → C` and `b : B → C` whose ranges agree inside an open set `W`,
+`range b = range a ∩ W`, compare by an open embedding: `b` factors through `a` as `a ∘ e = b`
+(`Function.comp_invFun_comp_of_range_subset`) with `e = invFun a ∘ b` an open embedding of `B` into
+`A` (`Topology.IsEmbedding.isOpenEmbedding_invFun_comp`) with range `a⁻¹(W)`
+(`Function.Injective.range_invFun_comp`). This is how a neighbourhood in one space is identified
+with an open subset of a model space when both embed in a common third space.
 -/
 
 public section
@@ -52,5 +60,17 @@ theorem mem_nhdsWithin_of_image_subset (hg : IsEmbedding g) (hS : ∀ a, g a ∈
   obtain ⟨p, hp, hpa⟩ := hUT ⟨a', ha', rfl⟩
   obtain rfl : p = S.codRestrict g hS a' := Subtype.ext hpa
   exact hp
+
+/-- **Comparing two embeddings with the same range inside an open set.** Let `a : A → C` and
+`b : B → C` be embeddings with `range b = range a ∩ W` for an open set `W`. Then the map
+`invFun a ∘ b`, through which `b` factors (`Function.comp_invFun_comp_of_range_subset`) and whose
+range is `a⁻¹(W)` (`Function.Injective.range_invFun_comp`), is an open embedding. -/
+theorem isOpenEmbedding_invFun_comp {B C : Type*} [TopologicalSpace B] [TopologicalSpace C]
+    [Nonempty A] {a : A → C} {b : B → C} (ha : IsEmbedding a) (hb : IsEmbedding b) {W : Set C}
+    (hW : IsOpen W) (h : range b = range a ∩ W) : IsOpenEmbedding (Function.invFun a ∘ b) := by
+  have hab := Function.comp_invFun_comp_of_range_subset (h.trans_le inter_subset_left)
+  refine ⟨ha.of_comp_iff.1 (by rw [hab]; exact hb), ?_⟩
+  rw [ha.injective.range_invFun_comp h]
+  exact hW.preimage ha.continuous
 
 end Topology.IsEmbedding

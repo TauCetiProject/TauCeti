@@ -179,6 +179,21 @@ end Coefficient
 
 end CompletionMaps
 
+section CompletionIdeal
+
+variable {R L : Type*} [CommRing R] [AddCommGroup L] (d : PositiveDegrees L) (u : Rˣ)
+  (Λ : LinearMap.BilinForm ℤ L)
+
+/-- The image of a positive monomial with nonzero exponent lies in the first completion ideal. -/
+theorem toCompletion_positiveMonomial_mem_completionIdeal_one {n : L} (hn : n ∈ d.monoid)
+    (hn0 : n ≠ 0) :
+    (positiveFiltration d u Λ).toCompletion (positiveMonomial d.monoid u Λ n hn) ∈
+      (positiveFiltration d u Λ).completionIdeal 1 :=
+  ((positiveFiltration d u Λ).toCompletion_mem_completionIdeal_iff 1 _).mpr
+    (positiveMonomial_mem_positiveFiltration_ideal_one hn hn0)
+
+end CompletionIdeal
+
 section ConjugationAction
 
 variable {R S L : Type*} [CommRing R] [Algebra ℚ R] [AddCommGroup L]
@@ -196,6 +211,11 @@ noncomputable def completedConjugationAction :
       ((positiveFiltration d u Λ).completion ≃ₐ[R] (positiveFiltration d u Λ).completion) :=
   (positiveFiltration d u Λ).completedBCHAction d (strictlyPositiveGrading d u Λ)
 
+/-- Conjugation on the positive completion is the completed BCH action of its positive grading. -/
+theorem completedConjugationAction_eq_completedBCHAction :
+    completedConjugationAction d u Λ =
+      (positiveFiltration d u Λ).completedBCHAction d (strictlyPositiveGrading d u Λ) := (rfl)
+
 /-- At order `k`, the completed conjugation action is the truncated BCH action of the order-`k`
 projection of the group element on the order-`k` projection. -/
 @[simp]
@@ -204,8 +224,10 @@ theorem projection_completedConjugationAction
     (a : (positiveFiltration d u Λ).completion) (k : ℕ) :
     (positiveFiltration d u Λ).projection k (completedConjugationAction d u Λ g a) =
       (positiveFiltration d u Λ).truncatedBCHAction d (strictlyPositiveGrading d u Λ) k
-        (CompletedGroup.projection k g) ((positiveFiltration d u Λ).projection k a) :=
-  (positiveFiltration d u Λ).projection_completedBCHAction d (strictlyPositiveGrading d u Λ) g a k
+        (CompletedGroup.projection k g) ((positiveFiltration d u Λ).projection k a) := by
+  rw [completedConjugationAction_eq_completedBCHAction]
+  exact (positiveFiltration d u Λ).projection_completedBCHAction
+    d (strictlyPositiveGrading d u Λ) g a k
 
 /-- On finite-order quotients, the completed conjugation action of `expToCompletion x` is
 conjugation by the nilpotent exponential of `x`. -/

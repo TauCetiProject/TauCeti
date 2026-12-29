@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.Enumerative.Partition.Glaisher
 public import Mathlib.NumberTheory.ArithmeticFunction.Misc
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import TauCeti.Combinatorics.Enumerative.Partition.Basic
+import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
 import TauCeti.Data.Nat.Interval
 import TauCeti.RingTheory.PowerSeries.Basic
 
@@ -18,8 +19,10 @@ import TauCeti.RingTheory.PowerSeries.Basic
 Write `p_S(n)` for the number of partitions of `n` whose parts satisfy a predicate `S`, and
 `σ_S(k)` for the sum of the divisors of `k` satisfying `S`. This file proves
 `n p_S(n) = ∑_{k=1}^{n} σ_S(k) p_S(n - k)` (DLMF 26.10.11), together with its specializations to
-all partitions, `n p(n) = ∑_{k=1}^{n} σ(k) p(n - k)` (DLMF 27.14.7), and to partitions into
-distinct parts, where `σ_S` becomes the sum of the odd divisors (DLMF 26.10.6). Its coefficientwise
+all partitions, `n p(n) = ∑_{k=1}^{n} σ(k) p(n - k)` (DLMF 27.14.7), to partitions into
+distinct parts, where `σ_S` becomes the sum of the odd divisors (DLMF 26.10.6), and, through
+conjugation, to partitions into at most `m` parts, where `σ_S(k)` becomes the sum of the divisors of
+`k` that are at most `m` (DLMF 26.9.9). Its coefficientwise
 restatement is the formal identity `X Π_S' = Π_S · ∑ σ_S(k) Xᵏ` for `Π_S = ∑ p_S(n) Xⁿ`, which is
 how the recurrence enters the logarithmic derivative of the Euler product `∏ (1 - Xᵏ)`.
 
@@ -38,14 +41,17 @@ recurrence.
 
 * `Nat.Partition.mul_card_restricted_eq_sum`: the divisor-sum recurrence for `p_S`.
 * `Nat.Partition.mul_card_eq_sum_sigma`: the case of all partitions, with `σ = σ₁`.
+* `Nat.Partition.card_two`, `Nat.Partition.card_three`: `p(2) = 2` and `p(3) = 3`, from that case.
 * `Nat.Partition.mul_card_distincts_eq_sum`: the case of partitions into distinct parts.
+* `Nat.Partition.mul_card_filter_card_parts_le_eq_sum`: the case of partitions into at most `m`
+  parts.
 * `Nat.Partition.X_mul_derivative_powerSeriesMk_card_restricted`: the formal form
   `X Π_S' = Π_S · ∑ σ_S(k) Xᵏ` over every commutative semiring.
 
 ## References
 
-* F. W. J. Olver et al., *NIST Digital Library of Mathematical Functions* (DLMF), 26.10.6,
-  26.10.11 and 27.14.7.
+* F. W. J. Olver et al., *NIST Digital Library of Mathematical Functions* (DLMF), 26.9.9,
+  26.10.6, 26.10.11 and 27.14.7.
 * M. Aigner, *A Course in Enumeration*, Springer GTM 238, 2007, Exercise 3.77, p. 134.
 -/
 
@@ -91,6 +97,23 @@ theorem mul_card_eq_sum_sigma (n : ℕ) :
   simp_rw [h, mul_card_restricted_eq_sum n (fun _ => True), filter_true,
     ArithmeticFunction.sigma_one_apply]
 
+/-- There are two partitions of `2`. -/
+theorem card_two : Fintype.card (Nat.Partition 2) = 2 := by
+  have h := mul_card_eq_sum_sigma 2
+  rw [sum_Icc_succ_top (by norm_num), Icc_self, sum_singleton] at h
+  simp [Fintype.card_unique, ArithmeticFunction.sigma_one_apply,
+    Nat.Prime.sum_divisors Nat.prime_two] at h
+  omega
+
+/-- There are three partitions of `3`. -/
+theorem card_three : Fintype.card (Nat.Partition 3) = 3 := by
+  have h := mul_card_eq_sum_sigma 3
+  rw [sum_Icc_succ_top (by norm_num), sum_Icc_succ_top (by norm_num), Icc_self,
+    sum_singleton] at h
+  simp [Fintype.card_unique, ArithmeticFunction.sigma_one_apply,
+    Nat.Prime.sum_divisors Nat.prime_two, Nat.Prime.sum_divisors Nat.prime_three, card_two] at h
+  omega
+
 /-- **The divisor-sum recurrence for partitions into distinct parts** (DLMF 26.10.6):
 `n Q(n) = ∑_{k=1}^{n} σ_odd(k) Q(n - k)`, where `σ_odd(k)` is the sum of the odd divisors of
 `k`. -/
@@ -99,6 +122,17 @@ theorem mul_card_distincts_eq_sum (n : ℕ) :
       ∑ k ∈ Icc 1 n, (∑ d ∈ k.divisors with Odd d, d) * #(distincts (n - k)) := by
   simp_rw [← card_odds_eq_card_distincts, odds, Nat.not_even_iff_odd]
   exact mul_card_restricted_eq_sum n Odd
+
+/-- **The divisor-sum recurrence for partitions into at most `m` parts** (DLMF 26.9.9). Writing
+`p_m(n)` for the number of partitions of `n` into at most `m` parts,
+`n p_m(n) = ∑_{k=1}^{n} σ_{≤m}(k) p_m(n - k)`, where `σ_{≤m}(k)` is the sum of the divisors of `k`
+that are at most `m`. -/
+theorem mul_card_filter_card_parts_le_eq_sum (n m : ℕ) :
+    n * #{μ : n.Partition | Multiset.card μ.parts ≤ m} =
+      ∑ k ∈ Icc 1 n, (∑ d ∈ k.divisors with d ≤ m, d) *
+        #{μ : (n - k).Partition | Multiset.card μ.parts ≤ m} := by
+  simp_rw [card_filter_card_parts_le_eq_card_restricted]
+  exact mul_card_restricted_eq_sum n (· ≤ m)
 
 /-- **The formal divisor-sum recurrence.** Over every commutative semiring, the generating
 function `Π_S = ∑ p_S(n) Xⁿ` of the partitions with parts in `S` satisfies

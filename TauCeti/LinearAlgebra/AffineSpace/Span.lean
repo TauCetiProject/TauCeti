@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Quotient.Basic
 
 /-!
@@ -20,6 +21,8 @@ For a linear surjection `A : V → V'` and a nonempty set `S ⊆ V'`, the differ
 `Submodule.span_preimage_eq` the direction of the affine span of `A⁻¹(S)` is the preimage of the
 direction of the affine span of `S`. Taking the product with a fixed nonempty set preserves and
 reflects equality of affine spans, and for nonempty sets also equality of their directions.
+
+An affine equivalence preserves the dimension of the vector span of a set.
 
 A predicate describing a set can be restricted to its own affine span without changing that set.
 
@@ -41,8 +44,16 @@ constant on a nonempty set `W₁` whose affine span is a fiber of `ν`, then `ke
   and `u`.
 * `TauCeti.span_range_succ_vsub_zero_eq_vectorSpan`: the edge vectors `p j.succ -ᵥ p 0` of a
   family `p : Fin (n + 1) → P` span its vector span.
+* `TauCeti.vectorSpan_range_le_iff_forall_succ_vsub_castSucc_mem`: a submodule contains the vector
+  span of such a family exactly when it contains the differences `p j.succ -ᵥ p j.castSucc`.
+* `TauCeti.vectorSpan_union_of_mem`: the vector span of a union, from the vector spans of the two
+  sets and one difference between their points.
+* `TauCeti.span_range_sumElim_vsub`: the differences of two sets with a point of each span the sum
+  of the two vector spans.
 * `TauCeti.vectorSpan_add`: the vector span of the Minkowski sum of two nonempty sets is the sum
   of their vector spans.
+* `AffineEquiv.finrank_vectorSpan_image`: an affine equivalence preserves the dimension of the
+  vector span of a set.
 * `LinearMap.map_eq_zero_of_affineSpan_eq`: if `f` is constant on a set `W₁` containing a point
   `y`, and `affineSpan W₁ = affineSpan W₂` is a fiber of `ν`, then `ν q = 0` implies `f q = 0`.
 
@@ -57,6 +68,19 @@ Source: https://github.com/yuma-mizuno-lean/Mei/blob/68536122a97fed8e87bc6870b94
 public section
 
 open scoped Pointwise
+
+namespace AffineEquiv
+
+/-- An affine equivalence preserves the dimension of the vector span of a set. -/
+@[simp]
+theorem finrank_vectorSpan_image {k V₁ V₂ P₁ P₂ : Type*} [Ring k] [AddCommGroup V₁] [Module k V₁]
+    [AddTorsor V₁ P₁] [AddCommGroup V₂] [Module k V₂] [AddTorsor V₂ P₂] (e : P₁ ≃ᵃ[k] P₂)
+    (s : Set P₁) :
+    Module.finrank k (vectorSpan k (e '' s)) = Module.finrank k (vectorSpan k s) := by
+  rw [← e.coe_toAffineMap, ← AffineMap.map_vectorSpan, linear_toAffineMap]
+  exact e.linear.finrank_map_eq _
+
+end AffineEquiv
 
 namespace LinearMap
 
@@ -108,6 +132,14 @@ theorem direction_affineSpan_preimage {K V V' : Type*} [Ring K] [AddCommGroup V]
   rw [direction_affineSpan, direction_affineSpan, vectorSpan_def, vectorSpan_def, hvsub,
     Submodule.span_preimage_eq (hS.vsub hS) (by simp [LinearMap.range_eq_top.mpr hA])]
 
+/-- A linear map vanishing on a set kills its vector span. -/
+theorem vectorSpan_le_ker_of_forall_eq_zero {R V W : Type*} [Ring R]
+    [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
+    (f : V →ₗ[R] W) {S : Set V} (h : ∀ x ∈ S, f x = 0) : vectorSpan R S ≤ LinearMap.ker f := by
+  rw [vectorSpan_def, Submodule.span_le]
+  rintro _ ⟨x, hx, y, hy, rfl⟩
+  simp [h x hx, h y hy]
+
 end LinearMap
 
 namespace TauCeti
@@ -133,6 +165,21 @@ theorem span_range_succ_vsub_zero_eq_vectorSpan {n : ℕ} (p : Fin (n + 1) → P
     (finSuccAboveEquiv 0).surjective.range_comp
       (fun j : {j : Fin (n + 1) // j ≠ 0} => p j -ᵥ p 0)
 
+/-- A submodule contains the vector span of a finite family exactly when it contains the differences
+of consecutive points. -/
+theorem vectorSpan_range_le_iff_forall_succ_vsub_castSucc_mem {n : ℕ} {p : Fin (n + 1) → P}
+    {S : Submodule k V} :
+    vectorSpan k (Set.range p) ≤ S ↔ ∀ j : Fin n, p j.succ -ᵥ p j.castSucc ∈ S := by
+  refine ⟨fun h j => h (vsub_mem_vectorSpan k (Set.mem_range_self _) (Set.mem_range_self _)),
+    fun h => ?_⟩
+  rw [vectorSpan_range_eq_span_range_vsub_right k p 0, Submodule.span_le, Set.range_subset_iff]
+  intro j
+  induction j using Fin.induction with
+  | zero => simp
+  | succ j ih =>
+    rw [← vsub_add_vsub_cancel (p j.succ) (p j.castSucc) (p 0)]
+    exact S.add_mem (h j) ih
+
 /-- Taking the product with a fixed nonempty set preserves and reflects equality of affine spans,
 including for empty `s` and `t`. -/
 theorem affineSpan_prod_eq_iff {s t : Set P} {u : Set Q} (hu : u.Nonempty) :
@@ -154,6 +201,21 @@ theorem direction_affineSpan_prod_eq_iff {s t : Set P} {u : Set Q}
     simpa only [Submodule.prod_map_fst] using
       congrArg (Submodule.map (LinearMap.fst k V E)) h
   · exact fun h => congrArg (fun S : Submodule k V => S.prod (vectorSpan k u)) h
+
+/-- The vector span of a union is spanned by the vector spans of the two sets and any one difference
+between their points. -/
+theorem vectorSpan_union_of_mem {s t : Set P} {p q : P} (hp : p ∈ s) (hq : q ∈ t) :
+    vectorSpan k (s ∪ t) = vectorSpan k s ⊔ vectorSpan k t ⊔ Submodule.span k {q -ᵥ p} := by
+  simp_rw [← direction_affineSpan, AffineSubspace.span_union,
+    AffineSubspace.direction_sup (mem_affineSpan k hp) (mem_affineSpan k hq)]
+
+/-- The differences of the other points of `s` with a point `p ∈ s`, together with those of the
+other points of `t` with a point `q ∈ t`, span the sum of the two vector spans. -/
+theorem span_range_sumElim_vsub {s t : Set P} {p q : P} (hp : p ∈ s) (hq : q ∈ t) :
+    Submodule.span k (Set.range (Sum.elim (fun x : ↥(s \ {p}) ↦ (x : P) -ᵥ p)
+      fun y : ↥(t \ {q}) ↦ (y : P) -ᵥ q)) = vectorSpan k s ⊔ vectorSpan k t := by
+  rw [vectorSpan_eq_span_vsub_set_right_ne k hp, vectorSpan_eq_span_vsub_set_right_ne k hq,
+    ← Submodule.span_union, Set.Sum.elim_range, Set.image_eq_range, Set.image_eq_range]
 
 /-- The vector span of the Minkowski sum of two nonempty sets is the sum of their vector
 spans. -/

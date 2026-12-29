@@ -53,6 +53,8 @@ operators `∂u/∂(conj z) + A(z) ∂u/∂z + B(z) u` with small Hölder coeffi
 * `TauCeti.injOn_augmentedConjWirtingerDerivL_pi`: injectivity on `X_3`.
 * `TauCeti.rotatingLinePiAugmentedEquiv`: the Banach isomorphism
   `X_3 ≃L[ℝ] C^{0,α}(D, ι → ℂ) × (ι → ℂ) × (ι → ℂ)`.
+* `TauCeti.extend_rotatingLinePiAugmentedEquiv_symm_zero`: its inverse on zero forcing, the
+  cubic `a + b z + conj b z² + conj a z³` in every coordinate.
 * `TauCeti.exists_norm_le_mul_norm_augmentedConjWirtingerDerivL_pi`: the a priori estimate.
 
 ## References
@@ -262,6 +264,32 @@ theorem rotatingLinePiAugmentedEquiv_apply (hα0 : 0 < α) (hα1 : α < 1)
     (u : rotatingLinePiSubspace (fun _ : ι ↦ 3) α) :
     rotatingLinePiAugmentedEquiv hα0 hα1 u = augmentedConjWirtingerDerivL α (ι → ℂ) u :=
   (rfl)
+
+/-- **The kernel of the normalized disc problem on `ℂ^ι`.** For `0 < α < 1` and `a b : ι → ℂ`,
+the solution `u ∈ C^{1,α}(D, ι → ℂ)` with boundary values in `e^{3iθ/2} ℝ^ι`, zero forcing,
+centre value `a` and first jet `b` is, in every coordinate `i`, the cubic
+`a i + b i z + conj (b i) z² + conj (a i) z³` on the open disc. -/
+@[simp]
+theorem extend_rotatingLinePiAugmentedEquiv_symm_zero (hα0 : 0 < α) (hα1 : α < 1)
+    (a b : ι → ℂ) {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) (i : ι) :
+    ((rotatingLinePiAugmentedEquiv hα0 hα1).symm (0, a, b) :
+        CkHolderSpaceOn 1 α (unitBallOpens ℂ) (ι → ℂ)).extend z i =
+      a i + b i * z + conj (b i) * z ^ 2 + conj (a i) * z ^ 3 := by
+  set u := (rotatingLinePiAugmentedEquiv hα0 hα1).symm (0, a, b)
+  set L := ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : ι ↦ ℂ) i
+  -- The `i`-th coordinate of `u` solves the rank-one problem with data `(0, a i, b i)`.
+  have hmem := mem_rotatingLinePiSubspace_iff_forall_compLeftL_mem.1 u.property i
+  have hu : augmentedConjWirtingerDerivL α (ι → ℂ) u = (0, a, b) := by
+    rw [← rotatingLinePiAugmentedEquiv_apply hα0 hα1, ContinuousLinearEquiv.apply_symm_apply]
+  rw [augmentedConjWirtingerDerivL_apply, Prod.mk.injEq, Prod.mk.injEq] at hu
+  have hi : rotatingLineAugmentedEquiv hα0 hα1 ⟨_, hmem⟩ = (0, a i, b i) := by
+    rw [rotatingLineAugmentedEquiv_apply, augmentedConjWirtingerDerivL_compLeftL L, hu.1, hu.2.1,
+      hu.2.2]
+    simp [L]
+  have h := extend_rotatingLineAugmentedEquiv_symm_zero hα0 hα1 (a i) (b i) hz
+  rw [← hi, ContinuousLinearEquiv.symm_apply_apply,
+    (extend_compLeftL_eventuallyEq _ _ (mem_unitBallOpens_iff_mem_ball.2 hz)).eq_of_nhds] at h
+  exact h
 
 /-- **The Schauder estimate for the normalized disc problem on `ℂ^ι`.** For `0 < α < 1` there is a
 constant `C` such that every element `u` of `C^{1,α}(D, ι → ℂ)` with boundary values in

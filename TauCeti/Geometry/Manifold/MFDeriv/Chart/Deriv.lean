@@ -86,15 +86,6 @@ variable {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 𝕜 H'}
   {H'' : Type*} [TopologicalSpace H''] {I'' : ModelWithCorners 𝕜 E'' H''} [ChartedSpace H'' M'']
   {f : M → M'} {g : M' → M''}
 
-/-- On a boundaryless source, the coordinate expression of `g ∘ f` is the composition of the
-coordinate expressions of `g` and `f` near the chart coordinate of `x`. -/
-private theorem writtenInExtChartAt_comp_eventuallyEq (hf : ContinuousAt f x) :
-    writtenInExtChartAt I I'' x (g ∘ f) =ᶠ[𝓝 (extChartAt I x x)]
-      writtenInExtChartAt I' I'' (f x) g ∘ writtenInExtChartAt I I' x f := by
-  simpa only [preimage_univ, univ_inter, I.range_eq_univ, nhdsWithin_univ] using
-    writtenInExtChartAt_comp (I := I) (I' := I') (I'' := I'') (s := univ) (g := g)
-      hf.continuousWithinAt
-
 /-- **The chain rule in charts.** Read in the preferred charts, the derivative of `g ∘ f` at `x` is
 `f'(x) • g'(f x)`. -/
 theorem deriv_writtenInExtChartAt_comp [I'.Boundaryless] (hg : MDifferentiableAt I' I'' g (f x))
@@ -105,8 +96,8 @@ theorem deriv_writtenInExtChartAt_comp [I'.Boundaryless] (hg : MDifferentiableAt
   have hg' := hg.differentiableAt_writtenInExtChartAt
   rw [← writtenInExtChartAt_apply_extChartAt (I' := I') (f := f) (mem_extChartAt_source (I := I) x)]
     at hg' ⊢
-  rw [(writtenInExtChartAt_comp_eventuallyEq (I' := I') (I'' := I'') (g := g)
-      hf.continuousAt).deriv_eq,
+  rw [(hf.continuousAt.writtenInExtChartAt_comp (I' := I') (I'' := I'')
+      (g := g)).deriv_eq,
     deriv.scomp _ hg' hf.differentiableAt_writtenInExtChartAt]
 
 /-- **The second-order chain rule in charts.** Read in the preferred charts, the second derivative
@@ -121,8 +112,8 @@ theorem iteratedDeriv_two_writtenInExtChartAt_comp [I'.Boundaryless]
   have hg' := hg.contDiffAt_writtenInExtChartAt
   rw [← writtenInExtChartAt_apply_extChartAt (I' := I') (f := f) (mem_extChartAt_source (I := I) x)]
     at hg' ⊢
-  rw [(writtenInExtChartAt_comp_eventuallyEq (I' := I') (I'' := I'') (g := g)
-      hf.continuousAt).iteratedDeriv_eq,
+  rw [(hf.continuousAt.writtenInExtChartAt_comp (I' := I') (I'' := I'')
+      (g := g)).iteratedDeriv_eq,
     iteratedDeriv_scomp_two hg' hf.contDiffAt_writtenInExtChartAt]
 
 end TauCeti.Manifold

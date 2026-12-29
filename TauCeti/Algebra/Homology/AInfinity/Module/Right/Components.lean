@@ -498,15 +498,16 @@ theorem stasheff_tmul_of_tprod_splice (MM : AInfinityRightModule AA M) (n : ℕ)
   exact MM.stasheff_tmul_of_tprod n x a
 
 /-- **The unsuspended module Stasheff expression** of arity `n + 1`, for operations `m` of a right
-module over `AA`, on a module input `x` of degree `e` and algebra inputs `a 0, …, a (n - 1)` of
-degrees `d`.  Indexing the inputs `x, a 0, …, a (n - 1)` by `0, …, n`, the term in which an
-operation of arity `s` collapses the block starting at position `r` carries the sign
-`(-1) ^ (r + s * t)`, with `t` inputs after the block, times the Koszul sign of the degree-`2 - s`
-inner operation crossing the `r` inputs before it.  The first sum collects the terms with `r = 0`,
-whose inner operation is `m (k + 1)`, and the second those with `r = p + 1`, whose inner operation
-is `m s` of `AA`.  The module Stasheff equation `TauCeti.AInfinityRightModule.stasheff` says that
-it vanishes on homogeneous inputs. -/
-def stasheffSum (AA : AInfinityAlgebra R A)
+module over an algebra with operations `mA`, on a module input `x` of degree `e` and algebra inputs
+`a 0, …, a (n - 1)` of degrees `d`.  Indexing the inputs `x, a 0, …, a (n - 1)` by `0, …, n`, the
+term in which an operation of arity `s` collapses the block starting at position `r` carries the
+sign `(-1) ^ (r + s * t)`, with `t` inputs after the block, times the Koszul sign of the
+degree-`2 - s` inner operation crossing the `r` inputs before it.  The first sum collects the terms
+with `r = 0`, whose inner operation is `m (k + 1)`, and the second those with `r = p + 1`, whose
+inner operation is `mA s` with `1 ≤ s`; the nullary operation `mA 0` is not read.  The module
+Stasheff equation `TauCeti.AInfinityRightModule.stasheff` says that it vanishes on homogeneous
+inputs when `m` and `mA` are the operations of a right `A∞` module and of its `A∞` algebra. -/
+def stasheffSum (mA : ∀ k : ℕ, MultilinearMap (RingHom.id R) (fun _ : Fin k ↦ A) A)
     (m : (n : ℕ) → M →ₗ[R] MultilinearMap (RingHom.id R) (fun _ : Fin (n - 1) ↦ A) M)
     (x : M) (e : ℤ) (d : ℕ → ℤ) (a : ℕ → A) (n : ℕ) : M :=
   ∑ k ∈ Finset.range (n + 1),
@@ -516,13 +517,13 @@ def stasheffSum (AA : AInfinityAlgebra R A)
       negOnePowCast R ((p : ℤ) + 1 + s * ((n : ℤ) - p - s) +
           (2 - s) * (e + ∑ i ∈ Finset.range p, d i)) •
         evalNat (m (p + 1 + (n - p - s) + 1) x)
-          (replaceBlock a p s (evalNat (AA.m s) fun j ↦ a (p + j)))
+          (replaceBlock a p s (evalNat (mA s) fun j ↦ a (p + j)))
 
 /-- The defining double sum of the unsuspended module Stasheff expression. -/
-theorem stasheffSum_def (AA : AInfinityAlgebra R A)
+theorem stasheffSum_def (mA : ∀ k : ℕ, MultilinearMap (RingHom.id R) (fun _ : Fin k ↦ A) A)
     (m : (n : ℕ) → M →ₗ[R] MultilinearMap (RingHom.id R) (fun _ : Fin (n - 1) ↦ A) M)
     (x : M) (e : ℤ) (d : ℕ → ℤ) (a : ℕ → A) (n : ℕ) :
-    stasheffSum AA m x e d a n =
+    stasheffSum mA m x e d a n =
       ∑ k ∈ Finset.range (n + 1),
           negOnePowCast R (((k : ℤ) + 1) * ((n : ℤ) - k)) •
             evalNat (m (n - k + 1) (evalNat (m (k + 1) x) a)) (fun j ↦ a (k + j)) +
@@ -530,15 +531,15 @@ theorem stasheffSum_def (AA : AInfinityAlgebra R A)
           negOnePowCast R ((p : ℤ) + 1 + s * ((n : ℤ) - p - s) +
               (2 - s) * (e + ∑ i ∈ Finset.range p, d i)) •
             evalNat (m (p + 1 + (n - p - s) + 1) x)
-              (replaceBlock a p s (evalNat (AA.m s) fun j ↦ a (p + j))) := (rfl)
+              (replaceBlock a p s (evalNat (mA s) fun j ↦ a (p + j))) := (rfl)
 
 /-- The unsuspended module Stasheff expression of arity `n + 1` only reads the first `n` supplied
 degrees and algebra inputs. -/
-theorem stasheffSum_congr (AA : AInfinityAlgebra R A)
+theorem stasheffSum_congr (mA : ∀ k : ℕ, MultilinearMap (RingHom.id R) (fun _ : Fin k ↦ A) A)
     (m : (n : ℕ) → M →ₗ[R] MultilinearMap (RingHom.id R) (fun _ : Fin (n - 1) ↦ A) M)
     (x : M) (e : ℤ) (d : ℕ → ℤ) (a : ℕ → A) (n : ℕ) {d' : ℕ → ℤ} {a' : ℕ → A}
     (hd : ∀ i < n, d i = d' i) (ha : ∀ i < n, a i = a' i) :
-    stasheffSum AA m x e d a n = stasheffSum AA m x e d' a' n := by
+    stasheffSum mA m x e d a n = stasheffSum mA m x e d' a' n := by
   rw [stasheffSum_def, stasheffSum_def]
   refine congrArg₂ (· + ·) (Finset.sum_congr rfl fun k hk ↦ ?_)
     (Finset.sum_congr rfl fun p hp ↦ Finset.sum_congr rfl fun s hs ↦ ?_)
@@ -550,7 +551,7 @@ theorem stasheffSum_congr (AA : AInfinityAlgebra R A)
     have hs := Finset.mem_Icc.1 hs
     have hsum : ∑ i ∈ Finset.range p, d i = ∑ i ∈ Finset.range p, d' i :=
       Finset.sum_congr rfl fun i hi ↦ hd i (by have := Finset.mem_range.1 hi; omega)
-    have hinner : evalNat (AA.m s) (fun j ↦ a (p + j)) = evalNat (AA.m s) (fun j ↦ a' (p + j)) :=
+    have hinner : evalNat (mA s) (fun j ↦ a (p + j)) = evalNat (mA s) (fun j ↦ a' (p + j)) :=
       _root_.MultilinearMap.evalNat_congr _ fun j hj ↦ ha (p + j) (by omega)
     rw [hsum, hinner]
     congr 1
@@ -581,7 +582,7 @@ private theorem suspendedStasheff_eq_smul {G : InternalGrading R M ℤ}
           subword R (fun i : Fin n ↦ a i) k (n - k)) +
       F ((G.shift 1).koszulTwist 1 x ⊗ₜ[R] AA.coaugmentedBarDifferential
         (TensorWords.of R A n (PiTensorProduct.tprod R fun i : Fin n ↦ a i))) =
-      negOnePowCast R (n * e + suspExp n d) • stasheffSum AA m x e d a n := by
+      negOnePowCast R (n * e + suspExp n d) • stasheffSum AA.m m x e d a n := by
   rw [stasheffSum_def]
   rw [apply_coaugmentedBarDifferential_of_tprod F n ((G.shift 1).koszulTwist 1 x)
       (fun i : Fin n ↦ a i),
@@ -599,7 +600,7 @@ private theorem suspendedStasheff_eq_smul {G : InternalGrading R M ℤ}
 theorem stasheff (MM : AInfinityRightModule AA M) (n : ℕ) {x : M} {e : ℤ}
     (hx : x ∈ MM.grading.piece e) (d : ℕ → ℤ) (a : ℕ → A)
     (ha : ∀ i < n, a i ∈ AA.grading.piece (d i)) :
-    stasheffSum AA MM.m x e d a n = 0 := by
+    stasheffSum AA.m MM.m x e d a n = 0 := by
   have h := MM.stasheff_tmul_of_tprod n x fun i : Fin n ↦ a i
   rw [suspendedStasheff_eq_smul MM.taylor_tmul_of_tprod MM.m_mem_piece n hx d a ha] at h
   exact (negOnePowCast_smul_eq_zero_iff _ _).1 h
@@ -642,47 +643,6 @@ section OfStasheff
 
 attribute [local instance] Comodule.cofree
 
-/-- A Taylor map evaluating a family of operations of degree `1 - n` in arity `n + 1` on
-Koszul-twisted inputs has degree one. -/
-private theorem isHomogeneous_of_apply_tmul_of_tprod {G : InternalGrading R M ℤ}
-    {F : (M ⊗[R] TensorWords R A) →ₗ[R] M}
-    {m : (n : ℕ) → M →ₗ[R] MultilinearMap (RingHom.id R) (fun _ : Fin (n - 1) ↦ A) M}
-    (hFm : ∀ (n : ℕ) (x : M) (a : Fin n → A),
-      F (x ⊗ₜ[R] TensorWords.of R A n (PiTensorProduct.tprod R a)) =
-        m (n + 1) (G.koszulTwist n x)
-          fun i : Fin n ↦ AA.grading.koszulTwist ((n : ℤ) - 1 - i) (a i))
-    (hm : ∀ (n : ℕ) {x : M} {p : ℤ}, x ∈ G.piece p → ∀ (a : Fin n → A) (d : Fin n → ℤ),
-      (∀ i, a i ∈ AA.grading.piece (d i)) → m (n + 1) x a ∈ G.piece (p + ∑ i, d i + (1 - n))) :
-    LinearMap.IsHomogeneous F (barGrading AA G).piece (G.shift 1).piece 1 := by
-  rw [LinearMap.isHomogeneous_def]
-  intro p z hz
-  rw [barGrading_piece, InternalGrading.tensorProduct_piece_eq_iSup] at hz
-  refine (iSup_le fun q ↦ Submodule.map₂_le.2 fun x hx w hw ↦ ?_ :
-    _ ≤ ((G.shift 1).piece (p + 1)).comap F) hz
-  rw [TensorProduct.mk_apply, Submodule.mem_comap]
-  rw [InternalGrading.shift_piece] at hx
-  rw [TensorWords.grading_piece] at hw
-  refine gradedPiece_induction (motive := fun w ↦ F (x ⊗ₜ[R] w) ∈ (G.shift 1).piece (p + 1)) hw
-    ?_ (by rw [TensorProduct.tmul_zero, map_zero]; exact zero_mem _) ?_ ?_
-  · intro n 𝒟 a ha hsum
-    have ha' : ∀ i, AA.grading.koszulTwist ((n : ℤ) - 1 - i) (a i) ∈
-        AA.grading.piece (𝒟 i + 1) := fun i ↦
-      AA.grading.koszulTwist_mem_piece (by simpa only [InternalGrading.shift_piece] using ha i) _
-    have h := hm n (G.koszulTwist_mem_piece hx n) _ _ ha'
-    rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-      nsmul_eq_mul, mul_one, hsum] at h
-    -- The inputs have total degree `(q + 1) + ((p - q) + n)` in the unshifted gradings, and the
-    -- operation of arity `n + 1` lowers it by `n - 1`.
-    have hdeg : p + 1 + 1 = q + 1 + (p - q + n) + (1 - n) := by ring
-    rw [hFm, InternalGrading.shift_piece, hdeg]
-    exact h
-  · intro u v _ _ hu hv
-    rw [TensorProduct.tmul_add, map_add]
-    exact add_mem hu hv
-  · intro r u _ hu
-    rw [TensorProduct.tmul_smul, map_smul]
-    exact Submodule.smul_mem _ r hu
-
 /-- The Taylor map `F` of a family `m` satisfying the unsuspended module Stasheff equations
 vanishes after the coderivation it generates. -/
 private theorem apply_comp_gradedCoderiv_eq_zero {G : InternalGrading R M ℤ}
@@ -696,22 +656,11 @@ private theorem apply_comp_gradedCoderiv_eq_zero {G : InternalGrading R M ℤ}
       (∀ i, a i ∈ AA.grading.piece (d i)) → m (n + 1) x a ∈ G.piece (p + ∑ i, d i + (1 - n)))
     (hSI : ∀ (n : ℕ) {x : M} {e : ℤ}, x ∈ G.piece e → ∀ (d : ℕ → ℤ) (a : ℕ → A),
       (∀ i < n, a i ∈ AA.grading.piece (d i)) →
-        stasheffSum AA m x e d a n = 0) :
-    F ∘ₗ gradedCoderiv AA G F = 0 := by
-  refine TensorProduct.ext (G.linearMap_ext fun e x hx ↦ DirectSum.linearMap_ext R fun n ↦
-    InternalGrading.piTensorProduct_ext (fun _ ↦ AA.grading) fun q ↦ ?_)
-  let d : ℕ → ℤ := fun i ↦ if h : i < n then (q ⟨i, h⟩).1 else 0
-  let a : ℕ → A := fun i ↦ if h : i < n then (q ⟨i, h⟩).2 else 0
-  have ha : ∀ i < n, a i ∈ AA.grading.piece (d i) := by
-    intro i hi
-    simp only [a, d, hi, dite_true]
-    exact (q ⟨i, hi⟩).2.property
-  have haq : (fun i : Fin n ↦ ((q i).2 : A)) = fun i : Fin n ↦ a i :=
-    funext fun i ↦ by simp only [a, i.isLt, dite_true]
-  simp only [LinearMap.compr₂ₛₗ_apply, TensorProduct.mk_apply, LinearMap.comp_apply, ← of_def,
-    LinearMap.zero_apply]
-  rw [haq, gradedCoderiv_tmul_of_tprod, map_add, map_sum,
-    suspendedStasheff_eq_smul hFm hm n hx d a ha, hSI n hx d a ha, smul_zero]
+        stasheffSum AA.m m x e d a n = 0) :
+    F ∘ₗ gradedCoderiv AA G F = 0 :=
+  linearMap_ext_of_mem (GM := G) (GA := AA.grading) fun n x e hx d a ha ↦ by
+    rw [LinearMap.comp_apply, LinearMap.zero_apply, gradedCoderiv_tmul_of_tprod, map_add, map_sum,
+      suspendedStasheff_eq_smul hFm hm n hx d a ha, hSI n hx d a ha, smul_zero]
 
 /-- Construct a right `A∞` module from unsuspended operations `m` of degree `1 - n` in arity
 `n + 1` satisfying the unsuspended module Stasheff equations on homogeneous inputs, together with a
@@ -727,9 +676,9 @@ noncomputable def ofStasheff (G : InternalGrading R M ℤ)
           fun i : Fin n ↦ AA.grading.koszulTwist ((n : ℤ) - 1 - i) (a i))
     (hSI : ∀ (n : ℕ) {x : M} {e : ℤ}, x ∈ G.piece e → ∀ (d : ℕ → ℤ) (a : ℕ → A),
       (∀ i < n, a i ∈ AA.grading.piece (d i)) →
-        stasheffSum AA m x e d a n = 0) :
+        stasheffSum AA.m m x e d a n = 0) :
     AInfinityRightModule AA M :=
-  ofTaylor G F (isHomogeneous_of_apply_tmul_of_tprod hFm hm)
+  ofTaylor G F (isHomogeneous_of_apply_tmul_of_tprod (f := fun r ↦ m (r + 1)) hFm hm)
     (apply_comp_gradedCoderiv_eq_zero hFm hm hSI)
 
 /-- The grading of the module built from unsuspended operations is the given grading. -/

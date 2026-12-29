@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Regular.RegularSequence
 public import TauCeti.RingTheory.KoszulComplex.Basic
+public import TauCeti.RingTheory.KoszulComplex.Presentation
 import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
@@ -29,6 +30,9 @@ weakly regular sequence, induction on its length provides these hypotheses: the 
 of the shorter sequence vanishes, and the last element is a nonzerodivisor on its zeroth homology
 `R ⧸ (x₁, …, xₙ₋₁)`.
 
+For a functional on a free module of infinite rank, each cycle lies in the exterior power of the
+span of finitely many basis vectors, so exactness reduces to the finite case.
+
 ## Main declarations
 
 * `TauCeti.exact_koszulDifferential_coprod_succ`: if `Hₖ₊₂(K(φ))` and `Hₖ₊₁(K(φ))` both vanish,
@@ -37,6 +41,13 @@ of the shorter sequence vanishes, and the last element is a nonzerodivisor on it
   nonzerodivisor on `R ⧸ φ(M)`, then `H₁(K(φ, x)) = 0`.
 * `TauCeti.koszulComplex.exactAt_of_isWeaklyRegular`: **the Koszul complex of a weakly regular
   sequence is acyclic in positive degrees.**
+* `Module.Basis.exact_koszulDifferential_of_forall_exists_isWeaklyRegular`: the version for a
+  functional on a free module of any rank, when every finite set of basis vectors is contained in a
+  finite list along which the values are weakly regular.
+* `TauCeti.koszulRelations_eq_ker_of_isWeaklyRegular`: in degree one, the relations among the
+  terms of a weakly regular sequence are the Koszul relations `xᵢ eⱼ - xⱼ eᵢ`;
+  `TauCeti.exists_eq_sum_sub_mul_of_isWeaklyRegular_of_sum_mul_eq_zero` writes this out in
+  coordinates.
 
 ## References
 
@@ -170,5 +181,115 @@ theorem exactAt_of_isWeaklyRegular {n : ℕ} (x : Fin n → R)
       · simp [Fintype.linearCombination_apply, Fin.sum_univ_castSucc]
 
 end koszulComplex
+
+/-- **Exactness of the Koszul complex in any rank.** Let `φ` be a functional on a module `M` with
+basis `b`. Suppose that every finite set of indices is contained in a finite list `l` such that the
+values `φ (b i)`, for `i` in `l`, form a weakly regular sequence. Then the Koszul complex of `φ` is
+exact in positive degrees. For an infinite sequence of values it is enough that the initial segments
+are weakly regular. -/
+theorem _root_.Module.Basis.exact_koszulDifferential_of_forall_exists_isWeaklyRegular {ι : Type*}
+    {φ : Module.Dual R M} (b : Module.Basis ι R M)
+    (hb : ∀ s : Finset ι, ∃ l : List ι, (∀ i ∈ s, i ∈ l) ∧
+      RingTheory.Sequence.IsWeaklyRegular R (l.map (φ ∘ b))) (k : ℕ) :
+    Function.Exact (koszulDifferential φ (k + 1)) (koszulDifferential φ k) := by
+  classical
+  refine LinearMap.exact_of_comp_of_mem_range
+    (koszulDifferential_comp_koszulDifferential φ k) fun z hz ↦ ?_
+  -- `z` comes from the span of finitely many basis vectors, with indices in `s`.
+  obtain ⟨W, hW, hzW⟩ := exteriorPower.exists_finite_mem_range_map z
+  obtain ⟨t, rfl⟩ := Module.Finite.iff_fg.1 hW
+  let s : Finset ι := t.biUnion fun m ↦ (b.repr m).support
+  let f : (s → R) →ₗ[R] M := Fintype.linearCombination R fun i ↦ b i
+  have hWf : LinearMap.range (Submodule.span R (t : Set M)).subtype ≤ LinearMap.range f := by
+    rw [Submodule.range_subtype, Fintype.range_linearCombination, Submodule.span_le]
+    refine fun m hm ↦ Submodule.span_mono ?_ (b.mem_span_repr_support m)
+    rintro _ ⟨i, hi, rfl⟩
+    exact ⟨⟨i, Finset.mem_biUnion.2 ⟨m, hm, hi⟩⟩, rfl⟩
+  obtain ⟨y, rfl⟩ := exteriorPower.range_map_le_range_map hWf hzW
+  -- `f` is split injective, so `y` is a cycle.
+  have hf : Function.Injective (exteriorPower.map k f) :=
+    exteriorPower.map_injective (LinearMap.pi fun i ↦ b.coord i) <| by
+      ext i j
+      simp [f, Finsupp.single_apply, Pi.single_apply]
+  rw [koszulDifferential_map, map_eq_zero_iff _ hf] at hz
+  -- `f` factors through the free module on a list `l` with weakly regular values, where the image
+  -- of `y` is a boundary.
+  obtain ⟨l, hl, hreg⟩ := hb s
+  choose j hj using fun i : s ↦ List.get_of_mem (hl i i.property)
+  let g : (s → R) →ₗ[R] Fin l.length → R := Fintype.linearCombination R fun i ↦ Pi.single (j i) 1
+  let h : (Fin l.length → R) →ₗ[R] M := Fintype.linearCombination R (b ∘ l.get)
+  have hg : h ∘ₗ g = f := by
+    ext i
+    simp [f, g, h, ← hj i]
+  have hφ : φ ∘ₗ h = Fintype.linearCombination R (φ ∘ b ∘ l.get) := by
+    ext i
+    simp [h]
+  have hex := (koszulComplex.exactAt_succ_iff _ k).1
+    (koszulComplex.exactAt_of_isWeaklyRegular (φ ∘ b ∘ l.get)
+      (by simpa [← Function.comp_assoc, ← List.map_ofFn] using hreg) k)
+  rw [← hφ] at hex
+  obtain ⟨x, hx⟩ := (hex (exteriorPower.map (k + 1) g y)).1 <| by
+    rw [koszulDifferential_map, LinearMap.comp_assoc, hg, hz, map_zero]
+  refine ⟨exteriorPower.map (k + 2) h x, ?_⟩
+  rw [koszulDifferential_map, hx, ← LinearMap.comp_apply, ← exteriorPower.map_comp, hg]
+
+/-! ### The first Koszul homology -/
+
+/-- **The relations among a weakly regular sequence are the Koszul relations**: if
+`x = (x₀, …, xₙ₋₁)` is weakly regular, a vector `y` with `∑ᵢ yᵢ xᵢ = 0` is a combination of the
+Koszul relations `xᵢ eⱼ - xⱼ eᵢ`. This is `H₁(K(x)) = 0`. -/
+theorem koszulRelations_eq_ker_of_isWeaklyRegular {n : ℕ} (x : Fin n → R)
+    (hx : RingTheory.Sequence.IsWeaklyRegular R (List.ofFn x)) :
+    koszulRelations (Fintype.linearCombination R x) =
+      LinearMap.ker (Fintype.linearCombination R x) := by
+  refine le_antisymm (koszulRelations_le_ker _) fun y hy ↦ ?_
+  have hex := (koszulComplex.exactAt_succ_iff _ 0).1
+    (koszulComplex.exactAt_of_isWeaklyRegular x hx 0)
+  obtain ⟨w, hw⟩ := (hex ((exteriorPower.oneEquiv R _).symm y)).1 (by
+    rw [koszulDifferential_zero_oneEquiv_symm, LinearMap.mem_ker.1 hy, zero_smul])
+  rw [koszulRelations_def]
+  exact ⟨w, by simp [hw]⟩
+
+/-- **Relations among a weakly regular sequence, in coordinates.** Let `x` be a family indexed by a
+finite type `ι` which, enumerated by `e`, is a weakly regular sequence. If `∑ᵢ yᵢ xᵢ = 0`, then
+there are `cᵢⱼ` with `yⱼ = ∑ᵢ (cᵢⱼ - cⱼᵢ) xᵢ` for every `j`: `y` is the combination
+`∑ᵢⱼ cᵢⱼ (xᵢ eⱼ - xⱼ eᵢ)` of Koszul relations. -/
+theorem exists_eq_sum_sub_mul_of_isWeaklyRegular_of_sum_mul_eq_zero {ι : Type*} [Fintype ι] {n : ℕ}
+    (e : Fin n ≃ ι) {x : ι → R} (hx : RingTheory.Sequence.IsWeaklyRegular R (List.ofFn (x ∘ e)))
+    {y : ι → R} (hy : ∑ i, y i * x i = 0) :
+    ∃ c : ι → ι → R, ∀ j, y j = ∑ i, (c i j - c j i) * x i := by
+  classical
+  have hmem : y ∘ e ∈ koszulRelations (Fintype.linearCombination R (x ∘ e)) := by
+    rw [koszulRelations_eq_ker_of_isWeaklyRegular _ hx, LinearMap.mem_ker,
+      Fintype.linearCombination_apply]
+    simpa only [Function.comp_apply, smul_eq_mul, e.sum_comp fun i ↦ y i * x i] using hy
+  rw [koszulRelations_eq_span_of_span_eq_top _ _ (Pi.basisFun R (Fin n)).span_eq] at hmem
+  -- the vectors `z` with `z ∘ e.symm` of the required form are a submodule containing the
+  -- elementary Koszul relations
+  suffices h : ∀ z ∈ Submodule.span R {w | ∃ a b, Fintype.linearCombination R (x ∘ e)
+      (Pi.basisFun R (Fin n) a) • Pi.basisFun R (Fin n) b - Fintype.linearCombination R (x ∘ e)
+        (Pi.basisFun R (Fin n) b) • Pi.basisFun R (Fin n) a = w},
+      ∃ c : ι → ι → R, ∀ j, z (e.symm j) = ∑ i, (c i j - c j i) * x i by
+    simpa using h _ hmem
+  intro z hz
+  induction hz using Submodule.span_induction with
+  | mem w hw =>
+    obtain ⟨a, b, rfl⟩ := hw
+    -- `x_{e a} e_b - x_{e b} e_a` comes from `c` equal to `1` at `(e a, e b)` and `0` elsewhere:
+    -- its coordinate at `j` is `[j = e b] x_{e a} - [j = e a] x_{e b} = ∑ᵢ (cᵢⱼ - cⱼᵢ) xᵢ`
+    refine ⟨Pi.single (e a) (Pi.single (e b) 1), fun j ↦ ?_⟩
+    simp [Pi.single_apply, e.symm_apply_eq, ite_apply, sub_mul, ite_mul]
+  | zero => exact ⟨0, by simp⟩
+  | add z₁ z₂ _ _ h₁ h₂ =>
+    obtain ⟨c₁, hc₁⟩ := h₁
+    obtain ⟨c₂, hc₂⟩ := h₂
+    refine ⟨c₁ + c₂, fun j ↦ ?_⟩
+    simp only [Pi.add_apply, hc₁, hc₂, ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun i _ ↦ by ring
+  | smul r z _ h =>
+    obtain ⟨c, hc⟩ := h
+    refine ⟨r • c, fun j ↦ ?_⟩
+    simp only [Pi.smul_apply, smul_eq_mul, hc, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ ↦ by ring
 
 end TauCeti

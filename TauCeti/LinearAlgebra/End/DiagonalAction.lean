@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Algebra.Pi
 public import Mathlib.Algebra.DirectSum.Module
 public import TauCeti.LinearAlgebra.End.FamilyInvariant
 import TauCeti.Algebra.DirectSum.Internal
-import TauCeti.LinearAlgebra.LinearMap.EqOn
+import TauCeti.LinearAlgebra.Submodule.EqOn
 
 /-!
 # Diagonal scalar endomorphisms of an internal direct sum
@@ -57,17 +57,17 @@ private theorem diagonalEnd_apply_of_mem (hV : DirectSum.IsInternal V) (t : ι �
 /-- The `R`-algebra homomorphism `(ι → R) →ₐ[R] Module.End R M` acting as `t i • ·` on `V i`. -/
 noncomputable def diagonalAlgHom (hV : DirectSum.IsInternal V) : (ι → R) →ₐ[R] Module.End R M where
   toFun := hV.diagonalEnd
-  map_one' := LinearMap.ext_of_iSup_eq_top hV.submodule_iSup_eq_top fun i v hv ↦ by
+  map_one' := Submodule.hom_ext_of_iSup_eq_top hV.submodule_iSup_eq_top fun i v hv ↦ by
     simp [hV.diagonalEnd_apply_of_mem _ hv]
-  map_mul' s t := LinearMap.ext_of_iSup_eq_top hV.submodule_iSup_eq_top fun i v hv ↦ by
+  map_mul' s t := Submodule.hom_ext_of_iSup_eq_top hV.submodule_iSup_eq_top fun i v hv ↦ by
     simp only [mul_apply_eq_comp, Pi.mul_apply, hV.diagonalEnd_apply_of_mem _ hv,
       map_smul, mul_smul]
     exact smul_comm (s i) (t i) v
-  map_zero' := LinearMap.ext_of_iSup_eq_top hV.submodule_iSup_eq_top fun i v hv ↦ by
+  map_zero' := Submodule.hom_ext_of_iSup_eq_top hV.submodule_iSup_eq_top fun i v hv ↦ by
     simp [hV.diagonalEnd_apply_of_mem _ hv]
-  map_add' s t := LinearMap.ext_of_iSup_eq_top hV.submodule_iSup_eq_top fun i v hv ↦ by
+  map_add' s t := Submodule.hom_ext_of_iSup_eq_top hV.submodule_iSup_eq_top fun i v hv ↦ by
     simp [hV.diagonalEnd_apply_of_mem _ hv, add_smul]
-  commutes' r := LinearMap.ext_of_iSup_eq_top hV.submodule_iSup_eq_top fun i v hv ↦ by
+  commutes' r := Submodule.hom_ext_of_iSup_eq_top hV.submodule_iSup_eq_top fun i v hv ↦ by
     simp [hV.diagonalEnd_apply_of_mem _ hv, Module.algebraMap_end_apply]
 
 /-- On the summand `V i`, `hV.diagonalAlgHom t` acts as scalar multiplication by `t i`. -/
@@ -100,7 +100,7 @@ theorem forall_commute_diagonalAlgHom_iff (hV : DirectSum.IsInternal V) (f : Mod
     (∀ t : ι → R, Commute (hV.diagonalAlgHom t) f) ↔ f ∈ Submodule.familyInvariant V := by
   rw [Submodule.mem_familyInvariant]
   refine ⟨fun h i v hv ↦ ?_, fun h t ↦
-    LinearMap.ext_of_iSup_eq_top hV.submodule_iSup_eq_top fun i v hv ↦ ?_⟩
+    Submodule.hom_ext_of_iSup_eq_top hV.submodule_iSup_eq_top fun i v hv ↦ ?_⟩
   · have hproj : hV.diagonalAlgHom (Pi.single i 1) (f v) = f v := by
       simpa [mul_apply_eq_comp, hV.diagonalAlgHom_apply_of_mem _ hv] using
         LinearMap.congr_fun (h (Pi.single i 1)).eq v

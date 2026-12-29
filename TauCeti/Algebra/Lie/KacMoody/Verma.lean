@@ -241,6 +241,11 @@ theorem span_range_negativeWord_vermaGenerator_eq_top :
   span_range_negativeWord_eq_top (vermaGenerator_mem_weightSpace R lam)
     (lie_positiveGenerator_vermaGenerator R lam) (lieSpan_cyclicGenerator_eq_top _)
 
+/-- The Verma module is the sum of its weight spaces. -/
+theorem iSup_weightSpace_vermaModule_eq_top :
+    ⨆ μ, weightSpace R (VermaModule R lam) μ = ⊤ :=
+  iSup_weightSpace_eq_top (vermaGenerator_mem_weightSpace R lam) (lieSpan_cyclicGenerator_eq_top _)
+
 /-- Every weight `μ` of the Verma module `M(lam)` satisfies `μ ≤ lam`. -/
 theorem rootLE_of_weightSpace_vermaModule_ne_bot {μ : Module.Dual K H}
     (h : weightSpace R (VermaModule R lam) μ ≠ ⊥) : R.RootLE μ lam :=
@@ -256,6 +261,12 @@ theorem weightSpace_vermaModule_self_eq_span_singleton :
     weightSpace R (VermaModule R lam) lam = K ∙ vermaGenerator R lam :=
   weightSpace_self_eq_span_singleton (vermaGenerator_mem_weightSpace R lam)
     (lie_positiveGenerator_vermaGenerator R lam) (lieSpan_cyclicGenerator_eq_top _)
+
+/-- Over a field of characteristic zero, the weight `lam + αᵢ` is not a weight of `M(lam)`. -/
+theorem weightSpace_vermaModule_add_root_eq_bot (i : I) :
+    weightSpace R (VermaModule R lam) (lam + R.root i) = ⊥ :=
+  weightSpace_add_root_eq_bot (vermaGenerator_mem_weightSpace R lam)
+    (lie_positiveGenerator_vermaGenerator R lam) (lieSpan_cyclicGenerator_eq_top _) i
 
 /-- Over a field of characteristic zero, every weight space of a Verma module is
 finite-dimensional. -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Finsupp.LSum
 public import TauCeti.KnotTheory.Jimbo.Basic
 public import TauCeti.LinearAlgebra.Finsupp.ProductDensity
+import TauCeti.Algebra.Algebra.Basic
 import TauCeti.Data.Fin.Tuple.Basic
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
@@ -59,6 +60,8 @@ alphabets of this kind arise from the vector representation of the quantum super
 * `TauCeti.signedCheckedR_mul_comm`: operators on disjoint pairs of strands commute.
 * `TauCeti.signedCheckedR_braid`: the braid relation.
 * `TauCeti.signedCheckedR_single_apply_comm`: the matrix in the word basis is symmetric.
+* `TauCeti.sub_signedCheckedR` and `TauCeti.neg_inv_sq_smul_signedCheckedR`: complementing
+  or rescaling by the negative inverse square of a unit exchanges the signs of the letters.
 * `TauCeti.signedCheckedR_apply`: the coefficient of a word in the image of an arbitrary vector.
 * `TauCeti.isSelfAdjoint_signedCheckedR_single_apply`: for self-adjoint `s` the coefficients in
   the word basis are self-adjoint.
@@ -262,6 +265,39 @@ theorem signedCheckedR_apply (s : R) (j k : Fin n) (v : (Fin n → ι) →₀ R)
     split_ifs <;> simp only [sub_apply, smul_apply, neg_apply, single_apply,
       smul_eq_mul, eq_comm (a := w)] <;> split_ifs <;> ring
 
+/-- Complementing the generator reverses the order, exchanges the signs of the letters
+and negates the scale. -/
+theorem sub_signedCheckedR (s : R) (j k : Fin n) :
+    (s ^ 2 - 1) • (1 : Module.End R ((Fin n → ι) →₀ R)) - signedCheckedR pos s j k =
+      @signedCheckedR R _ ι (OrderDual.instLinearOrder ι)
+        (fun a ↦ ¬ pos a) _ n (-s) j k := by
+  apply LinearMap.ext
+  intro x
+  ext w
+  -- Order duality only reverses the comparison of the two letters.
+  simp only [LinearMap.sub_apply, LinearMap.smul_apply, one_apply_eq_self, sub_apply, smul_apply,
+    smul_eq_mul, signedCheckedR_apply,
+    @signedCheckedR_apply R _ ι (OrderDual.instLinearOrder ι), neg_sq, ite_not]
+  split_ifs <;> try ring1
+  · rename_i _ hab hba
+    exact (hab.not_gt hba).elim
+  · rename_i hne hab hba
+    exact (hba (lt_of_le_of_ne (le_of_not_gt hab) (Ne.symm hne))).elim
+
+/-- Scaling by the negative reciprocal of the quadratic parameter exchanges the signs
+of the letters and replaces the scale by its negative reciprocal. -/
+theorem neg_inv_sq_smul_signedCheckedR (s : Rˣ) (j k : Fin n) :
+    (-((↑s⁻¹ : R) ^ 2)) • signedCheckedR pos (s : R) j k =
+      signedCheckedR (fun a ↦ ¬ pos a) (-(↑s⁻¹ : R)) j k := by
+  have h : (↑s⁻¹ : R) ^ 2 * (s : R) = ↑s⁻¹ := by
+    rw [sq, Units.inv_mul_cancel_right]
+  apply LinearMap.ext
+  intro x
+  ext w
+  simp only [LinearMap.smul_apply, smul_apply, smul_eq_mul, signedCheckedR_apply, neg_sq, ite_not]
+  split_ifs <;> simp only [neg_mul, mul_neg, mul_sub, ← mul_assoc, sq (s : R), h,
+    Units.inv_mul] <;> ring
+
 /-- For self-adjoint `s`, the coefficients of the signed checked R-matrix in the word basis are
 self-adjoint. -/
 theorem isSelfAdjoint_signedCheckedR_single_apply [StarRing R] {s : R} (hs : IsSelfAdjoint s)
@@ -372,12 +408,8 @@ type-A Hecke quadratic relation `T * T = (s - s⁻¹) • T + 1`, equivalently
 theorem inv_smul_signedCheckedR_mul_self (j k : Fin n) :
     (((s⁻¹ : Rˣ) : R) • signedCheckedR pos (s : R) j k) *
         (((s⁻¹ : Rˣ) : R) • signedCheckedR pos (s : R) j k) =
-      ((s : R) - ((s⁻¹ : Rˣ) : R)) • (((s⁻¹ : Rˣ) : R) • signedCheckedR pos (s : R) j k) + 1 := by
-  have hs : ((s⁻¹ : Rˣ) : R) * (s : R) = 1 := Units.inv_mul s
-  rw [smul_mul_smul_comm, signedCheckedR_mul_self pos _ j k]
-  match_scalars
-  · linear_combination (((s⁻¹ : Rˣ) : R) * (s : R)) * hs
-  · linear_combination (((s⁻¹ : Rˣ) : R) * (s : R) + 1) * hs
+      ((s : R) - ((s⁻¹ : Rˣ) : R)) • (((s⁻¹ : Rˣ) : R) • signedCheckedR pos (s : R) j k) + 1 :=
+  inv_smul_mul_self_of_mul_self s (signedCheckedR_mul_self pos _ j k)
 
 /-- The signed checked R-matrix on the two strands crossed by the elementary braid `σ i`, as a
 unit, with inverse `s⁻¹ ^ 2 • (X + (1 - Q) • 1)`. -/

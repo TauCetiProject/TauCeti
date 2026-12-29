@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Kernel.Irreducible
 public import TauCeti.Probability.Kernel.Composition.Power
+import Mathlib.MeasureTheory.Integral.IntegrableOn
 import Mathlib.Order.Preorder.Finite
 import TauCeti.MeasureTheory.Measure.GiryMonad
 
@@ -18,10 +20,13 @@ For a kernel `κ` on a measurable space, a state `y` is *reachable* from `x` if 
 mutually reachable. Reachability is reflexive and transitive, communication is an equivalence
 relation, and Mathlib's `Kernel.IsIrreducible` with respect to the counting measure is
 equivalent to every state reaching every other state, equivalently to every pair of states
-communicating. Positive singleton mass of an invariant measure propagates along reachability, so
-under counting-measure irreducibility every nonzero invariant measure charges every singleton. A
-state with finitely many reachable states reaches a state from which every reachable state can
-return.
+communicating. Positive, and likewise infinite, singleton mass of an invariant measure propagates
+along reachability, so under counting-measure irreducibility every nonzero invariant measure
+charges every singleton, and one under which some integrable function has a nonzero integral gives
+every singleton a mass in `(0, ∞)`. A state with finitely many reachable states reaches a state
+from which every reachable state can return. For a kernel irreducible with respect to any measure
+`φ`, a property that holds almost surely for every `n`-step law from one state holds
+`φ`-almost everywhere (`ProbabilityTheory.Kernel.ae_of_forall_ae_pow_apply`).
 -/
 
 public section
@@ -128,15 +133,27 @@ theorem communicates_equivalence :
   · intro x y z hxy hyz
     exact hxy.trans hyz
 
+/-- **What holds along the chain from one state holds almost everywhere.** Let `κ` be irreducible
+with respect to `φ`. A property that holds almost surely for every `n`-step law from one
+state `o` holds `φ`-almost everywhere. -/
+theorem ae_of_forall_ae_pow_apply {φ : Measure S} [IsIrreducible φ κ] {p : S → Prop}
+    {o : S} (h : ∀ n, ∀ᵐ y ∂(κ ^ n) o, p y) : ∀ᵐ y ∂φ, p y := by
+  -- `{y | ¬ p y}` need not be measurable: use a measurable superset of the same mass for all `n`.
+  obtain ⟨A, hsub, hA, hEq⟩ :=
+    exists_measurable_superset_forall_eq (fun n : ℕ => (κ ^ n) o) {y | ¬ p y}
+  refine ae_iff.2 (measure_mono_null hsub ?_)
+  by_contra hφ
+  obtain ⟨n, hn⟩ := ‹IsIrreducible φ κ›.irreducible hA (pos_iff_ne_zero.2 hφ) o
+  exact hn.ne' ((hEq n).trans (ae_iff.1 (h n)))
+
 /-- Under counting-measure irreducibility every state reaches every other state. -/
 theorem exists_pos_pow_apply_singleton [IsIrreducible Measure.count κ] (x y : S) :
     ∃ n, 0 < (κ ^ n) x {y} := by
   by_contra! h
-  -- Without measurable singletons, use a measurable superset of `{y}` of the same mass for all `n`.
-  obtain ⟨A, hyA, hA, hEq⟩ := exists_measurable_superset_forall_eq (fun n : ℕ => (κ ^ n) x) {y}
-  obtain ⟨n, hn⟩ := IsIrreducible.irreducible (φ := Measure.count) (κ := κ) hA
-    (pos_iff_ne_zero.mpr (Measure.count_ne_zero_iff.mpr ⟨y, hyA rfl⟩)) x
-  exact hn.not_ge ((hEq n).trans_le (h n))
+  -- Otherwise almost every state, for the counting measure and so every state, differs from `y`.
+  have hne : ∀ᵐ z ∂(Measure.count : Measure S), z ≠ y :=
+    ae_of_forall_ae_pow_apply (κ := κ) (o := x) fun n => by simpa [ae_iff] using h n
+  exact Measure.ae_count_iff.1 hne y rfl
 
 /-- A kernel is irreducible with respect to the counting measure if and only if every state
 reaches every state. -/
@@ -190,8 +207,17 @@ theorem Invariant.apply_singleton_pos_of_reaches {μ : Measure S} (hμ : κ.Inva
     0 < μ {y} := by
   obtain ⟨n, hn⟩ := (reaches_def x y).mp hxy
   have hle := Measure.singleton_mul_apply_le_bind_apply μ (κ ^ n).aemeasurable x (s := {y})
-  rw [(hμ.pow n).def] at hle
+  rw [hμ.pow_comp n] at hle
   exact (ENNReal.mul_pos hx.ne' hn.ne').trans_le hle
+
+/-- Infinite singleton mass of an invariant measure propagates along reachable transitions. -/
+theorem Invariant.apply_singleton_eq_top_of_reaches {μ : Measure S} (hμ : κ.Invariant μ)
+    {x y : S} (hx : μ {x} = ⊤) (hxy : κ.Reaches x y) :
+    μ {y} = ⊤ := by
+  obtain ⟨n, hn⟩ := (reaches_def x y).mp hxy
+  have hle := Measure.singleton_mul_apply_le_bind_apply μ (κ ^ n).aemeasurable x (s := {y})
+  rw [hμ.pow_comp n, hx, ENNReal.top_mul hn.ne'] at hle
+  exact top_le_iff.mp hle
 
 /-- Under counting-measure irreducibility, every nonzero invariant measure charges every
 singleton. -/
@@ -203,7 +229,7 @@ theorem Invariant.apply_singleton_pos_of_ne_zero
   have hA : MeasurableSet A := measurableSet_toMeasurable μ {x}
   have hzero : ∀ n : ℕ, μ {z | (κ ^ n) z A ≠ 0} = 0 := fun n => by
     have hint : ∫⁻ z, (κ ^ n) z A ∂μ = 0 := by
-      rw [← Measure.bind_apply hA (κ ^ n).aemeasurable, (hμ.pow n).def, measure_toMeasurable]
+      rw [← Measure.bind_apply hA (κ ^ n).aemeasurable, hμ.pow_comp n, measure_toMeasurable]
       exact nonpos_iff_eq_zero.mp (not_lt.mp hx0)
     exact ae_iff.mp (((lintegral_eq_zero_iff
       ((κ ^ n).measurable_coe hA)).mp hint).mono fun _ hz => hz)
@@ -232,6 +258,34 @@ theorem Invariant.measureReal_singleton_pos
     (hμ : κ.Invariant μ) (x : S) :
     0 < μ.real {x} :=
   ENNReal.toReal_pos (hμ.apply_singleton_pos_of_ne_zero (NeZero.ne μ) x).ne' (measure_ne_top _ _)
+
+/-- If an invariant measure of an irreducible chain gives some state infinite mass, then it gives
+every state infinite mass, and the zero function is the only integrable function. -/
+theorem Invariant.eq_zero_of_integrable_of_apply_singleton_eq_top [MeasurableSingletonClass S]
+    [IsIrreducible Measure.count κ] {E : Type*} [NormedAddCommGroup E] {μ : Measure S}
+    (hμ : κ.Invariant μ) {x : S} (hx : μ {x} = ⊤) {g : S → E} (hg : Integrable g μ) :
+    g = 0 := by
+  funext y
+  have hy := hμ.apply_singleton_eq_top_of_reaches hx
+    (isIrreducible_count_iff_forall_reaches.mp ‹_› x y)
+  simpa [hy] using (integrableOn_singleton_iff (f := g) (x := y)).mp hg.integrableOn
+
+/-- An invariant measure of an irreducible chain under which some function has a nonzero integral
+charges every state. -/
+theorem Invariant.apply_singleton_ne_zero_of_integral_ne_zero [IsIrreducible Measure.count κ]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure S} (hμ : κ.Invariant μ)
+    {g : S → E} (hg : ∫ y, g y ∂μ ≠ 0) (x : S) :
+    μ {x} ≠ 0 :=
+  (hμ.apply_singleton_pos_of_ne_zero (by rintro rfl; simp at hg) x).ne'
+
+/-- An invariant measure of an irreducible chain under which some integrable function has a
+nonzero integral is finite at every state. -/
+theorem Invariant.apply_singleton_ne_top_of_integral_ne_zero [MeasurableSingletonClass S]
+    [IsIrreducible Measure.count κ] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {μ : Measure S} (hμ : κ.Invariant μ) {g : S → E} (hgi : Integrable g μ)
+    (hg : ∫ y, g y ∂μ ≠ 0) (x : S) :
+    μ {x} ≠ ⊤ := fun hx => by
+  simp [hμ.eq_zero_of_integrable_of_apply_singleton_eq_top hx hgi] at hg
 
 /-- Pushing forward along a measurable surjection `f` intertwining the rows
 `(κ x).map f = κ' (f x)` transports `φ`-irreducibility to `(φ.map f)`-irreducibility. -/

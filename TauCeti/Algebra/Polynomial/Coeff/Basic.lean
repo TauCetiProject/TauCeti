@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Degree.Operations
+import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.Ring
 import TauCeti.Data.Nat.Factorial.Basic
 
@@ -38,7 +39,14 @@ or lies in the finite union `P.support.biUnion fun j ↦ (P.coeff j).coeffs`
 
 We also record basic nonvanishing facts for coefficients: a polynomial with a nonzero coefficient is
 nonzero (`Polynomial.ne_zero_of_coeff_ne_zero`), and any divisor of a polynomial with nonzero
-constant term has nonzero constant term (`Polynomial.coeff_zero_ne_zero_of_dvd`).
+constant term has nonzero constant term (`Polynomial.coeff_zero_ne_zero_of_dvd`). The coefficients
+of a nonzero integer polynomial have sum of squares at least `1`
+(`Polynomial.one_le_sum_coeff_sq`).
+
+A nonzero coefficient of a bilinear sum `∑ x, ∑ y, c x * d y * coef x y`, over the supports of
+polynomial-valued finitely supported functions `c` and `d`, comes from nonzero coefficients of
+`c x`, `d y` and `coef x y` whose degrees add up
+(`Polynomial.exists_coeff_ne_zero_of_coeff_finsuppSum_finsuppSum_mul_ne_zero`).
 
 Comparing the coefficients of `X³` and `X²` shows that the polynomials
 `X⁴ + a X³ + b X² - a X + 1` are distinct for distinct `(a, b)`
@@ -48,6 +56,18 @@ Comparing the coefficients of `X³` and `X²` shows that the polynomials
 public section
 
 namespace Polynomial
+
+/-- The coefficients of the quadratic `X² - b X + c`. -/
+theorem coeff_X_sq_sub_C_mul_X_add_C {R : Type*} [Ring R] (b c : R) (i : ℕ) :
+    (X ^ 2 - C b * X + C c : R[X]).coeff i =
+      if i = 0 then c else if i = 1 then -b else if i = 2 then 1 else 0 := by
+  rw [coeff_add, coeff_sub, coeff_X_pow, coeff_C_mul_X, coeff_C]
+  rcases i with _ | _ | _ | i <;> simp
+
+/-- The quadratic `X² - b X + c` is monic. -/
+theorem monic_X_sq_sub_C_mul_X_add_C {R : Type*} [Ring R] (b c : R) :
+    (X ^ 2 - C b * X + C c : R[X]).Monic := by
+  monicity!
 
 /-- The coefficients of `X ^ l * p` vanish outside the window from `l` to `l + n`
 when `p.natDegree ≤ n`. -/
@@ -158,6 +178,33 @@ theorem coeff_zero_ne_zero_of_dvd {R : Type*} [Semiring R] {p q : R[X]}
     (hdvd : p ∣ q) (hq : q.coeff 0 ≠ 0) : p.coeff 0 ≠ 0 := by
   obtain ⟨r, rfl⟩ := hdvd
   exact left_ne_zero_of_mul (by rwa [← mul_coeff_zero])
+
+/-- A nonzero integer polynomial `f` has `∑ᵢ fᵢ² ≥ 1`. -/
+theorem one_le_sum_coeff_sq {f : ℤ[X]} (hf : f ≠ 0) :
+    1 ≤ ∑ i ∈ f.support, f.coeff i ^ 2 :=
+  Int.add_one_le_iff.2 <| Finset.sum_pos
+    (fun _ hi ↦ sq_pos_of_ne_zero (mem_support_iff.1 hi)) (support_nonempty.2 hf)
+
+/-- A nonzero coefficient of `X ^ m` in the bilinear sum `∑ x, ∑ y, c x * d y * coef x y`, over the
+supports of polynomial-valued finitely supported functions `c` and `d`, with matrix coefficients
+`coef x y` comes from nonzero coefficients of `X ^ i` in `c x`, `X ^ j` in `d y` and `X ^ l` in
+`coef x y` with `i + j + l = m`. -/
+theorem exists_coeff_ne_zero_of_coeff_finsuppSum_finsuppSum_mul_ne_zero {R α β : Type*}
+    [Semiring R] {coef : α → β → R[X]} {c : α →₀ R[X]} {d : β →₀ R[X]} {m : ℕ}
+    (h : (c.sum fun x a => d.sum fun y b => a * b * coef x y).coeff m ≠ 0) :
+    ∃ x y i j l, (c x).coeff i ≠ 0 ∧ (d y).coeff j ≠ 0 ∧ (coef x y).coeff l ≠ 0 ∧
+      i + j + l = m := by
+  rw [Finsupp.sum, finsetSum_coeff] at h
+  obtain ⟨x, -, hx⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
+  rw [Finsupp.sum, finsetSum_coeff] at hx
+  obtain ⟨y, -, hy⟩ := Finset.exists_ne_zero_of_sum_ne_zero hx
+  rw [coeff_mul] at hy
+  obtain ⟨⟨k, l⟩, hkl, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hy
+  rw [coeff_mul] at hne
+  obtain ⟨⟨i, j⟩, hij, hne'⟩ := Finset.exists_ne_zero_of_sum_ne_zero (left_ne_zero_of_mul hne)
+  rw [Finset.mem_antidiagonal] at hkl hij
+  exact ⟨x, y, i, j, l, left_ne_zero_of_mul hne', right_ne_zero_of_mul hne',
+    right_ne_zero_of_mul hne, by omega⟩
 
 end Polynomial
 

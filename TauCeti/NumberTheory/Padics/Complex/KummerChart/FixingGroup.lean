@@ -13,20 +13,23 @@ public import TauCeti.NumberTheory.Padics.Complex.Basic
 public import TauCeti.NumberTheory.Padics.Complex.GaloisAction
 public import TauCeti.NumberTheory.Padics.Complex.MaximalIdeal
 public import TauCeti.RingTheory.Perfectoid.Chart
+public import TauCeti.RingTheory.Perfectoid.PreTilt.Action
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 
-import Mathlib.FieldTheory.Galois.Profinite
+import TauCeti.Data.Nat.GCD
 import TauCeti.FieldTheory.Kummer.Extension
 import TauCeti.NumberTheory.LocalField.Monogenic
 import TauCeti.NumberTheory.LocalField.Unramified.Existence
-import TauCeti.NumberTheory.LocalField.Unramified.Factorization
+import TauCeti.NumberTheory.LocalField.Unramified.Padic
+import TauCeti.NumberTheory.Padics.AlgebraicClosure.Inertia
+import TauCeti.NumberTheory.Padics.Complex.PreTilt.TransitiveAction
 import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 import TauCeti.RingTheory.Perfectoid.Chart.Constants
 import TauCeti.RingTheory.Perfectoid.Chart.Existence
 import TauCeti.RingTheory.Perfectoid.Integral.AbsolutelyIntegrallyClosed
 import TauCeti.RingTheory.Perfectoid.Padic
-import TauCeti.RingTheory.Perfectoid.PreTilt.TransitiveAction
 import TauCeti.RingTheory.Perfectoid.Untilt
+import TauCeti.RingTheory.WittVector.MapEquiv
 import TauCeti.RingTheory.WittVector.PadicInt
 
 /-!
@@ -57,8 +60,12 @@ Breuil–Kisin chart constructed from an Eisenstein polynomial of `π` via
 
 ## Main results
 
+* `TauCeti.PadicComplexInt.fixesConstAndThetaZ_iff_smul`: the predicate in terms of the actions of
+  `Gal(PadicAlgCl p / ℚ_[p])` on `𝓞_ℂ_[p]♭` and `𝓞_ℂ_[p]`.
 * `TauCeti.PadicComplexInt.fixes_roots_iff_map_map_subtype_eq`: `g ∈ G_p` fixes all
   `(p ^ f - 1)`-th roots of unity in `PadicAlgCl p` iff `g` fixes `W(𝔽_{p^f})` pointwise.
+* `TauCeti.PadicComplexInt.map_map_subtype_eq_of_mem_inertiaGroup`: for `f ≠ 0`, inertia fixes the
+  constants `Λ = W(𝔽_{p^f})` pointwise.
 * `TauCeti.PadicComplexInt.fixesConstAndThetaZ_iff_forall_apply_eq`: `FixesConstAndThetaZ c g`
   iff `g` fixes `K` pointwise.
 * `TauCeti.PadicComplexInt.fixesConstAndThetaZ_iff_mem_embeddingSubgroup`:
@@ -108,6 +115,19 @@ theorem fixesConstAndThetaZ_iff {f : ℕ} (c : TauCeti.Perfectoid.Chart p 𝓞_�
       galoisEquiv g (fontaineTheta 𝓞_ℂ_[p] p c.z) = fontaineTheta 𝓞_ℂ_[p] p c.z :=
   Iff.rfl
 
+/-- In terms of the actions of `Gal(PadicAlgCl p / ℚ_[p])` on the tilt of `𝓞_ℂ_[p]` and on
+`𝓞_ℂ_[p]`, the condition `FixesConstAndThetaZ c g` says that `g` fixes the constants
+`𝔽_{p^f} ⊆ 𝓞_ℂ_[p]♭` pointwise and fixes `θ(c.z)`. -/
+theorem fixesConstAndThetaZ_iff_smul {f : ℕ} (c : TauCeti.Perfectoid.Chart p 𝓞_ℂ_[p] f)
+    (g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) :
+    FixesConstAndThetaZ c g ↔
+      (∀ x : frobeniusFixedSubring (PreTilt 𝓞_ℂ_[p] p) p f, g • (x : PreTilt 𝓞_ℂ_[p] p) = x) ∧
+        g • fontaineTheta 𝓞_ℂ_[p] p c.z = fontaineTheta 𝓞_ℂ_[p] p c.z := by
+  simp only [fixesConstAndThetaZ_iff, PreTilt.smul_def, smul_eq_galoisEquiv,
+    toRingHom_eq_galoisEquiv]
+  refine and_congr_left fun _ ↦ ⟨fun h x ↦ ?_, WittVector.map_map_subtype_eq _ _⟩
+  simpa using congrArg (WittVector.coeff · 0) (h (WittVector.teichmuller p x))
+
 /-- An automorphism `g ∈ Gal(PadicAlgCl p / ℚ_[p])` fixes all `(p ^ f - 1)`-th roots of unity in
 `PadicAlgCl p` if and only if `g` fixes the Witt constant ring `W(𝔽_{p^f}) ⊆ W(𝓞_ℂ_[p]♭)`
 pointwise. -/
@@ -131,10 +151,8 @@ theorem fixes_roots_iff_map_map_subtype_eq {f : ℕ} (hf : f ≠ 0)
     rw [IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] (PadicAlgCl p),
       ← IsScalarTower.algebraMap_apply ℚ_[p] (PadicAlgCl p) ℂ_[p]]
     exact (PadicComplex.integralCoefficientMap_coe p x).symm
-  have hp_nil : ¬IsNilpotent (p : PadicAlgCl p) := fun hnil ↦
-    hp.out.ne_zero (Nat.cast_eq_zero.mp (IsNilpotent.eq_zero hnil))
   exact TauCeti.Perfectoid.Chart.fixes_roots_iff_map_map_subtype_eq_of_lift
-    (algebraMap (PadicAlgCl p) ℂ_[p]) (𝓞_ℂ_[p]).subtype hlift hf hp_nil
+    (algebraMap (PadicAlgCl p) ℂ_[p]) (𝓞_ℂ_[p]).subtype hlift
     (TauCeti.IsAbsolutelyIntegrallyClosed.natCard_frobeniusFixedSubring p hf)
     g.toRingHom (MulSemiringAction.toRingHom (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) ℂ_[p] g)
     (galoisEquiv g : 𝓞_ℂ_[p] →+* 𝓞_ℂ_[p])
@@ -240,11 +258,8 @@ theorem exists_unramified_chart_of_isUnramified [IsUnramified ℚ_[p] K] :
     (inertiaDegree_pos (K := ℚ_[p]) (L := K)).ne' hpow 1 (by simp)
   have hθ_int : fontaineTheta 𝓞_ℂ_[p] p c.z = -(p : 𝓞_ℂ_[p]) := by
     rw [c.fontaineTheta_z, TauCeti.Perfectoid.Chart.ofUntiltPowMulEqNeg_uniformizer]; exact hu
-  have hπ : Irreducible (-(p : 𝒪[K])) := by
-    have hpK : Irreducible (p : 𝒪[K]) := by
-      simpa only [map_natCast] using
-        IsUnramified.irreducible_algebraMap (K := ℚ_[p]) (L := K) (Padic.irreducible_natCast_self p)
-    exact Associated.irreducible ⟨-1, by simp⟩ hpK
+  have hπ : Irreducible (-(p : 𝒪[K])) :=
+    Associated.irreducible (.neg_right .rfl) (IsUnramified.prime_natCast p K).irreducible
   have hθ : ((fontaineTheta 𝓞_ℂ_[p] p c.z : 𝓞_ℂ_[p]) : ℂ_[p]) =
       ((algebraMap K (PadicAlgCl p) ((-(p : 𝒪[K]) : 𝒪[K]) : K) : PadicAlgCl p) : ℂ_[p]) := by
     rw [hθ_int]
@@ -273,40 +288,32 @@ theorem exists_algEquiv_map_z_eq_teichmuller_pow_mul {f : ℕ}
     ∃ g : PadicAlgCl p ≃ₐ[K] PadicAlgCl p,
       WittVector.map (PreTilt.map p (galoisEquiv g : 𝓞_ℂ_[p] →+* 𝓞_ℂ_[p])) c.z =
         WittVector.teichmuller p ε ^ l * c.z := by
-  have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ_[p] K).injective
-  have : IsGalois K (PadicAlgCl p) := IsGalois.mk
-  have : CompactSpace (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :=
-    (InfiniteGalois.continuousMulEquivToLimit K (PadicAlgCl p)).toHomeomorph.symm.compactSpace
-  have hlift : ∀ (n : ℕ) (y : ℂ_[p]),
-      y ^ (p ^ n * 1) = ((algebraMap K (PadicAlgCl p) (π : K) : PadicAlgCl p) : ℂ_[p]) →
-      ∃ x : PadicAlgCl p, x ^ (p ^ n * 1) = algebraMap K (PadicAlgCl p) (π : K) ∧
-        ((x : PadicAlgCl p) : ℂ_[p]) = y := fun n y hy ↦ by
-    simpa only [mul_one] using PadicComplex.exists_coe_eq_of_pow_eq_coe
-      (pow_ne_zero n hp.out.ne_zero) (by simpa only [mul_one] using hy)
-  obtain ⟨g, -, hg⟩ :=
-    TauCeti.WittVector.exists_mem_map_teichmuller_eq_pow_mul_of_untilt_eq_one
-      isCompact_univ (𝓞_ℂ_[p]).subtype Subtype.val_injective
-      (fun a : PadicAlgCl p ↦ (a : ℂ_[p]))
-      (fun g : PadicAlgCl p ≃ₐ[K] PadicAlgCl p ↦ (galoisEquiv g : 𝓞_ℂ_[p] →+* 𝓞_ℂ_[p]))
-      (fun g ↦ g)
-      (fun g _ a b hab ↦ (UniformSpace.Completion.algEquiv_smul_coe g a).symm.trans
-        ((congrArg (g • ·) hab).trans (galoisEquiv_apply_coe g b).symm))
-      (by rw [pow_one, ← c.fontaineTheta_z]; exact hθ) hlift
-      (fun n {_ _} hx hy ↦
-        let ⟨g, hg⟩ := TauCeti.exists_algEquiv_apply_eq_of_pow_eq_uniformizer hπ
-          (pow_ne_zero n hp.out.ne_zero)
-          (by rw [mul_one] at hx; exact hx) (by rw [mul_one] at hx hy; exact hy.trans hx)
-        ⟨g, Set.mem_univ g, hg⟩)
-      (fun a y ↦ by
-        rw [Set.univ_inter]
-        have hset : {g : PadicAlgCl p ≃ₐ[K] PadicAlgCl p | ((g a : PadicAlgCl p) : ℂ_[p]) = y} =
-            {g : PadicAlgCl p ≃ₐ[K] PadicAlgCl p | g • ((a : PadicAlgCl p) : ℂ_[p]) = y} := by
-          ext g; simp only [Set.mem_ofPred_eq, UniformSpace.Completion.algEquiv_smul_coe]
-        exact hset ▸ isClosed_eq (continuous_smul.comp (continuous_id.prodMk continuous_const))
-          continuous_const)
-      hε l
-  exact ⟨g, by simpa only [c.z_def] using hg⟩
+  obtain ⟨g, hg⟩ := exists_algEquiv_preTiltMap_eq_of_transitive (K := K) (e := 1)
+    (u := c.uniformizer) (v := ε ^ l * c.uniformizer) (π := algebraMap K (PadicAlgCl p) (π : K))
+    (by rw [pow_one, ← c.fontaineTheta_z, hθ]) (by rw [map_mul, map_pow, hε, one_pow, one_mul])
+    fun n _ _ ↦ exists_algEquiv_apply_eq_of_pow_eq_uniformizer hπ
+      (mul_ne_zero (pow_ne_zero n hp.out.ne_zero) one_ne_zero)
+  exact ⟨g, by rw [c.z_def, WittVector.map_teichmuller, hg, map_mul, map_pow]⟩
 
 end Transitivity
+
+section Inertia
+
+variable {p : ℕ} [hp : Fact p.Prime]
+
+/-- An element of inertia fixes the constants `Λ = W(𝔽_{p^f})`, `f ≠ 0`, pointwise. -/
+theorem map_map_subtype_eq_of_mem_inertiaGroup {f : ℕ} (hf : f ≠ 0)
+    {σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p}
+    (hσ : σ ∈ (PadicAlgCl.integerValuationSubring p).inertiaGroup
+      (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p))
+    (a : WittVector p (frobeniusFixedSubring (PreTilt 𝓞_ℂ_[p] p) p f)) :
+    WittVector.map (PreTilt.map p (galoisEquiv σ : 𝓞_ℂ_[p] →+* 𝓞_ℂ_[p]))
+        (WittVector.map (frobeniusFixedSubring (PreTilt 𝓞_ℂ_[p] p) p f).subtype a) =
+      WittVector.map (frobeniusFixedSubring (PreTilt 𝓞_ℂ_[p] p) p f).subtype a :=
+  (fixes_roots_iff_map_map_subtype_eq hf σ).mp
+    (fun _ hζ ↦ PadicAlgCl.apply_eq_self_of_mem_inertiaGroup_of_pow_eq_one hσ
+      (hp.out.coprime_iff_not_dvd.mp (Nat.coprime_pow_sub_one hp.out.ne_zero hf)) hζ) a
+
+end Inertia
 
 end TauCeti.PadicComplexInt

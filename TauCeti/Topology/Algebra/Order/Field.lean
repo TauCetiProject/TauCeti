@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Order.Field
 
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Topology.Order.DenselyOrdered
 
@@ -25,10 +26,13 @@ These are the one-sided blow-ups of `tendsto_inv_nhdsGT_zero` along a vanishing 
 consequence that `x / (a - x)` diverges as `x` tends to `a` from the left exactly when `a > 0`.
 Multiplication by a positive constant maps the right neighbourhoods of `0` into themselves, and
 `r * c` tends to `0` as `r` tends to `0` from above. More generally, the product of eventually
-positive convergent scales and scales tending to `0` from above tends to `0` from above. Finally,
+positive convergent scales and scales tending to `0` from above tends to `0` from above, and if
+`ε / κ` tends to `0` from above with `κ` eventually positive, then any fixed multiple of `ε` is
+eventually at most any fixed positive multiple of `κ`. Finally,
 it records the one-sided bound `x ^ n < 1`, for `n ≠ 0`, for `x` sufficiently close to `1` from
 below. A strict bound `c < a` persists for `C ^ n * c` for some `C > 1` in a densely ordered
-topological monoid.
+topological monoid. Hence two functions which for every `r > 1` eventually agree up to a factor
+`r ^ n` have the same limits.
 
 ## Main results
 
@@ -37,6 +41,8 @@ topological monoid.
   eventually along `l`, `g - C₂ ≤ f ≤ g + C₁` for constants `C₁` and `C₂`, then `f / g` tends
   to `1`. No property of the denominator beyond divergence is used: the additive error washes
   out because `g` blows up.
+* `Filter.Tendsto.add_const_div_atTop` — if `f / g` tends to `b` and `g` to `atTop`, then
+  `(f + c) / g` tends to `b` for every constant `c`.
 * `TauCeti.tendsto_inv_pow_sub_nhdsGT_iff`, `TauCeti.tendsto_inv_pow_sub_nhdsLT_iff` —
   `((x - a) ^ k)⁻¹` tends to `atTop` as `x` tends to `a` from the right, and `((a - x) ^ k)⁻¹`
   tends to `atTop` as `x` tends to `a` from the left, if and only if `k ≠ 0`.
@@ -51,8 +57,12 @@ topological monoid.
   above.
 * `TauCeti.tendsto_mul_nhdsGT_zero` — along eventually positive scales `ε → ε₀` and scales
   `ε' → 0⁺`, the products `ε ε'` tend to `0⁺`.
+* `TauCeti.eventually_mul_le_mul_of_tendsto_div` — if `ε / κ → 0` and `κ` is eventually
+  positive, then `K ε ≤ r κ` eventually, for any `K` and any `r > 0`.
 * `TauCeti.exists_one_lt_pow_mul_lt` — a strict bound persists after multiplication by a fixed
   natural power of a factor greater than one.
+* `TauCeti.tendsto_of_forall_eventually_le_pow_mul` — if eventually `f ≤ r ^ n * g` and
+  `g ≤ r ^ n * f`, for every `r > 1`, then `f` tends to every limit of `g`.
 
 ## Implementation notes
 
@@ -73,6 +83,14 @@ over `ℝ`; the statement here is over an arbitrary linearly ordered topological
 -/
 
 public section
+
+/-- Adding a constant to the numerator does not change the limit of a ratio whose denominator
+diverges. -/
+theorem Filter.Tendsto.add_const_div_atTop {𝕜 α : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜] {l : Filter α} {f g : α → 𝕜}
+    {b : 𝕜} (hf : Tendsto (fun s ↦ f s / g s) l (nhds b)) (hg : Tendsto g l atTop) (c : 𝕜) :
+    Tendsto (fun s ↦ (f s + c) / g s) l (nhds b) := by
+  simpa only [add_div, add_zero] using hf.add (hg.const_div_atTop c)
 
 namespace TauCeti
 
@@ -107,6 +125,24 @@ theorem exists_one_lt_pow_mul_lt {α : Type*} [Monoid α] [LinearOrder α]
   obtain ⟨C, hCa, hC⟩ := ((hnear.filter_mono nhdsWithin_le_nhds).and self_mem_nhdsWithin).exists
     (f := 𝓝[>] (1 : α))
   exact ⟨C, hC, hCa⟩
+
+/-- **Squeezing between multiples close to one.** Let `g` tend to `c`. If for every `r > 1` the
+functions `f` and `g` eventually agree up to a factor `r ^ n`, in both directions, then `f` tends
+to `c`. -/
+theorem tendsto_of_forall_eventually_le_pow_mul {𝕜 α : Type*} [MonoidWithZero 𝕜] [LinearOrder 𝕜]
+    [ZeroLEOneClass 𝕜] [PosMulMono 𝕜] [NoMaxOrder 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜]
+    [DenselyOrdered 𝕜] [ContinuousMul 𝕜] {l : Filter α} {f g : α → 𝕜} {c : 𝕜} (n : ℕ)
+    (hg : Tendsto g l (𝓝 c))
+    (h : ∀ r : 𝕜, 1 < r → ∀ᶠ x in l, f x ≤ r ^ n * g x ∧ g x ≤ r ^ n * f x) :
+    Tendsto f l (𝓝 c) := by
+  have : PosMulReflectLT 𝕜 := PosMulMono.toPosMulReflectLT
+  refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun b hb ↦ ?_⟩
+  · obtain ⟨r, hr, hra⟩ := exists_one_lt_pow_mul_lt ha n
+    filter_upwards [hg.eventually_const_lt hra, h r hr] with x hx hx'
+    exact lt_of_mul_lt_mul_left (hx.trans_le hx'.2) (pow_nonneg (zero_le_one.trans hr.le) n)
+  · obtain ⟨r, hr, hrb⟩ := exists_one_lt_pow_mul_lt hb n
+    filter_upwards [(hg.const_mul (r ^ n)).eventually_lt_const hrb, h r hr] with x hx hx'
+    exact hx'.1.trans_lt hx
 
 /-- A nonzero power is strictly less than one sufficiently close to one from below. -/
 theorem eventually_pow_lt_one_nhdsLT_one {𝕜 : Type*} [MonoidWithZero 𝕜] [LinearOrder 𝕜]
@@ -188,5 +224,17 @@ theorem tendsto_mul_nhdsGT_zero {𝕜 ι : Type*} [MulZeroClass 𝕜] [Preorder 
     ⟨by simpa using hε₀.mul (tendsto_nhds_of_tendsto_nhdsWithin hε'), ?_⟩
   filter_upwards [hε, hε'.eventually self_mem_nhdsWithin] with n h₁ h₂
   exact mul_pos h₁ h₂
+
+/-- **Comparing scales.** If `εₙ / κₙ` tends to `0` and `κₙ` is eventually positive,
+then `K εₙ` is eventually at most `r κₙ`, for any `K` and any `r > 0`. With `κₙ = 1` this says
+that `K εₙ` is eventually at most `r` when `εₙ → 0⁺`. -/
+theorem eventually_mul_le_mul_of_tendsto_div {𝕜 ι : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜] {l : Filter ι} {ε κ : ι → 𝕜}
+    (hεκ : Tendsto (fun n ↦ ε n / κ n) l (𝓝 0)) (hκ : ∀ᶠ n in l, 0 < κ n) (K : 𝕜) {r : 𝕜}
+    (hr : 0 < r) : ∀ᶠ n in l, K * ε n ≤ r * κ n := by
+  filter_upwards [(hεκ.const_mul K).eventually_le_const
+    (by rwa [mul_zero]), hκ] with n hn hκn
+  calc K * ε n = K * (ε n / κ n) * κ n := by field_simp
+    _ ≤ r * κ n := mul_le_mul_of_nonneg_right hn hκn.le
 
 end TauCeti

@@ -9,7 +9,7 @@ public import Mathlib.Topology.VectorBundle.Hom
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Basic
 
 /-!
-# Endomorphisms of a vector bundle read in a local orthonormal frame
+# Linear maps between fibres read in local orthonormal frames
 
 Let `𝕜` be `ℝ` or `ℂ` (an `RCLike` field), let `E → B` be a vector bundle over `𝕜` with model
 fibre `F` whose fibres are inner product spaces over `𝕜` with continuous fibre norm
@@ -18,6 +18,18 @@ local Gram–Schmidt orthonormal frame `σ_y = e.orthonormalFrameAt c b y : V �
 the endomorphisms of the fibre `E y` with the endomorphisms of the model inner product space `V`
 by conjugation. This file shows that this identification is continuous in both directions between
 the total space of the endomorphism bundle `Hom(E, E)` and `B × (V →L[𝕜] V)`.
+
+More generally, a linear map `A : E y → E' y'` between fibres of two bundles, with frames `σ_y` and
+`σ'_{y'}`, is read as the operator `σ'_{y'}⁻¹ A σ_y : V → V'` of model inner product spaces
+(`Bundle.Trivialization.inOrthonormalFrames`). When `f : B → B'` is covered by linear maps
+`A_y : E y → E' (f y)` which are continuous in the coordinates of the bundles, the operators read in
+the frames are continuous in `y`.
+
+## Main declarations
+
+* `Bundle.Trivialization.inOrthonormalFrames`: a linear map between fibres, read in the frames.
+* `Bundle.Trivialization.continuousAt_inOrthonormalFrames`: its continuity for a family of maps
+  covering a map of the bases.
 
 ## Main results
 
@@ -103,6 +115,71 @@ theorem continuousOn_orthonormalFrameAt_symm_comp_symmL [FiniteDimensional 𝕜 
       fun y (hy : y ∈ e.baseSet ∩ φ.baseSet) ↦ ⟨hy.2, mem_univ w⟩
   exact ((e.continuousOn_orthonormalFrameAt_symm c b).comp hs fun y hy ↦ hy.1).congr
     fun y hy ↦ by simp [φ.symmL_apply hy.2]
+
+section TwoBundles
+
+variable {𝕜 : Type*} [RCLike 𝕜] {B B' F F' V V' : Type*} {E : B → Type*} {E' : B' → Type*}
+  [TopologicalSpace B] [TopologicalSpace B']
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
+  [TopologicalSpace (TotalSpace F E)] [TopologicalSpace (TotalSpace F' E')]
+  [∀ b, NormedAddCommGroup (E b)] [∀ b, InnerProductSpace 𝕜 (E b)]
+  [∀ b, NormedAddCommGroup (E' b)] [∀ b, InnerProductSpace 𝕜 (E' b)]
+  [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] [NormedAddCommGroup V'] [InnerProductSpace 𝕜 V']
+  [FiberBundle F E] [VectorBundle 𝕜 F E] [FiberBundle F' E'] [VectorBundle 𝕜 F' E']
+  (e : Trivialization F (π F E)) [e.IsLinear 𝕜] (e' : Trivialization F' (π F' E')) [e'.IsLinear 𝕜]
+  {ι ι' : Type*} [Fintype ι] [LinearOrder ι] [LocallyFiniteOrderBot ι]
+  [Fintype ι'] [LinearOrder ι'] [LocallyFiniteOrderBot ι']
+  (c : Module.Basis ι 𝕜 F) (b : OrthonormalBasis ι 𝕜 V)
+  (c' : Module.Basis ι' 𝕜 F') (b' : OrthonormalBasis ι' 𝕜 V')
+
+/-- A continuous linear map `A : E y →L[𝕜] E' y'` between fibres of two bundles, read in the local
+orthonormal frames of `e` at `y` and of `e'` at `y'`: the operator
+`σ'_{y'}⁻¹ A σ_y : V →L[𝕜] V'`. -/
+def inOrthonormalFrames {y : B} {y' : B'} (A : E y →L[𝕜] E' y') : V →L[𝕜] V' :=
+  ((e'.orthonormalFrameAt c' b' y').symm.toContinuousLinearEquiv : E' y' →L[𝕜] V') ∘L
+    A ∘L ((e.orthonormalFrameAt c b y).toContinuousLinearEquiv : V →L[𝕜] E y)
+
+/-- The defining formula of `Bundle.Trivialization.inOrthonormalFrames`. -/
+theorem inOrthonormalFrames_def {y : B} {y' : B'} (A : E y →L[𝕜] E' y') :
+    e.inOrthonormalFrames e' c b c' b' A =
+      ((e'.orthonormalFrameAt c' b' y').symm.toContinuousLinearEquiv : E' y' →L[𝕜] V') ∘L
+        A ∘L ((e.orthonormalFrameAt c b y).toContinuousLinearEquiv : V →L[𝕜] E y) :=
+  (rfl)
+
+@[simp]
+theorem inOrthonormalFrames_apply {y : B} {y' : B'} (A : E y →L[𝕜] E' y') (v : V) :
+    e.inOrthonormalFrames e' c b c' b' A v =
+      (e'.orthonormalFrameAt c' b' y').symm (A (e.orthonormalFrameAt c b y v)) :=
+  (rfl)
+
+/-- Let `f : B → B'` be covered by linear maps `A_y : E y → E' (f y)`. If `f` is continuous at `y₀`
+and `A` is continuous at `y₀` in the coordinates of the bundles, then the operators
+`σ'_{f y}⁻¹ A_y σ_y`, read in the local orthonormal frames of charts around `y₀` and `f y₀`, depend
+continuously on `y` at `y₀`. -/
+theorem continuousAt_inOrthonormalFrames [ContinuousFiberNorm F E] [ContinuousFiberNorm F' E']
+    [FiniteDimensional 𝕜 V] [FiniteDimensional 𝕜 F'] {f : B → B'} {y₀ : B} (hf : ContinuousAt f y₀)
+    {A : ∀ y, E y →L[𝕜] E' (f y)}
+    (hA : ContinuousAt (fun y ↦ ContinuousLinearMap.inCoordinates F E F' E' y₀ y (f y₀) (f y) (A y))
+      y₀) (he : y₀ ∈ e.baseSet) (he' : f y₀ ∈ e'.baseSet) :
+    ContinuousAt (fun y ↦ e.inOrthonormalFrames e' c b c' b' (A y)) y₀ := by
+  let φ := trivializationAt F E y₀
+  let φ' := trivializationAt F' E' (f y₀)
+  have hy₀ : y₀ ∈ φ.baseSet := mem_baseSet_trivializationAt F E y₀
+  have hfy₀ : f y₀ ∈ φ'.baseSet := mem_baseSet_trivializationAt F' E' (f y₀)
+  have h₁ := (e.continuousOn_continuousLinearMapAt_comp_orthonormalFrameAt c b φ).continuousAt
+    ((e.open_baseSet.inter φ.open_baseSet).mem_nhds ⟨he, hy₀⟩)
+  have h₂ := ((e'.continuousOn_orthonormalFrameAt_symm_comp_symmL c' b' φ').continuousAt
+    ((e'.open_baseSet.inter φ'.open_baseSet).mem_nhds ⟨he', hfy₀⟩)).comp (f := f) hf
+  refine (h₂.clm_comp (hA.clm_comp h₁)).congr ?_
+  filter_upwards [φ.open_baseSet.mem_nhds hy₀,
+    hf.preimage_mem_nhds (φ'.open_baseSet.mem_nhds hfy₀)] with y hy hfy
+  refine ContinuousLinearMap.ext fun v ↦ ?_
+  simp only [inOrthonormalFrames_def, ContinuousLinearMap.inCoordinates,
+    ContinuousLinearMap.coe_comp, Function.comp_apply]
+  rw [Trivialization.symmL_continuousLinearMapAt _ hy,
+    Trivialization.symmL_continuousLinearMapAt _ hfy]
+
+end TwoBundles
 
 /-- Over `e.baseSet`, conjugating model endomorphisms by the local orthonormal frame
 `e.orthonormalFrameAt c b` is continuous into the total space of the endomorphism bundle. -/

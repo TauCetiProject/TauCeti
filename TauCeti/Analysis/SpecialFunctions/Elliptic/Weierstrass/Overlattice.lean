@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
-import TauCeti.Algebra.Module.ZLattice.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
 import TauCeti.Topology.Algebra.InfiniteSum.Basic
@@ -25,12 +24,15 @@ the lattice sums over the two disjoint cosets `Λ` and `Λ - u` gives
 `℘_M(z) = ℘_Λ(z) + ℘_Λ(z + u) - ℘_Λ(u)` and `℘'_M(z) = ℘'_Λ(z) + ℘'_Λ(z + u)`.
 
 Conversely, for every `u` with `2 u ∈ Λ` such a period pair exists
-(`PeriodPair.exists_mem_lattice_iff_of_two_mul_mem`).
+(`PeriodPair.exists_mem_lattice_iff_of_two_mul_mem`), because every subgroup lying between the
+lattices of two period pairs is itself the lattice of a period pair
+(`Submodule.exists_periodPair_lattice_eq_of_le_of_le`).
 
 ## Main results
 
 * `PeriodPair.exists_mem_lattice_iff_of_two_mul_mem`: the lattice `Λ ∪ (Λ - u) = Λ + ℤ u` exists.
-* `PeriodPair.two_mul_mem_lattice_of_mem_iff`: `u` has order two modulo `Λ`.
+* `PeriodPair.two_mul_mem_lattice_of_mem_iff`: `2 u ∈ Λ`; if moreover `u ∉ Λ`,
+  then `u` has order two modulo `Λ`.
 * `PeriodPair.mul_mem_lattice_of_mem_iff`: a multiplier of `Λ` that sends `u` into `Λ_M` is a
   multiplier of `Λ_M`.
 * `PeriodPair.weierstrassP_eq_add_sub_of_mem_iff`: `℘_M(z) = ℘_Λ(z) + ℘_Λ(z + u) - ℘_Λ(u)`.
@@ -105,20 +107,18 @@ theorem exists_mem_lattice_iff_of_two_mul_mem (L : PeriodPair) {u : ℂ} (hu : 2
         ring
     convert (L.mul_mem_lattice_smul_iff c).mpr h2x using 1
     simp [c]
-  have : DiscreteTopology Λ := DiscreteTopology.of_subset (inferInstance : DiscreteTopology
-    (c • L).lattice) hle
-  have : IsZLattice ℝ Λ := IsZLattice.of_le (L₁ := L.lattice) le_sup_left
-  obtain ⟨M, hM⟩ := Λ.exists_periodPair_lattice_eq_of_isZLattice
+  obtain ⟨M, hM⟩ := Submodule.exists_periodPair_lattice_eq_of_le_of_le le_sup_left hle
   exact ⟨M, fun x ↦ by rw [hM, hmem]⟩
 
-/-- If the lattice of `M` is `Λ ∪ (Λ - u)`, then `u` has order two modulo `Λ`: `-u ∈ Λ_M`, so
-`-2 u ∈ Λ_M`, and `-2 u + u = -u ∉ Λ`. -/
-theorem two_mul_mem_lattice_of_mem_iff (hu : u ∉ L.lattice)
+/-- If the lattice of `M` is `Λ ∪ (Λ - u)`, then `2 u ∈ Λ`; in particular, if `u ∉ Λ`, then `u`
+has order two modulo `Λ`. -/
+theorem two_mul_mem_lattice_of_mem_iff
     (hM : ∀ x, x ∈ M.lattice ↔ x ∈ L.lattice ∨ x + u ∈ L.lattice) : 2 * u ∈ L.lattice := by
   have hneg : -u ∈ M.lattice := (hM _).mpr (Or.inr (by simp))
   rcases (hM _).mp (add_mem hneg hneg) with h | h
   · simpa [two_mul] using neg_mem h
-  · exact absurd (by simpa using neg_mem h) hu
+  · have hu : u ∈ L.lattice := by simpa using neg_mem h
+    simpa [two_mul] using add_mem hu hu
 
 /-- **Multipliers of the lattice `Λ ∪ (Λ - u)`.** If the lattice of `M` is `Λ ∪ (Λ - u)`, then a
 number `a` with `a Λ ⊆ Λ` and `a u ∈ Λ_M` satisfies `a Λ_M ⊆ Λ_M`. -/

@@ -18,12 +18,15 @@ while `Graph.nonloopIncidenceCount` discards it.  Parallel edges are always coun
 Both definitions use `Set.ncard`, so they return zero when the set being counted is infinite.
 
 For finite sets of actual vertices, `Graph.neighborsIn G S T` is the set of vertices in `T`
-joined by an edge to a vertex in `S`, ignoring edge multiplicity.
+joined by an edge to a vertex in `S`, ignoring edge multiplicity.  For arbitrary vertex sets,
+`Graph.edgesBetween G A B` is the set of edges with one end in `A` and the other in `B`.
 
 For finite actual edge sets, `Graph.internalEdges` and `Graph.incidentEdges` provide the finite
 sets of edges internal to, or incident with, a finite set of actual vertices.  These are the
 counting objects used by degree arguments and by orientation constraints.  The comparison with
-`SimpleGraph.degree` shows that the multigraph count specializes to the usual simple-graph degree.
+`SimpleGraph.degree` shows that the multigraph count specializes to the usual simple-graph degree;
+likewise, on `Graph.ofSimpleGraph H` the internal and incident edges of a vertex set `S` are the
+edges of `H` in `H.edgeFinset ∩ S.sym2` and those with an end in `S`.
 The edge-deletion results record that surviving incident edges together with deleted incident
 edges account for the original incidence count.
 -/
@@ -73,6 +76,36 @@ theorem neighborsIn_empty_right : G.neighborsIn S ∅ = ∅ := by
   ext; simp
 
 end neighborsIn
+
+/-! ## Edges between two sets of vertices -/
+
+section edgesBetween
+
+variable {α : Type u} {β : Type v} {G : Graph α β}
+
+/-- The edges of a multigraph with one end in `A` and the other in `B`. -/
+def edgesBetween (G : Graph α β) (A B : Set α) : Set β := {e | ∃ x ∈ A, ∃ y ∈ B, G.IsLink e x y}
+
+@[simp]
+theorem mem_edgesBetween {A B : Set α} {e : β} :
+    e ∈ G.edgesBetween A B ↔ ∃ x ∈ A, ∃ y ∈ B, G.IsLink e x y := Iff.rfl
+
+theorem edgesBetween_comm (G : Graph α β) (A B : Set α) :
+    G.edgesBetween A B = G.edgesBetween B A := by
+  ext e
+  constructor <;> exact fun ⟨x, hx, y, hy, hxy⟩ ↦ ⟨y, hy, x, hx, hxy.symm⟩
+
+/-- An edge with ends `x` and `y` joins `A` and `B` when one of its ends lies in `A` and the other
+in `B`. -/
+theorem IsLink.mem_edgesBetween_iff {A B : Set α} {e : β} {x y : α} (h : G.IsLink e x y) :
+    e ∈ G.edgesBetween A B ↔ (x ∈ A ∧ y ∈ B) ∨ (y ∈ A ∧ x ∈ B) := by
+  grind [mem_edgesBetween, isLink_comm, h.eq_and_eq_or_eq_and_eq]
+
+theorem edgesBetween_subset_edgeSet (G : Graph α β) (A B : Set α) :
+    G.edgesBetween A B ⊆ E(G) :=
+  fun _ ⟨_, _, _, _, h⟩ ↦ h.edge_mem
+
+end edgesBetween
 
 variable {α : Type u} {β : Type v} (G : Graph α β)
 
@@ -463,6 +496,65 @@ theorem incidenceSet_ofSimpleGraph (x : α) :
 theorem incidenceCount_ofSimpleGraph (x : α) [Fintype (H.neighborSet x)] :
     (Graph.ofSimpleGraph H).incidenceCount x = H.degree x := by
   rw [incidenceCount, incidenceSet_ofSimpleGraph, SimpleGraph.ncard_incidenceSet]
+
+open Finset in
+/-- The edges of `Graph.ofSimpleGraph H` internal to a vertex set `S` are the edges of `H` with
+both ends in `S`. -/
+theorem map_internalEdges_ofSimpleGraph [DecidableEq α] [Fintype H.edgeSet]
+    [Fintype (Graph.ofSimpleGraph H).edgeSet] (S : Finset (Graph.ofSimpleGraph H).vertexSet) :
+    ((Graph.ofSimpleGraph H).internalEdges S).map (Function.Embedding.subtype _) =
+      H.edgeFinset ∩ (S.map (Function.Embedding.subtype _)).sym2 := by
+  ext e
+  induction e using Sym2.inductionOn with
+  | _ x y =>
+    simp only [Finset.mem_map, mem_internalEdges, ofSimpleGraph_isLink,
+      Function.Embedding.subtype_apply, Finset.mem_inter, SimpleGraph.mem_edgeFinset,
+      Finset.mk_mem_sym2_iff, Subtype.exists, exists_and_right, exists_eq_right,
+      edgeSet_ofSimpleGraph, exists_prop]
+    constructor
+    · rintro ⟨he, a, ha, b, hb, hab, -⟩
+      refine ⟨he, ?_⟩
+      rcases Sym2.eq_iff.1 hab with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+      exacts [⟨ha, hb⟩, ⟨hb, ha⟩]
+    · rintro ⟨he, hx, hy⟩
+      exact ⟨he, x, hx, y, hy, rfl, he⟩
+
+open Finset in
+/-- The number of edges of `Graph.ofSimpleGraph H` internal to a vertex set `S` is the number of
+edges of `H` with both ends in `S`. -/
+@[simp]
+theorem card_internalEdges_ofSimpleGraph [DecidableEq α] [Fintype H.edgeSet]
+    [Fintype (Graph.ofSimpleGraph H).edgeSet] (S : Finset (Graph.ofSimpleGraph H).vertexSet) :
+    #((Graph.ofSimpleGraph H).internalEdges S) =
+      #(H.edgeFinset ∩ (S.map (Function.Embedding.subtype _)).sym2) := by
+  rw [← map_internalEdges_ofSimpleGraph, card_map]
+
+open Finset in
+/-- The edges of `Graph.ofSimpleGraph H` incident with a vertex set `S` are the edges of `H` with
+an end in `S`. -/
+theorem map_incidentEdges_ofSimpleGraph [DecidableEq α] [Fintype H.edgeSet]
+    [Fintype (Graph.ofSimpleGraph H).edgeSet] (S : Finset (Graph.ofSimpleGraph H).vertexSet) :
+    ((Graph.ofSimpleGraph H).incidentEdges S).map (Function.Embedding.subtype _) =
+      {e ∈ H.edgeFinset | ∃ x ∈ S.map (Function.Embedding.subtype _), x ∈ e} := by
+  ext e
+  simp only [Finset.mem_map, mem_incidentEdges, inc_ofSimpleGraph,
+    Function.Embedding.subtype_apply, Finset.mem_filter, SimpleGraph.mem_edgeFinset,
+    Subtype.exists, exists_and_right, exists_eq_right, edgeSet_ofSimpleGraph, exists_prop]
+  constructor
+  · rintro ⟨he, a, ha, -, hae⟩
+    exact ⟨he, a, ha, hae⟩
+  · rintro ⟨he, a, ha, hae⟩
+    exact ⟨he, a, ha, he, hae⟩
+
+open Finset in
+/-- The number of edges of `Graph.ofSimpleGraph H` incident with a vertex set `S` is the number of
+edges of `H` with an end in `S`. -/
+@[simp]
+theorem card_incidentEdges_ofSimpleGraph [DecidableEq α] [Fintype H.edgeSet]
+    [Fintype (Graph.ofSimpleGraph H).edgeSet] (S : Finset (Graph.ofSimpleGraph H).vertexSet) :
+    #((Graph.ofSimpleGraph H).incidentEdges S) =
+      #{e ∈ H.edgeFinset | ∃ x ∈ S.map (Function.Embedding.subtype _), x ∈ e} := by
+  rw [← map_incidentEdges_ofSimpleGraph, card_map]
 
 end SimpleGraph
 

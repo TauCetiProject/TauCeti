@@ -12,15 +12,20 @@ import Mathlib.Geometry.Manifold.BumpFunction
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 import TauCeti.Analysis.Calculus.Morse.Cerf.Relative
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
+import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Seminorm
+import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Topology.Sets.Compacts
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
-# Families with only birth–death degeneracies are dense on a manifold
+# Generic families have only birth–death degeneracies on a manifold
 
 Cerf's theorem for one-parameter families says that a generic family `f t : M → ℝ` of functions
 on a manifold has, besides nondegenerate critical points, only birth–death points
-(`TauCeti.HasManifoldBirthDeathCriticalPointsOn`). This file proves the density half of this
-statement for families on a boundaryless finite-dimensional Hausdorff manifold `M`. A family is a
+(`TauCeti.HasManifoldBirthDeathCriticalPointsOn`). This file proves this statement for families on
+a boundaryless finite-dimensional Hausdorff manifold `M`: on each compact set the good families
+form an open dense set, and on a σ-compact `M` the families with only birth–death degeneracies
+everywhere form a residual set. A family is a
 `C^n` function `F` on `ℝ × M`, read as `f t x = F (t, x)`, and the families carry the weak Whitney
 topology of `C^n⟮𝓘(ℝ).prod I, ℝ × M; 𝓘(ℝ), ℝ⟯`.
 
@@ -45,6 +50,20 @@ topology of `C^n⟮𝓘(ℝ).prod I, ℝ × M; 𝓘(ℝ), ℝ⟯`.
   approximated by such families equal to `F` at every parameter outside `(a', b')`, so with the
   germs of the family at the ends of the parameter interval unchanged
   (`ContMDiffMap.exists_hasManifoldBirthDeathCriticalPointsOn_eq_of_notMem_Ioo`).
+* **Openness.** For `n ≥ 3` and a compact set `K ⊆ ℝ × M`, the `C^n` families with only
+  birth–death degeneracies on `K` form an open set in the weak Whitney topology
+  (`TauCeti.isOpen_setOf_hasManifoldBirthDeathCriticalPointsOn`). Cover `K` by finitely many
+  compact pieces, each lying over the source of a single chart `φ` of `M`. On such a piece the
+  condition is read in the chart
+  (`TauCeti.hasManifoldBirthDeathCriticalPointsOn_iff_of_mem_maximalAtlas`), and a weak Whitney
+  neighbourhood of `F` given by the compact chart `C³` seminorm of the chart image, in the product
+  chart of `ℝ × M`, makes the joint coordinate derivatives through order three of nearby families
+  uniformly close to those of `F` there. The vector-space statement
+  `exists_pos_forall_hasBirthDeathCriticalPointsOn_of_norm_iteratedFDeriv_sub_le`, in the namespace
+  `TauCeti.HasBirthDeathCriticalPointsOn`, then applies.
+* **Genericity.** For `n ≥ 4` and a σ-compact `M`, intersecting these open dense sets over a compact
+  exhaustion of `ℝ × M`, the `C^n` families with only birth–death degeneracies on all of `ℝ × M`
+  form a residual set (`TauCeti.mem_residual_setOf_hasManifoldBirthDeathCriticalPointsOn`).
 
 The proof follows the one for Morse functions, `TauCeti.Geometry.Manifold.Morse.Generic.Basic`,
 with Cerf's cubic perturbations in place of linear ones. Near a point `c` of `M`, choose a smooth
@@ -71,6 +90,11 @@ by the hypothesis, which every small perturbation preserves.
   degeneracies on a compact set are dense.
 * `ContMDiffMap.exists_hasManifoldBirthDeathCriticalPointsOn_eq_of_notMem_Ioo`: the relative
   version, with the family fixed at the parameters outside an interval.
+* `TauCeti.eventually_hasManifoldBirthDeathCriticalPointsOn_nhds`,
+  `TauCeti.isOpen_setOf_hasManifoldBirthDeathCriticalPointsOn`: having only birth–death
+  degeneracies on a compact set is open in the weak Whitney topology.
+* `TauCeti.mem_residual_setOf_hasManifoldBirthDeathCriticalPointsOn`: a generic family has only
+  birth–death degeneracies.
 
 ## References
 
@@ -92,6 +116,30 @@ namespace TauCeti
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   [TopologicalSpace M] [ChartedSpace H M] [T2Space M]
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] in
+/-- **Reduction to single charts.** Let `f a` be families of functions on `M` indexed along a
+filter `l`. If, for every compact set `L ⊆ K` lying over the source of a single chart, the families
+`f a` eventually have only birth–death degeneracies on `L`, then they eventually have only
+birth–death degeneracies on the compact set `K`: finitely many such pieces cover `K`. -/
+private theorem eventually_hasManifoldBirthDeathCriticalPointsOn_of_chart {α : Type*}
+    {l : Filter α} {f : α → ℝ → M → ℝ} {K : Set (ℝ × M)} (hK : IsCompact K)
+    (hloc : ∀ (L : Set (ℝ × M)) (x : M), IsCompact L → L ⊆ K →
+      (∀ z ∈ L, z.2 ∈ (chartAt H x).source) →
+        ∀ᶠ a in l, HasManifoldBirthDeathCriticalPointsOn I (f a) L) :
+    ∀ᶠ a in l, HasManifoldBirthDeathCriticalPointsOn I (f a) K := by
+  obtain ⟨t, -, hKt⟩ := hK.elim_nhds_subcover (fun z : ℝ × M ↦ univ ×ˢ (chartAt H z.2).source)
+    fun z _ ↦ prod_mem_nhds univ_mem (chart_source_mem_nhds H z.2)
+  obtain ⟨L, hLc, hLU, hKL⟩ := hK.finite_compact_cover t
+    (fun z ↦ univ ×ˢ (chartAt H z.2).source)
+    (fun z _ ↦ isOpen_univ.prod (chartAt H z.2).open_source) hKt
+  have hLK {i : ℝ × M} (hi : i ∈ t) : L i ⊆ K := hKL ▸ subset_biUnion_of_mem (u := L) hi
+  filter_upwards [(eventually_all_finset t).2 fun i hi ↦
+    hloc (L i) i.2 (hLc i) (hLK hi) fun z hz ↦ (hLU i hz).2] with a ha
+  refine hasManifoldBirthDeathCriticalPointsOn_iff.2 fun z hz ↦ ?_
+  rw [hKL] at hz
+  obtain ⟨i, hi, hzi⟩ := mem_iUnion₂.1 hz
+  exact hasManifoldBirthDeathCriticalPointsOn_iff.1 (ha i hi) z hzi
 
 /-! ### Openness in a parameter -/
 
@@ -153,21 +201,10 @@ theorem HasManifoldBirthDeathCriticalPointsOn.eventually_hasManifoldBirthDeathCr
       (fun q : Λ × (ℝ × M) ↦ f q.1 q.2.1 q.2.2) (p, z) :=
     hK.eventually_forall_of_forall_eventually fun z hz ↦
       (contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 (hf z hz)
-  -- Cover `K` by finitely many compact pieces, each lying over the source of a single chart.
-  obtain ⟨t, -, hKt⟩ := hK.elim_nhds_subcover (fun z : ℝ × M ↦ univ ×ˢ (chartAt H z.2).source)
-    fun z _ ↦ prod_mem_nhds univ_mem (chart_source_mem_nhds H z.2)
-  obtain ⟨L, hLc, hLU, hKL⟩ := hK.finite_compact_cover t
-    (fun z ↦ univ ×ˢ (chartAt H z.2).source)
-    (fun z _ ↦ isOpen_univ.prod (chartAt H z.2).open_source) hKt
-  have hLK {i : ℝ × M} (hi : i ∈ t) : L i ⊆ K := hKL ▸ subset_biUnion_of_mem (u := L) hi
-  filter_upwards [(eventually_all_finset t).2 fun i hi ↦
-    eventually_hasManifoldBirthDeathCriticalPointsOn_of_mem_chart_source (hLc i)
-      (fun z hz ↦ (hLU i hz).2) (hsmooth.mono fun p hp z hz ↦ hp z (hLK hi hz))
-      (h.mono (hLK hi))] with p hp
-  refine hasManifoldBirthDeathCriticalPointsOn_iff.2 fun z hz ↦ ?_
-  rw [hKL] at hz
-  obtain ⟨i, hi, hzi⟩ := mem_iUnion₂.1 hz
-  exact hasManifoldBirthDeathCriticalPointsOn_iff.1 (hp i hi) z hzi
+  -- It suffices to treat compact pieces of `K` lying over the source of a single chart.
+  exact eventually_hasManifoldBirthDeathCriticalPointsOn_of_chart hK fun L _ hL hLK hLx ↦
+    eventually_hasManifoldBirthDeathCriticalPointsOn_of_mem_chart_source hL hLx
+      (hsmooth.mono fun p hp z hz ↦ hp z (hLK hz)) (h.mono hLK)
 
 end Parameter
 
@@ -441,5 +478,125 @@ theorem _root_.ContMDiffMap.exists_hasManifoldBirthDeathCriticalPointsOn_eq_of_n
   rw [hGF, (hχ₀ t).1 ht, zero_mul, sub_zero]
 
 end WeakWhitney
+
+/-! ### Openness in the weak Whitney topology -/
+
+section Open
+
+open scoped TauCeti.ManifoldWeakWhitney
+
+variable {n : ℕ∞ω} [IsManifold I n M]
+
+omit [T2Space M] in
+/-- Openness over the source of a single chart: if a `C^n` family `F`, `n ≥ 3`, has only
+birth–death degeneracies on a compact set `L` lying over the source of the chart at `x`, then so
+does every family near `F` in the weak Whitney topology. The joint coordinate derivatives through
+order three of nearby families are uniformly close to those of `F` on the chart image of `L`. -/
+private theorem eventually_hasManifoldBirthDeathCriticalPointsOn_nhds_of_mem_chart_source
+    (hn : 3 ≤ n) {F : C^n⟮𝓘(ℝ).prod I, ℝ × M; 𝓘(ℝ), ℝ⟯} {L : Set (ℝ × M)} (hL : IsCompact L)
+    {x : M} (hLx : ∀ z ∈ L, z.2 ∈ (chartAt H x).source)
+    (h : HasManifoldBirthDeathCriticalPointsOn I (fun t y ↦ F (t, y)) L) :
+    ∀ᶠ G : C^n⟮𝓘(ℝ).prod I, ℝ × M; 𝓘(ℝ), ℝ⟯ in 𝓝 F,
+      HasManifoldBirthDeathCriticalPointsOn I (fun t y ↦ G (t, y)) L := by
+  have : IsManifold I 3 M := IsManifold.of_le hn
+  have hn' : ((3 : ℕ) : ℕ∞ω) ≤ n := by exact_mod_cast hn
+  have he : chartAt H x ∈ IsManifold.maximalAtlas I 3 M := IsManifold.chart_mem_maximalAtlas x
+  have hC3 (G : C^n⟮𝓘(ℝ).prod I, ℝ × M; 𝓘(ℝ), ℝ⟯) (z : ℝ × M) :
+      ContMDiffAt (𝓘(ℝ).prod I) 𝓘(ℝ) 3 (uncurry fun t y ↦ G (t, y)) z :=
+    (G.contMDiff.of_le hn).contMDiffAt
+  -- For every family the condition on `L` may be read in the chart at `x`.
+  have hiff (G : C^n⟮𝓘(ℝ).prod I, ℝ × M; 𝓘(ℝ), ℝ⟯) :=
+    hasManifoldBirthDeathCriticalPointsOn_iff_of_mem_maximalAtlas
+      (f := fun t y ↦ G (t, y)) he hLx fun z _ ↦ hC3 G z
+  set L' := Prod.map id (extChartAt I x) '' L
+  have hL' : IsCompact L' :=
+    hL.image_of_continuousOn (continuous_fst.continuousOn.prodMk
+      ((continuousOn_extChartAt x).comp continuous_snd.continuousOn
+        fun z hz ↦ by rw [extChartAt_source]; exact hLx z hz))
+  have hL'T : L' ⊆ (extChartAt (𝓘(ℝ).prod I) ((0 : ℝ), x)).target := by
+    rintro _ ⟨z, hz, rfl⟩
+    rw [extChartAt_prod_target, extChartAt_model_space_eq_id, PartialEquiv.refl_target]
+    exact ⟨mem_univ _, (extChartAt I x).map_source (by rw [extChartAt_source]; exact hLx z hz)⟩
+  -- Every family is jointly `C³` in the chart, at the points of `L'`.
+  have hCG (G : C^n⟮𝓘(ℝ).prod I, ℝ × M; 𝓘(ℝ), ℝ⟯) :
+      ∀ w ∈ L', ContDiffAt ℝ 3 (uncurry fun s y ↦ G (s, (extChartAt I x).symm y)) w := by
+    rintro _ ⟨z, hz, rfl⟩
+    exact (hC3 G z).contDiffAt_comp_prodMap_extend_symm he (hLx z hz)
+  obtain ⟨δ, hδ, hpers⟩ :=
+    ((hiff F).1 h).exists_pos_forall_hasBirthDeathCriticalPointsOn_of_norm_iteratedFDeriv_sub_le
+      hL' (hCG F)
+  -- The compact set `L'` of the chart target of `ℝ × M` at `(0, x)`, with its `C³` ball.
+  let K : TopologicalSpace.Compacts (extChartAt (𝓘(ℝ).prod I) ((0 : ℝ), x)).target :=
+    Topology.IsInducing.subtypeVal.preimageCompacts hL'
+      (by simpa only [Subtype.range_coe] using hL'T)
+  have hT : IsOpen (extChartAt (𝓘(ℝ).prod I) ((0 : ℝ), x)).target := isOpen_extChartAt_target _
+  filter_upwards [ContMDiffMap.ball_chartCkSeminorm_mem_nhds ((0 : ℝ), x) K 3 hn' F hδ] with G hG
+  rw [ContMDiffMap.mem_ball_chartCkSeminorm_iff _ _ _ _ _ _ hδ] at hG
+  refine (hiff G).2 (hpers _ (hCG G) fun w hw k hk ↦ ?_)
+  have hw' : w ∈ (extChartAt (𝓘(ℝ).prod I) ((0 : ℝ), x)).target := hL'T hw
+  have hk' := (hG k hk ⟨w, hw'⟩ hw).le
+  simp only [ContMDiffMap.chartIteratedFDeriv_self_target_apply,
+    iteratedFDerivWithin_of_isOpen k hT hw', comp_extChartAt_modelSpace_prod_symm] at hk'
+  -- `extChartAt I x` is by definition the extended chart `(chartAt H x).extend I` of `hpers`.
+  exact hk'
+
+/-- **Only birth–death degeneracies on a compact set is open in the weak Whitney topology.** Let
+`F` be a `C^n` family, `n ≥ 3`, of functions on a boundaryless finite-dimensional manifold, read as
+`f t x = F (t, x)`, with only birth–death degeneracies on a compact set `K ⊆ ℝ × M`. Then every
+family near `F` in the weak Whitney topology again has only birth–death degeneracies on `K`. -/
+theorem eventually_hasManifoldBirthDeathCriticalPointsOn_nhds (hn : 3 ≤ n)
+    {F : C^n⟮𝓘(ℝ).prod I, ℝ × M; 𝓘(ℝ), ℝ⟯} {K : Set (ℝ × M)} (hK : IsCompact K)
+    (h : HasManifoldBirthDeathCriticalPointsOn I (fun t x ↦ F (t, x)) K) :
+    ∀ᶠ G : C^n⟮𝓘(ℝ).prod I, ℝ × M; 𝓘(ℝ), ℝ⟯ in 𝓝 F,
+      HasManifoldBirthDeathCriticalPointsOn I (fun t x ↦ G (t, x)) K := by
+  -- It suffices to treat compact pieces of `K` lying over the source of a single chart.
+  exact eventually_hasManifoldBirthDeathCriticalPointsOn_of_chart hK fun L _ hL hLK hLx ↦
+    eventually_hasManifoldBirthDeathCriticalPointsOn_nhds_of_mem_chart_source hn hL hLx
+      (h.mono hLK)
+
+/-- For a compact set `K ⊆ ℝ × M` and `n ≥ 3`, the `C^n` families with only birth–death
+degeneracies on `K` form an open set in the weak Whitney topology. -/
+theorem isOpen_setOf_hasManifoldBirthDeathCriticalPointsOn (hn : 3 ≤ n) {K : Set (ℝ × M)}
+    (hK : IsCompact K) :
+    IsOpen {F : C^n⟮𝓘(ℝ).prod I, ℝ × M; 𝓘(ℝ), ℝ⟯ |
+      HasManifoldBirthDeathCriticalPointsOn I (fun t x ↦ F (t, x)) K} :=
+  isOpen_iff_mem_nhds.2 fun _ hF ↦ eventually_hasManifoldBirthDeathCriticalPointsOn_nhds hn hK hF
+
+end Open
+
+section Residual
+
+open scoped TauCeti.ManifoldWeakWhitney
+
+variable [IsManifold I ∞ M] {n : ℕ∞}
+
+/-- **Cerf's theorem: a generic family has only birth–death degeneracies.** For `n ≥ 4` and a
+boundaryless finite-dimensional Hausdorff manifold `M` that is σ-compact, the `C^n` families of
+functions on `M`, read as `f t x = F (t, x)`, with only birth–death degeneracies on all of
+`ℝ × M` form a residual set in the weak Whitney topology: on each compact set of an exhaustion of
+`ℝ × M` they form an open dense set. -/
+theorem mem_residual_setOf_hasManifoldBirthDeathCriticalPointsOn [SigmaCompactSpace M]
+    (hn : 4 ≤ n) :
+    {F : C^n⟮𝓘(ℝ).prod I, ℝ × M; 𝓘(ℝ), ℝ⟯ |
+      HasManifoldBirthDeathCriticalPointsOn I (fun t x ↦ F (t, x)) univ} ∈ residual _ := by
+  have : IsManifold I (n : ℕ∞ω) M := IsManifold.of_le (WithTop.coe_le_coe.2 le_top)
+  have h3 : ((3 : ℕ∞) : ℕ∞ω) ≤ n := WithTop.coe_le_coe.2 (le_trans (by norm_num) hn)
+  -- Having only birth–death degeneracies everywhere is having them on each compact set of the
+  -- exhaustion of `ℝ × M`.
+  have hset : {F : C^n⟮𝓘(ℝ).prod I, ℝ × M; 𝓘(ℝ), ℝ⟯ |
+      HasManifoldBirthDeathCriticalPointsOn I (fun t x ↦ F (t, x)) univ} =
+      ⋂ m, {F : C^n⟮𝓘(ℝ).prod I, ℝ × M; 𝓘(ℝ), ℝ⟯ |
+        HasManifoldBirthDeathCriticalPointsOn I (fun t x ↦ F (t, x))
+          (compactCovering (ℝ × M) m)} := by
+    ext F
+    simp only [mem_ofPred_eq, mem_iInter, hasManifoldBirthDeathCriticalPointsOn_iff]
+    exact ⟨fun h m z _ ↦ h z (mem_univ z), fun h z _ ↦
+      h _ z (Classical.choose_spec (exists_mem_compactCovering z))⟩
+  rw [hset, countable_iInter_mem]
+  exact fun m ↦ residual_of_dense_open
+    (isOpen_setOf_hasManifoldBirthDeathCriticalPointsOn h3 (isCompact_compactCovering _ m))
+    (dense_setOf_hasManifoldBirthDeathCriticalPointsOn hn (isCompact_compactCovering _ m))
+
+end Residual
 
 end TauCeti

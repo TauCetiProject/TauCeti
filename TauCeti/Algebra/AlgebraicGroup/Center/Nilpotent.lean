@@ -69,14 +69,11 @@ private theorem exists_isCentral_isPrime_ne_augmentation_of_monoidHom
     ext g
     simp only [MonoidHom.coe_range, Set.mem_range, hφ]
     exact ⟨fun ⟨x, hx⟩ ↦ ⟨x.ofConv, by rwa [toConv_ofConv]⟩, fun ⟨b, hb⟩ ↦ ⟨_, hb⟩⟩
-  rw [vanishingIdeal_toIdeal_eq_ker φ ψ.range hrange, RingHom.ker_eq_comap_bot]
-  -- A connected affine group over a perfect field is irreducible, so its zero ideal is prime.
-  have hirreducible : IrreducibleSpace (PrimeSpectrum H) :=
-    CommHopfAlgCat.irreducibleSpace_primeSpectrum_of_connectedSpace k
-      (_root_.CommHopfAlgCat.of k H)
-  have hprime := PrimeSpectrum.irreducibleSpace_iff_isPrime_nilradical.mp hirreducible
-  rw [nilradical_eq_zero] at hprime
-  exact hprime.comap (φ : H →+* H)
+  rw [vanishingIdeal_toIdeal_eq_ker φ ψ.range hrange]
+  -- The coordinate algebra of a reduced connected affine group over a perfect field is a domain,
+  -- so the kernel of an endomorphism is prime.
+  have : IsDomain H := CommHopfAlgCat.isDomain_of_isReduced_of_connectedSpace k (.of k H)
+  exact RingHom.ker_isPrime (φ : H →+* H)
 
 /-- A rational point `y` in the second centre but not in the centre gives a nontrivial
 irreducible central closed subgroup: the closure of the commutators `⁅g, y⁆`. -/

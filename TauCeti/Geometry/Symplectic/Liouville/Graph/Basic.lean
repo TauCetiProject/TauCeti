@@ -11,12 +11,7 @@ public import Mathlib.Topology.Homotopy.Contractible
 public import TauCeti.Geometry.Symplectic.Hamiltonian.AlmostExistence
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reeb.Basic
 public import TauCeti.Geometry.Symplectic.Liouville.ContactType
-import Mathlib.Geometry.Manifold.IntegralCurve.Transform
-import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.Log
-import TauCeti.Geometry.Contact.ClosedOrbit.Rescale
-import TauCeti.Geometry.Contact.Pullback
-import TauCeti.Geometry.Contact.Transition
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reeb.ClosedCharacteristic
 
 /-!
@@ -69,15 +64,6 @@ in some set, then the contact form `j_f^* α = f ι^* α` has a closed Reeb orbi
 This is how Corollary E brings a closed characteristic of the hypersurface `Σ_α = j_f(S)` back to
 a closed Reeb orbit of the contact form `f ι^* α` on `Σ`, contractible in the ambient manifold.
 
-Every contact form `β` defining the contact structure `ker ι^* α`, with either coorientation, is
-of this form up to a nonzero constant factor on each component of `S`: when `S` is compact,
-`c β = f ι^* α` for a locally constant `c` and a smooth `f > 1`
-(`TauCeti.SmoothForm.exists_isLocallyConstant_smul_eq_smul`), and this rescaling only changes the
-speed and possibly the direction of the Reeb orbits. So if the graph of every smooth `f > 1` is a
-regular level of a `C²` function and carries a closed characteristic contractible in `V`, every
-such `β` has a closed Reeb orbit whose loop on `Σ` is contractible in `M`; see
-`IsLiouvilleDomain.exists_isMIntegralCurve_reebVectorField_of_kerDistribution_eq`.
-
 ## Main definitions
 
 * `TauCeti.liouvilleGraph Z ι f`: the map `s ↦ φ_{log f(s)}(ι s)`.
@@ -103,10 +89,6 @@ such `β` has a closed Reeb orbit whose loop on `Σ` is contractible in `M`; see
 * `IsLiouvilleDomain.exists_isMIntegralCurve_reebVectorField_of_hasContractibleClosedCharacteristic`
   in `TauCeti`: a contractible closed characteristic of a graph which is a regular level comes
   from a closed Reeb orbit `γ` of `f ι^* α` whose loop `ι ∘ γ` is contractible in `M`.
-* `IsLiouvilleDomain.exists_isMIntegralCurve_reebVectorField_of_kerDistribution_eq` in
-  `TauCeti`: if the graphs of all smooth `f > 1` are regular levels of `C²` functions and carry
-  contractible closed characteristics, every one-form with the kernel of `ι^* α` has a closed Reeb
-  orbit whose loop on `Σ` is contractible in `M`.
 
 ## References
 
@@ -154,8 +136,6 @@ variable [IsManifold I (⊤ : ℕ∞) M] [T2Space M] {ω : SmoothTwoForm I M} {�
 
 namespace IsLiouvilleDomain
 
-variable [I.Boundaryless]
-
 /-- **A graph over the boundary of a Liouville domain lies outside the domain.** If `ι s` is not an
 interior point of the Liouville domain `W` and `f s > 1`, then the Liouville graph of `f` at `s`,
 the point `ι s` flowed for the positive time `log f(s)`, is not in `W`. -/
@@ -178,10 +158,11 @@ end IsLiouvilleDomain
 /-- **A graph over the boundary lies on the level `f` of the radial coordinate.** On a completion of
 the Liouville domain `W`, the radial coordinate of the Liouville graph of `f` at a boundary point
 `ι s` is `f s`, as soon as `f s ≥ 1`. -/
-theorem IsLiouvilleCompletion.liouvilleRadialCoordinate_liouvilleGraph [FiniteDimensional ℝ E]
-    [I.Boundaryless] (h : IsLiouvilleCompletion ω α W)
-    (hZ : RoughForm.interior Z ω.val = α.val) {s : S} (hιW : ι s ∈ frontier W) (hfs : 1 ≤ f s) :
+theorem IsLiouvilleCompletion.liouvilleRadialCoordinate_liouvilleGraph [I.Boundaryless]
+    (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val = α.val) {s : S}
+    (hιW : ι s ∈ frontier W) (hfs : 1 ≤ f s) :
     liouvilleRadialCoordinate Z W (liouvilleGraph Z ι f s) = f s := by
+  have := h.finiteDimensional (ι s)
   rw [liouvilleGraph_apply, h.liouvilleRadialCoordinate_flowOf hZ hιW (Real.log_nonneg hfs),
     Real.exp_log (zero_lt_one.trans_le hfs)]
 
@@ -189,11 +170,12 @@ end Domain
 
 variable [TopologicalSpace S] [ChartedSpace H' S]
 
-variable [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M]
+variable [T2Space M]
 
 section Flow
 
-variable [IsManifold I 1 M] (hZ : ContMDiff I I.tangent 1 (T% Z)) (hc : IsCompleteVectorField Z)
+variable [CompleteSpace E] [IsManifold I 1 M] [BoundarylessManifold I M]
+  (hZ : ContMDiff I I.tangent 1 (T% Z)) (hc : IsCompleteVectorField Z)
 include hZ hc
 
 /-- The Liouville graph of a continuous nowhere vanishing function over a continuous map is
@@ -287,7 +269,8 @@ field of a differentiable one-form `α`, `ι_Z dα = α`, then the Liouville gra
 differentiable, `f s > 0` and `ι s` stays in the flow domain up to time `log f(s)`: the flow
 rescales the primitive by `e^{log f} = f`, and the primitive vanishes on its Liouville field. For a
 smooth form `α`, apply it to `α.val` with `α.mdifferentiable`. -/
-theorem mpullback_liouvilleGraph_apply [IsManifold I 2 M] (hZ : ContMDiff I I.tangent 1 (T% Z))
+theorem mpullback_liouvilleGraph_apply [FiniteDimensional ℝ E] [IsManifold I 2 M] [I.Boundaryless]
+    (hZ : ContMDiff I I.tangent 1 (T% Z))
     {α : RoughForm I M ℝ 1} {σ : RoughForm I M ℝ 2}
     (hα : MDifferentiable I (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ))
       (fun y ↦ Bundle.TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ) y (α y)))
@@ -310,7 +293,8 @@ theorem mpullback_liouvilleGraph_apply [IsManifold I 2 M] (hZ : ContMDiff I I.ta
 
 /-- The Liouville graph of a `C^n` nowhere vanishing function over a `C^n` map, for a complete
 `C^n` field `Z` and `1 ≤ n`, is `C^n`. -/
-theorem contMDiff_liouvilleGraph {n : ℕ∞} (hn : 1 ≤ n) [IsManifold I 1 M] [IsManifold I n M]
+theorem contMDiff_liouvilleGraph [CompleteSpace E] {n : ℕ∞} (hn : 1 ≤ n) [IsManifold I 1 M]
+    [IsManifold I n M] [BoundarylessManifold I M]
     (hZ : ContMDiff I I.tangent n (T% Z)) (hc : IsCompleteVectorField Z) (hι : ContMDiff J I n ι)
     (hf : ContMDiff J 𝓘(ℝ) n f) (hf₀ : ∀ s, f s ≠ 0) :
     ContMDiff J I n (liouvilleGraph Z ι f) := fun _ ↦
@@ -319,6 +303,7 @@ theorem contMDiff_liouvilleGraph {n : ℕ∞} (hn : 1 ≤ n) [IsManifold I 1 M] 
 namespace IsLiouvilleDomain
 
 variable [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1} {W : Set M}
+  [I.Boundaryless]
 
 /-- **A graph over the boundary of a Liouville domain is of restricted contact type.** Let `ι` be a
 differentiable immersion into the frontier of a Liouville domain `W` whose Liouville field `Z` is
@@ -331,8 +316,11 @@ theorem isRestrictedContactType_liouvilleGraph (h : IsLiouvilleDomain ω α W)
     (hιW : ∀ s, ι s ∈ frontier W) (hf : MDifferentiable J 𝓘(ℝ) f) (hf₀ : ∀ s, f s ≠ 0) :
     IsRestrictedContactType J ω.val α.val (liouvilleGraph Z ι f) :=
   isRestrictedContactType_iff.2 ⟨h.mextDeriv_eq, Z, h.contMDiff_of_interior_eq hZ, hZ,
-    isTransverseAlong_liouvilleGraph ((h.contMDiff_of_interior_eq hZ).of_le (by simp)) hc hι hf
-      hf₀ hιs (h.isTransverseAlong hZ hι hιW)⟩
+    isTransverseAlong_iff.2 fun s ↦
+      have := h.finiteDimensional ⟨_, h.isClosed.frontier_subset (hιW s)⟩
+      isTransverseAlong_iff.1 (isTransverseAlong_liouvilleGraph
+        ((h.contMDiff_of_interior_eq hZ).of_le (by simp)) hc hι hf hf₀ hιs
+        (h.isTransverseAlong hZ hι hιW)) s⟩
 
 /-- **A graph over a compact boundary is a closed embedding.** If `S` is compact and `ι` is an
 injective continuous map into the frontier of a Liouville domain whose Liouville field `Z` is
@@ -342,14 +330,17 @@ theorem isClosedEmbedding_liouvilleGraph [CompactSpace S] (h : IsLiouvilleDomain
     (hZ : RoughForm.interior Z ω.val = α.val) (hc : IsCompleteVectorField Z) (hι : Continuous ι)
     (hιi : Injective ι) (hιW : ∀ s, ι s ∈ frontier W) (hf : Continuous f) (hf₀ : ∀ s, f s ≠ 0) :
     Topology.IsClosedEmbedding (liouvilleGraph Z ι f) :=
-  (continuous_liouvilleGraph ((h.contMDiff_of_interior_eq hZ).of_le (by simp)) hc hι hf
-    hf₀).isClosedEmbedding (h.injective_liouvilleGraph hZ hc hιi hιW)
+  have hcont : Continuous (liouvilleGraph Z ι f) := continuous_iff_continuousAt.2 fun s ↦
+    have := h.finiteDimensional ⟨_, h.isClosed.frontier_subset (hιW s)⟩
+    (continuous_liouvilleGraph ((h.contMDiff_of_interior_eq hZ).of_le (by simp)) hc hι hf
+      hf₀).continuousAt
+  hcont.isClosedEmbedding (h.injective_liouvilleGraph hZ hc hιi hιW)
 
 /-! ### Closed characteristics of a graph and closed Reeb orbits -/
 
 section ClosedCharacteristic
 
-variable [BoundarylessManifold J S] [CompactSpace S] [IsManifold J (⊤ : ℕ∞) S]
+variable [CompleteSpace E] [BoundarylessManifold J S] [CompactSpace S] [IsManifold J (⊤ : ℕ∞) S]
 
 /-- A contractible map into a set, with values on a Liouville graph over a compact boundary, lifts
 through the graph to a map into `S` whose composite with `ι` is contractible in `M`: the radial
@@ -401,6 +392,7 @@ theorem exists_isMIntegralCurve_reebVectorField_of_hasContractibleClosedCharacte
       ∃ (T : ℝ) (ψ : ℝ ≃ₜ ℝ), 0 < T ∧
         ∃ g : C(AddCircle T, M), g.Nullhomotopic ∧ ∀ t : ℝ, g t = ι (γ (ψ t)) := by
   have : T2Space S := T2Space.of_injective_continuous hιi hι.continuous
+  have : FiniteDimensional ℝ E := Module.finite_of_finrank_eq_succ hdim.symm
   set j := liouvilleGraph Z ι f
   have hZs := h.contMDiff_of_interior_eq hZ
   have hZ1 : ContMDiff I I.tangent 1 (T% Z) := hZs.of_le (by simp)
@@ -434,82 +426,24 @@ theorem exists_isMIntegralCurve_reebVectorField_of_hasContractibleClosedCharacte
       exact hgγ t ▸ mem_range_self _
   exact ⟨_, hιℓ, fun t ↦ congrArg ι (hji ((hℓ t).trans (hgγ t)))⟩
 
-/-- **Closed Reeb orbits of every contact form defining the contact structure of the boundary.**
-Let `ι` be a smooth injective immersion of a compact manifold `S`, of one dimension less than `M`,
-into the frontier of a Liouville domain `W` with complete Liouville field `Z`, and let `β` be a
-smooth one-form on `S` with the same kernel as the contact form `ι^* α`, such as any contact form
-defining the same contact structure, with either coorientation. Suppose that the Liouville graph of
-every smooth function `f > 1` over `ι` is a regular level `K⁻¹(c)` of a `C²` function `K`, carrying
-a closed characteristic contractible in `V`. Then `β` has a closed Reeb orbit `γ` whose loop
-`ι ∘ γ` on the boundary of `W`, run at another speed, is contractible in `M`.
-
-This is the reduction, in the proof of Corollary E of Barraud–Damian–Humilière–Oancea, of the
-contact forms defining the contact structure of `∂W` to the forms `f ι^* α` with `f > 1`: up to a
-nonzero constant factor on each component of `S`, `β` is the restriction of `α` to the graph of such
-an `f`. -/
-theorem exists_isMIntegralCurve_reebVectorField_of_kerDistribution_eq
-    (h : IsLiouvilleDomain ω α W) (hZ : RoughForm.interior Z ω.val = α.val)
-    (hc : IsCompleteVectorField Z) (hι : ContMDiff J I (⊤ : ℕ∞) ι) (hιi : Injective ι)
-    (hιs : ∀ s, Injective (mfderiv J I ι s)) (hιW : ∀ s, ι s ∈ frontier W)
-    (hdim : Module.finrank ℝ E' + 1 = Module.finrank ℝ E) {V : Set M}
-    (hV : ∀ f : S → ℝ, ContMDiff J 𝓘(ℝ) (⊤ : ℕ∞) f → (∀ s, 1 < f s) →
-      ∃ (K : M → ℝ) (c : ℝ), ContMDiff I 𝓘(ℝ) 2 K ∧ IsRegularValue I 𝓘(ℝ) K c ∧
-        {x | K x = c} = range (liouvilleGraph Z ι f) ∧ ω.HasContractibleClosedCharacteristic V K c)
-    {β : SmoothForm J S ℝ 1}
-    (hβ : β.kerDistribution = (SmoothForm.mpullback ι hι α).kerDistribution) :
-    ∃ γ : ℝ → S, IsMIntegralCurve γ β.reebVectorField ∧ (∃ τ, τ ≠ 0 ∧ Periodic γ τ) ∧
-      ∃ (T : ℝ) (ψ : ℝ ≃ₜ ℝ), 0 < T ∧
-        ∃ g : C(AddCircle T, M), g.Nullhomotopic ∧ ∀ t : ℝ, g t = ι (γ (ψ t)) := by
-  have hZs := h.contMDiff_of_interior_eq hZ
-  have hιd : MDifferentiable J I ι := hι.mdifferentiable (by simp)
-  -- `ι^* α` is a contact form on the boundary.
-  have hα₀ := h.isContactForm_mpullback hι hιW hιs hdim
-  -- Up to a locally constant factor `c`, `β` is `f ι^* α` with `f > 1`, the restriction of `α` to
-  -- the graph of `f`, which carries a closed Reeb orbit `γ`.
-  obtain ⟨c, f, hcl, hc₀, hf, hf₁, hcf⟩ :=
-    SmoothForm.exists_isLocallyConstant_smul_eq_smul hα₀.apply_ne_zero hβ 1
-  have hf₀ (s : S) : 0 < f s := one_pos.trans (hf₁ s)
-  obtain ⟨K, k, hK, hreg, hlevel, hVK⟩ := hV f hf hf₁
-  obtain ⟨γ, hγ, ⟨τ, hτ, hγτ⟩, T, ψ, hT, g, hg, hgγ⟩ :=
-    h.exists_isMIntegralCurve_reebVectorField_of_hasContractibleClosedCharacteristic hZ hc hι hιi
-      hιs hιW hf hf₀ hdim hK hreg hlevel hVK
-  set θ := SmoothForm.mpullback (liouvilleGraph Z ι f)
-    (contMDiff_liouvilleGraph le_top hZs hc hι hf fun s ↦ (hf₀ s).ne') α with hθdef
-  have hθ (s : S) : θ.val s = f s • (SmoothForm.mpullback ι hι α).val s := by
-    rw [hθdef, SmoothForm.coe_mpullback, SmoothForm.coe_mpullback]
-    exact mpullback_liouvilleGraph_apply (hZs.of_le (by simp)) α.mdifferentiable h.mextDeriv_eq
-      hZ (hc.mem_flowDomain _ _) (hιd s) ((hf s).mdifferentiableAt (by simp)) (hf₀ s)
-  have hθc : θ.IsContactForm :=
-    (SmoothForm.isContactForm_iff_of_eq_smul (hf.of_le (by simp)) (fun s ↦ (hf₀ s).ne') hθ).2 hα₀
-  have hβθ (s : S) : β.val s = (c s)⁻¹ • θ.val s := by
-    rw [hθ, ← hcf, smul_smul, inv_mul_cancel₀ (hc₀ s), one_smul]
-  have : FiniteDimensional ℝ E' :=
-    SmoothForm.finiteDimensional_of_isContactForm_mpullback hι hα₀ (γ 0)
-  -- Run at the constant speed `c (γ 0)`, `γ` is a closed Reeb orbit of `β = c⁻¹ θ`.
-  have hδ := hθc.isMIntegralCurve_comp_mul_reebVectorField_of_eq_smul
-    (hcl.comp fun a : ℝ ↦ a⁻¹) hβθ hγ
-  simp only [Function.comp_apply, inv_inv] at hδ
-  have ha := hc₀ (γ 0)
-  refine ⟨γ ∘ (· * c (γ 0)), hδ, ⟨τ / c (γ 0), div_ne_zero hτ ha, hγτ.mul_const' _⟩, T,
-    ψ.trans (Homeomorph.mulRight₀ (c (γ 0))⁻¹ (inv_ne_zero ha)), hT, g, hg, fun t ↦ ?_⟩
-  simp [hgγ, ha]
-
 end ClosedCharacteristic
 
 end IsLiouvilleDomain
 
 namespace IsLiouvilleCompletion
 
-variable [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1} {W : Set M}
+variable [IsManifold I (⊤ : ℕ∞) M] [I.Boundaryless]
+  {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1} {W : Set M}
 
 /-- The Liouville graph of a smooth nowhere vanishing function over a smooth map is smooth, on a
 completion of a Liouville domain, whose Liouville field is smooth and complete. -/
 theorem contMDiff_liouvilleGraph (h : IsLiouvilleCompletion ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) (hι : ContMDiff J I (⊤ : ℕ∞) ι)
     (hf : ContMDiff J 𝓘(ℝ) (⊤ : ℕ∞) f) (hf₀ : ∀ s, f s ≠ 0) :
-    ContMDiff J I (⊤ : ℕ∞) (liouvilleGraph Z ι f) :=
+    ContMDiff J I (⊤ : ℕ∞) (liouvilleGraph Z ι f) := fun s ↦
+  have := h.finiteDimensional (ι s)
   TauCeti.contMDiff_liouvilleGraph le_top (h.contMDiff_of_interior_eq hZ)
-    (h.isCompleteVectorField hZ) hι hf hf₀
+    (h.isCompleteVectorField hZ) hι hf hf₀ s
 
 /-- **A graph over the boundary of a Liouville domain is a contact hypersurface.** Let `ι` be a
 smooth immersion into the frontier of a Liouville domain `W`, from a manifold of one dimension
@@ -524,6 +458,7 @@ theorem isContactForm_mpullback_liouvilleGraph [IsManifold J (⊤ : ℕ∞) S]
     (hf₀ : ∀ s, f s ≠ 0) :
     (SmoothForm.mpullback (liouvilleGraph Z ι f) (h.contMDiff_liouvilleGraph hZ hι hf hf₀)
       α).IsContactForm := by
+  have : FiniteDimensional ℝ E := Module.finite_of_finrank_eq_succ hdim.symm
   have hZs := h.contMDiff_of_interior_eq hZ
   have hc := h.isCompleteVectorField hZ
   exact (h.isRestrictedContactType_liouvilleGraph hZ hc (hι.mdifferentiable (by simp)) hιs hιW

@@ -18,8 +18,8 @@ For the roots `α`, `α + β`, `2α + β`, `3α + β`, `3α + 2β`, the scaled b
 xᵢ(t) xⱼ(u) = xⱼ(u) xₖ(2ctu) xₗ(3dt²u) xₘ(3atu²) xᵢ(t).
 ```
 
-The six vanishing brackets are listed explicitly in the theorem. The parameters belong to
-an arbitrary commutative ring, so the relation includes characteristics two and three.
+Only the brackets `[eᵢ,eₗ]`, `[eᵢ,eₘ]`, and `[eⱼ,eₘ]` need to vanish explicitly. The parameters
+belong to any commutative ring, including rings of characteristics two and three.
 The integral coefficients allow different choices of signs for the distinguished root vectors.
 
 This is the Kostant-lattice form of `baseChangeExp_mul_baseChangeExp_of_g2_short_pair`
@@ -62,7 +62,6 @@ theorem kostantRootSubgroupPoints_mul_of_g2_short_pair
     (hik : c • ⁅e i, e k⁆ = (3 * d) • e l)
     (hkj : c • ⁅e k, e j⁆ = (3 * a) • e m)
     (hil : ⁅e i, e l⁆ = 0) (him : ⁅e i, e m⁆ = 0) (hjm : ⁅e j, e m⁆ = 0)
-    (hkl : ⁅e k, e l⁆ = 0) (hkm : ⁅e k, e m⁆ = 0) (hlm : ⁅e l, e m⁆ = 0)
     (hi : IsNilpotent (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ (e i))))
     (hj : IsNilpotent (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ (e j))))
     (hk : IsNilpotent (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ (e k))))
@@ -88,8 +87,8 @@ theorem kostantRootSubgroupPoints_mul_of_g2_short_pair
   refine Units.ext ?_
   simp only [Units.val_mul, kostantRootSubgroupPoints_val]
   rw [hp, hq, hr]
-  exact baseChangeExp_mul_baseChangeExp_of_g2_short_pair_lie e ρ M
-    hij hik hkj hil him hjm hkl hkm hlm hi hj hk hl hm _ _ _ _ _ _ _
+  exact baseChangeExp_mul_baseChangeExp_of_g2_short_pair_lie ρ M
+    hij hik hkj hil him hjm (fun _ => hk) (fun _ => hl) (fun _ => hm) _ _ _ _ _ _ _
 
 /-- The G₂ short-pair product relation on an admissible Kostant lattice, with the three output
 points written explicitly at parameters `2ctu`, `3dt²u`, and `3atu²`. -/
@@ -99,7 +98,6 @@ theorem kostantRootSubgroupPoints_mul_of_g2_short_pair'
     (hik : c • ⁅e i, e k⁆ = (3 * d) • e l)
     (hkj : c • ⁅e k, e j⁆ = (3 * a) • e m)
     (hil : ⁅e i, e l⁆ = 0) (him : ⁅e i, e m⁆ = 0) (hjm : ⁅e j, e m⁆ = 0)
-    (hkl : ⁅e k, e l⁆ = 0) (hkm : ⁅e k, e m⁆ = 0) (hlm : ⁅e l, e m⁆ = 0)
     (hi : IsNilpotent (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ (e i))))
     (hj : IsNilpotent (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ (e j))))
     (hk : IsNilpotent (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ (e k))))
@@ -126,7 +124,7 @@ theorem kostantRootSubgroupPoints_mul_of_g2_short_pair'
                 Multiplicative.toAdd (AdditiveGroup.gaPointsMulEquiv (R := ℤ) (A := A) g) ^ 2)))) *
         kostantRootSubgroupPoints e h ρ M hM i hi f :=
   kostantRootSubgroupPoints_mul_of_g2_short_pair
-    e h ρ M hM hij hik hkj hil him hjm hkl hkm hlm hi hj hk hl hm f g _ _ _
+    e h ρ M hM hij hik hkj hil him hjm hi hj hk hl hm f g _ _ _
       (congrArg Multiplicative.toAdd
         ((AdditiveGroup.gaPointsMulEquiv (R := ℤ) (A := A)).apply_symm_apply _))
       (congrArg Multiplicative.toAdd

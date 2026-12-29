@@ -13,7 +13,8 @@ import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.RingTheory.Nilpotent.Defs
 import Mathlib.RingTheory.Polynomial.Quotient
 import Mathlib.Tactic.Module
-import TauCeti.Algebra.Ring.GeomSum
+import TauCeti.Algebra.Ring.TruncatedBinomial
+import TauCeti.RingTheory.Ideal.Quotient.Defs
 
 /-!
 # The prime `p` divides `(x - 1) ^ p ^ k` when `x ^ p ^ k = 1`
@@ -86,10 +87,15 @@ by `(c p) ^ 2`. -/
 theorem exists_one_add_pow_prime_eq_of_sq_eq_nsmul (hp : p.Prime) (hp3 : 3 < p) {c : ℕ}
     {x y : A} (hxy : x ^ 2 = (c * p) • y) :
     ∃ w, (1 + x) ^ p = 1 + p • x + (c * p ^ 2) • w := by
-  obtain ⟨v, hv⟩ := exists_one_add_pow_eq_add_pow_four_mul x p
+  have hv := (Commute.one_right x).add_pow_eq_sum_add_pow_mul 4 p
+  rw [add_comm x, Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_succ,
+    Finset.sum_range_one] at hv
+  simp only [one_pow, mul_one, ← Nat.cast_comm, Nat.choose_zero_right, Nat.choose_one_right,
+    pow_zero, pow_one, Nat.cast_one] at hv
   obtain ⟨m₂, hm₂⟩ := hp.dvd_choose_self (k := 2) two_ne_zero (by omega)
   obtain ⟨m₃, hm₃⟩ := hp.dvd_choose_self (k := 3) three_ne_zero hp3
-  refine ⟨m₂ • y + m₃ • (x * y) + c • (y * y * v), ?_⟩
+  refine ⟨m₂ • y + m₃ • (x * y) +
+    c • (y * y * ∑ i ∈ Finset.Ico 4 (p + 1), (p.choose i : A) * x ^ (i - 4)), ?_⟩
   have h3 : x ^ 3 = (c * p) • (x * y) := by rw [pow_succ', hxy, mul_smul_comm]
   have h4 : x ^ 4 = ((c * p) * (c * p)) • (y * y) := by
     rw [show 4 = 2 + 2 from rfl, pow_add, hxy, smul_mul_smul_comm]
@@ -135,9 +141,8 @@ theorem exists_one_add_pow_pow_eq {R : Type*} [CommRing R] {p : ℕ} (hp : (p : 
   | zero => exact ⟨1, by simp⟩
   | succ j ih =>
     obtain ⟨y, hy⟩ := ih
-    obtain ⟨v, -, hv, -⟩ := exists_one_add_pow_eq_and_geom_sum_eq (a ^ 2 ^ j * y) p
-    refine ⟨y ^ 2 * v, ?_⟩
-    rw [pow_succ, pow_mul, hy, hv, hp, zero_mul, add_zero]
+    refine ⟨y ^ 2 * ∑ i ∈ Finset.Ico 2 (p + 1), (p.choose i : R) * (a ^ 2 ^ j * y) ^ (i - 2), ?_⟩
+    rw [pow_succ, pow_mul, hy, one_add_pow_eq_one_add_mul_add_sq_mul, hp, zero_mul, add_zero]
     ring
 
 /-- If `(p : A) = 0` in a ring `A`, where `p` need not be prime (and may be `0`), then
@@ -148,9 +153,7 @@ theorem exists_one_add_pow_eq_one_of_natCast_eq_zero {A : Type*} [Ring A] {p : �
   obtain ⟨m, hm⟩ := hN
   -- The identity holds in `ℤ[X] ⧸ (p)`, which maps to `A` by sending `X` to `N`.
   let I : Ideal (Polynomial ℤ) := Ideal.span {(p : Polynomial ℤ)}
-  have hpI : (p : Polynomial ℤ ⧸ I) = 0 := by
-    rw [← map_natCast (Ideal.Quotient.mk I), Ideal.Quotient.eq_zero_iff_mem]
-    exact Ideal.subset_span rfl
+  have hpI : (p : Polynomial ℤ ⧸ I) = 0 := Ideal.Quotient.natCast_singleton_self p
   obtain ⟨y, hy⟩ := exists_one_add_pow_pow_eq hpI (Ideal.Quotient.mk I Polynomial.X) m
   let Φ : (Polynomial ℤ ⧸ I) →ₐ[ℤ] A := Ideal.Quotient.liftₐ I (Polynomial.aeval N) (by
     intro f hf

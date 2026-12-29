@@ -65,6 +65,11 @@ statements apply to any expressions for them.
   two maps through the spectral object, with any expressions for the indices and degrees.
 * `CochainComplex.toSpectralSequencePageX_d`, `CochainComplex.d_fromSpectralSequencePageX`: the
   differentials on representatives.
+* `CochainComplex.epi_homologyMap_cokernelMapOfLE_iff`: `H^n(G_c/G_a) ⟶ H^n(G_c/G_b)` is an
+  epimorphism if and only if the connecting map to `H^{n+1}(G_b/G_a)` vanishes.
+* `CochainComplex.spectralSequence_page_d_eq_zero_iff`: the differential `d_r` out of `(p, q)`
+  vanishes if and only if the connecting map `H^n(G_{q+1}/G_q) ⟶ H^{n+1}(G_q/G_{q-r+1})` vanishes on
+  the image of `H^n(G_{q+1}/G_{q-r+2})`.
 
 ## References
 
@@ -90,7 +95,28 @@ noncomputable abbrev cokernelMapOfLE {a b c : ℤ} (hab : a ≤ b) (hbc : b ≤ 
     cokernel (G.map (eIntHomOfLE (hab.trans hbc))) ⟶ cokernel (G.map (eIntHomOfLE hbc)) :=
   cokernel.map _ _ (G.map (eIntHomOfLE hab)) (𝟙 _) (by rw [Category.comp_id, ← G.map_comp]; rfl)
 
+/-- The map `G_c/G_a ⟶ G_c/G_b` is the second map of the sequence
+`G_b/G_a ⟶ G_c/G_a ⟶ G_c/G_b` of the composition `G_a ⟶ G_b ⟶ G_c`, up to the identification of the
+two presentations of `G_c/G_a`. -/
+lemma cokernelMapOfLE_eq_cokernelIsoOfEq_inv_comp_g {a b c : ℤ} (hab : a ≤ b) (hbc : b ≤ c) :
+    cokernelMapOfLE G hab hbc =
+      (cokernelIsoOfEq (G.map_eIntHomOfLE_comp hab hbc)).inv ≫
+        (TauCeti.cokernelCompSequence (G.map (eIntHomOfLE hab)) (G.map (eIntHomOfLE hbc))).g := by
+  refine (cancel_epi (cokernel.π _)).1 ?_
+  simp
+
 variable [∀ {a b : EInt} (f : a ⟶ b), Mono (G.map f)]
+
+/-- The map `H^n(G_c/G_a) ⟶ H^n(G_c/G_b)` is an epimorphism if and only if the connecting map
+`H^n(G_c/G_b) ⟶ H^{n+1}(G_b/G_a)` vanishes. -/
+theorem epi_homologyMap_cokernelMapOfLE_iff {a b c : ℤ} (hab : a ≤ b) (hbc : b ≤ c) (n : ℤ) :
+    Epi (HomologicalComplex.homologyMap (cokernelMapOfLE G hab hbc) n) ↔
+      (TauCeti.cokernelCompSequence_shortExact (G.map (eIntHomOfLE hab))
+        (G.map (eIntHomOfLE hbc))).δ n (n + 1) rfl = 0 := by
+  rw [← ((TauCeti.cokernelCompSequence_shortExact (G.map (eIntHomOfLE hab))
+    (G.map (eIntHomOfLE hbc))).homology_exact₃ n (n + 1) rfl).epi_f_iff,
+    cokernelMapOfLE_eq_cokernelIsoOfEq_inv_comp_g, HomologicalComplex.homologyMap_comp]
+  exact epi_comp_iff_of_epi _ _
 
 /-- The epimorphism from `H^n(G_{i₂}/G_{i₀})` onto the object at `pq = (p, q)` of page `r` of the
 spectral sequence of `G`, where `i₀ = q - r + 2`, `i₂ = q + 1` and `n = p + q`. -/
@@ -253,7 +279,8 @@ theorem toSpectralSequencePageX_d (r : ℤ) (hr : 2 ≤ r) (p q a b c : ℤ) (ha
     (eIntHomOfLE (show (p, q).2 ≤ q + 1 by dsimp; lia))
     (eIntHomOfLE (show q + 1 ≤ (p, q).2 + r - 1 by dsimp; lia))
     (eIntHomOfLE (show q - 2 * r + 3 ≤ q - r + 2 by lia))
-    (eIntHomOfLE (show q - r + 2 ≤ q + 1 by lia)) (by simp; lia) (by simp) (by simp) rfl rfl rfl
+    (eIntHomOfLE (show q - r + 2 ≤ q + 1 by lia)) (by simp; lia -filterFacts) (by simp) (by simp)
+    rfl rfl rfl
     (p + q - 1) (p + q) (p + q + 1) (p + q + 2) rfl,
     spectralObjectHIsoCokernel_inv_comp_spectralObject_δ_assoc]
 
@@ -287,10 +314,50 @@ theorem d_fromSpectralSequencePageX (r : ℤ) (hr : 2 ≤ r) (p q a b c : ℤ) (
       (eIntHomOfLE (show (p, q).2 ≤ (p, q).2 + 1 by dsimp; lia))
       (eIntHomOfLE (show (p, q).2 + 1 ≤ (p, q).2 + r - 1 by dsimp; lia))
       (eIntHomOfLE (show q - r + 1 ≤ q by lia))
-      (eIntHomOfLE (show q ≤ q + r - 1 by lia)) (by simp; lia) (by simp) (by simp) rfl rfl rfl
+      (eIntHomOfLE (show q ≤ q + r - 1 by lia)) (by simp; lia -filterFacts) (by simp) (by simp)
+      rfl rfl rfl
       (p + q - 1) (p + q) (p + q + 1) (p + q + 2) rfl)
   simp only [Category.assoc] at h
   rw [h, spectralObject_δ_comp_spectralObjectHIsoCokernel_hom]
   simp only [Category.assoc]
+
+/-- The differential of page `r` at `(p, q)` vanishes if and only if the connecting map
+`H^n(G_{q+1}/G_q) ⟶ H^{n+1}(G_q/G_{q-r+1})` vanishes on the image of `H^n(G_{q+1}/G_{q-r+2})`. -/
+theorem spectralSequence_page_d_eq_zero_iff (r : ℤ) (hr : 2 ≤ r) (p q a b n : ℤ)
+    (ha : a = q - r + 1) (hb : b = q - r + 2) (hn : n = p + q) :
+    ((spectralSequence G).page r).d (p, q) (p + r, q - r + 1) = 0 ↔
+      HomologicalComplex.homologyMap
+        (cokernelMapOfLE G (show b ≤ q by lia) (show q ≤ q + 1 by lia)) n ≫
+          (TauCeti.cokernelCompSequence_shortExact (G.map (eIntHomOfLE (show a ≤ q by lia)))
+            (G.map (eIntHomOfLE (show q ≤ q + 1 by lia)))).δ n (n + 1) rfl = 0 := by
+  subst ha hb
+  have h₂ : q - r + 1 ≤ q := by lia
+  have h₃ : q ≤ q + r - 1 := by lia
+  have h₄ : q + 1 ≤ q + r - 1 := by lia
+  have h₉ : q ≤ q + 1 := by lia
+  -- The ladder from the triple `(q - r + 1, q, q + 1)` to the triple `(q - r + 1, q, q + r - 1)`.
+  let φ := TauCeti.cokernelCompSequenceMap (a := G.map (eIntHomOfLE h₂))
+    (b := G.map (eIntHomOfLE h₉)) (a' := G.map (eIntHomOfLE h₂)) (b' := G.map (eIntHomOfLE h₃))
+    (𝟙 _) (𝟙 _) (G.map (eIntHomOfLE h₄)) (by simp)
+    (by rw [Category.id_comp, G.map_eIntHomOfLE_comp])
+  have hφδ := HomologicalComplex.HomologySequence.δ_naturality φ
+    (TauCeti.cokernelCompSequence_shortExact (G.map (eIntHomOfLE h₂)) (G.map (eIntHomOfLE h₉)))
+    (TauCeti.cokernelCompSequence_shortExact (G.map (eIntHomOfLE h₂)) (G.map (eIntHomOfLE h₃)))
+    n (n + 1) rfl
+  have hφ : φ.τ₁ = 𝟙 _ := by simp [φ]
+  rw [hφ, HomologicalComplex.homologyMap_id, Category.comp_id] at hφδ
+  have hfac : cokernel.map (G.map (eIntHomOfLE (show q - r + 2 ≤ q + 1 by lia)))
+      (G.map (eIntHomOfLE h₃)) (G.map (eIntHomOfLE (show q - r + 2 ≤ q by lia)))
+      (G.map (eIntHomOfLE h₄)) (by simp only [G.map_eIntHomOfLE_comp]) =
+      cokernelMapOfLE G (show q - r + 2 ≤ q by lia) h₉ ≫ φ.τ₃ := by
+    refine (cancel_epi (cokernel.π _)).1 ?_
+    simp [φ]
+  rw [← cancel_epi (toSpectralSequencePageX G r hr (p, q) (q - r + 2) (q + 1) rfl rfl n hn),
+    ← cancel_mono (fromSpectralSequencePageX G r hr (p + r, q - r + 1) (q - r + 1) q rfl
+      (by dsimp; lia) (n + 1) (by dsimp; lia)), comp_zero, zero_comp, Category.assoc,
+    d_fromSpectralSequencePageX G r hr p q (q - r + 1) q (q + r - 1) rfl rfl rfl n hn,
+    toSpectralSequencePageX_fromSpectralSequencePageX_assoc G r hr (p, q) (q - r + 2) q
+      (q + 1) (q + r - 1) rfl rfl rfl rfl n hn, hfac, HomologicalComplex.homologyMap_comp,
+    Category.assoc, ← hφδ]
 
 end CochainComplex

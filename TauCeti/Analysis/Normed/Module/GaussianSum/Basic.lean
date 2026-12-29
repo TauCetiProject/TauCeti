@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+public import TauCeti.Probability.RandomSums.Norm
 
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Topology.Instances.RealVectorSpace
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Probability.Distributions.Gaussian.MixedMoments
+import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
 /-!
 # Second moments of finite Gaussian sums
@@ -20,7 +22,10 @@ The Gaussian second moment of a finite family in a real normed space is the squa
 of the expected squared norm of its sum with independent standard Gaussian coefficients.
 The coefficient space is the native Euclidean space with its standard Gaussian measure.
 In particular the definition works for empty families and does not require completeness
-of the target space.
+of the target space. With independent real standard Gaussian coefficients on the product space,
+the random norm `(gaussianReal 0 1).lawNorm s` is the `s`-norm of the Gaussian sum
+(`MeasureTheory.Measure.lawNorm_gaussianReal`), and the random `L²` norm is the Gaussian second
+moment (`MeasureTheory.Measure.lawNorm_gaussianReal_two`).
 
 We also record the basic structural properties of Gaussian sums: absolute homogeneity,
 subadditivity (the `L²` triangle inequality), comparison along bounded additive maps, and the
@@ -84,6 +89,23 @@ theorem gaussianSecondMoment_def (x : ι → Y) :
       √(∫ g : EuclideanSpace ℝ ι, ‖∑ i, g i • x i‖ ^ 2
         ∂stdGaussian (EuclideanSpace ℝ ι)) :=
   (rfl)
+
+/-- The random norm with independent real standard Gaussian coefficients is the norm of the
+Gaussian sum under the standard Gaussian law on Euclidean space, at every moment. -/
+theorem _root_.MeasureTheory.Measure.lawNorm_gaussianReal (s : ℝ≥0∞) (x : ι → Y) :
+    (gaussianReal 0 1).lawNorm s x =
+      eLpNorm (gaussianSumCLM x) s (stdGaussian (EuclideanSpace ℝ ι)) := by
+  rw [← eLpNorm_comp_measurePreserving (gaussianSumCLM x).continuous.aestronglyMeasurable
+    Probability.measurePreserving_toLp_pi_gaussianReal, Measure.lawNorm_def]
+  simp only [Function.comp_def, gaussianSumCLM_apply]
+
+/-- The random `L²` norm with independent real standard Gaussian coefficients is the Gaussian
+second moment. -/
+theorem _root_.MeasureTheory.Measure.lawNorm_gaussianReal_two (x : ι → Y) :
+    (gaussianReal 0 1).lawNorm 2 x = ENNReal.ofReal (gaussianSecondMoment x) := by
+  have hm := memLp_gaussianSum x 2 (by simp)
+  rw [gaussianSecondMoment_def, ← lpNorm_two_eq_sqrt_integral_norm_sq hm.aestronglyMeasurable,
+    ofReal_lpNorm hm, Measure.lawNorm_gaussianReal, funext (gaussianSumCLM_apply x)]
 
 /-- Gaussian second moments are nonnegative. -/
 theorem gaussianSecondMoment_nonneg (x : ι → Y) : 0 ≤ gaussianSecondMoment x :=

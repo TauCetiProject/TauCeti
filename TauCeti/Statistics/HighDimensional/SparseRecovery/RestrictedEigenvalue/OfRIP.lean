@@ -127,8 +127,9 @@ theorem mul_norm_le_norm_toEuclideanLin {A : Matrix m ι ℝ} {S : Finset ι}
   have hA' : A.HasRIP (#S + 36 * #S) (1 / 2) := by rwa [show #S + 36 * #S = 37 * #S by ring]
   have h := hA'.mul_norm_le_mul_norm_toEuclideanLin le_rfl hδ
   rw [(block_coefficients #S).1, (block_coefficients #S).2] at h
-  have hs : 0 < √(#S : ℝ) := Real.sqrt_pos.2 (by exact_mod_cast hS.card_pos)
-  refine le_of_mul_le_mul_left ?_ (by positivity : 0 < 9 * √(#S : ℝ))
+  have hS0 : 0 < 9 * √(#S : ℝ) :=
+    mul_pos (by norm_num) (Real.sqrt_pos.2 (Nat.cast_pos.2 hS.card_pos))
+  refine le_of_mul_le_mul_left ?_ hS0
   calc 9 * √(#S : ℝ) * (2 / 3 * (1 / √2 - √6 / 4) * ‖δ‖)
         = 6 * √(#S : ℝ) * (1 / √2 - √6 / 4) * ‖δ‖ := by ring
     _ ≤ 9 * √(#S : ℝ) * ‖toEuclideanLin A δ‖ := h
@@ -152,7 +153,6 @@ theorem hasRestrictedEigenvalue_of_rip {n : ℕ} (X : Matrix (Fin n) ι ℝ) {S 
   have hX' : ((√(n : ℝ))⁻¹ • X).HasRIP (#S + 36 * #S) (1 / 2) := by
     rwa [show #S + 36 * #S = 37 * #S by ring]
   obtain ⟨hc, hd⟩ := block_coefficients #S
-  have hs : 0 < √(#S : ℝ) := Real.sqrt_pos.2 (by exact_mod_cast hS.card_pos)
   have hcoef : 3 * √(#S : ℝ) * √(1 + 1 / 2) ≤ √(1 - 1 / 2) * √((36 * #S : ℕ) : ℝ) := by
     rw [← sub_nonneg, hc]
     exact mul_nonneg (by positivity) (sub_nonneg.2 sqrt_six_div_four_le)

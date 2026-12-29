@@ -49,7 +49,9 @@ private theorem tensorModes_bddBelow (f : ℤ → Module.End R (V ⊗[R] W))
       exact ⟨max K L, fun n hn ↦ by
         rw [map_add, hK n (by omega), hL n (by omega), add_zero]⟩
   obtain ⟨K, hK⟩ := h
-  exact ⟨-(K : ℤ) - 1, fun k hk ↦ not_lt.1 fun h ↦ hk (hK (-k - 1) (by omega))⟩
+  apply Function.bddBelow_support_of_eventually_mode_eq_zero (N := (K : ℤ))
+  intro n hn
+  simpa only [neg_sub, sub_neg_eq_add, add_sub_cancel_left] using hK n hn
 
 private theorem rTensor_bddBelow (F : VertexOperator R V) (x : V ⊗[R] W) :
     BddBelow (Function.support fun k : ℤ ↦ LinearMap.rTensor W (F[[-k - 1]]) x) := by
@@ -88,6 +90,20 @@ def lTensor (G : VertexOperator R W) (V : Type*) [AddCommGroup V] [Module R V] :
 theorem ncoeff_lTensor (G : VertexOperator R W) (n : ℤ) :
     (G.lTensor V)[[n]] = LinearMap.lTensor V (G[[n]]) := by
   rw [lTensor, ncoeff_of_coeff, show -(-n - 1) - 1 = n by omega]
+
+/-- The modes of the normal-ordered product of a field on the first factor with a field on the
+second factor, on a pure tensor. The first cutoff controls the modes of the second field from
+the given index on, and the second cutoff controls the nonnegative modes of the first field. -/
+theorem ncoeff_normalOrder_rTensor_lTensor_tmul (F : VertexOperator R V)
+    (G : VertexOperator R W) (m : ℤ) (v : V) (w : W) {P Q : ℕ}
+    (hP : ∀ i : ℕ, P ≤ i → (G[[m + i]]) w = 0) (hQ : ∀ i : ℕ, Q ≤ i → (F[[(i : ℤ)]]) v = 0) :
+    ((normalOrder (F.rTensor W) (G.lTensor V))[[m]]) (v ⊗ₜ[R] w) =
+      ∑ i ∈ Finset.range P, (F[[-(i : ℤ) - 1]]) v ⊗ₜ[R] (G[[m + i]]) w +
+        ∑ i ∈ Finset.range Q, (F[[(i : ℤ)]]) v ⊗ₜ[R] (G[[m - i - 1]]) w := by
+  rw [ncoeff_normalOrder, normalOrderCoeff_eq_sum _ _ _ _ (P := P) (Q := Q)
+    (fun i hi ↦ by rw [ncoeff_lTensor, LinearMap.lTensor_tmul, hP i hi, TensorProduct.tmul_zero])
+    (fun i hi ↦ by rw [ncoeff_rTensor, LinearMap.rTensor_tmul, hQ i hi, TensorProduct.zero_tmul])]
+  simp only [ncoeff_rTensor, LinearMap.rTensor_tmul, ncoeff_lTensor, LinearMap.lTensor_tmul]
 
 /-- Locality of fields on the first factor retains its order. -/
 theorem IsLocalOfOrder.rTensor {F G : VertexOperator R V} {N : ℕ}

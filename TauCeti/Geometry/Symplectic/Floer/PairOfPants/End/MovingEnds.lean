@@ -102,7 +102,7 @@ open Floer
 
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
-  [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F] [NormedSpace ℝ F]
   {ω : SmoothTwoForm I M} {e : M → F}
 
 omit [FiniteDimensional ℝ E] [CompactSpace M] in
@@ -159,9 +159,9 @@ private theorem endData_realChart_add_mul (hω : ω.IsNondegenerate) {K : ℂ �
       ((contDiff_positiveEndChart q 0).continuous.comp (by fun_prop))
   obtain ⟨κ, hκ, hκQ⟩ := hJc _ (by rintro _ ⟨t, -, rfl⟩; exact hUq _ (by simp))
     (isCompact_Icc.image hcirc)
-  have hJqper : Periodic Jq 1 := fun t ↦ funext fun x ↦ by
-    rw [← hJq (T + 1) (t + 1) x (by linarith), ← hJq (T + 1) t x (by linarith),
-      positiveEndChart_add_one]
+  have hJqper : Periodic Jq 1 :=
+    periodic_of_forall_positiveEndChart_eq q (J := fun ζ ↦ J (A ζ)) fun ζ hζ ↦
+      funext fun x ↦ hJq ζ.1 ζ.2 x hζ
   refine ⟨⟨κ, hκ, fun t x w ↦ ?_⟩, hcomp, fun z hz ↦ ?_, ?_⟩
   · rw [← hJqper.apply_fract t, ← hJq (T + 1) _ x (by linarith)]
     exact hκQ _ ⟨Int.fract t, ⟨Int.fract_nonneg t, (Int.fract_lt_one t).le⟩, rfl⟩ x w
@@ -274,11 +274,8 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_realChart_add_mul_cylindri
   obtain ⟨y, hy, σ, hσ, hconv, hpt⟩ :=
     exists_mem_periodicSolutions_tendstoUniformly_realChart_add_mul_endChart hω
       (H := fun _ ↦ Hin) (q := .zero) ha (T := T')
-      (fun w x hw ↦ comp_mul_eq_smul_endAngularForm (fun z x v hz ↦ hKH z x v (by simpa using hz))
-        (fun hw0 ↦ by
-          rw [hw0, Puncture.re_endCoord_endCenter, mul_zero] at hw
-          linarith [le_max_right (max T₀ T) 1])
-        ((le_max_left T₀ T).trans ((le_max_left _ 1).trans hw)) x)
+      (fun w x hw ↦ comp_mul_eq_smul_endAngularForm_of_cylindricalEndLift_zero hKH
+        (zero_lt_one.trans_le (le_max_right _ 1)) ((le_max_left T₀ T).trans (le_max_left _ 1)) hw x)
       hH hHs he he_inj hde hU
       (fun ζ hζ ↦ by
         rw [realChart_add_mul_positiveEndChart_zero]
@@ -327,25 +324,18 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_inf_of_floer
         ∀ t, Tendsto (fun n ↦ v (endChart .inf (-σ n, t))) atTop (𝓝 (y t)) := by
   set T' := max (max T₀ T) 1
   -- The output end is read through the identity `w ↦ 0 + 1 w`.
-  have hpos (s t : ℝ) : positiveEndChart .inf (s, t) = endChart .inf (-s, -t) := by
-    rw [positiveEndChart_mk, Puncture.endSign_inf, neg_one_mul, neg_one_mul]
   obtain ⟨y, hy, σ, hσ, hconv, hpt⟩ :=
     exists_mem_periodicSolutions_tendstoUniformly_realChart_add_mul_endChart hω
       (H := fun _ ↦ Hout) (q := .inf) (c := 0) (a := 1) one_ne_zero (T := T')
       (Jq := fun t ↦ Jout (-t))
-      (fun w x hw ↦ comp_mul_eq_smul_endAngularForm
-        (fun z x v hz ↦ by
-          simpa using hKH z x v (by simp only [Puncture.endSign_inf] at hz; linarith))
-        (fun hw0 ↦ by
-          rw [hw0, Puncture.re_endCoord_endCenter, mul_zero] at hw
-          linarith [le_max_right (max T₀ T) 1])
-        ((le_max_left T₀ T).trans ((le_max_left _ 1).trans hw)) x)
+      (fun w x hw ↦ comp_mul_eq_smul_endAngularForm_of_cylindricalEndLift_inf hKH
+        (zero_lt_one.trans_le (le_max_right _ 1)) ((le_max_left T₀ T).trans (le_max_left _ 1)) hw x)
       hH hHs he he_inj hde hU
       (fun ⟨s, t⟩ hζ ↦ by
-        rw [realChart_zero_add_one_mul, hpos]
+        rw [realChart_zero_add_one_mul, positiveEndChart_inf]
         exact hUT _ _ (((le_max_right T₀ T).trans (le_max_left _ 1)).trans_lt hζ)) hv
       (fun s t x hs ↦ by
-        rw [realChart_zero_add_one_mul, hpos]
+        rw [realChart_zero_add_one_mul, positiveEndChart_inf]
         exact hJe s (-t) x (((le_max_left T₀ T).trans (le_max_left _ 1)).trans hs)) hJc hfl hE
   simp only [Puncture.endSign_inf, neg_one_mul, realChart_zero_add_one_mul] at hconv hpt
   exact ⟨y, hy, σ, hσ, hconv, hpt⟩
@@ -570,17 +560,15 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_realChart_add_mul_endChart
   -- The orbits of `H_q` are nondegenerate, hence isolated, hence so are those of `H'_q`, and the
   -- `C³` finite-energy half-cylinder converges to one of them.
   have : T2Space M := .of_injective_continuous he_inj he.continuous
-  have hiso := forall_mem_periodicSolutions_positiveEndHamiltonian_eventually_eq
-    (hω.forall_mem_periodicSolutions_hamiltonianVectorField_eventually_eq
-      (hHs.of_le (by norm_num)) (K := univ) fun y hy _ ↦ hnd y hy)
   obtain ⟨x, hx, hconv, hpt⟩ :=
     hω.exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_of_cylindrical_of_isolated
       (contMDiff_uncurry_positiveEndHamiltonian (hHs.of_le (by norm_num)))
       (periodic_positiveEndHamiltonian hH) (fun α ↦ (hJqs α).of_le (by norm_num))
       (hω.contDiffOn_hamiltonianVectorFieldInChartAt_positiveEndHamiltonian (n := 2)
         (hHs.of_le (by norm_num)) univ) he he_inj hde hκ hJκ hu hper hufl huE
-      (fun x hx ↦ (hiso x hx fun _ ↦ mem_univ _).mono fun _ hp x' hx' ↦
-        hp x' hx' fun _ ↦ mem_univ _)
+      (fun _ ↦ eventually_forall_mem_periodicSolutions_positiveEndHamiltonian_eq fun y hy ↦
+        hω.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq
+          (hHs.of_le (by norm_num)) hy (hnd y hy))
   -- Read with the time `±t` of the end, the orbit of `H'_q` is an orbit of `H_q`.
   obtain ⟨hy, -, hconv', hpt'⟩ :=
     mem_periodicSolutions_and_tendstoUniformly_endChart_of_positiveEndChart (σ := id) (B := univ)

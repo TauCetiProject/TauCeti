@@ -40,8 +40,12 @@ the single-site laws.
   `Z_{{i}}(ω) = ∫ exp (-H_{{i}}(y ω_{-i})) ρ(dy)`.
 * `TauCeti.Potential.singleSiteLaw_eq_smul`: the single-site law is `Z_{{i}}(ω)⁻¹` times the
   Boltzmann weight times `ρ`.
+* `TauCeti.Potential.isZeroOrProbabilityMeasure_singleSiteLaw`: the single-site law is zero
+  or a probability measure.
+* `TauCeti.Potential.measurable_singleSiteDensity`: for fixed boundary conditions the density
+  is measurable in the spin if the singleton Hamiltonian is measurable.
 * `TauCeti.Potential.map_gibbsKernelWith_singleton`: the single-site marginal of the Gibbs
-  kernel.
+  kernel, and `TauCeti.Potential.gibbsKernelWith_singleton_apply_setOf_mem` its masses.
 * `TauCeti.Potential.singleSiteDensity_eq_of_eqOn_neighborSet`: locality of the single-site
   density of a nearest-neighbour potential.
 
@@ -180,10 +184,26 @@ theorem map_eval_gibbsDistributionWith_singleton (i : I) (ω : I → E) :
   refine lintegral_congr fun y ↦ ?_
   by_cases hy : y ∈ A <;> simp [hy]
 
+/-- The single-site law is zero or a probability measure, as it is a Gibbs marginal. -/
+instance isZeroOrProbabilityMeasure_singleSiteLaw (i : I) (ω : I → E) :
+    IsZeroOrProbabilityMeasure (Φ.singleSiteLaw ρ i ω) := by
+  rw [← map_eval_gibbsDistributionWith_singleton]
+  infer_instance
+
 section Kernel
 
 variable [Countable I] [SigmaFinite ρ] {Φ ρ}
   (Γ : Type*) [Group Γ] [MulAction Γ I] [TopologicalSpace E]
+
+/-- The mass that `γ_{{i}}(· | ω)` gives to the spin at `i` lying in a measurable set `A` is the
+single-site law of `A`. -/
+theorem gibbsKernelWith_singleton_apply_setOf_mem (hΦ : Φ.IsAdmissible ρ) (i : I)
+    (ω : (⊤ : Subshift Γ I E)) {A : Set E} (hA : MeasurableSet A) :
+    gibbsKernelWith Γ hΦ {i} ω {x | x.val i ∈ A} = Φ.singleSiteLaw ρ i ω.val A := by
+  rw [← map_eval_gibbsDistributionWith_singleton, Measure.map_apply (measurable_pi_apply i) hA,
+    ← gibbsKernelWith_apply_preimage Γ hΦ]
+  -- `{x | x.val i ∈ A}` is the preimage of `A` under `x ↦ x.val i`, by definition.
+  rfl
 
 /-- **The single-site marginal of the Gibbs kernel.** For an admissible potential and a σ-finite
 nonzero a priori measure, the law of the spin at `i` under `γ_{{i}}(· | ω)` is the single-site
@@ -222,5 +242,13 @@ theorem singleSiteLaw_eq_of_eqOn_neighborSet {G : SimpleGraph I}
     (hΦ : Φ.IsNearestNeighbour G) (i : I) {ω η : I → E} (h : ∀ j, G.Adj i j → ω j = η j) :
     Φ.singleSiteLaw ρ i ω = Φ.singleSiteLaw ρ i η := by
   rw [singleSiteLaw_def, singleSiteLaw_def, singleSiteDensity_eq_of_eqOn_neighborSet ρ hΦ i h]
+
+/-- For fixed boundary conditions the single-site density is measurable in the spin
+whenever the singleton Hamiltonian is measurable. -/
+theorem measurable_singleSiteDensity (Φ : Potential I E) (ρ : Measure E) {i : I}
+    (h : Measurable (Φ.hamiltonian {i})) (ω : I → E) :
+    Measurable (Φ.singleSiteDensity ρ i ω) := by
+  rw [funext (Φ.singleSiteDensity_def ρ i ω)]
+  exact (Real.measurable_exp.comp (h.comp (measurable_update ω)).neg).div_const _
 
 end TauCeti.Potential

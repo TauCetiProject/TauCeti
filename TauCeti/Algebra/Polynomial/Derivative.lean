@@ -14,6 +14,8 @@ import Mathlib.Basic.Sign.Basic
 import Mathlib.Algebra.Polynomial.FieldDivision
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.Polynomial.Eval.Sign
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Ring
 import TauCeti.Data.Nat.Factorial.NatCast
 
 /-!
@@ -29,7 +31,9 @@ If `p.derivative ≠ 0` (always the case for nonconstant `p` in characteristic z
 root of `p` of multiplicity `m` the root multiplicity of `p.derivative` is at least `m - 1`, so a
 simple root of `p` need not be a root of `p.derivative`; together with the roots of
 `p.derivative` that are not roots of `p`, this bounds `p.roots` as a multiset in terms of
-`p.derivative.roots` and the distinct roots of `p`.
+`p.derivative.roots` and the distinct roots of `p`. If `p ∤ j h p'`, then
+`pʲ ∤ (pʲ h)'`: differentiation lowers the multiplicity of `p`
+by exactly one (`Polynomial.not_pow_dvd_derivative_pow_mul`).
 
 The derivation `Polynomial.derivative'` has `Polynomial.derivative` as its underlying function,
 and every scalar multiple of it is locally nilpotent.
@@ -55,7 +59,9 @@ in degree `i` add up to `p (1) c - p' (1)` (`Polynomial.sum_range_coeff_mul_sub_
 For `δ ≠ 0` over a semiring without zero divisors, the operator `q ↦ q' + δ q` and all of its
 iterates preserve the degree of a polynomial and have trivial kernel.
 
-Over any commutative ring, the quotient of `p` by `X - a` takes the value `p' (a)` at `a`.
+Over any commutative ring, the quotient of `p` by `X - a` takes the value `p' (a)` at `a`, and the
+remainder of `p` modulo `(X - a) ^ 2` is `p (a) + p' (a) (X - a)`
+(`Polynomial.modByMonic_X_sub_C_sq`).
 
 Over any semiring, the coefficient of `p q'` in degree `deg p + deg q - 1` is
 `leadingCoeff p · leadingCoeff q · deg q`.
@@ -79,6 +85,12 @@ values at nonnegative points (`Polynomial.eval_iterate_derivative_nonneg`).
 As linear endomorphisms of `R[X]`, the derivative and multiplication by `X` satisfy the Weyl
 relation `d x = x d + 1` (`Polynomial.derivative_mul_mulLeft_X`).
 
+The Euler operator `p ↦ X * p'` maps the product `(X - C a) ^ (j + 1) * X ^ k` to a combination of
+the two neighbouring products `(X - C a) ^ j * X ^ (k + 1)` and `(X - C a) ^ (j + 1) * X ^ k`
+(`Polynomial.X_mul_derivative_X_sub_C_pow_succ_mul_X_pow`). On a polynomial written as a
+combination of the family `(X - C a) ^ q * X ^ (n - q)`, it therefore acts by a two-term recurrence
+on the coefficients of that combination, as for the Eulerian numbers.
+
 Over any semiring, commutative or not, the derivative of a shifted power `(X + c) ^ m` is
 `m • (X + c) ^ (m - 1)` (`Polynomial.derivative_X_add_C_pow_eq_nsmul`), and the derivative of a
 combination of the products `(X + a) ^ (n + 1 - k) (X + b) ^ k` is a combination of the products
@@ -100,6 +112,16 @@ leading coefficient of the polynomial (`Polynomial.sign_leadingCoeff_derivative`
 
 Multiplying the derivative of `p` by `X` multiplies its `k`-th coefficient by `k`
 (`Polynomial.coeff_X_mul_derivative`).
+
+Iterating the Euler operator multiplies the `k`-th coefficient by powers of `k`
+(`Polynomial.coeff_iterate_X_mul_derivative`). Hence, for `p = ∑ aₖ X ^ k`, divisibility by
+`(X - C r) ^ n` makes the weighted sums `∑ aₖ k ^ l r ^ k`, `l < n`, vanish, and is equivalent to
+this when `r` and the factorials below `n` are left regular
+(`Polynomial.X_sub_C_pow_dvd_iff_forall_sum_mul_pow_mul_pow_eq_zero`).
+
+Multiplying the derivative of `p = c X ^ m (1 - X) ^ n` by `X (1 - X)` gives `(m - (m + n) X) p`
+(`Polynomial.X_mul_one_sub_X_mul_derivative_C_mul_X_pow_mul_one_sub_X_pow`), as for the Bernstein
+and Belyi polynomials.
 -/
 
 public section
@@ -152,6 +174,20 @@ theorem roots_add_roots_derivative_sdiff_roots_le_roots_derivative_add_roots_toF
     simp
   · exact
       roots_add_roots_derivative_sdiff_roots_le_roots_derivative_add_roots_toFinset_of_ne_zero hp
+
+/-- If `p ∤ j h p'`, differentiation lowers the multiplicity of `p` in `pʲ h` by exactly one.
+For prime `p` it suffices that none of `j`, `h`, `p'` is divisible by `p`. -/
+theorem not_pow_dvd_derivative_pow_mul {p h : R[X]} {j : ℕ}
+    (hd : ¬p ∣ C (j : R) * h * derivative p) : ¬p ^ j ∣ derivative (p ^ j * h) := by
+  have hp : p ≠ 0 := by rintro rfl; simp at hd
+  obtain ⟨k, rfl⟩ : ∃ k, j = k + 1 :=
+    ⟨j - 1, by rcases j with _ | j <;> simp_all⟩
+  intro hdvd
+  rw [derivative_mul, derivative_pow_succ] at hdvd
+  apply hd
+  rw [Nat.cast_add_one, ← mul_dvd_mul_iff_left (pow_ne_zero k hp), ← pow_succ]
+  convert (dvd_add_left (dvd_mul_right _ _)).mp hdvd using 1
+  ring
 
 end Polynomial
 
@@ -361,6 +397,24 @@ Note that `a` need not be a root of `p`. -/
 theorem eval_divByMonic_X_sub_C_self {R : Type*} [CommRing R] (p : R[X]) (a : R) :
     (p /ₘ (X - C a)).eval a = p.derivative.eval a := by
   simpa using congrArg (eval a) (divByMonic_add_X_sub_C_mul_derivative_divByMonic_eq_derivative p a)
+
+/-- **Taylor's formula to first order.** The remainder of `p` modulo `(X - a) ^ 2` is
+`p (a) + p' (a) (X - a)`, over any commutative ring. -/
+theorem modByMonic_X_sub_C_sq {R : Type*} [CommRing R] (p : R[X]) (a : R) :
+    p %ₘ (X - C a) ^ 2 = C (p.eval a) + C (p.derivative.eval a) * (X - C a) := by
+  nontriviality R
+  set g := p /ₘ (X - C a)
+  -- `p = p (a) + (X - a) g` and `g = g (a) + (X - a) (g /ₘ (X - a))`, with `g (a) = p' (a)`.
+  have hp := modByMonic_add_div p (X - C a)
+  have hg := modByMonic_add_div g (X - C a)
+  rw [modByMonic_X_sub_C_eq_C_eval] at hp hg
+  rw [eval_divByMonic_X_sub_C_self] at hg
+  refine (div_modByMonic_unique (g /ₘ (X - C a)) _ ((monic_X_sub_C a).pow 2) ⟨?_, ?_⟩).2
+  · linear_combination hp + (X - C a) * hg
+  · rw [degree_eq_natDegree ((monic_X_sub_C a).pow 2).ne_zero, (monic_X_sub_C a).natDegree_pow,
+      natDegree_X_sub_C]
+    refine (degree_add_le _ _).trans_lt (max_lt (degree_C_le.trans_lt (by decide)) ?_)
+    exact (degree_mul_le _ _).trans_lt (by grw [degree_C_le, degree_X_sub_C_le]; decide)
 
 /-- The coefficient of `p * q'` in degree `deg p + deg q - 1` is
 `leadingCoeff p · leadingCoeff q · deg q`, that is, `leadingCoeff p` times the coefficient of
@@ -586,5 +640,117 @@ theorem coeff_X_mul_derivative {R : Type*} [Semiring R] (p : R[X]) (k : ℕ) :
   | succ m =>
     simp only [coeff_X_mul, coeff_derivative, ← Nat.cast_add_one]
     exact (Nat.cast_comm _ _).symm
+
+/-- `X ((X - a) ^ (j + 1) X ^ k)' = (j + 1) (X - a) ^ j X ^ (k + 1) + k (X - a) ^ (j + 1) X ^ k`.
+Multiplying by `X` absorbs the drop in the power of `X`, so no case `k = 0` arises. -/
+theorem X_mul_derivative_X_sub_C_pow_succ_mul_X_pow {R : Type*} [CommRing R] (a : R) (j k : ℕ) :
+    X * derivative ((X - C a) ^ (j + 1) * X ^ k) =
+      C ((j : R) + 1) * (X - C a) ^ j * X ^ (k + 1) + C (k : R) * (X - C a) ^ (j + 1) * X ^ k := by
+  rcases k with _ | k
+  · simp [derivative_pow]
+    ring
+  · simp only [derivative_mul, derivative_pow, derivative_sub, derivative_X, derivative_C,
+      sub_zero, mul_one, Nat.cast_add, Nat.cast_one, add_tsub_cancel_right, map_add, map_one,
+      map_natCast]
+    ring
+
+/-- The derivative of `p = c X ^ m (1 - X) ^ n` satisfies `X (1 - X) p' = (m - (m + n) X) p`,
+over any ring, commutative or not. Multiplying by `X (1 - X)` avoids the exponents `m - 1` and
+`n - 1`. -/
+theorem X_mul_one_sub_X_mul_derivative_C_mul_X_pow_mul_one_sub_X_pow {R : Type*} [Ring R]
+    (c : R) (m n : ℕ) :
+    X * (1 - X) * derivative (C c * X ^ m * (1 - X) ^ n) =
+      (C (m : R) - C ((m : R) + n) * X) * (C c * X ^ m * (1 - X) ^ n) := by
+  -- The case `c = 1` comes from `ℤ[X]`, and `C c` commutes with `X` and with natural numbers.
+  have key : X * (1 - X) * derivative ((X : ℤ[X]) ^ m * (1 - X) ^ n) =
+      ((m : ℤ[X]) - ((m : ℤ[X]) + (n : ℤ[X])) * X) * (X ^ m * (1 - X) ^ n) := by
+    rcases m with _ | m <;> rcases n with _ | n <;>
+      simp only [derivative_mul, derivative_pow, derivative_sub, derivative_one, derivative_X,
+        Nat.add_sub_cancel, map_natCast] <;> push_cast <;> ring
+  replace key := congrArg (Polynomial.map (Int.castRingHom R)) key
+  simp only [Polynomial.map_mul, Polynomial.map_sub, Polynomial.map_add, Polynomial.map_pow,
+    Polynomial.map_natCast, ← derivative_map, map_X, Polynomial.map_one] at key
+  have h₁ : Commute (X * (1 - X)) (C c) :=
+    (commute_X _).mul_left ((Commute.one_left _).sub_left (commute_X _))
+  have h₂ : Commute ((m : R[X]) - ((m : R[X]) + (n : R[X])) * X) (C c) :=
+    (Nat.cast_commute _ _).sub_left
+      (((Nat.cast_commute _ _).add_left (Nat.cast_commute _ _)).mul_left (commute_X _))
+  simp only [mul_assoc (C c), derivative_C_mul, map_add, map_natCast]
+  rw [h₁.left_comm, key, h₂.left_comm]
+
+/-- Applying the Euler operator `p ↦ X * p'` to `p` `l` times multiplies the `k`-th coefficient of
+`p` by `k ^ l`. -/
+theorem coeff_iterate_X_mul_derivative {R : Type*} [Semiring R] (p : R[X]) (l k : ℕ) :
+    ((fun q : R[X] ↦ X * derivative q)^[l] p).coeff k = p.coeff k * (k : R) ^ l := by
+  induction l with
+  | zero => simp
+  | succ l ih =>
+    rw [Function.iterate_succ_apply', coeff_X_mul_derivative, ih, Nat.cast_comm, mul_assoc,
+      ← pow_succ]
+
+/-- The value at `r` of the `l`-th iterate of the Euler operator `p ↦ X * p'` is
+`∑ aₖ k ^ l r ^ k`, for `p = ∑ aₖ X ^ k`. -/
+theorem eval_iterate_X_mul_derivative {R : Type*} [Semiring R] (p : R[X]) (r : R) (l : ℕ) :
+    ((fun q : R[X] ↦ X * derivative q)^[l] p).eval r =
+      p.sum fun n a ↦ a * (n : R) ^ l * r ^ n := by
+  rw [eval_eq_sum, sum_def, sum_def]
+  simp only [coeff_iterate_X_mul_derivative]
+  refine Finset.sum_subset (fun n hn ↦ ?_) fun n _ hn ↦ ?_
+  · rw [mem_support_iff, coeff_iterate_X_mul_derivative] at hn
+    exact mem_support_iff.2 (left_ne_zero_of_mul hn)
+  · rw [notMem_support_iff, coeff_iterate_X_mul_derivative] at hn
+    rw [hn, zero_mul]
+
+/-- The `l`-th iterate of the Euler operator lowers a power of `X - C r` by at most `l`, and the
+value at `r` of the remaining factor is explicit. -/
+private theorem exists_iterate_X_mul_derivative_X_sub_C_pow_mul {R : Type*} [CommRing R] (r : R)
+    (l k : ℕ) (q : R[X]) :
+    ∃ g : R[X], (fun q : R[X] ↦ X * derivative q)^[l] ((X - C r) ^ (k + l) * q) =
+      (X - C r) ^ k * g ∧ g.eval r = ((k + l).descFactorial l : R) * r ^ l * q.eval r := by
+  induction l generalizing q with
+  | zero => exact ⟨q, by simp⟩
+  | succ l ih =>
+    obtain ⟨g, hg, hr⟩ := ih (X * (((k + l + 1 : ℕ) : R[X]) * q + (X - C r) * derivative q))
+    refine ⟨g, ?_, ?_⟩
+    · rw [Function.iterate_succ_apply, ← hg]
+      congr 1
+      simp only [derivative_mul, derivative_X_sub_C_pow, ← add_assoc, Nat.add_sub_cancel,
+        map_natCast]
+      ring
+    · rw [hr, ← add_assoc, Nat.succ_descFactorial_succ]
+      simp only [eval_mul, eval_add, eval_sub, eval_X, eval_C, eval_natCast, sub_self, zero_mul,
+        add_zero, Nat.cast_mul]
+      ring
+
+/-- If `(X - C r) ^ n` divides `p = ∑ aₖ X ^ k`, then `∑ aₖ k ^ l r ^ k = 0` for every `l < n`. -/
+theorem sum_mul_pow_mul_pow_eq_zero_of_X_sub_C_pow_dvd {R : Type*} [CommRing R] {p : R[X]} {r : R}
+    {n l : ℕ} (hp : (X - C r) ^ n ∣ p) (hl : l < n) :
+    (p.sum fun k a ↦ a * (k : R) ^ l * r ^ k) = 0 := by
+  obtain ⟨q, rfl⟩ := hp
+  obtain ⟨g, hg, -⟩ := exists_iterate_X_mul_derivative_X_sub_C_pow_mul r l (n - l) q
+  rw [Nat.sub_add_cancel hl.le] at hg
+  rw [← eval_iterate_X_mul_derivative, hg]
+  simp [Nat.sub_ne_zero_of_lt hl]
+
+/-- If `r` and the factorials `i !`, `i < n`, are left regular in a commutative ring, then
+`(X - C r) ^ n` divides `p = ∑ aₖ X ^ k` if and only if `∑ aₖ k ^ l r ^ k = 0` for every `l < n`.
+Both conditions are needed: over `ℚ` with `r = 0` and `n = 2`, take `p = X`; over `ZMod 2` with
+`r = 1` and `n = 3`, take `p = (X - 1) ^ 2`. -/
+theorem X_sub_C_pow_dvd_iff_forall_sum_mul_pow_mul_pow_eq_zero {R : Type*} [CommRing R] {p : R[X]}
+    {r : R} {n : ℕ} (hr : IsLeftRegular r) (hreg : ∀ i < n, IsLeftRegular (i.factorial : R)) :
+    (X - C r) ^ n ∣ p ↔ ∀ l < n, (p.sum fun k a ↦ a * (k : R) ^ l * r ^ k) = 0 := by
+  refine ⟨fun hp l hl ↦ sum_mul_pow_mul_pow_eq_zero_of_X_sub_C_pow_dvd hp hl, fun h ↦ ?_⟩
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    obtain ⟨q, rfl⟩ := ih (fun i hi ↦ hreg i (by omega)) fun l hl ↦ h l (by omega)
+    obtain ⟨g, hg, hgr⟩ := exists_iterate_X_mul_derivative_X_sub_C_pow_mul r n 0 q
+    have h0 := h n n.lt_succ_self
+    rw [← eval_iterate_X_mul_derivative] at h0
+    rw [zero_add] at hg hgr
+    rw [hg, pow_zero, one_mul, hgr, Nat.descFactorial_self, mul_assoc,
+      (hreg n n.lt_succ_self).mul_left_eq_zero_iff, (hr.pow n).mul_left_eq_zero_iff] at h0
+    rw [pow_succ]
+    exact mul_dvd_mul_left _ (dvd_iff_isRoot.2 h0)
 
 end Polynomial

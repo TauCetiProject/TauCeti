@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.Measure.FiniteAlgebra
+public import TauCeti.NumberTheory.Padics.Measure.ExtendCoefficients.Basic
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Basic
 import Mathlib.Analysis.Normed.Operator.ContinuousLinearMap
@@ -14,7 +15,6 @@ import Mathlib.NumberTheory.Padics.ProperSpace
 import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Topology.UniformSpace.UniformApproximation
 import TauCeti.Analysis.Normed.Operator.Extend
-import TauCeti.NumberTheory.Padics.Measure.Norm
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 import TauCeti.Topology.ContinuousMap.LocallyConstant
 
@@ -39,8 +39,10 @@ the weak topology on measures to the inverse-limit topology on the completed gro
 For `ℤ_p` coefficients the comparison is moreover a homeomorphism. Integration against a cylinder
 function is a finite combination of coordinates in the completed group algebra, and every
 integral measure is `1`-Lipschitz, so integration against an arbitrary test function is a uniform
-limit of such combinations. Hence the weak topology is the one induced by the comparison, and
-the integral measures on a profinite group are weakly compact because `ℤ_p[[Γ]]` is compact.
+limit of such combinations. The same argument applies after extending coefficients along a
+bounded continuous ring homomorphism `ℤ_p → K`, so these integrals are continuous on `ℤ_p[[Γ]]`.
+Hence the weak topology is the one induced by the comparison, and the integral measures on a
+profinite group are weakly compact because `ℤ_p[[Γ]]` is compact.
 
 ## Main definitions
 
@@ -61,6 +63,9 @@ the integral measures on a profinite group are weakly compact because `ℤ_p[[Γ
   integral measures and the completed group algebra.
 * `AbstractMeasure.continuous_toCompletedGroupAlgebra`: for normed `R`, the comparison map is
   continuous for the weak topology on measures.
+* `AbstractMeasure.continuous_extendCoefficients_completedGroupAlgebraEquiv_symm_apply`: for a
+  bounded continuous ring homomorphism `j : ℤ_p → K`, integrating a fixed continuous `K`-valued
+  function against the coefficient extension along `j` is continuous on `ℤ_p[[Γ]]`.
 * `AbstractMeasure.isHomeomorph_toCompletedGroupAlgebra_weak`: for `ℤ_p` coefficients, the
   comparison is a homeomorphism from the weak topology to the inverse-limit topology.
 * `AbstractMeasure.isTopologicalRing_integralMeasures_weak`: integral measures form a
@@ -96,13 +101,13 @@ projection at `V`. -/
 theorem mapDomain_finiteProjectionAlgHom_quotientMk {U V : OpenNormalSubgroup Γ} (hUV : U ≤ V)
     (μ : D(Γ, R)) :
     MonoidAlgebra.mapDomain (QuotientGroup.mapOfLE hUV)
-        (U.toSubgroup.quotientMkContinuousMonoidHom.finiteProjectionAlgHom μ) =
-      V.toSubgroup.quotientMkContinuousMonoidHom.finiteProjectionAlgHom μ := by
+        ((QuotientTopGroup.mk U.toSubgroup).finiteProjectionAlgHom μ) =
+      (QuotientTopGroup.mk V.toSubgroup).finiteProjectionAlgHom μ := by
   -- The quotient map at `V` is the quotient map at `U` followed by the transition map.
-  have hq : V.toSubgroup.quotientMkContinuousMonoidHom.toContinuousMap =
+  have hq : (QuotientTopGroup.mk V.toSubgroup).toContinuousMap =
       (⟨QuotientGroup.mapOfLE hUV, continuous_of_discreteTopology⟩ :
         C(Γ ⧸ U.toSubgroup, Γ ⧸ V.toSubgroup)).comp
-        U.toSubgroup.quotientMkContinuousMonoidHom.toContinuousMap := by
+        (QuotientTopGroup.mk U.toSubgroup).toContinuousMap := by
     ext
     simp
   apply MonoidAlgebra.coeff_injective
@@ -117,7 +122,7 @@ compact group `Γ` to its completed group algebra `R[[Γ]]` whose projection to 
 (`proj_toCompletedGroupAlgebra`). -/
 def toCompletedGroupAlgebra : D(Γ, R) →ₐ[R] completedGroupAlgebra R Γ :=
   completedGroupAlgebra.lift R Γ
-    (fun U ↦ U.toSubgroup.quotientMkContinuousMonoidHom.finiteProjectionAlgHom)
+    (fun U ↦ (QuotientTopGroup.mk U.toSubgroup).finiteProjectionAlgHom)
     fun _ _ hUV μ ↦ mapDomain_finiteProjectionAlgHom_quotientMk hUV μ
 
 /-- The projection of `toCompletedGroupAlgebra μ` to the level `R[Γ ⧸ U]` is the finite algebra
@@ -125,7 +130,7 @@ projection of `μ` along the quotient map. -/
 @[simp]
 theorem proj_toCompletedGroupAlgebra (U : OpenNormalSubgroup Γ) (μ : D(Γ, R)) :
     completedGroupAlgebra.proj R Γ U (toCompletedGroupAlgebra μ) =
-      U.toSubgroup.quotientMkContinuousMonoidHom.finiteProjectionAlgHom μ :=
+      (QuotientTopGroup.mk U.toSubgroup).finiteProjectionAlgHom μ :=
   completedGroupAlgebra.proj_lift ..
 
 /-- The Dirac measure at `γ` goes to the group element `γ` of the completed group algebra. -/
@@ -143,7 +148,7 @@ theorem apply_eq_sum_coeff_proj_toCompletedGroupAlgebra {U : OpenNormalSubgroup 
     (hF : g ∘ (↑) = ⇑F) :
     μ F = ∑ a, g a * (completedGroupAlgebra.proj R Γ U (toCompletedGroupAlgebra μ)).coeff a := by
   have hF' : F = (equivFnOfDiscrete.symm g).comp
-      U.toSubgroup.quotientMkContinuousMonoidHom.toContinuousMap := by
+      (QuotientTopGroup.mk U.toSubgroup).toContinuousMap := by
     ext x
     simp [← hF]
   rw [hF', apply_comp_eq_sum_finiteProjection]
@@ -346,13 +351,13 @@ private theorem ofCompletedGroupAlgebra_apply_comp
     (g : Γ ⧸ U.toSubgroup → ℤ_[p]) :
     ofCompletedGroupAlgebra x
         ((ContinuousMap.equivFnOfDiscrete.symm g).comp
-          U.toSubgroup.quotientMkContinuousMonoidHom.toContinuousMap) =
+          (QuotientTopGroup.mk U.toSubgroup).toContinuousMap) =
       completedCylinderSum x U g := by
   let φ : LocallyConstant Γ ℤ_[p] :=
     ⟨g ∘ (↑), (IsLocallyConstant.of_discrete g).comp_continuous
       QuotientGroup.continuous_mk⟩
   have hφ : (ContinuousMap.equivFnOfDiscrete.symm g).comp
-      U.toSubgroup.quotientMkContinuousMonoidHom.toContinuousMap =
+      (QuotientTopGroup.mk U.toSubgroup).toContinuousMap =
       LocallyConstant.toContinuousMapLinearMap ℤ_[p] φ := by
     ext
     simp [φ]
@@ -371,12 +376,13 @@ private theorem proj_toCompletedGroupAlgebra_ofCompletedGroupAlgebra
   intro a
   rw [proj_toCompletedGroupAlgebra, ContinuousMonoidHom.finiteProjectionAlgHom_coeff,
     finiteProjection_apply]
-  have hfib : U.toSubgroup.quotientMkContinuousMonoidHom.toContinuousMap.fiberIndicator
+  have hfib : (QuotientTopGroup.mk U.toSubgroup).toContinuousMap.fiberIndicator
       (R := ℤ_[p]) a =
       (ContinuousMap.equivFnOfDiscrete.symm fun b ↦ if b = a then 1 else 0).comp
-        U.toSubgroup.quotientMkContinuousMonoidHom.toContinuousMap := by
-    ext
-    simp [fiberIndicator_apply]
+        (QuotientTopGroup.mk U.toSubgroup).toContinuousMap := by
+    ext x : 1
+    rw [fiberIndicator_apply, ContinuousMap.comp_apply,
+      ContinuousMap.equivFnOfDiscrete_symm_apply]
   rw [hfib, ofCompletedGroupAlgebra_apply_comp]
   rw [completedCylinderSum]
   calc
@@ -440,6 +446,67 @@ theorem completedGroupAlgebraEquiv_symm_of (γ : Γ) :
     completedGroupAlgebraEquiv.symm (completedGroupAlgebra.of ℤ_[p] Γ γ) = dirac ℤ_[p] γ := by
   rw [← toCompletedGroupAlgebra_dirac, completedGroupAlgebraEquiv_symm_toCompletedGroupAlgebra]
 
+section ExtendCoefficients
+
+variable {K : Type*} [NormedCommRing K] [CompleteSpace K] [IsUltrametricDist K] {B : ℝ}
+  [T2Space Γ]
+
+/-- Integrating a function that factors through `Γ ⧸ U` as `g` against the coefficient extension
+of a measure `μ` along `j` is the finite sum of the values of `g` against the images under `j` of
+the coefficients of the projection of `toCompletedGroupAlgebra μ` at level `U`, which are the
+measures of the cosets of `U`. -/
+theorem extendCoefficients_apply_eq_sum_coeff_proj_toCompletedGroupAlgebra {O : Type*} [CommRing O]
+    [TopologicalSpace O] [IsTopologicalRing O] (j : O →+* K) (hj : ∀ a, ‖j a‖ ≤ B) (μ : D(Γ, O))
+    {U : OpenNormalSubgroup Γ} [Fintype (Γ ⧸ U.toSubgroup)] {F : C(Γ, K)}
+    {g : Γ ⧸ U.toSubgroup → K} (hF : g ∘ (↑) = ⇑F) :
+    extendCoefficients j hj μ F =
+      ∑ a, g a * j ((completedGroupAlgebra.proj O Γ U (toCompletedGroupAlgebra μ)).coeff a) := by
+  have hF' : F = (equivFnOfDiscrete.symm g).comp
+      (QuotientTopGroup.mk U.toSubgroup).toContinuousMap := by
+    ext y
+    simp [← hF]
+  rw [hF', extendCoefficients_apply_comp_eq_sum, proj_toCompletedGroupAlgebra,
+    ContinuousMonoidHom.finiteProjectionAlgHom_apply, MonoidAlgebra.coeff_ofCoeff]
+
+/-- **Integration is continuous on the completed group algebra.** For a bounded continuous ring
+homomorphism `j : ℤ_p → K` into a complete ultrametric normed commutative ring and a continuous
+function `f : Γ → K` on a profinite group, the integral of `f` against the coefficient extension
+of the measure of `x ∈ ℤ_p[[Γ]]` depends continuously on `x`. -/
+theorem continuous_extendCoefficients_completedGroupAlgebraEquiv_symm_apply {j : ℤ_[p] →+* K}
+    (hj : ∀ a, ‖j a‖ ≤ B) (hjc : Continuous j) (f : C(Γ, K)) :
+    Continuous fun x : completedGroupAlgebra ℤ_[p] Γ ↦
+      extendCoefficients j hj (completedGroupAlgebraEquiv.symm x) f := by
+  -- On functions factoring through a finite quotient, the integral is a finite combination of
+  -- the continuous coordinates of `x`.
+  have hcyl : ∀ F ∈ {F : C(Γ, K) |
+      ∃ (U : OpenNormalSubgroup Γ) (g : Γ ⧸ U.toSubgroup → K), g ∘ (↑) = F},
+      Continuous fun x : completedGroupAlgebra ℤ_[p] Γ ↦
+        extendCoefficients j hj (completedGroupAlgebraEquiv.symm x) F := by
+    rintro F ⟨U, g, hF⟩
+    let _ := Fintype.ofFinite (Γ ⧸ U.toSubgroup)
+    simp_rw [extendCoefficients_apply_eq_sum_coeff_proj_toCompletedGroupAlgebra j hj _ hF,
+      toCompletedGroupAlgebra_completedGroupAlgebraEquiv_symm]
+    exact continuous_finsetSum _ fun a _ ↦
+      continuous_const.mul (hjc.comp (completedGroupAlgebra.continuous_coeff_proj ℤ_[p] Γ U a))
+  -- Every extended integral is bounded by `B` times the sup norm, so the density of such
+  -- functions gives uniform approximation by continuous functions.
+  refine continuous_of_uniform_approx_of_continuous fun u hu ↦ ?_
+  obtain ⟨ε, hε, hεu⟩ := Metric.mem_uniformity_dist.mp hu
+  have hB : 0 < |B| + 1 := by positivity
+  obtain ⟨F, hF, hfF⟩ :=
+    (dense_setOf_comp_quotientMk K).exists_dist_lt f (div_pos hε hB)
+  refine ⟨_, hcyl F hF, fun x ↦ hεu ?_⟩
+  rw [dist_eq_norm, ← map_sub]
+  refine (norm_extendCoefficients_apply_le _ j hj _).trans_lt ?_
+  rw [← dist_eq_norm]
+  calc B * dist f F ≤ |B| * dist f F := mul_le_mul_of_nonneg_right (le_abs_self B) dist_nonneg
+    _ ≤ |B| * (ε / (|B| + 1)) := mul_le_mul_of_nonneg_left hfF.le (abs_nonneg B)
+    _ < ε := by
+      rw [mul_div_assoc', div_lt_iff₀ hB]
+      nlinarith
+
+end ExtendCoefficients
+
 open Topology in
 /-- **The comparison is a homeomorphism.** For a profinite group `Γ`, the comparison of integral
 measures with the completed group algebra `ℤ_p[[Γ]]` is a homeomorphism from the weak topology on
@@ -447,27 +514,20 @@ measures to the inverse-limit topology. -/
 theorem isHomeomorph_toCompletedGroupAlgebra_weak :
     @IsHomeomorph _ _ (WeakTopology (X := Γ) (R := ℤ_[p]) (E := ℤ_[p])) _
       (toCompletedGroupAlgebra : D(Γ, ℤ_[p]) →ₐ[ℤ_[p]] completedGroupAlgebra ℤ_[p] Γ) := by
-  -- Every test function integrates continuously for the topology induced by the comparison.
+  -- Every test function integrates continuously for the topology induced by the comparison:
+  -- this is the case `j = id` of integration on the completed group algebra.
   have heval (f : C(Γ, ℤ_[p])) :
       Continuous[.induced toCompletedGroupAlgebra inferInstance, _] fun μ : D(Γ, ℤ_[p]) ↦ μ f := by
     let : TopologicalSpace D(Γ, ℤ_[p]) := .induced toCompletedGroupAlgebra inferInstance
-    -- On cylinder functions, integration is a finite combination of the coordinates.
-    have hcyl : ∀ F ∈ {F : C(Γ, ℤ_[p]) |
-        ∃ (U : OpenNormalSubgroup Γ) (g : Γ ⧸ U.toSubgroup → ℤ_[p]), g ∘ (↑) = F},
-        Continuous fun μ : D(Γ, ℤ_[p]) ↦ μ F := by
-      rintro F ⟨U, g, hF⟩
-      let _ := Fintype.ofFinite (Γ ⧸ U.toSubgroup)
-      simp_rw [apply_eq_sum_coeff_proj_toCompletedGroupAlgebra _ hF]
-      exact continuous_finsetSum _ fun a _ ↦ continuous_const.mul
-        ((completedGroupAlgebra.continuous_coeff_proj ℤ_[p] Γ U a).comp continuous_induced_dom)
-    -- Integral measures are uniformly `1`-Lipschitz, so the density of cylinder functions
-    -- passes continuity on to every test function.
-    refine continuous_of_uniform_approx_of_continuous fun u hu ↦ ?_
-    obtain ⟨ε, hε, hεu⟩ := Metric.mem_uniformity_dist.mp hu
-    obtain ⟨F, hF, hfF⟩ := (dense_setOf_comp_quotientMk ℤ_[p]).exists_dist_lt f hε
-    refine ⟨_, hcyl F hF, fun μ ↦ hεu ?_⟩
-    rw [dist_eq_norm, ← map_sub]
-    exact (norm_apply_le μ _).trans_lt (by rwa [← dist_eq_norm])
+    have : T2Space Γ := IsTopologicalGroup.t2Space_iff_one_closed.2
+      (by simpa using isClosed_connectedComponent (x := (1 : Γ)))
+    have hj : ∀ a : ℤ_[p], ‖RingHom.id ℤ_[p] a‖ ≤ 1 := PadicInt.norm_le_one
+    have hjc : Continuous (RingHom.id ℤ_[p]) := continuous_id
+    have hto : Continuous
+        (toCompletedGroupAlgebra : D(Γ, ℤ_[p]) →ₐ[ℤ_[p]] completedGroupAlgebra ℤ_[p] Γ) :=
+      continuous_induced_dom
+    simpa [Function.comp_def, extendCoefficients_id] using
+      (continuous_extendCoefficients_completedGroupAlgebraEquiv_symm_apply hj hjc f).comp hto
   have hle : .induced toCompletedGroupAlgebra inferInstance ≤
       WeakTopology (X := Γ) (R := ℤ_[p]) (E := ℤ_[p]) := by
     let : TopologicalSpace D(Γ, ℤ_[p]) := .induced toCompletedGroupAlgebra inferInstance

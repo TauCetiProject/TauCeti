@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.SemiFredholm
 public import TauCeti.Geometry.Symplectic.Floer.SpectralGap
 import Mathlib.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
-import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Analysis.Normed.Operator.Restrict
 import TauCeti.Analysis.Sobolev.Cylinder.Regularity
 import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
@@ -39,7 +39,9 @@ treated in `TauCeti.Geometry.Symplectic.Floer.Continuation.SobolevRealization`.
   `(v, v_s, v_t) ↦ v_s + J(z, u z) v_t + A(z) v`, so that on the jet `(ξ, ∂s ξ, ∂t ξ)` of a section
   it gives `D_u ξ` (`TauCeti.SymplecticForm.floerJetCoeff_jet`). At `z` it depends on the data only
   through their values at `z` (`TauCeti.SymplecticForm.floerJetCoeff_congr_data`), it
-  translates with the data (`TauCeti.SymplecticForm.floerJetCoeff_comp_add_right`), and moving the
+  translates with the data (`TauCeti.SymplecticForm.floerJetCoeff_comp_add_right`), so it is
+  periodic in `t` when they are
+  (`TauCeti.SymplecticForm.floerJetCoeff_add_snd_of_periodic`), and moving the
   map by `d` is moving the data: the coefficient field along `u + d` is that along `u` of the data
   read at `y + d(z)`, with `K_t` corrected by `-ω(∂t d(z), ·)`
   (`TauCeti.SymplecticForm.floerJetCoeff_fun_add_eq_comp_add_right`); for a constant
@@ -64,7 +66,9 @@ treated in `TauCeti.Geometry.Symplectic.Floer.Continuation.SobolevRealization`.
   essentially bounded on the cylinder. Conversely, the coefficients of a realization with a right
   inverse are essentially bounded (`TauCeti.SymplecticForm.memLp_floerJetCoeff_of_comp_eq_id`).
   Along `u + d` it is the operator along `u` of the moved data
-  (`TauCeti.SymplecticForm.floerSobolevOperator_fun_add_eq_comp_add_right`).
+  (`TauCeti.SymplecticForm.floerSobolevOperator_fun_add_eq_comp_add_right`), and data that agree
+  near a set have the same operator along maps into it
+  (`TauCeti.SymplecticForm.floerSobolevOperator_congr_data_of_eventually_nhdsSet`).
 * For data cylindrical near the ends (`TauCeti.Floer.IsCylindricalNearEnds`), if the loops of `u`
   converge uniformly at both ends and the slice defects `∂t u - X_{H±_t}(u)` of the end data tend
   uniformly to zero at the corresponding end, the coefficients are bounded
@@ -231,6 +235,27 @@ theorem floerSobolevOperator_def (ω : SymplecticForm V) (p : ℝ≥0∞) [Fact 
       (jetOperator p stripMeasure (ω.floerJetCoeff J Ks Kt u)).comp (W1p V p).subtypeL :=
   (rfl)
 
+/-- The operator of the coefficient field along `u` has a finite-dimensional kernel when its
+realization `D_u` does, by `TauCeti.SymplecticForm.floerSobolevOperator_def`. -/
+theorem finiteDimensional_ker_jetOperator_floerJetCoeff {ω : SymplecticForm V} {p : ℝ≥0∞}
+    [Fact (1 ≤ p)] {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V}
+    [FiniteDimensional ℝ (ω.floerSobolevOperator p J Ks Kt u).ker] :
+    FiniteDimensional ℝ
+      ((jetOperator p stripMeasure (ω.floerJetCoeff J Ks Kt u)).comp (W1p V p).subtypeL).ker := by
+  rw [← floerSobolevOperator_def]
+  infer_instance
+
+/-- The operator of the coefficient field along `u`, stabilized by `ι`, is onto when the
+stabilized realization `D_u` is, by `TauCeti.SymplecticForm.floerSobolevOperator_def`. -/
+theorem surjective_jetOperator_floerJetCoeff_coprod {ω : SymplecticForm V} {p : ℝ≥0∞}
+    [Fact (1 ≤ p)] {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V}
+    {S : Type*} [NormedAddCommGroup S] [NormedSpace ℝ S] {ι : S →L[ℝ] Lp V p stripMeasure}
+    (h : Function.Surjective ((ω.floerSobolevOperator p J Ks Kt u).coprod ι)) :
+    Function.Surjective
+      (((jetOperator p stripMeasure (ω.floerJetCoeff J Ks Kt u)).comp (W1p V p).subtypeL).coprod
+        ι) := by
+  rwa [← floerSobolevOperator_def]
+
 /-- When the coefficients of `D_u` are essentially bounded on the cylinder, the Sobolev realization
 of the linearized Floer operator acts pointwise on an `Lᵖ` jet `x ∈ W^{1,p}` by the coefficient
 field. -/
@@ -260,12 +285,8 @@ theorem memLp_floerJetCoeff_of_comp_eq_id (ω : SymplecticForm V) {p : ℝ≥0�
     [Nontrivial (Lp V p stripMeasure)] {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ}
     {u : ℝ × ℝ → V} {Q : Lp V p stripMeasure →L[ℝ] W1p V p}
     (hQ : (ω.floerSobolevOperator p J Ks Kt u).comp Q = ContinuousLinearMap.id ℝ _) :
-    MemLp (ω.floerJetCoeff J Ks Kt u) ∞ stripMeasure := by
-  refine memLp_of_jetOperator_ne_zero (p := p) fun h ↦ ?_
-  rw [floerSobolevOperator_def, h, ContinuousLinearMap.zero_comp,
-    ContinuousLinearMap.zero_comp] at hQ
-  obtain ⟨f, hf⟩ := exists_ne (0 : Lp V p stripMeasure)
-  exact hf (by simpa using (DFunLike.congr_fun hQ f).symm)
+    MemLp (ω.floerJetCoeff J Ks Kt u) ∞ stripMeasure :=
+  memLp_of_jetOperator_comp_comp_eq_id (by rwa [floerSobolevOperator_def] at hQ)
 
 /-- The coefficient field of the linearized Floer operator at `z` depends on the Floer data only
 through their values at `z`. -/
@@ -276,6 +297,16 @@ theorem floerJetCoeff_congr_data (ω : SymplecticForm V) {J J' : ℝ × ℝ → 
   ContinuousLinearMap.ext fun v ↦ by
     simp only [floerJetCoeff_apply, floerLinearizationCoeff_apply, hJ, hKs, hKt]
 
+/-- The coefficient field of the linearized Floer operator at `z` depends on the Floer data only
+through their germs at the target point `u z`. -/
+theorem floerJetCoeff_congr_data_of_eventuallyEq (ω : SymplecticForm V)
+    {J J' : ℝ × ℝ → V → V →L[ℝ] V} {Ks Ks' Kt Kt' : ℝ × ℝ → V → ℝ} (u : ℝ × ℝ → V)
+    {z : ℝ × ℝ} (hJ : J z =ᶠ[𝓝 (u z)] J' z) (hKs : Ks z =ᶠ[𝓝 (u z)] Ks' z)
+    (hKt : Kt z =ᶠ[𝓝 (u z)] Kt' z) :
+    ω.floerJetCoeff J Ks Kt u z = ω.floerJetCoeff J' Ks' Kt' u z := by
+  rw [floerJetCoeff_def, floerJetCoeff_def,
+    ω.floerLinearizationCoeff_congr_data_of_eventuallyEq u hJ hKs hKt, hJ.eq_of_nhds]
+
 /-- The coefficient field of the linearized Floer operator at `z` only depends on the germ of the
 map at `z`. -/
 theorem floerJetCoeff_congr_of_eventuallyEq (ω : SymplecticForm V)
@@ -284,6 +315,22 @@ theorem floerJetCoeff_congr_of_eventuallyEq (ω : SymplecticForm V)
     ω.floerJetCoeff J Ks Kt u z = ω.floerJetCoeff J Ks Kt u' z := by
   rw [floerJetCoeff_def, floerJetCoeff_def,
     ω.floerLinearizationCoeff_congr_of_eventuallyEq J Ks Kt h, h.eq_of_nhds]
+
+/-- **Data that agree near a set have the same linearized operator along maps into it.** If `J'`,
+`H'` agree with `J`, `H` near `K` for all `t`, and `u` takes values in `K`, then the linearized
+Floer operators of the two data along `u` are equal. -/
+theorem floerSobolevOperator_congr_data_of_eventually_nhdsSet
+    (ω : SymplecticForm V) (q : ℝ≥0∞) [Fact (1 ≤ q)] {J J' : ℝ → V → V →L[ℝ] V}
+    {H H' : ℝ → V → ℝ} {K : Set V} (h : ∀ᶠ y in 𝓝ˢ K, ∀ t, J' t y = J t y ∧ H' t y = H t y)
+    {u : ℝ × ℝ → V} (hu : ∀ z, u z ∈ K) :
+    ω.floerSobolevOperator q (fun p ↦ J' p.2) (fun _ _ ↦ 0) (fun p ↦ H' p.2) u =
+      ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u := by
+  rw [floerSobolevOperator_def, floerSobolevOperator_def]
+  congr 2
+  funext z
+  have hz := (eventually_nhdsSet_iff_forall.1 h) (u z) (hu z)
+  exact ω.floerJetCoeff_congr_data_of_eventuallyEq u (hz.mono fun _ hy ↦ (hy z.2).1) .rfl
+    (hz.mono fun _ hy ↦ (hy z.2).2)
 
 /-- **The coefficient field of a translate.** The coefficient field on jets of the data
 `w ↦ (J, K_s, K_t, u) (w + v)` at `z` is that of the data `(J, K_s, K_t, u)` at `z + v`. -/
@@ -294,6 +341,20 @@ theorem floerJetCoeff_comp_add_right (ω : SymplecticForm V) (J : ℝ × ℝ →
       ω.floerJetCoeff J Ks Kt u (z + v) :=
   ContinuousLinearMap.ext fun x ↦ by
     simp only [floerJetCoeff_apply, floerLinearizationCoeff_apply, fderiv_comp_add_right]
+
+/-- **The coefficient field is periodic when the data are.** For structures `J_t` and the datum
+`H_t dt` of period `c` in `t`, along a map of period `c` in `t`, the coefficient field on jets has
+period `c` in `t`. -/
+theorem floerJetCoeff_add_snd_of_periodic (ω : SymplecticForm V) {J : ℝ → V → V →L[ℝ] V}
+    {H : ℝ → V → ℝ} {u : ℝ × ℝ → V} {c : ℝ} (hJ : Periodic J c) (hH : Periodic H c)
+    (hu : ∀ s, Periodic (fun t ↦ u (s, t)) c) (s t : ℝ) :
+    ω.floerJetCoeff (fun w ↦ J w.2) (fun _ _ ↦ 0) (fun w ↦ H w.2) u (s, t + c) =
+      ω.floerJetCoeff (fun w ↦ J w.2) (fun _ _ ↦ 0) (fun w ↦ H w.2) u (s, t) := by
+  have h := ω.floerJetCoeff_comp_add_right (fun w ↦ J w.2) (fun _ _ ↦ 0) (fun w ↦ H w.2) u
+    ((0 : ℝ), c) (s, t)
+  have hu' : (fun w ↦ u (w + ((0 : ℝ), c))) = u := funext fun ⟨a, b⟩ ↦ by simpa using hu a b
+  simp only [Prod.snd_add, add_zero, hJ _, hH _, hu', Prod.mk_add_mk] at h
+  exact h.symm
 
 /-- **Moving the map is moving the data.** The coefficient field on jets at `z` along the map
 `u + d` is that along `u` of the data read at the moved target point `y + d(z)`, with `K_t`
@@ -727,7 +788,7 @@ theorem memLp_floerJetCoeff_sub_smul_fst_of_cylindrical (ω : SymplecticForm V)
     (hcp : ∀ s, R ≤ s → c s = δp) :
     MemLp (fun z ↦ ω.floerJetCoeff (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u z -
       c z.1 • fst ℝ V (V × V)) ∞ stripMeasure := by
-  obtain ⟨B, hB⟩ := exists_forall_norm_le_of_eventually_eq hc
+  obtain ⟨B, hB⟩ := hc.exists_forall_norm_le_of_eventually_eq
     (eventually_atBot.2 ⟨-R, hcm⟩) (eventually_atTop.2 ⟨R, hcp⟩)
   exact ω.memLp_floerJetCoeff_sub_smul_fst
     (ω.memLp_floerJetCoeff_of_cylindrical hcyl hu hHm hJm huxm hδm hHp hJp huxp hδp)

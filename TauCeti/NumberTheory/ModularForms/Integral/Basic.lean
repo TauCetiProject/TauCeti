@@ -35,6 +35,8 @@ into the expansion at another, and so preserves the submodule; in Deligne–Serr
 
 ## Main results
 
+* `TauCeti.ModularForm.integralAtCusps_inf`: integrality over an intersection of subrings is
+  integrality over each of them.
 * `TauCeti.ModularForm.mem_integralAtCusps_SL2Z_iff`,
   `TauCeti.ModularForm.mem_integralAtCusps_intCast_SL2Z_iff`: at level one (`𝒮ℒ`), cusp
   integrality reduces to `qExpansion 1` having coefficients in `R` (for `ℤ`, lying in the image of
@@ -89,6 +91,15 @@ theorem mem_integralAtCusps_iff {f : ModularForm Γ k} :
     f ∈ integralAtCusps R Γ k ↔ ∀ (γ : SL(2, ℤ)) (n : ℕ), (qExpansionAt γ f).coeff n ∈ R :=
   Iff.rfl
 
+/-- Integrality at every cusp over the intersection of two subrings of `ℂ` is integrality over
+each of them. -/
+@[simp]
+theorem integralAtCusps_inf (R S : Subring ℂ) (Γ : Subgroup (GL (Fin 2) ℝ)) [Γ.HasDetOne]
+    [Γ.IsArithmetic] (k : ℤ) :
+    integralAtCusps (R ⊓ S) Γ k = integralAtCusps R Γ k ⊓ integralAtCusps S Γ k := by
+  ext f
+  simp only [Submodule.mem_inf, mem_integralAtCusps_iff, Subring.mem_inf, forall_and]
+
 /-- The coefficients at `∞` of an integral form lie in `R`. -/
 theorem qExpansion_coeff_mem_of_mem_integralAtCusps {f : ModularForm Γ k}
     (hf : f ∈ integralAtCusps R Γ k) (n : ℕ) :
@@ -123,8 +134,8 @@ theorem mem_integralAtCusps_iff_qExpansion_coeff_mem {N : ℕ} [NeZero N]
     f ∈ integralAtCusps R Γ k ↔
       ∀ (γ : SL(2, ℤ)) (n : ℕ), (qExpansion N (translate f (mapGL ℝ γ))).coeff n ∈ R := by
   refine forall_congr' fun γ ↦ ?_
-  obtain ⟨m, hm, he⟩ := exists_qExpansion_translate_eq_expand_qExpansionAt
-    (Nat.pos_of_ne_zero (NeZero.ne N)) (natCast_mem_strictPeriods_conjAct_of_Gamma_le hΓ γ) f
+  obtain ⟨m, hm, -, he⟩ := exists_qExpansion_translate_eq_expand_qExpansionAt
+    (Nat.cast_pos.mpr (NeZero.pos N)) (natCast_mem_strictPeriods_conjAct_of_Gamma_le hΓ γ) f
   rw [he, PowerSeries.forall_coeff_expand_mem_iff]
 
 section Restrict
@@ -138,27 +149,8 @@ theorem restrict_mem_integralAtCusps_iff (h : Γ' ≤ Γ) {f : ModularForm Γ k}
     ModularForm.restrict h f ∈ integralAtCusps R Γ' k ↔ f ∈ integralAtCusps R Γ k := by
   rw [mem_integralAtCusps_iff, mem_integralAtCusps_iff]
   refine forall_congr' fun γ ↦ ?_
-  -- read both expansions at a common period, the integer cusp width of the conjugate of `Γ'`
-  set Γ'γ := ConjAct.toConjAct (mapGL ℝ γ)⁻¹ • Γ'
-  have : Γ'γ.IsArithmetic := by
-    simpa [Γ'γ, ← (Rat.castHom ℝ).algebraMap_toAlgebra, map_inv, map_mapGL]
-      using Subgroup.IsArithmetic.conj Γ' (mapGL ℚ γ)⁻¹
-  have hN := TauCeti.Subgroup.integerCuspWidth_mem_strictPeriods (𝒢 := Γ'γ)
-  have hNΓ : (TauCeti.Subgroup.integerCuspWidth Γ'γ : ℝ) ∈
-      (ConjAct.toConjAct (mapGL ℝ γ)⁻¹ • Γ).strictPeriods :=
-    Subgroup.mem_strictPeriods_iff.mpr
-      (Subgroup.pointwise_smul_le_pointwise_smul_iff.mpr h (Subgroup.mem_strictPeriods_iff.mp hN))
-  obtain ⟨m', hm', he'⟩ := exists_qExpansion_translate_eq_expand_qExpansionAt
-    (TauCeti.Subgroup.integerCuspWidth_pos (𝒢 := Γ'γ)) hN (ModularForm.restrict h f)
-  obtain ⟨m, hm, he⟩ := exists_qExpansion_translate_eq_expand_qExpansionAt
-    (TauCeti.Subgroup.integerCuspWidth_pos (𝒢 := Γ'γ)) hNΓ f
-  have heq : qExpansion (TauCeti.Subgroup.integerCuspWidth Γ'γ : ℝ)
-      (translate (ModularForm.restrict h f) (mapGL ℝ γ)) =
-        qExpansion (TauCeti.Subgroup.integerCuspWidth Γ'γ : ℝ) (translate f (mapGL ℝ γ)) := by
-    rw [coe_translate, coe_translate, ModularForm.coe_restrict]
-  rw [he', he] at heq
-  rw [← PowerSeries.forall_coeff_expand_mem_iff hm'.ne', heq,
-    PowerSeries.forall_coeff_expand_mem_iff]
+  obtain ⟨m, hm, -, hq⟩ := exists_qExpansionAt_restrict_eq_expand h γ f
+  rw [hq, PowerSeries.forall_coeff_expand_mem_iff]
 
 end Restrict
 

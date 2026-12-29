@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Distribution.WaveFrontSet.NormalTopology.SmoothMap
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.NormalTopology.Density
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Pushforward
-import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 
 /-!
@@ -17,9 +16,9 @@ import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 Let `f : X → Y` be a smooth map of manifolds without boundary modelled on finite-dimensional real
 inner product spaces, let `χ` be a compactly supported smooth function on `X`, and let `Γ` be a cone
 of nonzero covectors of `X`, closed in the complement of the zero section. A distribution density
-`T` on `X` is pushed forward along `f` with the cutoff `χ` as `f_* (χ T) : s ↦ T (χ (s ∘ f))`
-(`TauCeti.BundleTest.cutoffPushforwardCLM`). If the wave front set of `T` lies in `Γ`, that of
-`f_* (χ T)` lies in the fixed cone
+`T` on `X`, with values in a field `𝕜` between `ℝ` and `ℂ`, is pushed forward along `f` with the
+cutoff `χ` as `f_* (χ T) : s ↦ T (χ (s ∘ f))` (`TauCeti.BundleTest.cutoffPushforwardCLM`). If the
+wave front set of `T` lies in `Γ`, that of `f_* (χ T)` lies in the fixed cone
 
 `f_* (Γ, supp χ) = {(f x, η) | x ∈ supp χ, (x, η ∘ D f(x)) ∈ Γ, or η ≠ 0 and η ∘ D f(x) = 0}`
 
@@ -31,7 +30,7 @@ points of `f` and cannot be omitted. This file proves that the pushforward is co
 normal topologies of Hörmander's spaces of distribution densities on the manifolds
 (`TauCeti.BundleTest.DensityWaveFrontSpace.cutoffPushforwardCLM`):
 
-`f_* (χ ·) : 𝓓'_Γ(X) →L[ℝ] 𝓓'_{f_* (Γ, supp χ)}(Y)`.
+`f_* (χ ·) : 𝓓'_Γ(X) →L[𝕜] 𝓓'_{f_* (Γ, supp χ)}(Y)`.
 
 This is the manifold version of the continuity of the pushforward in the normal topology
 (Brouder, Dang and Hélein, §6; `TauCeti.WaveFrontSpace.cutoffPushforwardCLM` on open subsets of
@@ -60,7 +59,7 @@ pushforward is continuous for the normal topologies
 * `TauCeti.BundleTest.covectorPushforward_chartCone_subset_chartCone_covectorPushforward`: the
   pushed-forward cone, read in charts.
 * `TauCeti.BundleTest.DensityWaveFrontSpace.cutoffPushforwardCLM`: the pushforward
-  `𝓓'_Γ(X) →L[ℝ] 𝓓'_{f_* (Γ, supp χ)}(Y)`, with
+  `𝓓'_Γ(X) →L[𝕜] 𝓓'_{f_* (Γ, supp χ)}(Y)`, with
   `TauCeti.BundleTest.DensityWaveFrontSpace.toFunctional_cutoffPushforwardCLM`.
 
 ## References
@@ -87,6 +86,7 @@ variable {E H X E' H' Y : Type*}
   [NormedAddCommGroup E'] [InnerProductSpace ℝ E'] [FiniteDimensional ℝ E']
   [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [J.Boundaryless]
   [TopologicalSpace Y] [ChartedSpace H' Y] [T2Space Y] [IsManifold J ∞ Y]
+  {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
 
 namespace TauCeti.BundleTest
 
@@ -110,48 +110,40 @@ theorem covectorPushforward_chartCone_subset_chartCone_covectorPushforward
   obtain ⟨hzW, hzK⟩ := hA z hzA
   obtain ⟨hzc, hfz⟩ := f.mem_chartPreimage.1 hzW
   -- Write `z = c_β x`, and `ζ` as the reading of a covector `η` at `f x`.
+  simp only [Function.comp_apply] at hzw
   set x := (scalarDensityChart I β).symm z
   have hx : x ∈ (scalarDensityChart I β).source := (scalarDensityChart I β).map_target hzc
   have hcx : scalarDensityChart I β x = z := (scalarDensityChart I β).right_inv hzc
   obtain ⟨η, hη⟩ := readCovector_surjective hfz ζ
-  rw [readCovector_def] at hη
   -- By the chain rule, `DΦ(z)ᵀ ζ` is the reading of `η ∘ D f(x)` in `c_β`.
-  have hadj := adjoint_fderiv_toDual_symm_comp_mfderiv_symm_chart (f := f) hx hfz η
+  have hadj := adjoint_fderiv_readCovector hx hfz f.contMDiff.continuous.continuousAt η
   rw [hη, hcx] at hadj
   refine mem_chartCone_iff.2 ⟨TotalSpace.mk (f x) η, ContMDiffMap.mem_covectorPushforward.2
     ⟨x, hzK, rfl, ?_⟩, hfz,
-    Prod.ext (by simpa using hzw) ((readCovector_def _ _ _).trans hη)⟩
+    Prod.ext (by simpa using hzw) hη⟩
   rcases h with hΓ | ⟨hζ0, h0⟩
   · -- A covector of `Γ` read as `(c_β x, DΦ(z)ᵀ ζ)` is `η ∘ D f(x)` at `x`.
     left
     rw [hadj, ← hcx] at hΓ
-    obtain ⟨⟨x', ξ⟩, hp, hx's, hpq⟩ := mem_chartCone_iff.1 hΓ
-    rw [readCovector_def] at hpq
-    have hx' : x' = x := (scalarDensityChart I β).injOn hx's hx (congrArg Prod.fst hpq)
-    subst hx'
-    have hξ : ξ = η ∘L mfderiv I J f x :=
-      ((mdifferentiable_scalarDensityChart β).comp_mfderiv_symm_bijective hx).1
-        ((toDual ℝ E).symm.injective (congrArg Prod.snd hpq))
-    rwa [← hξ]
+    exact (readCovector_mem_chartCone_iff hx).mp hΓ
   · -- A nonzero `ζ` with `DΦ(z)ᵀ ζ = 0` is the reading of a nonzero `η` with `η ∘ D f(x) = 0`.
     right
     refine ⟨fun hη0 ↦ hζ0 ?_, ?_⟩
     · have hη0' : η = 0 := hη0
-      rw [← hη, hη0']
-      exact (toDual ℝ E').symm.map_eq_zero_iff.2 (ContinuousLinearMap.zero_comp _)
-    · rw [h0, ← hcx] at hadj
-      exact ((scalarDensityChart I β).toDual_symm_comp_mfderiv_symm_eq_zero_iff
-        (contMDiffOn_baseSetChart _ β) (contMDiffOn_baseSetChart_symm _ β) hx).1 hadj.symm
+      exact hη.symm.trans ((readCovector_eq_zero_iff hfz).2 hη0')
+    · rw [h0] at hadj
+      exact (readCovector_eq_zero_iff hx).1 hadj.symm
 
 /-! ### Continuity of the pushforward -/
 
 namespace DensityWaveFrontSpace
 
-omit [I.Boundaryless] [T2Space X] [J.Boundaryless] [T2Space Y] in
+omit [I.Boundaryless] [T2Space X] [J.Boundaryless] [T2Space Y] [NormedAlgebra 𝕜 ℂ]
+  [IsScalarTower ℝ 𝕜 ℂ] in
 /-- Splitting the cutoff `χ` as `∑ ρ i χ + (1 - ∑ ρ i) χ` splits the pushforward `f_* (χ T)`
 accordingly. -/
 private theorem cutoffPushforwardCLM_eq_sum_add {ι : Type*} [Fintype ι] (ρ : ι → C^∞⟮I, X; ℝ⟯)
-    {χ : C^∞⟮I, X; ℝ⟯} (hχ : HasCompactSupport χ) (T : BundleTest I ℝ (Trivial X ℝ) →L_c[ℝ] ℝ) :
+    {χ : C^∞⟮I, X; ℝ⟯} (hχ : HasCompactSupport χ) (T : BundleTest I ℝ (Trivial X ℝ) →L_c[ℝ] 𝕜) :
     cutoffPushforwardCLM χ hχ f T = ∑ i, cutoffPushforwardCLM (ρ i * χ) hχ.mul_left f T +
       cutoffPushforwardCLM ((1 - ∑ i, ρ i) * χ) hχ.mul_left f T := by
   rw [← cutoffPushforwardCLM_sum_mul _ _ hχ, ← cutoffPushforwardCLM_add_mul _ _ hχ]
@@ -164,7 +156,7 @@ private theorem restrictCLM_densityReading_cutoffPushforwardCLM_eq_zero {ψ : C^
     (hψ : HasCompactSupport ψ) (α : Y) {B : Opens E'}
     (hB : ∀ w ∈ B, w ∈ (scalarDensityChart J α).target ∧
       (scalarDensityChart J α).symm w ∉ f '' tsupport ψ)
-    (T : BundleTest I ℝ (Trivial X ℝ) →L_c[ℝ] ℝ) :
+    (T : BundleTest I ℝ (Trivial X ℝ) →L_c[ℝ] 𝕜) :
     (Distribution.restrictCLM (densityReading (cutoffPushforwardCLM ψ hψ f T) α) :
       𝓓'(B, ℂ)) = 0 :=
   restrictCLM_densityReading_eq_zero ((isVanishingOn_compl_dsupport _).mono
@@ -186,7 +178,7 @@ private theorem exists_restrictCLM_densityReading_cutoffPushforwardCLM {χ ψ : 
     (hψ : HasCompactSupport ψ) (hψχ : tsupport ψ ⊆ tsupport χ) (β : X) (α : Y)
     (hψc : tsupport ψ ⊆ (scalarDensityChart I β).source ∩ f ⁻¹' (scalarDensityChart J α).source)
     (B : Opens E') :
-    ∃ P : DensityWaveFrontSpace Γ →L[ℝ] TauCeti.WaveFrontSpace B
+    ∃ P : DensityWaveFrontSpace 𝕜 Γ →L[ℝ] TauCeti.WaveFrontSpace B
         (chartCone J (f.covectorPushforward (tsupport χ) Γ) α ∩ (B : Set E') ×ˢ univ),
       ∀ u, (P u).toDistribution =
         Distribution.restrictCLM
@@ -240,7 +232,7 @@ private theorem exists_continuous_restrictCLM_densityReading_cutoffPushforwardCL
     {χ : C^∞⟮I, X; ℝ⟯} (hχ : HasCompactSupport χ) (α : Y) {z : E'}
     (hz : z ∈ (scalarDensityChart J α).target) :
     ∃ B : Opens E', z ∈ B ∧ (B : Set E') ⊆ (scalarDensityChart J α).target ∧
-      ∃ P : DensityWaveFrontSpace Γ →L[ℝ] TauCeti.WaveFrontSpace B
+      ∃ P : DensityWaveFrontSpace 𝕜 Γ →L[ℝ] TauCeti.WaveFrontSpace B
         (chartCone J (f.covectorPushforward (tsupport χ) Γ) α ∩ (B : Set E') ×ˢ univ),
         ∀ u, (P u).toDistribution = Distribution.restrictCLM
           (densityReading (cutoffPushforwardCLM χ hχ f u.toFunctional) α) := by
@@ -263,7 +255,7 @@ private theorem exists_continuous_restrictCLM_densityReading_cutoffPushforwardCL
   refine ⟨B, ⟨hz, hyZ⟩, inter_subset_left, ?_⟩
   -- The pieces `ρ i χ` of the cutoff.
   have hpiece (i : Fin n) := exists_restrictCLM_densityReading_cutoffPushforwardCLM hΓ hcone hΓ0
-    (f := f) (χ := χ) (ψ := ρ i * χ) hχ.mul_left
+    (𝕜 := 𝕜) (f := f) (χ := χ) (ψ := ρ i * χ) hχ.mul_left
     (by rw [ContMDiffMap.coe_mul]; exact tsupport_mul_subset_right) (c i) α
     (by rw [ContMDiffMap.coe_mul]; exact tsupport_mul_subset_left.trans (hρ i).2) B
   choose P hP using hpiece
@@ -282,9 +274,10 @@ a continuous linear map from `𝓓'_Γ(X)` to `𝓓'_{f_* (Γ, supp χ)}(Y)`, fo
 where `f_* (Γ, supp χ)` is the fixed cone `ContMDiffMap.covectorPushforward`, which contains the
 wave front set of every such pushforward by Hörmander's bound (Hörmander, Theorem 8.2.13). -/
 def cutoffPushforwardCLM (χ : C^∞⟮I, X; ℝ⟯) (hχ : HasCompactSupport χ) (f : C^∞⟮I, X; J, Y⟯) :
-    DensityWaveFrontSpace Γ →L[ℝ] DensityWaveFrontSpace (f.covectorPushforward (tsupport χ) Γ) :=
-  let A : DensityWaveFrontSpace Γ →ₗ[ℝ]
-      DensityWaveFrontSpace (f.covectorPushforward (tsupport χ) Γ) :=
+    DensityWaveFrontSpace 𝕜 Γ →L[𝕜]
+      DensityWaveFrontSpace 𝕜 (f.covectorPushforward (tsupport χ) Γ) :=
+  let A : DensityWaveFrontSpace 𝕜 Γ →ₗ[𝕜]
+      DensityWaveFrontSpace 𝕜 (f.covectorPushforward (tsupport χ) Γ) :=
     { toFun u := ChartWaveFrontSpace.mk (BundleTest.cutoffPushforwardCLM χ hχ f u.toFunctional)
         (waveFrontSet_cutoffPushforwardCLM_subset_covectorPushforward hχ
           u.waveFrontSet_toFunctional_subset)
@@ -292,14 +285,14 @@ def cutoffPushforwardCLM (χ : C^∞⟮I, X; ℝ⟯) (hχ : HasCompactSupport χ
       map_smul' a u := ChartWaveFrontSpace.ext (by simp) }
   ⟨A, ChartWaveFrontSpace.continuous_of_forall_exists_restrictCLM fun α z hz ↦ by
     obtain ⟨B, hzB, hB, P, hP⟩ :=
-      exists_continuous_restrictCLM_densityReading_cutoffPushforwardCLM hΓ hcone hΓ0 (f := f)
-        hχ α hz
+      exists_continuous_restrictCLM_densityReading_cutoffPushforwardCLM (𝕜 := 𝕜) hΓ hcone
+        hΓ0 (f := f) hχ α hz
     exact ⟨B, hzB, hB, P.continuous.congr fun u ↦ TauCeti.WaveFrontSpace.ext (by simp [A, hP])⟩⟩
 
 include hΓ hcone hΓ0 in
 @[simp]
 theorem toFunctional_cutoffPushforwardCLM (χ : C^∞⟮I, X; ℝ⟯) (hχ : HasCompactSupport χ)
-    (f : C^∞⟮I, X; J, Y⟯) (u : DensityWaveFrontSpace Γ) :
+    (f : C^∞⟮I, X; J, Y⟯) (u : DensityWaveFrontSpace 𝕜 Γ) :
     (cutoffPushforwardCLM hΓ hcone hΓ0 χ hχ f u).toFunctional =
       BundleTest.cutoffPushforwardCLM χ hχ f u.toFunctional :=
   (rfl)

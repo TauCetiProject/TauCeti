@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Fredholm.ClosedRange
 public import TauCeti.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
-import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.Projection.LinearMap
 
 /-!
 # Adjoints of Fredholm operators
@@ -368,10 +368,8 @@ theorem _root_.ContinuousLinearMap.IsFredholm.isInvertible_of_index_eq_zero {T :
     rw [LinearEquiv.finrank_eq
       (ContinuousLinearMap.cokerEquivKerAdjoint T hT.isClosed_range).toLinearEquiv, hker,
       finrank_bot]
-  have hrange : LinearMap.range (T : E →ₗ[𝕜] F) = ⊤ :=
-    Submodule.Quotient.subsingleton_iff.mp (finrank_zero_iff.mp hcoker)
-  exact T.bijective_of_surjective_of_index_eq_zero hT.finite_ker (LinearMap.range_eq_top.mp hrange)
-    h0
+  exact T.bijective_of_surjective_of_index_eq_zero hT.finite_ker
+    ((T : E →ₗ[𝕜] F).surjective_iff_finrank_coker_eq_zero.2 hcoker) h0
 
 end HilbertCodomain
 

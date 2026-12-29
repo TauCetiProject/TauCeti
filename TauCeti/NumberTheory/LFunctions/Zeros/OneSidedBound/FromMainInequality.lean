@@ -25,6 +25,12 @@ The decomposition specializes `Parameters.totalRemainder_eq_primeRemainder` with
 of `New.Data.totalRemainder_eq` in `New/Reduction/PrimeSums.lean` of [lsernau/grh-lean][prime-sums]
 (revision `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 
+The main inequality compares two scalars: the error scale `f * a` of
+`AdmissibleData.errorScale`, and the total remainder weighted by the chain length `2 ^ e`, named
+here. `weightedTotalRemainder` is `m * rem` with `m = 2 ^ e`, where `rem` is the total remainder
+of `New/Reduction/PrimeSums.lean` in [lsernau/grh-lean][prime-sums]
+(Apache 2.0, Copyright 2026 Anthropic, PBC).
+
 This deduction corresponds to `New.Data.primeRemainder_le`,
 `New.eventually_primeRemainder_natCast_le` and `New.eventually_primeRemainder_le_rpow` in
 [lsernau/grh-lean, `New/Reduction/OneSidedBound.lean`][short-proof].
@@ -65,6 +71,39 @@ theorem AdmissibleData.totalRemainder_eq_primeRemainder {P : Parameters} {vacuum
   rw [D.aPlaces_def]
   exact P.totalRemainder_eq_primeRemainder D.bPlaces_class (by positivity)
     (Nat.cast_pos.mpr D.x_pos) (Nat.cast_pos.mpr D.x₁_pos) hcut
+
+/-- The total remainder weighted by the chain length `2 ^ e`, the left side of
+`AdmissibleData.MainInequality`. -/
+noncomputable def AdmissibleData.weightedTotalRemainder {P : Parameters}
+    {vacuumBound : ℝ≥0} {x : ℕ} (D : AdmissibleData P vacuumBound x) : ℝ :=
+  (2 : ℝ) ^ D.e * P.totalRemainder (22 * D.e) D.bPlaces (x * D.b) ((x : ℝ) * D.b) x D.x₁
+
+/-- The definition of the weighted total remainder. -/
+theorem AdmissibleData.weightedTotalRemainder_def {P : Parameters} {vacuumBound : ℝ≥0}
+    {x : ℕ} (D : AdmissibleData P vacuumBound x) :
+    D.weightedTotalRemainder =
+      (2 : ℝ) ^ D.e * P.totalRemainder (22 * D.e) D.bPlaces (x * D.b) ((x : ℝ) * D.b)
+        x D.x₁ :=
+  (rfl)
+
+/-- The weighted total remainder in terms of the signed prime remainders: the order
+`x * b` times the sum of the `q₀`-progression difference over the `b`-places and the
+modulus-one remainder over the class-one places, weighted by `2 ^ e`. -/
+theorem AdmissibleData.weightedTotalRemainder_eq_primeRemainder {P : Parameters}
+    {vacuumBound : ℝ≥0} {x : ℕ} (D : AdmissibleData P vacuumBound x) :
+    D.weightedTotalRemainder =
+      (2 : ℝ) ^ D.e * ((x : ℝ) * D.b *
+        ((D.bPlaces.card : ℝ) * (primeRemainder P.d P.q₀ x -
+          primeRemainder P.d P.q₀ D.x₁) +
+            (D.aPlaces.card : ℝ) * primeRemainder P.d 1 D.x₁)) := by
+  rw [weightedTotalRemainder_def, D.totalRemainder_eq_primeRemainder]
+
+/-- The main inequality in dictionary form: the weighted total remainder is at most
+the error scale times `(log b) ^ 5`. -/
+theorem AdmissibleData.mainInequality_iff {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
+    (D : AdmissibleData P vacuumBound x) :
+    D.MainInequality ↔ D.weightedTotalRemainder ≤ D.errorScale * log D.b ^ 5 := by
+  rw [weightedTotalRemainder_def, errorScale_def]
 
 /-- The aggregate inequality for admissible data bounds the signed prime remainder at its
 initial cutoff. The count of sparse places pays for the contribution of the modulus-one

@@ -35,8 +35,12 @@ free-module identity into `D ∘ H + H ∘ D = Ψ¹ - Ψ⁰` on coefficient vect
 (`RowFiniteParametrizedCocycle.coefficientHomotopy_differential`). When the homotopy rows at the
 generators of a set `s` are carried by a set `t`, the coefficient homotopy sends the vectors
 carried by `s` to vectors carried by `t`
-(`TauCeti.RowFiniteParametrizedCocycle.coefficientHomotopy_mem_supported`). For finite bases this
-coefficient homotopy is the existing `homotopyMap`.
+(`TauCeti.RowFiniteParametrizedCocycle.coefficientHomotopy_mem_supported`); in particular, when no
+entry raises the index by more than `s`, as over an algebra concentrated in degrees `≤ 0` with
+`s = 1` (`TauCeti.RowFiniteParametrizedCocycle.h_eq_zero_of_add_one_lt_of_nonpos`), it raises the
+index filtration by at most `s`
+(`TauCeti.RowFiniteParametrizedCocycle.coefficientHomotopy_mem_rowFiniteIndexFiltration`). For
+finite bases this coefficient homotopy is the existing `homotopyMap`.
 
 ## References
 
@@ -203,6 +207,14 @@ theorem h_mem_rowFiniteTotalGrading (x : P) :
   intro y
   convert η.mem_graded x y using 2
   ring
+
+/-- Over an algebra concentrated in cohomological degrees `≤ 0`, a row-finite parametrized cocycle
+has no entries raising the index by more than one: `h x y` has degree `indQ y - indP x - 1`. -/
+theorem h_eq_zero_of_add_one_lt_of_nonpos (h𝒜 : ∀ n, 0 < n → 𝒜 n = ⊥) {x : P} {y : Q}
+    (hxy : indP x + 1 < indQ y) : η.h x y = 0 := by
+  have hη := η.mem_graded x y
+  rw [h𝒜 _ (by omega)] at hη
+  exact (Submodule.mem_bot R).1 hη
 
 /-- The reverse of a parametrized cocycle, with the opposite homotopy rows. -/
 def symm : RowFiniteParametrizedCocycle ν₁ ν₀ where
@@ -389,6 +401,20 @@ theorem coefficientHomotopy_mem_supported {s : Set P} {t : Set Q}
   exact Submodule.sum_mem _ fun y hy ↦ Finsupp.single_mem_supported R _
     ((Finsupp.mem_supported A _).1 (hη x ((Finsupp.mem_supported R f).1 hf hx)) hy)
 
+/-- A row-finite parametrized cocycle with no entries raising the index by more than `s` has a
+coefficient homotopy raising the index filtration by at most `s`: it sends the vectors carried by
+generators of index at most `p` to vectors carried by generators of index at most `p + s`. -/
+theorem coefficientHomotopy_mem_rowFiniteIndexFiltration {s : ℤ}
+    (hη : ∀ x y, indP x + s < indQ y → η.h x y = 0) {p : ℤ} {f : P →₀ M}
+    (hf : f ∈ rowFiniteIndexFiltration (R := R) indP p) :
+    η.coefficientHomotopy ℳ f ∈ rowFiniteIndexFiltration (R := R) indQ (p + s) := by
+  rw [rowFiniteIndexFiltration_eq_supported] at hf ⊢
+  refine η.coefficientHomotopy_mem_supported (fun x hx ↦ (Finsupp.mem_supported' A _).2
+    fun y hy ↦ hη x y ?_) hf
+  have hx' : indP x ≤ p := hx
+  have hy' : p + s < indQ y := not_le.1 hy
+  omega
+
 /-- **The chain homotopy with DG right coefficients.** The coefficient homotopy of a
 row-finite parametrized cocycle satisfies `D ∘ H + H ∘ D = Ψ¹ - Ψ⁰` on finite-support
 coefficient vectors, for an arbitrary graded basis. -/
@@ -464,6 +490,36 @@ def toRowFinite (η : ParametrizedCocycle ν₀ ν₁) :
 @[simp]
 theorem toRowFinite_h (η : ParametrizedCocycle ν₀ ν₁) (x : P) (y : Q) :
     η.toRowFinite.h x y = η.h x y := (rfl)
+
+/-- **A row-finite parametrized cocycle on finite bases, as a parametrized cocycle.** The homotopy
+rows of a row-finite parametrized cocycle `η` between `ν₀'` and `ν₁'` are the entries of a
+parametrized cocycle between the finite continuation cocycles `ν₀` and `ν₁`, whenever the twisting
+cocycles and the continuation cocycles have the same entries as their row-finite counterparts.
+This is the converse of `toRowFinite`, stated entrywise so that it applies to row-finite cocycles
+that agree with row-finite forms only up to equations, such as those of Brown models. -/
+def ofRowFinite {mP' : RowFiniteTwistingCocycle 𝒜 d P indP}
+    {mQ' : RowFiniteTwistingCocycle 𝒜 d Q indQ} {ν₀' ν₁' : RowFiniteContinuationCocycle mP' mQ'}
+    (η : RowFiniteParametrizedCocycle ν₀' ν₁') (hP : ∀ x y, mP'.m x y = mP.m x y)
+    (hQ : ∀ x y, mQ'.m x y = mQ.m x y) (h₀ : ∀ x y, ν₀'.ν x y = ν₀.ν x y)
+    (h₁ : ∀ x y, ν₁'.ν x y = ν₁.ν x y) : ParametrizedCocycle ν₀ ν₁ where
+  h x y := η.h x y
+  mem_graded := η.mem_graded
+  parametrized x y := by
+    have h := congrArg (· y)
+      ((RowFiniteParametrizedCocycle.parametrized_iff _ η.mem_graded x).mp (η.parametrized x))
+    simp only [Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_apply, _root_.add_apply,
+      _root_.sub_apply, Finsupp.sum_apply, _root_.smul_apply, smul_eq_mul] at h
+    rw [Finsupp.sum_fintype _ _ (by intro z; simp),
+      Finsupp.sum_fintype _ _ (by intro z; simp)] at h
+    simpa only [hP, hQ, h₀, h₁] using h
+
+@[simp]
+theorem ofRowFinite_h {mP' : RowFiniteTwistingCocycle 𝒜 d P indP}
+    {mQ' : RowFiniteTwistingCocycle 𝒜 d Q indQ} {ν₀' ν₁' : RowFiniteContinuationCocycle mP' mQ'}
+    (η : RowFiniteParametrizedCocycle ν₀' ν₁') (hP : ∀ x y, mP'.m x y = mP.m x y)
+    (hQ : ∀ x y, mQ'.m x y = mQ.m x y) (h₀ : ∀ x y, ν₀'.ν x y = ν₀.ν x y)
+    (h₁ : ∀ x y, ν₁'.ν x y = ν₁.ν x y) (x : P) (y : Q) :
+    (ofRowFinite η hP hQ h₀ h₁).h x y = η.h x y := (rfl)
 
 end ParametrizedCocycle
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Dual
 public import TauCeti.Algebra.Coalgebra.Comodule.ContravariantDual
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Simple
 
 /-!
 # Weight spaces of contravariant duals
@@ -52,11 +53,19 @@ this file.
   of `M`.
 * `TauCeti.DiagonalizableGroup.finrank_weightSpace_contravariantDual`: over a field, `M` and its
   contravariant dual have the same weight multiplicities.
+* `TauCeti.DiagonalizableGroup.apply_ne_zero_of_mem_weightSpace_contravariantDual`: over a field,
+  a nonzero functional of weight `x` does not vanish on a one-dimensional `x`-weight space of
+  `M`.
 * `TauCeti.DiagonalizableGroup.weightSpace_contravariantDual_eq_top`: if every vector of `M` has
   weight `x`, so does every functional in the contravariant dual.
 * `TauCeti.DiagonalizableGroup.weightSpace_contravariantDual_antipodeBialgHom_eq_top`: the case
   of a commutative and cocommutative Hopf algebra with `θ` the antipode, which for the coordinate
   Hopf algebra of a commutative group is `τ` the identity, for instance a character of a torus.
+* `TauCeti.DiagonalizableGroup.exists_hom_contravariantDual_eq_smul_of_finrank_weightSpace_eq_one`
+  and `TauCeti.DiagonalizableGroup.isSymm_hom_contravariantDual_of_finrank_weightSpace_eq_one`:
+  over a field, the morphisms from a simple comodule with a one-dimensional weight space to its
+  contravariant dual, that is, the contravariant forms on it, are proportional, and they are
+  symmetric when `θ ∘ S` is an involution.
 
 ## References
 
@@ -215,6 +224,26 @@ theorem finrank_weightSpace_contravariantDual (π : H →ₗc[k] MonoidAlgebra k
       Module.finrank k (weightSpace M π x) :=
   (weightSpaceContravariantDualEquiv π θ hθ x).finrank_eq.trans Subspace.dual_finrank_eq
 
+/-- **A nonzero functional of weight `x` does not vanish on a one-dimensional `x`-weight space.**
+Over a field, if `π ∘ θ ∘ S = π` and the `x`-weight space of a finite-dimensional comodule `M` is
+the line through `u`, a nonzero functional of weight `x` in the contravariant dual of `M` does
+not vanish at `u`. -/
+theorem apply_ne_zero_of_mem_weightSpace_contravariantDual (π : H →ₗc[k] MonoidAlgebra k X)
+    (θ : H →ₗc[k] H) (hθ : ∀ a, π (θ (HopfAlgebra.antipode k a)) = π a) {x : X}
+    (hx : Module.finrank k (weightSpace M π x) = 1) {φ : Module.Dual k M}
+    (hφ : letI : Comodule k H (Module.Dual k M) := contravariantDual M θ
+      φ ∈ weightSpace (Module.Dual k M) π x)
+    (hφ₀ : φ ≠ 0) {u : M} (hu : u ∈ weightSpace M π x) (hu₀ : u ≠ 0) : φ u ≠ 0 := by
+  let _ : Comodule k H (Module.Dual k M) := contravariantDual M θ
+  intro h
+  have hspan := (finrank_eq_one_iff_of_ne_zero' (⟨u, hu⟩ : weightSpace M π x)
+    fun h ↦ hu₀ (congrArg Subtype.val h)).mp hx
+  -- Restriction to the `x`-weight space of `M` is injective on functionals of weight `x`.
+  refine hφ₀ (congrArg Subtype.val ((weightSpaceContravariantDualEquiv π θ hθ x).injective
+    (a₁ := ⟨φ, hφ⟩) (a₂ := 0) (LinearMap.ext fun w ↦ ?_)))
+  obtain ⟨c, rfl⟩ := hspan w
+  simp [h]
+
 end Field
 
 section Cocommutative
@@ -239,5 +268,68 @@ theorem weightSpace_contravariantDual_antipodeBialgHom_eq_top (π : A →ₗc[R]
   weightSpace_contravariantDual_eq_top π _ (fun a ↦ by simp) h
 
 end Cocommutative
+
+/-! ### Simple comodules with a one-dimensional weight space -/
+
+section Simple
+
+variable {k : Type*} [Field k] {X : Type*}
+variable {H : Type*} [Semiring H] [HopfAlgebra k H] [Module.Flat k H]
+variable {L : Type*} [AddCommGroup L] [Module k L] [Comodule k H L] [FiniteDimensional k L]
+  [IsSimpleOrder (Subcomodule k H L)]
+variable (π : H →ₗc[k] MonoidAlgebra k X) (θ : H →ₗc[k] H)
+
+/-- **Contravariant forms on a simple comodule with a one-dimensional weight space are
+proportional.** Let `L` be a simple comodule over a field whose `x`-weight space is a line, and
+suppose that `π ∘ θ ∘ S = π`. Then every morphism from `L` to its contravariant dual is a
+multiple of any nonzero one. The field need not be algebraically closed. -/
+theorem exists_hom_contravariantDual_eq_smul_of_finrank_weightSpace_eq_one
+    (hπ : ∀ a, π (θ (HopfAlgebra.antipode k a)) = π a) {x : X}
+    (hx : Module.finrank k (weightSpace L π x) = 1)
+    {φ : letI : Comodule k H (Module.Dual k L) := contravariantDual L θ
+      Comodule.Hom k H L (Module.Dual k L)} (hφ : φ ≠ 0)
+    (ψ : letI : Comodule k H (Module.Dual k L) := contravariantDual L θ
+      Comodule.Hom k H L (Module.Dual k L)) :
+    ∃ c : k, ψ = c • φ :=
+  letI : Comodule k H (Module.Dual k L) := contravariantDual L θ
+  exists_eq_smul_of_finrank_weightSpace_eq_one (π := π) (x := x)
+    (fun h ↦ zero_ne_one ((Submodule.finrank_eq_zero.mpr h).symm.trans hx))
+    ((finrank_weightSpace_contravariantDual π θ hπ x).trans hx) hφ ψ
+
+/-- **Contravariant forms on a simple comodule with a one-dimensional weight space are
+symmetric.** Let `L` be a simple comodule over a field whose `x`-weight space is a line, and
+suppose that `π ∘ θ ∘ S = π` and that `θ ∘ S` is an involution. Then every morphism `φ` from `L`
+to its contravariant dual satisfies `φ v w = φ w v`. -/
+theorem isSymm_hom_contravariantDual_of_finrank_weightSpace_eq_one
+    (hπ : ∀ a, π (θ (HopfAlgebra.antipode k a)) = π a)
+    (hθ : ∀ a, θ (HopfAlgebra.antipode k (θ (HopfAlgebra.antipode k a))) = a) {x : X}
+    (hx : Module.finrank k (weightSpace L π x) = 1)
+    (φ : letI : Comodule k H (Module.Dual k L) := contravariantDual L θ
+      Comodule.Hom k H L (Module.Dual k L)) :
+    letI : Comodule k H (Module.Dual k L) := contravariantDual L θ
+    LinearMap.IsSymm (φ.toLinearMap : L →ₗ[k] L →ₗ[k] k) := by
+  let _ : Comodule k H (Module.Dual k L) := contravariantDual L θ
+  refine LinearMap.isSymm_def.mpr fun v w ↦ ?_
+  rw [RingHom.id_apply, Hom.coe_toLinearMap]
+  by_cases hφ : φ = 0
+  · simp [hφ]
+  obtain ⟨u, hu, hu₀⟩ := (Submodule.ne_bot_iff _).mp fun h ↦
+    zero_ne_one ((Submodule.finrank_eq_zero.mpr h).symm.trans hx)
+  -- The transposed form is again contravariant, hence a multiple `c • φ` of `φ`, and `c = 1`
+  -- because `φ` does not vanish at `(u, u)` for the vector `u` spanning the `x`-weight space.
+  obtain ⟨c, hc⟩ := exists_hom_contravariantDual_eq_smul_of_finrank_weightSpace_eq_one π θ hπ hx
+    hφ (φ.contravariantDualFlip hθ)
+  have hφu : φ u u ≠ 0 :=
+    apply_ne_zero_of_mem_weightSpace_contravariantDual π θ hπ hx (map_mem_weightSpace π φ hu)
+      (fun h ↦ hφ (Hom.eq_of_apply_eq hu₀ (by rw [h, Hom.zero_apply]))) hu hu₀
+  have hc₁ : c = 1 := by
+    have h := Hom.contravariantDualFlip_apply hθ φ u u
+    rw [hc, Hom.smul_apply, LinearMap.smul_apply, smul_eq_mul] at h
+    exact (mul_eq_right₀ hφu).mp h
+  have h := Hom.contravariantDualFlip_apply hθ φ w v
+  rw [hc, hc₁, one_smul] at h
+  exact h.symm
+
+end Simple
 
 end TauCeti.DiagonalizableGroup

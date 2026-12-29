@@ -15,7 +15,9 @@ public import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 public import TauCeti.LinearAlgebra.Matrix.Trace.Hermitian
 public import TauCeti.Analysis.Matrix.Frobenius
 public import TauCeti.Algebra.BigOperators.Finset.Pairs
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Function.SpecialFunctions.Complex
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
@@ -31,6 +33,8 @@ This file defines `TauCeti.wignerMatrix` and proves the structural facts consume
 and resolvent methods:
 
 * the entry formulas and `wignerMatrix_isHermitian`;
+* a matrix of size `n` has at most `n ^ 2` coordinates (`card_wignerCoordinateIndex_le`), which
+  embed into the coordinates of the infinite array (`wignerCoordinateIndex_injective`);
 * the finite-coordinate constructor is Hermitian (`wignerMatrixOfCoordinates_isHermitian`)
   and its Frobenius distance is controlled by the coordinate differences
   (`norm_wignerMatrixOfCoordinates_sub_sq`, `lipschitzWith_wignerMatrixOfCoordinates`);
@@ -62,8 +66,8 @@ and resolvent methods:
   (`memLp_wignerMatrix_apply`), bounded corner entries of
   second absolute moment at most `σ ^ 2` give matrix entries whose higher absolute moments are
   controlled by the entry bound and `σ ^ 2 / n` (`integral_norm_wignerMatrix_apply_pow_add_two_le`),
-  and a product of `k` matrix entries is integrable when the corner entries lie in `Lᵏ`
-  (`integrable_prod_wignerMatrix_apply`);
+  and a product of `k` entries of matrices of a family is integrable when the corner entries lie
+  in `Lᵏ` (`integrable_prod_wignerMatrix_family_apply`);
 * the normalisation check `E trₙ Hₙ² = (σ² + (n - 1) s)/n` when the diagonal entries have second
   moment `σ²` and the off-diagonal ones second absolute moment `s`
   (`integral_re_trace_wignerMatrix_mul_self`);
@@ -112,6 +116,31 @@ noncomputable section
 
 /-- Coordinate labels for a finite Wigner matrix: upper-triangular entries and its diagonal. -/
 abbrev WignerCoordinateIndex (n : ℕ) := FinStrictUpper n ⊕ Fin n
+
+/-- A Wigner matrix of size `n` has at most `n ^ 2` coordinates. -/
+theorem card_wignerCoordinateIndex_le (n : ℕ) :
+    Fintype.card (WignerCoordinateIndex n) ≤ n ^ 2 := by
+  calc _ = (n + 1).choose 2 := by
+        rw [Fintype.card_sum, card_finStrictUpper, Fintype.card_fin, Nat.choose_succ_succ' n 1,
+          Nat.choose_one_right, add_comm]
+    _ ≤ n ^ 2 := Nat.choose_le_sub_pow (n + 1) 2
+
+/-- Finite coordinates embedded in the Wigner array. -/
+def wignerCoordinateIndex (n : ℕ) : WignerCoordinateIndex n → StrictUpper ⊕ ℕ :=
+  Sum.map FinStrictUpper.toStrictUpper Fin.val
+
+/-- A strict-upper coordinate maps to its upper array index. -/
+@[simp] theorem wignerCoordinateIndex_inl (n : ℕ) (p : FinStrictUpper n) :
+    wignerCoordinateIndex n (.inl p) = .inl p.toStrictUpper := by rfl
+
+/-- A diagonal coordinate maps to its diagonal array index. -/
+@[simp] theorem wignerCoordinateIndex_inr (n : ℕ) (i : Fin n) :
+    wignerCoordinateIndex n (.inr i) = .inr i.val := by rfl
+
+/-- Distinct finite coordinates are distinct coordinates of the Wigner array. -/
+theorem wignerCoordinateIndex_injective (n : ℕ) :
+    Function.Injective (wignerCoordinateIndex n) :=
+  FinStrictUpper.toStrictUpper_injective.sumMap Fin.val_injective
 
 /-- The value type of a Wigner coordinate, complex above the diagonal and real on the diagonal. -/
 abbrev WignerCoordinateType {n : ℕ} : WignerCoordinateIndex n → Type
@@ -329,15 +358,11 @@ theorem wignerMatrix_eq_add_diagonal (ξ : StrictUpper → Ω → ℂ) (η : ℕ
     simp [div_eq_mul_inv, mul_comm]
   · simp [wignerMatrix_apply_of_gt _ _ _ hij, Fin.ne_of_val_ne hij.ne']
 
-private theorem norm_inv_ofReal_sqrt_natCast (n : ℕ) :
-    ‖(Real.sqrt n : ℂ)⁻¹‖ = (Real.sqrt n)⁻¹ := by
-  rw [norm_inv, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _)]
-
 /-- The squared absolute value of a diagonal entry is the corresponding diagonal
 coordinate's square divided by the matrix size. -/
 theorem norm_wignerMatrix_apply_self_sq (i : Fin n) :
     ‖wignerMatrix ξ η n ω i i‖ ^ 2 = (n : ℝ)⁻¹ * η i.val ω ^ 2 := by
-  simp only [wignerMatrix_apply_self, norm_mul, mul_pow, norm_inv_ofReal_sqrt_natCast, inv_pow,
+  simp only [wignerMatrix_apply_self, norm_mul, mul_pow, Complex.norm_inv_ofReal_sqrt, inv_pow,
     Real.sq_sqrt (Nat.cast_nonneg n), Complex.norm_real, Real.norm_eq_abs, sq_abs]
 
 /-- The norm of an off-diagonal Wigner entry is the norm of the corresponding upper
@@ -346,10 +371,10 @@ theorem norm_wignerMatrix_apply_of_ne {i j : Fin n} (h : i ≠ j) :
     ‖wignerMatrix ξ η n ω i j‖ = (Real.sqrt n)⁻¹ *
       ‖ξ ⟨(min i.val j.val, max i.val j.val), min_lt_max.mpr (Fin.val_ne_of_ne h)⟩ ω‖ := by
   rcases lt_or_gt_of_ne (Fin.val_ne_of_ne h) with hij | hij
-  · simp only [wignerMatrix_apply_of_lt _ _ _ hij, norm_mul, norm_inv_ofReal_sqrt_natCast,
+  · simp only [wignerMatrix_apply_of_lt _ _ _ hij, norm_mul, Complex.norm_inv_ofReal_sqrt,
       min_eq_left hij.le, max_eq_right hij.le]
   · simp only [wignerMatrix_apply_of_gt _ _ _ hij, norm_mul, norm_star,
-      norm_inv_ofReal_sqrt_natCast, min_eq_right hij.le, max_eq_left hij.le]
+      Complex.norm_inv_ofReal_sqrt, min_eq_right hij.le, max_eq_left hij.le]
 
 /-- An off-diagonal Wigner entry exceeds the normalized cutoff in norm exactly when
 its corresponding upper coordinate exceeds the unnormalized cutoff in norm. -/
@@ -547,15 +572,6 @@ private theorem wignerOfArray_comp (n : ℕ) :
     wignerOfArray n ∘ (fun ω k ↦ Sum.elim ξ (fun i ω ↦ (η i ω : ℂ)) k ω) = wignerMatrix ξ η n := by
   ext1 ω
   exact wignerMatrix_congr ω (fun _ _ ↦ rfl) (fun _ _ ↦ by simp)
-
-/-- The coordinates of the entry array `Sum.elim ξ (ofReal ∘ η)`, indexed by `StrictUpper ⊕ ℕ`,
-are a.e.-measurable when the entries `ξ` and `η` are. -/
-theorem aemeasurable_sumElim_ofReal {P : Measure Ω} (hξ : ∀ ij, AEMeasurable (ξ ij) P)
-    (hη : ∀ i, AEMeasurable (η i) P) (k : StrictUpper ⊕ ℕ) :
-    AEMeasurable (Sum.elim ξ (fun i ω ↦ (η i ω : ℂ)) k) P := by
-  cases k with
-  | inl ij => exact hξ ij
-  | inr i => exact Complex.measurable_ofReal.comp_aemeasurable (hη i)
 
 /-- A Wigner matrix of size `n` whose corner entries are measurable is a measurable random
 matrix. -/
@@ -762,6 +778,33 @@ theorem iIndepFun_sumElim_ofReal_subtype_lt {n : ℕ}
   simpa only [Function.comp_def, Sum.elim_map] using
     hindep.precomp (Subtype.val_injective.sumMap Subtype.val_injective)
 
+/-- The corner entries of a family of infinite Wigner arrays inherit joint independence. -/
+theorem iIndepFun_prod_sumElim_ofReal_subtype_lt {κ : Type*} {n : ℕ}
+    {ξ : κ → StrictUpper → Ω → ℂ} {η : κ → ℕ → Ω → ℝ}
+    (hindep : iIndepFun
+      (fun r : κ × (StrictUpper ⊕ ℕ) ↦ Sum.elim (ξ r.1) (fun i ω ↦ (η r.1 i ω : ℂ)) r.2) P) :
+    iIndepFun
+      (fun r : κ × ({ij : StrictUpper // ij.val.2 < n} ⊕ {i : ℕ // i < n}) ↦
+        Sum.elim (fun ij ↦ ξ r.1 ij.val) (fun i ω ↦ (η r.1 i.val ω : ℂ)) r.2) P := by
+  have hinj : Function.Injective
+      (Prod.map id (Sum.map Subtype.val Subtype.val) :
+        κ × ({ij : StrictUpper // ij.val.2 < n} ⊕ {i : ℕ // i < n}) → κ × (StrictUpper ⊕ ℕ)) :=
+    Function.injective_id.prodMap (Subtype.val_injective.sumMap Subtype.val_injective)
+  refine (hindep.precomp hinj).congr fun r ↦ ?_
+  rcases r with ⟨a, ij | i⟩ <;> rfl
+
+/-- View independent corner entries of one Wigner array as a family indexed by `Unit`. -/
+theorem iIndepFun_unit_family_of_iIndepFun {n : ℕ}
+    (hindep : iIndepFun
+      (fun r : {ij : StrictUpper // ij.val.2 < n} ⊕ {i : ℕ // i < n} ↦
+        Sum.elim (fun ij ↦ ξ ij.val) (fun i ω ↦ (η i.val ω : ℂ)) r) P) :
+    iIndepFun
+      (fun r : Unit × ({ij : StrictUpper // ij.val.2 < n} ⊕ {i : ℕ // i < n}) ↦
+        Sum.elim (fun ij ↦ (fun _ : Unit ↦ ξ) r.1 ij.val)
+          (fun i ω ↦ ((fun _ : Unit ↦ η) r.1 i.val ω : ℂ)) r.2) P := by
+  refine (hindep.precomp (fun _ _ h ↦ Prod.ext (Subsingleton.elim _ _) h)).congr fun r ↦ ?_
+  rcases r with ⟨a, ij | i⟩ <;> rfl
+
 end Independence
 
 section IndependentEdges
@@ -838,7 +881,7 @@ theorem integral_norm_wignerMatrix_apply_pow_le {k n : ℕ} {B : ℝ}
     ∫ ω, ‖wignerMatrix ξ η n ω i j‖ ^ k ∂P ≤ (Real.sqrt n)⁻¹ ^ k * B := by
   by_cases h : i = j
   · subst j
-    simp only [wignerMatrix_apply_self, norm_mul, mul_pow, norm_inv_ofReal_sqrt_natCast,
+    simp only [wignerMatrix_apply_self, norm_mul, mul_pow, Complex.norm_inv_ofReal_sqrt,
       Complex.norm_real, integral_const_mul]
     exact mul_le_mul_of_nonneg_left (hη _ i.isLt) (by positivity)
   · simp only [norm_wignerMatrix_apply_of_ne _ _ _ h, mul_pow, integral_const_mul]
@@ -924,15 +967,17 @@ theorem integrable_norm_wignerMatrix_sq {n : ℕ}
       (memLp_wignerMatrix_apply hξ hη i j).aestronglyMeasurable).mp
         (memLp_wignerMatrix_apply hξ hη i j)
 
-/-- A product of `k` entries of an `n × n` Wigner matrix, indexed by a finite type `ι` of
-cardinality `k`, is integrable when the corner entries of size `n` lie in `Lᵏ`. -/
-theorem integrable_prod_wignerMatrix_apply [IsFiniteMeasure P] {ι : Type*} [Fintype ι] {n : ℕ}
-    (hξ : ∀ ij : StrictUpper, ij.val.2 < n → MemLp (ξ ij) (Fintype.card ι) P)
-    (hη : ∀ i < n, MemLp (η i) (Fintype.card ι) P) (u v : ι → Fin n) :
-    Integrable (fun ω ↦ ∏ s, wignerMatrix ξ η n ω (u s) (v s)) P :=
+/-- A product of `k` entries of matrices of a family of `n × n` Wigner matrices, indexed by a
+finite type `ι` of cardinality `k`, the factor `s` reading the matrix of index `c s`, is integrable
+when the corner entries of size `n` lie in `Lᵏ`. The positions and indices may repeat. -/
+theorem integrable_prod_wignerMatrix_family_apply [IsFiniteMeasure P] {κ ι : Type*} [Fintype ι]
+    {ξ : κ → StrictUpper → Ω → ℂ} {η : κ → ℕ → Ω → ℝ} {n : ℕ}
+    (hξ : ∀ a, ∀ ij : StrictUpper, ij.val.2 < n → MemLp (ξ a ij) (Fintype.card ι) P)
+    (hη : ∀ a, ∀ i < n, MemLp (η a i) (Fintype.card ι) P) (c : ι → κ) (u v : ι → Fin n) :
+    Integrable (fun ω ↦ ∏ s, wignerMatrix (ξ (c s)) (η (c s)) n ω (u s) (v s)) P :=
   integrable_fun_prod_of_memLp_card fun s _ ↦ by
     rw [Finset.card_univ]
-    exact memLp_wignerMatrix_apply hξ hη (u s) (v s)
+    exact memLp_wignerMatrix_apply (hξ (c s)) (hη (c s)) (u s) (v s)
 
 end Entries
 

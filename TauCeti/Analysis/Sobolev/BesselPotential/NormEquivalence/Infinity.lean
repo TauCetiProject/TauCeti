@@ -11,15 +11,15 @@ import TauCeti.Analysis.Distribution.Sobolev
 import TauCeti.Analysis.Distribution.TemperedDistribution.Conjugation
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Fourier.L2Multiplier.SquareIntegrableSymbol
-import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Basic
+import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.BesselDerivSymbol
 import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 import TauCeti.Analysis.SpecialFunctions.Log.DivSub
+import TauCeti.Analysis.SpecialFunctions.Ramp
 import TauCeti.Analysis.Sobolev.W1p.Lipschitz.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 import TauCeti.Analysis.Sobolev.WeakDeriv.TemperedDistribution
 import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
-import TauCeti.MeasureTheory.Function.Sign
 
 /-!
 # The Bessel-potential and weak-derivative scales differ at `p = ∞`
@@ -46,9 +46,9 @@ For the first non-inclusion, the witness is `u = J^{-1} 1_{[0, 1]}`, the Bessel 
 `G₁`. By construction `J u = 1_{[0, 1]}` is bounded, so `u ∈ H^{1,∞}`. Its distributional
 derivative is the Fourier multiplier with symbol `2πi ξ (1 + ξ²)^{-1/2}` applied to the indicator.
 This symbol differs from `2πi sign ξ`, which is `-2π` times the symbol `-i sign ξ` of the Hilbert
-transform `H`, by the square-integrable function `2πi (ξ (1 + ξ²)^{-1/2} - sign ξ)`, so
-`u' = -2π H 1_{[0, 1]} + v` with `v` bounded
-(`MeasureTheory.Lp.eLpNorm_fourierMultiplierCLM_top_le_of_memLp_two`). But
+transform `H`, by the square-integrable function `2πi (ξ (1 + ξ²)^{-1/2} - sign ξ)`
+(`TauCeti.fourierMultiplierCLM_besselDerivSymbol_eq`), so `u' = -2π H 1_{[0, 1]} + v` with `v`
+bounded (`MeasureTheory.Lp.eLpNorm_fourierMultiplierCLM_top_le_of_memLp_two`). But
 `H 1_{[0, 1]} (x) = π⁻¹ log |x / (x - 1)|` off `[0, 1]`
 (`TauCeti.ae_rieszTransform_indicatorConstLp_eq_log_smul`), which is unbounded as `x → 1⁺`. So `u'`
 is not essentially bounded and `u ∉ W^{1,∞}`.
@@ -92,105 +92,25 @@ private abbrev indicatorIccTop : Lp ℂ ∞ (volume : Measure ℝ) :=
 
 /-! ### The symbols -/
 
-/-- The symbol `ξ (1 + ξ²)^{-1/2}` of `(2πi)⁻¹ ∂ J^{-1}`, in the form in which
-`TemperedDistribution.besselPotential_neg_one_lineDerivOp_eq` writes it. -/
-private abbrev besselDerivSymbol (ξ : ℝ) : ℂ :=
-  ((inner ℝ ξ (1 : ℝ) * (1 + ‖ξ‖ ^ 2) ^ (-1 / 2 : ℝ) : ℝ) : ℂ)
-
-private theorem besselDerivSymbol_eq (ξ : ℝ) :
-    besselDerivSymbol ξ = ((ξ / √(1 + ξ ^ 2) : ℝ) : ℂ) := by
-  simp only [besselDerivSymbol, RCLike.inner_apply, conj_trivial, one_mul, Real.norm_eq_abs,
-    sq_abs]
-  congr 1
-  rw [Real.sqrt_eq_rpow, div_eq_mul_inv ξ, ← Real.rpow_neg (by positivity)]
-  norm_num
-
-private theorem memLp_besselDerivSymbol : MemLp besselDerivSymbol ∞ volume := by
-  refine memLp_top_of_bound (by fun_prop : Measurable besselDerivSymbol).aestronglyMeasurable 1
-    (ae_of_all _ fun ξ ↦ ?_)
-  rw [besselDerivSymbol_eq, Complex.norm_real, Real.norm_eq_abs, abs_div,
-    abs_of_pos (Real.sqrt_pos.2 (by positivity)), div_le_one (Real.sqrt_pos.2 (by positivity))]
-  exact Real.abs_le_sqrt (by linarith [sq_nonneg ξ])
-
-/-- The difference `ξ (1 + ξ²)^{-1/2} - sign ξ` between the symbol of `(2πi)⁻¹ ∂ J^{-1}` and that
-of `i H`, which is at most `(1 + ξ²)^{-1/2}` in absolute value. -/
-private abbrev symbolDifference (ξ : ℝ) : ℂ := ((ξ / √(1 + ξ ^ 2) - Real.sign ξ : ℝ) : ℂ)
-
-private theorem norm_symbolDifference_le (ξ : ℝ) : ‖symbolDifference ξ‖ ≤ (√(1 + ξ ^ 2))⁻¹ := by
-  have hr : 0 < √(1 + ξ ^ 2) := Real.sqrt_pos.2 (by positivity)
-  -- `|ξ| ≤ √(1 + ξ²) ≤ 1 + |ξ|`
-  have h₁ : |ξ| ≤ √(1 + ξ ^ 2) := Real.abs_le_sqrt (by linarith [sq_nonneg ξ])
-  have h₂ : √(1 + ξ ^ 2) ≤ 1 + |ξ| := Real.sqrt_le_iff.2 ⟨by positivity, by
-    nlinarith [sq_abs ξ, abs_nonneg ξ]⟩
-  rw [Complex.norm_real, Real.norm_eq_abs, ← one_div, le_div_iff₀ hr]
-  have habs : |ξ / √(1 + ξ ^ 2) - Real.sign ξ| * √(1 + ξ ^ 2) =
-      |ξ - Real.sign ξ * √(1 + ξ ^ 2)| := by
-    rw [← abs_of_pos hr, ← abs_mul, abs_of_pos hr, sub_mul, div_mul_cancel₀ _ hr.ne']
-  rw [habs, abs_le]
-  rcases lt_trichotomy ξ 0 with hξ | rfl | hξ
-  · rw [abs_of_neg hξ] at h₁ h₂
-    rw [Real.sign_of_neg hξ]
-    constructor <;> linarith
-  · simp
-  · rw [abs_of_pos hξ] at h₁ h₂
-    rw [Real.sign_of_pos hξ]
-    constructor <;> linarith
-
-private theorem memLp_two_symbolDifference : MemLp symbolDifference 2 volume := by
-  have hm : AEStronglyMeasurable symbolDifference volume := by
-    refine (Complex.measurable_ofReal.comp ?_).aestronglyMeasurable
-    exact (by fun_prop : Measurable fun ξ : ℝ ↦ ξ / √(1 + ξ ^ 2)).sub measurable_real_sign
-  refine (memLp_two_iff_integrable_sq_norm hm).2 (integrable_inv_one_add_sq.mono'
-    (by fun_prop) (ae_of_all _ fun ξ ↦ ?_))
-  rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
-  calc ‖symbolDifference ξ‖ ^ 2 ≤ ((√(1 + ξ ^ 2))⁻¹) ^ 2 :=
-        pow_le_pow_left₀ (norm_nonneg _) (norm_symbolDifference_le ξ) 2
-    _ = (1 + ξ ^ 2)⁻¹ := by rw [inv_pow, Real.sq_sqrt (by positivity)]
-
-private theorem memLp_top_symbolDifference : MemLp symbolDifference ∞ volume :=
-  memLp_top_of_bound memLp_two_symbolDifference.aestronglyMeasurable 1
-    (ae_of_all _ fun ξ ↦ (norm_symbolDifference_le ξ).trans
-      (inv_le_one_of_one_le₀ (Real.one_le_sqrt.2 (by linarith [sq_nonneg ξ]))))
-
-/-- The multiplier `(2πi)⁻¹ ∂ J^{-1}` is `i H` plus the multiplier with the square-integrable
-symbol `symbolDifference`. -/
-private theorem memLp_besselDerivSymbol_toLp_eq :
-    memLp_besselDerivSymbol.toLp _ =
-      Complex.I • rieszSymbolLp (1 : ℝ) + memLp_top_symbolDifference.toLp _ := by
-  refine Lp.ext ?_
-  filter_upwards [memLp_besselDerivSymbol.coeFn_toLp, Lp.coeFn_add (Complex.I • rieszSymbolLp 1)
-    (memLp_top_symbolDifference.toLp _), Lp.coeFn_smul Complex.I (rieszSymbolLp (1 : ℝ)),
-    coeFn_rieszSymbolLp (1 : ℝ), memLp_top_symbolDifference.coeFn_toLp] with ξ h₁ h₂ h₃ h₄ h₅
-  rw [h₁, h₂, Pi.add_apply, h₃, Pi.smul_apply, h₄, h₅]
-  simp only [besselDerivSymbol_eq, rieszSymbol_real, smul_eq_mul]
-  push_cast
-  linear_combination (Real.sign ξ : ℂ) * Complex.I_sq
-
-/-- The multiplier with the square-integrable symbol `symbolDifference` maps `L²` into `L^∞`. -/
-private theorem memLp_top_fourierMultiplierCLM_symbolDifference (f : Lp ℂ 2 (volume : Measure ℝ)) :
-    MemLp (Lp.fourierMultiplierCLM ℂ (memLp_top_symbolDifference.toLp _) f) ∞ volume :=
+/-- The multiplier with the square-integrable symbol `TauCeti.besselDerivSymbolSubSign` maps `L²`
+into `L^∞`. -/
+private theorem memLp_top_fourierMultiplierCLM_besselDerivSymbolSubSign
+    (f : Lp ℂ 2 (volume : Measure ℝ)) :
+    MemLp (Lp.fourierMultiplierCLM ℂ (memLp_top_besselDerivSymbolSubSign.toLp _) f) ∞ volume :=
   (memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2 <|
     (Lp.eLpNorm_fourierMultiplierCLM_top_le_of_memLp_two
-      memLp_top_symbolDifference.coeFn_toLp memLp_two_symbolDifference _).trans_lt
-        (ENNReal.mul_lt_top memLp_two_symbolDifference.eLpNorm_lt_top (Lp.eLpNorm_lt_top _))
-
-/-- On `L²`, the multiplier with symbol `ξ (1 + ξ²)^{-1/2}` is `i H` plus the multiplier with the
-square-integrable symbol `symbolDifference`. -/
-private theorem fourierMultiplierCLM_besselDerivSymbol_eq (f : Lp ℂ 2 (volume : Measure ℝ)) :
-    Lp.fourierMultiplierCLM ℂ (memLp_besselDerivSymbol.toLp _) f =
-      Complex.I • rieszTransform ℂ (1 : ℝ) f +
-        Lp.fourierMultiplierCLM ℂ (memLp_top_symbolDifference.toLp _) f := by
-  rw [memLp_besselDerivSymbol_toLp_eq, Lp.fourierMultiplierCLM_add,
-    Lp.fourierMultiplierCLM_smul, rieszTransform_def, add_apply, smul_apply]
+      memLp_top_besselDerivSymbolSubSign.coeFn_toLp memLp_two_besselDerivSymbolSubSign _).trans_lt
+        (ENNReal.mul_lt_top memLp_two_besselDerivSymbolSubSign.eLpNorm_lt_top
+          (Lp.eLpNorm_lt_top _))
 
 /-- The multiplier with symbol `ξ (1 + ξ²)^{-1/2}` does not map `1_{[0, 1]}` to an essentially
 bounded function: it is `i H 1_{[0, 1]}` plus an essentially bounded function. -/
 private theorem not_ae_norm_fourierMultiplierCLM_besselDerivSymbol_le (C : ℝ) :
-    ¬ ∀ᵐ x ∂volume, ‖Lp.fourierMultiplierCLM ℂ (memLp_besselDerivSymbol.toLp _) indicatorIcc₂ x‖ ≤
-      C := by
+    ¬ ∀ᵐ x ∂volume,
+      ‖Lp.fourierMultiplierCLM ℂ (memLp_top_besselDerivSymbol.toLp _) indicatorIcc₂ x‖ ≤ C := by
   intro hT
-  set S := Lp.fourierMultiplierCLM ℂ (memLp_top_symbolDifference.toLp _) indicatorIcc₂
-  have hS : MemLp S ∞ volume := memLp_top_fourierMultiplierCLM_symbolDifference _
+  set S := Lp.fourierMultiplierCLM ℂ (memLp_top_besselDerivSymbolSubSign.toLp _) indicatorIcc₂
+  have hS : MemLp S ∞ volume := memLp_top_fourierMultiplierCLM_besselDerivSymbolSubSign _
   have hTS := fourierMultiplierCLM_besselDerivSymbol_eq indicatorIcc₂
   -- Hence `H 1_{[0, 1]} = -i (T 1_{[0, 1]} - S)` is essentially bounded, which it is not.
   have hH : ∀ᵐ x ∂volume, ‖rieszTransform ℂ (1 : ℝ) indicatorIcc₂ x‖ ≤ C + ‖hS.toLp S‖ := by
@@ -200,7 +120,7 @@ private theorem not_ae_norm_fourierMultiplierCLM_besselDerivSymbol_le (C : ℝ) 
     rw [← hTS, Pi.add_apply, h₅, Pi.smul_apply] at h₄
     rw [h₃] at h₂
     have hH : rieszTransform ℂ (1 : ℝ) indicatorIcc₂ x = -Complex.I •
-        (Lp.fourierMultiplierCLM ℂ (memLp_besselDerivSymbol.toLp _) indicatorIcc₂ x - S x) := by
+        (Lp.fourierMultiplierCLM ℂ (memLp_top_besselDerivSymbol.toLp _) indicatorIcc₂ x - S x) := by
       rw [h₄]
       simp [← mul_assoc]
     rw [hH, norm_smul, norm_neg, Complex.norm_I, one_mul]
@@ -235,7 +155,7 @@ private theorem exists_ofRealCLM_compLp_eq_besselPotential_indicatorIccTop :
 multiplier with symbol `ξ (1 + ξ²)^{-1/2}`. -/
 private theorem lineDerivOp_besselPotential_indicatorIccTop :
     ∂_{(1 : ℝ)} (besselPotential ℝ ℂ (-1) indicatorIccTop) =
-      ((2 * π * Complex.I) • Lp.fourierMultiplierCLM ℂ (memLp_besselDerivSymbol.toLp _)
+      ((2 * π * Complex.I) • Lp.fourierMultiplierCLM ℂ (memLp_top_besselDerivSymbol.toLp _)
         indicatorIcc₂ : Lp ℂ 2 (volume : Measure ℝ)) := by
   have h : (indicatorIccTop : 𝓢'(ℝ, ℂ)) = indicatorIcc₂ :=
     Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.2
@@ -243,7 +163,7 @@ private theorem lineDerivOp_besselPotential_indicatorIccTop :
   rw [lineDerivOp_besselPotential, besselPotential_neg_one_lineDerivOp_eq, h,
     Lp.toTemperedDistribution_smul]
   exact congrArg ((2 * π * Complex.I) • ·) (Lp.fourierMultiplierCLM_toTemperedDistribution_eq
-    (F := ℂ) (g := besselDerivSymbol) (hg := by fun_prop) (hg' := memLp_besselDerivSymbol)
+    (F := ℂ) (g := besselDerivSymbol) (hg := by fun_prop) (hg' := memLp_top_besselDerivSymbol)
     (f := indicatorIcc₂))
 
 /-- **`H^{1,∞}(ℝ)` is not contained in `W^{1,∞}(ℝ)`.** There is a real bounded function `u` on
@@ -259,17 +179,16 @@ theorem exists_memSobolev_one_top_and_not_exists_wkp_value_eq :
   refine ⟨u, ⟨indicatorIccTop, by rw [hu]; simp⟩, fun ⟨w, hw⟩ ↦ ?_⟩
   -- A weak derivative `d ∈ L^∞` of `u` is its distributional derivative.
   obtain ⟨d, hd⟩ := Wkp.exists_hasWeakLineDerivOn_value 0 w (1 : ℝ)
-  have hvol : (volume : Measure ℝ).restrict ((⊤ : TopologicalSpace.Opens ℝ) : Set ℝ) = volume := by
-    simp
-  set d' : Lp ℝ ∞ (volume : Measure ℝ) := castLpₗᵢ (𝕜 := ℝ) hvol (Wkp.value 0 d)
+  set d' : Lp ℝ ∞ (volume : Measure ℝ) :=
+    castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top volume) (Wkp.value 0 d)
   have hd' : HasWeakLineDerivOn volume ⊤ u d' 1 :=
     (hd.congr_ae (ae_restrict_of_ae hw)).congr_ae_deriv
-      (.of_forall fun x ↦ (coeFn_castLpₗᵢ hvol _ x).symm)
+      (.of_forall fun x ↦ (coeFn_castLpₗᵢ (Measure.restrict_coe_opens_top volume) _ x).symm)
   have hD := (hasWeakLineDerivOn_iff_lineDerivOp_toTemperedDistribution_ofReal_eq u d' 1).1 hd'
   rw [hu, lineDerivOp_besselPotential_indicatorIccTop] at hD
   -- So `2πi T 1_{[0, 1]} = D` is essentially bounded, and so is `T 1_{[0, 1]}`.
   set D := Complex.ofRealCLM.compLp d'
-  set T := Lp.fourierMultiplierCLM ℂ (memLp_besselDerivSymbol.toLp _) indicatorIcc₂
+  set T := Lp.fourierMultiplierCLM ℂ (memLp_top_besselDerivSymbol.toLp _) indicatorIcc₂
   have hDT : ⇑D =ᵐ[volume] ⇑((2 * π * Complex.I) • T) :=
     (Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.1 hD).symm
   refine not_ae_norm_fourierMultiplierCLM_besselDerivSymbol_le ((2 * π)⁻¹ * ‖D‖) ?_
@@ -297,32 +216,21 @@ private theorem exists_besselPotential_one_eq_add_rieszTransform
     (hasWeakLineDerivOn_iff_lineDerivOp_toTemperedDistribution_ofReal_eq u g 1).1 h
   obtain ⟨b₀, hb₀, -, -⟩ := exists_besselPotential_neg_eq_and_norm_le_norm one_pos
     (Complex.ofRealCLM.compLp u)
-  set S := Lp.fourierMultiplierCLM ℂ (memLp_top_symbolDifference.toLp _) G
-  have hS : MemLp S ∞ volume := memLp_top_fourierMultiplierCLM_symbolDifference G
+  set S := Lp.fourierMultiplierCLM ℂ (memLp_top_besselDerivSymbolSubSign.toLp _) G
+  have hS : MemLp S ∞ volume := memLp_top_fourierMultiplierCLM_besselDerivSymbolSubSign G
   have hSt : (S : 𝓢'(ℝ, ℂ)) = (hS.toLp S : 𝓢'(ℝ, ℂ)) :=
     Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.2 hS.coeFn_toLp.symm
-  have hTS := fourierMultiplierCLM_besselDerivSymbol_eq G
-  -- On the line `Δ = ∂²`, so `J U = J^{-1} (U - (2π)⁻² ∂ G)`.
-  have hΔ : Δ U = ∂_{(1 : ℝ)} (G : 𝓢'(ℝ, ℂ)) := by
-    simp [laplacian_eq_sum (OrthonormalBasis.singleton (Fin 1) ℝ), hD]
-  have hJ : besselPotential ℝ ℂ 1 U = besselPotential ℝ ℂ (-1) (besselPotential ℝ ℂ 2 U) := by
-    rw [besselPotential_besselPotential_apply]
-    norm_num
-  -- `J^{-1} ∂ G = 2πi T G` with `T G = i H G + S`.
-  have hT : besselPotential ℝ ℂ (-1) (∂_{(1 : ℝ)} (G : 𝓢'(ℝ, ℂ))) =
-      (2 * π * Complex.I) • (((Complex.I • rieszTransform ℂ (1 : ℝ) G :
-        Lp ℂ 2 (volume : Measure ℝ)) : 𝓢'(ℝ, ℂ)) + (hS.toLp S : 𝓢'(ℝ, ℂ))) := by
-    rw [besselPotential_neg_one_lineDerivOp_eq,
-      Lp.fourierMultiplierCLM_toTemperedDistribution_eq (F := ℂ) (g := besselDerivSymbol)
-        (hg := by fun_prop) (hg' := memLp_besselDerivSymbol) (f := G), hTS,
-      Lp.toTemperedDistribution_add, hSt]
+  -- `T G = i H G + S`.
+  have hT : (Lp.fourierMultiplierCLM ℂ (memLp_top_besselDerivSymbol.toLp _) G : 𝓢'(ℝ, ℂ)) =
+      ((Complex.I • rieszTransform ℂ (1 : ℝ) G : Lp ℂ 2 (volume : Measure ℝ)) : 𝓢'(ℝ, ℂ)) +
+        (hS.toLp S : 𝓢'(ℝ, ℂ)) := by
+    rw [fourierMultiplierCLM_besselDerivSymbol_eq G, Lp.toTemperedDistribution_add, hSt]
   have hc : -((2 * π : ℂ) ^ 2)⁻¹ * (2 * π * Complex.I) * Complex.I = (2 * π : ℂ)⁻¹ := by
     field_simp
     linear_combination -Complex.I_sq
   refine ⟨b₀ + (-((2 * π : ℂ) ^ 2)⁻¹ * (2 * π * Complex.I)) • hS.toLp S, ?_⟩
   -- Expand `J U = J^{-1} U - (2π)⁻² (2πi) (i H G + S)` and collect the coefficient of `H G`.
-  rw [hJ, besselPotential_two_eq_sub_laplacian, map_sub, hb₀, hΔ,
-    ContinuousLinearMap.map_smul_of_tower, hT, ← hc]
+  rw [besselPotential_one_eq_of_lineDerivOp_eq hD, hb₀, hT, ← hc]
   simp only [Lp.toTemperedDistribution_add, Lp.toTemperedDistribution_smul, ← Complex.coe_smul]
   push_cast
   module
@@ -360,63 +268,29 @@ theorem memSobolev_one_top_iff_memLp_rieszTransform {u : Lp ℝ ∞ (volume : Me
 
 /-! ### The witness: a trapezoid -/
 
-/-- The trapezoid with corners `0, 1, 2, 3`: it rises with slope `1` on `[0, 1]`, equals `1` on
-`[1, 2]`, falls with slope `-1` on `[2, 3]` and vanishes outside `[0, 3]`. -/
-private def trapezoid (x : ℝ) : ℝ := max 0 (min x 1) - max 0 (min (x - 2) 1)
+/-- The trapezoid with corners `0, 1, 2, 3`, the difference of two ramps of width `1`: it rises
+with slope `1` on `[0, 1]`, equals `1` on `[1, 2]`, falls with slope `-1` on `[2, 3]` and vanishes
+outside `[0, 3]`. -/
+private def trapezoid (x : ℝ) : ℝ := ramp 0 1 x - ramp 2 1 x
 
-/-- The derivative `1_{[0, 1]} - 1_{[2, 3]}` of the trapezoid. -/
+/-- The derivative `1_{(0, 1)} - 1_{(2, 3)}` of the trapezoid, away from its corners. -/
 private def trapezoidDeriv (x : ℝ) : ℝ :=
-  (Icc (0 : ℝ) 1).indicator (fun _ ↦ 1) x - (Icc (2 : ℝ) 3).indicator (fun _ ↦ 1) x
+  (Ioo (0 : ℝ) 1).indicator (fun _ ↦ 1) x - (Ioo (2 : ℝ) 3).indicator (fun _ ↦ 1) x
 
 private theorem lipschitzWith_trapezoid : LipschitzWith 2 trapezoid := by
-  convert (LipschitzWith.id.min_const 1 |>.const_max 0).sub
-    ((LipschitzWith.id.sub (LipschitzWith.const 2)).min_const 1 |>.const_max 0) using 1
+  convert (lipschitzWith_ramp 0 1).sub (lipschitzWith_ramp 2 1) using 1
   · norm_num
   · rfl
 
 private theorem abs_trapezoid_le (x : ℝ) : |trapezoid x| ≤ 1 := by
-  unfold trapezoid
-  rw [abs_le]
-  constructor <;>
-  linarith [le_max_left 0 (min x 1), le_max_left 0 (min (x - 2) 1),
-    max_le (zero_le_one' ℝ) (min_le_right x 1), max_le (zero_le_one' ℝ) (min_le_right (x - 2) 1)]
-
-/-- Away from its corners the trapezoid is differentiable, with derivative
-`1_{[0, 1]} - 1_{[2, 3]}`: it is affine near every other point. -/
-private theorem hasDerivAt_trapezoid {x : ℝ} (hx : x ∉ ({0, 1, 2, 3} : Set ℝ)) :
-    HasDerivAt trapezoid (trapezoidDeriv x) x := by
-  simp only [mem_insert_iff, mem_singleton_iff, not_or] at hx
-  obtain ⟨h0, h1, h2, h3⟩ := hx
-  -- On each of the five open intervals cut out by the corners, the trapezoid is affine.
-  have key : ∀ {a b c d : ℝ}, a < x → x < b → (∀ y ∈ Ioo a b, trapezoid y = c * y + d) →
-      trapezoidDeriv x = c → HasDerivAt trapezoid (trapezoidDeriv x) x :=
-    fun {a b c d} hax hxb hy hc ↦ by
-      have h := ((hasDerivAt_id x).const_mul c).add_const d
-      rw [mul_one] at h
-      rw [hc]
-      exact h.congr_of_eventuallyEq
-        (Filter.eventually_of_mem (Ioo_mem_nhds hax hxb) fun y hy' ↦ by simp only [hy y hy', id])
-  -- Each affine formula and each value of the derivative follows by splitting the `min`, `max`
-  -- and indicators into cases.
-  rcases lt_or_gt_of_ne h0 with hx0 | hx0
-  · refine key (a := x - 1) (b := 0) (c := 0) (d := 0) (by linarith) hx0 ?_ ?_ <;>
-      grind [trapezoid, trapezoidDeriv, indicator_apply]
-  rcases lt_or_gt_of_ne h1 with hx1 | hx1
-  · refine key (a := 0) (b := 1) (c := 1) (d := 0) hx0 hx1 ?_ ?_ <;>
-      grind [trapezoid, trapezoidDeriv, indicator_apply]
-  rcases lt_or_gt_of_ne h2 with hx2 | hx2
-  · refine key (a := 1) (b := 2) (c := 0) (d := 1) hx1 hx2 ?_ ?_ <;>
-      grind [trapezoid, trapezoidDeriv, indicator_apply]
-  rcases lt_or_gt_of_ne h3 with hx3 | hx3
-  · refine key (a := 2) (b := 3) (c := -1) (d := 3) hx2 hx3 ?_ ?_ <;>
-      grind [trapezoid, trapezoidDeriv, indicator_apply]
-  · refine key (a := 3) (b := x + 1) (c := 0) (d := 0) hx3 (by linarith) ?_ ?_ <;>
-      grind [trapezoid, trapezoidDeriv, indicator_apply]
+  have h := ramp_sub_ramp_mem_Icc zero_le_one zero_le_two x
+  rw [trapezoid, abs_le]
+  exact ⟨by linarith [h.1], h.2⟩
 
 private theorem ae_hasDerivAt_trapezoid :
-    ∀ᵐ x ∂(volume : Measure ℝ), HasDerivAt trapezoid (trapezoidDeriv x) x :=
-  (measure_eq_zero_iff_ae_notMem.1 ((Set.toFinite _).measure_zero volume)).mono
-    fun _ hx ↦ hasDerivAt_trapezoid hx
+    ∀ᵐ x ∂(volume : Measure ℝ), HasDerivAt trapezoid (trapezoidDeriv x) x := by
+  filter_upwards [ae_hasDerivAt_ramp_sub_ramp (s := 0) (t := 2) one_pos one_pos] with x h
+  exact h.congr_deriv (by norm_num [trapezoidDeriv])
 
 /-- The derivative `1_{[0, 1]} - 1_{[2, 3]}` of the trapezoid as an element of `L²(ℝ)`. -/
 private abbrev trapezoidDeriv₂ : Lp ℝ 2 (volume : Measure ℝ) :=
@@ -424,7 +298,9 @@ private abbrev trapezoidDeriv₂ : Lp ℝ 2 (volume : Measure ℝ) :=
     indicatorConstLp 2 (s := Icc (2 : ℝ) 3) measurableSet_Icc measure_Icc_lt_top.ne 1
 
 private theorem trapezoidDeriv₂_ae_eq : ⇑trapezoidDeriv₂ =ᵐ[volume] trapezoidDeriv :=
-  (Lp.coeFn_sub _ _).trans (indicatorConstLp_coeFn.sub indicatorConstLp_coeFn)
+  (Lp.coeFn_sub _ _).trans
+    ((indicatorConstLp_coeFn.trans (indicator_ae_eq_of_ae_eq_set Ioo_ae_eq_Icc.symm)).sub
+      (indicatorConstLp_coeFn.trans (indicator_ae_eq_of_ae_eq_set Ioo_ae_eq_Icc.symm)))
 
 /-- The indicator of `[2, 3]` as an element of `L²(ℝ, ℂ)`. -/
 private abbrev indicatorIcc₂₃ : Lp ℂ 2 (volume : Measure ℝ) :=

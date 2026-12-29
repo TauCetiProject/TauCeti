@@ -155,7 +155,7 @@ theorem IsPowerful.gradedPow_gradedBracket_zero_zero (hp : p.Prime) (hG : IsPowe
   rcases hp.eq_two_or_odd' with rfl | hodd
   · -- Both sides vanish: `[x, y] = 0`, and then `[π x, y] = π [x, y] + [[x, y], x] = 0`.
     have h := gradedPow_gradedBracket_zero_zero x y
-    simp only [hG.gradedBracket_zero_zero_eq_zero_of_two x y, map_zero, AddMonoidHom.zero_apply,
+    simp only [hG.gradedBracket_zero_zero_eq_zero_of_two x y, map_zero, zero_apply,
       smul_zero, add_zero, gradedPow_zero] at h ⊢
     exact h
   · exact gradedPow_gradedBracket_left_zero_of_odd hodd x y
@@ -294,58 +294,6 @@ theorem IsPowerful.pLowerCentralSeries_eq_closedPowerSubgroup (hp : p.Prime) (hG
   rw [gradedPowIter_gradedMkZero, gradedMk_eq_gradedMk_iff, QuotientGroup.eq] at hg
   simpa using mul_mem_sup (pow_mem_closedPowerSubgroup (n := p ^ k) g) hg
 
-/-- **The terms of the lower `p`-series of a powerful pro-`p` group are powerful**, for a
-topologically finitely generated powerful pro-`p` group and a prime `p`. For `k ≥ 1` the
-commutators of `λ_k` lie in `λ_{2k+1} ≤ λ_{k+2} = G^{p^{k+2}}`, which lies in `(λ_k)ᵖ` and, for
-`p = 2`, in `(λ_k)⁴`. -/
-theorem IsPowerful.to_pLowerCentralSeries (hp : p.Prime) (hG : IsPowerful p G) (hP : IsProP p G)
-    (hfg : IsTopologicallyFinitelyGenerated G) (k : ℕ) :
-    IsPowerful p (pLowerCentralSeries p G k) := by
-  rw [isPowerful_iff,
-    ← Subgroup.map_le_map_iff_of_injective (pLowerCentralSeries p G k).subtype_injective,
-    commutator_def, map_commutator, ← MonoidHom.range_eq_map, range_subtype]
-  refine le_trans ?_ (closedPowerSubgroup_mul_le_map_subtype_closedPowerSubgroup
-    (isClosed_pLowerCentralSeries k)
-    fun g ↦ closedPowerSubgroup_pow_le_pLowerCentralSeries k (pow_mem_closedPowerSubgroup g))
-  cases k with
-  | zero => simpa [commutator_def, isPowerful_iff] using hG
-  | succ k =>
-    have hq : (if p = 2 then 4 else p) ∣ p ^ 2 := by
-      split_ifs with h2
-      · subst h2; norm_num
-      · exact dvd_pow_self p two_ne_zero
-    have hdvd : p ^ (k + 1) * (if p = 2 then 4 else p) ∣ p ^ (k + 1 + 2) := by
-      rw [pow_add p (k + 1) 2]
-      exact mul_dvd_mul_left _ hq
-    calc ⁅pLowerCentralSeries p G (k + 1), pLowerCentralSeries p G (k + 1)⁆
-        ≤ pLowerCentralSeries p G (k + 1 + (k + 1) + 1) := commutator_pLowerCentralSeries_le _ _
-      _ ≤ pLowerCentralSeries p G (k + 1 + 2) := pLowerCentralSeries_antitone (by omega)
-      _ = closedPowerSubgroup (p ^ (k + 1 + 2)) G :=
-        hG.pLowerCentralSeries_eq_closedPowerSubgroup hp hP hfg _
-      _ ≤ _ := closedPowerSubgroup_le_of_dvd hdvd
-
-/-- **The lower `p`-series of a term of the lower `p`-series**: for a topologically finitely
-generated powerful pro-`p` group and a prime `p`, the `j`-th term of the lower `p`-series of `λ_k`,
-computed inside `λ_k`, is `λ_{k+j}`. Both are closed power subgroups, `(λ_k)^{p^j}` and
-`G^{p^{k+j}}`; for `j = 1` this says `λ_{k+1} = (λ_k)ᵖ`. -/
-theorem IsPowerful.map_subtype_pLowerCentralSeries_pLowerCentralSeries (hp : p.Prime)
-    (hG : IsPowerful p G) (hP : IsProP p G) (hfg : IsTopologicallyFinitelyGenerated G) (k j : ℕ) :
-    (pLowerCentralSeries p (pLowerCentralSeries p G k) j).map (pLowerCentralSeries p G k).subtype =
-      pLowerCentralSeries p G (k + j) := by
-  have hL := hfg.of_openSubgroup ⟨_, hfg.isOpen_pLowerCentralSeries hp k⟩
-  rw [(hG.to_pLowerCentralSeries hp hP hfg k).pLowerCentralSeries_eq_closedPowerSubgroup
-    hp (hP.subgroup _) hL j]
-  refine le_antisymm ?_ ?_
-  · rw [Subgroup.map_le_iff_le_comap]
-    refine (closedPowerSubgroup_le_iff ((isClosed_pLowerCentralSeries (k + j)).preimage
-      continuous_subtypeVal)).mpr fun x ↦ ?_
-    rw [Subgroup.mem_comap, coe_subtype, Subgroup.coe_pow]
-    exact pow_pow_mem_pLowerCentralSeries x.property j
-  · rw [hG.pLowerCentralSeries_eq_closedPowerSubgroup hp hP hfg, pow_add]
-    exact closedPowerSubgroup_mul_le_map_subtype_closedPowerSubgroup
-      (isClosed_pLowerCentralSeries k)
-      fun g ↦ closedPowerSubgroup_pow_le_pLowerCentralSeries k (pow_mem_closedPowerSubgroup g)
-
 /-- **The successive indices of the lower `p`-series of a powerful group are non-increasing**:
 `[λ_{k+1} : λ_{k+2}] ≤ [λ_k : λ_{k+1}]` for a topologically finitely generated powerful profinite
 group and a prime `p`, because `π` maps `gr_k(G)` onto `gr_{k+1}(G)`. -/
@@ -429,6 +377,58 @@ theorem IsPowerful.commutator_mem_pLowerCentralSeries_of_two
     have hmem := (commutatorElement_pow_right_mem_iff hcentral 2).mpr
       (pow_mem_pLowerCentralSeries hc)
     exact pLowerCentralSeries_antitone (by omega) hmem
+
+/-- In a topologically finitely generated powerful pro-`p` group, every subgroup `H`
+with `λ_{2k} ≤ H ≤ λ_k` is powerful. -/
+theorem IsPowerful.of_pLowerCentralSeries_le_of_le (hp : p.Prime) (hG : IsPowerful p G)
+    (hP : IsProP p G) (hfg : IsTopologicallyFinitelyGenerated G) {k : ℕ} {H : Subgroup G}
+    (hlo : pLowerCentralSeries p G (k + k) ≤ H) (hhi : H ≤ pLowerCentralSeries p G k) :
+    IsPowerful p H := by
+  have hc := H.isClosed_of_isOpen
+    (Subgroup.isOpen_mono hlo (hfg.isOpen_pLowerCentralSeries hp _))
+  rw [isPowerful_iff, ← Subgroup.map_subtype_le_map_subtype, Subgroup.map_subtype_commutator]
+  refine le_trans (commutator_mono hhi hhi) (le_trans ?_
+    (closedPowerSubgroup_mul_le_map_subtype_closedPowerSubgroup hc fun g ↦
+      hlo (closedPowerSubgroup_pow_le_pLowerCentralSeries _ (pow_mem_closedPowerSubgroup g))))
+  split_ifs with h
+  · subst p
+    -- At 2 the extra step in the commutator estimate gives fourth powers.
+    rw [show (4 : ℕ) = 2 ^ 2 by norm_num, ← pow_add,
+      ← hG.pLowerCentralSeries_eq_closedPowerSubgroup hp hP hfg]
+    exact Subgroup.commutator_le.mpr fun _ hx _ hy ↦
+      hG.commutator_mem_pLowerCentralSeries_of_two hP hfg hx hy
+  · rw [← pow_succ, ← hG.pLowerCentralSeries_eq_closedPowerSubgroup hp hP hfg]
+    exact commutator_pLowerCentralSeries_le _ _
+
+/-- The terms of the lower `p`-series of a topologically finitely generated powerful
+pro-`p` group are powerful. -/
+theorem IsPowerful.to_pLowerCentralSeries (hp : p.Prime) (hG : IsPowerful p G) (hP : IsProP p G)
+    (hfg : IsTopologicallyFinitelyGenerated G) (k : ℕ) :
+    IsPowerful p (pLowerCentralSeries p G k) :=
+  hG.of_pLowerCentralSeries_le_of_le hp hP hfg
+    (pLowerCentralSeries_antitone (Nat.le_add_right k k)) le_rfl
+
+/-- **The lower `p`-series of a term of the lower `p`-series**: for a topologically finitely
+generated powerful pro-`p` group and a prime `p`, the `j`-th term of the lower `p`-series of `λ_k`,
+computed inside `λ_k`, is `λ_{k+j}`. Both are closed power subgroups, `(λ_k)^{p^j}` and
+`G^{p^{k+j}}`; for `j = 1` this says `λ_{k+1} = (λ_k)ᵖ`. -/
+theorem IsPowerful.map_subtype_pLowerCentralSeries_pLowerCentralSeries (hp : p.Prime)
+    (hG : IsPowerful p G) (hP : IsProP p G) (hfg : IsTopologicallyFinitelyGenerated G) (k j : ℕ) :
+    (pLowerCentralSeries p (pLowerCentralSeries p G k) j).map (pLowerCentralSeries p G k).subtype =
+      pLowerCentralSeries p G (k + j) := by
+  have hL := hfg.of_openSubgroup ⟨_, hfg.isOpen_pLowerCentralSeries hp k⟩
+  rw [(hG.to_pLowerCentralSeries hp hP hfg k).pLowerCentralSeries_eq_closedPowerSubgroup
+    hp (hP.subgroup _) hL j]
+  refine le_antisymm ?_ ?_
+  · rw [Subgroup.map_le_iff_le_comap]
+    refine (closedPowerSubgroup_le_iff ((isClosed_pLowerCentralSeries (k + j)).preimage
+      continuous_subtypeVal)).mpr fun x ↦ ?_
+    rw [Subgroup.mem_comap, coe_subtype, Subgroup.coe_pow]
+    exact pow_pow_mem_pLowerCentralSeries x.property j
+  · rw [hG.pLowerCentralSeries_eq_closedPowerSubgroup hp hP hfg, pow_add]
+    exact closedPowerSubgroup_mul_le_map_subtype_closedPowerSubgroup
+      (isClosed_pLowerCentralSeries k)
+      fun g ↦ closedPowerSubgroup_pow_le_pLowerCentralSeries k (pow_mem_closedPowerSubgroup g)
 
 /-- **In a torsion-free powerful group the `p`-power operator is injective**: `π` maps `gr_k(G)`
 injectively to `gr_{k+1}(G)` for a topologically finitely generated, torsion-free, powerful pro-`p`

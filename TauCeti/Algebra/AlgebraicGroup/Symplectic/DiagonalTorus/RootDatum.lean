@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Weight
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.DiagonalTorus.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RootSubgroup.Opposite
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.C.Classical
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.NonSimplyLaced
 
@@ -36,7 +37,7 @@ is exactly the character through which the diagonal torus rescales that subgroup
 ## Main definitions
 
 * `TauCeti.GLSymplecticFin.RootSubgroupIndex.equivTypeCIndex`: the symplectic root subgroups are
-  indexed by the type `C` root indices.
+  indexed by the type `C` root indices, so there are finitely many of them.
 * `TauCeti.Symplectic.diagonalRootDatum`: the type `Cₘ` root datum on the lattices of the diagonal
   torus.
 * `TauCeti.soOddRootDatum`: its dual, the root datum of `SO_{2m+1}` relative to its diagonal
@@ -54,7 +55,7 @@ is exactly the character through which the diagonal torus rescales that subgroup
 * `TauCeti.Symplectic.diagonalRootDatum_root_positiveLong` and its companions: the roots in
   coordinates.
 * `TauCeti.Symplectic.diagonalRootDatum_coroot_positiveLong` and its companions: the coroots in
-  coordinates.
+  coordinates, with `TauCeti.Symplectic.diagonalRootDatum_coroot_apply` for all roots at once.
 * `TauCeti.Symplectic.diagonalRootDatum_reflection_positiveLong_apply` and its companions: each
   reflection is a signed permutation of the coordinates.
 * `TauCeti.Symplectic.diagonalRootDatum_coreflection_positiveLong_apply` and its companions: each
@@ -134,6 +135,10 @@ def equivTypeCIndex (m : ℕ) : RootSubgroupIndex m ≃ TypeCIndex m where
   left_inv := ofTypeCIndex_toTypeCIndex
   right_inv := toTypeCIndex_ofTypeCIndex
 
+/-- There are finitely many symplectic root subgroups, as many as type `C` root indices. -/
+instance (m : ℕ) : Finite (RootSubgroupIndex m) :=
+  .of_equiv _ (equivTypeCIndex m).symm
+
 /-- The long root `2eᵢ` has type `C` index `(i, i, false)`. -/
 @[simp]
 theorem equivTypeCIndex_positiveLong (i : Fin m) :
@@ -205,6 +210,13 @@ theorem equivTypeCIndex_symm_of_gt_false {a b : Fin m} (h : b < a) :
 theorem equivTypeCIndex_symm_of_gt_true {a b : Fin m} (h : b < a) :
     (equivTypeCIndex m).symm (a, b, true) = .negativeSum b a h := by
   simp [equivTypeCIndex, ofTypeCIndex, h, not_lt_of_gt h]
+
+/-- There are `2m²` symplectic root subgroups. -/
+theorem natCard (m : ℕ) : Nat.card (RootSubgroupIndex m) = 2 * m ^ 2 := by
+  rw [Nat.card_congr (equivTypeCIndex m)]
+  simp only [TypeCIndex, Nat.card_eq_fintype_card, Fintype.card_prod, Fintype.card_fin,
+    Fintype.card_bool]
+  ring
 
 end GLSymplecticFin.RootSubgroupIndex
 
@@ -421,6 +433,19 @@ theorem diagonalRootDatum_root_negativeSum {i j : Fin m} (hij : i < j) :
     characterEquiv_signedWeight]
   simp only [↓reduceIte, neg_smul, one_smul, neg_add_rev]
 
+/-- The root of the opposite index is the negative of the root. -/
+@[simp]
+theorem diagonalRootDatum_root_opposite (root : RootSubgroupIndex m) :
+    (diagonalRootDatum.{u} m).root root.opposite = -(diagonalRootDatum.{u} m).root root := by
+  cases root <;> simp
+
+/-- The reflection in a root exchanges it with the opposite root. -/
+@[simp]
+theorem diagonalReflectionIndex_self (root : RootSubgroupIndex m) :
+    diagonalReflectionIndex root root = root.opposite := by
+  rw [diagonalReflectionIndex_eq_iff.{0}, RootPairing.reflection_apply_self,
+    diagonalRootDatum_root_opposite]
+
 /-! ### The coroots in coordinates -/
 
 /-- The coroot of the long root `2eᵢ` is the halved cocharacter `eᵢ`. -/
@@ -474,6 +499,61 @@ theorem diagonalRootDatum_coroot_negativeSum {i j : Fin m} (hij : i < j) :
     coroot_typeCIndexEquiv_of_gt hij, map_add, cocharacterEquiv_signedCoweight,
     cocharacterEquiv_signedCoweight]
   simp only [↓reduceIte, neg_smul, one_smul, neg_add_rev]
+
+/-- The coroots of the root datum of `Sp₂ₘ` have the coordinates `corootVector`. -/
+theorem diagonalRootDatum_coroot_apply (root : RootSubgroupIndex m) (i : ULift.{u} (Fin m)) :
+    (diagonalRootDatum.{u} m).coroot root i = root.corootVector i.down := by
+  cases root <;> simp [Pi.single_apply, ULift.ext_iff]
+
+/-- The coroot of the opposite index is the negative of the coroot. -/
+@[simp]
+theorem diagonalRootDatum_coroot_opposite (root : RootSubgroupIndex m) :
+    (diagonalRootDatum.{u} m).coroot root.opposite = -(diagonalRootDatum.{u} m).coroot root := by
+  ext i
+  rw [Pi.neg_apply, diagonalRootDatum_coroot_apply, diagonalRootDatum_coroot_apply,
+    RootSubgroupIndex.corootVector_opposite, Pi.neg_apply]
+
+/-- A coroot evaluates on a character by the dot pairing. -/
+theorem diagonalRootDatum_coroot'_apply (p : RootSubgroupIndex m) (x : ULift.{u} (Fin m) →₀ ℤ) :
+    (diagonalRootDatum.{u} m).coroot' p x =
+      SplitTorus.dotPairing x ((diagonalRootDatum.{u} m).coroot p) := by
+  rw [RootPairing.coroot', LinearMap.flip_apply, diagonalRootDatum_toLinearMap]
+
+/-- The coroot of the long root `2eᵢ` reads off the coordinate `xᵢ`. -/
+theorem diagonalRootDatum_coroot'_positiveLong_apply (i : Fin m) (x : ULift.{u} (Fin m) →₀ ℤ) :
+    (diagonalRootDatum.{u} m).coroot' (.positiveLong i) x = x (ULift.up i) := by
+  rw [diagonalRootDatum_coroot'_apply, diagonalRootDatum_coroot_positiveLong,
+    SplitTorus.dotPairing_single, mul_one]
+
+/-- The coroot of the long root `-2eᵢ` reads off `-xᵢ`. -/
+theorem diagonalRootDatum_coroot'_negativeLong_apply (i : Fin m) (x : ULift.{u} (Fin m) →₀ ℤ) :
+    (diagonalRootDatum.{u} m).coroot' (.negativeLong i) x = -x (ULift.up i) := by
+  rw [diagonalRootDatum_coroot'_apply, diagonalRootDatum_coroot_negativeLong, map_neg,
+    SplitTorus.dotPairing_single, mul_one]
+
+/-- The coroot of the short root `eᵢ - eⱼ` reads off `xᵢ - xⱼ`. -/
+theorem diagonalRootDatum_coroot'_difference_apply {i j : Fin m} (hij : i ≠ j)
+    (x : ULift.{u} (Fin m) →₀ ℤ) :
+    (diagonalRootDatum.{u} m).coroot' (.difference i j hij) x =
+      x (ULift.up i) - x (ULift.up j) := by
+  rw [diagonalRootDatum_coroot'_apply, diagonalRootDatum_coroot_difference, map_sub,
+    SplitTorus.dotPairing_single, SplitTorus.dotPairing_single, mul_one, mul_one]
+
+/-- The coroot of the short root `eᵢ + eⱼ` reads off `xᵢ + xⱼ`. -/
+theorem diagonalRootDatum_coroot'_positiveSum_apply {i j : Fin m} (hij : i < j)
+    (x : ULift.{u} (Fin m) →₀ ℤ) :
+    (diagonalRootDatum.{u} m).coroot' (.positiveSum i j hij) x =
+      x (ULift.up i) + x (ULift.up j) := by
+  rw [diagonalRootDatum_coroot'_apply, diagonalRootDatum_coroot_positiveSum, map_add,
+    SplitTorus.dotPairing_single, SplitTorus.dotPairing_single, mul_one, mul_one]
+
+/-- The coroot of the short root `-(eᵢ + eⱼ)` reads off `-(xᵢ + xⱼ)`. -/
+theorem diagonalRootDatum_coroot'_negativeSum_apply {i j : Fin m} (hij : i < j)
+    (x : ULift.{u} (Fin m) →₀ ℤ) :
+    (diagonalRootDatum.{u} m).coroot' (.negativeSum i j hij) x =
+      -(x (ULift.up i) + x (ULift.up j)) := by
+  rw [diagonalRootDatum_coroot'_apply, diagonalRootDatum_coroot_negativeSum, map_neg, map_add,
+    SplitTorus.dotPairing_single, SplitTorus.dotPairing_single, mul_one, mul_one]
 
 /-! ### The reflections in coordinates -/
 

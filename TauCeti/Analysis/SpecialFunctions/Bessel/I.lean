@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Analytic
 
 /-!
 # The modified Bessel function of the first kind
@@ -61,6 +62,8 @@ von Mises–Fisher laws.
 * `Real.integral_exp_mul_cos_mul_cexp` — its complex form
   `∫_{-π}^{π} e^{κ cos θ} e^{i n θ} dθ = 2π I_{|n|}(κ)` for integer `n`, so the Fourier coefficients
   of `θ ↦ e^{κ cos θ}` are the values `I_{|n|}(κ)`.
+* `Real.abs_besselI_natCast_le_exp_abs`, `Real.besselI_zero_left_le_exp_abs` — `|I_n(x)| ≤ e^{|x|}`
+  for natural `n` and real `x`, and `I_0(x) ≤ e^{|x|}`.
 
 ## References
 
@@ -97,10 +100,10 @@ theorem besselI_def (ν x : ℝ) :
 theorem besselI_eq_rpow_mul (ν x : ℝ) :
     besselI ν x =
       (x / 2) ^ ν * (Complex.regularizedHGFun 0 {((ν + 1 : ℝ) : ℂ)} ((x / 2) ^ 2 : ℝ)).re := by
-  have hF := Complex.regularizedHGFun_zero_singleton_ofReal_im (ν + 1) ((x / 2) ^ 2)
-  rw [besselI_def, rpow_def]
-  push_cast at hF ⊢
-  rw [Complex.mul_re, hF, mul_zero, sub_zero]
+  rw [besselI_def]
+  have h := re_cpow_mul_regularizedHGFun_zero_singleton ν (ν + 1) (x / 2) ((x / 2) ^ 2)
+  push_cast at h ⊢
+  exact h
 
 /-- For `x > 0`, the regularized hypergeometric value `₀F₁(; a; x² / 4)` is
 `(x / 2) ^ (1 - a) * I_{a-1}(x)`. -/
@@ -216,17 +219,10 @@ theorem measurable_besselI : Measurable fun p : ℝ × ℝ => besselI p.1 p.2 :=
 /-- The derivative `I_ν'(x) = I_{ν+1}(x) + (ν / x) I_ν(x)` for `x ≠ 0`. -/
 theorem hasDerivAt_besselI (ν : ℝ) {x : ℝ} (hx : x ≠ 0) :
     HasDerivAt (besselI ν) (besselI (ν + 1) x + ν / x * besselI ν x) x := by
-  have hx2 : x / 2 ≠ 0 := div_ne_zero hx two_ne_zero
-  have hpow := ((hasDerivAt_id' x).div_const 2).rpow_const (p := ν) (Or.inl hx2)
-  have hF := (Complex.hasDerivAt_regularizedHGFun_zero_singleton_ofReal_re (ν + 1)
-    ((x / 2) ^ 2)).comp x (((hasDerivAt_id' x).div_const 2).pow 2)
-  refine ((hpow.mul hF).congr_of_eventuallyEq (Eventually.of_forall fun y => ?_)).congr_deriv ?_
-  · simp only [Pi.mul_apply, Function.comp_apply, Pi.pow_apply, besselI_eq_rpow_mul]
-  rw [besselI_eq_rpow_mul, besselI_eq_rpow_mul, rpow_sub_one hx2, rpow_add_one hx2]
-  simp only [Function.comp_apply, Pi.pow_apply]
-  push_cast
-  field_simp
-  ring
+  rw [add_comm]
+  simpa only [one_mul] using
+    hasDerivAt_of_eq_rpow_mul_regularizedHGFun_zero_singleton besselI 1
+      (by simpa only [one_mul] using besselI_eq_rpow_mul) ν hx
 
 /-- The derivative of the normalized Bessel function `(x / 2) ^ (-ν) I_ν(x)` at a
 nonzero argument is `(x / 2) ^ (-ν) I_{ν+1}(x)`. -/
@@ -331,6 +327,22 @@ theorem integral_exp_mul_cos_mul_cos (κ : ℝ) (n : ℕ) :
   · rw [RCLike.re_to_complex, Complex.re_ofReal_mul, ← Complex.ofReal_natCast,
       ← Complex.ofReal_mul, Complex.exp_ofReal_mul_I_re]
   · simp [← Complex.ofReal_ofNat, ← Complex.ofReal_mul]
+
+/-- For a natural order `n` and every real `x`, `|I_n(x)| ≤ e^{|x|}`. -/
+theorem abs_besselI_natCast_le_exp_abs (n : ℕ) (x : ℝ) : |besselI n x| ≤ exp |x| := by
+  have hle (θ : ℝ) : ‖exp (x * cos θ) * cos (n * θ)‖ ≤ exp |x| := by
+    rw [norm_mul, norm_eq_abs, norm_eq_abs, abs_exp]
+    refine (mul_le_of_le_one_right (exp_nonneg _) (abs_cos_le_one _)).trans (exp_le_exp.2 ?_)
+    calc x * cos θ ≤ |x| * |cos θ| := (le_abs_self _).trans_eq (abs_mul _ _)
+      _ ≤ |x| := mul_le_of_le_one_right (abs_nonneg x) (abs_cos_le_one θ)
+  have h := intervalIntegral.norm_integral_le_of_norm_le_const (a := -π) (b := π) fun θ _ => hle θ
+  rw [integral_exp_mul_cos_mul_cos, norm_eq_abs, abs_mul, abs_of_pos two_pi_pos, sub_neg_eq_add,
+    ← two_mul, abs_of_pos two_pi_pos] at h
+  exact le_of_mul_le_mul_left (h.trans_eq (mul_comm _ _)) two_pi_pos
+
+/-- For every real `x`, `I_0(x) ≤ e^{|x|}`. -/
+theorem besselI_zero_left_le_exp_abs (x : ℝ) : besselI 0 x ≤ exp |x| := by
+  simpa using (le_abs_self _).trans (abs_besselI_natCast_le_exp_abs 0 x)
 
 end CircleIntegral
 

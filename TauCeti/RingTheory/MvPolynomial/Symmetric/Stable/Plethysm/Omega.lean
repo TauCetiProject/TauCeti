@@ -40,7 +40,7 @@ public section
 
 namespace TauCeti
 
-open DirectSum PreLambdaStructure
+open _root_.DirectSum PreLambdaStructure
 
 namespace SymmetricFunction
 
@@ -54,8 +54,8 @@ private theorem omega_plethysm_of_stablePsum (x : stableSymmetricSubmodule ℤ d
         (of _ n (stablePsum ℤ (NeZero.ne n)))) =
       (-1) ^ ((n - 1) * d) * plethysm ℤ (symmetricFunction (binomial ℤ)) (omega ℤ (of _ d x))
         (of _ n (stablePsum ℤ (NeZero.ne n))) := by
-  rw [plethysm_symmetricFunction_of_stablePsum, plethysm_symmetricFunction_of_stablePsum,
-    omega_adams_of]
+  rw [plethysm_symmetricFunction_binomial_of_stablePsum,
+    plethysm_symmetricFunction_binomial_of_stablePsum, omega_adams_of]
 
 /-- **`ω` and plethysm**: `ω(f[g]) = (ωᵈ f)[ω g]` for symmetric functions `f` and `g` over `ℤ`
 with `g` homogeneous of degree `d`. -/

@@ -30,9 +30,10 @@ and identifies the Sobolev chart quantization `Op_χ(c)` on smooth sections with
 * `TauCeti.apply_eq_neg_of_sectionPrincipalSymbol_eq_smul`: at a nonzero covector `ξ ∈ T*ₓM` at
   which the geometric principal symbol of `P` is `r • id`, Seeley's chart scalar is
   `qᵢ(eᵢ x, η) = -r` at the frequency `η` dual to `ξ ∘ (deᵢ)⁻¹`.
-* `TauCeti.sectionClassicalPrincipalSymbol_sum_sectionChartQuantization`: if the classical matrix
-  symbols `cᵢ` of order `m` have principal symbols `ψᵢ qᵢ ^ a • id`, with `ψᵢ = 1` near the support
-  of the partition of unity `φᵢ`, then `∑ᵢ θᵢ Op(cᵢ) φᵢ` has principal symbol `(-r) ^ a • id`.
+* `TauCeti.sectionClassicalPrincipalSymbol_sum_sectionChartQuantization_eq_neg_rpow_smul`: if the
+  classical matrix symbols `cᵢ` of order `m` have principal symbols `ψᵢ qᵢ ^ a • id`, with `ψᵢ = 1`
+  near the support of the partition of unity `φᵢ`, then `∑ᵢ θᵢ Op(cᵢ) φᵢ` has principal symbol
+  `(-r) ^ a • id`.
 * `TauCeti.sectionChartSobolevToLpSection_sectionChartSobolevQuantization_smooth`: read in `L²`,
   the Sobolev chart quantization `Op_χ(c)` of a smooth section `u` is the class of
   `∑ᵢ θᵢ Op(cᵢ) φᵢ u`.
@@ -172,14 +173,42 @@ local macro "withComplexifiedMetric " F:term:max V:term:max n:term:max g:term:ma
     haveI := ($g).continuousFiberNorm_complexification
     $t)
 
+omit [ChartedSpace (CoordinateSpace n) M] [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
+  [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, CoordinateSpace n)]
+  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] [Fintype γ] in
+include ht in
+/-- Cutoffs `θᵢ` on the chart targets, carried back to `M` by the charts `eᵢ`, are supported in the
+base sets of the complexified frames `tᵢ`, which contain the chart sources. -/
+theorem symm_image_tsupport_subset_baseSet_complexification
+    (θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)) (i : γ) :
+    (e i).symm '' tsupport (θ i) ⊆ ((t i).complexification).baseSet :=
+  Trivialization.subset_baseSet_complexification t
+    (fun i ↦ ((e i).symm_image_tsupport_subset_source (θ i)).trans (ht i)) i
+
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [DecidableEq ι] in
+/-- Seeley's chart quantization `∑ᵢ θᵢ Op(cᵢ) φᵢ` of classical matrix symbols `cᵢ` of order `m` is
+a classical pseudodifferential operator of order `m` on the sections of `ℂ ⊗ V`. -/
+theorem sum_sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators
+    {φ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
+    (hθt : ∀ i, (e i).symm '' tsupport (θ i) ⊆ ((t i).complexification).baseSet)
+    (hφt : ∀ i, (e i).symm '' tsupport (φ i) ⊆ ((t i).complexification).baseSet)
+    {m : ℝ} (c : γ → ClassicalSymbol n (ι → ℂ) (ι → ℂ) m) :
+    withComplexifiedMetric F V n g in
+    ∑ i, (e i).sectionChartQuantization (he i) (t i).complexification (t i).complexification
+      (θ i) (φ i) (hθt i) (hφt i) ((c i).map Φ) ∈ sectionClassicalPseudodifferentialOperators m :=
+  withComplexifiedMetric F V n g in
+  Submodule.sum_mem _ fun i _ ↦
+    (e i).sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators (he i)
+      (t i).complexification (t i).complexification (θ i) (φ i) (hθt i) (hφt i) ((c i).map Φ)
+
 include ht in
 /-- **The principal symbol of Seeley's chart quantization.** Let the classical matrix symbols `cᵢ`
 of order `m` have principal symbols `ψᵢ(x) qᵢ(x, ξ) ^ a • id` at nonzero frequencies, where `qᵢ` is
 Seeley's chart scalar of `P` as in `TauCeti.apply_eq_neg_of_sectionPrincipalSymbol_eq_smul`. Then
 at a nonzero covector `ξ ∈ T*ₓM` at which the geometric principal symbol of `P` is `r • id`, the
 chart quantization `∑ᵢ θᵢ Op(cᵢ) φᵢ` on the sections of `ℂ ⊗ V` has principal symbol
-`(-r) ^ a • id`, provided the model fibre is nonzero. -/
-theorem sectionClassicalPrincipalSymbol_sum_sectionChartQuantization [Nonempty ι]
+`(-r) ^ a • id`. -/
+theorem sectionClassicalPrincipalSymbol_sum_sectionChartQuantization_eq_neg_rpow_smul
     {φ ψ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
     (hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1)
     (hφψ : ∀ i, ∀ᶠ x in 𝓝ˢ (tsupport (φ i)), ψ i x = 1)
@@ -209,50 +238,40 @@ theorem sectionClassicalPrincipalSymbol_sum_sectionChartQuantization [Nonempty �
         (t i).complexification (t i).complexification (θ i) (φ i) (hθt i) (hφt i) ((c i).map Φ))
         x ξ = (((-r) ^ a : ℝ) : ℂ) • LinearMap.id := by
   refine withComplexifiedMetric F V n g in ?_
-  -- The `i`-th chart contributes `φᵢ(eᵢ x) (-r) ^ a`, and the `φᵢ` add up to `1`.
-  have hterm (i : γ) (u : ℂ ⊗[ℝ] V x) : sectionClassicalPrincipalSymbol m
-      ((e i).sectionChartQuantization (he i) (t i).complexification (t i).complexification (θ i)
-        (φ i) (hθt i) (hφt i) ((c i).map Φ)) x ξ u =
-      (((e i).cutoffPullback (he i) (φ i) 1 x * (-r) ^ a : ℝ) : ℂ) • u := by
-    by_cases hx : x ∈ (e i).source
-    · rw [(e i).sectionClassicalPrincipalSymbol_sectionChartQuantization (he i) _ _ _ _ _ _ _ hx,
-        (e i).cutoffPullback_one_apply_of_mem (he i) _ hx]
-      by_cases hφx : φ i (e i x) = 0
-      · simp [hφx]
-      have hψ1 : ψ i (e i x) = 1 := (hφψ i).self_of_nhdsSet _ (subset_tsupport _ hφx)
-      have hψx : e i x ∈ tsupport (ψ i) := subset_tsupport _ <| by
-        rw [Function.mem_support, hψ1]
-        exact one_ne_zero
-      have hη := toDual_symm_comp_inverse_mvfderiv_ne_zero
-        (IsManifold.maximalAtlas_subset_of_le (by simp) (he i)) hx hξ
-      have hxt : x ∈ ((t i).complexification).baseSet := by
-        rw [Trivialization.baseSet_complexification]
-        exact ht i hx
-      rw [ClassicalSymbol.principal_map, HomogeneousSymbol.coefficient_map, hprin i _ _ hη,
-        hθψ i _ hψx, hψ1, apply_eq_neg_of_sectionPrincipalSymbol_eq_smul b (he i) (t i) (ht i)
-          (hθψ i) (hb' i) (hk' i) (hpq i) (heq i) hx hψx hξ hr]
-      -- The trivialization of `ℂ ⊗ V` at `x` is inverted by its inverse map.
-      have hu : (t i).complexification.symmₗ ℂ x
-          ((t i).complexification.continuousLinearMapAt ℂ x u) = u :=
-        (t i).complexification.symmL_continuousLinearMapAt hxt u
-      simp only [ContinuousLinearMap.coe_restrictScalars', ContinuousLinearEquiv.coe_coe,
-        ContinuousLinearEquiv.arrowCongr_apply, ContinuousLinearMap.id_apply,
-        ContinuousLinearEquiv.symm_symm, ContinuousLinearEquiv.symm_apply_apply, map_smul,
-        smul_apply, one_mul]
-      rw [← Trivialization.symmₗ_apply (R := ℂ) _ hxt, ← Complex.coe_smul, map_smul, hu, smul_smul]
-      push_cast
-      -- The two sides differ only in the instances of `ℂ ⊗ V` installed above.
-      rfl
-    · rw [(e i).sectionClassicalPrincipalSymbol_sectionChartQuantization_of_notMem (he i) _ _ _ _
-        _ _ _ hx, (e i).cutoffPullback_apply_of_notMem (he i) _ _ hx]
-      simp
-  have hsum := sectionClassicalPrincipalSymbol_sum Finset.univ (fun i _ ↦
-    (e i).sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators (he i)
-      (t i).complexification (t i).complexification (θ i) (φ i) (hθt i) (hφt i) ((c i).map Φ)) x ξ
-  refine LinearMap.ext fun u ↦ (LinearMap.congr_fun hsum u).trans ?_
-  rw [LinearMap.sum_apply, Finset.sum_congr rfl fun i _ ↦ hterm i u, ← Finset.sum_smul,
-    ← Complex.ofReal_sum, ← Finset.sum_mul]
-  simp [hφ x]
+  -- On a zero fibre there is nothing to prove; otherwise the model fibre is nonzero.
+  rcases subsingleton_or_nontrivial (ℂ ⊗[ℝ] V x) with hV | hV
+  · exact LinearMap.ext fun _ ↦ Subsingleton.elim _ _
+  have : Nontrivial (Complexification F) :=
+    ((trivializationAt (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) x).linearEquivAt ℂ x
+      (FiberBundle.mem_baseSet_trivializationAt _ _ x)).injective.nontrivial
+  have : Nonempty ι := b.complexification.index_nonempty
+  -- Where `φᵢ` does not vanish, `θᵢ = ψᵢ = 1` and `qᵢ` reads `-r` in the chart `eᵢ`.
+  refine sectionClassicalPrincipalSymbol_sum_sectionChartQuantization_of_forall_eq he _ _ hθt hφt
+    hφ _ fun i hx hφx u ↦ ?_
+  have hψ1 : ψ i (e i x) = 1 := (hφψ i).self_of_nhdsSet _ (subset_tsupport _ hφx)
+  have hψx : e i x ∈ tsupport (ψ i) := subset_tsupport _ <| by
+    rw [Function.mem_support, hψ1]
+    exact one_ne_zero
+  have hη := toDual_symm_comp_inverse_mvfderiv_ne_zero
+    (IsManifold.maximalAtlas_subset_of_le (by simp) (he i)) hx hξ
+  have hxt : x ∈ ((t i).complexification).baseSet := by
+    rw [Trivialization.baseSet_complexification]
+    exact ht i hx
+  rw [ClassicalSymbol.principal_map, HomogeneousSymbol.coefficient_map, hprin i _ _ hη,
+    hθψ i _ hψx, hψ1, apply_eq_neg_of_sectionPrincipalSymbol_eq_smul b (he i) (t i) (ht i)
+      (hθψ i) (hb' i) (hk' i) (hpq i) (heq i) hx hψx hξ hr]
+  -- The trivialization of `ℂ ⊗ V` at `x` is inverted by its inverse map.
+  have hu : (t i).complexification.symmₗ ℂ x
+      ((t i).complexification.continuousLinearMapAt ℂ x u) = u :=
+    (t i).complexification.symmL_continuousLinearMapAt hxt u
+  simp only [ContinuousLinearMap.coe_restrictScalars', ContinuousLinearEquiv.coe_coe,
+    ContinuousLinearEquiv.arrowCongr_apply, ContinuousLinearMap.id_apply,
+    ContinuousLinearEquiv.symm_symm, ContinuousLinearEquiv.symm_apply_apply, map_smul,
+    smul_apply, one_mul]
+  rw [← Trivialization.symmₗ_apply (R := ℂ) _ hxt, ← Complex.coe_smul, map_smul, hu,
+    Complex.ofReal_one, one_smul]
+  -- The two sides differ only in the instances of `ℂ ⊗ V` installed above.
+  rfl
 
 variable [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
   {μ : Measure M} [IsFiniteMeasure μ] (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)

@@ -92,10 +92,14 @@ derivative. The uniqueness of the zero in the range of a right inverse is the ab
 `TauCeti.eq_of_add_quasilinearSection_eq_zero`. The graph over
 the kernel is the local part of the surjectivity of the gluing map: every Floer cylinder within
 `r` of `w_R` in `W^{1,p}` is determined by its kernel component, and every one whose kernel
-component has norm at most `r / 2` is reached by prescribing it. The a priori estimate placing
-every solution close to the broken trajectory within `r` of some `w_R`, with kernel component of
-norm at most `r / 2`, the identification of the kernel directions with the gluing parameter and
-the translations, and the boundary of the one-dimensional moduli spaces are not treated here.
+component has norm at most `r / 2` is reached by prescribing it. For index-one trajectories the
+solutions near the broken trajectory are normalized instead by one condition on each side of the
+neck in `TauCeti.Geometry.Symplectic.Floer.Gluing.OneParameter`, which gives one solution for each
+`R`. In `TauCeti.Geometry.Symplectic.Floer.Gluing.Surjectivity`, sequences of Floer cylinders
+converging to the broken trajectory are shown to lie eventually in this family up to translation,
+given the uniqueness of the normalized solutions. The dependence of this family on `R`, the
+identification of the kernel directions with the gluing parameter and the translations, and the
+boundary of the one-dimensional moduli spaces are not treated here.
 
 The inputs on the ends are exponential rates of `C¹` convergence to `x`;
 `TauCeti.tendstoUniformly_ends_of_exp` turns them into the uniform convergence in `t` that
@@ -121,38 +125,7 @@ open StripSobolev (stripMeasure jet)
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
 
-/-- The zeroth-order term of the Floer operator of the cylindrical datum `K = H_t dt` is
-`-J_t X_{H_t}`. -/
-private theorem floerZerothOrder_cylindrical (ω : SymplecticForm V) (J : ℝ → V → V →L[ℝ] V)
-    (H : ℝ → V → ℝ) (z : ℝ × ℝ) (y : V) :
-    ω.floerZerothOrder (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z ↦ H z.2) z y =
-      -J z.2 y (ω.hamiltonianVectorField (H z.2) y) := by
-  simp [floerZerothOrder_def, hamiltonianVectorField_const]
-
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-/-- The derivatives in the target point of the cylindrical datum `K = H_t dt`, read as
-domain-dependent data, are `J'_t` for `J_t` and `G'_t` for `-J_t X_{H_t}`, so they inherit the
-bounds and Lipschitz constants of `J'` and `G'`. -/
-private theorem fderiv_cylindrical_le (ω : SymplecticForm V) {J : ℝ → V → V →L[ℝ] V}
-    {H : ℝ → V → ℝ} {K M L N : ℝ≥0} {J' : ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ → V → V →L[ℝ] V}
-    (hJ' : ∀ t y, HasFDerivAt (J t) (J' t y) y) (hJ'K : ∀ t y, ‖J' t y‖ ≤ K)
-    (hJ'L : ∀ t, LipschitzWith M (J' t))
-    (hG' : ∀ t y, HasFDerivAt (fun y ↦ -J t y (ω.hamiltonianVectorField (H t) y)) (G' t y) y)
-    (hG'K : ∀ t y, ‖G' t y‖ ≤ L) (hG'L : ∀ t, LipschitzWith N (G' t)) :
-    (∀ (z : ℝ × ℝ) y, ‖fderiv ℝ (J z.2) y‖ ≤ K) ∧
-      (∀ z : ℝ × ℝ, LipschitzWith M (fderiv ℝ (J z.2))) ∧
-      (∀ z y, ‖fderiv ℝ (ω.floerZerothOrder (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z ↦ H z.2) z) y‖ ≤
-        L) ∧
-      ∀ z, LipschitzWith N
-        (fderiv ℝ (ω.floerZerothOrder (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z ↦ H z.2) z)) := by
-  have hfJ (t : ℝ) : fderiv ℝ (J t) = J' t := funext fun y ↦ (hJ' t y).fderiv
-  have hfG (z : ℝ × ℝ) :
-      fderiv ℝ (ω.floerZerothOrder (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z ↦ H z.2) z) = G' z.2 := by
-    rw [funext (floerZerothOrder_cylindrical ω J H z)]
-    exact funext fun y ↦ (hG' z.2 y).fderiv
-  exact ⟨fun z ↦ by rw [hfJ]; exact hJ'K z.2, fun z ↦ by rw [hfJ]; exact hJ'L z.2,
-    fun z ↦ by rw [hfG]; exact hG'K z.2, fun z ↦ by rw [hfG]; exact hG'L z.2⟩
 
 /-- **Floer cylinders near a broken trajectory, weakly.** Let `2 < p < ∞`. Let `J` be a `C¹`
 family of endomorphisms and `H` a `C²` Hamiltonian, both of period one in `t`, and let `x` be an
@@ -212,7 +185,8 @@ theorem exists_eventually_exists_norm_le_ae_floer_preglue_add (ω : SymplecticFo
     hJ.uncurry_comp_snd
   have hHz : ContDiff ℝ 2 (uncurry fun z : ℝ × ℝ ↦ H z.2) :=
     hH.uncurry_comp_snd
-  obtain ⟨hJ'K', hJ'L', hG'K', hG'L'⟩ := fderiv_cylindrical_le ω hJ' hJ'K hJ'L hG' hG'K hG'L
+  obtain ⟨hJ'K', hJ'L', hG'K', hG'L'⟩ :=
+    norm_fderiv_floerZerothOrder_cylindrical_le_and_lipschitzWith ω hJ' hJ'K hJ'L hG' hG'K hG'L
   obtain ⟨C', hC'⟩ := ω.exists_eventually_exists_norm_le_ae_floer_preglue_add_of_eventually_eq
     (J := J) (H := H) (Ksu := fun _ _ ↦ 0) (Ksv := fun _ _ ↦ 0) (Jg := fun _ z ↦ J z.2)
     (Ksg := fun _ _ _ ↦ 0) (Ktg := fun _ z ↦ H z.2) hp hpt hJp hHp hx hxp hu hv hκ hux hdux hvx
@@ -276,7 +250,8 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglue (ω : SymplecticF
     hJ.uncurry_comp_snd
   have hHz : ContDiff ℝ (ℓ + 1) (uncurry fun z : ℝ × ℝ ↦ H z.2) :=
     hH.uncurry_comp_snd
-  obtain ⟨hJ'K', hJ'L', hG'K', hG'L'⟩ := fderiv_cylindrical_le ω hJ' hJ'K hJ'L hG' hG'K hG'L
+  obtain ⟨hJ'K', hJ'L', hG'K', hG'L'⟩ :=
+    norm_fderiv_floerZerothOrder_cylindrical_le_and_lipschitzWith ω hJ' hJ'K hJ'L hG' hG'K hG'L
   exact ω.exists_eventually_exists_floerOperator_eq_zero_preglue_of_eventually_eq (J := J) (H := H)
     (Ksu := fun _ _ ↦ 0) (Ksv := fun _ _ ↦ 0) (Jg := fun _ z ↦ J z.2) (Ksg := fun _ _ _ ↦ 0)
     (Ktg := fun _ z ↦ H z.2) hp hpt hℓ hx hxp hu hv hup hvp hκ hux hdux hvx hdvx hJz contDiff_const
@@ -355,7 +330,8 @@ theorem exists_eventually_forall_norm_le_exists_rightInverse_fderiv_floerSection
   -- The cylindrical datum is the domain-dependent datum that is cylindrical everywhere.
   have hJz : ContDiff ℝ 1 (uncurry fun z : ℝ × ℝ ↦ J z.2) := hJ.uncurry_comp_snd
   have hHz : ContDiff ℝ 2 (uncurry fun z : ℝ × ℝ ↦ H z.2) := hH.uncurry_comp_snd
-  obtain ⟨hJ'K', hJ'L', hG'K', hG'L'⟩ := fderiv_cylindrical_le ω hJ' hJ'K hJ'L hG' hG'K hG'L
+  obtain ⟨hJ'K', hJ'L', hG'K', hG'L'⟩ :=
+    norm_fderiv_floerZerothOrder_cylindrical_le_and_lipschitzWith ω hJ' hJ'K hJ'L hG' hG'K hG'L
   obtain ⟨C', r, hr, hev⟩ :=
     ω.exists_eventually_forall_norm_le_exists_rightInverse_fderiv_floerSection_of_eventually_eq
       (J := J) (H := H) (Ksu := fun _ _ ↦ 0) (Ksv := fun _ _ ↦ 0) (Jg := fun _ z ↦ J z.2)
@@ -457,7 +433,8 @@ theorem exists_pos_eventually_exists_rightInverse_ae_floer_preglue_add_sub_apply
   -- The cylindrical datum is the domain-dependent datum that is cylindrical everywhere.
   have hJz : ContDiff ℝ 1 (uncurry fun z : ℝ × ℝ ↦ J z.2) := hJ.uncurry_comp_snd
   have hHz : ContDiff ℝ 2 (uncurry fun z : ℝ × ℝ ↦ H z.2) := hH.uncurry_comp_snd
-  obtain ⟨hJ'K', hJ'L', hG'K', hG'L'⟩ := fderiv_cylindrical_le ω hJ' hJ'K hJ'L hG' hG'K hG'L
+  obtain ⟨hJ'K', hJ'L', hG'K', hG'L'⟩ :=
+    norm_fderiv_floerZerothOrder_cylindrical_le_and_lipschitzWith ω hJ' hJ'K hJ'L hG' hG'K hG'L
   obtain ⟨r, hr, hev⟩ :=
     ω.exists_pos_eventually_exists_rightInverse_ae_floer_preglue_add_sub_apply_eq_of_eventually_eq
       (J := J) (H := H) (Ksu := fun _ _ ↦ 0) (Ksv := fun _ _ ↦ 0) (Jg := fun _ z ↦ J z.2)
@@ -544,7 +521,8 @@ theorem exists_pos_eventually_exists_rightInverse_eq_of_floerOperator_eq_zero_pr
   -- The cylindrical datum is the domain-dependent datum that is cylindrical everywhere.
   have hJz : ContDiff ℝ 1 (uncurry fun z : ℝ × ℝ ↦ J z.2) := hJ.uncurry_comp_snd
   have hHz : ContDiff ℝ 2 (uncurry fun z : ℝ × ℝ ↦ H z.2) := hH.uncurry_comp_snd
-  obtain ⟨hJ'K', hJ'L', hG'K', hG'L'⟩ := fderiv_cylindrical_le ω hJ' hJ'K hJ'L hG' hG'K hG'L
+  obtain ⟨hJ'K', hJ'L', hG'K', hG'L'⟩ :=
+    norm_fderiv_floerZerothOrder_cylindrical_le_and_lipschitzWith ω hJ' hJ'K hJ'L hG' hG'K hG'L
   exact
     ω.exists_pos_eventually_exists_rightInverse_eq_of_floerOperator_eq_zero_preglue_of_eventually_eq
       (J := J) (H := H) (Ksu := fun _ _ ↦ 0) (Ksv := fun _ _ ↦ 0) (Jg := fun _ z ↦ J z.2)

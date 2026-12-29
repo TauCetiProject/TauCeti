@@ -49,15 +49,19 @@ splitting off the first coordinate identifies the closed unit ball with the cube
   with equality exactly on `Cube.boundary N`; off the boundary `1 - r²` is positive
   (`TauCeti.one_sub_cubeRadius_sq_pos`).
 * `TauCeti.cubeScale`: radial rescaling of a cube point, and `TauCeti.cubeRadius_cubeScale`: it
-  scales the radius. Rescaling by `s ≥ 1` maps the points of radius at most `1 / s` bijectively
-  onto the cube (`TauCeti.cubeScale_injOn`, `TauCeti.exists_cubeScale_eq`).
+  scales the radius, so rescaling a boundary point by `s ∈ [0, 1]` gives radius `s`
+  (`TauCeti.cubeRadius_cubeScale_of_mem_boundary`). Rescaling by `s ≥ 1` maps the points of
+  radius at most `1 / s` bijectively onto the cube (`TauCeti.cubeScale_injOn`,
+  `TauCeti.exists_cubeScale_eq`).
 * `TauCeti.openBoxContraction`: the contraction of the open box of `I × I^N` onto the centre of
   its top face, which keeps the open box inside itself (`TauCeti.openBoxContraction_mem_openBox`).
 * `TauCeti.openBoxContractionTo`: the contraction of the open box onto an arbitrary point `(1, c)`
   of its top face, which keeps each face `t j = c j` of the cube inside itself
   (`TauCeti.openBoxContractionTo_update`).
 * `TauCeti.norm_cubeHomeomorphClosedBall_eq_one_iff`: the cube homeomorphism onto the closed unit
-  ball of the sup norm carries `Cube.boundary N` onto the unit sphere.
+  ball of the sup norm carries `Cube.boundary N` onto the unit sphere, and
+  `TauCeti.coe_cubeHomeomorphClosedBall_cubeScale`: it turns the radial rescaling `cubeScale c`,
+  for `c ∈ [0, 1]`, into multiplication by `c`.
 * `TauCeti.closedBallHomeomorphProd`: the closed unit ball of the sup norm on `Fin (n + 1) → ℝ` is
   homeomorphic to `I × I^(Fin n)`, carrying the unit sphere onto `Cube.prodBoundary (Fin n)`.
 * `TauCeti.squareHomeomorphClosedBall`, `TauCeti.coe_squareHomeomorphClosedBall_apply`, and
@@ -359,6 +363,13 @@ theorem cubeRadius_cubeScale {s : ℝ} (hs : 0 ≤ s) {z : I^N} (h : s * cubeRad
     rw [dist_apply_cubeCenter, le_div_iff₀' hs0, ← key i, ← dist_apply_cubeCenter]
     exact dist_le_pi_dist _ _ i
 
+/-- Rescaling a point of the boundary of the cube radially by `s ∈ [0, 1]` gives a point of
+radius `s`. -/
+theorem cubeRadius_cubeScale_of_mem_boundary {s : ℝ} (hs₀ : 0 ≤ s) (hs₁ : s ≤ 1) {z : I^N}
+    (hz : z ∈ Cube.boundary N) : cubeRadius (cubeScale s z) = s := by
+  have hr := (cubeRadius_eq_one_iff z).2 hz
+  rw [cubeRadius_cubeScale hs₀ (by rw [hr, mul_one]; exact hs₁), hr, mul_one]
+
 /-- Rescaling radially by a positive factor `s` is injective on the points whose rescaled radius
 still fits in the cube. -/
 theorem cubeScale_injOn {s : ℝ} (hs : 0 < s) :
@@ -412,6 +423,16 @@ the sup norm exactly when it lies on the boundary of the cube. -/
 theorem norm_cubeHomeomorphClosedBall_eq_one_iff (y : I^N) :
     ‖(cubeHomeomorphClosedBall N y : N → ℝ)‖ = 1 ↔ y ∈ Cube.boundary N := by
   rw [norm_cubeHomeomorphClosedBall, cubeRadius_eq_one_iff]
+
+/-- Rescaling the cube by `c ∈ [0, 1]` about its centre rescales its image in the closed unit ball
+of the sup norm by `c`. -/
+theorem coe_cubeHomeomorphClosedBall_cubeScale {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) (y : I^N) :
+    (cubeHomeomorphClosedBall N (cubeScale c y) : N → ℝ) =
+      c • (cubeHomeomorphClosedBall N y : N → ℝ) := by
+  funext i
+  simp only [coe_cubeHomeomorphClosedBall_apply, cubeScale_apply_coe_of_le_one hc₀ hc₁,
+    Pi.smul_apply, smul_eq_mul]
+  ring
 
 /-- The closed unit ball of the sup norm on `Fin (n + 1) → ℝ` is the cube `I × I^(Fin n)`, through
 the affine homeomorphism `TauCeti.cubeHomeomorphClosedBall` followed by splitting off the first

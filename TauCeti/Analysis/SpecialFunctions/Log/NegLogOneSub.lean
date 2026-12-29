@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 /-!
@@ -25,27 +26,38 @@ together with its exact domain of summability and truncated power-series remaind
 
 * `Real.neg_log_one_sub_sub_pos` and `Real.neg_log_one_sub_sub_le`: for nonzero `x < 1` the
   remainder is strictly positive, and for `0 ≤ x < 1` it is at most `x² / (2 (1 - x))`.
+* `Real.sum_le_log_prod_inv_one_sub`: `∑ f i ≤ log ∏ (1 - f i)⁻¹` over a finset on which `f < 1`.
+* `TauCeti.Real.isEquivalent_neg_log_one_sub_sub`: the remainder is asymptotic to `x² / 2` as
+  `x → 0`.
 * `Real.neg_log_one_sub_rpow_sub_le_div`: for `2 ≤ y` and `0 < s`, it is at most
   `y ^ (-2s) / (2 (1 - 2 ^ (-s)))`.
 * `Real.neg_log_one_sub_rpow_sub_le` and `Real.neg_log_one_sub_inv_sub_inv_le`: for `2 ≤ y` and
   `1 ≤ s`, it is at most `y⁻²` (in particular `-log (1 - x⁻¹) - x⁻¹ ≤ (x ^ 2)⁻¹` for `2 ≤ x`).
 * `Real.neg_log_one_sub_le_add_two_mul_sq`: for `x ≤ 1/2`, `-log (1 - x)` is at most
   `x + 2 x ^ 2`.
+* `Real.abs_mul_neg_log_one_sub_sub_le`: for `x ≤ 1/2` and `a ≥ 0`, replacing `a x` by
+  `-a log (1 - x)` changes the distance to any point by at most `2 a x ^ 2`.
 * `Real.neg_log_one_sub_le_two_mul`: for `0 ≤ x ≤ 1/2`, `-log (1 - x)` is at most `2 x`.
 * `Real.log_one_sub_neg`: `log (1 - x) < 0` for `0 < x < 1`.
 * `Real.neg_log_one_sub_nonneg`: `0 ≤ -log (1 - x)` for `0 ≤ x ≤ 1`.
 * `Real.neg_log_one_sub_le_iff`: for `x < 1`, `-log (1 - x) ≤ c ↔ x ≤ 1 - exp (-c)`.
 * `Real.hasSum_pow_div_natCast` and `Real.summable_pow_div_natCast_iff`: the series
   `∑ xⁿ / n` sums to `-log (1 - x)` for `|x| < 1` and is summable exactly there.
+* `Real.neg_log_one_sub_mul_add_le`: `x ↦ -log (1 - x) / x - x / 2` is nondecreasing on `(0, 1)`.
 * `Real.neg_log_one_sub_mul_le`: for `|x|, |y| < 1` and `ε > 0`,
   `-log (1 - x y) ≤ (ε (-log (1 - x²)) + ε⁻¹ (-log (1 - y²))) / 2`, by the arithmetic-geometric
   mean inequality applied termwise to the series.
-* `Real.neg_log_one_sub_sub_sum_Icc_nonneg`, `Real.abs_neg_log_one_sub_sub_sum_Icc_le`,
-  `Real.neg_log_one_sub_inv_sub_sum_Icc_nonneg`, and `Real.neg_log_one_sub_inv_sub_sum_Icc_le`:
+* `Real.neg_log_one_sub_sub_sum_Icc_nonneg`, `Real.abs_neg_log_one_sub_sub_sum_Icc_le_div`,
+  `Real.abs_neg_log_one_sub_sub_sum_Icc_le`, `Real.neg_log_one_sub_inv_sub_sum_Icc_nonneg`, and
+  `Real.neg_log_one_sub_inv_sub_sum_Icc_le`:
   nonnegativity and geometric upper bounds for the truncated power-series remainder of
   `-log (1 - x)` and `-log (1 - x⁻¹)`.
+* `Real.isBigO_sum_add_log_one_sub`: the Taylor expansion of `log (1 - r)` with remainder
+  `O(r ^ (n + 1))`, along a function `r` that tends to `0`.
 * `TauCeti.abs_log_mul_one_sub_sub_le`: scaled Taylor remainder bound for `log (c * (1 - u))` when
   `c > 0` and `|u| < 1`.
+* `TauCeti.abs_log_norm_one_add_le`: `|log ‖1 + w‖| ≤ -log (1 - ‖w‖)` for `‖w‖ < 1` in a normed
+  ring with `‖1‖ = 1`.
 * `Complex.norm_neg_log_one_sub_sub_le`: for complex `z` with `‖z‖ ≤ 1/2`, the remainder
   `-log (1 - z) - z` has norm at most `‖z‖ ^ 2`.
 
@@ -66,6 +78,15 @@ namespace Real
 theorem neg_log_one_sub_sub_nonneg {x : ℝ} (hx1 : x < 1) :
     0 ≤ -log (1 - x) - x := by
   linarith [log_le_sub_one_of_pos (sub_pos.mpr hx1)]
+
+/-- A finite sum of real numbers less than `1` is at most the logarithm of the product of the
+factors `(1 - f i)⁻¹`, since `x ≤ -log (1 - x)`. -/
+theorem sum_le_log_prod_inv_one_sub {ι : Type*} {s : Finset ι} {f : ι → ℝ}
+    (hf : ∀ i ∈ s, f i < 1) : ∑ i ∈ s, f i ≤ log (∏ i ∈ s, (1 - f i)⁻¹) := by
+  rw [log_prod fun i hi ↦ (inv_pos.2 (sub_pos.2 (hf i hi))).ne']
+  refine Finset.sum_le_sum fun i hi ↦ ?_
+  rw [log_inv]
+  exact sub_nonneg.1 (neg_log_one_sub_sub_nonneg (hf i hi))
 
 /-- The quadratic remainder of `-log (1 - x)` is strictly positive for nonzero `x < 1`. -/
 theorem neg_log_one_sub_sub_pos {x : ℝ} (hx0 : x ≠ 0) (hx1 : x < 1) :
@@ -155,6 +176,16 @@ theorem neg_log_one_sub_le_add_two_mul_sq {x : ℝ} (hx : x ≤ 1 / 2) :
   rw [div_le_iff₀ h1]
   nlinarith [mul_nonneg (sq_nonneg x) (by linarith : 0 ≤ 1 - 2 * x)]
 
+/-- For `x ≤ 1/2` and `a ≥ 0`, replacing `a x` by `-a log (1 - x)` changes the distance to `c` by
+at most `2 a x ^ 2`. -/
+theorem abs_mul_neg_log_one_sub_sub_le {a x : ℝ} (ha : 0 ≤ a) (hx : x ≤ 1 / 2) (c : ℝ) :
+    |a * -log (1 - x) - c| ≤ |a * x - c| + 2 * (a * x ^ 2) := by
+  have h1 := neg_log_one_sub_le_add_two_mul_sq hx
+  have h2 := neg_log_one_sub_sub_nonneg (x := x) (by linarith)
+  refine (abs_sub_le _ (a * x) _).trans ?_
+  rw [add_comm, ← mul_sub, abs_of_nonneg (mul_nonneg ha h2)]
+  linarith [mul_le_mul_of_nonneg_left h1 ha]
+
 /-- For `0 ≤ x ≤ 1/2`, `-log (1 - x) ≤ 2 x`, since `x + 2 x ^ 2 ≤ 2 x` there. -/
 theorem neg_log_one_sub_le_two_mul {x : ℝ} (hx0 : 0 ≤ x) (hx : x ≤ 1 / 2) :
     -log (1 - x) ≤ 2 * x := by
@@ -181,6 +212,27 @@ theorem hasSum_pow_div_natCast {x : ℝ} (h : |x| < 1) :
     HasSum (fun n : ℕ => x ^ n / n) (-log (1 - x)) := by
   refine (hasSum_nat_add_iff' 1).mp ?_
   simpa using hasSum_pow_div_log_of_abs_lt_one h
+
+/-- The function `x ↦ -log (1 - x) / x - x / 2` is nondecreasing on `(0, 1)`: its power series
+`1 + ∑ xⁿ / (n + 1)`, over `n ≥ 2`, has nonnegative coefficients. The statement is multiplied by
+`x y` and includes `x = 0`. -/
+theorem neg_log_one_sub_mul_add_le {x y : ℝ} (hx : 0 ≤ x) (hxy : x ≤ y) (hy : y < 1) :
+    -log (1 - x) * y + x * y * (y - x) / 2 ≤ -log (1 - y) * x := by
+  have hy0 := hx.trans hxy
+  have hsx :=
+    (hasSum_pow_div_log_of_abs_lt_one (abs_lt.2 ⟨by linarith, hxy.trans_lt hy⟩)).mul_right y
+  have hsy := (hasSum_pow_div_log_of_abs_lt_one (abs_lt.2 ⟨by linarith, hy⟩)).mul_right x
+  refine hasSum_le (fun n ↦ ?_) (hsx.add (hasSum_pi_single 1 (x * y * (y - x) / 2))) hsy
+  rcases eq_or_ne n 1 with rfl | hn
+  · simp only [Pi.single_eq_same]
+    norm_num
+    linarith
+  · have hpow : x ^ n ≤ y ^ n := by gcongr
+    rw [Pi.single_eq_of_ne hn, add_zero, div_mul_eq_mul_div, div_mul_eq_mul_div]
+    gcongr ?_ / _
+    calc x ^ (n + 1) * y = x ^ n * (x * y) := by ring
+      _ ≤ y ^ n * (x * y) := by gcongr
+      _ = y ^ (n + 1) * x := by ring
 
 /-- The series `∑ xⁿ / n` is summable exactly when `|x| < 1`. For `|x| ≥ 1` its terms dominate
 the harmonic series in absolute value. -/
@@ -226,28 +278,53 @@ theorem neg_log_one_sub_sub_sum_Icc_nonneg {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x < 
   rw [← (hasSum_pow_div_natCast habs).tsum_eq, sub_nonneg]
   exact (hasSum_pow_div_natCast habs).summable.sum_le_tsum _ fun _ _ ↦ by positivity
 
+/-- For `|x| < 1`, the truncated power-series remainder of `-log (1 - x)` has absolute value at most
+`|x| ^ (n + 1) / ((n + 1) (1 - |x|))`. The factor `n + 1` is the gain over Mathlib's
+`Real.abs_log_sub_add_sum_range_le`. -/
+theorem abs_neg_log_one_sub_sub_sum_Icc_le_div {x : ℝ} (hx : |x| < 1) (n : ℕ) :
+    |-log (1 - x) - ∑ k ∈ Finset.Icc 1 n, x ^ k / (k : ℝ)| ≤
+      |x| ^ (n + 1) / ((n + 1) * (1 - |x|)) := by
+  -- This is the bound `Complex.norm_log_one_sub_inv_sub_sum_Icc_le` read along the reals.
+  have h := Complex.norm_log_one_sub_inv_sub_sum_Icc_le n (z := (x : ℂ))
+    (by rwa [Complex.norm_real, Real.norm_eq_abs])
+  have hlog : Complex.log (1 - (x : ℂ))⁻¹ = ((-log (1 - x) : ℝ) : ℂ) := by
+    rw [← Real.log_inv, Complex.ofReal_log (inv_nonneg.2 (sub_nonneg.2 (abs_lt.1 hx).2.le)),
+      Complex.ofReal_inv, Complex.ofReal_sub, Complex.ofReal_one]
+  have hcast : Complex.log (1 - (x : ℂ))⁻¹ - ∑ j ∈ Finset.Icc 1 n, (x : ℂ) ^ j / j =
+      ((-log (1 - x) - ∑ k ∈ Finset.Icc 1 n, x ^ k / (k : ℝ) : ℝ) : ℂ) := by
+    rw [hlog]
+    push_cast
+    ring
+  simp only [hcast, Complex.norm_real, Real.norm_eq_abs] at h
+  exact h.trans_eq (by rw [div_mul_eq_div_div_swap]; ring)
+
 /-- For `|x| ≤ 1 / 2`, the truncated power-series remainder of `-log (1 - x)` has absolute value at
 most `2 |x| ^ (n + 1)`. -/
 theorem abs_neg_log_one_sub_sub_sum_Icc_le {x : ℝ} (hx : |x| ≤ 1 / 2) (n : ℕ) :
     |-log (1 - x) - ∑ k ∈ Finset.Icc 1 n, x ^ k / (k : ℝ)| ≤ 2 * |x| ^ (n + 1) := by
-  have habs : |x| < 1 := hx.trans_lt (by norm_num)
-  have hsum : ∑ k ∈ Finset.Icc 1 n, x ^ k / (k : ℝ) =
-      ∑ i ∈ Finset.range n, x ^ (i + 1) / ((i : ℝ) + 1) := by
-    rw [← Finset.Ico_add_one_right_eq_Icc, Finset.sum_Ico_eq_sum_range, Nat.add_sub_cancel]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [add_comm 1 i, Nat.cast_add, Nat.cast_one]
-  have h1 : |-log (1 - x) - ∑ k ∈ Finset.Icc 1 n, x ^ k / (k : ℝ)| =
-      |(∑ i ∈ Finset.range n, x ^ (i + 1) / ((i : ℝ) + 1)) + log (1 - x)| := by
-    rw [hsum, ← abs_neg]
-    exact congrArg abs (by ring)
-  have h2 : (1 - |x|)⁻¹ ≤ 2 := by
-    rw [inv_le_comm₀ (by linarith) two_pos]
-    linarith
-  calc |-log (1 - x) - ∑ k ∈ Finset.Icc 1 n, x ^ k / (k : ℝ)|
-      ≤ |x| ^ (n + 1) / (1 - |x|) := h1 ▸ abs_log_sub_add_sum_range_le habs n
-    _ = |x| ^ (n + 1) * (1 - |x|)⁻¹ := div_eq_mul_inv _ _
-    _ ≤ |x| ^ (n + 1) * 2 := by gcongr
-    _ = 2 * |x| ^ (n + 1) := mul_comm _ _
+  refine (abs_neg_log_one_sub_sub_sum_Icc_le_div (hx.trans_lt (by norm_num)) n).trans ?_
+  -- The denominator `(n + 1) (1 - |x|)` is at least `1 / 2`.
+  have h : 1 / 2 ≤ ((n : ℝ) + 1) * (1 - |x|) := by
+    calc (1 / 2 : ℝ) ≤ 1 - |x| := by linarith
+      _ ≤ ((n : ℝ) + 1) * (1 - |x|) :=
+        le_mul_of_one_le_left (by linarith) (by linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)])
+  rw [div_le_iff₀ (by linarith)]
+  calc |x| ^ (n + 1) = 2 * |x| ^ (n + 1) * (1 / 2) := by ring
+    _ ≤ 2 * |x| ^ (n + 1) * (((n : ℝ) + 1) * (1 - |x|)) := by gcongr
+
+open Asymptotics Filter Topology in
+/-- The Taylor expansion of `log (1 - ·)` at `0`, along a function that tends to `0`. -/
+theorem isBigO_sum_add_log_one_sub {α : Type*} {l : Filter α} {r : α → ℝ}
+    (hr : Tendsto r l (𝓝 0)) (n : ℕ) :
+    (fun a ↦ ∑ i ∈ Finset.range n, r a ^ (i + 1) / (i + 1) + log (1 - r a))
+      =O[l] fun a ↦ r a ^ (n + 1) := by
+  refine IsBigO.of_bound 2 ?_
+  have h : ∀ᶠ a in l, |r a| < 1 / 2 := by
+    simpa using hr.abs.eventually_lt_const (show |(0 : ℝ)| < 1 / 2 by norm_num)
+  filter_upwards [h] with a ha
+  refine (abs_log_sub_add_sum_range_le (by linarith) n).trans ?_
+  rw [norm_pow, norm_eq_abs, div_le_iff₀ (by linarith)]
+  nlinarith [pow_nonneg (abs_nonneg (r a)) (n + 1)]
 
 /-- For `1 < x`, the truncated harmonic power-series remainder
 `-log (1 - x⁻¹) - ∑_{1 ≤ k ≤ n} 1 / (k x ^ k)` is nonnegative. -/
@@ -313,4 +390,35 @@ theorem abs_log_mul_one_sub_sub_le {c u : ℝ} (hc : 0 < c) (hu : |u| < 1) (n : 
   convert abs_log_sub_add_sum_range_le hu n using 2
   ring
 
+/-- In a normed ring with `‖1‖ = 1`, a perturbation `w` of `1` with `‖w‖ < 1` satisfies
+`|log ‖1 + w‖| ≤ -log (1 - ‖w‖)`, since `1 - ‖w‖ ≤ ‖1 + w‖ ≤ 1 + ‖w‖ ≤ (1 - ‖w‖)⁻¹`. -/
+theorem abs_log_norm_one_add_le {R : Type*} [SeminormedRing R] [NormOneClass R] {w : R}
+    (hw : ‖w‖ < 1) : |Real.log ‖1 + w‖| ≤ -Real.log (1 - ‖w‖) := by
+  have h1 : 0 < 1 - ‖w‖ := sub_pos.2 hw
+  have hlo : 1 - ‖w‖ ≤ ‖1 + w‖ := by simpa using norm_sub_norm_le (1 : R) (-w)
+  have hhi : ‖1 + w‖ ≤ 1 + ‖w‖ := by simpa using norm_add_le (1 : R) w
+  have hprod : Real.log ‖1 + w‖ + Real.log (1 - ‖w‖) ≤ 0 := by
+    rw [← Real.log_mul (h1.trans_le hlo).ne' h1.ne']
+    refine Real.log_nonpos (by positivity) ?_
+    nlinarith [mul_le_mul_of_nonneg_right hhi h1.le]
+  rw [abs_le]
+  exact ⟨by linarith [Real.log_le_log h1 hlo], by linarith⟩
+
 end TauCeti
+
+namespace TauCeti.Real
+
+open Asymptotics Filter Topology in
+/-- The quadratic remainder `-log (1 - x) - x` is asymptotic to `x ^ 2 / 2` as `x → 0`. -/
+theorem isEquivalent_neg_log_one_sub_sub :
+    (fun x : ℝ ↦ -Real.log (1 - x) - x) ~[𝓝 0] fun x ↦ x ^ 2 / 2 := by
+  have hbig : (fun x : ℝ ↦ -Real.log (1 - x) - x - x ^ 2 / 2) =O[𝓝 0] fun x ↦ x ^ 3 := by
+    refine .of_bound 2 ?_
+    filter_upwards [Metric.closedBall_mem_nhds (0 : ℝ) one_half_pos] with x hx
+    have hx : |x| ≤ 1 / 2 := by simpa using hx
+    simpa [Finset.sum_Icc_succ_top, sub_sub] using Real.abs_neg_log_one_sub_sub_sum_Icc_le hx 2
+  refine hbig.trans_isLittleO ?_
+  simpa [div_eq_inv_mul] using
+    (isLittleO_pow_pow (𝕜 := ℝ) (show 2 < 3 by norm_num)).const_mul_right (c := (2 : ℝ)⁻¹) (by simp)
+
+end TauCeti.Real

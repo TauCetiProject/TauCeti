@@ -14,6 +14,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Prod
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 import TauCeti.Analysis.Calculus.Bilinear
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.DifferentialForm.Stokes
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
@@ -75,11 +76,11 @@ Hamiltonians, it is `∂_s H_{(s, t)}`, and in particular for a continuation per
   (`SymplecticForm.setIntegral_floerEnergyDensity_mono_set`).
 * `SymplecticForm.floerEnergyDensity_eq_zero_iff`: under tameness, the energy density of a
   solution vanishes exactly where the perturbed derivative does.
+* `SymplecticForm.perturbedFDeriv_eq_zero_of_setLIntegral_eq_zero`: a solution of zero energy over
+  an open set has vanishing perturbed derivative there.
 * `SymplecticForm.mul_norm_sq_add_norm_sq_perturbedFDeriv_le_mul_floerEnergyDensity` and
   `SymplecticForm.setLIntegral_norm_sq_add_norm_sq_perturbedFDeriv_le`: the energy controls the
   perturbed derivative, pointwise and in `L²`.
-* `SymplecticForm.mul_opNorm_sq_le_of_isComplexLinearMap`: the area of a complex-linear map from
-  the standard complex line controls its operator norm.
 * `SymplecticForm.norm_fderiv_stdComplexLineReal_sq_le`: the energy density and the Hamiltonian
   vector field control `‖∂_s u‖²`.
 * `SymplecticForm.integral_floerEnergyDensity`: the energy identity on a rectangle.
@@ -120,7 +121,9 @@ Hamiltonians, it is `∂_s H_{(s, t)}`, and in particular for a continuation per
   curvature over it, `SymplecticForm.setLIntegral_enorm_hamiltonianCurvature_congr_of_isOpen`),
   and likewise for the perturbed derivative
   (`SymplecticForm.perturbedFDeriv_congr_of_eventuallyEq`,
-  `SymplecticForm.perturbedFDeriv_comp_add_right`) and the energy density
+  `SymplecticForm.perturbedFDeriv_comp_add_right`, so a translate in `s` of a Floer cylinder is
+  again one, `SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_add_right`) and the energy
+  density
   (`SymplecticForm.floerEnergyDensity_congr_of_eventuallyEq`,
   `SymplecticForm.floerEnergyDensity_comp_add_right`,
   `SymplecticForm.floerEnergyDensity_cylindrical_comp_add_right`), so that data and maps invariant
@@ -130,8 +133,11 @@ Hamiltonians, it is `∂_s H_{(s, t)}`, and in particular for a continuation per
   `ω((L - X) e₁, (L - X) e₂)` is continuous in `L` and `X`.
 * `SymplecticForm.tendsto_floerEnergyDensity`,
   `SymplecticForm.setLIntegral_floerEnergyDensity_le_liminf`: the energy density depends
-  continuously on the value and the derivative of the map, so the energy is lower semicontinuous
-  under pointwise convergence of values and derivatives (Fatou's lemma);
+  continuously on the derivative of the map and the Hamiltonian term, also for data varying along
+  the sequence, so the energy is lower semicontinuous under pointwise convergence of these
+  (Fatou's lemma), and `SymplecticForm.setLIntegral_floerEnergyDensity_le_liminf_family` applies
+  this to a smooth family of data along convergent parameters, with
+  `SymplecticForm.contDiffOn_hamiltonianOneForm_family`;
   `SymplecticForm.integrableOn_floerEnergyDensity_and_setIntegral_le_of_tendsto` bounds the
   energy of the limit by a bound on the energies along the sequence;
   `SymplecticForm.tendstoLocallyUniformlyOn_floerEnergyDensity` gives locally uniform convergence of
@@ -384,6 +390,22 @@ theorem contDiffOn_uncurry_hamiltonianOneForm (ω : SymplecticForm V) {Ks Kt : �
     (hKt.comp contDiffOn_snd fun _ hq ↦ hq.2)).comp
     ((contDiff_const (c := (0 : ℝ))).prodMk contDiff_id).contDiffOn fun _ hp ↦ ⟨mem_univ _, hp⟩
 
+/-- On an open set `W` of pairs `(p, z)` of a parameter and a domain point, the Hamiltonian one-form
+of a family of perturbations `K_p`, jointly `C^(n+1)` on `W × V`, is jointly `Cⁿ` on `W × V`. -/
+theorem contDiffOn_hamiltonianOneForm_family (ω : SymplecticForm V) {P : Type*}
+    [NormedAddCommGroup P] [NormedSpace ℝ P] {Ks Kt : P → ℝ × ℝ → V → ℝ} {W : Set (P × (ℝ × ℝ))}
+    (hW : IsOpen W) {n : WithTop ℕ∞} (hKs : ContDiffOn ℝ (n + 1) (uncurry (uncurry Ks)) (W ×ˢ univ))
+    (hKt : ContDiffOn ℝ (n + 1) (uncurry (uncurry Kt)) (W ×ˢ univ)) :
+    ContDiffOn ℝ n (fun q : (P × (ℝ × ℝ)) × V ↦
+      ω.hamiltonianOneForm (Ks q.1.1) (Kt q.1.1) q.1.2 q.2) (W ×ˢ univ) := by
+  have ha {m : WithTop ℕ∞} : ContDiff ℝ m fun q : P × ((ℝ × ℝ) × V) ↦ ((q.1, q.2.1), q.2.2) := by
+    fun_prop
+  exact (ω.contDiffOn_hamiltonianOneForm (Ks := Ks) (Kt := Kt)
+    ((hW.prod isOpen_univ).preimage (ha (m := 0)).continuous)
+    (hKs.comp ha.contDiffOn (mapsTo_preimage _ _))
+    (hKt.comp ha.contDiffOn (mapsTo_preimage _ _))).comp
+    (contDiff_fst.fst.prodMk (contDiff_fst.snd.prodMk contDiff_snd)).contDiffOn fun q hq ↦ hq
+
 /-- The perturbed derivative is `du - X_K(u)`. -/
 theorem perturbedFDeriv_eq_sub (ω : SymplecticForm V) (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V)
     (z : ℝ × ℝ) :
@@ -439,6 +461,23 @@ theorem perturbedFDeriv_comp_add_right (ω : SymplecticForm V) (Ks Kt : ℝ × �
       ω.perturbedFDeriv Ks Kt u (z + v) := by
   refine ContinuousLinearMap.ext fun a ↦ ?_
   simp only [perturbedFDeriv_apply, fderiv_comp_add_right]
+
+/-- The translate `(s, t) ↦ u(s + s₀, t)` of a map `u` solves the Floer equation of a Hamiltonian
+`H_t` for an almost complex structure `J_t(x)` at `w` when `u` solves it at `w + (s₀, 0)`. So a
+translate of a Floer cylinder is again one. -/
+theorem isComplexLinearMap_perturbedFDeriv_comp_add_right {ω : SymplecticForm V}
+    {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V} {u : ℝ × ℝ → V} (s₀ : ℝ) (w : ℝ × ℝ)
+    (hfl : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J (w + (s₀, 0)).2 (u (w + (s₀, 0))))
+      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u (w + (s₀, 0)) : ℝ × ℝ →ₗ[ℝ] V)) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J w.2 (u (w + (s₀, 0))))
+      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ u (w + (s₀, 0))) w :
+        ℝ × ℝ →ₗ[ℝ] V) := by
+  have h := ω.perturbedFDeriv_comp_add_right (fun _ _ ↦ 0) (fun w ↦ H w.2) u (s₀, 0) w
+  simp only [Prod.snd_add, add_zero] at h
+  have h2 : (w + (s₀, (0 : ℝ))).2 = w.2 := by rw [Prod.snd_add, add_zero]
+  rw [h, ← h2]
+  exact hfl
 
 /-- The perturbed derivative at `z` only depends on the germ of the map at `z`. -/
 theorem perturbedFDeriv_congr_of_eventuallyEq (ω : SymplecticForm V) (Ks Kt : ℝ × ℝ → V → ℝ)
@@ -686,34 +725,6 @@ theorem mul_norm_sq_add_norm_sq_perturbedFDeriv_le_mul_floerEnergyDensity
     exact pow_le_pow_left₀ (norm_nonneg _) (hJM a) 2
   nlinarith [hJc a, mul_le_mul_of_nonneg_left hM hc, sq_nonneg M, sq_nonneg ‖a‖]
 
-omit [FiniteDimensional ℝ V] in
-/-- **Coercivity of the area of a complex-linear map.** The operator norm of a complex-linear map
-`F` from the standard complex line, for a structure `J` with `‖J a‖ ≤ M ‖a‖` and
-`c ‖a‖² ≤ ω(a, J a)`, is controlled by its area: `c ‖F‖² ≤ (1 + M)² ω(F(1, 0), F(0, 1))`. Applied
-to `F = du`, this bounds `‖du‖²` by a multiple of the area density of a pseudoholomorphic map. -/
-theorem mul_opNorm_sq_le_of_isComplexLinearMap (ω : SymplecticForm V)
-    {J₀ : AlmostComplexStructure V} {c M : ℝ} (hc : 0 < c) (hJc : ∀ a, c * ‖a‖ ^ 2 ≤ ω a (J₀ a))
-    (hJM : ∀ a, ‖J₀ a‖ ≤ M * ‖a‖) {F : ℝ × ℝ →L[ℝ] V}
-    (hF : IsComplexLinearMap (AlmostComplexStructure.product ℝ) J₀ (F : ℝ × ℝ →ₗ[ℝ] V)) :
-    c * ‖F‖ ^ 2 ≤ (1 + M) ^ 2 * ω (F stdComplexLineReal) (F stdComplexLineImag) := by
-  set a := F stdComplexLineReal
-  have hb : F stdComplexLineImag = J₀ a := by simpa using hF.apply_stdComplexLineImag
-  -- `‖F‖ ≤ ‖F(1, 0)‖ + ‖F(0, 1)‖ ≤ (1 + M) ‖a‖`.
-  have hF : ‖F‖ ≤ (1 + M) * ‖a‖ := by
-    have hM : 0 ≤ (1 + M) * ‖a‖ := by nlinarith [hJM a, norm_nonneg a, norm_nonneg (J₀ a)]
-    refine F.opNorm_le_bound hM fun z ↦ ?_
-    rw [F.apply_stdComplexLine z]
-    refine (norm_add_le _ _).trans ?_
-    rw [norm_smul, norm_smul, hb]
-    have h1 := mul_le_mul_of_nonneg_right (norm_fst_le z) (norm_nonneg a)
-    have h2 := mul_le_mul (norm_snd_le z) (hJM a) (norm_nonneg _) (norm_nonneg z)
-    nlinarith
-  have hsq : ‖F‖ ^ 2 ≤ (1 + M) ^ 2 * ‖a‖ ^ 2 := by
-    rw [← mul_pow]
-    exact pow_le_pow_left₀ (norm_nonneg F) hF 2
-  rw [hb]
-  nlinarith [hJc a, sq_nonneg (1 + M)]
-
 /-- **The energy density bounds the derivative.** Let `u` solve the Floer equation at `z` for an
 almost complex structure `J` with `c ‖v‖² ≤ ω(v, J v)` for all `v`, where `0 < c`. Then `∂_s u` is
 controlled by the energy density and the Hamiltonian vector field:
@@ -868,6 +879,27 @@ theorem integrableOn_floerEnergyDensity (ω : SymplecticForm V) {U K : Set (ℝ 
     IntegrableOn (ω.floerEnergyDensity Ks Kt u) K :=
   ((ω.continuousOn_floerEnergyDensity hU hu hKs hKt).mono hKU).integrableOn_compact hK
 
+/-- **Zero energy gives `du = X_K`.** Let `u` and the perturbation data `Ks`, `Kt` be `C¹` over an
+open set `U` of the domain, and let `u` solve the Floer equation there for almost complex structures
+`J z` tamed by `ω`. If the energy of `u` over `U` vanishes, the perturbed derivative `du - X_K`
+vanishes at every point of `U`. -/
+theorem perturbedFDeriv_eq_zero_of_setLIntegral_eq_zero (ω : SymplecticForm V)
+    {J : ℝ × ℝ → AlmostComplexStructure V} {U : Set (ℝ × ℝ)} (hU : IsOpen U)
+    (hu : ContDiffOn ℝ 1 u U) (hKs : ContDiffOn ℝ 1 (uncurry Ks) (U ×ˢ univ))
+    (hKt : ContDiffOn ℝ 1 (uncurry Kt) (U ×ˢ univ)) (hJ : ∀ z ∈ U, ω.Tames (J z))
+    (hfloer : ∀ z ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+      (ω.perturbedFDeriv Ks Kt u z : ℝ × ℝ →ₗ[ℝ] V))
+    (h0 : ∫⁻ z in U, ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u z) = 0) {z : ℝ × ℝ}
+    (hz : z ∈ U) : ω.perturbedFDeriv Ks Kt u z = 0 := by
+  have hc : ContinuousOn (fun z ↦ ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u z)) U :=
+    ENNReal.continuous_ofReal.comp_continuousOn (ω.continuousOn_floerEnergyDensity hU hu hKs hKt)
+  -- A continuous function with zero integral over an open set vanishes there.
+  have h := Measure.eqOn_open_of_ae_eq
+    ((lintegral_eq_zero_iff' (hc.aemeasurable hU.measurableSet)).1 h0) hU hc
+    continuous_zero.continuousOn hz
+  exact (ω.floerEnergyDensity_eq_zero_iff (hJ z hz) (hfloer z hz)).1 <|
+    le_antisymm (ENNReal.ofReal_eq_zero.1 h) (ω.floerEnergyDensity_nonneg (hJ z hz) (hfloer z hz))
+
 /-- **The energy-density pairing is continuous.** The Floer energy density is the pairing
 `ω((L - X) e₁, (L - X) e₂)` with `L = du(z)` and `X = X_K(z, u z)`. If `L` and `X` depend on a
 parameter continuously at `y`, then so does this pairing. -/
@@ -881,21 +913,24 @@ theorem continuousAt_apply_sub_stdComplexLine (ω : SymplecticForm V) {Y : Type*
   exact (ω.continuous_apply_comp (p := fun q : V × V ↦ q.1) continuous_fst
     continuous_snd).continuousAt.comp ((hPa stdComplexLineReal).prodMk (hPa stdComplexLineImag))
 
-/-- **The energy density depends continuously on the value and the derivative.** If `X_K(z, ·)` is
-continuous at `v z`, `uₙ(z) → v(z)` and `duₙ(z) → dv(z)`, then the Floer energy densities
-`ω(∂ₛuₙ - X_{K_s}, ∂ₜuₙ - X_{K_t})` at `z` converge to that of `v`. -/
+/-- **The energy density depends continuously on the derivative and the Hamiltonian term.** Let
+`K'ₙ` be perturbation data varying with the index. If `X_{K'ₙ}(z, uₙ z) → X_K(z, v z)` and
+`duₙ(z) → dv(z)`, then the Floer energy densities `ω(∂ₛuₙ - X_{K'_{s,n}}, ∂ₜuₙ - X_{K'_{t,n}})` at
+`z` converge to that of `v`. For data `K'ₙ = K` that do not vary, the first hypothesis holds when
+`X_K(z, ·)` is continuous at `v z` and `uₙ(z) → v(z)`. -/
 theorem tendsto_floerEnergyDensity (ω : SymplecticForm V) {ι : Type*} {l : Filter ι}
-    {u : ι → ℝ × ℝ → V} {v : ℝ × ℝ → V} {z : ℝ × ℝ}
-    (hX : ContinuousAt (ω.hamiltonianOneForm Ks Kt z) (v z))
-    (hu : Tendsto (fun n ↦ u n z) l (𝓝 (v z)))
+    {Ks' Kt' : ι → ℝ × ℝ → V → ℝ} {u : ι → ℝ × ℝ → V} {v : ℝ × ℝ → V} {z : ℝ × ℝ}
+    (hX : Tendsto (fun n ↦ ω.hamiltonianOneForm (Ks' n) (Kt' n) z (u n z)) l
+      (𝓝 (ω.hamiltonianOneForm Ks Kt z (v z))))
     (hdu : Tendsto (fun n ↦ fderiv ℝ (u n) z) l (𝓝 (fderiv ℝ v z))) :
-    Tendsto (fun n ↦ ω.floerEnergyDensity Ks Kt (u n) z) l
+    Tendsto (fun n ↦ ω.floerEnergyDensity (Ks' n) (Kt' n) (u n) z) l
       (𝓝 (ω.floerEnergyDensity Ks Kt v z)) := by
-  have hc := ω.continuousAt_apply_sub_stdComplexLine (y := (v z, fderiv ℝ v z))
-    (L := fun p : V × (ℝ × ℝ →L[ℝ] V) ↦ p.2) (X := ω.hamiltonianOneForm Ks Kt z ∘ Prod.fst)
-    continuousAt_snd (hX.comp_of_eq continuousAt_fst rfl)
+  have hc := ω.continuousAt_apply_sub_stdComplexLine
+    (y := (ω.hamiltonianOneForm Ks Kt z (v z), fderiv ℝ v z))
+    (L := fun p : (ℝ × ℝ →L[ℝ] V) × (ℝ × ℝ →L[ℝ] V) ↦ p.2) (X := Prod.fst) continuousAt_snd
+    continuousAt_fst
   simpa only [floerEnergyDensity_def, perturbedFDeriv_eq_sub, Function.comp_def] using
-    hc.tendsto.comp (hu.prodMk_nhds hdu)
+    hc.tendsto.comp (hX.prodMk_nhds hdu)
 
 /-- **Locally uniform convergence of the energy densities.** If `uₙ → v` and `duₙ → dv` locally
 uniformly on an open set `U` on which `v` and `dv` are continuous, and `X_K` is jointly continuous
@@ -929,28 +964,63 @@ theorem tendstoLocallyUniformlyOn_floerEnergyDensity (ω : SymplecticForm V) {ι
       (f := fun p : (ℝ × ℝ) × V × (ℝ × ℝ →L[ℝ] V) ↦ (p.1, p.2.1)) (hX z (hCU hz))
       (continuousAt_fst.prodMk continuousAt_snd.fst))
 
-/-- **Lower semicontinuity of the Floer energy.** Let `uₙ` be maps whose Floer energy densities are
-almost everywhere measurable on a measurable set `S`. If `uₙ → v` and `duₙ → dv` pointwise on `S`,
-and `X_K(z, ·)` is continuous at `v z` for `z ∈ S`, then the energy of `v` over `S` is at most the
-lower limit of the energies of the `uₙ`. -/
+/-- **Lower semicontinuity of the Floer energy.** Let `K'ₙ` be perturbation data varying with the
+index, and `uₙ` maps whose Floer energy densities for `K'ₙ` are almost everywhere measurable on a
+measurable set `S`. If `X_{K'ₙ}(z, uₙ z) → X_K(z, v z)` and `duₙ(z) → dv(z)` for `z ∈ S`, then the
+energy of `v` for `K` over `S` is at most the lower limit of the energies of the `uₙ`. For data
+`K'ₙ = K` that do not vary, the first hypothesis holds when `X_K(z, ·)` is continuous at `v z` and
+`uₙ(z) → v(z)`. -/
 theorem setLIntegral_floerEnergyDensity_le_liminf (ω : SymplecticForm V)
-    {S : Set (ℝ × ℝ)} {u : ℕ → ℝ × ℝ → V} {v : ℝ × ℝ → V} (hS : MeasurableSet S)
-    (hX : ∀ z ∈ S, ContinuousAt (ω.hamiltonianOneForm Ks Kt z) (v z))
-    (hmeas : ∀ n, AEMeasurable (fun z ↦ ENNReal.ofReal (ω.floerEnergyDensity Ks Kt (u n) z))
-      (volume.restrict S))
-    (hu : ∀ z ∈ S, Tendsto (fun n ↦ u n z) atTop (𝓝 (v z)))
+    {S : Set (ℝ × ℝ)} {Ks' Kt' : ℕ → ℝ × ℝ → V → ℝ} {u : ℕ → ℝ × ℝ → V} {v : ℝ × ℝ → V}
+    (hS : MeasurableSet S)
+    (hX : ∀ z ∈ S, Tendsto (fun n ↦ ω.hamiltonianOneForm (Ks' n) (Kt' n) z (u n z)) atTop
+      (𝓝 (ω.hamiltonianOneForm Ks Kt z (v z))))
+    (hmeas : ∀ n, AEMeasurable
+      (fun z ↦ ENNReal.ofReal (ω.floerEnergyDensity (Ks' n) (Kt' n) (u n) z)) (volume.restrict S))
     (hdu : ∀ z ∈ S, Tendsto (fun n ↦ fderiv ℝ (u n) z) atTop (𝓝 (fderiv ℝ v z))) :
     ∫⁻ z in S, ENNReal.ofReal (ω.floerEnergyDensity Ks Kt v z) ≤
-      liminf (fun n ↦ ∫⁻ z in S, ENNReal.ofReal (ω.floerEnergyDensity Ks Kt (u n) z)) atTop := by
+      liminf (fun n ↦ ∫⁻ z in S, ENNReal.ofReal
+        (ω.floerEnergyDensity (Ks' n) (Kt' n) (u n) z)) atTop := by
   have hlim (z : ℝ × ℝ) (hz : z ∈ S) :
-      Tendsto (fun n ↦ ENNReal.ofReal (ω.floerEnergyDensity Ks Kt (u n) z)) atTop
+      Tendsto (fun n ↦ ENNReal.ofReal (ω.floerEnergyDensity (Ks' n) (Kt' n) (u n) z)) atTop
         (𝓝 (ENNReal.ofReal (ω.floerEnergyDensity Ks Kt v z))) :=
-    ENNReal.tendsto_ofReal
-      (ω.tendsto_floerEnergyDensity (hX z hz) (hu z hz) (hdu z hz))
+    ENNReal.tendsto_ofReal (ω.tendsto_floerEnergyDensity (hX z hz) (hdu z hz))
   calc ∫⁻ z in S, ENNReal.ofReal (ω.floerEnergyDensity Ks Kt v z)
-      = ∫⁻ z in S, liminf (fun n ↦ ENNReal.ofReal (ω.floerEnergyDensity Ks Kt (u n) z)) atTop :=
+      = ∫⁻ z in S, liminf (fun n ↦
+          ENNReal.ofReal (ω.floerEnergyDensity (Ks' n) (Kt' n) (u n) z)) atTop :=
         setLIntegral_congr_fun hS fun z hz ↦ ((hlim z hz).liminf_eq).symm
     _ ≤ _ := lintegral_liminf_le' hmeas
+
+/-- **Lower semicontinuity of the energy for a family of data.** If parameters `p_n → p₀` and `C¹`
+maps `u_n → v` in `C¹`, locally uniformly on `U`, then the energy of `v` at `p₀` over a measurable
+`S ⊆ U` is at most the `liminf` of the energies of `u_n` at `p_n`. -/
+theorem setLIntegral_floerEnergyDensity_le_liminf_family (ω : SymplecticForm V) {P : Type*}
+    [NormedAddCommGroup P] [NormedSpace ℝ P] {Ks Kt : P → ℝ × ℝ → V → ℝ}
+    {W : Set (P × (ℝ × ℝ))} (hW : IsOpen W) {C : Set P} {U : Set (ℝ × ℝ)} (hU : IsOpen U)
+    (hCU : C ×ˢ U ⊆ W)
+    (hKs : ContDiffOn ℝ 2 (uncurry (uncurry Ks)) (W ×ˢ univ))
+    (hKt : ContDiffOn ℝ 2 (uncurry (uncurry Kt)) (W ×ˢ univ)) {p : ℕ → P} (hp : ∀ n, p n ∈ C)
+    {p₀ : P} (hp₀ : p₀ ∈ C) (hpp₀ : Tendsto p atTop (𝓝 p₀)) {u : ℕ → ℝ × ℝ → V}
+    (hu : ∀ n, ContDiffOn ℝ 1 (u n) U) {v : ℝ × ℝ → V}
+    (hconv : TendstoLocallyUniformlyOn u v atTop U)
+    (hdconv : TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (u n)) (fderiv ℝ v) atTop U)
+    {S : Set (ℝ × ℝ)} (hSU : S ⊆ U) (hS : MeasurableSet S) :
+    ∫⁻ z in S, ENNReal.ofReal (ω.floerEnergyDensity (Ks p₀) (Kt p₀) v z) ≤
+      liminf (fun n ↦ ∫⁻ z in S, ENNReal.ofReal
+        (ω.floerEnergyDensity (Ks (p n)) (Kt (p n)) (u n) z)) atTop := by
+  have hX := ω.contDiffOn_hamiltonianOneForm_family (Ks := Ks) (Kt := Kt) (n := 1) hW hKs hKt
+  have hm (n : ℕ) : MapsTo (Prod.mk (p n)) U W := fun _ hz ↦ hCU ⟨hp n, hz⟩
+  -- The Hamiltonian terms converge pointwise, as `X` is continuous in the parameter too.
+  refine ω.setLIntegral_floerEnergyDensity_le_liminf (Ks' := fun n ↦ Ks (p n))
+    (Kt' := fun n ↦ Kt (p n)) hS (fun z hz ↦ ?_) (fun n ↦ ?_)
+    fun z hz ↦ hdconv.tendsto_at (hSU hz)
+  · exact (hX.continuousOn.continuousAt ((hW.prod isOpen_univ).mem_nhds
+      ⟨hCU ⟨hp₀, hSU hz⟩, mem_univ _⟩)).tendsto.comp
+        ((hpp₀.prodMk_nhds tendsto_const_nhds).prodMk_nhds (hconv.tendsto_at (hSU hz)))
+  · exact (((ω.continuousOn_floerEnergyDensity hU (hu n)
+      ((hKs.of_le one_le_two).comp_prodMap_prodMk_right (hm n))
+      ((hKt.of_le one_le_two).comp_prodMap_prodMk_right (hm n))).aemeasurable
+        hU.measurableSet).ennreal_ofReal).mono_set hSU
 
 /-- **The energy of a limit is at most the energies along the sequence.** Let `uₙ` be maps whose
 energy densities are nonnegative on a measurable set `S` and integrable over `S`, with energies at
@@ -972,7 +1042,8 @@ theorem integrableOn_floerEnergyDensity_and_setIntegral_le_of_tendsto (ω : Symp
   have hnn' : ∀ᶠ n in atTop, 0 ≤ᵐ[volume.restrict S] ω.floerEnergyDensity Ks Kt (u n) :=
     .of_forall fun n ↦ ae_restrict_of_forall_mem hS (hnn n)
   have hlim := ae_restrict_of_forall_mem (μ := volume) hS fun z hz ↦
-    ω.tendsto_floerEnergyDensity (hX z hz) (hu z hz) (hdu z hz)
+    ω.tendsto_floerEnergyDensity (Ks' := fun _ ↦ Ks) (Kt' := fun _ ↦ Kt)
+      ((hX z hz).tendsto.comp (hu z hz)) (hdu z hz)
   have hE' : ∃ᶠ n in atTop, ∫ z in S, ω.floerEnergyDensity Ks Kt (u n) z ≤ E := .of_forall hE
   exact ⟨TauCeti.integrable_of_tendsto_of_integral_le hint' hnn' hlim hE',
     TauCeti.integral_le_of_tendsto_of_integral_le hint' hnn' hlim hE'⟩

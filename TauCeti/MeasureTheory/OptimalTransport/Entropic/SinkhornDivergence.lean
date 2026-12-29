@@ -410,7 +410,7 @@ private theorem add_mul_exp_logMeanPotential {u v p₀ p₁ : X → ℝ} (hε : 
       u x * Real.exp (p₀ x / ε) + v x * Real.exp (p₁ x / ε) := by
   have hεpos : (0 : ℝ) < ε := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hε)
   rcases eq_or_lt_of_le (add_nonneg (hu x) (hv x)) with huv0 | huv_pos
-  · obtain ⟨hu0, hv0⟩ := (add_eq_zero_iff_of_nonneg (hu x) (hv x)).1 huv0.symm
+  · obtain ⟨hu0, hv0⟩ := (add_eq_zero_iff_of_nonneg_left (hu x) (hv x)).1 huv0.symm
     simp [hu0, hv0]
   · have hnum_pos := add_mul_exp_pos (a := p₀ x / ε) (b := p₁ x / ε) (hu x) (hv x) huv_pos
     rw [logMeanPotential, mul_div_cancel_left₀ _ hεpos.ne',

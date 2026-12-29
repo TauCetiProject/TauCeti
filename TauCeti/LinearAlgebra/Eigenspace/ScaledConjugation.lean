@@ -10,10 +10,12 @@ public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 
+import Mathlib.LinearAlgebra.Charpoly.Basic
+import TauCeti.FieldTheory.Minpoly.TorsionFree
 import TauCeti.GroupTheory.OrderOfElement.InfiniteOrder
 import TauCeti.LinearAlgebra.Eigenspace.Decomposition
-import TauCeti.LinearAlgebra.LinearMap.EqOn
 import TauCeti.LinearAlgebra.Matrix.DetDescent
+import TauCeti.LinearAlgebra.Submodule.EqOn
 
 /-!
 # Endomorphisms scaled by conjugation
@@ -21,6 +23,11 @@ import TauCeti.LinearAlgebra.Matrix.DetDescent
 Let `F` and `N` be endomorphisms of a module `M` over a commutative ring with
 `F * N = c • (N * F)`. Then `N` maps the generalized `μ`-eigenspace of `F` into the generalized
 `c μ`-eigenspace (`Module.End.mapsTo_maxGenEigenspace_of_mul_eq_smul_mul`).
+
+If `V` is a vector space of finite dimension `n` over a field, `F` is injective and `c ^ k ≠ 1` for
+`1 ≤ k ≤ n`, then `N ^ n = 0` (`Module.End.pow_finrank_eq_zero_of_mul_eq_smul_mul`): `N` and `c • N`
+are conjugate, so scaling the roots of the minimal polynomial of `N` by `c` does not change it, and
+all its coefficients below the leading one vanish.
 
 If `V` is a finite-dimensional vector space over a field `K`, `F` is injective and `c` has
 infinite multiplicative order, then for every `a ≠ 0` there is an automorphism `g` of `V` which
@@ -49,6 +56,8 @@ image of a suitable power of a Frobenius element, which commutes with the whole 
 
 * `Module.End.mapsTo_maxGenEigenspace_of_mul_eq_smul_mul`: `N` maps the generalized
   `μ`-eigenspace of `F` into the generalized `c μ`-eigenspace.
+* `Module.End.pow_finrank_eq_zero_of_mul_eq_smul_mul`: `N` is nilpotent when no `c ^ k` with
+  `1 ≤ k ≤ dim V` is `1`.
 * `Module.End.exists_mul_eq_smul_mul_of_mul_eq_smul_mul`: the automorphism `g`.
 
 ## References
@@ -79,6 +88,51 @@ end CommRing
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
 
+/-- **Nilpotency of an endomorphism that conjugation scales.** Let `F` be an injective endomorphism
+of a vector space of finite dimension `n` and `F * N = c • (N * F)`, where `c ^ k ≠ 1` for
+`1 ≤ k ≤ n`. Then `N ^ n = 0`. -/
+theorem pow_finrank_eq_zero_of_mul_eq_smul_mul [FiniteDimensional K V] {F N : End K V}
+    (hF : Injective F) {c : K} (hFN : F * N = c • (N * F))
+    (hc : ∀ k, 0 < k → k ≤ Module.finrank K V → c ^ k ≠ 1) : N ^ Module.finrank K V = 0 := by
+  rcases eq_or_ne c 0 with rfl | hc0
+  · -- `F * N = 0` and `F` is injective, so `N = 0`
+    have hN : N = 0 := LinearMap.ext fun v ↦ hF <| by
+      simpa using LinearMap.congr_fun hFN v
+    rcases (Module.finrank K V).eq_zero_or_pos with h0 | h0
+    · have := Module.finrank_zero_iff.mp h0
+      exact Subsingleton.elim _ _
+    · rw [hN, zero_pow h0.ne']
+  let P := minpoly K N
+  have hN : IsIntegral K N := Algebra.IsIntegral.isIntegral N
+  have hP : P.Monic := minpoly.monic hN
+  have hdeg : P.natDegree ≤ Module.finrank K V := by
+    rw [← LinearMap.charpoly_natDegree N]
+    exact Polynomial.natDegree_le_of_dvd (LinearMap.minpoly_dvd_charpoly N)
+      (LinearMap.charpoly_monic N).ne_zero
+  -- `c • N = F N F⁻¹` has the same minimal polynomial as `N`.
+  have hconj : minpoly K (c • N) = P := by
+    let e := LinearEquiv.ofInjectiveEndo F hF
+    refine Eq.trans (congrArg (minpoly K) ?_) (minpoly.algEquiv_eq (e.conjAlgEquiv K) N)
+    refine LinearMap.ext fun v ↦ ?_
+    obtain ⟨w, rfl⟩ := e.surjective v
+    rw [LinearEquiv.conjAlgEquiv_apply_apply, e.symm_apply_apply]
+    simpa only [e, LinearEquiv.coe_ofInjectiveEndo, mul_apply_eq_comp, LinearMap.smul_apply]
+      using (LinearMap.congr_fun hFN w).symm
+  have hscale : P.scaleRoots c = P :=
+    (TauCeti.minpoly.isIntegrallyClosed_smul_of_isTorsionFree hc0 hN).symm.trans hconj
+  -- Comparing coefficients leaves only the leading term of `P`.
+  have hX : P = Polynomial.X ^ P.natDegree := by
+    refine (Polynomial.Monic.eq_X_pow_iff_natDegree_le_natTrailingDegree hP).mpr <|
+      Polynomial.le_natTrailingDegree hP.ne_zero fun j hj ↦ ?_
+    have h := congrArg (·.coeff j) hscale
+    simp only [Polynomial.coeff_scaleRoots] at h
+    by_contra h0
+    exact hc (P.natDegree - j) (by omega) (by omega) (mul_right_injective₀ h0 (by simpa using h))
+  have hzero : N ^ P.natDegree = 0 := by
+    have h := minpoly.aeval K N
+    rwa [show minpoly K N = Polynomial.X ^ P.natDegree from hX, Polynomial.aeval_X_pow] at h
+  exact pow_eq_zero_of_le hdeg hzero
+
 section IsAlgClosed
 
 variable [IsAlgClosed K] [FiniteDimensional K V]
@@ -108,7 +162,7 @@ private theorem exists_mul_eq_smul_mul_of_isAlgClosed {F N : End K V} (hF : Inje
   refine ⟨⟨scalarOn F fun μ ↦ a ^ k μ, scalarOn F fun μ ↦ a ^ (-k μ),
     hunit _ _ fun μ ↦ add_neg_cancel _, hunit _ _ fun μ ↦ neg_add_cancel _⟩,
     fun T hT ↦ commute_scalarOn hT _, ?_⟩
-  refine LinearMap.ext_of_iSup_eq_top hspan fun μ v hv ↦ ?_
+  refine Submodule.hom_ext_of_iSup_eq_top hspan fun μ v hv ↦ ?_
   rcases eq_or_ne μ 0 with rfl | hμ
   · rw [maxGenEigenspace_zero_eq_bot_of_injective hF, Submodule.mem_bot] at hv
     simp [hv]

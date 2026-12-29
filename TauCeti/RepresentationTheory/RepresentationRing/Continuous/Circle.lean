@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Polynomial.Laurent
 public import TauCeti.RepresentationTheory.Compact.Circle
 public import TauCeti.RepresentationTheory.RepresentationRing.Compact
+import TauCeti.Algebra.MonoidAlgebra.CharEval.Pairing
+import TauCeti.Topology.Instances.AddCircle.DiscontinuousCharacter
 
 /-!
 # The representation ring of the circle group is the ring of Laurent polynomials
@@ -25,8 +27,9 @@ because the tensor product of two Fourier characters is the Fourier character of
 indices. Both bijectivity statements are read off characters, which detect the representation ring
 of a compact group (`TauCeti.repRingCharacter_contRepRingToRepRing_injective`):
 
-* it is injective because the Fourier monomials, being distinct characters of the group, are
-  linearly independent functions (`TauCeti.linearIndependent_fourier`);
+* it is injective because the Fourier monomials are distinct characters of the group, and a
+  separating pairing determines the elements of a group algebra
+  (`AddMonoidAlgebra.eq_of_forall_lift_mul_flip_eq`);
 * it is surjective because the character of every continuous finite-dimensional representation is
   a nonnegative integer combination of Fourier monomials
   (`Representation.exists_character_eq_sum_fourier`).
@@ -39,6 +42,9 @@ of a compact group (`TauCeti.repRingCharacter_contRepRingToRepRing_injective`):
 
 * `TauCeti.contRepRingAddCircleEquiv_symm_T` and `TauCeti.contRepRingAddCircleEquiv_of_fourierRep`:
   the isomorphism matches `t ^ n` with the class of `fourierRep T n`.
+* `TauCeti.not_surjective_contRepRingToRepRing_addCircle`: forgetting continuity
+  `R(S¹) → repRing ℂ S¹` is not surjective, because the abstract circle group has a discontinuous
+  character.
 
 ## References
 
@@ -110,18 +116,12 @@ private theorem laurentPolynomialToContRepRing_injective :
   refine (injective_iff_map_eq_zero _).2 fun p hp => ?_
   have h := congrArg (fun y => repRingCharacter ℂ _ (contRepRingToRepRing ℂ _ y)) hp
   simp only [character_laurentPolynomialToContRepRing, map_zero] at h
-  -- Read the integer coefficients as complex ones: the Fourier monomials are independent.
-  -- `Multiplicative (AddCircle T)` is `AddCircle T`, so these are the functions `fourier n`.
-  have hli : LinearIndependent ℂ fun (n : ℤ) (x : Multiplicative (AddCircle T)) =>
-      AddCircle.fourier n x.toAdd :=
-    linearIndependent_fourier hT.out.ne'
-  have h0 := linearIndependent_iff.1 hli
-    (p.coeff.mapRange (Int.cast) Int.cast_zero) (by
-      rw [Finsupp.linearCombination_apply, Finsupp.sum_mapRange_index (by simp)]
-      simpa [Int.cast_smul_eq_zsmul] using h)
-  have hc : p.coeff = 0 :=
-    Finsupp.mapRange_injective _ Int.cast_zero Int.cast_injective (by simpa using h0)
-  exact AddMonoidAlgebra.coeff_injective (by simpa using hc)
+  refine AddMonoidAlgebra.eq_of_forall_lift_mul_flip_eq (P := fourierPairing (T := T)) (r := 1)
+    (fun _ => one_ne_zero)
+    ((fourierPairing_injective hT.out.ne').comp Multiplicative.ofAdd.injective).injOn fun x => ?_
+  have hx := congrFun h x
+  rw [Finsupp.sum_apply'] at hx
+  simpa [AddMonoidAlgebra.lift_apply, fourierPairing_apply] using hx
 
 private theorem laurentPolynomialToContRepRing_surjective :
     Function.Surjective (laurentPolynomialToContRepRing T) := by
@@ -175,5 +175,23 @@ theorem contRepRingAddCircleEquiv_of_fourierRep (n : ℤ) :
         (SplitK0.of (ContFDRep.ofContRepresentation (fourierRep T n) (continuous_fourierRep T n))) =
       LaurentPolynomial.T n := by
   rw [← contRepRingAddCircleEquiv_symm_T, RingEquiv.apply_symm_apply]
+
+/-- **Forgetting continuity is not surjective for the circle group.** The circle group
+`Multiplicative (AddCircle T)` has a character `χ` that is not continuous
+(`AddCircle.exists_monoidHom_circle_not_continuous`). The class of its one-dimensional
+representation in `repRing ℂ` has the discontinuous character `χ`, so it is not the image of a
+class of `R(S¹)`
+(`TauCeti.splitK0Of_notMem_range_contRepRingToRepRing_of_not_continuous_character`).
+Unlike for a discrete group (`TauCeti.contRepRingEquivRepRing`), `R(S¹)` is a proper part of the
+representation ring of the abstract circle group. -/
+theorem not_surjective_contRepRingToRepRing_addCircle :
+    ¬Function.Surjective (contRepRingToRepRing ℂ (Multiplicative (AddCircle T))) := by
+  obtain ⟨χ, hχ⟩ := AddCircle.exists_monoidHom_circle_not_continuous T
+  refine fun h ↦ splitK0Of_notMem_range_contRepRingToRepRing_of_not_continuous_character
+    (fun hc ↦ hχ ?_) (h (SplitK0.of (FDRep.ofLinearCharacter (Circle.toUnits.comp χ))))
+  have hc' : Continuous fun x ↦ (χ x : ℂ) := by
+    simpa [funext (FDRep.char_ofLinearCharacter (Circle.toUnits.comp χ))] using hc
+  -- `Circle` carries the subspace topology of `ℂ`.
+  exact continuous_induced_rng.2 hc'
 
 end TauCeti

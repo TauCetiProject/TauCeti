@@ -55,11 +55,12 @@ compatibility predicate `TauCeti.SymplecticForm.Compatible` uses the opposite si
   the Riemann forms are exactly the polarizing forms.
 * `TauCeti.AlmostComplexStructure.IsRiemannForm.polarization`: the polarized effective weight-one
   Hodge structure of a lattice with a complex structure and a Riemann form.
-* `TauCeti.AlmostComplexStructure.IsRiemannForm.neg`: `-E` is a Riemann form for `-J`, while
-  `TauCeti.AlmostComplexStructure.IsRiemannForm.not_isRiemannForm_neg`: when the realification is
-  nonzero (for instance for a nonzero free lattice), `-E` is not a Riemann form for `J`.
+* `TauCeti.AlmostComplexStructure.IsRiemannForm.neg`: `-E` is a Riemann form for `-J` (while `-E`
+  is not a Riemann form for `J` when the realification is nonzero,
+  `TauCeti.AlmostComplexStructure.IsRiemannForm.not_neg`).
 * `TauCeti.AlmostComplexStructure.IsRiemannForm.scale`: a positive integer multiple of a Riemann
-  form is a Riemann form.
+  form is a Riemann form;
+  `TauCeti.AlmostComplexStructure.IsRiemannForm.of_nsmul`: the converse.
 * `TauCeti.AlmostComplexStructure.IsRiemannForm.pullback_of_injective_baseChange`: the pullback of
   a Riemann form along an integral map whose real extension is injective and complex linear is a
   Riemann form. `TauCeti.AlmostComplexStructure.IsRiemannForm.pullback`: the real extension of an
@@ -67,6 +68,8 @@ compatibility predicate `TauCeti.SymplecticForm.Compatible` uses the opposite si
   real extension intertwines the two complex structures.
 * `TauCeti.AlmostComplexStructure.IsRiemannForm.baseChange_apply_left_symm`: the real extension of
   a Riemann form satisfies `E_ℝ (J v) w = E_ℝ (J w) v`.
+* `TauCeti.AlmostComplexStructure.IsRiemannForm.eq_of_commute`: two commuting complex structures
+  with the same Riemann form are equal.
 * `TauCeti.Hodge.HodgeStructureOn.isRiemannForm_latticeAlmostComplexStructure_iff`: read from the
   Hodge-structure side, when `V` is flat over `ℤ` the forms polarizing an effective weight-one
   Hodge structure are exactly the Riemann forms of its complex structure on the realification.
@@ -194,25 +197,25 @@ theorem neg (h : J.IsRiemannForm E) : (-J).IsRiemannForm (-E) := by
   · simp [h.invariant]
   · simpa using h.positive x hx
 
-/-- When the realification is nonzero (for instance for a nonzero free lattice), the negative of a
-Riemann form for `J` is not a Riemann form for `J`: it fails positivity. -/
-theorem not_isRiemannForm_neg [Nontrivial (Hodge.Realification V)] (h : J.IsRiemannForm E) :
-    ¬ J.IsRiemannForm (-E) := by
-  intro h'
-  obtain ⟨x, hx⟩ := exists_ne (0 : Hodge.Realification V)
-  have := h'.positive x hx
-  rw [LinearMap.BilinForm.baseChange_neg, LinearMap.neg_apply, LinearMap.neg_apply] at this
-  linarith [h.positive x hx]
-
 /-- **A positive integer multiple of a Riemann form is a Riemann form.** -/
 theorem scale (h : J.IsRiemannForm E) {n : ℕ} (hn : 0 < n) : J.IsRiemannForm (n • E) := by
-  have hn' (x y : Hodge.Realification V) :
-      (n • E).baseChange ℝ x y = n * E.baseChange ℝ x y := by
-    rw [← Nat.cast_smul_eq_nsmul ℤ, LinearMap.BilinForm.baseChange_smul]
-    simp
   refine ⟨h.isAlt.smul n, fun x y ↦ ?_, fun x hx ↦ ?_⟩
-  · simp [hn', h.invariant]
-  · simpa [hn'] using mul_pos (Nat.cast_pos.mpr hn) (h.positive x hx)
+  · simp [h.invariant]
+  · simpa using mul_pos (Nat.cast_pos.mpr hn) (h.positive x hx)
+
+/-- **An integral form with a positive integer multiple that is a Riemann form is a Riemann
+form.** -/
+theorem of_nsmul {n : ℕ} (hn : 0 < n) (h : J.IsRiemannForm (n • E)) : J.IsRiemannForm E := by
+  refine ⟨fun x ↦ ?_, fun x y ↦ ?_, fun x hx ↦ ?_⟩
+  · have hx := h.isAlt x
+    rw [LinearMap.smul_apply, LinearMap.smul_apply, nsmul_eq_mul] at hx
+    exact (mul_eq_zero.mp hx).resolve_left (Nat.cast_ne_zero.mpr hn.ne')
+  · have hxy := h.invariant x y
+    simp only [LinearMap.BilinForm.baseChange_nsmul, LinearMap.smul_apply, nsmul_eq_mul] at hxy
+    exact mul_left_cancel₀ (Nat.cast_ne_zero.mpr hn.ne') hxy
+  · have hpos := h.positive x hx
+    simp only [LinearMap.BilinForm.baseChange_nsmul, LinearMap.smul_apply, nsmul_eq_mul] at hpos
+    exact (mul_pos_iff_of_pos_left (Nat.cast_pos.mpr hn)).1 hpos
 
 variable {W : Type*} [AddCommGroup W] {J' : AlmostComplexStructure (Hodge.Realification W)}
 
@@ -247,6 +250,24 @@ theorem pullback (h : J.IsRiemannForm E) {f : W →ₗ[ℤ] V} (hf : Function.In
 theorem baseChange_apply_left_symm (h : J.IsRiemannForm E) (v w : Hodge.Realification V) :
     E.baseChange ℝ (J v) w = E.baseChange ℝ (J w) v :=
   J.bilinForm_apply_left_symm h.isAlt.baseChange h.invariant v w
+
+/-- **Uniqueness of the complex structure of a Riemann form.** Two commuting complex structures with
+the same Riemann form are equal. -/
+theorem eq_of_commute {J₁ J₂ : AlmostComplexStructure (Hodge.Realification V)}
+    (h₁ : J₁.IsRiemannForm E) (h₂ : J₂.IsRiemannForm E)
+    (hJ : Commute J₁.toLinearMap J₂.toLinearMap) : J₁ = J₂ := by
+  ext v
+  by_contra hv
+  -- The vector `u = J₁ v - J₂ v` satisfies `J₂ u = -J₁ u`, so `E_ℝ (J₁ u) u` and `E_ℝ (J₂ u) u`
+  -- cannot both be positive.
+  have hu : J₁ v - J₂ v ≠ 0 := sub_ne_zero.2 hv
+  have hneg : J₂ (J₁ v - J₂ v) = -J₁ (J₁ v - J₂ v) := by
+    have hJv : J₁ (J₂ v) = J₂ (J₁ v) := LinearMap.congr_fun hJ.eq v
+    rw [map_sub, map_sub, apply_apply, apply_apply, hJv]
+    abel
+  have hpos := h₂.positive _ hu
+  rw [hneg, map_neg, LinearMap.neg_apply] at hpos
+  linarith [h₁.positive _ hu]
 
 end IsRiemannForm
 

@@ -9,6 +9,7 @@ public import Mathlib.Order.Antisymmetrization
 public import TauCeti.Order.Cofinal
 public import TauCeti.Order.PFilter
 public import TauCeti.Order.PFilter.Generic
+public import TauCeti.SetTheory.Forcing.Projection
 
 /-!
 # The separative quotient of a preorder of conditions
@@ -32,17 +33,17 @@ the quotient map is an order isomorphism.
 
 Filters of conditions correspond to filters of the quotient, but only up to explicit dense tests.
 A filter `G` of `P` generates the filter of classes lying above the class of a member of `G`. To
-recover `G` from it, `G` has to meet, for every condition `q`, the *single test* of the conditions
-that strengthen `q` or are incompatible with `q`: if `p < q` are the only conditions, both have
-the same class, and the filter `{q}` generates the filter containing the class of `p`. In the other
-direction, the conditions whose class lies in a filter `H` of the quotient form a filter as soon as
-`H` contains, for all conditions `p` and `q`, the class of a member of the *pair test* of `p` and
-`q`, the conditions that strengthen both or are incompatible with one of them. This test is needed:
-if the only conditions are two incomparable conditions `p` and `q` and two incompatible conditions
-`r₀` and `r₁` below both, then `p` and `q` have the same class, and the filter of the quotient
-consisting of this class alone has the preimage `{p, q}`, which is not directed. Both kinds of
-tests are dense, so filters meeting every dense set of `P` correspond exactly to filters meeting
-every dense set of the quotient.
+recover `G` from it, it suffices that `G` meets, for every condition `q`, the *single test* of the
+conditions that strengthen `q` or are incompatible with `q`. Some such hypothesis is needed: if
+`p < q` are the only conditions, both have the same class, and the filter `{q}` generates the filter
+containing the class of `p`. In the other direction, the conditions whose class lies in a filter `H`
+of the quotient form a filter as soon as `H` contains, for all conditions `p` and `q`, the class of
+a member of the *pair test* of `p` and `q`, the conditions that strengthen both or are incompatible
+with one of them. Some such hypothesis is needed here as well: if the only conditions are two
+incomparable conditions `p` and `q` and two incompatible conditions `r₀` and `r₁` below both, then
+`p` and `q` have the same class, and the filter of the quotient consisting of this class alone has
+the preimage `{p, q}`, which is not directed. Both kinds of tests are dense, so filters meeting
+every dense set of `P` correspond exactly to filters meeting every dense set of the quotient.
 
 ## Main declarations
 
@@ -56,6 +57,7 @@ every dense set of the quotient.
   the order and equality of classes.
 * `TauCeti.Forcing.SeparativeQuotient.exists_le_mk_and_le_mk_iff`: the quotient map preserves and
   reflects compatibility.
+* `TauCeti.Forcing.SeparativeQuotient.isProjection_mk`: the quotient map is a projection.
 * `TauCeti.Forcing.SeparativeQuotient.le_of_forall_le_exists_le_and_le`: the quotient is
   separative.
 * `TauCeti.Forcing.SeparativeQuotient.lift`: the universal property, with uniqueness
@@ -286,14 +288,14 @@ theorem isCoinitial_image_mk {D : Set P} (hD : IsCoinitial D) : IsCoinitial (mk 
   obtain ⟨d, hd, hdp⟩ := hD p
   exact ⟨mk d, mem_image_of_mem mk hd, mk_mono hdp⟩
 
-/-- The conditions whose class lies below a member of a dense subset of the separative quotient
-are dense. -/
-theorem isCoinitial_preimage_mk_lowerClosure {D : Set (SeparativeQuotient P)} (hD : IsCoinitial D) :
-    IsCoinitial (mk ⁻¹' (lowerClosure D : Set (SeparativeQuotient P))) := fun p ↦ by
-  obtain ⟨d, hd, hdp⟩ := hD (mk p)
-  obtain ⟨r, rfl⟩ := mk_surjective d
-  obtain ⟨s, hsr, hsp⟩ := mk_le_mk.1 hdp r le_rfl
-  exact ⟨s, ⟨mk r, hd, mk_mono hsr⟩, hsp⟩
+/-- The quotient map is a projection: every class below the class of `p` lies above the class of a
+strengthening of `p`. So the conditions whose class lies below a member of a dense subset of the
+quotient are dense (`TauCeti.Forcing.IsProjection.isCoinitial_preimage_lowerClosure`). -/
+theorem isProjection_mk : IsProjection (mk : P → SeparativeQuotient P) := by
+  refine ⟨mk_mono, fun p a hap ↦ ?_⟩
+  obtain ⟨r, rfl⟩ := mk_surjective a
+  obtain ⟨s, hsr, hsp⟩ := mk_le_mk.1 hap r le_rfl
+  exact ⟨s, hsp, mk_mono hsr⟩
 
 /-! ### Filters -/
 
@@ -400,8 +402,8 @@ isomorphism from the filters of conditions meeting, for every condition `q`, the
 conditions that strengthen `q` or are incompatible with `q`, onto the filters of the separative
 quotient containing, for all conditions `p` and `q`, the class of a member of their pair test. The
 inverse is `TauCeti.Forcing.SeparativeQuotient.preimageFilter`. Every filter meeting every dense
-set of conditions belongs to the domain, and both kinds of tests are needed for the correspondence
-to be invertible. -/
+set of conditions belongs to the domain. Without a hypothesis of this kind on either side the
+correspondence is not invertible in general. -/
 def generatedFilterOrderIso :
     {G : PFilter P // ∀ q, ∃ r ∈ G, r ≤ q ∨ ¬∃ s, s ≤ r ∧ s ≤ q} ≃o
       {F : PFilter (SeparativeQuotient P) // ∀ p q, ∃ r, mk r ∈ F ∧
@@ -456,9 +458,8 @@ theorem isGeneric_preimageFilter_iff {hF : ∀ p q, ∃ r, mk r ∈ F ∧
 
 /-- A filter meeting every dense set of conditions meets every single test. -/
 theorem exists_mem_le_or_not_compatible_of_isGeneric (hG : G.IsGeneric {D | IsCoinitial D})
-    (q : P) : ∃ r ∈ G, r ≤ q ∨ ¬∃ s, s ≤ r ∧ s ≤ q := by
-  obtain ⟨r, hr, h⟩ := hG.exists_mem (isCoinitial_setOf_le_and_le_or_not_compatible q q)
-  exact ⟨r, hr, by simpa only [mem_ofPred_eq, and_self, or_self] using h⟩
+    (q : P) : ∃ r ∈ G, r ≤ q ∨ ¬∃ s, s ≤ r ∧ s ≤ q :=
+  hG.exists_mem (isCoinitial_setOf_le_or_not_compatible q)
 
 /-- A filter of the separative quotient meeting every dense set contains, for all conditions `p`
 and `q`, the class of a member of their pair test. -/
@@ -476,7 +477,8 @@ def genericFilterOrderIso :
     {G : PFilter P // G.IsGeneric {D | IsCoinitial D}} ≃o
       {F : PFilter (SeparativeQuotient P) // F.IsGeneric {D | IsCoinitial D}} where
   toFun G := ⟨generatedFilter G, isGeneric_generatedFilter_iff.2 <| PFilter.isGeneric_iff.2 <|
-    forall_mem_image.2 fun _ hD ↦ G.property.exists_mem (isCoinitial_preimage_mk_lowerClosure hD)⟩
+    forall_mem_image.2 fun _ hD ↦
+      G.property.exists_mem (isProjection_mk.isCoinitial_preimage_lowerClosure hD)⟩
   invFun F := ⟨preimageFilter F (exists_mk_mem_of_isGeneric F.property),
     isGeneric_preimageFilter_iff.2 <| PFilter.isGeneric_iff.2 <|
       forall_mem_image.2 fun _ hD ↦ F.property.exists_mem (isCoinitial_image_mk hD)⟩

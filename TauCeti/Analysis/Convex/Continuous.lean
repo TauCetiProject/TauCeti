@@ -6,16 +6,33 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Continuous
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 public import TauCeti.Analysis.Convex.Intrinsic
 import Mathlib.Tactic.Linarith
+import TauCeti.Analysis.Convex.EffectiveDomain.Intrinsic
+import TauCeti.Analysis.Convex.Radial.Projection
+import TauCeti.Topology.MetricSpace.Holder
 
 /-!
-# Continuity of convex functions
+# Continuity of convex and strongly convex functions
 
 A function `Φ : ℝ → ℝ` that is convex and monotone on `[a, ∞)` is continuous there, including at
 the endpoint `a` (`ConvexOn.continuousOn_Ici_of_monotoneOn`). Convexity alone gives continuity on
 `(a, ∞)`; monotonicity squeezes `Φ` at `a` between `Φ a` and the chord from `a` to `a + 1`.
+
+A function that is strongly convex on an open subset of a finite-dimensional real inner product
+space, with a modulus of either sign, is continuous there (`StrongConvexOn.continuousOn`): it
+differs from a convex function by a multiple of `‖x‖ ^ 2`.
+
+A function convex on a closed subset of a finite-dimensional real normed space is continuous there
+as soon as it is continuous along the frontier and lower semicontinuous at the frontier points
+(`ConvexOn.continuousOn_of_continuousOn_frontier`): near the frontier, convexity along the rays
+from an interior point bounds it above.
+
+A family of convex functions on an open subset of a real normed space, uniformly bounded near each
+point, is equicontinuous there (`TauCeti.equicontinuousOn_of_convexOn`): the functions share a
+Lipschitz constant on a smaller ball.
 
 For an `EReal`-valued function with convex real epigraph on a finite-dimensional real normed
 space, `TauCeti.continuousWithinAt_affineSpan_of_mem_intrinsicInterior` gives continuity on the
@@ -54,9 +71,56 @@ theorem continuousOn_Ici_of_monotoneOn {a : ℝ} {Φ : ℝ → ℝ} (hΦ : Conve
     simp only [smul_eq_mul] at h
     linarith
 
+/-- **Continuity up to the frontier.** Let `f` be convex on a closed subset `K` of a
+finite-dimensional real normed space. If the restriction of `f` to the frontier is continuous and
+`f` is lower semicontinuous on `K` at each frontier point, then `f` is continuous on `K`.
+
+Lower semicontinuity cannot be dropped: on `[0, 1]`, the indicator function of `{1}` is convex and
+its restriction to the frontier is continuous. -/
+theorem continuousOn_of_continuousOn_frontier {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] {K : Set E} {f : E → ℝ} (hf : ConvexOn ℝ K f)
+    (hK : IsClosed K) (hfr : ContinuousOn f (frontier K))
+    (hlsc : ∀ z ∈ frontier K, LowerSemicontinuousWithinAt f K z) : ContinuousOn f K := by
+  intro z hz
+  by_cases hzi : z ∈ interior K
+  · exact (hf.continuousOn_interior.continuousAt
+      (isOpen_interior.mem_nhds hzi)).continuousWithinAt
+  have hzf : z ∈ frontier K := ⟨subset_closure hz, hzi⟩
+  obtain hint | ⟨p, hp⟩ := (interior K).eq_empty_or_nonempty
+  · have hKf : frontier K = K := by rw [hK.frontier_eq, hint, sdiff_empty]
+    simpa only [hKf] using hfr z hzf
+  refine tendsto_order.2 ⟨hlsc z hzf, fun c hc ↦ ?_⟩
+  have h := TauCeti.eventually_forall_convexOn_lt (M := f p) hf.1 (mem_interior_iff_mem_nhds.1 hp)
+    hzf (hfr z hzf).upperSemicontinuousWithinAt hc
+  rw [hK.closure_eq] at h
+  exact h.mono fun x hx ↦ hx f hf le_rfl fun _ _ ↦ le_rfl
+
 end ConvexOn
 
+/-- A function that is `m`-strongly convex on an open subset of a finite-dimensional real inner
+product space is continuous there, for a modulus `m` of either sign. -/
+theorem StrongConvexOn.continuousOn {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] {s : Set E} {m : ℝ} {f : E → ℝ} (hf : StrongConvexOn s m f)
+    (hs : IsOpen s) : ContinuousOn f s := by
+  have hg := (strongConvexOn_iff_convex.1 hf).continuousOn hs
+  have hq : ContinuousOn (fun x : E ↦ m / 2 * ‖x‖ ^ 2) s := by fun_prop
+  exact (hg.add hq).congr fun x _ ↦ by simp
+
 namespace TauCeti
+
+/-- A family of convex functions on an open subset of a real normed space that is uniformly bounded
+near each point is equicontinuous there. -/
+theorem equicontinuousOn_of_convexOn {E ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {Ω : Set E} {F : ι → E → ℝ} (hΩ : IsOpen Ω) (hF : ∀ i, ConvexOn ℝ Ω (F i))
+    (hbd : ∀ x ∈ Ω, ∃ M, ∀ᶠ y in 𝓝 x, ∀ i, |F i y| ≤ M) : EquicontinuousOn F Ω := by
+  refine equicontinuousOn_of_forall_holderOnWith one_pos fun x hx ↦ ?_
+  obtain ⟨M, hM⟩ := hbd x hx
+  obtain ⟨r, hr, h⟩ := Metric.eventually_nhds_iff_ball.1 (hM.and (hΩ.mem_nhds hx))
+  have hL (i : ι) :
+      LipschitzOnWith (2 * M / (r / 2)).toNNReal (F i) (Metric.ball x (r - r / 2)) :=
+    ((hF i).subset (fun y hy ↦ (h y hy).2) (convex_ball x r)).lipschitzOnWith_of_abs_le
+      (half_pos hr) fun y hy ↦ (h y hy).1 i
+  exact ⟨_, _, Metric.ball_mem_nhds x (by linarith), fun i ↦ (hL i).holderOnWith⟩
 
 section Continuity
 
@@ -79,13 +143,10 @@ theorem continuousWithinAt_affineSpan_of_mem_intrinsicInterior
       ((convexOn_toReal hf hbot).continuousOn_intrinsicInterior x hx)).congr
       (fun y hy ↦ (EReal.coe_toReal (intrinsicInterior_subset hy) (hbot y)).symm)
       (EReal.coe_toReal (intrinsicInterior_subset hx) (hbot x)).symm
-  -- Otherwise `f z = ⊥` for some `z`, and every point of the relative interior lies inside a
-  -- segment of the domain starting at `z`, so `f` is `⊥` on the relative interior.
+  -- Otherwise `f z = ⊥` for some `z`, so `f` is `⊥` on the relative interior.
   obtain ⟨z, hz⟩ := not_forall_not.1 hbot
-  have hri (y : E) (hy : y ∈ intrinsicInterior ℝ D) : f y = ⊥ := by
-    obtain ⟨w, hw, a, b, ha, hb, hab, rfl⟩ :=
-      exists_mem_and_mem_openSegment_of_mem_intrinsicInterior hy (y := z) (by simp [D, hz])
-    exact hf.apply_smul_add_smul_eq_bot_of_convex_epigraph hz hw ha hb.le hab
+  have hri (y : E) (hy : y ∈ intrinsicInterior ℝ D) : f y = ⊥ :=
+    hf.apply_eq_bot_of_mem_intrinsicInterior hz hy
   exact continuousWithinAt_const.congr hri (hri x hx)
 
 end Continuity

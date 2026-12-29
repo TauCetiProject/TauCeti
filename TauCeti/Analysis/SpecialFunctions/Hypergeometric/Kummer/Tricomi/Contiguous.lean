@@ -9,17 +9,22 @@ public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Ba
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
+import TauCeti.Analysis.Calculus.IteratedDeriv.Weighted
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.IntegerCompl
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 
 /-!
-# Derivative and contiguous relations of Tricomi's function
+# Derivatives and contiguous relations of Tricomi's function
 
 The derivative `U'(a, b, z) = -a U(a + 1, b + 1, z)` of Tricomi's function (DLMF 13.3.22), its
-iterated form (DLMF 13.3.23), and the contiguous relations DLMF 13.3.8–13.3.12 and 13.3.14.
+iterated form (DLMF 13.3.23), the contiguous relations DLMF 13.3.8–13.3.12 and 13.3.14, and the
+derivative formulas DLMF 13.3.24–13.3.28 for `n : ℕ`, in which the operator `(z d/dz z)ⁿ` is the
+`n`-th iterate of `g ↦ (z ↦ z (d/dz)(z g(z)))` and the powers `z ^ s` are principal.
 
 Write `L(a, b, w) = Complex.kummerULog a b w` for the entire logarithmic lift, so that the
 principal branch is `U(a, b, z) = L(a, b, log z)`. The derivative and two basic contiguous
@@ -29,15 +34,18 @@ combination of two regularized Kummer functions, and the statements for the brac
 the derivative and the contiguous relations of the regularized Kummer function with
 `(Γ s)⁻¹ = s (Γ (s + 1))⁻¹`. As both sides are continuous in `b` and the complement of the integers
 is dense, they extend to integer `b`. Two relations, DLMF 13.3.9 and 13.3.10, are proved in this
-way; the other four are linear combinations of these at shifted parameters.
+way; the others are linear combinations of these at shifted parameters.
 
 The contiguous relations for the principal branch need `z ≠ 0`, except for DLMF 13.3.9, which
 holds for all `z`; the derivative formulas need `z` in the slit plane, where `U(a, b, ·)` is
-holomorphic.
+holomorphic. Each derivative formula DLMF 13.3.24–13.3.28 is the `n`-fold iterate of a first
+step, the derivative 13.3.22 rewritten by one of the contiguous relations.
 
 ## Main results
 
 * `Complex.hasDerivAt_kummerULog`: `∂_w L(a, b, w) = -a e^w L(a + 1, b + 1, w)`.
+* `Complex.hasDerivAt_kummerULog_log_add`: the derivative of `z ↦ L(a, b, log z + w)`, which is
+  DLMF 13.3.22 on every branch of `U`.
 * `Complex.hasDerivAt_kummerU`, `Complex.deriv_kummerU`: DLMF 13.3.22.
 * `Complex.iteratedDeriv_kummerU`: DLMF 13.3.23.
 * `Complex.kummerULog_contiguous_upper_add_one_lower_sub_one`,
@@ -49,10 +57,18 @@ holomorphic.
   `Complex.kummerU_contiguous_upper_add_one_lower_add_one` (13.3.11),
   `Complex.kummerU_contiguous_upper_sub_one_lower_sub_one` (13.3.12),
   `Complex.kummerU_contiguous_diagonal` (13.3.14).
+* `Complex.kummerU_add_mul_add_one_add_one`:
+  `U(a, b, z) + b U(a + 1, b + 1, z) = z U(a + 1, b + 2, z)`.
+* `Complex.iterate_mul_deriv_mul_cpow_mul_kummerU` (DLMF 13.3.24),
+  `Complex.iteratedDeriv_cpow_mul_kummerU` (13.3.25),
+  `Complex.iterate_mul_deriv_mul_cpow_mul_exp_neg_mul_kummerU` (13.3.26),
+  `Complex.iteratedDeriv_exp_neg_mul_kummerU` (13.3.27),
+  `Complex.iteratedDeriv_cpow_mul_exp_neg_mul_kummerU` (13.3.28), with their first steps
+  `Complex.hasDerivAt_mul_cpow_mul_kummerU` and its companions.
 
 ## References
 
-* NIST Digital Library of Mathematical Functions, 13.3.8–13.3.12, 13.3.14, 13.3.22 and 13.3.23,
+* NIST Digital Library of Mathematical Functions, 13.3.8–13.3.12, 13.3.14 and 13.3.22–13.3.28,
   <https://dlmf.nist.gov/13.3>.
 * R. Beals and R. Wong, *Special Functions: A Graduate Text*, Cambridge University Press, 2010,
   (6.5.8) and (6.5.10)–(6.5.15).
@@ -214,6 +230,18 @@ theorem hasDerivAt_kummerULog (a b w : ℂ) :
       kummerULog_add_one_eq _ hc]
     ring
 
+/-- The derivative of a shifted branch of Tricomi's function: on the slit plane, for all `a`, `b`
+and `w`, `d/dz L(a, b, log z + w) = -a e^w L(a + 1, b + 1, log z + w)`. This is DLMF 13.3.22 for
+`z ↦ U(a, b, e^w z)`; at `w = ±πi`, where `e^w = -1`, the derivative of `U(a, b, e^{±πi} z)` is
+`a U(a + 1, b + 1, e^{±πi} z)`. -/
+theorem hasDerivAt_kummerULog_log_add (a b w : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    HasDerivAt (fun t => kummerULog a b (log t + w))
+      (-a * exp w * kummerULog (a + 1) (b + 1) (log z + w)) z := by
+  have hz₀ := slitPlane_ne_zero hz
+  refine ((hasDerivAt_kummerULog a b _).comp z ((hasDerivAt_log hz).add_const w)).congr_deriv ?_
+  rw [exp_add, exp_log hz₀]
+  field_simp
+
 /-! ### The principal branch -/
 
 /-- **The derivative of Tricomi's function** (DLMF 13.3.22):
@@ -290,19 +318,196 @@ theorem kummerU_contiguous_upper_sub_one_lower_sub_one (a b : ℂ) {z : ℂ} (hz
   rw [sub_add_cancel] at h₁ h₂
   linear_combination -h₁ - h₂
 
+/-- The contiguous relation combining `U(a, b, z)` and `U(a + 1, b + 1, z)`:
+`U(a, b, z) + b U(a + 1, b + 1, z) = z U(a + 1, b + 2, z)` for `z ≠ 0`. -/
+theorem kummerU_add_mul_add_one_add_one (a b : ℂ) {z : ℂ} (hz : z ≠ 0) :
+    kummerU a b z + b * kummerU (a + 1) (b + 1) z = z * kummerU (a + 1) (b + 2) z := by
+  have h₁ := kummerU_contiguous_upper_add_one_lower_sub_one a (b + 1) z
+  have h₂ := kummerU_contiguous_upper_sub_one_lower_add_one (a + 1) (b + 1) hz
+  rw [add_sub_cancel_right] at h₁ h₂
+  rw [add_assoc b, one_add_one_eq_two] at h₂
+  linear_combination h₂ - h₁
+
 /-- The contiguous relation DLMF 13.3.14, Kummer's equation for `U` in contiguous form:
 `(a + 1) z U(a + 2, b + 2, z) + (z - b) U(a + 1, b + 1, z) - U(a, b, z) = 0` for `z ≠ 0`. -/
 theorem kummerU_contiguous_diagonal (a b : ℂ) {z : ℂ} (hz : z ≠ 0) :
     (a + 1) * z * kummerU (a + 2) (b + 2) z + (z - b) * kummerU (a + 1) (b + 1) z -
       kummerU a b z = 0 := by
-  have h₁ := kummerU_contiguous_upper_sub_one_lower_add_one (a + 1) (b + 1) hz
-  have h₂ := kummerU_contiguous_upper_add_one_lower_sub_one (a + 1) (b + 2) z
-  have h₃ := kummerU_contiguous_upper_add_one_lower_sub_one a (b + 1) z
-  rw [add_sub_cancel_right] at h₁ h₃
-  -- Put all shifted U arguments in the target's form before combining h₁–h₃;
-  -- linear_combination normalizes coefficients, but cannot rewrite inside U arguments.
-  rw [show a + 1 + 1 = a + 2 by ring, show b + 2 - 1 = b + 1 by ring,
-    show b + 1 + 1 = b + 2 by ring] at *
-  linear_combination -h₁ - z * h₂ + h₃
+  have h := kummerU_contiguous_upper_add_one_lower_sub_one (a + 1) (b + 2) z
+  rw [show a + 1 + 1 = a + 2 by ring, show b + 2 - 1 = b + 1 by ring] at h
+  linear_combination -kummerU_add_mul_add_one_add_one a b hz - z * h
+
+/-! ### Derivative formulas -/
+
+/-- The first step of DLMF 13.3.24:
+`(d/dz)(z · z^{c − 1} U(c, b, z)) = c (c − b + 1) z^{c − 1} U(c + 1, b, z)` on the slit plane. -/
+theorem hasDerivAt_mul_cpow_mul_kummerU (b c : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    HasDerivAt (fun t => t * (t ^ (c - 1) * kummerU c b t))
+      (c * (c - b + 1) * z ^ (c - 1) * kummerU (c + 1) b z) z := by
+  have hz₀ := slitPlane_ne_zero hz
+  have h := (hasDerivAt_id z).mul (((hasDerivAt_id z).cpow_const (c := c - 1) hz).mul
+    (hasDerivAt_kummerU c b hz))
+  have hp := mul_cpow_sub_one hz₀ (c - 1)
+  have hR := kummerU_contiguous_upper_sub_one_lower_add_one (c + 1) b hz₀
+  rw [add_sub_cancel_right] at hR
+  refine h.congr_deriv ?_
+  simp only [Pi.mul_apply, id]
+  linear_combination (c - 1) * kummerU c b z * hp + c * z ^ (c - 1) * hR
+
+/-- **DLMF 13.3.24**: `(z d/dz z)ⁿ (z^{a − 1} U(a, b, z))
+= (a)ₙ (a − b + 1)ₙ z^{a + n − 1} U(a + n, b, z)` on the slit plane, for all complex `a`, `b` and
+`n : ℕ`; here `(z d/dz z)` is the operator `g ↦ (z ↦ z (d/dz)(z g(z)))`. -/
+theorem iterate_mul_deriv_mul_cpow_mul_kummerU (n : ℕ) (a b : ℂ) :
+    EqOn ((fun g : ℂ → ℂ => fun z => z * deriv (fun t => t * g t) z)^[n]
+        fun z => z ^ (a - 1) * kummerU a b z)
+      (fun z => (ascPochhammer ℂ n).eval a * (ascPochhammer ℂ n).eval (a - b + 1) *
+        z ^ (a + n - 1) * kummerU (a + n) b z) slitPlane := by
+  have h := TauCeti.iterate_weight_smul_deriv_smul_eqOn_of_tower (n := n) (fun t => t)
+    (F := fun k z => (ascPochhammer ℂ k).eval a * (ascPochhammer ℂ k).eval (a - b + 1) *
+      z ^ (a + k - 1) * kummerU (a + k) b z) isOpen_slitPlane fun k _ x hx => by
+    have hk := ((hasDerivAt_mul_cpow_mul_kummerU b (a + k) hx).const_mul
+      ((ascPochhammer ℂ k).eval a * (ascPochhammer ℂ k).eval (a - b + 1))).deriv
+    simp only [smul_eq_mul]
+    have hfun : (fun t => t * ((ascPochhammer ℂ k).eval a *
+        (ascPochhammer ℂ k).eval (a - b + 1) * t ^ (a + k - 1) * kummerU (a + k) b t)) =
+        fun t => (ascPochhammer ℂ k).eval a * (ascPochhammer ℂ k).eval (a - b + 1) *
+          (t * (t ^ (a + k - 1) * kummerU (a + k) b t)) := by
+      funext t
+      ring
+    rw [hfun, hk, ascPochhammer_succ_eval, ascPochhammer_succ_eval, Nat.cast_succ, ← add_assoc,
+      add_sub_cancel_right, ← mul_cpow_sub_one (slitPlane_ne_zero hx) (a + k)]
+    ring
+  simpa only [smul_eq_mul, ascPochhammer_zero, Polynomial.eval_one, one_mul, Nat.cast_zero,
+    add_zero] using h
+
+/-- The first step of DLMF 13.3.25:
+`(d/dz)(z^{c − 1} U(a, c, z)) = −(a − c + 1) z^{c − 2} U(a, c − 1, z)` on the slit plane. -/
+theorem hasDerivAt_cpow_mul_kummerU (a c : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    HasDerivAt (fun t => t ^ (c - 1) * kummerU a c t)
+      (-(a - c + 1) * z ^ (c - 2) * kummerU a (c - 1) z) z := by
+  have hz₀ := slitPlane_ne_zero hz
+  have h := ((hasDerivAt_id z).cpow_const (c := c - 1) hz).mul (hasDerivAt_kummerU a c hz)
+  have hp := TauCeti.cpow_add_one_of_ne_zero hz₀ (c - 2)
+  have h₁ := kummerU_contiguous_upper_sub_one_lower_add_one (a + 1) c hz₀
+  have h₂ := kummerU_contiguous_upper_add_one_lower_sub_one a c z
+  rw [add_sub_cancel_right] at h₁
+  refine h.congr_deriv ?_
+  simp only [id]
+  linear_combination (norm := ring_nf) -(a * kummerU (a + 1) (c + 1) z) * hp +
+    a * z ^ (c - 2) * h₁ + (c - a - 1) * z ^ (c - 2) * h₂
+
+/-- **DLMF 13.3.25**:
+`(d/dz)ⁿ (z^{b − 1} U(a, b, z)) = (−1)ⁿ (a − b + 1)ₙ z^{b − n − 1} U(a, b − n, z)` on the slit
+plane, for all complex `a`, `b` and `n : ℕ`. -/
+theorem iteratedDeriv_cpow_mul_kummerU (n : ℕ) (a b : ℂ) :
+    EqOn (iteratedDeriv n fun t => t ^ (b - 1) * kummerU a b t)
+      (fun z => (-1) ^ n * (ascPochhammer ℂ n).eval (a - b + 1) * z ^ (b - n - 1) *
+        kummerU a (b - n) z) slitPlane := by
+  have h := TauCeti.iteratedDeriv_eqOn_of_derivative_tower (n := n)
+    (F := fun k t => (-1) ^ k * (ascPochhammer ℂ k).eval (a - b + 1) * (t ^ (b - k - 1) *
+      kummerU a (b - k) t)) isOpen_slitPlane
+    fun k _ x hx => ((hasDerivAt_cpow_mul_kummerU a (b - k) hx).const_mul _).congr_deriv (by
+      rw [ascPochhammer_succ_eval, pow_succ]
+      push_cast
+      ring_nf)
+  simpa only [pow_zero, ascPochhammer_zero, Polynomial.eval_one, one_mul, Nat.cast_zero,
+    sub_zero, mul_assoc] using h
+
+/-- The first step of DLMF 13.3.26:
+`(d/dz)(z · z^{b − c − 1} e^{−z} U(c, b, z)) = −z^{b − c − 1} e^{−z} U(c − 1, b, z)` on the slit
+plane. -/
+theorem hasDerivAt_mul_cpow_mul_exp_neg_mul_kummerU (b c : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    HasDerivAt (fun t => t * (t ^ (b - c - 1) * exp (-t) * kummerU c b t))
+      (-(z ^ (b - c - 1) * exp (-z) * kummerU (c - 1) b z)) z := by
+  have hz₀ := slitPlane_ne_zero hz
+  have h := (hasDerivAt_id z).mul ((((hasDerivAt_id z).cpow_const (c := b - c - 1) hz).mul
+    (hasDerivAt_neg z).cexp).mul (hasDerivAt_kummerU c b hz))
+  have hp := mul_cpow_sub_one hz₀ (b - c - 1)
+  have h₁ := kummerU_contiguous_upper_sub_one_lower_add_one c b hz₀
+  have h₂ := kummerU_contiguous_upper_add_one_lower_sub_one c (b + 1) z
+  rw [add_sub_cancel_right] at h₂
+  refine h.congr_deriv ?_
+  simp only [Pi.mul_apply, id]
+  linear_combination (b - c - 1) * exp (-z) * kummerU c b z * hp +
+    z ^ (b - c - 1) * exp (-z) * h₁ + z * z ^ (b - c - 1) * exp (-z) * h₂
+
+/-- **DLMF 13.3.26**: `(z d/dz z)ⁿ (z^{b − a − 1} e^{−z} U(a, b, z))
+= (−1)ⁿ z^{b − a + n − 1} e^{−z} U(a − n, b, z)` on the slit plane, for all complex `a`, `b` and
+`n : ℕ`; here `(z d/dz z)` is the operator `g ↦ (z ↦ z (d/dz)(z g(z)))`. -/
+theorem iterate_mul_deriv_mul_cpow_mul_exp_neg_mul_kummerU (n : ℕ) (a b : ℂ) :
+    EqOn ((fun g : ℂ → ℂ => fun z => z * deriv (fun t => t * g t) z)^[n]
+        fun z => z ^ (b - a - 1) * exp (-z) * kummerU a b z)
+      (fun z => (-1) ^ n * z ^ (b - a + n - 1) * exp (-z) * kummerU (a - n) b z) slitPlane := by
+  have h := TauCeti.iterate_weight_smul_deriv_smul_eqOn_of_tower (n := n) (fun t => t)
+    (F := fun k z => (-1) ^ k * z ^ (b - a + k - 1) * exp (-z) * kummerU (a - k) b z)
+    isOpen_slitPlane fun k _ x hx => by
+    have hk := ((hasDerivAt_mul_cpow_mul_exp_neg_mul_kummerU b (a - k) hx).const_mul
+      ((-1 : ℂ) ^ k)).deriv
+    simp only [smul_eq_mul]
+    have hfun : (fun t => t * ((-1) ^ k * t ^ (b - a + k - 1) * exp (-t) * kummerU (a - k) b t)) =
+        fun t => (-1) ^ k * (t * (t ^ (b - (a - k) - 1) * exp (-t) * kummerU (a - k) b t)) := by
+      funext t
+      rw [show b - a + k - 1 = b - (a - k) - 1 by ring]
+      ring
+    rw [hfun, hk, pow_succ, show b - a + (k + 1 : ℕ) - 1 = b - (a - k) - 1 + 1 by push_cast; ring,
+      TauCeti.cpow_add_one_of_ne_zero (slitPlane_ne_zero hx), Nat.cast_succ, ← sub_sub]
+    ring
+  simpa only [smul_eq_mul, pow_zero, one_mul, Nat.cast_zero, sub_zero, add_zero] using h
+
+/-- The first step of DLMF 13.3.27: `(d/dz)(e^{−z} U(a, b, z)) = −e^{−z} U(a, b + 1, z)` on the
+slit plane. -/
+theorem hasDerivAt_exp_neg_mul_kummerU (a b : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    HasDerivAt (fun t => exp (-t) * kummerU a b t) (-(exp (-z) * kummerU a (b + 1) z)) z := by
+  have h := kummerU_contiguous_upper_add_one_lower_sub_one a (b + 1) z
+  rw [add_sub_cancel_right] at h
+  refine ((hasDerivAt_neg z).cexp.mul (hasDerivAt_kummerU a b hz)).congr_deriv ?_
+  linear_combination exp (-z) * h
+
+/-- **DLMF 13.3.27**: `(d/dz)ⁿ (e^{−z} U(a, b, z)) = (−1)ⁿ e^{−z} U(a, b + n, z)` on the slit plane,
+for all complex `a`, `b` and `n : ℕ`. -/
+theorem iteratedDeriv_exp_neg_mul_kummerU (n : ℕ) (a b : ℂ) :
+    EqOn (iteratedDeriv n fun t => exp (-t) * kummerU a b t)
+      (fun z => (-1) ^ n * (exp (-z) * kummerU a (b + n) z)) slitPlane := by
+  have h := TauCeti.iteratedDeriv_eqOn_of_derivative_tower (n := n)
+    (F := fun k z => (-1) ^ k * (exp (-z) * kummerU a (b + k) z)) isOpen_slitPlane
+    fun k _ x hx => ((hasDerivAt_exp_neg_mul_kummerU a (b + k) hx).const_mul _).congr_deriv (by
+      rw [pow_succ, Nat.cast_succ, ← add_assoc]
+      ring)
+  simpa only [pow_zero, one_mul, Nat.cast_zero, add_zero] using h
+
+/-- The first step of DLMF 13.3.28:
+`(d/dz)(z^{c − 1} e^{−z} U(a, c, z)) = −z^{c − 2} e^{−z} U(a − 1, c − 1, z)` on the slit plane. -/
+theorem hasDerivAt_cpow_mul_exp_neg_mul_kummerU (a c : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    HasDerivAt (fun t => t ^ (c - 1) * exp (-t) * kummerU a c t)
+      (-(z ^ (c - 2) * exp (-z) * kummerU (a - 1) (c - 1) z)) z := by
+  have hz₀ := slitPlane_ne_zero hz
+  have h := (((hasDerivAt_id z).cpow_const (c := c - 1) hz).mul (hasDerivAt_neg z).cexp).mul
+    (hasDerivAt_kummerU a c hz)
+  have hp := TauCeti.cpow_add_one_of_ne_zero hz₀ (c - 2)
+  have hD := kummerU_contiguous_diagonal (a - 1) (c - 1) hz₀
+  -- Align the shifted parameters of the diagonal relation with those of the derivative;
+  -- linear_combination treats the values of `U` as atoms.
+  rw [show a - 1 + 2 = a + 1 by ring, show c - 1 + 2 = c + 1 by ring, sub_add_cancel,
+    sub_add_cancel] at hD
+  refine h.congr_deriv ?_
+  simp only [Pi.mul_apply, id]
+  linear_combination (norm := ring_nf) -z ^ (c - 2) * exp (-z) * hD -
+    exp (-z) * (kummerU a c z + a * kummerU (a + 1) (c + 1) z) * hp
+
+/-- **DLMF 13.3.28**: `(d/dz)ⁿ (z^{b − 1} e^{−z} U(a, b, z))
+= (−1)ⁿ z^{b − n − 1} e^{−z} U(a − n, b − n, z)` on the slit plane, for all complex `a`, `b` and
+`n : ℕ`. -/
+theorem iteratedDeriv_cpow_mul_exp_neg_mul_kummerU (n : ℕ) (a b : ℂ) :
+    EqOn (iteratedDeriv n fun t => t ^ (b - 1) * exp (-t) * kummerU a b t)
+      (fun z => (-1) ^ n * (z ^ (b - n - 1) * exp (-z) * kummerU (a - n) (b - n) z))
+      slitPlane := by
+  have h := TauCeti.iteratedDeriv_eqOn_of_derivative_tower (n := n)
+    (F := fun k t => (-1) ^ k * (t ^ (b - k - 1) * exp (-t) * kummerU (a - k) (b - k) t))
+    isOpen_slitPlane fun k _ x hx =>
+      ((hasDerivAt_cpow_mul_exp_neg_mul_kummerU (a - k) (b - k) hx).const_mul _).congr_deriv (by
+        rw [pow_succ]
+        push_cast
+        ring_nf)
+  simpa only [pow_zero, one_mul, Nat.cast_zero, sub_zero] using h
 
 end Complex

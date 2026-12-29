@@ -8,8 +8,10 @@ module
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Algebra.Module.LinearMap.Polynomial
 public import Mathlib.LinearAlgebra.Matrix.Nondegenerate
+public import Mathlib.LinearAlgebra.Matrix.Transvection
 public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.RepresentationTheory.Basic
+public import Mathlib.RingTheory.GradedAlgebra.RingHom
 public import TauCeti.Algebra.MvPolynomial.AffineMap
 public import TauCeti.Algebra.MvPolynomial.PDeriv
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
@@ -17,6 +19,7 @@ public import TauCeti.RingTheory.MvPolynomial.Rescale
 import Mathlib.Algebra.MvPolynomial.Coeff
 import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Algebra.MvPolynomial.Monomial
+import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
@@ -53,6 +56,8 @@ degree `d` it is the representation `TauCeti.polynomialRep` of the general linea
 * `TauCeti.polynomialAction`: the substitution of standard vectors by a square matrix.
 * `TauCeti.polynomialRep`: its restriction to forms of degree `d`, as a representation of
   `GL σ R`.
+* `Matrix.polynomialActionGraded`: the substitution of standard vectors, as a graded ring
+  homomorphism for the grading by total degree.
 
 ## Main results
 
@@ -81,6 +86,8 @@ degree `d` it is the representation `TauCeti.polynomialRep` of the general linea
   the product of its diagonal entries raised to the corresponding exponents.
 * `MvPolynomial.coeff_linearSubst_eq_coeff_rescale_of_least_weight`: if every nonzero off-diagonal
   entry raises weight, the least-weight coefficients change only by diagonal rescaling.
+* `MvPolynomial.coeff_linearSubst_transvection_monomial`: a transvection does not change the
+  coefficient of a monomial at its own exponent.
 * `MvPolynomial.coeff_linearSubst_X_pow_mul_X_pow`: the coefficients of a linear change of
   variables of a monomial in two variables.
 * `MvPolynomial.coeff_linearSubst_upperTriangular_monomial`: under an upper-triangular
@@ -96,6 +103,8 @@ degree `d` it is the representation `TauCeti.polynomialRep` of the general linea
 * `TauCeti.polynomialAction_mul`: the substitution of standard vectors is a left action.
 * `TauCeti.polynomialAction_sum_C_mul_X`: on linear forms it is matrix-vector multiplication of
   the coefficient vector.
+* `MvPolynomial.IsHomogeneous.polynomialAction_scalar`: the scalar matrix `c` multiplies a form of
+  degree `n` by `cⁿ`.
 * `Matrix.toMvPolynomial_eq_sum_smul_X` writes a row polynomial as a sum of scalar multiples of
   variables, and `Matrix.pderiv_toMvPolynomial` computes its partial derivative using
   `MvPolynomial.pderiv_X_self` and `MvPolynomial.pderiv_X_of_ne`.
@@ -214,6 +223,26 @@ theorem coeff_linearSubst_eq_coeff_rescale_of_least_weight {Γ : Type*} [AddComm
         rw [hp _ (fun β hβ ↦ (hlt β hβ).le), notMem_support_iff.mp
           (fun h ↦ (hlt _ (support_rescale_subset _ _ h)).false), zero_mul]
       · rfl
+
+/-- A transvection does not change the coefficient of a monomial at its own exponent: the
+substitution `X i ↦ X i + c * X j` with `i ≠ j` sends `X ^ d` to a polynomial whose coefficient at
+`d` is `1`. -/
+theorem coeff_linearSubst_transvection_monomial {R : Type*} [CommRing R] [DecidableEq σ] {i j : σ}
+    (hij : i ≠ j) (c : R) (d : σ →₀ ℕ) :
+    (linearSubst (transvection i j c) (monomial d 1)).coeff d = 1 := by
+  -- The weight that is `0` at `i` and `1` at the other variables increases from `i` to `j`.
+  rw [coeff_linearSubst_eq_coeff_rescale_of_least_weight _ _
+    (fun a ↦ if a = i then 0 else 1 : σ → ℕ) (fun a b hab h ↦ ?_) _ fun β hβ ↦ ?_]
+  · have h1 : (fun a ↦ transvection i j c a a) = 1 := funext fun a ↦ by
+      have h : ¬ (i = a ∧ j = a) := fun h ↦ hij (h.1.trans h.2.symm)
+      simp [transvection, h]
+    rw [h1, rescale_one, AlgHom.id_apply, coeff_monomial, ite_eq_left rfl]
+  · have h' : i = a ∧ j = b := by
+      by_contra hn
+      simp [transvection, Matrix.one_apply_ne hab, hn] at h
+    rw [← h'.1, ← h'.2, ite_eq_left rfl, ite_eq_right hij.symm]
+    exact one_pos
+  · rw [Finset.mem_singleton.mp (support_monomial_subset hβ)]
 
 /-- The coefficients of a linear change of variables of a monomial in two variables: the
 coefficient of `X₀ʲ X₁ⁱ⁺ᵏ⁻ʲ` in `(A₀₀ X₀ + A₀₁ X₁)ⁱ (A₁₀ X₀ + A₁₁ X₁)ᵏ` is
@@ -447,6 +476,29 @@ theorem linearSubst_injective [DecidableEq σ] {R : Type*} [CommRing R] [IsDomai
     {M : Matrix σ σ R} (hM : M.det ≠ 0) : Function.Injective (linearSubst M) :=
   linearSubst_injective_of_det_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero hM)
 
+/-- An invertible substitution can send any chosen variable to a linear form with a unit
+coefficient. -/
+theorem IsHomogeneous.exists_linearSubst_X_eq_of_isUnit {R : Type*} [CommRing R] [DecidableEq σ]
+    {l : MvPolynomial σ R} (hl : l.IsHomogeneous 1) {j : σ}
+    (hj : IsUnit (l.coeff (Finsupp.single j 1))) (i : σ) :
+    ∃ M : Matrix.GeneralLinearGroup σ R, MvPolynomial.linearSubst M.val (X i) = l := by
+  have hl' : l ∈ Submodule.span R (Set.range (X : σ → MvPolynomial σ R)) := by
+    rwa [← homogeneousSubmodule_one_eq_span_X]
+  obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun R).1 hl'
+  have hu : IsUnit (c j) := by
+    simpa [← hc, coeff_sum, coeff_X, Finsupp.single_left_inj] using hj
+  obtain ⟨A, hA, hrow⟩ := Matrix.exists_isUnit_det_row_eq i hu
+  refine ⟨Matrix.GeneralLinearGroup.mk'' A hA, ?_⟩
+  simpa only [Matrix.GeneralLinearGroup.val_mk'', linearSubst_X, hrow, smul_eq_C_mul] using hc
+
+/-- Every nonzero linear form over a field is the image of any chosen variable under an
+invertible substitution. -/
+theorem IsHomogeneous.exists_linearSubst_X_eq {k : Type*} [Field k] [DecidableEq σ]
+    {l : MvPolynomial σ k} (hl : l.IsHomogeneous 1) (hl0 : l ≠ 0) (i : σ) :
+    ∃ M : Matrix.GeneralLinearGroup σ k, MvPolynomial.linearSubst M.val (X i) = l := by
+  obtain ⟨j, hj⟩ := hl.exists_coeff_single_ne_zero hl0
+  exact hl.exists_linearSubst_X_eq_of_isUnit (isUnit_iff_ne_zero.2 hj) i
+
 /-- The quotient by the pullback of an ideal `I` along an invertible linear change of variables
 `M` is isomorphic to the quotient by `I`: the class of `p` goes to the class of
 `linearSubst M p`. -/
@@ -534,6 +586,14 @@ theorem polynomialAction_mul_apply (g h : Matrix σ σ R) (p : MvPolynomial σ R
     polynomialAction (g * h) p = polynomialAction g (polynomialAction h p) := by
   rw [polynomialAction_mul, AlgHom.comp_apply]
 
+/-- Changing the coefficients commutes with the substitution of standard vectors, after mapping
+the matrix entries; the analogue of `MvPolynomial.map_linearSubst`. -/
+theorem map_polynomialAction {S : Type*} [CommSemiring S] (f : R →+* S) (g : Matrix σ σ R)
+    (p : MvPolynomial σ R) :
+    map f (polynomialAction g p) = polynomialAction (g.map f) (map f p) := by
+  rw [polynomialAction_eq_linearSubst_transpose, polynomialAction_eq_linearSubst_transpose,
+    map_linearSubst, transpose_map]
+
 /-- On linear forms the substitution of standard vectors is matrix-vector multiplication of the
 coefficient vector: the linear form with coefficients `v` goes to the one with coefficients
 `g *ᵥ v`. -/
@@ -545,6 +605,14 @@ theorem polynomialAction_sum_C_mul_X (g : Matrix σ σ R) (v : σ → R) :
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
   ring
 
+/-- The substitution of standard vectors turns a monomial `r ∏ⱼ Xⱼ ^ βⱼ` into `r` times the product
+over `j` of the `βⱼ`-th power of the linear form `∑ᵢ gᵢⱼ Xᵢ`, the image of `Xⱼ`. -/
+theorem _root_.Matrix.polynomialAction_monomial (g : Matrix σ σ R) (β : σ →₀ ℕ) (r : R) :
+    polynomialAction g (monomial β r) = C r * ∏ j, (∑ i, C (g i j) * X i) ^ β j := by
+  rw [polynomialAction_eq_linearSubst_transpose, linearSubst_eq_aeval, aeval_monomial,
+    algebraMap_eq, Finsupp.prod_pow]
+  simp only [transpose_apply]
+
 /-- A diagonal matrix rescales each variable by its diagonal entry. -/
 theorem polynomialAction_diagonal [DecidableEq σ] (t : σ → R) :
     polynomialAction (diagonal t) = rescale t := by
@@ -555,6 +623,14 @@ theorem _root_.MvPolynomial.IsHomogeneous.polynomialAction {p : MvPolynomial σ 
     (hp : p.IsHomogeneous n) (g : Matrix σ σ R) :
     (TauCeti.polynomialAction g p).IsHomogeneous n :=
   hp.linearSubst gᵀ
+
+/-- The scalar matrix `c` multiplies a form of degree `n` by `cⁿ` under the substitution of
+standard vectors. -/
+theorem _root_.MvPolynomial.IsHomogeneous.polynomialAction_scalar [DecidableEq σ]
+    {p : MvPolynomial σ R} {n : ℕ} (hp : p.IsHomogeneous n) (c : R) :
+    TauCeti.polynomialAction (Matrix.scalar σ c) p = c ^ n • p := by
+  rw [polynomialAction_eq_linearSubst_transpose, Matrix.scalar_apply, diagonal_transpose,
+    ← smul_one_eq_diagonal, hp.linearSubst_smul, linearSubst_one, AlgHom.id_apply]
 
 /-- The substitution of standard vectors commutes with taking homogeneous components. -/
 theorem homogeneousComponent_polynomialAction (g : Matrix σ σ R) (n : ℕ) (p : MvPolynomial σ R) :
@@ -610,6 +686,34 @@ end TauCeti
 
 namespace Matrix
 
+section PolynomialActionGraded
+
+open TauCeti
+
+variable {σ R : Type*} [Fintype σ] [CommSemiring R]
+
+/-- The substitution of standard vectors `TauCeti.polynomialAction g`, as a graded ring
+homomorphism for the grading of the polynomial ring by total degree. -/
+noncomputable def polynomialActionGraded (g : Matrix σ σ R) :
+    MvPolynomial.homogeneousSubmodule σ R →+*ᵍ MvPolynomial.homogeneousSubmodule σ R where
+  __ := (polynomialAction g).toRingHom
+  map_mem hp := hp.polynomialAction g
+
+/-- The graded substitution has the same value as the polynomial action. -/
+@[simp]
+theorem polynomialActionGraded_apply (g : Matrix σ σ R) (p : MvPolynomial σ R) :
+    g.polynomialActionGraded p = polynomialAction g p := (rfl)
+
+/-- Inverse matrices give inverse graded substitutions. -/
+theorem GeneralLinearGroup.polynomialActionGraded_inv_apply [DecidableEq σ] (g : GL σ R)
+    (p : MvPolynomial σ R) :
+    ((g⁻¹ : GL σ R) : Matrix σ σ R).polynomialActionGraded
+      ((g : Matrix σ σ R).polynomialActionGraded p) = p := by
+  simp only [polynomialActionGraded_apply, ← polynomialAction_mul_apply,
+    Units.inv_mul, polynomialAction_one, AlgHom.id_apply]
+
+end PolynomialActionGraded
+
 /-- The linear polynomial associated to row `i` of `A` is the sum of its entries times
 the corresponding variables. -/
 theorem toMvPolynomial_eq_sum_smul_X {σ τ R : Type*} [CommSemiring R]
@@ -653,6 +757,14 @@ theorem eval_aeval_toMvPolynomial {m n R : Type*} [Fintype n] [CommSemiring R]
     MvPolynomial.comp_aeval_apply (f := A.toMvPolynomial) (MvPolynomial.aeval x) p
 
 end Matrix
+
+/-- The partial derivative of the polynomial of an affine functional `ℓ` in the variable `j` is
+the constant `ℓ.linear (Pi.single j 1)`. -/
+@[simp]
+theorem AffineMap.pderiv_toMvPolynomial {R σ : Type*} [CommRing R] [Fintype σ] [DecidableEq σ]
+    (ℓ : (σ → R) →ᵃ[R] R) (j : σ) :
+    MvPolynomial.pderiv j ℓ.toMvPolynomial = MvPolynomial.C (ℓ.linear (Pi.single j 1)) := by
+  simp [AffineMap.toMvPolynomial_eq_sum, MvPolynomial.pderiv_X, Pi.single_apply]
 
 namespace MvPolynomial
 

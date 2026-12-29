@@ -21,17 +21,20 @@ at exponent `0`, and `LaurentPolynomial.trunc` retains every coefficient of nonn
 For leading coefficients taken with respect to the degree map `ℤ → WithBot ℤ`, a constant has
 its value as leading coefficient, every monomial `T n` has leading coefficient `1`, the inclusion
 of ordinary polynomials preserves leading coefficients, and so does multiplication by `T n`. All of
-this holds over an arbitrary semiring; only the statement about `invert`, which Mathlib defines
-over commutative semirings, needs commutativity.
+this holds over an arbitrary semiring; only the statements about `invert`, which Mathlib defines
+over commutative semirings, need commutativity.
 
 ## Main results
 
+* `LaurentPolynomial.lcoeff`: the coefficient of `Tⁿ` as a linear map.
 * `LaurentPolynomial.coeff_mul_T`: `(f * T n).coeff d = f.coeff (d - n)`.
 * `LaurentPolynomial.T_mul_eq_self_iff`: a nonzero Laurent polynomial is fixed by multiplication
   by `T n` only for `n = 0`.
 * `LaurentPolynomial.mul_T_eq_mul_T_iff`: cancelling a monomial from both sides of an equation.
 * `LaurentPolynomial.invert_T_mul_eq_self_iff`: if a nonzero Laurent polynomial `f` is fixed by
   `invert`, then `T n * f` is fixed by `invert` only for `n = 0`.
+* `LaurentPolynomial.eq_C_of_invert_eq_self_of_coeff_eq_zero`: a Laurent polynomial that is fixed by
+  `invert` and has no positive exponents is a constant.
 * `LaurentPolynomial.coeff_C_mul`: constants scale coefficients. For natural-number constants
   this is Mathlib's `AddMonoidAlgebra.coeff_natCast_mul`, which
   `TauCeti.Algebra.MonoidAlgebra.Basic` tags as a `simp` lemma.
@@ -40,9 +43,18 @@ over commutative semirings, needs commutativity.
 * `LaurentPolynomial.coeff_trunc`: `(trunc f).coeff n = f.coeff (n : ℤ)`.
 * `LaurentPolynomial.coeff_toLaurent_natCast`: `p.toLaurent.coeff (n : ℤ) = p.coeff n`.
 * `LaurentPolynomial.coeff_toLaurent_eq_zero_of_neg`: `p.toLaurent.coeff n = 0` for `n < 0`.
+* `LaurentPolynomial.sum_coeff_sub_mul_coeff_sub`: the coefficients of a product as a convolution
+  over any finite set of integers containing the nonzero terms.
+* `LaurentPolynomial.coeff_toLaurent_X_sub_C_mul`: the coefficients of `(X - y) p`, with the
+  coefficients of `p` extended by zero to negative exponents.
 * `LaurentPolynomial.leadingCoeff_toLaurent` and `LaurentPolynomial.leadingCoeff_mul_T`: the
   polynomial inclusion and multiplication by a Laurent monomial preserve leading coefficients;
   `LaurentPolynomial.leadingCoeff_toLaurent_mul_T` combines them.
+
+## References
+
+* G. Lusztig, *Introduction to Quantum Groups*, Progress in Mathematics 110, Birkhäuser, 1993,
+  Chapter 14.
 -/
 
 public section
@@ -52,6 +64,19 @@ namespace LaurentPolynomial
 section Semiring
 
 variable {R : Type*} [Semiring R]
+
+/-- The coefficient of `Tⁿ`, as a linear map over a semiring `S` acting on the coefficients. This is
+the analogue of `Polynomial.lcoeff`, with the scalars allowed to differ from the coefficients. It is
+protected because files that open both namespaces use `Polynomial.lcoeff` by its short name. -/
+protected noncomputable def lcoeff (S : Type*) [Semiring S] [Module S R] (n : ℤ) :
+    R[T;T⁻¹] →ₗ[S] R :=
+  FunLike.evalLinearMap S (ℤ →₀ R) n ∘ₗ (AddMonoidAlgebra.coeffLinearEquiv S).toLinearMap
+
+/-- The linear map `lcoeff S n` takes the coefficient of `Tⁿ`. -/
+@[simp]
+protected theorem lcoeff_apply (S : Type*) [Semiring S] [Module S R] (n : ℤ) (p : R[T;T⁻¹]) :
+    LaurentPolynomial.lcoeff S n p = p.coeff n := by
+  simp [LaurentPolynomial.lcoeff]
 
 /-- Multiplication by `T n` shifts coefficients by `n`. It is stated with `T n` on the right,
 where `simp` puts it with `LaurentPolynomial.T_mul`; rewrite a left factor with `T_mul` first.
@@ -110,7 +135,34 @@ theorem coeff_toLaurent_eq_zero_of_neg (p : Polynomial R) {n : ℤ} (hn : n < 0)
   exact Finsupp.mapDomain_of_notMem_range _ _ fun ⟨k, hk⟩ => by
     simp only [Nat.castEmbedding_apply] at hk; omega
 
+/-- The coefficients of a product as a shifted convolution: `∑_{u ∈ S} f_{r-u} g_{u-t}` is the
+coefficient of `f g` at `r - t`, for every finite set `S` of integers outside which the terms
+vanish. -/
+theorem sum_coeff_sub_mul_coeff_sub (f g : R[T;T⁻¹]) (r t : ℤ) {S : Finset ℤ}
+    (hS : ∀ u ∉ S, f.coeff (r - u) * g.coeff (u - t) = 0) :
+    ∑ u ∈ S, f.coeff (r - u) * g.coeff (u - t) = (f * g).coeff (r - t) := by
+  rw [← coeff_mul_T (f * g), mul_assoc, AddMonoidAlgebra.coeff_mul_apply_right, Finsupp.sum]
+  simp only [← sub_eq_add_neg]
+  refine Finset.sum_congr_of_eq_on_inter (fun u _ hu => ?_) (fun u _ hu => ?_) fun u _ _ => ?_
+  · rw [← coeff_mul_T g, Finsupp.notMem_support_iff.1 hu, mul_zero]
+  · rw [coeff_mul_T, hS u hu]
+  · rw [coeff_mul_T]
+
 end Semiring
+
+section Ring
+
+variable {R : Type*} [Ring R]
+
+/-- The coefficients of the product of a polynomial `p` with `X - y`, where the coefficients of `p`
+are extended by zero to negative exponents. -/
+theorem coeff_toLaurent_X_sub_C_mul (y : R) (p : Polynomial R) (n : ℤ) :
+    ((Polynomial.X - Polynomial.C y) * p).toLaurent.coeff n =
+      p.toLaurent.coeff (n - 1) - y * p.toLaurent.coeff n := by
+  rw [map_mul, map_sub, Polynomial.toLaurent_X, Polynomial.toLaurent_C, sub_mul, T_mul,
+    AddMonoidAlgebra.coeff_sub, sub_apply, coeff_mul_T, coeff_C_mul]
+
+end Ring
 
 section CommSemiring
 
@@ -126,6 +178,21 @@ theorem invert_T_mul_eq_self_iff {n : ℤ} {f : R[T;T⁻¹]} (hf : invert f = f)
   have h2 : T (n + n) * f = f := by
     simpa [← mul_assoc, ← T_add] using congr_arg (T n * ·) h.symm
   exact (T_mul_eq_self_iff.mp h2).imp_left (by omega)
+
+/-- A Laurent polynomial that is fixed by `T ↦ T⁻¹` and has no positive exponents is a constant.
+
+This is the integrality step in Lusztig's characterization of the canonical basis of a quantum group
+up to signs: coefficients in `ℤ[v, v⁻¹]` that are fixed by the bar involution and have no pole at
+`v = ∞` are integers. -/
+theorem eq_C_of_invert_eq_self_of_coeff_eq_zero {p : R[T;T⁻¹]} (hp : invert p = p)
+    (h : ∀ n, 0 < n → p.coeff n = 0) : p = C (p.coeff 0) := by
+  ext n
+  rw [C_apply]
+  split_ifs with hn
+  · rw [hn]
+  · rcases lt_or_gt_of_ne hn with hn | hn
+    · rw [← hp, invert_apply, h _ (by omega)]
+    · exact h _ hn
 
 end CommSemiring
 

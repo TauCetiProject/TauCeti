@@ -43,6 +43,8 @@ diagonal second derivative `TauCeti.fderiv_fderiv_sum_comp_eval_apply` is in
   `TauCeti.morseIndex_diagonalQuadratic`: the origin is a nondegenerate critical point of
   `∑ i, aᵢ xᵢ² / 2` exactly when every `aᵢ` is nonzero, of Morse index the number of negative
   `aᵢ`.
+* `TauCeti.isNondegenerateCriticalPoint_sum_mul_sq_zero_iff`: the origin of `EuclideanSpace ℝ ι`
+  is a nondegenerate critical point of `∑ i, aᵢ zᵢ²` exactly when every `aᵢ` is nonzero.
 
 ## References
 
@@ -110,6 +112,23 @@ theorem morseIndex_diagonalQuadratic (a x : ι → ℝ) :
     ext v
     simp [mul_assoc]
   rw [morseIndex_def, h, QuadraticForm.sigNeg_weightedSumSquares, ← Set.ncard_coe_finset]
+  simp
+
+/-- **Signed sums of squares on Euclidean space.** The origin of `EuclideanSpace ℝ ι` is a
+nondegenerate critical point of `z ↦ ∑ i, aᵢ zᵢ²` exactly when every `aᵢ` is nonzero. This is the
+transverse part of the normal forms at a birth–death point, written in the Euclidean coordinates in
+which they are stated. -/
+theorem isNondegenerateCriticalPoint_sum_mul_sq_zero_iff (a : ι → ℝ) :
+    IsNondegenerateCriticalPoint (fun z : EuclideanSpace ℝ ι ↦ ∑ i, a i * z i ^ 2) 0 ↔
+      ∀ i, a i ≠ 0 := by
+  set e := EuclideanSpace.equiv ι ℝ
+  have h : (fun z : EuclideanSpace ℝ ι ↦ ∑ i, a i * z i ^ 2) = diagonalQuadratic (2 • a) ∘ e := by
+    ext z
+    simp only [Function.comp_apply, diagonalQuadratic_apply, Pi.smul_apply]
+    exact Finset.sum_congr rfl fun i _ ↦ by simp [e]; ring
+  rw [h, isNondegenerateCriticalPoint_comp_iff (contDiff_diagonalQuadratic _).contDiffAt
+    e.contDiff.contDiffAt (by rw [e.fderiv]; exact ⟨e, rfl⟩), map_zero,
+    isNondegenerateCriticalPoint_diagonalQuadratic_zero_iff]
   simp
 
 end TauCeti

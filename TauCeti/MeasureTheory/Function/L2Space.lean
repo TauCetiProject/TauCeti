@@ -29,7 +29,10 @@ The pointwise inner product of two square-integrable functions with values in an
 space is integrable. Mathlib states this for elements of `L²` (`MeasureTheory.L2.integrable_inner`);
 this file gives the form for functions satisfying `MemLp f 2 μ`, which is how second-moment
 hypotheses on random vectors are usually stated, together with the special case of a quadratic
-form `⟪B (f x), f x⟫` of a matrix `B` on a Euclidean-valued function. Likewise the weighted
+form `⟪B (f x), f x⟫` of a matrix `B` on a Euclidean-valued function. A measurable function with
+values in a finite-dimensional space is square integrable if the second moment of its component
+along every vector `v` is `‖v‖²`
+(`MeasureTheory.AEStronglyMeasurable.memLp_two_of_integral_norm_inner_sq_eq`). Likewise the weighted
 squared norm `V² ‖g‖²` of a square-integrable `g` against an essentially bounded weight `V` is
 integrable (`MeasureTheory.MemLp.integrable_sq_mul_norm_sq`), and the squared norm `‖u‖²` of an
 element `u` of `L²` is integrable (`MeasureTheory.Lp.integrable_sq_norm`). The `L²` seminorm of
@@ -51,7 +54,9 @@ value by the product of their L² norms (`ContinuousMap.abs_integral_mul_le_norm
 More generally, the L² pairing of an L² function with the class of any square-integrable
 function is the integral of their pointwise inner product (`MeasureTheory.L2.inner_toLp`), also
 in the other order for an L² function given by an almost-everywhere representative
-(`MeasureTheory.L2.toLp_inner_of_ae_eq`). Integration against a square-integrable real function
+(`MeasureTheory.L2.toLp_inner_of_ae_eq`), and it is bounded by the `L¹` seminorm of any function
+dominating the product of the pointwise norms (`MeasureTheory.L2.enorm_inner_le_eLpNorm_of_ae_le`).
+Integration against a square-integrable real function
 `h` is the inner product with `h`, hence Lipschitz on `Lp ℝ 2 μ` with constant `‖h‖₂`
 (`MeasureTheory.MemLp.lipschitzWith_integral_mul`). On a finite measure space the pairing of a
 constant class `c` with `f` is `⟪c, ∫ f⟫` (`MeasureTheory.L2.inner_const_left`), in the other
@@ -119,6 +124,18 @@ theorem AEStronglyMeasurable.memLp_two_of_integral_norm_sq_ne_zero
     {F : Type*} [NormedAddCommGroup F] {f : α → F} (hf : AEStronglyMeasurable f μ)
     (h : ∫ x, ‖f x‖ ^ 2 ∂μ ≠ 0) : MemLp f 2 μ :=
   (memLp_two_iff_integrable_sq_norm hf).2 (Integrable.of_integral_ne_zero h)
+
+/-- **Isotropic functions are square integrable.** Let `f` be a.e. strongly measurable with values
+in a finite-dimensional inner product space. If `∫ ‖⟪v, f⟫‖² = ‖v‖²` for every vector `v`, then
+`f` is square integrable. -/
+theorem AEStronglyMeasurable.memLp_two_of_integral_norm_inner_sq_eq [FiniteDimensional 𝕜 E]
+    {f : α → E} (hf : AEStronglyMeasurable f μ)
+    (h : ∀ v : E, ∫ x, ‖⟪v, f x⟫_𝕜‖ ^ 2 ∂μ = ‖v‖ ^ 2) : MemLp f 2 μ := by
+  let b := stdOrthonormalBasis 𝕜 E
+  rw [memLp_two_iff_integrable_sq_norm hf]
+  simp_rw [← b.sum_sq_norm_inner_right]
+  refine integrable_finsetSum _ fun i _ ↦ Integrable.of_integral_ne_zero ?_
+  simp [h]
 
 /-- The integral of the square of a sum of real square-integrable functions expands into
 its two square integrals and twice their product integral. -/
@@ -361,6 +378,18 @@ theorem L2.toLp_inner_of_ae_eq {g : α → E} (hg : MemLp g 2 μ) {f : Lp E 2 μ
   refine integral_congr_ae ?_
   filter_upwards [hg.coeFn_toLp, hfw] with x hx hx'
   rw [hx, hx']
+
+/-- The L² inner product of `u₁` and `u₂` is bounded by the `L¹` seminorm of any function `g`
+dominating almost everywhere the product `‖f₁‖ ‖f₂‖` of the norms of their representatives. -/
+theorem L2.enorm_inner_le_eLpNorm_of_ae_le {u₁ u₂ : Lp E 2 μ} {f₁ f₂ : α → E} {g : α → ℝ}
+    (h₁ : u₁ =ᵐ[μ] f₁) (h₂ : u₂ =ᵐ[μ] f₂) (hgm : AEStronglyMeasurable g μ)
+    (hg : ∀ᵐ x ∂μ, ‖f₁ x‖ * ‖f₂ x‖ ≤ g x) :
+    ‖⟪u₁, u₂⟫_𝕜‖ₑ ≤ eLpNorm g 1 μ := by
+  rw [L2.inner_def, eLpNorm_one_eq_lintegral_eNorm hgm]
+  refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono_ae ?_)
+  filter_upwards [h₁, h₂, hg] with x hx₁ hx₂ hx
+  rw [hx₁, hx₂, eNorm_le_iff_norm_le]
+  exact (norm_inner_le_norm _ _).trans (hx.trans (le_abs_self _))
 
 /-- For a square-integrable real function `h`, integration against `h` is Lipschitz on
 `Lp ℝ 2 μ`, with constant the `L²` norm of `h`: it is the inner product with `h`. -/
@@ -645,7 +674,7 @@ theorem topologicalClosure_span_indicatorConstLp_Iic_eq_top
     exact Submodule.zero_mem _
   have hgen : ‹MeasurableSpace α› =
       MeasurableSpace.generateFrom (Set.range Set.Iic) :=
-    (BorelSpace.measurable_eq (α := α)).trans (borel_eq_generateFrom_Iic α)
+    (BorelSpace.measurable_eq (X := α)).trans (borel_eq_generateFrom_Iic α)
   have hcover : IsCountablySpanning (Set.range (Set.Iic : α → Set α)) := by
     obtain ⟨u, hu⟩ := Filter.exists_seq_tendsto (Filter.atTop : Filter α)
     refine ⟨fun n ↦ Set.Iic (u n), fun n ↦ Set.mem_range_self _, ?_⟩

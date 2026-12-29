@@ -17,6 +17,7 @@ public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.NumberTheory.Real.Irrational
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.ContinuousMap.Star
+public import TauCeti.Topology.Algebra.Group.NoSmallSubgroups
 import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.InnerProductSpace.Calculus
@@ -60,16 +61,20 @@ that the circle is two closed intervals glued at their endpoints `±1`.
   `Re z ^ 2 + Im z ^ 2 = 1`, `z * conj z = 1` and `z + z⁻¹ = 2 Re z` on the circle,
   and `Complex.re_sq_add_im_sq_of_mem_sphere`, the first identity for a point of
   `sphere (0 : ℂ) 1`.
+* `Circle.coe_sub_ne_zero` and `Circle.one_sub_mul_inv_coe_ne_zero`: `z - w ≠ 0` and
+  `1 - w z⁻¹ ≠ 0` for `z` on the circle and `‖w‖ ≠ 1`.
 * `Complex.zpow_mul_conj_zpow_of_mem_sphere`: `z ^ k * conj (z ^ m) = z ^ (k - m)` for a point
   of `sphere (0 : ℂ) 1`, and `Complex.zpow_mul_conj_sub_eq_neg_of_mem_sphere`: there
   `z ^ k * conj a - a = -(z ^ k * conj (z ^ k * conj a - a))`.
-* `Circle.coe_mul_conj_self` and `Circle.conj_coe_mul_self`: `z * conj z = 1` and `conj z * z = 1`
+* `Circle.conj_coe_mul_self`: `conj z * z = 1`
   on the circle, `Circle.inv_conj_coe` and `Complex.inv_conj_eq_self_of_norm_eq_one`:
   `(conj z)⁻¹ = z` on the circle and for `‖z‖ = 1`,
   `Circle.add_mul_coe_eq_coe_mul_conj_mul_add`: `p + t u = u (conj u · p + t)`, and
   `Circle.im_conj_mul_ne_zero_iff`: the line `t ↦ p + t u` avoids `0` iff `conj u · p` is not real.
 * `Circle.im_conj_mul_add_smul` and `Circle.im_conj_mul_smul_I_mul`: `Im (conj e · z)` is constant
   along the direction `e`, and equals `r` at the point `r i e`.
+* `Complex.exists_eq_exp_two_mul_I_of_norm_eq_one`: a point of modulus one other than `±1`
+  has the form `exp (± 2 φ i)` with `0 < φ < π / 2`.
 * `Circle.exp_pow_eq_neg_one` and `Circle.mixed_power_rotation_factor`: power identities for
   complex exponentials on the circle.
 * `Complex.exists_circle_eq_add_div_two`: every point of the closed unit disc is the midpoint of
@@ -80,7 +85,7 @@ that the circle is two closed intervals glued at their endpoints `±1`.
 * `Circle.exp_pow_eq_one_iff`: `exp (i θ)` is an `n`-th root of unity exactly when `θ` is an
   integer multiple of `2π / n`.
 * `Circle.isOfFinOrder_exp_two_pi_mul_iff`: `exp (2π i x)` has finite order exactly when `x` is
-  rational.
+  rational, and `Circle.exists_not_isOfFinOrder`: the circle has a point of infinite order.
 * `Circle.denseRange_zpow_of_not_isOfFinOrder`: the integer powers of a point of infinite order are
   dense in the circle.
 * `Circle.exp_neg_arg_mul_self`: rotating `x : ℂ` by `exp (-i arg x)` gives `‖x‖`, and
@@ -103,8 +108,9 @@ that the circle is two closed intervals glued at their endpoints `±1`.
 * `Circle.isCyclic_of_finite`: every finite subgroup of the circle is cyclic.
 * `Circle.mem_iff_pow_natCard_eq_one`: a finite subgroup of the circle with `N` elements is the
   group of `N`-th roots of unity.
-* `Circle.differentiableAt_coe_inv` and `Circle.contDiff_coe_inv`: the pointwise inverse of a
-  differentiable, respectively `Cⁿ`, circle-valued map is differentiable, respectively `Cⁿ`.
+* `Circle.continuousOn_coe_inv`, `Circle.differentiableAt_coe_inv` and `Circle.contDiff_coe_inv`:
+  the pointwise inverse of a continuous, differentiable, respectively `Cⁿ`, circle-valued map is
+  continuous, differentiable, respectively `Cⁿ`.
 * `Circle.contDiff_coe_of_mul_eq_norm`: a circle-valued map `u` with `u h = |h|` for a
   nowhere-vanishing `h` is `|h| / h`, so it is as regular as `h`.
 * `Circle.coe_mem_unitary` and `TauCeti.circleEquivUnitary`: inclusion of `Circle` into
@@ -122,6 +128,30 @@ noncomputable section
 
 open Metric
 open scoped ComplexConjugate
+
+namespace Complex
+
+/-- A complex number `Q ≠ ±1` of modulus one is `exp (± 2 φ i)` with `0 < φ < π / 2`. -/
+theorem exists_eq_exp_two_mul_I_of_norm_eq_one {Q : ℂ} (hQ : ‖Q‖ = 1)
+    (hQ₁ : Q ≠ 1) (hQ₂ : Q ≠ -1) :
+    ∃ φ θ : ℝ, 0 < φ ∧ φ < Real.pi / 2 ∧ (θ = φ ∨ θ = -φ) ∧
+      Q = Complex.exp (2 * Complex.I * θ) := by
+  have hexp : Complex.exp (Q.arg * Complex.I) = Q := by
+    simpa [hQ] using Complex.norm_mul_exp_arg_mul_I Q
+  have h₀ : Q.arg ≠ 0 := fun h ↦ hQ₁ (by rw [← hexp, h]; simp)
+  have hπ : Q.arg ≠ Real.pi := fun h ↦ hQ₂ (by rw [← hexp, h, Complex.exp_pi_mul_I])
+  refine ⟨|Q.arg / 2|, Q.arg / 2, abs_pos.2 (by simpa using h₀), ?_, ?_, ?_⟩
+  · have h₁ := (Complex.arg_le_pi Q).lt_of_ne hπ
+    have h₂ := Complex.neg_pi_lt_arg Q
+    rw [abs_lt]
+    constructor <;> linarith
+  · rcases abs_choice (Q.arg / 2) with h | h
+    · exact .inl h.symm
+    · exact .inr (by rw [h, neg_neg])
+  · push_cast
+    rw [show 2 * Complex.I * (Q.arg / 2 : ℂ) = Q.arg * Complex.I by ring, hexp]
+
+end Complex
 
 namespace Circle
 
@@ -193,6 +223,18 @@ theorem _root_.Complex.zpow_mul_conj_sub_eq_neg_of_mem_sphere {z : ℂ}
 /-- For a point of the circle, `z + z⁻¹ = 2 Re z`. -/
 theorem coe_add_inv_coe (z : Circle) : (z : ℂ) + (z : ℂ)⁻¹ = 2 * (z : ℂ).re := by
   rw [← coe_inv, coe_inv_eq_conj, Complex.add_conj, Complex.ofReal_mul, Complex.ofReal_ofNat]
+
+/-- A point `z` of the unit circle differs from every `w` off the circle: `z - w ≠ 0`. -/
+theorem coe_sub_ne_zero {w : ℂ} (hw : ‖w‖ ≠ 1) (z : Circle) : (z : ℂ) - w ≠ 0 := by
+  rw [sub_ne_zero]
+  rintro rfl
+  exact hw z.norm_coe
+
+/-- For `z` on the unit circle and `w` off it, `1 - w z⁻¹ ≠ 0`. -/
+theorem one_sub_mul_inv_coe_ne_zero {w : ℂ} (hw : ‖w‖ ≠ 1) (z : Circle) :
+    1 - w * (z : ℂ)⁻¹ ≠ 0 := by
+  rw [← div_eq_mul_inv, one_sub_div z.coe_ne_zero]
+  exact div_ne_zero (coe_sub_ne_zero hw z) z.coe_ne_zero
 
 /-- Rotating both factors of the Hermitian product `conj z * w` by a point `a` of the circle does
 not change it. In particular the cross product `Im (conj z * w)` is invariant under rotations. -/
@@ -285,6 +327,10 @@ theorem isOfFinOrder_exp_two_pi_mul_iff {x : ℝ} :
     rw [Rat.cast_def]
     field_simp
 
+/-- The circle group has a point of infinite order, for instance `exp (2π i √2)`. -/
+theorem exists_not_isOfFinOrder : ∃ c : Circle, ¬IsOfFinOrder c :=
+  ⟨exp (2 * Real.pi * √2), isOfFinOrder_exp_two_pi_mul_iff.not.2 (not_not.2 irrational_sqrt_two)⟩
+
 /-- **Irrational rotations have dense orbits.** The integer powers of a point of the circle of
 infinite order are dense in the circle. -/
 theorem denseRange_zpow_of_not_isOfFinOrder {c : Circle} (hc : ¬IsOfFinOrder c) :
@@ -356,13 +402,9 @@ theorem coe_inv_mul_sub_one (a b : Circle) :
     ((a⁻¹ * b : Circle) : ℂ) - 1 = ((a⁻¹ : Circle) : ℂ) * ((b : ℂ) - a) := by
   rw [mul_sub, ← coe_mul, ← coe_mul, inv_mul_cancel, coe_one]
 
-/-- A point of the unit circle times its conjugate is `1`. -/
-theorem coe_mul_conj_self (z : Circle) : (z : ℂ) * conj (z : ℂ) = 1 := by
-  rw [← coe_inv_eq_conj, ← coe_mul, mul_inv_cancel, coe_one]
-
 /-- The conjugate of a point of the unit circle times the point is `1`. -/
 theorem conj_coe_mul_self (z : Circle) : conj (z : ℂ) * z = 1 := by
-  rw [mul_comm, coe_mul_conj_self]
+  rw [mul_comm, coe_mul_conj]
 
 /-- A complex number of norm `1` is the inverse of its conjugate. -/
 theorem _root_.Complex.inv_conj_eq_self_of_norm_eq_one {z : ℂ} (h : ‖z‖ = 1) :
@@ -401,6 +443,14 @@ theorem im_conj_mul_add_smul (e : Circle) (z : ℂ) (t : ℝ) :
 theorem im_conj_mul_smul_I_mul (e : Circle) (r : ℝ) :
     (conj (e : ℂ) * (r • (Complex.I * e))).im = r := by
   simp [Complex.real_smul, mul_left_comm, conj_coe_mul_self]
+
+/-- The pointwise inverse of a circle-valued map that is continuous on `s`, as a map into `ℂ`, is
+continuous on `s`. -/
+theorem continuousOn_coe_inv {E : Type*} [TopologicalSpace E] {u : E → Circle} {s : Set E}
+    (hu : ContinuousOn (fun w ↦ (u w : ℂ)) s) :
+    ContinuousOn (fun w ↦ ((u⁻¹ w : Circle) : ℂ)) s := by
+  simp only [Pi.inv_apply, coe_inv]
+  exact hu.inv₀ fun w _ ↦ coe_ne_zero _
 
 /-- The pointwise inverse of a circle-valued map that is differentiable at `z`, as a map into `ℂ`,
 is differentiable at `z`. -/
@@ -568,6 +618,11 @@ theorem continuous_toUnits : Continuous toUnits := by
     simp only [Function.comp_def, toUnits_apply, Units.val_mk0]
   · exact continuous_subtypeVal
   · exact continuous_subtypeVal.comp (continuous_inv (G := Circle))
+
+/-- The circle has no small subgroups, since it embeds continuously into the complex units. -/
+theorem hasNoSmallSubgroups : TauCeti.HasNoSmallSubgroups Circle :=
+  (TauCeti.hasNoSmallSubgroups_units ℂ).of_injective toUnits continuous_toUnits.continuousAt
+    unitSphereToUnits_injective
 
 /-! ### Elements of order two in powers of the circle -/
 

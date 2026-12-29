@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import TauCeti.Order.Interval.Set.UnorderedInterval
 
 /-!
 # Lebesgue measure of intervals and centered interval differences
@@ -32,8 +33,12 @@ their lengths (`TauCeti.volume_biUnion_uIoc_eq_ofReal_sum`). Intervals contained
 pairwise disjoint interiors have total length at most `v - u`
 (`TauCeti.sum_sub_le_of_pairwiseDisjoint_Ioo`).
 
-Lebesgue measure on `[0, 1]` is a probability measure
-(`TauCeti.isProbabilityMeasure_restrict_Icc_zero_one`).
+Lebesgue measure on `[0, 1]`, on `(0, 1]` and on `(0, 1)` is a probability measure
+(`TauCeti.isProbabilityMeasure_restrict_Icc_zero_one`,
+`TauCeti.isProbabilityMeasure_volume_restrict_Ioc_zero_one`,
+`TauCeti.isProbabilityMeasure_volume_restrict_Ioo_zero_one`).
+Every subset of the line with positive outer measure contains a non-Lebesgue-measurable
+subset (`TauCeti.exists_subset_not_nullMeasurableSet`).
 
 A rectangle in `ℝ × ℝ` whose sides have lengths at least `ℓ ≤ r` and `ℓ' ≤ r` meets the ball of
 radius `r` about each of its points, a square for the sup norm, in a set of area at least `ℓ ℓ'`
@@ -43,10 +48,13 @@ rectangles of unbounded length have uniform constants. In the other direction, t
 `[a, b]` in the interval of radius `r` about `y` has length `min b (y + r) - max a (y - r)`
 (`TauCeti.volume_Icc_inter_ball`). Two closed intervals `[s, s + y]` and `[t, t + y]` of the same
 length overlap in an interval of length `(y - |s - t|)⁺` (`TauCeti.volume_Icc_max_min_add_add`).
+The closure of `(a, b)` has length `b - a`, and `0` if `b ≤ a` (`Real.volume_closure_Ioo`).
 For `a < b`, the half-strip `[b, ∞) × [c, d)` lies in the open half-band `(a, ∞) × (c, d)` up to a
 null set (`TauCeti.Ici_prod_Ico_ae_le_Ioi_prod_Ioo`).
 For `a ≤ b`, the open interval `(a, b)` and its translate `(a - t, b - t)` differ on a set of length
 `2 min |t| (b - a)`, and on a null set if `b ≤ a` (`TauCeti.volume_Ioo_sub_sub_symmDiff_Ioo`).
+The rays `(-∞, a]` and `(-∞, b]` differ on a set of length `|b - a|`
+(`TauCeti.volume_Iic_symmDiff_Iic`).
 Multiplication by `c > 0` sends Lebesgue measure on the ray `[a, ∞)` to `c⁻¹` times Lebesgue
 measure on the ray `[a c, ∞)` (`TauCeti.map_volume_restrict_Ici_mul_right`).
 
@@ -64,6 +72,34 @@ open scoped ENNReal Interval symmDiff
 
 namespace TauCeti
 
+open scoped Pointwise in
+/-- **Vitali's theorem.** A set of positive Lebesgue outer measure on the line contains a
+subset that is not Lebesgue measurable. -/
+theorem exists_subset_not_nullMeasurableSet {s : Set ℝ} (hs : volume s ≠ 0) :
+    ∃ t ⊆ s, ¬ NullMeasurableSet t := by
+  -- Choose one point of each rational coset meeting s.
+  let H := (Rat.castHom ℝ).toAddMonoidHom.range
+  obtain ⟨t, hts, hinj, him⟩ :=
+    (surjOn_image (fun x : ℝ ↦ (x : ℝ ⧸ H)) s).exists_subset_injOn_image_eq
+  have ht : volume t ≠ 0 := by
+    intro h0
+    apply hs
+    have : Countable H := (Set.countable_range (Rat.castHom ℝ)).to_subtype
+    refine measure_mono_null (image_subset_iff.mp him.ge) ?_
+    rw [QuotientAddGroup.preimage_image_mk]
+    exact measure_iUnion_null fun q ↦
+      (measure_preimage_add_right volume (q : ℝ) t).trans h0
+  refine ⟨t, hts, fun hm ↦ ?_⟩
+  -- Steinhaus would give two representatives whose difference is a positive rational.
+  obtain ⟨u, hut, hu, hue⟩ := hm.exists_measurable_subset_ae_eq
+  obtain ⟨_, _, ⟨hl, hr⟩, hsub⟩ := mem_nhds_iff_exists_Ioo_subset.mp
+    (Measure.sub_mem_nhds_zero_of_addHaar_pos volume u hu
+      (pos_iff_ne_zero.mpr ((measure_congr hue).trans_ne ht)))
+  obtain ⟨q, hq, hqr⟩ := exists_rat_btwn hr
+  obtain ⟨x, hx, y, hy, hxy⟩ := mem_sub.mp (hsub ⟨hl.trans hq, hqr⟩)
+  have he := hinj (hut hx) (hut hy) (QuotientAddGroup.eq_iff_sub_mem.mpr ⟨q, hxy.symm⟩)
+  exact hq.ne (by rwa [he, sub_self] at hxy)
+
 /-- Lebesgue measure on `[0, 1]` is a probability measure. -/
 instance isProbabilityMeasure_restrict_Icc_zero_one :
     IsProbabilityMeasure (volume.restrict (Icc (0 : ℝ) 1)) :=
@@ -73,6 +109,12 @@ instance isProbabilityMeasure_restrict_Icc_zero_one :
 instance isProbabilityMeasure_volume_restrict_Ioc_zero_one :
     IsProbabilityMeasure (volume.restrict (Ioc (0 : ℝ) 1)) :=
   ⟨by simp [Real.volume_Ioc]⟩
+
+/-- Lebesgue measure on `(0, 1)`, the uniform law of inverse transform sampling, is a probability
+measure. -/
+instance isProbabilityMeasure_volume_restrict_Ioo_zero_one :
+    IsProbabilityMeasure (volume.restrict (Ioo (0 : ℝ) 1)) :=
+  ⟨by simp⟩
 
 /-- Replacing two sets by open intervals of the same lengths about a common center can only
 decrease the length of their one-sided difference. -/
@@ -221,6 +263,11 @@ theorem volume_Ioo_sub_sub_symmDiff_Ioo (a b t : ℝ) :
     hdiff nullMeasurableSet_Ioo Real.volume_Ioo (by rw [inter_comm, hinter]),
     ← ENNReal.ofReal_add (by positivity) (by positivity), two_mul]
 
+/-- The rays `(-∞, a]` and `(-∞, b]` differ on a set of length `|b - a|`. -/
+theorem volume_Iic_symmDiff_Iic (a b : ℝ) :
+    volume (Iic a ∆ Iic b) = ENNReal.ofReal |b - a| := by
+  rw [Iic_symmDiff_Iic, Real.volume_uIoc]
+
 open Metric in
 /-- If `ℓ, ℓ' ≤ r`, then a rectangle in `ℝ × ℝ` with sides of lengths at least `ℓ` and `ℓ'` meets
 the ball of radius `r` about each point of its closure in a set of area at least `ℓ ℓ'`, whatever
@@ -267,6 +314,14 @@ theorem volume_eq_top_of_mem_atBot {S : Set ℝ} (hS : S ∈ atBot) : volume S =
   exact measure_mono_top (fun s hs ↦ ha s hs) Real.volume_Iic
 
 end TauCeti
+
+/-- The closure of `(a, b)` has length `b - a` (and `0` when `b ≤ a`). -/
+@[simp]
+theorem Real.volume_closure_Ioo (a b : ℝ) :
+    volume (closure (Ioo a b)) = ENNReal.ofReal (b - a) := by
+  rcases eq_or_ne a b with rfl | hab
+  · simp
+  rw [closure_Ioo hab, Real.volume_Icc]
 
 /-- An order-connected subset of `ℝ` agrees almost everywhere with a nonempty bounded open interval
 if and only if its volume is positive and finite. -/

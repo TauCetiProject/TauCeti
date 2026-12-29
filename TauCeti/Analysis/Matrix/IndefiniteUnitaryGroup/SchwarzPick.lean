@@ -52,10 +52,7 @@ theorem ballDist_le_ballDist_of_mapsTo_ball {p q : Type*} [Fintype p] [Fintype q
   classical
   obtain ⟨g, rfl⟩ := exists_ballMap_zero_eq (mem_ball_zero_iff.mp hx)
   obtain ⟨h, hh⟩ := exists_ballMap_zero_eq (mem_ball_zero_iff.mp (hmaps hx))
-  obtain ⟨z, hz, rfl⟩ : ∃ z ∈ ball (0 : EuclideanSpace ℂ p) 1,
-      ballMap (g : GL (Fin 1 ⊕ p) ℂ) z = y :=
-    ⟨_, mapsTo_ballMap_ball (inv_mem g.property) hy,
-      ballMap_ballMap_inv_of_mem g.property (mem_ball_zero_iff.mp hy).le⟩
+  obtain ⟨z, hz, rfl⟩ := surjOn_ballMap_ball g.property hy
   have hg := mapsTo_ballMap_ball g.property
   have hh' := inv_mem h.property
   have h0 : ‖(0 : EuclideanSpace ℂ p)‖ ≤ 1 := by simp

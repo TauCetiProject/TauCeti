@@ -41,6 +41,9 @@ as `w` tends to infinity.
 
 * `Multiset.prod_map_add_eq_pow_mul`: factoring `w ^ a.card` out of a multiset product of
   `x + w` for `w ≠ 0` in a semifield.
+* `Finset.sum_inv_card_eq_one`, `Fin.sum_inv_natCast_eq_one`: the constant weights `(#s)⁻¹` on a
+  finite set `s`, and the constant weights `n⁻¹` on `Fin n`, sum to one in a division semiring where
+  their denominator is nonzero.
 * `Finset.sum_range_natCast_add_inv_two`: the first `n` unit interval midpoints sum to `n ^ 2 / 2`
   in a division semiring where `2 ≠ 0`.
 * `Finset.sum_range_natCast`, `Finset.sum_range_natCast_sq`: sums of naturals and their squares in
@@ -54,6 +57,8 @@ as `w` tends to infinity.
 * `Finset.sum_sum_sum_erase_sub_inv_mul_sub_inv_eq_zero`: cyclic cancellation of off-diagonal
   products `(x i - x j)⁻¹ * (x i - x k)⁻¹` (`k ≠ j`) over an injective family on a finite set in any
   field.
+* `Finset.sum_sum_Ioi_sub_div_sub`: the derivative of `∑_{i < j} log (x j - x i)` in a direction
+  `d`, written as `∑_i d i ∑_{j ≠ i} 1 / (x i - x j)`.
 * `Finset.sum_sum_erase_sub_inv_sq` counts each squared inverse gap twice in the sum over
   ordered pairs of distinct indices, even when some values coincide.
 * `Finset.sum_sum_erase_div_sub_eq_zero`: the sum of `c i j / (x i - x j)` over the ordered pairs
@@ -113,6 +118,13 @@ theorem prod_sub_pow_eq_pow_sum_mul_prod_one_sub_mul_inv_pow {ι K : Type*} [Fie
   rw [← mul_pow]
   congr 1
   field_simp
+
+/-- **Uniform weights sum to one.** The constant weights `(#s)⁻¹` on a finite set `s` sum to one in
+a division semiring where `#s ≠ 0`, for instance in `ℝ≥0` for nonempty `s`. Over a division ring
+this is Mathlib's `Finset.sum_centroidWeights_eq_one_of_cast_card_ne_zero`. -/
+theorem sum_inv_card_eq_one {ι K : Type*} [DivisionSemiring K] {s : Finset ι}
+    (hs : (#s : K) ≠ 0) : ∑ _i ∈ s, (#s : K)⁻¹ = 1 := by
+  rw [sum_const, nsmul_eq_mul, mul_inv_cancel₀ hs]
 
 /-- The midpoints `k + 1/2` of the first `n` unit intervals sum to `n ^ 2 / 2`.
 Doubling each midpoint gives the corresponding odd number `2 * k + 1`. -/
@@ -201,6 +213,19 @@ theorem sum_sum_sum_erase_sub_inv_mul_sub_inv_eq_zero {ι K : Type*} [DecidableE
     have h_jk := hne (mem_insert_of_mem hj) (mem_insert_of_mem hkt) (ne_of_mem_erase hk).symm
     rw [← neg_sub (x a) (x j), ← neg_sub (x a) (x k), ← neg_sub (x j) (x k)]
     field_simp [h_aj, h_ak, h_jk]; ring
+
+/-- The algebraic identity for the directional derivative of the sum of logarithmic gaps.
+For real strictly increasing `x`, the left side differentiates `∑_{i < j} log (x j - x i)`
+in direction `d`. The identity holds in any division ring, with zero gaps contributing zero. -/
+theorem sum_sum_Ioi_sub_div_sub {ι K : Type*} [Fintype ι] [LinearOrder ι]
+    [LocallyFiniteOrderTop ι] [DivisionRing K] (d x : ι → K) :
+    ∑ i, ∑ j ∈ Ioi i, (d j - d i) / (x j - x i) =
+      ∑ i, d i * ∑ j ∈ univ.erase i, 1 / (x i - x j) := by
+  rw [TauCeti.sum_mul_sum_erase_eq_sum_sum_Ioi d (fun i j ↦ 1 / (x i - x j))]
+  · refine sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ ?_
+    rw [mul_one_div, ← neg_sub (d j), ← neg_sub (x j), neg_div_neg_eq]
+  · intro i j _
+    rw [← neg_sub (x i), div_neg]
 
 /-- Summing squared inverse gaps over ordered pairs counts each unordered pair twice.
 In a division ring a zero gap contributes zero, so the values of `x` need not be distinct. -/
@@ -375,3 +400,15 @@ theorem prod_Icc_ite_one_add_div_intCast {K : Type*} [Field K] (ζ : K) (M : ℕ
     rw [key]
 
 end Finset
+
+namespace Fin
+
+/-- The constant weights `n⁻¹` on `Fin n` sum to one in a division semiring where `n ≠ 0`. -/
+theorem sum_inv_natCast_eq_one {K : Type*} [DivisionSemiring K] (n : ℕ) [NeZero (n : K)] :
+    ∑ _i : Fin n, (n : K)⁻¹ = 1 := by
+  have hn : ((Finset.univ : Finset (Fin n)).card : K) ≠ 0 := by
+    rw [Finset.card_fin]
+    exact NeZero.ne _
+  simpa only [Finset.card_fin] using Finset.sum_inv_card_eq_one hn
+
+end Fin

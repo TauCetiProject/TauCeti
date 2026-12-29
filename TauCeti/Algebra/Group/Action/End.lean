@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Action.End
+public import Mathlib.Algebra.Group.Action.Pretransitive
+public import Mathlib.Data.Set.Operations
 
 /-!
-# Actions of `MulAut`: conjugation laws and coordinates of `mulAutArrow`
+# Actions of `MulAut`: conjugation laws, coordinates of `mulAutArrow` and the dual action
 
 A group `G` acts on any type `α` with an action of `MulAut G` through the inner automorphisms,
 `s ↦ MulAut.conj s • (-)`. This file records the laws making this an action of `G` in the form
@@ -19,6 +21,13 @@ automorphisms. This file also records that action's evaluation formula in plain 
 supporting coordinate calculations in semidirect products built from `mulAutArrow`, particularly
 arbitrary-action permutation wreath products.
 
+An action of a monoid `Γ` by automorphisms of a monoid `M` gives the dual action on the
+homomorphisms `M →* A` to a commutative monoid.
+
+## Main definitions
+
+* `MonoidHom.dualAction`: the action on `M →* A` that is dual to an action on `M`.
+
 ## Main results
 
 * `TauCeti.conj_one_smul`, `TauCeti.conj_mul_smul`, `TauCeti.conj_inv_smul_smul`: conjugation is
@@ -26,9 +35,36 @@ arbitrary-action permutation wreath products.
 * `TauCeti.mulAutArrow_apply_apply_eq_apply_inv_smul`: `mulAutArrow g f a = f (g⁻¹ • a)`.
 * `TauCeti.arrowAction_smul_eq_comp`, `TauCeti.arrowAction_smul_apply`: under Mathlib's
   `arrowAction`, `g • x = x ∘ (g⁻¹ • ·)`, that is `(g • x) a = x (g⁻¹ • a)`.
+* `TauCeti.forall_arrowAction_smul_eq_iff`: if `G` acts transitively on `A`, the functions `A → B`
+  fixed under `arrowAction` are the constant ones.
 -/
 
 public section
+
+namespace MonoidHom
+
+variable {Γ M : Type*} [Monoid Γ] [MulOneClass M]
+
+/-- The action of a monoid `Γ` on the homomorphisms `M →* A` that is dual to an action by
+automorphisms on `M`: the element `γ` sends `χ` to `m ↦ χ (γ⁻¹ • m)`, where `γ⁻¹ •` is the inverse
+of the automorphism `γ •`. -/
+def dualAction (β : Γ →* MulAut M) (A : Type*) [CommMonoid A] : Γ →* MulAut (M →* A) where
+  toFun γ := (β γ).monoidHomCongrLeft
+  map_one' := by ext χ m; simp [MulAut.one_def]
+  map_mul' γ δ := by ext χ m; simp [MulAut.mul_def]
+
+@[simp]
+theorem dualAction_apply (β : Γ →* MulAut M) {A : Type*} [CommMonoid A] (γ : Γ) (χ : M →* A)
+    (m : M) : β.dualAction A γ χ m = χ ((β γ).symm m) := by
+  simp [dualAction]
+
+/-- The dual of the trivial action is trivial. -/
+@[simp]
+theorem dualAction_one (A : Type*) [CommMonoid A] : (1 : Γ →* MulAut M).dualAction A = 1 := by
+  ext γ χ m
+  simp [MulAut.one_def]
+
+end MonoidHom
 
 namespace TauCeti
 
@@ -69,6 +105,20 @@ theorem arrowAction_smul_apply (g : G) (x : A → B) (a : A) :
     letI := arrowAction (G := G) (A := A) (B := B)
     (g • x) a = x (g⁻¹ • a) :=
   (rfl)
+
+/-- If `G` acts transitively on `A`, the words `w : A → B` fixed by permuting the letters are the
+constant ones. -/
+theorem forall_arrowAction_smul_eq_iff [MulAction.IsPretransitive G A] [Nonempty A] {w : A → B} :
+    letI := arrowAction (G := G) (A := A) (B := B)
+    (∀ g : G, g • w = w) ↔ w ∈ Set.range (Function.const A) := by
+  let := arrowAction (G := G) (A := A) (B := B)
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · obtain ⟨a⟩ := ‹Nonempty A›
+    refine ⟨w a, funext fun a' ↦ ?_⟩
+    obtain ⟨g, rfl⟩ := MulAction.exists_smul_eq G a a'
+    rw [Function.const_apply, ← congrFun (h g) (g • a), arrowAction_smul_apply, inv_smul_smul]
+  · rintro ⟨b, rfl⟩ g
+    exact arrowAction_smul_eq_comp g _
 
 end ArrowAction
 

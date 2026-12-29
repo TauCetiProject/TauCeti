@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
+import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import TauCeti.Analysis.Normed.Module.Basic
@@ -27,7 +28,8 @@ and the errors `‖f n - g‖ₑ` are eventually dominated by a fixed nonnegativ
 enorm of a `MemLp` function, then `f n → g` in the `Lᵖ` seminorm. In particular, this applies
 when truncating a function by cutoffs that are eventually `1` on every bounded set.
 The dominating function's codomain only needs a topology and an extended norm.
-In `Lp`, functions dominated by the norm of their almost everywhere limit converge to it.
+The same holds for convergence in the space `Lp`, for classes with given representatives; in
+particular, functions dominated by the norm of their almost everywhere limit converge to it there.
 
 The file also records the reverse Fatou lemma for `Lᵖ` seminorms over sets: the `Lᵖ` seminorms of
 a function over measurable sets `s n` have limit superior at most its `Lᵖ` seminorm over
@@ -37,6 +39,8 @@ The results on `Lᵖ` seminorms over sets only need a topology and an extended n
 ## Main declarations
 
 * `TauCeti.tendsto_eLpNorm_sub_of_ae_tendsto`: the convergence `eLpNorm (f n - g) q m → 0`.
+* `TauCeti.tendsto_eLpNorm_sub_of_ae_tendsto_of_eNorm_le`: the same conclusion when the
+  functions themselves are eventually dominated by a fixed `ℝ≥0∞`-valued `MemLp` function.
 * `TauCeti.tendsto_eLpNorm_smul_sub_of_ae_tendsto_one`: uniformly bounded scalar multipliers
   `c n` tending to `1` almost everywhere give `c n • f → f` in `Lᵖ` for `f ∈ Lᵖ`.
 * `TauCeti.ae_norm_le_of_ae_tendsto`: an almost everywhere bound passes to almost everywhere
@@ -45,9 +49,15 @@ The results on `Lᵖ` seminorms over sets only need a topology and an extended n
   `C + C` of their almost everywhere limit.
 * `TauCeti.tendsto_eLpNorm_sub_of_ae_norm_le`: on a finite measure space, a uniformly essentially
   bounded sequence that converges almost everywhere converges in every finite `Lᵖ` seminorm.
+* `TauCeti.tendsto_eLpNorm_comp_sub_of_ae_tendsto`: on a finite measure space, composing an almost
+  everywhere convergent sequence with a continuous retraction onto a bounded set `K` converges in
+  every finite `Lᵖ` seminorm to the limit, if that limit takes values in `K`.
 * `ContinuousLinearMap.tendsto_eLpNorm_apply_sub_apply_of_ae_tendsto`: on a finite measure, if
   bounded multipliers `Mₙ` converge almost everywhere to `M₀` and the `vₙ` are bounded in `Lᵖ`, then
   `B (Mₙ - M₀) vₙ → 0` in `L^r` for `1 / r = 1 / q + 1 / p`, `q < ∞`.
+* `TauCeti.tendsto_Lp_of_ae_tendsto_of_norm_le`: for a finite exponent `p ≥ 1`, elements of
+  `Lp` converge when their representatives converge almost everywhere and are dominated by a fixed
+  function in `Lᵖ`.
 * `TauCeti.tendsto_toLp_of_ae_tendsto_of_norm_le`: if `uₙ → u` almost everywhere with
   `‖uₙ‖ ≤ ‖u‖`, then the `Lp` classes of `uₙ` converge to any representative of `u`.
 * `TauCeti.tendsto_eLpNorm_restrict_of_ae_eventually_notMem`: for a finite exponent, the `Lᵖ`
@@ -61,6 +71,9 @@ The results on `Lᵖ` seminorms over sets only need a topology and an extended n
   in `Lᵖ` outside the ball of radius `r` about a point tends to zero as `r → ∞`.
 * `TauCeti.limsup_eLpNorm_restrict_le`: `limsup ‖g‖_{Lᵖ(s n)} ≤ ‖g‖_{Lᵖ(limsup s n)}` for
   `p < ∞` when the `s n` lie in a set `t` with `g ∈ Lᵖ(t)`.
+* `TauCeti.tendsto_eLpNorm_cutoff_smul_add_sub`: for cutoffs `ρ n` on the line with
+  `|ρ n'| ≤ C (1 + |s|)⁻¹`, `ρ n g + ρ n' k → g` in `Lᵖ` when `g` and `(1 + |s|)⁻¹ k` are in `Lᵖ`,
+  with the pointwise error estimate `TauCeti.norm_smul_add_smul_sub_le`.
 -/
 
 public section
@@ -115,6 +128,30 @@ theorem tendsto_eLpNorm_sub_of_ae_tendsto {α ι F G : Type*} [MeasurableSpace �
   simpa only [ENNReal.zero_rpow_of_pos (one_div_pos.2 hr)] using
     hlint.ennrpow_const (1 / q.toReal)
 
+/-- For a finite exponent, almost everywhere convergence of functions eventually dominated
+almost everywhere by a fixed `ℝ≥0∞`-valued `MemLp` function implies convergence in the `Lᵖ`
+seminorm. Both measurability and domination are required only eventually along a countably
+generated filter. -/
+theorem tendsto_eLpNorm_sub_of_ae_tendsto_of_eNorm_le {α ι F : Type*} [MeasurableSpace α]
+    {m : Measure α} [SeminormedAddGroup F] [IsTopologicalAddGroup F]
+    {l : Filter ι} [l.IsCountablyGenerated] {q : ℝ≥0∞} (hq : q ≠ ∞)
+    {f : ι → α → F} {g : α → F}
+    (hf : ∀ᶠ n in l, AEStronglyMeasurable (f n) m)
+    {M : α → ℝ≥0∞} (hM : MemLp M q m)
+    (hle : ∀ᶠ n in l, ∀ᵐ x ∂m, ‖f n x‖ₑ ≤ M x)
+    (hlim : ∀ᵐ x ∂m, Tendsto (fun n ↦ f n x) l (𝓝 (g x))) :
+    Tendsto (fun n ↦ eLpNorm (f n - g) q m) l (𝓝 0) := by
+  rcases l.eq_or_neBot with rfl | hl
+  · exact tendsto_bot
+  obtain ⟨u, hu, hum⟩ := exists_seq_forall_of_frequently hle.frequently
+  have hg : ∀ᵐ x ∂m, ‖g x‖ₑ ≤ M x := by
+    filter_upwards [hlim, ae_all_iff.2 hum] with x hx hux
+    exact le_of_tendsto (hx.comp hu).eNorm (.of_forall hux)
+  refine tendsto_eLpNorm_sub_of_ae_tendsto hq hf hM (C := 2) (hle.mono fun n hn ↦ ?_) hlim
+  filter_upwards [hn, hg] with x hx hxg
+  rw [eNorm_eq_self, ENNReal.coe_ofNat, two_mul]
+  exact eNorm_sub_le.trans (add_le_add hx hxg)
+
 /-- **Multipliers tending to one.** For a finite exponent `q` and `f ∈ Lᵖ`, if the scalar
 functions `c n` are eventually almost everywhere strongly measurable and almost everywhere bounded
 by a constant `C`, and `c n → 1` almost everywhere, then `c n • f → f` in the `Lᵖ` seminorm. The
@@ -166,6 +203,25 @@ theorem tendsto_eLpNorm_sub_of_ae_norm_le {α E : Type*} [MeasurableSpace α] {�
   filter_upwards [ae_norm_sub_le_of_ae_tendsto hMC hlim n] with x hx
   simpa using eNorm_le_iff_norm_le.2 (hx.trans (Real.le_norm_self _))
 
+/-- **Composition with a continuous retraction converges in `Lᵖ`.** Let `π` be continuous on an
+open `N ⊇ K`, map `N` into the bounded set `K`, and fix `K` pointwise. If `m k → u` almost
+everywhere, with `u ∈ K` and every `m k ∈ N` almost everywhere, then `π ∘ m k → u` in `Lᵖ` for a
+finite measure and `p < ∞`. -/
+theorem tendsto_eLpNorm_comp_sub_of_ae_tendsto {α F : Type*} [MeasurableSpace α] {μ : Measure α}
+    [IsFiniteMeasure μ] [SeminormedAddCommGroup F] {p : ℝ≥0∞} (hp : p ≠ ∞) {K N : Set F}
+    {π : F → F} (hK : Bornology.IsBounded K) (hKN : K ⊆ N) (hN : IsOpen N) (hπc : ContinuousOn π N)
+    (hπN : Set.MapsTo π N K) (hπK : ∀ y ∈ K, π y = y) {m : ℕ → α → F} {u : α → F}
+    (hm : ∀ k, AEStronglyMeasurable (fun x => π (m k x)) μ) (huK : ∀ᵐ x ∂μ, u x ∈ K)
+    (hmN : ∀ k, ∀ᵐ x ∂μ, m k x ∈ N)
+    (hae : ∀ᵐ x ∂μ, Tendsto (fun k => m k x) atTop (𝓝 (u x))) :
+    Tendsto (fun k => eLpNorm (fun x => π (m k x) - u x) p μ) atTop (𝓝 0) := by
+  obtain ⟨R, hR⟩ := hK.exists_norm_le
+  refine tendsto_eLpNorm_sub_of_ae_norm_le hp (M := fun k x => π (m k x)) (M₀ := u) hm
+    (fun k => (hmN k).mono fun x hx => hR _ (hπN hx)) ?_
+  filter_upwards [hae, huK] with x hx hxK
+  have h := ((hπc.continuousAt (hN.mem_nhds (hKN hxK))).tendsto).comp hx
+  rwa [hπK _ hxK] at h
+
 end TauCeti
 
 namespace ContinuousLinearMap
@@ -213,6 +269,23 @@ namespace TauCeti
 open Filter MeasureTheory
 open scoped NNReal ENNReal Topology
 
+/-- **Dominated convergence in `Lp` for given representatives.** Let `p ≥ 1` be a finite exponent,
+let `y n` and `v` be elements of `Lp` with representatives `us n` and `u`, and let `us n → u` almost
+everywhere. If the `‖us n‖` are almost everywhere bounded by a fixed function in `Lᵖ`, then
+`y n → v` in `Lp`. The representatives and the bound are only needed eventually along the filter. -/
+theorem tendsto_Lp_of_ae_tendsto_of_norm_le {α ι E : Type*} [MeasurableSpace α]
+    {μ : Measure α} [NormedAddCommGroup E] {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞)
+    {l : Filter ι} [l.IsCountablyGenerated] {y : ι → Lp E p μ} {us : ι → α → E}
+    (hy : ∀ᶠ n in l, y n =ᵐ[μ] us n) {v : Lp E p μ} {u : α → E} (hv : v =ᵐ[μ] u)
+    {bound : α → ℝ} (hb : MemLp bound p μ) (hle : ∀ᶠ n in l, ∀ᵐ x ∂μ, ‖us n x‖ ≤ bound x)
+    (hlim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ us n x) l (𝓝 (u x))) : Tendsto y l (𝓝 v) := by
+  rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm']
+  refine (tendsto_eLpNorm_sub_of_ae_tendsto_of_eNorm_le hp
+    (hy.mono fun n hn ↦ (Lp.aestronglyMeasurable (y n)).congr hn) hb.eNorm
+    (hle.mono fun n hn ↦ hn.mono fun x hx ↦
+      eNorm_le_iff_norm_le.2 (hx.trans (Real.le_norm_self _))) hlim).congr' ?_
+  exact hy.mono fun n hn ↦ (eLpNorm_congr_ae (hn.sub hv)).symm
+
 /-- **Dominated convergence in `Lp`.** For a finite exponent `p ≥ 1`, if `uₙ → u` almost
 everywhere with `‖uₙ‖ ≤ ‖u‖` almost everywhere, and `v ∈ Lp` is a representative of `u`, then the
 `Lp` classes of the `uₙ` converge to `v`. -/
@@ -221,17 +294,9 @@ theorem tendsto_toLp_of_ae_tendsto_of_norm_le {α ι E : Type*} [MeasurableSpace
     {l : Filter ι} [l.IsCountablyGenerated] {us : ι → α → E} (hus : ∀ n, MemLp (us n) p μ)
     {v : Lp E p μ} {u : α → E} (hv : v =ᵐ[μ] u) (hle : ∀ n, ∀ᵐ x ∂μ, ‖us n x‖ ≤ ‖u x‖)
     (hlim : ∀ᵐ x ∂μ, Tendsto (fun n => us n x) l (𝓝 (u x))) :
-    Tendsto (fun n => (hus n).toLp (us n)) l (𝓝 v) := by
-  rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm']
-  refine (tendsto_eLpNorm_sub_of_ae_tendsto (C := 2) hp
-    (.of_forall fun n => (hus n).aestronglyMeasurable) ((Lp.memLp v).ae_eq hv)
-    (.of_forall fun n => (hle n).mono fun x hx => ?_) hlim).congr
-    fun n => eLpNorm_congr_ae ((hus n).coeFn_toLp.sub hv).symm
-  calc ‖us n x - u x‖ₑ ≤ ‖us n x‖ₑ + ‖u x‖ₑ := eNorm_sub_le
-    _ ≤ (2 : ℝ≥0) * ‖u x‖ₑ := by
-      rw [ENNReal.coe_ofNat, two_mul]
-      gcongr
-      exact eNorm_le_iff_norm_le.2 hx
+    Tendsto (fun n => (hus n).toLp (us n)) l (𝓝 v) :=
+  tendsto_Lp_of_ae_tendsto_of_norm_le hp (.of_forall fun n ↦ (hus n).coeFn_toLp) hv
+    ((Lp.memLp v).ae_eq hv).norm (.of_forall hle) hlim
 
 /-- For `0 < q < ∞` and `g ∈ Lᵖ(μ)`, one measurable function `h` with finite integral computes
 every restricted seminorm: `eLpNorm g q (μ.restrict s) = (∫⁻ x in s, h x ∂μ) ^ (1 / q.toReal)`
@@ -274,6 +339,18 @@ theorem tendsto_eLpNorm_restrict_of_ae_eventually_notMem {α ι F : Type*} [Meas
   refine hrpow.congr' (hs.mono fun i hi ↦ ?_)
   dsimp only
   rw [heq _ hi, lintegral_indicator₀ hi]
+
+/-- For a finite exponent, truncations of an `Lᵖ` function to eventually null-measurable sets
+converge in `Lᵖ` if almost every point eventually belongs to the sets. -/
+theorem tendsto_eLpNorm_indicator_sub_of_ae_eventually_mem {α ι F : Type*} [MeasurableSpace α]
+    {μ : Measure α} [NormedAddCommGroup F] {l : Filter ι} [l.IsCountablyGenerated]
+    {p : ℝ≥0∞} (hp : p ≠ ∞) {g : α → F} (hg : MemLp g p μ) {s : ι → Set α}
+    (hs : ∀ᶠ i in l, NullMeasurableSet (s i) μ) (hmem : ∀ᵐ x ∂μ, ∀ᶠ i in l, x ∈ s i) :
+    Tendsto (fun i ↦ eLpNorm ((s i).indicator g - g) p μ) l (𝓝 0) := by
+  refine (tendsto_eLpNorm_restrict_of_ae_eventually_notMem hp hg (s := fun i ↦ (s i)ᶜ)
+    (hs.mono fun _ hi ↦ hi.compl) (by simpa only [Set.notMem_compl_iff] using hmem)).congr' ?_
+  filter_upwards [hs] with i hi
+  rw [← eLpNorm_indicator_eq_eLpNorm_restrict hi.compl, Set.indicator_compl, eLpNorm_sub_comm]
 
 /-- For a finite exponent `q`, the `Lᵖ` norm of a function on the unit interval `(t, t + 1)`
 tends to zero as `t` tends to infinity in either direction. -/
@@ -343,5 +420,63 @@ theorem limsup_eLpNorm_restrict_le {α E : Type*} [MeasurableSpace α] {μ : Mea
   rw [Function.comp_def] at hmap
   rw [← hmap]
   exact ENNReal.rpow_le_rpow (limsup_setLIntegral_le hm.aemeasurable hs hst hfin) hpos
+
+/-- **The pointwise error of a truncation.** For `|r| ≤ 1` and `|r'| ≤ C (1 + |t|)⁻¹`,
+`‖r g + r' k - g‖ ≤ (2 + |C|) (‖g‖ + ‖(1 + |t|)⁻¹ k‖)`. -/
+theorem norm_smul_add_smul_sub_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {r r' C t : ℝ} (hr : |r| ≤ 1) (hr' : |r'| ≤ C * (1 + |t|)⁻¹) (g k : E) :
+    ‖r • g + r' • k - g‖ ≤ (2 + |C|) * (‖g‖ + ‖(1 + |t|)⁻¹ • k‖) := by
+  have ht : (0 : ℝ) < 1 + |t| := by positivity
+  have hid : r • g + r' • k - g = (r - 1) • g + (r' * (1 + |t|)) • ((1 + |t|)⁻¹ • k) := by
+    rw [smul_smul, mul_assoc, mul_inv_cancel₀ ht.ne', mul_one, sub_smul, one_smul]
+    abel
+  have h₁ : |r - 1| ≤ 2 + |C| := by
+    linarith [abs_sub r 1, abs_one (α := ℝ), abs_nonneg C]
+  have h₂ : |r' * (1 + |t|)| ≤ 2 + |C| := by
+    rw [abs_mul, abs_of_pos ht]
+    calc |r'| * (1 + |t|) ≤ C * (1 + |t|)⁻¹ * (1 + |t|) := by gcongr
+      _ = C := by field_simp
+      _ ≤ 2 + |C| := by linarith [le_abs_self C]
+  rw [hid]
+  refine (norm_add_le _ _).trans ?_
+  rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs]
+  exact (add_le_add (mul_le_mul_of_nonneg_right h₁ (norm_nonneg g))
+    (mul_le_mul_of_nonneg_right h₂ (norm_nonneg ((1 + |t|)⁻¹ • k)))).trans_eq
+      (mul_add _ _ _).symm
+
+/-- **Truncation in `Lᵖ`.** Let `q < ∞`, and let `ρ n` and `ρ' n` be almost everywhere strongly
+measurable with `|ρ n| ≤ 1` and `|ρ' n s| ≤ C (1 + |s|)⁻¹`, such that at each point eventually
+`ρ n s = 1` and `ρ' n s = 0`. For `g ∈ Lᵖ` and `(1 + |s|)⁻¹ k ∈ Lᵖ`, the functions
+`ρ n g + ρ' n k` tend to `g` in `Lᵖ`. Typically `ρ n` are cutoffs on the line and `ρ' n` their
+derivatives (`TauCeti.exists_expanding_cutoff_abs_deriv_le`), and `ρ n g + ρ' n k` is a
+component of the derivative of a truncation. -/
+theorem tendsto_eLpNorm_cutoff_smul_add_sub {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {μ : Measure ℝ} {q : ℝ≥0∞} (hq : q ≠ ⊤) {C : ℝ} {ρ ρ' : ℕ → ℝ → ℝ}
+    (hρm : ∀ n, AEStronglyMeasurable (ρ n) μ) (hρ'm : ∀ n, AEStronglyMeasurable (ρ' n) μ)
+    (hρ : ∀ n s, |ρ n s| ≤ 1) (hρ' : ∀ n s, |ρ' n s| ≤ C * (1 + |s|)⁻¹)
+    (hlim : ∀ s, ∀ᶠ n in atTop, ρ n s = 1 ∧ ρ' n s = 0) {g k : ℝ → E} (hg : MemLp g q μ)
+    (hk : MemLp (fun s ↦ (1 + |s|)⁻¹ • k s) q μ) :
+    Tendsto (fun n ↦ eLpNorm ((fun s ↦ ρ n s • g s + ρ' n s • k s) - g) q μ) atTop (𝓝 0) := by
+  have hk_meas : AEStronglyMeasurable k μ := by
+    have h : AEStronglyMeasurable (fun s ↦ (1 + |s|) • ((1 + |s|)⁻¹ • k s)) μ :=
+      (by fun_prop : Continuous fun s : ℝ ↦ 1 + |s|).aestronglyMeasurable.smul
+        hk.aestronglyMeasurable
+    refine h.congr (ae_of_all _ fun s ↦ ?_)
+    simp only [smul_smul, mul_inv_cancel₀ (show (1 : ℝ) + |s| ≠ 0 by positivity), one_smul]
+  refine tendsto_eLpNorm_sub_of_ae_tendsto hq (Eventually.of_forall fun n ↦
+      ((hρm n).smul hg.aestronglyMeasurable).add ((hρ'm n).smul hk_meas))
+    (hg.norm.add hk.norm) (C := (2 + |C|).toNNReal)
+    (Eventually.of_forall fun n ↦ ae_of_all _ fun s ↦ ?_)
+    (ae_of_all _ fun s ↦ tendsto_const_nhds.congr' ((hlim s).mono fun n hn ↦ by
+      simp [hn.1, hn.2]))
+  have hb : 0 ≤ ‖g s‖ + ‖(1 + |s|)⁻¹ • k s‖ := by positivity
+  calc ‖ρ n s • g s + ρ' n s • k s - g s‖ₑ
+      = ENNReal.ofReal ‖ρ n s • g s + ρ' n s • k s - g s‖ :=
+        (ofReal_norm (ρ n s • g s + ρ' n s • k s - g s)).symm
+    _ ≤ ENNReal.ofReal ((2 + |C|) * (‖g s‖ + ‖(1 + |s|)⁻¹ • k s‖)) :=
+        ENNReal.ofReal_le_ofReal (norm_smul_add_smul_sub_le (hρ n s) (hρ' n s) (g s) (k s))
+    _ = (2 + |C|).toNNReal * ‖‖g s‖ + ‖(1 + |s|)⁻¹ • k s‖‖ₑ := by
+        rw [ENNReal.ofReal_mul (by positivity), ← ofReal_norm (‖g s‖ + _),
+          Real.norm_of_nonneg hb, ENNReal.ofNNReal_toNNReal]
 
 end TauCeti

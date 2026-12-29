@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Matrix.Nonsingular
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
-public import TauCeti.LinearAlgebra.TensorProduct.Submodule
+public import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
@@ -43,10 +43,16 @@ of the same rank, hence bijective.
   canonical image belongs to the extended submodule, for a faithfully flat coefficient algebra.
 * `LinearMap.one_tmul_mem_range_baseChange_iff`: a vector belongs to a range exactly when its
   canonical image belongs to the extended range, for a faithfully flat coefficient algebra.
+* `LinearMap.liftBaseChange_comp_mem_range_iff`: descent of a vector of `A ⊗[R] M` to `M`, by its
+  image under an injective map into an `A`-module.
 * `Submodule.baseChange_subtype_injective_of_isComplemented`: the inclusion of a complemented
   submodule stays injective after extension of scalars.
-* `LinearMap.baseChange_injective_of_isComplemented`: so does every injective linear map with
-  complemented range.
+* `LinearMap.lTensor_injective_of_isComplemented`,
+  `LinearMap.baseChange_injective_of_isComplemented`: so does every injective linear map with
+  complemented range, after tensoring with any module.
+* `LinearMap.lTensor_injective_of_forall_smul_mem_range`: an injective linear map `f : M → N` with
+  `r • N ⊆ range f` stays injective after tensoring with `P`, if `r` acts injectively on
+  `P ⊗[R] M`. For modules over a ring the condition on `f` says that `r` kills its cokernel.
 * `Submodule.rank_baseChange_of_isComplemented`, `Submodule.finrank_baseChange_of_isComplemented`:
   extension of scalars to a nontrivial commutative coefficient algebra preserves the rank of a free
   complemented submodule.
@@ -133,20 +139,77 @@ theorem one_tmul_mem_range_baseChange_iff [Module.FaithfullyFlat R A]
 
 end Descent
 
+section LiftBaseChange
+
+section Semiring
+
+variable [CommSemiring R] [CommSemiring A] [Algebra R A]
+variable [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+variable {P : Type*} [AddCommMonoid P] [Module R P] [Module A P] [IsScalarTower R A P]
+variable {f : M →ₗ[R] N} {g : N →ₗ[R] P}
+
+/-- Let `A` be flat over `R` and `f : M → N` injective. If the `A`-linear extension
+`A ⊗[R] N → P` of `g : N → P` is injective, so is that of `g ∘ f`. -/
+theorem liftBaseChange_comp_injective [Module.Flat R A] (hf : Function.Injective f)
+    (hg : Function.Injective (g.liftBaseChange A)) :
+    Function.Injective ((g ∘ₗ f).liftBaseChange A) := by
+  rw [liftBaseChange_comp, coe_comp]
+  exact hg.comp (Module.Flat.lTensor_preserves_injective_linearMap f hf)
+
+end Semiring
+
+variable [CommRing R] [CommRing A] [Algebra R A]
+variable [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+variable {P : Type*} [AddCommGroup P] [Module R P] [Module A P] [IsScalarTower R A P]
+variable {f : M →ₗ[R] N} {g : N →ₗ[R] P}
+
+/-- **Descent of a vector by its image.** Let `A` be faithfully flat over `R`, let `f : M → N` be
+injective, and let `g : N → P` be a map to an `A`-module whose extension `A ⊗[R] N → P` is
+injective. A vector of `A ⊗[R] M` comes from `M` exactly when its image in `P` comes from `N`. -/
+theorem liftBaseChange_comp_mem_range_iff [Module.FaithfullyFlat R A] (hf : Function.Injective f)
+    (hg : Function.Injective (g.liftBaseChange A)) {t : A ⊗[R] M} :
+    (g ∘ₗ f).liftBaseChange A t ∈ range g ↔ ∃ m : M, 1 ⊗ₜ m = t := by
+  refine ⟨?_, ?_⟩
+  · rintro ⟨n, hn⟩
+    have ht : f.baseChange A t = 1 ⊗ₜ n := hg <| by
+      rw [liftBaseChange_one_tmul, hn, liftBaseChange_comp, comp_apply]
+    obtain ⟨m, rfl⟩ := (f.one_tmul_mem_range_baseChange_iff (A := A) n).mp ⟨t, ht⟩
+    have hf' : Function.Injective (f.baseChange A) := (baseChange_injective_iff R M).mpr hf
+    exact ⟨m, hf' (by rw [ht, baseChange_tmul])⟩
+  · rintro ⟨m, rfl⟩
+    exact ⟨f m, by simp⟩
+
+end LiftBaseChange
+
 section Complemented
 
 variable [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+
+/-- An injective linear map with complemented range stays injective after tensoring with any
+module: the projection onto its range along a complement gives it a left inverse, and so does the
+tensor product of that projection. -/
+theorem lTensor_injective_of_isComplemented {P : Type*} [AddCommMonoid P] [Module R P]
+    (f : M →ₗ[R] N) (hf : Function.Injective f) (hc : IsComplemented (range f)) :
+    Function.Injective (f.lTensor P) := by
+  obtain ⟨C, hC⟩ := hc
+  refine injective_of_comp_eq_id _ ((linearProjOfIsCompl C f hf hC).lTensor P) ?_
+  rw [← lTensor_comp, show linearProjOfIsCompl C f hf hC ∘ₗ f = id from
+    LinearMap.ext (linearProjOfIsCompl_apply_left C f hf hC), lTensor_id]
+
+/-- An injective linear map with complemented range stays injective after tensoring on the right
+with any module. -/
+theorem rTensor_injective_of_isComplemented {P : Type*} [AddCommMonoid P] [Module R P]
+    (f : M →ₗ[R] N) (hf : Function.Injective f) (hc : IsComplemented (range f)) :
+    Function.Injective (f.rTensor P) :=
+  (lTensor_inj_iff_rTensor_inj P f).mp (f.lTensor_injective_of_isComplemented hf hc)
 
 /-- An injective linear map with complemented range stays injective after extension of scalars,
 for every coefficient algebra: it is an isomorphism onto a direct summand of its target. -/
 theorem baseChange_injective_of_isComplemented [Semiring A] [Algebra R A] (f : M →ₗ[R] N)
     (hf : Function.Injective f) (hc : IsComplemented (range f)) :
     Function.Injective (f.baseChange A) := by
-  have hfe : f = (range f).subtype ∘ₗ (LinearEquiv.ofInjective f hf).toLinearMap :=
-    LinearMap.ext fun x => (LinearEquiv.ofInjective_apply f (h := hf) x).symm
-  rw [hfe, baseChange_comp, coe_comp, ← LinearEquiv.coe_baseChange]
-  exact ((range f).baseChange_subtype_injective_of_isComplemented hc).comp
-    (LinearEquiv.injective _)
+  rw [baseChange_eq_lTensor]
+  exact f.lTensor_injective_of_isComplemented hf hc
 
 /-- **The rank of a map with free split range is invariant under extension of scalars.** If the
 range of a linear map `f` is a free direct summand of its target, then `f.baseChange A` has the
@@ -173,5 +236,28 @@ theorem baseChange_injective_iff_of_isComplemented [Module.Finite R M] [Module.F
     f.rangeRestrict f.surjective_rangeRestrict hrank.ge).1
 
 end Complemented
+
+section RegularScalar
+
+variable [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+
+/-- **Injections whose range contains the multiples of a scalar.** Let `f : M → N` be injective with
+`r • N ⊆ range f`. If `r` acts injectively on `P ⊗[R] M`, then `f` stays injective after tensoring
+with `P`: multiplication by `r` on `M` factors through `f`. The module `P` need not be flat. For
+modules over a ring the condition `r • N ⊆ range f` says that `r` kills the cokernel of `f`. -/
+theorem lTensor_injective_of_forall_smul_mem_range {P : Type*} [AddCommMonoid P] [Module R P]
+    {f : M →ₗ[R] N} (hf : Function.Injective f) {r : R} (hr : ∀ n, r • n ∈ range f)
+    (hreg : IsSMulRegular (P ⊗[R] M) r) : Function.Injective (f.lTensor P) := by
+  -- `g` is the unique map with `f (g n) = r • n`.
+  let g : N →ₗ[R] M := (lsmul R N r).codRestrictOfInjective f hf fun n ↦ by simpa using hr n
+  have hgf : g ∘ₗ f = r • LinearMap.id := by
+    ext x
+    apply hf
+    simp [g]
+  refine .of_comp (f := g.lTensor P) ?_
+  rw [← coe_comp, ← lTensor_comp, hgf, lTensor_smul, lTensor_id]
+  exact fun x y h ↦ hreg (by simpa only [LinearMap.smul_apply, id_apply] using h)
+
+end RegularScalar
 
 end LinearMap

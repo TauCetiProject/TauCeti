@@ -120,6 +120,19 @@ theorem mem_GammaProjective_mk (N : ℕ) (A : SL(2, ℤ)) :
     · exact ⟨A, hA, rfl⟩
     · exact ⟨-A, hA, Matrix.ProjectiveSpecialLinearGroup.mk_neg A⟩
 
+/-- The projective translation has exact period `N` modulo principal level `N`,
+including infinite order at level zero. -/
+@[simp]
+theorem coe_T_pow_mem_GammaProjective_iff (N m : ℕ) :
+    (ModularGroup.T : PSL(2, ℤ)) ^ m ∈ GammaProjective N ↔ N ∣ m := by
+  rw [← QuotientGroup.mk_pow, mem_GammaProjective_mk, CongruenceSubgroup.mem_Gamma_iff_dvd,
+    CongruenceSubgroup.mem_Gamma_iff_dvd]
+  have hT : ((ModularGroup.T ^ m : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ) =
+      !![1, (m : ℤ); 0, 1] := by
+    rw [← zpow_natCast, ModularGroup.coe_T_zpow]
+  simp [hT, Int.natCast_dvd_natCast]
+  tauto
+
 instance GammaProjective_normal (N : ℕ) : (GammaProjective N).Normal :=
   (CongruenceSubgroup.Gamma_normal N).map _ (QuotientGroup.mk'_surjective _)
 

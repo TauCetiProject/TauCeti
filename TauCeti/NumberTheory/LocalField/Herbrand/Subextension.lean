@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Galois.Abelian
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.FieldTheory.Galois.Restriction
 public import TauCeti.NumberTheory.LocalField.Herbrand.UpperQuotient
 public import TauCeti.NumberTheory.LocalField.TamelyRamified.Basic
@@ -34,11 +35,15 @@ yields `TauCeti.artinSlopeList K L M`.
 * `TauCeti.embeddingOrbitCount_eq`, `TauCeti.embeddingOrbitCount_eq_of_algEquiv_left`,
   `TauCeti.artinSlopeList_eq`, `TauCeti.artinSlopeList_eq_of_algEquiv`: overfield independence and
   `L ≃ₐ[K] L'` invariance.
+* `TauCeti.intervalIntegrable_embeddingOrbitCount`: interval integrability in the upper index.
+* `TauCeti.embeddingOrbitCount_of_embeddingSubgroup_eq`: the orbit count of the fixed field of
+  `G^v H`.
 * `TauCeti.count_artinSlopeList_herbrand_add_one`,
   `TauCeti.exists_gt_forall_natLog_div_embeddingOrbitCount_eq_count_artinSlopeList`,
   `TauCeti.mem_artinSlopeList_iff`, `TauCeti.mem_artinSlopeList_self_iff`: multiplicity and
   membership characterizations.
 * `TauCeti.index_lowerRamificationGroup_succ_sup_embeddingSubgroup`,
+  `TauCeti.relIndex_embeddingSubgroup_lowerRamificationGroup_succ`,
   `TauCeti.length_artinSlopeList`, `TauCeti.artinSlopeList_eq_nil_iff`,
   `TauCeti.exists_nat_eq_of_mem_artinSlopeList_self`: wild indices, length `w(L/K)`, tameness, and
   Hasse–Arf integrality.
@@ -107,6 +112,25 @@ theorem embeddingOrbitCount_dvd_of_le {u v : RamificationIndexDomain} (h : u ≤
 /-- The orbit count is nondecreasing in the upper index `u`. -/
 theorem embeddingOrbitCount_mono : Monotone (embeddingOrbitCount K L M) := fun _ _ h ↦
   Subgroup.index_antitone (sup_le_sup_right (upperRamificationGroup_antitone K M h) _)
+
+/-- The extended orbit count `u ↦ [G : G^{max u (-1)} H]` is interval-integrable on every compact
+interval. -/
+theorem intervalIntegrable_embeddingOrbitCount (a b : ℝ) :
+    IntervalIntegrable (fun u : ℝ ↦
+        (embeddingOrbitCount K L M ⟨max u (-1), le_max_right u (-1)⟩ : ℝ))
+      MeasureTheory.volume a b :=
+  Monotone.intervalIntegrable fun _ _ h ↦
+    Nat.cast_le.2 (embeddingOrbitCount_mono K L M (Subtype.mk_le_mk.2 (max_le_max_right _ h)))
+
+variable {K L M} in
+/-- If `Gal(M/E) = G^v H`, the orbit count of `E/K` at `u` is that of `L/K` at `min u v`. -/
+theorem embeddingOrbitCount_of_embeddingSubgroup_eq {E : Type*} [Field E] [Algebra K E]
+    [Algebra E M] [IsScalarTower K E M] {v : RamificationIndexDomain}
+    (hE : embeddingSubgroup K E M = upperRamificationGroup K M v ⊔ embeddingSubgroup K L M)
+    (u : RamificationIndexDomain) :
+    embeddingOrbitCount K E M u = embeddingOrbitCount K L M (min u v) := by
+  rw [embeddingOrbitCount_def, embeddingOrbitCount_def, hE, ← sup_assoc,
+    ← (upperRamificationGroup_antitone K M).map_inf]
 
 /-- In a tower `M / L / E / K`, the orbit count for `E` is at most that for `L`. -/
 theorem embeddingOrbitCount_le_of_tower (E : Type*) [Field E] [Algebra K E] [Algebra E L]
@@ -364,6 +388,18 @@ theorem index_lowerRamificationGroup_one_sup_embeddingSubgroup :
       (Nat.mul_pos (inertiaDegree_pos (K := L) (L := M)) (tameRamificationIndex_pos L M))
       (by linear_combination hmul))
 
+/-- On `(0, φ_{M/K}(1)]`, `G^u = G_1`, so the orbit count is
+`inertiaDegree K L * tameRamificationIndex K L`. -/
+theorem embeddingOrbitCount_of_mem_Ioc_herbrand_one {u : RamificationIndexDomain}
+    (hu₁ : (0 : ℝ) < u) (hu₂ : u ≤ herbrand K M ⟨1, by norm_num⟩) :
+    embeddingOrbitCount K L M u = inertiaDegree K L * tameRamificationIndex K L := by
+  have h₀ : herbrand K M ⟨((0 : ℕ) : ℝ), Nat.cast_mem_ramificationIndexDomain 0⟩ < u := by
+    rw [herbrand_of_coe_le_zero K M (by simp)]
+    exact Subtype.mk_lt_mk.2 (by simpa using hu₁)
+  rw [embeddingOrbitCount_def,
+    upperRamificationGroup_eq_of_herbrand_lt_of_le K M h₀ (by simpa using hu₂)]
+  simp
+
 /-- The relative index `[G_1 H : H]` equals `p ^ wildRamificationExponent K L`, where `p` is the
 residue characteristic of `K`. -/
 theorem relIndex_embeddingSubgroup_lowerRamificationGroup_one :
@@ -424,10 +460,9 @@ theorem artinSlopeList_self_left : artinSlopeList K K M = [] := by
 theorem one_lt_of_mem_artinSlopeList {a : ℝ} (ha : a ∈ artinSlopeList K L M) : 1 < a := by
   obtain ⟨j, -, hj⟩ := List.mem_flatMap.1 ha
   obtain ⟨-, rfl⟩ := List.mem_replicate.1 hj
-  have hpos := Subtype.coe_lt_coe.2 (herbrand_strictMono K M
-    (Subtype.mk_lt_mk.2 (by positivity) : (⟨0, by norm_num⟩ : RamificationIndexDomain) <
-      ⟨((j + 1 : ℕ) : ℝ), Nat.cast_mem_ramificationIndexDomain (j + 1)⟩))
-  rw [herbrand_of_coe_le_zero K M le_rfl] at hpos; linarith
+  have hpos := (coe_herbrand_pos_iff K M
+    (u := ⟨((j + 1 : ℕ) : ℝ), Nat.cast_mem_ramificationIndexDomain (j + 1)⟩)).2 (by positivity)
+  linarith
 
 /-- `artinSlopeList K L M` is sorted in nondecreasing order. -/
 theorem pairwise_le_artinSlopeList : (artinSlopeList K L M).Pairwise (· ≤ ·) := by
@@ -506,9 +541,7 @@ private theorem exists_gt_forall_upperRamificationGroup_eq_of_ne_succ
     ∃ w : RamificationIndexDomain, u < w ∧ ∀ v : RamificationIndexDomain, u < v → v ≤ w →
       upperRamificationGroup K M v = upperRamificationGroup K M u := by
   set x := inverseHerbrand K M u
-  have hx_pos : (0 : ℝ) < x := by
-    have hψ := inverseHerbrand_strictMono K M (Subtype.mk_lt_mk.2 hu : (⟨0, by norm_num⟩ : _) < u)
-    rw [inverseHerbrand_of_coe_le_zero K M le_rfl] at hψ; exact Subtype.coe_lt_coe.2 hψ
+  have hx_pos : (0 : ℝ) < x := (coe_inverseHerbrand_pos_iff K M).2 hu
   let j := ⌊(x : ℝ)⌋₊
   have hxj₁ : (j : ℝ) < x := lt_of_le_of_ne (Nat.floor_le hx_pos.le) fun h ↦ by
     cases hj : j with
@@ -525,7 +558,7 @@ private theorem exists_gt_forall_upperRamificationGroup_eq_of_ne_succ
 
 /-- Right-hand jump formula for `embeddingOrbitCount` at `u > 0`: immediately past `u`, the orbit
 count multiplies by `p ^ ((artinSlopeList K L M).count ((u : ℝ) + 1))`. -/
-private theorem exists_gt_forall_embeddingOrbitCount_eq_mul_pow_count
+theorem exists_gt_forall_embeddingOrbitCount_eq_mul_pow_count
     {u : RamificationIndexDomain} (hu : (0 : ℝ) < u) :
     ∃ w : RamificationIndexDomain, u < w ∧ ∀ v : RamificationIndexDomain, u < v → v ≤ w →
       embeddingOrbitCount K L M v = embeddingOrbitCount K L M u *
@@ -681,6 +714,30 @@ theorem index_lowerRamificationGroup_succ_sup_embeddingSubgroup (k : ℕ) :
         (lowerRamificationGroup_antitone K M (by omega : ((k + 1 : ℕ) : ℤ) ≤ ((k + 2 : ℕ) : ℤ)))
         _), ih, ← pow_natLog_relIndex_lowerRamificationGroup_sup_embeddingSubgroup K L M k,
       Finset.sum_range_succ, pow_add]; ring
+
+/-- Wild index of `H` in the lower ramification groups: for every `k : ℕ`,
+`[G_{k + 1} : G_{k + 1} ∩ H] = p ^ ∑_{k ≤ j < J} log_p [G_{j + 1} H : G_{j + 2} H]`, where
+`J = largestLowerJump K M` and `H = embeddingSubgroup K L M`. -/
+theorem relIndex_embeddingSubgroup_lowerRamificationGroup_succ (k : ℕ) :
+    (embeddingSubgroup K L M).relIndex (lowerRamificationGroup K M ((k + 1 : ℕ) : ℤ)) =
+      ringChar 𝓀[K] ^ ∑ j ∈ Finset.Ico k (largestLowerJump K M).toNat,
+        Nat.log (ringChar 𝓀[K])
+          ((lowerRamificationGroup K M ((j + 2 : ℕ) : ℤ) ⊔ embeddingSubgroup K L M).relIndex
+            (lowerRamificationGroup K M ((j + 1 : ℕ) : ℤ) ⊔ embeddingSubgroup K L M)) := by
+  rw [← Subgroup.relIndex_sup_of_le_normalizer Subgroup.le_normalizer_of_normal, sup_comm]
+  by_cases hk : k ≤ (largestLowerJump K M).toNat
+  · have hmul := Subgroup.relIndex_mul_index (le_sup_right : embeddingSubgroup K L M ≤
+      lowerRamificationGroup K M ((k + 1 : ℕ) : ℤ) ⊔ embeddingSubgroup K L M)
+    have hJ := index_lowerRamificationGroup_succ_sup_embeddingSubgroup K L M
+      (largestLowerJump K M).toNat
+    rw [lowerRamificationGroup_toNat_largestLowerJump_add_one, bot_sup_eq,
+      ← Finset.sum_range_add_sum_Ico _ hk, pow_add] at hJ
+    rw [index_lowerRamificationGroup_succ_sup_embeddingSubgroup, hJ] at hmul
+    exact Nat.eq_of_mul_eq_mul_right (Nat.mul_pos (Nat.mul_pos (inertiaDegree_pos (K := K)
+      (L := L)) (tameRamificationIndex_pos K L)) (pow_pos (CharP.prime_ringChar 𝓀[K]).pos _))
+      (hmul.trans (by ring))
+  · rw [lowerRamificationGroup_eq_bot_of_largestLowerJump_lt (by omega), bot_sup_eq,
+      Subgroup.relIndex_self, Finset.Ico_eq_empty (by omega), Finset.sum_empty, pow_zero]
 
 /-- The number of Artin slopes (counted with multiplicity) equals `wildRamificationExponent K L`. -/
 @[simp]

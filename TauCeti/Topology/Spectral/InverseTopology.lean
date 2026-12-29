@@ -40,13 +40,15 @@ Recall that Mathlib orders topologies by *reverse* inclusion of their open sets,
 
 ## Main results
 
+* `TauCeti.isOpen_inverseTopology_iff_sUnion` — the open subsets of the inverse topology are the
+  unions of closed subsets with quasi-compact complement.
 * `TauCeti.constructibleTopology_le_inverseTopology` — the constructible topology refines the
   inverse topology.
 * `TauCeti.stableUnderSpecialization_of_isOpen_inverseTopology` — open subsets of the inverse
   topology are stable under specialization in `X`.
 * `TauCeti.specializes_inverseTopology_iff` — on a prespectral space, `x` specializes to `y` in the
   inverse topology if and only if `y` specializes to `x` in `X`; hence
-  `TauCeti.t0Space_inverseTopology`.
+  `TauCeti.t0Space_inverseTopology` and `TauCeti.t1Space_inverseTopology`.
 * `TauCeti.isOpen_inverseTopology_and_isCompact_iff` — the quasi-compact opens of the inverse
   topology are the closed sets with quasi-compact open complement.
 * `TauCeti.compactSpace_inverseTopology`, `TauCeti.quasiSober_inverseTopology`,
@@ -104,6 +106,18 @@ theorem isClosed_inverseTopology_of_isOpen {s : Set X} (hs : IsOpen s) (hc : IsC
   @IsClosed.mk X (inverseTopology X) s
     (isOpen_inverseTopology_of_isClosed hs.isClosed_compl (by rwa [compl_compl]))
 
+/-- The open subsets of the inverse topology are exactly the unions of closed subsets with
+quasi-compact complement, that is, the Thomason subsets. -/
+theorem isOpen_inverseTopology_iff_sUnion {s : Set X} :
+    IsOpen[inverseTopology X] s ↔
+      ∃ S : Set (Set X), (∀ t ∈ S, IsClosed t ∧ IsCompact tᶜ) ∧ s = ⋃₀ S := by
+  have hb := @isTopologicalBasis_of_subbasis_of_inter X (inverseTopology X) _
+    (inverseTopology_def X) (fun _ hs _ ht ↦ show IsClosed (_ ∩ _) ∧ IsCompact (_ ∩ _)ᶜ from
+      ⟨hs.1.inter ht.1, by rw [compl_inter]; exact hs.2.union ht.2⟩)
+  rw [insert_eq_of_mem (show univ ∈ {t : Set X | IsClosed t ∧ IsCompact tᶜ} from
+    ⟨isClosed_univ, by simp⟩)] at hb
+  exact @IsTopologicalBasis.open_iff_eq_sUnion X (inverseTopology X) _ hb s
+
 variable (X) in
 /-- The constructible topology refines the inverse topology. -/
 theorem constructibleTopology_le_inverseTopology :
@@ -149,6 +163,12 @@ theorem t0Space_inverseTopology [PrespectralSpace X] [T0Space X] :
     (inseparable_iff_specializes_and.2
       ⟨specializes_inverseTopology_iff.1 h'.2, specializes_inverseTopology_iff.1 h'.1⟩).eq
 
+/-- The inverse topology of a T1 prespectral space is T1, by reversal of specialization. -/
+theorem t1Space_inverseTopology [PrespectralSpace X] [T1Space X] :
+    @T1Space X (inverseTopology X) :=
+  (@t1Space_iff_specializes_imp_eq X (inverseTopology X)).mpr fun _ _ h ↦
+    (specializes_inverseTopology_iff.mp h).eq.symm
+
 /-- The generators of the inverse topology are clopen for the constructible topology. -/
 private theorem isClopen_constructibleTopology_of_mem {s : Set X}
     (hs : s ∈ {s : Set X | IsClosed s ∧ IsCompact sᶜ}) : IsClopen[constructibleTopology X] s :=
@@ -158,6 +178,18 @@ private theorem isClopen_constructibleTopology_of_mem {s : Set X}
 private theorem isOpen_constructibleTopology_of_mem {s : Set X}
     (hs : s ∈ {s : Set X | IsClosed s ∧ IsCompact sᶜ}) : IsOpen[constructibleTopology X] s :=
   hs.2.isOpen_constructibleTopology_of_isClosed hs.1
+
+/-- Spectral maps pull generators of the inverse topology back to generators. -/
+private theorem preimage_inverseTopology_generator {f : X → Y} (hf : IsSpectralMap f)
+    {s : Set Y} (hs : IsClosed s ∧ IsCompact sᶜ) : IsClosed (f ⁻¹' s) ∧ IsCompact (f ⁻¹' s)ᶜ :=
+  ⟨hs.1.preimage hf.continuous, hf.isCompact_preimage_of_isOpen hs.1.isOpen_compl hs.2⟩
+
+/-- A spectral map is continuous for the inverse topologies on arbitrary spaces. -/
+theorem _root_.IsSpectralMap.continuous_inverseTopology {f : X → Y} (hf : IsSpectralMap f) :
+    @Continuous X Y (TauCeti.inverseTopology X) (TauCeti.inverseTopology Y) f := by
+  rw [TauCeti.inverseTopology_def Y]
+  refine (continuous_generateFrom_iff (t := TauCeti.inverseTopology X)).2 fun _ hs ↦ ?_
+  exact (preimage_inverseTopology_generator hf hs).elim isOpen_inverseTopology_of_isClosed
 
 section Spectral
 
@@ -276,8 +308,8 @@ theorem isClosed_inverseTopology_iff {s : Set X} :
   refine ⟨fun h ↦ ⟨hpc.1 (@IsClosed.isProConstructible X (inverseTopology X) _ s h),
     hsp.1 (@IsClosed.stableUnderSpecialization X (inverseTopology X) s h)⟩, fun ⟨h₁, h₂⟩ ↦ ?_⟩
   exact (@IsProConstructible.isClosed_iff_stableUnderSpecialization X (inverseTopology X)
-    (compactSpace_inverseTopology X) (quasiSober_inverseTopology X) _
-    (quasiSeparatedSpace_inverseTopology X) s (hpc.2 h₁)).2 (hsp.2 h₂)
+    (quasiSober_inverseTopology X) _ (quasiSeparatedSpace_inverseTopology X) s
+    (hpc.2 h₁)).2 (hsp.2 h₂)
 
 /-- On a compact, quasi-sober, quasi-separated prespectral space (for instance a spectral space),
 the open subsets of the inverse topology are exactly the subsets stable under specialization whose
@@ -293,16 +325,11 @@ variable [CompactSpace Y] [QuasiSober Y] [PrespectralSpace Y] [QuasiSeparatedSpa
 spaces need only be compact, quasi-sober, quasi-separated and prespectral. -/
 theorem _root_.IsSpectralMap.inverseTopology {f : X → Y} (hf : IsSpectralMap f) :
     @IsSpectralMap X Y (TauCeti.inverseTopology X) (TauCeti.inverseTopology Y) f := by
-  -- The preimage of a closed subset with quasi-compact open complement is again of this form.
-  have key : ∀ s : Set Y, IsClosed s → IsCompact sᶜ → IsClosed (f ⁻¹' s) ∧ IsCompact (f ⁻¹' s)ᶜ :=
-    fun s hs hc ↦ ⟨hs.preimage hf.continuous, hf.isCompact_preimage_of_isOpen hs.isOpen_compl hc⟩
-  refine @IsSpectralMap.mk X Y (TauCeti.inverseTopology X) (TauCeti.inverseTopology Y) f ?_
-    fun s hso hsc ↦ ?_
-  · rw [TauCeti.inverseTopology_def Y]
-    exact (continuous_generateFrom_iff (t := TauCeti.inverseTopology X)).2 fun s ⟨hs, hc⟩ ↦
-      isOpen_inverseTopology_of_isClosed (key s hs hc).1 (key s hs hc).2
-  · obtain ⟨hs, hc⟩ := isOpen_inverseTopology_and_isCompact_iff.1 ⟨hso, hsc⟩
-    exact (isOpen_inverseTopology_and_isCompact_iff.2 (key s hs hc)).2
+  refine @IsSpectralMap.mk X Y (TauCeti.inverseTopology X) (TauCeti.inverseTopology Y) f
+    hf.continuous_inverseTopology fun s hso hsc ↦ ?_
+  exact (isOpen_inverseTopology_and_isCompact_iff.2
+    (preimage_inverseTopology_generator hf
+      (isOpen_inverseTopology_and_isCompact_iff.1 ⟨hso, hsc⟩))).2
 
 /-- A map of spectral spaces is spectral if and only if it is spectral for the inverse
 topologies. More generally the spaces need only be compact, quasi-sober, quasi-separated and

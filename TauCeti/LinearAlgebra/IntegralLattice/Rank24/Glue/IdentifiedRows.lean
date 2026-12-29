@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Rank24.A11D7E6
 public import TauCeti.LinearAlgebra.IntegralLattice.Rank24.A2Twelfth
 public import TauCeti.LinearAlgebra.IntegralLattice.Rank24.D4Six.Glue
 public import TauCeti.LinearAlgebra.IntegralLattice.Rank24.TableRow.A1TwentyFour.Basic
+import TauCeti.Algebra.Ring.GeomSum
 
 /-!
 # The table glue subgroups of the separately identified rows
@@ -46,8 +47,8 @@ minimum of every nonzero word.
 
 ## Main declarations
 
-* `map_glueSubgroup_a2TwelfthGlueModuleIsometry`, `map_glueSubgroup_d4Sixth`,
-  `map_glueSubgroup_a11d7e6`: the table subgroups are the separately identified subgroups.
+* `map_glueSubgroup_a2Twelfth`, `map_glueSubgroup_d4Sixth`, `map_glueSubgroup_a11d7e6`: the table
+  subgroups are the separately identified subgroups.
 * `natCard_glueSubgroup_*`, `isLagrangian_glueSubgroup_*`,
   `four_le_sum_glueMinimum_of_mem_glueSubgroup_*`: the order, Lagrangian and minimum-norm checks
   of these rows, for the table subgroup.
@@ -121,29 +122,28 @@ noncomputable abbrev a2TwelfthGlueModuleIsometry :
 
 /-- **The table glue subgroup of `A₂¹²` is `a2TwelfthGlueSubgroup`**, the subgroup identified with
 the extended ternary Golay code. -/
-theorem map_glueSubgroup_a2TwelfthGlueModuleIsometry :
+theorem map_glueSubgroup_a2Twelfth :
     a2Twelfth.glueSubgroup.map a2TwelfthGlueModuleIsometry.toAddEquiv = a2TwelfthGlueSubgroup := by
   refine (map_glueSubgroup_glueModuleIsometry _ _ _ _).trans ?_
   rw [glueWords_a2Twelfth, a2TwelfthGlueSubgroup_def]
 
 /-- **The table glue subgroup of `A₂¹²` has the displayed order `729`.** -/
 theorem natCard_glueSubgroup_a2Twelfth : Nat.card a2Twelfth.glueSubgroup = a2Twelfth.glueOrder :=
-  (natCard_glueSubgroup_of_map_glueModuleIsometry
-    map_glueSubgroup_a2TwelfthGlueModuleIsometry).trans <| by
+  (natCard_glueSubgroup_of_map_glueModuleIsometry map_glueSubgroup_a2Twelfth).trans <| by
     rw [natCard_a2TwelfthGlueSubgroup]; rfl
 
 /-- **The table glue subgroup of `A₂¹²` is a quadratic Lagrangian.** -/
 theorem isLagrangian_glueSubgroup_a2Twelfth :
     a2Twelfth.glueModule.IsLagrangian a2Twelfth.glueSubgroup :=
-  (isLagrangian_glueSubgroup_iff_of_map_glueModuleIsometry
-    map_glueSubgroup_a2TwelfthGlueModuleIsometry).mpr isLagrangian_a2TwelfthGlueSubgroup
+  (isLagrangian_glueSubgroup_iff_of_map_glueModuleIsometry map_glueSubgroup_a2Twelfth).mpr
+    isLagrangian_a2TwelfthGlueSubgroup
 
 /-- **Every nonzero word of the table glue subgroup of `A₂¹²` has glue minimum at least `4`.** -/
 theorem four_le_sum_glueMinimum_of_mem_glueSubgroup_a2Twelfth {w : a2Twelfth.glueModule}
     (hw : w ∈ a2Twelfth.glueSubgroup) (hw0 : w ≠ 0) :
     4 ≤ ∑ i, (a2Twelfth.componentType i).glueMinimum (a2Twelfth.isSimplyLaced_componentType i)
       (w i) :=
-  le_sum_glueMinimum_of_map_glueModuleIsometry map_glueSubgroup_a2TwelfthGlueModuleIsometry
+  le_sum_glueMinimum_of_map_glueModuleIsometry map_glueSubgroup_a2Twelfth
     four_le_sum_glueMinimum_of_mem_a2TwelfthGlueSubgroup hw hw0
 
 /-! ### `D₄⁶` -/
@@ -189,7 +189,7 @@ private theorem d4OmegaDigit_mem_d4SixGlueSubgroup {d : Fin 6 → Fin 4}
       d4SixGlueSubgroup := by
   have hF : Nat.card (GaloisField 2 2) = 4 := GaloisField.card 2 2 (by decide)
   have hω := Hexacode.omega_sq_add_omega_add_one
-  have := pow_three_eq_one_of_sq_add_self_add_one_eq_zero hω
+  have := pow_three_eq_one_of_sq_add_add_one_eq_zero hω
   have key : (fun j ↦ (D 4).glueLabelEquiv (isSimplyLaced_D 4) (d4OmegaDigit (d j))) =
       (d4SixQuaternaryIsometry hF hω).symm (Hexacode.omega •
         d4SixQuaternaryIsometry hF hω fun j ↦ (D 4).glueLabelEquiv (isSimplyLaced_D 4) (d j)) := by

@@ -6,6 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Covering.Besicovitch
+public import Mathlib.MeasureTheory.Group.Measure
+public import Mathlib.Analysis.Normed.Module.FiniteDimension
+
+import Mathlib.MeasureTheory.Covering.BesicovitchVectorSpace
+import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 
 /-!
 # Besicovitch covering: density points, subspaces and Lebesgue differentiation
@@ -23,9 +28,17 @@ Besicovitch covering property, Mathlib's density theorem
 We extend it to null-measurable sets and record its set form: a null-measurable set agrees almost
 everywhere with its set of density-one points. That set is a canonical representative of the
 `μ`-a.e. class of `s`, since it depends only on that class.
-Dually, a set filling at most a fraction `c < 1` of every small closed ball around every point is
-null (`TauCeti.measure_eq_zero_of_forall_measure_inter_closedBall_le`), with no measurability
-assumed.
+Dually, a set `s` is null if each of its points is the centre of arbitrarily small closed balls of
+which `s` fills at most a fraction `c < 1`
+(`TauCeti.measure_eq_zero_of_forall_measure_inter_closedBall_le`), with no measurability assumed. In
+a finite-dimensional real normed space with a Haar measure this applies to porous sets
+(`TauCeti.measure_eq_zero_of_forall_exists_ball_subset_closedBall_sdiff`).
+
+The topological Besicovitch covering theorem gives, for radii bounded above at the points of a
+set `s`, finitely many countable families of points of `s` with disjoint closed balls whose open
+balls cover `s` (`Besicovitch.exists_countable_disjoint_covering_families`). Summing over these
+families compares a measure with a set function that is superadditive on disjoint balls, as in
+maximal inequalities.
 
 The Besicovitch covering property passes to subspaces (`Isometry.hasBesicovitchCovering`), so
 an open subset of a finite-dimensional real normed space has it too. This lets differentiation
@@ -33,6 +46,12 @@ theorems apply to measures that are only locally finite on an open set, such as 
 measures of functions of locally bounded variation. For such measures, the Besicovitch Vitali
 family gives the Lebesgue differentiation theorem along concentric closed balls,
 `Besicovitch.ae_tendsto_average_closedBall`.
+
+For two locally finite measures `μ` and `ρ`, the ratio `μ (closedBall x r) / ρ (closedBall x r)`
+tends, at `μ`-almost every point, to the inverse of the Radon–Nikodym derivative of `ρ` with
+respect to `μ` (`Besicovitch.ae_tendsto_div_inv_rnDeriv`). It tends to infinity only on a
+`ρ`-null set (`Besicovitch.measure_setOf_tendsto_div_top_eq_zero`), and at `μ`-almost every
+point of a `ρ`-null set (`Besicovitch.measure_sdiff_setOf_tendsto_div_top_eq_zero`).
 -/
 
 public section
@@ -105,7 +124,7 @@ end MeasureTheory
 configuration in the domain maps to one in the codomain. -/
 theorem Isometry.hasBesicovitchCovering {α β : Type*} [MetricSpace α] [MetricSpace β]
     [HasBesicovitchCovering β] {f : α → β} (hf : Isometry f) : HasBesicovitchCovering α := by
-  obtain ⟨N, τ, hτ, hN⟩ := HasBesicovitchCovering.no_satelliteConfig (α := β)
+  obtain ⟨N, τ, hτ, hN⟩ := HasBesicovitchCovering.no_satelliteConfig (X := β)
   refine ⟨N, τ, hτ, ⟨fun a => hN.false ?_⟩⟩
   exact
     { c := f ∘ a.c
@@ -119,6 +138,42 @@ theorem Isometry.hasBesicovitchCovering {α β : Type*} [MetricSpace α] [Metric
 instance Subtype.hasBesicovitchCovering {α : Type*} [MetricSpace α] [HasBesicovitchCovering α]
     (p : α → Prop) : HasBesicovitchCovering (Subtype p) :=
   isometry_subtypeVal.hasBesicovitchCovering
+
+/-! ### Countable covering families -/
+
+namespace Besicovitch
+
+variable {X : Type*} [MetricSpace X] [SecondCountableTopology X]
+
+/-- **The Besicovitch covering theorem, with countable families of points.** If there are no
+satellite configurations with `N + 1` points, then for every set `s` and radii `r x ∈ (0, R]` at
+its points there are `N` countable subsets of `s`, each with pairwise disjoint closed balls
+`closedBall x (r x)`, whose open balls `ball x (r x)` together cover `s`. This is the topological
+theorem `Besicovitch.exist_disjoint_covering_families` for the ball package of `s`; countability
+comes from second countability, since the balls have positive radii. -/
+theorem exists_countable_disjoint_covering_families {N : ℕ} {τ : ℝ} (hτ : 1 < τ)
+    (hN : IsEmpty (SatelliteConfig X N τ)) (s : Set X) {r : X → ℝ} {R : ℝ}
+    (hr : ∀ x ∈ s, 0 < r x) (hR : ∀ x ∈ s, r x ≤ R) :
+    ∃ t : Fin N → Set X, (∀ i, t i ⊆ s) ∧ (∀ i, (t i).Countable) ∧
+      (∀ i, (t i).PairwiseDisjoint fun x => closedBall x (r x)) ∧
+      s ⊆ ⋃ i, ⋃ x ∈ t i, ball x (r x) := by
+  let a : BallPackage s X :=
+    { c := fun x => x
+      r := fun x => r x
+      rpos := fun x => hr x x.property
+      r_bound := R
+      r_le := fun x => hR x x.property }
+  obtain ⟨u, hu, hcov⟩ := exist_disjoint_covering_families hτ hN a
+  have hts (i : Fin N) : ((↑) '' u i : Set X) ⊆ s := Subtype.coe_image_subset _ _
+  have hdisj (i : Fin N) :
+      ((↑) '' u i : Set X).PairwiseDisjoint fun x => closedBall x (r x) :=
+    Subtype.val_injective.injOn.pairwiseDisjoint_image.2 (hu i)
+  refine ⟨fun i => (↑) '' u i, hts, fun i => ?_, hdisj, fun x hx => ?_⟩
+  · exact (hdisj i).countable_of_nonempty_interior fun y hy =>
+      (nonempty_ball.2 (hr y (hts i hy))).mono ball_subset_interior_closedBall
+  · simpa [a] using hcov ⟨⟨x, hx⟩, rfl⟩
+
+end Besicovitch
 
 /-! ### Differentiation along concentric closed balls -/
 
@@ -141,24 +196,99 @@ theorem ae_tendsto_average_closedBall (μ : Measure β) [IsLocallyFiniteMeasure 
 
 end Besicovitch
 
-namespace TauCeti
+/-! ### Ratios of two measures on small balls -/
+
+namespace Besicovitch
+
+variable {β : Type*} [MetricSpace β] [MeasurableSpace β] [BorelSpace β]
+  [SecondCountableTopology β] [HasBesicovitchCovering β]
 
 open MeasureTheory
+
+/-- For locally finite measures `μ` and `ρ`, at `μ`-almost every point `x` the ratio
+`μ (closedBall x r) / ρ (closedBall x r)` tends to the inverse of the Radon–Nikodym derivative of
+`ρ` with respect to `μ` as `r → 0⁺`. -/
+theorem ae_tendsto_div_inv_rnDeriv (μ ρ : Measure β) [IsLocallyFiniteMeasure μ]
+    [IsLocallyFiniteMeasure ρ] :
+    ∀ᵐ x ∂μ, Tendsto (fun r ↦ μ (closedBall x r) / ρ (closedBall x r)) (𝓝[>] 0)
+      (𝓝 (ρ.rnDeriv μ x)⁻¹) := by
+  filter_upwards [ae_tendsto_rnDeriv ρ μ, (Besicovitch.vitaliFamily μ).ae_eventually_measure_pos]
+    with x hx hpos
+  refine (tendsto_inv_iff.2 hx).congr' ?_
+  filter_upwards [(tendsto_filterAt μ x).eventually hpos,
+    (tendsto_filterAt μ x).eventually ((Besicovitch.vitaliFamily μ).eventually_measure_lt_top x)]
+    with r h0 htop
+  exact ENNReal.inv_div (.inl htop.ne) (.inl h0.ne')
+
+/-- For locally finite measures `μ` and `ρ`, the ratio `μ (closedBall x r) / ρ (closedBall x r)`
+tends to infinity as `r → 0⁺` only on a `ρ`-null set. -/
+theorem measure_setOf_tendsto_div_top_eq_zero (μ ρ : Measure β) [IsLocallyFiniteMeasure μ]
+    [IsLocallyFiniteMeasure ρ] :
+    ρ {x | Tendsto (fun r ↦ μ (closedBall x r) / ρ (closedBall x r)) (𝓝[>] 0) (𝓝 ∞)} = 0 := by
+  refine measure_mono_null ?_ (ae_iff.1 ((ae_tendsto_rnDeriv μ ρ).and (μ.rnDeriv_lt_top ρ)))
+  rintro x hx ⟨h, hlt⟩
+  exact hlt.ne (tendsto_nhds_unique h hx)
+
+/-- For locally finite measures `μ` and `ρ` and a `ρ`-null set `T`, at `μ`-almost every point `x`
+of `T` the ratio `μ (closedBall x r) / ρ (closedBall x r)` tends to infinity as `r → 0⁺`. -/
+theorem measure_sdiff_setOf_tendsto_div_top_eq_zero (μ ρ : Measure β) [IsLocallyFiniteMeasure μ]
+    [IsLocallyFiniteMeasure ρ] {T : Set β} (hT : ρ T = 0) :
+    μ (T \ {x | Tendsto (fun r ↦ μ (closedBall x r) / ρ (closedBall x r)) (𝓝[>] 0) (𝓝 ∞)}) =
+      0 := by
+  refine measure_mono_null ?_ (ae_iff.1
+    ((Measure.ae_rnDeriv_eq_zero_of_measure_eq_zero (ν := μ) hT).and
+      (ae_tendsto_div_inv_rnDeriv μ ρ)))
+  rintro x ⟨hxT, hxN⟩ ⟨h0, h⟩
+  exact hxN (by simpa [h0 hxT] using h)
+
+end Besicovitch
+
+namespace TauCeti
+
+open MeasureTheory Module
 
 variable {X : Type*} [MetricSpace X] [MeasurableSpace X] [SecondCountableTopology X]
   [BorelSpace X] [HasBesicovitchCovering X]
 
-/-- **A density criterion for null sets.** A set filling at most a fraction `c < 1` of every small
-closed ball around every point is null, by Lebesgue's density theorem. No measurability is
-assumed. -/
+/-- **A density criterion for null sets.** If each point of `Q` is the centre of arbitrarily small
+closed balls of which `Q` fills at most a fraction `c < 1`, then `Q` is null, by Lebesgue's density
+theorem. The fraction may depend on the point, and no measurability is assumed. -/
 theorem measure_eq_zero_of_forall_measure_inter_closedBall_le (ν : Measure X)
-    [IsLocallyFiniteMeasure ν] (Q : Set X) {c : ℝ≥0∞} (hc : c < 1)
-    (h : ∀ z, ∀ᶠ r in 𝓝[>] 0, ν (Q ∩ closedBall z r) ≤ c * ν (closedBall z r)) : ν Q = 0 := by
-  by_contra hQ
-  have : (ae (ν.restrict Q)).NeBot := ae_neBot.2 (by rwa [Ne, Measure.restrict_eq_zero])
-  obtain ⟨z, hz⟩ := (Besicovitch.ae_tendsto_measure_inter_div ν Q).exists
-  have h1 : ∀ᶠ r in 𝓝[>] (0 : ℝ), ν (Q ∩ closedBall z r) / ν (closedBall z r) ≤ c :=
-    (h z).mono fun r hr => ENNReal.div_le_of_le_mul hr
-  exact absurd (le_of_tendsto hz h1) (not_le.2 hc)
+    [IsLocallyFiniteMeasure ν] (Q : Set X)
+    (h : ∀ z ∈ Q, ∃ c < 1, ∃ᶠ r in 𝓝[>] 0, ν (Q ∩ closedBall z r) ≤ c * ν (closedBall z r)) :
+    ν Q = 0 := by
+  rw [← Measure.restrict_apply_self ν Q]
+  refine measure_mono_null ?_ (ae_iff.1 (Besicovitch.ae_tendsto_measure_inter_div ν Q))
+  intro z hzQ hz
+  obtain ⟨c, hc, hcz⟩ := h z hzQ
+  exact not_le.2 hc
+    (le_of_tendsto_of_frequently hz (hcz.mono fun r hr => ENNReal.div_le_of_le_mul hr))
+
+/-- **Porous sets are null.** Let `μ` be an additive Haar measure on a finite-dimensional real
+normed space. If each point `x` of `s` has a `δ > 0` such that arbitrarily small closed balls around
+`x`, of radius `r`, contain a ball of radius `δ * r` that misses `s`, then `μ s = 0`. No
+measurability is assumed. -/
+theorem measure_eq_zero_of_forall_exists_ball_subset_closedBall_sdiff {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+    [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure] {s : Set E}
+    (h : ∀ x ∈ s, ∃ δ > 0, ∃ᶠ r in 𝓝[>] 0, ∃ y, ball y (δ * r) ⊆ closedBall x r \ s) :
+    μ s = 0 := by
+  refine measure_eq_zero_of_forall_measure_inter_closedBall_le μ s fun x hx => ?_
+  obtain ⟨δ, hδ, hx⟩ := h x hx
+  -- `s` fills at most the fraction `1 - δ ^ n` of each of these balls.
+  have hδn : 0 < ENNReal.ofReal (δ ^ finrank ℝ E) := ENNReal.ofReal_pos.2 (by positivity)
+  refine ⟨1 - ENNReal.ofReal (δ ^ finrank ℝ E),
+    ENNReal.sub_lt_self ENNReal.one_ne_top one_ne_zero hδn.ne',
+    (hx.and_eventually self_mem_nhdsWithin).mono ?_⟩
+  rintro r ⟨⟨y, hy⟩, hr : 0 < r⟩
+  have hball : μ (ball y (δ * r)) = ENNReal.ofReal (δ ^ finrank ℝ E) * μ (closedBall x r) := by
+    rw [Measure.addHaar_ball_mul_of_pos _ _ hδ, Measure.addHaar_closedBall _ _ hr.le,
+      Measure.addHaar_ball_of_pos _ _ hr]
+  rw [ENNReal.sub_mul fun _ _ => measure_closedBall_lt_top.ne, one_mul, ← hball]
+  refine ENNReal.le_sub_of_add_le_right measure_ball_lt_top.ne ?_
+  have hdisj : Disjoint (s ∩ closedBall x r) (ball y (δ * r)) :=
+    disjoint_left.2 fun z hz hzy => (hy hzy).2 hz.1
+  rw [← measure_union hdisj measurableSet_ball]
+  exact measure_mono (union_subset inter_subset_right (hy.trans sdiff_subset))
 
 end TauCeti

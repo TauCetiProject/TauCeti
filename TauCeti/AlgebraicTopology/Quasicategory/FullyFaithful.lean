@@ -315,39 +315,17 @@ open MonoidalCategory CartesianMonoidalCategory MonoidalClosed
 
 variable {F G : ((ihom X).obj Y) _⦋0⦌}
 
-/-- For a natural transformation `α : F ⟶ G` of maps `X ⟶ Y` into a quasicategory whose
-components are equivalences, and vertices `x` and `y` of `X`, the maps of right mapping spaces
-`Hom^R_X(x, y) ⟶ Hom^R_Y(F x, F y)` and `Hom^R_X(x, y) ⟶ Hom^R_Y(G x, G y)` induced by `F` and
-`G` factor through one map to a right mapping space of the quasicategory of equivalences
-`SSet.isom Y`, followed by evaluations at the vertices of `Δ[1]`, which are trivial fibrations
-(`SSet.isom.rlp_evalAt`). -/
-private lemma exists_map_eq [Y.Quasicategory] (α : Edge F G) (hα : α.IsEquivalence) :
-    ∃ (H : X ⟶ (isom Y : SSet.{u})),
-      ihomObj₀Equiv X Y F = H ≫ (isom Y).ι ≫ evalAt (stdSimplex.obj₀Equiv.symm 0) Y ∧
-      ihomObj₀Equiv X Y G = H ≫ (isom Y).ι ≫ evalAt (stdSimplex.obj₀Equiv.symm 1) Y := by
-  -- The family of components of `α`, indexed by `X`.
-  let H := ihomSwapEquiv X Δ[1] Y (yonedaEquiv.symm α.edge)
-  have hH (v : Δ[1] _⦋0⦌) :
-      H ≫ evalAt v Y = ihomObj₀Equiv X Y ((yonedaEquiv.symm α.edge).app _ v) := by
-    exact ihomSwapEquiv_evalAt _ v
-  have hr : Subcomplex.range H ≤ isom Y := by
-    rw [range_ihomSwapEquiv_le_isom_iff, Equiv.apply_symm_apply]
-    exact (Edge.isEquivalence_mk'_edge_iff α).2 hα
-  refine ⟨Subcomplex.lift H hr, ?_, ?_⟩
-  · rw [← Category.assoc, Subcomplex.lift_ι, hH, α.yonedaEquiv_symm_edge_app_zero]
-  · rw [← Category.assoc, Subcomplex.lift_ι, hH, α.yonedaEquiv_symm_edge_app_one]
-
 /-- For a natural transformation `α : F ⟶ G` of maps `X ⟶ Y` into a quasicategory which is an
 equivalence of `Fun(X, Y)`, the maps of right mapping spaces induced by `F` and `G` satisfy together
 any property `P` of maps which is invariant under postcomposition with trivial fibrations: by
-`exists_map_eq`, they are one map followed by trivial fibrations. -/
+`exists_isom_factorization_of_isEquivalence`, they are one map followed by trivial fibrations. -/
 private lemma map_iff_of_isEquivalence [Y.Quasicategory] (P : ∀ {A B : SSet.{u}}, (A ⟶ B) → Prop)
     (hP : ∀ {A B C : SSet.{u}} (f : A ⟶ B) (g : B ⟶ C),
       (MorphismProperty.monomorphisms SSet.{u}).rlp g → (P (f ≫ g) ↔ P f))
     {α : Edge F G} (hα : α.IsEquivalence) (x y : X _⦋0⦌) :
     P (rightMappingSpace.map x y (ihomObj₀Equiv X Y F)) ↔
       P (rightMappingSpace.map x y (ihomObj₀Equiv X Y G)) := by
-  obtain ⟨H, hF, hG⟩ := exists_map_eq α hα
+  obtain ⟨H, hF, hG⟩ := exists_isom_factorization_of_isEquivalence α hα
   rw [hF, hG, rightMappingSpace.map_comp x y H, rightMappingSpace.map_comp x y H,
     hP _ _ (rightMappingSpace.rlp_map (isom.rlp_evalAt 0) _ _),
     hP _ _ (rightMappingSpace.rlp_map (isom.rlp_evalAt 1) _ _)]

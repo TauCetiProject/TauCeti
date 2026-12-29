@@ -131,6 +131,12 @@ theorem mem_submodule_piece {p : ι} {x : U} :
     x ∈ (G.submodule U hU).piece p ↔ (x : M) ∈ G.piece p :=
   Iff.rfl
 
+/-- A homogeneous submodule inherits the graded scalar action from the ambient module. -/
+instance gradedSMul_submodule {ιA σ : Type*} [VAdd ιA ι] [SetLike σ S] {𝒜 : ιA → σ}
+    [SetLike.GradedSMul 𝒜 G.piece] : SetLike.GradedSMul 𝒜 (G.submodule U hU).piece :=
+  U.subtype.gradedSMul_of_mem_iff 𝒜 (G.submodule U hU).piece G.piece
+    (G.mem_submodule_piece U hU)
+
 /-- Homogeneous projection in a homogeneous submodule is homogeneous projection in the ambient
 module. -/
 @[simp]
@@ -184,6 +190,12 @@ degree `p` in `M`. -/
 theorem mem_ker_piece {p : ι} {z : _root_.LinearMap.ker f} :
     z ∈ (G.ker hf).piece p ↔ (z : M) ∈ G.piece p :=
   G.mem_submodule_piece (_root_.LinearMap.ker f) hf.isHomogeneous_ker
+
+/-- The kernel grading inherits the graded scalar action from the source. -/
+instance gradedSMul_ker {ιA σ : Type*} [VAdd ιA ι] [SetLike σ S] {𝒜 : ιA → σ}
+    [SetLike.GradedSMul 𝒜 G.piece] : SetLike.GradedSMul 𝒜 (G.ker hf).piece := by
+  rw [ker]
+  infer_instance
 
 /-- Homogeneous projection in the kernel of `f` is homogeneous projection in `M`. -/
 @[simp]

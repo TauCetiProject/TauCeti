@@ -12,7 +12,9 @@ import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import Mathlib.Analysis.CStarAlgebra.Unitization
 import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Analysis.CStarAlgebra.Multiplier.Basic
+import TauCeti.Analysis.Convex.KreinMilman
 import TauCeti.Analysis.CStarAlgebra.State.Extension
+import TauCeti.Analysis.LocallyConvex.WeakDual.Basic
 
 /-!
 # Spectral and norm-attaining states and positive functionals
@@ -55,6 +57,20 @@ and `star a * a` results directly:
   `[Nontrivial A]` (or `a ≠ 0`), a state takes the value `‖a‖ ^ 2` at `star a * a`.
 * `TauCeti.norm_eq_iSup_norm_apply_stateSpace_of_isStarNormal`: for normal `a` (without
   `[Nontrivial A]`), `‖a‖ = ⨆ φ : stateSpace A, ‖φ.1 a‖`.
+
+Pure states attain the norm too. On a unital algebra, the real part of evaluation at `a ≥ 0` attains
+its maximum `‖a‖` over the weak-* compact state space at an extreme point
+(`IsCompact.exists_mem_extremePoints_isMaxOn`). For nonunital `A`, a pure state of the unitization
+attaining `‖a‖` at `a` restricts to a pure state of `A`
+(`TauCeti.pullbackFunctional_inr_mem_extremePoints_stateSpace`):
+
+* `TauCeti.exists_mem_extremePoints_stateSpace_apply_eq_norm_of_nonneg` and
+  `TauCeti.exists_mem_extremePoints_stateSpace_apply_eq_norm_of_nonneg_of_ne_zero`: for `0 ≤ a`
+  (assuming `[Nontrivial A]`, or `a ≠ 0`), a pure state takes the value `‖a‖` at `a`.
+* `TauCeti.exists_mem_extremePoints_stateSpace_apply_star_mul_self_eq_norm_sq` and
+  `TauCeti.exists_mem_extremePoints_stateSpace_apply_star_mul_self_eq_norm_sq_of_ne_zero`:
+  assuming `[Nontrivial A]` (or `a ≠ 0`), a pure state takes the value `‖a‖ ^ 2` at
+  `star a * a`.
 
 ## References
 
@@ -130,7 +146,8 @@ theorem exists_positiveContinuousLinearMap_apply_eq_norm {a : M} (ha : 0 ≤ a) 
 `‖ω a‖ = ‖a‖`: evaluate at a spectral value of maximal modulus. -/
 theorem exists_positiveContinuousLinearMap_norm_apply_eq_norm (a : M) [IsStarNormal a] :
     ∃ ω : M →P[ℂ] ℂ, ω 1 = 1 ∧ ‖(ω : M →L[ℂ] ℂ)‖ = 1 ∧ ‖ω a‖ = ‖a‖ := by
-  obtain ⟨z, hz, hza⟩ := exists_eNorm_spectrum_eq_spectralRadius_of_nonempty (spectrum.nonempty a)
+  obtain ⟨z, hz, hza⟩ :=
+    exists_eNorm_spectrum_eq_spectralRadius_of_nonempty (Complex.nonempty_spectrum a)
   rw [IsStarNormal.spectralRadius_eq_nnNorm, eNorm_eq_nnNorm, ENNReal.coe_inj] at hza
   obtain ⟨ω, h1, hn, hp⟩ :=
     exists_positiveContinuousLinearMap_apply_star_pow_mul_pow_eq_of_mem_spectrum hz
@@ -315,5 +332,66 @@ theorem norm_eq_iSup_norm_apply_stateSpace_of_isStarNormal (a : A) [IsStarNormal
     exact hφa ▸ le_ciSup hbdd ⟨φ, hφ⟩
 
 end NonUnitalStateSpace
+
+section PureState
+
+/-- On a nonzero unital C⋆-algebra, every nonnegative element `a` has a pure state taking the value
+`‖a‖` at `a`: the real part of evaluation at `a` attains its maximum `‖a‖` over the weak-* compact
+state space at an extreme point. -/
+private theorem exists_mem_extremePoints_stateSpace_apply_eq_norm_of_nonneg_of_unital {M : Type*}
+    [CStarAlgebra M] [PartialOrder M] [StarOrderedRing M] [Nontrivial M] {a : M} (ha : 0 ≤ a) :
+    ∃ φ ∈ extremePoints ℝ (stateSpace M), φ a = ‖a‖ := by
+  obtain ⟨ψ, hψ, hmax⟩ := isCompact_stateSpace.exists_mem_extremePoints_isMaxOn stateSpace_nonempty
+    (Complex.reCLM.comp ((LinearMap.IsWeak.eval (WeakDual.pairing ℂ M) a).restrictScalars ℝ))
+  obtain ⟨φ, hφ, hφa⟩ := exists_mem_stateSpace_apply_eq_norm_of_nonneg ha
+  have hψa : 0 ≤ ψ a := map_nonneg_of_mem_stateSpace hψ.1 ha
+  refine ⟨ψ, hψ, Complex.ext (le_antisymm ?_ ?_) (by simpa using (Complex.nonneg_iff.1 hψa).2.symm)⟩
+  · simpa using (Complex.re_le_norm _).trans (norm_apply_le_of_mem_stateSpace hψ.1 a)
+  · simpa [hφa, WeakDual.pairing_apply_apply] using hmax hφ
+
+variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
+
+/-- **Pure states attain the norm on nonnegative elements.** For any nonzero nonnegative element `a`
+of a possibly nonunital C⋆-algebra, there is a pure state taking the value `‖a‖` at `a`. -/
+theorem exists_mem_extremePoints_stateSpace_apply_eq_norm_of_nonneg_of_ne_zero {a : A}
+    (ha : 0 ≤ a) (ha₀ : a ≠ 0) : ∃ φ ∈ extremePoints ℝ (stateSpace A), φ a = ‖a‖ := by
+  -- restrict a pure state of the unitization attaining the norm at `a`
+  obtain ⟨ψ, hψ, hψa⟩ := exists_mem_extremePoints_stateSpace_apply_eq_norm_of_nonneg_of_unital
+    ((Unitization.inr_nonneg_iff ℂ).2 ha)
+  rw [Unitization.norm_inr] at hψa
+  have hnorm : ‖ψ (Unitization.inrNonUnitalStarAlgHom ℂ A a)‖ = ‖a‖ := by
+    simp [hψa]
+  have hstate := pullbackFunctional_mem_stateSpace_of_norm_apply_eq_norm_of_ne_zero
+    (Unitization.inrNonUnitalStarAlgHom ℂ A) hψ.1 ha₀ hnorm
+  exact ⟨_, pullbackFunctional_inr_mem_extremePoints_stateSpace hψ hstate, by simpa using hψa⟩
+
+/-- On a nonzero, possibly nonunital C⋆-algebra, every nonnegative element `a` (including `0`) has
+a pure state taking the value `‖a‖` at `a`. -/
+theorem exists_mem_extremePoints_stateSpace_apply_eq_norm_of_nonneg [Nontrivial A] {a : A}
+    (ha : 0 ≤ a) : ∃ φ ∈ extremePoints ℝ (stateSpace A), φ a = ‖a‖ := by
+  rcases eq_or_ne a 0 with rfl | ha₀
+  · -- any pure state will do; one exists because some `star b * b` is nonzero
+    obtain ⟨b, hb⟩ := exists_ne (0 : A)
+    obtain ⟨φ, hφ, -⟩ := exists_mem_extremePoints_stateSpace_apply_eq_norm_of_nonneg_of_ne_zero
+      (star_mul_self_nonneg b) (star_mul_self_ne_zero.2 hb)
+    exact ⟨φ, hφ, by simp⟩
+  · exact exists_mem_extremePoints_stateSpace_apply_eq_norm_of_nonneg_of_ne_zero ha ha₀
+
+/-- On a nonzero C⋆-algebra, every element `a` has a pure state taking the value `‖a‖ ^ 2` at
+`star a * a`. -/
+theorem exists_mem_extremePoints_stateSpace_apply_star_mul_self_eq_norm_sq [Nontrivial A]
+    (a : A) : ∃ φ ∈ extremePoints ℝ (stateSpace A), φ (star a * a) = ‖a‖ ^ 2 := by
+  obtain ⟨φ, hφ, hφa⟩ :=
+    exists_mem_extremePoints_stateSpace_apply_eq_norm_of_nonneg (star_mul_self_nonneg a)
+  exact ⟨φ, hφ, by simpa [CStarRing.norm_star_mul_self, sq] using hφa⟩
+
+/-- For any nonzero element `a` of a possibly nonunital C⋆-algebra, there is a pure state taking
+the value `‖a‖ ^ 2` at `star a * a`. -/
+theorem exists_mem_extremePoints_stateSpace_apply_star_mul_self_eq_norm_sq_of_ne_zero {a : A}
+    (ha : a ≠ 0) : ∃ φ ∈ extremePoints ℝ (stateSpace A), φ (star a * a) = ‖a‖ ^ 2 :=
+  have : Nontrivial A := ⟨a, 0, ha⟩
+  exists_mem_extremePoints_stateSpace_apply_star_mul_self_eq_norm_sq a
+
+end PureState
 
 end TauCeti

@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.BooleanSubalgebra
+public import TauCeti.ModelTheory.SetTheory.Definable
 public import TauCeti.SetTheory.Forcing.CodedPreorder
 public import TauCeti.SetTheory.Forcing.RegularCompletion
 import TauCeti.Data.Fin.VecNotation
+import TauCeti.ModelTheory.SetTheory.Class.Axioms
 
 /-!
 # The ground-internal regular completion of a coded preorder
@@ -54,7 +56,9 @@ Only Power Set and the instances of the Separation schema are used from the theo
 
 * `TauCeti.Forcing.CodedPreorder.IsCoded`: the sets of conditions coded in the ground, with
   `TauCeti.Forcing.CodedPreorder.isCoded_of_forall_mem_iff_realize` for the sets defined by a
-  formula in the ground.
+  formula in the ground and `TauCeti.Forcing.CodedPreorder.isCoded_of_definable` and
+  `TauCeti.Forcing.CodedPreorder.isCoded_setOf_of_definable` for the sets definable over the
+  ground.
 * `TauCeti.Forcing.CodedPreorder.decodeFamily`: the elements of `RO(P)` decoded from the members
   of a set.
 * `TauCeti.Forcing.CodedPreorder.internalCompletion`: the ground-internal regular completion, as
@@ -192,6 +196,35 @@ theorem isCoded_of_forall_mem_iff_realize {S : Set P.Cond} {n : ℕ}
   obtain ⟨X, -, hX⟩ := P.exists_subset_decode_eq_setOf_realize hM φ v
   exact ⟨X, hX.trans (Set.ext h).symm⟩
 
+/-- In a transitive model of ZF, a set of conditions is coded in the ground as soon as the
+conditions in it, as elements of the ground, form a set definable over the ground. -/
+theorem isCoded_of_definable {S : Set P.Cond}
+    (h : (Set.univ : Set M).Definable Language.set {v : Fin 1 → M |
+      ∃ hc : (v 0 : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}), (⟨v 0, hc⟩ : P.Cond) ∈ S}) :
+    P.IsCoded S := by
+  refine ⟨⟨_, hM.sep_mem_of_definable
+    (p := fun c ↦ ∃ hc : c ∈ (P.carrier : ZFSet.{u}), (⟨c, hc⟩ : P.Cond) ∈ S) h
+    P.carrier.prop⟩, Set.ext fun p ↦ ?_⟩
+  simp only [mem_decode, mem_sep]
+  exact ⟨fun ⟨_, _, h⟩ ↦ h, fun h ↦ ⟨p.mem_carrier, p.mem_carrier, h⟩⟩
+
+/-- In a transitive model of ZF, a set of conditions given by a relation between a condition and
+two parameters `x` and `y` in the ground is coded in the ground, as soon as the relation, between
+elements of the ground, is definable over the ground. -/
+theorem isCoded_setOf_of_definable {x y : ZFSet.{u}} {R : ZFSet.{u} → ZFSet.{u} → P.Cond → Prop}
+    (h : (Set.univ : Set M).Definable Language.set {v : Fin 3 → M |
+      ∃ hc : (v 0 : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}), R (v 1) (v 2) ⟨v 0, hc⟩})
+    (hx : x ∈ M) (hy : y ∈ M) : P.IsCoded {p | R x y p} := by
+  -- Fix the two parameters.
+  have h₁ := Set.Definable.ofPred_const (L := Language.set)
+    (p := fun (w : Fin 1 ⊕ Unit → M) (Y : M) ↦
+      ∃ hc : (w (Sum.inl 0) : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}), R (w (Sum.inr ())) Y ⟨_, hc⟩)
+    (by simpa using h.preimage_comp ![Sum.inl (Sum.inl 0), Sum.inl (Sum.inr ()), Sum.inr ()])
+    (Set.mem_univ ⟨y, hy⟩)
+  exact isCoded_of_definable hM (Set.Definable.ofPred_const (L := Language.set)
+    (p := fun (v : Fin 1 → M) (X : M) ↦
+      ∃ hc : (v 0 : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}), R X y ⟨_, hc⟩) h₁ (Set.mem_univ ⟨x, hx⟩))
+
 /-- In a transitive model of ZF, a set of conditions coded in the ground is coded by a subset of
 the set of conditions. -/
 theorem IsCoded.exists_subset_decode_eq {S : Set P.Cond} (hS : P.IsCoded S) :
@@ -266,6 +299,16 @@ theorem isCoded_Iic (q : P.Cond) : P.IsCoded (Set.Iic q) := by
   refine isCoded_of_forall_mem_iff_realize hM (set.pairMemFormula.relabel ![2, 1, 0])
     ![P.rel, ⟨q.val, q.val_mem hM⟩] fun p ↦ ?_
   simp [Formula.realize_relabel, hM.realize_pairMemFormula, Cond.le_def]
+
+/-- In a transitive model of ZF, the conditions incompatible with a condition `q` form a set coded
+in the ground: they are the pseudocomplement of the lower set of strengthenings of `q`. -/
+theorem isCoded_setOf_not_compatible (q : P.Cond) : P.IsCoded {r | ¬∃ s, s ≤ r ∧ s ≤ q} := by
+  have h : P.IsCoded (LowerSet.Iic q : Set P.Cond) := by
+    rw [LowerSet.coe_Iic]
+    exact isCoded_Iic hM q
+  convert h.compl hM using 1
+  ext r
+  simp [LowerSet.mem_compl_iff_forall_le_notMem]
 
 /-- In a transitive model of ZF, the union of the regular cuts in a member `F` of the ground is
 coded in the ground. -/
@@ -399,19 +442,14 @@ theorem exists_forall_mem_iff_regularFormula : ∃ R : M, ∀ X : M,
       (X : ZFSet.{u}) ⊆ P.carrier ∧ regularFormula.Realize ![P.carrier, P.rel, X] := by
   obtain ⟨Y, hY⟩ := set.realize_powerSet.1 set.realize_powerSet_of_model_zf P.carrier
   -- Separate the members of `Y` that are subsets of the set of conditions and regular cuts.
-  let ψ : Language.set.Formula (Fin 2 ⊕ Fin 1) :=
-    ∀' (mem.boundedFormula₂ &0 (var (Sum.inl (Sum.inr 0))) ⟹
-      mem.boundedFormula₂ &0 (var (Sum.inl (Sum.inl 0))))
   refine ⟨⟨_, hM.sep_mem_of_realize_separation (set.realize_separation_of_model_zf
-    (ψ ⊓ regularFormula.relabel ![Sum.inl 0, Sum.inl 1, Sum.inr 0])) ![P.carrier, P.rel] Y.prop⟩,
+    (set.subsetFormula (Sum.inr 0) (Sum.inl 0) ⊓
+      regularFormula.relabel ![Sum.inl 0, Sum.inl 1, Sum.inr 0])) ![P.carrier, P.rel] Y.prop⟩,
     fun X ↦ ?_⟩
-  have hsub : ψ.Realize (Sum.elim ![P.carrier, P.rel] ![X]) ↔ (X : ZFSet.{u}) ⊆ P.carrier := by
-    simp only [ψ, Formula.Realize, BoundedFormula.realize_all, BoundedFormula.realize_imp,
-      realize_rel₂, Term.realize_var, Sum.elim_inl, Sum.elim_inr, relMap_mem_coe]
-    exact ⟨fun h Z hZ ↦ h ⟨Z, hM.mem_trans hZ X.prop⟩ hZ, fun h Z hZ ↦ h hZ⟩
   simp only [mem_sep, X.prop, exists_true_left, Subtype.coe_eta, Formula.realize_inf,
     Formula.realize_relabel, Matrix.sumElim_comp_vecCons_inl_inl_inr,
-    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, hsub]
+    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
+    hM.realize_subsetFormula, Sum.elim_inl, Sum.elim_inr]
   exact ⟨fun h ↦ h.2, fun h ↦ ⟨hY X fun _ hZ ↦ h.1 hZ, h⟩⟩
 
 variable (P) in

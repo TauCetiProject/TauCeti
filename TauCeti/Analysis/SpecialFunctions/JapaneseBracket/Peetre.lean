@@ -52,6 +52,11 @@ The brackets are written out as `(1 + ‖x‖ ^ 2) ^ (s / 2)`, the weight of Mat
   `r - s` in either variable.
 * `TauCeti.one_add_norm_sq_rpow_le_of_norm_sub_le_one`: for `‖x - y‖ ≤ 1`,
   `⟨x⟩ ^ s ≤ 2 ^ |s| ⟨y⟩ ^ s`.
+* `TauCeti.one_add_norm_sq_le_four_mul_of_norm_sub_le`: for `‖x - y‖ ≤ ⟨y⟩ / 2`, the squared
+  brackets of `x` and `y` are within a factor `4` of each other; these are the balls of the
+  Planck-scale localization of symbols.
+* `TauCeti.one_add_norm_sq_rpow_le_of_le_sq_mul`: if the squared brackets of `x` and `y` are within
+  a factor `c ^ 2` of each other, `c ≥ 1`, then `⟨x⟩ ^ s ≤ c ^ |s| ⟨y⟩ ^ s`.
 * `TauCeti.one_add_norm_sq_rpow_le_of_norm_le_mul`: if `‖x‖ ≤ c ‖y‖` and `‖y‖ ≤ c ‖x‖` with
   `c ≥ 1`, then `⟨x⟩ ^ s ≤ c ^ |s| ⟨y⟩ ^ s`; in particular
   (`TauCeti.one_add_norm_sq_rpow_le_of_norm_eq_mul`) rescaling by `c ≥ 1` changes the weight
@@ -60,7 +65,8 @@ The brackets are written out as `(1 + ‖x‖ ^ 2) ^ (s / 2)`, the weight of Mat
   `⟨c • x⟩ ^ s ≤ c ^ |s| ⟨x⟩ ^ s`.
 * `TauCeti.one_add_norm_smul_sq_rpow_le_max_mul`,
   `TauCeti.min_mul_one_add_norm_sq_rpow_le_one_add_norm_smul_sq_rpow`: the sharp form for every
-  `c ≠ 0`, `min 1 (|c| ^ s) ⟨x⟩ ^ s ≤ ⟨c • x⟩ ^ s ≤ max 1 (|c| ^ s) ⟨x⟩ ^ s`.
+  `c ≠ 0`, `min 1 (|c| ^ s) ⟨x⟩ ^ s ≤ ⟨c • x⟩ ^ s ≤ max 1 (|c| ^ s) ⟨x⟩ ^ s`; the lower bound
+  holds for every real `c`.
 * `TauCeti.one_add_norm_sq_rpow_le_mul_of_norm_le_mul`: if only `‖x‖ ≤ c ‖y‖`, then
   `⟨x⟩ ^ s ≤ (1 + c ^ 2) ^ (s / 2) ⟨y⟩ ^ s` for `s ≥ 0`; this compares `⟨A y⟩` with `⟨y⟩` for a
   continuous linear map `A`.
@@ -96,7 +102,7 @@ The brackets are written out as `(1 + ‖x‖ ^ 2) ^ (s / 2)`, the weight of Mat
   `a, R > 0`, every power `⟨ξ⟩ ^ u` is at most a constant times `R ^ u`.
 * `TauCeti.one_add_norm_smul_sq_rpow_le_max_mul_rpow`: on an annulus `0 < c ≤ ‖ζ‖ ≤ d`, the
   bracket power `(1 + ‖t ζ‖ ^ 2) ^ (u / 2)` is `O(t ^ u)` for `t ≥ 1`.
-* `TauCeti.exists_pos_forall_mul_one_add_norm_sq_rpow_le_of_lt`: for `d' < d` and `M ≥ 0`
+* `TauCeti.exists_pos_forall_mul_one_add_norm_sq_rpow_le_of_lt`: for `d' < d` and real `M`
   there is `r₀ > 0` with `M ρ ⟨ξ⟩ ^ d' ≤ (1 + ρ ⟨ξ⟩ ^ d) / 2` for `0 ≤ ρ < r₀`, so a weight of
   lower order is relatively small for small parameters.
 
@@ -231,6 +237,44 @@ theorem one_add_norm_sq_rpow_le_of_norm_sub_le_one [SeminormedAddCommGroup E] {x
         rw [← Real.rpow_add two_pos]
         ring_nf
 
+/-- Within distance `⟨y⟩ / 2` of `y`, the squares of the Japanese brackets of `x` and `y` are
+comparable: each is at most four times the other. -/
+theorem one_add_norm_sq_le_four_mul_of_norm_sub_le {x y : E}
+    (h : ‖x - y‖ ≤ √(1 + ‖y‖ ^ 2) / 2) :
+    1 + ‖x‖ ^ 2 ≤ 4 * (1 + ‖y‖ ^ 2) ∧ 1 + ‖y‖ ^ 2 ≤ 4 * (1 + ‖x‖ ^ 2) := by
+  have hr : ‖x - y‖ ^ 2 ≤ (1 + ‖y‖ ^ 2) / 4 := by
+    calc ‖x - y‖ ^ 2 ≤ (√(1 + ‖y‖ ^ 2) / 2) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) h 2
+      _ = (1 + ‖y‖ ^ 2) / 4 := by
+          rw [div_pow, Real.sq_sqrt (by positivity)]
+          norm_num
+  have h₁ := norm_le_norm_add_norm_sub' x y
+  have h₂ := norm_le_norm_add_norm_sub x y
+  constructor
+  · nlinarith [mul_self_le_mul_self (norm_nonneg x) h₁, sq_nonneg (‖y‖ - ‖x - y‖)]
+  · nlinarith [mul_self_le_mul_self (norm_nonneg y) h₂, sq_nonneg (‖x‖ - ‖x - y‖)]
+
+omit [SeminormedAddGroup E] in
+/-- Japanese brackets whose squares are each at most `c ^ 2` times the other, `c ≥ 1`, are
+comparable in every real power: `(1 + ‖x‖ ^ 2) ^ (s / 2) ≤ c ^ |s| (1 + ‖y‖ ^ 2) ^ (s / 2)`. This
+is `Real.rpow_le_max_mul_rpow` with the factors `c ^ (-2)` and `c ^ 2`. -/
+theorem one_add_norm_sq_rpow_le_of_le_sq_mul [SeminormedAddGroup E] {F : Type*}
+    [SeminormedAddGroup F] {c : ℝ} (hc : 1 ≤ c) (s : ℝ) {x : E} {y : F}
+    (hxy : 1 + ‖x‖ ^ 2 ≤ c ^ 2 * (1 + ‖y‖ ^ 2)) (hyx : 1 + ‖y‖ ^ 2 ≤ c ^ 2 * (1 + ‖x‖ ^ 2)) :
+    (1 + ‖x‖ ^ 2) ^ (s / 2) ≤ c ^ |s| * (1 + ‖y‖ ^ 2) ^ (s / 2) := by
+  have hc0 : 0 < c := one_pos.trans_le hc
+  have hpow (t : ℝ) : (c ^ 2) ^ (t / 2) = c ^ t := by
+    rw [← Real.rpow_natCast c 2, ← Real.rpow_mul hc0.le]
+    congr 1
+    push_cast
+    ring
+  refine (Real.rpow_le_max_mul_rpow (a := (c ^ 2)⁻¹) (b := c ^ 2) (by positivity) (by positivity)
+    ((inv_mul_le_iff₀ (by positivity)).2 hyx) hxy (s / 2)).trans
+      (mul_le_mul_of_nonneg_right (max_le ?_ ?_) (by positivity))
+  · rw [Real.inv_rpow (by positivity), ← Real.rpow_neg (by positivity), ← neg_div, hpow]
+    exact Real.rpow_le_rpow_of_exponent_le hc (neg_le_abs s)
+  · rw [hpow]
+    exact Real.rpow_le_rpow_of_exponent_le hc (le_abs_self s)
+
 omit [SeminormedAddGroup E] in
 /-- Comparable norms give comparable Japanese bracket weights: if `‖x‖ ≤ c ‖y‖` and `‖y‖ ≤ c ‖x‖`
 with `c ≥ 1`, then `(1 + ‖x‖ ^ 2) ^ (s / 2) ≤ c ^ |s| (1 + ‖y‖ ^ 2) ^ (s / 2)` for every real `s`.
@@ -241,22 +285,11 @@ theorem one_add_norm_sq_rpow_le_of_norm_le_mul [SeminormedAddGroup E] {F : Type*
     (hyx : ‖y‖ ≤ c * ‖x‖) :
     (1 + ‖x‖ ^ 2) ^ (s / 2) ≤ c ^ |s| * (1 + ‖y‖ ^ 2) ^ (s / 2) := by
   -- In both cases one bracket is at most `c ^ 2` times the other.
-  have hc1 : 1 * 1 ≤ c * c := mul_self_le_mul_self zero_le_one hc
   have hsq : ∀ {a b : ℝ}, 0 ≤ a → a ≤ c * b → 1 + a ^ 2 ≤ c ^ 2 * (1 + b ^ 2) :=
-    fun {a b} ha hab ↦ by nlinarith [sq_nonneg b, mul_self_le_mul_self ha hab]
-  have hpow : (c ^ 2) ^ (s / 2) = c ^ s := by
-    rw [← Real.rpow_natCast c 2, ← Real.rpow_mul (by linarith)]
-    congr 1
-    push_cast
-    ring
-  rcases le_or_gt 0 s with hs | hs
-  · rw [abs_of_nonneg hs, ← hpow, ← Real.mul_rpow (by positivity) (by positivity)]
-    exact Real.rpow_le_rpow (by positivity) (hsq (norm_nonneg x) hxy) (by positivity)
-  · rw [abs_of_neg hs, Real.rpow_neg (by linarith), ← hpow,
-      ← Real.inv_rpow (by positivity), ← Real.mul_rpow (by positivity) (by positivity)]
-    refine Real.rpow_le_rpow_of_nonpos (by positivity) ?_ (by linarith)
-    rw [← div_eq_inv_mul, div_le_iff₀ (by positivity), mul_comm]
-    exact hsq (norm_nonneg y) hyx
+    fun {a b} ha hab ↦ by
+      nlinarith [sq_nonneg b, mul_self_le_mul_self ha hab, mul_self_le_mul_self zero_le_one hc]
+  exact one_add_norm_sq_rpow_le_of_le_sq_mul hc s (hsq (norm_nonneg x) hxy)
+    (hsq (norm_nonneg y) hyx)
 
 omit [SeminormedAddGroup E] in
 /-- Rescaling by a factor `c ≥ 1` changes the Japanese bracket weight by at most `c ^ |s|`: if
@@ -314,11 +347,15 @@ theorem one_add_norm_smul_sq_rpow_le_max_mul [SeminormedAddCommGroup E] [NormedS
 
 omit [SeminormedAddGroup E] in
 /-- **Sharp scaling of the Japanese bracket weight, lower bound.** Rescaling the argument by
-`c ≠ 0` multiplies the weight by at least `min 1 (|c| ^ s)`:
-`min 1 (|c| ^ s) (1 + ‖x‖ ^ 2) ^ (s / 2) ≤ (1 + ‖c • x‖ ^ 2) ^ (s / 2)` for every real `s`. -/
+`c` multiplies the weight by at least `min 1 (|c| ^ s)`:
+`min 1 (|c| ^ s) (1 + ‖x‖ ^ 2) ^ (s / 2) ≤ (1 + ‖c • x‖ ^ 2) ^ (s / 2)` for every real `s`. The
+factor is sharp for `c ≠ 0`; for `c = 0` and `s < 0` it is `0` by the convention `0 ^ s = 0`, and
+the bound is trivial, although the factor `1` would do. -/
 theorem min_mul_one_add_norm_sq_rpow_le_one_add_norm_smul_sq_rpow [SeminormedAddCommGroup E]
-    [NormedSpace ℝ E] {c : ℝ} (hc : c ≠ 0) (s : ℝ) (x : E) :
+    [NormedSpace ℝ E] (c s : ℝ) (x : E) :
     min 1 (|c| ^ s) * (1 + ‖x‖ ^ 2) ^ (s / 2) ≤ (1 + ‖c • x‖ ^ 2) ^ (s / 2) := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · rcases eq_or_ne s 0 with rfl | hs <;> simp [Real.zero_rpow, *]
   have h := one_add_norm_smul_sq_rpow_le_max_mul (inv_ne_zero hc) s (c • x)
   rw [inv_smul_smul₀ hc, abs_inv, Real.inv_rpow (abs_nonneg c)] at h
   have hb : 0 < |c| ^ s := Real.rpow_pos_of_pos (abs_pos.2 hc) s
@@ -542,15 +579,17 @@ theorem one_add_norm_smul_sq_rpow_le_max_mul_rpow [SeminormedAddCommGroup E] [No
     ⟨by rw [htζ]; nlinarith, by rw [htζ]; nlinarith [one_le_pow₀ (n := 2) ht]⟩ u
 
 /-- **A weight of lower order is relatively small for small parameters.** For orders `d' < d`
-and every `M ≥ 0` there is `r₀ > 0` with `M ρ ⟨ξ⟩ ^ d' ≤ (1 + ρ ⟨ξ⟩ ^ d) / 2` for all `ξ` and
+and every real `M` there is `r₀ > 0` with `M ρ ⟨ξ⟩ ^ d' ≤ (1 + ρ ⟨ξ⟩ ^ d) / 2` for all `ξ` and
 `0 ≤ ρ < r₀`: the relative size `ρ ⟨ξ⟩ ^ d' / (1 + ρ ⟨ξ⟩ ^ d)` of a perturbation of order `d'` of a
 symbol of order `d` is uniformly small as `ρ → 0`. At large frequencies the ratio is at most
 `⟨ξ⟩ ^ (d' - d)`; on the remaining bounded set of frequencies it is at most a constant times
 `ρ`. -/
-theorem exists_pos_forall_mul_one_add_norm_sq_rpow_le_of_lt {d d' : ℝ} (hd : d' < d) {M : ℝ}
-    (hM : 0 ≤ M) :
+theorem exists_pos_forall_mul_one_add_norm_sq_rpow_le_of_lt {d d' : ℝ} (hd : d' < d) (M : ℝ) :
     ∃ r₀ : ℝ, 0 < r₀ ∧ ∀ ξ : E, ∀ ρ : ℝ, 0 ≤ ρ → ρ < r₀ →
       M * (ρ * (1 + ‖ξ‖ ^ 2) ^ (d' / 2)) ≤ (1 + ρ * (1 + ‖ξ‖ ^ 2) ^ (d / 2)) / 2 := by
+  rcases lt_or_ge M 0 with hM | hM
+  · exact ⟨1, one_pos, fun ξ ρ hρ _ ↦
+      (mul_nonpos_of_nonpos_of_nonneg hM.le (by positivity)).trans (by positivity)⟩
   set ε := d - d'
   have hε : 0 < ε := sub_pos.2 hd
   -- Beyond `1 + ‖ξ‖² ≥ Λ` the ratio `⟨ξ⟩ ^ (d' - d) ≤ Λ ^ (-ε / 2)` is at most `1 / (2 (M + 1))`.

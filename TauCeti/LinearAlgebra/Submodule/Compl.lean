@@ -54,6 +54,8 @@ So a complemented submodule of full rank is the whole module
 * `IsCompl.pi`: the products of the members of a family of complementary pairs are complementary.
 * `Submodule.finite_free_of_isCompl`: a direct summand of a finite flat module over a local ring
   is finite free.
+* `Submodule.finrank_add_eq_of_isCompl_of_isLocalRing`: over a local ring, the ranks of
+  complementary submodules of a finite flat module add up to the rank of the module.
 * `Submodule.eq_top_of_isCompl_of_finrank_eq`: over a local ring, a complemented submodule of a
   finite flat module with the module's rank is the whole module.
 * `Submodule.finrank_lt_of_isCompl_of_ne_bot`: over a domain satisfying rank-nullity, a nonzero
@@ -131,9 +133,11 @@ theorem LinearEquiv.exists_isCompl_of_prod {R V W : Type*} [Ring R] [AddCommGrou
     exact ⟨fun ⟨_, ⟨h, rfl⟩, hv⟩ ↦ by simp [← hv, e.symm_apply_eq.mpr (he h).symm],
       fun hv ↦ ⟨(⟨v, hv⟩, 0), ⟨⟨v, hv⟩, rfl⟩, e.symm_apply_eq.mpr (he ⟨v, hv⟩).symm⟩⟩
   have hHZ : IsCompl H (LinearMap.range j) := by
-    have hc := (Submodule.orderIsoMapComap e.symm).isCompl (LinearMap.isCompl_range_inl_inr (R := R)
-      (M := H) (M₂ := W))
-    simpa [Submodule.orderIsoMapComap_apply, hH, ← LinearMap.range_comp, j] using hc
+    have hc := (Submodule.orderIsoMapComap e.symm).isCompl (by
+      rw [LinearMap.range_inl, LinearMap.range_inr]; exact Submodule.isCompl_fst_snd R H W :
+        IsCompl (LinearMap.range (LinearMap.inl R H W)) (LinearMap.range (LinearMap.inr R H W)))
+    simpa [Submodule.orderIsoMapComap_apply, hH, ← LinearMap.range_comp, j, -LinearMap.range_inl,
+      -LinearMap.range_inr] using hc
   refine ⟨LinearMap.range j, hHZ, LinearEquiv.ofInjective j hj, fun h w ↦ e.injective ?_⟩
   rw [Submodule.coe_prodEquivOfIsCompl', map_add, he, LinearEquiv.ofInjective_apply]
   simp [j]
@@ -170,6 +174,16 @@ theorem finite_free_of_isCompl {R M : Type*} [CommRing R] [IsLocalRing R]
     (S.projectionOnto T h) (by ext; simp)
   exact ⟨inferInstance, Module.free_of_flat_of_isLocalRing⟩
 
+/-- Over a local ring, the ranks of complementary submodules of a finite flat module add up to the
+rank of the module. -/
+theorem finrank_add_eq_of_isCompl_of_isLocalRing {R M : Type*} [CommRing R] [IsLocalRing R]
+    [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Flat R M]
+    {T T' : Submodule R M} (h : IsCompl T T') :
+    Module.finrank R T + Module.finrank R T' = Module.finrank R M := by
+  obtain ⟨_, _⟩ := T.finite_free_of_isCompl h
+  obtain ⟨_, _⟩ := T'.finite_free_of_isCompl h.symm
+  rw [← Module.finrank_prod, (Submodule.prodEquivOfIsCompl T T' h).finrank_eq]
+
 /-- **A complemented submodule of full rank is everything**, over a local ring: if `T` has a
 complement `T'` in a finite flat module `M` and `T` has the rank of `M`, then `T = M`. Without
 the complement this fails: over a discrete valuation ring with uniformizer `ϖ`, the submodule
@@ -178,12 +192,10 @@ theorem eq_top_of_isCompl_of_finrank_eq {R M : Type*} [CommRing R] [IsLocalRing 
     [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Flat R M]
     {T T' : Submodule R M} (hcompl : IsCompl T T') (h : Module.finrank R T = Module.finrank R M) :
     T = ⊤ := by
-  -- Both `T` and `T'` are finite free, and `T'` has rank zero.
-  obtain ⟨_, _⟩ := T.finite_free_of_isCompl hcompl
+  -- The complement `T'` is finite free of rank zero.
   obtain ⟨_, _⟩ := T'.finite_free_of_isCompl hcompl.symm
   have hT' : Module.finrank R T' = 0 := by
-    have := (Submodule.prodEquivOfIsCompl T T' hcompl).finrank_eq
-    rw [Module.finrank_prod] at this
+    have := finrank_add_eq_of_isCompl_of_isLocalRing hcompl
     omega
   rw [Module.finrank_eq_zero_iff_of_free] at hT'
   exact eq_top_of_isCompl_bot (T'.eq_bot_of_subsingleton ▸ hcompl)

@@ -56,7 +56,7 @@ abbrev lineι : Spec (.of (Polynomial k)) ⟶ Spec (.of (MvPolynomial (Fin 2) k)
 /-- The ideal of the origin of `𝔸²_k` pulls back to the ideal `(t)` of the origin of the line. -/
 theorem comap_originIdealSheaf_lineι :
     (originIdealSheaf k).comap (lineι k) = (Polynomial.X : Polynomial k).zeroIdealSheaf := by
-  rw [originIdealSheaf_def, comap_ofIdealTop_map_ΓSpecIso_inv,
+  rw [originIdealSheaf_def, comap_ofIdealSpec,
     Polynomial.zeroIdealSheaf_eq_ofIdealTop, Ideal.map_span, Set.image_pair]
   simp [Set.pair_comm _ (0 : Polynomial k)]
 

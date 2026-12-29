@@ -36,6 +36,7 @@ centralizes `N ⊓ C_G(s)` or centralizes none of its nontrivial elements.
   `t ⊆ f(s)`.
 * `MulEquiv.centralizerMap`: the restriction `C_G(s) ≃* C_{G'}(t)` of `e : G ≃* G'`, for
   `t = e(s)`.
+* `Subgroup.centralizerBotEquiv`: the isomorphism `G ≃* C_G(1)`.
 * `Subgroup.centerEquivOfMapSubtypeEq`: an isomorphism identifying `S ≤ G` with `Subgroup.center H`
   when `(Subgroup.center H).map H.subtype = S`.
 
@@ -48,6 +49,8 @@ centralizes `N ⊓ C_G(s)` or centralizes none of its nontrivial elements.
   `H ⊓ C_G(H)`.
 * `Subgroup.centralizer_subgroupOf_of_le`: for `K ≤ H`, the centralizer of `K` in `H` is
   `C_G(K) ∩ H`.
+* `Subgroup.centralizer_subgroupOf_eq_bot`: for `K ≤ H`, a trivial centralizer of `K` in `G`
+  stays trivial in `H`.
 * `MulEquiv.map_centralizer`: a group isomorphism carries the centralizer of a set onto the
   centralizer of its image.
 * `MulEquiv.centralizer_image_eq_map`: a description `C_G(f(s)) = f(C_K(s))` of a centralizer is
@@ -113,6 +116,24 @@ theorem centralizer_eq_center_of_closure_eq_top {s : Set G} (hs : closure s = �
     centralizer s = center G := by
   rw [← centralizer_closure, hs, coe_top, centralizer_univ]
 
+/-- The isomorphism `G ≃* C_G(1)`: every element centralizes the trivial subgroup. -/
+@[to_additive /-- The isomorphism `G ≃+ C_G(0)`: every element centralizes the trivial additive
+subgroup. -/]
+def centralizerBotEquiv : G ≃* centralizer ((⊥ : Subgroup G) : Set G) :=
+  topEquiv.symm.trans (MulEquiv.subgroupCongr (by ext; simp [mem_centralizer_iff]))
+
+-- `simp` rewrites `((⊥ : Subgroup G) : Set G)` to `{1}` in the type of `centralizerBotEquiv`.
+-- So the left-hand sides of the next two lemmas are not in simp normal form, and they are not
+-- marked `@[simp]`.
+@[to_additive]
+theorem coe_centralizerBotEquiv (g : G) : (centralizerBotEquiv g : G) = g :=
+  (rfl)
+
+@[to_additive]
+theorem centralizerBotEquiv_symm_apply (c : centralizer ((⊥ : Subgroup G) : Set G)) :
+    centralizerBotEquiv.symm c = c :=
+  (rfl)
+
 /-- An injective homomorphism `f : G →* G'` pulls the centralizer `C_{G'}(f(s))` back to
 `C_G(s)`. -/
 @[to_additive /-- An injective homomorphism `f : G →+ G'` pulls the centralizer `C_{G'}(f(s))`
@@ -141,6 +162,13 @@ theorem centralizer_subgroupOf_of_le {K H : Subgroup G} (hK : K ≤ H) :
     centralizer (K.subgroupOf H : Set H) = (centralizer (K : Set G)).subgroupOf H := by
   rw [← comap_centralizer_image_of_injective H.subtype_injective, ← coe_map,
     map_subgroupOf_eq_of_le hK, comap_subtype]
+
+/-- For `K ≤ H`, if `K` has trivial centralizer in `G`, then it has trivial centralizer in `H`. -/
+@[to_additive /-- For `K ≤ H`, if `K` has trivial centralizer in `G`, then it has trivial
+centralizer in `H`. -/]
+theorem centralizer_subgroupOf_eq_bot {K H : Subgroup G} (hK : K ≤ H)
+    (hC : centralizer (K : Set G) = ⊥) : centralizer (K.subgroupOf H : Set H) = ⊥ := by
+  rw [centralizer_subgroupOf_of_le hK, hC, bot_subgroupOf]
 
 /-- An isomorphism identifying a subgroup `S ≤ G` with `Subgroup.center H` when
 `(Subgroup.center H).map H.subtype = S`. -/
@@ -284,6 +312,11 @@ theorem exists_subset_forall_disjoint_inf_centralizer {N : Subgroup G} [Finite N
   exact (mem_centralizer_iff.mp hy'.2 c (Set.mem_insert c s)).symm
 
 variable {γ : G}
+
+/-- An element centralizes `γ` exactly when conjugation by it fixes `γ`. -/
+theorem mem_centralizer_singleton_iff_mul_mul_inv_eq {g : G} :
+    g ∈ centralizer {γ} ↔ g * γ * g⁻¹ = γ := by
+  rw [mem_centralizer_singleton_iff, commute_iff_eq, mul_inv_eq_iff_eq_mul]
 
 /-- Conjugating a subgroup centralizing `γ` gives a subgroup centralizing the conjugate of `γ`. -/
 theorem map_conj_le_centralizer {H : Subgroup G} (hH : H ≤ centralizer {γ}) (y : G) :

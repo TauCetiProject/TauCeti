@@ -37,6 +37,8 @@ The identity `dr(Z) = r` is the infinitesimal form of `r(ψ_s x) = e^s r(x)`.
   the radial coordinate that is constant for `r` near `1` is smooth on the whole completion.
 * `TauCeti.IsLiouvilleCompletion.mvfderiv_liouvilleRadialCoordinate_apply`: the Liouville field
   differentiates the radial coordinate to itself outside the Liouville domain, `dr(Z) = r`.
+* `TauCeti.IsLinearAtInfinity.eventually_mvfderiv_apply`: the derivative along the Liouville field
+  of a function linear at infinity agrees with its radial term outside a compact set.
 
 ## References
 
@@ -84,7 +86,7 @@ theorem contMDiffAt_log_liouvilleRadialCoordinate (h : IsLiouvilleCompletion ω 
   have hdom : (-τ₀, x) ∈ flowDomain Z := (h.isCompleteVectorField hZ).mem_flowDomain _ _
   set T := flowHittingTime Z f (-τ₀) x
   have hT : ContMDiffAt I 𝓘(ℝ) (⊤ : ℕ∞) T x :=
-    contMDiffAt_flowHittingTime le_top hZs hdom (hfc _ hy₀).1 (hfc _ hy₀).2.ne'
+    contMDiffAt_flowHittingTime le_top hZs (hfc _ hy₀).1
   have hTneg : ∀ᶠ x' in 𝓝 x, T x' < 0 :=
     hT.continuousAt.eventually
       (gt_mem_nhds (by simpa only [T, flowHittingTime_self] using neg_neg_of_pos hτ₀))
@@ -154,14 +156,36 @@ theorem mvfderiv_liouvilleRadialCoordinate_apply (h : IsLiouvilleCompletion ω �
   -- Along the trajectory `x = ψ_t(y)` from the boundary, `r(ψ_s x) = e^{s + t} = e^s r(x)` for
   -- `s > -t`, a neighbourhood of `0`.
   obtain ⟨⟨y, t⟩, ⟨hy, ht, hyx⟩, -⟩ := h.existsUnique_flowOf_eq hZ hx
-  refine mvfderiv_apply_eq_of_comp_flowOf_eventuallyEq
-    ((h.contMDiff_of_interior_eq hZ).of_le (by simp))
-    ((h.contMDiffAt_liouvilleRadialCoordinate hZ hx).mdifferentiableAt (by simp)) ?_
+  have hZ₁ := (h.contMDiff_of_interior_eq hZ).of_le (m := 1) (by simp)
+  have hγ := isMIntegralCurveAt_flowOf hZ₁ (mem_flowDomain_zero (hZ₁ x))
+  refine (hγ.mvfderiv_apply_eq_of_comp_flowOf_eventuallyEq (a := 1)
+    ((h.contMDiffAt_liouvilleRadialCoordinate hZ hx).mdifferentiableAt (by simp)) ?_).trans
+    (one_mul _)
+  simp only [one_mul]
   filter_upwards [Ioi_mem_nhds (neg_lt_zero.2 ht)] with s hs
   rw [Function.comp_apply, ← hyx, h.flowOf_flowOf hZ,
     h.liouvilleRadialCoordinate_flowOf hZ hy (by linarith [mem_Ioi.1 hs]),
     h.liouvilleRadialCoordinate_flowOf hZ hy ht.le, Real.exp_add]
 
 end IsLiouvilleCompletion
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace M]
+  [ChartedSpace H M] [IsManifold I (⊤ : ℕ∞) M] [T2Space M]
+  {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1} {W : Set M} {Z : (x : M) → TangentSpace I x}
+  {F : M → ℝ} {a : ℝ}
+
+/-- The Liouville derivative of a function linear at infinity agrees with its radial
+term outside a compact set, regardless of regularity on the compact part. -/
+theorem IsLinearAtInfinity.eventually_mvfderiv_apply (hF : IsLinearAtInfinity Z W F a)
+    (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val = α.val) :
+    ∀ᶠ x in cocompact M, mvfderiv I F x (Z x) = a * liouvilleRadialCoordinate Z W x := by
+  obtain ⟨K, hK, b, hb⟩ := isLinearAtInfinity_def.mp hF
+  filter_upwards [hK.compl_mem_cocompact, h.isCompact.compl_mem_cocompact] with x hx hxW
+  let := h.finiteDimensional x
+  have he : F =ᶠ[𝓝 x] fun y ↦ (a • liouvilleRadialCoordinate Z W) y + b :=
+    eventually_of_mem (hK.isClosed.isOpen_compl.mem_nhds hx) fun y hy ↦ hb y hy
+  rw [he.mvfderiv_eq, mvfderiv_add_const, mvfderiv_const_smul_field]
+  simp [h.mvfderiv_liouvilleRadialCoordinate_apply hZ hxW]
 
 end TauCeti

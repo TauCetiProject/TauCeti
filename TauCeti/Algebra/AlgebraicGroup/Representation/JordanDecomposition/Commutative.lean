@@ -14,6 +14,7 @@ public import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
 import TauCeti.Algebra.AlgebraicGroup.FiniteType.Product
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Hom
 import TauCeti.Algebra.Coalgebra.Comodule.Transport
+import TauCeti.Algebra.Coalgebra.Convolution
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Exists
@@ -99,7 +100,7 @@ theorem semisimplePart_apply_of_isGroupLikeElem (g : WithConv (H →ₐ[k] K)) {
   have h' := congrArg (fun p ↦ p.ofConv
     (MonoidAlgebra.single (⟨c, hc⟩ : GroupLike k H) (1 : k) : MonoidAlgebra k (GroupLike k H))) h
   simp only [BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.comp_apply] at h'
-  simpa [MonoidAlgebra.liftGroupLikeBialgHom_single] using h'.symm
+  simpa [GroupLike.liftGroupLikeBialgHom_single] using h'.symm
 
 /-- The semisimple part of a base-valued point acts on a vector of group-like weight `c` by the
 scalar `g c`. -/
@@ -129,8 +130,7 @@ private theorem iSup_iInf_eigenspace_semisimplePart_eq_top_of_finiteDimensional
   classical
   let ρ := Comodule.basePointsRepresentation (R := k) (H := H) M
   have hss : ∀ g, (ρ (semisimplePart k H k g)).IsSemisimple := fun g ↦
-    IsSemisimplePoint.isSemisimple_basePointsRepresentation
-      ((isSemisimplePoint_def _).mpr (isSemisimple_pointsAction_semisimplePart k H k g))
+    IsSemisimplePoint.isSemisimple_basePointsRepresentation (isSemisimplePoint_semisimplePart g)
   rw [eq_top_iff, ← iSup_iInf_eigenspace_eq_top_of_isSemisimple
     (fun g ↦ ρ (semisimplePart k H k g)) (fun g h _ ↦ (Commute.all _ _).map ρ) hss]
   refine iSup_le fun χ ↦ ?_
@@ -299,18 +299,13 @@ noncomputable def semisimplePartBialgHom : H →ₐc[k] H :=
       let h : WithConv (H →ₐ[k] k) := toConv (φ.comp Algebra.TensorProduct.includeRight)
       have hφ : φ = Algebra.TensorProduct.lift g.ofConv h.ofConv (fun _ _ ↦ .all _ _) :=
         Algebra.TensorProduct.ext (by ext; simp [g]) (by ext; simp [h])
-      have hσ : φ.comp (Algebra.TensorProduct.map (semisimplePartAlgHom k H)
-          (semisimplePartAlgHom k H)) =
-          Algebra.TensorProduct.lift (g.ofConv.comp (semisimplePartAlgHom k H))
-            (h.ofConv.comp (semisimplePartAlgHom k H)) (fun _ _ ↦ .all _ _) :=
-        Algebra.TensorProduct.ext (by ext; simp [g]) (by ext; simp [h])
       -- Evaluate both sides at `φ = (g, h)`: each is the value of `(g * h)_s = g_s * h_s` at `f`.
       have hl : φ (Algebra.TensorProduct.map (semisimplePartAlgHom k H)
           (semisimplePartAlgHom k H) (Coalgebra.comul (R := k) f)) =
           (semisimplePart k H k (g * h)).ofConv f := by
         rw [semisimplePart_mul_of_commute k H k (Commute.all g h),
           ← toConv_comp_semisimplePartAlgHom, ← toConv_comp_semisimplePartAlgHom,
-          AlgHom.convMul_apply, ← hσ, AlgHom.comp_apply]
+          AlgHom.toConv_comp_convMul_toConv_comp_apply, ← hφ]
       have hr : φ (Coalgebra.comul (R := k) (semisimplePartAlgHom k H f)) =
           (semisimplePart k H k (g * h)).ofConv f := by
         rw [semisimplePartAlgHom_apply, ← apply_semisimplePartFun, AlgHom.convMul_apply, ← hφ]
@@ -391,10 +386,7 @@ theorem semisimplePartBialgHom_comp_self :
 /-- The points fixed by the semisimple-part endomorphism are exactly the semisimple points. -/
 theorem mapDomain_semisimplePartBialgHom_eq_self_iff (g : WithConv (H →ₐ[k] k)) :
     BialgHom.mapDomain (semisimplePartBialgHom k H) g = g ↔ IsSemisimplePoint g := by
-  rw [mapDomain_semisimplePartBialgHom]
-  refine ⟨fun h ↦ h ▸ (isSemisimplePoint_def _).mpr
-    (isSemisimple_pointsAction_semisimplePart k H k g), fun h ↦ ?_⟩
-  exact semisimplePart_eq_self k H k ((isSemisimplePoint_def g).mp h)
+  rw [mapDomain_semisimplePartBialgHom, isSemisimplePoint_iff_semisimplePart_eq_self]
 
 /-- The kernel of the semisimple-part endomorphism on points consists exactly of the unipotent
 points. -/

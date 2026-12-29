@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.GroupTheory.Index.Basic
 import TauCeti.LinearAlgebra.Submodule.Compl
+import TauCeti.RepresentationTheory.Invariants.InvertibleOrder
 
 /-!
 # Scalar extension of representations of finite groups of invertible order
@@ -56,9 +57,9 @@ faithful on the image, and has the same invariant dimensions under every subgrou
 
 * `Representation.invariantsBaseChangeMap_bijective_of_isUnit`: the comparison map of invariants
   is bijective.
-* `Representation.free_invariants_of_isUnit`,
-  `Representation.finrank_invariants_baseChange_of_isUnit`: over a local ring the invariants of a
-  finite free representation are free, of rank unchanged by scalar extension.
+* `Representation.finrank_invariants_baseChange_of_isUnit`: over a local ring the rank of the
+  invariants of a finite free representation is unchanged by scalar extension. The invariants are
+  free by `Representation.free_invariants_of_isUnit`.
 * `Representation.finrank_invariants_comp_subtype_baseChange_of_isUnit`: the same for invariants
   under a subgroup.
 * `Representation.ker_baseChange_of_isUnit`: scalar extension to a nonzero algebra keeps the
@@ -97,22 +98,12 @@ theorem invariantsBaseChangeMap_bijective_of_isUnit (hG : IsUnit (Nat.card G : R
   rw [Nat.card_eq_fintype_card] at hG
   let _ : Invertible (Fintype.card G : R) := hG.invertible
   let _ : Invertible (Fintype.card G : A) := (hG.natCast_of_algebra (L := A)).invertible
-  -- The averaging projection onto `V^G` retracts the inclusion, so its scalar extension is a
-  -- retraction of the comparison map.
-  let π := ρ.isProj_averageMap.codRestrict
-  have hπ : π ∘ₗ ρ.invariants.subtype = LinearMap.id :=
-    LinearMap.ext ρ.isProj_averageMap.codRestrict_apply_cod
-  have hret (x : A ⊗[R] ρ.invariants) :
-      π.lTensor A (ρ.invariantsBaseChangeMap x : A ⊗[R] V) = x := by
-    rw [coe_invariantsBaseChangeMap, ← LinearMap.lTensor_comp_apply, hπ, LinearMap.lTensor_id,
-      LinearMap.id_apply]
-  refine ⟨fun x y h ↦ by rw [← hret x, ← hret y, h], fun y ↦
-    ⟨π.lTensor A (y : A ⊗[R] V), Subtype.ext ?_⟩⟩
-  -- An invariant vector is its own average, and averaging factors through `A ⊗_R V^G`.
-  rw [coe_invariantsBaseChangeMap, ← LinearMap.lTensor_comp_apply,
-    ρ.isProj_averageMap.subtype_comp_codRestrict, ← LinearMap.baseChange_eq_lTensor,
-    ← averageMap_baseChange]
-  exact (baseChange A ρ).averageMap_id _ y.property
+  -- The scalar extension of the averaging projection onto `V^G` is the averaging projection onto
+  -- `(A ⊗_R V)^G`.
+  have hA : LinearMap.IsProj (baseChange A ρ).invariants (ρ.averageMap.baseChange A) := by
+    rw [← averageMap_baseChange]
+    exact (baseChange A ρ).isProj_averageMap
+  exact ρ.invariantsBaseChangeMap_bijective_of_isProj ρ.isProj_averageMap hA
 
 /-- When `|G|` is invertible in `R`, scalar extension to any commutative `R`-algebra commutes with
 taking invariants: `A ⊗_R V^G ≃ (A ⊗_R V)^G`, by the canonical comparison map. -/
@@ -141,13 +132,6 @@ end Comparison
 section LocalRing
 
 variable [Finite G] [IsLocalRing R] [Module.Free R V] [Module.Finite R V]
-
-/-- **The invariants are free.** Over a local ring in which `|G|` is invertible, the invariants of
-a representation on a finite free module form a direct summand, hence a free module. -/
-theorem free_invariants_of_isUnit (hG : IsUnit (Nat.card G : R)) (ρ : Representation R G V) :
-    Module.Free R ρ.invariants :=
-  have ⟨_, h⟩ := isComplemented_invariants_of_isUnit hG ρ
-  (ρ.invariants.finite_free_of_isCompl h).2
 
 /-- **The rank of the invariants is unchanged by scalar extension.** Over a local ring in which
 `|G|` is invertible, the invariants of the scalar extension of a finite free representation to a

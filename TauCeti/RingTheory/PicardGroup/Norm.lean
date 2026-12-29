@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.ExteriorPower.Invertible
 public import TauCeti.LinearAlgebra.ExteriorPower.Localization
 public import TauCeti.RingTheory.Norm.Projective
+import TauCeti.LinearAlgebra.ExteriorPower.ProjectiveDeterminant.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Hom
 
 /-!

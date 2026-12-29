@@ -10,7 +10,13 @@ public import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Group.Measure
 
 /-!
-# Averaged translations of lower Lebesgue integrals
+# Translations in lower Lebesgue integrals over groups
+
+On an ordered commutative group with measurable translations, a right-invariant measure gives
+the substitution `u = x / d` on a closed interval (`TauCeti.setLIntegral_Icc_comp_div_right`,
+additive form `TauCeti.setLIntegral_Icc_comp_sub_right`). For a left-invariant measure also
+invariant under measurable inversion, `TauCeti.setLIntegral_Icc_comp_div_left` gives the
+reflection `u = d / x` (additive form `TauCeti.setLIntegral_Icc_comp_sub_left`).
 
 For a left and right invariant s-finite measure `μ` on a measurable group `G`, the change of
 variables `x = b(p) y k⁻¹`, averaged over an s-finite measure on the translation parameters
@@ -23,6 +29,25 @@ over `G` is at most the integral over `K` of the sum over the translates
 (`MeasureTheory.lintegral_le_setLIntegral_tsum_mul`, additive form
 `MeasureTheory.lintegral_le_setLIntegral_tsum_add`).
 
+For a right-invariant measure, a kernel `k` of finite integral and a finite function `g`, the
+integral of `(x, y) ↦ k (y / x) * g x` over `Ω × Ω` is at most `(∫ k) * ∫_Ω g`
+(`MeasureTheory.lintegral_prod_kernel_div_mul_le`, additive form
+`MeasureTheory.lintegral_prod_kernel_sub_mul_le` for `k (y - x)`). Neither `k` nor `g` is assumed
+measurable.
+
+Conversely, if the left translates `y i * B` of a measurable set are disjoint and `f x` is at most
+`c` times `f` at every point of `x * B`, then `(∑ᵢ f (y i)) * μ B ≤ c * ∫ f dμ`
+(`MeasureTheory.tsum_mul_measure_le_lintegral`).
+
+For a left-invariant measure, the measure of the part of `t` that right multiplication by `x`
+sends into `s`, integrated over `x`, is `μ s * μ t`
+(`MeasureTheory.lintegral_measure_preimage_mul_right_inter`, additive form
+`MeasureTheory.lintegral_measure_preimage_add_right_inter`).
+Similarly, for measurable `A` and `B` the measures `μ (A ∩ x • B⁻¹)` of the sets of
+representations `x = a * b` with `a ∈ A`, `b ∈ B` depend measurably on `x`
+(`MeasureTheory.measurable_measure_inter_smul_inv`) and integrate to `μ A * μ B`
+(`MeasureTheory.lintegral_measure_inter_smul_inv`), with no finiteness assumption.
+
 This file also records `MeasureTheory.lintegral_inv_eq_self_of_aemeasurable` and
 `MeasureTheory.lintegral_neg_eq_self_of_aemeasurable`: on a `MeasurableSingletonClass`, an
 inversion- or negation-invariant measure preserves `lintegral` of almost everywhere measurable
@@ -33,6 +58,9 @@ integrands without requiring `MeasurableInv` or `MeasurableNeg`.
 The statement and proof are adapted from grh-lean (https://github.com/lsernau/grh-lean, Apache
 2.0, Copyright 2026 Anthropic PBC), `src/Lib/Adelic/QuotientMeasure/IwasawaUnfolding.lean`
 (the Fubini and translation step of `New.lintegral_iwasawa`).
+`MeasureTheory.tsum_mul_measure_le_lintegral` is ported from `New.tsum_mul_measure_le_lintegral` in
+`src/Lib/Adelic/TraceFormula/KernelBound.lean` of leanprover-community/riemann-hypothesis at
+`bc0e48a9c6` (Apache 2.0, descended from https://github.com/lsernau/grh-lean).
 -/
 
 public section
@@ -65,6 +93,26 @@ theorem lintegral_mul_lintegral_translate {G P : Type*} [Group G] [MeasurableSpa
     _ = ∫⁻ x, (∫⁻ h, g ((b h.1)⁻¹ * (x * h.2)) ∂π) * f x ∂μ :=
       lintegral_congr fun x ↦ lintegral_mul_const _ (by fun_prop)
 
+/-- For a kernel `k` of finite integral, a finite function `g` and a right-invariant measure `μ`
+with restriction `ν` to `Ω`, the integral of `(x, y) ↦ k (y / x) * g x` over `Ω × Ω` against the
+product measure `ν ⊗ ν` is at most `(∫ k dμ) * ∫_Ω g dμ`. Neither function need be measurable. -/
+@[to_additive lintegral_prod_kernel_sub_mul_le /-- For a kernel `k` of finite integral, a finite
+function `g` and a right-invariant measure `μ` with restriction `ν` to `Ω`, the integral of
+`(x, y) ↦ k (y - x) * g x` over `Ω × Ω` against the product measure `ν ⊗ ν` is at most
+`(∫ k dμ) * ∫_Ω g dμ`. Neither function need be measurable. -/]
+theorem lintegral_prod_kernel_div_mul_le {G : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul G] {μ : Measure G} [μ.IsMulRightInvariant] (Ω : Set G) {k : G → ℝ≥0∞}
+    (hk0 : ∫⁻ h, k h ∂μ ≠ ∞) {g : G → ℝ≥0∞} (hg : ∀ x, g x ≠ ∞) :
+    ∫⁻ z, k (z.2 / z.1) * g z.1 ∂(μ.restrict Ω).prod (μ.restrict Ω) ≤
+      (∫⁻ h, k h ∂μ) * ∫⁻ x in Ω, g x ∂μ :=
+  calc _ ≤ ∫⁻ x in Ω, ∫⁻ y in Ω, k (y / x) * g x ∂μ ∂μ := lintegral_prod_le _
+    _ ≤ ∫⁻ x in Ω, (∫⁻ h, k h ∂μ) * g x ∂μ := lintegral_mono fun x ↦ by
+        rw [lintegral_mul_const' _ _ (hg x)]
+        gcongr ?_ * _
+        exact (lintegral_mono' Measure.restrict_le_self le_rfl).trans_eq
+          (lintegral_div_right_eq_self k x)
+    _ = _ := lintegral_const_mul' _ _ hk0
+
 /-- **Integrals over a group covered by translates of a set.** If the right translates `K γᵢ` of
 a set `K` by a countable family `γ` cover `G`, then for a right invariant measure `μ`
 and a measurable `g`, `∫ g dμ ≤ ∫_K ∑ᵢ g(x γᵢ) dμ(x)`. -/
@@ -90,6 +138,34 @@ theorem lintegral_le_setLIntegral_tsum_mul {G ι : Type*} [Group G] [MeasurableS
     _ = ∫⁻ x in K, ∑' i, g (x * γ i) ∂μ :=
       (lintegral_tsum fun i ↦ (hg.comp (measurable_mul_const (γ i))).aemeasurable).symm
 
+/-- **Sums over disjoint translates against an integral.** Let `μ` be a left invariant measure on
+`G`, `B` a measurable set whose translates `y i * B` are pairwise disjoint, and `f` a function with
+`f x ≤ c * f (x * z)` for every `x` and every `z ∈ B`, where `c < ∞`. Then
+`(∑ᵢ f (y i)) * μ B ≤ c * ∫ f dμ`. The function `f` need not be measurable. -/
+theorem tsum_mul_measure_le_lintegral {G I : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul G] (μ : Measure G) [μ.IsMulLeftInvariant] {y : I → G} {B : Set G}
+    (hB : MeasurableSet B) (h_disjoint : ∀ i j : I, ∀ z ∈ B, ∀ z' ∈ B, y i * z = y j * z' → i = j)
+    {f : G → ℝ≥0∞} {c : ℝ≥0∞} (hc : c ≠ ∞) (h_le : ∀ x, ∀ z ∈ B, f x ≤ c * f (x * z)) :
+    (∑' i, f (y i)) * μ B ≤ c * ∫⁻ x, f x ∂μ := by
+  -- `S i = y i * B`; the sets `S i` cover each point at most once
+  let S (i : I) : Set G := (fun x ↦ (y i)⁻¹ * x) ⁻¹' B
+  have hS (i : I) : MeasurableSet (S i) := measurable_const_mul _ hB
+  have h_overlap (x : G) : {i | x ∈ S i}.encard ≤ 1 :=
+    Set.encard_le_one_iff.2 fun i j hi hj ↦ h_disjoint i j _ hi _ hj (by simp)
+  have h_term (i : I) : f (y i) * μ B ≤ ∫⁻ x in S i, c * f x ∂μ := by
+    rw [← measure_preimage_mul μ (y i)⁻¹ B, ← setLIntegral_const]
+    exact setLIntegral_mono' (hS i) fun x hx ↦ by simpa using h_le (y i) _ hx
+  calc (∑' i, f (y i)) * μ B ≤ ∑' i, ∫⁻ x in S i, c * f x ∂μ :=
+        ENNReal.tsum_mul_right.ge.trans (tsum_le_tsum h_term)
+    _ = ∫⁻ x, c * f x ∂Measure.sum (fun i ↦ μ.restrict (S i)) :=
+      (lintegral_sum_measure _ _).symm
+    _ ≤ ∫⁻ x, c * f x ∂μ := by
+      refine lintegral_mono' ((Measure.sum_restrict_le hS (M := 1) (by simpa using h_overlap)).trans
+        ?_) le_rfl
+      rw [one_nsmul]
+      exact Measure.restrict_le_self
+    _ = c * ∫⁻ x, f x ∂μ := lintegral_const_mul' _ _ hc
+
 /-- For an inversion-invariant measure `μ` on a `MeasurableSingletonClass`,
 `∫⁻ x, f x⁻¹ ∂μ = ∫⁻ x, f x ∂μ` for any `μ`-a.e. measurable `f`, without requiring
 `MeasurableInv G`. -/
@@ -103,4 +179,105 @@ theorem lintegral_inv_eq_self_of_aemeasurable {G : Type*} [Inv G] [MeasurableSpa
   rw [Measure.map_inv_eq_self μ] at h
   exact h.symm
 
+/-- For a left-invariant s-finite measure `μ` and measurable sets `s` and `t`, the measure of the
+part of `t` that right multiplication by `x` sends into `s`, integrated over `x`, is `μ s * μ t`:
+Tonelli's theorem for the set of pairs `(x, y)` with `y * x ∈ s` and `y ∈ t`. -/
+@[to_additive /-- For a left-invariant s-finite measure `μ` and measurable sets `s` and `t`, the
+measure of the part of `t` that translation by `x` sends into `s`, integrated over `x`, is
+`μ s * μ t`: Tonelli's theorem for the set of pairs `(x, y)` with `y + x ∈ s` and `y ∈ t`. -/]
+theorem lintegral_measure_preimage_mul_right_inter {G : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul₂ G] (μ : Measure G) [SFinite μ] [μ.IsMulLeftInvariant] {s t : Set G}
+    (hs : MeasurableSet s) (ht : MeasurableSet t) :
+    ∫⁻ x, μ ((· * x) ⁻¹' s ∩ t) ∂μ = μ s * μ t := by
+  have hS : MeasurableSet {p : G × G | p.2 * p.1 ∈ s ∧ p.2 ∈ t} :=
+    ((measurable_snd.mul measurable_fst) hs).inter (measurable_snd ht)
+  -- Integrate the indicator of the set of pairs in either order.
+  refine (Measure.prod_apply hS).symm.trans ((Measure.prod_apply_symm hS).trans ?_)
+  rw [← lintegral_indicator_const ht]
+  refine lintegral_congr fun y ↦ ?_
+  by_cases hy : y ∈ t
+  · simp only [Set.indicator_of_mem hy, Set.preimage_ofPred_eq, hy, and_true]
+    exact measure_preimage_mul μ y s
+  · simp [hy]
+
+section InterSmulInv
+
+open Set
+open scoped Pointwise
+
+variable {G : Type*} {mG : MeasurableSpace G} [Group G] {μ : Measure G} {A B : Set G}
+  [MeasurableMul₂ G] [MeasurableInv G] [SFinite μ] [μ.IsMulLeftInvariant]
+
+omit [SFinite μ] [μ.IsMulLeftInvariant] in
+@[to_additive]
+private theorem measurableSet_setOf_mem_and_inv_mul_mem (hA : MeasurableSet A)
+    (hB : MeasurableSet B) : MeasurableSet {p : G × G | p.2 ∈ A ∧ p.2⁻¹ * p.1 ∈ B} :=
+  (measurable_snd hA).inter ((measurable_snd.inv.mul measurable_fst) hB)
+
+omit [MeasurableMul₂ G] [MeasurableInv G] [SFinite μ] [μ.IsMulLeftInvariant] in
+@[to_additive]
+private theorem preimage_prodMk_setOf_mem_and_inv_mul_mem (A B : Set G) (x : G) :
+    Prod.mk x ⁻¹' {p : G × G | p.2 ∈ A ∧ p.2⁻¹ * p.1 ∈ B} = A ∩ x • B⁻¹ := by
+  ext y
+  simp [mem_smul_set_iff_inv_smul_mem]
+
+omit [μ.IsMulLeftInvariant] in
+/-- For measurable `A` and `B`, the measure `μ (A ∩ x • B⁻¹)` of the set of `a ∈ A` with
+`a⁻¹ * x ∈ B`, whose real part `μ.real (A ∩ x • B⁻¹)` is the convolution of indicators
+`MeasureTheory.indicator_one_mconvolution_indicator_one_apply`, depends measurably on `x`. -/
+@[to_additive /-- For measurable `A` and `B`, the measure `μ (A ∩ (x +ᵥ -B))` of the set of
+`a ∈ A` with `-a + x ∈ B` depends measurably on `x`. -/]
+theorem measurable_measure_inter_smul_inv (hA : MeasurableSet A) (hB : MeasurableSet B) :
+    Measurable fun x : G ↦ μ (A ∩ x • B⁻¹) := by
+  simpa only [preimage_prodMk_setOf_mem_and_inv_mul_mem] using
+    measurable_measure_prodMk_left (ν := μ) (measurableSet_setOf_mem_and_inv_mul_mem hA hB)
+
+/-- The measures `μ (A ∩ x • B⁻¹)` of the sets of representations `x = a * b` with `a ∈ A` and
+`b ∈ B` integrate to `μ A * μ B`. This is the `ℝ≥0∞`-valued form of
+`MeasureTheory.integral_indicator_one_mconvolution_indicator_one` and needs no finiteness. -/
+@[to_additive /-- The measures `μ (A ∩ (x +ᵥ -B))` of the sets of representations `x = a + b`
+with `a ∈ A` and `b ∈ B` integrate to `μ A * μ B`. -/]
+theorem lintegral_measure_inter_smul_inv (hA : MeasurableSet A) (hB : MeasurableSet B) :
+    ∫⁻ x, μ (A ∩ x • B⁻¹) ∂μ = μ A * μ B := by
+  have hE := measurableSet_setOf_mem_and_inv_mul_mem hA hB
+  have hslice (y : G) : μ ((·, y) ⁻¹' {p : G × G | p.2 ∈ A ∧ p.2⁻¹ * p.1 ∈ B}) =
+      A.indicator (fun _ ↦ μ B) y := by
+    by_cases hy : y ∈ A
+    · rw [indicator_of_mem hy, ← measure_preimage_mul μ y⁻¹ B]
+      congr 1
+      ext x
+      simp [hy]
+    · simp [hy]
+  simp_rw [← preimage_prodMk_setOf_mem_and_inv_mul_mem A B, ← Measure.prod_apply hE,
+    Measure.prod_apply_symm hE, hslice, lintegral_indicator_const hA, mul_comm]
+
+end InterSmulInv
+
 end MeasureTheory
+
+namespace TauCeti
+
+open MeasureTheory Set
+
+variable {G : Type*} [CommGroup G] [PartialOrder G] [IsOrderedMonoid G]
+  [MeasurableSpace G] [MeasurableMul G] {μ : Measure G}
+
+/-- Divide a closed interval by `d` in a lower integral against a right-invariant measure. -/
+@[to_additive /-- Translate a closed interval by `-d` in a lower integral against a right-invariant
+measure. -/]
+theorem setLIntegral_Icc_comp_div_right [μ.IsMulRightInvariant] (f : G → ℝ≥0∞) {a b d : G} :
+    ∫⁻ x in Icc a b, f (x / d) ∂μ = ∫⁻ u in Icc (a / d) (b / d), f u ∂μ := by
+  rw [(measurePreserving_div_right μ d).setLIntegral_comp_emb
+    (measurableEmbedding_divRight d) f, image_div_const_Icc]
+
+/-- Reflect a closed interval by `x ↦ d / x` in a lower integral against a measure invariant
+under left translations and inversion. -/
+@[to_additive /-- Reflect a closed interval by `x ↦ d - x` in a lower integral against a measure
+invariant under left translations and negation. -/]
+theorem setLIntegral_Icc_comp_div_left [MeasurableInv G] [μ.IsMulLeftInvariant]
+    [μ.IsInvInvariant] (f : G → ℝ≥0∞) {a b d : G} :
+    ∫⁻ x in Icc a b, f (d / x) ∂μ = ∫⁻ u in Icc (d / b) (d / a), f u ∂μ := by
+  rw [(Measure.measurePreserving_div_left μ d).setLIntegral_comp_emb
+    (measurableEmbedding_divLeft d) f, image_const_div_Icc]
+
+end TauCeti

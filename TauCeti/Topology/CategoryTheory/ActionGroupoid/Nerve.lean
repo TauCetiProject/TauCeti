@@ -192,12 +192,12 @@ theorem orbitQuotientEquivIsomorphismClasses_coarseMap
 
 /-- The coarse map is surjective: each orbit is the image of the vertex of a `0`-simplex. -/
 theorem coarseMap_surjective : Function.Surjective (coarseMap G X) := by
-  refine Quotient.ind fun x ↦ ?_
-  -- The topological simplex of `⦋0⦌ₛ` is that of `⦋0⦌`, which is nonempty.
-  obtain ⟨t⟩ : Nonempty (SimplexCategory.toTop.{u}.obj
-    (SemiSimplexCategory.toSimplexCategory.obj (SemiSimplexCategory.mk 0))) := inferInstance
-  exact ⟨fatRealization.ι _ (SemiSimplexCategory.mk 0)
-    (ComposableArrows.mk₀ (x : ActionCategory G X), t), coarseMap_ι _ _ _ 0⟩
+  -- Transport the surjectivity of the coarse map of the groupoid along the orbit equivalence.
+  intro y
+  obtain ⟨p, hp⟩ := fatClassifyingSpace.coarseMap_surjective (continuous_source G X)
+    (orbitQuotientEquivIsomorphismClasses G X y)
+  exact ⟨p, (orbitQuotientEquivIsomorphismClasses G X).injective
+    (by rw [orbitQuotientEquivIsomorphismClasses_coarseMap, hp])⟩
 
 end Group
 

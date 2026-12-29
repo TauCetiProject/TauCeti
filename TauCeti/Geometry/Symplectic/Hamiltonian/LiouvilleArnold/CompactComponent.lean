@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.LiouvilleArnold.RegularFiber
 
-import TauCeti.Topology.Connected.LevelSet
+import TauCeti.Topology.Connected.Level.Set
 
 /-!
 # The flow action on a compact component of a level
@@ -61,6 +61,7 @@ In the namespace `TauCeti.SmoothTwoForm.IsSymplectic`:
 
 In the namespace `TauCeti.SmoothTwoForm.IsSymplectic`:
 
+* `coe_componentFlowAction_smul`: the vector `t • v` acts by the time-`t` flow of `v ⬝ᵥ F`.
 * `coe_componentFlowAction_single`: the vector `t eᵢ` acts by the flow of `Fᵢ` for time `t`.
 * `coe_componentFlowAction_eq_coe_hamiltonianFlowAction_mpullback`: the action is the restriction
   of the flow action on any neighbourhood of the component where the restricted flows are complete.
@@ -100,53 +101,14 @@ namespace SmoothTwoForm
 namespace IsSymplectic
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace M]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M]
   [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M] [BoundarylessManifold I M]
   {σ : SmoothTwoForm I M} (hσ : σ.IsSymplectic)
   {ι : Type*} [Fintype ι] {F : M → ι → ℝ} (hF : ContMDiff I 𝓘(ℝ, ι → ℝ) ∞ F)
   (hcomm : ∀ i j x, σ.poissonBracket (F · i) (F · j) x = 0) {x : M}
   (hK : IsCompact (connectedComponentIn (F ⁻¹' {F x}) x))
 
-include hσ in
-/-- On an open set `W` containing the connected component `L` of `x` in its level, on which the
-restricted Hamiltonian vector fields are complete, the flow action of the restricted family keeps
-the points of `L` in `L`. -/
-private theorem coe_hamiltonianFlowAction_mpullback_mem_connectedComponentIn
-    {W : Opens M} (hF' : ContMDiff I 𝓘(ℝ, ι → ℝ) ∞ (F ∘ Subtype.val : W → ι → ℝ))
-    (hcomm' : ∀ i j x, poissonBracket (SmoothForm.mpullback (Subtype.val : W → M)
-      contMDiff_subtypeVal σ) ((F ∘ Subtype.val) · i) ((F ∘ Subtype.val) · j) x = 0)
-    (hc' : ∀ i, IsCompleteVectorField (hamiltonianVectorField (SmoothForm.mpullback
-      (Subtype.val : W → M) contMDiff_subtypeVal σ) ((F ∘ Subtype.val) · i)))
-    (v : ι → ℝ) {y : M} (hy : y ∈ connectedComponentIn (F ⁻¹' {F x}) x) (hyW : y ∈ W) :
-    (((hσ.mpullback_subtype_val W).hamiltonianFlowAction hF' hcomm' hc' v).toMul ⟨y, hyW⟩ : M) ∈
-      connectedComponentIn (F ⁻¹' {F x}) x := by
-  -- The point lies in the component of `y` in its level in `W`; the inclusion of `W` carries that
-  -- component into the component of `y` in its level in `M`, which is `L`.
-  have h := (hσ.mpullback_subtype_val W).hamiltonianFlowAction_apply_mem_connectedComponentIn hF'
-    hcomm' hc' ⟨y, hyW⟩ v
-  rw [← connectedComponentIn_preimage_singleton_eq hy]
-  refine connectedComponentIn_mono _ ?_
-    (continuous_subtypeVal.continuousOn.image_connectedComponentIn_subset (mem_preimage.2 rfl)
-      (mem_image_of_mem _ h))
-  rintro _ ⟨z, hz, rfl⟩
-  exact hz
-
 include hσ hF hcomm hK
-
-/-- The Hamiltonian flow of a linear combination `v ⬝ᵥ F` of Poisson-commuting functions keeps a
-compact component of a level in itself. -/
-private theorem flowOf_hamiltonianVectorField_dotProduct_mem_connectedComponentIn (v : ι → ℝ)
-    (t : ℝ) {y : M} (hy : y ∈ connectedComponentIn (F ⁻¹' {F x}) x) :
-    flowOf (σ.hamiltonianVectorField fun z ↦ v ⬝ᵥ F z) t y ∈
-      connectedComponentIn (F ⁻¹' {F x}) x := by
-  obtain ⟨W, hLW, -, hcommW, hcW⟩ :=
-    hσ.isNondegenerate.exists_opens_isCompleteVectorField_hamiltonianVectorField
-      (hF.of_le (by simp)) hcomm hK
-  have hFW : ContMDiff I 𝓘(ℝ, ι → ℝ) ∞ (F ∘ Subtype.val : W → ι → ℝ) :=
-    hF.comp contMDiff_subtypeVal
-  rw [hσ.flowOf_hamiltonianVectorField_dotProduct_eq_coe_mpullback_subtype_val hF hFW hcommW hcW v t
-    ⟨y, hLW hy⟩]
-  exact hσ.coe_hamiltonianFlowAction_mpullback_mem_connectedComponentIn hFW hcommW hcW _ hy _
 
 /-! ### The action on a compact component -/
 
@@ -159,7 +121,9 @@ needed. -/
 def componentFlowAction (v : ι → ℝ) (y : connectedComponentIn (F ⁻¹' {F x}) x) :
     connectedComponentIn (F ⁻¹' {F x}) x :=
   ⟨flowOf (σ.hamiltonianVectorField fun z ↦ v ⬝ᵥ F z) 1 y,
-    hσ.flowOf_hamiltonianVectorField_dotProduct_mem_connectedComponentIn hF hcomm hK v 1 y.property⟩
+    (hσ.isNondegenerate
+      |>.mem_flowDomain_and_flowOf_hamiltonianVectorField_dotProduct_mem_connectedComponentIn
+        (hF.of_le (by simp)) hcomm hK v 1 y.property).2⟩
 
 /-- The vector `v` moves a point of the component by the time-one map of the flow of `v ⬝ᵥ F`. -/
 @[simp]
@@ -167,6 +131,51 @@ theorem coe_componentFlowAction (v : ι → ℝ) (y : connectedComponentIn (F �
     (hσ.componentFlowAction hF hcomm hK v y : M) =
       flowOf (σ.hamiltonianVectorField fun z ↦ v ⬝ᵥ F z) 1 y :=
   (rfl)
+
+/-- The vector `t • v` moves a point of the component along the flow of `v ⬝ᵥ F` for time `t`. -/
+theorem coe_componentFlowAction_smul (v : ι → ℝ) (t : ℝ)
+    (y : connectedComponentIn (F ⁻¹' {F x}) x) :
+    (hσ.componentFlowAction hF hcomm hK (t • v) y : M) =
+      flowOf (σ.hamiltonianVectorField fun z ↦ v ⬝ᵥ F z) t y := by
+  let H : M → ℝ := fun z ↦ v ⬝ᵥ F z
+  have hv := hσ.isNondegenerate.contMDiff_hamiltonianVectorField (f := H) (n := 1)
+    (by simp) (contMDiff_const.dotProduct (hF.of_le (by simp)))
+  -- Compactness gives a global trajectory from `y`, even if the field is incomplete elsewhere.
+  have hγ : IsMIntegralCurve (fun s ↦ flowOf (σ.hamiltonianVectorField H) s y)
+      (σ.hamiltonianVectorField H) :=
+    isMIntegralCurve_iff_isMIntegralCurveOn.2 ((isMIntegralCurveOn_flowOf hv y).mono fun s _ ↦
+      (hσ.isNondegenerate
+        |>.mem_flowDomain_and_flowOf_hamiltonianVectorField_dotProduct_mem_connectedComponentIn
+          (hF.of_le (by simp)) hcomm hK v s y.property).1)
+  have hscale : (fun z ↦ (t • v) ⬝ᵥ F z) = t • H := by
+    funext z
+    rw [smul_dotProduct, Pi.smul_apply]
+  have hX : σ.hamiltonianVectorField (t • H) = t • σ.hamiltonianVectorField H := by
+    funext z
+    rw [hamiltonianVectorField_const_smul, Pi.smul_apply]
+  rw [coe_componentFlowAction, hscale, hX]
+  simpa only [comp_apply, zero_mul, one_mul, flowOf_zero] using
+    (hγ.comp_mul t).flowOf_eq (fun _ ↦ hv.const_smul_section _) 1
+
+/-- **The action on a compact component restricts to the flows on the coordinate axes.** The
+vector `t eᵢ` moves a point of the component along the maximal flow of `Fᵢ` for time `t`. -/
+theorem coe_componentFlowAction_single [DecidableEq ι] (i : ι) (t : ℝ)
+    (y : connectedComponentIn (F ⁻¹' {F x}) x) :
+    (hσ.componentFlowAction hF hcomm hK (Pi.single i t) y : M) =
+      flowOf (σ.hamiltonianVectorField (F · i)) t y := by
+  rw [show Pi.single i t = t • Pi.single i (1 : ℝ) by rw [← Pi.single_smul', smul_eq_mul, mul_one],
+    coe_componentFlowAction_smul]
+  simp only [single_one_dotProduct]
+
+/-- The zero vector acts on the component as the identity. -/
+@[simp]
+theorem componentFlowAction_zero (y : connectedComponentIn (F ⁻¹' {F x}) x) :
+    hσ.componentFlowAction hF hcomm hK 0 y = y := by
+  apply Subtype.ext
+  simpa only [zero_smul, flowOf_zero] using
+    hσ.coe_componentFlowAction_smul hF hcomm hK 0 0 y
+
+variable [I.Boundaryless]
 
 /-- **The flow action on a compact component is the restricted flow action.** On an open set `W`
 containing the compact component `L` of `x` in its level, on which the restrictions of the `Fᵢ`
@@ -184,8 +193,8 @@ theorem coe_componentFlowAction_eq_coe_hamiltonianFlowAction_mpullback {W : Open
       (((hσ.mpullback_subtype_val W).hamiltonianFlowAction hF' hcomm' hc' v).toMul
         ⟨y, hLW y.property⟩ : M) := by
   rw [coe_componentFlowAction,
-    hσ.flowOf_hamiltonianVectorField_dotProduct_eq_coe_mpullback_subtype_val hF hF' hcomm' hc' v 1
-      ⟨y, hLW y.property⟩, one_smul]
+    (hσ.flowOf_hamiltonianVectorField_dotProduct_eq_coe_mpullback_subtype_val hF' hcomm' hc' v 1
+      ⟨y, hLW y.property⟩).2, one_smul]
 
 /-- **For complete vector fields, the flow action on a compact component is the restriction of
 the Hamiltonian flow action.** -/
@@ -195,42 +204,6 @@ theorem coe_componentFlowAction_eq_hamiltonianFlowAction
     (hσ.componentFlowAction hF hcomm hK v y : M) = (hσ.hamiltonianFlowAction hF hcomm hc v).toMul y
     := by
   rw [coe_componentFlowAction, hσ.flowOf_hamiltonianVectorField_dotProduct hF hcomm hc, one_smul]
-
-/-- The vector `t • v` moves a point of the component along the flow of `v ⬝ᵥ F` for time `t`. -/
-theorem coe_componentFlowAction_smul (v : ι → ℝ) (t : ℝ)
-    (y : connectedComponentIn (F ⁻¹' {F x}) x) :
-    (hσ.componentFlowAction hF hcomm hK (t • v) y : M) =
-      flowOf (σ.hamiltonianVectorField fun z ↦ v ⬝ᵥ F z) t y := by
-  obtain ⟨W, hLW, -, hcommW, hcW⟩ :=
-    hσ.isNondegenerate.exists_opens_isCompleteVectorField_hamiltonianVectorField
-      (hF.of_le (by simp)) hcomm hK
-  have hFW : ContMDiff I 𝓘(ℝ, ι → ℝ) ∞ (F ∘ Subtype.val : W → ι → ℝ) :=
-    hF.comp contMDiff_subtypeVal
-  rw [hσ.coe_componentFlowAction_eq_coe_hamiltonianFlowAction_mpullback hF hcomm hK hLW hFW hcommW
-    hcW]
-  exact (hσ.flowOf_hamiltonianVectorField_dotProduct_eq_coe_mpullback_subtype_val hF hFW hcommW hcW
-    v t ⟨y, hLW y.property⟩).symm
-
-/-- **The action on a compact component restricts to the flows on the coordinate axes.** The
-vector `t eᵢ` moves a point of the component along the maximal flow of `Fᵢ` for time `t`. -/
-theorem coe_componentFlowAction_single [DecidableEq ι] (i : ι) (t : ℝ)
-    (y : connectedComponentIn (F ⁻¹' {F x}) x) :
-    (hσ.componentFlowAction hF hcomm hK (Pi.single i t) y : M) =
-      flowOf (σ.hamiltonianVectorField (F · i)) t y := by
-  rw [show Pi.single i t = t • Pi.single i (1 : ℝ) by rw [← Pi.single_smul', smul_eq_mul, mul_one],
-    coe_componentFlowAction_smul]
-  simp only [single_one_dotProduct]
-
-/-- The zero vector acts on the component as the identity. -/
-@[simp]
-theorem componentFlowAction_zero (y : connectedComponentIn (F ⁻¹' {F x}) x) :
-    hσ.componentFlowAction hF hcomm hK 0 y = y := by
-  obtain ⟨W, hLW, -, hcommW, hcW⟩ :=
-    hσ.isNondegenerate.exists_opens_isCompleteVectorField_hamiltonianVectorField
-      (hF.of_le (by simp)) hcomm hK
-  refine Subtype.ext ?_
-  rw [hσ.coe_componentFlowAction_eq_coe_hamiltonianFlowAction_mpullback hF hcomm hK hLW
-    (hF.comp contMDiff_subtypeVal) hcommW hcW, hamiltonianFlowAction_zero_apply]
 
 /-- The action of `v + w` on the component is the action of `v` after that of `w`. -/
 theorem componentFlowAction_add (v w : ι → ℝ) (y : connectedComponentIn (F ⁻¹' {F x}) x) :

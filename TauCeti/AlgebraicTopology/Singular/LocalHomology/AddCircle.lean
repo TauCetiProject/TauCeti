@@ -38,22 +38,18 @@ preserves fundamental classes (`TauCeti.isFundamentalClass_singularHomologyFunct
 
 **The sign.** Of the two orientations of the circle, the positive orientation
 `AddCircle.orientation p`, on which the time form `dt_p` is positive, has integral fundamental
-class **minus** the circuit class
-(`AddCircle.intFundamentalClass_toHomologicalOrientation_orientation`), and the reversed
-orientation has fundamental class the circuit class
-(`AddCircle.intFundamentalClass_toHomologicalOrientation_neg_orientation`). The fundamental class
+class the circuit class
+(`AddCircle.intFundamentalClass_toHomologicalOrientation_orientation`). The fundamental class
 is determined by its image in the local homology at one point. At `[p / 2]` the local orientation
 of `AddCircle.orientation p` is the image under the quotient map `ℝ → ℝ / pℤ` of the local
 orientation of the positive orientation of `ℝ` at `p / 2`, since the quotient map read in charts
 has derivative `1`
 (`OpenPartialHomeomorph.localHomologyMap_restrict_localOrientationOfOrientedChart`). That local
-orientation is minus the class of the increasing path `t ↦ t p`
-(`TauCeti.coe_localOrientationOfOrientedChart_refl_eq_neg_pathPairHom`), which the quotient map
-sends to the image of the circuit simplex. The sign is thus the convention for the local
-orientations of `ℝ`, inherited from the generator `[-1] - [1]` of the reduced homology of the
-zero-sphere of `ℝ`.
+orientation is the class of the increasing path `t ↦ t p`
+(`TauCeti.coe_realLocalOrientation_eq_pathPairHom`), which the quotient map
+sends to the image of the circuit simplex.
 
-**Products with a circle.** For a compact oriented manifold `N`, the product of the reversed
+**Products with a circle.** For a compact oriented manifold `N`, the product of the positive
 orientation of `ℝ / pℤ` with the orientation of `N` has integral fundamental class
 `[ℝ / pℤ] × [N]_ℤ`, and its image under `𝟙 × g` for a map `g : N → Y` is `[ℝ / pℤ] × g_*[N]_ℤ`
 (`AddCircle.map_prodMap_intFundamentalClass_prod`). This is the class against which the cup
@@ -64,9 +60,7 @@ pairing of `(ℝ / pℤ) × Y` is computed.
 * `AddCircle.isFundamentalClass_fundamentalClass`: the circuit class of a circle of positive
   period is a fundamental class.
 * `AddCircle.intFundamentalClass_toHomologicalOrientation_orientation`: the positive orientation
-  of `ℝ / pℤ` has integral fundamental class `-[ℝ / pℤ]`.
-* `AddCircle.intFundamentalClass_toHomologicalOrientation_neg_orientation`: the reversed
-  orientation of `ℝ / pℤ` has integral fundamental class the circuit class `[ℝ / pℤ]`.
+  of `ℝ / pℤ` has integral fundamental class the circuit class `[ℝ / pℤ]`.
 * `AddCircle.map_prodMap_intFundamentalClass_prod`: the image of the fundamental class of
   `ℝ / pℤ × N` under `𝟙 × g` is `[ℝ / pℤ] × g_*[N]_ℤ`.
 * `TauCeti.isFundamentalClass_addCircleProdFundamentalClass`: the class of the parameter torus of
@@ -166,14 +160,14 @@ private theorem circuitIntervalMap_preimage :
   fun z hz ↦ Subtype.ext (eq_half_of_mem_circuitInterval p z.property (Set.mem_singleton_iff.1 hz))
 
 /-- **Excision step.** Read in `AddCircle.circuitInterval p`, the local orientation at `p / 2` of
-the positive orientation of `ℝ` is minus the class of the path `t ↦ t p`
-(`TauCeti.coe_localOrientationOfOrientedChart_refl_eq_neg_pathPairHom`). -/
+the positive orientation of `ℝ` is the class of the path `t ↦ t p`
+(`TauCeti.coe_realLocalOrientation_eq_pathPairHom`). -/
 private theorem coe_localOrientationEquiv_symm_circuitInterval :
     ((isOpen_Ioo.isOpenEmbedding_subtypeVal.localOrientationEquiv (circuitIntervalHalf p) 1).symm
       ((OpenPartialHomeomorph.refl ℝ).localOrientationOfOrientedChart
         (OpenPartialHomeomorph.mem_refl_source (p / 2))
         (Basis.singleton (Fin 1) ℝ).orientation (by simp))).val =
-      -(cubeRelClass (ModuleCat.of ℤ (ULift.{0} ℤ)) ≫ TopPair.singularHomologyMap
+      (cubeRelClass (ModuleCat.of ℤ (ULift.{0} ℤ)) ≫ TopPair.singularHomologyMap
         (pathPairHom (circuitLift p) (circuitLift_zero_mem p) (circuitLift_one_mem p)) _ 1).hom
         (ULift.up 1) := by
   have hp : 0 < p := Fact.out
@@ -197,8 +191,9 @@ private theorem coe_localOrientationEquiv_symm_circuitInterval :
     rw [localHomologyIsoOfIsOpenEmbedding_hom, singularHomologyMap_pathPairHom_localHomologyMap]
     simp only [hγ]
   rw [Topology.IsOpenEmbedding.coe_localOrientationEquiv_symm]
-  rw [coe_localOrientationOfOrientedChart_refl_eq_neg_pathPairHom γR hγR₀ hγR₁]
-  rw [← hg, ← Category.assoc, ConcreteCategory.comp_apply, ← map_neg, Iso.hom_inv_id_apply]
+  rw [← realLocalOrientation_eq_localOrientationOfOrientedChart,
+    coe_realLocalOrientation_eq_pathPairHom γR hγR₀ hγR₁]
+  rw [← hg, ← Category.assoc, ConcreteCategory.comp_apply, Iso.hom_inv_id_apply]
 
 /-- **Quotient step.** The quotient map carries the class of the path `t ↦ t p` of
 `AddCircle.circuitInterval p` to the image of the class of the circuit simplex. -/
@@ -223,13 +218,13 @@ private theorem cubeRelClass_pathPairHom_circuitLift_localHomologyMap :
     cubeRelClass_singularHomologyMap_pathPairHom_of_eq _ _ _ _ hloop]
   simp only [hsimp]
 
-/-- At the point `[p / 2]`, the local orientation of the positive orientation of `ℝ / pℤ` is minus
+/-- At the point `[p / 2]`, the local orientation of the positive orientation of `ℝ / pℤ` is
 the image of the class of the circuit simplex. It is the image of the local orientation of `ℝ` at
 `p / 2` under the quotient map, which read in the chart at `[p / 2]` has derivative `1`. -/
 private theorem coe_toHomologicalOrientation_orientation_apply_half :
     ((AddCircle.orientation p).toHomologicalOrientation (by simp : finrank ℝ ℝ = 0 + 1)
         ((p / 2 : ℝ) : AddCircle p)).val =
-      -(SSet.ιHomology₁ (ModuleCat.of ℤ (ULift.{0} ℤ)) _ (circuitSimplex p)
+      (SSet.ιHomology₁ (ModuleCat.of ℤ (ULift.{0} ℤ)) _ (circuitSimplex p)
           (δ_zero_circuitSimplex_eq_δ_one p) ≫
         (TopPair.ofSubset ({((p / 2 : ℝ) : AddCircle p)}ᶜ :
           Set (TopCat.of (AddCircle p)))).singularHomologyπ _ 1).hom (ULift.up 1) := by
@@ -251,18 +246,18 @@ private theorem coe_toHomologicalOrientation_orientation_apply_half :
   rw [Manifold.Orientation.toHomologicalOrientation_apply, localOrientationOfManifoldOrientation_eq]
   rw [orientationAt_orientation]
   rw [← key]
-  -- The local orientation of `ℝ`, read in the interval, is minus the class of the lifted circuit.
-  rw [coe_localOrientationEquiv_symm_circuitInterval p, map_neg, ← ConcreteCategory.comp_apply]
+  -- The local orientation of `ℝ`, read in the interval, is the class of the lifted circuit.
+  rw [coe_localOrientationEquiv_symm_circuitInterval p, ← ConcreteCategory.comp_apply]
   rw [Category.assoc]
   rw [cubeRelClass_pathPairHom_circuitLift_localHomologyMap p]
 
 /-- **The fundamental class of the positive orientation of a circle**, with coefficients in
-`ULift ℤ`: it is minus the class of the circuit simplex `t ↦ [t p]`
+`ULift ℤ`: it is the class of the circuit simplex `t ↦ [t p]`
 (`AddCircle.circuitSimplex`). -/
 theorem fundamentalClass_toHomologicalOrientation_orientation :
     ((AddCircle.orientation p).toHomologicalOrientation (by simp : finrank ℝ ℝ = 0 + 1)
         ).fundamentalClass (by simp) =
-      -(SSet.ιHomology₁ (ModuleCat.of ℤ (ULift.{0} ℤ)) _ (circuitSimplex p)
+      (SSet.ιHomology₁ (ModuleCat.of ℤ (ULift.{0} ℤ)) _ (circuitSimplex p)
           (δ_zero_circuitSimplex_eq_δ_one p)).hom
         (ULift.up 1) := by
   set o := (AddCircle.orientation p).toHomologicalOrientation (by simp : finrank ℝ ℝ = 0 + 1)
@@ -270,43 +265,33 @@ theorem fundamentalClass_toHomologicalOrientation_orientation :
     (δ_zero_circuitSimplex_eq_δ_one p)).hom
       (ULift.up 1)
   -- The class `c` is a multiple `m • [ℝ / pℤ]` of the fundamental class; at `[p / 2]` its image is
-  -- minus the local orientation, so `m = -1`.
+  -- the local orientation, so `m = 1`.
   obtain ⟨m, hm⟩ := o.exists_eq_zsmul_fundamentalClass (by simp) c
   have hloc := congrArg (singularHomologyToLocalHomology (ModuleCat.of ℤ (ULift.{0} ℤ))
     ((p / 2 : ℝ) : AddCircle p) 1) hm
   rw [map_zsmul, HomologicalOrientation.singularHomologyToLocalHomology_fundamentalClass,
     singularHomologyToLocalHomology_eq_singularHomologyπ] at hloc
   have h := coe_toHomologicalOrientation_orientation_apply_half p
-  have h2 : (o ((p / 2 : ℝ) : AddCircle p)).val =
-      -(m • (o ((p / 2 : ℝ) : AddCircle p)).val) := by
+  have h2 : (o ((p / 2 : ℝ) : AddCircle p)).val = m • (o ((p / 2 : ℝ) : AddCircle p)).val := by
     rw [← hloc]
     exact h
-  have hm' : m = -1 := by
-    have h' := o.zsmul_left_injective (by simp) ((p / 2 : ℝ) : AddCircle p)
-      (a₁ := 1) (a₂ := -m) (by
-        beta_reduce
-        rw [one_smul, neg_zsmul]
-        exact h2)
-    omega
-  rw [hm', neg_one_zsmul] at hm
-  exact neg_eq_iff_eq_neg.mp hm.symm
+  have hm' : 1 = m := o.zsmul_left_injective (by simp) ((p / 2 : ℝ) : AddCircle p) (by
+    beta_reduce
+    rw [one_smul]
+    exact h2)
+  rw [← hm', one_zsmul] at hm
+  exact hm.symm
 
-/-- **The positive orientation of a circle has fundamental class minus the circuit class.** For
+/-- **The positive orientation of a circle has fundamental class the circuit class.** For
 `p > 0`, the integral fundamental class of `ℝ / pℤ` for its positive orientation
-`AddCircle.orientation p`, on which the time form `dt_p` is positive, is `-[ℝ / pℤ]`, minus the
-class `AddCircle.fundamentalClass p` of the loop `t ↦ [t p]`. The sign comes from the convention
-for the local orientations of `ℝ`
-(`TauCeti.coe_localOrientationOfOrientedChart_refl_eq_neg_pathPairHom`). -/
+`AddCircle.orientation p`, on which the time form `dt_p` is positive, is `[ℝ / pℤ]`, the
+class `AddCircle.fundamentalClass p` of the loop `t ↦ [t p]`. -/
 theorem intFundamentalClass_toHomologicalOrientation_orientation :
     ((AddCircle.orientation p).toHomologicalOrientation (by simp : finrank ℝ ℝ = 0 + 1)
-        ).intFundamentalClass (by simp) = -fundamentalClass p := by
+        ).intFundamentalClass (by simp) = fundamentalClass p := by
   rw [HomologicalOrientation.intFundamentalClass_def,
     fundamentalClass_toHomologicalOrientation_orientation]
-  -- `erw`: the change of coefficients is stated with `singularHomologyFunctor`, and the class it
-  -- is applied to with `SSet.homology`, which agree only after unfolding.
-  erw [map_neg]
   rw [← ιHomology₁_circuitSimplex]
-  congr 1
   have h := congr($(SSet.ιHomology₁_coefficient_naturality uliftIntIso.hom _ (circuitSimplex p)
     (δ_zero_circuitSimplex_eq_δ_one p)).hom
     (ULift.up 1))
@@ -314,19 +299,9 @@ theorem intFundamentalClass_toHomologicalOrientation_orientation :
   rw [ConcreteCategory.comp_apply]
   exact congrArg _ (uliftIntIso_hom_apply (ULift.up 1))
 
-/-- **The orientation of a circle with fundamental class the circuit class.** For `p > 0`, the
-reversed orientation `-AddCircle.orientation p` of `ℝ / pℤ` has integral fundamental class the
-circuit class `[ℝ / pℤ] = AddCircle.fundamentalClass p` of the loop `t ↦ [t p]`. -/
-theorem intFundamentalClass_toHomologicalOrientation_neg_orientation :
-    ((-AddCircle.orientation p).toHomologicalOrientation (by simp : finrank ℝ ℝ = 0 + 1)
-        ).intFundamentalClass (by simp) = fundamentalClass p := by
-  rw [Manifold.Orientation.toHomologicalOrientation_neg,
-    HomologicalOrientation.intFundamentalClass_neg,
-    intFundamentalClass_toHomologicalOrientation_orientation]
-  exact neg_neg _
 
 /-- **The fundamental class of a product with a circle.** Let `N` be a compact oriented
-`m`-manifold, and give `ℝ / pℤ × N` the product of the reversed orientation of `ℝ / pℤ`, whose
+`m`-manifold, and give `ℝ / pℤ × N` the product of the positive orientation of `ℝ / pℤ`, whose
 fundamental class is the circuit class `[ℝ / pℤ]`, with the orientation of `N`, for any charted
 space structure modelled on `ℝ × E`. For a map `g : N → Y`, the image of the integral fundamental
 class of `ℝ / pℤ × N` under `𝟙 × g` is the cross product `[ℝ / pℤ] × g_*[N]_ℤ`. -/
@@ -339,7 +314,7 @@ theorem map_prodMap_intFundamentalClass_prod {N E : Type} [TopologicalSpace N] [
         (TopCat.ofHom ((ContinuousMap.id (AddCircle p)).prodMap g) :
           TopCat.of (AddCircle p × N) ⟶ TopCat.of (AddCircle p) ⊗ TopCat.of Y)).hom
         ((HomologicalOrientation.prod (by simp)
-          ((-AddCircle.orientation p).toHomologicalOrientation (by simp : finrank ℝ ℝ = 0 + 1))
+          ((AddCircle.orientation p).toHomologicalOrientation (by simp : finrank ℝ ℝ = 0 + 1))
           o).intFundamentalClass (by rw [finrank_prod, hm]; simp)) =
       TopCat.singularHomologyCrossBilinear ℤ (TopCat.of (AddCircle p)) (TopCat.of Y) 1 m (1 + m)
         rfl (fundamentalClass p)
@@ -350,7 +325,7 @@ theorem map_prodMap_intFundamentalClass_prod {N E : Type} [TopologicalSpace N] [
     (congrArg (fun x ↦ TopCat.singularHomologyCrossBilinear ℤ _ _ 1 m (1 + m) rfl x _) ?_)
   rw [TopCat.ofHom_id, CategoryTheory.Functor.map_id]
   exact (ModuleCat.id_apply _ _).trans
-    (intFundamentalClass_toHomologicalOrientation_neg_orientation p)
+    (intFundamentalClass_toHomologicalOrientation_orientation p)
 
 end AddCircle
 
@@ -365,11 +340,9 @@ theorem isFundamentalClass_addCircleProdFundamentalClass :
     IsFundamentalClass (M := AddCircle p × AddCircle q) (N := ModuleCat.of ℤ ℤ)
       (addCircleProdFundamentalClass p q) := by
   -- The class is the cross product followed by the coefficient identification `ℤ ⊗ ℤ ≅ ℤ`.
-  have h := (isFundamentalClass_singularHomologyFunctor_map_app_iff (λ_ (𝟙_ _)) _).2
-    (IsFundamentalClass.singularHomologyCross (E := ℝ) (F := ℝ) (LinearEquiv.refl ℤ ℤ)
-      (LinearEquiv.refl ℤ ℤ) (by simp) (by simp)
-      (AddCircle.isFundamentalClass_fundamentalClass p)
-      (AddCircle.isFundamentalClass_fundamentalClass q))
+  have h := isFundamentalClass_leftUnitor_singularHomologyCross (E := ℝ) (F := ℝ) (by simp)
+    (by simp) (rfl : 1 + 1 = 2) (AddCircle.isFundamentalClass_fundamentalClass p)
+    (AddCircle.isFundamentalClass_fundamentalClass q)
   rw [addCircleProdFundamentalClass_def, TopCat.singularHomologyCrossBilinear_apply ℤ _ _ 1 1 2 rfl]
   exact h
 

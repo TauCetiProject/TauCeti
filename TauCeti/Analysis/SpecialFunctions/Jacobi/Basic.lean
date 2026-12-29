@@ -6,10 +6,12 @@ Authors: Tau Ceti
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Barnes.Continuation
+public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.Pfaff
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Transformations
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 
 /-!
@@ -21,9 +23,13 @@ expression on the nonpositive real axis using `Complex.regularizedGaussHGFun` in
 using `Complex.regularizedGaussHGFun_pfaff`.
 `Complex.jacobiFunction_eq_Gamma_mul_mellinBarnesRegularizedGaussHGFun` recovers the
 principal-branch expression (using the Gauss value at the origin) via
-`Complex.mellinBarnesRegularizedGaussHGFun_eq_pfaff`.
+`Complex.mellinBarnesRegularizedGaussHGFun_eq_pfaff`, and
+`Complex.jacobiFunction_eq_gaussHypergeometric` identifies the Jacobi function, at every real
+radius and for all parameters, with the principal branch `Complex.gaussHypergeometric` of the
+Gauss function at `-sinh² t` (DLMF 15.9.11) via `Complex.regularizedGaussHypergeometric_pfaff`.
 `Complex.jacobiFunction_zero` gives its normalization at the origin away from the lower-parameter
-poles.
+poles. `Complex.jacobiFunction_eq_exp_mul_regularizedGaussHGFun_tanh_sq` writes the Pfaff form with
+the variable `tanh² t` and the prefactor `exp(-2 a log cosh t)`.
 
 The Pfaff-transformed expression continues `𝐅(a, b; c; ·)` to the half-plane `re z < 1/2`, which
 contains every `-sinh² t` (`Complex.re_neg_ofReal_sinh_sq_lt_one_half`); there it is symmetric in
@@ -66,6 +72,32 @@ theorem jacobiFunction_def (α β lam : ℂ) (t : ℝ) :
           ((α + β + 1 + I * lam) / 2) (α + 1 - (α + β + 1 - I * lam) / 2)
           (α + 1) ((-(Real.sinh t : ℂ) ^ 2) / ((-(Real.sinh t : ℂ) ^ 2) - 1))) :=
   by rfl
+
+/-- The Jacobi function in Pfaff's form with the variable `tanh² t` and the prefactor
+`(cosh² t)^{-a} = exp(-2 a log cosh t)`, where `a = (α + β + 1 + iλ)/2`. -/
+theorem jacobiFunction_eq_exp_mul_regularizedGaussHGFun_tanh_sq (α β lam : ℂ) (t : ℝ) :
+    jacobiFunction α β lam t =
+      exp (-(2 * Real.log (Real.cosh t)) * ((α + β + 1 + I * lam) / 2)) *
+        (Gamma (α + 1) * regularizedGaussHGFun ((α + β + 1 + I * lam) / 2)
+          (α + 1 - (α + β + 1 - I * lam) / 2) (α + 1) ((Real.tanh t : ℂ) ^ 2)) := by
+  have hbase : (1 - (-(Real.sinh t : ℂ) ^ 2)) = ((Real.cosh t ^ 2 : ℝ) : ℂ) := by
+    rw [Real.cosh_sq]
+    push_cast
+    ring
+  have harg : (-(Real.sinh t : ℂ) ^ 2) / ((-(Real.sinh t : ℂ) ^ 2) - 1) =
+      (Real.tanh t : ℂ) ^ 2 := by
+    rw [Real.tanh_eq_sinh_div_cosh, ofReal_div, div_pow,
+      show -(Real.sinh t : ℂ) ^ 2 - 1 = -((Real.cosh t ^ 2 : ℝ) : ℂ) by
+        rw [Real.cosh_sq]; push_cast; ring]
+    push_cast
+    rw [neg_div_neg_eq]
+  have hpow : (((Real.cosh t ^ 2 : ℝ) : ℂ)) ^ (-((α + β + 1 + I * lam) / 2)) =
+      exp (-(2 * Real.log (Real.cosh t)) * ((α + β + 1 + I * lam) / 2)) := by
+    rw [cpow_def_of_ne_zero (ofReal_ne_zero.2 (by positivity)), ← ofReal_log (by positivity),
+      Real.log_pow]
+    push_cast
+    ring_nf
+  rw [jacobiFunction_def, hbase, harg, hpow]
 
 /-- The Jacobi function in the untransformed form of DLMF 15.9.11, when its argument
 lies in the open unit disc. -/
@@ -132,6 +164,21 @@ continues the Gauss series. -/
 theorem re_neg_ofReal_sinh_sq_lt_one_half (t : ℝ) : (-(Real.sinh t : ℂ) ^ 2).re < 1 / 2 := by
   rw [← ofReal_pow, ← ofReal_neg, ofReal_re]
   linarith [sq_nonneg (Real.sinh t)]
+
+/-- **The Jacobi function as a Gauss function** (DLMF 15.9.11): for all complex `α`, `β`, `λ` and
+every real radius `t`, `φ_λ^{(α,β)}(t) = F((ρ + iλ)/2, (ρ - iλ)/2; α + 1; -sinh² t)` with
+`ρ = α + β + 1`, where `F` is the principal branch `Complex.gaussHypergeometric` of the Gauss
+function on the cut plane. -/
+theorem jacobiFunction_eq_gaussHypergeometric (α β lam : ℂ) (t : ℝ) :
+    jacobiFunction α β lam t = gaussHypergeometric ((α + β + 1 + I * lam) / 2)
+      ((α + β + 1 - I * lam) / 2) (α + 1) (-(Real.sinh t : ℂ) ^ 2) := by
+  have hslit : 1 - -(Real.sinh t : ℂ) ^ 2 ∈ slitPlane := by
+    rw [← ofReal_pow, ← ofReal_neg, ← ofReal_one, ← ofReal_sub]
+    exact ofReal_mem_slitPlane.2 (by nlinarith [sq_nonneg (Real.sinh t)])
+  rw [jacobiFunction_def, gaussHypergeometric_def, regularizedGaussHypergeometric_pfaff _ _ _ hslit,
+    regularizedGaussHypergeometric_eq_regularizedGaussHGFun _ _ _
+      (norm_div_sub_one_lt_one_of_re_lt_half (re_neg_ofReal_sinh_sq_lt_one_half t))]
+  ring
 
 /-- **Evenness in the spectral parameter**: `φ_{-λ} = φ_λ`, for all complex `α`, `β`, `λ`. -/
 @[simp]

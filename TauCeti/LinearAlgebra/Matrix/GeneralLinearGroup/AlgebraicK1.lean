@@ -28,7 +28,8 @@ additively as in the usual notation `[u]`:
 * a class is trivial exactly when `u ⊕ 1` is elementary for an identity block of some size;
 * the class of an invertible diagonal matrix is the sum of the classes of its entries, so the
   scalar matrix `a • 1` of size `n` has class `n [a]`;
-* `[1 + ab] = [1 + ba]` whenever both are units, so a unit `1 + ab` with `ba = 0` has trivial class.
+* `[1 + ab] = [1 + ba]` whenever both are invertible, for rectangular matrices `a` and `b`, so a
+  unit `1 + ab` with `ba = 0` has trivial class.
   Over the `ι × ι` matrices over a nontrivial ring, with `ι` of size at least two, this makes the
   unit-to-`K₁` map `TauCeti.AlgebraicK1.ofUnits` non-injective.
 
@@ -51,6 +52,8 @@ product of the classes of the matrices `(u, 1)` and `(1, v)`.
   `K₁(A)` of its image in `GL_∞(A)` through any enumeration of the index type.
 * `TauCeti.AlgebraicK1.mkOfFintype_reindexGL`,
   `TauCeti.AlgebraicK1.mkOfFintype_mul_mul_inv`: invariance under relabelling and conjugation.
+* `TauCeti.AlgebraicK1.map_eq_map_of_eq_conj`: ring homomorphisms conjugate by a unit of the target
+  induce the same map of `K₁`.
 * `TauCeti.AlgebraicK1.mkOfFintype_fromBlocksGL`: the block sum formula
   `[diag(u, v)] = [u] + [v]`.
 * `TauCeti.AlgebraicK1.elementarySubgroup_le_ker_mkOfFintype`: elementary matrices have trivial
@@ -65,7 +68,9 @@ product of the classes of the matrices `(u, 1)` and `(1, v)`.
   elementary for an identity block of some size.
 * `TauCeti.AlgebraicK1.mkOfFintype_diagGL`, `TauCeti.AlgebraicK1.mkOfFintype_scalar`: the class of
   an invertible diagonal matrix is the sum of the classes of its diagonal entries.
-* `TauCeti.AlgebraicK1.ofUnits_eq_ofUnits_of_coe_eq_one_add_mul`: `[1 + ab] = [1 + ba]`.
+* `TauCeti.AlgebraicK1.mkOfFintype_eq_mkOfFintype_of_coe_eq_one_add_mul`: `[1 + ab] = [1 + ba]` for
+  rectangular matrices `a` and `b`; `TauCeti.AlgebraicK1.ofUnits_eq_ofUnits_of_coe_eq_one_add_mul`
+  is the case of ring elements.
 * `TauCeti.AlgebraicK1.ofUnits_eq_one_of_coe_eq_one_add_mul`: `[1 + ab] = 0` when `ba = 0`.
 * `TauCeti.AlgebraicK1.not_injective_ofUnits_matrix`: over a matrix ring of size at least two
   over a nontrivial ring, the class map on units is not injective.
@@ -215,6 +220,21 @@ theorem map_mkOfFintype {B : Type*} [Ring B] (f : A →+* B) (u : GL ι A) :
   ext : 1
   simp [Matrix.submatrix_map]
 
+/-- **Conjugate ring homomorphisms induce the same map of `K₁`**: if `g a = b (f a) b⁻¹` for a unit
+`b` of the target, then `f` and `g` agree on algebraic `K₁`, since they send an invertible matrix
+to matrices conjugate by the scalar matrix `b`. -/
+theorem map_eq_map_of_eq_conj {B : Type*} [Ring B] {f g : A →+* B} (b : Bˣ)
+    (h : ∀ a, g a = b * f a * (b⁻¹ : Bˣ)) : map g = map f := by
+  ext n u
+  have hu : Units.map (g.mapMatrix (m := Fin n)).toMonoidHom u =
+      GeneralLinearGroup.scalar (Fin n) b * Units.map (f.mapMatrix (m := Fin n)).toMonoidHom u *
+        (GeneralLinearGroup.scalar (Fin n) b)⁻¹ := by
+    rw [← map_inv]
+    ext i j
+    simp [h, GeneralLinearGroup.scalar]
+  rw [MonoidHom.comp_apply, MonoidHom.comp_apply, map_mk, map_mk, hu, map_mul, map_mul, map_inv,
+    mul_inv_cancel_comm]
+
 /-! ## Elementary matrices and triangular matrices -/
 
 /-- The class of `u ⊕ 1` is the class of `u`. -/
@@ -300,9 +320,8 @@ theorem mkOfFintype_diagGL (t : ι → Aˣ) :
   have h : (mkOfFintype A ι).comp GeneralLinearGroup.diagonal =
       ∏ i, (ofUnits A).comp (Pi.evalMonoidHom (fun _ ↦ Aˣ) i) :=
     MonoidHom.pi_ext fun i a ↦ by
-      simp [mkOfFintype_diagGL_mulSingle, MonoidHom.finsetProd_apply, Pi.mulSingle_apply,
-        apply_ite]
-  simpa [MonoidHom.finsetProd_apply] using DFunLike.congr_fun h t
+      simp [mkOfFintype_diagGL_mulSingle, Pi.mulSingle_apply, apply_ite]
+  simpa [prod_apply] using DFunLike.congr_fun h t
 
 /-- **The class of a scalar matrix**: the class of the scalar matrix `a • 1` over `ι` is
 `[a]ⁿ`, where `n` is the number of elements of `ι`. In particular, over an index type with exactly
@@ -314,34 +333,33 @@ theorem mkOfFintype_scalar (a : Aˣ) :
 
 /-! ## The classes of `1 + ab` and `1 + ba` -/
 
+/-- **`[1 + ab] = [1 + ba]` in `K₁`, for rectangular matrices**: if `1 + a b` and `1 + b a` are the
+invertible matrices `u` and `v`, possibly of different sizes, then `u` and `v` have the same class
+in `K₁(A)`. -/
+theorem mkOfFintype_eq_mkOfFintype_of_coe_eq_one_add_mul {u : GL ι A} {v : GL κ A}
+    {a : Matrix ι κ A} {b : Matrix κ ι A} (hu : (u : Matrix ι ι A) = 1 + a * b)
+    (hv : (v : Matrix κ κ A) = 1 + b * a) : mkOfFintype A ι u = mkOfFintype A κ v := by
+  -- `[[1, -a], [b, 1]]` has Schur complements `1 + b a` and `1 + a b` of its two diagonal blocks
+  let g : GL (ι ⊕ κ) A := lowerBlockGL b * fromBlocksGL (1, v) * upperBlockGL (-a)
+  have hg : (g : Matrix (ι ⊕ κ) (ι ⊕ κ) A) = fromBlocks (1 : GL ι A) (-a) b 1 := by
+    simp [g, coe_upperBlockGL, coe_lowerBlockGL, fromBlocks_multiply, hv]
+  have hg' : ((Equiv.sumComm ι κ).reindexGL A g : Matrix (κ ⊕ ι) (κ ⊕ ι) A) =
+      fromBlocks (1 : GL κ A) b (-a) 1 := by
+    simp [hg]
+  have hgv := mkOfFintype_eq_mul_of_coe_eq_fromBlocks (v := v) hg (by simp [hv])
+  have hgu := mkOfFintype_eq_mul_of_coe_eq_fromBlocks (v := u) hg' (by simp [hu])
+  rw [mkOfFintype_reindexGL, hgv] at hgu
+  simpa using hgu.symm
+
 /-- **`[1 + ab] = [1 + ba]` in `K₁`**: if `1 + a b` and `1 + b a` are the units `u` and `v` of a
 possibly noncommutative ring `A`, then `u` and `v` have the same class in `K₁(A)`. -/
 theorem ofUnits_eq_ofUnits_of_coe_eq_one_add_mul {u v : Aˣ} {a b : A} (hu : (u : A) = 1 + a * b)
     (hv : (v : A) = 1 + b * a) : ofUnits A u = ofUnits A v := by
-  -- `v⁻¹ = 1 - b u⁻¹ a`, and the elementary matrix
-  -- `[[1, a], [0, 1]] [[1, 0], [b, 1]] [[1, -u⁻¹ a], [0, 1]]` is the lower triangular matrix
-  -- `[[u, 0], [b, v⁻¹]]`, whose class is `[u] - [v]`.
-  have hvinv : ((v⁻¹ : Aˣ) : A) = 1 - b * (↑u⁻¹ * a) := by
-    refine Units.inv_eq_of_mul_eq_one_right ?_
-    calc (v : A) * (1 - b * (↑u⁻¹ * a)) = 1 + b * a - b * ((1 + a * b) * ↑u⁻¹) * a := by
-          rw [hv]; noncomm_ring
-      _ = 1 := by rw [← hu, Units.mul_inv]; noncomm_ring
-  -- the `1 × 1` block matrix with entry `x`
-  let c : A → Matrix Unit Unit A := fun x ↦ of fun _ _ ↦ x
-  have hg : ((upperBlockGL (c a) * lowerBlockGL (c b) * upperBlockGL (c (-(↑u⁻¹ * a))) :
-      GL (Unit ⊕ Unit) A) : Matrix (Unit ⊕ Unit) (Unit ⊕ Unit) A) =
-      fromBlocks (GeneralLinearGroup.scalar Unit u : GL Unit A) 0 (c b)
-        (GeneralLinearGroup.scalar Unit v⁻¹ : GL Unit A) := by
-    -- keep `scalar Unit v⁻¹` rather than `(scalar Unit v)⁻¹`, so that `hvinv` applies
-    ext (_ | _) (_ | _) <;>
-      simp [c, coe_upperBlockGL, coe_lowerBlockGL, fromBlocks_multiply, Matrix.mul_apply,
-        -map_inv, ← hu, hvinv, neg_add_eq_sub]
-  -- the left side of `hg` is a product of elementary matrices
-  have hE := elementarySubgroup_le_ker_mkOfFintype <| mul_mem (mul_mem
-    (upperBlockGL_mem_elementarySubgroup (c a)) (lowerBlockGL_mem_elementarySubgroup (c b)))
-    (upperBlockGL_mem_elementarySubgroup (c (-(↑u⁻¹ * a))))
-  rw [MonoidHom.mem_ker, mkOfFintype_eq_mul_of_coe_eq_fromBlocks_zero₁₂ hg] at hE
-  simpa [mul_inv_eq_one] using hE
+  have h := mkOfFintype_eq_mkOfFintype_of_coe_eq_one_add_mul
+    (u := GeneralLinearGroup.scalar Unit u) (v := GeneralLinearGroup.scalar Unit v)
+    (a := diagonal fun _ ↦ a) (b := diagonal fun _ ↦ b)
+    (by ext; simp [hu]) (by ext; simp [hv])
+  simpa using h
 
 /-- A unit `u = 1 + a b` with `b a = 0` has trivial class in `K₁(A)`, since `[1 + ab] = [1 + ba]`.
 Over a noncommutative ring such a unit can differ from `1`

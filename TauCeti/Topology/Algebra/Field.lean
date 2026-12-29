@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Field
 public import Mathlib.Topology.Instances.Rat
+import Mathlib.Tactic.FieldSimp
 
 /-!
 # Topological division rings and fields
@@ -15,15 +16,39 @@ This file records basic facts about topological division rings and fields.
 
 ## Main results
 
+* `DivisionRing.indiscreteTopology_of_not_t1Space`: a non-`T₁` topology on a division ring with
+  continuous translations and left multiplications is indiscrete.
 * `DivisionRing.charZero_of_continuousSMul_rat`: a `T₁` topological division ring with
   continuous rational scalar multiplication has characteristic zero.
-* `Subfield.topologicalClosure_coe`: the topological closure of a subfield has the closure of the
-  subfield as its underlying set.
+* `RingHom.ext_of_denseRange_div`: continuous ring homomorphisms out of a topological division
+  ring `L` into a Hausdorff space agree once they agree on the image of `φ : R →+* L`, provided
+  the quotients `φ a / φ b` are dense in `L`.
+* `TauCeti.eventually_ne_zero_and_tendsto_div_of_tendsto_sub_mul_div_sub_mul_zero`: in a `T₁`
+  topological field, if `x' - σ x` is negligible relative to `x' - ρ x`, then `x' / x → σ`.
 -/
 
 public section
 
 namespace DivisionRing
+
+/-- In a division ring with continuous translations and left multiplications, if the topology
+is not `T₁`, then it is indiscrete. -/
+theorem indiscreteTopology_of_not_t1Space {K : Type*} [DivisionRing K] [TopologicalSpace K]
+    [ContinuousConstVAdd K K] [ContinuousConstSMul K K] (h : ¬ T1Space K) :
+    IndiscreteTopology K := by
+  rw [t1Space_iff_specializes_imp_eq] at h
+  push Not at h
+  obtain ⟨a, b, hab, hne⟩ := h
+  -- Translate the first endpoint to zero, then scale the second to any prescribed value.
+  have h₀ : (0 : K) ⤳ (b - a) := by
+    simpa only [vadd_eq_add, neg_add_cancel, sub_eq_neg_add] using hab.const_vadd (-a)
+  have h₁ (x : K) : (0 : K) ⤳ x := by
+    simpa only [smul_eq_mul, mul_zero, div_mul_cancel₀ _ (sub_ne_zero.mpr hne.symm)]
+      using h₀.const_smul (x / (b - a))
+  have hz (x : K) : Inseparable 0 x := by
+    refine (h₁ x).antisymm ?_
+    simpa only [vadd_eq_add, add_zero, add_neg_cancel] using (h₁ (-x)).const_vadd x
+  exact .of_forall_inseparable fun x y ↦ (hz x).symm.trans (hz y)
 
 /-- A `T₁` topological division ring with continuous rational scalar multiplication has
 characteristic zero. -/
@@ -48,13 +73,51 @@ theorem charZero_of_continuousSMul_rat {𝕜 : Type*} [DivisionRing 𝕜] [Topol
 
 end DivisionRing
 
-namespace Subfield
+namespace RingHom
 
-/-- The topological closure of a subfield has the closure of the subfield as its underlying set. -/
-@[simp]
-theorem topologicalClosure_coe {α : Type*} [Field α] [TopologicalSpace α]
-    [IsTopologicalDivisionRing α] (s : Subfield α) :
-    (s.topologicalClosure : Set α) = _root_.closure (s : Set α) :=
-  rfl
+/-- Two continuous ring homomorphisms out of a topological division ring `L` into a Hausdorff
+topological semiring agree as soon as they agree on the image of a ring homomorphism
+`φ : R →+* L` whose quotients `φ a / φ b` are dense in `L`. -/
+theorem ext_of_denseRange_div {R L S : Type*} [Semiring R] [DivisionRing L] [TopologicalSpace L]
+    [Semiring S] [TopologicalSpace S] [T2Space S] {φ : R →+* L}
+    (hφ : DenseRange fun c : R × R ↦ φ c.1 / φ c.2) {f g : L →+* S} (hf : Continuous f)
+    (hg : Continuous g) (h : ∀ a, f (φ a) = g (φ a)) : f = g := by
+  refine RingHom.ext (congrFun (hφ.equalizer hf hg (funext ?_)))
+  rintro ⟨a, b⟩
+  simp [div_eq_mul_inv, h, eq_on_inv₀ f g (h b)]
 
-end Subfield
+end RingHom
+
+namespace TauCeti
+
+open Filter Topology in
+/-- In a `T₁` topological field, if `x' - ρ x` is eventually nonzero and
+`(x' - σ x) / (x' - ρ x) → 0` along `l`, then `x` is eventually nonzero and `x' / x → σ`. -/
+theorem eventually_ne_zero_and_tendsto_div_of_tendsto_sub_mul_div_sub_mul_zero
+    {ι 𝕜 : Type*} [Field 𝕜] [TopologicalSpace 𝕜] [IsTopologicalDivisionRing 𝕜] [T1Space 𝕜]
+    {l : Filter ι} {x x' : ι → 𝕜} {ρ σ : 𝕜}
+    (hz : ∀ᶠ n in l, x' n - ρ * x n ≠ 0)
+    (h : Tendsto (fun n => (x' n - σ * x n) / (x' n - ρ * x n)) l (𝓝 0)) :
+    (∀ᶠ n in l, x n ≠ 0) ∧ Tendsto (fun n => x' n / x n) l (𝓝 σ) := by
+  have hx : ∀ᶠ n in l, x n ≠ 0 := by
+    filter_upwards [hz, h.eventually_ne zero_ne_one] with n hzn hn h0
+    rw [h0, mul_zero, mul_zero, sub_zero] at hn
+    rw [h0, mul_zero, sub_zero] at hzn
+    exact hn (div_self hzn)
+  refine ⟨hx, ?_⟩
+  have hlim := ((h.const_mul (σ - ρ)).div (tendsto_const_nhds.sub h)
+    (by simp : (1 : 𝕜) - 0 ≠ 0)).const_add σ
+  simp only [mul_zero, zero_div, add_zero] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [hx, hz, h.eventually_ne zero_ne_one] with n hn hzn hne
+  have hρσ : ρ ≠ σ := by
+    rintro rfl
+    exact hne (div_self hzn)
+  have hd : x' n - ρ * x n - (x' n - σ * x n) = (σ - ρ) * x n := by ring
+  have hσ : σ - ρ ≠ 0 := sub_ne_zero.2 hρσ.symm
+  simp only [Pi.div_apply]
+  rw [one_sub_div hzn, hd]
+  field_simp
+  ring
+
+end TauCeti

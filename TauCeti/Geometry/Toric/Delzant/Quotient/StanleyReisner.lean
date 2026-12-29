@@ -7,10 +7,12 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.Unit
 public import TauCeti.CategoryTheory.Monoidal.Preadditive
+public import TauCeti.AlgebraicTopology.Cohomology.Cup.DegreeTwo
 public import TauCeti.AlgebraicTopology.Cohomology.Cup.Relative
 public import TauCeti.Geometry.Toric.Delzant.FacetRing.Basic
 public import TauCeti.Geometry.Toric.Delzant.Quotient.FacetLine
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.EulerClass
+import TauCeti.AlgebraicTopology.Cohomology.IntegralCup.ULift
 
 /-!
 # The Stanley–Reisner relations among the facet classes of a Delzant toric manifold
@@ -70,6 +72,9 @@ cohomology ring with integral coefficients and the additive computation of
 * `TauCeti.Toric.IsDelzant.singularCohomologyMap_facetClass_eq_zero`: `D_j` restricts to zero off
   the facet divisor.
 * `TauCeti.Toric.IsDelzant.facetMonomial_eq_zero_of_isNonface`: the Stanley–Reisner relations.
+* `TauCeti.Toric.IsDelzant.facetMonomial_cons_eq_degreeTwoCupMultilinear`: the facet monomial of
+  a nonempty list is the iterated cup product `TopCat.degreeTwoCupMultilinear` of its facet
+  classes.
 
 ## References
 
@@ -203,6 +208,25 @@ theorem facetMonomial_cons (j : ι) (l : List ι) :
       (2 * (l.length + 1)) (by ring) (hΔ.facetClass hi j) (hΔ.facetMonomial hi l) :=
   (rfl)
 
+/-- **The facet monomial of a nonempty list is the iterated cup product of its facet classes.**
+The facet monomial `D_{j₀} ⌣ (D_{j₁} ⌣ ⋯ ⌣ (D_{j_r} ⌣ 1))` is
+`TopCat.degreeTwoCupMultilinear` of the facet classes `D_{j₀}, …, D_{j_r}`. -/
+theorem facetMonomial_cons_eq_degreeTwoCupMultilinear (j : ι) (l : List ι) :
+    hΔ.facetMonomial hi (j :: l) =
+      (TopCat.of (DelzantQuotient i u c)).degreeTwoCupMultilinear l.length
+        fun k ↦ hΔ.facetClass hi ((j :: l).get k) := by
+  induction l generalizing j with
+  | nil =>
+    -- The unit class is a right unit for the cup product along the multiplication of `ULift ℤ`.
+    rw [facetMonomial_cons, facetMonomial_nil]
+    exact ((TopCat.of (DelzantQuotient i u c)).singularCup_homologyπ_constSingularCocycle_right 2
+      (hΔ.facetClass hi j)).trans (TopCat.degreeTwoCupMultilinear_zero_apply
+        (TopCat.of (DelzantQuotient i u c)) (fun k ↦ hΔ.facetClass hi ([j].get k))).symm
+  | cons j' l ih =>
+    rw [facetMonomial_cons, ih]
+    exact (TopCat.degreeTwoCupMultilinear_succ_apply (TopCat.of (DelzantQuotient i u c)) l.length
+      (fun k ↦ hΔ.facetClass hi ((j :: j' :: l).get k))).symm
+
 /-- **The facet monomial is supported on the intersection of the facet divisors.** The product
 `D_{j₁} ⌣ ⋯ ⌣ D_{j_r}` is the image of a class of the cohomology of `M_Δ` relative to the union of
 the complements `W_j = {x | ⟨μ_Δ x, u_j⟩ ≠ c_j}` of the facet divisors of the facets in the list. -/
@@ -233,8 +257,9 @@ theorem facetMonomial_mem_range_singularCohomologyπ
       exact isOpen_iUnion fun k ↦ isOpen_iUnion fun _ ↦ isOpen_setOf_reducedMomentMap_apply_ne hβ k
     refine TopPair.mem_range_singularCohomologyπ_of_subset ?_
       (TopCat.singularCup_mem_range_singularCohomologyπ ℤ _ _
-        ((isOpen_setOf_reducedMomentMap_apply_ne hβ j).preimage continuous_subtypeVal)
-        (hopen'.preimage continuous_subtypeVal) _
+        (TopCat.quasiIso_cochainComplexMap_smallSingularSubcomplexPairToUnion _ ℤ _ _ _
+          ((isOpen_setOf_reducedMomentMap_apply_ne hβ j).preimage continuous_subtypeVal)
+          (hopen'.preimage continuous_subtypeVal)) _
         (hΔ.facetClass_mem_range_singularCohomologyπ hi hβ j) ih)
     rintro x ⟨k, hk, hx⟩
     rcases List.mem_cons.1 hk with rfl | hk

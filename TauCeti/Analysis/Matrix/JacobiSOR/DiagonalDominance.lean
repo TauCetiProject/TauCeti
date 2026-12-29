@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Field.Basic
+public import Mathlib.Analysis.Normed.Algebra.Spectrum
 public import TauCeti.Analysis.Matrix.JacobiSOR
+public import TauCeti.LinearAlgebra.Matrix.IrreduciblyDiagDominant
+import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.LinearAlgebra.Matrix.Gershgorin
 import TauCeti.Analysis.Matrix.Normed
+import TauCeti.Analysis.Normed.Algebra.Spectrum
 
 /-!
-# Convergence of the Jacobi and Gauss–Seidel iterations under strict diagonal dominance
+# The Jacobi and Gauss–Seidel iterations under diagonal dominance
 
 A square matrix `A` over a normed field is strictly diagonally dominant by rows if
 `∑ j ∈ univ.erase i, ‖A i j‖ < ‖A i i‖` for every row `i`; this is the hypothesis of Mathlib's
@@ -32,10 +35,26 @@ point (`Matrix.tendsto_stationaryIterate_of_isFixedPt`), which is the solution o
 
 Strictness is needed: `!![1, 1; 1, 1]` is diagonally dominant with equality and singular.
 
+The file also proves that the Jacobi and the Gauss–Seidel matrices have spectral radius less than
+one when `A` is irreducibly diagonally dominant (`Matrix.IsIrreduciblyDiagDominant`: weakly
+dominant by rows, strictly in at least one row, with an irreducible matrix of norms), when its
+transpose is, or when `A` is strictly diagonally dominant by columns. Here the diagonal entries
+are nonzero, and for `‖μ‖ ≥ 1` the factorizations
+`D * (μ - jacobiMatrix A) = μ • D + L + U` and `(D + L) * (μ - sorMatrix A 1) = μ • (D + L) + U`
+show that `μ` is not an eigenvalue. Indeed, compared with `A`, both right-hand sides have the
+diagonal multiplied by `μ` and the off-diagonal entries multiplied by `μ` or by `1`, so they
+inherit each of these forms of dominance (scaled by `‖μ‖`) and are nonsingular, by Taussky's
+theorem `Matrix.det_ne_zero_of_isIrreduciblyDiagDominant` or by Mathlib's
+`det_ne_zero_of_sum_col_lt_diag`. The spectrum of a matrix is finite, so the spectral radius is
+less than one.
+
+Weak dominance without a strict row is not enough: for `!![1, 1; 1, 1]`, which is irreducible,
+the Jacobi matrix has the eigenvalue `-1` and the Gauss–Seidel matrix the eigenvalue `1`.
+
 ## Main declarations
 
-* `Matrix.diag_ne_zero_of_sum_row_lt_diag`: the diagonal entries of a strictly diagonally
-  dominant matrix are nonzero.
+* `Matrix.diag_ne_zero_of_sum_row_lt_diag`, `Matrix.diag_ne_zero_of_sum_col_lt_diag`: the
+  diagonal entries of a matrix strictly diagonally dominant by rows or by columns are nonzero.
 * `Matrix.exists_norm_jacobiMatrix_mulVec_le_of_sum_row_lt_diag`,
   `Matrix.exists_norm_sorMatrix_one_mulVec_le_of_sum_row_lt_diag`: the Jacobi and the
   Gauss–Seidel matrices contract the maximum norm by a factor `q < 1`.
@@ -44,12 +63,27 @@ Strictness is needed: `!![1, 1; 1, 1]` is diagonally dominant with equality and 
 * `Matrix.tendsto_jacobiIterate_of_sum_row_lt_diag`,
   `Matrix.tendsto_sorIterate_one_of_sum_row_lt_diag`: the Jacobi and the Gauss–Seidel iterates
   tend to `A⁻¹ *ᵥ b`.
+* `Matrix.IsIrreduciblyDiagDominant.spectralRadius_jacobiMatrix_lt_one`,
+  `Matrix.IsIrreduciblyDiagDominant.spectralRadius_sorMatrix_one_lt_one`: the Jacobi and the
+  Gauss–Seidel matrices of an irreducibly diagonally dominant matrix have spectral radius less
+  than one.
+* `Matrix.spectralRadius_jacobiMatrix_lt_one_of_isIrreduciblyDiagDominant_transpose`,
+  `Matrix.spectralRadius_sorMatrix_one_lt_one_of_isIrreduciblyDiagDominant_transpose`: the same
+  when the transpose is irreducibly diagonally dominant.
+* `Matrix.spectralRadius_jacobiMatrix_lt_one_of_sum_col_lt_diag`,
+  `Matrix.spectralRadius_sorMatrix_one_lt_one_of_sum_col_lt_diag`: the same for a matrix strictly
+  diagonally dominant by columns.
 
 ## References
 
 * Yousef Saad, *Iterative Methods for Sparse Linear Systems*, second edition, SIAM, 2003:
   Theorem 4.9, p. 121. Saad's Definition 4.5 states dominance with sums over a column, while the
-  proof of Theorem 4.9 uses sums over a row; the statements here are in the row form.
+  proof of Theorem 4.9 uses sums over a row; the contraction statements here are in the row
+  form, and the spectral radius statements cover irreducible dominance by rows and by columns and
+  strict dominance by columns.
+* W. Auzinger and J. M. Melenk, *Iterative Solution of Large Linear Systems*, lecture notes,
+  TU Wien, 2023: Theorem 5.5, p. 37, for the Jacobi and Gauss–Seidel matrices of an irreducibly
+  diagonally dominant matrix.
 -/
 
 public section
@@ -64,6 +98,12 @@ variable {ι 𝕜 : Type*} [Fintype ι] [NormedField 𝕜] {A : Matrix ι ι �
 theorem diag_ne_zero_of_sum_row_lt_diag {α : Type*} [NormedAddCommGroup α] [DecidableEq ι]
     {M : Matrix ι ι α} (h : ∀ i, ∑ j ∈ univ.erase i, ‖M i j‖ < ‖M i i‖) (i : ι) : M i i ≠ 0 :=
   norm_pos_iff.mp ((sum_nonneg fun _ _ ↦ norm_nonneg _).trans_lt (h i))
+
+/-- The diagonal entries of a matrix that is strictly diagonally dominant by columns are
+nonzero. -/
+theorem diag_ne_zero_of_sum_col_lt_diag {α : Type*} [NormedAddCommGroup α] [DecidableEq ι]
+    {M : Matrix ι ι α} (h : ∀ i, ∑ j ∈ univ.erase i, ‖M j i‖ < ‖M i i‖) (i : ι) : M i i ≠ 0 :=
+  diag_ne_zero_of_sum_row_lt_diag (M := Mᵀ) (by simpa only [transpose_apply] using h) i
 
 /-- Finitely many reals below `1` have a common bound `q` with `0 ≤ q < 1`. -/
 private theorem exists_nonneg_lt_one_forall_le {β : Type*} [Finite β] {f : β → ℝ}
@@ -148,10 +188,9 @@ private theorem norm_mul_norm_sorMatrix_one_mulVec_apply_le (hA : ∀ i, A i i �
       (∑ j, ‖strictLowerPart A i j‖) * ‖sorMatrix A 1 *ᵥ v‖ +
         (∑ j, ‖strictUpperPart A i j‖) * ‖v‖ := by
   set w := sorMatrix A 1 *ᵥ v
-  have hsplit := diagonal_add_smul_strictLowerPart_mul_sorMatrix (fun i ↦ (hA i).isUnit) 1
-  simp only [one_smul, sub_self, zero_smul, zero_sub] at hsplit
   have hw : diagonal A.diag *ᵥ w + strictLowerPart A *ᵥ w = -(strictUpperPart A *ᵥ v) := by
-    rw [← add_mulVec, mulVec_mulVec, hsplit, neg_mulVec]
+    rw [← add_mulVec, mulVec_mulVec,
+      diagonal_add_strictLowerPart_mul_sorMatrix_one fun i ↦ (hA i).isUnit, neg_mulVec]
   have hwi : A i i * w i = -(strictLowerPart A *ᵥ w) i - (strictUpperPart A *ᵥ v) i := by
     have := congrFun hw i
     simp only [Pi.add_apply, Pi.neg_apply, mulVec_diagonal, diag_apply] at this
@@ -212,5 +251,151 @@ theorem tendsto_sorIterate_one_of_sum_row_lt_diag
     (one_mem _), mulVec_mulVec, mul_nonsing_inv _ hdet, one_mulVec]
 
 end GaussSeidel
+
+/-! ### The spectral radius under irreducible or column diagonal dominance -/
+
+section SpectralRadius
+
+variable [DecidableEq ι]
+
+/-- `A` is nonsingular under scaling: every matrix `B` whose diagonal entries are at least `r`
+times those of `A` in norm, and whose off-diagonal entries are at most `r` times those of `A` in
+norm and vanish only where those of `A` do, for some `r > 0`, has nonzero determinant. The
+matrices `μ D + L + U` and `μ (D + L) + U` with `1 ≤ ‖μ‖` are of this form, with `r = ‖μ‖`. -/
+private def ScaledNonsingular (A : Matrix ι ι 𝕜) : Prop :=
+  ∀ (B : Matrix ι ι 𝕜) (r : ℝ), 0 < r → (∀ i, r * ‖A i i‖ ≤ ‖B i i‖) →
+    (∀ i j, i ≠ j → ‖B i j‖ ≤ r * ‖A i j‖) → (∀ i j, i ≠ j → A i j ≠ 0 → B i j ≠ 0) →
+      B.det ≠ 0
+
+private theorem IsIrreduciblyDiagDominant.scaledNonsingular
+    (hA : A.IsIrreduciblyDiagDominant) : ScaledNonsingular A :=
+  fun _ _ hr hdiag hoff hne ↦
+    det_ne_zero_of_isIrreduciblyDiagDominant (hA.of_norm_le hr hdiag hoff hne)
+
+private theorem scaledNonsingular_of_isIrreduciblyDiagDominant_transpose
+    (hA : Aᵀ.IsIrreduciblyDiagDominant) : ScaledNonsingular A := by
+  intro B r hr hdiag hoff hne
+  rw [← det_transpose]
+  refine det_ne_zero_of_isIrreduciblyDiagDominant (hA.of_norm_le (B := Bᵀ) hr ?_ ?_ ?_)
+  · simpa only [transpose_apply] using hdiag
+  · simpa only [transpose_apply] using fun i j hij ↦ hoff j i (Ne.symm hij)
+  · simpa only [transpose_apply] using fun i j hij ↦ hne j i (Ne.symm hij)
+
+private theorem scaledNonsingular_of_sum_col_lt_diag
+    (h : ∀ i, ∑ j ∈ univ.erase i, ‖A j i‖ < ‖A i i‖) : ScaledNonsingular A := by
+  intro B r hr hdiag hoff _
+  refine det_ne_zero_of_sum_col_lt_diag fun i ↦ ?_
+  calc ∑ j ∈ univ.erase i, ‖B j i‖ ≤ ∑ j ∈ univ.erase i, r * ‖A j i‖ :=
+        sum_le_sum fun j hj ↦ hoff j i (ne_of_mem_erase hj)
+    _ = r * ∑ j ∈ univ.erase i, ‖A j i‖ := (mul_sum ..).symm
+    _ < r * ‖A i i‖ := mul_lt_mul_of_pos_left (h i) hr
+    _ ≤ ‖B i i‖ := hdiag i
+
+/-- The Jacobi matrix of `A` has spectral radius less than one when the diagonal entries of `A`
+are nonzero and `A` is nonsingular under scaling: for `1 ≤ ‖μ‖`, the matrix
+`D * (μ - jacobiMatrix A) = A + (μ - 1) • D` is nonsingular, hence so is `μ - jacobiMatrix A`. -/
+private theorem spectralRadius_jacobiMatrix_lt_one_of_scaledNonsingular (hA : ∀ i, A i i ≠ 0)
+    (hdet : ScaledNonsingular A) : spectralRadius 𝕜 (jacobiMatrix A) < 1 := by
+  have hu (i : ι) : IsUnit (A i i) := (hA i).isUnit
+  refine TauCeti.spectralRadius_lt_of_isCompact_of_isUnit one_pos
+    (finite_spectrum _).isCompact fun μ hμ ↦ ?_
+  rw [← ofReal_norm, ENNReal.one_le_ofReal] at hμ
+  set B := A + (μ - 1) • diagonal A.diag
+  have hB : diagonal A.diag * (algebraMap 𝕜 (Matrix ι ι 𝕜) μ - jacobiMatrix A) = B := by
+    rw [Matrix.mul_sub, diagonal_diag_mul_jacobiMatrix hu]
+    simp [B, Algebra.algebraMap_eq_smul_one, sub_smul]
+    abel
+  have hBdet : B.det ≠ 0 := by
+    refine hdet B ‖μ‖ (one_pos.trans_le hμ) (fun i ↦ ?_) (fun i j hij ↦ ?_) fun i j hij ↦ ?_
+    · have : B i i = μ * A i i := by simp [B]; ring
+      rw [this, norm_mul]
+    · simpa [B, hij] using le_mul_of_one_le_left (norm_nonneg (A i j)) hμ
+    · simp [B, hij]
+  exact isUnit_of_mul_isUnit_right (hB ▸ (isUnit_iff_isUnit_det B).mpr hBdet.isUnit)
+
+/-- The Jacobi matrix of an irreducibly diagonally dominant matrix has spectral radius less than
+one (Auzinger and Melenk, Theorem 5.5). -/
+theorem IsIrreduciblyDiagDominant.spectralRadius_jacobiMatrix_lt_one
+    (hA : A.IsIrreduciblyDiagDominant) : spectralRadius 𝕜 (jacobiMatrix A) < 1 :=
+  spectralRadius_jacobiMatrix_lt_one_of_scaledNonsingular hA.diag_ne_zero hA.scaledNonsingular
+
+/-- The Jacobi matrix of a matrix whose transpose is irreducibly diagonally dominant (that is,
+irreducibly diagonally dominant by columns) has spectral radius less than one (Saad,
+Theorem 4.9). -/
+theorem spectralRadius_jacobiMatrix_lt_one_of_isIrreduciblyDiagDominant_transpose
+    (hA : Aᵀ.IsIrreduciblyDiagDominant) : spectralRadius 𝕜 (jacobiMatrix A) < 1 :=
+  spectralRadius_jacobiMatrix_lt_one_of_scaledNonsingular
+    (fun i ↦ by simpa only [transpose_apply] using hA.diag_ne_zero i)
+    (scaledNonsingular_of_isIrreduciblyDiagDominant_transpose hA)
+
+/-- The Jacobi matrix of a matrix that is strictly diagonally dominant by columns has spectral
+radius less than one (Saad, Theorem 4.9). -/
+theorem spectralRadius_jacobiMatrix_lt_one_of_sum_col_lt_diag
+    (h : ∀ i, ∑ j ∈ univ.erase i, ‖A j i‖ < ‖A i i‖) : spectralRadius 𝕜 (jacobiMatrix A) < 1 :=
+  spectralRadius_jacobiMatrix_lt_one_of_scaledNonsingular (diag_ne_zero_of_sum_col_lt_diag h)
+    (scaledNonsingular_of_sum_col_lt_diag h)
+
+end SpectralRadius
+
+section SpectralRadiusGaussSeidel
+
+variable [LinearOrder ι]
+
+/-- The Gauss–Seidel matrix of `A` has spectral radius less than one when the diagonal entries
+of `A` are nonzero and `A` is nonsingular under scaling: for `1 ≤ ‖μ‖`, the matrix
+`(D + L) * (μ - sorMatrix A 1) = μ • (D + L) + U` is nonsingular, hence so is
+`μ - sorMatrix A 1`. -/
+private theorem spectralRadius_sorMatrix_one_lt_one_of_scaledNonsingular (hA : ∀ i, A i i ≠ 0)
+    (hdet : ScaledNonsingular A) : spectralRadius 𝕜 (sorMatrix A 1) < 1 := by
+  have hu (i : ι) : IsUnit (A i i) := (hA i).isUnit
+  refine TauCeti.spectralRadius_lt_of_isCompact_of_isUnit one_pos
+    (finite_spectrum _).isCompact fun μ hμ ↦ ?_
+  rw [← ofReal_norm, ENNReal.one_le_ofReal] at hμ
+  have hμ0 : μ ≠ 0 := norm_pos_iff.mp (one_pos.trans_le hμ)
+  set B := μ • (diagonal A.diag + strictLowerPart A) + strictUpperPart A with hBdef
+  have hB : (diagonal A.diag + strictLowerPart A) *
+      (algebraMap 𝕜 (Matrix ι ι 𝕜) μ - sorMatrix A 1) = B := by
+    rw [hBdef, Algebra.algebraMap_eq_smul_one, Matrix.mul_sub,
+      diagonal_add_strictLowerPart_mul_sorMatrix_one hu, Matrix.mul_smul, Matrix.mul_one,
+      sub_neg_eq_add]
+  -- Off the diagonal, `B` is `μ • A` below the diagonal and `A` above it.
+  have hoff (i j : ι) (hij : i ≠ j) : B i j = (if j < i then μ else 1) * A i j := by
+    rcases hij.lt_or_gt with h | h
+    · simp [B, hij, h, h.not_gt]
+    · simp [B, hij, h, h.not_gt]
+  have hBdet : B.det ≠ 0 := by
+    refine hdet B ‖μ‖ (one_pos.trans_le hμ) (fun i ↦ ?_) (fun i j hij ↦ ?_) fun i j hij hA ↦ ?_
+    · simp [B, norm_mul]
+    · rw [hoff i j hij, norm_mul]
+      split_ifs
+      · exact le_rfl
+      · simpa using le_mul_of_one_le_left (norm_nonneg (A i j)) hμ
+    · rw [hoff i j hij]
+      split_ifs <;> simp [hμ0, hA]
+  exact isUnit_of_mul_isUnit_right (hB ▸ (isUnit_iff_isUnit_det B).mpr hBdet.isUnit)
+
+/-- The Gauss–Seidel matrix `sorMatrix A 1` of an irreducibly diagonally dominant matrix has
+spectral radius less than one (Auzinger and Melenk, Theorem 5.5). -/
+theorem IsIrreduciblyDiagDominant.spectralRadius_sorMatrix_one_lt_one
+    (hA : A.IsIrreduciblyDiagDominant) : spectralRadius 𝕜 (sorMatrix A 1) < 1 :=
+  spectralRadius_sorMatrix_one_lt_one_of_scaledNonsingular hA.diag_ne_zero hA.scaledNonsingular
+
+/-- The Gauss–Seidel matrix `sorMatrix A 1` of a matrix whose transpose is irreducibly diagonally
+dominant (that is, irreducibly diagonally dominant by columns) has spectral radius less than one
+(Saad, Theorem 4.9). -/
+theorem spectralRadius_sorMatrix_one_lt_one_of_isIrreduciblyDiagDominant_transpose
+    (hA : Aᵀ.IsIrreduciblyDiagDominant) : spectralRadius 𝕜 (sorMatrix A 1) < 1 :=
+  spectralRadius_sorMatrix_one_lt_one_of_scaledNonsingular
+    (fun i ↦ by simpa only [transpose_apply] using hA.diag_ne_zero i)
+    (scaledNonsingular_of_isIrreduciblyDiagDominant_transpose hA)
+
+/-- The Gauss–Seidel matrix `sorMatrix A 1` of a matrix that is strictly diagonally dominant by
+columns has spectral radius less than one (Saad, Theorem 4.9). -/
+theorem spectralRadius_sorMatrix_one_lt_one_of_sum_col_lt_diag
+    (h : ∀ i, ∑ j ∈ univ.erase i, ‖A j i‖ < ‖A i i‖) : spectralRadius 𝕜 (sorMatrix A 1) < 1 :=
+  spectralRadius_sorMatrix_one_lt_one_of_scaledNonsingular (diag_ne_zero_of_sum_col_lt_diag h)
+    (scaledNonsingular_of_sum_col_lt_diag h)
+
+end SpectralRadiusGaussSeidel
 
 end Matrix

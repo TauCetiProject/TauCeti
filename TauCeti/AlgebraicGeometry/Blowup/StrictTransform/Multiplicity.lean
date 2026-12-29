@@ -15,9 +15,11 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
+import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
 import TauCeti.RingTheory.Ideal.AffineBlowup.StrictTransform
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Square
 import TauCeti.RingTheory.RegularLocalRing.AssociatedGraded
+import TauCeti.RingTheory.RegularLocalRing.Basic
 
 /-!
 # Multiplicities in total transforms of Cartier divisors
@@ -188,12 +190,9 @@ private theorem eq_of_comap_blowupMap_fromSpecStalk_of_comap_exceptionalCompl
       D.comap q = F.comap q := by
     let π := I.blowupToBase
     by_cases hp : (q ≫ π) (closedPoint R) = p
-    · obtain ⟨b, hb⟩ : ∃ b : Spec (.of R) ⟶ Spec (X.presheaf.stalk p),
-          b ≫ X.fromSpecStalk p = q ≫ π := by
-        rw [← hp]
-        exact ⟨_, Scheme.Spec_stalkClosedPointTo_fromSpecStalk (q ≫ π)⟩
+    · obtain ⟨φ, hφ⟩ := Scheme.exists_eq_SpecMap_comp_fromSpecStalk (q ≫ π) hp
       let sq := I.isPullback_blowupMap_of_flat (X.fromSpecStalk p)
-      rw [← sq.lift_snd b q hb, comap_comp, comap_comp, hlocal]
+      rw [← sq.lift_snd (Spec.map φ) q hφ.symm, comap_comp, comap_comp, hlocal]
     · let W : I.blowup.Opens := (I.comap π).support.compl
       have hw : (closedPoint R : Spec (.of R)) ∈ q ⁻¹ᵁ W := by
         dsimp only [W]

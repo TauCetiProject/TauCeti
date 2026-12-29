@@ -318,7 +318,8 @@ private theorem integrableOn_and_setIntegral_le_comp_positiveEndChart (hω : ω.
   have hΩ : IsOpen (Ioi a ×ˢ Ioo (0 : ℝ) 1) := isOpen_Ioi.prod isOpen_Ioo
   have hlin := (setLIntegral_floerEnergyDensity_comp_positiveEndChart_le_of_subset_of_isOpen q
     hKH hH hHd isOpen_thricePuncturedSphereReal (hu.mdifferentiableOn one_ne_zero)
-    (le_max_left T₀ 2) hmem hΩ.measurableSet (t₀ := 0) (by rw [zero_add])).trans hE
+    (le_max_left T₀ 2) hmem hΩ.measurableSet (t₀ := 0)
+    (by rw [zero_add]; exact prod_mono subset_rfl Ioo_subset_Ico_self)).trans hE
   have hnn (z : ℝ × ℝ) (hz : z ∈ Ioi a ×ˢ Ioo (0 : ℝ) 1) :
       0 ≤ ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
         (u ∘ positiveEndChart q) z :=
@@ -558,10 +559,8 @@ end TauCeti.SmoothTwoForm.IsNondegenerate
 
 /-! ### Ends read through affine maps
 
-The readings of solutions along an end read through an affine map
-(`contMDiffOn_and_floer_and_setIntegral_le_realChart_add_mul_positiveEndChart`) are stated for the
-manifold structure `IsManifold I ⊤ M`, so the results along such ends are stated for it as
-well. -/
+The results of this section read solutions along an end through an affine map
+(`contMDiffOn_and_floer_and_setIntegral_le_realChart_add_mul_positiveEndChart`). -/
 
 namespace TauCeti.SmoothTwoForm.IsNondegenerate
 
@@ -570,7 +569,7 @@ open TauCeti.Complex (realChart)
 
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
+  [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {e : M → F}
   {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
 

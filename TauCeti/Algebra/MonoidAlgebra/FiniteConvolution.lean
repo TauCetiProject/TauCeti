@@ -6,15 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MonoidAlgebra.Defs
-import TauCeti.Algebra.MonoidAlgebra.Basic
+public import TauCeti.Algebra.MonoidAlgebra.Basic
 
 /-!
 # Counting and normalized convolution on a finite group
 
 Counting convolution sums over the group, and in a semiring it gives the coefficient formula
-for group-algebra multiplication. Normalized convolution scales the counting sum by the inverse
-of the cast group order and is zero if that cast vanishes. Both products are associative under the
-corresponding coefficient hypotheses.
+for group-algebra multiplication; point masses multiply as in the group algebra
+(`TauCeti.countingConvolution_single_single`). Normalized convolution scales the counting sum by
+the inverse of the cast group order and is zero if that cast vanishes. Both products are
+associative under the corresponding coefficient hypotheses.
+
+The elements of the monoid algebra `S[M]` of a finite type `M` are the functions on `M`, by the
+linear equivalence `MonoidAlgebra.coeffFunLinearEquiv`. For a finite group it carries the product
+of the group algebra to the counting convolution (`MonoidAlgebra.coeffFunLinearEquiv_mul`).
 -/
 
 public section
@@ -41,10 +46,45 @@ theorem countingConvolution_apply_left [AddCommMonoid A] [Mul A] (f g : G → A)
   exact Fintype.sum_equiv ((Equiv.inv G).trans (Equiv.mulLeft x)) _ _ fun y ↦ by
     simp [mul_inv_rev, mul_assoc]
 
+/-- A class function commutes with every function under counting convolution: if
+`f (a * b) = f (b * a)` for all `a b`, then `f * g = g * f`. -/
+theorem countingConvolution_comm_of_apply_mul_comm [AddCommMonoid A] [CommMagma A] {f : G → A}
+    (hf : ∀ a b, f (a * b) = f (b * a)) (g : G → A) :
+    countingConvolution f g = countingConvolution g f := by
+  funext x
+  rw [countingConvolution_apply, countingConvolution_apply_left]
+  exact Fintype.sum_congr _ _ fun y ↦ by rw [hf, mul_comm]
+
+/-- Counting convolution on a commutative finite group is commutative. -/
+theorem countingConvolution_comm [IsMulCommutative G] [AddCommMonoid A] [CommMagma A]
+    (f g : G → A) : countingConvolution f g = countingConvolution g f :=
+  countingConvolution_comm_of_apply_mul_comm (fun a b ↦ by rw [mul_comm' a b]) g
+
 /-- The coefficient of a group-algebra product is the counting convolution of its factors. -/
 theorem _root_.MonoidAlgebra.coeff_mul_eq_countingConvolution [Semiring A] (a b : A[G]) (x : G) :
     (a * b).coeff x = countingConvolution a.coeff b.coeff x := by
   rw [countingConvolution_apply_left, MonoidAlgebra.coeff_mul_eq_sum]
+
+/-- The function of the coefficients of a product in the group algebra of a finite group is the
+counting convolution of the functions of the coefficients of its factors. -/
+theorem _root_.MonoidAlgebra.coeffFunLinearEquiv_mul {R : Type*} [Semiring R] [Semiring A]
+    [Module R A] (a b : A[G]) :
+    MonoidAlgebra.coeffFunLinearEquiv R (a * b) =
+      countingConvolution (MonoidAlgebra.coeffFunLinearEquiv R a)
+        (MonoidAlgebra.coeffFunLinearEquiv R b) := by
+  funext x
+  simp only [MonoidAlgebra.coeffFunLinearEquiv_apply,
+    MonoidAlgebra.coeff_mul_eq_countingConvolution, countingConvolution_apply]
+
+/-- The counting convolution of two point masses is the point mass at the product, with the
+product of the values. -/
+@[simp] theorem countingConvolution_single_single [DecidableEq G] [NonUnitalNonAssocSemiring A]
+    (a b : G) (r s : A) :
+    countingConvolution (Pi.single a r) (Pi.single b s) = Pi.single (a * b) (r * s) := by
+  funext x
+  rw [countingConvolution_apply, Fintype.sum_eq_single b fun y hy ↦ by
+    rw [Pi.single_eq_of_ne hy, mul_zero]]
+  simp [Pi.single_apply, mul_inv_eq_iff_eq_mul]
 
 /-- Counting convolution with zero in the first argument is zero. -/
 @[simp] theorem countingConvolution_zero_left [NonUnitalNonAssocSemiring A] (g : G → A) :
@@ -90,14 +130,10 @@ theorem countingConvolution_smul_right {R : Type*} [AddCommMonoid A] [Mul A]
 theorem countingConvolution_assoc [Semiring A] (f g h : G → A) :
     countingConvolution (countingConvolution f g) h =
       countingConvolution f (countingConvolution g h) := by
-  let e : A[G] ≃ (G → A) := MonoidAlgebra.coeffEquiv.trans Finsupp.equivFunOnFinite
-  have hmul (a b : A[G]) : countingConvolution (e a) (e b) = e (a * b) := by
-    funext x
-    simp [e, Finsupp.equivFunOnFinite, MonoidAlgebra.coeff_mul_eq_countingConvolution]
-  obtain ⟨a, rfl⟩ := e.surjective f
-  obtain ⟨b, rfl⟩ := e.surjective g
-  obtain ⟨c, rfl⟩ := e.surjective h
-  simp only [hmul, mul_assoc]
+  obtain ⟨a, rfl⟩ := (MonoidAlgebra.coeffFunLinearEquiv A).surjective f
+  obtain ⟨b, rfl⟩ := (MonoidAlgebra.coeffFunLinearEquiv A).surjective g
+  obtain ⟨c, rfl⟩ := (MonoidAlgebra.coeffFunLinearEquiv A).surjective h
+  simp only [← MonoidAlgebra.coeffFunLinearEquiv_mul, mul_assoc]
 
 /-- Counting convolution scaled by the inverse of the cast group order.
 If that cast vanishes, the resulting function is zero. -/
@@ -156,6 +192,12 @@ theorem normalizedConvolution_smul_right {R : Type*} [DivisionSemiring A]
   simp only [normalizedConvolution_eq_inv_card_smul_countingConvolution,
     countingConvolution_smul_right]
   exact (smul_comm c _ _).symm
+
+/-- A class function commutes with every function under normalized convolution. -/
+theorem normalizedConvolution_comm_of_apply_mul_comm [Semifield A] {f : G → A}
+    (hf : ∀ a b, f (a * b) = f (b * a)) (g : G → A) :
+    normalizedConvolution f g = normalizedConvolution g f := by
+  rw [normalizedConvolution, normalizedConvolution, countingConvolution_comm_of_apply_mul_comm hf]
 
 /-- Normalized convolution is associative on functions on a finite group. -/
 theorem normalizedConvolution_assoc [Semifield A] (f g h : G → A) :

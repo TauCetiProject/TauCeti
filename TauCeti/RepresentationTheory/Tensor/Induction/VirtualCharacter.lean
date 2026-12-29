@@ -16,7 +16,7 @@ public import TauCeti.RepresentationTheory.Tensor.Induction.Trace
 
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.LinearAlgebra.PiTensorProduct.Finite
-import TauCeti.Data.Fin.Basic
+import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
 import TauCeti.GroupTheory.GroupAction.Orbit.Finset
@@ -55,8 +55,6 @@ of `Fin l`.
 
 ## Main results
 
-* `Subgroup.tensorIndClassFun_character_mem_virtualCharacters`: tensor induction of a genuine
-  character of a finite-index subgroup is a virtual character of `G`.
 * `Subgroup.tensorIndClassFun_mem_virtualCharacters`: tensor induction of any virtual character of
   a finite-index subgroup is a virtual character of `G`.
 * `Subgroup.tensorIndClassFun_sub_of_index_prime`: prime-index decomposition of
@@ -75,23 +73,6 @@ public section
 open scoped Pointwise CategoryTheory.MonoidalCategory TensorProduct
 
 namespace Subgroup
-
-/-- Tensor induction of a genuine character of a finite-index subgroup is a virtual character. -/
-theorem tensorIndClassFun_character_mem_virtualCharacters {k G : Type*} [Field k] [Group G]
-    (U : Subgroup G) [U.FiniteIndex] (V : FDRep k U) :
-    U.tensorIndClassFun V.character ∈ TauCeti.virtualCharacters k G := by
-  let := U.fintypeQuotientOfFiniteIndex
-  let s : U.LeftTransversal :=
-    ⟨Set.range Quotient.out, isComplement_range_left QuotientGroup.out_eq'⟩
-  have : FiniteDimensional k (⨂[k] _ : G ⧸ U, V) := PiTensorProduct.finite
-  let W := FDRep.ofShrink (U.tensorInducedRepresentation s V.ρ)
-  have hV : V.character = fun u ↦ LinearMap.trace k V (V.ρ u) := rfl
-  have hch : U.tensorIndClassFun V.character = W.character := by
-    ext g
-    rw [hV, ← U.trace_tensorInducedRepresentation s V.ρ g]
-    exact (FDRep.character_ofShrink (U.tensorInducedRepresentation s V.ρ) g).symm
-  rw [hch]
-  exact TauCeti.character_mem_virtualCharacters W
 
 private noncomputable def subsetMonomialHom {G : Type*} [Group G] (U : Subgroup G)
     (s : U.LeftTransversal) [DecidableEq (G ⧸ U)] (H : Subgroup G) (T : Finset (G ⧸ U))
@@ -119,32 +100,22 @@ private noncomputable def subsetWreathRep {k G : Type*} [Field k] [Group G] (U :
   have : FiniteDimensional k (⨂[k] _ : ↥T, V) := PiTensorProduct.finite
   FDRep.ofShrink ((Representation.wreathTensor V.ρ ↥T).comp (subsetMonomialHom U s H T hT))
 
-private theorem subsetMonomialHom_orbit_prod {G : Type*} [Group G] (U : Subgroup G)
+private theorem cycleProduct_subsetMonomialHom {G : Type*} [Group G] (U : Subgroup G)
     (s : U.LeftTransversal) [DecidableEq (G ⧸ U)] {H : Subgroup G} (T : Finset (G ⧸ U))
     (hT : ∀ x : H, (x : G) • T = T) (x : H) (q₀ : ↥T) :
-    (List.ofFn fun t : Fin (Function.minimalPeriod ((MulAction.subsetPermOn H T hT x) • ·) q₀) ↦
-        (subsetMonomialHom U s H T hT x).left
-          (((MulAction.subsetPermOn H T hT x)⁻¹ ^ (t : ℕ)) q₀)).prod =
+    TauCeti.WreathProduct.cycleProduct (subsetMonomialHom U s H T hT x) q₀ =
       ⟨(U.leftTransversalRep s q₀.val)⁻¹ *
           x.val ^ Function.minimalPeriod (x.val • ·) q₀.val * U.leftTransversalRep s q₀.val,
         conj_pow_minimalPeriod_mem U x.val (U.leftTransversalRep_mk s q₀.val)⟩ := by
-  rw [← Subgroup.monomialHom_orbit_prod U s x.val q₀.val]
-  -- The restricted orbit list is the ambient orbit list of `U.monomialHom s x`.
-  refine congrArg List.prod (List.ext_getElem (by
-    simp only [List.length_ofFn]
-    rw [MulAction.minimalPeriod_subsetPermOn]
-    exact congrArg₂ _ (funext fun y ↦ (Subgroup.monomialHom_right U s x.val y).symm) rfl)
-    fun i _ _ ↦ ?_)
-  have ha : (((MulAction.subsetPermOn H T hT x)⁻¹ ^ i) q₀).val =
-      ((U.monomialHom s x.val).right⁻¹ ^ i) q₀.val := by
-    rw [← map_inv, ← zpow_natCast (MulAction.subsetPermOn H T hT x⁻¹),
-      MulAction.subsetPermOn_zpow_val hT x⁻¹ (i : ℕ) q₀, ← SemidirectProduct.inv_right,
-      ← map_inv (U.monomialHom s), ← zpow_natCast, Subgroup.monomialHom_right_zpow]
-    simp
-  simp only [List.getElem_ofFn]
-  -- Unfold `(subsetMonomialHom ... x).left` to `(U.monomialHom s x.val).left`.
-  change (U.monomialHom s x.val).left (((MulAction.subsetPermOn H T hT x)⁻¹ ^ i) q₀).val = _
-  rw [ha]
+  have hright : ⇑(U.monomialHom s x.val).right = (x.val • ·) :=
+    funext (U.monomialHom_right s x.val)
+  have hper : Function.minimalPeriod (MulAction.subsetPermOn H T hT x) q₀ =
+      Function.minimalPeriod (x.val • ·) q₀.val := MulAction.minimalPeriod_subsetPermOn ..
+  rw [← U.cycleProduct_monomialHom s x.val q₀.val, TauCeti.WreathProduct.cycleProduct_def,
+    TauCeti.WreathProduct.cycleProduct_def, subsetMonomialHom_right, hper, hright]
+  rw [← map_pow, ← map_pow, ← SubmonoidClass.coe_pow]
+  -- The base coordinates of `subsetMonomialHom` are by definition those of `U.monomialHom s`.
+  rfl
 
 private theorem character_subsetWreathRep {k G : Type*} [Field k] [Group G] (U : Subgroup G)
     [Finite (G ⧸ U)] [DecidableEq (G ⧸ U)] (s : U.LeftTransversal) (H : Subgroup G)
@@ -184,7 +155,7 @@ private theorem character_subsetWreathRep {k G : Type*} [Field k] [Group G] (U :
         ⟨(U.leftTransversalRep s ω.out)⁻¹ * x.val ^ Function.minimalPeriod (x.val • ·) ω.out *
             U.leftTransversalRep s ω.out,
           conj_pow_minimalPeriod_mem U x.val (U.leftTransversalRep_mk s ω.out)⟩).symm
-  have hm := subsetMonomialHom_orbit_prod U s T hT x q.out
+  have hm := cycleProduct_subsetMonomialHom U s T hT x q.out
   exact (congrArg (fun u : U ↦ LinearMap.trace k V (V.ρ u)) hm).trans
     (apply_conj_pow_minimalPeriod_eq_of_orbitRel (fun u v ↦ V.char_conj u v) x.val
       (MulAction.subsetOrbitEquiv_out_rel T hT x q) (U.leftTransversalRep_mk s q.out.val)

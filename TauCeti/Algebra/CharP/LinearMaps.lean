@@ -10,6 +10,7 @@ public import Mathlib.Algebra.CharP.Basic
 public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Module.LinearMap.End
+public import Mathlib.Data.Int.ModEq
 public import Mathlib.RingTheory.Nilpotent.Defs
 -- Non-public: `TauCeti.isNilpotent_sub_one_of_pow_expChar_pow_eq_one` is the ring-level dictionary
 -- between `p`-power order and unipotence, read here in an endomorphism algebra.
@@ -52,6 +53,12 @@ The same holds for an `R`-algebra `A` acting on itself: left multiplication `Alg
   exponential characteristic of `A`.
 * `Module.charP_end_of_nsmul_eq_zero`: the endomorphisms of a nontrivial module killed by
   a prime `ℓ` have characteristic `ℓ`.
+* `Module.nsmul_eq_zero_of_natCast_eq_zero`: every element of a module over a semiring `A` in which
+  `(p : A) = 0` is killed by `p`.
+* `Module.eq_zero_of_nsmul_eq_zero_of_coprime`: a submonoid of such a module has no `n`-torsion for
+  `n` prime to `p`.
+* `Module.zsmul_eq_zsmul_of_modEq`: integers which are congruent modulo `p` act in the same way on a
+  module over a semiring `A` in which `(p : A) = 0`.
 * `Module.End.isNilpotent_sub_one_of_pow_expChar_pow_eq_one`: an endomorphism of `p`-power order of
   a vector space over a field of exponential characteristic `p` is unipotent.
 * `Module.End.exists_pow_char_pow_eq_one_of_isNilpotent_sub_one`: conversely, in characteristic
@@ -109,3 +116,24 @@ theorem Module.charP_end_of_nsmul_eq_zero {A S : Type*} [Semiring A] [AddCommMon
   ext s
   rw [natCast_apply_eq_smul, LinearMap.zero_apply]
   exact hkill s
+
+/-- Every element of a module over a semiring `A` in which `(p : A) = 0` is killed by `p`. -/
+theorem Module.nsmul_eq_zero_of_natCast_eq_zero {A M : Type*} [Semiring A] [AddCommMonoid M]
+    [Module A M] {p : ℕ} (hp : (p : A) = 0) (m : M) : p • m = 0 := by
+  rw [← Nat.cast_smul_eq_nsmul A, hp, zero_smul]
+
+/-- If `(p : A) = 0` and `n` is prime to `p`, then an additive monoid that embeds into a module over
+the semiring `A` has no `n`-torsion. -/
+theorem Module.eq_zero_of_nsmul_eq_zero_of_coprime {A M V : Type*} [Semiring A] [AddMonoid M]
+    [AddCommMonoid V] [Module A V] {p n : ℕ} (hp : (p : A) = 0) (hpn : p.Coprime n) {f : M →+ V}
+    (hf : Function.Injective f) (m : M) (hm : n • m = 0) : m = 0 :=
+  (nsmul_eq_zero_iff_of_coprime hpn).1 ⟨hf <| by
+    rw [map_nsmul, Module.nsmul_eq_zero_of_natCast_eq_zero hp, map_zero], hm⟩
+
+/-- An integer multiple of an element of a module over a semiring `A` in which `(p : A) = 0`
+only depends on the residue of the integer modulo `p`. -/
+theorem Module.zsmul_eq_zsmul_of_modEq {A M : Type*} [Semiring A] [AddCommGroup M] [Module A M]
+    {p : ℕ} (hp : (p : A) = 0) {m n : ℤ} (h : m ≡ n [ZMOD p]) (x : M) : m • x = n • x := by
+  obtain ⟨c, hc⟩ := h.dvd
+  rw [eq_add_of_sub_eq' hc, add_zsmul, mul_zsmul, natCast_zsmul,
+    Module.nsmul_eq_zero_of_natCast_eq_zero hp, add_zero]

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Huber.Basic
+public import TauCeti.RingTheory.Huber.Uniform
 
 /-!
 # Subrings of Huber rings
@@ -17,8 +18,9 @@ only when one also wants completeness.
 
 A subring containing a pseudouniformiser of the ambient Huber ring also has the same bounded
 subsets and the same power-bounded elements as the ambient ring, so its power-bounded subring is
-the trace of the ambient one. For an arbitrary subring, boundedness only descends. These are
-inputs for rings of invariants of finite group actions on Huber pairs.
+the trace of the ambient one. For an arbitrary subring, boundedness only descends. Consequently
+uniformity descends from a subring containing a pseudouniformiser to any smaller one containing
+it. These are inputs for rings of invariants of finite group actions on Huber pairs.
 
 ## Main results
 
@@ -27,6 +29,10 @@ inputs for rings of invariants of finite group actions on Huber pairs.
 * `Subring.isBounded_image_subtype_iff`, `Subring.isPowerBounded_coe_iff`: boundedness and
   power-boundedness in a subring containing a pseudouniformiser agree with those in `R`.
 * `Subring.powerBoundedSubring_eq_comap`: for such a subring, `S° = R° ∩ S`.
+* `Subring.dvd_powerBoundedSubring_iff`: for such a subring, divisibility in `S°` by a unit of `S`
+  can be tested with a power-bounded quotient in `R`.
+* `Subring.isUniform_of_le`: a subring containing a pseudouniformiser is uniform if a larger
+  uniform subring is.
 -/
 
 public section
@@ -34,6 +40,13 @@ public section
 open Filter Topology Pointwise TauCeti.Huber
 
 namespace Subring
+
+/-- A topologically nilpotent natural number stays topologically nilpotent in every subring
+with the subspace topology. This supplies the residue characteristic condition for tilting. -/
+instance fact_isTopologicallyNilpotent_natCast {R : Type*} [Ring R] [TopologicalSpace R]
+    (S : Subring R) {p : ℕ} [h : Fact (IsTopologicallyNilpotent (p : R))] :
+    Fact (IsTopologicallyNilpotent (p : S)) :=
+  ⟨isTopologicallyNilpotent_mk (natCast_mem S p) h.out⟩
 
 section Tate
 
@@ -94,6 +107,45 @@ theorem powerBoundedSubring_eq_comap (S : Subring R) [NonarchimedeanAddGroup S] 
     powerBoundedSubring S = (powerBoundedSubring R).comap S.subtype := by
   ext x
   simp [S.isPowerBounded_coe_iff hϖ hmem]
+
+/-- **Divisibility by a unit in the power-bounded subring of a subring.** Let `S` be a subring
+containing a pseudouniformiser of the ambient Huber ring, and let `a ∈ S°` be a unit of `S`. Then
+`a ∣ b` in `S°` exactly when `b = a c` for some power-bounded `c ∈ R`. -/
+theorem dvd_powerBoundedSubring_iff (S : Subring R) [NonarchimedeanRing S] {ϖ : R}
+    (hϖ : IsPseudoUniformizer ϖ) (hmem : ϖ ∈ S) {a b : powerBoundedSubring S}
+    (ha : IsUnit (a : S)) :
+    a ∣ b ↔ ∃ c : R, IsPowerBounded c ∧ ((b : S) : R) = (a : S) * c := by
+  refine ⟨fun ⟨d, hd⟩ ↦ ⟨_, (S.isPowerBounded_coe_iff hϖ hmem).mpr
+    (mem_powerBoundedSubring.mp d.property), by simp [hd]⟩, fun ⟨c, hc, h⟩ ↦ ?_⟩
+  obtain ⟨v, hv⟩ := ha
+  have hinv : ((↑v⁻¹ : S) : R) * (v : S) = 1 := by
+    rw [← Subring.coe_mul, v.inv_mul, Subring.coe_one]
+  have hcv : ((↑v⁻¹ * (b : S) : S) : R) = c := by
+    simp [h, ← hv, ← mul_assoc, hinv]
+  refine ⟨⟨↑v⁻¹ * (b : S), mem_powerBoundedSubring.mpr
+    ((S.isPowerBounded_coe_iff hϖ hmem).mp (hcv ▸ hc))⟩, Subtype.ext ?_⟩
+  simp [← hv]
+
+/-- A subring of a uniform Huber ring that contains a pseudouniformiser of the ring is uniform. -/
+theorem isUniform_of_isPseudoUniformizer_mem [IsUniform R] (S : Subring R) {ϖ : R}
+    (hϖ : IsPseudoUniformizer ϖ) (hmem : ϖ ∈ S) : IsUniform S := by
+  refine isUniform_iff.mpr ((S.isBounded_image_subtype_iff hϖ hmem).mp
+    ((IsUniform.isBounded_setOf_isPowerBounded (A := R)).subset ?_))
+  rintro _ ⟨x, hx, rfl⟩
+  exact (S.isPowerBounded_coe_iff hϖ hmem).mpr hx
+
+/-- **Uniformity descends to smaller subrings.** If `S ≤ T` are subrings of a Huber ring and `S`
+contains a pseudouniformiser of the ambient ring, then `S` is uniform as soon as `T` is: the
+power-bounded elements of `S` are power-bounded in `T`, and both subrings test boundedness in
+`R`. -/
+theorem isUniform_of_le {S T : Subring R} (hST : S ≤ T) {ϖ : R} (hϖ : IsPseudoUniformizer ϖ)
+    (hmem : ϖ ∈ S) [IsUniform T] : IsUniform S := by
+  have hT := (T.isBounded_image_subtype_iff hϖ (hST hmem)).mpr
+    (IsUniform.isBounded_setOf_isPowerBounded (A := T))
+  refine isUniform_iff.mpr ((S.isBounded_image_subtype_iff hϖ hmem).mp (hT.subset ?_))
+  rintro _ ⟨x, hx, rfl⟩
+  exact ⟨⟨x, hST x.property⟩, (T.isPowerBounded_coe_iff hϖ (hST hmem)).mp
+    ((S.isPowerBounded_coe_iff hϖ hmem).mpr hx), rfl⟩
 
 end Huber
 

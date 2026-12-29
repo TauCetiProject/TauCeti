@@ -50,6 +50,8 @@ on a finite-dimensional vector space is the basic example.
   symplectic forms by the differential of a symplectomorphism.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.isSymplectomorphism_mfderivToContinuousLinearEquiv`: the
   differential of a symplectomorphism is a linear symplectomorphism of the tangent-fiber forms.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.isNondegenerate_mpullback_of_bijective`: a smooth map with
+  bijective differentials pulls a nondegenerate form back to a nondegenerate form.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.isNondegenerate_mpullback_of_isLocalDiffeomorph`: a local
   diffeomorphism pulls a nondegenerate form back to a nondegenerate form.
 * `IsLocalDiffeomorph.eq_zero_of_isNondegenerate_mpullback`: a two-form whose pullback along a
@@ -84,6 +86,9 @@ on a finite-dimensional vector space is the basic example.
   (`TauCeti.SymplecticForm.eval₂_constSmooth_mfderiv_eq`,
   `TauCeti.SymplecticForm.eval₂_constSmooth_mfderiv_continuousLinearMap`,
   `TauCeti.SmoothTwoForm.mpullback_constSmooth_eq_mpullback_subtype_val_iff`).
+* `TauCeti.SymplecticForm.mpullback_constSmooth_eq_smul`: a continuous linear map `L` with
+  `σ (L v) (L w) = c τ v w` pulls `σ.constSmooth` back to `c • τ.constSmooth` (a linear
+  symplectic map for `c = 1`, an anti-symplectic one for `c = -1`).
 * `TauCeti.SymplecticForm.mpullback_smul_id_constSmooth`: the dilation `v ↦ a v` pulls a constant
   symplectic form back to `a²` times itself.
 * `TauCeti.SymplecticForm.mpullback_const_add_constSmooth`: every translation of `V` preserves a
@@ -254,13 +259,21 @@ theorem IsNondegenerate.isSymplectomorphism_mfderivToContinuousLinearEquiv (ψ :
   SymplecticForm.isSymplectomorphism_iff_transport_eq.2 (hσ.symplecticFormAt_transport ψ hψ y)
 
 include hσ in
+/-- A smooth map whose differentials are bijective pulls a nondegenerate form back to a
+nondegenerate form. -/
+theorem IsNondegenerate.isNondegenerate_mpullback_of_bijective {f : M₂ → M}
+    (hf : ContMDiff I₂ I ∞ f) (hd : ∀ x, Function.Bijective (mfderiv I₂ I f x)) :
+    SmoothTwoForm.IsNondegenerate (SmoothForm.mpullback f hf σ) := fun x ↦
+  (nondegenerate_bilinFormAt_mpullback_iff hf σ (hd x)).2 (hσ (f x))
+
+include hσ in
 /-- A local diffeomorphism, such as a diffeomorphism, pulls a nondegenerate form back to a
 nondegenerate form. -/
 theorem IsNondegenerate.isNondegenerate_mpullback_of_isLocalDiffeomorph {f : M₂ → M}
     (hf : IsLocalDiffeomorph I₂ I ∞ f) :
-    SmoothTwoForm.IsNondegenerate (SmoothForm.mpullback f hf.contMDiff σ) := fun x ↦
-  have hinv := hf.isInvertible_mfderiv (by simp) x
-  (nondegenerate_bilinFormAt_mpullback_iff _ σ ⟨hinv.injective, hinv.surjective⟩).2 (hσ (f x))
+    SmoothTwoForm.IsNondegenerate (SmoothForm.mpullback f hf.contMDiff σ) :=
+  hσ.isNondegenerate_mpullback_of_bijective _ fun x ↦
+    (hf.isInvertible_mfderiv (by simp) x).bijective
 
 /-- A two-form whose pullback along a local diffeomorphism `f` is nondegenerate is nondegenerate at
 every point `f x`: a tangent vector at `f x` pairing to zero with every vector is zero. -/
@@ -571,6 +584,14 @@ lemma constSmooth_apply (omegaForm : SymplecticForm V) (x v w : V) :
   exact (SmoothTwoForm.const_model_apply omegaForm.toBilinForm.toContinuousBilinearMap
     omegaForm.isAlt x v w).trans (by rfl)
 
+/-- The alternating map underlying a constant smooth symplectic form evaluates on a pair as the
+defining algebraic form. This is `TauCeti.SymplecticForm.constSmooth_apply` without
+`TauCeti.SmoothBundleForm.eval₂`. -/
+@[simp]
+lemma constSmooth_val_apply_pair (omegaForm : SymplecticForm V) (x v w : V) :
+    omegaForm.constSmooth.val x ![v, w] = omegaForm v w :=
+  (SmoothBundleForm.eval₂_apply _ _ _ _).symm.trans (omegaForm.constSmooth_apply x v w)
+
 /-- Under the canonical identification of a self-model tangent fiber with the model space,
 evaluating a constant smooth symplectic form is evaluating its defining bilinear form. -/
 lemma fromTangentSpace_constSmooth_apply (omegaForm : SymplecticForm V) (x : V)
@@ -684,22 +705,29 @@ theorem IsSymplectomorphism.mpullback_constSmooth {σ₁ : SymplecticForm V} {σ
     fromTangentSpace_constSmooth_apply]
   exact he.apply _ _
 
+variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] [FiniteDimensional ℝ W] in
+/-- **Linear maps that rescale constant forms.** If a continuous linear map `L : W → V` between
+symplectic vector spaces `(W, τ)` and `(V, σ)` satisfies `σ (L v) (L w) = c τ(v, w)` for all
+`v, w`, then `L` pulls the constant form `σ` back to `c τ`. For `c = 1` these are the linear
+symplectic maps, and for `c = -1` the anti-symplectic ones, such as a reflection of the plane. -/
+theorem mpullback_constSmooth_eq_smul (σ : SymplecticForm V) {τ : SymplecticForm W}
+    (L : W →L[ℝ] V) {c : ℝ} (h : ∀ v w, σ (L v) (L w) = c * τ v w) :
+    SmoothForm.mpullback L L.contMDiff σ.constSmooth = c • τ.constSmooth := by
+  refine SmoothBundleForm.ext_eval₂ fun x u w ↦ ?_
+  rw [SmoothForm.eval₂_mpullback, eval₂_constSmooth_mfderiv_continuousLinearMap,
+    SmoothForm.eval₂_smul, fromTangentSpace_constSmooth_apply]
+  exact h u w
+
 /-- **Dilations are conformally symplectic.** The dilation `v ↦ a v` of a symplectic vector space
 `(V, σ)` pulls the constant form `σ` back to `a² σ`. -/
 theorem mpullback_smul_id_constSmooth (σ : SymplecticForm V) (a : ℝ) :
     SmoothForm.mpullback (a • ContinuousLinearMap.id ℝ V)
-        (a • ContinuousLinearMap.id ℝ V).contMDiff σ.constSmooth = (a ^ 2) • σ.constSmooth := by
+        (a • ContinuousLinearMap.id ℝ V).contMDiff σ.constSmooth = (a ^ 2) • σ.constSmooth :=
   -- On vectors of `V`, `σ (a v) (a v') = a² σ v v'`.
-  have key (v v' : V) :
-      σ ((a • ContinuousLinearMap.id ℝ V) v) ((a • ContinuousLinearMap.id ℝ V) v') =
-        a ^ 2 • σ v v' := by
-    simp only [smul_apply, ContinuousLinearMap.id_apply, map_smul,
-      LinearMap.smul_apply, smul_eq_mul]
+  σ.mpullback_constSmooth_eq_smul _ fun v v' ↦ by
+    simp only [smul_apply, ContinuousLinearMap.id_apply, map_smul, LinearMap.smul_apply,
+      smul_eq_mul]
     ring
-  refine SmoothBundleForm.ext_eval₂ fun x u w ↦ ?_
-  rw [SmoothForm.eval₂_mpullback, eval₂_constSmooth_mfderiv_continuousLinearMap,
-    SmoothForm.eval₂_smul, fromTangentSpace_constSmooth_apply]
-  exact key u w
 
 /-- **Translations preserve a constant symplectic form.** For every `a : V`, the translation
 `x ↦ a + x` pulls the constant two-form `σ` back to itself, since its derivative is the

@@ -9,8 +9,10 @@ public import TauCeti.Algebra.AlgebraicGroup.Connected.Characteristic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Basic
+import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Dimension
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.RationalPoint
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
 import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.Algebra.AlgebraicGroup.Smooth.IdentityComponent
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
@@ -22,6 +24,7 @@ For a closed subgroup `N` of an affine group `G`, `HopfIdeal.identityComponent` 
 `N°` as a closed subgroup of `G`. Its quotient coordinate algebra is canonically isomorphic
 to the coordinate algebra obtained by taking the identity component inside `N`.
 
+For a reduced closed subgroup its identity component has a prime defining ideal.
 The identity component has the same tangent Lie algebra as `N`, and hence the same dimension
 when `N` is smooth. Conjugating `N` by a rational point `g` conjugates `N°`:
 `(gNg⁻¹)° = gN°g⁻¹`, an equality of closed subgroup schemes. When `G` and `N` are reduced,
@@ -69,12 +72,24 @@ theorem mem_identityComponent (I : HopfIdeal k H) (x : H) :
           (k := k) (H := FiniteTypeCommHopfAlgCat.quotient H I) :=
   by rw [identityComponent, mem_comapOfSurjective]
 
+/-- An `A`-point of the closed subgroup `N` cut out by `I` lies in `N°`, viewed in the ambient
+group, exactly when it lies in the identity component of `N`. -/
+theorem quotientPointsHom_mem_quotientPointsSubgroup_identityComponent_iff (I : HopfIdeal k H)
+    {A : CommAlgCat k}
+    (q : HopfAlgebra.points (R := k) (H := FiniteTypeCommHopfAlgCat.quotient H I) A) :
+    CommHopfAlgCat.quotientPointsHom H.obj I A q ∈
+        CommHopfAlgCat.quotientPointsSubgroup H.obj I.identityComponent A ↔
+      q ∈ CommHopfAlgCat.quotientPointsSubgroup (FiniteTypeCommHopfAlgCat.quotient H I).obj
+        (HopfAlgebra.identityComponentHopfIdeal
+          (k := k) (H := FiniteTypeCommHopfAlgCat.quotient H I)) A := by
+  rw [CommHopfAlgCat.coe_quotientPointsHom, identityComponent]
+  exact BialgHom.mapDomain_mem_quotientPointsSubgroup_comapOfSurjective_iff _ _ _ _ q
+
 /-- The identity component of a closed subgroup is contained in that subgroup.
 The inequality is reversed on defining ideals. -/
 theorem le_identityComponent (I : HopfIdeal k H) : I ≤ I.identityComponent := by
-  intro x hx
-  rw [mem_identityComponent, (CommHopfAlgCat.mkQuotient_eq_zero_iff _ _ _).mpr hx]
-  exact zero_mem _
+  rw [identityComponent]
+  exact CommHopfAlgCat.le_comapOfSurjective_mkQuotient _
 
 /-- A connected closed subgroup of a closed subgroup `N` is contained in the identity
 component of `N`. The inequalities are reversed because they compare defining ideals. -/
@@ -88,7 +103,7 @@ theorem identityComponent_le_of_le {I J : HopfIdeal k H} (hIJ : I ≤ J)
   intro x hx
   apply (CommHopfAlgCat.mkQuotient_eq_zero_iff H.obj J x).mp
   rw [← CommHopfAlgCat.mkQuotient_comp_quotientMapOfLe H.obj hIJ]
-  exact CommHopfAlgCat.identityComponentHopfIdeal_toIdeal_le_ker_of_connected f
+  exact HopfAlgebra.identityComponentHopfIdeal_toIdeal_le_ker f.hom
     (HopfIdeal.mem_toIdeal.mpr ((mem_identityComponent I x).mp hx))
 
 /-- Computing the coordinate algebra of `N°` inside `G` or inside `N` gives isomorphic
@@ -121,6 +136,22 @@ theorem geometricallyConnected_identityComponent (I : HopfIdeal k H) :
   (geometricallyConnectedCommHopfAlgProperty k).prop_of_iso
     I.identityComponentQuotientIso.symm
     (FiniteTypeCommHopfAlgCat.geometricallyConnected_identityComponent _)
+
+/-- The identity component of a reduced closed subgroup of an affine group of
+finite type over a field has a prime defining ideal. -/
+theorem isPrime_identityComponent (I : HopfIdeal k H)
+    [IsReduced (FiniteTypeCommHopfAlgCat.quotient H I)] :
+    I.identityComponent.toIdeal.IsPrime := by
+  let Q := FiniteTypeCommHopfAlgCat.quotient H I.identityComponent
+  let e := _root_.CommHopfAlgCat.ofIso I.identityComponentQuotientIso
+  have hiRed := FiniteTypeCommHopfAlgCat.isReduced_identityComponent
+    (FiniteTypeCommHopfAlgCat.quotient H I)
+  have hr : IsReduced Q := isReduced_of_injective e.toAlgEquiv.toRingHom e.injective
+  have hi : IrreducibleSpace (PrimeSpectrum Q) :=
+    I.geometricallyConnected_identityComponent.irreducibleSpace k Q.obj
+  have hp : (⊥ : Ideal Q).IsPrime := by
+    simpa using PrimeSpectrum.irreducibleSpace_iff_isPrime_nilradical.mp hi
+  exact (Ideal.Quotient.isDomain_iff_prime _).mp (IsDomain.of_bot_isPrime Q)
 
 /-- The identity component of a smooth closed subgroup is smooth. -/
 theorem smooth_identityComponent (I : HopfIdeal k H)

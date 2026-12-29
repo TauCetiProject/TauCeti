@@ -1,0 +1,253 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Lie.Current.MaurerCartan.CompletedDifferential
+public import TauCeti.Algebra.Lie.Current.Sugawara.InnerCorrection
+public import TauCeti.Algebra.Lie.Current.Sugawara.Poisson
+
+import Mathlib.Algebra.CharZero.Infinite
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Perfect
+
+/-!
+# Continuous differentials on opers: derivations and their inner corrections
+
+Let `L` be a finite-dimensional Lie algebra over a field `K` whose Killing form `κ_L` is
+nondegenerate, and let `2 a Φ = κ_L`, the critical level. The functions of a Laurent series
+`q = ∑ⱼ q_j tʲ`, the coordinate of a `PGL₂`-oper, map to the center of the completed enveloping
+algebra `Û` by `ψ q_j = (6 / dim L) S_{-j-2}` (`TauCeti.CurrentAlgebra.sugawaraOperHom`), for the
+Segal--Sugawara modes `Sₙ`. The elements `(6 / dim L) S_{-j-2}(ℏ)` of the deformation `A_ℏ` in the
+level lift `ψ q_j` and tend to zero as `j → -∞`. For these lifts this file computes the derivation
+`D_ξ` of `Û` attached to a continuous differential `ξ = ∑ⱼ f_j dq_j` on opers, and its inner
+corrections `b (g, ξ)` for the action of loops. With `λ = 6 / (a dim L)`,
+
+`D_ξ = ∑ⱼ ψ (f_j) λ t^{-j-1} d/dt`,
+
+`b (g, ξ) = ∑ⱼ ψ (f_j) λ (a / 2 · Res(t^{-j-1} Φ(θ g, θ g) dt) - ι(t^{-j-1} θ g))`,
+
+where `θ g` is the logarithmic derivative of `g`. The second formula holds for `g` in the commutator
+subgroup of a group which fixes the center and commutes with multiplication by the powers of `t` on
+currents, and for all loops of `SLₙ` in characteristic zero.
+
+A function `z` on opers, possibly an infinite series, has the lift `s z` to `A_ℏ` obtained by
+substituting the lifts of the `q_j` in decreasing order of `j`. For loops `g` of `SLₙ` the formula
+for `b (g, dz)` computes the first-order change `(g · s z - s z) / ℏ mod ℏ` of this lift
+(`TauCeti.CurrentAlgebra.hasSum_levelDividedDifference_orderedLift_specialLinear`).
+
+## Main definitions
+
+* `TauCeti.CurrentAlgebra.sugawaraOperLift`: the lifts `(6 / dim L) S_{-j-2}(ℏ)`.
+
+## Main results
+
+* `TauCeti.CurrentAlgebra.hasSum_completedLevelDividedDerivation_sugawaraOperLift`: the formula for
+  `D_ξ`.
+* `TauCeti.CurrentAlgebra.MaurerCartanAction.hasSum_completedCorrection_sugawaraOperLift`: the
+  formula for `b (g, ξ)` on commutators.
+* `CurrentAlgebra.isInnerCorrection_completedLevelDividedDerivation_sugawaraOperLift_specialLinear`:
+  the inner corrections of `D_ξ` for loops of `SLₙ`.
+* `TauCeti.CurrentAlgebra.hasSum_levelDividedDifference_orderedLift_specialLinear`: the first-order
+  change of the ordered lifts under loops of `SLₙ`.
+
+## References
+
+* E. Frenkel, D. Gaitsgory, *Local geometric Langlands correspondence and affine Kac–Moody
+  algebras*, [arXiv:math/0508382](https://arxiv.org/abs/math/0508382), §7.4.
+* E. Frenkel, *Langlands Correspondence for Loop Groups*, Cambridge Stud. Adv. Math. 103 (2007),
+  §8.1.4 for the deformation in the level.
+-/
+
+public section
+
+noncomputable section
+
+open Filter LieAlgebra TauCeti.LaurentCoordinateAlgebra TauCeti.SpecialLinear Topology
+open scoped LaurentSeries
+
+-- The coefficientwise algebra structure matches the module used by the tensor product.
+attribute [local instance 1100] HahnSeries.instAlgebra
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+namespace TauCeti.CurrentAlgebra
+
+section Lift
+
+variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L] [FiniteDimensional K L]
+  [LieAlgebra.IsKilling K L]
+  {Φ : LinearMap.BilinForm K L} (hΦ : Φ.lieInvariant L) (hΦs : Φ.IsSymm) {a : K}
+  (h : (2 * a) • Φ = killingForm K L)
+
+local notation "Û" => CompletedEnveloping Φ hΦ hΦs a
+
+/-- **The lifts of the oper coordinates to the deformation in the level**: the element
+`(6 / dim L) S_{-j-2}(ℏ)` of `A_ℏ`, which lifts the central element `(6 / dim L) S_{-j-2}` of `Û`
+attached to the coordinate `q_j` of an oper. -/
+def sugawaraOperLift (p : Unit × ℤ) :
+    (Subalgebra.center K Û).comap (levelSpecialization Φ hΦ hΦs a) :=
+  (6 / Module.finrank K L : K) • ⟨_, deformedSugawaraMode_mem_comap_center hΦ hΦs h (-p.2 - 2)⟩
+
+/-- The underlying element of the lift of `q_j` is `(6 / dim L) S_{-j-2}(ℏ)`. -/
+@[simp]
+theorem coe_sugawaraOperLift (p : Unit × ℤ) :
+    (sugawaraOperLift hΦ hΦs h p : LevelDeformation Φ hΦ hΦs a) =
+      (6 / Module.finrank K L : K) • deformedSugawaraMode Φ hΦ hΦs a (-p.2 - 2) :=
+  (rfl)
+
+/-- The lift of `q_j` specializes to the central element attached to `q_j`. -/
+theorem levelSpecialization_sugawaraOperLift (p : Unit × ℤ) :
+    levelSpecialization Φ hΦ hΦs a (sugawaraOperLift hΦ hΦs h p) =
+      sugawaraOperHom hΦ hΦs h (coord p.1 p.2) := by
+  obtain ⟨⟨⟩, j⟩ := p
+  rw [sugawaraOperHom_coord]
+  simp
+
+/-- The lifts of the oper coordinates `q_j` tend to zero as `j → -∞`. -/
+theorem tendsto_sugawaraOperLift :
+    Tendsto (sugawaraOperLift hΦ hΦs h) (comap Prod.snd atBot) (𝓝 0) := by
+  refine tendsto_subtype_rng.2 ?_
+  have hidx : Tendsto (fun p : Unit × ℤ ↦ -p.2 - 2) (comap Prod.snd atBot) atTop :=
+    (tendsto_atTop_add_const_right _ (-2) tendsto_neg_atBot_atTop).comp tendsto_comap
+  have hlim := (tendsto_deformedSugawaraMode (Φ := Φ) (hΦ := hΦ) (hΦs := hΦs) (a := a)).comp hidx
+  simpa using hlim.const_smul (6 / Module.finrank K L : K)
+
+/-- **The derivation of `Û` attached to a continuous differential on opers.** For the lifts
+`(6 / dim L) S_{-j-2}(ℏ)` of the coordinates, the differential `∑ⱼ f_j dq_j` gives the derivation
+`∑ⱼ ψ (f_j) (6 / dim L) a⁻¹ t^{-j-1} d/dt`. -/
+theorem hasSum_completedLevelDividedDerivation_sugawaraOperLift
+    (ξ : CompletedDifferential Unit K) (y : Û) :
+    HasSum (fun p : Unit × ℤ ↦ (sugawaraOperHom hΦ hΦs h (CompletedDifferential.coeff p ξ) : Û) *
+        ((6 / Module.finrank K L * a⁻¹ : K) • (vectorFieldCompletedEnvelopingDerivation Φ hΦ hΦs a
+          (HahnSeries.single (-p.2 - 1) 1) : Module.End K Û) y))
+      (((completedLevelDividedDerivation (continuous_sugawaraOperHom hΦ hΦs h)
+        (tendsto_sugawaraOperLift hΦ hΦs h) ξ : derivationLieAlgebra K Û) : Module.End K Û) y) := by
+  refine (AlgHom.hasSum_completedDifferentialToDerivation_apply _ _ _ _ _ _ _ _
+    (continuous_sugawaraOperHom hΦ hΦs h) (tendsto_sugawaraOperLift hΦ hΦs h) ξ y).congr_fun
+      fun p ↦ ?_
+  have hp : -p.2 - 1 = -p.2 - 2 + 1 := by ring
+  rw [hp, sugawaraOperLift, map_smul, levelDividedDerivation_deformedSugawaraMode _ _ h, smul_smul,
+    SetLike.val_smul, LinearMap.smul_apply]
+
+namespace MaurerCartanAction
+
+variable {hΦ hΦs} {Γ : Type*} [Group Γ] {ρ : MaurerCartanAction Γ Φ}
+
+/-- **The inner corrections for continuous differentials on opers.** At the critical level
+`2 a Φ = κ_L`, let the group `M` fix the center of `Û` pointwise and act on currents by
+automorphisms which commute with multiplication by the powers of `t`. For `g` in the commutator
+subgroup of `M` and `ξ = ∑ⱼ f_j dq_j`, the sum `b (g, ξ)` of the divided changes of the lifts
+`(6 / dim L) S_{-j-2}(ℏ)` is `∑ⱼ ψ (f_j) (6 / dim L) a⁻¹ c_j(g)`, where
+`c_j(g) = a / 2 · Res(t^{-j-1} Φ(θ g, θ g) dt) - ι(t^{-j-1} θ g)`. -/
+theorem hasSum_completedCorrection_sugawaraOperLift {M : Type*} [Group M] (f : M →* Γ)
+    (hf : ∀ g (m : ℤ) u, ρ.toMonoidHom (f g) (HahnSeries.single m (1 : K) • u) =
+      HahnSeries.single m (1 : K) • ρ.toMonoidHom (f g) u)
+    (hfix : ∀ g, ∀ z ∈ Subalgebra.center K Û, ρ.completedEnvelopingAut hΦ hΦs a (f g) z = z)
+    {g : M} (hg : g ∈ commutator M) (ξ : CompletedDifferential Unit K) :
+    HasSum (fun p : Unit × ℤ ↦ (sugawaraOperHom hΦ hΦs h (CompletedDifferential.coeff p ξ) : Û) *
+        ((6 / Module.finrank K L * a⁻¹ : K) • ρ.vectorFieldCorrection hΦ hΦs a (a / 2)
+          (HahnSeries.single (-p.2 - 1) 1) (f g)))
+      (ρ.completedCorrection (continuous_sugawaraOperHom hΦ hΦs h)
+        (fun y ↦ hfix g _ (sugawaraOperHom hΦ hΦs h y).property) (tendsto_sugawaraOperLift hΦ hΦs h)
+          (levelSpecialization_sugawaraOperLift hΦ hΦs h) ξ) := by
+  refine (AlgHom.hasSum_completedDividedDifference _ _ _ _ _ _ _
+    (continuous_sugawaraOperHom hΦ hΦs h) _ _ ξ).congr_fun fun p ↦ ?_
+  have hp : -p.2 - 1 = -p.2 - 2 + 1 := by ring
+  rw [hp, ← smul_smul, ← levelDividedDifference_deformedSugawaraMode h f (-p.2 - 2)
+    (fun g ↦ hf g _) hfix hg, ← map_smul]
+  -- the two arguments have the same underlying element `(6 / dim L) S_{-j-2}(ℏ)`
+  congr 2
+
+end MaurerCartanAction
+
+end Lift
+
+/-! ### Loops of the special linear group -/
+
+section SpecialLinear
+
+variable {K : Type*} [Field K] [CharZero K] {n : ℕ}
+  {Φ : LinearMap.BilinForm K
+    (Module.Dual K (Bialgebra.CotangentSpace K (coordinateHopfAlgebra K n)))}
+  {hΦ : Φ.lieInvariant (Module.Dual K (Bialgebra.CotangentSpace K (coordinateHopfAlgebra K n)))}
+  {hΦs : Φ.IsSymm} {a : K} (h : (2 * a) • Φ = killingForm K _)
+
+local notation "Û" => CompletedEnveloping Φ hΦ hΦs a
+
+/-- **The inner corrections for continuous differentials on opers, for loops of `SLₙ`.** At the
+critical level `2 a Φ = κ`, for every loop `g` and `ξ = ∑ⱼ f_j dq_j`, the sum `b (g, ξ)` of the
+divided changes of the lifts `(6 / dim) S_{-j-2}(ℏ)` is `∑ⱼ ψ (f_j) (6 / dim) a⁻¹ c_j(g)`, where
+`c_j(g) = a / 2 · Res(t^{-j-1} Φ(dlog g, dlog g) dt) - ι(t^{-j-1} dlog g)`. -/
+theorem hasSum_completedCorrection_sugawaraOperLift_specialLinear
+    (g : Derivation.adjointFormStabilizer K⸨X⸩ Φ) (ξ : CompletedDifferential Unit K) :
+    HasSum (fun p : Unit × ℤ ↦ (sugawaraOperHom hΦ hΦs h (CompletedDifferential.coeff p ξ) : Û) *
+        ((6 / Module.finrank K (Module.Dual K (Bialgebra.CotangentSpace K
+          (coordinateHopfAlgebra K n))) * a⁻¹ : K) •
+            (loopMaurerCartanAction K _ Φ).vectorFieldCorrection hΦ hΦs a (a / 2)
+              (HahnSeries.single (-p.2 - 1) 1) g))
+      ((loopMaurerCartanAction K _ Φ).completedCorrection (continuous_sugawaraOperHom hΦ hΦs h)
+        (fun y ↦ completedEnvelopingAut_specialLinear_apply_eq_self_of_mem_center hΦ hΦs a g
+          (sugawaraOperHom hΦ hΦs h y).property) (tendsto_sugawaraOperLift hΦ hΦs h)
+            (levelSpecialization_sugawaraOperLift hΦ hΦs h) ξ) := by
+  have : CharZero K⸨X⸩ := HahnSeries.charZero
+  obtain ⟨g, rfl⟩ := (specialLinearLoopEquiv K hΦ).surjective g
+  exact MaurerCartanAction.hasSum_completedCorrection_sugawaraOperLift h
+    (specialLinearLoopEquiv K hΦ).toMonoidHom (fun g m u ↦ by simp [loopAdjoint_smul])
+    (fun g z hz ↦ completedEnvelopingAut_specialLinear_apply_eq_self_of_mem_center hΦ hΦs a _ hz)
+    Group.IsPerfect.mem_commutator ξ
+
+/-- **Conjugating the derivations of continuous differentials on opers by loops of `SLₙ`.** At the
+critical level the derivation `D_ξ = ∑ⱼ ψ (f_j) (6 / dim) a⁻¹ t^{-j-1} d/dt` of `Û` satisfies
+`g ∘ D_ξ ∘ g⁻¹ = D_ξ + ad (b g)` for every loop `g`, for the elements
+`b g = ∑ⱼ ψ (f_j) (6 / dim) a⁻¹ (a / 2 · Res(t^{-j-1} Φ(dlog g, dlog g) dt) - ι(t^{-j-1} dlog g))`,
+and `b (g g') = b g + g (b g')`. -/
+theorem isInnerCorrection_completedLevelDividedDerivation_sugawaraOperLift_specialLinear
+    (ξ : CompletedDifferential Unit K) :
+    derivationLieAlgebra.IsInnerCorrection ((MulSemiringAction.toRingAut (Û ≃ₐ[K] Û) _).comp
+        ((loopMaurerCartanAction K _ Φ).completedEnvelopingAut hΦ hΦs a))
+      (completedLevelDividedDerivation (continuous_sugawaraOperHom hΦ hΦs h)
+        (tendsto_sugawaraOperLift hΦ hΦs h) ξ : derivationLieAlgebra K Û)
+      fun g ↦ ∑' p : Unit × ℤ,
+        (sugawaraOperHom hΦ hΦs h (CompletedDifferential.coeff p ξ) : Û) *
+          ((6 / Module.finrank K (Module.Dual K (Bialgebra.CotangentSpace K
+            (coordinateHopfAlgebra K n))) * a⁻¹ : K) •
+              (loopMaurerCartanAction K _ Φ).vectorFieldCorrection hΦ hΦs a (a / 2)
+                (HahnSeries.single (-p.2 - 1) 1) g) := by
+  simp only [(hasSum_completedCorrection_sugawaraOperLift_specialLinear h _ ξ).tsum_eq]
+  exact (loopMaurerCartanAction K _ Φ).isInnerCorrection_completedLevelDividedDerivation _ (.id _)
+    (fun g y ↦ completedEnvelopingAut_specialLinear_apply_eq_self_of_mem_center hΦ hΦs a g
+      (sugawaraOperHom hΦ hΦs h y).property) _ (levelSpecialization_sugawaraOperLift hΦ hΦs h) ξ
+
+/-- **The first-order change under loops of `SLₙ` of the ordered lift of a function on opers.** Let
+`z` be a function on opers and let `w` be the element of `A_ℏ` obtained by substituting the lifts
+`(6 / dim) S_{-j-2}(ℏ)` for the coordinates `q_j` in `z`, in decreasing order of `j`. It lifts the
+central element `ψ z`. At the critical level a loop `g` changes `w`, to first order in `ℏ`, by `ℏ`
+times `∑ⱼ ψ (∂z/∂q_j) (6 / dim) a⁻¹ c_j(g)`, where
+`c_j(g) = a / 2 · Res(t^{-j-1} Φ(dlog g, dlog g) dt) - ι(t^{-j-1} dlog g)`. -/
+theorem hasSum_levelDividedDifference_orderedLift_specialLinear
+    (g : Derivation.adjointFormStabilizer K⸨X⸩ Φ) (z : LaurentCoordinateAlgebra Unit K) :
+    HasSum (fun p : Unit × ℤ ↦
+        (sugawaraOperHom hΦ hΦs h (CompletedDifferential.coeff p (d Unit K z)) : Û) *
+          ((6 / Module.finrank K (Module.Dual K (Bialgebra.CotangentSpace K
+            (coordinateHopfAlgebra K n))) * a⁻¹ : K) •
+              (loopMaurerCartanAction K _ Φ).vectorFieldCorrection hΦ hΦs a (a / 2)
+                (HahnSeries.single (-p.2 - 1) 1) g))
+      (levelDividedDifference
+        ((loopMaurerCartanAction K _ Φ).levelDeformationAut hΦ hΦs a g).toAlgHom
+        ⟨orderedLift (fun p ↦ (sugawaraOperLift hΦ hΦs h p : LevelDeformation Φ hΦ hΦs a))
+            ((continuous_subtypeVal.tendsto' 0 0 (Subalgebra.coe_zero _)).comp
+              (tendsto_sugawaraOperLift hΦ hΦs h)) z,
+          MaurerCartanAction.mem_equalizer_levelDeformationAut_iff.2 <| by
+            rw [AlgHom.map_orderedLift_eq_center _
+              (isOpenQuotientMap_levelSpecialization Φ hΦ hΦs a) _
+              (continuous_sugawaraOperHom hΦ hΦs h) (tendsto_sugawaraOperLift hΦ hΦs h)
+              (levelSpecialization_sugawaraOperLift hΦ hΦs h) z]
+            exact completedEnvelopingAut_specialLinear_apply_eq_self_of_mem_center hΦ hΦs a g
+              (sugawaraOperHom hΦ hΦs h z).property⟩) := by
+  rw [← MaurerCartanAction.completedCorrection_d]
+  exact hasSum_completedCorrection_sugawaraOperLift_specialLinear h g _
+
+end SpecialLinear
+
+end TauCeti.CurrentAlgebra

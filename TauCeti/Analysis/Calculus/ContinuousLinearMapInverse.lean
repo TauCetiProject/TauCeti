@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import TauCeti.Algebra.Ring.Invertible
+import TauCeti.Analysis.Normed.Module.ContinuousInverse
+import TauCeti.Analysis.Normed.Operator.ApproximateInverse
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
@@ -23,9 +25,8 @@ linear maps at an invertible base point, including its action on a varying vecto
 analytic input for differentiating a vector-field pullback along a parametric family. For families
 on a general domain, with values in the `𝕜'`-linear maps and differentiated over a subfield `𝕜`, it
 gives the smoothness of the inverse family and the derivative formula `∂ᵥ(f⁻¹) = -f⁻¹ (∂ᵥ f) f⁻¹`.
-The last part works in an arbitrary normed algebra: it shows that the ring inverse of a `C^n`
-family of units is `C^n`, and computes the velocity `Z * C - C * Z` of a family that intertwines a
-curve through `1` with the constant `C`; the latter involves no inversion.
+The last part works in an arbitrary normed algebra. It shows that the ring inverse of a `C^n`
+family of units is `C^n` and computes the iterated derivatives of the inverse of an affine pencil.
 
 ## Main results
 
@@ -41,6 +42,11 @@ curve through `1` with the constant `C`; the latter involves no inversion.
   `M * ‖B - A‖ < 1`, then `B` is invertible with `‖B⁻¹‖ ≤ M / (1 - M * ‖B - A‖)`.
 * `HasStrictFDerivAt.exists_continuousLinearEquiv_id_add`: `y ↦ y + f y` has an invertible strict
   derivative where `f` has a strict derivative of norm less than one.
+* `ContinuousLinearMap.continuousOn_inverse`,
+  `ContinuousLinearMap.IsInvertible.hasFDerivWithinAt_inverse`,
+  `ContinuousLinearMap.contDiffOn_inverse`: within the set of invertible operators, inversion is
+  continuous, has the derivative `H ↦ -A⁻¹ H A⁻¹` at `A`, and is `C^n`, `n ≤ ∞`. No completeness is
+  assumed, so this set need not be open.
 * `HasDerivAt.clm_inverse`: differentiates `(A t)⁻¹`.
 * `HasDerivAt.clm_inverse_apply`: differentiates `(A t)⁻¹ (w t)`.
 * `ContDiffWithinAt.clm_inverse`, `ContDiffAt.clm_inverse`, `ContDiffOn.clm_inverse`,
@@ -71,9 +77,6 @@ curve through `1` with the constant `C`; the latter involves no inversion.
   affine pencil, at any parameter where the pencil is a unit;
   `TauCeti.iteratedDeriv_ringInverse_one_sub_smul` is the commutative form for `1 - r • P`, and
   `TauCeti.iteratedDeriv_succ_smul_ringInverse_one_sub_smul` gives those of `r • (1 - r • P)⁻¹`.
-* `DifferentiableAt.deriv_eq_mul_sub_mul_of_mul_eq_mul`: a family `K` with `K t * P t = P t * C`
-  and `P` of velocity `Z` through `1` has velocity `Z * C - C * Z` at that point.
-
 -/
 
 public section
@@ -103,26 +106,10 @@ theorem ContinuousLinearMap.isInvertible_of_norm_sub_lt [CompleteSpace E]
   have hreal : ‖A - (L : E →L[𝕜] F)‖ < ‖(L.symm : F →L[𝕜] E)‖⁻¹ := by
     rw [← NNReal.coe_lt_coe] at h
     simpa using h
-  have hnorm : ‖(L.symm : F →L[𝕜] E).comp A - 1‖ < 1 :=
-    calc
-      ‖(L.symm : F →L[𝕜] E).comp A - 1‖ =
-          ‖(L.symm : F →L[𝕜] E).comp (A - (L : E →L[𝕜] F))‖ := by
-        congr 1
-        ext x
-        simp
-      _ ≤ ‖(L.symm : F →L[𝕜] E)‖ * ‖A - (L : E →L[𝕜] F)‖ :=
-          ContinuousLinearMap.opNorm_comp_le _ _
-      _ < ‖(L.symm : F →L[𝕜] E)‖ * ‖(L.symm : F →L[𝕜] E)‖⁻¹ :=
-          mul_lt_mul_of_pos_left hreal hpos
-      _ = 1 := mul_inv_cancel₀ hpos.ne'
-  let _ : Nontrivial E := not_subsingleton_iff_nontrivial.mp (by
-    intro hE
-    let _ := hE
-    exact hpos.ne' (norm_of_subsingleton _))
-  let u : (E →L[𝕜] E)ˣ := Units.ofNearby 1 ((L.symm : F →L[𝕜] E).comp A) (by simpa using hnorm)
-  refine ⟨(ContinuousLinearEquiv.unitsEquiv 𝕜 E u).trans L, ?_⟩
-  ext x
-  simp [u, ContinuousLinearEquiv.unitsEquiv_apply]
+  apply isInvertible_of_norm_symm_comp_sub_id_lt_one (A := L)
+  rw [← L.coe_symm_comp_coe, ← comp_sub]
+  refine (opNorm_comp_le _ _).trans_lt ?_
+  rwa [← lt_inv_mul_iff₀ hpos, mul_one]
 
 /-- A continuous linear map within `‖L⁻¹‖⁻¹ / 2` of a continuous linear equivalence `L` is
 invertible. This is the shape in which Mathlib's inverse function theorem supplies the estimate. -/
@@ -208,6 +195,71 @@ theorem HasStrictFDerivAt.exists_continuousLinearEquiv_id_add [CompleteSpace E] 
   exact ⟨L, hL ▸ (hasStrictFDerivAt_id x).add hf⟩
 
 end Perturbation
+
+section InvertibleOperators
+
+open Asymptotics Filter Set
+
+namespace ContinuousLinearMap
+
+/-- Inversion is continuous on the set of invertible operators, also between incomplete spaces. -/
+theorem continuousOn_inverse :
+    ContinuousOn (inverse : (E →L[𝕜] F) → F →L[𝕜] E) {A | A.IsInvertible} :=
+  fun _ hB ↦ continuousWithinAt_id.clm_inverse_of_eventually_isInvertible hB self_mem_nhdsWithin
+
+/-- Within the set of invertible operators, inversion has the derivative `H ↦ -B⁻¹ H B⁻¹` at `B`,
+also between incomplete spaces. -/
+theorem IsInvertible.hasFDerivWithinAt_inverse {B : E →L[𝕜] F} (hB : B.IsInvertible) :
+    HasFDerivWithinAt (inverse : (E →L[𝕜] F) → F →L[𝕜] E)
+      (-(compL 𝕜 F F E B.inverse ∘L (compL 𝕜 F E F).flip B.inverse)) {A | A.IsInvertible} B := by
+  refine .of_isLittleO (Asymptotics.isLittleO_iff.2 fun ε hε ↦ ?_)
+  have hlim : Tendsto (fun A : E →L[𝕜] F ↦ ‖A.inverse - B.inverse‖ * ‖B.inverse‖)
+      (𝓝[{A | A.IsInvertible}] B) (𝓝 0) := by
+    simpa using ((tendsto_iff_norm_sub_tendsto_zero.1 (continuousOn_inverse B hB)).mul_const
+      ‖B.inverse‖)
+  filter_upwards [self_mem_nhdsWithin, hlim.eventually (gt_mem_nhds hε)] with A hA hAε
+  have heq : A.inverse - B.inverse -
+      (-(compL 𝕜 F F E B.inverse ∘L (compL 𝕜 F E F).flip B.inverse)) (A - B) =
+      -((A.inverse - B.inverse) ∘L (A - B) ∘L B.inverse) := by
+    ext x
+    have hx := DFunLike.congr_fun (hA.inverse_sub_inverse hB) x
+    simp only [sub_apply, neg_apply, comp_apply, compL_apply, flip_apply, map_sub] at hx ⊢
+    rw [hx]
+    abel
+  rw [heq, norm_neg]
+  calc ‖(A.inverse - B.inverse) ∘L (A - B) ∘L B.inverse‖
+      ≤ ‖A.inverse - B.inverse‖ * (‖A - B‖ * ‖B.inverse‖) :=
+        (opNorm_comp_le _ _).trans (mul_le_mul_of_nonneg_left (opNorm_comp_le _ _) (norm_nonneg _))
+    _ = ‖A.inverse - B.inverse‖ * ‖B.inverse‖ * ‖A - B‖ := by ring
+    _ ≤ ε * ‖A - B‖ := by gcongr
+
+/-- **Inversion is smooth on the set of invertible operators**, also between incomplete spaces,
+where this set need not be open. -/
+theorem contDiffOn_inverse {n : ℕ∞} :
+    ContDiffOn 𝕜 n (inverse : (E →L[𝕜] F) → F →L[𝕜] E) {A | A.IsInvertible} := by
+  suffices h : ∀ m : ℕ, ContDiffOn 𝕜 m (inverse : (E →L[𝕜] F) → F →L[𝕜] E) {A | A.IsInvertible} from
+    contDiffOn_iff_forall_nat_le.2 fun m _ ↦ h m
+  intro m
+  induction m with
+  | zero => exact contDiffOn_zero.2 continuousOn_inverse
+  | succ m ih =>
+    -- The normed spaces are given explicitly: unification does not find them.
+    have h₁ : ContDiffOn 𝕜 m (fun A : E →L[𝕜] F ↦ compL 𝕜 F F E A.inverse) {A | A.IsInvertible} :=
+      ContDiff.comp_contDiffOn (g := fun B ↦ compL 𝕜 F F E B) (ContinuousLinearMap.contDiff (𝕜 := 𝕜)
+        (E := F →L[𝕜] E) (F := (F →L[𝕜] F) →L[𝕜] F →L[𝕜] E) (compL 𝕜 F F E)) ih
+    have h₂ : ContDiffOn 𝕜 m (fun A : E →L[𝕜] F ↦ (compL 𝕜 F E F).flip A.inverse)
+        {A | A.IsInvertible} :=
+      ContDiff.comp_contDiffOn (g := fun B ↦ (compL 𝕜 F E F).flip B) (ContinuousLinearMap.contDiff
+        (𝕜 := 𝕜) (E := F →L[𝕜] E) (F := (E →L[𝕜] F) →L[𝕜] F →L[𝕜] F) (compL 𝕜 F E F).flip) ih
+    push_cast
+    refine (contDiffOn_succ_iff_hasFDerivWithinAt (by simp)).2 fun B hB ↦
+      ⟨{A | A.IsInvertible}, by rw [insert_eq_of_mem hB]; exact self_mem_nhdsWithin, by simp,
+        fun A ↦ -(compL 𝕜 F F E A.inverse ∘L (compL 𝕜 F E F).flip A.inverse),
+        fun A hA ↦ IsInvertible.hasFDerivWithinAt_inverse hA, (h₁.clm_comp h₂).neg⟩
+
+end ContinuousLinearMap
+
+end InvertibleOperators
 
 section ScalarTower
 
@@ -564,19 +616,5 @@ theorem TauCeti.iteratedDeriv_succ_smul_ringInverse_one_sub_smul (P : R) (j : �
   rw [hsum, hcast, key, Nat.factorial_succ]
   push_cast
   module
-
-omit [HasSummableGeomSeries R] in
-/-- If `K t * P t = P t * C` for all `t`, `P t₀ = 1`, `P` has derivative `Z` at `t₀` and `K` is
-differentiable at `t₀`, then `K` has derivative `Z * C - C * Z` at `t₀`. -/
-theorem DifferentiableAt.deriv_eq_mul_sub_mul_of_mul_eq_mul {P K : 𝕜 → R} {Z C : R} {t₀ : 𝕜}
-    (hK : DifferentiableAt 𝕜 K t₀) (hP : HasDerivAt P Z t₀) (hKP : ∀ t, K t * P t = P t * C)
-    (hP0 : P t₀ = 1) : deriv K t₀ = Z * C - C * Z := by
-  have hK0 : K t₀ = C := by simpa [hP0] using hKP t₀
-  have hL : HasDerivAt (fun t => K t * P t) (deriv K t₀ * P t₀ + K t₀ * Z) t₀ :=
-    hK.hasDerivAt.mul hP
-  have heq := hL.unique ((hP.mul (hasDerivAt_const t₀ C)).congr_of_eventuallyEq
-    (Filter.Eventually.of_forall hKP))
-  simp only [hP0, hK0, mul_one, mul_zero, add_zero] at heq
-  exact eq_sub_of_add_eq heq
 
 end RingInverse

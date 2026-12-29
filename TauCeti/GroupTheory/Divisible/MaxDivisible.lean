@@ -8,7 +8,10 @@ module
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import TauCeti.GroupTheory.Divisible.DivisibleSubgroup
 public import TauCeti.GroupTheory.Divisible.Splitting
+public import TauCeti.Algebra.Group.Primary.Basic
 public import Mathlib.GroupTheory.Exponent
+import TauCeti.GroupTheory.Divisible.Torsion
+import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 
 /-!
 # The maximal divisible subgroup of an abelian group
@@ -28,9 +31,18 @@ computations of algebraic K-groups: if `w ≠ 0` and `w A ≤ (w k) A` for every
 `w A = Div(A) = div A`, and if moreover `A ⧸ w A` is cyclic of order `w` then
 `A ≃+ Div(A) × ℤ/w`.
 
+A last criterion concerns a homomorphism `h : A →+ B` that is injective modulo a natural number `p`
+and maps `A[p]` onto `B[p]`. The cokernel of `h` has no `p`-torsion. If `B` has no nonzero
+`p`-divisible subgroup, that is no nonzero subgroup `D` with `D ≤ p D`, then `ker h` is the greatest
+`p`-divisible subgroup of `A`. If the `p`-primary component `B{p}` is reduced, then `h` induces an
+isomorphism from the quotient of `A{p}` by `Div(A{p})` onto `B{p}`.
+
 ## Main definitions
 
 * `TauCeti.AddCommGroup.maxDivisible`: the supremum of the divisible subgroups.
+* `AddMonoidHom.primaryComponentQuotientEquiv`: the isomorphism `A{p} ⧸ Div(A{p}) ≃+ B{p}` induced
+  by a homomorphism `h : A →+ B` that is injective modulo `p` and maps `A[p]` onto `B[p]`, if
+  `Div(B{p}) = 0`.
 
 ## Main results
 
@@ -47,6 +59,16 @@ computations of algebraic K-groups: if `w ≠ 0` and `w A ≤ (w k) A` for every
   `TauCeti.AddCommGroup.maxDivisible_eq_divisibleSubgroup`: the stabilization criterion.
 * `TauCeti.AddCommGroup.nonempty_addEquiv_maxDivisible_prod_zmod`: the splitting
   `A ≃+ Div(A) × ℤ/w` under the stabilization criterion with cyclic quotient.
+* `AddMonoidHom.maxDivisible_eq_ker`, `AddMonoidHom.divisibleSubgroup_eq_ker`: if `h : A →+ B` has
+  divisible kernel, then `ker h` is `Div(A)` or `div A` when `Div(B) = 0` or `div B = 0`
+  respectively.
+* `TauCeti.AddCommGroup.maxDivisible_addSubgroup_eq_bot`: a subgroup of a reduced group is reduced.
+* `TauCeti.AddCommGroup.maxDivisible_eq_bot_of_le_map_nsmul`: a group without nonzero `n`-divisible
+  subgroups is reduced, for `n ≠ 0`.
+* `AddMonoidHom.isGreatest_ker_of_nsmul`, `AddMonoidHom.nsmul_quotient_range_injective`,
+  `AddMonoidHom.primaryComponent_surjective`, `AddMonoidHom.maxDivisible_primaryComponent_eq_ker`:
+  the kernel, the cokernel and the `p`-primary component of a homomorphism `h : A →+ B` that is
+  injective modulo `p` and maps `A[p]` onto `B[p]`.
 
 ## References
 
@@ -184,6 +206,12 @@ theorem map_maxDivisible_addEquiv (e : A ≃+ B) :
   refine le_antisymm (map_maxDivisible_le _) fun x hx ↦ ⟨e.symm x, ?_, e.apply_symm_apply x⟩
   exact map_mem_maxDivisible (e.symm : B →+ A) hx
 
+/-- A subgroup of a reduced abelian group is reduced. -/
+theorem maxDivisible_addSubgroup_eq_bot (hA : maxDivisible A = ⊥) (H : AddSubgroup A) :
+    maxDivisible H = ⊥ :=
+  (AddSubgroup.map_eq_bot_iff_of_injective _ H.subtype_injective).1 <|
+    eq_bot_iff.2 ((map_maxDivisible_le H.subtype).trans hA.le)
+
 end Functoriality
 
 section Quotient
@@ -313,7 +341,143 @@ theorem nonempty_addEquiv_maxDivisible_prod_zmod {w : ℕ} (hw : w ≠ 0)
     (QuotientAddGroup.quotientAddEquivOfEq (range_nsmul_eq_maxDivisible hw h).symm).trans e
   exact ⟨f.trans (AddEquiv.prodCongr (AddEquiv.refl _) hq)⟩
 
+/-- An abelian group without nonzero subgroups `D` such that `D ≤ n D`, for some `n ≠ 0`, is
+reduced. -/
+theorem maxDivisible_eq_bot_of_le_map_nsmul {n : ℕ} (hn : n ≠ 0)
+    (hA : ∀ D : AddSubgroup A, D ≤ D.map (nsmulAddMonoidHom n) → D = ⊥) : maxDivisible A = ⊥ :=
+  hA _ fun _ hx ↦ exists_mem_maxDivisible_nsmul_eq hx hn
+
 end Multiples
+
+section Ker
+
+variable {B : Type*} [AddCommGroup B]
+
+/-- If `B` is reduced, a homomorphism `A → B` with divisible kernel has kernel `Div(A)`. -/
+theorem _root_.AddMonoidHom.maxDivisible_eq_ker (h : A →+ B) (hB : maxDivisible B = ⊥)
+    (hker : h.ker.IsDivisible) :
+    maxDivisible A = h.ker := by
+  refine le_antisymm (fun x hx ↦ ?_) hker.le_maxDivisible
+  simpa [hB] using map_mem_maxDivisible h hx
+
+/-- If `div B = 0`, a homomorphism `A → B` with divisible kernel has kernel `div A`. -/
+theorem _root_.AddMonoidHom.divisibleSubgroup_eq_ker (h : A →+ B) (hB : divisibleSubgroup B = ⊥)
+    (hker : h.ker.IsDivisible) : divisibleSubgroup A = h.ker := by
+  refine le_antisymm (fun x hx ↦ ?_)
+    (hker.le_maxDivisible.trans maxDivisible_le_divisibleSubgroup)
+  simpa [hB] using h.map_mem_divisibleSubgroup hx
+
+end Ker
+
+section PrimeDivision
+
+open _root_.AddCommGroup
+
+variable {B : Type*} [AddCommGroup B] {p : ℕ} (h : A →+ B)
+  (hdiv : ∀ a b, p • b = h a → ∃ a', p • a' = a) (htor : ∀ b, p • b = 0 → ∃ a, p • a = 0 ∧ h a = b)
+
+include hdiv htor
+
+/-- Let `h : A →+ B` be injective modulo `p` and map `A[p]` onto `B[p]`. If `p b = h a`, then a
+single element `a'` satisfies both `p a' = a` and `h a' = b`. -/
+theorem _root_.AddMonoidHom.exists_nsmul_eq_and_apply_eq {a : A} {b : B} (hab : p • b = h a) :
+    ∃ a', p • a' = a ∧ h a' = b := by
+  obtain ⟨a', rfl⟩ := hdiv a b hab
+  obtain ⟨t, ht, htb⟩ := htor (b - h a') (by rw [smul_sub, hab, map_nsmul, sub_self])
+  exact ⟨a' + t, by rw [smul_add, ht, add_zero], by rw [map_add, htb, add_sub_cancel]⟩
+
+/-- If `h : A →+ B` is injective modulo `p` and maps `A[p]` onto `B[p]`, then `ker h` is
+`p`-divisible. -/
+theorem _root_.AddMonoidHom.ker_le_map_nsmul_ker : h.ker ≤ h.ker.map (nsmulAddMonoidHom p) := by
+  intro a ha
+  obtain ⟨a', ha', h0⟩ := h.exists_nsmul_eq_and_apply_eq hdiv htor (a := a) (b := 0)
+    (by rw [smul_zero, AddMonoidHom.mem_ker.1 ha])
+  exact ⟨a', h0, ha'⟩
+
+/-- **The kernel is the greatest `p`-divisible subgroup.** Let `h : A →+ B` be injective modulo `p`
+and map `A[p]` onto `B[p]`. If `B` has no nonzero `p`-divisible subgroup, then `ker h` is the
+greatest `p`-divisible subgroup of `A`. -/
+theorem _root_.AddMonoidHom.isGreatest_ker_of_nsmul
+    (hB : ∀ D : AddSubgroup B, D ≤ D.map (nsmulAddMonoidHom p) → D = ⊥) :
+    IsGreatest {D : AddSubgroup A | D ≤ D.map (nsmulAddMonoidHom p)} h.ker := by
+  refine ⟨h.ker_le_map_nsmul_ker hdiv htor, fun D hD ↦ (AddSubgroup.map_eq_bot_iff D).1 (hB _ ?_)⟩
+  rintro _ ⟨a, ha, rfl⟩
+  obtain ⟨a', ha', rfl⟩ := hD ha
+  exact ⟨h a', ⟨a', ha', rfl⟩, by simp⟩
+
+/-- **The cokernel has no `p`-torsion** if `h : A →+ B` is injective modulo `p` and maps `A[p]` onto
+`B[p]`. -/
+theorem _root_.AddMonoidHom.nsmul_quotient_range_injective :
+    Injective fun x : B ⧸ h.range ↦ p • x := by
+  refine (injective_iff_map_eq_zero (nsmulAddMonoidHom (α := B ⧸ h.range) p)).2 fun x hx ↦ ?_
+  obtain ⟨b, rfl⟩ := QuotientAddGroup.mk_surjective x
+  rw [nsmulAddMonoidHom_apply, ← QuotientAddGroup.mk_nsmul, QuotientAddGroup.eq_zero_iff] at hx
+  obtain ⟨a, ha⟩ := hx
+  obtain ⟨a', -, ha'⟩ := h.exists_nsmul_eq_and_apply_eq hdiv htor ha.symm
+  exact (QuotientAddGroup.eq_zero_iff b).2 ⟨a', ha'⟩
+
+/-- If `h : A →+ B` is injective modulo `p` and maps `A[p]` onto `B[p]`, then `h` maps the
+`p`-primary component of `A` onto that of `B`. -/
+theorem _root_.AddMonoidHom.primaryComponent_surjective : Surjective (h.primaryComponent p) := by
+  rintro ⟨b, hb⟩
+  obtain ⟨n, hn⟩ := mem_primaryComponent.1 hb
+  obtain ⟨a, ha, hab⟩ : ∃ a, p ^ n • a = 0 ∧ h a = b := by
+    clear hb
+    induction n generalizing b with
+    | zero => exact ⟨0, smul_zero _, by simpa using hn.symm⟩
+    | succ n ih =>
+      obtain ⟨a, ha, hab⟩ := ih (p • b) (by rwa [smul_smul, ← pow_succ])
+      obtain ⟨a', rfl, ha'⟩ := h.exists_nsmul_eq_and_apply_eq hdiv htor hab.symm
+      exact ⟨a', by rwa [pow_succ, mul_smul], ha'⟩
+  exact ⟨⟨a, mem_primaryComponent.2 ⟨n, ha⟩⟩, Subtype.ext (by simpa using hab)⟩
+
+variable (hB : maxDivisible (primaryComponent B p) = ⊥)
+
+include hB
+
+/-- **The maximal divisible subgroup of the `p`-primary component.** Let `h : A →+ B` be injective
+modulo `p` and map `A[p]` onto `B[p]`, and suppose that `Div(B{p}) = 0`. Then `Div(A{p})` is the
+kernel of the map `A{p} → B{p}` induced by `h`. -/
+theorem _root_.AddMonoidHom.maxDivisible_primaryComponent_eq_ker :
+    maxDivisible (primaryComponent A p) = (h.primaryComponent p).ker := by
+  refine AddMonoidHom.maxDivisible_eq_ker _ hB (isDivisible_def.2 fun n hn x hx ↦ ?_)
+  -- the kernel is a `p`-primary group on which `p` is surjective, hence so are its prime divisors
+  let K := (h.primaryComponent p).ker
+  have hsurj : Surjective fun x : K ↦ p • x := by
+    rintro ⟨⟨a, ha⟩, h0⟩
+    obtain ⟨a', rfl, ha'⟩ := h.exists_nsmul_eq_and_apply_eq hdiv htor (a := a) (b := 0)
+      (by simpa using (congrArg Subtype.val (AddMonoidHom.mem_ker.1 h0)).symm)
+    obtain ⟨n, hn⟩ := mem_primaryComponent.1 ha
+    exact ⟨⟨⟨a', mem_primaryComponent.2 ⟨n + 1, by rwa [pow_succ, mul_smul]⟩⟩,
+      AddMonoidHom.mem_ker.2 (Subtype.ext (by simpa using ha'))⟩, rfl⟩
+  have hK : (primaryComponent K p).IsDivisible :=
+    isDivisible_primaryComponent_of_surjective_prime_nsmul p fun q _ ⟨c, hc⟩ y ↦ by
+      obtain ⟨z, rfl⟩ := hsurj y
+      exact ⟨c • z, by simp only [hc, mul_smul]⟩
+  obtain ⟨k, hk⟩ := mem_primaryComponent.1 x.property
+  obtain ⟨y, -, hy⟩ := isDivisible_def.1 hK n hn ⟨x, hx⟩
+    (mem_primaryComponent.2 ⟨k, Subtype.ext (Subtype.ext (by simpa using hk))⟩)
+  exact ⟨y, y.property, congrArg Subtype.val hy⟩
+
+/-- **The primary component modulo its maximal divisible subgroup.** Let `h : A →+ B` be
+injective modulo `p` and map `A[p]` onto `B[p]`, and suppose that `Div(B{p}) = 0`. Then `h` induces
+an isomorphism `A{p} ⧸ Div(A{p}) ≃+ B{p}`. -/
+noncomputable def _root_.AddMonoidHom.primaryComponentQuotientEquiv :
+    primaryComponent A p ⧸ maxDivisible (primaryComponent A p) ≃+ primaryComponent B p :=
+  (QuotientAddGroup.quotientAddEquivOfEq
+    (h.maxDivisible_primaryComponent_eq_ker hdiv htor hB)).trans
+    (QuotientAddGroup.quotientKerEquivOfSurjective _ (h.primaryComponent_surjective hdiv htor))
+
+/-- `AddMonoidHom.primaryComponentQuotientEquiv` sends the class of `a` to `h a`. -/
+@[simp]
+theorem _root_.AddMonoidHom.coe_primaryComponentQuotientEquiv_mk (a : primaryComponent A p) :
+    (h.primaryComponentQuotientEquiv hdiv htor hB (QuotientAddGroup.mk a) : B) = h a := by
+  rw [AddMonoidHom.primaryComponentQuotientEquiv, AddEquiv.trans_apply,
+    QuotientAddGroup.quotientAddEquivOfEq_mk,
+    TauCeti.QuotientAddGroup.quotientKerEquivOfSurjective_apply_mk,
+    AddMonoidHom.coe_primaryComponent_apply]
+
+end PrimeDivision
 
 section Examples
 

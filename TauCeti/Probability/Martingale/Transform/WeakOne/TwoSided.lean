@@ -34,7 +34,10 @@ for every martingale on a cover `f` that is almost everywhere constant up to tim
 `f b ∈ L¹`. This is the
 weak `(1, 1)` estimate for the terminal transform that Hytönen, van Neerven, Veraar and Weis
 deduce from Gundy's decomposition. No bound on the coefficients is assumed, and no separability of
-`E`: the coefficients enter through the transform alone.
+`E`: the coefficients enter through the transform alone. For `q = 1` the constant is `1` instead of
+`34` (`TauCeti.MartingaleOnCover.eLorentzNorm_transform_le_ite`). If `f` is almost everywhere zero
+up to time `a`, the initial term `z (f a)` vanishes and the weighted differences alone satisfy the
+bound (`TauCeti.MartingaleOnCover.eLorentzNorm_sum_le_ite_of_ae_eq_zero`).
 
 For arbitrary exponents `p` and `r`, an `L^{p,r}` bound `‖T g‖_{p,r} ≤ K ‖g b‖_p` on the finite
 tests `g` on `[a, b]` extends with the same constant to every martingale on a cover that is almost
@@ -218,8 +221,8 @@ theorem eLorentzNorm_transform_le {f : ℤ → Ω → E} (hf : MartingaleOnCover
         (N := (eLorentzNorm · (ENNReal.ofReal q) ∞ μ)) (ENNReal.one_le_ofReal.2 hq)
         (fun a' b' hab' g hg hga hgb hgq ↦ by
           rw [funext (martingaleTransform_apply z v a' g b')]
-          exact (hK hab' hg hga hgb hgq).trans (mul_le_mul_right (eLpNorm_mono_eNorm
-            hgq.aestronglyMeasurable fun ω ↦ by simpa using eNorm_le_runningMax le_rfl) _))
+          exact (hK hab' hg hga hgb hgq).trans
+            (mul_le_mul_right (eLpNorm_le_eLpNorm_runningMax le_rfl hgq.aestronglyMeasurable) _))
         hd (.of_forall hd1) hdi hd0 x
   -- Replace `f` by a version `g` whose value `g a` is tail-measurable.
   obtain ⟨g, hg, hfg, hga⟩ := exists_ae_eq_stronglyMeasurable_iInf hf hfa
@@ -260,5 +263,50 @@ theorem eLorentzNorm_transform_le {f : ℤ → Ω → E} (hf : MartingaleOnCover
         gcongr
         exact_mod_cast hL2
     _ = 34 * K * eLpNorm (f b) 1 μ := by ring
+
+/-- **Weak `L¹` bound from a weak `(q, q)` bound, for every `1 ≤ q < ∞`.** Under the hypotheses of
+`TauCeti.MartingaleOnCover.eLorentzNorm_transform_le` the constant `34` can be replaced by `1` when
+`q = 1`: the weak `(1, 1)` bound on finite tests then holds with the same constant for every
+martingale on a cover `f` almost everywhere constant up to time `a`, with `f b ∈ L¹`. -/
+theorem eLorentzNorm_transform_le_ite {f : ℤ → Ω → E} (hf : MartingaleOnCover f ℱ μ) {a b : ℤ}
+    (hab : a ≤ b) (hfa : ∀ j ≤ a, f j =ᵐ[μ] f a) (hfb : Integrable (f b) μ)
+    {z : Ω → E →L[ℝ] Y} (hz : ∀ x, AEStronglyMeasurable (fun ω ↦ z ω x) μ)
+    {v : ℤ → Ω → E →L[ℝ] Y} (hv : ∀ j x, StronglyMeasurable[ℱ (j - 1)] fun ω ↦ v j ω x)
+    {q : ℝ} (hq : 1 ≤ q) {K : ℝ≥0}
+    (hK : ∀ ⦃a' b' : ℤ⦄, a' ≤ b' → ∀ ⦃g : ℤ → Ω → E⦄, MartingaleOnCover g ℱ μ →
+      (∀ j ≤ a', g j = g a') → (∀ j, b' ≤ j → g j = g b') → MemLp (g b') (ENNReal.ofReal q) μ →
+      eLorentzNorm (fun ω ↦ z ω (g a' ω) + ∑ j ∈ Ioc a' b', v j ω (g j ω - g (j - 1) ω))
+        (ENNReal.ofReal q) ∞ μ ≤ K * eLpNorm (g b') (ENNReal.ofReal q) μ) :
+    eLorentzNorm (fun ω ↦ z ω (f a ω) + ∑ j ∈ Ioc a b, v j ω (f j ω - f (j - 1) ω)) 1 ∞ μ ≤
+      ((if q = 1 then 1 else 34) * K : ℝ≥0) * eLpNorm (f b) 1 μ := by
+  split_ifs with hq1
+  · subst hq1
+    simpa only [ENNReal.ofReal_one, one_mul] using eLorentzNorm_transform_le_of_ae_eq hf hab hfa
+      (by simpa only [ENNReal.ofReal_one] using memLp_one_iff_integrable.2 hfb) (hK hab)
+  · simpa only [ENNReal.coe_mul, ENNReal.coe_ofNat] using
+      eLorentzNorm_transform_le hf hab hfa hfb hz hv hq hK
+
+/-- **Weak `L¹` bound for the weighted differences of a martingale started at zero.** Under the
+hypotheses of `TauCeti.MartingaleOnCover.eLorentzNorm_transform_le_ite`, every martingale on a cover
+`f` that is almost everywhere zero up to time `a`, with `f b ∈ L¹`, satisfies
+
+`‖∑_{a < j ≤ b} v j (f j - f (j - 1))‖_{1, ∞} ≤ c_q K ‖f b‖₁`
+
+with `c₁ = 1` and `c_q = 34` for `q > 1`: its initial term `z (f a)` is almost everywhere zero. -/
+theorem eLorentzNorm_sum_le_ite_of_ae_eq_zero {f : ℤ → Ω → E} (hf : MartingaleOnCover f ℱ μ)
+    {a b : ℤ} (hab : a ≤ b) (hfa : ∀ j ≤ a, f j =ᵐ[μ] 0) (hfb : Integrable (f b) μ)
+    {z : Ω → E →L[ℝ] Y} (hz : ∀ x, AEStronglyMeasurable (fun ω ↦ z ω x) μ)
+    {v : ℤ → Ω → E →L[ℝ] Y} (hv : ∀ j x, StronglyMeasurable[ℱ (j - 1)] fun ω ↦ v j ω x)
+    {q : ℝ} (hq : 1 ≤ q) {K : ℝ≥0}
+    (hK : ∀ ⦃a' b' : ℤ⦄, a' ≤ b' → ∀ ⦃g : ℤ → Ω → E⦄, MartingaleOnCover g ℱ μ →
+      (∀ j ≤ a', g j = g a') → (∀ j, b' ≤ j → g j = g b') → MemLp (g b') (ENNReal.ofReal q) μ →
+      eLorentzNorm (fun ω ↦ z ω (g a' ω) + ∑ j ∈ Ioc a' b', v j ω (g j ω - g (j - 1) ω))
+        (ENNReal.ofReal q) ∞ μ ≤ K * eLpNorm (g b') (ENNReal.ofReal q) μ) :
+    eLorentzNorm (fun ω ↦ ∑ j ∈ Ioc a b, v j ω (f j ω - f (j - 1) ω)) 1 ∞ μ ≤
+      ((if q = 1 then 1 else 34) * K : ℝ≥0) * eLpNorm (f b) 1 μ := by
+  refine (eLorentzNorm_congr_ae ?_).trans_le (eLorentzNorm_transform_le_ite hf hab
+    (fun j hj ↦ (hfa j hj).trans (hfa a le_rfl).symm) hfb hz hv hq hK)
+  filter_upwards [hfa a le_rfl] with ω hω
+  rw [hω, Pi.zero_apply, map_zero, zero_add]
 
 end TauCeti.MartingaleOnCover

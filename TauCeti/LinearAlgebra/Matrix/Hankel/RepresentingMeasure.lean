@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Rank
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-public import Mathlib.MeasureTheory.Measure.Support
 public import TauCeti.LinearAlgebra.Matrix.Hankel.PosSemidef
+public import TauCeti.Probability.Distributions.Rademacher.Basic
 import Mathlib.Algebra.Order.Star.Real
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Algebra.Polynomial.BigOperators
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
@@ -19,6 +19,7 @@ import TauCeti.LinearAlgebra.Vandermonde
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.Support
 import TauCeti.Probability.Moments.CompactDeterminacy
+import TauCeti.Probability.Moments.Determinacy
 
 /-!
 # Representing measures, rank, and singular moment sections
@@ -65,6 +66,11 @@ The finite-support moment determinacy theorem
   `min (n + 1) |supp μ|`.
 * `TauCeti.rank_hankelMatrix_sum_mul_pow`: the section of size `N` of the moment sequence of
   `∑_{x ∈ s} w x δ_x`, with weights positive on `s`, has rank `min N |s|`.
+* `TauCeti.RepresentsUpTo.posDef_hankelMatrix_iff_le_encard`,
+  `TauCeti.posDef_hankelMatrix_sum_mul_pow_iff`: the section of size `n + 1` is positive definite
+  exactly when the support has at least `n + 1` points.
+* `TauCeti.represents_rademacherMeasure`, `TauCeti.represents_volume_restrict_Icc_zero_one`:
+  the alternating moments of the fair sign law and the Hilbert moments of the unit interval.
 * `TauCeti.represents_dirac`, `TauCeti.represents_zero`, `TauCeti.RepresentsUpTo.add`,
   `TauCeti.RepresentsUpTo.smul`, `TauCeti.RepresentsUpTo.sum`: Dirac masses represent the
   sequences of powers, and representing measures add, scale and sum.
@@ -72,6 +78,17 @@ The finite-support moment determinacy theorem
   `k ↦ ∑_{x ∈ s} w x * x ^ k`.
 * `TauCeti.represents_map_subtypeVal`: the image in `ℝ` of a finite measure on a bounded set
   represents its moment sequence.
+* `TauCeti.represents_of_isCompact_support`: a finite measure with compact support represents its
+  moment sequence.
+* `TauCeti.RepresentsUpTo.rieszFunctional_nonneg`, `TauCeti.Represents.rieszFunctional_nonneg`:
+  the Riesz functional of a represented sequence is nonnegative on the polynomials, of degree at
+  most `d` in the first case, that are nonnegative almost everywhere;
+  `TauCeti.RepresentsUpTo.rieszFunctional_pos`: it is positive on the nonzero ones when the support
+  is infinite.
+* `TauCeti.Represents.posSemidef_hankel_rieszFunctional_mul_X_pow`: the Hankel matrix of the
+  localized sequence `k ↦ ∫ q(x) x ^ k ∂μ` is positive semidefinite when `q ≥ 0` almost everywhere.
+* `TauCeti.Represents.eq_of_isCompact`: a measure carried by a compact set is the only measure
+  representing its moment sequence.
 * `TauCeti.eq_of_representsUpTo_of_not_posDef`: uniqueness of the representing measure for a
   singular moment section.
 
@@ -162,6 +179,19 @@ section Constructions
 theorem represents_dirac (a : ℝ) : Represents (Measure.dirac a) (fun k => a ^ k) :=
   fun _ => ⟨integrable_dirac eNorm_lt_top, integral_dirac _ a⟩
 
+/-- The fair sign law represents the sequence of alternating ones and zeros. -/
+theorem represents_rademacherMeasure :
+    Represents Probability.rademacherMeasure (fun k => if Even k then 1 else 0) :=
+  represents_iff.mpr fun k =>
+    ⟨Probability.integrable_pow_rademacherMeasure k, Probability.integral_pow_rademacherMeasure k⟩
+
+/-- Lebesgue measure on the unit interval represents the Hilbert moments. -/
+theorem represents_volume_restrict_Icc_zero_one :
+    Represents (volume.restrict (Set.Icc 0 1)) (fun k => 1 / ((k : ℝ) + 1)) := by
+  refine represents_iff.mpr fun k => ⟨(continuous_pow k).integrableOn_Icc.integrable, ?_⟩
+  rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one, integral_pow]
+  simp
+
 /-- The zero measure represents the zero sequence up to every degree. -/
 theorem representsUpTo_zero (d : ℕ) : RepresentsUpTo 0 0 d :=
   fun _ _ => ⟨integrable_zero_measure, by rw [integral_zero_measure, Pi.zero_apply]⟩
@@ -235,6 +265,15 @@ theorem represents_map_subtypeVal {s : Set ℝ} (hs : Bornology.IsBounded s) (ρ
   exact fun k => ⟨integrable_pow_of_ae_abs_le hae k, integral_map
     measurable_subtypeVal.aemeasurable (continuous_pow k).aestronglyMeasurable⟩
 
+/-- A finite measure with compact support represents its moment sequence `k ↦ ∫ x ^ k ∂μ`. -/
+theorem represents_of_isCompact_support [IsFiniteMeasure μ] (hμ : IsCompact μ.support) :
+    Represents μ fun k => ∫ x, x ^ k ∂μ := by
+  obtain ⟨C, hC⟩ := hμ.isBounded.exists_norm_le
+  have hae : ∀ᵐ x ∂μ, |x| ≤ C := by
+    filter_upwards [Measure.support_mem_ae] with x hx
+    exact (Real.norm_eq_abs x).symm.trans_le (hC x hx)
+  exact fun k => ⟨integrable_pow_of_ae_abs_le hae k, rfl⟩
+
 end Constructions
 
 section Riesz
@@ -271,22 +310,59 @@ theorem RepresentsUpTo.dotProduct_hankelMatrix_mulVec (h : RepresentsUpTo μ m (
   · exact natDegree_mul_le.trans (by
       linarith [natDegree_sum_fin_monomial_le ξ, natDegree_sum_fin_monomial_le η])
 
+/-- If `μ` represents `m` up to degree `d`, the Riesz functional of `m` is nonnegative on the
+polynomials of degree at most `d` that are nonnegative `μ`-almost everywhere. -/
+theorem RepresentsUpTo.rieszFunctional_nonneg (h : RepresentsUpTo μ m d) {q : ℝ[X]}
+    (hd : q.natDegree ≤ d) (hq : ∀ᵐ x ∂μ, 0 ≤ q.eval x) : 0 ≤ rieszFunctional m q := by
+  rw [← h.integral_eval hd]
+  exact integral_nonneg_of_ae hq
+
 /-- If `μ` represents `m` up to degree `2 n`, the Hankel section of size `n + 1` is positive
 semidefinite. -/
 theorem RepresentsUpTo.posSemidef_hankelMatrix (h : RepresentsUpTo μ m (2 * n)) :
     (hankelMatrix m (n + 1)).PosSemidef := by
   refine (posSemidef_hankelMatrix_iff m (n + 1)).mpr fun p hp => ?_
   have hpn : p.natDegree ≤ n := natDegree_le_of_degree_le (Order.le_of_lt_succ hp)
-  rw [← h.integral_eval (natDegree_mul_le.trans (by omega))]
-  exact integral_nonneg fun x => by rw [eval_mul]; exact mul_self_nonneg _
+  exact h.rieszFunctional_nonneg (natDegree_mul_le.trans (by omega)) <| ae_of_all _ fun x => by
+    rw [eval_mul]
+    exact mul_self_nonneg _
+
+/-- The Riesz functional of the moment sequence of `μ` is nonnegative on the polynomials that are
+nonnegative `μ`-almost everywhere. -/
+theorem Represents.rieszFunctional_nonneg (h : Represents μ m) {q : ℝ[X]}
+    (hq : ∀ᵐ x ∂μ, 0 ≤ q.eval x) : 0 ≤ rieszFunctional m q :=
+  (h.representsUpTo _).rieszFunctional_nonneg le_rfl hq
 
 /-- The infinite Hankel matrix `(m (i + j))_{i,j ∈ ℕ}` of the moment sequence of a measure is
 positive semidefinite. -/
 theorem Represents.posSemidef_hankel (h : Represents μ m) :
     (Matrix.of fun i j : ℕ => m (i + j)).PosSemidef :=
-  (posSemidef_hankel_iff m).mpr fun p => by
-    rw [← (h.representsUpTo _).integral_eval le_rfl]
-    exact integral_nonneg fun x => by rw [eval_mul]; exact mul_self_nonneg _
+  (posSemidef_hankel_iff m).mpr fun p => h.rieszFunctional_nonneg <| ae_of_all _ fun x => by
+    rw [eval_mul]
+    exact mul_self_nonneg _
+
+/-- If `μ` has infinite support and represents `m` up to degree `d`, the Riesz functional of `m` is
+positive on the nonzero polynomials of degree at most `d` that are nonnegative `μ`-almost
+everywhere. -/
+theorem RepresentsUpTo.rieszFunctional_pos (h : RepresentsUpTo μ m d) (hμ : μ.support.Infinite)
+    {q : ℝ[X]} (hd : q.natDegree ≤ d) (hq0 : q ≠ 0) (hq : ∀ᵐ x ∂μ, 0 ≤ q.eval x) :
+    0 < rieszFunctional m q := by
+  refine (h.rieszFunctional_nonneg hd hq).lt_of_ne' fun h0 => hq0 ?_
+  rw [← h.integral_eval hd, integral_eq_zero_iff_of_nonneg_ae hq (h.integrable_eval hd),
+    Measure.ae_eq_iff_eqOn_support μ q.continuous continuous_zero] at h0
+  exact eq_zero_of_infinite_isRoot q (hμ.mono h0)
+
+/-- **Localized Hankel matrices.** If the polynomial `q` is nonnegative `μ`-almost everywhere, the
+infinite Hankel matrix of the localized sequence `k ↦ L_m (q * X ^ k) = ∫ q(x) x ^ k ∂μ` is positive
+semidefinite. -/
+theorem Represents.posSemidef_hankel_rieszFunctional_mul_X_pow (h : Represents μ m) {q : ℝ[X]}
+    (hq : ∀ᵐ x ∂μ, 0 ≤ q.eval x) :
+    (Matrix.of fun i j : ℕ => rieszFunctional m (q * X ^ (i + j))).PosSemidef :=
+  (posSemidef_hankel_iff fun k => rieszFunctional m (q * X ^ k)).mpr fun p => by
+    rw [rieszFunctional_rieszFunctional_mul_X_pow]
+    refine h.rieszFunctional_nonneg (hq.mono fun x hx => ?_)
+    rw [eval_mul, eval_mul]
+    exact mul_nonneg hx (mul_self_nonneg _)
 
 end Riesz
 
@@ -338,6 +414,28 @@ theorem rank_hankelMatrix_sum_mul_pow {s : Finset ℝ} {w : ℝ → ℝ} (hw : �
     rw [hsupp, Set.encard_coe_eq_coe_finsetCard] at this
     exact_mod_cast this.trans (Nat.mono_cast.map_min (a := N + 1) (b := s.card)).symm
 
+/-- **Positive definite moment sections.** If `μ` represents `m` up to degree `2 n`, the Hankel
+section of size `n + 1` is positive definite exactly when the support of `μ` has at least `n + 1`
+points. -/
+theorem RepresentsUpTo.posDef_hankelMatrix_iff_le_encard (h : RepresentsUpTo μ m (2 * n)) :
+    (hankelMatrix m (n + 1)).PosDef ↔ (n : ℕ∞) + 1 ≤ μ.support.encard := by
+  rw [h.posSemidef_hankelMatrix.posDef_iff_isUnit, ← mulVec_surjective_iff_isUnit,
+    mulVec_surjective_iff_rank_eq_card, Fintype.card_fin, ← Nat.cast_inj (R := ℕ∞),
+    h.rank_hankelMatrix_eq_min, Nat.cast_succ, min_eq_left_iff]
+
+/-- If the weights `w` are positive on the finite set `s`, the Hankel section of size `N` of the
+moment sequence `k ↦ ∑_{x ∈ s} w x * x ^ k` of `∑_{x ∈ s} w x δ_x` is positive definite exactly
+when `N ≤ |s|`. -/
+theorem posDef_hankelMatrix_sum_mul_pow_iff {s : Finset ℝ} {w : ℝ → ℝ} (hw : ∀ x ∈ s, 0 < w x)
+    (N : ℕ) : (hankelMatrix (fun k => ∑ x ∈ s, w x * x ^ k) N).PosDef ↔ N ≤ s.card := by
+  cases N with
+  | zero => simp [posDef_hankelMatrix_iff_forall_hankelDet_pos]
+  | succ N =>
+    rw [((represents_sum_smul_dirac s fun x hx => (hw x hx).le).representsUpTo
+      (2 * N)).posDef_hankelMatrix_iff_le_encard, Measure.support_finset_sum_smul_dirac s
+      fun x hx => (ENNReal.ofReal_pos.mpr (hw x hx)).ne', Set.encard_coe_eq_coe_finsetCard]
+    exact_mod_cast Iff.rfl
+
 end Rank
 
 /-- If the Hankel section of size `k + 1` is not positive definite, any two measures
@@ -368,6 +466,15 @@ theorem eq_of_representsUpTo_of_not_posDef {k : ℕ}
     fun j hj => ?_
   have hj' : j ≤ 2 * k := by omega
   rw [hμ.integral_pow hj', hν.integral_pow hj']
+
+/-- A measure carried by a compact set is the only measure on `ℝ` representing its moment
+sequence. -/
+theorem Represents.eq_of_isCompact (hμ : Represents μ m) (hν : Represents ν m) {K : Set ℝ}
+    (hK : IsCompact K) (hμK : ∀ᵐ x ∂μ, x ∈ K) : ν = μ := by
+  have := (hμ.representsUpTo 0).isFiniteMeasure
+  exact (Measure.IsMomentDeterminate.of_isCompact_of_measure_compl_eq_zero hK
+    (mem_ae_iff.mp hμK)).eq_of_forall_integral_pow_eq hν.integrable_pow
+      fun k => (hν.integral_pow k).trans (hμ.integral_pow k).symm
 
 /-! ### Checks -/
 

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Length
 public import Mathlib.RingTheory.Localization.Module
 public import Mathlib.Topology.Algebra.Valued.LocallyCompact
 public import Mathlib.Topology.Algebra.LinearTopology
@@ -14,6 +13,7 @@ public import Mathlib.Topology.MetricSpace.IsometricSMul
 
 import Mathlib.Analysis.Normed.Operator.NNNorm
 import TauCeti.LinearAlgebra.Submodule.Prod.Basic
+import TauCeti.LinearAlgebra.Vandermonde
 import TauCeti.RingTheory.Length.Finiteness
 import TauCeti.Topology.Algebra.Valued.NormedValued
 import TauCeti.Topology.MetricSpace.IsometricSMul
@@ -48,10 +48,15 @@ same way an action of a monoid on `K` by isometric ring endomorphisms, such as t
 * `Valued.integer.mem_maximalIdeal_iff`: the maximal ideal of `𝒪[K]` is the open unit ball.
 * `Valued.integer.residue_eq_residue_iff_norm_sub_lt_one`: elements of `𝒪[K]` have the same
   residue exactly when their difference has norm less than `1`.
+* `IsUltrametricDist.exists_norm_sum_mul_pow_eq_one`: some power sum of a finite family in the
+  closed unit ball with mutual distances at least `1` has norm `1`, for integral weights of which at
+  least one is a unit.
 * `Valued.integer.exists_mem_maximalIdeal_coe_ne_zero`: the maximal ideal of `𝒪[K]` contains a
   nonzero element.
 * `Valued.integer.smul_def`: on a `K`-module, `𝒪[K]` acts through the inclusion `𝒪[K] → K`.
 * `Valued.integer.dvd_iff_norm_le`: divisibility in `𝒪[K]` is comparison of norms.
+* `Valued.integer.isOpen_ideal`: for any valued field `K`, the nonzero ideals of `𝒪[K]` are open.
+* `Valued.integer.instBoundedSpace`: the norm of `𝒪[K]` is bounded.
 * `Valued.integer.submodule_mem_of_norm_le`: an `𝒪[K]`-submodule of `K` contains every element
   of norm at most that of one of its elements.
 * `Valued.integer.exists_eq_mul_of_linearMap_maximalIdeal`: every `𝒪[K]`-linear map
@@ -69,10 +74,13 @@ same way an action of a monoid on `K` by isometric ring endomorphisms, such as t
   products of `K` preserve and reflect bounded sets.
 * `TauCeti.isOpen_maximalIdeal_integer`: for any valued field `K`, the maximal ideal `𝓂[K]` of
   `𝒪[K]` is open.
+* `TauCeti.setOf_maximalIdeal_integer_mem_nhds_zero`: its image in `K` is a neighbourhood of `0`.
+* `TauCeti.isOpen_principalUnitGroup`: the principal units `1 + 𝓂` of a valued field form an open
+  subgroup of its units.
 * `TauCeti.not_fg_maximalIdeal_integer`: for a densely normed field the maximal ideal of `𝒪[K]`
   is not finitely generated.
-* `Ideal.not_fg_prod_maximalIdeal_integer`: over a densely normed ultrametric field,
-  `I × 𝓂[K]` is not finitely generated for any ideal `I` of `𝒪[K]`.
+* `Submodule.not_fg_prod_maximalIdeal_integer`: over a densely normed ultrametric field,
+  `P × 𝓂[K]` is not finitely generated for any submodule `P` over `𝒪[K]`.
 * `Ideal.FG.length_quotient_eq_top_of_le_maximalIdeal`: a finitely generated proper ideal of
   the integers of a densely normed ultrametric field has infinite colength.
 * `Ideal.FG.length_quotient_prod_eq_top_of_le_maximalIdeal`: if `I` is a finitely generated
@@ -132,6 +140,18 @@ theorem LinearMap.continuous_of_integer {ι F : Type*} [Finite ι] [AddCommMonoi
     Continuous f :=
   (f.extendScalarsOfIsLocalization (nonZeroDivisors (Valued.integer K)) K).continuous_on_pi
 
+/-- Every nonzero ideal of the valuation ring of a valued field is open. -/
+theorem Valued.integer.isOpen_ideal {I : Ideal (Valued.integer K)} (hI : I ≠ ⊥) :
+    IsOpen (I : Set (Valued.integer K)) := by
+  obtain ⟨c, hc, hc₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hI
+  have hball : IsOpen {x : Valued.integer K | Valued.v (x : K) < Valued.v (c : K)} := by
+    simpa [Valuation.restrict_lt_iff] using
+      (Valued.isOpen_ball K (Valued.v.restrict (c : K))).preimage
+        (continuous_subtypeVal : Continuous ((↑) : Valued.integer K → K))
+  refine I.toAddSubgroup.isOpen_of_mem_nhds (g := 0) <|
+    Filter.mem_of_superset (hball.mem_nhds (by simpa [pos_iff_ne_zero] using hc₀)) fun x hx ↦ ?_
+  exact I.mem_of_dvd ((Valuation.integer.integers Valued.v).dvd_iff_le.2 (le_of_lt hx)) hc
+
 end Field
 
 section NormedField
@@ -175,10 +195,37 @@ theorem Valued.integer.dvd_iff_norm_le {a b : Valued.integer K} :
   simp [TauCeti.NormedField.v_eq_valuation, Algebra.algebraMap_ofSubsemiring_apply,
     ← NNReal.coe_le_coe]
 
+/-- The norm of the valuation ring of a nonarchimedean field is bounded. -/
+instance Valued.integer.instBoundedSpace : BoundedSpace (Valued.integer K) :=
+  ⟨isBounded_iff_forall_norm_le.2
+    ⟨1, fun x _ ↦ Valued.integer.mem_iff_norm_le_one.1 x.property⟩⟩
+
 /-- An `𝒪[K]`-submodule of `K` containing `y` contains every `x` with `‖x‖ ≤ ‖y‖`. -/
 theorem Valued.integer.submodule_mem_of_norm_le {M : Submodule (Valued.integer K) K} {x y : K}
     (hy : y ∈ M) (h : ‖x‖ ≤ ‖y‖) : x ∈ M :=
   Valuation.leSubmodule_v_le_of_mem NormedField.valuation hy (NNReal.coe_le_coe.1 h)
+
+/-- **Some weighted power sum of a separated family is a unit.** In a nonarchimedean normed field,
+let `u` be a finite family in the closed unit ball whose members are at mutual distance at least
+`1`, and let `c` be a family in the closed unit ball with at least one member of norm `1`. Then some
+weighted power sum `∑ i, c i * u i ^ k` has norm `1`. -/
+theorem IsUltrametricDist.exists_norm_sum_mul_pow_eq_one {ι : Type*} [Fintype ι] {c u : ι → K}
+    (hc : ∀ i, ‖c i‖ ≤ 1) (hc1 : ∃ i, ‖c i‖ = 1) (hu : ∀ i, ‖u i‖ ≤ 1)
+    (h : Pairwise fun i j ↦ 1 ≤ ‖u i - u j‖) : ∃ k : ℕ, ‖∑ i, c i * u i ^ k‖ = 1 := by
+  let v (i : ι) : Valued.integer K := ⟨u i, Valued.integer.mem_iff_norm_le_one.mpr (hu i)⟩
+  let d (i : ι) : Valued.integer K := ⟨c i, Valued.integer.mem_iff_norm_le_one.mpr (hc i)⟩
+  obtain ⟨i₀, hi₀⟩ := hc1
+  -- The residues of the `u i` are distinct, and those of the `c i` are not all zero.
+  obtain ⟨k, -, hk⟩ := TauCeti.exists_lt_card_sum_mul_pow_ne_zero (s := Finset.univ)
+    (θ := fun i ↦ residue _ (v i)) (w := fun i ↦ residue _ (d i))
+    (fun i _ j _ hij ↦ by_contra fun hne ↦ (h hne).not_gt
+      (Valued.integer.residue_eq_residue_iff_norm_sub_lt_one.mp hij))
+    ⟨i₀, Finset.mem_univ _, fun h0 ↦
+      (Valued.integer.residue_eq_zero_iff_norm_lt_one.mp h0).ne hi₀⟩
+  simp only [← map_pow, ← map_mul, ← map_sum] at hk
+  refine ⟨k, le_antisymm ?_ (not_lt.mp fun hlt ↦ hk ?_)⟩
+  · simpa [v, d] using Valued.integer.mem_iff_norm_le_one.mp (∑ i, d i * v i ^ k).property
+  · exact Valued.integer.residue_eq_zero_iff_norm_lt_one.mpr (by simpa [v, d] using hlt)
 
 end NormedField
 
@@ -346,6 +393,25 @@ theorem isOpen_maximalIdeal_integer {K : Type*} [Field K] {Γ₀ : Type*}
   simp [Valued.maximalIdeal, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff,
     Valuation.Integer.not_isUnit_iff_valuation_lt_one]
 
+/-- The image in a valued field `K` of the maximal ideal of `𝒪[K]` is a neighbourhood of `0`. -/
+theorem setOf_maximalIdeal_integer_mem_nhds_zero {K : Type*} [Field K] {Γ₀ : Type*}
+    [LinearOrderedCommGroupWithZero Γ₀] [Valued K Γ₀] :
+    {x : K | ∃ c ∈ IsLocalRing.maximalIdeal (Valued.v : Valuation K Γ₀).integer, (c : K) = x} ∈
+      nhds (0 : K) :=
+  -- the set is the image of the open set `𝓂[K]` under the open embedding `𝒪[K] → K`
+  ((Valued.isOpen_integer K).isOpenMap_subtypeVal _ isOpen_maximalIdeal_integer).mem_nhds
+    ⟨0, zero_mem _, rfl⟩
+
+/-- The principal units `1 + 𝓂` of a valued field form an open subgroup of its units. -/
+theorem isOpen_principalUnitGroup {K : Type*} [Field K] {Γ₀ : Type*}
+    [LinearOrderedCommGroupWithZero Γ₀] [Valued K Γ₀] :
+    IsOpen ((Valued.v : Valuation K Γ₀).valuationSubring.principalUnitGroup : Set Kˣ) := by
+  have hcont : Continuous (fun t : Kˣ ↦ (t : K) - 1) := by fun_prop
+  convert (Valued.isOpen_ball K 1).preimage hcont
+  ext t
+  simp [ValuationSubring.mem_principalUnitGroup_iff,
+    (Valued.v.isEquiv_valuation_valuationSubring).lt_one_iff_lt_one]
+
 variable {K : Type*} [DenselyNormedField K] [IsUltrametricDist K]
 
 /-- The maximal ideal of the valuation ring of a densely normed nonarchimedean field is not
@@ -369,10 +435,11 @@ theorem not_fg_maximalIdeal_integer : ¬ (maximalIdeal (Valued.integer K)).FG :=
 
 open Submodule
 
-/-- For any ideal `I` of the valuation ring of a densely normed ultrametric field, the product
-submodule `I × 𝓂[K]` is not finitely generated. Its second projection is the maximal ideal. -/
-@[simp high] theorem _root_.Ideal.not_fg_prod_maximalIdeal_integer (I : Ideal 𝒪[K]) :
-    ¬ (Submodule.prod I 𝓂[K]).FG := fun h ↦ not_fg_maximalIdeal_integer (fg_prod_iff.mp h).2
+/-- For any submodule over the integers of a densely normed ultrametric field, its product
+with the maximal ideal is not finitely generated. -/
+@[simp high] theorem _root_.Submodule.not_fg_prod_maximalIdeal_integer {M : Type*}
+    [AddCommMonoid M] [Module 𝒪[K] M] (P : Submodule 𝒪[K] M) :
+    ¬ (P.prod 𝓂[K]).FG := fun h ↦ not_fg_maximalIdeal_integer (fg_prod_iff.mp h).2
 
 /-- In a densely normed ultrametric field, the quotient of the valuation ring by a finitely
 generated ideal contained in the maximal ideal has infinite length. -/
@@ -386,8 +453,8 @@ the quotient by `I × Q` has infinite length for every submodule `Q` of a second
 @[simp] theorem _root_.Ideal.FG.length_quotient_prod_eq_top_of_le_maximalIdeal {I : Ideal 𝒪[K]}
     (hI : I.FG) (hle : I ≤ 𝓂[K]) {M : Type*} [AddCommGroup M] [Module 𝒪[K] M]
     (Q : Submodule 𝒪[K] M) : Module.length 𝒪[K] ((𝒪[K] × M) ⧸ Submodule.prod I Q) = ⊤ :=
-  Submodule.length_quotient_prod_eq_top_of_left I Q
-    (hI.length_quotient_eq_top_of_le_maximalIdeal hle)
+  (Submodule.length_quotient_prod_eq_top_iff I Q).2
+    (.inl (hI.length_quotient_eq_top_of_le_maximalIdeal hle))
 
 /-- A principal ideal generated in the maximal ideal gives infinite product colength for every
 right factor. This form simplifies directly from membership of the generator. -/

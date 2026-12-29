@@ -8,8 +8,9 @@ module
 public import TauCeti.Analysis.Pseudodifferential.HomogeneousSymbol.Topology
 public import TauCeti.Analysis.Pseudodifferential.Manifold.SymbolQuantization
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Reading
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.SymbolQuantization
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.Quantization
 import TauCeti.Analysis.Pseudodifferential.LocalSymbol.Elliptic
+import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.UnitFrequency
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
@@ -67,6 +68,9 @@ nonzero covector
 * `TauCeti.eventually_forall_bijective_smul_add_smul_of_isCompact`: over a compact set, the
   straight-line homotopy from an elliptic member of a continuous family to every nearby member is
   elliptic.
+* `TauCeti.exists_forall_isInvertible_of_dist_chartFrameReading_lt`: the readings of an elliptic
+  family over a compact set of parameters at unit frequencies have a uniform margin of
+  invertibility.
 * `TauCeti.bijective_smul_add_smul_of_dist_lt`: convex combinations of two families whose readings
   in charts and frames (`Bundle.Trivialization.chartFrameReading`) are within a margin of
   invertibility of an elliptic family are bijective at nonzero covectors.
@@ -361,6 +365,55 @@ theorem eventually_forall_bijective_smul_add_smul_of_isCompact
   rw [← hcoe (y, τ)]
   exact hy (τ, x) ⟨hτ, hx⟩ ξ hξ
 
+/-! ### A margin of invertibility -/
+
+section Margin
+
+open Metric
+open Bundle.Trivialization (chartFrameReading chartFrameReading_apply frameReading_apply)
+
+omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [VectorBundle ℂ V E]
+  [VectorBundle ℂ W F] in
+/-- **A uniform margin of invertibility.** Let `p ↦ H p` be a family of linear maps
+`H p (x, ξ) : E_x → F_x`, indexed by a compact set `K` of parameters, that is bijective at every
+nonzero covector over the support of a cutoff `θ` in a chart `c`, and whose readings in `c` and
+frames `t`, `t'` are continuous in the parameter, the position and the unit frequency over that
+support. Then every map within some fixed distance `δ > 0` of such a reading is invertible. -/
+theorem exists_forall_isInvertible_of_dist_chartFrameReading_lt
+    {c : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (hc : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (t : Trivialization V (π V E)) [t.IsLinear ℂ] (t' : Trivialization W (π W F)) [t'.IsLinear ℂ]
+    {θ : 𝓓(⟨c.target, c.open_target⟩, ℝ)} (hθT : c.symm '' tsupport θ ⊆ t.baseSet ∩ t'.baseSet)
+    {Y : Type*} [TopologicalSpace Y] {K : Set Y} (hK : IsCompact K)
+    {H : Y → (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x}
+    (hHc : ContinuousOn (fun q : Y × CoordinateSpace n × CoordinateSpace n ↦
+      chartFrameReading t t' c (H q.1) q.2) (K ×ˢ (tsupport θ ×ˢ sphere 0 1)))
+    (hHb : ∀ p ∈ K, ∀ y ∈ tsupport θ, ∀ ξ, ξ ≠ 0 → Function.Bijective (H p (c.symm y) ξ)) :
+    ∃ δ > 0, ∀ p ∈ K, ∀ y ∈ tsupport θ, ∀ u : CoordinateSpace n, ‖u‖ = 1 →
+      ∀ B : V →L[ℂ] W, dist B (chartFrameReading t t' c (H p) (y, u)) < δ → B.IsInvertible := by
+  have hc₁ : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) 1 M :=
+    IsManifold.maximalAtlas_subset_of_le (by simp) hc
+  -- The readings over the compact set form a compact set of invertible maps.
+  have hKc := (hK.prod (θ.hasCompactSupport.isCompact.prod
+    (isCompact_sphere 0 1))).image_of_continuousOn hHc
+  have hKinv : (fun q : Y × CoordinateSpace n × CoordinateSpace n ↦
+      chartFrameReading t t' c (H q.1) q.2) '' (K ×ˢ (tsupport θ ×ˢ
+        sphere (0 : CoordinateSpace n) 1)) ⊆ {B : V →L[ℂ] W | B.IsInvertible} := by
+    rintro _ ⟨⟨p, y, u⟩, ⟨hp, hy, hu⟩, rfl⟩
+    have hb := hθT (mem_image_of_mem _ hy)
+    have hx : c.symm y ∈ c.source := c.map_target (θ.tsupport_subset hy)
+    refine t.isInvertible_of_bijective_conj hb.1 hb.2
+      (hHb p hp y hy ((innerSL ℝ u).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) c (c.symm y))) ?_)
+      fun v ↦ by simp only [chartFrameReading_apply, frameReading_apply, t.symmL_apply hb.1]
+    rw [Ne, innerSL_comp_mvfderiv_eq_zero_iff hc₁ hx]
+    exact ne_zero_of_mem_unit_sphere ⟨u, hu⟩
+  obtain ⟨δ, hδ, hδK⟩ := hKc.exists_thickening_subset_open
+    ContinuousLinearMap.isOpen_setOfPred_isInvertible hKinv
+  refine ⟨δ, hδ, fun p hp y hy u hu B hB ↦ hδK (mem_thickening_iff.2 ?_)⟩
+  exact ⟨_, ⟨(p, y, u), ⟨hp, hy, by simpa using hu⟩, rfl⟩, hB⟩
+
+end Margin
+
 /-! ### Bijectivity near an elliptic family -/
 
 section Bijective
@@ -399,29 +452,10 @@ theorem bijective_smul_add_smul_of_dist_lt
     {τ : ℝ} (hτ : τ ∈ Icc (0 : ℝ) 1) (x : M) {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ}
     (hξ : ξ ≠ 0) :
     Function.Bijective (((1 - τ : ℝ) : ℂ) • s x ξ + (τ : ℂ) • s' x ξ) := by
-  obtain ⟨i, hx, hxθ⟩ := exists_mem_tsupport_of_sum_cutoffPullback_eq_one hc (hθ x)
-  -- Write the point as `cᵢ⁻¹ y` for `y` in the support of `θᵢ`.
-  obtain ⟨y, hy, rfl⟩ : ∃ y ∈ tsupport (θ i), (c i).symm y = x :=
-    ⟨c i x, hxθ, (c i).left_inv hx⟩
-  clear hxθ
-  have hc₁ : c i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) 1 M :=
-    IsManifold.maximalAtlas_subset_of_le (by simp) (hc i)
+  obtain ⟨i, y, hy, rfl, u, hu, r, hr, hξξ₁⟩ :=
+    exists_mem_tsupport_eq_smul_innerSL_comp_mvfderiv hc (hθ x) hξ
   have hxT := hθT i (mem_image_of_mem _ hy)
-  -- Normalize the frequency of `ξ` in the chart to the unit sphere.
-  set η := (InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
-    (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (c i) ((c i).symm y)).inverse)
-  have hη : η ≠ 0 := toDual_symm_comp_inverse_mvfderiv_ne_zero hc₁ hx hξ
-  have hr : 0 < ‖η‖ := norm_pos_iff.2 hη
-  set u := ‖η‖⁻¹ • η
-  have hu : ‖u‖ = 1 := norm_smul_inv_norm hη
-  have hηu : η = ‖η‖ • u := (smul_inv_smul₀ hr.ne' η).symm
   set ξ₁ := (innerSL ℝ u).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (c i) ((c i).symm y))
-  have hξξ₁ : ξ = ‖η‖ • ξ₁ := by
-    have h0 : (innerSL ℝ η).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (c i) ((c i).symm y)) = ξ :=
-      innerSL_toDual_symm_comp_inverse_mvfderiv hc₁ hx ξ
-    rw [← h0]
-    conv_lhs => rw [hηu]
-    rw [map_smul, ContinuousLinearMap.smul_comp]
   -- The reading at the unit frequency is within `δᵢ` of that of `G`, hence invertible.
   have h₁ : dist ((T i).frameReading ℂ (T' i) _ (s _ ξ₁))
       (chartFrameReading (T i) (T' i) (c i) G (y, u)) < δ i := by
@@ -442,9 +476,9 @@ theorem bijective_smul_add_smul_of_dist_lt
     fun v ↦ by rw [Bundle.Trivialization.frameReading_apply, (T i).symmL_apply hxT.1]
   -- Back to the covector `ξ` by homogeneity.
   have hscale : ((1 - τ : ℝ) : ℂ) • s _ ξ + (τ : ℂ) • s' _ ξ =
-      ((‖η‖ ^ m : ℝ) : ℂ) • ((((1 - τ : ℝ) : ℂ)) • s _ ξ₁ + (τ : ℂ) • s' _ ξ₁) := by
-    rw [hξξ₁, hs _ ξ₁ _ hr, hs' _ ξ₁ _ hr, smul_add, smul_comm _ (((‖η‖ ^ m : ℝ) : ℂ)),
-      smul_comm (τ : ℂ) (((‖η‖ ^ m : ℝ) : ℂ))]
+      ((r ^ m : ℝ) : ℂ) • ((((1 - τ : ℝ) : ℂ)) • s _ ξ₁ + (τ : ℂ) • s' _ ξ₁) := by
+    rw [hξξ₁, hs _ ξ₁ _ hr, hs' _ ξ₁ _ hr, smul_add, smul_comm _ (((r ^ m : ℝ) : ℂ)),
+      smul_comm (τ : ℂ) (((r ^ m : ℝ) : ℂ))]
   rw [hscale, LinearMap.coe_smul]
   exact (MulAction.bijective₀ (by exact_mod_cast (Real.rpow_pos_of_pos hr m).ne')).comp hbij
 

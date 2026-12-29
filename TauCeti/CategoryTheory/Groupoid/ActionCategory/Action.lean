@@ -89,11 +89,7 @@ instance instActionCategory (f : X →[M] Y) :
     exact (congrArg (ActionCategory.objEquiv M Y) g.map_val).trans (ActionCategory.back_coe a₂)
   act_unit x := one_smul M x
   act_comp a b x _ hab := by
-    -- The label of a composite is the product of the labels, in the order of the action.
-    have hcomp : (a.comp b hab).hom.hom = b.hom.hom * a.hom.hom := by
-      rw [Quiver.Total.comp_def]
-      simp
-    rw [hcomp, mul_smul]
+    rw [ActionCategory.comp_hom_hom, mul_smul]
 
 variable (f : X →[M] Y)
 

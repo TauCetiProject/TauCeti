@@ -15,6 +15,7 @@ import TauCeti.Analysis.Sobolev.Local.ChainRule
 import TauCeti.Analysis.Sobolev.Local.Locality
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Geometry.Manifold.ExtChartAt.ExtendCoordChange
 import TauCeti.Geometry.Manifold.Sobolev.ChartTransition
 
 /-!
@@ -127,10 +128,8 @@ private theorem memWkpLoc_extend_comp_of_planar [I.Boundaryless]
     ((ψ'.contMDiffOn_extend hψ').of_le (by exact_mod_cast le_top)).comp
       (hf.comp (hsymm.mono inter_subset_left) fun _ hy ↦ hy.2.1) fun _ hy ↦ hy.2.2
   have hmaps' : MapsTo (ψ.extend I ∘ v) W
-      ((ψ.extend I).target ∩ (ψ.extend I).symm ⁻¹' (t ∩ f ⁻¹' ψ'.source)) := fun w hw ↦ by
-    have hvw := hmaps hw
-    refine ⟨(ψ.extend I).map_source (by simpa using hvw.1), ?_⟩
-    simpa [ψ.left_inv hvw.1] using hvw.2
+      ((ψ.extend I).target ∩ (ψ.extend I).symm ⁻¹' (t ∩ f ⁻¹' ψ'.source)) :=
+    ψ.mapsTo_extend_comp hmaps
   refine (hchain hO (contMDiffOn_iff_contDiffOn.1 hh) hmaps').congr fun w hw ↦ ?_
   simp [ψ.left_inv (hmaps hw).1]
 

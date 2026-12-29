@@ -14,9 +14,7 @@ import Mathlib.RingTheory.Finiteness.Basic
 # Products of submodules
 
 Products of submodules commute with indexed suprema, and a family of products is independent
-exactly when both families of factors are. The two coordinate copies `Submodule.fst` and
-`Submodule.snd` of the factors of a product module are cut out by the vanishing of the other
-coordinate.
+exactly when both families of factors are.
 
 ## Main declarations
 
@@ -24,10 +22,10 @@ coordinate.
 * `TauCeti.iSup_prod_submodule`: products commute with indexed suprema.
 * `TauCeti.iSupIndep_prod_iff`, `iSupIndep.prod`: a family of products is independent exactly
   when both families of factors are.
-* `Submodule.mem_fst_iff`, `Submodule.mem_snd_iff`: membership in the coordinate copies of the
-  factors.
 * `Submodule.map_top_prod_sup_eq_top_of_map_top_prod_sup_eq_top`: transversality of a family of
   linear maps passes to a family inverse to it at each parameter.
+* `Submodule.map_prod_sup_prod_map_eq_top_iff`: for bijective `e₁` and `e₂`, the map `(e₁, e₂)` on
+  `A` is transverse to `e₁ B × e₂ C` exactly when `A ⊔ B = ⊤` and `A ⊓ B ⊔ C = ⊤`.
 -/
 
 public section
@@ -43,18 +41,6 @@ variable {R M N : Type*} [Semiring R] [AddCommMonoid M] [AddCommMonoid N] [Modul
   refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨hP, hQ⟩ ↦ hP.prod hQ⟩
   · simpa only [prod_map_fst] using h.map (LinearMap.fst R M N)
   · simpa only [prod_map_snd] using h.map (LinearMap.snd R M N)
-
-/-- A vector of a product module lies in the copy of the first factor exactly when its second
-coordinate vanishes. -/
-@[simp]
-theorem mem_fst_iff {x : M × N} : x ∈ Submodule.fst R M N ↔ x.2 = 0 :=
-  mem_comap.trans (mem_bot R)
-
-/-- A vector of a product module lies in the copy of the second factor exactly when its first
-coordinate vanishes. -/
-@[simp]
-theorem mem_snd_iff {x : M × N} : x ∈ Submodule.snd R M N ↔ x.1 = 0 :=
-  mem_comap.trans (mem_bot R)
 
 /-- **Reversing a transverse family of linear maps.** Let `D : P × N → N'` and `D' : P × N' → N`
 be linear maps with `D' (μ, D (μ, v)) = v`, as for the derivatives of two families of maps that
@@ -75,6 +61,38 @@ theorem map_top_prod_sup_eq_top_of_map_top_prod_sup_eq_top {R P N N' : Type*} [R
       add_sub_cancel_left]
   exact mem_sup.2 ⟨D' (-ν, β), mem_map_of_mem (mem_prod.2 ⟨mem_top, hβ⟩), α, hα, by
     rw [hβD, hD, sub_add_cancel]⟩
+
+/-- **Transversality of a pair map.** For bijective linear maps `e₁` and `e₂`, the image of `A`
+under `w ↦ (e₁ w, e₂ w)` spans the product together with `e₁ B × e₂ C` exactly when `A`, `B` and `C`
+are in general position: `A ⊔ B = ⊤` and `A ⊓ B ⊔ C = ⊤`. -/
+theorem map_prod_sup_prod_map_eq_top_iff {R M N N' : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] [AddCommGroup N'] [Module R N'] {e₁ : M →ₗ[R] N}
+    {e₂ : M →ₗ[R] N'} (h₁ : Function.Bijective e₁) (h₂ : Function.Bijective e₂)
+    {A B C : Submodule R M} :
+    A.map (e₁.prod e₂) ⊔ (B.map e₁).prod (C.map e₂) = ⊤ ↔ A ⊔ B = ⊤ ∧ A ⊓ B ⊔ C = ⊤ := by
+  refine ⟨fun h ↦ ?_, fun ⟨hB, hC⟩ ↦ eq_top_iff.2 ?_⟩
+  · have key (b c : M) : ∃ w ∈ A, ∃ z₁ ∈ B, ∃ z₂ ∈ C, w + z₁ = b ∧ w + z₂ = c := by
+      obtain ⟨_, ⟨w, hw, rfl⟩, ⟨_, _⟩, ⟨⟨z₁, hz₁, rfl⟩, z₂, hz₂, rfl⟩, hsum⟩ :=
+        mem_sup.1 (h.ge (mem_top (x := (e₁ b, e₂ c))))
+      simp only [LinearMap.prod_apply, Function.prod, Prod.mk_add_mk, ← map_add, Prod.mk.injEq,
+        h₁.injective.eq_iff, h₂.injective.eq_iff] at hsum
+      exact ⟨w, hw, z₁, hz₁, z₂, hz₂, hsum⟩
+    refine ⟨eq_top_iff.2 fun b _ ↦ ?_, eq_top_iff.2 fun c _ ↦ ?_⟩
+    · obtain ⟨w, hw, z₁, hz₁, -, -, hb, -⟩ := key b 0
+      exact hb ▸ add_mem_sup hw hz₁
+    · obtain ⟨w, hw, z₁, hz₁, z₂, hz₂, hb, hc⟩ := key 0 c
+      obtain rfl : w = -z₁ := eq_neg_iff_add_eq_zero.2 hb
+      exact hc ▸ add_mem_sup (mem_inf.2 ⟨hw, neg_mem hz₁⟩) hz₂
+  · rintro ⟨p, q⟩ -
+    obtain ⟨b, rfl⟩ := h₁.surjective p
+    obtain ⟨c, rfl⟩ := h₂.surjective q
+    -- Write `b = a + z` in `A + B`, then `c - a = x + y` in `A ⊓ B + C`; use `a + x` in `A`.
+    obtain ⟨a, ha, z, hz, rfl⟩ := mem_sup.1 (hB.ge (mem_top (x := b)))
+    obtain ⟨x, hx, y, hy, hxy⟩ := mem_sup.1 (hC.ge (mem_top (x := c - a)))
+    obtain rfl : c = a + (x + y) := by rw [hxy, add_sub_cancel]
+    refine mem_sup.2 ⟨_, mem_map_of_mem (add_mem ha (mem_inf.1 hx).1), (e₁ (z - x), e₂ y),
+      ⟨mem_map_of_mem (sub_mem hz (mem_inf.1 hx).2), mem_map_of_mem hy⟩, ?_⟩
+    simp [add_assoc]
 
 end Submodule
 

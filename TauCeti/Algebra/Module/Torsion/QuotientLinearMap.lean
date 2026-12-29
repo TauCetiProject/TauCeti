@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+import TauCeti.RingTheory.Ideal.Quotient.Defs
 
 /-!
 # Linear maps out of quotient-ring modules
@@ -25,10 +26,10 @@ No finiteness, freeness or self-injectivity assumption is needed.
 
 ## Main declarations
 
-* `LinearMap.apply_quotient_mk_eq_smul_apply_one`: a linear map `f` out of `R ⧸ J` is determined
-  by `f 1`, taking the value `r • f 1` at the class of `r`.
 * `Ideal.quotientLinearMapEquivTorsionBySet`: the linear equivalence
   `((R ⧸ J) →ₗ[R] M) ≃ₗ[R] torsionBySet R M J`, given by evaluation at `1`.
+* `Ideal.quotientSpanSingletonLinearMapEquivTorsionBy`: the case of a principal ideal,
+  `((R ⧸ (r)) →ₗ[R] M) ≃ₗ[R] torsionBy R M r`.
 * `Ideal.linearMapEquivLinearMapTorsionBySet`: the general torsion-valued comparison for
   maps out of an arbitrary `R ⧸ I`-module, compatible with evaluation and precomposition.
 * `Ideal.linearMapEquivLinearMapQuotient`, `Ideal.linearEquivEquivLinearEquivQuotient`: for a
@@ -40,17 +41,6 @@ No finiteness, freeness or self-injectivity assumption is needed.
 public section
 
 noncomputable section
-
-namespace LinearMap
-
-variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {J : Ideal R}
-
-/-- A linear map out of `R ⧸ J` takes the value `r • f 1` at the class of `r`. -/
-theorem apply_quotient_mk_eq_smul_apply_one (f : (R ⧸ J) →ₗ[R] M) (r : R) :
-    f (Ideal.Quotient.mk J r) = r • f 1 := by
-  rw [← Ideal.Quotient.algebraMap_eq, Algebra.algebraMap_eq_smul_one, map_smul]
-
-end LinearMap
 
 namespace Ideal
 
@@ -72,16 +62,16 @@ variable (J : Ideal R) (M : Type*) [AddCommGroup M] [Module R M]
 def quotientLinearMapEquivTorsionBySet :
     ((R ⧸ J) →ₗ[R] M) ≃ₗ[R] torsionBySet R M J where
   toFun f := ⟨f 1, (mem_torsionBySet_iff _ _).mpr fun j => by
-    rw [← f.apply_quotient_mk_eq_smul_apply_one, Ideal.Quotient.eq_zero_iff_mem.mpr j.prop,
-      map_zero]⟩
+    rw [← TauCeti.map_idealQuotient_mk_eq_smul_map_one f,
+      Ideal.Quotient.eq_zero_iff_mem.mpr j.prop, map_zero]⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   invFun x := J.liftQ (LinearMap.toSpanSingleton R M x) fun j hj => by
     simpa using (mem_torsionBySet_iff _ _).mp x.prop ⟨j, hj⟩
   left_inv f := LinearMap.ext fun y => by
-    obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective y
-    rw [f.apply_quotient_mk_eq_smul_apply_one, ← Ideal.Quotient.mk_eq_mk, liftQ_apply,
-      LinearMap.toSpanSingleton_apply]
+    obtain ⟨r, rfl⟩ := Submodule.Quotient.mk_surjective J y
+    rw [liftQ_apply, LinearMap.toSpanSingleton_apply, Ideal.Quotient.mk_eq_mk,
+      TauCeti.map_idealQuotient_mk_eq_smul_map_one f]
   right_inv x := Subtype.ext <| by
     dsimp only
     rw [← map_one (Ideal.Quotient.mk J), ← Ideal.Quotient.mk_eq_mk, liftQ_apply,
@@ -97,6 +87,32 @@ theorem quotientLinearMapEquivTorsionBySet_symm_apply_mk (x : torsionBySet R M J
     (J.quotientLinearMapEquivTorsionBySet M).symm x (Ideal.Quotient.mk J r) = r • (x : M) := by
   rw [quotientLinearMapEquivTorsionBySet, LinearEquiv.coe_symm_mk, ← Ideal.Quotient.mk_eq_mk,
     liftQ_apply, LinearMap.toSpanSingleton_apply]
+
+/-- Evaluation at `1` identifies linear maps `R ⧸ (r) → M` with the `r`-torsion elements of `M`. -/
+def quotientSpanSingletonLinearMapEquivTorsionBy (r : R) :
+    ((R ⧸ Ideal.span {r}) →ₗ[R] M) ≃ₗ[R] torsionBy R M r :=
+  (Ideal.span {r}).quotientLinearMapEquivTorsionBySet M ≪≫ₗ
+    LinearEquiv.ofEq _ _ (torsionBySet_ideal_span_singleton_eq r)
+
+@[simp]
+theorem coe_quotientSpanSingletonLinearMapEquivTorsionBy_apply {r : R}
+    (f : (R ⧸ Ideal.span {r}) →ₗ[R] M) :
+    (quotientSpanSingletonLinearMapEquivTorsionBy M r f : M) = f 1 :=
+  coe_quotientLinearMapEquivTorsionBySet_apply _ M f
+
+@[simp]
+theorem quotientSpanSingletonLinearMapEquivTorsionBy_symm_apply_mk {r : R} (x : torsionBy R M r)
+    (a : R) :
+    (quotientSpanSingletonLinearMapEquivTorsionBy M r).symm x (Ideal.Quotient.mk _ a) =
+      a • (x : M) :=
+  quotientLinearMapEquivTorsionBySet_symm_apply_mk _ M _ a
+
+@[simp]
+theorem quotientSpanSingletonLinearMapEquivTorsionBy_symm_apply_one {r : R}
+    (x : torsionBy R M r) :
+    (quotientSpanSingletonLinearMapEquivTorsionBy M r).symm x 1 = x := by
+  rw [← map_one (Ideal.Quotient.mk _), quotientSpanSingletonLinearMapEquivTorsionBy_symm_apply_mk,
+    one_smul]
 
 section QuotientModule
 

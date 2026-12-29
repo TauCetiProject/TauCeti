@@ -39,6 +39,9 @@ the `m_Z`; uniqueness follows from the uniqueness of the glued sections.
   quasi-coherent `N` over an fpqc covering sieve comes from a unique morphism `M ⟶ N`.
 * `TauCeti.AlgebraicGeometry.Descent.qcohPseudofunctor_isPrestack_fpqcTopology`:
   `qcohPseudofunctor` is a prestack for `Scheme.fpqcTopology`.
+* `TauCeti.AlgebraicGeometry.Descent.existsUnique_iso_pullback_map_hom_eq_of_mem_fpqcTopology`: two
+  quasi-coherent modules with the same descent datum along an fpqc covering family are isomorphic by
+  a unique isomorphism compatible with the identifications of their descent data with it.
 
 ## References
 
@@ -191,7 +194,8 @@ private lemma pullback_map_glued {Y : Over S} (g : Y ⟶ Over.mk (𝟙 S)) (hg :
       bigOpenAddEquiv_pullbackSections]
   have h₂ : bigOpenAddEquiv N Y (Y.hom ⁻¹ᵁ U) ((m g hg).app _ (Y.hom.pullbackSections M U s)) =
       (m _ hc).app ⊤ (bigOpenAddEquiv M Y (Y.hom ⁻¹ᵁ U) (Y.hom.pullbackSections M U s)) := by
-    rw [bigOpenAddEquiv_apply, bigOpenAddEquiv_apply, bigSectionsRestrictLE_app]
+    rw [bigOpenAddEquiv_apply, bigOpenAddEquiv_apply, bigSectionsRestrictLE_app _ rfl,
+      modulesPullHom_eq_pullHom]
     exact congr(Hom.app $((hm ιV g hg).symm.trans (m_congr m _ hc)) ⊤ _)
   exact h₁.trans h₂.symm
 
@@ -271,21 +275,27 @@ instance qcohPseudofunctor_isPrestack_fpqcTopology :
     obtain ⟨ψ, rfl⟩ := e.surjective y
     exact congrArg e (ObjectProperty.hom_ext _ (huniq ψ.hom ((key ψ).1 hy)))
 
-/-- Pullbacks along a covering family jointly detect equality of maps of quasi-coherent modules. -/
-theorem pullback_hom_ext_of_mem_fpqcTopology {T : Scheme.{u}} {ι : Type v} {U : ι → Scheme.{u}}
-    (g : ∀ i, U i ⟶ T) (hg : Sieve.ofArrows U g ∈ Scheme.fpqcTopology T)
-    {M N : QuasicoherentSheaf T} {φ ψ : M.obj ⟶ N.obj}
-    (h : ∀ i, (Scheme.Modules.pullback (g i)).map φ =
-      (Scheme.Modules.pullback (g i)).map ψ) :
-    φ = ψ := by
-  let a : M ⟶ N := ObjectProperty.homMk φ
-  let b : M ⟶ N := ObjectProperty.homMk ψ
-  have eq : a = b := by
-    apply (qcohPseudofunctor.fullyFaithfulToDescentData g hg).map_injective
-    ext i
-    apply ObjectProperty.hom_ext
-    exact (qcohPseudofunctor_toDescentData_map_hom_hom g a i).trans
-      ((h i).trans (qcohPseudofunctor_toDescentData_map_hom_hom g b i).symm)
-  exact congrArg InducedCategory.Hom.hom eq
+/-- **Uniqueness of the descended module.** Let the family `d` generate a covering sieve of the fpqc
+topology on `T`. Two quasi-coherent modules `E` and `F` on `T` whose canonical descent data along
+`d` are identified with the same descent datum `A` are isomorphic by a unique isomorphism whose
+pullbacks along the members of `d` are the ones given by these identifications. -/
+theorem existsUnique_iso_pullback_map_hom_eq_of_mem_fpqcTopology {T : Scheme.{u}} {ι : Type v}
+    {U : ι → Scheme.{u}} (d : ∀ i, U i ⟶ T) (hd : Sieve.ofArrows U d ∈ Scheme.fpqcTopology T)
+    {A : qcohPseudofunctor.DescentData d} {E F : QuasicoherentSheaf T}
+    (e : (qcohPseudofunctor.toDescentData d).obj E ≅ A)
+    (e' : (qcohPseudofunctor.toDescentData d).obj F ≅ A) :
+    ∃! b : E ≅ F, ∀ i, (Scheme.Modules.pullback (d i)).map b.hom.hom =
+      (e.hom.hom i).hom ≫ (e'.inv.hom i).hom := by
+  -- The lemmas on underlying modules are applied as terms: the values of `qcohPseudofunctor` are
+  -- the categories `QuasicoherentSheaf` only after unfolding, so `rw` cannot find their left sides.
+  have he (i : ι) : ((e ≪≫ e'.symm).hom.hom i).hom = (e.hom.hom i).hom ≫ (e'.inv.hom i).hom := by
+    rw [Iso.trans_hom, Iso.symm_hom, Pseudofunctor.DescentData.comp_hom]
+    exact ObjectProperty.FullSubcategory.comp_hom _ (e.hom.hom i) (e'.inv.hom i)
+  refine (existsUnique_congr fun b ↦ forall_congr' fun i ↦ ?_).mp
+    ((qcohPseudofunctor.fullyFaithfulToDescentData d hd).existsUnique_iso_map_hom_eq
+      (e ≪≫ e'.symm))
+  have hb := qcohPseudofunctor_map_toFunctor_map_hom (d i).op.toLoc b.hom
+  exact ⟨fun h ↦ hb.symm.trans ((congrArg InducedCategory.Hom.hom h).trans (he i)),
+    fun h ↦ ObjectProperty.hom_ext _ (hb.trans (h.trans (he i).symm))⟩
 
 end TauCeti.AlgebraicGeometry.Descent

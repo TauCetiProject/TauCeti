@@ -15,7 +15,7 @@ import TauCeti.RingTheory.Polynomial.Cyclotomic.PrimePow
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Separable
 import TauCeti.RingTheory.PowerSeries.Weierstrass.AevalRoot
-import TauCeti.RingTheory.PowerSeries.Weierstrass.AlgHom
+import TauCeti.RingTheory.PowerSeries.Weierstrass.AlgHom.Basic
 
 /-!
 # Inverting `X` in `O⟦X⟧ ⧸ ((1 + X) ^ p - 1)`

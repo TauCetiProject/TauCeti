@@ -22,6 +22,8 @@ This file constructs the *temporal* operations, which act on the time variable i
 * **Time reversal.** `Φ.reverse` is the reparametrization by `t ↦ 1 - t`, with time slices
   `φ_{1 - t} ∘ φ₁⁻¹`. It runs from the identity to `φ₁⁻¹` backwards along the motion of `Φ`, and
   `Φ.reverse.reverse = Φ`.
+* **Initial parts.** `Φ.initialPart t` is the reparametrization by `s ↦ t s`, with time slices
+  `φ_{t s}`: it runs through `Φ` over the times `[0, t]` and ends at `φ_t`.
 * **Concatenation.** `Φ.concat Ψ hn` first runs through `Φ` and then through `Ψ` after `φ₁`: its
   time slices are `φ_{a t}` for `t ≤ 1 / 2` and `ψ_{b t} ∘ φ₁` for `1 / 2 ≤ t`, where `a` and `b`
   are smooth transitions which are constant near the ends and the middle of the interval. It is the
@@ -46,6 +48,7 @@ respect homotopy.
 
 * `TauCeti.Diffeotopy.reparam`: the time reparametrization `t ↦ φ_{ρ t} ∘ φ_{ρ 0}⁻¹`.
 * `TauCeti.Diffeotopy.reverse`: the time reversal `t ↦ φ_{1 - t} ∘ φ₁⁻¹`.
+* `TauCeti.Diffeotopy.initialPart`: the initial part `s ↦ φ_{t s}` up to the time `t`.
 * `TauCeti.Diffeotopy.concat`: the smooth concatenation of two diffeotopies.
 * `TauCeti.Diffeotopy.IsCollared`: stationarity near both time ends.
 
@@ -54,6 +57,8 @@ respect homotopy.
 * `TauCeti.Diffeotopy.reparam_reparam`, `reparam_id`: reparametrizations compose.
 * `TauCeti.Diffeotopy.final_reverse`, `reverse_reverse`: reversal ends at `φ₁⁻¹` and is
   involutive.
+* `TauCeti.Diffeotopy.initialPart_initialPart`, `initialPart_trans`, `initialPart_symm`: initial
+  parts of initial parts, and compatibility with the pointwise operations.
 * `TauCeti.Diffeotopy.concat_apply_of_le`, `concat_apply_of_ge`: the two halves of a
   concatenation.
 * `TauCeti.Diffeotopy.final_concat`: a concatenation ends at `ψ₁ ∘ φ₁`.
@@ -103,8 +108,8 @@ def reparam (ρ : C^n⟮𝓡∂ 1, I; 𝓡∂ 1, I⟯) : Diffeotopy J n M where
   toDiffeomorph :=
     { toFun := fun p ↦ (p.1, Φ (ρ p.1, Φ.symm (ρ 0, p.2)))
       invFun := fun p ↦ (p.1, Φ (ρ 0, Φ.symm (ρ p.1, p.2)))
-      left_inv := fun p ↦ by simp only [symm_apply_apply_mk, apply_symm_apply_mk]
-      right_inv := fun p ↦ by simp only [symm_apply_apply_mk, apply_symm_apply_mk]
+      left_inv := fun p ↦ by simp only [symm_apply_mk_apply, apply_mk_symm_apply]
+      right_inv := fun p ↦ by simp only [symm_apply_mk_apply, apply_mk_symm_apply]
       contMDiff_toFun := contMDiff_fst.prodMk (Φ.contMDiff.comp
         ((ρ.contMDiff.comp contMDiff_fst).prodMk
           (Φ.symm.contMDiff.comp (contMDiff_const.prodMk contMDiff_snd))))
@@ -112,7 +117,7 @@ def reparam (ρ : C^n⟮𝓡∂ 1, I; 𝓡∂ 1, I⟯) : Diffeotopy J n M where
         (contMDiff_const.prodMk
           (Φ.symm.contMDiff.comp ((ρ.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)))) }
   fst_apply _ := rfl
-  snd_apply_zero' x := Φ.apply_symm_apply_mk (ρ 0) x
+  snd_apply_zero' x := Φ.apply_mk_symm_apply (ρ 0) x
 
 /-- The reparametrized diffeotopy at `(t, x)` is `φ_{ρ t} (φ_{ρ 0}⁻¹ x)`. -/
 @[simp]
@@ -152,14 +157,14 @@ theorem reparam_id : Φ.reparam ContMDiffMap.id = Φ :=
 theorem reparam_const (c : I) : Φ.reparam (ContMDiffMap.const c) = refl J n M :=
   ext fun p ↦ by
     rw [reparam_apply, refl_apply]
-    exact Φ.apply_symm_apply_mk c p.2
+    exact Φ.apply_mk_symm_apply c p.2
 
 /-- **Reparametrizations compose.** Reparametrizing by `ρ` and then by `ρ'` is reparametrizing by
 `ρ ∘ ρ'`. -/
 theorem reparam_reparam (ρ ρ' : C^n⟮𝓡∂ 1, I; 𝓡∂ 1, I⟯) :
     (Φ.reparam ρ).reparam ρ' = Φ.reparam (ρ.comp ρ') := by
   refine ext fun p ↦ ?_
-  rw [reparam_apply, reparam_apply, reparam_apply, symm_reparam_apply, symm_apply_apply_mk,
+  rw [reparam_apply, reparam_apply, reparam_apply, symm_reparam_apply, symm_apply_mk_apply,
     ContMDiffMap.comp_apply, ContMDiffMap.comp_apply]
 
 /-- Reparametrizing by a map fixing `0` commutes with pointwise composition. -/
@@ -213,7 +218,7 @@ theorem final_reverse : Φ.reverse.final = Φ.final.symm :=
 @[simp]
 theorem reverse_reverse : Φ.reverse.reverse = Φ :=
   ext fun p ↦ by
-    simp only [reverse_apply, symm_reverse_apply, symm_apply_apply_mk, symm_one, apply_zero,
+    simp only [reverse_apply, symm_reverse_apply, symm_apply_mk_apply, symm_one, apply_zero,
       unitInterval.symm_symm]
 
 /-- The reversal of the constant diffeotopy is constant. -/
@@ -222,6 +227,81 @@ theorem reverse_refl : (refl J n M).reverse = refl J n M :=
   ext fun p ↦ by
     simp only [reverse_apply, refl_apply, ← symm_timeSlice_apply, timeSlice_refl,
       _root_.Diffeomorph.symm_refl, _root_.Diffeomorph.coe_refl, id_eq]
+
+/-! ### Initial parts -/
+
+/-- The **initial part** of a diffeotopy up to the time `t`: `Φ` run over the times `[0, t]`, with
+time-`s` slice `φ_{t s}`. It is the reparametrization by `s ↦ t s`, and it ends at `φ_t`. -/
+def initialPart (t : I) : Diffeotopy J n M :=
+  Φ.reparam ⟨(t * ·), contMDiff_mul_left⟩
+
+/-- The initial part up to the time `t` is the reparametrization by `s ↦ t s`. -/
+theorem initialPart_def (t : I) : Φ.initialPart t = Φ.reparam ⟨(t * ·), contMDiff_mul_left⟩ :=
+  (rfl)
+
+/-- The initial part up to the time `t` at `(s, x)` is `φ_{t s} x`. -/
+@[simp]
+theorem initialPart_apply (t : I) (p : I × M) : Φ.initialPart t p = Φ (t * p.1, p.2) :=
+  Φ.reparam_apply_of_map_zero (mul_zero t) p
+
+/-- The inverse of the initial part up to the time `t` at `(s, x)` is `φ_{t s}⁻¹ x`. -/
+theorem symm_initialPart_apply (t : I) (p : I × M) :
+    (Φ.initialPart t).symm p = Φ.symm (t * p.1, p.2) := by
+  refine (Φ.symm_reparam_apply _ p).trans ?_
+  simp
+
+/-- The inverse total diffeomorphism of the initial part up to the time `t` sends `(s, x)` to
+`(s, φ_{t s}⁻¹ x)`. This is the simp normal form of `symm_initialPart_apply`. -/
+@[simp]
+theorem initialPart_toDiffeomorph_symm_apply (t : I) (p : I × M) :
+    (Φ.initialPart t).toDiffeomorph.symm p = (p.1, (Φ.toDiffeomorph.symm (t * p.1, p.2)).2) :=
+  Prod.ext ((Φ.initialPart t).fst_symm_apply p)
+    (by rw [← symm_apply, ← symm_apply, symm_initialPart_apply])
+
+/-- The time slices of the initial part up to the time `t` are `φ_{t s}`. -/
+@[simp]
+theorem timeSlice_initialPart (t s : I) : (Φ.initialPart t).timeSlice s = Φ.timeSlice (t * s) :=
+  _root_.Diffeomorph.ext fun x ↦ by simp
+
+/-- The initial part up to the time `t` ends at `φ_t`. -/
+@[simp]
+theorem final_initialPart (t : I) : (Φ.initialPart t).final = Φ.timeSlice t := by
+  rw [final_def, timeSlice_initialPart, mul_one]
+
+/-- The initial part up to the time `0` is the constant diffeotopy. -/
+@[simp]
+theorem initialPart_zero : Φ.initialPart 0 = refl J n M := by
+  rw [initialPart_def, show (⟨(0 * ·), contMDiff_mul_left⟩ : C^n⟮𝓡∂ 1, I; 𝓡∂ 1, I⟯) =
+    ContMDiffMap.const 0 from ContMDiffMap.ext zero_mul, reparam_const]
+
+/-- The initial part up to the time `1` is the whole diffeotopy. -/
+@[simp]
+theorem initialPart_one : Φ.initialPart 1 = Φ := by
+  rw [initialPart_def, show (⟨(1 * ·), contMDiff_mul_left⟩ : C^n⟮𝓡∂ 1, I; 𝓡∂ 1, I⟯) =
+    ContMDiffMap.id from ContMDiffMap.ext one_mul, reparam_id]
+
+/-- The initial part up to the time `s` of the initial part up to the time `t` is the initial part
+up to the time `t s`. -/
+@[simp]
+theorem initialPart_initialPart (t s : I) :
+    (Φ.initialPart t).initialPart s = Φ.initialPart (t * s) :=
+  ext fun p ↦ by simp only [initialPart_apply, mul_assoc]
+
+/-- Taking initial parts commutes with pointwise composition. -/
+@[simp]
+theorem initialPart_trans (t : I) :
+    (Φ.trans Ψ).initialPart t = (Φ.initialPart t).trans (Ψ.initialPart t) :=
+  Φ.reparam_trans Ψ (mul_zero t)
+
+/-- Taking initial parts commutes with pointwise inversion. -/
+@[simp]
+theorem initialPart_symm (t : I) : Φ.symm.initialPart t = (Φ.initialPart t).symm :=
+  Φ.reparam_symm (mul_zero t)
+
+/-- The initial parts of the constant diffeotopy are constant. -/
+@[simp]
+theorem initialPart_refl (t : I) : (refl J n M).initialPart t = refl J n M :=
+  ext fun p ↦ by simp only [initialPart_apply, refl_apply]
 
 /-! ### Concatenation -/
 
@@ -367,8 +447,8 @@ theorem isHomotopy_reparam {ρ : C^n⟮𝓡∂ 1, I; 𝓡∂ 1, I⟯} (h₀ : ρ
     ((ρ.contMDiff.comp (contMDiff_snd.comp contMDiff_fst)).convexComb
       (contMDiff_snd.comp contMDiff_fst) contMDiff_snd).prodMk (contMDiff_fst.comp contMDiff_fst)
   refine isHomotopy_iff.2 ⟨Φ.contMDiff.comp hτ, fun p ↦ ?_, fun p ↦ ?_, fun x s ↦ ?_,
-    fun x s ↦ ?_, Φ.symm.contMDiff.comp hτ, fun x t s ↦ symm_apply_apply_mk _ _ _,
-    fun x t s ↦ apply_symm_apply_mk _ _ _⟩
+    fun x s ↦ ?_, Φ.symm.contMDiff.comp hτ, fun x t s ↦ symm_apply_mk_apply _ _ _,
+    fun x t s ↦ apply_mk_symm_apply _ _ _⟩
   · simp only [Set.Icc.convexComb_zero, cylinderMap_apply, reparam_apply_of_map_zero _ h₀]
   · simp only [Set.Icc.convexComb_one, cylinderMap_apply]
   · simp only [h₀, Set.Icc.convexComb_eq, apply_zero]
@@ -393,15 +473,13 @@ theorem exists_reparam_timeSlice_eq_comp (hn : n ≤ ∞) :
       ContMDiff (𝓘(ℝ, ℝ).prod J) J n (fun p : ℝ × M ↦ Φ.symm (c p.1, p.2)) := by
   have hc : ContMDiff 𝓘(ℝ, ℝ) (𝓡∂ 1) n collaredSmoothTransitionUnit :=
     contMDiff_collaredSmoothTransitionUnit hn
-  let ρ : C^n⟮𝓡∂ 1, I; 𝓡∂ 1, I⟯ :=
-    ⟨fun t ↦ collaredSmoothTransitionUnit t, hc.comp (contMDiff_subtypeVal_Icc (x := 0) (y := 1))⟩
-  have hρ₀ : ρ 0 = 0 := collaredSmoothTransitionUnit_eq_zero_of_le (by norm_num)
-  refine ⟨ρ, collaredSmoothTransitionUnit, hρ₀,
-    collaredSmoothTransitionUnit_eq_one_of_ge (by norm_num), hc,
+  refine ⟨collaredSmoothTransitionMap hn, collaredSmoothTransitionUnit,
+    collaredSmoothTransitionMap_zero hn, collaredSmoothTransitionMap_one hn, hc,
     fun t ↦ _root_.Diffeomorph.ext fun x ↦ ?_, Φ.contMDiff.comp (hc.prodMap contMDiff_id),
     Φ.symm.contMDiff.comp (hc.prodMap contMDiff_id)⟩
-  rw [timeSlice_apply, timeSlice_apply, reparam_apply_of_map_zero _ hρ₀]
-  rfl
+  rw [timeSlice_apply, timeSlice_apply,
+    reparam_apply_of_map_zero _ (collaredSmoothTransitionMap_zero hn),
+    collaredSmoothTransitionMap_apply]
 
 /-- **The path-class law of concatenation.** The concatenation of `Φ` and `Ψ` is homotopic to their
 pointwise composite `ψ_t ∘ φ_t`. -/
@@ -432,11 +510,11 @@ theorem isHomotopy_reverse :
     fun p ↦ ?_, fun p ↦ ?_, fun x s ↦ ?_, fun x s ↦ ?_,
     Φ.contMDiff.comp (hb.prodMk (Φ.symm.contMDiff.comp
       (ha.prodMk (contMDiff_fst.comp contMDiff_fst)))),
-    fun x t s ↦ by simp only [symm_apply_apply_mk, apply_symm_apply_mk],
-    fun x t s ↦ by simp only [symm_apply_apply_mk, apply_symm_apply_mk]⟩
+    fun x t s ↦ by simp only [symm_apply_mk_apply, apply_mk_symm_apply],
+    fun x t s ↦ by simp only [symm_apply_mk_apply, apply_mk_symm_apply]⟩
   · simp only [Set.Icc.convexComb_zero, cylinderMap_apply, reverse_apply]
   · simp only [Set.Icc.convexComb_one, cylinderMap_apply, apply_zero]
-  · simp only [symm_zero, apply_symm_apply_mk]
+  · simp only [symm_zero, apply_mk_symm_apply]
   · simp only [symm_one, Set.Icc.convexComb_eq, apply_zero, final_reverse]
     rw [final_def, symm_timeSlice_apply]
 

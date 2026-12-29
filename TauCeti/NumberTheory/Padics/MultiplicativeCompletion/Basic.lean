@@ -33,6 +33,7 @@ Galois action. Finite generation is proved in
 ## Main declarations
 
 * `padicCompletionUnits`: the inverse-limit carrier `A(L)`.
+* `padicCompletionUnitsProdPow`: the completed product of units with exponents `p ^ i`.
 * `padicCompletionUnitsPadicModule`: its intrinsic `ℤ_p`-module structure.
 * `padicCompletionUnitsMap`: the map of completions induced by a monoid homomorphism.
 * `padicCompletionUnitsAut`: the coordinatewise Galois action.
@@ -113,6 +114,24 @@ theorem padicCompletionUnitsOf_apply (x : Lˣ) (m : ℕ) :
     (padicCompletionUnitsOf p L x).val m =
       QuotientGroup.mk' _ x :=
   by simp [padicCompletionUnitsOf]
+
+variable {L} in
+/-- The product of `u i ^ (p ^ i)` in the multiplicative completion. At level `m` the
+factors with `m ≤ i` are trivial. -/
+def padicCompletionUnitsProdPow (u : ℕ → Lˣ) :
+    padicCompletionUnits p L :=
+  ⟨fun m ↦ QuotientGroup.mk (∏ i ∈ Finset.range m, u i ^ (p ^ i)), by
+    rw [mem_padicCompletionUnits_iff]
+    intro m
+    simp [Finset.prod_range_succ, QuotientGroup.pow_eq_one_quotient_range_powMonoidHom]⟩
+
+variable {L} in
+/-- The power class of the product is represented by its partial product. -/
+@[simp]
+theorem padicCompletionUnitsProdPow_apply (u : ℕ → Lˣ) (m : ℕ) :
+    (padicCompletionUnitsProdPow p u).val m =
+      QuotientGroup.mk (∏ i ∈ Finset.range m, u i ^ (p ^ i)) :=
+  (rfl)
 
 /-- Compatible homomorphisms on the power-class coordinates induce a homomorphism
 between the completed multiplicative groups. -/
@@ -403,12 +422,10 @@ theorem padicCompletionPowerClassAut_mk (σ : L ≃ₐ[K] L) (m : ℕ) (x : Lˣ)
 
 private theorem padicCompletionPowerClassAut_symm (σ : L ≃ₐ[K] L) (m : ℕ) :
     (padicCompletionPowerClassAut p L K σ m).symm =
-      padicCompletionPowerClassAut p L K σ.symm m := by
-  ext x
-  induction x using QuotientGroup.induction_on with
-  | H x =>
-    rw [MulEquiv.symm_apply_eq, padicCompletionPowerClassAut_mk, padicCompletionPowerClassAut_mk]
-    exact congrArg _ (Units.ext (by simp))
+      padicCompletionPowerClassAut p L K σ.symm m :=
+  -- unfolds `padicCompletionPowerClassAut` to `congrRangePowMonoidHom`; the inverse of
+  -- `Units.mapEquiv` of `σ` is `Units.mapEquiv` of `σ.symm` by definition
+  QuotientGroup.congrRangePowMonoidHom_symm _ _
 
 /-- An algebra automorphism acts coordinatewise on the completed multiplicative group. -/
 private def padicCompletionUnitsAutMap (σ : L ≃ₐ[K] L) :

@@ -7,6 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Real
+import TauCeti.MeasureTheory.Measure.Restrict
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # Elementary real-measure identities and maps
@@ -24,22 +26,40 @@ squared pushforward records both. For a measure carried by the nonnegative
 half-line, squaring and `Real.sqrt` induce mutually inverse pushforwards, so either pushforward
 determines the measure outright.
 
+Some member of a nonempty finite pairwise disjoint family of measurable sets has real measure
+at most the total mass divided by the size of the family.
+
 ## Main results
 
+* `MeasureTheory.Measure.exists_measureReal_le_div_card_of_pairwise_disjoint` bounds the real
+  measure of one member of a finite disjoint family by the average mass.
+
+* `MeasureTheory.Measure.bddAbove_abs_measureReal_sub` — the absolute differences of two finite
+  measures on any family of sets are bounded above;
 * `MeasureTheory.Measure.measureReal_le_sum_div_of_le` — a bound by a finite sum divided by a
   nonzero constant passes to real-valued measures when each summand is finite;
 * `MeasureTheory.Measure.measureReal_iUnion_fintype_le_card_mul` — a uniform bound on the real
   measures of a finite family gives a bound on the real measure of its union;
+* `MeasureTheory.Measure.sum_measureReal_sub_le_measureReal_iInter` — the first Bonferroni
+  lower bound for the real measure of a finite intersection;
 * `MeasureTheory.Measure.measureReal_eq_sum_indicator_one_mul` — on a finite space, the real
   mass of a set is the sum of the masses of its points;
 * `MeasureTheory.sum_measureReal_preimage_singleton_inter` — the measurable fibres of a map into
   a finite type split the mass of every set of finite measure;
+* `MeasureTheory.measureReal_preimage_singleton_eq_inv_card` — a random element of a finite set
+  that takes all values with the same probability takes each with probability one over their
+  number;
 * `MeasureTheory.measureReal_pos_iff` — a set of finite measure has positive real measure exactly
   when it has positive measure;
 * `MeasureTheory.sum_sq_mul_measureReal_singleton_pos` — on a finite space, a nonzero function
   has positive weighted squared norm under a finite measure charging every point;
 * `MeasureTheory.measureReal_iUnion` — the real measure is countably additive on disjoint
   measurable families of sets of finite measure;
+* `MeasureTheory.isFiniteMeasure_of_measureReal_univ_ne_zero`,
+  `MeasureTheory.eq_zero_or_not_isFiniteMeasure_of_measureReal_univ_eq_zero` — a measure is finite
+  when its real total mass is nonzero, and `0` or infinite when it is `0`;
+* `MeasureTheory.hasSum_measureReal_singleton` — on a countable type with measurable singletons,
+  the point masses of a finite measure sum to its total mass;
 * `TauCeti.volume_Ioc_inter_Ioo_of_le_of_le` — the portion of an interval inside a larger open
   interval keeps its full length;
 * `TauCeti.ae_measureReal_preimage_ne_zero` — for a finite measure, almost every point lies in a
@@ -57,14 +77,49 @@ determines the measure outright.
   undoes squaring.
 * `MeasureTheory.Measure.map_sq_map_sqrt` — on the nonnegative half-line, squaring undoes
   taking square roots.
+* `MeasureTheory.Measure.sqrtSymmetrization_univ` — symmetrization preserves total mass.
+* `MeasureTheory.Measure.sqrtSymmetrization_map_sq` — symmetrization undoes squaring for a
+  reflection-invariant measure.
+* `MeasureTheory.Measure.sqrtSymmetrization`, `MeasureTheory.Measure.map_neg_sqrtSymmetrization`,
+  `MeasureTheory.Measure.map_sq_sqrtSymmetrization` — the image of a measure under `x ↦ ±√x`
+  with equal weights is reflection invariant, and squaring maps it back to the measure when that
+  is carried by the nonnegative half-line.
 -/
 
 public section
+
+open MeasureTheory Set in
+/-- Some member of a nonempty finite disjoint family has measure at most the total mass
+divided by the size of the family. -/
+theorem MeasureTheory.Measure.exists_measureReal_le_div_card_of_pairwise_disjoint
+    {X ι : Type*} [MeasurableSpace X] [Fintype ι] [Nonempty ι]
+    (μ : Measure X) [IsFiniteMeasure μ] {D : ι → Set X} (hD : ∀ i, MeasurableSet (D i))
+    (hdis : Pairwise (fun i j ↦ Disjoint (D i) (D j))) :
+    ∃ i, μ.real (D i) ≤ μ.real univ / Fintype.card ι := by
+  classical
+  have hsum : ∑ i, μ.real (D i) ≤ μ.real univ :=
+    sum_measureReal_le_measureReal_univ (fun i _ ↦ hD i) (fun i _ j _ hij ↦ hdis hij)
+  have hcard : (Fintype.card ι : ℝ) ≠ 0 := by
+    exact_mod_cast Fintype.card_ne_zero
+  obtain ⟨i, _, hi⟩ : ∃ i ∈ (Finset.univ : Finset ι),
+      μ.real (D i) ≤ μ.real univ / Fintype.card ι := by
+    refine Finset.exists_le_of_sum_le Finset.univ_nonempty ?_
+    rw [Finset.sum_const, nsmul_eq_mul, Finset.card_univ, mul_div_cancel₀ _ hcard]
+    exact hsum
+  exact ⟨i, hi⟩
 
 open MeasureTheory Set
 open scoped Pointwise ENNReal
 
 namespace MeasureTheory.Measure
+
+/-- The absolute differences of two finite measures on any family of sets are bounded above. -/
+theorem bddAbove_abs_measureReal_sub {α ι : Type*} [MeasurableSpace α] (μ ν : Measure α)
+    [IsFiniteMeasure μ] [IsFiniteMeasure ν] (s : ι → Set α) :
+    BddAbove (range fun i ↦ |μ.real (s i) - ν.real (s i)|) := by
+  refine ⟨μ.real univ + ν.real univ, forall_mem_range.2 fun i ↦ (abs_sub _ _).trans ?_⟩
+  rw [abs_of_nonneg measureReal_nonneg, abs_of_nonneg measureReal_nonneg]
+  exact add_le_add (measureReal_mono (subset_univ _)) (measureReal_mono (subset_univ _))
 
 /-- The real measure of a finite union is at most the number of sets times a uniform bound
 on their real measures. -/
@@ -73,6 +128,20 @@ theorem measureReal_iUnion_fintype_le_card_mul {Ω ι : Type*} [MeasurableSpace 
     μ.real (⋃ i, E i) ≤ Fintype.card ι * c := by
   refine (measureReal_iUnion_fintype_le E).trans ?_
   simpa using (Finset.sum_le_sum (fun i (_ : i ∈ Finset.univ) ↦ h i))
+
+/-- **The first Bonferroni lower bound.** For a finite measure `μ` and finitely many null
+measurable sets `s i`,
+`μ.real (⋂ i, s i) ≥ ∑ i, μ.real (s i) - (d - 1) * μ.real univ` with `d = Fintype.card ι`. -/
+theorem sum_measureReal_sub_le_measureReal_iInter {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι]
+    (μ : Measure Ω) [IsFiniteMeasure μ]
+    {s : ι → Set Ω} (hs : ∀ i, NullMeasurableSet (s i) μ) :
+    ∑ i, μ.real (s i) - ((Fintype.card ι : ℝ) - 1) * μ.real univ ≤ μ.real (⋂ i, s i) := by
+  have hunion := measureReal_iUnion_fintype_le (μ := μ) fun i ↦ (s i)ᶜ
+  rw [← compl_iInter, measureReal_compl₀ (NullMeasurableSet.iInter hs)] at hunion
+  have hsum : ∑ i, μ.real (s i)ᶜ = Fintype.card ι * μ.real univ - ∑ i, μ.real (s i) := by
+    rw [Fintype.sum_congr _ _ fun i ↦ measureReal_compl₀ (hs i)]
+    simp [Finset.sum_sub_distrib]
+  linarith
 
 /-- A bound by a finite sum of measures divided by a nonzero constant passes to real-valued
 measures when each summand is finite. -/
@@ -220,6 +289,65 @@ theorem map_sq_map_sqrt (μ : Measure ℝ) (hμ : ∀ᵐ t ∂μ, 0 ≤ t) :
   filter_upwards [hμ] with t ht
   exact Real.sq_sqrt ht
 
+/-- The **square-root symmetrization** of a measure `μ` on `ℝ`: the image of `μ` under
+`x ↦ ±√x`, with equal weights `1 / 2`. For `μ` carried by `[0, ∞)` it is the reflection-invariant
+measure whose image under squaring is `μ` (`map_sq_sqrtSymmetrization`), and its moments of
+order `2 n` are the moments of order `n` of `μ`. -/
+noncomputable def sqrtSymmetrization (μ : Measure ℝ) : Measure ℝ :=
+  (2 : ℝ≥0∞)⁻¹ • (μ.map Real.sqrt + μ.map fun x ↦ -√x)
+
+/-- The defining equation of the square-root symmetrization. -/
+theorem sqrtSymmetrization_def (μ : Measure ℝ) :
+    μ.sqrtSymmetrization = (2 : ℝ≥0∞)⁻¹ • (μ.map Real.sqrt + μ.map fun x ↦ -√x) := (rfl)
+
+/-- Square-root symmetrization preserves total mass. -/
+@[simp]
+theorem sqrtSymmetrization_univ (μ : Measure ℝ) : μ.sqrtSymmetrization univ = μ univ := by
+  rw [sqrtSymmetrization_def, _root_.smul_apply, _root_.add_apply,
+    Measure.map_apply (by fun_prop) MeasurableSet.univ,
+    Measure.map_apply (by fun_prop) MeasurableSet.univ, preimage_univ, preimage_univ,
+    smul_eq_mul, ← two_mul, ← mul_assoc, ENNReal.inv_mul_cancel two_ne_zero (by finiteness),
+    one_mul]
+
+instance (μ : Measure ℝ) [IsFiniteMeasure μ] : IsFiniteMeasure μ.sqrtSymmetrization :=
+  ⟨by rw [sqrtSymmetrization_univ]; exact measure_lt_top μ univ⟩
+
+instance (μ : Measure ℝ) [IsProbabilityMeasure μ] : IsProbabilityMeasure μ.sqrtSymmetrization :=
+  ⟨by rw [sqrtSymmetrization_univ, measure_univ]⟩
+
+/-- The square-root symmetrization is invariant under the reflection `x ↦ -x`. -/
+theorem map_neg_sqrtSymmetrization (μ : Measure ℝ) :
+    μ.sqrtSymmetrization.map (fun x ↦ -x) = μ.sqrtSymmetrization := by
+  rw [sqrtSymmetrization_def, Measure.map_smul _ (by fun_prop), Measure.map_add _ _ (by fun_prop),
+    Measure.map_map (by fun_prop) (by fun_prop), Measure.map_map (by fun_prop) (by fun_prop),
+    add_comm]
+  simp [Function.comp_def]
+
+instance (μ : Measure ℝ) : IsNegInvariant μ.sqrtSymmetrization :=
+  ⟨map_neg_sqrtSymmetrization μ⟩
+
+/-- A measure carried by `[0, ∞)` is the image of its square-root symmetrization under
+`x ↦ x ^ 2`. -/
+@[simp]
+theorem map_sq_sqrtSymmetrization (μ : Measure ℝ) (hμ : ∀ᵐ t ∂μ, 0 ≤ t) :
+    μ.sqrtSymmetrization.map (fun x ↦ x ^ 2) = μ := by
+  have hneg : (μ.map fun x ↦ -√x).map (fun x : ℝ ↦ x ^ 2) = μ := by
+    rw [Measure.map_map (by fun_prop) (by fun_prop)]
+    refine (Measure.map_congr ?_).trans Measure.map_id
+    filter_upwards [hμ] with t ht
+    simp [Real.sq_sqrt ht]
+  rw [sqrtSymmetrization_def, Measure.map_smul _ (by fun_prop), Measure.map_add _ _ (by fun_prop),
+    map_sq_map_sqrt μ hμ, hneg]
+  simp [← two_smul ℝ≥0∞ μ, smul_smul, ENNReal.inv_mul_cancel]
+
+/-- Square-root symmetrization recovers a reflection-invariant measure from its squared image. -/
+@[simp]
+theorem sqrtSymmetrization_map_sq (μ : Measure ℝ) (hμ : μ.map (fun x ↦ -x) = μ) :
+    (μ.map fun x ↦ x ^ 2).sqrtSymmetrization = μ := by
+  refine eq_of_map_sq_eq_of_map_neg_eq_self _ _ (map_neg_sqrtSymmetrization _) hμ
+    (map_sq_sqrtSymmetrization _ ?_)
+  exact (ae_map_iff (by fun_prop) measurableSet_Ici).2 (.of_forall fun x ↦ sq_nonneg x)
+
 end MeasureTheory.Measure
 
 namespace MeasureTheory
@@ -258,6 +386,19 @@ theorem sum_measureReal_preimage_singleton_eq_one [IsProbabilityMeasure μ] {X :
   simpa using sum_measureReal_preimage_singleton_inter (μ := μ) hX univ
 
 omit [Fintype A] in
+/-- If a random element almost surely lies in a finite set and takes every value in that set with
+the same probability as `y`, then this probability is one over the number of values. -/
+theorem measureReal_preimage_singleton_eq_inv_card [IsProbabilityMeasure μ] {X : Ω → A}
+    {s : Finset A} {y : A} (hX : ∀ a ∈ s, MeasurableSet (X ⁻¹' {a})) (hs : ∀ᵐ ω ∂μ, X ω ∈ s)
+    (h : ∀ a ∈ s, μ.real (X ⁻¹' {a}) = μ.real (X ⁻¹' {y})) :
+    μ.real (X ⁻¹' {y}) = (s.card : ℝ)⁻¹ := by
+  have hsum := sum_measureReal_preimage_singleton (μ := μ) s hX
+  have hone : μ.real (X ⁻¹' s) = 1 :=
+    (measureReal_congr (Filter.eventuallyEqSet_univ.2 hs)).trans probReal_univ
+  rw [Finset.sum_congr rfl h, Finset.sum_const, nsmul_eq_mul, hone] at hsum
+  exact eq_inv_of_mul_eq_one_right hsum
+
+omit [Fintype A] in
 /-- **Countable additivity of the real measure.** The real measure of a countable disjoint union
 of measurable sets of finite measure is the sum of the real measures. -/
 theorem measureReal_iUnion {ι : Type*} [Countable ι] {f : ι → Set Ω}
@@ -266,6 +407,28 @@ theorem measureReal_iUnion {ι : Type*} [Countable ι] {f : ι → Set Ω}
     μ.real (⋃ i, f i) = ∑' i, μ.real (f i) := by
   simp only [measureReal_def]
   rw [measure_iUnion hn hm, ENNReal.tsum_toReal_eq h]
+
+omit [Fintype A] in
+/-- A measure whose total mass is nonzero as a real number is finite. -/
+theorem isFiniteMeasure_of_measureReal_univ_ne_zero (h : μ.real univ ≠ 0) : IsFiniteMeasure μ :=
+  ⟨(ENNReal.toReal_ne_zero.1 h).2.lt_top⟩
+
+omit [Fintype A] in
+/-- A measure whose total mass is `0` as a real number is `0` or infinite. -/
+theorem eq_zero_or_not_isFiniteMeasure_of_measureReal_univ_eq_zero (h : μ.real univ = 0) :
+    μ = 0 ∨ ¬IsFiniteMeasure μ := by
+  by_cases hfin : IsFiniteMeasure μ
+  · rw [measureReal_eq_zero_iff, Measure.measure_univ_eq_zero] at h
+    exact .inl h
+  · exact .inr hfin
+
+omit [Fintype A] in
+/-- On a countable type with measurable singletons, the real masses of the points of a finite
+measure sum to its total real mass. -/
+theorem hasSum_measureReal_singleton [Countable Ω] [MeasurableSingletonClass Ω]
+    (μ : Measure Ω) [IsFiniteMeasure μ] : HasSum (fun x ↦ μ.real {x}) (μ.real univ) := by
+  simpa only [measureReal_def] using
+    (CompleteLattice.summable.hasSum_iff.2 μ.tsum_apply_singleton).toReal (measure_ne_top μ _)
 
 end MeasureTheory
 

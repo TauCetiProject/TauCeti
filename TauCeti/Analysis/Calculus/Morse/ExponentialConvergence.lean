@@ -7,10 +7,11 @@ module
 
 public import TauCeti.Analysis.Calculus.Morse.GradientFlow
 public import TauCeti.Analysis.Calculus.Morse.Linearization
--- Private: Grönwall's inequality, the uniform convergence rate near a compact critical set and
--- eventual differentiability of `C^n` functions are used only inside proofs; no declaration below
--- exposes their APIs.
+-- Private: Grönwall's inequality, the uniform convergence rate near a compact critical set,
+-- eventual differentiability of `C^n` functions and the rate of descent along `-∇ f` are used only
+-- inside proofs; no declaration below exposes their APIs.
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.Morse.Lojasiewicz.UniformDecay
 import TauCeti.Analysis.ODE.Gronwall
 
@@ -103,7 +104,7 @@ private theorem hasDerivAt_energy {t : ℝ} (hderiv : HasDerivAt γ (-∇ f (γ 
     (hdiff : DifferentiableAt ℝ f (γ t)) :
     HasDerivAt (fun s ↦ f (γ s) - f p) (-‖∇ f (γ t)‖ ^ 2) t := by
   refine ((hdiff.hasFDerivAt.comp_hasDerivAt t hderiv).congr_deriv ?_).sub_const _
-  rw [map_neg, ← inner_gradient_left, real_inner_self_eq_norm_sq]
+  rw [TauCeti.fderiv_apply_neg_gradient]
 
 /-- The data extracted from the hypotheses of the energy-decay theorem: a time `T` after which the
 trajectory is confined to a neighbourhood of `p` on which Łojasiewicz's inequality holds and `f`

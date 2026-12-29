@@ -69,6 +69,8 @@ All declarations are in the namespace `TauCeti.Rotation`.
 
 * `fract_natCast_mul_mem_orbitFract`: the point `Int.fract (n * α)` of index `n < N` belongs
   to `orbitFract α N`.
+* `orbitFract_add_intCast`, `gaps_add_intCast`: the points and the gaps do not change when an
+  integer is added to `α`.
 * `card_orbitFract_of_irrational`: for irrational `α` there are `N` points.
 * `card_orbitFract_ratCast`: for `α = q` rational there are `min N q.den` points.
 * `card_orbitFract_eq_iff`: there are `N` points exactly when the points of index below `N` are
@@ -82,6 +84,7 @@ All declarations are in the namespace `TauCeti.Rotation`.
 * `card_gaps`: there are as many gaps as points.
 * `sum_gaps`: for `0 < N` the gaps sum to `1`.
 * `mem_gaps_iff_exists`: the gaps in terms of the points.
+* `exists_mem_gaps_of_mem_orbitFract`: every point has a gap, to the next point or to `1`.
 * `pos_of_mem_gaps`: every gap is positive.
 * `isLeast_etaPos`: when `2 ≤ #(orbitFract α N)`, the length `etaPos α N` is the least
   nonzero point.
@@ -200,6 +203,14 @@ theorem orbitFract_zero (α : ℝ) : orbitFract α 0 = ∅ := by
 theorem orbitFract_one (α : ℝ) : orbitFract α 1 = {0} := by
   simp [orbitFract]
 
+/-- The points do not change when an integer is added to the rotation number. -/
+@[simp]
+theorem orbitFract_add_intCast (α : ℝ) (m : ℤ) (N : ℕ) :
+    orbitFract (α + m) N = orbitFract α N := by
+  refine image_congr fun n _ => ?_
+  have h : (n : ℝ) * (α + m) = n * α + ((n * m : ℤ) : ℝ) := by push_cast; ring
+  simp only [h, Int.fract_add_intCast]
+
 theorem orbitFract_mono (α : ℝ) (h : M ≤ N) : orbitFract α M ⊆ orbitFract α N :=
   image_subset_image (range_subset_range.2 h)
 
@@ -305,6 +316,11 @@ theorem mem_gaps_iff {g : ℝ} :
       ((orbitFract α N).sort (· ≤ ·)) := by
   rw [gaps_eq_coe, Multiset.mem_coe]
 
+/-- The gaps do not change when an integer is added to the rotation number. -/
+@[simp]
+theorem gaps_add_intCast (α : ℝ) (m : ℤ) (N : ℕ) : gaps (α + m) N = gaps α N := by
+  rw [gaps_eq_coe, gaps_eq_coe, orbitFract_add_intCast]
+
 /-- There are as many gaps as points. -/
 theorem card_gaps (α : ℝ) (N : ℕ) : (gaps α N).card = #(orbitFract α N) := by
   simp [gaps_eq_coe]
@@ -362,6 +378,21 @@ theorem mem_gaps_iff_exists {g : ℝ} :
   · rintro (⟨z, hz, rfl⟩ | ⟨hy', rfl⟩)
     exacts [(hF y hy).1 z hz, (hF y hy).2 hy']
 
+/-- Every point `y` of `orbitFract α N` has a gap: the distance to the least point above `y`, or to
+`1` if `y` is the largest point. -/
+theorem exists_mem_gaps_of_mem_orbitFract {y : ℝ} (hy : y ∈ orbitFract α N) :
+    ∃ g ∈ gaps α N,
+      (∃ z, IsLeast ((orbitFract α N : Set ℝ) ∩ Set.Ioi y) z ∧ g = z - y) ∨
+        (IsGreatest (orbitFract α N : Set ℝ) y ∧ g = 1 - y) := by
+  by_cases h : ∃ x ∈ orbitFract α N, y < x
+  · obtain ⟨z, hz, hyz, hmin⟩ := exists_next_right h
+    have hg : ∃ z', IsLeast ((orbitFract α N : Set ℝ) ∩ Set.Ioi y) z' ∧ z - y = z' - y :=
+      ⟨z, ⟨⟨hz, hyz⟩, fun x hx => hmin x hx.1 hx.2⟩, rfl⟩
+    exact ⟨_, mem_gaps_iff_exists.2 ⟨y, hy, Or.inl hg⟩, Or.inl hg⟩
+  · have hg : IsGreatest (orbitFract α N : Set ℝ) y :=
+      ⟨hy, fun x hx => not_lt.1 fun hlt => h ⟨x, hx, hlt⟩⟩
+    exact ⟨_, mem_gaps_iff_exists.2 ⟨y, hy, Or.inr ⟨hg, rfl⟩⟩, Or.inr ⟨hg, rfl⟩⟩
+
 /-- Every gap is positive. -/
 theorem pos_of_mem_gaps {g : ℝ} (hg : g ∈ gaps α N) : 0 < g :=
   List.pos_of_mem_zipWith_sub_tail_append_singleton (sortedLT_sort _)
@@ -416,7 +447,7 @@ theorem etaNeg_zero (α : ℝ) : etaNeg α 0 = 1 := by
 theorem isLeast_etaPos (h : 2 ≤ #(orbitFract α N)) :
     IsLeast ((orbitFract α N : Set ℝ) \ {0}) (etaPos α N) := by
   have ht : ((orbitFract α N).erase 0).Nonempty :=
-    card_pos.1 (lt_of_lt_of_le (by omega) pred_card_le_card_erase)
+    card_pos.1 (lt_of_lt_of_le (by omega) card_sub_one_le_card_erase)
   rw [← coe_erase, etaPos, ht.csInf_eq_min']
   exact isLeast_min' _ ht
 

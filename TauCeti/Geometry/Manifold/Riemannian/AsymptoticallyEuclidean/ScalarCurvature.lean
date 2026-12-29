@@ -28,12 +28,17 @@ If `g_ij - δ_ij` is `O₂(|x|^(-t))` for some `t > 0`, that is a symbol of orde
 `2` at infinity in the sense of `TauCeti.IsSymbolAtInfinity`, then the coordinate scalar curvature
 differs from the linearized scalar curvature `TauCeti.linearizedScalarCurvature g` by terms
 quadratic in `g - δ` and its derivatives, which are `O(|x|^(-2t-2))`
-(`TauCeti.isBigO_coordinateScalarCurvature_sub_linearizedScalarCurvature`). When `2t + 2 > n`, that
+(`TauCeti.isBigO_coordinateScalarCurvature_sub_linearizedScalarCurvature`). The same holds
+uniformly along a family of coefficients with uniform bounds, as a statement along the product of a
+filter with the cobounded filter
+(`TauCeti.isBigO_prod_coordinateScalarCurvature_sub_linearizedScalarCurvature`), of which the
+single-metric estimate is the case of a constant family. When `2t + 2 > n`, that
 is `t > (n - 2) / 2`, these terms are integrable at infinity
 (`TauCeti.integrableAtFilter_coordinateScalarCurvature_sub_linearizedScalarCurvature`). Hence if
-the coordinate scalar curvature is integrable at infinity, so is the linearized scalar curvature,
-and the divergence identity of `TauCeti.tendsto_normalizedCoordinateFlux_of_integrableOn` shows
-that the normalized ADM flux converges as the radius tends to infinity: **the ADM mass exists**
+the coordinate scalar curvature is integrable at infinity, so is the linearized scalar curvature
+(`TauCeti.integrableAtFilter_linearizedScalarCurvature`), and the divergence identity of
+`TauCeti.tendsto_normalizedCoordinateFlux_of_integrableOn` shows that the normalized ADM flux
+converges as the radius tends to infinity: **the ADM mass exists**
 (`TauCeti.exists_tendsto_normalizedCoordinateFlux_of_integrableAtFilter`).
 
 ## Main declarations
@@ -43,8 +48,14 @@ that the normalized ADM flux converges as the radius tends to infinity: **the AD
   coefficients are `C²` and the Gram matrix is invertible.
 * `TauCeti.isBigO_coordinateScalarCurvature_sub_linearizedScalarCurvature`: the quadratic remainder
   is `O(|x|^(-2t-2))`.
+* `TauCeti.isBigO_prod_coordinateScalarCurvature_sub_linearizedScalarCurvature`: the same bound,
+  uniformly along a family.
+* `TauCeti.exists_abs_coordinateScalarCurvature_sub_linearizedScalarCurvature_le`: the same bound
+  with explicit constants, uniformly along a family with uniform `O₂(|x|^(-t))` bounds.
 * `TauCeti.integrableAtFilter_coordinateScalarCurvature_sub_linearizedScalarCurvature`: it is
   integrable at infinity when `2t + 2 > n`.
+* `TauCeti.integrableAtFilter_linearizedScalarCurvature`: so is the linearized scalar curvature
+  when the coordinate scalar curvature is.
 * `TauCeti.exists_tendsto_normalizedCoordinateFlux_of_integrableAtFilter`: existence of the mass.
 
 ## References
@@ -158,56 +169,113 @@ private lemma tendsto_matrix_of_of_isSymbolAtInfinity (ht : 0 < t)
   tendsto_pi_nhds.2 fun i ↦ tendsto_pi_nhds.2 fun j ↦ by
     simpa using (hg i j).tendsto_of_sub (neg_lt_zero.2 ht)
 
+/-- Both quadratic terms of the scalar curvature of coefficients of order `t` are of order
+`2t + 2`: for `x > 0`, `x^(-t) x^(-t-2) + (x^(-t-1))² = 2 x^(-2t-2)`. -/
+private lemma rpow_mul_rpow_add_sq {x : ℝ} (hx : 0 < x) (t : ℝ) :
+    x ^ (-t) * x ^ (-t - 2) + (x ^ (-t - 1)) ^ 2 = 2 * x ^ (-2 * t - 2) := by
+  rw [← Real.rpow_add hx, ← Real.rpow_mul_natCast hx.le]
+  ring_nf
+
+/-- **The scalar curvature is linear up to quadratic terms, uniformly along a family.** Let `g k`
+be metric coefficients indexed along a filter `l`. Suppose that, along `l ×ˢ cobounded`, the
+coefficients `g k` are eventually `C²` at `x` and satisfy
+`∂^α ((g k)_ij - δ_ij)(x) = O(|x|^(-t-|α|))` for `|α| ≤ 2`, for some `t > 0`. Then the coordinate
+scalar curvature of `g k` at `x` differs from its linearized scalar curvature by `O(|x|^(-2t-2))`
+along `l ×ˢ cobounded`, that is, uniformly in `k` eventually along `l`. -/
+theorem isBigO_prod_coordinateScalarCurvature_sub_linearizedScalarCurvature {ι : Type*}
+    {l : Filter ι} {g : ι → EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ} (ht : 0 < t)
+    (hg : ∀ᶠ p in l ×ˢ cobounded _, ∀ i j, ContDiffAt ℝ 2 (fun y ↦ g p.1 y i j) p.2)
+    (hC : ∀ a ≤ 2, ∀ i j, (fun p : ι × EuclideanSpace ℝ (Fin n) ↦ iteratedFDeriv ℝ a
+      (fun y ↦ g p.1 y i j - (1 : Matrix (Fin n) (Fin n) ℝ) i j) p.2) =O[l ×ˢ cobounded _]
+        fun p ↦ ‖p.2‖ ^ (-t - a)) :
+    (fun p : ι × EuclideanSpace ℝ (Fin n) ↦ coordinateScalarCurvature (g p.1) p.2 -
+      linearizedScalarCurvature (g p.1) p.2) =O[l ×ˢ cobounded _]
+        fun p ↦ ‖p.2‖ ^ (-2 * t - 2) := by
+  set L := l ×ˢ cobounded (EuclideanSpace ℝ (Fin n))
+  -- The coefficients and their first and second partial derivatives are bounded by their
+  -- iterated derivatives of orders `0`, `1` and `2`.
+  have hga (i j : Fin n) : (fun p ↦ (Matrix.of (fun i j ↦ g p.1 p.2 i j) - 1) i j) =O[L]
+      fun p ↦ ‖p.2‖ ^ (-t) :=
+    (isBigO_of_le (g := fun p ↦ iteratedFDeriv ℝ 0
+      (fun y ↦ g p.1 y i j - (1 : Matrix (Fin n) (Fin n) ℝ) i j) p.2) L fun p ↦ by simp).trans
+      (by simpa using hC 0 (by norm_num) i j)
+  have hdg (k i j : Fin n) : (fun p ↦ fderiv ℝ (fun y ↦ g p.1 y i j) p.2
+      (EuclideanSpace.single k 1)) =O[L] fun p ↦ ‖p.2‖ ^ (-t - 1) := by
+    refine (isBigO_of_le L fun p ↦ ?_).trans (by simpa using hC 1 (by norm_num) i j)
+    rw [norm_iteratedFDeriv_one, fderiv_sub_const]
+    simpa using (fderiv ℝ (fun y ↦ g p.1 y i j) p.2).le_opNorm (EuclideanSpace.single k 1)
+  have hddg (m k i j : Fin n) : (fun p ↦ fderiv ℝ
+      (fun y ↦ fderiv ℝ (fun z ↦ g p.1 z i j) y (EuclideanSpace.single k 1)) p.2
+      (EuclideanSpace.single m 1)) =O[L] fun p ↦ ‖p.2‖ ^ (-t - 2) := by
+    refine (IsBigO.of_bound 1 (hg.mono fun p hp ↦ ?_)).trans (by simpa using hC 2 le_rfl i j)
+    rw [one_mul, iteratedFDeriv_sub_const (by norm_num)]
+    simpa using norm_fderiv_fderiv_apply_le
+      (((hp i j).fderiv_right (m := 1) le_rfl).differentiableAt one_ne_zero)
+      (EuclideanSpace.single k 1) (EuclideanSpace.single m 1)
+  have hsymm : ∀ᶠ p in L, ∀ m k i j : Fin n,
+      fderiv ℝ (fun y ↦ fderiv ℝ (fun z ↦ g p.1 z i j) y (EuclideanSpace.single k 1)) p.2
+          (EuclideanSpace.single m 1) =
+        fderiv ℝ (fun y ↦ fderiv ℝ (fun z ↦ g p.1 z i j) y (EuclideanSpace.single m 1)) p.2
+          (EuclideanSpace.single k 1) :=
+    hg.mono fun p hp m k i j ↦ fderiv_fderiv_apply_comm (hp i j) (by simp) _ _
+  -- The Gram matrices tend to the identity, since `|x|^(-t) → 0`.
+  have h0 : Tendsto (fun p : ι × EuclideanSpace ℝ (Fin n) ↦ ‖p.2‖ ^ (-t)) L (𝓝 0) :=
+    (tendsto_rpow_neg_atTop ht).comp (tendsto_norm_cobounded_atTop.comp tendsto_snd)
+  have htend : Tendsto (fun p ↦ Matrix.of fun i j ↦ g p.1 p.2 i j) L (𝓝 1) :=
+    tendsto_pi_nhds.2 fun i ↦ tendsto_pi_nhds.2 fun j ↦ by
+      simpa using tendsto_sub_nhds_zero_iff.1 ((hga i j).trans_tendsto h0)
+  refine ((Manifold.isBigO_scalarCurvatureOfJet_sub htend hga hdg hddg hsymm).trans ?_).congr_left
+    fun p ↦ by rw [coordinateScalarCurvature_def, linearizedScalarCurvature_def]
+  -- Both quadratic terms are `|x|^(-2t-2)`.
+  refine IsBigO.of_bound 2 ?_
+  filter_upwards [tendsto_snd.eventually (eventually_ne_cobounded 0)] with p hp
+  have hp' : 0 < ‖p.2‖ := norm_pos_iff.2 hp
+  simp only [Real.norm_of_nonneg (Real.rpow_nonneg hp'.le _), rpow_mul_rpow_add_sq hp',
+    norm_mul, Real.norm_two, le_refl]
+
+/-- **A uniform bound on the quadratic part of the scalar curvature.** Let `g k` be a family of
+metric coefficients which, for `k` eventually along `l`, are `C²` outside the ball of radius `R`
+and satisfy `|∂^α (g k)_ij - ∂^α δ_ij| ≤ C |x|^(-t-|α|)` there for `|α| ≤ 2`, with constants
+`t > 0`, `R` and `C` independent of `k`. Then there are constants `C'` and `R'`, also independent
+of `k`, such that eventually along `l` the coordinate scalar curvature of `g k` differs from its
+linearized scalar curvature by at most `C' |x|^(-2t-2)` outside the ball of radius `R'`. -/
+theorem exists_abs_coordinateScalarCurvature_sub_linearizedScalarCurvature_le {ι : Type*}
+    {l : Filter ι} {g : ι → EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ} {R C : ℝ} (ht : 0 < t)
+    (hg : ∀ᶠ k in l, ∀ i j, ContDiffOn ℝ 2 (fun y ↦ g k y i j) (closedBall 0 R)ᶜ)
+    (hC : ∀ᶠ k in l, ∀ a ≤ 2, ∀ i j, ∀ x ∈ (closedBall (0 : EuclideanSpace ℝ (Fin n)) R)ᶜ,
+      ‖iteratedFDeriv ℝ a (fun y ↦ g k y i j - (1 : Matrix (Fin n) (Fin n) ℝ) i j) x‖ ≤
+        C * ‖x‖ ^ (-t - a)) :
+    ∃ C' R', ∀ᶠ k in l, ∀ x : EuclideanSpace ℝ (Fin n), R' < ‖x‖ →
+      |coordinateScalarCurvature (g k) x - linearizedScalarCurvature (g k) x| ≤
+        C' * ‖x‖ ^ (-2 * t - 2) := by
+  -- Along `l ×ˢ cobounded`, the coefficients are `C²` near the point and obey the bounds there.
+  have hR := isBounded_def.1 (isBounded_closedBall (x := (0 : EuclideanSpace ℝ (Fin n))) (r := R))
+  have hO := isBigO_prod_coordinateScalarCurvature_sub_linearizedScalarCurvature ht
+    ((hg.prod_mk hR).mono fun p ⟨hg, hx⟩ i j ↦
+      (hg i j).contDiffAt (isClosed_closedBall.isOpen_compl.mem_nhds hx))
+    fun a ha i j ↦ .of_bound C ((hC.prod_mk hR).mono fun p ⟨hC, hx⟩ ↦ by
+      rw [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)]
+      exact hC a ha i j p.2 hx)
+  obtain ⟨C', hC'⟩ := hO.bound
+  obtain ⟨P, hP, Q, hQ, hPQ⟩ := eventually_prod_iff.1 hC'
+  obtain ⟨R', -, hR'⟩ :=
+    (hasBasis_cobounded_compl_closedBall (0 : EuclideanSpace ℝ (Fin n))).eventually_iff.1 hQ
+  refine ⟨C', R', hP.mono fun k hk x hx ↦ ?_⟩
+  have h := hPQ hk (hR' (by simpa using hx))
+  rwa [Real.norm_eq_abs, Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg x) _)] at h
+
 /-- **The scalar curvature is linear up to quadratic terms.** If the metric coefficients satisfy
 `g_ij - δ_ij = O₂(|x|^(-t))` for some `t > 0`, then their coordinate scalar curvature differs from
 their linearized scalar curvature by `O(|x|^(-2t-2))` at infinity. -/
 theorem isBigO_coordinateScalarCurvature_sub_linearizedScalarCurvature (ht : 0 < t)
     (hg : ∀ i j, IsSymbolAtInfinity 2 (-t) fun x ↦ g x i j - (1 : Matrix (Fin n) (Fin n) ℝ) i j) :
     (fun x ↦ coordinateScalarCurvature g x - linearizedScalarCurvature g x) =O[cobounded _]
-      fun x ↦ ‖x‖ ^ (-2 * t - 2) := by
-  -- The first partial derivatives are symbols of order `-t - 1`, so the second ones are
-  -- `O(|x|^(-t-2))`.
-  have hD (i j k : Fin n) : IsSymbolAtInfinity 1 (-t - 1)
-      fun x ↦ fderiv ℝ (fun y ↦ g y i j) x (EuclideanSpace.single k 1) := by
-    have := (hg i j).fderiv.continuousLinearMap_comp
-      (ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single k 1))
-    simp only [fderiv_sub_const, ContinuousLinearMap.apply_apply] at this
-    exact_mod_cast this
-  have hDD (m k i j : Fin n) : (fun x ↦ fderiv ℝ
-      (fun y ↦ fderiv ℝ (fun z ↦ g z i j) y (EuclideanSpace.single k 1)) x
-      (EuclideanSpace.single m 1)) =O[cobounded _] fun x ↦ ‖x‖ ^ (-t - 1 - 1) :=
-    ((ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single m 1)).isBigO_comp _ _).trans
-      (hD i j k).fderiv.isBigO
-  have hsymm : ∀ᶠ x in cobounded _, ∀ m k i j : Fin n,
-      fderiv ℝ (fun y ↦ fderiv ℝ (fun z ↦ g z i j) y (EuclideanSpace.single k 1)) x
-          (EuclideanSpace.single m 1) =
-        fderiv ℝ (fun y ↦ fderiv ℝ (fun z ↦ g z i j) y (EuclideanSpace.single m 1)) x
-          (EuclideanSpace.single k 1) := by
-    filter_upwards [eventually_contDiffAt_of_isSymbolAtInfinity hg] with x hx m k i j
-    exact fderiv_fderiv_apply_comm (hx i j) (by simp) _ _
-  have key := Manifold.isBigO_scalarCurvatureOfJet_sub
-    (tendsto_matrix_of_of_isSymbolAtInfinity ht hg)
-    (fun i j ↦ by simpa using (hg i j).isBigO) (fun k i j ↦ (hD i j k).isBigO) hDD hsymm
-  refine (key.trans ?_).congr_left fun x ↦ by
-    rw [coordinateScalarCurvature_def, linearizedScalarCurvature_def]
-  -- Both quadratic terms are `|x|^(-2t-2)`.
-  refine IsBigO.of_bound 2 ?_
-  filter_upwards [eventually_ne_cobounded 0] with x hx
-  have hx' : 0 < ‖x‖ := norm_pos_iff.2 hx
-  have h : ‖‖x‖ ^ (-t)‖ * ‖‖x‖ ^ (-t - 1 - 1)‖ + ‖‖x‖ ^ (-t - 1)‖ ^ 2 =
-      2 * ‖‖x‖ ^ (-2 * t - 2)‖ := by
-    have h₁ : ‖x‖ ^ (-t) * ‖x‖ ^ (-t - 1 - 1) = ‖x‖ ^ (-2 * t - 2) := by
-      rw [← Real.rpow_add hx']
-      congr 1
-      ring
-    have h₂ : (‖x‖ ^ (-t - 1)) ^ 2 = ‖x‖ ^ (-2 * t - 2) := by
-      rw [← Real.rpow_mul_natCast hx'.le]
-      congr 1
-      push_cast
-      ring
-    simp only [Real.norm_of_nonneg (Real.rpow_nonneg hx'.le _), h₁, h₂]
-    ring
-  rw [h, norm_mul, Real.norm_two, norm_norm]
+      fun x ↦ ‖x‖ ^ (-2 * t - 2) :=
+  -- This is the case of the constant family `g`, indexed by `Unit`.
+  (isBigO_prod_coordinateScalarCurvature_sub_linearizedScalarCurvature (l := (⊤ : Filter Unit))
+    (g := fun _ ↦ g) ht (tendsto_snd.eventually (eventually_contDiffAt_of_isSymbolAtInfinity hg))
+    fun a ha i j ↦ ((isSymbolAtInfinity_iff.1 (hg i j)).2 a ha).comp_tendsto tendsto_snd
+  ).comp_tendsto (k := fun x ↦ ((), x)) (tendsto_top.prodMk tendsto_id)
 
 /-- **The quadratic remainder is integrable at infinity.** If `g_ij - δ_ij = O₂(|x|^(-t))` with
 `t > 0` and `2t + 2 > n`, then the coordinate scalar curvature minus the linearized scalar
@@ -236,6 +304,19 @@ theorem integrableAtFilter_coordinateScalarCurvature_sub_linearizedScalarCurvatu
   rw [cobounded_eq_cocompact] at hO hm hint ⊢
   exact hO.integrableAtFilter hm hint
 
+/-- **The linearized scalar curvature is integrable at infinity.** If the metric coefficients
+satisfy `g_ij - δ_ij = O₂(|x|^(-t))` with `t > 0` and `2t + 2 > n`, and their coordinate scalar
+curvature is integrable at infinity, then so is their linearized scalar curvature. -/
+theorem integrableAtFilter_linearizedScalarCurvature (ht : 0 < t) (htn : (n : ℝ) < 2 * t + 2)
+    (hg : ∀ i j, IsSymbolAtInfinity 2 (-t) fun x ↦ g x i j - (1 : Matrix (Fin n) (Fin n) ℝ) i j)
+    (hS : IntegrableAtFilter (coordinateScalarCurvature g) (cobounded _)) :
+    IntegrableAtFilter (linearizedScalarCurvature g) (cobounded _) := by
+  -- The linearized scalar curvature is the coordinate scalar curvature minus the remainder.
+  have h := hS.sub
+    (integrableAtFilter_coordinateScalarCurvature_sub_linearizedScalarCurvature ht htn hg)
+  rwa [show coordinateScalarCurvature g - _ = linearizedScalarCurvature g from
+    funext fun x ↦ sub_sub_cancel _ _] at h
+
 /-- **Existence of the mass.** If the metric coefficients satisfy `g_ij - δ_ij = O₂(|x|^(-t))`
 with `t > 0` and `2t + 2 > n`, and their coordinate scalar curvature is integrable at infinity,
 then the normalized ADM flux converges as the radius tends to infinity. -/
@@ -244,12 +325,7 @@ theorem exists_tendsto_normalizedCoordinateFlux_of_integrableAtFilter (ht : 0 < 
     (hg : ∀ i j, IsSymbolAtInfinity 2 (-t) fun x ↦ g x i j - (1 : Matrix (Fin n) (Fin n) ℝ) i j)
     (hS : IntegrableAtFilter (coordinateScalarCurvature g) (cobounded _)) :
     ∃ m, Tendsto (normalizedCoordinateFlux g) atTop (𝓝 m) := by
-  -- The linearized scalar curvature is the coordinate scalar curvature minus the remainder.
-  obtain ⟨s, hs, hL⟩ : IntegrableAtFilter (linearizedScalarCurvature g) (cobounded _) := by
-    have h := hS.sub
-      (integrableAtFilter_coordinateScalarCurvature_sub_linearizedScalarCurvature ht htn hg)
-    rwa [show coordinateScalarCurvature g - _ = linearizedScalarCurvature g from
-      funext fun x ↦ sub_sub_cancel _ _] at h
+  obtain ⟨s, hs, hL⟩ := integrableAtFilter_linearizedScalarCurvature ht htn hg hS
   obtain ⟨R, -, hR⟩ :=
     (hasBasis_cobounded_compl_closedBall (0 : EuclideanSpace ℝ (Fin n))).mem_iff.1
       (inter_mem hs (eventually_contDiffAt_of_isSymbolAtInfinity hg))

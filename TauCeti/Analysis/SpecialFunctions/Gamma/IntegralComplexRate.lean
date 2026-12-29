@@ -15,8 +15,11 @@ import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.LaplaceTransform.Basic
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 import TauCeti.Analysis.SpecialFunctions.Integrals.Log.Power
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.MeasureTheory.Integral.RpowLaplace
 
 /-!
 # The Gamma integral with a complex rate
@@ -51,7 +54,20 @@ is the Fourier integral of `t^{s-1}`, regularised at `∞`.
   `t^s (log t)^k e^{-wt}`-type integrands.
 * `Complex.continuous_indicator_Ioi_cpow_mul_exp_neg_mul`: continuity on `ℝ` of the one-sided
   Gamma kernel `t ↦ 1_{(0, ∞)}(t) t^{s-1} e^{-at}` for `1 < Re s`.
+* `Complex.norm_exp_neg_mul_cpow`: `‖e^{-t} t^{s-1}‖ = e^{-t} t^{Re s - 1}` for `t > 0`.
+* `Complex.integral_norm_exp_neg_mul_cpow`: `∫₀^∞ ‖e^{-t} t^{s-1}‖ dt = Γ(Re s)` for `Re s > 0`.
 * `Complex.integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos`: the Gamma integral with complex rate.
+* `Complex.integrableOn_cpow_mul_pow_mul_exp_neg_mul_Ioi`,
+  `Complex.integral_cpow_mul_pow_mul_exp_neg_mul_Ioi`: the moments
+  `∫₀^∞ t^{s-1} t^k e^{-zt} dt = Γ(s + k) z^{-(s + k)}` for `Re (s + k) > 0` and `Re z > 0`.
+* `Real.integrableOn_rpow_inv_pow_mul_exp_neg_mul_Ioi`,
+  `Real.integral_rpow_inv_pow_mul_exp_neg_mul_Ioi`,
+  `Complex.integrableOn_rpow_inv_pow_mul_exp_neg_mul_Ioi`,
+  `Complex.integral_rpow_inv_pow_mul_exp_neg_mul_Ioi`: the Laplace integrals of level `k` of
+  monomials, `∫₀^∞ (t^{1/k})ⁿ e^{-zt} dt = Γ(1 + n/k) z^{-(1 + n/k)}` for `k ≥ 0` and a positive
+  real rate or a rate with `Re z > 0`.
+  `Complex.integral_exp_mul_rpow_inv_pow_mul_exp_neg_mul_Ioi` is the form with the rate `z = e^u`,
+  `|Im u| < π/2`.
 * `Complex.differentiableOn_integral_cpow_mul_exp_neg_mul_Ioi`: holomorphy in the rate on the
   right half-plane.
 * `Complex.analyticOnNhd_integral_cpow_mul_exp_neg_mul_Ioi_prod`: joint analyticity in `(s, z)` on
@@ -138,6 +154,29 @@ theorem Real.integrableOn_abs_log_pow_mul_rpow_mul_exp_neg_mul_Ioi {s b : ℝ} (
     · exact Or.inl ⟨ht, ht1⟩
     · exact Or.inr ht1
 
+/-- For `t ≥ 0`, `(t ^ (1 / k)) ^ n = t ^ ((1 + n / k) - 1)`, the monomial as the power in a Gamma
+integral. -/
+private theorem Real.rpow_inv_pow_eq {k t : ℝ} (ht : 0 ≤ t) (n : ℕ) :
+    (t ^ k⁻¹) ^ n = t ^ (1 + n / k - 1) := by
+  rw [← Real.rpow_mul_natCast ht, add_sub_cancel_left, inv_mul_eq_div]
+
+/-- For `k ≥ 0` and `r > 0`, `t ↦ (t ^ (1 / k))ⁿ e^{-rt}` is integrable on `(0, ∞)`. -/
+theorem Real.integrableOn_rpow_inv_pow_mul_exp_neg_mul_Ioi {k r : ℝ} (hk : 0 ≤ k) (hr : 0 < r)
+    (n : ℕ) :
+    IntegrableOn (fun t : ℝ => (t ^ k⁻¹) ^ n * Real.exp (-(r * t))) (Ioi 0) :=
+  (TauCeti.integrableOn_rpow_mul_exp_neg_mul_Ioi (a := 1 + n / k) (by positivity) hr).congr_fun
+    (fun t ht => by simp only [Real.rpow_inv_pow_eq (le_of_lt ht)]) measurableSet_Ioi
+
+/-- The Laplace integral of level `k` of a monomial at a real rate: for `k ≥ 0` and `r > 0`,
+`∫₀^∞ (t ^ (1 / k))ⁿ e^{-rt} dt = (1 / r) ^ (1 + n / k) Γ(1 + n / k)`. -/
+theorem Real.integral_rpow_inv_pow_mul_exp_neg_mul_Ioi {k r : ℝ} (hk : 0 ≤ k) (hr : 0 < r)
+    (n : ℕ) :
+    ∫ t in Ioi (0 : ℝ), (t ^ k⁻¹) ^ n * Real.exp (-(r * t)) =
+      (1 / r) ^ (1 + n / k) * Real.Gamma (1 + n / k) := by
+  rw [← Real.integral_rpow_mul_exp_neg_mul_Ioi (by positivity) hr]
+  exact setIntegral_congr_fun measurableSet_Ioi fun t ht => by
+    rw [Real.rpow_inv_pow_eq (le_of_lt ht)]
+
 namespace Complex
 
 /-- The norm of `(t : ℂ) ^ s * (log t) ^ k * exp (-(w * t))` for `t > 0`. -/
@@ -147,6 +186,20 @@ theorem norm_cpow_mul_log_pow_mul_exp_neg_mul (s w : ℂ) (k : ℕ) {t : ℝ} (h
   rw [norm_mul, norm_mul, norm_pow, norm_cpow_eq_rpow_re_of_pos ht, ← ofReal_log ht.le,
     norm_real, Real.norm_eq_abs, norm_exp_neg_mul_ofReal, neg_mul]
   ring
+
+/-- The norm of the integrand of Euler's integral for `Γ(s)` at `t > 0`:
+`‖e^{-t} t^{s-1}‖ = e^{-t} t^{Re s - 1}`. -/
+theorem norm_exp_neg_mul_cpow (s : ℂ) {t : ℝ} (ht : 0 < t) :
+    ‖(Real.exp (-t) : ℂ) * (t : ℂ) ^ (s - 1)‖ = Real.exp (-t) * t ^ (s.re - 1) := by
+  rw [norm_mul, norm_real, Real.norm_of_nonneg (Real.exp_pos _).le,
+    norm_cpow_eq_rpow_re_of_pos ht, sub_re, one_re]
+
+/-- On the right half-plane the norm of the integrand of Euler's integral for `Γ(s)` integrates to
+the real Gamma function of the real part: `∫₀^∞ ‖e^{-t} t^{s-1}‖ dt = Γ(Re s)`. -/
+theorem integral_norm_exp_neg_mul_cpow {s : ℂ} (hs : 0 < s.re) :
+    ∫ t in Ioi (0 : ℝ), ‖(Real.exp (-t) : ℂ) * (t : ℂ) ^ (s - 1)‖ = Real.Gamma s.re := by
+  rw [Real.Gamma_eq_integral hs]
+  exact setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) => norm_exp_neg_mul_cpow s ht
 
 /-- For `Re s > -1`, `Re w > 0`, and `k : ℕ`, `t ↦ t^s (log t)^k e^{-wt}` is integrable on
 `(0, ∞)`. -/
@@ -289,6 +342,77 @@ theorem integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos {s z : ℂ} (hs : 0 < s.re) 
     exact hreal r hr
   exact hanI.eqOn_of_preconnected_of_frequently_eq hanR (convex_halfSpace_re_gt 0).isPreconnected
     (by simp [hU]) hfreq hz
+
+/-- On `(0, ∞)`, `t^{s-1} t^k e^{-zt} = t^{s+k-1} e^{-zt}`. -/
+private theorem eqOn_cpow_mul_pow_mul_exp_neg_mul (s z : ℂ) (k : ℕ) :
+    EqOn (fun t : ℝ => (t : ℂ) ^ (s + k - 1) * exp (-(z * t)))
+      (fun t : ℝ => (t : ℂ) ^ (s - 1) * (t : ℂ) ^ k * exp (-(z * t))) (Ioi 0) := by
+  intro t (ht : 0 < t)
+  simp only [add_sub_right_comm, cpow_add _ _ (ofReal_ne_zero.2 ht.ne'), cpow_natCast]
+
+/-- For `Re (s + k) > 0` and `Re z > 0`, `t ↦ t^{s-1} t^k e^{-zt}` is integrable on `(0, ∞)`. -/
+theorem integrableOn_cpow_mul_pow_mul_exp_neg_mul_Ioi {s z : ℂ} {k : ℕ} (hs : 0 < (s + k).re)
+    (hz : 0 < z.re) :
+    IntegrableOn (fun t : ℝ => (t : ℂ) ^ (s - 1) * (t : ℂ) ^ k * exp (-(z * t))) (Ioi 0) :=
+  (integrableOn_cpow_mul_exp_neg_mul_Ioi hs hz).congr_fun
+    (eqOn_cpow_mul_pow_mul_exp_neg_mul s z k) measurableSet_Ioi
+
+/-- The moments of the Gamma integral with a complex rate: for `Re (s + k) > 0` and `Re z > 0`,
+`∫₀^∞ t^{s-1} t^k e^{-zt} dt = Γ(s + k) z^{-(s + k)}`. -/
+theorem integral_cpow_mul_pow_mul_exp_neg_mul_Ioi {s z : ℂ} {k : ℕ} (hs : 0 < (s + k).re)
+    (hz : 0 < z.re) :
+    ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (s - 1) * (t : ℂ) ^ k * exp (-(z * t)) =
+      Gamma (s + k) * z ^ (-(s + k)) := by
+  rw [← setIntegral_congr_fun measurableSet_Ioi (eqOn_cpow_mul_pow_mul_exp_neg_mul s z k),
+    integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos hs hz]
+
+/-- On `(0, ∞)`, `t^{(1 + n/k) - 1} e^{-zt} = (t^{1/k})ⁿ e^{-zt}`. -/
+private theorem eqOn_cpow_mul_exp_neg_mul_rpow_inv_pow (k : ℝ) (z : ℂ) (n : ℕ) :
+    EqOn (fun t : ℝ => (t : ℂ) ^ ((1 + n / k : ℂ) - 1) * exp (-(z * t)))
+      (fun t : ℝ => (((t ^ k⁻¹) ^ n : ℝ) : ℂ) * exp (-(z * t))) (Ioi 0) := by
+  intro t ht
+  simp only [Real.rpow_inv_pow_eq (le_of_lt ht), ofReal_cpow (le_of_lt ht), ofReal_sub, ofReal_add,
+    ofReal_one, ofReal_div, ofReal_natCast]
+
+private theorem re_one_add_natCast_div_pos {k : ℝ} (hk : 0 ≤ k) (n : ℕ) :
+    0 < (1 + n / k : ℂ).re := by
+  have h : (1 + n / k : ℂ) = ((1 + n / k : ℝ) : ℂ) := by
+    rw [ofReal_add, ofReal_one, ofReal_div, ofReal_natCast]
+  rw [h, ofReal_re]
+  positivity
+
+/-- For `k ≥ 0` and `Re z > 0`, `t ↦ (t ^ (1 / k))ⁿ e^{-zt}` is integrable on `(0, ∞)`. -/
+theorem integrableOn_rpow_inv_pow_mul_exp_neg_mul_Ioi {k : ℝ} (hk : 0 ≤ k) {z : ℂ}
+    (hz : 0 < z.re) (n : ℕ) :
+    IntegrableOn (fun t : ℝ => (((t ^ k⁻¹) ^ n : ℝ) : ℂ) * exp (-(z * t))) (Ioi 0) :=
+  (integrableOn_cpow_mul_exp_neg_mul_Ioi (re_one_add_natCast_div_pos hk n) hz).congr_fun
+    (eqOn_cpow_mul_exp_neg_mul_rpow_inv_pow k z n) measurableSet_Ioi
+
+/-- The Laplace integral of level `k` of a monomial: for `k ≥ 0` and `Re z > 0`,
+`∫₀^∞ (t ^ (1 / k))ⁿ e^{-zt} dt = Γ(1 + n / k) z ^ (-(1 + n / k))`. -/
+theorem integral_rpow_inv_pow_mul_exp_neg_mul_Ioi {k : ℝ} (hk : 0 ≤ k) {z : ℂ} (hz : 0 < z.re)
+    (n : ℕ) :
+    ∫ t in Ioi (0 : ℝ), (((t ^ k⁻¹) ^ n : ℝ) : ℂ) * exp (-(z * t)) =
+      Gamma (1 + n / k) * z ^ (-(1 + n / k : ℂ)) := by
+  rw [← setIntegral_congr_fun measurableSet_Ioi (eqOn_cpow_mul_exp_neg_mul_rpow_inv_pow k z n),
+    integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos (re_one_add_natCast_div_pos hk n) hz]
+
+/-- The Laplace integral of level `k` of a monomial, in the exponential coordinate of the rate: for
+`k ≥ 0` and `|Im u| < π / 2`,
+`e^u ∫₀^∞ (t ^ (1 / k))ⁿ exp (-e^u t) dt = Γ(1 + n / k) e^{-un/k}`. -/
+theorem integral_exp_mul_rpow_inv_pow_mul_exp_neg_mul_Ioi {k : ℝ} (hk : 0 ≤ k) {u : ℂ}
+    (hu : |u.im| < Real.pi / 2) (n : ℕ) :
+    ∫ t in Ioi (0 : ℝ), exp u * ((((t ^ k⁻¹) ^ n : ℝ) : ℂ) * exp (-(exp u * t))) =
+      Real.Gamma (1 + n / k) * exp (-(u * n / k)) := by
+  obtain ⟨hu₁, hu₂⟩ := abs_lt.1 hu
+  have hΓ : (Real.Gamma (1 + n / k) : ℂ) = Gamma (1 + n / k) := by
+    rw [← Gamma_ofReal, ofReal_add, ofReal_one, ofReal_div, ofReal_natCast]
+  rw [hΓ, integral_const_mul,
+    integral_rpow_inv_pow_mul_exp_neg_mul_Ioi hk (re_exp_pos_of_abs_im_lt hu),
+    TauCeti.exp_cpow (by linarith [Real.pi_pos]) (by linarith [Real.pi_pos]), mul_left_comm,
+    ← exp_add]
+  congr 2
+  ring
 
 /-- The complex-rate Gamma integral `(s, z) ↦ ∫₀^∞ t^{s-1} e^{-zt} dt` is jointly analytic on
 `{p : ℂ × ℂ | 0 < p.1.re ∧ 0 < p.2.re}`. -/

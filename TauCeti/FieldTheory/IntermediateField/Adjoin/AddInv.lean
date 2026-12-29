@@ -7,10 +7,13 @@ module
 
 public import Mathlib.FieldTheory.Normal.Basic
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+public import Mathlib.RingTheory.Norm.Defs
 import Mathlib.RingTheory.Polynomial.Dickson
 import TauCeti.Algebra.Field.Basic
+import TauCeti.Algebra.Polynomial.LinearFactor.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.IntermediateField.ScalarTower
+import TauCeti.RingTheory.Norm.Quadratic
 
 /-!
 # The quadratic character of `k(x) / k(x + x⁻¹)`
@@ -43,13 +46,25 @@ this CM extension: for `n > 2` it takes the value `-1` at complex conjugations
 
 ## Main results
 
+* `TauCeti.IntermediateField.aeval_sq_sub_add_div_mul_add_eq_zero_iff`: for `x ≠ 0` and `a : k`,
+  the roots of the quadratic `X² - (x + a / x) X + a` over `k(x + a / x)` are exactly `x` and
+  `a / x`.
 * `TauCeti.IntermediateField.aeval_sq_sub_add_inv_mul_add_one_eq_zero_iff`: for `x ≠ 0`, the roots
   of the quadratic `X² - (x + x⁻¹) X + 1` over `k(x + x⁻¹)` are exactly `x` and `x⁻¹`.
-* `TauCeti.IntermediateField.finrank_adjoin_add_inv_le_two`: if `x` generates `Ω` over `k`, then
-  `Ω` has degree at most `2` over `k(x + x⁻¹)`.
+* `TauCeti.IntermediateField.finrank_adjoin_add_div_le_two`,
+  `TauCeti.IntermediateField.finrank_adjoin_add_inv_le_two`: if `x` generates `Ω` over `k`, then
+  `Ω` has degree at most `2` over `k(x + a / x)` for every `a : k`, in particular over
+  `k(x + x⁻¹)`.
 * `TauCeti.IntermediateField.finrank_adjoin_add_inv_eq_two_iff`: if `x` generates `Ω` over `k`,
   then `Ω` is quadratic over `k(x + x⁻¹)` exactly when `x ∉ k(x + x⁻¹)`.
 * `TauCeti.IntermediateField.pow_add_inv_pow_mem_adjoin_add_inv`: `x ^ m + (x ^ m)⁻¹ ∈ k(x + x⁻¹)`.
+* `TauCeti.IntermediateField.finrank_eq_two_of_apply_eq_inv` and
+  `TauCeti.IntermediateField.algebraMap_norm_eq_mul_of_apply_eq_inv`: if `x` generates `E` over a
+  field `F` containing `x + x⁻¹` and some `σ ∈ Aut(E / F)` sends `x` to `x⁻¹ ≠ x`, then `E` is
+  quadratic over `F` and the norm is `y ↦ y * σ y`.
+* `TauCeti.IntermediateField.finrank_eq_one_of_inv_eq_self` and
+  `TauCeti.IntermediateField.algebraMap_norm_eq_self_of_inv_eq_self`: if `x = x⁻¹` generates `E`
+  over `F`, then `E = F` and the norm is the identity.
 * `IsPrimitiveRoot.adjoin_add_inv_eq`: `k(ζ + ζ⁻¹)` is the same for all primitive `n`-th roots of
   unity `ζ`.
 * `TauCeti.IntermediateField.apply_eq_zpow_addInvCharacter`: `g x = x ^ δ(g)`.
@@ -74,39 +89,56 @@ namespace TauCeti.IntermediateField
 
 variable (k : Type*) {Ω : Type*} [Field k] [Field Ω] [Algebra k Ω]
 
+/-- **The roots of `X ^ 2 - (x + a / x) X + a`.** For `x ≠ 0` and `a : k`, the quadratic
+`X ^ 2 - (x + a / x) X + a = (X - x) (X - a / x)` over `k(x + a / x)` has exactly the roots `x`
+and `a / x` in `Ω`. -/
+theorem aeval_sq_sub_add_div_mul_add_eq_zero_iff {x : Ω} (hx : x ≠ 0) (a : k) (y : Ω) :
+    aeval y (X ^ 2 - C ⟨x + algebraMap k Ω a / x, mem_adjoin_simple_self k _⟩ * X +
+        C (algebraMap k _ a) : k⟮x + algebraMap k Ω a / x⟯[X]) = 0 ↔
+      y = x ∨ y = algebraMap k Ω a / x :=
+  aeval_X_sq_sub_C_mul_X_add_C_eq_zero_iff rfl
+    (by rw [← IsScalarTower.algebraMap_apply, mul_div_cancel₀ _ hx]) y
+
 /-- **The roots of `X ^ 2 - (x + x⁻¹) X + 1`.** For `x ≠ 0`, the quadratic
 `X ^ 2 - (x + x⁻¹) X + 1 = (X - x) (X - x⁻¹)` over `k(x + x⁻¹)` has exactly the roots `x` and
 `x⁻¹` in `Ω`. -/
 theorem aeval_sq_sub_add_inv_mul_add_one_eq_zero_iff {x : Ω} (hx : x ≠ 0) (y : Ω) :
     aeval y (X ^ 2 - C ⟨x + x⁻¹, mem_adjoin_simple_self k _⟩ * X + 1 : k⟮x + x⁻¹⟯[X]) = 0 ↔
       y = x ∨ y = x⁻¹ := by
-  have h : y ^ 2 - (x + x⁻¹) * y + 1 = (y - x) * (y - x⁻¹) := by
-    field_simp
-    ring
-  simp only [map_add, map_sub, map_mul, map_pow, aeval_X, aeval_C, map_one,
-    IntermediateField.algebraMap_apply, h, mul_eq_zero, sub_eq_zero]
+  rw [← C_1]
+  exact aeval_X_sq_sub_C_mul_X_add_C_eq_zero_iff rfl (by rw [map_one, mul_inv_cancel₀ hx]) y
 
-/-- The quadratic `X ^ 2 - (x + x⁻¹) X + 1` of `aeval_sq_sub_add_inv_mul_add_one_eq_zero_iff`,
-packaged as a monic polynomial of degree at most `2` over `k(x + x⁻¹)` with roots `x` and `x⁻¹`. -/
-private theorem exists_monic_natDegree_le_two_aeval_add_inv_eq_zero {x : Ω} (hx : x ≠ 0) :
-    ∃ p : k⟮x + x⁻¹⟯[X], p.Monic ∧ p.natDegree ≤ 2 ∧ aeval x p = 0 ∧ aeval x⁻¹ p = 0 :=
-  ⟨_, by monicity!, by compute_degree,
-    (aeval_sq_sub_add_inv_mul_add_one_eq_zero_iff k hx x).2 (.inl rfl),
-    (aeval_sq_sub_add_inv_mul_add_one_eq_zero_iff k hx x⁻¹).2 (.inr rfl)⟩
+/-- A monic polynomial of degree at most `2` over `k(x + a / x)` with roots `x` and `a / x`: the
+quadratic `X ^ 2 - (x + a / x) X + a` for `x ≠ 0`, and `X` for `x = 0`, where `a / x = 0`. -/
+private theorem exists_monic_natDegree_le_two_aeval_add_div_eq_zero (x : Ω) (a : k) :
+    ∃ p : k⟮x + algebraMap k Ω a / x⟯[X], p.Monic ∧ p.natDegree ≤ 2 ∧ aeval x p = 0 ∧
+      aeval (algebraMap k Ω a / x) p = 0 := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · exact ⟨X, monic_X, natDegree_X_le.trans one_le_two, by simp, by simp⟩
+  set F := k⟮x + algebraMap k Ω a / x⟯
+  refine ⟨X ^ 2 - C ⟨_, mem_adjoin_simple_self k _⟩ * X + C (algebraMap k F a), by monicity!,
+    by compute_degree, ?_, ?_⟩
+  · exact (aeval_sq_sub_add_div_mul_add_eq_zero_iff k hx a x).2 (.inl rfl)
+  · exact (aeval_sq_sub_add_div_mul_add_eq_zero_iff k hx a _).2 (.inr rfl)
 
 variable {k} in
-/-- If `x` generates `Ω` over `k`, then `Ω` has degree at most `2` over `k(x + x⁻¹)`: for `x ≠ 0`,
-`x` is a root of `X ^ 2 - (x + x⁻¹) X + 1`, and it generates `Ω` over the larger field
-`k(x + x⁻¹)` as well. -/
-theorem finrank_adjoin_add_inv_le_two {x : Ω} (hx : k⟮x⟯ = ⊤) :
-    Module.finrank k⟮x + x⁻¹⟯ Ω ≤ 2 := by
-  set F := k⟮x + x⁻¹⟯
+/-- If `x` generates `Ω` over `k` and `a : k`, then `Ω` has degree at most `2` over `k(x + a / x)`:
+`x` is a root of a monic polynomial of degree at most `2` over `k(x + a / x)`, and it generates `Ω`
+over this larger field as well. -/
+theorem finrank_adjoin_add_div_le_two {x : Ω} (hx : k⟮x⟯ = ⊤) (a : k) :
+    Module.finrank k⟮x + algebraMap k Ω a / x⟯ Ω ≤ 2 := by
+  set F := k⟮x + algebraMap k Ω a / x⟯
   have htop : F⟮x⟯ = ⊤ := adjoin_eq_top_of_adjoin_eq_top k hx
-  rcases eq_or_ne x 0 with rfl | hx0
-  · exact (finrank_eq_one_of_adjoin_eq_top_of_mem_bot htop (zero_mem _)).trans_le one_le_two
-  obtain ⟨p, hmonic, hdeg, hroot, -⟩ := exists_monic_natDegree_le_two_aeval_add_inv_eq_zero k hx0
+  obtain ⟨p, hmonic, hdeg, hroot, -⟩ := exists_monic_natDegree_le_two_aeval_add_div_eq_zero k x a
   rw [← finrank_top', ← htop, adjoin.finrank ⟨_, hmonic, hroot⟩]
   exact (natDegree_le_of_dvd (minpoly.dvd F x hroot) hmonic.ne_zero).trans hdeg
+
+variable {k} in
+/-- If `x` generates `Ω` over `k`, then `Ω` has degree at most `2` over `k(x + x⁻¹)`. -/
+theorem finrank_adjoin_add_inv_le_two {x : Ω} (hx : k⟮x⟯ = ⊤) :
+    Module.finrank k⟮x + x⁻¹⟯ Ω ≤ 2 := by
+  have h := finrank_adjoin_add_div_le_two hx 1
+  rwa [map_one, one_div] at h
 
 variable {k} in
 /-- If `x` generates `Ω` over `k`, then `Ω` is quadratic over `k(x + x⁻¹)` exactly when `x` does
@@ -119,10 +151,9 @@ theorem finrank_adjoin_add_inv_eq_two_iff {x : Ω} (hx : k⟮x⟯ = ⊤) :
   · have := finrank_eq_one_of_adjoin_eq_top_of_mem_bot htop
       (IntermediateField.mem_bot_iff_mem.2 hmem)
     omega
-  have hx0 : x ≠ 0 := by
-    rintro rfl
-    exact hnot (zero_mem _)
-  obtain ⟨p, hmonic, -, hroot, -⟩ := exists_monic_natDegree_le_two_aeval_add_inv_eq_zero k hx0
+  have h := exists_monic_natDegree_le_two_aeval_add_div_eq_zero k x 1
+  rw [map_one, one_div] at h
+  obtain ⟨p, hmonic, -, hroot, -⟩ := h
   have hint : IsIntegral F x := ⟨p, hmonic, hroot⟩
   have hpos : 0 < Module.finrank F Ω := by
     rw [← finrank_top', ← htop, adjoin.finrank hint]
@@ -148,16 +179,73 @@ theorem pow_add_inv_pow_mem_adjoin_add_inv (x : Ω) (m : ℕ) :
   rw [← hD]
   exact algebra_adjoin_le_adjoin k _ (aeval_mem_adjoin_singleton k (x + x⁻¹))
 
+section Generator
+
+/-! ### Extensions generated by `x` over a field containing `x + x⁻¹`
+
+Let `E / F` be a field extension and `x ∈ E` with `x + x⁻¹ ∈ F`, for instance
+`F = k(x + x⁻¹)`. Every `F`-automorphism of `E` sends `x` to `x` or to `x⁻¹`. If moreover `x`
+generates `E` over `F`, then `E / F` is quadratic with norm `y ↦ y * σ y` when some `σ` sends `x`
+to `x⁻¹ ≠ x`, and `E = F` when `x = x⁻¹`. -/
+
+variable {F E : Type*} [Field F] [Field E] [Algebra F E] {x : E}
+
+/-- If `x + x⁻¹ ∈ F`, an automorphism of `E / F` sends `x` to `x` or to `x⁻¹`. -/
+theorem apply_eq_self_or_eq_inv_of_add_inv_mem (hmem : x + x⁻¹ ∈ Set.range (algebraMap F E))
+    (g : E ≃ₐ[F] E) : g x = x ∨ g x = x⁻¹ := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · exact .inl (map_zero g)
+  refine (add_inv_eq_add_inv_iff hx ((map_ne_zero g).2 hx)).1 ?_
+  obtain ⟨a, ha⟩ := hmem
+  rw [← map_inv₀, ← map_add, ← ha, AlgEquiv.commutes]
+
+/-- **`E / F` is quadratic** if `x` generates `E` over `F`, `x + x⁻¹ ∈ F`, and some automorphism
+of `E / F` sends `x` to `x⁻¹ ≠ x`. -/
+theorem finrank_eq_two_of_apply_eq_inv (hgen : F⟮x⟯ = ⊤)
+    (hmem : x + x⁻¹ ∈ Set.range (algebraMap F E)) {σ : E ≃ₐ[F] E} (hσ : σ x = x⁻¹)
+    (hx : x⁻¹ ≠ x) : Module.finrank F E = 2 := by
+  have h := finrank_adjoin_add_inv_eq_two_iff hgen
+  rw [adjoin_simple_eq_bot_iff.2 (mem_bot.2 hmem), finrank_bot'] at h
+  refine h.2 fun hbot ↦ hx ?_
+  obtain ⟨a, rfl⟩ := mem_bot.1 hbot
+  rw [← hσ, AlgEquiv.commutes]
+
+/-- **The norm of `E / F` is `y ↦ y * σ y`** if `x` generates `E` over `F`, `x + x⁻¹ ∈ F`, and
+`σ ∈ Aut(E / F)` sends `x` to `x⁻¹ ≠ x`. -/
+theorem algebraMap_norm_eq_mul_of_apply_eq_inv (hgen : F⟮x⟯ = ⊤)
+    (hmem : x + x⁻¹ ∈ Set.range (algebraMap F E)) {σ : E ≃ₐ[F] E} (hσ : σ x = x⁻¹)
+    (hx : x⁻¹ ≠ x) (y : E) : algebraMap F E (Algebra.norm F y) = y * σ y := by
+  have : Algebra.IsQuadraticExtension F E :=
+    { finrank_eq_two' := finrank_eq_two_of_apply_eq_inv hgen hmem hσ hx }
+  refine Algebra.IsQuadraticExtension.algebraMap_norm_eq_mul F E (fun h1 ↦ hx ?_) y
+  rw [← hσ, h1, AlgEquiv.one_apply]
+
+/-- If `x = x⁻¹` generates `E` over `F`, then `E = F`: such an `x` is `0` or `±1`. -/
+theorem finrank_eq_one_of_inv_eq_self (hgen : F⟮x⟯ = ⊤) (hx : x⁻¹ = x) :
+    Module.finrank F E = 1 := by
+  refine finrank_eq_one_of_adjoin_eq_top_of_mem_bot hgen ?_
+  rcases inv_eq_self₀.1 hx with rfl | rfl | rfl
+  · exact neg_mem (one_mem _)
+  · exact zero_mem _
+  · exact one_mem _
+
+/-- If `x = x⁻¹` generates `E` over `F`, the norm of `E / F` is the identity. -/
+theorem algebraMap_norm_eq_self_of_inv_eq_self (hgen : F⟮x⟯ = ⊤) (hx : x⁻¹ = x) (y : E) :
+    algebraMap F E (Algebra.norm F y) = y := by
+  have h1 := finrank_eq_one_of_inv_eq_self hgen hx
+  obtain ⟨a, rfl⟩ : y ∈ Set.range (algebraMap F E) := by
+    rw [← mem_bot, bot_eq_top_iff_finrank_eq_one.2 h1]
+    exact mem_top
+  rw [Algebra.norm_algebraMap, h1, pow_one]
+
+end Generator
+
 variable {k}
 
 /-- An automorphism of `Ω` fixing `k(x + x⁻¹)` sends `x` to `x` or to `x⁻¹`. -/
 theorem apply_eq_self_or_eq_inv {x : Ω} (g : Ω ≃ₐ[k⟮x + x⁻¹⟯] Ω) :
-    g x = x ∨ g x = x⁻¹ := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · exact .inl (map_zero g)
-  refine (add_inv_eq_add_inv_iff hx ((map_ne_zero g).2 hx)).1 ?_
-  rw [← map_inv₀, ← map_add]
-  exact g.commutes ⟨x + x⁻¹, mem_adjoin_simple_self k _⟩
+    g x = x ∨ g x = x⁻¹ :=
+  apply_eq_self_or_eq_inv_of_add_inv_mem ⟨⟨x + x⁻¹, mem_adjoin_simple_self k _⟩, rfl⟩ g
 
 variable (k) in
 /-- **The quadratic character of `k(x) / k(x + x⁻¹)`.** An automorphism `g` of `Ω` fixing
@@ -225,11 +313,10 @@ theorem addInvCharacter_eq_one_iff [Normal k Ω] :
   by_contra hx
   set L := k⟮x + x⁻¹⟯
   have := Normal.tower_top_of_normal k L Ω
-  have hx0 : x ≠ 0 := by
-    rintro rfl
-    exact hx (zero_mem L)
-  -- `x` and `x⁻¹` are roots of `p = X² - (x + x⁻¹) X + 1` over `L`.
-  obtain ⟨p, hp, hpdeg, hroot, hroot'⟩ := exists_monic_natDegree_le_two_aeval_add_inv_eq_zero k hx0
+  -- `x` and `x⁻¹` are roots of a monic polynomial `p` of degree at most `2` over `L`.
+  have h := exists_monic_natDegree_le_two_aeval_add_div_eq_zero k x 1
+  rw [map_one, one_div] at h
+  obtain ⟨p, hp, hpdeg, hroot, hroot'⟩ := h
   have hint : IsIntegral L x := ⟨p, hp, hroot⟩
   -- Since `x ∉ L`, the minimal polynomial of `x` over `L` has degree `2`, so it is `p`.
   have hmin : p = minpoly L x := by
@@ -247,10 +334,10 @@ theorem addInvCharacter_eq_one_iff [Normal k Ω] :
   obtain ⟨g, hg⟩ := (Normal.minpoly_eq_iff_mem_orbit Ω).1 hconj.symm
   have hgx : g x = x⁻¹ := by simpa only [AlgEquiv.smul_def] using hg
   have hxx : x⁻¹ = x :=
-    hgx.symm.trans ((addInvCharacter_apply_eq_one_iff g).1 (by rw [h, MonoidHom.one_apply]))
+    hgx.symm.trans ((addInvCharacter_apply_eq_one_iff g).1 (by rw [h, one_apply]))
   rcases inv_eq_self₀.1 hxx with rfl | rfl | rfl
   · exact hx (neg_mem (one_mem L))
-  · exact hx0 rfl
+  · exact hx (zero_mem L)
   · exact hx (one_mem L)
 
 end TauCeti.IntermediateField

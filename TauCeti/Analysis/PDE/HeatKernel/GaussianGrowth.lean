@@ -8,7 +8,9 @@ module
 public import TauCeti.Analysis.PDE.HeatKernel.CauchyPotential
 public import TauCeti.Analysis.PDE.HeatKernel.GaussWeierstrass
 import TauCeti.Algebra.Order.Group.MinMax
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Analysis.PDE.HeatKernel.ApproximateIdentity
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Exp.NhdsGTZero
 
 /-!
@@ -55,6 +57,8 @@ All declarations are in the `TauCeti` namespace.
 * `heatCauchyPotential_add_of_integrable_exp_mul`: additivity in the datum for `0 < t`, `4ct < 1`.
 * `contDiffOn_heatCauchyPotential_of_integrable_exp_mul`: joint smoothness on `0 < t`, `4ct < 1`.
 * `contDiff_heatCauchyPotential_of_integrable_exp_mul`: smoothness of each time slice.
+* `continuousOn_iteratedDeriv_heatCauchyPotential_of_integrable_exp_mul`: the space derivatives
+  `∂ₓᵐu` are jointly continuous on `0 < t`, `4ct < 1`.
 * `hasDerivAt_heatCauchyPotential_of_integrable_exp_mul`: **the heat equation**.
 * `continuousAt_heatCauchyPotential_of_integrable_exp_mul`,
   `continuousOn_heatCauchyPotential_of_integrable_exp_mul`: joint continuity on `4ct < 1`, across
@@ -79,23 +83,6 @@ open scoped ContDiff
 
 variable {g : ℝ → ℝ} {c t : ℝ}
 
-/-- The Gaussian-growth bound on the heat kernel, on the line. -/
-private theorem heatKernel_sub_le_mul_exp_real (ht : 0 < t) (hct : 4 * c * t < 1) (x y : ℝ) :
-    heatKernel t (x - y) ≤
-      (4 * π * t) ^ (-(1 : ℝ) / 2) * exp (-c * y ^ 2) * exp (c * x ^ 2 / (1 - 4 * c * t)) := by
-  have h := heatKernel_sub_le_mul_exp ht hct x y
-  rwa [Module.finrank_self, Nat.cast_one, Real.norm_eq_abs, Real.norm_eq_abs, sq_abs,
-    sq_abs] at h
-
-/-- The Gaussian weight `exp(c y²)` cancels `exp(-c y²)`. -/
-private theorem exp_mul_sq_mul_exp_neg_mul_sq (c y : ℝ) :
-    exp (c * y ^ 2) * exp (-c * y ^ 2) = 1 := by
-  rw [← exp_add]; simp
-
-/-- The kernel `y ↦ K_t(x - y)` is continuous in `y`. -/
-private theorem continuous_heatKernel_sub (t x : ℝ) : Continuous fun y : ℝ ↦ heatKernel t (x - y) :=
-  (contDiff_heatKernel (E := ℝ) t (k := 0)).continuous.comp (continuous_const.sub continuous_id)
-
 /-- If `y ↦ exp(-c y²) g(y)` is integrable, then so is `y ↦ exp(-c y²) |g(y)|`. -/
 private theorem integrable_exp_mul_abs (hg : Integrable fun y ↦ exp (-c * y ^ 2) * g y) :
     Integrable fun y ↦ exp (-c * y ^ 2) * |g y| := by
@@ -118,19 +105,11 @@ theorem integrable_heatKernel_sub_mul (hg : Integrable fun y ↦ exp (-c * y ^ 2
   -- `K_t(x - y) g(y) = (K_t(x - y) exp(c y²)) (exp(-c y²) g(y))`, a bounded times an integrable.
   have hK : Continuous fun y : ℝ ↦ heatKernel t (x - y) * exp (c * y ^ 2) :=
     (continuous_heatKernel_sub t x).mul (by fun_prop)
-  refine (hg.bdd_mul (c := (4 * π * t) ^ (-(1 : ℝ) / 2) * exp (c * x ^ 2 / (1 - 4 * c * t)))
-    hK.aestronglyMeasurable (ae_of_all _ fun y ↦ ?_)).congr (ae_of_all _ fun y ↦ ?_)
-  · rw [Real.norm_eq_abs, abs_of_nonneg (by positivity [(heatKernel_pos ht (x - y)).le])]
-    calc heatKernel t (x - y) * exp (c * y ^ 2)
-        ≤ (4 * π * t) ^ (-(1 : ℝ) / 2) * exp (-c * y ^ 2) *
-            exp (c * x ^ 2 / (1 - 4 * c * t)) * exp (c * y ^ 2) := by
-          gcongr
-          exact heatKernel_sub_le_mul_exp_real ht hct x y
-      _ = (4 * π * t) ^ (-(1 : ℝ) / 2) * exp (c * x ^ 2 / (1 - 4 * c * t)) := by
-          linear_combination (4 * π * t) ^ (-(1 : ℝ) / 2) * exp (c * x ^ 2 / (1 - 4 * c * t)) *
-            exp_mul_sq_mul_exp_neg_mul_sq c y
-  · simp only
-    linear_combination heatKernel t (x - y) * g y * exp_mul_sq_mul_exp_neg_mul_sq c y
+  refine (hg.bdd_mul hK.aestronglyMeasurable
+    (ae_of_all _ (norm_heatKernel_sub_mul_exp_le_real ht hct x))).congr
+    (ae_of_all _ fun y ↦ ?_)
+  simp only
+  linear_combination heatKernel t (x - y) * g y * exp_mul_sq_mul_exp_neg_mul_sq c y
 
 /-- **The growth bound for the heat flow of data of Gaussian growth.** If `y ↦ exp(-c y²) g(y)` is
 integrable, then for `0 < t` and `4ct < 1`,
@@ -227,6 +206,22 @@ theorem contDiff_heatCauchyPotential_of_integrable_exp_mul
   rw [show heatCauchyPotential g t = _ from
     funext (heatCauchyPotential_eq_gaussWeierstrass_sub hg ht hct)]
   exact (contDiff_gaussWeierstrass hpos ht hct).sub (contDiff_gaussWeierstrass hneg ht hct)
+
+/-- If `y ↦ exp(-c y²) g(y)` is integrable, then every space derivative `(t, x) ↦ ∂ₓᵐu(t, x)` is
+jointly continuous on the region `0 < t`, `4ct < 1`. -/
+theorem continuousOn_iteratedDeriv_heatCauchyPotential_of_integrable_exp_mul
+    (hg : Integrable fun y ↦ exp (-c * y ^ 2) * g y) (m : ℕ) :
+    ContinuousOn (fun p : ℝ × ℝ ↦ iteratedDeriv m (heatCauchyPotential g p.1) p.2)
+      {p : ℝ × ℝ | 0 < p.1 ∧ 4 * c * p.1 < 1} := by
+  have hS : {p : ℝ × ℝ | 0 < p.1 ∧ 4 * c * p.1 < 1} = {r : ℝ | 0 < r ∧ 4 * c * r < 1} ×ˢ univ := by
+    ext
+    simp
+  have hopen := isOpen_setOf_fst_pos_and_mul_fst_lt_one (c := c)
+  have hsm := contDiffOn_heatCauchyPotential_of_integrable_exp_mul hg
+  rw [hS] at hopen hsm ⊢
+  simpa only [iteratedDerivWithin_univ, Function.uncurry_apply_pair] using
+    hsm.continuousOn_iteratedDerivWithin_prod_right hopen.uniqueDiffOn m
+      (by exact_mod_cast le_top)
 
 /-- **The heat flow of data of Gaussian growth solves the heat equation.** If
 `y ↦ exp(-c y²) g(y)` is integrable, then at every `(t, x)` with `0 < t` and `4ct < 1`, the

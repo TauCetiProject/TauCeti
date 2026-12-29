@@ -7,10 +7,11 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Basic
-public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.CharacterLattice
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Character.Lattice
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Basic
 public import Mathlib.Algebra.Group.Equiv.TypeTags
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
+import TauCeti.Algebra.Module.Submodule.Union
 
 /-!
 # The character–cocharacter perfect pairing of a split torus
@@ -73,6 +74,8 @@ torus.
 * `TauCeti.SplitTorus.eq_zero_of_forall_pairing_eq_zero`,
   `TauCeti.SplitTorus.eq_one_of_forall_pairing_eq_zero`: the pairing is non-degenerate in each
   slot, for arbitrary `σ`.
+* `TauCeti.SplitTorus.exists_forall_pairing_ne_zero`: a finite set of nontrivial characters
+  admits a cocharacter that is regular for it, i.e. that pairs to `0` with none of them.
 * `TauCeti.SplitTorus.dotPairing`: the pairing as a `ℤ`-bilinear map between `X*(T) = σ →₀ ℤ`
   and the coordinate model `σ → ℤ`, with `TauCeti.SplitTorus.instIsPerfPair` proving it perfect
   (`LinearMap.IsPerfPair`) for a finite-rank split torus (`Finite σ`).
@@ -153,7 +156,7 @@ operation on the cocharacter lattice) corresponds to pointwise addition of coord
 theorem cocharEquiv_mul (ψ φ : Multiplicative (σ →₀ ℤ) →* Multiplicative ℤ) :
     cocharEquiv (ψ * φ) = cocharEquiv ψ + cocharEquiv φ := by
   ext i
-  simp [MonoidHom.mul_apply, toAdd_mul]
+  simp [mul_apply, toAdd_mul]
 
 /-- The **cocharacter lattice `X_*(T)`** as a `ℤ`-module, bundled: the additive form of
 `cocharEquiv`, identifying `Additive (Multiplicative (σ →₀ ℤ) →* Multiplicative ℤ)` (the
@@ -212,6 +215,11 @@ theorem dotPairing_apply (m : σ →₀ ℤ) (v : σ → ℤ) :
   simp only [dotPairing, LinearMap.flip_apply, LinearEquiv.coe_toLinearMap, Finsupp.llift_apply,
     Finsupp.lift_apply, smul_eq_mul]
 
+/-- The dot-product pairing of `m` with the coordinate vector `Pi.single i n` is `mᵢ n`. -/
+theorem dotPairing_single [DecidableEq σ] (m : σ →₀ ℤ) (i : σ) (n : ℤ) :
+    dotPairing m (Pi.single i n) = m i * n := by
+  simp +contextual [Pi.single_apply]
+
 /-- **The dot-product pairing computes the character–cocharacter pairing.** For a character
 `ofAdd m` and a cocharacter `ψ` (with coordinates `cocharEquiv ψ`), the pairing
 `⟨ofAdd m, ψ⟩` of `TauCeti.Algebra.AlgebraicGroup.Cocharacter` is `dotPairing m (cocharEquiv ψ)`. -/
@@ -219,6 +227,13 @@ theorem dotPairing_apply (m : σ →₀ ℤ) (v : σ → ℤ) :
 theorem pairing_eq_dotPairing (ψ : Multiplicative (σ →₀ ℤ) →* Multiplicative ℤ) (m : σ →₀ ℤ) :
     DiagonalizableGroup.pairing (Multiplicative.ofAdd m) ψ = dotPairing m (cocharEquiv ψ) := by
   rw [pairing_ofAdd_eq, dotPairing_apply]
+
+/-- The cocharacter that `dotPairing` assigns to `v : σ → ℤ` has the coordinates `v`. -/
+@[simp]
+theorem cocharEquiv_coweightCocharacter_dotPairing (v : σ → ℤ) :
+    cocharEquiv (dotPairing.coweightCocharacter v) = v := by
+  funext i
+  simp
 
 /-- **The split-torus character–cocharacter pairing is perfect (finite rank).** For a
 finite-rank split torus (`Finite σ`), the dot-product pairing `dotPairing` between the character
@@ -290,6 +305,27 @@ theorem eq_zero_of_forall_pairing_eq_zero {m : σ →₀ ℤ}
   have hj := h (AddMonoidHom.toMultiplicative (FunLike.evalAddMonoidHom (σ →₀ ℤ) j))
   rw [DiagonalizableGroup.pairing_def] at hj
   simpa [AddMonoidHom.coe_toMultiplicative] using hj
+
+/-- **Regular cocharacters exist**: some cocharacter of a split torus pairs to a nonzero integer
+with every member of a finite set of nontrivial characters. -/
+theorem exists_forall_pairing_ne_zero {s : Set (Multiplicative (σ →₀ ℤ))}
+    (hs : s.Finite) (h₁ : 1 ∉ s) :
+    ∃ ψ : Multiplicative (σ →₀ ℤ) →* Multiplicative ℤ,
+      ∀ χ ∈ s, DiagonalizableGroup.pairing χ ψ ≠ 0 := by
+  let := hs.to_subtype
+  let f (χ : s) : Additive (Multiplicative (σ →₀ ℤ) →* Multiplicative ℤ) →+ ℤ := {
+    toFun ψ := DiagonalizableGroup.pairing (χ : Multiplicative (σ →₀ ℤ)) ψ.toMul
+    map_zero' := DiagonalizableGroup.pairing_one_right (χ : Multiplicative (σ →₀ ℤ))
+    map_add' ψ φ :=
+      DiagonalizableGroup.pairing_mul_right (χ : Multiplicative (σ →₀ ℤ)) ψ.toMul φ.toMul }
+  have hf (χ : s) : f χ ≠ 0 := by
+    intro h
+    have hχ : (χ : Multiplicative (σ →₀ ℤ)) = 1 :=
+      Multiplicative.toAdd.injective (eq_zero_of_forall_pairing_eq_zero fun φ ↦
+        DFunLike.congr_fun h (Additive.ofMul φ))
+    exact h₁ (hχ ▸ χ.property)
+  obtain ⟨ψ, hψ⟩ := AddMonoidHom.exists_forall_apply_ne_zero f hf
+  exact ⟨ψ.toMul, fun χ hχ ↦ hψ ⟨χ, hχ⟩⟩
 
 /-- **Right non-degeneracy of the split-torus pairing.** A cocharacter `ψ` pairing to `0`
 against every character is trivial: `ψ = 1`. This holds for arbitrary `σ`; for finite `σ` the

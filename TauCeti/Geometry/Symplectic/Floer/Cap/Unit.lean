@@ -111,7 +111,7 @@ theorem coordinates_symm_coefficientComparison_apply (E : ι₁ → NovikovSerie
   rw [coordinates_symm_apply, coefficientComparison_apply, coeff_map]
   refine finsum_mem_congr ?_ fun _ _ => rfl
   ext A
-  simp only [Set.mem_preimage, Set.mem_singleton_iff, AddMonoidHom.neg_apply,
+  simp only [Set.mem_preimage, Set.mem_singleton_iff, neg_apply,
     neg_eq_iff_eq_neg, neg_vsub_eq_vsub_rev]
 
 /-- **The combination of plane counts does not depend on the reference caps.** Moving the
@@ -147,7 +147,7 @@ theorem coordinates_symm_coefficientComparison_mem_cochain_gradeBy {n k : ℤ}
   obtain ⟨A, hA, hAD⟩ := support_coefficientComparison_subset q hq (E i) (mem_support.2 hD)
   have hd := hE i A hA
   have e₁ := hμ₁ i (D -ᵥ r₁ i) (r₁ i)
-  rw [vsub_vadd, ← hAD, AddMonoidHom.neg_apply, map_neg] at e₁
+  rw [vsub_vadd, ← hAD, neg_apply, map_neg] at e₁
   linarith
 
 end Combination

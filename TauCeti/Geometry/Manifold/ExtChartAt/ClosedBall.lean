@@ -47,6 +47,9 @@ coordinate expressions converge uniformly near that point together with their de
 * `TauCeti.Manifold.exists_euclideanChart`: chart coordinates centred at a point of a manifold
   modelled on a finite-dimensional space, read in a Euclidean space, smooth on the chart domain,
   with an inverse continuous on small balls about `0` and mapping them into a given neighbourhood.
+* `IsClosed.exists_pos_closedBall_subset_extChartAt_target_and_isCompact_inter`: a closed
+  coordinate ball about the chart point, inside the chart target, whose points that are coordinates
+  of points of a closed set form a compact set.
 * `IsCompact.exists_closedBall_forall_mem_extChartAt_source`: maps into a compact set converging
   locally uniformly through a continuous injection are eventually in a closed coordinate ball
   near each point.
@@ -58,6 +61,8 @@ coordinate expressions converge uniformly near that point together with their de
   follow from the corresponding statements on balls about each point.
 * `TauCeti.tendstoLocallyUniformlyOn_fderiv_extChartAt_iUnion`: convergence of the derivatives in
   a chart to limits agreeing with `v` on open sets glues to convergence on their union.
+* `TauCeti.tendstoLocallyUniformlyOn_fderiv_extChartAt_comp_congr`: convergence of the derivatives
+  in a chart on a set passes to every limit with the same germs at the points of the set.
 
 ## References
 
@@ -87,8 +92,7 @@ theorem chart_closedBall_properties
       (∀ x ∈ e.source, ‖e x - c‖ < R → x ∈ interior C) := by
   let e := extChartAt 𝓘(ℝ, E) p
   let C := e.symm '' closedBall c R
-  have hC : IsCompact C := (isCompact_closedBall c R).image_of_continuousOn
-    ((continuousOn_extChartAt_symm p).mono hball)
+  have hC : IsCompact C := isCompact_extChartAt_symm_image_closedBall hball
   have hCs : C ⊆ e.source := by
     rintro x ⟨z, hz, rfl⟩
     exact e.map_target (hball hz)
@@ -119,6 +123,17 @@ open Filter Function
 variable {𝕜 E H M X F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
   [NormedSpace 𝕜 E] [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M]
   [ChartedSpace H M] [I.Boundaryless] [PseudoMetricSpace X] [ProperSpace X] [MetricSpace F]
+
+/-- About the chart point of `x`, some closed coordinate ball of positive radius lies in the chart
+target, and its points that are coordinates of points of a closed set `Q` form a compact set. -/
+theorem _root_.IsClosed.exists_pos_closedBall_subset_extChartAt_target_and_isCompact_inter
+    [ProperSpace E] {Q : Set M} (hQ : IsClosed Q) (x : M) :
+    ∃ ρ > 0, closedBall (extChartAt I x x) ρ ⊆ (extChartAt I x).target ∧
+      IsCompact (closedBall (extChartAt I x x) ρ ∩ (extChartAt I x).symm ⁻¹' Q) := by
+  obtain ⟨ρ, hρ, hρt⟩ := nhds_basis_closedBall.mem_iff.1 (extChartAt_target_mem_nhds (I := I) x)
+  exact ⟨ρ, hρ, hρt, (isCompact_closedBall _ _).of_isClosed_subset
+    (((continuousOn_extChartAt_symm x).mono hρt).preimage_isClosed_of_isClosed
+      isClosed_closedBall hQ) inter_subset_left⟩
 
 /-- **Localization in a chart.** Let `uₙ` and `v` map an open set `S` of a proper metric space into
 a compact set `K` of a manifold, with `v` continuous and `e ∘ uₙ → e ∘ v` locally uniformly on `S`
@@ -320,6 +335,20 @@ theorem tendstoLocallyUniformlyOn_fderiv_extChartAt_iUnion {ι κ : Type*} {l : 
   rw [hS']
   exact (hd j).congr_right fun y hy ↦ ((eventuallyEq_of_mem ((hS j).mem_nhds hy.1)
     (hv j)).symm.fun_comp (extChartAt I α)).fderiv_eq (𝕜 := 𝕜)
+
+omit [IsManifold I 1 M] in
+/-- Local uniform convergence of the derivatives of maps read in the chart of `M` at `α`, on the
+part of a set `S` where the limit `v` lies in the domain of the chart, passes to every limit `w`
+with the germ of `v` at the points of `S`. -/
+theorem tendstoLocallyUniformlyOn_fderiv_extChartAt_comp_congr {ι : Type*} {l : Filter ι}
+    {S : Set G} {Q : ι → G → M} {v w : G → M} (hwv : ∀ y ∈ S, w =ᶠ[𝓝 y] v) {α : M}
+    (h : TendstoLocallyUniformlyOn (fun i ↦ fderiv 𝕜 (extChartAt I α ∘ Q i))
+      (fderiv 𝕜 (extChartAt I α ∘ v)) l (S ∩ v ⁻¹' (extChartAt I α).source)) :
+    TendstoLocallyUniformlyOn (fun i ↦ fderiv 𝕜 (extChartAt I α ∘ Q i))
+      (fderiv 𝕜 (extChartAt I α ∘ w)) l (S ∩ w ⁻¹' (extChartAt I α).source) :=
+  (h.mono fun y (hy : y ∈ S ∩ w ⁻¹' _) ↦
+    ⟨hy.1, by simpa only [mem_preimage, (hwv y hy.1).eq_of_nhds] using hy.2⟩).congr_right
+    fun y hy ↦ ((hwv y hy.1).fun_comp (extChartAt I α)).fderiv_eq.symm
 
 end TauCeti
 

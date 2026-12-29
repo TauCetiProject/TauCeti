@@ -10,9 +10,8 @@ public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
 public import TauCeti.Analysis.Sobolev.D1p0.W1p
 import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.InnerProductSpace.LaxMilgram
-import TauCeti.Analysis.PDE.EnergyForm.Measurability
+import TauCeti.Analysis.PDE.EnergyForm.L2
 import TauCeti.MeasureTheory.Function.L2Space
-import TauCeti.MeasureTheory.Function.Lp.BilinearMap
 
 /-!
 # Weak solutions of finite energy in `D^{1,2}_0(Ω)`
@@ -95,10 +94,7 @@ private def energyFormD1p0
     (hbd : ∀ᵐ x ∂(volume.restrict (Omega : Set (EuclideanSpace ℝ ι))),
       ‖matrixBilinearForm (a x)‖ ≤ Lam) :
     D1p0 volume Omega 2 →L[ℝ] D1p0 volume Omega 2 →L[ℝ] ℝ :=
-  ContinuousLinearMap.bilinearComp
-    (lpBilinearMap (𝕜 := ℝ) (E := EuclideanSpace ℝ ι) (F := EuclideanSpace ℝ ι) (G := ℝ)
-      (p := 2) (q := 2) (volume.restrict (Omega : Set (EuclideanSpace ℝ ι)))
-      ((memLp_top_matrixBilinearForm ha hbd).toLp fun x => matrixBilinearForm (a x))).flip
+  (energyFormL2 ha hbd).bilinearComp
     (D1p0 volume Omega 2).subtypeL (D1p0 volume Omega 2).subtypeL
 
 private theorem energyFormD1p0_apply
@@ -108,15 +104,8 @@ private theorem energyFormD1p0_apply
     energyFormD1p0 ha hbd u w = ∫ x in Omega, matrixBilinearForm (a x)
       ((w : Lp (EuclideanSpace ℝ ι) 2 (volume.restrict (Omega : Set (EuclideanSpace ℝ ι)))) x)
       ((u : Lp (EuclideanSpace ℝ ι) 2 (volume.restrict (Omega : Set (EuclideanSpace ℝ ι)))) x) := by
-  rw [energyFormD1p0, ContinuousLinearMap.bilinearComp_apply, ContinuousLinearMap.flip_apply,
-    lpBilinearMap_apply]
-  have hcoe : ((memLp_top_matrixBilinearForm ha hbd).toLp (fun x => matrixBilinearForm (a x)) :
-      EuclideanSpace ℝ ι → EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι →L[ℝ] ℝ) =ᵐ[volume.restrict
-        (Omega : Set (EuclideanSpace ℝ ι))] fun x => matrixBilinearForm (a x) :=
-    MemLp.coeFn_toLp _
-  refine integral_congr_ae ?_
-  filter_upwards [hcoe] with x hx
-  simp only [Submodule.subtypeL_apply, hx]
+  rw [energyFormD1p0, ContinuousLinearMap.bilinearComp_apply, energyFormL2_apply,
+    Submodule.subtypeL_apply, Submodule.subtypeL_apply]
 
 /-- The pairing `w ↦ ∫_Ω ⟨G, w⟩` of `D^{1,2}_0(Ω)` with a datum `G ∈ L²(Ω; ℝⁿ)`, as a continuous
 linear functional. -/
@@ -266,23 +255,10 @@ private theorem mul_norm_mul_norm_le_energyFormD1p0 (hell : UniformlyEllipticOn 
     lam * ‖u‖ * ‖u‖ ≤
       energyFormD1p0 ha (ae_restrict_of_forall_mem Omega.isOpen.measurableSet
         fun _ hx => hell.opNorm_matrixBilinearForm_le hx) u u := by
-  set U : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι :=
-    ⇑(u : Lp (EuclideanSpace ℝ ι) 2 (volume.restrict (Omega : Set (EuclideanSpace ℝ ι))))
-  have hU : MemLp U 2 (volume.restrict (Omega : Set (EuclideanSpace ℝ ι))) := Lp.memLp _
-  have hsq : Integrable (fun x => ‖U x‖ ^ 2) (volume.restrict (Omega : Set (EuclideanSpace ℝ ι))) :=
-    hU.integrable_norm_pow two_ne_zero
-  have hnorm : ‖u‖ * ‖u‖ = ∫ x in Omega, ‖U x‖ ^ 2 := by
-    rw [← sq, ← real_inner_self_eq_norm_sq, D1p0.inner_def]
-    simp only [real_inner_self_eq_norm_sq, U]
-  have hint : Integrable (fun x => matrixBilinearForm (a x) (U x) (U x))
-      (volume.restrict (Omega : Set (EuclideanSpace ℝ ι))) :=
-    (memLp_top_matrixBilinearForm ha (ae_restrict_of_forall_mem Omega.isOpen.measurableSet
-      fun _ hx => hell.opNorm_matrixBilinearForm_le hx)).integrable_bilinear_apply hU hU
-  rw [mul_assoc, hnorm, ← integral_const_mul, energyFormD1p0_apply]
-  refine integral_mono_ae (hsq.const_mul lam) hint ?_
-  filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx
-  rw [matrixBilinearForm_self]
-  exact hell.lower_bound hx (U x)
+  rw [mul_assoc, ← sq, energyFormD1p0, ContinuousLinearMap.bilinearComp_apply,
+    Submodule.subtypeL_apply, ← Submodule.norm_coe]
+  exact mul_norm_sq_le_energyFormL2 ha _
+    (ae_restrict_of_forall_mem Omega.isOpen.measurableSet fun _ hx => hell.lower_bound hx) _
 
 private theorem isCoercive_energyFormD1p0 (hell : UniformlyEllipticOn Omega a lam Lam)
     (ha : AEStronglyMeasurable a (volume.restrict (Omega : Set (EuclideanSpace ℝ ι)))) :

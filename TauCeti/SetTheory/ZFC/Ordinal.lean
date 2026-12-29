@@ -1,0 +1,146 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.SetTheory.ZFC.Ordinal
+public import TauCeti.SetTheory.ZFC.Basic
+
+/-!
+# Von Neumann ordinals and `ω`
+
+The members of the von Neumann ordinal of `o`, ordered by inclusion, are order-isomorphic to
+the ordinals strictly below `o`.
+
+Mathlib defines the set `ZFSet.omega` of the finite von Neumann ordinals directly, as the set of
+the pre-sets `PSet.ofNat n`, and independently reads every ordinal `o` as the von Neumann ordinal
+`Ordinal.toZFSet o`. This file identifies the two readings of `ω`: the set `ZFSet.omega` is the
+von Neumann ordinal of `ω`, its members are the von Neumann ordinals of the natural numbers, and
+its rank is `ω`. This is what lets statements about `ZFSet.omega`, such as the axiom of Infinity,
+be compared with statements about the ordinal `ω`, such as its position in the cumulative
+hierarchy `V_ α`.
+
+## Main declarations
+
+* `Ordinal.toZFSet_natCast`: the von Neumann ordinal of a natural number `n` is the set
+  represented by `PSet.ofNat n`.
+* `Ordinal.toZFSet_omega0`: the von Neumann ordinal of `ω` is `ZFSet.omega`.
+* `Ordinal.toZFSet_union_toZFSet`: the union of two von Neumann ordinals is the von Neumann
+  ordinal of their maximum.
+* `Ordinal.finite_toZFSet_natCast`: the von Neumann ordinal of a natural number is finite.
+* `ZFSet.mem_omega_iff`: the members of `ZFSet.omega` are the von Neumann ordinals of the
+  natural numbers.
+* `ZFSet.mem_prod_toZFSet_omega0_iff`: the members of `ω × ω` are the ordered pairs of von
+  Neumann ordinals of natural numbers.
+* `ZFSet.rank_omega`: the rank of `ZFSet.omega` is `ω`.
+* `Ordinal.iioToZFSetOrderIso`: the elements of a von Neumann ordinal, ordered by inclusion, are
+  order-isomorphic to the ordinals below it.
+-/
+
+public section
+
+universe u
+
+open Ordinal
+
+namespace Ordinal
+
+/-- The ordinals below `o` correspond, in order, to the members of its von Neumann ordinal. -/
+noncomputable def iioToZFSetOrderIso (o : Ordinal.{u}) : Set.Iio o ≃o o.toZFSet where
+  toFun a := ⟨a.val.toZFSet, toZFSet_mem_toZFSet_iff.2 a.prop⟩
+  invFun x := ⟨ZFSet.rank x.val, by
+    simpa only [Set.mem_Iio, rank_toZFSet] using ZFSet.rank_lt_of_mem x.prop⟩
+  left_inv a := Subtype.ext (rank_toZFSet a.val)
+  right_inv x := Subtype.ext ((ZFSet.isOrdinal_toZFSet o).mem x.prop).toZFSet_rank_eq
+  map_rel_iff' := toZFSet_subset_toZFSet_iff
+
+/-- The forward map sends a smaller ordinal to its von Neumann ordinal. -/
+@[simp]
+theorem iioToZFSetOrderIso_apply_val (o : Ordinal.{u}) (a : Set.Iio o) :
+    (o.iioToZFSetOrderIso a).val = a.val.toZFSet := (rfl)
+
+/-- The inverse map recovers an ordinal as the rank of the corresponding set. -/
+@[simp]
+theorem iioToZFSetOrderIso_symm_apply_val (o : Ordinal.{u}) (x : o.toZFSet) :
+    (o.iioToZFSetOrderIso.symm x).val = ZFSet.rank x.val := (rfl)
+
+/-- The von Neumann ordinal of a natural number `n` is the set represented by the pre-set
+`PSet.ofNat n`, the `n`-th von Neumann ordinal in Mathlib's construction of `ZFSet.omega`. -/
+theorem toZFSet_natCast (n : ℕ) : toZFSet.{u} n = ZFSet.mk (PSet.ofNat n) := by
+  induction n with
+  -- `∅` and `insert` on `ZFSet` are, by definition, the images under `ZFSet.mk` of the
+  -- corresponding pre-set operations, from which `PSet.ofNat` is built; Mathlib states no lemma
+  -- commuting `ZFSet.mk` with them, and its own `ZFSet.omega_succ` closes the same goal by `rfl`.
+  | zero => rw [Nat.cast_zero, toZFSet_zero]; rfl
+  | succ n ih => rw [Nat.cast_succ, toZFSet_add_one, ih]; rfl
+
+/-- The von Neumann ordinal of `ω` is Mathlib's set `ZFSet.omega` of the finite von Neumann
+ordinals. -/
+theorem toZFSet_omega0 : toZFSet.{u} ω = ZFSet.omega := by
+  ext x
+  rw [← ZFSet.mk_out x, mem_toZFSet_iff, ZFSet.omega, ZFSet.mk_mem_iff, PSet.mem_def]
+  constructor
+  · rintro ⟨a, ha, h⟩
+    obtain ⟨n, rfl⟩ := lt_omega0.1 ha
+    rw [toZFSet_natCast] at h
+    exact ⟨⟨n⟩, ZFSet.exact h.symm⟩
+  · rintro ⟨⟨n⟩, h⟩
+    exact ⟨n, natCast_lt_omega0 n, (toZFSet_natCast n).trans (ZFSet.sound h.symm)⟩
+
+/-- The union of the von Neumann ordinals of `a` and `b` is the von Neumann ordinal of their
+maximum. -/
+@[simp]
+theorem toZFSet_union_toZFSet (a b : Ordinal.{u}) : a.toZFSet ∪ b.toZFSet = (max a b).toZFSet := by
+  ext z
+  rw [ZFSet.mem_union]
+  rcases le_total a b with h | h
+  · rw [max_eq_right h]
+    exact ⟨fun h' ↦ h'.elim (fun hz ↦ toZFSet_subset_toZFSet_iff.2 h hz) id, Or.inr⟩
+  · rw [max_eq_left h]
+    exact ⟨fun h' ↦ h'.elim id (fun hz ↦ toZFSet_subset_toZFSet_iff.2 h hz), Or.inl⟩
+
+/-- The von Neumann ordinal of a natural number is a finite set. -/
+theorem finite_toZFSet_natCast (n : ℕ) : (toZFSet.{u} n : Set ZFSet.{u}).Finite := by
+  rw [ZFSet.finite_coe_iff_card_lt_aleph0, card_toZFSet, card_nat]
+  exact Cardinal.natCast_lt_aleph0
+
+end Ordinal
+
+namespace ZFSet
+
+/-- The members of `ZFSet.omega` are exactly the von Neumann ordinals of the natural numbers. -/
+theorem mem_omega_iff {x : ZFSet.{u}} : x ∈ omega ↔ ∃ n : ℕ, (n : Ordinal).toZFSet = x := by
+  rw [← toZFSet_omega0, mem_toZFSet_iff]
+  constructor
+  · rintro ⟨a, ha, rfl⟩
+    obtain ⟨n, rfl⟩ := lt_omega0.1 ha
+    exact ⟨n, rfl⟩
+  · rintro ⟨n, rfl⟩
+    exact ⟨n, natCast_lt_omega0 n, rfl⟩
+
+@[simp]
+theorem omega_ne_empty : omega.{u} ≠ ∅ :=
+  fun h ↦ notMem_empty _ (h ▸ omega_zero)
+
+/-- The members of the product `ω × ω` of the von Neumann ordinal `ω` with itself are exactly the
+ordered pairs of von Neumann ordinals of natural numbers. -/
+theorem mem_prod_toZFSet_omega0_iff {p : ZFSet.{u}} :
+    p ∈ prod (ω : Ordinal.{u}).toZFSet (ω : Ordinal.{u}).toZFSet ↔
+      ∃ a b : ℕ, pair (a : Ordinal.{u}).toZFSet (b : Ordinal.{u}).toZFSet = p := by
+  rw [toZFSet_omega0, mem_prod]
+  constructor
+  · rintro ⟨x, hx, y, hy, rfl⟩
+    obtain ⟨a, rfl⟩ := mem_omega_iff.1 hx
+    obtain ⟨b, rfl⟩ := mem_omega_iff.1 hy
+    exact ⟨a, b, rfl⟩
+  · rintro ⟨a, b, rfl⟩
+    exact ⟨_, mem_omega_iff.2 ⟨a, rfl⟩, _, mem_omega_iff.2 ⟨b, rfl⟩, rfl⟩
+
+/-- The rank of `ZFSet.omega` is `ω`. -/
+@[simp]
+theorem rank_omega : rank omega.{u} = ω := by
+  rw [← toZFSet_omega0, rank_toZFSet]
+
+end ZFSet

@@ -37,6 +37,9 @@ Frattini quotient is an isomorphism of `𝔽_p`-vector spaces from the continuou
 * `ContinuousMonoidHom.ker_le_proPFrattini_of_forall_exists_comp_eq`: a continuous homomorphism
   through which every continuous `𝔽_p`-valued character factors has kernel inside the pro-`p`
   Frattini subgroup.
+* `ContinuousMonoidHom.ker_eq_range_powMonoidHom_of_forall_exists_comp_eq`: in a commutative
+  profinite group, the kernel of a continuous `𝔽_p`-valued character through which all the others
+  factor is the subgroup of `p`-th powers.
 * `TauCeti.frattiniQuotientDualEquiv`: the continuous `𝔽_p`-dual of the Frattini quotient is the
   continuous `𝔽_p`-dual of `G`.
 * `TauCeti.continuousZModDualMap_quotientMk_bijective`: for a normal subgroup `N ≤ Φ(G)`, the
@@ -120,6 +123,18 @@ theorem _root_.ContinuousMonoidHom.ker_le_proPFrattini_of_forall_exists_comp_eq 
   rw [MonoidHom.mem_ker, ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass] at hx ⊢
   rw [ContinuousMonoidHom.coe_comp, Function.comp_apply, hx, map_one]
 
+/-- If every continuous `𝔽_p`-valued character of a commutative profinite group `A` factors through
+one such character `φ`, then the kernel of `φ` is the subgroup of `p`-th powers of `A`. -/
+theorem _root_.ContinuousMonoidHom.ker_eq_range_powMonoidHom_of_forall_exists_comp_eq
+    {A : Type*} [CommGroup A] [TopologicalSpace A] [IsTopologicalGroup A] [CompactSpace A]
+    [TotallyDisconnectedSpace A] (φ : A →ₜ* Multiplicative (ZMod p))
+    (h : ∀ ψ : A →ₜ* Multiplicative (ZMod p),
+      ∃ χ : Multiplicative (ZMod p) →ₜ* Multiplicative (ZMod p), χ.comp φ = ψ) :
+    φ.ker = (powMonoidHom p : A →* A).range := by
+  rw [← proPFrattini_eq_range_powMonoidHom Fact.out]
+  exact le_antisymm (φ.ker_le_proPFrattini_of_forall_exists_comp_eq h)
+    (proPFrattini_le_ker (by simp) φ)
+
 /-- Precomposition with the Frattini quotient projection identifies continuous homomorphisms
 from the quotient with continuous homomorphisms from `G` for a discrete target of cardinality
 `p`. -/
@@ -135,7 +150,7 @@ theorem frattiniQuotientHomEquiv_apply {H : Type*} [Group H]
     [TopologicalSpace H] [DiscreteTopology H] (hH : Nat.card H = p)
     (g : (G ⧸ proPFrattini p G) →ₜ* H) :
     frattiniQuotientHomEquiv hH g =
-      g.comp (Subgroup.quotientMkContinuousMonoidHom (proPFrattini p G)) := by
+      g.comp (QuotientTopGroup.mk (proPFrattini p G)) := by
   dsimp [frattiniQuotientHomEquiv]
   exact _root_.Subgroup.quotientContinuousMonoidHomEquiv_apply_coe _ _
 
@@ -155,7 +170,7 @@ pro-`p` Frattini quotient. -/
 theorem existsUnique_frattiniQuotient_lift {H : Type*} [Group H]
     [TopologicalSpace H] [DiscreteTopology H] (hH : Nat.card H = p) (f : G →ₜ* H) :
     ∃! g : (G ⧸ proPFrattini p G) →ₜ* H,
-      g.comp (Subgroup.quotientMkContinuousMonoidHom (proPFrattini p G)) = f := by
+      g.comp (QuotientTopGroup.mk (proPFrattini p G)) = f := by
   simpa only [frattiniQuotientHomEquiv_apply] using
     (frattiniQuotientHomEquiv hH).bijective.existsUnique f
 
@@ -194,12 +209,12 @@ kills the pro-`p` Frattini subgroup, hence `N`, and so descends to the quotient.
 theorem continuousZModDualMap_quotientMk_bijective {N : Subgroup G} [N.Normal]
     (hN : N ≤ proPFrattini p G) :
     Function.Bijective
-      ((Subgroup.quotientMkContinuousMonoidHom N).continuousZModDualMap (n := p)) := by
+      ((QuotientTopGroup.mk N).continuousZModDualMap (n := p)) := by
   refine ⟨fun χ ψ h ↦ Additive.toMul.injective (ContinuousMonoidHom.ext fun q ↦ ?_), fun χ ↦ ?_⟩
   · obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
     have := congrArg (fun x : continuousZModDual p G ↦ Additive.toMul x g) h
     simpa only [ContinuousMonoidHom.toMul_continuousZModDualMap_apply,
-      Subgroup.quotientMkContinuousMonoidHom_apply] using this
+      QuotientTopGroup.mk_apply] using this
   · refine ⟨Additive.ofMul (ContinuousMonoidHom.quotientLift (Additive.toMul χ) N
       (hN.trans (proPFrattini_le_ker (by simp) (Additive.toMul χ)))), ?_⟩
     apply Additive.toMul.injective

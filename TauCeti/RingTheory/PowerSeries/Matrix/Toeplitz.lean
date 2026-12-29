@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.RingTheory.PowerSeries.Basic
+import Mathlib.RingTheory.PowerSeries.Inverse
+import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
+import TauCeti.LinearAlgebra.Matrix.Rank.Block
 
 /-!
 # Lower triangular Toeplitz matrices of power series
@@ -28,8 +32,9 @@ Multiplication by `X` shifts the matrix down by one row. In consequence, for any
 `1 - Mᴴ * M` with `M` the Toeplitz matrix of order `n + 2` of `X * G` is block diagonal, with the
 blocks `1 - Tᴴ * T` for the Toeplitz matrix `T` of order `n + 1` of `G` and `[1]`
 (`TauCeti.submatrix_one_sub_coeffToeplitzRingHom_X_mul_eq_fromBlocks`), so the two are positive
-semidefinite together, and positive definite together. This is the inductive step of the
-Schur-algorithm proof of the Carathéodory–Fejér criterion for Schur functions.
+semidefinite together, and positive definite together, and over a commutative domain the rank of
+`1 - Mᴴ * M` is that of `1 - Tᴴ * T` plus one. This is the inductive step of the Schur-algorithm
+proof of the Carathéodory–Fejér criterion for Schur functions.
 
 ## Main definitions
 
@@ -47,12 +52,16 @@ Schur-algorithm proof of the Carathéodory–Fejér criterion for Schur function
   constant `γ` with `star γ * γ = 1` satisfies `1 - Tᴴ * T = 0`.
 * `TauCeti.coeffToeplitzRingHom_mul_one_add_smul_of_mul_eq`: the Schur-step identity
   `F * (1 + a X G) = b + X G` carries over to Toeplitz matrices.
+* `TauCeti.coeffToeplitzRingHom_X_mul_eq_of_mul_eq`: when `1 - a * b` is a unit, that identity
+  determines the Toeplitz matrix of `X * G` from that of `F`.
 * `TauCeti.submatrix_one_sub_coeffToeplitzRingHom_X_mul_eq_fromBlocks`: for the Toeplitz matrix
   `M` of `X * G`, the matrix `1 - Mᴴ * M` is block diagonal up to reordering.
 * `TauCeti.posSemidef_one_sub_coeffToeplitzRingHom_X_mul_iff`,
   `TauCeti.posDef_one_sub_coeffToeplitzRingHom_X_mul_iff`: positive semidefiniteness and positive
   definiteness of `1 - Mᴴ * M` for the Toeplitz matrix `M` of `X * G` reduce to the same property
   one order lower for `G`.
+* `TauCeti.rank_one_sub_coeffToeplitzRingHom_X_mul`: over a commutative domain, the rank of
+  `1 - Mᴴ * M` is one more than the rank of the same matrix one order lower for `G`.
 -/
 
 public section
@@ -195,6 +204,25 @@ theorem coeffToeplitzRingHom_mul_one_add_smul_of_mul_eq [Semiring R] (n : ℕ) {
   rwa [mul_assoc (C a), map_mul, map_add, map_add, map_one, coeffToeplitzRingHom_C_mul,
     coeffToeplitzRingHom_C, scalar_apply, ← smul_one_eq_diagonal] at h'
 
+/-- When `1 - a * b` is a unit, the Schur-step identity `F * (1 + a X G) = b + X G` determines the
+Toeplitz matrix of `X * G` from that of `F`: for two such identities whose series `F` and `F'` have
+the same Toeplitz matrix of order `n + 1`, so do `X * G` and `X * G'`. -/
+theorem coeffToeplitzRingHom_X_mul_eq_of_mul_eq [CommRing R] {a b : R} (hab : IsUnit (1 - a * b))
+    {F F' G G' : R⟦X⟧} (h : F * (1 + C a * X * G) = C b + X * G)
+    (h' : F' * (1 + C a * X * G') = C b + X * G') {n : ℕ}
+    (hF : coeffToeplitzRingHom R n F = coeffToeplitzRingHom R n F') :
+    coeffToeplitzRingHom R n (X * G) = coeffToeplitzRingHom R n (X * G') := by
+  -- The identity says `(1 - a F) * (X * G) = F - b`, and the matrix of `1 - a F` is a unit.
+  have e : (1 - C a * F) * (X * G) = F - C b := by linear_combination -h
+  have e' : (1 - C a * F') * (X * G') = F' - C b := by linear_combination -h'
+  have hb : constantCoeff F = b := by simpa using congrArg constantCoeff h
+  have hu : IsUnit (coeffToeplitzRingHom R n (1 - C a * F)) :=
+    (isUnit_iff_constantCoeff.mpr (by simpa [hb] using hab)).map _
+  have hT : coeffToeplitzRingHom R n (1 - C a * F') = coeffToeplitzRingHom R n (1 - C a * F) := by
+    simp only [map_sub, map_mul, hF]
+  refine hu.mul_left_cancel ?_
+  rw [← map_mul, e, ← hT, ← map_mul, e', map_sub, map_sub, hF]
+
 /-- The Toeplitz matrices of order `n + 1` of two power series agree exactly when the series have
 the same coefficients up to order `n`. -/
 theorem coeffToeplitzRingHom_eq_iff [Semiring R] {n : ℕ} {F G : R⟦X⟧} :
@@ -253,7 +281,7 @@ theorem coeffToeplitzRingHom_X_mul_inj [Semiring R] {n : ℕ} {F G : R⟦X⟧} :
 diagonal: for the Toeplitz matrix `M` of order `n + 2` of `X * G` and the Toeplitz matrix `T` of
 order `n + 1` of `G`, reordering `1 - Mᴴ * M` gives the block diagonal matrix with blocks
 `1 - Tᴴ * T` and `[1]`. -/
-theorem submatrix_one_sub_coeffToeplitzRingHom_X_mul_eq_fromBlocks [Ring R] [StarRing R]
+theorem submatrix_one_sub_coeffToeplitzRingHom_X_mul_eq_fromBlocks [Ring R] [StarAddMonoid R]
     (n : ℕ) (G : R⟦X⟧) :
     (1 - (coeffToeplitzRingHom R (n + 1) (X * G))ᴴ *
         coeffToeplitzRingHom R (n + 1) (X * G)).submatrix finSumFinEquiv finSumFinEquiv =
@@ -294,5 +322,18 @@ theorem posDef_one_sub_coeffToeplitzRingHom_X_mul_iff [Ring R] [PartialOrder R]
   rw [← posDef_submatrix_equiv finSumFinEquiv,
     submatrix_one_sub_coeffToeplitzRingHom_X_mul_eq_fromBlocks,
     posDef_fromBlocks_zero₁₂_zero₂₁_iff, and_iff_left PosDef.one]
+
+/-- Over a commutative domain, for the Toeplitz matrix `M` of order `n + 2` of `X * G` and the
+Toeplitz matrix `T` of order `n + 1` of `G`, the rank of `1 - Mᴴ * M` is the rank of `1 - Tᴴ * T`
+plus one. For noncommutative domains this can fail: over the free algebra on two letters every
+nonzero free module has infinite rank, so for `G = 0` both ranks are `0` by the convention of
+`Matrix.rank`. -/
+theorem rank_one_sub_coeffToeplitzRingHom_X_mul [CommRing R] [IsDomain R] [StarAddMonoid R]
+    (n : ℕ) (G : R⟦X⟧) :
+    (1 - (coeffToeplitzRingHom R (n + 1) (X * G))ᴴ * coeffToeplitzRingHom R (n + 1) (X * G)).rank =
+      (1 - (coeffToeplitzRingHom R n G)ᴴ * coeffToeplitzRingHom R n G).rank + 1 := by
+  rw [← rank_submatrix _ finSumFinEquiv finSumFinEquiv,
+    submatrix_one_sub_coeffToeplitzRingHom_X_mul_eq_fromBlocks, rank_fromBlocks_zero₁₂_zero₂₁,
+    rank_one, Fintype.card_fin]
 
 end TauCeti

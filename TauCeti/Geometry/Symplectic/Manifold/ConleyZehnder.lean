@@ -35,9 +35,9 @@ orbit. Read in a symplectic frame `χ` along `γ`, it becomes the path
 
 * **Change of frame.** Two symplectic frames `χ`, `χ'` along `γ` differ by the path
   `t ↦ χ(t)⁻¹ ∘ χ'(t)` of linear symplectic maps of `W`. When it is a loop, for instance when
-  `γ` is a loop and both frames are periodic, the index read in `χ'` is the index read in `χ` plus
+  `γ` is a loop and both frames are periodic, the index read in `χ'` is the index read in `χ` minus
   twice the Maslov index of this loop
-  (`TauCeti.SmoothTwoForm.frameConleyZehnderIndex_eq_add_maslovIndex`).
+  (`TauCeti.SmoothTwoForm.frameConleyZehnderIndex_eq_sub_maslovIndex`).
 * **Frames over a cap.** Let `f : Y → M` be a continuous map from a contractible space, for
   instance a disc bounding the loop `γ = f ∘ β` for a loop `β` in `Y`. Restricted along `β`, any
   two symplectic frames along `f` give the same index
@@ -67,7 +67,7 @@ index of the capped orbit, which grades the generators of the capped Floer compl
 
 ## Main results
 
-* `TauCeti.SmoothTwoForm.frameConleyZehnderIndex_eq_add_maslovIndex`: the change of frame law.
+* `TauCeti.SmoothTwoForm.frameConleyZehnderIndex_eq_sub_maslovIndex`: the change of frame law.
 * `TauCeti.SmoothTwoForm.frameConleyZehnderIndex_mul_two_pi_eq_of_complex`: for frames with model
   `(G, Im ⟪·, ·⟫)` differing by complex automorphisms `k`, the index changes by twice the winding
   of `det k`; such a `k` exists for frames complex linear for an almost complex structure
@@ -81,6 +81,11 @@ index of the capped orbit, which grades the generators of the capped Floer compl
   a frame `χ(t) = Φ(t) ∘ Ψ(t)` written relative to a family `Φ` with `Φ(0) = 1`, the path read in
   `χ` is the propagator of the trivialized coefficient `S(t) = -Ψ(t)⁻¹ Ψ'(t)`
   (`TauCeti.trivializedCoeff`), and the index read in `χ` is the index of that propagator.
+* `TauCeti.SmoothTwoForm.frameConleyZehnderIndex_reparam`: reading a family reparametrized by a
+  map of the unit interval fixing its endpoints in the reparametrized frame gives the same index.
+  The reparametrized family is again a family along the reparametrized curve
+  (`TauCeti.SmoothTwoForm.continuous_family_reparam`,
+  `TauCeti.SmoothTwoForm.eval₂_family_reparam`).
 * `TauCeti.SmoothTwoForm.frameConleyZehnderIndex_comp_symm`: along the reversed loop, in the
   reversed frame, the family `Φ'(t) = Φ(1 - t) Φ(1)⁻¹` has the opposite index.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.exists_isSymplecticFrame`: existence of symplectic frames,
@@ -164,6 +169,12 @@ theorem apply_trans_symm_apply (hφ : IsSymplecticFrame σ ω₀ f φ)
     ω₀ ((φ y).trans (ψ y).symm v) ((φ y).trans (ψ y).symm w) = ω₀ v w := by
   rw [← hψ.apply_apply y, ← hφ.apply_apply y]
   simp
+
+/-- A symplectic frame along `f` is a symplectic frame along every map with the same values. -/
+theorem congr (hφ : IsSymplecticFrame σ ω₀ f φ) {f' : Y → M} (hf : ∀ y, f' y = f y) :
+    IsSymplecticFrame σ ω₀ f' φ :=
+  ⟨hφ.continuous.congr fun q ↦ TotalSpace.ext (hf q.1).symm HEq.rfl,
+    fun y v w ↦ (σ.eval₂_congr_basePoint (hf y) _ _).trans (hφ.apply_apply y v w)⟩
 
 end IsSymplecticFrame
 
@@ -354,6 +365,64 @@ theorem frameConleyZehnderIndex_eq_conleyZehnderIndex_of_eq_dysonSeriesLeft
   exact ω₀.conleyZehnderIndex_congr _ _ _ fun t ↦ ContinuousLinearMap.ext fun v ↦
     (framePath_apply_eq_dysonSeriesLeft_trivializedCoeff_apply hχ.continuous hΦ hΦ₀ hΨ hΨi hχΨ t
       v).trans (by rw [hPΨ])
+
+omit [FiniteDimensional ℝ E] in
+/-- A family `Φ` of linear maps along `γ`, continuous into the tangent bundle, reparametrized by a
+continuous map `r` of the unit interval, is continuous into the tangent bundle along every curve
+`γ'` with `γ' t = γ (r t)`. -/
+theorem continuous_family_reparam
+    (hΦ : Continuous fun q : unitInterval × TangentSpace I (γ 0) ↦
+      (⟨γ q.1, Φ q.1 q.2⟩ : TangentBundle I M))
+    {r : unitInterval → unitInterval} (hr : Continuous r) {γ' : unitInterval → M}
+    (hγ' : ∀ t, γ' t = γ (r t)) :
+    Continuous fun q : unitInterval × TangentSpace I (γ' 0) ↦
+      (⟨γ' q.1, Φ (r q.1) q.2⟩ : TangentBundle I M) :=
+  (hΦ.comp ((hr.comp continuous_fst).prodMk continuous_snd)).congr fun q ↦
+    TotalSpace.ext (hγ' q.1).symm HEq.rfl
+
+omit [FiniteDimensional ℝ E] in
+/-- A family `Φ` of linear maps along `γ` preserving `σ`, reparametrized by a map `r` of the unit
+interval fixing `0`, preserves `σ` along every curve `γ'` with `γ' t = γ (r t)`. -/
+theorem eval₂_family_reparam (hΦσ : ∀ t u v, σ.eval₂ (γ t) (Φ t u) (Φ t v) = σ.eval₂ (γ 0) u v)
+    {r : unitInterval → unitInterval} (hr₀ : r 0 = 0) {γ' : unitInterval → M}
+    (hγ' : ∀ t, γ' t = γ (r t)) (t : unitInterval) (u v : TangentSpace I (γ' 0)) :
+    σ.eval₂ (γ' t) (Φ (r t) u) (Φ (r t) v) = σ.eval₂ (γ' 0) u v :=
+  (σ.eval₂_congr_basePoint (hγ' t) _ _).trans
+    ((hΦσ (r t) u v).trans (σ.eval₂_congr_basePoint (by rw [hγ' 0, hr₀]) _ _))
+
+/-- **Reparametrization.** Let `r` be a continuous map of the unit interval fixing `0` and `1`.
+Reading the family `t ↦ Φ (r t)` in the frame `t ↦ χ (r t)` gives the same Conley–Zehnder index
+as reading `Φ` in `χ`: the path read in the reparametrized frame is the reparametrized path,
+which is homotopic to it relative to its endpoints. The reparametrized frame and family are taken
+as any frame `ψ` and family `Ψ` along a path `γ'` which agree with them as maps into the model
+spaces, so that `γ'` may be `γ ∘ r` up to an equality of points, as for the loops of a cylinder
+whose ends are given loops. -/
+theorem frameConleyZehnderIndex_reparam [FiniteDimensional ℝ W]
+    (hχ : IsSymplecticFrame σ ω₀ γ χ)
+    (hΦ : Continuous fun q : unitInterval × TangentSpace I (γ 0) ↦
+      (⟨γ q.1, Φ q.1 q.2⟩ : TangentBundle I M))
+    (hΦσ : ∀ t u v, σ.eval₂ (γ t) (Φ t u) (Φ t v) = σ.eval₂ (γ 0) u v)
+    {r : unitInterval → unitInterval} (hr : Continuous r) (hr₀ : r 0 = 0) (hr₁ : r 1 = 1)
+    {γ' : unitInterval → M} {ψ : ∀ t, W ≃L[ℝ] TangentSpace I (γ' t)}
+    {Ψ : ∀ t, TangentSpace I (γ' 0) ≃L[ℝ] TangentSpace I (γ' t)}
+    (hψ : IsSymplecticFrame σ ω₀ γ' ψ)
+    (hΨ : Continuous fun q : unitInterval × TangentSpace I (γ' 0) ↦
+      (⟨γ' q.1, Ψ q.1 q.2⟩ : TangentBundle I M))
+    (hΨσ : ∀ t u v, σ.eval₂ (γ' t) (Ψ t u) (Ψ t v) = σ.eval₂ (γ' 0) u v)
+    (hψχ : ∀ t v, ψ t v = χ (r t) v) (hΨΦ : ∀ t v, Ψ t v = Φ (r t) v) :
+    frameConleyZehnderIndex ω₀ hψ hΨ hΨσ = frameConleyZehnderIndex ω₀ hχ hΦ hΦσ := by
+  -- Read in `ψ`, the family `Ψ` is the path read in `χ` reparametrized by `r`.
+  have hpt (t : unitInterval) : framePath hψ.continuous hΨ t =
+      (framePath hχ.continuous hΦ).reparam r hr hr₀ hr₁ t := by
+    ext v
+    rw [Path.coe_reparam, Function.comp_apply, framePath_apply, framePath_apply]
+    have h₀ : (ψ 0 v : E) = χ 0 v := (hψχ 0 v).trans (congrArg (fun s ↦ (χ s v : E)) hr₀)
+    exact (ψ t).symm_apply_eq.2 (((hΨΦ t _).trans (congrArg (Φ (r t)) h₀)).trans
+      ((hψχ t _).trans ((χ (r t)).apply_symm_apply _)).symm)
+  rw [frameConleyZehnderIndex_def, frameConleyZehnderIndex_def,
+    ω₀.conleyZehnderIndex_congr _ _ _ hpt]
+  exact (ω₀.conleyZehnderIndex_eq_of_homotopy (Path.Homotopy.reparam _ r hr hr₀ hr₁)
+    fun p ↦ apply_framePath_apply hχ hΦ hΦσ _).symm
 
 /-- **The reflection identity along a loop.** Let `χ` be a symplectic frame along `γ`, and `Φ` a
 family of linear maps along `γ` preserving `σ` which starts at the identity, such as the
@@ -560,15 +629,15 @@ theorem apply_transitionLoop_apply (hχ : IsSymplecticFrame σ ω₀ γ χ)
 
 /-- **Change of frame.** Let `χ` and `χ'` be symplectic frames along `γ` whose change of frame
 `t ↦ χ(t)⁻¹ ∘ χ'(t)` is a loop, for instance periodic frames along a loop. Then the
-Conley–Zehnder index of `Φ` read in `χ'` is its index read in `χ` plus twice the Maslov index of
-the change of frame. -/
-theorem frameConleyZehnderIndex_eq_add_maslovIndex [FiniteDimensional ℝ W]
+Conley–Zehnder index of `Φ` read in `χ'` is its index read in `χ` minus twice the Maslov index
+of the change of frame. -/
+theorem frameConleyZehnderIndex_eq_sub_maslovIndex [FiniteDimensional ℝ W]
     (hχ : IsSymplecticFrame σ ω₀ γ χ) (hχ' : IsSymplecticFrame σ ω₀ γ χ')
     (hper : (χ' 0).trans (χ 0).symm = (χ' 1).trans (χ 1).symm)
     (hΦ : Continuous fun q : unitInterval × TangentSpace I (γ 0) ↦
       (⟨γ q.1, Φ q.1 q.2⟩ : TangentBundle I M))
     (hΦσ : ∀ t u v, σ.eval₂ (γ t) (Φ t u) (Φ t v) = σ.eval₂ (γ 0) u v) :
-    frameConleyZehnderIndex ω₀ hχ' hΦ hΦσ = frameConleyZehnderIndex ω₀ hχ hΦ hΦσ +
+    frameConleyZehnderIndex ω₀ hχ' hΦ hΦσ = frameConleyZehnderIndex ω₀ hχ hΦ hΦσ -
       2 * ω₀.maslovIndex (transitionLoop hχ.continuous hχ'.continuous hper)
         (apply_transitionLoop_apply hχ hχ' hper) := by
   -- The inverse change of frame `t ↦ χ'(t)⁻¹ ∘ χ(t)` is a loop as well.
@@ -609,10 +678,10 @@ theorem frameConleyZehnderIndex_eq_of_square [FiniteDimensional ℝ W]
     -- definitionally, so the inverse is cancelled by explicit terms rather than `rw`.
     exact (χ t).symm_apply_eq.2 ((hχψ t _).trans ((ψ (0, t)).apply_symm_apply _)).symm
   have hloop := (hedge 0).trans ((hper 0).trans (hedge 1).symm)
-  rw [frameConleyZehnderIndex_eq_add_maslovIndex hχ hχ' hloop]
+  rw [frameConleyZehnderIndex_eq_sub_maslovIndex hχ hχ' hloop]
   suffices hm : ω₀.maslovIndex (transitionLoop hχ.continuous hχ'.continuous hloop)
       (apply_transitionLoop_apply hχ hχ' hloop) = 0 by
-    rw [hm, Int.cast_zero, mul_zero, add_zero]
+    rw [hm, Int.cast_zero, mul_zero, sub_zero]
   -- The change of frame over the square is a homotopy through loops from the change of frame
   -- along `γ` to the constant loop at its value at the corner `(1, 0)`.
   let F : C(unitInterval × unitInterval, W →L[ℝ] W) :=
@@ -651,14 +720,14 @@ theorem frameConleyZehnderIndex_comp_eq [FiniteDimensional ℝ W] [FiniteDimensi
   have hφ'' := hφ'.trans e.toContinuousLinearEquiv he'
   rw [← frameConleyZehnderIndex_trans (hφ'.comp β.continuous) e.toContinuousLinearEquiv he']
   -- Both frames are now frames with model `W`; their change of frame is defined on all of `Y`.
-  rw [frameConleyZehnderIndex_eq_add_maslovIndex (hφ.comp β.continuous) (hφ''.comp β.continuous)
+  rw [frameConleyZehnderIndex_eq_sub_maslovIndex (hφ.comp β.continuous) (hφ''.comp β.continuous)
     (congrArg (fun y ↦ (e.toContinuousLinearEquiv.trans (φ' y)).trans (φ y).symm)
       (β.source.trans β.target.symm))]
   have ha := continuous_trans_symm_of_continuous_frame
     (φ := fun y ↦ e.toContinuousLinearEquiv.trans (φ' y)) (ψ := φ) hφ''.continuous hφ.continuous
   rw [ω₀.maslovIndex_congr _ (β.map ha) _ fun t ↦ by ext v; simp,
     ω₀.maslovIndex_map_eq_zero ha (hφ''.apply_trans_symm_apply hφ), Int.cast_zero, mul_zero,
-    add_zero]
+    sub_zero]
 
 /-! ### Complex frames -/
 
@@ -671,7 +740,8 @@ with model `(G, Im ⟪·, ·⟫)` whose change of frame is a loop, and suppose t
 automorphisms of the model, `ψ t = ψ' t ∘ k t`. Then for every continuous lift `θ` of the normalized
 determinant of `k` through `Circle.exp`, `2π` times the Conley–Zehnder index of `Φ` read in `ψ'` is
 `2π` times its index read in `ψ` plus `2 (θ 1 - θ 0)`: the change of frame is the loop `k⁻¹` of
-unitary maps, whose Maslov index is minus the winding of `det k`. -/
+unitary maps, whose Maslov index is minus the winding of `det k`, and the index changes
+by minus twice its Maslov index. -/
 theorem frameConleyZehnderIndex_mul_two_pi_eq_of_complex {ψ ψ' : ∀ t, G ≃L[ℝ] TangentSpace I (γ t)}
     (hψ : IsSymplecticFrame σ (imInnerSymplecticForm G) γ ψ)
     (hψ' : IsSymplecticFrame σ (imInnerSymplecticForm G) γ ψ')
@@ -692,8 +762,8 @@ theorem frameConleyZehnderIndex_mul_two_pi_eq_of_complex {ψ ψ' : ∀ t, G ≃L
         ContinuousLinearEquiv.apply_symm_apply])
     (θ := fun t ↦ -θ t) hθ.neg
     fun t ↦ by rw [Circle.exp_neg, hθk, ContinuousLinearEquiv.normalizedDet_symm]
-  rw [frameConleyZehnderIndex_eq_add_maslovIndex hψ hψ' hper hΦ hΦσ]
-  linear_combination 2 * hm
+  rw [frameConleyZehnderIndex_eq_sub_maslovIndex hψ hψ' hper hΦ hΦσ]
+  linear_combination (-2 : ℝ) * hm
 
 end Complex
 

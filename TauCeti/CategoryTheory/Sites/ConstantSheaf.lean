@@ -35,7 +35,8 @@ constant sheaf with value `X` to the constant sheaf with value `G X`, on any sit
 
 Separately, since the constant sheaf functor is left adjoint to sections over a terminal object
 `T`, a constant sheaf whose sections over `T` vanish is zero
-(`CategoryTheory.Sheaf.isZero_of_isConstant_of_isZero_obj`).
+(`CategoryTheory.Sheaf.isZero_of_isConstant_of_isZero_obj`); for the same reason, the constant
+sheaf with value a zero object is zero (`CategoryTheory.Sheaf.isZero_constantSheaf_obj`).
 
 ## Main declarations
 
@@ -48,6 +49,8 @@ Separately, since the constant sheaf functor is left adjoint to sections over a 
   their composites with the canonical map from the constant presheaf.
 * `CategoryTheory.Sheaf.isZero_of_isConstant_of_isZero_obj`: a constant sheaf with vanishing
   sections over a terminal object is zero.
+* `CategoryTheory.Sheaf.isZero_constantSheaf_obj`: on a site with a terminal object, the constant
+  sheaf with value a zero object is zero.
 * `CategoryTheory.Functor.sheafPullbackConstantSheafHom`: the comparison `u^* (X_J) ⟶ X_K`.
 * `CategoryTheory.Functor.homEquiv_sheafPullbackConstantSheafHom`: the comparison is adjoint to
   the canonical map into the sheafification.
@@ -55,6 +58,8 @@ Separately, since the constant sheaf functor is left adjoint to sections over a 
   in `X`.
 * `CategoryTheory.Functor.sheafPullbackConstantSheafIso`: the comparison as an isomorphism, for
   `u` final.
+* `CategoryTheory.Functor.constantSheafCompSheafPullbackIso`: these isomorphisms as a natural
+  isomorphism between functors of the value, for `u` final.
 * `CategoryTheory.Functor.whiskerLeft_toSheafify_comp_sheafPullbackConstantSheafIso_inv`: the
   inverse comparison `X_K ⟶ u^* (X_J)`, read on sections over objects `u(U)`, is the unit of the
   adjunction `u^* ⊣ u_*` on the constant section `X ⟶ X_J(U)`.
@@ -63,6 +68,8 @@ Separately, since the constant sheaf functor is left adjoint to sections over a 
   with the inverse comparison is the unit of `u^* ⊣ u_*` on sections over `T`.
 * `CategoryTheory.Sheaf.constantSheafCompComposeAndSheafifyIso`: `Sheaf.composeAndSheafify J G`
   sends the constant sheaf with value `X` to the constant sheaf with value `G X`.
+* `CategoryTheory.Sheaf.isConstant_constantSheaf_obj`: every constant sheaf
+  `(constantSheaf J D).obj X` is constant.
 -/
 
 public section
@@ -230,6 +237,26 @@ lemma sheafPullbackConstantSheafIso_inv_naturality [u.Final] {X Y : A} (f : X �
   rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp]
   exact (sheafPullbackConstantSheafHom_naturality u A J K f).symm
 
+/-- For `u` final, the pullback of constant sheaves is the constant sheaf functor: the isomorphisms
+`sheafPullbackConstantSheafIso` as a natural isomorphism. -/
+def constantSheafCompSheafPullbackIso [u.Final] :
+    constantSheaf J A ⋙ u.sheafPullback A J K ≅ constantSheaf K A :=
+  NatIso.ofComponents (u.sheafPullbackConstantSheafIso A J K) fun f ↦ by
+    simp only [comp_map, sheafPullbackConstantSheafIso_hom]
+    exact sheafPullbackConstantSheafHom_naturality u A J K f
+
+@[simp]
+lemma constantSheafCompSheafPullbackIso_hom_app [u.Final] (X : A) :
+    (u.constantSheafCompSheafPullbackIso A J K).hom.app X =
+      u.sheafPullbackConstantSheafHom A J K X :=
+  (rfl)
+
+@[simp]
+lemma constantSheafCompSheafPullbackIso_inv_app [u.Final] (X : A) :
+    (u.constantSheafCompSheafPullbackIso A J K).inv.app X =
+      (u.sheafPullbackConstantSheafIso A J K X).inv :=
+  (rfl)
+
 /-- The inverse comparison `X_K ⟶ u^* (X_J)`, restricted to the objects `u(U)`, is the unit of the
 adjunction `u^* ⊣ u_*` on the constant sections: on sections over `u(U)` it sends the constant
 section to the image of the constant section of `X_J` over `U`. -/
@@ -359,6 +386,12 @@ lemma constantSheafCompComposeAndSheafifyIso_inv_app (X : A) :
 
 end
 
+/-- Every sheaf in the image of `constantSheaf J D` is constant. -/
+instance isConstant_constantSheaf_obj {C : Type*} [Category* C] (J : GrothendieckTopology C)
+    {D : Type*} [Category* D] [HasWeakSheafify J D] (X : D) :
+    ((constantSheaf J D).obj X).IsConstant J :=
+  Sheaf.isConstant_of_iso J (Iso.refl _)
+
 section
 
 variable {C : Type*} [Category* C] (J : GrothendieckTopology C) {D : Type*} [Category* D]
@@ -374,6 +407,14 @@ theorem isZero_of_isConstant_of_isZero_obj {T : C} (hT : IsTerminal T) (F : Shea
   have h := ((constantSheafAdj J D hT).homEquiv N F).injective
     (a₁ := e.hom ≫ 𝟙 F) (a₂ := e.hom ≫ 0) (hF.eq_of_tgt _ _)
   simpa using congr(e.inv ≫ $h)
+
+/-- On a site with a terminal object `T`, the constant sheaf with value a zero object is zero: the
+constant sheaf functor is left adjoint to sections over `T` (`constantSheafAdj`), so it preserves
+zero objects. -/
+theorem isZero_constantSheaf_obj {T : C} (hT : IsTerminal T) {Z : D} (hZ : IsZero Z) :
+    IsZero ((constantSheaf J D).obj Z) :=
+  haveI := (constantSheafAdj J D hT).isLeftAdjoint
+  Functor.map_isZero _ hZ
 
 end
 
