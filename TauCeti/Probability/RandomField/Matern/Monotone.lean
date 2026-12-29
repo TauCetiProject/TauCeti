@@ -16,7 +16,7 @@ import TauCeti.Probability.Distributions.Gamma.Beta
 /-!
 # Complete monotonicity of the Matérn correlation
 
-The Matérn correlation `φ_{ν,θ}` is a mixture of Gaussians in the lag, so `t ↦ φ_{ν,θ}(√t)` is a
+For `ν, θ > 0`, the Matérn correlation `φ_{ν,θ}` is a Gaussian mixture, so `t ↦ φ_{ν,θ}(√t)` is a
 Laplace transform and `φ_{ν,θ}` is the radial profile of a positive definite function on `ℝ^d` for
 every `d`. In the lag `t` itself it is completely monotone only for small orders:
 
@@ -29,10 +29,11 @@ every `d`. In the lag `t` itself it is completely monotone only for small orders
 ## Main statements
 
 * `TauCeti.maternCorrelation_mem_isotropicClassInf`: `φ_{ν,θ}` is in `Φ_∞` for all `ν, θ > 0`.
-* `TauCeti.maternCorrelation_lt_one`: `φ_{ν,θ}(t) < 1` for `t ≠ 0`.
+* `TauCeti.maternCorrelation_lt_one`: `φ_{ν,θ}(t) < 1` for `ν > 0`, any `θ` and `t ≠ 0`.
 * `TauCeti.maternCorrelation_eq_integral_betaMeasure`: the exponential mixture for
-  `0 < ν < 1/2` and `t ≥ 0`.
-* `TauCeti.hasDerivAt_maternCorrelation_zero`: the derivative at `0` vanishes for `ν > 1/2`.
+  `0 < ν < 1/2`, `θ > 0` and `t ≥ 0`.
+* `TauCeti.hasDerivAt_maternCorrelation_zero`: the derivative at `0` vanishes for
+  `ν > 1/2` and `θ > 0`.
 * `TauCeti.maternCorrelation_completelyMonotone_iff`: for `ν, θ > 0` the Matérn correlation is
   completely monotone exactly when `ν ≤ 1/2`.
 
@@ -54,8 +55,8 @@ namespace TauCeti
 
 variable {ν θ : ℝ}
 
-/-- **The Matérn correlation lies in `Φ_∞`**: it is the radial profile of a positive definite
-function on `ℝ^d` for every `d`. -/
+/-- For `ν, θ > 0`, the Matérn correlation lies in `Φ_∞`. It is the radial profile of a positive
+definite function on `ℝ^d` for every `d`. -/
 theorem maternCorrelation_mem_isotropicClassInf (hν : 0 < ν) (hθ : 0 < θ) :
     maternCorrelation ν θ ∈ isotropicClassInf := by
   have := isProbabilityMeasure_gammaMeasure hν one_pos
@@ -70,7 +71,8 @@ theorem maternCorrelation_mem_isotropicClassInf (hν : 0 < ν) (hθ : 0 < θ) :
 
 /-! ### Orders at most `1/2` -/
 
-/-- For `0 < ν < 1/2` and nonnegative lags the Matérn correlation is a mixture of exponentials. -/
+/-- For `0 < ν < 1/2` and `θ > 0`, the Matérn correlation is a mixture of exponentials
+on nonnegative lags. -/
 theorem maternCorrelation_eq_integral_betaMeasure {t : ℝ} (hν : 0 < ν) (hν' : ν < 1 / 2)
     (hθ : 0 < θ) (ht : 0 ≤ t) :
     maternCorrelation ν θ t = ∫ u, exp (-(t * (θ * √u)⁻¹)) ∂betaMeasure ν (1 / 2 - ν) := by
@@ -111,7 +113,8 @@ private theorem maternCorrelation_sub_one_eq (hν : 0 < ν) (hθ : 0 < θ) (t : 
   rw [integral_sub hi (integrable_const 1), maternCorrelation_eq_integral_gammaMeasure hν hθ]
   simp
 
-/-- The Matérn correlation is strictly less than `1` off the origin, for every scale `θ`. -/
+/-- For `ν > 0`, the Matérn correlation is strictly less than `1` off the origin for every
+scale `θ`. -/
 theorem maternCorrelation_lt_one {t : ℝ} (hν : 0 < ν) (θ : ℝ) (ht : t ≠ 0) :
     maternCorrelation ν θ t < 1 := by
   rcases le_or_gt θ 0 with hθ | hθ
@@ -125,8 +128,7 @@ theorem maternCorrelation_lt_one {t : ℝ} (hν : 0 < ν) (θ : ℝ) (ht : t ≠
   · simpa only [div_mul_eq_div_div (b := 4 * θ ^ 2)] using
       integrable_exp_neg_div_gammaMeasure hν one_pos (c := t ^ 2 / (4 * θ ^ 2)) (by positivity)
 
-/-- **Flatness of the Matérn correlation at the origin.** For `1/2 < ν` the Matérn correlation has
-the derivative `0` at `0`. -/
+/-- For `1/2 < ν` and `θ > 0`, the Matérn correlation has derivative `0` at the origin. -/
 theorem hasDerivAt_maternCorrelation_zero (hν : 1 / 2 < ν) (hθ : 0 < θ) :
     HasDerivAt (maternCorrelation ν θ) 0 0 := by
   have hν0 : 0 < ν := by linarith
