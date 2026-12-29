@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.Descent.TruncatedWittBundle
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Module.Prestack
 public import TauCeti.AlgebraicGeometry.Sites.Perfect.V
+public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.LocallyDiscrete
+public import TauCeti.CategoryTheory.Sites.Descent.StrongTrans
 
 /-!
 # v-descent of morphisms of Witt vector bundles
@@ -174,5 +176,40 @@ noncomputable def fullyFaithfulToDescentDataWittBundle :
   (wittBundle p).fullyFaithfulToDescentData _ (ofArrows_mem_perfectVTopology hf)
 
 end Descent
+
+open scoped Pseudofunctor.StrongTrans
+
+-- Expose the component formula for the definitional equality in wittBundleTruncate_app.
+/-- Reduction of Witt vector bundles to length `n` on perfect affine schemes. Its naturality
+isomorphisms compare reduction before and after extension of scalars. -/
+@[expose]
+noncomputable def wittBundleTruncate : wittBundle.{u} p ⟶ truncatedWittBundle p n :=
+  let α : perfectWittVector.{u} p ⟶ perfectTruncatedWittVector p n :=
+    Functor.whiskerLeft (isPerfectFpAlgebra p).ι
+      (Functor.whiskerRight (CommRingCat.wittVectorTruncate p n)
+        CommAlgCat.intEquivalence.inverse)
+  (CommAlgCat.finiteProjective (ULift.{u} ℤ)).fullsubcategory.mapNatTrans
+    (NatTrans.op (NatTrans.op α))
+
+/-- On each fibre reduction is extension of scalars along Witt truncation. -/
+@[simp]
+theorem wittBundleTruncate_app
+    (X : LocallyDiscrete (isPerfectFpAlgebra.{u} p).FullSubcategoryᵒᵖᵒᵖ) :
+    (wittBundleTruncate p n).app X =
+      (CommAlgCat.finiteProjective (ULift.{u} ℤ)).fullsubcategory.map
+        (CommAlgCat.intEquivalence.inverse.map
+          ((CommRingCat.wittVectorTruncate p n).app X.as.unop.unop.obj)).op.op.toLoc :=
+  (rfl)
+
+/-- Forming descent data for a family of perfect affine schemes and reducing Witt vector
+bundles to length `n` commute up to natural isomorphism. The family need not be a cover. -/
+noncomputable def wittBundleTruncateDescentIso {ι : Type*}
+    {A : (isPerfectFpAlgebra.{u} p).FullSubcategory}
+    {B : ι → (isPerfectFpAlgebra.{u} p).FullSubcategory} (f : ∀ i, A ⟶ B i) :
+    (wittBundle p).toDescentData (fun i ↦ (f i).op) ⋙
+      (wittBundleTruncate p n).mapDescentData (fun i ↦ (f i).op) ≅
+    ((wittBundleTruncate p n).app (.mk (op (op A)))).toFunctor ⋙
+      (truncatedWittBundle p n).toDescentData (fun i ↦ (f i).op) :=
+  (wittBundleTruncate p n).toDescentDataCompMapDescentDataIso _
 
 end TauCeti
