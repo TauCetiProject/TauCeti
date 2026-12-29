@@ -16,6 +16,7 @@ public import Mathlib.Analysis.Analytic.Uniqueness
 public import Mathlib.Analysis.Normed.Module.Connected
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import Mathlib.LinearAlgebra.Eigenspace.Semisimple
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Topology.Order.Compact
@@ -133,20 +134,13 @@ theorem isMatrixSolutionGerm_of_hasDerivAt
   have hd := (hY z hz).deriv
   rw [iteratedDeriv_one]
   exact sub_eq_zero.mpr hd
-/-- A local matrix-system solution continues along every path in the analytic coefficient domain,
-remaining a solution germ throughout the path. -/
-theorem IsMatrixSolutionGerm.exists_isAnalyticContinuationAlong
-    (hUo : IsOpen U) (hA : AnalyticOnNhd ℂ A U)
-    {γ : unitInterval → ℂ} {Y : ℂ → Matrix (Fin d) (Fin d) ℂ}
-    (hY : IsMatrixSolutionGerm A U (γ 0) Y)
-    (hγ : Continuous γ) (hγU : ∀ t, γ t ∈ U) :
-    ∃ F : unitInterval → ℂ → Matrix (Fin d) (Fin d) ℂ,
-      IsAnalyticContinuationAlong F γ Set.univ ∧
-      F 0 =ᶠ[nhds (γ 0)] Y ∧
-      ∀ t, IsMatrixSolutionGerm A U (γ t) (F t) := by
-  refine exists_isAnalyticContinuationAlong_of_forall_exists_nhds
-    (P := IsMatrixSolutionGerm A U) (U := U) (fun _ _ h ↦ h.analyticAt) ?_ hγ hγU hY
-  intro z hz
+/-- Near every point of the analytic coefficient domain, all matrix-system solution germs extend
+to a common disc.  This is the local input of both the path continuation and the globalization
+below. -/
+private theorem exists_nhds_forall_exists_isMatrixSolutionGerm
+    (hUo : IsOpen U) (hA : AnalyticOnNhd ℂ A U) {z : ℂ} (hz : z ∈ U) :
+    ∃ V ∈ nhds z, ∀ w ∈ V, ∀ f, IsMatrixSolutionGerm A U w f →
+      ∃ g, g =ᶠ[nhds w] f ∧ ∀ w' ∈ V, IsMatrixSolutionGerm A U w' g := by
   obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hUo z hz
   refine ⟨Metric.ball z (r / 3), Metric.ball_mem_nhds z (by positivity), ?_⟩
   intro w hw f hf
@@ -165,42 +159,23 @@ theorem IsMatrixSolutionGerm.exists_isAnalyticContinuationAlong
     (isMatrixSolutionGerm_of_hasDerivAt Metric.isOpen_ball hgan hgode hv).mono hsmall
   exact ⟨g, (hg w (hcover hw)).eventuallyEq_of_eq hUo hA hf hgf, fun v hv ↦ hg v (hcover hv)⟩
 
-/-- Every matrix-system solution germ continues inside its analytic coefficient domain. -/
-theorem IsMatrixSolutionGerm.continuesInside
+/-- A local matrix-system solution continues along every path in the analytic coefficient domain,
+remaining a solution germ throughout the path. -/
+theorem IsMatrixSolutionGerm.exists_isAnalyticContinuationAlong
     (hUo : IsOpen U) (hA : AnalyticOnNhd ℂ A U)
-    {a : ℂ} {Y : ℂ → Matrix (Fin d) (Fin d) ℂ}
-    (hY : IsMatrixSolutionGerm A U a Y) : ContinuesInside Y U a := by
-  apply ContinuesInside.of_forall
-  intro γ hγ hγU hγ0
-  obtain ⟨F, hF, hF0, -⟩ :=
-    (hγ0 ▸ hY).exists_isAnalyticContinuationAlong hUo hA hγ hγU
-  exact continuesAlong_iff_exists.mpr ⟨F, hF, hF0⟩
-/-- Assemble a global solution from an already established continuation property. -/
-theorem IsMatrixSolutionGerm.exists_global_of_continuesInside
-    {a : ℂ} {Y₀ : ℂ → Matrix (Fin d) (Fin d) ℂ}
-    (hUo : IsOpen U) (hUc : IsSimplyConnected U) (hA : AnalyticOnNhd ℂ A U)
-    (hY₀ : IsMatrixSolutionGerm A U a Y₀) (H : ContinuesInside Y₀ U a) :
-    ∃ Y : ℂ → Matrix (Fin d) (Fin d) ℂ,
-      AnalyticOnNhd ℂ Y U ∧
-      (∀ z ∈ U, iteratedDeriv 1 Y z = A z * Y z) ∧
-      Y =ᶠ[nhds a] Y₀ := by
-  obtain ⟨Y, hYan, hYY₀⟩ := H.exists_analyticOnNhd hUo hUc hY₀.mem
-  have hYbase : IsMatrixSolutionGerm A U a Y := hY₀.congr hYY₀.symm
-  let residual : ℂ → Matrix (Fin d) (Fin d) ℂ := fun z =>
-    iteratedDeriv 1 Y z - A z * Y z
-  have hresidual : AnalyticOnNhd ℂ residual U := by
-    intro z hz
-    have hd : AnalyticAt ℂ (iteratedDeriv 1 Y) z := by
-      simpa only [iteratedDeriv_eq_iterate] using (hYan z hz).iterated_deriv 1
-    change AnalyticAt ℂ (fun w => iteratedDeriv 1 Y w - A w * Y w) z
-    exact hd.sub ((hA z hz).mul (hYan z hz))
-  have hzero : Set.EqOn residual 0 U :=
-    hresidual.eqOn_zero_of_preconnected_of_eventuallyEq_zero
-      hUc.isPathConnected.isConnected.isPreconnected hY₀.mem hYbase.residual
-  refine ⟨Y, hYan, fun z hz => ?_, hYY₀⟩
-  exact sub_eq_zero.mp (hzero hz)
+    {γ : unitInterval → ℂ} {Y : ℂ → Matrix (Fin d) (Fin d) ℂ}
+    (hY : IsMatrixSolutionGerm A U (γ 0) Y)
+    (hγ : Continuous γ) (hγU : ∀ t, γ t ∈ U) :
+    ∃ F : unitInterval → ℂ → Matrix (Fin d) (Fin d) ℂ,
+      IsAnalyticContinuationAlong F γ Set.univ ∧
+      F 0 =ᶠ[nhds (γ 0)] Y ∧
+      ∀ t, IsMatrixSolutionGerm A U (γ t) (F t) :=
+  exists_isAnalyticContinuationAlong_of_forall_exists_nhds
+    (P := IsMatrixSolutionGerm A U) (U := U) (fun _ _ h ↦ h.analyticAt)
+    (fun _ ↦ exists_nhds_forall_exists_isMatrixSolutionGerm hUo hA) hγ hγU hY
 /-- Global analytic matrix solution on a simply connected domain, constructed only from an
-analytic coefficient matrix and one local solution germ. -/
+analytic coefficient matrix and one local solution germ.  This instantiates the landed global
+branch theorem at the solution-germ predicate. -/
 theorem IsMatrixSolutionGerm.exists_global
     (hUo : IsOpen U) (hUc : IsSimplyConnected U) (hA : AnalyticOnNhd ℂ A U)
     {a : ℂ} {Y₀ : ℂ → Matrix (Fin d) (Fin d) ℂ}
@@ -208,9 +183,13 @@ theorem IsMatrixSolutionGerm.exists_global
     ∃ Y : ℂ → Matrix (Fin d) (Fin d) ℂ,
       AnalyticOnNhd ℂ Y U ∧
       (∀ z ∈ U, iteratedDeriv 1 Y z = A z * Y z) ∧
-      Y =ᶠ[nhds a] Y₀ :=
-  hY₀.exists_global_of_continuesInside hUo hUc hA
-    (hY₀.continuesInside hUo hA)
+      Y =ᶠ[nhds a] Y₀ := by
+  obtain ⟨Y, hY, hYY₀, hP⟩ := exists_analyticOnNhd_of_forall_exists_nhds
+    (P := IsMatrixSolutionGerm A U) hUo hUc (fun _ _ h ↦ h.analyticAt)
+    (fun _ _ _ h hf ↦ hf.congr h)
+    (fun _ ↦ exists_nhds_forall_exists_isMatrixSolutionGerm hUo hA) hY₀.mem hY₀
+  refine ⟨Y, hY, fun z hz ↦ sub_eq_zero.mp ?_, hYY₀⟩
+  simpa using (hP z hz).residual.self_of_nhds
 /-- Local initial-value existence for matrix-valued systems.  This is the analytic input used at
 each step of path continuation. -/
 theorem exists_local_matrix_solution
@@ -225,6 +204,29 @@ theorem exists_local_matrix_solution
   have hAdiff : DifferentiableOn ℂ A (Metric.ball a r) :=
     fun z hz => (hA z (hrU hz)).differentiableAt.differentiableWithinAt
   exact ⟨r, hr, hrU, exists_matrix_solution_on_ball hAdiff V⟩
+/-- **Unique constant coordinates.** On an open preconnected set with continuous coefficient
+entries, a matrix solution that is nonsingular at one point of the set represents every vector
+solution by a unique constant coordinate vector.  This is the single uniqueness argument behind
+the coordinate theorems of this development. -/
+theorem exists_unique_mulVec_coordinates
+    (hUo : IsOpen U) (hUc : IsPreconnected U)
+    (hA : ∀ i j, ContinuousOn (fun z => A z i j) U)
+    {Y : ℂ → Matrix (Fin d) (Fin d) ℂ}
+    (hY : ∀ z ∈ U, HasDerivAt Y (A z * Y z) z)
+    {a : ℂ} (ha : a ∈ U) (hdet : IsUnit (Y a).det)
+    (y : ℂ → Fin d → ℂ) (hy : ∀ z ∈ U, HasDerivAt y (A z *ᵥ y z) z) :
+    ∃! c : Fin d → ℂ, ∀ z ∈ U, y z = Y z *ᵥ c := by
+  set c : Fin d → ℂ := (Y a)⁻¹ *ᵥ y a
+  have hbase : y a = Y a *ᵥ c :=
+    (Matrix.mulVec_nonsing_inv_mulVec hdet (y a)).symm
+  have hcomb : ∀ z ∈ U, HasDerivAt (fun w => Y w *ᵥ c) (A z *ᵥ (Y z *ᵥ c)) z := by
+    intro z hz
+    simpa only [Matrix.mulVec_mulVec] using HasDerivAt.mulVec_const (d := d) (hY z hz) c
+  have heq : Set.EqOn y (fun z => Y z *ᵥ c) U :=
+    hUo.eqOn_of_hasDerivAt_mulVec hUc hA hy hcomb ha hbase
+  refine ⟨c, fun z hz => heq hz, fun c' hc' => ?_⟩
+  exact (Matrix.mulVec_injective_of_det_ne_zero (isUnit_iff_ne_zero.mp hdet)
+    ((heq ha).symm.trans (hc' a ha))).symm
 end SystemContinuation
 end DistinctResonanceFrobenius
 end TauCeti

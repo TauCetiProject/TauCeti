@@ -4,30 +4,20 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
 module
-public import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 public import Mathlib.Analysis.ODE.Gronwall
-public import Mathlib.LinearAlgebra.Eigenspace.Zero
 public import Mathlib.Analysis.Complex.Polynomial.Basic
-public import Mathlib.LinearAlgebra.DFinsupp
-public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
-public import Mathlib.LinearAlgebra.Matrix.Basis
 public import TauCeti.NumberTheory.ModularForms.Terry.DistinctResonanceFrobenius.Core
-import TauCeti.Analysis.Normed.Algebra.Exponential
-import TauCeti.Analysis.SpecialFunctions.Complex.Log.NearZero
 import TauCeti.LinearAlgebra.Eigenspace.Decomposition
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
-import Mathlib.LinearAlgebra.Eigenspace.Matrix
-import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
-import Mathlib.Analysis.Complex.RealDeriv
-import Mathlib.Analysis.Calculus.Deriv.Pow
-import Mathlib.Analysis.Analytic.Order
-import Mathlib.RingTheory.Artinian.Module
 /-!
-# Deck spectrum at a distinct integral resonance
+# Deck operator of a logarithm-cover fundamental matrix
 This file constructs the deck operator of a logarithm-cover fundamental matrix and its primary
-decomposition, including an invertible change to a primary basis. The residue-to-deck spectral
-identity with multiplicities is proved for the forced rank-two model. The general identity and
-the construction of a normalized deck logarithm belong to the subsequent Levelt construction.
+decomposition, including an invertible change to a primary basis, together with the reverse-radial
+Gronwall bound and the resulting integer growth order at the principal logarithm. These are the
+eigenspace and uniform-growth obligations of TauCetiRoadmap,
+`PrincipalPartsOfVectorValuedModularForms/README.md`, §1.2b, "Direct log-free argument for the
+semisimple branch". The residue-to-deck spectral identity, the Levelt factorization and the
+construction of a normalized deck logarithm are separate targets.
 -/
 public noncomputable section
 open Complex Matrix
@@ -63,48 +53,6 @@ variable {d : ℕ} {R : ℝ} {A : ℂ → Matrix (Fin d) (Fin d) ℂ}
             y z = (F.Y z * P) *ᵥ e := he z hz
             _ = F.Y z *ᵥ (P *ᵥ e) := (Matrix.mulVec_mulVec _ _ _).symm)
         _ = P *ᵥ d' := hPd.symm
-/-- The required logarithmic rank-two consumer as an actual complete cover fundamental, not only
-as a pair of displayed columns.  Coordinates are recovered at the canonical cover base point and
-ODE uniqueness propagates them through the whole cover region. -/
-@[expose] noncomputable def forcedCoverFundamental (R : ℝ) :
-    CoverFundamental R forcedSystemMatrix where
-  Y := forcedFundamental
-  isSolution := fun z _ => forcedFundamental_isSolution z
-  det_ne_zero := fun z _ => det_forcedFundamental_ne_zero z
-  represents := by
-    intro y hy
-    let a := coverBase R
-    let c := (forcedFundamental a)⁻¹ *ᵥ y a
-    have hdet : (forcedFundamental a).det ≠ 0 := det_forcedFundamental_ne_zero a
-    have hunit : IsUnit (forcedFundamental a).det := isUnit_iff_ne_zero.mpr hdet
-    have hbase : y a = forcedFundamental a *ᵥ c :=
-      (Matrix.mulVec_nonsing_inv_mulVec hunit (y a)).symm
-    have hA : ∀ i j : Fin 2,
-        ContinuousOn (fun z : ℂ => forcedSystemMatrix (exp z) i j) (coverRegion R) := by
-      intro i j
-      rw [show (fun z : ℂ => forcedSystemMatrix (exp z) i j) =
-          (fun z : ℂ => !![(0 : ℂ), 0; exp z, 1] i j) by
-        funext z
-        rw [forcedSystemMatrix_eq]]
-      fin_cases i <;> fin_cases j
-      · exact continuousOn_const
-      · exact continuousOn_const
-      · exact Complex.continuous_exp.continuousOn
-      · exact continuousOn_const
-    have hcomb : ∀ z ∈ coverRegion R,
-        HasDerivAt (fun w => forcedFundamental w *ᵥ c)
-          (forcedSystemMatrix (exp z) *ᵥ (forcedFundamental z *ᵥ c)) z :=
-      fun z _ ↦ forcedCombination_isSolution c z
-    have heq : Set.EqOn y (fun z => forcedFundamental z *ᵥ c) (coverRegion R) :=
-      (isOpen_coverRegion R).eqOn_of_hasDerivAt_mulVec
-        (convex_coverRegion R).isPreconnected hA hy
-        hcomb
-        (coverBase_mem R) hbase
-    refine ⟨c, fun z hz => heq hz, ?_⟩
-    intro c' hc'
-    have hmul : forcedFundamental a *ᵥ c = forcedFundamental a *ᵥ c' :=
-      (heq (coverBase_mem R)).symm.trans (hc' a (coverBase_mem R))
-    exact (Matrix.mulVec_injective_of_det_ne_zero hdet hmul).symm
 /-- The deck matrix selected from the unique constant-coordinate theorem. -/
 noncomputable def CoverFundamental.rawDeckMatrix (F : CoverFundamental R A) :
     Matrix (Fin d) (Fin d) ℂ :=
@@ -392,151 +340,26 @@ theorem AnalyticSystemInput.exists_coverFundamental_with_rawDeck
             F.Y (z + 2 * (Real.pi : ℂ) * I) = F.Y z * M := by
   let F : CoverFundamental input.R input.A := input.exists_coverFundamental.some
   exact ⟨F, F.rawDeckMatrix, F.det_rawDeckMatrix_ne_zero, F.rawDeckMatrix_law⟩
-/-! ## Spectrum of the forced logarithmic consumer -/
-/-- The canonical unipotent deck matrix of the forced rank-two system has exactly the exponential
-of the residue spectrum, including the collision of the two integral exponents at eigenvalue one
-with algebraic multiplicity two. -/
-theorem forcedMonodromySpectrumMatchesResidue :
-    MonodromySpectrumMatchesResidue forcedResidue
-      (unipotentDeck (2 * (Real.pi : ℂ) * I)) := by
-  have hperiod : exp (2 * (Real.pi : ℂ) * I) = 1 := by
-    simp
-  have hdeck :
-      Matrix.charpoly (unipotentDeck (2 * (Real.pi : ℂ) * I)) =
-        (Polynomial.X - Polynomial.C 1) ^ 2 := by
-    rw [Matrix.charpoly_fin_two]
-    simp [unipotentDeck, Matrix.trace, Matrix.det_fin_two, Fin.sum_univ_two]
-    ring
-  have hresidue :
-      Matrix.charpoly forcedResidue =
-        Polynomial.X * (Polynomial.X - Polynomial.C 1) := by
-    rw [Matrix.charpoly_fin_two]
-    simp [forcedResidue, Matrix.trace, Matrix.det_fin_two, Fin.sum_univ_two]
-    ring
-  unfold MonodromySpectrumMatchesResidue
-  rw [hdeck, hresidue]
-  rw [Polynomial.roots_pow, Polynomial.roots_X_sub_C,
-    Polynomial.roots_mul (mul_ne_zero Polynomial.X_ne_zero (Polynomial.X_sub_C_ne_zero 1)),
-    Polynomial.roots_X, Polynomial.roots_X_sub_C]
-  simp [hperiod]
-  rfl
-/-- The deck selected from the complete forced cover basis is the displayed nontrivial unipotent
-matrix, so this identification does not depend on an arbitrary coordinate choice. -/
-theorem forcedCoverFundamental_rawDeckMatrix (R : ℝ) :
-    (forcedCoverFundamental R).rawDeckMatrix =
-      unipotentDeck (2 * (Real.pi : ℂ) * I) := by
-  symm
-  apply CoverFundamental.rawDeckMatrix_eq_of_law
-  intro z _
-  exact forcedFundamental_deck z
-/-- The exact right deck matrix and law for the forced cover fundamental. The separate theorem
-`forcedMonodromySpectrumMatchesResidue` proves the multiset equality for this matrix. -/
-@[expose]
-noncomputable def forcedDeckMonodromy (R : ℝ) :
-    DeckMonodromy (forcedCoverFundamental R) where
-  M := unipotentDeck (2 * (Real.pi : ℂ) * I)
-  law := fun z _ => forcedFundamental_deck z
-/-! ## A higher-rank two-group consumer -/
-/-- A four-dimensional system with two integer-resonance groups.  The `σ` group has the genuine
-logarithmic coupling; the independent `ρ` group is log-free. -/
-def twoGroupSystemMatrix (σ ρ q : ℂ) : Matrix (Fin 4) (Fin 4) ℂ :=
-  !![σ, 0, 0, 0;
-     q, σ + 1, 0, 0;
-     0, 0, ρ, 0;
-     0, 0, 0, ρ + 1]
-/-- Explicit higher-rank fundamental matrix for the two-group system. -/
-def twoGroupFundamental (σ ρ z : ℂ) : Matrix (Fin 4) (Fin 4) ℂ :=
-  !![exp (σ * z), 0, 0, 0;
-     exp ((σ + 1) * z) * z, exp ((σ + 1) * z), 0, 0;
-     0, 0, exp (ρ * z), 0;
-     0, 0, 0, exp ((ρ + 1) * z)]
-/-- An explicit right inverse for the higher-rank fundamental matrix. -/
-def twoGroupFundamentalInv (σ ρ z : ℂ) : Matrix (Fin 4) (Fin 4) ℂ :=
-  !![(exp (σ * z))⁻¹, 0, 0, 0;
-     -z * (exp (σ * z))⁻¹, (exp ((σ + 1) * z))⁻¹, 0, 0;
-     0, 0, (exp (ρ * z))⁻¹, 0;
-     0, 0, 0, (exp ((ρ + 1) * z))⁻¹]
-/-- The displayed inverse is a genuine right inverse. -/
-theorem twoGroupFundamental_mul_inv (σ ρ z : ℂ) :
-    twoGroupFundamental σ ρ z * twoGroupFundamentalInv σ ρ z = 1 := by
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [twoGroupFundamental, twoGroupFundamentalInv, Matrix.mul_apply, Fin.sum_univ_four,
-      Complex.exp_ne_zero]
-  ring_nf
-/-- Hence the higher-rank consumer is nonsingular at every cover point. -/
-theorem det_twoGroupFundamental_ne_zero (σ ρ z : ℂ) :
-    (twoGroupFundamental σ ρ z).det ≠ 0 := by
-  exact Matrix.det_ne_zero_of_right_inverse (twoGroupFundamental_mul_inv σ ρ z)
-/-- The higher-rank consumer satisfies its actual logarithm-cover differential equation. -/
-theorem twoGroupFundamental_isSolution (σ ρ z : ℂ) :
-    HasDerivAt (twoGroupFundamental σ ρ)
-      (twoGroupSystemMatrix σ ρ (exp z) * twoGroupFundamental σ ρ z) z := by
-  apply hasDerivAt_pi.2
-  intro i
-  apply hasDerivAt_pi.2
-  intro j
-  fin_cases i <;> fin_cases j
-  all_goals try
-    simpa [twoGroupFundamental, twoGroupSystemMatrix, Matrix.mul_apply, Fin.sum_univ_four] using
-      hasDerivAt_const z (0 : ℂ)
-  · convert ((hasDerivAt_id z).const_mul σ).cexp using 1 <;>
-      simp [twoGroupFundamental, twoGroupSystemMatrix, Matrix.mul_apply, Fin.sum_univ_four,
-        mul_comm]
-  · convert (((hasDerivAt_id z).const_mul (σ + 1)).cexp).mul (hasDerivAt_id z) using 1
-    · funext w
-      simp [twoGroupFundamental]
-    · simp [twoGroupFundamental, twoGroupSystemMatrix, Matrix.mul_apply, Fin.sum_univ_four,
-        ← Complex.exp_add]
-      ring_nf
-  · convert ((hasDerivAt_id z).const_mul (σ + 1)).cexp using 1 <;>
-      simp [twoGroupFundamental, twoGroupSystemMatrix, Matrix.mul_apply, Fin.sum_univ_four,
-        mul_comm]
-  · convert ((hasDerivAt_id z).const_mul ρ).cexp using 1 <;>
-      simp [twoGroupFundamental, twoGroupSystemMatrix, Matrix.mul_apply, Fin.sum_univ_four,
-        mul_comm]
-  · convert ((hasDerivAt_id z).const_mul (ρ + 1)).cexp using 1 <;>
-      simp [twoGroupFundamental, twoGroupSystemMatrix, Matrix.mul_apply, Fin.sum_univ_four,
-        mul_comm]
-/-- The exact two-group right deck matrix for a period `τ` of the exponential. -/
-def twoGroupDeck (σ ρ τ : ℂ) : Matrix (Fin 4) (Fin 4) ℂ :=
-  !![exp (σ * τ), 0, 0, 0;
-     exp (σ * τ) * τ, exp (σ * τ), 0, 0;
-     0, 0, exp (ρ * τ), 0;
-     0, 0, 0, exp (ρ * τ)]
-/-- Exact deck law for the higher-rank two-group consumer. -/
-theorem twoGroupFundamental_add_of_exp_eq {σ ρ z τ : ℂ}
-    (hτ : exp τ = 1) :
-    twoGroupFundamental σ ρ (z + τ) =
-      twoGroupFundamental σ ρ z * twoGroupDeck σ ρ τ := by
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [twoGroupFundamental, twoGroupDeck, Matrix.mul_apply, Fin.sum_univ_four,
-      Complex.exp_add, mul_add, add_mul, hτ]
-  ring
-/-- Canonical deck law for the higher-rank two-group consumer. -/
-theorem twoGroupFundamental_deck (σ ρ z : ℂ) :
-    twoGroupFundamental σ ρ (z + 2 * (Real.pi : ℂ) * I) =
-      twoGroupFundamental σ ρ z * twoGroupDeck σ ρ (2 * (Real.pi : ℂ) * I) := by
-  apply twoGroupFundamental_add_of_exp_eq
-  simp
-/-- The unipotent nilpotent part on the actual generalized `μ`-primary deck block. -/
-noncomputable def CoverFundamental.rawDeckPrimaryUnipotentPart
+/-- The nilpotent part of the generalized `μ`-primary deck block, normalized by `μ⁻¹`.  It is
+nilpotent, not unipotent: on a semisimple block it is `0`, and the unipotent factor of the block
+is `1 +` this endomorphism. -/
+noncomputable def CoverFundamental.rawDeckPrimaryNormalizedNilpotent
     (F : CoverFundamental R A) (μ : ℂ) :
     Module.End ℂ (F.rawDeckEnd.maxGenEigenspace μ) :=
   μ⁻¹ • F.rawDeckPrimaryNilpotent μ
-/-- The actual primary unipotent part is nilpotent. -/
-theorem CoverFundamental.isNilpotent_rawDeckPrimaryUnipotentPart
+/-- The normalized primary nilpotent part is nilpotent. -/
+theorem CoverFundamental.isNilpotent_rawDeckPrimaryNormalizedNilpotent
     (F : CoverFundamental R A) (μ : ℂ) :
-    IsNilpotent (F.rawDeckPrimaryUnipotentPart μ) :=
+    IsNilpotent (F.rawDeckPrimaryNormalizedNilpotent μ) :=
   (F.isNilpotent_rawDeckPrimaryNilpotent μ).smul μ⁻¹
 /-- On every nonzero primary block, the restricted actual deck operator is exactly its scalar
-eigenvalue times `1` plus the normalized nilpotent part. -/
+eigenvalue times `1` plus the normalized nilpotent part.  The factor `1 + ` the normalized
+nilpotent part is the unipotent one. -/
 theorem CoverFundamental.rawDeckPrimaryEnd_eq_smul_one_add
     (F : CoverFundamental R A) {μ : ℂ} (hμ : μ ≠ 0) :
-    F.rawDeckPrimaryEnd μ = μ • (1 + F.rawDeckPrimaryUnipotentPart μ) := by
+    F.rawDeckPrimaryEnd μ = μ • (1 + F.rawDeckPrimaryNormalizedNilpotent μ) := by
   rw [F.rawDeckPrimaryEnd_eq_add_nilpotent]
-  simp only [CoverFundamental.rawDeckPrimaryUnipotentPart, Algebra.smul_def]
+  simp only [CoverFundamental.rawDeckPrimaryNormalizedNilpotent, Algebra.smul_def]
   rw [mul_add, mul_one, ← mul_assoc, ← map_mul, mul_inv_cancel₀ hμ, map_one, one_mul]
 /-- An analytic coefficient matrix is uniformly bounded on some disc about the regular singular
 point.  This is the local input needed by the horizontal Gronwall estimate below. -/
@@ -726,30 +549,6 @@ theorem AnalyticSystemInput.exists_coverFundamental_principalLog_growth
   apply (hgrowth t hat s hs).trans_eq
   rw [exp_integer_log_norm_sub q hq0 N a]
   simp only [C', mul_div_assoc]
-/-- A matrix exponential evaluated on the negative principal logarithm has finite-order growth.
-Use the norm bound for algebra exponentials and the principal logarithm's bounded argument. -/
-theorem exists_norm_matrixExp_neg_log_growth (B : Matrix (Fin d) (Fin d) ℂ) :
-    ∃ N : ℕ, ∃ C : ℝ, 0 ≤ C ∧ ∀ q : ℂ, 0 < ‖q‖ → ‖q‖ < 1 →
-      ‖NormedSpace.exp ((-Complex.log q) • B)‖ ≤ C / ‖q‖ ^ N := by
-  let N := Nat.ceil ‖B‖
-  refine ⟨N, Real.exp ((N : ℝ) * Real.pi), (Real.exp_pos _).le, fun q hq hq1 ↦ ?_⟩
-  have hunit : ‖(1 : Matrix (Fin d) (Fin d) ℂ)‖ ≤ 1 := by
-    rw [← Matrix.diagonal_one, Matrix.linfty_opNorm_diagonal]
-    simpa only [norm_one] using pi_norm_const_le (ι := Fin d) (1 : ℂ)
-  have hlog := Real.log_nonpos hq.le hq1.le
-  have hnorm : ‖-Complex.log q‖ ≤ -Real.log ‖q‖ + Real.pi := by
-    rw [norm_neg, ← abs_of_nonpos hlog]
-    exact Complex.norm_log_le_abs_log_norm_add_pi q
-  calc
-    ‖NormedSpace.exp ((-Complex.log q) • B)‖ ≤ Real.exp (‖B‖ * ‖-Complex.log q‖) :=
-      norm_exp_smul_le hunit B _
-    _ ≤ Real.exp ((N : ℝ) * (-Real.log ‖q‖ + Real.pi)) := by
-      apply Real.exp_le_exp.mpr
-      exact mul_le_mul (Nat.le_ceil ‖B‖) hnorm (norm_nonneg _) (Nat.cast_nonneg _)
-    _ = Real.exp ((N : ℝ) * Real.pi) / ‖q‖ ^ N := by
-      rw [mul_add, Real.exp_add, mul_neg, Real.exp_neg, Real.exp_natCast_mul,
-        Real.exp_log hq, div_eq_mul_inv, mul_comm]
-
 /-- The primary eigenvalue attached to every selected primary-basis column is nonzero. -/
 theorem CoverFundamental.rawDeckPrimaryEigenvalue_ne_zero
     (F : CoverFundamental R A) (j : Fin d) : F.rawDeckPrimaryEigenvalue j ≠ 0 := by
