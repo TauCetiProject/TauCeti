@@ -29,7 +29,8 @@ theorem not_total_submodule_of_involutions {R G : Type*} [Semiring R] [Nontrivia
   -- The submodules fixed by right multiplication by the two involutions are incomparable.
   let f := of R G
   let U (g : G) := (LinearMap.mulRight (MonoidAlgebra R G) (f g)).eqLocus LinearMap.id
-  have mem (g : G) (a : MonoidAlgebra R G) : a ∈ U g ↔ a * f g = a := Iff.rfl
+  have mem (g : G) (a : MonoidAlgebra R G) : a ∈ U g ↔ a * f g = a := by
+    simp only [U, LinearMap.mem_eqLocus, LinearMap.mulRight_apply, LinearMap.id_apply]
   have not_le {x y : G} (hx : x * x = 1) (hx1 : x ≠ 1) (hy1 : y ≠ 1) (hxy : x ≠ y) :
       ¬ U x ≤ U y := by
     intro h
