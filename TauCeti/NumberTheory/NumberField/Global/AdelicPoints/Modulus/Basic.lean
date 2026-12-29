@@ -27,7 +27,7 @@ character of `P`, the adjoint determinant (`Derivation.adjointDeterminant`). So 
 continuous, and it is trivial on the norm-one subgroup `P(𝔸_K)^1`; in particular it is trivial on
 the rational points, by the product formula, and on every compact subgroup. Its logarithm is the
 pairing of the Harish-Chandra map with `det Ad`. It is identically `1` for a commutative group and
-for a group without rational characters, such as a semisimple group.
+for a group without rational characters, such as a connected semisimple group.
 
 ## Main definitions
 
@@ -104,6 +104,7 @@ theorem adjointModulus_eq_one_of_not_finite
 
 variable (K H) in
 /-- The modulus is continuous. -/
+@[fun_prop]
 theorem continuous_adjointModulus : Continuous (adjointModulus K H) := by
   by_cases h : Module.Finite K (Bialgebra.CotangentSpace K H)
   · exact (continuous_ideleNorm.comp (GroupLike.continuous_characterValue _)).congr fun x ↦

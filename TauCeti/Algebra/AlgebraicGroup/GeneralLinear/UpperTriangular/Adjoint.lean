@@ -119,9 +119,10 @@ instance free_cotangentSpace :
     Module.Free R (Bialgebra.CotangentSpace R (coordinateHopfAlgebra R n)) := by
   -- It is projective, as the group is smooth, and its dual is the module of upper triangular
   -- matrices, which is free.
+  let e := (Derivation.cotangentLinearEquiv (R := R) (A := coordinateHopfAlgebra R n)
+    (B := R)).trans ((tangentLinearEquiv n).trans (upperTriangularEquivProd (Fin n) R))
   have : Module.Free R (Module.Dual R (Bialgebra.CotangentSpace R (coordinateHopfAlgebra R n))) :=
-    .of_equiv ((Derivation.cotangentLinearEquiv (R := R) (A := coordinateHopfAlgebra R n) (B := R)).trans
-      ((tangentLinearEquiv n).trans (upperTriangularEquivProd (Fin n) R))).symm
+    .of_equiv e.symm
   exact .of_equiv (Module.evalEquiv R _).symm
 
 /-- **The adjoint determinant of the upper triangular subgroup of `GLₙ`** is the character
