@@ -32,6 +32,8 @@ the coordinate ring of `T_ε` over that of `ℤ/n`.
 
 * `TauCeti.KatzMazurGroup.projection n ε`: the coordinate homomorphism of `T_ε → ℤ/n`.
 * `TauCeti.KatzMazurGroup.inclusion n ε`: the coordinate homomorphism of `μ_n → T_ε`.
+* `TauCeti.KatzMazurGroup.componentZeroEquiv n ε`: the component of `T_ε` of index `0` is `μ_n`. The
+  map `μ_n → T_ε` is its inclusion (`TauCeti.KatzMazurGroup.inclusion_apply_eq_componentZeroEquiv`).
 * `TauCeti.KatzMazurGroup.isShortExact`: the sequence `0 → μ_n → T_ε → ℤ/n → 0` is exact.
 
 ## References
@@ -171,16 +173,29 @@ theorem inclusion_root :
   (point_root (generatorPair n ε)).trans <| by simp
 
 variable (n ε) in
-/-- The component of index `0` of `T_ε` is `μ_n`. -/
-private def componentZeroEquiv :
+/-- The component of index `0` of `T_ε` is `μ_n`: the isomorphism of coordinate rings
+`R[X] / (X ^ n - ε ^ 0) ≃ R[ℤ/n]` taking the class of `X` to the standard generator. -/
+def componentZeroEquiv :
     AdjoinRoot (relation n ε 0) ≃ₐ[R] MonoidAlgebra R (Multiplicative (ZMod n)) :=
   (AdjoinRoot.algEquivOfEq R _ _ (by simp [ZMod.val_zero])).trans (adjoinRootEquiv n)
 
-private theorem inclusion_apply_eq_componentZeroEquiv (x : coordinateRing n ε) :
+@[simp]
+theorem componentZeroEquiv_root :
+    componentZeroEquiv n ε (AdjoinRoot.root _) = MonoidAlgebra.single (generator n) 1 := by
+  simp [componentZeroEquiv, AdjoinRoot.algEquivOfEq_root]
+
+@[simp]
+theorem componentZeroEquiv_symm_single_generator :
+    (componentZeroEquiv n ε).symm (MonoidAlgebra.single (generator n) 1) = AdjoinRoot.root _ := by
+  rw [AlgEquiv.symm_apply_eq, componentZeroEquiv_root]
+
+/-- The homomorphism `μ_n → T_ε` is the inclusion of the component of index `0`, which is identified
+with `μ_n` by `componentZeroEquiv`. -/
+theorem inclusion_apply_eq_componentZeroEquiv (x : coordinateRing n ε) :
     inclusion n ε x = componentZeroEquiv n ε (component n ε 0 x) := by
   have h : generatorPair n ε =
       pairMap n ε (componentZeroEquiv n ε : _ →ₐ[R] _) (rootPair ε 0) := by
-    ext <;> simp [componentZeroEquiv, AdjoinRoot.algEquivOfEq_root]
+    ext <;> simp
   have h' : point (generatorPair n ε) =
       (componentZeroEquiv n ε : _ →ₐ[R] _).comp (component n ε 0) := by
     rw [h, ← comp_point, point_rootPair]

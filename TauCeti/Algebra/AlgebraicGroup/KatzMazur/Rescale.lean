@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.KatzMazur.Extension
+import TauCeti.Algebra.Algebra.Hom
 
 /-!
 # The Katz–Mazur group scheme only depends on the unit modulo `n`-th powers
@@ -43,11 +44,10 @@ universe u
 
 noncomputable section
 
-variable {R : Type u} [CommRing R] {n : ℕ} {ε ε' u : Rˣ}
-
 section Pairs
 
-variable (A : Type*) [CommRing A] [Algebra R A]
+variable {R : Type*} [CommSemiring R] {n : ℕ} {ε ε' u : Rˣ}
+variable (A : Type*) [CommSemiring A] [Algebra R A]
 
 /-- For `ε' = ε u ^ n`, the homomorphism `(m, s) ↦ (m, u ^ m s)` from pairs with `s ^ n = ε ^ m` to
 pairs with `s ^ n = ε' ^ m`. -/
@@ -74,14 +74,17 @@ theorem coe_rescalePair (h : ε' = ε * u ^ n) (x : pairSubgroup n ε A) :
 theorem rescalePair_shift (h : ε' = ε * u ^ n) : rescalePair A h (shift n ε A) = shift n ε' A :=
   Subtype.ext <| by simp [h, mul_comm]
 
-theorem pairMap_rescalePair {B : Type*} [CommRing B] [Algebra R B] (h : ε' = ε * u ^ n)
+theorem pairMap_rescalePair {B : Type*} [CommSemiring B] [Algebra R B] (h : ε' = ε * u ^ n)
     (φ : A →ₐ[R] B) (x : pairSubgroup n ε A) :
     pairMap n ε' φ (rescalePair A h x) = rescalePair B h (pairMap n ε φ x) :=
-  Subtype.ext <| by simp [AlgHom.unitsMap_algebraMap]
+  Subtype.ext <| by
+    simp only [coe_pairMap, coe_rescalePair, map_mul, map_zpow,
+      AlgHom.units_map_units_map_algebraMap]
 
 end Pairs
 
-variable [NeZero n] {A : Type*} [CommRing A] [Algebra R A]
+variable {R : Type u} [CommRing R] {n : ℕ} [NeZero n] {ε ε' u : Rˣ}
+variable {A : Type*} [CommRing A] [Algebra R A]
 
 /-- The algebra homomorphism underlying `rescaleEquiv`. -/
 private def rescaleAlgHom (h : ε' = ε * u ^ n) : coordinateRing n ε' →ₐ[R] coordinateRing n ε :=
