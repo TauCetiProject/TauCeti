@@ -42,8 +42,8 @@ naturally change the set of vertices represented by singleton faces.
 * `AbstractSimplicialComplex.RealizationCell.map` sends a cell to an image cell of the same
   dimension when the map is injective on its vertices.
 * `TauCeti.PreAbstractSimplicialComplex.SimplicialMap.cellEquiv` gives the equivalence of
-  cells in a fixed dimension. The lemma `mem_cellEquiv_face` characterizes membership in
-  the image cell.
+  cells in a fixed dimension. The lemmas `mem_cellEquiv_face` and `mem_cellEquiv_symm_face`
+  characterize membership in the image and inverse image cells, respectively.
 * `TauCeti.PreAbstractSimplicialComplex.SimplicialMap.cellVertexEquiv` gives the equivalence
   of the vertex subtypes of corresponding cells.
 -/
@@ -501,12 +501,17 @@ def cellEquiv (n : ℕ) : RealizationCell K n ≃ RealizationCell L n := by
       right_inv := fun c => (c.map_map g hg.injOn f hf.injOn).trans (by
         simp only [hfg, RealizationCell.map_id]) }
 
+/-- The forward cell equivalence evaluates to the image cell under the simplicial map. -/
+private theorem cellEquiv_apply {n : ℕ} (c : RealizationCell K n) :
+    cellEquiv f g hgf hfg n c = c.map f (injective_of_comp_eq_id f g hgf).injOn := by
+  unfold cellEquiv
+  rfl
+
 /-- The face of the image cell is the image of its vertices. -/
 @[simp]
 theorem cellEquiv_face {n : ℕ} (c : RealizationCell K n) :
     (cellEquiv f g hgf hfg n c).val.val = c.val.val.image f := by
-  change (c.map f (injective_of_comp_eq_id f g hgf).injOn).val.val = _
-  rw [RealizationCell.map_face, coe_faceOrderHom_apply]
+  rw [cellEquiv_apply, RealizationCell.map_face, coe_faceOrderHom_apply]
 
 /-- An image vertex belongs to the image cell exactly when its preimage belongs to the cell. -/
 @[simp↓]
@@ -551,13 +556,21 @@ theorem cellEquiv_symm_face {n : ℕ} (c : RealizationCell L n) :
     ((cellEquiv f g hgf hfg n).symm c).val.val = c.val.val.image g := by
   rw [cellEquiv_symm, cellEquiv_face]
 
+/-- The preimage of a vertex belongs to the inverse image cell exactly when the vertex belongs to
+the target cell. -/
+@[simp↓]
+theorem mem_cellEquiv_symm_face {n : ℕ} (c : RealizationCell L n) (x : β) :
+    g x ∈ ((cellEquiv f g hgf hfg n).symm c).val.val ↔ x ∈ c.val.val := by
+  rw [cellEquiv_symm, mem_cellEquiv_face]
+
 /-- The identity simplicial map fixes every cell. -/
 @[simp]
 theorem cellEquiv_id (n : ℕ) :
     cellEquiv (SimplicialMap.id K.toPreAbstractSimplicialComplex)
       (SimplicialMap.id K.toPreAbstractSimplicialComplex)
       (id_comp _) (id_comp _) n = Equiv.refl (RealizationCell K n) :=
-  Equiv.ext fun c => c.map_id
+  Equiv.ext fun c => by
+    rw [cellEquiv_apply, Equiv.refl_apply, RealizationCell.map_id]
 
 /-- Cell equivalences compose in the same order as the simplicial maps. -/
 theorem cellEquiv_comp
@@ -572,8 +585,10 @@ theorem cellEquiv_comp
       (by rw [comp_assoc, ← comp_assoc g' f' f, hgf', id_comp, hgf])
       (by rw [comp_assoc, ← comp_assoc f g g', hfg, id_comp, hfg']) n =
       (cellEquiv f g hgf hfg n).trans (cellEquiv f' g' hgf' hfg' n) :=
-  Equiv.ext fun c => (c.map_map f (injective_of_comp_eq_id f g hgf).injOn f'
-    (injective_of_comp_eq_id f' g' hgf').injOn).symm
+  Equiv.ext fun c => by
+    simp only [Equiv.trans_apply, cellEquiv_apply]
+    exact (c.map_map f (injective_of_comp_eq_id f g hgf).injOn f'
+      (injective_of_comp_eq_id f' g' hgf').injOn).symm
 
 end Cells
 
