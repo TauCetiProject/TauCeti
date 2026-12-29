@@ -61,6 +61,9 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
 * `TauCeti.lintegral_mul_setLIntegral_eq` exchanges a weighted integral of set integrals over an
   arbitrary parameter measure with the corresponding integral over the sections of the truncating
   relation.
+* `MeasureTheory.Measure.measureReal_prod_apply₀` writes the real product measure of a null
+  measurable set with almost-everywhere finite sections as the Bochner integral of its real
+  section measures.
 * `MeasureTheory.Measure.lintegral_prod_three` writes the lower integral over a product with two
   s-finite factors as three successive lower integrals.
 * `TauCeti.lintegral_lintegral_lintegral_rotate` moves the innermost of three iterated integrals
@@ -1114,3 +1117,25 @@ theorem Integrable.integral_norm_mul_mul_prod_le {𝕜 X Y : Type*} [NonUnitalNo
 end MeasureTheory
 
 end WeightedProduct
+
+namespace MeasureTheory.Measure
+
+open scoped ENNReal
+
+/-- **Real product measure via sections.** For a null measurable set `s` whose vertical sections
+have finite `ν`-measure almost everywhere under `μ` (with `ν` s-finite), `(μ.prod ν).real s` is
+the Bochner integral of the real section measures `ν.real (Prod.mk x ⁻¹' s)`. -/
+theorem measureReal_prod_apply₀ {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    (μ : Measure α) (ν : Measure β) [SFinite ν] {s : Set (α × β)}
+    (hs : NullMeasurableSet s (μ.prod ν)) (hfin : ∀ᵐ x ∂μ, ν (Prod.mk x ⁻¹' s) < ∞) :
+    (μ.prod ν).real s = ∫ x, ν.real (Prod.mk x ⁻¹' s) ∂μ := by
+  obtain ⟨t, htm, hst⟩ := hs
+  have hsec : (fun x ↦ ν (Prod.mk x ⁻¹' s)) =ᵐ[μ] fun x ↦ ν (Prod.mk x ⁻¹' t) :=
+    (ae_ae_of_ae_prod hst).mono fun x hx ↦
+      measure_congr (Filter.eventuallyEqSet_iff.2 (by simpa [iff_comm] using hx))
+  have hmeas : AEMeasurable (fun x ↦ ν (Prod.mk x ⁻¹' s)) μ :=
+    (measurable_measure_prodMk_left htm).aemeasurable.congr hsec.symm
+  rw [measureReal_def, prod_apply₀ ⟨t, htm, hst⟩, ← integral_toReal hmeas hfin]
+  rfl
+
+end MeasureTheory.Measure

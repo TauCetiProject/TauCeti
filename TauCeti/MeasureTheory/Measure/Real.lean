@@ -60,6 +60,8 @@ at most the total mass divided by the size of the family.
   when its real total mass is nonzero, and `0` or infinite when it is `0`;
 * `MeasureTheory.hasSum_measureReal_singleton` — on a countable type with measurable singletons,
   the point masses of a finite measure sum to its total mass;
+* `TauCeti.volume_Ico_inter_Iic`, `TauCeti.volumeReal_restrict_Icc_Iic_div` — Lebesgue
+  measure of `[a, b) ∩ (-∞, x]` and rescaling a uniform `[0, 1]` tail event to `[a, a + m)`;
 * `TauCeti.volume_Ioc_inter_Ioo_of_le_of_le` — the portion of an interval inside a larger open
   interval keeps its full length;
 * `TauCeti.ae_measureReal_preimage_ne_zero` — for a finite measure, almost every point lies in a
@@ -464,5 +466,40 @@ theorem ae_measureReal_preimage_ne_zero {X κ : Type*} {mX : MeasurableSpace X} 
       exact absurd hbx hx
     · exact Filter.Eventually.of_forall fun _ _ ↦ hj
   filter_upwards [ae_all_iff.mpr h] with x hx using hx (b x) rfl
+
+/-- Lebesgue measure of `[a, b) ∩ (-∞, x]` equals `ENNReal.ofReal (min b x - a)`. -/
+theorem volume_Ico_inter_Iic (a b x : ℝ) :
+    volume (Ico a b ∩ Iic x) = ENNReal.ofReal (min b x - a) := by
+  by_cases h : x < b
+  · have hset : Ico a b ∩ Iic x = Icc a x := by
+      ext u
+      simp only [mem_inter_iff, mem_Ico, mem_Iic, mem_Icc]
+      exact ⟨fun ⟨⟨ha, _⟩, hx⟩ ↦ ⟨ha, hx⟩, fun ⟨ha, hx⟩ ↦ ⟨⟨ha, hx.trans_lt h⟩, hx⟩⟩
+    rw [hset, Real.volume_Icc, min_eq_right h.le]
+  · push Not at h
+    have hset : Ico a b ∩ Iic x = Ico a b :=
+      inter_eq_left.mpr fun _ hu ↦ hu.right.le.trans h
+    rw [hset, Real.volume_Ico, min_eq_left h]
+
+/-- Rescaling a uniform `[0, 1]` tail probability to the interval `[a, a + m)`: for `0 ≤ m`,
+`(volume.restrict (Icc 0 1)).real (Iic ((x - a) / m)) = volume.real (Ico a (a + m) ∩ Iic x) / m`. -/
+theorem volumeReal_restrict_Icc_Iic_div {a m : ℝ} (hm : 0 ≤ m) (x : ℝ) :
+    (volume.restrict (Icc (0 : ℝ) 1)).real (Iic ((x - a) / m)) =
+      volume.real (Ico a (a + m) ∩ Iic x) / m := by
+  rcases hm.eq_or_lt with rfl | hm'
+  · have hI : Iic (0 : ℝ) ∩ Icc (0 : ℝ) 1 = Icc 0 0 := by
+      ext u
+      simp only [mem_inter_iff, mem_Iic, mem_Icc]
+      exact ⟨fun ⟨h0, h1, _⟩ ↦ ⟨h1, h0⟩, fun ⟨h1, h0⟩ ↦ ⟨h0, h1, h0.trans zero_le_one⟩⟩
+    simp [Measure.real_def, Measure.restrict_apply measurableSet_Iic, hI]
+  have hI : Iic ((x - a) / m) ∩ Icc (0 : ℝ) 1 = Icc (0 : ℝ) (min 1 ((x - a) / m)) := by
+    ext u
+    simp only [mem_inter_iff, mem_Iic, mem_Icc, le_min_iff]
+    tauto
+  rw [Measure.real_def, Measure.restrict_apply measurableSet_Iic, hI, Real.volume_Icc, sub_zero,
+    Measure.real_def, volume_Ico_inter_Iic]
+  have hmin : min (1 : ℝ) ((x - a) / m) = (min (a + m) x - a) / m := by
+    rw [← min_sub_sub_right, add_sub_cancel_left, ← min_div_div_right hm'.le, div_self hm'.ne']
+  rw [hmin, ENNReal.ofReal_div_of_pos hm', ENNReal.toReal_div, ENNReal.toReal_ofReal hm'.le]
 
 end TauCeti

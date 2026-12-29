@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
+public import TauCeti.GroupTheory.Perm.ProdCongr
 public import TauCeti.MeasureTheory.MeasurableSpace.Pi.SplitAt
 
 -- Access the outer-measure construction of `Measure.pi`, for product measures of non-σ-finite
@@ -164,6 +165,9 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
 
 * `TauCeti.measurePreserving_pi_comp_embedding` — restricting a product assignment along an
   embedding is measure preserving;
+* `Equiv.Perm.measurable_permSnd` and `TauCeti.measurePreserving_pi_prod_permSnd` — permuting
+  only the second coordinates of a product of pairs is measurable and carries
+  `Measure.pi fun i ↦ (P i).prod (Q i)` to `Measure.pi fun i ↦ (P i).prod (Q (σ i))`;
 * `TauCeti.measurePreserving_pi_comp_equiv` — relabelling a product assignment along a bijection
   is measure preserving;
 * `MeasureTheory.Measure.measurePreserving_finCons` — prepending a coordinate with `Fin.cons` is
@@ -1423,3 +1427,36 @@ theorem measurePreserving_piOptionEquivProd_symm_restrict_pi (μ : ∀ i, Measur
   exact measurePreserving_piOptionEquivProd_symm fun i ↦ (μ i).restrict (s i)
 
 end MeasureTheory
+
+namespace Equiv.Perm
+
+/-- Permuting only the second coordinates of a family of pairs is measurable. -/
+@[fun_prop]
+theorem measurable_permSnd {ι X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
+    (σ : Equiv.Perm ι) : Measurable (σ.permSnd (X := X) (Y := Y)) := by
+  refine measurable_pi_iff.mpr fun i ↦ ?_
+  simp_rw [Equiv.Perm.permSnd_def]
+  exact (measurable_fst.comp (measurable_pi_apply i)).prodMk
+    (measurable_snd.comp (measurable_pi_apply (σ i)))
+
+end Equiv.Perm
+
+namespace TauCeti
+
+/-- Permuting second coordinates along `σ` carries `Measure.pi (fun i ↦ (P i).prod (Q i))` to
+`Measure.pi (fun i ↦ (P i).prod (Q (σ i)))`. -/
+theorem measurePreserving_pi_prod_permSnd {ι X Y : Type*} [Fintype ι] [MeasurableSpace X]
+    [MeasurableSpace Y] (P : ι → Measure X) (Q : ι → Measure Y) [∀ i, SigmaFinite (P i)]
+    [∀ i, SigmaFinite (Q i)] (σ : Equiv.Perm ι) :
+    MeasurePreserving σ.permSnd (Measure.pi fun i : ι ↦ (P i).prod (Q i))
+      (Measure.pi fun i : ι ↦ (P i).prod (Q (σ i))) := by
+  let e := MeasurableEquiv.arrowProdEquivProdArrow X Y ι
+  have hcomp : σ.permSnd = e.symm ∘ Prod.map id (fun (y : ι → Y) i ↦ y (σ i)) ∘ e := by
+    ext z i <;> simp [e, MeasurableEquiv.arrowProdEquivProdArrow]
+  rw [hcomp]
+  have he₁ := measurePreserving_arrowProdEquivProdArrow X Y ι P Q
+  have he₂ := measurePreserving_arrowProdEquivProdArrow X Y ι P (fun i ↦ Q (σ i))
+  exact he₂.symm.comp (((MeasurePreserving.id (Measure.pi P)).prod
+    (measurePreserving_pi_comp_equiv Q σ)).comp he₁)
+
+end TauCeti

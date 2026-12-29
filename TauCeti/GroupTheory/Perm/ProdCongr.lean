@@ -42,6 +42,9 @@ discriminant of a matrix algebra uses it.
 * `Equiv.Perm.IsCycleOn.prodCongrLeft`, `Equiv.Perm.IsCycleOn.prodCongrRight`: if the permutation
   over `b` is one cycle on `s`, then the product permutation is one cycle on the slice
   `s ×ˢ {b}`, respectively `{a} ×ˢ t`.
+* `Equiv.Perm.permSnd`: permuting only the second coordinates of a family of pairs
+  `z : ι → X × Y`, with its coordinate formula (`Equiv.Perm.permSnd_def`), identity,
+  composition, and inverse-cancellation laws.
 * `Equiv.Perm.sign_prodComm`: exchanging the two coordinates of `α × α` has sign
   `(-1) ^ (card α).choose 2`, one transposition for each pair of distinct points of `α`.
 -/
@@ -176,5 +179,46 @@ theorem sign_prodComm (α : Type*) [Fintype α] [DecidableEq α] :
     obtain rfl : b = a := by simpa using congrArg Prod.fst h
     rfl
   rw [sign_of_pow_two_eq_one hsq, hfix, Fintype.card_prod, Nat.choose_two_right, ← Nat.mul_sub_one]
+
+end Equiv.Perm
+
+namespace Equiv.Perm
+
+/-- Permuting only the second coordinates of a family of pairs `z : ι → X × Y`. -/
+def permSnd {ι X Y : Type*} (σ : Perm ι) (z : ι → X × Y) : ι → X × Y :=
+  fun i ↦ ((z i).fst, (z (σ i)).snd)
+
+/-- Coordinate formula of `Equiv.Perm.permSnd`. -/
+@[simp]
+theorem permSnd_def {ι X Y : Type*} (σ : Perm ι) (z : ι → X × Y) (i : ι) :
+    σ.permSnd z i = ((z i).fst, (z (σ i)).snd) := (rfl)
+
+/-- The identity permutation fixes every family of pairs under `Equiv.Perm.permSnd`. -/
+@[simp]
+theorem permSnd_one {ι X Y : Type*} (z : ι → X × Y) :
+    (1 : Perm ι).permSnd z = z := by
+  ext i <;> rfl
+
+/-- Composition law for `Equiv.Perm.permSnd`: permuting second coordinates by `σ` and then by `τ`
+is permuting by `σ * τ`. -/
+theorem permSnd_mul {ι X Y : Type*} (σ τ : Perm ι) (z : ι → X × Y) :
+    (σ * τ).permSnd z = τ.permSnd (σ.permSnd z) := by
+  ext i <;> rfl
+
+/-- Applying `σ⁻¹` after `σ` via `Equiv.Perm.permSnd` recovers the original family. -/
+@[simp]
+theorem permSnd_inv_permSnd {ι X Y : Type*} (σ : Perm ι) (z : ι → X × Y) :
+    σ⁻¹.permSnd (σ.permSnd z) = z := by
+  ext i
+  · rfl
+  · simp
+
+/-- Applying `σ` after `σ⁻¹` via `Equiv.Perm.permSnd` recovers the original family. -/
+@[simp]
+theorem permSnd_permSnd_inv {ι X Y : Type*} (σ : Perm ι) (z : ι → X × Y) :
+    σ.permSnd (σ⁻¹.permSnd z) = z := by
+  ext i
+  · rfl
+  · simp
 
 end Equiv.Perm

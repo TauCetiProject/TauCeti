@@ -31,6 +31,10 @@ precomposing with it preserves integrability and integrals
 (`MeasureTheory.MeasurePreserving.integrable_comp_invFun`,
 `MeasureTheory.MeasurePreserving.integral_comp_invFun`). This is the form `ω ∘ (φ t)⁻¹` in which a
 density is transported by the time maps `φ t` of a flow.
+
+Averaging an integrable function over a nonempty finite family of measure-preserving maps
+leaves its Bochner integral unchanged
+(`MeasureTheory.integral_inv_card_smul_sum_of_measurePreserving`).
 -/
 
 public section
@@ -76,5 +80,27 @@ theorem MeasurePreserving.integrable_comp_invFun [NormedAddCommGroup G]
     Integrable (fun y ↦ f (Function.invFun e y)) ν := by
   rw [Function.invFun_eq_of_injective_of_rightInverse e.injective e.apply_symm_apply]
   exact ((he.symm e).integrable_comp_emb e.symm.measurableEmbedding).2 hf
+
+end MeasureTheory
+
+namespace MeasureTheory
+
+/-- **Averaging over finitely many measure-preserving maps.** If a nonempty finite family
+`act i : α → β` consists of measure-preserving maps from `μ` to `ν`, then the Bochner integral of
+the average `(s.card : ℝ)⁻¹ • ∑ i ∈ s, f (act i x)` against `μ` equals `∫ y, f y ∂ν` for any
+`ν`-integrable function `f`. -/
+theorem integral_inv_card_smul_sum_of_measurePreserving {α β ι E : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure α} {ν : Measure β}
+    {s : Finset ι} (hs : s.Nonempty) {act : ι → α → β}
+    (hact : ∀ i ∈ s, MeasurePreserving (act i) μ ν) {f : β → E} (hf : Integrable f ν) :
+    ∫ x, (s.card : ℝ)⁻¹ • ∑ i ∈ s, f (act i x) ∂μ = ∫ y, f y ∂ν := by
+  have hint : ∀ i ∈ s, Integrable (fun x ↦ f (act i x)) μ :=
+    fun i hi ↦ (hact i hi).integrable_comp_of_integrable hf
+  have hinv : ∀ i ∈ s, ∫ x, f (act i x) ∂μ = ∫ y, f y ∂ν := fun i hi ↦ by
+    rw [← integral_map (hact i hi).measurable.aemeasurable
+      (by rw [(hact i hi).map_eq]; exact hf.aestronglyMeasurable), (hact i hi).map_eq]
+  rw [integral_smul, integral_finsetSum s hint, Finset.sum_congr rfl hinv, Finset.sum_const,
+    ← Nat.cast_smul_eq_nsmul ℝ, smul_smul,
+    inv_mul_cancel₀ (Nat.cast_ne_zero.mpr hs.card_pos.ne'), one_smul]
 
 end MeasureTheory
