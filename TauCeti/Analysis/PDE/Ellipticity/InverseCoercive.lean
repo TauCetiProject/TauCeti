@@ -365,6 +365,24 @@ theorem exists_ae_eq_and_eqOn_compl_and_uniformlyEllipticOn
   · rw [piecewise_eq_of_mem Ω b a hxΩ, hx hxΩ]
   · rw [piecewise_eq_of_notMem Ω b a hxΩ]
 
+/-- An inverse-coercive field on a set `Ω` agrees almost everywhere, on `Ω` and off it, with a
+field satisfying the pointwise operator-bound predicate on `Ω`, with the same constants: the field
+only changes on a null subset of `Ω`, and is unchanged off `Ω`. So properties of the field on the
+whole space that do not see null sets, such as its mean oscillation, are kept. Compare
+`TauCeti.PDE.IsUniformlyEllipticAE.exists_ae_eq_uniformlyEllipticOn`, whose representative is
+elliptic everywhere but only agrees with the field on `Ω`. -/
+theorem exists_ae_eq_and_eqOn_compl_and_uniformlyEllipticOn
+    (h : IsUniformlyEllipticAE mu Ω a lam Lam) :
+    ∃ b : X → Matrix ι ι ℝ, a =ᵐ[mu] b ∧ EqOn a b Ωᶜ ∧ UniformlyEllipticOn Ω b lam Lam := by
+  classical
+  obtain ⟨b, hab, hb⟩ := h.exists_ae_eq_uniformlyEllipticOn
+  refine ⟨Ω.piecewise b a, ?_, fun x hx => (piecewise_eq_of_notMem Ω b a hx).symm,
+    (hb.mono_set (subset_univ Ω)).congr fun x hx => piecewise_eq_of_mem Ω b a hx⟩
+  filter_upwards [ae_imp_of_ae_restrict hab] with x hx
+  by_cases hxΩ : x ∈ Ω
+  · rw [piecewise_eq_of_mem Ω b a hxΩ, hx hxΩ]
+  · rw [piecewise_eq_of_notMem Ω b a hxΩ]
+
 end IsUniformlyEllipticAE
 
 /-- Pointwise operator-bound ellipticity with constants `(λ, M)` implies almost-everywhere
