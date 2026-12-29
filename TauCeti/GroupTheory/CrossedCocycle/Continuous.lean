@@ -9,8 +9,12 @@ public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.GroupTheory.CrossedCocycle.CentralTwist
+public import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.Nonarchimedean
+import Mathlib.GroupTheory.GroupAction.FixingSubgroup
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Group.LocallyConstant
+import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.Separation
+import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 
 /-!
 # Continuity of crossed cocycles
@@ -29,6 +33,10 @@ preserves and reflects local constancy (`TauCeti.CrossedCocycle.isLocallyConstan
 action factors through a homomorphism `η : Γ →* Q`, then the homomorphism `γ ↦ (c γ, η γ)` to the
 semidirect product is locally constant if and only if `c` and `η` are
 (`TauCeti.CrossedCocycle.isLocallyConstant_toSemidirectHom_iff`).
+
+A continuous crossed cocycle on a nonarchimedean group is locally constant if the group acts through
+a finite quotient and the coefficients have no small subgroups
+(`TauCeti.CrossedCocycle.isLocallyConstant_of_hasNoSmallSubgroups`).
 -/
 
 public section
@@ -149,5 +157,41 @@ theorem isLocallyConstant_toSemidirectHom_iff {Γ H Q : Type*} [Monoid Γ] [Topo
   · convert (h.1.prodMk h.2).comp (SemidirectProduct.equivProd (φ := β)).symm using 1
     exact funext fun γ ↦
       SemidirectProduct.ext (c.left_toSemidirectHom γ) (c.right_toSemidirectHom γ)
+
+/-- **Continuous crossed cocycles with values in a group with no small subgroups are locally
+constant.** Here `Γ` is a nonarchimedean group, for example a profinite group, that acts on `H`
+through a finite quotient. The action itself need not be continuous. If `Γ` is compact, it follows
+that the crossed cocycle takes finitely many values. -/
+theorem isLocallyConstant_of_hasNoSmallSubgroups {Γ H : Type*} [Group Γ] [TopologicalSpace Γ]
+    [NonarchimedeanGroup Γ] [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
+    {α : Γ →* MulAut H} [α.ker.FiniteIndex] {c : CrossedCocycle α} (hc : Continuous c)
+    (hH : HasNoSmallSubgroups H) : IsLocallyConstant c := by
+  have := hH.t2Space
+  -- The elements of `Γ` that fix all values of `c` form a closed subgroup `M` of finite index.
+  let M : Subgroup Γ := (fixingSubgroup (MulAut H) (Set.range c)).comap α
+  have hM {γ : Γ} : γ ∈ M ↔ ∀ δ, c (γ * δ) = c γ * c δ := by
+    simp [M, mem_fixingSubgroup_iff, c.apply_mul]
+  have hker : α.ker ≤ M := fun γ hγ ↦ by
+    simp [M, MonoidHom.mem_ker.1 hγ]
+  have : M.FiniteIndex := Subgroup.finiteIndex_of_le hker
+  have hclosed : IsClosed (M : Set Γ) := by
+    have : (M : Set Γ) = ⋂ δ, {γ | c (γ * δ) = c γ * c δ} := by
+      ext γ
+      simp only [SetLike.mem_coe, hM, Set.mem_iInter, Set.mem_ofPred_eq]
+    rw [this]
+    exact isClosed_iInter fun δ ↦
+      isClosed_eq (hc.comp (continuous_mul_const δ)) (hc.mul_const (c δ))
+  have hopen : IsOpen (M : Set Γ) := M.isOpen_of_isClosed_of_finiteIndex hclosed
+  -- On `M` the cocycle is a homomorphism, so its kernel there is open.
+  let f : M →ₜ* H :=
+    { toFun γ := c γ
+      map_one' := c.apply_one
+      map_mul' γ δ := hM.1 γ.property δ
+      continuous_toFun := hc.comp continuous_subtypeVal }
+  refine isLocallyConstant_iff_isOpen_ker.2 <|
+    Subgroup.isOpen_mono (H₁ := f.ker.map M.subtype) ?_ <|
+      hopen.isOpenMap_subtypeVal _ (f.isOpen_ker_of_nonarchimedean hH)
+  rintro _ ⟨γ, hγ, rfl⟩
+  exact mem_ker.2 hγ
 
 end TauCeti.CrossedCocycle
