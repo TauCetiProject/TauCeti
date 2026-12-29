@@ -12,10 +12,11 @@ import TauCeti.LinearAlgebra.TensorProduct.Separation
 /-!
 # Hom spaces of external tensor products
 
-Over a commutative semiring `k`, tensoring module maps identifies the tensor product of
-`Hom_A(M, P)` and `Hom_B(N, Q)` with the Hom space between the external products. We assume
-that `M` and `N` are finitely generated over their respective algebras and that `P` and
-`Hom_B(N, Q)` are projective over `k`. Over a field the projectivity conditions are automatic.
+Over a commutative semiring `k`, `TensorProduct.externalHomMap` sends a tensor of module maps
+to a map between external tensor products. It respects identities, composition and changes of
+source and target for arbitrary modules. The comparison `homEquiv` is an isomorphism when
+`M` and `N` are finitely generated over their respective algebras and `P` and `Hom_B(N, Q)` are
+projective over `k`. Over a field the projectivity conditions are automatic.
 
 This computes maps between external products of standard modules. For endomorphisms the
 comparison respects composition, giving the corresponding algebra for a product of generators.
@@ -56,6 +57,75 @@ theorem _root_.TensorProduct.homTensorHomMap_map_restrictScalars_apply_smul
     simp only [TensorProduct.map_tmul, homTensorHomMap_apply, LinearMap.restrictScalarsₗ_apply,
       BialgebraModule.smul_eq_tensorPairAction]
     exact BialgebraModule.tensorPairAction_natural k f g c x
+
+variable {U V : Type*}
+  [AddCommMonoid U] [Module k U] [Module A U] [IsScalarTower k A U]
+  [AddCommMonoid V] [Module k V] [Module B V] [IsScalarTower k B V]
+
+variable (k A B M N P Q) in
+/-- Tensoring module maps gives a map linear over the tensor product algebra. -/
+def _root_.TensorProduct.externalHomMap :
+    (M →ₗ[A] P) ⊗[k] (N →ₗ[B] Q) →ₗ[k] (M ⊗[k] N →ₗ[C] P ⊗[k] Q) :=
+  let e := homTensorHomMap (.id k) M N P Q ∘ₗ TensorProduct.map ιA ιB
+  { toFun := fun t ↦ { (e t).toAddHom with
+      toFun := e t
+      map_smul' := homTensorHomMap_map_restrictScalars_apply_smul t }
+    map_add' := fun s t ↦ LinearMap.ext fun x ↦ DFunLike.congr_fun (e.map_add s t) x
+    map_smul' := fun r t ↦ LinearMap.ext fun x ↦ DFunLike.congr_fun (e.map_smul r t) x }
+
+/-- After restriction of scalars the external map is the ordinary tensor of maps. -/
+theorem _root_.TensorProduct.externalHomMap_apply
+    (t : (M →ₗ[A] P) ⊗[k] (N →ₗ[B] Q)) (x : M ⊗[k] N) :
+    externalHomMap k A B M N P Q t x =
+      homTensorHomMap (.id k) M N P Q (TensorProduct.map ιA ιB t) x := by
+  simp only [externalHomMap, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.comp_apply]
+
+variable (k) in
+/-- A pure tensor of maps acts on the two factors separately. -/
+@[simp] theorem _root_.TensorProduct.externalHomMap_tmul_apply
+    (f : M →ₗ[A] P) (g : N →ₗ[B] Q) (m : M) (n : N) :
+    externalHomMap k A B M N P Q (f ⊗ₜ[k] g) (m ⊗ₜ[k] n) = f m ⊗ₜ[k] g n := by
+  simp only [externalHomMap_apply, TensorProduct.map_tmul, homTensorHomMap_apply,
+    LinearMap.restrictScalarsₗ_apply, LinearMap.restrictScalars_apply]
+
+variable (k A B M N) in
+/-- The tensor of identity maps acts as the identity. -/
+@[simp] theorem _root_.TensorProduct.externalHomMap_id_tmul_id :
+    externalHomMap k A B M N M N (LinearMap.id ⊗ₜ[k] LinearMap.id) = LinearMap.id := by
+  apply LinearMap.restrictScalars_injective k
+  exact TensorProduct.ext' fun m n ↦ by
+    simp only [LinearMap.restrictScalars_apply, externalHomMap_tmul_apply, LinearMap.id_apply]
+
+variable (k) in
+/-- Composing in both factors agrees with composing the induced maps of external products. -/
+theorem _root_.TensorProduct.externalHomMap_comp_tmul_comp
+    (f' : P →ₗ[A] U) (g' : Q →ₗ[B] V) (f : M →ₗ[A] P) (g : N →ₗ[B] Q) :
+    externalHomMap k A B M N U V ((f' ∘ₗ f) ⊗ₜ[k] (g' ∘ₗ g)) =
+      externalHomMap k A B P Q U V (f' ⊗ₜ[k] g') ∘ₗ externalHomMap k A B M N P Q (f ⊗ₜ[k] g) := by
+  apply LinearMap.restrictScalars_injective k
+  exact TensorProduct.ext' fun m n ↦ by
+    simp only [LinearMap.restrictScalars_apply, LinearMap.comp_apply, externalHomMap_tmul_apply]
+
+/-- Naturality in the two source modules for any tensor of maps. -/
+theorem _root_.TensorProduct.externalHomMap_map_lcomp
+    (t : (P →ₗ[A] U) ⊗[k] (Q →ₗ[B] V)) (f : M →ₗ[A] P) (g : N →ₗ[B] Q) :
+    externalHomMap k A B M N U V (TensorProduct.map (f.lcomp k U) (g.lcomp k V) t) =
+      externalHomMap k A B P Q U V t ∘ₗ externalHomMap k A B M N P Q (f ⊗ₜ[k] g) := by
+  induction t using TensorProduct.inductionOn with
+  | tmul f' g' =>
+    rw [map_tmul, LinearMap.lcomp_apply', LinearMap.lcomp_apply', externalHomMap_comp_tmul_comp]
+  | add s t hs ht => rw [map_add, map_add, map_add, LinearMap.add_comp, hs, ht]
+
+/-- Naturality in the two target modules for any tensor of maps. -/
+theorem _root_.TensorProduct.externalHomMap_map_compRight
+    (t : (M →ₗ[A] P) ⊗[k] (N →ₗ[B] Q)) (f' : P →ₗ[A] U) (g' : Q →ₗ[B] V) :
+    externalHomMap k A B M N U V (TensorProduct.map (f'.compRight k) (g'.compRight k) t) =
+      externalHomMap k A B P Q U V (f' ⊗ₜ[k] g') ∘ₗ externalHomMap k A B M N P Q t := by
+  induction t using TensorProduct.inductionOn with
+  | tmul f g =>
+    rw [map_tmul, LinearMap.compRight_apply, LinearMap.compRight_apply,
+      externalHomMap_comp_tmul_comp]
+  | add s t hs ht => rw [map_add, map_add, map_add, LinearMap.comp_add, hs, ht]
 
 variable [Module.Finite A M] [Module.Finite B N]
 
@@ -118,18 +188,10 @@ the `k`-linear equivalence
 `Hom_A(M, P) ⊗ Hom_B(N, Q) ≃ Hom_{A ⊗ B}(M ⊗ N, P ⊗ Q)` sending `f ⊗ g` to the tensor
 product of the two maps. -/
 def homEquiv : (M →ₗ[A] P) ⊗[k] (N →ₗ[B] Q) ≃ₗ[k] (M ⊗[k] N →ₗ[C] P ⊗[k] Q) :=
-  let e := homTensorHomMap (.id k) M N P Q ∘ₗ TensorProduct.map ιA ιB
-  let f : (M →ₗ[A] P) ⊗[k] (N →ₗ[B] Q) →ₗ[k] (M ⊗[k] N →ₗ[C] P ⊗[k] Q) :=
-    { toFun := fun t ↦ { (e t).toAddHom with
-        toFun := e t
-        map_smul' := homTensorHomMap_map_restrictScalars_apply_smul t }
-      map_add' := fun s t ↦ LinearMap.ext fun x ↦ DFunLike.congr_fun (e.map_add s t) x
-      map_smul' := fun r t ↦ LinearMap.ext fun x ↦ DFunLike.congr_fun (e.map_smul r t) x }
-  LinearEquiv.ofBijective f <| by
+  LinearEquiv.ofBijective (externalHomMap k A B M N P Q) <| by
     have eval (t : (M →ₗ[A] P) ⊗[k] (N →ₗ[B] Q)) (m : M) (n : N) :
-        f t (m ⊗ₜ[k] n) = (evB n).lTensor P ((evA m).rTensor _ t) := by
-      simp only [f, e, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.comp_apply,
-        homTensorHomMap_map_restrictScalars_tmul]
+        externalHomMap k A B M N P Q t (m ⊗ₜ[k] n) = (evB n).lTensor P ((evA m).rTensor _ t) := by
+      rw [externalHomMap_apply, homTensorHomMap_map_restrictScalars_tmul]
     constructor
     · intro s t h
       refine ext_rTensor_apply fun m ↦ ext_lTensor_apply fun n ↦ ?_
@@ -139,20 +201,58 @@ def homEquiv : (M →ₗ[A] P) ⊗[k] (N →ₗ[B] Q) ≃ₗ[k] (M ⊗[k] N →�
       refine ⟨t, LinearMap.restrictScalars_injective k (TensorProduct.ext' fun m n ↦ ?_)⟩
       rw [LinearMap.restrictScalars_apply, LinearMap.restrictScalars_apply, eval, ht]
 
+/-- The forward map of the comparison is the external tensor of module maps. -/
+@[simp] theorem homEquiv_toLinearMap :
+    (homEquiv k A B M N P Q).toLinearMap = externalHomMap k A B M N P Q := by
+  -- As in homTensorHomEquiv_toLinearMap, ofBijective keeps this map by definition.
+  rfl
+
+variable {k A B M N P Q} in
+/-- Evaluate the Hom equivalence using the comparison map for arbitrary modules. -/
+theorem _root_.TensorProduct.externalHomEquiv_eq_externalHomMap
+    (t : (M →ₗ[A] P) ⊗[k] (N →ₗ[B] Q)) :
+    homEquiv k A B M N P Q t = externalHomMap k A B M N P Q t := by
+  rw [← LinearEquiv.coe_toLinearMap, homEquiv_toLinearMap]
+
 variable {k A B M N P Q} in
 /-- On arbitrary tensors the comparison is the usual tensor of maps after restricting scalars. -/
 theorem _root_.TensorProduct.externalHomEquiv_apply
     (t : (M →ₗ[A] P) ⊗[k] (N →ₗ[B] Q)) (x : M ⊗[k] N) :
     homEquiv k A B M N P Q t x =
       homTensorHomMap (.id k) M N P Q (TensorProduct.map ιA ιB t) x := by
-  simp only [homEquiv, LinearEquiv.ofBijective_apply, LinearMap.coe_mk, AddHom.coe_mk,
-    LinearMap.comp_apply]
+  rw [externalHomEquiv_eq_externalHomMap, externalHomMap_apply]
 
 /-- On elementary tensors the Hom comparison applies each map to its own argument. -/
 @[simp] theorem homEquiv_tmul_apply (f : M →ₗ[A] P) (g : N →ₗ[B] Q) (m : M) (n : N) :
     homEquiv k A B M N P Q (f ⊗ₜ[k] g) (m ⊗ₜ[k] n) = f m ⊗ₜ[k] g n := by
-  simp only [externalHomEquiv_apply, TensorProduct.map_tmul, homTensorHomMap_apply,
-    LinearMap.restrictScalarsₗ_apply, LinearMap.restrictScalars_apply]
+  rw [externalHomEquiv_eq_externalHomMap, externalHomMap_tmul_apply]
+
+variable {k A B M N P Q}
+
+/-- Precomposing in both factors commutes with the Hom equivalence. -/
+theorem _root_.TensorProduct.externalHomEquiv_map_lcomp [Module.Finite A U] [Module.Finite B V]
+    [Module.Projective k (V →ₗ[B] Q)]
+    (t : (M →ₗ[A] P) ⊗[k] (N →ₗ[B] Q)) (f : U →ₗ[A] M) (g : V →ₗ[B] N) :
+    homEquiv k A B U V P Q (TensorProduct.map (f.lcomp k P) (g.lcomp k Q) t) =
+      homEquiv k A B M N P Q t ∘ₗ externalHomMap k A B U V M N (f ⊗ₜ[k] g) := by
+  simp only [externalHomEquiv_eq_externalHomMap, externalHomMap_map_lcomp]
+
+/-- Postcomposing in both factors commutes with the Hom equivalence. -/
+theorem _root_.TensorProduct.externalHomEquiv_map_compRight [Module.Projective k U]
+    [Module.Projective k (N →ₗ[B] V)]
+    (t : (M →ₗ[A] P) ⊗[k] (N →ₗ[B] Q)) (f' : P →ₗ[A] U) (g' : Q →ₗ[B] V) :
+    homEquiv k A B M N U V (TensorProduct.map (f'.compRight k) (g'.compRight k) t) =
+      externalHomMap k A B P Q U V (f' ⊗ₜ[k] g') ∘ₗ homEquiv k A B M N P Q t := by
+  simp only [externalHomEquiv_eq_externalHomMap, externalHomMap_map_compRight]
+
+variable (k) in
+/-- The Hom equivalence carries factorwise composites to composites of maps. -/
+theorem homEquiv_comp_tmul_comp [Module.Finite A P] [Module.Finite B Q]
+    [Module.Projective k U] [Module.Projective k (Q →ₗ[B] V)] [Module.Projective k (N →ₗ[B] V)]
+    (f' : P →ₗ[A] U) (g' : Q →ₗ[B] V) (f : M →ₗ[A] P) (g : N →ₗ[B] Q) :
+    homEquiv k A B M N U V ((f' ∘ₗ f) ⊗ₜ[k] (g' ∘ₗ g)) =
+      homEquiv k A B P Q U V (f' ⊗ₜ[k] g') ∘ₗ homEquiv k A B M N P Q (f ⊗ₜ[k] g) := by
+  simp only [externalHomEquiv_eq_externalHomMap, externalHomMap_comp_tmul_comp]
 
 end Hom
 
@@ -166,13 +266,11 @@ def endAlgEquiv : (Module.End A M) ⊗[k] (Module.End B N) ≃ₐ[k] Module.End 
   _root_.Algebra.TensorProduct.algEquivOfLinearEquivTensorProduct (homEquiv k A B M N M N)
     (by
       intro f f' g g'
-      apply LinearMap.restrictScalars_injective k
-      exact TensorProduct.ext' fun m n ↦ by
-        simp only [LinearMap.restrictScalars_apply, mul_apply_eq_comp, homEquiv_tmul_apply])
+      rw [Module.End.mul_eq_comp, Module.End.mul_eq_comp, Module.End.mul_eq_comp,
+        homEquiv_comp_tmul_comp])
     (by
-      apply LinearMap.restrictScalars_injective k
-      exact TensorProduct.ext' fun m n ↦ by
-        simp only [LinearMap.restrictScalars_apply, one_apply_eq_self, homEquiv_tmul_apply])
+      rw [externalHomEquiv_eq_externalHomMap, Module.End.one_eq_id, Module.End.one_eq_id,
+        externalHomMap_id_tmul_id, Module.End.one_eq_id])
 
 variable {k A B M N} in
 /-- The algebra comparison specializes the Hom comparison. -/
