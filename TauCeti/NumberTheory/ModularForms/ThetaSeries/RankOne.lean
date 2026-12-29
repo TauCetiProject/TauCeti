@@ -83,12 +83,13 @@ namespace TauCeti
 theorem analyticAt_cuspFunction_two_jacobiTheta :
     AnalyticAt ℂ (cuspFunction 2 fun τ : ℍ ↦ jacobiTheta τ) 0 := by
   simp only [← ZLattice.thetaSeries_span_one, ← ZLattice.thetaCoset_zero]
-  refine ZLattice.analyticAt_cuspFunction_thetaCoset fun v hv ↦ ?_
+  refine ZLattice.analyticAt_cuspFunction_thetaCoset two_pos fun v hv ↦ ?_
   obtain ⟨m, hm⟩ := ZLattice.isIntegral_iff.mp ZLattice.isUnimodular_span_one.isIntegral v hv v hv
   exact ⟨m, by rw [zero_add, ← real_inner_self_eq_norm_sq, hm]⟩
 
 /-- The period-two cusp function of Jacobi's theta function takes the value `jacobiTheta τ` at
 `q = exp (π i τ)`. -/
+@[simp]
 theorem cuspFunction_two_jacobiTheta_qParam (τ : ℍ) :
     cuspFunction 2 (fun τ : ℍ ↦ jacobiTheta τ) (Periodic.qParam 2 τ) = jacobiTheta τ :=
   UpperHalfPlane.eq_cuspFunction τ two_ne_zero (UpperHalfPlane.periodic_comp_ofComplex fun τ ↦ by

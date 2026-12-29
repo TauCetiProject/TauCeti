@@ -99,6 +99,7 @@ theorem analyticAt_cuspFunction_modularLambda_div_sixteen :
     analyticAt_normalizedLambdaEuler
 
 /-- The width-two cusp function of `λ / 16` takes the value `λ(τ) / 16` at `q = exp (π i τ)`. -/
+@[simp]
 theorem cuspFunction_modularLambda_div_sixteen_qParam (τ : ℍ) :
     UpperHalfPlane.cuspFunction 2 (fun τ : ℍ ↦ modularLambda τ / 16)
       (Function.Periodic.qParam 2 τ) = modularLambda τ / 16 :=
@@ -107,6 +108,7 @@ theorem cuspFunction_modularLambda_div_sixteen_qParam (τ : ℍ) :
     rw [add_comm, modularLambda_add_two])
 
 /-- The width-two cusp function of `λ / 16` vanishes at the origin. -/
+@[simp]
 theorem cuspFunction_modularLambda_div_sixteen_zero :
     UpperHalfPlane.cuspFunction 2 (fun τ : ℍ ↦ modularLambda τ / 16) 0 = 0 :=
   UpperHalfPlane.IsZeroAtImInfty.cuspFunction_apply_zero

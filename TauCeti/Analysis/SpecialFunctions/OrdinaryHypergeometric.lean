@@ -96,6 +96,8 @@ transformations, are proved.
   for the series as a formal power series, over any field of characteristic zero, and
   `TauCeti.mk_ordinaryHypergeometricCoefficient_gaussEquation_eulerOperator`: the same equation
   written with the Euler operator `X * d⁄dX`.
+* `TauCeti.analyticAt_ordinaryHypergeometric_const_mul`: `₂F₁(a, b; c; r y)` is analytic in `y`
+  at `0`, for every `r`.
 * `TauCeti.taylorSeries_ordinaryHypergeometric`: the Taylor series of `₂F₁(a, b; c; ·)` at `0`.
 * `TauCeti.centralBinomSqSeries`: the integral series `K₀ = ∑ₙ C(2n, n)² Xⁿ`. Since
   `(1/2)ₙ / n! = C(2n, n) / 4ⁿ`, it is the Gauss series of `₂F₁(1/2, 1/2; 1; ·)` at `16 X`
@@ -739,6 +741,13 @@ theorem mk_ordinaryHypergeometricCoefficient_gaussEquation (a b c : K)
 
 end FormalGaussEquation
 
+/-- For every scalar `r`, the function `y ↦ ₂F₁(a, b; c; r y)` is analytic at `0`, for all
+parameters. -/
+theorem analyticAt_ordinaryHypergeometric_const_mul {𝕂 : Type*} [RCLike 𝕂] (a b c r : 𝕂) :
+    AnalyticAt 𝕂 (fun y : 𝕂 ↦ ₂F₁ a b c (r * y)) 0 :=
+  (analyticOnNhd_ordinaryHypergeometric 𝕂 a b c (r * 0) (by simp)).comp
+    (analyticAt_const.mul analyticAt_id)
+
 /-- The Taylor series at `0` of `₂F₁(a, b; c; ·)` is its series `∑ (a)ₙ (b)ₙ / ((c)ₙ n!) Xⁿ`, for
 all parameters. -/
 @[simp]
@@ -833,7 +842,7 @@ theorem centralBinomSqSeries_hypergeometricEquation {R : Type*} [CommRing R] :
 theorem taylorSeries_ordinaryHypergeometric_sixteen_mul {𝕂 : Type*} [RCLike 𝕂] :
     taylorSeries (fun y : 𝕂 ↦ ₂F₁ (1 / 2 : 𝕂) (1 / 2) 1 (16 * y)) 0 = centralBinomSqSeries 𝕂 := by
   rw [taylorSeries_comp_mul_left_zero
-      (analyticOnNhd_ordinaryHypergeometric 𝕂 _ _ _ 0 (Metric.mem_ball_self one_pos)),
+      (by simpa using analyticAt_ordinaryHypergeometric_const_mul (1 / 2 : 𝕂) (1 / 2) 1 1),
     taylorSeries_ordinaryHypergeometric, centralBinomSqSeries_eq_rescale]
 
 end CentralBinomSq

@@ -56,12 +56,6 @@ namespace TauCeti
 
 namespace ModularForm
 
-/-- The function `y ↦ ₂F₁(1/2, 1/2; 1; 16 y)` is analytic at `y = 0`. -/
-private theorem analyticAt_ordinaryHypergeometric_sixteen_mul :
-    AnalyticAt ℂ (fun y : ℂ ↦ ₂F₁ (1 / 2 : ℂ) (1 / 2) 1 (16 * y)) 0 :=
-  (analyticOnNhd_ordinaryHypergeometric ℂ (1 / 2 : ℂ) (1 / 2) 1 (16 * 0)
-    (by simp)).comp (analyticAt_const.mul analyticAt_id)
-
 /-- **Jacobi's identity near `q = 0`**: in the nome `q = exp (π i τ)`,
 `₂F₁(1/2, 1/2; 1; 16 x(q)) = θ₃(q)²` on a neighbourhood of `q = 0`, where `x(q)` is the cusp
 function of `λ / 16`. -/
@@ -69,7 +63,7 @@ private theorem eventuallyEq_ordinaryHypergeometric_cuspFunction :
     (fun q ↦ ₂F₁ (1 / 2 : ℂ) (1 / 2) 1
         (16 * cuspFunction 2 (fun τ : ℍ ↦ modularLambda τ / 16) q)) =ᶠ[𝓝 0]
       fun q ↦ cuspFunction 2 (fun τ : ℍ ↦ jacobiTheta τ) q ^ 2 := by
-  refine ((analyticAt_ordinaryHypergeometric_sixteen_mul.comp_of_eq
+  refine (((analyticAt_ordinaryHypergeometric_const_mul (1 / 2) (1 / 2) 1 16).comp_of_eq
     analyticAt_cuspFunction_modularLambda_div_sixteen
     cuspFunction_modularLambda_div_sixteen_zero).frequently_eq_iff_eventually_eq
       (analyticAt_cuspFunction_two_jacobiTheta.pow 2)).mp ?_
@@ -93,7 +87,8 @@ theorem centralBinomSqSeries_subst_modularLambdaCoordinate :
   have hx := analyticAt_cuspFunction_modularLambda_div_sixteen
   have hθ := analyticAt_cuspFunction_two_jacobiTheta
   have hcomp := taylorSeries_comp (a := 0)
-    (cuspFunction_modularLambda_div_sixteen_zero ▸ analyticAt_ordinaryHypergeometric_sixteen_mul) hx
+    (cuspFunction_modularLambda_div_sixteen_zero ▸
+      analyticAt_ordinaryHypergeometric_const_mul (1 / 2) (1 / 2) 1 16) hx
   rw [cuspFunction_modularLambda_div_sixteen_zero, map_zero, sub_zero,
     taylorSeries_ordinaryHypergeometric_sixteen_mul] at hcomp
   -- `PowerSeries.map` is by definition `MvPowerSeries.map` over `Unit`, the form in which
