@@ -245,12 +245,12 @@ theorem gaugeFixedPotentialSection_mem_differentialOperators_zero (ψ : Γ(W⁺)
 @[simp]
 theorem gaugeFixedPotentialSection_zero : s.gaugeFixedPotentialSection hs (0 : Γ(W⁺)) = 0 := by
   ext σ x : 2
-  rw [gaugeFixedPotentialSection_apply, LinearMap.zero_apply, ContMDiffSection.coe_zero,
-    Pi.zero_apply, ContMDiffSection.coe_zero, Pi.zero_apply,
-    (s.quadraticTwoFormSelfDualPolar o hQ b ρ hρ x).map_zero,
-    (s.halfCliffordOneFormSection o hQ b ρ hρ hs rfl x (σ x).1).map_zero, smul_zero,
-    inner_zero_left, Complex.zero_re]
-  exact Prod.ext (Prod.ext rfl (neg_eq_zero.2 rfl)) rfl
+  -- With the generic `map_zero`, instance search for the fibrewise operator spaces times out, so
+  -- the maps vanishing at zero are named.
+  simp only [gaugeFixedPotentialSection_apply, LinearMap.zero_apply, ContMDiffSection.coe_zero,
+    Pi.zero_apply, (s.quadraticTwoFormSelfDualPolar o hQ b ρ hρ x).map_zero,
+    (s.halfCliffordOneFormSection o hQ b ρ hρ hs rfl x (σ x).1).map_zero, zero_apply, neg_zero,
+    smul_zero, inner_zero_left, Complex.zero_re, Prod.mk_zero_zero]
 
 /-! ### The operator -/
 
@@ -287,7 +287,9 @@ theorem gaugeFixedLinearizationSection_zero (hA' : IsConnectionForm A') :
         (s.halfSpinorDiracSection o hQ b ρ hρ hs (leviCivitaConnection IB B) rfl
           (isMetricCompatible_leviCivitaConnection IB) hA') := by
   rw [gaugeFixedLinearizationSection_def, gaugeFixedPotentialSection_zero]
-  exact add_zero _
+  -- `rw [add_zero]` times out unifying the additive structure of the operator space with the
+  -- one in the goal, which `simp only` matches directly.
+  simp only [add_zero]
 
 /-- **The gauge-fixed linearization has order one.** -/
 theorem gaugeFixedLinearizationSection_mem_differentialOperators_one (hA' : IsConnectionForm A')

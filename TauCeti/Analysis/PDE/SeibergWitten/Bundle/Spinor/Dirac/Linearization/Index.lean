@@ -28,7 +28,7 @@ operator is the diagonal operator `T ⊕ D_A⁺`
 operator `T θ = (2 div θ♯, d⁺θ)` and the Dirac operator `D_A⁺ : Γ(W⁺) → Γ(W⁻)`. The index on
 Sobolev spaces is the index on smooth sections
 (`TauCeti.IsSectionElliptic.index_sobolevDifferentialOperatorCLM_eq_index`), which is additive on
-diagonal operators (`TauCeti.ContMDiffSection.index_blockLinearMap_zero₁₂_zero₂₁`). So
+diagonal operators (`ContMDiffSection.index_blockLinearMap_zero₁₂_zero₂₁`). So
 
 `ind ℒ = ind T + ind D_A⁺`
 
@@ -39,10 +39,15 @@ the orientation of `X`, the index of `T` is `b₁ - b₀ - b₂⁺`
 
 `ind ℒ = (b₁ - b₀ - b₂⁺) + (dim_ℝ ker D_A⁺ - dim_ℝ ker D_A⁻)`
 
-(`TauCeti.SpinCStructure.index_sobolev_gaugeFixedLinearizationSection`). By the Atiyah–Singer
-index theorem the second term is `2 ind_ℂ D_A⁺ = (c₁(L)² - σ(X)) / 4`, which is not proved here;
-with it, for connected `X`, the index is the expected dimension `(c₁(L)² - 2 χ(X) - 3 σ(X)) / 4` of
-the moduli space.
+(`TauCeti.SpinCStructure.index_sobolev_gaugeFixedLinearizationSection`), and for connected `X`,
+where `b₀ = 1`,
+
+`ind ℒ = (b₁ - 1 - b₂⁺) + (dim_ℝ ker D_A⁺ - dim_ℝ ker D_A⁻)`
+
+(`TauCeti.SpinCStructure.index_sobolev_gaugeFixedLinearizationSection_of_connectedSpace`). By the
+Atiyah–Singer index theorem the second term is `2 ind_ℂ D_A⁺ = (c₁(L)² - σ(X)) / 4`, which is not
+proved here; with it, for connected `X`, the index is the expected dimension
+`(c₁(L)² - 2 χ(X) - 3 σ(X)) / 4` of the moduli space.
 
 ## Main results
 
@@ -50,6 +55,8 @@ the moduli space.
   is the index of `T` plus that of `D_A⁺`, both on smooth sections.
 * `TauCeti.SpinCStructure.index_sobolev_gaugeFixedLinearizationSection`: the index of `ℒ` is
   `(b₁ - b₀ - b₂⁺) + (dim_ℝ ker D_A⁺ - dim_ℝ ker D_A⁻)`.
+* `TauCeti.SpinCStructure.index_sobolev_gaugeFixedLinearizationSection_of_connectedSpace`: on a
+  connected manifold, the index of `ℒ` is `(b₁ - 1 - b₂⁺) + (dim_ℝ ker D_A⁺ - dim_ℝ ker D_A⁻)`.
 
 ## References
 
@@ -88,7 +95,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (fin
   {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}
   {hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)}
   {n : ℕ} {X : Type*} [TopologicalSpace X] [ChartedSpace (CoordinateSpace n) X]
-  [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ X] [T2Space X] [CompactSpace X]
+  [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ X] [T2Space X] [SigmaCompactSpace X]
   [RiemannianBundle (fun x : X ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
     (fun x : X ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
@@ -143,6 +150,8 @@ theorem index_sobolev_gaugeFixedLinearizationSection_eq_add (hA' : IsConnectionF
       (s.abelianDeformationSection o hQ b hs).index +
         (s.halfSpinorDiracSection o hQ b ρ hρ hs (leviCivitaConnection I₀ X)
           (rfl : (-1 : ℂ) = -1) (isMetricCompatible_leviCivitaConnection I₀) hA').index := by
+  -- `X` is compact, being covered by the compact supports of the finitely many cutoffs of `P`.
+  have := P.compactSpace
   have hT := s.isSectionElliptic_abelianDeformationSection (o := o) (hQ := hQ) (b := b) hs
   have hD := s.isSectionElliptic_halfSpinorDiracSection (o := o) (hQ := hQ) (b := b) (ρ := ρ)
     (hρ := hρ) hs (leviCivitaConnection I₀ X) (rfl : (-1 : ℂ) = -1)
@@ -180,8 +189,36 @@ theorem index_sobolev_gaugeFixedLinearizationSection
           finrank ℝ (LinearMap.ker (s.halfSpinorDiracSection o hQ b ρ hρ hs
             (leviCivitaConnection I₀ X) (neg_neg (1 : ℂ)).symm
             (isMetricCompatible_leviCivitaConnection I₀) hA'))) := by
+  have := P.compactSpace
   rw [index_sobolev_gaugeFixedLinearizationSection_eq_add hs P P' hA' ψ hk,
     index_abelianDeformationSection hs hso,
     index_halfSpinorDiracSection hs (rfl : (-1 : ℂ) = -1) hA']
+
+/-- **The index of the gauge-fixed linearized Seiberg–Witten equations on a connected manifold.**
+Suppose that `X` is connected and that `s` induces the orientation `om` of `X`. At every connection
+`A` and every smooth positive spinor `ψ`, the gauge-fixed linearization `ℒ : H^(t + 1) → H^t` has
+index
+
+`(b₁ - 1 - b₂⁺) + (dim_ℝ ker D_A⁺ - dim_ℝ ker D_A⁻)`,
+
+for the first Betti number of de Rham cohomology, the dimension `b₂⁺` of the harmonic self-dual
+two-forms and the kernels on smooth sections of the Dirac operators of the Levi-Civita
+connection. -/
+theorem index_sobolev_gaugeFixedLinearizationSection_of_connectedSpace [ConnectedSpace X]
+    {om : Manifold.Orientation I₀ X (Fin (2 + 2))} (hso : ∀ x, o[s, x] = om.orientationAt x)
+    (hA' : IsConnectionForm A') (ψ : Γ(W⁺)) {t k : ℝ} (hk : t + (1 : ℕ) = k) :
+    (P.sobolevDifferentialOperatorCLM P'
+      (s.gaugeFixedLinearizationSection_mem_differentialOperators_one hs hA' ψ) hk.le).index =
+      (finrank ℝ (deRhamCohomology I₀ X 1) - 1 -
+          finrank ℝ ((harmonicForms om (show 2 + 2 = 2 + 2 from rfl)).comap
+            (SmoothForm.selfDualForms om).subtype) : ℤ) +
+        ((finrank ℝ (LinearMap.ker (s.halfSpinorDiracSection o hQ b ρ hρ hs
+            (leviCivitaConnection I₀ X) (rfl : (-1 : ℂ) = -1)
+            (isMetricCompatible_leviCivitaConnection I₀) hA')) : ℤ) -
+          finrank ℝ (LinearMap.ker (s.halfSpinorDiracSection o hQ b ρ hρ hs
+            (leviCivitaConnection I₀ X) (neg_neg (1 : ℂ)).symm
+            (isMetricCompatible_leviCivitaConnection I₀) hA'))) := by
+  rw [index_sobolev_gaugeFixedLinearizationSection hs P P' hso hA' ψ hk,
+    finrank_deRhamCohomology_zero, Nat.cast_one]
 
 end TauCeti.SpinCStructure

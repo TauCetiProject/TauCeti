@@ -448,12 +448,16 @@ theorem index_sobolevDifferentialOperatorCLM_eq_of_sub_mem (hDe : IsSectionEllip
       (by rw [← h]; gcongr))
   rwa [add_sub_cancel] at hindex
 
+omit [CompactSpace M] in
 /-- **The index on Sobolev spaces is the index on smooth sections.** The index of an elliptic
 operator `D : H^(t + m)(V) → H^t(W)` is the index `dim ker D - dim (Γ(W) ⧸ D Γ(V))` of `D` acting
 on smooth sections (`LinearMap.index`). No measure or metric is involved. In particular it does not
 depend on the order `t` or on the chart partitions. -/
-theorem index_sobolevDifferentialOperatorCLM_eq_index (hDe : IsSectionElliptic ⟨D, hD⟩)
-    (h : t + m = s) : (A.sobolevDifferentialOperatorCLM B hD h.le).index = D.index := by
+theorem index_sobolevDifferentialOperatorCLM_eq_index [SigmaCompactSpace M]
+    (hDe : IsSectionElliptic ⟨D, hD⟩) (h : t + m = s) :
+    (A.sobolevDifferentialOperatorCLM B hD h.le).index = D.index := by
+  -- `M` is compact, being covered by the compact supports of the finitely many cutoffs of `A`.
+  have := A.compactSpace
   have := finiteDimensional_coker hD hDe
   obtain ⟨K, hK⟩ := (LinearMap.range D).exists_isCompl
   rw [ContinuousLinearMap.index_eq_finrank_sub_of_isCompl _
