@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
-import TauCeti.Analysis.Fourier.ZMod
+public import TauCeti.Analysis.Fourier.ZMod
 
 /-!
 # Sampling shifted exponential series at the centered nodes of a period
@@ -14,8 +13,8 @@ import TauCeti.Analysis.Fourier.ZMod
 For a real shift `r`, the shifted exponential modes `x ↦ exp(2πi(m + r)x)`, `m ∈ ℤ`, are the
 building blocks of functions on a horizontal line that pick up the factor `exp(2πir)` under
 `x ↦ x + 1`. This file samples them at the `J` equispaced nodes `xⱼ = -1/2 + j/J`, `0 ≤ j < J`,
-of the period `[-1/2, 1/2)` centered at the origin, and extracts coefficients from the samples by
-the finite average
+of the period `[-1/2, 1/2)` centered at the origin (`ZMod.centeredNode`), and extracts
+coefficients from the samples by the finite average
 `g ↦ J⁻¹ ∑ⱼ exp(-2πi(n + r)xⱼ) g(xⱼ)`.
 
 The nodes start at `-1/2` rather than at `0`, so this average of the mode of index `m` is not the
@@ -29,13 +28,12 @@ The discrete Fourier value `TauCeti.sampleDFT` is the analogous average over the
 
 ## Main definitions
 
-* `ZMod.centeredNode j`: the node `-1/2 + j/J`.
 * `TauCeti.shiftedSampleCoeff J r n`: the average above, as a linear functional of `g`.
 
 ## Main results
 
-* `ZMod.inv_mul_sum_cexp_centeredNode`: the average of `exp(2πidx)` over the nodes is `(-1)^d` if
-  `J ∣ d`, and `0` otherwise.
+* `TauCeti.shiftedSampleCoeff_cexp`: the sampled coefficient of index `n` of the mode of index `m`
+  is `(-1)^(m - n)` if `J ∣ m - n`, and `0` otherwise.
 * `TauCeti.shiftedSampleCoeff_sum_mul_cexp`: on the horizontal line of height `y`, the sampled
   coefficient of index `n` of a finite sum `∑ₘ aₘ exp(2πi(m + r)(x + iy))` is
   `aₙ exp(-2π(n + r)y)`, if `n` is an index of the sum and no other index is congruent to it
@@ -49,56 +47,6 @@ open Complex Finset
 open scoped Real
 
 variable {J : ℕ} [NeZero J]
-
-namespace ZMod
-
-/-- The `j`-th of the `J` equispaced nodes `-1/2 + j/J`, `0 ≤ j < J`, of the period
-`[-1/2, 1/2)`. -/
-noncomputable def centeredNode (j : ZMod J) : ℝ := -(1 / 2) + j.val / J
-
-omit [NeZero J] in
-/-- The defining formula of `ZMod.centeredNode`. -/
-theorem centeredNode_def (j : ZMod J) : j.centeredNode = -(1 / 2) + j.val / J := (rfl)
-
-omit [NeZero J] in
-/-- The centered nodes lie in the period `[-1/2, 1/2)`. -/
-theorem centeredNode_mem_Ico (j : ZMod J) : j.centeredNode ∈ Set.Ico (-(1 / 2) : ℝ) (1 / 2) := by
-  rcases eq_zero_or_neZero J with rfl | _
-  · norm_num [centeredNode_def]
-  have hJ : (0 : ℝ) < J := Nat.cast_pos.2 (NeZero.pos J)
-  have h : (j.val : ℝ) / J < 1 := (div_lt_one hJ).2 (by exact_mod_cast j.val_lt)
-  have h' : 0 ≤ (j.val : ℝ) / J := by positivity
-  rw [centeredNode_def]
-  constructor <;> linarith
-
-omit [NeZero J] in
-/-- The centered nodes have absolute value at most `1/2`. -/
-theorem abs_centeredNode_le (j : ZMod J) : |j.centeredNode| ≤ 1 / 2 :=
-  abs_le.2 ⟨j.centeredNode_mem_Ico.1, j.centeredNode_mem_Ico.2.le⟩
-
-/-- At a centered node, an exponential of integral frequency `d` is the standard additive character
-up to the sign `(-1)^d` caused by the origin `-1/2` of the nodes. -/
-theorem cexp_mul_centeredNode (j : ZMod J) (d : ℤ) :
-    cexp (2 * π * I * d * j.centeredNode) = (-1) ^ d * stdAddChar (j * (d : ZMod J)) := by
-  have hsign : (-1 : ℂ) ^ d = cexp (d * (-(π * I))) := by
-    rw [exp_intCast_mul, exp_neg_pi_mul_I]
-  rw [← cexp_mul_val_div_eq_stdAddChar, hsign, ← exp_add, centeredNode_def]
-  congr 1
-  push_cast
-  ring
-
-/-- **Character sum at the centered nodes.** The average of `x ↦ exp(2πidx)` over the nodes
-`-1/2 + j/J`, `0 ≤ j < J`, is `(-1)^d` if `J` divides the integer `d`, and `0` otherwise. -/
-theorem inv_mul_sum_cexp_centeredNode (d : ℤ) :
-    (J : ℂ)⁻¹ * ∑ j : ZMod J, cexp (2 * π * I * d * j.centeredNode) =
-      if (J : ℤ) ∣ d then (-1) ^ d else 0 := by
-  have h := sum_inv_mul_stdAddChar_mul (N := J) 0 d ((-1) ^ d)
-  simp only [Int.cast_zero, mul_zero, neg_zero, AddChar.map_zero_eq_one, one_mul, sub_zero,
-    intCast_zmod_eq_zero_iff_dvd] at h
-  rw [← h, mul_sum]
-  exact sum_congr rfl fun j _ ↦ by rw [cexp_mul_centeredNode, mul_comm (_ ^ d)]
-
-end ZMod
 
 namespace TauCeti
 
