@@ -128,30 +128,11 @@ instance LocallyOfFiniteType.isMultiplicative :
 /-- **Right-cancellation of morphisms locally of finite type**: if `f ≫ g` is locally of finite
 type, then `f` is locally of finite type. -/
 theorem LocallyOfFiniteType.of_comp {f : X ⟶ Y} {g : Y ⟶ Z}
-    (hfg : LocallyOfFiniteType (f ≫ g)) : LocallyOfFiniteType f := by
-  classical
-  refine locallyOfFiniteType_of_forall_openImmersion_sq fun x ↦ ?_
-  obtain ⟨CZ, CX, χ, hχ, c₀, hc₀, hsq_fg⟩ := hfg.exists_complete_openImmersion_chart x
-  have hfxO : f.hom.base x ∈ (⟨g.hom.base ⁻¹' Set.range CZ.hom.base,
-      CZ.hom.isOpenEmbedding.isOpen_range.preimage
-        g.hom.base.hom.continuous_toFun⟩ : Opens Y.obj) :=
-    ⟨(CZ.pairComap CX χ).base c₀,
-      CZ.pairComap_comp_hom_base_comp CX χ (f := f.hom) (g := g.hom) hsq_fg hc₀⟩
-  obtain ⟨W, hW, hfxW, hWO⟩ :=
-    Opens.isBasis_iff_nbhd.mp (isBasis_affinoidOpens Y.property.isLocallyAffinoid) hfxO
-  obtain ⟨B, _, _, _, _, _, _, _, T, P', hP', hsheafB, ⟨eW⟩⟩ :=
-    Y.property.isSheafy.exists_complete_isSheaf_of_mem_affinoidOpens hW
-  let CY := ofRestrictIso T P' hP' hsheafB eW
-  obtain ⟨ψ, hsq_g, -⟩ := CZ.existsUnique_pairHom_of_range_subset CY g.hom <| by
-    rintro _ ⟨b, rfl⟩
-    rw [PreAdicSpace.comp_base_apply, ofRestrictIso_hom_base_apply T P' hP' hsheafB eW b]
-    exact hWO (eW.inv.base b).property
-  obtain ⟨TC, sC, hTC, φ, c₁, hc₁, hsq_f, hφψ⟩ := exists_rationalLocalization_lift_sq (f := f.hom)
-    (g := g.hom) CZ CY CX ψ χ (ofRestrictIso_hom_base T P' hP' hsheafB eW hfxW) hc₀ hsq_g hsq_fg
-  exact ⟨CY, CX.rationalLocalization TC sC hTC, φ,
-    .of_comp (hφψ ▸ (isTopologicallyFiniteType_toRationalLocalizationHom
-      CX.pairOfDefinition CX.le_plus CX.isSheaf CX.hom TC sC hTC).comp hχ),
-    c₁, hc₁, hsq_f⟩
+    (hfg : LocallyOfFiniteType (f ≫ g)) : LocallyOfFiniteType f :=
+  (locallyOfFiniteType_iff_chartLocally f).mpr <| chartLocally_of_comp (fun hα hβ ↦ hβ.comp hα)
+    (fun C T s hT ↦ isTopologicallyFiniteType_toRationalLocalizationHom
+      C.pairOfDefinition C.le_plus C.isSheaf C.hom T s hT) (fun h ↦ .of_comp h)
+    ((locallyOfFiniteType_iff_chartLocally (f ≫ g)).mp hfg)
 
 /-- **Restriction of `LocallyOfFiniteType` along an open immersion of the source** (Wedhorn,
 Proposition 8.50): given a commuting square `g ≫ iV = iU ≫ f` of adic spaces with `iU` an open

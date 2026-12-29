@@ -20,7 +20,9 @@ need not be prime). For a finite commutative group `A`, the order of `A[n^∞]` 
 `#A`: its prime factors divide `n`, and the index `[A : A[n^∞]]` is prime to `n` (both by Cauchy's
 theorem). So finite groups of the same order have `n`-primary components of the same order.
 
-For a prime `p` this pins the order down: `#A[p^∞]` is the full power of `p` dividing `#A`.
+For a prime `p` this pins the order down: `#A[p^∞]` is the full power of `p` dividing `#A`. The
+same holds for a finite commutative group `G` written multiplicatively and Mathlib's
+`CommGroup.primaryComponent G p`, which is therefore trivial exactly when `p ∤ #G`.
 
 ## Main results
 
@@ -31,7 +33,10 @@ For a prime `p` this pins the order down: `#A[p^∞]` is the full power of `p` d
   `TauCeti.AddCommGroup.natCard_primaryComponent_eq_of_natCard_eq`: for finite groups, `#A[n^∞]`
   only depends on `#A`.
 * `TauCeti.AddCommGroup.natCard_primaryComponent`: for a prime `p` and a finite group,
-  `#A[p^∞] = p ^ v_p(#A)`.
+  `#A[p^∞] = p ^ v_p(#A)`; `TauCeti.CommGroup.natCard_primaryComponent` is the multiplicative
+  form.
+* `TauCeti.CommGroup.primaryComponent_eq_bot_iff`: for a prime `p` and a finite group, the
+  `p`-primary component is trivial exactly when `p ∤ #G`.
 * `TauCeti.AddCommGroup.natCard_dvd_of_natCard_primaryComponent_dvd` and
   `TauCeti.AddCommGroup.natCard_eq_of_natCard_primaryComponent_eq`: the converses, `#G ∣ #H` for
   finite `G` (resp. `#G = #H` for finite `G` and `H`) if this holds for every prime-primary
@@ -161,5 +166,29 @@ theorem natCard_eq_of_natCard_primaryComponent_eq {G H : Type*} [AddCommGroup G]
     (natCard_dvd_of_natCard_primaryComponent_dvd fun p hp ↦ (h p hp).symm.dvd)
 
 end AddCommGroup
+
+namespace CommGroup
+
+/-- **The order of a prime-primary component** of a finite commutative group, written
+multiplicatively, is the corresponding prime-power factor of the group order: the subgroup
+`CommGroup.primaryComponent G p` of elements of `p`-power order has `p ^ v_p(#G)` elements. -/
+theorem natCard_primaryComponent (G : Type*) [CommGroup G] [Finite G] {p : ℕ} (hp : p.Prime) :
+    Nat.card (CommGroup.primaryComponent G p) = p ^ (Nat.card G).factorization p := by
+  -- transport `TauCeti.AddCommGroup.natCard_primaryComponent` along `Additive`
+  have h := AddCommGroup.natCard_primaryComponent (Additive G) hp
+  rwa [Nat.card_congr (Additive.ofMul.symm : Additive G ≃ G),
+    ← Nat.card_congr (Additive.ofMul.subtypeEquiv fun g ↦ by
+      simp [CommGroup.mem_primaryComponent, AddCommGroup.mem_primaryComponent, ← ofMul_pow] :
+      CommGroup.primaryComponent G p ≃ AddCommGroup.primaryComponent (Additive G) p)] at h
+
+/-- **The `p`-primary component is trivial exactly when `p` does not divide the group order**, for
+a finite commutative group and a prime `p`. -/
+theorem primaryComponent_eq_bot_iff (G : Type*) [CommGroup G] [Finite G] {p : ℕ} (hp : p.Prime) :
+    CommGroup.primaryComponent G p = ⊥ ↔ ¬p ∣ Nat.card G := by
+  rw [← Subgroup.card_eq_one, natCard_primaryComponent G hp, Nat.pow_eq_one,
+    hp.dvd_iff_one_le_factorization Nat.card_pos.ne']
+  simp [hp.ne_one]
+
+end CommGroup
 
 end TauCeti

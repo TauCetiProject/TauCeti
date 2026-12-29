@@ -18,8 +18,10 @@ import TauCeti.LinearAlgebra.Prod
 /-!
 # Index of linear maps
 
-This file extends Mathlib's algebraic `LinearMap.index` API with its invariance under composing with
-a linear equivalence or transporting along linear equivalences (`LinearMap.index_arrowCongr`), its
+This file extends Mathlib's algebraic `LinearMap.index` API with its computation from any
+complement of the range in place of the cokernel (`LinearMap.index_eq_finrank_sub_of_isCompl`),
+its invariance under composing with a linear equivalence or transporting along linear
+equivalences (`LinearMap.index_arrowCongr`), its
 additivity under binary products and finite coordinatewise maps (`LinearMap.index_prodMap`,
 `LinearMap.index_piMap`) with finite free kernels and cokernels, and its behaviour under
 restriction of scalars along a tower of division rings `K → L`: the index gets multiplied by
@@ -42,9 +44,13 @@ the kernel, cokernel and index of an elliptic operator `H^(s+m) → H^s` from th
 where `f'` is the same operator `H^(t+m) → H^t` at a higher order `t` and the hypothesis is
 elliptic regularity.
 
-Over a division ring, a linear map with finite-dimensional cokernel whose index is the dimension of
-its kernel is surjective (`LinearMap.surjective_of_index_eq_finrank_ker`), the converse of
-Mathlib's `LinearMap.index_of_surjective`.
+Over a division ring, a linear map with finite-dimensional cokernel is surjective if and only if its
+cokernel has dimension `0` (`LinearMap.surjective_iff_finrank_coker_eq_zero`). So two linear maps
+with finite-dimensional cokernels of the same dimension are surjective simultaneously
+(`LinearMap.surjective_iff_of_finrank_coker_eq`), and a linear map with finite-dimensional cokernel
+whose index is the dimension of its kernel is surjective
+(`LinearMap.surjective_of_index_eq_finrank_ker`), the converse of Mathlib's
+`LinearMap.index_of_surjective`.
 
 Finally, extending scalars from a field `K` to a nontrivial commutative `K`-algebra `A` preserves
 the dimensions of the kernel and the cokernel, and hence the index
@@ -66,6 +72,12 @@ variable {R M N P : Type*} [Ring R]
 variable [AddCommGroup M] [Module R M]
 variable [AddCommGroup N] [Module R N]
 variable [AddCommGroup P] [Module R P]
+
+/-- The index of `f` is `dim ker f − dim Q` for any complement `Q` of the range of `f`. -/
+lemma index_eq_finrank_sub_of_isCompl (f : M →ₗ[R] N) {Q : Submodule R N}
+    (h : IsCompl (range f) Q) :
+    f.index = (Module.finrank R (ker f) : ℤ) - Module.finrank R Q := by
+  rw [index_eq_finrank_sub, (Submodule.quotientEquivOfIsCompl _ _ h).finrank_eq]
 
 /-- Postcomposition with a linear equivalence leaves the index unchanged. -/
 @[simp]
@@ -258,15 +270,28 @@ open Module
 variable {K M N : Type*} [DivisionRing K] [AddCommGroup M] [Module K M] [AddCommGroup N]
   [Module K N]
 
+/-- A linear map with finite-dimensional cokernel is surjective if and only if its cokernel has
+dimension `0`. -/
+theorem surjective_iff_finrank_coker_eq_zero (f : M →ₗ[K] N) [FiniteDimensional K (N ⧸ range f)] :
+    Function.Surjective f ↔ finrank K (N ⧸ range f) = 0 := by
+  rw [finrank_zero_iff, Submodule.Quotient.subsingleton_iff, range_eq_top]
+
+/-- Two linear maps with finite-dimensional cokernels of the same dimension are surjective
+simultaneously. Neither their domains nor their codomains need be related. -/
+theorem surjective_iff_of_finrank_coker_eq {M' N' : Type*} [AddCommGroup M'] [Module K M']
+    [AddCommGroup N'] [Module K N'] {f : M →ₗ[K] N} {g : M' →ₗ[K] N'}
+    [FiniteDimensional K (N ⧸ range f)] [FiniteDimensional K (N' ⧸ range g)]
+    (h : finrank K (N ⧸ range f) = finrank K (N' ⧸ range g)) :
+    Function.Surjective f ↔ Function.Surjective g := by
+  rw [surjective_iff_finrank_coker_eq_zero, h, surjective_iff_finrank_coker_eq_zero]
+
 /-- A linear map with finite-dimensional cokernel whose index is the dimension of its kernel is
 surjective: the dimension of the cokernel is then `0`. This is the converse of
 `LinearMap.index_of_surjective`. -/
 lemma surjective_of_index_eq_finrank_ker (f : M →ₗ[K] N) [FiniteDimensional K (N ⧸ range f)]
     (hindex : f.index = finrank K (ker f)) : Function.Surjective f := by
-  have hcoker : finrank K (N ⧸ range f) = 0 := by
-    rw [index_eq_finrank_sub] at hindex
-    omega
-  exact range_eq_top.1 (Submodule.Quotient.subsingleton_iff.mp (finrank_zero_iff.mp hcoker))
+  rw [index_eq_finrank_sub] at hindex
+  exact f.surjective_iff_finrank_coker_eq_zero.2 (by omega)
 
 end DivisionRing
 

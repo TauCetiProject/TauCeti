@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.FundamentalVectorField
+import TauCeti.Geometry.Manifold.IsManifold.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.RegularValue
 
 /-!
@@ -53,6 +55,8 @@ an immersion, respectively a submersion.
   `rank d(h ↦ h • x)_g + dim 𝔤_x = dim 𝔤`.
 * `TauCeti.injective_mfderiv_smul_const_iff`: the differential at `g` is injective exactly when
   `𝔤_x = 0`.
+* `TauCeti.Lie.mem_fixedPoints_or_isotropy_eq_bot_of_finrank_eq_one`: a connected
+  one-dimensional group acts locally freely away from its fixed points.
 * `TauCeti.surjective_mfderiv_smul_const_iff`: it is surjective exactly when the orbit tangent
   space at `x` is all of `T_x M`.
 * `TauCeti.finrank_range_mfderiv_smul_const_eq_zero_of_forall_smul_eq`: the orbit map of a point
@@ -225,6 +229,23 @@ theorem injective_mfderiv_smul_const_iff (x : M) (g : G) :
   ext ξ
   rw [comp_apply, mfderiv_smul_mulRightInvariantVectorField, InfinitesimalAction.eval_apply,
     InfinitesimalAction.fundamental_apply]
+
+/-- A smooth action of a connected one-dimensional Lie group on a Banach manifold has trivial
+isotropy algebra away from its fixed points. A nonzero isotropy algebra is the entire Lie algebra,
+so the orbit map has zero differential everywhere and is constant. -/
+theorem Lie.mem_fixedPoints_or_isotropy_eq_bot_of_finrank_eq_one [PreconnectedSpace G]
+    (hE : Module.finrank ℝ E = 1) (x : M) :
+    x ∈ MulAction.fixedPoints G M ∨ (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥ := by
+  refine or_iff_not_imp_right.mpr fun hx ↦ ?_
+  have horbit : MDifferentiable I I' (fun g : G ↦ g • x) :=
+    (ContMDiffSMul.contMDiff_smul_const (n := 1) x).mdifferentiable one_ne_zero
+  intro g
+  refine (horbit.apply_eq_of_mfderiv_eq_zero (fun k ↦ ?_) g 1).trans (one_smul G x)
+  have : IsSimpleModule ℝ (TangentSpace I k) :=
+    isSimpleModule_iff_finrank_eq_one.mpr (by rwa [finrank_tangentSpace])
+  apply ContinuousLinearMap.coe_injective
+  exact (mfderiv I I' (fun g : G ↦ g • x) k).toLinearMap.injective_or_eq_zero.resolve_left
+    (mt (injective_mfderiv_smul_const_iff x k).1 hx)
 
 /-- **The differential of the orbit map is surjective exactly where the fundamental fields span.**
 The differential of `h ↦ h • x` at any point `g` is surjective exactly when the orbit tangent space

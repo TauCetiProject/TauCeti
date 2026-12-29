@@ -144,7 +144,8 @@ private lemma reverseX_naturality {Q : Cᵒᵖ ⥤ A} (α : P ⟶ Q) (n : ℕ) :
       reverseX U P n ≫ ((cechComplexFunctor U).map α).f n := by
   refine hom_ext U Q fun k ↦ ?_
   rw [Category.assoc, Category.assoc, reverseX_comp_factor, Preadditive.comp_zsmul,
-    P.cechComplexFunctor_map_f_comp_cechFaceMap, map_f_comp_factor, reassoc_of% reverseX_comp_factor,
+    P.cechComplexFunctor_map_f_comp_cechFaceMap, map_f_comp_factor,
+    reassoc_of% reverseX_comp_factor,
     Preadditive.zsmul_comp]
 
 private lemma cechComplexMap_f_comp_factor {κ : Type w} {V : κ → C}

@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal
 public import TauCeti.Analysis.Sobolev.Conformal.W1p
-import TauCeti.Analysis.Sobolev.Conformal.JetComparison
 import TauCeti.Geometry.Symplectic.Floer.QuadraticEstimate
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Isolation.Parameter
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 
 /-!
@@ -21,7 +21,9 @@ embed in `C⁰`, so the inverse function theorem does not apply there. For solut
 converge to `u` uniformly this is not needed. If the error of the linearization is quadratic,
 `‖D_u ξ(z)‖ ≤ A ‖ξ(z)‖ ‖(√ρ ξ, ∂s ξ, ∂t ξ)(z)‖` for `ξ = w_k - u`, then
 `‖D_u ξ‖_{L²} ≤ A sup ‖ξ‖ ‖ξ‖_{W^{1,2}}`, and `D_u` is bounded below, so `ξ = 0` once `sup ‖ξ‖` is
-small.
+small. This is the case of a one-point space of parameters of the isolation theorem for families of
+data in `TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Isolation.Parameter`, from which it is
+deduced.
 
 Injectivity, closed range and the index of `D_u` are computed on `W^{1,2}`. So this form of the
 isolation of regular solutions applies directly to what the index theory gives, with no passage to
@@ -99,40 +101,6 @@ theorem exists_pos_forall_mem_norm_floerLinearization_le_mul_norm_jet (hρ : IsW
         exact norm_fderiv_zero_one_add_norm_le_mul_norm_jet _ ha (hab z hz).1
     _ = _ := by ring
 
-/-- If the linearized operator `D_u` on `W^{1,2}_0(U)` satisfies `‖x‖ ≤ C ‖D_u x‖`, then a `C¹` map
-`ξ` with jet in `W^{1,2}_0(U)` and `‖D_u ξ(z)‖ ≤ c ‖(√ρ ξ, ∂s ξ, ∂t ξ)(z)‖` on `U`, for a constant
-`c` with `C c < 1`, vanishes on `U`. -/
-private theorem eqOn_zero_of_norm_floerLinearization_le (hρ : IsWeight U ρ)
-    (hM : MemLp (ω.floerConformalJetCoeff ρ J Ks Kt u) ∞ (volume.restrict U)) {C : ℝ≥0}
-    (hC : ∀ x, ‖x‖ ≤ C * ‖ω.floerConformalSobolevOperator U ρ J Ks Kt u x‖)
-    {ξ : ℝ × ℝ → V} (hξ : ContinuousOn ξ U) (hj : MemLp (jet ρ ξ) 2 (volume.restrict U))
-    (hH : hj.toLp (jet ρ ξ) ∈ H1 V U ρ) {c : ℝ} (hc : C * c < 1)
-    (hD : ∀ z ∈ U, ‖ω.floerLinearization J Ks Kt u ξ z‖ ≤ c * ‖jet ρ ξ z‖) : EqOn ξ 0 U := by
-  have hU := hρ.isOpen.measurableSet
-  set x : H1 V U ρ := ⟨hj.toLp (jet ρ ξ), hH⟩
-  have hxz : ((x : Lp (V × V × V) 2 (volume.restrict U)) : ℝ × ℝ → V × V × V)
-      =ᵐ[volume.restrict U] jet ρ ξ := hj.coeFn_toLp
-  -- The pointwise bound is a bound of the `L²` norm of `D_u ξ`.
-  have hDx : ‖ω.floerConformalSobolevOperator U ρ J Ks Kt u x‖ ≤
-      c * ‖(x : Lp (V × V × V) 2 (volume.restrict U))‖ := by
-    refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
-    filter_upwards [ω.coeFn_floerConformalSobolevOperator hM x, hxz, ae_restrict_mem hU]
-      with z h₁ h₂ hz
-    rw [h₁, h₂, floerConformalJetCoeff_jet ω J Ks Kt u ξ (hρ.pos z hz)]
-    exact hD z hz
-  -- So the class of the jet vanishes, and `ξ` vanishes almost everywhere.
-  have hx0 : x = 0 := norm_le_zero_iff.1 <| by
-    have h₁ := (hC x).trans (mul_le_mul_of_nonneg_left hDx C.coe_nonneg)
-    rw [Submodule.norm_coe] at h₁
-    nlinarith [norm_nonneg x]
-  have h0 : jet ρ ξ =ᵐ[volume.restrict U] 0 := by
-    have h := Lp.coeFn_zero (V × V × V) 2 (volume.restrict U)
-    rw [hx0] at hxz
-    exact hxz.symm.trans h
-  refine eqOn_zero_of_ae_orthonormalJet_eq_zero hρ hξ (areaMeasure_absolutelyContinuous.ae_le ?_)
-  filter_upwards [h0, ae_restrict_mem hU] with z hz hzU
-  rw [orthonormalJet_eq_inv_sqrt_smul_jet (hρ.pos z hzU), hz, Pi.zero_apply, smul_zero]
-
 /-- **Regular rigid Floer solutions are isolated in `W^{1,2}` under uniform convergence.** Let `ρ`
 be a conformal weight on the open set `U` such that every `C²` map on `U` with orthonormal jet in
 `L²(U, ρ ds dt)` lies in `W^{1,2}_0(U)`, as for the pair of pants with its cylindrical weight. Let
@@ -157,22 +125,23 @@ theorem eventually_eqOn_of_injective_floerConformalSobolevOperator (hρ : IsWeig
     (hquad : ∀ᶠ k in l, ∀ z ∈ U, ‖ω.floerLinearization J Ks Kt u (w k - u) z‖ ≤
       A * ‖(w k - u) z‖ * ‖jet ρ (w k - u) z‖) :
     ∀ᶠ k in l, EqOn (w k) u U := by
-  obtain ⟨C, hC⟩ := ContinuousLinearMap.antilipschitz_of_injective_of_isClosed_range _ hinj hclosed
+  -- This is the isolation of `((), u)` for the constant family of data over a point.
+  refine (ω.eventually_eq_and_eqOn_of_injective_floerConformalSobolevOperator_coprod
+    (J := fun _ : Unit ↦ J) (Ks := fun _ ↦ Ks) (Kt := fun _ ↦ Kt) (p := ()) (q := fun _ ↦ ())
+    (L := ∅) hρ hmem hu hM (ω.memLp_floerParameterDeriv_const J Ks Kt u () 2 _)
+    (ω.injective_coprod_floerParameterOperator_const J Ks Kt u () hinj)
+    (by rw [range_coprod_floerParameterOperator_const]; exact hclosed) hw hwj .empty (by simp)
+    fun ε hε ↦ ?_).mono fun _ h ↦ h.2
   -- Uniform closeness makes the quadratic estimate a small multiple of the jet.
-  have hδ : 0 < 1 / ((C : ℝ) * |A| + 1) := by positivity
-  filter_upwards [hwj, hquad, Metric.tendstoUniformlyOn_iff.1 hwu _ hδ] with k hj hq hk
-  have hd : ContDiffOn ℝ 2 (w k - u) U := (hw k).sub hu
-  have h0 := eqOn_zero_of_norm_floerLinearization_le hρ hM (hC.le_mul_norm (map_zero _))
-    hd.continuousOn (memLp_jet_of_memLp_orthonormalJet hρ hj)
-    (toLp_jet_mem_H1_of_toLp_orthonormalJet_mem_W1p hρ hj (hmem _ hd hj))
-    (c := |A| * (1 / ((C : ℝ) * |A| + 1))) (by
-      rw [← mul_assoc, mul_one_div, div_lt_one (by positivity)]
-      exact lt_add_one _) fun z hz ↦ (hq z hz).trans ?_
-  · exact fun z hz ↦ sub_eq_zero.1 (h0 hz)
-  · have hkz : ‖(w k - u) z‖ ≤ 1 / ((C : ℝ) * |A| + 1) := by
-      rw [Pi.sub_apply, ← dist_eq_norm, dist_comm]
-      exact (hk z hz).le
-    gcongr
-    exact le_abs_self A
+  filter_upwards [hquad, Metric.tendstoUniformlyOn_iff.1 hwu (ε / (|A| + 1)) (by positivity)]
+    with k hq hk z hz
+  have hkz : ‖(w k - u) z‖ ≤ ε / (|A| + 1) := by
+    rw [Pi.sub_apply, ← dist_eq_norm, dist_comm]
+    exact (hk z hz).le
+  have hA : A * ‖(w k - u) z‖ ≤ ε := by
+    rw [le_div_iff₀ (by positivity)] at hkz
+    nlinarith [le_abs_self A, norm_nonneg ((w k - u) z)]
+  rw [ω.floerParameterDeriv_const, zero_apply, add_zero, indicator_empty, add_zero]
+  exact (hq z hz).trans (by gcongr)
 
 end TauCeti.SymplecticForm
