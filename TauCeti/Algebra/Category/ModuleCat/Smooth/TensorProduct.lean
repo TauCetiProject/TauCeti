@@ -171,18 +171,17 @@ theorem relativeDiscreteModules_moduleCatBaseChange (f : R ⟶ S)
     relativeDiscreteModules k Λ S ((moduleCatBaseChange Λ f).obj M) := by
   rw [relativeDiscreteModules_iff] at hM ⊢
   -- The base change is spanned by the images of the `Λ`-linear maps `m ↦ s ⊗ m`, for `s` in `S`.
-  let g (s : S) : (ModuleCat.restrictScalars
-      (Algebra.TensorProduct.includeRight : Λ →ₐ[k] R ⊗[k] Λ).toRingHom).obj M →ₗ[Λ]
-      (ModuleCat.restrictScalars (Algebra.TensorProduct.includeRight :
-        Λ →ₐ[k] S ⊗[k] Λ).toRingHom).obj ((moduleCatBaseChange Λ f).obj M) :=
-    { toFun m := moduleCatBaseChangeTmul Λ f s m
-      map_add' := moduleCatBaseChangeTmul_add_right Λ f s
-      -- By `ModuleCat.restrictScalars.smul_def`, `l` acts on both restrictions as `1 ⊗ l`.
-      map_smul' l m := ((tmul_smul_moduleCatBaseChangeTmul Λ f 1 s l (N := M) m).trans
-        (congrArg (moduleCatBaseChangeTmul Λ f · _) (one_mul s))).symm }
+  let g (s : S) :=
+    ((moduleCatBaseChangeUnit Λ f).app M ≫ (forgetCoefficients Λ S).map (s • 𝟙 _)).hom
+  have hg (s : S) (m : M) : g s m = moduleCatBaseChangeTmul Λ f s m := by
+    have hs : s • moduleCatBaseChangeTmul Λ f 1 m = moduleCatBaseChangeTmul Λ f s m := by
+      rw [← algebraMap_smul (S ⊗[k] Λ), algebraMap_smul_moduleCatBaseChangeTmul, mul_one]
+    exact (congrArg ((forgetCoefficients Λ S).map (s • 𝟙 _)).hom
+      (moduleCatBaseChangeUnit_app_hom_apply Λ f M m)).trans
+        ((forgetCoefficients_map_smul_id_hom_apply Λ _ s _).trans hs)
   refine discreteModules_of_iSup_range_eq_top g (eq_top_iff.2 fun x _ => ?_) fun _ => hM
   induction x using moduleCatBaseChange_obj_inductionOn with
-  | tmul s m => exact Submodule.mem_iSup_of_mem s ⟨m, rfl⟩
+  | tmul s m => exact Submodule.mem_iSup_of_mem s ⟨m, hg s m⟩
   | add x y hx hy => exact add_mem (hx trivial) (hy trivial)
 
 variable (Λ R) in
