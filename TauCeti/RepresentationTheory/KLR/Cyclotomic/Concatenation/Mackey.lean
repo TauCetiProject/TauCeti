@@ -193,6 +193,7 @@ theorem lastCrossingMap_tmul (i j : I) (a b : middle) :
     LinearMap.mulRight_apply, AlgHom.toLinearMap_apply]
 
 /-- The last-crossing map intertwines the outer left actions. -/
+@[simp]
 theorem lastCrossingMap_smul (i j : I) (c : middle) (x : initialBlockTensor P Λ n) :
     lastCrossingMap P Λ n i j (c • x) = place c * lastCrossingMap P Λ n i j x := by
   unfold lastCrossingMap
@@ -203,6 +204,7 @@ theorem lastCrossingMap_smul (i j : I) (c : middle) (x : initialBlockTensor P Λ
   simp only [map_mul, mul_assoc]
 
 /-- The last-crossing map intertwines the outer right actions. -/
+@[simp]
 theorem lastCrossingMap_op_smul (i j : I) (c : middle) (x : initialBlockTensor P Λ n) :
     lastCrossingMap P Λ n i j (op c • x) = lastCrossingMap P Λ n i j x * place c := by
   unfold lastCrossingMap
@@ -243,6 +245,7 @@ theorem lastColorTensorProjection_tmul (i j : I) (a b : middle) :
     LinearMap.mulRight_apply, LinearMap.mulLeft_apply]
 
 /-- The projection commutes with the outer left action. -/
+@[simp]
 theorem lastColorTensorProjection_smul (i j : I) (c : middle) (x : initialBlockTensor P Λ n) :
     lastColorTensorProjection P Λ n i j (c • x) = c • lastColorTensorProjection P Λ n i j x := by
   unfold lastColorTensorProjection
@@ -250,6 +253,7 @@ theorem lastColorTensorProjection_smul (i j : I) (c : middle) (x : initialBlockT
   exact mul_assoc s a (p j)
 
 /-- The projection commutes with the outer right action. -/
+@[simp]
 theorem lastColorTensorProjection_op_smul (i j : I) (c : middle) (x : initialBlockTensor P Λ n) :
     lastColorTensorProjection P Λ n i j (op c • x) =
       op c • lastColorTensorProjection P Λ n i j x := by
