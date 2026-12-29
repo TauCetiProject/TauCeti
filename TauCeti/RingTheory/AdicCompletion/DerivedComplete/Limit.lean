@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Limits
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 
 /-!
@@ -60,6 +59,14 @@ private noncomputable def inverseTelescopeCone {c : Cone F} {f : R}
             exact (congrFun (telescope_symm_compLeft (b i)
               (b j) (F.map g).hom (p i x)) n) } }
 
+/-- The projection of the coordinate cone evaluates the inverse telescope at `n`. -/
+private lemma inverseTelescopeCone_π_app_apply {c : Cone F} {f : R}
+    (b : ∀ j, Function.Bijective (telescope (F.obj j) f)) (n : ℕ) (j : J) (x : ℕ → c.pt) :
+    ((inverseTelescopeCone (c := c) b n).π.app j).hom x =
+      (LinearEquiv.ofBijective _ (b j)).symm ((c.π.app j).hom.compLeft ℕ x) n :=
+  -- The cone leg is the composite of the pointwise projection, inverse and evaluation.
+  rfl
+
 /-- A coordinate map is determined by its composites with the projections. -/
 private lemma eq_coord {c : Cone F} (hc : IsLimit c)
     (n : ℕ) (g : (ℕ → c.pt) →ₗ[R] c.pt)
@@ -86,8 +93,12 @@ theorem CategoryTheory.Limits.IsLimit.isDerivedComplete {R : Type u} [CommRing R
   let lift (n : ℕ) : (ℕ → c.pt) →ₗ[R] c.pt := (hc.lift (d n)).hom
   let y (x : ℕ → c.pt) (n : ℕ) := lift n x
   have hp (j : J) (x : ℕ → c.pt) (n : ℕ) :
-      (c.π.app j).hom (y x n) = inv j ((c.π.app j).hom.compLeft ℕ x) n :=
-    DFunLike.congr_fun (congrArg ModuleCat.Hom.hom (hc.fac (d n) j)) x
+      (c.π.app j).hom (y x n) = inv j ((c.π.app j).hom.compLeft ℕ x) n := by
+    have fac := congrArg ModuleCat.Hom.hom (hc.fac (d n) j)
+    rw [ModuleCat.hom_comp] at fac
+    refine (LinearMap.comp_apply (f := (c.π.app j).hom) (g := lift n) x).symm.trans ?_
+    exact (DFunLike.congr_fun fac x).trans (inverseTelescopeCone_π_app_apply (c := c)
+      (fun i ↦ (h i).bijective hf) n j x)
   have ht (j : J) (x : ℕ → c.pt) :
       (c.π.app j).hom.compLeft ℕ (telescope c.pt f x) =
         telescope (F.obj j) f ((c.π.app j).hom.compLeft ℕ x) :=
@@ -100,7 +111,8 @@ theorem CategoryTheory.Limits.IsLimit.isDerivedComplete {R : Type u} [CommRing R
       (LinearMap.comp_apply (f := lift n) (g := telescope c.pt f) z)).trans ?_
     refine (hp j (telescope c.pt f z) n).trans ?_
     refine (congrArg (fun w ↦ inv j w n) (ht j z)).trans ?_
-    exact congrFun ((inv j).apply_symm_apply ((c.π.app j).hom.compLeft ℕ z)) n
+    exact congrFun (LinearEquiv.ofBijective_symm_apply_apply
+      (telescope (F.obj j) f) (h := (h j).bijective hf) ((c.π.app j).hom.compLeft ℕ z)) n
   refine ⟨left.injective, fun x ↦ ⟨y x, funext fun n ↦ ?_⟩⟩
   rw [telescope_apply f (y x) n]
   refine eq_coord hc n (lift n - f • lift (n + 1)) (fun z j ↦ ?_) x
@@ -108,4 +120,5 @@ theorem CategoryTheory.Limits.IsLimit.isDerivedComplete {R : Type u} [CommRing R
   rw [← telescope_apply f (y z) n]
   refine (telescope_apply_compLeft f (c.π.app j).hom (y z) n).symm.trans ?_
   refine (congrArg (fun w ↦ telescope (F.obj j) f w n) (funext (hp j z))).trans ?_
-  exact congrFun ((inv j).symm_apply_apply ((c.π.app j).hom.compLeft ℕ z)) n
+  exact congrFun (LinearEquiv.apply_ofBijective_symm_apply
+    (telescope (F.obj j) f) (h := (h j).bijective hf) ((c.π.app j).hom.compLeft ℕ z)) n
