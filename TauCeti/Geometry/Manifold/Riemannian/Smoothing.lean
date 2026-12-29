@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Prod.Topology
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Interpolation
-import TauCeti.Topology.UnitInterval.SmoothTransition
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Step
 
 /-!
 # Smoothing paths of Riemannian metrics
@@ -29,8 +29,9 @@ The cylinder interpolation extends the straight segment construction in
 `ContMDiffRiemannianMetric.concordant_of_forall_hasPositiveScalarCurvature_convexCombination`
 to successive transitions between families.
 
-We use Mathlib's `exists_monotone_Icc_subset_open_cover_unitInterval` and
-`unitInterval.smoothTransition`. At each subdivision step we interpolate the entire cylinder
+We use Mathlib's `exists_monotone_Icc_subset_open_cover_unitInterval` and Tau Ceti's
+`TauCeti.smoothStep`, which rescales Mathlib's `Real.smoothTransition` to each subdivision
+interval. At each step we interpolate the entire cylinder
 metric with the next constant cylinder using `ContMDiffRiemannianMetric.convexCombinationFun`.
 The old path is already constant wherever the new weight is nonzero.
 -/
@@ -62,12 +63,9 @@ private theorem append_transition {a b : ℝ} (hab : a < b)
       (∀ p q, (F p).inner q = (f (p, q.2)).cylinder.inner q) ∧
       (∀ p t, t ≤ a → f (p, t) = g (p, t)) ∧ (∀ p t, b ≤ t → f (p, t) = h p) ∧
       ∀ t, ∃ u, ∀ p, f (p, t) = (g (p, t)).convexCombination (h p) u := by
-  let w (t : ℝ) := unitInterval.smoothTransition ((t - a) / (b - a))
-  have hw : Continuous w := unitInterval.continuous_smoothTransition.comp (by fun_prop)
-  have hw' : ContDiff ℝ ∞ (fun t ↦ (w t : ℝ)) := by
-    simp only [w, unitInterval.coe_smoothTransition]
-    exact (Real.smoothTransition.contDiff (n := ⊤)).comp
-      ((contDiff_id.sub contDiff_const).div_const _)
+  let w (t : ℝ) : unitInterval := ⟨TauCeti.smoothStep a b t, TauCeti.smoothStep_mem_Icc a b t⟩
+  have hw : Continuous w := (TauCeti.continuous_smoothStep a b).subtype_mk _
+  have hw' : ContDiff ℝ ∞ (fun t ↦ (w t : ℝ)) := TauCeti.contDiff_smoothStep a b
   let v (q : M × ℝ) := (w q.2 : ℝ)
   have hv : ContMDiff (I.prod 𝓘(ℝ)) 𝓘(ℝ) ∞ v := hw'.contMDiff.comp contMDiff_snd
   have hv₀ (q) : 0 ≤ v q := (w q.2).property.1
@@ -85,12 +83,10 @@ private theorem append_transition {a b : ℝ} (hab : a < b)
     simp only [convexCombinationFun_inner, hinner, cylinder_inner, convexCombination_inner, v]
     ring
   · intro p t ht
-    have hw₀ : w t = 0 := unitInterval.smoothTransition_of_nonpos
-      (div_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr ht) (sub_nonneg.mpr hab.le))
+    have hw₀ : w t = 0 := Subtype.ext (TauCeti.smoothStep_of_le_left hab.le ht)
     simp only [hw₀, convexCombination_zero]
   · intro p t ht
-    have hw₁ : w t = 1 := unitInterval.smoothTransition_of_one_le
-      ((one_le_div (sub_pos.mpr hab)).mpr (sub_le_sub ht le_rfl))
+    have hw₁ : w t = 1 := Subtype.ext (TauCeti.smoothStep_of_right_le hab ht)
     simp only [hw₁, convexCombination_one]
 
 end Bundle.ContMDiffRiemannianMetric

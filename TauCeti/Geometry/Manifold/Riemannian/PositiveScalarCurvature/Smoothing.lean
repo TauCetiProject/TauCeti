@@ -86,7 +86,7 @@ open Filter Topology
 traversed at speed `c` differs from that of the corresponding slice by at most `c² C`.
 The bound holds for all real times and speeds. No curvature sign is required. -/
 theorem Continuous.exists_bound_abs_scalarCurvature_compTime_mul_sub
-    {g : P × ℝ → Metrics} {G : P → Cylinders} (hg : Continuous g) (hG : Continuous G)
+    {g : P × ℝ → Metrics} {G : P → Cylinders} (hG : Continuous G)
     (hi : ∀ p q, (G p).inner q = (g (p, q.2)).cylinder.inner q)
     (hl : ∀ p t, t ≤ 0 → g (p, t) = g (p, 0))
     (hr : ∀ p t, 1 ≤ t → g (p, t) = g (p, 1)) :
@@ -95,20 +95,25 @@ theorem Continuous.exists_bound_abs_scalarCurvature_compTime_mul_sub
         (g (p, c * t)).scalarCurvature x| ≤ c ^ 2 * C := by
   let D (q : P × M × ℝ) :=
     |(G q.1).scalarCurvature q.2 - (g (q.1, q.2.2)).scalarCurvature q.2.1|
+  -- At zero speed the cylinder is the product over the slice at the chosen time.
+  have hfrozen : Continuous fun q : P × M × ℝ ↦ (g (q.1, q.2.2)).cylinder := by
+    refine (continuous_compTime_affine 2 (hG.comp continuous_fst) continuous_snd.snd
+      (continuous_const (y := 0))).congr fun q ↦ ?_
+    ext ⟨x, t⟩
+    simp only [Function.comp_apply, compTime_inner, hi, zero_mul, add_zero]
+    rw [cylinder_inner_mk _ x q.2.2 t]
   have hd : Continuous D :=
     ((continuous_scalarCurvature_chartC2.comp (hG.prodMap continuous_id)).sub
-      (continuous_scalarCurvature_chartC2.comp
-        ((hg.comp (continuous_fst.prodMk continuous_snd.snd)).prodMk continuous_snd.fst))).abs
+      ((continuous_scalarCurvature_chartC2.comp (hfrozen.prodMk continuous_snd)).congr
+        fun q ↦ scalarCurvature_cylinder _ q.2)).abs
   obtain ⟨C, hC⟩ := (isCompact_univ.prod (isCompact_univ.prod
     (isCompact_Icc (a := (0 : ℝ)) (b := 1)))).bddAbove_image hd.continuousOn
   refine ⟨max 0 C, le_max_left _ _, fun c p x t ↦ ?_⟩
-  have hderiv : deriv (fun t : ℝ ↦ c * t) = fun _ ↦ c := by
-    ext
-    simp
   have hderiv₂ : iteratedDeriv 2 (fun t : ℝ ↦ c * t) t = 0 := by
-    rw [iteratedDeriv_succ, iteratedDeriv_one, hderiv, deriv_const]
+    rw [iteratedDeriv_succ, iteratedDeriv_one, deriv_const_mul_id' c, deriv_const]
   rw [scalarCurvature_compTime_of_forall_inner_eq_cylinder (g := fun s ↦ g (p, s))
-    (hi p) _ (Module.finBasis ℝ E) BoundarylessManifold.isInteriorPoint, hderiv, hderiv₂]
+    (hi p) _ (Module.finBasis ℝ E) BoundarylessManifold.isInteriorPoint,
+    deriv_const_mul_id' c, hderiv₂]
   have halg (a b : ℝ) : c ^ 2 * a + (1 - c ^ 2) * b - b = c ^ 2 * (a - b) := by ring
   rw [zero_mul, sub_zero, halg, abs_mul, abs_of_nonneg (sq_nonneg c)]
   refine mul_le_mul_of_nonneg_left ?_ (sq_nonneg c)
@@ -142,7 +147,7 @@ theorem Continuous.exists_pos_le_scalarCurvature_cylinder_of_isotopy
         (c⁻¹ ≤ q.2 → (F (c, p)).inner q = (γ (p, 1)).cylinder.inner q) ∧
         ((∀ t, (γ (p, t)).inner q.1 = (γ (p, 0)).inner q.1) →
           (F (c, p)).inner q = (γ (p, 0)).cylinder.inner q) := by
-  obtain ⟨g, G, hg, hG, hi, hl, hr, hfix, ε, hε, hb⟩ :=
+  obtain ⟨g, G, -, hG, hi, hl, hr, hfix, ε, hε, hb⟩ :=
     hγ.exists_smoothMetricPath_pos_le_scalarCurvature hpos isOpen_univ fun _ ↦ trivial
   have hslice (p : P) (t : ℝ) (x : M) : ε ≤ (g (p, t)).scalarCurvature x := by
     have h (s : unitInterval) : ε ≤ (g (p, s)).scalarCurvature x := by
@@ -154,7 +159,7 @@ theorem Continuous.exists_pos_le_scalarCurvature_cylinder_of_isotopy
     · rw [hr p t ht', ← hr p 1 le_rfl]
       exact h 1
     exact h ⟨t, ht, ht'⟩
-  obtain ⟨C, -, hC⟩ := hg.exists_bound_abs_scalarCurvature_compTime_mul_sub hG hi
+  obtain ⟨C, -, hC⟩ := hG.exists_bound_abs_scalarCurvature_compTime_mul_sub hi
     (fun p t ht ↦ (hl p t ht).trans (hl p 0 le_rfl).symm)
     (fun p t ht ↦ (hr p t ht).trans (hr p 1 le_rfl).symm)
   let F (z : ℝ × P) := (G z.2).compTime (φ := (z.1 * ·)) (contDiff_const.mul contDiff_id)

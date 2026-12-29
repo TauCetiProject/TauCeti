@@ -89,19 +89,15 @@ theorem continuous_compTime_affine [LocallyCompactSpace E] (k : ℕ∞)
   let A (q : P × T) : E × ℝ := (q.2.val.1, s q.1 + c q.1 * q.2.val.2)
   have ha (q : P × T) : A q ∈ T := ht.symm.subset ⟨(ht.subset q.2.property).1, trivial⟩
   have hA : Continuous A := by unfold A; fun_prop
-  let L (p : P) := ContinuousLinearMap.id ℝ (E × ℝ) + (c p - 1) •
-    (ContinuousLinearMap.inr ℝ E ℝ).comp (ContinuousLinearMap.snd ℝ E ℝ)
-  have hL : Continuous L := by unfold L; fun_prop
-  have he (p : P) (w : E × ℝ) : L p w = (w.1, c p * w.2) := by
-    ext <;> simp [L]
-    ring
+  let L (p : P) := (ContinuousLinearMap.id ℝ E).prodMap (c p • ContinuousLinearMap.id ℝ ℝ)
+  have hL : Continuous L := continuous_const.prod_mapL ℝ (hc.smul continuous_const)
   have hd := (hG (x, t) m hm).comp (continuous_fst.prodMk (hA.subtype_mk ha))
   let B := ContinuousMultilinearMap.compContinuousLinearMapContinuousMultilinear ℝ
     (fun _ : Fin m ↦ E × ℝ) (fun _ ↦ E × ℝ) (E × ℝ →L[ℝ] E × ℝ →L[ℝ] ℝ)
   have hB := B.cont.comp (continuous_pi fun _ ↦ hL.comp (continuous_fst (Y := T)))
   refine (hB.clm_apply hd).congr fun q ↦ ?_
   refine Eq.trans ?_ (iteratedFDeriv_chartMetric_compTime (G q.1) x t (s q.1) (c q.1) m
-    q.2.property (L q.1) (he q.1)).symm
+    q.2.property (L q.1) (fun _ ↦ rfl)).symm
   exact ContinuousMultilinearMap.compContinuousLinearMapContinuousMultilinear_apply_apply ℝ
     (fun _ : Fin m ↦ E × ℝ) (fun _ ↦ E × ℝ) _ (fun _ ↦ L q.1) _
 
