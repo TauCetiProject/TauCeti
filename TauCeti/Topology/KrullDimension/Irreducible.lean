@@ -65,8 +65,6 @@ subset, hence the whole space, and in a `T₀` space two points with the same cl
 * `TauCeti.mem_genericPoints_of_le_topologicalKrullDim_closure`: in a space of dimension at most
   `n`, a point whose closure has dimension at least `n` is a generic point of an irreducible
   component.
-* `Topology.IsClosedEmbedding.topologicalKrullDim_closure_singleton`: a closed embedding preserves
-  the dimension of the closure of a point.
 * `TauCeti.topologicalKrullDim_eq_zero_iff_subsingleton`: an irreducible `T₀` space has Krull
   dimension zero if and only if it is a subsingleton.
 * `TauCeti.isClosed_singleton_of_topologicalKrullDim_le_one_of_notMem_genericPoints`: in a `T₀`
@@ -214,13 +212,6 @@ theorem Specializes.eq_of_le_topologicalKrullDim_closure {X : Type*} [Topologica
     (hx : n ≤ topologicalKrullDim (closure {x})) : y = x :=
   (inseparable_iff_closure_eq.mpr (isIrreducible_singleton.closure.eq_of_le_topologicalKrullDim
     isClosed_closure h.closure_subset hy hx)).eq.symm
-
-/-- A closed embedding preserves the dimension of the closure of a point. -/
-theorem Topology.IsClosedEmbedding.topologicalKrullDim_closure_singleton {X Y : Type*}
-    [TopologicalSpace X] [TopologicalSpace Y] {f : X → Y} (hf : Topology.IsClosedEmbedding f)
-    (x : X) : topologicalKrullDim (closure {f x}) = topologicalKrullDim (closure {x}) := by
-  rw [← Set.image_singleton, hf.isClosedMap.closure_image_eq_of_continuous hf.continuous]
-  exact (hf.isEmbedding.homeomorphImage _).isHomeomorph.topologicalKrullDim_eq.symm
 
 namespace TauCeti
 

@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.ProjectivePlane
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Comparison
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Component
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Hyperplane
+import TauCeti.Algebra.DualNumber.Basic
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Dimension
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Stalk
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
@@ -17,6 +18,8 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.GenericPoint
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.KrullDimension
+import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
+import TauCeti.RingTheory.TrivSqZeroExt
 import TauCeti.Topology.KrullDimension.ClosedCover
 import TauCeti.Topology.KrullDimension.Irreducible
 
@@ -51,9 +54,8 @@ variable (k : Type u) [Field k]
 /-- The double point has empty intersection number `2`. -/
 theorem eulerIntersectionNumber_dualNumber (a : Empty → LineBundleClass (Spec (.of k[ε]))) :
     eulerIntersectionNumber k a = 2 := by
-  have : Module.Finite k k[ε] := inferInstanceAs (Module.Finite k (k × k))
-  have h : Module.finrank k k[ε] = 2 :=
-    (Module.finrank_prod (R := k) (M := k) (M' := k)).trans (by simp)
+  have h : Module.finrank k k[ε] = 2 := by
+    rw [TrivSqZeroExt.finrank_eq_finrank_add_one, Module.finrank_self]
   rw [eulerIntersectionNumber_of_isEmpty]
   exact (Scheme.Modules.lengthEulerChar_trivial_spec k (.of k[ε])).trans (by
     rw [Module.length_eq_finrank, ENat.toNat_natCast]
@@ -64,10 +66,6 @@ point. The factor `2` is the length of the local ring in the component formula. 
 example (a : Empty → LineBundleClass (Spec (.of k[ε]))) (x : Spec (.of k[ε])) :
     eulerIntersectionNumber k a = 2 * eulerIntersectionNumber k fun j ↦
       pullback (vanishingIdeal ⟨closure {x}, isClosed_closure⟩).subschemeι (a j) := by
-  have : Module.Finite k k[ε] := inferInstanceAs (Module.Finite k (k × k))
-  have : IsArtinianRing k[ε] :=
-    have : IsScalarTower k k[ε] k[ε] := ⟨Algebra.smul_mul_assoc⟩
-    IsArtinianRing.of_finite k k[ε]
   -- The closed point is the image of the closed immersion `Spec k ⟶ Spec k[ε]`, `ε ↦ 0`.
   let f : k[ε] →ₐ[k] k := TrivSqZeroExt.fstHom k k k
   let i : Spec (.of k) ⟶ Spec (.of k[ε]) := Spec.map (CommRingCat.ofHom f.toRingHom)
@@ -133,8 +131,9 @@ example (hV : Module.finrank k V = 3) {v w : V} (hv : v ≠ 0) (hw : w ≠ 0) :
     mk_toInvertibleSheaf_hyperplaneIdeal_eq_zpow hw, ← zpow_add]
   norm_num
 
-/-- A line in the plane is integral, and it is the closure of a point `η` of dimension one. The
-`𝒪(1)`-degree of this closure is `1`. -/
+/-- The support of a line `V₊(v)` in the plane is the closure of a point `η` whose closure has
+dimension one. This point lies on no line `V₊(w)` with `w` linearly independent of `v`, and the
+`𝒪(1)`-degree of its closure, with the reduced structure, is `1`. -/
 theorem exists_support_hyperplaneIdeal_eq_closure (hV : Module.finrank k V = 3) {v : V}
     (hv : v ≠ 0) :
     ∃ η : Proj 𝒮, ((hyperplaneIdeal k v).support : Set (Proj 𝒮)) = closure {η} ∧
@@ -155,9 +154,7 @@ theorem exists_support_hyperplaneIdeal_eq_closure (hV : Module.finrank k V = 3) 
   refine ⟨I.subschemeι (genericPoint I.subscheme), hsupp, ?_, fun w hw hmem ↦ ?_, ?_⟩
   · have hdim : topologicalKrullDim (closure {I.subschemeι (genericPoint I.subscheme)}) =
         topologicalKrullDim I.subscheme := by
-      rw [← hsupp, ← I.range_subschemeι]
-      exact (I.subschemeι.isClosedEmbedding.isEmbedding.toHomeomorph.isHomeomorph
-        |>.topologicalKrullDim_eq).symm
+      rw [← hsupp, I.topologicalKrullDim_subscheme]
     rw [hdim]
     refine le_antisymm ((isEffectiveCartier_hyperplaneIdeal k hv).topologicalKrullDim_subscheme_le
       (d := 1) (topologicalKrullDim_proj_le_of_finrank_eq_succ (n := 2) hV)) ?_

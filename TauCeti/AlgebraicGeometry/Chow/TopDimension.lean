@@ -174,7 +174,7 @@ lemma mem_pointsOfDimension_iff_of_topologicalKrullDim_le (hX : topologicalKrull
   obtain rfl : m = n := by omega
   refine ⟨mem_genericPoints_of_le_topologicalKrullDim_closure hX ?_, hm⟩
   rw [← height_eq_topologicalKrullDim_closure_singleton, hm]
-  rfl
+  norm_cast
 
 /-- On a scheme of dimension at most `n`, taking closures identifies the points of dimension `n`
 with the irreducible components of dimension `n`. -/

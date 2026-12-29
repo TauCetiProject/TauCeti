@@ -19,6 +19,8 @@ import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 import TauCeti.AlgebraicGeometry.Modules.Stalk.Iso
 import TauCeti.AlgebraicGeometry.Modules.Stalk.Pushforward
 import TauCeti.AlgebraicGeometry.Noetherian
+import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
+import TauCeti.Topology.KrullDimension.Basic
 import TauCeti.Topology.KrullDimension.Irreducible
 
 /-!
@@ -275,9 +277,8 @@ private theorem eulerIntersectionNumber_eq_componentSum
     · simp only [h, finsum_false]
       -- The closure of `ξ` has dimension less than `|ι|`.
       have hdim : topologicalKrullDim I.subscheme = topologicalKrullDim (closure {ξ}) := by
-        rw [I.subschemeι.isClosedEmbedding.isEmbedding.toHomeomorph.isHomeomorph
-          |>.topologicalKrullDim_eq, I.range_subschemeι,
-          Scheme.IdealSheafData.coe_support_vanishingIdeal, Closeds.coe_mk]
+        rw [I.topologicalKrullDim_subscheme, Scheme.IdealSheafData.coe_support_vanishingIdeal,
+          Closeds.coe_mk]
       exact LineBundleClass.eulerIntersectionNumber_eq_zero_of_lt k (hdim.trans_lt
         (lt_of_le_of_ne ((topologicalKrullDim_subspace_le X _).trans hX) h)) _
 
@@ -301,11 +302,11 @@ theorem eulerIntersectionNumber_eq_finsum (M : X.Modules) [M.IsFinitePresentatio
   have hfin (U : X.affineOpens) : Module.Finite Γ(X, U) Γ(M, U) :=
     M.finite_sections_of_isAffineOpen U U.property
   let i := (M.annihilator hfin).subschemeι
-  have hrange : Set.range i = {x : X | Nontrivial (M.presheaf.stalk x)} := by
-    rw [Scheme.IdealSheafData.range_subschemeι]
-    exact Set.ext fun x ↦ M.mem_support_annihilator_iff_nontrivial_stalk hfin
+  have hsupp : ((M.annihilator hfin).support : Set X) =
+      {x : X | Nontrivial (M.presheaf.stalk x)} :=
+    Set.ext fun x ↦ M.mem_support_annihilator_iff_nontrivial_stalk hfin
   have hZ : topologicalKrullDim (M.annihilator hfin).subscheme ≤ Fintype.card ι := by
-    rwa [i.isClosedEmbedding.isEmbedding.toHomeomorph.isHomeomorph.topologicalKrullDim_eq, hrange]
+    rwa [Scheme.IdealSheafData.topologicalKrullDim_subscheme, hsupp]
   have := isIso_unit_app_of_ker_ideal_le_annihilator i M fun U ↦ by
     rw [Scheme.IdealSheafData.ker_subschemeι, M.annihilator_ideal hfin]
   let e : M ≅ (pushforward i).obj ((pullback i).obj M) :=
@@ -395,7 +396,8 @@ theorem eulerIntersectionNumber_pullback_vanishingIdeal_eq_finsum (T : Closeds X
   have hrange : Set.range i = T := by
     rw [Scheme.IdealSheafData.range_subschemeι, Scheme.IdealSheafData.coe_support_vanishingIdeal]
   have hdim : topologicalKrullDim (vanishingIdeal T).subscheme ≤ Fintype.card ι := by
-    rw [hi.isEmbedding.toHomeomorph.isHomeomorph.topologicalKrullDim_eq, hrange]
+    rw [Scheme.IdealSheafData.topologicalKrullDim_subscheme,
+      Scheme.IdealSheafData.coe_support_vanishingIdeal]
     exact hT
   rw [eulerIntersectionNumber_eq_finsum_of_isReduced k hdim]
   refine finsum_mem_eq_of_bijOn i ⟨fun z hz ↦ ⟨hrange ▸ Set.mem_range_self z, ?_⟩,
