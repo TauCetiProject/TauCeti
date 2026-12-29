@@ -12,6 +12,7 @@ public import Mathlib.GroupTheory.IsPerfect
 public import Mathlib.GroupTheory.Solvable
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.RepresentationTheory.Irreducible.Absolute.OfGL
+import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.GroupTheory.IsPerfect
 import TauCeti.LinearAlgebra.Matrix.Spanning
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
@@ -175,8 +176,7 @@ inflation to the absolute Galois group of `F` does. -/
 @[simp]
 theorem hasBigImage_comp_surjective_iff {H : Type*} [Group H] (f : H →* G)
     (hf : Function.Surjective f) : (ρ.comp f).HasBigImage p ↔ ρ.HasBigImage p := by
-  rw [hasBigImage_def, hasBigImage_def, MonoidHom.range_comp, MonoidHom.range_eq_top.2 hf,
-    ← MonoidHom.range_eq_map]
+  rw [hasBigImage_def, hasBigImage_def, MonoidHom.range_comp_of_surjective _ _ hf]
 
 /-- **Big image is kept by a change of coefficients** to another ring of characteristic `p`. -/
 theorem HasBigImage.map {S : Type*} [CommRing S] [CharP S p] (f : R →+* S)
