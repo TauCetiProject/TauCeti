@@ -132,8 +132,9 @@ triangular `p` sends a block upper triangular `X` to `p X p⁻¹`. -/
 noncomputable def blockTriangularAd :
     Representation R (blockTriangularGroup R b) (blockTriangularSubalgebra R R b).toSubmodule :=
   (adRepresentation (blockTriangularGroup R b).subtype).subrepresentation _ fun p X hX ↦ by
-    simpa using ((mem_blockTriangularGroup_iff.1 p.property).mul hX).mul
-      (mem_blockTriangularGroup_iff.1 (inv_mem p.property))
+    simpa using ((mem_blockTriangularGroup_iff.1 p.property).mul
+      (mem_blockTriangularSubalgebra.1 ((Subalgebra.mem_toSubmodule _).1 hX))).mul
+        (mem_blockTriangularGroup_iff.1 (inv_mem p.property))
 
 variable {R b}
 
@@ -182,7 +183,8 @@ theorem detChar_blockTriangularAd_id (p : upperTriangularGroup m R) :
   · intro z
     obtain ⟨X, rfl⟩ := e.surjective z
     -- Conjugation by `q` does not change the diagonal of an upper triangular matrix.
-    simpa [e] using hq.diag_mul_mul_inv ((mem_blockTriangularSubalgebra (R := R)).1 X.property)
+    simpa [e] using hq.diag_mul_mul_inv
+      (mem_blockTriangularSubalgebra.1 ((Subalgebra.mem_toSubmodule _).1 X.property))
       (isUnits_det_units (q : GL m R))
 
 end Borel

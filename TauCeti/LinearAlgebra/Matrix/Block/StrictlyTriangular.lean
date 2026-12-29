@@ -124,13 +124,15 @@ def upperTriangularEquivProd :
     by_cases h : i < j <;> simp [h]
   map_smul' c X := Prod.ext rfl <| Subtype.ext <| Matrix.ext fun i j ↦ by
     by_cases h : i < j <;> simp [h]
-  invFun Y := ⟨diagonal Y.1 + Y.2.val, (blockTriangular_diagonal _).add
-    (mem_strictBlockTriangularSubmodule.1 Y.2.property).blockTriangular⟩
+  invFun Y := ⟨diagonal Y.1 + Y.2.val, (Subalgebra.mem_toSubmodule _).2 <|
+    mem_blockTriangularSubalgebra.2 <| (blockTriangular_diagonal _).add
+      (mem_strictBlockTriangularSubmodule.1 Y.2.property).blockTriangular⟩
   left_inv X := Subtype.ext <| Matrix.ext fun i j ↦ by
     rcases lt_trichotomy i j with h | rfl | h
     · simp [h, h.ne]
     · simp
-    · have hX : X.val i j = 0 := (mem_blockTriangularSubalgebra (R := R)).1 X.property h
+    · have hX : X.val i j = 0 :=
+        mem_blockTriangularSubalgebra.1 ((Subalgebra.mem_toSubmodule _).1 X.property) h
       simp [h.ne', h.not_gt, hX]
   right_inv Y := by
     have h {i j : m} (hij : j ≤ i) : Y.2.val i j = 0 :=
