@@ -147,22 +147,18 @@ theorem le_kolmogorovWidth_of_forall_norm_le {E : Type*} [NormedAddCommGroup E]
   obtain hr0 | hr0 := lt_or_ge r 0
   · exact hr0.le.trans (kolmogorovWidth_nonneg K n)
   refine le_kolmogorovWidth fun W hW ↦ ?_
-  have : FiniteDimensional ℝ W :=
-    Module.rank_lt_aleph0_iff.1 (hW.trans_lt Cardinal.natCast_lt_aleph0)
+  have : FiniteDimensional ℝ W := Module.finite_of_rank_le_nat hW
   -- Every subspace of rank at most `n` is orthogonal to a nonzero vector of `U`.
   have hdisj : ¬Disjoint U Wᗮ := fun h ↦
     ((U.rank_le_of_disjoint_orthogonal W h).trans hW).not_gt hU
-  obtain ⟨x, hxU, hxW, hx⟩ : ∃ x ∈ U, x ∈ Wᗮ ∧ x ≠ 0 := by
-    simpa [Submodule.disjoint_def] using hdisj
-  -- The multiple `y` of `x` of norm `r` lies in `K` and is at distance `r` from `W`.
-  have hy : ‖(r / ‖x‖) • x‖ = r := by
-    simpa only [div_eq_mul_inv, RCLike.ofReal_real_eq_id, id_eq] using
-      norm_smul_inv_norm' (𝕜 := ℝ) hr0 hx
-  have hdist : infDist ((r / ‖x‖) • x) (W : Set E) = r := by
+  have : Nontrivial ↥(U ⊓ Wᗮ) := Submodule.nontrivial_iff_ne_bot.mpr (disjoint_iff.not.mp hdisj)
+  obtain ⟨x, hx⟩ := exists_norm_eq ↥(U ⊓ Wᗮ) hr0
+  change ‖(x : E)‖ = r at hx
+  have hdist : infDist (x : E) (W : Set E) = r := by
     rw [← W.dist_starProjection_eq_infDist,
-      W.starProjection_apply_eq_zero_iff.2 (Wᗮ.smul_mem _ hxW), dist_zero_right, hy]
+      W.starProjection_apply_eq_zero_iff.2 x.property.2, dist_zero_right, hx]
   rw [← hdist]
-  exact hK.infDist_le_iSup_infDist (hr _ (U.smul_mem _ hxU) hy.le) W
+  exact hK.infDist_le_iSup_infDist (hr _ x.property.1 hx.le) W
 
 /-- If the width is less than `c`, some admissible subspace has worst-case distance less than
 `c`. -/

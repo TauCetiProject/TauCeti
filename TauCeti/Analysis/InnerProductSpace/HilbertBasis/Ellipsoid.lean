@@ -36,8 +36,8 @@ the coordinates of `x` are its entries `x i`.
   symmetric and balanced.
 * `HilbertBasis.mem_ellipsoid_of_norm_le`: a vector lies in the ellipsoid if its norm is bounded
   by the semi-axis lengths on its support.
-* `HilbertBasis.norm_le_of_mem_ellipsoid`: a vector whose coordinates are at most `C |xᵢ / aᵢ|` for
-  a point `x` of the ellipsoid has norm at most `C`.
+* `HilbertBasis.norm_le_of_mem_ellipsoid`: for `x` in the ellipsoid and `C ≥ 0`, if
+  `|yᵢ| ≤ C |xᵢ / aᵢ|` for every `i`, then `‖y‖ ≤ C`.
 * `HilbertBasis.isClosed_ellipsoid`: ellipsoids are closed.
 * `HilbertBasis.ellipsoid_subset_closedBall`, `HilbertBasis.isBounded_ellipsoid`: ellipsoids with
   nonzero bounded semi-axes are bounded.
@@ -90,7 +90,7 @@ theorem nonempty_ellipsoid : (b.ellipsoid a).Nonempty :=
 theorem neg_mem_ellipsoid_iff {x : V} : -x ∈ b.ellipsoid a ↔ x ∈ b.ellipsoid a := by
   simp [mem_ellipsoid_iff, neg_div]
 
-/-- The signs of the semi-axes do not matter. -/
+/-- Negating all semi-axes simultaneously leaves the ellipsoid unchanged. -/
 @[simp]
 theorem ellipsoid_neg : b.ellipsoid (-a) = b.ellipsoid a := by
   ext x
@@ -141,8 +141,8 @@ theorem mem_ellipsoid_of_norm_le {x : V} (h : ∀ i, b.repr x i ≠ 0 → ‖x�
         rw [← Finset.sum_div]
         exact div_le_one_of_le₀ hsum (sq_nonneg _)
 
-/-- A vector whose coordinates are at most `C |xᵢ / aᵢ|`, for a point `x` of the ellipsoid, has norm
-at most `C`. -/
+/-- For a point `x` of the ellipsoid and `C ≥ 0`, if `|yᵢ| ≤ C |xᵢ / aᵢ|` for every coordinate,
+then `‖y‖ ≤ C`. -/
 theorem norm_le_of_mem_ellipsoid {x y : V} {C : ℝ} (hC : 0 ≤ C)
     (hx : x ∈ b.ellipsoid a)
     (hy : ∀ i, |b.repr y i| ≤ C * |b.repr x i / a i|) : ‖y‖ ≤ C := by
@@ -158,7 +158,7 @@ theorem norm_le_of_mem_ellipsoid {x y : V} {C : ℝ} (hC : 0 ≤ C)
         rw [← Finset.mul_sum]
         exact mul_le_of_le_one_right (sq_nonneg C) (b.mem_ellipsoid_iff_forall_finset_sum_le.1 hx s)
 
-/-- The distance from an ellipsoid point to a coordinate span is at most `C`
+/-- For `C ≥ 0`, the distance from an ellipsoid point to a coordinate span is at most `C`
 if the remaining semi-axes are nonzero and have absolute value at most `C`. -/
 theorem infDist_span_image_le_of_mem_ellipsoid {s : Set ι} {x : V}
     (hx : x ∈ b.ellipsoid a) {C : ℝ} (hC : 0 ≤ C)
@@ -188,17 +188,13 @@ theorem isClosed_ellipsoid : IsClosed (b.ellipsoid a) := by
   simp only [b.repr_apply_apply]
   fun_prop
 
-/-- An ellipsoid with nonzero semi-axes of absolute value at most `C` lies in the ball of
-radius `C`. -/
+/-- For `C ≥ 0`, an ellipsoid with nonzero semi-axes of absolute value at most `C` lies in
+the closed ball of radius `C` about zero. -/
 theorem ellipsoid_subset_closedBall {C : ℝ} (hC : 0 ≤ C) (ha : ∀ i, a i ≠ 0)
     (haC : ∀ i, |a i| ≤ C) : b.ellipsoid a ⊆ closedBall 0 C := fun x hx ↦ by
   rw [mem_closedBall_zero_iff]
-  refine b.norm_le_of_mem_ellipsoid hC hx fun i ↦ ?_
-  calc |b.repr x i| = |a i| * |b.repr x i / a i| := by
-        rw [← abs_mul, mul_div_cancel₀ _ (ha i)]
-    _ ≤ C * |b.repr x i / a i| := by
-        gcongr
-        exact haC i
+  simpa using b.infDist_span_image_le_of_mem_ellipsoid (s := ∅) hx hC
+    (fun i _ ↦ ⟨abs_pos.mpr (ha i), haC i⟩)
 
 /-- An ellipsoid with nonzero and bounded semi-axes is bounded. -/
 theorem isBounded_ellipsoid (ha : ∀ i, a i ≠ 0) (hbd : BddAbove (range fun i ↦ |a i|)) :

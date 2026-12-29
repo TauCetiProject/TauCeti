@@ -10,7 +10,6 @@ public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Ellipsoid
 
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Projection
-import TauCeti.LinearAlgebra.Span.NatIndexed
 
 /-!
 # Kolmogorov widths of ellipsoids in a Hilbert space
@@ -51,10 +50,10 @@ theorem kolmogorovWidth_ellipsoid (b : HilbertBasis ℕ ℝ V) {a : ℕ → ℝ}
     TauCeti.kolmogorovWidth (b.ellipsoid a) n = a n := by
   refine le_antisymm ?_ ?_
   · -- The coordinate projection onto the span of the first `n` basis vectors.
-    have hW : Module.rank ℝ (Submodule.span ℝ (b '' Iio n)) ≤ n :=
-      Submodule.rank_span_image_Iio_le b n
-    refine (TauCeti.kolmogorovWidth_le hW).trans (Real.iSup_le (fun x ↦ ?_) (ha n).le)
-    refine b.infDist_span_image_le_of_mem_ellipsoid x.property (ha n).le fun i hi ↦ ?_
+    refine (TauCeti.kolmogorovWidth_le_greedyError _ b n).trans
+      (TauCeti.greedyError_le (ha n).le fun x hx ↦ ?_)
+    rw [TauCeti.greedySpace_def]
+    refine b.infDist_span_image_le_of_mem_ellipsoid hx (ha n).le fun i hi ↦ ?_
     rw [abs_of_pos (ha i)]
     exact ⟨ha i, hanti (not_lt.1 hi)⟩
   · -- The vectors of norm at most `aₙ` in the span of the first `n + 1` basis vectors.
