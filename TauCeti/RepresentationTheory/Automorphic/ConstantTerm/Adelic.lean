@@ -72,23 +72,32 @@ theorem constantTerm_def (P : HopfIdeal K G) (f : AdelicPoints (𝓞 K) K G → 
 
 variable {f : AdelicPoints (𝓞 K) K G → V}
 
-/-- Constant terms along conjugate subgroups: `f_{γPγ⁻¹}(γ g) = f_P(g)` for `γ ∈ G(K)`. -/
+/-- Constant terms along conjugate subgroups: `f_{γPγ⁻¹}(γ g) = f_P(g)` for `γ ∈ G(K)`. Of the
+invariance of `f` under `G(K)` this uses `γ` and the rational points of the unipotent radical of
+`γ P γ⁻¹`. -/
 theorem constantTerm_conjugate (P : HopfIdeal K G)
     (hf : Measurable[borel (AdelicPoints (𝓞 K) K G), borel V] f)
-    (hinv : ∀ γ x, f (diagonal (𝓞 K) K G γ * x) = f x) (γ : WithConv (G →ₐ[K] K))
+    (γ : WithConv (G →ₐ[K] K)) (hγf : ∀ x, f (diagonal (𝓞 K) K G γ * x) = f x)
+    (hinv : ∀ δ, diagonal (𝓞 K) K G δ ∈ unipotentRadicalPoints (P.conjugate γ) →
+      ∀ x, f (diagonal (𝓞 K) K G δ * x) = f x)
     (g : AdelicPoints (𝓞 K) K G) :
     constantTerm (P.conjugate γ) f (diagonal (𝓞 K) K G γ * g) = constantTerm P f g :=
   Subgroup.constantTerm_mul_left_of_map_conj_eq _ _ (MonoidHom.mem_range.mpr ⟨γ, rfl⟩)
-    (map_conj_unipotentRadicalPoints P γ) hf (by rintro _ ⟨γ, rfl⟩ x; exact hinv γ x) g
+    (map_conj_unipotentRadicalPoints P γ) hf hγf
+    (by rintro _ ⟨⟨δ, rfl⟩, hδ⟩ x; exact hinv δ hδ x) g
 
-/-- The constant term along `P` is left invariant under `P(K)`. -/
+/-- The constant term along `P` is left invariant under each `p ∈ P(K)` under which `f` is, if `f`
+is left invariant under `N(K)`. In particular it is left invariant under `P(K)` if `f` is. -/
 theorem constantTerm_diagonal_mul (P : HopfIdeal K G)
     (hf : Measurable[borel (AdelicPoints (𝓞 K) K G), borel V] f)
-    (hinv : ∀ γ x, f (diagonal (𝓞 K) K G γ * x) = f x) {p : WithConv (G →ₐ[K] K)}
-    (hp : p ∈ quotientPointsSubgroup G.obj P (CommAlgCat.of K K)) (g : AdelicPoints (𝓞 K) K G) :
+    {p : WithConv (G →ₐ[K] K)} (hp : p ∈ quotientPointsSubgroup G.obj P (CommAlgCat.of K K))
+    (hpf : ∀ x, f (diagonal (𝓞 K) K G p * x) = f x)
+    (hinv : ∀ γ, diagonal (𝓞 K) K G γ ∈ unipotentRadicalPoints P →
+      ∀ x, f (diagonal (𝓞 K) K G γ * x) = f x)
+    (g : AdelicPoints (𝓞 K) K G) :
     constantTerm P f (diagonal (𝓞 K) K G p * g) = constantTerm P f g := by
-  simpa only [HopfIdeal.conjugate_eq_self_of_mem_quotientPointsSubgroup P hp] using
-    constantTerm_conjugate P hf hinv p g
+  have hP := HopfIdeal.conjugate_eq_self_of_mem_quotientPointsSubgroup P hp
+  simpa only [hP] using constantTerm_conjugate P hf p hpf (by simpa only [hP] using hinv) g
 
 /-- The constant term along `P` is left invariant under the adelic points `N(𝔸_K)` of the unipotent
 radical of `P`. This only uses that `f` is left invariant under `N(K)`. -/

@@ -205,7 +205,7 @@ theorem constantTerm_mem_leftInvariant (f : leftInvariant I Γ) :
   mem_leftInvariant_iff.mpr fun γ hγ ↦ by
     simpa only [coe_constantTerm] using Γ.constantTerm_mul_left_of_mem_sup N hγ
       (adelicSmoothFunctions.continuous f.val).borel_measurable
-      (mem_leftInvariant_iff.mp f.property)
+      fun δ hδ ↦ mem_leftInvariant_iff.mp f.property δ hδ.1
 
 section Derived
 

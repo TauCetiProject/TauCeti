@@ -80,7 +80,9 @@ theorem cuspidalFunctions_le_of_conj {κ : Type*} {N' : κ → Subgroup (G × D)
   intro k g
   obtain ⟨i, γ, hγ, hN⟩ := h k
   rw [← hf i (γ⁻¹ * g), ← Γ.constantTerm_mul_left_of_map_conj_eq (N i) hγ hN
-    (adelicSmoothFunctions.continuous f.val).borel_measurable (mem_leftInvariant_iff.mp f.property),
+    (adelicSmoothFunctions.continuous f.val).borel_measurable
+    (mem_leftInvariant_iff.mp f.property γ hγ)
+    (fun δ hδ ↦ mem_leftInvariant_iff.mp f.property δ hδ.1),
     mul_inv_cancel_left]
 
 /-- Constant functions other than zero are not cuspidal. -/
