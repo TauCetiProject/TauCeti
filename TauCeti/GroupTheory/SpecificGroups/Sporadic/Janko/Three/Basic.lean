@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import TauCeti.Data.Nat.Bit.Field
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Presentation
+import TauCeti.GroupTheory.Perm.Table
 
 /-!
 # The ATLAS permutation model of the third Janko group
@@ -76,7 +77,7 @@ for every position passed. The field is the number `Nat.bitField 16 t i` of
 this size the kernel shifts about three times faster than it divides by `2 ^ (16 * i)`.
 
 The kernel decides a statement quantified over `Fin n` by a recursion of depth `n`, and exceeds
-its stack at `n = 6156`. Every statement about all the points is therefore checked in the form
+its stack at `n = 6156`. The inverse laws of the generators are therefore checked in the form
 `∀ (q : Fin 81) (r : Fin 76), P (finProdFinEquiv (q, r))`, about the point `76 * q + r`, whose two
 quantifiers have depths `81` and `76`, and transported along `finProdFinEquiv`.
 
@@ -750,36 +751,49 @@ private theorem direction_checks : a 0 = 2786 ∧ b 0 = 132 ∧ a 6155 = 2913 �
 
 /-! ### The relators -/
 
-/-- Two permutations of the `6156` points are equal once they agree at the point `76 * q + r` for
-all `q < 81` and `r < 76`. -/
-private theorem ext_point {σ τ : Equiv.Perm (Fin 6156)}
-    (h : ∀ (q : Fin 81) (r : Fin 76), σ (finProdFinEquiv (q, r)) = τ (finProdFinEquiv (q, r))) :
-    σ = τ :=
-  Equiv.ext <| (finProdFinEquiv (m := 81) (n := 76)).forall_congr_right.mp <| Prod.forall.mpr h
+/- The kernel evaluates the words of the relators through their tables, written in `81` rows of
+`76` points. -/
+private instance : Equiv.Perm.HasTable 13 76 81 a :=
+  .ofImage aImage (by decide) fun x ↦ (a_apply_val x).symm
 
-/- The eight relators are checked one at a time; the kernel evaluates each word at every point. -/
-private theorem relator0 : a ^ 2 = 1 := ext_point (by decide +kernel)
+private instance : Equiv.Perm.HasTable 13 76 81 b :=
+  .ofImage bImage (by decide) fun x ↦ (b_apply_val x).symm
 
-private theorem relator1 : b ^ 3 = 1 := ext_point (by decide +kernel)
+private instance : Equiv.Perm.HasTable 13 76 81 a⁻¹ :=
+  -- `a` is defined as an involution, so its inverse is the same function
+  .copy (σ := a) inferInstance (Equiv.ext fun _ ↦ rfl)
 
-private theorem relator2 : ⁅a⁻¹, b⁻¹⁆ ^ 9 = 1 := ext_point (by decide +kernel)
+private instance : Equiv.Perm.HasTable 13 76 81 b⁻¹ :=
+  .ofImage (fun i ↦ bImage (bImage i)) (by decide) fun x ↦ (b_inv_apply_val x).symm
 
-private theorem relator3 : (a * b) ^ 19 = 1 := ext_point (by decide +kernel)
+/- The eight relators are checked one at a time, each by the table of its word. -/
+private theorem relator0 : a ^ 2 = 1 :=
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
 
-private theorem relator4 : ((a * b) ^ 6 * (a * b⁻¹) ^ 5) ^ 2 = 1 := ext_point (by decide +kernel)
+private theorem relator1 : b ^ 3 = 1 :=
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
+
+private theorem relator2 : ⁅a⁻¹, b⁻¹⁆ ^ 9 = 1 :=
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
+
+private theorem relator3 : (a * b) ^ 19 = 1 :=
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
+
+private theorem relator4 : ((a * b) ^ 6 * (a * b⁻¹) ^ 5) ^ 2 = 1 :=
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 private theorem relator5 :
     ((a * b * (a * b) * (a * b⁻¹)) ^ 2 * (a * b) * (a * b⁻¹) * (a * b⁻¹) * (a * b) *
       (a * b⁻¹)) ^ 2 = 1 :=
-  ext_point (by decide +kernel)
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 private theorem relator6 :
     a * b * (a * b) * (a * b * (a * b⁻¹)) ^ 3 * (a * b) * (a * b) * (a * b * (a * b⁻¹)) ^ 4 *
       (a * b⁻¹) * (a * b * (a * b⁻¹)) ^ 3 = 1 :=
-  ext_point (by decide +kernel)
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 private theorem relator7 : ((a * b) ^ 3 * (a * b * (a * b⁻¹)) ^ 2) ^ 4 = 1 :=
-  ext_point (by decide +kernel)
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 /-! ### Orders -/
 

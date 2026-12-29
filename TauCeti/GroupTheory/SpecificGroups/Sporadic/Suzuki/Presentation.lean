@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Presentation
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Suzuki.Basic
+import TauCeti.GroupTheory.Perm.Table
 
 /-!
 # The presentation of the Suzuki sporadic group holds in its permutation model
@@ -545,84 +546,126 @@ the `1782` points. Entry `i` of the table is the image of the point `i`, and als
   Function.Involutive.toPerm (fun i : Fin 1782 ↦ Fin.ofNat 1782 (Nat.bitField 12 t i))
     (by unfold Function.Involutive; decide +kernel)
 
+/- The kernel evaluates words in these permutations through their tables, written in `54` rows of
+`33` points. -/
+private instance : Equiv.Perm.HasTable 12 33 54 a := .ofPerm a (by decide)
+
+private instance : Equiv.Perm.HasTable 12 33 54 b := .ofPerm b (by decide)
+
+private instance : Equiv.Perm.HasTable 12 33 54 c := .ofPerm c (by decide)
+
+private instance : Equiv.Perm.HasTable 12 33 54 d := .ofPerm d (by decide)
+
+private instance : Equiv.Perm.HasTable 12 33 54 e := .ofPerm e (by decide)
+
+private instance : Equiv.Perm.HasTable 12 33 54 f := .ofPerm f (by decide)
+
+private instance : Equiv.Perm.HasTable 12 33 54 a⁻¹ := .ofPerm _ (by decide)
+
+private instance : Equiv.Perm.HasTable 12 33 54 b⁻¹ := .ofPerm _ (by decide)
+
+private instance : Equiv.Perm.HasTable 12 33 54 c⁻¹ := .ofPerm _ (by decide)
+
+private instance : Equiv.Perm.HasTable 12 33 54 d⁻¹ := .ofPerm _ (by decide)
+
+private instance : Equiv.Perm.HasTable 12 33 54 e⁻¹ := .ofPerm _ (by decide)
+
+private instance : Equiv.Perm.HasTable 12 33 54 f⁻¹ := .ofPerm _ (by decide)
+
+private instance : Equiv.Perm.HasTable 12 33 54 imageA := .ofPerm imageA (by decide)
+
+private instance : Equiv.Perm.HasTable 12 33 54 imageB := .ofPerm imageB (by decide)
+
+private instance : Equiv.Perm.HasTable 12 33 54 imageC := .ofPerm imageC (by decide)
+
+private instance : Equiv.Perm.HasTable 12 33 54 imageD := .ofPerm imageD (by decide)
+
+private instance : Equiv.Perm.HasTable 12 33 54 imageE := .ofPerm imageE (by decide)
+
+private instance : Equiv.Perm.HasTable 12 33 54 imageF := .ofPerm imageF (by decide)
+
+private instance : Equiv.Perm.HasTable 12 33 54 imageG := .ofPerm imageG (by decide)
+
+private instance : Equiv.Perm.HasTable 12 33 54 imageA⁻¹ := .ofPerm _ (by decide)
+
 /-! ### The images and the generators of the model as words in each other -/
 
 /-- The image of the generator `a` as a word of 10 letters in the generators of the model. -/
 theorem imageA_eq :
-    imageA = c⁻¹ * a * c * d⁻¹ * e⁻¹ * c * b⁻¹ * d * a⁻¹ * e := by
-  decide +kernel
+    imageA = c⁻¹ * a * c * d⁻¹ * e⁻¹ * c * b⁻¹ * d * a⁻¹ * e :=
+  Equiv.Perm.eq_of_table (by decide +kernel)
 
 /-- The image of the generator `b` as a word of 9 letters in the generators of the model. -/
 theorem imageB_eq :
-    imageB = f⁻¹ * c * d * a⁻¹ * c⁻¹ * d * a⁻¹ * c * f := by
-  decide +kernel
+    imageB = f⁻¹ * c * d * a⁻¹ * c⁻¹ * d * a⁻¹ * c * f :=
+  Equiv.Perm.eq_of_table (by decide +kernel)
 
 /-- The image of the generator `c` as a word of 10 letters in the generators of the model. -/
 theorem imageC_eq :
-    imageC = c⁻¹ * d⁻¹ * c⁻¹ * a * c⁻¹ * d * d * e⁻¹ * a * c := by
-  decide +kernel
+    imageC = c⁻¹ * d⁻¹ * c⁻¹ * a * c⁻¹ * d * d * e⁻¹ * a * c :=
+  Equiv.Perm.eq_of_table (by decide +kernel)
 
 /-- The image of the generator `d` as a word of 10 letters in the generators of the model. -/
 theorem imageD_eq :
-    imageD = a * b * e⁻¹ * d⁻¹ * e⁻¹ * d⁻¹ * b⁻¹ * e⁻¹ * d⁻¹ * a⁻¹ := by
-  decide +kernel
+    imageD = a * b * e⁻¹ * d⁻¹ * e⁻¹ * d⁻¹ * b⁻¹ * e⁻¹ * d⁻¹ * a⁻¹ :=
+  Equiv.Perm.eq_of_table (by decide +kernel)
 
 /-- The image of the generator `e` as a word of 11 letters in the generators of the model. -/
 theorem imageE_eq :
-    imageE = d * c⁻¹ * d⁻¹ * b * d * e * d * a⁻¹ * d * d * c⁻¹ := by
-  decide +kernel
+    imageE = d * c⁻¹ * d⁻¹ * b * d * e * d * a⁻¹ * d * d * c⁻¹ :=
+  Equiv.Perm.eq_of_table (by decide +kernel)
 
 /-- The image of the generator `f` as a word of 10 letters in the generators of the model. -/
 theorem imageF_eq :
-    imageF = e⁻¹ * d⁻¹ * d⁻¹ * b * c⁻¹ * b * e * d * a⁻¹ * c⁻¹ := by
-  decide +kernel
+    imageF = e⁻¹ * d⁻¹ * d⁻¹ * b * c⁻¹ * b * e * d * a⁻¹ * c⁻¹ :=
+  Equiv.Perm.eq_of_table (by decide +kernel)
 
 /-- The image of the generator `g` as a word of 11 letters in the generators of the model. -/
 theorem imageG_eq :
-    imageG = c * f⁻¹ * a⁻¹ * b * c⁻¹ * a * b * c⁻¹ * a⁻¹ * f * c⁻¹ := by
-  decide +kernel
+    imageG = c * f⁻¹ * a⁻¹ * b * c⁻¹ * a * b * c⁻¹ * a⁻¹ * f * c⁻¹ :=
+  Equiv.Perm.eq_of_table (by decide +kernel)
 
 /-- The first generator of the model as a word of 26 letters in the seven images. -/
 theorem a_eq :
     a = imageC * imageD * imageB * imageC * imageA * imageB * imageA * imageC * imageD * imageF *
       imageB * imageC * imageD * imageC * imageB * imageA * imageE * imageD * imageC * imageF *
-      imageB * imageA * imageC * imageB * imageD * imageC := by
-  decide +kernel
+      imageB * imageA * imageC * imageB * imageD * imageC :=
+  Equiv.Perm.eq_of_table (by decide +kernel)
 
 /-- The second generator of the model as a word of 30 letters in the seven images. -/
 theorem b_eq :
     b = imageD * imageB * imageC * imageD * imageE * imageD * imageB * imageC * imageD * imageC *
       imageB * imageC * imageD * imageC * imageF * imageB * imageA * imageC * imageD * imageC *
-      imageB * imageE * imageD * imageC * imageD * imageC * imageB * imageA * imageB * imageF := by
-  decide +kernel
+      imageB * imageE * imageD * imageC * imageD * imageC * imageB * imageA * imageB * imageF :=
+  Equiv.Perm.eq_of_table (by decide +kernel)
 
 /-- The third generator of the model as a word of 12 letters in the seven images. -/
 theorem c_eq :
     c = imageA * imageB * imageA * imageB * imageC * imageE * imageD * imageC * imageB * imageA *
-      imageB * imageA := by
-  decide +kernel
+      imageB * imageA :=
+  Equiv.Perm.eq_of_table (by decide +kernel)
 
 /-- The fourth generator of the model as a word of 26 letters in the seven images. -/
 theorem d_eq :
     d = imageC * imageB * imageF * imageD * imageC * imageD * imageC * imageB * imageE * imageD *
       imageC * imageB * imageA * imageD * imageC * imageB * imageE * imageD * imageF * imageB *
-      imageC * imageD * imageC * imageB * imageE * imageF := by
-  decide +kernel
+      imageC * imageD * imageC * imageB * imageE * imageF :=
+  Equiv.Perm.eq_of_table (by decide +kernel)
 
 /-- The fifth generator of the model as a word of 29 letters in the seven images. -/
 theorem e_eq :
     e = imageC * imageD * imageC * imageD * imageE * imageD * imageB * imageC * imageD * imageA *
       imageB * imageA * imageC * imageB * imageE * imageD * imageC * imageF * imageB * imageA *
-      imageC * imageB * imageD * imageC * imageB * imageE * imageD * imageC * imageD := by
-  decide +kernel
+      imageC * imageB * imageD * imageC * imageB * imageE * imageD * imageC * imageD :=
+  Equiv.Perm.eq_of_table (by decide +kernel)
 
 /-- The sixth generator of the model as a word of 33 letters in the seven images. -/
 theorem f_eq :
     f = imageB * imageF * imageB * imageA * imageB * imageC * imageD * imageC * imageB * imageF *
       imageD * imageA * imageB * imageA * imageC * imageB * imageE * imageD * imageC * imageB *
       imageD * imageC * imageE * imageD * imageC * imageB * imageF * imageG * imageB * imageA *
-      imageC * imageB * imageG := by
-  decide +kernel
+      imageC * imageB * imageG :=
+  Equiv.Perm.eq_of_table (by decide +kernel)
 
 /-! ### The assignment and the relators -/
 
@@ -694,39 +737,38 @@ theorem range_presentationImage :
     exacts [⟨⟨0, by omega⟩, rfl⟩, ⟨⟨1, by omega⟩, rfl⟩, ⟨⟨2, by omega⟩, rfl⟩,
       ⟨⟨3, by omega⟩, rfl⟩, ⟨⟨4, by omega⟩, rfl⟩, ⟨⟨5, by omega⟩, rfl⟩, ⟨⟨6, by omega⟩, rfl⟩]
 
-/- The relators in five closed blocks, each small enough for instance synthesis to assemble its
-decision procedure and for the kernel to evaluate it: the seven generators are involutions, the
-seven labelled edges of the two Coxeter paths, the fourteen commuting pairs (those beginning with
-`a` or `b`, then those beginning with `c`, `d` or `e`), and the six further relations. -/
+/- The relators in five blocks: the seven generators are involutions, the seven labelled edges of
+the two Coxeter paths, the fourteen commuting pairs (those beginning with `a` or `b`, then those
+beginning with `c`, `d` or `e`), and the six further relations. -/
 private theorem relators_sq :
     imageA ^ 2 = 1 ∧ imageB ^ 2 = 1 ∧ imageC ^ 2 = 1 ∧ imageD ^ 2 = 1 ∧ imageE ^ 2 = 1 ∧
       imageF ^ 2 = 1 ∧ imageG ^ 2 = 1 := by
-  decide +kernel
+  and_intros <;> exact Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 private theorem relators_edge :
     (imageA * imageB) ^ 5 = 1 ∧ (imageB * imageC) ^ 3 = 1 ∧ (imageC * imageD) ^ 8 = 1 ∧
       (imageD * imageE) ^ 3 = 1 ∧ (imageB * imageF) ^ 3 = 1 ∧ (imageF * imageG) ^ 4 = 1 ∧
       (imageG * imageB) ^ 3 = 1 := by
-  decide +kernel
+  and_intros <;> exact Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 private theorem relators_commute_ab :
     (imageA * imageC) ^ 2 = 1 ∧ (imageA * imageD) ^ 2 = 1 ∧ (imageA * imageE) ^ 2 = 1 ∧
       (imageA * imageF) ^ 2 = 1 ∧ (imageA * imageG) ^ 2 = 1 ∧ (imageB * imageD) ^ 2 = 1 ∧
       (imageB * imageE) ^ 2 = 1 := by
-  decide +kernel
+  and_intros <;> exact Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 private theorem relators_commute_cde :
     (imageC * imageE) ^ 2 = 1 ∧ (imageC * imageF) ^ 2 = 1 ∧ (imageC * imageG) ^ 2 = 1 ∧
       (imageD * imageF) ^ 2 = 1 ∧ (imageD * imageG) ^ 2 = 1 ∧ (imageE * imageF) ^ 2 = 1 ∧
       (imageE * imageG) ^ 2 = 1 := by
-  decide +kernel
+  and_intros <;> exact Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 private theorem relators_mixed :
     imageA⁻¹ * (imageC * imageD) ^ 4 = 1 ∧ imageA⁻¹ * (imageF * imageG) ^ 2 = 1 ∧
       (imageA * imageB * imageC * imageF) ^ 5 = 1 ∧ (imageB * imageF * imageG) ^ 5 = 1 ∧
       ((imageB * imageC * imageD * imageC * imageD) ^ 5 * imageE) ^ 3 = 1 ∧
       (imageA * imageB * imageC * imageG) ^ 5 = 1 := by
-  decide +kernel
+  and_intros <;> exact Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 /-- **The relators of `Suz` hold in the model.** All thirty-four transcribed relators of the
 presentation of `Suz` evaluate to `1` at `presentationImage`. -/

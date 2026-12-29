@@ -9,6 +9,7 @@ public import TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Presentation
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.Data.Fin.Tuple.Basic
 public import Mathlib.GroupTheory.SpecificGroups.Alternating
+import TauCeti.GroupTheory.Perm.Table
 
 /-!
 # The ATLAS permutation model of the Higman--Sims group
@@ -96,19 +97,29 @@ def b : Equiv.Perm (Fin 100) where
 example : b 0 = 85 ∧ b⁻¹ 0 = 46 ∧ (a * b) 0 = 48 ∧ (b * a) 0 = 73 := by
   decide +kernel
 
+/- The kernel evaluates words in these permutations through their tables, written in `10` rows of
+`10` points. -/
+private instance : Equiv.Perm.HasTable 7 10 10 a := .ofPerm a (by decide)
+
+private instance : Equiv.Perm.HasTable 7 10 10 b := .ofPerm b (by decide)
+
+private instance : Equiv.Perm.HasTable 7 10 10 a⁻¹ := .ofPerm _ (by decide)
+
+private instance : Equiv.Perm.HasTable 7 10 10 b⁻¹ := .ofPerm _ (by decide)
+
 /-- The first file generator is an involution. -/
 theorem orderOf_a : orderOf a = 2 :=
-  orderOf_eq_prime (by decide +kernel) (by decide +kernel)
+  orderOf_eq_prime (Equiv.Perm.eq_one_of_table (by decide +kernel)) (by decide +kernel)
 
 /-- The second file generator has order five. -/
 theorem orderOf_b : orderOf b = 5 :=
   have : Fact (Nat.Prime 5) := ⟨by decide⟩
-  orderOf_eq_prime (by decide +kernel) (by decide +kernel)
+  orderOf_eq_prime (Equiv.Perm.eq_one_of_table (by decide +kernel)) (by decide +kernel)
 
 /-- The product of the file generators has order eleven. -/
 theorem orderOf_a_mul_b : orderOf (a * b) = 11 :=
   have : Fact (Nat.Prime 11) := ⟨by decide⟩
-  orderOf_eq_prime (by decide +kernel) (by decide +kernel)
+  orderOf_eq_prime (Equiv.Perm.eq_one_of_table (by decide +kernel)) (by decide +kernel)
 
 end HS
 
@@ -162,41 +173,48 @@ private abbrev s2 := a⁻¹ * (b⁻¹) ^ 2
 private abbrev sn1 := a⁻¹ * (b⁻¹)⁻¹
 private abbrev sn2 := a⁻¹ * ((b⁻¹)⁻¹) ^ 2
 
-private theorem relator1 : (a⁻¹) ^ 2 = 1 := by decide +kernel
+private theorem relator1 : (a⁻¹) ^ 2 = 1 :=
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
 
-private theorem relator2 : (b⁻¹) ^ 5 = 1 := by decide +kernel
+private theorem relator2 : (b⁻¹) ^ 5 = 1 :=
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
 
-private theorem relator3 : s1 ^ 11 = 1 := by decide +kernel
+private theorem relator3 : s1 ^ 11 = 1 :=
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
 
-private theorem relator4 : s2 ^ 10 = 1 := by decide +kernel
+private theorem relator4 : s2 ^ 10 = 1 :=
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
 
-private theorem relator5 : ⁅(a⁻¹)⁻¹, (b⁻¹)⁻¹⁆ ^ 5 = 1 := by decide +kernel
+private theorem relator5 : ⁅(a⁻¹)⁻¹, (b⁻¹)⁻¹⁆ ^ 5 = 1 :=
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
 
-private theorem relator6 : ⁅(a⁻¹)⁻¹, (b⁻¹ * a⁻¹ * b⁻¹)⁻¹⁆ ^ 3 = 1 := by decide +kernel
+private theorem relator6 : ⁅(a⁻¹)⁻¹, (b⁻¹ * a⁻¹ * b⁻¹)⁻¹⁆ ^ 3 = 1 :=
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
 
-private theorem relator7 : ⁅(a⁻¹)⁻¹, ((b⁻¹) ^ 2)⁻¹⁆ ^ 6 = 1 := by decide +kernel
+private theorem relator7 : ⁅(a⁻¹)⁻¹, ((b⁻¹) ^ 2)⁻¹⁆ ^ 6 = 1 :=
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 private theorem relator8 :
-    s1 * s1 * s2 * sn1 * sn2 * sn1 * s2 * s1 * s1 * sn2 ^ 4 = 1 := by
-  decide +kernel
+    s1 * s1 * s2 * sn1 * sn2 * sn1 * s2 * s1 * s1 * sn2 ^ 4 = 1 :=
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
 
-private theorem relator9 : s1 * (s2 * sn2 ^ 2) ^ 2 * s2 * s1 * s2 * (sn1 * s2) ^ 2 = 1 := by
-  decide +kernel
+private theorem relator9 : s1 * (s2 * sn2 ^ 2) ^ 2 * s2 * s1 * s2 * (sn1 * s2) ^ 2 = 1 :=
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 private theorem relator10 :
-    s1 * s1 * s2 ^ 2 * s1 * sn1 ^ 2 * s1 * s2 ^ 2 * s1 * s1 * sn2 * sn1 * sn2 = 1 := by
-  decide +kernel
+    s1 * s1 * s2 ^ 2 * s1 * sn1 ^ 2 * s1 * s2 ^ 2 * s1 * s1 * sn2 * sn1 * sn2 = 1 :=
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
 
-private theorem relator11 : (s1 * s1 * s2 * sn1 * sn2 * s1 * s1 * sn1) ^ 2 = 1 := by
-  decide +kernel
+private theorem relator11 : (s1 * s1 * s2 * sn1 * sn2 * s1 * s1 * sn1) ^ 2 = 1 :=
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 private theorem relator12 :
-    (s1 * s1 * s2) ^ 2 * s1 * s1 * sn1 * s1 * s1 * s2 ^ 3 * s1 * s1 * sn1 = 1 := by
-  decide +kernel
+    (s1 * s1 * s2) ^ 2 * s1 * s1 * sn1 * s1 * s1 * s2 ^ 3 * s1 * s1 * sn1 = 1 :=
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 private theorem relator13 :
-    s1 * (s1 * s2) ^ 3 * s1 * s1 * s2 * sn1 * s1 * sn2 * s1 * sn1 * s2 = 1 := by
-  decide +kernel
+    s1 * (s1 * s2) ^ 3 * s1 * s1 * s2 * sn1 * s1 * sn2 * s1 * sn1 * s2 = 1 :=
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 /-- All thirteen transcribed relators hold on the inverse ATLAS generators. -/
 theorem relators_hold (t : Relator (Fin hsPresentation.generatorCount))

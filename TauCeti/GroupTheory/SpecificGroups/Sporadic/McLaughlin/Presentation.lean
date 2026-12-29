@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Presentation
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.McLaughlin.Basic
 import Mathlib.Algebra.Group.Subgroup.Pointwise
+import TauCeti.GroupTheory.Perm.Table
 
 /-!
 # The presentation of the McLaughlin group holds in the ATLAS model
@@ -73,8 +74,17 @@ theorem range_presentationImage : Set.range presentationImage = {a⁻¹, b⁻¹}
     · exact ⟨⟨0, by omega⟩, presentationImage_zero _⟩
     · exact ⟨⟨1, by omega⟩, presentationImage_one _⟩
 
-/- Split the closed permutation checks so elaboration stays within the default resource
-limits. All computations, including those in the generator definitions, are kernel-checked. -/
+/- The kernel evaluates words in these permutations through their tables, written in `25` rows of
+`11` points. -/
+private instance : Equiv.Perm.HasTable 9 11 25 a := .ofPerm a (by decide)
+
+private instance : Equiv.Perm.HasTable 9 11 25 b := .ofPerm b (by decide)
+
+private instance : Equiv.Perm.HasTable 9 11 25 a⁻¹ := .ofPerm _ (by decide)
+
+private instance : Equiv.Perm.HasTable 9 11 25 b⁻¹ := .ofPerm _ (by decide)
+
+/- The relators, one kernel check for each. -/
 private abbrev x := a⁻¹
 private abbrev y := b⁻¹
 private abbrev s₁ := x * y
@@ -82,26 +92,52 @@ private abbrev s₂ := x * y ^ 2
 private abbrev t₁ := x * y⁻¹
 private abbrev t₂ := x * y⁻¹ ^ 2
 
-private theorem relator0 : x ^ 2 = 1 := by decide +kernel
-private theorem relator1 : y ^ 5 = 1 := by decide +kernel
-private theorem relator2 : ⁅x⁻¹, y⁻¹⁆ ^ 5 = 1 := by decide +kernel
-private theorem relator3 : s₁ ^ 11 = 1 := by decide +kernel
-private theorem relator4 : s₂ ^ 12 = 1 := by decide +kernel
-private theorem relator5 : ⁅x⁻¹, (y ^ 2)⁻¹⁆ ^ 6 = 1 := by decide +kernel
-private theorem relator6 : (s₁ * t₂) ^ 7 = 1 := by decide +kernel
-private theorem relator7 : ⁅x⁻¹, (y⁻¹ ^ 2 * s₁ * s₁ * s₂)⁻¹⁆ ^ 2 = 1 := by
-  decide +kernel
+private theorem relator0 : x ^ 2 = 1 :=
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
+
+private theorem relator1 : y ^ 5 = 1 :=
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
+
+private theorem relator2 : ⁅x⁻¹, y⁻¹⁆ ^ 5 = 1 :=
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
+
+private theorem relator3 : s₁ ^ 11 = 1 :=
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
+
+private theorem relator4 : s₂ ^ 12 = 1 :=
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
+
+private theorem relator5 : ⁅x⁻¹, (y ^ 2)⁻¹⁆ ^ 6 = 1 :=
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
+
+private theorem relator6 : (s₁ * t₂) ^ 7 = 1 :=
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
+
+private theorem relator7 : ⁅x⁻¹, (y⁻¹ ^ 2 * s₁ * s₁ * s₂)⁻¹⁆ ^ 2 = 1 :=
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
+
 private theorem relator8 :
-    ⁅x⁻¹, (y⁻¹ ^ 2 * s₂ * t₁ * s₁ * s₂ ^ 2 * s₁ * t₁)⁻¹⁆ = 1 := by
-  decide +kernel
-private theorem relator9 : ⁅x⁻¹, (y * s₂ ^ 3)⁻¹⁆ ^ 2 = 1 := by decide +kernel
-private theorem relator10 : ⁅x⁻¹, (y ^ 2 * s₁ * s₂ ^ 2)⁻¹⁆ ^ 2 = 1 := by decide +kernel
+    ⁅x⁻¹, (y⁻¹ ^ 2 * s₂ * t₁ * s₁ * s₂ ^ 2 * s₁ * t₁)⁻¹⁆ = 1 :=
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
+
+private theorem relator9 : ⁅x⁻¹, (y * s₂ ^ 3)⁻¹⁆ ^ 2 = 1 :=
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
+
+private theorem relator10 : ⁅x⁻¹, (y ^ 2 * s₁ * s₂ ^ 2)⁻¹⁆ ^ 2 = 1 :=
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
+
 private theorem relator11 :
-    s₁ * s₂ * t₂ * s₁ * t₁ * s₂ * (t₂ * s₁) ^ 2 * (s₂ * t₂ * s₂) ^ 2 = 1 := by
-  decide +kernel
-private theorem relator12 : ⁅x⁻¹, (y ^ 2 * s₂ * t₁ * s₂)⁻¹⁆ ^ 2 = 1 := by decide +kernel
-private theorem relator13 : ⁅x⁻¹, (y ^ 2 * s₁)⁻¹⁆ ^ 4 = 1 := by decide +kernel
-private theorem relator14 : ⁅x⁻¹, (y ^ 2 * s₂)⁻¹⁆ ^ 4 = 1 := by decide +kernel
+    s₁ * s₂ * t₂ * s₁ * t₁ * s₂ * (t₂ * s₁) ^ 2 * (s₂ * t₂ * s₂) ^ 2 = 1 :=
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
+
+private theorem relator12 : ⁅x⁻¹, (y ^ 2 * s₂ * t₁ * s₂)⁻¹⁆ ^ 2 = 1 :=
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
+
+private theorem relator13 : ⁅x⁻¹, (y ^ 2 * s₁)⁻¹⁆ ^ 4 = 1 :=
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
+
+private theorem relator14 : ⁅x⁻¹, (y ^ 2 * s₂)⁻¹⁆ ^ 4 = 1 :=
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 /-- All fifteen transcribed McLaughlin relators hold on the inverse file generators. -/
 theorem lift_presentationImage_toFreeGroup_eq_one :
