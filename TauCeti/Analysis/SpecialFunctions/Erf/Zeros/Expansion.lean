@@ -8,8 +8,11 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Erf.Complex
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
+import TauCeti.Analysis.Asymptotics.Lemmas
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.NearZero
 import TauCeti.Analysis.SpecialFunctions.Erf.Log
 import TauCeti.Analysis.SpecialFunctions.Erf.Voigt
 import TauCeti.Analysis.SpecialFunctions.Erf.Zeros.Basic
@@ -121,15 +124,7 @@ private theorem isBigO_log_mul_faddeeva_add :
       simp [hu, Finset.sum_range_succ]
       ring
   have h1 : u =O[l] fun z ↦ (‖z‖ ^ 2)⁻¹ := by
-    have h3 : (fun z : ℂ ↦ 1 / (2 * z ^ 2)) =O[l] fun z ↦ (‖z‖ ^ 2)⁻¹ :=
-      .of_bound 1 (.of_forall fun z ↦ by
-        simp only [norm_mul, norm_pow, norm_ofNat, norm_inv, norm_norm, one_mul, one_div, mul_inv]
-        exact mul_le_of_le_one_left (by positivity) (by norm_num))
-    have h4 : (fun z : ℂ ↦ (‖z‖ ^ 4)⁻¹) =O[l] fun z ↦ (‖z‖ ^ 2)⁻¹ := .of_bound 1 (by
-      filter_upwards [hnorm.eventually_ge_atTop 1] with z hz
-      rw [one_mul, Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)]
-      exact inv_anti₀ (by positivity) (pow_le_pow_right₀ hz (by norm_num)))
-    exact ((h2.trans h4).sub h3).congr_left fun z ↦ by ring
+    simpa [hu, l] using isBigO_mul_faddeeva_I_mul_sub_sum 1
   have h0 : Tendsto u l (𝓝 0) := h1.trans_tendsto
     (tendsto_inv_atTop_zero.comp ((tendsto_pow_atTop two_ne_zero).comp hnorm))
   have hlog : (fun z ↦ log (1 + u z) - u z) =O[l] fun z ↦ (‖z‖ ^ 4)⁻¹ := by
@@ -164,8 +159,6 @@ private theorem tendsto_one_add_abs_div_sq (hlam : Tendsto lam l atTop) (hmu : m
   filter_upwards [hlam.eventually_gt_atTop 0] with i hi
   simp only [Function.comp_apply]
   field_simp
-
-private theorem one_add_I_sq : (1 + I) ^ 2 = 2 * I := by linear_combination I_sq
 
 private theorem norm_one_add_I_mul_mul_sq (a : ℝ) (b : ℂ) :
     ‖(1 + I) * a * b‖ ^ 2 = 2 * a ^ 2 * ‖b‖ ^ 2 := by
@@ -226,11 +219,9 @@ private theorem isBigO_log_mul_faddeeva_comp (hlam : Tendsto lam l atTop)
       rw [one_div, mul_inv, norm_mul, norm_inv, norm_inv, norm_pow, norm_ofNat, one_mul,
         Real.norm_of_nonneg (by positivity)]
       exact (mul_le_of_le_one_left (by positivity) (by norm_num)).trans hi)
-  have h3 : (fun i ↦ (lam i ^ 2)⁻¹ ^ 2) =O[l] fun i ↦ (lam i ^ 2)⁻¹ := by
-    refine .of_bound 1 ?_
-    filter_upwards [hlam.eventually_ge_atTop 1] with i hi
-    rw [one_mul, Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)]
-    exact pow_le_of_le_one (by positivity) (inv_le_one_of_one_le₀ (one_le_pow₀ hi)) two_ne_zero
+  have h3 : (fun i ↦ (lam i ^ 2)⁻¹ ^ 2) =O[l] fun i ↦ (lam i ^ 2)⁻¹ :=
+    ((isLittleO_pow_id one_lt_two).comp_tendsto (tendsto_inv_atTop_zero.comp
+      ((tendsto_pow_atTop two_ne_zero).comp hlam))).isBigO
   exact ⟨h1, ((h1.trans h3).sub h2).congr_left fun i ↦ by simp⟩
 
 /-- The first approximation `v² = 1 + O((1 + |μ|)/λ²)`. -/
@@ -247,9 +238,8 @@ private theorem isBigO_sq_sub_one (hlam : Tendsto lam l atTop)
   have hv2 : 1 / 2 ≤ ‖v i‖ := by nlinarith [norm_nonneg (v i)]
   have hv0 : 0 < ‖v i‖ := one_half_pos.trans_le hv2
   have hlog : ‖log (v i)‖ ≤ ‖v i‖ + 2 + π := by
-    refine (norm_le_abs_re_add_abs_im _).trans (add_le_add ?_
-      (by rw [log_im]; exact abs_arg_le_pi (v i)))
-    rw [log_re, abs_le]
+    refine (Complex.norm_log_le_abs_log_norm_add_pi _).trans (add_le_add_left ?_ _)
+    rw [abs_le]
     have h1 := Real.log_le_self (inv_nonneg.2 hv0.le)
     have h2 := inv_anti₀ one_half_pos hv2
     rw [Real.log_inv] at h1
@@ -287,7 +277,7 @@ private theorem isBigO_log_sub (hlam : Tendsto lam l atTop) (hmu : mu =O[l] lam)
     ((log_sub_self_isBigO.comp_tendsto (h1.trans_tendsto h0)).trans (h1.pow 2)).congr_left
       fun i ↦ by simp
   have h3 : (fun i ↦ ((1 + |mu i|) / lam i ^ 2) ^ 2) =O[l] fun i ↦ (1 + |mu i|) / lam i ^ 2 :=
-    ((h0.isBigO_one ℝ).mul (isBigO_refl _ l)).congr (fun _ ↦ (sq _).symm) fun _ ↦ one_mul _
+    ((isLittleO_pow_id one_lt_two).comp_tendsto h0).isBigO
   exact ⟨h1, ((h2.trans h3).add h1).congr_left fun i ↦ by ring, h2⟩
 
 /-- The second approximation: `w = (1 + i)λv` satisfies
@@ -454,16 +444,14 @@ private theorem isBigO_pow_mul_zpow (hlam : Tendsto lam l atTop) (hmu : mu =O[l]
     (hNj : N ≤ j) :
     (fun i ↦ (1 + |mu i|) ^ j * lam i ^ (1 - 2 * (j : ℤ)))
       =O[l] fun i ↦ (1 + |mu i|) ^ N * lam i ^ (1 - 2 * (N : ℤ)) := by
-  refine .of_bound 1 ?_
-  filter_upwards [(tendsto_one_add_abs_div_sq hlam hmu).eventually_le_const one_pos,
-    hlam.eventually_gt_atTop 0] with i hi hl
-  have hpow (k : ℕ) : (1 + |mu i|) ^ k * lam i ^ (1 - 2 * (k : ℤ)) =
-      lam i * ((1 + |mu i|) / lam i ^ 2) ^ k := by
+  have hpow (k : ℕ) : (fun i ↦ lam i * ((1 + |mu i|) / lam i ^ 2) ^ k) =ᶠ[l]
+      fun i ↦ (1 + |mu i|) ^ k * lam i ^ (1 - 2 * (k : ℤ)) := by
+    filter_upwards [hlam.eventually_gt_atTop 0] with i hl
     rw [zpow_sub₀ hl.ne', zpow_one, zpow_mul, div_pow]
     norm_cast
     ring
-  rw [one_mul, Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity), hpow, hpow]
-  exact mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one (by positivity) hi hNj) hl.le
+  exact ((isBigO_refl lam l).mul ((isBigO_pow_pow_nhds_zero_of_le hNj).comp_tendsto
+    (tendsto_one_add_abs_div_sq hlam hmu))).congr' (hpow j) (hpow N)
 
 /-- The terms of index at least `N` are absorbed in the remainder for `N` terms. -/
 private theorem isBigO_term (hlam : Tendsto lam l atTop) (hmu : mu =O[l] lam) {N j : ℕ}
@@ -564,9 +552,8 @@ theorem isBigO_sub_sum_of_range_eq_erfc_eq {c : ℝ} (hc : 0 < c) {z : ℕ → �
   have hlamsq (n : ℕ) : lam n ^ 2 = (n + 1 - 1 / 8) * π := by rw [hlam, Real.sq_sqrt (hpos n).le]
   obtain ⟨hlamT, hmuO⟩ := tendsto_atTop_and_isBigO hc hlam hlam0 hmu
   set v : ℕ → ℂ := fun n ↦ z n / ((1 + I) * lam n)
-  have h1I : (1 + I : ℂ) ≠ 0 := fun h ↦ by simpa using congrArg re h
   have hzv (n : ℕ) : (1 + I) * lam n * v n = z n :=
-    mul_div_cancel₀ _ (mul_ne_zero h1I (ofReal_ne_zero.2 (hlam0 n).ne'))
+    mul_div_cancel₀ _ (mul_ne_zero one_add_I_ne_zero (ofReal_ne_zero.2 (hlam0 n).ne'))
   have hz (n : ℕ) : 0 < (z n).re ∧ 0 < (z n).im := by
     have h := mem_range_self (f := z) n
     rw [hrange] at h

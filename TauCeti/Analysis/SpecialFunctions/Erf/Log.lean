@@ -13,10 +13,14 @@ import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import TauCeti.Analysis.Calculus.Deriv.InjOn
 import TauCeti.Analysis.Complex.Conformal.ImageSimplyConnected
 import TauCeti.Analysis.Complex.Conformal.Inverse.Function
+import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.NearZero
 import TauCeti.Analysis.SpecialFunctions.Erf.IntegralRepresentation
 import TauCeti.Analysis.SpecialFunctions.Erf.LargeArgument
 import TauCeti.Analysis.SpecialFunctions.Erf.Voigt
+import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.Topology.MetricSpace.CoboundedImage
 
 /-!
 # The logarithm of the complementary error function in the right half-plane
@@ -185,11 +189,9 @@ theorem tendsto_logErfc_cobounded :
     Real.log_mul hπ.ne' hz0.ne'] at h1
   -- `‖log w(iz)‖` is at most `‖z‖` plus a constant
   have h3 : ‖log (faddeeva (I * z))‖ ≤ 1 + |Real.log √π| + ‖z‖ + π := by
-    refine (norm_le_abs_re_add_abs_im _).trans ?_
-    rw [log_re, log_im]
+    refine (Complex.norm_log_le_abs_log_norm_add_pi _).trans ?_
     have h4 := Real.log_le_self hz0.le
     have h5 := Real.log_nonneg h2.le
-    have h6 := abs_arg_le_pi (faddeeva (I * z))
     have h7 : |Real.log ‖faddeeva (I * z)‖| ≤ 1 + |Real.log √π| + ‖z‖ := by
       rw [abs_le] at *
       constructor <;> linarith [abs_lt.1 h1, neg_abs_le (Real.log √π), le_abs_self (Real.log √π)]
@@ -224,31 +226,23 @@ private theorem setOf_im_lt_subset_image_logErfc :
     linarith [Real.pi_lt_d2]
   · rintro v ⟨hv, hvim⟩
     rw [Set.mem_ofPred_eq] at hvim
-    -- a point of the closed quadrant with value `v`, by compactness
-    set K : Set ℂ := {z | 0 ≤ z.re ∧ 0 ≤ z.im} ∩ logErfc ⁻¹' Metric.closedBall v 1
+    -- a point of the closed quadrant with value `v`, since the image of that quadrant is closed
     have hquad : IsClosed {z : ℂ | 0 ≤ z.re ∧ 0 ≤ z.im} :=
       (isClosed_le continuous_const continuous_re).inter
         (isClosed_le continuous_const continuous_im)
     have hcont : ContinuousOn logErfc {z : ℂ | 0 ≤ z.re ∧ 0 ≤ z.im} := fun z hz ↦
       (hasDerivAt_logErfc hz.1).continuousAt.continuousWithinAt
-    have hKb : Bornology.IsBounded K := by
-      have h := tendsto_logErfc_cobounded.eventually
-        (isBounded_def.1 (Metric.isBounded_closedBall (x := v) (r := 1)))
-      rw [eventually_inf_principal] at h
-      refine (isBounded_compl_iff.2 h).subset fun z hz h' ↦ ?_
-      exact h' hz.1.1 hz.2
-    have hK : IsCompact K := Metric.isCompact_of_isClosed_isBounded
-      (hcont.preimage_isClosed_of_isClosed hquad Metric.isClosed_closedBall) hKb
-    have hvK : v ∈ logErfc '' K := by
-      rw [← ((hK.image_of_continuousOn (hcont.mono inter_subset_left)).isClosed).closure_eq]
-      refine mem_closure_iff_nhds.2 fun U hU ↦ ?_
-      obtain ⟨_, ⟨hyU, hyv⟩, z, hz, rfl⟩ := mem_closure_iff_nhds.1 hv _
-        (inter_mem hU (Metric.closedBall_mem_nhds v one_pos))
-      exact ⟨_, hyU, z, ⟨⟨hz.1.le, hz.2.le⟩, hyv⟩, rfl⟩
+    have himage : IsClosed (logErfc '' {z | 0 ≤ z.re ∧ 0 ≤ z.im}) :=
+      isClosed_image_of_tendsto_cobounded hquad hcont <| by
+        rw [← Metric.cobounded_eq_cocompact]
+        exact tendsto_logErfc_cobounded.mono_left
+          (inf_le_inf_left _ (principal_mono.2 fun _ hz ↦ hz.1))
     -- it is not on the axes, where `|Im logErfc| < π/2`
-    obtain ⟨z, hz, rfl⟩ := hvK
-    have h := abs_lt.1 (abs_im_logErfc_add_lt hz.1.1)
-    refine ⟨z, ⟨hz.1.1.lt_of_ne fun h0 ↦ ?_, hz.1.2.lt_of_ne fun h0 ↦ ?_⟩, rfl⟩ <;>
+    have hsub : {z : ℂ | 0 < z.re ∧ 0 < z.im} ⊆ {z | 0 ≤ z.re ∧ 0 ≤ z.im} :=
+      fun _ hz ↦ ⟨hz.1.le, hz.2.le⟩
+    obtain ⟨z, hz, rfl⟩ := closure_minimal (image_mono hsub) himage hv
+    have h := abs_lt.1 (abs_im_logErfc_add_lt hz.1)
+    refine ⟨z, ⟨hz.1.lt_of_ne fun h0 ↦ ?_, hz.2.lt_of_ne fun h0 ↦ ?_⟩, rfl⟩ <;>
     · rw [← h0] at h
       linarith
 
@@ -266,10 +260,8 @@ private theorem im_conj_mul_faddeeva_I_mul_neg {z : ℂ} (hre : 0 < z.re) (him :
   have hsq : 0 < (z ^ 2).im := by
     rw [sq, mul_im]
     positivity
-  have hne (t : ℝ) : z ^ 2 + (t : ℂ) ^ 2 ≠ 0 := fun h ↦ by
-    have := congrArg im h
-    rw [add_im, ← ofReal_pow, ofReal_im, add_zero, zero_im] at this
-    exact hsq.ne' this
+  have hne (t : ℝ) : z ^ 2 + (t : ℂ) ^ 2 ≠ 0 := by
+    simpa [add_comm] using ofReal_sq_add_sq_ne_zero hre.ne' t
   have hz : normSq z ≠ 0 := (normSq_pos.2 fun h ↦ hre.ne' (by rw [h, zero_re])).ne'
   set g : ℝ → ℂ := fun t ↦ cexp (-(t : ℂ) ^ 2) / (z ^ 2 + t ^ 2) with hg
   have hrep : conj z * faddeeva (I * z) =
@@ -299,12 +291,8 @@ private theorem im_conj_mul_faddeeva_I_mul_neg {z : ℂ} (hre : 0 < z.re) (him :
     exact mul_pos (Real.exp_pos _) (div_pos hsq (normSq_pos.2 (by simpa using hne t)))
   have hneg : 0 < -(∫ t in Ioi (0 : ℝ), g t).im := by
     rw [← imCLM_apply (∫ t in Ioi (0 : ℝ), g t), ← imCLM.integral_comp_comm hint, ← integral_neg]
-    refine (setIntegral_pos_iff_support_of_nonneg_ae (.of_forall fun t ↦ (him_g t).le)
-      (imCLM.integrable_comp hint).neg).2 ?_
-    have hsupp : (Function.support fun t ↦ -(g t).im) = univ :=
-      eq_univ_of_forall fun t ↦ (him_g t).ne'
-    rw [hsupp, univ_inter, Real.volume_Ioi]
-    exact ENNReal.zero_lt_top
+    exact setIntegral_pos_of_ae_pos (by simp [Real.volume_Ioi]) (imCLM.integrable_comp hint).neg
+      (.of_forall him_g)
   rw [hrep, im_ofReal_mul]
   have : 0 < 2 * normSq z / π := by
     have := (normSq_nonneg z).lt_of_ne' hz
