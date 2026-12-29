@@ -73,6 +73,9 @@ Lie derivatives. This is a representation of the Lie algebra `L`
   `δ.pPow p` is the `p`-th power of the Lie derivative along `δ`.
 * `Derivation.mapSemilinear_kaehlerLieDeriv`: naturality with `KaehlerDifferential.mapSemilinear`.
 
+The evaluation criterion `Derivation.liftKaehlerDifferential_kaehlerLieDeriv_iff`
+allows a covariant operator on arbitrary module coefficients.
+
 ## References
 
 * N. Bourbaki, *Algebra*, Chapter III, §10.
@@ -433,6 +436,28 @@ theorem Compatible.D_apply_algebraMap_eq_zero [Algebra k R] [IsScalarTower k R S
     KaehlerDifferential.D R S (c.val.1 (algebraMap R S r)) = 0 := by
   have hc : c.val.1 (algebraMap R S r) = algebraMap R S (c.val.2 r) := Compatible.apply c r
   rw [hc, Derivation.map_algebraMap]
+
+/-- The covariant commutator with evaluation on a module-valued vector field
+is evaluation on a second field exactly when this holds on functions. -/
+theorem liftKaehlerDifferential_kaehlerLieDeriv_iff {N : Type*} [AddCommGroup N] [Module S N]
+    [Module R N] [IsScalarTower R S N] (P : Derivation k S S)
+    (hP : ∀ r : R, KaehlerDifferential.D R S (P (algebraMap R S r)) = 0)
+    (c : N →+ N) (hc : ∀ s n, c (s • n) = P s • n + s • c n)
+    (ε η : Derivation R S N) :
+    (∀ ω, c (ε.liftKaehlerDifferential ω) =
+      ε.liftKaehlerDifferential (P.kaehlerLieDeriv hP ω) + η.liftKaehlerDifferential ω) ↔
+      ∀ s, c (ε s) = ε (P s) + η s := by
+  refine ⟨fun h s ↦ ?_, fun h ω ↦ ?_⟩
+  · simpa only [kaehlerLieDeriv_D, liftKaehlerDifferential_comp_D] using
+      h (KaehlerDifferential.D R S s)
+  · induction ω using KaehlerDifferential.inductionOn with
+    | D s => rw [kaehlerLieDeriv_D, liftKaehlerDifferential_comp_D,
+        liftKaehlerDifferential_comp_D, liftKaehlerDifferential_comp_D, h]
+    | add x y hx hy =>
+      simp only [map_add, hx, hy]
+      exact add_add_add_comm _ _ _ _
+    | smul s x hx =>
+      simp only [kaehlerLieDeriv_smul, _root_.map_smul, hc, hx, smul_add, map_add, add_assoc]
 
 end Derivation
 

@@ -32,8 +32,9 @@ the preimage `π⁻¹ U` is the chart `Proj (Sym Γ(E, U))`, on which `τ(e)` is
 `𝒪(1)` (`ProjectiveBundles.projectiveBundle.π_app_tautologicalSection`), and `D₊(e)` is the image of
 the standard open `D₊(e)` of that chart (`ProjectiveBundles.projectiveBundle.basicOpen_eq_image`).
 In particular it is affine (`ProjectiveBundles.projectiveBundle.isAffineOpen_basicOpen`), and these
-opens cover `P(E)` (`ProjectiveBundles.projectiveBundle.iSup_basicOpen_eq_top`), because
-`Sym Γ(E, U)` is generated in degree one.
+opens cover `π⁻¹ U` (`AlgebraicGeometry.Scheme.iSup_projectiveBundleBasicOpen_eq_preimage`), because
+`Sym Γ(E, U)` is generated in degree one. Together, over all affine opens `U`, they cover `P(E)`
+(`ProjectiveBundles.projectiveBundle.iSup_basicOpen_eq_top`).
 
 On `D₊(e)` the section `τ(e)` is a basis of `𝒪(1)`
 (`ProjectiveBundles.projectiveBundle.smul_tautologicalSectionRes_eq_zero_iff`), and over an affine
@@ -215,21 +216,26 @@ theorem isAffineOpen_basicOpen (U : S.AffineZariskiSite) (e : Γ(E, U.toOpens)) 
   rw [basicOpen_eq_relativeProjBasicOpen]
   exact CommMon.isAffineOpen_relativeProjBasicOpen U one_pos _
 
+/-- **The standard opens over an affine open `U` cover the preimage of `U`.** The preimage of `U` in
+the projective bundle is the chart `Proj (Sym Γ(E, U))`, which is covered by the standard opens of
+its elements of degree one, and these are the images of sections of `E` over `U`. -/
+theorem _root_.AlgebraicGeometry.Scheme.iSup_projectiveBundleBasicOpen_eq_preimage
+    (U : S.AffineZariskiSite) :
+    ⨆ e : Γ(E, U.toOpens), basicOpen S E U.toOpens e = projection S E ⁻¹ᵁ U.toOpens := by
+  rw [iSup_congr (basicOpen_eq_image S E U)]
+  refine ((chartDegreeOne_surjective S E U).iSup_comp
+    fun b ↦ chart S E U ''ᵁ Proj.basicOpen _ b.val).trans ?_
+  rw [← Scheme.Hom.image_iSup, iSup_basicOpen_symAlg_eq_top S E _ U.property,
+    Scheme.Hom.image_top_eq_opensRange, projection_def]
+  exact ((symAlg S E).relativeProjToBase_preimage U).symm
+
 /-- **The standard opens over affine opens cover the projective bundle.** Every point lies on a
 chart `Proj (Sym Γ(E, U))`, which is covered by the standard opens of its elements of degree one,
 and these are the images of sections of `E` over `U`. -/
 theorem iSup_basicOpen_eq_top :
-    ⨆ (U : S.AffineZariskiSite) (e : Γ(E, U.toOpens)), basicOpen S E U.toOpens e = ⊤ := by
-  refine top_le_iff.mp fun x _ ↦ ?_
-  obtain ⟨U, y, rfl⟩ : ∃ U : S.AffineZariskiSite, ∃ y : Proj ((symAlg S E).gradedSectionsGrading
-      U.toOpens), (symAlg S E).relativeProjCover.f U y = x :=
-    (symAlg S E).relativeProjCover.exists_eq x
-  obtain ⟨⟨b, hb⟩, hy⟩ := TopologicalSpace.Opens.mem_iSup.mp
-    ((iSup_basicOpen_symAlg_eq_top S E U.toOpens U.property).ge (Set.mem_univ y))
-  obtain ⟨e, he⟩ := chartDegreeOne_surjective S E U ⟨b, hb⟩
-  refine TopologicalSpace.Opens.mem_iSup.mpr ⟨U, TopologicalSpace.Opens.mem_iSup.mpr ⟨e, ?_⟩⟩
-  rw [basicOpen_eq_image, he]
-  exact ⟨y, hy, rfl⟩
+    ⨆ (U : S.AffineZariskiSite) (e : Γ(E, U.toOpens)), basicOpen S E U.toOpens e = ⊤ :=
+  (iSup_congr (S.iSup_projectiveBundleBasicOpen_eq_preimage E)).trans
+    ((projection S E).iSup_preimage_eq_top (iSup_affineOpens_eq_top S))
 
 /-- The standard open `D₊(e)`, as an affine open, for a section `e` over an affine open `U`. -/
 noncomputable abbrev affineBasicOpen (i : Σ U : S.AffineZariskiSite, Γ(E, U.toOpens)) :

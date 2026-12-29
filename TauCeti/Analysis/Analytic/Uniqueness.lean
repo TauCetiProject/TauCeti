@@ -15,6 +15,7 @@ public import Mathlib.Topology.Baire.Lemmas
 import Mathlib.Analysis.Analytic.CPolynomial
 import Mathlib.Analysis.Analytic.Composition
 import Mathlib.Analysis.Analytic.Constructions
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Analytic.Linear
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Calculus.ContDiff.Basic
@@ -54,7 +55,10 @@ vanish identically does not vanish on a dense subset: otherwise it would vanish 
 Combined with continuity, the nonvanishing set of an entire function such as a polynomial in the
 entries of a matrix is open and dense, which is how genericity statements for finitely many
 polynomial conditions are proved. In the same way, if a product of two functions analytic on a
-preconnected open set vanishes there, one of the factors vanishes there.
+preconnected open set vanishes there, one of the factors vanishes there. If functions of one
+variable are analytic on a preconnected punctured neighbourhood of a point and linearly independent
+near that point, then they are linearly independent near each point of the neighbourhood
+(`AnalyticOnNhd.eq_zero_of_eventually_sum_smul_eq_zero_of_isPreconnected`).
 
 The name follows Mathlib's `Mathlib.Analysis.Analytic.Uniqueness`, where the identity principle
 lives. The linear general-position corollary (generalized to finite families over any nontrivially
@@ -476,5 +480,26 @@ theorem AnalyticOnNhd.eqOn_zero_or_eqOn_zero_of_mul_eq_zero {f g : E → A} {U :
   exact (mul_eq_zero.mp (hfg w hwU)).resolve_left hw
 
 end Mul
+
+section LinearIndependence
+
+open scoped Topology
+
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+
+/-- If functions analytic on a preconnected punctured neighbourhood `S` of `α` are linearly
+independent near `α`, then they are linearly independent near each point `w` of `S ∪ {α}`. -/
+theorem AnalyticOnNhd.eq_zero_of_eventually_sum_smul_eq_zero_of_isPreconnected {ι : Type*}
+    [Fintype ι] {f : ι → 𝕜 → E} {S : Set 𝕜} {α w : 𝕜} (hf : ∀ j, AnalyticOnNhd 𝕜 (f j) S)
+    (hS : IsPreconnected S) (hSα : S ∈ 𝓝[≠] α)
+    (hli : ∀ c : ι → 𝕜, (∀ᶠ z in 𝓝[≠] α, ∑ j, c j • f j z = 0) → c = 0) (hw : w ∈ insert α S)
+    (c : ι → 𝕜) (hc : ∀ᶠ z in 𝓝[≠] w, ∑ j, c j • f j z = 0) : c = 0 := by
+  rcases hw with rfl | hw
+  · exact hli c hc
+  exact hli c <| (AnalyticOnNhd.eqOn_zero_of_preconnected_of_frequently_eq_zero
+    (fun z hz ↦ Finset.univ.analyticAt_fun_sum fun j _ ↦ analyticAt_const.smul (hf j z hz))
+    hS hw hc.frequently).eventuallyEq_of_mem hSα
+
+end LinearIndependence
 
 end

@@ -71,6 +71,8 @@ Whenever `δ` satisfies the Kähler lift condition `∀ r : R, D R S (δ (algebr
   `Derivation.smul_deRhamLieDeriv`: congruence and linearity in the derivation.
 * `AlgHom.sq_smul_deRhamLieDeriv_eq_map`: differentiate a denominator relation along an
   intertwining algebra map.
+* `Derivation.deRhamLieDeriv_map_of_tower`: project the absolute Cartan formula to compute
+  the relative Lie derivative, even when contraction itself does not descend.
 * `Derivation.map_deRhamLieDeriv`: naturality with `TauCeti.KaehlerDeRham.map`.
 * `Derivation.map_contractLeft`: naturality of contraction with `TauCeti.KaehlerDeRham.map`
   along an `R`-algebra homomorphism intertwining two `R`-derivations.
@@ -97,9 +99,8 @@ Whenever `δ` satisfies the Kähler lift condition `∀ r : R, D R S (δ (algebr
   derivations agreeing on `algebraMap R S` (and the `Derivation.couple` specialization
   `Derivation.Compatible.deRhamLieDeriv_sub_deRhamLieDeriv_eq_extDeriv_contractLeft_add`).
 * `Derivation.deRhamLieDeriv_sub_deRhamLieDeriv_eq_extDeriv_contractLeft_of_extDeriv_eq_zero`: on
-  a closed relative form, changing the lift changes the Lie derivative by an exact form (and the
-  `Derivation.couple` specialization
-  `Derivation.Compatible.deRhamLieDeriv_sub_deRhamLieDeriv_eq_extDeriv_contractLeft_of_extDeriv_eq_zero`).
+  a closed relative form, changing the lift changes the Lie derivative by an exact form, including
+  the `Derivation.couple` specialization.
 * `Derivation.algebraMap_smul_deRhamLieDeriv`: scaling a derivation by `algebraMap R S r` scales
   its de Rham Lie derivative on `ExteriorAlgebra S Ω[S⁄R]` by `r : R`.
 
@@ -415,6 +416,25 @@ theorem map_deRhamLieDeriv {kA kB R A B : Type*}
     simp only [deRhamLieDeriv_ι, kaehlerLieDeriv_D, map_ι, KaehlerDifferential.mapSemilinear_D, hf]
   | mul x y ihx ihy => simp [ihx, ihy]
   | add x y ihx ihy => simp [ihx, ihy]
+
+/-- Compute the relative action of a lift by projecting the absolute Cartan formula.
+The derivation need only send the base to relative constants. -/
+theorem deRhamLieDeriv_map_of_tower {k R S : Type*} [CommRing k] [CommRing R] [CommRing S]
+    [Algebra k R] [Algebra k S] [Algebra R S] [IsScalarTower k R S]
+    (P : Derivation k S S) (hP : ∀ r : R, KaehlerDifferential.D R S (P (algebraMap R S r)) = 0)
+    (x : ExteriorAlgebra S Ω[S⁄k]) :
+    P.deRhamLieDeriv hP (ExteriorAlgebra.map (KaehlerDifferential.map k R S S) x) =
+      ExteriorAlgebra.map (KaehlerDifferential.map k R S S)
+        (extDeriv k S (contractLeft (Q := (0 : QuadraticForm S Ω[S⁄k]))
+          P.liftKaehlerDifferential x) +
+        contractLeft (Q := (0 : QuadraticForm S Ω[S⁄k])) P.liftKaehlerDifferential
+          (extDeriv k S x)) := by
+  rw [← P.deRhamLieDeriv_eq_extDeriv_contractLeft_add (D_apply_algebraMap_eq_zero P)]
+  induction x using TauCeti.KaehlerDeRham.inductionOn with
+  | algebraMap a => simp
+  | ι_D a => simp [KaehlerDifferential.map_D]
+  | mul x y hx hy => simp [hx, hy]
+  | add x y hx hy => simp [hx, hy]
 
 /-- **The difference of two lifts.** Let `P` and `Q` be `k`-derivations of `S` whose difference is
 an `R`-derivation `ε`, for instance two lifts of the same derivation of `R` in a tower
