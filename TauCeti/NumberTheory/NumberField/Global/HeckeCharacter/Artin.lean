@@ -80,6 +80,10 @@ theorem GlobalNumberFields.HeckeCharacter.mem_range_ofArtin_iff {μ : HeckeChara
       (ideleClassArtinMap K L).ker ≤ (μ : IdeleClassGroup (𝓞 K) K →* ℂˣ).ker := by
   constructor
   · rintro ⟨χ, rfl⟩
+    have hc : (HeckeCharacter.ofArtin χ : IdeleClassGroup (𝓞 K) K →* ℂˣ) =
+        (Circle.toUnits.comp χ).comp (ideleClassArtinMap K L) :=
+      MonoidHom.ext fun c ↦ Units.ext (HeckeCharacter.ofArtin_apply χ c)
+    rw [hc, ← MonoidHom.comap_ker]
     exact MonoidHom.ker_le_comap (ideleClassArtinMap K L) (Circle.toUnits.comp χ).ker
   · intro h
     let ψ := (ideleClassArtinMap K L).liftOfSurjective (ideleClassArtinMap_surjective K L)
