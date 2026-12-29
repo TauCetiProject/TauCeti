@@ -110,11 +110,16 @@ theorem pinchInfinityPoly_mul :
   simp only [pinchInfinityPoly_def, map_sub, map_mul, map_pow, map_ofNat]
   ring
 
+/-- The Bézout identity `TauCeti.pinchInfinityPoly_mul` in the form `s Q∞ + t u ^ 3 = 1`. -/
+private theorem pinchInfinityPoly_bezout :
+    (1 - C a * X + C (a ^ 2 - b) * X ^ 2) * pinchInfinityPoly a b +
+      -(C (a ^ 3 - 2 * a * b) + C (b * (a ^ 2 - b)) * X) * X ^ 3 = 1 := by
+  linear_combination pinchInfinityPoly_mul a b
+
 /-- **`Q∞` and `u ^ 3` are coprime**, by the Bézout identity `TauCeti.pinchInfinityPoly_mul`. -/
 theorem isCoprime_pinchInfinityPoly_X_pow_three :
     IsCoprime (pinchInfinityPoly a b) (X ^ 3) :=
-  ⟨1 - C a * X + C (a ^ 2 - b) * X ^ 2, -(C (a ^ 3 - 2 * a * b) + C (b * (a ^ 2 - b)) * X), by
-    linear_combination pinchInfinityPoly_mul a b⟩
+  ⟨_, _, pinchInfinityPoly_bezout a b⟩
 
 /-- The ring `R[u][z] / (Q∞(u) z - u ^ 3)` of the chart `Y ≠ 0` of the pinching cubic, with its
 `R[u]`-algebra structure: an abbreviation of the `AdjoinRoot` of `Q∞(u) z - u ^ 3`. In it the
@@ -145,9 +150,7 @@ theorem adjoinRootOf_pinchInfinityPoly_mul_pinchInfinityInv :
     AdjoinRoot.of (C (pinchInfinityPoly a b) * X - C (X ^ 3)) (pinchInfinityPoly a b) *
       pinchInfinityInv a b = 1 := by
   have h := AdjoinRoot.of_mul_add_mul_root_eq_one_of_mul_add_mul_eq_one
-    (p := pinchInfinityPoly a b) (r := X ^ 3) (s := 1 - C a * X + C (a ^ 2 - b) * X ^ 2)
-    (t := -(C (a ^ 3 - 2 * a * b) + C (b * (a ^ 2 - b)) * X))
-    (by linear_combination pinchInfinityPoly_mul a b)
+    (pinchInfinityPoly_bezout a b)
   rwa [map_neg, neg_mul, ← sub_eq_add_neg, ← pinchInfinityInv_def] at h
 
 /-- **`Q∞` is a unit in the chart ring**, with inverse `D∞`. -/
@@ -167,10 +170,10 @@ instance isLocalization_away_pinchInfinityPoly :
 @[simp]
 theorem awayEquivOfIsCoprime_pinchInfinityPoly_symm_invSelf :
     (AdjoinRoot.awayEquivOfIsCoprime (isCoprime_pinchInfinityPoly_X_pow_three a b)).symm
-        (IsLocalization.Away.invSelf (pinchInfinityPoly a b)) = pinchInfinityInv a b := by
-  rw [AdjoinRoot.awayEquivOfIsCoprime_symm_invSelf _ (s := 1 - C a * X + C (a ^ 2 - b) * X ^ 2)
-    (t := -(C (a ^ 3 - 2 * a * b) + C (b * (a ^ 2 - b)) * X))
-    (by linear_combination pinchInfinityPoly_mul a b), map_neg, neg_mul, ← sub_eq_add_neg,
-    pinchInfinityInv_def]
+        (IsLocalization.Away.invSelf (pinchInfinityPoly a b)) = pinchInfinityInv a b :=
+  (isUnit_adjoinRootOf_pinchInfinityPoly a b).mul_left_cancel <| by
+    rw [adjoinRootOf_pinchInfinityPoly_mul_pinchInfinityInv,
+      AdjoinRoot.awayEquivOfIsCoprime_symm_invSelf _ (pinchInfinityPoly_bezout a b),
+      AdjoinRoot.of_mul_add_mul_root_eq_one_of_mul_add_mul_eq_one (pinchInfinityPoly_bezout a b)]
 
 end TauCeti
