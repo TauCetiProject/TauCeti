@@ -8,8 +8,8 @@ module
 public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
 public import Mathlib.CategoryTheory.Preadditive.Projective.Resolution
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
-public import TauCeti.Algebra.Homology.HomotopyCofiber
 public import TauCeti.CategoryTheory.ObjectProperty.Syzygy
+import TauCeti.Algebra.Homology.HomologicalComplex.Replacement
 
 /-!
 # Projective cycles and contractible complexes
@@ -33,8 +33,8 @@ shape, possibly unbounded in both directions or cyclic.
 * With enough projectives, and when every index is both the source and the target of a relation
   of the shape, every complex receives a degreewise epimorphism from a contractible complex with
   projective terms, the mapping cone of the identity of a complex with zero differential made of
-  projective presentations of the terms. More generally, any family of epimorphisms onto the terms
-  extends to such a morphism from a contractible complex.
+  projective presentations of the terms. This is the case of projective presentations in
+  `HomologicalComplex.exists_contractible_epi_f`.
 
 Iterating the last two points replaces an acyclic complex by acyclic complexes whose cycles have
 smaller and smaller projective dimension, until the cycles are projective.
@@ -54,9 +54,6 @@ particular they have no higher extensions into objects of injective dimension at
 * `Homotopy.projective_cycles`: the cycles of a contractible complex of projectives are projective.
 * `CategoryTheory.ShortComplex.ShortExact.hasProjectiveDimensionLT_cycles_X₁`: dimension shifting
   for the cycles of a short exact sequence of complexes.
-* `HomologicalComplex.exists_contractible_epi_f`: when every index is both the source and the
-  target of a relation, epimorphisms `G i ⟶ L.X i` extend to a degreewise epimorphism onto `L` from
-  a contractible complex with terms `G i ⊞ G (c.prev i)`.
 * `HomologicalComplex.exists_projective_contractible_epi_f`: when every index is both the source
   and the target of a relation, every complex is the target of a degreewise epimorphism from a
   contractible complex with projective terms.
@@ -120,34 +117,6 @@ lemma CategoryTheory.ShortComplex.ShortExact.hasProjectiveDimensionLT_cycles_X�
         HomologicalComplex.cyclesMap S.g j = 0)).ShortExact :=
     { exact := HomologicalComplex.cycles_left_exact S hS.exact j }
   exact hT.hasProjectiveDimensionLT_X₁ n h₂ hZ
-
-/-- Let `p i : G i ⟶ L.X i` be an epimorphism onto each term of a complex `L`. Then `L` is the
-target of a morphism which is an epimorphism in every degree, from a contractible complex whose term
-in degree `i` is `G i ⊞ G (c.prev i)`: the mapping cone of the identity of the complex with zero
-differential whose term in degree `j` is `G i` for the relation `i → j`. Every index must be both
-the source and the target of a relation of the shape. -/
-theorem HomologicalComplex.exists_contractible_epi_f (hc : ∀ i, ∃ j, c.Rel i j)
-    (hc' : ∀ j, ∃ i, c.Rel i j) (L : HomologicalComplex C c) {G : ι → C} (p : ∀ i, G i ⟶ L.X i)
-    [∀ i, Epi (p i)] :
-    ∃ (Q : HomologicalComplex C c) (π : Q ⟶ L), (∀ i, Nonempty (Q.X i ≅ G i ⊞ G (c.prev i))) ∧
-      (∀ i, Epi (π.f i)) ∧ Nonempty (Homotopy (𝟙 Q) 0) := by
-  classical
-  let K : HomologicalComplex C c :=
-    { X j := G (c.prev j)
-      d _ _ := 0 }
-  let h (j i : ι) (hij : c.Rel i j) : K.X j ⟶ L.X i :=
-    p _ ≫ (L.XIsoOfEq (c.prev_eq' hij)).hom
-  let hα : Homotopy (𝟙 K ≫ Homotopy.nullHomotopicMap' h) 0 :=
-    (Homotopy.ofEq (Category.id_comp _)).trans (Homotopy.nullHomotopy' h)
-  refine ⟨homotopyCofiber (𝟙 K), homotopyCofiber.desc _ _ hα, fun i ↦ ?_, fun i ↦ ?_,
-    ⟨homotopyCofiber.homotopyToZeroOfId K hc'⟩⟩
-  · obtain ⟨j, hij⟩ := hc i
-    exact ⟨homotopyCofiber.XIsoBiprod (𝟙 K) i j hij ≪≫
-      biprod.mapIso (eqToIso (congrArg G (c.prev_eq' hij))) (Iso.refl _)⟩
-  · obtain ⟨j, hij⟩ := hc i
-    -- On the summand `K.X j`, the morphism is the given epimorphism onto `L.X i`.
-    refine epi_of_epi_fac (f := homotopyCofiber.inlX (𝟙 K) j i hij) (h := h j i hij) ?_
-    simp [hα, h, dite_eq_left hij]
 
 /-- In an abelian category with enough projectives, every complex is the target of a morphism
 which is an epimorphism in every degree, from a contractible complex with projective terms. Every

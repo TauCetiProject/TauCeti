@@ -193,14 +193,7 @@ and mapping it along the inclusion of `Coh_Y(X)` in `Coh_{Y'}(X)`. -/
 theorem homologyClass_strictK0Enlarge (h : 𝒦 ≤ 𝒥) (x : StrictK0 𝒥) :
     homologyClass 𝒦 (strictK0Enlarge h x) =
       AbelianK0.map (ObjectProperty.ιOfLE (cohSupported_anti h)) (homologyClass 𝒥 x) := by
-  refine DFunLike.congr_fun (QuasiIsoK0.hom_ext (f := (homologyClass 𝒦).comp (strictK0Enlarge h))
-    (g := (AbelianK0.map (ObjectProperty.ιOfLE (cohSupported_anti h))).comp (homologyClass 𝒥))
-    fun E ↦ ?_) x
-  obtain ⟨s, hs⟩ := exists_finset_isZero_homology E.property
-  rw [AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, strictK0Enlarge_of, homologyClass_of _ hs,
-    homologyClass_of (𝒥 := 𝒦) _ hs, map_sum]
-  simp only [map_zsmul, AbelianK0.map_of]
-  -- `ιOfLE` keeps the underlying module of an object
-  rfl
+  rw [homologyClass_def, homologyClass_def, QuasiIsoK0.map_ιOfLE_homologyClass, strictK0Enlarge_def,
+    QuasiIsoK0.homologyClass_ofLE]
 
 end TauCeti.FormalScheme.IdealSheafData

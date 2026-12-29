@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.FiniteLocallyFree
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Over
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Stalk
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Coherent.Presentation
-import TauCeti.LinearAlgebra.Finsupp.LinearCombination
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination.Ker
 import TauCeti.Topology.Sheaves.Stalks.FiniteFamilies
 
 /-!
@@ -50,8 +50,6 @@ commutative, see `TauCeti.SheafOfModules.IsInvertible.of_bijective_smul`.
   `SheafOfModules.isFiniteLocallyFree_iff_forall_exists_isLocalBasis`.
 * `SheafOfModules.isLocalBasis_iff_forall_bijective_stalk`: the criterion on stalks.
 * `SheafOfModules.IsLocalBasis.stalkBasis`: the basis of a stalk given by a local basis.
-* `SheafOfModules.finite_stalk_of_isFiniteType`: the stalks of a sheaf of modules of finite type are
-  finitely generated.
 * `SheafOfModules.isFiniteLocallyFree_iff_forall_free_stalk`: finite local freeness is finite
   presentation with free stalks.
 
@@ -406,85 +404,9 @@ theorem free_stalk_of_isFiniteLocallyFree (hM : isFiniteLocallyFree (ringCatShea
   let ⟨_, hx, _, _, _, hs⟩ := (isFiniteLocallyFree_iff_forall_exists_isLocalBasis M).mp hM x
   .of_basis (IsLocalBasis.stalkBasis hs x hx)
 
-variable (M) in
-/-- The stalks of a sheaf of modules of finite type are finitely generated. -/
-theorem finite_stalk_of_isFiniteType [hM : M.IsFiniteType] (x : X) :
-    Module.Finite ↑(stalk (C := CommRingCat.{u}) R.obj x) ↑(stalk M.val.presheaf x) :=
-  let ⟨_, hx, _, _, hs⟩ := isFiniteType_iff_exists_span_germ_eq_top.mp hM x
-  ⟨hs x hx ▸ Submodule.fg_span (Set.finite_range _)⟩
-
-section LinearAlgebra
-
-variable {A N I K J : Type*} [CommRing A] [AddCommGroup N] [Module A N] [Fintype I] [Fintype K]
-  [DecidableEq K] {m : I → N} {n : K → N} {r : J → I → A} {a : K → I → A} {b : I → K → A}
-
-/-- Let the `m i` be the combinations of the `n k` with coefficients `b i`, and the `n k` those of
-the `m i` with coefficients `a k`. If the `n k` are linearly independent, then the matrix `b` kills
-every relation between the `m i`, and `a * b = 1`. -/
-private theorem linearCombination_eq_of_injective
-    (hn : Function.Injective (Fintype.linearCombination A n))
-    (hb : ∀ i, m i = Fintype.linearCombination A n (b i))
-    (ha : ∀ k, n k = Fintype.linearCombination A m (a k)) :
-    (∀ c, Fintype.linearCombination A m c = 0 → Fintype.linearCombination A b c = 0) ∧
-      ∀ k, Fintype.linearCombination A b (a k) = Pi.single k 1 := by
-  have hcomp (c : I → A) : Fintype.linearCombination A n (Fintype.linearCombination A b c) =
-      Fintype.linearCombination A m c := by
-    simp only [Fintype.linearCombination_apply A b, Fintype.linearCombination_apply A m, map_sum,
-      map_smul, hb]
-  refine ⟨fun c hc ↦ hn ?_, fun k ↦ hn ?_⟩
-  · rw [hcomp, hc, map_zero]
-  · rw [hcomp, ← ha, Fintype.linearCombination_apply_single, one_smul]
-
-/-- Let the relations between the `m i` be spanned by the `r j`, and let the `n k` be the
-combinations of the `m i` with coefficients `a k`. If a matrix `b` kills the `r j` and `a * b = 1`,
-then the `n k` are linearly independent. -/
-private theorem injective_linearCombination_of_span_eq_ker
-    (hr : Submodule.span A (Set.range r) = LinearMap.ker (Fintype.linearCombination A m))
-    (ha : ∀ k, n k = Fintype.linearCombination A m (a k))
-    (hrb : ∀ j, Fintype.linearCombination A b (r j) = 0)
-    (hab : ∀ k, Fintype.linearCombination A b (a k) = Pi.single k 1) :
-    Function.Injective (Fintype.linearCombination A n) := by
-  refine (injective_iff_map_eq_zero _).mpr fun d hd ↦ ?_
-  have hker : Fintype.linearCombination A a d ∈ LinearMap.ker (Fintype.linearCombination A m) := by
-    rw [LinearMap.mem_ker, ← hd]
-    simp only [Fintype.linearCombination_apply A a, Fintype.linearCombination_apply A n, map_sum,
-      map_smul, ha]
-  have hle : Submodule.span A (Set.range r) ≤ LinearMap.ker (Fintype.linearCombination A b) :=
-    Submodule.span_le.mpr (Set.range_subset_iff.mpr hrb)
-  have h₀ : Fintype.linearCombination A b (Fintype.linearCombination A a d) = 0 := hle (hr ▸ hker)
-  rw [← h₀, Fintype.linearCombination_apply A a, map_sum]
-  simp only [map_smul, hab]
-  exact pi_eq_sum_univ' d
-
-end LinearAlgebra
-
-/-- An identity between the matrix product of `p` and `q` and the matrix `e`, whose entries are
-sections of `R`, holds on germs near `x` if it holds on germs at `x`. -/
-private theorem exists_forall_linearCombination_germ_eq {I J K : Type*} [Fintype I] [Finite J]
-    [Finite K] {x : X} {U V : Opens X} (hxU : x ∈ U) (hxV : x ∈ V) (p : J → I → R.obj.obj (op U))
-    (q : I → K → R.obj.obj (op V)) (e : J → K → R.obj.obj (op V))
-    (h : ∀ j, Fintype.linearCombination ↑(stalk (C := CommRingCat.{u}) R.obj x)
-      (fun i k ↦ germ R.obj V x hxV (q i k)) (fun i ↦ germ R.obj U x hxU (p j i)) =
-        fun k ↦ germ R.obj V x hxV (e j k)) :
-    ∃ (W : Opens X) (hWU : W ≤ U) (hWV : W ≤ V), x ∈ W ∧ ∀ y (hy : y ∈ W) j,
-      Fintype.linearCombination ↑(stalk (C := CommRingCat.{u}) R.obj y)
-        (fun i k ↦ germ R.obj V y (hWV hy) (q i k)) (fun i ↦ germ R.obj U y (hWU hy) (p j i)) =
-          fun k ↦ germ R.obj V y (hWV hy) (e j k) := by
-  let r (j : J) (k : K) : R.obj.obj (op (U ⊓ V)) :=
-    ∑ i, R.obj.map (homOfLE inf_le_left).op (p j i) * R.obj.map (homOfLE inf_le_right).op (q i k)
-  have key (y : X) (hy : y ∈ U ⊓ V) (j : J) (k : K) : germ R.obj (U ⊓ V) y hy (r j k) =
-      Fintype.linearCombination ↑(stalk (C := CommRingCat.{u}) R.obj y)
-        (fun i k ↦ germ R.obj V y hy.2 (q i k)) (fun i ↦ germ R.obj U y hy.1 (p j i)) k := by
-    simp [r, Fintype.linearCombination_apply]
-  obtain ⟨W, hWU, hWV, hxW, hW⟩ := exists_forall_germ_eq_family R.obj (U := U ⊓ V) ⟨hxU, hxV⟩ hxV
-    (fun l : J × K ↦ r l.1 l.2) (fun l ↦ e l.1 l.2) fun l ↦
-      (key x _ l.1 l.2).trans (congrFun (h l.1) l.2)
-  exact ⟨W, hWU.trans inf_le_left, hWV, hxW, fun y hy j ↦ funext fun k ↦
-    (key y (hWU hy) j k).symm.trans (hW y hy (j, k))⟩
-
-/-- **Finitely presented sheaves of modules with free stalks are locally free.** Near a point `x`,
-lift a basis of the stalk at `x` to sections; by finite presentation the matrix identities which
-make their germs a basis hold on a neighbourhood of `x`. The rings of germs need not be local. -/
+/-- **Finitely presented sheaves of modules with free stalks are locally free.** A sheaf of modules
+of finite presentation over a sheaf of commutative rings on a topological space, all of whose stalks
+are free, is finite locally free. The rings of germs need not be local. -/
 theorem isFiniteLocallyFree_of_forall_free_stalk [hM : M.IsFinitePresentation]
     (h : ∀ x : X, Module.Free ↑(stalk (C := CommRingCat.{u}) R.obj x) ↑(stalk M.val.presheaf x)) :
     isFiniteLocallyFree (ringCatSheaf R) M := by
@@ -505,17 +427,15 @@ theorem isFiniteLocallyFree_of_forall_free_stalk [hM : M.IsFinitePresentation]
   obtain ⟨W₂, hW₂U, hW₂V, hxW₂, a, ha⟩ := PresheafOfModules.exists_forall_germ_eq_linearCombination
     (S := R.obj) x M.val hxU hxV s t fun k ↦ (hsr x hxU).1 ▸ Submodule.mem_top
   -- at `x`, the matrix `b` kills the relations `r` and is a left inverse of `a`
-  have hinj : Function.Injective (Fintype.linearCombination ↑(stalk (C := CommRingCat.{u}) R.obj x)
-      fun k ↦ germ M.val.presheaf V x hxV (t k)) := by
-    rw [funext ht]
-    exact e.linearIndependent.fintypeLinearCombination_injective
-  obtain ⟨hrx, hax⟩ := linearCombination_eq_of_injective hinj (hb x hxW₁) (ha x hxW₂)
+  obtain ⟨hrx, hax⟩ := (linearIndependent_iff_linearCombination_eq_of_span_eq_ker
+    ((hsr x hxU).2.trans (germRelations_def _ _)) (hb x hxW₁) (ha x hxW₂)).mp
+      (funext ht ▸ e.linearIndependent)
   -- these identities spread out to a neighbourhood of `x`
-  obtain ⟨W₃, hW₃U, hW₃, hxW₃, h₃⟩ := exists_forall_linearCombination_germ_eq hxU hxW₁ r b 0
-    fun j ↦ (hrx _ (mem_germRelations_iff.mp ((hsr x hxU).2 ▸
-      Submodule.subset_span (Set.mem_range_self j)))).trans (funext fun _ ↦ (map_zero _).symm)
-  obtain ⟨W₄, hW₄, hW₄', hxW₄, h₄⟩ := exists_forall_linearCombination_germ_eq hxW₂ hxW₁ a b
-    (fun k ↦ Pi.single k 1) fun k ↦ (hax k).trans (funext fun l ↦ (germ_pi_single hxW₁ k l).symm)
+  obtain ⟨W₃, hW₃U, hW₃, hxW₃, h₃⟩ := exists_forall_linearCombination_germ_eq R.obj hxU hxW₁ r b 0
+    fun j ↦ (hrx j).trans (funext fun _ ↦ (map_zero _).symm)
+  obtain ⟨W₄, hW₄, hW₄', hxW₄, h₄⟩ := exists_forall_linearCombination_germ_eq R.obj hxW₂ hxW₁ a b
+    (fun k ↦ Pi.single k 1) fun k ↦
+      (hax k).trans (funext fun l ↦ (germ_pi_single R.obj hxW₁ k l).symm)
   have hWV : W₃ ⊓ W₄ ≤ V := inf_le_left.trans (hW₃.trans hW₁V)
   refine ⟨W₃ ⊓ W₄, ⟨hxW₃, hxW₄⟩, _, inferInstance, fun k ↦ M.val.map (homOfLE hWV).op (t k),
     isLocalBasis_iff_forall_bijective_stalk.mpr fun y hy ↦ ?_⟩
@@ -524,9 +444,11 @@ theorem isFiniteLocallyFree_of_forall_free_stalk [hM : M.IsFinitePresentation]
     funext fun k ↦ germ_res_apply M.val.presheaf (homOfLE hWV) y hy (t k)
   have hsy := hsr y (hW₃U hy.1)
   rw [hty]
-  refine ⟨injective_linearCombination_of_span_eq_ker (hsy.2.trans (germRelations_def _ _))
-    (ha y (hW₄ hy.2)) (fun j ↦ (h₃ y hy.1 j).trans (funext fun _ ↦ map_zero _))
-    fun k ↦ (h₄ y hy.2 k).trans (funext fun l ↦ germ_pi_single (hW₄' hy.2) k l), ?_⟩
+  refine ⟨((linearIndependent_iff_linearCombination_eq_of_span_eq_ker
+    (hsy.2.trans (germRelations_def _ _)) (hb y (hW₃ hy.1)) (ha y (hW₄ hy.2))).mpr
+      ⟨fun j ↦ (h₃ y hy.1 j).trans (funext fun _ ↦ map_zero _), fun k ↦ (h₄ y hy.2 k).trans
+        (funext fun l ↦ germ_pi_single R.obj (hW₄' hy.2) k l)⟩).fintypeLinearCombination_injective,
+    ?_⟩
   rw [← LinearMap.range_eq_top, ← top_le_iff, ← hsy.1, Submodule.span_le, Set.range_subset_iff]
   exact fun i ↦ ⟨_, (hb y (hW₃ hy.1) i).symm⟩
 

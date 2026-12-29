@@ -86,8 +86,8 @@ theorem exists_strictComplexes_quasiIso_single {F : X.Modules} (hF : 𝒥.cohSup
     ∃ (E : CochainComplex X.Modules ℤ) (f : E ⟶ (single X.Modules (.up ℤ) 0).obj F),
       𝒥.strictComplexes E ∧ QuasiIso f :=
   have h := QuasiIsoK0.boundedComplexes_single cohSupported_le_isFinitePresentation hF 0
-  exists_strictComplexes_quasiIso hX h.1 (termsIn_iff.mp h.2.1) fun n ↦
-    (cohSupported_iff.mp (homologyIn_iff.mp h.2.2 n)).2
+  have ⟨hb, hfp, hH⟩ := QuasiIsoK0.boundedComplexes_iff.mp h
+  exists_strictComplexes_quasiIso hX hb hfp fun n ↦ (cohSupported_iff.mp (hH n)).2
 
 variable [EssentiallySmall.{w} 𝒥.strictComplexes.FullSubcategory]
   [EssentiallySmall.{w'} 𝒥.cohSupported.FullSubcategory]
@@ -99,11 +99,11 @@ theorem homologyClass_bijective : Function.Bijective (homologyClass.{w, w'} 𝒥
     (SheafOfModules.isFinitePresentation X.ringCatSheaf) 𝒥.cohSupported
   have : EssentiallySmall.{u + 1} Q.FullSubcategory := essentiallySmallSelf.{u + 1, u, u + 1} _
   have hle : 𝒥.strictComplexes ≤ Q := fun E hE ↦
-    ⟨(strictComplexes_iff.mp hE).1, termsIn_iff.mpr fun i ↦ ((strictComplexes_iff.mp hE).2.1 i).2,
-      homologyIn_iff.mpr (cohSupported_homology hE)⟩
+    have ⟨hb, hfree, _⟩ := strictComplexes_iff.mp hE
+    QuasiIsoK0.boundedComplexes_iff.mpr ⟨hb, fun i ↦ (hfree i).2, cohSupported_homology hE⟩
   let e₁ : StrictK0 𝒥 ≃+ QuasiIsoK0 Q := QuasiIsoK0.approximationEquiv hle fun K hK ↦
-    exists_strictComplexes_quasiIso hX hK.1 (termsIn_iff.mp hK.2.1) fun n ↦
-      (cohSupported_iff.mp (homologyIn_iff.mp hK.2.2 n)).2
+    have ⟨hb, hfp, hH⟩ := QuasiIsoK0.boundedComplexes_iff.mp hK
+    exists_strictComplexes_quasiIso hX hb hfp fun n ↦ (cohSupported_iff.mp (hH n)).2
   let e₂ : QuasiIsoK0 Q ≃+ AbelianK0.{w'} 𝒥.cohSupported.FullSubcategory :=
     QuasiIsoK0.homologyClassEquiv (A := X.Modules) (S := 𝒥.cohSupported)
       cohSupported_le_isFinitePresentation

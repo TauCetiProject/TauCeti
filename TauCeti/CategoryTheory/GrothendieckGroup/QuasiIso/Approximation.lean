@@ -17,9 +17,10 @@ Let `P ≤ Q` be classes of cochain complexes in an abelian category, both stabl
 and `P` under the shift by one, such that every complex in `Q` receives a quasi-isomorphism from a
 complex in `P`. Then the comparison map `QuasiIsoK0 P →+ QuasiIsoK0 Q`, `[E] ↦ [E]`, is an
 isomorphism (`TauCeti.QuasiIsoK0.approximationEquiv`), whose inverse sends `[K]` to `[E]` for any
-quasi-isomorphism `E ⟶ K` from a complex in `P`. For instance, `P` may consist of the bounded
-complexes of vector bundles on a regular scheme, and `Q` of the bounded complexes of coherent
-sheaves. This is the part concerning `K₀` of Waldhausen's approximation theorem.
+quasi-isomorphism `E ⟶ K` from a complex in `P`. For instance, on a regular noetherian scheme of
+finite dimension on which every coherent sheaf is a quotient of a vector bundle, `P` may consist of
+the bounded complexes of vector bundles, and `Q` of the bounded complexes of coherent sheaves. This
+is the part concerning `K₀` of Waldhausen's approximation theorem.
 
 The point is that the class `[E]` depends only on `K` and is additive in `K`. Morphisms between
 complexes in `Q` do not lift to `P`, only mapping cones of morphisms from complexes in `P` do. So
@@ -69,29 +70,12 @@ private lemma exists_quasiIso_mappingCone_comp_inr {E E' K : CochainComplex A �
       QuasiIso z ∧ (of ⟨Z, hZ⟩ : QuasiIsoK0 P) = -of ⟨E, hE⟩ := by
   obtain ⟨Z, z, hZ, _⟩ := h _ (Q.prop_mappingCone (g ≫ mappingCone.inr a) (hPQ _ hE')
     (Q.prop_mappingCone a (hPQ _ hE) hK))
-  -- the mapping cones of the columns of the morphism from `E' ⟶ E' ⟶ 0` to `K ⟶ cone a ⟶ E⟦1⟧`
-  -- form a short exact sequence whose first term, the mapping cone of `g`, is acyclic
-  let φ : ShortComplex.mk (𝟙 E') (0 : E' ⟶ 0) comp_zero ⟶
-      mappingCone.triangleRotateShortComplex a :=
-    { τ₁ := g
-      τ₂ := g ≫ mappingCone.inr a
-      τ₃ := 0
-      comm₁₂ := (Category.id_comp _).symm
-      comm₂₃ := (Category.assoc _ _ _).trans
-        ((congrArg (g ≫ ·) (mappingCone.triangleRotateShortComplex a).zero).trans
-          (comp_zero.trans zero_comp.symm)) }
-  have hS : (ShortComplex.mk (𝟙 E') (0 : E' ⟶ 0) comp_zero).ShortExact :=
-    (ShortComplex.Splitting.ofIsIsoOfIsZero _ (inferInstanceAs (IsIso (𝟙 E')))
-      (isZero_zero _)).shortExact
-  have hφ : QuasiIso (mappingCone.mapShortComplex φ).g :=
-    (mappingCone.shortExact_mapShortComplex φ hS
-      (mappingCone.shortExact_triangleRotateShortComplex a)).quasiIso_g_iff.mpr
-        ((quasiIso_iff_acyclic_mappingCone g).mp inferInstance)
-  have : IsIso (mappingCone.inr φ.τ₃) := mappingCone.isIso_inr_of_isZero _ (isZero_zero _)
-  let e : (mappingCone.mapShortComplex φ).X₃ ≅ E⟦(1 : ℤ)⟧ := (asIso (mappingCone.inr φ.τ₃)).symm
+  -- `C` is quasi-isomorphic to the mapping cone of `K ⟶ cone a`, and hence to `E⟦1⟧`
+  have := mappingCone.quasiIso_descShortComplex
+    (mappingCone.shortExact_triangleRotateShortComplex a)
   let q : mappingCone (g ≫ mappingCone.inr a) ⟶ E⟦(1 : ℤ)⟧ :=
-    (mappingCone.mapShortComplex φ).g ≫ e.hom
-  have : QuasiIso q := (quasiIso_iff_comp_right _ e.hom).mpr hφ
+    mappingCone.map _ (mappingCone.inr a) g (𝟙 _) (Category.comp_id _) ≫
+      mappingCone.descShortComplex (mappingCone.triangleRotateShortComplex a)
   have hE₁ := P.le_shift 1 _ hE
   refine ⟨Z, hZ, z, inferInstance, .trans ?_ (of_shift_one hE hE₁)⟩
   exact of_eq_of_quasiIso (z ≫ q) hZ hE₁
@@ -119,26 +103,13 @@ private lemma of_eq_sub_of_quasiIso_mappingCone {E E' K R : CochainComplex A ℤ
   let S := mappingCone.triangleRotateShortComplex (g ≫ mappingCone.inr a)
   have hE₁ : P (E'⟦(1 : ℤ)⟧) := P.le_shift 1 _ hE'
   have hR₁ : P (R⟦(1 : ℤ)⟧) := P.le_shift 1 _ hR
-  -- the mapping cones of the columns of the morphism from `S` to `0 ⟶ E'⟦1⟧ ⟶ E'⟦1⟧` form a short
-  -- exact sequence whose last term is acyclic; its first term is `(cone a)⟦1⟧`
-  let φ : S ⟶ ShortComplex.mk (0 : 0 ⟶ S.X₃) (𝟙 S.X₃) zero_comp :=
-    { τ₁ := 0
-      τ₂ := S.g
-      τ₃ := 𝟙 _
-      comm₁₂ := zero_comp.trans S.zero.symm }
-  have hS : (ShortComplex.mk (0 : 0 ⟶ S.X₃) (𝟙 S.X₃) zero_comp).ShortExact :=
-    (ShortComplex.Splitting.ofIsZeroOfIsIso _ (isZero_zero _)
-      (inferInstanceAs (IsIso (𝟙 S.X₃)))).shortExact
-  have hφ : QuasiIso (mappingCone.mapShortComplex φ).f :=
-    (mappingCone.shortExact_mapShortComplex φ
-      (mappingCone.shortExact_triangleRotateShortComplex _) hS).quasiIso_f_iff.mpr
-        ((quasiIso_iff_acyclic_mappingCone (𝟙 S.X₃)).mp inferInstance)
-  have : IsIso (mappingCone.triangle φ.τ₁).mor₃ :=
-    mappingCone.isIso_triangle_mor₃_of_isZero _ (isZero_zero _)
-  let e : (mappingCone a)⟦(1 : ℤ)⟧ ≅ (mappingCone.mapShortComplex φ).X₁ :=
-    (asIso (mappingCone.triangle φ.τ₁).mor₃).symm
-  let j : (mappingCone a)⟦(1 : ℤ)⟧ ⟶ mappingCone S.g := e.hom ≫ (mappingCone.mapShortComplex φ).f
-  have : QuasiIso j := (quasiIso_iff_comp_left e.hom _).mpr hφ
+  -- `(cone a)⟦1⟧` is homotopy equivalent to the mapping cone of the inclusion of `S.X₂` in the
+  -- mapping cone of `S.f`, and that mapping cone is quasi-isomorphic to `S.X₃ = E'⟦1⟧`
+  have := mappingCone.quasiIso_descShortComplex
+    (mappingCone.shortExact_triangleRotateShortComplex (g ≫ mappingCone.inr a))
+  let j : (mappingCone a)⟦(1 : ℤ)⟧ ⟶ mappingCone S.g :=
+    (mappingCone.rotateHomotopyEquiv S.f).hom ≫ mappingCone.map (mappingCone.inr S.f) S.g (𝟙 _)
+      (mappingCone.descShortComplex S) (by simp)
   -- so `R⟦1⟧` and the mapping cone of `Z ⟶ E'⟦1⟧` are both quasi-isomorphic to that of `S.g`
   have := mappingCone.quasiIso_map (z ≫ S.g) S.g z (𝟙 _) (Category.comp_id _)
   have key := of_eq_of_quasiIso_of_quasiIso hPQ h hR₁

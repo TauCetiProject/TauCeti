@@ -12,7 +12,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.LocalBasis
-import TauCeti.Algebra.Homology.HomologicalComplex.Projective.Replacement
+import TauCeti.Algebra.Homology.HomologicalComplex.Replacement
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Ample
 import TauCeti.RingTheory.RegularLocalRing.ProjectiveDimension
 
@@ -41,8 +41,8 @@ finite locally free.
   local freeness in terms of the projective dimension of the stalks.
 * `TauCeti.FormalScheme.exists_quasiIso_of_isFinitePresentation`: finite locally free resolutions of
   bounded complexes of coherent modules.
-* `AlgebraicGeometry.Scheme.hasResolutionProperty_toFormalScheme`: a scheme with an ample line
-  bundle, for instance an affine scheme, has the resolution property.
+* `AlgebraicGeometry.Scheme.hasResolutionProperty_toFormalScheme_of_isAmple`: a scheme with an ample
+  line bundle, for instance an affine scheme, has the resolution property.
 
 ## References
 
@@ -77,11 +77,13 @@ theorem isFiniteLocallyFree_iff_forall_hasProjectiveDimensionLT_stalk {F : X.Mod
   refine (SheafOfModules.isFiniteLocallyFree_iff_forall_free_stalk (R := X.sheaf) F).trans
     (and_congr_right fun hF ↦ forall_congr' fun x ↦ ?_)
   rw [← projective_iff_hasProjectiveDimensionLT_one, ← IsProjective.iff_projective]
-  have hfin := SheafOfModules.finite_stalk_of_isFiniteType (R := X.sheaf) F x
-  have hloc : IsLocalRing (X.presheaf.stalk x) := inferInstance
-  exact ⟨fun h ↦ @Module.Projective.of_free _ _ _ _ _ h,
-    fun h ↦ @Module.free_of_flat_of_isLocalRing _ _ _ _ _ hloc hfin
-      (@Module.Flat.of_projective _ _ _ _ _ h)⟩
+  have key {A N : Type u} [CommRing A] [IsLocalRing A] [AddCommGroup N] [Module A N]
+      [Module.Finite A N] : Module.Free A N ↔ Module.Projective A N :=
+    ⟨fun _ ↦ .of_free, fun _ ↦ Module.free_of_flat_of_isLocalRing⟩
+  -- the stalk of `F` as a value of `stalkFunctor` is by definition the stalk of its presheaf
+  have : Module.Finite (X.presheaf.stalk x) ((Modules.stalkFunctor X x).obj F) :=
+    SheafOfModules.finite_stalk_of_isFiniteType (R := X.sheaf) F x
+  exact key (A := X.presheaf.stalk x) (N := (Modules.stalkFunctor X x).obj F)
 
 variable (X) in
 /-- The coherent modules all of whose stalks have projective dimension at most `n`. -/
@@ -119,13 +121,8 @@ theorem exists_quasiIso_of_isFinitePresentation [X.sheaf.IsCoherentRing] [X.IsRe
     (hb : CochainComplex.bounded X.Modules K) (hK : ∀ i, (K.X i).IsFinitePresentation) :
     ∃ (E : CochainComplex X.Modules ℤ) (f : E ⟶ K), CochainComplex.bounded X.Modules E ∧
       (∀ i, SheafOfModules.isFiniteLocallyFree X.ringCatSheaf (E.X i)) ∧ QuasiIso f := by
-  obtain ⟨d, hd⟩ : ∃ d : ℕ, X.dim ≤ d := by
-    induction h : X.dim with
-    | bot => exact ⟨0, bot_le⟩
-    | coe d =>
-      induction d with
-      | top => exact absurd h hX.ne
-      | coe n => exact ⟨n, le_rfl⟩
+  obtain ⟨d, hd⟩ : ∃ d : ℕ, X.dim ≤ d :=
+    (not_forall.mp (mt ENat.WithBot.eq_top_iff_forall_ge.mpr hX.ne)).imp fun _ h ↦ (not_le.mp h).le
   let D := stalkwiseProjectiveDimensionLE X
   have hD : D 0 = SheafOfModules.isFiniteLocallyFree X.ringCatSheaf := by
     ext F
@@ -155,11 +152,12 @@ open TauCeti.AlgebraicGeometry in
 /-- A scheme with an ample line bundle, for instance a quasi-projective scheme over a field, has the
 resolution property as a formal scheme: a coherent module is a quotient of a finite direct sum of
 copies of a negative power of the ample line bundle. -/
-theorem AlgebraicGeometry.Scheme.hasResolutionProperty_toFormalScheme {S : Scheme.{u}}
+theorem AlgebraicGeometry.Scheme.hasResolutionProperty_toFormalScheme_of_isAmple {S : Scheme.{u}}
     {L : InvertibleSheaf S} (hL : (LineBundleClass.mk L).IsAmple) :
     S.toFormalScheme.HasResolutionProperty where
   exists_epi F hF := by
     let F' : S.Modules := S.toFormalSchemeModulesEquiv.functor.obj F
+    -- `S.toFormalScheme.Modules` is by definition `S.Modules`, and the equivalence is the identity
     have : F'.IsFinitePresentation := hF
     obtain ⟨n, m, p, hp⟩ :=
       (F'.eventually_exists_epi_biproduct_tensorPow_dual_of_isAmple L hL).exists
@@ -167,12 +165,13 @@ theorem AlgebraicGeometry.Scheme.hasResolutionProperty_toFormalScheme {S : Schem
     have hE : Scheme.Modules.isFiniteLocallyFree S (⨁ E) :=
       ObjectProperty.prop_of_isLimit _ (biproduct.isLimit E) fun _ ↦
         Scheme.isInvertible_le_isFiniteLocallyFree S _ (TauCeti.tensorPow L n).dual.property
+    -- for the same reason, `p`, `hE` and `hp` are statements about modules on `S.toFormalScheme`
     exact ⟨S.toFormalSchemeModulesEquiv.inverse.obj (⨁ E), p, hE, hp⟩
 
 /-- An affine scheme has the resolution property as a formal scheme: every line bundle on it is
 ample. -/
 instance AlgebraicGeometry.Scheme.hasResolutionProperty_toFormalScheme_of_isAffine
     {S : Scheme.{u}} [IsAffine S] : S.toFormalScheme.HasResolutionProperty :=
-  Scheme.hasResolutionProperty_toFormalScheme
+  Scheme.hasResolutionProperty_toFormalScheme_of_isAmple
     (L := 𝟙_ (TauCeti.AlgebraicGeometry.InvertibleSheaf S))
     (TauCeti.AlgebraicGeometry.LineBundleClass.isAmple_of_isAffine _)

@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 public import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
 import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.LocalBasis
-import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Modules.Biprod
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Abelian
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Stalk

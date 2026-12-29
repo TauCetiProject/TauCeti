@@ -46,6 +46,8 @@ cokernel. No condition on extensions is needed.
 
 * `TauCeti.QuasiIsoK0.homologyClass_of`: the defining formula, over any finite set of degrees
   outside which the homology vanishes.
+* `TauCeti.QuasiIsoK0.homologyClass_ofLE`, `TauCeti.QuasiIsoK0.map_ιOfLE_homologyClass`:
+  compatibility with enlarging the class `P` of complexes and the class `S` of homology objects.
 * `TauCeti.QuasiIsoK0.homologyClass_of_quasiIso_single`: a resolution of `X` has homology class
   `[X]`.
 
@@ -159,6 +161,25 @@ theorem homologyClass_ofLE (h : P' ≤ P) (x : QuasiIsoK0 P') :
       exact (homologyClass_of (fun K hK ↦ hP K (h K hK)) _ K hs).symm
   exact DFunLike.congr_fun key x
 
+/-- The homology class map is compatible with enlarging the class of homology objects from `S` to
+`S'`: the homology class in `K₀(S')` is the image of the one in `K₀(S)` under the inclusion. -/
+theorem map_ιOfLE_homologyClass {S' : ObjectProperty A} [S'.ContainsZero] [S'.IsClosedUnderKernels]
+    [S'.IsClosedUnderCokernels] [S'.IsClosedUnderFiniteProducts]
+    [EssentiallySmall.{w'} S'.FullSubcategory] (h : S ≤ S')
+    [PreservesFiniteLimits (ObjectProperty.ιOfLE h)]
+    [PreservesFiniteColimits (ObjectProperty.ιOfLE h)] (x : QuasiIsoK0 P) :
+    AbelianK0.map (ObjectProperty.ιOfLE h) (homologyClass hP hfin x) =
+      (homologyClass (fun K hK n ↦ h _ (hP K hK n)) hfin x :
+        AbelianK0.{w'} S'.FullSubcategory) := by
+  refine DFunLike.congr_fun (hom_ext
+    (f := (AbelianK0.map (ObjectProperty.ιOfLE h)).comp (homologyClass hP hfin))
+    (g := homologyClass (fun K hK n ↦ h _ (hP K hK n)) hfin) fun K ↦ ?_) x
+  obtain ⟨s, hs⟩ := hfin _ K.property
+  rw [AddMonoidHom.comp_apply, homologyClass_of hP hfin _ hs, homologyClass_of _ hfin _ hs, map_sum]
+  simp only [map_zsmul, AbelianK0.map_of]
+  -- `ιOfLE` keeps the underlying object
+  rfl
+
 end HomologyClass
 
 section Single
@@ -198,7 +219,17 @@ of objects of an abelian category. -/
 abbrev boundedComplexes (T S : ObjectProperty A) : ObjectProperty (CochainComplex A ℤ) :=
   CochainComplex.bounded A ⊓ (termsIn T (.up ℤ) ⊓ homologyIn S (.up ℤ))
 
-variable {T : ObjectProperty A} [T.ContainsZero] [T.IsClosedUnderCokernels]
+variable {T : ObjectProperty A}
+
+omit [S.ContainsZero] [S.IsClosedUnderKernels] [S.IsClosedUnderCokernels]
+  [S.IsClosedUnderFiniteProducts] [EssentiallySmall.{w'} S.FullSubcategory] in
+/-- A complex lies in `boundedComplexes T S` if and only if it is bounded, its terms lie in `T` and
+its homology objects lie in `S`. -/
+theorem boundedComplexes_iff {K : CochainComplex A ℤ} : boundedComplexes T S K ↔
+    CochainComplex.bounded A K ∧ (∀ i, T (K.X i)) ∧ ∀ n, S (K.homology n) :=
+  Iff.rfl.and (termsIn_iff.and homologyIn_iff)
+
+variable [T.ContainsZero] [T.IsClosedUnderCokernels]
 
 omit [T.IsClosedUnderCokernels] [S.IsClosedUnderKernels] [S.IsClosedUnderFiniteProducts]
   [EssentiallySmall.{w'} S.FullSubcategory] in
@@ -206,8 +237,9 @@ omit [T.IsClosedUnderCokernels] [S.IsClosedUnderKernels] [S.IsClosedUnderFiniteP
 in `S`. -/
 theorem boundedComplexes_single [T.IsClosedUnderIsomorphisms] (hST : S ≤ T) {X : A} (hX : S X)
     (n : ℤ) : boundedComplexes T S ((single A (.up ℤ) n).obj X) :=
-  ⟨CochainComplex.bounded_single n X, termsIn_single_iff.mpr (hST _ hX),
-    homologyIn_single_iff.mpr hX⟩
+  boundedComplexes_iff.mpr ⟨CochainComplex.bounded_single n X,
+    termsIn_iff.mp (termsIn_single_iff.mpr (hST _ hX)),
+    homologyIn_iff.mp (homologyIn_single_iff.mpr hX)⟩
 
 variable (hST : S ≤ T) [EssentiallySmall.{w} (boundedComplexes T S).FullSubcategory]
 
@@ -224,9 +256,9 @@ private lemma of_single_mem_range_ofSingle {X : A} (hX : S X) (n : ℤ) :
       QuasiIsoK0 (boundedComplexes T S)) = -of ⟨_, boundedComplexes_single hST hX i⟩ := by
     have hi : (ComplexShape.up ℤ).Rel i (i + 1) := rfl
     have hd : boundedComplexes T S (double (𝟙 X) hi) :=
-      ⟨CochainComplex.bounded_double _ hi,
-        (termsIn_double_iff _ hi (by simp)).mpr ⟨hST _ hX, hST _ hX⟩,
-        homologyIn_of_acyclic (acyclic_double_of_isIso _ hi (by simp))⟩
+      boundedComplexes_iff.mpr ⟨CochainComplex.bounded_double _ hi,
+        termsIn_iff.mp ((termsIn_double_iff _ hi (by simp)).mpr ⟨hST _ hX, hST _ hX⟩),
+        homologyIn_iff.mp (homologyIn_of_acyclic (acyclic_double_of_isIso _ hi (by simp)))⟩
     rw [eq_neg_iff_add_eq_zero, ← of_double (𝟙 X) hi (by simp) hd]
     exact of_double_eq_zero_of_isIso (𝟙 X) hi (by simp) hd
   induction n with
@@ -238,8 +270,7 @@ private lemma of_single_mem_range_ofSingle {X : A} (hX : S X) (n : ℤ) :
     exact neg_mem_iff.mp (this ▸ hi)
 
 /-- A bounded complex with terms in `T` and homology in `S` is, up to the relations of `QuasiIsoK0`,
-a combination of objects of `S` placed in degree `0`. The proof splits off the lowest homology
-object by truncation. -/
+a combination of objects of `S` placed in degree `0`. -/
 private lemma of_mem_range_ofSingle (k : ℕ) (n m : ℤ) (hm : m < n + k) (K : CochainComplex A ℤ)
     (hK : boundedComplexes T S K) [K.IsStrictlyGE n] [K.IsStrictlyLE m] :
     of ⟨K, hK⟩ ∈ (ofSingleBounded.{w, w'} hST).range := by
@@ -252,32 +283,34 @@ private lemma of_mem_range_ofSingle (k : ℕ) (n m : ℤ) (hm : m < n + k) (K : 
     exact of_eq_zero_of_isZero hK ((IsZero.iff_id_eq_zero _).mpr <| by
       ext i; exact (hK₀ i).eq_of_src _ _) ▸ zero_mem _
   | succ k ih =>
-    obtain ⟨-, hT, hS⟩ := id hK
+    obtain ⟨-, hT, hS⟩ := boundedComplexes_iff.mp hK
     -- `0 ⟶ τ≤n K ⟶ K ⟶ K₃ ⟶ 0`, where `K₃` is quasi-isomorphic to `τ≥(n+1) K`
     have hses := K.shortComplexTruncLE_shortExact n
     have hses' := (shortExact_iff_degreewise_shortExact _).mp hses
     -- the first term is the lowest homology object of `K`, placed in degree `n`
     obtain ⟨M, ⟨e⟩⟩ := (K.truncLE n).exists_iso_single n
     have hM : S M := S.prop_of_iso ((K.truncLEXIsoHomology n).symm ≪≫
-      (eval A _ n).mapIso e ≪≫ singleObjXSelf (.up ℤ) n M) (homologyIn_iff.mp hS n)
+      (eval A _ n).mapIso e ≪≫ singleObjXSelf (.up ℤ) n M) (hS n)
     have h₁ := ObjectProperty.prop_of_iso _ e.symm (boundedComplexes_single (T := T) hST hM n)
     let q := K.shortComplexTruncLEX₃ToTruncGE n (n + 1)
     have h₃ : boundedComplexes T S (K.shortComplexTruncLE n).X₃ := by
-      refine ⟨(CochainComplex.bounded_iff _ _).mpr ⟨n, m, inferInstance, inferInstance⟩,
-        termsIn_iff.mpr fun i ↦ ?_, homologyIn_iff.mpr fun i ↦ ?_⟩
+      refine boundedComplexes_iff.mpr
+        ⟨(CochainComplex.bounded_iff _ _).mpr ⟨n, m, inferInstance, inferInstance⟩,
+          fun i ↦ ?_, fun i ↦ ?_⟩
       · have := (hses' i).mono_f
         exact T.prop_of_isColimit_cokernelCofork (hses' i).gIsCokernel
-          (termsIn_iff.mp h₁.2.1 i) (termsIn_iff.mp hT i)
+          ((boundedComplexes_iff.mp h₁).2.1 i) (hT i)
       · by_cases hi : i ≤ n
         · exact S.prop_of_isZero
             ((K.shortComplexTruncLE n).X₃.exactAt_of_isGE (n + 1) i).isZero_homology
         · have := K.quasiIsoAt_shortComplexTruncLE_g (ComplexShape.embeddingUpIntLE n) i
             fun j hj ↦ hi (by simp [← hj])
-          exact S.prop_of_iso (isoOfQuasiIsoAt (K.shortComplexTruncLE n).g i)
-            (homologyIn_iff.mp hS i)
+          exact S.prop_of_iso (isoOfQuasiIsoAt (K.shortComplexTruncLE n).g i) (hS i)
     have h₄ : boundedComplexes T S (K.truncGE (n + 1)) :=
-      ⟨(CochainComplex.bounded_iff _ _).mpr ⟨n + 1, m, inferInstance, inferInstance⟩,
-        CochainComplex.termsIn_truncGE hT _, (homologyIn_iff_of_quasiIso q).mp h₃.2.2⟩
+      boundedComplexes_iff.mpr
+        ⟨(CochainComplex.bounded_iff _ _).mpr ⟨n + 1, m, inferInstance, inferInstance⟩,
+          termsIn_iff.mp (CochainComplex.termsIn_truncGE (termsIn_iff.mpr hT) _),
+          fun i ↦ S.prop_of_iso (isoOfQuasiIsoAt q i) ((boundedComplexes_iff.mp h₃).2.2 i)⟩
     have h := of_shortExact hses h₁ hK h₃
     rw [of_eq_of_quasiIso q h₃ h₄] at h
     exact h ▸ add_mem
@@ -292,19 +325,22 @@ quasi-isomorphisms, to `K₀(S)`. Its inverse sends `[X]` to the class of `X` in
 (`TauCeti.QuasiIsoK0.homologyClassEquiv_symm_apply`). -/
 noncomputable def homologyClassEquiv :
     QuasiIsoK0 (boundedComplexes T S) ≃+ AbelianK0.{w'} S.FullSubcategory :=
-  (homologyClass (fun _ hK ↦ homologyIn_iff.mp hK.2.2)
-    fun _ hK ↦ CochainComplex.exists_finset_isZero_homology_of_bounded hK.1).toAddEquiv
+  (homologyClass (fun _ hK ↦ (boundedComplexes_iff.mp hK).2.2)
+    fun _ hK ↦ CochainComplex.exists_finset_isZero_homology_of_bounded
+      (boundedComplexes_iff.mp hK).1).toAddEquiv
       (ofSingle fun _ hX ↦ boundedComplexes_single hST hX 0)
     (hom_ext fun K ↦ by
-      obtain ⟨n, m, _, _⟩ := (CochainComplex.bounded_iff _ _).mp K.property.1
+      obtain ⟨n, m, _, _⟩ :=
+        (CochainComplex.bounded_iff _ _).mp (boundedComplexes_iff.mp K.property).1
       obtain ⟨x, hx⟩ := of_mem_range_ofSingle hST (m - n + 1).toNat n m (by lia) K.obj K.property
       rw [AddMonoidHom.comp_apply, AddMonoidHom.id_apply, ← hx, homologyClass_ofSingle])
     (AddMonoidHom.ext fun x ↦ homologyClass_ofSingle _ _ _ x)
 
 @[simp]
 theorem homologyClassEquiv_apply (x : QuasiIsoK0 (boundedComplexes T S)) :
-    homologyClassEquiv.{w, w'} hST x = homologyClass (fun _ hK ↦ homologyIn_iff.mp hK.2.2)
-      (fun _ hK ↦ CochainComplex.exists_finset_isZero_homology_of_bounded hK.1) x := by
+    homologyClassEquiv.{w, w'} hST x = homologyClass (fun _ hK ↦ (boundedComplexes_iff.mp hK).2.2)
+      (fun _ hK ↦ CochainComplex.exists_finset_isZero_homology_of_bounded
+        (boundedComplexes_iff.mp hK).1) x := by
   rw [homologyClassEquiv, AddMonoidHom.toAddEquiv_apply]
 
 @[simp]
