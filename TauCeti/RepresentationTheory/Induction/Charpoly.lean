@@ -42,14 +42,6 @@ namespace Representation
 variable {R G V : Type*} [CommRing R] [Group G] [AddCommGroup V] [Module R V]
   {H : Subgroup G} (ρ : Representation R H V) (g : G)
 
-private theorem coindVEquivPi_apply_coind (u : coindV H.subtype ρ) (q : G ⧸ H) :
-    coindVEquivPi H ρ (coind H.subtype ρ g u) q =
-      ρ (rightCosetFactor (((quotientRightRelEquivQuotientLeftRel H).symm q).out * g))
-        (coindVEquivPi H ρ u (g⁻¹ • q)) := by
-  have h := LinearMap.congr_fun (coindVEquivPi_conj_coind H ρ g) (coindVEquivPi H ρ u)
-  simpa only [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply, LinearMap.comp_apply,
-    LinearMap.pi_apply, LinearMap.proj_apply, LinearMap.funLeft_apply] using congrFun h q
-
 variable [Module.Free R V] [Module.Finite R V]
 
 private theorem charpoly_rightCosetFactor_of_return (q : G ⧸ H) (x : G) (hx : ↑x = q)
@@ -86,10 +78,17 @@ theorem charpoly_coind_apply_of_equiv {ι : Type*} [Fintype ι] {d : ι → ℕ}
   have hE (u : coindV H.subtype ρ) (i : ι) (j : ZMod (d i)) :
       E u i j = coindVEquivPi H ρ u (e ⟨i, j⟩) := by
     simp [E, LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply, Sigma.curry]
+  have hcoord (k : G) (u : ∀ i, ZMod (d i) → V) (i : ι) (j l : ZMod (d i))
+      (hk : k⁻¹ • e ⟨i, j⟩ = e ⟨i, l⟩) :
+      E.conj (coind H.subtype ρ k) u i j =
+        ρ (rightCosetFactor (((quotientRightRelEquivQuotientLeftRel H).symm
+          (e ⟨i, j⟩)).out * k)) (u i l) := by
+    rw [LinearEquiv.conj_apply_apply, hE, coindVEquivPi_apply_coind, hk]
+    rw [← hE, E.apply_symm_apply]
   have hs (i : ι) (j : ZMod (d i)) : g⁻¹ • e ⟨i, j + 1⟩ = e ⟨i, j⟩ := by
     obtain ⟨m, rfl⟩ := ZMod.intCast_surjective j
-    rw [← Int.cast_one (R := ZMod (d i)), ← Int.cast_add, he, he, add_comm, zpow_add,
-      zpow_one, mul_smul, inv_smul_smul]
+    rw [← Int.cast_one (R := ZMod (d i)), ← Int.cast_add, add_comm m 1]
+    simp only [he, zpow_add, zpow_one, mul_smul, inv_smul_smul]
   have h0 (i : ι) : e ⟨i, 0⟩ = (x i : G ⧸ H) := by simpa using he i 0
   have hfix (i : ι) : (g ^ d i)⁻¹ • e ⟨i, 0⟩ = e ⟨i, 0⟩ := by
     rw [inv_smul_eq_iff, h0]
@@ -101,13 +100,10 @@ theorem charpoly_coind_apply_of_equiv {ι : Type*} [Fintype ι] {d : ι → ℕ}
   rw [← E.charpoly_conj]
   refine (LinearMap.charpoly_eq_prod_expand_of_cyclic _ ?_ (fun _ ↦ 0) B ?_).trans ?_
   · intro u i j hu
-    obtain ⟨u, rfl⟩ := E.surjective u
-    rw [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply, hE,
-      coindVEquivPi_apply_coind, hs, ← hE, hu, map_zero]
+    rw [hcoord g u i _ _ (hs i j), hu, map_zero]
   · intro u i
-    obtain ⟨u, rfl⟩ := E.surjective u
-    rw [← LinearEquiv.conj_pow, ← map_pow, LinearEquiv.conj_apply_apply,
-      LinearEquiv.symm_apply_apply, hE, coindVEquivPi_apply_coind, hfix, hE]
+    rw [← LinearEquiv.conj_pow, ← map_pow]
+    exact hcoord _ u i _ _ (hfix i)
   · refine Fintype.prod_congr _ _ fun i ↦ congrArg (expand R (d i)) ?_
     exact charpoly_rightCosetFactor_of_return ρ _ _ (x i) (h0 i).symm _ (hr i)
 
@@ -128,6 +124,22 @@ theorem charpoly_coind_apply [H.FiniteIndex]
     simp [mul_assoc]
 
 end Coinduction
+
+/-- In the tensor model of induction, each specified coset cycle contributes the
+characteristic polynomial of its return element with `X ^ (d i)` substituted for `X`. -/
+theorem charpoly_ind_apply_of_equiv [Module.Free R (IndV H.subtype ρ)]
+    [Module.Finite R (IndV H.subtype ρ)] {ι : Type*} [Fintype ι] {d : ι → ℕ}
+    [∀ i, NeZero (d i)] (e : (Σ i, ZMod (d i)) ≃ G ⧸ H) (x : ι → G)
+    (he : ∀ i (j : ℤ), e ⟨i, j⟩ = g ^ j • (x i : G ⧸ H))
+    (r : ι → H) (hr : ∀ i, g ^ d i * x i = x i * r i) :
+    (ind H.subtype ρ g).charpoly = ∏ i, expand R (d i) (ρ (r i)).charpoly := by
+  classical
+  have : Finite (G ⧸ H) := Finite.of_equiv _ e
+  have : H.FiniteIndex := finiteIndex_of_finite_quotient
+  have := Module.Free.of_equiv (indCoindEquiv ρ).toLinearEquiv
+  have := Module.Finite.equiv (indCoindEquiv ρ).toLinearEquiv
+  rw [(indCoindEquiv ρ).charpoly_apply_eq]
+  exact charpoly_coind_apply_of_equiv ρ g e x he r hr
 
 /-- The same orbit product for the tensor model of induction from a finite-index subgroup. -/
 theorem charpoly_ind_apply [H.FiniteIndex] [Module.Free R (IndV H.subtype ρ)]

@@ -40,7 +40,8 @@ theorem charpoly_eq_expand_of_cyclic {n : ℕ} [NeZero n] {V : Type*} [AddCommGr
     (hA : ∀ x, (F ^ n) x a = A (x a)) :
     F.charpoly = expand R n A.charpoly := by
   let S := single R (fun _ : ZMod n ↦ V)
-  let e (i : ZMod n) := LinearEquiv.ofInjective (S i) (ker_eq_bot.mp (ker_single ..))
+  let e (i : ZMod n) := LinearEquiv.ofLeftInverse (f := S i)
+    (g := (proj i : (ZMod n → V) →ₗ[R] V)) (fun v ↦ by simp [S])
   have (i : ZMod n) : Module.Free R (range (S i)) := Free.of_equiv (e i)
   have (i : ZMod n) : Module.Finite R (range (S i)) := Module.Finite.equiv (e i)
   have hS : DirectSum.IsInternal (fun i ↦ range (S i)) := by
@@ -59,12 +60,9 @@ theorem charpoly_eq_expand_of_cyclic {n : ℕ} [NeZero n] {V : Type*} [AddCommGr
     (fun i j ↦ ((e i).symm.trans (e j)).finrank_eq) a]
   congr 1
   apply LinearEquiv.charpoly_eq_of_semiconj (e a).symm
-  have he (x : range (S a)) : (e a).symm x = x.val a := by
-    obtain ⟨v, rfl⟩ := (e a).surjective x
-    simp [e, S]
   intro x
-  rw [he, he]
-  exact hA x.val
+  simp only [e, LinearEquiv.ofLeftInverse_symm_apply, proj_apply]
+  exact (congrFun (coe_restrict_apply (mapsTo_pow_self hstep a) x) a).trans (hA x.val)
 
 /-- **Product over cycles.** If `F` sends each coordinate to its successor in the
 same cycle, each cycle contributes the polynomial of its first return `A i` with
@@ -90,7 +88,8 @@ theorem charpoly_eq_prod_expand_of_cyclic {ι : Type*} [Fintype ι] {d : ι → 
   rw [hB, charpoly_piMap]
   refine Fintype.prod_congr _ _ fun i ↦ charpoly_eq_expand_of_cyclic _ ?_ (a i) _ ?_
   · intro x j hx
-    exact hF (Pi.single i x) i j (by simpa using hx)
+    simpa only [B, comp_apply, proj_apply, single_apply] using
+      hF (Pi.single i x) i j (by simpa using hx)
   · intro x
     have h := hA (Pi.single i x) i
     rw [hB, piMap_pow] at h

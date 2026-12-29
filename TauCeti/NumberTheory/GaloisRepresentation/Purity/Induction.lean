@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.GaloisRepresentation.Purity.Operations
-public import TauCeti.NumberTheory.WeilNumber.Induction
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Induced.Charpoly
+import Mathlib.GroupTheory.Transfer
 
 /-!
 # Frobenius weights under continuous induction
@@ -58,16 +58,14 @@ theorem isUnramifiedOutside_ind_iff [Nontrivial V] (hH : IsOpen (H : Set Γ))
   refine forall₂_congr fun v hv ↦ ⟨fun h o t ht ↦ ?_, fun h t ht y ↦ ?_⟩
   · simpa using h ht o.out.out⁻¹
   -- Write y⁻¹H as a Frobenius translate of the chosen coset.
-  obtain ⟨⟨o, j⟩, hj⟩ := (H.quotientEquivSigmaZMod (F v)).symm.surjective
-    ((y⁻¹ : Γ) : Γ ⧸ H)
-  let a := F v ^ (ZMod.cast j : ℤ)
+  let p := H.quotientEquivSigmaZMod (F v) (y⁻¹ : Γ)
+  let a := F v ^ (ZMod.cast p.2 : ℤ)
   have ha : a ∈ normalizer (I v : Set Γ) := zpow_mem (hF v hv) _
-  have hc : ((a * o.out.out : Γ) : Γ ⧸ H) = (y⁻¹ : Γ) := by
-    rw [← smul_eq_mul, MulAction.Quotient.coe_smul_out]
-    rw [quotientEquivSigmaZMod_symm_apply] at hj
-    exact hj
-  let s : H := ⟨y * (a * o.out.out), by simpa using QuotientGroup.eq.mp hc.symm⟩
-  obtain ⟨r, hr, he⟩ := h o _ ((mem_normalizer_iff''.mp ha t).mp ht)
+  have hc : ((a * p.1.out.out : Γ) : Γ ⧸ H) = (y⁻¹ : Γ) := by
+    simpa only [transferFunction_apply] using
+      coe_transferFunction (H := H) (F v) ((y⁻¹ : Γ) : Γ ⧸ H)
+  let s : H := ⟨y * (a * p.1.out.out), by simpa using QuotientGroup.eq.mp hc.symm⟩
+  obtain ⟨r, hr, he⟩ := h p.1 _ ((mem_normalizer_iff''.mp ha t).mp ht)
   refine ⟨s * r * s⁻¹, (MonoidHom.normal_ker _).conj_mem _ hr s, ?_⟩
   simp only [map_mul, map_inv, he, s, Subgroup.subtype_apply]
   group
