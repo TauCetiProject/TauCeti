@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Analysis.Calculus.EulerDeriv.OfScalars
+
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 public import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Analytic.ConvergenceRadius
@@ -326,14 +328,6 @@ private theorem euler_form_eq_zero {ρ ζ F G E : ℂ} {fs gs es a : ℕ → ℂ
   rw [mul_comm (ρ * S ζ + ζ * deriv S ζ) F, mul_comm (S ζ) G] at htotal
   exact htotal.unique ((hasSum_zero).congr_fun fun n ↦ euler_form_coeff_eq_zero (ζ := ζ) ha n)
 
-/-- The derivative of `y ↦ y ^ ρ * S y` on the slit disc of convergence of `S`. -/
-private theorem hasDerivAt_cpow_mul {ρ y : ℂ} {S : ℂ → ℂ} {p : FormalMultilinearSeries ℂ ℂ ℂ}
-    {R : ℝ≥0∞} (hS : HasFPowerSeriesOnBall S p 0 R) (hy : y ∈ slitPlane) (hyR : ‖y‖ₑ < R) :
-    HasDerivAt (fun y ↦ y ^ ρ * S y) (ρ * y ^ (ρ - 1) * S y + y ^ ρ * deriv S y) y := by
-  have hSd := (hS.differentiableOn.differentiableAt
-    (Metric.isOpen_eball.mem_nhds (mem_eball_zero_iff.mpr hyR))).hasDerivAt
-  simpa using ((hasDerivAt_id' y).cpow_const (c := ρ) hy).fun_mul hSd
-
 /-- The equation at a point `ζ` of the slit disc, for the Frobenius series about the origin with a
 forcing term: `w(ζ) = ζ ^ ρ S(ζ)` with `S = ∑ aₛ ζˢ`, where `ζ fζ = ∑ fₛ ζˢ`, `ζ² gζ = ∑ gₛ ζˢ`
 and `E = ∑ eₛ ζˢ`, satisfies `w'' + fζ w' + gζ w + ζ^{ρ - 2} E = 0`. -/
@@ -347,23 +341,23 @@ private theorem deriv_deriv_cpow_mul_add_eq_zero {ρ ζ fζ gζ E : ℂ} {fs gs 
       ∑ k ∈ range s, ((ρ + k) * fs (s - k) + gs (s - k)) * a k + es s = 0) :
     deriv (deriv fun y ↦ y ^ ρ * S y) ζ + fζ * deriv (fun y ↦ y ^ ρ * S y) ζ +
       gζ * (ζ ^ ρ * S ζ) + ζ ^ (ρ - 1 - 1) * E = 0 := by
-  -- `deriv w` agrees near `ζ` with the formula of `hasDerivAt_cpow_mul`, which we differentiate
+  -- Differentiate the local formula supplied by the shared complex-power product derivative.
   have hU : IsOpen (slitPlane ∩ Metric.eball (0 : ℂ) R) :=
     isOpen_slitPlane.inter Metric.isOpen_eball
   have hζU : ζ ∈ slitPlane ∩ Metric.eball (0 : ℂ) R := ⟨hζs, mem_eball_zero_iff.mpr hζ⟩
   have hderiv : deriv (fun y ↦ y ^ ρ * S y) =ᶠ[𝓝 ζ]
       fun y ↦ ρ * y ^ (ρ - 1) * S y + y ^ ρ * deriv S y :=
     Filter.eventually_of_mem (hU.mem_nhds hζU) fun y hy ↦
-      (hasDerivAt_cpow_mul hS hy.1 (mem_eball_zero_iff.mp hy.2)).deriv
-  have hd1 := hasDerivAt_cpow_mul (ρ := ρ - 1) hS hζs hζ
-  have hd2 := hasDerivAt_cpow_mul (ρ := ρ) hS.deriv_ofScalars hζs hζ
+      (HasFPowerSeriesOnBall.hasDerivAt_cpow_mul hS hy.1 (mem_eball_zero_iff.mp hy.2)).deriv
+  have hd1 := HasFPowerSeriesOnBall.hasDerivAt_cpow_mul (a := ρ - 1) hS hζs hζ
+  have hd2 := HasFPowerSeriesOnBall.hasDerivAt_cpow_mul (a := ρ) hS.deriv_ofScalars hζs hζ
   have hd : HasDerivAt (fun y ↦ ρ * y ^ (ρ - 1) * S y + y ^ ρ * deriv S y)
       (ρ * ((ρ - 1) * ζ ^ (ρ - 1 - 1) * S ζ + ζ ^ (ρ - 1) * deriv S ζ) +
         (ρ * ζ ^ (ρ - 1) * deriv S ζ + ζ ^ ρ * deriv (deriv S) ζ)) ζ := by
     convert (hd1.const_mul ρ).fun_add hd2 using 1
     ext y
     ring
-  rw [hderiv.deriv_eq, hd.deriv, (hasDerivAt_cpow_mul hS hζs hζ).deriv]
+  rw [hderiv.deriv_eq, hd.deriv, (HasFPowerSeriesOnBall.hasDerivAt_cpow_mul hS hζs hζ).deriv]
   have hζ0 : ζ ≠ 0 := slitPlane_ne_zero hζs
   have e1 : ζ ^ (ρ - 1) = ζ ^ (ρ - 1 - 1) * ζ := by
     conv_lhs => rw [show ρ - 1 = ρ - 1 - 1 + 1 by ring, cpow_add _ _ hζ0, cpow_one]
@@ -478,7 +472,7 @@ private theorem deriv_deriv_log_add_eq_zero {α₁ α₂ c ζ fζ gζ : ℂ} {N 
   have hUn : U ∈ 𝓝 ζ := hU.mem_nhds ⟨hζs, mem_eball_zero_iff.mpr hζ⟩
   have hdiff {ρ : ℂ} {V : ℂ → ℂ} {p : ℕ → ℂ} (hV : HasFPowerSeriesOnBall V (ofScalars ℂ p) 0 R) :
       DifferentiableOn ℂ (fun y ↦ y ^ ρ * V y) U := fun y hy ↦
-    (hasDerivAt_cpow_mul hV hy.1 (mem_eball_zero_iff.mp hy.2)).differentiableAt
+    (hV.hasDerivAt_cpow_mul hy.1 (mem_eball_zero_iff.mp hy.2)).differentiableAt
       |>.differentiableWithinAt
   set W₁ : ℂ → ℂ := fun y ↦ y ^ α₁ * S y
   set W₂ : ℂ → ℂ := fun y ↦ y ^ α₂ * T y
@@ -487,16 +481,10 @@ private theorem deriv_deriv_log_add_eq_zero {α₁ α₂ c ζ fζ gζ : ℂ} {N 
   have h2 : DifferentiableOn ℂ W₂ U := hdiff hT
   have hL : DifferentiableOn ℂ L U := h1.mul fun y hy ↦
     (differentiableAt_log hy.1).differentiableWithinAt
-  -- the equations for `W₁` and `W₂`, and the derivatives of `W₁ log`
   have eq1 := deriv_deriv_cpow_mul_add_eq_zero hS hζs hζ hζf hζg hF hG
     (by simp only [Pi.zero_apply, zero_mul]; exact hasSum_zero) ha
   have eq2 := deriv_deriv_cpow_mul_add_eq_zero hT hζs hζ hζf hζg hF hG
     (hasSum_log_forcing (c := c) (N := N) (hasSum_log_coeff (α := α₁) hS hζ hζf hF)) hb
-  have hL1 := Complex.deriv_mul_log (h1.differentiableAt hUn) hζs
-  have hL2 := Complex.deriv_deriv_mul_log (h1.eventually_differentiableAt hUn) hζs
-  have hW₁ : deriv W₁ ζ = α₁ * ζ ^ (α₁ - 1) * S ζ + ζ ^ α₁ * deriv S ζ :=
-    (hasDerivAt_cpow_mul hS hζs hζ).deriv
-  -- `w = W₂ + c L`, so its derivatives split
   have hw' : w = fun y ↦ W₂ y + c * L y := hw
   have hdw {y : ℂ} (hy : y ∈ U) : deriv w y = deriv W₂ y + c * deriv L y := by
     rw [hw']
@@ -505,26 +493,24 @@ private theorem deriv_deriv_log_add_eq_zero {α₁ α₂ c ζ fζ gζ : ℂ} {N 
   have hddw : deriv (deriv w) ζ = deriv (deriv W₂) ζ + c * deriv (deriv L) ζ := by
     have hev : deriv w =ᶠ[𝓝 ζ] fun y ↦ deriv W₂ y + c * deriv L y :=
       Filter.eventually_of_mem hUn fun y hy ↦ hdw hy
-    rw [hev.deriv_eq]
-    exact ((((h2.deriv hU).differentiableAt hUn).hasDerivAt).add
+    exact hev.deriv_eq.trans <| ((((h2.deriv hU).differentiableAt hUn).hasDerivAt).add
       ((((hL.deriv hU).differentiableAt hUn).hasDerivAt).const_mul c)).deriv
-  rw [hddw, hdw (mem_of_mem_nhds hUn), hL2, hL1, hw']
-  simp only [W₁, W₂, L] at eq1 eq2 hW₁ ⊢
-  rw [hW₁] at eq1 ⊢
+  rw [hddw, hdw (mem_of_mem_nhds hUn),
+    Complex.deriv_deriv_mul_log (h1.eventually_differentiableAt hUn) hζs,
+    Complex.deriv_mul_log (h1.differentiableAt hUn) hζs, hw']
+  simp only [W₁, W₂, L] at eq1 eq2 ⊢
+  rw [(hS.hasDerivAt_cpow_mul hζs hζ).deriv] at eq1 ⊢
   -- write the powers of `ζ` through `P = ζ^{α₂ - 2}`
   have e1 : ζ ^ (α₁ - 1) = ζ ^ (α₂ - 1 - 1) * ζ ^ N * ζ := by
-    rw [hN, show α₂ + N - 1 = α₂ - 1 - 1 + N + 1 by ring, cpow_add _ _ hζ0, cpow_add _ _ hζ0,
-      cpow_natCast, cpow_one]
+    rw [hN, show α₂ + N - 1 = (α₂ - 1 - 1) + (N + 1 : ℕ) by push_cast; ring,
+      Complex.cpow_add_natCast_eq_mul_pow hζ0 _ (N + 1), pow_succ, ← mul_assoc]
   have e2 : ζ ^ α₁ = ζ ^ (α₂ - 1 - 1) * ζ ^ N * ζ ^ 2 := by
-    rw [hN, show α₂ + N = α₂ - 1 - 1 + N + 2 by ring, cpow_add _ _ hζ0, cpow_add _ _ hζ0,
-      cpow_natCast, show (2 : ℂ) = (2 : ℕ) by norm_num, cpow_natCast]
+    rw [hN, show α₂ + N = (α₂ - 1 - 1) + (N + 2 : ℕ) by push_cast; ring,
+      Complex.cpow_add_natCast_eq_mul_pow hζ0 _ (N + 2), pow_add, ← mul_assoc]
   rw [e1, e2] at eq1 ⊢
   have hinv : ζ * ζ⁻¹ = 1 := mul_inv_cancel₀ hζ0
-  -- `eq2 + c log ζ eq1` leaves the terms of `c (W₁ log)'' + c fζ (W₁ log)'` without `log ζ`,
-  -- `c (2 W₁' ζ⁻¹ + (fζ - ζ⁻¹) W₁ ζ⁻¹)`, against the forcing term of `eq2`,
-  -- `c ζ^{α₂ - 2} ζᴺ (2 α₁ S + 2 ζ S' - S + ζ fζ S)` (`hasSum_log_coeff`). With
-  -- `W₁ = ζ^{α₂ - 2} ζᴺ ζ² S` they agree once `ζ ζ⁻¹ = 1`, and the last coefficient below
-  -- collects the terms that contain `ζ ζ⁻¹`.
+  -- Adding `c * log ζ * eq1` cancels the logarithmic terms in `eq2`.
+  -- The remaining forcing equals `c * ζ^(α₂ - 2) * ζᴺ * (2α₁S + 2ζS' - S + ζfζS)`.
   linear_combination eq2 + c * log ζ * eq1 + c * ζ ^ (α₂ - 1 - 1) * ζ ^ N *
     (2 * α₁ * S ζ + 2 * ζ * deriv S ζ + fζ * ζ * S ζ - S ζ * (ζ * ζ⁻¹ + 1)) * hinv
 
@@ -597,9 +583,11 @@ theorem regularSingular_log_solution {z₀ α₁ α₂ c : ℂ} {N : ℕ} {r : �
   refine ⟨fun z hz ↦ ?_, fun z hzs hz ↦ ?_⟩
   · have hz' := hlt hz.2
     have hW : DifferentiableAt ℂ W (z - z₀) :=
-      (hasDerivAt_cpow_mul (hasFPowerSeriesOnBall_tsum_mul_pow b (hr hz') hbr) hz.1
+      (HasFPowerSeriesOnBall.hasDerivAt_cpow_mul
+      (hasFPowerSeriesOnBall_tsum_mul_pow b (hr hz') hbr) hz.1
         hz').differentiableAt.add
-        (((hasDerivAt_cpow_mul (hasFPowerSeriesOnBall_tsum_mul_pow a (hr hz') har) hz.1
+        (((HasFPowerSeriesOnBall.hasDerivAt_cpow_mul
+        (hasFPowerSeriesOnBall_tsum_mul_pow a (hr hz') har) hz.1
           hz').differentiableAt.mul (differentiableAt_log hz.1)).const_mul c)
     rw [hwW]
     exact (hW.hasDerivAt.comp_sub_const z z₀).differentiableAt.differentiableWithinAt
@@ -937,8 +925,8 @@ private theorem wronskian_cpow_mul_log_eq {α₁ α₂ c y : ℂ} {N : ℕ} {S T
       y ^ (α₁ + α₂ - 1) * ((α₂ - α₁) * S y * T y + y * (S y * deriv T y - deriv S y * T y) +
         c * y ^ N * S y ^ 2) := by
   have hy0 : y ≠ 0 := slitPlane_ne_zero hy
-  have h1 := hasDerivAt_cpow_mul (ρ := α₁) hS hy hyR
-  have h2 := (hasDerivAt_cpow_mul (ρ := α₂) hT hy hyR).fun_add
+  have h1 := HasFPowerSeriesOnBall.hasDerivAt_cpow_mul (a := α₁) hS hy hyR
+  have h2 := (HasFPowerSeriesOnBall.hasDerivAt_cpow_mul (a := α₂) hT hy hyR).fun_add
     ((h1.fun_mul (hasDerivAt_log hy)).const_mul c)
   rw [h2.deriv, h1.deriv]
   -- write every power through `y ^ (α₁ - 1)` and `y ^ (α₂ - 1)`

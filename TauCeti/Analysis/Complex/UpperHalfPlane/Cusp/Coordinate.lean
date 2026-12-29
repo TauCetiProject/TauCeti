@@ -67,6 +67,26 @@ removable singularity theorem.
 
 public noncomputable section
 
+namespace UpperHalfPlane
+
+open Complex Filter Topology
+
+/-- The canonical logarithmic covering coordinate of the upper half-plane. -/
+def cuspLogCoordinate (τ : ℍ) : ℂ := 2 * Real.pi * I * (τ : ℂ)
+
+/-- Evaluation of the width-one logarithmic cusp coordinate. -/
+@[simp] theorem cuspLogCoordinate_apply (τ : ℍ) :
+    τ.cuspLogCoordinate = 2 * Real.pi * I * (τ : ℂ) := by
+  simp only [cuspLogCoordinate]
+
+/-- Simplify the outer exponential before expanding the coordinate formula. -/
+@[simp↓]
+theorem exp_cuspLogCoordinate (τ : ℍ) :
+    Complex.exp (τ.cuspLogCoordinate) = Function.Periodic.qParam 1 τ := by
+  simp [cuspLogCoordinate, Function.Periodic.qParam]
+
+end UpperHalfPlane
+
 open Complex Filter Function MulAction UpperHalfPlane
 open scoped Complex.UnitDisc Manifold Real Topology
 

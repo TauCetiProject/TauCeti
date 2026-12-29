@@ -247,4 +247,50 @@ theorem normalizedDerivOfComplex_sum {ι : Type*} (s : Finset ι) {G : ι → �
 
 end TauCeti.UpperHalfPlane
 
+
+
+namespace DifferentiableAt
+
+/-- Mathlib's normalized derivative becomes the Euler derivative after the width-one cusp
+coordinate change. -/
+theorem normalizedDerivOfComplex_comp_qParam {f : ℂ → ℂ} {τ : ℍ}
+    (hf : DifferentiableAt ℂ f (Function.Periodic.qParam 1 τ)) :
+    Derivative.normalizedDerivOfComplex
+        (fun z : ℍ ↦ f (Function.Periodic.qParam 1 z)) τ =
+      Function.Periodic.qParam 1 τ * deriv f (Function.Periodic.qParam 1 τ) := by
+  have hlocal :
+      ((fun z : ℍ ↦ f (Function.Periodic.qParam 1 z)) ∘ ofComplex) =ᶠ[𝓝 (τ : ℂ)]
+        f ∘ Function.Periodic.qParam 1 := by
+    simpa only [Function.comp_def, id_eq] using
+      (UpperHalfPlane.eventuallyEq_coe_comp_ofComplex τ.im_pos).fun_comp
+        (f ∘ Function.Periodic.qParam 1)
+  have hq := TauCeti.Periodic.hasDerivAt_qParam 1 (τ : ℂ)
+  rw [Derivative.normalizedDerivOfComplex, hlocal.deriv_eq,
+    (hf.hasDerivAt.comp (τ : ℂ) hq).deriv]
+  field_simp
+  simp
+
+/-- In the canonical logarithmic coordinate, Mathlib's normalized derivative is the ordinary
+complex derivative. -/
+theorem normalizedDerivOfComplex_comp_cuspLogCoordinate {g : ℂ → ℂ} {τ : ℍ}
+    (hg : DifferentiableAt ℂ g (τ.cuspLogCoordinate)) :
+    Derivative.normalizedDerivOfComplex (fun z : ℍ ↦ g (z.cuspLogCoordinate)) τ =
+      deriv g (τ.cuspLogCoordinate) := by
+  have hlocal : ((fun z : ℍ ↦ g (z.cuspLogCoordinate)) ∘ ofComplex) =ᶠ[𝓝 (τ : ℂ)]
+      g ∘ fun z : ℂ ↦ 2 * Real.pi * I * z := by
+    simpa only [Function.comp_def, UpperHalfPlane.cuspLogCoordinate_apply, id_eq] using
+      (UpperHalfPlane.eventuallyEq_coe_comp_ofComplex τ.im_pos).fun_comp
+        (g ∘ fun z : ℂ ↦ 2 * Real.pi * I * z)
+  have hc : HasDerivAt (fun z : ℂ ↦ 2 * Real.pi * I * z) (2 * Real.pi * I) τ := by
+    convert (hasDerivAt_id (τ : ℂ)).const_mul (2 * Real.pi * I) using 1 <;> simp
+  have hg' : HasDerivAt g (deriv g (τ.cuspLogCoordinate))
+      (2 * Real.pi * I * (τ : ℂ)) := by
+    simpa only [UpperHalfPlane.cuspLogCoordinate_apply] using hg.hasDerivAt
+  rw [Derivative.normalizedDerivOfComplex, hlocal.deriv_eq,
+    (hg'.comp (τ : ℂ) hc).deriv]
+  field_simp
+
+end DifferentiableAt
+
+
 end

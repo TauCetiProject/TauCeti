@@ -19,7 +19,7 @@ With `ϑ = z d/dz`, the function `w = 𝐅(a₁, …, a_p; b₁, …, b_q; ·)` 
 ϑ (ϑ + b₁ − 1) ⋯ (ϑ + b_q − 1) w − z (ϑ + a₁) ⋯ (ϑ + a_p) w = 0.
 ```
 
-The operator `ϑ + c` is `Complex.thetaShift c`, and the products of such operators are folds over
+The operator `ϑ + c` is `TauCeti.shiftedEulerOp c`. Products of these operators are folds over
 the lists of parameters; the factors commute, so the order of the lists does not matter.
 
 On a power series `ϑ + c` multiplies the `n`-th coefficient by `c + n`, so on the disk of
@@ -31,8 +31,8 @@ theorem. No parameter needs to avoid the poles of `Γ`.
 
 The action of these operators on power series, their locality, their commuting with constants and
 their preservation of analyticity are in
-`TauCeti/Analysis/SpecialFunctions/GeneralizedHypergeometric/Derivative.lean`, next to
-`Complex.thetaShift`.
+`TauCeti/Analysis/Calculus/EulerDeriv/OfScalars.lean`, using `TauCeti.shiftedEulerOp` from
+`TauCeti/Analysis/Calculus/EulerDeriv/Shifted.lean`.
 
 ## Main results
 
@@ -70,11 +70,12 @@ its series. This disk is the whole plane when `p ≤ q` and when some `aᵢ` lie
 `{0, −1, −2, …}`. -/
 theorem regularizedHGFun_equation (a b : List ℂ) {z : ℂ}
     (hz : ‖z‖ₑ < (regularizedHGFunSeries (a : Multiset ℂ) b).radius) :
-    thetaShift 0 (b.foldr (fun c g => thetaShift (c - 1) g) (regularizedHGFun a b)) z -
-      z * a.foldr (fun c g => thetaShift c g) (regularizedHGFun a b) z = 0 := by
+    TauCeti.shiftedEulerOp 0
+      (b.foldr (fun c g => TauCeti.shiftedEulerOp (c - 1) g) (regularizedHGFun a b)) z -
+      z * a.foldr (fun c g => TauCeti.shiftedEulerOp c g) (regularizedHGFun a b) z = 0 := by
   have h := hasFPowerSeriesOnBall_regularizedHGFun (a := a) (b := b) (bot_le.trans_lt hz)
-  have hl := ((h.foldr_thetaShift (b.map (· - 1))).thetaShift 0).hasSum_ofScalars hz
-  have hr := ((h.foldr_thetaShift a).hasSum_ofScalars hz).mul_left z
+  have hl := ((h.foldr_shiftedEulerOp (b.map (· - 1))).shiftedEulerOp 0).hasSum_ofScalars hz
+  have hr := ((h.foldr_shiftedEulerOp a).hasSum_ofScalars hz).mul_left z
   rw [List.foldr_map] at hl
   refine sub_eq_zero.2 (hl.unique ((hasSum_nat_add_iff' 1).1 ?_))
   simp only [Finset.sum_range_one, Nat.cast_zero, add_zero, zero_mul, sub_zero]
@@ -95,23 +96,23 @@ than lower parameter, `w = 𝐅(a₁, …, a_p; b₁, …, b_q; ·)` satisfies
 `p = q + 1` and the whole plane for `p ≤ q`, for all parameters. -/
 theorem regularizedGeneralizedHypergeometric_equation (a b : List ℂ)
     (h : a.length ≤ b.length + 1) {z : ℂ} (hz : z ∈ hgDomain (a : Multiset ℂ) (b : Multiset ℂ)) :
-    thetaShift 0 (b.foldr (fun c g => thetaShift (c - 1) g)
+    TauCeti.shiftedEulerOp 0 (b.foldr (fun c g => TauCeti.shiftedEulerOp (c - 1) g)
         (regularizedGeneralizedHypergeometric (a : Multiset ℂ) b)) z -
-      z * a.foldr (fun c g => thetaShift c g)
+      z * a.foldr (fun c g => TauCeti.shiftedEulerOp c g)
         (regularizedGeneralizedHypergeometric (a : Multiset ℂ) b) z = 0 := by
   have h' : (a : Multiset ℂ).card ≤ (b : Multiset ℂ).card + 1 := by simpa using h
   have hA := analyticOnNhd_regularizedGeneralizedHypergeometric h'
-  have hl := (hA.foldr_thetaShift (b.map (· - 1))).thetaShift 0
-  have hr := analyticOnNhd_id.mul (hA.foldr_thetaShift a)
+  have hl := (hA.foldr_shiftedEulerOp (b.map (· - 1))).shiftedEulerOp 0
+  have hr := analyticOnNhd_id.mul (hA.foldr_shiftedEulerOp a)
   rw [List.foldr_map] at hl
   refine eqOn_hgDomain_of_eqOn_ball (hl.sub hr) analyticOnNhd_const (g := fun _ => 0)
     (fun w hw => ?_) hz
   rw [mem_ball_zero_iff] at hw
   have e := regularizedGeneralizedHypergeometric_eventuallyEq (a := a) (b := b) hw
-  have el := e.foldr_thetaShift (0 :: b.map (· - 1))
+  have el := e.foldr_shiftedEulerOp (0 :: b.map (· - 1))
   simp only [List.foldr_cons, List.foldr_map] at el
   simp only [Pi.sub_apply]
-  rw [el.eq_of_nhds, (e.foldr_thetaShift a).eq_of_nhds]
+  rw [el.eq_of_nhds, (e.foldr_shiftedEulerOp a).eq_of_nhds]
   exact regularizedHGFun_equation a b
     (enorm_lt_radius_regularizedHGFunSeries_of_card_le_add_one h' hw)
 
@@ -121,15 +122,15 @@ When some `bⱼ` lies in `{0, −1, −2, …}` this is trivial, since the funct
 convention. -/
 theorem generalizedHypergeometric_equation (a b : List ℂ) (h : a.length ≤ b.length + 1) {z : ℂ}
     (hz : z ∈ hgDomain (a : Multiset ℂ) (b : Multiset ℂ)) :
-    thetaShift 0 (b.foldr (fun c g => thetaShift (c - 1) g)
+    TauCeti.shiftedEulerOp 0 (b.foldr (fun c g => TauCeti.shiftedEulerOp (c - 1) g)
         (generalizedHypergeometric (a : Multiset ℂ) b)) z -
-      z * a.foldr (fun c g => thetaShift c g)
+      z * a.foldr (fun c g => TauCeti.shiftedEulerOp c g)
         (generalizedHypergeometric (a : Multiset ℂ) b) z = 0 := by
   have hF := funext (generalizedHypergeometric_def (a : Multiset ℂ) b)
-  have hb := foldr_thetaShift_const_mul ((b : Multiset ℂ).map Gamma).prod
+  have hb := TauCeti.foldr_shiftedEulerOp_const_mul ((b : Multiset ℂ).map Gamma).prod
     (regularizedGeneralizedHypergeometric (a : Multiset ℂ) b) (b.map (· - 1))
   rw [List.foldr_map, List.foldr_map] at hb
-  rw [hF, hb, thetaShift_const_mul, foldr_thetaShift_const_mul]
+  rw [hF, hb, TauCeti.shiftedEulerOp_const_mul, TauCeti.foldr_shiftedEulerOp_const_mul]
   linear_combination ((b : Multiset ℂ).map Gamma).prod *
     regularizedGeneralizedHypergeometric_equation a b h hz
 
