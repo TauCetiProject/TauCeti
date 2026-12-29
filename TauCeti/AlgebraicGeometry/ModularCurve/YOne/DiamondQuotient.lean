@@ -62,8 +62,10 @@ subgroups of `(ℤ/Nℤ)ˣ/{±1}` are the curves `Y_H` for `H` containing `-1`.
 * `TauCeti.AlgebraicGeometry.homEquiv_symm_base_comp_yOneQuotientπ_eq_iff`: when two points
   of `Y₁(N)` over a field have the same image in `Y_H`.
 * `TauCeti.AlgebraicGeometry.smoothOfRelativeDimension_one_structureMap_gammaZero`: every coarse
-  moduli scheme of `[Γ₀(N)]` is a smooth relative curve.
-* `TauCeti.AlgebraicGeometry.isFinite_yOneQuotientToJLine`: the `j`-map of `Y_H` is finite.
+  moduli scheme of `[Γ₀(N)]` is a smooth relative curve, over a locally Noetherian base with regular
+  local rings.
+* `TauCeti.AlgebraicGeometry.isFinite_yOneQuotientToJLine`: the `j`-map of `Y_H` is finite,
+  over a Noetherian ring.
 
 ## References
 
@@ -196,10 +198,13 @@ categorical quotient of `Y₁(N)` by `H` is `Y_{H'}`, where `H'` is the preimage
 theorem isCategoricalQuotient_yOneQuotientπ_comap
     (H : Subgroup ((ZMod N)ˣ ⧸ Subgroup.zpowers (-1 : (ZMod N)ˣ))) :
     CategoryTheory.IsCategoricalQuotient ((yOneDiamondModNeg hN h4).comp H.subtype)
-      (yOneQuotientπ hN h4 (H.comap (QuotientGroup.mk' _))) :=
-  (CategoryTheory.IsCategoricalQuotient.comp_iff_of_surjective
-    ((QuotientGroup.mk' _).subgroupComap_surjective H
-      (QuotientGroup.mk'_surjective _))).mp (isCategoricalQuotient_yOneQuotientπ hN h4 _)
+      (yOneQuotientπ hN h4 (H.comap (QuotientGroup.mk' _))) := by
+  have e : ((yOneDiamondModNeg hN h4).comp H.subtype).comp ((QuotientGroup.mk' _).subgroupComap H) =
+      (yOneDiamond hN h4).comp (H.comap (QuotientGroup.mk' _)).subtype :=
+    MonoidHom.ext fun a ↦ yOneDiamondModNeg_mk hN h4 a
+  rw [← CategoryTheory.IsCategoricalQuotient.comp_iff_of_surjective
+    ((QuotientGroup.mk' _).subgroupComap_surjective H (QuotientGroup.mk'_surjective _)), e]
+  exact isCategoricalQuotient_yOneQuotientπ hN h4 _
 
 /-- The projection `Y₁(N) ⟶ Y_H` is invariant under the diamond operators in `H`. -/
 @[reassoc (attr := simp)]
@@ -437,14 +442,12 @@ used to write it as a quotient of the fine moduli scheme `Y₁(N)`. -/
 theorem smoothOfRelativeDimension_one_structureMap_gammaZero [IsLocallyNoetherian B]
     [∀ b : B, IsRegularLocalRing (B.presheaf.stalk b)] (C : CoarseModuliData (gammaZero B N)) :
     SmoothOfRelativeDimension 1 C.structureMap := by
-  have : IsAffineHom (yOneCoarseModuliData hN h4).structureMap := by
-    rw [ofRepresentableBy_structureMap]
-    exact EllObj.isAffineHom_yOne_structureMap B N
   have : SmoothOfRelativeDimension 1 (yOneCoarseModuliData hN h4).structureMap := by
     rw [ofRepresentableBy_structureMap]
     exact EllObj.smoothOfRelativeDimension_one_yOne_structureMap B N hN h4
   exact (gammaZeroKatzMazurQuotientData B N hN).smoothOfRelativeDimension_one_structureMap
     (yOneCoarseModuliData hN h4) C
+    (hasInvariantAffineCover _ _ _ (hasProperty_isAffineHom_gammaOneRelRepData B N))
 
 end Scheme
 

@@ -50,8 +50,8 @@ morphism `𝕄(𝒫, δ) ⟶ 𝕄(𝒫/H, δ)` need not be flat, so `𝒫/H`-str
 * `TauCeti.AlgebraicGeometry.ModuliProblem.coarseModuli_quotient`: it is also the categorical
   quotient in schemes over `B`.
 * `ModuliProblem.KatzMazurQuotientData.smoothOfRelativeDimension_one_structureMap`:
-  if `M(𝒫)` is a smooth affine relative curve over a regular base, then `M(𝒫/H)` is a smooth
-  relative curve.
+  if `H` is finite and `M(𝒫)` is a smooth relative curve over a locally Noetherian base with regular
+  local rings, covered by invariant affine opens, then `M(𝒫/H)` is a smooth relative curve.
 
 ## References
 
@@ -257,16 +257,19 @@ theorem coarseModuliDataOfIsCategoricalQuotient_classify {H : Type w} [Monoid H]
     (congrArg (C.classify X α ≫ ·) (K.map_coarseModuliDataOfIsCategoricalQuotient C C' hq))
 
 /-- **Smoothness of the coarse moduli scheme of a quotient problem.** Let `B` be locally Noetherian
-with regular local rings, let `H` be finite, and let `M(𝒫)` be a smooth affine relative curve over
-`B`. Then `M(𝒫/H)` is a smooth relative curve over `B`. The order of `H` need not be invertible on
-`B`. -/
+with regular local rings, let `H` be finite, and let `M(𝒫)` be a smooth relative curve over `B`
+which is covered by invariant affine opens, for instance an affine one. Then `M(𝒫/H)` is a smooth
+relative curve over `B`. The order of `H` need not be invertible on `B`. -/
 theorem smoothOfRelativeDimension_one_structureMap {H : Type w} [Group H] [Finite H]
     (K : KatzMazurQuotientData P P' H) (C : CoarseModuliData P) (C' : CoarseModuliData P')
     [IsLocallyNoetherian B] [∀ b : B, IsRegularLocalRing (B.presheaf.stalk b)]
-    [IsAffineHom C.structureMap] [SmoothOfRelativeDimension 1 C.structureMap] :
+    [SmoothOfRelativeDimension 1 C.structureMap]
+    (hC : InvariantQuotient.HasInvariantAffineCover (C.mapAut.comp K.act)) :
     SmoothOfRelativeDimension 1 C'.structureMap :=
-  smoothOfRelativeDimension_one_of_isCategoricalQuotient C.structureMap C'.structureMap
-    (C.mapAutOver.comp K.act) _ (K.isCategoricalQuotient_overHomMk_map C C')
+  InvariantQuotient.smoothOfRelativeDimension_one_of_isCategoricalQuotient C.structureMap
+    C'.structureMap (C.mapAutOver.comp K.act)
+    (by rwa [← MonoidHom.comp_assoc, C.forget_mapAut_comp_mapAutOver]) _
+    (K.isCategoricalQuotient_overHomMk_map C C')
 
 section Finite
 
