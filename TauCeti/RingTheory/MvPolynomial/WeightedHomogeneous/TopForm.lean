@@ -7,32 +7,28 @@ module
 
 public import Mathlib.RingTheory.AlgebraicIndependent.Defs
 public import TauCeti.RingTheory.MvPolynomial.Initial.Weight
-import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
-# Top forms of products and substitutions
+# Top forms of substitutions
 
 Give the variable `X i` of `MvPolynomial σ R` a weight `w i` in an ordered cancellative additive
 monoid `M`, such as `ℕ` or `ℤ`. If all monomials of `p` have weight at most `m`, the weighted
 homogeneous component of weight `m` of `p` is its *top form* at the bound `m`; it vanishes when the
-bound is not attained. Top forms are compatible with products and with substitutions, even in the
+bound is not attained. Top forms are compatible with products
+(`MvPolynomial.weightedHomogeneousComponent_mul_of_weight_le`) and with substitutions, even in the
 presence of zero divisors: no hypothesis excludes that the top form of the result vanishes.
 
 For weights in `ℕ` and polynomials `c i` whose initial forms are algebraically independent, the top
-terms of a polynomial in the `c i` cannot cancel, which computes its degree. Conversely, for two
-polynomials `p` and `q` over a domain, subtracting `r p ^ m` from `q` lowers the degree of `q`
-exactly when the leading forms cancel.
+terms of a polynomial in the `c i` cannot cancel, which computes its degree.
 
 ## Main results
 
-* `MvPolynomial.weightedHomogeneousComponent_mul_of_weight_le`: the top form of a product.
 * `MvPolynomial.weightedHomogeneousComponent_aeval_of_weight_le`: the top form of a substitution.
 * `MvPolynomial.killCompl_weightedHomogeneousComponent`: setting variables to zero commutes with
   taking weighted homogeneous components.
 * `MvPolynomial.weightedTotalDegree_aeval_of_algebraicIndependent` and
   `MvPolynomial.totalDegree_aeval_of_algebraicIndependent`: the degree of a polynomial in
   polynomials with algebraically independent top forms.
-* `MvPolynomial.totalDegree_sub_C_mul_pow_lt_iff`: the criterion for `deg (q - r p ^ m) < deg q`.
 -/
 
 public section
@@ -56,40 +52,7 @@ theorem killCompl_weightedHomogeneousComponent {M : Type*} [AddCommMonoid M] {f 
     exact sum_mapDomain_index (by simp) (by simp [add_smul])
   simp only [coeff_killCompl, coeff_weightedHomogeneousComponent, h]
 
-variable {M : Type*} [AddCommMonoid M] [PartialOrder M]
-
-/-- Bounds for the weights of the monomials of two polynomials add up to a bound for the monomials
-of their product. -/
-theorem weight_le_of_mem_support_mul [IsOrderedAddMonoid M] {w : σ → M} {m n : M}
-    {p q : MvPolynomial σ R} (hp : ∀ d ∈ p.support, weight w d ≤ m)
-    (hq : ∀ d ∈ q.support, weight w d ≤ n) : ∀ d ∈ (p * q).support, weight w d ≤ m + n := by
-  classical
-  intro d hd
-  obtain ⟨a, ha, b, hb, rfl⟩ := Finset.mem_add.1 (support_mul p q hd)
-  simpa using add_le_add (hp a ha) (hq b hb)
-
-variable [IsOrderedCancelAddMonoid M]
-
-/-- If the monomials of `p` and `q` have weights at most `m` and `n`, the component of weight
-`m + n` of `p * q` is the product of the components of weights `m` and `n`, even when these
-vanish. -/
-theorem weightedHomogeneousComponent_mul_of_weight_le {w : σ → M} {m n : M}
-    {p q : MvPolynomial σ R} (hp : ∀ d ∈ p.support, weight w d ≤ m)
-    (hq : ∀ d ∈ q.support, weight w d ≤ n) :
-    weightedHomogeneousComponent w (m + n) (p * q) =
-      weightedHomogeneousComponent w m p * weightedHomogeneousComponent w n q := by
-  classical
-  ext d
-  simp only [coeff_weightedHomogeneousComponent, coeff_mul, Finset.ite_sum_zero]
-  refine Finset.sum_congr rfl fun x hx ↦ ?_
-  by_cases hxp : p.coeff x.1 = 0
-  · simp [hxp]
-  by_cases hxq : q.coeff x.2 = 0
-  · simp [hxq]
-  have h := add_eq_add_iff_eq_and_eq (hp _ (mem_support_iff.2 hxp)) (hq _ (mem_support_iff.2 hxq))
-  rw [← map_add, Finset.mem_antidiagonal.1 hx] at h
-  by_cases h₁ : weight w x.1 = m <;> by_cases h₂ : weight w x.2 = n <;> simp [h, h₁, h₂]
-
+variable {M : Type*} [AddCommMonoid M] [PartialOrder M] [IsOrderedCancelAddMonoid M]
 variable {w : τ → M} {v : σ → M} {c : σ → MvPolynomial τ R}
 
 /-- The case of a monomial in `weight_le_of_mem_support_aeval` and
@@ -195,65 +158,5 @@ theorem totalDegree_aeval_of_algebraicIndependent {A ι : Type*} [CommRing A]
   simpa only [weightedTotalDegree_one] using
     weightedTotalDegree_aeval_of_algebraicIndependent (1 : σ → ℕ)
       (by simpa only [weightInitialForm_one_weight] using hc) P
-
-/-- The component of degree `m * deg p` of `p ^ m` is the `m`-th power of the top component of `p`,
-even when it vanishes. -/
-theorem homogeneousComponent_mul_totalDegree_pow (p : MvPolynomial σ R) (m : ℕ) :
-    homogeneousComponent (m * p.totalDegree) (p ^ m) =
-      homogeneousComponent p.totalDegree p ^ m := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [pow_succ, pow_succ, ← ih, Nat.succ_mul]
-    refine weightedHomogeneousComponent_mul_of_weight_le
-      (fun d hd ↦ (le_weightedTotalDegree 1 hd).trans ?_)
-      (fun d hd ↦ (le_weightedTotalDegree 1 hd).trans ?_)
-    · rw [weightedTotalDegree_one]
-      exact totalDegree_pow p m
-    · rw [weightedTotalDegree_one]
-
-/-- **Cancellation of leading forms.** Over a domain, subtracting `r p ^ m` lowers the total degree
-of a nonconstant polynomial `q` exactly when `deg q = m deg p` and the leading form of `q` is `r`
-times the `m`-th power of the leading form of `p`. -/
-theorem totalDegree_sub_C_mul_pow_lt_iff {σ R : Type*} [CommRing R] [IsDomain R]
-    {p q : MvPolynomial σ R} (hq : 0 < q.totalDegree) (r : R) (m : ℕ) :
-    (q - C r * p ^ m).totalDegree < q.totalDegree ↔ q.totalDegree = m * p.totalDegree ∧
-      homogeneousComponent q.totalDegree q =
-        C r * homogeneousComponent p.totalDegree p ^ m := by
-  constructor
-  · intro h
-    have h1 : homogeneousComponent q.totalDegree q =
-        C r * homogeneousComponent q.totalDegree (p ^ m) := by
-      have := homogeneousComponent_eq_zero _ _ h
-      rwa [map_sub, homogeneousComponent_C_mul, sub_eq_zero] at this
-    have hq0 : q ≠ 0 := by rintro rfl; simp at hq
-    have h2 := homogeneousComponent_totalDegree_ne_zero q hq0
-    rw [h1] at h2
-    have hr : r ≠ 0 := by rintro rfl; simp at h2
-    have h3 : q.totalDegree ≤ m * p.totalDegree := by
-      by_contra! h3
-      exact right_ne_zero_of_mul h2
-        (homogeneousComponent_eq_zero _ _ ((totalDegree_pow p m).trans_lt h3))
-    have h4 : m * p.totalDegree ≤ q.totalDegree := by
-      by_contra! h4
-      have hp0 : p ≠ 0 := by rintro rfl; simp at h4
-      have h5 : homogeneousComponent (m * p.totalDegree) (C r * p ^ m) = 0 := by
-        rw [← sub_sub_cancel q (C r * p ^ m), map_sub, homogeneousComponent_eq_zero _ _ h4,
-          homogeneousComponent_eq_zero _ _ (h.trans h4), sub_zero]
-      rw [homogeneousComponent_C_mul, homogeneousComponent_mul_totalDegree_pow] at h5
-      exact mul_ne_zero (C_ne_zero.2 hr)
-        (pow_ne_zero _ (homogeneousComponent_totalDegree_ne_zero p hp0)) h5
-    have h5 := le_antisymm h3 h4
-    exact ⟨h5, by rw [h1, h5, homogeneousComponent_mul_totalDegree_pow]⟩
-  · rintro ⟨h1, h2⟩
-    obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero hq.ne'
-    rw [hn, Nat.lt_succ_iff]
-    refine totalDegree_le_of_homogeneousComponent_eq_zero ?_ ?_
-    · refine (totalDegree_sub _ _).trans (max_le hn.le ?_)
-      refine (totalDegree_mul _ _).trans ?_
-      rw [totalDegree_C, zero_add, ← Nat.succ_eq_add_one, ← hn, h1]
-      exact totalDegree_pow p m
-    · rw [← Nat.succ_eq_add_one, ← hn, map_sub, homogeneousComponent_C_mul, h2, h1,
-        homogeneousComponent_mul_totalDegree_pow, sub_self]
 
 end MvPolynomial

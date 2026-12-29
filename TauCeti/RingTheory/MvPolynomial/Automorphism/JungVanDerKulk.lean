@@ -8,13 +8,12 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Automorphism.Plane
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import Mathlib.RingTheory.MvPolynomial.Tower
-import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.Algebra.MvPolynomial.Rename
 import TauCeti.RingTheory.MvPolynomial.Automorphism.Basic
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
-import TauCeti.RingTheory.MvPolynomial.TopForm
+import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous.TopForm
+import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous.TwoVariables
 
 /-!
 # The theorem of Jung and van der Kulk
@@ -85,15 +84,6 @@ section Deformation
 
 variable {K : Type*} [Field K]
 
-/-- Setting the variables outside the range of an injection `f` to zero commutes with partial
-differentiation in the variables `X (f i)`. -/
-private theorem killCompl_pderiv {σ τ R : Type*} [CommSemiring R] {f : σ → τ}
-    (hf : Function.Injective f) (i : σ) (p : MvPolynomial τ R) :
-    killCompl hf (pderiv (f i) p) = pderiv i (killCompl hf p) := by
-  ext d
-  rw [coeff_killCompl, coeff_pderiv, coeff_pderiv, coeff_killCompl, mapDomain_add,
-    mapDomain_single, mapDomain_apply_of_injective hf]
-
 /-- A polynomial in `x, y, t` that does not involve `t` is determined by its value at `t = 0`. -/
 private theorem rename_killCompl_of_degreeOf_eq_zero {H : MvPolynomial (Fin 3) K}
     (h : H.degreeOf 2 = 0) :
@@ -150,24 +140,27 @@ private theorem pderiv_pow_sub_pow {σ : Type*} {P Q R S : MvPolynomial σ K} {r
 
 /-- The case of `degreeOf_eq_zero_of_pow_sub_pow` in which the exponent `q` vanishes in `K`. -/
 private theorem degreeOf_eq_zero_of_natCast_eq_zero {σ : Type*} {i j l : σ} (hij : j ≠ i)
-    (hil : l ≠ i) {P Q : MvPolynomial σ K} (hP : P ≠ 0) (hP' : pderiv i P ≠ 0) {r : K} {p q : ℕ}
+    (hil : l ≠ i) {P Q : MvPolynomial σ K} (hP' : pderiv i P ≠ 0) {r : K} {p q : ℕ}
     (hp : 2 ≤ p) (h : P ^ p - C r * Q ^ q = X i ^ p - C r * X j ^ q) (hpK : (p : K) ≠ 0)
     (hqK : (q : K) = 0) : P.degreeOf l = 0 := by
+  have hP : P ≠ 0 := by rintro rfl; exact hP' (map_zero _)
   have h1 := pderiv_pow_sub_pow h i
   rw [pderiv_X_self, pderiv_X_of_ne hij, hqK, mul_zero, C_0] at h1
   have := mul_degreeOf_le_of_eq (l := l) (m := p - 1) (n := 0) (A := C (p : K) * X i ^ (p - 1))
     (B := 0) (D := 1) (E := 0) hpK hP hP' (by linear_combination h1)
-    (degreeOf_C_mul_X_pow_eq_zero hil _ _) (by simp) (by simp [← C_1, -map_one]) (by simp)
+    (degreeOf_C_mul_X_pow_eq_zero hil _ _) (by simp) (degreeOf_one _).le (by simp)
   rcases Nat.mul_eq_zero.1 (Nat.le_zero.1 this) with h | h <;> omega
 
 /-- The case of `degreeOf_eq_zero_of_pow_sub_pow` in which neither exponent vanishes in `K`. -/
 private theorem degreeOf_eq_zero_of_jacobian_ne_zero {P Q : MvPolynomial (Fin 3) K} {r : K}
-    (hr : r ≠ 0) {p q : ℕ} (hp : 2 ≤ p) (hq : 2 ≤ q) (hpq : p.Coprime q) (hP : P ≠ 0) (hQ : Q ≠ 0)
+    (hr : r ≠ 0) {p q : ℕ} (hp : 2 ≤ p) (hq : 2 ≤ q) (hpq : p.Coprime q)
     (hpK : (p : K) ≠ 0) (hqK : (q : K) ≠ 0)
     (h : P ^ p - C r * Q ^ q = X 0 ^ p - C r * X 1 ^ q)
     (hdeg : p * P.degreeOf 2 = q * Q.degreeOf 2)
     (hJ : pderiv 0 P * pderiv 1 Q - pderiv 1 P * pderiv 0 Q ≠ 0) :
     P.degreeOf 2 = 0 ∧ Q.degreeOf 2 = 0 := by
+  have hP : P ≠ 0 := by rintro rfl; simp at hJ
+  have hQ : Q ≠ 0 := by rintro rfl; simp at hJ
   have h0 := pderiv_pow_sub_pow h 0
   have h1 := pderiv_pow_sub_pow h 1
   rw [pderiv_X_self, pderiv_X_of_ne (by decide)] at h0 h1
@@ -223,16 +216,16 @@ private theorem degreeOf_eq_zero_of_pow_sub_pow {P Q : MvPolynomial (Fin 3) K}
   by_cases hpK : (p : K) = 0
   · have hqK : (q : K) ≠ 0 := fun hqK ↦ by
       simpa [hpK, hqK] using hpq.isCoprime.map (Int.castRingHom K)
-    have hb := degreeOf_eq_zero_of_natCast_eq_zero (l := 2) (by decide) (by decide) hQ0 hQ' hq hH'
-      hqK hpK
+    have hb := degreeOf_eq_zero_of_natCast_eq_zero (l := 2) (by decide) (by decide) hQ' hq hH' hqK
+      hpK
     exact ⟨(Nat.mul_eq_zero.1 (hdeg.trans (by rw [hb, mul_zero]))).resolve_left (by omega), hb⟩
   by_cases hqK : (q : K) = 0
-  · have ha := degreeOf_eq_zero_of_natCast_eq_zero (l := 2) (by decide) (by decide) hP0 hP' hp hH
-      hpK hqK
+  · have ha := degreeOf_eq_zero_of_natCast_eq_zero (l := 2) (by decide) (by decide) hP' hp hH hpK
+      hqK
     exact ⟨ha, (Nat.mul_eq_zero.1 (hdeg.symm.trans (by rw [ha, mul_zero]))).resolve_left (by omega)⟩
   have hJ : pderiv 0 P * pderiv 1 Q - pderiv 1 P * pderiv 0 Q ≠ 0 :=
     ne_of_eq_one (by simp [e0, e1, hP, hQ])
-  exact degreeOf_eq_zero_of_jacobian_ne_zero hr hp hq hpq hP0 hQ0 hpK hqK hH hdeg hJ
+  exact degreeOf_eq_zero_of_jacobian_ne_zero hr hp hq hpq hpK hqK hH hdeg hJ
 
 /-- **The substitution fixing a coordinate.** For an automorphism `β` of `K[x, y]` with
 coordinates `f = β (X l)` and `g`, the substitution `f ↦ f`, `g ↦ g + t`, written in terms of the
@@ -335,24 +328,28 @@ private theorem exists_weighted_deformation {P : Fin 2 → MvPolynomial (Fin 3) 
   obtain ⟨e, s, he, hle, i₀, d₀, hd₀, hd₀2, heq⟩ := exists_weight hP hP2 w
   set W : Fin 3 → ℤ := ![(e * w 0 : ℤ), e * w 1, -s]
   let r : ℕ →+ ℤ := (AddMonoidHom.mulLeft (e : ℤ)).comp (Nat.castAddMonoidHom ℤ)
-  have hr : Function.Injective r := fun a b hab ↦ by simpa [r, he.ne'] using hab
-  have hWr : W ∘ Fin.castSucc = r ∘ w := by ext i; fin_cases i <;> rfl
+  have hr_apply (a : ℕ) : r a = e * a := by simp [r]
+  have hr : Function.Injective r := fun a b hab ↦ by simpa [hr_apply, he.ne'] using hab
+  have hWr : W ∘ Fin.castSucc = r ∘ w := by ext i; fin_cases i <;> simp [W, hr_apply]
   refine ⟨fun i ↦ weightedHomogeneousComponent W (r (w i)) (P i), fun i ↦ ?_,
     ⟨i₀, d₀, ?_, hd₀2⟩, ?_⟩
   · rw [killCompl_weightedHomogeneousComponent, hP, hWr]
     exact (isWeightedHomogeneous_X K (r ∘ w) i).weightedHomogeneousComponent_same
-  · rw [mem_support_iff, coeff_weightedHomogeneousComponent, ite_eq_left (by exact heq)]
+  · rw [mem_support_iff, coeff_weightedHomogeneousComponent,
+      ite_eq_left (heq.trans (hr_apply _).symm)]
     exact mem_support_iff.1 hd₀
   · rw [← weightedHomogeneousComponent_comp_weight w hr]
     have hfr (d) (hd : d ∈ f.support) : weight (r ∘ w) d ≤ r n := by
       have h1 : (weight w d : ℤ) ≤ n := by exact_mod_cast hn d hd
       have h2 : weight (r ∘ w) d = e * (weight w d : ℤ) := by
         rw [weight_eq_sum, weight_eq_sum, Fin.sum_univ_two, Fin.sum_univ_two]
-        simp [r]
+        simp only [Function.comp_apply, hr_apply, smul_eq_mul]
+        push_cast
         ring
-      rw [h2]
+      rw [h2, hr_apply]
       exact mul_le_mul_of_nonneg_left h1 (Int.natCast_nonneg e)
-    refine (weightedHomogeneousComponent_aeval_of_weight_le (v := r ∘ w) hle hfr).symm.trans ?_
+    refine (weightedHomogeneousComponent_aeval_of_weight_le (v := r ∘ w)
+      (fun i d hd ↦ (hle i d hd).trans_eq (hr_apply _).symm) hfr).symm.trans ?_
     rw [hf, rename_eq_aeval]
     refine weightedHomogeneousComponent_aeval (fun i ↦ ?_) f (r n)
     rw [← hWr]
@@ -390,124 +387,6 @@ private theorem not_dvd_weightedHomogeneousComponent
   exact hd2 (Nat.le_zero.1 (h5 ▸ monomial_le_degreeOf 2 hd))
 
 end Deformation
-
-/-! ### Zeros of weighted homogeneous polynomials in two variables -/
-
-section WeightedZero
-
-/-- The monomials of a given weight in two variables lie on a line: if `p w₀ = q w₁` with `p` and
-`q` coprime, the exponents `(a, b)` and `(i, j)` of the same weight with `i ≤ a` differ by a
-multiple of `(p, -q)`. -/
-private theorem exists_exponent {w₀ w₁ p q i j a b : ℕ} (hw : p * w₀ = q * w₁) (hpq : p.Coprime q)
-    (hw₁ : 0 < w₁) (hi : i ≤ a) (h : a * w₀ + b * w₁ = i * w₀ + j * w₁) :
-    ∃ s, a = i + p * s ∧ j = b + q * s := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hi
-  have h' : m * w₀ + b * w₁ = j * w₁ := by linarith
-  have hbj : b ≤ j := Nat.le_of_mul_le_mul_right (by omega) hw₁
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le hbj
-  have h'' : m * w₀ = n * w₁ := by linarith
-  have h3 : m * q = p * n := by
-    apply Nat.eq_of_mul_eq_mul_right hw₁
-    calc m * q * w₁ = m * (q * w₁) := by ring
-      _ = p * (m * w₀) := by rw [← hw]; ring
-      _ = _ := by rw [h'']; ring
-  obtain ⟨s, rfl⟩ : p ∣ m := hpq.dvd_of_dvd_mul_right ⟨n, h3⟩
-  refine ⟨s, rfl, ?_⟩
-  rcases Nat.eq_zero_or_pos p with rfl | hp
-  · simp_all
-  · congr 1
-    exact (Nat.eq_of_mul_eq_mul_left hp (by linarith)).symm
-
-universe u
-
-variable {K A : Type u} [Field K] [CommRing A] [Algebra K A]
-
-/-- A weighted homogeneous polynomial `F` in `x` and `y` is a monomial times a polynomial `f` in
-`x ^ p / y ^ q`, when `x ^ p` and `y ^ q` have the same weight and `p` and `q` are coprime. -/
-private theorem IsWeightedHomogeneous.exists_aeval_eq_mul_aeval {w : Fin 2 → ℕ} {n : ℕ}
-    {F : MvPolynomial (Fin 2) K} (hF : F.IsWeightedHomogeneous w n) (hF0 : F ≠ 0) {p q : ℕ}
-    (hw : p * w 0 = q * w 1) (hpq : p.Coprime q) (hq : 0 < q) (hw₁ : 0 < w 1) :
-    ∃ (f : Polynomial K) (a b : ℕ), f ≠ 0 ∧ ∀ {A : Type u} [CommRing A] [Algebra K A]
-      (x : Fin 2 → A) (u : A), x 0 ^ p = u * x 1 ^ q →
-        MvPolynomial.aeval x F = x 0 ^ a * x 1 ^ b * Polynomial.aeval u f := by
-  classical
-  obtain ⟨m, hm, hmin⟩ := F.support.exists_min_image (fun d ↦ d 0) (support_nonempty.2 hF0)
-  have hexp (d) (hd : d ∈ F.support) : ∃ s, d 0 = m 0 + p * s ∧ m 1 = d 1 + q * s := by
-    refine exists_exponent hw hpq hw₁ (hmin d hd) ?_
-    have h1 := hF (mem_support_iff.1 hd)
-    have h2 := hF (mem_support_iff.1 hm)
-    rw [weight_eq_sum, Fin.sum_univ_two, smul_eq_mul, smul_eq_mul] at h1 h2
-    rw [h1, h2]
-  choose! s hs using hexp
-  have hsm : s m = 0 := by
-    have h1 := (hs m hm).2
-    have h2 : q * s m = 0 := by omega
-    exact (Nat.mul_eq_zero.1 h2).resolve_left hq.ne'
-  refine ⟨∑ d ∈ F.support, Polynomial.monomial (s d) (F.coeff d), m 0, m 1, fun h0 ↦ ?_,
-    fun x u hu ↦ ?_⟩
-  · -- The coefficient at `0` is that of the monomial `m` of `F`.
-    have h1 := congr(($h0).coeff 0)
-    rw [Polynomial.finsetSum_coeff, Finset.sum_eq_single_of_mem m hm, hsm] at h1
-    · exact mem_support_iff.1 hm (by simpa using h1)
-    · intro d hd hdm
-      refine Polynomial.coeff_monomial_of_ne _ fun hd0 ↦ hdm ?_
-      have h2 := hs d hd
-      rw [← hd0] at h2
-      ext i
-      fin_cases i
-      exacts [by simpa using h2.1, by simpa using h2.2.symm]
-  · rw [aeval_def, eval₂_eq', map_sum, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun d hd ↦ ?_
-    rw [Polynomial.aeval_monomial, Fin.prod_univ_two, (hs d hd).1, (hs d hd).2, pow_add, pow_mul,
-      hu]
-    ring
-
-/-- Let `F ≠ 0` be weighted homogeneous over an algebraically closed field `K`, for positive
-weights for which `x ^ p` and `y ^ q` have the same weight, with `p` and `q` coprime. If `F`
-vanishes at a point `x` with nonzero coordinates in a domain over `K`, then
-`x 0 ^ p = r * x 1 ^ q` for some `r ∈ K`, and `X 0 ^ p - r * X 1 ^ q` divides `F`. -/
-private theorem IsWeightedHomogeneous.exists_pow_eq_and_dvd [IsAlgClosed K] [IsDomain A]
-    {w : Fin 2 → ℕ} {n : ℕ} {F : MvPolynomial (Fin 2) K} (hF : F.IsWeightedHomogeneous w n)
-    (hF0 : F ≠ 0) {p q : ℕ} (hw : p * w 0 = q * w 1) (hpq : p.Coprime q) (hq : 0 < q)
-    (hw₁ : 0 < w 1) {x : Fin 2 → A} (hx : ∀ i, x i ≠ 0) (h : MvPolynomial.aeval x F = 0) :
-    ∃ r : K, r ≠ 0 ∧ x 0 ^ p = algebraMap K A r * x 1 ^ q ∧
-      (X 0 ^ p - C r * X 1 ^ q) ∣ F := by
-  obtain ⟨f, a, b, hf, hFf⟩ := hF.exists_aeval_eq_mul_aeval hF0 hw hpq hq hw₁
-  -- In the fraction field `L` of `A`, the quotient `x 0 ^ p / x 1 ^ q` is a root of `f`.
-  let L := FractionRing A
-  let y : Fin 2 → L := fun i ↦ algebraMap A L (x i)
-  have hy (i) : y i ≠ 0 := by simpa [y] using hx i
-  have hu : Polynomial.aeval (y 0 ^ p / y 1 ^ q) f = 0 := by
-    have h1 : MvPolynomial.aeval y F = 0 := by
-      have := congr(algebraMap A L $h)
-      rwa [map_zero, ← MvPolynomial.aeval_algebraMap_apply] at this
-    rw [hFf y _ (div_mul_cancel₀ _ (pow_ne_zero _ (hy 1))).symm] at h1
-    exact (mul_eq_zero.1 h1).resolve_left
-      (mul_ne_zero (pow_ne_zero _ (hy 0)) (pow_ne_zero _ (hy 1)))
-  have hint : IsIntegral K (y 0 ^ p / y 1 ^ q) := IsAlgebraic.isIntegral ⟨f, hf, hu⟩
-  obtain ⟨r, hr⟩ := minpoly.mem_range_of_degree_eq_one K _
-    (IsAlgClosed.degree_eq_one_of_irreducible K (minpoly.irreducible hint))
-  have hxr : x 0 ^ p = algebraMap K A r * x 1 ^ q := by
-    apply IsFractionRing.injective A L
-    rw [map_mul, map_pow, map_pow, ← IsScalarTower.algebraMap_apply]
-    exact (div_eq_iff (pow_ne_zero _ (hy 1))).1 hr.symm
-  refine ⟨r, ?_, hxr, ?_⟩
-  · rintro rfl
-    exact pow_ne_zero p (hx 0) (by simpa using hxr)
-  -- Modulo `X 0 ^ p - r * X 1 ^ q`, the polynomial `F` is a monomial times `f r = 0`.
-  have hfr : Polynomial.aeval r f = 0 := by
-    rw [← hr, Polynomial.aeval_algebraMap_apply] at hu
-    simpa using hu
-  let π := Ideal.Quotient.mkₐ K (Ideal.span {(X 0 ^ p - C r * X 1 ^ q : MvPolynomial (Fin 2) K)})
-  have hπ : MvPolynomial.aeval (fun i ↦ π (X i)) F = π F :=
-    (DFunLike.congr_fun (aeval_unique π) F).symm
-  rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq_zero_iff_mem]
-  refine hπ.symm.trans ((hFf (fun i ↦ π (X i)) (algebraMap K _ r) ?_).trans ?_)
-  · rw [← sub_eq_zero, ← π.commutes, ← map_pow, ← map_pow, ← map_mul, ← map_sub]
-    exact Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.mem_span_singleton_self _)
-  · rw [Polynomial.aeval_algebraMap_apply, hfr, map_zero, mul_zero]
-
-end WeightedZero
 
 /-! ### The degree reduction -/
 
@@ -567,9 +446,10 @@ private theorem exists_leadingForm_eq_of_isAlgClosed {K : Type*} [Field K] [IsAl
     ∃ (r : K) (m : ℕ), (α (X 1)).totalDegree = m * (α (X 0)).totalDegree ∧
       homogeneousComponent (α (X 1)).totalDegree (α (X 1)) =
         C r * homogeneousComponent (α (X 0)).totalDegree (α (X 0)) ^ m := by
-  set w : Fin 2 → ℕ := fun i ↦ (α (X i)).totalDegree
-  have hw0 (i) : 0 < w i := totalDegree_algEquiv_X_pos α i
-  obtain ⟨l, n, hn, hne, hzero⟩ := exists_aeval_topForm_eq_zero (w := w) hα fun _ ↦ rfl
+  obtain ⟨w, hw⟩ : ∃ w : Fin 2 → ℕ, ∀ i, w i = (α (X i)).totalDegree := ⟨_, fun _ ↦ rfl⟩
+  have hw0 (i) : 0 < w i := hw i ▸ totalDegree_algEquiv_X_pos α i
+  obtain ⟨l, n, hn, hne, hzero⟩ := exists_aeval_topForm_eq_zero hα hw
+  simp only [← hw] at h ⊢
   -- The exponents `m = deg (α y) / g` and `n = deg (α x) / g`, for `g` the greatest common divisor.
   set g := (w 0).gcd (w 1) with hg
   have hg0 : 0 < g := Nat.gcd_pos_of_pos_left _ (hw0 0)
@@ -578,8 +458,8 @@ private theorem exists_leadingForm_eq_of_isAlgClosed {K : Type*} [Field K] [IsAl
   obtain ⟨r, hr, hxr, hdvd⟩ :=
     (weightedHomogeneousComponent_isWeightedHomogeneous n _).exists_pow_eq_and_dvd hne
       (by rw [Nat.div_mul_right_comm (Nat.gcd_dvd_right _ _),
-        Nat.div_mul_right_comm (Nat.gcd_dvd_left _ _), mul_comm]) hcop hq0 (hw0 1)
-      (homogeneousComponent_algEquiv_X_ne_zero α) hzero
+        Nat.div_mul_right_comm (Nat.gcd_dvd_left _ _), mul_comm]) hcop (hw0 1)
+      (fun i ↦ hw i ▸ homogeneousComponent_algEquiv_X_ne_zero α i) hzero
   have hq1 : w 0 / g = 1 := by
     have hqp : w 0 / g ≤ w 1 / g := Nat.div_le_div_right h
     by_contra hne1
@@ -588,26 +468,8 @@ private theorem exists_leadingForm_eq_of_isAlgClosed {K : Type*} [Field K] [IsAl
     rw [← Nat.div_mul_cancel (Nat.gcd_dvd_left (w 0) (w 1)), ← hg, hq1, one_mul]
   rw [hq1, pow_one, algebraMap_eq] at hxr
   refine ⟨r⁻¹, w 1 / g, ?_, ?_⟩
-  · change w 1 = w 1 / g * w 0
-    rw [← hgw, Nat.div_mul_cancel (Nat.gcd_dvd_right _ _)]
-  · change homogeneousComponent (w 1) (α (X 1)) =
-      C r⁻¹ * homogeneousComponent (w 0) (α (X 0)) ^ (w 1 / g)
-    rw [hxr, ← mul_assoc, ← C_mul, inv_mul_cancel₀ hr, C_1, one_mul]
-
-/-- An automorphism of a polynomial ring extends along a homomorphism of the coefficients. -/
-private theorem exists_algEquiv_map_eq {σ R S : Type*} [CommSemiring R] [CommSemiring S]
-    (φ : R →+* S) (α : MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R) :
-    ∃ α' : MvPolynomial σ S ≃ₐ[S] MvPolynomial σ S, ∀ p, α' (map φ p) = map φ (α p) := by
-  have key (β : MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R) (p : MvPolynomial σ R) :
-      aeval (fun i ↦ map φ (β (X i))) (map φ p) = map φ (β p) := by
-    induction p using MvPolynomial.induction_on with
-    | C r => simp [← algebraMap_eq]
-    | add p q hp hq => simp [hp, hq]
-    | mul_X p i hp => simp [hp]
-  refine ⟨AlgEquiv.ofAlgHom (aeval fun i ↦ map φ (α (X i))) (aeval fun i ↦ map φ (α.symm (X i)))
-    (algHom_ext fun i ↦ ?_) (algHom_ext fun i ↦ ?_), key α⟩
-  · simp [key α]
-  · simp [key α.symm]
+  · rw [← hgw, Nat.div_mul_cancel (Nat.gcd_dvd_right _ _)]
+  · rw [hxr, ← mul_assoc, ← C_mul, inv_mul_cancel₀ hr, C_1, one_mul]
 
 variable {k : Type*} [Field k] {α : MvPolynomial (Fin 2) k ≃ₐ[k] MvPolynomial (Fin 2) k}
 
@@ -619,15 +481,13 @@ private theorem exists_leadingForm_eq (hα : α ∉ affineSubgroup (Fin 2) k)
         C r * homogeneousComponent (α (X 0)).totalDegree (α (X 0)) ^ m := by
   let φ := algebraMap k (AlgebraicClosure k)
   have hφ : Function.Injective φ := φ.injective
-  obtain ⟨α', hα'⟩ := exists_algEquiv_map_eq φ α
-  have hX (i) : α' (X i) = map φ (α (X i)) := by rw [← hα', map_X]
-  have hdeg (i) : (α' (X i)).totalDegree = (α (X i)).totalDegree := by
-    rw [hX, totalDegree_map_of_injective _ hφ]
-  obtain ⟨r, m, hm, hr⟩ := exists_leadingForm_eq_of_isAlgClosed (α := α')
+  have hdeg := α.totalDegree_mapCoeffs_X hφ
+  obtain ⟨r, m, hm, hr⟩ := exists_leadingForm_eq_of_isAlgClosed (α := α.mapCoeffs φ)
     (fun h' ↦ hα (mem_affineSubgroup.2 fun i ↦ hdeg i ▸ mem_affineSubgroup.1 h' i))
     (by rwa [hdeg, hdeg])
   rw [hdeg, hdeg] at hm
-  rw [hdeg, hdeg, hX, hX, ← map_homogeneousComponent, ← map_homogeneousComponent, ← map_pow] at hr
+  rw [hdeg, hdeg, α.mapCoeffs_X, α.mapCoeffs_X, ← map_homogeneousComponent,
+    ← map_homogeneousComponent, ← map_pow] at hr
   -- The scalar `r` is a quotient of two coefficients, so it lies in `k`.
   set p := homogeneousComponent (α (X 0)).totalDegree (α (X 0)) ^ m
   obtain ⟨d, hd⟩ :=
