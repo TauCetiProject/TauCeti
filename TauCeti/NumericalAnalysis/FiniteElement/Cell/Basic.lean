@@ -15,6 +15,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.Geometry.Euclidean.Volume.Basic
 import Mathlib.Geometry.Euclidean.Volume.MeasureSimplex
 import Mathlib.Analysis.Convex.Between
+import Mathlib.Analysis.Normed.Affine.Convex
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.MeasureTheory.Measure.Hausdorff
@@ -402,6 +403,17 @@ theorem cellInball_pos : 0 < K.cellInball :=
 theorem cellInball_le_cellDiam : K.cellInball ≤ K.cellDiam := by
   rw [cellInball_def, cellDiam_def]
   exact K.two_mul_inradius_le_diam_closedInterior
+
+/-- Every segment has shape ratio one. -/
+theorem cellDiam_eq_cellInball (K : Simplex ℝ P 1) : K.cellDiam = K.cellInball := by
+  refine le_antisymm ?_ K.cellInball_le_cellDiam
+  rw [cellDiam_def, cellInball_def, two_mul_inradius_eq_dist, closedInterior_eq_affineSegment]
+  apply diam_le_of_forall_dist_le dist_nonneg
+  intro x hx y hy
+  -- Membership in the affine segment is weak betweenness of its endpoints.
+  have h (z : P) (hz : Wbtw ℝ (K.points 0) z (K.points 1)) := hz.dist_add_dist
+  linarith only [h x hx, h y hy, dist_triangle_right x y (K.points 1),
+    dist_triangle_left x y (K.points 0)]
 
 /-- A shape constant of a simplex is at least one: `h_K ≤ σ ρ_K` implies `1 ≤ σ`. -/
 theorem one_le_of_cellDiam_le_mul_cellInball {σ : ℝ} (hK : K.cellDiam ≤ σ * K.cellInball) :
