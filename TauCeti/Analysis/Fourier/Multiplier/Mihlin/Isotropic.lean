@@ -124,4 +124,20 @@ theorem fourierMultiplierNorm_le (hm : MihlinBound p m B) (hp : 1 < p)
     (hm.fourierMultiplierBound_of_steinhausCubeUpperBound hpq hH
       hA.steinhausCubeUpperBound hD.steinhausCubeUpperBound).norm_le
 
+/-- A symbol with a Mihlin bound between complex UMD spaces, `1 < p < ∞`, is a bounded
+Fourier multiplier: its multiplier norm is finite. The UMD hypotheses use real signs. -/
+theorem fourierMultiplierNorm_ne_top (hm : MihlinBound p m B) (hp : 1 < p)
+    (hX : UMD.beta ℝ X (.ofReal p) ≠ ∞) (hY : UMD.beta ℝ Y (.ofReal p) ≠ ∞) :
+    fourierMultiplierNorm (.ofReal p) m ≠ ∞ := by
+  have hp1 := ENNReal.one_le_ofReal.mpr hp.le
+  obtain ⟨hβX, -, hHX, -⟩ :=
+    cubeBound_and_fourierMultiplierBound_hilbert_of_beta_ne_top hp1 ENNReal.ofReal_ne_top hX
+  obtain ⟨hβY, -⟩ :=
+    cubeBound_and_fourierMultiplierBound_hilbert_of_beta_ne_top hp1 ENNReal.ofReal_ne_top hY
+  refine ne_top_of_le_ne_top ?_ (hm.fourierMultiplierNorm_le hp hX hY)
+  exact ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) (ENNReal.mul_ne_top (ENNReal.mul_ne_top
+    (ENNReal.mul_ne_top (ENNReal.mul_ne_top ENNReal.ofNat_ne_top ENNReal.coe_ne_top)
+      (ENNReal.pow_ne_top ((min_le_left _ _).trans_lt hHX.lt_top).ne))
+    hβX) hβY)
+
 end TauCeti.MihlinBound
