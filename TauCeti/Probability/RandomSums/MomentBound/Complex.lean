@@ -23,10 +23,6 @@ Steinhaus moments transfers in this way. For `1 < p ≤ q` the real-sign hyperco
 inequality gives the multiplier `4 √((q - 1) / (p - 1))`, whose square-root growth in `q`
 controls exponential square moments.
 
-On a complex space, a real coefficient law and its image in `ℂ` have the same moment multipliers
-(`TauCeti.momentBound_map_ofReal_iff`), so comparisons for real signs hold for signs viewed as
-complex coefficients.
-
 The results are stated using `TauCeti.MomentBound`, so they apply to finite subsums of an
 infinite series and transfer convergence between moment exponents.
 
@@ -42,17 +38,6 @@ open MeasureTheory ProbabilityTheory
 open scoped ENNReal NNReal
 
 namespace TauCeti
-
-/-- Pushing a real coefficient law into `ℂ` does not change its moment multipliers in a complex
-seminormed space. -/
-@[simp]
-theorem momentBound_map_ofReal_iff {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℂ E]
-    {ν : Measure ℝ} [SigmaFinite ν] {p q : ℝ≥0∞} {K : ℝ≥0} :
-    MomentBound (ν.map Complex.ofReal) E q p K ↔ MomentBound ν E q p K := by
-  have h (r : ℝ≥0∞) {n : ℕ} (x : Fin n → E) :
-      (ν.map Complex.ofReal).lawNorm r x = ν.lawNorm r x := Measure.lawNorm_map_ofReal ν x
-  simp only [Measure.lawNorm_def] at h
-  simp only [momentBound_iff, h]
 
 /-- A uniform comparison `U_q ≤ K U_p` of the Steinhaus moments of all finite families in `E`
 is a moment multiplier for the complex unit law and for the standard circular Gaussian law. -/

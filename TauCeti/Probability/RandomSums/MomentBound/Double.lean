@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.RandomSums.MomentBound.Rademacher
 public import TauCeti.Probability.RandomSums.Norm.Double
+import TauCeti.Analysis.Normed.MulAction
 import TauCeti.Data.ENNReal.Mul
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Interchange
@@ -145,8 +146,7 @@ theorem MomentBound.eLpNorm_sum_mul_smul_le (hK : MomentBound η H q 2 K)
   refine (hK.doubleNorm_le_of_ae_norm_eq_one hη (a • c)).trans ?_
   rw [doubleNorm_two_eq_ofReal_norm hη h0]
   gcongr
-  refine PiLp.norm_mono fun ij ↦ ?_
-  simpa [norm_smul] using mul_le_of_le_one_left (norm_nonneg (c ij)) (ha ij)
+  exact PiLp.norm_mono fun ij ↦ norm_smul_le_of_norm_le_one (ha ij) (c ij)
 
 /-- For a centered unimodular law, a moment bound to two controls the Euclidean norm of
 an array by the corresponding moment of its double random sum. -/

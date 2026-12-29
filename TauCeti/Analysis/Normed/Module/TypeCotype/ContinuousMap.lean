@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Normed.Lp.Weak.Basic
 public import TauCeti.MeasureTheory.Function.Lorentz.Embedding
 import TauCeti.Analysis.Normed.Operator.AbsolutelySumming.PisierDomination
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.PiLp
 import TauCeti.Topology.ContinuousMap.PiLp
@@ -179,8 +180,8 @@ theorem eLpNorm_sum_smul_apply_le_of_cot_le
   obtain ⟨μ, hμ, -, hbound⟩ := T.exists_isProbabilityMeasure_eLpNorm_bound_of_cot_le hν hq hC
   set M := ENNReal.ofReal (q ^ (1 / q) * lorentzEmbeddingConstant q r) * C * ‖T‖ₑ with hM
   have hF : AEStronglyMeasurable (fun z : Ω × K ↦ ∑ i, φ i z.1 • f i z.2) (P.prod μ) :=
-    Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
-      (hφ i).comp_fst.smul (f i).continuous.aestronglyMeasurable.comp_snd
+    aestronglyMeasurable_sum_smul_prod φ (fun i ↦ ⇑(f i)) hφ
+      (fun i ↦ (f i).continuous.aestronglyMeasurable)
   calc eLpNorm (fun ω ↦ ∑ i, φ i ω • T (f i)) (.ofReal r) P
       ≤ M * eLpNorm (fun ω ↦ eLpNorm (fun t ↦ ∑ i, φ i ω • f i t) (.ofReal r) μ)
           (.ofReal r) P := by

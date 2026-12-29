@@ -11,7 +11,7 @@ public import TauCeti.Analysis.Normed.Order.Lattice.Complexification.Space
 import TauCeti.Analysis.Normed.Module.TypeCotype.Mask.Cotype
 import TauCeti.Analysis.Normed.Module.TypeCotype.Synthesis.Lattice
 import TauCeti.Analysis.Normed.Order.Lattice.Power.Synthesis
-import TauCeti.Probability.RandomSums.MomentBound.Complex
+import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
 # The contraction property of Banach lattices of finite cotype
@@ -213,9 +213,7 @@ theorem maskConst_phaseLaw_le_mul_cot (L : LatticeComplexification E Z)
   let η : Measure ℂ := rademacherMeasure.map Complex.ofReal
   have : IsProbabilityMeasure η := inferInstanceAs (IsProbabilityMeasure (rademacherMeasure.map _))
   have hη : ∀ᵐ z ∂η, ‖z‖ = 1 := ae_norm_eq_one_map_ofReal_rademacherMeasure
-  have h0 : ∫ z, z ∂η = 0 := by
-    rw [integral_map (by fun_prop) (by fun_prop), integral_complex_ofReal,
-      integral_id_rademacherMeasure, Complex.ofReal_zero]
+  have h0 : ∫ z, z ∂η = 0 := MeasureTheory.integral_eq_zero_of_odd (.of_forall fun _ ↦ rfl)
   have h₁ : MomentBound η ℂ (.ofReal (2 * q)) 2 (√((2 * q - 1) / (2 - 1))).toNNReal := by
     refine momentBound_map_ofReal_iff.2 ?_
     simpa using momentBound_rademacherMeasure_sqrt (E := ℂ) one_lt_two (by linarith : 2 ≤ 2 * q)

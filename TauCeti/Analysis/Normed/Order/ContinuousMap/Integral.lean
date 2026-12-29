@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Normed.Order.Lattice.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.Topology.ContinuousMap.Lattice
 import TauCeti.Algebra.Order.Group.Lattice
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
 /-!
 # Integral bounds for positive operators on continuous functions
@@ -52,8 +53,7 @@ theorem ContinuousLinearMap.eNorm_apply_le_mul_lintegral_of_monotone {K G : Type
       hF.mono ((continuous_eval_const t).comp_aestronglyMeasurable hF.aestronglyMeasurable)
         (.of_forall fun ω ↦ (F ω).norm_coe_le_norm t)
     have h := hg t
-    rw [eLpNorm_one_eq_lintegral_eNorm hev.aestronglyMeasurable,
-      ← ofReal_integral_norm_eq_lintegral_eNorm hev, ← ofReal_norm, ← ENNReal.ofReal_coe_nnreal,
+    rw [hev.eLpNorm_one_eq_ofReal_integral_norm, ← ofReal_norm, ← ENNReal.ofReal_coe_nnreal,
       ← ENNReal.ofReal_mul B.coe_nonneg, ENNReal.ofReal_le_ofReal_iff (by positivity)] at h
     simpa [ContinuousMap.integral_apply hN, N] using h
   calc ‖J g‖ₑ ≤ ‖(B : ℝ) • J (∫ ω, N (F ω) ∂P)‖ₑ := by
