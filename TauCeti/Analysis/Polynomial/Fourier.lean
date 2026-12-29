@@ -6,11 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Polynomial.Fourier
+public import Mathlib.RingTheory.PowerSeries.Exp
+import Mathlib.Analysis.SpecialFunctions.Exponential
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Algebra.BigOperators.NatAntidiagonal
 import TauCeti.Analysis.Polynomial.Majorant
+import TauCeti.RingTheory.PowerSeries.Exp.Trunc
 
 /-!
-# Parseval's identity over a range of coefficients, and products of dilated polynomials
+# Circle means of polynomials
 
 Mathlib's `Polynomial.sum_sq_norm_coeff_eq_circleAverage` sums the squared norms of the
 coefficients over the support of a complex polynomial. This file gives the same identity for a
@@ -18,12 +22,18 @@ sum over `range N`, for every `N` above which all coefficients vanish. Comparing
 Cauchy–Schwarz then bounds the quadratic mean of a product `P (a z) R (b z)` of dilated polynomials
 by the product of the quadratic means of `P` and `R` whenever `‖a‖ ^ 2 + ‖b‖ ^ 2 ≤ 1`.
 
+Estimates for the circle means of polynomials pass to the exponential of a polynomial `Q`, because
+the circle means of the powers of `‖Tₙ (Q z)‖`, for the Taylor polynomials `Tₙ` of `exp`, converge
+to those of `‖exp (Q z)‖ = exp (re (Q z))`.
+
 ## Main statements
 
 * `Polynomial.sum_range_sq_norm_coeff_eq_circleAverage`: if `p.coeff i = 0` for every `N ≤ i`,
   then `∑ i < N, ‖p.coeff i‖ ^ 2` is the circle average of `‖p z‖ ^ 2` over the unit circle.
 * `Polynomial.circleAverage_norm_sq_eval_mul_eval_le`: the contractive product estimate.
 * `Polynomial.circleAverage_norm_eval_mul_pow_le`: the iterated estimate for a single polynomial.
+* `Polynomial.tendsto_circleAverage_norm_eval_trunc_exp_comp_pow`: convergence of the circle means
+  of the Taylor polynomials of `exp`, composed with a polynomial.
 -/
 
 public section
@@ -99,5 +109,27 @@ theorem circleAverage_norm_eval_mul_pow_le (P : ℂ[X]) {k : ℕ} {c : ℂ}
     · refine ih ?_
       rw [norm_inv, Complex.norm_real, norm_eq_abs, inv_pow, sq_abs, sq_sqrt hk'.le,
         mul_inv_cancel₀ hk'.ne']
+
+open Filter Topology in
+/-- The circle means of the `j`-th powers of the norms of the Taylor polynomials of `exp`, composed
+with a polynomial `Q`, converge to the circle mean of `‖exp (Q z)‖ ^ j = exp (j * re (Q z))`. -/
+theorem tendsto_circleAverage_norm_eval_trunc_exp_comp_pow (Q : ℂ[X]) (w : ℂ) (R : ℝ) (j : ℕ) :
+    Tendsto (fun n ↦ circleAverage
+        (fun z ↦ ‖((PowerSeries.trunc n (PowerSeries.exp ℂ)).comp Q).eval z‖ ^ j) w R)
+      atTop (𝓝 (circleAverage (fun z ↦ exp (j * (Q.eval z).re)) w R)) := by
+  simp only [eval_comp, TauCeti.eval_trunc_exp, circleAverage_def]
+  refine Tendsto.const_smul (intervalIntegral.tendsto_integral_filter_of_dominated_convergence
+    (fun θ ↦ exp ‖Q.eval (circleMap w R θ)‖ ^ j) (.of_forall fun n ↦ ?_)
+    (.of_forall fun n ↦ .of_forall fun θ _ ↦ ?_) ?_ (.of_forall fun θ _ ↦ ?_)) _
+  · exact Continuous.aestronglyMeasurable (by fun_prop)
+  · rw [norm_pow, norm_norm]
+    gcongr
+    refine (norm_sum_le _ _).trans ((sum_le_sum fun m _ ↦ ?_).trans
+      (sum_le_exp_of_nonneg (norm_nonneg (Q.eval (circleMap w R θ))) n))
+    simp
+  · exact Continuous.intervalIntegrable (by fun_prop) _ _
+  · have h := (NormedSpace.expSeries_div_hasSum_exp (Q.eval (circleMap w R θ))).tendsto_sum_nat
+    rw [← Complex.exp_eq_exp_ℂ] at h
+    simpa only [exp_natCast_mul, ← Complex.norm_exp] using h.norm.pow j
 
 end Polynomial

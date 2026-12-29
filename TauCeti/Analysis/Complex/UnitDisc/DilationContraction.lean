@@ -10,12 +10,9 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.MeasureTheory.Integral.CircleAverage
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Normed.Module.Seminorm.Norm
-import Mathlib.Analysis.SpecialFunctions.Exponential
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Complex.AbsMax
 import TauCeti.Analysis.Fourier.AddCircle.PositiveApproximation
 import TauCeti.Analysis.Polynomial.Fourier
-import TauCeti.RingTheory.PowerSeries.Exp.Trunc
 
 /-!
 # Contractive dilations of holomorphic functions on the unit disc
@@ -58,37 +55,18 @@ open scoped Polynomial Topology
 
 namespace TauCeti
 
-/-- The circle averages of powers of the Taylor polynomials of `exp`, composed with `Q`,
-converge. -/
-private theorem tendsto_circleAverage_norm_eval_trunc_exp_comp_pow (Q : ℂ[X]) (c : ℂ) (j : ℕ) :
-    Tendsto (fun n ↦ circleAverage
-        (fun z ↦ ‖((PowerSeries.trunc n (PowerSeries.exp ℂ)).comp Q).eval (c * z)‖ ^ j) 0 1)
-      atTop (𝓝 (circleAverage (fun z ↦ exp (j * (Q.eval (c * z)).re)) 0 1)) := by
-  simp only [Polynomial.eval_comp, eval_trunc_exp, circleAverage_def]
-  refine Tendsto.const_smul (intervalIntegral.tendsto_integral_filter_of_dominated_convergence
-    (fun θ ↦ exp ‖Q.eval (c * circleMap 0 1 θ)‖ ^ j) (.of_forall fun n ↦ ?_)
-    (.of_forall fun n ↦ .of_forall fun θ _ ↦ ?_) ?_ (.of_forall fun θ _ ↦ ?_)) _
-  · exact Continuous.aestronglyMeasurable (by fun_prop)
-  · rw [norm_pow, norm_norm]
-    gcongr
-    refine (norm_sum_le _ _).trans ((Finset.sum_le_sum fun m _ ↦ ?_).trans
-      (sum_le_exp_of_nonneg (norm_nonneg (Q.eval (c * circleMap 0 1 θ))) n))
-    simp
-  · exact Continuous.intervalIntegrable (by fun_prop) _ _
-  · have h := (NormedSpace.expSeries_div_hasSum_exp (Q.eval (c * circleMap 0 1 θ))).tendsto_sum_nat
-    rw [← Complex.exp_eq_exp_ℂ] at h
-    simpa only [exp_natCast_mul, ← Complex.norm_exp] using h.norm.pow j
-
 /-- The case of the exponential of a polynomial `Q` and `p = 2`, written with
 `|exp Q| ^ 2 = exp (2 re Q)`. -/
 private theorem circleAverage_exp_re_eval_mul_le (Q : ℂ[X]) {k : ℕ} {c : ℂ}
     (hc : k * ‖c‖ ^ 2 ≤ 1) :
     circleAverage (fun z ↦ exp ((2 * k : ℕ) * (Q.eval (c * z)).re)) 0 1 ≤
       circleAverage (fun z ↦ exp ((2 : ℕ) * (Q.eval z).re)) 0 1 ^ k := by
-  have h := tendsto_circleAverage_norm_eval_trunc_exp_comp_pow Q 1 2
-  simp only [one_mul] at h
-  exact le_of_tendsto_of_tendsto' (tendsto_circleAverage_norm_eval_trunc_exp_comp_pow Q c (2 * k))
-    (h.pow k) fun n ↦ Polynomial.circleAverage_norm_eval_mul_pow_le _ hc
+  have h := (Q.comp (.C c * .X)).tendsto_circleAverage_norm_eval_trunc_exp_comp_pow 0 1 (2 * k)
+  simp only [← Polynomial.comp_assoc, Polynomial.eval_comp (q := .C c * .X), Polynomial.eval_mul,
+    Polynomial.eval_C, Polynomial.eval_X] at h
+  exact le_of_tendsto_of_tendsto' h
+    ((Q.tendsto_circleAverage_norm_eval_trunc_exp_comp_pow 0 1 2).pow k)
+    fun n ↦ Polynomial.circleAverage_norm_eval_mul_pow_le _ hc
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {f : ℂ → E}
 

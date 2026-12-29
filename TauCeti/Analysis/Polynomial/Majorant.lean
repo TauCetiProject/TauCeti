@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Normed.Ring.Basic
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Algebra.Polynomial.Eval.Degree
 import Mathlib.Data.Nat.Choose.Sum
+import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
 # Coefficientwise majorants of polynomials
@@ -72,15 +73,13 @@ theorem norm_sq_coeff_comp_mul_comp_le (p q : R[X]) (a b : R) (n : ℕ) :
   have hcoeff (r : R[X]) (c : R) (i : ℕ) :
       ‖(r.comp (C c * X)).coeff i‖ ≤ ‖c‖ ^ i * ‖r.coeff i‖ := by
     rw [comp_C_mul_X_coeff, mul_comm (‖c‖ ^ i)]
-    rcases i.eq_zero_or_pos with rfl | hi
-    · simp
-    · exact norm_mul_le_of_le le_rfl (norm_pow_le' c hi)
+    exact TauCeti.norm_mul_pow_le _ _ _
   have hbinom : ∑ x ∈ Finset.antidiagonal n, (‖a‖ ^ x.1 * ‖b‖ ^ x.2) ^ 2 ≤
       (‖a‖ ^ 2 + ‖b‖ ^ 2) ^ n := by
     rw [(Commute.all _ _).add_pow']
     refine Finset.sum_le_sum fun x hx ↦ ?_
     have hchoose : (1 : ℝ) ≤ n.choose x.1 := by
-      exact_mod_cast Nat.choose_pos (by have := Finset.mem_antidiagonal.1 hx; omega)
+      exact_mod_cast Nat.choose_pos (Finset.HasAntidiagonal.antidiagonal.fst_le hx)
     rw [nsmul_eq_mul, mul_pow, pow_right_comm _ x.1 2, pow_right_comm _ x.2 2]
     exact le_mul_of_one_le_left (by positivity) hchoose
   calc ‖(p.comp (C a * X) * q.comp (C b * X)).coeff n‖ ^ 2
