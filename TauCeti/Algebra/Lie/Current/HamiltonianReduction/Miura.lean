@@ -53,8 +53,8 @@ constraints every function on connections is a function on the dual of the oppos
   a function are its values at the Miura transforms.
 * `TauCeti.CurrentAlgebra.eq_miuraHom`: this characterizes the Miura homomorphism.
 * `TauCeti.CurrentAlgebra.isPoissonHom_hamiltonianMap_killingCartanProjection_comp_val_normalizer`:
-  restriction of invariant functions on the level set to the connections `d + (f + A) dt` with
-  `A ∈ H((t))` is Poisson.
+  restriction to the connections `d + (f + A) dt` with `A ∈ H((t))` is Poisson on the normalizer of
+  the ideal of the level set, also for a degenerate form `κ`.
 * `TauCeti.CurrentAlgebra.miuraHom_restrictSlice`: the Miura homomorphism in terms of invariant
   functions on the level set.
 * `TauCeti.CurrentAlgebra.isPoissonHom_miuraHom`: the Miura homomorphism is Poisson.
@@ -92,20 +92,25 @@ variable {ι μ ν K 𝔤 : Type*} [Field K] [CharZero K] [LieRing 𝔤] [LieAlg
   (t : IsSl2Triple ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤) e f)
   [Fintype ν] (p : Basis ν K (ad K 𝔤 e).ker)
 
-/-- **The Miura homomorphism**: pullback of functions along the Miura transformation, from the
-functions of the Drinfeld–Sokolov coordinates of opers to the functions on the connections
-`d + A dt` with `A ∈ H((t))`. The value of the image of `u` at `d + A dt` is the value of `u` at the
-coordinates of `d + (f + A) dt` (`TauCeti.CurrentAlgebra.evalConnection_miuraHom`).
+/-- **The Miura homomorphism**, from the functions of the Drinfeld–Sokolov coordinates of opers to
+the functions on the connections `d + A dt` with `A ∈ H((t))`. It is the composite of the invariant
+extension of functions and the substitution `H_x ↦ H_(π x) + κ(f, x₋₁)`, where `π` is the projection
+of `𝔤` to `H`. The definition only assumes that `κ` identifies `𝔤` with its dual.
 
-It is the restriction to these connections of the invariant extension of `u`. The basis `c` of `𝔤`
-is only used in the construction: by `TauCeti.CurrentAlgebra.eq_miuraHom` the homomorphism does not
-depend on it. -/
+If `κ` is also invariant, the substitution is the restriction of functions to the connections
+`d + (f + A) dt`, and the Miura homomorphism is the pullback of functions along the Miura
+transformation: the value of the image of `u` at `d + A dt` is the value of `u` at the coordinates
+of `d + (f + A) dt` (`TauCeti.CurrentAlgebra.evalConnection_miuraHom`). In this case the
+homomorphism does not depend on the basis `c` of `𝔤`, which is only used in the construction
+(`TauCeti.CurrentAlgebra.eq_miuraHom`). -/
 def miuraHom : LaurentCoordinateAlgebra ν K →ₐ[K] LaurentCoordinateAlgebra μ K :=
   (hamiltonianMap c a (killingCartanProjection H) (κ f)).comp (extendSlice c hκb t p)
 
-/-- The Miura homomorphism restricts the invariant extension of `u` to the connections
-`d + (f + A) dt` with `A ∈ H((t))`. This is not a simp lemma, because the values of the Miura
-homomorphism are better expressed by `TauCeti.CurrentAlgebra.evalConnection_miuraHom`. -/
+/-- The Miura homomorphism applies the substitution `H_x ↦ H_(π x) + κ(f, x₋₁)`, for the projection
+`π` of `𝔤` to `H`, to the invariant extension of `u`. If `κ` is invariant, this restricts the
+extension to the connections `d + (f + A) dt` with `A ∈ H((t))`. This is not a simp lemma, because
+the values of the Miura homomorphism are then better expressed by
+`TauCeti.CurrentAlgebra.evalConnection_miuraHom`. -/
 theorem miuraHom_apply (u : LaurentCoordinateAlgebra ν K) :
     miuraHom c a hκb t p u =
       hamiltonianMap c a (killingCartanProjection H) (κ f) (extendSlice c hκb t p u) := (rfl)
@@ -167,11 +172,15 @@ end Values
 
 section Poisson
 
-/-- **Restriction of invariant functions to `f + H` is Poisson.** Let `f` be an eigenvector of
-`ad (2ρ^∨)` with eigenvalue `-2`, for example the element `f` of a principal `sl₂` triple. On the
-functions on the level set `d + (f + 𝔟((t))) dt` which are invariant under `𝔫((t))`, restriction to
-the connections `d + (f + A) dt` with `A ∈ H((t))` is a Poisson homomorphism to the functions on the
-connections for `H`. -/
+/-- **Restriction to `f + H` is Poisson on the normalizer of the level ideal.** Let `κ` be an
+invariant symmetric form, which may be degenerate, and let `f` be in the eigenspace of `ad (2ρ^∨)`
+for `-2`, for example the element `f` of a principal `sl₂` triple. Restriction of functions to the
+connections `d + (f + A) dt` with `A ∈ H((t))` is a Poisson homomorphism from the normalizer of the
+ideal of the level set of the moment map of `𝔫((t))` through `d + f dt` to the functions on the
+connections for `H`.
+
+If `κ` is nondegenerate, this level set is `d + (f + 𝔟((t))) dt`
+(`TauCeti.CurrentAlgebra.mem_levelSet_positiveNilradical_iff`). -/
 theorem isPoissonHom_hamiltonianMap_killingCartanProjection_comp_val_normalizer
     (hf : f ∈ (ad K 𝔤 ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤)).eigenspace (-2)) :
     PoissonBracket.IsPoissonHom
