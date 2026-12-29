@@ -55,8 +55,9 @@ Weyl-invariant.
   roots of a base.
 * `RootPairing.smul_dominantChamber` and `RootPairing.smul_openDominantChamber`: an automorphism
   of the root pairing carries both chambers of a base to those of the transported base.
-* `RootPairing.Equiv.weightEquiv_mem_dominantChamber_map_iff`: an equivalence of root pairings
-  matches the closed dominant chambers of a base and of the transported base.
+* `RootPairing.Equiv.weightEquiv_mem_dominantChamber_map_iff` and
+  `RootPairing.Equiv.weightEquiv_mem_openDominantChamber_map_iff`: an equivalence of root pairings
+  matches both chambers of a base with those of the transported base.
 * `RootPairing.add_reflection_mem_dominantChamber`: the sum of a dominant weight and its image under
   a simple reflection is dominant.
 * `RootPairing.convex_dominantChamber`: the closed dominant chamber is convex.
@@ -270,35 +271,46 @@ lemma mem_dominantChamber_iff_forall_equiv {κ : Type*} (e : κ ≃ b.support) (
 lemma mem_openDominantChamber (x : M) :
     x ∈ openDominantChamber P b ↔ ∀ i ∈ b.support, 0 < P.coroot' i x := Iff.rfl
 
+section Transport
+
+variable {P} {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂]
+  {Q : RootPairing ι₂ R M₂ N₂} (e : P.Equiv Q) {x : M}
+
+/-- **An equivalence of root pairings matches the closed dominant chambers of a base and of the
+transported base.** -/
+theorem Equiv.weightEquiv_mem_dominantChamber_map_iff :
+    e.weightEquiv x ∈ dominantChamber Q (b.map e) ↔ x ∈ dominantChamber P b := by
+  classical
+  simp only [mem_dominantChamber, Base.support_map_eq, Finset.forall_mem_image,
+    Equiv.coroot'_weightEquiv]
+
+/-- **An equivalence of root pairings matches the open dominant chambers of a base and of the
+transported base.** -/
+theorem Equiv.weightEquiv_mem_openDominantChamber_map_iff :
+    e.weightEquiv x ∈ openDominantChamber Q (b.map e) ↔ x ∈ openDominantChamber P b := by
+  classical
+  simp only [mem_openDominantChamber, Base.support_map_eq, Finset.forall_mem_image,
+    Equiv.coroot'_weightEquiv]
+
+end Transport
+
 /-- **An automorphism carries the closed dominant chamber of a base to that of the transported
 base.** -/
 theorem smul_dominantChamber (g : P.Aut) :
     g • dominantChamber P b = dominantChamber P (b.map g) := by
-  classical
   ext x
-  simp only [mem_smul_set_iff_inv_smul_mem, mem_dominantChamber, coroot'_smul,
-    Equiv.indexEquiv_inv, Equiv.Perm.inv_def, _root_.Equiv.symm_symm, Equiv.indexHom_apply,
-    Base.support_map_eq, Finset.forall_mem_image]
-
-variable {P} in
-/-- **An equivalence of root pairings matches the closed dominant chambers of a base and of the
-transported base.** -/
-theorem Equiv.weightEquiv_mem_dominantChamber_map_iff {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂]
-    [Module R M₂] [AddCommGroup N₂] [Module R N₂] {Q : RootPairing ι₂ R M₂ N₂} (e : P.Equiv Q)
-    {x : M} : e.weightEquiv x ∈ dominantChamber Q (b.map e) ↔ x ∈ dominantChamber P b := by
-  classical
-  simp only [mem_dominantChamber, Base.support_map_eq, Finset.forall_mem_image,
-    Equiv.coroot'_weightEquiv]
+  obtain ⟨x, rfl⟩ := MulAction.surjective g x
+  -- `g • x` is `g.weightEquiv x` by definition of the action
+  exact smul_mem_smul_set_iff.trans (g.weightEquiv_mem_dominantChamber_map_iff b).symm
 
 /-- **An automorphism carries the open dominant chamber of a base to that of the transported
 base.** -/
 theorem smul_openDominantChamber (g : P.Aut) :
     g • openDominantChamber P b = openDominantChamber P (b.map g) := by
-  classical
   ext x
-  simp only [mem_smul_set_iff_inv_smul_mem, mem_openDominantChamber, coroot'_smul,
-    Equiv.indexEquiv_inv, Equiv.Perm.inv_def, _root_.Equiv.symm_symm, Equiv.indexHom_apply,
-    Base.support_map_eq, Finset.forall_mem_image]
+  obtain ⟨x, rfl⟩ := MulAction.surjective g x
+  -- `g • x` is `g.weightEquiv x` by definition of the action
+  exact smul_mem_smul_set_iff.trans (g.weightEquiv_mem_openDominantChamber_map_iff b).symm
 
 /-- The open dominant chamber is contained in the closed one. -/
 lemma openDominantChamber_subset_dominantChamber :
@@ -393,15 +405,15 @@ theorem Base.exists_coroot'_pos_of_mem_dominantChamber {x : M} (hx : x ∈ domin
   exact (((mem_dominantChamber P b x).mp hx i hi).eq_of_not_lt (h i hi)).symm
 
 variable {P b} in
-/-- **The sum of a dominant weight and its image under a simple reflection is dominant.** If `x` is
-dominant and `αᵢ` is a simple root, then `x + sᵢ x = 2x - ⟨x, αᵢ^∨⟩ αᵢ` pairs to `0` with `αᵢ^∨`,
-and nonnegatively with the other simple coroots because distinct simple roots pair nonpositively. -/
+/-- **The sum of a dominant weight and its image under a simple reflection is dominant.** -/
 theorem add_reflection_mem_dominantChamber [IsOrderedRing R] {x : M}
     (hx : x ∈ dominantChamber P b) {i : ι} (hi : i ∈ b.support) :
     x + P.reflection i x ∈ dominantChamber P b := by
   rw [mem_dominantChamber] at hx ⊢
   intro j hj
   rw [map_add, reflection_apply, map_sub, map_smul, root_coroot'_eq_pairing, smul_eq_mul]
+  -- `x + sᵢ x = 2x - ⟨x, αᵢ^∨⟩ αᵢ` pairs to `0` with `αᵢ^∨`, and distinct simple roots pair
+  -- nonpositively
   obtain rfl | hij := eq_or_ne i j
   · simp [mul_two]
   · exact add_nonneg (hx j hj) <| sub_nonneg.mpr <| (mul_nonpos_of_nonneg_of_nonpos (hx i hi)

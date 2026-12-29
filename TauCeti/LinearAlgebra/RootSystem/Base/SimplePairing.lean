@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.RootSystem.Base
 import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.Span.AddMonoidHom
 
 /-!
 # Pairings with the simple roots of a base
@@ -22,8 +23,8 @@ sign. Its coefficient on `αᵢ` is `1`, so its coefficient `-⟨αᵢ, αⱼ^�
 on `αⱼ` is nonnegative: `⟨αᵢ, αⱼ^∨⟩ ≤ 0` (`RootPairing.Base.pairing_le_zero_of_ne`).
 
 Mathlib's `RootPairing.Base.pairingIn_le_zero_of_ne` is the integral form of this for a finite
-crystallographic root pairing over a domain. Here the root pairing need be neither finite nor
-crystallographic.
+crystallographic root pairing over a domain. Here the root pairing need not be finite, the ring need
+not be a domain, and integrality is not a hypothesis.
 
 ## Main results
 
@@ -40,16 +41,15 @@ public section
 
 namespace RootPairing.Base
 
-/-- **A root pairing with a base is crystallographic**, over any commutative ring. For a simple root
-`αⱼ`, the root `sⱼ αᵢ = αᵢ - ⟨αᵢ, αⱼ^∨⟩ αⱼ` and `αᵢ` have integer coordinates in the simple roots,
-so `⟨αᵢ, αⱼ^∨⟩` is an integer. The other coroots are integer combinations of the simple ones. -/
+/-- **A root pairing with a base is crystallographic**, over any commutative ring: every pairing
+`⟨αᵢ, αⱼ^∨⟩` is an integer, so `[P.IsCrystallographic]` need not be assumed when a base is given. -/
 theorem isCrystallographic {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
     [AddCommGroup N] [Module R N] {P : RootPairing ι R M N} (b : P.Base) :
     P.IsCrystallographic := by
   classical
   have hroot (i : ι) : ∃ f : b.support → ℤ, ∑ k, f k • P.root k = P.root i :=
     (Submodule.mem_span_image_finset_iff_exists_fun ℤ).mp (b.root_mem_span_int i)
-  -- a simple reflection changes a root by an integer multiple of a simple root
+  -- for `αⱼ` simple, `αᵢ` and `sⱼ αᵢ = αᵢ - ⟨αᵢ, αⱼ^∨⟩ αⱼ` have integer coordinates
   have hsimple (i : ι) (j : b.support) : ∃ z : ℤ, P.pairing i j = z := by
     obtain ⟨f, hf⟩ := hroot i
     obtain ⟨g, hg⟩ := hroot (P.reflectionPerm j i)
@@ -61,13 +61,11 @@ theorem isCrystallographic {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Mod
       abel
     exact ⟨f j - g j, by
       simpa using Fintype.linearIndependent_iffₛ.mp b.linearIndepOn_root _ _ h j⟩
+  -- the other coroots are integer combinations of the simple ones
   refine ⟨fun i j ↦ ?_⟩
-  choose z hz using hsimple i
-  obtain ⟨f, hf⟩ :=
-    (Submodule.mem_span_image_finset_iff_exists_fun ℤ).mp (b.coroot_mem_span_int j)
-  refine ⟨∑ k, f k * z k, ?_⟩
-  rw [← root_coroot_eq_pairing, ← hf, map_sum, map_sum]
-  exact Finset.sum_congr rfl fun k _ ↦ by simp [hz k]
+  obtain ⟨z, hz⟩ := Submodule.exists_intCast_eq_of_mem_span_int (f := P.toLinearMap (P.root i))
+    (Set.forall_mem_image.mpr fun k hk ↦ by simpa using hsimple i ⟨k, hk⟩) (b.coroot_mem_span_int j)
+  exact ⟨z, by simpa using hz.symm⟩
 
 variable {ι R M N : Type*} [CommRing R] [PartialOrder R] [IsOrderedAddMonoid R] [ZeroLEOneClass R]
   [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] {P : RootPairing ι R M N}

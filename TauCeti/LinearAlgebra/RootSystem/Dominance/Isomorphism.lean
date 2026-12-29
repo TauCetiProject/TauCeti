@@ -26,24 +26,26 @@ they are recovered from the dominant chamber.
   `f` and pairing with the simple coroot `βⱼ^∨` for `βⱼ = f αᵢ` gives `⟨x, αᵢ^∨⟩ ≤ ⟨f x, βⱼ^∨⟩`, and
   equality follows by symmetry.
 
-The order may be replaced by the weights of irreducible representations. In a family of
-representations indexed by highest weights, the weights of the one with highest weight `μ` lie below
-`μ`, and `μ - αᵢ` is a weight when `αᵢ` is a simple root with `⟨μ, αᵢ^∨⟩ ≠ 0`. These two properties,
-`RootPairing.IsHighestWeightFamily`, already determine the simple roots. This is the form in which
-the root datum of a reductive group is read off from its category of representations with the weight
-functor of a maximal torus. In the geometric Satake equivalence the weights are the cocharacters of
+The order may be replaced by the weights of irreducible representations in characteristic zero: the
+weights of the one with highest weight `μ` lie below `μ`, and `μ - αᵢ` is a weight when `αᵢ` is a
+simple root with `⟨μ, αᵢ^∨⟩ ≠ 0`. These two properties, `RootPairing.Base.IsHighestWeightFamily`,
+already determine the simple roots. In this form the root datum of a reductive group in
+characteristic zero is read off from its category of representations with the weight functor of a
+maximal torus. In characteristic `p` Weyl modules have both properties, but irreducible
+representations can fail the second: that of highest weight `p μ` is a Frobenius twist, with all its
+weights in `p X`. In the geometric Satake equivalence the weights are the cocharacters of
 a torus, and one of the two root pairings is `P.flip` with the base `b.flip`: the simple objects are
 indexed by dominant coweights, and their weights are bounded by the dominance order for the simple
 coroots.
 
 ## Main definitions
 
-* `RootPairing.IsHighestWeightFamily`: a family of sets of weights, indexed by highest weights,
+* `RootPairing.Base.IsHighestWeightFamily`: a family of sets of weights, indexed by highest weights,
   bounded by the dominance order and containing `μ - αᵢ` when `⟨μ, αᵢ^∨⟩ ≠ 0`.
 
 ## Main results
 
-* `RootPairing.coroot'_apply_eq_of_mem_dominantChamber_iff`: an isomorphism of weight modules
+* `RootPairing.coroot'_apply_eq_of_forall_mem_dominantChamber_iff`: an isomorphism of weight modules
   matching the dominant chambers and a pair of simple roots matches their coroots.
 * `RootPairing.exists_equiv_iff_rootLE`: an isomorphism of weight modules extends to an isomorphism
   of based root pairings if and only if it matches dominant weights and the order on them.
@@ -67,11 +69,12 @@ open TauCeti
 
 namespace RootPairing
 
-/-- **A family of sets of weights behaving like the weights of irreducible representations**,
-indexed by their highest weights: for dominant `μ` every member of `wt μ` lies below `μ` in integral
-root dominance, and for dominant integral `μ` and a simple root `αᵢ` with `⟨μ, αᵢ^∨⟩ ≠ 0`, the
-weight `μ - αᵢ` belongs to `wt μ`. Nothing is asked of `wt μ` when `μ` is not dominant. -/
-structure IsHighestWeightFamily {ι R M N : Type*} [CommRing R] [Preorder R] [AddCommGroup M]
+/-- **A family of sets of weights behaving like the weights of irreducible representations in
+characteristic zero**, indexed by their highest weights: for dominant `μ` every member of `wt μ`
+lies below `μ` in integral root dominance, and for dominant integral `μ` and a simple root `αᵢ` with
+`⟨μ, αᵢ^∨⟩ ≠ 0`, the weight `μ - αᵢ` belongs to `wt μ`. Nothing is asked of `wt μ` when `μ` is not
+dominant. -/
+structure Base.IsHighestWeightFamily {ι R M N : Type*} [CommRing R] [Preorder R] [AddCommGroup M]
     [Module R M] [AddCommGroup N] [Module R N] {P : RootPairing ι R M N} (b : P.Base)
     (wt : M → Set M) : Prop where
   /-- The weights lie below the highest weight. -/
@@ -81,6 +84,22 @@ structure IsHighestWeightFamily {ι R M N : Type*} [CommRing R] [Preorder R] [Ad
   sub_root_mem {μ : M} (hμ : μ ∈ dominantChamber P b)
     (hint : ∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i μ = n) {i : ι} (hi : i ∈ b.support)
     (hne : P.coroot' i μ ≠ 0) : μ - P.root i ∈ wt μ
+
+/-- **Saturated sets form a highest weight family.** -/
+theorem Base.isHighestWeightFamily_saturatedSet {ι R M N : Type*} [CommRing R] [IsDomain R]
+    [CharZero R] [Preorder R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+    {P : RootPairing ι R M N} [Finite ι] (b : P.Base) :
+    b.IsHighestWeightFamily (P.saturatedSet b) where
+  rootLE_of_mem _ hν := rootLE_of_mem_saturatedSet hν
+  sub_root_mem {μ} _ hint i hi hne := by
+    have := b.isCrystallographic
+    have := b.isReduced
+    obtain ⟨n, hn⟩ := hint i hi
+    have hself := self_mem_saturatedSet hint
+    have hrefl := reflection_mem_saturatedSet_iff (i := i).mpr hself
+    rw [reflection_apply, hn, Nat.cast_smul_eq_nsmul] at hrefl
+    simpa using sub_nsmul_root_mem_saturatedSet_of_le
+      (Nat.one_le_iff_ne_zero.mpr fun h ↦ hne (by simp [hn, h])) hself hrefl
 
 variable {ι ι₂ R M N M₂ N₂ : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
   [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
@@ -94,15 +113,15 @@ theorem coroot'_le_coroot'_apply_of_mem_dominantChamber {f : M →ₗ[R] M₂}
     {j : ι₂} (hj : j ∈ c.support) (hij : f (P.root i) = Q.root j) {x : M}
     (hx : x ∈ dominantChamber P b) : P.coroot' i x ≤ Q.coroot' j (f x) := by
   have h := (mem_dominantChamber Q c _).mp (hdom _ (add_reflection_mem_dominantChamber hx hi)) j hj
-  rw [reflection_apply, map_add, map_sub, map_smul, hij, map_add, map_sub, map_smul,
-    Q.root_coroot'_eq_pairing, pairing_same, smul_eq_mul] at h
+  simp only [reflection_apply, map_add, map_sub, map_smul, hij, root_coroot'_eq_pairing,
+    pairing_same, smul_eq_mul] at h
   linarith
 
 variable [Finite ι]
 
 /-- **The coroot of a simple root is determined by the dominant chamber.** A linear isomorphism
 matching the dominant weights and carrying a simple root to a simple root matches their coroots. -/
-theorem coroot'_apply_eq_of_mem_dominantChamber_iff {f : M ≃ₗ[R] M₂}
+theorem coroot'_apply_eq_of_forall_mem_dominantChamber_iff {f : M ≃ₗ[R] M₂}
     (hdom : ∀ x, f x ∈ dominantChamber Q c ↔ x ∈ dominantChamber P b) {i : ι} (hi : i ∈ b.support)
     {j : ι₂} (hj : j ∈ c.support) (hij : f (P.root i) = Q.root j) (x : M) :
     Q.coroot' j (f x) = P.coroot' i x := by
@@ -116,20 +135,6 @@ theorem coroot'_apply_eq_of_mem_dominantChamber_iff {f : M ≃ₗ[R] M₂}
   obtain ⟨μ, hμ, ν, hν, rfl⟩ := P.exists_mem_dominantChamber_sub_eq b x
   rw [map_sub, map_sub, map_sub, key hμ, key hν]
 
-variable (b) in
-/-- **Saturated sets form a highest weight family.** -/
-theorem isHighestWeightFamily_saturatedSet : IsHighestWeightFamily b (P.saturatedSet b) where
-  rootLE_of_mem _ hν := rootLE_of_mem_saturatedSet hν
-  sub_root_mem {μ} _ hint i hi hne := by
-    have := b.isCrystallographic
-    have := b.isReduced
-    obtain ⟨n, hn⟩ := hint i hi
-    have hself := self_mem_saturatedSet hint
-    have hrefl := reflection_mem_saturatedSet_iff (i := i).mpr hself
-    rw [reflection_apply, hn, Nat.cast_smul_eq_nsmul] at hrefl
-    simpa using sub_nsmul_root_mem_saturatedSet_of_le
-      (Nat.one_le_iff_ne_zero.mpr fun h ↦ hne (by simp [hn, h])) hself hrefl
-
 variable [Finite ι₂]
 
 /-- **A based root pairing is determined by its dominant chamber and the monoid generated by its
@@ -140,7 +145,7 @@ theorem exists_equiv_of_map_posRootCone_eq {f : M ≃ₗ[R] M₂}
     ∃ e : P.Equiv Q, e.weightEquiv = f ∧ b.map e = c := by
   obtain ⟨e, he⟩ := b.exists_supportEquiv_of_map_posRootCone_eq c f hcone
   have hcoroot (i : b.support) (x : M) : Q.coroot' (e i) (f x) = P.coroot' i x :=
-    coroot'_apply_eq_of_mem_dominantChamber_iff hdom i.property (e i).property (he i) x
+    coroot'_apply_eq_of_forall_mem_dominantChamber_iff hdom i.property (e i).property (he i) x
   exact ⟨b.equivOfSimple c f e he hcoroot, by simp, by simp⟩
 
 /-- **A based root pairing is determined by its dominant weights and the dominance order on them.**
@@ -169,15 +174,15 @@ theorem exists_equiv_iff_rootLE {f : M ≃ₗ[R] M₂} :
 
 omit [Finite ι₂] in
 /-- A linear isomorphism matching dominant weights and two highest weight families carries the
-simple roots of the first into the monoid generated by the simple roots of the second. The highest
-weight used is the sum `2ρ` of the positive roots, which pairs to `2` with every simple coroot. -/
+simple roots of the first into the monoid generated by the simple roots of the second. -/
 private theorem apply_root_mem_posRootCone {f : M ≃ₗ[R] M₂} {wt : M → Set M} {wt₂ : M₂ → Set M₂}
     (hdom : ∀ x, f x ∈ dominantChamber Q c ↔ x ∈ dominantChamber P b)
-    (hP : IsHighestWeightFamily b wt) (hQ : IsHighestWeightFamily c wt₂)
+    (hP : b.IsHighestWeightFamily wt) (hQ : c.IsHighestWeightFamily wt₂)
     (hwt : ∀ x ∈ dominantChamber P b, f '' wt x = wt₂ (f x)) {i : ι} (hi : i ∈ b.support) :
     f (P.root i) ∈ posRootCone Q c := by
   have := b.isCrystallographic
   have := b.isReduced
+  -- the sum `2ρ` of the positive roots pairs to `2` with every simple coroot
   have h2ρ := openDominantChamber_subset_dominantChamber P b
     (twoWeylVector_mem_openDominantChamber P b)
   have hmem := hP.sub_root_mem h2ρ
@@ -187,13 +192,13 @@ private theorem apply_root_mem_posRootCone {f : M ≃ₗ[R] M₂} {wt : M → Se
     (hwt _ h2ρ ▸ Set.mem_image_of_mem f hmem)
   rwa [rootLE_iff_sub_mem_posRootCone, map_sub, sub_sub_cancel] at hle
 
-/-- **A based root pairing is determined by its dominant weights and the weights of its irreducible
-representations.** A linear isomorphism of weight modules that matches the dominant weights and
-carries a highest weight family for `b` to one for `c` extends to an isomorphism of root pairings
-carrying `b` to `c`. -/
+/-- **A based root pairing is determined by its dominant weights and a highest weight family**, such
+as the weights of the irreducible representations in characteristic zero. A linear isomorphism of
+weight modules that matches the dominant weights and carries a highest weight family for `b` to one
+for `c` extends to an isomorphism of root pairings carrying `b` to `c`. -/
 theorem exists_equiv_of_isHighestWeightFamily {f : M ≃ₗ[R] M₂} {wt : M → Set M} {wt₂ : M₂ → Set M₂}
     (hdom : ∀ x, f x ∈ dominantChamber Q c ↔ x ∈ dominantChamber P b)
-    (hP : IsHighestWeightFamily b wt) (hQ : IsHighestWeightFamily c wt₂)
+    (hP : b.IsHighestWeightFamily wt) (hQ : c.IsHighestWeightFamily wt₂)
     (hwt : ∀ x ∈ dominantChamber P b, f '' wt x = wt₂ (f x)) :
     ∃ e : P.Equiv Q, e.weightEquiv = f ∧ b.map e = c := by
   refine exists_equiv_of_map_posRootCone_eq hdom (le_antisymm ?_ ?_)
@@ -216,7 +221,7 @@ theorem exists_equiv_iff_image_saturatedSet {f : M ≃ₗ[R] M₂} :
       (∀ x, f x ∈ dominantChamber Q c ↔ x ∈ dominantChamber P b) ∧
         ∀ x ∈ dominantChamber P b, f '' P.saturatedSet b x = Q.saturatedSet c (f x) := by
   refine ⟨?_, fun ⟨hdom, hsat⟩ ↦ exists_equiv_of_isHighestWeightFamily hdom
-    (isHighestWeightFamily_saturatedSet b) (isHighestWeightFamily_saturatedSet c) hsat⟩
+    b.isHighestWeightFamily_saturatedSet c.isHighestWeightFamily_saturatedSet hsat⟩
   rintro ⟨e, rfl, rfl⟩
   exact ⟨fun x ↦ e.weightEquiv_mem_dominantChamber_map_iff b, fun x _ ↦ e.image_saturatedSet x⟩
 
