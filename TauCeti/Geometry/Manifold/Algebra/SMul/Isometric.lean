@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.Algebra.SMul
 public import Mathlib.Topology.MetricSpace.IsometricSMul
 public import Mathlib.Analysis.Normed.Module.Basic
+import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
 import Mathlib.Analysis.Normed.Affine.MazurUlam
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 
@@ -35,6 +36,6 @@ instance instContMDiffConstSMulOfIsIsometricSMul {Γ V : Type*} [Group Γ] [Norm
         (IsometryEquiv.constSMul γ : V ≃ᵢ V).toRealAffineIsometryEquiv :=
       (IsometryEquiv.constSMul γ : V ≃ᵢ V).toRealAffineIsometryEquiv.toAffineIsometry
         |>.toContinuousAffineMap.contDiff.contMDiff
-    simpa using h
+    exact h.congr fun x ↦ by simp
 
 end TauCeti

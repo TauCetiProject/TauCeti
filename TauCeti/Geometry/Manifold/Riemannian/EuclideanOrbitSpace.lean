@@ -119,9 +119,14 @@ theorem mk_eq_mk_iff {x y : E} : mk Γ E x = mk Γ E y ↔ x ∈ MulAction.orbit
 /-- The projection from `E` to its orbit space is a local Riemannian isometry. -/
 theorem isLocalRiemannianIsometry_mk :
     IsLocalRiemannianIsometry 𝓘(ℝ, E) 𝓘(ℝ, E) (mk Γ E) := by
-  -- The metric of the tangent spaces of `E` is the one that descends.
-  have h := ContMDiffRiemannianMetric.isLocalRiemannianIsometry_quotient
-    ((riemannianMetricVectorSpace E).ofLE le_top) (inner_mfderiv_smul (Γ := Γ))
+  let : RiemannianBundle (fun x : MulAction.orbitRel.Quotient Γ E ↦ TangentSpace 𝓘(ℝ, E) x) :=
+    ⟨(metric Γ E).toRiemannianMetric⟩
+  have hd : IsLocalDiffeomorph 𝓘(ℝ, E) 𝓘(ℝ, E) ∞ (Quotient.mk (MulAction.orbitRel Γ E)) :=
+    isLocalDiffeomorph_quotientMk
+  have h : IsLocalRiemannianIsometry (N := MulAction.orbitRel.Quotient Γ E) 𝓘(ℝ, E) 𝓘(ℝ, E)
+      (Quotient.mk (MulAction.orbitRel Γ E)) := by
+    refine ⟨hd.contMDiff, hd.isInvertible_mfderiv (by simp), fun x v w ↦ ?_⟩
+    exact (metric_inner_mfderiv Γ x v w).trans (Manifold.inner_tangentSpace_vectorSpace v w).symm
   rw [mk_eq_comp]
   simpa only [WithMetric.coe_riemannianIsometry_symm] using
     (WithMetric.riemannianIsometry (metric Γ E)).symm.isLocalRiemannianIsometry.comp h
