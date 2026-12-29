@@ -24,8 +24,6 @@ an equivalence: the families of `GLₙ`-isocrystals over `R` are classified by `
 
 ## Main results
 
-* `TauCeti.MaxUnramifiedCompletion.nonempty_algHom_carrier_of_generalLinear`: the torsor of a family
-  of `GLₙ`-isocrystals over `R` has a section.
 * `TauCeti.MaxUnramifiedCompletion.essSurj_kottwitzFunctor_generalLinear`: every family of
   `GLₙ`-isocrystals over `R` is isomorphic to the isocrystal of a point of `GLₙ(Breve E)`.
 * `TauCeti.MaxUnramifiedCompletion.isEquivalence_kottwitzFunctor_generalLinear`: the functor
@@ -49,23 +47,14 @@ variable {E : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E] (π : 𝒪[E]) [Fact (𝓂[E] = Ideal.span {π})]
   [Fact (π ∈ nonZeroDivisors 𝒪[E])] {n : ℕ}
 
-/-- **The torsor of a family of `GLₙ`-isocrystals over the geometric point has a section**, by
-Hilbert's Theorem 90 over the field `L_R ≃ Breve E`. So every such family has a class in
-`B(GLₙ)` (`TauCeti.MaxUnramifiedCompletion.kottwitzClass`). -/
-theorem nonempty_algHom_carrier_of_generalLinear
-    (P : FrobeniusTorsor (GeneralLinear.coordinateHopfAlgebra E n)
-      ((coefficientFrobenius.{u, u} π).app (geometricPoint E)).hom) :
-    Nonempty (P.carrier →ₐ[(coefficientFunctor.{u, u} π).obj (geometricPoint E)]
-      (coefficientFunctor.{u, u} π).obj (geometricPoint E)) :=
-  GeneralLinear.nonempty_algHom_of_isTorsor P.isTorsor
-
 /-- **Every family of `GLₙ`-isocrystals over the geometric point comes from `B(GLₙ)`**: it is
 isomorphic to the trivial torsor with Frobenius `b σ` for a point `b` of `GLₙ(Breve E)`. Together
 with full faithfulness, the functor `kottwitzFunctor π` is an equivalence for `GLₙ`
 (`TauCeti.MaxUnramifiedCompletion.isEquivalence_kottwitzFunctor_generalLinear`). -/
 instance essSurj_kottwitzFunctor_generalLinear :
     (kottwitzFunctor (H := GeneralLinear.coordinateHopfAlgebra E n) π).EssSurj :=
-  ⟨fun P ↦ (essImage_kottwitzFunctor_iff π).2 (nonempty_algHom_carrier_of_generalLinear π P)⟩
+  ⟨fun P ↦ (essImage_kottwitzFunctor_iff π).2 <|
+    GeneralLinear.nonempty_algHom_of_isTorsor P.isTorsor⟩
 
 /-- **The families of `GLₙ`-isocrystals over the geometric point are classified by `B(GLₙ)`**: the
 functor `kottwitzFunctor π` is an equivalence for `GLₙ`, since it is fully faithful and
