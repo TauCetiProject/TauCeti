@@ -77,8 +77,9 @@ variable {k : Type u} [CommRing k] {H : Type v} [Semiring H] [_root_.HopfAlgebra
 `Gr_G(R)` are equal. -/
 theorem injOn_loopGrassmannianClass_negativeLoopSubgroup (R : Type u) [CommRing R] [Algebra k R] :
     Set.InjOn loopGrassmannianClass (SetLike.coe (negativeLoopSubgroup k H R)) := fun _ hg _ hg' h ↦
-  (inv_mul_mem_range_positiveLoopToLoop_iff (R := CommAlgCat.of k R) hg hg').1
-    (mem_range_positiveLoopToLoop_app_iff.2 (loopGrassmannianClass_eq_iff.1 h))
+  (inv_mul_mem_range_positiveLoopToLoop_iff_of_mem_negativeLoopSubgroup
+    (R := CommAlgCat.of k R) hg hg').1
+      (mem_range_positiveLoopToLoop_app_iff.2 (loopGrassmannianClass_eq_iff.1 h))
 
 /-- Let `y` be a point over `R` that is the base point modulo an ideal `I` of square zero. If the
 image of `y` over `S` is the class of a loop, then it is the class of a strictly negative loop. -/
@@ -188,7 +189,7 @@ theorem loopGrassmannianDeformation_zero :
   rw [loopGrassmannianDeformation_def, ofAdd_zero, map_one, OneMemClass.coe_one, one_smul]
 
 /-- The loop `1 + ε x` acts on deformations by adding `x`. -/
-theorem smul_loopGrassmannianDeformation_eq_add :
+theorem derivationMulEquivLoopTangentKer_smul_loopGrassmannianDeformation :
     (derivationMulEquivLoopTangentKer k H R (.ofAdd x)).val • loopGrassmannianDeformation z y =
       loopGrassmannianDeformation z (x + y) := by
   rw [loopGrassmannianDeformation_def, loopGrassmannianDeformation_def, ofAdd_add, map_mul,
@@ -300,8 +301,9 @@ private theorem exists_loopGrassmannianDeformation_basePoint_eq
   have hg' : g ∈ loopTangentKer k H R := by
     rw [loopGrassmannianMapValue_loopGrassmannianClass,
       loopGrassmannianClass_eq_basePoint_iff] at hy
-    exact mem_loopTangentKer_iff.2 (eq_one_of_mem_negativeLoopSubgroup (R := CommAlgCat.of k R)
-      (negativeLoopSubgroup_le_comap_mapValue (fstHom k R R) hg) hy)
+    exact mem_loopTangentKer_iff.2
+      (eq_one_of_mem_negativeLoopSubgroup_of_mem_range_positiveLoopToLoop (R := CommAlgCat.of k R)
+        (negativeLoopSubgroup_le_comap_mapValue (fstHom k R R) hg) hy)
   obtain ⟨x, hx⟩ := (derivationMulEquivLoopTangentKer k H R).surjective ⟨g, hg'⟩
   have hx' : (derivationMulEquivLoopTangentKer k H R (.ofAdd x.toAdd)).val = g :=
     congrArg Subtype.val hx

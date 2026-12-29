@@ -187,10 +187,11 @@ has coefficients in `J`, is a series of `U_{a + b}` with coefficients in `I`. -/
 theorem mul_mem_coeffIdeal_inf_lattice (hIJ : I * J = ⊥)
     (hf : f ∈ (coeffIdeal I).restrictScalars k ⊓ lattice k R a) (hg : truncLT b g ∈ coeffIdeal J) :
     f * g ∈ (coeffIdeal I).restrictScalars k ⊓ lattice k R (a + b) := by
-  refine ⟨Ideal.mul_mem_right _ _ hf.1, ?_⟩
+  have hfI : f ∈ coeffIdeal I := (Submodule.restrictScalars_mem k _ _).1 hf.1
+  refine ⟨(Submodule.restrictScalars_mem k _ _).2 (Ideal.mul_mem_right _ _ hfI), ?_⟩
   have h := mul_mem_lattice (mem_lattice_iff.2 (mem_lattice_iff.1 hf.2))
     (sub_truncLT_mem_lattice (R := R) b g)
-  rw [mul_sub, mul_eq_zero_of_mem_coeffIdeal hIJ hf.1 hg, sub_zero] at h
+  rw [mul_sub, mul_eq_zero_of_mem_coeffIdeal hIJ hfI hg, sub_zero] at h
   exact mem_lattice_iff.2 (mem_lattice_iff.1 h)
 
 /-- Let `I * I = ⊥`. On series that are positive modulo `I`, truncation is a derivation up to

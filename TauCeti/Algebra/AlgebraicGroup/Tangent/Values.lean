@@ -166,8 +166,9 @@ variable {g : WithConv (H →ₐ[k] B)} {V W : Submodule k B}
 theorem adDerivation_mem_adTangentValuedIn_iff {d : Derivation k H (CounitAlgebra k H B)} :
     adDerivation B ((CounitAlgebra.pointsMulEquiv k H B).symm g) d ∈ adTangentValuedIn g V ↔
       d ∈ tangentValuedIn k H V := by
-  rw [← adRepresentation_apply]
-  exact ((adRepresentation B).apply_bijective _).1.mem_set_image
+  rw [← adRepresentation_apply, adTangentValuedIn_def, Submodule.mem_map]
+  simp only [LinearMap.restrictScalars_apply,
+    ((adRepresentation B).apply_bijective _).injective.eq_iff, exists_eq_right]
 
 /-- A tangent vector `d` lies in `Ad(g) Lie(G)(V)` exactly when `Ad(g⁻¹) d` has values in `V`. -/
 theorem mem_adTangentValuedIn_iff {d : Derivation k H (CounitAlgebra k H B)} :
