@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Combinatorics.Incidence.AxisParallelLines
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
-import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 
 /-!
 # Grids and sharpness of the joints theorem
@@ -31,7 +30,7 @@ open Finset Filter
 /-- Over an infinite ring satisfying the strong rank condition, a bound on the number of
 joints of `n` lines by `C * n ^ r` fails for every real exponent `r < d / (d - 1)` in
 dimension `d ≥ 2`. -/
-theorem exists_mul_rpow_card_lt_card_of_isJoint (K σ : Type*) [Ring K]
+theorem exists_mul_card_rpow_lt_card_of_lt (K σ : Type*) [Ring K]
     [StrongRankCondition K] [Infinite K] [Fintype σ] [Nontrivial σ] {r : ℝ}
     (hr : r < Fintype.card σ / (Fintype.card σ - 1 : ℝ)) (C : ℝ) :
     ∃ (L : Finset (AffineSubspace K (σ → K))) (J : Finset (σ → K)),
@@ -74,7 +73,7 @@ example (K : Type*) [Ring K] [StrongRankCondition K] :
 open Submodule in
 /-- Three distinct concurrent lines in the plane `x₂ = 0` in three dimensions have no
 joint, even over a field with two elements. -/
-theorem exists_three_concurrent_lines_not_isJoint (K : Type*) [DivisionRing K] :
+theorem exists_three_concurrent_lines_not_isJoint (K : Type*) [Ring K] [StrongRankCondition K] :
     ∃ L : Finset (AffineSubspace K (Fin 3 → K)), #L = 3 ∧
       (∀ ℓ ∈ L, 0 ∈ ℓ ∧ Module.finrank K ℓ.direction = 1 ∧
         ℓ.direction ≤ LinearMap.ker (LinearMap.proj 2)) ∧ ∀ x, ¬ L.IsJoint x := by
@@ -93,18 +92,21 @@ theorem exists_three_concurrent_lines_not_isJoint (K : Type*) [DivisionRing K] :
     simpa [hu, hv] using congrFun hc i
   have hL : ∀ ℓ ∈ L, 0 ∈ ℓ ∧ Module.finrank K ℓ.direction = 1 ∧
       ℓ.direction ≤ LinearMap.ker (LinearMap.proj 2) := by
-    have hline {v : Fin 3 → K} (hv : v ≠ 0) (hz : v 2 = 0) :
+    have hline {v : Fin 3 → K} (i : Fin 3) (hv : v i = 1) (hz : v 2 = 0) :
         0 ∈ line v ∧ Module.finrank K (line v).direction = 1 ∧
           (line v).direction ≤ LinearMap.ker (LinearMap.proj 2) := by
       refine ⟨self_mem_mk' _ _, ?_⟩
       dsimp only [line]
-      rw [direction_mk', finrank_span_singleton hv, span_singleton_le_iff_mem]
-      exact ⟨rfl, LinearMap.mem_ker.mpr hz⟩
+      rw [direction_mk', span_singleton_le_iff_mem]
+      refine ⟨?_, LinearMap.mem_ker.mpr hz⟩
+      have hinj : Function.Injective (LinearMap.toSpanSingleton K _ v) := by
+        intro c d h
+        simpa [hv] using congrFun h i
+      rw [← LinearMap.range_toSpanSingleton, LinearMap.finrank_range_of_inj hinj,
+        Module.finrank_self]
     simp only [L, forall_mem_insert, mem_singleton, forall_eq]
-    refine ⟨hline (by simp [a]) (by simp [a]), hline (by simp [b]) (by simp [b]),
-      hline ?_ (by simp [a, b])⟩
-    intro h
-    simpa [a, b] using congrFun h 0
+    exact ⟨hline 0 (by simp [a]) (by simp [a]), hline 1 (by simp [b]) (by simp [b]),
+      hline 0 (by simp [a, b]) (by simp [a, b])⟩
   refine ⟨L, card_triple_eq_three_iff.mpr ?_, hL, ?_⟩
   · exact ⟨hne 1 (by simp [a]) (by simp [b]), hne 1 (by simp [a]) (by simp [a, b]),
       hne 0 (by simp [b]) (by simp [a, b])⟩

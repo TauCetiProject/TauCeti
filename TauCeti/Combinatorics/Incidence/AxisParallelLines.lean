@@ -79,12 +79,11 @@ theorem card_axisParallelLines [Nontrivial K] (S : Finset K) :
   · rintro ⟨i, a⟩ ⟨j, b⟩ he
     have hd := congrArg direction he
     simp only [direction_mk'] at hd
+    let basis := Pi.basisFun K σ
     have hij : i = j := by
-      by_contra h
-      have hv : Pi.single i (1 : K) ∈ Pi.spanSubset K {j} := by
-        rw [← hd]
-        simp [Pi.mem_spanSubset_iff, Pi.single_apply]
-      simpa using Pi.mem_spanSubset_iff.mp hv i h
+      apply (basis.self_mem_span_image (i := i) (s := {j})).mp
+      rw [← Pi.spanSubset, ← hd]
+      exact basis.self_mem_span_image.mpr (Set.mem_singleton i)
     subst j
     rw [mk'_eq_mk'_iff, vsub_eq_sub, Pi.mem_spanSubset_iff] at he
     suffices a = b by subst b; rfl
@@ -98,6 +97,7 @@ Off the grid, only the direction of a coordinate outside `S` can occur. -/
 theorem isJoint_axisParallelLines_iff [Nontrivial K] [Nontrivial σ] {S : Finset K}
     {x : σ → K} : (S.axisParallelLines σ).IsJoint x ↔ ∀ i, x i ∈ S := by
   classical
+  let basis := Pi.basisFun K σ
   rw [isJoint_iff]
   constructor
   · intro hx j
@@ -113,15 +113,12 @@ theorem isJoint_axisParallelLines_iff [Nontrivial K] [Nontrivial σ] {S : Finset
       rw [mem_mk', vsub_eq_sub, Pi.mem_spanSubset_iff] at hxℓ
       have he := sub_eq_zero.mp (hxℓ j h)
       exact hj (he.symm ▸ ha j h)
-    have hv : (1 : σ → K) ∈ Pi.spanSubset K {j} := by simp [htop]
-    simpa using Pi.mem_spanSubset_iff.mp hv i hi
+    have hv := (Submodule.eq_top_iff_forall_basis_mem basis).mp htop i
+    exact hi (basis.self_mem_span_image.mp hv)
   · intro hx V hV
-    refine top_unique ?_
-    rw [← (Pi.basisFun K σ).span_eq, Submodule.span_le, Set.range_subset_iff]
-    intro i
+    refine (Submodule.eq_top_iff_forall_basis_mem basis).mpr fun i ↦ ?_
     have h := hV _ (mem_axisParallelLines.mpr ⟨i, x, fun j _ ↦ hx j, rfl⟩) (self_mem_mk' _ _)
     rw [direction_mk'] at h
-    apply h
-    simp [Pi.mem_spanSubset_iff, Pi.single_apply]
+    exact h (basis.self_mem_span_image.mpr (Set.mem_singleton i))
 
 end Finset
