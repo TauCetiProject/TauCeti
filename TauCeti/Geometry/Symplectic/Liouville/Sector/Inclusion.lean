@@ -251,8 +251,8 @@ theorem isHomogeneousAtInfinity_comp (hφ : IsLiouvilleSectorInclusion α α' φ
 /-- **An inclusion is an exact embedding of the domains.** Let `φ : M ↪ M'` be an inclusion with
 primitive `h`, where `M` is modelled on a complete space. If `W ⊆ M` contains no boundary points of
 `M`, and `φ` carries `W` into the topological interior of `W' ⊆ M'`, then `φ` is an exact
-codimension-zero embedding of `W` into `W'`, with primitive `h`. For a Liouville manifold `M`, which has no boundary, this applies to every `W`
-with `φ(W)` in the interior of `W'`. -/
+codimension-zero embedding of `W` into `W'`, with primitive `h`. For a Liouville manifold `M`, which
+has no boundary, this applies to every `W` with `φ(W)` in the interior of `W'`. -/
 theorem isExactLiouvilleEmbedding [CompleteSpace E]
     (hφ : IsLiouvilleSectorInclusion α α' φ h) {W : Set M} {W' : Set M'}
     (hWM : W ⊆ I.interior M) (hW : MapsTo φ W (interior W')) :

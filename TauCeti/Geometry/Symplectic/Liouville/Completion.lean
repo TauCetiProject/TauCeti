@@ -374,16 +374,20 @@ theorem flowOf_flowOf (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interi
   TauCeti.flowOf_flowOf ((h.contMDiff_of_interior_eq hZ).of_le (by simp))
     (h.isCompleteVectorField hZ) s t x
 
+omit [FiniteDimensional ℝ E] in
 /-- **The Liouville flow of a completion carries `W` to domains with the same completion.** If `M`
 is a completion of the Liouville domain `W`, with Liouville flow `ψ`, then it is also a completion
 of the Liouville domain `ψ_t⁻¹(W) = ψ_{-t}(W)`, for every time `t`. -/
 theorem preimage_flowOf (h : IsLiouvilleCompletion ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) (t : ℝ) :
-    IsLiouvilleCompletion ω α (flowOf Z t ⁻¹' W) where
-  toIsLiouvilleDomain := h.toIsLiouvilleDomain.preimage_flowOf hZ (h.isCompleteVectorField hZ) t
-  exists_isCompleteVectorField := ⟨Z, hZ, h.isCompleteVectorField hZ, fun x ↦ by
-    obtain ⟨s, hs⟩ := h.exists_flowOf_mem hZ x
-    exact ⟨s - t, by rwa [mem_preimage, h.flowOf_flowOf hZ, add_sub_cancel]⟩⟩
+    IsLiouvilleCompletion ω α (flowOf Z t ⁻¹' W) := by
+  rcases isEmpty_or_nonempty M with _ | ⟨⟨x⟩⟩
+  · rwa [Subsingleton.elim (flowOf Z t ⁻¹' W) W]
+  have := h.finiteDimensional x
+  have hc := h.isCompleteVectorField hZ
+  refine ⟨h.toIsLiouvilleDomain.preimage_flowOf hZ hc t, Z, hZ, hc, fun x ↦ ?_⟩
+  obtain ⟨s, hs⟩ := h.exists_flowOf_mem hZ x
+  exact ⟨s - t, by rwa [mem_preimage, h.flowOf_flowOf hZ, add_sub_cancel]⟩
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 /-- Once the backward Liouville flow of a completion has carried a point into the Liouville
