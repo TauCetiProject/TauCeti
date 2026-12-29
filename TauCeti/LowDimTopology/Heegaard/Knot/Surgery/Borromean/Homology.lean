@@ -11,7 +11,7 @@ import Mathlib.LinearAlgebra.Isomorphisms
 import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
 import Mathlib.Tactic.Linarith
-import TauCeti.Algebra.DirectSum.Torsion
+import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.LinearAlgebra.Dimension.Prod
 import TauCeti.RingTheory.PowerSeries.Zigzag
 

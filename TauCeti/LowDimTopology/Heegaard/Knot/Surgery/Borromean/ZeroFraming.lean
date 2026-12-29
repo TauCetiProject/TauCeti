@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Homology.SquareZero.Cone
 public import TauCeti.LowDimTopology.Heegaard.Knot.Surgery.Borromean.Basic
 import Mathlib.Algebra.CharP.Two
 import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
-import TauCeti.Algebra.DirectSum.Torsion
+import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.GroupTheory.Perm.OrbitCount.Basic
 import TauCeti.LinearAlgebra.Dimension.Prod
 import TauCeti.LinearAlgebra.FixedSubmodule.Permutation
@@ -417,12 +417,17 @@ private noncomputable def orbitFamily :
     Submodule.subtype _ ∘ₗ (Equiv.Perm.permutationFixedEquiv borromeanFlip).toLinearMap
 
 private theorem orbitFamily_apply (c : BorromeanFlipOrbit ι → R⟦X⟧) :
-    orbitFamily R ι c = Pi.single 0 fun S => c (Quotient.mk _ S) :=
-  congrArg (Pi.single 0) (funext fun S => Equiv.Perm.permutationFixedEquiv_apply _ c S)
+    orbitFamily R ι c = Pi.single 0 fun S => c (Quotient.mk _ S) := by
+  simp only [orbitFamily, LinearMap.coe_comp, LinearMap.coe_single, Submodule.coe_subtype,
+    LinearEquiv.coe_toLinearMap, Function.comp_apply]
+  exact congrArg (Pi.single 0) (funext fun S => Equiv.Perm.permutationFixedEquiv_apply _ c S)
 
-private theorem orbitFamily_injective : Function.Injective (orbitFamily R ι) :=
-  (Pi.single_injective 0).comp <| Subtype.val_injective.comp
-    (Equiv.Perm.permutationFixedEquiv borromeanFlip).injective
+private theorem orbitFamily_injective : Function.Injective (orbitFamily R ι) := by
+  intro c c' h
+  rw [orbitFamily_apply, orbitFamily_apply] at h
+  funext o
+  induction o using Quotient.inductionOn with
+  | h S => exact congrFun (Pi.single_injective 0 h) S
 
 private theorem range_orbitFamily [CharP R 2] :
     range (orbitFamily R ι) = ker (borromeanSurgeryConeMap R ι 0) := by

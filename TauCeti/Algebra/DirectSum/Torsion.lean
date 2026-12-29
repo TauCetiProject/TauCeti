@@ -11,20 +11,19 @@ public import Mathlib.GroupTheory.Torsion
 import Mathlib.RingTheory.Ideal.Maps
 
 /-!
-# Torsion in direct sums and products
+# Torsion in direct sums
 
 A direct sum of torsion additive commutative monoids is torsion: a finite sum of torsion elements
 has finite order. Thus a family needs no uniform bound on the orders of its elements.
 
-In contrast, a direct sum or a product of modules `R ⧸ (r ^ e i)` is killed by a single power of `r`
-when the exponents `e i` are bounded.
+In contrast, a direct sum of modules `R ⧸ (r ^ e i)` is killed by a single power of `r` when the
+exponents `e i` are bounded.
 
 ## Main results
 
 * `IsAddTorsion.directSum`: direct sums of torsion additive commutative monoids are torsion.
 * `Module.isTorsionBy_directSum_quotient_span_pow`: `⨁ i, R ⧸ (r ^ e i)` is killed by `r ^ n` when
   `e i ≤ n` for all `i`.
-* `Module.isTorsionBy_pi_quotient_span_pow`: the same for the product `∀ i, R ⧸ (r ^ e i)`.
 
 ## References
 
@@ -63,13 +62,5 @@ theorem isTorsionBy_directSum_quotient_span_pow {R ι : Type*} [CommRing R] (r :
   intro i
   rw [Ideal.annihilator_quotient, Ideal.mem_span_singleton]
   exact pow_dvd_pow r (he i)
-
-/-- If `e i ≤ n` for all `i`, the product `∀ i, R ⧸ (r ^ e i)` is killed by `r ^ n`, even when there
-are infinitely many factors. -/
-theorem isTorsionBy_pi_quotient_span_pow {R ι : Type*} [CommRing R] (r : R) {e : ι → ℕ}
-    {n : ℕ} (he : ∀ i, e i ≤ n) :
-    IsTorsionBy R (∀ i, R ⧸ Ideal.span {r ^ e i}) (r ^ n) := fun q => funext fun i =>
-  (isTorsionBy_quotient_iff _ _).2 (fun x => Ideal.mul_mem_right x _
-    (Ideal.mem_span_singleton.2 (pow_dvd_pow r (he i)))) (x := q i)
 
 end Module
