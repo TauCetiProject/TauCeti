@@ -76,7 +76,9 @@ congruence `PiLp.norm_eq_of_forall_norm_eq` (and
 `PiLp.norm_le_mul_of_forall_norm_le_mul`, the `ℓᵖ` norm `n ^ (1 / p)` of `n` vectors spanning
 `ℓʳₙ` isometrically (`PiLp.ofReal_norm_toLp_eq_of_norm_sum_smul_eq`), the coordinatewise mask
 `PiLp.coordIndicator`, the coordinate isometry `PiLp.singleLI` (and the continuous coordinate
-inclusion `PiLp.singleCLM`), the power identity `PiLp.norm_rpow_eq_sum`, coordinatewise
+inclusion `PiLp.singleCLM`), the power identity `PiLp.norm_rpow_eq_sum` and its extended-real
+form `PiLp.ofReal_norm_eq_sum`, the `L²` bound `√(#T) * c` for a vector supported on `T` with
+coordinate norms at most `c` (`PiLp.ofReal_norm_le_card_rpow_mul`), coordinatewise
 decomposition `ContinuousLinearMap.sum_comp_piLpSingleCLM`, and coordinatewise submodule restriction
 `LinearIsometryEquiv.submodulePiLp`.
 
@@ -259,6 +261,30 @@ theorem norm_rpow_eq_sum [∀ i, SeminormedAddGroup (E i)] (hp : 0 < p.toReal) (
     ‖x‖ ^ p.toReal = ∑ i, ‖x i‖ ^ p.toReal := by
   rw [norm_eq_sum hp, ← Real.rpow_mul (Finset.sum_nonneg fun _ _ ↦ by positivity),
     one_div_mul_cancel hp.ne', Real.rpow_one]
+
+/-- For `0 < p < ∞`, the finite `PiLp` norm, as an extended real, is
+`(∑ i, ‖x i‖ₑ ^ p) ^ (1 / p)`. -/
+theorem ofReal_norm_eq_sum [∀ i, SeminormedAddGroup (E i)] (hp : 0 < p.toReal) (x : PiLp p E) :
+    ENNReal.ofReal ‖x‖ = (∑ i, ‖x i‖ₑ ^ p.toReal) ^ (1 / p.toReal) := by
+  rw [norm_eq_sum hp,
+    ← ENNReal.ofReal_rpow_of_nonneg (Finset.sum_nonneg fun _ _ ↦ by positivity) (by positivity),
+    ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity]
+  simp only [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp.le]
+
+/-- A vector of `L²` whose coordinates vanish outside a finite set `T` and have norms at most `c`
+has norm at most `√(#T) * c`. -/
+theorem ofReal_norm_le_card_rpow_mul [∀ i, SeminormedAddGroup (E i)] {x : PiLp 2 E}
+    {T : Finset ι} (hx : ∀ i ∉ T, x i = 0) {c : ℝ≥0∞} (hc : ∀ i, ‖x i‖ₑ ≤ c) :
+    ENNReal.ofReal ‖x‖ ≤ (T.card : ℝ≥0∞) ^ (1 / 2 : ℝ) * c := by
+  rw [ofReal_norm_eq_sum (by simp), ENNReal.toReal_ofNat]
+  calc
+    _ ≤ ((T.card : ℝ≥0∞) * c ^ (2 : ℝ)) ^ (1 / 2 : ℝ) := by
+      gcongr
+      rw [← Finset.sum_subset (Finset.subset_univ T) fun i _ hi ↦ by simp [hx i hi]]
+      simpa using Finset.sum_le_card_nsmul T _ _ fun i _ ↦ ENNReal.rpow_le_rpow (hc i) two_pos.le
+    _ = _ := by
+      rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ← ENNReal.rpow_mul]
+      norm_num
 
 /-- For `0 < p < ∞`, bounds `‖x i‖ ^ p * F ≤ G i` on the coordinate shares of `‖x‖ ^ p * F` add
 up to `‖x‖ ^ p * F ≤ ∑ i, G i`. -/

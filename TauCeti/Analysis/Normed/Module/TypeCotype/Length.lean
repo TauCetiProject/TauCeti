@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Basic
 public import TauCeti.Probability.RandomSums.Norm.Index
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+import TauCeti.Logic.Function.Extend
 
 /-!
 # Index invariance and length monotonicity of optimal type and cotype constants
@@ -103,19 +104,13 @@ theorem cotypeAt_monotone [IsProbabilityMeasure ν] :
   simpa only [lawNorm_extend_zero, PiLp.norm_toLp_extend_zero] using
     div_le_cotypeAt (ν := ν) (q := q) (s := s) (Function.extend (Fin.castLEEmb hmn) x 0)
 
-omit [Fintype ι] in
-private theorem extend_subtype_val_eq {x : ι → E} {T : Finset ι} (hx : ∀ i ∉ T, x i = 0) :
-    Function.extend (Function.Embedding.subtype (· ∈ T)) (fun i : T ↦ x i) 0 = x := by
-  funext i
-  by_cases hi : i ∈ T
-  · exact Function.extend_val_apply hi
-  · rw [Function.Embedding.coe_subtype, Function.extend_val_apply' hi, Pi.zero_apply, hx i hi]
-
 /-- A tuple vanishing outside at most `m` indices passes the type test at length `m`. -/
 theorem lawNorm_le_typeAt_mul_of_card_le [IsProbabilityMeasure ν] {x : ι → E} {T : Finset ι}
     (hx : ∀ i ∉ T, x i = 0) (hT : T.card ≤ m) :
     lawNorm ν s x ≤ typeAt E ν p s m * ENNReal.ofReal ‖WithLp.toLp p x‖ := by
-  rw [← extend_subtype_val_eq hx, lawNorm_extend_zero, PiLp.norm_toLp_extend_zero]
+  rw [← Function.extend_comp_eq_of_forall_notMem_range (f := Function.Embedding.subtype (· ∈ T))
+    (v := x) (e := 0) fun i hi ↦ hx i (by simpa using hi), lawNorm_extend_zero,
+    PiLp.norm_toLp_extend_zero]
   refine (typeAt_card_le_iff.mp le_rfl _).trans (mul_le_mul_left ?_ _)
   exact typeAt_monotone (by simpa using hT)
 
@@ -125,7 +120,9 @@ theorem _root_.MeasureTheory.MemLp.ofReal_norm_toLp_le_cotypeAt_mul_of_card_le
     [IsProbabilityMeasure ν] (hν : MemLp id s ν) (hC : cotypeAt E ν q s m ≠ ∞) {x : ι → E}
     {T : Finset ι} (hx : ∀ i ∉ T, x i = 0) (hT : T.card ≤ m) :
     ENNReal.ofReal ‖WithLp.toLp q x‖ ≤ cotypeAt E ν q s m * lawNorm ν s x := by
-  rw [← extend_subtype_val_eq hx, lawNorm_extend_zero, PiLp.norm_toLp_extend_zero]
+  rw [← Function.extend_comp_eq_of_forall_notMem_range (f := Function.Embedding.subtype (· ∈ T))
+    (v := x) (e := 0) fun i hi ↦ hx i (by simpa using hi), lawNorm_extend_zero,
+    PiLp.norm_toLp_extend_zero]
   have hmono : cotypeAt E ν q s (Fintype.card T) ≤ cotypeAt E ν q s m :=
     cotypeAt_monotone (by simpa using hT)
   exact ((hν.cotypeAt_card_le_iff (hmono.trans_lt hC.lt_top).ne).mp le_rfl _).trans

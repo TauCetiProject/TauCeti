@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Basic
 import Mathlib.Analysis.MeanInequalities
-import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.RCLike.Lemmas
 import Mathlib.Data.Fin.Tuple.Sort
+import TauCeti.Analysis.MeanInequalities.DyadicCondensation
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.Normed.Module.TypeCotype.Length
 import TauCeti.Probability.RandomSums.Norm.Index
@@ -32,10 +32,14 @@ real or complex coefficient laws invariant under negation with finite `s`-th mom
 and `2 ≤ q`, the second-moment constants `t(N)` and `d(N)` taken at moment two may be used
 instead.
 
-For `t` and `d` at moment two, a power saving `N ^ (1/2 - δ)` at a single length bounds these
-dyadic sums for all large exponents
-(`Monotone.tsum_dyadic_rpow_rpow_le_two_mul_rpow_of_map_mul_le_mul`), so the estimates here turn
-such a saving into explicit type and cotype constants.
+These bounds compose with
+`Monotone.tsum_dyadic_rpow_rpow_le_two_mul_rpow_of_map_mul_le_mul`, which bounds such dyadic sums
+for all large exponents from a power saving `N ^ (1/2 - δ)`, `0 < δ ≤ 1`, at a single length
+`N ≥ 2`, provided the sequence is also submultiplicative and at most `√i` at length `i`. For unit
+coefficient laws, `t` and `d` at moment two have these properties
+(`TauCeti.TypeCotype.typeAt_mul_le`, `TauCeti.TypeCotype.cotypeAt_mul_le`,
+`TauCeti.TypeCotype.typeAt_two_le_sqrt` and `TauCeti.TypeCotype.cotypeAt_two_le_sqrt`), so the
+estimates here turn such a saving into explicit type and cotype constants.
 
 The proofs order the vectors by decreasing length and split them into consecutive dyadic
 blocks of lengths `1, 2, 4, …`. For type, the triangle inequality, the length-`2ᵏ` type test on
@@ -56,41 +60,6 @@ open MeasureTheory MeasureTheory.Measure Finset
 open scoped ENNReal
 
 namespace TauCeti.TypeCotype
-
-/-! ### Dyadic condensation of decreasing sequences -/
-
-/-- Cauchy condensation, reindexed for a decreasing sequence starting at index zero: the
-dyadic samples `a (2 ^ k - 1)`, weighted by the block lengths `2 ^ k`, carry at most twice
-the total `p`-th power mass. -/
-private theorem sum_range_two_pow_mul_rpow_le {a : ℕ → ℝ≥0∞} (ha : Antitone a) {p : ℝ}
-    (hp : 0 ≤ p) (N : ℕ) :
-    ∑ k ∈ range N, 2 ^ k * a (2 ^ k - 1) ^ p ≤ 2 * ∑ i ∈ range (2 ^ N), a i ^ p := by
-  have hf : ∀ ⦃m n : ℕ⦄, 1 < m → m ≤ n → a (n - 1) ^ p ≤ a (m - 1) ^ p :=
-    fun m n _ hmn ↦ ENNReal.rpow_le_rpow (ha (by omega)) hp
-  have hshift : ∑ j ∈ Ico 2 (2 ^ N + 1), a (j - 1) ^ p = ∑ i ∈ Ico 1 (2 ^ N), a i ^ p := by
-    simpa using (sum_Ico_add' (fun j ↦ a (j - 1) ^ p) 1 (2 ^ N) 1).symm
-  calc
-    _ ≤ ∑ k ∈ range (N + 1), 2 ^ k • a (2 ^ k - 1) ^ p := by
-      simp only [nsmul_eq_mul, Nat.cast_pow, Nat.cast_ofNat]
-      exact sum_le_sum_of_subset (range_subset_range.mpr N.le_succ)
-    _ ≤ a 0 ^ p + 2 • ∑ i ∈ Ico 1 (2 ^ N), a i ^ p := by
-      simpa [hshift] using sum_condensed_le (f := fun j ↦ a (j - 1) ^ p) hf N
-    _ ≤ 2 * (a 0 ^ p + ∑ i ∈ Ico 1 (2 ^ N), a i ^ p) := by
-      rw [nsmul_eq_mul, Nat.cast_ofNat, mul_add]
-      gcongr
-      exact le_mul_of_one_le_left' one_le_two
-    _ = 2 * ∑ i ∈ range (2 ^ N), a i ^ p := by
-      rw [range_eq_Ico, sum_eq_sum_Ico_succ_bot (Nat.two_pow_pos N)]
-
-/-- Cauchy condensation, reindexed for a decreasing sequence starting at index zero: the
-`p`-th power mass of the first `2 ^ N - 1` terms is at most the sum of the dyadic samples
-`a (2 ^ k - 1)` weighted by the block lengths `2 ^ k`. -/
-private theorem sum_range_rpow_le_sum_range_two_pow_mul {a : ℕ → ℝ≥0∞} (ha : Antitone a)
-    {p : ℝ} (hp : 0 ≤ p) (N : ℕ) :
-    ∑ i ∈ range (2 ^ N - 1), a i ^ p ≤ ∑ k ∈ range N, 2 ^ k * a (2 ^ k - 1) ^ p := by
-  have hf : ∀ ⦃m n : ℕ⦄, 0 < m → m ≤ n → a (n - 1) ^ p ≤ a (m - 1) ^ p :=
-    fun m n _ hmn ↦ ENNReal.rpow_le_rpow (ha (by omega)) hp
-  simpa [sum_Ico_eq_sum_range] using le_sum_condensed' (f := fun j ↦ a (j - 1) ^ p) hf N
 
 /-! ### Lengths of a tuple as a sequence -/
 
@@ -134,27 +103,30 @@ variable {E : Type*} [SeminormedAddCommGroup E] {n : ℕ}
 /-- The `k`-th dyadic block of `Fin n`: the indices `i` with `2 ^ k ≤ i + 1 < 2 ^ (k + 1)`. -/
 private abbrev dyadicBlock (n k : ℕ) : Set (Fin n) := {i | Nat.log 2 (i + 1) = k}
 
-private theorem two_pow_le_of_mem_dyadicBlock {k : ℕ} {i : Fin n} (hi : i ∈ dyadicBlock n k) :
-    2 ^ k ≤ (i : ℕ) + 1 := by
-  simpa [← hi.out] using Nat.pow_log_le_self 2 (Nat.succ_ne_zero i)
+private theorem mem_dyadicBlock_iff {k : ℕ} {i : Fin n} :
+    i ∈ dyadicBlock n k ↔ 2 ^ k ≤ (i : ℕ) + 1 ∧ (i : ℕ) + 1 < 2 ^ (k + 1) :=
+  Nat.log_eq_iff (.inr ⟨one_lt_two, Nat.succ_ne_zero _⟩)
 
-private theorem lt_two_pow_succ_of_mem_dyadicBlock {k : ℕ} {i : Fin n}
-    (hi : i ∈ dyadicBlock n k) : (i : ℕ) + 1 < 2 ^ (k + 1) := by
-  simpa [← hi.out] using Nat.lt_pow_succ_log_self one_lt_two ((i : ℕ) + 1)
+/-- The index range `[2 ^ k - 1, 2 ^ (k + 1) - 1)` of the `k`-th dyadic block has `2 ^ k`
+elements. -/
+private theorem card_Ico_two_pow (k : ℕ) : (Ico (2 ^ k - 1) (2 ^ (k + 1) - 1)).card = 2 ^ k := by
+  rw [Nat.card_Ico, pow_succ]
+  have := Nat.one_le_two_pow (n := k)
+  omega
 
 /-- The `k`-th dyadic block has at most `2 ^ k` indices. -/
 private theorem card_filter_dyadicBlock_le (k : ℕ) :
     (univ.filter fun i : Fin n ↦ i ∈ dyadicBlock n k).card ≤ 2 ^ k := by
-  have hcard : (Ico (2 ^ k - 1) (2 ^ (k + 1) - 1)).card = 2 ^ k := by
-    rw [Nat.card_Ico, pow_succ]
-    have := Nat.one_le_two_pow (n := k)
-    omega
-  refine hcard ▸ card_le_card_of_injOn Fin.val (fun i hi ↦ ?_) Fin.val_injective.injOn
-  have hi' : i ∈ dyadicBlock n k := (mem_filter.mp hi).2
-  have h₁ := two_pow_le_of_mem_dyadicBlock hi'
-  have h₂ := lt_two_pow_succ_of_mem_dyadicBlock hi'
+  refine card_Ico_two_pow k ▸ card_le_card_of_injOn Fin.val (fun i hi ↦ ?_)
+    Fin.val_injective.injOn
+  have hi' := mem_dyadicBlock_iff.mp (mem_filter.mp hi).2
   simp only [coe_Ico, Set.mem_Ico]
   omega
+
+/-- The restriction of a tuple to the `k`-th dyadic block vanishes off that block. -/
+private theorem indicator_dyadicBlock_eq_zero (y : Fin n → E) (k : ℕ) :
+    ∀ i ∉ univ.filter fun i : Fin n ↦ i ∈ dyadicBlock n k, (dyadicBlock n k).indicator y i = 0 :=
+  fun _ hi ↦ Set.indicator_of_notMem (by simpa using hi) y
 
 /-- Every index lies in a dyadic block numbered below `n`. -/
 private theorem sum_indicator_dyadicBlock (y : Fin n → E) :
@@ -171,44 +143,10 @@ private theorem enorm_indicator_dyadicBlock_le {y : Fin n → E} (hy : Antitone 
     (k : ℕ) (i : Fin n) : ‖(dyadicBlock n k).indicator y i‖ₑ ≤ normSeq y (2 ^ k - 1) := by
   by_cases hi : i ∈ dyadicBlock n k
   · rw [Set.indicator_of_mem hi, ← normSeq_val]
-    exact antitone_normSeq hy (by have := two_pow_le_of_mem_dyadicBlock hi; omega)
+    exact antitone_normSeq hy (by have := (mem_dyadicBlock_iff.mp hi).1; omega)
   · simp [Set.indicator_of_notMem hi]
 
 end Blocks
-
-/-! ### Coordinate formulas for finite `ℓᵖ` norms -/
-
-section Coordinates
-
-variable {E ι : Type*} [SeminormedAddCommGroup E] [Fintype ι]
-
-/-- The finite `ℓᵖ` norm in terms of the extended norms of the coordinates, for `0 < p`. -/
-private theorem ofReal_norm_toLp_eq {p : ℝ} (hp : 0 < p) (x : ι → E) :
-    ENNReal.ofReal ‖WithLp.toLp (ENNReal.ofReal p) x‖ = (∑ i, ‖x i‖ₑ ^ p) ^ (1 / p) := by
-  have hp' : (ENNReal.ofReal p).toReal = p := ENNReal.toReal_ofReal hp.le
-  rw [PiLp.norm_eq_sum (hp'.symm ▸ hp), hp',
-    ← ENNReal.ofReal_rpow_of_nonneg (sum_nonneg fun _ _ ↦ by positivity) (by positivity),
-    ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity]
-  simp only [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp.le]
-
-/-- A tuple vanishing outside `T`, with all lengths at most `c`, has `ℓ²` norm at most
-`√(#T) c`. -/
-private theorem ofReal_norm_toLp_two_le {z : ι → E} {T : Finset ι} (hz : ∀ i ∉ T, z i = 0)
-    {c : ℝ≥0∞} (hc : ∀ i, ‖z i‖ₑ ≤ c) :
-    ENNReal.ofReal ‖WithLp.toLp 2 z‖ ≤ (T.card : ℝ≥0∞) ^ (1 / 2 : ℝ) * c := by
-  have h := ofReal_norm_toLp_eq (p := 2) two_pos z
-  rw [ENNReal.ofReal_ofNat] at h
-  rw [h]
-  calc
-    _ ≤ ((T.card : ℝ≥0∞) * c ^ (2 : ℝ)) ^ (1 / 2 : ℝ) := by
-      gcongr
-      rw [← sum_subset (subset_univ T) fun i _ hi ↦ by simp [hz i hi]]
-      simpa using sum_le_card_nsmul T _ _ fun i _ ↦ ENNReal.rpow_le_rpow (hc i) two_pos.le
-    _ = _ := by
-      rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ← ENNReal.rpow_mul]
-      norm_num
-
-end Coordinates
 
 /-! ### Type -/
 
@@ -253,7 +191,7 @@ private theorem sum_range_mul_rpow_mul_le {p p' : ℝ} (hpq : p.HolderConjugate 
             refine sum_congr rfl fun k _ ↦ ?_
             rw [ENNReal.mul_rpow_of_nonneg _ _ hp.le, ← ENNReal.rpow_mul,
               one_div_mul_cancel hp.ne', ENNReal.rpow_one]
-          _ ≤ _ := sum_range_two_pow_mul_rpow_le ha hp.le N
+          _ ≤ _ := ha.sum_range_two_pow_mul_rpow_le N
     _ = _ := by
       rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity)]
       ring
@@ -274,19 +212,18 @@ private theorem lawNorm_le_of_antitone (hs : 1 ≤ s) (hpq : p.HolderConjugate p
         (((2 : ℝ≥0∞) ^ k) ^ (1 / 2 : ℝ) * normSeq y (2 ^ k - 1)) := by
       -- Each block passes the type test at its length `2ᵏ`.
       refine sum_le_sum fun k _ ↦ ?_
-      have hT (i : Fin n) (hi : i ∉ univ.filter fun i : Fin n ↦ i ∈ dyadicBlock n k) :
-          (dyadicBlock n k).indicator y i = 0 :=
-        Set.indicator_of_notMem (by simpa using hi) y
+      have hT := indicator_dyadicBlock_eq_zero y k
       refine (lawNorm_le_typeAt_mul_of_card_le (p := 2) hT
         (card_filter_dyadicBlock_le k)).trans ?_
       gcongr
-      refine (ofReal_norm_toLp_two_le hT (enorm_indicator_dyadicBlock_le hy k)).trans ?_
+      refine (PiLp.ofReal_norm_le_card_rpow_mul hT (enorm_indicator_dyadicBlock_le hy k)).trans ?_
       gcongr
       exact_mod_cast card_filter_dyadicBlock_le k
     _ ≤ _ := sum_range_mul_rpow_mul_le hpq (antitone_normSeq hy) _ n
     _ = _ := by
       rw [sum_range_normSeq_rpow hpq.pos n.lt_two_pow_self.le,
-        ← ofReal_norm_toLp_eq hpq.pos]
+        PiLp.ofReal_norm_eq_sum (ENNReal.toReal_pos (ENNReal.ofReal_pos.mpr hpq.pos).ne'
+          ENNReal.ofReal_ne_top), ENNReal.toReal_ofReal hpq.pos.le]
 
 /-- **Type from a dyadic sum of second-moment constants.** For `1 < p` with conjugate
 exponent `p'`, every probability law and every random moment `1 ≤ s`, the uniform type
@@ -305,7 +242,7 @@ theorem tau_le_two_rpow_mul_tsum_dyadic_rpow_rpow (hs : 1 ≤ s) (hpq : p.Holder
 `p'` and every probability law, the type constant with sequence exponent and moment `p` is
 controlled by the second-moment type constants `t(2ᵏ)` at moment two:
 `τ(p;p) ≤ 2 ^ (1/p) (∑ₖ ((2ᵏ) ^ (1/p' - 1/2) t(2ᵏ)) ^ p') ^ (1/p')`. -/
-theorem tau_ofReal_le_two_rpow_mul_tsum_dyadic_rpow_rpow (hpq : p.HolderConjugate p')
+theorem tau_ofReal_ofReal_le_two_rpow_mul_tsum_dyadic_rpow_rpow (hpq : p.HolderConjugate p')
     (hp₂ : p ≤ 2) :
     tau E ν (ENNReal.ofReal p) (ENNReal.ofReal p) ≤ 2 ^ (1 / p) * (∑' k : ℕ,
       (((2 : ℝ≥0∞) ^ k) ^ (1 / p' - 1 / 2) * typeAt E ν 2 2 (2 ^ k)) ^ p') ^ (1 / p') := by
@@ -331,9 +268,7 @@ private theorem normSeq_zero_le (hν : MemLp id s ν) (hs : 1 ≤ s)
   classical
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp [normSeq]
-  have hT (i : Fin n) (hi : i ∉ univ.filter fun i : Fin n ↦ i ∈ dyadicBlock n 0) :
-      (dyadicBlock n 0).indicator y i = 0 :=
-    Set.indicator_of_notMem (by simpa using hi) y
+  have hT := indicator_dyadicBlock_eq_zero y 0
   have h0 : (⟨0, hn⟩ : Fin n) ∈ dyadicBlock n 0 := by simp
   calc
     normSeq y 0 = ‖(dyadicBlock n 0).indicator y ⟨0, hn⟩‖ₑ := by
@@ -361,9 +296,7 @@ private theorem two_pow_mul_normSeq_sq_le (hν : MemLp id s ν) (hs : 1 ≤ s)
   by_cases hjn : n ≤ 2 ^ (j + 1) - 1
   · simp [a, normSeq, not_lt.mpr hjn]
   push Not at hjn
-  have hT (i : Fin n) (hi : i ∉ univ.filter fun i : Fin n ↦ i ∈ dyadicBlock n j) :
-      (dyadicBlock n j).indicator y i = 0 :=
-    Set.indicator_of_notMem (by simpa using hi) y
+  have hT := indicator_dyadicBlock_eq_zero y j
   -- The block sum of squares, written over `ℕ`.
   set g : ℕ → ℝ≥0∞ := fun i ↦ if Nat.log 2 (i + 1) = j then a i ^ (2 : ℝ) else 0
   have hblock : ∑ i, ‖(dyadicBlock n j).indicator y i‖ₑ ^ (2 : ℝ) = ∑ i ∈ range n, g i := by
@@ -373,19 +306,16 @@ private theorem two_pow_mul_normSeq_sq_le (hν : MemLp id s ν) (hs : 1 ≤ s)
     · simp [← normSeq_val, g, a, hi.out]
     · have hi' : Nat.log 2 ((i : ℕ) + 1) ≠ j := hi
       simp [g, hi', ENNReal.zero_rpow_of_pos two_pos]
-  have hcard : (Ico (2 ^ j - 1) (2 ^ (j + 1) - 1)).card = 2 ^ j := by
-    rw [Nat.card_Ico, pow_succ]
-    have := Nat.one_le_two_pow (n := j)
-    omega
   calc
     (2 : ℝ≥0∞) ^ j * a (2 ^ (j + 1) - 1) ^ (2 : ℝ) =
         ∑ _i ∈ Ico (2 ^ j - 1) (2 ^ (j + 1) - 1), a (2 ^ (j + 1) - 1) ^ (2 : ℝ) := by
-      simp [hcard]
+      rw [sum_const, card_Ico_two_pow, nsmul_eq_mul, Nat.cast_pow, Nat.cast_ofNat]
     _ ≤ ∑ i ∈ Ico (2 ^ j - 1) (2 ^ (j + 1) - 1), g i := by
       refine sum_le_sum fun i hi ↦ ?_
       rw [mem_Ico] at hi
       have hlog : Nat.log 2 (i + 1) = j :=
-        (Nat.log_eq_iff (.inr ⟨one_lt_two, Nat.succ_ne_zero _⟩)).mpr (by
+        (mem_dyadicBlock_iff (i := (⟨i, by omega⟩ : Fin n))).mpr (by
+          dsimp only
           have := Nat.one_le_two_pow (n := j)
           constructor <;> omega)
       simp only [g, hlog, ↓reduceIte]
@@ -393,7 +323,7 @@ private theorem two_pow_mul_normSeq_sq_le (hν : MemLp id s ν) (hs : 1 ≤ s)
     _ ≤ ∑ i ∈ range n, g i :=
       sum_le_sum_of_subset (fun i hi ↦ by simp only [mem_Ico, mem_range] at hi ⊢; omega)
     _ = ENNReal.ofReal ‖WithLp.toLp 2 ((dyadicBlock n j).indicator y)‖ ^ (2 : ℝ) := by
-      rw [← hblock, ← ENNReal.ofReal_ofNat 2, ofReal_norm_toLp_eq two_pos, ← ENNReal.rpow_mul]
+      rw [← hblock, PiLp.ofReal_norm_eq_sum (by simp), ← ENNReal.rpow_mul]
       norm_num
     _ ≤ _ := by
       gcongr
@@ -457,7 +387,7 @@ private theorem ofReal_norm_toLp_le_of_antitone (hν : MemLp id s ν) (hs : 1 �
           have := (m + 1).lt_two_pow_self
           omega))
       _ ≤ ∑ k ∈ range (m + 1), 2 ^ k * a (2 ^ k - 1) ^ q :=
-        sum_range_rpow_le_sum_range_two_pow_mul (antitone_normSeq hy) hq.le _
+        (antitone_normSeq hy).sum_range_rpow_le_sum_range_two_pow_mul hq.le _
       _ = ∑ j ∈ range m, 2 ^ (j + 1) * a (2 ^ (j + 1) - 1) ^ q + a 0 ^ q := by
         rw [sum_range_succ']
         simp
@@ -473,7 +403,9 @@ private theorem ofReal_norm_toLp_le_of_antitone (hν : MemLp id s ν) (hs : 1 �
         · exact hW 0
       _ = 3 * W * H ^ q := by ring
   calc
-    _ = (∑ i, ‖y i‖ₑ ^ q) ^ (1 / q) := ofReal_norm_toLp_eq hq y
+    _ = (∑ i, ‖y i‖ₑ ^ q) ^ (1 / q) := by
+      rw [PiLp.ofReal_norm_eq_sum (ENNReal.toReal_pos (ENNReal.ofReal_pos.mpr hq).ne'
+        ENNReal.ofReal_ne_top), ENNReal.toReal_ofReal hq.le]
     _ ≤ (3 * W * H ^ q) ^ (1 / q) := by gcongr
     _ = _ := by
       rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity),
@@ -511,7 +443,7 @@ theorem cot_le_three_rpow_mul_tsum_dyadic_rpow_rpow (hν : MemLp id s ν) (hs : 
 coefficient law invariant under negation with finite `q`-th moment, the cotype constant with
 sequence exponent and moment `q` is controlled by the second-moment cotype constants `d(2ᵏ)` at
 moment two: `c(q;q) ≤ 3 ^ (1/q) (∑ₖ ((2ᵏ) ^ (1/q - 1/2) d(2ᵏ)) ^ q) ^ (1/q)`. -/
-theorem cot_ofReal_le_three_rpow_mul_tsum_dyadic_rpow_rpow
+theorem cot_ofReal_ofReal_le_three_rpow_mul_tsum_dyadic_rpow_rpow
     (hν : MemLp id (ENNReal.ofReal q) ν) (hq : 2 ≤ q) :
     cot E ν (ENNReal.ofReal q) (ENNReal.ofReal q) ≤ 3 ^ (1 / q) * (∑' k : ℕ,
       (((2 : ℝ≥0∞) ^ k) ^ (1 / q - 1 / 2) * cotypeAt E ν 2 2 (2 ^ k)) ^ q) ^ (1 / q) := by
