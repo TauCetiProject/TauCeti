@@ -431,8 +431,8 @@ theorem exists_frequently_signedMorseCohomologyComparison_signedMorseCohomologyC
                 (hXY₂.signedMorseCohomologyComparison h₂ hs₂ 𝔬₂ 𝔬₂' hf₂ hg₂' R j β) := by
   -- The auxiliary leaves `Z` and `Z'` can be started at `X₂`.
   obtain ⟨k, V, hV, hc, hfr⟩ :=
-    exists_frequently_isMorseSmaleTree_and_isMorseSmaleTree_mpullback_orderedFlowDiffeomorph hX h₂
-      hY₀' hY₁ hY₂ hX₂ hX₂ hf₀ hf₁ hf₂ hg₀ hg₁ hg₂ hf₂ hf₂
+    exists_frequently_isMorseSmaleTree_and_isMorseSmaleTree_mpullback_orderedFlowDiffeomorph
+      hX.isMorseSmalePair_right h₂ hY₀' hX₁ hY₁ hY₂ hX₂ hX₂ hf₀ hf₁ hf₂ hg₀ hg₁ hg₂ hf₂ hf₂
   -- Keep the times of the two leaves `Y₁` and `Y₂`, which are the first two of the four.
   have hlim : Filter.Tendsto (fun (t : Fin 4 → Fin k → ℝ) ↦ ![t 0, t 1]) (𝓝 0) (𝓝 0) :=
     Continuous.tendsto' (by fun_prop) 0 0 (funext (Fin.forall_fin_two.2 ⟨rfl, rfl⟩))

@@ -77,8 +77,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `exists_frequently_isMorseSmaleTree_mpullback_orderedFlowDiffeomorph`: arbitrarily small motions
   of the leaves give Morse–Smale tree data whose four vertices are Morse–Smale triples.
 * `exists_frequently_isMorseSmaleTree_and_isMorseSmaleTree_mpullback_orderedFlowDiffeomorph`:
-  arbitrarily small motions give the two sets of trees that compare the cup products of two
-  Morse–Smale triples.
+  arbitrarily small motions give the two sets of trees that compare two cup products.
 
 ## References
 
@@ -812,8 +811,8 @@ theorem exists_frequently_isMorseSmaleTree_mpullback_orderedFlowDiffeomorph
       le_top hs h₁₂
 
 /-- **Transverse trees for the naturality of the cup product.** On a compact boundaryless manifold
-`M`, let `(X₀; X₁, X₂)` be a Morse–Smale triple with `X₂` Morse–Smale, and `(X₀, Y₀)` a Morse–Smale
-pair, and let `Y₁`, `Y₂`, `Z` and `Z'` be further pseudo-gradients, all adapted to Morse functions.
+`M`, let `(X₀, X₂)` and `(X₀, Y₀)` be Morse–Smale pairs with `X₂` Morse–Smale, and let `X₁`, `Y₁`,
+`Y₂`, `Z` and `Z'` be further pseudo-gradients, all adapted to Morse functions.
 There are finitely many complete smooth vector fields `V` on `M` such that, for times `t i`
 arbitrarily close to `0`, after replacing `Y₁`, `Y₂`, `Z` and `Z'` by their pullbacks under the
 ordered flows of `V` for the times `t 0`, `t 1`, `t 2` and `t 3`,
@@ -824,9 +823,9 @@ ordered flows of `V` for the times `t 0`, `t 1`, `t 2` and `t 3`,
 are Morse–Smale, and `(Y₀; Y₁, Y₂)`, `(X₀; Y₀, Z)`, `(X₁; Y₁, Z')`, `(X₂; Y₂, Z)` and
 `(X₂; Z', X₂)` are Morse–Smale triples. -/
 theorem exists_frequently_isMorseSmaleTree_and_isMorseSmaleTree_mpullback_orderedFlowDiffeomorph
-    {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
-    {hX₂ : IsAdaptedPseudoGradient f₂ X₂} {hY₀ : IsAdaptedPseudoGradient g₀ Y₀}
-    (hX : IsMorseSmaleTriple hX₀ hX₁ hX₂) (h₂ : hX₂.IsMorseSmale) (h : IsMorseSmalePair hX₀ hY₀)
+    {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₂ : IsAdaptedPseudoGradient f₂ X₂}
+    {hY₀ : IsAdaptedPseudoGradient g₀ Y₀} (h₀₂ : IsMorseSmalePair hX₀ hX₂)
+    (h₂ : hX₂.IsMorseSmale) (h : IsMorseSmalePair hX₀ hY₀) (hX₁ : IsAdaptedPseudoGradient f₁ X₁)
     (hY₁ : IsAdaptedPseudoGradient g₁ Y₁) (hY₂ : IsAdaptedPseudoGradient g₂ Y₂)
     (hZ : IsAdaptedPseudoGradient l Z) (hZ' : IsAdaptedPseudoGradient l' Z')
     (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (hf₂ : IsMorse 𝓘(ℝ, E) f₂)
@@ -861,24 +860,24 @@ theorem exists_frequently_isMorseSmaleTree_and_isMorseSmaleTree_mpullback_ordere
         IsMorseSmaleTriple hX₂ (hY₂.mpullback (σ 1)) (hZ.mpullback (σ 2)) ∧
         IsMorseSmaleTriple hX₂ (hZ'.mpullback (σ 3)) hX₂)
     le_top hV hc hsurj fun Ψ hΨ hs ↦ ?_⟩
-  have h₀₁ : (0 : Fin 4) ≠ 1 := by decide
-  have h₀₂ : (0 : Fin 4) ≠ 2 := by decide
-  have h₀₃ : (0 : Fin 4) ≠ 3 := by decide
-  have h₁₂ : (1 : Fin 4) ≠ 2 := by decide
+  have h01 : (0 : Fin 4) ≠ 1 := by decide
+  have h02 : (0 : Fin 4) ≠ 2 := by decide
+  have h03 : (0 : Fin 4) ≠ 3 := by decide
+  have h12 : (1 : Fin 4) ≠ 2 := by decide
   have hs' := surjective_mfderiv_single hs
   simp only [not_and_or, ofPred_or]
   exact (isNullSet_setOf_not_isMorseSmaleTree_mpullback hX₀ hY₁ hY₂ hZ hY₀ hX₂ hf₀ hg₁ hg₂ hl
-      (n := ⊤) hΨ le_top hs h₀₁ h₀₂ h₁₂).union <|
-    (hX.isMorseSmalePair_right.isNullSet_setOf_not_isMorseSmaleTree_mpullback hY₁ hZ' hX₁ hf₀ hg₁
-      hl' hf₂ (n := ⊤) hΨ le_top hs h₀₃).union <|
+      (n := ⊤) hΨ le_top hs h01 h02 h12).union <|
+    (h₀₂.isNullSet_setOf_not_isMorseSmaleTree_mpullback hY₁ hZ' hX₁ hf₀ hg₁ hl' hf₂ (n := ⊤) hΨ
+      le_top hs h03).union <|
     (isNullSet_setOf_not_isMorseSmaleTriple_mpullback_mpullback hY₀ hY₁ hY₂ hg₀ hg₁ hg₂ (n := ⊤)
-      hΨ le_top hs h₀₁).union <|
+      hΨ le_top hs h01).union <|
     (h.isNullSet_setOf_not_isMorseSmaleTriple_mpullback hZ hf₀ hg₀ hl (n := ⊤) (hΨ 2) le_top
       (hs' 2)).union <|
     (isNullSet_setOf_not_isMorseSmaleTriple_mpullback_mpullback hX₁ hY₁ hZ' hf₁ hg₁ hl' (n := ⊤)
-      hΨ le_top hs h₀₃).union <|
+      hΨ le_top hs h03).union <|
     (isNullSet_setOf_not_isMorseSmaleTriple_mpullback_mpullback hX₂ hY₂ hZ hf₂ hg₂ hl (n := ⊤)
-      hΨ le_top hs h₁₂).union <|
+      hΨ le_top hs h12).union <|
     (((isMorseSmalePair_self_iff hX₂).2 h₂).isNullSet_setOf_not_isMorseSmaleTriple_mpullback hZ'
       hf₂ hf₂ hl' (n := ⊤) (hΨ 3) le_top (hs' 3)).mono fun _ hn hT ↦ hn hT.swap
 
