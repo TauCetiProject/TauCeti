@@ -22,9 +22,10 @@ import TauCeti.Topology.Semicontinuity.Sequences
 
 A lower semicontinuous strongly convex function with positive modulus attains its
 minimum uniquely on a nonempty complete set. When the set is a sublevel set
-`{y | f y ≤ a}`, this minimizer is the unique global minimizer. If a strongly convex function
-with positive modulus is bounded below on its domain, its sublevel sets within that domain
-are bounded (`StrongConvexOn.isBounded_sublevel`).
+`{y | f y ≤ a}`, this minimizer is the unique global minimizer. If a uniformly convex function
+is bounded below and its modulus tends to infinity, its sublevel sets within the domain
+are bounded (`UniformConvexOn.isBounded_sublevel`). This includes strong convexity with
+positive modulus (`StrongConvexOn.isBounded_sublevel`).
 
 At a minimizer `z` on `s`, a uniformly convex function whose modulus is positive at every
 positive radius grows away from `z` (`UniformConvexOn.div_four_le_max_sub`), so every sequence in
@@ -142,16 +143,24 @@ theorem StrongConvexOn.existsUnique_isMinOn_univ [CompleteSpace E] {a : ℝ}
   exact ⟨x, hglob, fun x' hx' ↦
     huniq x' ⟨(hx' (mem_univ x)).trans hx, hx'.of_subset (subset_univ _)⟩⟩
 
+/-- A bounded-below uniformly convex function on `s` has bounded sublevel sets within
+`s` if its modulus tends to infinity. -/
+theorem UniformConvexOn.isBounded_sublevel {φ : ℝ → ℝ} (hf : UniformConvexOn s φ f)
+    (hφ : Tendsto φ atTop atTop) (hb : BddBelow (f '' s)) (a : ℝ) :
+    Bornology.IsBounded {y ∈ s | f y ≤ a} := by
+  obtain ⟨b, hb⟩ := hb
+  obtain ⟨R, hR⟩ := eventually_atTop.1 (hφ.eventually (eventually_gt_atTop (4 * (a - b))))
+  refine Metric.isBounded_iff.2 ⟨R, ?_⟩
+  rintro x ⟨hx, hfx⟩ y ⟨hy, hfy⟩
+  have hmid := hf.1.lineMap_mem hx hy (show (1 / 2 : ℝ) ∈ Icc 0 1 by norm_num)
+  have hgap := hf.div_four_le_sub (hb (mem_image_of_mem f hmid)) hx hy
+  rw [dist_eq_norm]
+  by_contra! h
+  linarith [hR _ h.le]
+
 /-- A bounded-below strongly convex function with positive modulus on `s` has bounded
 sublevel sets within `s`. -/
 theorem StrongConvexOn.isBounded_sublevel (hf : StrongConvexOn s μ f) (hμ : 0 < μ)
     (hb : BddBelow (f '' s)) (a : ℝ) : Bornology.IsBounded {y ∈ s | f y ≤ a} := by
-  obtain ⟨b, hb⟩ := hb
-  refine Metric.isBounded_iff.2 ⟨√(8 * (a - b) / μ), ?_⟩
-  rintro x ⟨hx, hfx⟩ y ⟨hy, hfy⟩
-  have hmid := hf.1.lineMap_mem hx hy (show (1 / 2 : ℝ) ∈ Icc 0 1 by norm_num)
-  have hgap := UniformConvexOn.div_four_le_sub hf (hb (mem_image_of_mem f hmid)) hx hy
-  rw [dist_eq_norm]
-  apply Real.le_sqrt_of_sq_le
-  rw [le_div_iff₀ hμ]
-  linarith
+  exact UniformConvexOn.isBounded_sublevel hf
+    (tendsto_const_mul_pow_atTop two_ne_zero (half_pos hμ)) hb a
