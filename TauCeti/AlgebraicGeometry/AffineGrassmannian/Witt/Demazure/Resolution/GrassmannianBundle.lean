@@ -34,6 +34,7 @@ truncation `D_μ → D_{min(μ, m)}` is its projection to `X`.
 
 public section
 
+open scoped WittVector
 open CategoryTheory AlgebraicGeometry CommAlgCat Finset TauCeti.CommAlgCat
   TauCeti.FunctorOfPoints.Perfect TauCeti.ProjectiveLattice
 
@@ -44,13 +45,7 @@ universe u
 variable {p n m : ℕ} [Fact p.Prime] {μ : Fin n → ℕ} {k : Type u} [CommRing k]
   {X : Over (Spec (.of k))} [Scheme.IsPerfect X.left p]
 
-/-- For a perfect scheme `X`, the Witt vectors `W(Γ(X, U))` embed in `W(Γ(X, U))[1/p]`. -/
-private theorem faithfulSMul_away_sections (U : X.left.Opens) :
-    FaithfulSMul (WittVector p Γ(X.left, U)) (Localization.Away (p : WittVector p Γ(X.left, U))) :=
-  have : IsReduced X.left := Scheme.IsPerfect.isReduced (p := p)
-  inferInstance
-
-attribute [local instance] faithfulSMul_away_sections Over.sectionsAlgebra
+attribute [local instance] Over.sectionsAlgebra
 
 section UniversalPoint
 

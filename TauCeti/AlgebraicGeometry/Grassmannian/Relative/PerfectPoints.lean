@@ -149,20 +149,16 @@ private theorem exists_toSchemeHom_comp_grassmannianChartMap_eq {X : Scheme.{u}}
   let := ((CommAlgCat.restrictScalars (X.presheaf.map (homOfLE h).op).hom).obj T).algebra
   have : IsScalarTower Γ(X, U.val) Γ(X, V.val) T := .of_algebraMap_eq' rfl
   have hf := E.isBaseChange_sectionsRestrictionLinearMap U.property V.property h fun _ ↦ rfl
-  refine ⟨hf.grassmannianEquiv T N, fun z ↦ ?_, ?_⟩
-  · have hz : hf.cancelBaseChange T T
-        ((E.sectionsRestrictionSemilinearMap h).restrictScalarsTensorMap T z) = z := by
-      induction z using TensorProduct.inductionOn with
-      | tmul a s =>
-        rw [LinearMap.baseChangeₛₗ_tmul, RingHom.id_apply, sectionsRestrictionSemilinearMap_apply,
-          ← E.sectionsRestrictionLinearMap_apply h fun _ ↦ rfl]
-        exact hf.cancelBaseChange_tmul T (P := T) a s
-      | add x y hx hy => rw [map_add, map_add, hx, hy]
-    rw [hf.toSubmodule_grassmannianEquiv]
-    nth_rw 1 [← hz]
-    exact (hf.cancelBaseChange T T).injective.mem_set_image
-  · rw [grassmannianChartMap_eq]
-    exact IsBaseChange.toSchemeHom_comp_grassmannianSchemeHom hf N
+  have hs : (E.sectionsRestrictionLinearMap h fun _ ↦ rfl).toSemilinearMapOfCompHom
+      (fun a m ↦ (algebraMap_smul Γ(X, V.val) a m).symm) = E.sectionsRestrictionSemilinearMap h :=
+    LinearMap.ext fun s ↦ by
+      rw [LinearMap.coe_toSemilinearMapOfCompHom, sectionsRestrictionLinearMap_apply,
+        sectionsRestrictionSemilinearMap_apply]
+  refine ⟨(hf.grassmannianFunctorIso d).inv.app T N,
+    fun _ ↦ hs ▸ hf.mem_grassmannianFunctorIso_inv_iff, ?_⟩
+  rw [grassmannianChartMap_eq]
+  exact (IsBaseChange.toSchemeHom_comp_grassmannianSchemeHom hf N).trans
+    (congrArg _ (hf.grassmannianFunctorIso_inv_app_apply N).symm)
 
 /-- Let `V ≤ U` be affine opens. If the chart `G(d, Γ(E, V)) ⟶ G(d, Γ(E, U))` sends `N` to `N'`,
 then `N` and `N'` define the same point of `G(d, E)`. -/

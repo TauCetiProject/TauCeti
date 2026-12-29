@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor
 public import TauCeti.AlgebraicGeometry.Morphisms.Projective.Basic
 import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Demazure.Resolution.GrassmannianBundle
 import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Perfection
+import TauCeti.AlgebraicGeometry.Scheme.Characteristic
 
 /-!
 # Smooth projective models of the Witt vector Demazure resolutions
@@ -51,8 +52,9 @@ theorem exists_smooth_isProjective_perfectAlgebraWittDemazureResolution_iso {p n
         (_ : TauCeti.AlgebraicGeometry.IsProjective x),
       Nonempty (perfectAlgebraWittDemazureResolution p n μ k ≅
         (perfectPointsFunctor p k).obj (Over.mk x)) := by
-  have hS : (p : Γ(Spec (.of k), ⊤)) = 0 := by
-    simpa only [map_natCast, map_zero] using congr((Scheme.ΓSpecIso (.of k)).inv $hk)
+  have hS : (p : Γ(Spec (.of k), ⊤)) = 0 :=
+    ((TauCeti.AlgebraicGeometry.SchemeCharP.spec_iff_natCast_eq_zero (.of k)).2
+      hk).natCast_eq_zero ⊤
   -- Induct on a bound for the parts of `μ`.
   obtain ⟨m, hm⟩ : ∃ m, ∀ j, μ j ≤ m := ⟨univ.sup μ, fun j ↦ le_sup (mem_univ j)⟩
   induction m generalizing μ with

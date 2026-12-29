@@ -199,10 +199,9 @@ functions. In contrast to `Scheme.Modules.sectionsRestrictionLinearMap`, no acti
 `Γ(M, V)` is needed. -/
 def _root_.AlgebraicGeometry.Scheme.Modules.sectionsRestrictionSemilinearMap (N : X.Modules)
     {U V : X.Opens} (hVU : V ≤ U) :
-    Γ(N, U) →ₛₗ[(X.presheaf.map (homOfLE hVU).op).hom] Γ(N, V) where
-  toFun := N.presheaf.map (homOfLE hVU).op
-  map_add' := map_add _
-  map_smul' := N.map_smul _
+    Γ(N, U) →ₛₗ[(X.presheaf.map (homOfLE hVU).op).hom] Γ(N, V) :=
+  (ModuleCat.semilinearMapAddEquiv (X.presheaf.map (homOfLE hVU).op).hom _ _).symm
+    (N.val.map (homOfLE hVU).op)
 
 /-- `Scheme.Modules.sectionsRestrictionSemilinearMap` applies the restriction map of the module. -/
 @[simp]

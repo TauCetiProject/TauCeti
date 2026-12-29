@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.OpenSubfunctor
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Sheaf
+import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 
 /-!
 # The points of a perfect scheme over perfect algebras
@@ -206,13 +207,12 @@ theorem exists_map_fromSpecOver_eq_iff {A : PerfectFpAlgCat.{u} p R}
     exact (Scheme.Hom.range_comp_subset_range _ hU.fromSpec).trans hU.range_fromSpec.subset
   · intro hy
     let := X.hom.sectionsAlgebra U
-    obtain ⟨φ, hφ⟩ := hU.exists_SpecMap_comp_fromSpec_eq _ hy
-    have hφR : CommRingCat.ofHom (algebraMap R Γ(X.left, U)) ≫ φ =
-        CommRingCat.ofHom (algebraMap R A.obj) := Spec.map_injective <| by
-      rw [Spec.map_comp, ← X.hom.fromSpec_toSpec hU, reassoc_of% hφ]
-      exact Over.w y
-    let φ₀ : Γ(X.left, U) →ₐ[R] A.obj := { φ.hom with commutes' r := congr($hφR r) }
-    let φ' : X.perfectSectionsAlg U ⟶ A := ObjectProperty.homMk (ofHom φ₀)
+    let f : Spec (.of A.obj) ⟶ X.left := Over.Hom.left y
+    have : hU.fromSpec.IsOver (Spec (.of R)) := ⟨X.hom.fromSpec_toSpec hU⟩
+    have : f.IsOver (Spec (.of R)) := ⟨Over.w y⟩
+    obtain ⟨φ, hφ, -⟩ := TauCeti.AlgebraicGeometry.existsUnique_spec_map_comp_eq_of_range_subset
+      (R := R) hU.fromSpec f (hy.trans hU.range_fromSpec.superset)
+    let φ' : X.perfectSectionsAlg U ⟶ A := ObjectProperty.homMk (ofHom φ)
     exact ⟨φ', Over.OverMorphism.ext ((X.map_fromSpecOver_left hU φ').trans hφ)⟩
 
 /-- The inclusion of an affine open is an open chart of the functor of points. -/
@@ -241,8 +241,8 @@ theorem CategoryTheory.Over.exists_map_fromSpecOver_eq {p : ℕ} [Fact p.Prime] 
     ∃ (i : ι) (φ : X.perfectSectionsAlg (U i) ⟶ K),
       ((perfectPointsFunctor p R).obj X).map φ ((hU i).fromSpecOver (R := R)) = y := by
   let := hK.toField
-  let x : Spec (.of K.obj) := IsLocalRing.closedPoint K.obj
-  obtain ⟨i, hi⟩ := hy _ ⟨x, rfl⟩
+  let f : Spec (.of K.obj) ⟶ X.left := Over.Hom.left y
+  obtain ⟨i, hi⟩ := hy _ ⟨IsLocalRing.closedPoint K.obj, rfl⟩
   refine ⟨i, (hU i).exists_map_fromSpecOver_eq_iff.2 ?_⟩
-  rintro _ ⟨z, rfl⟩
-  exact (Subsingleton.elim (α := PrimeSpectrum K.obj) x z) ▸ hi
+  exact (Scheme.range_subset_range_of_closedPoint_mem f (hU i).fromSpec
+    ((hU i).range_fromSpec.superset hi)).trans (hU i).range_fromSpec.subset
