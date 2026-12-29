@@ -116,7 +116,7 @@ theorem finiteIndex_range [j.range.FiniteIndex] (h : IsRestriction φ φ' ψ) :
 /-- If `j` is injective, then `φ` has at most one restriction along `ψ`. -/
 theorem unique (hj : Function.Injective j) {φ₁ φ₂ : W' →* LGroup (ρ.comp j) K}
     (h₁ : IsRestriction φ φ₁ ψ) (h₂ : IsRestriction φ φ₂ ψ) : φ₁ = φ₂ :=
-  (MonoidHom.cancel_left (map_injective _ _ _ K Function.surjective_id hj)).mp
+  (MonoidHom.cancel_left (map_injective _ _ _ K (by simp [Function.injective_id]) hj)).mp
     (h₁.map_comp.trans h₂.map_comp.symm)
 
 end IsRestriction
@@ -131,7 +131,7 @@ theorem exists_isRestriction (hj : Function.Injective j) (hψ : Function.Injecti
       (map (σ := ρ.comp j) (𝟙 H) j (fun _ ↦ by simp) K).range := by
     obtain ⟨δ, hδ⟩ : ψ w ∈ j.range.comap (rightHom.comp φ) := hrange ▸ ⟨w, rfl⟩
     exact ⟨⟨(φ (ψ w)).left, δ⟩, SemidirectProduct.ext (by simp) (by simpa using hδ)⟩
-  exact ⟨(φ.comp ψ).codLift _ (map_injective _ _ _ K Function.surjective_id hj) hmem, hψ,
+  exact ⟨(φ.comp ψ).codLift _ (map_injective _ _ _ K (by simp [Function.injective_id]) hj) hmem, hψ,
     MonoidHom.comp_codLift .., fun w hw ↦ hrange ▸ Subgroup.mem_comap.mpr hw, hφ⟩
 
 /-- On points, restriction of functions to `G ⋊ Δ` is the homomorphism of L-groups given by `j`. -/

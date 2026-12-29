@@ -52,11 +52,11 @@ trivially, the L-group is the product `G(K) × W`, by `SemidirectProduct.continu
 
 * `TauCeti.Langlands.LGroup.isTopologicalGroup`: the L-group is a topological group if an open
   subgroup of `W` acts trivially.
-* `TauCeti.Langlands.LGroup.map_injective` and `TauCeti.Langlands.LGroup.isEmbedding_map`: a closed
-  immersion of affine groups and an injective homomorphism `W → W'` give an injective homomorphism
-  of L-groups, which is a topological embedding if `W → W'` is one.
+* `TauCeti.Langlands.LGroup.map_injective` and `TauCeti.Langlands.LGroup.isEmbedding_map`: the
+  homomorphism of L-groups is injective, or a topological embedding, if `G(K) → G'(K)` and `W → W'`
+  are.
 * `TauCeti.Langlands.LGroup.exists_map_comp_eq_iff`: the homomorphisms to the L-group of `G'` which
-  factor through the L-group of a closed subgroup.
+  factor through the L-group of `G`, if `G(K) → G'(K)` is injective.
 * `TauCeti.Langlands.LGroup.ker_toFiniteForm`: the kernel of the comparison with a finite form is
   the kernel of `W → Q`.
 * `TauCeti.Langlands.LGroup.finite_image_toFiniteForm_iff`: a set of elements has finite image in
@@ -146,13 +146,12 @@ theorem map_inl (g : WithConv (H →ₐ[k] K)) :
 theorem map_inr (w : W) : map φ f h K (inr w) = inr (f w) :=
   SemidirectProduct.map_inr ..
 
-/-- The homomorphism of L-groups is injective if `f` is injective and the homomorphism of affine
-groups is a closed immersion. -/
-theorem map_injective (hφ : Function.Surjective φ.hom) (hf : Function.Injective f) :
-    Function.Injective (map φ f h K) := fun x y hxy ↦
+/-- The homomorphism of L-groups is injective if `f` and the homomorphism `G(K) → G'(K)` are. For a
+closed immersion `G → G'` the latter is `BialgHom.mapDomain_injective_of_surjective`. -/
+theorem map_injective (hφ : Function.Injective (BialgHom.mapDomain (A := K) φ.hom))
+    (hf : Function.Injective f) : Function.Injective (map φ f h K) := fun x y hxy ↦
   SemidirectProduct.ext
-    (BialgHom.mapDomain_injective_of_surjective φ.hom hφ <| by
-      simpa using congrArg SemidirectProduct.left hxy)
+    (hφ <| by simpa using congrArg SemidirectProduct.left hxy)
     (hf <| by simpa using congrArg SemidirectProduct.right hxy)
 
 /-- The identities of `G` and `W` induce the identity of the L-group. -/
@@ -176,11 +175,12 @@ theorem continuous_map [TopologicalSpace K] [TopologicalSpace W] [TopologicalSpa
     (hf : Continuous f) : Continuous (map φ f h K) :=
   SemidirectProduct.continuous_map (BialgHom.continuous_mapDomain _) hf
 
-/-- If the homomorphism of affine groups is a closed immersion and `f` is an embedding, then the
-homomorphism of L-groups is an embedding. -/
+/-- The homomorphism of L-groups is an embedding if `f` and the homomorphism `G(K) → G'(K)` are. For
+a closed immersion `G → G'` the latter is `BialgHom.isEmbedding_mapDomain_of_surjective`. -/
 theorem isEmbedding_map [TopologicalSpace K] [TopologicalSpace W] [TopologicalSpace W']
-    (hφ : Function.Surjective φ.hom) (hf : IsEmbedding f) : IsEmbedding (map φ f h K) :=
-  SemidirectProduct.isEmbedding_map (BialgHom.isEmbedding_mapDomain_of_surjective _ hφ) hf
+    (hφ : IsEmbedding (BialgHom.mapDomain (A := K) φ.hom)) (hf : IsEmbedding f) :
+    IsEmbedding (map φ f h K) :=
+  SemidirectProduct.isEmbedding_map hφ hf
 
 /-- If `f` is surjective, then an element of the L-group of `G'` comes from the L-group of `G`
 exactly when its `G'(K)`-coordinate comes from `G(K)`. -/
@@ -193,11 +193,12 @@ theorem mem_range_map_iff (hf : Function.Surjective f) {y : LGroup σ' K} :
     obtain ⟨w, hw⟩ := hf y.right
     exact ⟨⟨g, w⟩, SemidirectProduct.ext (by simp [← hg]) (by simp [hw])⟩
 
-/-- Let `G` be a closed subgroup of `G'`, stable under `W`. A homomorphism to the L-group of `G'`
-factors through the L-group of `G`, for the same group `W`, exactly when its `G'(K)`-coordinates lie
-in `G(K)`. -/
-theorem exists_map_comp_eq_iff {M : Type*} [Monoid M] (hφ : Function.Surjective φ.hom)
-    (hf : Function.Bijective f) {ρ : M →* LGroup σ' K} :
+/-- Let `G(K) → G'(K)` be injective, for example for a closed subgroup `G` of `G'`, and let `f` be
+bijective. A homomorphism to the L-group of `G'` factors through the L-group of `G` exactly when its
+`G'(K)`-coordinates lie in the image of `G(K)`. -/
+theorem exists_map_comp_eq_iff {M : Type*} [Monoid M]
+    (hφ : Function.Injective (BialgHom.mapDomain (A := K) φ.hom)) (hf : Function.Bijective f)
+    {ρ : M →* LGroup σ' K} :
     (∃ θ : M →* LGroup σ K, (map φ f h K).comp θ = ρ) ↔
       ∀ x, (ρ x).left ∈ (BialgHom.mapDomain (A := K) φ.hom).range := by
   simp_rw [← mem_range_map_iff φ f h K hf.surjective]
@@ -216,6 +217,23 @@ def mapKer : (rightHom : LGroup σ K →* W).ker →* (rightHom : LGroup σ' K �
 theorem coe_mapKer (x : (rightHom : LGroup σ K →* W).ker) :
     (mapKer φ f h K x : LGroup σ' K) = map φ f h K x :=
   (rfl)
+
+/-- The identities of `G` and `W` induce the identity of `G(K)`. -/
+@[simp]
+theorem mapKer_id :
+    mapKer (𝟙 H) (.id W) (fun _ ↦ by simp) K = .id (rightHom : LGroup σ K →* W).ker :=
+  MonoidHom.ext fun x ↦ Subtype.ext <| by simp
+
+/-- The homomorphism on kernels induced by a composite is the composite of the induced
+homomorphisms. -/
+@[simp]
+theorem mapKer_mapKer {H'' : _root_.CommHopfAlgCat.{u} k} {W'' : Type*} [Group W'']
+    {σ'' : W'' →* Aut H''} (φ' : H'' ⟶ H') (f' : W' →* W'')
+    (h' : ∀ w, (σ'' (f' w)).asIso.hom ≫ φ' = φ' ≫ (σ' w).asIso.hom)
+    (x : (rightHom : LGroup σ K →* W).ker) :
+    mapKer φ' f' h' K (mapKer φ f h K x) = mapKer (φ' ≫ φ) (f'.comp f)
+      (fun w ↦ by simp [reassoc_of% (h' (f w)), h w]) K x :=
+  Subtype.ext <| by simpa using DFunLike.congr_fun (map_comp_map φ f h K φ' f' h') (x : LGroup σ K)
 
 end Map
 

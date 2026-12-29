@@ -22,6 +22,7 @@ import TauCeti.LinearAlgebra.BilinearForm.Prod
 import TauCeti.LinearAlgebra.BilinearMap.Sum
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Congruence
+import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.LinearAlgebra.SesquilinearForm.Basic
@@ -98,6 +99,10 @@ coordinates `A ⊗[R] (n → R) ≃ (n → A)`.
 * `Matrix.toBilin_apply_basis`, `Matrix.toBilin_one_apply`, `Matrix.nondegenerate_toBilin_one`,
   `Matrix.toBilin_one_apply_self_nonneg`: evaluation on basis vectors, coordinate dot-product
   formula, nondegeneracy, and diagonal nonnegativity for the identity-matrix form in a finite basis.
+* `Matrix.forall_toBilin'_apply_eq_mul_iff`: the form of `D` satisfies `B y x = ε * B x y` exactly
+  when `Dᵀ = ε D`.
+* `Matrix.nondegenerate_toBilin'_of_isUnit`: the form of an invertible matrix is nondegenerate, over
+  every commutative semiring.
 * `TauCeti.isUnit_det_hyperbolic`: the hyperbolic plane `!![0, 1; 1, 0]` is unimodular over every
   commutative ring.
 * `LinearMap.BilinForm.toMatrix_dualBasis`: the Gram matrix of a nondegenerate form in a `B`-dual
@@ -266,6 +271,29 @@ theorem nondegenerate_toBilin_one {n R M : Type*} [Fintype n] [DecidableEq n] [C
   exact ⟨hsep, fun y hy ↦ hsep y fun x ↦ by
     rw [((Matrix.isSymm_toBilin_iff_isSymm b).mpr Matrix.isSymm_one).eq]
     exact hy x⟩
+
+/-- The bilinear form with matrix `D` satisfies `B y x = ε * B x y` exactly when `Dᵀ = ε D`. -/
+theorem forall_toBilin'_apply_eq_mul_iff {n R : Type*} [Fintype n] [DecidableEq n] [CommSemiring R]
+    {D : Matrix n n R} {ε : R} :
+    (∀ x y, toBilin' D y x = ε * toBilin' D x y) ↔ Dᵀ = ε • D := by
+  refine ⟨fun h ↦ Matrix.ext fun i j ↦ by simpa using h (Pi.single i 1) (Pi.single j 1),
+    fun h x y ↦ ?_⟩
+  simpa [toBilin'_apply'] using
+    apply_comp_dotProduct_mulVec (σ := RingHom.id R) (fun _ ↦ rfl) (by simpa using h) y x
+
+/-- The bilinear form of an invertible matrix is nondegenerate, over every commutative semiring. -/
+theorem nondegenerate_toBilin'_of_isUnit {n R : Type*} [Fintype n] [DecidableEq n] [CommSemiring R]
+    {D : Matrix n n R} (hD : IsUnit D) : (toBilin' D).Nondegenerate := by
+  obtain ⟨u, rfl⟩ := hD
+  have key {A B : Matrix n n R} (h : A * B = 1) : (toBilin' A).SeparatingLeft :=
+    (toBilin' A).separatingLeft_of_toMatrix_mul_eq_smul (Pi.basisFun R n) (H := B)
+      (one_mem _) <| by
+        rw [LinearMap.BilinForm.toMatrix_basisFun, LinearMap.BilinForm.toMatrix'_toBilin', h,
+          one_smul]
+  refine ⟨key u.mul_inv, fun y hy ↦ key (A := (u : Matrix n n R)ᵀ)
+    (B := ((u⁻¹ : (Matrix n n R)ˣ) : Matrix n n R)ᵀ) ?_ y fun x ↦ ?_⟩
+  · rw [← transpose_mul, u.inv_mul, transpose_one]
+  · simpa [toBilin'_apply', dotProduct_transpose_mulVec] using hy x
 
 /-- Over a linearly ordered commutative semiring satisfying `ExistsAddOfLE` (in particular any
 linearly ordered commutative ring), the identity-matrix bilinear form in a finite basis has

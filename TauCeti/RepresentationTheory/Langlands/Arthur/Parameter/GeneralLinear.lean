@@ -19,13 +19,14 @@ Let `W` act trivially on `GLₙ` over a field `k`, so that the L-group is `GLₙ
 parameter `ψ` is determined by its `GLₙ(k)`-coordinate
 `TauCeti.Langlands.LGroup.toGeneralLinear`, an `n`-dimensional representation of
 `(W × SL₂(k)) × SL₂(k)`, and two Arthur parameters are conjugate exactly when these representations
-are isomorphic. The *dual* of a class of Arthur parameters is given by the inverse transpose. A
-class is self-dual if the representation preserves an invertible bilinear form.
+are isomorphic. If `k` is perfect, then the *dual* of a class of Arthur parameters is given by the
+inverse transpose. A class is self-dual if the representation preserves an invertible bilinear form.
 
-Let `G` be a closed subgroup of `GLₙ`, stable under `W`, and let `S` be the group of its points in
-`GLₙ(k)`. The Arthur parameters of `G` are compared with their composites with the inclusion
-`G → GLₙ`: whether two of them are conjugate, and which parameters of `GLₙ` arise up to conjugation,
-are questions about homomorphisms to `GLₙ(k)` with values in `S`.
+Let `k` be perfect, let `G` be a closed subgroup of `GLₙ`, stable under `W`, and let `S` be the
+group of its points in `GLₙ(k)`. The Arthur parameters of `G` are compared with their composites
+with the inclusion `G → GLₙ`: whether two of them are conjugate, and for infinite `k` also which
+parameters of `GLₙ` arise up to conjugation, are questions about homomorphisms to `GLₙ(k)` with
+values in `S`.
 
 The triviality of the action is a hypothesis `τ = 1` on the homomorphism `τ` that defines it,
 because `τ` often has another form.
@@ -88,27 +89,27 @@ theorem ArthurParameter.mk_eq_mk_iff_conjugacyClass_eq [SeparatelyContinuousMul 
 section Subgroup
 
 variable {H : _root_.CommHopfAlgCat.{u} k} [PerfectField k] {σ : W →* Aut H} [Finite σ.range]
-  [NeZero (Nat.card σ.range : k)] [NeZero (Nat.card τ.range : k)]
-  [SeparatelyContinuousMul (LGroup σ k)] [SeparatelyContinuousMul (LGroup τ k)]
+  [NeZero (Nat.card τ.range : k)] [SeparatelyContinuousMul (LGroup σ k)]
   {φ : GeneralLinear.coordinateHopfAlgebra k n ⟶ H}
-  (h : ∀ w, (τ w).asIso.hom ≫ φ = φ ≫ (σ w).asIso.hom) (hφ : Function.Surjective φ.hom)
+  (h : ∀ w, (τ w).asIso.hom ≫ φ = φ ≫ (σ w).asIso.hom)
   {S : Subgroup (GL (Fin n) k)}
   (hS : ∀ g, g ∈ (BialgHom.mapDomain (A := k) φ.hom).range ↔ GeneralLinear.pointsMulEquiv n g ∈ S)
 
-omit [SeparatelyContinuousMul (LGroup σ k)] [SeparatelyContinuousMul (LGroup τ k)] in
+omit [SeparatelyContinuousMul (LGroup σ k)] in
 include hS in
-/-- Let `G` be a closed subgroup of `GLₙ` and `S` the group of its points in `GLₙ(k)`. The composite
-of an Arthur parameter of `G` with the inclusion in `GLₙ` has values in `S`. -/
+/-- Let `S` be the image of `G(k)` in `GLₙ(k)` for a homomorphism `G → GLₙ`. The composite of an
+Arthur parameter of `G` with this homomorphism has values in `S`. -/
 theorem ArthurParameter.toGeneralLinear_map_mem (ψ : ArthurParameter σ I)
     (x : (W × SL(2, k)) × SL(2, k)) : LGroup.toGeneralLinear hτ (ψ.map h x) ∈ S := by
   rw [LGroup.toGeneralLinear_apply, ArthurParameter.map_apply, LGroup.map_left]
   exact (hS _).mp ⟨_, rfl⟩
 
-include hφ hS in
-/-- Let `G` be a closed subgroup of `GLₙ` and `S` the group of its points in `GLₙ(k)`. Two Arthur
-parameters of `G` are conjugate if and only if their composites with the inclusion in `GLₙ` are
-conjugate by an element of `S`. -/
-theorem ArthurParameter.mk_eq_mk_iff_exists_mem {ψ ψ' : ArthurParameter σ I} :
+include hS in
+/-- Let `G → GLₙ` be injective on `k`-points, for example the inclusion of a closed subgroup, and
+let `S` be the image of `G(k)` in `GLₙ(k)`. Two Arthur parameters of `G` are conjugate if and only
+if their composites with `G → GLₙ` are conjugate by an element of `S`. -/
+theorem ArthurParameter.mk_eq_mk_iff_exists_mem
+    (hφ : Function.Injective (BialgHom.mapDomain (A := k) φ.hom)) {ψ ψ' : ArthurParameter σ I} :
     (Quotient.mk _ ψ : ArthurParameterClass σ I) = Quotient.mk _ ψ' ↔
       ∃ g ∈ S, (LGroup.toGeneralLinear hτ).comp (ψ.map h).toMonoidHom =
         (MulAut.conj g).toMonoidHom.comp
@@ -116,14 +117,14 @@ theorem ArthurParameter.mk_eq_mk_iff_exists_mem {ψ ψ' : ArthurParameter σ I} 
   rw [eq_comm, MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq]
   constructor
   · rintro ⟨x, rfl⟩
-    refine ⟨LGroup.toGeneralLinear hτ (LGroup.mapKer φ (.id W) h k x), ?_, ?_⟩
-    · rw [LGroup.toGeneralLinear_apply, LGroup.coe_mapKer, LGroup.map_left]
+    refine ⟨LGroup.toGeneralLinear hτ (LGroup.map φ (.id W) h k x), ?_, ?_⟩
+    · rw [LGroup.toGeneralLinear_apply, LGroup.map_left]
       exact (hS _).mp ⟨_, rfl⟩
     · ext1 y
       simp
   · rintro ⟨g, hgS, hg⟩
     obtain ⟨g₀, hg₀⟩ := (hS ((GeneralLinear.pointsMulEquiv n).symm g)).mpr (by simpa using hgS)
-    refine ⟨⟨inl g₀, by simp [MonoidHom.mem_ker]⟩, ArthurParameter.map_injective_of_surjective h hφ
+    refine ⟨⟨inl g₀, by simp [MonoidHom.mem_ker]⟩, ArthurParameter.map_injective h hφ
       (ArthurParameter.ext fun y ↦ LGroup.ext_toGeneralLinear hτ ?_ (by simp))⟩
     -- The conjugating element `g₀` of `G(k)` has the matrix `g`.
     have hg' : LGroup.toGeneralLinear hτ (LGroup.map φ (.id W) h k (inl g₀)) = g := by
@@ -132,25 +133,30 @@ theorem ArthurParameter.mk_eq_mk_iff_exists_mem {ψ ψ' : ArthurParameter σ I} 
 
 namespace ArthurParameterClass
 
-include hτ hφ hS in
-/-- Let `G` be a closed subgroup of `GLₙ` and `S` the group of its points in `GLₙ(k)`. If the
-inclusion `S → GLₙ(k)` is injective on conjugacy classes of homomorphisms, then an Arthur parameter
-of `G` is determined up to conjugation by its composite with the inclusion `G → GLₙ`. -/
+variable [SeparatelyContinuousMul (LGroup τ k)]
+
+include hτ hS in
+/-- Let `G → GLₙ` be injective on `k`-points, for example the inclusion of a closed subgroup, and
+let `S` be the image of `G(k)` in `GLₙ(k)`. If the inclusion `S → GLₙ(k)` is injective on conjugacy
+classes of homomorphisms, then an Arthur parameter of `G` is determined up to conjugation by its
+composite with `G → GLₙ`. -/
 theorem map_injective_of_postcomp_subtype_injective
+    (hφ : Function.Injective (BialgHom.mapDomain (A := k) φ.hom))
     (hinj : Function.Injective (MonoidHom.ConjugacyClass.postcomp S.subtype :
       MonoidHom.ConjugacyClass ((W × SL(2, k)) × SL(2, k)) S → _)) :
     Function.Injective (map (I := I) h) := by
   refine Quotient.ind₂ fun ψ ψ' hψ ↦ ?_
   rw [map_mk, map_mk, ArthurParameter.mk_eq_mk_iff_conjugacyClass_eq hτ] at hψ
-  exact (ArthurParameter.mk_eq_mk_iff_exists_mem hτ h hφ hS).mpr <|
+  exact (ArthurParameter.mk_eq_mk_iff_exists_mem hτ h hS hφ).mpr <|
     MonoidHom.ConjugacyClass.postcomp_subtype_injective_iff.mp hinj _ _
       (ψ.toGeneralLinear_map_mem hτ h hS) (ψ'.toGeneralLinear_map_mem hτ h hS) hψ
 
-include hφ hS in
+include hS in
 /-- Let `G` be a closed subgroup of `GLₙ` and `S` the group of its points in `GLₙ(k)`, for an
 infinite perfect field `k`. The class of an Arthur parameter of `GLₙ` comes from `G` if and only
 if its `GLₙ(k)`-coordinate is conjugate to a homomorphism with values in `S`. -/
-theorem mk_mem_range_map_iff [Infinite k] {ψ : ArthurParameter τ I} :
+theorem mk_mem_range_map_iff [Infinite k] (hφ : Function.Surjective φ.hom)
+    {ψ : ArthurParameter τ I} :
     (Quotient.mk _ ψ : ArthurParameterClass τ I) ∈ Set.range (map (I := I) h) ↔
       ((LGroup.toGeneralLinear hτ).comp ψ.toMonoidHom).conjugacyClass ∈
         Set.range (MonoidHom.ConjugacyClass.postcomp S.subtype) := by
@@ -183,13 +189,19 @@ end Subgroup
 
 section Dual
 
-variable [PerfectField k] [NeZero (Nat.card τ.range : k)] [SeparatelyContinuousMul (LGroup τ k)]
+omit [TopologicalSpace k] [TopologicalSpace W] [Finite τ.range] in
+include hτ in
+/- For the trivial action, the condition in `ArthurParameter.map` on the order of the group through
+which `W` acts holds. -/
+private theorem neZero_natCard_range : NeZero (Nat.card τ.range : k) :=
+  ⟨by simp [hτ, MonoidHom.range_one]⟩
 
-omit [SeparatelyContinuousMul (LGroup τ k)] in
+variable [PerfectField k]
+
 /-- The `GLₙ(k)`-coordinate of the composite of an Arthur parameter with the inverse transpose is
 the inverse transpose of its `GLₙ(k)`-coordinate. -/
-theorem ArthurParameter.toGeneralLinear_map_inverseTranspose (ψ : ArthurParameter τ I)
-    (x : (W × SL(2, k)) × SL(2, k)) :
+theorem ArthurParameter.toGeneralLinear_map_inverseTranspose [NeZero (Nat.card τ.range : k)]
+    (ψ : ArthurParameter τ I) (x : (W × SL(2, k)) × SL(2, k)) :
     LGroup.toGeneralLinear hτ (ψ.map (φ := (GeneralLinear.inverseTransposeCoordinateIso k n).hom)
       (fun w ↦ by simp [hτ]) x) =
       Matrix.GeneralLinearGroup.inverseTranspose (LGroup.toGeneralLinear hτ (ψ x)) := by
@@ -198,34 +210,44 @@ theorem ArthurParameter.toGeneralLinear_map_inverseTranspose (ψ : ArthurParamet
 
 namespace ArthurParameterClass
 
+variable [SeparatelyContinuousMul (LGroup τ k)]
+
 /-- **The dual of a class of Arthur parameters of `GLₙ`**, given by the inverse transpose of the
 `GLₙ(k)`-coordinate. -/
 def dual : ArthurParameterClass τ I → ArthurParameterClass τ I :=
+  have := neZero_natCard_range hτ
   map (φ := (GeneralLinear.inverseTransposeCoordinateIso k n).hom) fun w ↦ by simp [hτ]
 
 /-- The dual is the map on classes induced by the inverse transpose. -/
-theorem dual_def (c : ArthurParameterClass τ I) :
+theorem dual_def [NeZero (Nat.card τ.range : k)] (c : ArthurParameterClass τ I) :
     dual hτ c = c.map (φ := (GeneralLinear.inverseTransposeCoordinateIso k n).hom)
       fun w ↦ by simp [hτ] :=
   (rfl)
 
 /-- The dual is the class of the composite with the inverse transpose. -/
 @[simp]
-theorem dual_mk (ψ : ArthurParameter τ I) : dual hτ (Quotient.mk _ ψ) =
-    Quotient.mk _ (ψ.map (φ := (GeneralLinear.inverseTransposeCoordinateIso k n).hom)
-      fun w ↦ by simp [hτ]) :=
+theorem dual_mk [NeZero (Nat.card τ.range : k)] (ψ : ArthurParameter τ I) :
+    dual hτ (Quotient.mk _ ψ) =
+      Quotient.mk _ (ψ.map (φ := (GeneralLinear.inverseTransposeCoordinateIso k n).hom)
+        fun w ↦ by simp [hτ]) :=
   map_mk _ ψ
 
 /-- The dual of the dual of a class is the class itself. -/
 @[simp]
 theorem dual_dual (c : ArthurParameterClass τ I) : dual hτ (dual hτ c) = c := by
+  have := neZero_natCard_range hτ
   simp [dual_def]
 
 /-- The dual of a class is bounded exactly when the class is. -/
 @[simp]
-theorem isBounded_dual_iff [T2Space k] {c : ArthurParameterClass τ I} :
-    (dual hτ c).IsBounded ↔ c.IsBounded :=
-  ⟨fun hc ↦ dual_dual hτ c ▸ hc.map _, fun hc ↦ hc.map _⟩
+theorem isBounded_dual_iff {c : ArthurParameterClass τ I} :
+    (dual hτ c).IsBounded ↔ c.IsBounded := by
+  have := neZero_natCard_range hτ
+  rw [dual_def]
+  -- The inverse transpose is a homeomorphism on points.
+  refine isBounded_map_iff _ ?_
+  rw [← CommHopfAlgCat.coe_ofIso, ← BialgEquiv.coe_mapDomainContinuousMulEquiv]
+  exact (BialgEquiv.mapDomainContinuousMulEquiv _).toHomeomorph.isClosedEmbedding
 
 /-- A class of Arthur parameters of `GLₙ` is **self-dual** if it is equal to its dual. -/
 def IsSelfDual (c : ArthurParameterClass τ I) : Prop :=
@@ -247,6 +269,7 @@ theorem isSelfDual_mk_iff {ψ : ArthurParameter τ I} :
       (Matrix.GeneralLinearGroup.inverseTranspose.toMonoidHom.comp
         ((LGroup.toGeneralLinear hτ).comp ψ.toMonoidHom)).conjugacyClass =
       ((LGroup.toGeneralLinear hτ).comp ψ.toMonoidHom).conjugacyClass := by
+  have := neZero_natCard_range hτ
   rw [isSelfDual_iff, dual_mk, ArthurParameter.mk_eq_mk_iff_conjugacyClass_eq hτ]
   exact Eq.congr_left <| congrArg MonoidHom.conjugacyClass <|
     MonoidHom.ext (ψ.toGeneralLinear_map_inverseTranspose hτ)

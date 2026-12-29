@@ -9,8 +9,8 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 import Mathlib.FieldTheory.Finite.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialOrthogonal.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Basic
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Orthogonal.Basic
 public import TauCeti.RepresentationTheory.Langlands.Arthur.Parameter.GeneralLinear
+import TauCeti.Algebra.AlgebraicGroup.ConstantForm.ClassicalGroups
 import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Conjugacy
 import TauCeti.GroupTheory.GroupAction.ConjAct.Subgroup
 import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
@@ -35,12 +35,12 @@ injectivity. Self-duality holds over every perfect field. The image is described
 perfect field for the symplectic group, and over every perfect field of characteristic different
 from two in which every element is a square for the special orthogonal groups. The group `W` is any
 topological group. In the main example `k = ℂ` and `W` is the Weil group of a local field `F`. If
-`F` is nonarchimedean, then the classes are those of the set usually called `Ψ⁺`. Every quasi-split
-odd special orthogonal or symplectic group over `F` is split, so this covers all of them. For a
-quasi-split even special orthogonal group that is not split, `W` acts on the dual group through the
-orthogonal group, and the standard embedding is not induced by an equivariant homomorphism from the
-dual group. This case is not treated here. The group-theoretic statement for it is
-`MonoidHom.conjugacyClass_standardEmbedding_comp_eq_iff`.
+`F` is nonarchimedean and `I` is the inertia subgroup of `W`, then the classes are those of the set
+usually called `Ψ⁺`. Every quasi-split odd special orthogonal or symplectic group over `F` is split,
+so this covers all of them. For a quasi-split even special orthogonal group that is not split, `W`
+acts on the dual group through the orthogonal group, and the standard embedding is not induced by an
+equivariant homomorphism from the dual group. This case is not treated here. The group-theoretic
+statement for it is `MonoidHom.conjugacyClass_standardEmbedding_comp_eq_iff`.
 
 The hypothesis `τ = 1` says that `W` acts trivially on `GL_N`. Then the compatibility `h` of the
 standard embedding with the actions says that `W` acts trivially on the classical group.
@@ -86,7 +86,7 @@ variable {k : Type u} [Field k] [IsAlgClosed k] [TopologicalSpace k] {W : Type v
 section Symplectic
 
 variable {m : ℕ} {σ : W →* Aut (Symplectic.coordinateHopfAlgebra k m)} [Finite σ.range]
-  [NeZero (Nat.card σ.range : k)] [SeparatelyContinuousMul (LGroup σ k)]
+  [SeparatelyContinuousMul (LGroup σ k)]
   {τ : W →* Aut (GeneralLinear.coordinateHopfAlgebra k (m + m))} [Finite τ.range]
   [NeZero (Nat.card τ.range : k)] [SeparatelyContinuousMul (LGroup τ k)] (hτ : τ = 1)
   (h : ∀ w, (τ w).asIso.hom ≫ Symplectic.coordinateMap k m =
@@ -99,8 +99,10 @@ include hτ in
 Let `Sp₂ₘ` be the dual group of a split group. An Arthur parameter with values in `Sp₂ₘ(k)` is
 determined up to conjugation by its composite with the standard embedding in `GL₂ₘ(k)`. -/
 theorem map_symplectic_injective (h2 : (2 : k) ≠ 0) : Function.Injective (map (I := I) h) :=
-  map_injective_of_postcomp_subtype_injective hτ h (ConstantForm.coordinateMap_surjective k _ _)
-    (Symplectic.mem_range_mapDomain_coordinateMap_iff k m) <| by
+  map_injective_of_postcomp_subtype_injective hτ h
+    (Symplectic.mem_range_mapDomain_coordinateMap_iff k m)
+    (BialgHom.mapDomain_injective_of_surjective _
+      (ConstantForm.coordinateMap_surjective k _ _)) <| by
       rw [← ConstantForm.pointsSubgroup_JFin]
       exact ConstantForm.postcomp_subtype_pointsSubgroup_injective (ε := -1) h2 (isUnit_JFin m k)
         (by simp [JFin_transpose])
@@ -113,8 +115,8 @@ theorem mk_mem_range_map_symplectic_iff [PerfectField k] [Infinite k] {ψ : Arth
     (Quotient.mk _ ψ : ArthurParameterClass τ I) ∈ Set.range (map (I := I) h) ↔
       ∃ D : Matrix (Fin (m + m)) (Fin (m + m)) k, IsUnit D ∧ (Matrix.toBilin' D).IsAlt ∧
         ∀ x, LGroup.toGeneralLinear hτ (ψ x) ∈ ConstantForm.pointsSubgroup D := by
-  rw [mk_mem_range_map_iff hτ h (ConstantForm.coordinateMap_surjective k _ _)
-      (Symplectic.mem_range_mapDomain_coordinateMap_iff k m), ← ConstantForm.pointsSubgroup_JFin,
+  rw [mk_mem_range_map_iff hτ h (Symplectic.mem_range_mapDomain_coordinateMap_iff k m)
+      (ConstantForm.coordinateMap_surjective k _ _), ← ConstantForm.pointsSubgroup_JFin,
     ConstantForm.mem_range_postcomp_subtype_pointsSubgroup_iff_of_isAlt (isUnit_JFin m k)
       (isAlt_toBilin'_JFin m k)]
   simp [-ConstantForm.mem_pointsSubgroup_iff]
@@ -148,7 +150,7 @@ end Symplectic
 section SpecialOrthogonal
 
 variable {n : ℕ} {σ : W →* Aut (SpecialOrthogonal.coordinateHopfAlgebra k n)} [Finite σ.range]
-  [NeZero (Nat.card σ.range : k)] [SeparatelyContinuousMul (LGroup σ k)]
+  [SeparatelyContinuousMul (LGroup σ k)]
   {τ : W →* Aut (GeneralLinear.coordinateHopfAlgebra k n)} [Finite τ.range]
   [NeZero (Nat.card τ.range : k)] [SeparatelyContinuousMul (LGroup τ k)] (hτ : τ = 1)
   (h : ∀ w, (τ w).asIso.hom ≫ SpecialOrthogonal.coordinateMap k n =
@@ -190,8 +192,9 @@ theorem map_specialOrthogonal_injective_of_odd (h2 : (2 : k) ≠ 0) (hn : Odd n)
   refine Quotient.ind₂ fun ψ ψ' hψ ↦ ?_
   obtain ⟨g, hgO, hg⟩ := (map_specialOrthogonal_eq_iff hτ h h2).mp hψ
   refine (ArthurParameter.mk_eq_mk_iff_exists_mem hτ h
-    (SpecialOrthogonal.coordinateMap_surjective k n)
-    (SpecialOrthogonal.mem_range_mapDomain_coordinateMap_iff k n)).mpr ?_
+    (SpecialOrthogonal.mem_range_mapDomain_coordinateMap_iff k n)
+    (BialgHom.mapDomain_injective_of_surjective _
+      (SpecialOrthogonal.coordinateMap_surjective k n))).mpr ?_
   -- One of `g` and `-g` has determinant one.
   obtain hdet | hdet :=
     det_eq_one_or_neg_one_of_mem_orthogonalGroup (GLOrthogonal.mem_iff_mem_orthogonalGroup.mp hgO)
@@ -218,8 +221,8 @@ theorem mk_mem_range_map_specialOrthogonal_iff [PerfectField k] (h2 : (2 : k) �
     obtain ⟨a, ha⟩ := FiniteField.exists_nonsquare (F := k) fun hc ↦
       h2 (by exact_mod_cast hc ▸ ringChar.Nat.cast_ringChar (R := k))
     exact ha (hsq a)
-  rw [mk_mem_range_map_iff hτ h (SpecialOrthogonal.coordinateMap_surjective k n)
-      (SpecialOrthogonal.mem_range_mapDomain_coordinateMap_iff k n),
+  rw [mk_mem_range_map_iff hτ h (SpecialOrthogonal.mem_range_mapDomain_coordinateMap_iff k n)
+      (SpecialOrthogonal.coordinateMap_surjective k n),
     ConstantForm.mem_range_postcomp_subtype_GLSpecialOrthogonal_iff h2 hsq]
   simp [-ConstantForm.mem_pointsSubgroup_iff]
 

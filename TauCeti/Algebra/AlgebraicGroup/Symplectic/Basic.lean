@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Basic
+import TauCeti.Algebra.AlgebraicGroup.ConstantForm.ClassicalGroups
 
 /-!
 # The symplectic subgroup scheme of `GL₂ₘ`
@@ -49,8 +50,6 @@ the zero ring.
   `TauCeti.Symplectic.pointsMulEquivGLSymplectic` reads it in `Fin m ⊕ Fin m` coordinates.
 * `TauCeti.Symplectic.pointsMulEquiv_comp_coordinateMap`: the matrix of a point is that of its
   restriction to the coordinate Hopf algebra of `GL (m + m)`.
-* `TauCeti.ConstantForm.pointsSubgroup_JFin`: the matrices preserving `Jₘ` are the symplectic
-  matrices.
 * `TauCeti.Symplectic.mem_range_mapDomain_coordinateMap_iff`: a point of `GL (m + m)` comes from
   `Sp₂ₘ` exactly when its matrix is symplectic.
 * `TauCeti.Symplectic.pointsMulEquiv_apply_entry`: each matrix entry of a point is
@@ -174,12 +173,6 @@ theorem inclusion_def :
 section Points
 
 variable {A : Type w} [CommRing A] [Algebra R A]
-
-/-- The matrices preserving the standard alternating form are the symplectic matrices. -/
-theorem _root_.TauCeti.ConstantForm.pointsSubgroup_JFin (m : ℕ) (A : Type*) [CommRing A] :
-    ConstantForm.pointsSubgroup (JFin m A) = GLSymplecticFin m A := by
-  ext g
-  rw [ConstantForm.mem_pointsSubgroup_iff, GLSymplecticFin.mem_iff]
 
 /-- An ambient point belongs to the subgroup cut out by the symplectic Hopf ideal exactly when
 its matrix is symplectic. -/

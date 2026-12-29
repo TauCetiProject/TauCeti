@@ -12,15 +12,16 @@ import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 /-!
 # Functoriality of Arthur parameters
 
-Let a group `W` act on affine groups `G = Spec H` and `G' = Spec H'` over a field `k`, and let
-`G → G'` be a `W`-equivariant homomorphism. The composite of an Arthur parameter `ψ` of `G` with the
-induced homomorphism of L-groups `f : G(k) ⋊ W → G'(k) ⋊ W` is an Arthur parameter of `G'`. This
-construction is compatible with conjugation, with the restrictions to the two factors, with
-boundedness, with triviality on either `SL₂`, and with the associated Langlands parameters:
-`φ_{f ∘ ψ} = f ∘ φ_ψ`.
+Let a group `W` act on affine groups `G = Spec H` and `G' = Spec H'` over a perfect field `k`,
+through finite groups of automorphisms, and assume that the order of the group through which it acts
+on `G'` is nonzero in `k`. Let `G → G'` be a `W`-equivariant homomorphism. The composite of an
+Arthur parameter `ψ` of `G` with the induced homomorphism of L-groups `f : G(k) ⋊ W → G'(k) ⋊ W` is
+an Arthur parameter of `G'`. This construction is compatible with conjugation, with the restrictions
+to the two factors, with boundedness, with triviality on either `SL₂`, and with the associated
+Langlands parameters: `φ_{f ∘ ψ} = f ∘ φ_ψ`.
 
-If `G` is a closed subgroup of `G'` and `k` is infinite, then the Arthur parameters of
-`G'` that arise are those with values in the L-group of `G`.
+If `G` is a closed subgroup of `G'` and `k` is also infinite, then the Arthur parameters of `G'`
+that arise are those with values in the L-group of `G`.
 
 ## Main definitions
 
@@ -44,7 +45,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory SemidirectProduct TauCeti.CommHopfAlgCat
+open CategoryTheory SemidirectProduct TauCeti.CommHopfAlgCat Topology
 open scoped MatrixGroups SemidirectProduct
 
 namespace TauCeti.Langlands
@@ -53,7 +54,7 @@ universe u v
 
 variable {k : Type u} [Field k] [PerfectField k] [TopologicalSpace k]
   {H H' : _root_.CommHopfAlgCat.{u} k} {W : Type v} [Group W] [TopologicalSpace W]
-  {σ : W →* Aut H} [Finite σ.range] [NeZero (Nat.card σ.range : k)]
+  {σ : W →* Aut H} [Finite σ.range]
   {σ' : W →* Aut H'} [Finite σ'.range] [NeZero (Nat.card σ'.range : k)] {I : Subgroup W}
   {φ : H' ⟶ H} (h : ∀ w, (σ' w).asIso.hom ≫ φ = φ ≫ (σ w).asIso.hom)
 
@@ -61,7 +62,8 @@ namespace ArthurParameter
 
 /-- **Functoriality of Arthur parameters.** The composite of an Arthur parameter of `G` with the
 homomorphism of L-groups induced by an equivariant homomorphism `G → G'`, given by `φ` on coordinate
-rings. -/
+rings. The order of the finite group through which `W` acts on `G'` is assumed to be nonzero in `k`,
+so that semisimple elements are preserved. -/
 def map (ψ : ArthurParameter σ I) : ArthurParameter σ' I where
   toMonoidHom := (LGroup.map φ (.id W) h k).comp ψ.toMonoidHom
   rightHom_comp_toMonoidHom := MonoidHom.ext fun x ↦ by simp
@@ -108,7 +110,8 @@ theorem _root_.TauCeti.Langlands.AdmissibleParameter.toArthurParameter_map
 
 /-- The identity of `G` induces the identity on Arthur parameters. -/
 @[simp]
-theorem map_id (ψ : ArthurParameter σ I) : ψ.map (φ := 𝟙 H) (fun _ ↦ by simp) = ψ :=
+theorem map_id [NeZero (Nat.card σ.range : k)] (ψ : ArthurParameter σ I) :
+    ψ.map (φ := 𝟙 H) (fun _ ↦ by simp) = ψ :=
   ext fun x ↦ by simp
 
 /-- The map induced by a composite is the composite of the induced maps. -/
@@ -119,8 +122,9 @@ theorem map_map {H'' : _root_.CommHopfAlgCat.{u} k} {σ'' : W →* Aut H''} [Fin
     (ψ.map h).map h' = ψ.map (φ := φ' ≫ φ) (fun w ↦ by simp [reassoc_of% (h' w), h w]) :=
   ext fun x ↦ by simpa using DFunLike.congr_fun (LGroup.map_comp_map φ (.id W) h k φ' (.id W) h') _
 
-/-- For a closed immersion `G → G'` an Arthur parameter of `G` is determined by its image. -/
-theorem map_injective_of_surjective (hφ : Function.Surjective φ.hom) :
+/-- If `G(k) → G'(k)` is injective, for example for a closed immersion `G → G'`, then an Arthur
+parameter of `G` is determined by its image. -/
+theorem map_injective (hφ : Function.Injective (BialgHom.mapDomain (A := k) φ.hom)) :
     Function.Injective (map (I := I) h) := fun ψ ψ' hψ ↦
   ext fun x ↦ LGroup.map_injective φ (.id W) h k hφ Function.injective_id <| by
     simpa using DFunLike.congr_fun hψ x
@@ -135,8 +139,9 @@ theorem mem_range_map_iff_of_surjective [Infinite k] (hφ : Function.Surjective 
   refine ⟨?_, fun hψ' ↦ ?_⟩
   · rintro ⟨ψ, rfl⟩ x
     exact ⟨(ψ x).left, by simp⟩
-  · have hinj := LGroup.map_injective φ (.id W) h k hφ Function.injective_id
-    obtain ⟨θ, hθ⟩ := (LGroup.exists_map_comp_eq_iff φ (.id W) h k hφ Function.bijective_id
+  · have hφ' := BialgHom.mapDomain_injective_of_surjective (A := k) φ.hom hφ
+    have hinj := LGroup.map_injective φ (.id W) h k hφ' Function.injective_id
+    obtain ⟨θ, hθ⟩ := (LGroup.exists_map_comp_eq_iff φ (.id W) h k hφ' Function.bijective_id
       (ρ := ψ'.toMonoidHom)).mpr hψ'
     have hθ' (x : (W × SL(2, k)) × SL(2, k)) : LGroup.map φ (.id W) h k (θ x) = ψ' x :=
       DFunLike.congr_fun hθ x
@@ -154,8 +159,9 @@ theorem mem_range_map_iff_of_surjective [Infinite k] (hφ : Function.Surjective 
     exact ⟨{
       toMonoidHom := θ
       rightHom_comp_toMonoidHom := MonoidHom.ext hr
-      continuous_toMonoidHom := (LGroup.isEmbedding_map φ (.id W) h k hφ .id).continuous_iff.mpr
-        ((map_continuous ψ').congr fun x ↦ (hθ' x).symm)
+      continuous_toMonoidHom := (LGroup.isEmbedding_map φ (.id W) h k
+        (BialgHom.isEmbedding_mapDomain_of_surjective _ hφ) .id).continuous_iff.mpr
+          ((map_continuous ψ').congr fun x ↦ (hθ' x).symm)
       finite_image_left := by simpa [hρθ'] using ρ.finite_image_left
       isSemisimple_toMonoidHom := fun w ↦ by
         rw [hρθ']
@@ -172,13 +178,14 @@ theorem IsBounded.map [T2Space k] {ψ : ArthurParameter σ I} (hψ : ψ.IsBounde
   rw [← isTempered_restrict_iff, restrict_map]
   exact (isTempered_restrict_iff.mpr hψ).map h
 
-/-- For a closed immersion `G → G'` an Arthur parameter of `G` is bounded exactly when its image
-is. -/
-theorem isBounded_map_iff_of_surjective [T2Space k] (hφ : Function.Surjective φ.hom)
+/-- If `G(k) → G'(k)` is a closed embedding, then an Arthur parameter of `G` is bounded exactly when
+its image is. This covers isomorphisms, and closed immersions `G → G'` over a T1 field by
+`BialgHom.isClosedEmbedding_mapDomain_of_surjective`. -/
+theorem isBounded_map_iff (he : IsClosedEmbedding (BialgHom.mapDomain (A := k) φ.hom))
     {ψ : ArthurParameter σ I} :
     (ψ.map h).IsBounded ↔ ψ.IsBounded := by
-  rw [← isTempered_restrict_iff, restrict_map,
-    AdmissibleParameter.isTempered_map_iff_of_surjective h hφ, isTempered_restrict_iff]
+  rw [← isTempered_restrict_iff, restrict_map, AdmissibleParameter.isTempered_map_iff h he,
+    isTempered_restrict_iff]
 
 /-- Functoriality commutes with conjugation. -/
 @[simp]
@@ -208,7 +215,8 @@ theorem map_mk (ψ : ArthurParameter σ I) :
 
 /-- The identity of `G` induces the identity on conjugacy classes. -/
 @[simp]
-theorem map_id (c : ArthurParameterClass σ I) : c.map (φ := 𝟙 H) (fun _ ↦ by simp) = c := by
+theorem map_id [NeZero (Nat.card σ.range : k)] (c : ArthurParameterClass σ I) :
+    c.map (φ := 𝟙 H) (fun _ ↦ by simp) = c := by
   induction c using Quotient.inductionOn with
   | h ψ => simp
 
@@ -235,13 +243,13 @@ theorem IsBounded.map [T2Space k] {c : ArthurParameterClass σ I} (hc : c.IsBoun
   induction c using Quotient.inductionOn with
   | h ψ => simpa using ((isBounded_mk ψ).mp hc).map h
 
-/-- For a closed immersion `G → G'` a class of Arthur parameters of `G` is bounded exactly when its
-image is. -/
-theorem isBounded_map_iff_of_surjective [T2Space k] (hφ : Function.Surjective φ.hom)
+/-- If `G(k) → G'(k)` is a closed embedding, then a class of Arthur parameters of `G` is bounded
+exactly when its image is. -/
+theorem isBounded_map_iff (he : IsClosedEmbedding (BialgHom.mapDomain (A := k) φ.hom))
     {c : ArthurParameterClass σ I} : (c.map h).IsBounded ↔ c.IsBounded := by
   induction c using Quotient.inductionOn with
   | h ψ =>
-    rw [map_mk, isBounded_mk, isBounded_mk, ArthurParameter.isBounded_map_iff_of_surjective h hφ]
+    rw [map_mk, isBounded_mk, isBounded_mk, ArthurParameter.isBounded_map_iff h he]
 
 /-- Functoriality preserves triviality on the Arthur `SL₂`. -/
 theorem IsTrivialOnArthurSL2.map {c : ArthurParameterClass σ I} (hc : c.IsTrivialOnArthurSL2) :
@@ -249,9 +257,10 @@ theorem IsTrivialOnArthurSL2.map {c : ArthurParameterClass σ I} (hc : c.IsTrivi
   induction c using Quotient.inductionOn with
   | h ψ => simp [(isTrivialOnArthurSL2_mk ψ).mp hc]
 
-/-- For a closed immersion `G → G'` a class of Arthur parameters of `G` is trivial on the Arthur
-`SL₂` exactly when its image is. -/
-theorem isTrivialOnArthurSL2_map_iff_of_surjective (hφ : Function.Surjective φ.hom)
+/-- If `G(k) → G'(k)` is injective, then a class of Arthur parameters of `G` is trivial on the
+Arthur `SL₂` exactly when its image is. -/
+theorem isTrivialOnArthurSL2_map_iff
+    (hφ : Function.Injective (BialgHom.mapDomain (A := k) φ.hom))
     {c : ArthurParameterClass σ I} :
     (c.map h).IsTrivialOnArthurSL2 ↔ c.IsTrivialOnArthurSL2 := by
   refine ⟨fun hc ↦ ?_, .map h⟩
@@ -267,9 +276,10 @@ theorem IsTrivialOnDeligneSL2.map {c : ArthurParameterClass σ I} (hc : c.IsTriv
   induction c using Quotient.inductionOn with
   | h ψ => simp [(isTrivialOnDeligneSL2_mk ψ).mp hc]
 
-/-- For a closed immersion `G → G'` a class of Arthur parameters of `G` is trivial on the Deligne
-`SL₂` exactly when its image is. -/
-theorem isTrivialOnDeligneSL2_map_iff_of_surjective (hφ : Function.Surjective φ.hom)
+/-- If `G(k) → G'(k)` is injective, then a class of Arthur parameters of `G` is trivial on the
+Deligne `SL₂` exactly when its image is. -/
+theorem isTrivialOnDeligneSL2_map_iff
+    (hφ : Function.Injective (BialgHom.mapDomain (A := k) φ.hom))
     {c : ArthurParameterClass σ I} :
     (c.map h).IsTrivialOnDeligneSL2 ↔ c.IsTrivialOnDeligneSL2 := by
   refine ⟨fun hc ↦ ?_, .map h⟩
