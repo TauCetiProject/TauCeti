@@ -27,7 +27,8 @@ opposite bases, which supplies the action of the target base on the right of a l
 * G. Böhm, F. Nill and K. Szlachányi, *Weak Hopf algebras I: Integral theory and
   C*-structure*, Lemma 2.9 and Theorem 2.10.
 * Mathlib's `HopfAlgebra.antipode_comp_mul_comp_comm` uses convolution to prove the
-  corresponding theorem for ordinary Hopf algebras.
+  corresponding theorem for ordinary Hopf algebras. The bundled construction follows
+  Mathlib's `HopfAlgebra.antipodeAlgHomOp`.
 -/
 
 public section
