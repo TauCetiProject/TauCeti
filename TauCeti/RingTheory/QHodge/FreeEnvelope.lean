@@ -50,7 +50,7 @@ divided power filtration of `D` is not constructed here.
 
 By `TauCeti.QHodge.IsRationalComparison.apply_delta_mem_of_apply_eq`, a lift would imply
 `δ x_s ∈ F¹ + p D`. To see that this is not so, choose a homomorphism from `A / (q - 1, p)` to
-an algebraically closed field `k`. By the universal property of `D` there is a homomorphism
+a perfect field `k` of characteristic `p`. By the universal property of `D` there is a homomorphism
 `D → W(k)`, compatible with `δ`, with `x_s ↦ p`. Its composite with `W(k) → k` kills `p`, and it
 kills `x_s ^ m / m!`, which goes to `p ^ m / m!`, for `m ≠ 0`. But `δ p = 1 - p ^ (p - 1)`, so it
 sends `δ x_s` to `1`.
@@ -147,7 +147,7 @@ theorem natCast_mul_reduction_ne_of_mem_naiveFiltration_ideal (hq : delta p q = 
     p * reduction p q S y ≠ reduction p q S (X p q s) ^ p := by
   intro hys
   have hx := X_mem_frobeniusPreimageIdeal (p := p) (q := q) s
-  rw [← natCast_mul_map_gamma (reduction_algebraMap_self p q S) hx] at hys
+  rw [← natCast_mul_map_gamma (f := reduction p q S) (by simp) hx] at hys
   have hδ := H.apply_delta_mem_of_apply_eq hF hc hx hs hy
     ((isRegular_natCast_reduction hreg).left hys)
   obtain ⟨k, _, θ, hθp, hθδ, hθ⟩ := exists_ringHom_reduction (S := S) hq hne
@@ -361,7 +361,7 @@ theorem exists_isRationalComparison (hB : IsRegular (p : B)) (hC : IsDeltaMap p 
   let _ : DeltaRing p K⟦X⟧ := powerSeriesOneAddX p K hpK.isRegular
   obtain ⟨_⟩ := nonempty_algebra_rat_of_mem_jacobson (K := K)
     (hDc.le_jacobson (Ideal.mem_span_singleton_self _)) hpK
-  have hrq := reduction_algebraMap_self p q S
+  have hrq : reduction p q S (algebraMap _ _ q) = 1 := by simp
   obtain ⟨c, hc, hcB, hcX, hcD⟩ := exists_isDeltaMap_comparison hqX hC hq hr hrq hDK hinj hDp hDc
     (isDeltaMap_C_powerSeriesOneAddX hDp) (delta_one_add_X_powerSeriesOneAddX hDp)
     (isDeltaMap_constantCoeff_powerSeriesOneAddX hDp)

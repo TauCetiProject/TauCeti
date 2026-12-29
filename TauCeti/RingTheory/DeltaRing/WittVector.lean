@@ -608,8 +608,8 @@ theorem exists_isDeltaMap_apply_eq_one {A : Type u} [CommRing A] [DeltaRing p A]
   let g := φ.comp (Ideal.Quotient.mk I)
   refine ⟨k, _, hk, hk', _, (deltaLift p A k g).property, ?_⟩
   have hgq : g q = 1 := by
-    rw [RingHom.comp_apply, (Ideal.Quotient.mk_eq_one_iff_sub_mem q).2 (Ideal.subset_span (by simp)),
-      map_one]
+    rw [RingHom.comp_apply,
+      (Ideal.Quotient.mk_eq_one_iff_sub_mem q).2 (Ideal.subset_span (by simp)), map_one]
   rw [deltaLift_apply, toWittVector_eq_teichmuller hq, map_teichmuller, hgq, map_one]
 
 end WittVector

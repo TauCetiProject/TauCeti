@@ -416,9 +416,9 @@ noncomputable abbrev reduction : FreeEnvelope p q S →+* Reduction p q S :=
 
 variable (p q S) in
 /-- In the reduction modulo `q - 1`, the element `q` becomes `1`. -/
-theorem reduction_algebraMap_self :
-    reduction p q S (algebraMap A (FreeEnvelope p q S) q) = 1 := by
-  rw [← sub_eq_zero, ← map_one (reduction p q S), ← map_sub, Ideal.Quotient.eq_zero_iff_mem]
+@[simp]
+theorem algebraMap_reduction_self : algebraMap A (Reduction p q S) q = 1 := by
+  rw [← Ideal.Quotient.mk_algebraMap, Ideal.Quotient.mk_eq_one_iff_sub_mem]
   exact Ideal.mem_span_singleton_self _
 
 /-- If `(q - 1, p)` is a weakly regular pair of `A`, the reduction of the envelope modulo `q - 1`
