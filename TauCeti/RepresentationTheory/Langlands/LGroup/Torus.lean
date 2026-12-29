@@ -1,0 +1,162 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.WeilRestriction.CharacterLattice
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.DualBasis
+public import TauCeti.Algebra.AlgebraicGroup.Torus.DualAction
+public import TauCeti.RepresentationTheory.Langlands.LGroup.Diagonalizable
+
+/-!
+# L-groups of tori
+
+Let `T` be a torus over a field `k`, and let the absolute Galois group `Γ` of `k` act on the dual
+group of `T` by `TauCeti.TorusCommHopfAlgCat.dualAction`. The `A`-points of the dual group are the
+homomorphisms `X_*(T) →+ Aˣ`, and the L-group is their semidirect product with `Γ`. This is
+`TauCeti.Langlands.LGroup.diagonalizableMulEquiv` for the cocharacter representation. This file
+describes two cases.
+
+* For the torus `Res_{B/k} 𝔾ₘ` of a finite étale algebra `B` over `k`, the dual group is a product
+  of copies of `𝔾ₘ`, one for every homomorphism from `B` to an algebraic closure of `k`, and `Γ`
+  permutes them.
+* For a torus of rank one, for example a norm-one torus of a separable quadratic extension, the dual
+  group is `𝔾ₘ`, and `Γ` acts through the sign character `TauCeti.TorusCommHopfAlgCat.dualSign`:
+  the elements of sign `-1` act by inversion. The sign character is trivial exactly when the torus
+  is split (`TauCeti.TorusCommHopfAlgCat.dualSign_eq_one_iff`).
+
+If `T` is split, then the action is trivial (`TauCeti.TorusCommHopfAlgCat.dualAction_eq_one_iff`)
+and the L-group is a direct product.
+
+## Main definitions
+
+* `TauCeti.Langlands.LGroup.inducedTorusMulEquiv`: the L-group of a torus whose character lattice
+  has a permuted basis.
+* `TauCeti.Langlands.LGroup.weilRestrictionMulEquiv`: the L-group of `Res_{B/k} 𝔾ₘ`.
+* `TauCeti.Langlands.LGroup.rankOneTorusMulEquiv`: the L-group of a torus of rank one.
+
+## Main results
+
+* `TauCeti.Langlands.LGroup.isTopologicalGroup_torus`: the L-group of a torus is a topological
+  group.
+
+## References
+
+* A. Borel, *Automorphic L-functions*, §2.
+-/
+
+public section
+
+noncomputable section
+
+open SemidirectProduct TauCeti.MultiplicativeTypeCommHopfAlgCat TauCeti.TorusCommHopfAlgCat
+
+universe u
+
+namespace TauCeti
+
+variable {k : Type u} [Field k]
+
+namespace Langlands.LGroup
+
+variable {R : Type u} [CommRing R] (A : Type*) [CommRing A] [Algebra R A]
+
+/-- **The L-group of a torus is a topological group** for every topological ring of
+coefficients. -/
+theorem isTopologicalGroup_torus (T : TorusCommHopfAlgCat k) [TopologicalSpace A]
+    [IsTopologicalSemiring A] : IsTopologicalGroup (LGroup (T.dualAction R) A) :=
+  isTopologicalGroup (T.isOpen_ker_dualAction R) A
+
+section Induced
+
+variable {T : TorusCommHopfAlgCat k} {S : Type*}
+  [MulAction (Field.absoluteGaloisGroup k) S]
+  (b : Module.Basis S ℤ (CommHopfAlgCat.additiveCharacterGroup T.obj.obj))
+  (hb : ∀ (σ : Field.absoluteGaloisGroup k) s, σ • b s = b (σ • s))
+
+/-- **The L-group of an induced torus.** If the absolute Galois group permutes a basis of the
+character lattice of `T` indexed by `S`, the L-group is `(S → Aˣ) ⋊ Γ`, where `Γ` permutes the
+factors. -/
+def inducedTorusMulEquiv :
+    LGroup (T.dualAction R) A ≃* (S → Aˣ) ⋊[mulAutArrow] Field.absoluteGaloisGroup k :=
+  permutationMulEquiv (cocharacterBasis b) A fun σ s ↦ by
+    simp [cocharacterGaloisRepresentation_cocharacterBasis b hb]
+
+/-- The unit at `s` is the value of the point on the cocharacter dual to the character `b s`. -/
+@[simp]
+theorem coe_inducedTorusMulEquiv_left (x : LGroup (T.dualAction R) A) (s : S) :
+    ((inducedTorusMulEquiv A b hb x).left s : A) =
+      x.left.ofConv (MonoidAlgebra.single (.ofAdd (cocharacterBasis b s)) 1) :=
+  coe_permutationMulEquiv_left ..
+
+@[simp]
+theorem inducedTorusMulEquiv_right (x : LGroup (T.dualAction R) A) :
+    (inducedTorusMulEquiv A b hb x).right = x.right :=
+  permutationMulEquiv_right ..
+
+end Induced
+
+section WeilRestriction
+
+open Algebra.WeilRestriction
+
+variable (B : Type u) [CommRing B] [Algebra k B] [Module.Finite k B] [Algebra.FormallyEtale k B]
+
+/-- **The L-group of `Res_{B/k} 𝔾ₘ`** for a finite étale algebra `B` over `k` is the semidirect
+product of the product of copies of `Aˣ` indexed by the homomorphisms `B →ₐ[k] AlgebraicClosure k`
+with the absolute Galois group, which permutes the factors. -/
+def weilRestrictionMulEquiv : LGroup ((multiplicativeGroupTorus k B).dualAction R) A ≃*
+    ((B →ₐ[k] AlgebraicClosure k) → Aˣ) ⋊[mulAutArrow] Field.absoluteGaloisGroup k :=
+  inducedTorusMulEquiv A (multiplicativeGroupCharacterBasis k B)
+    smul_multiplicativeGroupCharacterBasis
+
+/-- The unit at `τ` is the value of the point on the cocharacter dual to the character of `τ`. -/
+@[simp]
+theorem coe_weilRestrictionMulEquiv_left
+    (x : LGroup ((multiplicativeGroupTorus k B).dualAction R) A) (τ : B →ₐ[k] AlgebraicClosure k) :
+    ((weilRestrictionMulEquiv A B x).left τ : A) = x.left.ofConv (MonoidAlgebra.single
+      (.ofAdd (cocharacterBasis (multiplicativeGroupCharacterBasis k B) τ)) 1) :=
+  coe_inducedTorusMulEquiv_left ..
+
+@[simp]
+theorem weilRestrictionMulEquiv_right
+    (x : LGroup ((multiplicativeGroupTorus k B).dualAction R) A) :
+    (weilRestrictionMulEquiv A B x).right = x.right :=
+  inducedTorusMulEquiv_right ..
+
+end WeilRestriction
+
+section RankOne
+
+variable {T : TorusCommHopfAlgCat k} {S : Type*} [Unique S]
+  (v : Module.Basis S ℤ (cocharacterLattice (toMultiplicativeTypeCommHopfAlgCat T)))
+
+/-- **The L-group of a torus of rank one** is `Aˣ ⋊ Γ`, where `σ` acts by `z ↦ z ^ ε(σ)` for the
+sign character `ε` of the torus. The identification depends on the choice of one of the two
+generators of the cocharacter lattice, given as a basis with one element. -/
+def rankOneTorusMulEquiv : LGroup (T.dualAction R) A ≃*
+    Aˣ ⋊[(zpowMulAut Aˣ).comp T.dualSign] Field.absoluteGaloisGroup k :=
+  signMulEquiv v A T.dualSign fun σ y ↦ by
+    have h : Module.finrank ℤ (cocharacterLattice (toMultiplicativeTypeCommHopfAlgCat T)) = 1 := by
+      simpa using v.repr.finrank_eq
+    simp [cocharacterGaloisRepresentation_eq_dualSign_smul h.le]
+
+/-- The unit is the value of the point on the chosen cocharacter. -/
+@[simp]
+theorem coe_rankOneTorusMulEquiv_left (x : LGroup (T.dualAction R) A) :
+    ((rankOneTorusMulEquiv A v x).left : A) =
+      x.left.ofConv (MonoidAlgebra.single (.ofAdd (v default)) 1) :=
+  coe_signMulEquiv_left ..
+
+@[simp]
+theorem rankOneTorusMulEquiv_right (x : LGroup (T.dualAction R) A) :
+    (rankOneTorusMulEquiv A v x).right = x.right :=
+  signMulEquiv_right ..
+
+end RankOne
+
+end Langlands.LGroup
+
+end TauCeti

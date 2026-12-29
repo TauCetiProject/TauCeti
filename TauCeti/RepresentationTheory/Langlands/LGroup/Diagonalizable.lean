@@ -1,0 +1,148 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Automorphism
+public import TauCeti.GroupTheory.SemidirectProduct.CyclicTwo
+public import TauCeti.LinearAlgebra.Basis.IntegralCharacter
+public import TauCeti.RepresentationTheory.Langlands.LGroup.Basic
+
+/-!
+# L-groups of diagonalizable groups
+
+Let a group `Γ` act on a commutative group `G` through `β : Γ →* MulAut G`, and hence on the
+diagonalizable group `D(G)`. The points of `D(G)` in `A` are the homomorphisms `G →* Aˣ`, so the
+L-group of this action is `(G →* Aˣ) ⋊ Γ` for the dual action of `Γ`.
+
+If `G` is a lattice with a basis `v`, the points are families of units indexed by the basis. We
+describe the action in two cases. If `Γ` permutes the basis, it permutes the units. If `Γ` acts
+through a sign character `ε : Γ →* ℤˣ` and the lattice has rank one, then `γ` acts on `Aˣ` by
+`z ↦ z ^ ε(γ)`.
+
+## Main definitions
+
+* `TauCeti.Langlands.LGroup.diagonalizableMulEquiv`: the L-group of `D(G)` as a semidirect product
+  with the group of homomorphisms `G →* Aˣ`.
+* `TauCeti.Langlands.LGroup.permutationMulEquiv`: the L-group for a lattice with a permuted basis.
+* `TauCeti.Langlands.LGroup.signMulEquiv`: the L-group for a lattice of rank one.
+
+## References
+
+* A. Borel, *Automorphic L-functions*, §2.
+-/
+
+public section
+
+noncomputable section
+
+open Multiplicative WithConv TauCeti.CommHopfAlgCat TauCeti.DiagonalizableGroup
+
+namespace TauCeti.Langlands.LGroup
+
+universe u
+
+variable {R : Type u} [CommRing R] {Γ : Type*} [Group Γ]
+
+section General
+
+variable {G : Type u} [CommGroup G] (β : Γ →* MulAut G) (A : Type*) [CommRing A] [Algebra R A]
+
+/-- **The L-group of a diagonalizable group.** If `Γ` acts on the character group `G` through `β`,
+the L-group of `D(G)` is `(G →* Aˣ) ⋊ Γ`, where `γ` acts by `χ ↦ χ ∘ (β γ)⁻¹`. -/
+def diagonalizableMulEquiv :
+    LGroup (β.diagonalizableAction R) A ≃* (G →* Aˣ) ⋊[β.dualAction Aˣ] Γ :=
+  SemidirectProduct.congr (pointsMulEquiv (R := R)) (.refl Γ) fun γ ↦
+    MulEquiv.ext (β.pointsMulEquiv_pointsAction_diagonalizableAction R γ)
+
+@[simp]
+theorem diagonalizableMulEquiv_left (x : LGroup (β.diagonalizableAction R) A) :
+    (diagonalizableMulEquiv β A x).left = pointsMulEquiv x.left := (rfl)
+
+@[simp]
+theorem diagonalizableMulEquiv_right (x : LGroup (β.diagonalizableAction R) A) :
+    (diagonalizableMulEquiv β A x).right = x.right := (rfl)
+
+@[simp]
+theorem diagonalizableMulEquiv_symm_left (x : (G →* Aˣ) ⋊[β.dualAction Aˣ] Γ) :
+    ((diagonalizableMulEquiv (R := R) β A).symm x).left =
+      (pointsMulEquiv (R := R)).symm x.left := (rfl)
+
+@[simp]
+theorem diagonalizableMulEquiv_symm_right (x : (G →* Aˣ) ⋊[β.dualAction Aˣ] Γ) :
+    ((diagonalizableMulEquiv (R := R) β A).symm x).right = x.right := (rfl)
+
+end General
+
+section Lattice
+
+variable {Y : Type u} [AddCommGroup Y] {S : Type*} (v : Module.Basis S ℤ Y)
+
+variable {β : Γ →* MulAut (Multiplicative Y)} (A : Type*) [CommRing A] [Algebra R A]
+
+section Permutation
+
+variable [MulAction Γ S] (hβ : ∀ γ s, β γ (ofAdd (v s)) = ofAdd (v (γ • s)))
+
+/-- **The L-group for a permutation lattice.** If `Γ` permutes a basis `v` of the lattice, indexed
+by the `Γ`-set `S`, the L-group is `(S → Aˣ) ⋊ Γ` with `Γ` permuting the factors. -/
+def permutationMulEquiv :
+    LGroup (β.diagonalizableAction R) A ≃* (S → Aˣ) ⋊[mulAutArrow] Γ :=
+  (diagonalizableMulEquiv β A).trans <|
+    SemidirectProduct.congr (v.charEquiv Aˣ) (.refl Γ) fun γ ↦ by
+      ext χ s
+      have hs : (β γ).symm (ofAdd (v s)) = ofAdd (v (γ⁻¹ • s)) := by
+        rw [MulEquiv.symm_apply_eq, hβ, smul_inv_smul]
+      simp [hs]
+
+/-- The unit at `s` is the value of the point on the basis vector `v s`. -/
+@[simp]
+theorem coe_permutationMulEquiv_left (x : LGroup (β.diagonalizableAction R) A) (s : S) :
+    ((permutationMulEquiv v A hβ x).left s : A) =
+      x.left.ofConv (MonoidAlgebra.single (ofAdd (v s)) 1) := by
+  rw [permutationMulEquiv, MulEquiv.trans_apply]
+  exact congrArg Units.val (v.charEquiv_apply _ s) |>.trans (charOfPoint_apply_coe ..)
+
+@[simp]
+theorem permutationMulEquiv_right (x : LGroup (β.diagonalizableAction R) A) :
+    (permutationMulEquiv v A hβ x).right = x.right := (rfl)
+
+end Permutation
+
+section Sign
+
+variable [Unique S] (ε : Γ →* ℤˣ) (hβ : ∀ γ y, β γ (ofAdd y) = ofAdd ((ε γ : ℤ) • y))
+
+/-- **The L-group for a lattice of rank one.** If `γ` acts on a lattice with a basis of one element
+by the sign `ε γ`, the L-group is `Aˣ ⋊ Γ` with `γ` acting by `z ↦ z ^ ε(γ)`. So the elements of
+sign `-1` act by inversion. -/
+def signMulEquiv :
+    LGroup (β.diagonalizableAction R) A ≃* Aˣ ⋊[(zpowMulAut Aˣ).comp ε] Γ :=
+  (diagonalizableMulEquiv β A).trans <|
+    SemidirectProduct.congr ((v.charEquiv Aˣ).trans (MulEquiv.funUnique S Aˣ)) (.refl Γ)
+      fun γ ↦ by
+        ext1 χ
+        have hs : (β γ).symm (ofAdd (v default)) = ofAdd (v default) ^ (ε γ : ℤ) := by
+          rw [MulEquiv.symm_apply_eq, ← ofAdd_zsmul, hβ, smul_smul, ← Units.val_mul,
+            Int.units_mul_self, Units.val_one, one_smul]
+        simp [hs]
+
+/-- The unit is the value of the point on the basis vector. -/
+@[simp]
+theorem coe_signMulEquiv_left (x : LGroup (β.diagonalizableAction R) A) :
+    ((signMulEquiv v A ε hβ x).left : A) =
+      x.left.ofConv (MonoidAlgebra.single (ofAdd (v default)) 1) := by
+  rw [signMulEquiv, MulEquiv.trans_apply]
+  exact congrArg Units.val (v.charEquiv_apply _ default) |>.trans (charOfPoint_apply_coe ..)
+
+@[simp]
+theorem signMulEquiv_right (x : LGroup (β.diagonalizableAction R) A) :
+    (signMulEquiv v A ε hβ x).right = x.right := (rfl)
+
+end Sign
+
+end Lattice
+
+end TauCeti.Langlands.LGroup

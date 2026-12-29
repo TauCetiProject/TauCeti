@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.RootSystem.Reduced
 public import Mathlib.LinearAlgebra.RootSystem.WeylGroup
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Basic
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Transport
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
 import TauCeti.LinearAlgebra.RootSystem.EquivComp
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
@@ -26,7 +27,9 @@ with the given roots, base and Weyl action.
 
 For a Borel pair this supplies the geometric lattices for the absolute based root datum
 and its integral dual. A pinning supplies such a pair. Existence of a model for a given
-datum is a separate question.
+datum is a separate question. A model can be transported along an isomorphism of based root data
+(`TauCeti.SplitMaximalTorus.RootModel.map`); so a group with a model whose datum is isomorphic to
+its dual also has a model for the dual datum.
 -/
 
 public section
@@ -166,6 +169,44 @@ theorem exists_normalizerCharacterHom_apply_eq_reflection (i : ι) :
   rw [hg, M.weylGroupEquiv_symm_apply, RootPairing.weylGroup.ofIdx_smul]
   exact congrArg (fun y ↦ Multiplicative.ofAdd (M.characterEquiv y))
     (RootPairing.Equiv.reflection_smul P i x)
+
+section Map
+
+variable {ι' X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y'] {Q : RootDatum ι' X' Y'}
+
+private theorem weightEquiv_symm_root (e : P.Equiv Q) (i : ι) :
+    e.weightEquiv.symm (Q.root (e.indexEquiv i)) = P.root i :=
+  (LinearEquiv.symm_apply_eq _).2 (RootPairing.Hom.root_weightMap_apply P Q i e.toHom).symm
+
+/-- **Transport of a root model along an isomorphism of based root data.** If `e : P ≃ Q` carries
+the base `b` to the base `c`, a model of `(P, b)` on a torus is also a model of `(Q, c)`. -/
+def map (e : P.Equiv Q) {c : Q.Base} (h : b.map e = c) : T.RootModel B c where
+  characterEquiv := e.weightEquiv.symm.trans M.characterEquiv
+  range_root_eq := by
+    rw [← M.range_root_eq, ← e.indexEquiv.surjective.range_comp]
+    simp only [Function.comp_def, LinearEquiv.trans_apply, weightEquiv_symm_root]
+  isSimpleRoot_root_iff i := by
+    classical
+    obtain ⟨i, rfl⟩ := e.indexEquiv.surjective i
+    rw [LinearEquiv.trans_apply, weightEquiv_symm_root, M.isSimpleRoot_root_iff, ← h]
+    simp
+  weylGroupEquiv := M.weylGroupEquiv.trans e.weylGroupEquiv
+  weylGroupEquiv_apply w x := by
+    obtain ⟨x, rfl⟩ := e.weightEquiv.surjective x
+    rw [MulEquiv.trans_apply, RootPairing.Equiv.weylGroupEquiv_smul, LinearEquiv.trans_apply,
+      LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_apply]
+    exact M.weylGroupEquiv_apply w x
+
+/-- The transported model identifies a weight of `Q` with the character of the corresponding weight
+of `P`. -/
+@[simp] theorem map_characterEquiv_apply (e : P.Equiv Q) {c : Q.Base} (h : b.map e = c) (x : X') :
+    (M.map e h).characterEquiv x = M.characterEquiv (e.weightEquiv.symm x) := (rfl)
+
+/-- The transported model identifies the Weyl groups through that of `P`. -/
+@[simp] theorem map_weylGroupEquiv (e : P.Equiv Q) {c : Q.Base} (h : b.map e = c) :
+    (M.map e h).weylGroupEquiv = M.weylGroupEquiv.trans e.weylGroupEquiv := (rfl)
+
+end Map
 
 end RootModel
 
