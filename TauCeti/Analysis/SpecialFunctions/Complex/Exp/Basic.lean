@@ -21,6 +21,10 @@ for `x > 0`.
 The modulus of the exponential of a sum `∑ⱼ fⱼ` is compared with that of the exponential of a
 second sum `∑ⱼ gⱼ` when the real parts of the terms are ordered except at one index, as in the
 minor-arc bounds for partition generating functions.
+
+For `‖ζ‖ ≤ 1` and `x > 0` the point `ζ exp (-x)` lies in the open unit disc. If `ζ` is a root of
+unity, this is the base of a q-series that tends radially to `ζ` as `x → 0⁺`. If `ζ ^ m = 1`, the
+`m`-th power of `ζ exp (-x / m)` is `exp (-x)`.
 -/
 
 public section
@@ -44,9 +48,17 @@ theorem norm_exp_le_norm_exp_mul_exp_of_hasSum {ι : Type*} {f g : ι → ℂ} {
   rw [norm_exp, norm_exp, ← Real.exp_add]
   exact Real.exp_le_exp.2 (by linarith)
 
-/-- Modulus of an exponential with complex coefficient on a horizontal line. -/
-theorem norm_exp_mul_ofReal_add_ofReal_mul_I (s : ℂ) (u y : ℝ) :
-    ‖exp (s * (↑u + y * I))‖ = Real.exp (s.re * u - s.im * y) := by
-  simp [norm_exp, mul_re]
+/-- If `‖ζ‖ ≤ 1`, then `ζ exp (-x)` lies in the open unit disc for every `x > 0`. -/
+theorem norm_mul_exp_neg_lt_one {ζ : ℂ} {x : ℝ} (hζ : ‖ζ‖ ≤ 1) (hx : 0 < x) :
+    ‖ζ * (Real.exp (-x) : ℂ)‖ < 1 := by
+  rw [norm_mul, norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
+  exact (mul_le_of_le_one_left (Real.exp_pos _).le hζ).trans_lt
+    (Real.exp_lt_one_iff.2 (neg_neg_of_pos hx))
+
+/-- If `ζ ^ m = 1` and `m ≠ 0`, the `m`-th power of `ζ exp (-x / m)` is `exp (-x)`. -/
+theorem mul_exp_neg_div_pow_of_pow_eq_one {ζ : ℂ} {m : ℕ} (hζ : ζ ^ m = 1) (hm : m ≠ 0) (x : ℝ) :
+    (ζ * (Real.exp (-(x / m)) : ℂ)) ^ m = Real.exp (-x) := by
+  rw [mul_pow, hζ, one_mul, ← ofReal_pow, ← Real.exp_natCast_mul, mul_neg,
+    mul_div_cancel₀ x (Nat.cast_ne_zero.2 hm)]
 
 end Complex

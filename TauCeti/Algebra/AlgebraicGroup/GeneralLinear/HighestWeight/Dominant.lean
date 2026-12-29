@@ -10,8 +10,8 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.Character
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Normal.SubgroupWeights
 public import TauCeti.Algebra.AlgebraicGroup.UpperUnitriangular.Scheme
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Weight
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.Induced
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Weight
 
 /-!
 # Highest weight vectors of `GLₙ` are semi-invariants, and highest weights are dominant
@@ -259,6 +259,15 @@ theorem mem_weightSpace_of_mem_weightSpace_weightGroupLike
     ← ofConv_single_one_eq_prod_diagonalTorusCoordinates] at key
   rw [mem_weightSpace_iff_endOfPoint]
   exact key
+
+/-- A vector on which the upper triangular subgroup acts through `b ↦ ∏ᵢ bᵢᵢ ^ dᵢ`
+has weight `d` for the diagonal torus. -/
+theorem mem_weightSpace_diagonalTorus_of_mem_weightSpace_weightGroupLike {d : Fin n → ℤ} {v : V}
+    (hv : v ∈ (definingHopfIdeal R n).weightSpace V (weightGroupLike R n d)) :
+    v ∈ weightSpace V (diagonalTorusCoordinateMap (R := R) (N := n)).hom.toCoalgHom
+      (SplitTorus.weightCharacter fun i : ULift.{u} (Fin n) ↦ d i.down) :=
+  mem_weightSpace_of_mem_weightSpace_weightGroupLike
+    (by simpa only [SplitTorus.toAdd_weightCharacter] using hv)
 
 /-- **Semi-invariant vectors are fixed by the unipotent radical.** A vector `v` on which the upper
 triangular subgroup of `GLₙ` acts through a character `b ↦ ∏ᵢ bᵢᵢ ^ dᵢ` is fixed by the upper

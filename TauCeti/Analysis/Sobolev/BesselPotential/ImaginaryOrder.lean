@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 public import TauCeti.Analysis.Sobolev.BesselPotential.ComplexOrder
 public import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Cpow
 import TauCeti.Analysis.Distribution.TemperateGrowth
-import TauCeti.Analysis.Fourier.MihlinHormander
+import TauCeti.Analysis.Fourier.MihlinHormander.Lp
 import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 
 /-!
@@ -183,7 +183,7 @@ theorem exists_fourierMultiplierCLM_japaneseBracketCpow_eq_and_norm_le (hp : 1 <
     (F := F) (V := E) (N := N) (by omega) hp hp_top
   obtain ⟨C₁, hC₁⟩ := exists_norm_iteratedFDeriv_japaneseBracketCpow_le_div_pow (H := E) N
   refine ⟨C₀ * C₁, fun z hz f ↦ ?_⟩
-  obtain ⟨g, hg, hgf⟩ := hC₀ (hasTemperateGrowth_japaneseBracketCpow z) (hC₁ z hz) f
+  obtain ⟨g, hg, hgf⟩ := hC₀ (hC₁ z hz) f
   refine ⟨g, hg, hgf.trans_eq ?_⟩
   push_cast
   ring

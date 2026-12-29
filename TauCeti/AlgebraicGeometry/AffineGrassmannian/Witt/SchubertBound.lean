@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Incidence
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.QuotientType
 public import TauCeti.RingTheory.WittVector.TypeLocus
-import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.RelativePosition
+import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.RelativePosition.Basic
 import TauCeti.RingTheory.Filtration.Demazure.BaseChange
 import TauCeti.RingTheory.Perfect.PerfectClosure
 import TauCeti.RingTheory.Spectrum.Prime.RingHom

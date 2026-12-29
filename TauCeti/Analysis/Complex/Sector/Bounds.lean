@@ -5,14 +5,12 @@ Authors: OpenAI Codex
 -/
 module
 
-public import Mathlib.Analysis.Asymptotics.Basic
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-public import Mathlib.Analysis.Normed.Group.Bounded
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Topology.Bornology.BoundedOperation
 import TauCeti.Analysis.Complex.NormSq
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 
 /-!
 # Norm and argument bounds in complex sectors
@@ -68,7 +66,8 @@ wider sector at infinity. In particular, such translations eventually lie in the
 `π < δ` (`Complex.setOf_abs_arg_le_pi_sub_eq_empty_iff`), and its filter at infinity is
 nontrivial exactly when `δ ≤ π` (`Complex.cobounded_inf_principal_abs_arg_le_pi_sub_neBot_iff`).
 The positive real ray tends to infinity in every such nonempty sector
-(`Complex.tendsto_ofReal_atTop_cobounded_sector`).
+(`Complex.tendsto_ofReal_atTop_cobounded_sector`), and the ray `x e^{iθ}` does so in every closed
+sector `|arg z| ≤ θ'` with `|θ| ≤ θ'` (`Complex.tendsto_ofReal_mul_exp_mul_I_cobounded_sector`).
 
 Multiplication by `u ≠ 0` carries infinity along a set to infinity in a closed sector as soon as
 it carries the nonzero points of the set into the sector
@@ -500,17 +499,26 @@ namespace Complex
 
 open Filter Bornology Topology
 
+/-- The ray `x e^{iθ}` tends to infinity in every closed sector `|arg z| ≤ θ'` with `|θ| ≤ θ'`. -/
+theorem tendsto_ofReal_mul_exp_mul_I_cobounded_sector {θ θ' : ℝ} (hθ : |θ| ≤ θ') :
+    Tendsto (fun x : ℝ => (x : ℂ) * exp (θ * I)) atTop
+      (cobounded ℂ ⊓ 𝓟 {z : ℂ | |arg z| ≤ θ'}) := by
+  refine tendsto_inf.2 ⟨?_, tendsto_principal.2 ?_⟩
+  · rw [← tendsto_norm_atTop_iff_cobounded]
+    simpa only [norm_mul, norm_exp_ofReal_mul_I, mul_one, norm_real] using
+      tendsto_norm_atTop_atTop
+  · filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx
+    rcases le_total |θ| π with h | h
+    · exact (abs_arg_ofReal_mul_exp_mul_I hx h).trans_le hθ
+    · exact (abs_arg_le_pi _).trans (h.trans hθ)
+
 /-- The positive real ray tends to infinity in every closed sector `|arg z| ≤ π - δ`
 with `δ ≤ π`, including the boundary case `δ = π`. -/
 theorem tendsto_ofReal_atTop_cobounded_sector {δ : ℝ} (hδ : δ ≤ π) :
     Tendsto (fun x : ℝ => (x : ℂ)) atTop
       (cobounded ℂ ⊓ 𝓟 {z : ℂ | |arg z| ≤ π - δ}) := by
-  refine tendsto_inf.2 ⟨?_, tendsto_principal.2 ?_⟩
-  · rw [← tendsto_norm_atTop_iff_cobounded]
-    simpa only [norm_real] using tendsto_norm_atTop_atTop
-  · filter_upwards [eventually_ge_atTop (0 : ℝ)] with x hx
-    simp only [arg_ofReal_of_nonneg hx, abs_zero]
-    linarith
+  simpa using tendsto_ofReal_mul_exp_mul_I_cobounded_sector (θ := 0) (θ' := π - δ)
+    (by simpa using hδ)
 
 /-- The filter at infinity in the closed sector `|arg z| ≤ π - δ` is nontrivial exactly
 when `δ ≤ π`, including the positive real ray at `δ = π`. -/
@@ -574,30 +582,3 @@ theorem tendsto_inv_ofReal_mul_cobounded_sector {c : ℝ} (hc : 0 < c) (θ : ℝ
   simpa only [Set.mem_ofPred_eq, abs_arg_inv, arg_ofReal_mul hc z] using hz
 
 end Complex
-
-namespace TauCeti
-
-open Filter Topology Asymptotics
-
-/-- On a closed subsector, an `O(|z| ^ p)` bound as `z → 0` holds on a punctured ball. -/
-theorem exists_forall_norm_le_of_isBigO_argSector_nhds {F : ℂ → ℂ} {p α' β' : ℝ}
-    (hO : F =O[𝓝[≠] 0 ⊓ 𝓟 {z : ℂ | -α' ≤ z.arg ∧ z.arg ≤ β'}] fun z => ‖z‖ ^ p) :
-    ∃ C, 0 ≤ C ∧ ∃ ε > 0, ∀ z, z ≠ 0 → ‖z‖ < ε → -α' ≤ z.arg → z.arg ≤ β' →
-      ‖F z‖ ≤ C * ‖z‖ ^ p := by
-  obtain ⟨C, hC, ε, hε, h⟩ := hO.exists_mem_basis (Metric.nhdsWithin_basis_ball.inf_principal _)
-  refine ⟨C, hC.le, ε, hε, fun z hz hzn hlo hhi => ?_⟩
-  simpa only [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg z) p)] using
-    h z ⟨⟨by rwa [Metric.mem_ball, dist_zero_right], hz⟩, hlo, hhi⟩
-
-/-- On a closed subsector, an `O(|z| ^ p)` bound as `z → ∞` holds outside a ball. -/
-theorem exists_forall_norm_le_of_isBigO_argSector_cobounded {F : ℂ → ℂ} {p α' β' : ℝ}
-    (hO : F =O[Bornology.cobounded ℂ ⊓ 𝓟 {z : ℂ | -α' ≤ z.arg ∧ z.arg ≤ β'}]
-      fun z => ‖z‖ ^ p) :
-    ∃ C, 0 ≤ C ∧ ∃ R : ℝ, ∀ z, R ≤ ‖z‖ → -α' ≤ z.arg → z.arg ≤ β' →
-      ‖F z‖ ≤ C * ‖z‖ ^ p := by
-  obtain ⟨C, hC, R, -, h⟩ := hO.exists_mem_basis (Filter.hasBasis_cobounded_norm.inf_principal _)
-  refine ⟨C, hC.le, R, fun z hz hlo hhi => ?_⟩
-  simpa only [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg z) p)] using
-    h z ⟨hz, hlo, hhi⟩
-
-end TauCeti

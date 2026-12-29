@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.Graph.Basic
+public import Mathlib.Combinatorics.Graph.Simple
 public import TauCeti.Combinatorics.Enumerative.PerfectMatching
 public import TauCeti.Combinatorics.PermutationTriple.Basic
 import TauCeti.GroupTheory.Perm.Basic
@@ -54,15 +54,21 @@ A numbering `e : D ≃ Fin n` of the darts turns a map into a permutation triple
 
 * `TauCeti.CombinatorialMap.ext_facePerm`: a map is determined by `φ` and `α`.
 * `TauCeti.CombinatorialMap.two_mul_edgeCount`: every edge has two darts.
+* `TauCeti.CombinatorialMap.natCard_faceDegree_eq_inner_add` separates the root face from
+  the count of faces of a given degree.
 * `TauCeti.CombinatorialMap.sum_vertexDegree`, `TauCeti.CombinatorialMap.sum_faceDegree`: the
   vertex degrees and the face degrees both sum to the number of darts.
 * `TauCeti.CombinatorialMap.mul_faceCount_eq_two_mul_edgeCount`: if every face has degree `k`, then
   `k` times the number of faces is twice the number of edges;
+  `TauCeti.CombinatorialMap.mul_faceCount_le_two_mul_edgeCount` is the inequality for faces of
+  degree at least `k`;
   `TauCeti.CombinatorialMap.faceDegree_add_mul_faceCount` is the version in which one face can have
   another degree.
 * `TauCeti.CombinatorialMap.edgeOf_eq_edgeOf_iff`: two darts give the same edge iff they agree or
   are opposite; `TauCeti.CombinatorialMap.isLink_edgeOf` and
-  `TauCeti.CombinatorialMap.isLoopAt_edgeOf_iff` describe the multigraph.
+  `TauCeti.CombinatorialMap.isLoopAt_edgeOf_iff` describe the multigraph, and
+  `TauCeti.CombinatorialMap.simple_multigraph_iff` says when it has no loops and multiple edges;
+  `TauCeti.CombinatorialMap.simple_iff_injOn` is the version for its subgraphs.
 * `TauCeti.CombinatorialMap.isLink_edgeOf_facePerm`,
   `TauCeti.CombinatorialMap.chain_periodicOrbit_facePerm`: the edge of `d` links the vertex of `d`
   to the vertex of `φ d`, so for a finite face the periodic orbit of `d` under `φ` is the boundary
@@ -296,6 +302,10 @@ theorem faceOf_σ_α (d : D) : M.faceOf (M.σ (M.α d)) = M.faceOf d := M.faceOf
 theorem faceOf_σ (d : D) : M.faceOf (M.σ d) = M.faceOf (M.α d) := by
   simpa using M.faceOf_σ_α (M.α d)
 
+/-- If `d` is the only dart at its vertex, then the two darts of its edge lie in the same face. -/
+theorem faceOf_α_of_σ_eq {d : D} (h : M.σ d = d) : M.faceOf (M.α d) = M.faceOf d := by
+  rw [← faceOf_σ, h]
+
 /-- The inverse face permutation does not change the face of a dart. -/
 @[simp]
 theorem faceOf_facePerm_symm (d : D) : M.faceOf (M.facePerm.symm d) = M.faceOf d :=
@@ -392,6 +402,11 @@ theorem vertexDegree_def (d : D) : M.vertexDegree d = minimalPeriod M.σ d := (r
 /-- The face degree of `d` is the minimal period of `d` under `φ`. -/
 theorem faceDegree_def (d : D) : M.faceDegree d = minimalPeriod M.facePerm d := (rfl)
 
+/-- The face of `d` has positive degree iff it is finite, that is, iff `d` is a periodic point of
+the face permutation. -/
+theorem faceDegree_pos_iff {d : D} : 0 < M.faceDegree d ↔ d ∈ periodicPts M.facePerm := by
+  rw [faceDegree_def, minimalPeriod_pos_iff_mem_periodicPts]
+
 /-- Two darts at the same vertex give the same vertex degree. -/
 theorem vertexDegree_eq_of_vertexOf_eq {d d' : D} (h : M.vertexOf d = M.vertexOf d') :
     M.vertexDegree d = M.vertexDegree d' :=
@@ -402,11 +417,28 @@ theorem faceDegree_eq_of_faceOf_eq {d d' : D} (h : M.faceOf d = M.faceOf d') :
     M.faceDegree d = M.faceDegree d' :=
   (M.faceOf_eq_faceOf_iff.1 h).minimalPeriod_eq
 
+/-- The representative of the vertex of `d` has the vertex degree of `d`. -/
+@[simp]
+theorem vertexDegree_out_vertexOf (d : D) : M.vertexDegree (M.vertexOf d).out = M.vertexDegree d :=
+  M.vertexDegree_eq_of_vertexOf_eq (M.vertexOf_out (M.vertexOf d))
+
+/-- The representative of the face of `d` has the face degree of `d`. -/
+@[simp]
+theorem faceDegree_out_faceOf (d : D) : M.faceDegree (M.faceOf d).out = M.faceDegree d :=
+  M.faceDegree_eq_of_faceOf_eq (M.faceOf_out (M.faceOf d))
+
 /-- The number of darts of the face of `d` is the degree of this face. If the face is infinite, then
 both sides are `0`. -/
 theorem ncard_preimage_faceOf (d : D) :
     (M.faceOf ⁻¹' {M.faceOf d}).ncard = M.faceDegree d := by
   rw [preimage_faceOf_singleton, faceDegree_def, Perm.ncard_setOf_sameCycle]
+
+/-- If `d` is a periodic point of the face permutation, then the face of `d` has finitely many
+darts. -/
+theorem finite_preimage_faceOf {d : D} (hd : d ∈ periodicPts M.facePerm) :
+    (M.faceOf ⁻¹' {M.faceOf d}).Finite := by
+  rw [preimage_faceOf_singleton]
+  exact Perm.finite_setOf_sameCycle_of_mem_periodicPts hd
 
 /-- The rotation does not change the vertex degree of a dart. -/
 @[simp]
@@ -442,6 +474,30 @@ theorem mul_faceCount_eq_two_mul_edgeCount {k : ℕ} (h : ∀ d, M.faceDegree d 
     (M.faceDegree_def d).symm.trans (h d)
 
 variable {M} in
+/-- If every face of a map has degree at least `k`, then `k` times the number of faces is at most
+twice the number of edges. If there are infinitely many darts, then both sides are `0`. -/
+theorem mul_faceCount_le_two_mul_edgeCount {k : ℕ} (h : ∀ d, k ≤ M.faceDegree d) :
+    k * M.faceCount ≤ 2 * M.edgeCount := by
+  obtain rfl | hk := k.eq_zero_or_pos
+  · simp
+  obtain _ | hD := finite_or_infinite D
+  swap
+  · -- All the faces are finite, so there are infinitely many of them.
+    have hfiber (f : M.Face) : (M.faceOf ⁻¹' {f}).Finite := by
+      obtain ⟨d, rfl⟩ := M.faceOf_surjective f
+      exact M.finite_preimage_faceOf (M.faceDegree_pos_iff.1 (hk.trans_le (h d)))
+    have : Infinite M.Face := not_finite_iff_infinite.1 fun _ ↦
+      not_finite_iff_infinite.2 hD <| Set.finite_univ_iff.1 <|
+        (Set.toFinite Set.univ).preimage' (f := M.faceOf) fun f _ ↦ hfiber f
+    simp [← natCard_face]
+  have := Fintype.ofFinite D
+  have := Fintype.ofFinite M.Face
+  have hsum : Fintype.card M.Face • k ≤ ∑ f : M.Face, M.faceDegree f.out :=
+    Finset.card_nsmul_le_sum _ _ _ fun f _ ↦ h f.out
+  rw [sum_faceDegree, smul_eq_mul, mul_comm] at hsum
+  rwa [two_mul_edgeCount, ← natCard_face, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
+
+variable {M} in
 /-- If all the faces of a finite map other than the face of `r` have degree `k`, then the degree of
 the face of `r` plus `k` times the number of the other faces is twice the number of edges. The
 number of the other faces is `M.faceCount - 1`; the subtraction is avoided by adding `k` to both
@@ -452,6 +508,26 @@ theorem faceDegree_add_mul_faceCount [Finite D] {k : ℕ} {r : D}
   rw [two_mul_edgeCount, faceCount_def, faceDegree_def]
   exact Perm.minimalPeriod_add_mul_orbitCount fun d hd ↦
     (M.faceDegree_def d).symm.trans (h d (mt M.faceOf_eq_faceOf_iff.1 hd))
+
+/-- Splitting off the root face from the number of faces of degree `j`. -/
+theorem natCard_faceDegree_eq_inner_add [Finite M.Face] (r : D) (j : ℕ) :
+    Nat.card {f : M.Face // M.faceDegree f.out = j} =
+      Nat.card {f : M.Face // M.faceDegree f.out = j ∧ f ≠ M.faceOf r} +
+        if M.faceDegree r = j then 1 else 0 := by
+  let s := {f : M.Face | M.faceDegree f.out = j}
+  have hm : M.faceOf r ∈ s ↔ M.faceDegree r = j := by
+    simp only [s, Set.mem_ofPred_eq, faceDegree_out_faceOf]
+  have hi : (s ∩ {M.faceOf r}).ncard = if M.faceDegree r = j then 1 else 0 := by
+    split
+    next h => rw [Set.inter_singleton_of_mem (hm.mpr h), Set.ncard_singleton]
+    next h => rw [Set.inter_singleton_eq_empty.mpr (mt hm.mp h), Set.ncard_empty]
+  -- Membership in the set difference is precisely the conjunction in the inner subtype.
+  have hall : Nat.card {f : M.Face // M.faceDegree f.out = j} = s.ncard :=
+    Nat.card_coe_set_eq s
+  have hinner : Nat.card {f : M.Face // M.faceDegree f.out = j ∧ f ≠ M.faceOf r} =
+      (s \ {M.faceOf r}).ncard := Nat.card_coe_set_eq (s \ {M.faceOf r})
+  rw [hall, hinner, ← hi, add_comm]
+  exact (Set.ncard_inter_add_ncard_sdiff_eq_ncard s {M.faceOf r}).symm
 
 /-! ### The underlying multigraph -/
 
@@ -498,6 +574,40 @@ theorem isLoopAt_edgeOf_iff (d : D) :
     M.multigraph.IsLoopAt (M.edgeOf d) (M.vertexOf d) ↔ M.vertexOf (M.α d) = M.vertexOf d :=
   ⟨fun h ↦ (M.isLink_edgeOf d).right_unique h,
     fun h ↦ by simpa only [Graph.IsLoopAt, h] using M.isLink_edgeOf d⟩
+
+/-- A subgraph of the multigraph of a map is simple iff the darts of its edges are determined by
+their start vertex and their end vertex. This excludes loops, because the two darts of a loop have
+the same start vertex and the same end vertex. -/
+theorem simple_iff_injOn {H : Graph M.Vertex M.Edge} (hH : H ≤ M.multigraph) :
+    H.Simple ↔
+      Set.InjOn (fun d ↦ (M.vertexOf d, M.vertexOf (M.α d))) (M.edgeOf ⁻¹' H.edgeSet) := by
+  refine ⟨fun h d hd d' hd' hdd' ↦ ?_, fun h ↦ { not_isLoopAt := ?_, eq_of_isLink := ?_ }⟩
+  · obtain ⟨hv, hv'⟩ := Prod.mk.inj hdd'
+    have hlink := (hH.isLink_iff hd).2 (M.isLink_edgeOf d)
+    have hlink' := (hH.isLink_iff hd').2 (M.isLink_edgeOf d')
+    rw [← hv, ← hv'] at hlink'
+    refine ((M.edgeOf_eq_edgeOf_iff.1 (hlink.eq hlink')).resolve_right ?_).symm
+    rintro rfl
+    exact hlink.ne hv
+  · intro e x he
+    rw [← Graph.isLink_self_iff] at he
+    obtain ⟨d, rfl, hd, hd'⟩ := M.multigraph_isLink_iff.1 (he.mono hH)
+    refine M.α_free d (h ?_ he.edge_mem ?_)
+    · rw [Set.mem_preimage, M.edgeOf_α]
+      exact he.edge_mem
+    · simp [hd, hd']
+  · intro e f x y he hf
+    obtain ⟨d, rfl, hd, hd'⟩ := M.multigraph_isLink_iff.1 (he.mono hH)
+    obtain ⟨d', rfl, hv, hv'⟩ := M.multigraph_isLink_iff.1 (hf.mono hH)
+    rw [h he.edge_mem hf.edge_mem (by simp [hd, hd', hv, hv'])]
+
+/-- The multigraph of a map is simple iff two darts with the same start vertex and the same end
+vertex are equal. This excludes loops, see `TauCeti.CombinatorialMap.simple_iff_injOn`, which is the
+version for subgraphs. -/
+theorem simple_multigraph_iff :
+    M.multigraph.Simple ↔
+      ∀ d d', M.vertexOf d = M.vertexOf d' → M.vertexOf (M.α d) = M.vertexOf (M.α d') → d = d' := by
+  simp [M.simple_iff_injOn le_rfl, Set.InjOn]
 
 /-- The edge of a dart `d` links the vertex of `d` to the vertex of the next dart `φ d` of its
 face. -/

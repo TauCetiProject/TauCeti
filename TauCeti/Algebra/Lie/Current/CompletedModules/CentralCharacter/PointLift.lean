@@ -1,0 +1,74 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Lift
+public import TauCeti.Algebra.Lie.Current.AdjointLift.Enveloping
+
+/-!
+# Linear equivariant lifts of the affine character fibers
+
+Let `G` be an affine group over a commutative ring `k`, with finite projective cotangent space and
+Lie algebra `𝔤`, let `Û` be the completed enveloping algebra of the residue central extension of
+`𝔤((t))` for an invariant symmetric form `Φ` and a central value `a`, and let `Z` be its center. Let
+`χ₀ : Z → k` be a character which the loops preserving `Φ` leave invariant, for instance any
+character if these loops fix `Z` (`Subalgebra.comp_centerCongr_symm_of_forall_apply_eq`). Then the
+loops act by twists on the category `C(χ₀)` of discrete `Û`-modules with central character `χ₀`.
+
+Let `Γ₀` be a category with invariant characters `χ₀ p : Z → k`, for `p` in `Γ₀`. This file defines
+the type of coherent systems of `k`-linear functors `C(χ₀ p) ⥤ C(χ₀ q)`, equivariant for the loops,
+for the arrows `p ⟶ q` of `Γ₀`. In the local geometric Langlands correspondence `Γ₀` is the groupoid
+of opers on the punctured disc whose arrows are the isomorphisms of the underlying local systems,
+and it is conjectured that such a system exists at the critical level. None is constructed here, and
+none is asserted to exist.
+
+## Main definitions
+
+* `TauCeti.CurrentAlgebra.PointLift`: the type of linear equivariant lifts of the character fibers,
+  the case of the loop action of `MonoidHom.DiscreteCentralCharacterLift`.
+
+## References
+
+* Edward Frenkel, *Langlands Correspondence for Loop Groups* (2007), §10.1, Conjecture 10.1.2, and
+  §10.3, Conjecture 10.3.10, for the conjectural equivalences between the categories attached to
+  isomorphic local systems.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory
+open TauCeti.UniversalEnvelopingAlgebra
+open scoped LaurentSeries ModuleCat.Algebra
+
+-- The coefficientwise algebra structure matches the module used by the tensor product, and is the
+-- algebra structure on loops of `TauCeti.HopfAlgebra.loopGroup`.
+attribute [local instance 1100] HahnSeries.instAlgebra
+
+namespace TauCeti.CurrentAlgebra
+
+universe w v u v₁ u₁
+
+variable {k : Type w} [CommRing k] {H : Type v} [CommRing H] [HopfAlgebra k H]
+  [Module.Finite k (Bialgebra.CotangentSpace k H)]
+  [Module.Projective k (Bialgebra.CotangentSpace k H)]
+  {Φ : LinearMap.BilinForm k (Module.Dual k (Bialgebra.CotangentSpace k H))}
+  (hΦ : Φ.lieInvariant (Module.Dual k (Bialgebra.CotangentSpace k H)))
+  (hΦs : Φ.IsSymm) (a : k)
+
+/-- **Linear lifts of the character fibers.** For a category `Γ₀` with characters `χ₀ p : Z → k` of
+the center which the loops preserve, the coherent systems of `k`-linear functors, equivariant for
+the loops, between the categories of discrete modules with central characters `χ₀ p` and `χ₀ q`, for
+the arrows `p ⟶ q` of `Γ₀`. -/
+abbrev PointLift {Γ₀ : Type u₁} [Category.{v₁} Γ₀]
+    (χ₀ : Γ₀ → (Subalgebra.center k (CompletedEnveloping Φ hΦ hΦs a) →ₐ[k] k))
+    (hχ₀ : ∀ p (g : Derivation.adjointFormStabilizer k⸨X⸩ Φ), (χ₀ p).comp (Subalgebra.centerCongr
+      ((loopMaurerCartanAction k H Φ).completedEnvelopingAut hΦ hΦs a g).symm).toAlgHom = χ₀ p) :=
+  ((loopMaurerCartanAction k H Φ).completedEnvelopingAut hΦ hΦs a).DiscreteCentralCharacterLift.{u}
+    χ₀ ((loopMaurerCartanAction k H Φ).continuous_completedEnvelopingAut_symm hΦ hΦs a) hχ₀
+
+end TauCeti.CurrentAlgebra

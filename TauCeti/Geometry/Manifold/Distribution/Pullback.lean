@@ -57,9 +57,6 @@ theorem exists_isLocalFrameOn_pullback_ker_mfderiv (h : IsSubmersionAtOfCompleme
         let := IsRCLikeNormedField.rclike 𝕜
         infer_instance
       exact FiniteDimensional.completeSpace 𝕜 E
-    let _ : FiniteDimensional 𝕜 E' := Module.Finite.of_injective
-      (h.equiv.symm.toLinearMap ∘ₗ LinearMap.inl 𝕜 E' F)
-      (h.equiv.symm.injective.comp LinearMap.inl_injective)
     let _ := (hf.isContMDiffDistribution_ker_mfderiv hmn).fiberBundle
     ∃ s : ι → ∀ y : X, (mfderiv I J f (g y)).ker,
       IsLocalFrameOn IX (Fin (finrank 𝕜 E - finrank 𝕜 E') → 𝕜) m
@@ -68,7 +65,7 @@ theorem exists_isLocalFrameOn_pullback_ker_mfderiv (h : IsSubmersionAtOfCompleme
       ∀ i y, g y ∈ h.domChart.source → (s i y : TangentSpace I (g y)) =
           mpullback I 𝓘(𝕜, E) (h.domChart.extend I)
             (fun z ↦ (h.equiv.symm (0, b i) : TangentSpace 𝓘(𝕜, E) z)) (g y) := by
-  intro _ _ _ _
+  intro _ _ _
   let hD := hf.isContMDiffDistribution_ker_mfderiv hmn
   let hframe := h.isDistributionFrameOn_ker_mfderiv b hmn
   exact ⟨_, (hframe.isLocalFrameOn_bundleFrame hD).pullback g hg,

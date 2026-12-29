@@ -8,14 +8,16 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Homology.DerivedCategory.Basic
 public import Mathlib.RingTheory.Ideal.Maps
-import TauCeti.Algebra.Homology.DerivedCategory.TStructure
+import TauCeti.Algebra.Homology.DerivedCategory.Homology.SingleShift
 import TauCeti.Algebra.Module.LinearMap.SMul
 
 /-!
-# Vanishing in the derived category of modules
+# Vanishing and shifts in the derived category of modules
 
 Over a zero ring every derived object is zero. Over any ring, maps between stalks in the
 same degree vanish if a scalar annihilates the source and acts injectively on the target.
+For a nonzero ring, the shift of the regular module determines its index
+(`DerivedCategory.nonempty_iso_shift_singleFunctor_obj_ring_iff`).
 -/
 
 public section
@@ -45,3 +47,15 @@ theorem IsSMulRegular.subsingleton_hom_single_of_mem_annihilator
   exact TauCeti.subsingleton_linearMap_of_smul_eq_of_isSMulRegular (z := (0 : R)) (μ := r) (ν := 0)
     (fun x ↦ (zero_smul R x).trans (Module.mem_annihilator.mp hN x).symm)
     (fun _ ↦ rfl) (by simpa only [sub_zero] using hr)
+
+/-- For a ring `R` viewed as a module over itself in degree zero of the derived category
+of `R`-modules, the shifts by `m` and `n` are isomorphic exactly when `m = n` or `R` is
+the zero ring. -/
+theorem DerivedCategory.nonempty_iso_shift_singleFunctor_obj_ring_iff
+    (R : Type u) [Ring R]
+    [HasDerivedCategory.{w} (ModuleCat.{u} R)] (m n : ℤ) :
+    Nonempty (((singleFunctor (ModuleCat R) 0).obj (ModuleCat.of R R))⟦m⟧ ≅
+      ((singleFunctor (ModuleCat R) 0).obj (ModuleCat.of R R))⟦n⟧) ↔
+      m = n ∨ Subsingleton R :=
+  (nonempty_iso_shift_singleFunctor_obj_iff (ModuleCat.of R R) 0 m n).trans
+    (or_congr Iff.rfl ModuleCat.isZero_iff_subsingleton)

@@ -135,7 +135,7 @@ theorem bruhatCell_subset_standardParabolic_of_mem_closure {J : Set T.simple}
       (ih : T.bruhatCell w ⊆ T.standardParabolic J) :
       T.bruhatCell (s * w) ⊆ T.standardParabolic J := by
     intro g hg
-    obtain ⟨a, ha, b, hb, rfl⟩ := T.subset_bruhatCell_mul_of_mem_simple s.property w hg
+    obtain ⟨a, ha, b, hb, rfl⟩ := T.subset_bruhatCell_mul _ w hg
     exact (T.standardParabolic J).mul_mem (T.bruhatCell_subset_standardParabolic hs ha) (ih hb)
   induction hw using Subgroup.closure_induction_left with
   | one =>

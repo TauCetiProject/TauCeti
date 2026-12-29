@@ -32,12 +32,18 @@ and slopes `v`, `v'`, write `Y i = d + h • ∑ j, A i j • v j` and
 with `M = algStabMatrix`. For a stage vector `k`, so that `k i = f (t + c i * h) (Y i)`, and an
 invariant `B` of `f`, the middle sum vanishes; when `M = 0` the last one does too. With two
 different pairs `(d, v)` and `(d', v')` the identity also applies to the two variations of a step
-that enter its symplecticity.
+that enter its symplecticity. If `M = 0`, a step preserves the value of `B` as soon as each term
+`B (v i) (Y' i) + B (Y i) (v' i)` vanishes
+(`TauCeti.ButcherTableau.bilin_add_smul_sum_add_smul_sum_eq`). The two arguments of `B` may lie in
+different spaces, so this also applies to pairs of solutions of two systems, such as a variational
+equation and its adjoint.
 
 ## Main results
 
 * `TauCeti.ButcherTableau.map_add_smul_sum_eq_of_isStage`: every Runge–Kutta step preserves
   every linear invariant of the field.
+* `TauCeti.ButcherTableau.bilin_add_smul_sum_add_smul_sum_eq`: a sufficient condition for a step to
+  preserve a bilinear form.
 * `TauCeti.ButcherTableau.bilin_add_smul_sum_eq_of_isStage`: **Cooper's theorem**. If
   `algStabMatrix = 0`, every step preserves every quadratic invariant `u ↦ B u u` of the field.
 * `TauCeti.ButcherTableau.norm_add_smul_sum_eq_of_isStage`: in particular, if
@@ -56,7 +62,7 @@ that enter its symplecticity.
   Sections IV.1 and IV.2.
 * J. M. Sanz-Serna, *Symplectic Runge–Kutta schemes for adjoint equations, automatic
   differentiation, optimal control, and more*, SIAM Review **58** (2016), 3–33, arXiv:1503.04021,
-  Theorem 2.1 and (2.8).
+  Theorem 2.1, (2.8) and Lemma 2.5.
 -/
 
 public section
@@ -76,6 +82,18 @@ theorem algStabMatrix_eq_zero_iff :
 variable {E P : Type*} [AddCommGroup E] [Module ℝ E] [AddCommGroup P] [Module ℝ P] {T}
   {f : ℝ → E → E} {t h : ℝ} {y : E} {k : Fin s → E}
 
+/-- **Conservation of a bilinear form.** Suppose that the algebraic-stability matrix of the tableau
+vanishes and that the slopes `k` and `l` satisfy `B (k i) (Z i) + B (Y i) (l i) = 0` at the stage
+points `Y i = y + h • ∑ j, A i j • k j` and `Z i = z + h • ∑ j, A i j • l j`. Then one step from
+`(y, z)` preserves the value of `B` (Sanz-Serna, 2015, Lemma 2.5, for a partitioned method with
+equal weights and coefficients). -/
+theorem bilin_add_smul_sum_add_smul_sum_eq {F : Type*} [AddCommGroup F] [Module ℝ F]
+    (hT : T.algStabMatrix = 0) (B : E →ₗ[ℝ] F →ₗ[ℝ] P) {z : F} {l : Fin s → F}
+    (hB : ∀ i, B (k i) (z + h • ∑ j, T.A i j • l j) + B (y + h • ∑ j, T.A i j • k j) (l i) = 0) :
+    B (y + h • ∑ i, T.b i • k i) (z + h • ∑ i, T.b i • l i) = B y z := by
+  simp only [bilin_add_smul_sum_eq, hT, hB, Matrix.zero_apply, smul_zero, zero_smul,
+    Finset.sum_const_zero, add_zero, sub_zero]
+
 /-- **Linear invariants.** Every Runge–Kutta step preserves every linear invariant of the
 field: if `ℓ (f t u) = 0` for all `t` and `u`, then `ℓ` takes the same value at the step
 `y + h • ∑ i, b i • k i` as at `y`, for every stage vector `k`. -/
@@ -94,13 +112,9 @@ then `B z z = B y y` for the step `z = y + h • ∑ i, b i • k i` and every s
 theorem bilin_add_smul_sum_eq_of_isStage (hT : T.algStabMatrix = 0) (B : E →ₗ[ℝ] E →ₗ[ℝ] P)
     (hB : ∀ t u, B (f t u) u + B u (f t u) = 0) (hk : T.IsStage f t y h k) :
     B (y + h • ∑ i, T.b i • k i) (y + h • ∑ i, T.b i • k i) = B y y := by
-  have hstage (i : Fin s) :
-      B (k i) (y + h • ∑ j, T.A i j • k j) + B (y + h • ∑ j, T.A i j • k j) (k i) = 0 := by
-    have hi := hB (t + T.c i * h) (y + h • ∑ j, T.A i j • k j)
-    rwa [← isStage_iff.mp hk i] at hi
-  rw [T.bilin_add_smul_sum_eq, hT]
-  simp only [hstage, Matrix.zero_apply, zero_smul, smul_zero, Finset.sum_const_zero, add_zero,
-    sub_zero]
+  refine bilin_add_smul_sum_add_smul_sum_eq hT B fun i ↦ ?_
+  have hi := hB (t + T.c i * h) (y + h • ∑ j, T.A i j • k j)
+  rwa [← isStage_iff.mp hk i] at hi
 
 /-- If the algebraic-stability matrix of the tableau vanishes and the field is orthogonal to the
 state, `⟪f t u, u⟫ = 0` for all `t` and `u`, every Runge–Kutta step preserves the norm:

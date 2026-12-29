@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
+public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
+import TauCeti.Algebra.MonoidAlgebra.Basic
 
 /-!
 # Central points under base change
@@ -27,6 +29,11 @@ change.
 
 * `TauCeti.HopfAlgebra.isCentralPoint_baseChangePointsMulEquiv_symm_iff`: the unbundled
   base-change equivalence preserves and reflects universal centrality.
+* `TauCeti.HopfAlgebra.IsCentralPoint.pointsBaseChange`,
+  `TauCeti.HopfAlgebra.isCentralPoint_pointsBaseChange_iff`: base change of a rational point
+  preserves centrality, and reflects it for a flat group and an injective base change.
+* `BialgHom.isCentralPoint_monoidAlgebraBaseChange_iff`: centrality of a homomorphism from a
+  diagonalizable group to a flat affine group can be tested after an injective base change.
 * `TauCeti.CommHopfAlgCat.isCentralPoint_baseChangePointsMulEquiv_iff`: the corresponding
   statement for bundled commutative Hopf algebras and their functors of points.
 
@@ -98,6 +105,38 @@ theorem isCentralPoint_baseChangePointsMulEquiv_symm_iff
     simpa only [MulEquiv.apply_symm_apply] using (hg.commute_mapValue φK
       (AlgHom.baseChangePointsMulEquiv
         (k := k) (K := K) (A := H) (R := B) h)).eq
+
+/-- **Base change of a rational point preserves centrality.** -/
+theorem IsCentralPoint.pointsBaseChange {H : Type v} [CommRing H] [_root_.Bialgebra k H]
+    {g : WithConv (H →ₐ[k] k)} (hg : IsCentralPoint g) (K : Type w) [CommRing K] [Algebra k K] :
+    IsCentralPoint (AlgHom.pointsBaseChange K g) := by
+  rw [AlgHom.pointsBaseChange_def, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    ← isCentralPoint_baseChangePointsMulEquiv_symm_iff, MulEquiv.symm_apply_apply]
+  exact hg.mapValue _
+
+/-- **Centrality of a rational point can be tested after an injective base change** `k → K`, for
+instance an extension of fields, if the group is flat over `k`. -/
+@[simp]
+theorem isCentralPoint_pointsBaseChange_iff {H : Type v} [CommRing H] [_root_.Bialgebra k H]
+    [Module.Flat k H] [FaithfulSMul k K] {g : WithConv (H →ₐ[k] k)} :
+    IsCentralPoint (AlgHom.pointsBaseChange K g) ↔ IsCentralPoint g := by
+  rw [AlgHom.pointsBaseChange_def, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    ← isCentralPoint_baseChangePointsMulEquiv_symm_iff, MulEquiv.symm_apply_apply]
+  exact isCentralPoint_mapValue_iff (FaithfulSMul.algebraMap_injective k K)
+
+/-- **Centrality of a homomorphism `D(X) → G` can be tested after an injective base change**
+`k → K`, for instance an extension of fields, if `G` is flat over `k`. -/
+@[simp]
+theorem _root_.BialgHom.isCentralPoint_monoidAlgebraBaseChange_iff {H : Type v} [CommRing H]
+    [_root_.Bialgebra k H] [Module.Flat k H] {X : Type*} [CommMonoid X] [FaithfulSMul k K]
+    (ν : H →ₐc[k] MonoidAlgebra k X) :
+    IsCentralPoint (toConv (ν.monoidAlgebraBaseChange K).toAlgHom) ↔
+      IsCentralPoint (toConv ν.toAlgHom) := by
+  have hφ : Function.Injective (MonoidAlgebra.mapAlgHom X (Algebra.ofId k K)) :=
+    MonoidAlgebra.mapAlgHom_injective (FaithfulSMul.algebraMap_injective k K)
+  rw [← isCentralPoint_baseChangePointsMulEquiv_symm_iff, ← isCentralPoint_mapValue_iff hφ]
+  refine iff_of_eq (congrArg _ (ofConv_injective (AlgHom.ext fun x ↦ ?_)))
+  simp [AlgHom.mapValue_apply]
 
 end HopfAlgebra
 

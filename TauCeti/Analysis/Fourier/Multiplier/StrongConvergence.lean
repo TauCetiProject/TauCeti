@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.Multiplier.Extension
-public import TauCeti.Analysis.Normed.Operator.Dense
+public import TauCeti.Analysis.Normed.Operator.Dense.Basic
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 
 /-!

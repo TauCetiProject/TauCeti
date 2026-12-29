@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Group.Int
 public import Mathlib.Data.Set.Card
 public import Mathlib.Topology.MetricSpace.IsometricSMul
+public import Mathlib.Topology.MetricSpace.Pseudo.Pi
 import Mathlib.Analysis.Normed.Group.Uniform
 import Mathlib.Order.Interval.Set.Infinite
 
@@ -18,6 +19,7 @@ A pseudometric space is uniformly locally finite if the cardinalities of its clo
 of each fixed radius have a common finite bound. We use extended cardinalities, so infinite
 balls cannot satisfy the bound. This property descends along injective maps with uniform
 control of ball images, including injective Lipschitz maps.
+Finite products preserve uniform local finiteness for the supremum metric.
 For groups with a left-invariant distance it suffices to check finiteness of the balls at the
 identity. In particular the integers are uniformly locally finite, whereas the reals are not.
 
@@ -76,6 +78,20 @@ theorem IsUniformlyLocallyFinite.of_injective_lipschitzWith (h : IsUniformlyLoca
     {f : X → Y} {K : NNReal} (hinj : Function.Injective f) (hf : LipschitzWith K f) :
     IsUniformlyLocallyFinite X :=
   h.of_injective_mapsTo_closedBall hinj fun r => ⟨K * r, fun x => hf.mapsTo_closedBall x r⟩
+
+/-- A finite product of uniformly locally finite spaces is uniformly locally finite
+for the supremum metric. -/
+theorem IsUniformlyLocallyFinite.pi {ι : Type*} [Fintype ι] {Z : ι → Type*}
+    [∀ i, PseudoMetricSpace (Z i)] (h : ∀ i, IsUniformlyLocallyFinite (Z i)) :
+    IsUniformlyLocallyFinite (∀ i, Z i) := by
+  refine isUniformlyLocallyFinite_iff.mpr fun r => ?_
+  choose n hn using fun i => isUniformlyLocallyFinite_iff.mp (h i) r
+  refine ⟨∏ i, n i, fun x => ?_⟩
+  have hsub : closedBall x r ⊆ Set.pi Set.univ (fun i => closedBall (x i) r) :=
+    fun y hy i _ => mem_closedBall.mpr ((dist_le_pi_dist y x i).trans (mem_closedBall.mp hy))
+  refine (Set.encard_le_encard hsub).trans ?_
+  rw [Set.encard_pi_eq_prod_encard, Nat.cast_prod]
+  exact Finset.prod_le_prod fun i _ => hn i (x i)
 
 /-- Every finite pseudometric space is uniformly locally finite. -/
 theorem isUniformlyLocallyFinite_of_finite [Finite X] : IsUniformlyLocallyFinite X := by

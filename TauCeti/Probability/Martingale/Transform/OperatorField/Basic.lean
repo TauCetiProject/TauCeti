@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Process.Filtration
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Data.Int.Interval
 import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Apply
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
@@ -54,6 +55,8 @@ The adjoint pairing of the transform with a dual-valued martingale is proved in
   started at `a`, stopped at `b` and shifted by `c` is `z c` plus the weighted differences over
   `(a, n]`; by `TauCeti.martingaleTransform_eq_add_sub_min_add`, at time `b` the transform of the
   process itself exceeds it by `z (g a - c)`.
+* `TauCeti.martingaleTransform_sub_eq_sum_Ioc`: the increment of the transform between two times is
+  the sum of the weighted differences between them.
 
 ## References
 
@@ -125,6 +128,16 @@ theorem martingaleTransform_add_one (h : a ≤ n) (f : ℤ → Ω → E) (ω : �
     sum_insert (by simp)]
   simp only [add_sub_cancel_right]
   abel
+
+variable (z v) in
+/-- Between two times `j ≤ b` at or after the starting time, the transform changes by the weighted
+differences over `(j, b]`. -/
+theorem martingaleTransform_sub_eq_sum_Ioc {j : ℤ} (haj : a ≤ j) (hjb : j ≤ b) (f : ℤ → Ω → E)
+    (ω : Ω) :
+    martingaleTransform z v a f b ω - martingaleTransform z v a f j ω =
+      ∑ k ∈ Ioc j b, v k ω (f k ω - f (k - 1) ω) := by
+  rw [martingaleTransform_apply, martingaleTransform_apply, ← sum_Ioc_add_sum_Ioc _ haj hjb,
+    add_sub_add_left_eq_sub, add_sub_cancel_left]
 
 section Linear
 

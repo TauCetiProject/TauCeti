@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.LinearAlgebra.StdBasis
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
@@ -17,6 +18,7 @@ public import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 public import TauCeti.Data.Set.BoolIndicator
 import TauCeti.LinearAlgebra.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.RaisesDegree.SpanFiltration
 
 /-!
 # Block triangular, unitriangular, Levi, and parahoric subgroups of `GL n R`
@@ -57,6 +59,14 @@ standard subgroups of `GL n R` cut out by entry conditions.
   refinements of the labelling.
 * `TauCeti.leviSubgroup_le_blockTriangularGroup`: the Levi subgroup is contained in the block
   upper triangular subgroup.
+* `TauCeti.leviSubgroup_le_normalizer_unitriangularSubgroup`: the Levi subgroup normalizes the
+  block upper unitriangular subgroup.
+* `TauCeti.leviSubgroup_comp_of_injective`, `TauCeti.leviSubgroup_toDual`: the Levi subgroup only
+  depends on which indices have the same label, and not on the order of the labels.
+* `TauCeti.map_mem_leviSubgroup`: a ring homomorphism maps block-diagonal matrices to block-diagonal
+  matrices.
+* `TauCeti.comap_generalLinearGroupMap_leviSubgroup`: along an injective ring homomorphism, a matrix
+  is block diagonal exactly when its image is.
 * `TauCeti.blockTriangularGroup_inf_leviSubgroup_le`: a block-diagonal block triangular element
   stays block triangular for any ranking `b'` whose strict inequalities between indices with the
   same label are strict inequalities of `b`.
@@ -66,6 +76,9 @@ standard subgroups of `GL n R` cut out by entry conditions.
 * `Matrix.GeneralLinearGroup.smul_pi_le_pi_iff`: `g ∈ GL n R` maps the vectors with coordinates
   in `I` on `s` into those with coordinates in `I` on `t` exactly when `g_{ab} ∈ I` for `a ∈ t`,
   `b ∉ s` (the case of `Matrix.map_mulVecLin_pi_le_pi_iff` for a square invertible matrix).
+* `Matrix.GeneralLinearGroup.smul_spanSubset_le_spanSubset_iff`: `g ∈ GL n R` maps the span of the
+  standard basis vectors in `s` into the span of those in `t` exactly when `g_{ij} = 0` for `i ∉ t`,
+  `j ∈ s`.
 * `TauCeti.exists_mem_unitriangularSubgroup_mul_map_apply_mem`: if `N - 1` is strictly block
   upper triangular and every `a : S` is moved into `A` by adding an element of the image of `f`,
   some block upper unitriangular `r` puts every entry of `N * r.map f` in `{0, 1} ∪ A`.
@@ -315,6 +328,13 @@ theorem leviSubgroup_le_blockTriangularGroup [LinearOrder α] :
     leviSubgroup τ R ≤ blockTriangularGroup R τ :=
   fun _ hg ↦ mem_blockTriangularGroup_iff.mpr fun _ _ hji ↦ (mem_leviSubgroup τ).mp hg _ _ hji.ne'
 
+variable (R) in
+/-- The block diagonal matrices normalize the block upper unitriangular matrices. -/
+theorem leviSubgroup_le_normalizer_unitriangularSubgroup [LinearOrder α] :
+    leviSubgroup τ R ≤ Subgroup.normalizer (unitriangularSubgroup τ R : Set (GL n R)) :=
+  leviSubgroup_le_blockTriangularGroup.trans
+    (blockTriangularGroup_le_normalizer_unitriangularSubgroup R τ)
+
 /-- The underlying matrix of a Levi element is block triangular. -/
 theorem blockTriangular_val_of_mem_leviSubgroup [LinearOrder α] {μ : n → α} {C : GL n R}
     (hC : C ∈ leviSubgroup μ R) : C.val.BlockTriangular μ :=
@@ -337,6 +357,33 @@ theorem blockTriangularGroup_inf_leviSubgroup_le {β γ : Type*} [LinearOrder β
 theorem diagGL_mem_leviSubgroup (t : n → Rˣ) :
     GeneralLinearGroup.diagonal t ∈ leviSubgroup τ R :=
   (mem_leviSubgroup τ).mpr fun _ _ hij ↦ by simp [ne_of_apply_ne τ hij]
+
+/-- An injective relabelling does not change the Levi subgroup, which only depends on which indices
+have the same label. -/
+theorem leviSubgroup_comp_of_injective {β : Type*} {e : α → β} (he : Function.Injective e)
+    (R : Type*) [CommRing R] : leviSubgroup (e ∘ τ) R = leviSubgroup τ R := by
+  ext g
+  simp [he.ne_iff]
+
+/-- The Levi subgroup for the labels in the opposite order is the same. -/
+@[simp]
+theorem leviSubgroup_toDual (R : Type*) [CommRing R] :
+    leviSubgroup (OrderDual.toDual ∘ τ) R = leviSubgroup τ R :=
+  leviSubgroup_comp_of_injective τ OrderDual.toDual.injective R
+
+/-- Along an injective ring homomorphism `f`, an invertible matrix is block diagonal exactly when
+its image under `f` is: the preimage of the Levi subgroup is the Levi subgroup. -/
+theorem comap_generalLinearGroupMap_leviSubgroup {S : Type*} [CommRing S] {f : R →+* S}
+    (hf : Function.Injective f) :
+    (leviSubgroup τ S).comap (GeneralLinearGroup.map f) = leviSubgroup τ R := by
+  ext g
+  simp [map_eq_zero_iff f hf]
+
+variable {τ} in
+/-- A ring homomorphism maps block diagonal matrices to block diagonal matrices. -/
+theorem map_mem_leviSubgroup {S : Type*} [CommRing S] (f : R →+* S) {g : GL n R}
+    (hg : g ∈ leviSubgroup τ R) : GeneralLinearGroup.map f g ∈ leviSubgroup τ S :=
+  (mem_leviSubgroup τ).2 fun i j hij ↦ by simp [(mem_leviSubgroup τ).1 hg i j hij]
 
 /-- For a constant labelling, the Levi subgroup is all of `GL n R`. -/
 @[simp]
@@ -388,6 +435,15 @@ theorem smul_pi_le_pi_iff (g : GL n R) {s t : Set n} {I : Ideal R} :
   convert Iff.rfl using 2
   ext x
   simp [Submodule.mem_smul_pointwise_iff_exists, Units.smul_def, Matrix.smul_eq_mulVec]
+
+/-- An invertible matrix maps the coordinate subspace of `s` into that of `t` exactly when its
+entries `g i j` with `j ∈ s` and `i ∉ t` vanish. -/
+theorem smul_spanSubset_le_spanSubset_iff (g : GL n R) {s t : Set n} :
+    g • Pi.spanSubset R s ≤ Pi.spanSubset R t ↔
+      ∀ i j, j ∈ s → i ∉ t → (g : Matrix n n R) i j = 0 := by
+  rw [← forall_mulVec_mem_spanSubset_iff (p := (· ∈ s)) (q := (· ∈ t))]
+  simp [IsMemLE.le_iff_mem_imp_mem, Submodule.mem_smul_pointwise_iff_exists, Units.smul_def,
+    Matrix.smul_eq_mulVec]
 
 end GeneralLinearGroup
 

@@ -6,12 +6,10 @@ Authors: Bastiaan J Braams
 module
 
 public import Mathlib.Analysis.MellinTransform
-import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.Contour.HorizontalLineShift
 import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.MellinTransform.StripBounds
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
-import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Basic
 
 /-!
 # Exponential decay of Mellin transforms on vertical lines
@@ -50,33 +48,15 @@ open scoped Interval
 
 namespace TauCeti
 
-/-- An interval `[σ₁, σ₂]` with `a < σ₁` and `σ₂ < b` keeps a margin `δ > 0` from `a` and `b`. -/
-private theorem exists_margin {a b σ₁ σ₂ : ℝ} (ha : a < σ₁) (hb : σ₂ < b) :
-    ∃ δ > 0, a + δ < σ₁ ∧ σ₂ < b - δ := by
-  have h₁ := min_le_left (σ₁ - a) (b - σ₂)
-  have h₂ := min_le_right (σ₁ - a) (b - σ₂)
-  have h₃ : 0 < min (σ₁ - a) (b - σ₂) := lt_min (by linarith) (by linarith)
-  exact ⟨min (σ₁ - a) (b - σ₂) / 2, by linarith, by linarith, by linarith⟩
-
-/-- An angle strictly above `β - ε` and strictly inside `(0, β)`. -/
-private theorem exists_angle_Ioo_of_pos {β ε : ℝ} (hβ : 0 < β) (hε : 0 < ε) :
-    ∃ θ : ℝ, β - ε < θ ∧ 0 < θ ∧ θ < β := by
-  have h₁ := min_le_left ε β
-  have h₂ := min_le_right ε β
-  have h₃ : 0 < min ε β := lt_min hε hβ
-  exact ⟨β - min ε β / 2, by linarith, by linarith, by linarith⟩
-
 /-- Closed bounds `-α' ≤ -y ≤ β'` for `y` between `0` and `-η`, strictly inside `(-α, β)`. -/
 private theorem exists_argBounds_uIcc {α β η : ℝ} (hα : 0 < α) (hβ : 0 < β) (hηα : -α < η)
     (hηβ : η < β) :
     ∃ α' β', α' < α ∧ β' < β ∧ ∀ y ∈ [[(0 : ℝ), -η]], -α' ≤ -y ∧ -y ≤ β' := by
-  have h₁ := le_max_left 0 (-η)
-  have h₂ := le_max_right 0 (-η)
-  have h₃ := le_max_left 0 η
-  have h₄ := le_max_right 0 η
-  have h₅ : max 0 (-η) < α := max_lt hα (by linarith)
-  have h₆ : max 0 η < β := max_lt hβ hηβ
-  refine ⟨(α + max 0 (-η)) / 2, (β + max 0 η) / 2, by linarith, by linarith, fun y hy => ?_⟩
+  obtain ⟨α', ha, ha'⟩ := exists_between (max_lt hα (neg_lt.mp hηα))
+  obtain ⟨β', hb, hb'⟩ := exists_between (max_lt hβ hηβ)
+  refine ⟨α', β', ha', hb', fun y hy => ?_⟩
+  obtain ⟨ha₀, haη⟩ := max_lt_iff.mp ha
+  obtain ⟨hb₀, hbη⟩ := max_lt_iff.mp hb
   rcases mem_uIcc.1 hy with h | h <;> constructor <;> linarith [h.1, h.2]
 
 /-- An angle of the open sector `-α < η < β`, with `α, β ≤ π`, lies in `(-π, π]`. -/
@@ -85,27 +65,22 @@ private theorem mem_Ioc_of_sector {α β η : ℝ} (hαπ : α ≤ Real.pi) (hβ
   ⟨by linarith, by linarith⟩
 
 /-- Absolute convergence on the positive half-line after parametrizing the ray by radius. -/
-private theorem mellinConvergent_argRay {F : ℂ → ℂ} {a b α β η : ℝ} {s : ℂ}
-    (hαπ : α ≤ Real.pi) (hβπ : β ≤ Real.pi)
-    (hF : ContinuousOn F {z | z ≠ 0 ∧ -α < z.arg ∧ z.arg < β})
-    (hηα : -α < η) (hηβ : η < β) (hσa : a < s.re) (hσb : s.re < b)
-    (h0 : ∀ α' < α, ∀ β' < β, ∀ δ > 0,
-      F =O[𝓝[≠] 0 ⊓ 𝓟 {z | -α' ≤ z.arg ∧ z.arg ≤ β'}] fun z => ‖z‖ ^ (-a - δ))
-    (hinf : ∀ α' < α, ∀ β' < β, ∀ δ > 0,
-      F =O[Bornology.cobounded ℂ ⊓ 𝓟 {z | -α' ≤ z.arg ∧ z.arg ≤ β'}]
-        fun z => ‖z‖ ^ (-b + δ)) :
+private theorem mellinConvergent_argRay {F : ℂ → ℂ} {a b η : ℝ} {s : ℂ}
+    (hη : η ∈ Ioc (-Real.pi) Real.pi) (hF : ContinuousOn F {z | z ≠ 0 ∧ z.arg = η})
+    (h0 : F =O[𝓝[≠] 0 ⊓ 𝓟 {z | z.arg = η}] fun z => ‖z‖ ^ (-a))
+    (hinf : F =O[Bornology.cobounded ℂ ⊓ 𝓟 {z | z.arg = η}] fun z => ‖z‖ ^ (-b))
+    (hσa : a < s.re) (hσb : s.re < b) :
     MellinConvergent (fun r : ℝ => F (r * exp (η * I))) s := by
   let z (r : ℝ) := (r : ℂ) * exp (η * I)
   have hz (r : ℝ) (hr : 0 < r) : (z r).arg = η :=
-    arg_ofReal_mul_exp_mul_I hr (mem_Ioc_of_sector hαπ hβπ hηα hηβ)
+    arg_ofReal_mul_exp_mul_I hr hη
   have hc : ContinuousOn (F ∘ z) (Ioi 0) := by
     refine hF.comp (by unfold z; fun_prop) fun r hr => ?_
     have hn : z r ≠ 0 := mul_ne_zero (ofReal_ne_zero.mpr (ne_of_gt hr)) (exp_ne_zero _)
-    exact ⟨hn, (hz r hr).symm ▸ hηα, (hz r hr).symm ▸ hηβ⟩
+    exact ⟨hn, hz r hr⟩
   have hp {l : Filter ℝ} (hl : ∀ᶠ r in l, 0 < r) :
-      Tendsto z l (𝓟 {w : ℂ | - -η ≤ w.arg ∧ w.arg ≤ η}) := by
-    refine tendsto_principal.mpr (hl.mono fun r hr => ?_)
-    simp [hz r hr]
+      Tendsto z l (𝓟 {w : ℂ | w.arg = η}) :=
+    tendsto_principal.mpr (hl.mono fun r hr => hz r hr)
   have ht : Tendsto z atTop (Bornology.cobounded ℂ) := by
     apply tendsto_norm_atTop_iff_cobounded.mp
     exact tendsto_id.congr' ((eventually_gt_atTop 0).mono fun r hr =>
@@ -116,16 +91,13 @@ private theorem mellinConvergent_argRay {F : ℂ → ℂ} {a b α β η : ℝ} {
       mul_ne_zero (ofReal_ne_zero.mpr hr.ne') (exp_ne_zero _)⟩
     have hc' : Continuous z := by unfold z; fun_prop
     simpa [z] using (hc'.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Ioi 0))
-  obtain ⟨δ, hδ, ha, hb⟩ := exists_margin hσa hσb
-  refine mellinConvergent_of_isBigO_rpow (hc.locallyIntegrableOn measurableSet_Ioi) ?_ hb ?_ ha
-  · have H := hinf (-η) (by linarith) η hηβ δ hδ
-    refine (H.comp_tendsto (tendsto_inf.mpr ⟨ht, hp (eventually_gt_atTop 0)⟩)).congr' .rfl ?_
+  refine mellinConvergent_of_isBigO_rpow (hc.locallyIntegrableOn measurableSet_Ioi) ?_ hσb ?_ hσa
+  · refine (hinf.comp_tendsto (tendsto_inf.mpr ⟨ht, hp (eventually_gt_atTop 0)⟩)).congr' .rfl ?_
     filter_upwards [eventually_gt_atTop (0 : ℝ)] with r hr
-    simp [z, abs_of_pos hr, sub_eq_neg_add]
-  · have H := h0 (-η) (by linarith) η hηβ δ hδ
-    refine (H.comp_tendsto (tendsto_inf.mpr ⟨hn, hp hpos⟩)).congr' .rfl ?_
+    simp only [Function.comp_apply, show ‖z r‖ = r from norm_ofReal_mul_exp_mul_I hr.le η]
+  · refine (h0.comp_tendsto (tendsto_inf.mpr ⟨hn, hp hpos⟩)).congr' .rfl ?_
     filter_upwards [hpos] with r hr
-    simp [z, abs_of_pos hr, sub_eq_add_neg, add_comm]
+    simp only [Function.comp_apply, show ‖z r‖ = r from norm_ofReal_mul_exp_mul_I hr.le η]
 
 /-- Separate the constant phase and decay factor from the radial Mellin integrand. -/
 private theorem mellin_integrand_argRay_eq (F : ℂ → ℂ) (s : ℂ) (η u : ℝ) :
@@ -135,21 +107,44 @@ private theorem mellin_integrand_argRay_eq (F : ℂ → ℂ) (s : ℂ) (η u : �
     show -s * (↑u - η * I) = s * (η * I) + -s * ↑u by ring,
     show -(↑u - η * I) = -↑u + η * I by ring]
 
-/-- For `a < Re s < b` and `-α < η < β`, the Mellin integrand rotated to the ray `arg z = η`,
+/-- For `a < Re s < b`, continuity and power bounds on the ray `arg z = η` ensure that
 `u ↦ e^{-s(u - iη)} F(e^{-(u - iη)})`, is integrable. -/
-theorem integrable_mellin_argRay {F : ℂ → ℂ} {a b α β η : ℝ} {s : ℂ}
-    (hαπ : α ≤ Real.pi) (hβπ : β ≤ Real.pi)
+theorem integrable_mellin_argRay {F : ℂ → ℂ} {a b η : ℝ} {s : ℂ}
+    (hη : η ∈ Ioc (-Real.pi) Real.pi) (hF : ContinuousOn F {z | z ≠ 0 ∧ z.arg = η})
+    (h0 : F =O[𝓝[≠] 0 ⊓ 𝓟 {z | z.arg = η}] fun z => ‖z‖ ^ (-a))
+    (hinf : F =O[Bornology.cobounded ℂ ⊓ 𝓟 {z | z.arg = η}] fun z => ‖z‖ ^ (-b))
+    (hσa : a < s.re) (hσb : s.re < b) :
+    Integrable fun u : ℝ => exp (-s * (↑u - η * I)) * F (exp (-(↑u - η * I))) := by
+  have h := mellinConvergent_argRay hη hF h0 hinf hσa hσb
+  simp_rw [mellin_integrand_argRay_eq]
+  exact ((mellinConvergent_iff_integrable_exp_smul _ _).mp h).const_mul _
+
+/-- Restrict the sector estimates to a single ray, choosing exponents around `Re s`. -/
+private theorem exists_argRay_bounds {F : ℂ → ℂ} {a b α β η : ℝ} {σ : ℝ}
     (hF : ContinuousOn F {z | z ≠ 0 ∧ -α < z.arg ∧ z.arg < β})
-    (hηα : -α < η) (hηβ : η < β) (hσa : a < s.re) (hσb : s.re < b)
+    (hηα : -α < η) (hηβ : η < β) (hσa : a < σ) (hσb : σ < b)
     (h0 : ∀ α' < α, ∀ β' < β, ∀ δ > 0,
       F =O[𝓝[≠] 0 ⊓ 𝓟 {z | -α' ≤ z.arg ∧ z.arg ≤ β'}] fun z => ‖z‖ ^ (-a - δ))
     (hinf : ∀ α' < α, ∀ β' < β, ∀ δ > 0,
       F =O[Bornology.cobounded ℂ ⊓ 𝓟 {z | -α' ≤ z.arg ∧ z.arg ≤ β'}]
         fun z => ‖z‖ ^ (-b + δ)) :
-    Integrable fun u : ℝ => exp (-s * (↑u - η * I)) * F (exp (-(↑u - η * I))) := by
-  have h := mellinConvergent_argRay hαπ hβπ hF hηα hηβ hσa hσb h0 hinf
-  simp_rw [mellin_integrand_argRay_eq]
-  exact ((mellinConvergent_iff_integrable_exp_smul _ _).mp h).const_mul _
+    ContinuousOn F {z | z ≠ 0 ∧ z.arg = η} ∧ ∃ a' b' : ℝ, a' < σ ∧ σ < b' ∧
+      (F =O[𝓝[≠] 0 ⊓ 𝓟 {z | z.arg = η}] fun z => ‖z‖ ^ (-a')) ∧
+      (F =O[Bornology.cobounded ℂ ⊓ 𝓟 {z | z.arg = η}] fun z => ‖z‖ ^ (-b')) := by
+  obtain ⟨δ, hδ, h⟩ := exists_between (lt_min (sub_pos.mpr hσa) (sub_pos.mpr hσb))
+  obtain ⟨ha, hb⟩ := lt_min_iff.mp h
+  have heq : {z : ℂ | - -η ≤ z.arg ∧ z.arg ≤ η} = {z | z.arg = η} := by
+    ext z
+    simp [le_antisymm_iff, and_comm]
+  refine ⟨hF.mono fun z hz => ⟨hz.1, hz.2.symm ▸ hηα, hz.2.symm ▸ hηβ⟩,
+    a + δ, b - δ, by linarith, by linarith, ?_, ?_⟩
+  · simpa only [heq, neg_add, sub_eq_add_neg] using h0 (-η) (neg_lt.mp hηα) η hηβ δ hδ
+  · simpa only [heq, show -(b - δ) = -b + δ by ring] using hinf (-η) (neg_lt.mp hηα) η hηβ δ hδ
+
+/-- The logarithmic strip stays on the principal branch of the argument. -/
+private theorem arg_exp_neg_of_mem_Ioc {w : ℂ} (h : -w.im ∈ Ioc (-Real.pi) Real.pi) :
+    arg (exp (-w)) = -w.im := by
+  rw [← log_im, log_exp (by simpa using h.1) (by simpa using h.2), neg_im]
 
 /-- A radial power bound controls the logarithmic integrand on either vertical side. -/
 private theorem norm_mellin_vertical_le {F : ℂ → ℂ} {u y η C p : ℝ} (s : ℂ)
@@ -160,7 +155,9 @@ private theorem norm_mellin_vertical_le {F : ℂ → ℂ} {u y η C p : ℝ} (s 
   have hy' : |y| ≤ |η| := by simpa using abs_sub_left_of_mem_uIcc hy
   have hτ : s.im * y ≤ |s.im| * |η| := (le_abs_self _).trans ((abs_mul _ _).trans_le
     (mul_le_mul_of_nonneg_left hy' (abs_nonneg _)))
-  rw [norm_mul, norm_exp_mul_ofReal_add_ofReal_mul_I]
+  rw [norm_mul, norm_exp, mul_re]
+  simp only [add_re, add_im, ofReal_re, ofReal_im, mul_re, mul_im, I_re, I_im,
+    mul_zero, mul_one, sub_zero, add_zero, zero_add]
   refine (mul_le_mul (Real.exp_le_exp.mpr (show (-s).re * u - (-s).im * y ≤
     -s.re * u + |s.im| * |η| by simp; linarith)) h (norm_nonneg _) (Real.exp_nonneg _)).trans ?_
   rw [norm_exp, ← Real.exp_mul, mul_left_comm, ← Real.exp_add, mul_assoc C, ← Real.exp_add]
@@ -179,12 +176,13 @@ private theorem exists_vertical_bound {F : ℂ → ℂ} {a b α β η : ℝ} {s 
     ∃ B : ℝ → ℝ, Tendsto B atTop (𝓝 0) ∧ ∀ᶠ T : ℝ in atTop, ∀ y ∈ [[0, -η]],
       ‖exp (-s * (↑T + y * I)) * F (exp (-(↑T + y * I)))‖ ≤ B T ∧
       ‖exp (-s * (↑(-T) + y * I)) * F (exp (-(↑(-T) + y * I)))‖ ≤ B T := by
-  obtain ⟨δ, hδ, ha, hb⟩ := exists_margin hσa hσb
+  obtain ⟨δ, hδ, h⟩ := exists_between (lt_min (sub_pos.mpr hσa) (sub_pos.mpr hσb))
+  obtain ⟨ha, hb⟩ := lt_min_iff.mp h
   obtain ⟨α', β', hα', hβ', hbnd⟩ := exists_argBounds_uIcc hα hβ hηα hηβ
-  obtain ⟨C, -, ε, hε, hsmall⟩ :=
-    exists_forall_norm_le_of_isBigO_argSector_nhds (h0 α' hα' β' hβ' δ hδ)
-  obtain ⟨D, -, R, hlarge⟩ :=
-    exists_forall_norm_le_of_isBigO_argSector_cobounded (hinf α' hα' β' hβ' δ hδ)
+  obtain ⟨C, -, ε, hε, hsmall⟩ := (h0 α' hα' β' hβ' δ hδ).exists_mem_basis
+    (Metric.nhdsWithin_basis_ball.inf_principal _)
+  obtain ⟨D, -, R, -, hlarge⟩ := (hinf α' hα' β' hβ' δ hδ).exists_mem_basis
+    (Filter.hasBasis_cobounded_norm.inf_principal _)
   let A := Real.exp (|s.im| * |η|)
   have ht (K c : ℝ) (hc : 0 < c) :
       Tendsto (fun T => K * A * Real.exp (-c * T)) atTop (𝓝 0) := by
@@ -197,17 +195,19 @@ private theorem exists_vertical_bound {F : ℂ → ℂ} {a b α β η : ℝ} {s 
   intro y hy
   obtain ⟨hl, hu⟩ := hbnd y hy
   have hyπ := mem_Ioc_of_sector hαπ hβπ ((neg_lt_neg hα').trans_le hl) (hu.trans_lt hβ')
-  have harg (u : ℝ) : arg (exp (-(↑u + y * I))) = -y := by
-    simpa only [ofReal_exp, ofReal_neg, ← exp_add, neg_mul, neg_add] using
-      arg_ofReal_mul_exp_mul_I (Real.exp_pos (-u)) hyπ
+  have hsector (u : ℝ) : exp (-(↑u + y * I)) ∈
+      {z : ℂ | -α' ≤ z.arg ∧ z.arg ≤ β'} := by
+    simp only [mem_ofPred_eq, arg_exp_neg_of_mem_Ioc (w := ↑u + y * I) (by simpa using hyπ)]
+    simpa using And.intro hl hu
   constructor
-  · refine le_max_of_le_left (norm_mellin_vertical_le s hy (hsmall _ (exp_ne_zero _) ?_ ?_ ?_))
-    · simpa [norm_exp] using hT
-    · rwa [harg]
-    · rwa [harg]
+  · apply le_max_of_le_left
+    apply norm_mellin_vertical_le s hy
+    simpa only [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)] using
+      hsmall _ ⟨⟨by simpa [Metric.mem_ball, norm_exp] using hT, exp_ne_zero _⟩, hsector T⟩
   · apply le_max_of_le_right
-    have h := norm_mellin_vertical_le (F := F) (u := -T) s hy
-      (hlarge _ (by simpa [norm_exp] using hR) (by rwa [harg]) (by rwa [harg]))
+    have h := norm_mellin_vertical_le (F := F) (u := -T) (C := D) (p := -b + δ) s hy
+      (by simpa only [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)] using
+        hlarge _ ⟨by simpa [norm_exp] using hR, hsector (-T)⟩)
     simpa only [neg_mul_neg, neg_neg] using h
 
 /-- The logarithmic Mellin integrand is holomorphic throughout the closed strip. -/
@@ -217,23 +217,15 @@ private theorem differentiableOn_mellinSector_integrand {F : ℂ → ℂ} {α β
     (hηα : -α < η) (hηβ : η < β) :
     DifferentiableOn ℂ (fun w : ℂ => exp (-s * w) * F (exp (-w)))
       {w | w.im ∈ [[0, -η]]} := by
+  have he : Differentiable ℂ (fun w : ℂ => exp (-s * w)) := by fun_prop
+  refine he.differentiableOn.mul (hF.fun_comp (f := fun w => exp (-w)) (by fun_prop) ?_)
   intro w hw
   obtain ⟨α', β', hα', hβ', hbnd⟩ := exists_argBounds_uIcc hα hβ hηα hηβ
   obtain ⟨hlo, hhi⟩ := hbnd _ hw
   have hopen₁ : -α < -w.im := lt_of_lt_of_le (neg_lt_neg hα') hlo
   have hopen₂ : -w.im < β := lt_of_le_of_lt hhi hβ'
-  have harg : arg (exp (-w)) = -w.im := by
-    have h := arg_ofReal_mul_exp_mul_I (Real.exp_pos (-w.re))
-      (mem_Ioc_of_sector hαπ hβπ hopen₁ hopen₂)
-    rw [ofReal_exp, ← exp_add, ofReal_neg, ofReal_neg, neg_mul, ← neg_add, re_add_im] at h
-    exact h
-  have hmem : exp (-w) ∈ {z | z ≠ 0 ∧ -α < z.arg ∧ z.arg < β} :=
-    ⟨exp_ne_zero _, harg.symm ▸ hopen₁, harg.symm ▸ hopen₂⟩
-  have hFd := hF.differentiableAt
-    ((isOpen_setOf_ne_zero_and_neg_lt_arg_and_arg_lt α hβπ).mem_nhds hmem)
-  have hE : DifferentiableAt ℂ (fun w : ℂ => exp (-s * w)) w := by fun_prop
-  have hN : DifferentiableAt ℂ (fun w : ℂ => exp (-w)) w := by fun_prop
-  exact (hE.mul (hFd.comp w hN)).differentiableWithinAt
+  have harg := arg_exp_neg_of_mem_Ioc (w := w) (mem_Ioc_of_sector hαπ hβπ hopen₁ hopen₂)
+  exact ⟨exp_ne_zero _, harg.symm ▸ hopen₁, harg.symm ▸ hopen₂⟩
 
 /-- Rotating the Mellin ray inside the sector does not change the integral: for
 `a < Re s < b` and `-α < η < β`, `𝓜f(s) = ∫ e^{-s(u - iη)} F(e^{-(u - iη)}) du`. -/
@@ -255,8 +247,12 @@ theorem mellin_eq_integral_argRay {f : ℝ → ℂ} {F : ℂ → ℂ} {a b α β
   have hi (y : ℝ) (hy : y ∈ [[0, -η]]) : Integrable fun x : ℝ => G (x + y * I) := by
     obtain ⟨_, _, ha, hb, H⟩ := exists_argBounds_uIcc hα hβ hηα hηβ
     obtain ⟨hl, hu⟩ := H y hy
-    simpa [G, sub_eq_add_neg] using integrable_mellin_argRay hαπ hβπ hF.continuousOn
-      ((neg_lt_neg ha).trans_le hl) (hu.trans_lt hb) hσa hσb h0 hinf
+    have hyα := (neg_lt_neg ha).trans_le hl
+    have hyβ := hu.trans_lt hb
+    obtain ⟨hc, _, _, h₁, h₂, h₀, htop⟩ :=
+      exists_argRay_bounds hF.continuousOn hyα hyβ hσa hσb h0 hinf
+    simpa [G, sub_eq_add_neg] using integrable_mellin_argRay (s := s)
+      (mem_Ioc_of_sector hαπ hβπ hyα hyβ) hc h₀ htop h₁ h₂
   have H := Contour.integral_horizontal_eq_of_norm_le (F := G)
     (min_le_max : min 0 (-η) ≤ max 0 (-η))
     hd.continuousOn (hd.mono fun _ hw => ⟨hw.1.le, hw.2.le⟩)
@@ -309,22 +305,22 @@ theorem exists_norm_mellin_le_exp_argRay {f : ℝ → ℂ} {F : ℂ → ℂ}
   rcases lt_or_ge σ₂ σ₁ with hlt | hle
   · exact ⟨0, fun _ h => False.elim (hlt.not_ge (h.1.trans h.2))⟩
   let g (r : ℝ) := F (r * exp (η * I))
-  have hc (σ : ℝ) (h : σ ∈ Icc σ₁ σ₂) : MellinConvergent g σ :=
-    mellinConvergent_argRay hαπ hβπ hF.continuousOn hηα hηβ (hσ h).1 (hσ h).2 h0 hinf
+  have hc (σ : ℝ) (h : σ ∈ Icc σ₁ σ₂) : MellinConvergent g σ := by
+    obtain ⟨hc, _, _, h₁, h₂, h₀, htop⟩ :=
+      exists_argRay_bounds hF.continuousOn hηα hηβ (hσ h).1 (hσ h).2 h0 hinf
+    exact mellinConvergent_argRay (mem_Ioc_of_sector hαπ hβπ hηα hηβ) hc h₀ htop h₁ h₂
   obtain ⟨M, hM⟩ := (hc _ (left_mem_Icc.mpr hle)).exists_norm_mellin_le_on_strip
     (hc _ (right_mem_Icc.mpr hle))
-  refine ⟨M, fun σ h τ => ?_⟩
-  let s : ℂ := σ + τ * I
-  have hs : s.re = σ := by simp [s]
-  have hmem : s.re ∈ Icc σ₁ σ₂ := hs.symm ▸ h
+  suffices H : ∀ s : ℂ, s.re ∈ Icc σ₁ σ₂ → ‖mellin f s‖ ≤ M * Real.exp (-s.im * η) by
+    refine ⟨M, fun σ h τ => ?_⟩
+    simpa using H (σ + τ * I) (by simpa using h)
+  intro s hmem
   have heq : mellin f s = exp (s * (η * I)) * mellin g s := by
     rw [mellin_eq_integral_argRay hα hαπ hβ hβπ hF hfF h0 hinf hηα hηβ
       (hσ hmem).1 (hσ hmem).2, mellin_eq_integral_exp_smul, ← integral_const_mul]
-    simp_rw [mellin_integrand_argRay_eq]
-    rfl
-  change ‖mellin f s‖ ≤ _
+    simp only [g, mellin_integrand_argRay_eq]
   rw [heq, norm_mul, mul_comm]
-  have he : ‖exp (s * (η * I))‖ = Real.exp (-τ * η) := by simp [norm_exp, s, mul_re]
+  have he : ‖exp (s * (η * I))‖ = Real.exp (-s.im * η) := by simp [norm_exp, mul_re]
   rw [he]
   exact mul_le_mul_of_nonneg_right (hM s hmem) (Real.exp_nonneg _)
 
@@ -363,8 +359,10 @@ theorem isBigO_mellin_of_differentiableOn_sector {f : ℝ → ℂ} {F : ℂ → 
       (fun p : ℝ × ℝ => mellin f (p.1 + p.2 * I))
         =O[𝓟 (Icc σ₁ σ₂) ×ˢ atBot] (fun p => Real.exp ((α - ε) * p.2)) := by
   -- Rotate the ray to an angle `θ ∈ (β - ε, β)` for `τ → +∞`, to `-θ'` for `τ → -∞`.
-  obtain ⟨θ, hθε, hθ0, hθβ⟩ := exists_angle_Ioo_of_pos hβ hε
-  obtain ⟨θ', hθ'ε, hθ'0, hθ'α⟩ := exists_angle_Ioo_of_pos hα hε
+  obtain ⟨θ, hθ, hθβ⟩ := exists_between (max_lt (sub_lt_self β hε) hβ)
+  obtain ⟨θ', hθ', hθ'α⟩ := exists_between (max_lt (sub_lt_self α hε) hα)
+  obtain ⟨hθε, hθ0⟩ := max_lt_iff.mp hθ
+  obtain ⟨hθ'ε, hθ'0⟩ := max_lt_iff.mp hθ'
   obtain ⟨M, hM⟩ := exists_norm_mellin_le_exp_argRay hα hαπ hβ hβπ hF hfF h0 hinf
     (by linarith) hθβ hσ
   obtain ⟨M', hM'⟩ := exists_norm_mellin_le_exp_argRay (η := -θ') hα hαπ hβ hβπ hF hfF h0

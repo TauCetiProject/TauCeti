@@ -27,7 +27,8 @@ neighbourhoods. This supports identity theorems after lifting an accumulating se
 coordinates, including one-sided approaches to the branch cut.
 
 As `z → ∞`, the real part of `log z` tends to `+∞`, and `log` carries sectors to horizontal strips.
-So a limit in the logarithmic coordinate `ζ = log z` pulls back to one in `z`.
+So a limit in the logarithmic coordinate `ζ = log z` pulls back to one in `z`. Conversely, `exp`
+carries horizontal strips to sectors as `Re ζ → +∞`, so a limit in `z` pulls back to one in `ζ`.
 
 ## Main results
 
@@ -35,8 +36,13 @@ So a limit in the logarithmic coordinate `ζ = log z` pulls back to one in `z`.
 * `Complex.log_div_eq_sub_log_iff`: `log (x / y) = log x - log y` exactly when
   `arg x - arg y ∈ (-π, π]`.
 * `Complex.log_div_of_re_pos`: if `0 < x.re` and `0 < y.re`, then `log (x / y) = log x - log y`.
+* `Complex.log_mul_of_re_pos`: if `0 < x.re` and `0 < y.re`, then `log (x * y) = log x + log y`;
+  for example `log (1 + z ^ 2) = log (z + I) + log (z - I)` for `0 < z.re`
+  (`Complex.log_one_add_sq_of_re_pos`).
 * `Complex.log_sq`: `log (z ^ 2) = 2 * log z` for `-π/2 < arg z ≤ π/2`.
 * `Complex.log_div_ofReal`: `log (x / r) = log x - Real.log r` for `x ≠ 0` and `r > 0`.
+* `Complex.log_ofReal_mul_exp_mul_I`: `log (r e^{iθ}) = Real.log r + θ i` for `r > 0` and
+  `-π < θ ≤ π`.
 * `Complex.log_neg_eq_log_sub_pi_mul_I_iff`: `log (-z) = log z - π I` exactly when `z` lies in
   the open upper half-plane or on the negative real axis.
 * `Real.re_log_one_sub_exp_ofReal_mul_I` gives the real part of the logarithm of a chord from
@@ -50,8 +56,13 @@ So a limit in the logarithmic coordinate `ζ = log z` pulls back to one in `z`.
 * `Complex.tendsto_log_nhdsWithin_inter_compl`: continuity within a set gives convergence of
   `log` from punctured neighbourhoods to punctured neighbourhoods.
 * `Complex.tendsto_log_cobounded`: `Re (log z) → +∞` as `z → ∞`.
+* `Real.tendsto_ofReal_add_ofReal_mul_log_cobounded_sector`: for `r > 0`, as `z → ∞` in the
+  sector `|r arg z + θ| ≤ β`, `c + r log z` stays in the strip `|Im ζ + θ| ≤ β` and its real part
+  tends to `+∞`.
 * `Complex.tendsto_log_cobounded_sector`: as `z → ∞` in the sector `|arg z + θ| ≤ β`, `log z` stays
   in the strip `|Im ζ + θ| ≤ β` and `Re (log z) → +∞`.
+* `Complex.tendsto_exp_add_mul_I_cobounded_sector`: as `Re ζ → +∞` in the strip
+  `|Im ζ + θ| ≤ β`, `exp (ζ + iθ)` tends to infinity in the sector `|arg z| ≤ β`.
 -/
 
 public section
@@ -98,6 +109,23 @@ theorem log_div_of_re_pos {x y : ℂ} (hx : 0 < x.re) (hy : 0 < y.re) :
   exact (log_div_eq_sub_log_iff hx₀ hy₀).2 <|
     (arg_div_eq_sub_arg_iff hx₀ hy₀).1 (arg_div_of_re_pos hx hy)
 
+/-- The principal logarithm of the product of two points of the open right half-plane is the sum of
+their principal logarithms. -/
+theorem log_mul_of_re_pos {x y : ℂ} (hx : 0 < x.re) (hy : 0 < y.re) :
+    log (x * y) = log x + log y := by
+  have hx' := abs_lt.1 (abs_arg_lt_pi_div_two_iff.2 (.inl hx))
+  have hy' := abs_lt.1 (abs_arg_lt_pi_div_two_iff.2 (.inl hy))
+  exact log_mul (ne_zero_of_re_pos hx) (ne_zero_of_re_pos hy)
+    ⟨by linarith [hx'.1, hy'.1], by linarith [hx'.2, hy'.2]⟩
+
+/-- For `z` in the open right half-plane, the factorization `1 + z² = (z + i)(z - i)` splits the
+principal logarithm. -/
+theorem log_one_add_sq_of_re_pos {z : ℂ} (hz : 0 < z.re) :
+    log (1 + z ^ 2) = log (z + I) + log (z - I) := by
+  rw [← log_mul_of_re_pos (by simpa using hz) (by simpa using hz)]
+  congr 1
+  linear_combination I_sq
+
 /-- The principal logarithm of `-z` is that of `z` minus `π I` exactly when the argument drops by
 `π`, that is, when `z` lies in the open upper half-plane or on the negative real axis. -/
 theorem log_neg_eq_log_sub_pi_mul_I_iff {z : ℂ} :
@@ -109,6 +137,11 @@ theorem log_neg_eq_log_sub_pi_mul_I_iff {z : ℂ} :
 theorem log_ofReal_mul_neg_I {r : ℝ} (hr : 0 < r) :
     log ((r : ℂ) * (-I)) = Real.log r - π / 2 * I := by
   rw [log_ofReal_mul hr (neg_ne_zero.mpr I_ne_zero), log_neg_I, neg_mul, sub_eq_add_neg]
+
+/-- The point `r e^{iθ}` with `r > 0` and `-π < θ ≤ π` has principal logarithm `log r + θ i`. -/
+theorem log_ofReal_mul_exp_mul_I {r θ : ℝ} (hr : 0 < r) (hθ : θ ∈ Set.Ioc (-π) π) :
+    log (r * exp (θ * I)) = Real.log r + θ * I := by
+  rw [log_ofReal_mul hr (exp_ne_zero _), log_exp (by simpa using hθ.1) (by simpa using hθ.2)]
 
 /-- The principal logarithm of a square is twice the principal logarithm for `-π/2 < arg z ≤ π/2`,
 the arguments for which `2 arg z` stays in `(-π, π]`. At `z = 0` both sides are `0`. -/
@@ -185,13 +218,38 @@ theorem tendsto_log_cobounded : Tendsto log (cobounded ℂ) (comap re atTop) := 
   rw [← comap_exp_cobounded, tendsto_comap_iff]
   exact tendsto_id.congr' ((eventually_ne_cobounded 0).mono fun z hz => (exp_log hz).symm)
 
+/-- For real `c` and `r > 0`, the map `z ↦ c + r log z`, a logarithm of `e^c z^r`, carries the
+sector `|r arg z + θ| ≤ β` at infinity to the strip `|Im ζ + θ| ≤ β` as `Re ζ → ∞`. -/
+theorem _root_.Real.tendsto_ofReal_add_ofReal_mul_log_cobounded_sector (c : ℝ) {r : ℝ}
+    (hr : 0 < r) (θ β : ℝ) :
+    Tendsto (fun z => (c + r * log z : ℂ)) (cobounded ℂ ⊓ 𝓟 {z | |r * arg z + θ| ≤ β})
+      (comap re atTop ⊓ 𝓟 {ζ | |ζ.im + θ| ≤ β}) := by
+  refine Tendsto.inf (tendsto_comap_iff.2 ?_) (tendsto_principal_principal.2 fun z hz => ?_)
+  · refine (tendsto_atTop_add_const_left _ c
+      ((tendsto_comap_iff.1 tendsto_log_cobounded).const_mul_atTop hr)).congr fun z => ?_
+    simp
+  · simpa [log_im] using hz
+
 /-- The logarithm carries the sector `|arg z + θ| ≤ β` at infinity to the strip
 `|Im ζ + θ| ≤ β` as `Re ζ → ∞`. -/
 theorem tendsto_log_cobounded_sector (θ β : ℝ) :
     Tendsto log (cobounded ℂ ⊓ 𝓟 {z | |arg z + θ| ≤ β})
       (comap re atTop ⊓ 𝓟 {ζ | |ζ.im + θ| ≤ β}) := by
-  refine tendsto_log_cobounded.inf (tendsto_principal_principal.2 fun z hz => ?_)
-  rwa [Set.mem_ofPred_eq, log_im]
+  simpa using Real.tendsto_ofReal_add_ofReal_mul_log_cobounded_sector 0 one_pos θ β
+
+/-- The map `ζ ↦ exp (ζ + iθ)` carries the strip `|Im ζ + θ| ≤ β` as `Re ζ → ∞` to the sector
+`|arg z| ≤ β` at infinity. For `β ≥ π` the sector is the whole plane. -/
+theorem tendsto_exp_add_mul_I_cobounded_sector (θ β : ℝ) :
+    Tendsto (fun ζ : ℂ => exp (ζ + θ * I)) (comap re atTop ⊓ 𝓟 {ζ | |ζ.im + θ| ≤ β})
+      (cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ β}) := by
+  refine Tendsto.inf (tendsto_exp_comap_re_atTop.comp (tendsto_comap_iff.2 ?_))
+    (tendsto_principal_principal.2 fun ζ (hζ : |ζ.im + θ| ≤ β) => ?_)
+  · simpa [Function.comp_def] using tendsto_comap (f := re) (x := atTop)
+  · rcases lt_or_ge β π with hβ | hβ
+    · have him : (ζ + θ * I).im = ζ.im + θ := by simp
+      have := abs_le.1 hζ
+      rwa [Set.mem_ofPred_eq, ← log_im, log_exp (by linarith) (by linarith), him]
+    · exact (abs_arg_le_pi _).trans hβ
 
 end Complex
 

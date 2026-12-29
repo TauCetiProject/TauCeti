@@ -35,9 +35,9 @@ slit plane whose imaginary parts have opposite signs add up to a value in `(-π,
 right half-plane those of `z - 1` and `z + 1` add up to a value in `(-π, π]`. It also records that
 every complex number is rotated onto the nonnegative real axis by the `n`-th power of a unit
 complex number, for every `n ≠ 0`, and computes the argument of `-e^{2iφ}` when `φ` is not a
-multiple of `π`, and that of `1 - e^{iθ}` for `0 < θ < 2π`. For `z` in the open upper half-plane it
-computes the three angles of the triangle `0, 1, z` as arguments and shows that they are positive
-and add up to `π`.
+multiple of `π`, and that of `1 - e^{iθ}` for `0 < θ < 2π`, or of `1 - e^{2πix}` for `x ∉ ℤ`.
+For `z` in the open upper half-plane it computes the three angles of the triangle `0, 1, z` as
+arguments and shows that they are positive and add up to `π`.
 A sector `{|arg ((z - v) / b)| < α}` of half-opening `α`, cut off by a punctured ball about its
 vertex, is the image of an open rectangle in polar coordinates, and so is a slit annulus
 `slitPlane ∩ {r < ‖z‖ < R}`, which is therefore connected. On the slit plane `|arg z| < π`,
@@ -75,6 +75,8 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
 * `Complex.arg_pos_iff`: a complex number has positive argument exactly when it lies in the open
   upper half-plane or on the negative real axis.
 * `Complex.arg_add_pos`: the sum of two complex numbers of positive argument has positive argument.
+* `Complex.arg_add_le_max`: for two points of the closed upper half-plane, the argument of the sum
+  is at most the larger of the two arguments.
 * `Complex.ne_zero_of_im_pos`: a point of the open upper half-plane is nonzero.
 * `Complex.arg_div_of_im_pos`: if `0 < x.im` and `0 < y.im`, then `arg (x / y) = arg x - arg y`.
 * `Complex.im_div_sub_ofReal_neg`: if `0 < z.im` and `0 < r`, then `z / (z - r)` has
@@ -119,6 +121,8 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
 * `Complex.arg_neg_exp_of_div_pi_ne`: if `φ / π` is not an integer, then
   `arg (-e^{2iφ}) = 2φ - π - 2π⌊φ / π⌋`.
 * `Complex.arg_one_sub_exp_mul_I`: `arg (1 - exp (θ i)) = (θ - π) / 2` for `0 < θ < 2π`.
+* `Complex.arg_one_sub_exp_two_pi_mul_I`: `arg (1 - exp (2 π i x)) = π (⟨x⟩ - 1/2)` when `x` is
+  not an integer.
 * `Complex.toIcoMod_arg_exp_mul_I`: `arg (exp (θ i))` and `θ` have the same representative modulo
   `2π` in `[a, a + 2π)`.
 * `Complex.inv_exp_arg_mul_le_exp_abs_arg_mul_abs`,
@@ -156,6 +160,7 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
   bisecting-ray positivity on `slitPlane`, and angular convexity of `{θ | 0 < (z * e^{iθ}).re}`
   on intervals of length at most `π`.
 * `Complex.exp_mem_slitPlane_of_abs_im_lt`: `exp x` lies in the slit plane when `|im x| < π`.
+* `Complex.re_exp_pos_of_abs_im_lt`: `exp x` has positive real part when `|im x| < π / 2`.
 * `Complex.abs_arg_le_pi_div_two_mul_norm_sub_one`: on the unit circle, `|arg z| ≤ (π / 2) ‖z - 1‖`.
 * `Complex.contDiffAt_arg`: the argument is smooth on the slit plane.
 * `TauCeti.continuousAt_abs_arg`: `|arg z|`, the unoriented angle with `1`, is continuous away
@@ -198,18 +203,6 @@ public section
 open Real
 
 namespace Complex
-
-open Filter Topology in
-/-- The punctured open sector `-α < arg z < β` is open when `β ≤ π`. -/
-theorem isOpen_setOf_ne_zero_and_neg_lt_arg_and_arg_lt (α : ℝ) {β : ℝ}
-    (hβ : β ≤ Real.pi) : IsOpen {z : ℂ | z ≠ 0 ∧ -α < z.arg ∧ z.arg < β} := by
-  refine isOpen_iff_eventually.2 fun z0 hz0 => ?_
-  have hslit : z0 ∈ slitPlane :=
-    mem_slitPlane_iff_arg.2 ⟨(lt_of_lt_of_le hz0.2.2 hβ).ne, hz0.1⟩
-  filter_upwards [(continuousAt_arg hslit).eventually (eventually_gt_nhds hz0.2.1),
-    (continuousAt_arg hslit).eventually (eventually_lt_nhds hz0.2.2),
-    eventually_ne_nhds hz0.1] with z hlo hhi hne
-  exact ⟨hne, hlo, hhi⟩
 
 /-- The argument of a quotient is the difference of the arguments exactly when that difference
 lies in `(-π, π]`. -/
@@ -332,6 +325,35 @@ theorem arg_add_pos {z w : ℂ} (hz : 0 < arg z) (hw : 0 < arg w) : 0 < arg (z +
   rw [arg_pos_iff] at hz hw ⊢
   rw [add_im, add_re]
   grind
+
+/-- The argument of a sum of two points of the closed upper half-plane is at most the larger of
+their arguments. For points on both sides of the real axis this can fail: the sum of two conjugate
+points of negative real part has argument `π`. -/
+theorem arg_add_le_max {z w : ℂ} (hz : 0 ≤ arg z) (hw : 0 ≤ arg w) :
+    arg (z + w) ≤ max (arg z) (arg w) := by
+  wlog h : arg z ≤ arg w generalizing z w
+  · rw [add_comm, max_comm]
+    exact this hw hz (le_of_not_ge h)
+  rw [max_eq_right h]
+  rcases eq_or_ne z 0 with rfl | hz₀
+  · rw [zero_add]
+  rcases eq_or_ne w 0 with rfl | hw₀
+  · rwa [add_zero]
+  rcases eq_or_ne (z + w) 0 with hzw | hzw
+  · rwa [hzw, arg_zero]
+  rcases hw.eq_or_lt with hw' | hw'
+  · -- both points are nonnegative real numbers
+    obtain ⟨hzr, hzi⟩ := arg_eq_zero_iff.1 (hz.antisymm' (h.trans_eq hw'.symm))
+    obtain ⟨hwr, hwi⟩ := arg_eq_zero_iff.1 hw'.symm
+    rw [← hw', arg_eq_zero_iff.2 ⟨by simpa using add_nonneg hzr hwr, by simp [hzi, hwi]⟩]
+  have hzw₀ : 0 ≤ arg (z + w) := arg_nonneg_iff.2 <| by
+    simpa using add_nonneg (arg_nonneg_iff.1 hz) (arg_nonneg_iff.1 hw)
+  -- the determinants of `z`, `w` and of `z + w`, `w` agree
+  rw [arg_le_arg_iff_of_sub_mem_Ioc hz₀ hw₀
+    ⟨by linarith [arg_le_pi z], by linarith [arg_le_pi w]⟩] at h
+  rw [arg_le_arg_iff_of_sub_mem_Ioc hzw hw₀
+    ⟨by linarith [arg_le_pi (z + w)], by linarith [arg_le_pi w]⟩, add_re, add_im]
+  linarith
 
 /-- Every point in the open upper half-plane is nonzero. -/
 theorem ne_zero_of_im_pos {z : ℂ} (hz : 0 < z.im) : z ≠ 0 := by
@@ -532,6 +554,22 @@ theorem arg_one_sub_exp_mul_I {θ : ℝ} (hθ : θ ∈ Set.Ioo 0 (2 * π)) :
     Real.sin_pos_of_pos_of_lt_pi (by linarith [hθ.1]) (by linarith [hθ.2])
   rw [hfac, arg_ofReal_mul (by positivity), arg_exp_mul_I, toIocMod_eq_self]
   constructor <;> linarith [hθ.1, hθ.2, Real.pi_pos]
+
+/-- For a real number `x` that is not an integer, the argument of `1 - exp (2 π i x)` is
+`π (⟨x⟩ - 1/2)`, where `⟨x⟩ = Int.fract x` is the fractional part of `x`. -/
+theorem arg_one_sub_exp_two_pi_mul_I {x : ℝ} (hx : Int.fract x ≠ 0) :
+    arg (1 - exp (2 * π * I * x)) = π * (Int.fract x - 1 / 2) := by
+  -- This is `arg_one_sub_exp_mul_I` at the angle `2 π ⟨x⟩ ∈ (0, 2π)`.
+  have hexp : exp (2 * π * I * x) = exp ((2 * π * Int.fract x : ℝ) * I) := by
+    have h : 2 * π * I * x = (2 * π * Int.fract x : ℝ) * I + (⌊x⌋ : ℂ) * (2 * π * I) := by
+      rw [Int.fract]
+      push_cast
+      ring
+    rw [h, exp_add, exp_int_mul_two_pi_mul_I, mul_one]
+  have hpos : 0 < Int.fract x := (Int.fract_nonneg x).lt_of_ne (Ne.symm hx)
+  have hlt := Int.fract_lt_one x
+  rw [hexp, arg_one_sub_exp_mul_I ⟨mul_pos Real.two_pi_pos hpos, by nlinarith [Real.pi_pos]⟩]
+  ring
 
 /-- The inverse of `exp (arg u * r)` is at most `exp (|arg u| * |r|)`. -/
 theorem inv_exp_arg_mul_le_exp_abs_arg_mul_abs (u : ℂ) (r : ℝ) :
@@ -736,6 +774,12 @@ theorem exp_mem_slitPlane_of_abs_im_lt {x : ℂ} (hx : |x.im| < π) : exp x ∈ 
   obtain ⟨h₁, h₂⟩ := abs_lt.1 hx
   rw [exp_mem_slitPlane, (toIocMod_eq_self _).2 ⟨h₁, by linarith [pi_pos]⟩]
   exact h₂.ne
+
+/-- The exponential of a point of the horizontal strip `|im x| < π / 2` lies in the right
+half-plane. -/
+theorem re_exp_pos_of_abs_im_lt {x : ℂ} (hx : |x.im| < π / 2) : 0 < (exp x).re := by
+  rw [exp_re]
+  exact mul_pos (Real.exp_pos _) (Real.cos_pos_of_mem_Ioo (abs_lt.1 hx))
 
 /-- **The argument near one on the unit circle.** A unit complex number `z` has
 `|arg z| ≤ (π / 2) ‖z - 1‖`: writing `z = exp (i θ)` with `θ = arg z`, `‖z - 1‖ = 2 |sin (θ / 2)|`
