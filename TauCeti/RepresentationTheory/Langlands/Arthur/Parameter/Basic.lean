@@ -188,6 +188,12 @@ theorem restrict_mul_arthurSL2 (ψ : ArthurParameter σ I) (x : W × SL(2, k)) (
     ψ.restrict x * ψ.arthurSL2 s = ψ (x, s) := by
   simpa using ψ.toMonoidHom.apply_mk_one_mul_apply_one_mk x s
 
+/-- An Arthur parameter is determined by its restrictions to `W × SL₂(k)` and to the Arthur
+`SL₂`. -/
+theorem ext_restrict {ψ ψ' : ArthurParameter σ I} (h : ψ.restrict = ψ'.restrict)
+    (h' : ψ.arthurSL2 = ψ'.arthurSL2) : ψ = ψ' :=
+  ext fun x ↦ by rw [← restrict_mul_arthurSL2, ← restrict_mul_arthurSL2, h, h']
+
 /-- An Arthur parameter which is trivial on the Arthur `SL₂` is determined by its restriction to
 `W × SL₂(k)`. -/
 theorem apply_of_arthurSL2_eq_one {ψ : ArthurParameter σ I} (h : ψ.arthurSL2 = 1)
@@ -387,6 +393,14 @@ theorem restrict_coprodSL2 : (φ.coprodSL2 θ hθ h).restrict = φ :=
 theorem arthurSL2_coprodSL2 : (φ.coprodSL2 θ hθ h).arthurSL2 = θ :=
   MonoidHom.ext fun s ↦ by simp
 
+/-- Conjugation of the Arthur parameter `(x, s) ↦ φ x * θ s` conjugates `φ` and `θ`. -/
+theorem smul_coprodSL2 [SeparatelyContinuousMul (LGroup σ k)]
+    (x : (rightHom : LGroup σ k →* W).ker) :
+    x • φ.coprodSL2 θ hθ h =
+      (x • φ).coprodSL2 ((MulAut.conj (x : LGroup σ k)).toMonoidHom.comp θ) (hθ.conj x)
+        fun y s ↦ (h y s).map (MulAut.conj (x : LGroup σ k)) :=
+  ArthurParameter.ext_restrict (by simp) (by simp)
+
 end Prod
 
 /-- An admissible parameter `φ`, as the Arthur parameter `(x, s) ↦ φ x` trivial on the Arthur
@@ -459,8 +473,7 @@ instance [NeZero (Nat.card σ.range : k)] : Inhabited (ArthurParameter σ I) :=
 @[simp]
 theorem coprodSL2_restrict_arthurSL2 [IsTopologicalRing k] (ψ : ArthurParameter σ I) :
     ψ.restrict.coprodSL2 ψ.arthurSL2 ψ.isAlgebraic_arthurSL2 ψ.commute_restrict_arthurSL2 = ψ :=
-  ext fun x ↦ (AdmissibleParameter.coprodSL2_apply _ _ _ _ x).trans
-    (ψ.restrict_mul_arthurSL2 x.1 x.2)
+  ext_restrict (by simp) (by simp)
 
 end ArthurParameter
 

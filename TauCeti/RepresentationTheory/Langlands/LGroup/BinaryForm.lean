@@ -52,7 +52,8 @@ def binaryFormsHom : SL(2, k) →* LGroup σ k :=
   algebraicHom σ (CommHopfAlgCat.ofHom
     (Comodule.coordinateBialgHom (SpecialLinear.binaryFormsMonomialBasis k d)))
 
-@[simp]
+/-- The value at `s` of the homomorphism given by the binary forms, in terms of the coordinate map of
+the representation. -/
 theorem binaryFormsHom_apply (s : SL(2, k)) : binaryFormsHom σ s =
     inl (BialgHom.mapDomain
       (Comodule.coordinateBialgHom (SpecialLinear.binaryFormsMonomialBasis k d))
@@ -64,8 +65,14 @@ theorem binaryFormsHom_apply (s : SL(2, k)) : binaryFormsHom σ s =
 theorem isAlgebraic_binaryFormsHom : IsAlgebraic (binaryFormsHom (d := d) σ) :=
   isAlgebraic_algebraicHom _
 
+/-- The `W`-coordinate of the homomorphism given by the binary forms is trivial. -/
+@[simp]
+theorem right_binaryFormsHom (s : SL(2, k)) : (binaryFormsHom (d := d) σ s).right = 1 :=
+  isAlgebraic_binaryFormsHom.right_apply s
+
 /-- The value at `diag(u, u⁻¹)` of the representation on binary forms is diagonal, with entries
 `u ^ (d - 2 * i)`. -/
+@[simp]
 theorem pointsMulEquiv_left_binaryFormsHom_diag2nUnit (u : kˣ) :
     GeneralLinear.pointsMulEquiv (d + 1) (binaryFormsHom σ (diag2nUnit zero_ne_one u)).left =
       Matrix.GeneralLinearGroup.diagonal fun i : Fin (d + 1) ↦ u ^ (d - 2 * i : ℤ) := by

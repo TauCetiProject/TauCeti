@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Langlands.AdmissibleParameter.Basic
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 public import TauCeti.RepresentationTheory.Langlands.Tempered.Basic
+import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.Topology.Algebra.PointTopology.Separation
 
 /-!
@@ -96,6 +97,7 @@ variable [SeparatelyContinuousMul (LGroup σ k)]
 
 /-- Conjugation of an admissible parameter by a point `g` of `G` is the gauge action of `g` on its
 crossed cocycle. -/
+@[simp]
 theorem weilCocycle_smul (x : (rightHom : LGroup σ k →* W).ker) (φ : AdmissibleParameter σ I) :
     (x • φ).weilCocycle = (x : LGroup σ k).left • φ.weilCocycle := by
   have hx : (x : LGroup σ k).right = 1 := x.property
@@ -106,8 +108,6 @@ theorem weilCocycle_smul (x : (rightHom : LGroup σ k →* W).ker) (φ : Admissi
 @[simp]
 theorem isTempered_smul_iff (x : (rightHom : LGroup σ k →* W).ker) (φ : AdmissibleParameter σ I) :
     (x • φ).IsTempered ↔ φ.IsTempered := by
-  have : SeparatelyContinuousMul (WithConv (H →ₐ[k] k)) :=
-    isEmbedding_inl.isInducing.separatelyContinuousMul (inl : _ →* LGroup σ k)
   rw [← isTempered_weilCocycle_iff, weilCocycle_smul]
   refine CrossedCocycle.isTempered_smul_iff_of_finite_range ?_ _
   exact finite_range_pointsAction (by simpa using (σ.range : Set (Aut H)).toFinite) k

@@ -146,8 +146,8 @@ theorem binaryFormsMonomialBasis_mem_cocharacterWeightSpace (d : ℕ) (i : Fin (
   have hb : (Subcomodule.subtype (binaryForms R d)).toLinearMap (binaryFormsMonomialBasis R d i) =
       basisMonomials (Fin 2) R m := by
     rw [Comodule.Hom.coe_toLinearMap, Subcomodule.subtype_apply, binaryFormsMonomialBasis_apply,
-      coe_binaryFormsMonomial, polynomialMonomial_of_le (Nat.sub_le _ _), Nat.sub_sub_self i.is_le]
-    simp [m, X_pow_eq_monomial, monomial_mul_monomial]
+      coe_binaryFormsMonomial, polynomialMonomial_eq_monomial (Nat.sub_le _ _),
+      Nat.sub_sub_self i.is_le, coe_basisMonomials]
   have hw : basisMonomials (Fin 2) R m ∈ DiagonalizableGroup.weightSpace (MvPolynomial (Fin 2) R)
       (diagonalTorusCoordinateMap 1 R).hom.toCoalgHom
       (SplitTorus.weightCharacter fun _ ↦ (m 1 : ℤ) - m 0) := by

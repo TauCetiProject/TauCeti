@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.HomConjugation
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Topology.Algebra.PointTopology.Basic
-import TauCeti.Algebra.AlgebraicGroup.Hopf.Translation
 import TauCeti.Topology.Algebra.PointTopology.Group
 
 /-!
@@ -33,7 +32,7 @@ group `G = Spec H` over `E` a Hausdorff and totally disconnected topological gro
 and second countable when `H` is of finite type.
 
 The group of `k`-points of an affine group scheme over `k` is an R₀ space for every topology on `k`,
-since right translations and inversion are continuous.
+since translations and inversion are continuous.
 
 ## Main declarations
 
@@ -177,17 +176,12 @@ end Centralizer
 
 /-- The `k`-points of an affine group scheme over `k` form an R₀ space, for every topology on `k`.
 Neither the addition nor the multiplication of `k` has to be continuous. -/
-instance instR0SpaceWithConv {k H : Type*} [CommSemiring k] [CommSemiring H] [HopfAlgebra k H]
+instance instR0SpaceWithConv {k H : Type*} [CommSemiring k] [Semiring H] [HopfAlgebra k H]
     [TopologicalSpace k] : R0Space (WithConv (H →ₐ[k] k)) where
   specializes_symm := ⟨fun x y h ↦ by
-    -- The value of `f * g` at `a` is the value of `f` at a translate of `a`.
-    have hmul (g : WithConv (H →ₐ[k] k)) : Continuous fun f : WithConv (H →ₐ[k] k) ↦ f * g :=
-      continuous_withConv_iff.2 fun a ↦ by
-        simpa only [HopfAlgebra.ofConv_rightTranslationAlgHom] using
-          continuous_eval_ofConv (k := k) (R := k) (HopfAlgebra.rightTranslationAlgHom g a)
     -- The map `f ↦ (f * y⁻¹)⁻¹ * x` exchanges `x` and `y`.
     have hswap : Continuous fun f : WithConv (H →ₐ[k] k) ↦ (f * y⁻¹)⁻¹ * x :=
-      (hmul x).comp (continuous_inv.comp (hmul y⁻¹))
+      (continuous_mul_const x).comp (continuous_mul_const y⁻¹).inv
     simpa using h.map hswap⟩
 
 end TauCeti.PointTopology
