@@ -447,14 +447,12 @@ theorem FundamentalGroup.exists_contMDiff_ofCurve_eq (n : ℕ∞) [IsManifold J 
     (c : FundamentalGroup M x) :
     ∃ (γ : ℝ → M) (hγ : ContMDiff 𝓘(ℝ, ℝ) J n γ) (h₀ : γ 0 = x) (h₁ : γ 1 = x),
       FundamentalGroup.ofCurve hγ.continuous h₀ h₁ = c := by
-  obtain ⟨p, hp⟩ := Path.Homotopic.Quotient.mk_surjective c.toPath
+  obtain ⟨p, rfl⟩ : ∃ p : Path x x, FundamentalGroup.fromPath (.mk p) = c :=
+    ⟨_, FundamentalGroup.fromPath_mk_out c⟩
   obtain ⟨p', h, hp'⟩ := p.exists_homotopic_contMDiff_extend (J := J) n
   refine ⟨p'.extend, hp', p'.extend_zero, p'.extend_one, ?_⟩
-  rw [FundamentalGroup.ofCurve_eq_fromPath]
-  refine congrArg FundamentalGroup.fromPath (Eq.trans ?_ hp)
-  rw [Path.Homotopic.Quotient.eq.2 h]
-  congr 1
-  simpa only [sub_zero, mul_one, zero_add] using Path.ofLine_extend p'
+  rw [FundamentalGroup.ofCurve_eq_fromPath, Path.Homotopic.Quotient.eq.2 h]
+  simp only [sub_zero, mul_one, zero_add, Path.ofLine_extend]
 
 end Representatives
 
