@@ -128,16 +128,11 @@ theorem fittingIdeal_cotangentSpace_mul_convolutionDual [Module.Free R H] :
     obtain ⟨φ, hφ, rfl⟩ :=
       (Ideal.mem_map_iff_of_surjective _ fun r ↦ ⟨algebraMap R _ r, by simp⟩).1 hs
     exact Ideal.mem_span_singleton'.2 ⟨φ.ofConv t, (key hφ ht).symm⟩
-  · rw [Ideal.span_singleton_le_iff_mem, ← one_mul (Module.finrank R H : R)]
-    have h1 : (1 : R) ∈ Ideal.span _ :=
-      (span_apply_fittingIdeal_augmentationIdeal_eq_top R H).ge trivial
-    refine Submodule.span_induction ?_ (by simp) (fun x y _ _ hx hy ↦ ?_) (fun a x _ hx ↦ ?_) h1
-    · rintro _ ⟨φ, hφ, t, ht, rfl⟩
-      rw [← key hφ ht]
-      exact Ideal.mul_mem_mul (Ideal.mem_map_of_mem _ ht) (Ideal.mem_map_of_mem _ hφ)
-    · rw [add_mul]
-      exact add_mem hx hy
-    · rw [smul_mul_assoc]
-      exact Submodule.smul_mem _ a hx
+  · rw [Ideal.span_singleton_le_iff_mem]
+    refine Submodule.mem_of_span_top_of_smul_mem _ _
+      (span_apply_fittingIdeal_augmentationIdeal_eq_top R H) _ ?_
+    rintro ⟨_, φ, hφ, t, ht, rfl⟩
+    rw [smul_eq_mul, ← key hφ ht]
+    exact Ideal.mul_mem_mul (Ideal.mem_map_of_mem _ ht) (Ideal.mem_map_of_mem _ hφ)
 
 end TauCeti.Bialgebra

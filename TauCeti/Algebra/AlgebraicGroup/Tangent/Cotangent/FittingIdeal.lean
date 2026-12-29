@@ -103,8 +103,13 @@ theorem fittingIdeal_augmentationIdeal_baseChange [Module.Finite A (Augmentation
     fittingIdeal (S ⊗[R] A) (AugmentationIdeal S (S ⊗[R] A)) k =
       (fittingIdeal A (AugmentationIdeal R A) k).map
         (Algebra.TensorProduct.includeRight : A →ₐ[R] S ⊗[R] A) := by
+  have halg : (Algebra.TensorProduct.includeRightRingHom : A →+* S ⊗[R] A) =
+      algebraMap A (S ⊗[R] A) := RingHom.ext fun a ↦ by
+    rw [Algebra.TensorProduct.includeRightRingHom_apply,
+      Algebra.TensorProduct.right_algebraMap_apply]
   have h : AugmentationIdeal S (S ⊗[R] A) =
-      (AugmentationIdeal R A).map (algebraMap A (S ⊗[R] A)) := augmentationIdeal_baseChange R S A
+      (AugmentationIdeal R A).map (algebraMap A (S ⊗[R] A)) := by
+    rw [augmentationIdeal_baseChange, halg]
   have : Module.Finite (S ⊗[R] A)
       ((AugmentationIdeal R A).map (algebraMap A (S ⊗[R] A))) := h ▸ inferInstance
   rw [fittingIdeal_congr (LinearEquiv.ofEq _ _ h),
@@ -136,10 +141,7 @@ private theorem exists_span_range_eq_augmentationIdeal_and_derivation [_root_.Bi
   choose z hz using fun i ↦ I.toCotangent_surjective (b i)
   have hspan : Submodule.span A (Set.range fun i ↦ I.toCotangent (z i)) = ⊤ := by
     simp only [hz]
-    refine top_le_iff.1 ?_
-    rw [← SetLike.coe_subset_coe]
-    refine subset_trans ?_ (Submodule.span_le_restrictScalars k A (Set.range b))
-    simp [b.span_eq]
+    exact Submodule.span_eq_top_of_span_eq_top k A _ b.span_eq
   obtain ⟨x, hx, hxI⟩ := Ideal.exists_span_range_eq_of_le_sup_sq (fun i ↦ (z i).property)
     ((Ideal.span_range_toCotangent_eq_top_iff I (fun i ↦ (z i : A))
       fun i ↦ (z i).property).1 hspan)
@@ -220,15 +222,10 @@ private theorem pow_eq_zero_of_mul_prod_pow_eq_zero [Algebra k A] {p : ℕ} [hp 
     rw [Multiset.count_nsmul, Multiset.count_univ, mul_one, hp.out.dvd_factorial] at hj
     have := hp.out.pos
     omega
-  have hpow (r : ℕ) : y ^ p * (q : A) ^ r = y ^ p * a ^ r := by
-    induction r with
-    | zero => simp
-    | succ r ih =>
-      rw [nsmul_eq_mul] at hya
-      rw [pow_succ, ← mul_assoc, ih, pow_succ]
-      linear_combination a ^ r * hya
-  exact (((CharP.isUnit_natCast_iff (R := A) hp.out).2 hq).pow p).mul_left_eq_zero.1
-    ((hpow p).trans (hy a ha))
+  rw [nsmul_eq_mul] at hya
+  have hs : SemiconjBy (y ^ p) a (q : A) := hya.symm
+  exact (((CharP.isUnit_natCast_iff (R := A) hp.out).2 hq).pow p).mul_right_eq_zero.1
+    ((hs.pow_right p).eq.symm.trans (hy a ha))
 
 universe u v
 

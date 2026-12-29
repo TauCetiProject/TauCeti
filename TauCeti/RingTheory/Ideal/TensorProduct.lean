@@ -439,7 +439,7 @@ theorem liftBaseChange_idealMap_bijective_of_injective
     ext s x
     simp [Algebra.smul_def, mul_comm]
   exact Function.Injective.of_comp (f := (I.map (algebraMap R S)).subtype) <| by
-    rw [← LinearMap.coe_comp, hcomp]
+    rw [← LinearMap.coe_comp, hcomp, LinearMap.coe_comp, LinearMap.baseChange_eq_lTensor]
     exact (AlgebraTensorModule.rid R S S).injective.comp h
 
 /-- If an ideal `I` and its extension `I S` are invertible, the map `S ⊗[R] I → I S` induced by

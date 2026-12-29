@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.TensorProduct.Basic
 
 import Mathlib.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 import TauCeti.RingTheory.Ideal.Extended
 
@@ -281,20 +282,12 @@ attribute [local instance] Algebra.TensorProduct.rightAlgebra in
 theorem lTensor_tensorProduct_subtype_ker_injective {R A : Type*} [CommSemiring R] [CommRing A]
     [Algebra R A] (ε : A →ₐ[R] R) (S : Type*) [CommSemiring S] [Algebra R S] :
     Function.Injective ((RingHom.ker (ε : A →+* R)).subtype.lTensor (S ⊗[R] A)) := by
-  -- `(S ⊗[R] A) ⊗[A] ker ε` is `S ⊗[R] ker ε`, and `ker ε` is an `R`-linear direct summand of `A`
-  let e := TensorProduct.cancelBaseChangeRight R A S (RingHom.ker (ε : A →+* R))
-  have hcomp (z : (S ⊗[R] A) ⊗[A] RingHom.ker (ε : A →+* R)) :
-      TensorProduct.cancelBaseChangeRight R A S A
-          ((RingHom.ker (ε : A →+* R)).subtype.lTensor (S ⊗[R] A) z) =
-        ((RingHom.ker (ε : A →+* R)).subtype.restrictScalars R).lTensor S (e z) := by
-    induction z with
-    | add y z hy hz => simp only [map_add, hy, hz]
-    | tmul b x =>
-      induction b with
-      | add b c hb hc => simp only [TensorProduct.add_tmul, map_add, hb, hc]
-      | tmul s a => simp [e]
-  intro y z hyz
-  exact e.injective (ε.lTensor_subtype_ker_injective S (by rw [← hcomp, ← hcomp, hyz]))
+  -- up to symmetry, `ker ε ⊗[A] (A ⊗[R] S)` is `ker ε ⊗[R] S`, and `ker ε` is an `R`-linear direct
+  -- summand of `A`
+  rw [LinearMap.lTensor_inj_iff_rTensor_inj,
+    ← LinearMap.injective_rTensor_congr _ (Algebra.TensorProduct.commRight R A S).toLinearEquiv,
+    LinearMap.injective_rTensor_iff_injective_rTensor_restrictScalars]
+  exact ε.rTensor_subtype_ker_injective S
 
 variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] (ε : A →ₐ[R] R)
 
