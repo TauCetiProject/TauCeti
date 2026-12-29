@@ -87,11 +87,12 @@ theorem exists_analyticOnNhd_isRoot_puncturedDiscPow
       (hur z), fun z hz ↦ ?_⟩
   simpa only [heq (0, z) hz] using hgr (0, z) ⟨trivial, hz⟩
 
-/-- **Parametrization of the connected components of the root covering.** The punctured
-root space of a monic analytic family has finitely many components with positive degrees
-summing to the polynomial degree. On each component there is a homeomorphism from the
-punctured disc given by `z ↦ (z ^ d, g z)`, where `g` is analytic and solves the equation
-on the full disc. The result also applies to the monic constant family of degree zero. -/
+/-- **Parametrization of the connected components of the root covering.**
+Suppose a monic analytic family has simple roots throughout the punctured disc. Its root
+space over that disc has finitely many components with positive degrees summing to the
+polynomial degree. Each component admits a homeomorphism from the punctured disc given
+by `z ↦ (z ^ d, g z)`, where `g` is analytic and solves the equation on the full disc.
+The result also applies to the monic constant family of degree zero. -/
 theorem exists_analyticOnNhd_isRoot_components
     (hF : ∀ i < n, AnalyticOnNhd ℂ (fun s ↦ (F s).coeff i) (ball 0 1))
     (hm : ∀ s ∈ ball (0 : ℂ) 1, (F s).Monic)

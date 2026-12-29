@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Meromorphic.Ramification
 import TauCeti.FieldTheory.Galois.FixedField
-import Mathlib.FieldTheory.PrimitiveElement
 import TauCeti.RingTheory.RootsOfUnity.PowFiber
 
 /-!
@@ -35,16 +34,6 @@ open TauCeti TauCeti.meromorphicGerms TauCeti.meromorphicGerms.Ramified
 namespace MeromorphicAt
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {d : ℕ+} {f g : 𝕜 → 𝕜}
-
-private theorem kummer_toLaurentLevel_eq_iff (hf : MeromorphicAt f 0) (hg : MeromorphicAt g 0)
-    (η : rootsOfUnity (d : ℕ) 𝕜) :
-    LaurentSeries.Level.kummer 𝕜 d η (toLaurentLevel 𝕜 d (.ofGerm (mk f hf))) =
-      toLaurentLevel 𝕜 d (.ofGerm (mk g hg)) ↔
-        (fun z ↦ f (η • z)) =ᶠ[𝓝[≠] 0] g := by
-  simp only [rootsOfUnity.smul_eq_mul]
-  rw [← toLaurentLevel_kummer, (toLaurentLevel 𝕜 d).injective.eq_iff,
-    ← (ringEquivGerm 𝕜 d).injective.eq_iff, ringEquivGerm_kummer, ringEquivGerm_ofGerm,
-    ringEquivGerm_ofGerm, rescale_mk, mk_eq_mk_iff]
 
 variable [HasEnoughRootsOfUnity 𝕜 (d : ℕ)]
 

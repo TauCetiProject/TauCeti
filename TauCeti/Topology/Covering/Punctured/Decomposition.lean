@@ -6,12 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Covering.Punctured.Disc
-public import Mathlib.Data.Set.Card.Arithmetic
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.Data.Set.Card
 import TauCeti.Topology.Covering.Finite.Basic
 import TauCeti.Topology.Covering.Finite.Components
-import TauCeti.Topology.Covering.Clopen
-import TauCeti.Topology.IsLocalHomeomorph.Basic
 import TauCeti.Analysis.Normed.Module.Connected
 
 /-!
@@ -46,28 +44,21 @@ theorem exists_puncturedDiscPow_components {E : Type*} [TopologicalSpace E]
   have := isPathConnected_iff_pathConnectedSpace.1
     (isPathConnected_ball_sdiff_singleton (by simp [Complex.rank_real_complex])
       (0 : ℂ) one_pos)
-  have : LocallyPathConnectedSpace ↥(ball (0 : ℂ) 1 \ {0}) :=
-    (isOpen_ball.sdiff isClosed_singleton).locallyPathConnectedSpace
-  have : LocallyPathConnectedSpace E := hp.isLocalHomeomorph.locallyPathConnectedSpace
   have hf := finite_fiber_of_finite_fiber hp hfin
   have := hp.finite_connectedComponents hf
   let s (i : ConnectedComponents E) := (ConnectedComponents.mk ⁻¹' {i} : Set E) ∩ p ⁻¹' {w}
-  have hs (i) : (s i).Finite := (Set.toFinite _).subset inter_subset_right
+  have hs (i) : (s i).Finite := (Set.toFinite _).inter_of_right _
   have hpos (i) : 0 < (s i).ncard := by
     obtain ⟨x, rfl⟩ := ConnectedComponents.surjective_coe i
-    have : ConnectedSpace (connectedComponent x) :=
-      Subtype.connectedSpace isConnected_connectedComponent
-    obtain ⟨y, hy⟩ := (hp.domRestrict_of_isClopen_of_locallyConnectedSpace
-      (isClopen_connectedComponent (x := x))).surjective w
+    obtain ⟨y, hy⟩ := hp.comp_subtypeVal_connectedComponent_surjective x w
     refine (ncard_pos (hs _)).2 ⟨y, ?_, hy⟩
     rw [connectedComponents_preimage_singleton]
     exact y.property
   refine ⟨inferInstance, fun i ↦ ⟨_, hpos i⟩, ?_, ?_⟩
-  · have hu : ⋃ i, s i = p ⁻¹' {w} := by ext; simp [s]
-    have hd : Pairwise (Function.onFun Disjoint s) := by
-      intro i j hij
-      exact Set.disjoint_left.2 fun _ hi hj ↦ hij (hi.1.symm.trans hj.1)
-    exact (ncard_iUnion_of_finite hs hd).symm.trans (by rw [hu, Nat.card_coe_set_eq])
+  · let := Fintype.ofFinite (ConnectedComponents E)
+    simpa [s, finsum_eq_sum_of_fintype, inter_comm] using
+      (ncard_inter_preimage_eq_sum_ncard_inter_preimage_singleton ConnectedComponents.mk
+        (p ⁻¹' {w}) finite_univ (fun _ _ ↦ (Set.toFinite _).inter_of_left _)).symm
   · intro i
     obtain ⟨x, rfl⟩ := ConnectedComponents.surjective_coe i
     have hc : (s (ConnectedComponents.mk x)).ncard =
