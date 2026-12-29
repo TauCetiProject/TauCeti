@@ -34,7 +34,8 @@ times `(μ + ν)^{∗n} ∗ ν`. The file also records measure-theoretic, measur
 and integration properties of additive powers, the distributivity of convolution over countable sums
 (`conv_sum`), the bound of the mass of `Iic t` under a convolution in a canonically ordered monoid
 (`conv_Iic_le`), the compatibility of mixtures of a convolution-additive family with convolution
-(`bind_conv_bind`) and of composition-products with a convolution-additive kernel
+(`bind_conv_bind`, and `convolutionPower_bind_convolutionPower` for the law of a randomly stopped
+sum) and of composition-products with a convolution-additive kernel
 (`compProd_conv_compProd`), and the characteristic function of a convolution power
 (`charFun_convolutionPower`).
 -/
@@ -408,6 +409,19 @@ theorem bind_conv_bind {E : Type*} [AddMonoid E] [MeasurableSpace E] [Measurable
     _ = ∫⁻ n, ∫⁻ z, f z ∂K (m + n) ∂σ := by
         refine lintegral_congr fun n => ?_
         rw [hK, lintegral_conv hf]
+
+/-- **Convolution powers of a randomly stopped sum.** The mixture `∑ k, ρ {k} • μ^{∗k}` of the
+convolution powers of `μ` is the law of a sum of `N` independent terms with law `μ`, where `N` is
+independent of them with law `ρ`. Its `n`-th convolution power is the mixture with weights `ρ^{∗n}`.
+-/
+theorem convolutionPower_bind_convolutionPower {E : Type*} [AddMonoid E] [MeasurableSpace E]
+    [MeasurableAdd₂ E] (ρ : Measure ℕ) (μ : Measure E) (n : ℕ) :
+    (ρ.bind μ.convolutionPower).convolutionPower n =
+      (ρ.convolutionPower n).bind μ.convolutionPower := by
+  induction n with
+  | zero => simp [dirac_bind (measurable_of_countable _)]
+  | succ n ih =>
+    rw [convolutionPower_succ, ih, bind_conv_bind (convolutionPower_add μ), convolutionPower_succ]
 
 /-- Composition-products with a kernel that turns addition into convolution commute with
 convolution: `(ρ ⊗ₘ K) ∗ (σ ⊗ₘ K) = (ρ ∗ σ) ⊗ₘ K` when `K (a + a') = K a ∗ K a'`. The
