@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Exceptional
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Intersection
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Ray
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.TorusLabel
+import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.FramedTorus
 
 /-!
 # The weights of embedded images in Taubes's count
@@ -74,7 +75,9 @@ become consequences:
   (`TauCeti.HomologicalOrientation.`
   `configurationCount_embeddedCurveWeight_eq_zero_of_apply_self_sub_apply_canonical_neg`).
 * **Square-zero rays.** The square-zero tori are the embedded images `S` with `[S] · [S] = 0` and
-  `⟨c₁(TX, J), [S]⟩ = 0` (`TauCeti.HomologicalOrientation.mem_squareZeroTorusImages_iff`); for the
+  `⟨c₁(TX, J), [S]⟩ = 0` (`TauCeti.HomologicalOrientation.mem_squareZeroTorusImages_iff`), and
+  they are the images of the framed tori (`TauCeti.HomologicalOrientation.`
+  `mem_squareZeroTorusImages_iff_exists_range_eq`); for the
   orientation by `J` they are orthogonal to the canonical class `κ`
   (`TauCeti.SmoothAlmostComplexStructure.`
   `intersectionForm_canonicalClass_eq_zero_of_mem_squareZeroTorusImages`). So if
@@ -413,6 +416,30 @@ theorem mem_squareZeroTorusImages_iff {S : Set X} :
     exact C.range_mem_squareZeroTorusImages_iff.2
       ⟨(C.singularKronecker_firstChernClass_homologyClass_eq_zero_iff_genus_eq_one G' o hE hsq).1
         hκ, hsq⟩
+
+omit [RiemannianBundle (fun y : X ↦ TangentSpace I y)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun y : X ↦ TangentSpace I y)] in
+/-- **Square-zero tori are the images of framed tori.** For every orientation of the closed almost
+complex four-manifold `X`, with its intersection form, a subset `S` is a square-zero torus image
+exactly when it is the image of a framed pseudoholomorphic torus. -/
+theorem mem_squareZeroTorusImages_iff_exists_range_eq {S : Set X} :
+    S ∈ squareZeroTorusImages J (o.intersectionForm hE rfl) ↔
+      ∃ T : NormallyFramedTorus J hE, range T.toSmoothEmbedding = S := by
+  constructor
+  · intro hS
+    obtain ⟨C, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1
+      (isEmbeddedPseudoholomorphicImage_of_mem_squareZeroTorusImages hS)
+    obtain ⟨Λ, _, _, f, hf, hr, e, he, he₀⟩ :=
+      (C.genus_eq_one_and_intersectionForm_self_eq_zero_iff_exists_contMDiff_forall_ne_zero
+        o hE).1 (C.range_mem_squareZeroTorusImages_iff.1 hS)
+    exact ⟨⟨Λ, f, hf, e, he₀, he⟩, hr⟩
+  · rintro ⟨T, rfl⟩
+    obtain ⟨C, hC⟩ := isEmbeddedPseudoholomorphicImage_iff.1 T.isEmbeddedPseudoholomorphicImage
+    rw [← hC]
+    exact C.range_mem_squareZeroTorusImages_iff.2
+      ((C.genus_eq_one_and_intersectionForm_self_eq_zero_iff_exists_contMDiff_forall_ne_zero
+        o hE).2 ⟨T.lattice, T.discreteTopology, T.isZLattice, T.toSmoothEmbedding,
+          T.isPseudoholomorphic, hC.symm, T.frame, T.contMDiff_frame, T.frame_ne_zero⟩)
 
 omit [RiemannianBundle (fun y : X ↦ TangentSpace I y)]
   [IsContMDiffRiemannianBundle I ∞ E (fun y : X ↦ TangentSpace I y)] in

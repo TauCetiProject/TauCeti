@@ -351,6 +351,22 @@ theorem label_eq_of_range_eq {T' : NormallyFramedTorus J hW}
   · rw [label_snd, label_snd, val_twistLabel, val_twistLabel, hs,
       twistIndex_comp_addMonoidHomCongrLeft]
 
+variable {T} in
+/-- The label `(σ, i)` depends only on the lattice and on the coefficients of the normal operator,
+even for tori that are pseudoholomorphic for different structures. -/
+theorem label_eq_of_torusCoeff_eq {J' : SmoothAlmostComplexStructure I' X}
+    {T' : NormallyFramedTorus J' hW} (hΛ : T'.lattice = T.lattice)
+    (hν : ∀ z : ℂ, torusLinearCoeff T'.normalOperator z = torusLinearCoeff T.normalOperator z)
+    (hμ : ∀ z : ℂ, torusConjCoeff T'.normalOperator z = torusConjCoeff T.normalOperator z) :
+    T'.label = T.label := by
+  obtain ⟨Λ, f, hf, e, he, hes⟩ := T
+  obtain ⟨Λ', f', hf', e', he', hes'⟩ := T'
+  obtain rfl : Λ' = Λ := hΛ
+  have h : twistSign ⟨Λ', f', hf', e', he', hes'⟩ = twistSign ⟨Λ', f, hf, e, he, hes⟩ :=
+    torusTwistSign_congr _ _ _ _ _ (funext fun x ↦ QuotientAddGroup.induction_on x hν)
+      (funext fun x ↦ QuotientAddGroup.induction_on x hμ) _ _
+  rw [label, label, h]
+
 /-- **Degenerate twists.** The sign of a framed torus twisted by `χ` is `0` exactly when its normal
 equation `∂bar v + ν v + μ conj v = 0` has a nonzero `C¹` solution on `ℂ` twisted by `χ`. -/
 theorem twistSign_eq_zero_iff (χ : T.lattice →+ ZMod 2) :
