@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.Homotopy
-public import Mathlib.Algebra.Homology.TotalComplex
 public import Mathlib.Algebra.Homology.TotalComplexSymmetry
 public import TauCeti.Algebra.Homology.ComplexShape.Signs
 import Mathlib.Tactic.Abel

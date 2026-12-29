@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.EnergyForm.LowerOrder
 public import TauCeti.Analysis.Sobolev.W1p.Extension
 public import TauCeti.Analysis.Sobolev.W1p.Restriction
 public import TauCeti.Analysis.Sobolev.Wkp.Restriction
+import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.PDE.DirichletProblem
 import TauCeti.Analysis.PDE.EnergyForm.SmallDrift
@@ -72,6 +73,8 @@ integrability hypotheses on `Ω`.
   `L u = f + div F` restrict to weak solutions of the same equation.
 * `TauCeti.PDE.setIntegral_sub_setIntegral_inner_le_energyFormH1_restrictL`: weak supersolutions
   of `L u ≥ f + div F` restrict to weak supersolutions of the same inequality.
+* `TauCeti.PDE.energyFormH1_restrictL_ofTestFunctionₗ`: `a(u|_B, φ) = a(u, φ)` for a test function
+  `φ` on `B ⊆ Ω`.
 * `TauCeti.PDE.energyFormH1_restrictL_eq_of_forall_testFunction`: if a continuous functional
   `ℓ` on `H¹(B)` agrees with `a(u, ·)` on test functions on `B ⊆ Ω`, then `a(u|_B, v) = ℓ(v)`
   for every `v ∈ H¹₀(B)`.
@@ -97,6 +100,9 @@ integrability hypotheses on `Ω`.
 * `TauCeti.PDE.forall_energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_neg_inner`: the
   same for `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` with `f, G - c ∈ L²(B)` for a constant `c`, in the integral
   form `a(u, v) = ∫_B f v - ∫_B ⟪-(G - c), ∇v⟫`.
+* `forall_energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_neg_inner_of_memLp`, in the
+  `TauCeti.PDE` namespace: the same on `B` of finite measure for `f ∈ Lʳ(B)` with
+  `r > 2n/(n + 2)`.
 * `TauCeti.PDE.forall_energyFormH1_restrictL_eq_of_eqOn`: if `u` solves `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G`
   on `Ω`, tested against test functions, then `u|_B` solves `-∂ᵢ(a'ⁱʲ ∂ⱼu) = -div G` on an open
   `B ⊆ Ω`, tested against test functions, for every `a'` equal to `a` on `B`.
@@ -119,6 +125,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set TopologicalSpace
+open scoped ENNReal
 
 namespace TauCeti
 
@@ -722,6 +729,24 @@ theorem setIntegral_matrixBilinearForm_eq_of_energyFormH1_eq
   filter_upwards [gradientTestFunctionLp_apply_ae (mu := mu) 2 φ] with x hx
   rw [W1p.gradient_ofTestFunctionₗ, hx]
 
+/-- Testing the restriction `u|_B` of `u ∈ H¹(Ω)` against a test function `φ` on `B ⊆ Ω` is testing
+`u` against `φ`, regarded as a test function on `Ω`. No integrability of the coefficients is
+needed. -/
+theorem energyFormH1_restrictL_ofTestFunctionₗ (a : EuclideanSpace ℝ ι → Matrix ι ι ℝ)
+    (b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) (c : EuclideanSpace ℝ ι → ℝ)
+    {B : Opens (EuclideanSpace ℝ ι)} (hB : B ≤ Omega) (u : W1p mu Omega 2) (φ : 𝓓(B, ℝ)) :
+    energyFormH1 a b c (W1p.restrictL hB u) (W1p.ofTestFunctionₗ mu B 2 φ) =
+      energyFormH1 a b c u (W1p.ofTestFunctionₗ mu Omega 2 (TestFunction.monoCLM ℝ φ)) := by
+  -- The zero extension of `φ` from `B` to `Ω` is `φ` regarded as a test function on `Ω`.
+  have hext : ((W1p0.extendByZeroL hB
+      (⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩ : W1p0 mu B 2) : W1p0 mu Omega 2) :
+      W1p mu Omega 2) = W1p.ofTestFunctionₗ mu Omega 2 (TestFunction.monoCLM ℝ φ) := by
+    apply Subtype.ext
+    rw [W1p0.coe_extendByZeroL]
+    exact Sobolev1JetLp.extendByZeroₗᵢ_ofTestFunctionₗ hB φ
+  rw [← hext]
+  exact energyFormH1_restrictL a b c hB u ⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩
+
 /-- **Weak equations restrict to smaller domains.** Let `B ⊆ Ω` be open, let the coefficients
 be essentially bounded on `B`, and let `ℓ` be a continuous linear functional on `H¹(B)`. If
 `a(u, ψ) = ℓ(φ)` whenever the test function `ψ` on `Ω` is a test function `φ` on `B`, then
@@ -744,17 +769,7 @@ theorem energyFormH1_restrictL_eq_of_forall_testFunction {B : Opens (EuclideanSp
     linarith
   refine w1p0Submodule_subset_of_isClosed (isClosed_eq L.continuous continuous_const) fun φ => ?_
   simp only [mem_ofPred_eq, hL, sub_eq_zero]
-  -- The zero extension of `φ` from `B` to `Ω` is `φ` regarded as a test function on `Ω`, so
-  -- `a(u|_B, φ) = a(u, φ)`.
-  have hext : ((W1p0.extendByZeroL hB
-      (⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩ : W1p0 mu B 2) : W1p0 mu Omega 2) :
-      W1p mu Omega 2) = W1p.ofTestFunctionₗ mu Omega 2 (TestFunction.monoCLM ℝ φ) := by
-    apply Subtype.ext
-    rw [W1p0.coe_extendByZeroL]
-    exact Sobolev1JetLp.extendByZeroₗᵢ_ofTestFunctionₗ hB φ
-  have hφ := energyFormH1_restrictL a 0 0 hB u ⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩
-  rw [hext] at hφ
-  rw [hφ]
+  rw [energyFormH1_restrictL_ofTestFunctionₗ]
   exact hℓ φ _ (by rw [TestFunction.monoCLM_apply]; simp [hB])
 
 /-- The weak equation `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` on `Ω`, tested against test functions, holds on
@@ -789,35 +804,36 @@ theorem forall_energyFormH1_restrictL_eq_inner_add_inner {B : Opens (EuclideanSp
 
 /-- **Restricting a weak solution, tested against test functions.** The weak equation
 `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` on `Ω`, tested against test functions, holds for the restriction of `u`
-to every open `B ⊆ Ω`, tested against test functions on `B`, provided `G - c` (for some constant
-`c`) and `f` are square integrable on `B` and the coefficients are essentially bounded on `B`. -/
+to every open `B ⊆ Ω`, tested against test functions on `B`. No integrability of the coefficients
+or of the data is needed, since a test function on `B` is one on `Ω`. -/
 theorem energyFormH1_restrictL_ofTestFunctionₗ_eq_setIntegral_inner_add_setIntegral
     {B : Opens (EuclideanSpace ℝ ι)} (hB : B ≤ Omega) {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
-    (ha : MemLp (fun x => energyIntegrand (a x) 0 0) ⊤ (mu.restrict B)) {u : W1p mu Omega 2}
-    {G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {f : EuclideanSpace ℝ ι → ℝ}
+    {u : W1p mu Omega 2} {G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    {f : EuclideanSpace ℝ ι → ℝ}
     (hu : ∀ φ : 𝓓(Omega, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ mu Omega 2 φ) =
       ∫ x in Omega, ⟪G x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu + ∫ x in Omega, f x * φ x ∂mu)
-    {c : EuclideanSpace ℝ ι} (hGc : MemLp (fun x => G x - c) 2 (mu.restrict B))
-    (hf : MemLp f 2 (mu.restrict B)) (φ : 𝓓(B, ℝ)) :
+    (φ : 𝓓(B, ℝ)) :
     energyFormH1 a 0 0 (W1p.restrictL hB u) (W1p.ofTestFunctionₗ mu B 2 φ) =
       ∫ x in B, ⟪G x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu + ∫ x in B, f x * φ x ∂mu := by
-  rw [← inner_toLp_gradient_ofTestFunctionₗ hGc φ, ← hf.inner_toLp_value_ofTestFunctionₗ φ]
-  exact forall_energyFormH1_restrictL_eq_inner_add_inner hB ha hu hGc hf
-    ⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩
+  -- A test function on an open set `U` vanishes off `U`, so `∫_U f χ = ∫ f χ`.
+  have hfint {U : Opens (EuclideanSpace ℝ ι)} (χ : 𝓓(U, ℝ)) :
+      ∫ x in U, f x * χ x ∂mu = ∫ x, f x * χ x ∂mu := by
+    simpa only [smul_eq_mul, mul_comm] using setIntegral_smul_eq_integral_smul (μ := mu) (w := f) χ
+  have hψ : ((TestFunction.monoCLM ℝ φ : 𝓓(Omega, ℝ)) : EuclideanSpace ℝ ι → ℝ) = φ := by
+    rw [TestFunction.monoCLM_apply]; simp [hB]
+  rw [energyFormH1_restrictL_ofTestFunctionₗ, hu, hfint, hfint, hψ,
+    φ.setIntegral_inner_gradient_eq_integral_inner_gradient G (φ.tsupport_subset.trans hB),
+    φ.setIntegral_inner_gradient_eq_integral_inner_gradient G φ.tsupport_subset]
 
 /-- **Zero extensions of weak solutions.** The zero extension of a weak solution `u ∈ H¹₀(Ω)` of
 `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` to an open `W ⊇ Ω`, restricted to `W ∩ Ω`, solves the same equation
-there, tested against test functions: it is the restriction of `u` itself. Only the integrability
-of the coefficients, of `G - c` (for some constant `c`) and of `f` on `W ∩ Ω` is assumed. This is
-the form of a zero boundary condition, a function vanishing off `Ω` and solving the equation on
-`Ω`, that boundary regularity estimates take. -/
+there, tested against test functions: it is the restriction of `u` itself. This is the form of a
+zero boundary condition, a function vanishing off `Ω` and solving the equation on `Ω`, that
+boundary regularity estimates take. -/
 theorem energyFormH1_restrictL_extendByZeroL_ofTestFunctionₗ_eq_setIntegral_inner_add_setIntegral
     {W : Opens (EuclideanSpace ℝ ι)} (hΩW : Omega ≤ W) {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
     {G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
-    {f : EuclideanSpace ℝ ι → ℝ}
-    (ha : MemLp (fun x => energyIntegrand (a x) 0 0) ⊤ (mu.restrict (W ⊓ Omega)))
-    {c : EuclideanSpace ℝ ι} (hGc : MemLp (fun x => G x - c) 2 (mu.restrict (W ⊓ Omega)))
-    (hf : MemLp f 2 (mu.restrict (W ⊓ Omega))) {u : W1p0 mu Omega 2}
+    {f : EuclideanSpace ℝ ι → ℝ} {u : W1p0 mu Omega 2}
     (hu : ∀ φ : 𝓓(Omega, ℝ), energyFormH1 a 0 0 (u : W1p mu Omega 2)
         (W1p.ofTestFunctionₗ mu Omega 2 φ) =
       ∫ x in Omega, ⟪G x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu +
@@ -834,7 +850,7 @@ theorem energyFormH1_restrictL_extendByZeroL_ofTestFunctionₗ_eq_setIntegral_in
     rw [W1p.restrictL_restrictL]
   rw [hres]
   exact energyFormH1_restrictL_ofTestFunctionₗ_eq_setIntegral_inner_add_setIntegral inf_le_right
-    ha hu hGc hf φ
+    hu φ
 
 /-- The weak equation `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` on `Ω`, tested against test functions, holds on
 every open `B ⊆ Ω` against all of `H¹₀(B)` once `G` is replaced by `G - c` for a constant `c`,
@@ -923,6 +939,51 @@ theorem forall_energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_neg_inner
   · refine integral_congr_ae ?_
     filter_upwards [hGc.coeFn_toLp] with x hx
     rw [hx, inner_neg_left, neg_neg]
+
+/-- The weak equation `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` on `Ω`, tested against test functions, holds on
+every open `B ⊆ Ω` of finite measure against all of `H¹₀(B)` in the integral form of
+`forall_energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_neg_inner`, for a datum
+`f ∈ Lʳ(B)` with `1 ≤ r ≤ ∞` and `2 n < r (n + 2)`, where `n ≥ 1` is the dimension: such an `f`
+need not be square integrable, but `v ↦ ∫_B f v` is still continuous on `H¹₀(B)`
+(`TauCeti.W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp`). -/
+theorem forall_energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_neg_inner_of_memLp
+    [Nonempty ι] {B : Opens (EuclideanSpace ℝ ι)} (hB : B ≤ Omega) (hBfin : mu B ≠ ⊤)
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+    (ha : MemLp (fun x => energyIntegrand (a x) 0 0) ⊤ (mu.restrict B)) {u : W1p mu Omega 2}
+    {G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {f : EuclideanSpace ℝ ι → ℝ}
+    (hu : ∀ φ : 𝓓(Omega, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ mu Omega 2 φ) =
+      ∫ x in Omega, ⟪G x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu + ∫ x in Omega, f x * φ x ∂mu)
+    {c : EuclideanSpace ℝ ι} (hGc : MemLp (fun x => G x - c) 2 (mu.restrict B)) {r : ℝ≥0∞}
+    (hr : 1 ≤ r) (hrn : 2 * (Fintype.card ι : ℝ≥0∞) < r * (Fintype.card ι + 2))
+    (hf : MemLp f r (mu.restrict B)) (v : W1p0 mu B 2) :
+    energyFormH1 a 0 0 (W1p.restrictL hB u) (v : W1p mu B 2) =
+      ∫ x in B, f x * W1p.value (v : W1p mu B 2) x ∂mu -
+        ∫ x in B, ⟪-(G x - c), W1p.gradient (v : W1p mu B 2) x⟫_ℝ ∂mu := by
+  obtain ⟨ℓ₀, hℓ₀⟩ := W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp hBfin hr
+    (by simpa using hrn) hf
+  -- Extend `v ↦ ∫_B f v` from `H¹₀(B)` to a continuous functional on `H¹(B)`.
+  obtain ⟨ℓ, hℓ, -⟩ := exists_extension_norm_eq (w1p0Submodule mu B 2).toSubmodule ℓ₀
+  have hvalue (φ : 𝓓(B, ℝ)) : ℓ (W1p.ofTestFunctionₗ mu B 2 φ) = ∫ x in B, f x * φ x ∂mu := by
+    rw [hℓ ⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩, hℓ₀]
+    refine integral_congr_ae ?_
+    filter_upwards [W1p.value_ofTestFunctionₗ_ae (mu := mu) (p := 2) φ] with x hx
+    rw [hx]
+  have hψ (φ : 𝓓(B, ℝ)) (ψ : 𝓓(Omega, ℝ)) (h : (ψ : EuclideanSpace ℝ ι → ℝ) = φ) :
+      energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ mu Omega 2 ψ) =
+        ((innerSL ℝ hGc.toLp).comp W1p.gradient + ℓ) (W1p.ofTestFunctionₗ mu B 2 φ) := by
+    obtain rfl : ψ = TestFunction.monoCLM ℝ φ := DFunLike.coe_injective (h.trans (by
+      rw [TestFunction.monoCLM_apply]; simp [hB]))
+    simp only [add_apply, ContinuousLinearMap.comp_apply, innerSL_apply_apply,
+      inner_toLp_gradient_ofTestFunctionₗ hGc φ, hvalue]
+    rw [← energyFormH1_restrictL_ofTestFunctionₗ a 0 0 hB u φ]
+    exact energyFormH1_restrictL_ofTestFunctionₗ_eq_setIntegral_inner_add_setIntegral hB hu φ
+  rw [energyFormH1_restrictL_eq_of_forall_testFunction hB ha _ hψ v]
+  simp only [add_apply, ContinuousLinearMap.comp_apply, innerSL_apply_apply, hℓ v, hℓ₀ v]
+  rw [L2.inner_def, sub_eq_add_neg, ← integral_neg, add_comm]
+  congr 1
+  refine integral_congr_ae ?_
+  filter_upwards [hGc.coeFn_toLp] with x hx
+  rw [hx, inner_neg_left, neg_neg]
 
 /-- On an open `B ⊆ Ω`, the restriction of a weak solution `u ∈ H¹(Ω)` of `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G`
 in `Ω` solves `-∂ᵢ(a'ⁱʲ ∂ⱼu) = -div G` weakly in `B` for every coefficient `a'` equal to `a` on

@@ -273,6 +273,15 @@ lemma toStdSimplex_comp_yonedaEquiv_symm (H : C ⥤ Fin (n + 1)) (G : Composable
   -- on them, by definition through the composition of functors.
   rfl
 
+/-- The map `nerve C ⟶ Δ[m]` given by `H`, followed by the map of standard simplices of `φ`, is
+given by `H` followed by the functor of `φ`. -/
+@[reassoc]
+lemma toStdSimplex_comp_stdSimplex_map {m n : ℕ} (H : C ⥤ Fin (m + 1)) (φ : ⦋m⦌ ⟶ ⦋n⦌) :
+    toStdSimplex H ≫ SSet.stdSimplex.map φ =
+      toStdSimplex (H ⋙ (SimplexCategory.toCat.map φ).toFunctor) := by
+  -- Both maps send a string `s` to the monotone map `i ↦ φ (H.obj (s.obj i))`, by definition.
+  rfl
+
 end ToStdSimplex
 
 section OrderHom

@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 
+import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
 import TauCeti.Analysis.Matrix.GramFactorization
+import TauCeti.FieldTheory.IsAlgClosed.Embedding
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
@@ -20,6 +22,9 @@ uniformly under these coordinate twists. Pointwise bounds on the columns give an
 covolume bound and allow a family to be enlarged. For arithmetic applications, this bound
 also controls the conjugates of the original Gram determinant, even though the field
 automorphism need not commute with complex conjugation.
+
+For columns over a field, the automorphisms of `ℂ` may be replaced by the embeddings of that
+field (`Matrix.covolumeLE_map_iff_forall_ringHom`).
 
 ## References
 
@@ -127,6 +132,23 @@ theorem covolumeLE_map_algebraMap_iff (Y : Matrix m n ℚ) :
     simp
   simp only [covolumeLE_iff, hσ, det_conjTranspose_map_mul_mul_ratCast, Complex.norm_ratCast]
   exact ⟨fun h ↦ h (RingEquiv.refl ℂ), fun h _ ↦ h⟩
+
+/-- The images `f(Y)` of columns over a field `F` under an embedding `f : F → ℂ` have covolume at
+most `c` exactly when `‖det (η(Y)ᴴ G η(Y))‖ ≤ exp c` for every embedding `η : F → ℂ`: on the
+entries of `Y`, every embedding is `τ ∘ f` for an automorphism `τ` of `ℂ`. -/
+theorem covolumeLE_map_iff_forall_ringHom {F : Type*} [Field F] (Y : Matrix m n F)
+    (f : F →+* ℂ) : (Y.map f).CovolumeLE G c ↔
+      ∀ η : F →+* ℂ, ‖((Y.map η)ᴴ * G.map (algebraMap ℚ ℂ) * Y.map η).det‖ ≤ Real.exp c := by
+  simp only [covolumeLE_iff, Matrix.map_map]
+  refine ⟨fun h η ↦ ?_, fun h σ ↦ h ((σ : ℂ →+* ℂ).comp f)⟩
+  -- On the finitely many entries of `Y`, `η = τ ∘ f` for an automorphism `τ` of `ℂ`.
+  obtain ⟨τ, hτ⟩ := f.exists_ringEquiv_apply_eq_of_countable
+    (by rw [Cardinal.mk_complex]; exact Cardinal.aleph0_lt_continuum) η
+    (Set.countable_range fun p : m × n ↦ Y p.1 p.2)
+  have hY : Y.map η = Y.map (τ ∘ f) := by
+    ext i j
+    exact (hτ _ ⟨(i, j), rfl⟩).symm
+  simpa only [hY] using h τ
 
 /-- In a positive semidefinite rational metric, the Gram determinant of rational columns is
 nonnegative. -/
