@@ -46,7 +46,8 @@ Hence the classes in `H²(K, ℤ_ℓ(2))` killed by `ℓʳ` are exactly the `h_K
 
 * `TauCeti.explicitDelta1_rootKummerCup`: the left square, `δ(ζ ⌣ (a)) = h_K {ζ, a}`.
 * `TauCeti.exists_nsmul_eq_adicTateSymbol_iff`: `h_K x` is divisible by `ℓʳ` exactly when the Galois
-  symbol of `x` modulo `ℓʳ` vanishes.
+  symbol of `x` modulo `ℓʳ` vanishes; `TauCeti.exists_prime_nsmul_eq_adicTateSymbol_iff` is the
+  case `r = 1`.
 * `IsPrimitiveRoot.nsmul_eq_zero_iff_exists_adicTateSymbol_eq`: the `ℓʳ`-torsion of
   `H²(K, ℤ_ℓ(2))` in the presence of a primitive `ℓʳ`-th root of unity.
 
@@ -143,6 +144,20 @@ theorem exists_nsmul_eq_adicTateSymbol_iff (hℓ : IsUnit (ℓ : K)) (r : ℕ) (
     (tateTwistTwoShortExact ℓ K r).exists_nsmul_eq_iff_explicitCoeff2_proj_eq_zero
       (tateTwistTwoShortExact_incl_apply r)]
   simp only [tateTwistTwoShortExact_proj]
+
+/-- `h_K x` is divisible by `ℓ` in `H²(K, ℤ_ℓ(2))` exactly when the Galois symbol of `x` modulo `ℓ`
+vanishes: the case `r = 1` of `TauCeti.exists_nsmul_eq_adicTateSymbol_iff`, with the exponent
+written `ℓ` and not `ℓ ^ 1`. -/
+theorem exists_prime_nsmul_eq_adicTateSymbol_iff (hℓ : IsUnit (ℓ : K)) (x : SymbolGroup K) :
+    (∃ y, ℓ • y = adicTateSymbol ℓ K hℓ x) ↔
+      galoisSymbol hℓ 2 ((MilnorK.degreeTwoEquiv K).symm x) = 0 := by
+  -- the type of the Galois symbol depends on the exponent, so the exponent is varied first
+  have key : ∀ (n : ℕ) (hn : IsUnit (n : K)), n = ℓ ^ 1 →
+      ((∃ y, n • y = adicTateSymbol ℓ K hℓ x) ↔
+        galoisSymbol hn 2 ((MilnorK.degreeTwoEquiv K).symm x) = 0) := by
+    rintro _ _ rfl
+    exact exists_nsmul_eq_adicTateSymbol_iff hℓ 1 x
+  exact key ℓ hℓ (pow_one ℓ).symm
 
 section PrimitiveRoot
 

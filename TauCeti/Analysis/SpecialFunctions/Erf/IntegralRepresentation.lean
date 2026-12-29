@@ -13,7 +13,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Basic.Complex.Basic
 import TauCeti.Basic.Complex.OfRealSub
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Erfc
-import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Integrals
+import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.StieltjesTypeIntegrals
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
 
 /-!
@@ -37,6 +37,8 @@ where `Hh₀` is `TauCeti.repeatedGaussianIntegral` of order zero. We use
 
 ## Main results
 
+* `Complex.integrable_cexp_neg_sq_div_four_add_mul`: `s ↦ e^{−s²/4 + izs}` is integrable on `ℝ`
+  for every complex `z`.
 * `TauCeti.integral_Ioi_cexp_neg_sq_div_four_add_mul_eq_faddeeva`:
   `∫₀^∞ e^{−s²/4 + izs} ds = √π w(z)` for every complex `z`.
 * `TauCeti.faddeeva_eq_integral`, `TauCeti.faddeeva_eq_integral_Ioi`: DLMF 7.7.2, both forms.
@@ -66,6 +68,15 @@ open Complex MeasureTheory Set Filter
 open scoped Real Topology
 
 namespace TauCeti
+
+/-- The integrand `e^{−s²/4 + izs}` of the half-line Gaussian integral of the Faddeeva function is
+integrable on the whole line, for every complex `z`. -/
+theorem _root_.Complex.integrable_cexp_neg_sq_div_four_add_mul (z : ℂ) :
+    Integrable fun s : ℝ ↦ cexp (-(s : ℂ) ^ 2 / 4 + I * z * s) := by
+  refine (integrable_cexp_quadratic' (b := -(1 / 4)) (by norm_num) (I * z) 0).congr
+    (.of_forall fun s ↦ ?_)
+  dsimp only
+  ring_nf
 
 /-- **The half-line Gaussian integral of the Faddeeva function**: for every complex `z`,
 `∫₀^∞ e^{−s²/4 + izs} ds = √π w(z)`. -/
