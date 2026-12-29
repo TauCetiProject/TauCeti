@@ -7,12 +7,15 @@ module
 
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
+public import TauCeti.Algebra.AlgebraicGroup.CharacterValue
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 public import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
 public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarAut
 public import TauCeti.Algebra.Group.TypeTags.IntDual
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.Basic
+public import TauCeti.Topology.Algebra.PointTopology.Group
+public import Mathlib.RingTheory.Valuation.Basic
 import Mathlib.RingTheory.Finiteness.Descent
 import TauCeti.Algebra.HopfAlgebra.GroupLike.FiniteGeneration
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
@@ -42,6 +45,10 @@ with `X →* Lˣ` it acts by `b ↦ σ ∘ b ∘ σ⁻¹`.
 
 * `TauCeti.MultiplicativeType.val_splitPointsMulEquiv_apply`: the homomorphism attached to a point
   sends a character to its value at the point.
+* `TauCeti.MultiplicativeType.continuous_splitPointsMulEquiv_apply`: the value of a character at a
+  point is continuous in the point.
+* `TauCeti.MultiplicativeType.exists_forall_valuation_apply_le`: every function on `Spec H` has
+  bounded valuation on the points at which all characters have valuation at most `1`.
 * `TauCeti.MultiplicativeType.splitPointsMulEquiv_mapValue`,
   `TauCeti.MultiplicativeType.splitPointsMulEquiv_mapDomain`: the isomorphism is natural in the
   `L`-algebra and in the group.
@@ -100,6 +107,57 @@ noncomputable def splitPointsMulEquiv :
 theorem val_splitPointsMulEquiv_apply (b : WithConv (H →ₐ[k] A)) (χ : CharacterGroup k L H) :
     (splitPointsMulEquiv A hsplit b χ : A) = AlgHom.liftEquiv k L H A b.ofConv χ.val := by
   simp [splitPointsMulEquiv]
+
+/-- The homomorphism attached to a point `b` sends a character over `L` to its value at the point of
+the scalar extension `L ⊗[k] H` given by `b`. -/
+theorem splitPointsMulEquiv_apply (b : WithConv (H →ₐ[k] A)) (χ : CharacterGroup k L H) :
+    splitPointsMulEquiv A hsplit b χ =
+      χ.characterValue A (AlgHom.baseChangePointsMulEquiv (K := L) b) :=
+  Units.ext <| by
+    rw [val_splitPointsMulEquiv_apply, GroupLike.val_characterValue,
+      AlgHom.baseChangePointsMulEquiv_apply_ofConv]
+
+open scoped TauCeti.PointTopology in
+/-- The value at a character over `L` of the homomorphism attached to a point is continuous in the
+point. -/
+theorem continuous_splitPointsMulEquiv_apply [TopologicalSpace A] [IsTopologicalSemiring A]
+    (χ : CharacterGroup k L H) :
+    Continuous fun b : WithConv (H →ₐ[k] A) ↦ splitPointsMulEquiv A hsplit b χ := by
+  simp only [splitPointsMulEquiv_apply, ← PointTopology.baseChangePointsContinuousMulEquiv_apply]
+  exact (χ.continuous_characterValue).comp
+    (PointTopology.baseChangePointsContinuousMulEquiv (K := L)).continuous
+
+/-- For a valuation `v` of `A`, the values `v (f(b))` of a function `f` on `Spec H` are bounded on
+the set of points `b` at which every character `χ` over `L` satisfies `v (χ(b)) ≤ 1`. -/
+theorem exists_forall_valuation_apply_le {A Γ₀ : Type*} [CommRing A] [Algebra L A] [Algebra k A]
+    [IsScalarTower k L A] [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation A Γ₀) (f : H) :
+    ∃ γ : Γ₀, ∀ b : WithConv (H →ₐ[k] A),
+      (∀ χ : CharacterGroup k L H, v (splitPointsMulEquiv A hsplit b χ) ≤ 1) →
+        v (b.ofConv f) ≤ γ := by
+  -- Bound the values of every element of `L ⊗[k] H`, by induction on its expansion in characters.
+  suffices h : ∀ z ∈ Submodule.span L (Set.range (GroupLike.val (R := L) (A := L ⊗[k] H))),
+      ∃ γ : Γ₀, ∀ b : WithConv (H →ₐ[k] A),
+        (∀ χ : CharacterGroup k L H, v (splitPointsMulEquiv A hsplit b χ) ≤ 1) →
+          v (AlgHom.liftEquiv k L H A b.ofConv z) ≤ γ by
+    simpa using h (1 ⊗ₜ f) (hsplit ▸ Submodule.mem_top)
+  intro z hz
+  induction hz using Submodule.span_induction with
+  | mem _ hx =>
+    obtain ⟨χ, rfl⟩ := hx
+    exact ⟨1, fun b hb ↦ by simpa using hb χ⟩
+  | zero => exact ⟨0, fun b _ ↦ by simp⟩
+  | add x y _ _ hx hy =>
+    obtain ⟨γ, hγ⟩ := hx
+    obtain ⟨δ, hδ⟩ := hy
+    exact ⟨max γ δ, fun b hb ↦ by
+      rw [map_add]
+      exact (v.map_add _ _).trans (max_le_max (hγ b hb) (hδ b hb))⟩
+  | smul c x _ hx =>
+    obtain ⟨γ, hγ⟩ := hx
+    exact ⟨v (algebraMap L A c) * γ, fun b hb ↦ by
+      rw [map_smul, Algebra.smul_def, map_mul]
+      gcongr
+      exact hγ b hb⟩
 
 /-- The point attached to a homomorphism `f` takes the value `f χ` at the character `χ`. -/
 @[simp]

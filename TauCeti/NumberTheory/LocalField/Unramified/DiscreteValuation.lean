@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import TauCeti.NumberTheory.LocalField.Uniformizer
 public import TauCeti.NumberTheory.LocalField.Unramified.Completion
 public import TauCeti.RingTheory.Henselian.Basic
 public import TauCeti.RingTheory.Valuation.Discrete.AddVal
 public import TauCeti.Topology.Algebra.ValuativeRel.Completion
+import TauCeti.NumberTheory.LocalField.Unramified.Character
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.Topology.Algebra.ValuativeRel.ContinuousRingHom
 
@@ -47,6 +49,8 @@ the normalized valuation has the same image as that of `E`. Completion adds no v
   `Breve E`.
 * `TauCeti.MaxUnramifiedCompletion.normalizedValuation_algebraMap_of_isUniformizer`: uniformizers
   of `E` have normalized valuation `1` in `Breve E`.
+* `TauCeti.MaxUnramifiedCompletion.normalizedValuation_algebraMap`: the normalized valuation of
+  `Breve E` extends that of `E`.
 * `TauCeti.MaxUnramifiedCompletion.isClosedEmbedding_algebraMap`: `algebraMap E (Breve E)` is a
   closed embedding.
 
@@ -223,6 +227,24 @@ theorem normalizedValuation_algebraMap_of_isUniformizer {π : Eˣ} (hπ : IsUnif
       (Units.map (algebraMap E (Breve E) : E →* Breve E) π) = .ofAdd 1 := by
   rw [Valuation.normalizedValuation_eq_ofAdd_one_iff, Units.coe_map, MonoidHom.coe_ofClass]
   exact isUniformizer_algebraMap hπ
+
+/-- The normalized valuation of `Breve E` extends the normalized valuation of `E`. -/
+@[simp]
+theorem normalizedValuation_algebraMap (x : Eˣ) :
+    (valuation (Breve E)).normalizedValuation
+      (Units.map (algebraMap E (Breve E) : E →* Breve E) x) = normalizedValuation E x := by
+  obtain ⟨π, hπ⟩ := exists_isUniformizer E
+  -- Both sides are trivial on the units of `𝒪[E]` and send `π` to `1`.
+  have h := apply_eq_unramifiedCharacter_of_isUniformizer
+    (δ := (valuation (Breve E)).normalizedValuation.comp
+      (Units.map (algebraMap E (Breve E) : E →* Breve E)))
+    (fun u hu ↦ by
+      rw [MonoidHom.comp_apply, Valuation.normalizedValuation_eq_one_iff, Units.coe_map,
+        MonoidHom.coe_ofClass, Valuation.HasExtension.val_map_eq_one_iff (valuation E), hu]) hπ x
+  rw [MonoidHom.comp_apply, MonoidHom.comp_apply,
+    normalizedValuation_algebraMap_of_isUniformizer hπ, unramifiedCharacter_apply, ← ofAdd_zsmul,
+    smul_eq_mul, mul_one, ofAdd_toAdd] at h
+  exact h
 
 end TauCeti.MaxUnramifiedCompletion
 
