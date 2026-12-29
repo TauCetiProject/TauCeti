@@ -602,6 +602,19 @@ theorem mul_card_rpow_le_of_div_le {ι : Type*} {b m τ p : ℝ} (hb : 0 < b) (h
 
 open scoped ENNReal
 
+/-- Bound a finite sum of powers of norms by the full sum when the quasi-norm is finite. -/
+theorem sum_norm_rpow_le_of_ne_top {ι F : Type*} [SeminormedAddGroup F] {τ : ℝ}
+    {a : ι → F} (hτ : 0 < τ)
+    (hf : (∑' i, ‖a i‖ₑ ^ τ) ^ (1 / τ) ≠ ⊤) (A : Finset ι) :
+    ∑ i ∈ A, ‖a i‖ ^ τ ≤ ((∑' i, ‖a i‖ₑ ^ τ) ^ (1 / τ)).toReal ^ τ := by
+  rw [ENNReal.toReal_rpow, one_div, ENNReal.rpow_inv_rpow hτ.ne',
+    ← ENNReal.ofReal_le_iff_le_toReal (by
+      simpa only [one_div, ENNReal.rpow_inv_rpow hτ.ne'] using
+        ENNReal.rpow_ne_top_of_nonneg hτ.le hf),
+    ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity]
+  simp only [← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hτ.le, ofReal_norm]
+  exact _root_.sum_le_tsum A
+
 open ENNReal
 
 /-- **The weighted Cauchy–Schwarz inequality** for unconditional sums in `ℝ≥0∞`: for weights

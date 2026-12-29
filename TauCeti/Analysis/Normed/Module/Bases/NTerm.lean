@@ -61,18 +61,6 @@ namespace TauCeti
 variable {ι 𝕜 E : Type*} [SeminormedRing 𝕜] [SeminormedAddCommGroup E] [Module 𝕜 E]
   {e : ι → E} {p τ : ℝ}
 
-/-- Bound a finite coefficient power sum by the full sum when the quasi-norm is finite. -/
-private theorem sum_norm_rpow_le_of_ne_top {a : ι → 𝕜} (hτ : 0 < τ)
-    (hf : (∑' i, ‖a i‖ₑ ^ τ) ^ (1 / τ) ≠ ⊤) (A : Finset ι) :
-    ∑ i ∈ A, ‖a i‖ ^ τ ≤ ((∑' i, ‖a i‖ₑ ^ τ) ^ (1 / τ)).toReal ^ τ := by
-  rw [ENNReal.toReal_rpow, one_div, ENNReal.rpow_inv_rpow hτ.ne',
-    ← ENNReal.ofReal_le_iff_le_toReal (by
-      simpa only [one_div, ENNReal.rpow_inv_rpow hτ.ne'] using
-        ENNReal.rpow_ne_top_of_nonneg hτ.le hf),
-    ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity]
-  simp only [← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hτ.le, ofReal_norm]
-  exact sum_le_tsum A
-
 /-- If the sum of the powered coefficient norms is at most `N t^τ`, keeping at most `N` terms
 leaves coefficients of norm at most `t`. A uniform bound `R` on the resulting finite sums
 then bounds the remainder. -/
