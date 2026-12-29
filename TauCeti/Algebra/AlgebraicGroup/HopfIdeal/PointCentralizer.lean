@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.FixedPoint
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint.Points
 public import Mathlib.GroupTheory.Subgroup.Centralizer
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Conjugation
 import TauCeti.LinearAlgebra.TensorProduct.Separation
@@ -150,10 +151,8 @@ theorem pointCentralizer_le_of_subset {H : _root_.CommHopfAlgCat.{v} R} {I : Hop
   refine (le_iff_forall_quotientPointsSubgroup_le _ I).mpr fun A x hx ↦
     (mem_quotientPointsSubgroup_pointCentralizer_iff S A x).mpr fun s hs ↦ ?_
   have := CommHopfAlgCat.instIsMulCommutativeQuotientPointsSubgroup H I A
-  refine setLike_mul_comm ((CommHopfAlgCat.mem_quotientPointsSubgroup_iff H I A _).mpr
-    fun h hh ↦ ?_) hx
-  rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply,
-    (CommHopfAlgCat.mem_quotientPointsSubgroup_iff H I _ s).mp (hS hs) h hh, map_zero]
+  exact setLike_mul_comm
+    (CommHopfAlgCat.mapValue_mem_quotientPointsSubgroup H I (Algebra.ofId R A) (hS hs)) hx
 
 /-- **The Lie algebra of the centralizer.** It consists of the tangent vectors that the adjoint
 action of each element of `S` fixes. -/

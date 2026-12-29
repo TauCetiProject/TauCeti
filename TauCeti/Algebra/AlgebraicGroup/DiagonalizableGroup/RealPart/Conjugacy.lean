@@ -105,8 +105,10 @@ theorem hasConjRealPart_semisimplePart_iff :
     (isSemisimplePoint_iff_semisimplePart_eq_self (Point.semisimplePart k H k γ)).mp
       (isSemisimplePoint_semisimplePart γ)]
 
+-- `simp↓`: apply before `BialgHom.mapDomain_apply` rewrites the conjugating point.
 /-- **Invariance under conjugation.** Conjugating `γ` by a point of `N` does not change the real
 parts of its conjugacy class. -/
+@[simp↓]
 theorem hasConjRealPart_conj_iff (y : WithConv (K →ₐ[k] k)) :
     HasConjRealPart ι q f π (mapDomain f y * γ * (mapDomain f y)⁻¹) ν ↔
       HasConjRealPart ι q f π γ ν := by

@@ -59,7 +59,7 @@ namespace BialgHom
 
 universe u v w x y
 
-section FiniteIndex
+section General
 
 variable {R : Type u} {H : Type v} {M : Type w} {ι : Type x} {N : Type y} [CommRing R] [CommRing H]
   [HopfAlgebra R H] [AddCommGroup M] [AddCommGroup N]
@@ -74,7 +74,18 @@ theorem finite_index_of_range_root_subset_nontrivialAdjointWeights
   Set.finite_range_iff (Multiplicative.ofAdd.injective.comp P.root.injective) |>.mp
     ((Derivation.finite_nontrivialAdjointWeights π).subset hroots)
 
-end FiniteIndex
+/-- If the reflections of `P` are induced by points of `G` normalizing `T`, then so are all elements
+of the Weyl group of `P`. -/
+theorem map_weylGroup_le_weylGroup [ConnectedSpace (PrimeSpectrum R)]
+    {hπ : Function.Surjective π}
+    (hrefl : ∀ i, MulDistribMulAction.toMulAut P.Aut (Multiplicative M)
+      (Equiv.reflection P i) ∈ weylGroup π hπ) :
+    P.weylGroup.map (MulDistribMulAction.toMulAut P.Aut (Multiplicative M)) ≤ weylGroup π hπ := by
+  rw [RootPairing.weylGroup, Subgroup.map_le_iff_le_comap, Subgroup.closure_le]
+  rintro _ ⟨i, rfl⟩
+  exact hrefl i
+
+end General
 
 variable {k H M : Type u} {ι : Type v} {N : Type w} [Field k] [CommRing H] [HopfAlgebra k H]
   [AddCommGroup M] [AddCommGroup N] {π : H →ₐc[k] MonoidAlgebra k (Multiplicative M)}
@@ -133,17 +144,6 @@ theorem eq_one_of_mem_weylGroup_of_twoWeylCocharacter_comp_eq [Finite ι] (b : P
     leviDefiningHopfIdeal_cocharacter_twoWeylCocharacter_eq_centralizerHopfIdeal b hroots] at hg
   rw [← inv_eq_one, ← map_inv]
   exact (normalizerCharacterHom_eq_one_iff_centralizerHopfIdeal_le_ker π hπ g⁻¹).mpr hg
-
-omit [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)] in
-/-- If the reflections of `P` are induced by points of `G` normalizing `T`, then so are all elements
-of the Weyl group of `P`. -/
-theorem map_weylGroup_le_weylGroup
-    (hrefl : ∀ i, MulDistribMulAction.toMulAut P.Aut (Multiplicative M)
-      (Equiv.reflection P i) ∈ weylGroup π hπ) :
-    P.weylGroup.map (MulDistribMulAction.toMulAut P.Aut (Multiplicative M)) ≤ weylGroup π hπ := by
-  rw [RootPairing.weylGroup, Subgroup.map_le_iff_le_comap, Subgroup.closure_le]
-  rintro _ ⟨i, rfl⟩
-  exact hrefl i
 
 /-- **The Weyl group of a torus is the Weyl group of its root datum.** Let `G` be a smooth
 connected group over a field. If the roots of `P` are the nontrivial adjoint weights of `T` and the

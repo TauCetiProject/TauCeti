@@ -81,7 +81,7 @@ universe u v w
 
 section Definition
 
-variable {k H K M : Type u} {I N : Type*} [Field k] [PerfectField k] [CommRing H]
+variable {k H : Type u} {K M I N : Type*} [Field k] [PerfectField k] [CommRing H]
   [_root_.HopfAlgebra k H] [CommRing K] [_root_.HopfAlgebra k K] [AddCommGroup M] [AddCommGroup N]
   {P : RootDatum I M N} (ι : k →+* ℂ) (q : ℝ) (f : H →ₐc[k] K)
   (π : K →ₐc[k] MonoidAlgebra k (Multiplicative M)) (b : P.Base)
@@ -127,7 +127,9 @@ theorem dominantRealPart_semisimplePart (γ : WithConv (H →ₐ[k] k)) :
     dominantRealPart ι q f π b (Point.semisimplePart k H k γ) = dominantRealPart ι q f π b γ :=
   dominantRealPart_congr b fun _ ↦ hasConjRealPart_semisimplePart_iff ι q f π
 
+-- `simp↓`: apply before `BialgHom.mapDomain_apply` rewrites the conjugating point.
 /-- Conjugating `γ` by a point of `N` does not change the dominant real part. -/
+@[simp↓]
 theorem dominantRealPart_conj (γ : WithConv (H →ₐ[k] k)) (y : WithConv (K →ₐ[k] k)) :
     dominantRealPart ι q f π b (mapDomain f y * γ * (mapDomain f y)⁻¹) =
       dominantRealPart ι q f π b γ :=
@@ -186,14 +188,14 @@ theorem hasConjRealPart_dominantRealPart [Finite I] (h : HasConjRealPart ι q f 
   rw [dominantRealPart, dite_eq_left hex]
   exact hex.choose_spec.1
 
-/-- **Temperedness.** Let `N` be a closed subgroup of `J`, let the reflections of the root datum be
-induced by points of `N` normalizing the torus, and suppose that the conjugacy class of `γ` has a
-real part. On a faithful representation of `J`, all eigenvalues of `γ` are `ι`-pure of weight `0`
-exactly when the dominant real part of `γ` is `0`. For a class without a real part, the default
+/-- **Temperedness.** Let the torus be a closed subgroup of `J`, let the reflections of the root
+datum be induced by points of `N` normalizing the torus, and suppose that the conjugacy class of `γ`
+has a real part. On a faithful representation of `J`, all eigenvalues of `γ` are `ι`-pure of weight
+`0` exactly when the dominant real part of `γ` is `0`. For a class without a real part, the default
 value `0` carries no information about the eigenvalues. -/
 theorem dominantRealPart_eq_zero_iff [IsAlgClosed k] [Finite I] {V : Type u} [AddCommGroup V]
     [Module k V] [Comodule k H V] (hV : Comodule.IsFaithful (k := k) (H := H) (V := V))
-    (hf : Function.Surjective f) (h : HasConjRealPart ι q f π γ ν)
+    (hπf : Function.Surjective (π.comp f)) (h : HasConjRealPart ι q f π γ ν)
     (hrefl : ∀ i, MulDistribMulAction.toMulAut P.Aut (Multiplicative M)
       (RootPairing.Equiv.reflection P i) ∈ weylGroup π hπ) :
     dominantRealPart ι q f π b γ = 0 ↔
@@ -201,7 +203,7 @@ theorem dominantRealPart_eq_zero_iff [IsAlgClosed k] [Finite I] {V : Type u} [Ad
         IsIotaPure ι q 0 μ := by
   have := hV.finite
   exact ((hasConjRealPart_dominantRealPart b h hrefl).forall_isIotaPure_zero_iff_eq_zero
-    (hV.closure_setOf_weightSpace_ne_bot_eq_top (by simpa using hπ.comp hf))).symm
+    (hV.closure_setOf_weightSpace_ne_bot_eq_top hπf)).symm
 
 end Definition
 

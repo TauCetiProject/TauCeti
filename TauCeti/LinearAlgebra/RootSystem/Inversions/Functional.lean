@@ -18,7 +18,7 @@ from the weight space to a linearly ordered group `A`. The map `f` is *dominant*
 nonnegative on the simple roots. This file shows that `f` has a dominant conjugate under the Weyl
 group, and a preferred element `w` with `f ∘ w⁻¹` dominant: the one whose inversions are the
 positive roots on which `f` is negative. The dominant conjugate is shown to be unique if `A` is a
-module over the coefficient ring and `f` is linear.
+module over the coefficient ring and `f` is linear; for this a partial order on `A` is enough.
 
 For `A` the coefficient ring, the functionals are the coweights, and on the dual root pairing they
 are the weights; `TauCeti/LinearAlgebra/RootSystem/Weyl/MinimalCosetRep.lean` states these cases.
@@ -49,13 +49,13 @@ open TauCeti
 
 variable {ι R M N : Type*} [CommRing R] [CharZero R] [AddCommGroup M] [Module R M]
   [AddCommGroup N] [Module R N] {P : RootPairing ι R M N}
-  {A : Type*} [AddCommGroup A] [LinearOrder A] [IsOrderedAddMonoid A]
+  {A : Type*} [AddCommGroup A]
 
 /-- If `f` is nonpositive on the inversions of `w`, then a root on which `f` is negative and which
 `w` makes positive is positive. -/
-theorem isPos_of_map_root_neg {b : P.Base} {f : M →+ A} {w : P.weylGroup}
-    (hw : ∀ i ∈ inversions P b w, f (P.root i) ≤ 0) {i : ι} (hi : b.IsPos (P.weylGroupToPerm w i))
-    (hfi : f (P.root i) < 0) : b.IsPos i := by
+theorem isPos_of_map_root_neg [Preorder A] [IsOrderedAddMonoid A] {b : P.Base} {f : M →+ A}
+    {w : P.weylGroup} (hw : ∀ i ∈ inversions P b w, f (P.root i) ≤ 0) {i : ι}
+    (hi : b.IsPos (P.weylGroupToPerm w i)) (hfi : f (P.root i) < 0) : b.IsPos i := by
   let := P.indexNeg
   by_contra hi'
   -- Otherwise the root `-αᵢ` is an inversion of `w`.
@@ -65,6 +65,10 @@ theorem isPos_of_map_root_neg {b : P.Base} {f : M →+ A} {w : P.weylGroup}
     exact ⟨hi', hi⟩)
   rw [P.indexNeg_neg, root_reflectionPerm_self, map_neg, neg_nonpos] at hneg
   exact hneg.not_gt hfi
+
+section LinearOrder
+
+variable [LinearOrder A] [IsOrderedAddMonoid A]
 
 /-- If the inversions of `w` are the positive roots negative for `f`, then `f ∘ w⁻¹` is nonnegative
 on the positive roots. -/
@@ -99,11 +103,10 @@ theorem inversions_eq_setOf_isPos_and_map_root_neg_iff {b : P.Base} {f : M →+ 
   rw [P.indexNeg_neg, root_reflectionPerm_self, map_neg, neg_nonneg] at this
   exact this.lt_of_ne (hne i ((mem_inversions P b w i).mpr ⟨hi, hwi⟩))
 
-variable [Finite ι] [IsDomain R] [P.IsCrystallographic]
-
 /-- **The positive roots negative for an additive map `f` are the inversions of a unique Weyl-group
 element.** The values of `f` lie in any linearly ordered group. -/
-theorem existsUnique_inversions_eq_setOf_isPos_and_map_root_neg (b : P.Base) (f : M →+ A) :
+theorem existsUnique_inversions_eq_setOf_isPos_and_map_root_neg [Finite ι] [IsDomain R]
+    [P.IsCrystallographic] (b : P.Base) (f : M →+ A) :
     ∃! w : P.weylGroup, inversions P b w = {i | b.IsPos i ∧ f (P.root i) < 0} := by
   have := b.isReduced
   have := finite_weylGroup_of_base P b
@@ -131,7 +134,10 @@ theorem existsUnique_inversions_eq_setOf_isPos_and_map_root_neg (b : P.Base) (f 
   refine ⟨w, hw', fun v hv ↦ inversionsFinset_injective P b (Finset.coe_injective ?_)⟩
   rw [coe_inversionsFinset, coe_inversionsFinset, hv, hw']
 
-variable [Module R A]
+end LinearOrder
+
+variable [Finite ι] [IsDomain R] [P.IsCrystallographic] [PartialOrder A] [IsOrderedAddMonoid A]
+  [Module R A]
 
 /-- **A dominant functional is the only dominant functional in its Weyl orbit.** If `f` and `f ∘ w`
 are nonnegative on the simple roots, then they are equal. -/

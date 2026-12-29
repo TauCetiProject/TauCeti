@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.FixedWeylGroup
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
+import TauCeti.LinearAlgebra.RootSystem.DualAction
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Inversions.Functional
 import TauCeti.LinearAlgebra.RootSystem.Weyl.DotAction
@@ -34,29 +35,31 @@ permutes these roots, so `g w g⁻¹` has the same inversions as `w` and is equa
 (`RootPairing.exists_forall_commute_and_smul_mem_dominantChamber`); no reducedness hypothesis
 on `P` is needed, because a root pairing with a base is reduced.
 
-The same argument applies to linear functionals on the weights with values in a linearly ordered
-module, with the positive roots on which the functional is negative
+The comparison of orbits for coweights follows by passing to the dual root pairing, whose fixed Weyl
+group is that of `P` (`RootPairing.weylGroupFlipEquiv_mem_fixedWeylGroup_iff`).
+
+The construction of the preferred element also applies to additive maps from the weights to a
+linearly ordered group, with the positive roots on which the map is negative
 (`RootPairing.existsUnique_inversions_eq_setOf_isPos_and_map_root_neg`). For a root datum over `ℤ`
-this covers the real coweights, which are the additive maps `M → ℝ`; the coweights themselves are
-the functionals with values in the coefficient ring.
+this covers the real coweights, which are the additive maps `M → ℝ`.
 
 ## Main results
 
 * `RootPairing.commute_of_inversions_eq_setOf_isPos_and`: an element whose set of inversions is cut
   out by a property invariant under a based automorphism commutes with it. In particular the
   preferred element for a weight or a coweight commutes with the based automorphisms fixing it.
-* `RootPairing.exists_forall_commute_and_map_smul_root_nonneg`: a functional on the weights with
-  values in a linearly ordered group is made dominant by an element of the Weyl group commuting with
-  the based automorphisms that preserve the functional.
+* `RootPairing.exists_forall_commute_and_map_smul_root_nonneg`: an additive map from the
+  weights to a linearly ordered group is made dominant by an element of the Weyl group commuting
+  with the based automorphisms that preserve the map.
 * `RootPairing.exists_forall_commute_and_smul_eq`: two weights in one Weyl orbit are conjugate by
   an element of the Weyl group commuting with every based automorphism fixing both.
 * `RootPairing.mem_orbit_fixedWeylGroup_iff`: weights fixed by a based automorphism `g` are
   conjugate under `W^g` exactly when they are conjugate under `W`.
 * `RootPairing.existsUnique_mem_orbit_fixedWeylGroup_inter_dominantChamber`: each `W^g`-orbit of
   weights fixed by `g` contains exactly one dominant weight.
-* `RootPairing.exists_mem_fixedWeylGroup_forall_map_smul_eq_iff` and
-  `RootPairing.exists_mem_fixedWeylGroup_coweightEquiv_eq_iff`: the comparison of orbits for
-  functionals and for coweights.
+* `RootPairing.exists_mem_fixedWeylGroup_coweightEquiv_eq_iff` and
+  `RootPairing.exists_mem_fixedWeylGroup_forall_dual_smul_eq_iff`: the comparison of orbits for
+  coweights and for linear functionals on the weight space.
 
 ## References
 
@@ -116,7 +119,7 @@ theorem commute_of_inversions_eq_setOf_isPos_and_root'_neg {b : P.Base} {w : P.w
 
 end Commute
 
-/-! ### Functionals with values in an ordered group -/
+/-! ### Additive maps with values in an ordered group -/
 
 section Functional
 
@@ -135,32 +138,6 @@ theorem exists_forall_commute_and_map_smul_root_nonneg (b : P.Base) (f : M →+ 
   rw [Subgroup.coe_inv]
   refine (commute_of_inversions_eq_setOf_isPos_and hw hg fun i ↦ ?_).inv_left
   rw [Equiv.root_indexEquiv_eq_smul, hgf]
-
-variable [Module R A]
-
-/-- **Functionals invariant under a based automorphism `g` are conjugate under the fixed Weyl group
-exactly when they are conjugate under the Weyl group.** The values lie in any linearly ordered
-`R`-module, such as `ℝ` for a root datum over `ℤ`. -/
-theorem exists_mem_fixedWeylGroup_forall_map_smul_eq_iff {b : P.Base} {g : P.Aut}
-    (hg : g ∈ b.basedAut) {f f' : M →ₗ[R] A} (hf : ∀ x, f (g • x) = f x)
-    (hf' : ∀ x, f' (g • x) = f' x) :
-    (∃ w ∈ P.fixedWeylGroup g, ∀ x, f' (w • x) = f x) ↔
-      ∃ w : P.weylGroup, ∀ x, f' (w • x) = f x := by
-  refine ⟨fun ⟨w, _, h⟩ ↦ ⟨w, h⟩, fun ⟨w, h⟩ ↦ ?_⟩
-  obtain ⟨u, hu, hfu⟩ := exists_forall_commute_and_map_smul_root_nonneg b f.toAddMonoidHom
-  obtain ⟨v, hv, hfv⟩ := exists_forall_commute_and_map_smul_root_nonneg b f'.toAddMonoidHom
-  simp only [LinearMap.toAddMonoidHom_coe] at hu hfu hv hfv
-  -- Both `f ∘ u` and `f' ∘ v` are the dominant functional of the common orbit.
-  have key : f ∘ₗ DistribSMul.toLinearMap R M u = f' ∘ₗ DistribSMul.toLinearMap R M v :=
-    eq_of_forall_nonneg_of_forall_map_smul_eq hfu hfv (w := v⁻¹ * w * u)
-      fun x ↦ by simp [mul_smul, h]
-  refine ⟨v * u⁻¹, mem_fixedWeylGroup_iff.mpr ?_, fun x ↦ ?_⟩
-  swap
-  · have := LinearMap.congr_fun key (u⁻¹ • x)
-    simp only [LinearMap.comp_apply, DistribSMul.toLinearMap_apply, smul_inv_smul] at this
-    rw [mul_smul, this]
-  rw [Subgroup.coe_mul, Subgroup.coe_inv]
-  exact (hv g hg hf').mul_left (hu g hg hf).inv_left
 
 end Functional
 
@@ -219,6 +196,29 @@ theorem exists_mem_fixedWeylGroup_coweightEquiv_eq_iff (hg : g ∈ b.basedAut) {
     (hx : g.coweightEquiv x = x) (hy : g.coweightEquiv y = y) :
     (∃ w ∈ P.fixedWeylGroup g, (w : P.Aut).coweightEquiv x = y) ↔
       ∃ w : P.weylGroup, (w : P.Aut).coweightEquiv x = y := by
+  refine ⟨fun ⟨w, _, h⟩ ↦ ⟨w, h⟩, fun ⟨w, h⟩ ↦ ?_⟩
+  have hfix {z : N} (hz : g.coweightEquiv z = z) : Equiv.autFlip P g • z = z := by
+    rw [Equiv.autFlip_smul_coweight, LinearEquiv.symm_apply_eq, hz]
+  -- Pass to the dual root pairing, where `w` acts on the left by the inverse of its transpose.
+  have horb : x ∈ orbit P.flip.weylGroup y := ⟨P.weylGroupFlipEquiv w, by
+    simp only [weylGroupFlipEquiv_smul, LinearEquiv.symm_apply_eq, h]⟩
+  obtain ⟨⟨v, hv⟩, hvy⟩ := (mem_orbit_fixedWeylGroup_iff
+    (Base.autFlip_mem_basedAut_flip_iff.mpr hg) (hfix hy) (hfix hx)).mpr horb
+  obtain ⟨v, rfl⟩ := P.weylGroupFlipEquiv.surjective v
+  refine ⟨v, weylGroupFlipEquiv_mem_fixedWeylGroup_iff.mp hv, ?_⟩
+  rw [← LinearEquiv.eq_symm_apply, ← weylGroupFlipEquiv_smul]
+  exact hvy.symm
+
+/-- **Linear functionals on the weight space invariant under a based automorphism `g` are conjugate
+under the fixed Weyl group exactly when they are conjugate under the Weyl group.** This is
+`RootPairing.exists_mem_fixedWeylGroup_coweightEquiv_eq_iff` for the coweights representing the
+functionals. -/
+theorem exists_mem_fixedWeylGroup_forall_dual_smul_eq_iff (hg : g ∈ b.basedAut)
+    {f f' : Module.Dual R M} (hf : ∀ x, f (g • x) = f x) (hf' : ∀ x, f' (g • x) = f' x) :
+    (∃ w ∈ P.fixedWeylGroup g, ∀ x, f' (w • x) = f x) ↔
+      ∃ w : P.weylGroup, ∀ x, f' (w • x) = f x := by
+  obtain ⟨y, rfl⟩ := P.flip.toPerfPair.surjective f
+  obtain ⟨y', rfl⟩ := P.flip.toPerfPair.surjective f'
   have key (w : P.Aut) (z z' : N) :
       (∀ x, P.flip.toPerfPair z (w • x) = P.flip.toPerfPair z' x) ↔ w.coweightEquiv z = z' := by
     rw [← P.flip.toPerfPair.injective.eq_iff, LinearMap.ext_iff]
@@ -226,8 +226,8 @@ theorem exists_mem_fixedWeylGroup_coweightEquiv_eq_iff (hg : g ∈ b.basedAut) {
     rw [← Equiv.weightHom_apply_eq_smul, Equiv.weightHom_apply]
     simp only [LinearMap.toLinearMap_toPerfPair, flip_toLinearMap, LinearMap.flip_apply,
       Equiv.toLinearMap_weightEquiv]
-  have h := exists_mem_fixedWeylGroup_forall_map_smul_eq_iff hg ((key g y y).mpr hy)
-    ((key g x x).mpr hx)
+  have h := exists_mem_fixedWeylGroup_coweightEquiv_eq_iff hg ((key g y' y').mp hf')
+    ((key g y y).mp hf)
   simpa only [← key, Subgroup.smul_def] using h
 
 end RootPairing

@@ -440,8 +440,8 @@ variable [Field K] [Algebra k K]
 /-- **Every point of an affine group of finite type has a neat nonzero power.** -/
 theorem exists_isNeatPoint_pow (g : WithConv (H →ₐ[k] K)) :
     ∃ n : ℕ, n ≠ 0 ∧ IsNeatPoint (g ^ n) := by
-  -- Take for `n` the order of the torsion subgroup of the finitely generated group of eigenvalues,
-  -- in an algebraic closure, of `g` on a faithful representation.
+  -- Take for `n` an exponent killing the torsion of the finitely generated group of eigenvalues, in
+  -- an algebraic closure, of `g` on a faithful representation.
   let i : K →ₐ[k] AlgebraicClosure K := IsScalarTower.toAlgHom k K _
   obtain ⟨M, hM⟩ := Comodule.exists_isFaithful (k := k) (H := H)
   let A := GeneralLinearGroup.eigenvalueSubgroup
@@ -449,17 +449,15 @@ theorem exists_isNeatPoint_pow (g : WithConv (H →ₐ[k] K)) :
   have : Finite {z : (AlgebraicClosure K)ˣ | Module.End.HasEigenvalue
       (Comodule.endOfPoint M (AlgHom.mapValue i g).ofConv) (z : AlgebraicClosure K)} :=
     (Module.End.finite_hasEigenvalue _).preimage Units.val_injective.injOn
-  have : IsMulFG A := by
+  have hA : IsMulFG A := by
     rw [show A = _ from eigenvalueSubgroup_ofLinearEquiv_pointsAction M _]
     infer_instance
-  have := CommGroup.finite_torsion_of_fg A
-  refine ⟨Nat.card (_root_.CommGroup.torsion A), Nat.card_pos.ne', .of_mapValue i ?_⟩
+  obtain ⟨n, hn, h⟩ := Subgroup.FG.exists_pow_mem_of_mem_of_pow_mem hA ⊥
+  refine ⟨n, hn, .of_mapValue i ?_⟩
   rw [map_pow]
   refine isNeatPoint_pow_of_isFaithful M hM (A := A) (fun a ha hfin ↦ ?_) le_rfl
-  have h : (⟨a, ha⟩ : A) ∈ _root_.CommGroup.torsion A :=
-    A.subtype_injective.isOfFinOrder_iff.mp hfin
-  exact congr((($(pow_card_eq_one' (x := (⟨_, h⟩ : _root_.CommGroup.torsion A))) :
-    _root_.CommGroup.torsion A) : A).val)
+  obtain ⟨m, hm, ham⟩ := hfin.exists_pow_eq_one
+  exact Subgroup.mem_bot.mp (h a ha m hm.ne' (Subgroup.mem_bot.mpr ham))
 
 end FiniteType
 

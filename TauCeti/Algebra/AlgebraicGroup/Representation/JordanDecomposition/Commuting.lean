@@ -185,7 +185,7 @@ theorem jordanDecomposition_mul_mul_inv (g h : WithConv (H →ₐ[k] K)) :
   · exact (isSemisimplePoint_def _).mp ((isSemisimplePoint_conj_iff _ h).mpr
       ((isSemisimplePoint_def _).mpr (isSemisimple_pointsAction_semisimplePart k H K g)))
   · exact (isUnipotentPoint_conj_iff _ h).mpr (isUnipotentPoint_unipotentPart k H K g)
-  · exact (commute_semisimplePart_unipotentPart k H K g).map (MulAut.conj h)
+  · exact (commute_semisimplePart_unipotentPart k H K g).conj h
   · rw [conj_mul, semisimplePart_mul_unipotentPart]
 
 /-- The semisimple part of a conjugate of a point is the conjugate of its semisimple part. -/
