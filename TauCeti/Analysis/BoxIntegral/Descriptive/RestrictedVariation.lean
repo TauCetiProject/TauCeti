@@ -179,7 +179,7 @@ theorem IsACGStarOn.mono (h : IsACGStarOn F E') (hE : E ⊆ E') : IsACGStarOn F 
 /-- A finite family of nonoverlapping intervals with endpoints in `E`, indexed by an arbitrary
 finite set `s`, can be renumbered as a family in the sense of `IsIntervalFamilyIn`, with the same
 sums over its intervals. -/
-theorem exists_isIntervalFamilyIn_sum_eq {ι : Type*} {s : Finset ι} {I : ι → ℝ × ℝ}
+private theorem exists_isIntervalFamilyIn_sum_eq {ι : Type*} {s : Finset ι} {I : ι → ℝ × ℝ}
     (hI : ∀ i ∈ s, (I i).1 ∈ E ∧ (I i).2 ∈ E ∧ (I i).1 ≤ (I i).2)
     (hdisj : (s : Set ι).PairwiseDisjoint fun i ↦ Ioo (I i).1 (I i).2) :
     ∃ p, IsIntervalFamilyIn E p ∧ ∀ {M : Type} [AddCommMonoid M] (g : ℝ × ℝ → M),

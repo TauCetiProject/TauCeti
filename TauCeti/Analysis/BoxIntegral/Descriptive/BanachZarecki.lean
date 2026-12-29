@@ -9,6 +9,7 @@ public import TauCeti.Analysis.BoxIntegral.Descriptive.LusinN
 import Mathlib.Topology.Connected.HausdorffMeasure
 import TauCeti.MeasureTheory.Function.Jacobian.ImageBound
 import TauCeti.MeasureTheory.Function.MetricDerivative.Variation
+import TauCeti.Order.Interval.Set.OrdConnected
 import TauCeti.Topology.ConnectedComponents
 import TauCeti.Topology.EMetricSpace.BoundedVariation
 import TauCeti.Topology.EMetricSpace.JordanDecomposition
@@ -100,13 +101,6 @@ private theorem exists_volume_image_le_lintegral (hP : Bornology.IsBounded P)
     rw [setLIntegral_indicator measurableSet_Icc, inter_eq_right.2 (hs.trans hab)]
     exact lintegral_mono_set sdiff_subset
 
-/-- An order-connected set which contains a point of `[c, d]` but neither `c` nor `d` lies in
-`[c, d]`. -/
-private theorem subset_Icc_of_notMem {S : Set ℝ} (hS : S.OrdConnected) {c d x : ℝ} (hc : c ∉ S)
-    (hd : d ∉ S) (hx : x ∈ S) (hxcd : x ∈ Icc c d) : S ⊆ Icc c d := fun _ hy ↦
-  ⟨le_of_not_gt fun h ↦ hc (hS.out hy hx ⟨h.le, hxcd.1⟩),
-    le_of_not_gt fun h ↦ hd (hS.out hx hy ⟨hxcd.2, h.le⟩)⟩
-
 /-- The oscillations of `F` on finitely many order-connected sets which avoid `P`, and are separated
 by points of `P` from each other and on both sides, sum to at most the restricted variation of `F`
 on `P`. -/
@@ -139,7 +133,7 @@ private theorem sum_ediam_image_le_eVariationStarOn {ι : Type*} {s : Finset ι}
   have hI₂ (i : ι) (hi : i ∈ s) := hR i hi _ ((R i).min'_mem (Finset.insert_nonempty _ _))
   -- the set `S i` lies between them, because it is order-connected and avoids `P`
   have hsub (i : ι) (hi : i ∈ s) : S i ⊆ Icc (I i).1 (I i).2 :=
-    subset_Icc_of_notMem (hord i hi) (disjoint_right.1 (hSP i hi) (hI₁ i hi).1)
+    (hord i hi).subset_Icc_of_notMem (disjoint_right.1 (hSP i hi) (hI₁ i hi).1)
       (disjoint_right.1 (hSP i hi) (hI₂ i hi).1) (hx i hi) ⟨(hI₁ i hi).2, (hI₂ i hi).2⟩
   have hlt (i : ι) (hi : i ∈ s) (j : ι) (hj : j ∈ s) (hij : i ≠ j) (hle : x i ≤ x j) :
       Disjoint (Ioo (I i).1 (I i).2) (Ioo (I j).1 (I j).2) := by
@@ -220,7 +214,7 @@ private theorem exists_volume_image_sdiff_closure_le_lintegral (hV : eVariationS
   -- a component meeting `[c, d]` is contained in it
   have hsub {c d x : ℝ} (hc : c ∈ P) (hd : d ∈ P) {C : ConnectedComponents U}
       (hx : x ∈ C.carrierIn) (hxcd : x ∈ Icc c d) : C.carrierIn ⊆ Icc c d :=
-    subset_Icc_of_notMem (hSord C) (disjoint_right.1 (hSP C) hc) (disjoint_right.1 (hSP C) hd) hx
+    (hSord C).subset_Icc_of_notMem (disjoint_right.1 (hSP C) hc) (disjoint_right.1 (hSP C) hd) hx
       hxcd
   have hvol (C : ConnectedComponents U) : volume C.carrierIn ≠ ∞ := by
     obtain ⟨x, hx⟩ := C.carrierIn_nonempty
