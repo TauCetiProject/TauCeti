@@ -12,7 +12,8 @@ import TauCeti.LinearAlgebra.Quotient.Lift
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.LinearAlgebra.Matrix.Vec
 import TauCeti.Algebra.Module.LinearMap.End
-import TauCeti.LinearAlgebra.End.Basic
+import TauCeti.Topology.Algebra.IsUniformGroup.Submodule
+import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 import TauCeti.Topology.Algebra.Nonarchimedean.GeometricSeries
 import TauCeti.Topology.Algebra.Nonarchimedean.Pi
 import TauCeti.Topology.Algebra.Valued.Nonarchimedean
@@ -54,39 +55,61 @@ namespace TauCeti.LaurentSeries
 
 variable {K ι : Type*} [Field K] [Finite ι]
 
-private theorem tendsto_pow_zero_of_mem_lattice_succ (T : Module.End ℤ (ι → K⸨X⸩))
-    (hT : ∀ (a : ℤ) (x : ι → K⸨X⸩), (∀ i, x i ∈ lattice K K a) →
-      ∀ i, T x i ∈ lattice K K (a + 1)) (x : ι → K⸨X⸩) :
+private theorem tendsto_pow_zero_of_mem_lattice_succ {S : Submodule ℤ (ι → K⸨X⸩)}
+    (T : Module.End ℤ S) (hT : ∀ (a : ℤ) (x : S), (∀ i, x.val i ∈ lattice K K a) →
+      ∀ i, (T x).val i ∈ lattice K K (a + 1)) (x : S) :
     Tendsto (fun n : ℕ ↦ (T ^ n) x) atTop (𝓝 0) := by
-  obtain ⟨b, hb⟩ := exists_forall_mem_lattice K x
-  have hg (n : ℕ) : ∀ i, (T ^ n) x i ∈ lattice K K (b + n) := by
+  obtain ⟨b, hb⟩ := exists_forall_mem_lattice K x.val
+  have hg (n : ℕ) : ∀ i, ((T ^ n) x).val i ∈ lattice K K (b + n) := by
     induction n with
     | zero => simpa
     | succ n ih =>
       simpa only [pow_succ', mul_apply_eq_comp, Nat.cast_succ, ← add_assoc] using
         hT _ _ ih
+  rw [tendsto_subtype_rng, Submodule.coe_zero]
   refine tendsto_zero_iff_eventually_mem_lattice.mpr fun a ↦ ?_
   filter_upwards [eventually_ge_atTop (a - b).toNat] with n hn i
   exact lattice_antitone (by omega : a ≤ b + (n : ℤ)) (hg n i)
 
-private theorem sub_one_bijective_of_mem_lattice_succ (T : Module.End ℤ (ι → K⸨X⸩))
-    (hT : ∀ (a : ℤ) (x : ι → K⸨X⸩), (∀ i, x i ∈ lattice K K a) →
-      ∀ i, T x i ∈ lattice K K (a + 1)) :
-    Function.Bijective ⇑(T - 1) := by
-  have hcont : Continuous T := by
-    apply continuous_of_continuousAt_zero T
-    rw [ContinuousAt, map_zero, tendsto_zero_iff_eventually_mem_lattice]
+/-- If some power of `T` raises every uniform lower bound by one on a closed invariant
+additive subgroup, then `T - 1` is bijective on that subgroup. -/
+theorem _root_.Module.End.bijOn_sub_one_of_pow_mem_lattice_succ
+    (T : Module.End ℤ (ι → K⸨X⸩))
+    {S : Submodule ℤ (ι → K⸨X⸩)} (hS : ∀ x ∈ S, T x ∈ S)
+    (hc : IsClosed (S : Set (ι → K⸨X⸩)))
+    (r : ℕ) (hT : ∀ (a : ℤ) (x : ι → K⸨X⸩), x ∈ S → (∀ i, x i ∈ lattice K K a) →
+      ∀ i, (T ^ r) x i ∈ lattice K K (a + 1)) :
+    Set.BijOn ⇑(T - 1) (S : Set (ι → K⸨X⸩)) S := by
+  apply T.bijOn_sub_one_of_pow_sub_one hS (r := r)
+  have hr := Module.End.pow_apply_mem_of_forall_mem r hS
+  let U : Module.End ℤ S := (T ^ r).restrict hr
+  have hU (a : ℤ) (x : S) (hx : ∀ i, x.val i ∈ lattice K K a) :
+      ∀ i, (U x).val i ∈ lattice K K (a + 1) := by
+    simpa only [U, LinearMap.coe_restrict_apply] using hT a x x.property hx
+  have hcont : Continuous U := by
+    apply continuous_of_continuousAt_zero U
+    rw [ContinuousAt, map_zero, tendsto_subtype_rng, Submodule.coe_zero,
+      tendsto_zero_iff_eventually_mem_lattice]
     intro a
-    filter_upwards [(tendsto_zero_iff_eventually_mem_lattice.mp tendsto_id) (a - 1)] with x hx
-    simpa only [sub_add_cancel] using hT (a - 1) x hx
-  have hdiff : ⇑(T.toAddMonoidHom - AddMonoidHom.id (ι → K⸨X⸩)) = ⇑(T - 1) := by
-    funext x
-    simp only [sub_apply, LinearMap.toAddMonoidHom_coe, AddMonoidHom.id_apply,
-      LinearMap.sub_apply, one_apply_eq_self]
-  rw [← hdiff]
-  exact T.toAddMonoidHom.sub_id_bijective_of_tendsto_iterate_zero hcont fun x ↦ by
+    have hval : Tendsto (fun x : S ↦ x.val) (𝓝 0) (𝓝 0) :=
+      tendsto_subtype_rng.mp tendsto_id
+    filter_upwards [(tendsto_zero_iff_eventually_mem_lattice.mp hval) (a - 1)] with x hx
+    simpa only [sub_add_cancel] using hU (a - 1) x hx
+  have : CompleteSpace S := hc.completeSpace_coe
+  have : NonarchimedeanAddGroup S := inferInstanceAs (NonarchimedeanAddGroup S.toAddSubgroup)
+  have hb := U.toAddMonoidHom.sub_id_bijective_of_tendsto_iterate_zero hcont fun x ↦ by
     simpa only [LinearMap.toAddMonoidHom_coe, pow_apply_eq_iterate] using
-      tendsto_pow_zero_of_mem_lattice_succ T hT x
+      tendsto_pow_zero_of_mem_lattice_succ U hU x
+  have hm : Set.MapsTo ⇑(T ^ r - 1) (S : Set (ι → K⸨X⸩)) S :=
+    fun x hx ↦ S.sub_mem (hr x hx) hx
+  have hdiff : hm.restrict _ _ _ = ⇑(U.toAddMonoidHom - AddMonoidHom.id S) := by
+    funext x
+    apply Subtype.ext
+    simp only [Set.MapsTo.val_restrict_apply, LinearMap.sub_apply, one_apply_eq_self,
+      sub_apply, AddMonoidHom.id_apply, LinearMap.toAddMonoidHom_coe, Submodule.coe_sub,
+      U, LinearMap.coe_restrict_apply]
+  rw [← hdiff] at hb
+  exact ⟨hm, hm.restrict_inj.mp hb.1, hm.restrict_surjective_iff.mp hb.2⟩
 
 /-- If a positive iterate of a Laurent-series operator raises every lower bound on exponents,
 subtracting the identity from the operator gives a bijection. -/
@@ -94,8 +117,10 @@ theorem _root_.Module.End.sub_one_bijective_of_pow_mem_lattice_succ
     (T : Module.End ℤ (ι → K⸨X⸩)) (r : ℕ)
     (hT : ∀ (a : ℤ) (x : ι → K⸨X⸩), (∀ i, x i ∈ lattice K K a) →
       ∀ i, (T ^ r) x i ∈ lattice K K (a + 1)) :
-    Function.Bijective ⇑(T - 1) :=
-  T.sub_one_bijective_of_pow_sub_one_bijective (sub_one_bijective_of_mem_lattice_succ (T ^ r) hT)
+    Function.Bijective ⇑(T - 1) := by
+  apply Set.bijOn_univ.mp
+  exact T.bijOn_sub_one_of_pow_mem_lattice_succ (S := ⊤) (fun _ _ ↦ Submodule.mem_top)
+    isClosed_univ r (fun a x _ ↦ hT a x)
 
 /-- If an iterate of an additive endomorphism raises Laurent order in a finite basis,
 subtracting the identity from the endomorphism gives a bijection. -/
@@ -130,38 +155,14 @@ theorem _root_.AddMonoidHom.sub_id_bijective_of_iterate_mem_lattice_succ
   rw [← hdiff]
   exact (Module.End.isUnit_iff _).mp hunit'
 
-/-- If some power of `T` raises every uniform lower bound by one, the difference operator
-is bijective on any closed invariant additive subgroup. -/
-theorem _root_.Module.End.bijOn_sub_one_of_pow_mem_lattice_succ
-    (T : Module.End ℤ (ι → K⸨X⸩))
-    {S : Submodule ℤ (ι → K⸨X⸩)} (hS : ∀ x ∈ S, T x ∈ S)
-    (hc : IsClosed (S : Set (ι → K⸨X⸩)))
-    (r : ℕ) (hT : ∀ (a : ℤ) (x : ι → K⸨X⸩), (∀ i, x i ∈ lattice K K a) →
-      ∀ i, (T ^ r) x i ∈ lattice K K (a + 1)) :
-    Set.BijOn ⇑(T - 1) (S : Set (ι → K⸨X⸩)) S := by
-  obtain ⟨hi, hs⟩ := T.sub_one_bijective_of_pow_mem_lattice_succ r hT
-  refine ⟨fun x hx ↦ S.sub_mem (hS x hx) hx, hi.injOn, ?_⟩
-  intro y hy
-  obtain ⟨x, rfl⟩ := hs y
-  refine ⟨x, ?_, rfl⟩
-  have he (m : ℕ) : (T ^ m) x - x ∈ S := by
-    simpa only [one_mul] using Module.End.pow_mul_apply_sub_mem
-      (T := T) (p := S) (x := x) (k := 1) (fun _ hx ↦ hS _ hx)
-      (by rw [pow_one]; exact hy) m
-  have hlim := (tendsto_pow_zero_of_mem_lattice_succ (T ^ r) hT x).sub
-    (tendsto_const_nhds (x := x))
-  rw [zero_sub] at hlim
-  exact S.neg_mem_iff.mp (hc.mem_of_tendsto hlim
-    (Eventually.of_forall fun n ↦ by simpa only [pow_mul, SetLike.mem_coe] using he (r * n)))
-
 /-- For an expanding shift the difference maps a closed subgroup onto its image under
 the shift if the inverse preserves the subgroup and some inverse power raises every uniform
-lower bound by one. -/
+lower bound by one on the subgroup. -/
 theorem _root_.LinearEquiv.bijOn_one_sub_of_symm_pow_mem_lattice_succ
     (T : (ι → K⸨X⸩) ≃ₗ[ℤ] (ι → K⸨X⸩))
     {S : Submodule ℤ (ι → K⸨X⸩)} (hS : ∀ x ∈ S, T.symm x ∈ S)
     (hc : IsClosed (S : Set (ι → K⸨X⸩)))
-    (r : ℕ) (hT : ∀ (a : ℤ) (x : ι → K⸨X⸩), (∀ i, x i ∈ lattice K K a) →
+    (r : ℕ) (hT : ∀ (a : ℤ) (x : ι → K⸨X⸩), x ∈ S → (∀ i, x i ∈ lattice K K a) →
       ∀ i, (T.symm.toLinearMap ^ r) x i ∈ lattice K K (a + 1)) :
     Set.BijOn (fun x ↦ x - T x) S (T '' S) := by
   have h := Module.End.bijOn_sub_one_of_pow_mem_lattice_succ T.symm.toLinearMap hS hc r hT
@@ -295,7 +296,7 @@ theorem bijOn_mulVec_rescale_sub (B : Matrix ι ι K⸨X⸩) (q : Kˣ)
     rw [LinearMap.sub_apply, one_apply_eq_self, hTx]
   rw [← hdiff]
   exact T.bijOn_sub_one_of_pow_mem_lattice_succ
-    (fun x hx ↦ by rw [hTx]; exact hS x hx) hc 1 (by rwa [pow_one])
+    (fun x hx ↦ by rw [hTx]; exact hS x hx) hc 1 (by rw [pow_one]; exact fun a x _ ↦ hT a x)
 
 /-- A matrix with entries in `X K[[X]]`, followed in its argument by dilation, is a contracting
 Laurent-series operator. Subtracting the identity gives a bijection. -/

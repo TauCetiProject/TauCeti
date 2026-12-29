@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Module.Equiv.Basic
 public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.LinearAlgebra.Prod
 import Mathlib.Algebra.Ring.GeomSum
+import TauCeti.LinearAlgebra.End.Restrict
 
 /-!
 # Module endomorphisms
@@ -98,12 +99,8 @@ theorem Module.End.bijOn_sub_one_of_pow_sub_one
   have he (U : Module.End R M) (hu : ∀ x ∈ S, U x ∈ S)
       (hm : Set.MapsTo ⇑(U - 1) (S : Set M) S) :
       hm.restrict _ _ _ = ⇑((U.restrict hu : Module.End R S) - 1) := by
-    have h₁ : (1 : Module.End R M).restrict (p := S) (q := S) (fun _ hx ↦ hx) =
-        (1 : Module.End R S) := by
-      apply LinearMap.ext
-      intro x
-      apply Subtype.ext
-      rw [LinearMap.coe_restrict_apply, one_apply_eq_self, one_apply_eq_self]
+    have h₁ := LinearMap.restrict_eq_one_of_forall_apply_eq
+      (F := (1 : Module.End R M)) (D := S) (fun _ _ ↦ rfl)
     have hsub := LinearMap.restrict_sub (f := U) (g := (1 : Module.End R M))
       (p := S) (q := S) hu (fun _ hx ↦ hx) hm
     rw [h₁] at hsub
