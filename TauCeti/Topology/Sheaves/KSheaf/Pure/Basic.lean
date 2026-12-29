@@ -93,8 +93,8 @@ variable {R : Type w} [Ring R] [WeaklyLocallyCompactSpace X]
 Hausdorff space has no cohomology in negative degrees on any compact set. -/
 theorem IsPure.exactAt_of_neg {F : KPresheaf (CochainComplex (ModuleCat.{w} R) ℤ) X}
     (hF : F.IsPure) (K : Compacts X) {i : ℤ} (hi : i < 0) : (F.obj (op K)).ExactAt i :=
-  hF.exactAt_of_forall_exactAt_singleton_of_le hF.locallyBoundedBelow (n := -1)
-    (fun x _ hj ↦ hF.exactAt_singleton x (by omega)) K (by omega)
+  hF.exactAt_of_forall_exactAt_singleton_of_le hF.locallyBoundedBelow (n := -1) K
+    (fun x _ _ hj ↦ hF.exactAt_singleton x (by omega)) (by omega)
 
 /-- **Pardon, Lemma A.5.3.** The cohomology in degree `0` of a pure homotopy K-sheaf of complexes
 of modules on a locally compact Hausdorff space, `K ↦ H^0(F(K))`, is a K-sheaf. -/

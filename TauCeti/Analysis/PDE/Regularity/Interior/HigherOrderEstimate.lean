@@ -7,11 +7,10 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.Interior.Estimate
 public import TauCeti.Analysis.PDE.Regularity.Interior.SobolevCoefficients
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.Algebra.Order.GroupWithZero.Pow
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
-import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.Analysis.PDE.Ellipticity.Integral
 import TauCeti.Analysis.PDE.Ellipticity.Regularity
-import TauCeti.Analysis.Sobolev.W1p.Lipschitz.Basic
 import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Assembly
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Restriction
@@ -24,9 +23,9 @@ Let `k ≥ 0`, let `u ∈ H¹(Ω)` be a weak solution of
 
 `-∂ᵢ(aⁱʲ ∂ⱼu) + ⟪b, ∇u⟫ + c u = F` in `Ω`, with `F ∈ W^{k,2}(Ω)`
 
-and no boundary condition, where `a` is uniformly elliptic with constants `λ ≤ Λ` and
-`K`-Lipschitz, with entries in `W^{k+1,∞}(Ω)`, and `b`, `c` have components in `W^{k,∞}(Ω)`.
-Interior regularity `u ∈ H^{k+2}_loc(Ω)` is
+and no boundary condition, where `a` is uniformly elliptic with constants `λ ≤ Λ`, with entries in
+`W^{k+1,∞}(Ω)`, and `b`, `c` have components in `W^{k,∞}(Ω)`. Interior regularity
+`u ∈ H^{k+2}_loc(Ω)` is
 `TauCeti.PDE.UniformlyEllipticOn.exists_value_eq_value_restrictL_of_wkp_top`; its estimate from the
 closed graph theorem has a constant depending on the coefficients themselves. This file proves the
 estimate in the scaled form of Evans (§6.3.1, Theorem 2) and Gilbarg–Trudinger (Theorem 8.10), on
@@ -34,7 +33,7 @@ every open `V` whose `δ`-thickening lies in `Ω`
 (`TauCeti.PDE.UniformlyEllipticOn.exists_value_eq_value_restrictL_and_seminorm_le_of_thickening`):
 if the dimensionless coefficient parameters
 
-`Λ / λ`, `δ K / λ`, `δ ^ l |Aⁱʲ|_{l,∞} / λ` (`2 ≤ l ≤ k + 1`),
+`Λ / λ`, `δ ^ l |Aⁱʲ|_{l,∞} / λ` (`1 ≤ l ≤ k + 1`),
 `δ ^ (l + 1) |Bᵢ|_{l,∞} / λ`, `δ ^ (l + 2) |C|_{l,∞} / λ` (`l ≤ k`)
 
 are at most `M`, and `δ ^ (l + 2) |F|_{l,2} ≤ D λ` for `l ≤ k`, then
@@ -47,21 +46,29 @@ these bounds. The case `k = 0` is the interior `H²` estimate of
 `TauCeti.Analysis.PDE.Regularity.Interior.Estimate`, and the case `k = 1` under classical
 hypotheses on the coefficients is `TauCeti.Analysis.PDE.Regularity.Interior.ThirdOrder`.
 
-For the principal equation with a coefficient of class `C^{k+1}` whose derivatives of order at most
-`k + 1` are bounded by `A`, the estimate on a ball gives, near each point of `Ω`,
+In terms of norms, if `Λ` and the seminorms above are at most `M λ`, then
 
-`‖u‖_{W^{k+2,2}} ≤ C (‖F‖_{W^{k,2}(Ω)} + ‖u‖_{H¹(Ω)})`,
+`‖u‖_{W^{k+2,2}(V)} ≤ C (‖F‖_{W^{k,2}(Ω)} / λ + ‖u‖_{L²(Ω)})`,
 
-with `C` depending on the coefficient only through `λ`, `Λ` and `A`
-(`TauCeti.PDE.exists_value_eq_value_restrictL_and_norm_le_of_mem`). Dividing `(a, F)` by `λ` does
-not change the solutions, so if `Λ ≤ ratio · λ` and the derivatives are bounded by `A λ`, then
-`‖u‖_{W^{k+2,2}} ≤ C (‖F‖_{W^{k,2}(Ω)} / λ + ‖u‖_{H¹(Ω)})` with `C` depending on `λ` and `Λ` only
-through `ratio` (`TauCeti.PDE.exists_value_eq_value_restrictL_and_norm_le_of_mem_of_le_mul`).
+with `C` depending only on the dimension, `k`, `M` and `δ`
+(`TauCeti.PDE.UniformlyEllipticOn.exists_value_eq_value_restrictL_and_norm_le_of_thickening`).
+
+For the principal equation with a coefficient of class `C^{k+1}` this gives, near each point of `Ω`,
+the bound `‖u‖_{W^{k+2,2}} ≤ C (‖F‖_{W^{k,2}(Ω)} / λ + ‖u‖_{H¹(Ω)})`, where `C` depends on the
+coefficient only through a bound `ratio` for `Λ / λ` and a bound `A λ` for the derivatives of order
+at most `k + 1` (`TauCeti.PDE.exists_value_eq_value_restrictL_and_norm_le_of_mem_of_le_mul`). For
+fixed `λ`, `Λ` and bound `A` on the derivatives it reads
+`‖u‖_{W^{k+2,2}} ≤ C (‖F‖_{W^{k,2}(Ω)} + ‖u‖_{H¹(Ω)})`
+(`TauCeti.PDE.exists_value_eq_value_restrictL_and_norm_le_of_mem`).
 
 ## The argument
 
-The proof is an induction on `k`, with `M` fixed. For the step from `k` to `k + 1`, let
-`W = V_{δ/2}` be the `δ / 2`-thickening of `V`, so that `W_{δ/2} ⊆ V_δ ⊆ Ω`.
+The proof is an induction on `k`, with `M` fixed. For `k = 0`, a coefficient in `W^{1,∞}(Ω)` need
+not be Lipschitz on `Ω`, which need not be convex, but the precise representative of each entry is
+Lipschitz on every ball contained in `Ω` with constant `‖∇aⁱʲ‖_∞`
+(`TauCeti.PDE.exists_locallyLipschitzOn_ae_eq_of_wkp_top`). The interior `H²` estimate asks for no
+more, since it averages estimates on balls. For the step from `k` to `k + 1`, let `W = V_{δ/2}` be
+the `δ / 2`-thickening of `V`, so that `W_{δ/2} ⊆ V_δ ⊆ Ω`.
 
 * **The solution on `W`.** The estimate of order `k` at the scale `δ / 2` bounds the seminorms of
   `u` on `W` of order at most `k + 2`; the coefficient bounds at the scale `δ` imply those at the
@@ -295,17 +302,16 @@ on `k` carries; it is
 `TauCeti.PDE.UniformlyEllipticOn.exists_value_eq_value_restrictL_and_seminorm_le_of_thickening`. -/
 private def HigherOrderEstimate [DecidableEq ι] (k : ℕ) (M C : ℝ) : Prop :=
   ∀ (mu : Measure E) [mu.IsAddHaarMeasure] ⦃Omega V : Opens E⦄ ⦃a : E → Matrix ι ι ℝ⦄
-    ⦃b : E → E⦄ ⦃c : E → ℝ⦄ ⦃δ lam Lam D : ℝ⦄ ⦃K : ℝ≥0⦄
+    ⦃b : E → E⦄ ⦃c : E → ℝ⦄ ⦃δ lam Lam D : ℝ⦄
     (A : ι → ι → Wkp mu Omega ∞ (k + 1)) (B : ι → Wkp mu Omega ∞ k) (C' : Wkp mu Omega ∞ k)
     ⦃F : Wkp mu Omega 2 k⦄ ⦃u : W1p mu Omega 2⦄ (hδ : 0 < δ)
     (hΩ : Metric.thickening δ (V : Set E) ⊆ Omega),
     UniformlyEllipticOn (Omega : Set E) a lam Lam →
-    LipschitzOnWith K (fun x => matrixBilinearForm (a x)) (Omega : Set E) →
     (∀ i j, (Wkp.value (k + 1) (A i j) : E → ℝ) =ᵐ[mu.restrict Omega] fun x => a x i j) →
     (∀ i, (Wkp.value k (B i) : E → ℝ) =ᵐ[mu.restrict Omega] fun x => b x i) →
     (Wkp.value k C' : E → ℝ) =ᵐ[mu.restrict Omega] c →
-    Lam ≤ M * lam → δ * K ≤ M * lam →
-    (∀ i j l (hl : l ≤ k + 1), 2 ≤ l → δ ^ l * Wkp.seminorm (k + 1) l hl (A i j) ≤ M * lam) →
+    Lam ≤ M * lam →
+    (∀ i j l (hl : l ≤ k + 1), 1 ≤ l → δ ^ l * Wkp.seminorm (k + 1) l hl (A i j) ≤ M * lam) →
     (∀ i l (hl : l ≤ k), δ ^ (l + 1) * Wkp.seminorm k l hl (B i) ≤ M * lam) →
     (∀ l (hl : l ≤ k), δ ^ (l + 2) * Wkp.seminorm k l hl C' ≤ M * lam) →
     (∀ l (hl : l ≤ k), δ ^ (l + 2) * Wkp.seminorm k l hl F ≤ D * lam) →
@@ -315,47 +321,95 @@ private def HigherOrderEstimate [DecidableEq ι] (k : ℕ) (M C : ℝ) : Prop :=
         (SetLike.coe_subset_coe.mp ((Metric.self_subset_thickening hδ _).trans hΩ)) u) ∧
       ∀ l (hl : l ≤ k + 2), δ ^ l * Wkp.seminorm (k + 2) l hl U ≤ C * (D + ‖W1p.value u‖)
 
-/-- The base of the induction: the interior `H²` estimate, with `b` and `c` bounded through the
-order-zero seminorms of their representatives in `L∞`. -/
+/-- **The principal coefficients of the base case.** A coefficient field `a`, uniformly elliptic on
+`Ω`, with entries in `W^{1,∞}(Ω)` whose weak gradients satisfy `δ ‖∇aⁱʲ‖_∞ ≤ N`, agrees almost
+everywhere on `Ω` with a field `a'` which is uniformly elliptic on `Ω` with the same constants and
+`K`-Lipschitz on every ball contained in `Ω`, with `δ K ≤ n² N` in dimension `n`. -/
+private theorem exists_uniformlyEllipticOn_lipschitzOnWith_ball_ae_eq [DecidableEq ι]
+    {mu : Measure E} [mu.IsAddHaarMeasure] {Omega : Opens E} {a : E → Matrix ι ι ℝ}
+    {δ lam Lam N : ℝ}
+    (ha : UniformlyEllipticOn (Omega : Set E) a lam Lam) (A : ι → ι → Wkp mu Omega ∞ 1)
+    (hA : ∀ i j, (Wkp.value 1 (A i j) : E → ℝ) =ᵐ[mu.restrict Omega] fun x => a x i j)
+    (hAb : ∀ i j, δ * Wkp.seminorm 1 1 le_rfl (A i j) ≤ N) :
+    ∃ (a' : E → Matrix ι ι ℝ) (K : ℝ≥0), UniformlyEllipticOn (Omega : Set E) a' lam Lam ∧
+      a' =ᵐ[mu.restrict Omega] a ∧ δ * K ≤ (Fintype.card ι : ℝ) ^ 2 * N ∧
+      ∀ z r, Metric.ball z r ⊆ (Omega : Set E) →
+        LipschitzOnWith K (fun x => matrixBilinearForm (a' x)) (Metric.ball z r) := by
+  obtain ⟨a', hlip, ha'a, -, hconv⟩ := exists_locallyLipschitzOn_ae_eq_of_wkp_top A hA
+  refine ⟨a', ∑ i, ∑ j, ‖W1p.gradient (Wkp.firstOrder 0 (A i j))‖₊,
+    ha.of_ae_eq_of_continuousOn Omega.isOpen
+      (continuousOn_matrix fun i j => (hlip i j).continuousOn) ha'a, ha'a, ?_, fun z r hz => ?_⟩
+  · push_cast
+    simp only [Finset.mul_sum, ← Wkp.seminorm_one_apply 0 le_rfl]
+    refine (Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => hAb i j).trans_eq ?_
+    simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    ring
+  · exact holderOnWith_one.1 (holderOnWith_matrixBilinearForm_of_forall fun i j =>
+      holderOnWith_one.2 (hconv i j (convex_ball z r) hz))
+
+/-- **The lower-order coefficients of the base case.** If the components of the drift `b` and the
+mass `c` are the values of `Bᵢ, C ∈ L∞(Ω)` with `δ ‖Bᵢ‖_∞ ≤ N` and `δ² ‖C‖_∞ ≤ N`, then almost
+everywhere on `Ω` both `‖b‖ ≤ n N / δ`, in dimension `n`, and `|c| ≤ N / δ²`. -/
+private theorem ae_norm_le_and_ae_abs_le_of_mul_seminorm_zero_le {mu : Measure E}
+    [mu.IsAddHaarMeasure] {Omega : Opens E} {b : E → E} {c : E → ℝ} {δ N : ℝ} (hδ : 0 < δ)
+    (B : ι → Wkp mu Omega ∞ 0)
+    (hB : ∀ i, (Wkp.value 0 (B i) : E → ℝ) =ᵐ[mu.restrict Omega] fun x => b x i)
+    (C : Wkp mu Omega ∞ 0) (hC : (Wkp.value 0 C : E → ℝ) =ᵐ[mu.restrict Omega] c)
+    (hBb : ∀ i, δ * Wkp.seminorm 0 0 le_rfl (B i) ≤ N)
+    (hCb : δ ^ 2 * Wkp.seminorm 0 0 le_rfl C ≤ N) :
+    (∀ᵐ x ∂mu.restrict Omega, ‖b x‖ ≤ Fintype.card ι * (N / δ)) ∧
+      ∀ᵐ x ∂mu.restrict Omega, |c x| ≤ N / δ ^ 2 := by
+  constructor
+  · filter_upwards [ae_all_iff.2 hB,
+      ae_all_iff.2 fun i => Lp.ae_norm_le_norm_top (Wkp.value 0 (B i))] with x hxB hxN
+    have hi : ∀ i, ‖b x i‖ ≤ N / δ := fun i => by
+      have h := hBb i
+      rw [Wkp.seminorm_zero_apply] at h
+      rw [← hxB i, le_div_iff₀' hδ]
+      exact (mul_le_mul_of_nonneg_left (hxN i) hδ.le).trans h
+    calc ‖b x‖ ≤ ∑ i, ‖b x i‖ := PiLp.norm_le_sum_norm _
+      _ ≤ ∑ _i : ι, N / δ := Finset.sum_le_sum fun i _ => hi i
+      _ = Fintype.card ι * (N / δ) := by simp [Finset.sum_const, Finset.card_univ]
+  · filter_upwards [hC, Lp.ae_norm_le_norm_top (Wkp.value 0 C)] with x hxC hxN
+    rw [Wkp.seminorm_zero_apply] at hCb
+    rw [← hxC, ← Real.norm_eq_abs, le_div_iff₀' (by positivity)]
+    exact (mul_le_mul_of_nonneg_left hxN (by positivity)).trans hCb
+
+/-- The base of the induction: the interior `H²` estimate, with `a` replaced by its representative
+that is Lipschitz on balls, and `b` and `c` bounded through the order-zero seminorms of their
+representatives in `L∞`. -/
 private theorem higherOrderEstimate_zero [DecidableEq ι] (M : ℝ) :
     ∃ C, 0 ≤ C ∧ HigherOrderEstimate (ι := ι) 0 M C := by
   obtain ⟨C₀, hC₀, hbase⟩ :=
     UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_and_seminorm_le_of_thickening (ι := ι)
-      ((Fintype.card ι + 1) * M)
+      ((Fintype.card ι ^ 2 + Fintype.card ι + 1) * M)
   refine ⟨C₀, hC₀, ?_⟩
-  intro mu _ Omega V a b c δ lam Lam D K A B C' F u hδ hΩ ha hK _ hB hC hMΛ hMK _ hBb hCb hFb hu
+  intro mu _ Omega V a b c δ lam Lam D A B C' F u hδ hΩ ha hA hB hC hMΛ hAb hBb hCb hFb hu
   have hlam := ha.pos
   have hM : 0 ≤ M := nonneg_of_mul_nonneg_left (ha.upper_nonneg.trans hMΛ) hlam
-  set T := Metric.thickening δ (V : Set E)
   set n : ℝ := (Fintype.card ι : ℝ)
-  have hMn : M * lam ≤ (n + 1) * M * lam := by
-    have := mul_nonneg (mul_nonneg (Nat.cast_nonneg (Fintype.card ι) : (0 : ℝ) ≤ n) hM) hlam.le
-    nlinarith
-  -- The drift and the mass are bounded by the `L∞` norms of their representatives.
-  have hβ : ∀ᵐ x ∂mu.restrict T, ‖b x‖ ≤ n * (M * lam / δ) := by
-    refine ae_restrict_of_ae_restrict_of_subset hΩ ?_
-    filter_upwards [ae_all_iff.2 hB,
-      ae_all_iff.2 fun i => Lp.ae_norm_le_norm_top (Wkp.value 0 (B i))] with x hxB hxN
-    have hi : ∀ i, ‖b x i‖ ≤ M * lam / δ := fun i => by
-      rw [← hxB i, le_div_iff₀' hδ]
-      have h := hBb i 0 le_rfl
-      rw [zero_add, pow_one, Wkp.seminorm_zero_apply] at h
-      exact (mul_le_mul_of_nonneg_left (hxN i) hδ.le).trans h
-    calc ‖b x‖ ≤ ∑ i, ‖b x i‖ := PiLp.norm_le_sum_norm _
-      _ ≤ ∑ _i : ι, M * lam / δ := Finset.sum_le_sum fun i _ => hi i
-      _ = n * (M * lam / δ) := by simp [Finset.sum_const, Finset.card_univ, n]
-  have hγ : ∀ᵐ x ∂mu.restrict T, |c x| ≤ M * lam / δ ^ 2 := by
-    refine ae_restrict_of_ae_restrict_of_subset hΩ ?_
-    filter_upwards [hC, Lp.ae_norm_le_norm_top (Wkp.value 0 C')] with x hxC hxN
-    rw [← hxC, ← Real.norm_eq_abs, le_div_iff₀' (by positivity)]
-    have h := hCb 0 le_rfl
-    rw [zero_add, Wkp.seminorm_zero_apply] at h
-    exact (mul_le_mul_of_nonneg_left hxN (by positivity)).trans h
+  have hn : 0 ≤ n := Nat.cast_nonneg _
+  have hMl : 0 ≤ M * lam := mul_nonneg hM hlam.le
+  have hnM : 0 ≤ n * (M * lam) := mul_nonneg hn hMl
+  have hn2M : 0 ≤ n ^ 2 * (M * lam) := by positivity
+  have hMn : (n ^ 2 + n + 1) * M * lam = n ^ 2 * (M * lam) + n * (M * lam) + M * lam := by ring
+  -- The energy form only sees `a` almost everywhere: use the representative Lipschitz on balls.
+  obtain ⟨a', K, ha', ha'a, hK, hKball⟩ :=
+    exists_uniformlyEllipticOn_lipschitzOnWith_ball_ae_eq (δ := δ) ha A hA fun i j => by
+      simpa only [pow_one] using hAb i j 1 le_rfl le_rfl
+  simp only [energyFormH1_congr_ae ha'a.symm .rfl .rfl] at hu
+  obtain ⟨hβ, hγ⟩ := ae_norm_le_and_ae_abs_le_of_mul_seminorm_zero_le hδ B hB C' hC
+    (fun i => by simpa only [zero_add, pow_one] using hBb i 0 le_rfl)
+    (by simpa only [zero_add] using hCb 0 le_rfl)
   have hF0 := hFb 0 le_rfl
   rw [zero_add, Wkp.seminorm_zero_apply] at hF0
-  obtain ⟨U, hUu, hUb⟩ := hbase mu hδ hΩ (ha.mono_set hΩ) (hK.mono hΩ)
-    (memLp_piLp_iff.2 fun i => (Lp.memLp _).ae_eq (hB i)) ((Lp.memLp _).ae_eq hC) hβ hγ
-    (hMΛ.trans hMn) (by field_simp; nlinarith) (hMK.trans hMn) (by field_simp; nlinarith)
+  obtain ⟨U, hUu, hUb⟩ := hbase mu hδ hΩ (ha'.mono_set hΩ)
+    (fun z r hz => hKball z r (hz.trans hΩ))
+    (memLp_piLp_iff.2 fun i => (Lp.memLp _).ae_eq (hB i)) ((Lp.memLp _).ae_eq hC)
+    (ae_restrict_of_ae_restrict_of_subset hΩ hβ) (ae_restrict_of_ae_restrict_of_subset hΩ hγ)
+    (by rw [hMn]; linarith)
+    (by rw [hMn, mul_left_comm, mul_div_cancel₀ _ hδ.ne']; linarith) (by rw [hMn]; linarith)
+    (by rw [hMn, mul_div_cancel₀ _ (pow_ne_zero 2 hδ.ne')]; linarith)
     (f := Wkp.value 0 F) hu
   refine ⟨U, by rw [← Wkp.value_lowerOrder_one, hUu], fun l hl => (hUb l hl).trans ?_⟩
   -- The norms on `V_δ` are at most those on `Ω`.
@@ -396,28 +450,6 @@ private theorem pow_succ_mul_le_of_half_pow_mul_le {δ s C X Y Z : ℝ} (hδ : 0
         gcongr
     _ = 2 ^ l * C * (X + Z) := by field_simp
 
-/-- The bounds on the principal coefficients from order one: the first derivatives of the entries
-of `a` are bounded by the Lipschitz constant `K` of `a`, so `δ K ≤ M λ` and the bounds of order at
-least two give `δ ^ l |Aⁱʲ|_l ≤ M λ` for `1 ≤ l ≤ k + 2`. -/
-private theorem pow_mul_seminorm_le_of_lipschitzOnWith {mu : Measure E} [mu.IsAddHaarMeasure]
-    {Omega : Opens E} {a : E → Matrix ι ι ℝ} {δ lam M : ℝ} {K : ℝ≥0} {k : ℕ} (hδ : 0 < δ)
-    (hK : LipschitzOnWith K (fun x => matrixBilinearForm (a x)) (Omega : Set E))
-    (hMK : δ * K ≤ M * lam) (A : ι → ι → Wkp mu Omega ∞ (k + 2))
-    (hA : ∀ i j, (Wkp.value (k + 2) (A i j) : E → ℝ) =ᵐ[mu.restrict Omega] fun x => a x i j)
-    (hAb : ∀ i j l (hl : l ≤ k + 2), 2 ≤ l → δ ^ l * Wkp.seminorm (k + 2) l hl (A i j) ≤ M * lam)
-    (i j : ι) (l : ℕ) (hl : l ≤ k + 2) (hl1 : 1 ≤ l) :
-    δ ^ l * Wkp.seminorm (k + 2) l hl (A i j) ≤ M * lam := by
-  rcases hl1.eq_or_lt with rfl | hl2
-  · have hval : (W1p.value (Wkp.toOrderL hl (A i j)) : E → ℝ) =ᵐ[mu.restrict Omega]
-        fun x => a x i j := by
-      rw [← Wkp.value_one, Wkp.value_toOrderL]
-      exact hA i j
-    have hg := W1p.ae_norm_gradient_le_of_lipschitzOnWith _ hval
-      (lipschitzOnWith_apply_apply_of_matrixBilinearForm hK i j)
-    rw [pow_one, Wkp.seminorm_succ_apply, Wkp.iteratedGradient_zero]
-    exact (mul_le_mul_of_nonneg_left (Lp.norm_le_of_ae_bound_top K.coe_nonneg hg) hδ.le).trans hMK
-  · exact hAb i j l hl hl2
-
 /-- One direction of the induction step: if `u`, the value of `w ∈ W^{k+2,2}(Ω)` with
 `δ ^ l |w|_l ≤ Q`, solves the principal equation with forcing `δ ^ (l + 2) |G|_l ≤ D λ`, then on a
 set `V` at distance `δ / 2` from the boundary the derivative `∂ₑu` along a unit vector lies in
@@ -425,12 +457,11 @@ set `V` at distance `δ / 2` from the boundary the derivative `∂ₑu` along a 
 private theorem exists_hasWeakLineDerivOn_and_seminorm_le_of_higherOrderEstimate [DecidableEq ι]
     {k : ℕ} {M C : ℝ} (h : HigherOrderEstimate (ι := ι) k M C) (hC : 0 ≤ C) {mu : Measure E}
     [mu.IsAddHaarMeasure] {Omega V : Opens E} {a : E → Matrix ι ι ℝ} {δ lam Lam D Q : ℝ}
-    {K : ℝ≥0} (hδ : 0 < δ) (hΩ : Metric.thickening (δ / 2) (V : Set E) ⊆ Omega)
-    (ha : UniformlyEllipticOn (Omega : Set E) a lam Lam)
-    (hK : LipschitzOnWith K (fun x => matrixBilinearForm (a x)) (Omega : Set E))
-    (hMΛ : Lam ≤ M * lam) (hMK : δ * K ≤ M * lam) (A : ι → ι → Wkp mu Omega ∞ (k + 2))
+    (hδ : 0 < δ) (hΩ : Metric.thickening (δ / 2) (V : Set E) ⊆ Omega)
+    (ha : UniformlyEllipticOn (Omega : Set E) a lam Lam) (hMΛ : Lam ≤ M * lam)
+    (A : ι → ι → Wkp mu Omega ∞ (k + 2))
     (hA : ∀ i j, (Wkp.value (k + 2) (A i j) : E → ℝ) =ᵐ[mu.restrict Omega] fun x => a x i j)
-    (hAb : ∀ i j l (hl : l ≤ k + 2), 2 ≤ l → δ ^ l * Wkp.seminorm (k + 2) l hl (A i j) ≤ M * lam)
+    (hAb : ∀ i j l (hl : l ≤ k + 2), 1 ≤ l → δ ^ l * Wkp.seminorm (k + 2) l hl (A i j) ≤ M * lam)
     {G : Wkp mu Omega 2 (k + 1)} {u : W1p mu Omega 2}
     (hu : ∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 u (v : W1p mu Omega 2) =
       ∫ x in Omega, Wkp.value (k + 1) G x * W1p.value (v : W1p mu Omega 2) x ∂mu)
@@ -452,7 +483,7 @@ private theorem exists_hasWeakLineDerivOn_and_seminorm_le_of_higherOrderEstimate
   -- The derivative `d = ∂ₑu` solves the principal equation with forcing `G'`.
   obtain ⟨d, G', hd, hG', hG'b⟩ :=
     exists_hasWeakLineDerivOn_and_energyFormH1_eq_and_seminorm_le hδ hlam hM k A hA w hw hu he
-      (pow_mul_seminorm_le_of_lipschitzOnWith hδ hK hMK A hA hAb) hGb hwb
+      hAb hGb hwb
   -- Its value is bounded by the first derivatives of `w`.
   have hdQ : ‖W1p.value d‖ ≤ Q / δ := by
     have hdw : W1p.value d = Wkp.value (k + 1) (Wkp.lineDerivL e (k + 1) w) :=
@@ -465,11 +496,10 @@ private theorem exists_hasWeakLineDerivOn_and_seminorm_le_of_higherOrderEstimate
     rwa [he, one_mul]
   -- The estimate of order `k` applies to `d` at the scale `δ / 2`, with no lower-order terms.
   obtain ⟨Z, hZd, hZb⟩ := h mu (D := (D + c₂ * Q) / δ) (fun i j => Wkp.lowerOrder (k + 1) (A i j))
-    (fun _ => 0) 0 hδ2 hΩ ha hK (fun i j => (Wkp.value_succ (k + 1) (A i j)) ▸ hA i j)
+    (fun _ => 0) 0 hδ2 hΩ ha (fun i j => (Wkp.value_succ (k + 1) (A i j)) ▸ hA i j)
     (fun i => (Wkp.value_zero_ae k).trans (Filter.Eventually.of_forall fun _ => by simp) :
       ∀ i, (Wkp.value k (0 : Wkp mu Omega ∞ k) : E → ℝ) =ᵐ[mu.restrict Omega]
         fun x => (0 : E → E) x i) (Wkp.value_zero_ae k) hMΛ
-    ((mul_le_mul_of_nonneg_right (by linarith) K.coe_nonneg).trans hMK)
     (fun i j l hl hl1 => by
       rw [Wkp.seminorm_lowerOrder]
       exact (mul_le_mul_of_nonneg_right (half_pow_le_pow hδ.le l) (apply_nonneg _ _)).trans
@@ -506,9 +536,9 @@ those on `Ω`, restricted to `W`, and the solution is represented on `W` by `w` 
 `δ ^ l |w|_l ≤ Q`. -/
 private theorem exists_forcing_restrictL_principal_eq_and_seminorm_le [DecidableEq ι]
     {mu : Measure E} [mu.IsAddHaarMeasure] {Omega W : Opens E} (hWΩ : W ≤ Omega)
-    {a : E → Matrix ι ι ℝ} {b : E → E} {c : E → ℝ} {δ lam Lam M D Q : ℝ} {K : ℝ≥0} (hδ : 0 < δ)
+    {a : E → Matrix ι ι ℝ} {b : E → E} {c : E → ℝ} {δ lam Lam M D Q : ℝ} (hδ : 0 < δ)
     (ha : UniformlyEllipticOn (Omega : Set E) a lam Lam)
-    (hK : LipschitzOnWith K (fun x => matrixBilinearForm (a x)) (Omega : Set E)) (hM : 0 ≤ M)
+    (ham : ∀ i j, AEStronglyMeasurable (fun x => a x i j) (mu.restrict Omega)) (hM : 0 ≤ M)
     (k : ℕ) (B : ι → Wkp mu Omega ∞ k)
     (hB : ∀ i, (Wkp.value k (B i) : E → ℝ) =ᵐ[mu.restrict Omega] fun x => b x i)
     (C : Wkp mu Omega ∞ k) (hC : (Wkp.value k C : E → ℝ) =ᵐ[mu.restrict Omega] c)
@@ -528,6 +558,9 @@ private theorem exists_forcing_restrictL_principal_eq_and_seminorm_le [Decidable
           ∑ j ∈ Finset.range (m + 1), (m.choose j : ℝ) * ((Fintype.card ι : ℝ) * M + M)) * Q) *
             lam := by
   have hWΩ' : (W : Set E) ⊆ Omega := SetLike.coe_subset_coe.mpr hWΩ
+  have ham' : AEStronglyMeasurable a (mu.restrict Omega) :=
+    (aemeasurable_pi_iff.2 fun i => aemeasurable_pi_iff.2 fun j =>
+      (ham i j).aemeasurable).aestronglyMeasurable
   -- Restricting a datum to `W` does not increase its seminorms.
   have hres : ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] (X : Wkp mu Omega p k) (j : ℕ) (hj : j ≤ k)
       (s : ℕ) (R : ℝ), δ ^ (j + s) * Wkp.seminorm k j hj X ≤ R →
@@ -535,8 +568,7 @@ private theorem exists_forcing_restrictL_principal_eq_and_seminorm_le [Decidable
     (mul_le_mul_of_nonneg_left (Wkp.seminorm_restrictL_le hWΩ hj _) (by positivity)).trans hX
   exact exists_forcing_principal_eq_and_seminorm_le hδ ha.pos hM
     ((ha.mono_set hWΩ').memLp_energyIntegrand_zero_zero
-      (((continuousOn_of_continuousOn_matrixBilinearForm hK.continuousOn).mono
-        hWΩ').aestronglyMeasurable W.isOpen.measurableSet)) k
+      (ham'.mono_measure (Measure.restrict_mono hWΩ' le_rfl))) k
     (fun i => Wkp.restrictL hWΩ k (B i))
     (fun i => (Wkp.value_restrictL_ae hWΩ k (B i)).trans
       (ae_restrict_of_ae_restrict_of_subset hWΩ' (hB i)))
@@ -552,16 +584,14 @@ bounds at the scale `δ`. -/
 private theorem exists_value_eq_and_seminorm_le_of_higherOrderEstimate [DecidableEq ι] {k : ℕ}
     {M C : ℝ} (h : HigherOrderEstimate (ι := ι) k M C) {mu : Measure E} [mu.IsAddHaarMeasure]
     {Omega W : Opens E} {a : E → Matrix ι ι ℝ} {b : E → E} {c : E → ℝ} {δ lam Lam D : ℝ}
-    {K : ℝ≥0} (A : ι → ι → Wkp mu Omega ∞ (k + 2)) (B : ι → Wkp mu Omega ∞ (k + 1))
+    (A : ι → ι → Wkp mu Omega ∞ (k + 2)) (B : ι → Wkp mu Omega ∞ (k + 1))
     (C' : Wkp mu Omega ∞ (k + 1)) {F : Wkp mu Omega 2 (k + 1)} {u : W1p mu Omega 2} (hδ : 0 < δ)
     (hΩ : Metric.thickening (δ / 2) (W : Set E) ⊆ Omega)
     (ha : UniformlyEllipticOn (Omega : Set E) a lam Lam)
-    (hK : LipschitzOnWith K (fun x => matrixBilinearForm (a x)) (Omega : Set E))
     (hA : ∀ i j, (Wkp.value (k + 2) (A i j) : E → ℝ) =ᵐ[mu.restrict Omega] fun x => a x i j)
     (hB : ∀ i, (Wkp.value (k + 1) (B i) : E → ℝ) =ᵐ[mu.restrict Omega] fun x => b x i)
     (hC : (Wkp.value (k + 1) C' : E → ℝ) =ᵐ[mu.restrict Omega] c) (hMΛ : Lam ≤ M * lam)
-    (hMK : δ * K ≤ M * lam)
-    (hAb : ∀ i j l (hl : l ≤ k + 2), 2 ≤ l → δ ^ l * Wkp.seminorm (k + 2) l hl (A i j) ≤ M * lam)
+    (hAb : ∀ i j l (hl : l ≤ k + 2), 1 ≤ l → δ ^ l * Wkp.seminorm (k + 2) l hl (A i j) ≤ M * lam)
     (hBb : ∀ i l (hl : l ≤ k + 1), δ ^ (l + 1) * Wkp.seminorm (k + 1) l hl (B i) ≤ M * lam)
     (hCb : ∀ l (hl : l ≤ k + 1), δ ^ (l + 2) * Wkp.seminorm (k + 1) l hl C' ≤ M * lam)
     (hFb : ∀ l (hl : l ≤ k + 1), δ ^ (l + 2) * Wkp.seminorm (k + 1) l hl F ≤ D * lam)
@@ -579,9 +609,8 @@ private theorem exists_value_eq_and_seminorm_le_of_higherOrderEstimate [Decidabl
     exact (mul_le_mul_of_nonneg_right (half_pow_le_pow hδ.le _) (apply_nonneg _ _)).trans hX
   obtain ⟨U, hUu, hUb⟩ := h mu (D := D) (fun i j => Wkp.lowerOrder (k + 1) (A i j))
     (fun i => Wkp.lowerOrder k (B i)) (Wkp.lowerOrder k C') (F := Wkp.lowerOrder k F)
-    (half_pos hδ) hΩ ha hK (fun i j => (Wkp.value_succ (k + 1) (A i j)) ▸ hA i j)
+    (half_pos hδ) hΩ ha (fun i j => (Wkp.value_succ (k + 1) (A i j)) ▸ hA i j)
     (fun i => (Wkp.value_succ k (B i)) ▸ hB i) ((Wkp.value_succ k C') ▸ hC) hMΛ
-    ((mul_le_mul_of_nonneg_right (by linarith) K.coe_nonneg).trans hMK)
     (fun i j l hl hl1 => hlow (A i j) l hl 0 _ (hAb i j l _ hl1))
     (fun i l hl => hlow (B i) l hl 1 _ (hBb i l _)) (fun l hl => hlow C' l hl 2 _ (hCb l _))
     (fun l hl => hlow F l hl 2 _ (hFb l _)) (fun v => by rw [hu v, Wkp.value_succ])
@@ -637,7 +666,7 @@ private theorem higherOrderEstimate_succ [DecidableEq ι] {k : ℕ} {M C : ℝ} 
   set c₂ := ∑ m ∈ Finset.range (k + 1), n ^ (m + 3) *
     ∑ j ∈ Finset.range (m + 2), ((m + 1).choose j : ℝ) * M
   refine ⟨1 + n * 2 ^ (k + 2) * C * (1 + (|c₁| + |c₂| + 1) * 2 ^ (k + 2) * C), by positivity, ?_⟩
-  intro mu _ Omega V a b c δ lam Lam D K A B C' F u hδ hΩ ha hK hA hB hCc hMΛ hMK hAb hBb hCb hFb hu
+  intro mu _ Omega V a b c δ lam Lam D A B C' F u hδ hΩ ha hA hB hCc hMΛ hAb hBb hCb hFb hu
   have hlam := ha.pos
   have hM : 0 ≤ M := nonneg_of_mul_nonneg_left (ha.upper_nonneg.trans hMΛ) hlam
   have hD : 0 ≤ D := nonneg_of_mul_nonneg_left
@@ -650,15 +679,16 @@ private theorem higherOrderEstimate_succ [DecidableEq ι] {k : ℕ} {M C : ℝ} 
     (Metric.thickening_thickening_subset _ _ _).trans (by rw [add_halves]; exact hΩ)
   -- The estimate of order `k` for `u` on `W`.
   obtain ⟨U₁, hU₁u, hU₁Q⟩ := exists_value_eq_and_seminorm_le_of_higherOrderEstimate h A B C' hδ
-    hWW ha hK hA hB hCc hMΛ hMK hAb hBb hCb hFb hu
+    hWW ha hA hB hCc hMΛ hAb hBb hCb hFb hu
   set Q := 2 ^ (k + 2) * C * (D + ‖W1p.value u‖)
   -- On `W`, `u` solves the principal equation with a forcing `G` of order `k + 1`.
-  obtain ⟨G, hG, hGb⟩ := exists_forcing_restrictL_principal_eq_and_seminorm_le hWΩ hδ ha hK hM
-    (k + 1) B hB C' hCc U₁ hU₁u hu hBb hCb hFb hU₁Q
+  obtain ⟨G, hG, hGb⟩ := exists_forcing_restrictL_principal_eq_and_seminorm_le hWΩ hδ ha
+    (fun i j => (Lp.aestronglyMeasurable _).congr (hA i j)) hM (k + 1) B hB C' hCc U₁
+    hU₁u hu hBb hCb hFb hU₁Q
   -- Each derivative `∂ᵢu` lies in `W^{k+2,2}(V)`, with the estimate of order `k`; `W` is the
   -- `δ / 2`-thickening of `V` itself.
   choose Z hZ hZb using fun i => exists_hasWeakLineDerivOn_and_seminorm_le_of_higherOrderEstimate
-    h hC hδ (V := V) (Omega := W) subset_rfl (ha.mono_set hWΩ') (hK.mono hWΩ') hMΛ hMK
+    h hC hδ (V := V) (Omega := W) subset_rfl (ha.mono_set hWΩ') hMΛ
     (fun i j => Wkp.restrictL hWΩ (k + 2) (A i j))
     (fun i j => (Wkp.value_restrictL_ae hWΩ (k + 2) (A i j)).trans
       (ae_restrict_of_ae_restrict_of_subset hWΩ' (hA i j)))
@@ -687,17 +717,16 @@ private theorem higherOrderEstimate_succ [DecidableEq ι] {k : ℕ} {M C : ℝ} 
 Theorem 8.10). Fix `k` and `M`. There is a constant `C`, depending only on the dimension `n`, on
 `k` and on `M`, with the following property. Let `V` be open, let `δ > 0`, and let the
 `δ`-thickening `V_δ` of `V` lie in `Ω`. Let `a` be uniformly elliptic on `Ω` with constants
-`λ ≤ Λ`, with `x ↦ a(x)` `K`-Lipschitz on `Ω` in the operator norm of its bilinear forms, and with
-entries the values of `Aⁱʲ ∈ W^{k+1,∞}(Ω)`; let the components of the drift `b` and the mass `c`
-be the values of `Bᵢ, C' ∈ W^{k,∞}(Ω)`. Suppose that the dimensionless coefficient parameters are
-bounded,
+`λ ≤ Λ`, with entries the values of `Aⁱʲ ∈ W^{k+1,∞}(Ω)`; let the components of the drift `b` and
+the mass `c` be the values of `Bᵢ, C' ∈ W^{k,∞}(Ω)`. Suppose that the dimensionless coefficient
+parameters are bounded,
 
-`Λ ≤ M λ`, `δ K ≤ M λ`, `δ ^ l |Aⁱʲ|_{l,∞} ≤ M λ` (`2 ≤ l ≤ k + 1`),
+`Λ ≤ M λ`, `δ ^ l |Aⁱʲ|_{l,∞} ≤ M λ` (`1 ≤ l ≤ k + 1`),
 `δ ^ (l + 1) |Bᵢ|_{l,∞} ≤ M λ` and `δ ^ (l + 2) |C'|_{l,∞} ≤ M λ` (`l ≤ k`),
 
-where the first derivatives of the `Aⁱʲ` need no separate bound, being bounded by `K`, and that the
-forcing `F ∈ W^{k,2}(Ω)` has `δ ^ (l + 2) |F|_{l,2} ≤ D λ` for `l ≤ k`. Let `u ∈ H¹(Ω)` be a weak
-solution of
+where the `Aⁱʲ` themselves need no separate bound, being bounded by `Λ`, and that the forcing
+`F ∈ W^{k,2}(Ω)` has `δ ^ (l + 2) |F|_{l,2} ≤ D λ` for `l ≤ k`. Let `u ∈ H¹(Ω)` be a weak solution
+of
 
 `-∂ᵢ(aⁱʲ ∂ⱼu) + ⟪b, ∇u⟫ + c u = F` in `Ω`
 
@@ -708,25 +737,26 @@ with no boundary condition. Then the restriction of `u` to `V` is the value of s
 
 Every quantity is in the dimensionless form of the dilation `x ↦ δ x` and of
 `(a, b, c, F) ↦ (a, b, c, F) / λ`, so the constant does not depend on `δ`, `λ`, `Ω`, `V` or the
-coefficients beyond these bounds. It is quantitative in `u`, as it must be, since the equation with
-`F = 0` is invariant under `u ↦ t u`. Neither the sign of `c` nor the regularity of `∂Ω` enters. At
-`k = 0` this is the interior `H²` estimate (in the `TauCeti.PDE.UniformlyEllipticOn` namespace,
+coefficients beyond these bounds. The first derivatives of `a` enter through `δ ‖∇aⁱʲ‖_∞` alone: `Ω`
+need not be convex, so `a` need not be Lipschitz on `Ω`. The estimate is quantitative in `u`, as it
+must be, since the equation with `F = 0` is invariant under `u ↦ t u`. Neither the sign of `c` nor
+the regularity of `∂Ω` enters. At `k = 0` this is the interior `H²` estimate (in the
+`TauCeti.PDE.UniformlyEllipticOn` namespace,
 `exists_norm_le_eLpNorm_value_hasWeakLineDerivOn_gradient_of_thickening`) together with
 Caccioppoli's inequality, seminorm by seminorm. -/
 theorem UniformlyEllipticOn.exists_value_eq_value_restrictL_and_seminorm_le_of_thickening
     [DecidableEq ι] (k : ℕ) (M : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (mu : Measure E) [mu.IsAddHaarMeasure] ⦃Omega V : Opens E⦄
-      ⦃a : E → Matrix ι ι ℝ⦄ ⦃b : E → E⦄ ⦃c : E → ℝ⦄ ⦃δ lam Lam D : ℝ⦄ ⦃K : ℝ≥0⦄
+      ⦃a : E → Matrix ι ι ℝ⦄ ⦃b : E → E⦄ ⦃c : E → ℝ⦄ ⦃δ lam Lam D : ℝ⦄
       (A : ι → ι → Wkp mu Omega ∞ (k + 1)) (B : ι → Wkp mu Omega ∞ k) (C' : Wkp mu Omega ∞ k)
       ⦃F : Wkp mu Omega 2 k⦄ ⦃u : W1p mu Omega 2⦄ (hδ : 0 < δ)
       (hΩ : Metric.thickening δ (V : Set E) ⊆ Omega),
       UniformlyEllipticOn (Omega : Set E) a lam Lam →
-      LipschitzOnWith K (fun x => matrixBilinearForm (a x)) (Omega : Set E) →
       (∀ i j, (Wkp.value (k + 1) (A i j) : E → ℝ) =ᵐ[mu.restrict Omega] fun x => a x i j) →
       (∀ i, (Wkp.value k (B i) : E → ℝ) =ᵐ[mu.restrict Omega] fun x => b x i) →
       (Wkp.value k C' : E → ℝ) =ᵐ[mu.restrict Omega] c →
-      Lam ≤ M * lam → δ * K ≤ M * lam →
-      (∀ i j l (hl : l ≤ k + 1), 2 ≤ l → δ ^ l * Wkp.seminorm (k + 1) l hl (A i j) ≤ M * lam) →
+      Lam ≤ M * lam →
+      (∀ i j l (hl : l ≤ k + 1), 1 ≤ l → δ ^ l * Wkp.seminorm (k + 1) l hl (A i j) ≤ M * lam) →
       (∀ i l (hl : l ≤ k), δ ^ (l + 1) * Wkp.seminorm k l hl (B i) ≤ M * lam) →
       (∀ l (hl : l ≤ k), δ ^ (l + 2) * Wkp.seminorm k l hl C' ≤ M * lam) →
       (∀ l (hl : l ≤ k), δ ^ (l + 2) * Wkp.seminorm k l hl F ≤ D * lam) →
@@ -742,7 +772,75 @@ theorem UniformlyEllipticOn.exists_value_eq_value_restrictL_and_seminorm_le_of_t
     obtain ⟨C, hC, h⟩ := ih
     exact higherOrderEstimate_succ hC h
 
-/-! ### The interior `H^{m+2}` estimate for `C^{m+1}` coefficients, uniformly in the coefficient -/
+/-- **The interior `H^{k+2}` estimate, uniformly in the coefficients** (Evans, §6.3.1, Theorem 2;
+Gilbarg–Trudinger, Theorem 8.10). Fix `k`, `M` and `δ > 0`. There is a constant `C`, depending only
+on the dimension `n`, on `k`, `M` and `δ`, with the following property. Let `V` be an open set whose
+`δ`-thickening lies in `Ω`. Let `a` be uniformly elliptic on `Ω` with constants `λ ≤ Λ ≤ M λ`, with
+entries the values of `Aⁱʲ ∈ W^{k+1,∞}(Ω)`, and let the components of the drift `b` and the mass `c`
+be the values of `Bᵢ, C' ∈ W^{k,∞}(Ω)`, with
+
+`|Aⁱʲ|_{l,∞} ≤ M λ` (`1 ≤ l ≤ k + 1`), `|Bᵢ|_{l,∞} ≤ M λ` and `|C'|_{l,∞} ≤ M λ` (`l ≤ k`).
+
+Let `u ∈ H¹(Ω)` be a weak solution of
+
+`-∂ᵢ(aⁱʲ ∂ⱼu) + ⟪b, ∇u⟫ + c u = F` in `Ω`, with `F ∈ W^{k,2}(Ω)`,
+
+and no boundary condition. Then the restriction of `u` to `V` is the value of some
+`U ∈ W^{k+2,2}(V)` with
+
+`‖U‖_{W^{k+2,2}(V)} ≤ C (‖F‖_{W^{k,2}(Ω)} / λ + ‖u‖_{L²(Ω)})`.
+
+The constant is the same for all coefficients satisfying these bounds and all `Ω` and `V` with
+`dist(V, ∂Ω) ≥ δ`; neither set need be bounded. The dependence on `δ` is explicit in the scaled form
+`TauCeti.PDE.UniformlyEllipticOn.exists_value_eq_value_restrictL_and_seminorm_le_of_thickening`,
+from which this follows. -/
+theorem UniformlyEllipticOn.exists_value_eq_value_restrictL_and_norm_le_of_thickening
+    [DecidableEq ι] (k : ℕ) (M : ℝ) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (mu : Measure E) [mu.IsAddHaarMeasure] ⦃Omega V : Opens E⦄
+      ⦃a : E → Matrix ι ι ℝ⦄ ⦃b : E → E⦄ ⦃c : E → ℝ⦄ ⦃lam Lam : ℝ⦄
+      (A : ι → ι → Wkp mu Omega ∞ (k + 1)) (B : ι → Wkp mu Omega ∞ k) (C' : Wkp mu Omega ∞ k)
+      ⦃F : Wkp mu Omega 2 k⦄ ⦃u : W1p mu Omega 2⦄
+      (hΩ : Metric.thickening δ (V : Set E) ⊆ Omega),
+      UniformlyEllipticOn (Omega : Set E) a lam Lam →
+      (∀ i j, (Wkp.value (k + 1) (A i j) : E → ℝ) =ᵐ[mu.restrict Omega] fun x => a x i j) →
+      (∀ i, (Wkp.value k (B i) : E → ℝ) =ᵐ[mu.restrict Omega] fun x => b x i) →
+      (Wkp.value k C' : E → ℝ) =ᵐ[mu.restrict Omega] c →
+      Lam ≤ M * lam →
+      (∀ i j l (hl : l ≤ k + 1), 1 ≤ l → Wkp.seminorm (k + 1) l hl (A i j) ≤ M * lam) →
+      (∀ i l (hl : l ≤ k), Wkp.seminorm k l hl (B i) ≤ M * lam) →
+      (∀ l (hl : l ≤ k), Wkp.seminorm k l hl C' ≤ M * lam) →
+      (∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) =
+        ∫ x in Omega, Wkp.value k F x * W1p.value (v : W1p mu Omega 2) x ∂mu) →
+      ∃ U : Wkp mu V 2 (k + 2), Wkp.value (k + 2) U = W1p.value (W1p.restrictL
+          (SetLike.coe_subset_coe.mp ((Metric.self_subset_thickening hδ _).trans hΩ)) u) ∧
+        ‖U‖ ≤ C * (‖F‖ / lam + ‖W1p.value u‖) := by
+  -- Every power of `δ` in the scaled estimate is at most `N`.
+  set N : ℝ := max 1 δ ^ (k + 2)
+  have hN1 : 1 ≤ N := one_le_pow₀ (le_max_left _ _)
+  have hN0 : 0 ≤ N := zero_le_one.trans hN1
+  have hN {l : ℕ} (hl : l ≤ k + 2) {s R : ℝ} (hs : 0 ≤ s) (hsR : s ≤ R) : δ ^ l * s ≤ N * R :=
+    mul_le_mul (pow_le_max_one_pow hδ.le hl) hsR hs hN0
+  obtain ⟨C₀, hC₀, hint⟩ :=
+    UniformlyEllipticOn.exists_value_eq_value_restrictL_and_seminorm_le_of_thickening (ι := ι) k
+      (N * M)
+  refine ⟨((k + 2 : ℕ) + 1) * max 1 δ⁻¹ ^ (k + 2) * (C₀ * N), by positivity, ?_⟩
+  intro mu _ Omega V a b c lam Lam A B C' F u hΩ ha hA hB hC hMΛ hAb hBb hCb hu
+  have hlam := ha.pos
+  obtain ⟨U, hU, hUb⟩ := hint mu (D := N * (‖F‖ / lam)) A B C' hδ hΩ ha hA hB hC
+    (by rw [mul_assoc]; exact hMΛ.trans (le_mul_of_one_le_left (ha.upper_nonneg.trans hMΛ) hN1))
+    (fun i j l hl hl1 => by
+      rw [mul_assoc]; exact hN (by omega) (apply_nonneg _ _) (hAb i j l hl hl1))
+    (fun i l hl => by rw [mul_assoc]; exact hN (by omega) (apply_nonneg _ _) (hBb i l hl))
+    (fun l hl => by rw [mul_assoc]; exact hN (by omega) (apply_nonneg _ _) (hCb l hl))
+    (fun l hl => by
+      rw [mul_assoc, div_mul_cancel₀ _ hlam.ne']
+      exact hN (by omega) (apply_nonneg _ _) (Wkp.seminorm_le_norm hl F)) hu
+  refine ⟨U, hU, (Wkp.norm_le_of_forall_pow_mul_seminorm_le U hδ hUb).trans ?_⟩
+  rw [mul_assoc _ (C₀ * N), mul_assoc C₀, mul_add N]
+  gcongr
+  exact le_mul_of_one_le_left (norm_nonneg _) hN1
+
+/-! ### The interior `H^{m+2}` estimate near a point, for `C^{m+1}` coefficients -/
 
 section Ball
 
@@ -751,155 +849,19 @@ open Metric
 variable [DecidableEq ι] {mu : Measure (EuclideanSpace ℝ ι)} [mu.IsAddHaarMeasure]
   {Omega : Opens (EuclideanSpace ℝ ι)}
 
-omit [DecidableEq ι] in
-/-- A coefficient field whose entries are `C^{m+1}` on `Ω`, with derivatives of order at most
-`m + 1` bounded by `A` there, has entries in `W^{m+1,∞}(B)` with seminorms at most `max A 0` on a
-ball `B ⊆ Ω`, and is Lipschitz on `B` with a constant determined by `A`. -/
-private theorem exists_wkp_top_and_lipschitzOnWith_of_ball (m : ℕ) {x : EuclideanSpace ℝ ι}
-    {ρ A : ℝ} (hBρ : ball x ρ ⊆ (Omega : Set (EuclideanSpace ℝ ι)))
-    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
-    (hdiff : ∀ i j, ContDiffOn ℝ (m + 1) (fun x => a x i j) Omega)
-    (hA : ∀ i j l, l ≤ m + 1 → ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)),
-      ‖iteratedFDeriv ℝ l (fun y => a y i j) x‖ ≤ A) :
-    (∃ Aij : ι → ι → Wkp mu ⟨ball x ρ, isOpen_ball⟩ ⊤ (m + 1),
-      (∀ i j, (Wkp.value (m + 1) (Aij i j) : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict (ball x ρ)]
-        fun y => a y i j) ∧
-      ∀ i j l (hl : l ≤ m + 1), Wkp.seminorm (m + 1) l hl (Aij i j) ≤ max A 0) ∧
-    LipschitzOnWith (∑ _i : ι, ∑ _j : ι, A.toNNReal) (fun y => matrixBilinearForm (a y))
-      (ball x ρ) := by
-  choose Aij hAij hAs using fun i j => Wkp.exists_value_ae_eq_and_seminorm_le_of_contDiffOn
-    (mu := mu) (Omega := ⟨ball x ρ, isOpen_ball⟩) (m + 1) ((hdiff i j).mono hBρ)
-    (R := fun _ => max A 0) (fun _ _ => le_max_right _ _)
-    fun l hl y hy => (hA i j l hl y (hBρ hy)).trans (le_max_left _ _)
-  exact ⟨⟨Aij, hAij, hAs⟩,
-    lipschitzOnWith_matrixBilinearForm_of_contDiffOn_of_norm_iteratedFDeriv_one_le
-      (convex_ball x ρ) Omega.isOpen hBρ (by simp) hdiff
-      fun i j y hy => hA i j 1 (by omega) y (hBρ hy)⟩
-
-/-- **The interior estimate on a ball, uniformly in the coefficient.** Let `B(x, 2δ) ⊆ Ω`. There
-is a constant `C` such that for every `a` uniformly elliptic on `Ω` with constants `λ`, `Λ`, with
-entries of class `C^{m+1}` on `Ω` whose derivatives of order at most `m + 1` are bounded by `A`
-there, and every weak solution `u ∈ H¹(Ω)` of `-∂ᵢ(aⁱʲ ∂ⱼu) = F` with `F ∈ W^{m,2}(Ω)`, the
-function `u` is almost everywhere on `B(x, δ)` the value of some `U ∈ W^{m+2,2}(B(x, δ))` with
-`δ ^ l |U|_l ≤ C (‖F‖ + ‖u‖_{H¹(Ω)})` for every `l ≤ m + 2`. -/
-private theorem exists_value_ae_eq_and_seminorm_le_of_ball (m : ℕ) {x : EuclideanSpace ℝ ι}
-    {δ : ℝ} (hδ : 0 < δ) (hBΩ : ball x (2 * δ) ⊆ (Omega : Set (EuclideanSpace ℝ ι)))
-    (lam Lam A : ℝ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ},
-      UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
-      (∀ i j, ContDiffOn ℝ (m + 1) (fun x => a x i j) Omega) →
-      (∀ i j l, l ≤ m + 1 → ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)),
-        ‖iteratedFDeriv ℝ l (fun y => a y i j) x‖ ≤ A) →
-      ∀ {F : Wkp mu Omega 2 m} {u : W1p mu Omega 2},
-        (∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 u (v : W1p mu Omega 2) =
-          ∫ x in Omega, Wkp.value m F x * W1p.value (v : W1p mu Omega 2) x ∂mu) →
-        ∃ U : Wkp mu ⟨ball x δ, isOpen_ball⟩ 2 (m + 2),
-          (Wkp.value (m + 2) U : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict (ball x δ)]
-            W1p.value u ∧
-          ∀ l (hl : l ≤ m + 2), δ ^ l * Wkp.seminorm (m + 2) l hl U ≤ C * (‖F‖ + ‖u‖) := by
-  let Bρ : Opens (EuclideanSpace ℝ ι) := ⟨ball x (2 * δ), isOpen_ball⟩
-  have hBρ : Bρ ≤ Omega := hBΩ
-  have hthick : thickening δ (ball x δ) ⊆ (Bρ : Set (EuclideanSpace ℝ ι)) :=
-    (thickening_ball x δ δ).trans (ball_subset_ball (by linarith))
-  rcases le_or_gt lam 0 with hlam | hlam
-  · exact ⟨0, le_rfl, fun {_} ha _ _ {_ _} _ => (hlam.not_gt ha.pos).elim⟩
-  set K : ℝ≥0 := ∑ _i : ι, ∑ _j : ι, A.toNNReal
-  set N : ℝ := max 1 δ ^ (m + 2)
-  obtain ⟨C₀, hC₀, hint⟩ :=
-    UniformlyEllipticOn.exists_value_eq_value_restrictL_and_seminorm_le_of_thickening (ι := ι) m
-      ((|Lam| + δ * K + N * max A 0) / lam)
-  have hM : (|Lam| + δ * K + N * max A 0) / lam * lam = |Lam| + δ * K + N * max A 0 :=
-    div_mul_cancel₀ _ hlam.ne'
-  have hN (l : ℕ) (hl : l ≤ m + 2) : δ ^ l ≤ N :=
-    (pow_le_pow_left₀ hδ.le (le_max_right _ _) _).trans (pow_le_pow_right₀ (le_max_left _ _) hl)
-  have hN0 : 0 ≤ N := by positivity
-  refine ⟨C₀ * max (N / lam) 1, by positivity, fun {a} ha hdiff hA {F u} hu => ?_⟩
-  obtain ⟨⟨Aij, hAij, hAs⟩, hK⟩ := exists_wkp_top_and_lipschitzOnWith_of_ball (mu := mu) m hBΩ
-    hdiff hA
-  obtain ⟨U, hU, hUle⟩ := hint mu (Omega := Bρ) (V := ⟨ball x δ, isOpen_ball⟩) (b := 0) (c := 0)
-    (D := N * ‖F‖ / lam) (F := Wkp.restrictL hBρ m F) (u := W1p.restrictL hBρ u) Aij 0 0 hδ
-    hthick (ha.mono_set hBρ) hK hAij
-    (fun i => (Wkp.value_zero_ae m).trans (ae_of_all _ fun _ => by simp))
-    ((Wkp.value_zero_ae m).trans (ae_of_all _ fun _ => by simp))
-    (by rw [hM]; linarith [le_abs_self Lam, mul_nonneg hδ.le K.coe_nonneg,
-      mul_nonneg hN0 (le_max_right A 0)])
-    (by rw [hM]; linarith [abs_nonneg Lam, mul_nonneg hN0 (le_max_right A 0)])
-    (fun i j l hl _ => by
-      rw [hM]; nlinarith [abs_nonneg Lam, mul_nonneg hδ.le K.coe_nonneg,
-        mul_le_mul (hN l (by omega)) (hAs i j l hl) (apply_nonneg _ (Aij i j)) hN0])
-    (fun i l hl => by simp only [Pi.zero_apply, map_zero, mul_zero]; positivity)
-    (fun l hl => by simp only [map_zero, mul_zero]; positivity)
-    (fun l hl => by
-      rw [div_mul_cancel₀ _ hlam.ne']
-      exact mul_le_mul (hN (l + 2) (by omega)) ((Wkp.seminorm_le_norm hl _).trans
-        (Wkp.norm_restrictL_le _ _ F)) (apply_nonneg _ _) (by positivity))
-    fun v => (energyFormH1_restrictL_eq_setIntegral hBρ hu v).trans (integral_congr_ae (by
-      filter_upwards [Wkp.value_restrictL_ae hBρ m F] with y hy
-      rw [hy]))
-  refine ⟨U, ?_, fun l hl => (hUle l hl).trans (mul_le_mul_of_nonneg_left ?_ hC₀ |>.trans_eq
-    (mul_assoc _ _ _).symm)⟩
-  · rw [hU]
-    exact (W1p.value_restrictL_ae _ _).trans (ae_restrict_of_ae_restrict_of_subset
-      ((self_subset_thickening hδ _).trans hthick) (W1p.value_restrictL_ae hBρ u))
-  have h₁ : N * ‖F‖ / lam ≤ max (N / lam) 1 * ‖F‖ := by
-    rw [mul_div_right_comm]; exact mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _)
-  have h₂ : ‖W1p.value (W1p.restrictL hBρ u)‖ ≤ max (N / lam) 1 * ‖u‖ :=
-    ((W1p.norm_value_le _).trans (W1p.norm_restrictL_le _ u)).trans
-      (le_mul_of_one_le_left (norm_nonneg _) (le_max_right _ _))
-  linarith
-
-/-- **The interior `H^{m+2}` estimate near a point, uniformly in the coefficient.** For `x ∈ Ω`
-there are a ball `V` about `x` and a constant `C` such that for every `a` uniformly elliptic on
-`Ω` with constants `λ`, `Λ`, with entries of class `C^{m+1}` on `Ω` whose derivatives of order at
-most `m + 1` are bounded by `A` there, and every weak solution `u ∈ H¹(Ω)` of
-`-∂ᵢ(aⁱʲ ∂ⱼu) = F` with `F ∈ W^{m,2}(Ω)`, the restriction of `u` to `Ω ∩ V` is the value of some
-`w ∈ W^{m+2,2}(Ω ∩ V)` with `‖w‖ ≤ C (‖F‖ + ‖u‖_{H¹(Ω)})`. -/
-theorem exists_value_eq_value_restrictL_and_norm_le_of_mem (m : ℕ)
-    {x : EuclideanSpace ℝ ι} (hx : x ∈ (Omega : Set (EuclideanSpace ℝ ι))) (lam Lam A : ℝ) :
-    ∃ V : Opens (EuclideanSpace ℝ ι), x ∈ V ∧ ∃ C : ℝ, 0 ≤ C ∧
-      ∀ {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ},
-        UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
-        (∀ i j, ContDiffOn ℝ (m + 1) (fun x => a x i j) Omega) →
-        (∀ i j l, l ≤ m + 1 → ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)),
-          ‖iteratedFDeriv ℝ l (fun y => a y i j) x‖ ≤ A) →
-        ∀ {F : Wkp mu Omega 2 m} {u : W1p mu Omega 2},
-          (∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 u (v : W1p mu Omega 2) =
-            ∫ x in Omega, Wkp.value m F x * W1p.value (v : W1p mu Omega 2) x ∂mu) →
-          ∃ w : Wkp mu (Omega ⊓ V) 2 (m + 2),
-            Wkp.value (m + 2) w = W1p.value (W1p.restrictL inf_le_left u) ∧
-            ‖w‖ ≤ C * (‖F‖ + ‖u‖) := by
-  -- A ball `B(x, δ)` with `B(x, 2δ) ⊆ Ω`.
-  obtain ⟨ρ, hρ, hρΩ⟩ := Metric.isOpen_iff.1 Omega.isOpen x hx
-  obtain ⟨C, hC, hest⟩ := exists_value_ae_eq_and_seminorm_le_of_ball (mu := mu) m
-    (half_pos hρ) (by rwa [mul_div_cancel₀ _ two_ne_zero]) lam Lam A
-  refine ⟨⟨ball x (ρ / 2), isOpen_ball⟩, mem_ball_self (half_pos hρ),
-    (m + 3) * max 1 (ρ / 2)⁻¹ ^ (m + 2) * C, by positivity, fun {a} ha hdiff hA {F u} hu => ?_⟩
-  obtain ⟨U, hU, hUle⟩ := hest ha hdiff hA hu
-  refine ⟨Wkp.restrictL inf_le_right (m + 2) U, Lp.ext ?_, ?_⟩
-  · filter_upwards [Wkp.value_restrictL_ae inf_le_right (m + 2) U,
-      W1p.value_restrictL_ae inf_le_left u, ae_restrict_of_ae_restrict_of_subset
-        inter_subset_right hU] with y h₁ h₂ h₃
-    rw [h₁, h₂, h₃]
-  refine (Wkp.norm_restrictL_le _ _ U).trans
-    ((Wkp.norm_le_of_forall_pow_mul_seminorm_le U (half_pos hρ) hUle).trans_eq ?_)
-  push_cast
-  ring
-
 /-- **The interior `H^{m+2}` estimate near a point, normalized by the ellipticity constant.** For
-`x ∈ Ω` and bounds `ratio` and `A`, there are a ball `V` about `x` and a constant `C`, depending
-only on `x`, `Ω`, the Haar measure `mu`, `m`, `ratio` and `A`, with the following property. Let `a`
-be uniformly elliptic on `Ω` with constants `λ ≤ Λ ≤ ratio · λ`, with entries of class `C^{m+1}` on
-`Ω` whose derivatives of order at most `m + 1` are bounded by `A λ` there, and let `u ∈ H¹(Ω)` be a
-weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = F` with `F ∈ W^{m,2}(Ω)`. Then the restriction of `u` to `Ω ∩ V`
-is the value of some `w ∈ W^{m+2,2}(Ω ∩ V)` with
+`x ∈ Ω` and bounds `ratio` and `A`, there are an open neighbourhood `V` of `x` and a constant `C`,
+depending only on `x`, `Ω`, the Haar measure `μ`, `m`, `ratio` and `A`, with the following
+property. Let `a` be uniformly elliptic on `Ω` with constants `λ ≤ Λ ≤ ratio · λ`, with entries of
+class `C^{m+1}` on `Ω` whose derivatives of order at most `m + 1` are bounded by `A λ` there, and
+let `u ∈ H¹(Ω)` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = F` with `F ∈ W^{m,2}(Ω)`. Then the
+restriction of `u` to `Ω ∩ V` is the value of some `w ∈ W^{m+2,2}(Ω ∩ V)` with
 
 `‖w‖_{W^{m+2,2}(Ω ∩ V)} ≤ C (‖F‖_{W^{m,2}(Ω)} / λ + ‖u‖_{H¹(Ω)})`.
 
-The equation is invariant under dividing `(a, F)` by `λ`, which normalizes the ellipticity
-constants to `1` and `Λ / λ`; so `λ` and `Λ` enter only through `Λ / λ`, while the coefficient
-bounds and the forcing are measured relative to `λ`. Compare
-`TauCeti.PDE.exists_value_eq_value_restrictL_and_norm_le_of_mem`, whose ball and constant depend
-on `λ`, `Λ` and `A` separately. -/
+So `λ` and `Λ` enter only through `Λ / λ`, while the coefficient bounds and the forcing are measured
+relative to `λ`. Compare `TauCeti.PDE.exists_value_eq_value_restrictL_and_norm_le_of_mem`, whose
+constant depends on `λ`, `Λ` and `A` separately. -/
 theorem exists_value_eq_value_restrictL_and_norm_le_of_mem_of_le_mul (m : ℕ)
     {x : EuclideanSpace ℝ ι} (hx : x ∈ (Omega : Set (EuclideanSpace ℝ ι))) (ratio A : ℝ) :
     ∃ V : Opens (EuclideanSpace ℝ ι), x ∈ V ∧ ∃ C : ℝ, 0 ≤ C ∧
@@ -915,21 +877,64 @@ theorem exists_value_eq_value_restrictL_and_norm_le_of_mem_of_le_mul (m : ℕ)
           ∃ w : Wkp mu (Omega ⊓ V) 2 (m + 2),
             Wkp.value (m + 2) w = W1p.value (W1p.restrictL inf_le_left u) ∧
             ‖w‖ ≤ C * (‖F‖ / lam + ‖u‖) := by
-  obtain ⟨V, hV, C, hC, hest⟩ :=
-    exists_value_eq_value_restrictL_and_norm_le_of_mem (mu := mu) m hx 1 ratio A
-  refine ⟨V, hV, C, hC, fun {a lam Lam} ha hratio hdiff hA {F u} hu => ?_⟩
+  -- A ball `V = B(x, ρ / 2)` whose `ρ / 2`-thickening lies in `B(x, ρ) ⊆ Ω`.
+  obtain ⟨ρ, hρ, hρΩ⟩ := Metric.isOpen_iff.1 Omega.isOpen x hx
+  let V : Opens (EuclideanSpace ℝ ι) := ⟨ball x (ρ / 2), isOpen_ball⟩
+  have hthick : thickening (ρ / 2) ((Omega ⊓ V : Opens _) : Set (EuclideanSpace ℝ ι)) ⊆ Omega :=
+    (thickening_subset_of_subset _ inter_subset_right).trans
+      ((thickening_ball x (ρ / 2) (ρ / 2)).trans (by rw [add_halves]; exact hρΩ))
+  obtain ⟨C, hC, hest⟩ :=
+    UniformlyEllipticOn.exists_value_eq_value_restrictL_and_norm_le_of_thickening (ι := ι) m
+      (max ratio (max A 0)) (half_pos hρ)
+  refine ⟨V, mem_ball_self (half_pos hρ), C, hC, fun {a lam Lam} ha hratio hdiff hA {F u} hu => ?_⟩
   have hlam := ha.pos
-  obtain ⟨w, hw, hle⟩ := hest (a := lam⁻¹ • a) (F := lam⁻¹ • F) (ha.inv_smul_of_le_mul hratio)
-    (fun i j => (hdiff i j).const_smul lam⁻¹)
-    (fun i j l hl y hy => by
-      simp only [Pi.smul_apply, Matrix.smul_apply]
-      rw [iteratedFDeriv_fun_const_smul_apply, norm_inv_smul_le_iff hlam]
-      exact (hA i j l hl y hy).trans_eq (mul_comm _ _))
-    (fun v => by
-      simpa only [smul_zero] using energyFormH1_smul_coefficients_eq_integral_mul_of_eq lam⁻¹
-        (Wkp.value_smul_ae m lam⁻¹ F) (hu v))
-  refine ⟨w, hw, hle.trans_eq ?_⟩
-  rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hlam.le), inv_mul_eq_div]
+  have hM : 0 ≤ max ratio (max A 0) * lam := by positivity
+  -- The entries lie in `W^{m+1,∞}(Ω)`, with the bounds on their derivatives.
+  choose Aij hAij hAs using fun i j => Wkp.exists_value_ae_eq_and_seminorm_le_of_contDiffOn
+    (mu := mu) (Omega := Omega) (m + 1) (hdiff i j)
+    (R := fun _ => max ratio (max A 0) * lam) (fun _ _ => hM)
+    fun l hl y hy => (hA i j l hl y hy).trans (mul_le_mul_of_nonneg_right
+      ((le_max_left _ _).trans (le_max_right _ _)) hlam.le)
+  obtain ⟨U, hU, hUle⟩ := hest mu (b := 0) (c := 0) Aij 0 0 hthick ha hAij
+    (fun i => (Wkp.value_zero_ae m).trans (ae_of_all _ fun _ => by simp))
+    ((Wkp.value_zero_ae m).trans (ae_of_all _ fun _ => by simp))
+    (hratio.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hlam.le))
+    (fun i j l hl _ => hAs i j l hl) (fun i l hl => by simpa using hM)
+    (fun l hl => by simpa using hM) hu
+  exact ⟨U, hU, hUle.trans (by gcongr; exact W1p.norm_value_le u)⟩
+
+/-- **The interior `H^{m+2}` estimate near a point, uniformly in the coefficient.** For `x ∈ Ω`
+there are an open neighbourhood `V` of `x` and a constant `C` such that for every `a` uniformly
+elliptic on `Ω` with constants `λ`, `Λ`, with entries of class `C^{m+1}` on `Ω` whose derivatives
+of order at most `m + 1` are bounded by `A` there, and every weak solution `u ∈ H¹(Ω)` of
+`-∂ᵢ(aⁱʲ ∂ⱼu) = F` with `F ∈ W^{m,2}(Ω)`, the restriction of `u` to `Ω ∩ V` is the value of some
+`w ∈ W^{m+2,2}(Ω ∩ V)` with `‖w‖ ≤ C (‖F‖ + ‖u‖_{H¹(Ω)})`. This is
+`TauCeti.PDE.exists_value_eq_value_restrictL_and_norm_le_of_mem_of_le_mul` for fixed `λ`. -/
+theorem exists_value_eq_value_restrictL_and_norm_le_of_mem (m : ℕ)
+    {x : EuclideanSpace ℝ ι} (hx : x ∈ (Omega : Set (EuclideanSpace ℝ ι))) (lam Lam A : ℝ) :
+    ∃ V : Opens (EuclideanSpace ℝ ι), x ∈ V ∧ ∃ C : ℝ, 0 ≤ C ∧
+      ∀ {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ},
+        UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
+        (∀ i j, ContDiffOn ℝ (m + 1) (fun x => a x i j) Omega) →
+        (∀ i j l, l ≤ m + 1 → ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)),
+          ‖iteratedFDeriv ℝ l (fun y => a y i j) x‖ ≤ A) →
+        ∀ {F : Wkp mu Omega 2 m} {u : W1p mu Omega 2},
+          (∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 u (v : W1p mu Omega 2) =
+            ∫ x in Omega, Wkp.value m F x * W1p.value (v : W1p mu Omega 2) x ∂mu) →
+          ∃ w : Wkp mu (Omega ⊓ V) 2 (m + 2),
+            Wkp.value (m + 2) w = W1p.value (W1p.restrictL inf_le_left u) ∧
+            ‖w‖ ≤ C * (‖F‖ + ‖u‖) := by
+  obtain ⟨V, hV, C, hC, hest⟩ := exists_value_eq_value_restrictL_and_norm_le_of_mem_of_le_mul
+    (mu := mu) m hx (Lam / lam) (A / lam)
+  refine ⟨V, hV, C * max lam⁻¹ 1, by positivity, fun {a} ha hdiff hA {F u} hu => ?_⟩
+  have hlam := ha.pos.ne'
+  obtain ⟨w, hw, hle⟩ := hest ha (div_mul_cancel₀ _ hlam).ge hdiff
+    (fun i j l hl y hy => (hA i j l hl y hy).trans_eq (div_mul_cancel₀ _ hlam).symm) hu
+  refine ⟨w, hw, hle.trans ?_⟩
+  rw [mul_assoc, mul_add (max _ _), div_eq_inv_mul]
+  gcongr
+  · exact le_max_left _ _
+  · exact le_mul_of_one_le_left (norm_nonneg _) (le_max_right _ _)
 
 end Ball
 

@@ -1,16 +1,19 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
 public import Mathlib.CategoryTheory.Subobject.Basic
 
 /-!
-# Additional basic lemmas for `Subobject.map` and `Subobject.exists`
+# Additional basic lemmas for `Subobject`
 
-Congruence, `ofLE`-factorisation, and identity lemmas for `Subobject.map` and `Subobject.exists`.
+Congruence, `ofLE`-factorisation, and identity lemmas for `Subobject.map` and `Subobject.exists`,
+criteria for `Subobject.mk f ≤ Subobject.mk g` and for equality, and a description of
+`Subobject (op X)` by the quotients of `X`, that is, the epimorphisms out of `X` up to isomorphism
+under `X`.
 -/
 
 public section
@@ -43,5 +46,40 @@ theorem map_arrow_eq_map_ofLE {A : C} {S T : Subobject A} (h : S ≤ T) (U : Sub
 @[simp]
 theorem exists_id [Limits.HasImages C] {X : C} (S : Subobject X) :
     (Subobject.exists (𝟙 X)).obj S = S := by rw [Subobject.exists_iso_map, Subobject.map_id]
+
+/-- For monomorphisms `f` and `g` into `X`, the subobject given by `f` lies below the one given by
+`g` exactly when `f` factors through `g`. -/
+theorem mk_le_mk_iff {X Y Z : C} (f : Y ⟶ X) (g : Z ⟶ X) [Mono f] [Mono g] :
+    Subobject.mk f ≤ Subobject.mk g ↔ ∃ r : Y ⟶ Z, r ≫ g = f :=
+  ⟨fun h ↦ ⟨ofMkLEMk f g h, ofMkLEMk_comp h⟩, fun ⟨r, hr⟩ ↦ mk_le_mk_of_comm r hr⟩
+
+/-- Two monomorphisms into `X` give the same subobject exactly when their sources are isomorphic
+over `X`. -/
+theorem mk_eq_mk_iff {X Y Z : C} (f : Y ⟶ X) (g : Z ⟶ X) [Mono f] [Mono g] :
+    Subobject.mk f = Subobject.mk g ↔ ∃ e : Y ≅ Z, e.hom ≫ g = f :=
+  ⟨fun h ↦ ⟨isoOfMkEqMk f g h, by rw [isoOfMkEqMk_hom, ofMkLEMk_comp]⟩,
+    fun ⟨e, he⟩ ↦ mk_eq_mk_of_comm f g e he⟩
+
+/-- Every subobject of `X` in the opposite category is given by a quotient of `X`, that is, by an
+epimorphism out of `X`. -/
+theorem exists_mk_op_eq {X : C} (P : Subobject (Opposite.op X)) :
+    ∃ (Y : C) (p : X ⟶ Y) (_ : Epi p), Subobject.mk p.op = P := by
+  obtain ⟨Y, f, _, rfl⟩ := P.mk_surjective
+  exact ⟨Y.unop, f.unop, inferInstance, by simp only [Quiver.Hom.op_unop]⟩
+
+/-- For epimorphisms `p` and `q` out of `X`, the subobject of `X` in the opposite category given by
+`p` lies below the one given by `q` exactly when `p` factors through `q`. -/
+theorem mk_op_le_mk_op_iff {X Y Z : C} (p : X ⟶ Y) (q : X ⟶ Z) [Epi p] [Epi q] :
+    Subobject.mk p.op ≤ Subobject.mk q.op ↔ ∃ r : Z ⟶ Y, q ≫ r = p := by
+  rw [mk_le_mk_iff]
+  exact ⟨fun ⟨r, hr⟩ ↦ ⟨r.unop, Quiver.Hom.op_inj hr⟩, fun ⟨r, hr⟩ ↦ ⟨r.op, by rw [← op_comp, hr]⟩⟩
+
+/-- Two epimorphisms out of `X` give the same subobject of `X` in the opposite category exactly when
+their targets are isomorphic under `X`. -/
+theorem mk_op_eq_mk_op_iff {X Y Z : C} (p : X ⟶ Y) (q : X ⟶ Z) [Epi p] [Epi q] :
+    Subobject.mk p.op = Subobject.mk q.op ↔ ∃ e : Y ≅ Z, p ≫ e.hom = q := by
+  rw [eq_comm, mk_eq_mk_iff]
+  exact ⟨fun ⟨e, he⟩ ↦ ⟨e.unop, Quiver.Hom.op_inj (by
+    rw [op_comp, Iso.unop_hom, Quiver.Hom.op_unop, he])⟩, fun ⟨e, he⟩ ↦ ⟨e.op, by simp [← he]⟩⟩
 
 end CategoryTheory.Subobject

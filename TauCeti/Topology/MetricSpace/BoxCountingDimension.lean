@@ -54,6 +54,8 @@ Hausdorff dimension from above: a cover of `A` by `N(ε, A)` closed balls of rad
   dimensions infinite.
 * `TauCeti.upperBoxDim_mono` and `TauCeti.lowerBoxDim_mono`: both dimensions are monotone in the
   set, although the covering number itself is not.
+* `Isometry.upperBoxDim_image` and `Isometry.lowerBoxDim_image`: isometries preserve both
+  dimensions.
 * `TauCeti.upperBoxDim_union`: the upper dimension of a union is the maximum of the two dimensions,
   using `Metric.coveringNumber_union_le`.
 * `TauCeti.max_lowerBoxDim_le_lowerBoxDim_union`: the lower dimension of a union is at least the
@@ -350,6 +352,16 @@ theorem lowerBoxDim_mono (hAB : A ⊆ B) : lowerBoxDim A ≤ lowerBoxDim B := by
       (coveringNumber (ε / 2) B : ℝ≥0∞) ≤ ((ε / 2 : ℝ≥0) : ℝ≥0∞)⁻¹ ^ (d₀ : ℝ))
       (by simpa using frequently_coveringNumber_le_of_lowerBoxDim_lt hBd₀)
   exact hB.mp (eventually_coveringNumber_le_of_subset hAB (ENNReal.coe_lt_coe.1 hd₀d))
+
+/-- An isometry preserves the upper box-counting dimension. -/
+theorem _root_.Isometry.upperBoxDim_image {Y : Type*} [PseudoEMetricSpace Y] {f : X → Y}
+    (hf : Isometry f) (A : Set X) : upperBoxDim (f '' A) = upperBoxDim A := by
+  simp only [upperBoxDim, hf.coveringNumber_image_eq]
+
+/-- An isometry preserves the lower box-counting dimension. -/
+theorem _root_.Isometry.lowerBoxDim_image {Y : Type*} [PseudoEMetricSpace Y] {f : X → Y}
+    (hf : Isometry f) (A : Set X) : lowerBoxDim (f '' A) = lowerBoxDim A := by
+  simp only [lowerBoxDim, hf.coveringNumber_image_eq]
 
 /-- The lower box-counting dimension of `A ∪ B` is at least the maximum of the lower dimensions
 of `A` and `B`. -/

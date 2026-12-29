@@ -637,8 +637,8 @@ theorem _root_.IsDiffImmersionAt.mdifferentiableAt_iff_comp
   refine ⟨fun h ↦ ⟨h.continuousAt, hφ.mdifferentiableAt.comp x h⟩, fun ⟨hf, h⟩ ↦ ?_⟩
   obtain ⟨L, hL⟩ := isDiffImmersionAt_iff.1 hφ
   exact (hasMFDerivWithinAt_univ.1 (HasMFDerivWithinAt.of_comp_of_leftInverse
-    hφ.mdifferentiableAt.hasMFDerivAt hf.continuousWithinAt h.hasMFDerivAt.hasMFDerivWithinAt
-    hL)).mdifferentiableAt
+    hφ.mdifferentiableAt.hasMFDerivAt.hasMFDerivWithinAt hf.continuousWithinAt
+    h.hasMFDerivAt.hasMFDerivWithinAt hL)).mdifferentiableAt
 
 end Lift
 

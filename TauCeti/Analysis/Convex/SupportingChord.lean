@@ -17,7 +17,9 @@ A convex function `f` on a convex subset `s` of an ordered field need not have a
 at a point `m` of `s`: at an endpoint of `s` the one-sided slopes may be unbounded. The line
 through `(m, f m)` and a second point `(p, f p)` of the graph still lies below the graph at every
 point of `s` outside the open interval between `m` and `p`. Taking for `p` the nearest point of
-a finite set gives a line through `(m, f m)` below the graph at all points of that set.
+a finite set gives a line through `(m, f m)` below the graph at all points of that set. The two
+chords from an interior point of `s` to a point on either side of it bound `f` below on all of `s`,
+so that a convex function on a bounded set is bounded below.
 
 ## Main results
 
@@ -25,6 +27,8 @@ a finite set gives a line through `(m, f m)` below the graph at all points of th
   the open interval between them.
 * `ConvexOn.exists_forall_mem_add_mul_sub_le`: a line through `(m, f m)` below the graph at all
   points of a finite subset of the domain.
+* `ConvexOn.bddBelow_image`, `ConcaveOn.bddAbove_image`: a convex function on a bounded set is
+  bounded below, and a concave one is bounded above.
 -/
 
 public section
@@ -86,3 +90,38 @@ theorem ConvexOn.exists_forall_mem_add_mul_sub_le (hf : ConvexOn 𝕜 s f) (m : 
       (not_lt.1 fun h ↦ hr ⟨y, Finset.mem_filter.2 ⟨hy, h⟩⟩)
       (not_lt.1 fun h ↦ hl ⟨y, Finset.mem_filter.2 ⟨hy, h⟩⟩)
     simp [hym]
+
+/-- A convex function on a bounded subset of an ordered field is bounded below. -/
+theorem ConvexOn.bddBelow_image (hf : ConvexOn 𝕜 s f) (hl : BddBelow s) (hu : BddAbove s) :
+    BddBelow (f '' s) := by
+  rcases s.subsingleton_or_nontrivial with hs | hs
+  · exact (hs.image f).finite.bddBelow
+  obtain ⟨q, hq, r, hr, hqr⟩ := hs.exists_lt
+  obtain ⟨p, hqp, hpr⟩ := exists_between hqr
+  have hp : p ∈ s := hf.1.ordConnected.out hq hr ⟨hqp.le, hpr.le⟩
+  obtain ⟨a, ha⟩ := hl
+  obtain ⟨b, hb⟩ := hu
+  set A := (f q - f p) / (q - p)
+  set B := (f r - f p) / (r - p)
+  refine ⟨f p - (|A| + |B|) * (b - a), Set.forall_mem_image.2 fun t ht ↦ ?_⟩
+  have hbound (C : 𝕜) : -(|C| * (b - a)) ≤ C * (t - p) := by
+    refine (abs_le.1 ((abs_mul C (t - p)).trans_le ?_)).1
+    gcongr
+    exact abs_sub_le_iff.2 ⟨sub_le_sub (hb ht) (ha hp), sub_le_sub (hb hp) (ha ht)⟩
+  have hab : 0 ≤ b - a := sub_nonneg.2 ((ha hp).trans (hb hp))
+  have hA := mul_nonneg (abs_nonneg A) hab
+  have hB := mul_nonneg (abs_nonneg B) hab
+  -- The chord from `p` to `r` lies below the graph on the left of `p`, that to `q` on the right.
+  rcases le_total t p with h | h
+  · have h₁ := hf.add_secant_mul_sub_le hp hr ht hpr.ne' (fun h' ↦ h'.le.trans hpr.le)
+      fun h' ↦ absurd h' h.not_gt
+    linarith [hbound B]
+  · have h₁ := hf.add_secant_mul_sub_le hp hq ht hqp.ne (fun h' ↦ absurd h' h.not_gt)
+      fun h' ↦ hqp.le.trans h'.le
+    linarith [hbound A]
+
+/-- A concave function on a bounded subset of an ordered field is bounded above. -/
+theorem ConcaveOn.bddAbove_image (hf : ConcaveOn 𝕜 s f) (hl : BddBelow s) (hu : BddAbove s) :
+    BddAbove (f '' s) := by
+  obtain ⟨c, hc⟩ := hf.neg.bddBelow_image hl hu
+  exact ⟨-c, Set.forall_mem_image.2 fun t ht ↦ le_neg_of_le_neg (hc (Set.mem_image_of_mem _ ht))⟩

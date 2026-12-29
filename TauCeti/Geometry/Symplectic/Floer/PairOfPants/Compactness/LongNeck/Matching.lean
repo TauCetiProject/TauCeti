@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck.Neck
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Matching
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Manifold
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 import TauCeti.Topology.UniformSpace.UniformConvergence.Shift
 
@@ -191,7 +192,7 @@ theorem tendstoUniformlyOn_atTop_iff_tendstoUniformlyOn_atBot_cappedComparison_n
       (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
         (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
         p.2 ((J q (q.endSign * p.1)).toEndomorphism p.2)) :=
-    hJs.comp (((contDiff_const.mul contDiff_id).contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)
+    contMDiff_toEndomorphism_endSign_mul q hJs
   have hH₃ := contMDiff_uncurry_positiveEndHamiltonian hHqs
   have hH₂ := hH₃.of_le (m := 2) (by norm_num)
   have hHper := periodic_positiveEndHamiltonian (hH q)
