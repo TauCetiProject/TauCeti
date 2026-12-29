@@ -356,16 +356,13 @@ theorem exists_tabloidForm_eq (μ : YoungDiagram)
   let x := (MonoidAlgebra.basis _ R).toDualEquiv.symm ψ
   have hx : tabloidForm (R := R) (shapePartition μ) x = ψ :=
     (MonoidAlgebra.basis _ R).ext fun q => by
-      simp only [MonoidAlgebra.basis_apply]
-      rw [permutationForm_single_right, mul_one]
-      exact Module.Dual.coeff_basis_toDualEquiv_symm_apply ψ q
+      rw [MonoidAlgebra.basis_apply, permutationForm_single_right, mul_one,
+        Module.Dual.coeff_basis_toDualEquiv_symm_apply]
   refine ⟨x, fun w => ?_⟩
   have hw : standardPolytabloidCoords R μ w = (standardPolytabloidBasis (R := R) μ).equivFun w :=
     funext fun T => standardPolytabloidCoords_coe_apply μ w T
-  rw [hx]
-  refine congrArg φ ?_
-  rw [LinearMap.comp_apply, hw]
-  exact LinearEquiv.symm_apply_apply _ _
+  simp only [hx, ψ, LinearMap.comp_apply, hw, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.symm_apply_apply]
 
 /-- The Specht module is free on the standard tableaux, even over the zero ring. -/
 instance (μ : YoungDiagram) :

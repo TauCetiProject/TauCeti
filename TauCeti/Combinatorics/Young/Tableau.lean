@@ -745,15 +745,15 @@ theorem colIndex_transpose (t : YoungTableau μ) (k : Fin μ.transpose.card) :
 every label in the same column. -/
 theorem rowIndex_transpose_eq_iff {t u : YoungTableau μ} :
     rowIndex (transpose t) = rowIndex (transpose u) ↔ colIndex t = colIndex u := by
-  simp only [funext_iff, rowIndex_transpose]
-  exact (finCongr (YoungDiagram.card_transpose μ)).forall_congr_left
+  rw [funext_iff, funext_iff, (finCongr (YoungDiagram.card_transpose μ)).forall_congr_left]
+  simp
 
 /-- Two transposed tableaux put every label in the same column exactly when the original tableaux
 put every label in the same row. -/
 theorem colIndex_transpose_eq_iff {t u : YoungTableau μ} :
     colIndex (transpose t) = colIndex (transpose u) ↔ rowIndex t = rowIndex u := by
-  simp only [funext_iff, colIndex_transpose]
-  exact (finCongr (YoungDiagram.card_transpose μ)).forall_congr_left
+  rw [funext_iff, funext_iff, (finCongr (YoungDiagram.card_transpose μ)).forall_congr_left]
+  simp
 
 /-- Transposing a tableau negates the content of each label. -/
 @[simp]
