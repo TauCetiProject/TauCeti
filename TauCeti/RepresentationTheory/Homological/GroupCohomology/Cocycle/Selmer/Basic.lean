@@ -84,9 +84,9 @@ length*.
 * `TauCeti.apply_inv_eq_neg_of_mem_cocycleSelmerModule`: a member takes opposite values at `g`
   and `g⁻¹` when `ρ g` fixes its values; it then vanishes at `1`
   (`TauCeti.apply_one_eq_zero_of_mem_cocycleSelmerModule`) and takes the value `ρ h • c g` at
-  `h g h⁻¹` (`TauCeti.apply_conj_of_mem_cocycleSelmerModule`), and `ρ h • c g - c g` at `⁅h, g⁆` if
-  `ρ (h g h⁻¹)` fixes the values too
-  (`TauCeti.apply_commutatorElement_of_mem_cocycleSelmerModule`).
+  `h g h⁻¹` (`TauCeti.apply_conj_of_mem_cocycleSelmerModule`) and `ρ h • c g - c g` at `⁅h, g⁆`
+  (`TauCeti.apply_commutatorElement_of_mem_cocycleSelmerModule`), both from the formula
+  `c (h g x) = ρ h • c g + c (h x)` (`TauCeti.apply_mul_mul_of_mem_cocycleSelmerModule`).
 * `TauCeti.mem_cocycleSelmerModule_insert_iff`: adding a relation adds the condition that the
   cocycle obeys it.
 * `TauCeti.mem_cocycleSelmerModule_union_iff`: enlarging the vanishing set `X` by `Y` adds the
@@ -282,9 +282,9 @@ variable {G : Type*} [Group G] [TopologicalSpace G] {O : Type*} {A : Type*} [Com
   [IsScalarTower O A V] {ρ : G → A} {X : Set G} {L : Set (G →₀ A)} {c : G → V}
 
 /-- **The value at `1`.** A member `c` of the Selmer module vanishes at `1` once some `ρ g` fixes
-the values of `c`: `c g = c (g * 1) = c g + c 1`. -/
+`c 1`: `c g = c (g * 1) = c g + c 1`. -/
 theorem apply_one_eq_zero_of_mem_cocycleSelmerModule (hc : c ∈ cocycleSelmerModule O V ρ X L)
-    {g : G} (hg : ∀ h : G, ρ g • c h = c h) : c 1 = 0 := by
+    {g : G} (hg : ρ g • c 1 = c 1) : c 1 = 0 := by
   have := apply_mul_of_mem_cocycleSelmerModule hc g 1
   rw [mul_one, hg] at this
   simpa using this
@@ -295,29 +295,31 @@ theorem apply_inv_eq_neg_of_mem_cocycleSelmerModule (hc : c ∈ cocycleSelmerMod
     {g : G} (hg : ∀ h : G, ρ g • c h = c h) : c g⁻¹ = -c g := by
   -- `0 = c (g * g⁻¹) = c g + c g⁻¹`
   have := apply_mul_of_mem_cocycleSelmerModule hc g g⁻¹
-  rw [mul_inv_cancel, apply_one_eq_zero_of_mem_cocycleSelmerModule hc hg, hg] at this
+  rw [mul_inv_cancel, apply_one_eq_zero_of_mem_cocycleSelmerModule hc (hg 1), hg] at this
   exact (neg_eq_of_add_eq_zero_right this.symm).symm
+
+/-- **Values at products `h g x`.** A member `c` of the Selmer module has
+`c (h g x) = ρ h • c g + c (h x)` whenever `ρ g` fixes `c x`. -/
+theorem apply_mul_mul_of_mem_cocycleSelmerModule (hc : c ∈ cocycleSelmerModule O V ρ X L)
+    {g x : G} (hg : ρ g • c x = c x) (h : G) : c (h * g * x) = ρ h • c g + c (h * x) := by
+  rw [mul_assoc, apply_mul_of_mem_cocycleSelmerModule hc h (g * x),
+    apply_mul_of_mem_cocycleSelmerModule hc g x, hg, apply_mul_of_mem_cocycleSelmerModule hc h x,
+    smul_add, add_left_comm]
 
 /-- **Values at conjugates.** A member `c` of the Selmer module has `c (h g h⁻¹) = ρ h • c g` at
 every `g` with `ρ g` fixing the values of `c`. -/
 theorem apply_conj_of_mem_cocycleSelmerModule (hc : c ∈ cocycleSelmerModule O V ρ X L)
     {g : G} (hg : ∀ h : G, ρ g • c h = c h) (h : G) : c (h * g * h⁻¹) = ρ h • c g := by
-  have h1 := apply_mul_of_mem_cocycleSelmerModule hc h h⁻¹
-  rw [mul_inv_cancel, apply_one_eq_zero_of_mem_cocycleSelmerModule hc hg] at h1
-  calc c (h * g * h⁻¹) = c h + ρ h • (c g + c h⁻¹) := by
-        rw [mul_assoc, apply_mul_of_mem_cocycleSelmerModule hc,
-          apply_mul_of_mem_cocycleSelmerModule hc, hg]
-    _ = ρ h • c g + (c h + ρ h • c h⁻¹) := by rw [smul_add, add_left_comm]
-    _ = ρ h • c g := by rw [← h1, add_zero]
+  rw [apply_mul_mul_of_mem_cocycleSelmerModule hc (hg _), mul_inv_cancel,
+    apply_one_eq_zero_of_mem_cocycleSelmerModule hc (hg 1), add_zero]
 
 /-- **Values at commutators.** A member `c` of the Selmer module has `c ⁅h, g⁆ = ρ h • c g - c g`
-when `ρ g` and `ρ (h g h⁻¹)` fix the values of `c`. -/
+at every `g` with `ρ g` fixing the values of `c`. -/
 theorem apply_commutatorElement_of_mem_cocycleSelmerModule (hc : c ∈ cocycleSelmerModule O V ρ X L)
-    {g h : G} (hg : ∀ x : G, ρ g • c x = c x) (hgh : ∀ x : G, ρ (h * g * h⁻¹) • c x = c x) :
-    c ⁅h, g⁆ = ρ h • c g - c g := by
-  rw [commutatorElement_def, apply_mul_of_mem_cocycleSelmerModule hc, hgh,
-    apply_conj_of_mem_cocycleSelmerModule hc hg, apply_inv_eq_neg_of_mem_cocycleSelmerModule hc hg,
-    sub_eq_add_neg]
+    {g : G} (hg : ∀ x : G, ρ g • c x = c x) (h : G) : c ⁅h, g⁆ = ρ h • c g - c g := by
+  rw [commutatorElement_def, mul_assoc (h * g),
+    apply_mul_mul_of_mem_cocycleSelmerModule hc (hg _), mul_inv_cancel_left,
+    apply_inv_eq_neg_of_mem_cocycleSelmerModule hc hg, sub_eq_add_neg]
 
 end Inverse
 

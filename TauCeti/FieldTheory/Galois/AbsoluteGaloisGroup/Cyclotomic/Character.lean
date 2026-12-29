@@ -218,6 +218,7 @@ theorem smul_eq_val_localModularCyclotomicCharacter_nsmul (σ : Gal(AlgebraicClo
 /-- The mod `N` cyclotomic character is multiplicative on `Gal(AlgebraicClosure K/K)`. Its source
 `Field.absoluteGaloisGroup K` is that group only by definition, so `rw [map_mul]` does not apply to
 elements of `Gal(AlgebraicClosure K/K)`; this form does. -/
+@[simp]
 theorem localModularCyclotomicCharacter_mul (σ τ : Gal(AlgebraicClosure K/K)) :
     localModularCyclotomicCharacter K N (σ * τ : Gal(AlgebraicClosure K/K)) =
       localModularCyclotomicCharacter K N σ * localModularCyclotomicCharacter K N τ :=
@@ -225,12 +226,15 @@ theorem localModularCyclotomicCharacter_mul (σ τ : Gal(AlgebraicClosure K/K)) 
 
 /-- The mod `N` cyclotomic character commutes with inverses on `Gal(AlgebraicClosure K/K)`; see
 `localModularCyclotomicCharacter_mul`. -/
+@[simp]
 theorem localModularCyclotomicCharacter_inv (σ : Gal(AlgebraicClosure K/K)) :
     localModularCyclotomicCharacter K N (σ⁻¹ : Gal(AlgebraicClosure K/K)) =
       (localModularCyclotomicCharacter K N σ)⁻¹ :=
   map_inv (localModularCyclotomicCharacter K N) σ
 
-/-- The mod `N` cyclotomic character takes the same value at conjugate elements. -/
+/-- The mod `N` cyclotomic character takes the same value at conjugate elements. This is not tagged
+`simp`, as `simp` proves it from `localModularCyclotomicCharacter_mul` and
+`localModularCyclotomicCharacter_inv`. -/
 theorem localModularCyclotomicCharacter_conj (σ τ : Gal(AlgebraicClosure K/K)) :
     localModularCyclotomicCharacter K N (τ * σ * τ⁻¹ : Gal(AlgebraicClosure K/K)) =
       localModularCyclotomicCharacter K N σ := by
@@ -353,6 +357,7 @@ theorem localModularCyclotomicCharacter_eq_one_iff_mem_fixingSubgroup
 
 /-- An automorphism of `AlgebraicClosure K` over `K(ζ)`, for a primitive `N`-th root of unity `ζ`,
 has trivial cyclotomic character mod `N`. -/
+@[simp]
 theorem localModularCyclotomicCharacter_restrictScalars_eq_one
     (g : AlgebraicClosure K ≃ₐ[K⟮ζ⟯] AlgebraicClosure K) :
     localModularCyclotomicCharacter K N (g.restrictScalars K) = 1 :=

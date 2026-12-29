@@ -70,8 +70,8 @@ theorem prod_lift_finiteIdeleArtinMap_eq_one {G : Type*} [CommGroup G] [Topologi
   let θ : (FiniteAdeleRing (𝓞 K) K)ˣ →ₜ* G :=
     (TopologicalAbelianization.lift χ').comp
       ⟨finiteIdeleArtinMap K, continuous_finiteIdeleArtinMap K⟩
-  -- by the definition of `θ`
-  have hθ (x) : θ x = TopologicalAbelianization.lift χ' (finiteIdeleArtinMap K x) := rfl
+  have hθ (x) : θ x = TopologicalAbelianization.lift χ' (finiteIdeleArtinMap K x) := by
+    simp only [θ, ContinuousMonoidHom.comp_toFun, ContinuousMonoidHom.coe_mk]
   -- only the real places where `y` is negative contribute to the Artin symbol of `y`
   have hθK : θ (FiniteAdeleRing.unitEmbedding (𝓞 K) K y) = 1 := by
     rw [hθ, finiteIdeleArtinMap_unitEmbedding, map_prod]
@@ -129,7 +129,7 @@ theorem prod_eq_one_of_lift_finiteIdeleArtinMap_eq {M : Type*} [CommGroup M] {ι
   have h := prod_lift_finiteIdeleArtinMap_eq_one χc ψ y hreal (Finset.univ.image w)
     fun v hv B hB ↦ hoff v (by simpa using hv) B hB
   rw [Finset.prod_image fun i _ j _ hij ↦ hw hij] at h
-  -- `χc` is `χ` with its continuity bundled
-  exact (Finset.prod_congr rfl fun i _ ↦ (hc χc ψ (fun _ ↦ rfl) i).symm).trans h
+  have hχc (g) : χc g = χ g := by simp only [χc, ContinuousMonoidHom.coe_mk]
+  exact (Finset.prod_congr rfl fun i _ ↦ (hc χc ψ hχc i).symm).trans h
 
 end TauCeti.ClassFieldTheory

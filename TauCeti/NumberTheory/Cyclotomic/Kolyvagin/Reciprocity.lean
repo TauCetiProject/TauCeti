@@ -135,11 +135,8 @@ private theorem pow_sub_one_smul_apply_eq_zero {X : Set Gal(Ω/ℚ)} {R : Set (G
   -- `Z ⁅τ, g⁆ = Υ⁻¹(τ) Z(g) - Z(g)`, and it vanishes
   have hgs : ∀ x, ((cyclotomicPowDirichlet ℚ l e ψ)⁻¹ g : O) • Z x = Z x :=
     fun x ↦ inv_cyclotomicPowDirichlet_smul_eq_self hg (hT x)
-  have hcs : ∀ x, ((cyclotomicPowDirichlet ℚ l e ψ)⁻¹ (τ * g * τ⁻¹) : O) • Z x = Z x :=
-    fun x ↦ inv_cyclotomicPowDirichlet_smul_eq_self
-      ((localModularCyclotomicCharacter_conj ℚ _ g τ).trans hg) (hT x)
   have hcomm : ((cyclotomicPowDirichlet ℚ l e ψ)⁻¹ τ : O) • Z g = Z g := by
-    rw [← sub_eq_zero, ← apply_commutatorElement_of_mem_cocycleSelmerModule hZ hgs hcs]
+    rw [← sub_eq_zero, ← apply_commutatorElement_of_mem_cocycleSelmerModule hZ hgs]
     exact hX _ hker hNc
   -- so `Υ(τ) = aᵉ` acts trivially on `Z g`
   have hΥ : (cyclotomicPowDirichlet ℚ l e ψ τ : O) = (a : O) ^ e :=
@@ -296,7 +293,7 @@ private theorem sum_zsmul_toAdd_eq_zero (hqM : q ≡ 1 [MOD M]) {φ : Gal(Ω/ℚ
     hw (fun u ↦ hI _ (hAq u)) hFrob hplaces
   -- the orders of `y` at the places `w u`
   refine Eq.trans (Finset.sum_congr rfl fun u _ ↦ ?_) key
-  rw [ValuationSubring.LiesOver.ord_eq_of_valuation_eq_zpow _ (hw u) hy
+  rw [ValuationSubring.LiesOver.ord_eq_of_valuation_eq_zpow _ (hw u)
     (IsCyclotomicExtension.Rat.valuation_natCast_eq_exp_neg_one (hq.not_dvd_of_modEq_one hqM)
       (w u))]
   have h := (ValuationSubring.valuation_pointwise_smul_smul_eq_iff 𝔅 (s u)⁻¹

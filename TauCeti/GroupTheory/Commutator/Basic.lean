@@ -492,7 +492,10 @@ theorem _root_.MonoidHom.commutatorElement_mem_ker_iff {M : Type*} [Monoid M] (f
     commutatorElement_eq_one_iff_commute, ← Commute.units_val_iff, MonoidHom.coe_toHomUnits,
     MonoidHom.coe_toHomUnits]
 
+-- `high`, as for a target group Mathlib's simp lemma `map_commutatorElement` applies as well, and
+-- leaves `⁅f a, f b⁆`, which `simp` does not reduce to `1`
 /-- A homomorphism into a commutative monoid is trivial at commutators. -/
+@[simp high]
 theorem _root_.MonoidHom.map_commutatorElement_eq_one {M : Type*} [CommMonoid M] (f : G →* M)
     (a b : G) : f ⁅a, b⁆ = 1 :=
   MonoidHom.mem_ker.mp (f.commutatorElement_mem_ker_iff.mpr (Commute.all _ _))
