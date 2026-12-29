@@ -121,12 +121,7 @@ theorem exists_bound_ofVelocityBothEnds_of_apply_eq_neg_deriv (hv : ContDiff ℝ
   obtain ⟨K₁, hK₁⟩ := exists_forall_norm_deriv_mul_inv_norm_mul_sqrt_inv_norm_le
     (hv.of_le (by simp)) hne hfold hfold' hfoldBot hfoldBot'
   obtain ⟨K₂, hρ, hP⟩ := exists_bound_ofVelocityBothEnds hv hne hfold hfold' hfoldBot hfoldBot'
-  have hmul (s : ℝ) {k : ℝ} (h : k ≤ max K (max K₁ K₂)) :
-      k * √(w.weight s) ≤ max K (max K₁ K₂) * √(w.weight s) :=
-    mul_le_mul_of_nonneg_right h (Real.sqrt_nonneg _)
-  refine ⟨max K (max K₁ K₂), fun s ↦ (hρ s).trans (hmul s (by simp)),
-    fun s ↦ (hP s).trans (hmul s (by simp)), fun s ↦ (hBK s).trans (le_max_left _ _), fun s ↦ ?_⟩
-  refine le_trans ?_ (hmul s (k := K₁) (by simp))
+  refine w.exists_bound_of_forall_le (K₁ := K₁) hρ hP hBK fun s ↦ ?_
   -- `σ ‖Π_L B‖ = σ ‖v'‖ / ‖v‖`, and `σ = σ^{1/2} σ^{1/2}`
   simp only [w, ofVelocityBothEnds_weight, ofVelocityBothEnds_proj]
   rw [(hB s).norm_starProjection_singleton_comp, hBv, norm_neg, div_eq_mul_inv]
@@ -158,19 +153,6 @@ theorem linearizedCLM_toWeightedSobolev_ofVelocityBothEnds [CompleteSpace E] (hv
   exact (ofVelocityBothEnds v hv hne).linearizedCLM_toWeightedSobolev q hBs hρ hP hBK' hPB ξ
 
 /-! ### The sections of `W_u` -/
-
-/-- **The sections of `W_u` are bounded where the velocity is.** For the weight `‖v‖⁻¹` of two
-degenerate ends, if the velocity `v` is `O(1)` along a filter, then so is the section of every
-element of `W_u`. -/
-theorem isBigO_evalCLM_one_ofVelocityBothEnds [CompleteSpace E] {l : Filter ℝ}
-    (hv : ContDiff ℝ ∞ v) (hne : ∀ s, v s ≠ 0) (hbdd : v =O[l] fun _ ↦ (1 : ℝ))
-    (x : (ofVelocityBothEnds v hv hne).weightedSobolev q) :
-    (fun s ↦ (ofVelocityBothEnds v hv hne).evalCLM q s x) =O[l] fun _ ↦ (1 : ℝ) := by
-  obtain ⟨K, hK, hvK⟩ := hbdd.exists_pos
-  refine isBigO_evalCLM_one _ q (inv_pos.2 hK) ?_ x
-  filter_upwards [hvK.bound] with s hs
-  rw [ofVelocityBothEnds_weight]
-  exact inv_anti₀ (norm_pos_iff.2 (hne s)) (by simpa using hs)
 
 /-- **Sections of translation order at two degenerate ends lie in `W_u`.** Let the velocity `v` of a
 trajectory be smooth and never vanish, with the fold estimates `s⁻² = O(‖v s‖)` and
@@ -311,6 +293,8 @@ private theorem sections_ofVelocityBothEnds (hv : ContDiff ℝ ∞ v) (hne : ∀
   obtain ⟨L, hBL⟩ := hB.continuous.exists_forall_norm_le_of_tendsto hbot htop
   obtain ⟨K, hρ, hP, hBK, hPB⟩ := exists_bound_ofVelocityBothEnds_of_apply_eq_neg_deriv hv hne hBL
     hBsymm hBv hfoldTop.2 hfoldTop' hfoldBot.2 hfoldBot'
+  have hw (l : Filter ℝ) : w.weight =ᶠ[l] fun s ↦ ‖v s‖⁻¹ :=
+    .of_forall (ofVelocityBothEnds_weight hv hne)
   have hvBot : v =O[atBot] fun _ ↦ (1 : ℝ) := hfoldBot.1.of_norm_left.trans (by
     simpa [Function.comp_def] using ((tendsto_pow_atTop two_ne_zero).inv_tendsto_atTop.isBigO_one
       ℝ).comp_tendsto (tendsto_neg_atBot_atTop (G := ℝ)))
@@ -320,10 +304,10 @@ private theorem sections_ofVelocityBothEnds (hv : ContDiff ℝ ∞ v) (hne : ∀
     fun x y h ↦ ?_, fun x y h ↦ ?_, fun f hf y hy y' hy' h h' ↦ ?_⟩
   · exact (mem_squareIntegrableSolutionsOn_Iio_iff_isBigO_one_of_isTheta hB.continuous hB₀ hvd hBv
       hfoldBot hbot hk₀.le).2
-        ((isBigO_evalCLM_one_ofVelocityBothEnds q hv hne hvBot x).congr' h .rfl)
+        ((w.isBigO_evalCLM_one_of_eventuallyEq q (hw _) hvBot x).congr' h .rfl)
   · exact (mem_squareIntegrableSolutionsOn_Ioi_iff_isBigO_one_of_isTheta hB.continuous hB₁ hvd hBv
       hfoldTop htop hk₁.le).2
-        ((isBigO_evalCLM_one_ofVelocityBothEnds q hv hne hvTop x).congr' h .rfl)
+        ((w.isBigO_evalCLM_one_of_eventuallyEq q (hw _) hvTop x).congr' h .rfl)
   · obtain ⟨h₁, h₂⟩ := isBigO_inv_sq_of_mem_squareIntegrableSolutionsOn_Iio_of_isTheta
       hB.continuous hB₀ hvd hBv hfoldBot hfoldBot' hbot hk₀.le hy
     obtain ⟨h₃, h₄⟩ := isBigO_inv_sq_of_mem_squareIntegrableSolutionsOn_Ioi_of_isTheta

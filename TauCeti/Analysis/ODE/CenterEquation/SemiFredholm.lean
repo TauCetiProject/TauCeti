@@ -9,8 +9,8 @@ public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import TauCeti.Analysis.ODE.CenterEquation.LinearizedOperator
 public import TauCeti.Analysis.ODE.CenterEquation.Localization
-import Mathlib.Analysis.InnerProductSpace.Semisimple
 import TauCeti.Analysis.Calculus.Deriv.Basic
+import TauCeti.Analysis.InnerProductSpace.InvariantSubspace
 import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Analysis.Normed.Operator.Compact.Estimate
 import TauCeti.Analysis.ODE.CenterEquation.NondegenerateEnd
@@ -307,13 +307,6 @@ theorem exists_forall_norm_toWeightedSobolev_le_of_dichotomy [CompleteSpace E]
   rw [h₁, h₂, h₃, h₄]
   exact h ξ (ξ.contDiff.of_le (by simp)) ξ.hasCompactSupport hξ
 
-/-- A symmetric operator that kills `e` preserves the orthogonal complement of `e`. -/
-private theorem apply_mem_orthogonal_span_singleton (hB₀ : (B₀ : E →ₗ[ℝ] E).IsSymmetric)
-    (hBe : B₀ e = 0) : ∀ x ∈ (ℝ ∙ e)ᗮ, B₀ x ∈ (ℝ ∙ e)ᗮ :=
-  hB₀.orthogonalComplement_mem_invtSubmodule (p := ℝ ∙ e) fun x hx ↦ by
-    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hx
-    simp [hBe]
-
 /-- **The semi-Fredholm estimate near a fold end.** Let the velocity `v = u_s` of a trajectory in a
 finite-dimensional space be `C¹`, with the fold estimates `‖v s‖ ≍ s⁻²` and `v' = O(s⁻³)` at `+∞`
 and with directions `v s / ‖v s‖` converging to `e`, and let `w` be weight data that near `+∞` has
@@ -342,7 +335,7 @@ theorem exists_forall_norm_toWeightedSobolev_le_of_fold [FiniteDimensional ℝ E
     ContinuousLinearMap.isClosed_setOf_isSymmetric.mem_of_tendsto htop hBsymm
   obtain ⟨P, -, hAP, K, α, -, hα, hs, hu⟩ :=
     ContinuousLinearMap.exists_projection_exponential_bounds_neg_restrict_orthogonal hB₀ hker
-      (apply_mem_orthogonal_span_singleton hB₀ hBe)
+      fun x hx ↦ (hB₀.orthogonal_span_singleton_mem_invtSubmodule (c := 0) (by simpa using hBe)) hx
   exact exists_forall_norm_toWeightedSobolev_le_of_dichotomy q (ι := .refl ℝ _) w hw hwP hv hB
     hBsymm hBv hfold hfold' he htop (fun _ ↦ by simp) hs hu hα hAP hq hq'
 
@@ -425,7 +418,7 @@ theorem finiteDimensional_ker_and_isClosed_range_linearizedCLM_ofVelocity [Finit
   -- injective symmetric operators have Lyapunov forms, hence exponential dichotomies
   obtain ⟨P, -, hAP, K, α, -, hα, hs, hu⟩ :=
     ContinuousLinearMap.exists_projection_exponential_bounds_neg_restrict_orthogonal hB₀ hker
-      (apply_mem_orthogonal_span_singleton hB₀ hBe)
+      fun x hx ↦ (hB₀.orthogonal_span_singleton_mem_invtSubmodule (c := 0) (by simpa using hBe)) hx
   obtain ⟨P', -, hAP', K', α', -, hα', hs', hu'⟩ :=
     (ContinuousLinearMap.hasLyapunovForm_of_isSymmetric_of_injective hB₁
       hinj).neg.exists_projection_exponential_bounds
