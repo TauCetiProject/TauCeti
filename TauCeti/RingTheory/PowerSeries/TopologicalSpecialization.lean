@@ -93,8 +93,9 @@ noncomputable def expansionAtOne : ℤ[T;T⁻¹][X] →+* (RatFunc ℚ)⟦X⟧ :
 theorem expansionAtOne_C_T_mul_X_pow (b : ℤ) (a : ℕ) :
     expansionAtOne (Polynomial.C (LaurentPolynomial.T b) * Polynomial.X ^ a) =
       binomialSeries (RatFunc ℚ) ((b : RatFunc ℚ) - (a : RatFunc ℚ) * RatFunc.X) := by
-  rw [map_mul, map_pow, expansionAtOne_C_T, expansionAtOne_X, PowerSeries.binomialSeries_pow,
-    ← PowerSeries.binomialSeries_add, mul_neg, sub_eq_add_neg]
+  rw [map_mul, map_pow, expansionAtOne_C_T, expansionAtOne_X,
+    ← PowerSeries.binomialSeries_nsmul, nsmul_eq_mul, ← PowerSeries.binomialSeries_add, mul_neg,
+    sub_eq_add_neg]
 
 /-- The constant term of the expansion of a Laurent polynomial in `q` is its value at `q = 1`. -/
 theorem constantCoeff_expansionAtOne_C (c : ℤ[T;T⁻¹]) :
