@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.CategoryTheory.ObjectProperty.Extensions
 public import TauCeti.CategoryTheory.Abelian.SubquotientPresentation
 public import TauCeti.CategoryTheory.ObjectProperty.ContainsZero
+import Mathlib.CategoryTheory.Abelian.OrthogonalClosed
 import Mathlib.Order.Interval.Finset.Nat
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.ObjectProperty.Extensions
@@ -88,6 +89,8 @@ factors, of dimensions `2` and `1`.
 * `CategoryTheory.ObjectProperty.HomVanishing.phase_eq_of_iso`: for `[LinearOrder T]`, when objects
   of `P` are nonzero and `P` and `φ` have hom-vanishing, isomorphic objects of `P` have the same
   phase.
+* `CategoryTheory.Abelian.HNFiltration.factors_chain_of_phase_lt`: under hom-vanishing, a morphism
+  from an object of `P` factors through a step when the later factors have smaller phases.
 * `CategoryTheory.Abelian.HNFiltration.factors_chain_comp_of_phase_lt`: under hom-vanishing, a
   morphism maps a step of a filtration into a step of another when the earlier factors of the
   first have larger phases than the later factors of the second.
@@ -272,6 +275,21 @@ theorem n_eq_zero_iff [P.NotIsZero] (F : HNFiltration P φ E) : F.n = 0 ↔ IsZe
     exact bot_ne_top (F.chain_zero.symm.trans (F.chain_eq_top 0 h.le))
   · have := Subobject.subsingleton_of_isZero hE
     exact (F.chain_lt_chain_succ hn).ne (Subsingleton.elim _ _)
+
+/-- Under hom-vanishing, a morphism to `E` from an object of `P` factors through the `l`-th step of a
+Harder–Narasimhan filtration of `E` if every factor from the `l`-th on has smaller phase than the
+object. -/
+theorem factors_chain_of_phase_lt [P.HomVanishing φ] (F : HNFiltration P φ E) {A : C} (hA : P A)
+    (f : A ⟶ E) {l : ℕ} (h : ∀ j, l ≤ j → j < F.n → φ (F.factor j) < φ A) :
+    (F.chain l).Factors f := by
+  -- There is no nonzero morphism from `A` to the quotient by the `l`-th step.
+  have hQ : (ObjectProperty.singleton A).rightOrthogonal (cokernel (F.chain l).arrow) := by
+    refine F.prop_cokernel_arrow_of_forall_factor _ fun j hj hjn ↦ ?_
+    rintro _ g ⟨⟩
+    exact HomVanishing.hom_eq_zero g hA (F.isSemistable_factor j hjn) (h j hj hjn)
+  have hf : f ≫ cokernel.π (F.chain l).arrow = 0 := hQ _ ((ObjectProperty.singleton_iff _ _).2 rfl)
+  exact (Subobject.factors_iff _ _).2
+    ⟨Abelian.monoLift (F.chain l).arrow f hf, Abelian.monoLift_comp (F.chain l).arrow f hf⟩
 
 /-- Let `F` and `G` be Harder–Narasimhan filtrations of `E` and `E'`, and `f : E ⟶ E'`. Under
 hom-vanishing, if each of the first `k` factors of `F` has larger phase than each factor of `G`

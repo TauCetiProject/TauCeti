@@ -85,14 +85,9 @@ theorem factors_chain_one_of_slope_eq_top (F : W.HNFiltration X) {A : C} (hA : W
   by_cases hA₀ : IsZero A
   · rw [hA₀.eq_of_src f 0]
     exact Subobject.factors_zero
-  have hA' : W.IsSemistable A := isSemistable_of_im_eq_zero hA₀ (W.slope_eq_top_iff.1 hA)
   -- The slope `⊤` of `A` is larger than that of every later factor of `F`.
-  have h := (Abelian.HNFiltration.single (φ := W.slope) hA').factors_chain_comp_of_phase_lt F f
-    (k := 1) (l := 1) fun i _ hi j hj hjn ↦ by
-      rw [Abelian.HNFiltration.phase_factor_eq_of_isSemistable _ hA' hi, hA]
-      exact lt_top_of_lt (F.phase_factor_lt (i := 0) (by omega) hjn)
-  rw [Abelian.HNFiltration.single_chain_succ] at h
-  simpa using Subobject.factors_of_factors_right (inv (⊤ : Subobject A).arrow) h
+  exact F.factors_chain_of_phase_lt (isSemistable_of_im_eq_zero hA₀ (W.slope_eq_top_iff.1 hA)) f
+    fun j hj hjn ↦ hA ▸ lt_top_of_lt (F.phase_factor_lt (i := 0) (by omega) hjn)
 
 /-- The upper extreme slope `μ⁺(X)` is the supremum of the slopes of semistable objects
 admitting a nonzero morphism to `X`. -/
