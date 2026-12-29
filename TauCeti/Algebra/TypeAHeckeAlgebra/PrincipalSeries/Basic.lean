@@ -11,7 +11,6 @@ public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Character
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import TauCeti.Algebra.Algebra.Pi
-import TauCeti.Algebra.Algebra.Tower
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.BaseChange
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
 import TauCeti.LinearAlgebra.TensorProduct.Basic

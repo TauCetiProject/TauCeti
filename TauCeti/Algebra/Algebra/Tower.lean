@@ -55,6 +55,8 @@ operators over an `RCLike` field, with the structure an instance provides in a c
   preserves the scalar tower with `R`.
 * `AlgHom.lsmul_compHom`: for the module structure defined by a representation
   `φ : A →ₐ[R] Module.End R M`, the action `Algebra.lsmul R R M` is `φ`.
+* `AlgHom.moduleOfCharacter`: the one-dimensional module of a character `χ : L →ₐ[R] R`, with its
+  action `AlgHom.moduleOfCharacter_smul` and scalar tower `AlgHom.isScalarTower_moduleOfCharacter`.
 * `Subalgebra.lsmul_eq_val`: for an `R`-subalgebra `A` of `Module.End B N`, the scalar-action
   homomorphism `Algebra.lsmul R B N` is the inclusion `A.val`.
 * `AlgHom.exists_linearEquiv_iff_nonempty_linearEquiv`: a linear equivalence intertwining two
@@ -201,6 +203,29 @@ theorem AlgHom.lsmul_compHom {R A M : Type*} [CommSemiring R] [Semiring A] [Alge
   ext a x
   rw [Algebra.lsmul_coe]
   exact MulAction.compHom_smul_def _ _ _
+
+/-- The one-dimensional module of a character `χ`: an element `p` acts on `R` by multiplication by
+`χ p`. This is a definition and not an instance, since it depends on `χ`. -/
+@[instance_reducible]
+def AlgHom.moduleOfCharacter {R L : Type*} [CommRing R] [Ring L] [Algebra R L] (χ : L →ₐ[R] R) :
+    Module L R :=
+  Module.compHom R χ.toRingHom
+
+/-- In the one-dimensional module of a character `χ`, an element `p` acts by multiplication by
+`χ p`. -/
+theorem AlgHom.moduleOfCharacter_smul {R L : Type*} [CommRing R] [Ring L] [Algebra R L]
+    (χ : L →ₐ[R] R) (p : L) (r : R) :
+    letI := χ.moduleOfCharacter
+    p • r = χ p * r :=
+  (rfl)
+
+/-- The action of `L` on the one-dimensional module of a character is compatible with the ground
+ring. -/
+theorem AlgHom.isScalarTower_moduleOfCharacter {R L : Type*} [CommRing R] [Ring L] [Algebra R L]
+    (χ : L →ₐ[R] R) :
+    letI := χ.moduleOfCharacter
+    IsScalarTower R L R :=
+  χ.isScalarTower_compHom
 
 /-- For an `R`-subalgebra `A` of `Module.End B N`, the scalar-action homomorphism
 `Algebra.lsmul R B N` from `A` into `Module.End B N` is the subalgebra inclusion `A.val`. -/

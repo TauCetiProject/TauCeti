@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.Character
+public import TauCeti.Algebra.Algebra.Tower
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
-public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Character
+public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
 import TauCeti.Algebra.Lie.UniversalEnveloping.Module
 import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Character
 
