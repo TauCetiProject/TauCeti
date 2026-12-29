@@ -12,7 +12,6 @@ import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.OuterMeasure.AE
 import TauCeti.Probability.Independence.Process.HasIndepIncrements
 import TauCeti.Probability.LevyProcesses.CadlagLaw
-import TauCeti.Probability.Process.Filtration.Natural
 
 /-!
 # First-passage times of Lévy processes
