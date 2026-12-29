@@ -105,14 +105,14 @@ end Measure
 
 /-- A density depending only on the second factor normalizes to the product of the first law and
 the normalized second weighted measure. -/
-theorem normalized_withDensity_prod_right {X Y : Type*} [MeasurableSpace X]
+theorem Measure.normalized_withDensity_prod_right {X Y : Type*} [MeasurableSpace X]
     [MeasurableSpace Y] (μ : Measure X) [IsProbabilityMeasure μ] (ν : Measure Y) [SFinite ν]
-    {w : Y → ℝ≥0∞} (hw : Measurable w) :
+    {w : Y → ℝ≥0∞} (hw : AEMeasurable w ν) :
     (∫⁻ p, w p.2 ∂(μ.prod ν))⁻¹ • (μ.prod ν).withDensity (fun p ↦ w p.2) =
       μ.prod ((∫⁻ y, w y ∂ν)⁻¹ • ν.withDensity w) := by
   have hZ : ∫⁻ p, w p.2 ∂(μ.prod ν) = ∫⁻ y, w y ∂ν := by
-    rw [lintegral_prod (fun p ↦ w p.2) (hw.comp measurable_snd).aemeasurable]
+    rw [lintegral_prod (fun p ↦ w p.2) hw.comp_snd]
     simp
-  rw [← prod_withDensity_right hw, Measure.prod_smul_right, hZ]
+  rw [← prod_withDensity_right₀ hw, Measure.prod_smul_right, hZ]
 
 end MeasureTheory
