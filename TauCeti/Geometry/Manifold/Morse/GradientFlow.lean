@@ -9,11 +9,10 @@ public import Mathlib.Dynamics.Flow
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import TauCeti.Geometry.Manifold.IntegralCurve.Flow
 public import TauCeti.Geometry.Manifold.Riemannian.Energy
-public import TauCeti.Geometry.Manifold.Riemannian.Gradient.CriticalPoints
+public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Trajectory
 import TauCeti.Geometry.Manifold.IntegralCurve.Regularity
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.Riemannian.Basic
-import TauCeti.Geometry.Manifold.Riemannian.Gradient.Trajectory
 import TauCeti.Topology.Maps.Proper.LocallyCompact
 import TauCeti.Topology.OmegaLimit
 import TauCeti.Topology.Order.Monotone.Convergence
@@ -50,7 +49,7 @@ arbitrary: it need not be adapted to the Morse charts of `f`.
 
 ## Main declarations
 
-* `TauCeti.contMDiffOn_maximalIntegralCurve_neg_mgradient`: a negative gradient trajectory is
+* `ContMDiff.contMDiffOn_maximalIntegralCurve_neg_mgradient`: a negative gradient trajectory is
   `C²` on its interval of definition, including on manifolds with boundary.
 * `TauCeti.curveVelocity_maximalIntegralCurve_neg_mgradient`: the velocity of a negative
   gradient trajectory is `-grad f` on its maximal interval.
@@ -70,10 +69,6 @@ arbitrary: it need not be adapted to the Morse charts of `f`.
   gradient equation is the maximal trajectory if `f` is C² along that orbit.
 * `ContMDiffAt.apply_eq_self_of_mem_criticalPoints_of_isMIntegralCurve_neg_mgradient`:
   a critical point where `f` is `C²` is fixed if its own orbit solves the gradient equation.
-* `TauCeti.Ici_subset_maximalIntegralCurveInterval_neg_mgradient_of_mapClusterPt` and
-  `TauCeti.Iic_subset_maximalIntegralCurveInterval_neg_mgradient_of_mapClusterPt`: a critical
-  cluster point in forward or backward time gives existence on the corresponding ray.
-  These results need only a finite-dimensional `C¹` manifold with a pointwise metric.
 * `TauCeti.le_comp_maximalIntegralCurve_neg_mgradient` and
   `TauCeti.tendsto_comp_maximalIntegralCurve_neg_mgradient`: if `γ` exists for every `t ≥ 0` and
   has a cluster point `p` as `t → ∞`, then `f (γ t) ≥ f p` for `t ≥ 0` and `f (γ t) → f p`.
@@ -120,43 +115,16 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  {f : M → ℝ} {x : M}
-
-section ClusterPoint
-
-variable [IsManifold I 1 M] {p : M} (hp : p ∈ criticalPoints I f)
-include hp
-
-/-- **A forward trajectory with a critical cluster point exists for all nonnegative time.**
-If a critical point `p` of `f` is a cluster point of the maximal integral curve of `-grad f`
-through `x` as `t → ∞`, the curve is defined on `[0, ∞)`, since `p` is a zero of `-grad f`. -/
-theorem Ici_subset_maximalIntegralCurveInterval_neg_mgradient_of_mapClusterPt
-    (hcl : MapClusterPt p atTop (maximalIntegralCurve (-mgradient I f) x)) :
-    Ici 0 ⊆ maximalIntegralCurveInterval (-mgradient I f) x :=
-  Ici_subset_maximalIntegralCurveInterval_of_mapClusterPt
-    (neg_mgradient_eq_zero_of_mem_criticalPoints hp) hcl
-
-/-- **A backward trajectory with a critical cluster point exists for all nonpositive time.**
-If a critical point `p` of `f` is a cluster point of the maximal integral curve of `-grad f`
-through `x` as `t → -∞`, the curve is defined on `(-∞, 0]`, since `p` is a zero of `-grad f`. -/
-theorem Iic_subset_maximalIntegralCurveInterval_neg_mgradient_of_mapClusterPt
-    (hcl : MapClusterPt p atBot (maximalIntegralCurve (-mgradient I f) x)) :
-    Iic 0 ⊆ maximalIntegralCurveInterval (-mgradient I f) x :=
-  Iic_subset_maximalIntegralCurveInterval_of_mapClusterPt
-    (neg_mgradient_eq_zero_of_mem_criticalPoints hp) hcl
-
-end ClusterPoint
-
-variable [T2Space M] [IsManifold I 2 M]
+  [T2Space M] [IsManifold I 2 M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
-  {K : Set M} {t : ℝ}
+  {f : M → ℝ} {x : M} {K : Set M} {t : ℝ}
 
 section OnInterval
 
 /-- A maximal negative gradient trajectory is `C²` throughout its open interval of
 definition, even at points on the manifold boundary. -/
-theorem contMDiffOn_maximalIntegralCurve_neg_mgradient (hf : ContMDiff I 𝓘(ℝ) 2 f) :
+theorem _root_.ContMDiff.contMDiffOn_maximalIntegralCurve_neg_mgradient
+    (hf : ContMDiff I 𝓘(ℝ) 2 f) :
     ContMDiffOn 𝓘(ℝ) I 2 (maximalIntegralCurve (-mgradient I f) x)
       (maximalIntegralCurveInterval (-mgradient I f) x) := by
   have : IsManifold I 1 M := IsManifold.of_le one_le_two

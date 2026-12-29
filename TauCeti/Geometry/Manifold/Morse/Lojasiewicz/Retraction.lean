@@ -36,16 +36,16 @@ sense, nor isolated, and `C` need not be a submanifold. Under this hypothesis:
 
 * every forward trajectory that starts close enough to `C`, with `f ≥ b` along it, stays in any
   given neighbourhood of `C`
-  (`TauCeti.eventually_nhdsSet_forall_maximalIntegralCurve_mem_of_lojasiewicz`);
+  (`ContMDiff.eventually_nhdsSet_forall_maximalIntegralCurve_mem_of_lojasiewicz`);
 * the trajectories converge to their limits **locally uniformly on the stable set**, measured by the
   Riemannian distance
-  (`TauCeti.exists_mem_nhdsWithin_eventually_forall_riemannianEDist_lt_of_lojasiewicz`), hence
+  (`ContMDiff.exists_mem_nhdsWithin_eventually_forall_riemannianEDist_lt_of_lojasiewicz`), hence
   uniformly on its compact subsets
-  (`TauCeti.eventually_forall_riemannianEDist_lt_of_lojasiewicz`);
+  (`ContMDiff.eventually_forall_riemannianEDist_lt_of_lojasiewicz`);
 * the limit map `ℓ` is **continuous** on the stable set
-  (`TauCeti.continuousOn_limUnder_negGradientStableSet_of_lojasiewicz`);
+  (`ContMDiff.continuousOn_limUnder_negGradientStableSet_of_lojasiewicz`);
 * the stable set **strong deformation retracts** onto `C`
-  (`TauCeti.exists_strong_deformation_retraction_negGradientStableSet_of_lojasiewicz`).
+  (`ContMDiff.exists_strong_deformation_retraction_negGradientStableSet_of_lojasiewicz`).
 
 The input is Łojasiewicz's finite-length bound
 (`ContMDiff.pathELength_maximalIntegralCurve_neg_mgradient_le_rpow`): a forward orbit
@@ -150,7 +150,7 @@ private theorem riemannianEDist_negGradientFlow_le {b c θ : ℝ} (hc : 0 < c) (
   simp only [negGradientFlow_apply] at hloj hb ⊢
   rw [Manifold.riemannianEDist_comm]
   refine (Manifold.riemannianEDist_le_pathELength
-    (((contMDiffOn_maximalIntegralCurve_neg_mgradient hf).of_le one_le_two).mono hsub)
+    ((hf.contMDiffOn_maximalIntegralCurve_neg_mgradient.of_le one_le_two).mono hsub)
     maximalIntegralCurve_zero rfl hT).trans ?_
   have hlen := hf.pathELength_maximalIntegralCurve_neg_mgradient_le_rpow hθ hc hsub
     (fun _ ↦ hb) fun t ht ↦ hloj t (Ioo_subset_Icc_self ht)
@@ -205,8 +205,8 @@ metric, `f` a `C²` function with complete negative gradient, and `C` a compact 
 near which `c (f y - b) ^ θ ≤ ‖grad f y‖` whenever `b < f y`, with `c > 0` and `θ < 1`. Then for
 every neighbourhood `W` of `C`, every forward trajectory of `-grad f` starting close enough to `C`
 along which `f` stays at least `b` remains in `W`. -/
-theorem eventually_nhdsSet_forall_maximalIntegralCurve_mem_of_lojasiewicz {W : Set M}
-    (hW : W ∈ 𝓝ˢ C) :
+theorem _root_.ContMDiff.eventually_nhdsSet_forall_maximalIntegralCurve_mem_of_lojasiewicz
+    {W : Set M} (hW : W ∈ 𝓝ˢ C) :
     ∀ᶠ y in 𝓝ˢ C, (∀ t, 0 ≤ t → b ≤ f (maximalIntegralCurve (-mgradient I f) y t)) →
       ∀ t, 0 ≤ t → maximalIntegralCurve (-mgradient I f) y t ∈ W := by
   rcases C.eq_empty_or_nonempty with rfl | hCne
@@ -242,7 +242,8 @@ gradient, and `C` a compact set on which `f = b`, near which `c (f y - b) ^ θ �
 `b < f y`, with `c > 0` and `θ < 1`. Near every point `x` of the stable set of `C`, relative to
 the stable set, the trajectories of `-grad f` are eventually within Riemannian distance `ε` of
 their limits, after one common time. -/
-theorem exists_mem_nhdsWithin_eventually_forall_riemannianEDist_lt_of_lojasiewicz [Nonempty M]
+theorem _root_.ContMDiff.exists_mem_nhdsWithin_eventually_forall_riemannianEDist_lt_of_lojasiewicz
+    [Nonempty M]
     {x : M} (hx : x ∈ negGradientStableSet I f C) {ε : ℝ} (hε : 0 < ε) :
     ∃ V ∈ 𝓝[negGradientStableSet I f C] x, ∀ᶠ t in atTop, ∀ y ∈ V,
       Manifold.riemannianEDist I (maximalIntegralCurve (-mgradient I f) y t)
@@ -261,10 +262,11 @@ theorem exists_mem_nhdsWithin_eventually_forall_riemannianEDist_lt_of_lojasiewic
 
 /-- **Trajectories converge uniformly on compact subsets of the stable set of a Łojasiewicz
 critical set.** In the setting of
-`TauCeti.exists_mem_nhdsWithin_eventually_forall_riemannianEDist_lt_of_lojasiewicz`, on a compact
+`ContMDiff.exists_mem_nhdsWithin_eventually_forall_riemannianEDist_lt_of_lojasiewicz`, on a compact
 subset `K` of the stable set of `C` the trajectories of `-grad f` are eventually within Riemannian
 distance `ε` of their limits, after one common time. -/
-theorem eventually_forall_riemannianEDist_lt_of_lojasiewicz [Nonempty M] {K : Set M}
+theorem _root_.ContMDiff.eventually_forall_riemannianEDist_lt_of_lojasiewicz
+    [Nonempty M] {K : Set M}
     (hK : IsCompact K) (hKS : K ⊆ negGradientStableSet I f C) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ t in atTop, ∀ x ∈ K,
       Manifold.riemannianEDist I (maximalIntegralCurve (-mgradient I f) x t)
@@ -282,10 +284,11 @@ theorem eventually_forall_riemannianEDist_lt_of_lojasiewicz [Nonempty M] {K : Se
     riemannianEDist_lt_of_dist_negGradientFlow_lt hf hcomp (ht x hx)
 
 /-- **The limit map is continuous on the stable set of a Łojasiewicz critical set.** In the
-setting of `TauCeti.exists_mem_nhdsWithin_eventually_forall_riemannianEDist_lt_of_lojasiewicz`,
+setting of `ContMDiff.exists_mem_nhdsWithin_eventually_forall_riemannianEDist_lt_of_lojasiewicz`,
 the map sending a point of the stable set of `C` to the limit of its trajectory of `-grad f` is
 continuous on that stable set. -/
-theorem continuousOn_limUnder_negGradientStableSet_of_lojasiewicz [Nonempty M] :
+theorem _root_.ContMDiff.continuousOn_limUnder_negGradientStableSet_of_lojasiewicz
+    [Nonempty M] :
     ContinuousOn (fun x ↦ limUnder atTop (maximalIntegralCurve (-mgradient I f) x))
       (negGradientStableSet I f C) := by
   have := Manifold.locallyCompact_of_finiteDimensional (M := M) I
@@ -298,10 +301,10 @@ theorem continuousOn_limUnder_negGradientStableSet_of_lojasiewicz [Nonempty M] :
   simpa only [negGradientFlow_apply] using h
 
 /-- **The stable set of a Łojasiewicz critical set deformation retracts onto it.** In the setting
-of `TauCeti.exists_mem_nhdsWithin_eventually_forall_riemannianEDist_lt_of_lojasiewicz`, let `C`
+of `ContMDiff.exists_mem_nhdsWithin_eventually_forall_riemannianEDist_lt_of_lojasiewicz`, let `C`
 consist of critical points of `f`. Then the stable set of `C` strong deformation retracts onto
 `C`. -/
-theorem exists_strong_deformation_retraction_negGradientStableSet_of_lojasiewicz
+theorem _root_.ContMDiff.exists_strong_deformation_retraction_negGradientStableSet_of_lojasiewicz
     (hCcrit : C ⊆ criticalPoints I f) :
     ∃ r : C(negGradientStableSet I f C, C),
       (∀ p, r (ContinuousMap.inclusion

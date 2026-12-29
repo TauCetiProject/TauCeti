@@ -48,6 +48,10 @@ to `p` are positive at every time in its domain.
   `IsMIntegralCurve.strictAnti_comp_neg_mgradient` give strict decrease.
 * `IsMIntegralCurveOn.antitoneOn_comp_neg_mgradient` and
   `IsMIntegralCurve.antitone_comp_neg_mgradient` give weak monotonicity.
+* `TauCeti.Ici_subset_maximalIntegralCurveInterval_neg_mgradient_of_mapClusterPt` and
+  `TauCeti.Iic_subset_maximalIntegralCurveInterval_neg_mgradient_of_mapClusterPt`: a critical
+  cluster point in forward or backward time gives existence on the corresponding ray.
+  These results need only a finite-dimensional `C¹` manifold with a pointwise metric.
 * `MDifferentiable.mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic` gives the initial
   sublevel bound at every nonnegative time.
 * `IsMIntegralCurveOn.comp_neg_mgradient_le_sub_mul` and
@@ -72,6 +76,31 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   {f : M → ℝ} {γ : ℝ → M}
+
+namespace TauCeti
+
+variable [IsManifold I 1 M] {x p : M} (hp : p ∈ criticalPoints I f)
+include hp
+
+/-- **A forward trajectory with a critical cluster point exists for all nonnegative time.**
+If a critical point `p` of `f` is a cluster point of the maximal integral curve of `-grad f`
+through `x` as `t → ∞`, the curve is defined on `[0, ∞)`, since `p` is a zero of `-grad f`. -/
+theorem Ici_subset_maximalIntegralCurveInterval_neg_mgradient_of_mapClusterPt
+    (hcl : MapClusterPt p atTop (maximalIntegralCurve (-mgradient I f) x)) :
+    Ici 0 ⊆ maximalIntegralCurveInterval (-mgradient I f) x :=
+  Ici_subset_maximalIntegralCurveInterval_of_mapClusterPt
+    (neg_mgradient_eq_zero_of_mem_criticalPoints hp) hcl
+
+/-- **A backward trajectory with a critical cluster point exists for all nonpositive time.**
+If a critical point `p` of `f` is a cluster point of the maximal integral curve of `-grad f`
+through `x` as `t → -∞`, the curve is defined on `(-∞, 0]`, since `p` is a zero of `-grad f`. -/
+theorem Iic_subset_maximalIntegralCurveInterval_neg_mgradient_of_mapClusterPt
+    (hcl : MapClusterPt p atBot (maximalIntegralCurve (-mgradient I f) x)) :
+    Iic 0 ⊆ maximalIntegralCurveInterval (-mgradient I f) x :=
+  Iic_subset_maximalIntegralCurveInterval_of_mapClusterPt
+    (neg_mgradient_eq_zero_of_mem_criticalPoints hp) hcl
+
+end TauCeti
 
 section Monotonicity
 

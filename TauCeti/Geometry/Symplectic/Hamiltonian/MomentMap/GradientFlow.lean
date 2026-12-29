@@ -55,7 +55,7 @@ any point is defined for all positive time and stays in the compact manifold `M`
 `γ` converges to a single critical point
 (`TauCeti.SmoothTwoForm.IsMomentMap.exists_tendsto_maximalIntegralCurve_neg_mgradient`), by
 Łojasiewicz's convergence theorem
-(`TauCeti.exists_tendsto_maximalIntegralCurve_neg_mgradient_of_lojasiewicz`). The critical
+(`ContMDiff.exists_tendsto_maximalIntegralCurve_neg_mgradient_of_lojasiewicz`). The critical
 points of `f` need not be isolated, and the Morse–Bott inequality with exponent `1 / 2`
 can fail, so this argument gives no general exponential rate.
 
@@ -68,7 +68,7 @@ point `p ∈ C` has, for large `t`, tail length and distance to `p` after time `
 (`exists_forall_eventually_pathELength_le_and_riemannianEDist_le`, in the namespace
 `TauCeti.SmoothTwoForm.IsMomentMap`).
 This is Łojasiewicz's bound `(f (γ t) - b) ^ (1 - θ) / (c (1 - θ))` for `θ = 3 / 4`
-(`TauCeti.eventually_pathELength_maximalIntegralCurve_neg_mgradient_le_rpow`), with the constant
+(`ContMDiff.eventually_pathELength_maximalIntegralCurve_neg_mgradient_le_rpow`), with the constant
 of the inequality near `C`. The starting time can depend on the trajectory. If its maximal
 interval misses a nonnegative time, `γ` eventually equals its initial point, which must then be
 `p`, so both sides vanish. One can take `C = f⁻¹(b)` if the level set is compact.
@@ -226,9 +226,9 @@ theorem exists_tendsto_maximalIntegralCurve_neg_mgradient (x : M) :
       Tendsto (maximalIntegralCurve (-mgradient I' (fun y ↦ ‖T (μ y)‖ ^ 2)) x) atTop (𝓝 p) := by
   have : IsContinuousRiemannianBundle E' (fun x : M ↦ TangentSpace I' x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I') (n := 1)
-  obtain ⟨p, hp, hconv⟩ := exists_tendsto_maximalIntegralCurve_neg_mgradient_of_lojasiewicz
-    (h.contMDiff_two_norm_apply_sq T) isCompact_univ (mapsTo_univ _ _)
-    fun y _ ↦ by
+  have hf := h.contMDiff_two_norm_apply_sq T
+  obtain ⟨p, hp, hconv⟩ := hf.exists_tendsto_maximalIntegralCurve_neg_mgradient_of_lojasiewicz
+    isCompact_univ (mapsTo_univ _ _) fun y _ ↦ by
       obtain ⟨c, hc, hU⟩ := h.exists_mul_abs_sub_rpow_le_norm_mgradient hσ hG T y
       exact ⟨3 / 4, by norm_num, c, hc, hU.mono fun z hz hlt ↦ by
         rwa [abs_of_nonneg (sub_nonneg.mpr hlt.le)] at hz⟩
@@ -273,9 +273,9 @@ theorem exists_forall_eventually_pathELength_le_and_riemannianEDist_le :
   have hbound (e : ℝ) : e ^ (1 - 3 / 4 : ℝ) / (c * (1 - 3 / 4)) = 4 * e ^ (1 / 4 : ℝ) / c := by
     rw [show (1 - 3 / 4 : ℝ) = 1 / 4 by norm_num]
     field_simp
-  filter_upwards [eventually_pathELength_maximalIntegralCurve_neg_mgradient_le_rpow hf
+  filter_upwards [hf.eventually_pathELength_maximalIntegralCurve_neg_mgradient_le_rpow
     (by norm_num) hc hlojp hcl,
-    eventually_riemannianEDist_maximalIntegralCurve_neg_mgradient_le_rpow hf
+    hf.eventually_riemannianEDist_maximalIntegralCurve_neg_mgradient_le_rpow
     (by norm_num) hc hlojp hcl] with t hlen hdist
   rw [hbound, hfp] at hlen hdist
   exact ⟨hlen, hdist⟩
@@ -308,8 +308,8 @@ theorem eventually_nhdsSet_forall_maximalIntegralCurve_mem {W : Set M} (hW : W �
       ∀ t, 0 ≤ t → maximalIntegralCurve (-mgradient I' (fun y ↦ ‖T (μ y)‖ ^ 2)) y t ∈ W := by
   obtain ⟨hf, hcomp, c, hc, hloj⟩ :=
     contMDiff_and_isCompleteVectorField_and_exists_lojasiewicz h hσ hG T hC hCb
-  exact eventually_nhdsSet_forall_maximalIntegralCurve_mem_of_lojasiewicz
-    hf hcomp hC hCb hc (by norm_num) hloj hW
+  exact hf.eventually_nhdsSet_forall_maximalIntegralCurve_mem_of_lojasiewicz
+    hcomp hC hCb hc (by norm_num) hloj hW
 
 /-- **Trajectories of the norm square of a torus moment map converge locally uniformly on a
 stable stratum.** In the setting of `exists_tendsto_maximalIntegralCurve_neg_mgradient`, let `C`
@@ -327,8 +327,8 @@ theorem exists_mem_nhdsWithin_eventually_forall_riemannianEDist_lt [Nonempty M] 
         ENNReal.ofReal ε := by
   obtain ⟨hf, hcomp, c, hc, hloj⟩ :=
     contMDiff_and_isCompleteVectorField_and_exists_lojasiewicz h hσ hG T hC hCb
-  exact exists_mem_nhdsWithin_eventually_forall_riemannianEDist_lt_of_lojasiewicz
-    hf hcomp hC hCb hc (by norm_num) hloj hx hε
+  exact hf.exists_mem_nhdsWithin_eventually_forall_riemannianEDist_lt_of_lojasiewicz
+    hcomp hC hCb hc (by norm_num) hloj hx hε
 
 /-- **Trajectories of the norm square of a torus moment map converge uniformly on compact subsets
 of a stable stratum.** In the setting of
@@ -344,8 +344,8 @@ theorem eventually_forall_riemannianEDist_lt [Nonempty M] {K : Set M} (hK : IsCo
         ENNReal.ofReal ε := by
   obtain ⟨hf, hcomp, c, hc, hloj⟩ :=
     contMDiff_and_isCompleteVectorField_and_exists_lojasiewicz h hσ hG T hC hCb
-  exact eventually_forall_riemannianEDist_lt_of_lojasiewicz
-    hf hcomp hC hCb hc (by norm_num) hloj hK hKS hε
+  exact hf.eventually_forall_riemannianEDist_lt_of_lojasiewicz
+    hcomp hC hCb hc (by norm_num) hloj hK hKS hε
 
 /-- **The limit map of the norm square of a torus moment map is continuous on a stable
 stratum.** In the setting of `exists_mem_nhdsWithin_eventually_forall_riemannianEDist_lt`, the map
@@ -357,8 +357,8 @@ theorem continuousOn_limUnder_negGradientStableSet [Nonempty M] :
       (negGradientStableSet I' (fun y ↦ ‖T (μ y)‖ ^ 2) C) := by
   obtain ⟨hf, hcomp, c, hc, hloj⟩ :=
     contMDiff_and_isCompleteVectorField_and_exists_lojasiewicz h hσ hG T hC hCb
-  exact continuousOn_limUnder_negGradientStableSet_of_lojasiewicz
-    hf hcomp hC hCb hc (by norm_num) hloj
+  exact hf.continuousOn_limUnder_negGradientStableSet_of_lojasiewicz
+    hcomp hC hCb hc (by norm_num) hloj
 
 /-- **A stable stratum of the norm square of a torus moment map deformation retracts onto its
 critical set.** In the setting of `exists_mem_nhdsWithin_eventually_forall_riemannianEDist_lt`,
@@ -377,8 +377,8 @@ theorem exists_strong_deformation_retraction_negGradientStableSet
         {x | (x : M) ∈ C} := by
   obtain ⟨hf, hcomp, c, hc, hloj⟩ :=
     contMDiff_and_isCompleteVectorField_and_exists_lojasiewicz h hσ hG T hC hCb
-  exact exists_strong_deformation_retraction_negGradientStableSet_of_lojasiewicz
-    hf hcomp hC hCb hc (by norm_num) hloj hCcrit
+  exact hf.exists_strong_deformation_retraction_negGradientStableSet_of_lojasiewicz
+    hcomp hC hCb hc (by norm_num) hloj hCcrit
 
 end Flow
 

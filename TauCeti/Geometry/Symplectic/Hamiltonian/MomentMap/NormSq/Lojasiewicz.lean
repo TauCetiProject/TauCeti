@@ -331,9 +331,9 @@ theorem exists_tendsto_maximalIntegralCurve_neg_mgradient (x : M) :
       Tendsto (maximalIntegralCurve (-mgradient I' (momentNormSq μ K)) x) atTop (𝓝 p) := by
   have : IsContinuousRiemannianBundle E' (fun x : M ↦ TangentSpace I' x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I') (n := 1)
-  obtain ⟨p, hp, hconv⟩ := exists_tendsto_maximalIntegralCurve_neg_mgradient_of_lojasiewicz
-    ((h.toIsMomentMap.contMDiff_momentNormSq (K := K)).of_le (by simp)) isCompact_univ
-    (mapsTo_univ _ _)
+  have hf := (h.toIsMomentMap.contMDiff_momentNormSq (K := K)).of_le (m := 2) (by simp)
+  obtain ⟨p, hp, hconv⟩ := hf.exists_tendsto_maximalIntegralCurve_neg_mgradient_of_lojasiewicz
+    isCompact_univ (mapsTo_univ _ _)
     fun y _ ↦ by
       obtain ⟨c, hc, hU⟩ := h.exists_mul_abs_sub_rpow_le_norm_mgradient hσ hG hK hKpos hKG y
       exact ⟨3 / 4, by norm_num, c, hc, hU.mono fun z hz hlt ↦ by
@@ -367,7 +367,7 @@ theorem exists_strong_deformation_retraction_negGradientStableSet {C : Set M} (h
   have hloj' : ∀ᶠ y in 𝓝ˢ C, b < momentNormSq μ K y →
       c * (momentNormSq μ K y - b) ^ (3 / 4 : ℝ) ≤ ‖mgradient I' (momentNormSq μ K) y‖ :=
     hloj.mono fun y hy hby ↦ by rwa [abs_of_nonneg (sub_nonneg.2 hby.le)] at hy
-  exact exists_strong_deformation_retraction_negGradientStableSet_of_lojasiewicz hf
+  exact hf.exists_strong_deformation_retraction_negGradientStableSet_of_lojasiewicz
     (isCompleteVectorField_of_compactSpace (contMDiff_neg_mgradient_one hf)) hC hCb hc
     (by norm_num) hloj' hCcrit
 

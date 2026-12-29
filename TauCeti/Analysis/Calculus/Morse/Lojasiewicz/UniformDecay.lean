@@ -7,22 +7,26 @@ module
 
 public import TauCeti.Analysis.Calculus.Morse.Lojasiewicz
 public import Mathlib.Topology.MetricSpace.Thickening
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.Lojasiewicz
-import TauCeti.Analysis.Calculus.Morse.Linearization
-import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.ScalarComparison
 import TauCeti.Topology.Algebra.Order.Field
 import TauCeti.Topology.Compactness.Compact
 
 /-!
 # A uniform rate of exponential convergence near a compact critical set
 
-Let `f` be a function on a real Hilbert space and `K` a compact set of critical points of `f` at
-a common level `b`, for instance a compact piece of a Morse–Bott critical manifold. Suppose that
-near each point `p` of `K` Łojasiewicz's gradient inequality holds with exponent `1 / 2`,
+Let `f` be a function on a real Hilbert space and `K` a compact set on which `f = b` and near
+which `f` is differentiable. One example is a compact piece of a Morse–Bott critical manifold.
+Suppose that near each point `p` of `K` Łojasiewicz's gradient inequality holds with
+exponent `1 / 2`,
 
 `lam * |f x - f p| ≤ ‖∇ f x‖ ^ 2`,
 
-with a constant `lam > 0` which may depend on `p`. This holds at a nondegenerate critical point
+with a constant `lam > 0` which may depend on `p`. For trajectories ending on `K`, only the
+upper bound on `lam * (f x - f p)` is needed. For trajectories emanating from `K`, only the
+bound on `lam * (f p - f x)` is needed. The two-sided inequality holds at a nondegenerate
+critical point
 (`TauCeti.IsNondegenerateCriticalPoint.exists_mul_abs_sub_le_norm_gradient_sq`) and, in product
 coordinates, at a point of a Morse–Bott critical manifold
 (`TauCeti.exists_mul_abs_sub_le_norm_fderiv_sq_of_ker_le`). By compactness one constant `lam`
@@ -33,9 +37,11 @@ The rate does not depend on the trajectory: this is what allows exponential weig
 
 ## The explicit estimate
 
-Along a negative gradient trajectory `γ` on `[T, ∞)` on which `f ≥ b` and
-`lam * (f - b) ≤ ‖∇ f‖ ^ 2`, the energy `e(t) = f (γ t) - b` satisfies `e' = -‖∇ f (γ t)‖ ^ 2 ≤
--lam * e`, so Grönwall's inequality gives `e(t) ≤ e(T) * exp (-(lam * (t - T)))`
+Suppose `γ` and `f ∘ γ` are continuous on `[T, ∞)`. Only on `(T, ∞)` assume that `γ` solves
+the negative gradient equation, that `f` is differentiable along `γ`, and that `f ≥ b` and
+`lam * (f - b) ≤ ‖∇ f‖ ^ 2` hold there with `lam > 0`. For `t > T` the energy
+`e(t) = f (γ t) - b` satisfies `e' = -‖∇ f (γ t)‖ ^ 2 ≤ -lam * e`, so Grönwall's inequality
+gives `e(t) ≤ e(T) * exp (-(lam * (t - T)))`
 (`IsIntegralCurveOn.sub_le_mul_exp_of_mul_sub_le_norm_gradient_sq`). The length of the trajectory
 after time `t` is at most `2 * √(e(t) / lam)`, by the Łojasiewicz length bound
 (`IsIntegralCurveOn.exists_tendsto_atTop_of_lojasiewicz` with exponent `1 / 2`), so the trajectory
@@ -54,8 +60,9 @@ inequality holds, never leaves that region
 (`IsIntegralCurveOn.mapsTo_thickening_of_mul_sub_le_norm_gradient_sq`), so the explicit estimate
 applies to it for all times. Hence
 (`IsCompact.exists_forall_mapsTo_and_norm_sub_le_mul_exp`) there are `κ, C > 0` and a
-neighbourhood `W` of `K` such that every negative gradient trajectory on `[T, ∞)` with `γ T ∈ W`
-and `f ∘ γ ≥ b` stays in a prescribed neighbourhood of `K` and converges to a point `p` with
+neighbourhood `W` of `K` such that every continuous curve on `[T, ∞)` with `γ T ∈ W`
+solving the negative gradient equation with `f ∘ γ ≥ b` on `(T, ∞)` stays in a prescribed
+neighbourhood of `K` and converges to a point `p` with
 
 `‖γ t - p‖ ≤ C * √(f (γ T) - b) * exp (-(κ * (t - T)))` for all `t ≥ T`.
 
@@ -66,8 +73,10 @@ trajectories emanating from `K` do as well
 
 ## Main results
 
-* `IsIntegralCurveOn.sub_le_mul_exp_of_mul_sub_le_norm_gradient_sq`: exponential decay of the
-  energy with an explicit constant.
+* `TauCeti.exists_mul_sub_le_norm_gradient_sq_of_abs`: the signed forward inequality follows
+  from the two-sided estimate.
+* `IsIntegralCurveOn.sub_le_mul_exp_of_mul_sub_le_norm_gradient_sq`: exponential energy
+  comparison on a finite segment, assuming only energy continuity at the endpoints.
 * `IsIntegralCurveOn.exists_tendsto_atTop_and_norm_sub_le_mul_exp`: exponential convergence with
   explicit constants depending only on the Łojasiewicz constant and the initial energy.
 * `IsIntegralCurveOn.mapsTo_thickening_of_mul_sub_le_norm_gradient_sq`: a trajectory whose
@@ -97,83 +106,93 @@ open scoped Gradient Topology
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
   {f : E → ℝ} {γ : ℝ → E} {T b lam : ℝ}
 
+/-- A two-sided square-gradient inequality implies the signed bound used in forward time. -/
+theorem TauCeti.exists_mul_sub_le_norm_gradient_sq_of_abs {p : E}
+    (h : ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * |f x - f p| ≤ ‖∇ f x‖ ^ 2) :
+    ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * (f x - f p) ≤ ‖∇ f x‖ ^ 2 := by
+  obtain ⟨lam, hlam, h⟩ := h
+  exact ⟨lam, hlam, h.mono fun _ hx ↦ (mul_le_mul_of_nonneg_left (le_abs_self _) hlam.le).trans hx⟩
+
 namespace IsIntegralCurveOn
 
 section Explicit
 
-variable (hγ : IsIntegralCurveOn γ (fun _ x ↦ -∇ f x) (Ici T))
-  (hf : ∀ t ∈ Ici T, DifferentiableAt ℝ f (γ t))
-  (hL : ∀ t ∈ Ici T, lam * (f (γ t) - b) ≤ ‖∇ f (γ t)‖ ^ 2)
-include hγ hf hL
+/-- **Exponential energy comparison on a finite segment.** Assume the energy is continuous on
+`[T, t]`. On `(T, t)` let `γ` solve the negative gradient equation, with `f` differentiable along
+the trajectory and `lam * (f - b) ≤ ‖∇ f‖ ^ 2`. Then the energy above `b` at `t` is bounded by
+its initial value times `exp (-(lam * (t - T)))`. -/
+theorem sub_le_mul_exp_of_mul_sub_le_norm_gradient_sq {t : ℝ}
+    (hγ : IsIntegralCurveOn γ (fun _ x ↦ -∇ f x) (Ioo T t))
+    (hfc : ContinuousOn (f ∘ γ) (Icc T t))
+    (hf : ∀ s ∈ Ioo T t, DifferentiableAt ℝ f (γ s))
+    (hL : ∀ s ∈ Ioo T t, lam * (f (γ s) - b) ≤ ‖∇ f (γ s)‖ ^ 2) (ht : T ≤ t) :
+    f (γ t) - b ≤ (f (γ T) - b) * Real.exp (-(lam * (t - T))) := by
+  have h := TauCeti.le_mul_exp_integral_of_deriv_le_mul ht
+    (f := fun s ↦ f (γ s) - b) (f' := fun s ↦ -‖∇ f (γ s)‖ ^ 2) (q := fun _ ↦ -lam)
+    (hfc.sub continuousOn_const) continuousOn_const intervalIntegrable_const
+    (fun s hs ↦ ((hγ.hasDerivWithinAt_comp_neg_gradient hs (hf s hs)).sub_const b).hasDerivAt
+      (isOpen_Ioo.mem_nhds hs))
+    (fun s hs ↦ by rw [neg_mul]; exact neg_le_neg (hL s hs))
+  simpa only [intervalIntegral.integral_const, smul_eq_mul, mul_neg, mul_comm lam] using h
 
-/-- **Exponential decay of the energy with an explicit constant.** Along a negative gradient
-trajectory on `[T, ∞)` on which `lam * (f - b) ≤ ‖∇ f‖ ^ 2`, the energy above the level `b`
-satisfies `f (γ t) - b ≤ (f (γ T) - b) * exp (-(lam * (t - T)))` for every `t ≥ T`. -/
-theorem sub_le_mul_exp_of_mul_sub_le_norm_gradient_sq {t : ℝ} (ht : T ≤ t) :
-    f (γ t) - b ≤ (f (γ T) - b) * Real.exp (-(lam * (t - T))) :=
-  TauCeti.le_mul_exp_of_hasDerivWithinAt_le_neg_mul (g := fun s ↦ f (γ s) - b)
-    (fun s hs ↦ ((hf s hs).continuousAt.comp_continuousWithinAt
-      (hγ.continuousWithinAt hs)).sub continuousWithinAt_const)
-    (fun s hs ↦ ((hγ.hasDerivWithinAt_comp_neg_gradient hs (hf s hs)).sub_const b).mono
-      (Ici_subset_Ici.2 hs))
-    (fun s hs ↦ by linarith [hL s hs]) ht
+variable (hγ : IsIntegralCurveOn γ (fun _ x ↦ -∇ f x) (Ioi T)) (hγc : ContinuousOn γ (Ici T))
+include hγ hγc
 
-/-- **Exponential convergence with explicit constants.** A negative gradient trajectory on
-`[T, ∞)` along which `f ≥ b` and `lam * (f - b) ≤ ‖∇ f‖ ^ 2`, with `lam > 0`, converges to a point
-`p`, and `‖γ t - p‖ ≤ 2 * √((f (γ T) - b) / lam) * exp (-(lam / 2 * (t - T)))` for every
-`t ≥ T`. The rate `lam / 2` and the constant depend only on `lam` and the energy at time `T`. -/
-theorem exists_tendsto_atTop_and_norm_sub_le_mul_exp (hlam : 0 < lam)
-    (hb : ∀ t ∈ Ici T, b ≤ f (γ t)) :
+/-- **Exponential convergence with explicit constants.** Suppose `γ` and its energy are continuous
+on `[T, ∞)`. On `(T, ∞)` let `γ` solve the negative gradient equation, with `f` differentiable along
+the trajectory, `f ≥ b` and `lam * (f - b) ≤ ‖∇ f‖ ^ 2` for some `lam > 0`. Then `γ` converges to
+a point `p`, and `‖γ t - p‖ ≤ 2 * √((f (γ T) - b) / lam) * exp (-(lam / 2 * (t - T)))` for
+every `t ≥ T`. -/
+theorem exists_tendsto_atTop_and_norm_sub_le_mul_exp (hfc : ContinuousOn (f ∘ γ) (Ici T))
+    (hf : ∀ t ∈ Ioi T, DifferentiableAt ℝ f (γ t))
+    (hL : ∀ t ∈ Ioi T, lam * (f (γ t) - b) ≤ ‖∇ f (γ t)‖ ^ 2)
+    (hlam : 0 < lam) (hb : ∀ t ∈ Ioi T, b ≤ f (γ t)) :
     ∃ p, Tendsto γ atTop (𝓝 p) ∧ ∀ t ∈ Ici T,
       ‖γ t - p‖ ≤ 2 * √((f (γ T) - b) / lam) * Real.exp (-(lam / 2 * (t - T))) := by
   have hsl : 0 < √lam := Real.sqrt_pos.2 hlam
   -- The inequality with exponent `1 / 2`, in the form of the Łojasiewicz length bound.
   obtain ⟨p, hp, hbound⟩ :=
-    exists_tendsto_atTop_of_lojasiewicz (θ := 1 / 2) (hγ.mono Ioi_subset_Ici_self)
-      (fun t ht ↦ (hf t ht).continuousAt.comp_continuousWithinAt (hγ.continuousWithinAt ht))
-      (fun t ht ↦ hf t (Ioi_subset_Ici_self ht)) hsl (by norm_num)
-      (fun t ht ↦ hb t (Ioi_subset_Ici_self ht))
-      (fun t ht _ ↦ TauCeti.sqrt_mul_rpow_le_of_mul_le_sq hlam.le (norm_nonneg _)
-        (hL t (Ioi_subset_Ici_self ht))) hγ.continuousOn
+    hγ.exists_tendsto_atTop_of_lojasiewicz (θ := 1 / 2) hfc hf hsl (by norm_num) hb
+      (fun t ht _ ↦ TauCeti.sqrt_mul_rpow_le_of_mul_le_sq hlam.le (norm_nonneg _) (hL t ht)) hγc
   refine ⟨p, hp, fun t ht ↦ (hbound t ht).trans ?_⟩
-  have he : 0 ≤ f (γ T) - b := sub_nonneg.2 (hb T (mem_Ici.2 le_rfl))
+  have he := (hγ.mono Ioo_subset_Ioi_self).sub_le_mul_exp_of_mul_sub_le_norm_gradient_sq
+    (hfc.mono Icc_subset_Ici_self) (fun s hs ↦ hf s hs.1) (fun s hs ↦ hL s hs.1) ht
   -- The square root of the energy decays at half the rate of the energy.
   have hdecay : √(f (γ t) - b) ≤ √(f (γ T) - b) * Real.exp (-(lam / 2 * (t - T))) := by
     have hsq : Real.exp (-(lam * (t - T))) = Real.exp (-(lam / 2 * (t - T))) ^ 2 := by
       rw [← Real.exp_natCast_mul]
       ring_nf
     calc √(f (γ t) - b) ≤ √((f (γ T) - b) * Real.exp (-(lam / 2 * (t - T))) ^ 2) :=
-          Real.sqrt_le_sqrt (hsq ▸ sub_le_mul_exp_of_mul_sub_le_norm_gradient_sq hγ hf hL ht)
+          Real.sqrt_le_sqrt (hsq ▸ he)
       _ = √(f (γ T) - b) * Real.exp (-(lam / 2 * (t - T))) := by
-          rw [Real.sqrt_mul he, Real.sqrt_sq (Real.exp_pos _).le]
-  rw [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, ← Real.sqrt_eq_rpow, Real.sqrt_div he]
+          rw [Real.sqrt_mul' _ (sq_nonneg _), Real.sqrt_sq (Real.exp_pos _).le]
+  rw [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, ← Real.sqrt_eq_rpow, Real.sqrt_div' _ hlam.le]
   calc √(f (γ t) - b) / (√lam * (1 / 2)) = 2 / √lam * √(f (γ t) - b) := by
         field_simp
     _ ≤ 2 / √lam * (√(f (γ T) - b) * Real.exp (-(lam / 2 * (t - T)))) := by gcongr
     _ = 2 * (√(f (γ T) - b) / √lam) * Real.exp (-(lam / 2 * (t - T))) := by ring
 
-omit hf hL in
 /-- **Trapping by the Łojasiewicz length bound.** Let `lam * (f - b) ≤ ‖∇ f‖ ^ 2` hold, and `f` be
-differentiable, on the `δ`-thickening of a set `K`. A negative gradient trajectory on `[T, ∞)`
-along which `f ≥ b`, starting in the `r`-thickening of `K` with
+differentiable, on the `δ`-thickening of a set `K`. A continuous curve on `[T, ∞)` solving the
+negative gradient equation with `f ≥ b` on `(T, ∞)`, starting in the `r`-thickening of `K` with
 `r + 2 * √((f (γ T) - b) / lam) ≤ δ`, never leaves the `δ`-thickening: as long as it stays
 there, its length is at most `2 * √((f (γ T) - b) / lam)`. This is the counterpart, for a single
 trajectory defined on a half-line, of `Flow.dist_apply_le_of_infDist_lt` for flows. -/
 theorem mapsTo_thickening_of_mul_sub_le_norm_gradient_sq {K : Set E} {r δ : ℝ} (hlam : 0 < lam)
     (hK : ∀ x ∈ thickening δ K, lam * (f x - b) ≤ ‖∇ f x‖ ^ 2 ∧ DifferentiableAt ℝ f x)
-    (hb : ∀ t ∈ Ici T, b ≤ f (γ t)) (hT : γ T ∈ thickening r K)
+    (hb : ∀ t ∈ Ioi T, b ≤ f (γ t)) (hT : γ T ∈ thickening r K)
     (hr : r + 2 * √((f (γ T) - b) / lam) ≤ δ) : MapsTo γ (Ici T) (thickening δ K) := by
   set ρ := 2 * √((f (γ T) - b) / lam) with hρdef
   obtain ⟨z, hzK, hz⟩ := mem_thickening_iff.1 hT
   -- While the trajectory stays in the thickening, the length bound keeps it within `ρ` of `γ T`.
   have hlength : ∀ u ∈ Ici T, Icc T u ⊆ γ ⁻¹' thickening δ K → ‖γ u - γ T‖ ≤ ρ := by
     intro u hu hsub
-    have hcont : ContinuousOn γ (Icc T u) := hγ.continuousOn.mono Icc_subset_Ici_self
+    have hcont : ContinuousOn γ (Icc T u) := hγc.mono Icc_subset_Ici_self
     refine (norm_sub_le_of_lojasiewicz (θ := 1 / 2) (c := √lam) hu
-      (hγ.mono (Ioo_subset_Icc_self.trans Icc_subset_Ici_self))
+      (hγ.mono Ioo_subset_Ioi_self)
       (fun s hs ↦ (hK _ (hsub hs)).2.continuousAt.comp_continuousWithinAt (hcont s hs))
       (fun s hs ↦ (hK _ (hsub (Ioo_subset_Icc_self hs))).2)
-      (Real.sqrt_pos.2 hlam) (by norm_num) (fun _ ↦ hb u hu)
+      (Real.sqrt_pos.2 hlam) (by norm_num) (fun htu ↦ hb u htu)
       (fun s hs _ ↦ TauCeti.sqrt_mul_rpow_le_of_mul_le_sq hlam.le (norm_nonneg _)
         (hK _ (hsub (Ioo_subset_Icc_self hs))).1) hcont).trans ?_
     rw [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, ← Real.sqrt_eq_rpow, ← Real.sqrt_eq_rpow,
@@ -190,7 +209,7 @@ theorem mapsTo_thickening_of_mul_sub_le_norm_gradient_sq {K : Set E} {r δ : ℝ
   obtain ⟨t₁, ht₁, hout⟩ := hcon
   set A := Ici T ∩ γ ⁻¹' (thickening δ K)ᶜ
   have hAbdd : BddBelow A := ⟨T, fun s hs ↦ hs.1⟩
-  have hsA : sInf A ∈ A := (hγ.continuousOn.preimage_isClosed_of_isClosed isClosed_Ici
+  have hsA : sInf A ∈ A := (hγc.preimage_isClosed_of_isClosed isClosed_Ici
     isOpen_thickening.isClosed_compl).csInf_mem ⟨t₁, ht₁, hout⟩ hAbdd
   have hbefore : ∀ u ∈ Ico T (sInf A), γ u ∈ thickening δ K := fun u hu ↦ by
     by_contra h
@@ -198,7 +217,7 @@ theorem mapsTo_thickening_of_mul_sub_le_norm_gradient_sq {K : Set E} {r δ : ℝ
   have hTs : T < sInf A := lt_of_le_of_ne hsA.1 fun h ↦
     hsA.2 (h ▸ thickening_mono (by linarith [show 0 ≤ ρ by positivity]) _ hT)
   have hclose : γ (sInf A) ∈ closedBall (γ T) ρ := by
-    refine isClosed_closedBall.closure_subset (((hγ.continuousWithinAt hsA.1).mono
+    refine isClosed_closedBall.closure_subset (((hγc _ hsA.1).mono
       Ico_subset_Ici_self).mem_closure (by rw [closure_Ico hTs.ne]; exact right_mem_Icc.2 hTs.le)
       fun u hu ↦ ?_)
     rw [mem_closedBall, dist_eq_norm]
@@ -217,27 +236,36 @@ variable {K : Set E}
 
 /-- **Trapping and uniform exponential convergence near a compact critical set.** Let `K` be a
 compact set on which `f = b`, near which `f` is differentiable, and near each point `p` of which
-Łojasiewicz's inequality `lam * |f x - f p| ≤ ‖∇ f x‖ ^ 2` holds for some `lam > 0`. For every
+Łojasiewicz's inequality `lam * (f x - f p) ≤ ‖∇ f x‖ ^ 2` holds for some `lam > 0`. For every
 neighbourhood `U` of `K` there are `κ, C > 0` and a neighbourhood `W` of `K` such that every
-negative gradient trajectory `γ` on `[T, ∞)` with `γ T ∈ W` and `f ∘ γ ≥ b` stays in `U` and
+continuous curve `γ` on `[T, ∞)` with `γ T ∈ W` that solves the negative gradient equation with
+`f ∘ γ ≥ b` on `(T, ∞)` stays in `U` and
 converges to a point `p` with `‖γ t - p‖ ≤ C * √(f (γ T) - b) * exp (-(κ * (t - T)))` for every
 `t ≥ T`. -/
 theorem exists_forall_mapsTo_and_norm_sub_le_mul_exp (hK : IsCompact K) {U : Set E}
     (hU : U ∈ 𝓝ˢ K) (hfK : ∀ p ∈ K, f p = b) (hdiff : ∀ᶠ x in 𝓝ˢ K, DifferentiableAt ℝ f x)
-    (hloj : ∀ p ∈ K, ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * |f x - f p| ≤ ‖∇ f x‖ ^ 2) :
+    (hloj : ∀ p ∈ K, ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * (f x - f p) ≤ ‖∇ f x‖ ^ 2) :
     ∃ κ > 0, ∃ C > 0, ∃ W ∈ 𝓝ˢ K, ∀ {γ : ℝ → E} {T : ℝ},
-      IsIntegralCurveOn γ (fun _ x ↦ -∇ f x) (Ici T) → γ T ∈ W → (∀ t ∈ Ici T, b ≤ f (γ t)) →
+      IsIntegralCurveOn γ (fun _ x ↦ -∇ f x) (Ioi T) → ContinuousOn γ (Ici T) → γ T ∈ W →
+      (∀ t ∈ Ioi T, b ≤ f (γ t)) →
         MapsTo γ (Ici T) U ∧ ∃ p, Tendsto γ atTop (𝓝 p) ∧ ∀ t ∈ Ici T,
           ‖γ t - p‖ ≤ C * √(f (γ T) - b) * Real.exp (-(κ * (t - T))) := by
   -- One Łojasiewicz constant on a neighbourhood of `K`, by compactness.
+  -- Take the positive part so that decreasing the multiplier preserves the bound.
   obtain ⟨lam, hlam, hloj⟩ := hK.exists_pos_eventually_nhdsSet_mul_le
-    (g := fun x ↦ |f x - b|) (.of_forall fun _ ↦ abs_nonneg _) fun p hp ↦ by
-      simpa [hfK p hp] using hloj p hp
+    (g := fun x ↦ max (f x - b) 0) (h := fun x ↦ ‖∇ f x‖ ^ 2)
+    (.of_forall fun _ ↦ le_max_right _ _) fun p hp ↦ by
+      obtain ⟨l, hl, h⟩ := hloj p hp
+      refine ⟨l, hl, h.mono fun x hx ↦ ?_⟩
+      rw [mul_max_of_nonneg _ _ hl.le, mul_zero, ← hfK p hp]
+      exact max_le hx (sq_nonneg _)
+  have hsigned := hloj.mono fun _ hx ↦
+    (mul_le_mul_of_nonneg_left (le_max_left _ _) hlam.le).trans hx
   -- A thickening of `K` on which the inequality holds, `f` is differentiable and which lies in `U`.
-  obtain ⟨O, hO, hKO, hOV⟩ := mem_nhdsSet_iff_exists.1 ((hloj.and hdiff).and hU)
+  obtain ⟨O, hO, hKO, hOV⟩ := mem_nhdsSet_iff_exists.1 ((hsigned.and hdiff).and hU)
   obtain ⟨δ, hδ, hδO⟩ := hK.exists_thickening_subset_open hO hKO
   have hδV : ∀ x ∈ thickening (δ / 2) K,
-      (lam * |f x - b| ≤ ‖∇ f x‖ ^ 2 ∧ DifferentiableAt ℝ f x) ∧ x ∈ U := fun x hx ↦
+      (lam * (f x - b) ≤ ‖∇ f x‖ ^ 2 ∧ DifferentiableAt ℝ f x) ∧ x ∈ U := fun x hx ↦
     hOV (hδO (thickening_mono (by linarith) _ hx))
   -- Start within `δ / 4` of `K`, with energy so small that the length bound is below `δ / 4`.
   set ε : ℝ := lam * (δ / 8) ^ 2 with hεdef
@@ -246,7 +274,7 @@ theorem exists_forall_mapsTo_and_norm_sub_le_mul_exp (hK : IsCompact K) {U : Set
       (by rw [hfK p hp]; linarith [show 0 < ε by positivity]))
   refine ⟨lam / 2, by positivity, 2 / √lam, by positivity,
     thickening (δ / 4) K ∩ {x | f x < b + ε},
-    inter_mem (thickening_mem_nhdsSet K (by positivity)) hfε, fun {γ T} hγ hT hb ↦ ?_⟩
+    inter_mem (thickening_mem_nhdsSet K (by positivity)) hfε, fun {γ T} hγ hγc hT hb ↦ ?_⟩
   have hTε : f (γ T) - b < ε := by
     have : f (γ T) < b + ε := hT.2
     linarith
@@ -255,24 +283,26 @@ theorem exists_forall_mapsTo_and_norm_sub_le_mul_exp (hK : IsCompact K) {U : Set
     rw [show ε / lam = (δ / 8) ^ 2 by rw [hεdef]; field_simp, Real.sqrt_sq (by positivity)] at this
     linarith
   have hV := fun t (ht : t ∈ Ici T) ↦ hδV _ (hγ.mapsTo_thickening_of_mul_sub_le_norm_gradient_sq
-    hlam (fun x hx ↦ ⟨(mul_le_mul_of_nonneg_left (le_abs_self _) hlam.le).trans (hδV x hx).1.1,
-      (hδV x hx).1.2⟩) hb hT.1 (by linarith) ht)
+    hγc hlam (fun x hx ↦ (hδV x hx).1) hb hT.1 (by linarith) ht)
   refine ⟨fun t ht ↦ (hV t ht).2, ?_⟩
-  obtain ⟨p, hp, hbound⟩ := hγ.exists_tendsto_atTop_and_norm_sub_le_mul_exp
-    (fun t ht ↦ (hV t ht).1.2)
-    (fun t ht ↦ (mul_le_mul_of_nonneg_left (le_abs_self _) hlam.le).trans (hV t ht).1.1) hlam hb
+  obtain ⟨p, hp, hbound⟩ := hγ.exists_tendsto_atTop_and_norm_sub_le_mul_exp hγc
+    (fun t ht ↦ (hV t ht).1.2.continuousAt.comp_continuousWithinAt (hγc t ht))
+    (fun t ht ↦ (hV t ht.le).1.2)
+    (fun t ht ↦ (hV t ht.le).1.1)
+    hlam hb
   refine ⟨p, hp, fun t ht ↦ (hbound t ht).trans_eq ?_⟩
   rw [Real.sqrt_div' _ hlam.le]
   ring
 
 /-- **A uniform rate of convergence for the trajectories ending on a compact critical set.** Under
 the hypotheses of `IsCompact.exists_forall_mapsTo_and_norm_sub_le_mul_exp`, there is one rate
-`κ > 0` such that every negative gradient trajectory converging to a point `p` of `K` satisfies
+`κ > 0` such that every negative gradient trajectory on an open forward ray converging
+to a point `p` of `K` satisfies
 `‖γ t - p‖ ≤ C * exp (-(κ * t))` for all large `t`, with a constant `C` depending on `γ`. -/
 theorem exists_pos_forall_norm_sub_le_mul_exp_atTop (hK : IsCompact K) (hfK : ∀ p ∈ K, f p = b)
     (hdiff : ∀ᶠ x in 𝓝ˢ K, DifferentiableAt ℝ f x)
-    (hloj : ∀ p ∈ K, ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * |f x - f p| ≤ ‖∇ f x‖ ^ 2) :
-    ∃ κ > 0, ∀ {γ : ℝ → E} {a : ℝ} {p : E}, IsIntegralCurveOn γ (fun _ x ↦ -∇ f x) (Ici a) →
+    (hloj : ∀ p ∈ K, ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * (f x - f p) ≤ ‖∇ f x‖ ^ 2) :
+    ∃ κ > 0, ∀ {γ : ℝ → E} {a : ℝ} {p : E}, IsIntegralCurveOn γ (fun _ x ↦ -∇ f x) (Ioi a) →
       p ∈ K → Tendsto γ atTop (𝓝 p) →
         ∃ C > 0, ∀ᶠ t in atTop, ‖γ t - p‖ ≤ C * Real.exp (-(κ * t)) := by
   obtain ⟨κ, hκ, C, hC, W, hW, htrap⟩ :=
@@ -281,9 +311,9 @@ theorem exists_pos_forall_norm_sub_le_mul_exp_atTop (hK : IsCompact K) (hfK : �
   -- Choose a time after which the trajectory lies in `W`, where `f` is differentiable.
   have hWp : ∀ᶠ x in 𝓝 p, x ∈ W := mem_nhdsSet_iff_forall.1 hW p hpK
   obtain ⟨T, hT⟩ := eventually_atTop.1 ((hp.eventually
-    (hWp.and (hdiff.filter_mono (nhds_le_nhdsSet hpK)))).and (eventually_ge_atTop a))
+    (hWp.and (hdiff.filter_mono (nhds_le_nhdsSet hpK)))).and (eventually_gt_atTop a))
   have hγT : IsIntegralCurveOn γ (fun _ x ↦ -∇ f x) (Ici T) :=
-    hγ.mono (Ici_subset_Ici.2 (hT T le_rfl).2)
+    hγ.mono fun _ ht ↦ (hT _ ht).2
   -- Along it `f` decreases to `f p = b`, so it stays above `b`.
   have hanti : AntitoneOn (f ∘ γ) (Ici T) :=
     hγT.antitoneOn_comp_neg_gradient (convex_Ici T) fun t ht ↦ (hT t ht).1.2
@@ -292,7 +322,8 @@ theorem exists_pos_forall_norm_sub_le_mul_exp_atTop (hK : IsCompact K) (hfK : �
       (hdiff.self_of_nhdsSet p hpK).continuousAt.tendsto.comp hp
   have hb : ∀ t ∈ Ici T, b ≤ f (γ t) := fun t ht ↦ le_of_tendsto htend (by
     filter_upwards [eventually_ge_atTop t] with s hs using hanti ht (mem_Ici.2 (ht.trans hs)) hs)
-  obtain ⟨-, q, hq, hbound⟩ := htrap hγT (hT T le_rfl).1.1 hb
+  obtain ⟨-, q, hq, hbound⟩ := htrap (hγT.mono Ioi_subset_Ici_self) hγT.continuousOn
+    (hT T le_rfl).1.1 fun t ht ↦ hb t ht.le
   obtain rfl := tendsto_nhds_unique hq hp
   refine ⟨C * √(f (γ T) - b) * Real.exp (κ * T) + 1, by positivity, ?_⟩
   filter_upwards [eventually_ge_atTop T] with t ht
@@ -305,19 +336,21 @@ theorem exists_pos_forall_norm_sub_le_mul_exp_atTop (hK : IsCompact K) (hfK : �
         linarith
 
 /-- **A uniform rate of convergence for the trajectories emanating from a compact critical set.**
-Under the hypotheses of `IsCompact.exists_forall_mapsTo_and_norm_sub_le_mul_exp`, there is one
-rate `κ > 0` such that every negative gradient trajectory converging as `t → -∞` to a point `p` of
+Under the hypotheses of `IsCompact.exists_forall_mapsTo_and_norm_sub_le_mul_exp` with the energy
+difference reversed, there is one rate `κ > 0` such that every negative gradient trajectory on
+an open backward ray converging as `t → -∞` to a point `p` of
 `K` satisfies `‖γ t - p‖ ≤ C * exp (κ * t)` for all `t` near `-∞`. Reversing time turns these
 trajectories into trajectories of `-f` ending on `K`. -/
 theorem exists_pos_forall_norm_sub_le_mul_exp_atBot (hK : IsCompact K) (hfK : ∀ p ∈ K, f p = b)
     (hdiff : ∀ᶠ x in 𝓝ˢ K, DifferentiableAt ℝ f x)
-    (hloj : ∀ p ∈ K, ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * |f x - f p| ≤ ‖∇ f x‖ ^ 2) :
-    ∃ κ > 0, ∀ {γ : ℝ → E} {a : ℝ} {p : E}, IsIntegralCurveOn γ (fun _ x ↦ -∇ f x) (Iic a) →
+    (hloj : ∀ p ∈ K, ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * (f p - f x) ≤ ‖∇ f x‖ ^ 2) :
+    ∃ κ > 0, ∀ {γ : ℝ → E} {a : ℝ} {p : E}, IsIntegralCurveOn γ (fun _ x ↦ -∇ f x) (Iio a) →
       p ∈ K → Tendsto γ atBot (𝓝 p) →
         ∃ C > 0, ∀ᶠ t in atBot, ‖γ t - p‖ ≤ C * Real.exp (κ * t) := by
   obtain ⟨κ, hκ, h⟩ := hK.exists_pos_forall_norm_sub_le_mul_exp_atTop (f := -f) (b := -b)
     (fun p hp ↦ by simp [hfK p hp]) (hdiff.mono fun _ hx ↦ hx.neg)
-    fun p hp ↦ TauCeti.exists_mul_abs_sub_le_norm_gradient_sq_neg (hloj p hp)
+    fun p hp ↦ by
+      simpa only [Pi.neg_apply, neg_sub_neg, TauCeti.gradient_neg, norm_neg] using hloj p hp
   refine ⟨κ, hκ, fun {γ a p} hγ hpK hp ↦ ?_⟩
   obtain ⟨C, hC, hbound⟩ := h (γ := fun t ↦ γ (-t)) (by simpa using hγ.comp_neg_neg_gradient) hpK
     (hp.comp tendsto_neg_atTop_atBot)

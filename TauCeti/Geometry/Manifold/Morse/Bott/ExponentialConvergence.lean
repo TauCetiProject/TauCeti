@@ -53,7 +53,7 @@ For a Morse–Bott function, presented by a family `i a : S a → M` of critical
 (`TauCeti.IsMorseBottFamily`), the inequality therefore holds near every critical point. The
 critical points need not be isolated. Even so, each trajectory trapped in a compact set in
 forward time converges by Łojasiewicz's theorem
-(`TauCeti.tendsto_maximalIntegralCurve_neg_mgradient_of_mapClusterPt`), which needs the inequality
+(`ContMDiff.tendsto_maximalIntegralCurve_neg_mgradient_of_mapClusterPt`), which needs the inequality
 only at a cluster point. So if `f` is proper and bounded below, every forward negative gradient
 trajectory converges exponentially fast to a point `i a s` of one of the critical submanifolds, and
 this limit lies on exactly one critical submanifold, since distinct critical submanifolds are
@@ -189,6 +189,7 @@ theorem exists_mul_abs_sub_le_norm_mgradient_sq
 
 variable [T2Space M] [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
 
+open ContMDiff in
 /-- **Negative gradient trajectories of a proper Morse–Bott function converge exponentially
 fast.** If the family `i` of `C²` embeddings exhibits a proper function `f`, bounded below, as a
 Morse–Bott function, the maximal integral curve of `-grad f` through any point `x` converges to a

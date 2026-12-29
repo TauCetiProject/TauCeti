@@ -656,7 +656,7 @@ theorem exists_tendsto_maximalIntegralCurve_neg_mgradient_comp
   obtain ⟨p, hpK, hp, hfp⟩ := hK.exists_mapClusterPt_of_comp
     ((eventually_ge_atTop 0).mono fun _ ht ↦ hmem ⟨hIci ht, ht⟩)
     h.isSubmersion.contMDiff.continuous.continuousOn hproj
-  refine ⟨p, hpK, hfp, tendsto_maximalIntegralCurve_neg_mgradient_of_mapClusterPt hgf hp ?_⟩
+  refine ⟨p, hpK, hfp, hgf.tendsto_maximalIntegralCurve_neg_mgradient_of_mapClusterPt hp ?_⟩
   obtain ⟨θ, hθ, c, hc, hU⟩ := hloj
   refine ⟨θ, hθ, c, hc, ?_⟩
   simpa only [sub_pos] using h.eventually_norm_mgradient_comp

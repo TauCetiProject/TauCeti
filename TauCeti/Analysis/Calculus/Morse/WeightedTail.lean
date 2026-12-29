@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.Morse.Linearization
 public import TauCeti.Analysis.Calculus.Morse.Lojasiewicz.UniformDecay
 public import TauCeti.Analysis.ODE.TrajectoryOperator.FreeEndpoint
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
@@ -138,10 +139,13 @@ theorem exists_forall_memLp_endTail_hessianOperator_atBot (hK : IsCompact K)
         ∀ {v : E}, hessianOperator f p v = 0 → ∀ r : ℝ≥0∞, r ≠ 0 →
           MemLp (endTail w χ (.id ℝ E) (fun s ↦ hessianOperator f (γ s)) v) r := by
   obtain ⟨κ, hκ, hrate⟩ := hK.exists_pos_forall_norm_sub_le_mul_exp_atBot hfK
-    (.of_forall fun x ↦ hf.differentiable (by norm_num) x) hloj
+    (.of_forall fun x ↦ hf.differentiable (by norm_num) x) fun p hp ↦ by
+      simpa only [Pi.neg_apply, neg_sub_neg, gradient_neg, norm_neg] using
+        exists_mul_sub_le_norm_gradient_sq_of_abs
+          (exists_mul_abs_sub_le_norm_gradient_sq_neg (hloj p hp))
   refine ⟨κ, hκ, fun {γ p} hγ hpK hp _ _ b _ _ hw hχ hχ' hχ₁ hsupp hwδ hδ _ hv r hr ↦ ?_⟩
   -- An eventual bound at rate `κ` for `Hess f(γ s) - Hess f(p)`, made global on `(-∞, b]`.
-  obtain ⟨C, -, hC⟩ := hrate (hγ.isIntegralCurveOn (Iic 0)) hpK hp
+  obtain ⟨C, -, hC⟩ := hrate (hγ.isIntegralCurveOn (Iio 0)) hpK hp
   obtain ⟨L, -, hdecay⟩ := (hf₃ p hpK).exists_norm_hessianOperator_sub_le_of_norm_sub_le hp hC
   have hA : Continuous fun s ↦ ‖hessianOperator f (γ s) - hessianOperator f p‖ :=
     (((hf.contDiff_hessianOperator (m := 0) (by norm_num)).continuous.comp hγ.continuous).sub
@@ -168,10 +172,11 @@ theorem exists_forall_memLp_endTail_hessianOperator_atTop (hK : IsCompact K)
         ∀ {v : E}, hessianOperator f q v = 0 → ∀ r : ℝ≥0∞, r ≠ 0 →
           MemLp (endTail w χ (.id ℝ E) (fun s ↦ hessianOperator f (γ s)) v) r := by
   obtain ⟨κ, hκ, hrate⟩ := hK.exists_pos_forall_norm_sub_le_mul_exp_atTop hfK
-    (.of_forall fun x ↦ hf.differentiable (by norm_num) x) hloj
+    (.of_forall fun x ↦ hf.differentiable (by norm_num) x) fun q hq ↦
+      exists_mul_sub_le_norm_gradient_sq_of_abs (hloj q hq)
   refine ⟨κ, hκ, fun {γ q} hγ hqK hq _ _ b _ _ hw hχ hχ' hχ₁ hsupp hwδ hδ _ hv r hr ↦ ?_⟩
   -- An eventual bound at rate `κ` for `Hess f(γ s) - Hess f(q)`, made global on `[b, ∞)`.
-  obtain ⟨C, -, hC⟩ := hrate (hγ.isIntegralCurveOn (Ici 0)) hqK hq
+  obtain ⟨C, -, hC⟩ := hrate (hγ.isIntegralCurveOn (Ioi 0)) hqK hq
   obtain ⟨L, -, hdecay⟩ := (hf₃ q hqK).exists_norm_hessianOperator_sub_le_of_norm_sub_le hq hC
   have hA : Continuous fun s ↦ ‖hessianOperator f (γ s) - hessianOperator f q‖ :=
     (((hf.contDiff_hessianOperator (m := 0) (by norm_num)).continuous.comp hγ.continuous).sub

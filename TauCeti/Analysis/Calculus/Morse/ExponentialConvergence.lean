@@ -118,10 +118,7 @@ private theorem exists_time_of_tendsto
       (∀ t ∈ Ici T, HasDerivAt γ (-∇ f (γ t)) t) ∧
       (∀ t ∈ Ici T, DifferentiableAt ℝ f (γ t)) ∧
       (∀ t ∈ Ici T, lam * (f (γ t) - f p) ≤ ‖∇ f (γ t)‖ ^ 2) := by
-  obtain ⟨lam, hlam, hloj⟩ := hloj
-  have hloj' : ∀ᶠ x in 𝓝 p, lam * (f x - f p) ≤ ‖∇ f x‖ ^ 2 := by
-    filter_upwards [hloj] with x hx
-    exact (mul_le_mul_of_nonneg_left (le_abs_self _) hlam.le).trans hx
+  obtain ⟨lam, hlam, hloj'⟩ := exists_mul_sub_le_norm_gradient_sq_of_abs hloj
   have hev : ∀ᶠ t in atTop,
       (lam * (f (γ t) - f p) ≤ ‖∇ f (γ t)‖ ^ 2 ∧ DifferentiableAt ℝ f (γ t)) ∧ a < t :=
     (hconv.eventually (hloj'.and hdiff)).and (eventually_gt_atTop a)
@@ -151,8 +148,10 @@ theorem exists_norm_sub_le_mul_exp_atTop (hγ : IsIntegralCurveOn γ (fun _ x �
     (hconv : Tendsto γ atTop (𝓝 p)) :
     ∃ μ > 0, ∃ C > 0, ∀ᶠ t in atTop, ‖γ t - p‖ ≤ C * Real.exp (-(μ * t)) := by
   obtain ⟨μ, hμ, h⟩ := isCompact_singleton.exists_pos_forall_norm_sub_le_mul_exp_atTop
-    (b := f p) (fun _ hq ↦ by rw [hq]) (by rwa [nhdsSet_singleton]) fun _ hq ↦ by rwa [hq]
-  exact ⟨μ, hμ, h hγ rfl hconv⟩
+    (b := f p) (fun _ hq ↦ by rw [hq]) (by rwa [nhdsSet_singleton]) fun _ hq ↦ by
+      rw [hq]
+      exact exists_mul_sub_le_norm_gradient_sq_of_abs hloj
+  exact ⟨μ, hμ, h (hγ.mono Ioi_subset_Ici_self) rfl hconv⟩
 
 /-- **The gradient along a trajectory converging to a critical point with a Łojasiewicz
 inequality decays exponentially.** -/
