@@ -158,6 +158,13 @@ lemma ι_iicTopLatchingObjIso_hom (X : J ⥤ C) (j : J)
 
 
 
+private lemma lt_or_eq_and_lt_or_eq_of_le_of_le {i₁ i₂ j : J}
+    (f : i₁ ≤ i₂) (hi₂ : i₂ ≤ j) :
+    i₂ < j ∨ (i₂ = j ∧ (i₁ < j ∨ i₁ = j)) := by
+  rcases lt_or_eq_of_le hi₂ with h₂ | rfl
+  · exact Or.inl h₂
+  · exact Or.inr ⟨rfl, lt_or_eq_of_le f⟩
+
 namespace ToLast
 
 variable {j : J} {X : J ⥤ C} {Z : Set.Iio j ⥤ C} (τ : restriction X j ⟶ Z)
@@ -188,7 +195,7 @@ private lemma naturality (h : Compatible τ c top) {i₁ i₂ : J} (f : i₁ ≤
     X.map (homOfLE f) ≫ app τ c top i₂ hi₂ =
       app τ c top i₁ (f.trans hi₂) ≫
         (ofCocone c).map (homOfLE f : (⟨i₁, f.trans hi₂⟩ : Set.Iic j) ⟶ ⟨i₂, hi₂⟩) := by
-  rcases lt_or_eq_of_le hi₂ with h₂ | rfl
+  rcases lt_or_eq_and_lt_or_eq_of_le_of_le f hi₂ with h₂ | ⟨rfl, h₁ | h₁'⟩
   · rw [app, app, dite_eq_left h₂, dite_eq_left (lt_of_le_of_lt f h₂),
       ofCocone_map c i₁ i₂ f h₂]
     simp only [Category.assoc, Iso.inv_hom_id_assoc]
@@ -196,12 +203,11 @@ private lemma naturality (h : Compatible τ c top) {i₁ i₂ : J} (f : i₁ ≤
       (τ.naturality (homOfLE f :
         (⟨i₁, lt_of_le_of_lt f h₂⟩ : Set.Iio j) ⟶ ⟨i₂, h₂⟩)) using 1 <;>
       simp
-  · rcases lt_or_eq_of_le f with h₁ | h₁'
-    · rw [app, app, dite_eq_right (by simp), dite_eq_left h₁, ofCocone_map_to_top]
-      simpa [Category.assoc] using
+  · rw [app, app, dite_eq_right (by simp), dite_eq_left h₁, ofCocone_map_to_top]
+    simpa [Category.assoc] using
         congrArg (fun q ↦ q ≫ (ofCoconeObjIsoPt c).inv) (h i₁ h₁)
-    · subst h₁'
-      simp [app]
+  · subst h₁'
+    simp [app]
 
 end ToLast
 
@@ -238,7 +244,7 @@ def Compatible : Prop := ∀ (i : J) (hi : i < j),
 private lemma naturality (h : Compatible τ c top) {i₁ i₂ : J} (f : i₁ ≤ i₂) (hi₂ : i₂ ≤ j) :
     (ofCocone c).map (homOfLE f : (⟨i₁, f.trans hi₂⟩ : Set.Iic j) ⟶ ⟨i₂, hi₂⟩) ≫
       app τ c top i₂ hi₂ = app τ c top i₁ (f.trans hi₂) ≫ Y.map (homOfLE f) := by
-  rcases lt_or_eq_of_le hi₂ with h₂ | rfl
+  rcases lt_or_eq_and_lt_or_eq_of_le_of_le f hi₂ with h₂ | ⟨rfl, h₁ | h₁'⟩
   · rw [app, app, dite_eq_left h₂, dite_eq_left (lt_of_le_of_lt f h₂),
       ofCocone_map c i₁ i₂ f h₂]
     simp only [Category.assoc, Iso.inv_hom_id_assoc]
@@ -246,12 +252,11 @@ private lemma naturality (h : Compatible τ c top) {i₁ i₂ : J} (f : i₁ ≤
       (τ.naturality (homOfLE f :
         (⟨i₁, lt_of_le_of_lt f h₂⟩ : Set.Iio j) ⟶ ⟨i₂, h₂⟩)) using 1 <;>
       simp
-  · rcases lt_or_eq_of_le f with h₁ | h₁'
-    · rw [app, app, dite_eq_right (by simp), dite_eq_left h₁, ofCocone_map_to_top]
-      simpa [Category.assoc] using
+  · rw [app, app, dite_eq_right (by simp), dite_eq_left h₁, ofCocone_map_to_top]
+    simpa [Category.assoc] using
         congrArg (fun q ↦ (ofCoconeObjIso c i₁ h₁).hom ≫ q) (h i₁ h₁)
-    · subst h₁'
-      simp [app]
+  · subst h₁'
+    simp [app]
 
 end FromLast
 
