@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Plucker.ProjectiveBundle
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.RankOne.BaseChange
+public import TauCeti.AlgebraicGeometry.ProjectiveBundle.BaseChangeOfIso
 import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Pullback.Coherence
 
 /-!
@@ -20,12 +21,14 @@ number. This file proves that the Plücker embedding `G(k, E) ⟶ P(⋀ᵏ E)`
 `f`.
 
 The comparison of projective bundles is `P(⋀ᵏ f^* E) ⟶ P(⋀ᵏ E)`
-(`AlgebraicGeometry.Scheme.Hom.pullbackExteriorPowerProjectiveBundleHom`): the isomorphism
-`P(⋀ᵏ f^* E) ≅ P(f^* ⋀ᵏ E)` induced by `f^* ⋀ᵏ E ≅ ⋀ᵏ f^* E`, followed by the base change
-`P(f^* ⋀ᵏ E) ⟶ P(⋀ᵏ E)` of the projective bundle
-(`TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle.pullbackHom`). It forms a cartesian
-square over `f`, and it comes with an identification of the pullback of `𝒪(1)` with `𝒪(1)`
-(`AlgebraicGeometry.Scheme.Hom.pullbackExteriorPowerProjectiveBundleTwistingSheafIso`).
+(`TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle.pullbackHomOfIso`) for the
+identification `f^* ⋀ᵏ E ≅ ⋀ᵏ f^* E`
+(`AlgebraicGeometry.Scheme.Hom.pullbackExteriorPowerQuasicoherentIso`): the isomorphism
+`P(⋀ᵏ f^* E) ≅ P(f^* ⋀ᵏ E)` it induces, followed by the base change `P(f^* ⋀ᵏ E) ⟶ P(⋀ᵏ E)` of the
+projective bundle. It forms a cartesian square over `f`
+(`TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle.isPullback_pullbackHomOfIso`), and it
+comes with an identification of the pullback of `𝒪(1)` with `𝒪(1)`
+(`TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle.pullbackHomOfIsoTwistingSheafIso`).
 
 The square of Plücker embeddings is reduced to three squares that are already known: the Plücker
 morphism `G(k, E) ⟶ G(1, ⋀ᵏ E)` commutes with base change
@@ -39,15 +42,11 @@ with `⋀ᵏ t^* f^* E` agree (`TauCeti.AlgebraicGeometry.pullbackExteriorPowerC
 
 ## Main definitions
 
-* `AlgebraicGeometry.Scheme.Hom.pullbackExteriorPowerProjectiveBundleHom f E k`: the comparison
-  `P(⋀ᵏ f^* E) ⟶ P(⋀ᵏ E)`.
-* `AlgebraicGeometry.Scheme.Hom.pullbackExteriorPowerProjectiveBundleTwistingSheafIso f E k`: its
-  identification of the pullback of `𝒪(1)` with `𝒪(1)`.
+* `AlgebraicGeometry.Scheme.Hom.pullbackExteriorPowerQuasicoherentIso f E k`: the identification
+  `f^* ⋀ᵏ E ≅ ⋀ᵏ f^* E`, with the pullback of `⋀ᵏ E` taken as a quasi-coherent sheaf.
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Hom.isPullback_pullbackExteriorPowerProjectiveBundleHom`: the
-  comparison forms a cartesian square over `f`.
 * `AlgebraicGeometry.Scheme.Hom.pullbackGrassmannianHom_pluckerEmbedding` and
   `AlgebraicGeometry.Scheme.Hom.isPullback_pluckerEmbedding_pullbackGrassmannianHom`: the Plücker
   embedding of `f^* E` is the base change of that of `E`.
@@ -107,135 +106,9 @@ theorem pullbackCompιIso_inv_app_pullbackExteriorPowerQuasicoherentIso_hom :
         (f.pullbackExteriorPowerQuasicoherentIso E k).hom =
       (E.pullbackExteriorPowerIso f k).hom := by
   rw [pullbackExteriorPowerQuasicoherentIso_hom]
+  -- `pullbackCompιIso` is an isomorphism of functors to `SheafOfModules Y.ringCatSheaf`, while the
+  -- composite is formed in `Y.Modules`; the two categories agree only up to unfolding.
   erw [Iso.inv_hom_id_app_assoc]
-
-/-- The identification `f.pullbackExteriorPowerQuasicoherentIso E k` is an isomorphism of
-`𝒪_Y`-modules. Instance search does not find this, because the source is stated as a sheaf of
-modules over `Y.ringCatSheaf`, which is `Y.Modules` only up to unfolding. -/
-instance isIso_pullbackExteriorPowerQuasicoherentIso_hom :
-    IsIso (C := Y.Modules) (f.pullbackExteriorPowerQuasicoherentIso E k).hom :=
-  Iso.isIso_hom (C := Y.Modules) _
-
-/-- The identification `f.pullbackExteriorPowerQuasicoherentIso E k` is an epimorphism of
-`𝒪_Y`-modules. -/
-instance epi_pullbackExteriorPowerQuasicoherentIso_hom :
-    Epi (C := Y.Modules) (f.pullbackExteriorPowerQuasicoherentIso E k).hom :=
-  IsIso.epi_of_iso (C := Y.Modules) _
-
-/-- The identification `f.pullbackExteriorPowerQuasicoherentIso E k` is an isomorphism of sheaves
-of modules over `Y.ringCatSheaf`, as `projectiveBundle.isIso_mapOfEpi` requires. -/
-instance isIso_sheafOfModules_pullbackExteriorPowerQuasicoherentIso_hom :
-    IsIso (C := SheafOfModules Y.ringCatSheaf) (f.pullbackExteriorPowerQuasicoherentIso E k).hom :=
-  Iso.isIso_hom (C := SheafOfModules Y.ringCatSheaf) (f.pullbackExteriorPowerQuasicoherentIso E k)
-
-/-- The identification `f.pullbackExteriorPowerQuasicoherentIso E k` is an epimorphism of sheaves
-of modules over `Y.ringCatSheaf`, as `projectiveBundle.mapOfEpi` requires. -/
-instance epi_sheafOfModules_pullbackExteriorPowerQuasicoherentIso_hom :
-    Epi (C := SheafOfModules Y.ringCatSheaf) (f.pullbackExteriorPowerQuasicoherentIso E k).hom :=
-  IsIso.epi_of_iso (C := SheafOfModules Y.ringCatSheaf) _
-
-/-- **The base change comparison of projective bundles of exterior powers**
-`P(⋀ᵏ f^* E) ⟶ P(⋀ᵏ E)` over `f : Y ⟶ X`: the isomorphism `P(⋀ᵏ f^* E) ≅ P(f^* ⋀ᵏ E)` induced by
-`f^* ⋀ᵏ E ≅ ⋀ᵏ f^* E`, followed by the base change `P(f^* ⋀ᵏ E) ⟶ P(⋀ᵏ E)` of the projective
-bundle. -/
-def pullbackExteriorPowerProjectiveBundleHom :
-    projectiveBundle Y ((exteriorPower k).obj ((Modules.pullback f).obj E)) ⟶
-      projectiveBundle X ((exteriorPower k).obj E) :=
-  projectiveBundle.mapOfEpi
-      (F := (QuasicoherentSheaf.pullback f).obj ⟨(exteriorPower k).obj E, inferInstance⟩)
-      (G := ⟨(exteriorPower k).obj ((Modules.pullback f).obj E), inferInstance⟩)
-      (f.pullbackExteriorPowerQuasicoherentIso E k).hom ≫
-    projectiveBundle.pullbackHom f ⟨(exteriorPower k).obj E, inferInstance⟩
-
-/-- The comparison `P(⋀ᵏ f^* E) ⟶ P(⋀ᵏ E)` is `P(⋀ᵏ f^* E) ≅ P(f^* ⋀ᵏ E)` followed by
-`P(f^* ⋀ᵏ E) ⟶ P(⋀ᵏ E)`. -/
-theorem pullbackExteriorPowerProjectiveBundleHom_def :
-    f.pullbackExteriorPowerProjectiveBundleHom E k =
-      projectiveBundle.mapOfEpi
-          (F := (QuasicoherentSheaf.pullback f).obj ⟨(exteriorPower k).obj E, inferInstance⟩)
-          (G := ⟨(exteriorPower k).obj ((Modules.pullback f).obj E), inferInstance⟩)
-          (f.pullbackExteriorPowerQuasicoherentIso E k).hom ≫
-        projectiveBundle.pullbackHom f ⟨(exteriorPower k).obj E, inferInstance⟩ :=
-  (rfl)
-
-/-- The comparison `P(⋀ᵏ f^* E) ⟶ P(⋀ᵏ E)` lies over `f`. -/
-@[reassoc (attr := simp)]
-theorem pullbackExteriorPowerProjectiveBundleHom_projection :
-    f.pullbackExteriorPowerProjectiveBundleHom E k ≫
-        projectiveBundle.projection X ((exteriorPower k).obj E) =
-      projectiveBundle.projection Y ((exteriorPower k).obj ((Modules.pullback f).obj E)) ≫ f := by
-  rw [pullbackExteriorPowerProjectiveBundleHom_def, Category.assoc,
-    projectiveBundle.pullbackHom_projection]
-  exact projectiveBundle.mapOfEpi_projection_assoc
-    (F := (QuasicoherentSheaf.pullback f).obj ⟨(exteriorPower k).obj E, inferInstance⟩)
-    (G := ⟨(exteriorPower k).obj ((Modules.pullback f).obj E), inferInstance⟩) _ f
-
-/-- **The projective bundle of `⋀ᵏ f^* E` is the base change of that of `⋀ᵏ E`.** The comparison
-`P(⋀ᵏ f^* E) ⟶ P(⋀ᵏ E)` and the structure morphisms form a cartesian square over `f`. -/
-theorem isPullback_pullbackExteriorPowerProjectiveBundleHom :
-    IsPullback (projectiveBundle.projection Y ((exteriorPower k).obj ((Modules.pullback f).obj E)))
-      (f.pullbackExteriorPowerProjectiveBundleHom E k) f
-      (projectiveBundle.projection X ((exteriorPower k).obj E)) := by
-  have h₀ : IsPullback
-      (projectiveBundle.mapOfEpi
-        (F := (QuasicoherentSheaf.pullback f).obj ⟨(exteriorPower k).obj E, inferInstance⟩)
-        (G := ⟨(exteriorPower k).obj ((Modules.pullback f).obj E), inferInstance⟩)
-        (f.pullbackExteriorPowerQuasicoherentIso E k).hom)
-      (projectiveBundle.projection Y ((exteriorPower k).obj ((Modules.pullback f).obj E)))
-      (projectiveBundle.projection Y
-        ((QuasicoherentSheaf.pullback f).obj ⟨(exteriorPower k).obj E, inferInstance⟩).obj)
-      (𝟙 Y) :=
-    have := projectiveBundle.isIso_mapOfEpi
-      (F := (QuasicoherentSheaf.pullback f).obj ⟨(exteriorPower k).obj E, inferInstance⟩)
-      (G := ⟨(exteriorPower k).obj ((Modules.pullback f).obj E), inferInstance⟩)
-      (f.pullbackExteriorPowerQuasicoherentIso E k).hom
-    IsPullback.of_horiz_isIso ⟨(Category.comp_id _).trans (projectiveBundle.mapOfEpi_projection
-      (F := (QuasicoherentSheaf.pullback f).obj ⟨(exteriorPower k).obj E, inferInstance⟩)
-      (G := ⟨(exteriorPower k).obj ((Modules.pullback f).obj E), inferInstance⟩) _)⟩
-  simpa only [Category.id_comp, pullbackExteriorPowerProjectiveBundleHom_def] using
-    (h₀.paste_horiz
-      (projectiveBundle.isPullback f ⟨(exteriorPower k).obj E, inferInstance⟩).flip).flip
-
-/-- The identification of the pullback of `𝒪(1)` along `P(⋀ᵏ f^* E) ⟶ P(⋀ᵏ E)` with `𝒪(1)`: the
-comparison of twisting sheaves along the base change `P(f^* ⋀ᵏ E) ⟶ P(⋀ᵏ E)`
-(`projectiveBundle.pullbackHomTwistingSheafIso`), followed by the comparison along the isomorphism
-`P(⋀ᵏ f^* E) ≅ P(f^* ⋀ᵏ E)` (`projectiveBundle.mapOfEpiTwistingSheafIso`). -/
-def pullbackExteriorPowerProjectiveBundleTwistingSheafIso :
-    (Modules.pullback (f.pullbackExteriorPowerProjectiveBundleHom E k)).obj
-        (projectiveBundle.twistingSheaf X ((exteriorPower k).obj E) 1).obj ≅
-      (projectiveBundle.twistingSheaf Y
-        ((exteriorPower k).obj ((Modules.pullback f).obj E)) 1).obj :=
-  (Modules.pullbackCongr (f.pullbackExteriorPowerProjectiveBundleHom_def E k)).app _ ≪≫
-    (Modules.pullbackComp _ _).symm.app _ ≪≫
-    (Modules.pullback _).mapIso
-      (projectiveBundle.pullbackHomTwistingSheafIso f ⟨(exteriorPower k).obj E, inferInstance⟩ 1) ≪≫
-    projectiveBundle.mapOfEpiTwistingSheafIso
-      (F := (QuasicoherentSheaf.pullback f).obj ⟨(exteriorPower k).obj E, inferInstance⟩)
-      (G := ⟨(exteriorPower k).obj ((Modules.pullback f).obj E), inferInstance⟩)
-      (f.pullbackExteriorPowerQuasicoherentIso E k).hom 1
-
-/-- The identification of twisting sheaves along `P(⋀ᵏ f^* E) ⟶ P(⋀ᵏ E)` is the composite of the
-comparisons of twisting sheaves along its two factors. -/
-theorem pullbackExteriorPowerProjectiveBundleTwistingSheafIso_hom :
-    (f.pullbackExteriorPowerProjectiveBundleTwistingSheafIso E k).hom =
-      (Modules.pullbackCongr (f.pullbackExteriorPowerProjectiveBundleHom_def E k)).hom.app _ ≫
-      (Modules.pullbackComp
-          (projectiveBundle.mapOfEpi
-            (F := (QuasicoherentSheaf.pullback f).obj ⟨(exteriorPower k).obj E, inferInstance⟩)
-            (G := ⟨(exteriorPower k).obj ((Modules.pullback f).obj E), inferInstance⟩)
-            (f.pullbackExteriorPowerQuasicoherentIso E k).hom)
-          (projectiveBundle.pullbackHom f ⟨(exteriorPower k).obj E, inferInstance⟩)).inv.app _ ≫
-        (Modules.pullback _).map
-          (projectiveBundle.pullbackHomTwistingSheafHom f ⟨(exteriorPower k).obj E, inferInstance⟩
-            1) ≫
-        projectiveBundle.mapOfEpiTwistingSheafHom
-          (F := (QuasicoherentSheaf.pullback f).obj ⟨(exteriorPower k).obj E, inferInstance⟩)
-          (G := ⟨(exteriorPower k).obj ((Modules.pullback f).obj E), inferInstance⟩)
-          (f.pullbackExteriorPowerQuasicoherentIso E k).hom 1 := by
-  rw [pullbackExteriorPowerProjectiveBundleTwistingSheafIso]
-  simp only [Iso.trans_hom, Iso.app_hom, Iso.symm_hom, Functor.mapIso_hom,
-    projectiveBundle.pullbackHomTwistingSheafIso_hom]
-  erw [projectiveBundle.mapOfEpiTwistingSheafIso_hom]
 
 /-- Equal epimorphisms induce equal morphisms of relative Grassmannians. The `Epi` arguments are
 implicit rather than instance arguments, so that they are read off the goal: instance search does
@@ -254,9 +127,17 @@ and `E`. -/
 theorem pullbackGrassmannianHom_pluckerEmbedding :
     f.pullbackGrassmannianHom E k ≫ pluckerEmbedding E k =
       pluckerEmbedding ((Modules.pullback f).obj E) k ≫
-        f.pullbackExteriorPowerProjectiveBundleHom E k := by
+        projectiveBundle.pullbackHomOfIso f ⟨(exteriorPower k).obj E, inferInstance⟩
+          ⟨(exteriorPower k).obj ((Modules.pullback f).obj E), inferInstance⟩
+          (f.pullbackExteriorPowerQuasicoherentIso E k) := by
   have h₁ := f.pullbackGrassmannianHom_grassmannianPlucker_assoc E k
     (grassmannianOneIso ((exteriorPower k).obj E)).hom
+  -- Instance search does not find these: the source of the identification is stated as a sheaf
+  -- of modules over `Y.ringCatSheaf`, which is `Y.Modules` only up to unfolding.
+  have : IsIso (C := Y.Modules) (f.pullbackExteriorPowerQuasicoherentIso E k).hom :=
+    Iso.isIso_hom (C := Y.Modules) _
+  have : Epi (C := Y.Modules) (f.pullbackExteriorPowerQuasicoherentIso E k).hom :=
+    IsIso.epi_of_iso (C := Y.Modules) _
   have h₂ :=
     f.grassmannianPullbackHom_grassmannianOneIso_hom ⟨(exteriorPower k).obj E, inferInstance⟩
   have h₃ := Modules.Hom.grassmannianComap_grassmannianOneIso_hom
@@ -267,14 +148,21 @@ theorem pullbackGrassmannianHom_pluckerEmbedding :
         ((QuasicoherentSheaf.pullbackCompιIso f).app
           ⟨(exteriorPower k).obj E, inferInstance⟩).inv 1 =
       Modules.Hom.grassmannianComap (E.pullbackExteriorPowerIso f k).hom 1 := by
+    -- The second factor is a component of `pullbackCompιIso`, a morphism of
+    -- `SheafOfModules Y.ringCatSheaf`, while `grassmannianComap_comp` is stated in `Y.Modules`; the
+    -- two categories agree only up to unfolding.
     erw [Modules.Hom.grassmannianComap_comp]
     exact grassmannianComap_congr (M' := (Modules.pullback f).obj ((exteriorPower k).obj E))
       (M := (exteriorPower k).obj ((Modules.pullback f).obj E))
       (f.pullbackCompιIso_inv_app_pullbackExteriorPowerQuasicoherentIso_hom E k)
   rw [pluckerEmbedding_def, pluckerEmbedding_def, Category.assoc, h₁,
-    pullbackExteriorPowerProjectiveBundleHom_def]
+    projectiveBundle.pullbackHomOfIso_def f ⟨(exteriorPower k).obj E, inferInstance⟩
+      ⟨(exteriorPower k).obj ((Modules.pullback f).obj E), inferInstance⟩
+      (f.pullbackExteriorPowerQuasicoherentIso E k)]
   refine congrArg (_ ≫ ·) ?_
   rw [← reassoc_of% h₃, ← h₂]
+  -- `h₂` is about `grassmannianPullbackHom` of a component of `pullbackCompιIso`, a morphism of
+  -- `SheafOfModules Y.ringCatSheaf`; unfolding it in `Y.Modules` crosses the same unfolding.
   erw [Modules.Hom.grassmannianPullbackHom_def]
   rw [← reassoc_of% h₄]
   simp only [Category.assoc]
@@ -284,11 +172,14 @@ theorem pullbackGrassmannianHom_pluckerEmbedding :
 cartesian square. -/
 theorem isPullback_pluckerEmbedding_pullbackGrassmannianHom :
     IsPullback (f.pullbackGrassmannianHom E k) (pluckerEmbedding ((Modules.pullback f).obj E) k)
-      (pluckerEmbedding E k) (f.pullbackExteriorPowerProjectiveBundleHom E k) := by
+      (pluckerEmbedding E k)
+      (projectiveBundle.pullbackHomOfIso f ⟨(exteriorPower k).obj E, inferInstance⟩
+        ⟨(exteriorPower k).obj ((Modules.pullback f).obj E), inferInstance⟩
+        (f.pullbackExteriorPowerQuasicoherentIso E k)) := by
   refine IsPullback.of_bot (h₃₁ := f)
     (v₂₁ := projectiveBundle.projection Y ((exteriorPower k).obj ((Modules.pullback f).obj E))) ?_
     (f.pullbackGrassmannianHom_pluckerEmbedding E k)
-    (f.isPullback_pullbackExteriorPowerProjectiveBundleHom E k).flip
+    (projectiveBundle.isPullback_pullbackHomOfIso f _ _ _).flip
   rw [pluckerEmbedding_projection, pluckerEmbedding_projection]
   exact (f.isPullback_pullbackGrassmannianHom E k).flip
 
@@ -310,7 +201,9 @@ include hq in
 theorem Hom.grassmannianClassifyingHom_pluckerEmbedding_of_pullbackComp :
     q₀.grassmannianClassifyingHom hk ≫ pluckerEmbedding E k =
       (q.grassmannianClassifyingHom hk ≫ pluckerEmbedding ((pullback f).obj E) k) ≫
-        f.pullbackExteriorPowerProjectiveBundleHom E k := by
+        projectiveBundle.pullbackHomOfIso f ⟨(exteriorPower k).obj E, inferInstance⟩
+          ⟨(exteriorPower k).obj ((pullback f).obj E), inferInstance⟩
+          (f.pullbackExteriorPowerQuasicoherentIso E k) := by
   subst hq
   rw [← Hom.grassmannianClassifyingHom_pullbackGrassmannianHom_assoc,
     f.pullbackGrassmannianHom_pluckerEmbedding, Category.assoc]
@@ -325,25 +218,6 @@ private theorem projectiveBundleTwistIso_hom_eq_of_eq {g : T ⟶ X} {F : X.Modul
       (pullbackCongr e).hom.app _ ≫ (p.projectiveBundleTwistIso hp b (e ▸ ha)).hom := by
   subst e
   rw [pullbackCongr_refl, Iso.refl_hom, NatTrans.id_app, Category.id_comp]
-
-/-- Composing comparisons of pullbacks along `A ≫ m ≫ p`, bracketed as `(A ≫ m) ≫ p` or as
-`A ≫ b` for `b = m ≫ p`, gives the same result. -/
-@[reassoc]
-private theorem pullbackCongr_hom_app_pullbackComp_inv_app_map_of_eq {P₁ P₂ P₃ : Scheme.{u}}
-    {A : T ⟶ P₁} {m : P₁ ⟶ P₂} {p : P₂ ⟶ P₃} {b : P₁ ⟶ P₃} (hb : b = m ≫ p) {c : T ⟶ P₃}
-    (H : c = A ≫ b) (H' : c = (A ≫ m) ≫ p) (O : P₃.Modules) {O₂ : P₂.Modules} {O₁ : P₁.Modules}
-    (u : (pullback p).obj O ⟶ O₂) (v : (pullback m).obj O₂ ⟶ O₁) :
-    (pullbackCongr H').hom.app O ≫ (pullbackComp (A ≫ m) p).inv.app O ≫
-        (pullback (A ≫ m)).map u ≫ (pullbackComp A m).inv.app O₂ ≫ (pullback A).map v =
-      (pullbackCongr H).hom.app O ≫ (pullbackComp A b).inv.app O ≫
-        (pullback A).map ((pullbackCongr hb).hom.app O ≫ (pullbackComp m p).inv.app O ≫
-          (pullback m).map u ≫ v) := by
-  subst hb H
-  rw [pullbackCongr_refl, pullbackCongr_refl, Iso.refl_hom, NatTrans.id_app, Category.id_comp,
-    Iso.refl_hom, NatTrans.id_app, Category.id_comp, Functor.map_comp, Functor.map_comp,
-    pullbackComp_inv_app_comp_pullback_map_pullbackComp_inv_app_assoc]
-  simp only [pullbackCongr, eqToIso.hom, eqToHom_app]
-  rw [← Functor.comp_map, ← NatTrans.naturality_assoc]
 
 omit [Epi q] [Epi q₀] in
 include hq in
@@ -384,10 +258,27 @@ theorem Hom.pluckerEmbeddingTwistIso_hom_of_pullbackComp :
       (pullbackCongr
           (q.grassmannianClassifyingHom_pluckerEmbedding_of_pullbackComp q₀ hq hk)).hom.app _ ≫
         (pullbackComp (q.grassmannianClassifyingHom hk ≫ pluckerEmbedding ((pullback f).obj E) k)
-          (f.pullbackExteriorPowerProjectiveBundleHom E k)).inv.app _ ≫
-        (pullback _).map (f.pullbackExteriorPowerProjectiveBundleTwistingSheafIso E k).hom ≫
+          (projectiveBundle.pullbackHomOfIso f ⟨(exteriorPower k).obj E, inferInstance⟩
+            ⟨(exteriorPower k).obj ((pullback f).obj E), inferInstance⟩
+            (f.pullbackExteriorPowerQuasicoherentIso E k))).inv.app _ ≫
+        (pullback _).map (projectiveBundle.pullbackHomOfIsoTwistingSheafIso f
+          ⟨(exteriorPower k).obj E, inferInstance⟩
+          ⟨(exteriorPower k).obj ((pullback f).obj E), inferInstance⟩
+          (f.pullbackExteriorPowerQuasicoherentIso E k) 1).hom ≫
         (q.pluckerEmbeddingTwistIso hk).hom := by
   have hk₁ := FiniteLocallyFreeSheaf.rank_exteriorPower_eq_one hk
+  -- Instance search does not find these: the source of the identification is stated as a sheaf
+  -- of modules over `Y.ringCatSheaf`, which is `Y.Modules` only up to unfolding.
+  have : IsIso (C := Y.Modules) (f.pullbackExteriorPowerQuasicoherentIso E k).hom :=
+    Iso.isIso_hom (C := Y.Modules) _
+  have : Epi (C := Y.Modules) (f.pullbackExteriorPowerQuasicoherentIso E k).hom :=
+    IsIso.epi_of_iso (C := Y.Modules) _
+  have : IsIso (C := SheafOfModules Y.ringCatSheaf)
+      (f.pullbackExteriorPowerQuasicoherentIso E k).hom :=
+    Iso.isIso_hom (C := SheafOfModules Y.ringCatSheaf) _
+  have : Epi (C := SheafOfModules Y.ringCatSheaf)
+      (f.pullbackExteriorPowerQuasicoherentIso E k).hom :=
+    IsIso.epi_of_iso (C := SheafOfModules Y.ringCatSheaf) _
   have ha := q.grassmannianClassifyingHom_pluckerEmbedding_grassmannianOneIso_inv hk
   have h₁ := Hom.comp_mapOfEpi_grassmannianOneIso_inv
     (f.pullbackExteriorPowerQuasicoherentIso E k).hom _ hk₁ _ ha
@@ -410,12 +301,19 @@ theorem Hom.pluckerEmbeddingTwistIso_hom_of_pullbackComp :
           (f.pullbackExteriorPowerQuasicoherentIso E k).hom) ≫
         projectiveBundle.pullbackHom f ⟨(exteriorPower k).obj E, inferInstance⟩ := by
     rw [q.grassmannianClassifyingHom_pluckerEmbedding_of_pullbackComp _ rfl hk,
-      Hom.pullbackExteriorPowerProjectiveBundleHom_def]
+      projectiveBundle.pullbackHomOfIso_def f ⟨(exteriorPower k).obj E, inferInstance⟩
+        ⟨(exteriorPower k).obj ((pullback f).obj E), inferInstance⟩
+        (f.pullbackExteriorPowerQuasicoherentIso E k)]
     simp only [Category.assoc]
   rw [Hom.pluckerEmbeddingTwistIso_def, projectiveBundleTwistIso_hom_eq_of_eq _ hk₁ H, h₂, h₃,
     ← Hom.pluckerEmbeddingTwistIso_def,
-    Hom.pullbackExteriorPowerProjectiveBundleTwistingSheafIso_hom]
+    projectiveBundle.pullbackHomOfIsoTwistingSheafIso_hom f
+      ⟨(exteriorPower k).obj E, inferInstance⟩
+      ⟨(exteriorPower k).obj ((pullback f).obj E), inferInstance⟩
+      (f.pullbackExteriorPowerQuasicoherentIso E k)]
   exact pullbackCongr_hom_app_pullbackComp_inv_app_map_of_eq_assoc
-    (f.pullbackExteriorPowerProjectiveBundleHom_def E k) _ H _ _ _ _
+    (projectiveBundle.pullbackHomOfIso_def f ⟨(exteriorPower k).obj E, inferInstance⟩
+      ⟨(exteriorPower k).obj ((pullback f).obj E), inferInstance⟩
+      (f.pullbackExteriorPowerQuasicoherentIso E k)) _ H _ _ _ _
 
 end AlgebraicGeometry.Scheme.Modules
