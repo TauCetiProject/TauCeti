@@ -290,6 +290,8 @@ theorem IsIrreducible.isSubquotientOf_of_multiplicity_ne_zero (hB : B.IsIrreduci
 
 /-! ### Trivial actions -/
 
+-- `Representation.invariants` is only defined for groups, while `K` and `G` are monoids here, so
+-- this is not written as an intersection with `LieModule.maxTrivSubmodule`.
 /-- The **joint invariants** of `A`: the vectors killed by `𝔤` and fixed by `K` and by `G`. -/
 def jointInvariants (A : CommutingAction M G) : Submodule k V where
   carrier := {v | (∀ x : 𝔤, ⁅x, v⁆ = 0) ∧ (∀ a : K, M.ρ a v = v) ∧ ∀ g : G, A.ρ g v = v}
