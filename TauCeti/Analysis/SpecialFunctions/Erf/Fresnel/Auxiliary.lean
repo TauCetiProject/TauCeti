@@ -12,6 +12,7 @@ public import TauCeti.Analysis.SpecialFunctions.Erf.Fresnel.Basic
 import TauCeti.Analysis.Complex.Sector.RealPart
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Complex.Sqrt
+import TauCeti.Analysis.LaplaceTransform.Basic
 import TauCeti.Analysis.LaplaceTransform.OneAddSqKernel
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Basic
@@ -284,23 +285,20 @@ private theorem eq_mul_integral_of_abs_im_le_re {H : ℂ → ℂ} (hH : Continuo
   have hint : IntegrableOn (fun t : ℝ => t ^ p / (t ^ 2 + 1)) (Ioi 0) := by
     simpa using integrableOn_rpow_div_sq_add_sq (s := p + 1) (by linarith) (by linarith)
       (one_ne_zero (α := ℝ))
-  -- on the closed sector `Re z² ≥ 0`, so `t^p/(t² + 1)` dominates the integrand
+  -- on the closed sector `Re z² ≥ 0`, where the Laplace transform of `t^p/(t² + 1)` is continuous
   have hcont : ContinuousOn (fun z : ℂ => c * ∫ t in Ioi (0 : ℝ),
       (t ^ p : ℝ) * cexp (-(π * z ^ 2 * t / 2)) / (t ^ 2 + 1)) {z | |z.im| ≤ z.re} := by
-    refine continuousOn_const.mul (continuousOn_of_dominated (bound := fun t => t ^ p / (t ^ 2 + 1))
-      (fun w _ => Measurable.aestronglyMeasurable (by fun_prop))
-      (fun w (hw : |w.im| ≤ w.re) => ?_) hint (.of_forall fun t => by fun_prop))
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
-    have hre : 0 ≤ (w ^ 2).re := (sq_re_nonneg_iff ((abs_nonneg _).trans hw)).2 hw
-    have hexp : ‖cexp (-(π * w ^ 2 * t / 2))‖ ≤ 1 := by
-      rw [norm_exp, Real.exp_le_one_iff, show (-(π * w ^ 2 * t / 2) : ℂ) =
-        ((-(π * t / 2) : ℝ) : ℂ) * w ^ 2 by push_cast; ring, re_ofReal_mul]
-      exact mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 (by positivity)) hre
-    have hden : ‖(t : ℂ) ^ 2 + 1‖ = t ^ 2 + 1 := by
-      rw [← ofReal_pow, ← ofReal_one, ← ofReal_add, norm_real, Real.norm_of_nonneg (by positivity)]
-    rw [norm_div, norm_mul, hden, norm_real, Real.norm_of_nonneg (by positivity)]
-    gcongr
-    exact mul_le_of_le_one_right (by positivity) hexp
+    have hL := continuousOn_setIntegral_cexp_neg_mul_smul (c := 0)
+      (q := fun t => ((t ^ p / (t ^ 2 + 1) : ℝ) : ℂ)) (by simpa using hint.ofReal (𝕜 := ℂ))
+    have hmaps : MapsTo (fun w : ℂ => ((π / 2 : ℝ) : ℂ) * w ^ 2) {w | |w.im| ≤ w.re}
+        {w | 0 ≤ w.re} := fun w (hw : |w.im| ≤ w.re) => by
+      rw [mem_ofPred_eq, re_ofReal_mul]
+      exact mul_nonneg (by positivity) ((sq_re_nonneg_iff ((abs_nonneg _).trans hw)).2 hw)
+    refine continuousOn_const.mul ((hL.comp (by fun_prop) hmaps).congr fun w _ => ?_)
+    refine integral_congr_ae (.of_forall fun t => ?_)
+    simp only [smul_eq_mul]
+    push_cast
+    ring_nf
   refine h.of_subset_closure hH.continuousOn hcont
     (fun w (hw : |w.im| < w.re) => hw.le) (fun w (hw : |w.im| ≤ w.re) => ?_) hz
   -- the points `w + ε`, `ε > 0`, lie in the open sector
