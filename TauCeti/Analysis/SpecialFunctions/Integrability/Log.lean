@@ -427,26 +427,28 @@ theorem locallyIntegrable_log_norm_sub_right {E : Type*} [NormedAddCommGroup E] 
   simpa only [norm_sub_rev z] using locallyIntegrable_log_norm_sub (μ := μ) z
 
 /-- Removing the logarithm from a function `u` on a set `s` with a logarithmic singularity at `p`,
-and filling in the limit at `p`, gives a function continuous on `s`. -/
+and filling in the limit at `p`, gives a function continuous on `s`. The limit is taken within
+`s \ {p}`, so `p` may be a boundary point of `s`. -/
 theorem _root_.ContinuousOn.update_sub_log_norm_sub {E F : Type*} [NormedAddCommGroup E]
     [DecidableEq E] [NormedAddCommGroup F] [NormedSpace ℝ F] {u : E → F} {s : Set E} {p : E}
     {c b : F} (hu : ContinuousOn u (s \ {p}))
-    (hlog : Tendsto (fun x ↦ u x - Real.log ‖x - p‖ • c) (𝓝[≠] p) (𝓝 b)) :
+    (hlog : Tendsto (fun x ↦ u x - Real.log ‖x - p‖ • c) (𝓝[s \ {p}] p) (𝓝 b)) :
     ContinuousOn (Function.update (fun x ↦ u x - Real.log ‖x - p‖ • c) p b) s := by
   refine continuousOn_update_iff.2 ⟨hu.sub (ContinuousOn.smul (fun x hx ↦ ?_) continuousOn_const),
-    fun _ ↦ hlog.mono_left (nhdsWithin_mono _ fun x hx ↦ hx.2)⟩
+    fun _ ↦ hlog⟩
   exact ((continuous_id.sub continuous_const).norm.continuousAt.log
     (norm_ne_zero_iff.2 (sub_ne_zero.2 hx.2))).continuousWithinAt
 
 /-- On a finite-dimensional real normed space with an additive Haar measure, a function that is
 continuous on a measurable set `s` off a point `p` and has a logarithmic singularity at `p` is
-locally integrable on `s`. -/
+locally integrable on `s`. The limit is taken within `s \ {p}`, so `p` may be a boundary point of
+`s`. -/
 theorem _root_.ContinuousOn.locallyIntegrableOn_of_tendsto_sub_log {E F : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
     [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] [NormedAddCommGroup F] [NormedSpace ℝ F]
     {u : E → F} {s : Set E} {p : E} {c b : F} (hu : ContinuousOn u (s \ {p}))
     (hs : MeasurableSet s)
-    (hlog : Tendsto (fun x ↦ u x - Real.log ‖x - p‖ • c) (𝓝[≠] p) (𝓝 b)) :
+    (hlog : Tendsto (fun x ↦ u x - Real.log ‖x - p‖ • c) (𝓝[s \ {p}] p) (𝓝 b)) :
     LocallyIntegrableOn u s μ := by
   classical
   cases subsingleton_or_nontrivial E

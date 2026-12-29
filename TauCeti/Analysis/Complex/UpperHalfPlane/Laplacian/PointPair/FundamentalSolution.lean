@@ -133,7 +133,8 @@ private theorem locallyIntegrableOn_pointPairInvariant_comp_ofComplex (hs : 0 < 
     LocallyIntegrableOn (pointPairInvariant s z ∘ ofComplex) upperHalfPlaneOpens :=
   (contDiffOn_pointPairInvariant_comp_ofComplex hs z).continuousOn
     |>.locallyIntegrableOn_of_tendsto_sub_log upperHalfPlaneOpens.isOpen.measurableSet
-    (tendsto_pointPairInvariant_comp_ofComplex_sub_log hs z)
+    ((tendsto_pointPairInvariant_comp_ofComplex_sub_log hs z).mono_left
+      (nhdsWithin_mono _ fun _ h ↦ h.2))
 
 /-- The point-pair invariant is locally integrable in its second variable, for `0 < re s`: its
 singularity on the diagonal is logarithmic. -/

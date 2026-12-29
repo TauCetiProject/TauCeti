@@ -91,7 +91,8 @@ theorem _root_.ContDiffOn.integral_laplacian_smul_eq_add_of_tendsto_sub_log [Com
     filter_upwards [compl_mem_ae_iff.2 (measure_singleton p)] with z hz hzΩ
     exact ((contDiffAt_and_laplacian_update_sub_log c b hz
       (hu.contDiffAt ((Ω.isOpen.sdiff isClosed_singleton).mem_nhds ⟨hzΩ, hz⟩))).2).symm
-  have hvc := hu.continuousOn.update_sub_log_norm_sub hlog
+  have hvc := hu.continuousOn.update_sub_log_norm_sub
+    (hlog.mono_left (nhdsWithin_mono _ fun _ h ↦ h.2))
   have hv2 : ContDiffOn ℝ 2 v (Ω \ {p}) := fun z hz ↦ (contDiffAt_and_laplacian_update_sub_log c b
     hz.2 (hu.contDiffAt ((Ω.isOpen.sdiff isClosed_singleton).mem_nhds hz))).1.contDiffWithinAt
   have h := hv2.integral_laplacian_smul_eq_integral_smul_laplacian_of_continuousOn (μ := volume)
@@ -139,7 +140,7 @@ theorem _root_.ContDiffOn.integral_laplacian_smul_eq_add_of_tendsto_sub_log_comp
   have hsplit (w : ℂ) (x : F) : w • x = w.re • x + Complex.I • (w.im • x) := by
     rw [smul_comm Complex.I w.im, Complex.re_smul_add_im_smul]
   have hloc := hu.continuousOn.locallyIntegrableOn_of_tendsto_sub_log (μ := volume)
-    Ω.isOpen.measurableSet hlog
+    Ω.isOpen.measurableSet (hlog.mono_left (nhdsWithin_mono _ fun _ h ↦ h.2))
   have h₁ := hu.integral_laplacian_smul_eq_add_of_tendsto_sub_log hlog hΔ φ₁
   have h₂ := hu.integral_laplacian_smul_eq_add_of_tendsto_sub_log hlog hΔ φ₂
   have hi₁ := φ₁.integrable_laplacian_smul (by simp) hloc
