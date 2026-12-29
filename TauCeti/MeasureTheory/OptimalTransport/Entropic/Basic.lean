@@ -247,30 +247,14 @@ private theorem eLpNorm_toReal_rnDeriv_sub_le [IsFiniteMeasure μ] [IsFiniteMeas
       t * (2 * μ Set.univ + 2) := by
   let := hπ.isFiniteMeasure
   let := hσ.isFiniteMeasure
-  set S := schroedingerValue R μ ν
-  rcases eq_or_ne t 0 with rfl | ht
-  · -- Both couplings are minimizers, hence equal by uniqueness.
-    simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, ENNReal.coe_zero,
-      add_zero] at hπt hσt
-    obtain rfl := hπ.eq_of_klDiv_eq_schroedingerValue hσ
-      (le_antisymm hπt (schroedingerValue_le_klDiv hπ R))
-      (le_antisymm hσt (schroedingerValue_le_klDiv hσ R)) hS
-    simp
-  have hkey := mul_lintegral_enorm_sub_add_two_mul_klDiv_le (μ := π) (ν := σ) (ρ := R) t
-  rw [← hπ.measure_univ_left, ← hσ.measure_univ_left] at hkey
   rw [eLpNorm_one_eq_lintegral_eNorm (by fun_prop)]
-  set E := ∫⁻ z, ‖(π.rnDeriv R z).toReal - (σ.rnDeriv R z).toReal‖ₑ ∂R
-  -- The midpoint is a coupling, so its entropy is at least `S`; cancel `2 * S` and then `t`.
-  have h1 : (t : ℝ≥0∞) * E + 2 * S ≤ t * (t * (2 * μ Set.univ + 2)) + 2 * S :=
-    calc _ ≤ t * E + 2 * klDiv ((2⁻¹ : ℝ≥0) • π + (2⁻¹ : ℝ≥0) • σ) R := by
-          gcongr
-          exact schroedingerValue_le_klDiv (hπ.smul_add_smul hσ (by norm_num)) R
-      _ ≤ _ := hkey
-      _ ≤ t ^ 2 * (μ Set.univ + μ Set.univ) + (S + (t ^ 2 : ℝ≥0)) + (S + (t ^ 2 : ℝ≥0)) := by
-          gcongr
-      _ = _ := by push_cast; ring
-  exact (ENNReal.mul_le_mul_iff_right (by simpa using ht) (by simp)).1
-    (ENNReal.le_of_add_le_add_right (by finiteness) h1)
+  -- The midpoint is a coupling, so its entropy is at least the Schrödinger value.
+  have hmid := schroedingerValue_le_klDiv (hπ.smul_add_smul hσ (a := (2⁻¹ : ℝ≥0)) (b := 2⁻¹)
+    (by norm_num)) R
+  refine (lintegral_enorm_toReal_rnDeriv_sub_le_of_klDiv_le (c := 0) hS (by simpa using hπt)
+    (by simpa using hσt) (by simpa using hmid)).trans_eq ?_
+  rw [← hπ.measure_univ_left, ← hσ.measure_univ_left, ENNReal.coe_zero]
+  ring
 
 /-- **Existence of the Schrödinger minimizer.** For a finite reference measure and a finite
 source measure, a finite Schrödinger value is attained by a coupling. No topology, separability
@@ -282,7 +266,7 @@ theorem exists_isCoupling_klDiv_eq_schroedingerValue [IsFiniteMeasure μ] [IsFin
     ∃ π, IsCoupling π μ ν ∧ klDiv π R = schroedingerValue R μ ν := by
   -- The densities of a minimizing sequence form a Cauchy sequence in `L¹(R)`, by the
   -- quantitative strict convexity of relative entropy
-  -- `TauCeti.mul_lintegral_enorm_sub_add_two_mul_klDiv_le` applied to midpoints, which are again
+  -- `TauCeti.lintegral_enorm_toReal_rnDeriv_sub_le_of_klDiv_le`, since midpoints are again
   -- couplings. Their limit is the density of a coupling, and Fatou's lemma bounds its entropy.
   set S := schroedingerValue R μ ν
   -- A minimizing sequence whose entropy at step `n` exceeds `S` by less than `t n ^ 2`.

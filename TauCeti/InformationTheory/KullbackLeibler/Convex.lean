@@ -219,7 +219,7 @@ theorem _root_.MeasureTheory.Measure.convexOn_klDiv_left (ρ : Measure α) [IsFi
 
 /-- Relative entropy with respect to a fixed finite measure is a convex function on the convex set
 of probability measures, with values in `ℝ≥0∞`. -/
-theorem _root_.MeasureTheory.Measure.convexOn_klDiv_isProbabilityMeasure (ρ : Measure α)
+theorem _root_.MeasureTheory.Measure.convexOn_klDiv_left_isProbabilityMeasure (ρ : Measure α)
     [IsFiniteMeasure ρ] :
     ConvexOn ℝ≥0 {μ : Measure α | IsProbabilityMeasure μ} fun μ ↦ klDiv μ ρ := by
   refine ρ.convexOn_klDiv_left.subset (fun μ (_ : IsProbabilityMeasure μ) ↦
@@ -415,6 +415,39 @@ theorem mul_lintegral_enorm_sub_add_two_mul_klDiv_le (t : ℝ≥0) :
   simpa only [ENNReal.ofReal_toReal hμx.ne, ENNReal.ofReal_toReal hνx.ne] using
     mul_enorm_sub_add_two_mul_ofReal_klFun_le (μ.rnDeriv ρ x).toReal_nonneg
       (ν.rnDeriv ρ x).toReal_nonneg t
+
+/-- **Near-minimizers of relative entropy have close densities.** Suppose that the relative
+entropies of `μ` and `ν` with respect to `ρ` exceed a finite number `m` by at most `t ^ 2`, and that
+the relative entropy of their midpoint is at least `m - c * t ^ 2`. Then the densities of `μ` and
+`ν` with respect to `ρ` are within `t * (μ univ + ν univ + 2 + 2 * c)` of each other in `L¹(ρ)`. -/
+theorem lintegral_enorm_toReal_rnDeriv_sub_le_of_klDiv_le {m : ℝ≥0∞} (hm : m ≠ ∞) {t c : ℝ≥0}
+    (hμ : klDiv μ ρ ≤ m + t ^ 2) (hν : klDiv ν ρ ≤ m + t ^ 2)
+    (hmid : m ≤ klDiv ((2⁻¹ : ℝ≥0) • μ + (2⁻¹ : ℝ≥0) • ν) ρ + c * t ^ 2) :
+    ∫⁻ x, ‖(μ.rnDeriv ρ x).toReal - (ν.rnDeriv ρ x).toReal‖ₑ ∂ρ ≤
+      t * (μ univ + ν univ + 2 + 2 * c) := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · -- Both entropies are at most that of the midpoint, so the measures agree by strict convexity.
+    simp only [ENNReal.coe_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, add_zero,
+      mul_zero] at hμ hν hmid
+    have hhalf : (2⁻¹ : ℝ≥0) + 2⁻¹ = 1 := by rw [← two_mul, mul_inv_cancel₀ two_ne_zero]
+    obtain rfl : μ = ν := by
+      by_contra hne
+      refine (klDiv_smul_add_smul_lt (by simp) (by simp) hhalf (ne_top_of_le_ne_top hm hμ)
+        (ne_top_of_le_ne_top hm hν) hne).not_ge (le_trans ?_ hmid)
+      calc _ ≤ ((2⁻¹ : ℝ≥0) : ℝ≥0∞) * m + ((2⁻¹ : ℝ≥0) : ℝ≥0∞) * m := by gcongr
+        _ = m := by rw [← add_mul, ← ENNReal.coe_add, hhalf, ENNReal.coe_one, one_mul]
+    simp
+  set E := ∫⁻ x, ‖(μ.rnDeriv ρ x).toReal - (ν.rnDeriv ρ x).toReal‖ₑ ∂ρ
+  set ζ := (2⁻¹ : ℝ≥0) • μ + (2⁻¹ : ℝ≥0) • ν
+  -- Bound the midpoint below and the endpoints above, then cancel `2 * m` and `t`.
+  have hE : (t : ℝ≥0∞) * E + 2 * m ≤ t * (t * (μ univ + ν univ + 2 + 2 * c)) + 2 * m :=
+    calc (t : ℝ≥0∞) * E + 2 * m ≤ t * E + 2 * (klDiv ζ ρ + c * t ^ 2) := by gcongr
+      _ = t * E + 2 * klDiv ζ ρ + 2 * c * t ^ 2 := by ring
+      _ ≤ t ^ 2 * (μ univ + ν univ) + (m + t ^ 2) + (m + t ^ 2) + 2 * c * t ^ 2 :=
+          add_le_add_left ((mul_lintegral_enorm_sub_add_two_mul_klDiv_le t).trans (by gcongr)) _
+      _ = _ := by ring
+  exact (ENNReal.mul_le_mul_iff_right (by simpa using ht) (by simp)).1
+    (ENNReal.le_of_add_le_add_right (by finiteness) hE)
 
 /-! ### Subadditivity and joint convexity -/
 

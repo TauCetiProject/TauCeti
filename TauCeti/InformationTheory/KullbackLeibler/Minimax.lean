@@ -89,9 +89,7 @@ private theorem tvDist_le_of_forall_klDiv_le [Nonempty ι] {m : ℝ≥0∞} (hm 
     (hξ : ∀ i, klDiv ξ (P i) ≤ m + t ^ 2) (hξ' : ∀ i, klDiv ξ' (P i) ≤ m + t ^ 2) :
     tvDist ξ ξ' ≤ 6 * t := by
   set ζ := (2⁻¹ : ℝ≥0) • ξ + (2⁻¹ : ℝ≥0) • ξ'
-  have hζ : IsProbabilityMeasure ζ :=
-    (Measure.convexOn_klDiv_isProbabilityMeasure (0 : Measure X)).1 ‹_› ‹_› zero_le zero_le
-      (by rw [← two_mul, mul_inv_cancel₀ two_ne_zero])
+  have hζ : IsProbabilityMeasure ζ := ⟨by simp [ζ, ENNReal.inv_two_add_inv_two]⟩
   -- The maximum at the midpoint is at least `m`, so it exceeds `m - t ^ 2` for some index `i`.
   obtain ⟨i, hi⟩ : ∃ i, m < klDiv ζ (P i) + t ^ 2 := by
     rw [← lt_iSup_iff, ← ENNReal.iSup_add]
@@ -101,21 +99,14 @@ private theorem tvDist_le_of_forall_klDiv_le [Nonempty ι] {m : ℝ≥0∞} (hm 
     ne_top_of_le_ne_top (by finiteness) hη
   have hac := (klDiv_ne_top_iff.1 (hfin ξ (hξ i))).1
   have hac' := (klDiv_ne_top_iff.1 (hfin ξ' (hξ' i))).1
-  have hkey := mul_lintegral_enorm_sub_add_two_mul_klDiv_le (μ := ξ) (ν := ξ') (ρ := P i) t
-  set E := ∫⁻ x, ‖(ξ.rnDeriv (P i) x).toReal - (ξ'.rnDeriv (P i) x).toReal‖ₑ ∂(P i)
-  have hE : (t : ℝ≥0∞) * E + 2 * m ≤ t * (6 * t) + 2 * m :=
-    calc (t : ℝ≥0∞) * E + 2 * m ≤ t * E + 2 * (klDiv ζ (P i) + t ^ 2) := by gcongr
-      _ = t * E + 2 * klDiv ζ (P i) + 2 * t ^ 2 := by ring
-      _ ≤ t ^ 2 * (1 + 1) + (m + t ^ 2) + (m + t ^ 2) + 2 * t ^ 2 := by
-          simp only [measure_univ] at hkey
-          exact add_le_add_left (hkey.trans (by gcongr; exacts [hξ i, hξ' i])) _
-      _ = t * (6 * t) + 2 * m := by ring
-  have hE' : E ≤ 6 * t := (ENNReal.mul_le_mul_iff_right (by simpa using ht.ne') (by simp)).1
-    (ENNReal.le_of_add_le_add_right (by finiteness) hE)
+  have hE := lintegral_enorm_toReal_rnDeriv_sub_le_of_klDiv_le (c := 1) hm (hξ i) (hξ' i)
+    (by simpa using hi.le)
+  simp only [measure_univ, ENNReal.coe_one] at hE
   rw [tvDist_eq_integral_abs_rnDeriv_sub_rnDeriv hac hac']
   simp_rw [← Real.norm_eq_abs]
   rw [integral_norm_eq_lintegral_eNorm (by fun_prop)]
-  simpa using ENNReal.toReal_mono (by finiteness) hE'
+  refine (ENNReal.toReal_mono (by finiteness) hE).trans_eq ?_
+  norm_num [mul_comm]
 
 /-- **Existence of a closest probability measure.** For every family of finite measures `P i` on a
 nonempty measurable space, some probability measure attains the infimum of `⨆ i, klDiv ξ (P i)`
@@ -189,7 +180,7 @@ theorem iInf_iSup_klDiv_eq_iSup_iInf_sum_mul [Fintype ι] [Nonempty ι] (P : ι 
     ⨅ (ξ : Measure X) (_ : IsProbabilityMeasure ξ), ⨆ i, klDiv ξ (P i) =
       ⨆ w ∈ {w : ι → ℝ≥0 | (∀ i, 0 < w i) ∧ ∑ i, w i = 1},
         ⨅ (ξ : Measure X) (_ : IsProbabilityMeasure ξ), ∑ i, w i * klDiv ξ (P i) :=
-  iInf₂_iSup_eq_iSup₂_iInf₂_sum_mul fun i ↦ Measure.convexOn_klDiv_isProbabilityMeasure (P i)
+  iInf₂_iSup_eq_iSup₂_iInf₂_sum_mul fun i ↦ Measure.convexOn_klDiv_left_isProbabilityMeasure (P i)
 
 end Family
 
@@ -226,8 +217,8 @@ theorem _root_.MeasureTheory.Measure.iInf_max_klDiv_eq_iSup_iInf (μ ν : Measur
     ⨅ (ξ : Measure X) (_ : IsProbabilityMeasure ξ), max (klDiv ξ μ) (klDiv ξ ν) =
       ⨆ a ∈ Ioo (0 : ℝ) 1, ⨅ (ξ : Measure X) (_ : IsProbabilityMeasure ξ),
         ENNReal.ofReal a * klDiv ξ μ + ENNReal.ofReal (1 - a) * klDiv ξ ν :=
-  (Measure.convexOn_klDiv_isProbabilityMeasure μ).iInf₂_max_eq_iSup₂_iInf₂
-    (Measure.convexOn_klDiv_isProbabilityMeasure ν)
+  (Measure.convexOn_klDiv_left_isProbabilityMeasure μ).iInf₂_max_eq_iSup₂_iInf₂
+    (Measure.convexOn_klDiv_left_isProbabilityMeasure ν)
 
 end Pair
 

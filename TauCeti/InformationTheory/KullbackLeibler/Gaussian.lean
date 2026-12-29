@@ -191,8 +191,8 @@ theorem _root_.MeasureTheory.Integrable.ofReal_mul_integral_sub_le_klDiv_gaussia
   rwa [hmgf, log_exp, integral_const_mul] at hle
 
 /-- **Gaussian laws.** For a variance `v ≠ 0`, the infimum of
-`max (klDiv ξ N(a, v)) (klDiv ξ N(b, v))` over probability measures `ξ` is `(a - b) ^ 2 / (8 v)`. It
-is attained at the midpoint `N((a + b) / 2, v)`. -/
+`max (klDiv ξ N(a, v)) (klDiv ξ N(b, v))` over probability measures `ξ` is `(a - b) ^ 2 / (8 v)`.
+By `Real.klDiv_gaussianReal`, the midpoint `N((a + b) / 2, v)` has this value. -/
 theorem _root_.Real.iInf_max_klDiv_gaussianReal (a b : ℝ) {v : ℝ≥0} (hv : v ≠ 0) :
     ⨅ (ξ : Measure ℝ) (_ : IsProbabilityMeasure ξ),
         max (klDiv ξ (gaussianReal a v)) (klDiv ξ (gaussianReal b v)) =

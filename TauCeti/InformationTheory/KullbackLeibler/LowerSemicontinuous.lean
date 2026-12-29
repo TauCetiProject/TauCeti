@@ -20,7 +20,9 @@ proof is Fatou's lemma applied to the entropy integrand `InformationTheory.klFun
 densities.
 
 It is also lower semicontinuous for the total variation distance, on an arbitrary measurable space,
-because it is a supremum of integrals of bounded functions (the Donsker–Varadhan formula).
+because `klDiv μ ρ` is the supremum over bounded measurable functions `f` of
+`∫ f dμ - ∫ (exp f - 1) dρ`, and each of these is continuous in `μ` for the total variation distance
+(`TauCeti.klDiv_eq_iSup_integral_sub_integral_exp_sub_one`).
 
 ## Main results
 
