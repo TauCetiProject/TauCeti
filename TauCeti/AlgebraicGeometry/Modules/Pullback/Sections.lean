@@ -63,7 +63,8 @@ An isomorphism `g^* M ≅ N` matching pulled-back sections of `M` with sections 
 (`Scheme.Hom.exists_pullbackIso_comp_of_pullback`).
 Along equal morphisms, the identifications of pullbacks carry pulled-back sections to pulled-back
 sections (`Scheme.Modules.eqToHom_comp_app_pullbackSections`,
-`Scheme.Modules.pullbackCongr_comp_app_pullbackSections`).
+`Scheme.Modules.pullbackCongr_comp_app_pullbackSections`), and transports of a pulled-back section
+along equalities of modules combine (`Scheme.Modules.eqToHom_app_pullbackSectionsLE_eqToHom_app`).
 
 ## References
 
@@ -684,6 +685,18 @@ lemma _root_.AlgebraicGeometry.Scheme.Modules.eqToHom_comp_app_pullbackSections
         (f.pullbackSections M V t) =
       N.presheaf.map (eqToHom (by rw [h])).op (β.app (g ⁻¹ᵁ V) (g.pullbackSections M V t)) := by
   subst h
+  simp
+
+/-- Transporting along `eqToHom` before and after pulling back a section is pulling back the
+section directly, transported along the composite identification. -/
+lemma _root_.AlgebraicGeometry.Scheme.Modules.eqToHom_app_pullbackSectionsLE_eqToHom_app
+    {X Y : Scheme.{u}} {t : X ⟶ Y} {Q : X.Modules} {M N : Y.Modules}
+    (p₁ : Q = (pullback t).obj M) (p₂ : M = N) {V : Y.Opens} {O : X.Opens}
+    (hO : O ≤ t ⁻¹ᵁ V) (y : Γ(N, V)) :
+    (eqToHom p₁.symm).app O (t.pullbackSectionsLE M V O hO ((eqToHom p₂.symm).app V y)) =
+      (eqToHom (p₁.trans (congrArg (pullback t).obj p₂)).symm).app O
+        (t.pullbackSectionsLE N V O hO y) := by
+  subst p₂ p₁
   simp
 
 /-- For equal morphisms `g = g'`, a morphism `g^* M ⟶ g'^* M ⟶ g'^* N ⟶ P` built from `q : M ⟶ N`
