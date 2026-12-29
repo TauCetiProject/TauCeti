@@ -52,11 +52,16 @@ theorem toGeneralLinear_apply (x : LGroup τ K) :
     toGeneralLinear hτ x = GeneralLinear.pointsMulEquiv n x.left :=
   SemidirectProduct.liftOfInvariant_apply _ _ x
 
-/-- The projection takes the element `(g, 1)` of the L-group to `g`. -/
+/-- The projection takes the element `(p, 1)` of the L-group to the matrix of the point `p`. -/
 @[simp]
+theorem toGeneralLinear_inl (p : WithConv (GeneralLinear.coordinateHopfAlgebra k n →ₐ[k] K)) :
+    toGeneralLinear hτ (inl p) = GeneralLinear.pointsMulEquiv n p := by
+  rw [toGeneralLinear_apply, left_inl]
+
+/-- The projection takes the element of the L-group given by a matrix `g` to `g`. -/
 theorem toGeneralLinear_inl_symm (g : GL (Fin n) K) :
     toGeneralLinear hτ (inl ((GeneralLinear.pointsMulEquiv n).symm g)) = g := by
-  rw [toGeneralLinear_apply, left_inl, MulEquiv.apply_symm_apply]
+  rw [toGeneralLinear_inl, MulEquiv.apply_symm_apply]
 
 /-- An element of the L-group of `GLₙ` is determined by its `GLₙ(K)`-coordinate and its
 `W`-coordinate. -/
