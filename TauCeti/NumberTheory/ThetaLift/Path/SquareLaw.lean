@@ -63,22 +63,6 @@ namespace TauCeti.ThetaLift.Corner
 
 section TuplesSum
 
-private theorem sum_fromRows {m₁ m₂ n R M : Type*} [Fintype (Matrix m₁ n R)]
-    [Fintype (Matrix m₂ n R)] [Fintype (Matrix (m₁ ⊕ m₂) n R)] [AddCommMonoid M]
-    (F : Matrix (m₁ ⊕ m₂) n R → M) :
-    ∑ A : Matrix (m₁ ⊕ m₂) n R, F A =
-      ∑ A₁ : Matrix m₁ n R, ∑ A₂ : Matrix m₂ n R, F (fromRows A₁ A₂) := by
-  rw [← fromRowsEquiv.sum_comp, Fintype.sum_prod_type]
-  simp only [fromRowsEquiv_apply]
-
-private theorem sum_fromCols {m n₁ n₂ R M : Type*} [Fintype (Matrix m n₁ R)]
-    [Fintype (Matrix m n₂ R)] [Fintype (Matrix m (n₁ ⊕ n₂) R)] [AddCommMonoid M]
-    (F : Matrix m (n₁ ⊕ n₂) R → M) :
-    ∑ A : Matrix m (n₁ ⊕ n₂) R, F A =
-      ∑ A₁ : Matrix m n₁ R, ∑ A₂ : Matrix m n₂ R, F (fromCols A₁ A₂) := by
-  rw [← fromColsEquiv.sum_comp, Fintype.sum_prod_type]
-  simp only [fromColsEquiv_apply]
-
 variable {R V B T : Type*} {r : V → ℕ} (c : Corner r B T)
 
 /-- A sum over tuples supported on the old edges of a corner splits into a sum over the tuple on
