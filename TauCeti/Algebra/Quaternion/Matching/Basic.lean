@@ -272,7 +272,7 @@ theorem coe_centralizerAlgEquiv_aeval (h : IsMatching x M) (hM : Irreducible M.c
 theorem coe_centralizerAlgEquiv_self (h : IsMatching x M) (hM : Irreducible M.charpoly)
     (hx : x ∈ Subalgebra.centralizer F {x}) :
     (h.centralizerAlgEquiv hM ⟨x, hx⟩ : Matrix (Fin 2) (Fin 2) F) = M := by
-  simpa using h.coe_centralizerAlgEquiv_aeval hM X (by simpa using hx)
+  simp [centralizerAlgEquiv]
 
 /-- The inverse isomorphism of centralizers takes `q(M)` to `q(x)`, for every polynomial `q`. -/
 @[simp]
@@ -286,7 +286,7 @@ theorem coe_centralizerAlgEquiv_symm_aeval (h : IsMatching x M) (hM : Irreducibl
 theorem coe_centralizerAlgEquiv_symm_self (h : IsMatching x M) (hM : Irreducible M.charpoly)
     (hM' : M ∈ Subalgebra.centralizer F {M}) :
     ((h.centralizerAlgEquiv hM).symm ⟨M, hM'⟩ : ℍ[F,c₁,c₂,c₃]) = x := by
-  simpa using h.coe_centralizerAlgEquiv_symm_aeval hM X (by simpa using hM')
+  simp [centralizerAlgEquiv]
 
 /-- The isomorphism of centralizers takes each element to a matching element. -/
 theorem isMatching_centralizerAlgEquiv (h : IsMatching x M) (hM : Irreducible M.charpoly)

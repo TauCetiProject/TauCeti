@@ -495,6 +495,12 @@ theorem _root_.AdjoinRoot.equivCentralizer_symm_aeval (hA : finrank F A = 4) (hp
     (AdjoinRoot.equivCentralizer hA hp hdeg hx).symm ⟨aeval x q, hq⟩ = AdjoinRoot.mk p q :=
   (AlgEquiv.symm_apply_eq _).2 (Subtype.ext (AdjoinRoot.coe_equivCentralizer_mk ..).symm)
 
+@[simp]
+theorem _root_.AdjoinRoot.equivCentralizer_symm_self (hA : finrank F A = 4) (hp : Irreducible p)
+    (hdeg : p.natDegree = 2) (hx : aeval x p = 0) (h : x ∈ Subalgebra.centralizer F {x}) :
+    (AdjoinRoot.equivCentralizer hA hp hdeg hx).symm ⟨x, h⟩ = AdjoinRoot.root p :=
+  (AlgEquiv.symm_apply_eq _).2 (Subtype.ext (AdjoinRoot.coe_equivCentralizer_root ..).symm)
+
 end Quadratic
 
 section Centralizer
