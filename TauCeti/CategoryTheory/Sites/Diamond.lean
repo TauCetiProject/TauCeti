@@ -21,7 +21,8 @@ points, so the site need not represent composable pairs.
 * `Diamond.presentation` chooses a `Diamond.Presentation` of a diamond.
 * On a subcanonical site, `Diamond.Presentation.atlas` is an epimorphism and
   `Diamond.Presentation.isColimitAtlas` exhibits it as a coequalizer.
-  If identities belong to the given class, `Diamond.uliftYoneda` gives the representable case.
+  If identities belong to the given class, `Diamond.yoneda` and `Diamond.uliftYoneda`
+  give the ordinary and universe-lifted representable cases.
 * With full sheafification on a subcanonical site,
   `Diamond.Presentation.isIso_pullbackLift` identifies the
   relation with the fibre product of the atlas with itself.
@@ -30,8 +31,8 @@ points, so the site need not represent composable pairs.
 
 * Peter Scholze, *Étale cohomology of diamonds*, Definitions 11.1–11.2 and
   Proposition 11.3 (i)–(ii), p. 54. Here the quotient uses the supplied topology.
-* The atlas comparison is related to `quotientPresheaf.isKernelPair_π`,
-  `quotientPresheaf.isKernelPair_uliftπ` and `quotientSheaf.kernelPair` in Tau Ceti.
+* The atlas comparison uses `quotientSheaf.kernelPair_of_equivalence`, obtained from
+  `quotientPresheaf.isKernelPair_uliftπ_of_equivalence` by sheafification.
 -/
 
 public section
@@ -138,11 +139,20 @@ theorem diagonal_def (proet : MorphismProperty C) [proet.ContainsIdentities] (X 
         asIso (quotientSheaf.π J (𝟙 X) (𝟙 X))⟩ :
         Presentation J proet (J.uliftYoneda.{w}.obj X)) := (rfl)
 
-/-- Representables are diamonds if identities are pro-étale. -/
+/-- Universe-lifted representables are diamonds if identities are pro-étale. -/
 @[simp]
 theorem uliftYoneda (proet : MorphismProperty C) [proet.ContainsIdentities] (X : C) :
     Diamond J proet (J.uliftYoneda.{w}.obj X) :=
   ⟨diagonal proet X⟩
+
+/-- Representables are diamonds if identities are pro-étale. -/
+@[simp]
+theorem yoneda {J : GrothendieckTopology C} [J.Subcanonical] [HasWeakSheafify J (Type v)]
+    (proet : MorphismProperty C) [proet.ContainsIdentities] (X : C) :
+    Diamond.{0} J proet (J.yoneda.obj X) := by
+  let P := diagonal.{0} (J := J) proet X
+  exact ⟨{ P with iso := (GrothendieckTopology.uliftYonedaIsoYoneda.{0, v} J).symm.app X ≪≫
+    P.iso }⟩
 
 variable (P : Presentation J proet F)
 

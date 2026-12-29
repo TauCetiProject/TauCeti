@@ -50,9 +50,6 @@ when sheafifying on a large site.
   `TauCeti.CategoryTheory.quotientPresheaf.isKernelPair_uliftπ_of_equivalence`: jointly monic
   legs defining an equivalence on every set of points give the kernel pair of the projection
   and, after universe lifting, of the lifted projection.
-* `TauCeti.CategoryTheory.quotientPresheaf.isKernelPair_π`,
-  `TauCeti.CategoryTheory.quotientPresheaf.isKernelPair_uliftπ`: for an equivalence relation
-  `(t, s)`, `h_R ⇉ h_U` is the kernel pair of `π`, and its universe lift that of `uliftπ`.
 
 ## References
 
@@ -191,12 +188,6 @@ theorem quotientPresheaf.isKernelPair_π_of_equivalence [JointlyMono₂ t s]
     exact JointlyMono₂.right_cancellation (p₁ := t) (p₂ := s) a b ht hs
   · exact fun a b ↦ (quotientPresheaf.π_app_eq_iff (h (unop T)) a b).mp
 
-/-- For an equivalence relation `(t, s)`, `h_R ⇉ h_U` is the kernel pair of the projection onto
-the presheaf quotient. -/
-theorem quotientPresheaf.isKernelPair_π (h : IsEquivalenceRelation t s) :
-    IsKernelPair (quotientPresheaf.π s t) (yoneda.map t) (yoneda.map s) :=
-  quotientPresheaf.isKernelPair_π_of_equivalence h.equivalence_ofPairHom
-
 variable (s t)
 
 /-- The projection from the universe-lifted `h_U` onto the universe-lifted presheaf quotient: the
@@ -279,13 +270,5 @@ theorem quotientPresheaf.isKernelPair_uliftπ_of_equivalence [JointlyMono₂ t s
       (uliftYoneda.{w}.map s) :=
   ((Functor.whiskeringRight Cᵒᵖ _ _).obj uliftFunctor.{w, v}).map_isPullback
     (quotientPresheaf.isKernelPair_π_of_equivalence h)
-
-/-- For an equivalence relation `(t, s)`, the universe-lifted `h_R ⇉ h_U` is the kernel pair of
-the projection onto the universe-lifted presheaf quotient: the image of
-`quotientPresheaf.isKernelPair_π` under whiskering by `uliftFunctor`, which preserves limits. -/
-theorem quotientPresheaf.isKernelPair_uliftπ (h : IsEquivalenceRelation t s) :
-    IsKernelPair (quotientPresheaf.uliftπ.{w} s t) (uliftYoneda.{w}.map t)
-      (uliftYoneda.{w}.map s) :=
-  quotientPresheaf.isKernelPair_uliftπ_of_equivalence h.equivalence_ofPairHom
 
 end TauCeti.CategoryTheory
