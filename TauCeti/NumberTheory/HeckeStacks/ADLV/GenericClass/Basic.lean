@@ -47,8 +47,8 @@ in `GL_n(O) π ^ (-a) GL_n(O)`, for which the occurring classes are exactly the 
   classes and the generic class depend only on the double coset `I w I`.
 * `TauCeti.ADLV.IsGenericClass.exists_hasNewtonSlopes`: two generic classes for the same element
   have a common tuple of Newton slopes, if `σ` preserves a valuation `v` with `v π ≠ 1`.
-* `TauCeti.ADLV.IsGenericClass.eq`: the generic class is unique, if moreover `σ` fixes `π` and has
-  elements of every minimal period.
+* `TauCeti.ADLV.IsGenericClass.unique`: the generic class is unique, if moreover `σ` fixes `π` and
+  has elements of every minimal period.
 * `TauCeti.ADLV.occurringClasses_diagonal_zpow`: the classes which occur in
   `GL_n(O) π ^ μ GL_n(O)` are the acceptable classes for `μ`.
 * `TauCeti.ADLV.occurringClasses_iwahoriWeylLift_subset`: the upper bound at Iwahori level.
@@ -164,8 +164,8 @@ theorem IsGenericClass.exists_hasNewtonSlopes {Γ₀ : Type*} [LinearOrderedComm
 
 /-- **The generic class is unique**, if `σ` preserves a valuation `v` with `v π ≠ 1`, fixes `π` and
 has elements of every minimal period. -/
-theorem IsGenericClass.eq {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation L Γ₀}
-    (hv : ∀ x, v (σ x) = v x) (hvπ : v π ≠ 1) (hσπ : σ π = π)
+theorem IsGenericClass.unique {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
+    {v : Valuation L Γ₀} (hv : ∀ x, v (σ x) = v x) (hvπ : v π ≠ 1) (hσπ : σ π = π)
     (hper : ∀ n ≠ 0, ∃ x, minimalPeriod σ x = n) (h : IsGenericClass σ π I w c)
     (h' : IsGenericClass σ π I w c') : c = c' :=
   (h'.2 c h.1).antisymm hv hvπ hσπ hper (h.2 c' h'.1)
