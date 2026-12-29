@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Combinatorics.Enumerative.ExponentialStructure.GeneratingFunction
+import TauCeti.Order.Partition.ProductFactors
 
 /-!
 # The exponential structure of partition lattices

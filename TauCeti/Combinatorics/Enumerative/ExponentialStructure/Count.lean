@@ -14,9 +14,7 @@ import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Combinatorics.Enumerative.Bell.Finpartition
 import TauCeti.Data.Fintype.Fiber.Basic
-import TauCeti.Order.Hom.Set
 import TauCeti.Order.Interval.Set.Pi
-import TauCeti.Order.Partition.Fin
 import TauCeti.Order.Partition.ProductFactors
 
 /-!
@@ -45,7 +43,6 @@ of type `p` times `∏ M(i)`, because `∏ M(i)` minimal elements lie below each
   `TauCeti.IsExponentialStructure.nonempty_orderIso_Iic_iff` is the equivalence.
 * `TauCeti.IsExponentialStructure.existsUnique_nonempty_orderIso_Iic`: there is exactly one such
   partition `p` of `n`: the type is well defined.
-* `Finpartition.nonempty_orderIso_Iic_pi_iff`: in `Π_n` the type is given by the block sizes.
 * `TauCeti.IsExponentialStructure.natCard_nonempty_orderIso_Iic_mul_prod_denom`,
   `TauCeti.IsExponentialStructure.natCard_nonempty_orderIso_Iic_mul_eq_factorial_mul_denom`: the
   number of elements of type `p`.
@@ -85,21 +82,9 @@ lattice of partitions of `Fin n` sends `π` to a partition whose block sizes are
 theorem map_card_parts_eq (hQ : IsExponentialStructure Q) (hρ : IsMin ρ) (hρπ : ρ ≤ π)
     (e : Set.Ici ρ ≃o Finpartition (univ : Finset (Fin n)))
     (f : Set.Iic π ≃o ((i : p.parts) → Q i)) :
-    (e ⟨π, hρπ⟩).parts.val.map card = p.parts := by
-  -- compare the two decompositions of the interval `[ρ, π]` into partition lattices
-  obtain ⟨g⟩ := f.nonempty_orderIso_Icc_pi_of_isMin hρ hρπ
+    (e ⟨π, hρπ⟩).parts.val.map card = p.parts :=
+  (e.nonempty_orderIso_Icc_pi_iff hρπ p).1 <| f.nonempty_orderIso_Icc_pi_of_isMin hρ hρπ
     fun _ _ hσ => hQ.nonempty_orderIso_Ici_of_isMin hσ
-  obtain ⟨k⟩ := e.nonempty_orderIso_Icc_fin hρπ
-  generalize e ⟨π, hρπ⟩ = σ at k ⊢
-  have h := (k.symm.trans g).map_card_eq_of_pi_finpartition
-    (fun B => card_pos.1 (by simpa using σ.nonempty_of_mem_parts B.property))
-    (fun i => card_pos.1 (by simpa using p.parts_pos Multiset.coe_mem))
-    (by simp only [card_fin]
-        rw [sum_coe_sort σ.parts card, σ.sum_card_parts, card_fin, ← Multiset.sum_eq_sum_coe,
-          p.parts_sum])
-  simp only [card_fin, Multiset.map_univ_coe] at h
-  rw [← h, univ_eq_attach, attach_val]
-  exact (Multiset.attach_map_val' σ.parts.val card).symm
 
 /-- In an exponential structure, the elements below `π` in `Q n` form the product of the `Q i` over
 the parts `i` of some partition of `n`. -/
@@ -195,13 +180,3 @@ theorem natCard_nonempty_orderIso_Iic_mul_eq_factorial_mul_denom (hQ : IsExponen
 end IsExponentialStructure
 
 end TauCeti
-
-/-- In the lattice of partitions of `Fin n`, the elements below `σ` form the product of the lattices
-of partitions of `Fin i` over the parts `i` of the partition `p` of `n` exactly when `p` consists of
-the block sizes of `σ`. -/
-theorem Finpartition.nonempty_orderIso_Iic_pi_iff {n : ℕ}
-    (σ : Finpartition (univ : Finset (Fin n))) (p : n.Partition) :
-    Nonempty (Set.Iic σ ≃o ((i : p.parts) → Finpartition (univ : Finset (Fin i)))) ↔
-      σ.parts.val.map card = p.parts := by
-  simpa using TauCeti.isExponentialStructure_finpartition.nonempty_orderIso_Iic_iff (π := σ)
-    (p := p) isMin_bot bot_le ((Set.orderIsoOfEq _ _ Set.Ici_bot).trans OrderIso.Set.univ)

@@ -32,6 +32,8 @@ partitions with block sizes `p`, divided by the product of the `M(i)` over the p
 
 ## Main results
 
+* `TauCeti.IsExponentialStructure.algebraMap_mul_sum_eq_sum_partition`: the sum over `Q n` of any
+  weight that depends only on the type, as a sum over the partitions of `n`.
 * `TauCeti.IsExponentialStructure.denomEGF_sum_eq_subst`: the compositional formula.
 * `TauCeti.IsExponentialStructure.denomEGF_sum_eq_exp`: the exponential formula.
 * `TauCeti.IsExponentialStructure.denomEGF_natCard_eq_exp`: the numbers of elements of the `Q n`.
@@ -90,10 +92,12 @@ theorem denomEGF_add (a b : ℕ → K) : denomEGF Q (a + b) = denomEGF Q a + den
   simp [mul_add]
 
 @[simp]
-theorem denomEGF_smul {S : Type*} [Semiring S] [Module S K] [SMulCommClass S K K] (s : S)
-    (a : ℕ → K) : denomEGF Q (s • a) = s • denomEGF Q a := by
+theorem denomEGF_smul {S : Type*} [Semiring S] [Module S K] (s : S) (a : ℕ → K) :
+    denomEGF Q (s • a) = s • denomEGF Q a := by
   ext n
-  simp [mul_smul_comm]
+  let _ : AddCommGroup K := Module.addCommMonoidToAddCommGroup ℚ
+  simp only [coeff_denomEGF, PowerSeries.coeff_smul, Pi.smul_apply, ← Algebra.smul_def,
+    smul_comm _ s]
 
 /-- For the partition lattices, whose denominators are `1`, the series `∑ a(n) Xⁿ / (n! M(n))` is
 the exponential generating function. -/
@@ -127,8 +131,9 @@ theorem constantCoeff_denomEGF (hQ : IsExponentialStructure Q) (a : ℕ → K) :
 theorem factorial_mul_denom_mul_coeff_denomEGF (hQ : IsExponentialStructure Q) (a : ℕ → K)
     (n : ℕ) : (n ! * denom Q n : K) * coeff n (denomEGF Q a) = a n := by
   have hM : (denom Q n : ℚ) ≠ 0 := Nat.cast_ne_zero.2 (denom_pos hQ n).ne'
-  rw [coeff_denomEGF, ← mul_assoc, ← map_natCast (algebraMap ℚ K), ← map_natCast (algebraMap ℚ K),
-    ← map_mul, ← map_mul, mul_one_div_cancel (by positivity), map_one, one_mul]
+  simpa only [coeff_denomEGF, map_mul, map_natCast, map_one, one_mul, mul_assoc] using
+    congrArg (fun r : ℚ => algebraMap ℚ K r * a n)
+      (mul_one_div_cancel (by positivity : (n ! * denom Q n : ℚ) ≠ 0))
 
 /-- A sequence is determined by its generating function `∑ a(n) Xⁿ / (n! M(n))`. -/
 @[simp]
@@ -138,15 +143,11 @@ theorem denomEGF_inj (hQ : IsExponentialStructure Q) {a b : ℕ → K} :
     rw [← hQ.factorial_mul_denom_mul_coeff_denomEGF a n, h,
       hQ.factorial_mul_denom_mul_coeff_denomEGF], fun h => h ▸ rfl⟩
 
-end Semiring
-
-variable [CommRing K] [Algebra ℚ K] [∀ n, Fintype (Q n)]
-
 /-- If an element of `Q n` of type `p` has the weight `G p`, then the sum of the weights, divided by
 `M(n)`, is the sum over the partitions `p` of `n` of `G p / ∏ M(i)` times the number of partitions
 of `Fin n` with block sizes `p`. The product is over the parts `i` of `p`. -/
-private theorem algebraMap_mul_sum_eq_sum_partition (hQ : IsExponentialStructure Q) {n : ℕ}
-    (w : Q n → K) (G : n.Partition → K)
+theorem algebraMap_mul_sum_eq_sum_partition (hQ : IsExponentialStructure Q) {n : ℕ}
+    [Fintype (Q n)] (w : Q n → K) (G : n.Partition → K)
     (hw : ∀ π, ∃ p : n.Partition,
       Nonempty (Set.Iic π ≃o ((i : p.parts) → Q i)) ∧ w π = G p) :
     algebraMap ℚ K (1 / denom Q n) * ∑ π, w π = ∑ p : n.Partition,
@@ -171,8 +172,12 @@ private theorem algebraMap_mul_sum_eq_sum_partition (hQ : IsExponentialStructure
       p.parts.bell * (1 / (p.parts.map (denom Q)).prod) := by
     field_simp
     exact_mod_cast hN
-  rw [nsmul_eq_mul, nsmul_eq_mul, ← mul_assoc, ← mul_assoc, ← map_natCast (algebraMap ℚ K),
-    ← map_natCast (algebraMap ℚ K), ← map_mul, ← map_mul, key]
+  simpa only [map_mul, map_natCast, mul_assoc, nsmul_eq_mul] using
+    congrArg (fun r : ℚ => algebraMap ℚ K r * G p) key
+
+end Semiring
+
+variable [CommRing K] [Algebra ℚ K] [∀ n, Fintype (Q n)]
 
 /-- **The compositional formula for exponential structures** (Stanley, *Enumerative Combinatorics*,
 vol. 2, Theorem 5.5.4). Let `f 0 = 0`. Suppose that every element `π` of `Q n` has the weight

@@ -23,12 +23,13 @@ The interval `Icc x y` of `Π i, π i` is order isomorphic to the product of the
 ideals `Iic (x i)` (`Pi.iicOrderIso`), and the principal filter `Ici x` to the product of the
 principal filters `Ici (x i)` (`Pi.iciOrderIso`), all by restriction to coordinates.
 
-If the principal ideal `Iic y` of an arbitrary preorder is order isomorphic to a product of
-preorders `β i`, then the minimal elements below `y` are counted by the product of the numbers of
-minimal elements of the `β i` (`OrderIso.natCard_isMin_and_le_eq_prod`). If moreover the principal
-filter of every minimal element of `β i` is order isomorphic to `γ i`, then for every minimal
-`x ≤ y` the interval `Icc x y` is order isomorphic to the product of the `γ i`
-(`OrderIso.nonempty_orderIso_Icc_pi_of_isMin`).
+Suppose that the principal ideal `Iic y` of an arbitrary preorder is order isomorphic to a product
+of preorders `β i`. For a finite index type, the number of minimal elements below `y` is the product
+of the numbers of minimal elements of the `β i` (`OrderIso.natCard_isMin_and_le_eq_prod`); the
+numbers are values of `Nat.card`, so an infinite set of minimal elements counts as zero. For any
+index type, if the principal filter of every minimal element of `β i` is order isomorphic to `γ i`,
+then for every minimal `x ≤ y` the interval `Icc x y` is order isomorphic to the product of the
+`γ i` (`OrderIso.nonempty_orderIso_Icc_pi_of_isMin`).
 
 A point `x` of the box `Icc a b` in `Π i, π i` stays in the box obtained by replacing `b i`
 with `s ≥ x i`, or by replacing `a i` with `s ≤ x i`. Only the indicated comparison with
@@ -55,6 +56,11 @@ exactly when `|x i| ≤ a i` for every `i` (`Set.mem_Icc_neg_iff_forall_abs_le`)
   `IsExponentialStructure.card_isMin_Iic_eq_prod_denomSeq` in
   `EnumerativeCombinatorics/ExponentialFormula/ExponentialStructureFormula.lean`, which treat the
   members of an exponential structure.
+* `OrderIso.nonempty_orderIso_Icc_pi_of_isMin`, with its proof and its use for
+  `TauCeti.isExponentialStructure_iff`, is shared with
+  https://github.com/TauCetiProject/TauCeti/pull/74016 by @chrisromanmiller, and
+  `OrderIso.natCard_isMin_and_le_eq_prod` generalizes `IsExponentialStructure.natCard_isMin_and_le`
+  there from exponential structures to preorders.
 -/
 
 public section
