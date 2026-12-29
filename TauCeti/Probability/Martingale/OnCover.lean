@@ -12,10 +12,10 @@ public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Nonsplitting
 public import TauCeti.Probability.Process.Filtration.Comp
 public import TauCeti.Probability.Process.RunningMax
+import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Order.Interval.Finset.SuccPred
 import Mathlib.Order.SuccPred.LinearLocallyFinite
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.MeasurePreserving
-import TauCeti.Probability.Martingale.Difference.Series
 
 /-!
 # Martingales with relatively σ-integrable levels
@@ -386,27 +386,6 @@ theorem martingaleOnCover_iff_succ_sub [SuccOrder ι] [IsSuccArchimedean ι] :
     fun i ↦ hf.isRelativeCondExp_sub (le_succ i)⟩,
     fun ⟨hf, hσ, hs⟩ ↦ MartingaleOnCover.of_succ_sub hf hσ hs⟩
 
-/-- Adding an initial value to the partial sums of martingale differences gives a martingale
-on a cover. The initial value and the differences are σ-integrable at time zero, and the first
-difference is revealed at time one. -/
-theorem martingaleOnCover_sum_range {ℱ : Filtration ℕ m} {u : Ω → E} {d : ℕ → Ω → E}
-    (hu : StronglyMeasurable[ℱ 0] u) (huσ : SigmaIntegrable (ℱ 0) u μ)
-    (hd : ∀ n, StronglyMeasurable[ℱ (n + 1)] (d n)) (hdσ : ∀ n, SigmaIntegrable (ℱ 0) (d n) μ)
-    (hc : ∀ n, IsRelativeCondExp (ℱ.le n) μ (d n) 0) :
-    MartingaleOnCover (fun n ω ↦ u ω + ∑ k ∈ Finset.range n, d k ω) ℱ μ := by
-  have hsum (n : ℕ) : SigmaIntegrable (ℱ 0) (fun ω ↦ u ω + ∑ k ∈ Finset.range n, d k ω) μ := by
-    induction n with
-    | zero => simpa using huσ
-    | succ n ih =>
-      refine (ih.add (hdσ n)).congr (Eventually.of_forall fun ω ↦ ?_)
-      simp only [Pi.add_apply, Finset.sum_range_succ, add_assoc]
-  refine MartingaleOnCover.of_succ_sub
-    (fun n ↦ (hu.mono (ℱ.mono (Nat.zero_le n))).add
-      (TauCeti.MeasureTheory.stronglyMeasurable_sum_range_of_succ hd n))
-    (fun i j _ ↦ (hsum j).mono_measurableSpace (ℱ.mono (Nat.zero_le i))) fun n ↦ ?_
-  refine (hc n).congr_left (Eventually.of_forall fun ω ↦ ?_)
-  simp [Finset.sum_range_succ]
-
 section IntervalSum
 
 open Finset
@@ -475,6 +454,28 @@ theorem martingaleOnCover_add_sum_Ioc_iff {u : Ω → E} :
     exact (martingaleOnCover_const_fun hm hσ).add hd
 
 end IntervalSum
+
+/-- Adding an initial value to the partial sums of martingale differences gives a martingale
+on a cover. The initial value and the differences are σ-integrable at time zero, and the first
+difference is revealed at time one. -/
+theorem martingaleOnCover_sum_range {ℱ : Filtration ℕ m} {u : Ω → E} {d : ℕ → Ω → E}
+    (hu : StronglyMeasurable[ℱ 0] u) (huσ : SigmaIntegrable (ℱ 0) u μ)
+    (hd : ∀ n, StronglyMeasurable[ℱ (n + 1)] (d n)) (hdσ : ∀ n, SigmaIntegrable (ℱ 0) (d n) μ)
+    (hc : ∀ n, IsRelativeCondExp (ℱ.le n) μ (d n) 0) :
+    MartingaleOnCover (fun n ω ↦ u ω + ∑ k ∈ Finset.range n, d k ω) ℱ μ := by
+  have shift (n : ℕ) (ω : Ω) :
+      ∑ k ∈ Finset.range n, d k ω = ∑ j ∈ Finset.Ioc 0 n, d (j - 1) ω := by
+    simpa only [Finset.range_eq_Ico, ← Finset.Ico_succ_succ_eq_Ioc, Order.succ_eq_add_one,
+      Nat.add_sub_cancel] using Finset.sum_Ico_add' (fun j ↦ d (j - 1) ω) 0 n 1
+  simp_rw [shift]
+  refine (martingaleOnCover_add_sum_Ioc_iff (d := fun j ↦ d (j - 1))).mpr
+    ⟨fun i ↦ hu.mono (ℱ.mono (Nat.zero_le i)),
+      fun i ↦ huσ.mono_measurableSpace (ℱ.mono (Nat.zero_le i)), fun j hj ↦ ?_⟩
+  refine ⟨?_, fun t ↦ (hdσ _).mono_measurableSpace (ℱ.mono (Nat.zero_le t)), fun i hij ↦ ?_⟩
+  · obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hj.ne'
+    exact hd n
+  · rw [← Nat.covBy_iff_add_one_eq.mp hij, Nat.add_sub_cancel]
+    exact hc i
 
 /-- **A single martingale difference.** For an `ℱ j`-measurable integrable `D` with
 `E[D | ℱ (j - 1)] = 0`, the process indexed by `ℤ` that vanishes before time `j` and equals `D`
