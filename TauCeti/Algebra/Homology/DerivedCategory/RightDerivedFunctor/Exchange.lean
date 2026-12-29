@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Adjunction
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Homology
 public import TauCeti.Algebra.Homology.DerivedCategory.Square
-import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
 public import Mathlib.CategoryTheory.Adjunction.Mates
 
 /-!
@@ -30,77 +29,6 @@ open CategoryTheory DerivedCategory Limits Functor
 
 universe w₁ w₂ w₃ w₄
 
-namespace CategoryTheory.Functor
-
-variable {A B C : Type*} [Category* A] [Category* B] [Category* C]
-  [Abelian A] [Abelian B] [Abelian C]
-  [HasDerivedCategory.{w₁} A] [HasDerivedCategory.{w₂} B] [HasDerivedCategory.{w₃} C]
-
-/-- After an exact functor, the degree-zero cohomology of a total right derived functor on
-a single object identifies with the composite of the ordinary functors. -/
-def rightDerivedFunctorCompMapDerivedCategoryHomologyZeroIso
-    (R : A ⥤ B) (G : B ⥤ C) [R.Additive] [PreservesFiniteLimits R]
-    [HasInjectiveResolutions A] [TauCeti.HasKInjectiveResolutions A]
-    [G.Additive] [PreservesFiniteLimits G] [PreservesFiniteColimits G] (X : A) :
-    G.obj (R.obj X) ≅
-      (homologyFunctor C 0).obj
-        (G.mapDerivedCategory.obj (R.rightDerivedFunctor.obj ((singleFunctor A 0).obj X))) := by
-  let u := (R.rightDerivedFunctorSingleUnit 0).app X
-  let h := G.mapDerivedCategoryCompHomologyFunctorIso 0
-  have : IsIso ((homologyFunctor C 0).map (G.mapDerivedCategory.map u)) := by
-    rw [← isIso_comp_right_iff _ (h.hom.app (R.rightDerivedFunctor.obj
-      ((singleFunctor A 0).obj X))), dsimp% h.hom.naturality u]
-    dsimp only [u]
-    infer_instance
-  exact ((singleFunctorCompHomologyFunctorIso C 0).app (G.obj (R.obj X))).symm ≪≫
-    (homologyFunctor C 0).mapIso ((G.mapDerivedCategorySingleFunctor 0).app (R.obj X)).symm ≪≫
-    asIso ((homologyFunctor C 0).map (G.mapDerivedCategory.map u))
-
-/-- The degree-zero comparison for an exact functor after a total right derived functor
-uses the exact functor's single-complex comparison followed by the right derived unit. -/
-@[simp, reassoc]
-theorem rightDerivedFunctorCompMapDerivedCategoryHomologyZeroIso_hom
-    (R : A ⥤ B) (G : B ⥤ C) [R.Additive] [PreservesFiniteLimits R]
-    [HasInjectiveResolutions A] [TauCeti.HasKInjectiveResolutions A]
-    [G.Additive] [PreservesFiniteLimits G] [PreservesFiniteColimits G] (X : A) :
-    (R.rightDerivedFunctorCompMapDerivedCategoryHomologyZeroIso G X).hom =
-      (singleFunctorCompHomologyFunctorIso C 0).inv.app (G.obj (R.obj X)) ≫
-        (homologyFunctor C 0).map ((G.mapDerivedCategorySingleFunctor 0).inv.app (R.obj X)) ≫
-        (homologyFunctor C 0).map (G.mapDerivedCategory.map
-          ((R.rightDerivedFunctorSingleUnit 0).app X)) := by
-  simp [rightDerivedFunctorCompMapDerivedCategoryHomologyZeroIso]
-
-/-- Before a total right derived functor, the image of a single object under an exact functor
-can be replaced by the single complex of its ordinary image, and degree-zero cohomology
-then recovers the ordinary composite. -/
-def mapDerivedCategoryCompRightDerivedFunctorHomologyZeroIso
-    (H : A ⥤ B) (R : B ⥤ C) [R.Additive] [PreservesFiniteLimits R]
-    [HasInjectiveResolutions B] [TauCeti.HasKInjectiveResolutions B]
-    [H.Additive] [PreservesFiniteLimits H] [PreservesFiniteColimits H] (X : A) :
-    R.obj (H.obj X) ≅
-      (homologyFunctor C 0).obj
-        (R.rightDerivedFunctor.obj (H.mapDerivedCategory.obj ((singleFunctor A 0).obj X))) :=
-  ((singleFunctorCompHomologyFunctorIso C 0).app (R.obj (H.obj X))).symm ≪≫
-    asIso ((homologyFunctor C 0).map ((R.rightDerivedFunctorSingleUnit 0).app (H.obj X))) ≪≫
-    (R.rightDerivedFunctor ⋙ homologyFunctor C 0).mapIso
-      ((H.mapDerivedCategorySingleFunctor 0).app X).symm
-
-/-- The degree-zero comparison for a total right derived functor after an exact functor
-uses the right derived unit followed by the exact functor's single-complex comparison. -/
-@[simp, reassoc]
-theorem mapDerivedCategoryCompRightDerivedFunctorHomologyZeroIso_hom
-    (H : A ⥤ B) (R : B ⥤ C) [R.Additive] [PreservesFiniteLimits R]
-    [HasInjectiveResolutions B] [TauCeti.HasKInjectiveResolutions B]
-    [H.Additive] [PreservesFiniteLimits H] [PreservesFiniteColimits H] (X : A) :
-    (H.mapDerivedCategoryCompRightDerivedFunctorHomologyZeroIso R X).hom =
-      (singleFunctorCompHomologyFunctorIso C 0).inv.app (R.obj (H.obj X)) ≫
-        (homologyFunctor C 0).map ((R.rightDerivedFunctorSingleUnit 0).app (H.obj X)) ≫
-        (homologyFunctor C 0).map (R.rightDerivedFunctor.map
-          ((H.mapDerivedCategorySingleFunctor 0).inv.app X)) := by
-  simp [mapDerivedCategoryCompRightDerivedFunctorHomologyZeroIso]
-
-end CategoryTheory.Functor
-
 namespace CategoryTheory.TwoSquare
 
 variable {A B C D : Type*} [Category* A] [Category* B] [Category* C] [Category* D]
@@ -111,15 +39,19 @@ variable {A B C D : Type*} [Category* A] [Category* B] [Category* C] [Category* 
   {G : A ⥤ B} {H : C ⥤ D} {L : A ⥤ C} {L' : B ⥤ D} {R : C ⥤ A} {R' : D ⥤ B}
   [G.Additive] [PreservesFiniteLimits G] [PreservesFiniteColimits G]
   [H.Additive] [PreservesFiniteLimits H] [PreservesFiniteColimits H]
-  [L.Additive] [PreservesFiniteLimits L] [PreservesFiniteColimits L]
-  [L'.Additive] [PreservesFiniteLimits L'] [PreservesFiniteColimits L']
-  [R.Additive] [R'.Additive]
+  [PreservesFiniteLimits L] [PreservesFiniteLimits L']
 
 /-- On an object concentrated in one degree, the comparison to total right derived functors
 intertwines the mate of the ordinary square and the mate of the derived square. -/
 @[reassoc]
 theorem mateEquiv_mapDerivedCategory_app_singleFunctor_obj
     (α : TwoSquare G L L' H) (a : L ⊣ R) (a' : L' ⊣ R') (X : C) (n : ℤ) :
+    letI := a.isLeftAdjoint
+    letI := a'.isLeftAdjoint
+    letI := L.additive_of_preserves_binary_products
+    letI := L'.additive_of_preserves_binary_products
+    letI := a.right_adjoint_additive
+    letI := a'.right_adjoint_additive
     (G.mapDerivedCategorySingleFunctor n).inv.app (R.obj X) ≫
         G.mapDerivedCategory.map ((R.rightDerivedFunctorSingleUnit n).app X) ≫
         (mateEquiv a.mapDerivedCategoryAdjunction a'.mapDerivedCategoryAdjunction
@@ -127,6 +59,12 @@ theorem mateEquiv_mapDerivedCategory_app_singleFunctor_obj
       (singleFunctor B n).map ((mateEquiv a a' α).app X) ≫
         (R'.rightDerivedFunctorSingleUnit n).app (H.obj X) ≫
         R'.rightDerivedFunctor.map ((H.mapDerivedCategorySingleFunctor n).inv.app X) := by
+  have := a.isLeftAdjoint
+  have := a'.isLeftAdjoint
+  have := L.additive_of_preserves_binary_products
+  have := L'.additive_of_preserves_binary_products
+  have := a.right_adjoint_additive
+  have := a'.right_adjoint_additive
   apply (a'.mapDerivedCategoryAdjunction.homEquiv _ _).symm.injective
   rw [← cancel_mono ((H.mapDerivedCategorySingleFunctor n).hom.app X)]
   simp only [Adjunction.homEquiv_counit, Functor.map_comp, Category.assoc,
@@ -152,25 +90,42 @@ theorem mateEquiv_mapDerivedCategory_app_singleFunctor_obj
   simp only [← (singleFunctor D n).map_comp, mateEquiv_counit]
 
 variable [HasInjectiveResolutions C] [HasInjectiveResolutions D]
-  [PreservesFiniteLimits R] [PreservesFiniteLimits R']
 
 /-- The degree-zero cohomology of the derived mate on an object placed in degree zero is
 the ordinary mate under the canonical comparisons of the source and target. -/
 @[reassoc]
 theorem homologyFunctor_map_mateEquiv_mapDerivedCategory_app_singleFunctor_obj
     (α : TwoSquare G L L' H) (a : L ⊣ R) (a' : L' ⊣ R') (X : C) :
-    (R.rightDerivedFunctorCompMapDerivedCategoryHomologyZeroIso G X).hom ≫
+    letI := a.isLeftAdjoint
+    letI := a'.isLeftAdjoint
+    letI := L.additive_of_preserves_binary_products
+    letI := L'.additive_of_preserves_binary_products
+    letI := a.right_adjoint_additive
+    letI := a'.right_adjoint_additive
+    letI := a.isRightAdjoint
+    letI := a'.isRightAdjoint
+    (R.rightDerivedFunctorCompMapDerivedCategoryHomologyZeroIso G).hom.app X ≫
         (homologyFunctor B 0).map
           ((mateEquiv a.mapDerivedCategoryAdjunction a'.mapDerivedCategoryAdjunction
             α.mapDerivedCategory).app ((singleFunctor C 0).obj X)) =
       (mateEquiv a a' α).app X ≫
-        (H.mapDerivedCategoryCompRightDerivedFunctorHomologyZeroIso R' X).hom := by
+        (H.mapDerivedCategoryCompRightDerivedFunctorHomologyZeroIso R').hom.app X := by
+  have := a.isLeftAdjoint
+  have := a'.isLeftAdjoint
+  have := L.additive_of_preserves_binary_products
+  have := L'.additive_of_preserves_binary_products
+  have := a.right_adjoint_additive
+  have := a'.right_adjoint_additive
+  have := a.isRightAdjoint
+  have := a'.isRightAdjoint
   have h := congrArg ((homologyFunctor B 0).map)
     (α.mateEquiv_mapDerivedCategory_app_singleFunctor_obj a a' X 0)
   simp only [Functor.map_comp] at h
-  simp only [rightDerivedFunctorCompMapDerivedCategoryHomologyZeroIso_hom,
-    mapDerivedCategoryCompRightDerivedFunctorHomologyZeroIso_hom, Category.assoc]
-  rw [h, ← dsimp% (singleFunctorCompHomologyFunctorIso B 0).inv.naturality_assoc]
-  simp only [Functor.comp_obj]
+  simp only [rightDerivedFunctorCompMapDerivedCategoryHomologyZeroIso_hom_app,
+    mapDerivedCategoryCompRightDerivedFunctorHomologyZeroIso_hom_app, Category.assoc]
+  rw [h]
+  simpa only [Functor.comp_map, Functor.comp_obj, Functor.id_map] using
+    ((singleFunctorCompHomologyFunctorIso B 0).inv.naturality_assoc
+      ((mateEquiv a a' α).app X) _).symm
 
 end CategoryTheory.TwoSquare

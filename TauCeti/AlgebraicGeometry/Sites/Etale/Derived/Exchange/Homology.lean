@@ -42,14 +42,14 @@ theorem homologyFunctor_map_smallEtaleTotalDirectImageBaseChangeMap_app_singleFu
     (M : Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)) :
     (rightDerivedFunctorCompMapDerivedCategoryHomologyZeroIso
         (f.smallEtalePushforward (ModuleCat.{u} Λ))
-        (g.smallEtalePullback (ModuleCat.{u} Λ)) M).hom ≫
+        (g.smallEtalePullback (ModuleCat.{u} Λ))).hom.app M ≫
       (homologyFunctor (Sheaf (smallEtaleTopology Y') (ModuleCat.{u} Λ)) 0).map
         ((f.smallEtaleTotalDirectImageBaseChangeMap (Λ := Λ) g f' g' h).app
           ((singleFunctor _ 0).obj M)) =
     (f.smallEtalePushforwardBaseChangeMap g f' g' (ModuleCat.{u} Λ) h).app M ≫
       (mapDerivedCategoryCompRightDerivedFunctorHomologyZeroIso
         (g'.smallEtalePullback (ModuleCat.{u} Λ))
-        (f'.smallEtalePushforward (ModuleCat.{u} Λ)) M).hom := by
+        (f'.smallEtalePushforward (ModuleCat.{u} Λ))).hom.app M := by
   let A := ModuleCat.{u} Λ
   let α := (f.smallEtalePullbackSquareIso g f' g' A h).hom
   let a := f.smallEtaleAdjunction A
