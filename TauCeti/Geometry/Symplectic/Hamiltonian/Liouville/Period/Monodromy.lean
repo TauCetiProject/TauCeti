@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Compact
 public import TauCeti.Topology.VectorBundle.Lattice
 public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.LocalFrame
-import TauCeti.Geometry.Manifold.DifferentialForm.LocalPrimitive.Basic
+import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Quotient
 import TauCeti.Geometry.Manifold.Topology
 import TauCeti.Geometry.Manifold.VectorBundle.FrameTrivialization
 
@@ -224,8 +224,8 @@ theorem exists_periodLattice_eq_closure_of_latticeMonodromyHom_eq_one
   obtain ⟨a, V, -, hxV, -, -, hΛ⟩ := h.exists_periodLattice_eq_closure_mvfderiv hσc x
   have hgen : ∃ t : Fin n → TangentSpace J x →L[ℝ] ℝ,
       h.periodLattice hσc x = AddSubgroup.closure (range t) := ⟨_, hΛ x hxV⟩
-  have hcard (b : B) : Nat.card (Fin n) ≤ finrank ℝ
-      (Submodule.span ℝ ((h.periodLattice hσc b).toIntSubmodule : Set (F →L[ℝ] ℝ))) := by
+  have hcard : Nat.card (Fin n) ≤ finrank ℝ
+      (Submodule.span ℝ ((h.periodLattice hσc x).toIntSubmodule : Set (F →L[ℝ] ℝ))) := by
     rw [IsZLattice.span_top, finrank_top, ContinuousLinearMap.dual_finrank_eq, Nat.card_fin]
   obtain ⟨s, hs, hsL⟩ := TauCeti.exists_frame_of_latticeMonodromyHom_eq_one
     (h.isCoveringMap_latticeProj_periodLattice hσc) hgen hcard hx
@@ -250,13 +250,7 @@ theorem exists_periodLattice_eq_closure_of_latticeMonodromyHom_eq_one
     (by simp [n, ContinuousLinearMap.dual_finrank_eq])
     (fun i ↦ (SmoothForm.degreeOneEquiv (α i)).contMDiff.contMDiffOn) fun b _ ↦ hli b,
     fun b ↦ ?_⟩
-  · -- `α i` has the local primitives `g`.
-    refine (SmoothForm.isClosed_def _).2 (mextDeriv_eq_zero_of_forall_exists_isPrimitiveOn
-      fun b₀ ↦ ?_)
-    obtain ⟨g, U, -, hU, hb₀, hg, hgs⟩ := hloc i b₀
-    refine ⟨g, U, hb₀, ⟨hU, hg.mdifferentiableOn (by simp), fun b hb ↦ ?_⟩, hg.of_le (by simp)⟩
-    rw [mextDeriv_ofFunction, ← hgs b hb]
-    exact ContinuousAlternatingMap.ext fun v ↦ by simp [α]
+  · exact h.isClosed_of_mem_periodLattice hσc fun b ↦ (hα i b).symm ▸ hsmem i b
   · have hb := (hsL b).2
     simp only [← hα] at hb
     exact hb

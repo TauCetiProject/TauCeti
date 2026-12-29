@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
 public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 public import TauCeti.Analysis.Convex.Segment.Basic
+public import TauCeti.Topology.ContinuousMap.RestrictPreimage
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Logic.Function.Extend
 
@@ -38,6 +39,8 @@ atlas of `M`, so data given in every chart of `M`, such as a density, can be rea
 * `ContMDiff.restrictPreimage`, `ContMDiff.restrict_of_val_eq`: the restriction `f⁻¹(U) → U`
   of a `C^n` map to the preimage of an open subset is `C^n`, and so is any map `U → V` of open
   subsets that agrees with a `C^n` map `f` after the inclusions.
+* `ContinuousMap.contMDiff_restrictSection`: a local `C^n` section over an open subset of the
+  base gives a `C^n` section of the restricted projection.
 * `ContMDiffAt.extend_subtypeVal`, `TauCeti.contMDiffAt_extend_subtypeVal_iff`,
   `ContDiffOn.contMDiff_comp_subtypeVal`, and `ContMDiff.exists_contDiffOn_extend`: an extension
   to `M` of a map on an open submanifold is `C^n` at a point of the submanifold exactly when the
@@ -131,6 +134,15 @@ theorem ContMDiff.restrictPreimage {f : M → M'} (hf : ContMDiff I I' n f) (U :
   (TauCeti.ContMDiff.subtypeVal_comp_iff
     (M := (⟨f ⁻¹' U, U.isOpen.preimage hf.continuous⟩ : Opens M)) U
     ((U : Set M').restrictPreimage f)).1 (hf.comp contMDiff_subtypeVal)
+
+/-- A section of a continuous projection `p`, of class `C^n` on an open subset `V` of the base,
+gives a `C^n` section of the restriction of `p` to the preimage of `V`. -/
+theorem ContinuousMap.contMDiff_restrictSection (p : C(M, M')) {V : Opens M'} {s : M' → M}
+    (hsm : ContMDiffOn I' I n s V) (hs : ∀ b ∈ V, p (s b) = b) :
+    ContMDiff (M := V) (M' := V.comap p) I' I n (p.restrictSection hs) :=
+  (TauCeti.ContMDiff.subtypeVal_comp_iff (V.comap p) _).1
+    ((hsm.comp_contMDiff contMDiff_subtypeVal fun b ↦ b.property).congr
+      (p.coe_restrictSection hs))
 
 /-- A map `g : U → V` of open subsets that restricts a `C^n` map `f : M → M'` (that is,
 `(g x : M') = f x`) is `C^n`, at every regularity. -/

@@ -267,8 +267,8 @@ private theorem exists_section_of_d₀₁_eq_smoothTorsorCochain (hU : ∀ b, �
   -- Near `b`, `-β_i` is the class of a one-form, so `s'` is `s i` moved by that one-form.
   obtain ⟨γ, -, hγ⟩ := formModPresheaf.exists_eventually_val_eq (-β (idx b)) ⟨b, hidx b⟩
   rw [nhds_subtype_eq_comap, Filter.eventually_comap] at hγ
-  exact h.contMDiffAt_of_eventually_fiberVSub_eq_mk hσc (V := U (idx b)) (hsm _) (hs _) hs' γ
-    (hidx b) (hγ.mono fun y hy hyV ↦ (hβs _ y hyV).trans (hy ⟨y, hyV⟩ rfl))
+  exact h.contMDiffAt_of_eventually_fiberVSub_eq_mk hσc (V := U (idx b)) (hsm _) (hs _)
+    (fun y _ ↦ hs' y) γ (hidx b) (hγ.mono fun y hy hyV ↦ (hβs _ y hyV).trans (hy ⟨y, hyV⟩ rfl))
 
 /-- **The smooth torsor cochain is a coboundary exactly when `π` has a smooth section.** For smooth
 local sections `s i` of `π` over the members of an open cover `(U i)` of `B`, `π` has a smooth

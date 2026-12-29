@@ -11,6 +11,7 @@ public import Mathlib.Topology.Homotopy.Lifting
 public import TauCeti.Analysis.Normed.Module.FiniteDimension
 public import TauCeti.Topology.VectorBundle.Section.Basic
 import Mathlib.LinearAlgebra.Dimension.OrzechProperty
+import TauCeti.Algebra.Module.ZLattice.Rank
 import TauCeti.Topology.Homotopy.Monodromy.Basic
 
 /-!
@@ -64,7 +65,7 @@ continuous section through every vector of `L x`
 generating family of `L x` generate every `L b`, since transport along a path from `x` to `b` is
 a group isomorphism carrying the values of the sections at `x` to their values at `b`
 (`TauCeti.latticeMonodromyHom_eq_one_iff_exists_generators`). If the family is finite and has at
-most as many vectors as the dimension of the real span of each `L b`, these sections are also
+most as many vectors as the dimension of the real span of `L x`, these sections are also
 linearly independent at every point (`TauCeti.exists_frame_of_latticeMonodromyHom_eq_one`).
 
 The motivating example is the period lattice `Λ ⊆ T*B` of a regular Lagrangian torus fibration,
@@ -605,15 +606,36 @@ theorem latticeMonodromyHom_eq_one_iff_exists_generators [PathConnectedSpace B]
     ← AddMonoidHom.map_closure, hg, AddSubgroup.map_top_of_surjective _ m.surjective,
     AddSubgroup.map_top, AddSubgroup.range_subtype]
 
+include hL in
+/-- The rank of a fibre lattice over `ℤ` is the dimension of its real span. In a bundle
+trivialization this follows from discreteness of the fibre of the covering. -/
+private theorem finrank_span_lattice (b : B) :
+    finrank ℝ (Submodule.span ℝ (L b : Set (E b))) = finrank ℤ (L b) := by
+  have := (hL b).discreteTopology_fiber
+  have hd : DiscreteTopology (L b) := by
+    refine DiscreteTopology.of_continuous_injective (f := (latticeProjFiberEquiv F L b).symm)
+      ?_ (latticeProjFiberEquiv F L b).symm.injective
+    exact continuous_induced_rng.mpr <| continuous_induced_rng.mpr <|
+      (FiberBundle.continuous_totalSpaceMk F E b).comp continuous_subtypeVal
+  let e := VectorBundle.continuousLinearEquivAt ℝ F E b
+  let eℤ := e.toLinearEquiv.restrictScalars ℤ
+  let A := (L b).toIntSubmodule.map eℤ.toLinearMap
+  have : DiscreteTopology A := by
+    refine DiscreteTopology.of_continuous_injective (f := (eℤ.submoduleMap
+      (L b).toIntSubmodule).symm) ?_ (LinearEquiv.injective _)
+    exact continuous_induced_rng.mpr (e.symm.continuous.comp continuous_subtypeVal)
+  rw [← e.toLinearEquiv.finrank_map_eq, Submodule.map_span]
+  exact (setFinrank_real_eq_finrank_int A).trans (eℤ.finrank_map_eq (L b).toIntSubmodule)
+
 /-- **Trivial monodromy gives a global frame.** Suppose the lattice at `x` has a finite family of
-generators of size at most the dimension of the real span of every fibre lattice. Over a
+generators of size at most the dimension of its real span. Over a
 path-connected, locally path-connected base with trivial linear monodromy at `x`, there are
 continuous sections which are linearly independent over `ℝ` and generate the lattice over `ℤ`
 at every point. -/
 theorem exists_frame_of_latticeMonodromyHom_eq_one [PathConnectedSpace B]
     [LocallyPathConnectedSpace B] {ι : Type*} [Finite ι] {x : B}
     (hgen : ∃ t : ι → E x, L x = AddSubgroup.closure (range t))
-    (hcard : ∀ b, Nat.card ι ≤ finrank ℝ (Submodule.span ℝ (L b : Set (E b))))
+    (hcard : Nat.card ι ≤ finrank ℝ (Submodule.span ℝ (L x : Set (E x))))
     (hx : latticeMonodromyHom hL x = 1) :
     ∃ s : ι → ∀ b, E b, (∀ i, Continuous fun b ↦ TotalSpace.mk' F b (s i b)) ∧
       ∀ b, LinearIndependent ℝ (fun i ↦ s i b) ∧
@@ -624,7 +646,10 @@ theorem exists_frame_of_latticeMonodromyHom_eq_one [PathConnectedSpace B]
   rw [linearIndependent_iff_card_le_finrank_span, Set.finrank,
     ← Submodule.span_span_of_tower ℤ ℝ, ← Submodule.coe_toAddSubgroup,
     Submodule.span_int_eq_addSubgroupClosure, ← hsL b, ← Nat.card_eq_fintype_card]
-  exact hcard b
+  -- Transport is an additive equivalence, so it preserves the integer rank.
+  let m := latticeMonodromy hL (.mk (PathConnectedSpace.somePath x b))
+  rw [finrank_span_lattice hL, ← m.toIntLinearEquiv.finrank_eq, ← finrank_span_lattice hL]
+  exact hcard
 
 end Monodromy
 

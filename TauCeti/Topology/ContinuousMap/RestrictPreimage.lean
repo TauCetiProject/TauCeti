@@ -24,7 +24,8 @@ For a continuous map `p : E → B` and a subset `S` of `B`, the restriction `p�
 (`ContinuousMap.comp_subtypeVal_eq_subtypeVal_comp_restrictPreimage`), and its fibre over a point of
 `S` is the fibre of `p` (`ContinuousMap.preimageSingletonHomeomorphFiber`). For subsets `A ⊆ A'` the
 restrictions over `A` and `A'` commute with the inclusions
-(`ContinuousMap.restrictPreimage_comp_inclusion`).
+(`ContinuousMap.restrictPreimage_comp_inclusion`). A local section over `S` gives a section
+of the restricted projection (`ContinuousMap.restrictSection`).
 
 A map `f` which restricts to maps `p⁻¹(b) → p₁⁻¹(r b)` of fibres forms a commutative square with
 `r`, that is, `p₁ ∘ f = r ∘ p` (`ContinuousMap.comp_eq_comp_of_fiber`).
@@ -87,6 +88,23 @@ end TauCeti
 namespace ContinuousMap
 
 variable {E B : Type*} [TopologicalSpace E] [TopologicalSpace B] {S : Set B} {b : B}
+
+/-- A section of `p` over a subset `S`, viewed as a section of `p⁻¹(S) → S`. The section need
+not be continuous. -/
+def restrictSection (p : C(E, B)) {s : B → E} (hs : ∀ b ∈ S, p (s b) = b) (b : S) :
+    p ⁻¹' S :=
+  ⟨s b, by rw [Set.mem_preimage, hs b b.property]; exact b.property⟩
+
+@[simp]
+theorem coe_restrictSection (p : C(E, B)) {s : B → E} (hs : ∀ b ∈ S, p (s b) = b) (b : S) :
+    (p.restrictSection hs b : E) = s b :=
+  (rfl)
+
+@[simp]
+theorem restrictPreimage_restrictSection (p : C(E, B)) {s : B → E}
+    (hs : ∀ b ∈ S, p (s b) = b) (b : S) :
+    S.restrictPreimage p (p.restrictSection hs b) = b :=
+  Subtype.ext (hs b b.property)
 
 /-- The square comparing the restriction `p⁻¹(S) → S` of `p : E → B` with `p` commutes. -/
 theorem comp_subtypeVal_eq_subtypeVal_comp_restrictPreimage (p : C(E, B)) (S : Set B) :
