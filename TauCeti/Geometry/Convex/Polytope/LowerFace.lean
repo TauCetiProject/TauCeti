@@ -37,6 +37,8 @@ below `ω` at every other point of `A`. The geometric cells of the regular subdi
 * `Set.IsLowerFace.of_subset`: a subset of an affinely independent lower face of a finite set is a
   lower face.
 * `Set.IsLowerFace.image`: lower faces are preserved by maps with an affine left inverse.
+* `Set.isLowerFace_image_iff`: the lower faces of the image under an affine map with an affine left
+  inverse are the images of the lower faces.
 * `Set.Finite.exists_isLowerFace_mem_convexHull`: the convex hulls of the lower faces of a finite
   set cover its convex hull, for any heights.
 * `Set.Finite.exists_forall_isLowerFace_singleton_and_forall_affineIndependent`: some heights on a
@@ -109,6 +111,24 @@ theorem IsLowerFace.image {F : Type*} [AddCommGroup F] [Module 𝕜 F] [Decidabl
     simp [hr (hsA hx), hg x hx]
   · rintro _ ⟨x, hx, rfl⟩ hxs
     simpa [hr hx] using hlt x hx fun h => hxs (Finset.mem_image_of_mem f h)
+
+/-- The lower faces of the image of `A` under an affine map with an affine left inverse on `A` are
+the images of the lower faces of `A`, for the heights pulled back to `A`. -/
+theorem isLowerFace_image_iff {F : Type*} [AddCommGroup F] [Module 𝕜 F] [DecidableEq F]
+    {f : E →ᵃ[𝕜] F} {r : F →ᵃ[𝕜] E} (hr : LeftInvOn r f A) {ω : F → 𝕜} {t : Finset F} :
+    (f '' A).IsLowerFace ω t ↔ ∃ s : Finset E, A.IsLowerFace (ω ∘ f) s ∧ s.image f = t := by
+  constructor
+  · intro ht
+    obtain ⟨s, hsA, rfl⟩ := Finset.subset_set_image_iff.1 ht.subset
+    obtain ⟨-, g, hg, hlt⟩ := ht
+    refine ⟨s, ⟨hsA, g.comp f, fun x hx => hg _ (Finset.mem_image_of_mem f hx),
+      fun x hx hxs => hlt _ (mem_image_of_mem f hx) fun h => hxs ?_⟩, rfl⟩
+    obtain ⟨y, hy, hyx⟩ := Finset.mem_image.1 h
+    exact hr.injOn (hsA hy) hx hyx ▸ hy
+  · rintro ⟨s, hs, rfl⟩
+    refine (EqOn.isLowerFace_iff ?_).1 (hs.image hr)
+    rintro _ ⟨x, hx, rfl⟩
+    simp [hr hx]
 
 end Ring
 

@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.AffineSpace.Independent
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import Mathlib.LinearAlgebra.StdBasis
 import Mathlib.Tactic.FinCases
+import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 
 /-!
 # Affine independence of small and coned families, and affine interpolation
@@ -27,6 +28,9 @@ import Mathlib.Tactic.FinCases
   with an apex outside its affine span is again a simplex.
 * `AffineIndependent.exists_affineMap_apply_eq`: arbitrary values at the points of an affinely
   independent family extend to an affine map.
+* `AffineIndependent.exists_affineMap_apply_sum_smul_eq`: the weights of combinations of points of
+  an affinely independent set, with a given nonzero total weight, are affine functions of the
+  combination.
 * `TauCeti.affineIndependent_iff_forall_exists_affineMap`: a family is affinely independent
   exactly when arbitrary scalar values at its points extend to an affine function.
 * `TauCeti.affineInterpolationSubmodule k F s`: the functions that agree on `s` with an affine map.
@@ -135,6 +139,38 @@ theorem affineIndependent_iff_forall_exists_affineMap {ι : Type*} {p : ι → P
   simp [hA]
 
 end DivisionRing
+
+section Weights
+
+variable {k V ι : Type*} [Field k] [AddCommGroup V] [Module k V] [Fintype ι]
+
+/-- For an affinely independent set `s`, the weights of a combination of points `w i ∈ s` with a
+given nonzero total weight are affine functions of the combination. -/
+theorem _root_.AffineIndependent.exists_affineMap_apply_sum_smul_eq {s : Set V}
+    (hs : AffineIndependent k ((↑) : s → V)) {w : ι → V} (hw : Function.Injective w) {c : k}
+    (hc : c ≠ 0) :
+    ∃ r : V →ᵃ[k] (ι → k), ∀ x : ι → k, ∑ i, x i = c → (∀ i, x i ≠ 0 → w i ∈ s) →
+      r (∑ i, x i • w i) = x := by
+  classical
+  -- An affine map with `A (w i) = Pi.single i 1` recovers weights of total `1`; rescale.
+  obtain ⟨A, hA⟩ := (hs.comp_embedding ⟨fun i : {i // w i ∈ s} ↦ (⟨w i, i.property⟩ : s),
+    fun i j h ↦ Subtype.ext (hw (congrArg Subtype.val h))⟩).exists_affineMap_apply_eq
+    fun i ↦ (Pi.single (i : ι) 1 : ι → k)
+  refine ⟨c • A.comp (c⁻¹ • LinearMap.id : V →ₗ[k] V).toAffineMap, fun x hxc hxs ↦ ?_⟩
+  have hterm (i : ι) : (c⁻¹ * x i) • A (w i) = (c⁻¹ * x i) • Pi.single i 1 := by
+    by_cases hi : x i = 0
+    · simp [hi]
+    · exact congrArg _ (hA ⟨i, hxs i hi⟩)
+  have hsum : A (c⁻¹ • ∑ i, x i • w i) = ∑ i, (c⁻¹ * x i) • (Pi.single i 1 : ι → k) := by
+    simp only [Finset.smul_sum, smul_smul]
+    rw [A.map_sum_smul_of_sum_eq_one _ _ (by rw [← Finset.mul_sum, hxc, inv_mul_cancel₀ hc])]
+    exact Finset.sum_congr rfl fun i _ ↦ hterm i
+  have : c • A (c⁻¹ • ∑ i, x i • w i) = x := by
+    ext j
+    simp [hsum, Finset.sum_apply, Pi.single_apply, hc]
+  simpa using this
+
+end Weights
 
 section InterpolationSubmodule
 
