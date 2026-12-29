@@ -36,21 +36,21 @@ the trivial line bundle over `U`. It pairs a test with `T` after extension by ze
 ## The argument
 
 The preferred chart `c_α` of `U` at a point `α` is the restriction to `U` of the preferred chart of
-`M` at `α` (`TauCeti.BundleDistribution.scalarDensityChart_opens`), and the preferred frames of the
+`M` at `α` (`TauCeti.scalarDensityChart_opens_apply`), and the preferred frames of the
 two density lines agree. Hence the test density `φ |dc_α|` of a test function `φ` on the target of
 the chart of `U` extends by zero to the test density of `φ` on `M`
 (`TauCeti.BundleDistribution.scalarTestExtensionCLM_chartDensityCLM`), and the reading of `ι^* T` at
 `α` is the restriction of the reading of `T` at `α`
 (`TauCeti.BundleDistribution.chartReading_pullback_subtypeVal`). The covectors of a set `Γ` lying
 over `U` are read in the two charts as the same vectors
-(`TauCeti.BundleDistribution.chartCone_preimage_openInclusion`). Distributional sections of a bundle
+(`TauCeti.BundleDistribution.readCovector_openInclusion`,
+`TauCeti.BundleDistribution.chartCone_preimage_openInclusion`). Distributional sections of a bundle
 are compared through their contractions with the smooth sections of `V*`.
 
 ## Main declarations
 
-* `TauCeti.BundleDistribution.readCovector_opens`,
-  `TauCeti.BundleDistribution.chartCone_preimage_openInclusion`: covectors of an open subset read in
-  its preferred charts.
+* `TauCeti.BundleDistribution.chartCone_preimage_openInclusion`: the part over an open subset of a
+  set of covectors, read in its preferred charts.
 * `TauCeti.BundleDistribution.pullback_subtypeVal_apply`: the pullback of a scalar distribution
   along the inclusion is the transpose of extension by zero.
 * `TauCeti.BundleDistribution.chartReading_pullback_subtypeVal`: its readings are the restrictions
@@ -115,12 +115,12 @@ theorem pullback_subtypeVal_apply (φ : DualDensityTest I U ℝ (Trivial U ℝ))
   have hid : ContDiffOn ℝ ∞ (id : E → E) D := contDiffOn_id
   have hD : D ≤ ⟨c.target, c.open_target⟩ := ι.chartPreimage_le
   have hD' : D ≤ ⟨c'.target, c'.open_target⟩ :=
-    hD.trans (scalarDensityChart_opens_target_le x)
+    hD.trans (scalarDensityChart_opens_target_subset x)
   have hidΩ : MapsTo (id : E → E) D (⟨c'.target, c'.open_target⟩ : Opens E) := fun _ hz ↦ hD' hz
   have hidsurj : ∀ z ∈ D, Surjective (fderiv ℝ (id : E → E) z) := fun _ _ ↦ by
     simpa using surjective_id
   have heq : ∀ z ∈ D, id z = (c' ∘ ι ∘ c.symm) z := fun z hz ↦
-    ((congrArg c' (scalarDensityChart_opens_symm_apply (hD hz))).trans
+    ((congrArg c' (coe_scalarDensityChart_opens_symm_apply x (hD hz))).trans
       (c'.right_inv (hD' hz))).symm
   refine Eq.trans ?_ (Distribution.pullback_congr (f₂ := c' ∘ ι ∘ c.symm) hid hidΩ heq
     (adjoint_fderiv_apply_ne_zero_of_surjective hidsurj _)
@@ -161,7 +161,7 @@ theorem restrictCLM_chartReading_eq_compCLMOfOpenPartialHomeomorph_pullback_subt
   rw [chartReading_pullback_subtypeVal, restrictCLM_chartReading_eq_compCLMOfOpenPartialHomeomorph
     T (β : M) α hB, ← restrictCLM_compCLMOfOpenPartialHomeomorph (U := B) (hU := hB)
       (hUΩ := (mapsTo_scalarDensityChart_symm_trans (β : M) α).mono_left hB) le_rfl
-      (scalarDensityChart_opens_target_le β), Distribution.restrictCLM_self]
+      (scalarDensityChart_opens_target_subset β), Distribution.restrictCLM_self]
 
 end Scalar
 
@@ -173,50 +173,18 @@ section Cone
 
 variable [I.Boundaryless]
 
-/-- A covector of `U` and the same covector viewed on `M` are read as the same vector in the
-preferred charts at `α`, whose inverses have the same differential. -/
-theorem readCovector_opens {α x : U} (hx : x ∈ (scalarDensityChart I α).source)
-    (ξ : TangentSpace I x →L[ℝ] ℝ) :
-    readCovector I α x ξ = readCovector I (α : M) (x : M)
-      (ξ ∘L (Manifold.tangentSpaceOpenEquiv (I := I) x).symm.toContinuousLinearMap) := by
-  have key : ∀ c : OpenPartialHomeomorph U E, x ∈ c.source →
-      c = (scalarDensityChart I (α : M)).subtypeRestr ⟨α⟩ →
-      (ξ ∘L mfderiv 𝓘(ℝ, E) I c.symm (c x) : E →L[ℝ] ℝ) =
-        (ξ ∘L (Manifold.tangentSpaceOpenEquiv (I := I) x).symm.toContinuousLinearMap) ∘L
-          mfderiv 𝓘(ℝ, E) I (scalarDensityChart I (α : M)).symm
-            (scalarDensityChart I (α : M) (x : M)) := by
-    rintro _ hx rfl
-    ext v
-    exact congrArg ξ (((scalarDensityChart I (α : M)).mfderiv_subtypeRestr_symm_apply ⟨α⟩
-      (((scalarDensityChart I (α : M)).subtypeRestr ⟨α⟩).map_source hx) v).trans
-        (Manifold.tangentSpaceOpenEquiv_symm_apply x _).symm)
-  exact (readCovector_def α x ξ).trans ((congrArg _ (key _ hx (scalarDensityChart_opens α))).trans
-    (readCovector_def (α : M) (x : M) _).symm)
-
 /-- **Cones of an open subset in charts.** In the preferred chart at `α`, the part over `U` of a set
 `Γ` of covectors of `M` is read as the part of the reading of `Γ` over the target of the chart of
 `U`. -/
 theorem chartCone_preimage_openInclusion (Γ : Set (CotangentBundle I M)) (α : U) :
     chartCone I (CotangentBundle.openInclusion U ⁻¹' Γ) α =
       chartCone I Γ (α : M) ∩ (scalarDensityChart I α).target ×ˢ univ := by
-  ext q
-  simp only [mem_chartCone_iff, mem_inter_iff, mem_prod, mem_univ, and_true]
-  constructor
-  · rintro ⟨p, hp, hps, rfl⟩
-    rw [mem_preimage, CotangentBundle.openInclusion_def] at hp
-    exact ⟨⟨_, hp, mem_scalarDensityChart_opens_source.1 hps,
-      Prod.ext (scalarDensityChart_opens_apply _ _).symm (readCovector_opens hps _).symm⟩,
-      (scalarDensityChart I α).map_source hps⟩
-  · rintro ⟨⟨p, hp, hps, rfl⟩, hq⟩
-    -- The base point of `p` lies in `U`, since it is read in the target of the chart of `U`.
-    have hpU : p.proj ∈ U := mem_of_scalarDensityChart_mem_opens_target hps hq
-    obtain ⟨p, rfl⟩ := (CotangentBundle.range_openInclusion U).superset
-      ((CotangentBundle.mem_overOpen U p).2 hpU)
-    have hps' := mem_scalarDensityChart_opens_source.2
-      (CotangentBundle.proj_openInclusion U p ▸ hps)
-    refine ⟨p, hp, hps', ?_⟩
-    rw [CotangentBundle.openInclusion_def]
-    exact Prod.ext (scalarDensityChart_opens_apply _ _) (readCovector_opens hps' _)
+  refine Subset.antisymm (fun q hq ↦ ?_) fun q hq ↦
+    (chartCone_inter_subset_chartCone_preimage_openInclusion α Γ subset_rfl hq).1
+  obtain ⟨p, hp, hps, rfl⟩ := mem_chartCone_iff.1 hq
+  exact ⟨mem_chartCone_iff.2 ⟨_, hp, (mem_scalarDensityChart_opens_source_iff α).1 hps,
+    Prod.ext (scalarDensityChart_opens_apply α _).symm (readCovector_openInclusion α hps).symm⟩,
+    (scalarDensityChart I α).map_source hps, mem_univ _⟩
 
 end Cone
 
@@ -291,16 +259,15 @@ theorem waveFrontSet_pullback_subtypeVal [MeasurableSpace E] [BorelSpace E]
   have hs := mem_baseSetChart_source (F := ℝ →L[ℝ] ℝ) (I := I)
     (fun x : U ↦ Trivial U ℝ x →L[ℝ] DensityBundle I U x) p.proj
   refine BundleTest.mem_waveFrontSet_iff.2 ⟨fun h0 ↦
-    hp.1 ((CotangentBundle.openInclusion_snd_eq_zero_iff U p).2 h0), fun hsm ↦ hp.2 ?_⟩
-  rw [CotangentBundle.openInclusion_def]
+    hp.1 ((CotangentBundle.openInclusion_snd_eq_zero_iff U).2 h0), fun hsm ↦ hp.2 ?_⟩
   -- Both readings at the base point of `p` are microlocally smooth at the same vector.
   have hz := (scalarDensityChart I p.proj).map_source hs
   rw [isMicrolocallySmoothAt_iff_chartReading _ _ hs, ← readCovector_def,
     chartReading_pullback_subtypeVal, Distribution.isMicrolocallySmoothAt_restrictCLM_iff
-      (scalarDensityChart_opens_target_le _) hz, readCovector_opens hs,
+      (scalarDensityChart_opens_target_subset _) hz, ← readCovector_openInclusion _ hs,
     scalarDensityChart_opens_apply] at hsm
-  rw [isMicrolocallySmoothAt_iff_chartReading _ _ (mem_scalarDensityChart_opens_source.1 hs),
-    ← readCovector_def]
+  rw [isMicrolocallySmoothAt_iff_chartReading _ _
+    ((mem_scalarDensityChart_opens_source_iff _).1 hs), ← readCovector_def]
   exact hsm
 
 end WaveFrontSet

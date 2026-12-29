@@ -464,7 +464,7 @@ private theorem exists_besselPotentialSpace_complexMethod_map_aux {p₀ p₁ : �
     (continuous_boundaryOp_apply hp₀ hp₀_top a₀ b₀ κ 0 θ) ⟨K, hK₀⟩
   set B₁ := ZeroAtInftyContinuousMap.compLeftFamily T₁
     (continuous_boundaryOp_apply hp₁ hp₁_top a₁ b₁ κ 1 θ) ⟨K, hK₁⟩
-  obtain ⟨T, -, hT⟩ := ComplexMethodSpace.exists_map_of_forall_elementaryStripTraces hθ
+  obtain ⟨T, -, hT⟩ := ComplexMethodSpace.exists_map_of_forall_elementaryStripTraces (θ := θ)
     (besselPotential E F ((1 - θ) * (a₀ - b₀) + θ * (a₁ - b₁))) hK fun G hG ↦ by
       obtain ⟨Ψ, g, hΨ, h₀, h₁, hθG⟩ :=
         exists_isBoundedStripFunction_of_mem_elementaryStripTraces hp₀ hp₀_top hp₁ hp₁_top hθ
@@ -792,7 +792,7 @@ theorem exists_norm_inclusion_le_mul_norm_inclusion_rpow_mul_norm_rpow (hp : 1 <
         e.toContinuousLinearMap.le_opNorm _
     _ ≤ ‖e.toContinuousLinearMap‖ * (‖C.interFst x‖ ^ (1 - θ) * ‖C.interSnd x‖ ^ θ) := by
         gcongr
-        exact ComplexMethodSpace.norm_ofInter_le_rpow_mul_rpow ⟨hθ.1.le, hθ.2.le⟩ x
+        exact ComplexMethodSpace.norm_ofInter_le_rpow_mul_rpow θ x
     _ = _ := by rw [interFst_apply, interSnd_apply, mul_assoc]
 
 end BesselPotentialSpace

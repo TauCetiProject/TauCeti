@@ -68,7 +68,8 @@ the trivializations.
   the base set by zero to a global `C^n` section.
 * `Bundle.Trivialization.contMDiffOn_symmL_comp`: along a `C^n` map `b` into the base set of an
   atlas trivialization, a `C^n` family `u` of model-fibre vectors read through it,
-  `p ↦ e.symmL (b p) (u p)`, is `C^n` into the total space.
+  `p ↦ e.symmL (b p) (u p)`, is `C^n` into the total space;
+  `Bundle.Trivialization.contMDiffAt_symmL_comp` is the version at a point.
 * `Bundle.Trivialization.contDiffOn_coordChangeL_comp_symm`: the bundle transition operator
   composed with an inverse extended chart is `C^n` on subsets of the chart target whose
   inverse-chart images lie in both trivialization base sets.
@@ -431,6 +432,21 @@ theorem contMDiffOn_symmL_comp {EP HP P : Type*} [NormedAddCommGroup EP] [Normed
   (e.contMDiffOn_symm.comp (hb.prodMk hu) fun p hp ↦ e.mem_target.2 (hs hp)).congr fun p hp ↦ by
     rw [Function.comp_apply, e.symmL_apply (hs hp)]
     exact e.mk_symm (hs hp) (u p)
+
+/-- **A `C^n` family of model-fibre vectors read along a map through a trivialization, at a point.**
+For a map `b : P → B` and a family `u : P → F` of model-fibre vectors, both `C^n` at `p₀`, with
+`b p₀` in the base set of an atlas trivialization `e`, the family `p ↦ e.symmL (b p) (u p)` is `C^n`
+into the total space at `p₀`. -/
+theorem contMDiffAt_symmL_comp {EP HP P : Type*} [NormedAddCommGroup EP] [NormedSpace 𝕜 EP]
+    [TopologicalSpace HP] {IP : ModelWithCorners 𝕜 EP HP} [TopologicalSpace P]
+    [ChartedSpace HP P] {b : P → B} {u : P → F} {p₀ : P} (hb : ContMDiffAt IP IB n b p₀)
+    (hu : ContMDiffAt IP 𝓘(𝕜, F) n u p₀) (hp₀ : b p₀ ∈ e.baseSet) :
+    ContMDiffAt IP (IB.prod 𝓘(𝕜, F)) n
+      (fun p ↦ TotalSpace.mk' F (b p) (e.symmL 𝕜 (b p) (u p))) p₀ := by
+  have h := (e.contMDiffOn_symmL_comp (IP := IB.prod 𝓘(𝕜, F)) (n := n) contMDiffOn_fst
+    contMDiffOn_snd (s := Prod.fst ⁻¹' e.baseSet) fun _ hq ↦ hq).contMDiffAt
+      (x := (b p₀, u p₀)) (continuousAt_fst.preimage_mem_nhds (e.open_baseSet.mem_nhds hp₀))
+  exact h.comp p₀ (hb.prodMk hu)
 
 /-- A `C^n` family of model-fibre vectors, read through the linear inverse of an atlas
 trivialization, is a `C^n` section on any subset of its base set. -/

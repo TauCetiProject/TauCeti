@@ -19,7 +19,9 @@ space. This file compares the preferred charts and the scalar test densities of 
 `M`, as needed to read the restriction of a scalar distribution to `U` in charts.
 
 If `M` has no boundary, the preferred chart `c_α` of `U` at a point `α` is the restriction to `U` of
-the preferred chart of `M` at `α` (`TauCeti.BundleDistribution.scalarDensityChart_opens`). The
+the preferred chart of `M` at `α` (`TauCeti.scalarDensityChart_opens_apply`), so a point of the
+domain of the chart of `M` sent into the target of the chart of `U` lies in `U`
+(`TauCeti.BundleDistribution.mem_of_scalarDensityChart_mem_opens_target`). The
 tests of the trivial line bundle over `U`, with values in the densities, extend by zero to tests on
 `M` (`TauCeti.BundleDistribution.scalarTestExtensionCLM`). Since the preferred frames of the two
 density lines agree, the test density `φ |dc_α|` on `U` of a test function `φ` on the target of the
@@ -28,7 +30,6 @@ chart of `U` extends to the test density `φ |dc_α|` on `M`
 
 ## Main declarations
 
-* `TauCeti.BundleDistribution.scalarDensityChart_opens`: the preferred charts of an open subset.
 * `TauCeti.BundleDistribution.scalarTestExtensionCLM`: extension by zero of the tests of the trivial
   line bundle over `U`, with values in the densities.
 * `TauCeti.BundleDistribution.scalarTestExtensionCLM_chartDensityCLM`: extension by zero of the test
@@ -59,49 +60,12 @@ section Chart
 
 variable [I.Boundaryless]
 
-/-- The preferred chart of an open subset `U` at `α` is the restriction to `U` of the preferred
-chart of `M` at `α`. -/
-theorem scalarDensityChart_opens (α : U) :
-    scalarDensityChart I α = (scalarDensityChart I (α : M)).subtypeRestr ⟨α⟩ := by
-  refine OpenPartialHomeomorph.ext _ _ (fun x ↦ ?_) (fun z ↦ ?_) ?_
-  · rw [OpenPartialHomeomorph.subtypeRestr_coe]
-    simp [extChartAt, Opens.chartAt_eq, Set.domRestrict_apply]
-  · rw [OpenPartialHomeomorph.subtypeRestr_def, OpenPartialHomeomorph.coe_trans_symm]
-    simp [extChartAt, Opens.chartAt_eq, OpenPartialHomeomorph.subtypeRestr_def]
-  · rw [OpenPartialHomeomorph.subtypeRestr_source, baseSetChart_source, baseSetChart_source,
-      baseSet_trivializationAt_dualDensity, baseSet_trivializationAt_dualDensity]
-    simp [Opens.chartAt_eq]
-
-/-- The domain of the preferred chart of `U` at `α` is the part in `U` of that of `M`. -/
-theorem mem_scalarDensityChart_opens_source {α x : U} :
-    x ∈ (scalarDensityChart I α).source ↔ (x : M) ∈ (scalarDensityChart I (α : M)).source := by
-  rw [scalarDensityChart_opens, OpenPartialHomeomorph.subtypeRestr_source, mem_preimage]
-
-/-- The preferred charts of `U` and of `M` at `α` have the same values on `U`. -/
-theorem scalarDensityChart_opens_apply (α x : U) :
-    scalarDensityChart I α x = scalarDensityChart I (α : M) (x : M) := by
-  rw [scalarDensityChart_opens, OpenPartialHomeomorph.subtypeRestr_coe, Set.domRestrict_apply]
-
-/-- The target of the preferred chart of `U` at `α` lies in that of the chart of `M`. -/
-theorem scalarDensityChart_opens_target_le (α : U) :
-    (⟨(scalarDensityChart I α).target, (scalarDensityChart I α).open_target⟩ : Opens E) ≤
-      ⟨(scalarDensityChart I (α : M)).target, (scalarDensityChart I (α : M)).open_target⟩ := by
-  rw [scalarDensityChart_opens]
-  exact (scalarDensityChart I (α : M)).subtypeRestr_target_subset ⟨α⟩
-
-/-- On the target of the preferred chart of `U` at `α`, its inverse is that of the chart of `M`. -/
-theorem scalarDensityChart_opens_symm_apply {α : U} {z : E}
-    (hz : z ∈ (scalarDensityChart I α).target) :
-    (((scalarDensityChart I α).symm z : U) : M) = (scalarDensityChart I (α : M)).symm z := by
-  rw [scalarDensityChart_opens] at hz ⊢
-  exact (scalarDensityChart I (α : M)).subtypeRestr_symm_apply ⟨α⟩ hz
-
 /-- A point of the domain of the preferred chart of `M` at `α`, which that chart sends into the
 target of the preferred chart of `U`, lies in `U`. -/
 theorem mem_of_scalarDensityChart_mem_opens_target {α : U} {x : M}
     (hx : x ∈ (scalarDensityChart I (α : M)).source)
     (h : scalarDensityChart I (α : M) x ∈ (scalarDensityChart I α).target) : x ∈ U := by
-  rw [← (scalarDensityChart I (α : M)).left_inv hx, ← scalarDensityChart_opens_symm_apply h]
+  rw [← (scalarDensityChart I (α : M)).left_inv hx, ← coe_scalarDensityChart_opens_symm_apply α h]
   exact Subtype.property _
 
 end Chart
@@ -214,18 +178,18 @@ theorem scalarTestExtensionCLM_chartDensityCLM [I.Boundaryless] (α : U) {W : Op
     scalarTestExtensionCLM I U (chartDensityCLM I W α φ) = chartDensityCLM I W (α : M) φ := by
   have hWM : W ≤ ⟨(scalarDensityChart I (α : M)).target,
       (scalarDensityChart I (α : M)).open_target⟩ :=
-    hW.trans (scalarDensityChart_opens_target_le α)
+    hW.trans (scalarDensityChart_opens_target_subset α)
   refine BundleTest.ext fun x ↦ ?_
   by_cases hx : x ∈ U
   · lift x to U using hx
     rw [scalarTestExtensionCLM_apply_of_mem]
     by_cases hxs : x ∈ (scalarDensityChart I α).source
-    · have hxs' := mem_scalarDensityChart_opens_source.1 hxs
+    · have hxs' := (mem_scalarDensityChart_opens_source_iff α).1 hxs
       rw [chartDensityCLM_apply_of_mem hW _ hxs, chartDensityCLM_apply_of_mem hWM _ hxs',
         symmL_scalarDualDensity_eq α x (by simpa [baseSetChart_source] using hxs'),
         scalarDensityChart_opens_apply]
     · rw [chartDensityCLM_apply_of_notMem _ hxs, chartDensityCLM_apply_of_notMem _
-        (mt mem_scalarDensityChart_opens_source.2 hxs)]
+        (mt (mem_scalarDensityChart_opens_source_iff α).2 hxs)]
       -- The fibres of the scalar dual densities of `U` and of `M` at `x` agree by definition, and
       -- so do their zeros.
       rfl

@@ -155,7 +155,7 @@ private theorem exists_clm_restrictCLM_eq_readingCLM (α : M) {z : E}
   have hβ : β ∈ (scalarDensityChart I β).source := mem_baseSetChart_source (F := ℝ →L[ℝ] ℝ)
     (I := I) (fun x : U ↦ Trivial U ℝ x →L[ℝ] DensityBundle I U x) β
   have hzB : z ∈ B := by
-    refine ⟨⟨hz, mem_scalarDensityChart_opens_source.1 hβ⟩, ?_⟩
+    refine ⟨⟨hz, (mem_scalarDensityChart_opens_source_iff β).1 hβ⟩, ?_⟩
     have hD := (scalarDensityChart I β).map_source hβ
     rwa [scalarDensityChart_opens_apply] at hD
   -- The change of charts carries the reading of `Γ` at `β` into its reading at `α`.
@@ -172,9 +172,10 @@ private theorem exists_clm_restrictCLM_eq_readingCLM (α : M) {z : E}
       TauCeti.WaveFrontSpace.compCLMOfOpenPartialHomeomorph e
         (contDiffOn_scalarDensityChart_symm_trans_and_symm (β : M) α).1
         (contDiffOn_scalarDensityChart_symm_trans_and_symm (β : M) α).2 hBe hBD
-        (isOpen_diff_chartCone (CotangentBundle.isOpen_diff_preimage_openInclusion hΓ) β)
+        (isOpen_diff_chartCone
+          (CotangentBundle.isOpen_zeroSectionCompl_diff_preimage_openInclusion U hΓ) β)
         (fun _ hp _ ht ↦
-          smul_mem_chartCone (CotangentBundle.smul_mem_preimage_openInclusion hcone) hp ht)
+          smul_mem_chartCone (CotangentBundle.smul_mem_preimage_openInclusion U hcone) hp ht)
         (fun _ hp ↦ ne_zero_of_mem_chartCone
           (CotangentBundle.snd_ne_zero_of_mem_preimage_openInclusion hΓ0) hp)).restrictScalars
         ℝ) ∘L BundleTest.ChartWaveFrontSpace.readingCLM β, fun u ↦ TauCeti.WaveFrontSpace.ext ?_⟩

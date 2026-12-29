@@ -327,6 +327,18 @@ def seminormFamily : SeminormFamily ℂ (UniformSymbol n V W m) (List (Fin n) ×
 theorem seminormFamily_apply (α β : List (Fin n)) :
     seminormFamily n V W m (α, β) = UniformSymbol.seminorm α β := (rfl)
 
+/-- A finite supremum of the seminorms `p_{α,β}(a)` is a constant for each of the corresponding
+symbol estimates. -/
+theorem norm_mixedDeriv_le_finset_sup_seminormFamily (s : Finset (List (Fin n) × List (Fin n)))
+    (a : UniformSymbol n V W m) (i : List (Fin n) × List (Fin n)) (hi : i ∈ s)
+    (x ξ : CoordinateSpace n) :
+    ‖mixedDeriv i.1 i.2 a.toSymbol.coefficient x ξ‖ ≤
+      s.sup (seminormFamily n V W m) a * (1 + ‖ξ‖ ^ 2) ^ ((m - i.2.length) / 2) := by
+  refine (le_seminorm i.1 i.2 a x ξ).trans ?_
+  gcongr
+  rw [← seminormFamily_apply]
+  exact Seminorm.le_finset_sup_apply hi
+
 /-- The topology of the uniform symbols: the locally convex topology of the seminorms
 `p_{α,β}`. -/
 instance instTopologicalSpace : TopologicalSpace (UniformSymbol n V W m) :=
