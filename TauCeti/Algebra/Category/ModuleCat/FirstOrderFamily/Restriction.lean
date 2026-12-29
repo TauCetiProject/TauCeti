@@ -1,0 +1,201 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Relative.FirstOrder.Basic
+public import TauCeti.Algebra.Category.ModuleCat.FirstOrderFamily.Basic
+import TauCeti.Algebra.Category.ModuleCat.RestrictScalars.FirstOrder.BaseChange
+
+/-!
+# Restriction of a first-order family along the flow of a derivation
+
+Let `D` be a derivation of a `k`-algebra `Λ`, and let `e` be an element of a commutative `k`-algebra
+`R` with `e * e = 0`. Then `1 + e D` is an automorphism of the `R`-algebra `R ⊗[k] Λ`, and
+restriction of scalars along it is a functor on the families `Y` of `Λ`-modules over `R`. The
+restricted family has the same elements and the same action of `R`, but `l` in `Λ` acts by
+`(1 ⊗ l) + e (1 ⊗ D l)`.
+
+Restriction preserves and reflects flatness to first order. If `e` is the parameter of a first-order
+thickening `f : R ⟶ S`, then `1 + e D` is the identity modulo `e`, so the restricted family has the
+same reduction as `Y`, by `1 ⊗ y ↦ 1 ⊗ y`. This is the compatibility of restriction with base change
+along `f`, where the parameter `e` becomes zero. For a topological algebra `Λ` and a continuous
+derivation `D`, restriction preserves the families which are discrete over `Λ`.
+
+On the families with a prescribed central character, restriction is the equivalence
+`TauCeti.derivationLieAlgebra.firstOrderTransport`, which moves the character.
+
+For the constant family over the dual numbers of `k`, the underlying `Λ`-module of the restriction
+is described in `TauCeti.Algebra.Category.ModuleCat.DerivationExtension.FirstOrder`.
+
+## Main definitions
+
+* `CommAlgCat.firstOrderRestriction he D`: restriction along `1 + e D`, and
+  `CommAlgCat.discreteFirstOrderRestriction he hD`: the same for families which are discrete over
+  `Λ`.
+* `CommAlgCat.toFirstOrderRestriction he D`: the identity map from `Y` to its restriction.
+* `CommAlgCat.IsFirstOrderThickening.reductionRestrictionIso h D` and
+  `CommAlgCat.IsFirstOrderThickening.discreteReductionRestrictionIso h hD`: the isomorphism of the
+  reductions.
+
+## Main results
+
+* `CommAlgCat.isFlatToFirstOrder_firstOrderRestriction_iff`: flatness to first order of the
+  restriction.
+
+## References
+
+* Edward Frenkel, *Langlands Correspondence for Loop Groups* (2007), for the infinitesimal
+  deformation of modules by outer derivations.
+-/
+
+public section
+
+universe w v u
+
+open CategoryTheory Limits Abelian TauCeti
+open scoped TensorProduct ModuleCat.Algebra
+
+namespace CommAlgCat
+
+section Restriction
+
+variable {k : Type w} [CommRing k] {Λ : Type v} [Ring Λ] [Algebra k Λ] {R S : CommAlgCat.{u} k}
+  {e : R} (he : e * e = 0) (D : derivationLieAlgebra k Λ)
+
+/-- Restriction of modules over `R ⊗[k] Λ` along the automorphism `1 + e D`, for a derivation `D` of
+`Λ` and an element `e` of `R` with `e * e = 0`. -/
+@[expose] noncomputable def firstOrderRestriction :
+    ModuleCat.{u} (R ⊗[k] Λ) ⥤ ModuleCat.{u} (R ⊗[k] Λ) :=
+  ModuleCat.restrictScalars (derivationLieAlgebra.firstOrderAlgEquiv e he
+    (derivationLieAlgebra.baseChange R D)).toRingHom
+
+/-- The identity map from `Y` to its restriction along `1 + e D`, as an additive equivalence. -/
+@[expose] def toFirstOrderRestriction {Y : ModuleCat.{u} (R ⊗[k] Λ)} :
+    Y ≃+ (firstOrderRestriction he D).obj Y := AddEquiv.refl Y
+
+variable {he D}
+
+/-- An element `l` of `Λ` acts on the restriction by `(1 ⊗ l) + e (1 ⊗ D l)`. -/
+theorem one_tmul_smul_toFirstOrderRestriction {Y : ModuleCat.{u} (R ⊗[k] Λ)} (l : Λ) (y : Y) :
+    ((1 : R) ⊗ₜ[k] l) • toFirstOrderRestriction he D y =
+      toFirstOrderRestriction he D (((1 : R) ⊗ₜ[k] l) • y +
+        e • ((1 : R) ⊗ₜ[k] (D : Module.End k Λ) l) • y) := by
+  have h : derivationLieAlgebra.firstOrderAlgEquiv e he (derivationLieAlgebra.baseChange R D)
+      ((1 : R) ⊗ₜ[k] l) = (1 : R) ⊗ₜ[k] l + e • ((1 : R) ⊗ₜ[k] (D : Module.End k Λ) l) := by
+    rw [derivationLieAlgebra.firstOrderAlgEquiv_apply, derivationLieAlgebra.baseChange_tmul]
+  rw [← smul_assoc, ← add_smul, ← h]
+  -- An element acts on a restriction of scalars by its image, by definition.
+  rfl
+
+/-- The action of `R` on the restriction is the original one. -/
+theorem smul_toFirstOrderRestriction {Y : ModuleCat.{u} (R ⊗[k] Λ)} (r : R) (y : Y) :
+    r • toFirstOrderRestriction he D y = toFirstOrderRestriction he D (r • y) := by
+  rw [← algebraMap_smul (R ⊗[k] Λ) r y]
+  -- An element acts on a restriction of scalars by its image, by definition.
+  exact congrArg (fun x : R ⊗[k] Λ ↦ x • y) (AlgEquiv.commutes _ r)
+
+/-- Restriction does not change the underlying maps. -/
+theorem firstOrderRestriction_map_hom_toFirstOrderRestriction {Y Z : ModuleCat.{u} (R ⊗[k] Λ)}
+    (φ : Y ⟶ Z) (y : Y) :
+    ((firstOrderRestriction he D).map φ).hom (toFirstOrderRestriction he D y) =
+      toFirstOrderRestriction he D (φ.hom y) :=
+  rfl
+
+/-- Restriction along `1 + e D` preserves and reflects flatness to first order along `e`. -/
+theorem isFlatToFirstOrder_firstOrderRestriction_iff {Y : ModuleCat.{u} (R ⊗[k] Λ)} :
+    IsFlatToFirstOrder he ((firstOrderRestriction he D).obj Y) ↔ IsFlatToFirstOrder he Y := by
+  simp only [isFlatToFirstOrder_moduleCat_iff, (toFirstOrderRestriction he D).surjective.forall,
+    (toFirstOrderRestriction he D).surjective.exists, smul_toFirstOrderRestriction,
+    EmbeddingLike.map_eq_zero_iff, EmbeddingLike.apply_eq_iff_eq]
+
+namespace IsFirstOrderThickening
+
+variable {f : R ⟶ S} (h : IsFirstOrderThickening f e) (D)
+
+/-- Restriction along `1 + 0 D` does not change the underlying `Λ`-module. -/
+private noncomputable def forgetFirstOrderRestrictionIso (h₀ : (0 : S) * 0 = 0) :
+    forgetCoefficients Λ S ≅ firstOrderRestriction h₀ D ⋙ forgetCoefficients Λ S :=
+  ModuleCat.restrictScalarsComp' _ _ _ (RingHom.ext fun l ↦ by simp)
+
+/-- A family over a first-order thickening and its restriction along `1 + e D` have the same
+reduction as `Λ`-modules, by `1 ⊗ y ↦ 1 ⊗ y`, naturally in the family. -/
+noncomputable def reductionRestrictionIso :
+    moduleCatBaseChange Λ f ⋙ forgetCoefficients Λ S ≅
+      firstOrderRestriction h.mul_self D ⋙ moduleCatBaseChange Λ f ⋙ forgetCoefficients Λ S :=
+  Functor.isoWhiskerLeft (moduleCatBaseChange Λ f)
+      (forgetFirstOrderRestrictionIso D (mul_zero 0)) ≪≫
+    Functor.isoWhiskerRight (moduleCatBaseChangeCompFirstOrder f h.mul_self h.map_eq_zero
+      (derivationLieAlgebra.map_baseChange_apply f.hom D)) (forgetCoefficients Λ S)
+
+/-- The inverse of the isomorphism of the reductions sends `1 ⊗ y` to `1 ⊗ y`. -/
+theorem reductionRestrictionIso_inv_app_hom_tmul (Y : ModuleCat.{u} (R ⊗[k] Λ)) (y : Y) :
+    ((h.reductionRestrictionIso D).inv.app Y).hom
+        (moduleCatBaseChangeTmul Λ f 1 (toFirstOrderRestriction h.mul_self D y)) =
+      moduleCatBaseChangeTmul Λ f 1 y :=
+  -- The comparison `forgetFirstOrderRestrictionIso` is the identity on elements.
+  moduleCatBaseChangeCompFirstOrder_inv_app_hom_tmul f h.mul_self h.map_eq_zero
+    (derivationLieAlgebra.map_baseChange_apply f.hom D) Y 1 y
+
+/-- The isomorphism of the reductions sends `1 ⊗ y` to `1 ⊗ y`. -/
+theorem reductionRestrictionIso_hom_app_hom_tmul (Y : ModuleCat.{u} (R ⊗[k] Λ)) (y : Y) :
+    ((h.reductionRestrictionIso D).hom.app Y).hom (moduleCatBaseChangeTmul Λ f 1 y) =
+      moduleCatBaseChangeTmul Λ f 1 (toFirstOrderRestriction h.mul_self D y) :=
+  -- As above.
+  moduleCatBaseChangeCompFirstOrder_hom_app_hom_tmul f h.mul_self h.map_eq_zero
+    (derivationLieAlgebra.map_baseChange_apply f.hom D) Y 1 y
+
+end IsFirstOrderThickening
+
+end Restriction
+
+section Discrete
+
+variable {k : Type w} [CommRing k] {Λ : Type v} [Ring Λ] [Algebra k Λ] [TopologicalSpace Λ]
+  {D : derivationLieAlgebra k Λ}
+
+/-- `CommAlgCat.firstOrderRestriction` for families which are discrete over `Λ` and a continuous
+derivation `D`. -/
+@[expose] noncomputable def discreteFirstOrderRestriction {R : CommAlgCat.{u} k}
+    {e : R} (he : e * e = 0) (hD : Continuous (D : Module.End k Λ)) :
+    (relativeDiscreteModules.{u} k Λ R).FullSubcategory ⥤
+      (relativeDiscreteModules.{u} k Λ R).FullSubcategory :=
+  (relativeDiscreteModules k Λ R).lift
+    ((relativeDiscreteModules k Λ R).ι ⋙ firstOrderRestriction he D)
+    fun Y ↦ (derivationLieAlgebra.relativeDiscreteModules_restrictScalars_firstOrderAlgEquiv_iff
+      e he hD Y.obj).2 Y.property
+
+namespace IsFirstOrderThickening
+
+variable {R S : CommAlgCat.{u} k} {f : R ⟶ S} {e : R} (h : IsFirstOrderThickening f e)
+
+/-- `CommAlgCat.IsFirstOrderThickening.reductionRestrictionIso` as an isomorphism of discrete
+`Λ`-modules. -/
+noncomputable def discreteReductionRestrictionIso (hD : Continuous (D : Module.End k Λ)) :
+    discreteReduction Λ f ≅ discreteFirstOrderRestriction h.mul_self hD ⋙ discreteReduction Λ f :=
+  ((discreteModules.{u} Λ).fullyFaithfulι.whiskeringRight _).preimageIso
+    (Functor.isoWhiskerLeft (relativeDiscreteModules k Λ R).ι (h.reductionRestrictionIso D))
+
+/-- The isomorphism of the reductions in discrete modules is that of all modules. -/
+@[simp]
+theorem discreteReductionRestrictionIso_hom_app_hom (hD : Continuous (D : Module.End k Λ))
+    (Y : (relativeDiscreteModules.{u} k Λ R).FullSubcategory) :
+    ((h.discreteReductionRestrictionIso hD).hom.app Y).hom =
+      (h.reductionRestrictionIso D).hom.app Y.obj :=
+  (rfl)
+
+/-- The inverse isomorphism of the reductions in discrete modules is that of all modules. -/
+@[simp]
+theorem discreteReductionRestrictionIso_inv_app_hom (hD : Continuous (D : Module.End k Λ))
+    (Y : (relativeDiscreteModules.{u} k Λ R).FullSubcategory) :
+    ((h.discreteReductionRestrictionIso hD).inv.app Y).hom =
+      (h.reductionRestrictionIso D).inv.app Y.obj :=
+  (rfl)
+
+end IsFirstOrderThickening
+
+end Discrete
+
+end CommAlgCat
