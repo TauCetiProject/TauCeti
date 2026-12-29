@@ -14,7 +14,7 @@ import TauCeti.Dynamics.BirkhoffSum.Basic
 import TauCeti.Dynamics.Entropy.Pressure.Gibbs.EquilibriumState
 import TauCeti.Dynamics.Entropy.Pressure.Gibbs.Specification
 import TauCeti.Dynamics.Entropy.Pressure.Gibbs.Unique
-import TauCeti.Dynamics.Ergodic.PartialMixing
+import TauCeti.Dynamics.Ergodic.OfMeasureInterPreimage
 import TauCeti.Dynamics.Expansive.FiniteWindow
 import TauCeti.Dynamics.TopologicalEntropy.AdaptedLabel
 import TauCeti.Dynamics.TopologicalEntropy.DynamicalDistance
@@ -49,8 +49,8 @@ Mixing itself can fail: the swap of two points has weak specification.
 * `TauCeti.IsExpansive.exists_forall_isEquilibriumState_iff_eq`,
   `TauCeti.IsExpansive.existsUnique_isEquilibriumState`: **Bowen's theorem**, for a potential with
   the Bowen property.
-* `TauCeti.IsExpansive.isEquilibriumState_iff_isGibbsMeasure`: the equilibrium states are the
-  invariant Gibbs probabilities.
+* `TauCeti.IsExpansive.isEquilibriumState_iff_mem_invariantProbabilities_and_isGibbsMeasure`:
+  the equilibrium states are the invariant Gibbs probabilities.
 * `TauCeti.IsExpansive.existsUnique_isMeasureOfMaximalEntropy`: there is a unique measure of maximal
   entropy.
 
@@ -400,9 +400,9 @@ theorem IsExpansive.existsUnique_isEquilibriumState (h : IsExpansive T δ) (hδ 
 /-- For an expansive homeomorphism of a compact metric space with weak specification and a
 continuous potential with the Bowen property, the equilibrium states are the invariant Gibbs
 probabilities. -/
-theorem IsExpansive.isEquilibriumState_iff_isGibbsMeasure (h : IsExpansive T δ) (hδ : 0 < δ)
-    (hT : Continuous T) (hspec : HasWeakSpecification T) (φ : C(X, ℝ))
-    (hφ : HasBowenProperty T φ) {μ : ProbabilityMeasure X} :
+theorem IsExpansive.isEquilibriumState_iff_mem_invariantProbabilities_and_isGibbsMeasure
+    (h : IsExpansive T δ) (hδ : 0 < δ) (hT : Continuous T) (hspec : HasWeakSpecification T)
+    (φ : C(X, ℝ)) (hφ : HasBowenProperty T φ) {μ : ProbabilityMeasure X} :
     IsEquilibriumState T φ μ ↔ μ ∈ invariantProbabilities T ∧ IsGibbsMeasure T φ μ := by
   obtain ⟨μ₀, -, hG, -, hμ₀⟩ := h.exists_forall_isEquilibriumState_iff_eq hδ hT hspec φ hφ
   refine ⟨fun hμ ↦ ⟨hμ.mem_invariantProbabilities, (hμ₀ μ).1 hμ ▸ hG⟩, fun ⟨hinv, hμ⟩ ↦

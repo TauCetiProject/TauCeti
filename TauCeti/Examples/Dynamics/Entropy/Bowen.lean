@@ -137,8 +137,9 @@ theorem isGibbsMeasure_shift_infinitePi (f : α → ℝ) (p : Measure α) [IsPro
   have hspec := (hasStrongSpecification_shift_twoSided (α := α)).hasWeakSpecification
   have hφ := hasBowenProperty_shift_comp_eval_zero f
   rw [← coe_shiftHomeomorph, ← Homeomorph.coe_toEquiv] at h hspec hφ ⊢
-  exact ((isExpansive_shiftHomeomorph.isEquilibriumState_iff_isGibbsMeasure (by norm_num)
-    (shiftHomeomorph (1 : ℤ)).continuous hspec ⟨fun x ↦ f (x 0), by fun_prop⟩ hφ).1 h).2
+  exact ((IsExpansive.isEquilibriumState_iff_mem_invariantProbabilities_and_isGibbsMeasure
+    isExpansive_shiftHomeomorph (by norm_num) (shiftHomeomorph (1 : ℤ)).continuous hspec
+    ⟨fun x ↦ f (x 0), by fun_prop⟩ hφ).1 h).2
 
 end FullShift
 
