@@ -89,16 +89,11 @@ theorem conjModulus_unitriangularSubgroup_eq_one_of_mem {p : blockTriangularGrou
     (unitriangularSubgroup b F).conjModulus
       (Subgroup.inclusion (blockTriangularGroup_le_normalizer_unitriangularSubgroup F b) p) =
         1 := by
-  rw [mem_unitriangularSubgroup, blockUnitriangular_iff_forall_le] at hp
   -- The diagonal blocks of `p` for `b` are block upper unitriangular for `b'`.
   have hdet (a : α) : GeneralLinearGroup.det (BlockTriangularGroup.diagBlock b a p) = 1 := by
     refine Units.ext ?_
     rw [GeneralLinearGroup.val_det_apply, BlockTriangularGroup.coe_diagBlock]
-    refine BlockUnitriangular.det_eq_one (b := fun i : {i // b i = a} ↦ b' i) <|
-      blockUnitriangular_iff_forall_le.2 fun i j hij ↦ (hp i j hij).trans ?_
-    rcases eq_or_ne i j with rfl | hne
-    · exact (one_apply_eq _).trans (one_apply_eq _).symm
-    · exact (one_apply_ne (Subtype.coe_ne_coe.2 hne)).trans (one_apply_ne hne).symm
+    exact (((mem_unitriangularSubgroup b').1 hp).toSquareBlockProp (b · = a)).det_eq_one
   rw [conjModulus_unitriangularSubgroup_eq_zpow, blockRadicalAdDet_eq_prod]
   simp [hdet]
 

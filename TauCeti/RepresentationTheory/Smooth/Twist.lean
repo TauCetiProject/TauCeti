@@ -152,4 +152,31 @@ instance linear_twist : (twist.{w} χ hχ).Linear A where
 
 end Ring
 
+variable {χ ψ : G →* Aˣ} (hχ : IsSmoothCharacter χ) (hψ : IsSmoothCharacter ψ)
+  (V : SmoothRep.{w} A G) (v : V.obj)
+
+/-- The isomorphism `twistCongr` is the identity on vectors. -/
+theorem twistCongr_hom_app_hom_hom_apply (h : χ = ψ) :
+    ((twistCongr (hχ := hχ) (hψ := hψ) h).hom.app V).hom.hom v = v := (rfl)
+
+/-- The inverse of `twistCongr` is the identity on vectors. -/
+theorem twistCongr_inv_app_hom_hom_apply (h : χ = ψ) :
+    ((twistCongr (hχ := hχ) (hψ := hψ) h).inv.app V).hom.hom v = v := (rfl)
+
+/-- The isomorphism `twistCompTwistIso` is the identity on vectors. -/
+theorem twistCompTwistIso_hom_app_hom_hom_apply :
+    ((twistCompTwistIso hχ hψ).hom.app V).hom.hom v = v := (rfl)
+
+/-- The inverse of `twistCompTwistIso` is the identity on vectors. -/
+theorem twistCompTwistIso_inv_app_hom_hom_apply :
+    ((twistCompTwistIso hχ hψ).inv.app V).hom.hom v = v := (rfl)
+
+/-- The isomorphism `twistInvCompTwistIso` is the identity on vectors. -/
+theorem twistInvCompTwistIso_hom_app_hom_hom_apply :
+    ((twistInvCompTwistIso hχ).hom.app V).hom.hom v = v := (rfl)
+
+/-- The inverse of `twistInvCompTwistIso` is the identity on vectors. -/
+theorem twistInvCompTwistIso_inv_app_hom_hom_apply :
+    ((twistInvCompTwistIso hχ).inv.app V).hom.hom v = v := (rfl)
+
 end TauCeti.SmoothRep

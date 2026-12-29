@@ -330,7 +330,7 @@ theorem parahoricSubgroup_le_of_lt_imp_lt {β : Type*} [LinearOrder α] [LinearO
 
 /-- If a ranking `τ'` is finer than `τ`, two indices with the same rank for `τ'` have the same rank
 for `τ`. -/
-theorem rank_eq_of_rank_eq_of_lt_imp_lt {n α β : Type*} [LinearOrder α] [LinearOrder β] {τ : n → α}
+theorem eq_imp_eq_of_lt_imp_lt {n α β : Type*} [LinearOrder α] [LinearOrder β] {τ : n → α}
     {τ' : n → β} (h : ∀ i j, τ i < τ j → τ' i < τ' j) (i j : n) (hij : τ' i = τ' j) : τ i = τ j :=
   le_antisymm (le_imp_le_of_lt_imp_lt (h j i) hij.le) (le_imp_le_of_lt_imp_lt (h i j) hij.ge)
 

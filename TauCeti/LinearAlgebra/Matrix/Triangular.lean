@@ -19,6 +19,7 @@ import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.Algebra.Order.BigOperators.Fin
 import TauCeti.Algebra.Order.GroupWithZero.Basic
 import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart.Triangular
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.LinearAlgebra.Matrix.Triangular.VanishesBelow
 import TauCeti.Logic.Equiv.Basic
@@ -619,23 +620,7 @@ theorem BlockTriangular.isIdempotentElem_blockDiagonalPart [NonUnitalNonAssocSem
     {M : Matrix m m S}
     (hM : M.BlockTriangular b) (hMM : IsIdempotentElem M) :
     IsIdempotentElem (M.blockDiagonalPart b) := by
-  rw [IsIdempotentElem]
-  ext i j
-  rw [Matrix.mul_apply, blockDiagonalPart_apply]
-  split_ifs with hij
-  · -- Only the indices `l` of the rank of `i` and `j` contribute to `(M * M) i j`.
-    conv_rhs => rw [← hMM.eq, Matrix.mul_apply]
-    refine Finset.sum_congr rfl fun l _ ↦ ?_
-    rw [blockDiagonalPart_apply, blockDiagonalPart_apply]
-    by_cases hl : b i = b l
-    · rw [ite_eq_left hl, ite_eq_left (hl ▸ hij)]
-    · rw [ite_eq_right hl, zero_mul]
-      rcases lt_or_gt_of_ne hl with h | h
-      · rw [hM (show b j < b l from hij ▸ h), mul_zero]
-      · rw [hM h, zero_mul]
-  · refine Finset.sum_eq_zero fun l _ ↦ ?_
-    rw [blockDiagonalPart_apply, blockDiagonalPart_apply]
-    split_ifs with h1 h2 <;> simp_all
+  rw [IsIdempotentElem, ← hM.blockDiagonalPart_mul hM, hMM.eq]
 
 end BlockDiagonalPart
 

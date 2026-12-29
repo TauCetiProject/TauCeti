@@ -12,6 +12,7 @@ import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart.Triangular
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Group.Subgroup.LocallyCompact
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Continuity of the projection of a parabolic subgroup of `GL m R` onto its Levi subgroup
@@ -106,13 +107,9 @@ theorem isOpenQuotientMap_continuousLeviProjection [IsTopologicalRing R] :
 omit [LinearOrder α] in
 /-- The Levi subgroup is closed in `GL m R` if `R` is Hausdorff. -/
 theorem isClosed_leviSubgroup [T1Space R] : IsClosed (leviSubgroup b R : Set (GL m R)) := by
-  have h : (leviSubgroup b R : Set (GL m R)) =
-      ⋂ (i : m) (j : m) (_ : b i ≠ b j), {g : GL m R | (g : Matrix m m R) i j = 0} := by
-    ext g
-    simp
-  rw [h]
-  exact isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ isClosed_iInter fun _ ↦
-    isClosed_singleton.preimage (Units.continuous_val.matrix_elem i j)
+  convert (isClosed_setOfPred_forall_apply_eq (fun i j ↦ b i ≠ b j) (0 : Matrix m m R)).preimage
+    Units.continuous_val
+  exact Set.ext fun _ ↦ mem_leviSubgroup b
 
 omit [LinearOrder α] in
 /-- The block upper unitriangular matrices for `b'` in the Levi subgroup of `b` form a locally
@@ -170,7 +167,7 @@ variable (R) in
 subgroup that `b'` defines in the Levi subgroup of `b`. -/
 def leviSubgroupLeviInclusion (h : ∀ i j, b i < b j → b' i < b' j) :
     leviSubgroup b' R →ₜ* (blockTriangularGroup R b').subgroupOf (leviSubgroup b R) where
-  toFun g := ⟨⟨g, leviSubgroup_le_of_eq_imp_eq (rank_eq_of_rank_eq_of_lt_imp_lt h) g.property⟩,
+  toFun g := ⟨⟨g, leviSubgroup_le_of_eq_imp_eq (eq_imp_eq_of_lt_imp_lt h) g.property⟩,
     leviSubgroup_le_blockTriangularGroup g.property⟩
   map_one' := rfl
   map_mul' _ _ := rfl
@@ -218,7 +215,7 @@ theorem leviSubgroupLeviProjection_leviProjectionRestrict (h : ∀ i j, b i < b 
     leviSubgroupLeviProjection R b' b (leviProjectionRestrict R h p) = leviProjection b' R p := by
   refine Subtype.ext (Units.ext ?_)
   rw [coe_leviSubgroupLeviProjection, coe_leviProjectionRestrict, coe_leviProjection,
-    blockDiagonalPart_blockDiagonalPart (rank_eq_of_rank_eq_of_lt_imp_lt h)]
+    blockDiagonalPart_blockDiagonalPart (eq_imp_eq_of_lt_imp_lt h)]
   exact (coe_leviProjection p).symm
 
 end Refinement

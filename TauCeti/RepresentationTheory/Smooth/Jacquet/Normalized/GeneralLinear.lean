@@ -169,7 +169,6 @@ private noncomputable def blockJacquetTransIso :
     (blockTriangularGroup_le_of_lt_imp_lt h) (unitriangularSubgroup_le_blockTriangularGroup b)
     (unitriangularSubgroup_le_blockTriangularGroup b')
     (fun _ hx ↦ unitriangularSubgroup_le_blockTriangularGroup b' hx) (continuousLeviProjection b F)
-    isOpenQuotientMap_continuousLeviProjection
     (subgroupInclusion leviSubgroup_le_blockTriangularGroup)
     (fun g ↦ (continuousLeviProjection_apply _).trans (leviProjection_inclusion g))
     (fun p ↦ by rw [continuousLeviProjection_apply, leviProjection_eq_one_iff])
@@ -206,7 +205,7 @@ private theorem blockJacquetTransIso_hom_app_apply (V : SmoothRep.{w} A (blockTr
         (blockTriangularGroup_le_of_lt_imp_lt h))).obj V).obj.ρ.comp
           ((unitriangularSubgroup b' F).subgroupOf (blockTriangularGroup F b')).subtype) v :=
   normalizedJacquetFunctorTransIso_hom_app_hom_hom_apply_mk_mk A _ _ _ _
-    (continuousLeviProjection b F) _ (subgroupInclusion leviSubgroup_le_blockTriangularGroup) _ _ _
+    (continuousLeviProjection b F) (subgroupInclusion leviSubgroup_le_blockTriangularGroup) _ _ _
     (leviSubgroupLeviInclusion F h) (subgroupInclusion leviSubgroup_le_blockTriangularGroup) _ _ _
     (blockTriangularGroup_subgroupOf_leviSubgroup_le_normalizer F b b') _ _ _ _
     (exists_conjModulus_unitriangularSubgroup_subgroupOf_leviSubgroup_eq_zpow h) r V v

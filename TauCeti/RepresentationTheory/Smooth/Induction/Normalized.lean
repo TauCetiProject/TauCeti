@@ -145,9 +145,14 @@ private noncomputable def resTwistCommIso [SeparatelyContinuousMul M] {ψ : M �
 private theorem resTwistCommIso_hom_app_hom_hom_apply [SeparatelyContinuousMul M] {ψ : M →* Aˣ}
     (hψ : IsSmoothCharacter ψ) {ε : P →* Aˣ} (hε : IsSmoothCharacter ε) (h : ∀ p, ε p = ψ (φ p))
     (W : SmoothRep.{w} A M) (x : W.obj) :
-    ((resTwistCommIso φ hδ hψ hε h).hom.app W).hom.hom x = x :=
-  (twist_map_hom_hom_apply δ hδ ((twistCompResIso hψ φ hε h).inv.app W) x).trans
-    (twistCompResIso_inv_app_hom_hom_apply A hψ φ hε h W x)
+    ((resTwistCommIso φ hδ hψ hε h).hom.app W).hom.hom x = x := by
+  let X := (resFunctor A φ).obj W
+  -- The isomorphism is the composite of four identities on vectors, the last one first.
+  exact ((twist_map_hom_hom_apply δ hδ ((twistCompResIso hψ φ hε h).inv.app W) _).trans
+    (twistCompResIso_inv_app_hom_hom_apply A hψ φ hε h W _)).trans <|
+      (twistCompTwistIso_inv_app_hom_hom_apply hδ hε X _).trans <|
+        (twistCongr_hom_app_hom_hom_apply (hε.mul hδ) (hδ.mul hε) X _ (mul_comm ε δ)).trans
+          (twistCompTwistIso_hom_app_hom_hom_apply hε hδ X x)
 
 /-- **Parabolic induction is compatible with twists.** Let `χ` be a smooth character of `G` whose
 restriction to `P` is `ψ ∘ φ`, for a smooth character `ψ` of `M`. Then twisting the induced
@@ -174,6 +179,8 @@ theorem twistedParabolicIndCompTwistIso_hom_app_hom_hom_apply_val_val [Separatel
   let f' := ((indCompTwistIso.{u, v, w} hχ hP fun _ ↦ rfl).hom.app X).hom.hom f
   have h₁ := indFunctor_map_hom_hom_apply_val_val.{u, v, w}
     ((resTwistCommIso φ hδ hψ hP h).hom.app W) f' g
+  -- The two factors are `indCompTwistIso`, which sends `f` to `f'`, and the map induced by
+  -- `resTwistCommIso`. The types agree only after unfolding the functors, so `rw` does not apply.
   exact (h₁.trans (resTwistCommIso_hom_app_hom_hom_apply φ hδ hψ hP h W (f'.val.val g))).trans
     (indCompTwistIso_hom_app_hom_hom_apply_val_val.{u, v, w} hχ hP (fun _ ↦ rfl) X f g)
 
