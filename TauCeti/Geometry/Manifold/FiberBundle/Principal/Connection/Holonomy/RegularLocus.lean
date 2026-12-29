@@ -126,7 +126,7 @@ theorem smul_mem_framedFlatRegularLocus_iff (q : gaugeGroup G P IB IG ⧸ basedG
     q • c ∈ framedFlatRegularLocus IB IG hβ y₀ hy₀ ↔
       c ∈ framedFlatRegularLocus IB IG hβ y₀ hy₀ := by
   rw [mem_framedFlatRegularLocus_iff, mem_framedFlatRegularLocus_iff,
-    framedFlatModuliHolonomy_smul, Lie.conjAct_smul_mem_homRegularLocus_iff]
+    framedFlatModuliHolonomy_smul, SubMulAction.smul_mem_iff']
 
 variable (IB IG y₀) in
 /-- The holonomy map from the regular locus of the framed moduli space of flat connections to the
