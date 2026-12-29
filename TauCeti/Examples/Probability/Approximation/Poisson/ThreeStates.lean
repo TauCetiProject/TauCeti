@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Probability.Approximation.Poisson.ChenStein
 public import TauCeti.Probability.MarkovChain.Examples.TwoState
+import TauCeti.Examples.Probability.Approximation.Poisson.TwoStateChain
+import TauCeti.Probability.Approximation.Poisson.LocalDependence
 import TauCeti.Probability.Approximation.Poisson.NeighbourhoodDependence
 import TauCeti.Probability.MarkovChain.Examples.TwoState.PathLaw
 
@@ -30,7 +32,8 @@ starting at `true`. Each of them contributes twice this number to `b₃`, so
 `b₃ = 4 p (1 - p) (1 - a - b)²`.
 
 For `p = 1/10`, `a = 1/10` and `b = 4/5` this gives `λ = 0.321`, `b₁ = 0.080841`, `b₂ = 0.084`,
-`b₃ = 0.0036` and the bound `0.289`.
+`b₃ = 0.0036` and the bound `0.289`. The distance itself is `0.0164`, by
+`TauCeti.Examples.PoissonTwoStateChain.abs_tvDist_threeStates_sub_lt`.
 
 ## Main statements
 
@@ -39,6 +42,8 @@ For `p = 1/10`, `a = 1/10` and `b = 4/5` this gives `λ = 0.321`, `b₁ = 0.0808
   the chain above.
 * `TauCeti.Examples.ThreeStates.abs_bound_sub_lt`: the bound for this chain is `0.289`, to three
   decimal places.
+* `TauCeti.Examples.ThreeStates.tvDist_occurrences_le`: the resulting bound `0.29` for the distance
+  to the Poisson law.
 
 ## References
 
@@ -81,6 +86,13 @@ variable {ν : Measure Bool} [IsProbabilityMeasure ν] {a b : unitInterval}
 `a = b = 0`. -/
 private theorem div_add_mul_add (a b : unitInterval) : (a : ℝ) / (a + b) * (a + b) = a :=
   div_mul_cancel_of_imp fun h ↦ by linarith [unitInterval.nonneg a, unitInterval.nonneg b]
+
+/-- The law of the three states is a probability measure. -/
+private theorem isProbabilityMeasure_of_eq_map
+    (hξ : ξ = (markovChainLaw ν (twoStateChain a b)).map fun ω (i : Fin 3) ↦ ω i) :
+    IsProbabilityMeasure ξ :=
+  hξ ▸ (Measure.isProbabilityMeasure_map_iff
+    (Measurable.aemeasurable (by fun_prop))).2 inferInstance
 
 /-- The success probabilities of the three states, in terms of that of the first. -/
 private theorem measureReal_apply
@@ -127,9 +139,7 @@ theorem sum_integral_abs_condExp_sub_eq
         (fun (x : Fin 3 → Bool) (j : {j // j ∉ window i}) ↦ x j) inferInstance] x -
           ξ.real {x | x i = true}| ∂ξ =
       4 * (ν.real {true} * (1 - ν.real {true})) * (1 - a - b) ^ 2 := by
-  have : IsProbabilityMeasure ξ :=
-    hξ ▸ (Measure.isProbabilityMeasure_map_iff
-      (Measurable.aemeasurable (by fun_prop))).2 inferInstance
+  have := isProbabilityMeasure_of_eq_map hξ
   obtain ⟨h0, -, h2⟩ := measureReal_apply hξ
   have hcov : ξ.real {x | x 0 = true ∧ x 2 = true} -
       ξ.real {x | x 0 = true} * ξ.real {x | x 2 = true} =
@@ -162,16 +172,6 @@ theorem sum_integral_abs_condExp_sub_eq_nine_div (hν : ν.real {true} = 1 / 10)
         (fun (x : Fin 3 → Bool) (j : {j // j ∉ window i}) ↦ x j) inferInstance] x -
           ξ.real {x | x i = true}| ∂ξ = 9 / 2500 := by
   rw [sum_integral_abs_condExp_sub_eq hξ, hν, ha, hb]
-  norm_num
-
-/-- For the same chain, the mean number of visits to `true` in the first three states is
-`321/1000`. -/
-private theorem coe_intensity_eq (hν : ν.real {true} = 1 / 10)
-    (ha : (a : ℝ) = 1 / 10) (hb : (b : ℝ) = 4 / 5)
-    (hξ : ξ = (markovChainLaw ν (twoStateChain a b)).map fun ω (i : Fin 3) ↦ ω i) :
-    (intensity ξ : ℝ) = 321 / 1000 := by
-  obtain ⟨h0, h1, h2⟩ := measureReal_apply hξ
-  rw [coe_intensity, Fin.sum_univ_three, h0, h1, h2, hν, ha, hb]
   norm_num
 
 /-- For the same chain, `b₁ = 0.080841`. -/
@@ -217,14 +217,26 @@ theorem abs_bound_sub_lt (hν : ν.real {true} = 1 / 10)
           ∑ i, ∫ x, |ξ[fun x ↦ ((x i).toNat : ℝ) | MeasurableSpace.comap
             (fun (x : Fin 3 → Bool) (j : {j // j ∉ window i}) ↦ x j) inferInstance] x -
               ξ.real {x | x i = true}| ∂ξ) - 0.289| < 0.0005 := by
+  have hint : (intensity ξ : ℝ) = 321 / 1000 := by
+    rw [hξ, PoissonTwoStateChain.intensity_threeStates hν ha hb]
+    norm_num
   rw [sum_measureReal_mul_eq hν ha hb hξ, sum_measureReal_and_eq hν ha hb hξ,
-    sum_integral_abs_condExp_sub_eq_nine_div hν ha hb hξ, coe_intensity_eq hν ha hb hξ,
+    sum_integral_abs_condExp_sub_eq_nine_div hν ha hb hξ, hint,
     min_eq_left (Real.one_le_rpow_of_pos_of_le_one_of_nonpos (by norm_num) (by norm_num)
       (by norm_num))]
-  have h := Real.exp_bound (x := -(321 / 1000)) (by norm_num [abs_of_pos]) (n := 6) (by norm_num)
-  norm_num [Finset.sum_range_succ, Nat.factorial, abs_of_pos] at h
-  rw [abs_le] at h
+  obtain ⟨hlo, hhi⟩ := abs_lt.1 PoissonTwoStateChain.abs_exp_neg_sub_lt
   rw [abs_lt]
-  constructor <;> linarith [h.1, h.2]
+  constructor <;> linarith
+
+/-- For the same chain, the theorem of Arratia, Goldstein and Gordon shows that the law of the
+number of visits to `true` in the first three states is within `0.29` of the Poisson law with the
+same mean, in the total variation distance with values in `[0, 2]`. -/
+theorem tvDist_occurrences_le (hν : ν.real {true} = 1 / 10)
+    (ha : (a : ℝ) = 1 / 10) (hb : (b : ℝ) = 4 / 5)
+    (hξ : ξ = (markovChainLaw ν (twoStateChain a b)).map fun ω (i : Fin 3) ↦ ω i) :
+    tvDist (ξ.map occurrences) (poissonMeasure (intensity ξ)) ≤ 29 / 100 := by
+  have := isProbabilityMeasure_of_eq_map hξ
+  refine (tvDist_le_of_neighbourhoods ξ window fun i ↦ by simp).trans ?_
+  linarith [(abs_lt.1 (abs_bound_sub_lt hν ha hb hξ)).2]
 
 end TauCeti.Examples.ThreeStates

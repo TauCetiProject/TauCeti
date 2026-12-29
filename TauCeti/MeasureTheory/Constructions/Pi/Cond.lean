@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.ConditionalProbability
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.MeasurableSpace.Embedding
+import TauCeti.MeasureTheory.Measure.Restrict.Singleton
 import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Independence.Basic
 
@@ -352,8 +353,7 @@ theorem cond_pi_preimage_eval_singleton {ι : Type*} [Fintype ι] [DecidableEq �
     (Measure.pi μ)[|Function.eval i ⁻¹' {a}] =
       (Measure.pi μ).map fun x ↦ Function.update x i a := by
   have hdirac : (μ i)[|{a}] = Measure.dirac a := by
-    rw [cond, Measure.restrict_singleton, smul_smul,
-      ENNReal.inv_mul_cancel ha (measure_ne_top _ _), one_smul]
+    rw [cond, Measure.inv_smul_restrict_singleton _ ha (measure_ne_top _ _)]
   have hbox (j : ι) : MeasurableSet (Function.update (fun j ↦ (univ : Set (α j))) i {a} j) := by
     rcases eq_or_ne j i with rfl | hj
     · simpa using hm
