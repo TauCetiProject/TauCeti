@@ -360,6 +360,7 @@ abbrev footprintLift {I J : Finset A} (hIJ : I ⊆ J) (x : kuranishiZeroSet 𝒜
     (𝒜.mem_kuranishiZeroSet_iff_footprintMap_mem hIJ (𝒜.liftToZeroSet I x)).1 x.property⟩
 
 /-- The lift `ψ_IJ x` lifts the same point of `X` as `x`. -/
+@[simp]
 theorem footprintMap_footprintLift {I J : Finset A} (hIJ : I ⊆ J)
     (x : kuranishiZeroSet 𝒜.kuranishi ∅ J) :
     𝒜.footprintMap (Finset.empty_subset I) (𝒜.footprintLift hIJ x) =

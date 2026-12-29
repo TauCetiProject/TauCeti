@@ -132,8 +132,8 @@ def OrientationLine.evalEquiv {M : Type} [TopologicalSpace M] (x : M) {m : ℕ}
 @[simp]
 theorem OrientationLine.evalEquiv_apply {M : Type} [TopologicalSpace M] (x : M) {m : ℕ}
     (hm : finrank ℝ ((α : ↥(I \ ∅)) → E α) = m) (o : LocalOrientation ((α : ↥(I \ ∅)) → E α) 0 m)
-    (n : ℕ) (ℓ : OrientationLine E I x m n) : evalEquiv x hm o n ℓ = ℓ o.val :=
-  congrArg ℓ (LocalOrientation.linearEquiv_apply_one hm o)
+    (n : ℕ) (ℓ : OrientationLine E I x m n) : evalEquiv x hm o n ℓ = ℓ o.val := by
+  simp [evalEquiv]
 
 end Line
 
@@ -158,7 +158,6 @@ def orientationLineTransition (hIJ : I ⊆ J) {x : kuranishiZeroSet 𝒜.kuranis
     (hn : r + n = n') : OrientationLine E I x.val m n ≃+ OrientationLine E J y.val m' n' :=
   let o' : LocalOrientation ((α : ↥(J \ I)) → E α) 0 r :=
     (LocalOrientation.nonempty (E := (α : ↥(J \ I)) → E α) hr 0).some
-  have := 𝒜.isIso_liftTransport (𝒜.footprintMap_eq_footprintLift hIJ h) n
   (obstructionCrossEquiv hIJ hr o' hm).addMonoidHomCongrLeft.trans
     (asIso (𝒜.liftTransport (𝒜.footprintMap_eq_footprintLift hIJ h) n) ≪≫
       𝒜.localHomologyCoordinateChangeIso hIJ (𝒜.liftToZeroSet I y)
@@ -227,7 +226,8 @@ theorem orientationLineTransition_liftTransport (h𝒜 : 𝒜.IsLocallyOrientabl
   rw [obstructionCrossEquiv_apply, orientationLineTransition_apply, orientationLineTransition_apply]
   have := ConcreteCategory.congr_hom (h𝒜.liftTransport_comp hx h
     (𝒜.footprintMap_eq_footprintLift hIJ h') hnd) (ℓ o)
-  exact congrArg _ (congrArg _ this)
+  rw [ConcreteCategory.comp_apply] at this
+  rw [AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe, this]
 
 /-- **The transition does not depend on the lift in the target.** In a locally orientable atlas, let
 `x` in `X_I` and `y` and `y'` in `X_J` lift the same point of `X`, with `x` regular. In the degrees
@@ -266,7 +266,8 @@ theorem liftTransport_orientationLineTransition (h𝒜 : 𝒜.IsLocallyOrientabl
 
 /-- **The transitions are locally constant.** In a locally orientable atlas, let `a y ∈ X_I` and
 `b y ∈ X_J` be lifts of the same points of `X` which are continuous at `y₀`, with `a y` regular. Let
-`ℓ y` be homomorphisms in the lines at the points `a y`. The families `y ↦ ℓ y o` are locally
+`ℓ y` be homomorphisms in the lines at the points `a y`, in the degree `n = d + dim E_I` of the
+orientation lines. The families `y ↦ ℓ y o` are locally
 represented at `y₀` for all `o` exactly when the families of values of the transitions of `ℓ y` to
 the points `b y` are. -/
 theorem isLocallyRepresentedAt_orientationLineTransition_iff
