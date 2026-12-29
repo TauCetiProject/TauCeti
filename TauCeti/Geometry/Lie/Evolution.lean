@@ -238,23 +238,19 @@ theorem ContDiff.isCompleteVectorField_timeDependentSuspensionField_mulRightInva
   have : T2Space G := I.t2Space_of_contMDiffMul 2
   have : BoundarylessManifold I G := ContMDiffMul.boundarylessManifold
   have hopen := isOpen_timeDependentFlowDomain (X := X) hX
-  -- From every initial time `s`, the flow from `1` reaches every time `t`: the times it reaches
-  -- form a nonempty closed and open subset of `ℝ`.
-  have key (s : ℝ) : {t | ((s, t), (1 : G)) ∈ timeDependentFlowDomain X} = univ := by
-    refine IsClopen.eq_univ ⟨isClosed_of_closure_subset fun t ht ↦ ?_,
-      hopen.preimage (by fun_prop)⟩ ⟨s, mem_timeDependentFlowDomain_self hX s 1⟩
-    -- Near `t`, the flow from every initial time `u` reaches `t`; pick such a `u` reached from
-    -- `s`, and compose the two flows.
-    have hN : {u | ((u, t), (1 : G)) ∈ timeDependentFlowDomain X} ∈ 𝓝 t :=
-      (hopen.preimage (by fun_prop)).mem_nhds (mem_timeDependentFlowDomain_self hX t 1)
-    obtain ⟨u, hut, hsu⟩ := mem_closure_iff_nhds.1 ht _ hN
-    exact (timeDependentFlowOf_trans_of_mem hX hsu
-      ((mem_timeDependentFlowDomain_mulRightInvariantVectorField_iff_one (a := a)).2 hut)).1
+  -- Reaching a time from another is transitive and holds locally in both directions.
+  have key : ∀ s t : ℝ, ((s, t), (1 : G)) ∈ timeDependentFlowDomain X := by
+    refine PreconnectedSpace.induction₂' _ (fun t ↦ ?_) ⟨fun s u t hsu hut ↦ ?_⟩
+    · have h := mem_timeDependentFlowDomain_self (X := X) hX t 1
+      exact Filter.Eventually.and ((hopen.preimage (by fun_prop)).mem_nhds h)
+        ((hopen.preimage (by fun_prop)).mem_nhds h)
+    · exact (timeDependentFlowOf_trans_of_mem hX hsu
+        ((mem_timeDependentFlowDomain_mulRightInvariantVectorField_iff_one (a := a)).2 hut)).1
   rw [isCompleteVectorField_iff_maximalIntegralCurveInterval]
   rintro ⟨s, x⟩
   refine eq_univ_of_forall fun τ ↦ ?_
   have h := (mem_timeDependentFlowDomain_mulRightInvariantVectorField_iff_one (a := a) (g := x)).2
-    ((key s).symm ▸ mem_univ (s + τ) : s + τ ∈ {t | ((s, t), (1 : G)) ∈ _})
+    (key s (s + τ))
   rwa [mem_timeDependentFlowDomain, add_sub_cancel_left, mem_flowDomain] at h
 
 namespace TauCeti

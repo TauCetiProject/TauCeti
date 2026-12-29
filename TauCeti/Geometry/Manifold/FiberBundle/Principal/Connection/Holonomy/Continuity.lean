@@ -36,8 +36,8 @@ horizontal lift for `A x` is `σ t · E_x t`, where `E_x` is the right evolution
 `t ↦ -A x (σ' t)` in the Lie algebra
 (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_op_smul_eq_op_rightEvolution_smul`). This
 curve depends continuously on `x`, uniformly on compact intervals, and hence so does its right
-evolution (`TauCeti.tendsto_rightEvolution`). The path is assumed `C³` so that `σ` can be chosen
-`C²`, which makes these curves `C¹`.
+evolution (`Filter.Eventually.tendsto_rightEvolution`). The path is assumed `C³` so that `σ` can be
+chosen `C²`, which makes these curves `C¹`.
 
 ## Main results
 
@@ -116,7 +116,7 @@ private theorem exists_continuousAt_horizontalLift_eq_op_smul (hA : ∀ x, IsCon
     ((hAc (V u)).comp_of_eq (f := fun q : X × ℝ ↦ (q.1, V q.2)) (y := (x₀, V u))
       (continuous_fst.prodMk (hV.comp continuous_snd)).continuousAt rfl).neg
   refine ⟨σ, fun x t ↦ rightEvolution IG G (a x) s t, hσγ, fun t ↦
-    tendsto_rightEvolution (.of_forall fun x _ _ ↦ (ha x).contDiffAt)
+    Filter.Eventually.tendsto_rightEvolution (.of_forall fun x _ _ ↦ (ha x).contDiffAt)
       (fun _ _ ↦ (ha x₀).contDiffAt)
       (isCompact_uIcc.tendstoUniformlyOn_of_continuousAt (Φ := a) fun u _ ↦ hac u),
     fun x t ↦ ?_⟩

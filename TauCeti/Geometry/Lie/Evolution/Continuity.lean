@@ -24,7 +24,7 @@ inversion. Its tangent Lie algebra `GroupLieAlgebra I G` is definitionally the m
 `TauCeti.rightEvolution I G a s t` is the value at time `t` of the solution of the group
 equation `g' = dR_g (a t)` with `g s = 1`.
 It depends continuously on `a` for uniform convergence on the interval between `s` and `t`
-(`TauCeti.tendsto_rightEvolution`). This requires no convergence of derivatives of `a`.
+(`Filter.Eventually.tendsto_rightEvolution`). This requires no convergence of derivatives of `a`.
 For a family of `C¹` curves indexed by a topological space, joint continuity in the parameter
 and time on the segment suffices
 (`TauCeti.continuous_rightEvolution_param`). The filter formulation is used for the holonomy of
@@ -40,7 +40,7 @@ The proof has two steps.
   majorant gives the uniform bound even for nonmeasurable coefficients.
 * If `γ₁` and `γ₂` solve the equations with coefficients `a₁` and `a₂`, then `γ₁⁻¹ γ₂` solves the
   equation with coefficient `Ad (γ₁⁻¹) (a₂ - a₁)`
-  (`TauCeti.hasMFDerivAt_inv_mul_of_hasMFDerivAt_mulRightInvariantVectorField`), by the product
+  (`HasMFDerivAt.inv_mul_of_hasMFDerivAt_mulRightInvariantVectorField`), by the product
   and inverse rules for right-translated derivatives. Joint continuity of the adjoint action
   makes this coefficient uniformly small on a compact interval when `a₂` is close to `a₁`.
 
@@ -60,7 +60,7 @@ global existence. Outside the domain the flow fixes its starting point.
 * `TauCeti.exists_pos_forall_rightEvolution_mem`: smallness in `L¹` keeps the evolution near `1`.
 * `TauCeti.exists_pos_forall_mem_of_hasMFDerivAt_mulRightInvariantVectorField`: solutions with a
   small coefficient stay near their starting point.
-* `TauCeti.tendsto_rightEvolution` and `TauCeti.continuous_rightEvolution_param`: for `C²`
+* `Filter.Eventually.tendsto_rightEvolution` and `TauCeti.continuous_rightEvolution_param`: for `C²`
   multiplication and `C¹` inversion on a complete real model, the right evolution is continuous
   in its coefficient and thus in a parameter if the coefficient is jointly continuous with time
   on the segment.
@@ -245,7 +245,8 @@ variable [ContMDiffMul I 2 G] [LieGroup I 1 G] [CompleteSpace E]
 Lie algebra converge to a `C¹` curve `a₀` uniformly on the interval between `s` and `t`, then their
 right evolutions from `s` to `t` converge to that of `a₀`. The curves need only be `C¹` at points
 of this segment. The neighborhoods can depend on `i`, and the derivatives need not converge. -/
-theorem tendsto_rightEvolution {ι : Type*} {l : Filter ι} {a : ι → ℝ → E} {a₀ : ℝ → E} {s t : ℝ}
+theorem _root_.Filter.Eventually.tendsto_rightEvolution {ι : Type*} {l : Filter ι}
+    {a : ι → ℝ → E} {a₀ : ℝ → E} {s t : ℝ}
     (ha : ∀ᶠ i in l, ∀ u ∈ uIcc s t, ContDiffAt ℝ 1 (a i) u)
     (ha₀ : ∀ u ∈ uIcc s t, ContDiffAt ℝ 1 a₀ u)
     (h : TendstoUniformlyOn a a₀ l (uIcc s t)) :
@@ -280,7 +281,7 @@ theorem tendsto_rightEvolution {ι : Type*} {l : Filter ι} {a : ι → ℝ → 
     (x := fun _ ↦ (0 : E)) continuousOn_const hf hδ
   filter_upwards [ha, Metric.tendstoUniformlyOn_iff.1 h ε hε] with i hi hiδ
   have hq (u : ℝ) (hu : u ∈ Icc s t) :=
-    hasMFDerivAt_inv_mul_of_hasMFDerivAt_mulRightInvariantVectorField (hd ha₀ u hu) (hd hi u hu)
+    (hd ha₀ u hu).inv_mul_of_hasMFDerivAt_mulRightInvariantVectorField (hd hi u hu)
   refine hδU (fun u ↦ Lie.adjointContinuousLinearMap (I := I) (e u)⁻¹ (a i u - a₀ u))
     (fun u ↦ (e u)⁻¹ * rightEvolution I G (a i) s u) s t le_rfl (by simp [e])
     (fun u hu ↦ (hq u hu).continuousAt.continuousWithinAt)
@@ -300,7 +301,7 @@ theorem continuous_rightEvolution_param {X : Type*} [TopologicalSpace X] {a : X 
     (hc : ContinuousOn a.uncurry (univ ×ˢ uIcc s t)) :
     Continuous fun x ↦ rightEvolution I G (a x) s t := by
   refine continuous_iff_continuousAt.2 fun x₀ ↦
-    tendsto_rightEvolution (.of_forall ha) (ha x₀) ?_
+    (Filter.Eventually.of_forall ha).tendsto_rightEvolution (ha x₀) ?_
   rw [Metric.tendstoUniformlyOn_iff]
   intro ε hε
   simpa only [nhdsWithin_univ, dist_comm] using

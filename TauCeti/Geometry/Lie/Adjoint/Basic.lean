@@ -45,9 +45,9 @@ The construction works over any nontrivially normed field. Its differential only
   translation back to the identity.
 * `TauCeti.Lie.continuous_uncurry_adjointContinuousLinearMap`: the tangent adjoint action is
   jointly continuous for a `C¹` Lie group.
-* `TauCeti.Lie.continuous_adjointContinuousLinearMap_apply`: the adjoint action on a fixed Lie
+* `GroupLieAlgebra.continuous_adjointContinuousLinearMap_apply`: the adjoint action on a fixed Lie
   algebra element is continuous in the group element.
-* `TauCeti.Lie.continuous_repr_adjoint`: for a finite-dimensional Lie algebra over a complete
+* `Module.Basis.continuous_repr_adjoint`: for a finite-dimensional Lie algebra over a complete
   field, the coordinates of `Ad_g X` in a basis are continuous in `g`.
 * `TauCeti.Lie.mfderiv_mul_left_mulRightInvariantVectorField`: left translation by `g` carries the
   right-invariant vector field of `X` to that of `Ad_g X`.
@@ -57,7 +57,7 @@ The construction works over any nontrivially normed field. Its differential only
   right-translated derivatives.
 * `TauCeti.Lie.mulRightInvariantVectorFieldEquiv_symm_mfderiv_inv`: the right-translated derivative
   of an inverse.
-* `TauCeti.hasMFDerivAt_inv_mul_of_hasMFDerivAt_mulRightInvariantVectorField`: the quotient of
+* `HasMFDerivAt.inv_mul_of_hasMFDerivAt_mulRightInvariantVectorField`: the quotient of
   two solutions of right-invariant group equations has right-translated velocity
   `Ad_(γ₁ t)⁻¹ (a₂ - a₁)`, where `a₁` and `a₂` are their right-translated velocities at `t`.
 * `TauCeti.Lie.adjointContinuousLinearMap_lie`: the differential preserves the Lie bracket.
@@ -457,18 +457,20 @@ theorem continuous_uncurry_adjointContinuousLinearMap :
     GroupLieAlgebra.mulRightInvariantVectorFieldEquiv_symm_mulInvariantVectorField p.2 p.1
 
 /-- The adjoint action on a fixed Lie algebra element is continuous in the group element. -/
-theorem continuous_adjointContinuousLinearMap_apply (X : GroupLieAlgebra I G) :
+theorem _root_.GroupLieAlgebra.continuous_adjointContinuousLinearMap_apply
+    (X : GroupLieAlgebra I G) :
     Continuous fun g : G ↦ adjointContinuousLinearMap (I := I) g X :=
   (continuous_uncurry_adjointContinuousLinearMap (I := I) (G := G)).comp
     (continuous_id.prodMk continuous_const)
 
 /-- For a finite-dimensional Lie algebra over a complete field, the coordinates of `Ad_g X` in
 a basis are continuous in `g`. -/
-theorem continuous_repr_adjoint [CompleteSpace 𝕜] [FiniteDimensional 𝕜 E] {ι : Type*}
+theorem _root_.Module.Basis.continuous_repr_adjoint [CompleteSpace 𝕜] [FiniteDimensional 𝕜 E]
+    {ι : Type*}
     (b : Module.Basis ι 𝕜 (GroupLieAlgebra I G)) (X : GroupLieAlgebra I G) (i : ι) :
     Continuous fun g : G ↦ b.repr (adjointContinuousLinearMap (I := I) g X) i :=
   (LinearMap.continuous_of_finiteDimensional (b.coord i)).comp
-    (continuous_adjointContinuousLinearMap_apply X)
+    X.continuous_adjointContinuousLinearMap_apply
 
 /-- Pullback through inverse conjugation is the derivative of forward conjugation. -/
 theorem mpullback_conjugation (g x : G) (V : ∀ y : G, TangentSpace I y) :
@@ -597,7 +599,7 @@ theorem mulRightInvariantVectorFieldEquiv_symm_mfderiv_inv (hf : MDifferentiable
 /-- **The velocity of a quotient of two solutions.** If at time `t` the curves `γ₁` and `γ₂` have
 velocities `dR_(γ₁ t) a₁` and `dR_(γ₂ t) a₂`, then `γ₁⁻¹ γ₂` has velocity `dR_g b` at its value `g`,
 with `b = Ad_(γ₁ t)⁻¹ (a₂ - a₁)`. -/
-theorem _root_.TauCeti.hasMFDerivAt_inv_mul_of_hasMFDerivAt_mulRightInvariantVectorField
+theorem _root_.HasMFDerivAt.inv_mul_of_hasMFDerivAt_mulRightInvariantVectorField
     {γ₁ γ₂ : 𝕜 → G} {t : 𝕜} {a₁ a₂ : GroupLieAlgebra I G}
     (h₁ : HasMFDerivAt 𝓘(𝕜, 𝕜) I γ₁ t
       ((1 : 𝕜 →L[𝕜] 𝕜).smulRight (mulRightInvariantVectorField a₁ (γ₁ t))))
