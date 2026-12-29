@@ -307,8 +307,9 @@ theorem newtonPointHom_mk (b : AlgebraicCocycle S H) :
     newtonPointHom S H (mk b) = toConv b.newtonPoint :=
   lift_mk b
 
-/-- The Newton point of the inverse of a class is the opposite cocharacter. The cocharacters form only
-a monoid for the convolution product, so this is not an instance of `map_inv`. -/
+/-- The Newton point of the inverse of a class is the opposite cocharacter. This is the inverse for
+the convolution product, but the instance on morphisms of bialgebras is only a `CommMonoid`, so
+`map_inv` does not apply. -/
 @[simp]
 theorem newtonPointHom_inv (x : AlgebraicH1 S H) :
     newtonPointHom S H x⁻¹ = toConv (newtonPointHom S H x).ofConv.oppositeCocharacter := by
