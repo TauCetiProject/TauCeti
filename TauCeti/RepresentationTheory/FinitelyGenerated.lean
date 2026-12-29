@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.LinearAlgebra.DirectSum.Finite
 public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RepresentationTheory.Stabilizer
+public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.Intertwining.DirectSum
 public import TauCeti.RepresentationTheory.Subrepresentation
 import TauCeti.Algebra.Module.FinitePresentation
@@ -43,6 +44,8 @@ for any subgroups `U_i` fixing `v_i`.
   along `f : H →* G` if `G = f(H) C` and each vector has finitely many translates by `C`.
 * `Representation.finite_asModule_directSum`: a finite direct sum of finitely generated
   representations is finitely generated.
+* `Representation.finite_asModule_charTwist_iff`: twisting by a character preserves and reflects
+  finite generation.
 * `Representation.finite_asModule_ofMulAction`: a permutation representation `A[X]` with finitely
   many `G`-orbits on `X` is finitely generated; in particular so is `A[G ⧸ U]`.
 * `Representation.span_biUnion_range_apply_eq_top`: the translates of a generating set over `A[G]`
@@ -138,6 +141,25 @@ instance finite_asModule_directSum {ι : Type*} [Finite ι] {V' : ι → Type*}
     [∀ i, AddCommMonoid (V' i)] [∀ i, Module A (V' i)] (ρ' : ∀ i, Representation A G (V' i))
     [∀ i, Module.Finite A[G] (ρ' i).asModule] : Module.Finite A[G] (directSum ρ').asModule :=
   Module.Finite.equiv (directSumAsModuleEquiv ρ').symm
+
+/-- Twisting a representation by a character preserves and reflects finite generation. -/
+@[simp]
+theorem finite_asModule_charTwist_iff {A G V : Type*} [CommRing A] [Monoid G] [AddCommGroup V]
+    [Module A V] (χ : G →* Aˣ) (ρ : Representation A G V) :
+    Module.Finite A[G] (charTwist χ ρ).asModule ↔ Module.Finite A[G] ρ.asModule := by
+  have key (χ : G →* Aˣ) (ρ : Representation A G V) [Module.Finite A[G] ρ.asModule] :
+      Module.Finite A[G] (charTwist χ ρ).asModule :=
+    -- The identity of `V` is semilinear for the twist of the group algebra.
+    let f : ρ.asModule →ₛₗ[((MonoidAlgebra.charTwist χ).symm : A[G] →+* A[G])]
+        (charTwist χ ρ).asModule :=
+      { toFun x := (charTwist χ ρ).asModuleEquiv.symm (ρ.asModuleEquiv x)
+        map_add' x y := by simp only [map_add]
+        map_smul' r x := (charTwist χ ρ).asModuleEquiv.injective <| by
+          rw [LinearEquiv.apply_symm_apply, asModuleEquiv_map_smul, asModuleEquiv_map_smul,
+            LinearEquiv.apply_symm_apply, asAlgebraHom_charTwist]
+          simp [-MonoidAlgebra.charTwist_symm] }
+    .of_surjective f ((charTwist χ ρ).asModuleEquiv.symm.surjective.comp ρ.asModuleEquiv.surjective)
+  exact ⟨fun _ ↦ charTwist_inv_charTwist χ ρ ▸ key χ⁻¹ (charTwist χ ρ), fun _ ↦ key χ ρ⟩
 
 /-- **A permutation representation with finitely many orbits is finitely generated**: `A[X]` is
 generated over `A[G]` by the basis vectors of one point in each `G`-orbit of `X`. -/

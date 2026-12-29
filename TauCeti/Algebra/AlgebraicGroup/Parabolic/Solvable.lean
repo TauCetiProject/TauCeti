@@ -72,8 +72,8 @@ theorem IsParabolic.le_solvableRadicalDefiningIdeal (hI : IsParabolic k G.obj I)
     (K := AlgebraicClosure k) I _).mp (hIB.trans (hB.le_solvableRadicalDefiningIdeal.trans
       (FiniteTypeCommHopfAlgCat.solvableRadicalDefiningIdeal_baseChange_le G)))
 
-/-- **A connected solvable group over any field is its only parabolic subgroup.** If the solvable
-radical of `G` is the whole group, that is, if `G` is smooth, geometrically connected and
+/-- **A smooth connected solvable group over any field is its only parabolic subgroup.** If the
+solvable radical of `G` is the whole group, that is, if `G` is smooth, geometrically connected and
 geometrically solvable, then the whole group is the only parabolic subgroup of `G`. For example,
 this holds for tori. -/
 theorem isParabolic_iff_eq_bot_of_solvableRadicalDefiningIdeal_eq_bot

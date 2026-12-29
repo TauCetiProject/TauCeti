@@ -184,12 +184,9 @@ is upper unitriangular and the coordinate morphism `O(GLₙ) → H` is surjectiv
 theorem exists_isUpperUnitriangular_coordinateBialgHom_surjective [Algebra.FiniteType k H] :
     ∃ (M : Subcomodule k H H) (n : ℕ) (b : Module.Basis (Fin n) k M),
       (coefficientMatrix (C := H) b).IsUpperUnitriangular ∧
-        Function.Surjective (coordinateBialgHom (H := H) b) := by
-  obtain ⟨M, n, b, hsurj⟩ := Comodule.exists_coordinateBialgHom_surjective (k := k) (H := H)
-  let : AddCommGroup M := Module.addCommMonoidToAddCommGroup k
-  have : Module.Finite k M := .of_basis b
-  obtain ⟨m, c, hc⟩ := exists_basis_coefficientMatrix_isUpperUnitriangular hH (M := M)
-  exact ⟨M, m, c, hc, (coordinateBialgHom_surjective_iff_of_bases b c).mp hsurj⟩
+        Function.Surjective (coordinateBialgHom (H := H) b) :=
+  exists_isUpperUnitriangular_coordinateBialgHom_surjective_of_fixed_vectors fun _ _ _ _ _ _ ↦
+    hasNonzeroFixedVector_of_finiteDimensional hH
 
 /-- **Every nonzero finite-dimensional representation of a unipotent group has a nonzero invariant
 linear functional**: a functional `φ ≠ 0` all of whose matrix coefficients `g ↦ φ(g m)` are the

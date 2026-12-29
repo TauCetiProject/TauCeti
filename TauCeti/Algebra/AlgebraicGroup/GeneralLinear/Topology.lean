@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.LocalField.Basic
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.CongruenceSubgroup
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
 public import TauCeti.Topology.Algebra.PointTopology.Group
-public import TauCeti.Topology.Algebra.PointTopology.IntegralPoints
 public import TauCeti.Topology.Instances.Matrix
 
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.ProP

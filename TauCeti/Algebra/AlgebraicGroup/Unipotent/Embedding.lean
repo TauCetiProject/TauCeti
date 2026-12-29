@@ -39,6 +39,8 @@ separation.
   theorem promoted from point actions to a comodule fixed vector.
 * `TauCeti.Comodule.exists_basis_coefficientMatrix_isUpperUnitriangular_of_forall_isUnipotentPoint`:
   every finite-dimensional comodule has an upper-unitriangular basis.
+* `TauCeti.Comodule.exists_isUpperUnitriangular_coordinateBialgHom_surjective_of_fixed_vectors`:
+  the same realization if every nonzero finite-dimensional comodule has a nonzero fixed vector.
 * `TauCeti.Comodule.exists_coordinateBialgHom_surjective_of_forall_isUnipotentPoint`:
   an upper-unitriangular realization with surjective coordinate map in independent universes.
 * `iff_exists_isClosedImmersion_upperUnitriangularCoordinateGroupSchemeHom` in the
@@ -143,6 +145,24 @@ theorem exists_basis_coefficientMatrix_isUpperUnitriangular_of_forall_isUnipoten
   exists_basis_coefficientMatrix_isUpperUnitriangular_of_fixed_vectors fun V _ _ _ _ _ ↦
     hasNonzeroFixedVector_of_forall_isUnipotentPoint (M := V) hH
 
+/-- If every nonzero finite-dimensional comodule over a finite-type commutative Hopf algebra has a
+nonzero fixed vector, then the represented affine group has a faithful upper-unitriangular
+representation: a finite-dimensional subcomodule of the regular comodule with a basis for which the
+coefficient matrix is upper unitriangular and the coordinate map is surjective. -/
+theorem exists_isUpperUnitriangular_coordinateBialgHom_surjective_of_fixed_vectors
+    [Algebra.FiniteType k H]
+    (hfixed : ∀ (V : Type v) [AddCommGroup V] [Module k V] [Comodule k H V]
+      [FiniteDimensional k V] [Nontrivial V], HasNonzeroFixedVector k H V) :
+    ∃ (M : Subcomodule k H H) (n : ℕ) (b : _root_.Module.Basis (Fin n) k M),
+      (coefficientMatrix (C := H) b).IsUpperUnitriangular ∧
+        Function.Surjective (coordinateBialgHom (H := H) b) := by
+  obtain ⟨M, n, b, hsurj⟩ := exists_coordinateBialgHom_surjective (k := k) (H := H)
+  let : AddCommGroup M := _root_.Module.addCommMonoidToAddCommGroup k
+  let : _root_.Module.Finite k M := _root_.Module.Finite.of_basis b
+  obtain ⟨m, c, hc⟩ :=
+    exists_basis_coefficientMatrix_isUpperUnitriangular_of_fixed_vectors (M := M) hfixed
+  exact ⟨M, m, c, hc, (coordinateBialgHom_surjective_iff_of_bases b c).mp hsurj⟩
+
 /-- A reduced finite-type affine group over an algebraically closed field with only unipotent
 rational points admits an upper-unitriangular representation with surjective coordinate map.
 The field and coordinate Hopf algebra may lie in independent universes. -/
@@ -151,14 +171,9 @@ theorem exists_coordinateBialgHom_surjective_of_forall_isUnipotentPoint
     (hH : ∀ g : WithConv (H →ₐ[k] k), HopfAlgebra.IsUnipotentPoint g) :
     ∃ (M : Subcomodule k H H) (n : ℕ) (b : _root_.Module.Basis (Fin n) k M),
       (coefficientMatrix (C := H) b).IsUpperUnitriangular ∧
-        Function.Surjective (coordinateBialgHom (H := H) b) := by
-  obtain ⟨M, n, b, hsurj⟩ := exists_coordinateBialgHom_surjective (k := k) (H := H)
-  let : AddCommGroup M := _root_.Module.addCommMonoidToAddCommGroup k
-  let : _root_.Module.Finite k M := _root_.Module.Finite.of_basis b
-  obtain ⟨m, c, hc⟩ :=
-    exists_basis_coefficientMatrix_isUpperUnitriangular_of_forall_isUnipotentPoint
-      (M := M) hH
-  exact ⟨M, m, c, hc, (coordinateBialgHom_surjective_iff_of_bases b c).mp hsurj⟩
+        Function.Surjective (coordinateBialgHom (H := H) b) :=
+  exists_isUpperUnitriangular_coordinateBialgHom_surjective_of_fixed_vectors fun _ _ _ _ _ _ ↦
+    hasNonzeroFixedVector_of_forall_isUnipotentPoint hH
 
 end IndependentUniverses
 

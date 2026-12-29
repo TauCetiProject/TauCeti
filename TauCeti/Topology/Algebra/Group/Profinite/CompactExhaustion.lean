@@ -26,7 +26,7 @@ matrices over a nonarchimedean local field and `t` a diagonal matrix.
 
 ## Main results
 
-* `Subgroup.exists_monotone_compactSpace_hasUnitProOrder_iSup_eq`: the exhaustion.
+* `Subgroup.exists_monotone_compactSpace_hasUnitProOrder_eq_iSup`: the exhaustion.
 
 ## References
 
@@ -45,7 +45,7 @@ variable {Γ G : Type*} [Group Γ] [TopologicalSpace Γ] [Group G] [TopologicalS
 `J` a compact totally disconnected subgroup of `G` of pro-order invertible in `A`. If conjugation by
 `t ^ k` carries `f u` into `J` for all large `k`, for each `u ∈ U`, then `U` is the union of an
 increasing sequence of compact subgroups of pro-order invertible in `A`. -/
-theorem Subgroup.exists_monotone_compactSpace_hasUnitProOrder_iSup_eq {A : Type*} [Semiring A]
+theorem Subgroup.exists_monotone_compactSpace_hasUnitProOrder_eq_iSup {A : Type*} [Semiring A]
     (U : Subgroup Γ) (hU : IsClosed (U : Set Γ)) {f : Γ →* G} (hf : IsClosedEmbedding f)
     {J : Subgroup G} [CompactSpace J] [TotallyDisconnectedSpace J]
     (hJ : TauCeti.HasUnitProOrder A J) {t : G}
