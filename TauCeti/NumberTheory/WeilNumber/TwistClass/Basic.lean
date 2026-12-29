@@ -21,7 +21,7 @@ is its class in the quotient `TauCeti.TwistClass K q`.
 The motivation is the following. A continuous character of the absolute Galois group of a finite
 field with `q` elements is determined by its value `b` at the geometric Frobenius, and twisting a
 sheaf over the finite field by the character multiplies the eigenvalues of Frobenius at a closed
-point of degree `d` by `b ^ d`. Two characters have the same twist class if their quotient has an
+point of degree `d ≥ 1` by `b ^ d`. Two characters have the same twist class if their quotient has an
 integer weight, so that twisting by one or by the other has the same effect up to integer weights.
 At a closed point of degree `d` the residue field has `q ^ d` elements, and the class of `b` is
 replaced by the class of `b ^ d` relative to `q ^ d` (`TauCeti.TwistClass.powHom`). No information
@@ -39,8 +39,10 @@ is lost: this map is injective, and it is bijective if `K` is algebraically clos
 
 * `TauCeti.mem_weilUnits_iff`: membership, for `q > 1`.
 * `TauCeti.TwistClass.powHom_injective`, `TauCeti.TwistClass.powHom_surjective`.
-* `TauCeti.hasTwistClass_one_iff`: the numbers of trivial twist class are the Weil numbers of
-  integer weight.
+* `TauCeti.hasTwistClass_one_iff`: for `q > 1`, the numbers of trivial twist class are the Weil
+  numbers of integer weight.
+* `TauCeti.hasTwistClass_pow_iff`: the class of `α ^ d` relative to `q ^ d` determines that
+  of `α`.
 * `TauCeti.HasTwistClass.exists_isIotaPure`: for a field embedding `ι` of `K` into `ℂ`, the
   `ι`-weights of two numbers of the same twist class differ by an integer.
 
@@ -129,13 +131,13 @@ theorem exists_isIotaPure_of_mem_weilUnits (ι : K →+* ℂ) {u : Kˣ} (hu : u 
 /-! ### Twist classes -/
 
 variable (K) in
-/-- The group of *twist classes* relative to `q`: nonzero elements of `K` modulo the Weil
-`q`-numbers of integer weight. -/
+/-- The group of *twist classes* relative to `q`: nonzero elements of `K` modulo
+`TauCeti.weilUnits K q`, which for `q > 1` is the group of Weil `q`-numbers of integer weight. -/
 abbrev TwistClass (q : ℝ) : Type _ := Kˣ ⧸ weilUnits K q
 
 namespace TwistClass
 
-/-- Two nonzero numbers have the same twist class exactly when their quotient is a Weil `q`-number
+/-- For `q > 1`, two nonzero numbers have the same twist class exactly when their quotient is a Weil `q`-number
 of integer weight. -/
 theorem mk_eq_mk_iff (hq : 1 < q) {a b : Kˣ} :
     (a : TwistClass K q) = b ↔ ∃ n : ℤ, IsWeilNumber q n (a⁻¹ * b : K) := by
@@ -156,14 +158,15 @@ theorem powHom_mk (d : ℕ) (b : Kˣ) :
     powHom d (b : TwistClass K q) = ((b ^ d : Kˣ) : TwistClass K (q ^ d)) :=
   (rfl)
 
-/-- Passing to an extension of the finite field does not identify different twist classes. -/
+/-- For `d ≠ 0`, passing to the extension of degree `d` of the finite field does not identify
+different twist classes. -/
 theorem powHom_injective {d : ℕ} (hd : d ≠ 0) :
     Function.Injective (powHom d : TwistClass K q →* TwistClass K (q ^ d)) := by
   rw [powHom, QuotientGroup.map_injective_iff]
   exact fun u hu ↦ (pow_mem_weilUnits_iff hd).1 hu
 
-/-- Over an algebraically closed field, every twist class relative to `q ^ d` comes from one
-relative to `q`. -/
+/-- Over an algebraically closed field and for `d ≠ 0`, every twist class relative to `q ^ d` comes
+from one relative to `q`. -/
 theorem powHom_surjective [IsAlgClosed K] {d : ℕ} (hd : d ≠ 0) :
     Function.Surjective (powHom d : TwistClass K q →* TwistClass K (q ^ d)) := by
   rw [powHom]
@@ -193,7 +196,7 @@ theorem hasTwistClass_units_iff {u : Kˣ} : HasTwistClass q c (u : K) ↔ (u : T
 theorem exists_hasTwistClass (q : ℝ) (hα : α ≠ 0) : ∃ c, HasTwistClass q c α :=
   ⟨_, Units.mk0 α hα, rfl, Units.val_mk0 hα⟩
 
-/-- The elements of trivial twist class are the Weil `q`-numbers of integer weight. -/
+/-- For `q > 1`, the elements of trivial twist class are the Weil `q`-numbers of integer weight. -/
 theorem hasTwistClass_one_iff (hq : 1 < q) :
     HasTwistClass q (1 : TwistClass K q) α ↔ ∃ n : ℤ, IsWeilNumber q n α := by
   constructor
@@ -243,6 +246,19 @@ theorem exists_isIotaPure (ι : K →+* ℂ) {β : ℝ} {b : K} (hb : HasTwistCl
   exact ⟨n, by simpa using hβ.mul hn⟩
 
 end HasTwistClass
+
+/-- The inverse `α⁻¹` has twist class `c` exactly when `α` has twist class `c⁻¹`. -/
+@[simp]
+theorem hasTwistClass_inv_iff : HasTwistClass q c α⁻¹ ↔ HasTwistClass q c⁻¹ α :=
+  ⟨fun h ↦ inv_inv α ▸ h.inv, fun h ↦ inv_inv c ▸ h.inv⟩
+
+/-- For `d ≠ 0`, the power `α ^ d` has class `TwistClass.powHom d c` relative to `q ^ d` exactly
+when `α` has class `c` relative to `q`. -/
+theorem hasTwistClass_pow_iff {d : ℕ} (hd : d ≠ 0) :
+    HasTwistClass (q ^ d) (TwistClass.powHom d c) (α ^ d) ↔ HasTwistClass q c α := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.pow d⟩
+  obtain ⟨c₀, h₀⟩ := exists_hasTwistClass q (ne_zero_pow hd h.ne_zero)
+  exact TwistClass.powHom_injective hd ((h₀.pow d).unique h) ▸ h₀
 
 /-- Zero has no twist class. -/
 @[simp]

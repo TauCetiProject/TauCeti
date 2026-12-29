@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.WeilNumber.TwistClass.Basic
 public import TauCeti.NumberTheory.WeilNumber.Weight.IotaDecomposition
 
 import TauCeti.LinearAlgebra.Charpoly.Inverse
-import TauCeti.LinearAlgebra.Eigenspace.Smul
 
 /-!
 # The twist parts of an endomorphism
@@ -23,8 +22,8 @@ that is, the sum of the maximal generalized eigenspaces of `F` at these eigenval
 invertible and its characteristic polynomial splits, `V` is the internal direct sum of the twist
 parts of `F`.
 
-The twist part of the trivial class is the sum of the weight parts of `F`
-(`TauCeti.iSup_weightPart_eq_twistPart_one`). For a field embedding `ι` of `K` into `ℂ`, the
+If `q > 1` and the characteristic polynomial of `F` splits, the twist part of the trivial class is
+the sum of the weight parts of `F` (`TauCeti.iSup_weightPart_eq_twistPart_one`). For a field embedding `ι` of `K` into `ℂ`, the
 decomposition into twist parts refines the grouping of the `ι`-weight parts by the classes of
 their weights modulo `ℤ` (`TauCeti.twistPart_le_iSup_iotaWeightPart`).
 
@@ -37,7 +36,9 @@ their weights modulo `ℤ` (`TauCeti.twistPart_le_iSup_iotaWeightPart`).
 * `TauCeti.twistPart_eq_iSup_maxGenEigenspace`: the twist part as a sum of generalized eigenspaces.
 * `TauCeti.isInternal_twistPart`: the decomposition of the space into twist parts.
 * `TauCeti.le_twistPart_iff`: the subspaces contained in a twist part.
-* `TauCeti.twistPart_smul`: the twist parts of a scalar multiple `b • F`.
+* `Module.End.HasEigenvector.mem_twistPart_iff`: the eigenvectors in a twist part.
+* `TauCeti.twistPart_smul`, `TauCeti.twistPart_pow`: the twist parts of a scalar multiple `b • F`
+  and of a power `F ^ d`.
 * `LinearMap.map_twistPart_le`: equivariant maps preserve twist parts.
 * `TauCeti.map₂_mk_twistPart_le`: the tensor product of the parts of classes `c` and `c'` lies in
   the part of class `c * c'`.
@@ -113,10 +114,13 @@ theorem twistPart_eq_bot_iff :
 splits and all its roots have class `c`. -/
 theorem twistPart_eq_top_iff :
     twistPart q c F = ⊤ ↔ F.charpoly.Splits ∧ ∀ α ∈ F.charpoly.roots, HasTwistClass q c α := by
-  classical
-  refine ⟨fun h ↦ ?_, fun h ↦ (Module.End.ker_aeval_rootsFactor_eq_top_iff h.1).2 h.2⟩
-  have hs := Module.End.splits_charpoly_of_ker_aeval_rootsFactor_eq_top h
-  exact ⟨hs, (Module.End.ker_aeval_rootsFactor_eq_top_iff hs).1 h⟩
+  classical exact Module.End.ker_aeval_rootsFactor_eq_top_iff_splits_and
+
+/-- An eigenvector of `F` lies in the twist part of class `c` exactly when its eigenvalue has
+class `c`. -/
+theorem _root_.Module.End.HasEigenvector.mem_twistPart_iff {α : K} {x : V}
+    (hx : F.HasEigenvector α x) : x ∈ twistPart q c F ↔ HasTwistClass q c α := by
+  classical exact hx.mem_ker_aeval_rootsFactor_iff
 
 /-- The twist part of class `c` is the sum of the maximal generalized eigenspaces of `F` at the
 eigenvalues of class `c`. -/
@@ -135,9 +139,14 @@ theorem le_twistPart_iff {U : Submodule K V} (hU : U ≤ U.comap F) :
 class `c'`. -/
 theorem twistPart_smul {c' : TwistClass K q} {b : K} (hb : HasTwistClass q c b) :
     twistPart q (c * c') (b • F) = twistPart q c' F := by
-  rw [twistPart_eq_iSup_maxGenEigenspace, twistPart_eq_iSup_maxGenEigenspace,
-    ← (Equiv.mulLeft₀ b hb.ne_zero).iSup_comp]
-  simp [hb.mul_left_iff, Module.End.genEigenspace_smul F (.of_ne_zero hb.ne_zero)]
+  classical exact Module.End.ker_aeval_rootsFactor_smul hb.ne_zero fun _ ↦ hb.mul_left_iff
+
+/-- If the characteristic polynomial of `F` splits and `d ≠ 0`, the twist part of `F ^ d` relative
+to `q ^ d` of the class `TwistClass.powHom d c` is the twist part of `F` relative to `q` of
+class `c`. -/
+theorem twistPart_pow (hs : F.charpoly.Splits) {d : ℕ} (hd : d ≠ 0) :
+    twistPart (q ^ d) (TwistClass.powHom d c) (F ^ d) = twistPart q c F := by
+  classical exact Module.End.ker_aeval_rootsFactor_pow hs fun _ ↦ hasTwistClass_pow_iff hd
 
 /-! ### The decomposition -/
 
