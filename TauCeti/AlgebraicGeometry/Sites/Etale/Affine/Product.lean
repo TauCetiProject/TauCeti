@@ -8,9 +8,8 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
 
-import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
 import TauCeti.AlgebraicGeometry.Limits.Affine.Basic
-import TauCeti.CategoryTheory.Limits.Shapes.WidePullback.Basic
+import TauCeti.CategoryTheory.Limits.MorphismProperty
 import TauCeti.CategoryTheory.MorphismProperty.Limits
 
 /-!
@@ -24,7 +23,7 @@ objects over a quasi-compact quasi-separated étale object are quasi-compact and
 
 public section
 
-open CategoryTheory Limits TauCeti.CategoryTheory.Limits
+open CategoryTheory Limits
 
 namespace AlgebraicGeometry.Scheme
 
@@ -54,19 +53,11 @@ theorem Etale.qcqs_widePullback {S : Scheme.{u}} {U : S.Etale} [CompactSpace U.l
   let P := Q.inverseImage L
   have : P.IsMultiplicative := inferInstanceAs (Q.inverseImage L).IsMultiplicative
   have : P.IsStableUnderBaseChange := inferInstanceAs (Q.inverseImage L).IsStableUnderBaseChange
-  let e : PEmpty ↪ ι := Function.Embedding.ofIsEmpty
-  let b := WidePullback.base (fun i ↦ f (e i))
-  have hb : IsIso b := by
-    have h : IsInitial (C := WidePullbackShape (PEmpty : Type)) none := by
-      refine IsInitial.ofUniqueHom (fun j ↦ ?_) (fun _ _ ↦ Subsingleton.elim _ _)
-      cases j with
-      | none => exact 𝟙 _
-      | some i => exact i.elim
-    exact isIso_π_of_isInitial h (WidePullbackShape.wideCospan U _ (fun i ↦ f (e i)))
+  let F := Discrete.functor (fun i ↦ Over.mk (f i))
+  have hF := IsLimit.ofRightAdjoint (Over.ConstructProducts.conesEquiv U F).symm.toAdjunction
+    (limit.isLimit (WidePullbackShape.wideCospan U V f))
   have hP : P (WidePullback.base f) := by
-    rw [← widePullbackMapOfFun_base f e]
-    refine P.comp_mem _ _ (widePullbackMapOfFun_mem_of_injective P f e fun i _ ↦ ?_)
-      (P.of_isIso b)
+    refine P.overObj.prop_of_isLimit_fan hF fun i ↦ ?_
     have : IsAffine (V i).left := hV i
     exact ⟨inferInstanceAs (QuasiCompact (f i).left),
       (quasiSeparated_iff_quasiSeparatedSpace (f i).left).mpr inferInstance⟩
