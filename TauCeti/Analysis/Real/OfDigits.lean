@@ -29,6 +29,12 @@ point `0.(2s₀)(2s₁)…` (in base `3`).
 * `Real.ofDigits_le_ofDigits_of_lt`: lexicographic monotonicity of `Real.ofDigits`.
 * `Real.ofDigits_lt_ofDigits_of_add_one_lt`: strict lexicographic monotonicity when the first
   differing digits are at least two apart.
+* `Real.ofDigits_eq_sum_ofDigitsTerm`: a digit sequence vanishing from position `n` onward equals
+  its `n`-th partial sum.
+* `Real.ofDigits_le_one_sub_inv_pow`: a digit sequence vanishing from position `n` onward has
+  value at most `1 - b⁻ⁿ`.
+* `Real.inv_pow_le_abs_ofDigits_sub`: distinct digit sequences vanishing from position `n` onward
+  have values at distance at least `b⁻ⁿ`.
 -/
 
 public section
@@ -87,5 +93,91 @@ theorem ofDigits_lt_ofDigits_of_add_one_lt {a a' : ℕ → Fin b} {n : ℕ}
   have hn' : (a n : ℝ) + 1 < a' n := by exact_mod_cast hn
   refine (lt_add_of_pos_right _ ?_).trans_le (ofDigits_add_le_ofDigits h)
   exact mul_pos (by linarith) (by positivity)
+
+/-- A digit sequence whose digits vanish from position `n` onward equals its `n`-th partial sum. -/
+theorem ofDigits_eq_sum_ofDigitsTerm {a : ℕ → Fin b} {n : ℕ}
+    (ha : ∀ i ≥ n, (a i : ℕ) = 0) :
+    ofDigits a = ∑ i ∈ Finset.range n, ofDigitsTerm a i := by
+  rw [ofDigits_eq_sum_add_ofDigits a n]
+  have hzero : ofDigits (fun i ↦ a (i + n)) = 0 := by
+    simp [ofDigits, ofDigitsTerm, fun i ↦ ha (i + n) (Nat.le_add_left n i)]
+  rw [hzero, mul_zero, add_zero]
+
+/-- A digit sequence whose digits vanish from position `n` onward has value at most `1 - b⁻ⁿ`. -/
+theorem ofDigits_le_one_sub_inv_pow {a : ℕ → Fin b} {n : ℕ}
+    (ha : ∀ i ≥ n, (a i : ℕ) = 0) :
+    ofDigits a ≤ 1 - ((b : ℝ) ^ n)⁻¹ := by
+  have hb : (0 : ℝ) < b := Nat.cast_pos.2 (Fin.pos (a 0))
+  induction n generalizing a with
+  | zero =>
+    rw [ofDigits_eq_sum_ofDigitsTerm ha]
+    simp
+  | succ n ih =>
+    rw [ofDigits_eq_sum_add_ofDigits a 1, Finset.sum_range_one, pow_one, ofDigitsTerm, pow_one]
+    have h0 : (a 0 : ℝ) ≤ (b : ℝ) - 1 := by
+      have : (a 0 : ℕ) + 1 ≤ b := (a 0).isLt
+      have : (a 0 : ℝ) + 1 ≤ b := by exact_mod_cast this
+      linarith
+    have htail : ofDigits (fun i ↦ a (i + 1)) ≤ 1 - ((b : ℝ) ^ n)⁻¹ :=
+      ih fun i hi ↦ ha (i + 1) (by omega)
+    calc (a 0 : ℝ) * (b : ℝ)⁻¹ + (b : ℝ)⁻¹ * ofDigits (fun i ↦ a (i + 1))
+        ≤ ((b : ℝ) - 1) * (b : ℝ)⁻¹ + (b : ℝ)⁻¹ * (1 - ((b : ℝ) ^ n)⁻¹) := by gcongr
+      _ = 1 - ((b : ℝ) ^ (n + 1))⁻¹ := by
+          rw [pow_succ']
+          field_simp
+          ring
+
+/-- If `a 0 < a' 0` and the digits of `a` vanish from position `n + 1` onward, then
+`ofDigits a + b⁻⁽ⁿ⁺¹⁾ ≤ ofDigits a'`. -/
+private theorem ofDigits_add_inv_pow_le_of_lt_zero {a a' : ℕ → Fin b} {n : ℕ}
+    (h0 : a 0 < a' 0) (ha : ∀ i ≥ n + 1, (a i : ℕ) = 0) :
+    ofDigits a + ((b : ℝ) ^ (n + 1))⁻¹ ≤ ofDigits a' := by
+  have hb : (0 : ℝ) < b := Nat.cast_pos.2 (Fin.pos (a 0))
+  have h0' : (a 0 : ℝ) + 1 ≤ a' 0 := by exact_mod_cast Fin.lt_def.1 h0
+  have htail : ofDigits (fun i ↦ a (i + 1)) ≤ 1 - ((b : ℝ) ^ n)⁻¹ :=
+    ofDigits_le_one_sub_inv_pow fun i hi ↦ ha (i + 1) (by omega)
+  have hnonneg : 0 ≤ ofDigits (fun i ↦ a' (i + 1)) := ofDigits_nonneg _
+  rw [ofDigits_eq_sum_add_ofDigits a 1, ofDigits_eq_sum_add_ofDigits a' 1,
+    Finset.sum_range_one, Finset.sum_range_one, pow_one, ofDigitsTerm, ofDigitsTerm, pow_one]
+  calc (a 0 : ℝ) * (b : ℝ)⁻¹ + (b : ℝ)⁻¹ * ofDigits (fun i ↦ a (i + 1)) +
+        ((b : ℝ) ^ (n + 1))⁻¹
+      ≤ (a 0 : ℝ) * (b : ℝ)⁻¹ + (b : ℝ)⁻¹ * (1 - ((b : ℝ) ^ n)⁻¹) +
+        ((b : ℝ) ^ (n + 1))⁻¹ := by gcongr
+    _ = ((a 0 : ℝ) + 1) * (b : ℝ)⁻¹ := by
+        rw [pow_succ']
+        field_simp
+        ring
+    _ ≤ (a' 0 : ℝ) * (b : ℝ)⁻¹ + (b : ℝ)⁻¹ * ofDigits (fun i ↦ a' (i + 1)) := by
+        nlinarith [inv_nonneg.2 hb.le]
+
+/-- Two distinct digit sequences whose digits vanish from position `n` onward represent real
+numbers at distance at least `b⁻ⁿ`. -/
+theorem inv_pow_le_abs_ofDigits_sub {a a' : ℕ → Fin b} {n : ℕ}
+    (ha : ∀ i ≥ n, (a i : ℕ) = 0) (ha' : ∀ i ≥ n, (a' i : ℕ) = 0) (hne : a ≠ a') :
+    ((b : ℝ) ^ n)⁻¹ ≤ |ofDigits a - ofDigits a'| := by
+  induction n generalizing a a' with
+  | zero =>
+    exfalso
+    exact hne (funext fun i ↦ Fin.ext ((ha i (Nat.zero_le i)).trans (ha' i (Nat.zero_le i)).symm))
+  | succ n ih =>
+    have hb : (0 : ℝ) < b := Nat.cast_pos.2 (Fin.pos (a 0))
+    by_cases h0 : a 0 = a' 0
+    · have hne' : (fun i ↦ a (i + 1)) ≠ (fun i ↦ a' (i + 1)) := fun h ↦
+        hne (funext fun i ↦ match i with | 0 => h0 | i + 1 => congrFun h i)
+      have hstep := ih (fun i hi ↦ ha (i + 1) (by omega))
+        (fun i hi ↦ ha' (i + 1) (by omega)) hne'
+      rw [ofDigits_eq_sum_add_ofDigits a 1, ofDigits_eq_sum_add_ofDigits a' 1,
+        Finset.sum_range_one, Finset.sum_range_one, pow_one, ofDigitsTerm, ofDigitsTerm, h0,
+        add_sub_add_left_eq_sub, ← mul_sub, abs_mul, abs_of_pos (inv_pos.2 hb)]
+      calc ((b : ℝ) ^ (n + 1))⁻¹ = (b : ℝ)⁻¹ * ((b : ℝ) ^ n)⁻¹ := by
+            rw [pow_succ', mul_inv]
+        _ ≤ (b : ℝ)⁻¹ * |ofDigits (fun i ↦ a (i + 1)) - ofDigits (fun i ↦ a' (i + 1))| := by
+            gcongr
+    · rcases lt_or_gt_of_ne h0 with hlt | hgt
+      · rw [abs_sub_comm]
+        exact (le_sub_iff_add_le'.2
+          (ofDigits_add_inv_pow_le_of_lt_zero hlt ha)).trans (le_abs_self _)
+      · exact (le_sub_iff_add_le'.2
+          (ofDigits_add_inv_pow_le_of_lt_zero hgt ha')).trans (le_abs_self _)
 
 end Real
