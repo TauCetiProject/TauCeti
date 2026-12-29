@@ -117,8 +117,6 @@ the family of Taylor expansions of exactly one element of the completion of `A[q
 polynomials. -/
 theorem ofCycloCompletion_bijective (hP : Function.Bijective (algebraMap P.base P.alg)) :
     Function.Bijective (ofCycloCompletion P) := by
-  have : Module.IsTorsionFree ℤ P.base :=
-    Module.isTorsionFree_int_iff_hasUniqueDiv.mpr P.isPerfectlyCovered.hasUniqueDiv
   let e (n : ℕ+) : P.base ≃+* P.Twist n :=
     .ofBijective _ (TensorAlong.algebraMap_bijective ((P.base.adams n).hom : P.base →+* P.base) hP)
   have he_apply (n : ℕ+) (a : P.base) : e n a = algebraMap P.base (P.Twist n) a :=
