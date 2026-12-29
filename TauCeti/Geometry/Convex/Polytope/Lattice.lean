@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.Analysis.Convex.Hull
 import Mathlib.Data.Int.Interval
 import Mathlib.Data.Pi.Interval
+import TauCeti.Analysis.Convex.Hull
 import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
@@ -70,9 +71,8 @@ theorem convex (hP : L.IsLatticePolytope 𝕜 P) : Convex 𝕜 P := by
 
 /-- A lattice polytope is the convex hull of its lattice points. -/
 theorem convexHull_inter_eq (hP : L.IsLatticePolytope 𝕜 P) : convexHull 𝕜 (P ∩ L) = P := by
-  refine (convexHull_min Set.inter_subset_left hP.convex).antisymm ?_
   obtain ⟨S, hSL, rfl⟩ := hP
-  exact convexHull_mono fun x hx => ⟨subset_convexHull 𝕜 _ hx, hSL hx⟩
+  rw [Set.inter_comm, TauCeti.convexHull_inter_convexHull_of_subset hSL]
 
 end IsLatticePolytope
 
