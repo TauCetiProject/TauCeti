@@ -10,6 +10,7 @@ public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Pullback
 public import TauCeti.Topology.VectorBundle.FiniteRank.HomotopyInvariance
 public import TauCeti.Topology.Homotopy.Homotopic.PathComponent
 public import TauCeti.Topology.PathComponent
+import Mathlib.RingTheory.Nilpotent.Basic
 import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 
 /-!
@@ -41,7 +42,9 @@ and so do composition and inversion of isomorphisms
 `CategoryTheory.Iso.FiniteRankAtlasHomotopic.symm₂`).
 The straight line between two bundle maps `f g : A ⟶ D` is a bundle map over `X × [0, 1]`
 (`TauCeti.FiniteRankAtlas.lineMapHom`); it gives such a homotopy when it is bijective on fibres
-(`CategoryTheory.Iso.FiniteRankAtlasHomotopic.of_bijective_lineMapHom`).
+(`CategoryTheory.Iso.FiniteRankAtlasHomotopic.of_bijective_lineMapHom`). This applies to the
+identity and a unipotent automorphism
+(`CategoryTheory.Iso.FiniteRankAtlasHomotopic.refl_of_isNilpotent_sub_one`).
 
 If `T` is contractible and `X × T` is paracompact and R₁, every bundle over `X × T` is pulled back
 from `X` (`TauCeti.FiniteRankAtlas.essSurj_pullbackFunctor_fst`). For every `T`, the pullbacks of an
@@ -215,6 +218,30 @@ theorem FiniteRankAtlasHomotopic.of_bijective_lineMapHom [NormedAlgebra ℝ 𝕜
   ⟨asIso (FiniteRankAtlas.lineMapHom σ₀.hom σ₁.hom), fun x ↦
     ⟨FiniteRankAtlas.fiberMap_lineMapHom_zero σ₀.hom σ₁.hom x,
       FiniteRankAtlas.fiberMap_lineMapHom_one σ₀.hom σ₁.hom x⟩⟩
+
+/-- A unipotent automorphism of a bundle is homotopic to the identity through automorphisms. -/
+theorem FiniteRankAtlasHomotopic.refl_of_isNilpotent_sub_one [NormedAlgebra ℝ 𝕜] {σ : A ≅ A}
+    (h : IsNilpotent (End.of σ.hom - 1)) : (Iso.refl A).FiniteRankAtlasHomotopic σ := by
+  refine .of_bijective_lineMapHom <| (FiniteRankAtlas.isIso_iff_bijective _).1 ?_
+  -- Over `X × [0, 1]`, the straight line is `1 + t N`, where `N` is the pullback of `σ - 1`.
+  let c : C(X × unitInterval, 𝕜) := ⟨fun p ↦ algebraMap ℝ 𝕜 p.2, by fun_prop⟩
+  let N := FiniteRankAtlas.pullbackEnd A (ContinuousMap.fst : C(X × unitInterval, X))
+    (.of σ.hom - 1)
+  have hN : IsNilpotent N := h.map _
+  have hcN : IsNilpotent (c • N) := by
+    rw [Algebra.smul_def]
+    exact Commute.isNilpotent_mul_left (Algebra.commutes c N) hN
+  have hu := (isUnit_iff_isIso _).1 hcN.isUnit_one_add
+  convert hu using 1
+  refine FiniteRankAtlas.hom_ext fun ⟨x, t⟩ ↦ ?_
+  refine (FiniteRankAtlas.fiberMap_lineMapHom _ _ x t).trans ?_
+  rw [AffineMap.lineMap_apply_module', add_comm]
+  simp only [End.add_asHom, End.one_asHom, End.smul_asHom, FiniteRankAtlas.fiberMap_add,
+    FiniteRankAtlas.fiberMap_smul, FiniteRankAtlas.asHom_pullbackEnd,
+    FiniteRankAtlas.fiberMap_pullbackMap, N, End.sub_asHom, FiniteRankAtlas.fiberMap_sub,
+    FiniteRankAtlas.fiberMap_id, refl_hom]
+  -- The fibres over `(x, t)` are those over `x` by unfolding `pullback`.
+  rfl
 
 end CategoryTheory.Iso
 

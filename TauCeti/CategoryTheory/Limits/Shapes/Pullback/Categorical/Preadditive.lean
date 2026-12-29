@@ -20,7 +20,9 @@ whenever its compositions with both projections are additive; in particular the 
 functors are, and preserves zero morphisms when they do. The componentwise bicone is a bilimit under
 preservation of zero morphisms and of the two relevant biproducts, without additivity. When `A` and
 `C` have zero objects (respectively binary biproducts), so does `F ⊡ G`, computed componentwise
-using the preserved zero objects (respectively biproducts) in `B`. The fully faithful embedding
+using the preserved zero objects (respectively biproducts) in `B`. More generally, finite biproducts
+of the two families of components and a compatible isomorphism in `B` form a biproduct in `F ⊡ G`
+(`CategoryTheory.Limits.CategoricalPullback.biconeMkIsBilimit`). The fully faithful embedding
 `toComma F G` into the comma category is additive.
 -/
 
@@ -355,6 +357,52 @@ theorem _root_.CategoryTheory.Functor.additive_of_comp_π₁_of_comp_π₂
     (by
       rw [add_snd]
       exact (K ⋙ π₂ F G).map_add (f := f) (g := g))
+
+section Bicone
+
+variable {J : Type*} {x : J → F ⊡ G} (b₁ : Bicone fun j ↦ (x j).fst) (b₂ : Bicone fun j ↦ (x j).snd)
+  (w : F.obj b₁.pt ≅ G.obj b₂.pt)
+  (hπ : ∀ j, F.map (b₁.π j) ≫ (x j).iso.hom = w.hom ≫ G.map (b₂.π j))
+  (hι : ∀ j, F.map (b₁.ι j) ≫ w.hom = (x j).iso.hom ≫ G.map (b₂.ι j))
+
+/-- A bicone in `F ⊡ G` from bicones of the two families of components and an isomorphism of the
+images of their points that is compatible with the projections and inclusions. -/
+-- As for `binaryBicone`, its point must reduce in the types of the formulas for the arrows.
+@[expose, simps]
+def biconeMk : Bicone x where
+  pt := ⟨b₁.pt, b₂.pt, w⟩
+  π j := ⟨b₁.π j, b₂.π j, hπ j⟩
+  ι j := ⟨b₁.ι j, b₂.ι j, hι j⟩
+  ι_π i j := by
+    obtain rfl | h := eq_or_ne i j
+    · simpa using hom_ext (bicone_ι_π_self b₁ i) (bicone_ι_π_self b₂ i)
+    · simpa [h] using hom_ext (bicone_ι_π_ne b₁ h) (bicone_ι_π_ne b₂ h)
+
+variable {b₁ b₂}
+
+include hπ in
+/-- For finite biproducts, compatibility of the isomorphism `w` with the projections implies its
+compatibility with the inclusions, the last hypothesis of
+`CategoryTheory.Limits.CategoricalPullback.biconeMk`. -/
+theorem map_ι_comp_eq_of_map_π_comp_eq [Finite J] (hb₂ : b₂.IsBilimit) (j : J) :
+    F.map (b₁.ι j) ≫ w.hom = (x j).iso.hom ≫ G.map (b₂.ι j) := by
+  have := Fintype.ofFinite J
+  have hw : w.hom = ∑ i, F.map (b₁.π i) ≫ (x i).iso.hom ≫ G.map (b₂.ι i) := by
+    rw [← Category.comp_id w.hom, ← G.map_id, ← IsBilimit.total hb₂, G.map_sum,
+      Preadditive.comp_sum]
+    exact Finset.sum_congr rfl fun i _ ↦ by rw [G.map_comp, ← reassoc_of% hπ i]
+  rw [hw, Preadditive.comp_sum, Finset.sum_eq_single j (fun i _ hi ↦ ?_) (by simp)]
+  · rw [← F.map_comp_assoc, bicone_ι_π_self, F.map_id, Category.id_comp]
+  · rw [← F.map_comp_assoc, bicone_ι_π_ne b₁ hi.symm, F.map_zero, zero_comp]
+
+/-- A finite bicone in `F ⊡ G` is a biproduct when its two components are. -/
+def biconeMkIsBilimit [Fintype J] (hb₁ : b₁.IsBilimit) (hb₂ : b₂.IsBilimit) :
+    (biconeMk b₁ b₂ w hπ hι).IsBilimit :=
+  isBilimitOfTotal _ <| hom_ext
+    (((π₁ F G).map_sum _ _).trans (IsBilimit.total hb₁))
+    (((π₂ F G).map_sum _ _).trans (IsBilimit.total hb₂))
+
+end Bicone
 
 section Map
 
