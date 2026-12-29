@@ -305,6 +305,7 @@ def cubicalAxisι : cubicalCycleComplex k X j ⟶ mixedCycleComplex k X j :=
 
 /-- The inclusion of the cube axis sends a normalized cubical cycle to its pullback in the summand
 of bidegree `(n, 0)`. -/
+@[simp]
 lemma cubicalAxisι_f_apply (α : (cubicalCycleModule k X j).normalized n) :
     (cubicalAxisι k X j).f n α = (mixedCycleBicomplex k X j).ιTotal (ComplexShape.down ℕ) n 0 n
       (by simp) (⟨(cubicalToMixed k X j).f n α.val, (cubicalToMixed k X j).f_mem_normalized
@@ -388,6 +389,8 @@ def simplicialToMixedColumn : simplicialCycleComplex k X j ⟶ (mixedCycleBicomp
       exact Finset.sum_congr rfl fun i _ ↦
         congrArg _ (mixedSimplexFace_simplicialToMixed k i α) }
 
+-- This lemma and `simplicialAxisι_f_apply` are not simp lemmas: `simp` rewrites the type of `α` in
+-- their left-hand sides by `AlgebraicTopology.alternatingFaceMapComplex_obj_X`.
 /-- The map to the column `0` sends a simplicial cycle to its pullback to the `0`-cube. -/
 lemma simplicialToMixedColumn_f_apply [IsLocallyNoetherian X] (α : simplicialCycles X j m) :
     (simplicialToMixedColumn k X j).f m α = (⟨simplicialToMixed j m α, Submodule.eq_top_iff'.mp
