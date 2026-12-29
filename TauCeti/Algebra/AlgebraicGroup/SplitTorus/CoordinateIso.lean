@@ -81,13 +81,9 @@ theorem characterCoordinateRingIso_hom_single (φ : (σ →₀ ℤ) ≃+ (τ →
 /-- Over a nontrivial ring, an isomorphism of character lattices is determined by its coordinate
 isomorphism. -/
 theorem characterCoordinateRingIso_injective [Nontrivial R] :
-    Function.Injective (characterCoordinateRingIso (σ := σ) (τ := τ) R) := by
-  intro φ ψ h
-  ext1 χ
-  have hχ := characterCoordinateRingIso_hom_single R ψ (Multiplicative.ofAdd χ) 1
-  rw [← h, characterCoordinateRingIso_hom_single] at hχ
-  simpa only [AddEquiv.toMultiplicative_apply_apply, toAdd_ofAdd] using
-    congrArg Multiplicative.toAdd (MonoidAlgebra.single_left_injective one_ne_zero hχ)
+    Function.Injective (characterCoordinateRingIso (σ := σ) (τ := τ) R) :=
+  (DiagonalizableGroup.coordinateRingIso_injective R
+    (G := characterGroup σ) (G' := characterGroup τ)).comp AddEquiv.toMultiplicative.injective
 
 /-- Over a nontrivial ring, two coordinate isomorphisms given by isomorphisms of character lattices
 are equal exactly when the lattice isomorphisms are. -/
