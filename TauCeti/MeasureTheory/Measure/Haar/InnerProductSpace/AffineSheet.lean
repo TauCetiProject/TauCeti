@@ -46,8 +46,11 @@ theorem isFiniteMeasureOnCompacts_map_restrict_preimage_orthogonalProjectionOnto
   obtain ⟨R, hR⟩ := hK.isBounded.subset_ball 0
   obtain ⟨B, hB⟩ := hD.subset_closedBall 0
   rw [Measure.map_apply hp hK.measurableSet, Measure.restrict_apply (hp hK.measurableSet)]
+  have hball := S.preimage_orthogonalProjectionOnto_ball_inter_preimage_subset_ball
+    (0 : V) (R := R) (D := D) (B := B) (by simpa only [map_zero] using hB)
+  simp only [map_zero] at hball
   exact (measure_mono ((inter_subset_inter_left _ (preimage_mono hR)).trans
-    (S.preimage_orthogonalProjectionOnto_ball_inter_preimage_subset_ball hB))).trans_lt
+    hball)).trans_lt
       (hμ (R + B)).lt_top
 
 /-- The horizontal marginal of a measure restricted to a normal strip is a multiple of horizontal
@@ -67,8 +70,8 @@ theorem exists_map_restrict_preimage_orthogonalProjectionOnto_orthogonal_eq_smul
   have : ν.IsAddLeftInvariant :=
     Measure.isAddLeftInvariant_map_restrict μ (π := p) (O := q ⁻¹' D) p.continuous.measurable
       fun v ↦ ⟨v, S.orthogonalProjectionOnto_mem_subspace_eq_self v, fun x ↦ by
-        change q ((v : V) + x) ∈ D ↔ q x ∈ D
-        rw [map_add, S.orthogonalProjectionOnto_orthogonal_apply_eq_zero v.property, zero_add],
+        simp only [mem_preimage, q, map_add,
+          S.orthogonalProjectionOnto_orthogonal_apply_eq_zero v.property, zero_add],
         hμ v⟩
   exact ⟨ν.addHaarScalarFactor volume, ν.isAddLeftInvariant_eq_smul volume⟩
 
@@ -133,6 +136,7 @@ private theorem not_disjoint_of_ball_growth_lt_two (S : Submodule ℝ V) [Finite
   obtain ⟨r, hr, hsmall⟩ := (hupper.and_eventually (hshift.eventually
     ((volume : Measure S).eventually_mul_addHaar_ball_add_lt_mul_addHaar_ball 0 hm B))).exists
   let R := r - B
+  rw [ENNReal.coe_ofNat] at hsmall
   apply not_le_of_gt hsmall
   let A := p ⁻¹' ball (0 : S) R ∩ q ⁻¹' D
   let C := p ⁻¹' ball (0 : S) R ∩ q ⁻¹' E
@@ -143,13 +147,16 @@ private theorem not_disjoint_of_ball_growth_lt_two (S : Submodule ℝ V) [Finite
   have hCvol := Measure.le_iff'.mp hlowE (ball (0 : S) R)
   rw [Measure.map_apply p.continuous.measurable measurableSet_ball,
     Measure.restrict_apply (p.continuous.measurable measurableSet_ball)] at hAvol hCvol
+  have hball {F : Set Sᗮ} (hFB : F ⊆ closedBall 0 B) :
+      p ⁻¹' ball (0 : S) R ∩ q ⁻¹' F ⊆ ball (0 : V) (R + B) := by
+    simpa only [p, q, map_zero] using
+      S.preimage_orthogonalProjectionOnto_ball_inter_preimage_subset_ball
+        (0 : V) (R := R) (D := F) (B := B) (by simpa only [map_zero] using hFB)
   calc
     2 * volume (ball (0 : S) R) = volume (ball (0 : S) R) + volume (ball (0 : S) R) := two_mul _
     _ ≤ μ A + μ C := add_le_add hAvol hCvol
     _ = μ (A ∪ C) := (measure_union hAC hC).symm
-    _ ≤ μ (ball (0 : V) (R + B)) := measure_mono <|
-      union_subset (S.preimage_orthogonalProjectionOnto_ball_inter_preimage_subset_ball hDB)
-        (S.preimage_orthogonalProjectionOnto_ball_inter_preimage_subset_ball hEB)
+    _ ≤ μ (ball (0 : V) (R + B)) := measure_mono (union_subset (hball hDB) (hball hEB))
     _ ≤ _ := by simpa only [R, sub_add_cancel] using hr
 
 /-- Let `μ` be invariant under translations along the plane `S`, and suppose that, at arbitrarily
