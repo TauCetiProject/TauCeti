@@ -444,9 +444,10 @@ theorem stabilizer_eq_bot_of_isotropy_eq_bot (h : σ.IsToricOrbifoldPresentation
 /-- **The orbifold isotropy groups of a symplectic toric orbifold are commutative.** -/
 theorem isMulCommutative_stabilizer_ker (h : σ.IsToricOrbifoldPresentation I π μ) [ProperSMul G P]
     [PreconnectedSpace (orbitRel.Quotient π.ker P)] (x : P) :
-    IsMulCommutative (stabilizer π.ker x) :=
+    IsMulCommutative (stabilizer π.ker x) := by
   have := (h.isTorus_stabilizer x).isMulCommutative
-  Subgroup.subgroupOf_isMulCommutative (H := stabilizer G x) (K := π.ker)
+  rw [← stabilizer_subgroupOf]
+  exact Subgroup.subgroupOf_isMulCommutative _ _
 
 /-- **The orbifold isotropy groups over the open facets are cyclic.** If the stabilizer in `G` of a
 point `x` of a toric orbifold presentation has dimension one, as over the interior of a facet of the
@@ -460,7 +461,9 @@ theorem isCyclic_stabilizer_ker (h : σ.IsToricOrbifoldPresentation I π μ) [Pr
     h.exists_isDarbouxBasis_bijective_stabilizer x
   obtain ⟨k, rfl⟩ := Finset.card_eq_one.1 (hcard.trans hx)
   have := h.finite_stabilizer_ker x
-  let j : stabilizer π.ker x →* stabilizer G x := π.ker.subtype.subgroupComap (stabilizer G x)
+  -- The stabilizer in `K` is the preimage in `K` of the stabilizer in `G`.
+  rw [← stabilizer_subgroupOf, Subgroup.subgroupOf] at this ⊢
+  let j := π.ker.subtype.subgroupComap (stabilizer G x)
   have hj : Function.Injective j :=
     π.ker.subtype.subgroupComap_injective _ π.ker.subtype_injective
   -- The only nontrivial weight embeds the isotropy group in the circle, hence in `ℂˣ`.
