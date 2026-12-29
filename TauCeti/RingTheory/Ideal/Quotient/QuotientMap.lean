@@ -42,7 +42,7 @@ algebra `A → B` that is surjective modulo `I B`, at a prime `Q` of `B` contain
 `p`, the maximal ideal of `A_p` generates that of `B_Q`
 (`Ideal.map_maximalIdeal_localization_eq_of_quotientMap_surjective`), and `A_p` maps onto
 `B_Q ⧸ 𝔪_p B_Q`, the residue field of `B_Q`
-(`Ideal.quotientMk_map_maximalIdeal_comp_algebraMap_surjective_of_quotientMap_surjective`).
+(`Ideal.quotientMk_map_maximalIdeal_localization_comp_surjective_of_quotientMap_surjective`).
 
 Separately, surjectivity modulo an ideal survives base change: if `R ⧸ J → R' ⧸ J R'` is
 surjective, then so is `A ⧸ J A → (A ⊗[R] R') ⧸ J (A ⊗[R] R')` for every `R`-algebra `A`
@@ -214,7 +214,7 @@ theorem map_maximalIdeal_localization_eq_of_quotientMap_surjective {A B : Type*}
 Since `𝔪_p B_Q` is the maximal ideal of `B_Q`
 (`Ideal.map_maximalIdeal_localization_eq_of_quotientMap_surjective`), this says that `B_Q` has
 the residue field of `A_p`. -/
-theorem quotientMk_map_maximalIdeal_comp_algebraMap_surjective_of_quotientMap_surjective
+theorem quotientMk_map_maximalIdeal_localization_comp_surjective_of_quotientMap_surjective
     {A B : Type*} [CommRing A] [CommRing B] [Algebra A B] {I : Ideal A}
     (hI : Function.Surjective
       (quotientMap (I.map (algebraMap A B)) (algebraMap A B) le_comap_map))

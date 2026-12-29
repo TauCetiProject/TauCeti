@@ -54,7 +54,7 @@ On an affine open `Spec A` of `X`, with preimage `Spec (A ⊗[R] R')` in `Y`, th
 (`Ideal.quotientMap_tensorProduct_surjective`). So if `Q` is the prime at `y` and `P` the prime
 of `A` below it, every element of `(A ⊗[R] R')_Q` is congruent to one of `A_P` modulo
 `𝔪_P (A ⊗[R] R')_Q`
-(`Ideal.quotientMk_map_maximalIdeal_comp_algebraMap_surjective_of_quotientMap_surjective`). This
+(`Ideal.quotientMk_map_maximalIdeal_localization_comp_surjective_of_quotientMap_surjective`). This
 property of the local ring map is invariant under isomorphisms of its source and target, so it
 passes to the stalk map along the identifications of stalks of open subschemes and of spectra.
 The bijectivity modulo powers of the maximal ideals follows for a flat local homomorphism
@@ -155,7 +155,7 @@ private theorem surjectiveModJacobson_stalkMap_pullback_fst_Spec {A : Type u} [C
   -- `Q` contains `I (A ⊗[R] R')`, and `A ⧸ I A → (A ⊗[R] R') ⧸ I (A ⊗[R] R')` is surjective.
   have hQ : (I.map (algebraMap R A)).map (algebraMap A (A ⊗[R] R')) ≤ Q :=
     Ideal.map_le_iff_le_comap.mpr (Ideal.map_le_iff_le_comap.mpr hy)
-  have h := Ideal.quotientMk_map_maximalIdeal_comp_algebraMap_surjective_of_quotientMap_surjective
+  have h := Ideal.quotientMk_map_maximalIdeal_localization_comp_surjective_of_quotientMap_surjective
       (Ideal.quotientMap_tensorProduct_surjective hI) P Q hQ
   -- The Jacobson radical of the local ring `A_P` is its maximal ideal.
   intro z
