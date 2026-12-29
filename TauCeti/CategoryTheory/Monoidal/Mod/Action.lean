@@ -9,6 +9,8 @@ public import Mathlib.CategoryTheory.Monoidal.Action.Opposites
 public import Mathlib.CategoryTheory.Monoidal.Opposite.Mon
 public import TauCeti.CategoryTheory.Monoidal.Mod.Basic
 public import TauCeti.CategoryTheory.Monoidal.Mod.InternalHom
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Basic
+import Mathlib.CategoryTheory.Functor.EpiMono
 
 /-!
 # Tensor actions on internal module categories
@@ -220,6 +222,24 @@ abbrev rightModLeftAction : MonoidalLeftAction C (Mod Cᴹᵒᵖ (mop A)) :=
     (M : Mod Cᴹᵒᵖ (mop A)) :
     letI := rightModLeftAction (C := C) (A := A)
     (MonoidalLeftAction.actionHomLeft f M).hom.unmop = f ▷ M.X.unmop := rfl
+
+/-- Acting on a right module with right-dualizable carrier preserves epimorphisms
+in the acting variable. -/
+theorem preservesEpimorphisms_actionRight (M : Mod Cᴹᵒᵖ (mop A)) [HasRightDual M.X.unmop] :
+    letI := rightModLeftAction (C := C) (A := A)
+    (actionRight C M).PreservesEpimorphisms := by
+  let := rightModLeftAction (C := C) (A := A)
+  let F := forget (D := Cᴹᵒᵖ) (mop A) ⋙ (MonoidalOpposite.mopEquiv C).inverse
+  let : F.ReflectsEpimorphisms :=
+    inferInstanceAs ((forget (D := Cᴹᵒᵖ) (mop A) ⋙ (MonoidalOpposite.mopEquiv C).inverse).ReflectsEpimorphisms)
+  let : (actionRight C M ⋙ F).PreservesEpimorphisms :=
+    ⟨fun g hg ↦ by
+      let := hg
+      -- The composite forgets the acted module morphism and unmops its carrier map.
+      change Epi (MonoidalLeftAction.actionHomLeft g M).hom.unmop
+      rw [rightModLeftAction_actionHomLeft_hom]
+      exact (MonoidalCategory.tensorRight M.X.unmop).map_epi g⟩
+  exact Functor.preservesEpimorphisms_of_preserves_of_reflects (actionRight C M) F
 
 /-- The canonical left action's underlying associator is the ambient associator. -/
 @[simp] theorem rightModLeftAction_actionAssocIso_hom_hom (X Y : C) (M : Mod Cᴹᵒᵖ (mop A)) :
