@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Product.Family
 import TauCeti.Analysis.Calculus.ContDiff.Prod
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Regularity
 
 /-!
 # The homotopy equation for pair-of-pants products, reduced to a parity of counts
@@ -125,9 +126,14 @@ theorem forall_pairOfPantsProduct_eq_add_iff :
           floerDegree (hHs inf) z + Module.finrank ℂ F →
           Even (ω.pairOfPantsCount (K 0) (J 0) x y z + ω.pairOfPantsCount (K 1) (J 1) x y z +
             brokenProductCount (ω.pairOfPantsFamilyCount K J (Icc 0 1)) Je x y z) := by
+  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
   have h0 : (0 : ℝ) ∈ O := hIO (left_mem_Icc.2 zero_le_one)
   have hs : MapsTo (Prod.mk (0 : ℝ)) thricePuncturedSphereReal
       (O ×ˢ thricePuncturedSphereReal) := fun _ ↦ mk_mem_prod h0
+  -- The end data are the same for all parameters, and as regular as the data at the parameter `0`.
+  have hend := contDiff_and_periodic_and_compatible_endData (hKH 0 h0) hH (hJeq 0 h0)
+    (hKs.comp_prodMap_prodMk_right hs) (hKt.comp_prodMap_prodMk_right hs)
+    (hJ.comp_prodMap_prodMk_right hs) (hJc 0 h0)
   simp only [pairOfPantsProduct_def, pairOfPantsFamilyProduct_def]
   -- The equation says that the matrix of the differentials and `h` is that of the two products.
   rw [forall_mulVecLin₂_eq_add_iff_eq_add_mul_kronecker, ← sub_eq_iff_eq_add',
@@ -135,9 +141,10 @@ theorem forall_pairOfPantsProduct_eq_add_iff :
   simp only [pairOfPantsMatrix_eq_productCountMatrix, pairOfPantsFamilyMatrix_eq_productCountMatrix,
     ← productCountMatrix_add]
   refine floerMatrix_mul_productCountMatrix_add_eq_iff (by simp)
-    (fun _ _ _ ↦ floerDegree_add_one_le_of_card_connectingModuliSpace_ne_zero hω (hKH 0 h0) hH hB
-      (hJeq 0 h0) hL hnd (hKs.comp_prodMap_prodMk_right hs) (hKt.comp_prodMap_prodMk_right hs)
-      (hJ.comp_prodMap_prodMk_right hs) (hJc 0 h0) hregC)
+    (fun r _ _ hxy hne ↦
+      have := (Nat.card_ne_zero.1 hne).1
+      floerDegree_add_one_le hω (hH r) (hend r).2.2.1 hB (hend r).2.2.2 (hL r) (hnd r) (hregC r)
+        ((hend r).1.of_le (hle (n := 3))) ((hend r).2.1.of_le (hle (n := 2))) hxy)
     fun x y z hne ↦ ?_
   have := floerDegree_add_finrank_le_of_pairOfPantsFamilyCount_ne_zero (hHs := hHs) hω hKH hH hB
     hJeq hL hnd hKs hKt hJ hJc hIO hreg hne

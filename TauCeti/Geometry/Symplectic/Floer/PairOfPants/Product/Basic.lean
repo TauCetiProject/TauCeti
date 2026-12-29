@@ -535,28 +535,6 @@ theorem finite_image_domRestrict_floerPairsOfPantsWithEnds
       (hKs.of_le (hle (n := 3))) (hKt.of_le (hle (n := 3))) (hJ.of_le (hle (n := 2))) hu
       (hC u (mapsTo_of_mem_floerPairsOfPants hE))
 
-omit hreg in
-include hregC in
-/-- **The degree increases along the connecting trajectories at each end.** Under the assumptions of
-`TauCeti.SymplecticForm.isFredholm_and_index_eq_of_mem_floerPairsOfPantsWithEnds`, suppose that the
-linearized operator of every nonstationary connecting trajectory in `B` for `(H_r, J_r)` is
-surjective, for every end `r` (`hregC`). If the number of connecting trajectories between different
-orbits `x` and `y` is not zero, then `deg x + 1 ≤ deg y`. -/
-theorem floerDegree_add_one_le_of_card_connectingModuliSpace_ne_zero {r : Puncture}
-    {x y : ω.periodicOrbitsIn (H r) B} (hxy : x ≠ y)
-    (h : Nat.card (ω.ConnectingModuliSpace (H r) (Je r) B x y) ≠ 0) :
-    floerDegree (hHs r) x + 1 ≤ floerDegree (hHs r) y := by
-  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  have := (Nat.card_ne_zero.1 h).1
-  exact floerDegree_add_one_le hω (hH r)
-    (periodic_of_forall_positiveEndChart_eq_endSign_mul r (hJeq r)) hB
-    (fun t x ↦ forall_apply_of_forall_positiveEndChart_eq_endSign_mul (B := univ) ω.Compatible
-      (fun z hz x _ ↦ hJc z hz x) (hJeq r) t x (mem_univ x)) (hL r) (hnd r) (hregC r)
-    (contDiff_uncurry_of_forall_eq_smul_endAngularForm (hKH r) (hH r) (hKs.of_le (hle (n := 3)))
-      (hKt.of_le (hle (n := 3))))
-    (contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq_endSign_mul
-      (hJ.of_le (hle (n := 2))) (hJeq r)) hxy
-
 /-- The degrees of the ends of a pair of pants. -/
 private theorem floerDegree_add_finrank_le_of_pairOfPantsCount_ne_zero
     {x : ω.periodicOrbitsIn (H zero) B} {y : ω.periodicOrbitsIn (H one) B}
@@ -591,10 +569,14 @@ theorem floerMatrix_mul_pairOfPantsMatrix_add_apply
       ω.pairOfPantsMatrix K J hHs * (ω.floerMatrix (Je zero) B (hHs zero) ⊗ₖ 1 +
         1 ⊗ₖ ω.floerMatrix (Je one) B (hHs one)) : Matrix _ _ (ZMod 2)) z (x, y) =
       (brokenProductCount (ω.pairOfPantsCount K J) Je x y z : ZMod 2) := by
+  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
+  have hend := contDiff_and_periodic_and_compatible_endData hKH hH hJeq hKs hKt hJ hJc
   rw [pairOfPantsMatrix_eq_productCountMatrix]
   exact floerMatrix_mul_productCountMatrix_add_apply
-    (fun _ _ _ ↦ floerDegree_add_one_le_of_card_connectingModuliSpace_ne_zero hω hKH hH hB hJeq hL
-      hnd hKs hKt hJ hJc hregC)
+    (fun r _ _ hxy hne ↦
+      have := (Nat.card_ne_zero.1 hne).1
+      floerDegree_add_one_le hω (hH r) (hend r).2.2.1 hB (hend r).2.2.2 (hL r) (hnd r) (hregC r)
+        ((hend r).1.of_le (hle (n := 3))) ((hend r).2.1.of_le (hle (n := 2))) hxy)
     (fun _ _ _ ↦ floerDegree_add_finrank_le_of_pairOfPantsCount_ne_zero hω hKH hH hB hJeq hL hnd
       hKs hKt hJ hJc hreg) h
 
@@ -614,12 +596,16 @@ theorem forall_floerMatrix_mulVec_pairOfPantsProduct_eq_iff :
         (z : ω.periodicOrbitsIn (H inf) B), floerDegree (hHs zero) x + floerDegree (hHs one) y =
           floerDegree (hHs inf) z + Module.finrank ℂ F + 1 →
           Even (brokenProductCount (ω.pairOfPantsCount K J) Je x y z) := by
+  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
+  have hend := contDiff_and_periodic_and_compatible_endData hKH hH hJeq hKs hKt hJ hJc
   simp only [pairOfPantsProduct_def]
   rw [forall_mulVec_mulVecLin₂_eq_iff_mul_eq_mul_kronecker, ← sub_eq_zero, ZModModule.sub_eq_add,
     pairOfPantsMatrix_eq_productCountMatrix]
   exact floerMatrix_mul_productCountMatrix_add_eq_zero_iff
-    (fun _ _ _ ↦ floerDegree_add_one_le_of_card_connectingModuliSpace_ne_zero hω hKH hH hB hJeq hL
-      hnd hKs hKt hJ hJc hregC)
+    (fun r _ _ hxy hne ↦
+      have := (Nat.card_ne_zero.1 hne).1
+      floerDegree_add_one_le hω (hH r) (hend r).2.2.1 hB (hend r).2.2.2 (hL r) (hnd r) (hregC r)
+        ((hend r).1.of_le (hle (n := 3))) ((hend r).2.1.of_le (hle (n := 2))) hxy)
     (fun _ _ _ ↦ floerDegree_add_finrank_le_of_pairOfPantsCount_ne_zero hω hKH hH hB hJeq hL hnd
       hKs hKt hJ hJc hreg)
 

@@ -174,17 +174,17 @@ theorem integrableOn_hamiltonianCurvature_of_eq_smul_endAngularForm (hω : ω.Is
 
 /-- **The integrated curvature is uniformly bounded over a family.** Let `K_p` be perturbations, for
 `p` in an open set `O` of a finite-dimensional space `P`, with values in the functions on a manifold
-`M`. Let them be `C¹` in `(p, z, x)` on `O × S × M`, and let `K_p` be `H_q(t) dt` beyond the height
-`T₀` on every end `q`, where `H_q` and `T₀` do not depend on `p`. Let `C ⊆ O` and `Q ⊆ M` be
-compact. The integral over `S` of the curvature of `K_p` along a map `u : S → M` with values in `Q`
-is bounded by a constant which depends neither on `u` nor on `p ∈ C`. -/
+`M`. Let them be `C¹` in `(p, z, x)` on `O × S × M`. Let `C ⊆ O` and `Q ⊆ M` be compact. For
+`p ∈ C` let `K_p` be `H_q(t) dt` beyond the height `T₀` on every end `q`, where `H_q` and `T₀` do
+not depend on `p`. The integral over `S` of the curvature of `K_p` along a map `u : S → M` with
+values in `Q` is bounded by a constant which depends neither on `u` nor on `p ∈ C`. -/
 theorem exists_forall_mem_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm
     {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
     (hω : ω.IsNondegenerate) {K : P → ℂ → M → ℂ →L[ℝ] ℝ} {O C : Set P} (hO : IsOpen O)
     (hK : ∀ v : ℂ, ContMDiffOn ((𝓘(ℝ, P).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) 1
       (fun q : (P × (ℝ × ℝ)) × M ↦ K q.1.1 (Complex.equivRealProdCLM.symm q.1.2) q.2 v)
       ((O ×ˢ thricePuncturedSphereReal) ×ˢ univ))
-    (hKH : ∀ p ∈ O, ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+    (hKH : ∀ p ∈ C, ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K p w x = H q (q.endCoord w).im x • q.endAngularForm w)
     (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q))) (hC : IsCompact C)
@@ -221,7 +221,7 @@ theorem exists_forall_mem_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_end
     (fun p _ ↦ hoff p 1) (fun p _ ↦ hoff p Complex.I)
   refine ⟨A, hA, fun p hp u hu ↦ ?_⟩
   rw [setIntegral_thricePuncturedSphereReal_eq_setIntegral_truncation (R := T) fun z hz q hq ↦
-      ω.hamiltonianCurvature_eq_zero_of_eq_smul_endAngularForm (hKH p (hCO hp)) hH hHs hz
+      ω.hamiltonianCurvature_eq_zero_of_eq_smul_endAngularForm (hKH p hp) hH hHs hz
         (fun h ↦ hq.not_ge ((mem_preimage_truncation_iff.1 h).2 q)) (u z),
     ← ENNReal.ofReal_le_ofReal_iff hA, ← Real.eNorm_eq_ofReal_abs]
   refine (eNorm_integral_le_lintegral_eNorm _).trans <| (setLIntegral_congr_fun
@@ -352,18 +352,18 @@ theorem integrableOn_hamiltonianCurvature_of_eq_smul_endAngularForm (ω : Symple
 
 /-- **The integrated curvature is uniformly bounded over a family and a compact set.** Let `K_p` be
 perturbations, for `p` in an open set `O` of a finite-dimensional space `P`, with values in the
-functions on a symplectic vector space `V`. Let them be `C¹` in `(p, z, x)` on `O × S × V`, and let
-`K_p` be `H_q(t) dt` beyond the height `T₀` on every end `q`, where `H_q` and `T₀` do not depend on
-`p`. Let `C ⊆ O` and `Q ⊆ V` be compact. The integral over `S` of the curvature of `K_p` along a map
-`u : S → V` with values in `Q` is bounded by a constant which depends neither on `u` nor on
-`p ∈ C`. -/
+functions on a symplectic vector space `V`. Let them be `C¹` in `(p, z, x)` on `O × S × V`. Let
+`C ⊆ O` and `Q ⊆ V` be compact. For `p ∈ C` let `K_p` be `H_q(t) dt` beyond the height `T₀` on every
+end `q`, where `H_q` and `T₀` do not depend on `p`. The integral over `S` of the curvature of `K_p`
+along a map `u : S → V` with values in `Q` is bounded by a constant which depends neither on `u` nor
+on `p ∈ C`. -/
 theorem exists_forall_mem_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm
     {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
     (ω : SymplecticForm V) {K : P → ℂ → V → ℂ →L[ℝ] ℝ} {O C : Set P} (hO : IsOpen O)
     (hK : ∀ v : ℂ, ContDiffOn ℝ 1
       (fun q : (P × (ℝ × ℝ)) × V ↦ K q.1.1 (Complex.equivRealProdCLM.symm q.1.2) q.2 v)
       ((O ×ˢ thricePuncturedSphereReal) ×ˢ univ))
-    (hKH : ∀ p ∈ O, ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+    (hKH : ∀ p ∈ C, ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K p w x = H q (q.endCoord w).im x • q.endAngularForm w)
     (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContDiff ℝ 1 (uncurry (H q))) (hC : IsCompact C)
     (hCO : C ⊆ O) {Q : Set V} (hQ : IsCompact Q) :
