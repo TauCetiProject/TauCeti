@@ -35,11 +35,12 @@ def TauCeti.koszulBicharUnits : AddChar ι (AddChar ι Rˣ) where
     TauCeti.koszulBicharUnits R j i =
       Units.map (Int.castRingHom R : ℤ →* R) ((-1 : ℤˣ) ^ (j * i)) := (rfl)
 
-/-- The Koszul bicharacter with values in the ground ring. -/
-def TauCeti.koszulBichar : AddChar ι (AddChar ι R) where
-  toFun j := (Units.coeHom R).compAddChar (TauCeti.koszulBicharUnits R j)
-  map_zero_eq_one' := by ext; simp
-  map_add_eq_mul' j k := by ext; simp [add_mul, uzpow_add]
+/-- The Koszul bicharacter with values in the ground ring: `koszulBicharUnits`, composed with the
+inclusion of the units. -/
+def TauCeti.koszulBichar : AddChar ι (AddChar ι R) :=
+  (AddChar.toMonoidHomMulEquiv.symm.toMonoidHom.comp
+    ((MonoidHom.compHom (Units.coeHom R)).comp
+      AddChar.toMonoidHomMulEquiv.toMonoidHom)).compAddChar (TauCeti.koszulBicharUnits R)
 
 /-- Crossing degrees `j` and `i` contributes the sign `(-1)^(j * i)`. -/
 @[simp] theorem TauCeti.koszulBichar_apply (j i : ι) :

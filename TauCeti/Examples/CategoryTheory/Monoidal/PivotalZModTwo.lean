@@ -106,7 +106,7 @@ end CommSemiring
 variable {R : Type*} [CommRing R] (c : TwistingCocycle (Additive C₂) R)
 
 /-- A pivotal structure of the model is determined by `t_1`. -/
-example : Function.Injective fun Q ↦
+theorem modelPivotalEquiv_g_injective : Function.Injective fun Q ↦
     ((isDuality_ofTwistingCocycle c).modelPivotalEquiv Q).val g := by
   intro Q Q' h
   refine (isDuality_ofTwistingCocycle c).modelPivotalEquiv.injective (Subtype.ext (funext ?_))
