@@ -33,10 +33,11 @@ Now let `X` be closed and oriented by `J`, with canonical class `κ`. The index 
 incidence sign through no points is nonzero. This holds for every exceptional sphere, and for all
 images of index zero when `J` is generic; it is a hypothesis on `J` here. It has these consequences:
 
-* there are countably many images of index zero (`TauCeti.countable_setOf_index_eq_zero`), so a
-  generic countable family of points consists of distinct points lying on none of them
-  (`TauCeti.eventually_residual_injective_and_forall_notMem_of_index_eq_zero`). This includes the
-  exceptional spheres and the tori of square zero;
+* there are countably many images of index zero (`TauCeti.`
+  `countable_setOf_isEmbeddedPseudoholomorphicImage_and_apply_self_eq_apply_canonicalClass`), so a
+  generic countable family of points consists of distinct points lying on none of them (`TauCeti.`
+  `eventually_residual_injective_and_forall_notMem_of_apply_self_eq_apply_canonicalClass`). This
+  includes the exceptional spheres and the tori of square zero;
 * whatever the points are, countably many configurations of embedded images have nonzero weight in
   Taubes's count (`TauCeti.SmoothAlmostComplexStructure.countable_setOf_prod_ne_zero`), if there are
   countably many tori of square zero.
@@ -112,6 +113,32 @@ theorem countable_setOf_pointIncidenceSign_ne_zero [SecondCountableTopology X]
     fun i : Q ↦ y i).mono fun S hS ↦ mem_iUnion.2 ⟨{i | y i ∈ S}, ?_⟩
   rwa [mem_ofPred_eq, pointIncidenceSign_def] at hS
 
+/-- **Countably many configurations contribute to Taubes's count.** Let `X` be an almost complex
+four-manifold with countable topology and `B` an intersection form on `X` with countably many tori
+of square zero, and let `y i` be finitely many points of `X`. Only countably many configurations of
+subsets with multiplicities have nonzero weight through the points, in all homology classes
+together. Taubes's count is the case of a closed `X`, with the intersection form of its orientation
+by `J`. The tori are then countable if they all have nonzero sign
+(`TauCeti.countable_squareZeroTorusImages`), and if all images of index zero are regular
+(`TauCeti.`
+`countable_setOf_isEmbeddedPseudoholomorphicImage_and_apply_self_eq_apply_canonicalClass`). -/
+theorem SmoothAlmostComplexStructure.countable_setOf_prod_ne_zero [SecondCountableTopology X]
+    {B : IntersectionForm X} {P : Type*} [Finite P] (hT : (squareZeroTorusImages J B).Countable)
+    (y : P → X) :
+    {l : Set X →₀ ℕ | l.prod (embeddedCurveWeight J hE B fun S ↦ J.pointIncidenceSign hE y S)
+      ≠ 0}.Countable := by
+  let c := squareZeroTorusImages J B ∪ {S | J.pointIncidenceSign hE y S ≠ 0}
+  have hc : c.Countable :=
+    hT.union (countable_setOf_pointIncidenceSign_ne_zero J hE y)
+  have := hc.to_subtype
+  have := (Finsupp.supportedEquivFinsupp (M := ℕ) (R := ℕ) c).toEquiv.countable_iff.2 inferInstance
+  refine (countable_coe_iff.1 this).mono fun l hl ↦ (Finsupp.mem_supported ℕ l).2 fun S hS ↦ ?_
+  -- Off the tori only multiplicity one has nonzero weight, and that weight is the sign.
+  refine (mem_squareZeroTorusImages_or_eq_one_and_ne_zero_of_embeddedCurveWeight_ne_zero
+    (Finsupp.mem_support_iff.1 hS) (Finset.prod_ne_zero_iff.1 hl S hS)).imp_right
+      fun ⟨_, h⟩ h0 ↦ h ?_
+  rw [h0, SignType.coe_zero]
+
 variable [CompactSpace X]
 
 /-- The intersection form of `X` for its orientation by `J`. -/
@@ -128,7 +155,7 @@ variable (G' : Type) [NormedAddCommGroup G'] [NormedSpace ℂ G'] [FiniteDimensi
 four-manifold, oriented by `J`. If every embedded pseudoholomorphic image of index zero which is not
 an exceptional sphere has nonzero incidence sign through no points, that is, has invertible normal
 operator, then there are countably many embedded images of index zero. -/
-theorem countable_setOf_index_eq_zero
+theorem countable_setOf_isEmbeddedPseudoholomorphicImage_and_apply_self_eq_apply_canonicalClass
     (hJ : ∀ S, IsEmbeddedPseudoholomorphicImage J S → S ∉ exceptionalImages J BJ →
       BJ (embeddedCurveClass J S) (embeddedCurveClass J S) =
         BJ (J.canonicalClass G' hE) (embeddedCurveClass J S) →
@@ -148,7 +175,7 @@ four-manifold, oriented by `J`, such that every embedded pseudoholomorphic image
 is not an exceptional sphere has invertible normal operator. A generic countable family of points
 consists of distinct points, none of which lies on an embedded image of index zero, in particular
 none on an exceptional sphere or on a torus of square zero. -/
-theorem eventually_residual_injective_and_forall_notMem_of_index_eq_zero
+theorem eventually_residual_injective_and_forall_notMem_of_apply_self_eq_apply_canonicalClass
     (hJ : ∀ S, IsEmbeddedPseudoholomorphicImage J S → S ∉ exceptionalImages J BJ →
       BJ (embeddedCurveClass J S) (embeddedCurveClass J S) =
         BJ (J.canonicalClass G' hE) (embeddedCurveClass J S) →
@@ -160,7 +187,8 @@ theorem eventually_residual_injective_and_forall_notMem_of_index_eq_zero
       (∀ S ∈ exceptionalImages J BJ, ∀ i, y i ∉ S) ∧
       ∀ S ∈ squareZeroTorusImages J BJ, ∀ i, y i ∉ S := by
   filter_upwards [eventually_residual_injective_and_forall_notMem_of_countable
-    (countable_setOf_index_eq_zero G' hJ) (fun _ hS ↦ hS.1) (by omega)] with y ⟨hy, hyS⟩
+    (countable_setOf_isEmbeddedPseudoholomorphicImage_and_apply_self_eq_apply_canonicalClass G' hJ)
+    (fun _ hS ↦ hS.1) (by omega)] with y ⟨hy, hyS⟩
   refine ⟨hy, fun S hS h ↦ hyS S ⟨hS, h⟩, fun S hS ↦ hyS S ⟨?_, ?_⟩, fun S hS ↦ hyS S ⟨?_, ?_⟩⟩
   · exact isEmbeddedPseudoholomorphicImage_of_mem_exceptionalImages hS
   · rw [apply_self_eq_neg_one_of_mem_exceptionalImages hS,
@@ -170,31 +198,5 @@ theorem eventually_residual_injective_and_forall_notMem_of_index_eq_zero
       intersectionForm_canonicalClass_eq_zero_of_mem_squareZeroTorusImages G' hE hS]
 
 end IndexZero
-
-/-- **Countably many configurations contribute to Taubes's count.** Let `X` be a closed almost
-complex four-manifold with countably many tori of square zero, and let `y i` be finitely many points
-of `X`. Only countably many configurations of subsets with multiplicities have nonzero weight
-through the points, in all homology classes together. The tori are countable if they all have
-nonzero sign (`TauCeti.countable_squareZeroTorusImages`), and if all images of index zero are
-regular (`TauCeti.countable_setOf_index_eq_zero`). -/
-theorem SmoothAlmostComplexStructure.countable_setOf_prod_ne_zero {P : Type*} [Finite P]
-    (hT : (squareZeroTorusImages J BJ).Countable) (y : P → X) :
-    {l : Set X →₀ ℕ | l.prod (embeddedCurveWeight J hE BJ fun S ↦ J.pointIncidenceSign hE y S)
-      ≠ 0}.Countable := by
-  have : SecondCountableTopology X := ChartedSpace.secondCountable_of_sigmaCompact E X
-  let c := squareZeroTorusImages J BJ ∪ {S | J.pointIncidenceSign hE y S ≠ 0}
-  have hc : c.Countable :=
-    hT.union (countable_setOf_pointIncidenceSign_ne_zero J hE y)
-  have := hc.to_subtype
-  have := (Finsupp.supportedEquivFinsupp (M := ℕ) (R := ℕ) c).toEquiv.countable_iff.2 inferInstance
-  refine (countable_coe_iff.1 this).mono fun l hl ↦ (Finsupp.mem_supported ℕ l).2 fun S hS ↦ ?_
-  have hw := Finset.prod_ne_zero_iff.1 hl S hS
-  refine or_iff_not_imp_left.2 fun hST h0 ↦ hw ?_
-  -- Off the tori only multiplicity one has nonzero weight, and that weight is the sign.
-  obtain h1 | h2 : l S = 1 ∨ 2 ≤ l S := by
-    have := Finsupp.mem_support_iff.1 hS
-    omega
-  · rw [h1, embeddedCurveWeight_one_of_notMem hST, h0, SignType.coe_zero]
-  · exact embeddedCurveWeight_of_notMem_of_two_le hST h2
 
 end TauCeti

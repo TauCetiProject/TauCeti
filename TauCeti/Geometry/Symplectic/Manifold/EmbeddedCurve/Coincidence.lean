@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Basic
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.Geometry.Symplectic.JHolomorphic.RiemannSurface
 import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Area
@@ -118,11 +120,8 @@ theorem EmbeddedPseudoholomorphicCurve.mapsTo_range_mfderiv_of_range_subset
     ((C.isSmoothEmbedding.contMDiff_iff_comp.2 hw).mdifferentiableAt one_ne_zero)
   -- The differential of `ψ` is an injective endomorphism of the plane, hence surjective.
   have hsurj : Function.Surjective (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ψ y) := by
-    have : FiniteDimensional ℝ ℂ := .of_finrank_pos (by simp)
-    refine @LinearMap.surjective_of_injective ℝ ℂ _ _ _ this
-      (f := (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ψ y : ℂ →L[ℝ] ℂ).toLinearMap) ?_
     rw [hcomp] at hinj
-    exact Function.Injective.of_comp hinj
+    exact ((isInvertible_mfderiv_iff_injective rfl).2 (Function.Injective.of_comp hinj)).surjective
   have hrange : range (mfderiv 𝓘(ℝ, ℂ) I (C.toFun ∘ ψ) y) =
       range (mfderiv 𝓘(ℝ, ℂ) I C.toFun (ψ y)) := by
     rw [hcomp]

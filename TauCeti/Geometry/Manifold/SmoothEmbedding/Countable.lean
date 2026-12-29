@@ -131,16 +131,6 @@ private theorem exists_contMDiffMap_finset_opens {𝓑 : Set (Opens X)} (h𝓑 :
   · rwa [hsup]
   · exact hρU x (hsU (hsup ▸ hx))
 
-variable (X) in
-omit [T2Space X] [ChartedSpace H X] [IsManifold I ∞ X] in
-/-- A second-countable space has a countable basis of bundled open sets. -/
-private theorem exists_countable_isBasis_opens :
-    ∃ 𝓑 : Set (Opens X), 𝓑.Countable ∧ Opens.IsBasis 𝓑 := by
-  refine ⟨(↑) ⁻¹' countableBasis X, (countable_countableBasis X).preimage SetLike.coe_injective, ?_⟩
-  rw [Opens.IsBasis, image_preimage_eq_of_subset fun U hU ↦
-    ⟨⟨U, isOpen_of_mem_countableBasis hU⟩, rfl⟩]
-  exact isBasis_countableBasis X
-
 variable {ι : Type*} {M : ι → Type*} [∀ i, TopologicalSpace (M i)] [∀ i, ChartedSpace H' (M i)]
   [∀ i, IsManifold I' ∞ (M i)] [∀ i, CompactSpace (M i)] {m : ℕ∞ω} [ENat.LEInfty m]
 
@@ -159,8 +149,10 @@ private theorem countable_setOf_range_subset [∀ i, Nonempty (M i)]
   obtain ⟨W, -, hKW, k, Φ, hΦ, O, hO, hΦO, R, hR, -, hRΦ⟩ :=
     hK.exists_euclidean_retraction (I := I) hKne
   -- Encode each submanifold by a map collapsing a neighbourhood onto it, and the neighbourhood.
-  obtain ⟨𝓑, h𝓑c, h𝓑⟩ := exists_countable_isBasis_opens X
-  have := h𝓑c.to_subtype
+  let 𝓑 : Set (Opens X) := {U | (U : Set X) ∈ countableBasis X}
+  have h𝓑 : Opens.IsBasis 𝓑 := (isBasis_countableBasis X).isBasis_opens
+  have : Countable 𝓑 :=
+    ((countable_countableBasis X).preimage SetLike.coe_injective).to_subtype
   choose ρ B hfB hρB hρf using fun i ↦ (f i).exists_contMDiffMap_finset_opens h𝓑 (m := m) hΦ
   let : TopologicalSpace (Finset 𝓑) := ⊥
   have : DiscreteTopology (Finset 𝓑) := ⟨rfl⟩

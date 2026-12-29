@@ -132,35 +132,6 @@ theorem eventually_range_eq_of_isPseudoholomorphic
   filter_upwards [C.eventually_range_eq_of_mapsTo hm hreg] with w hw j hj
   exact hw fun y ↦ (hj.isPseudoholomorphicAt y).mapsTo_range_mfderiv
 
-/-- **Isolation of an embedded curve among embedded curves.** Let `u : Σ → X` be an embedded
-pseudoholomorphic curve in an almost complex four-manifold, and let `x i` be finitely many points of
-`Σ` such that no nonzero smooth solution of the normal Cauchy–Riemann equation `D_N ν = 0` vanishes
-at all of them. If `u' : Σ' → X` is an embedded pseudoholomorphic curve through the points
-`u (x i)`, and `u' ∘ ψ` is close enough to `u` in the weak Whitney topology on `C^m` maps,
-`1 ≤ m ≤ ∞`, for a `C^m` diffeomorphism `ψ : Σ → Σ'`, then `u'` has the same image as `u`. -/
-theorem eventually_range_eq_of_comp_diffeomorph
-    (hreg : letI := C.toSmoothEmbedding.normalSpaceFiberBundle hn hdim
-      letI := C.toSmoothEmbedding.normalSpaceVectorBundle hn hdim
-      letI := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
-      ∀ ν : Π y, (JN).Fiber y,
-        ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ (fun y ↦ TotalSpace.mk' ℂ y (ν y)) →
-        C.toSmoothEmbedding.normalCauchyRiemannOperator ℂ hn (ofComplexManifold ℂ C.carrier) J hdim
-          hJ ν = 0 →
-        (∀ i, ν (x i) = 0) → ν = 0) :
-    ∀ᶠ w : C^m⟮𝓘(ℝ, ℂ), C.carrier; I, X⟯ in
-        𝓝 ⟨C.toSmoothEmbedding, C.toSmoothEmbedding.contMDiff.of_le ENat.LEInfty.out⟩,
-      ∀ (C' : EmbeddedPseudoholomorphicCurve J)
-        (ψ : C.carrier ≃ₘ^m⟮𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ)⟯ C'.carrier), ⇑w = C'.toFun ∘ ψ →
-        (∀ i, C.toFun (x i) ∈ range C'.toFun) → range C'.toFun = range C.toFun := by
-  filter_upwards [C.eventually_range_eq_of_mapsTo hm hreg] with w hw C' ψ hψ hx
-  have hr : range w = range C'.toFun := by rw [hψ]; exact ψ.surjective.range_comp _
-  rw [← hr] at hx ⊢
-  refine hw (fun y ↦ ?_) hx
-  rw [hψ]
-  exact (J.mapsTo_range_mfderiv_comp_iff (ENat.one_le_iff_ne_zero_withTop.1 hm)
-    (ψ.isLocalDiffeomorph y)).2
-    (C'.isPseudoholomorphic.isPseudoholomorphicAt (ψ y)).mapsTo_range_mfderiv
-
 /-- **Isolation of an embedded curve among curves containing nearby maps.** Let `u : Σ → X` be an
 embedded pseudoholomorphic curve in an almost complex four-manifold, and let `x i` be finitely many
 points of `Σ` such that no nonzero smooth solution of the normal Cauchy–Riemann equation `D_N ν = 0`
@@ -190,6 +161,30 @@ theorem eventually_range_eq_of_range_subset
     (hinj y (mem_univ y))) hx
   exact (C.isEmbeddedPseudoholomorphicImage.eq_of_subset C'.isEmbeddedPseudoholomorphicImage
     (hwC ▸ hwC')).symm
+
+/-- **Isolation of an embedded curve among embedded curves.** Let `u : Σ → X` be an embedded
+pseudoholomorphic curve in an almost complex four-manifold, and let `x i` be finitely many points of
+`Σ` such that no nonzero smooth solution of the normal Cauchy–Riemann equation `D_N ν = 0` vanishes
+at all of them. If `u' : Σ' → X` is an embedded pseudoholomorphic curve through the points
+`u (x i)`, and `u' ∘ ψ` is close enough to `u` in the weak Whitney topology on `C^m` maps,
+`1 ≤ m ≤ ∞`, for a `C^m` diffeomorphism `ψ : Σ → Σ'`, then `u'` has the same image as `u`. -/
+theorem eventually_range_eq_of_comp_diffeomorph
+    (hreg : letI := C.toSmoothEmbedding.normalSpaceFiberBundle hn hdim
+      letI := C.toSmoothEmbedding.normalSpaceVectorBundle hn hdim
+      letI := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
+      ∀ ν : Π y, (JN).Fiber y,
+        ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ (fun y ↦ TotalSpace.mk' ℂ y (ν y)) →
+        C.toSmoothEmbedding.normalCauchyRiemannOperator ℂ hn (ofComplexManifold ℂ C.carrier) J hdim
+          hJ ν = 0 →
+        (∀ i, ν (x i) = 0) → ν = 0) :
+    ∀ᶠ w : C^m⟮𝓘(ℝ, ℂ), C.carrier; I, X⟯ in
+        𝓝 ⟨C.toSmoothEmbedding, C.toSmoothEmbedding.contMDiff.of_le ENat.LEInfty.out⟩,
+      ∀ (C' : EmbeddedPseudoholomorphicCurve J)
+        (ψ : C.carrier ≃ₘ^m⟮𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ)⟯ C'.carrier), ⇑w = C'.toFun ∘ ψ →
+        (∀ i, C.toFun (x i) ∈ range C'.toFun) → range C'.toFun = range C.toFun := by
+  filter_upwards [C.eventually_range_eq_of_range_subset hm hreg] with w hw C' ψ hψ hx
+  have hr : range w = range C'.toFun := by rw [hψ]; exact ψ.surjective.range_comp _
+  exact hw C' hr.subset (hr ▸ hx)
 
 end Injective
 
