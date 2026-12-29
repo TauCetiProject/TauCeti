@@ -36,6 +36,10 @@ such as a product of linear factors over zeros near `z₀`.
 A holomorphic map on a preconnected open set whose norm is at most `C`, and less than `C` at one
 point, has norm less than `C` everywhere: it maps the set into `ball 0 C`.
 
+Applied to `exp (-g)`, this gives the strict minimum principle for the real part of a holomorphic
+function `g` on a bounded preconnected open set: if `re ∘ g` is nonnegative on the frontier and
+positive at one point of the set, it is positive on the set.
+
 The file then gives the maximum modulus principle on a closed disc with the bound read as the
 supremum of `‖f‖` over the boundary circle, and the boundedness of `‖f‖` on a sphere that makes
 this supremum usable with `le_ciSup`.
@@ -64,6 +68,7 @@ into a strip known only through the behaviour of its imaginary part at the front
 * `DiffContOnCl.one_le_of_forall_mem_sphere_norm_le_mul`
 * `Complex.norm_le_of_forall_mem_sphere_norm_mul_le`
 * `Complex.mapsTo_ball_of_forall_norm_le`
+* `Complex.re_pos_of_forall_mem_frontier_re_nonneg`
 * `ContinuousOn.bddAbove_range_norm_sphere`
 * `DiffContOnCl.norm_le_iSup_norm_sphere_of_mem_closedBall`
 * `Complex.re_nonpos_of_forall_mem_frontier_sdiff_re_nonpos`
@@ -175,6 +180,25 @@ theorem Complex.mapsTo_ball_of_forall_norm_le {E F : Type*} [NormedAddCommGroup 
     simpa [Function.comp_def, heq] using hle w hw
   have hconst := Complex.norm_eqOn_of_isPreconnected_of_isMaxOn hc ho hd hz hmax hcU
   exact hfc.ne (hconst.trans heq)
+
+/-- **Strict minimum principle for the real part.** Let `g` be complex differentiable on a bounded,
+preconnected open set `U` and continuous on its closure. If `re ∘ g` is nonnegative on the frontier
+of `U` and positive at one point of `U`, then it is positive on `U`. -/
+theorem Complex.re_pos_of_forall_mem_frontier_re_nonneg {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {g : E → ℂ} {U : Set E} (hUb : Bornology.IsBounded U) (hUo : IsOpen U)
+    (hUc : IsPreconnected U) (hg : DiffContOnCl ℂ g U) (hfr : ∀ w ∈ frontier U, 0 ≤ (g w).re)
+    {c : E} (hcU : c ∈ U) (hc : 0 < (g c).re) {z : E} (hz : z ∈ U) : 0 < (g z).re := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · rwa [Subsingleton.elim z c]
+  -- `‖exp (-g)‖ = exp (-re g)` is at most `1` on `U`, and less than `1` at `c`
+  have hnorm (w : E) : ‖Complex.exp (-g w)‖ = Real.exp (-(g w).re) := by
+    rw [Complex.norm_exp, Complex.neg_re]
+  have h := Complex.mapsTo_ball_of_forall_norm_le (f := fun w => Complex.exp (-g w)) (C := 1)
+    hUc hUo hg.differentiableOn.neg.cexp (fun w hw => ?_) hcU (by simpa [hnorm] using hc) hz
+  · simpa [hnorm] using h
+  · have := Complex.norm_le_re_of_forall_mem_frontier_norm_le_re (f := fun _ : E => (0 : ℂ)) hUb
+      diffContOnCl_const hg (by simpa using hfr) (subset_closure hw)
+    simpa [hnorm] using this
 
 /-- The norm of a function that is continuous on a sphere of a proper space is bounded there:
 the family `w ↦ ‖f w‖` indexed by the sphere is bounded above. This is the hypothesis of

@@ -16,20 +16,23 @@ import TauCeti.NumberTheory.ModularForms.JacobiTheta.OneVariable
 /-!
 # Theta constants and moduli on the imaginary axis
 
-For `τ = it` with `t > 0` the theta constants `θ₃(0|it)` and `θ₄(0|it)` are real and positive
-(`θ₃(0|it) ≥ 1`), so the modulus `k = θ₂²(0|it)/θ₃²(0|it)` and the complementary modulus
+For `τ = it` with `t > 0` the theta constants `θ₂(0|it)`, `θ₃(0|it)` and `θ₄(0|it)` are real and
+positive (`θ₃(0|it) ≥ 1`), so the modulus `k = θ₂²(0|it)/θ₃²(0|it)` and the complementary modulus
 `k′ = θ₄²(0|it)/θ₃²(0|it)` are real numbers in `(0, 1)` with `k² + k′² = 1`. Inversion `τ ↦ -1/τ`
 maps `it` to `i/t` and interchanges `k` and `k′`.
 
 ## Main results
 
-* `Real.conj_jacobiThetaThree_zero_I_mul`, `Real.conj_jacobiThetaFour_zero_I_mul`,
-  `Real.conj_thetaModulus_I_mul`, `Real.conj_thetaComplModulus_I_mul`: the theta constants
-  and the moduli are real on the imaginary axis; `Real.ofReal_re_jacobiThetaThree_zero_I_mul`,
-  `Real.ofReal_re_jacobiThetaFour_zero_I_mul`, `Real.ofReal_re_thetaModulus_I_mul`,
-  `Real.ofReal_re_thetaComplModulus_I_mul`: the same in the form `((f (it)).re : ℂ) = f (it)`.
-* `TauCeti.one_le_jacobiThetaThree_zero_I_mul_re`, `TauCeti.jacobiThetaFour_zero_I_mul_re_pos`:
-  `1 ≤ θ₃(0|it)` and `0 < θ₄(0|it)` for `t > 0`.
+* `Real.conj_jacobiThetaTwo_zero_I_mul`, `Real.conj_jacobiThetaThree_zero_I_mul`,
+  `Real.conj_jacobiThetaFour_zero_I_mul`, `Real.conj_thetaModulus_I_mul`,
+  `Real.conj_thetaComplModulus_I_mul`: the theta constants and the moduli are real on the
+  imaginary axis; `Real.ofReal_re_jacobiThetaTwo_zero_I_mul`,
+  `Real.ofReal_re_jacobiThetaThree_zero_I_mul`, `Real.ofReal_re_jacobiThetaFour_zero_I_mul`,
+  `Real.ofReal_re_thetaModulus_I_mul`, `Real.ofReal_re_thetaComplModulus_I_mul`: the same in the
+  form `((f (it)).re : ℂ) = f (it)`.
+* `TauCeti.jacobiThetaTwo_zero_I_mul_re_pos`, `TauCeti.one_le_jacobiThetaThree_zero_I_mul_re`,
+  `TauCeti.jacobiThetaFour_zero_I_mul_re_pos`: `0 < θ₂(0|it)`, `1 ≤ θ₃(0|it)` and
+  `0 < θ₄(0|it)` for `t > 0`.
 * `Real.thetaModulus_I_mul_inv`, `Real.thetaComplModulus_I_mul_inv`: `k(i/t) = k′(it)` and
   `k′(i/t) = k(it)`; `Real.jacobiThetaThree_zero_I_mul_inv_sq`: `θ₃²(0|i/t) = t θ₃²(0|it)`.
 * `TauCeti.thetaModulus_I_mul_re_pos`, `Real.thetaModulus_I_mul_re_lt_one`,
@@ -52,6 +55,12 @@ namespace TauCeti
 
 /-! ### Realness and positivity of the theta constants -/
 
+/-- `θ₂(0|it)` is real for real `t`. -/
+@[simp] theorem _root_.Real.conj_jacobiThetaTwo_zero_I_mul (t : ℝ) :
+    conj (jacobiThetaTwo 0 (I * t)) = jacobiThetaTwo 0 (I * t) := by
+  rw [← jacobiThetaTwo_conj]
+  simp
+
 /-- `θ₃(0|it)` is real for real `t`. -/
 @[simp] theorem _root_.Real.conj_jacobiThetaThree_zero_I_mul (t : ℝ) :
     conj (jacobiThetaThree 0 (I * t)) = jacobiThetaThree 0 (I * t) := by
@@ -64,6 +73,11 @@ namespace TauCeti
   rw [← jacobiThetaFour_conj]
   simp
 
+/-- `θ₂(0|it)` is the complex number of its real part, for real `t`. -/
+@[simp] theorem _root_.Real.ofReal_re_jacobiThetaTwo_zero_I_mul (t : ℝ) :
+    ((jacobiThetaTwo 0 (I * t)).re : ℂ) = jacobiThetaTwo 0 (I * t) :=
+  conj_eq_iff_re.1 (Real.conj_jacobiThetaTwo_zero_I_mul t)
+
 /-- `θ₃(0|it)` is the complex number of its real part, for real `t`. -/
 @[simp] theorem _root_.Real.ofReal_re_jacobiThetaThree_zero_I_mul (t : ℝ) :
     ((jacobiThetaThree 0 (I * t)).re : ℂ) = jacobiThetaThree 0 (I * t) :=
@@ -73,6 +87,19 @@ namespace TauCeti
 @[simp] theorem _root_.Real.ofReal_re_jacobiThetaFour_zero_I_mul (t : ℝ) :
     ((jacobiThetaFour 0 (I * t)).re : ℂ) = jacobiThetaFour 0 (I * t) :=
   conj_eq_iff_re.1 (Real.conj_jacobiThetaFour_zero_I_mul t)
+
+/-- `0 < θ₂(0|it)` for `t > 0`: every term of `θ₂(0|it) = 2 ∑_{n≥0} e^{-π(n+½)²t}` is positive. -/
+theorem jacobiThetaTwo_zero_I_mul_re_pos {t : ℝ} (ht : 0 < t) :
+    0 < (jacobiThetaTwo 0 (I * t)).re := by
+  have h : HasSum (fun n : ℕ ↦ 2 * Real.exp (-(π * t * ((n : ℝ) + 1 / 2) ^ 2)))
+      (jacobiThetaTwo 0 (I * t)).re := by
+    refine (hasSum_re (hasSum_jacobiThetaTwo 0 (τ := I * t) (by simpa))).congr_fun fun n ↦ ?_
+    rw [mul_zero, Complex.cos_zero, mul_one, ← ofReal_re (2 * Real.exp _)]
+    congr 1
+    push_cast
+    congr 2
+    linear_combination (-(π * t * ((n : ℂ) + 1 / 2) ^ 2)) * I_sq
+  exact h.tsum_eq ▸ h.summable.tsum_pos (fun n ↦ by positivity) 0 (by positivity)
 
 /-- `1 ≤ θ₃(0|it)` for `t > 0`: every term of `θ₃(0|it) = 1 + 2 ∑_{n≥1} e^{-πn²t}` is
 positive. -/
