@@ -32,8 +32,8 @@ index makes the two groups quasi-isometric.
 * `Group.quasiIsometric_iff`: independence of the finite generating families.
 * `Group.QuasiIsometric.refl`, `Group.QuasiIsometric.symm`, `Group.QuasiIsometric.trans`: being
   quasi-isometric is an equivalence relation on finitely generated groups.
-* `Group.quasiIsometric_iff_finite`: a group is quasi-isometric to a finite group exactly when it is
-  finite.
+* `Group.quasiIsometric_iff_finite`, `Group.finite_quasiIsometric_iff`: a group is quasi-isometric
+  to a finite group exactly when it is finite.
 * `MonoidHom.quasiIsometric`: homomorphisms with finite kernel and image of finite index.
 * `Subgroup.quasiIsometric`, `QuotientGroup.quasiIsometric`: subgroups of finite index and quotients
   by finite normal subgroups.
@@ -128,11 +128,11 @@ generated target quasi-isometric. The source is then finitely generated as well.
 its source and a finitely generated target quasi-isometric. The source is then finitely generated as
 well. -/]
 theorem MonoidHom.quasiIsometric {G H : Type*} [Group G] [Group H] [IsMulFG H] (f : G →* H)
-    [Finite f.ker] [f.range.FiniteIndex] : QuasiIsometric G H := by
+    (hker : Finite f.ker) [f.range.FiniteIndex] : QuasiIsometric G H := by
   have : IsMulFG G := IsMulFG.of_ker_le f le_rfl
   obtain ⟨_, ⟨P⟩⟩ := fg_iff_nonempty_finite_generators.1 ‹IsMulFG G›
   obtain ⟨_, ⟨Q⟩⟩ := fg_iff_nonempty_finite_generators.1 ‹IsMulFG H›
-  obtain ⟨L, C, h⟩ := P.exists_quasiIsometryWith_map Q f
+  obtain ⟨L, C, h⟩ := P.exists_quasiIsometryWith_map Q hker
   exact (quasiIsometric_iff P Q).2 h.quasiIsometric
 
 /-- A subgroup of finite index of a finitely generated group is quasi-isometric to the group. -/
@@ -140,33 +140,30 @@ theorem MonoidHom.quasiIsometric {G H : Type*} [Group G] [Group H] [IsMulFG H] (
 quasi-isometric to the group. -/]
 theorem Subgroup.quasiIsometric {G : Type*} [Group G] [IsMulFG G] (K : Subgroup G)
     [K.FiniteIndex] : QuasiIsometric K G := by
-  have : Finite K.subtype.ker := by rw [K.ker_subtype]; infer_instance
   have : K.subtype.range.FiniteIndex := by rwa [K.range_subtype]
-  exact K.subtype.quasiIsometric
+  exact K.subtype.quasiIsometric (by rw [K.ker_subtype]; infer_instance)
 
 /-- A finitely generated group is quasi-isometric to its quotient by a finite normal subgroup. -/
 @[to_additive /-- A finitely generated additive group is quasi-isometric to its quotient by a finite
 normal additive subgroup. -/]
 theorem QuotientGroup.quasiIsometric {G : Type*} [Group G] [IsMulFG G] (N : Subgroup G) [N.Normal]
     [Finite N] : QuasiIsometric G (G ⧸ N) := by
-  have : Finite (QuotientGroup.mk' N).ker := by rwa [QuotientGroup.ker_mk']
   have : (QuotientGroup.mk' N).range.FiniteIndex := by
     rw [QuotientGroup.range_mk']
     infer_instance
-  exact (QuotientGroup.mk' N).quasiIsometric
+  exact (QuotientGroup.mk' N).quasiIsometric (by rwa [QuotientGroup.ker_mk'])
 
 /-- Isomorphic finitely generated groups are quasi-isometric. -/
 @[to_additive /-- Isomorphic finitely generated additive groups are quasi-isometric. -/]
 theorem MulEquiv.quasiIsometric {G H : Type*} [Group G] [Group H] [IsMulFG G] (e : G ≃* H) :
     QuasiIsometric G H := by
   have : IsMulFG H := .of_surjective e e.surjective
-  have : Finite (e : G →* H).ker := by
-    rw [(MonoidHom.ker_eq_bot_iff _).2 e.injective]
-    infer_instance
   have : (e : G →* H).range.FiniteIndex := by
     rw [e.range_eq_top]
     infer_instance
-  exact (e : G →* H).quasiIsometric
+  refine (e : G →* H).quasiIsometric ?_
+  rw [(MonoidHom.ker_eq_bot_iff _).2 e.injective]
+  infer_instance
 
 namespace Group
 
@@ -201,6 +198,12 @@ to a point. -/]
 theorem quasiIsometric_iff_finite [Finite H] : QuasiIsometric G H ↔ Finite G := by
   refine ⟨fun h ↦ h.finite_iff.2 ‹_›, fun _ ↦ ?_⟩
   have : (1 : G →* H).range.FiniteIndex := inferInstance
-  exact (1 : G →* H).quasiIsometric
+  exact (1 : G →* H).quasiIsometric inferInstance
+
+/-- The groups to which a finite group is quasi-isometric are the finite groups. -/
+@[to_additive (attr := simp) /-- The additive groups to which a finite one is quasi-isometric are
+the finite ones. -/]
+theorem finite_quasiIsometric_iff [Finite G] : QuasiIsometric G H ↔ Finite H :=
+  ⟨fun h ↦ h.finite_iff.1 ‹_›, fun _ ↦ (quasiIsometric_iff_finite.2 ‹_›).symm⟩
 
 end Group

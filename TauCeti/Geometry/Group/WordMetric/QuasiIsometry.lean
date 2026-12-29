@@ -124,15 +124,15 @@ theorem wordLength_le_mul_wordLength_map_add_one (Q : Generators H κ) (f : G �
     _ ≤ M * l.length + M := (P.wordLength_mul_le _ _).trans (add_le_add h₁ h₂)
     _ ≤ M * (Q.wordLength (f g) + 1) := by rw [mul_add_one]; gcongr
 
-/-- **Homomorphisms with finite kernel and quasiconvex image are quasi-isometric embeddings** for the
-word metrics of finite generating families. -/
+/-- **Homomorphisms with finite kernel and quasiconvex image are quasi-isometric embeddings** for
+the word metrics of finite generating families. -/
 @[to_additive /-- **Additive homomorphisms with finite kernel and quasiconvex image are
 quasi-isometric embeddings** for the word metrics of finite generating families. -/]
 theorem exists_quasiIsometricEmbeddingWith_map [Finite ι] [Finite κ] (Q : Generators H κ)
-    (f : G →* H) [Finite f.ker] {K : ℝ} (hf : Q.IsQuasiconvex f.range K) :
+    {f : G →* H} (hker : Finite f.ker) {K : ℝ} (hf : Q.IsQuasiconvex f.range K) :
     ∃ L C, QuasiIsometricEmbeddingWith L C (Q.toWithWordMetric ∘ f ∘ P.toWithWordMetric.symm) := by
   -- Elements with short images are short.
-  obtain ⟨R, hR⟩ := ((P.isCoarseEmbedding_map_iff Q f).1 (P.isCoarseEmbedding_map Q ‹_›)).2
+  obtain ⟨R, hR⟩ := ((P.isCoarseEmbedding_map_iff Q f).1 (P.isCoarseEmbedding_map Q hker)).2
     (2 * K + 1)
   have hlip := (P.lipschitzWith_map Q f
     (Finite.le_ciSup fun i ↦ Q.wordLength (f (P.val i)))).coarseLipschitzWith
@@ -150,12 +150,13 @@ theorem exists_quasiIsometricEmbeddingWith_map [Finite ι] [Finite κ] (Q : Gene
 metrics of finite generating families. -/
 @[to_additive /-- **Additive homomorphisms with finite kernel and image of finite index are
 quasi-isometries** of the word metrics of finite generating families. -/]
-theorem exists_quasiIsometryWith_map [Finite ι] [Finite κ] (Q : Generators H κ) (f : G →* H)
-    [Finite f.ker] [f.range.FiniteIndex] :
+theorem exists_quasiIsometryWith_map [Finite ι] [Finite κ] (Q : Generators H κ) {f : G →* H}
+    (hker : Finite f.ker) [f.range.FiniteIndex] :
     ∃ L C, QuasiIsometryWith L C (Q.toWithWordMetric ∘ f ∘ P.toWithWordMetric.symm) := by
-  obtain ⟨L, C, hemb⟩ := P.exists_quasiIsometricEmbeddingWith_map Q f isQuasiconvex_of_finiteIndex
+  obtain ⟨L, C, hemb⟩ := P.exists_quasiIsometricEmbeddingWith_map Q hker
+    isQuasiconvex_of_finiteIndex
   -- Every element of `H` lies near the image.
-  obtain ⟨D, hD⟩ := (P.isCoarseEquivalence_map Q ‹_›).exists_dist_le
+  obtain ⟨D, hD⟩ := (P.isCoarseEquivalence_map Q hker).exists_dist_le
   exact ⟨_, _, hemb.quasiIsometryWith (dist_nonneg.trans (hD 1).choose_spec) hD⟩
 
 /-- If `t * a * t⁻¹ = a ^ m` with `m ≠ ±1`, then `n ↦ a ^ n` is not a quasi-isometric embedding of
