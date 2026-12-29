@@ -43,10 +43,10 @@ place is `x` at `π'`; then `N_{K'/E}(x) = -∂_∞(y)`. The residue formula for
 follows by induction along the list of `K / F`.
 
 For `K = F` the square says that the transfer of a normal extension of prime degree does not depend
-on the generating list (`TauCeti.MilnorK.towerTransfer_eq_towerTransfer_of_finrank_prime`). If every
-finite extension of `F` has degree a power of `p`, then every finite extension of `F` other than `F`
-contains a normal extension of `F` of degree `p`, and it follows by induction on the degree that the
-transfer of every finite extension of `F` is independent of the generating list
+on the generating list. If every finite extension of `F` has degree a power of `p`, then every
+finite extension of `F` other than `F` contains a normal extension of `F` of degree `p`, and it
+follows by induction on the degree that the transfer of every finite extension of `F` is independent
+of the generating list
 (`TauCeti.MilnorK.towerTransfer_eq_towerTransfer_of_forall_finrank_eq_pow`). This applies to the
 prime-to-`p` closures of a field in an algebraic closure
 (`TauCeti.MilnorK.towerTransfer_eq_towerTransfer_of_maximal_isPExtension`). By a theorem of Kato the
@@ -56,8 +56,6 @@ the prime-to-`p` closures in `TauCeti.RingTheory.MilnorK.Transfer.Finite`.
 ## Main results
 
 * `TauCeti.MilnorK.towerTransfer_towerTransfer_of_finrank_prime`: the commuting square.
-* `TauCeti.MilnorK.towerTransfer_eq_towerTransfer_of_finrank_prime`: independence of the generating
-  list for normal extensions of prime degree.
 * `TauCeti.MilnorK.towerTransfer_eq_towerTransfer_of_forall_finrank_eq_pow`: independence of the
   generating list over a field whose finite extensions have `p`-power degree.
 * `TauCeti.MilnorK.towerTransfer_eq_towerTransfer_of_maximal_isPExtension`: the case of a
@@ -249,19 +247,6 @@ end Square
 /-! ### Independence of the generating list -/
 
 variable {F E : Type u} [Field F] [Field E] [Algebra F E] [FiniteDimensional F E] {l m : List E}
-
-/-- **Independence of the generating list in prime degree.** If `E / F` is normal of prime degree,
-then the transfers `N_l, N_m : K_nᴹ(E) → K_nᴹ(F)` along any two generating lists agree. -/
-theorem towerTransfer_eq_towerTransfer_of_finrank_prime [Normal F E] (hp : (finrank F E).Prime)
-    (h : adjoin F {b | b ∈ l} = ⊤) (h' : adjoin F {b | b ∈ m} = ⊤) {n : ℕ} (x : degree E n) :
-    towerTransfer h n x = towerTransfer h' n x := by
-  -- This is the commuting square for `K = F` and `K' = E`.
-  have h₁ : adjoin F {b | b ∈ ([] : List F)} = ⊤ := Subsingleton.elim _ _
-  have h₂ : adjoin E {b | b ∈ ([] : List F).map (algebraMap F E)} = ⊤ := Subsingleton.elim _ _
-  have hE : towerTransfer h₂ n x = x := by simpa using towerTransfer_degreeMap_algebraMap h₂ x
-  have hF (y : degree F n) : towerTransfer h₁ n y = y := by
-    simpa using towerTransfer_degreeMap_algebraMap h₁ y
-  simpa [hE, hF] using towerTransfer_towerTransfer_of_finrank_prime hp h h' h₁ h₂ x
 
 /-- The induction step for
 `TauCeti.MilnorK.towerTransfer_eq_towerTransfer_of_forall_finrank_eq_pow`: if `F₁ / F` is a normal
