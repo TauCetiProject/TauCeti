@@ -69,7 +69,12 @@ In the namespace `MeasureTheory.IsStronglyProgressive`, the same for the extende
 `isStronglyPredictable_biSup_eNorm_lt`, `isStronglyProgressive_biSup_eNorm_le` and
 `stronglyMeasurable_uncurry_biSup_eNorm_le`.
 
-For right-continuous paths, without completeness of the filtration:
+Without completeness of the filtration:
+
+* `MeasureTheory.isProgressive_biSup_lt_of_measurable_biSup_le`: if the supremum up to every fixed
+  time `q` is `𝓕 q`-measurable, then the supremum strictly before `t` is progressive.
+
+For right-continuous paths, also without completeness of the filtration:
 
 * `MeasureTheory.Adapted.isProgressive_biSup_le_of_isRightContinuous`: the supremum up to `t` of an
   adapted process is progressive.
@@ -103,7 +108,7 @@ namespace MeasureTheory
 
 /-- If the running supremum `⨆ s ≤ q, f s ω` is `𝓕 q`-measurable at every fixed time `q`, then the
 supremum strictly before `t` is a progressive process. Nothing else is asked of `f` or `𝓕`. -/
-private theorem isProgressive_biSup_lt_of_measurable_biSup_le {ι Ω β : Type*} [LinearOrder ι]
+theorem isProgressive_biSup_lt_of_measurable_biSup_le {ι Ω β : Type*} [LinearOrder ι]
     [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι]
     [OpensMeasurableSpace ι] {mΩ : MeasurableSpace Ω} [CompleteLinearOrder β] [TopologicalSpace β]
     [OrderTopology β] [SecondCountableTopology β] [MeasurableSpace β] [BorelSpace β]
