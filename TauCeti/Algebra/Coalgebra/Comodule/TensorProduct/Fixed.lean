@@ -77,12 +77,7 @@ the tensor: it sends `φ` to `∑ φ(mᵢ) nᵢ` for the tensor `∑ mᵢ ⊗ n�
 theorem ofFixedTensor_apply (w : M ⊗[R] N) (hw : w ∈ fixedSubcomodule R H (M ⊗[R] N))
     (φ : Module.Dual R M) :
     ofFixedTensor w hw φ = TensorProduct.lid R N (φ.rTensor N w) := by
-  have h : ∀ t : M ⊗[R] N, dualTensorHom R (Module.Dual R M) N
-      (TensorProduct.map (Module.Dual.eval R M) LinearMap.id t) φ =
-        TensorProduct.lid R N (φ.rTensor N t) := fun t ↦ by
-    induction t with
-    | add s t hs ht => simp only [map_add, LinearMap.add_apply, hs, ht]
-    | tmul m n => simp
-  exact h w
+  rw [LinearMap.rTensor_def]
+  exact TensorProduct.dualTensorHom_map_eval_apply w φ
 
 end TauCeti.Comodule.Hom
