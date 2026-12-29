@@ -20,6 +20,7 @@ import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.FloerPairsOfP
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Finite
 import TauCeti.LinearAlgebra.LinearMap.Coprod
+import TauCeti.LinearAlgebra.Prod
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
@@ -559,7 +560,9 @@ theorem exists_subseq_tendsto_floerPairsOfPants_homotopy_or_broken
   have hreg' : ∀ p ∈ Icc (0 : ℝ) 1, ∀ b, ∀ u ∈ ω.floerPairsOfPants (K p) (J p) H B E b,
       Surjective (ω.floerPairOfPantsExtendedOperator K J p u) := fun p hp b u hu ↦ by
     by_cases h : p ∈ ({0, 1} : Set ℝ)
-    · exact fun f ↦ (hregBdry p h b u hu f).elim fun ξ hξ ↦ ⟨(ξ, 0), by simp [hξ]⟩
+    · rw [floerPairOfPantsExtendedOperator_def, ← ContinuousLinearMap.coe_coe,
+        ContinuousLinearMap.coe_coprod]
+      exact LinearMap.surjective_coprod_of_surjective_left _ (hregBdry p h b u hu)
     · exact hreg p (hIoo hp h) b u hu
   obtain ⟨φ, p₀, v, hφ, hp₀, hpp₀, hconv, hdconv, h⟩ :=
     exists_subseq_tendsto_floerPairsOfPants_family_or_broken hω hO hKH hH hHs hB hJeq hL hnd hKs hKt
@@ -581,8 +584,11 @@ theorem exists_subseq_tendsto_floerPairsOfPants_homotopy_or_broken
       (hregBdry p₀ h₀ _ v hv) hind
   · rintro ⟨q, y, hy, g, σ, hCZ, hv, hvy, hbij, h⟩
     -- The parameter direction spans the cokernel, so the limit is not regular for the data at `p₀`.
-    obtain ⟨hinj, hinj', hcompl⟩ := LinearMap.bijective_coprod_iff.1
-      (floerPairOfPantsExtendedOperator_def ω K J p₀ v ▸ hbij)
+    have hsplit := hbij
+    rw [floerPairOfPantsExtendedOperator_def, ← ContinuousLinearMap.coe_coe,
+      ContinuousLinearMap.coe_coprod, LinearMap.bijective_coprod_iff, ContinuousLinearMap.coe_coe,
+      ContinuousLinearMap.coe_coe] at hsplit
+    obtain ⟨hinj, hinj', hcompl⟩ := hsplit
     have hcoker := (ContinuousLinearMap.parameterToCokerEquiv _ _ hcompl hinj').finrank_eq.symm
     rw [Module.finrank_self] at hcoker
     refine ⟨hIoo hp₀ fun h₀ ↦ ?_, q, y, hy, g, σ, hCZ, hv, hvy, hinj, hcoker, hbij, h⟩
