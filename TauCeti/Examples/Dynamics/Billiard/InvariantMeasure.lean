@@ -90,6 +90,15 @@ private theorem isOpen_setOf_inwardRep_ne (T : PolygonalTable) (v₀ : Circle) :
   exact (isOpen_interior.preimage (continuous_subtypeVal.comp continuous_fst)).inter
     (isOpen_compl_singleton.preimage continuous_snd)
 
+/-- The measure `Leb_P ⊗ δ_{v₀}` on the phase space is the image of `Leb_P` under
+`x ↦ (x, v₀)`. -/
+private theorem map_mk_prod_dirac {T : PolygonalTable} (κ : Measure T.carrier) [SFinite κ]
+    (v₀ : Circle) : (κ.prod (Measure.dirac v₀)).map PhaseSpace.mk =
+      κ.map fun x => PhaseSpace.mk (x, v₀) := by
+  rw [Measure.prod_dirac,
+    Measure.map_map PhaseSpace.measurable_mk (measurable_id'.prodMk measurable_const)]
+  rfl
+
 /-- **The measure `Leb_P ⊗ δ_{v₀}` is not invariant under the billiard flow**, for any polygonal
 table `P` and any direction `v₀`: reflections change the direction. -/
 theorem not_vaddInvariantMeasure_prod_dirac (T : PolygonalTable) (v₀ : Circle) :
@@ -100,12 +109,7 @@ theorem not_vaddInvariantMeasure_prod_dirac (T : PolygonalTable) (v₀ : Circle)
   have : SFinite κ := inferInstanceAs (SFinite (volume.comap ((↑) : T.carrier → ℂ)))
   have hf : Measurable fun x : T.carrier => PhaseSpace.mk (x, v₀) :=
     PhaseSpace.measurable_mk.comp (measurable_id.prodMk measurable_const)
-  have hν : (κ.prod (Measure.dirac v₀)).map PhaseSpace.mk =
-      κ.map fun x => PhaseSpace.mk (x, v₀) := by
-    rw [Measure.prod_dirac,
-      Measure.map_map PhaseSpace.measurable_mk (measurable_id'.prodMk measurable_const)]
-    rfl
-  rw [hν] at hinv
+  rw [map_mk_prod_dirac] at hinv
   have hsing : κ {x | PhaseSpace.mk (x, v₀) ∈ T.singularSet} = 0 :=
     T.volume_setOf_mk_mem_singularSet v₀
   obtain ⟨x₀, hx₀, hreg⟩ : ∃ x : T.carrier, (x : ℂ) ∈ interior T.carrier ∧

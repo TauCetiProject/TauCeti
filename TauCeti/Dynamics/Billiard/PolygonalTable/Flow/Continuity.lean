@@ -72,6 +72,14 @@ private theorem add_mul_mem_ball {a x v : ℂ} {r t u : ℝ} (hx : x ∈ ball a 
   rw [h]
   exact convex_ball a r hx hy hc hd hcd
 
+/-- In the time `t` a point moving at unit speed leaves a disc by less than `δ`, if `|t| < δ`. -/
+private theorem add_mul_mem_ball_add {a x : ℂ} {v : Circle} {r t δ : ℝ} (hx : dist x a < r)
+    (ht : |t| < δ) : x + t * (v : ℂ) ∈ ball a (r + δ) := by
+  have h : dist (x + t * (v : ℂ)) x = |t| := by
+    rw [dist_self_add_left, norm_mul, Circle.norm_coe, mul_one, Complex.norm_real,
+      Real.norm_eq_abs]
+  exact mem_ball.2 (by linarith [dist_triangle (x + t * (v : ℂ)) x a])
+
 /-- The reflection in the line through a side negates the signed distance from that line. -/
 private theorem sideHeight_sideLineReflection {s : T.Side} {a : ℂ} (ha : a ∈ T.side s) (z : ℂ) :
     sideHeight s a (sideLineReflection s z) = -sideHeight s a z := by
@@ -381,11 +389,7 @@ private theorem exists_continuousWithinAt_vadd {a : ℂ} (ha : a ∈ T.carrier)
   change dist (x : ℂ) a < r / 2 at hza
   have hx : (x : ℂ) ∈ ball a r := mem_ball.2 (hza.trans (half_lt_self hr))
   have hy : (x : ℂ) + t * (v : ℂ) ∈ ball a r := by
-    rw [mem_ball, dist_eq_norm, add_sub_right_comm]
-    refine (norm_add_le _ _).trans_lt ?_
-    rw [norm_mul, Circle.norm_coe, mul_one, Complex.norm_real, Real.norm_eq_abs,
-      ← dist_eq_norm]
-    linarith
+    simpa only [add_halves] using add_mul_mem_ball_add hza ht
   obtain ⟨h₁, h₂⟩ := hloc x v t hz hx hy
   have cx : Continuous fun y : ℝ × (T.carrier × Circle) => (y.2.1 : ℂ) := by fun_prop
   have cv : Continuous fun y : ℝ × (T.carrier × Circle) => y.2.2 := by fun_prop
@@ -520,14 +524,9 @@ theorem eventually_not_continuousAt_const_vadd {z : T.PhaseSpace} (hz : z ∈ T.
     (hV.inter isOpen_ball) ⟨hxV, mem_ball_self (half_pos hr)⟩ hzi
   -- A regular state near `(x, v)` moves the distance `|t|`.
   have hball (u : ℝ) (hu : |u| ≤ |t|) : (y : ℂ) + u * (v : ℂ) ∈ interior T.carrier := by
-    refine hsub (mem_ball.2 ?_)
-    calc dist ((y : ℂ) + u * (v : ℂ)) x ≤ dist ((y : ℂ) + u * (v : ℂ)) y + dist (y : ℂ) x :=
-          dist_triangle _ _ _
-      _ < r := by
-          rw [dist_self_add_left, norm_mul, Circle.norm_coe, mul_one, Complex.norm_real,
-            Real.norm_eq_abs]
-          rw [Real.norm_eq_abs] at htr
-          linarith [mem_ball.1 hyb]
+    rw [Real.norm_eq_abs] at htr
+    refine hsub ?_
+    simpa only [add_halves] using add_mul_mem_ball_add (mem_ball.1 hyb) (hu.trans_lt htr)
   have hmove := PhaseSpace.vadd_mk_of_forall_mem_interior hy
     (fun u hu => hball u ?_) (interior_subset (hball t le_rfl))
   · have h : dist (t +ᵥ PhaseSpace.mk (y, v)).position y < |t| := hUG (hVU hyV)
