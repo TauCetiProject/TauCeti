@@ -249,7 +249,7 @@ theorem IsPath.exists_isSubwalk_interior (hp : p.IsPath)
     ∃ q : G.Walk p.snd p.penultimate, q.IsSubwalk p ∧ p.length = q.length + 2 ∧
       p.interior = {w | w ∈ q.support} := by
   rw [← snd_dropLast_eq_snd (p := p) (by omega)]
-  refine ⟨p.dropLast.tail, (p.dropLast.isSubwalk_drop 1).trans (p.isSubwalk_take _),
+  refine ⟨p.dropLast.tail, p.isSubwalk_rfl.dropLast.tail,
     by rw [length_tail, length_dropLast]; omega, ?_⟩
   have hn : ¬p.Nil := not_nil_iff_lt_length.mpr (by omega)
   have hd : ¬p.dropLast.Nil := not_nil_iff_lt_length.mpr (by rw [length_dropLast]; omega)
