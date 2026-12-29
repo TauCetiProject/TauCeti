@@ -97,6 +97,8 @@ def resolutionEquiv :
   .ofBijective (SmallKGroup.map.{u} (isConflationExact_ιOfLE_finiteProjectiveResolution R) n) <|
     SmallKGroup.map_bijective_of_isResolving.{u}
       (isConflationExact_ιOfLE_finiteProjectiveResolution R)
+      -- An inclusion of full subcategories does not change the underlying short complex of modules,
+      -- by definition.
       ⟨fun hS ↦ (finiteProjectiveModulesExactStructure_conflation_iff R _).2
         ((finiteProjectiveResolutionExactStructure_conflation_iff R _).1 hS)⟩ n
 
@@ -147,6 +149,7 @@ theorem cartanMap_bijective (h : ModuleCat.isFG R ≤
     ((admitsFiniteResolution_le_finiteModules R).antisymm h)
     (finiteProjectiveModules_le_finiteModules R) (finiteModulesExactStructure_conflation_iff R)
   SmallKGroup.map_bijective_of_isResolving.{u} (isConflationExact_ιOfLE_finiteModules R)
+    -- As in `resolutionEquiv`, the underlying short complexes of modules agree by definition.
     ⟨fun hS ↦ (finiteProjectiveModulesExactStructure_conflation_iff R _).2
       ((finiteModulesExactStructure_conflation_iff R _).1 hS)⟩ n
 

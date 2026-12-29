@@ -128,15 +128,13 @@ theorem exists_finiteResolution_length_le_one (n : ℕ)
     ⟨K, E.monotone_admitsFiniteResolutionOfLengthLE P n.le_succ K hK⟩
   let Q' : (E.admitsFiniteResolutionOfLengthLE P (n + 1)).FullSubcategory :=
     ⟨Q, E.le_admitsFiniteResolutionOfLengthLE P _ Q hQ⟩
-  let i' : K' ⟶ Q' := ObjectProperty.homMk i
-  let p' : Q' ⟶ X := ObjectProperty.homMk p
-  have w' : i' ≫ p' = 0 := ObjectProperty.hom_ext _ w
   have hK' : ((E.admitsFiniteResolutionOfLengthLE P n).inverseImage
       (E.admitsFiniteResolutionOfLengthLE P (n + 1)).ι) K' := hK
   have hQ' : ((E.admitsFiniteResolutionOfLengthLE P n).inverseImage
       (E.admitsFiniteResolutionOfLengthLE P (n + 1)).ι) Q' :=
     E.le_admitsFiniteResolutionOfLengthLE P n Q hQ
-  exact ⟨.step hQ' i' p' w' ((E.fullSubcategory_conflation_iff _ _).2 hS) (.base hK'), by simp⟩
+  exact ⟨.step (K := K') (Q := Q') hQ' _ _ _ (E.fullSubcategory_conflation_homMk hS) (.base hK'),
+    by simp⟩
 
 /-- For a preresolving property `P`, the objects of `P`-dimension at most `n` are resolving in the
 exact category of the objects of `P`-dimension at most `n + 1`. -/

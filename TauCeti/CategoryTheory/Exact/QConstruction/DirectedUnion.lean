@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Limits.Cones
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeakEquivalence
 public import TauCeti.CategoryTheory.Exact.ExtensionClosed
 public import TauCeti.CategoryTheory.Exact.QConstruction.Functor
+import Mathlib.Order.Shrink
 import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.FilteredColimit
 import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.FilteredColimit
 
@@ -139,19 +140,20 @@ theorem nonempty_isColimit_directedCocone [UnivLE.{w, max u v}] [IsDirectedOrder
     let i' : M' ⟶ Y' := ObjectProperty.homMk i
     have hp' : (E.fullSubcategory (P j) (hP j)).IsDeflation p' :=
       (ConflationClass.isDeflation_iff _ _).2
-        ⟨K', ObjectProperty.homMk k, ObjectProperty.hom_ext _ hkp,
-          (E.fullSubcategory_conflation_iff _ _).2 hK⟩
+        ⟨K', _, _, E.fullSubcategory_conflation_homMk (X := K') (Y := M') (Z := X') hK⟩
     have hi' : (E.fullSubcategory (P j) (hP j)).IsInflation i' :=
       (ConflationClass.isInflation_iff _ _).2
-        ⟨Z', ObjectProperty.homMk q, ObjectProperty.hom_ext _ hiq,
-          (E.fullSubcategory_conflation_iff _ _).2 hZ⟩
+        ⟨Z', _, _, E.fullSubcategory_conflation_homMk (X := M') (Y := Y') (Z := Z') hZ⟩
     exact ⟨j, Arrow.mk (homMk p' hp' i' hi'),
       congrArg Arrow.mk (map_map_homMk (E.isConflationExact_ι (hP j)) p' hp' i' hi')⟩
   · -- The functor `Q(P j) ⥤ Q(E)` is faithful, and injective on objects.
     have hinj {X Y : (E.fullSubcategory (P j) (hP j)).QConstruction}
         (h : (map (E.isConflationExact_ι (hP j))).obj X =
-          (map (E.isConflationExact_ι (hP j))).obj Y) : X = Y :=
-      congrArg (mk _) (ObjectProperty.FullSubcategory.ext (congrArg obj h))
+          (map (E.isConflationExact_ι (hP j))).obj Y) : X = Y := by
+      obtain ⟨X, rfl⟩ := mk_surjective _ X
+      obtain ⟨Y, rfl⟩ := mk_surjective _ Y
+      rw [map_obj_mk, map_obj_mk] at h
+      exact congrArg (mk _) (ObjectProperty.FullSubcategory.ext (mk_injective _ h))
     obtain ⟨X, Y, f⟩ := f
     obtain ⟨X', Y', g⟩ := g
     obtain rfl := hinj congr(($h).left)
@@ -163,17 +165,23 @@ theorem nonempty_isColimit_directedCocone [UnivLE.{w, max u v}] [IsDirectedOrder
 increasing family of extension-closed properties of the objects of `E`, such that every object
 satisfies some `P i`. If the inclusions of the exact subcategory on `P i` in the later ones induce
 weak equivalences of nerves of Q-constructions, then so does its inclusion in `E`. -/
-theorem weakEquivalence_nerveMap_map_ι_of_monotone {ι : Type (max u v)} [Preorder ι]
-    {P : ι → ObjectProperty C} [∀ i, (P i).ContainsZero]
-    [∀ i, (P i).IsClosedUnderBinaryProducts] (hP : ∀ i, E.IsExtensionClosed (P i))
-    (hmono : Monotone P) [IsDirectedOrder ι]
+theorem weakEquivalence_nerveMap_map_ι_of_monotone [UnivLE.{w, max u v}] [IsDirectedOrder ι]
     (hcover : ∀ X, ∃ i, P i X) (i : ι)
     (h : ∀ ⦃j⦄ (hij : i ≤ j), WeakEquivalence
       (nerveMap (map (E.isConflationExact_ιOfLE (hP i) (hP j) (hmono hij))))) :
-    WeakEquivalence (nerveMap (map (E.isConflationExact_ι (hP i)))) :=
-  have ⟨hc⟩ := nonempty_isColimit_directedCocone hP hmono hcover
-  (weakEquivalence_iff _).2 <|
+    WeakEquivalence (nerveMap (map (E.isConflationExact_ι (hP i)))) := by
+  -- Classifying spaces commute with filtered colimits indexed by the universe of `E`, so replace
+  -- the index set by a copy in that universe.
+  let e := (orderIsoShrink.{max u v} ι).symm
+  have : IsDirectedOrder (Shrink.{max u v} ι) := ⟨fun a b ↦
+    have ⟨c, hac, hbc⟩ := exists_ge_ge (e a) (e b)
+    ⟨e.symm c, e.le_symm_apply.2 hac, e.le_symm_apply.2 hbc⟩⟩
+  obtain ⟨i, rfl⟩ := e.surjective i
+  have := UnivLE.self.{max u v}
+  have ⟨hc⟩ := nonempty_isColimit_directedCocone (fun k ↦ hP (e k)) (hmono.comp e.monotone)
+    fun X ↦ e.surjective.exists.1 (hcover X)
+  exact (weakEquivalence_iff _).2 <|
     CategoryTheory.isWeakHomotopyEquivalence_classifyingSpaceMap_ι_app hc fun _ f ↦
-      (weakEquivalence_iff _).1 (h f.le)
+      (weakEquivalence_iff _).1 (h (e.monotone f.le))
 
 end TauCeti.ExactStructure.QConstruction

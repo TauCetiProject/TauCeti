@@ -439,25 +439,21 @@ theorem weakEquivalence_nerveMap_map_of_isResolving : WeakEquivalence (nerveMap 
   let P := E.admitsFiniteResolutionOfLengthLE F.essImage 0
   let G : B ⥤ P.FullSubcategory := P.lift F fun X ↦
     E.le_admitsFiniteResolutionOfLengthLE _ 0 _ (F.obj_mem_essImage X)
+  -- `(S.map G).map P.ι` is `S.map F` by definition.
   have hG : E'.IsConflationExact (stage E F.essImage 0) G :=
     ⟨fun hS ↦ (E.fullSubcategory_conflation_iff _ _).2 (hF.map_conflation hS)⟩
   have hG' : E'.ReflectsConflations (stage E F.essImage 0) G :=
     ⟨fun hS ↦ hF'.reflects_conflation ((E.fullSubcategory_conflation_iff _ _).1 hS)⟩
-  have hess : G.essImage = ⊤ := by
-    refine eq_top_iff.2 fun Y _ ↦ ?_
-    obtain ⟨X, ⟨e⟩⟩ := (E.admitsFiniteResolutionOfLengthLE_zero F.essImage).le _ Y.property
-    exact ⟨X, ⟨P.ι.preimageIso e⟩⟩
+  have hess : G.essImage = ⊤ := eq_top_iff.2 fun Y _ ↦ (P.essImage_lift F _).ge Y <|
+    (E.admitsFiniteResolutionOfLengthLE_zero F.essImage).le _ Y.property
   have : (stage E F.essImage 0).IsResolving G.essImage := hess ▸ inferInstance
   have h₁ := weakEquivalence_nerveMap_map_of_length_le_one.{v, u} hG hG' fun X ↦
     ⟨.base (hess ▸ trivial), by simp⟩
-  have h₂ := weakEquivalence_nerveMap_map_ι_of_monotone (ι := ULift.{max u v} ℕ)
-    (P := fun n ↦ E.admitsFiniteResolutionOfLengthLE F.essImage n.down)
-    (fun n ↦ IsPreresolving.isExtensionClosed_admitsFiniteResolutionOfLengthLE E _ n.down)
-    (fun _ _ h ↦ E.monotone_admitsFiniteResolutionOfLengthLE _ h)
-    (fun X ↦
-      have ⟨n, hn⟩ := E.exists_admitsFiniteResolutionOfLengthLE F.essImage
-        (IsResolving.finiteResolution X)
-      ⟨⟨n⟩, hn⟩) ⟨0⟩ fun _ h ↦ weakEquivalence_nerveMap_map_stage E F.essImage h
+  have h₂ := weakEquivalence_nerveMap_map_ι_of_monotone
+    (IsPreresolving.isExtensionClosed_admitsFiniteResolutionOfLengthLE E F.essImage)
+    (E.monotone_admitsFiniteResolutionOfLengthLE _)
+    (fun X ↦ E.exists_admitsFiniteResolutionOfLengthLE _ (IsResolving.finiteResolution X)) 0
+    fun _ h ↦ weakEquivalence_nerveMap_map_stage E F.essImage h
   rw [map_eq_map_comp_map hG (P.lift_comp_ι F _) (E.isConflationExact_ι _) hF, nerveMap_comp]
   infer_instance
 

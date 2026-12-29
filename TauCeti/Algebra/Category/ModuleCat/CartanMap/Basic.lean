@@ -682,8 +682,7 @@ projective modules. -/
     (x : ExactK0.{u} (finiteProjectiveModulesExactStructure R)) :
     ExactK0.map.{u, u} _ (isConflationExact_ιOfLE_finiteProjectiveResolution R) x =
       moduleResolutionEquiv R x :=
-  DFunLike.congr_fun (ExactK0.hom_ext.{u} (g := (moduleResolutionEquiv R).toAddMonoidHom)
-    fun X ↦ (ExactK0.map_of.{u, u} _ _ X).trans (moduleResolutionEquiv_of R X).symm) x
+  (ExactStructure.resolutionEquiv_apply.{u, u, u + 1} _ x).symm
 
 /-- **The alternating class of a finite projective resolution**, as an element of `K₀(proj R)`:
 `TauCeti.ExactStructure.eulerClassOf` for the finitely generated projective modules. Any finite

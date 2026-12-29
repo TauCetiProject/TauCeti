@@ -39,10 +39,10 @@ K ↪ Q_X ⊞ Q_Z ↠ Y
 whose middle term is the direct sum of the two resolving terms and whose kernel `K` is itself an
 extension `K_X ↪ K ↠ K_Z` of the two syzygies, compatibly with the two given conflations.
 Iterating it resolves the middle term of a conflation from resolutions of the outer terms. For
-finite resolutions the last results of this file state this as follows: for an object property `P`
-consisting of projectives, containing a zero object and closed under binary biproducts, admitting
-a finite `P`-resolution is closed under extensions, with no increase in length. They are deduced
-from the more general results of `TauCeti/CategoryTheory/Exact/Resolution/Extension.lean`.
+finite resolutions this takes the following form: for an object property `P` consisting of
+projectives, containing a zero object and closed under binary biproducts, admitting a finite
+`P`-resolution is closed under extensions. This is deduced from the more general results of
+`TauCeti/CategoryTheory/Exact/Resolution/Extension.lean`, by which the length does not increase.
 
 That closure property is what makes the objects of finite projective dimension an
 extension-closed subcategory, so that
@@ -78,15 +78,13 @@ by the projectives themselves.
   conflations over the same object with projective middle terms have stably isomorphic kernels.
 * `TauCeti.ExactStructure.exists_conflation_biprod_of_conflation_of_projective`: **the horseshoe
   lemma**.
-* `TauCeti.ExactStructure.exists_finiteResolution_length_le_of_conflation`: the middle term of a
-  conflation admits a finite `P`-resolution of length at most the common bound on the lengths of
-  resolutions of the two outer terms, when `P` consists of projectives, contains a zero object
-  and is closed under binary biproducts.
-* `TauCeti.ExactStructure.isExtensionClosed_admitsFiniteResolution`: under those same hypotheses
-  on `P`, admitting a finite `P`-resolution is closed under extensions.
+* `TauCeti.ExactStructure.isExtensionClosed_admitsFiniteResolution`: admitting a finite
+  `P`-resolution is closed under extensions, when `P` consists of projectives, contains a zero
+  object and is closed under binary biproducts.
 * `TauCeti.ExactStructure.exists_conflation_comp_of_le_isProjective`: deflations onto objects of a
   class of projectives satisfy the refinement hypothesis of
-  `TauCeti/CategoryTheory/Exact/Resolution/Extension.lean`.
+  `TauCeti/CategoryTheory/Exact/Resolution/Extension.lean`, whose bounds on the lengths of
+  resolutions therefore apply to them.
 * `TauCeti.ExactStructure.isExtensionClosed_of_le_isProjective` and
   `TauCeti.ExactStructure.fullSubcategory_eq_split`: a property consisting of projectives is
   itself extension closed, and the exact structure it inherits is the split one.
@@ -625,19 +623,6 @@ theorem exists_conflation_comp_of_le_isProjective (hP : P ≤ E.isProjective) {X
   obtain ⟨Z, hZ, hPZ⟩ := P.exists_prop_of_containsZero
   exact ⟨Z, Q, 0, (hP _ hQ).factorThru hp (𝟙 Q), by simp, hPZ, hQ,
     E.conflation_of_splitting { r := 0, s := 𝟙 Q, f_r := hZ.eq_of_src _ _ }⟩
-
-/-- **Finite resolutions by projectives lift along a conflation.** If `P` consists of
-`E`-projectives, contains a zero object and is closed under binary biproducts, and both outer
-terms of a conflation admit a finite `P`-resolution of length at most `n`, then so does its
-middle term. This is the case of projectives of
-`TauCeti.ExactStructure.exists_finiteResolution_X₂_length_le_of_refinement`. -/
-theorem exists_finiteResolution_length_le_of_conflation (hP : P ≤ E.isProjective) (n : ℕ)
-    {S : ShortComplex C} (hS : E.Conflation S)
-    (h₁ : ∃ r : E.FiniteResolution P S.X₁, r.length ≤ n)
-    (h₃ : ∃ t : E.FiniteResolution P S.X₃, t.length ≤ n) :
-    ∃ u : E.FiniteResolution P S.X₂, u.length ≤ n :=
-  exists_finiteResolution_X₂_length_le_of_refinement (E.isExtensionClosed_of_le_isProjective hP)
-    (exists_conflation_comp_of_le_isProjective hP) hS h₁ h₃
 
 /-- **The objects of finite `P`-dimension are extension closed**, for an object property `P`
 consisting of `E`-projectives which contains a zero object and is closed under binary
