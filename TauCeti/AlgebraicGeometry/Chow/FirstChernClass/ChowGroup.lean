@@ -89,7 +89,7 @@ private lemma exists_isNormalScheme_map_div_eq :
   refine ⟨_, ν, inferInstance, hN, inferInstance,
     isNormalScheme_normalization_of_field (K := W.functionField) _,
     fun _ ↦ genericPoint_mem_pointsOfDimension_of_topologicalKrullDim_eq hdim,
-    fun r ↦ ⟨_, IsModification.map_height_div ν κ r⟩⟩
+    fun r ↦ ⟨_, IsModification.map_height_div_functionFieldMap ν κ r⟩⟩
 
 end Normalization
 
