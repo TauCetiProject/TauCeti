@@ -64,9 +64,29 @@ theorem productStop_eq_union (s : Set E) (t : Set F) :
 def mixedStratum (s : Set E) (t : Set F) : Set (E × F) :=
   {p | p ∈ productStop s t ∧ p.1 ≠ 0 ∧ p.2 ≠ 0}
 
+/-- The mixed stratum is the part of the product stop off both axes. -/
+theorem mixedStratum_def (s : Set E) (t : Set F) :
+    mixedStratum s t = {p | p ∈ productStop s t ∧ p.1 ≠ 0 ∧ p.2 ≠ 0} := by
+  rw [mixedStratum]
+
 /-- Membership in the mixed stratum excludes both axes from the product stop. -/
 @[simp, grind =] theorem mem_mixedStratum {p : E × F} {s : Set E} {t : Set F} :
     p ∈ mixedStratum s t ↔ p ∈ productStop s t ∧ p.1 ≠ 0 ∧ p.2 ≠ 0 := Iff.rfl
+
+/-- The mixed stratum is part of the product stop. -/
+theorem mixedStratum_subset_productStop (s : Set E) (t : Set F) :
+    mixedStratum s t ⊆ productStop s t :=
+  fun _ hp ↦ (mem_mixedStratum.mp hp).1
+
+/-- An empty left stop has no mixed directions. -/
+@[simp] theorem mixedStratum_empty_left (t : Set F) : mixedStratum (∅ : Set E) t = ∅ := by
+  ext p
+  simp +contextual
+
+/-- An empty right stop has no mixed directions. -/
+@[simp] theorem mixedStratum_empty_right (s : Set E) : mixedStratum s (∅ : Set F) = ∅ := by
+  ext p
+  simp +contextual
 
 /-- Exchanging the factors exchanges the stops of the mixed stratum. -/
 @[simp] theorem preimage_swap_mixedStratum (s : Set E) (t : Set F) :
@@ -96,6 +116,13 @@ theorem image_prodDirection_eq_mixedStratum (s : Set E) (t : Set F) :
     rw [productStop_eq_union] at h
     exact h.resolve_left (by rintro (h | h); exacts [hy h.2, hx h.1])
 
+/-- There are mixed directions exactly when both stops have unit directions. -/
+theorem mixedStratum_nonempty_iff {s : Set E} {t : Set F} :
+    (mixedStratum s t).Nonempty ↔
+      (Metric.sphere 0 1 ∩ s).Nonempty ∧ (Metric.sphere 0 1 ∩ t).Nonempty := by
+  simp only [← image_prodDirection_eq_mixedStratum, image_nonempty, prod_nonempty_iff,
+    univ_nonempty, and_true]
+
 /-- The mixed stratum of a radial product stop is homeomorphic to the product of the two sets
 of stopped unit directions and the real line. -/
 noncomputable def mixedStratumHomeomorph (s : Set E) (t : Set F) :
@@ -122,20 +149,16 @@ noncomputable def mixedStratumHomeomorph (s : Set E) (t : Set F) :
   right_inv p := Subtype.ext <| (prodDirection_normalize _ _).trans
     (normalize_eq_self_of_norm_eq_one (mem_productStop.mp (mem_mixedStratum.mp p.property).1).1)
   continuous_toFun := by
-    have hq (q : ↥(Metric.sphere 0 1 ∩ s) × ↥(Metric.sphere 0 1 ∩ t) × ℝ) :
-        ((q.1 : E), exp q.2.2 • (q.2.1 : F)) ≠ 0 := fun e ↦
-      ne_zero_of_mem_unit_sphere ⟨_, q.1.property.1⟩ (congrArg Prod.fst e)
-    refine .subtype_mk ?_ _
     simp only [prodDirection_def]
-    exact (normalizeToSphere _ (by fun_prop) hq).continuous.subtypeVal.congr
-      (coe_normalizeToSphere_apply _ _ hq)
+    exact .subtype_mk (continuous_iff_continuousAt.mpr fun q ↦
+      (Continuous.tendsto (by fun_prop) q).normalize fun e ↦
+        ne_zero_of_mem_unit_sphere ⟨_, q.1.property.1⟩ (congrArg Prod.fst e)) _
   continuous_invFun := by
     have hp (p : ↥(mixedStratum s t)) := (mem_mixedStratum.mp p.property).2
-    refine .prodMk (.subtype_mk ?_ _) (.prodMk (.subtype_mk ?_ _) ?_)
-    · exact (normalizeToSphere _ (by fun_prop) fun p ↦ (hp p).1).continuous.subtypeVal.congr
-        (coe_normalizeToSphere_apply _ _ _)
-    · exact (normalizeToSphere _ (by fun_prop) fun p ↦ (hp p).2).continuous.subtypeVal.congr
-        (coe_normalizeToSphere_apply _ _ _)
+    refine .prodMk (.subtype_mk (continuous_iff_continuousAt.mpr fun p ↦ ?_) _)
+      (.prodMk (.subtype_mk (continuous_iff_continuousAt.mpr fun p ↦ ?_) _) ?_)
+    · exact (Continuous.tendsto (by fun_prop) p).normalize (hp p).1
+    · exact (Continuous.tendsto (by fun_prop) p).normalize (hp p).2
     · exact .log (.div (by fun_prop) (by fun_prop) fun p ↦ norm_ne_zero_iff.mpr (hp p).1)
         fun p ↦ div_ne_zero (norm_ne_zero_iff.mpr (hp p).2) (norm_ne_zero_iff.mpr (hp p).1)
 

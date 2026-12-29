@@ -32,21 +32,21 @@ unit directions are either both nonempty or both empty. -/
 theorem closure_mixedStratum_eq_iff (s : Set E) (t : Set F) :
     closure (mixedStratum s t) = closure (productStop s t) ↔
       ((Metric.sphere 0 1 ∩ s).Nonempty ↔ (Metric.sphere 0 1 ∩ t).Nonempty) := by
-  rw [← image_prodDirection_eq_mixedStratum, productStop_eq_union]
+  rw [productStop_eq_union, image_prodDirection_eq_mixedStratum]
   constructor
   · intro h
     have hn := iff_of_eq (congrArg Set.Nonempty h)
-    simp only [closure_nonempty_iff, image_nonempty, prod_nonempty_iff, union_nonempty,
-      singleton_nonempty, univ_nonempty] at hn
+    simp only [closure_nonempty_iff, mixedStratum_nonempty_iff, prod_nonempty_iff, union_nonempty,
+      singleton_nonempty] at hn
     tauto
   · intro h
     -- A limit of mixed directions with fixed stopped inputs lies in the closure.
     have key {l : Filter ℝ} [l.NeBot] {x : E} {y : F} {z : E × F}
         (hx : x ∈ Metric.sphere 0 1 ∩ s) (hy : y ∈ Metric.sphere 0 1 ∩ t)
         (hl : Tendsto (fun r ↦ prodDirection (x, y, r)) l (𝓝 z)) :
-        z ∈ closure (prodDirection ''
-          ((Metric.sphere 0 1 ∩ s) ×ˢ (Metric.sphere 0 1 ∩ t) ×ˢ univ)) :=
-      mem_closure_of_tendsto hl (.of_forall fun r ↦ ⟨(x, y, r), ⟨hx, hy, trivial⟩, rfl⟩)
+        z ∈ closure (mixedStratum s t) :=
+      mem_closure_of_tendsto hl (.of_forall fun r ↦
+        (image_prodDirection_eq_mixedStratum s t).subset ⟨(x, y, r), ⟨hx, hy, trivial⟩, rfl⟩)
     refine Subset.antisymm (closure_mono subset_union_right)
       (closure_minimal (union_subset (union_subset ?_ ?_) subset_closure) isClosed_closure)
     · rintro ⟨x, z⟩ ⟨hx, (rfl : z = 0)⟩
