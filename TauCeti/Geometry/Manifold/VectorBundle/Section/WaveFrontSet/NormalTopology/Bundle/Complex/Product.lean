@@ -46,7 +46,9 @@ by `u ↦ u_ℂ`.
 
 * `TauCeti.BundleDistribution.ComplexBundleWaveFrontSpace.bundleProductRightCLM`,
   `TauCeti.BundleDistribution.ComplexBundleWaveFrontSpace.bundleProductLeftCLM`: the product as a
-  continuous linear map in each factor.
+  continuous linear map in each factor, with the formulas `(u v)_ℂ = ½ q (u_ℂ v_ℂ)`
+  (`ComplexBundleWaveFrontSpace.toBundleWaveFrontSpace_bundleProductRightCLM`,
+  `ComplexBundleWaveFrontSpace.toBundleWaveFrontSpace_bundleProductLeftCLM`).
 * `TauCeti.BundleDistribution.ComplexBundleWaveFrontSpace.continuous_bundleProductRightCLM`,
   `TauCeti.BundleDistribution.ComplexBundleWaveFrontSpace.continuous_bundleProductLeftCLM`:
   hypocontinuity of the product.
@@ -93,10 +95,10 @@ theorem noOppositeCovectors_extendComplexCLM_toBundleDistribution
     (hopp : ∀ p ∈ Γ₁, TotalSpace.mk p.proj (-p.snd) ∉ Γ₂) (u : ComplexBundleWaveFrontSpace F V Γ₁)
     (v : ComplexBundleWaveFrontSpace F' W Γ₂) :
     NoOppositeCovectors (extendComplexCLM u.toBundleDistribution)
-      (extendComplexCLM v.toBundleDistribution) :=
-  noOppositeCovectors_iff.2 fun _ _ hu hv ↦
-    hopp _ (u.waveFrontSet_extendComplexCLM_toBundleDistribution_subset hu)
-      (v.waveFrontSet_extendComplexCLM_toBundleDistribution_subset hv)
+      (extendComplexCLM v.toBundleDistribution) := by
+  simpa only [toBundleDistribution_toBundleWaveFrontSpace] using
+    BundleWaveFrontSpace.noOppositeCovectors_toBundleDistribution hopp u.toBundleWaveFrontSpace
+      v.toBundleWaveFrontSpace
 
 variable [MeasurableSpace E] [BorelSpace E]
   [∀ x, TopologicalSpace (V x ⊗[ℝ] W x)] [∀ x, IsModuleTopology ℝ (V x ⊗[ℝ] W x)]
@@ -163,26 +165,39 @@ of `Γ₁` opposite to a covector of `Γ₂`. For a fixed `v ∈ 𝓓'_{Γ₂}(M
 def bundleProductRightCLM (v : ComplexBundleWaveFrontSpace F' W Γ₂) :
     ComplexBundleWaveFrontSpace F V Γ₁ →L[ℂ]
       ComplexBundleWaveFrontSpace (ProjectiveTensor ℂ F F') (fun x ↦ V x ⊗[ℂ] W x)
-        (productCone Γ₁ Γ₂) where
-  toFun u := bundleProductMk hopp u v
-  map_add' u u' := toBundleWaveFrontSpace_injective <| by
-    simp only [toBundleWaveFrontSpace_bundleProductMk hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp, map_add]
-  map_smul' c u := toBundleWaveFrontSpace_injective <| by
-    simp only [toBundleWaveFrontSpace_bundleProductMk hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp,
-      map_smul, RingHom.id_apply]
-  cont := continuous_iff.2 <|
+        (productCone Γ₁ Γ₂) :=
+  clmOfToBundleWaveFrontSpaceEq (fun u ↦ bundleProductMk hopp u v)
     (halfTensorToComplexCLM _ ∘L
       BundleWaveFrontSpace.bundleProductRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp
-        v.toBundleWaveFrontSpace ∘L toBundleWaveFrontSpace).continuous.congr fun u ↦
-          (toBundleWaveFrontSpace_bundleProductMk hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp u v).symm
+        v.toBundleWaveFrontSpace ∘L toBundleWaveFrontSpace)
+    fun u ↦ toBundleWaveFrontSpace_bundleProductMk hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp u v
+
+private theorem bundleProductRightCLM_apply_eq (v : ComplexBundleWaveFrontSpace F' W Γ₂)
+    (u : ComplexBundleWaveFrontSpace F V Γ₁) :
+    bundleProductRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp v u = bundleProductMk hopp u v :=
+  congrFun (coe_clmOfToBundleWaveFrontSpaceEq _ _ _) u
 
 @[simp]
 theorem toBundleDistribution_bundleProductRightCLM (v : ComplexBundleWaveFrontSpace F' W Γ₂)
     (u : ComplexBundleWaveFrontSpace F V Γ₁) :
     (bundleProductRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp v u).toBundleDistribution =
       u.toBundleDistribution.bundleProductComplex v.toBundleDistribution
-        (noOppositeCovectors_extendComplexCLM_toBundleDistribution hopp u v) :=
-  toBundleDistribution_mk _ _
+        (noOppositeCovectors_extendComplexCLM_toBundleDistribution hopp u v) := by
+  rw [bundleProductRightCLM_apply_eq]
+  exact toBundleDistribution_mk _ _
+
+/-- The formula `(u v)_ℂ = ½ q (u_ℂ v_ℂ)` for `u ↦ u v`, where `q` is the canonical bundle map
+`V ⊗_ℝ W → V ⊗_ℂ W` and `u_ℂ v_ℂ` the product of complex-valued distributional sections of the
+underlying real bundles. -/
+theorem toBundleWaveFrontSpace_bundleProductRightCLM (v : ComplexBundleWaveFrontSpace F' W Γ₂)
+    (u : ComplexBundleWaveFrontSpace F V Γ₁) :
+    (bundleProductRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp v u).toBundleWaveFrontSpace =
+      (2⁻¹ : ℂ) • BundleWaveFrontSpace.mapCLM contMDiff_tensorToComplexCLM
+        (BundleWaveFrontSpace.bundleProductRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp
+          v.toBundleWaveFrontSpace u.toBundleWaveFrontSpace) := by
+  rw [bundleProductRightCLM_apply_eq,
+    toBundleWaveFrontSpace_bundleProductMk hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp,
+    halfTensorToComplexCLM, _root_.smul_apply]
 
 /-- **Continuity of the product of distributional sections of complex bundles in the second
 factor.** Under the hypotheses of
@@ -192,36 +207,47 @@ to `𝓓'_{Γ₁ + Γ₂}(M; V ⊗_ℂ W)`. -/
 def bundleProductLeftCLM (u : ComplexBundleWaveFrontSpace F V Γ₁) :
     ComplexBundleWaveFrontSpace F' W Γ₂ →L[ℂ]
       ComplexBundleWaveFrontSpace (ProjectiveTensor ℂ F F') (fun x ↦ V x ⊗[ℂ] W x)
-        (productCone Γ₁ Γ₂) where
-  toFun v := bundleProductMk hopp u v
-  map_add' v v' := toBundleWaveFrontSpace_injective <| by
-    simp only [toBundleWaveFrontSpace_bundleProductMk_eq_left hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp,
-      map_add]
-  map_smul' c v := toBundleWaveFrontSpace_injective <| by
-    simp only [toBundleWaveFrontSpace_bundleProductMk_eq_left hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp,
-      map_smul, RingHom.id_apply]
-  cont := continuous_iff.2 <|
+        (productCone Γ₁ Γ₂) :=
+  clmOfToBundleWaveFrontSpaceEq (fun v ↦ bundleProductMk hopp u v)
     (halfTensorToComplexCLM _ ∘L
       BundleWaveFrontSpace.bundleProductLeftCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp
-        u.toBundleWaveFrontSpace ∘L toBundleWaveFrontSpace).continuous.congr fun v ↦
-          (toBundleWaveFrontSpace_bundleProductMk_eq_left
-            hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp u v).symm
+        u.toBundleWaveFrontSpace ∘L toBundleWaveFrontSpace)
+    fun v ↦ toBundleWaveFrontSpace_bundleProductMk_eq_left hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp u v
+
+private theorem bundleProductLeftCLM_apply_eq (u : ComplexBundleWaveFrontSpace F V Γ₁)
+    (v : ComplexBundleWaveFrontSpace F' W Γ₂) :
+    bundleProductLeftCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp u v = bundleProductMk hopp u v :=
+  congrFun (coe_clmOfToBundleWaveFrontSpaceEq _ _ _) v
 
 @[simp]
 theorem toBundleDistribution_bundleProductLeftCLM (u : ComplexBundleWaveFrontSpace F V Γ₁)
     (v : ComplexBundleWaveFrontSpace F' W Γ₂) :
     (bundleProductLeftCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp u v).toBundleDistribution =
       u.toBundleDistribution.bundleProductComplex v.toBundleDistribution
-        (noOppositeCovectors_extendComplexCLM_toBundleDistribution hopp u v) :=
-  toBundleDistribution_mk _ _
+        (noOppositeCovectors_extendComplexCLM_toBundleDistribution hopp u v) := by
+  rw [bundleProductLeftCLM_apply_eq]
+  exact toBundleDistribution_mk _ _
+
+/-- The formula `(u v)_ℂ = ½ q (u_ℂ v_ℂ)` for `v ↦ u v`, where `q` is the canonical bundle map
+`V ⊗_ℝ W → V ⊗_ℂ W` and `u_ℂ v_ℂ` the product of complex-valued distributional sections of the
+underlying real bundles. -/
+theorem toBundleWaveFrontSpace_bundleProductLeftCLM (u : ComplexBundleWaveFrontSpace F V Γ₁)
+    (v : ComplexBundleWaveFrontSpace F' W Γ₂) :
+    (bundleProductLeftCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp u v).toBundleWaveFrontSpace =
+      (2⁻¹ : ℂ) • BundleWaveFrontSpace.mapCLM contMDiff_tensorToComplexCLM
+        (BundleWaveFrontSpace.bundleProductLeftCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp
+          u.toBundleWaveFrontSpace v.toBundleWaveFrontSpace) := by
+  rw [bundleProductLeftCLM_apply_eq,
+    toBundleWaveFrontSpace_bundleProductMk_eq_left hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp,
+    halfTensorToComplexCLM, _root_.smul_apply]
 
 /-- The two partial maps of the product agree: `bundleProductLeftCLM u v` and
 `bundleProductRightCLM v u` are both the product `u v`. -/
 theorem bundleProductLeftCLM_apply (u : ComplexBundleWaveFrontSpace F V Γ₁)
     (v : ComplexBundleWaveFrontSpace F' W Γ₂) :
     bundleProductLeftCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp u v =
-      bundleProductRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp v u :=
-  (rfl)
+      bundleProductRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp v u := by
+  rw [bundleProductLeftCLM_apply_eq, bundleProductRightCLM_apply_eq]
 
 /-! ### Hypocontinuity -/
 
@@ -239,7 +265,7 @@ theorem continuous_bundleProductRightCLM :
     ((BundleWaveFrontSpace.continuous_bundleProductRightCLM
       hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp).comp toBundleWaveFrontSpace.continuous)
     (halfTensorToComplexCLM _) toBundleWaveFrontSpace fun v u ↦
-      toBundleWaveFrontSpace_bundleProductMk hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp u v
+      toBundleWaveFrontSpace_bundleProductRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp v u
 
 /-- **Hypocontinuity of the product of distributional sections of complex bundles, first factor.**
 Under the hypotheses of
@@ -256,6 +282,6 @@ theorem continuous_bundleProductLeftCLM :
     ((BundleWaveFrontSpace.continuous_bundleProductLeftCLM
       hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp).comp toBundleWaveFrontSpace.continuous)
     (halfTensorToComplexCLM _) toBundleWaveFrontSpace fun u v ↦
-      toBundleWaveFrontSpace_bundleProductMk_eq_left hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp u v
+      toBundleWaveFrontSpace_bundleProductLeftCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp u v
 
 end TauCeti.BundleDistribution.ComplexBundleWaveFrontSpace

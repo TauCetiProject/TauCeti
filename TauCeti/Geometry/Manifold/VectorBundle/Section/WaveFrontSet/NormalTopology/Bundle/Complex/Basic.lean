@@ -49,6 +49,9 @@ Complex scalars act on `𝓓'_Γ(M; V)` through the fibres of `V`
   complex-linear smooth bundle maps act continuously.
 * `TauCeti.BundleDistribution.ComplexBundleWaveFrontSpace.complexLinearProjection`: a continuous
   projection of the complex-valued distributional sections onto the `u_ℂ`.
+* `TauCeti.BundleDistribution.ComplexBundleWaveFrontSpace.clmOfToBundleWaveFrontSpaceEq`: a map
+  into `𝓓'_Γ(M; V)` whose complex-linear extensions are given by a continuous linear map is itself
+  a continuous linear map.
 
 ## References
 
@@ -340,15 +343,33 @@ theorem complexLinearProjection_toBundleWaveFrontSpace (u : ComplexBundleWaveFro
     BundleWaveFrontSpace.toBundleDistribution_mapCLM, toBundleDistribution_toBundleWaveFrontSpace]
   exact two_inv_smul_extendComplexCLM_add_smul_mapCLM u.toBundleDistribution
 
+section OfToBundleWaveFrontSpaceEq
+
+variable {D : Type*} [AddCommGroup D] [Module ℂ D] [TopologicalSpace D]
+  (f : D → ComplexBundleWaveFrontSpace F V Γ) (L : D →L[ℂ] BundleWaveFrontSpace F V ℂ Γ)
+  (h : ∀ d, (f d).toBundleWaveFrontSpace = L d)
+
+/-- A map `f` into `𝓓'_Γ(M; V)` whose complex-linear extensions `(f d)_ℂ = L d` are the values of a
+continuous linear map `L`, as a continuous linear map: it is the composition of `L` with
+`TauCeti.BundleDistribution.ComplexBundleWaveFrontSpace.complexLinearProjection`, with values
+`f`. -/
+def clmOfToBundleWaveFrontSpaceEq : D →L[ℂ] ComplexBundleWaveFrontSpace F V Γ :=
+  (complexLinearProjection F V Γ ∘L L).copy f <| funext fun d ↦ by
+    rw [ContinuousLinearMap.comp_apply, ← h, complexLinearProjection_toBundleWaveFrontSpace]
+
+@[simp]
+theorem coe_clmOfToBundleWaveFrontSpaceEq : ⇑(clmOfToBundleWaveFrontSpaceEq f L h) = f :=
+  (rfl)
+
+end OfToBundleWaveFrontSpaceEq
+
 /-- The inclusion `𝓓'_Γ(M; V) → 𝓓'_Γ'(M; V)` for `Γ ⊆ Γ'`, a continuous linear map. -/
 def inclusionCLM (h : Γ ⊆ Γ') :
-    ComplexBundleWaveFrontSpace F V Γ →L[ℂ] ComplexBundleWaveFrontSpace F V Γ' where
-  toFun u := mk u.toBundleDistribution
-    (u.waveFrontSet_extendComplexCLM_toBundleDistribution_subset.trans h)
-  map_add' _ _ := ext (by simp)
-  map_smul' _ _ := ext (by simp)
-  cont := continuous_iff.2 <|
-    (BundleWaveFrontSpace.inclusionCLM h ∘L toBundleWaveFrontSpace).continuous.congr fun u ↦
+    ComplexBundleWaveFrontSpace F V Γ →L[ℂ] ComplexBundleWaveFrontSpace F V Γ' :=
+  clmOfToBundleWaveFrontSpaceEq
+    (fun u ↦ mk u.toBundleDistribution
+      (u.waveFrontSet_extendComplexCLM_toBundleDistribution_subset.trans h))
+    (BundleWaveFrontSpace.inclusionCLM h ∘L toBundleWaveFrontSpace) fun u ↦
       BundleWaveFrontSpace.ext (by simp)
 
 @[simp]
@@ -380,15 +401,13 @@ variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimension
 
 /-- A **complex-linear smooth bundle map** `A : V → W` acts continuously from `𝓓'_Γ(M; V)` to
 `𝓓'_Γ(M; W)`. -/
-def mapCLM : ComplexBundleWaveFrontSpace F V Γ →L[ℂ] ComplexBundleWaveFrontSpace G W Γ where
-  toFun u := mk (BundleDistribution.mapCLM hA u.toBundleDistribution)
-    (extendComplexCLM_mapCLM hA hAI u.toBundleDistribution ▸ (waveFrontSet_mapCLM_subset hA _).trans
-      u.waveFrontSet_extendComplexCLM_toBundleDistribution_subset)
-  map_add' _ _ := ext (by simp)
-  map_smul' c u := ext <| extendComplexCLM_injective <| by
-    simp [extendComplexCLM_mapCLM hA hAI, mapCLM_smul]
-  cont := continuous_iff.2 <|
-    (BundleWaveFrontSpace.mapCLM hA ∘L toBundleWaveFrontSpace).continuous.congr fun u ↦
+def mapCLM : ComplexBundleWaveFrontSpace F V Γ →L[ℂ] ComplexBundleWaveFrontSpace G W Γ :=
+  clmOfToBundleWaveFrontSpaceEq
+    (fun u ↦ mk (BundleDistribution.mapCLM hA u.toBundleDistribution)
+      (extendComplexCLM_mapCLM hA hAI u.toBundleDistribution ▸
+        (waveFrontSet_mapCLM_subset hA _).trans
+          u.waveFrontSet_extendComplexCLM_toBundleDistribution_subset))
+    (BundleWaveFrontSpace.mapCLM hA ∘L toBundleWaveFrontSpace) fun u ↦
       BundleWaveFrontSpace.ext (by simp [extendComplexCLM_mapCLM hA hAI])
 
 @[simp]

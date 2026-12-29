@@ -361,18 +361,17 @@ theorem mapCLM_re_mapCLM_ofReal_add (w : BundleDistribution I M ℝ (Trivial M �
       (precompCLM (contMDiff_const_trivialHom Complex.reCLM) τ) = τ :=
     BundleTest.ext fun x ↦ ContinuousLinearMap.ext fun (r : ℝ) ↦ by
       have hr : Complex.reCLM (Complex.ofRealCLM r) = r := by simp
-      rw [precompCLM_apply, precompCLM_apply, ContinuousLinearMap.comp_apply,
-        ContinuousLinearMap.comp_apply, hr]
+      simp only [precompCLM_apply, ContinuousLinearMap.comp_apply, hr]
   have h₂ : precompCLM (contMDiff_const_trivialHom Complex.ofRealCLM)
       (precompCLM (contMDiff_fiberSMulCLM ℂ (Trivial M ℂ) Complex.I)
         (precompCLM (contMDiff_const_trivialHom Complex.reCLM) τ)) = 0 :=
     BundleTest.ext fun x ↦ ContinuousLinearMap.ext fun (r : ℝ) ↦ by
       have hr : Complex.reCLM (Complex.I • Complex.ofRealCLM r) = 0 := by simp
-      rw [precompCLM_apply, precompCLM_apply, precompCLM_apply, ContinuousLinearMap.comp_apply,
-        ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, fiberSMulCLM_apply, hr,
-        map_zero, BundleTest.zero_apply, _root_.zero_apply]
-  rw [map_add, mapCLM_smul, _root_.add_apply, _root_.smul_apply, mapCLM_apply, mapCLM_apply,
-    mapCLM_apply, mapCLM_apply, mapCLM_apply, h₁, h₂, map_zero, smul_zero, add_zero]
+      rw [BundleTest.zero_apply, _root_.zero_apply]
+      simp only [precompCLM_apply, ContinuousLinearMap.comp_apply, fiberSMulCLM_apply, hr,
+        map_zero]
+  simp only [map_add, mapCLM_smul, _root_.add_apply, _root_.smul_apply, mapCLM_apply, h₁, h₂,
+    map_zero, smul_zero, add_zero]
 
 end MapCLM
 

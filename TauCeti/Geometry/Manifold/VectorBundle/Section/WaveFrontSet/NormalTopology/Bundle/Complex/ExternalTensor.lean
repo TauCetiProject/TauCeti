@@ -43,7 +43,10 @@ bundle map `q` acts continuously, and the normal topology of a complex bundle is
 
 * `TauCeti.BundleDistribution.ComplexBundleWaveFrontSpace.externalTensorProductRightCLM`,
   `TauCeti.BundleDistribution.ComplexBundleWaveFrontSpace.externalTensorProductLeftCLM`: the
-  external tensor product as a continuous linear map in each factor.
+  external tensor product as a continuous linear map in each factor, with the formulas
+  `(u ⊠ v)_ℂ = ½ q (u_ℂ ⊠ v_ℂ)`
+  (`ComplexBundleWaveFrontSpace.toBundleWaveFrontSpace_externalTensorProductRightCLM`,
+  `ComplexBundleWaveFrontSpace.toBundleWaveFrontSpace_externalTensorProductLeftCLM`).
 * `TauCeti.BundleDistribution.ComplexBundleWaveFrontSpace.continuous_externalTensorProductRightCLM`,
   `TauCeti.BundleDistribution.ComplexBundleWaveFrontSpace.continuous_externalTensorProductLeftCLM`:
   hypocontinuity of the external tensor product.
@@ -148,26 +151,39 @@ sections. For a fixed `v ∈ 𝓓'_{Γ₂}(N; W)`, the external tensor product `
 def externalTensorProductRightCLM (v : ComplexBundleWaveFrontSpace F' W Γ₂) :
     ComplexBundleWaveFrontSpace F V Γ₁ →L[ℂ]
       ComplexBundleWaveFrontSpace (ProjectiveTensor ℂ F F') (ExternalTensor ℂ V W)
-        (tensorCone Γ₁ Γ₂) where
-  toFun u := externalTensorProductMk u v
-  map_add' u u' := toBundleWaveFrontSpace_injective <| by
-    simp only [toBundleWaveFrontSpace_externalTensorProductMk hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0,
-      map_add]
-  map_smul' c u := toBundleWaveFrontSpace_injective <| by
-    simp only [toBundleWaveFrontSpace_externalTensorProductMk hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0,
-      map_smul, RingHom.id_apply]
-  cont := continuous_iff.2 <|
+        (tensorCone Γ₁ Γ₂) :=
+  clmOfToBundleWaveFrontSpaceEq (fun u ↦ externalTensorProductMk u v)
     (halfExternalTensorToComplexCLM _ ∘L
       BundleWaveFrontSpace.externalTensorProductRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0
-        v.toBundleWaveFrontSpace ∘L toBundleWaveFrontSpace).continuous.congr fun u ↦
-          (toBundleWaveFrontSpace_externalTensorProductMk hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 u v).symm
+        v.toBundleWaveFrontSpace ∘L toBundleWaveFrontSpace)
+    fun u ↦ toBundleWaveFrontSpace_externalTensorProductMk hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 u v
+
+private theorem externalTensorProductRightCLM_apply_eq (v : ComplexBundleWaveFrontSpace F' W Γ₂)
+    (u : ComplexBundleWaveFrontSpace F V Γ₁) :
+    externalTensorProductRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 v u =
+      externalTensorProductMk u v :=
+  congrFun (coe_clmOfToBundleWaveFrontSpaceEq _ _ _) u
 
 @[simp]
 theorem toBundleDistribution_externalTensorProductRightCLM (v : ComplexBundleWaveFrontSpace F' W Γ₂)
     (u : ComplexBundleWaveFrontSpace F V Γ₁) :
     (externalTensorProductRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 v u).toBundleDistribution =
-      u.toBundleDistribution.externalTensorProductComplex v.toBundleDistribution :=
-  toBundleDistribution_mk _ _
+      u.toBundleDistribution.externalTensorProductComplex v.toBundleDistribution := by
+  rw [externalTensorProductRightCLM_apply_eq]
+  exact toBundleDistribution_mk _ _
+
+/-- The formula `(u ⊠ v)_ℂ = ½ q (u_ℂ ⊠ v_ℂ)` for `u ↦ u ⊠ v`, where `q` is the canonical bundle map
+`V ⊠_ℝ W → V ⊠_ℂ W` and `u_ℂ ⊠ v_ℂ` the external tensor product of complex-valued distributional
+sections of the underlying real bundles. -/
+theorem toBundleWaveFrontSpace_externalTensorProductRightCLM
+    (v : ComplexBundleWaveFrontSpace F' W Γ₂) (u : ComplexBundleWaveFrontSpace F V Γ₁) :
+    (externalTensorProductRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 v u).toBundleWaveFrontSpace =
+      (2⁻¹ : ℂ) • BundleWaveFrontSpace.mapCLM contMDiff_externalTensorToComplexCLM
+        (BundleWaveFrontSpace.externalTensorProductRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0
+          v.toBundleWaveFrontSpace u.toBundleWaveFrontSpace) := by
+  rw [externalTensorProductRightCLM_apply_eq,
+    toBundleWaveFrontSpace_externalTensorProductMk hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0,
+    halfExternalTensorToComplexCLM, _root_.smul_apply]
 
 /-- **Continuity of the external tensor product of distributional sections of complex bundles in the
 second factor.** Under the hypotheses of
@@ -177,35 +193,48 @@ second factor.** Under the hypotheses of
 def externalTensorProductLeftCLM (u : ComplexBundleWaveFrontSpace F V Γ₁) :
     ComplexBundleWaveFrontSpace F' W Γ₂ →L[ℂ]
       ComplexBundleWaveFrontSpace (ProjectiveTensor ℂ F F') (ExternalTensor ℂ V W)
-        (tensorCone Γ₁ Γ₂) where
-  toFun v := externalTensorProductMk u v
-  map_add' v v' := toBundleWaveFrontSpace_injective <| by
-    simp only [toBundleWaveFrontSpace_externalTensorProductMk_eq_left
-      hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0, map_add]
-  map_smul' c v := toBundleWaveFrontSpace_injective <| by
-    simp only [toBundleWaveFrontSpace_externalTensorProductMk_eq_left
-      hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0, map_smul, RingHom.id_apply]
-  cont := continuous_iff.2 <|
+        (tensorCone Γ₁ Γ₂) :=
+  clmOfToBundleWaveFrontSpaceEq (fun v ↦ externalTensorProductMk u v)
     (halfExternalTensorToComplexCLM _ ∘L
       BundleWaveFrontSpace.externalTensorProductLeftCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0
-        u.toBundleWaveFrontSpace ∘L toBundleWaveFrontSpace).continuous.congr fun v ↦
-          (toBundleWaveFrontSpace_externalTensorProductMk_eq_left
-            hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 u v).symm
+        u.toBundleWaveFrontSpace ∘L toBundleWaveFrontSpace)
+    fun v ↦
+      toBundleWaveFrontSpace_externalTensorProductMk_eq_left hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 u v
+
+private theorem externalTensorProductLeftCLM_apply_eq (u : ComplexBundleWaveFrontSpace F V Γ₁)
+    (v : ComplexBundleWaveFrontSpace F' W Γ₂) :
+    externalTensorProductLeftCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 u v =
+      externalTensorProductMk u v :=
+  congrFun (coe_clmOfToBundleWaveFrontSpaceEq _ _ _) v
 
 @[simp]
 theorem toBundleDistribution_externalTensorProductLeftCLM (u : ComplexBundleWaveFrontSpace F V Γ₁)
     (v : ComplexBundleWaveFrontSpace F' W Γ₂) :
     (externalTensorProductLeftCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 u v).toBundleDistribution =
-      u.toBundleDistribution.externalTensorProductComplex v.toBundleDistribution :=
-  toBundleDistribution_mk _ _
+      u.toBundleDistribution.externalTensorProductComplex v.toBundleDistribution := by
+  rw [externalTensorProductLeftCLM_apply_eq]
+  exact toBundleDistribution_mk _ _
+
+/-- The formula `(u ⊠ v)_ℂ = ½ q (u_ℂ ⊠ v_ℂ)` for `v ↦ u ⊠ v`, where `q` is the canonical bundle map
+`V ⊠_ℝ W → V ⊠_ℂ W` and `u_ℂ ⊠ v_ℂ` the external tensor product of complex-valued distributional
+sections of the underlying real bundles. -/
+theorem toBundleWaveFrontSpace_externalTensorProductLeftCLM
+    (u : ComplexBundleWaveFrontSpace F V Γ₁) (v : ComplexBundleWaveFrontSpace F' W Γ₂) :
+    (externalTensorProductLeftCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 u v).toBundleWaveFrontSpace =
+      (2⁻¹ : ℂ) • BundleWaveFrontSpace.mapCLM contMDiff_externalTensorToComplexCLM
+        (BundleWaveFrontSpace.externalTensorProductLeftCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0
+          u.toBundleWaveFrontSpace v.toBundleWaveFrontSpace) := by
+  rw [externalTensorProductLeftCLM_apply_eq,
+    toBundleWaveFrontSpace_externalTensorProductMk_eq_left hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0,
+    halfExternalTensorToComplexCLM, _root_.smul_apply]
 
 /-- The two partial maps of the external tensor product agree:
 `externalTensorProductLeftCLM u v` and `externalTensorProductRightCLM v u` are both `u ⊠ v`. -/
 theorem externalTensorProductLeftCLM_apply (u : ComplexBundleWaveFrontSpace F V Γ₁)
     (v : ComplexBundleWaveFrontSpace F' W Γ₂) :
     externalTensorProductLeftCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 u v =
-      externalTensorProductRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 v u :=
-  (rfl)
+      externalTensorProductRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 v u := by
+  rw [externalTensorProductLeftCLM_apply_eq, externalTensorProductRightCLM_apply_eq]
 
 /-! ### Hypocontinuity -/
 
@@ -223,7 +252,7 @@ theorem continuous_externalTensorProductRightCLM :
     ((BundleWaveFrontSpace.continuous_externalTensorProductRightCLM
       hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0).comp toBundleWaveFrontSpace.continuous)
     (halfExternalTensorToComplexCLM _) toBundleWaveFrontSpace fun v u ↦
-      toBundleWaveFrontSpace_externalTensorProductMk hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 u v
+      toBundleWaveFrontSpace_externalTensorProductRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 v u
 
 /-- **Hypocontinuity of the external tensor product of distributional sections of complex bundles,
 first factor.** Under the hypotheses of
@@ -241,6 +270,6 @@ theorem continuous_externalTensorProductLeftCLM :
     ((BundleWaveFrontSpace.continuous_externalTensorProductLeftCLM
       hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0).comp toBundleWaveFrontSpace.continuous)
     (halfExternalTensorToComplexCLM _) toBundleWaveFrontSpace fun u v ↦
-      toBundleWaveFrontSpace_externalTensorProductMk_eq_left hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 u v
+      toBundleWaveFrontSpace_externalTensorProductLeftCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 u v
 
 end TauCeti.BundleDistribution.ComplexBundleWaveFrontSpace
