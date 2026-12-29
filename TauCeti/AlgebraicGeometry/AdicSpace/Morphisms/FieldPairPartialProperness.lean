@@ -8,8 +8,9 @@ module
 public import Mathlib.CategoryTheory.MorphismProperty.Limits
 public import TauCeti.AlgebraicGeometry.AdicSpace.NormedField
 public import TauCeti.Data.Set.Prod
-import Mathlib.RingTheory.Valuation.LocalSubring
+import Mathlib.RingTheory.Valuation.Integral
 import TauCeti.AlgebraicGeometry.AdicSpace.Cont.NormedField
+import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Integral
 
 /-!
 # Field-pair partial properness
@@ -202,23 +203,18 @@ theorem isFieldPairPartiallyProper_comapOfPair_iff
     isRingOfIntegralElements_plusClosure
       ((Set.image_subset_iff.mpr φ.map_mem_plus).trans
         T.isRingOfIntegralElements.le_powerBoundedSubring)
-  -- The separating valuation supplies a single test square for each excluded element.
-  by_contra hnot
-  obtain ⟨x, hx, hxU⟩ := Set.not_subset.mp hnot
-  have := hU.isIntegrallyClosedIn
-  obtain ⟨V, hV, hxV⟩ := Subring.exists_le_valuationSubring_of_isIntegrallyClosedIn hxU
-  have htop : V ≠ ⊤ := by
-    rintro rfl
-    exact hxV (by simp)
+  refine fun x hx ↦ hU.mem_of_forall_vle_one fun v hv ↦
+    ValuationSpectrum.mem_valuationSubring_iff_vle.mp ?_
+  let V := v.valuation.valuationSubring
+  have hV : U ≤ V.toSubring := fun _ ha ↦
+    ValuationSpectrum.valuation_le_one_of_mem_spa hv ha
   have hb : V.toSubring ≤ powerBoundedSubring K := by
-    have hspa := (ValuationSpectrum.ofValuation_valuation_mem_spa_iff
-      hU V).mpr ⟨hV, htop⟩
-    have hc := ValuationSpectrum.isContinuous_iff_valuationSubring_le.mp
-      ((ValuationSpectrum.mem_spa_iff _ _).mp hspa).1
-    rw [ValuationSubring.valuationSubring_valuation_ofValuation] at hc
     rw [powerBoundedSubring_eq_integer]
-    exact hc
-  have hI : IsIntegrallyClosedIn V.toSubring K := inferInstanceAs (IsIntegrallyClosedIn V K)
+    exact ValuationSpectrum.isContinuous_iff_valuationSubring_le.mp
+      ((ValuationSpectrum.mem_spa_iff _ _).mp hv).1
+  have hI : IsIntegrallyClosedIn V.toSubring K :=
+    Subring.isIntegrallyClosedIn_iff.mpr fun _ hx ↦
+      (Valuation.integer.integers v.valuation).mem_of_integral hx
   let R : Pair K := ⟨V.toSubring,
     ⟨AddSubgroup.isOpen_mono (H₁ := U.toAddSubgroup) (H₂ := V.toSubring.toAddSubgroup)
       hV hU.isOpen, hI, hb⟩⟩
@@ -241,7 +237,6 @@ theorem isFieldPairPartiallyProper_comapOfPair_iff
     simpa only [ofPairHomEquiv_comp, Pair.Hom.toRingHom_comp,
       ofPairHomEquiv_fieldPairRestriction, RingHom.id_comp] using
       congrArg (fun f ↦ (ofPairHomEquiv hT hK f).toRingHom) hc.1
-  apply hxV
   apply (V.mem_toSubring x).mp
   simpa only [← Pair.Hom.coe_toRingHom, he, RingHom.id_apply] using
     (ofPairHomEquiv hT hR c).map_mem_plus x hx
