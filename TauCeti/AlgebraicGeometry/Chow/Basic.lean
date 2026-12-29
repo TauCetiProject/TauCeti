@@ -233,6 +233,11 @@ lemma locallyFinite_support_component : LocallyFinite fun j ↦ (F.component j).
 noncomputable def cycle : AlgebraicCycle X ℤ :=
   Function.locallyFinsupp.locallyFiniteSum F.component F.locallyFinite_support_component
 
+/-- The cycle of a family is the locally finite sum of its summands. -/
+lemma cycle_eq_locallyFiniteSum : F.cycle =
+    Function.locallyFinsupp.locallyFiniteSum F.component F.locallyFinite_support_component :=
+  (rfl)
+
 /-- The coefficients of the cycle of a family are the (finite) sums of the coefficients of its
 summands. -/
 @[simp]
