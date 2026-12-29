@@ -13,17 +13,19 @@ import TauCeti.Analysis.PositiveDefinite.Kernel.NormRpow.Integral
 # Extended-real interactions of Coulomb and Riesz gases
 
 The self-interaction and mutual interaction of finite measures are the lower-truncated integrals of
-the gas kernel on the corresponding product measures. Their difference form is the interaction of
-the formal difference of two measures. The predicate `HasGasMoment` records the probability and tail
-moment hypotheses used for these interactions.
+the gas kernel on the corresponding product measures. When all three interactions are finite,
+their difference form represents the interaction of the formal difference of two measures.
+The predicate `HasGasMoment` records the probability and tail moment hypotheses used for these
+interactions.
 
-For `-2 < s < 0`, probability measures with moments of order `-s` have finite real interactions.
-The extended-real interaction of their difference is nonnegative, by the conditional negative
-definiteness of powers of distances. This is the convexity input for growing Riesz kernels.
+For `s < 0`, finite measures with moments of order `-s` have finite real interactions.
+On a finite-dimensional real inner product space, the extended-real interaction of the difference
+of two such measures of equal mass is nonnegative for `-2 < s < 0`, by conditional positive
+definiteness of the gas kernel. This is the convexity input for growing Riesz kernels.
 
 ## Main definitions
 
-* `TauCeti.IsRieszExponent`: the exponent range `-2 < s < d`.
+* `TauCeti.IsRieszExponent`: the dimension and exponent range `1 ≤ d` and `-2 < s < d`.
 * `TauCeti.HasGasMoment`: probability measures with the tail moment appropriate to the exponent.
 * `TauCeti.gasInteraction`, `TauCeti.gasMutualInteraction`, `TauCeti.gasInteractionDiff`:
   self-interactions, mutual interactions, and their difference form.
@@ -32,7 +34,10 @@ definiteness of powers of distances. This is the convexity input for growing Rie
 
 * `TauCeti.gasInteraction_eq_integral_of_neg` and
   `TauCeti.gasMutualInteraction_eq_integral_of_neg`: finite interactions as Bochner integrals.
-* `TauCeti.gasInteractionDiff_nonneg_of_neg`: conditional positive definiteness for `-2 < s < 0`.
+* `TauCeti.gasInteractionDiff_eq_integral_of_neg`: the difference interaction as a real integral
+  combination.
+* `TauCeti.gasInteractionDiff_nonneg_of_neg`: conditional positive definiteness for `-2 < s < 0`
+  on finite-dimensional real inner product spaces.
 
 ## References
 
@@ -59,6 +64,10 @@ def IsRieszExponent (d : ℕ) (s : ℝ) : Prop :=
 theorem isRieszExponent_iff {d : ℕ} {s : ℝ} :
     IsRieszExponent d s ↔ 1 ≤ d ∧ -2 < s ∧ s < d := (Iff.rfl)
 
+/-- A Riesz exponent has positive ambient dimension. -/
+theorem IsRieszExponent.one_le {d : ℕ} {s : ℝ} (h : IsRieszExponent d s) : 1 ≤ d :=
+  (isRieszExponent_iff.mp h).1
+
 /-- A Riesz exponent is greater than `-2`. -/
 theorem IsRieszExponent.neg_two_lt {d : ℕ} {s : ℝ} (h : IsRieszExponent d s) : -2 < s :=
   (isRieszExponent_iff.mp h).2.1
@@ -69,14 +78,14 @@ theorem IsRieszExponent.lt {d : ℕ} {s : ℝ} (h : IsRieszExponent d s) : s < d
 
 /-- A probability measure with the tail moment used by the gas interaction: a power moment for
 `s < 0`, a logarithmic moment for `s = 0`, and no additional condition for `s > 0`. -/
-def HasGasMoment {E : Type*} [NormedAddGroup E] [MeasurableSpace E]
+def HasGasMoment {E : Type*} [Norm E] [MeasurableSpace E]
     (s : ℝ) (μ : Measure E) : Prop :=
   IsProbabilityMeasure μ ∧
     (0 < s ∨ Integrable (fun x ↦ if s = 0 then Real.log (1 + ‖x‖) else ‖x‖ ^ (-s)) μ)
 
 section Moment
 
-variable {E : Type*} [NormedAddGroup E] [MeasurableSpace E] {s : ℝ} {μ : Measure E}
+variable {E : Type*} [Norm E] [MeasurableSpace E] {s : ℝ} {μ : Measure E}
 
 /-- The probability and moment conditions defining `HasGasMoment`. -/
 theorem hasGasMoment_iff : HasGasMoment s μ ↔ IsProbabilityMeasure μ ∧
@@ -107,26 +116,26 @@ theorem hasGasMoment_iff_of_neg (hs : s < 0) : HasGasMoment s μ ↔
 
 end Moment
 
-variable {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E]
+section Interaction
 
-/-- The mutual interaction, the double integral of `g(x - y)` against `μ` and then `ν`,
-computed by truncation from below. -/
+variable {E : Type*} [SeminormedAddGroup E] [MeasurableSpace E]
+
+/-- The mutual interaction, intended for finite measures: the infimum over real levels `a` of
+the integral of `max (g(x - y)) a` against `μ.prod ν`. Each truncated integral is expressed as
+the lower integral of the part above `a`, plus `a` times the total product mass. -/
 def gasMutualInteraction (s : ℝ) (μ ν : Measure E) : EReal :=
   truncatedIntegral (fun z : E × E ↦ gasKernel s (z.1 - z.2)) (μ.prod ν)
 
-/-- The self-interaction, obtained by using the same measure in both arguments of the mutual
-interaction. -/
+/-- The self-interaction, intended for finite measures and obtained by using the same measure
+in both arguments of the mutual interaction. -/
 def gasInteraction (s : ℝ) (μ : Measure E) : EReal :=
   gasMutualInteraction s μ μ
 
-/-- The interaction of the formal difference `μ - ν`, namely
-`I(μ, μ) + I(ν, ν) - 2 I(μ, ν)`. -/
+/-- The difference form `I(μ, μ) + I(ν, ν) - 2 I(μ, ν)`. It represents the interaction of
+the formal difference `μ - ν` when all three interactions are finite. For infinite terms,
+extended-real subtraction need not represent a signed integral; in particular, `⊤ - ⊤ = ⊥`. -/
 def gasInteractionDiff (s : ℝ) (μ ν : Measure E) : EReal :=
   gasInteraction s μ + gasInteraction s ν - 2 * gasMutualInteraction s μ ν
-
-/-- The defining formula for the self-interaction. -/
-theorem gasInteraction_def (s : ℝ) (μ : Measure E) :
-    gasInteraction s μ = gasMutualInteraction s μ μ := (rfl)
 
 /-- The mutual interaction on the diagonal is the self-interaction. -/
 @[simp]
@@ -155,7 +164,17 @@ theorem gasMutualInteraction_zero_right (s : ℝ) (μ : Measure E) :
 
 @[simp]
 theorem gasInteraction_zero_measure (s : ℝ) : gasInteraction s (0 : Measure E) = 0 := by
-  rw [gasInteraction_def, gasMutualInteraction_zero_left]
+  rw [← gasMutualInteraction_self, gasMutualInteraction_zero_left]
+
+@[simp]
+theorem gasInteractionDiff_zero_left (s : ℝ) (ν : Measure E) :
+    gasInteractionDiff s 0 ν = gasInteraction s ν := by
+  simp [gasInteractionDiff_def]
+
+@[simp]
+theorem gasInteractionDiff_zero_right (s : ℝ) (μ : Measure E) :
+    gasInteractionDiff s μ 0 = gasInteraction s μ := by
+  simp [gasInteractionDiff_def]
 
 /-- Mutual interaction is symmetric in its two measures. -/
 theorem gasMutualInteraction_comm (s : ℝ) (μ ν : Measure E) [SFinite μ] [SFinite ν] :
@@ -178,9 +197,11 @@ theorem gasInteractionDiff_comm (s : ℝ) (μ ν : Measure E) [SFinite μ] [SFin
     gasInteractionDiff s μ ν = gasInteractionDiff s ν μ := by
   rw [gasInteractionDiff_def, gasInteractionDiff_def, gasMutualInteraction_comm s μ ν, add_comm]
 
+end Interaction
+
 section NegativeExponent
 
-variable [BorelSpace E] {s : ℝ}
+variable {E : Type*} [SeminormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E] {s : ℝ}
 
 /-- For `s < 0`, the truncated mutual interaction of finite measures with moments of order
 `-s` is the Bochner integral of the real-valued kernel. -/
@@ -208,30 +229,51 @@ theorem gasInteraction_eq_integral_of_neg [SecondCountableTopology E] (hs0 : s <
   simpa only [gasMutualInteraction_self] using
     gasMutualInteraction_eq_integral_of_neg hs0 μ μ hμ hμ
 
-/-- **Conditional positive definiteness for `-2 < s < 0`.** The extended-real interaction of the
-difference of two probability measures with moments of order `-s` is nonnegative. -/
-theorem gasInteractionDiff_nonneg_of_neg [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-    (hs : -2 < s) (hs0 : s < 0) {μ ν : Measure E} (hμ : HasGasMoment s μ) (hν : HasGasMoment s ν) :
+/-- For `s < 0`, the difference interaction of finite measures with moments of order `-s`
+is the coercion of the real combination of the three iterated kernel integrals. -/
+theorem gasInteractionDiff_eq_integral_of_neg [SecondCountableTopology E] (hs0 : s < 0)
+    (μ ν : Measure E) [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+    (hμ : Integrable (fun x ↦ ‖x‖ ^ (-s)) μ) (hν : Integrable (fun x ↦ ‖x‖ ^ (-s)) ν) :
+    gasInteractionDiff s μ ν =
+      (((∫ x, ∫ y, ‖x - y‖ ^ (-s) / s ∂μ ∂μ) +
+        (∫ x, ∫ y, ‖x - y‖ ^ (-s) / s ∂ν ∂ν) -
+        2 * ∫ x, ∫ y, ‖x - y‖ ^ (-s) / s ∂ν ∂μ : ℝ) : EReal) := by
+  rw [gasInteractionDiff_def, gasInteraction_eq_integral_of_neg hs0 μ hμ,
+    gasInteraction_eq_integral_of_neg hs0 ν hν,
+    gasMutualInteraction_eq_integral_of_neg hs0 μ ν hμ hν,
+    integral_prod _ ((integrable_norm_sub_rpow_prod (neg_nonneg.mpr hs0.le) hμ hμ).div_const s),
+    integral_prod _ ((integrable_norm_sub_rpow_prod (neg_nonneg.mpr hs0.le) hν hν).div_const s),
+    integral_prod _ ((integrable_norm_sub_rpow_prod (neg_nonneg.mpr hs0.le) hμ hν).div_const s)]
+  norm_cast
+
+end NegativeExponent
+
+section PositiveDefinite
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {s : ℝ}
+
+/-- **Conditional positive definiteness for `-2 < s < 0` on a finite-dimensional real inner
+product space.** The difference interaction of two finite measures of equal mass with moments
+of order `-s` is nonnegative. -/
+theorem gasInteractionDiff_nonneg_of_neg (hs : -2 < s) (hs0 : s < 0) {μ ν : Measure E}
+    [IsFiniteMeasure μ] (hmass : μ univ = ν univ)
+    (hμ : Integrable (fun x ↦ ‖x‖ ^ (-s)) μ) (hν : Integrable (fun x ↦ ‖x‖ ^ (-s)) ν) :
+    0 ≤ gasInteractionDiff s μ ν := by
+  have : IsFiniteMeasure ν := ⟨hmass ▸ measure_lt_top μ univ⟩
+  rw [gasInteractionDiff_eq_integral_of_neg hs0 μ ν hμ hν]
+  exact EReal.coe_nonneg.mpr (integral_gasKernel_sub_nonneg hs hs0 hmass hμ hν)
+
+/-- On a finite-dimensional real inner product space, two probability measures with gas moments
+have nonnegative difference interaction for `-2 < s < 0`. -/
+theorem HasGasMoment.gasInteractionDiff_nonneg_of_neg {μ ν : Measure E}
+    (hμ : HasGasMoment s μ) (hν : HasGasMoment s ν) (hs : -2 < s) (hs0 : s < 0) :
     0 ≤ gasInteractionDiff s μ ν := by
   have : IsProbabilityMeasure μ := hμ.isProbabilityMeasure
   have : IsProbabilityMeasure ν := hν.isProbabilityMeasure
-  have hμm := (hasGasMoment_iff_of_neg hs0).mp hμ |>.2
-  have hνm := (hasGasMoment_iff_of_neg hs0).mp hν |>.2
-  rw [gasInteractionDiff_def, gasInteraction_eq_integral_of_neg hs0 μ hμm,
-    gasInteraction_eq_integral_of_neg hs0 ν hνm,
-    gasMutualInteraction_eq_integral_of_neg hs0 μ ν hμm hνm]
-  have h : 0 ≤ (∫ z, ‖z.1 - z.2‖ ^ (-s) / s ∂μ.prod μ) +
-      (∫ z, ‖z.1 - z.2‖ ^ (-s) / s ∂ν.prod ν) -
-      2 * ∫ z, ‖z.1 - z.2‖ ^ (-s) / s ∂μ.prod ν := by
-    have hle := integral_norm_sub_rpow_add_le (μ := μ) (ν := ν)
-      (by simp) (neg_pos.2 hs0) (by linarith) hμm hνm
-    simp only [integral_div]
-    rw [← mul_div_assoc, ← add_div, ← sub_div]
-    exact div_nonneg_of_nonpos (by linarith) hs0.le
-  have h2 : ((2 : ℝ) : EReal) = 2 := by norm_cast
-  rw [← h2, ← EReal.coe_mul, ← EReal.coe_add, ← EReal.coe_sub]
-  exact EReal.coe_nonneg.mpr h
+  exact TauCeti.gasInteractionDiff_nonneg_of_neg hs hs0 (by simp)
+    ((hasGasMoment_iff_of_neg hs0).mp hμ).2 ((hasGasMoment_iff_of_neg hs0).mp hν).2
 
-end NegativeExponent
+end PositiveDefinite
 
 end TauCeti
