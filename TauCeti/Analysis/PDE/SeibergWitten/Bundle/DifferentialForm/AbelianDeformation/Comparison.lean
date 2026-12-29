@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.AbelianDeformation
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DifferentialForm.AbelianDeformation
 public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeZero
-import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Basic
 
 /-!
 # The abelian deformation operator of a `Spinᶜ` structure on smooth forms
@@ -34,8 +33,6 @@ components because the self-dual part in `Λ⁺_s` of `dθ` only sees its self-d
 
 ## Main definitions
 
-* `TauCeti.SpinCStructure.deformationTargetTwoVector`: a vector of `ℝ ⊕ Λ⁺_s`, with the vector of
-  `Λ⁺_s` read as a two-vector.
 * `TauCeti.SpinCStructure.deformationTargetEquivSection`: the pairs of a function and a self-dual
   two-form as sections of `ℝ ⊕ Λ⁺_s`.
 
@@ -104,31 +101,6 @@ local notation "o[" s ", " x "]" => OrthonormalFrameLift.fiberOrientation
 /-- The smooth sections of `ℝ ⊕ Λ⁺_s`. -/
 local notation "Γ(ℝ⊕Λ⁺)" => Cₛ^∞⟮I; ℝ × selfDual o hQ b,
   Trivial M ℝ ×ᵇ SpinCStructure.selfDualTwoFormBundle o hQ b s⟯
-
-/-! ### The fibre of the target -/
-
-variable (o hQ b s) in
-/-- A vector of `ℝ ⊕ Λ⁺_s` at `x`, with the vector of `Λ⁺_s` read as a two-vector of `T_x M`. -/
-def deformationTargetTwoVector (x : M) :
-    (Trivial M ℝ x × s.selfDualTwoFormBundle o hQ b x) →ₗ[ℝ] ℝ × ⋀[ℝ]^2 (TangentSpace I x) :=
-  (LinearMap.id : ℝ →ₗ[ℝ] ℝ).prodMap (s.selfDualTwoVector o hQ b x).toLinearMap
-
-omit [FiniteDimensional ℝ EM] [ContMDiffFiberBundle ∞ SpinC s.P I IC]
-  [IsContMDiffRiemannianBundle I ∞ EM (fun x : M ↦ TangentSpace I x)]
-  [ContinuousFiberNorm EM (fun x : M ↦ TangentSpace I x)] in
-@[simp]
-theorem deformationTargetTwoVector_apply (x : M)
-    (q : Trivial M ℝ x × s.selfDualTwoFormBundle o hQ b x) :
-    s.deformationTargetTwoVector o hQ b x q = (q.1, s.selfDualTwoVector o hQ b x q.2) :=
-  (rfl)
-
-omit [FiniteDimensional ℝ EM] [ContMDiffFiberBundle ∞ SpinC s.P I IC]
-  [IsContMDiffRiemannianBundle I ∞ EM (fun x : M ↦ TangentSpace I x)]
-  [ContinuousFiberNorm EM (fun x : M ↦ TangentSpace I x)] in
-/-- A vector of `ℝ ⊕ Λ⁺_s` is determined by its number and its two-vector. -/
-theorem deformationTargetTwoVector_injective (x : M) :
-    Function.Injective (s.deformationTargetTwoVector o hQ b x) :=
-  Function.injective_id.prodMap (s.selfDualTwoVector o hQ b x).injective
 
 variable [T2Space M]
 

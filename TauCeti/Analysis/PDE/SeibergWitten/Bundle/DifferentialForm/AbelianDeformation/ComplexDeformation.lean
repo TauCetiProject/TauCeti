@@ -37,6 +37,8 @@ by smooth functions, so they have order zero, and `T₁` intertwines the almost 
 ## Main results
 
 * `TauCeti.SpinCStructure.abelianDeformationHomotopySection_zero`: `T₀ = T`.
+* `TauCeti.SpinCStructure.abelianDeformationHomotopySection_one`: `T₁` is the rescaled complex
+  deformation operator of `J`.
 * `TauCeti.SpinCStructure.abelianDeformationHomotopySection_sub_mem_differentialOperators_zero`:
   `T_t - T` has order zero.
 * `TauCeti.SpinCStructure.isComplexLinearMap_abelianDeformationHomotopySection_one`: `T₁` is complex
@@ -137,9 +139,8 @@ of `s` (`t = 0`) to an operator which is complex linear for `J` (`t = 1`): the h
 `TauCeti.SeibergWitten.abelianDeformationHomotopy` read on the sections of `ℝ ⊕ Λ⁺_s`. -/
 def abelianDeformationHomotopySection (hso : ∀ x, o[s, x] = om.orientationAt x) (t : ℝ) :
     Γ¹ →ₗ[ℝ] Γ(ℝ⊕Λ⁺) :=
-  (s.deformationTargetEquivSection o hQ b hs hso).toLinearMap ∘ₗ
-    abelianDeformationHomotopy om J hJo t ∘ₗ
-      (SmoothBundleForm.toContMDiffSectionEquiv I ℝ (Trivial M ℝ) 1).symm.toLinearMap
+  (SmoothBundleForm.toContMDiffSectionEquiv I ℝ (Trivial M ℝ) 1).arrowCongr
+    (s.deformationTargetEquivSection o hQ b hs hso) (abelianDeformationHomotopy om J hJo t)
 
 /-- `T_t` on the section of a one-form is the section of `T_t` of the one-form. -/
 theorem abelianDeformationHomotopySection_apply (hso : ∀ x, o[s, x] = om.orientationAt x) (t : ℝ)
@@ -147,8 +148,7 @@ theorem abelianDeformationHomotopySection_apply (hso : ∀ x, o[s, x] = om.orien
     s.abelianDeformationHomotopySection o hQ b hs hJo hso t θ =
       s.deformationTargetEquivSection o hQ b hs hso
         (abelianDeformationHomotopy om J hJo t (SmoothBundleForm.ofContMDiffSection θ)) := by
-  rw [abelianDeformationHomotopySection, LinearMap.comp_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
+  rw [abelianDeformationHomotopySection, LinearEquiv.arrowCongr_apply,
     SmoothBundleForm.toContMDiffSectionEquiv_symm_apply]
 
 /-- The values of `T_t` on sections are those of `T_t` on forms. -/
@@ -171,21 +171,35 @@ theorem abelianDeformationHomotopySection_zero (hso : ∀ x, o[s, x] = om.orient
     ← abelianDeformationSection_toContMDiffSection,
     SmoothBundleForm.toContMDiffSection_ofContMDiffSection]
 
+/-- **The homotopy ends at the rescaled complex deformation operator**: `T₁ = S ∘ δ_ω` for the
+operator `δ_ω` of `J` (`TauCeti.SeibergWitten.complexDeformationOperator`) and the rescaling `S` of
+the target (`TauCeti.SeibergWitten.deformationTargetRescale`), read on sections. -/
+@[simp]
+theorem abelianDeformationHomotopySection_one (hso : ∀ x, o[s, x] = om.orientationAt x) :
+    s.abelianDeformationHomotopySection o hQ b hs hJo hso 1 =
+      (SmoothBundleForm.toContMDiffSectionEquiv I ℝ (Trivial M ℝ) 1).arrowCongr
+        ((SeibergWitten.deformationTargetRescale om).trans
+          (s.deformationTargetEquivSection o hQ b hs hso))
+        (SeibergWitten.complexDeformationOperator om J hJo) := by
+  refine LinearMap.ext fun θ ↦ ?_
+  rw [abelianDeformationHomotopySection, SeibergWitten.abelianDeformationHomotopy_one,
+    LinearEquiv.arrowCongr_apply, LinearEquiv.arrowCongr_apply, LinearEquiv.trans_apply,
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+
 /-- `T_t = T + t R`, where `R` is the order-zero operator `S (δ_ω - δ₀)` read on sections. -/
 private theorem abelianDeformationHomotopySection_eq_add_smul_comp
     (hso : ∀ x, o[s, x] = om.orientationAt x) (t : ℝ) :
     s.abelianDeformationHomotopySection o hQ b hs hJo hso t =
       s.abelianDeformationSection o hQ b hs +
-        t • (s.deformationTargetEquivSection o hQ b hs hso).toLinearMap ∘ₗ
+        t • (SmoothBundleForm.toContMDiffSectionEquiv I ℝ (Trivial M ℝ) 1).arrowCongr
+          (s.deformationTargetEquivSection o hQ b hs hso)
           ((SeibergWitten.deformationTargetRescale om).toLinearMap ∘ₗ
             (SeibergWitten.complexDeformationOperator om J hJo -
-              SeibergWitten.asdDeformationOperator om)) ∘ₗ
-            (SmoothBundleForm.toContMDiffSectionEquiv I ℝ (Trivial M ℝ) 1).symm.toLinearMap := by
+              SeibergWitten.asdDeformationOperator om)) := by
   rw [← abelianDeformationHomotopySection_zero hs hJo hso]
   simp only [abelianDeformationHomotopySection,
     SeibergWitten.abelianDeformationHomotopy_eq_add_smul_sub om J hJo t,
-    SeibergWitten.abelianDeformationHomotopy_zero, LinearMap.add_comp, LinearMap.comp_add,
-    LinearMap.smul_comp, LinearMap.comp_smul]
+    SeibergWitten.abelianDeformationHomotopy_zero, map_add, _root_.map_smul]
 
 /-- The homotopy is affine in `t`: `T_t = T + t (T₁ - T)`. -/
 theorem abelianDeformationHomotopySection_eq_add_smul (hso : ∀ x, o[s, x] = om.orientationAt x)
@@ -205,8 +219,9 @@ theorem abelianDeformationHomotopySection_sub_mem_differentialOperators_zero
       differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Γ¹ Γ(ℝ⊕Λ⁺) 0 := by
   rw [abelianDeformationHomotopySection_eq_add_smul_comp, add_sub_cancel_left]
   refine Submodule.smul_mem _ t (mem_differentialOperators_zero_iff.2 fun f θ ↦
-    ContMDiffSection.ext fun x ↦ deformationTargetTwoVector_injective x ?_)
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ContMDiffSection.smul_apply,
+    ContMDiffSection.ext fun x ↦ s.deformationTargetTwoVector_injective x ?_)
+  simp only [LinearEquiv.arrowCongr_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    ContMDiffSection.smul_apply,
     _root_.map_smul, deformationTargetTwoVector_deformationTargetEquivSection,
     SmoothBundleForm.toContMDiffSectionEquiv_symm_apply]
   rw [SmoothBundleForm.ofContMDiffSection_smul_eq_funSMulₗ, ← SmoothForm.wedge_ofFunction,
@@ -270,7 +285,7 @@ theorem deformationTargetSectionComplexStructure_mem_differentialOperators_zero
     (s.deformationTargetSectionComplexStructure o hQ b hs hJo hso).toLinearMap ∈
       differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Γ(ℝ⊕Λ⁺) Γ(ℝ⊕Λ⁺) 0 := by
   refine mem_differentialOperators_zero_iff.2 fun f q ↦ ContMDiffSection.ext fun x ↦
-    deformationTargetTwoVector_injective x ?_
+    s.deformationTargetTwoVector_injective x ?_
   simp only [deformationTargetTwoVector_deformationTargetSectionComplexStructure_apply,
     ContMDiffSection.smul_apply, _root_.map_smul]
 
@@ -283,9 +298,11 @@ theorem isComplexLinearMap_abelianDeformationHomotopySection_one
       (s.abelianDeformationHomotopySection o hQ b hs hJo hso 1) := by
   have hJ : J.covectorSectionComplexStructure = J.covectorComplexStructure.transport
       (SmoothBundleForm.toContMDiffSectionEquiv I ℝ (Trivial M ℝ) 1) :=
-    AlmostComplexStructure.ext J.covectorSectionComplexStructure_apply
-  rw [hJ, abelianDeformationHomotopySection, SeibergWitten.abelianDeformationHomotopy_one,
-    deformationTargetSectionComplexStructure, AlmostComplexStructure.transport_trans]
+    AlmostComplexStructure.ext fun θ ↦ by
+      rw [SmoothAlmostComplexStructure.covectorSectionComplexStructure_apply,
+        AlmostComplexStructure.transport_apply]
+  rw [hJ, abelianDeformationHomotopySection_one, deformationTargetSectionComplexStructure,
+    AlmostComplexStructure.transport_trans]
   exact (SeibergWitten.isComplexLinearMap_complexDeformationOperator om J hJo).arrowCongr
     (SmoothBundleForm.toContMDiffSectionEquiv I ℝ (Trivial M ℝ) 1)
     ((SeibergWitten.deformationTargetRescale om).trans

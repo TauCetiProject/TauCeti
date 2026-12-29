@@ -161,8 +161,9 @@ variable {ι κ : Type*} [Fintype ι] [Fintype κ]
 /-- **Taubes's canonical solution has sign `+1` for large `r`.** On the canonical `Spinᶜ` structure
 of a closed almost Hermitian four-manifold let `u₀` be the canonical spinor of a nonzero model
 spinor `u` on the canonical line, and let `A` be a connection on the determinant circle bundle.
-Taubes's canonical solution is the case `‖u‖ = 1` and `A = A₀`. There is a threshold `R` such that
-for every `r ≥ R` and every real `t` the gauge-fixed linearization
+Taubes's canonical solution is the case where the Kähler form is closed, `‖u‖ = 1` and `A` is his
+canonical connection `A₀`; none of the three is needed for the sign. There is a threshold `R` such
+that for every `r ≥ R` and every real `t` the gauge-fixed linearization
 `H^(t + 1)(Λ¹ T*X ⊕ W⁺) → H^t((ℝ ⊕ Λ⁺) ⊕ W⁻)` at `(A, √r u₀)` has sign `1` for the orientation of
 its determinant line given by the almost complex structure. -/
 theorem exists_forall_detLineSign_sqrt_smul_canonicalSpinor_eq_one

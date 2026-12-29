@@ -43,6 +43,8 @@ bundle maps, so differential operators of order zero.
 
 * `TauCeti.SpinCStructure.gaugeFixedLinearizationHomotopySection_eq_add_smul`: the path is the
   segment from `ℒ` to `L_1`.
+* `TauCeti.SpinCStructure.gaugeFixedLinearizationHomotopySection_zero_spinor`: at `ψ = 0`, `L_t` is
+  the direct sum of `T_t` and the Dirac operator.
 * `TauCeti.SpinCStructure.gaugeFixedLinearizationHomotopySection_sub_mem_differentialOperators_zero`
   and `TauCeti.SpinCStructure.isSectionElliptic_gaugeFixedLinearizationHomotopySection`: the order
   of `L_t - ℒ` and the ellipticity of `L_t`.
@@ -216,6 +218,10 @@ private theorem gaugeFunctionSection_apply (ψ : Γ(W⁺)) (σ : Γ(Λ¹⊕W⁺)
     s.gaugeFunctionSection hs ψ σ x = (((⟪Complex.I • ψ x, (σ x).2⟫_ℂ).re, 0), 0) := by
   simp [gaugeFunctionSection]
 
+/-- The operator `(θ, φ) ↦ ((Re⟪i ψ, φ⟫, 0), 0)` vanishes at the zero spinor. -/
+private theorem gaugeFunctionSection_zero : s.gaugeFunctionSection hs (0 : Γ(W⁺)) = 0 := by
+  simp only [gaugeFunctionSection, gaugeFixedPotentialSection_zero, LinearMap.comp_zero]
+
 /-- The operator `(θ, φ) ↦ ((Re⟪i ψ, φ⟫, 0), 0)` has order zero. -/
 private theorem gaugeFunctionSection_mem_differentialOperators_zero (ψ : Γ(W⁺)) :
     s.gaugeFunctionSection hs ψ ∈
@@ -262,6 +268,17 @@ private theorem gaugeFixedLinearizationHomotopySection_def (hA' : IsConnectionFo
             s.abelianDeformationSection o hQ b hs) 0 0 0 +
           t • s.gaugeFunctionSection hs ψ) :=
   (rfl)
+
+/-- **At the zero spinor the path is the direct sum** of the homotopy `T_t` of the abelian
+deformation operator and the Dirac operator: `L_t(θ, φ) = (T_t θ, D_A⁺ φ)`. -/
+theorem gaugeFixedLinearizationHomotopySection_zero_spinor (hA' : IsConnectionForm A') (t : ℝ) :
+    s.gaugeFixedLinearizationHomotopySection hs hjo hoX hA' t (0 : Γ(W⁺)) =
+      ContMDiffSection.blockLinearMap (s.abelianDeformationHomotopySection o hQ b hs hjo hoX t) 0 0
+        (s.halfSpinorDiracSection o hQ b ρ hρ hs (leviCivitaConnection IB B) rfl
+          (isMetricCompatible_leviCivitaConnection IB) hA') := by
+  rw [gaugeFixedLinearizationHomotopySection_def, gaugeFixedLinearizationSection_zero,
+    gaugeFunctionSection_zero]
+  simp only [smul_zero, add_zero, ← ContMDiffSection.blockLinearMap_add, add_sub_cancel]
 
 /-- **`L_t - ℒ` has order zero.** -/
 theorem gaugeFixedLinearizationHomotopySection_sub_mem_differentialOperators_zero
@@ -460,17 +477,13 @@ theorem exists_forall_injective_gaugeFixedLinearizationHomotopySection_sqrt_smul
   obtain ⟨R, hR⟩ :=
     s.exists_forall_eq_zero_of_gaugeFixedLinearizationHomotopy_sqrt_smul_eq_zero hs hjo hoX h₂ hA'
       u.contMDiff hu₀
-  refine ⟨R, fun r hr t ht ↦ (injective_iff_map_eq_zero _).2 fun σ hσ ↦ ?_⟩
-  obtain ⟨hθ, hφ⟩ := hR r hr t ht θ[σ] (fun x ↦ (σ x).2)
+  refine ⟨R, fun r hr t ht ↦ (injective_iff_map_eq_zero _).2 fun σ hσ ↦
+    s.variation_eq_zero_iff.2 ?_⟩
+  exact hR r hr t ht θ[σ] (fun x ↦ (σ x).2)
     (Bundle.Prod.contMDiff_snd.comp σ.contMDiff) fun x ↦ by
       have h := s.gaugeFixedLinearizationHomotopySection_apply_eq_gaugeFixedLinearizationHomotopy
         hs hjo hoX hA' t (√r • u) σ x
       rw [hσ, ContMDiffSection.coe_zero, Pi.zero_apply] at h
       exact h.symm.trans (Prod.ext rfl (Prod.ext (map_zero (s.selfDualTwoVector o hQ b x)) rfl))
-  have hθ' := congrArg SmoothBundleForm.toContMDiffSection hθ
-  rw [SmoothBundleForm.toContMDiffSection_ofContMDiffSection,
-    SmoothBundleForm.zero_toContMDiffSection] at hθ'
-  refine ContMDiffSection.ext fun x ↦ Prod.ext ?_ (congrFun hφ x)
-  exact (ContMDiffSection.fstLinearMap_apply σ x).symm.trans (congrArg (fun η ↦ η x) hθ')
 
 end TauCeti.SpinCStructure

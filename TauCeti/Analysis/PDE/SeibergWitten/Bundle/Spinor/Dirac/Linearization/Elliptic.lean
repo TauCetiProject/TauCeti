@@ -164,6 +164,25 @@ local notation "φₛ[" σ "]" => ContMDiffSection.sndLinearMap ℝ IB (EB [⋀^
 /-- The one-form of a variation. -/
 local notation "θ[" σ "]" => SmoothBundleForm.ofContMDiffSection θₛ[σ]
 
+/-! ### Variations -/
+
+omit [FiniteDimensional ℝ EB] [T2Space B]
+  [IsContMDiffRiemannianBundle IB ∞ EB (fun x : B ↦ TangentSpace IB x)]
+  [ContinuousFiberNorm EB (fun x : B ↦ TangentSpace IB x)]
+  [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EB)]
+  [ContMDiffFiberBundle ∞ SpinC s.P IB IC] in
+/-- A smooth variation is zero exactly when its one-form and its spinor are. -/
+theorem variation_eq_zero_iff {σ : Γ(Λ¹⊕W⁺)} :
+    σ = 0 ↔ θ[σ] = 0 ∧ (fun x ↦ (σ x).2) = 0 := by
+  rw [← SmoothBundleForm.toContMDiffSectionEquiv_symm_apply, LinearEquiv.map_eq_zero_iff]
+  refine ⟨fun h ↦ ?_, fun ⟨hθ, hφ⟩ ↦ ContMDiffSection.prod_ext (𝕜' := ℝ) ?_ ?_⟩
+  · subst h
+    exact ⟨map_zero _, rfl⟩
+  · rw [hθ, map_zero]
+  · refine ContMDiffSection.ext fun x ↦ ?_
+    rw [ContMDiffSection.sndLinearMap_apply, map_zero]
+    exact congrFun hφ x
+
 /-! ### The zeroth-order part -/
 
 /-- The smooth one-forms, as sections of `Λ¹ T*B`. -/
