@@ -40,6 +40,8 @@ otherwise (`List.contractNth_of_length_le`).
 Updating a tuple at `i` replaces the entry `i` of its list, keeping the entries before and after
 it (`List.ofFn_update`), and removing the entry `i` of a tuple erases it from the list
 (`List.eraseIdx_ofFn`).
+Indexing `List.ofFn v` from any starting index pairs each entry with its shifted position
+(`List.zipIdx_ofFn`).
 
 A list `w` is the word `ω 0, …, ω (w.length - 1)` of a sequence `ω` exactly when it is a prefix of
 the word `ω 0, …, ω (n - 1)` for any `n ≥ w.length`
@@ -252,6 +254,14 @@ terms. -/
 theorem ofFn_prefix_ofFn (ω : ℕ → α) {m n : ℕ} (hmn : m ≤ n) :
     (ofFn fun k : Fin m ↦ ω k) <+: ofFn fun k : Fin n ↦ ω k :=
   (ofFn_eq_iff_prefix_ofFn ω (by simpa using hmn)).1 (ext_getElem (by simp) (by simp))
+
+/-- Indexing a tuple list from `start` pairs each entry with its position shifted by `start`. -/
+theorem zipIdx_ofFn {α : Type*} {n : ℕ} (v : Fin n → α) (start : ℕ) :
+    (ofFn v).zipIdx start = ofFn fun i ↦ (v i, start + i.val) := by
+  apply ext_getElem
+  · simp
+  · intro i hi hj
+    simp [getElem_zipIdx]
 
 /-- Erasing the entry `i` of the list of a tuple gives the list of the tuple with the entry `i`
 removed. -/
