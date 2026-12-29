@@ -74,6 +74,12 @@ def sumInterp (v : α → ℕ) (t : L.Term α) : ℕ :=
   letI := sumSuccStructure L
   t.realize v
 
+/-- The value of a term is its realization in `TauCeti.sumSuccStructure`, so Mathlib's lemmas on
+`FirstOrder.Language.Term.realize` apply to it. -/
+theorem sumInterp_eq_realize (v : α → ℕ) (t : L.Term α) :
+    sumInterp v t = letI := sumSuccStructure L; t.realize v :=
+  (rfl)
+
 /-- A variable takes its assigned value. -/
 @[simp]
 theorem sumInterp_var (v : α → ℕ) (x : α) : sumInterp v (var x : L.Term α) = v x :=
