@@ -146,7 +146,7 @@ theorem exists_normallyFramedTorus (h : IsFlatTube σ J Φ) :
       (by simp)
   refine ⟨.ofField f (h.isPseudoholomorphic_comp_zeroSection.comp hD) v (fun x ↦ ?_)
     fun x hx ↦ ?_, NormallyFramedTorus.lattice_ofField .., fun z ↦
-      (NormallyFramedTorus.toSmoothEmbedding_ofField_mk ..).trans (congrArg Φ
+      (DFunLike.congr_fun (NormallyFramedTorus.toSmoothEmbedding_ofField ..) _).trans (congrArg Φ
         ((congrArg (zeroSection ψ) (L.orbitRelQuotientDiffeomorphQuotient_symm_mk ∞ z)).trans
           (zeroSection_mk ψ z))),
     (NormallyFramedTorus.range_toSmoothEmbedding_ofField ..).trans

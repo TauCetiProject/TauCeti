@@ -210,19 +210,19 @@ vector field `v` along `f` that is nowhere tangent to `f`, is a framed torus, fr
 theorem lattice_ofField : (ofField (hW := hW) f hf v hv hv₀).lattice = Λ :=
   (rfl)
 
-/-- The framed torus `ofField f hf v hv hv₀` is parametrized by `f`. -/
+/-- The embedding of the framed torus `ofField f hf v hv hv₀` is `f`. -/
 @[simp]
-theorem toSmoothEmbedding_ofField_mk (z : ℂ) :
-    (ofField (hW := hW) f hf v hv hv₀).toSmoothEmbedding z = f z :=
+theorem toSmoothEmbedding_ofField :
+    (ofField (hW := hW) f hf v hv hv₀).toSmoothEmbedding = f :=
   (rfl)
 
 /-- The image of the framed torus `ofField f hf v hv hv₀` is that of `f`. -/
-@[simp]
 theorem range_toSmoothEmbedding_ofField :
     range (ofField (hW := hW) f hf v hv hv₀).toSmoothEmbedding = range f :=
   (rfl)
 
 /-- The frame of `ofField f hf v hv hv₀` at `x` is the class of `v x` in the normal line. -/
+@[simp]
 theorem frame_ofField (x : ℂ ⧸ Λ) :
     letI := f.normalSpaceFiberBundle (n := ∞) (P := ℂ) (by simp) (by simp [hW])
     letI := f.normalSpaceVectorBundle (n := ∞) (P := ℂ) (by simp) (by simp [hW])
