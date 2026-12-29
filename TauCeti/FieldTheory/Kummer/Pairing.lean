@@ -101,6 +101,15 @@ theorem kummerPairing_kummerPairingEquiv_symm_apply
     kummerPairing hroots ((kummerPairingEquiv hroots).symm χ) = χ :=
   MulEquiv.ofBijective_apply_symm_apply _ _
 
+/-- The inverse Kummer isomorphism recovers an automorphism from its Kummer character. -/
+@[simp]
+theorem kummerPairingEquiv_symm_kummerPairing
+    [(powMonoidHom n : Kˣ →* Kˣ).range.IsFiniteRelIndex Δ]
+    (hroots : ∀ a ∈ Δ, ∃ x : E, x ^ n = algebraMap K E a)
+    (τ : kummerField E n Δ ≃ₐ[K] kummerField E n Δ) :
+    (kummerPairingEquiv hroots).symm (kummerPairing hroots τ) = τ := by
+  rw [← kummerPairingEquiv_apply, MulEquiv.symm_apply_apply]
+
 /-- **The Galois group of a Kummer extension** (Lang, *Algebra*, Chapter VI, Theorem 8.1). Let `K`
 contain the `n`-th roots of unity, let every element of `Δ` have an `n`-th root in `E`, and let
 `Δ ∩ (Kˣ)ⁿ` have finite index in `Δ`. Then the Galois group of `K(Δ^{1/n})/K` is isomorphic to
