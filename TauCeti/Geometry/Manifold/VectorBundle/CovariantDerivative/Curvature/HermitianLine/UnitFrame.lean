@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine
 import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
+import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 
 /-!
 # A Hermitian line in a unit frame
@@ -19,7 +20,9 @@ computes `∇` in this trivialization: with the phase form `θ(v) = ⟪J e, ∇_
 
 * `∇_v e = θ(v) J e` (`CovariantDerivative.IsHermitianLine.apply_eq_phaseForm_smul`);
 * the coordinate of `∇_v σ` is `(d + i θ)(v)` applied to the coordinate of `σ`
-  (`CovariantDerivative.IsHermitianLine.frameCoord_apply_eq_mvfderiv_add`).
+  (`CovariantDerivative.IsHermitianLine.frameCoord_apply_eq_mvfderiv_add`);
+* along a map `D` from a normed space, `d(D^*θ)` is the pullback of the curvature form of `∇`
+  (`CovariantDerivative.IsHermitianLine.extDeriv_mpullback_eq_lineCurvatureForm`).
 
 So a unit frame turns a unitary connection on a complex line into the connection `d + i θ` with a
 real connection form `θ`, whose exterior derivative is the curvature form of `∇`
@@ -54,17 +57,35 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [IsContMDiffRiemannianBundle I ∞ F V]
   {cov : CovariantDerivative I F V} {J : Π x : M, V x →L[ℝ] V x}
 
+/-- The coordinate of a section of a Hermitian line in a frame is smooth at every point where the
+section and the frame are. -/
+theorem contMDiffAt_frameCoord (hL : cov.IsHermitianLine J) {e σ : Π x : M, V x} {x : M}
+    (he : CMDiffAt ∞ (T% e) x) (hσ : CMDiffAt ∞ (T% σ) x) :
+    ContMDiffAt I 𝓘(ℝ, ℂ) ∞ (fun y ↦ frameCoord (J y) (e y) (σ y)) x := by
+  have h₁ : ContMDiffAt I 𝓘(ℝ) ∞ (fun y ↦ inner ℝ (e y) (σ y)) x := he.inner_bundle hσ
+  have h₂ : ContMDiffAt I 𝓘(ℝ) ∞ (fun y ↦ inner ℝ (J y (e y)) (σ y)) x :=
+    ((hL.contMDiff x).clm_bundle_apply he).inner_bundle hσ
+  exact (Complex.equivRealProdCLM.symm.toContinuousLinearMap.contMDiff.contMDiffAt.comp x
+    (h₁.prodMk_space h₂)).congr_of_eventuallyEq (.of_forall fun y ↦ by
+      simp [frameCoord_def, Complex.equivRealProdCLM_symm_apply])
+
 /-- The coordinate of a smooth section of a Hermitian line in a smooth frame is a smooth complex
 function. -/
 theorem contMDiff_frameCoord (hL : cov.IsHermitianLine J) {e σ : Π x : M, V x}
     (he : CMDiff ∞ (T% e)) (hσ : CMDiff ∞ (T% σ)) :
-    ContMDiff I 𝓘(ℝ, ℂ) ∞ fun y ↦ frameCoord (J y) (e y) (σ y) := by
-  have h₁ : ContMDiff I 𝓘(ℝ) ∞ fun y ↦ inner ℝ (e y) (σ y) := he.inner_bundle hσ
-  have h₂ : ContMDiff I 𝓘(ℝ) ∞ fun y ↦ inner ℝ (J y (e y)) (σ y) :=
-    (hL.contMDiff.clm_bundle_apply he).inner_bundle hσ
-  exact (Complex.equivRealProdCLM.symm.toContinuousLinearMap.contMDiff.comp
-    (h₁.prodMk_space h₂)).congr fun y ↦ by
-      simp [frameCoord_def, Complex.equivRealProdCLM_symm_apply]
+    ContMDiff I 𝓘(ℝ, ℂ) ∞ fun y ↦ frameCoord (J y) (e y) (σ y) :=
+  fun x ↦ hL.contMDiffAt_frameCoord (he x) (hσ x)
+
+/-- The coordinate of a section of a Hermitian line in a frame is differentiable at every point
+where the section and the frame are. -/
+theorem mdifferentiableAt_frameCoord (hL : cov.IsHermitianLine J) {e σ : Π x : M, V x} {x : M}
+    (he : MDiffAt (T% e) x) (hσ : MDiffAt (T% σ) x) :
+    MDifferentiableAt I 𝓘(ℝ, ℂ) (fun y ↦ frameCoord (J y) (e y) (σ y)) x := by
+  have hJe : MDiffAt (T% (fun y ↦ J y (e y))) x :=
+    ((hL.contMDiff x).mdifferentiableAt (by simp)).clm_bundle_apply he
+  exact (Complex.equivRealProdCLM.symm.toContinuousLinearMap.mdifferentiableAt.comp x
+    ((he.inner_bundle hσ).prodMk_space (hJe.inner_bundle hσ))).congr_of_eventuallyEq
+      (.of_forall fun y ↦ by simp [frameCoord_def, Complex.equivRealProdCLM_symm_apply])
 
 /-- **The derivative of a unit section of a Hermitian line** is `∇_v e = θ(v) J e` for the phase
 form `θ` of `e`: the component of `∇_v e` along `e` vanishes because `e` has constant length. -/
@@ -72,8 +93,7 @@ theorem apply_eq_phaseForm_smul (hL : cov.IsHermitianLine J) {e : Π x : M, V x}
     (he : MDiffAt (T% e) x) (he₁ : ∀ᶠ y in 𝓝 x, ‖e y‖ = 1) (v : TangentSpace I x) :
     cov e x v = cov.phaseForm J e x v • J x (e x) := by
   have h : inner ℝ (cov e x v) (e x) = (0 : ℝ) :=
-    hL.isMetricCompatible.inner_apply_self_eq_zero_of_eventuallyEq_const he (c := 1)
-      (he₁.mono fun y hy ↦ by simp [hy]) v
+    hL.isMetricCompatible.inner_apply_self_eq_zero_of_eventually_norm_eq_one he he₁ v
   rw [(orthonormal_self_apply_of_skew_of_sq_neg_id (hL.inner_apply_left x) (hL.apply_apply x)
     he₁.self_of_nhds).eq_inner_smul_add_inner_smul (hL.finrank_fiber x) (cov e x v),
     real_inner_comm, h, zero_smul, zero_add, phaseForm_apply]
@@ -96,11 +116,7 @@ theorem frameCoord_apply_eq_mvfderiv_add (hL : cov.IsHermitianLine J) {e σ : Π
     real_inner_smul_left, inner_neg_left] at h₂
   rw [hL.apply_eq_phaseForm_smul he he₁, real_inner_smul_left] at h₁
   -- The real and imaginary parts of the coordinate are the two inner products.
-  have hz : MDifferentiableAt I 𝓘(ℝ, ℂ) (fun y ↦ frameCoord (J y) (e y) (σ y)) x := by
-    have h := Complex.equivRealProdCLM.symm.toContinuousLinearMap.mdifferentiableAt.comp x
-      ((he.inner_bundle hσ).prodMk_space (hJe.inner_bundle hσ))
-    exact h.congr_of_eventuallyEq (.of_forall fun y ↦ by
-      simp [frameCoord_def, Complex.equivRealProdCLM_symm_apply])
+  have hz := hL.mdifferentiableAt_frameCoord he hσ
   have hre := Complex.reCLM.mvfderiv_comp_apply hz v
   have him := Complex.imCLM.mvfderiv_comp_apply hz v
   simp only [Function.comp_def, Complex.reCLM_apply, Complex.imCLM_apply, re_frameCoord,
@@ -108,5 +124,24 @@ theorem frameCoord_apply_eq_mvfderiv_add (hL : cov.IsHermitianLine J) {e σ : Π
   apply Complex.ext
   · simp [← hre, h₁]
   · simp [← him, h₂]
+
+/-- **The curvature form pulled back along a map, in a unit frame.** Let `e` be a section of a
+Hermitian line of length one on an open set `U`, with phase form `θ`, and let `D` be a map from a
+normed space, `C²` at a point `w` with `D w ∈ U`. The exterior derivative of the pulled-back
+connection form `D^*θ` at `w` is the pullback of the curvature form. -/
+theorem extDeriv_mpullback_eq_lineCurvatureForm [ContMDiffCovariantDerivative cov ∞]
+    [FiniteDimensional ℝ E] [T2Space M] {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    (hL : cov.IsHermitianLine J) {e : Π x : M, V x} (he : CMDiff ∞ (T% e)) {U : Set M}
+    (hU : IsOpen U) (he₁ : ∀ y ∈ U, ‖e y‖ = 1) (θ : SmoothForm I M ℝ 1)
+    (hθ : ∀ x (v : TangentSpace I x), θ.val x ![v] = cov.phaseForm J e x v) {D : E' → M} {w : E'}
+    (hD : ContMDiffAt 𝓘(ℝ, E') I 2 D w) (hDU : D w ∈ U) (v₁ v₂ : E') :
+    extDeriv (mpullback 𝓘(ℝ, E') I D θ.val) w ![v₁, v₂] =
+      cov.lineCurvatureForm J (D w) ![mfderiv 𝓘(ℝ, E') I D w v₁, mfderiv 𝓘(ℝ, E') I D w v₂] := by
+  have h := extDerivWithin_mpullbackWithin (φ := θ.val) hD.contMDiffWithinAt uniqueDiffOn_univ
+    (by simp) (Set.mem_univ w) ((θ.contMDiff _).mdifferentiableAt (by simp))
+  rw [mpullbackWithin_univ, mpullbackWithin_univ] at h
+  rw [(congrFun (extDerivWithin_univ _) w).symm.trans h,
+    hL.lineCurvatureForm_eq_mextDeriv he hU he₁ θ hθ hDU]
+  exact mpullback_apply_pair D (mextDeriv θ.val) w v₁ v₂
 
 end CovariantDerivative.IsHermitianLine

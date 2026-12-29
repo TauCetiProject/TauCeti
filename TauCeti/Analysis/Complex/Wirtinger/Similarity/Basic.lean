@@ -111,8 +111,7 @@ theorem exists_contDiff_analyticOnNhd_norm_exp_neg_mul_sub_le {f a : ℂ → ℂ
       ((hf.differentiableOn one_ne_zero z hzR).differentiableAt (Metric.isOpen_ball.mem_nhds hzR)),
       hgz, norm_mul]
     refine mul_le_mul ?_ (hε z hzR) (norm_nonneg _) (Real.exp_pos _).le
-    rw [norm_exp, neg_re]
-    exact Real.exp_le_exp.2 (by linarith [neg_abs_le (g z).re, abs_re_le_norm (g z)])
+    exact (norm_exp_le_exp_norm _).trans (Real.exp_le_exp.2 (by rwa [norm_neg]))
   obtain ⟨k, hk, hFk⟩ := exists_analyticOnNhd_norm_sub_le_of_norm_conjWirtingerDeriv_apply_one_le
     (by linarith : ρ < (ρ + R) / 2) (hF.mono (Metric.ball_subset_ball hR'.le)) hdF
   refine ⟨g, k, hg, hk, fun z hz ↦

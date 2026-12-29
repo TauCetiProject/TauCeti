@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.Complex.Wirtinger.Basic
 import TauCeti.Analysis.Complex.Conformal.Hurwitz
 import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
-import TauCeti.Analysis.Complex.Wirtinger.Leibniz
 import TauCeti.Analysis.Complex.Wirtinger.Similarity.Basic
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Basic
 
 /-!
 # Hurwitz's theorem for nearly holomorphic sections
@@ -54,19 +54,6 @@ open Complex Filter Metric Set Topology
 
 namespace TauCeti
 
-/-- The sequence `C / (n + 1)` tends to `0`. -/
-private lemma tendsto_const_div_add_one (C : ℝ) :
-    Tendsto (fun n : ℕ ↦ C / ((n : ℝ) + 1)) atTop (𝓝 0) := by
-  simpa [div_eq_mul_one_div C] using
-    (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_mul C
-
-/-- An integrating factor `exp (-w)` with `‖w‖ ≤ b` is bounded above and below. -/
-private lemma norm_exp_neg_le_and_inv_le {w : ℂ} {b : ℝ} (h : ‖w‖ ≤ b) :
-    ‖exp (-w)‖ ≤ Real.exp b ∧ (Real.exp b)⁻¹ ≤ ‖exp (-w)‖ := by
-  refine ⟨(norm_exp_le_exp_norm _).trans (Real.exp_le_exp.2 (by rwa [norm_neg])), ?_⟩
-  rw [norm_exp, neg_re, ← Real.exp_neg]
-  exact Real.exp_le_exp.2 (neg_le_neg ((re_le_norm w).trans h))
-
 /-- **A locally uniform limit of zero-free functions close to holomorphic ones.** On a disc let
 `k n` be holomorphic and locally bounded, uniformly in `n`, and let `F n` be continuous and within
 `C / (n + 1)` of `k n`. If `F n` has no zeros on a smaller concentric disc and tends to `0` at the
@@ -80,7 +67,8 @@ private theorem exists_strictMono_tendstoLocallyUniformlyOn_zero {F k : ℕ → 
       TendstoLocallyUniformlyOn (fun n ↦ F (φ n)) 0 atTop (ball 0 R) := by
   obtain ⟨φ, h, hφ, hh, hconv⟩ := montel isOpen_ball hk hkb
   have hlim : Tendsto (fun n : ℕ ↦ C / ((φ n : ℝ) + 1)) atTop (𝓝 0) :=
-    (tendsto_const_div_add_one C).comp hφ.tendsto_atTop
+    ((tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop).const_div_atTop C).comp
+      hφ.tendsto_atTop
   -- The functions `F (φ n)` have the same limit `h`.
   have hdiff : TendstoLocallyUniformlyOn (fun n z ↦ F (φ n) z - k (φ n) z) 0 atTop (ball 0 R) := by
     refine TendstoUniformlyOn.tendstoLocallyUniformlyOn (Metric.tendstoUniformlyOn_iff.2 ?_)
@@ -123,14 +111,15 @@ private theorem exists_forall_norm_le_of_norm_conjWirtingerDeriv_sub_mul_le_zero
     exists_contDiff_analyticOnNhd_norm_exp_neg_mul_sub_le hR₁.2 (hf n) (ha n) (hB n) (hε n)
   set F : ℕ → ℂ → ℂ := fun n z ↦ exp (-g n z) * f n z with hF_def
   set E := Real.exp (4 * R * B)
-  have hE (n : ℕ) (w : ℂ) (hw : w ∈ closedBall 0 R₁) :=
-    norm_exp_neg_le_and_inv_le (hgk n w hw).1
+  have hgB (n : ℕ) (w : ℂ) (hw : w ∈ closedBall 0 R₁) : ‖-g n w‖ ≤ 4 * R * B :=
+    (norm_neg _).trans_le (hgk n w hw).1
   have hE₀ : 0 < E := Real.exp_pos _
   have h0R₁ : (0 : ℂ) ∈ closedBall 0 R₁ := mem_closedBall_self (hR'₀.trans hR₁.1.le)
   have hFM (n : ℕ) (w : ℂ) (hw : w ∈ closedBall 0 R₁) {m : ℝ} (hm : ‖f n w‖ ≤ m) :
       ‖F n w‖ ≤ E * m := by
     rw [hF_def, norm_mul]
-    exact mul_le_mul (hE n w hw).1 hm (norm_nonneg _) hE₀.le
+    exact mul_le_mul ((norm_exp_le_exp_norm _).trans (Real.exp_le_exp.2 (hgB n w hw))) hm
+      (norm_nonneg _) hE₀.le
   have hFk (n : ℕ) (w : ℂ) (hw : w ∈ ball 0 R₁) : ‖F n w - k n w‖ ≤ 4 * R * E / (n + 1) :=
     (hgk n w (ball_subset_closedBall hw)).2.trans_eq (by ring)
   obtain ⟨φ, -, hconv⟩ := exists_strictMono_tendstoLocallyUniformlyOn_zero (F := F) (k := k)
@@ -143,22 +132,22 @@ private theorem exists_forall_norm_le_of_norm_conjWirtingerDeriv_sub_mul_le_zero
         (hM n w (hsub (ball_subset_closedBall (hK hw))))
       have h₂ : 4 * R * E / (n + 1) ≤ 4 * R * E :=
         div_le_self (mul_nonneg (by linarith) hE₀.le) (by simp)
-      have h₃ := norm_sub_norm_le (k n w) (F n w)
-      rw [norm_sub_rev] at h₃
+      have h₃ := norm_le_norm_add_norm_sub (F n w) (k n w)
       linarith [hFk n w (hK hw)]⟩)
     hFk
     (squeeze_zero_norm (fun n ↦ (hFM n 0 h0R₁ (hf₀ n)).trans_eq (mul_one_div _ _))
-      (tendsto_const_div_add_one E))
+      ((tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop).const_div_atTop E))
     fun n w hw ↦ mul_ne_zero (exp_ne_zero _) (hne n w (ball_subset_ball (min_le_left _ _) hw))
-  -- On the compact disc of radius `R'` the convergence is uniform, but `‖F n (z n)‖ > E⁻¹ δ`.
+  -- On the compact disc of radius `R'` `F n → 0` uniformly, but `‖F n (z n)‖ ≥ exp (-4 R B) δ`.
   have hunif := (tendstoLocallyUniformlyOn_iff_forall_isCompact isOpen_ball).1 hconv _
     (closedBall_subset_ball hR₁.1) (isCompact_closedBall (0 : ℂ) R')
-  obtain ⟨n, hn⟩ := (Metric.tendstoUniformlyOn_iff.1 hunif (E⁻¹ * δ) (by positivity)).exists
+  obtain ⟨n, hn⟩ := (Metric.tendstoUniformlyOn_iff.1 hunif (Real.exp (-(4 * R * B)) * δ)
+    (by positivity)).exists
   have hlt := hn (z (φ n)) (hz (φ n))
   rw [Pi.zero_apply, dist_zero_left, hF_def, norm_mul] at hlt
   exact absurd hlt (not_lt.2 (mul_le_mul
-    (hE _ _ (closedBall_subset_closedBall hR₁.1.le (hz (φ n)))).2 (hfz (φ n)).le hδ.le
-    (norm_nonneg _)))
+    ((Real.exp_le_exp.2 (neg_le_neg (hgB _ _ (closedBall_subset_closedBall hR₁.1.le
+      (hz (φ n)))))).trans (exp_neg_norm_le_norm_exp _)) (hfz (φ n)).le hδ.le (norm_nonneg _)))
 
 /-- **A nearly holomorphic function that is small but nonzero near a point is small on discs.**
 Given radii `R' < R` and `ρ > 0`, bounds `B` and `M`, and `δ > 0`, there is `ε > 0` with the

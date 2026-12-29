@@ -79,28 +79,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   (JV : Π x : M, V x →L[ℝ] V x)
   {G : Type*} [NormedAddCommGroup G]
 
-omit [I.Boundaryless] [CompactSpace M] [IsRiemannianManifold I M] [MeasurableSpace M]
-  [BorelSpace M] in
-/-- Under Taubes's coarse estimates at `r ≥ 1` the curvature is bounded by a multiple of `r`. -/
-private theorem IsCoarselyBounded.abs_apply_le_mul {hJo : J.IsCompatibleOrientation o}
-    {Φ : SmoothForm I M ℝ 2} {a : M → ℝ} {β : M → G} {r K : ℝ}
-    (h : IsCoarselyBounded hJo Φ a β r K) (hr : 1 ≤ r) (hK : 0 ≤ K) (y : M)
-    (u v : TangentSpace I y) :
-    |Φ.val y ![u, v]| ≤ ((2 + K) * (1 + K) + K * (K + 4)) * r * ‖u‖ * ‖v‖ := by
-  refine ((h.isCurvatureDensity hr hK).abs_apply_le y u v).trans ?_
-  have h₁ : |1 - ‖a y‖ ^ 2 - ‖β y‖ ^ 2| ≤ 1 + K := by
-    have h₂ := h.norm_sq_add_norm_sq_le y
-    have h₃ : K / r ≤ K := div_le_self hK hr
-    rw [abs_le]
-    constructor <;> nlinarith [sq_nonneg ‖a y‖, sq_nonneg ‖β y‖]
-  have h₄ : (2 + K) * (r / 4 * |1 - ‖a y‖ ^ 2 - ‖β y‖ ^ 2|) + K * (K + 4) ≤
-      ((2 + K) * (1 + K) + K * (K + 4)) * r := by
-    have h₅ : K * (K + 4) ≤ K * (K + 4) * r := le_mul_of_one_le_right (by positivity) hr
-    calc _ ≤ (2 + K) * (r * (1 + K)) + K * (K + 4) * r :=
-          add_le_add (by gcongr; linarith) h₅
-      _ = _ := by ring
-  gcongr
-
 /-- Comparison of a quartic lower bound and a quadratic upper bound at the radius `R / √r`. -/
 private theorem mul_sq_le_of_mul_pow_four_le {κ b r R : ℝ} (hr : 0 < r) (hR : 0 < R)
     (h : κ * r * (1 / 2) * (R / √r) ^ 4 ≤ b * (R / √r) ^ 2) : κ * R ^ 2 ≤ 2 * b := by
@@ -152,7 +130,7 @@ theorem exists_forall_exists_eq_zero_dist_lt_of_norm_le {K m ρ : ℝ} (hK : 0 �
   set K' : ℝ := (2 + K) * (1 + K) + K * (K + 4)
   have hKK' : K ≤ K' := by simp only [K']; nlinarith
   obtain ⟨θ, hθ, r₁, hr₁, hball⟩ := exists_forall_norm_le_of_forall_mem_ball_ne_zero (F := F)
-    hJo.inner_apply_apply hω hE JV (1 + K) (hK.trans hKK') hρ (zero_le_one.trans hR)
+    hJo.inner_apply_apply hω JV (1 + K) (hK.trans hKK') hρ (zero_le_one.trans hR)
     (one_half_pos (α := ℝ))
   refine ⟨θ, hθ, max r₁ (max (4 * K) ((R / R₀) ^ 2)), hr₁.trans (le_max_left _ _),
     fun r hr cov _ hL Φ hΦ α β hα hF hdα hdbar hmass z hz ↦ ?_⟩

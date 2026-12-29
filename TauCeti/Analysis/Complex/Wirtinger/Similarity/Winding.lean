@@ -11,10 +11,10 @@ public import TauCeti.Analysis.Complex.Wirtinger.Basic
 public import TauCeti.Analysis.Contour.Winding.Number.Basic
 import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Complex.Conformal.ArgumentPrinciple
-import TauCeti.Analysis.Complex.Wirtinger.Potential
 import TauCeti.Analysis.Complex.Wirtinger.Similarity.Basic
 import TauCeti.Analysis.Contour.Winding.Number.Homotopy
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Basic
 
 /-!
 # Winding numbers of nearly holomorphic sections around their zeros
@@ -124,9 +124,10 @@ private lemma exists_exp_neg_mul {f a : ℂ → ℂ} {c : ℂ} {ρ R B ε m : �
     exact (Contour.windingNumber_exp_mul (hg.comp (contDiff_circleMap c ρ)).neg hfγ
       (congrArg (fun z ↦ -g z) (circleMap_neg_pi c ρ)) (congrArg f (circleMap_neg_pi c ρ))
       fun t _ ↦ norm_pos_iff.1 (hm₀.trans_le (hm _ (hsph t)))).symm
-  · rw [norm_mul, norm_exp, neg_re]
-    exact mul_le_mul (Real.exp_le_exp.2 (by linarith [le_abs_self (g z).re, abs_re_le_norm (g z),
-      (hgk z (sphere_subset_closedBall hz)).1])) (hm z hz) hm₀.le (Real.exp_pos _).le
+  · rw [norm_mul]
+    refine mul_le_mul ((Real.exp_le_exp.2 ?_).trans (exp_neg_norm_le_norm_exp _)) (hm z hz) hm₀.le
+      (norm_nonneg _)
+    simpa using (hgk z (sphere_subset_closedBall hz)).1
 
 /-- **A nearly holomorphic function winds nonnegatively.** Let `f` be `C¹` on the disc
 `|z - c| < R` with `‖bar∂f - a f‖ ≤ ε` there, for a `C¹` coefficient `a` with `‖a‖ ≤ B`, and let

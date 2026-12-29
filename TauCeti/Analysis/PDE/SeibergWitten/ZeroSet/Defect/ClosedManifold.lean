@@ -61,6 +61,7 @@ Only the norms of `α` and `β` enter, so for sections of a bundle one takes the
 * `TauCeti.SeibergWitten.IsCoarselyBounded.mono`: the constant can be enlarged.
 * `TauCeti.SeibergWitten.IsCoarselyBounded.isCurvatureDensity`: the defect density is a curvature
   density.
+* `TauCeti.SeibergWitten.IsCoarselyBounded.abs_apply_le_mul`: the curvature is `O(r)`.
 * `TauCeti.SeibergWitten.exists_forall_ofReal_mul_le_defectMeasure_closedBall`: the lower bound
   `E_r(B_σ(z)) ≥ κ r c σ⁴` where `|1 - |α|² - |β|²| ≥ c`.
 * `TauCeti.SeibergWitten.exists_forall_ofReal_div_le_defectMeasure_closedBall`: the lower bound
@@ -214,6 +215,25 @@ theorem IsCoarselyBounded.isCurvatureDensity (h : IsCoarselyBounded hJo F α β 
     have : K / √2 ≤ K := div_le_self hK Real.one_lt_sqrt_two.le
     nlinarith
   abs_apply_le := h.abs_apply_le hr hK
+
+/-- Under Taubes's coarse estimates with constant `K` at parameter `r ≥ 1`, the curvature is `O(r)`:
+`|F(u, v)| ≤ ((2 + K) (1 + K) + K (K + 4)) r |u| |v|`. -/
+theorem IsCoarselyBounded.abs_apply_le_mul (h : IsCoarselyBounded hJo F α β r K) (hr : 1 ≤ r)
+    (hK : 0 ≤ K) (y : M) (u v : TangentSpace I y) :
+    |F.val y ![u, v]| ≤ ((2 + K) * (1 + K) + K * (K + 4)) * r * ‖u‖ * ‖v‖ := by
+  refine (h.abs_apply_le hr hK y u v).trans ?_
+  have h₁ : |1 - ‖α y‖ ^ 2 - ‖β y‖ ^ 2| ≤ 1 + K := by
+    have h₂ := h.norm_sq_add_norm_sq_le y
+    have h₃ : K / r ≤ K := div_le_self hK hr
+    rw [abs_le]
+    constructor <;> nlinarith [sq_nonneg ‖α y‖, sq_nonneg ‖β y‖]
+  have h₄ : (2 + K) * (r / 4 * |1 - ‖α y‖ ^ 2 - ‖β y‖ ^ 2|) + K * (K + 4) ≤
+      ((2 + K) * (1 + K) + K * (K + 4)) * r := by
+    have h₅ : K * (K + 4) ≤ K * (K + 4) * r := le_mul_of_one_le_right (by positivity) hr
+    calc _ ≤ (2 + K) * (r * (1 + K)) + K * (K + 4) * r :=
+          add_le_add (by gcongr; linarith) h₅
+      _ = _ := by ring
+  gcongr
 
 end Pointwise
 

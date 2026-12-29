@@ -10,21 +10,19 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvatu
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure.DBar
 public import TauCeti.Geometry.Symplectic.Complex.Module.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Metric
-public import TauCeti.Geometry.Symplectic.Manifold.UnitaryDarboux
 import TauCeti.Analysis.Complex.Wirtinger.Similarity.Hurwitz
-import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 import TauCeti.Analysis.PDE.SeibergWitten.HolomorphicGauge
 import TauCeti.Analysis.PDE.SeibergWitten.RadialGauge
-import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
+import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine.UnitFrame
 import TauCeti.Geometry.Manifold.VectorBundle.UnitSection.Contractible
-import TauCeti.Geometry.Symplectic.Complex.OrthonormalBasis
+import TauCeti.Geometry.Symplectic.Manifold.UnitaryDarboux.Disc
 
 /-!
 # Slicing by nearly pseudoholomorphic discs
 
-Let `M` be a closed four-manifold with an orthogonal almost complex structure `J` whose Kähler form
-is closed, and let `(V, J_V)` be a Hermitian line over `M`. At a large parameter `r`, a solution of
+Let `M` be a closed manifold with an orthogonal almost complex structure `J` whose Kähler form is
+closed, and let `(V, J_V)` be a Hermitian line over `M`. At a large parameter `r`, a solution of
 the Seiberg–Witten equations gives a unitary connection `∇` on `V` with curvature `O(r)` and a
 section `α` with `|∇α| = O(√r)`, while `∂bar_∇ α` is only `O(1)`: at the scale `1 / √r` the section
 is nearly holomorphic. This file reduces questions about `α` on balls of radius `O(1 / √r)` to
@@ -32,8 +30,8 @@ functions of one complex variable, by restricting `α` to discs.
 
 * **Discs.** Any two points at distance at most `R σ`, with `σ` small, lie on a disc of size `σ`
   whose differential fails to be complex linear only by `O(σ²)`
-  (`TauCeti.SeibergWitten.exists_forall_exists_disc_norm_mfderiv_sub_le`). The discs are complex
-  lines in unitary Darboux charts, so no pseudoholomorphic curves have to be constructed.
+  (`TauCeti.exists_forall_exists_disc_norm_mfderiv_sub_le`). The discs are complex lines in unitary
+  Darboux charts, so no pseudoholomorphic curves have to be constructed.
 * **Restriction.** In a unit frame along a disc of size `1 / √r`, the section `α` becomes a function
   `f` and `∇` a connection form with curvature `O(1)`. The `∂bar` operator of the pullback applied
   to `f` is `O(1 / √r)`: both `∂bar_∇ α` and the failure of complex linearity contribute at this
@@ -50,10 +48,8 @@ is small on the whole ball of radius `R / √r` about `z`, for any prescribed `R
 
 * `TauCeti.SeibergWitten.exists_forall_norm_le_of_norm_covariantDBar_le`: the statement for a
   connection form with bounded curvature on a disc.
-* `TauCeti.SeibergWitten.exists_forall_exists_disc_norm_mfderiv_sub_le`: nearly pseudoholomorphic
-  discs through nearby points.
 * `TauCeti.SeibergWitten.exists_forall_norm_le_of_forall_mem_ball_ne_zero`: the statement on balls
-  of radius `R / √r` in a closed four-manifold.
+  of radius `R / √r` in a closed manifold.
 
 ## References
 
@@ -63,8 +59,8 @@ is small on the whole ball of radius `R / √r` about `z`, for any prescribed `R
 
 public section
 
-open Bundle Complex CovariantDerivative Filter Metric Module Set
-open scoped ContDiff Manifold NNReal RealInnerProductSpace Topology
+open Bundle Complex CovariantDerivative Filter Metric Set
+open scoped ContDiff Manifold RealInnerProductSpace Topology
 
 noncomputable section
 
@@ -141,8 +137,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 section Frame
 
 variable {cov : _root_.CovariantDerivative I F V} {e : Π x : M, V x} {U : Set M}
-  {θ : SmoothForm I M ℝ 1} {D : ℂ → M} {s : Set ℂ}
-  {b : ℂ → ℂ [⋀^Fin 1]→L[ℝ] ℝ} {w : ℂ}
+  {θ : SmoothForm I M ℝ 1} {D : ℂ → M} {b : ℂ → ℂ [⋀^Fin 1]→L[ℝ] ℝ} {w : ℂ}
 
 omit [FiniteDimensional ℝ E] [T2Space M] in
 /-- **The covariant derivative along a map in a unit frame.** Let `e` be a section of length one on
@@ -151,15 +146,14 @@ the pulled-back connection form `D^*θ`, is the coordinate of `∇α ∘ dD`. -/
 private theorem covariantDeriv_frameCoord_comp (hL : cov.IsHermitianLine JV) {α : Π x : M, V x}
     (hα : CMDiff ∞ (T% α)) (he : CMDiff ∞ (T% e)) (hU : IsOpen U) (he₁ : ∀ y ∈ U, ‖e y‖ = 1)
     (hθ : ∀ x (v : TangentSpace I x), θ.val x ![v] = cov.phaseForm JV e x v)
-    (hb : b = mpullbackWithin 𝓘(ℝ, ℂ) I D s θ.val) (hs : IsOpen s)
-    (hw : w ∈ s) (hD : MDifferentiableAt 𝓘(ℝ, ℂ) I D w) (hDU : D w ∈ U) (ξ : ℂ) :
+    (hb : b = mpullback 𝓘(ℝ, ℂ) I D θ.val) (hD : MDifferentiableAt 𝓘(ℝ, ℂ) I D w)
+    (hDU : D w ∈ U) (ξ : ℂ) :
     covariantDeriv b (fun w ↦ frameCoord (JV (D w)) (e (D w)) (α (D w))) w ξ =
       frameCoord (JV (D w)) (e (D w)) (cov α (D w) (mfderiv 𝓘(ℝ, ℂ) I D w ξ)) := by
   have hz := hL.contMDiff_frameCoord he hα
   have hbξ : b w (fun _ ↦ ξ) = cov.phaseForm JV e (D w) (mfderiv 𝓘(ℝ, ℂ) I D w ξ) := by
-    rw [hb, ← hθ, ← mfderivWithin_of_isOpen hs hw]
-    exact (mpullbackWithin_apply (I := 𝓘(ℝ, ℂ)) D s θ.val w fun _ ↦ ξ).trans
-      (congrArg _ (List.ofFn_inj.1 rfl))
+    rw [hb, ← hθ, ← Matrix.cons_fin_one ξ ![]]
+    exact mpullback_apply_one D θ.val w ξ
   have hd : fderiv ℝ (fun w ↦ frameCoord (JV (D w)) (e (D w)) (α (D w))) w ξ =
       mvfderiv I (fun y ↦ frameCoord (JV y) (e y) (α y)) (D w) (mfderiv 𝓘(ℝ, ℂ) I D w ξ) := by
     refine Eq.trans ?_ (mvfderiv_comp_apply w (hz.mdifferentiableAt (by simp)) hD ξ)
@@ -169,28 +163,6 @@ private theorem covariantDeriv_frameCoord_comp (hL : cov.IsHermitianLine JV) {α
   rw [hL.frameCoord_apply_eq_mvfderiv_add (he.mdifferentiableAt (by simp))
     (hα.mdifferentiableAt (by simp)) (eventually_of_mem (hU.mem_nhds hDU) he₁),
     covariantDeriv_apply, hd, hbξ, real_smul, smul_eq_mul]
-
-/-- **The curvature along a map in a unit frame.** In the setting of
-`covariantDeriv_frameCoord_comp`, the exterior derivative of the pulled-back connection form is the
-pullback of the curvature form. -/
-private theorem extDeriv_mpullbackWithin_eq_lineCurvatureForm [ContMDiffCovariantDerivative cov ∞]
-    (hL : cov.IsHermitianLine JV) (he : CMDiff ∞ (T% e)) (hU : IsOpen U)
-    (he₁ : ∀ y ∈ U, ‖e y‖ = 1)
-    (hθ : ∀ x (v : TangentSpace I x), θ.val x ![v] = cov.phaseForm JV e x v)
-    (hb : b = mpullbackWithin 𝓘(ℝ, ℂ) I D s θ.val) (hs : IsOpen s)
-    (hw : w ∈ s) (hD : ContMDiffOn 𝓘(ℝ, ℂ) I ∞ D s) (hDU : D w ∈ U) (v : Fin 2 → ℂ) :
-    extDeriv b w v = cov.lineCurvatureForm JV (D w)
-      ![mfderiv 𝓘(ℝ, ℂ) I D w (v 0), mfderiv 𝓘(ℝ, ℂ) I D w (v 1)] := by
-  have h₁ := extDerivWithin_mpullbackWithin (φ := θ.val) ((hD w hw).of_le (by simp))
-    hs.uniqueDiffOn (subset_closure (by rwa [hs.interior_eq])) hw
-    ((θ.contMDiff _).mdifferentiableAt (by simp))
-  subst hb
-  rw [hL.lineCurvatureForm_eq_mextDeriv he hU he₁ θ hθ hDU, ← mfderivWithin_of_isOpen hs hw]
-  refine (congrArg (fun L ↦ L v) ((extDerivWithin_of_isOpen hs hw).symm.trans h₁)).trans ?_
-  refine (mpullbackWithin_apply (I := 𝓘(ℝ, ℂ)) D s (mextDeriv θ.val) w v).trans ?_
-  congr 1
-  ext i
-  fin_cases i <;> rfl
 
 end Frame
 
@@ -220,22 +192,29 @@ private theorem exists_forall_norm_comp_le_of_norm_apply_add_le {R R' ρ : ℝ} 
       one_mul]
   -- The connection form in the frame `e`, pulled back along `D`.
   obtain ⟨b, hb⟩ : ∃ b : ℂ → ℂ [⋀^Fin 1]→L[ℝ] ℝ,
-    b = mpullbackWithin 𝓘(ℝ, ℂ) I D (ball 0 R) θ.val := ⟨_, rfl⟩
+    b = mpullback 𝓘(ℝ, ℂ) I D θ.val := ⟨_, rfl⟩
+  have hDp (p : ℂ) (hp : p ∈ ball 0 R) := hD.contMDiffAt (isOpen_ball.mem_nhds hp)
   have hcov (p : ℂ) (hp : p ∈ ball 0 R) := covariantDeriv_frameCoord_comp hL hα he hU he₁ hθ hb
-    isOpen_ball hp ((hD.contMDiffAt (isOpen_ball.mem_nhds hp)).mdifferentiableAt (by simp)) (hDU hp)
+    ((hDp p hp).mdifferentiableAt (by simp)) (hDU hp)
   rw [← hnorm (hDU (closedBall_subset_ball hR' hw))]
   refine h b (fun w ↦ frameCoord (JV (D w)) (e (D w)) (α (D w))) (fun p hp ↦ ?_) ?_ (fun p hp ↦ ?_)
     (fun p hp ↦ (hnorm (hDU hp) _).trans_le (hN p hp)) (fun p hp ↦ ?_) (fun p hp ↦ ?_)
     ((hnorm (hDU (mem_ball_self hR)) _).trans_le h₀) w hw
-  · subst hb
-    exact (RoughForm.contDiffWithinAt_of_contMDiffWithinAt_modelSpace
+  · have h₁ := (RoughForm.contDiffWithinAt_of_contMDiffWithinAt_modelSpace
       (ContMDiffOn.mpullbackWithin_form (θ.contMDiff.contMDiffOn (s := univ))
-        hD (by simp) (mapsTo_univ _ _) isOpen_ball.uniqueMDiffOn p hp)).of_le (by simp)
+        hD (by simp) (mapsTo_univ _ _) isOpen_ball.uniqueMDiffOn p hp)).of_le (m := 2) (by simp)
+    have h₂ (q : ℂ) (hq : q ∈ ball 0 R) :
+        b q = mpullbackWithin 𝓘(ℝ, ℂ) I D (ball 0 R) θ.val q := by
+      rw [hb, mpullbackWithin_eq_mpullback (isOpen_ball.uniqueMDiffOn q hq)
+        ((hDp q hq).mdifferentiableAt (by simp))]
+    exact h₁.congr h₂ (h₂ p hp)
   · exact (((hL.contMDiff_frameCoord he hα).contMDiffOn (s := univ)).comp hD
       (mapsTo_univ _ _)).contDiffOn.of_le (by simp)
   · refine (extDeriv b p).opNorm_le_bound (le_max_right _ _) fun v ↦ ?_
-    rw [extDeriv_mpullbackWithin_eq_lineCurvatureForm hL he hU he₁ hθ hb isOpen_ball hp hD (hDU hp),
-      Fin.prod_univ_two, ← mul_assoc, Real.norm_eq_abs]
+    have hv := hL.extDeriv_mpullback_eq_lineCurvatureForm he hU he₁ θ hθ
+      ((hDp p hp).of_le (by simp)) (hDU hp) (v 0) (v 1)
+    rw [← hb, show ![v 0, v 1] = v from FinVec.etaExpand_eq v] at hv
+    rw [hv, Fin.prod_univ_two, ← mul_assoc, Real.norm_eq_abs]
     exact (hC p hp _ _).trans (by gcongr; exact le_max_left _ _)
   · rw [covariantDBar_apply, hcov p hp, hcov p hp, AlmostComplexStructure.ofComplexModule_apply,
       smul_eq_mul, mul_one, ← frameCoord_apply_right (hL.inner_apply_left _) (hL.apply_apply _),
@@ -268,126 +247,7 @@ private theorem norm_apply_add_apply_le [RiemannianBundle (fun x : M ↦ Tangent
 
 end Manifold
 
-/-! ### Discs in a unitary Darboux chart -/
-
-section Chart
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  {form : SmoothTwoForm I M} {J : SmoothAlmostComplexStructure I M}
-  {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℝ W]
-  {J₀ : AlmostComplexStructure W}
-  {e : PartialDiffeomorph I 𝓘(ℝ, W) M W ∞} {S : W → W →L[ℝ] W}
-
-/-- The real-linear map `s + i t ↦ s p + t J₀ p` onto the complex line through `p`. -/
-private def lineMap₀ (J₀ : AlmostComplexStructure W) (p : W) : ℂ →L[ℝ] W :=
-  reCLM.smulRight p + imCLM.smulRight (J₀ p)
-
-private theorem lineMap₀_apply (p : W) (w : ℂ) : lineMap₀ J₀ p w = w.re • p + w.im • J₀ p := by
-  simp [lineMap₀]
-
-private theorem norm_lineMap₀ (hJ₀ : ∀ u v, ⟪J₀ u, J₀ v⟫ = ⟪u, v⟫) (p : W) (w : ℂ) :
-    ‖lineMap₀ J₀ p w‖ = ‖w‖ * ‖p‖ := by
-  have h := norm_smul_add_smul_apply_sq_of_skew_of_sq_neg_id (f := J₀)
-    (fun a b ↦ by rw [← hJ₀ a (J₀ b), J₀.apply_apply, inner_neg_right, neg_neg])
-    J₀.apply_apply w.re w.im p
-  rw [← abs_of_nonneg (norm_nonneg (lineMap₀ J₀ p w)), ← abs_of_nonneg (by positivity :
-    0 ≤ ‖w‖ * ‖p‖), ← sq_eq_sq_iff_abs_eq_abs, lineMap₀_apply, h, mul_pow, Complex.sq_norm,
-    Complex.normSq_apply]
-  ring
-
-/-- A linear map `A` near the identity carries the complex line through `p` to a nearly complex
-line. -/
-private theorem norm_apply_lineMap₀_le (hJ₀ : ∀ u v, ⟪J₀ u, J₀ v⟫ = ⟪u, v⟫) {A : W →L[ℝ] W} {a : ℝ}
-    (hA : ‖A - 1‖ ≤ a) (p : W) :
-    (∀ ξ, ‖A (lineMap₀ J₀ p ξ)‖ ≤ (1 + a) * ‖p‖ * ‖ξ‖) ∧
-      ‖A (lineMap₀ J₀ p Complex.I) - J₀ (A (lineMap₀ J₀ p 1))‖ ≤ 2 * a * ‖p‖ := by
-  have hA₀ (u : W) : (A - 1) u = A u - u := rfl
-  have hA₁ (u : W) : ‖(A - 1) u‖ ≤ a * ‖u‖ := (A - 1).le_of_opNorm_le hA u
-  refine ⟨fun ξ ↦ ?_, ?_⟩
-  · calc ‖A (lineMap₀ J₀ p ξ)‖ = ‖lineMap₀ J₀ p ξ + (A - 1) (lineMap₀ J₀ p ξ)‖ := by
-          rw [hA₀, add_sub_cancel]
-      _ ≤ ‖lineMap₀ J₀ p ξ‖ + a * ‖lineMap₀ J₀ p ξ‖ :=
-          (norm_add_le _ _).trans (by gcongr; exact hA₁ _)
-      _ = _ := by rw [norm_lineMap₀ hJ₀]; ring
-  · have h1 : lineMap₀ J₀ p 1 = p := by simp [lineMap₀_apply]
-    have hI : lineMap₀ J₀ p Complex.I = J₀ p := by simp [lineMap₀_apply]
-    have hJn (u : W) : ‖J₀ u‖ = ‖u‖ := by
-      rw [@norm_eq_sqrt_real_inner W, hJ₀, ← norm_eq_sqrt_real_inner]
-    calc ‖A (lineMap₀ J₀ p Complex.I) - J₀ (A (lineMap₀ J₀ p 1))‖
-        = ‖(A - 1) (J₀ p) - J₀ ((A - 1) p)‖ := by
-          rw [h1, hI, hA₀, hA₀, map_sub]
-          congr 1
-          abel
-      _ ≤ a * ‖p‖ + a * ‖p‖ :=
-          (norm_sub_le _ _).trans (add_le_add ((hA₁ _).trans_eq (by rw [hJn]))
-            ((hJn _).trans_le (hA₁ _)))
-      _ = _ := by ring
-
-/-- **Complex lines in a unitary Darboux chart are nearly `J`-holomorphic.** Let `e` be a unitary
-Darboux chart with coframe `S`, `‖S x - 1‖ ≤ L ‖x‖`, and let `D(s + i t) = e⁻¹(s p + t J₀ p)`. At
-every `w` with `‖w‖ ≤ 2`, if the target contains the ball of radius `R > 2 ‖p‖`, then `dD` has norm
-at most `(1 + L R) ‖p‖`, and `dD(i) - J dD(1)` has norm at most `4 L ‖p‖²`. -/
-private theorem norm_mfderiv_symm_comp_lineMap₀_le
-    (h : SmoothTwoForm.IsUnitaryDarbouxChart form J J₀ e S)
-    (hg : ∀ (x : M) (u w : TangentSpace I x), ⟪u, w⟫ = form.eval₂ x u (J x w))
-    (hJ₀ : ∀ u v, ⟪J₀ u, J₀ v⟫ = ⟪u, v⟫) {R : ℝ} {L : ℝ≥0} (hRe : ball 0 R ⊆ e.target)
-    (hS : ∀ x ∈ e.target, ‖S x - 1‖ ≤ L * ‖x‖) {p : W} {w : ℂ} (hw : ‖w‖ ≤ 2)
-    (hpR : 2 * ‖p‖ < R) :
-    (∀ ξ : ℂ, ‖mfderiv 𝓘(ℝ, ℂ) I (fun w ↦ e.symm (lineMap₀ J₀ p w)) w ξ‖ ≤
-      (1 + L * R) * ‖p‖ * ‖ξ‖) ∧
-    ‖mfderiv 𝓘(ℝ, ℂ) I (fun w ↦ e.symm (lineMap₀ J₀ p w)) w Complex.I -
-      J _ (mfderiv 𝓘(ℝ, ℂ) I (fun w ↦ e.symm (lineMap₀ J₀ p w)) w (1 : ℂ))‖ ≤
-      4 * L * ‖p‖ ^ 2 := by
-  set x := lineMap₀ J₀ p w
-  have hx : ‖x‖ ≤ 2 * ‖p‖ := (norm_lineMap₀ hJ₀ p w).trans_le (by gcongr)
-  have hxt : x ∈ e.target := hRe (mem_ball_zero_iff.2 (hx.trans_lt hpR))
-  have hy : e.symm x ∈ e.source := e.map_target hxt
-  have hxy : e (e.symm x) = x := e.right_inv hxt
-  obtain ⟨T, hT, hTJ⟩ := h.exists_linearIsometryEquiv hg hy
-  -- Through the isometry `T`, the differential of the disc is `S x` after the linear disc.
-  have hTd (ξ : ℂ) : T (mfderiv 𝓘(ℝ, ℂ) I (fun w ↦ e.symm (lineMap₀ J₀ p w)) w ξ) =
-      S x (lineMap₀ J₀ p ξ) := by
-    have hd := (e.symm.mdifferentiableAt (by simp) hxt).hasMFDerivAt.comp w
-      (lineMap₀ J₀ p).hasFDerivAt.hasMFDerivAt
-    have hdd (v : W) : mvfderiv I e (e.symm x) (mfderiv 𝓘(ℝ, W) I e.symm x v) = v := by
-      rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
-      exact e.mfderiv_apply_mfderiv_symm_apply (by simp) hxt v
-    refine (hT _).trans ?_
-    rw [hxy]
-    exact congrArg (S x) ((congrArg _ (congrArg (fun A ↦ A ξ) hd.mfderiv)).trans (hdd _))
-  suffices H : ∀ d : ℂ → TangentSpace I (e.symm x), (∀ ξ, T (d ξ) = S x (lineMap₀ J₀ p ξ)) →
-      (∀ ξ, ‖d ξ‖ ≤ (1 + L * R) * ‖p‖ * ‖ξ‖) ∧
-        ‖d Complex.I - J _ (d 1)‖ ≤ 4 * L * ‖p‖ ^ 2 from H _ hTd
-  intro d hd
-  obtain ⟨h₁, h₂⟩ := norm_apply_lineMap₀_le hJ₀ (hS x hxt) p
-  refine ⟨fun ξ ↦ ?_, ?_⟩
-  · rw [← T.norm_map, hd]
-    refine (h₁ ξ).trans ?_
-    gcongr
-    exact (hx.trans_lt hpR).le
-  · rw [← T.norm_map, map_sub, hTJ, hd, hd]
-    calc _ ≤ 2 * (L * ‖x‖) * ‖p‖ := h₂
-      _ ≤ 2 * (L * (2 * ‖p‖)) * ‖p‖ := by gcongr
-      _ = _ := by ring
-
-omit [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)] in
-/-- The preimage of a closed ball in the target of a chart is compact and contractible. -/
-private theorem isCompact_and_contractibleSpace_image_symm {R : ℝ} (hR : 0 ≤ R)
-    [FiniteDimensional ℝ W] (hRe : closedBall 0 R ⊆ e.target) :
-    IsCompact (e.symm '' closedBall 0 R) ∧ ContractibleSpace (e.symm '' closedBall 0 R) := by
-  refine ⟨(isCompact_closedBall _ _).image_of_continuousOn
-    (e.symm.contMDiffOn.continuousOn.mono hRe), ?_⟩
-  have : ContractibleSpace (closedBall (0 : W) R) :=
-    (convex_closedBall 0 R).contractibleSpace ⟨0, mem_closedBall_self hR⟩
-  exact (e.symm.toOpenPartialHomeomorph.homeomorphOfImageSubsetSource hRe
-    rfl).symm.contractibleSpace
-
-end Chart
-
-/-! ### Discs and balls in a closed four-manifold -/
+/-! ### Balls in a closed manifold -/
 
 section Global
 
@@ -399,74 +259,11 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsRiemannianManifold I M]
   {J : SmoothAlmostComplexStructure I M}
   (hJ : ∀ (x : M) (u w : TangentSpace I x), ⟪J x u, J x w⟫ = ⟪u, w⟫)
-  (hω : (J.kahlerTwoForm hJ).IsClosed) (hE : finrank ℝ E = 4)
+  (hω : (J.kahlerTwoForm hJ).IsClosed)
 
 attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
-include hω hE
-
-/-- **Nearly pseudoholomorphic discs through nearby points.** Let `M` be a closed four-manifold with
-an orthogonal almost complex structure `J` with closed Kähler form, and fix `R ≥ 0`. There are
-constants `C` and `σ₀ > 0` such that for `0 < σ ≤ σ₀` any two points `z` and `y` of `M` at distance
-at most `R σ` lie on a smooth disc `D`, `D 0 = z` and `D 1 = y`, defined on `|w| < 2`, with
-`dist (D w) z ≤ C σ |w|`, `‖dD‖ ≤ C σ` and `‖dD(i) - J dD(1)‖ ≤ C σ²`. The image of the disc lies
-in a compact contractible subset of `M`.
-
-The discs are complex lines through `z` in unitary Darboux charts. -/
-theorem exists_forall_exists_disc_norm_mfderiv_sub_le {R : ℝ} (hR : 0 ≤ R) :
-    ∃ C ≥ 0, ∃ σ₀ > 0, ∀ σ, 0 < σ → σ ≤ σ₀ → ∀ z, ∀ y ∈ closedBall z (R * σ),
-      ∃ (D : ℂ → M) (Q : Set M), D 0 = z ∧ D 1 = y ∧ ContMDiffOn 𝓘(ℝ, ℂ) I ∞ D (ball 0 2) ∧
-        IsCompact Q ∧ ContractibleSpace Q ∧ MapsTo D (ball 0 2) Q ∧ ∀ w ∈ ball 0 2,
-          dist (D w) z ≤ C * σ * ‖w‖ ∧ (∀ ξ : ℂ, ‖mfderiv 𝓘(ℝ, ℂ) I D w ξ‖ ≤ C * σ * ‖ξ‖) ∧
-            ‖mfderiv 𝓘(ℝ, ℂ) I D w Complex.I - J (D w) (mfderiv 𝓘(ℝ, ℂ) I D w (1 : ℂ))‖ ≤
-              C * σ ^ 2 := by
-  obtain ⟨J₀, h₀, h₂⟩ := (EuclideanSpace.basisFun (Fin 4) ℝ).exists_almostComplexStructure_finFour
-  have hJ₀ := AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂
-  have hsymp : SmoothTwoForm.IsSymplectic (J.kahlerTwoForm hJ) :=
-    ⟨hω, (J.compatible_kahlerTwoForm hJ).isNondegenerate⟩
-  obtain ⟨R₁, hR₁, ρ₁, hρ₁, L, Λ, hchart⟩ := hsymp.exists_forall_isUnitaryDarbouxChart
-    (J.compatible_kahlerTwoForm hJ) hJ₀ (by rw [finrank_euclideanSpace_fin, hE]) isCompact_univ
-  -- In the chart, the points at distance `R σ` lie within `P σ` of the origin.
-  set P : ℝ := Λ * R
-  have _ : 0 ≤ P := by positivity
-  refine ⟨Λ * P + (1 + L * R₁) * P + 4 * L * P ^ 2, by positivity,
-    min (ρ₁ / (R + 1)) (R₁ / (4 * P + 1)), by positivity, fun σ hσ hσ₀ z y hy ↦ ?_⟩
-  have hσ₁ := (le_div_iff₀ (by positivity)).1 (hσ₀.trans (min_le_left _ _))
-  have hσ₂ := (le_div_iff₀ (by positivity)).1 (hσ₀.trans (min_le_right _ _))
-  obtain ⟨e, S, h, hze, hz₀, hRe, hρe, he, he', hS⟩ := hchart z (mem_univ z)
-  have hye : y ∈ e.source := hρe (closedBall_subset_closedBall (by linarith) hy)
-  have hp : ‖e y‖ ≤ P * σ := by
-    have h₁ := he.dist_le_mul y hye z hze
-    rw [hz₀, dist_zero_right] at h₁
-    exact h₁.trans ((mul_le_mul_of_nonneg_left hy Λ.coe_nonneg).trans_eq (mul_assoc _ _ _).symm)
-  have hRe' : closedBall 0 (R₁ / 2) ⊆ e.target :=
-    (closedBall_subset_ball (half_lt_self hR₁)).trans hRe
-  have hsymm₀ : e.symm 0 = z := hz₀ ▸ e.left_inv hze
-  have hℓ {w : ℂ} (hw : w ∈ ball 0 2) : lineMap₀ J₀ (e y) w ∈ closedBall 0 (R₁ / 2) := by
-    rw [mem_closedBall_zero_iff, norm_lineMap₀ hJ₀]
-    nlinarith [mem_ball_zero_iff.1 hw, norm_nonneg w, norm_nonneg (e y)]
-  obtain ⟨hKc, hKcon⟩ := isCompact_and_contractibleSpace_image_symm (half_pos hR₁).le hRe'
-  refine ⟨fun w ↦ e.symm (lineMap₀ J₀ (e y) w), _, by simpa using hsymm₀, ?_,
-    e.symm.contMDiffOn.comp (lineMap₀ J₀ (e y)).contDiff.contMDiff.contMDiffOn
-      fun w hw ↦ hRe' (hℓ hw), hKc, hKcon, fun w hw ↦ ⟨_, hℓ hw, rfl⟩, fun w hw ↦ ?_⟩
-  · simpa [lineMap₀_apply] using e.left_inv hye
-  obtain ⟨hd, hdJ⟩ := norm_mfderiv_symm_comp_lineMap₀_le h (J.inner_eq_eval₂_kahlerTwoForm hJ) hJ₀
-    hRe hS (p := e y) (mem_ball_zero_iff.1 hw).le (by linarith)
-  refine ⟨?_, fun ξ ↦ (hd ξ).trans ?_, hdJ.trans ?_⟩
-  · have h₁ := he'.dist_le_mul _ (hRe' (hℓ hw)) _ (hRe' (mem_closedBall_self (by positivity)))
-    rw [hsymm₀, dist_zero_right, norm_lineMap₀ hJ₀] at h₁
-    calc _ ≤ Λ * (P * σ * ‖w‖) := h₁.trans (by rw [mul_comm ‖w‖]; gcongr)
-      _ = Λ * P * σ * ‖w‖ := by ring
-      _ ≤ _ := by gcongr; rw [add_assoc]; exact le_add_of_nonneg_right (by positivity)
-  · calc _ ≤ (1 + L * R₁) * (P * σ) * ‖ξ‖ := by gcongr
-      _ = (1 + L * R₁) * P * σ * ‖ξ‖ := by ring
-      _ ≤ _ := by
-        gcongr
-        rw [add_right_comm]
-        exact le_add_of_nonneg_left (by positivity)
-  · calc _ ≤ 4 * L * (P * σ) ^ 2 := by gcongr
-      _ = 4 * L * P ^ 2 * σ ^ 2 := by ring
-      _ ≤ _ := by gcongr; exact le_add_of_nonneg_left (by positivity)
+include hω
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
@@ -476,11 +273,12 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimension
   (JV : Π x : M, V x →L[ℝ] V x)
 
 /-- **A section that is small but nonzero near a point is small on balls.** Let `(V, J_V)` be a
-Hermitian line over a closed four-manifold `M` with closed Kähler form. Fix `K ≥ 0` and `N`, radii
-`ρ > 0` and `R ≥ 0`, and `δ > 0`. There are `ε > 0` and `r₀ ≥ 1` such that for every `r ≥ r₀`, every
-unitary connection `∇` on `V` with curvature at most `K r` and every smooth section `α` with
-`|α| ≤ N`, `|∇α| ≤ K √r` and `|∂bar_∇ α| ≤ K`: if `α` has no zeros at distance less than `ρ / √r`
-from `z` and `|α(z)| ≤ ε`, then `|α| ≤ δ` on the closed ball of radius `R / √r` about `z`. -/
+Hermitian line over a closed almost Hermitian manifold `M` with closed Kähler form. Fix `K ≥ 0` and
+`N`, radii `ρ > 0` and `R ≥ 0`, and `δ > 0`. There are `ε > 0` and `r₀ ≥ 1` such that for every
+`r ≥ r₀`, every unitary connection `∇` on `V` with curvature at most `K r` and every smooth
+section `α` with `|α| ≤ N`, `|∇α| ≤ K √r` and `|∂bar_∇ α| ≤ K`: if `α` has no zeros at distance
+less than `ρ / √r` from `z` and `|α(z)| ≤ ε`, then `|α| ≤ δ` on the closed ball of radius `R / √r`
+about `z`. -/
 theorem exists_forall_norm_le_of_forall_mem_ball_ne_zero {K ρ R δ : ℝ} (N : ℝ) (hK : 0 ≤ K)
     (hρ : 0 < ρ) (hR : 0 ≤ R) (hδ : 0 < δ) :
     ∃ ε > 0, ∃ r₀ ≥ 1, ∀ r, r₀ ≤ r →
@@ -490,7 +288,7 @@ theorem exists_forall_norm_le_of_forall_mem_ball_ne_zero {K ρ R δ : ℝ} (N : 
       (∀ y, ‖α y‖ ≤ N) → (∀ y, ‖cov α y‖ ≤ K * √r) → (∀ y, ‖cov.covariantDBar JV J α y‖ ≤ K) →
       ∀ z, (∀ y ∈ ball z (ρ / √r), α y ≠ 0) → ‖α z‖ ≤ ε →
         ∀ y ∈ closedBall z (R / √r), ‖α y‖ ≤ δ := by
-  obtain ⟨C, hC, σ₀, hσ₀, hD⟩ := exists_forall_exists_disc_norm_mfderiv_sub_le hJ hω hE hR
+  obtain ⟨C, hC, σ₀, hσ₀, hD⟩ := exists_forall_exists_disc_norm_mfderiv_sub_le hJ hω hR
   obtain ⟨ε, hε, hdisc⟩ := exists_forall_norm_comp_le_of_norm_apply_add_le (I := I) (F := F)
     (V := V) (JV := JV) (R := 2) (R' := 1) (ρ := min 1 (ρ / (C + 1))) (K * C ^ 2) N one_lt_two
     (by positivity) ((min_le_left _ _).trans one_le_two) hδ
