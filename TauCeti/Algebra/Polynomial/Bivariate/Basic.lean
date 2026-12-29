@@ -47,8 +47,8 @@ rectangular coefficient-table constructor `Polynomial.Bivariate.ofFn`, which agr
   `(a + b).choose b * f_{a+b}`.
 * `Polynomial.coeff_aeval_C_X_mul_Y`: the coefficient of `Y ^ n` in `f(X * Y)` is `f_n X ^ n`.
 * `Polynomial.coeff_coeff_C_X_pow_mul_Y_pow_mul_C_C`,
-  `Polynomial.coeff_coeff_C_X_pow_mul_C_X_add_Y_pow_mul_C_C`: the coefficients of `X ^ i * Y ^ j * r`
-  and of `X ^ i * (X + Y) ^ j * r`.
+  `Polynomial.coeff_coeff_C_X_pow_mul_C_X_add_Y_pow_mul_C_C`: the coefficients of
+  `X ^ i * Y ^ j * r` and of `X ^ i * (X + Y) ^ j * r`.
 * `Polynomial.eval_iterate_derivative_map_monomial_monomial`: the `j`-th outer derivative of
   `a * z' ^ s * z ^ r` evaluated at `(z, z')`.
 * `Polynomial.coeff_coeff_swap`: coefficients of `Bivariate.swap P` swap indices.

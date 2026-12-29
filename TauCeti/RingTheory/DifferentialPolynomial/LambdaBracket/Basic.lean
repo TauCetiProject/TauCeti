@@ -233,6 +233,7 @@ theorem lambdaBracket_mul_right (a b c : DifferentialPolynomial k ι) :
   rw [Derivation.leibniz, smul_eq_C_mul, smul_eq_C_mul]
 
 /-- **The right Leibniz rule**: `{ac_λ b} = {a_{λ+∂} b}_→ c + {c_{λ+∂} b}_→ a`. -/
+@[simp]
 theorem lambdaBracket_mul_left (a b c : DifferentialPolynomial k ι) :
     lambdaBracket H (a * c) b =
       lambdaBracket H a b * OreExtension.C c + lambdaBracket H c b * OreExtension.C a := by
@@ -308,7 +309,7 @@ theorem map_lambdaBracket {H' : Matrix κ κ (deriv K κ).OperatorRing}
     | mul b c hb hc => simp [smul_eq_C_mul, hb, hc]
     | deriv b hb => simp [hφ, hb]
   | add a c ha hc => simp [ha, hc]
-  | mul a c ha hc => simp [lambdaBracket_mul_left, ha, hc]
+  | mul a c ha hc => simp [ha, hc]
   | deriv a ha => simp [hφ, ha]
 
 /-- The λ-bracket commutes with a change of the ring of constants. -/
