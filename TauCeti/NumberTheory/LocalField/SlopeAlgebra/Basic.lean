@@ -115,10 +115,12 @@ theorem basis_apply {ι : Type*}
     CrossedProduct.smul_def]
 
 /-- **The algebra `D_q` has dimension `h ^ 2`** over `K`, where `h` is the denominator of `q`. -/
+@[simp]
 theorem finrank_eq : Module.finrank K (SlopeAlgebra ϖ q) = q.den ^ 2 := by
   rw [CrossedProduct.finrank_eq_finrank_sq, finrank_unramifiedExtension q.den_nz]
 
 /-- **The algebra `D_q` has degree `h`**, the denominator of `q`. -/
+@[simp]
 theorem deg_eq : Algebra.deg K (SlopeAlgebra ϖ q) = q.den :=
   Algebra.deg_eq_of_finrank_eq_sq (finrank_eq ϖ q)
 
@@ -137,7 +139,7 @@ theorem nonempty_neg_algEquiv_op :
         (SlopeAlgebra ϖ q)ᵐᵒᵖ) from h _ q.neg_den
   rintro _ rfl
   rw [Rat.neg_num, zpow_neg]
-  exact ⟨CrossedProduct.cyclicOpEquiv _ _ (isOfFinOrder_of_finite _)⟩
+  exact ⟨CrossedProduct.cyclicOpEquiv _ _⟩
 
 /-! ### Checks -/
 

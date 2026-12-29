@@ -69,20 +69,22 @@ variable {K : Type} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchim
 /-- The local invariant of `D_q` for an arbitrary parameter `ϖ ∈ Kˣ`: it is `v(ϖ) q` mod `ℤ`, where
 `v` is the normalized valuation of `K`. For a uniformizer `ϖ` see
 `TauCeti.SlopeAlgebra.invMap_brauerGroupEquivBr_mk_of_isUniformizer`. -/
+@[simp]
 theorem invMap_brauerGroupEquivBr_mk (ϖ : Kˣ) (q : ℚ) :
     invMap K (brauerGroupEquivBr K (.ofMul (BrauerGroup.mk (CSA.of K (SlopeAlgebra ϖ q))))) =
       (((normalizedValuation K ϖ).toAdd * q : ℚ) : AddCircle (1 : ℚ)) := by
+  have h : ((normalizedValuation K (ϖ ^ q.num)).toAdd / q.den : ℚ) =
+      (normalizedValuation K ϖ).toAdd * q := by
+    simp [mul_comm (q.num : ℚ), mul_div_assoc, Rat.num_div_den]
   rw [← BrauerGroup.crossedProductClass_def,
-    invMap_brauerGroupEquivBr_crossedProductClass_cyclic_unramifiedExtension,
-    map_zpow, toAdd_zpow, smul_eq_mul, mul_comm q.num, Int.cast_mul, mul_div_assoc,
-    Rat.num_div_den]
+    invMap_brauerGroupEquivBr_crossedProductClass_cyclic_unramifiedExtension, h]
 
 /-- **The local invariant of `D_q` is `q` mod `ℤ`**, for a uniformizer `ϖ` of `K`. The sign belongs
 to the relation `Π x = φ(x) Π` with the arithmetic Frobenius `φ`. -/
 theorem invMap_brauerGroupEquivBr_mk_of_isUniformizer {ϖ : Kˣ} (hϖ : IsUniformizer K ϖ) (q : ℚ) :
     invMap K (brauerGroupEquivBr K (.ofMul (BrauerGroup.mk (CSA.of K (SlopeAlgebra ϖ q))))) =
       (q : AddCircle (1 : ℚ)) := by
-  rw [invMap_brauerGroupEquivBr_mk, (isUniformizer_def ϖ).1 hϖ, toAdd_ofAdd, Int.cast_one, one_mul]
+  simp [(isUniformizer_def ϖ).1 hϖ]
 
 /-- **The Brauer class of `D_q` is additive in the slope**: the class of `D_(p + q)` is the product
 of the classes of `D_p` and `D_q`. -/
@@ -107,8 +109,7 @@ theorem invMap_brauerGroupEquivBr_mk_op {ϖ : Kˣ} (hϖ : IsUniformizer K ϖ) (q
     invMap K (brauerGroupEquivBr K (.ofMul
       (BrauerGroup.mk (CSA.op (CSA.of K (SlopeAlgebra ϖ q)))))) =
         ((-q : ℚ) : AddCircle (1 : ℚ)) := by
-  rw [BrauerGroup.mk_op, ofMul_inv, map_neg, map_neg,
-    invMap_brauerGroupEquivBr_mk_of_isUniformizer hϖ, AddCircle.coe_neg]
+  simp [(isUniformizer_def ϖ).1 hϖ]
 
 /-- **The degree of `D_q`** is the order of `q` in `ℚ/ℤ`. -/
 private theorem deg_eq_addOrderOf (ϖ : Kˣ) (q : ℚ) :

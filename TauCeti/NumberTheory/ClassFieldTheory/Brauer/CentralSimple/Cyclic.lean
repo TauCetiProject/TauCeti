@@ -80,8 +80,7 @@ theorem invMap_brauerGroupEquivBr_crossedProductClass_cyclic_unramifiedExtension
   rcases eq_or_ne f 0 with rfl | hf
   · have h1 : Module.finrank K F = 1 :=
       IntermediateField.finrank_eq_one_iff.2 (unramifiedExtension_zero K Ω)
-    rw [h1, Nat.cast_one, div_one, Nat.cast_zero, div_zero, AddCircle.coe_zero,
-      AddCircle.coe_eq_zero_iff_den_eq_one, Rat.den_intCast]
+    simp [h1]
   · rw [finrank_unramifiedExtension hf]
 
 end TauCeti.ClassFieldTheory

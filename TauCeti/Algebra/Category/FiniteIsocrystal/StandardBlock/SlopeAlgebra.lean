@@ -68,16 +68,13 @@ local notation "End_D(" s ", " r ")" => End (standardBlock (MaxUnramifiedComplet
   (IsUnit.ne_zero (IsUnit.map (algebraMap E (Breve E)) (Units.isUnit ϖ))) s r)
 
 /-- **`D_q` is the endomorphism algebra of `D(-d, h)`** over `Breve E`, for `q = d / h` in lowest
-terms. The block has slope `-q`. The unit `ϖ` need not be a uniformizer. -/
+terms. The block has slope `-q`. The unit `ϖ` need not be a uniformizer. This is the cyclic
+presentation `TauCeti.MaxUnramifiedCompletion.crossedProductEquivEndStandardBlock` of the block with
+the integers `-d` and `h`, and its values on `E_h` and on `Π` come from the evaluation lemmas
+there. -/
 def equivEndStandardBlock : SlopeAlgebra ϖ q ≃ₐ[E] End_D(-q.num, q.den) :=
   haveI : NeZero q.den := ⟨q.den_nz⟩
-  standardBlockCrossedProductEquiv
-    (mem_zpowers_unramifiedExtensionFrobenius E (AlgebraicClosure E) q.den)
-    (orderOf_unramifiedExtensionFrobenius E (AlgebraicClosure E) q.den_nz)
-    (fixedFieldFrobeniusPowEquiv E q.den_nz)
-    (coe_fixedFieldFrobeniusPowEquiv_symm_unramifiedExtensionFrobenius q.den_nz) (ϖ ^ q.num)
-    (by rw [Units.val_zpow_eq_zpow_val, map_zpow₀, neg_neg])
-    ((MaxUnramifiedCompletion.frobenius E).commutes _)
+  crossedProductEquivEndStandardBlock ϖ q.den (-q.num) (neg_neg q.num).symm
 
 /-- The isomorphism sends `x ∈ E_h` to the diagonal endomorphism of its image in `Breve E`. -/
 @[simp]
@@ -86,7 +83,7 @@ theorem equivEndStandardBlock_inc (x : unramifiedExtension E (AlgebraicClosure E
     equivEndStandardBlock ϖ q (CrossedProduct.inc _ x) =
       standardBlockDiagonal _ _ _ ((fixedFieldFrobeniusPowEquiv E q.den_nz).symm x) :=
   haveI : NeZero q.den := ⟨q.den_nz⟩
-  standardBlockCrossedProductEquiv_inc ..
+  crossedProductEquivEndStandardBlock_inc ..
 
 /-- The isomorphism sends the generator `Π` of `D_q` to the inverse shift of the block. -/
 @[simp]
@@ -95,22 +92,7 @@ theorem equivEndStandardBlock_generator :
     equivEndStandardBlock ϖ q (generator ϖ q) =
       standardBlockShift ((MaxUnramifiedCompletion.frobenius E).commutes _) :=
   haveI : NeZero q.den := ⟨q.den_nz⟩
-  standardBlockCrossedProductEquiv_cyclicGenerator ..
-
-variable {ϖ q} in
-/-- **For coprime `s` and `r > 0`, the endomorphism algebra of `D(s, r)` is `D_(-s/r)`.** This is
-`TauCeti.SlopeAlgebra.equivEndStandardBlock` for a block given by its two integers. -/
-theorem nonempty_algEquiv_end_standardBlock {s : ℤ} {r : ℕ} [NeZero r] (hsr : s.natAbs.Coprime r)
-    (hq : q = -s / r) : Nonempty (SlopeAlgebra ϖ q ≃ₐ[E] End_D(s, r)) := by
-  have hr : (0 : ℤ) < r := mod_cast NeZero.pos r
-  have hcop : (-s).natAbs.Coprime (r : ℤ).natAbs := by simpa using hsr
-  have hnum : -q.num = s := by
-    simpa [hq, neg_eq_iff_eq_neg] using Rat.num_div_eq_of_coprime hr hcop
-  have hden : q.den = r := by
-    simpa [hq] using Rat.den_div_eq_of_coprime hr hcop
-  clear hq hsr hcop hr
-  subst hnum hden
-  exact ⟨equivEndStandardBlock ϖ q⟩
+  crossedProductEquivEndStandardBlock_cyclicGenerator ..
 
 end Presentation
 
@@ -120,11 +102,10 @@ variable {E : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E] [IsNonarch
 a division algebra (`divisionRingOfFiniteDimensional`). -/
 theorem isDomain {ϖ : Eˣ} (hϖ : IsUniformizer E ϖ) (q : ℚ) : IsDomain (SlopeAlgebra ϖ q) := by
   have : NeZero q.den := ⟨q.den_nz⟩
-  obtain ⟨π, hπ, h⟩ := (isUniformizer_iff_exists_irreducible E ϖ).1 hϖ
   have hπ₀ : algebraMap E (Breve E) ϖ ≠ 0 := by simp
   have : IsDomain (End (standardBlock (MaxUnramifiedCompletion.frobenius E) hπ₀ (-q.num) q.den)) :=
     (isDomain_end_standardBlock_iff (frobenius_valuation_eq (E := E))
-      (h ▸ hπ.isUniformizer_algebraMap_breve) ((MaxUnramifiedCompletion.frobenius E).commutes _)).2
+      (isUniformizer_algebraMap hϖ) ((MaxUnramifiedCompletion.frobenius E).commutes _)).2
         (by simpa using q.reduced)
   exact (equivEndStandardBlock ϖ q).toMulEquiv.isDomain _
 
@@ -138,6 +119,16 @@ theorem nonempty_algEquiv_end_of_hasBlockSlopes {ϖ : Eˣ}
   obtain ⟨e⟩ := (nonempty_iso_standardBlock_iff (hπ := by simp)).2 hD
   rw [Rat.neg_num, Rat.neg_den] at e
   exact ⟨(equivEndStandardBlock ϖ q).trans (e.symm.conjAlgEquiv E)⟩
+
+/-- **For coprime `s` and `r > 0`, the endomorphism algebra of `D(s, r)` is `D_(-s/r)`.** This is
+`TauCeti.SlopeAlgebra.equivEndStandardBlock` for a block given by its two integers. -/
+theorem nonempty_algEquiv_end_standardBlock {ϖ : Eˣ} {q : ℚ} {s : ℤ} {r : ℕ} [NeZero r]
+    (hsr : s.natAbs.Coprime r) (hq : q = -s / r) :
+    Nonempty (SlopeAlgebra ϖ q ≃ₐ[E] End (standardBlock (MaxUnramifiedCompletion.frobenius E)
+      (IsUnit.ne_zero (IsUnit.map (algebraMap E (Breve E)) (Units.isUnit ϖ))) s r)) := by
+  apply nonempty_algEquiv_end_of_hasBlockSlopes
+  rw [hq, neg_div, neg_neg]
+  exact hasBlockSlopes_standardBlock (NeZero.pos r) hsr
 
 /-! ### Checks -/
 
