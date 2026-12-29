@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Convex.Body.HausdorffContinuous
 public import TauCeti.Geometry.Euclidean.IntegralGeometry.IntrinsicVolume
 import TauCeti.Analysis.Convex.Segment.Sum
 import TauCeti.Analysis.Convex.Topology
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Basic.NNReal.MonotoneAdditive
 import TauCeti.Topology.Algebra.Monoid
 import TauCeti.Topology.MetricSpace.Thickening
@@ -273,12 +274,10 @@ private theorem apply_le_apply_add_of_hausdorffDist_le (hval : IsConvexValuation
   have hsub : K ⊆ L + ∑ i, t • segment ℝ (-w i) (w i) := by
     have hfin := hausdorffEDist_ne_top_of_nonempty_of_bounded hKne hLne hK.isBounded hL.isBounded
     have hdist : hausdorffEDist K L ≤ ENNReal.ofReal t :=
-      (ENNReal.ofReal_toReal hfin).ge.trans (ENNReal.ofReal_le_ofReal hKL)
+      (ENNReal.le_ofReal_iff_toReal_le hfin ht₀).2 hKL
     refine (subset_cthickening_of_hausdorffEDist_le hdist).trans ?_
-    rw [← hL.add_closedBall_zero ht₀]
-    have h := smul_set_mono (a := t) hw
-    rw [smul_unitClosedBall_of_nonneg ht₀, Finset.smul_sum] at h
-    exact add_subset_add_left h
+    rw [← hL.add_smul_closedBall_eq_cthickening ht₀, ← Finset.smul_sum]
+    exact add_subset_add_left (smul_set_mono hw)
   have hLt := apply_add_sum_smul_segment_le hval htr hmono Finset.univ w ht₀ ht₁ hL hLc hLne
   rw [Finset.card_univ, Fintype.card_fin] at hLt
   have h₁ : φ K ≤ φ (L + ∑ i, t • segment ℝ (-w i) (w i)) :=
