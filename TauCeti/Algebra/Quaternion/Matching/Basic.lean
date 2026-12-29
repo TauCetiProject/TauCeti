@@ -398,6 +398,7 @@ noncomputable def matchingClass (c₁ c₂ c₃ : F) :
       rw [h.1, show Units.map (normFormMonoidHom c₁ c₂ c₃) u =
         Units.map (normFormMonoidHom c₁ c₂ c₃) v from Units.ext (by simpa using h.2)]
 
+@[simp]
 theorem matchingClass_mk (u : ℍ[F,c₁,c₂,c₃]ˣ) :
     matchingClass c₁ c₂ c₃ (ConjClasses.mk u) =
       ConjClasses.mk (companionGL (reducedTrace c₁ c₂ c₃ u)
@@ -463,7 +464,8 @@ theorem matchingClass_mem_ellipticConjClasses_iff {c : ConjClasses ℍ[F,c₁,c�
       c ∈ ConjClasses.noncenter ℍ[F,c₁,c₂,c₃]ˣ := by
   obtain ⟨u, rfl⟩ := ConjClasses.mk_surjective c
   rw [matchingClass_mk, mk_mem_ellipticConjClasses_iff,
-    (isMatching_companionGL u).irreducible_charpoly_iff, ConjClasses.mk_mem_noncenter_iff, not_iff_not]
+    (isMatching_companionGL u).irreducible_charpoly_iff, ConjClasses.mk_mem_noncenter_iff,
+    not_iff_not]
   let := divisionRingOfFiniteDimensional F ℍ[F,c₁,c₂,c₃]
   exact (Units.mem_center_iff_mem_range_algebraMap F).symm
 
