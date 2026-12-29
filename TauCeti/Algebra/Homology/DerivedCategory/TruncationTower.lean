@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.DerivedCategory.Ext.Coyoneda
 public import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 public import TauCeti.CategoryTheory.Limits.Constructions.EventuallyConstant
 
@@ -15,7 +16,13 @@ In the derived category of an abelian category, suppose stage `n` lies in degree
 `-n` and the transition from stage `n + 1` induces an isomorphism after truncating its source
 at `-n`. Then the cohomology tower in degree `m` is eventually constant at `(-m).toNat`.
 
+For a family of objects satisfying the Ext vanishing hypothesis of
+`DerivedCategory.isIso_shift_map_natTransTruncGEOfLE_app_of_cohomologyBound`,
+`DerivedCategory.truncationCohomologyBound` gives a uniform stage for two adjacent degrees.
+
 ## References
+
+* Stacks Project, Lemma 21.23.7 (Tag 0D6M).
 
 * Bhatt and Scholze, *The pro-étale topology for schemes*, Proposition 3.3.3.
 -/
@@ -48,3 +55,71 @@ theorem isEventuallyConstantTo_comp_homologyFunctor_of_isIso_descTruncGE
   infer_instance
 
 end CategoryTheory.Functor
+
+namespace DerivedCategory
+
+open CategoryTheory Limits TStructure
+
+/-- A common stage for stabilization in degrees `m - 1` and `m`. The bound `b t`
+controls the vanishing of the groups of total degree `t`. -/
+def truncationCohomologyBound (b : ℤ → ℤ) (m : ℤ) : ℕ :=
+  (1 + max (-m) (max (b (m - 1) - m) (max (b m - m - 1) (b (m + 1) - m - 2)))).toNat
+
+-- Keep the explicit maximum folded until a comparison is needed.
+/-- The uniform bound is the nonnegative part of one plus the maximum of four thresholds. -/
+lemma truncationCohomologyBound_def (b : ℤ → ℤ) (m : ℤ) :
+    truncationCohomologyBound b m =
+      (1 + max (-m) (max (b (m - 1) - m) (max (b m - m - 1) (b (m + 1) - m - 2)))).toNat :=
+  (rfl)
+
+/-- The four inequalities giving nonnegative Ext degrees and the three vanishings. -/
+@[simp]
+lemma truncationCohomologyBound_le_iff (b : ℤ → ℤ) (m : ℤ) (n : ℕ) :
+    truncationCohomologyBound b m ≤ n ↔
+      1 - m ≤ (n : ℤ) ∧ b (m - 1) < (n : ℤ) + m ∧ b m < (n : ℤ) + m + 1 ∧
+        b (m + 1) < (n : ℤ) + m + 2 := by
+  rw [truncationCohomologyBound_def]
+  omega
+
+example : truncationCohomologyBound (fun _ ↦ 0) 0 = 1 := by decide
+
+example : truncationCohomologyBound (fun _ ↦ 0) (-3) = 4 := by decide
+
+variable {A : Type u} [Category.{v} A] [Abelian A] [HasDerivedCategory.{w} A] [HasExt.{w} A]
+
+/-- Suppose Ext from each `Z i` to each `Hʲ(E)` vanishes in degrees `p > b (p + j)`.
+For every `n ≥ truncationCohomologyBound b m`, the canonical truncation transition
+induces isomorphisms in degrees `m - 1` and `m` after applying coyoneda at `Z i`
+placed in degree zero. The same bound works for every `i`. -/
+theorem isIso_shift_map_natTransTruncGEOfLE_app_of_cohomologyBound
+    {ι : Type*} (Z : ι → A) (E : DerivedCategory A) (b : ℤ → ℤ) (m : ℤ)
+    (hvan : ∀ i (p : ℕ) (j : ℤ), b (p + j) < p →
+      IsZero (AddCommGrpCat.of (Abelian.Ext.{w} (Z i) ((homologyFunctor A j).obj E) p)))
+    (n : ℕ) (hn : truncationCohomologyBound b m ≤ n) (i : ι) :
+    let F := preadditiveCoyoneda.obj (Opposite.op ((singleFunctor _ 0).obj (Z i)))
+    let f := (t.natTransTruncGEOfLE (-(n : ℤ) - 1) (-(n : ℤ) - 1 + 1) (by omega)).app E
+    IsIso ((F.shift (m - 1)).map f) ∧ IsIso ((F.shift m).map f) := by
+  intro F f
+  rw [truncationCohomologyBound_le_iff] at hn
+  let q := -(n : ℤ) - 1
+  let H := (homologyFunctor _ q).obj E
+  have hz (k : ℤ) (hk : m - 1 ≤ k) (ht : b k < (n : ℤ) + 1 + k) :
+      IsZero ((F.shift k).obj ((singleFunctor _ q).obj H)) := by
+    let p := ((n : ℤ) + 1 + k).toNat
+    have hp : (n : ℤ) + 1 + k = p := by omega
+    -- The total degree in the bound is k since p + q = k.
+    have hv := hvan i p q (by
+      rw [show (p : ℤ) + q = k by omega, ← hp]
+      exact ht)
+    let e := ((singleFunctors _).shiftIso ((n : ℤ) + 1) q 0 (by omega)).symm.app H
+    exact hv.of_iso ((F.shift k).mapIso e ≪≫ (F.shiftIso _ _ _ hp).app _ ≪≫
+      (Abelian.extFunctorObjIsoPreadditiveCoyoneda (Z i)
+        p).symm.app H)
+  have step (k : ℤ) (h₀ : m - 1 ≤ k) (h₁ : b k < (n : ℤ) + 1 + k)
+      (h₂ : b (k + 1) < (n : ℤ) + 1 + (k + 1)) : IsIso ((F.shift k).map f) := by
+    exact isIso_shift_map_natTransTruncGEOfLE_app_of_isZero E F q k
+      (hz k h₀ h₁) (hz (k + 1) (by omega) h₂)
+  exact ⟨step (m - 1) le_rfl (by omega) (by rw [sub_add_cancel]; omega),
+    step m (by omega) (by omega) (by omega)⟩
+
+end DerivedCategory
