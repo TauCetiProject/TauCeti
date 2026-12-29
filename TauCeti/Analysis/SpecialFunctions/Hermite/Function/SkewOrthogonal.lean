@@ -43,8 +43,8 @@ to this family is a Pfaffian projection kernel of rank `2m`. Since `φ'₂ₖ` i
 * `TauCeti.integral_skewHermiteFunction_mul_meanPrimitive`: skew-orthogonality.
 * `TauCeti.integral_dilatedHermiteFunction_mul_meanPrimitive_eq_zero`: `ε φ₂ₘ` is orthogonal to
   `φ₀, …, φ₂ₘ₋₁`.
-* `TauCeti.integral_dilatedHermiteFunction_mul_setIntegral_Iic`: the same statement for the
-  cumulative integral of `φ₂ₘ`.
+* `TauCeti.integral_dilatedHermiteFunction_mul_setIntegral_Iic`:
+  `∫ φᵢ(x) ∫_{-∞}^x φ₂ₘ(y) dy dx = ½ ∫ φᵢ ∫ φ₂ₘ` for `0 < c` and `i < 2m`.
 * `TauCeti.isPfaffianProjectionKernel_skewHermiteKernel`: the kernel is a Pfaffian projection
   kernel.
 * `TauCeti.skewHermiteKernel_apply_zero_one` and its companions: the entries of the kernel.

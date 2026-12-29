@@ -122,8 +122,9 @@ theorem hasDerivAt_integral_Iic_dilatedHermiteFunction (k : ℕ) (t : ℝ) :
   simp only [smul_eq_mul]
   linear_combination -mul_integral_dilatedHermiteFunction_pred c k
 
-/-- The cumulative integral of the combination of `φ₀, …, φₙ₋₁` with the coefficients in column `k`
-of the matrix of the derivative is `φₖ`, with a correction by `φₙ` for `k = n - 1`. -/
+/-- The cumulative integral up to `t` of the combination of `φ₀, …, φₙ₋₁` with the coefficients in
+column `k` of the matrix of the derivative is `φₖ(t)`, plus `c √(n / 2) ∫_{-∞}^t φₙ` if
+`k = n - 1`. -/
 theorem integral_Iic_sum_dilatedHermiteFunction_mul_dilatedHermiteDerivMatrix {n : ℕ} (k : Fin n)
     (t : ℝ) : ∫ x in Iic t, ∑ j : Fin n, dilatedHermiteFunction c j x *
         dilatedHermiteDerivMatrix c n j k =

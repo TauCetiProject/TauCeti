@@ -728,8 +728,9 @@ private theorem edgeDeriv_eq (s : ℝ) : edgeDeriv s = -(edgeValue s • (1 - ai
       real_inner_smul_left]
     ring
   have h := congrArg ⇑(1 - airyGram s)⁻¹ʳ hG
-  have h1 : (1 - airyGram s)⁻¹ʳ (edgeDeriv s - airyGram s (edgeDeriv s)) = edgeDeriv s :=
-    congr($(Ring.inverse_mul_cancel _ (isUnit_one_sub_airyGram s)) (edgeDeriv s))
+  have h1 : (1 - airyGram s)⁻¹ʳ (edgeDeriv s - airyGram s (edgeDeriv s)) = edgeDeriv s := by
+    simpa only [mul_apply_eq_comp, sub_apply, one_apply_eq_self] using
+      congr($(Ring.inverse_mul_cancel _ (isUnit_one_sub_airyGram s)) (edgeDeriv s))
   rw [← h1, h]
   simp only [map_neg, map_add, map_smul]
 

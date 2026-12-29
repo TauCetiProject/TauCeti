@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 
 /-!
@@ -52,17 +53,8 @@ theorem MeasureTheory.measurePreserving_pi_pair {ι κ : Type*} [Fintype ι] [Fi
       (fun (p : (∀ i, A (e (.inl i))) × ∀ i, A (e (.inr i))) (i : ι) ↦ (p.1 i, p.2 i))
       ((Measure.pi fun i ↦ μ (e (.inl i))).prod (Measure.pi fun i ↦ μ (e (.inr i))))
       (Measure.pi fun i ↦ (μ (e (.inl i))).prod (μ (e (.inr i)))) := by
-    refine ⟨by fun_prop, (Measure.pi_eq_generateFrom (fun _ ↦ generateFrom_prod)
-      (fun _ ↦ isPiSystem_prod) (fun i ↦ (μ (e (.inl i))).toFiniteSpanningSetsIn.prod
-        (μ (e (.inr i))).toFiniteSpanningSetsIn) fun s hs ↦ ?_).symm⟩
-    choose a ha b hb hab using hs
-    obtain rfl : (fun i ↦ a i ×ˢ b i) = s := funext hab
-    have hpre : (fun (p : (∀ i, A (e (.inl i))) × ∀ i, A (e (.inr i))) (i : ι) ↦ (p.1 i, p.2 i)) ⁻¹'
-        Set.univ.pi (fun i ↦ a i ×ˢ b i) = Set.univ.pi a ×ˢ Set.univ.pi b := by
-      ext
-      simp [forall_and]
-    rw [Measure.map_apply (by fun_prop) (.univ_pi fun i ↦ (ha i).prod (hb i)), hpre,
-      Measure.prod_prod, Measure.pi_pi, Measure.pi_pi, ← Finset.prod_mul_distrib]
-    simp only [Measure.prod_prod]
+    refine ⟨by fun_prop, ?_⟩
+    rw [← Measure.map_pi_prod, Measure.map_map (by fun_prop) (by fun_prop)]
+    simp only [Function.comp_def, Prod.mk.eta, Measure.map_id']
   exact (h.comp (measurePreserving_sumPiEquivProdPi fun i ↦ μ (e i))).comp
     (measurePreserving_piCongrLeft μ e).symm

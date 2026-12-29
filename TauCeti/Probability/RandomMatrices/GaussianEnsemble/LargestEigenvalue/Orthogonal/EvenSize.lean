@@ -149,18 +149,22 @@ private theorem tendsto_edgePair (B : V →L[ℝ] W →L[ℝ] F) {f₁ f₂ : �
     simp only [← neg_mul]
     exact ((exp_neg_integrableOn_Ioi s (inv_pos.2 two_pos)).const_mul _).const_mul _
   -- The integrand is a single bilinear map of the pairs `(v₁, v₂)` and `(w₂, w₁)`.
-  exact ((B.bilinearComp (.fst ℝ V V) (.fst ℝ W W) +
-    B.bilinearComp (.snd ℝ V V) (.snd ℝ W W)).tendsto_integral_comp₂_of_norm_le
-      (f := fun n t ↦ (f₁ n t, f₂ n t)) (g := fun n t ↦ (g₂ n t, g₁ n t))
-      (F := fun _ ↦ max C₁ C₂) (G := fun t ↦ max D₂ D₁ * Real.exp (-(2⁻¹ * t)))
-      (.of_forall fun n ↦ ((hf₁.continuous n).prodMk (hf₂.continuous n)).aestronglyMeasurable)
-      (.of_forall fun n ↦ ((hg₂.continuous n).prodMk (hg₁.continuous n)).aestronglyMeasurable)
-      ((hC₁.and hC₂).mono fun n hn ↦ hae fun t ht ↦ max_le_max (hn.1 t ht) (hn.2 t ht))
-      ((hD₂.and hD₁).mono fun n hn ↦ hae fun t ht ↦ (max_le_max (hn.1 t ht) (hn.2 t ht)).trans_eq
-        (max_mul_of_nonneg _ _ (Real.exp_pos _).le).symm)
-      hint
-      (hae fun t ht ↦ (hf₁.tendsto t ht).prodMk_nhds (hf₂.tendsto t ht))
-      (hae fun t ht ↦ (hg₂.tendsto t ht).prodMk_nhds (hg₁.tendsto t ht))).const_smul _
+  have hB (x₁ x₂ : V) (y₁ y₂ : W) : B x₁ y₂ + B x₂ y₁ = (B.bilinearComp (.fst ℝ V V) (.fst ℝ W W) +
+      B.bilinearComp (.snd ℝ V V) (.snd ℝ W W)) (x₁, x₂) (y₂, y₁) := by
+    simp
+  simp only [edgePair, hB]
+  exact (ContinuousLinearMap.tendsto_integral_comp₂_of_norm_le _
+    (F := fun _ ↦ max C₁ C₂) (G := fun t ↦ max D₂ D₁ * Real.exp (-(2⁻¹ * t)))
+    (.of_forall fun n ↦ ((hf₁.continuous n).prodMk (hf₂.continuous n)).aestronglyMeasurable)
+    (.of_forall fun n ↦ ((hg₂.continuous n).prodMk (hg₁.continuous n)).aestronglyMeasurable)
+    ((hC₁.and hC₂).mono fun n hn ↦ hae fun t ht ↦
+      norm_prod_le_iff.2 ⟨le_max_of_le_left (hn.1 t ht), le_max_of_le_right (hn.2 t ht)⟩)
+    ((hD₂.and hD₁).mono fun n hn ↦ hae fun t ht ↦ by
+      rw [max_mul_of_nonneg _ _ (Real.exp_pos _).le]
+      exact norm_prod_le_iff.2 ⟨le_max_of_le_left (hn.1 t ht), le_max_of_le_right (hn.2 t ht)⟩)
+    hint
+    (hae fun t ht ↦ (hf₁.tendsto t ht).prodMk_nhds (hf₂.tendsto t ht))
+    (hae fun t ht ↦ (hg₂.tendsto t ht).prodMk_nhds (hg₁.tendsto t ht))).const_smul _
 
 /-- The tail integrals of convergent curves converge. -/
 private theorem EdgeLimit.integral_Ioi {f : ℕ → ℝ → ℝ} {f₀ : ℝ → ℝ} (hf : EdgeLimit f f₀ s)
