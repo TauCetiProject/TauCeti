@@ -74,7 +74,7 @@ private noncomputable def slopeIdeal (σ : L →ₐ[K] L) (b : WithConv (H →�
   letI := (HopfAlgebra.conjugationComoduleAlgebra (R := K) (H := H)).toComodule
   Ideal.span (⋃ q ∈ ({0}ᶜ : Set ℚ), ((Comodule.semilinearEndOfPoint H σ b).slopeSpace π q : Set _))
 
-/-- The closed subgroup of `G_L` defined by `slopeIdeal σ b π` is contained in `(J_b)_L`. -/
+/-- The closed subscheme of `G_L` defined by `slopeIdeal σ b π` is contained in `(J_b)_L`. -/
 private theorem mem_slopeIdeal_of_toBaseChangeTwistedCentralizer_eq_zero {π : L} (hσπ : σ π = π)
     (hper : ∀ n ≠ 0, ∃ x, minimalPeriod σ x = n)
     (h : ⨆ q, (Comodule.semilinearEndOfPoint H σ b).slopeSpace π q = ⊤) {z : L ⊗[K] H}
@@ -104,9 +104,9 @@ private theorem mem_slopeIdeal_of_toBaseChangeTwistedCentralizer_eq_zero {π : L
       refine hV.ge.trans (iSup_le fun r ↦ ?_)
       rcases eq_or_ne r 0 with rfl | hr
       · exact (LinearMap.slopeSpace_zero_eq_span_fixedPoints (Φ := Φ) hper).le.trans <|
-          Submodule.span_le.2 fun w hw ↦ Submodule.subset_span ((hφ w).trans (congrArg q hw))
-      · exact fun v hv ↦ Submodule.mem_comap.2 <|
-          (Ideal.Quotient.eq_zero_iff_mem.2 (hI r hr v hv)).symm ▸ Submodule.zero_mem _
+          Submodule.span_le.2 fun w hw ↦ Submodule.subset_span <|
+            mem_fixedPoints_iff.2 ((hφ w).trans (congrArg q (mem_fixedPoints_iff.1 hw)))
+      · exact fun v hv ↦ by simp [q, Ideal.Quotient.eq_zero_iff_mem.2 (hI r hr v hv)]
     exact top_unique fun c _ ↦
       (Ideal.Quotient.mkₐ_surjective L I).forall.2 (fun _ ↦ hle Submodule.mem_top) c
   let x : WithConv (H →ₐ[K] (L ⊗[K] H) ⧸ I) :=

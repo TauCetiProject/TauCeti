@@ -200,11 +200,13 @@ theorem isBaseChange_subtype_of_coe_eq_fixedPoints {k L V : Type*} [CommSemiring
     (hF : span L (fixedPoints F) = ⊤) {W : Submodule k V} (hW : (W : Set V) = fixedPoints F) :
     IsBaseChange L W.subtype := by
   let e := Module.Basis.ofSpan hF.ge
-  have he i : IsFixedPt F (e i) := Module.Basis.ofSpan_subset hF.ge ⟨i, rfl⟩
+  have he i : IsFixedPt F (e i) :=
+    mem_fixedPoints.1 (Module.Basis.ofSpan_subset hF.ge (Set.mem_range_self i))
   have h : W = span k (Set.range e) := by
     refine le_antisymm (fun x hx ↦ (e.mem_span_range_iff_forall_repr_mem x).2 fun i ↦ ?_)
-      (span_le.2 (Set.range_subset_iff.2 fun i ↦ hW.ge (he i)))
-    exact hσ ((e.isFixedPt_iff_forall_repr he).1 (hW.le hx) i)
+      (span_le.2 (Set.range_subset_iff.2 fun i ↦ hW.ge (mem_fixedPoints.2 (he i))))
+    have hx' : IsFixedPt F x := mem_fixedPoints.1 (hW.le hx)
+    exact hσ (mem_fixedPoints.2 ((e.isFixedPt_iff_forall_repr he).1 hx' i))
   rw [h]
   exact e.isBaseChange_span
 

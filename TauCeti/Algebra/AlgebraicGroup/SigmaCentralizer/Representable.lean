@@ -536,16 +536,19 @@ theorem exists_mapDomain_toBaseChangeTwistedCentralizer_eq
   let F : C →ₛₗ[(σ : L →+* L)] C := (φ : C →+* C).toSemilinearMapOfAlgebra hφ
   have hF : ⇑F = φ := funext (RingHom.toSemilinearMapOfAlgebra_apply _ hφ)
   let C₀ : Subalgebra K C := AlgHom.equalizer φ (.id K C)
+  have hmem (c : C) : c ∈ C₀ ↔ φ c = c := by rw [AlgHom.mem_equalizer, AlgHom.id_apply]
   have hC₀ : IsBaseChange L C₀.val.toLinearMap :=
-    LinearMap.isBaseChange_subtype_of_coe_eq_fixedPoints (F := F)
-      (W := Subalgebra.toSubmodule C₀) hσ (hF ▸ hspan) (hF ▸ rfl)
+    LinearMap.isBaseChange_subtype_of_coe_eq_fixedPoints (σ := (σ : L →+* L)) (F := F)
+      (W := Subalgebra.toSubmodule C₀) hσ (by rwa [hF]) <| Set.ext fun c ↦ by
+        rw [SetLike.mem_coe, Subalgebra.mem_toSubmodule, hmem, hF, Function.mem_fixedPoints_iff]
   let e : C₀ ⊗[K] L ≃ₐ[K] C :=
     (Algebra.TensorProduct.comm K C₀ L).trans (hC₀.algEquiv.restrictScalars K)
   let m : C₀ ⊗[K] L →ₐ[K] C := e
-  have hm (c : C₀) (l : L) : m (c ⊗ₜ l) = l • (c : C) := hC₀.algEquiv_tmul l c
+  have hm (c : C₀) (l : L) : m (c ⊗ₜ l) = l • (c : C) := by
+    simp [m, e, hC₀.algEquiv_tmul]
   have hmσ : m.comp (Algebra.TensorProduct.map (.id K C₀) σ) = φ.comp m := by
     ext c
-    · simpa [hm] using c.property.symm
+    · simpa [hm] using ((hmem c).1 c.property).symm
     · simp [hm, hφ, Algebra.smul_def]
   have hmL : m.comp Algebra.TensorProduct.includeRight = IsScalarTower.toAlgHom K L C := by
     ext l

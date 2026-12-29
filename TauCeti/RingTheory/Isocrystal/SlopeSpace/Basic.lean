@@ -310,8 +310,9 @@ minimal period `n > 0`. This assumption cannot be dropped. If `σ = id` and `Φ 
 theorem slopeSpace_zero_eq_span_fixedPoints (hper : ∀ n ≠ 0, ∃ x, minimalPeriod σ x = n) :
     Φ.slopeSpace π 0 = Submodule.span L (fixedPoints Φ) := by
   rw [slopeSpace_zero]
-  refine le_antisymm (Submodule.span_le.2 fun v ⟨n, hn, hv⟩ ↦ ?_)
-    (Submodule.span_mono fun v hv ↦ mk_mem_periodicPts one_pos hv)
+  refine le_antisymm (Submodule.span_le.2 fun v hv ↦ ?_) (Submodule.span_mono fun v hv ↦
+    mk_mem_periodicPts one_pos ((mem_fixedPoints.1 hv).isPeriodicPt 1))
+  obtain ⟨n, hn, hv⟩ := mem_periodicPts.1 hv
   obtain ⟨c, rfl⟩ := hper n hn.ne'
   exact mem_span_fixedPoints_of_isPeriodicPt (minimalPeriod_pos_iff_mem_periodicPts.1 hn) hv
 
