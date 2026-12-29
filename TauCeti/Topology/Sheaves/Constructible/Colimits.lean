@@ -190,8 +190,8 @@ theorem IsFiniteConstantOn.biprod {F G : X.Sheaf (ModuleCat.{u} Λ)} {Z : Set X}
 /-- The direct sum of two constructible sheaves on a topological space is constructible. -/
 theorem IsConstructible.biprod {F G : X.Sheaf (ModuleCat.{u} Λ)} (hF : F.IsConstructible)
     (hG : G.IsConstructible) : (F ⊞ G).IsConstructible :=
-  let ⟨_, _, _, hZ, hd, hU, h⟩ := hF.exists_common_partition hG
-  isConstructible_of_finite hZ hd hU fun i ↦ (h i).1.biprod (h i).2
+  isConstructible_def.2 ((hF.hasConstructibleStratification_and hG).mono fun _ h ↦
+    h.1.biprod h.2)
 
 /-- A morphism of sheaves which are finite constant on `Z` is finite constant near each point of
 `Z`. -/
@@ -231,7 +231,8 @@ theorem IsConstructible.exists_partition_map {F G : X.Sheaf (ModuleCat.{u} Λ)}
     ∃ (ι : Type) (_ : Finite ι) (Z : ι → Set X),
       (∀ i, Topology.IsConstructible (Z i) ∧ IsLocallyClosed (Z i)) ∧
       Pairwise (Disjoint on Z) ∧ ⋃ i, Z i = Set.univ ∧ ∀ i, IsFiniteConstantMapOn f (Z i) := by
-  obtain ⟨ι, _, Z, hZ, hZd, hZU, h⟩ := hF.exists_common_partition hG
+  obtain ⟨_, Z, hZ, hZd, hZU, h⟩ := TauCeti.hasConstructibleStratification_iff_exists_fin.1
+    (hF.hasConstructibleStratification_and hG)
   choose n W hW hWd hWU hWf using fun i ↦ (hZ i).1.exists_finite_partition (hZ i).2
     (hZ i).1.isCompact fun z hz ↦ exists_isFiniteConstantMapOn f (h i).1 (h i).2 hz
   refine ⟨Σ i, Fin (n i), inferInstance, fun p ↦ W p.1 p.2, fun p ↦ hW _ _, ?_, ?_,

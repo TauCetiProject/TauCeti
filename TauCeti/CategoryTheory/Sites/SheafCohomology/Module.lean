@@ -197,7 +197,8 @@ def pullbackFreeModuleYonedaSheafIso (U : C) :
 
 /-- The adjoint of the pullback comparison preserves the corresponding section. -/
 -- No simp attribute: the simplifier normalizes the type of pushforward sections first.
-lemma sectionsEquiv_homEquiv_pullbackFreeModuleYonedaSheafIso_hom_comp {U : C}
+lemma freeModuleYonedaSheafSectionsEquivOfRing_homEquiv_pullbackFreeModuleYonedaSheafIso_hom_comp
+    {U : C}
     {F : Sheaf K (ModuleCat.{v} R)}
     (g : (freeModuleYonedaSheafFunctor K R).obj (u.obj U) ⟶ F) :
     freeModuleYonedaSheafSectionsEquivOfRing J R U

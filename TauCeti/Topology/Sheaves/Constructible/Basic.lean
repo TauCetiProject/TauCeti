@@ -52,8 +52,6 @@ constant but not constructible.
   on which the sheaf is finite constant.
 * `TopCat.Sheaf.isConstructible_of_finite`: the same with a stratification indexed by any finite
   type.
-* `TopCat.Sheaf.IsConstructible.exists_common_partition`: two constructible sheaves are finite
-  constant on the members of a common finite constructible partition.
 * `TopCat.Sheaf.IsFiniteConstant.pullback`, `TopCat.Sheaf.IsFiniteConstantOn.pullback`: stability
   under inverse images.
 * `TopCat.Sheaf.IsFiniteConstantOn.mono`: finite constancy passes to smaller subsets.
@@ -273,18 +271,6 @@ theorem IsConstructible.hasConstructibleStratification_and {F G : X.Sheaf (Modul
     TauCeti.HasConstructibleStratification fun Z ↦
       F.IsFiniteConstantOn Z ∧ G.IsFiniteConstantOn Z :=
   hF.and hG (fun _ _ h h' ↦ h'.mono h) fun _ _ h h' ↦ h'.mono h
-
-/-- Two constructible sheaves are finite constant on the members of a common finite partition into
-constructible locally closed sets. -/
-theorem IsConstructible.exists_common_partition {F G : X.Sheaf (ModuleCat.{u} Λ)}
-    (hF : F.IsConstructible) (hG : G.IsConstructible) :
-    ∃ (ι : Type) (_ : Finite ι) (Z : ι → Set X),
-      (∀ i, Topology.IsConstructible (Z i) ∧ IsLocallyClosed (Z i)) ∧
-      Pairwise (Disjoint on Z) ∧ ⋃ i, Z i = Set.univ ∧
-      ∀ i, F.IsFiniteConstantOn (Z i) ∧ G.IsFiniteConstantOn (Z i) := by
-  obtain ⟨n, Z, hZ, hd, hU, h⟩ := TauCeti.hasConstructibleStratification_iff_exists_fin.1
-    (hF.hasConstructibleStratification_and hG)
-  exact ⟨Fin n, inferInstance, Z, hZ, hd, hU, h⟩
 
 /-- The stalks of a constructible sheaf are finitely generated. -/
 theorem IsConstructible.finite_stalk {F : X.Sheaf (ModuleCat.{u} Λ)} (hF : F.IsConstructible)

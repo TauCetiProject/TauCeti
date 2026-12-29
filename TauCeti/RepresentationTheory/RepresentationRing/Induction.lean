@@ -8,6 +8,8 @@ module
 public import TauCeti.RepresentationTheory.Induction.Character
 public import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Projection
 public import TauCeti.RepresentationTheory.RepresentationRing.Finrank
+import TauCeti.RepresentationTheory.AsModule
+import TauCeti.RepresentationTheory.Induction.TrivialSubgroup
 
 /-!
 # Induction is a homomorphism of modules over the representation ring
@@ -62,7 +64,10 @@ statements — it is inherited from `TauCeti.indFDRepProjection`, which is built
   induced representation.
 * `TauCeti.repRingInd_mul_repRingRes`: **the projection formula on the representation ring**,
   `Ind (x · Res y) = (Ind x) · y`; induction is a homomorphism of `R(G)`-modules.
-* `TauCeti.repRingInd_bot_one_mul`: `[k[G]] · x = dim(x) [k[G]]` for a finite group `G`.
+* `TauCeti.repRingInd_bot_one_mul`: `[k[G]] · x = dim(x) [k[G]]` for a finite group `G`, where
+  `[k[G]]` is induced from the trivial subgroup; `TauCeti.repRingInd_bot_one` identifies this class
+  with that of the left regular representation, and `TauCeti.of_leftRegular_mul` restates the
+  identity with it.
 * `TauCeti.repRingCharacter_repRingInd`: the character of an induced virtual representation is the
   induced class function of its character.
 * `TauCeti.repRingFinrank_repRingInd`: induction multiplies the virtual dimension by the index.
@@ -160,6 +165,27 @@ theorem repRingInd_bot_one_mul [Finite G] (x : repRing k G) :
   have h : repRingRes k (⊥ : Subgroup G).subtype x = (repRingFinrank k G x : repRing k _) :=
     repRingFinrank_bijective.injective (by simp)
   rw [← repRingInd_mul_repRingRes, h, one_mul, ← zsmul_one, map_zsmul]
+
+/-- **The class induced from the trivial subgroup is the regular class**: inducing the trivial
+representation of `⊥` gives the left regular representation `k[G]`. -/
+theorem repRingInd_bot_one [Finite G] :
+    repRingInd k (⊥ : Subgroup G) 1 = SplitK0.of (FDRep.of (Representation.leftRegular k G)) := by
+  -- The unit of `R(⊥)` is the class of the trivial representation by definition.
+  rw [show (1 : repRing k (⊥ : Subgroup G)) =
+      SplitK0.of (FDRep.of (Representation.trivial k (⊥ : Subgroup G) k)) from rfl, repRingInd_of]
+  -- `Ind_⊥^G k ≅ k[G]` is `Rep.indBotIsoLeftRegular`.
+  refine SplitK0.of_congr (Classical.choice (nonempty_fdRepIso_iff.2 ⟨?_⟩))
+  exact (indFDRepForgetEquiv (G := G)
+    (FDRep.of (Representation.trivial k (⊥ : Subgroup G) k))).trans
+      (Representation.equivOfIso Rep.indBotIsoLeftRegular)
+
+/-- **The regular class absorbs dimensions**: `[k[G]] · x = dim(x) [k[G]]` for every `x` in the
+representation ring of a finite group, over any field. For `x = [V]` this says that `[k[G]]` is an
+eigenvector of multiplication by `[V]`, with eigenvalue `dim V`. -/
+theorem of_leftRegular_mul [Finite G] (x : repRing k G) :
+    SplitK0.of (FDRep.of (Representation.leftRegular k G)) * x =
+      repRingFinrank k G x • SplitK0.of (FDRep.of (Representation.leftRegular k G)) := by
+  rw [← repRingInd_bot_one, repRingInd_bot_one_mul]
 
 /-- **The image of induction is an ideal of the representation ring** of the ambient group, by the
 projection formula. This is the object the Artin and Brauer induction theorems are statements
