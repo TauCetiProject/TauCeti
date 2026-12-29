@@ -186,29 +186,12 @@ private theorem exists_isPullback_pullback_fst_lineBundle {R : Type u} [CommRing
         LineBundleClass.pullback k (LineBundleClass.mk B) = LineBundleClass.mk M := by
   -- The equation is the base change of the equation of `E₀` over a Noetherian domain `R₀`.
   obtain ⟨R₀, _, _, _, W₀, _, φ, rfl⟩ := W.exists_map_eq_of_isElliptic
-  let E₀ := W₀.toEllipticCurveGeom
-  let r : Spec (.of R) ⟶ Spec (.of R₀) := Spec.map (CommRingCat.ofHom φ)
-  have H : IsPullback _ (W₀.map φ).projModelOver E₀.structureMap r :=
-    W₀.isPullback_projModelBaseChange_comp_toEllipticCurveGeomIso_inv φ
-  -- The class of `M` comes from a line bundle `B` on the base change of `E₀` to an affine scheme
-  -- `U` of finite type over `R₀`, through which `r` factors by `ι`.
-  let e : (W₀.map φ).projModel ≅ pullback r E₀.structureMap := H.flip.isoPullback
-  obtain ⟨U, _, _, ι, b, hb⟩ := exists_lineBundleClass_pullback_finiteType E₀.structureMap r
-    (LineBundleClass.pullback e.inv (LineBundleClass.mk M))
+  -- The class of `M` comes from a line bundle on the base change of `E₀` to an affine scheme `U`
+  -- of finite type over `R₀`.
+  obtain ⟨U, _, _, ι, k, b, Hk, -, -, hb⟩ := exists_isPullback_lineBundleClass_pullback_finiteType
+    (W₀.isPullback_projModelBaseChange_comp_toEllipticCurveGeomIso_inv φ) (LineBundleClass.mk M)
   obtain ⟨B, rfl⟩ := LineBundleClass.mk_surjective b
-  let m := ((Over.pullback E₀.structureMap).map ι).left
-  have hfst : m ≫ pullback.fst U.hom E₀.structureMap = pullback.fst r E₀.structureMap ≫ ι.left := by
-    simp [m]
-  have hsnd : m ≫ pullback.snd U.hom E₀.structureMap = pullback.snd r E₀.structureMap := by
-    simp [m]
-  refine ⟨_, E₀, U, isNoetherian_of_finiteType U.hom, e.hom ≫ m, ι.left, B, ?_, ?_⟩
-  · refine IsPullback.of_right (h₁₂ := pullback.snd U.hom E₀.structureMap)
-      (v₁₃ := E₀.structureMap) (h₂₂ := U.hom) ?_ ?_ (IsPullback.of_hasPullback _ _).flip
-    · have hr : ι.left ≫ U.hom = r := Over.w ι
-      rwa [Category.assoc, hsnd, H.flip.isoPullback_hom_snd, hr]
-    · rw [Category.assoc, hfst, H.flip.isoPullback_hom_fst_assoc]
-  · rw [← LineBundleClass.pullback_comp, hb, LineBundleClass.pullback_comp, e.hom_inv_id,
-      LineBundleClass.pullback_id]
+  exact ⟨_, W₀.toEllipticCurveGeom, U, isNoetherian_of_finiteType U.hom, k, ι, B, Hk, hb⟩
 
 /-- **Restriction to an open of the Noetherian model.** Let `E₀` be an elliptic curve over `S₀`,
 `U` a locally Noetherian scheme over `S₀`, and `B` a line bundle on the base change of `E₀` to `U`
@@ -274,14 +257,18 @@ private theorem positiveDegreeCohomology_projModelOver {R : Type u} [CommRing R]
     refine (relativePicardFiberDegree_mk_eq_eulerDegree_pullback E₀.structureMap (T := U)
       (U.left.fromSpecResidueField t) _).trans ?_
     rw [LineBundleClass.pullback_mk, LineBundleClass.eulerDegree_mk]
+    -- The fibre `f₁.fiber t` is `pullback f₁ (U.left.fromSpecResidueField t)`, with inclusion
+    -- `pullback.fst` and structure morphism `pullback.snd` over `Spec κ(t)`.
+    dsimp only [Scheme.Hom.fiber, Scheme.Hom.fiberι, Scheme.Hom.fiberOverSpecResidueField,
+      Scheme.Hom.fiberToSpecResidueField]
+    -- The two sides now differ only by the eta rule `CommRingCat.of κ(t) = κ(t)`.
     rfl
   let D : U.left.Opens := ⟨deg ⁻¹' A,
     isLocallyConstant_relativePicardFiberDegree E₀.structureMap U _ A⟩
   -- The image of `Spec R` lies in `D`, as degrees are preserved by base change.
   have hι : Set.range ι ⊆ Set.range D.ι := by
     rintro _ ⟨p, rfl⟩
-    rw [Scheme.Opens.range_ι]
-    change deg (ι p) ∈ A
+    rw [Scheme.Opens.range_ι, SetLike.mem_coe, TopologicalSpace.Opens.mem_mk, Set.mem_preimage]
     rw [hdeg, ← Hk.eulerDegree_fiber_pullback B p, ← LineBundleClass.eulerDegree_mk,
       ← LineBundleClass.pullback_mk, ← LineBundleClass.pullback_mk, hk,
       LineBundleClass.pullback_mk, LineBundleClass.eulerDegree_mk]
@@ -291,7 +278,7 @@ private theorem positiveDegreeCohomology_projModelOver {R : Type u} [CommRing R]
   refine (positiveDegreeCohomology_of_isPullback_of_factors E₀ B D hA (fun t ht ↦ ?_)
     (ι := IsOpenImmersion.lift D.ι ι hι) (by rwa [IsOpenImmersion.lift_fac])).of_iso e
   rw [← hdeg]
-  exact ht
+  exact Set.mem_preimage.1 (TopologicalSpace.Opens.mem_mk.1 ht)
 
 /-! ### An arbitrary base -/
 
