@@ -13,7 +13,7 @@ import TauCeti.NumberTheory.ModularForms.Parity
 import TauCeti.RepresentationTheory.GaloisDescent.Coordinatewise
 
 /-!
-# Cusp forms on `Γ₁(N)` defined over a subfield of `ℂ`
+# Modular forms and cusp forms on `Γ₁(N)` defined over a subfield of `ℂ`
 
 For a subfield `K` of `ℂ`, the cusp forms on `Γ₁(N)` whose `q`-expansion coefficients at `∞` lie
 in `K` form a `K`-subspace `TauCeti.CuspForm.definedOver K N k` of `S_k(Γ₁(N))`. This file proves
@@ -21,10 +21,16 @@ that these subspaces are a rational structure on `S_k(Γ₁(N))`, compatible wit
 Hecke operators, in every weight: Deligne–Serre's rational descent (§2.6), here without
 arithmetic models.
 
-Everything rests on the Galois conjugates of cusp forms on `Γ₁(N)`: for every automorphism `τ`
-of `ℂ`, applying `τ` to the coefficients of all diamond translates of a cusp form gives those of
-another cusp form (`CuspForm.exists_qExpansion_diamondOpCusp_eq_map`), obtained through the
-function field of `X(N)` rather than by applying the discontinuous `τ` to a holomorphic function.
+The modular forms on `Γ₁(N)` with coefficients at `∞` in `K` form in the same way a `K`-subspace
+`TauCeti.ModularForm.definedOver K N k` of `M_k(Γ₁(N))`, which contains a cusp form exactly when
+`TauCeti.CuspForm.definedOver K N k` does. This file has its definition and its coefficient
+functionals; that it is a rational structure is proved through arithmetic modular forms in
+`TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.ArithmeticForm.DefinedOver`.
+
+For cusp forms, everything rests on Galois conjugates: for every automorphism `τ` of `ℂ`, applying
+`τ` to the coefficients of all diamond translates of a cusp form on `Γ₁(N)` gives those of another
+cusp form (`CuspForm.exists_qExpansion_diamondOpCusp_eq_map`), obtained through the function field
+of `X(N)` rather than by applying the discontinuous `τ` to a holomorphic function.
 
 * **Diamond stability.** If `f` is defined over `K` and `τ` fixes `K`, the conjugate of `f` by `τ`
   has the `q`-expansion of `f`, so it is `f`; hence `τ` fixes the coefficients of every diamond
@@ -49,6 +55,9 @@ function field of `X(N)` rather than by applying the discontinuous `τ` to a hol
 
 ## Main definitions
 
+* `TauCeti.ModularForm.definedOver K N k`, `TauCeti.ModularForm.qExpansionCoeffDefinedOverₗ n`: the
+  modular forms on `Γ₁(N)` of weight `k` with `q`-expansion coefficients at `∞` in `K`, as a
+  `K`-subspace of `M_k(Γ₁(N))`, and the `n`-th coefficient of such a form.
 * `TauCeti.CuspForm.definedOver K N k`: the cusp forms on `Γ₁(N)` of weight `k` with
   `q`-expansion coefficients at `∞` in `K`, as a `K`-subspace of `S_k(Γ₁(N))`.
 * `TauCeti.CuspForm.qExpansionCoeffDefinedOverₗ n`: the `n`-th coefficient of such a form, as a
@@ -91,13 +100,18 @@ public section
 open Module Matrix.SpecialLinearGroup CongruenceSubgroup ModularForm HeckeRing.GL2 UpperHalfPlane
 open scoped MatrixGroups
 
-namespace TauCeti.CuspForm
+namespace TauCeti
+
+/-! ### Modular forms -/
+
+namespace ModularForm
 
 variable (K : IntermediateField ℚ ℂ) (N : ℕ) (k : ℤ)
 
-/-- The cusp forms on `Γ₁(N)` of weight `k` whose `q`-expansion coefficients at `∞` all lie in the
-subfield `K` of `ℂ`: the cusp forms defined over `K`, as a `K`-subspace of `S_k(Γ₁(N))`. -/
-noncomputable def definedOver : Submodule K (CuspForm ((Gamma1 N).map (mapGL ℝ)) k) where
+/-- The modular forms on `Γ₁(N)` of weight `k` whose `q`-expansion coefficients at `∞` all lie in
+the subfield `K` of `ℂ`: the modular forms defined over `K`, as a `K`-subspace of
+`M_k(Γ₁(N))`. -/
+noncomputable def definedOver : Submodule K (ModularForm ((Gamma1 N).map (mapGL ℝ)) k) where
   carrier := {f | ∀ n : ℕ, (qExpansion 1 f).coeff n ∈ K}
   add_mem' {f g} hf hg n := by
     simpa [ModularForm.qExpansion_add one_pos (one_mem_strictPeriods_Gamma1_map N)] using
@@ -112,9 +126,58 @@ variable {K N k}
 
 /-- Membership in `definedOver`: every coefficient at `∞` lies in `K`. -/
 @[simp]
+theorem mem_definedOver_iff {f : ModularForm ((Gamma1 N).map (mapGL ℝ)) k} :
+    f ∈ definedOver K N k ↔ ∀ n : ℕ, (qExpansion 1 f).coeff n ∈ K :=
+  Iff.rfl
+
+/-- The `n`-th `q`-expansion coefficient at `∞`, as a `K`-valued `K`-linear functional on the
+modular forms defined over `K`. -/
+noncomputable def qExpansionCoeffDefinedOverₗ (n : ℕ) : definedOver K N k →ₗ[K] K :=
+  LinearMap.restrictScalarsRange (definedOver K N k).subtype (Algebra.linearMap K ℂ)
+    (FaithfulSMul.algebraMap_injective K ℂ)
+    (PowerSeries.coeff n ∘ₗ
+      qExpansionLinearMap one_pos (one_mem_strictPeriods_Gamma1_map N) k)
+    fun f ↦ ⟨⟨_, mem_definedOver_iff.mp f.property n⟩, by simp⟩
+
+/-- In `ℂ`, the value of `qExpansionCoeffDefinedOverₗ n` is the `n`-th coefficient. -/
+@[simp]
+theorem coe_qExpansionCoeffDefinedOverₗ_apply (n : ℕ) (f : definedOver K N k) :
+    (qExpansionCoeffDefinedOverₗ n f : ℂ) = (qExpansion 1 f.val).coeff n :=
+  (LinearMap.restrictScalarsRange_apply (definedOver K N k).subtype (Algebra.linearMap K ℂ)
+    (FaithfulSMul.algebraMap_injective K ℂ) _ _ f).trans (by simp)
+
+/-- A form defined over `K` is defined over every larger field. -/
+theorem mem_definedOver_of_le {L : IntermediateField ℚ ℂ} (h : K ≤ L)
+    {f : ModularForm ((Gamma1 N).map (mapGL ℝ)) k} (hf : f ∈ definedOver K N k) :
+    f ∈ definedOver L N k :=
+  fun n ↦ h (hf n)
+
+end ModularForm
+
+/-! ### Cusp forms -/
+
+namespace CuspForm
+
+variable (K : IntermediateField ℚ ℂ) (N : ℕ) (k : ℤ)
+
+/-- The cusp forms on `Γ₁(N)` of weight `k` whose `q`-expansion coefficients at `∞` all lie in the
+subfield `K` of `ℂ`: the cusp forms defined over `K`, as a `K`-subspace of `S_k(Γ₁(N))`. -/
+noncomputable def definedOver : Submodule K (CuspForm ((Gamma1 N).map (mapGL ℝ)) k) :=
+  (ModularForm.definedOver K N k).comap (CuspForm.toModularFormₗ.restrictScalars K)
+
+variable {K N k}
+
+/-- Membership in `definedOver`: every coefficient at `∞` lies in `K`. -/
+@[simp]
 theorem mem_definedOver_iff {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} :
     f ∈ definedOver K N k ↔ ∀ n : ℕ, (qExpansion 1 f).coeff n ∈ K :=
   Iff.rfl
+
+/-- A cusp form is defined over `K` if and only if it is so as a modular form. -/
+theorem modularForm_mem_definedOver_iff {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} :
+    (f : ModularForm ((Gamma1 N).map (mapGL ℝ)) k) ∈ ModularForm.definedOver K N k ↔
+      f ∈ definedOver K N k := by
+  rw [ModularForm.mem_definedOver_iff, mem_definedOver_iff, ModularFormClass.coe_modularForm]
 
 /-- The `n`-th `q`-expansion coefficient at `∞`, as a `K`-valued `K`-linear functional on the cusp
 forms defined over `K`. -/
@@ -151,7 +214,7 @@ theorem diamondOpCusp_mem_definedOver (d : (ZMod N)ˣ) {f : CuspForm ((Gamma1 N)
         (definedOver K 0 k).smul_mem (⟨(-1) ^ k, zpow_mem (neg_mem (one_mem K)) k⟩ : K) hf
   -- an automorphism `τ` of `ℂ` fixing `K` sends `f` to a conjugate with the `q`-expansion of `f`,
   -- hence to `f`, so it fixes the coefficients of every diamond translate of `f`
-  intro n
+  refine mem_definedOver_iff.mpr fun n ↦ ?_
   suffices h : (qExpansion 1 (diamondOpCusp k d f)).coeff n ∈ Set.range (algebraMap K ℂ) by
     simpa using h
   refine (IsAlgClosed.mem_range_algebraMap_iff_fixed _).mpr fun τ ↦ ?_
@@ -221,7 +284,7 @@ theorem _root_.Module.Basis.repr_mem_of_mem_definedOver {ι : Type*}
   -- `τ` fixes the coefficients of the forms defined over `K`, in particular those of the `b j`
   have hτ {g : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} (hg : g ∈ definedOver K N k) (n : ℕ) :
       τ ((qExpansion 1 g).coeff n) = (qExpansion 1 g).coeff n := by
-    simpa using τ.commutes ⟨_, hg n⟩
+    simpa using τ.commutes ⟨_, mem_definedOver_iff.mp hg n⟩
   have hτb (j : ι) (n : ℕ) := hτ (hb j) n
   have hg : b.repr.symm ((b.repr f).mapRange τ τ.map_zero) = f :=
     CuspForm.qExpansion_injective one_pos (one_mem_strictPeriods_Gamma1_map N) <|
@@ -275,7 +338,8 @@ variable [NeZero N]
 `p ^ (k - 1)` of the recurrence for the coefficients of `Tₚ f` is rational for every integer `k`. -/
 theorem heckeTCuspNat_mem_definedOver {p : ℕ} (hp : p.Prime)
     {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} (hf : f ∈ definedOver K N k) :
-    heckeTCuspNat k p (_hn := ⟨hp.ne_zero⟩) f ∈ definedOver K N k := fun n ↦ by
+    heckeTCuspNat k p (_hn := ⟨hp.ne_zero⟩) f ∈ definedOver K N k := by
+  refine mem_definedOver_iff.mpr fun n ↦ ?_
   have : NeZero p := ⟨hp.ne_zero⟩
   rw [heckeTCuspNat_def, qExpansion_coeff_heckeSlashGamma1CuspFormEnd_diagCosetGamma1_of_prime k hp]
   refine add_mem (hf _) ?_
@@ -301,7 +365,8 @@ theorem exists_basis_mem_definedOver_bot :
   obtain ⟨b, hb⟩ := φ.exists_basis_apply_mem_range_algebraMap (K := ℚ) fun τ f ↦ by
     obtain ⟨g, hg⟩ := CuspForm.exists_qExpansion_diamondOpCusp_eq_map f τ.toRingEquiv
     exact ⟨g, funext fun n ↦ by simp [φ, qExpansion_eq_map_of_diamondOpCusp_eq_map hg]⟩
-  exact ⟨b, fun i n ↦ IntermediateField.mem_bot.mpr (by simpa [φ] using hb i n)⟩
+  exact ⟨b, fun i ↦ mem_definedOver_iff.mpr fun n ↦
+    IntermediateField.mem_bot.mpr (by simpa [φ] using hb i n)⟩
 
 /-- **Descent along an extension.** For subfields `K ⊆ L` of `ℂ`, the cusp forms defined over `L`
 are the `L`-linear combinations of those defined over `K`. -/
@@ -346,4 +411,6 @@ theorem span_setOf_forall_exists_ratCast_eq_eq_top :
   ext f
   simp [IntermediateField.mem_bot]
 
-end TauCeti.CuspForm
+end CuspForm
+
+end TauCeti
