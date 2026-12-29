@@ -55,26 +55,28 @@ measure, both values of the duality are `⊤`, and `X` need not be a numeraire.
 * `MeasureTheory.Measure.klIntegral_eq_boltzmannEntropy`: for σ-finite `P` and finite `μ`,
   `klIntegral P μ` is the Boltzmann entropy of `P` relative to `μ`.
 * `MeasureTheory.Measure.coe_klDiv_add_measure_univ_eq_klIntegral_add`,
-  `MeasureTheory.Measure.klIntegral_eq_klDiv`: comparison with Mathlib's `klDiv`.
-* `MeasureTheory.Measure.klIntegral_eq_erealIntegral_log_inv_rnDeriv`: `klIntegral P μ` is the
-  integral of `log (dμ/dP)⁻¹`, with no absolute continuity or integrability assumption.
-* `MeasureTheory.Measure.klIntegral_withDensity_inv`: `klIntegral P (X⁻¹ P)` is the integral of
-  `log X`, if `X` is almost everywhere measurable for `P` and `X⁻¹` has finite integral with respect
-  to `P`.
+  `MeasureTheory.Measure.klIntegral_eq_klDiv`: comparison with Mathlib's `klDiv`, for finite
+  measures.
+* `MeasureTheory.Measure.klIntegral_eq_erealIntegral_log_inv_rnDeriv`: for σ-finite `P` and finite
+  `μ`, `klIntegral P μ` is the integral of `log (dμ/dP)⁻¹`, with no absolute continuity or
+  integrability assumption.
+* `MeasureTheory.Measure.klIntegral_withDensity_inv`: for σ-finite `P`, `klIntegral P (X⁻¹ P)` is
+  the integral of `log X`, if `X` is almost everywhere measurable for `P` and `X⁻¹` has finite
+  integral with respect to `P`.
 * `MeasureTheory.Measure.klIntegral_cond_restrict`,
   `MeasureTheory.Measure.klDiv_cond_restrict_lt_klIntegral`: the integral from the conditional law
   `Q[|A]` to the restriction of `Q` to `A` is `-log Q(A)` if `0 < Q(A) < ∞`, and `klDiv` is strictly
   smaller if `0 < Q(A) < 1`.
-* `MeasureTheory.Measure.erealIntegral_log_le_klIntegral`: weak duality, for a function which is
-  almost everywhere measurable for `P`.
-* `MeasureTheory.Measure.iSup_erealIntegral_log_eq_klIntegral`: the variational formula for one
-  finite measure `μ`, with a supremum over measurable functions.
+* `MeasureTheory.Measure.erealIntegral_log_le_klIntegral`: weak duality, for finite `P`, σ-finite
+  `μ` and a function which is almost everywhere measurable for `P`.
+* `MeasureTheory.Measure.iSup_erealIntegral_log_eq_klIntegral`: the variational formula for finite
+  measures `P` and `μ`, with a supremum over measurable functions.
 * `MeasureTheory.Measure.mul_log_le_klIntegral`, `MeasureTheory.Measure.klIntegral_nonneg`: lower
   bounds from the masses.
 * `TauCeti.isGreatest_erealIntegral_log`, `TauCeti.isLeast_klIntegral`,
-  `TauCeti.iSup_erealIntegral_log_eq_iInf_klIntegral`: strong duality for a set `𝓔` of functions,
-  almost everywhere measurable for `P`, which contains `1`, if some `X ∈ 𝓔` satisfies
-  `∫ Y / X dP ≤ P(𝓧)` for every `Y ∈ 𝓔`.
+  `TauCeti.iSup_erealIntegral_log_eq_iInf_klIntegral`: strong duality for a finite measure `P` and a
+  set `𝓔` of functions, almost everywhere measurable for `P`, which contains `1`, if some `X ∈ 𝓔`
+  satisfies `∫ Y / X dP ≤ P(𝓧)` for every `Y ∈ 𝓔`.
 
 ## References
 
@@ -188,9 +190,9 @@ theorem klIntegral_eq_klDiv [IsFiniteMeasure P] (h : P univ = μ univ) :
 
 /-! ### The integral as an expected logarithm -/
 
-/-- For finite `μ`, the Kullback–Leibler integral `klIntegral P μ` is the extended integral of
-`log (dμ/dP)⁻¹` with respect to `P`. No absolute continuity is needed: on the part of `P` which is
-singular to `μ`, the density `dμ/dP` vanishes, and the logarithm is `⊤`. -/
+/-- For σ-finite `P` and finite `μ`, the Kullback–Leibler integral `klIntegral P μ` is the extended
+integral of `log (dμ/dP)⁻¹` with respect to `P`. No absolute continuity is needed: on the part of
+`P` which is singular to `μ`, the density `dμ/dP` vanishes, and the logarithm is `⊤`. -/
 theorem klIntegral_eq_erealIntegral_log_inv_rnDeriv [SigmaFinite P] [IsFiniteMeasure μ] :
     klIntegral P μ = erealIntegral P (fun x ↦ ENNReal.log (μ.rnDeriv P x)⁻¹) := by
   have hbot : erealIntegral P (fun x ↦ ENNReal.log (μ.rnDeriv P x)⁻¹) ≠ ⊥ :=
