@@ -14,6 +14,7 @@ import Mathlib.Probability.HasLaw
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Prod.Marginal
 import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Measure.Prod.AESection
 
 /-!
 # Product-measure helpers

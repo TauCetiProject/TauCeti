@@ -23,28 +23,6 @@ to the compensated Gaussian representation of the logarithmic and power kernels.
 
 public section
 
-open MeasureTheory in
-/-- For product-almost every `(x, y)`, if `K (x, ·)` vanishes `ν`-almost everywhere,
-then `K (x, y) = 0`. -/
-theorem AEMeasurable.ae_eq_zero_of_ae_eq_zero_section
-    {X Y Z : Type*} [MeasurableSpace X] [MeasurableSpace Y]
-    [Zero Z] [MeasurableSpace Z] [MeasurableSingletonClass Z]
-    {μ : Measure X} {ν : Measure Y} {K : X × Y → Z} (hK : AEMeasurable K (μ.prod ν)) :
-    ∀ᵐ p ∂μ.prod ν, Function.curry K p.1 =ᵐ[ν] 0 → K p = 0 := by
-  by_cases hν : SFinite ν
-  case neg => simp [Measure.prod_eq_zero_of_not_sfinite hν]
-  let g := hK.mk K
-  have h : ∀ᵐ p ∂μ.prod ν, Function.curry g p.1 =ᵐ[ν] 0 → g p = 0 := by
-    refine (Measure.ae_prod_iff_ae_ae ?_).mpr (.of_forall fun x ↦ ?_)
-    · have he : MeasurableSet {p | g p = 0} := hK.measurable_mk (measurableSet_singleton 0)
-      have hm := TauCeti.measurableSet_setOfPred_ae (ν := ν) (P := fun x y ↦ g (x, y) = 0) he
-      exact (hm.preimage measurable_fst).imp he
-    · dsimp only
-      exact Filter.eventually_imp_distrib_left.mpr fun hx ↦ hx
-  have he := Measure.ae_ae_eq_curry_of_prod hK.ae_eq_mk
-  filter_upwards [hK.ae_eq_mk, h, Measure.quasiMeasurePreserving_fst.ae he] with p hp h₀ hx hK₀
-  exact hp.trans (h₀ (hx.symm.trans hK₀))
-
 namespace MeasureTheory
 
 namespace AEStronglyMeasurable
