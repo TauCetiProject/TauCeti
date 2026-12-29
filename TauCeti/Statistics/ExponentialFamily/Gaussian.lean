@@ -11,10 +11,11 @@ public import TauCeti.Statistics.ExponentialFamily.MaximumLikelihood
 
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.MeasureTheory.Measure.OpenPos
+import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import TauCeti.MeasureTheory.Measure.Dirac
+import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Tilted
 import TauCeti.Statistics.ExponentialFamily.Pi
-import TauCeti.Statistics.GaussianSample.Basic
 
 /-!
 # The Gaussian natural exponential families
@@ -49,6 +50,7 @@ maximizer is then unique.
 * `TauCeti.naturalParameterSpace_volume_prodMk_sq`, `TauCeti.logPartition_volume_prodMk_sq`,
   `TauCeti.exponentialFamilyMeasure_volume_prodMk_sq`,
   `TauCeti.exponentialFamilyMeasure_volume_prodMk_sq_gaussianParam`,
+  `TauCeti.integral_exponentialFamilyMeasure_volume_prodMk_sq`,
   `TauCeti.isMinimalExponentialFamily_volume_prodMk_sq`: single-observation two-parameter
   Gaussian family with statistic `x ↦ WithLp.toLp 2 (x, x ^ 2)`.
 * `TauCeti.isMinimalExponentialFamily_volume_sum_prodMk_sum_sq_iff`,
@@ -251,6 +253,34 @@ theorem exponentialFamilyMeasure_volume_prodMk_sq_gaussianParam (m : ℝ) {v : �
     have hval : (-(2 * -(2 * (v : ℝ))⁻¹))⁻¹ = v := by field_simp
     rw [Real.coe_toNNReal _ (hval.symm ▸ v.coe_nonneg), hval]
 
+/-- The mean map of the single-observation two-parameter Gaussian exponential family at
+`p = (η₁, η₂)` with `η₂ < 0`. -/
+theorem integral_exponentialFamilyMeasure_volume_prodMk_sq {p : WithLp 2 (ℝ × ℝ)}
+    (hp : (WithLp.ofLp p).2 < 0) :
+    ∫ x : ℝ, WithLp.toLp 2 (x, x ^ 2)
+        ∂exponentialFamilyMeasure (volume : Measure ℝ)
+          (fun x : ℝ ↦ WithLp.toLp 2 (x, x ^ 2)) p =
+      WithLp.toLp 2
+        (-(WithLp.ofLp p).1 / (2 * (WithLp.ofLp p).2),
+          (-(2 * (WithLp.ofLp p).2))⁻¹ +
+            ((WithLp.ofLp p).1 / (2 * (WithLp.ofLp p).2)) ^ 2) := by
+  rw [exponentialFamilyMeasure_volume_prodMk_sq hp]
+  set m := -(WithLp.ofLp p).1 / (2 * (WithLp.ofLp p).2)
+  set v := (-(2 * (WithLp.ofLp p).2))⁻¹.toNNReal
+  have hT : Integrable (fun x : ℝ ↦ WithLp.toLp 2 (x, x ^ 2)) (gaussianReal m v) :=
+    Integrable.of_fst_of_snd_prodLp
+      ⟨(memLp_id_gaussianReal 1).integrable le_rfl, (memLp_id_gaussianReal 2).integrable_sq⟩
+  apply WithLp.ofLp_injective
+  ext
+  · rw [WithLp.ofLp_fst, fst_integral_withLp hT, WithLp.ofLp_toLp]
+    simp_rw [WithLp.toLp_fst]
+    exact integral_id_gaussianReal
+  · rw [WithLp.ofLp_snd, snd_integral_withLp hT, WithLp.ofLp_toLp]
+    simp_rw [WithLp.toLp_snd]
+    rw [Probability.integral_sq_gaussianReal,
+      Real.coe_toNNReal _ (inv_nonneg.mpr (by linarith))]
+    simp only [m, neg_div, neg_sq]
+
 /-- The single-observation two-parameter Gaussian family is minimal. -/
 theorem isMinimalExponentialFamily_volume_prodMk_sq :
     IsMinimalExponentialFamily (volume : Measure ℝ) (fun x : ℝ ↦ WithLp.toLp 2 (x, x ^ 2)) := by
@@ -379,10 +409,17 @@ theorem integral_exponentialFamilyMeasure_volume_sum_prodMk_sum_sq {p : WithLp 2
         (Fintype.card ι * (-(WithLp.ofLp p).1 / (2 * (WithLp.ofLp p).2)),
           Fintype.card ι * ((-(2 * (WithLp.ofLp p).2))⁻¹ +
             ((WithLp.ofLp p).1 / (2 * (WithLp.ofLp p).2)) ^ 2)) := by
-  rw [exponentialFamilyMeasure_volume_sum_prodMk_sum_sq hp,
-    integral_sum_prodMk_sum_sq_pi_gaussianReal,
-    Real.coe_toNNReal _ (inv_nonneg.mpr (by linarith))]
-  simp only [neg_div, neg_sq]
+  have hT : Integrable (fun x : ℝ ↦ WithLp.toLp 2 (x, x ^ 2))
+      (exponentialFamilyMeasure (volume : Measure ℝ)
+        (fun x : ℝ ↦ WithLp.toLp 2 (x, x ^ 2)) p) := by
+    rw [exponentialFamilyMeasure_volume_prodMk_sq hp]
+    exact Integrable.of_fst_of_snd_prodLp
+      ⟨(memLp_id_gaussianReal 1).integrable le_rfl, (memLp_id_gaussianReal 2).integrable_sq⟩
+  simp_rw [volume_pi, prod_mk_sum, WithLp.toLp_sum]
+  rw [integral_sum_exponentialFamilyMeasure_pi hT,
+    integral_exponentialFamilyMeasure_volume_prodMk_sq hp]
+  apply WithLp.ofLp_injective
+  ext <;> simp [mul_add]
 
 /-! ### Maximum likelihood and the support convex hull -/
 

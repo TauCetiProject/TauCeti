@@ -5,15 +5,12 @@ Authors: Codex
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Analysis.InnerProductSpace.Projection.Constant
 public import TauCeti.Probability.Distributions.Gaussian.Isotropic
 public import TauCeti.Probability.Distributions.StudentT.ChiSquared
 
-import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import TauCeti.Probability.Distributions.Gaussian.Affine
-import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Moments.Sample.Mean
 
 /-!
@@ -26,10 +23,12 @@ law for the residual sum of squares. Normalizing the mean by the estimated stand
 then gives Student's statistic.
 
 The mean and variance of the Gaussian sample mean (`TauCeti.integral_finiteMean_gaussianSample`
-and `TauCeti.variance_finiteMean_gaussianSample`), as well as the mean
-`TauCeti.integral_sum_prodMk_sum_sq_pi_gaussianReal` of the pair `(∑ i, x i, ∑ i, x i ^ 2)` in
-`WithLp 2 (ℝ × ℝ)`, follow from the general independent-sample moment identities
-`TauCeti.integral_finiteMean_pi` and `TauCeti.variance_finiteMean_pi`.
+and `TauCeti.variance_finiteMean_gaussianSample`) follow from the general independent-sample
+moment identities `TauCeti.integral_finiteMean_pi` and `TauCeti.variance_finiteMean_pi`. For at
+least two observations with positive variance, the residual sum of squares is almost surely
+positive (`ProbabilityTheory.HasLaw.ae_pos_residualSumSquares_gaussianSample`), so the boundary
+`(∑ i, x i) ^ 2 = Fintype.card ι * ∑ i, x i ^ 2` has probability zero
+(`TauCeti.measure_pi_gaussianReal_sq_sum_eq_zero`).
 
 ## References
 
@@ -123,32 +122,6 @@ variable (ι)
   simpa only [id_eq, variance_id_gaussianReal] using
     variance_finiteMean_pi (ι := ι) (memLp_id_gaussianReal' (μ := m) (v := v) 2 (by simp))
 
-variable {ι}
-
-/-- The mean of the pair `(∑ i, x i, ∑ i, x i ^ 2)` (in `WithLp 2 (ℝ × ℝ)`) under an i.i.d.
-`N(m, v)` sample of size `n = Fintype.card ι` is `(n * m, n * (v + m ^ 2))`. -/
-theorem integral_sum_prodMk_sum_sq_pi_gaussianReal (m : ℝ) (v : ℝ≥0) :
-    ∫ x : ι → ℝ, WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2)
-        ∂(Measure.pi fun _ : ι ↦ gaussianReal m v) =
-      WithLp.toLp 2 (Fintype.card ι * m, Fintype.card ι * (v + m ^ 2)) := by
-  rcases isEmpty_or_nonempty ι with _ | _
-  · simp
-  have hT : Integrable (fun y : ℝ ↦ WithLp.toLp 2 (y, y ^ 2)) (gaussianReal m v) :=
-    Integrable.of_fst_of_snd_prodLp
-      ⟨(memLp_id_gaussianReal 1).integrable le_rfl, (memLp_id_gaussianReal 2).integrable_sq⟩
-  have hsingle : ∫ y : ℝ, WithLp.toLp 2 (y, y ^ 2) ∂gaussianReal m v =
-      WithLp.toLp 2 (m, v + m ^ 2) := by
-    apply WithLp.ofLp_injective
-    ext
-    · rw [WithLp.ofLp_fst, fst_integral_withLp hT]
-      exact integral_id_gaussianReal
-    · rw [WithLp.ofLp_snd, snd_integral_withLp hT]
-      exact Probability.integral_sq_gaussianReal m v
-  simp_rw [prod_mk_sum, WithLp.toLp_sum, sum_eq_card_smul_finiteMean (R := ℝ)]
-  rw [integral_smul, integral_finiteMean_pi hT, hsingle]
-  apply WithLp.ofLp_injective
-  ext <;> simp [mul_add]
-
 end TauCeti
 
 namespace ProbabilityTheory
@@ -240,6 +213,24 @@ theorem HasLaw.ae_pos_residualSumSquares_gaussianSample
     (TauCeti.Probability.ae_pos_chiSquaredMeasure hdf)
   have hv' : (0 : ℝ) < v := by exact_mod_cast hv
   exact hpos.mono fun _ h ↦ (div_pos_iff_of_pos_right hv').mp h
+
+/-- For at least two independent Gaussian observations of positive variance, the event where the
+sample variance vanishes (`(∑ xᵢ)² = n ∑ xᵢ²`) has probability zero. -/
+theorem _root_.TauCeti.measure_pi_gaussianReal_sq_sum_eq_zero (h2 : 2 ≤ Fintype.card ι) (m : ℝ)
+    {v : ℝ≥0} (hv : 0 < v) :
+    (Measure.pi fun _ : ι ↦ gaussianReal m v)
+      {x : ι → ℝ | (∑ k, x k) ^ 2 = (Fintype.card ι : ℝ) * ∑ k, x k ^ 2} = 0 := by
+  have hpos := (HasLaw.id (μ := Measure.pi fun _ : ι ↦ gaussianReal m v))
+    |>.ae_pos_residualSumSquares_gaussianSample hv h2
+  refine measure_mono_null (fun x (hEq : (∑ k, x k) ^ 2 = (Fintype.card ι : ℝ) * ∑ k, x k ^ 2) ↦
+    ?_) (ae_iff.mp hpos)
+  have _ : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.mpr (by omega)
+  have h0 : residualSumSquares x = 0 := by
+    rw [residualSumSquares_def, sum_sub_finiteMean_sq x 0]
+    simp only [sub_zero, finiteMean_eq_inv_smul_sum, smul_eq_mul]
+    field_simp
+    linarith
+  simp [h0]
 
 /-- The sampling error of the sample mean in units of its standard deviation is standard
 normal. -/

@@ -10,7 +10,6 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Statistics.Completeness.Basic
 public import TauCeti.Statistics.Sufficiency.Basic
 
-import TauCeti.Analysis.Convex.FiniteMean
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Statistics.ExponentialFamily.Completeness
 import TauCeti.Statistics.ExponentialFamily.Gaussian
@@ -29,9 +28,8 @@ Positive-variance laws belong to the two-parameter Gaussian natural exponential 
 `TauCeti.Statistics.ExponentialFamily.Gaussian`, which gives sufficiency and completeness on the
 open half-plane `{p | (WithLp.ofLp p).2 < 0}`. For samples of size at least two, positive-variance
 laws assign probability zero to the boundary `(∑ i, x i) ^ 2 = n * ∑ i, x i ^ 2` where the
-residual sum of squares vanishes
-(`ProbabilityTheory.HasLaw.ae_pos_residualSumSquares_gaussianSample`), so overriding the
-exponential-family disintegration kernel on that boundary by the deterministic constant sample
+residual sum of squares vanishes (`TauCeti.measure_pi_gaussianReal_sq_sum_eq_zero`), so overriding
+the exponential-family disintegration kernel on that boundary by the deterministic constant sample
 extends sufficiency to zero-variance laws as well.
 
 ## Main results
@@ -60,24 +58,6 @@ open scoped NNReal
 namespace TauCeti
 
 variable {ι : Type*} [Fintype ι]
-
-/-- For at least two independent Gaussian observations of positive variance, the event where the
-sample variance vanishes (`(∑ xᵢ)² = n ∑ xᵢ²`) has probability zero. -/
-private theorem measure_pi_gaussianReal_sq_sum_eq_zero (h2 : 2 ≤ Fintype.card ι) (m : ℝ)
-    {v : ℝ≥0} (hv : 0 < v) :
-    (Measure.pi fun _ : ι ↦ gaussianReal m v)
-      {x : ι → ℝ | (∑ k, x k) ^ 2 = (Fintype.card ι : ℝ) * ∑ k, x k ^ 2} = 0 := by
-  have hpos := (HasLaw.id (μ := Measure.pi fun _ : ι ↦ gaussianReal m v))
-    |>.ae_pos_residualSumSquares_gaussianSample hv h2
-  refine measure_mono_null (fun x (hEq : (∑ k, x k) ^ 2 = (Fintype.card ι : ℝ) * ∑ k, x k ^ 2) ↦
-    ?_) (ae_iff.mp hpos)
-  have _ : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.mpr (by omega)
-  have h0 : residualSumSquares x = 0 := by
-    rw [residualSumSquares_def, sum_sub_finiteMean_sq x 0]
-    simp only [sub_zero, finiteMean_eq_inv_smul_sum, smul_eq_mul]
-    field_simp
-    linarith
-  simp [h0]
 
 /-- Sufficiency of `(∑ i, x i, ∑ i, x i ^ 2)` for i.i.d. Gaussian laws when `ι` has at least two
 elements, obtained by overriding the positive-variance exponential-family disintegration kernel on
