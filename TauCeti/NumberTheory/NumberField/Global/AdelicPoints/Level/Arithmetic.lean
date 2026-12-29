@@ -267,8 +267,8 @@ noncomputable def doubleCosetSubgroupEquivOrbitRelQuotient (Γ : Subgroup (WithC
   doubleCosetRangeEquivOrbitRelQuotient ((finiteDiagonal R K H).domRestrict Γ) fun γ x ↦ by
     rw [Subgroup.smul_def, rational_smul_mk, MonoidHom.domRestrict_apply]
 
-/-- The double coset `Γ x U` corresponds to the `Γ`-orbit of the coset `x U`. (Not a simp lemma, for
-the same reason as `TauCeti.AdelicPoints.doubleCosetEquivOrbitRelQuotient_mk`.) -/
+/-- The double coset `Γ x U` corresponds to the `Γ`-orbit of the coset `x U`. (Not a simp lemma:
+`MonoidHom.coe_range` rewrites the range in the type of the double cosets on the left side.) -/
 theorem doubleCosetSubgroupEquivOrbitRelQuotient_mk (Γ : Subgroup (WithConv (H →ₐ[K] K)))
     (x : FiniteAdelicPoints R K H) :
     doubleCosetSubgroupEquivOrbitRelQuotient U Γ
@@ -277,7 +277,7 @@ theorem doubleCosetSubgroupEquivOrbitRelQuotient_mk (Γ : Subgroup (WithConv (H 
   doubleCosetRangeEquivOrbitRelQuotient_mk _ _ x
 
 /-- The `Γ`-orbit of the coset `x U` corresponds to the double coset `Γ x U`. (Not a simp lemma, for
-the same reason as `TauCeti.AdelicPoints.doubleCosetEquivOrbitRelQuotient_mk`.) -/
+the same reason as `TauCeti.AdelicPoints.doubleCosetSubgroupEquivOrbitRelQuotient_mk`.) -/
 theorem doubleCosetSubgroupEquivOrbitRelQuotient_symm_mk (Γ : Subgroup (WithConv (H →ₐ[K] K)))
     (x : FiniteAdelicPoints R K H) :
     (doubleCosetSubgroupEquivOrbitRelQuotient U Γ).symm

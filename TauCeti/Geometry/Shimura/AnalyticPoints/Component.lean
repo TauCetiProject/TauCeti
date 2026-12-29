@@ -350,6 +350,7 @@ def componentDoubleCosetsEquiv (c : ConnectedComponents D.Point) :
       TauCeti.MulAction.orbitRelQuotientProdComm _ _ _
 
 /-- The double coset of `a` corresponds to the class `[c, a]`. -/
+@[simp]
 theorem componentDoubleCosetsEquiv_mk (c : ConnectedComponents D.Point)
     (a : D.FiniteAdelicPoints) :
     componentDoubleCosetsEquiv c (DoubleCoset.mk _ K a) =
@@ -386,6 +387,7 @@ theorem connectedComponentsEquivComponentDoubleCosets_mk
 
 /-- For `x` in the component `c`, the double coset of `a` corresponds to the component of
 `[x, a]_K`. -/
+@[simp]
 theorem connectedComponentsEquivComponentDoubleCosets_symm_mk
     (hK : IsOpen (K : Set D.FiniteAdelicPoints)) (x : D.Point) (a : D.FiniteAdelicPoints) :
     (connectedComponentsEquivComponentDoubleCosets hK (x : ConnectedComponents D.Point)).symm
