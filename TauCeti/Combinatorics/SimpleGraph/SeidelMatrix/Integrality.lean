@@ -36,8 +36,9 @@ has the eigenvalue `-2`, with the constant vectors as eigenspace.
 
 When `S` is annihilated by a split quadratic `(S - ρ₁ I)(S - ρ₂ I) = 0` with `ρ₁ ≠ ρ₂`, its
 eigenspaces at `ρ₁` and `ρ₂` are complementary, so their dimensions `m₁` and `m₂` satisfy
-`m₁ + m₂ = n` and `m₁ ρ₁ + m₂ ρ₂ = 0` (since `tr S = 0`). Because the off-diagonal entries of `S²`
-determine `ρ₁ + ρ₂ = n - 2 - 2a` as an integer whenever `n ≥ 2`, where `a` is the number of odd
+`m₁ + m₂ = n` and `m₁ ρ₁ + m₂ ρ₂ = 0` (since `tr S = 0`). Because comparing corresponding
+off-diagonal entries of `S²` and `S` via `(S²)ᵤᵥ = (ρ₁ + ρ₂) Sᵤᵥ` determines
+`ρ₁ + ρ₂ = n - 2 - 2a` as an integer whenever `n ≥ 2`, where `a` is the number of odd
 triples containing any given pair of distinct vertices
 (`SimpleGraph.add_eq_of_seidelMatrix_sub_smul_one_mul_eq_zero`), distinct multiplicities `m₁ ≠ m₂`
 force `ρ₁` to be rational, hence an integer, and an odd integer whenever `m₁ ≥ 2`.

@@ -97,8 +97,8 @@ computation every matrix model of a Lie algebra performs on its root vectors.
 * `Matrix.mulVecLin_comp_mulVecLin_eq_iff`, `Matrix.mulVecLin_pow_comp_mulVecLin_eq_smul_iff`,
   `Matrix.mulVecLin_sub_smul_one_mul_eq_zero`: the matrix equations `M J = K A`,
   `M ^ k J = ε K`, and `(M - ρ₁ • 1) * (M - ρ₂ • 1) = 0` transport to the corresponding
-  linear maps, and over a field when `ρ₁ ≠ ρ₂` the eigenspace dimensions add up to `card n` and
-  the trace is the weighted sum of those dimensions.
+  linear maps; for the resulting eigenspace-dimension and trace formulas over a field when
+  `ρ₁ ≠ ρ₂`, see `TauCeti/LinearAlgebra/Eigenspace/Matrix.lean`.
 * `Matrix.toLin_apply_fin_two`: for bases indexed by `Fin 2`, the linear map of a matrix acts on
   coordinates by the matrix.
 * `LinearEquiv.map_toMatrix_mul_map_toMatrix_symm`: even after applying a ring homomorphism to
