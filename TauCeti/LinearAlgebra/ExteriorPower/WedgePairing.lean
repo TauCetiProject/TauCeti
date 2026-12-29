@@ -20,14 +20,14 @@ wedge product of pure exterior products concatenates their vector families. Pair
 `g₀ ∧ ⋯ ∧ gₙ` with `θ ∧ v` expands along the last vector `v` (`pairingDual_ιMulti_wedge`). A
 trivialisation in a specified top degree gives the wedge pairing by composing the wedge product
 with that trivialisation; the degree transports disappear after identifying the degree with the
-finrank, and a wedge pairing is the trivialisation of the exterior-algebra product of its arguments;
-it vanishes on a pair whose wedge product vanishes. The wedge product of the images of `⋀ᵏ M` and
-`⋀ˡ M` under a linear map vanishes when `⋀ᵏ⁺ˡ M` does (`exteriorPower.wedge_map_map_eq_zero`).
-For a free module the wedge pairing is injective in its first argument
-(`exteriorPower.wedgePairing_injective`), so summands whose cross wedge products vanish are
-annihilators of each other (`exteriorPower.mem_iff_forall_wedgePairing_of_codisjoint`).
+finrank, and a wedge pairing is the trivialisation of the exterior-algebra product of its arguments.
 In particular, rescaling the trivialisation by `α` rescales the wedge pairing by `α`, and
 exchanging the two arguments multiplies it by the sign `(-1) ^ (k * l)`.
+A wedge pairing vanishes on a pair whose wedge product vanishes. The wedge product of the images
+of `⋀ᵏ M` and `⋀ˡ M` under a linear map vanishes when `⋀ᵏ⁺ˡ M` does
+(`exteriorPower.wedge_map_map_eq_zero`). For a free module the wedge pairing is injective in its
+first argument (`exteriorPower.wedgePairing_injective`), so summands whose cross wedge products
+vanish are annihilators of each other (`exteriorPower.mem_iff_forall_wedgePairing_of_codisjoint`).
 On the exterior-power bases induced by a basis `b`, Mathlib's
 `exteriorPower.wedgePairing_basis_exteriorPower` evaluates the wedge pairing of `e_s` and `e_t`.
 For the basis-induced trivialisation `b.exteriorPowerFinrankEquiv`, the volume of `b.topVector` is

@@ -25,16 +25,17 @@ under `m ⊗ n ↦ (m, 0) ∧ (0, n)` and the diagonal summand
 (`TauCeti.exteriorPower.isCompl_prodSquareMixed_prodSquareDiag`).
 
 The wedge product `⋀²U × ⋀²U → ⋀⁴U` kills `W ∧ W₀`, `W₀ ∧ W`, `⋀²M ∧ ⋀²M` and `⋀²N ∧ ⋀²N`, since
-each of these products has three factors from `M` or three from `N`. When `M` and `N` are free,
-so that `U` is free of rank four and the wedge pairing to a trivialisation of `⋀⁴U` is perfect,
+each of these products has three factors from `M` or three from `N`. When `M` and `N` are free
+and `U` has rank four, the wedge pairing to a trivialisation of `⋀⁴U` is perfect, and
 each summand is therefore the annihilator of the others: `W` is the annihilator of `W₀`, `W₀`
 that of `W`, and `⋀²N` the annihilator of `W ⊕ ⋀²N`.
 
 Now let `H` be a `σ`-sesquilinear form on `U` for which `M` and `N` are orthogonal, that is
 `U = M ⊥ N`. Then the Gram form `h` of `H` on `⋀²U` makes `W ⊥ W₀` and `⋀²M ⊥ ⋀²N`. Since the
 exterior operator `L` of `H` (`LinearMap.IsExteriorStar`) turns `h` into the wedge pairing,
-`L` preserves `W` and `W₀`, and it exchanges the lines `⋀²M` and `⋀²N`. Neither Hermitian symmetry
-nor nondegeneracy of `H` is needed, and `σ` is arbitrary.
+`L` preserves `W` and `W₀`, and it maps `⋀²M` into `⋀²N` and `⋀²N` into `⋀²M` (an exchange of
+the two lines when `L` is bijective). Neither Hermitian symmetry nor nondegeneracy of `H` is
+needed, and `σ` is arbitrary.
 
 This is the two-plane decomposition of Ichino–Prasanna, (5.11): for `U = U₁ ⊥ U₂` with
 quaternionic planes `U₁`, `U₂`, the summands `W = U₁ ⊗ U₂` and `W₀ = ⋀²U₁ ⊕ ⋀²U₂` of `⋀²U` are
@@ -59,7 +60,8 @@ stable under the right action of the quaternion algebra, in which `j` acts by `L
   `LinearMap.IsExteriorStar.apply_mem_prodSquareDiag`: the exterior operator preserves both
   summands.
 * `LinearMap.IsExteriorStar.apply_map_inl_mem_range_map_inr`,
-  `LinearMap.IsExteriorStar.apply_map_inr_mem_range_map_inl`: it exchanges `⋀²M` and `⋀²N`.
+  `LinearMap.IsExteriorStar.apply_map_inr_mem_range_map_inl`: it maps `⋀²M` into `⋀²N` and
+  `⋀²N` into `⋀²M`.
 
 ## References
 
@@ -163,8 +165,8 @@ theorem mem_prodSquareDiag_iff_forall_wedgePairing {x : ⋀[R]^2 (M × N)} :
     (fun _ hx _ hy ↦ wedge_eq_zero_of_mem_prodSquareDiag_of_mem_prodSquareMixed hx hy)
     fun _ hx _ hy ↦ wedge_eq_zero_of_mem_prodSquareMixed_of_mem_prodSquareDiag hx hy
 
-/-- If `f` and `g` carry `⋀²P₁` and `⋀²P₂`, which have vanishing fourth exterior powers, onto
-spanning parts of the diagonal summand, then the image of `⋀²P₂` is the annihilator of the mixed
+/-- Let `⋀⁴P₁` and `⋀⁴P₂` vanish. If the images of `⋀²P₁` under `f` and `⋀²P₂` under `g`
+together span the diagonal summand, then the image of `⋀²P₂` is the annihilator of the mixed
 summand and of itself. This is the common argument for the lines `⋀²M` and `⋀²N`. -/
 private theorem mem_range_map_iff_forall_wedgePairing {P₁ P₂ : Type*} [AddCommGroup P₁]
     [Module R P₁] [AddCommGroup P₂] [Module R P₂] [Subsingleton (⋀[R]^(2 + 2) P₁)]
@@ -347,29 +349,31 @@ theorem IsExteriorStar.apply_mem_prodSquareDiag (hL : IsExteriorStar H vol hkk L
     rw [isExteriorStar_iff.1 hL]
     exact sesqExteriorPower_eq_zero_of_mem_prodSquareDiag_of_mem_prodSquareMixed h₁ h₂ hx hy
 
-/-- **The exterior operator exchanges `⋀²M` and `⋀²N`**: if `M` and `N` are free with vanishing
-`⋀³` (for instance of rank two) and orthogonal for `H` on `M × N`, the exterior operator `L` of
-`H` on `⋀²(M × N)` maps the image of `⋀²M` into the image of `⋀²N`. -/
+omit h₂ in
+/-- **The exterior operator maps `⋀²M` into `⋀²N`**: if `M` and `N` are free with vanishing
+`⋀³` (for instance of rank two) and `H (m, 0) (0, n) = 0` for all `m` and `n`, the exterior
+operator `L` of `H` on `⋀²(M × N)` maps the image of `⋀²M` into the image of `⋀²N`. -/
 theorem IsExteriorStar.apply_map_inl_mem_range_map_inr (hL : IsExteriorStar H vol hkk L)
     (a : ⋀[R]^2 M) :
     L (map 2 (LinearMap.inl R M N) a) ∈ LinearMap.range (map 2 (LinearMap.inr R M N)) := by
   refine (mem_range_map_inr_iff_forall_wedgePairing vol hkk).2 ⟨fun y hy ↦ ?_, fun b ↦ ?_⟩
-  · rw [isExteriorStar_iff.1 hL]
-    exact sesqExteriorPower_eq_zero_of_mem_prodSquareDiag_of_mem_prodSquareMixed h₁ h₂
-      (map_inl_mem_prodSquareDiag a) hy
+  · obtain ⟨t, rfl⟩ := mem_prodSquareMixed_iff_exists.1 hy
+    rw [isExteriorStar_iff.1 hL]
+    exact sesqExteriorPower_map_inl_prodSquareMixedEquiv_eq_zero h₁ a t
   · rw [isExteriorStar_iff.1 hL]
     exact sesqExteriorPower_map_inl_map_inr_eq_zero h₁ a b
 
-/-- **The exterior operator exchanges `⋀²N` and `⋀²M`**: if `M` and `N` are free with vanishing
-`⋀³` (for instance of rank two) and orthogonal for `H` on `M × N`, the exterior operator `L` of
-`H` on `⋀²(M × N)` maps the image of `⋀²N` into the image of `⋀²M`. -/
+omit h₁ in
+/-- **The exterior operator maps `⋀²N` into `⋀²M`**: if `M` and `N` are free with vanishing
+`⋀³` (for instance of rank two) and `H (0, n) (m, 0) = 0` for all `m` and `n`, the exterior
+operator `L` of `H` on `⋀²(M × N)` maps the image of `⋀²N` into the image of `⋀²M`. -/
 theorem IsExteriorStar.apply_map_inr_mem_range_map_inl (hL : IsExteriorStar H vol hkk L)
     (b : ⋀[R]^2 N) :
     L (map 2 (LinearMap.inr R M N) b) ∈ LinearMap.range (map 2 (LinearMap.inl R M N)) := by
   refine (mem_range_map_inl_iff_forall_wedgePairing vol hkk).2 ⟨fun y hy ↦ ?_, fun a ↦ ?_⟩
-  · rw [isExteriorStar_iff.1 hL]
-    exact sesqExteriorPower_eq_zero_of_mem_prodSquareDiag_of_mem_prodSquareMixed h₁ h₂
-      (map_inr_mem_prodSquareDiag b) hy
+  · obtain ⟨t, rfl⟩ := mem_prodSquareMixed_iff_exists.1 hy
+    rw [isExteriorStar_iff.1 hL]
+    exact sesqExteriorPower_map_inr_prodSquareMixedEquiv_eq_zero h₂ b t
   · rw [isExteriorStar_iff.1 hL]
     exact sesqExteriorPower_map_inr_map_inl_eq_zero h₂ b a
 

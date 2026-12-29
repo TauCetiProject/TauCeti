@@ -23,12 +23,14 @@ sum of two `E`-planes for a `σ`-sesquilinear form `H`. The exterior square of `
 `LinearMap.IsExteriorStar.apply_mem_prodSquareDiag`).
 
 When `H` is Hermitian with volume `J ∈ F`, `⋀²U` is a right module over the quaternion algebra
-`B = ℍ[F,a,b,J]` in which `j` acts by `L`, with the skew-Hermitian form
-`⟨x, y⟩ = b x y - j (J⁻¹ b (L x) y)`, `b = i • h`
+`B = ℍ[F,a,b,J]` in which `j` acts by `L`. For `i ∈ E` and `J` a unit, the form
+`⟨x, y⟩ = b x y - j (J⁻¹ b (L x) y)`, `b = i • h`, built from the Gram form `h` of `H`, is
+skew-Hermitian when `σ i = -i`
 (`LinearMap.IsSymm.nonempty_basis_rightModule_exteriorStar`,
 `LinearMap.IsSymm.skewHermitianForm_exteriorStar_swap`). Since `L` preserves `W` and `W₀`, both
 are right `B`-submodules (`TauCeti.QuaternionAlgebra.coe_rightAction_restrict`), and they are
-orthogonal for `⟨·, ·⟩`, because they are orthogonal for the Gram form `h`. Over a field, when
+orthogonal for `⟨·, ·⟩`, because they are orthogonal for the Gram form `h`; these orthogonality
+theorems hold for every `i ∈ E`. Over a field, when
 `J` and the discriminant of `E` are nonzero, `W` has `B`-rank two and `W₀` has `B`-rank one.
 
 This is the decomposition `⋀²U = W ⊕ W₀` of Ichino–Prasanna, (5.11), for `U = B₁ ⊥ B₂`, which
