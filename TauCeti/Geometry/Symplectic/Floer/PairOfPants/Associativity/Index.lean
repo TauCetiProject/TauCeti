@@ -467,7 +467,6 @@ theorem isFredholm_floerConformalW1pOperator_associativityPerturbation_and_index
     {y : Fin 3 → ℝ → F}
     (hy : ∀ i t, HasDerivAt (y i) ((imInnerSymplecticForm F).hamiltonianVectorField (H i t)
       (y i t)) t)
-    (hyp : ∀ i, Periodic (y i) 1)
     (hnd : ∀ i, IsNondegenerateFixedPt 𝓘(ℝ, F)
       ((imInnerSymplecticForm F).timeDependentHamiltonianFlow (H i) (hX i) 0 1) (y i 0))
     {Hout : ℝ → F → ℝ} (hHout : Periodic Hout 1) (hHouts : ContDiff ℝ 3 (uncurry Hout))
@@ -477,7 +476,6 @@ theorem isFredholm_floerConformalW1pOperator_associativityPerturbation_and_index
     {yout : ℝ → F}
     (hyout : ∀ t, HasDerivAt yout
       ((imInnerSymplecticForm F).hamiltonianVectorField (fun y ↦ -Hout (-t) y) (yout t)) t)
-    (hyoutp : Periodic yout 1)
     (hndout : IsNondegenerateFixedPt 𝓘(ℝ, F)
       ((imInnerSymplecticForm F).timeDependentHamiltonianFlow (fun t y ↦ -Hout (-t) y) hXout 0 1)
         (yout 0))
@@ -544,7 +542,7 @@ theorem isFredholm_floerConformalW1pOperator_associativityPerturbation_and_index
       hG hGs hG' hG's hL hz (u z) v
   -- Beyond the height `max R 1` on every end the family is the datum of the moving input ends.
   have h := isFredholm_floerConformalW1pOperator_and_index_eq_sum_of_movingEnds_of_tendsto hp hpt
-    ha hsep hout hH hHs hX hy hyp hnd hHout hHouts hXout hyout hyoutp hndout hu (R := max R 1)
+    ha hsep hout hH hHs hX hy hnd hHout hHouts hXout hyout hndout hu (R := max R 1)
     (fun _ hz ↦ hK 1 hz) (fun _ hz ↦ hK I hz)
     (fun i _ hζ ↦ associativityPerturbation_realChart_apply_one_eq_and_apply_I_eq (by linarith) hH
       i (by linarith [le_max_right R 1]))

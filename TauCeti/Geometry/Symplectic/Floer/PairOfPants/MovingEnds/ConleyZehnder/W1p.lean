@@ -162,8 +162,6 @@ theorem isFredholm_floerConformalW1pOperator_and_index_eq_sum_of_movingEnds_of_e
           (hHouts.uncurry_neg_comp_neg.of_le (by norm_num))
           (continuous_iff_continuousAt.2 fun t ↦ (hyout t).continuousAt) -
         (Fintype.card ι - 1 : ℝ) * Module.finrank ℂ F := by
-  have hyc (i : ι) : Continuous (y i) := continuous_iff_continuousAt.2 fun t ↦ (hy i t).continuousAt
-  have hyoutc : Continuous yout := continuous_iff_continuousAt.2 fun t ↦ (hyout t).continuousAt
   -- Exponential convergence makes the loops converge uniformly, with slice defects tending to
   -- zero, on every end.
   have hend (i : ι) := (convergesExpAlong_iff.2
@@ -176,8 +174,8 @@ theorem isFredholm_floerConformalW1pOperator_and_index_eq_sum_of_movingEnds_of_e
         (hHouts.uncurry_neg_comp_neg.of_le (by norm_num))).continuous hyout
   have hM := (imInnerSymplecticForm F).isCauchyRiemannField_floerConformalJetCoeff_of_movingEnds hH
     (fun i ↦ (hHs i).of_le (by norm_num)) hHout (hHouts.of_le (by norm_num)) ha hsep hout
-    (fun i ↦ (hyc i).continuousOn) (fun i ↦ (hJe i).of_le one_le_two) hyoutc.continuousOn
-    (hJout.of_le one_le_two) hJeq hJoutq hK hKout (fun z hz ↦ (hJ z hz (u z)).of_le (by norm_num))
+    (fun i ↦ (hJe i).of_le one_le_two) (hJout.of_le one_le_two) hJeq hJoutq hK hKout
+    (fun z hz ↦ (hJ z hz (u z)).of_le (by norm_num))
     (fun z hz ↦ (hKs z hz (u z)).of_le (by norm_num))
     (fun z hz ↦ (hKt z hz (u z)).of_le (by norm_num))
     (fun z hz ↦ (hu.contDiffAt ((isOpen_movingEndsDomain c).mem_nhds hz)).of_le (by norm_num))
@@ -211,7 +209,6 @@ theorem isFredholm_floerConformalW1pOperator_and_index_eq_sum_of_movingEnds_of_t
     {y : ι → ℝ → F}
     (hy : ∀ i t, HasDerivAt (y i) ((imInnerSymplecticForm F).hamiltonianVectorField (H i t)
       (y i t)) t)
-    (hyp : ∀ i, Periodic (y i) 1)
     (hnd : ∀ i, IsNondegenerateFixedPt 𝓘(ℝ, F)
       ((imInnerSymplecticForm F).timeDependentHamiltonianFlow (H i) (hX i) 0 1) (y i 0))
     {Hout : ℝ → F → ℝ} (hHout : Periodic Hout 1) (hHouts : ContDiff ℝ 3 (uncurry Hout))
@@ -221,7 +218,6 @@ theorem isFredholm_floerConformalW1pOperator_and_index_eq_sum_of_movingEnds_of_t
     {yout : ℝ → F}
     (hyout : ∀ t, HasDerivAt yout
       ((imInnerSymplecticForm F).hamiltonianVectorField (fun y ↦ -Hout (-t) y) (yout t)) t)
-    (hyoutp : Periodic yout 1)
     (hndout : IsNondegenerateFixedPt 𝓘(ℝ, F)
       ((imInnerSymplecticForm F).timeDependentHamiltonianFlow (fun t y ↦ -Hout (-t) y) hXout 0 1)
         (yout 0))
@@ -277,13 +273,15 @@ theorem isFredholm_floerConformalW1pOperator_and_index_eq_sum_of_movingEnds_of_t
           (hHouts.uncurry_neg_comp_neg.of_le (by norm_num))
           (continuous_iff_continuousAt.2 fun t ↦ (hyout t).continuousAt) -
         (Fintype.card ι - 1 : ℝ) * Module.finrank ℂ F := by
-  have hyc (i : ι) : Continuous (y i) := continuous_iff_continuousAt.2 fun t ↦ (hy i t).continuousAt
-  have hyoutc : Continuous yout := continuous_iff_continuousAt.2 fun t ↦ (hyout t).continuousAt
+  -- The orbits start at fixed points of the time-one maps, so they have period one.
+  have hyp (i : ι) := ((imInnerSymplecticForm F).periodic_iff_isFixedPt_timeDependentHamiltonianFlow
+    (hH i) (hX i) (hy i)).2 (hnd i).isFixedPt
+  have hyoutp := ((imInnerSymplecticForm F).periodic_iff_isFixedPt_timeDependentHamiltonianFlow
+    (fun t ↦ by simp only [neg_add', hHout.sub_eq]) hXout hyout).2 hndout.isFixedPt
   -- The coefficient field of `D_u` is a Cauchy–Riemann field of the constant structure `i`.
   have hM := (imInnerSymplecticForm F).isCauchyRiemannField_floerConformalJetCoeff_of_movingEnds hH
     (fun i ↦ (hHs i).of_le (by norm_num)) hHout (hHouts.of_le (by norm_num)) ha hsep hout
-    (fun i ↦ (hyc i).continuousOn) (Je := fun _ _ _ ↦ AlmostComplexStructure.ofComplexModule F)
-    (fun _ ↦ contDiff_const) hyoutc.continuousOn
+    (Je := fun _ _ _ ↦ AlmostComplexStructure.ofComplexModule F) (fun _ ↦ contDiff_const)
     (Jout := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) contDiff_const (R₁ := R)
     (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) (fun _ _ _ ↦ rfl) (fun _ _ ↦ rfl) hK
     hKout (fun _ _ ↦ contDiffAt_const) hKs hKt

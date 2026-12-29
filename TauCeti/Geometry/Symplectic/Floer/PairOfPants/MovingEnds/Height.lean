@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Sobolev.Conformal.Height
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Sobolev
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Complex.EquivRealProd
-import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 
 /-!
 # The height function of a sphere with moving input ends

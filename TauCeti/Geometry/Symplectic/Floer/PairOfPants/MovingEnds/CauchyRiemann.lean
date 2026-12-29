@@ -10,10 +10,10 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Section
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Sobolev.Conformal.CauchyRiemann.Fredholm
+import TauCeti.Geometry.Symplectic.Floer.EndLinearization.Chart
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Height
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Transfer
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.W1p
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 import TauCeti.MeasureTheory.Function.LpSeminorm.AbsolutelyContinuous
 
 /-!
@@ -186,18 +186,20 @@ private theorem differentiableAt_and_floerOperator_comp_realChart_eq_zero (ω : 
     DifferentiableAt ℝ (u ∘ realChart fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ ∧
       ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
         (fun p ↦ H i p.2) (u ∘ realChart fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ = 0 := by
-  obtain ⟨r, -, hψ, hψJ, -, hK', hKs₀, hKtH, -⟩ :=
+  obtain ⟨r, hr, hψ, hψJ, hdet, -, hKs₀, hKtH, -⟩ :=
     exists_det_fderiv_eq_sq_and_perturbationPullback_realChart_of_two_le (Hout := Hout)
       hH hHs ha hsep hout hζ.le
   have hud := (hu _ (equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_ne hsep ha
     (two_pos.trans hζ))).differentiableAt one_ne_zero
+  have hψ₀ : fderiv ℝ (realChart fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ ≠ 0 := fun h ↦
+    (pow_pos hr 2).ne' (by rw [← hdet, h]; simp [ContinuousLinearMap.det])
   rw [ω.perturbedFDeriv_congr
     (Ks' := fun z y ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) y 1)
     (Kt' := fun z y ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) y
       Complex.I) u hK.1 hK.2] at hF
-  exact ⟨hud.comp ζ hψ, ω.floerOperator_comp_eq_zero_of_perturbationPullback (H := H i)
-    hψ hψJ hJeq ((hK' 1).differentiable two_ne_zero _)
-    ((hK' Complex.I).differentiable two_ne_zero _) hKs₀ hKtH hud hF⟩
+  refine ⟨hud.comp ζ hψ, ?_⟩
+  rw [ω.floerOperator_comp_of_chart hHs hψ hψJ hψ₀ hJeq hKs₀ hKtH hud,
+    (ω.floerOperator_eq_zero_iff J _ _ u _).2 hF, smul_zero, map_zero, smul_zero, sub_zero]
 
 /-- A solution of the Floer equation on the output end of a sphere with moving input ends, read in
 the positive end chart, solves the equation of the cylindrical end data beyond the height `2`. -/
@@ -216,7 +218,7 @@ private theorem differentiableAt_and_floerOperator_comp_positiveEndChart_inf_eq_
     DifferentiableAt ℝ (u ∘ positiveEndChart inf) ζ ∧
       ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
         (fun p y ↦ -Hout (-p.2) y) (u ∘ positiveEndChart inf) ζ = 0 := by
-  obtain ⟨r, -, hψ, hψJ, -, hK', hKs₀, hKtH, -⟩ :=
+  obtain ⟨-, -, hψ, hψJ, -, -, hKs₀, hKtH, -⟩ :=
     exists_det_fderiv_eq_sq_and_perturbationPullback_positiveEndChart_inf (H := H) hHout hHouts
       hout hζ.le
   have hud := (hu _ (equivRealProdCLM_symm_positiveEndChart_inf_ne
@@ -226,9 +228,10 @@ private theorem differentiableAt_and_floerOperator_comp_positiveEndChart_inf_eq_
     (Ks' := fun z y ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) y 1)
     (Kt' := fun z y ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) y
       Complex.I) u hK.1 hK.2] at hF
-  exact ⟨hud.comp ζ hψ, ω.floerOperator_comp_eq_zero_of_perturbationPullback
-    (H := fun t y ↦ -Hout (-t) y) hψ hψJ hJeq ((hK' 1).differentiable two_ne_zero _)
-    ((hK' Complex.I).differentiable two_ne_zero _) hKs₀ hKtH hud hF⟩
+  refine ⟨hud.comp ζ hψ, ?_⟩
+  rw [ω.floerOperator_comp_of_chart hHouts.uncurry_neg_comp_neg hψ hψJ
+    (fderiv_positiveEndChart_ne_zero inf ζ) hJeq hKs₀ hKtH hud,
+    (ω.floerOperator_eq_zero_iff J _ _ u _).2 hF, smul_zero, map_zero, smul_zero, sub_zero]
 
 /-- **The linearized operator on a sphere with moving input ends is a Cauchy–Riemann operator.**
 Let the ends, the Hamiltonians, the data `(J, K_s, K_t)` and the map `u` be as in
@@ -243,9 +246,9 @@ theorem isCauchyRiemannField_floerConformalJetCoeff_of_movingEnds (ω : Symplect
     (hHout : Periodic Hout 1) (hHouts : ContDiff ℝ 2 (uncurry Hout)) (ha : ∀ i, a i ≠ 0)
     (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
     (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) {x : ι → ℝ → V}
-    (hx : ∀ i, ContinuousOn (x i) (Icc 0 1)) {Je : ι → ℝ → V → AlmostComplexStructure V}
+    {Je : ι → ℝ → V → AlmostComplexStructure V}
     (hJe : ∀ i, ContDiff ℝ 1 fun p : ℝ × V ↦ (Je i p.1 p.2).toLinearMap.toContinuousLinearMap)
-    {xout : ℝ → V} (hxout : ContinuousOn xout (Icc 0 1)) {Jout : ℝ → V → AlmostComplexStructure V}
+    {xout : ℝ → V} {Jout : ℝ → V → AlmostComplexStructure V}
     (hJout : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jout p.1 p.2).toLinearMap.toContinuousLinearMap)
     (hJeq : ∀ i (ζ : ℝ × ℝ), R₁ < ζ.1 →
       J (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) = Je i ζ.2)
@@ -296,24 +299,35 @@ theorem isCauchyRiemannField_floerConformalJetCoeff_of_movingEnds (ω : Symplect
       {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} := fun z hz ↦
     ((hJ z hz).comp z (f := fun z ↦ (z, u z))
       (contDiffAt_id.prodMk (hu z hz))).contDiffWithinAt
-  have hMem := ω.memLp_floerConformalJetCoeff_of_movingEnds hH hHs hHout hHouts ha hsep hout hx hJe
-    hxout hJout hJeq hJoutq hK hKout hJ hKs hKt hu hF hFout hux hδ huxout hδout
-  -- In the chart of an end the structures are `J_e(t)` along `u ∘ ψ_e`, which solves the end
-  -- equation.
+  -- In the chart of an end `u ∘ ψ_e` is differentiable and solves the end equation.
+  have hsol (i : ι) (ζ : ℝ × ℝ) (hζ : max R₁ 2 < ζ.1) :=
+    have h := max_lt_iff.1 hζ
+    ω.differentiableAt_and_floerOperator_comp_realChart_eq_zero (hH i) (hHs i) (ha i) hsep hout
+      h.2 (hJeq i ζ h.1) (hK i ζ h.1) hu (hF i ζ h.1)
+  have hsolout (ζ : ℝ × ℝ) (hζ : max R₁ 2 < ζ.1) :=
+    have h := max_lt_iff.1 hζ
+    ω.differentiableAt_and_floerOperator_comp_positiveEndChart_inf_eq_zero hHout hHouts hout
+      h.2 (hJoutq ζ h.1) (hKout ζ h.1) hu (hFout ζ h.1)
+  -- So the limit loops are continuous, as uniform limits of continuous loops.
+  have hcont {v : ℝ × ℝ → V} {y : ℝ → V}
+      (hv : ∀ ζ : ℝ × ℝ, max R₁ 2 < ζ.1 → DifferentiableAt ℝ v ζ)
+      (h : TendstoUniformlyOn (fun s t ↦ v (s, t)) y atTop (Icc 0 1)) : ContinuousOn y (Icc 0 1) :=
+    h.continuousOn ((eventually_gt_atTop (max R₁ 2)).frequently.mono fun s hs t _ ↦
+      ((hv (s, t) hs).continuousAt.comp (by fun_prop)).continuousWithinAt)
+  have hMem := ω.memLp_floerConformalJetCoeff_of_movingEnds hH hHs hHout hHouts ha hsep hout
+    (fun i ↦ hcont (fun ζ hζ ↦ (hsol i ζ hζ).1) (hux i)) hJe
+    (hcont (fun ζ hζ ↦ (hsolout ζ hζ).1) huxout) hJout hJeq hJoutq hK hKout hJ hKs hKt hu hF hFout
+    hux hδ huxout hδout
+  -- The structures there are `J_e(t)` along `u ∘ ψ_e`.
   have hend (i : ι) := ω.exists_eventually_norm_le_and_norm_fderiv_le_of_floerOperator_eq_zero
     (H := H i) (R := max R₁ 2) ((hHs i).of_le one_le_two) (hJe i)
-    (fun ζ hζ ↦ have h := max_lt_iff.1 hζ
-      ω.differentiableAt_and_floerOperator_comp_realChart_eq_zero (hH i) (hHs i) (ha i) hsep hout
-        h.2 (hJeq i ζ h.1) (hK i ζ h.1) hu (hF i ζ h.1)) (hux i) (hδ i)
+    (hsol i) (hux i) (hδ i)
     (w := (fun z ↦ (J z (u z)).toLinearMap.toContinuousLinearMap) ∘
       realChart fun z ↦ c i + a i * zero.cylindricalEndLift z)
     fun ζ hζ ↦ by rw [comp_apply, comp_apply, hJeq i ζ (max_lt_iff.1 hζ).1]
   have hendout := ω.exists_eventually_norm_le_and_norm_fderiv_le_of_floerOperator_eq_zero
     (H := fun t y ↦ -Hout (-t) y) (R := max R₁ 2) (hHouts.uncurry_neg_comp_neg.of_le one_le_two)
-    hJout
-    (fun ζ hζ ↦ have h := max_lt_iff.1 hζ
-      ω.differentiableAt_and_floerOperator_comp_positiveEndChart_inf_eq_zero hHout hHouts hout
-        h.2 (hJoutq ζ h.1) (hKout ζ h.1) hu (hFout ζ h.1)) huxout hδout
+    hJout hsolout huxout hδout
     (w := (fun z ↦ (J z (u z)).toLinearMap.toContinuousLinearMap) ∘ positiveEndChart inf)
     fun ζ hζ ↦ by rw [comp_apply, comp_apply, hJoutq ζ (max_lt_iff.1 hζ).1]
   exact {

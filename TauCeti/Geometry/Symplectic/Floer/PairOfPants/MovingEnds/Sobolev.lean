@@ -349,11 +349,8 @@ theorem inv_movingEndsWeight_le_det_fderiv_movingEndChart {e : Option ι}
       rw [hz]
       nlinarith [Real.one_le_exp (by positivity : 0 ≤ 2 * π * ζ.1)]
     -- The weight is at least `(1 + |z|²)⁻¹`.
-    have hρ : (1 + ‖z‖ ^ 2)⁻¹ ≤ movingEndsWeight c (positiveEndChart inf ζ) := by
-      rw [movingEndsWeight_apply]
-      have := Finset.sum_nonneg fun j (_ : j ∈ Finset.univ) ↦
-        inv_nonneg.2 (sq_nonneg ‖z - c j‖)
-      linarith
+    have hρ : (1 + ‖z‖ ^ 2)⁻¹ ≤ movingEndsWeight c (positiveEndChart inf ζ) :=
+      inv_one_add_norm_sq_le_movingEndsWeight c _
     refine (inv_le_of_inv_le₀ (by positivity) hρ).trans ?_
     nlinarith [mul_le_mul_of_nonneg_right hπ (sq_nonneg ‖z‖)]
   | some i =>
