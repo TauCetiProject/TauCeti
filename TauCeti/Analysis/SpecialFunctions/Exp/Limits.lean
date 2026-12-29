@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import Mathlib.Topology.Algebra.Group.Order
 
 /-!
 # Limits of the real and complex exponential
@@ -23,6 +24,9 @@ relative error in Linnik's range, small once `x ≥ q ^ L`. Likewise `(sᵐ e^{-
 zero as `s → ∞` for a vector-valued `g` of exponential type less than `κ`. For the complex
 exponential, a function `z t = O(t²)` has `1 - Re (exp (z t)) = -Re (z t) + o(t²)`, so the two
 have the same limit after division by `t²`.
+
+The substitution `x = e^{-1/y}` converts limits as `x ↑ 1` to limits as `y → ∞`.
+Under this substitution, `1 / (1 - x)` is asymptotic to `y`.
 
 ## Main declarations
 
@@ -42,6 +46,8 @@ have the same limit after division by `t²`.
 * `Real.tendsto_const_mul_exp_mul_atBot`: `c e^{κ s} → 0` as `s → -∞`, for `κ > 0`.
 * `Real.exists_mul_exp_neg_div_add_exp_neg_sqrt_le`: `C (e^{-c v / u} + e^{-c √v}) ≤ ε` once
   `L u ≤ v`, uniformly in `u ≥ δ > 0`.
+* `Real.map_exp_neg_inv_atTop` shows that `y ↦ e^{-1/y}` maps `atTop` to `𝓝[<] 1`.
+* `Real.tendsto_inv_one_sub_exp_neg_inv_div_atTop` gives `(1 - e^{-1/y})⁻¹ / y → 1` as `y → ∞`.
 * `Complex.tendsto_one_sub_re_exp_div`: if `g → 0`, `z = O(g)` and `-Re z / g → L`, then
   `(1 - Re (exp z)) / g → L`.
 -/
@@ -167,6 +173,25 @@ theorem exists_mul_exp_neg_div_add_exp_neg_sqrt_le (C : ℝ) {c δ ε : ℝ} (hc
       · simpa only [one_mul, neg_mul] using hD _ ((le_div_iff₀ hu₀).mpr hDv)
       · simpa only [one_mul, neg_mul] using hD _ (le_sqrt_of_sq_le hsq)
     _ = ε := by field_simp [hM.ne']; ring
+
+/-- The substitution `x = exp (-1/y)` parametrizes approach to `1` from below. -/
+theorem map_exp_neg_inv_atTop :
+    map (fun y : ℝ ↦ exp (-y⁻¹)) atTop = 𝓝[<] 1 := by
+  have hp : exp ⁻¹' Set.Iio 1 = Set.Iio 0 := Set.ext fun _ ↦ exp_lt_one_iff
+  have h := isOpenEmbedding_exp.map_nhdsWithin_preimage_eq (Set.Iio 1) 0
+  rw [hp, exp_zero] at h
+  -- Write the substitution as a composition so ← map_map separates inversion, negation and exp.
+  change map (exp ∘ Neg.neg ∘ Inv.inv) (atTop : Filter ℝ) = _
+  rw [← map_map, ← map_map, Filter.map_inv, inv_atTop₀, Filter.map_neg,
+    Filter.neg_nhdsGT, neg_zero, h]
+
+/-- At infinity, `1 / (1 - exp (-1/y))` grows like `y`. -/
+theorem tendsto_inv_one_sub_exp_neg_inv_div_atTop :
+    Tendsto (fun y ↦ (1 - exp (-y⁻¹))⁻¹ / y) atTop (𝓝 1) := by
+  have hd := ((tendsto_exp_mul_sub_one_div (-1)).comp
+    (tendsto_inv_atTop_nhdsGT_zero.mono_right (nhdsGT_le_nhdsNE 0))).neg.inv₀ (by norm_num)
+  simpa only [Function.comp_apply, neg_one_mul, neg_div', neg_sub, inv_div', neg_neg,
+    inv_inv, inv_one] using hd
 
 end Real
 
