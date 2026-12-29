@@ -30,9 +30,9 @@ data `Φ x`, applied to `f` fixed by `K 0`, is then a plain sum over the tuples 
 * `Representation.CoindKernel.IsJointlyInvariant.sum_compUpTo_eq_finsum`,
   `Representation.CoindKernel.IsJointlyInvariant.sum_compUpTo_mem_nsmul`.
 * `Representation.CoindKernel.chainₗ`: the chain of the first `m` lifts, linear in the tensor of
-  the data, with steps `Representation.CoindKernel.chainStep` (`chainStep_of_lt`), `chainₗ_apply`,
-  `chainₗ_tprod` and `chainₗ_tprod_nat`. It needs levels of finite type only below stage `m`, and
-  `ℚ`-module coefficients only from stage `1` on.
+  the data, with steps `Representation.CoindKernel.chainStep` (`chainStep_of_lt`,
+  `chainStep_of_le`), `chainₗ_apply`, `chainₗ_tprod` and `chainₗ_tprod_nat`. It needs levels of
+  finite type only below stage `m`, and `ℚ`-module coefficients only from stage `1` on.
 
 The chain is `LinearMap.compUpTo (fun j ↦ (k j).lift (hK j) (Φ j)) m f`, that is
 `TauCeti.TensorChain.lift` of the lifts on the pure tensor of the data (`lift_tprod_nat`).
@@ -343,7 +343,8 @@ variable {R : Type*} [CommSemiring R] {H G W S : ℕ → Type*} [∀ j, Group (H
   {m : ℕ} (hK : ∀ j < m, HasFiniteType (φ j).range (K j))
 
 /-- Step `j` of the chain of the first `m` lifts: the lift `(k j).lift (hK j _)` for `j < m`
-(`chainStep_of_lt`), and `0` from stage `m` on, where no level of finite type is assumed. -/
+(`chainStep_of_lt`), and `0` from stage `m` on, where no level of finite type is assumed
+(`chainStep_of_le`). -/
 def chainStep (j : ℕ) :
     S j →ₗ[R] (coind (φ j) (σ j)).smoothVectors.toSubmodule →ₗ[R]
       (coind (φ (j + 1)) (σ (j + 1))).smoothVectors.toSubmodule :=
@@ -353,6 +354,10 @@ def chainStep (j : ℕ) :
 theorem chainStep_of_lt {j : ℕ} (hj : j < m) :
     chainStep k hK j = (k j).lift (hK j hj) :=
   dite_eq_left hj
+
+/-- From stage `m` on, step `j` of the chain is `0`. -/
+theorem chainStep_of_le {j : ℕ} (hj : m ≤ j) : chainStep k hK j = 0 :=
+  dite_eq_right hj.not_gt
 
 /-- The **chain of the first `m` lifts**, linear in the tensor of the data: on `⨂ Φ` it is the
 composite of the steps `chainStep k hK j (Φ j)`, that is of the lifts by the `Φ j`
