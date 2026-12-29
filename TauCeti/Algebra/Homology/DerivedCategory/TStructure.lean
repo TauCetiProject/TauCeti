@@ -49,6 +49,8 @@ truncation functors act on cohomology and identifies the objects of the heart wi
 * So the map `τ_{<n} X ⟶ X` induces an isomorphism on `Hᵠ` for `q < n`
   (`DerivedCategory.isIso_homologyFunctor_map_truncLTι_app`), and the map `X ⟶ τ_{≥n} X` induces an
   isomorphism on `Hᵠ` for `n ≤ q` (`DerivedCategory.isIso_homologyFunctor_map_truncGEπ_app`).
+* `DerivedCategory.isIso_descTruncGE_iff` detects isomorphisms from `τ_{≥n} X` to an object in
+  degrees at least `n` on the cohomology of the original map in degrees at least `n`.
 * Let `G` be a triangulated functor from a pretriangulated category with a t-structure to `D(C)`,
   with its canonical t-structure. If `G` is left t-exact, the map `G(τ_{≤ n} X) ⟶ G(X)` induces an
   isomorphism on `Hᵠ` for `q ≤ n`
@@ -268,6 +270,22 @@ lemma isIso_homologyFunctor_map_truncGEπ_app (X : DerivedCategory C) {q n : ℤ
   -- `X ⟶ τ_{≥n} X` is the second map of the truncation triangle, with first object `τ_{<n} X`
   ((t.triangleLTGE n).obj X).isIso_homologyFunctor_map_mor₂_of_isLE
     (t.triangleLTGE_distinguished n X) (t.isLE_truncLT_obj X n (n - 1)) (by lia)
+
+/-- For a map to an object in degrees at least `n`, the induced map from the truncation
+at `n` is an isomorphism exactly when the original map is an isomorphism on `Hⁱ` for `i ≥ n`. -/
+lemma isIso_descTruncGE_iff {X Y : DerivedCategory C} (f : X ⟶ Y) (n : ℤ) [Y.IsGE n] :
+    IsIso (t.descTruncGE f n) ↔ ∀ i : ℤ, n ≤ i → IsIso ((homologyFunctor C i).map f) := by
+  rw [isIso_iff C]
+  have h (i : ℤ) (hi : n ≤ i) :
+      IsIso ((homologyFunctor C i).map (t.descTruncGE f n)) ↔
+        IsIso ((homologyFunctor C i).map f) := by
+    have := isIso_homologyFunctor_map_truncGEπ_app X hi
+    rw [← isIso_comp_left_iff ((homologyFunctor C i).map ((t.truncGEπ n).app X)),
+      ← Functor.map_comp, t.π_descTruncGE]
+  refine ⟨fun hf i hi ↦ (h i hi).mp (hf i), fun hf i ↦ ?_⟩
+  rcases lt_or_ge i n with hi | hi
+  · exact (isZero_of_isGE _ n i hi).isIso (isZero_of_isGE Y n i hi) _
+  · exact (h i hi).mpr (hf i hi)
 
 section Heart
 
