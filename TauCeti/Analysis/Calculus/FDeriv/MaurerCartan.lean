@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Calculus.FDeriv.Div
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Algebra.Ring.SquareZero
@@ -189,18 +190,14 @@ theorem rightMaurerCartan_smul_of_eventuallyEq {c : 𝕜} (hc : c ≠ 0)
   have hd : fderiv 𝕜 O x = c • fderiv 𝕜 O (c • x) := by rw [← h.fderiv_eq, fderiv_comp_smul]
   have hx : O (c • x) = O x := h.self_of_nhds
   ext v
-  rw [smul_apply, rightMaurerCartan_apply, rightMaurerCartan_apply, hd, hx, smul_apply,
-    smul_mul_assoc, smul_smul, inv_mul_cancel₀ hc, one_smul]
+  simp [hd, hx, smul_smul, hc]
 
 /-- **Regularity.** On an open set where `O` is `C^m` with invertible values, the right
 Maurer–Cartan form of `O` is `C^k` for `k + 1 ≤ m`. -/
 theorem contDiffOn_rightMaurerCartan [HasSummableGeomSeries 𝔸] {k m : ℕ∞ω} {s : Set E}
     (hO : ContDiffOn 𝕜 m O s) (hs : IsOpen s) (hunit : ∀ y ∈ s, IsUnit (O y))
     (hkm : k + 1 ≤ m) : ContDiffOn 𝕜 k (rightMaurerCartan 𝕜 O) s := by
-  have hinv : ContDiffOn 𝕜 k (fun y ↦ (O y)⁻¹ʳ) s := fun y hy ↦ by
-    obtain ⟨u, hu⟩ := hunit y hy
-    exact (contDiffAt_ringInverse 𝕜 u).comp_contDiffWithinAt_of_eq y
-      (hO.of_le (le_self_add.trans hkm) y hy) hu.symm
+  have hinv := (hO.of_le (le_self_add.trans hkm)).inverse hunit
   rw [rightMaurerCartan_def]
   exact ((mul 𝕜 𝔸).flip.contDiff.comp_contDiffOn hinv).clm_comp (hO.fderiv_of_isOpen hs hkm)
 

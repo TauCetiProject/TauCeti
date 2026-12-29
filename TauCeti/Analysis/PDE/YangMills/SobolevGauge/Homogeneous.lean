@@ -36,8 +36,9 @@ Maps are total functions into the matrices, and their value at the origin is irr
 * `ClosedSubgroup.IsSmoothHomogeneous.sphereRestriction`: the restriction to the unit sphere.
 * `ClosedSubgroup.IsSmoothHomogeneous.eq_of_eqOn_sphere`: the restriction determines the map.
 * `ClosedSubgroup.IsSmoothHomogeneous.sphereClass_eq`: the homotopy class of `O` on an annulus.
-* `ClosedSubgroup.IsSmoothHomogeneous.lieMaurerCartan_smul`: `O;x` is homogeneous of degree `-1`.
-* `ClosedSubgroup.IsSmoothHomogeneous.exists_norm_lieMaurerCartan_le`: the decay of `O;x`.
+* `ClosedSubgroup.IsSmoothHomogeneous.rightLieMaurerCartan_smul`: `O;x` is homogeneous of
+  degree `-1`.
+* `ClosedSubgroup.IsSmoothHomogeneous.exists_norm_rightLieMaurerCartan_le`: the decay of `O;x`.
 
 ## References
 
@@ -161,27 +162,27 @@ variable {n E : Type*} [Fintype n] [DecidableEq n] {S : CompactMatrixStructureGr
   [NormedAddCommGroup E] [NormedSpace ℝ E] {O : E → Matrix n n ℂ} {x : E}
 
 /-- The Maurer–Cartan form of a smooth homogeneous map is smooth away from the origin. -/
-theorem contDiffOn_lieMaurerCartan (h : S.group.IsSmoothHomogeneous O) :
-    ContDiffOn ℝ ∞ (S.lieMaurerCartan O) {0}ᶜ :=
-  S.contDiffOn_lieMaurerCartan h.contDiffOn isOpen_compl_singleton
+theorem contDiffOn_rightLieMaurerCartan (h : S.group.IsSmoothHomogeneous O) :
+    ContDiffOn ℝ ∞ (S.rightLieMaurerCartan O) {0}ᶜ :=
+  S.contDiffOn_rightLieMaurerCartan h.contDiffOn isOpen_compl_singleton
     (fun x hx ↦ (Matrix.isUnit_iff_isUnit_det _).2
       (isUnit_det_of_mem_image_coe_matrix (h.mem x hx))) le_rfl
 
 /-- **Homogeneity.** For `O` homogeneous of degree zero, `O;x` is homogeneous of degree `-1`. -/
-theorem lieMaurerCartan_smul (h : S.group.IsSmoothHomogeneous O) {c : ℝ} (hc : 0 < c)
-    (hx : x ≠ 0) : S.lieMaurerCartan O (c • x) = c⁻¹ • S.lieMaurerCartan O x :=
-  S.lieMaurerCartan_smul_of_eventuallyEq hc.ne' <|
+theorem rightLieMaurerCartan_smul (h : S.group.IsSmoothHomogeneous O) {c : ℝ} (hc : 0 < c)
+    (hx : x ≠ 0) : S.rightLieMaurerCartan O (c • x) = c⁻¹ • S.rightLieMaurerCartan O x :=
+  S.rightLieMaurerCartan_smul_of_eventuallyEq hc.ne' <|
     (isOpen_ne.eventually_mem hx).mono fun y hy ↦ h.smul_eq c hc y hy
 
 /-- **Decay at infinity.** For `O` smooth and homogeneous of degree zero, `|O;x| ≤ C |x|⁻¹` and
 `|∂(O;x)| ≤ C |x|⁻²` away from the origin. -/
-theorem exists_norm_lieMaurerCartan_le [FiniteDimensional ℝ E]
+theorem exists_norm_rightLieMaurerCartan_le [FiniteDimensional ℝ E]
     (h : S.group.IsSmoothHomogeneous O) :
-    ∃ C : ℝ≥0, ∀ x : E, x ≠ 0 → ‖S.lieMaurerCartan O x‖ ≤ C * ‖x‖⁻¹ ∧
-      ‖fderiv ℝ (S.lieMaurerCartan O) x‖ ≤ C * ‖x‖ ^ (-2 : ℤ) := by
+    ∃ C : ℝ≥0, ∀ x : E, x ≠ 0 → ‖S.rightLieMaurerCartan O x‖ ≤ C * ‖x‖⁻¹ ∧
+      ‖fderiv ℝ (S.rightLieMaurerCartan O) x‖ ≤ C * ‖x‖ ^ (-2 : ℤ) := by
   obtain ⟨C, hC⟩ := exists_norm_iteratedFDeriv_le_mul_zpow_of_smul_eq (N := 1) (d := -1)
-    (h.contDiffOn_lieMaurerCartan.of_le (by exact_mod_cast le_top))
-    fun t ht ξ hξ ↦ by rw [h.lieMaurerCartan_smul ht hξ, zpow_neg_one]
+    (h.contDiffOn_rightLieMaurerCartan.of_le (by exact_mod_cast le_top))
+    fun t ht ξ hξ ↦ by rw [h.rightLieMaurerCartan_smul ht hξ, zpow_neg_one]
   refine ⟨C, fun x hx ↦ ⟨?_, ?_⟩⟩
   · simpa using hC 0 zero_le_one x hx
   · have h1 := hC 1 le_rfl x hx

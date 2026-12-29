@@ -59,8 +59,8 @@ namespace IsExteriorCutoff
 theorem contDiff_smul {k : ℕ∞} (hη : IsExteriorCutoff η) (hf : ContDiffOn ℝ k f {0}ᶜ) :
     ContDiff ℝ k (fun x ↦ η x • f x) :=
   hf.contDiff_smul_of_tsupport_subset isOpen_compl_singleton
-    (hη.contDiff.of_le (mod_cast le_top)).contDiffOn fun _ hx (h0 : _ = 0) ↦
-      notMem_tsupport_iff_eventuallyEq.2 hη.eventually_eq_zero (h0 ▸ hx)
+    (hη.contDiff.of_le (mod_cast le_top)).contDiffOn <|
+      subset_compl_singleton_iff.2 <| notMem_tsupport_iff_eventuallyEq.2 hη.eventually_eq_zero
 
 /-- The difference of two exterior cut-offs has compact support. -/
 theorem hasCompactSupport_sub (hη : IsExteriorCutoff η) (hη' : IsExteriorCutoff η') :

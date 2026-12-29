@@ -28,8 +28,8 @@ Oh and Tataru describe such a connection by a global potential of the form
 
 The pair `(O, B)` is a *good global representative* of `A`, and `O` is a *gauge at infinity* for
 `A`. The form `O;x` decays only as `|x|⁻¹`, with derivatives of size `|x|⁻²`
-(`ClosedSubgroup.IsSmoothHomogeneous.exists_norm_lieMaurerCartan_le`). These rates just fail to give
-`η O;x ∈ \dot W^{1,d/2}(E)`.
+(`ClosedSubgroup.IsSmoothHomogeneous.exists_norm_rightLieMaurerCartan_le`). These rates just fail
+to give `η O;x ∈ \dot W^{1,d/2}(E)`.
 
 This file defines good representatives and proves their elementary properties. The choice of `η` is
 immaterial: another choice changes `B` by a smooth compactly supported form. The gauge at infinity
@@ -88,7 +88,7 @@ structure IsGoodRepresentative (O : E → Matrix n n ℂ) (B A : E → E →L[�
   /-- The remainder is in the critical homogeneous Sobolev space. -/
   memD1p : MemD1p (finrank ℝ E) (finrank ℝ E / 2) ⊤ B μ
   /-- The decomposition of the potential. -/
-  exists_ae_eq : ∃ η, IsExteriorCutoff η ∧ A =ᵐ[μ] fun x ↦ B x - η x • S.lieMaurerCartan O x
+  exists_ae_eq : ∃ η, IsExteriorCutoff η ∧ A =ᵐ[μ] fun x ↦ B x - η x • S.rightLieMaurerCartan O x
 
 /-- `S.IsGaugeAtInfinity O A μ` says that `O` is a **gauge at infinity** for the potential `A`: it
 is the first member of a good global representative of `A`. -/
@@ -109,7 +109,7 @@ theorem isGaugeAtInfinity_iff :
 `B - η O;x`. -/
 theorem isGoodRepresentative_of_isExteriorCutoff (hO : S.group.IsSmoothHomogeneous O)
     (hB : MemD1p (finrank ℝ E) (finrank ℝ E / 2) ⊤ B μ) (hη : IsExteriorCutoff η) :
-    S.IsGoodRepresentative O B (fun x ↦ B x - η x • S.lieMaurerCartan O x) μ :=
+    S.IsGoodRepresentative O B (fun x ↦ B x - η x • S.rightLieMaurerCartan O x) μ :=
   ⟨hO, hB, η, hη, .rfl⟩
 
 namespace IsGoodRepresentative
@@ -131,10 +131,9 @@ theorem mul_const (h : S.IsGoodRepresentative O B A μ) (g : S.group) :
   obtain ⟨η, hη, hAη⟩ := h.exists_ae_eq
   refine ⟨h.isSmoothHomogeneous.mul (ClosedSubgroup.isSmoothHomogeneous_const g), h.memD1p, η, hη,
     hAη.trans (.of_eq ?_)⟩
-  have hg : IsUnit ((g : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) :=
-    (Matrix.isUnit_iff_isUnit_det _).2 (Matrix.UnitaryGroup.det_isUnit _)
+  have hg : IsUnit ((g : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) := Unitary.isUnit_coe
   funext x
-  rw [S.lieMaurerCartan_mul_const hg]
+  rw [S.rightLieMaurerCartan_mul_const hg]
 
 /-- The constant gauge transformation `g` sends a potential with good representative `(O, B)` to one
 with good representative `(gO, Ad(g)B)`. By
@@ -155,7 +154,7 @@ theorem const_mul [OpensMeasurableSpace E]
   rcases eq_or_ne x 0 with rfl | hx0
   · -- At the origin `O` is arbitrary, but the cut-off vanishes.
     simp [hx, hη.eventually_eq_zero.self_of_nhds]
-  rw [hx, S.lieMaurerCartan_const_mul g (hO.eventually_mem hx0), ContinuousLinearMap.comp_sub,
+  rw [hx, S.rightLieMaurerCartan_const_mul g (hO.eventually_mem hx0), ContinuousLinearMap.comp_sub,
     ContinuousLinearMap.comp_smul]
 
 variable [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure]
@@ -167,15 +166,15 @@ theorem exists_contDiff_hasCompactSupport (h : S.IsGoodRepresentative O B A μ)
     (hη : IsExteriorCutoff η) :
     ∃ ψ : E → E →L[ℝ] S.NormedLieAlgebra, ContDiff ℝ ∞ ψ ∧ HasCompactSupport ψ ∧
       S.IsGoodRepresentative O (B + ψ) A μ ∧
-      A =ᵐ[μ] fun x ↦ (B + ψ) x - η x • S.lieMaurerCartan O x := by
+      A =ᵐ[μ] fun x ↦ (B + ψ) x - η x • S.rightLieMaurerCartan O x := by
   obtain ⟨η₀, hη₀, hA⟩ := h.exists_ae_eq
-  have hω := h.isSmoothHomogeneous.contDiffOn_lieMaurerCartan
-  have hψ : ContDiff ℝ ∞ (fun x ↦ (η x - η₀ x) • S.lieMaurerCartan O x) := by
+  have hω := h.isSmoothHomogeneous.contDiffOn_rightLieMaurerCartan
+  have hψ : ContDiff ℝ ∞ (fun x ↦ (η x - η₀ x) • S.rightLieMaurerCartan O x) := by
     simpa only [sub_smul] using (hη.contDiff_smul hω).sub (hη₀.contDiff_smul hω)
-  have hψc : HasCompactSupport (fun x ↦ (η x - η₀ x) • S.lieMaurerCartan O x) :=
-    (hη₀.hasCompactSupport_sub hη).smul_right (f' := S.lieMaurerCartan O)
-  have hA' : A =ᵐ[μ] fun x ↦ (B + fun x ↦ (η x - η₀ x) • S.lieMaurerCartan O x) x -
-      η x • S.lieMaurerCartan O x := by
+  have hψc : HasCompactSupport (fun x ↦ (η x - η₀ x) • S.rightLieMaurerCartan O x) :=
+    (hη₀.hasCompactSupport_sub hη).smul_right (f' := S.rightLieMaurerCartan O)
+  have hA' : A =ᵐ[μ] fun x ↦ (B + fun x ↦ (η x - η₀ x) • S.rightLieMaurerCartan O x) x -
+      η x • S.rightLieMaurerCartan O x := by
     filter_upwards [hA] with x hx
     simp only [hx, Pi.add_apply, sub_smul]
     abel
@@ -185,8 +184,8 @@ theorem exists_contDiff_hasCompactSupport (h : S.IsGoodRepresentative O B A μ)
 /-- **A potential with a good representative is of class `W^{1,d/2}_loc`.** -/
 theorem isRoughPotential (h : S.IsGoodRepresentative O B A μ) : S.IsRoughPotential ⊤ A μ := by
   obtain ⟨η, hη, hA⟩ := h.exists_ae_eq
-  have hω := hη.contDiff_smul h.isSmoothHomogeneous.contDiffOn_lieMaurerCartan
-  have hω' : MemW1pLoc (finrank ℝ E / 2) ⊤ (fun x ↦ η x • S.lieMaurerCartan O x) μ :=
+  have hω := hη.contDiff_smul h.isSmoothHomogeneous.contDiffOn_rightLieMaurerCartan
+  have hω' : MemW1pLoc (finrank ℝ E / 2) ⊤ (fun x ↦ η x • S.rightLieMaurerCartan O x) μ :=
     (hω.of_le (by simp)).memW1pLoc
   exact isRoughPotential_iff.2 <| ((h.memD1p.memW1pLoc ENNReal.half_le_self).sub hω').congr_ae
     (ae_restrict_of_ae hA.symm)
