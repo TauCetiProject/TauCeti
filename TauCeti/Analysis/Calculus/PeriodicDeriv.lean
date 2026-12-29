@@ -20,8 +20,8 @@ import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 import Mathlib.Topology.Instances.Real.Lemmas
-import TauCeti.Analysis.Calculus.ContDiff.CompactFamily
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Topology.Instances.Real.Periodic
 
 /-!
 # Periodicity of the derivative and the logarithmic derivative
@@ -68,12 +68,12 @@ protected so that opening `Function.Periodic` does not shadow `deriv` and `logDe
 * `Function.Periodic.exists_lipschitzWith_of_isCompact`: a continuously differentiable periodic
   map whose support lies in the translates of a compact set by the multiples of its period is
   Lipschitz.
-* `Function.Periodic.exists_forall_lipschitzWith_of_isCompact`: a `C¹` family `f_t` of maps,
-  periodic in `t` and vanishing off a compact set independent of `t`, is uniformly Lipschitz.
-* `Function.Periodic.exists_forall_norm_le_and_lipschitzWith_fderiv_of_isCompact`: such a `C²`
-  family is uniformly bounded, with uniformly bounded and Lipschitz derivatives.
-* `Function.Periodic.exists_forall_norm_le_comp_snd`: such a function, read on `E × ℝ` through
-  the second coordinate, is bounded together with its Fréchet derivative.
+* `Function.Periodic.exists_forall_norm_le_and_norm_fderiv_uncurry_le_of_isCompact`: a `C¹` family
+  `f_t` of maps, periodic in `t`, is bounded over a compact set, uniformly in `t`, with bounded
+  derivative in `(t, y)`.
+* `Function.Periodic.exists_forall_norm_le_comp_snd`: a `C¹` periodic function of a real
+  variable, read on `E × ℝ` through the second coordinate, is bounded together with its Fréchet
+  derivative.
 * `TauCeti.fderiv_add_eq_smul`: a scalar twist `f (x + c) = a • f x` under translation, by a
   scalar from any division semiring acting on the codomain, passes to the Fréchet derivative.
 * `TauCeti.fderiv_apply_eq_zero_of_forall_periodic_smul`: a function invariant under all
@@ -234,45 +234,23 @@ theorem Periodic.exists_lipschitzWith_of_isCompact {E F : Type*} [NormedAddCommG
   · rw [fderiv_of_notMem_tsupport ℝ hx, norm_zero]
     exact NNReal.coe_nonneg _
 
-/-- **Periodic families with compact support are uniformly Lipschitz.** Let `f_t` be a family of
-maps `E → F` that is `C¹` jointly in `(t, y)`, of period `c > 0` in `t`, and zero off a compact set
-`S` independent of `t`. Then the maps `f_t` are Lipschitz with a common constant. -/
-theorem Periodic.exists_forall_lipschitzWith_of_isCompact {E F : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] {f : ℝ → E → F} {c : ℝ}
-    (hper : Periodic f c) (hc : 0 < c) (hf : ContDiff ℝ 1 (uncurry f)) {S : Set E}
-    (hS : IsCompact S) (h0 : ∀ t, ∀ y ∉ S, f t y = 0) : ∃ C, ∀ t, LipschitzWith C (f t) := by
-  have hp : Periodic (uncurry f) ((c, 0) : ℝ × E) := fun p ↦ by
-    simp [uncurry_def, hper p.1]
-  obtain ⟨C, hC⟩ := hp.exists_lipschitzWith_of_isCompact hf (isCompact_Icc.prod hS)
-    (K := Set.Icc (0 : ℝ) c ×ˢ S) fun p hp ↦ by
-      have hsub : support (uncurry f) ⊆ Prod.snd ⁻¹' S :=
-        fun q hq ↦ by_contra fun hqS ↦ hq (h0 q.1 q.2 hqS)
-      have hpS : p.2 ∈ S := closure_minimal hsub (hS.isClosed.preimage continuous_snd) hp
-      -- Translate `p` by a multiple of the period into `[0, c) × S`.
-      obtain ⟨m, ⟨h₁, h₂⟩, -⟩ := existsUnique_add_zsmul_mem_Ico hc p.1 0
-      simp only [zsmul_eq_mul, zero_add] at h₁ h₂
-      refine ⟨m, ⟨?_, ?_⟩, by simpa using hpS⟩ <;> simp <;> linarith
-  refine ⟨C, fun t ↦ ?_⟩
-  have h := hC.comp (LipschitzWith.prodMk_left t)
-  rwa [mul_one] at h
-
-/-- **Periodic families with compact support are uniformly bounded in `C²`.** Let `f_t` be a
-family of maps `E → F` that is `C²` jointly in `(t, y)`, of period `c > 0` in `t`, and zero off a
-compact set `S` independent of `t`. Then the maps `f_t` are bounded, with bounded and Lipschitz
-derivatives, uniformly in `t`. -/
-theorem Periodic.exists_forall_norm_le_and_lipschitzWith_fderiv_of_isCompact {E F : Type*}
+/-- **Periodic families are uniformly bounded in `C¹` over compact sets.** Let `f_t` be a family of
+maps `E → F` that is `C¹` jointly in `(t, y)`, of period `c ≠ 0` in `t`. Then over a compact set of
+`y` the values `f_t(y)` and the derivatives of `(t, y) ↦ f_t(y)` are bounded, uniformly in `t`. -/
+theorem Periodic.exists_forall_norm_le_and_norm_fderiv_uncurry_le_of_isCompact {E F : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {f : ℝ → E → F} {c : ℝ} (hper : Periodic f c) (hc : 0 < c) (hf : ContDiff ℝ 2 (uncurry f))
-    {S : Set E} (hS : IsCompact S) (h0 : ∀ t, ∀ y ∉ S, f t y = 0) :
-    ∃ C : NNReal, ∀ t, (∀ y, ‖f t y‖ ≤ C) ∧ (∀ y, ‖fderiv ℝ (f t) y‖ ≤ C) ∧
-      LipschitzWith C (fderiv ℝ (f t)) := by
-  obtain ⟨C, hC⟩ := hf.exists_forall_norm_le_and_lipschitzWith_fderiv_of_isCompact
-    (isCompact_Icc (a := 0) (b := c)) hS fun t _ ↦ h0 t
-  refine ⟨C, fun t ↦ ?_⟩
-  -- Reduce `t` modulo the period to `[0, c)`.
-  obtain ⟨t', ht', hft⟩ := hper.exists_mem_Ico₀ hc t
-  rw [hft]
-  exact hC t' (Set.Ico_subset_Icc_self ht')
+    {f : ℝ → E → F} {c : ℝ} (hper : Periodic f c) (hc : c ≠ 0) (hf : ContDiff ℝ 1 (uncurry f))
+    {S : Set E} (hS : IsCompact S) :
+    ∃ C, ∀ t, ∀ y ∈ S, ‖f t y‖ ≤ C ∧ ‖fderiv ℝ (uncurry f) (t, y)‖ ≤ C := by
+  have : CompactSpace S := isCompact_iff_compactSpace.1 hS
+  have hp : Periodic (uncurry f) ((c, 0) : ℝ × E) := fun p ↦ by simp [uncurry_def, hper p.1]
+  have hp' : Periodic (fun t (y : S) ↦ (f t y, fderiv ℝ (uncurry f) (t, y))) c := fun t ↦
+    funext fun y ↦ Prod.ext (congrFun (hper t) y) (by simpa using hp.fderiv (𝕜 := ℝ) (t, (y : E)))
+  have hι : Continuous fun p : ℝ × S ↦ (p.1, (p.2 : E)) := by fun_prop
+  obtain ⟨C, hC⟩ := hp'.exists_bound_of_continuous_uncurry hc
+    ((hf.continuous.comp hι).prodMk ((hf.continuous_fderiv one_ne_zero).comp hι))
+  exact ⟨C, fun t y hy ↦
+    ⟨(norm_fst_le _).trans (hC t ⟨y, hy⟩), (norm_snd_le _).trans (hC t ⟨y, hy⟩)⟩⟩
 
 /-- A continuously differentiable periodic function `f` of a real variable with nonzero period,
 read on a product `E × ℝ` through the second coordinate, is bounded together with its Fréchet

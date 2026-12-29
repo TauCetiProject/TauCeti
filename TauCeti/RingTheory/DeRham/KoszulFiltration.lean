@@ -52,6 +52,9 @@ construct the Gauss–Manin connection.
 * `TauCeti.DeRham.d_mem_koszulFiltration`: the de Rham differential preserves `Kʳ`.
 * `TauCeti.DeRham.koszulGradedMap_tmul_map`: the comparison map sends `α ⊗ η` to the class of
   `α ∧ ξ`, for any lift `ξ` of `η`.
+* `TauCeti.DeRham.relative_closed_iff_exists_koszulGradedMap` gives a tensor representative
+  of the absolute differential modulo K² for a relative cycle, a step toward constructing
+  the Katz–Oda connecting map.
 * `TauCeti.DeRham.range_koszulGradedMap` and `TauCeti.DeRham.koszulGradedMap_injective`: its
   range is the image of `Kʳ`, and it is injective for a left exact cotangent sequence with
   `Ω[S⁄A]` projective.
@@ -62,6 +65,8 @@ construct the Gauss–Manin connection.
 * `TauCeti.DeRham.mem_koszulFiltration_and_d_mem_iff` detects cycles in the associated graded
   complex via the relative differential on tensor representatives. Only the comparison in the next
   degree needs to be injective.
+* `TauCeti.DeRham.koszulGradedMap_sub_boundary` identifies the signed relative boundary
+  that makes the Katz–Oda boundary class independent of the chosen lift.
 
 ## References
 
@@ -241,6 +246,28 @@ theorem range_koszulGradedMap (r j : ℕ) :
       (LinearMap.rTensor_surjective _ (LinearEquiv.surjective _))),
     Function.Exact.range_exteriorPowerGradedMap]
 
+/-- The relative image of an absolute form is closed exactly when its absolute
+differential modulo K² is represented by a tensor with one base differential.
+Here δ records the same differential in degree 1 + n. -/
+theorem relative_closed_iff_exists_koszulGradedMap {n : ℕ} (ω : Forms R S n) :
+    let δ : Forms R S (1 + n) :=
+      ⟨(d R S n ω).val, by rw [Nat.add_comm 1 n]; exact (d R S n ω).property⟩
+    d A S n (exteriorPower.map n (map R A S S) ω) = 0 ↔
+      ∃ t, koszulGradedMap R A S 1 n t = Submodule.Quotient.mk δ := by
+  intro δ
+  have shift {m : ℕ} (e : n + 1 = m) (x : Forms R S m)
+      (hx : x.val = (d R S n ω).val) :
+      d R S n ω ∈ koszulFiltration R A S (n + 1) 1 ↔ x ∈ koszulFiltration R A S m 1 := by
+    subst m
+    rw [Subtype.ext hx]
+  rw [← exteriorPower_map_map_d, ← LinearMap.mem_ker,
+    TauCeti.exteriorPower.ker_map_of_surjective (map_surjective R A S),
+    (exact_mapBaseChange_map R A S).linearMap_ker_eq]
+  rw [shift (Nat.add_comm n 1) δ (by simp only [δ]),
+    ← LinearMap.mem_range, range_koszulGradedMap]
+  rw [Submodule.restrictScalars_mem, Submodule.Quotient.mk_mem_map_mkQ_iff
+    (Submodule.exteriorPowerFiltration_antitone _ _ (Nat.le_succ 1))]
+
 /-- If `S ⊗[A] Ω[A⁄R] → Ω[S⁄R]` is injective and `Ω[S⁄A]` is projective, as for `S` smooth
 over `A`, the comparison map
 `Ωʳ_(A/R) ⊗[A] Ωʲ_(S/A) → Ωʳ⁺ʲ_(S/R) ⧸ Kʳ⁺¹` is injective. -/
@@ -316,5 +343,24 @@ theorem mem_koszulFiltration_and_d_mem_iff {r j : ℕ} (ω : Forms R S (r + j))
     exact ⟨hr.mpr hω, fun t ht ↦ (hc t ht).mp hd⟩
   · rintro ⟨⟨t, ht⟩, h⟩
     exact ⟨hr.mp ⟨t, ht⟩, (hc t ht).mpr (h t ht)⟩
+/-- Suppose `ω` and `η` agree modulo Kʳ and `t` and `u` represent their respective
+differentials modulo Kʳ⁺¹. If the graded comparison is injective in bidegree `(r, j + 1)`,
+then `t - u` is the signed relative differential of a representative of `ω - η`.
+For the Katz–Oda boundary (`r = 1`), the sign is negative. -/
+theorem koszulGradedMap_sub_boundary {r j : ℕ} {ω η : Forms R S (r + j)}
+    (h : ω - η ∈ koszulFiltration R A S (r + j) r)
+    (hi : Function.Injective (koszulGradedMap R A S r (j + 1)))
+    {t u : Forms R A r ⊗[A] Forms A S (j + 1)}
+    (ht : koszulGradedMap R A S r (j + 1) t = Submodule.Quotient.mk (d R S (r + j) ω))
+    (hu : koszulGradedMap R A S r (j + 1) u = Submodule.Quotient.mk (d R S (r + j) η)) :
+    ∃ v, koszulGradedMap R A S r j v = Submodule.Quotient.mk (ω - η) ∧
+      t - u = (-1 : ℤ) ^ r • (d A S j).lTensor (Forms R A r) v := by
+  obtain ⟨v, hv⟩ : Submodule.Quotient.mk (ω - η) ∈
+      LinearMap.range (koszulGradedMap R A S r j) := by
+    rw [range_koszulGradedMap]
+    exact ⟨ω - η, h, Submodule.mkQ_apply _ _⟩
+  refine ⟨v, hv, hi ?_⟩
+  rw [map_sub, ht, hu, ← Submodule.Quotient.mk_sub, ← map_sub]
+  rw [map_zsmul, ← koszulQuotientD_koszulGradedMap, hv, koszulQuotientD_mk]
 
 end TauCeti.DeRham

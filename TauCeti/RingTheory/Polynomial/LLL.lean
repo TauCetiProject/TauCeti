@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.RingTheory.Polynomial.Basic
-public import TauCeti.Analysis.InnerProductSpace.GramSchmidt.LLL
+public import TauCeti.Analysis.InnerProductSpace.GramSchmidt.LLL.Basic
 import TauCeti.Algebra.Polynomial.Coeff.Basic
 import TauCeti.Algebra.Polynomial.Div
 import TauCeti.LinearAlgebra.LinearIndependent.Smul

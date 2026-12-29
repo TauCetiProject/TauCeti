@@ -83,6 +83,8 @@ an integer.
   `{0, …, n - 1}`.
 * `TauCeti.sum_range_succ_smul_sub`: Abel's identity, the form of the same formula in which only the
   coefficients of the sum occur.
+* `TauCeti.abs_add_nsmul_le_two_pow_nsmul_of_abs_fwdDiff_iter_le`: if the differences of `f` at `x`
+  of order at most `n` are bounded by `B`, then `|f (x + n • h)| ≤ 2 ^ n • B`.
 * `TauCeti.shift_eq_sum_fwdDiff_iter_of_fwdDiff_iter_eq_zero`: the Gregory–Newton formula with
   `d + 1` terms for a function annihilated by `Δ^(d + 1)`.
 * `TauCeti.fwdDiff_iter_mul_eq_zero`: `Δᵐ⁺ⁿ (f g) = 0` when `Δᵐ f = 0` and `Δⁿ g = 0`.
@@ -362,6 +364,18 @@ theorem sum_range_succ_smul_sub [Module R G] (f : ℕ → R) (z : ℕ → G) (n 
   abel
 
 end Ring
+
+/-! ### Growth of a function with bounded forward differences -/
+
+/-- If the forward differences of `f` at `x` of order at most `n` are bounded by `B`, then
+`|f (x + n • h)| ≤ 2 ^ n • B`, by the Gregory–Newton formula. -/
+theorem abs_add_nsmul_le_two_pow_nsmul_of_abs_fwdDiff_iter_le [LinearOrder G]
+    [IsOrderedAddMonoid G] {h : M} {f : M → G} {x : M} {n : ℕ} {B : G}
+    (hB : ∀ k ≤ n, |Δ_[h]^[k] f x| ≤ B) : |f (x + n • h)| ≤ 2 ^ n • B := by
+  rw [shift_eq_sum_fwdDiff_iter h f n x, ← Nat.sum_range_choose, Finset.sum_smul]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun k hk ↦ ?_)
+  rw [abs_nsmul]
+  exact nsmul_le_nsmul_right (hB k (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk))) _
 
 /-! ### Functions annihilated by an iterated forward difference -/
 

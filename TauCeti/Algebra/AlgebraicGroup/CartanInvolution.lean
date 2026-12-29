@@ -61,6 +61,8 @@ Hence `θ₁ × θ₂` is a Cartan involution exactly when `θ₁` and `θ₂` a
   intertwines `θ` with `ψ`.
 * `TauCeti.IsCartanInvolution.of_forall_exists_comp_eq`: Cartan involutions pass to quotients on
   which twisted real points lift.
+* `TauCeti.IsCartanInvolution.isCompact_setOf_comp_eq`: the real points fixed by a Cartan involution
+  form a compact set.
 * `TauCeti.isCartanInvolution_refl_iff`: the identity is a Cartan involution exactly when the real
   points are compact.
 * `TauCeti.one_mem_twistedRealPoints`: the identity point is twisted-real for every automorphism.
@@ -214,6 +216,19 @@ theorem IsCartanInvolution.of_forall_exists_comp_eq {θ : H ≅ H} {ψ : K ≅ K
           (congrArg (fun y ↦ star (q y)) (ConcreteCategory.congr_hom hcomm x).symm)
     rw [h]
     exact hψ.isCompact.image (continuous_pi fun x ↦ continuous_apply (f.hom x))
+
+open scoped PointTopology in
+/-- **The real points fixed by a Cartan involution are compact.** A real point `p` with `θ(p) = p`
+is a twisted real point, since it equals its complex conjugate, and the real points are closed in
+the complex points. -/
+theorem IsCartanInvolution.isCompact_setOf_comp_eq {θ : H ≅ H} (hθ : IsCartanInvolution θ) :
+    IsCompact {p : H →ₐ[ℝ] ℝ | p.comp (θ.hom.hom : H →ₐ[ℝ] H) = p} := by
+  have hemb : IsClosedEmbedding fun p : H →ₐ[ℝ] ℝ ↦ (Algebra.ofId ℝ ℂ).comp p :=
+    PointTopology.isClosedEmbedding_map_codomain _ Complex.isometry_ofReal.isClosedEmbedding
+  convert hemb.isCompact_preimage (isCartanInvolution_iff_isCompact.1 hθ).2 using 1
+  ext p
+  simp only [Set.mem_ofPred_eq, Set.mem_preimage, mem_twistedRealPoints_iff, AlgHom.ext_iff]
+  exact forall_congr' fun x ↦ by simp [eq_comm]
 
 /-- **The twisted real points of the identity are the real points**, embedded in the complex
 points. -/

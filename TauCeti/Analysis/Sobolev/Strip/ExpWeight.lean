@@ -30,7 +30,9 @@ window `|a| ≤ T` an `ε`-bound is a bound by `ε e^{κ T / 2} e^{-κ |a| / 2}`
 so that this factor beats any constant
 (`TauCeti.StripSobolev.exists_le_and_mul_exp_neg_le`). A bound by a multiple of `e^{-κ |s|}` near
 the ends of the strip extends to the whole strip for a continuous function
-(`TauCeti.StripSobolev.exists_forall_le_mul_exp_of_le_abs`).
+(`TauCeti.StripSobolev.exists_forall_le_mul_exp_of_le_abs`), and the difference of two maps with the
+same exponential asymptotics has such a bound together with its first derivatives
+(`TauCeti.StripSobolev.exists_forall_norm_jet_sub_le_exp`).
 -/
 
 public section
@@ -143,6 +145,42 @@ theorem exists_forall_le_mul_exp_of_le_abs {f : ℝ × ℝ → ℝ} (hf : Contin
   obtain ⟨C', hC'⟩ := exists_forall_le_mul_exp_of_eventually_le hg hev
   simp only [Real.norm_eq_abs] at hC'
   exact ⟨C', fun s t ht ↦ (hfg s ht).trans (hC' s)⟩
+
+/-- **The difference of two maps with the same exponential asymptotics.** Let `u` and `v` be `C¹`
+maps that converge exponentially with their derivatives at both ends of the strip `ℝ × [0, 1]`, to
+the same values `y₋(t)`, `y₊(t)` and derivatives `Λ₋(t)`, `Λ₊(t)`, at the rates `κ₁` and `κ₂`. Then
+the jet of `v - u` is at most `C e^{-min(κ₁, κ₂) |s|}` on the strip. -/
+theorem exists_forall_norm_jet_sub_le_exp {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    {u v : ℝ × ℝ → V} (hu : ContDiff ℝ 1 u) (hv : ContDiff ℝ 1 v) {ym yp : ℝ → V}
+    {Λm Λp : ℝ → ℝ × ℝ →L[ℝ] V} {κ₁ κ₂ C₁ C₂ R₁ R₂ : ℝ}
+    (hdu : ∀ s, ∀ t ∈ Icc (0 : ℝ) 1,
+      (s ≤ -R₁ → ‖u (s, t) - ym t‖ + ‖fderiv ℝ u (s, t) - Λm t‖ ≤ C₁ * exp (-(κ₁ * |s|))) ∧
+      (R₁ ≤ s → ‖u (s, t) - yp t‖ + ‖fderiv ℝ u (s, t) - Λp t‖ ≤ C₁ * exp (-(κ₁ * |s|))))
+    (hdv : ∀ s, ∀ t ∈ Icc (0 : ℝ) 1,
+      (s ≤ -R₂ → ‖v (s, t) - ym t‖ + ‖fderiv ℝ v (s, t) - Λm t‖ ≤ C₂ * exp (-(κ₂ * |s|))) ∧
+      (R₂ ≤ s → ‖v (s, t) - yp t‖ + ‖fderiv ℝ v (s, t) - Λp t‖ ≤ C₂ * exp (-(κ₂ * |s|)))) :
+    ∃ C, ∀ s, ∀ t ∈ Icc (0 : ℝ) 1, ‖jet (v - u) (s, t)‖ ≤ C * exp (-(min κ₁ κ₂ * |s|)) := by
+  set κ := min κ₁ κ₂
+  -- The jet of `v - u` is bounded by the distances of `u` and `v` to the common limit, so it decays
+  -- at the slower of the two rates wherever both distances do.
+  have hend {z : ℝ × ℝ} {y : V} {Λ : ℝ × ℝ →L[ℝ] V}
+      (h₂ : ‖v z - y‖ + ‖fderiv ℝ v z - Λ‖ ≤ C₂ * exp (-(κ₂ * |z.1|)))
+      (h₁ : ‖u z - y‖ + ‖fderiv ℝ u z - Λ‖ ≤ C₁ * exp (-(κ₁ * |z.1|))) :
+      ‖jet (v - u) z‖ ≤ |C₂| * exp (-(κ * |z.1|)) + |C₁| * exp (-(κ * |z.1|)) :=
+    (norm_jet_sub_le_add (hv.differentiable (by simp) z)
+      (hu.differentiable (by simp) z) y Λ).trans (add_le_add
+      (h₂.trans (mul_exp_neg_mul_le_mul_exp_neg_mul (le_abs_self _) (abs_nonneg _)
+        (min_le_right _ _) (abs_nonneg _)))
+      (h₁.trans (mul_exp_neg_mul_le_mul_exp_neg_mul (le_abs_self _) (abs_nonneg _)
+        (min_le_left _ _) (abs_nonneg _))))
+  refine exists_forall_le_mul_exp_of_le_abs (R := max R₁ R₂) (C := |C₂| + |C₁|)
+    (continuous_jet (hv.sub hu)).norm fun s hs t ht ↦ ?_
+  rw [add_mul]
+  rcases le_abs'.1 hs with hs | hs
+  · exact hend ((hdv s t ht).1 (by linarith [le_max_right R₁ R₂]))
+      ((hdu s t ht).1 (by linarith [le_max_left R₁ R₂]))
+  · exact hend ((hdv s t ht).2 ((le_max_right _ _).trans hs))
+      ((hdu s t ht).2 ((le_max_left _ _).trans hs))
 
 /-- **The weight bound on the windows.** If `J ≤ ε` and `|a| ≤ T` or `|b| ≤ T`, then `J` is at
 most `(ε e^{κ T / 2} + K e^{-κ T / 2}) (e^{-κ |a| / 2} + e^{-κ |b| / 2})` for `κ, ε, K ≥ 0`. -/
