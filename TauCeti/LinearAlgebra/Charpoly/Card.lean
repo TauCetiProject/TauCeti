@@ -183,21 +183,6 @@ private theorem natCard_sigma_injective {m r : K[X]} (hm : m.Monic) (hr : r.Moni
   rw [Nat.card_sigma_of_forall_card_eq hfib, hinj, hm.natDegree_mul hr, natCard_GL_fin_add]
   ring
 
-/-- A sum over the monic divisors of a monic polynomial can be taken over the complementary
-divisors: `m ↦ p / m` is an involution on the monic divisors of `p`. -/
-private theorem sum_monic_dvd_divByMonic {R M : Type*} [CommRing R] {p : R[X]}
-    (hp : p.Monic) (hfin : {m : R[X] | m.Monic ∧ m ∣ p}.Finite) [AddCommMonoid M] (F : R[X] → M) :
-    ∑ m ∈ hfin.toFinset, F (p /ₘ m) = ∑ r ∈ hfin.toFinset, F r := by
-  have hcof {m : R[X]} (hm : m ∈ hfin.toFinset) :
-      p /ₘ m ∈ hfin.toFinset ∧ p /ₘ (p /ₘ m) = m := by
-    simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hm ⊢
-    obtain ⟨hm, r, rfl⟩ := hm
-    have hr := hm.of_mul_monic_left hp
-    rw [mul_divByMonic_cancel_left _ hm]
-    exact ⟨⟨hr, dvd_mul_left r m⟩, by rw [mul_comm, mul_divByMonic_cancel_left _ hr]⟩
-  exact Finset.sum_nbij' (p /ₘ ·) (p /ₘ ·) (fun m hm ↦ (hcof hm).1) (fun r hr ↦ (hcof hr).1)
-    (fun m hm ↦ (hcof hm).2) (fun r hr ↦ (hcof hr).2) fun _ _ ↦ rfl
-
 /-- **The recursion for the number of matrices with a given characteristic polynomial.** Over a
 field with `q` elements let `A(r)`, for `r` monic of degree `k`, be the number of `k × k` matrices
 with characteristic polynomial `r`, divided by `|GL_k|`. Then `q ^ deg p * A(p) = ∑_{r ∣ p} A(r)`,
@@ -221,7 +206,7 @@ theorem _root_.Polynomial.Monic.natCard_pow_mul_natCard_charpoly_div_natCard_GL 
   push_cast at h'
   rw [h']
   refine .trans (Finset.sum_congr rfl fun m hmp ↦ ?_)
-    (sum_monic_dvd_divByMonic hp (finite_setOf_monic_dvd hp.ne_zero) _)
+    (hp.sum_monic_dvd_divByMonic (finite_setOf_monic_dvd hp.ne_zero) _)
   obtain ⟨hm, r, rfl⟩ := (Set.Finite.mem_toFinset _).mp hmp
   rw [mul_divByMonic_cancel_left _ hm]
   have := natCard_sigma_injective hm (hm.of_mul_monic_left hp)

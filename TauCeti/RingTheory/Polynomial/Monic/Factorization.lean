@@ -199,24 +199,6 @@ section MonicFactors
 
 variable (K : Type*) [CommRing K] [IsDomain K] [UniqueFactorizationMonoid K[X]]
 
-variable {K} in
-private theorem exists_associated_prod_monicIrreducibles {p : K[X]} (hp : p ≠ 0)
-    (hu : IsUnit p.leadingCoeff) :
-    ∃ s : Multiset (MonicIrreducible K), Associated (s.map Subtype.val).prod p := by
-  induction p using WfDvdMonoid.induction_on_irreducible with
-  | zero => exact absurd rfl hp
-  | unit u h => exact ⟨0, by simpa using (associated_one_iff_isUnit.mpr h).symm⟩
-  | mul a i ha hi ih =>
-    rw [leadingCoeff_mul, IsUnit.mul_iff] at hu
-    obtain ⟨s, hs⟩ := ih ha hu.2
-    -- Dividing the irreducible factor `i` by its leading coefficient makes it monic.
-    have hC : IsUnit (C (↑hu.1.unit⁻¹ : K)) := hu.1.unit⁻¹.isUnit.map C
-    have hi' : Associated (C (↑hu.1.unit⁻¹ : K) * i) i := associated_unit_mul_left i _ hC
-    refine ⟨⟨_, monic_C_mul_of_mul_leadingCoeff_eq_one hu.1.val_inv_mul,
-      hi'.symm.irreducible hi⟩ ::ₘ s, ?_⟩
-    rw [Multiset.map_cons, Multiset.prod_cons]
-    exact hi'.mul_mul hs
-
 /-- Multiplying a multiset of monic irreducibles gives the corresponding monic polynomial. -/
 noncomputable def monicFactorization : Multiset (MonicIrreducible K) ≃ {p : K[X] // p.Monic} :=
   Equiv.ofBijective (fun s ↦ ⟨(s.map Subtype.val).prod, monic_prod_monicIrreducibles s⟩) <| by
@@ -230,10 +212,14 @@ noncomputable def monicFactorization : Multiset (MonicIrreducible K) ≃ {p : K[
       rw [Multiset.rel_map] at hrel
       exact Multiset.rel_eq.mp (hrel.mono fun p _ q _ hpq ↦
         Subtype.ext (eq_of_monic_of_associated p.property.1 q.property.1 hpq))
-    · obtain ⟨s, hs⟩ := exists_associated_prod_monicIrreducibles p.property.ne_zero
-        (p.property.leadingCoeff.symm ▸ isUnit_one)
+    · let : NormalizationMonoid K := Classical.choice inferInstance
+      lift normalizedFactors p.val to Multiset (MonicIrreducible K) using fun q hq ↦
+        ⟨p.property.monic_of_mem_normalizedFactors hq, irreducible_of_normalized_factor q hq⟩
+        with s hs
+      have hprod := prod_normalizedFactors p.property.ne_zero
+      rw [← hs] at hprod
       exact ⟨s, Subtype.ext
-        (eq_of_monic_of_associated (monic_prod_monicIrreducibles s) p.property hs)⟩
+        (eq_of_monic_of_associated (monic_prod_monicIrreducibles s) p.property hprod)⟩
 
 /-- The forward factorization equivalence multiplies the underlying polynomials. -/
 @[simp]

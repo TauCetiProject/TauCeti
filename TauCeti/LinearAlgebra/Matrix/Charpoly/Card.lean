@@ -97,10 +97,8 @@ theorem _root_.Polynomial.Monic.natCard_charpoly_div_natCard_GL {p : F[X]} (hp :
   subst hn
   rcases Nat.eq_zero_or_pos p.natDegree with h0 | hpos
   · obtain rfl := hp.natDegree_eq_zero.mp h0
-    have hone (f : MonicIrreducible F) : multiplicity f.val 1 = 0 :=
-      multiplicity_eq_zero_of_not_dvd fun h ↦ f.property.2.not_isUnit (isUnit_of_dvd_one h)
     have : IsEmpty (Fin (1 : F[X]).natDegree) := by simpa only [h0] using Fin.isEmpty
-    simp [hone, Nat.card_unique]
+    simp [Nat.card_unique]
   have hq : (Nat.card F : ℚ) ^ p.natDegree - 1 ≠ 0 := by
     rw [sub_ne_zero]
     exact (one_lt_pow₀ (by exact_mod_cast Finite.one_lt_card) hpos.ne').ne'
