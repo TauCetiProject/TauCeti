@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.RingTheory.AlgebraicIndependent.Defs
-public import TauCeti.LinearAlgebra.Matrix.Rank
 import Mathlib.RingTheory.AlgebraicIndependent.Basic
 import TauCeti.LinearAlgebra.LinearIndependent.Evaluation
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # Matrices of polynomials at an algebraically independent point

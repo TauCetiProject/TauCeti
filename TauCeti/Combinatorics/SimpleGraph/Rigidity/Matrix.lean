@@ -105,11 +105,7 @@ velocities `q` with `⟪p u - p v, q u - q v⟫ = 0` for every edge `uv`. -/
 theorem rigidityMatrix_mulVec_eq_zero_iff [Fintype V] {q : V → EuclideanSpace ℝ (Fin d)} :
     (G.rigidityMatrix p *ᵥ fun wk ↦ q wk.1 wk.2) = 0 ↔
       ∀ u v, G.Adj u v → ⟪p u - p v, q u - q v⟫_ℝ = 0 := by
-  refine ⟨fun hq u v h ↦ ?_, fun hq ↦ ?_⟩
-  · rw [← rigidityMatrix_mulVec_apply_mk h, hq, Pi.zero_apply]
-  · ext ⟨e, he⟩
-    induction e with
-    | _ u v => rw [rigidityMatrix_mulVec_apply_mk he, hq u v he, Pi.zero_apply]
+  simp [funext_iff, Sym2.forall, rigidityMatrix_mulVec_apply_mk]
 
 /-! ### Injective homomorphisms of graphs -/
 

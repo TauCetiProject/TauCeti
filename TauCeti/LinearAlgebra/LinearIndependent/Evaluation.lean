@@ -7,8 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.RingTheory.Ideal.Maps
-import Mathlib.LinearAlgebra.Dual.Lemmas
-import Mathlib.LinearAlgebra.PiTensorProduct.Generators
 import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
@@ -34,7 +32,8 @@ Copyright 2026 Anthropic, PBC).
 
 ## References
 
-This is the usual dual spanning criterion, applied to the determinant.
+This is the usual criterion for the linear independence of the rows of a matrix by its maximal
+minors, applied to the matrix of values of the functions.
 -/
 
 public section
@@ -48,14 +47,13 @@ theorem TauCeti.det_eval_eq_zero_iff_not_linearIndependent {k n : Type*} [Field 
     [DecidableEq n] {X : Type*} {v : n → X → k} :
     (∀ x : n → X, det (of (flip v ∘ x)) = 0) ↔ ¬LinearIndependent k v := by
   refine ⟨fun h_det h_indep ↦ ?_, fun h_dep x ↦ ?_⟩
-  · -- If `v` is independent, the vectors `(v i x)_i` span `n → k`, so the determinant, which is
-    -- multilinear in the rows and vanishes on all families of them, would be zero.
-    have h_span : Submodule.span k (Set.range (flip v)) = ⊤ :=
-      span_flip_eq_top_iff_linearIndependent.2 h_indep
-    have h_zero : (detRowAlternating (n := n) (R := k)).toMultilinearMap = 0 :=
-      MultilinearMap.ext_of_span_eq_top (fun _ ↦ h_span) h_det
-    have h_one : det (1 : Matrix n n k) = 0 := DFunLike.congr_fun h_zero (1 : Matrix n n k)
-    simp at h_one
+  · -- If `v` is independent, the matrix with rows `v j` has a nonzero maximal minor, and the
+    -- transpose of this minor is an evaluation matrix.
+    obtain ⟨e, he⟩ := h_indep.exists_det_submatrix_ne_zero (A := of v)
+    have h_eval : ((of v).submatrix id e)ᵀ = of (flip v ∘ e) := by
+      ext
+      simp [flip]
+    exact he (by rw [← det_transpose, h_eval, h_det])
   · -- A relation among the `v i` is a relation among the columns.
     exact det_eq_zero_of_not_linearIndependent_cols fun h_cols ↦
       h_dep (.of_comp (LinearMap.funLeft k k x) h_cols)

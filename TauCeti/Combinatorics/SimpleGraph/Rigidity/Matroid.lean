@@ -165,14 +165,17 @@ theorem linearIndepOn_rigidityMatrix_one_iff {p : V → EuclideanSpace ℝ (Fin 
       (fromEdgeSet ((↑) '' F : Set (Sym2 V))).IsAcyclic := by
   let : LinearOrder V := IsWellOrder.linearOrder WellOrderingRel
   -- Orient each edge from its smaller end.
-  have ht (e : G.edgeSet) : ∃ t : {t : V × V // t.1 < t.2}, completeGraphEdge t = (e : Sym2 V) := by
-    rw [← Set.mem_range, range_completeGraphEdge]
-    exact edgeSet_mono le_top e.property
-  choose t ht using ht
+  have hs : G.edgeSet ⊆ range (completeGraphEdge (α := V)) :=
+    (edgeSet_mono le_top).trans_eq range_completeGraphEdge.symm
+  obtain ⟨t, ht, htinj⟩ : ∃ t : G.edgeSet → {t : V × V // t.1 < t.2},
+      (∀ e, completeGraphEdge (t e) = (e : Sym2 V)) ∧ Function.Injective t :=
+    ⟨rangeSplitting completeGraphEdge ∘ inclusion hs,
+      fun e ↦ (apply_rangeSplitting completeGraphEdge _).trans (coe_inclusion hs e),
+      (rangeSplitting_injective _).comp (inclusion_injective hs)⟩
   have hc (e : G.edgeSet) : p (t e).val.1 0 - p (t e).val.2 0 ≠ 0 := fun h ↦
     (t e).property.ne (hp (PiLp.ext fun k ↦ by rw [Subsingleton.elim k 0, sub_eq_zero.1 h]))
   -- On the line, the row of an edge is a nonzero multiple of its signed incidence vector.
-  have hrow : LinearMap.funLeft ℝ ℝ (fun w : V ↦ (w, (0 : Fin 1))) ∘ (G.rigidityMatrix p).row =
+  have hrow : LinearMap.funLeft ℝ ℝ (Equiv.prodUnique V (Fin 1)).symm ∘ (G.rigidityMatrix p).row =
       fun e ↦ Units.mk0 _ (hc e) • completeGraphVector ℝ V (t e) := by
     ext e w
     have hadj : G.Adj (t e).val.1 (t e).val.2 := by
@@ -180,21 +183,16 @@ theorem linearIndepOn_rigidityMatrix_one_iff {p : V → EuclideanSpace ℝ (Fin 
       exact e.property
     have he : e = ⟨s((t e).val.1, (t e).val.2), hadj⟩ := Subtype.ext
       ((ht e).symm.trans (completeGraphEdge_def _))
-    have := rigidityMatrix_apply_mk (p := p) hadj w 0
+    have := rigidityMatrix_apply_mk (p := p) hadj w
     rw [← he] at this
-    refine this.trans ?_
-    rw [mul_comm, completeGraphVector_def, Pi.smul_apply, Units.smul_def, Units.val_mk0,
-      smul_eq_mul]
+    rw [Function.comp_apply, LinearMap.funLeft_apply, Equiv.prodUnique_symm_apply, row_apply, this,
+      mul_comm, completeGraphVector_def, Pi.smul_apply, Units.smul_def, Units.val_mk0, smul_eq_mul]
     congr!
-  have hinj : Function.Injective (LinearMap.funLeft ℝ ℝ (fun w : V ↦ (w, (0 : Fin 1)))) :=
-    LinearMap.funLeft_injective_of_surjective _ _ _ fun ⟨w, k⟩ ↦
-      ⟨w, by rw [Subsingleton.elim k 0]⟩
+  have hinj : Function.Injective (LinearMap.funLeft ℝ ℝ (Equiv.prodUnique V (Fin 1)).symm) :=
+    LinearMap.funLeft_injective_of_surjective _ _ _ (Equiv.surjective _)
   have himg : completeGraphEdge '' (t '' F) = (↑) '' F := by simp [image_image, ht]
   rw [← LinearMap.linearIndepOn_iff_of_injOn _ hinj.injOn, hrow, ← himg,
     ← linearIndepOn_completeGraphVector_iff (K := ℝ)]
-  have htinj : Function.Injective t :=
-    .of_comp (f := completeGraphEdge) (by simpa only [Function.comp_def, ht] using
-      Subtype.val_injective)
   exact (LinearIndependent.units_smul_iff (fun e : F ↦ completeGraphVector ℝ V (t e))
     fun e : F ↦ Units.mk0 _ (hc e)).trans (linearIndepOn_image_iff _ htinj.injOn).symm
 
@@ -233,8 +231,9 @@ theorem rigidityMatroid_indep_iff [DecidableEq V] {I : Set (Sym2 V)} :
   · exact Subtype.range_coe
 
 /-- The rigidity matroid of a graph with finitely many edges is finite. -/
-instance [Finite G.edgeSet] : (G.rigidityMatroid d).Finite :=
-  ⟨by rw [rigidityMatroid_ground]; exact toFinite _⟩
+instance [Finite G.edgeSet] : (G.rigidityMatroid d).Finite := by
+  rw [rigidityMatroid]
+  infer_instance
 
 /-- The rigidity matroid is finitary. -/
 instance : (G.rigidityMatroid d).Finitary := by
@@ -316,8 +315,8 @@ theorem Hom.rigidityMatroid_indep_image_iff (f : G →g H) (hf : Function.Inject
   simp only [rigidityMatroid_indep_iff, Subtype.coe_image_subset, true_and,
     preimage_image_eq _ Subtype.val_injective, f.linearIndepOn_rigidityMatrix_image_iff hf]
   -- Every placement of `G` extends along `f` to a placement of `H`.
-  exact ⟨fun ⟨q, hq⟩ ↦ ⟨_, hq⟩, fun ⟨q, hq⟩ ↦
-    ⟨Function.extend f q 0, by rwa [Function.extend_comp hf]⟩⟩
+  exact (hf.surjective_comp_right.exists (p := fun q : V → EuclideanSpace ℝ (Fin d) ↦
+    LinearIndepOn ℝ (G.rigidityMatrix q).row F)).symm
 
 /-- Along an injective homomorphism of graphs, the rigidity matroid of the source is carried to the
 restriction of the rigidity matroid of the target to the image. -/
@@ -377,9 +376,10 @@ exactly when it is the edge set of a forest. -/
 theorem rigidityMatroid_one [Countable V] : G.rigidityMatroid 1 = G.cycleMatroid := by
   classical
   obtain ⟨p, hp⟩ := exists_isGenericPlacement V 1
-  refine ext_indep (by simp) fun I hI ↦ ?_
-  rw [rigidityMatroid_ground] at hI
-  rw [hp.rigidityMatroid_indep_iff, linearIndepOn_rigidityMatrix_one_iff hp.injective,
-    cycleMatroid_indep_iff, Subtype.image_preimage_coe, inter_eq_right.2 hI]
+  refine G.isGraphicMatroid_iff_eq_cycleMatroid.1 ⟨rigidityMatroid_ground, fun {I} ↦ ?_⟩
+  rw [hp.rigidityMatroid_indep_iff]
+  refine and_congr_right fun hI ↦ ?_
+  rw [linearIndepOn_rigidityMatrix_one_iff hp.injective, Subtype.image_preimage_coe,
+    inter_eq_right.2 hI]
 
 end SimpleGraph
