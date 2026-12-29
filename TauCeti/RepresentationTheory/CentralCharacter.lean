@@ -27,7 +27,7 @@ closed field, and for the irreducible smooth representations of a `p`-adic group
 their dimension (`Representation.IsIrreducible.algebraMap_intertwiningMap_bijective_of_isSmooth`).
 The latter case is in `TauCeti.RepresentationTheory.Smooth.CentralCharacter`.
 
-The first results hold for any representation of a group through a character `ω`, that is with
+The first results hold for any action of a group or monoid through a character `ω`, that is with
 `ρ g v = ω g • v`, wherever `ω` comes from.
 
 ## Main definitions
@@ -40,7 +40,8 @@ The first results hold for any representation of a group through a character `ω
   `Representation.ker_eq_stabilizer_of_forall_apply_eq_smul`,
   `Representation.mem_ker_iff_of_forall_apply_eq_smul` and
   `Representation.IntertwiningMap.eq_of_forall_apply_eq_smul`: the values and the kernel of a
-  character through which a group acts, and its invariance under nonzero intertwining maps.
+  character through which a group or monoid acts, and its invariance under nonzero intertwining
+  maps.
 * `Representation.apply_eq_centralCharacterOfBijectiveAlgebraMap_smul`: a central element `z` acts
   as multiplication by `ω z`, and `Representation.eq_centralCharacterOfBijectiveAlgebraMap_iff`:
   this determines `ω`.
@@ -67,39 +68,34 @@ namespace Representation
 
 open Module
 
-variable {k G V W : Type*} [Group G]
+variable {k G V W : Type*}
 
 section ActsThroughCharacter
 
 /-- If a group acts on a faithful module through a character `ω`, the kernel of `ω` consists of the
 elements that act trivially. -/
-theorem mem_ker_iff_of_forall_apply_eq_smul [CommSemiring k] [AddCommMonoid V] [Module k V]
-    [FaithfulSMul k V] {ρ : Representation k G V} {ω : G →* kˣ} (hω : ∀ g v, ρ g v = ω g • v)
-    {g : G} : g ∈ ω.ker ↔ ρ g = 1 := by
+theorem mem_ker_iff_of_forall_apply_eq_smul [Group G] [CommSemiring k] [AddCommMonoid V]
+    [Module k V] [FaithfulSMul k V] {ρ : Representation k G V} {ω : G →* kˣ}
+    (hω : ∀ g v, ρ g v = ω g • v) {g : G} : g ∈ ω.ker ↔ ρ g = 1 := by
   refine ⟨fun hg ↦ LinearMap.ext fun v ↦ by simp [hω, MonoidHom.mem_ker.1 hg], fun hg ↦
     Units.ext (FaithfulSMul.eq_of_smul_eq_smul fun v : V ↦ ?_)⟩
   simpa [hg, Units.smul_def] using (hω g v).symm
 
 variable [CommRing k] [IsCancelMulZero k] [AddCommGroup V] [Module k V] [AddCommGroup W]
-  [Module k W] {ρ : Representation k G V} {σ : Representation k G W} {ω ω' : G →* kˣ}
+  [Module k W]
 
-/-- If a group acts on a torsion-free module through a character `ω`, then `ω g` is the scalar by
+section Monoid
+
+variable [Monoid G] {ρ : Representation k G V} {σ : Representation k G W} {ω ω' : G →* kˣ}
+
+/-- If a monoid acts on a torsion-free module through a character `ω`, then `ω g` is the scalar by
 which `g` acts on any single nonzero vector. -/
 theorem val_eq_of_forall_apply_eq_smul [IsTorsionFree k V] (hω : ∀ g v, ρ g v = ω g • v) {g : G}
     {c : k} {v : V} (hv : v ≠ 0) (hc : ρ g v = c • v) : (ω g : k) = c :=
   smul_left_injective k hv <| by simpa [Units.smul_def] using (hω g v).symm.trans hc
 
-/-- If a group acts on a torsion-free module through a character `ω`, the kernel of `ω` is the
-stabilizer of any nonzero vector. -/
-theorem ker_eq_stabilizer_of_forall_apply_eq_smul [IsTorsionFree k V]
-    (hω : ∀ g v, ρ g v = ω g • v) {v : V} (hv : v ≠ 0) : ω.ker = ρ.stabilizer v := by
-  ext g
-  rw [MonoidHom.mem_ker, mem_stabilizer]
-  exact ⟨fun hg ↦ by simp [hω, hg], fun hg ↦
-    Units.ext (val_eq_of_forall_apply_eq_smul hω hv (by simpa using hg))⟩
-
-/-- If a group acts on two modules through characters, the target being torsion-free, and there is a
-nonzero intertwining map between them, then the characters agree. -/
+/-- If a monoid acts on two modules through characters, the target being torsion-free, and there is
+a nonzero intertwining map between them, then the characters agree. -/
 theorem IntertwiningMap.eq_of_forall_apply_eq_smul [IsTorsionFree k W]
     (hω : ∀ g v, ρ g v = ω g • v) (hω' : ∀ g w, σ g w = ω' g • w) (f : IntertwiningMap ρ σ)
     (hf : f ≠ 0) : ω = ω' := by
@@ -107,7 +103,21 @@ theorem IntertwiningMap.eq_of_forall_apply_eq_smul [IsTorsionFree k W]
   refine MonoidHom.ext fun g ↦ Units.ext (val_eq_of_forall_apply_eq_smul hω' hv ?_).symm
   rw [← isIntertwining, hω, Units.smul_def, map_smul]
 
+end Monoid
+
+/-- If a group acts on a torsion-free module through a character `ω`, the kernel of `ω` is the
+stabilizer of any nonzero vector. -/
+theorem ker_eq_stabilizer_of_forall_apply_eq_smul [Group G] [IsTorsionFree k V]
+    {ρ : Representation k G V} {ω : G →* kˣ} (hω : ∀ g v, ρ g v = ω g • v) {v : V} (hv : v ≠ 0) :
+    ω.ker = ρ.stabilizer v := by
+  ext g
+  rw [MonoidHom.mem_ker, mem_stabilizer]
+  exact ⟨fun hg ↦ by simp [hω, hg], fun hg ↦
+    Units.ext (val_eq_of_forall_apply_eq_smul hω hv (by simpa using hg))⟩
+
 end ActsThroughCharacter
+
+variable [Group G]
 
 section CommSemiring
 
