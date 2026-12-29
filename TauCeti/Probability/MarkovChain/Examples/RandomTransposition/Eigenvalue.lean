@@ -18,6 +18,11 @@ in the dominance order. It increases under strict dominance, so the largest valu
 the trivial representation occurs at `(n - 1, 1)` and the smallest value at `(1ⁿ)`.
 These values are `1 - 2/n` and its negative for `n ≥ 2`.
 
+We also bound the eigenvalue in terms of the length `l` of the first row of the diagram alone, by
+`l / n` (`Nat.Partition.randomTranspositionEigenvalue_le_rowLen_div`) and by
+`1 - 2 (n - l) (l + 1) / n²` (`Nat.Partition.randomTranspositionEigenvalue_le_one_sub`). The second
+bound is the better one for long first rows, and the first one for short first rows.
+
 ## References
 
 * L. Saloff-Coste, *Random walks on finite groups*, 2004, §9.2, p. 327.
@@ -106,5 +111,44 @@ theorem abs_randomTranspositionEigenvalue_le (h : μ ≠ indiscrete n) :
     |randomTranspositionEigenvalue μ| ≤ 1 - 2 / (n : ℝ) := by
   exact abs_le.mpr ⟨by rw [neg_sub]; exact le_randomTranspositionEigenvalue μ,
     randomTranspositionEigenvalue_le h⟩
+
+/-- The eigenvalue at a partition of `n` with first row of length `l` is at most `l / n`. -/
+theorem randomTranspositionEigenvalue_le_rowLen_div (μ : n.Partition) :
+    randomTranspositionEigenvalue μ ≤ (ofPartition μ).rowLen 0 / n := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp [randomTranspositionEigenvalue_def]
+  have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
+  have h := (ofPartition μ).two_mul_jackContentSum_le (zero_le_one (α := ℝ))
+  have hl : 1 ≤ (ofPartition μ).rowLen 0 := by
+    rw [Nat.one_le_iff_ne_zero, ← Nat.pos_iff_ne_zero, rowLen_ofPartition_pos_iff,
+      Multiset.card_pos]
+    rintro h0
+    simpa [h0, hn.ne] using μ.parts_sum
+  rw [card_ofPartition, jackContentSum_one, one_mul, Nat.cast_mul, Nat.cast_sub hl,
+    Nat.cast_one] at h
+  rw [randomTranspositionEigenvalue_def, ← sub_nonneg]
+  field_simp
+  linarith
+
+/-- The eigenvalue at a partition of `n` with first row of length `l` is at most
+`1 - 2 (n - l) (l + 1) / n²`. Equality holds at `(n)` and at `(n - 1, 1)`. -/
+theorem randomTranspositionEigenvalue_le_one_sub (μ : n.Partition) :
+    randomTranspositionEigenvalue μ ≤
+      1 - 2 * (n - (ofPartition μ).rowLen 0) * ((ofPartition μ).rowLen 0 + 1) / (n : ℝ) ^ 2 := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp [randomTranspositionEigenvalue_def]
+  have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
+  have h := (ofPartition μ).two_mul_jackContentSum_le_of_dropRows (zero_le_one (α := ℝ))
+  have hcard := (ofPartition μ).card_eq_sum_range_rowLen_add_card_dropRows 1
+  rw [card_ofPartition, Finset.sum_range_one] at hcard
+  have hcard' : (n : ℝ) = (ofPartition μ).rowLen 0 + ((ofPartition μ).dropRows 1).card := by
+    exact_mod_cast hcard
+  have hpred (a : ℕ) : ((a * (a - 1) : ℕ) : ℝ) = a * (a - 1) := by
+    rcases a with _ | a <;> simp
+  rw [jackContentSum_one, one_mul, Nat.cast_add, hpred, hpred] at h
+  rw [randomTranspositionEigenvalue_def, ← sub_nonneg]
+  field_simp
+  rw [hcard']
+  nlinarith
 
 end Nat.Partition
