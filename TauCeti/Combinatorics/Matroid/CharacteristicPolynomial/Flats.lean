@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.Matroid.Flat.Mobius
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 import TauCeti.Combinatorics.Matroid.Flat.Geometric
 import TauCeti.Combinatorics.Matroid.Flat.Interval
+import TauCeti.Combinatorics.Matroid.Rank.ENat
 
 /-!
 # The characteristic polynomial as a sum over flats
@@ -60,11 +61,6 @@ theorem characteristicPolynomial_eq_sum_flats [M.Loopless] [DecidableEq M.Flat] 
   refine sum_congr rfl fun A hA ↦ ?_
   -- Replacing F by the closure of A leaves the rank of A unchanged.
   simp [← (mem_filter.mp hA).2]
-
-omit [M.Finite] in
-/-- A matroid of nonzero rank has a nonempty ground set. -/
-theorem ground_nonempty_of_eRank_ne_zero (h : M.eRank ≠ 0) : M.E.Nonempty :=
-  Set.ne_empty_iff_nonempty.1 fun hE ↦ h (by simp [ground_eq_empty_iff.1 hE])
 
 /-- The reduced characteristic polynomial of a finite loopless matroid of rank one is `1`. -/
 theorem reducedCharacteristicPolynomial_of_eRank_eq_one [M.Loopless] (h : M.eRank = 1) :

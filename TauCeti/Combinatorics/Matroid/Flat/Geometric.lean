@@ -39,9 +39,9 @@ are, up to isomorphism, the lattices of flats of finite simple matroids.
 ## Main results
 
 * `Matroid.Flat.isAtom_iff_eRk_eq_one`: the atoms of the lattice of flats are the flats of rank one.
+* `Matroid.Flat.isAtom_iff_exists_isNonloop`: they are also the closures of the nonloops.
 * `Matroid.Flat.bot_covBy_top_iff_eRank_eq_one`: the minimal flat is covered by the ground set
   exactly when the matroid has rank one.
-* `Matroid.Flat.isAtom_iff_exists_isNonloop`: they are also the closures of the nonloops.
 * `Matroid.Flat.instIsAtomistic`: the lattice of flats is atomistic.
 * `TauCeti.mem_atomMatroid_closure_iff`, `TauCeti.atomMatroid_indep_iff`: the closure and the
   independent sets of `TauCeti.atomMatroid L`.

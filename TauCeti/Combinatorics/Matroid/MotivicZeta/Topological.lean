@@ -14,6 +14,7 @@ import TauCeti.Combinatorics.Matroid.CharacteristicPolynomial.Flats
 import TauCeti.Combinatorics.Matroid.CharacteristicPolynomial.Tutte
 import TauCeti.Combinatorics.Matroid.Flat.Geometric
 import TauCeti.Combinatorics.Matroid.Initial.CharacteristicPolynomial
+import TauCeti.Combinatorics.Matroid.Rank.ENat
 
 /-!
 # The topological zeta function of a matroid
