@@ -35,25 +35,19 @@ namespace TauCeti
 
 example : Nat.maximalDivisors 12 6 = {4, 6} := by
   ext d
-  rw [Nat.mem_maximalDivisors, show Nat.divisors 12 = {1, 2, 3, 4, 6, 12} by decide]
+  simp only [Nat.mem_maximalDivisors, show Nat.divisors 12 = {1, 2, 3, 4, 6, 12} by decide,
+    mem_insert, mem_singleton]
   constructor
-  · rintro ⟨hd, hdx, hmax⟩
-    simp only [mem_insert, mem_singleton, forall_eq_or_imp, forall_eq] at hd hmax
-    rcases hd with rfl | rfl | rfl | rfl | rfl | rfl <;> revert hdx hmax <;> norm_num
-  · intro hd
-    simp only [mem_insert, mem_singleton] at hd
-    rcases hd with rfl | rfl <;> norm_num
+  · rintro ⟨rfl | rfl | rfl | rfl | rfl | rfl, h⟩ <;> revert h <;> norm_num
+  · rintro (rfl | rfl) <;> norm_num
 
 example : Nat.maximalDivisors 12 3 = {2, 3} := by
   ext d
-  rw [Nat.mem_maximalDivisors, show Nat.divisors 12 = {1, 2, 3, 4, 6, 12} by decide]
+  simp only [Nat.mem_maximalDivisors, show Nat.divisors 12 = {1, 2, 3, 4, 6, 12} by decide,
+    mem_insert, mem_singleton]
   constructor
-  · rintro ⟨hd, hdx, hmax⟩
-    simp only [mem_insert, mem_singleton, forall_eq_or_imp, forall_eq] at hd hmax
-    rcases hd with rfl | rfl | rfl | rfl | rfl | rfl <;> revert hdx hmax <;> norm_num
-  · intro hd
-    simp only [mem_insert, mem_singleton] at hd
-    rcases hd with rfl | rfl <;> norm_num
+  · rintro ⟨rfl | rfl | rfl | rfl | rfl | rfl, h⟩ <;> revert h <;> norm_num
+  · rintro (rfl | rfl) <;> norm_num
 
 example : Nat.maximalDivisors 12 0 = ∅ := Nat.maximalDivisors_of_lt_one 12 one_pos
 

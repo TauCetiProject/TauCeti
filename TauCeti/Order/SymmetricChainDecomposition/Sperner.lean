@@ -122,10 +122,9 @@ theorem card_le_of_isAntichain_of_forall_mem_uIcc {s : Finset α} {k : ℕ}
     exact mem_filter.2 ⟨hc, hP.exists_mem_grade_eq_of_mem_uIcc hc
       ⟨x, P.mem_part_self.2 (mem_univ x), rfl⟩ (hk x hx)⟩
   · have hyx : y ∈ P.part x := hxy ▸ P.mem_part_self.2 (mem_univ y)
-    rcases (hP.isChain _ (P.part_mem.2 (mem_univ x))).total
-      (P.mem_part_self.2 (mem_univ x)) hyx with h | h
-    · exact hs.eq hx hy h
-    · exact (hs.eq hy hx h).symm
+    exact inter_subsingleton_of_isChain_of_isAntichain
+      (hP.isChain _ (P.part_mem.2 (mem_univ x))) hs
+      ⟨P.mem_part_self.2 (mem_univ x), hx⟩ ⟨hyx, hy⟩
 
 /-- The parts with at least `j ≥ 1` elements are among the parts meeting level `(R + 1 - j) / 2`,
 so there are at most as many of them as elements of that level. -/

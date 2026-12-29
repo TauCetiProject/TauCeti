@@ -107,7 +107,7 @@ theorem sum_divisors_pow_cardFactors {R : Type*} [CommSemiring R] {n : ℕ} (hn 
         rw [← sum_coe_sort]
         simp only [cardFactors_eq_sum_divisorsFactorizationRelIso n hn]
     _ = ∑ f : (p : n.primeFactors) → Fin (n.factorization p + 1), x ^ ∑ p, (f p : ℕ) :=
-        (divisorsFactorizationRelIso n hn).toEquiv.sum_comp fun f ↦ x ^ ∑ p, (f p : ℕ)
+        (divisorsFactorizationRelIso n hn).bijective.sum_comp fun f ↦ x ^ ∑ p, (f p : ℕ)
     _ = ∏ p : n.primeFactors, ∑ j : Fin (n.factorization p + 1), x ^ (j : ℕ) := by
         simp only [Fintype.prod_sum, prod_pow_eq_pow_sum]
     _ = _ := by
@@ -153,9 +153,11 @@ theorem divisorRank_of_squarefree {n : ℕ} (hn : Squarefree n) (k : ℕ) :
     rw [factorization_eq_one_of_squarefree hn (prime_of_mem_primeFactors hp)
       (dvd_of_mem_primeFactors hp)]
     simp [sum_range_succ]
-  rw [divisorRank_eq_coeff hn.ne_zero, prod_congr rfl hfactor, prod_const, coeff_one_add_X_pow,
-    Nat.cast_id, ← ArithmeticFunction.cardDistinctFactors_eq_card_primeFactors,
-    (ArithmeticFunction.cardDistinctFactors_eq_cardFactors_iff_squarefree hn.ne_zero).2 hn]
+  have hcard : #n.primeFactors = Ω n := by
+    rw [← ArithmeticFunction.cardDistinctFactors_eq_card_primeFactors,
+      (ArithmeticFunction.cardDistinctFactors_eq_cardFactors_iff_squarefree hn.ne_zero).2 hn]
+  simp only [divisorRank_eq_coeff hn.ne_zero, prod_congr rfl hfactor, prod_const, hcard,
+    coeff_one_add_X_pow, Nat.cast_id]
 
 /-- **The middle rank number.** Among the divisors of `n`, the proportion of those with `Ω n / 2`
 prime factors is at most `(Ω n).choose (Ω n / 2) / 2 ^ Ω n`, its value for a squarefree number with

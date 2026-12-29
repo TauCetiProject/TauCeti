@@ -55,10 +55,10 @@ theorem card_le_of_forall_mem_uIcc_divisors {m k : ℕ} {s : Finset ℕ}
       simpa only [coe_map, RelIso.coe_toEmbedding] using ht.image_relIso e) (by
       intro f hf
       obtain ⟨d, hd, rfl⟩ := mem_map.mp hf
-      have h := hk d (mem_subtype.mp hd)
-      rw [Nat.cardFactors_eq_sum_divisorsFactorizationRelIso m hm d] at h
-      rw [Nat.sum_primeFactors_factorization]
-      exact h)
+      simpa only [e, Equiv.toEmbedding_apply, RelIso.coe_fn_toEquiv,
+        Nat.sum_primeFactors_factorization,
+        ← Nat.cardFactors_eq_sum_divisorsFactorizationRelIso m hm d] using
+        hk d (mem_subtype.mp hd))
   rwa [card_map, card_subtype, filter_true_of_mem hsm,
     ← Nat.card_filter_cardFactors_eq_card_piFin m hm] at hbound
 
