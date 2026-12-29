@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Congruence
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Near
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Section.Point
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.SplitWeyl
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Weyl.Basic
 public import TauCeti.Topology.Algebra.Group.Units
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
@@ -53,7 +54,8 @@ locally compact, and `G_N` is σ-compact when the field is.
 * `Matrix.isClosed_partialUnitriangularSubgroup`: `Q_l` is closed in the unitary group of the split
   form.
 * `Matrix.isClosed_setOf_isFloorNear`: the points near a compact set at `l` form a closed set.
-* `Matrix.continuous_floorWeylElement`: `w_a(c)` is continuous in `c`.
+* `Matrix.continuous_floorWeylElement`, `Matrix.continuous_splitWeylElement`: `w_a(c)` and the
+  product Weyl element `w_p` are continuous in their unit parameters.
 * `Matrix.continuous_frameOrbitPoint`: `σ ↦ σ⁻¹ f_b` is continuous.
 * `Matrix.continuous_besselSimpleRootSum`: `σ` is continuous.
 * `Matrix.continuous_floorSectionPoint`, `Matrix.isClosed_floorSection`: the points of a section of
@@ -209,6 +211,29 @@ theorem continuous_floorWeylElement [ContinuousStar R]
   refine Topology.IsInducing.subtypeVal.continuous_iff.2 (Units.continuous_iff.2 ⟨h_val, ?_⟩)
   refine (h_val.comp continuous_star).congr fun c ↦ ?_
   simp [← floorWeylElement_inv]
+
+omit [T1Space R] in
+/-- The Weyl element `w_p = splitWeylElement l p T` of the first `l` hyperbolic pairs is continuous
+in the tuple of unit parameters `p`. -/
+@[fun_prop]
+theorem continuous_splitWeylElement [ContinuousStar R]
+    (l : ℕ) (T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R) :
+    Continuous fun p : Fin ϱ → Rˣ ↦ splitWeylElement l p T := by
+  have h_val : Continuous fun p : Fin ϱ → Rˣ ↦
+      ((splitWeylElement l p T : GL (BesselIndex ϱ κ) R) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) := by
+    simp only [coe_splitWeylElement]
+    refine continuous_matrix fun i j ↦ ?_
+    rcases i with a | m | a <;> rcases j with b | n | b <;>
+      simp only [splitWeylMatrix_inl_inl, splitWeylMatrix_inl_middle, splitWeylMatrix_inl_eStar,
+        splitWeylMatrix_middle_inl, splitWeylMatrix_middle_middle, splitWeylMatrix_middle_eStar,
+        splitWeylMatrix_eStar_inl, splitWeylMatrix_eStar_middle, splitWeylMatrix_eStar_eStar,
+        diagonal_apply] <;>
+      first | exact continuous_const | split_ifs <;> fun_prop
+  refine Topology.IsInducing.subtypeVal.continuous_iff.2 (Units.continuous_iff.2 ⟨h_val, ?_⟩)
+  refine (h_val.comp continuous_star).congr fun p ↦ ?_
+  rw [Function.comp_apply, ← splitWeylElement_inv]
+  rfl
 
 omit [T1Space R] in
 /-- The vector `σ⁻¹ f_b` of a frame vector `f_b` (`TauCeti.frameOrbitPoint`) is continuous in

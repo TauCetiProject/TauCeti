@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.ComplexSize
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.Complex.Basic
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.Gauge
 import Mathlib.Analysis.Real.Pi.Bounds
@@ -136,31 +137,6 @@ private theorem ofReal_sphere_mass_le {L : ℝ≥0} (hL : 3 ≤ L) (j : ℕ) :
 
 /-! ### The gauge -/
 
-/-- The size at `ℂ` of scale `L`: a number has size `j` if its modulus is at most `L ^ j`. -/
-private noncomputable def complexSize (L : ℝ≥0)
-    (hL : (Fintype.card (BesselIndex ϱ κ) : ℝ) + 1 ≤ L) : GramSize J :=
-  have h_gram (a b : BesselIndex ϱ κ) : ‖J a b‖ ≤ (L : ℝ) :=
-    (entry_norm_bound_of_unitary splitGram_middleGram_one_mem_unitary a b).trans
-      ((le_add_of_nonneg_left (Nat.cast_nonneg _)).trans hL)
-  .ofNorm L hL h_gram (by rwa [inv_splitGram_middleGram_one])
-
-private theorem ofSize_complexSize {L : ℝ≥0}
-    (hL : (Fintype.card (BesselIndex ϱ κ) : ℝ) + 1 ≤ L) (j : ℕ) :
-    (complexSize L hL).ofSize j = {c : ℂ | ‖c‖ ≤ (L : ℝ) ^ j} := by
-  ext c
-  exact GramSize.mem_ofNorm_ofSize
-
-private theorem mem_vecsOfSize_complexSize {L : ℝ≥0}
-    {hL : (Fintype.card (BesselIndex ϱ κ) : ℝ) + 1 ≤ L} {j : ℕ} {ν : Type*} {v : ν → ℂ} :
-    v ∈ (complexSize L hL).vecsOfSize j ↔ ∀ k, ‖v k‖ ≤ (L : ℝ) ^ j := by
-  simp [GramSize.mem_vecsOfSize, ofSize_complexSize]
-
-private theorem mem_matsOfSize_complexSize {L : ℝ≥0}
-    {hL : (Fintype.card (BesselIndex ϱ κ) : ℝ) + 1 ≤ L} {j : ℕ} {ν ν' : Type*}
-    {M : Matrix ν ν' ℂ} :
-    M ∈ (complexSize L hL).matsOfSize j ↔ ∀ a b, ‖M a b‖ ≤ (L : ℝ) ^ j := by
-  simp [GramSize.mem_matsOfSize, ofSize_complexSize]
-
 namespace PlaceData
 
 /-- **The gauge at `ℂ`** of scale `L`, for the place datum with box of radius `ρ ≤ L`. The scale is
@@ -206,10 +182,8 @@ noncomputable def complexGauge (k₀ : κ) [MeasurableSpace (unitaryGroup κ ℂ
       rw [ofSize_complexSize, mem_ofPred_eq, pow_one, Units.val_inv_eq_inv_val,
         HermitianPlace.complex_τ, HermitianPlace.coe_complex_δ, h_norm]
       linarith
-    mem_matsOfSize_of_mem_box := fun x hx ↦ by
-      rw [mem_matsOfSize_complexSize, pow_one]
-      exact fun a b ↦ (norm_apply_le_l2_opNorm _ a b).trans
-        (((mem_complex_box ϱ k₀ μ ρ).1 hx).trans hρ)
+    mem_matsOfSize_of_mem_box := fun _ hx ↦
+      mem_matsOfSize_complexSize_one_of_norm_le hρ ((mem_complex_box ϱ k₀ μ ρ).1 hx)
     fst_mem_vecsOfSize := fun p hp ↦ by
       rw [complex_closePairs] at hp
       rw [mem_vecsOfSize_complexSize, pow_one]

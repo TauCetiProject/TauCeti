@@ -431,4 +431,21 @@ theorem IsHead.mem_matsOfSize_of_splitWeylElement (hT : T.IsHermitian) (hT' : Is
     S.mul_mem_matsOfSize hw hg
   exact ⟨hg, S.mem_matsOfSize_of_le h (by nlinarith)⟩
 
+/-- Let `T` be Hermitian and invertible, `p` a head of length `ϱ`, `x ∈ H_ϱ`, and
+`u, u' ∈ besselU ϱ T`. If `u * y` and `u' * ((w_p * x)⁻¹ * y)` have size `1`, then `y` has size
+`60 (ϱ + 1)²`. -/
+theorem IsHead.mem_matsOfSize_of_mul_mem_matsOfSize (hT : T.IsHermitian) (hT' : IsUnit T)
+    {p : ℕ → Aˣ} (hp : S.IsHead ϱ p) {x : unitaryGroupOf (splitGram ϱ T)}
+    (hx : x ∈ floorFixingSubgroup ϱ T ϱ) {y u u' : unitaryGroupOf (splitGram ϱ T)}
+    (hu : u ∈ besselU ϱ T) (hu' : u' ∈ besselU ϱ T)
+    (huy : ⟪u * y⟫ ∈ S.matsOfSize 1)
+    (hu'y : ⟪u' * ((splitWeylElement ϱ (fun b : Fin ϱ ↦ p b) T * x)⁻¹ * y)⟫ ∈ S.matsOfSize 1) :
+    ⟪y⟫ ∈ S.matsOfSize (60 * (ϱ + 1) ^ 2) := by
+  have hη : u' * x⁻¹ ∈ partialUnitriangularSubgroup ϱ T ϱ :=
+    Subgroup.mul_mem _ (besselU_le_partialUnitriangularSubgroup ϱ hu')
+      (floorFixingSubgroup_le_partialUnitriangularSubgroup ϱ (inv_mem hx))
+  refine (hp.mem_matsOfSize_of_splitWeylElement S hT hT' le_rfl hη ?_
+    ((unipotentBelow_eq_besselU le_rfl).ge hu) huy).1
+  rwa [_root_.mul_inv_rev, ← mul_assoc, ← mul_assoc] at hu'y
+
 end TauCeti.GramSize

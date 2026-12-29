@@ -14,6 +14,8 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.B
 public import TauCeti.MeasureTheory.Integral.SieveSystem
 public import TauCeti.MeasureTheory.Measure.HermitianMatrix.GramDensity
 public import TauCeti.RepresentationTheory.Continuous.Unitary.StronglyContinuous
+import Mathlib.MeasureTheory.Integral.Bochner.Set
+import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import TauCeti.RepresentationTheory.Irreducible
 
 /-!
@@ -100,6 +102,46 @@ theorem besselOrbitalIntegral_apply (μ : Measure G) (W : G → EuclideanSpace �
     (x : I × I) :
     besselOrbitalIntegral μ W γ x = ∫ y, W y x.1 * conj (W (γ⁻¹ * y) x.2) ∂μ :=
   (rfl)
+
+/-- The tensor integrand `y ↦ (W y x.1 * conj (W (γ⁻¹ * y) x.2))_x` of
+`besselOrbitalIntegral μ W γ` is integrable when `W` is strongly measurable and bounded, `μ` is
+finite on compact sets, and the points where both `W y` and `W (γ⁻¹ * y)` are nonzero lie in a
+compact set `K`. -/
+theorem integrable_besselOrbitalIntegrand [TopologicalSpace G] [MeasurableMul G] [Fintype I]
+    {μ : Measure G} [IsFiniteMeasureOnCompacts μ] {W : G → EuclideanSpace ℂ I}
+    (hW_meas : StronglyMeasurable W) (hW_bdd : ∃ C, ∀ y, ‖W y‖ ≤ C) {K : Set G}
+    (hK : IsCompact K) {γ : G} (hsupp : ∀ y, W y ≠ 0 → W (γ⁻¹ * y) ≠ 0 → y ∈ K) :
+    Integrable (fun y : G ↦ WithLp.toLp (p := 2) fun x : I × I ↦
+      W y x.1 * conj (W (γ⁻¹ * y) x.2)) μ := by
+  obtain ⟨C, hC⟩ := hW_bdd
+  refine Integrable.of_eval_piLp fun x ↦ ?_
+  have hmeas : StronglyMeasurable fun y : G ↦ W y x.1 * conj (W (γ⁻¹ * y) x.2) :=
+    ((PiLp.continuous_apply 2 _ x.1).comp_stronglyMeasurable hW_meas).mul
+      (Complex.continuous_conj.comp_stronglyMeasurable
+        ((PiLp.continuous_apply 2 _ x.2).comp_stronglyMeasurable
+          (hW_meas.comp_measurable (measurable_const_mul _))))
+  have hsupp' : Function.support (fun y : G ↦ W y x.1 * conj (W (γ⁻¹ * y) x.2)) ⊆ K :=
+    fun y hy ↦ by
+      obtain ⟨h1, h2⟩ := mul_ne_zero_iff.1 hy
+      exact hsupp y (fun h0 ↦ h1 (by rw [h0, PiLp.zero_apply]))
+        (fun h0 ↦ h2 (by rw [h0, PiLp.zero_apply, map_zero]))
+  refine (integrableOn_iff_integrable_of_support_subset hsupp').1
+    (Measure.integrableOn_of_bounded hK.measure_lt_top.ne hmeas.aestronglyMeasurable (M := C * C)
+      (.of_forall fun y ↦ ?_))
+  rw [norm_mul, RCLike.norm_conj]
+  exact mul_le_mul ((PiLp.norm_apply_le _ _).trans (hC _))
+    ((PiLp.norm_apply_le _ _).trans (hC _)) (norm_nonneg _) ((norm_nonneg _).trans (hC y))
+
+/-- When its tensor integrand is integrable, `besselOrbitalIntegral μ W γ` equals the Bochner
+integral of that tensor integrand. -/
+theorem besselOrbitalIntegral_eq_integral [Fintype I] {μ : Measure G}
+    {W : G → EuclideanSpace ℂ I} {γ : G}
+    (hint : Integrable (fun y : G ↦ WithLp.toLp (p := 2) fun x : I × I ↦
+      W y x.1 * conj (W (γ⁻¹ * y) x.2)) μ) :
+    besselOrbitalIntegral μ W γ =
+      ∫ y, WithLp.toLp (p := 2) (fun x : I × I ↦ W y x.1 * conj (W (γ⁻¹ * y) x.2)) ∂μ := by
+  ext x
+  rw [besselOrbitalIntegral_apply, eval_integral_piLp fun x' ↦ hint.eval_piLp x']
 
 end Orbital
 
