@@ -63,8 +63,7 @@ variable {D : PureDatum} {K K' : Subgroup D.FiniteAdelicPoints}
 variable (D K) in
 /-- The double cosets `G(ℚ)\G(𝔸_f)/K`, which index the pieces of `Sh_K(G, X)`. -/
 abbrev DoubleCosets : Type :=
-  DoubleCoset.Quotient
-    ((AdelicPoints.finiteDiagonal ℤ ℚ D.G.obj.obj).range : Set D.FiniteAdelicPoints) K
+  AdelicPoints.ClassSet K
 
 /-- The projection `Sh_K(G, X) → G(ℚ)\G(𝔸_f)/K`, `[x, a]_K ↦ G(ℚ) a K`. -/
 def doubleCoset (s : AnalyticPoints D K) : DoubleCosets D K :=

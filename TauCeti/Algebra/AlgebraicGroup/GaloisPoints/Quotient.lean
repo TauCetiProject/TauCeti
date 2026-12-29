@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.FiniteType.CommHopfAlgCat
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.FaithfullyFlat
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.FiniteType
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Central.Action
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
@@ -29,8 +27,8 @@ class of `H¹(Γ, Z(L))`.
 
 ## Main declarations
 
-* `TauCeti.GaloisPoints.quotientHom`: the inclusion on points of a closed subgroup.
-* `TauCeti.GaloisPoints.map_coinvariantsι_eq_one_iff`: the kernel of the quotient on points.
+* `CommHopfAlgCat.quotientHom`: the inclusion on points of a closed subgroup.
+* `CommHopfAlgCat.map_coinvariantsι_eq_one_iff`: the kernel of the quotient on points.
 * `TauCeti.GaloisPoints.isGroupExtension_quotientHom`: exactness for a normal closed subgroup.
 * `TauCeti.GaloisPoints.map_coinvariantsι_eq_map_iff`: the fibre theorem for a central subgroup.
 
@@ -43,9 +41,12 @@ public section
 
 open CategoryTheory WithConv
 
-namespace TauCeti.GaloisPoints
-
 universe u v w
+
+namespace CommHopfAlgCat
+
+open TauCeti
+open TauCeti.GaloisPoints (equiv map map_equiv map_surjective_of_comap_surjective)
 
 section SubgroupPoints
 
@@ -99,7 +100,6 @@ theorem quotientHom_injective : Function.Injective (quotientHom H I L) := by
     ((equiv k H L).injective h)
   exact Multiplicative.toAdd.injective (Additive.toMul.injective ((equiv k _ L).symm.injective he))
 
-
 /-- A central closed subgroup has central image on points over any value algebra. -/
 theorem range_quotientHom_le_center (hI : I.IsCentral) :
     (quotientHom H I L).toMonoidHom.range ≤ Subgroup.center (GaloisPoints k H L) := by
@@ -143,29 +143,33 @@ section Projection
 variable {k : Type u} [CommRing k] (H : _root_.CommHopfAlgCat.{v} k)
   {I : HopfIdeal k H} (L : Type w) [Field L] [Algebra k L] [IsAlgClosed L]
 
-/-- A faithfully flat projection of finite type gives an equivariant group extension on points
-over an algebraically closed field when the closed subgroup is its kernel on points. -/
-theorem isGroupExtension_quotientHom_of_faithfullyFlat
+/-- A finite-type projection surjective on prime spectra gives an equivariant extension on
+points over an algebraically closed field when the closed subgroup is its kernel on points. -/
+theorem isGroupExtension_quotientHom_of_comap_surjective
     {B : _root_.CommHopfAlgCat.{v} k} (f : B ⟶ H)
     (hfinite : f.hom.toAlgHom.FiniteType)
-    (hff : f.hom.toAlgHom.toRingHom.FaithfullyFlat)
+    (hs : Function.Surjective (PrimeSpectrum.comap f.hom.toAlgHom.toRingHom))
     (hker : ∀ g : GaloisPoints k H L,
       map L f.hom g = 1 ↔ g ∈ Set.range (quotientHom H I L)) :
     NonabelianH1.IsGroupExtension (L ≃ₐ[k] L) (quotientHom H I L) (map L f.hom) := by
   exact {
     map_smul_left σ z := by
       rw [quotientHom_apply, quotientHom_apply, Multiplicative.toAdd_smul, Additive.toMul_smul,
-        map_smul]
-    map_smul_right σ g := map_smul _ σ g
+        GaloisPoints.map_smul]
+    map_smul_right σ g := GaloisPoints.map_smul _ σ g
     isEmbedding :=
       (Topology.IsOpenEmbedding.of_continuous_injective_isOpenMap
         (quotientHom H I L).continuous
         (quotientHom_injective H I L) fun _ _ ↦ isOpen_discrete _).isEmbedding
-    surjective := map_surjective_of_faithfullyFlat L f hfinite hff
+    surjective := map_surjective_of_comap_surjective L f hfinite hs
     mulExact := hker
   }
 
 end Projection
+
+end CommHopfAlgCat
+
+namespace TauCeti.GaloisPoints
 
 section Normal
 
@@ -177,16 +181,17 @@ extension on points. -/
 theorem isGroupExtension_quotientHom (hI : I.IsNormal) :
     letI : _root_.HopfAlgebra k (CommHopfAlgCat.coinvariants hI) :=
       (CommHopfAlgCat.coinvariants hI).hopfAlgebra
-    NonabelianH1.IsGroupExtension (L ≃ₐ[k] L) (quotientHom H.obj I L)
+    NonabelianH1.IsGroupExtension (L ≃ₐ[k] L) (H.obj.quotientHom I L)
       (map L (CommHopfAlgCat.coinvariantsι hI).hom) := by
   let _ : _root_.HopfAlgebra k (CommHopfAlgCat.coinvariants hI) :=
     (CommHopfAlgCat.coinvariants hI).hopfAlgebra
   let _ := H.finiteType
-  exact isGroupExtension_quotientHom_of_faithfullyFlat H.obj L
+  exact H.obj.isGroupExtension_quotientHom_of_comap_surjective L
     (CommHopfAlgCat.coinvariantsι hI)
     (AlgHom.FiniteType.of_finitePresentation (CommHopfAlgCat.finitePresentation_coinvariantsι hI))
-    (CommHopfAlgCat.faithfullyFlat_coinvariantsι hI) fun g ↦
-      (map_coinvariantsι_eq_one_iff H.obj L hI g).trans (mem_range_quotientHom_iff H.obj I L g).symm
+    (RingHom.FaithfullyFlat.iff_flat_and_comap_surjective.mp
+      (CommHopfAlgCat.faithfullyFlat_coinvariantsι hI)).2 fun g ↦
+      (H.obj.map_coinvariantsι_eq_one_iff L hI g).trans (H.obj.mem_range_quotientHom_iff I L g).symm
 
 /-- Two classes have the same image in the cohomology of a central quotient precisely when
 one is obtained from the other by the action of the cohomology of the central subgroup. -/
@@ -203,7 +208,7 @@ theorem map_coinvariantsι_eq_map_iff [Algebra.IsIntegral k L] (hI : I.IsCentral
           (map L (CommHopfAlgCat.coinvariantsι hI.isNormal).hom)
           (isGroupExtension_quotientHom H L hI.isNormal).compatible_right y ↔
       ∃ z, NonabelianH1.centralVAdd (isGroupExtension_quotientHom H L hI.isNormal).map_smul_left
-        (range_quotientHom_le_center H.obj I L hI) z x = y := by
+        (H.obj.range_quotientHom_le_center I L hI) z x = y := by
   let _ := H.finiteType
   let _ : _root_.HopfAlgebra k (CommHopfAlgCat.coinvariants hI.isNormal) :=
     (CommHopfAlgCat.coinvariants hI.isNormal).hopfAlgebra

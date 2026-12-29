@@ -5,14 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.FaithfullyFlatPoints
+public import Mathlib.Algebra.Category.CommHopfAlgCat
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Basic
+public import TauCeti.RingTheory.FiniteType.FaithfullyFlatPoints
 
 /-!
-# Faithfully flat morphisms on Galois points
+# Surjectivity on Galois points
 
-A faithfully flat finite-type morphism induces a surjection on points over an algebraically
-closed field by lifting points through the points functor.
+A finite-type morphism surjective on prime spectra induces a surjection on points over any
+algebraically closed field.
 -/
 
 public section
@@ -27,19 +28,19 @@ variable {k : Type u} [CommRing k]
 
 variable {A B : _root_.CommHopfAlgCat.{v} k} (L : Type w) [Field L] [Algebra k L] [IsAlgClosed L]
 
-/-- A faithfully flat finite-type morphism of commutative Hopf algebras is surjective on points
-valued in an algebraically closed field. -/
-theorem map_surjective_of_faithfullyFlat (f : A ⟶ B) (hfinite : f.hom.toAlgHom.FiniteType)
-    (hflat : f.hom.toAlgHom.toRingHom.FaithfullyFlat) : Function.Surjective (map L f.hom) := by
+/-- A finite-type map of commutative Hopf algebras that is surjective on prime spectra
+induces a surjection on points valued in an algebraically closed field. -/
+theorem map_surjective_of_comap_surjective (f : A ⟶ B) (hfinite : f.hom.toAlgHom.FiniteType)
+    (hs : Function.Surjective (PrimeSpectrum.comap f.hom.toAlgHom.toRingHom)) :
+    Function.Surjective (map L f.hom) := by
   intro y
   obtain ⟨p, rfl⟩ := (equiv k A L).surjective y
-  obtain ⟨q, hq⟩ :=
-    CommHopfAlgCat.mapPointsFunctor_app_surjective_of_faithfullyFlat L f hfinite hflat p
-  -- The points functor bundles the same maps, so no rewrite changes the type of the witness.
-  change WithConv (B →ₐ[k] L) at q
-  refine ⟨equiv k B L q, ?_⟩
-  rw [map_equiv, BialgHom.mapDomain_apply]
-  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply] at hq
-  exact congrArg (equiv k A L) hq
+  obtain ⟨q, hq⟩ := AlgHom.surjective_comp_right_of_comap_surjective
+    f.hom.toAlgHom hfinite hs p.ofConv
+  refine ⟨equiv k B L (toConv q), ?_⟩
+  rw [map_equiv, BialgHom.mapDomain_apply, ofConv_toConv]
+  apply congrArg (equiv k A L)
+  apply WithConv.ofConv_injective
+  exact hq
 
 end TauCeti.GaloisPoints

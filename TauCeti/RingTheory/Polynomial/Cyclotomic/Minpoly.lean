@@ -8,15 +8,20 @@ module
 public import Mathlib.FieldTheory.Minpoly.Field
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
+import TauCeti.FieldTheory.Minpoly.Dvd
 import TauCeti.RingTheory.Polynomial.Primitive
 
 /-!
-# Cyclotomic factors of rational and integral polynomials
+# Divisibility by cyclotomic polynomials
 
 `Φₐ` is irreducible over `ℚ`, so it divides the minimal polynomial of an element `x` of a
 `ℚ`-algebra as soon as the minimal polynomial divides `Φₐ q` for some `q` that does not annihilate
 `x`. Over `ℤ` it is the minimal polynomial of every primitive `a`-th root of unity in characteristic
 zero, so it divides every integral polynomial that vanishes at one of them.
+
+Over a domain `R` with fraction field `K`, let `ζ` be a root of `Φₙ` in a faithful `R`-algebra
+without zero divisors. Then `Φₙ` divides every polynomial over `R` vanishing at `ζ` exactly when it
+is irreducible over `K`.
 
 ## Main results
 
@@ -25,6 +30,9 @@ zero, so it divides every integral polynomial that vanishes at one of them.
 * `Polynomial.prod_cyclotomic_dvd_of_aeval_eq_zero`: an integral polynomial that vanishes at
   primitive roots of unity of several orders is divisible by the product of their cyclotomic
   polynomials.
+* `Polynomial.irreducible_cyclotomic_iff_forall_dvd`: `Φₙ` is irreducible over the fraction field of
+  a domain `R` exactly when it divides every polynomial over `R` vanishing at a given root of `Φₙ`
+  in a faithful `R`-algebra without zero divisors.
 -/
 
 public section
@@ -55,6 +63,16 @@ theorem prod_cyclotomic_dvd_of_aeval_eq_zero {K : Type*} [CommRing K] [IsDomain 
     · simp
     rw [cyclotomic_eq_minpoly hζ hm]
     exact minpoly.isIntegrallyClosed_dvd (hζ.isIntegral hm) h0
+
+/-- Let `R` be a domain with fraction field `K`, and let `ζ` be a root of `Φₙ` in a faithful
+`R`-algebra `A` without zero divisors. Then `Φₙ` is irreducible over `K` exactly when it divides
+every polynomial over `R` vanishing at `ζ`. -/
+theorem irreducible_cyclotomic_iff_forall_dvd {R A : Type*} (K : Type*) [CommRing R]
+    [Field K] [Algebra R K] [IsFractionRing R K] [Semiring A] [NoZeroDivisors A] [Algebra R A]
+    [FaithfulSMul R A] {n : ℕ} {ζ : A} (hζ : aeval ζ (cyclotomic n R) = 0) :
+    Irreducible (cyclotomic n K) ↔ ∀ p : R[X], aeval ζ p = 0 → cyclotomic n R ∣ p := by
+  rw [← map_cyclotomic n (algebraMap R K)]
+  exact (cyclotomic.monic n R).irreducible_map_iff_forall_dvd K hζ
 
 end Polynomial
 

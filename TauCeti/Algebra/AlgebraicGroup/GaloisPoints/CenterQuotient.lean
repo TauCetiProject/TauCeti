@@ -25,7 +25,7 @@ the forgetful map from the classes of pure inner twists of `G` to the classes of
 
 ## Main definitions
 
-* `TauCeti.GaloisPoints.centerHom`: the full center inclusion, with `Z(L)` written additively.
+* `CommHopfAlgCat.centerHom`: the full center inclusion, with `Z(L)` written additively.
 
 ## Main results
 
@@ -43,9 +43,12 @@ public section
 
 open CategoryTheory WithConv
 
-namespace TauCeti.GaloisPoints
-
 universe u v w
+
+namespace CommHopfAlgCat
+
+open TauCeti
+open TauCeti.GaloisPoints (equiv)
 
 section Center
 
@@ -54,6 +57,7 @@ variable {k : Type u} [CommRing k] (H : _root_.CommHopfAlgCat.{v} k) [Module.Pro
 
 /-- The inclusion `Z(L) → G(L)` of the points of the scheme-theoretic center, with the commutative
 group `Z(L)` written additively, as required for coefficients of abelian cohomology. -/
+-- Keep quotientHom transparent for its application and injectivity lemmas.
 noncomputable abbrev centerHom :
     Multiplicative (Additive (GaloisPoints k
       (CommHopfAlgCat.quotient H (CommHopfAlgCat.centerDefiningIdeal H)) L)) →ₜ*
@@ -68,6 +72,10 @@ theorem mem_range_centerHom_iff (g : GaloisPoints k H L) :
   exact mem_range_quotientHom_iff H (CommHopfAlgCat.centerDefiningIdeal H) L g
 
 end Center
+
+end CommHopfAlgCat
+
+namespace TauCeti.GaloisPoints
 
 section Kernel
 
@@ -90,13 +98,13 @@ variable {k : Type u} [Field k] (H : FiniteTypeCommHopfAlgCat.{u, u} k)
 /-- **The center quotient on points**: over an algebraically closed extension `L/k`,
 `1 → Z(L) → G(L) → (G/Z)(L) → 1` is an equivariant extension of groups. -/
 theorem isGroupExtension_centerHom [IsAlgClosed L] :
-    NonabelianH1.IsGroupExtension (L ≃ₐ[k] L) (centerHom H.obj L)
+    NonabelianH1.IsGroupExtension (L ≃ₐ[k] L) (H.obj.centerHom L)
       (map L H.centerQuotientι.hom) :=
-  isGroupExtension_quotientHom_of_faithfullyFlat H.obj L
+  H.obj.isGroupExtension_quotientHom_of_comap_surjective L
     (I := CommHopfAlgCat.centerDefiningIdeal H.obj)
     H.centerQuotientι (AlgHom.FiniteType.of_finitePresentation H.finitePresentation_centerQuotientι)
-    H.faithfullyFlat_centerQuotientι
-    fun g ↦ (map_centerQuotientι_eq_one_iff H L g).trans (mem_range_centerHom_iff H.obj L g).symm
+    (RingHom.FaithfullyFlat.iff_flat_and_comap_surjective.mp H.faithfullyFlat_centerQuotientι).2
+    fun g ↦ (map_centerQuotientι_eq_one_iff H L g).trans (H.obj.mem_range_centerHom_iff L g).symm
 
 variable [IsAlgClosed L] [Algebra.IsIntegral k L]
 
@@ -110,7 +118,7 @@ theorem map_centerQuotientι_eq_map_iff
         NonabelianH1.map (ContinuousMonoidHom.id _) (map L H.centerQuotientι.hom)
           (isGroupExtension_centerHom H L).compatible_right y ↔
       ∃ z, NonabelianH1.centralVAdd (isGroupExtension_centerHom H L).map_smul_left
-        (range_quotientHom_le_center H.obj _ L
+        (H.obj.range_quotientHom_le_center _ L
           (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj)) z x = y :=
   (isGroupExtension_centerHom H L).map_eq_map_iff_exists_centralVAdd _
 
