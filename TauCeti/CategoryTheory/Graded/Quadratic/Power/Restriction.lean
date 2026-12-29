@@ -101,7 +101,7 @@ theorem incl_comp {m n : ℕ} {i j k : κ} (u : Power R (restrictArrows e V) m j
     (v : Power R (restrictArrows e V) n i j) :
     incl e V R (n + 1 + m) i k (comp u v) =
       comp (incl e V R m j k u) (incl e V R n i j v) :=
-  map_comp_apply (W := V) e (fun _ _ => LinearMap.id) u v
+  map_comp (W := V) e (fun _ _ => LinearMap.id) u v
 
 /-- Projection preserves composition when the joining vertex is retained. -/
 @[simp]
@@ -226,8 +226,8 @@ theorem incl_trans (n : ℕ) (i j : σ) :
   -- break the types. Unfolding `Embedding.trans` gives `e (d x)`, and `restrictArrows`
   -- along the composite reduces to nested restriction. The arrow maps reduce by
   -- `LinearMap.id ∘ₗ LinearMap.id` being definitionally `LinearMap.id`.
-  map_comp (V := restrictArrows (d.trans e) V) (W := restrictArrows e V) (U := V)
-    d (fun _ _ => LinearMap.id) e (fun _ _ => LinearMap.id) n i j
+  (map_comp_map (V := restrictArrows (d.trans e) V) (W := restrictArrows e V) (U := V)
+    d (fun _ _ => LinearMap.id) e (fun _ _ => LinearMap.id) n i j).symm
 
 -- Induct with the nested restrictions as the codomain so the two projection
 -- formulas apply directly at every intermediate vertex. Each case uses the

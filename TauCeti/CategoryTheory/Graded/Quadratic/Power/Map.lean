@@ -47,7 +47,7 @@ theorem map_step (n : ℕ) (i j x : ι) (a : V x j) (b : Power R V n i x) :
 /-- Applying the arrow maps to a concatenation preserves the product, even when
 the map of vertices identifies different vertices. -/
 @[simp]
-theorem map_comp_apply {m n : ℕ} {i j k : ι} (u : Power R V m j k) (v : Power R V n i j) :
+theorem map_comp {m n : ℕ} {i j k : ι} (u : Power R V m j k) (v : Power R V n i j) :
     map f F (n + 1 + m) i k (comp u v) =
       comp (map f F m j k u) (map f F n i j v) := by
   induction m generalizing k with
@@ -68,7 +68,7 @@ theorem map_prepend (n : ℕ) (i j x : ι) (a : V i x) (t : Power R V n x j) :
     map f F (n + 1) i j (prepend n j a t) =
       prepend n (f j) (F i x a) (map f F n x j t) := by
   rw [← comp_arrow, LinearEquiv.map_cast (fun d => map f F d i j),
-    map_comp_apply, map_arrow, comp_arrow]
+    map_comp, map_arrow, comp_arrow]
 
 @[simp]
 theorem map_id (n : ℕ) (i j : ι) :
@@ -83,11 +83,11 @@ theorem map_id (n : ℕ) (i j : ι) :
     -- The vertex index `id x` reduces to `x` in the types of the step and its arguments.
     rfl
 
-/-- Composition acts letter by letter, even when vertices are identified. -/
-theorem map_comp (g : κ → σ) (G : ∀ i j, W i j →ₗ[R] U (g i) (g j))
+/-- Composing two maps of tensor powers applies the composite arrow maps letter by letter. -/
+theorem map_comp_map (g : κ → σ) (G : ∀ i j, W i j →ₗ[R] U (g i) (g j))
     (n : ℕ) (i j : ι) :
-    map (g ∘ f) (fun x y => G (f x) (f y) ∘ₗ F x y) n i j =
-      map g G n (f i) (f j) ∘ₗ map f F n i j := by
+    map g G n (f i) (f j) ∘ₗ map f F n i j =
+      map (g ∘ f) (fun x y => G (f x) (f y) ∘ₗ F x y) n i j := by
   apply word_ext
   intro w
   induction w with

@@ -34,7 +34,7 @@ variable {R : Type*} [CommSemiring R] [∀ i j, Module R (V i j)]
   {L : ∀ i j, Submodule R (Square R V i j)}
 
 /-- A relation followed by any tensor is a relation. -/
-theorem comp_mem_relations_right (u : Power R V m j k) {v : Power R V n i j}
+theorem comp_mem_relations_left (u : Power R V m j k) {v : Power R V n i j}
     (hv : v ∈ relations L n i j) : comp u v ∈ relations L (n + 1 + m) i k := by
   induction u using word_induction_on with
   | zero => simp
@@ -51,7 +51,7 @@ theorem comp_mem_relations_right (u : Power R V m j k) {v : Power R V n i j}
       exact step_mem_relations a (ih hv)
 
 /-- Any tensor followed by a relation is a relation. -/
-theorem comp_mem_relations_left {u : Power R V m j k} (hu : u ∈ relations L m j k)
+theorem comp_mem_relations_right {u : Power R V m j k} (hu : u ∈ relations L m j k)
     (v : Power R V n i j) : comp u v ∈ relations L (n + 1 + m) i k := by
   have first {x y : ι} {p : ℕ} {z : Power R V p y k} (hz : z ∈ relations L p y k)
       (a : V x y) : comp z (arrow R a) ∈ relations L (1 + p) x k := by
@@ -87,11 +87,11 @@ def quotientComp :
     intro u hu
     simp only [LinearMap.mem_ker, LinearMap.ext_iff, LinearMap.compr₂_apply,
       Submodule.mkQ_apply, LinearMap.zero_apply, Submodule.Quotient.mk_eq_zero]
-    exact comp_mem_relations_left hu) (by
+    exact comp_mem_relations_right hu) (by
     intro v hv
     simp only [LinearMap.mem_ker, LinearMap.ext_iff, LinearMap.flip_apply, LinearMap.compr₂_apply,
       Submodule.mkQ_apply, LinearMap.zero_apply, Submodule.Quotient.mk_eq_zero]
-    exact fun u => comp_mem_relations_right u hv)
+    exact fun u => comp_mem_relations_left u hv)
 
 @[simp]
 theorem quotientComp_mk (u : Power R V m j k) (v : Power R V n i j) :
