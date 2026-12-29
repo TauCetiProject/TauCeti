@@ -281,6 +281,44 @@ lemma exists_dvd_map {L : Type*} [CommSemiring L] (σ : K →+* L) (hf : f ≠ 0
   obtain ⟨p₀, hp₀, rfl⟩ := Multiset.mem_map.mp hgmem
   exact ⟨⟨p₀, (Polynomial.mem_normalizedFactors_iff hf).mp hp₀⟩, hgdvd⟩
 
+/-! The following criteria are adapted from B. Braams, `lean-POLY`,
+`POLY/FactorizationAlgorithms/CantorZassenhaus.lean`. -/
+
+/-- A polynomial `x` is coprime to `f` exactly when no monic irreducible factor of `f` divides
+`x`. -/
+theorem isCoprime_iff_forall_not_dvd (x : K[X]) :
+    IsCoprime x f ↔ ∀ p : f.Factors, ¬ (p : K[X]) ∣ x := by
+  classical
+  refine ⟨fun h p hp ↦ p.irreducible.not_isUnit (h.isUnit_of_dvd' hp p.dvd), fun h ↦ ?_⟩
+  -- If `x = f = 0`, then the factor `X` of `f` divides `x`.
+  refine isCoprime_of_irreducible_dvd (fun ⟨hx, hf⟩ ↦ h ⟨X, irreducible_X, monic_X, hf ▸ dvd_zero X⟩
+    (by rw [hx]; exact dvd_zero X)) fun z hz hzx hzf ↦ ?_
+  -- The normalization of an irreducible common divisor is a monic irreducible factor of `f`.
+  refine h ⟨normalize z, (normalize_associated z).symm.irreducible hz, monic_normalize hz.ne_zero,
+    normalize_dvd_iff.mpr hzf⟩ (normalize_dvd_iff.mpr hzx)
+
+/-- The gcd of a polynomial `x` with `f` is `1` exactly when no monic irreducible factor of `f`
+divides `x`. -/
+theorem gcd_eq_one_iff [DecidableEq K] (x : K[X]) :
+    gcd x f = 1 ↔ ∀ p : f.Factors, ¬ (p : K[X]) ∣ x := by
+  rw [← normalize_gcd, normalize_eq_one, gcd_isUnit_iff, isCoprime_iff_forall_not_dvd]
+
+/-- For `f` squarefree, `f` divides a polynomial `x` exactly when every monic irreducible factor of
+`f` divides `x`. -/
+theorem dvd_iff_forall_dvd (hsq : Squarefree f) (x : K[X]) :
+    f ∣ x ↔ ∀ p : f.Factors, (p : K[X]) ∣ x := by
+  refine ⟨fun h p ↦ p.dvd.trans h, fun h ↦ ?_⟩
+  have := finite hsq.ne_zero
+  let := Fintype.ofFinite f.Factors
+  exact (associated_prod hsq).symm.dvd_iff_dvd_left.mpr
+    (Finset.prod_dvd_of_coprime (fun p _ q _ hpq ↦ isCoprime hpq) fun p _ ↦ h p)
+
+/-- For `f` monic and squarefree, the gcd of a polynomial `x` with `f` is `f` exactly when every
+monic irreducible factor of `f` divides `x`. -/
+theorem gcd_eq_self_iff [DecidableEq K] (hm : f.Monic) (hsq : Squarefree f) (x : K[X]) :
+    gcd x f = f ↔ ∀ p : f.Factors, (p : K[X]) ∣ x := by
+  rw [gcd_eq_right_iff _ _ hm.normalize_eq_self, dvd_iff_forall_dvd hsq]
+
 end Factors
 
 /-! ### Degrees of the normalized irreducible factors

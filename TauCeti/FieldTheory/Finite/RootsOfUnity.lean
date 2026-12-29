@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import TauCeti.RingTheory.RootsOfUnity.Finite
+import TauCeti.Algebra.GroupWithZero.Units.CardPowEq
 
 /-!
 # Roots of unity of order dividing `q - 1` in a finite field
@@ -30,6 +31,16 @@ Mathlib has the case `d = p - 1` of the prime field `ZMod p`, as the instance
 public section
 
 namespace TauCeti
+
+/-- If the units of a finite group with zero are cyclic and `n ∣ #F - 1`, then exactly
+`n` elements of `F` are `n`-th roots of unity. -/
+theorem ncard_pow_eq_one {F : Type*} [GroupWithZero F] [IsCyclic Fˣ] [Finite F] {n : ℕ}
+    (hn : n ∣ Nat.card F - 1) : {y : F | y ^ n = 1}.ncard = n := by
+  classical
+  have hn0 := Nat.pos_of_dvd_of_pos hn (Nat.sub_pos_of_lt Finite.one_lt_card)
+  rw [← Nat.card_coe_set_eq]
+  refine (natCard_pow_eq_of_ne_zero hn0.ne' (one_ne_zero : (1 : F) ≠ 0)).trans ?_
+  rw [Nat.gcd_eq_right hn, one_pow, ite_eq_left rfl]
 
 variable {F : Type*} [Field F] [Finite F] {d : ℕ}
 

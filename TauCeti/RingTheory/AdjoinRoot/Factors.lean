@@ -10,12 +10,14 @@ public import Mathlib.RingTheory.Norm.Defs
 public import TauCeti.GroupTheory.QuotientGroup.PowMonoidHom
 public import TauCeti.RingTheory.Polynomial.Factors
 
+import Mathlib.Algebra.GroupWithZero.Units.Equiv
 import Mathlib.Data.ENat.BigOperators
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.FieldTheory.Minpoly.Field
 import Mathlib.FieldTheory.SeparableDegree
 import Mathlib.GroupTheory.QuotientGroup.UnitsModPow
 import TauCeti.RingTheory.AdjoinRoot.Basic
+import TauCeti.RingTheory.AdjoinRoot.Card
 import TauCeti.RingTheory.Ideal.Quotient.Totient
 import TauCeti.RingTheory.NormTrace.Pi
 import TauCeti.RingTheory.UniqueFactorizationDomain.NormalizedFactors
@@ -262,5 +264,38 @@ theorem exists_forall_mk_eq_primeFactors [DecidableEq K] {P : K[X]}
   simpa only [Polynomial.map_id] using hw q
 
 end AdjoinRoot
+
+namespace Polynomial
+
+open UniqueFactorizationMonoid
+
+variable {K : Type*} [Field K] {f : K[X]}
+
+/- Adapted from B. Braams, `lean-POLY`, `POLY/FactorizationAlgorithms/CantorZassenhaus.lean`. -/
+/-- **The number of coprime residues.** For `f` squarefree, the number of polynomials of degree less
+than `deg f` that are coprime to `f` is `∏ (q ^ deg g - 1)` over the irreducible factors `g` of `f`,
+where `q` is the number of elements of `K`. For infinite `K` both sides are `0` unless `f` is a
+constant, when both are `1`. -/
+theorem ncard_degree_lt_isCoprime [DecidableEq K] (hsq : Squarefree f) :
+    {a : K[X] | a.degree < f.natDegree ∧ IsCoprime a f}.ncard =
+      ((normalizedFactors f).map fun g ↦ Nat.card K ^ g.natDegree - 1).prod := by
+  have hf := hsq.ne_zero
+  have := Factors.finite hf
+  let := Fintype.ofFinite f.Factors
+  have hset : {a : K[X] | a.degree < f.natDegree ∧ IsCoprime a f} =
+      {a : K[X] | a.degree < f.natDegree ∧ ∀ p : f.Factors,
+        AdjoinRoot.mk (p : K[X]) a ∈ {y | y ≠ 0}} := by
+    ext a
+    simp only [Set.mem_ofPred_eq, Factors.isCoprime_iff_forall_not_dvd,
+      Ne, AdjoinRoot.mk_eq_zero]
+  rw [hset, AdjoinRoot.ncard_degree_lt_forall_mk_mem hsq,
+    Factors.normalizedFactors_eq_map_univ_val hsq, Multiset.map_map,
+    ← Finset.prod_eq_multiset_prod]
+  refine Finset.prod_congr rfl fun p _ ↦ ?_
+  rw [Function.comp_apply, ← AdjoinRoot.natCard_eq_pow_natDegree_of_monic p.monic,
+    ← Nat.card_units, ← Nat.card_coe_set_eq]
+  exact Nat.card_congr unitsEquivNeZero.symm
+
+end Polynomial
 
 end
