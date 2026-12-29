@@ -37,13 +37,13 @@ variable {Γ : Type*} [Group Γ] [Subsingleton Γ] {d : ℕ} {B : Type*} [CommRi
 
 -- The trace function has the value `d` at `1`, for each group.
 omit [Subsingleton Γ] in
-example : excursionTrace χ 1 = d := (isPseudocharacter_excursionTrace χ).map_one
+example : χ.excursionTrace 1 = d := χ.isPseudocharacter_excursionTrace.map_one
 
 -- For the trivial group there is only one excursion character.
 example [Algebra ℚ k] : χ = χ' := by
-  refine excursionTrace_injective ((basis Γ B).ext fun γ ↦ ?_)
+  refine AlgHom.excursionTrace_injective ((basis Γ B).ext fun γ ↦ ?_)
   rw [basis_apply, Subsingleton.elim γ 1, ← one_def,
-    (isPseudocharacter_excursionTrace χ).map_one, (isPseudocharacter_excursionTrace χ').map_one]
+    χ.isPseudocharacter_excursionTrace.map_one, χ'.isPseudocharacter_excursionTrace.map_one]
 
 end TrivialGroup
 
@@ -51,16 +51,16 @@ end TrivialGroup
 example {L : Type u} [Field L] [Algebra k L] [Algebra ℚ k] :
     let υ := zpowersHom (GL (Fin 2) L) (Matrix.GeneralLinearGroup.upperRightHom 1)
     let χ (ρ : Multiplicative ℤ →* GL (Fin 2) L) := evalInvariantWord k (1 : _ →* Unit) ρ
-    excursionTrace (χ υ) = excursionTrace (χ 1) ∧
+    (χ υ).excursionTrace = (χ 1).excursionTrace ∧
       excursionDeterminantEquiv (χ υ) = excursionDeterminantEquiv (χ 1) := by
   intro υ χ
-  have h : excursionTrace (χ υ) = excursionTrace (χ 1) := by
-    rw [excursionTrace_evalInvariantWord, excursionTrace_evalInvariantWord]
+  have h : (χ υ).excursionTrace = (χ 1).excursionTrace := by
+    rw [AlgHom.excursionTrace_evalInvariantWord, AlgHom.excursionTrace_evalInvariantWord]
     ext γ
     simp only [υ, LinearMap.comp_apply, lsingle_apply, AlgHom.toLinearMap_apply, lift_single,
       MonoidHom.comp_apply, zpowersHom_apply, ← AddChar.map_zsmul_eq_zpow]
     simp [Matrix.trace_fin_two, one_add_one_eq_two]
-  exact ⟨h, congrArg _ (excursionTrace_injective h)⟩
+  exact ⟨h, congrArg _ (AlgHom.excursionTrace_injective h)⟩
 
 -- In characteristic two the trivial representations of dimensions `0` and `2` have trace zero.
 example {L Γ : Type*} [Field L] [CharP L 2] [Group Γ] :

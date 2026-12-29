@@ -80,6 +80,11 @@ theorem cycleSum_def [Monoid R] (T : R → A) (x : Fin n → R) :
     cycleSum T x = ∑ σ : Perm (Fin n), (Perm.sign σ : ℤ) • cycleTerm T σ x :=
   (rfl)
 
+/-- The alternating sum over the trivial group `S₁` is `T(x₀)`. -/
+@[simp]
+theorem cycleSum_fin_one [Monoid R] (T : R → A) (x : Fin 1 → R) : cycleSum T x = T (x 0) := by
+  simp [cycleSum_def, cycleTerm_one, Subsingleton.elim default (1 : Perm (Fin 1))]
+
 /-- The alternating sum over `S₂` is `T(x₀)T(x₁) − T(x₀x₁)`. -/
 theorem cycleSum_fin_two [Monoid R] (T : R → A) (x : Fin 2 → R) :
     cycleSum T x = T (x 0) * T (x 1) - T (x 0 * x 1) := by
@@ -265,13 +270,12 @@ theorem IsPseudocharacter.cycleSum_one {T : R →ₗ[A] A} {d : ℕ} (hT : IsPse
   exact Finset.prod_congr rfl fun i hi ↦ (Nat.cast_sub (Finset.mem_range.mp hi).le).symm
 
 /-- The only `0`-dimensional pseudocharacter is the zero map. -/
+@[simp]
 theorem isPseudocharacter_zero_iff (T : R →ₗ[A] A) : IsPseudocharacter T 0 ↔ T = 0 := by
-  have h (x : Fin 1 → R) : cycleSum T x = T (x 0) := by
-    simp [cycleSum_def, cycleTerm_one, Subsingleton.elim default (1 : Perm (Fin 1))]
   refine ⟨fun hT ↦ LinearMap.ext fun x ↦ ?_, ?_⟩
-  · simpa [h] using hT.cycleSum_eq_zero fun _ ↦ x
+  · simpa using hT.cycleSum_eq_zero fun _ ↦ x
   · rintro rfl
-    exact ⟨by simp, by simp, fun x ↦ by simp [h]⟩
+    exact ⟨by simp, by simp, fun x ↦ by simp⟩
 
 /-- The `1`-dimensional pseudocharacters are the linear maps preserving `1` and products. -/
 theorem isPseudocharacter_one_iff (T : R →ₗ[A] A) :

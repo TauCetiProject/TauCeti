@@ -47,10 +47,9 @@ The group `Q` acts trivially on `GL_d` in all declarations.
   `TauCeti.GeneralLinear.evalInvariantWord_ι_wordTrace`: at a representation `ρ`, the class of the
   trace at `γ` takes the value `tr (ρ γ)`, and the class of the trace of a word `w` at a tuple `γ`
   takes the value `tr (ρ (w(γ)))`.
-* `TauCeti.GeneralLinear.excursionTrace`: the trace function of a homomorphism out of the invariant
-  word algebra.
-* `TauCeti.GeneralLinear.excursionTrace_evalInvariantWord`: the trace function of the evaluation at
-  `ρ` is the trace of the representation of the group algebra that `ρ` defines.
+* `AlgHom.excursionTrace`: the trace function of a homomorphism out of the invariant word algebra.
+* `AlgHom.excursionTrace_evalInvariantWord`: the trace function of the evaluation at `ρ` is the
+  trace of the representation of the group algebra that `ρ` defines.
 
 If `k` is a `ℚ`-algebra:
 
@@ -62,7 +61,7 @@ If `k` is a `ℚ`-algebra:
   invariant word algebra.
 * `TauCeti.GeneralLinear.invariantWordAlgebra_algHom_ext`: homomorphisms out of the invariant word
   algebra that agree on the classes of the trace are equal.
-* `TauCeti.GeneralLinear.excursionTrace_injective`: they are determined by their trace functions.
+* `AlgHom.excursionTrace_injective`: they are determined by their trace functions.
 
 ## References
 
@@ -204,27 +203,27 @@ variable {B : Type*} [Semiring B] [Algebra k B]
 /-- The trace function of a homomorphism `χ` from the invariant word algebra of `Γ` and `GL_d` to
 `B`, extended to a left `B`-linear map on the group algebra: it sends `γ` to the value of `χ` at the
 class of the trace at `γ`. -/
-def excursionTrace
+def _root_.AlgHom.excursionTrace
     (χ : InvariantWordAlgebra (pointsFunctor (H := coordinateHopfAlgebra k d) :
       CommAlgCat.{a} k ⥤ _) (fun _ ↦ (1 : Q →* MulAut _)) (map_one_apply _) q →ₐ[k] B) :
     B[Γ] →ₗ[B] B :=
   (basis Γ B).constr ℕ fun γ ↦ χ (ι _ _ (map_one_apply _) q (fun _ ↦ γ) traceInvariant)
 
 @[simp]
-theorem excursionTrace_single
+theorem _root_.AlgHom.excursionTrace_single
     (χ : InvariantWordAlgebra (pointsFunctor (H := coordinateHopfAlgebra k d) :
       CommAlgCat.{a} k ⥤ _) (fun _ ↦ (1 : Q →* MulAut _)) (map_one_apply _) q →ₐ[k] B)
     (γ : Γ) (b : B) :
-    excursionTrace χ (single γ b) =
+    χ.excursionTrace (single γ b) =
       b * χ (ι _ _ (map_one_apply _) q (fun _ ↦ γ) traceInvariant) := by
-  rw [excursionTrace, basis_constr_single, smul_eq_mul]
+  rw [AlgHom.excursionTrace, basis_constr_single, smul_eq_mul]
 
 variable (k q) in
 /-- The trace function of the excursion character of a homomorphism `ρ` is the trace of the
 representation of the group algebra that `ρ` defines. -/
-theorem excursionTrace_evalInvariantWord {B : Type a} [CommRing B] [Algebra k B]
+theorem _root_.AlgHom.excursionTrace_evalInvariantWord {B : Type a} [CommRing B] [Algebra k B]
     (ρ : Γ →* GL (Fin d) B) :
-    excursionTrace (evalInvariantWord k q ρ) = Matrix.traceLinearMap (Fin d) B B ∘ₗ
+    (evalInvariantWord k q ρ).excursionTrace = Matrix.traceLinearMap (Fin d) B B ∘ₗ
       (lift B (Matrix (Fin d) (Fin d) B) Γ ((Units.coeHom _).comp ρ)).toLinearMap := by
   refine (basis Γ B).ext fun γ ↦ ?_
   simp [evalInvariantWord_ι_traceInvariant, -evalInvariantWord_ι]
@@ -371,8 +370,8 @@ theorem invariantWordAlgebra_algHom_ext {B : Type*} [Semiring B] [Algebra k B]
   AlgHom.ext_of_adjoin_eq_top (adjoin_range_ι_traceInvariant q) (by rintro _ ⟨γ, rfl⟩; exact h γ)
 
 /-- Over a `ℚ`-algebra `k`, an excursion character is determined by its trace function. -/
-theorem excursionTrace_injective {B : Type*} [Semiring B] [Algebra k B] :
-    Function.Injective (excursionTrace (k := k) (Q := Q) (q := q) (d := d) (B := B) (Γ := Γ) :
+theorem _root_.AlgHom.excursionTrace_injective {B : Type*} [Semiring B] [Algebra k B] :
+    Function.Injective (AlgHom.excursionTrace (k := k) (q := q) (d := d) (B := B) :
       (InvariantWordAlgebra (pointsFunctor (H := coordinateHopfAlgebra k d) :
         CommAlgCat.{a} k ⥤ _) (fun _ ↦ (1 : Q →* MulAut _)) (map_one_apply _) q →ₐ[k] B) → _) :=
   fun χ χ' h ↦ invariantWordAlgebra_algHom_ext fun γ ↦ by

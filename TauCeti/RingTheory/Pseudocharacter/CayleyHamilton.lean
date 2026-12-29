@@ -83,7 +83,7 @@ theorem cycleSum_cons_const (hT : ∀ a b, T (a * b) = T (b * a)) (n : ℕ) (x y
       ∑ j ∈ range (n + 1), (-1) ^ j * n.descFactorial j * cycleSum T (fun _ : Fin (n - j) ↦ x) *
         T (y * x ^ j) := by
   induction n generalizing y with
-  | zero => simp [cycleSum_cons hT]
+  | zero => simp
   | succ n ih =>
     rw [cycleSum_cons_const_succ hT, ih, sum_range_succ' _ (n + 1), mul_sum, sub_eq_neg_add,
       ← sum_neg_distrib]
@@ -108,7 +108,7 @@ theorem cycleSum_const_eq_eval_integralNewtonPolynomial (T : R → A) (n : ℕ) 
   have h (n m : ℕ) : cycleSum S (Fin.cons (z ^ m) fun _ : Fin n ↦ z) =
       MvPolynomial.eval (fun i ↦ S (z ^ i)) (integralNewtonPolynomial (n + 1) m) := by
     induction n generalizing m with
-    | zero => simp [cycleSum_cons hS, integralNewtonPolynomial_succ]
+    | zero => simp [integralNewtonPolynomial_succ]
     | succ n ih =>
       have h1 := ih 1
       rw [pow_one, ← Matrix.vecCons, Matrix.vecCons_const] at h1

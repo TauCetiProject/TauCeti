@@ -55,13 +55,13 @@ determinants are different.
 
 * `TauCeti.GeneralLinear.cycleSum_wordTrace`: the traces of words satisfy the pseudocharacter
   identity.
-* `TauCeti.GeneralLinear.isPseudocharacter_excursionTrace`: the trace function is a pseudocharacter.
+* `AlgHom.isPseudocharacter_excursionTrace`: the trace function is a pseudocharacter.
 * `TauCeti.GeneralLinear.exists_excursionTrace_eq`: each pseudocharacter with values in an integral
   domain over a `ℚ`-algebra is a trace function.
 * `TauCeti.GeneralLinear.toLaw_excursionDeterminantEquiv_evalInvariantWord`: the determinant of the
   evaluation at `ρ` is the determinant of `ρ`.
-* `TauCeti.GeneralLinear.exists_evalInvariantWord_eq_and_forall_exists_conj`: each excursion
-  character is the evaluation at a semisimple homomorphism, unique up to conjugation.
+* `AlgHom.exists_evalInvariantWord_eq_and_forall_exists_conj`: each excursion character is the
+  evaluation at a semisimple homomorphism, unique up to conjugation.
 
 ## References
 
@@ -114,10 +114,10 @@ theorem cycleSum_wordTrace (n : ℕ) (w : Fin (d + 1) → FreeGroup (Fin n)) :
 
 /-- **The trace function of an excursion character is a pseudocharacter** of dimension `d`, over any
 commutative ring. -/
-theorem isPseudocharacter_excursionTrace
+theorem _root_.AlgHom.isPseudocharacter_excursionTrace
     (χ : InvariantWordAlgebra (pointsFunctor (H := coordinateHopfAlgebra k d) :
       CommAlgCat.{a} k ⥤ _) (fun _ ↦ (1 : Q →* MulAut _)) (map_one_apply _) q →ₐ[k] B) :
-    IsPseudocharacter (excursionTrace χ) d := by
+    IsPseudocharacter χ.excursionTrace d := by
   let W := InvariantWordAlgebra (pointsFunctor (H := coordinateHopfAlgebra k d) :
     CommAlgCat.{a} k ⥤ _) (fun _ ↦ (1 : Q →* MulAut _)) (map_one_apply _) q
   let τ (γ : Γ) : W := ι _ _ (map_one_apply _) q (fun _ ↦ γ) traceInvariant
@@ -153,7 +153,7 @@ determinant of the representation of the group algebra that `ρ` defines. This i
 polynomial laws. -/
 theorem toLaw_toDeterminant_excursionTrace_evalInvariantWord (ρ : Γ →* GL (Fin d) B)
     (hd : IsUnit (d.factorial : B)) :
-    ((isPseudocharacter_excursionTrace (evalInvariantWord k q ρ)).toDeterminant hd).toLaw =
+    ((evalInvariantWord k q ρ).isPseudocharacter_excursionTrace.toDeterminant hd).toLaw =
       (Determinant.algHomDet
         (lift B (Matrix (Fin d) (Fin d) B) Γ ((Units.coeHom _).comp ρ))).toLaw := by
   -- Two determinants with the same trace are equal; the two degrees are `d` and `card (Fin d)`.
@@ -162,7 +162,7 @@ theorem toLaw_toDeterminant_excursionTrace_evalInvariantWord (ρ : Γ →* GL (F
     subst he
     rw [Determinant.injective_trace hd.isRegular htr]
   refine h (Fintype.card_fin d) _ _ ?_
-  rw [IsPseudocharacter.trace_toDeterminant, excursionTrace_evalInvariantWord]
+  rw [IsPseudocharacter.trace_toDeterminant, AlgHom.excursionTrace_evalInvariantWord]
   ext γ
   simp
 
@@ -179,7 +179,7 @@ homomorphism from `Γ` to `GL_d(L)`. -/
 theorem exists_excursionTrace_evalInvariantWord_eq [CharZero L] {T : L[Γ] →ₗ[L] L}
     (hT : IsPseudocharacter T d) :
     ∃ ρ : Γ →* GL (Fin d) L, (Representation.ofGL ρ).IsSemisimpleRepresentation ∧
-      excursionTrace (evalInvariantWord k q ρ) = T := by
+      (evalInvariantWord k q ρ).excursionTrace = T := by
   obtain ⟨ρ, hρ, h⟩ := IsPseudocharacter.exists_gl_trace_eq (n := Fin d) (by simpa using hT)
   refine ⟨ρ, hρ, (basis Γ L).ext fun γ ↦ ?_⟩
   simp [evalInvariantWord_ι_traceInvariant, -evalInvariantWord_ι, h]
@@ -188,7 +188,7 @@ theorem exists_excursionTrace_evalInvariantWord_eq [CharZero L] {T : L[Γ] →�
 an algebraically closed field over `k`. Each homomorphism `χ` from the invariant word algebra of `Γ`
 and `GL_d` to `L`, for the trivial action of `Q`, is the evaluation at a semisimple homomorphism
 from `Γ` to `GL_d(L)`, which is unique up to conjugation. -/
-theorem exists_evalInvariantWord_eq_and_forall_exists_conj [Small.{a} k] [Algebra ℚ k]
+theorem _root_.AlgHom.exists_evalInvariantWord_eq_and_forall_exists_conj [Small.{a} k] [Algebra ℚ k]
     (χ : InvariantWordAlgebra (pointsFunctor (H := coordinateHopfAlgebra k d) :
       CommAlgCat.{a} k ⥤ _) (fun _ ↦ (1 : Q →* MulAut _)) (map_one_apply _) q →ₐ[k] L) :
     ∃ ρ : Γ →* GL (Fin d) L, (Representation.ofGL ρ).IsSemisimpleRepresentation ∧
@@ -197,8 +197,8 @@ theorem exists_evalInvariantWord_eq_and_forall_exists_conj [Small.{a} k] [Algebr
         evalInvariantWord k q σ = χ → ∃ p : GL (Fin d) L, ∀ γ, σ γ = p * ρ γ * p⁻¹ := by
   have := charZero_of_injective_ringHom ((algebraMap k L).comp (algebraMap ℚ k)).injective
   obtain ⟨ρ, hρ, h⟩ :=
-    exists_excursionTrace_evalInvariantWord_eq k q (isPseudocharacter_excursionTrace χ)
-  have hχ := excursionTrace_injective h
+    exists_excursionTrace_evalInvariantWord_eq k q χ.isPseudocharacter_excursionTrace
+  have hχ := AlgHom.excursionTrace_injective h
   exact ⟨ρ, hρ, hχ, fun σ hσ h' ↦
     (evalInvariantWord_eq_iff_exists_conj_eq hρ hσ).mp (hχ.trans h'.symm)⟩
 
@@ -214,7 +214,7 @@ pseudocharacter on `B[Γ]` is the trace function of an excursion character with 
 theorem exists_excursionTrace_eq {T : B[Γ] →ₗ[B] B} (hT : IsPseudocharacter T d) :
     ∃ χ : InvariantWordAlgebra (pointsFunctor (H := coordinateHopfAlgebra k d) :
       CommAlgCat.{a} k ⥤ _) (fun _ ↦ (1 : Q →* MulAut _)) (map_one_apply _) q →ₐ[k] B,
-      excursionTrace χ = T := by
+      χ.excursionTrace = T := by
   -- Over an algebraic closure `K` of the field of fractions, `T` comes from a homomorphism `ρ`.
   let K := AlgebraicClosure (FractionRing B)
   have := charZero_of_injective_ringHom ((algebraMap k K).comp (algebraMap ℚ k)).injective
@@ -244,16 +244,16 @@ def excursionTraceEquiv :
     (InvariantWordAlgebra (pointsFunctor (H := coordinateHopfAlgebra k d) :
       CommAlgCat.{a} k ⥤ _) (fun _ ↦ (1 : Q →* MulAut _)) (map_one_apply _) q →ₐ[k] B) ≃
     {T : B[Γ] →ₗ[B] B // IsPseudocharacter T d} :=
-  .ofBijective (fun χ ↦ ⟨excursionTrace χ, isPseudocharacter_excursionTrace χ⟩)
-    ⟨fun _ _ h ↦ excursionTrace_injective (congrArg Subtype.val h), fun T ↦
+  .ofBijective (fun χ ↦ ⟨χ.excursionTrace, χ.isPseudocharacter_excursionTrace⟩)
+    ⟨fun _ _ h ↦ AlgHom.excursionTrace_injective (congrArg Subtype.val h), fun T ↦
       (exists_excursionTrace_eq k q T.property).imp fun _ ↦ Subtype.ext⟩
 
 variable (χ : InvariantWordAlgebra (pointsFunctor (H := coordinateHopfAlgebra k d) :
       CommAlgCat.{a} k ⥤ _) (fun _ ↦ (1 : Q →* MulAut _)) (map_one_apply _) q →ₐ[k] B)
 
 @[simp]
-theorem coe_excursionTraceEquiv_apply :
-    (excursionTraceEquiv χ : B[Γ] →ₗ[B] B) = excursionTrace χ :=
+theorem _root_.AlgHom.coe_excursionTraceEquiv_apply :
+    (excursionTraceEquiv χ : B[Γ] →ₗ[B] B) = χ.excursionTrace :=
   (rfl)
 
 /-- The excursion character of a pseudocharacter `T` takes the value `T(γ)` at the class of the
@@ -279,8 +279,8 @@ def excursionDeterminantEquiv :
 
 /-- The trace of the determinant of an excursion character is its trace function. -/
 @[simp]
-theorem trace_excursionDeterminantEquiv :
-    (excursionDeterminantEquiv χ).trace = excursionTrace χ := by
+theorem _root_.AlgHom.trace_excursionDeterminantEquiv :
+    (excursionDeterminantEquiv χ).trace = χ.excursionTrace := by
   simp [excursionDeterminantEquiv]
 
 /-- The excursion character of a determinant `D` takes the value of the trace of `D` at `γ` at the
