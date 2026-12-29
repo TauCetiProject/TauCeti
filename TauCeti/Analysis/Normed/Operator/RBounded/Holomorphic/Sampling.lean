@@ -77,10 +77,10 @@ private theorem two_mul_lintegral_stripPoissonMajorant {τ : ℝ} (hτ : 0 ≤ �
   ring
 
 /-- The average over one boundary line, described by `ζ`. If the family bounds of the orbits
-`{F (k h + ζ t) | k ∈ ℤ}` are at most `R < ∞`, then the integrals of the values
-`F (k i h + ζ t) (x i)`, against weights with values between `0` and `g t`, form a tuple of random
-norm at most `(∫ g) R` times that of `x`. The integrals are taken in a space `Z` containing the
-codomain isometrically. -/
+`{F (k h + ζ t) | k ∈ ℤ}` are at most `R < ∞`, and `x` has finite random norm `lawNorm ν q x`, then
+the integrals of the values `F (k i h + ζ t) (x i)`, against weights with values between `0` and
+`g t`, form a tuple of random norm at most `(∫ g) R` times that of `x`. The integrals are taken in a
+space `Z` containing the codomain isometrically. -/
 private theorem lawNorm_integral_smul_orbit_le {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℂ Z]
     (J : Y →ₗᵢ[ℂ] Z) (hν : SymmetricLaw ℂ id ν) (hp : 1 ≤ p) {F : ℂ → X →L[ℂ] Y} {h : ℝ}
     {ζ : ℝ → ℂ} {R : ℝ≥0∞} (hR : R ≠ ∞)

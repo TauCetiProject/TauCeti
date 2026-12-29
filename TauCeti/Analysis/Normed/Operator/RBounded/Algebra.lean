@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Operator.NormedSpace
 public import TauCeti.Analysis.Normed.Operator.RBounded.Basic
 public import TauCeti.Probability.RandomSums.Norm.Sign
 import TauCeti.Analysis.Normed.Operator.LinearIsometry
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.Probability.RandomSums.Norm.Map
 
 /-!
@@ -276,8 +277,7 @@ namespace LinearIsometry
 
 open TauCeti.RBounded
 
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [MeasurableSpace 𝕜] [OpensMeasurableSpace 𝕜]
-  [SecondCountableTopology 𝕜]
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [MeasurableSpace 𝕜]
   {X Y Z : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
   [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] [NormedAddCommGroup Z] [NormedSpace 𝕜 Z]
   {ν : Measure 𝕜} {p q : ℝ≥0∞}
@@ -290,7 +290,9 @@ theorem familyBound_image_postcomp (J : Y →ₗᵢ[𝕜] Z) (S : Set (X →L[�
     familyBound ν p q (J.postcomp '' S) = familyBound ν p q S := by
   have hJ {k : ℕ} (T : Fin k → X →L[𝕜] Y) (x : Fin k → X) :
       lawNorm ν p (fun i ↦ J.postcomp (T i) (x i)) = lawNorm ν p fun i ↦ T i (x i) := by
-    simp only [postcomp_apply, J.lawNorm_comp]
+    -- `J` commutes with the random sum. Since `J` is an embedding, `J.eLpNorm_comp` needs no
+    -- measurability, whereas `J.lawNorm_comp` assumes that `𝕜` is second countable.
+    simp only [lawNorm_def, postcomp_apply, ← J.map_smul, ← _root_.map_sum J, J.eLpNorm_comp]
   apply le_antisymm <;> rw [familyBound_def] <;>
     refine iSup_le fun k ↦ iSup_le fun T ↦ iSup_le fun hT ↦ iSup_le fun x ↦ ?_
   · choose A hA hAT using hT

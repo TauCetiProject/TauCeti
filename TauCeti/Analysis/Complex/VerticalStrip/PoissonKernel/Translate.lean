@@ -34,6 +34,9 @@ density of width one centred at `τ` for `σ ≥ τ`.
   required size with `A = exp (π δ)`. The same translation serves the kernels `P(u, ·)` and
   `P(1 - u, ·)` of the two boundary lines, and `τ = tan (π α)` serves all `u` with
   `|u - 1 / 2| ≤ α < 1 / 2`.
+* `TauCeti.Complex.HadamardThreeLines.stripPoissonMajorant_nonneg` and
+  `TauCeti.Complex.HadamardThreeLines.continuous_stripPoissonMajorant`: the majorant is nonnegative
+  for `0 ≤ A`, and continuous.
 * `TauCeti.Complex.HadamardThreeLines.integrable_stripPoissonMajorant` and
   `TauCeti.Complex.HadamardThreeLines.lintegral_stripPoissonMajorant`: the majorant is integrable,
   and for `0 ≤ τ` its integral is `A (1 / 2 + τ / π)`.
@@ -65,6 +68,18 @@ noncomputable def stripPoissonMajorant (τ A t : ℝ) : ℝ :=
 theorem stripPoissonMajorant_def (τ A t : ℝ) :
     stripPoissonMajorant τ A t = A * (exp (π * t) / (1 + max (exp (π * t) - τ) 0 ^ 2)) := by
   rw [stripPoissonMajorant]
+
+/-- For `0 ≤ A` the majorant `stripPoissonMajorant τ A` is nonnegative. -/
+theorem stripPoissonMajorant_nonneg {A : ℝ} (hA : 0 ≤ A) (τ t : ℝ) :
+    0 ≤ stripPoissonMajorant τ A t := by
+  rw [stripPoissonMajorant_def]
+  positivity
+
+/-- The majorant `stripPoissonMajorant τ A` is continuous, for all `τ` and `A`. -/
+@[fun_prop]
+theorem continuous_stripPoissonMajorant (τ A : ℝ) : Continuous (stripPoissonMajorant τ A) := by
+  rw [funext (stripPoissonMajorant_def τ A)]
+  exact continuous_const.mul (.div (by fun_prop) (by fun_prop) fun t ↦ by positivity)
 
 /-- **A common majorant for translates of the strip Poisson kernel.** Let `0 < u < 1` with
 `cos (π u) ≤ τ sin (π u)`, and let `s` satisfy `sin (π u) ≤ exp (π s) ≤ A sin (π u)`. Then the
@@ -145,7 +160,7 @@ theorem exists_int_forall_stripPoissonKernel_add_le {u α δ : ℝ} (hu : |u - 1
   have hsin : sin (π * (1 - u)) = sin (π * u) := by rw [mul_one_sub, sin_pi_sub]
   have hcos : cos (π * (1 - u)) = -cos (π * u) := by rw [mul_one_sub, cos_pi_sub]
   exact ⟨k, fun t ↦ ⟨stripPoissonKernel_add_le hu₀₁ ((le_abs_self _).trans hτ) hs hA t,
-    stripPoissonKernel_add_le ⟨by linarith, by linarith⟩
+    stripPoissonKernel_add_le (Ioo.one_sub_mem hu₀₁)
       (by rw [hsin, hcos]; exact (neg_le_abs _).trans hτ) (by rwa [hsin]) (by rwa [hsin]) t⟩⟩
 
 /-- The integral of `stripPoissonMajorant τ 1`: in the coordinate `exp (π t)` the density is the
@@ -208,16 +223,14 @@ theorem lintegral_stripPoissonMajorant {τ : ℝ} (hτ : 0 ≤ τ) (A : ℝ) :
 
 /-- The majorant `stripPoissonMajorant τ A` is integrable. -/
 theorem integrable_stripPoissonMajorant (τ A : ℝ) : Integrable (stripPoissonMajorant τ A) := by
-  have hcont (τ A : ℝ) : Continuous (stripPoissonMajorant τ A) := by
-    rw [funext (stripPoissonMajorant_def τ A)]
-    exact continuous_const.mul (.div (by fun_prop) (by fun_prop) fun t ↦ by positivity)
   -- The majorant increases with `τ`, and for `0 ≤ τ` and `A = 1` its integral is known.
   have h : Integrable (stripPoissonMajorant (max τ 0) 1) := by
-    refine ⟨(hcont _ _).aestronglyMeasurable, ?_⟩
-    rw [hasFiniteIntegral_iff_ofReal (ae_of_all _ fun t ↦ by
-      rw [stripPoissonMajorant_def]; positivity), lintegral_stripPoissonMajorant (le_max_right _ _)]
+    refine ⟨(continuous_stripPoissonMajorant _ _).aestronglyMeasurable, ?_⟩
+    rw [hasFiniteIntegral_iff_ofReal (ae_of_all _ (stripPoissonMajorant_nonneg zero_le_one _)),
+      lintegral_stripPoissonMajorant (le_max_right _ _)]
     exact ENNReal.ofReal_lt_top
-  refine (h.const_mul A).mono (hcont τ A).aestronglyMeasurable (ae_of_all _ fun t ↦ ?_)
+  refine (h.const_mul A).mono (continuous_stripPoissonMajorant τ A).aestronglyMeasurable
+    (ae_of_all _ fun t ↦ ?_)
   rw [stripPoissonMajorant_def, stripPoissonMajorant_def, one_mul, norm_mul, norm_mul]
   refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg A)
   rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)]

@@ -59,8 +59,8 @@ to one family `S(t)` of finite family bound.
 
 * `TauCeti.RBounded.lawNorm_integral_smul_apply_le`: for weights with a common majorant
   `‖φᵢ(t)‖ ≤ M(t)`, the tuple of integrals `∫ φᵢ(t) • Aᵢ(t) xᵢ dμ(t)` has random norm at most
-  `∫⁻ M(t) (family bound of S(t)) dμ(t)` times that of `x`, for all output moments `1 ≤ p` and input
-  moments `q`.
+  `∫⁻ M(t) (family bound of S(t)) dμ(t)` times that of `x`, for all output moments `1 ≤ p`, input
+  moments `q` and tuples `x` of finite random norm `lawNorm ν q x`.
 
 The measure `μ` is arbitrary. Minkowski's integral inequality for random sums and the
 contraction principle (`MeasureTheory.Measure.lawNorm_integral_smul_le_mul_lintegral_lawNorm`,

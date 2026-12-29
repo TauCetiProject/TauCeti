@@ -239,8 +239,8 @@ theorem exists_int_forall_eq_integral_add_integral_horizontal {a b α h : ℝ} (
     constructor <;> linarith
   have hu₁ : (b - z.im) / (b - a) ∈ Ioo 0 1 :=
     ⟨div_pos (sub_pos.2 hzab.2) hba, (div_lt_one hba).2 (by linarith [hzab.1])⟩
-  have hu₂ : (z.im - a) / (b - a) ∈ Ioo 0 1 :=
-    ⟨div_pos (sub_pos.2 hzab.1) hba, (div_lt_one hba).2 (by linarith [hzab.2])⟩
+  have hu₂ : (z.im - a) / (b - a) ∈ Ioo 0 1 := by
+    simpa only [hu'] using Ioo.one_sub_mem hu₁
   obtain ⟨k, hk⟩ := exists_int_forall_stripPoissonKernel_add_le hu hα (div_pos hh hba)
     (z.re / (b - a))
   have hs : k * (h / (b - a)) - z.re / (b - a) = (k * h - z.re) / (b - a) := by ring

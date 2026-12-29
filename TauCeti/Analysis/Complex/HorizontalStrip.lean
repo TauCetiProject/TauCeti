@@ -12,6 +12,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 import Mathlib.Analysis.Complex.Convex
 import TauCeti.Analysis.Complex.ReProdIm
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Polar
 import TauCeti.Topology.Frontier
 
 /-!
@@ -76,9 +77,8 @@ open scoped Real
 /-- On the closed strip `|Im w| ≤ π`, the argument of `exp w` has absolute value `|Im w|`. -/
 theorem _root_.Complex.abs_arg_exp_of_abs_im_le {w : ℂ} (hw : |w.im| ≤ π) :
     |arg (exp w)| = |w.im| := by
-  have hexp : exp w = (Real.exp w.re : ℂ) * exp (w.im * I) := by
-    rw [ofReal_exp, ← exp_add, re_add_im]
-  rw [hexp, abs_arg_ofReal_mul_exp_mul_I (Real.exp_pos _) hw]
+  simpa only [norm_exp_mul_exp_im_mul_I] using
+    abs_arg_ofReal_mul_exp_mul_I (norm_pos_iff.2 (exp_ne_zero w)) hw
 
 /-- For a set `t` of real numbers at most `π`, the exponential maps `{w | |Im w| ∈ t}` onto
 `{z ≠ 0 | |arg z| ∈ t}`. For `t = [0, b)` and `t = {b}` these are a horizontal strip and its two
