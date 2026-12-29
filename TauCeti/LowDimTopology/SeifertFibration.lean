@@ -10,6 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Normed.Module.Ball.Action
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.Geometry.Manifold.ChartedSpace
+public import Mathlib.GroupTheory.GroupAction.Defs
 public import TauCeti.Analysis.Complex.Circle.Basic
 public import TauCeti.Analysis.Normed.Module.Ball.Homeomorph
 import TauCeti.Algebra.Group.Coprime
@@ -59,6 +60,7 @@ open subsets of `D² × S¹`, but separation and countability hypotheses are kep
 * `TauCeti.IsSeifertFibration.nonempty_homeomorph_circle`: every fibre of a Seifert fibration is
   homeomorphic to a circle.
 * `TauCeti.SolidTorus.fiberMulAction`: the bundled circle action defining the model `V(p, q)`.
+* `TauCeti.SolidTorus.fiberSetoid_eq_orbitRel`: the fibre relation is its Mathlib orbit relation.
 * `TauCeti.SolidTorus.coe_fiberAction_fst` and `TauCeti.SolidTorus.fiberAction_snd`:
   the coordinate formulas of this action.
 * `TauCeti.SolidTorus.isSeifertFibration_fiberSetoid`: the model `V(p, q)`, for `q ≠ 0`, is Seifert
@@ -102,35 +104,8 @@ theorem homeomorphBallSphere_symm_apply (p : closedBall (0 : ℂ) 1 × sphere (0
     homeomorphBallSphere.symm p = (p.1, Circle.homeomorphSphere.symm p.2) :=
   (rfl)
 
-/-- The fibres of the model fibred solid torus `V(p, q)`: two points of `D² × S¹` lie in the same
-fibre when they lie in the same orbit of the circle action `t • (z, w) = (t ^ p * z, t ^ q * w)`.
-For `q ≠ 0` the core `{0} × S¹` is a single fibre. When moreover `p` is coprime to `q`, every
-other fibre winds `q` times around the core direction and `p` times around the meridian of the
-torus `{|z| = r} × S¹` containing it.
--/
-def fiberSetoid (p q : ℤ) : Setoid SolidTorus where
-  r a b := ∃ t : Circle, ((t ^ p : Circle) : ℂ) * a.1 = b.1 ∧ t ^ q * a.2 = b.2
-  iseqv :=
-    { refl _ := ⟨1, by simp⟩
-      symm := by
-        rintro a b ⟨t, h₁, h₂⟩
-        refine ⟨t⁻¹, ?_, ?_⟩
-        · rw [← h₁, ← mul_assoc, ← Circle.coe_mul, inv_zpow, inv_mul_cancel, Circle.coe_one,
-            one_mul]
-        · rw [← h₂, ← mul_assoc, inv_zpow, inv_mul_cancel, one_mul]
-      trans := by
-        rintro a b c ⟨t, h₁, h₂⟩ ⟨s, h₁', h₂'⟩
-        refine ⟨s * t, ?_, ?_⟩
-        · rw [← h₁', ← h₁, mul_zpow, Circle.coe_mul, mul_assoc]
-        · rw [← h₂', ← h₂, mul_zpow, mul_assoc] }
-
-/-- The defining orbit condition of the fibres of `V(p, q)`. -/
-theorem fiberSetoid_iff {p q : ℤ} {a b : SolidTorus} :
-    fiberSetoid p q a b ↔ ∃ t : Circle, ((t ^ p : Circle) : ℂ) * a.1 = b.1 ∧ t ^ q * a.2 = b.2 :=
-  Iff.rfl
-
 /-- The defining circle action on `V(p, q)`, pulled back from the coordinate actions. -/
-@[expose, instance_reducible]
+@[instance_reducible]
 noncomputable def fiberMulAction (p q : ℤ) : MulAction Circle SolidTorus :=
   letI : MulAction Circle (closedBall (0 : ℂ) 1) :=
     inferInstanceAs (MulAction (sphere (0 : ℂ) 1) (closedBall (0 : ℂ) 1))
@@ -140,7 +115,6 @@ noncomputable def fiberMulAction (p q : ℤ) : MulAction Circle SolidTorus :=
   Prod.mulAction
 
 /-- The circle action defining the model fibred solid torus `V(p, q)`. -/
-@[expose]
 noncomputable def fiberAction (p q : ℤ) (t : Circle) (x : SolidTorus) : SolidTorus :=
   letI := fiberMulAction p q
   t • x
@@ -149,30 +123,52 @@ noncomputable def fiberAction (p q : ℤ) (t : Circle) (x : SolidTorus) : SolidT
 @[simp]
 theorem coe_fiberAction_fst (p q : ℤ) (t : Circle) (x : SolidTorus) :
     ((fiberAction p q t x).1 : ℂ) = ((t ^ p : Circle) : ℂ) * x.1 :=
-  rfl
+  (rfl)
 
 /-- The second coordinate of the defining action. -/
 @[simp]
 theorem fiberAction_snd (p q : ℤ) (t : Circle) (x : SolidTorus) :
     (fiberAction p q t x).2 = t ^ q * x.2 :=
-  rfl
+  (rfl)
 
 /-- The bundled action computes by `fiberAction`. -/
 @[simp]
 theorem fiberMulAction_smul (p q : ℤ) (t : Circle) (x : SolidTorus) :
     letI := fiberMulAction p q
     t • x = fiberAction p q t x :=
-  rfl
+  (rfl)
 
-/-- The existing fibre relation is the orbit relation of the defining circle action. -/
-theorem fiberSetoid_iff_exists_fiberAction_eq {p q : ℤ} {x y : SolidTorus} :
-    fiberSetoid p q x y ↔ ∃ t : Circle, fiberAction p q t x = y := by
-  simp only [fiberSetoid_iff, Prod.ext_iff, Subtype.ext_iff,
-    coe_fiberAction_fst, fiberAction_snd]
+/-- The fibres of the model fibred solid torus `V(p, q)`: two points of `D² × S¹` lie in the same
+fibre when they lie in the same orbit of the circle action `t • (z, w) = (t ^ p * z, t ^ q * w)`.
+For `q ≠ 0` the core `{0} × S¹` is a single fibre. When moreover `p` is coprime to `q`, every
+other fibre winds `q` times around the core direction and `p` times around the meridian of the
+torus `{|z| = r} × S¹` containing it.
+-/
+noncomputable def fiberSetoid (p q : ℤ) : Setoid SolidTorus :=
+  letI := fiberMulAction p q
+  MulAction.orbitRel Circle SolidTorus
+
+/-- The fibre relation is Mathlib's orbit relation for the defining circle action. -/
+theorem fiberSetoid_eq_orbitRel (p q : ℤ) :
+    fiberSetoid p q = (letI := fiberMulAction p q; MulAction.orbitRel Circle SolidTorus) :=
+  (rfl)
+
+/-- The defining orbit condition of the fibres of `V(p, q)`. -/
+theorem fiberSetoid_iff {p q : ℤ} {a b : SolidTorus} :
+    fiberSetoid p q a b ↔ ∃ t : Circle, ((t ^ p : Circle) : ℂ) * a.1 = b.1 ∧ t ^ q * a.2 = b.2 := by
+  letI := fiberMulAction p q
+  calc
+    fiberSetoid p q a b ↔ fiberSetoid p q b a :=
+      ⟨(fiberSetoid p q).symm, (fiberSetoid p q).symm⟩
+    _ ↔ _ := by
+      rw [fiberSetoid_eq_orbitRel, MulAction.orbitRel_apply, MulAction.mem_orbit_iff]
+      simp only [fiberMulAction_smul, Prod.ext_iff, Subtype.ext_iff,
+        coe_fiberAction_fst, fiberAction_snd]
 
 /-- The fibres of `V(0, 1)` are the circles `{z} × S¹` of the product fibration. -/
 @[simp]
 theorem fiberSetoid_zero_one {a b : SolidTorus} : fiberSetoid 0 1 a b ↔ a.1 = b.1 := by
+  rw [fiberSetoid_iff]
   refine ⟨fun ⟨t, h, _⟩ ↦ Subtype.ext (by simpa using h), fun h ↦ ⟨b.2 * a.2⁻¹, ?_, ?_⟩⟩
   · simp [h]
   · rw [zpow_one, inv_mul_cancel_right]

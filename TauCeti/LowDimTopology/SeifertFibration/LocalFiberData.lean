@@ -33,7 +33,7 @@ positive section class is `σ = a μ + b λ`, so `a q - b p = 1`, then
   the native `(p, q)` curve.
   Together with `TauCeti.torusClass_eq`, this identifies its class as `p μ + q λ`.
 * `TauCeti.SolidTorus.meridian_eq_section_sub_torusClass` and
-  `TauCeti.SolidTorus.seifertBeta_mul_modEq_one`: the integral section formulas.
+  `TauCeti.SolidTorus.neg_mul_modEq_one_of_mul_sub_mul_eq_one`: the integral section formulas.
 
 ## Reference
 
@@ -48,7 +48,6 @@ open Set Metric Topology
 namespace TauCeti.SolidTorus
 
 /-- The stabilizer of a point of the model fibred solid torus under its defining circle action. -/
-@[expose]
 def fiberStabilizer (p q : ℤ) (x : SolidTorus) : Subgroup Circle :=
   letI := fiberMulAction p q
   MulAction.stabilizer Circle x
@@ -57,7 +56,7 @@ def fiberStabilizer (p q : ℤ) (x : SolidTorus) : Subgroup Circle :=
 theorem fiberStabilizer_def (p q : ℤ) (x : SolidTorus) :
     letI := fiberMulAction p q
     fiberStabilizer p q x = MulAction.stabilizer Circle x :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem mem_fiberStabilizer_iff {p q : ℤ} {x : SolidTorus} {t : Circle} :
@@ -68,7 +67,7 @@ theorem mem_fiberStabilizer_iff {p q : ℤ} {x : SolidTorus} {t : Circle} :
   simp only [Subtype.ext_iff, coe_fiberAction_fst, fiberAction_snd]
 
 /-- At a core point, the stabilizer is exactly the kernel of the `q`-th power map. -/
-theorem fiberStabilizer_eq_ker_zpow_of_fst_eq_zero {p q : ℤ} {x : SolidTorus}
+theorem fiberStabilizer_eq_ker_zpowGroupHom_of_fst_eq_zero {p q : ℤ} {x : SolidTorus}
     (hx : (x.1 : ℂ) = 0) :
     fiberStabilizer p q x = (zpowGroupHom q).ker := by
   ext t
@@ -79,7 +78,7 @@ the finite cardinality; for `q = 0` both sides are zero because the stabilizer i
 theorem natCard_fiberStabilizer_of_fst_eq_zero {p q : ℤ} {x : SolidTorus}
     (hx : (x.1 : ℂ) = 0) :
     Nat.card (fiberStabilizer p q x) = q.natAbs := by
-  rw [fiberStabilizer_eq_ker_zpow_of_fst_eq_zero hx, Circle.natCard_ker_zpowGroupHom]
+  rw [fiberStabilizer_eq_ker_zpowGroupHom_of_fst_eq_zero hx, Circle.natCard_ker_zpowGroupHom]
 
 /-- Away from the core, coprime exponents make the defining circle action free. -/
 theorem fiberStabilizer_eq_bot_of_fst_ne_zero {p q : ℤ} (hpq : IsCoprime p q)
@@ -124,7 +123,7 @@ theorem meridian_eq_section_sub_torusClass {p q a b : ℤ}
 
 /-- For the Seifert coefficient `β = -b` of a positive section,
 `β p ≡ 1 (mod q)`. -/
-theorem seifertBeta_mul_modEq_one {p q a b : ℤ} (hdet : a * q - b * p = 1) :
+theorem neg_mul_modEq_one_of_mul_sub_mul_eq_one {p q a b : ℤ} (hdet : a * q - b * p = 1) :
     (-b) * p ≡ 1 [ZMOD q] := by
   rw [Int.modEq_iff_dvd]
   refine ⟨a, ?_⟩
