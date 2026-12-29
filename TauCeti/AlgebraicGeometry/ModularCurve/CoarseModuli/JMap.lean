@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.Representable
 public import TauCeti.AlgebraicGeometry.ModularCurve.JLine
 public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Restrict
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.NonZeroDivisors
 import TauCeti.AlgebraicGeometry.Pullback.SpecMap
 
 /-!
@@ -31,6 +33,9 @@ with change of the ring `R`. It is finite if `𝒫` is finite over `Ell/R` and `
   with level structure, the `j`-map is the `j`-invariant of the curve.
 * `TauCeti.AlgebraicGeometry.CoarseModuliData.isPullback_toJLine`: the `j`-map is compatible with
   change of the ring `R`, when the coarse moduli scheme is.
+* `TauCeti.AlgebraicGeometry.CoarseModuliData.isSMulRegular_map_appTop_comp_toJLine`: if the `j`-map
+  is flat, then monic polynomials in `j` are nonzerodivisors on every base change of the coarse
+  moduli scheme.
 
 ## References
 
@@ -102,5 +107,28 @@ theorem isPullback_toJLine {R' : Type u} [CommRing R'] (φ : R →+* R')
   rw [classify_toJLine_assoc, EllipticCurveGeom.toJLine_comp_SpecMap_mapRingHom]
   -- `(EllObj.map p).obj X` is by definition `X` with its structure morphism composed with `p`
   rfl
+
+/-- **Monic polynomials in the `j`-invariant stay regular after base change.** Suppose that the
+`j`-map of a coarse moduli scheme `C` over `R` is flat, and let `O` be the base change of `C` along
+a homomorphism `φ : R →+* R'`. Then for every monic polynomial `f` over `R`, the function `f(j)` on
+`O` is a nonzerodivisor on every affine open. -/
+theorem isSMulRegular_map_appTop_comp_toJLine [Flat C.toJLine] {R' : Type u} [CommRing R']
+    (φ : R →+* R') {O : Scheme.{u}} {i : O ⟶ C.M} {t : O ⟶ Spec (.of R')}
+    (h : IsPullback i t C.structureMap (Spec.map (CommRingCat.ofHom φ))) {f : R[X]} (hf : f.Monic)
+    (W : O.affineOpens) :
+    IsSMulRegular Γ(O, W) (O.presheaf.map (homOfLE (le_top : W.val ≤ ⊤)).op
+      ((i ≫ C.toJLine).appTop ((Scheme.ΓSpecIso (.of R[X])).inv f))) := by
+  algebraize [φ]
+  -- `O` is flat over the affine line over `R'`
+  have hpoly := isPullback_SpecMap_polynomial R R'
+  let t' : O ⟶ Spec (.of R'[X]) := hpoly.lift (i ≫ C.toJLine) t (by simpa using h.w)
+  have ht' : IsPullback i t' C.toJLine
+      (Spec.map (CommRingCat.ofHom (mapRingHom (algebraMap R R')))) :=
+    .of_bot (by simpa [t'] using h) (hpoly.lift_fst _ _ _).symm hpoly
+  have : Flat t' := MorphismProperty.of_isPullback ht' ‹_›
+  -- the function `f(j)` on `O` is the pullback of the image of `f` in `R'[X]`
+  rw [ht'.w, Scheme.Hom.comp_appTop, CommRingCat.comp_apply, Spec.map_appTop_ΓSpecIso_inv]
+  exact t'.isSMulRegular_map_appTop (Scheme.isSMulRegular_ΓSpecIso_inv
+    (hf.map (algebraMap R R')).isRegular.left.isSMulRegular) W
 
 end TauCeti.AlgebraicGeometry.CoarseModuliData

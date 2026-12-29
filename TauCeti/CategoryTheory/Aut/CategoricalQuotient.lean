@@ -132,6 +132,12 @@ theorem comp_isIso {Z : C} (e : Y ⟶ Z) [IsIso e] : IsCategoricalQuotient ρ (q
     let i : Y ≅ Z := asIso e
     ⟨h.nonempty_isColimit.some.ofIsoColimit (Cocone.ext i)⟩
 
+/-- If `q` and `q ≫ e` are both categorical quotients by the same action, then `e` is an
+isomorphism. -/
+theorem isIso_of_comp {Z : C} {e : Y ⟶ Z} (h' : IsCategoricalQuotient ρ (q ≫ e)) : IsIso e :=
+  ⟨h'.desc q h.asIso_hom_comp, h.hom_ext (by rw [← Category.assoc, comp_desc, Category.comp_id]),
+    h'.hom_ext (by simp)⟩
+
 end IsCategoricalQuotient
 
 end TauCeti.CategoryTheory

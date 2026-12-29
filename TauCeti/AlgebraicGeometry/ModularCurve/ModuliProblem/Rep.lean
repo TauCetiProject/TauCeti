@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.GroupAction.Inertia
+public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Restrict
 public import TauCeti.AlgebraicGeometry.ModularCurve.Simultaneous.Basic
+import TauCeti.CategoryTheory.Aut.Basic
 import TauCeti.CategoryTheory.Aut.Representable
 import TauCeti.CategoryTheory.Comma.Over.Pullback
 import TauCeti.CategoryTheory.Yoneda
@@ -38,6 +40,9 @@ constructions below are compared through this description.
   (`ModuliProblem.RelRepData.repAction`, `ModuliProblem.RelRepData.schemeAction`), with trivial
   inertia groups if the action of a group on `𝒫` is free
   (`ModuliProblem.ActsFreely.inertia_schemeAction_eq_bot`).
+* The restriction of `𝒫` along a morphism `B' ⟶ B` has the same representing schemes, with the same
+  induced morphisms and actions (`ModuliProblem.RelRepData.mapRep_restrict`,
+  `ModuliProblem.RelRepData.schemeAction_restrict`).
 
 ## Main definitions
 
@@ -478,6 +483,38 @@ theorem schemeAction_asIso_hom_comp_repBaseChange {H : Type*} [Monoid H] (ρ : H
       D.repBaseChange f ≫ (D.schemeAction ρ Y h).asIso.hom := by
   rw [schemeAction_asIso_hom, schemeAction_asIso_hom]
   exact (repBaseChange_mapRep_left _ f).symm
+
+section Restrict
+
+variable {B' : Scheme.{u}} (p : B' ⟶ B)
+
+/-- The restriction to `Ell/B'` of a morphism `φ` of moduli problems over `Ell/B` induces the same
+morphisms of representing schemes as `φ`. -/
+theorem mapRep_restrict (φ : P ⟶ P') (X : EllObj B') :
+    mapRep (D.restrict p) (D'.restrict p) (Functor.whiskerLeft (EllObj.map p).op φ) X =
+      mapRep D D' φ ((EllObj.map p).obj X) := by
+  have h : (D.restrict p).universal X =
+      (P.restrictFibreIso p X).inv.app (op _) (D.universal ((EllObj.map p).obj X)) := by
+    rw [← representableBy_homEquiv_id, ← representableBy_homEquiv_id]
+    exact Functor.RepresentableBy.ofIso_homEquiv_apply _ _ _
+  refine ((D'.restrict p).representableBy X).homEquiv.injective ?_
+  refine (homEquiv_mapRep _ X).trans (Eq.trans ?_ (Functor.RepresentableBy.ofIso_homEquiv_apply
+    (D'.representableBy _) (P'.restrictFibreIso p X).symm _).symm)
+  rw [h, restrictFibreIso_inv_app]
+  exact (NatTrans.naturality_apply φ _ _).trans ((congrArg (P'.map _)
+    (homEquiv_mapRep φ _).symm).trans congr($(P'.restrictFibreIso_inv_app p X (op _)) _).symm)
+
+/-- The action on the restriction of `𝒫` to `Ell/B'` induced by an action on `𝒫` induces the same
+action on representing schemes. -/
+theorem schemeAction_restrict {H : Type*} [Monoid H] (ρ : H →* Aut P) (X : EllObj B') :
+    (D.restrict p).schemeAction (restrictAction p ρ) X =
+      D.schemeAction ρ ((EllObj.map p).obj X) := by
+  ext1 h
+  refine Aut.ext_asIso_hom ?_
+  rw [schemeAction_asIso_hom, restrictAction_asIso_hom, mapRep_restrict]
+  exact (schemeAction_asIso_hom ρ _ h).symm
+
+end Restrict
 
 end RelRepData
 
