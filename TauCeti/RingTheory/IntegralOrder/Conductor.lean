@@ -70,17 +70,9 @@ theorem comap_conductor_range_eq_span (f : A →ₐ[R] B)
     rw [← a.sum_repr x, Fin.sum_univ_two, ha] at h
     refine Ideal.mem_span_singleton.mpr ⟨a.repr x 1, ?_⟩
     simpa [Basis.coord_apply, ← hb, mul_comm] using h.symm
-  · let d := b.repr (f (a 1)) 1
-    have hd : d • b 1 ∈ f.range.toSubmodule := by
-      have he := b.sum_repr (f (a 1))
-      rw [Fin.sum_univ_two, hb] at he
-      rw [← f.range.toSubmodule.add_mem_iff_right
-        (f.range.toSubmodule.smul_mem (b.repr (f (a 1)) 0) f.range.one_mem), he]
-      exact f.mem_range_self _
-    refine Submodule.mem_colon.mpr fun y _ ↦ ?_
-    rw [← b.sum_repr y, Fin.sum_univ_two, smul_add, hb, smul_comm d (b.repr y 1)]
-    exact add_mem (Submodule.smul_mem _ _ (Submodule.smul_mem _ _ f.range.one_mem))
-      (Submodule.smul_mem _ _ hd)
+  · exact f.range.toSubmodule.repr_one_mem_colon (b.map Submodule.topEquiv.symm)
+      (by simpa using hb) (Submodule.one_le.mpr f.range.one_mem)
+      (f.mem_range_self (a 1)) Submodule.mem_top
 
 /-- For an injection of free rank-two algebras the contracted conductor is cut out by
 a nonzerodivisor, even when the base is nonreduced. -/
