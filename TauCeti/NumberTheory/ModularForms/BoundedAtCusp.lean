@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.NumberTheory.ModularForms.BoundedAtCusp
 
@@ -17,8 +16,7 @@ Mathlib's `OnePoint.IsZeroAt` and `OnePoint.IsBoundedAt` are closed under binary
 `Finset.sum` are not recorded. Nor is scaling by a constant: `Filter.ZeroAtFilter.smul` and
 `Filter.BoundedAtFilter.smul` supply that one level down, but carrying them up to the cusp
 predicate has to cross the `σ`-twist of `ModularForm.smul_slash`. This file adds all three, and
-the passage between a function in weight `k` and its square in weight `2 k`. It also records that
-a polynomial in a function bounded at `i∞` remains bounded there.
+the passage between a function in weight `k` and its square in weight `2 k`.
 
 The gap matters for the Hecke operators, which are finite sums of slashes: a proof that such
 an operator preserves vanishing at the cusps is an induction over the summands, and without
@@ -34,8 +32,6 @@ The limit-transport lemma records this factor, including the conjugation for neg
 * `TauCeti.isBigO_exp_slash_of_upperTriangular` transports exponential growth bounds at infinity.
 * `UpperHalfPlane.isZeroAtImInfty_zero`: the zero analogue of Mathlib's
   `zero_form_isBoundedAtImInfty`, which is absent upstream.
-* `UpperHalfPlane.IsBoundedAtImInfty.aeval`: polynomial evaluation preserves boundedness at
-  `i∞`.
 * `OnePoint.IsZeroAt.zero`, `OnePoint.IsBoundedAt.zero`: the zero function vanishes, and is
   bounded, at every point of `OnePoint ℝ`.
 * `OnePoint.IsZeroAt.sum`, `OnePoint.IsBoundedAt.sum`: a finite sum of functions vanishing
@@ -112,18 +108,6 @@ namespace UpperHalfPlane
 @[simp]
 lemma isZeroAtImInfty_zero {α : Type*} [Zero α] [TopologicalSpace α] :
     IsZeroAtImInfty (0 : ℍ → α) := Filter.zero_zeroAtFilter _
-
-open Polynomial in
-/-- Evaluating a polynomial in a function bounded at `i∞` gives another bounded function. -/
-theorem IsBoundedAtImInfty.aeval {R K : Type*} [CommSemiring R] [SeminormedRing K]
-    [Algebra R K] {f : ℍ → K} (hf : IsBoundedAtImInfty f) (P : R[X]) :
-    IsBoundedAtImInfty (Polynomial.aeval (R := R) f P) := by
-  change Filter.BoundedAtFilter atImInfty _
-  induction P using Polynomial.induction_on with
-  | C a =>
-    exact Polynomial.aeval_C f a ▸ Filter.const_boundedAtFilter atImInfty (algebraMap R K a)
-  | add p q hp hq => simpa using hp.add hq
-  | monomial n a h => simpa [pow_succ, ← mul_assoc] using h.mul hf
 
 end UpperHalfPlane
 
