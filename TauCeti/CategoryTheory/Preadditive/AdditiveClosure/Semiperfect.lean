@@ -36,8 +36,8 @@ theorem additiveClosure_iff_exists_iso_biproduct {C : Type*} [Category* C] [Prea
   refine ⟨n, ⟨e ≪≫ biproduct.mapIso fun j ↦ ?_⟩⟩
   have := hP j
   have hj : additiveClosure G (P j) :=
-    (additiveClosure G).prop_of_retract ((biproduct.bicone P).retract j)
-      ((additiveClosure G).prop_of_iso e h)
+    ObjectProperty.IsStableUnderRetracts.of_biproduct (additiveClosure G) P
+      ((additiveClosure G).prop_of_iso e h) j
   let r := (additiveClosure_iff_nonempty_retract.mp hj).some
   have hne : 𝟙 (P j) ≠ 0 := fun h ↦ one_ne_zero (α := End (P j)) (End.ext h)
   have := isIso_of_isIso_comp hne (indecomposable_iff_idempotent_eq_zero_or_id.mp hG).2
