@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Chebyshev.ShortInterval
 public import TauCeti.NumberTheory.LSeries.RiemannZeta.RiemannHypothesis
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
+import TauCeti.Data.Nat.Nth
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.FiniteDifference
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Riesz.Window
 
@@ -81,11 +82,13 @@ with one constant `A` over the stated range of `x` and `δ`. The weight scale
 for the full zero series is `T = 1 / δ`. -/
 theorem exists_mul_le_psi_sub_psi_add_of_zeroFreeRightOf {σ : ℝ} (hσ : σ ≤ 1)
     (hz : ZeroFreeRightOf σ riemannZeta) :
-    ∃ A ≥ (0 : ℝ), ∀ {x δ : ℝ}, 1 ≤ x → 1 ≤ log x → 0 < δ → δ ≤ 1 / 2 →
+    ∃ A ≥ (0 : ℝ), ∀ {x δ : ℝ}, 1 ≤ x → 1 ≤ log x → δ ≤ 1 / 2 →
       1 ≤ δ * x ^ σ →
       x * δ ≤ ψ (x * (1 + δ) * (1 + δ)) - ψ x + A * x ^ σ * log x := by
   obtain ⟨C, hC, B, hB, hR⟩ := exists_norm_rieszRemainder_one_geometricSecondDiff_le
-  refine ⟨2 * C + B, by positivity, fun {x δ} hx₁ hl hδ hδ' hδx ↦ ?_⟩
+  refine ⟨2 * C + B, by positivity, fun {x δ} hx₁ hl hδ' hδx ↦ ?_⟩
+  have hδ : 0 < δ := pos_of_mul_pos_left (zero_lt_one.trans_le hδx)
+    (Real.rpow_nonneg (zero_le_one.trans hx₁) _)
   have hT : 2 ≤ δ⁻¹ := by rw [← one_div, le_div_iff₀ hδ]; linarith
   have hTx : δ⁻¹ ≤ x := by
     refine (show δ⁻¹ ≤ x ^ σ by rw [← one_div, div_le_iff₀ hδ, mul_comm]; exact hδx).trans ?_
@@ -138,15 +141,15 @@ theorem exists_primeGap_le_of_zeroFreeRightOf {σ : ℝ} (hσ : 1 / 2 ≤ σ)
   rw [sub_le_iff_le_add', ← Nat.le_floor_iff (by positivity)]
   exact hnext
 
-/-- One constant bounds the distances to the previous and the next prime at
-every real point from two onwards. The forward interval excludes its left endpoint. -/
+/-- One constant bounds the distances from each real `x ≥ 2` to a prime at or below `x`
+and a prime strictly above `x`. -/
 theorem exists_primes_mem_Ioc_of_zeroFreeRightOf {σ : ℝ} (hσ : 1 / 2 ≤ σ)
     (hσ' : σ < 1) (hz : ZeroFreeRightOf σ riemannZeta) :
     ∃ C > (0 : ℝ), ∀ x : ℝ, 2 ≤ x →
       (∃ p : ℕ, p.Prime ∧ (p : ℝ) ∈ Set.Ioc (x - C * x ^ σ * log x) x) ∧
       (∃ q : ℕ, q.Prime ∧ (q : ℝ) ∈ Set.Ioc x (x + C * x ^ σ * log x)) := by
   obtain ⟨C, hC, hg⟩ := exists_primeGap_le_of_zeroFreeRightOf hσ hσ' hz
-  refine ⟨C, hC, fun x hx ↦ exists_mem_Ioc_of_nth_gap_le Nat.infinite_setOfPred_prime
+  refine ⟨C, hC, fun x hx ↦ Nat.infinite_setOfPred_prime.exists_mem_Ioc_of_nth_gap_le
     (b := 2)
     ⟨2, Nat.prime_two, by norm_num, by simpa⟩ fun n hn hnx ↦ ?_⟩
   refine (hg n).trans ?_

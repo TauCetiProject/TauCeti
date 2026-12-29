@@ -31,18 +31,6 @@ namespace TauCeti
 
 open LFunctions
 
-/-- A zero-free half-plane for zeta also excludes zeros of its entire completion. -/
-theorem re_le_of_zetaEntireCompletion_eq_zero {σ : ℝ} (hσ : ZeroFreeRightOf σ riemannZeta)
-    (ρ : ℂ) (hρ : zetaEntireCompletion ρ = 0) : ρ.re ≤ σ := by
-  have hstrip := re_mem_Ioo_of_zetaEntireCompletion_eq_zero hρ
-  have h₀ := Complex.ne_zero_of_re_pos hstrip.1
-  have h₁ : ρ ≠ 1 := by rintro rfl; simpa using hstrip.2
-  have hζ : riemannZeta ρ = 0 := by
-    rw [zetaEntireCompletion_eq_mul h₀ h₁, mul_eq_zero] at hρ
-    have hΛ := hρ.resolve_left (mul_ne_zero h₀ (sub_ne_zero.mpr h₁))
-    rw [riemannZeta_def_of_ne_zero h₀, hΛ, zero_div]
-  exact not_lt.mp fun h ↦ (zeroFreeRightOf_riemannZeta_iff.mp hσ ρ h) hζ
-
 namespace PrimitiveDirichletCharacter
 
 /-- The first Riesz remainder of the conductor-one character equals the sum over the
