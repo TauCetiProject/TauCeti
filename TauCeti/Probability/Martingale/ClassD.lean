@@ -12,6 +12,7 @@ public import Mathlib.Probability.Process.Stopping
 public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Probability.Process.Filtration.Comp
 public import TauCeti.Probability.Process.IntegrableSup
+public import TauCeti.Probability.Process.StopIndicator
 import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.UniformIntegrable
 import TauCeti.MeasureTheory.Function.UniformIntegrable
@@ -62,7 +63,8 @@ stopping times give the same class (`TauCeti.isClassD_iff_uniformIntegrable_fini
   two classes are stable under stopping. Stopping a process of class DL at a bounded stopping time
   gives a process of class D (`TauCeti.IsClassDL.isClassD_stoppedProcess`), so that locally the two
   classes agree
-  (`TauCeti.locally_isClassD_iff_locally_isClassDL`).
+  (`TauCeti.locally_isClassD_iff_locally_isClassDL`), also jointly with a property preserved by
+  stopping at deterministic times (`TauCeti.locally_and_isClassD_iff_locally_and_isClassDL`).
 * `TauCeti.HasIntegrableSup.isClassDL`, `TauCeti.HasLocallyIntegrableSup.locally_isClassDL`: a
   progressive process with integrable supremum is of class DL, and a locally progressive process
   with locally integrable supremum is locally of class DL.
@@ -446,13 +448,16 @@ section Localization
 variable {ι : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
   {X : ι → Ω → E} {ℱ : Filtration ι mΩ}
 
-/-- When `atTop` is countably generated, being locally of class D and being locally of class DL are
-the same property. -/
-theorem locally_isClassD_iff_locally_isClassDL [(atTop : Filter ι).IsCountablyGenerated] :
-    Locally (IsClassD · ℱ μ) ℱ X μ ↔ Locally (IsClassDL · ℱ μ) ℱ X μ := by
-  refine ⟨Locally.mono fun _ h ↦ h.isClassDL, fun hX ↦ ?_⟩
+/-- Let `p` be a property of processes which is preserved by stopping at deterministic times. When
+`atTop` is countably generated, a process has locally the property `p` together with class D if and
+only if it has locally the property `p` together with class DL. -/
+theorem locally_and_isClassD_iff_locally_and_isClassDL [(atTop : Filter ι).IsCountablyGenerated]
+    {p : (ι → Ω → E) → Prop} (hp : ∀ Y, p Y → ∀ v : ι, p (stopIndicator (fun _ ↦ v) Y)) :
+    Locally (fun Y ↦ p Y ∧ IsClassD Y ℱ μ) ℱ X μ ↔
+      Locally (fun Y ↦ p Y ∧ IsClassDL Y ℱ μ) ℱ X μ := by
+  refine ⟨Locally.mono fun _ h ↦ ⟨h.1, h.2.isClassDL⟩, fun hX ↦ ?_⟩
   obtain _ | _ := topOrderOrNoTopOrder ι
-  · exact hX.mono fun _ h ↦ h.isClassD
+  · exact hX.mono fun _ h ↦ ⟨h.1, h.2.isClassD⟩
   have := NoTopOrder.to_noMaxOrder ι
   -- Stopping moreover at deterministic times increasing to infinity turns class DL into class D.
   obtain ⟨v, hv, hv_top⟩ := exists_seq_monotone_tendsto_atTop_atTop ι
@@ -463,9 +468,18 @@ theorem locally_isClassD_iff_locally_isClassDL [(atTop : Filter ι).IsCountablyG
   have h : IsClassD (stopIndicator (fun _ ↦ (v n : WithTop ι)) (stopIndicator (hX.localSeq n) X))
       ℱ μ := by
     rw [stopIndicator_eq_indicator']
-    exact ((hX.stopIndicator_localSeq n).isClassD_stoppedProcess hv_stop fun _ ↦ le_rfl).indicator
-      (ℱ.le ⊥ _ (hv_stop.measurableSet_gt ⊥)).nullMeasurableSet
-  rwa [stopIndicator_stopIndicator] at h
+    exact ((hX.stopIndicator_localSeq n).2.isClassD_stoppedProcess hv_stop
+      fun _ ↦ le_rfl).indicator (ℱ.le ⊥ _ (hv_stop.measurableSet_gt ⊥)).nullMeasurableSet
+  have hpn := hp _ (hX.stopIndicator_localSeq n).1 (v n)
+  rw [stopIndicator_stopIndicator] at h hpn
+  exact ⟨hpn, h⟩
+
+/-- When `atTop` is countably generated, being locally of class D and being locally of class DL are
+the same property. -/
+theorem locally_isClassD_iff_locally_isClassDL [(atTop : Filter ι).IsCountablyGenerated] :
+    Locally (IsClassD · ℱ μ) ℱ X μ ↔ Locally (IsClassDL · ℱ μ) ℱ X μ := by
+  simpa only [true_and] using
+    locally_and_isClassD_iff_locally_and_isClassDL (p := fun _ ↦ True) fun _ _ _ ↦ trivial
 
 /-- A process of class DL is locally of class D. -/
 theorem IsClassDL.locally_isClassD [(atTop : Filter ι).IsCountablyGenerated]
@@ -608,8 +622,8 @@ variable [Lattice E] [HasSolidNorm E] [IsOrderedAddMonoid E] [IsOrderedModule �
 /-- A submartingale for a σ-finite filtration, with values in a Banach lattice and almost surely
 right-continuous paths, is of class DL if, for every horizon `T`, it is bounded below up to time `T`
 by an integrable function `Z T`. For a nonnegative submartingale take `Z = 0`. The lower bounds
-cannot be omitted: the negative of a nonnegative continuous local martingale with integrable initial
-value which is not a martingale is a submartingale, and it is not of class DL. -/
+cannot be omitted: the negative of an adapted nonnegative continuous local martingale with
+integrable initial value which is not a martingale is a submartingale, and it is not of class DL. -/
 theorem _root_.MeasureTheory.Submartingale.isClassDL_of_ae_isRightContinuous
     (hM : Submartingale M ℱ μ) (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω)) {Z : ι → Ω → E}
     (hZ : ∀ T, Integrable (Z T) μ) (hZM : ∀ T, ∀ t ≤ T, Z T ≤ᵐ[μ] M t) : IsClassDL M ℱ μ :=

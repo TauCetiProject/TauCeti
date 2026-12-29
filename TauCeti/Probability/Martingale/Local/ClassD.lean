@@ -9,45 +9,54 @@ public import TauCeti.Probability.Martingale.ClassD
 public import TauCeti.Probability.Martingale.Local.Basic
 import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.MeasureTheory.Function.UniformIntegrable
+import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.ContinuousStopping.Submartingale
-import TauCeti.Probability.Martingale.Local.Stability
 import TauCeti.Probability.Martingale.Local.Submartingale
 import TauCeti.Probability.Process.HittingTime.LevelCrossing
 import TauCeti.Probability.Process.LocalProperty
-import TauCeti.Probability.Process.Progressive
-import TauCeti.Probability.Process.StopIndicator
+import TauCeti.Probability.Process.LocalProperty.Path
+import TauCeti.Probability.Process.MonotoneAE
 
 /-!
 # Processes which are locally of class D
 
-An adapted process with càdlàg paths is locally of class D as soon as its values at bounded stopping
-times are integrable (`MeasureTheory.StronglyAdapted.locally_isClassD_of_integrable_stoppedValue`).
-The process is stopped when its norm first exceeds `n`. Strictly before that time `ρ` it is bounded
-by `n`, so up to a time `T` the stopped process is bounded by `n` plus the norm of `X` at the
-bounded stopping time `min ρ T`. The filtration has to be right-continuous, so that `ρ` is a
+On a finite measure space with a right-continuous filtration, an adapted process with càdlàg paths
+is locally of class D as soon as its values at bounded stopping times are integrable
+(`MeasureTheory.StronglyAdapted.locally_isClassD_of_integrable_stoppedValue`). The process is
+stopped at the infimum `ρ` of the times at which its norm is strictly above `n`. Strictly before `ρ`
+it is bounded by `n`, so up to a time `T` the stopped process is bounded by `n` plus the norm of `X`
+at the bounded stopping time `min ρ T`. The filtration has to be right-continuous, so that `ρ` is a
 stopping time, but need not be complete.
 
 This applies to real submartingales, by optional sampling. A real submartingale need not be of class
-DL: the negative of a nonnegative continuous local martingale which is not a martingale is a
-submartingale, if its initial value is integrable, and is not of class DL. But every real local
-submartingale is locally a submartingale of class D with càdlàg paths. This reduces the Doob–Meyer
-decomposition of local submartingales to that of submartingales of class D.
+DL: the negative of an adapted nonnegative continuous local martingale with integrable initial value
+which is not a martingale is a submartingale, and is not of class DL. But, for a finite measure and
+a right-continuous filtration, every real local submartingale is locally a submartingale of class D
+with càdlàg paths. This reduces the Doob–Meyer decomposition of local submartingales to that of
+submartingales of class D.
 
 Local martingales with values in a Banach space, and nonnegative local submartingales with values in
-a Banach lattice, are locally of class D for an arbitrary filtration, because martingales and
-nonnegative submartingales with right-continuous paths are of class DL.
+a Banach lattice, are locally of class D as soon as the measure is σ-finite on the filtration, which
+need not be right-continuous. Indeed martingales and nonnegative submartingales with
+right-continuous paths are then of class DL.
 
 ## Main statements
+
+For a finite measure and a right-continuous filtration:
 
 * `MeasureTheory.StronglyAdapted.locally_isClassD_of_integrable_stoppedValue`: the criterion.
 * `MeasureTheory.Submartingale.locally_isClassD`: a real submartingale with càdlàg paths is locally
   of class D.
-* `ProbabilityTheory.isLocalSubmartingale_iff_locally_isClassD`: a real process is a local
-  submartingale iff it is locally a submartingale of class D with càdlàg paths.
+* `ProbabilityTheory.isLocalSubmartingale_iff_locally_submartingale_isCadlag_isClassD`: a real
+  process is a local submartingale iff it is locally a submartingale of class D with càdlàg paths.
+
+For a filtration on which the measure is σ-finite:
+
 * `ProbabilityTheory.IsLocalSubmartingale.locally_isClassD_of_nonneg`: a nonnegative local
   submartingale with values in a Banach lattice is locally of class D.
-* `ProbabilityTheory.isLocalMartingale_iff_locally_isClassD`: a process with values in a Banach
-  space is a local martingale iff it is locally a martingale of class D with càdlàg paths.
+* `ProbabilityTheory.isLocalMartingale_iff_locally_martingale_isCadlag_isClassD`: a process
+  with values in a Banach space is a local martingale iff it is locally a martingale of class D with
+  càdlàg paths.
 
 ## Provenance
 
@@ -126,7 +135,7 @@ variable {ι Ω : Type*} [ConditionallyCompleteLinearOrderBot ι] [TopologicalSp
 
 /-- For a right-continuous filtration, which need not be complete, a real process is a local
 submartingale if and only if it is locally a submartingale of class D with càdlàg paths. -/
-theorem isLocalSubmartingale_iff_locally_isClassD :
+theorem isLocalSubmartingale_iff_locally_submartingale_isCadlag_isClassD :
     IsLocalSubmartingale X 𝓕 P ↔ Locally (fun Y ↦ (Submartingale Y 𝓕 P ∧ ∀ ω, IsCadlag (Y · ω)) ∧
       TauCeti.IsClassD Y 𝓕 P) 𝓕 X P := by
   refine ⟨fun hX ↦ ?_, fun h ↦ isLocalSubmartingale_iff.2 h.left⟩
@@ -139,38 +148,52 @@ theorem isLocalSubmartingale_iff_locally_isClassD :
 locally of class D. -/
 theorem IsLocalSubmartingale.locally_isClassD (hX : IsLocalSubmartingale X 𝓕 P) :
     Locally (TauCeti.IsClassD · 𝓕 P) 𝓕 X P :=
-  (isLocalSubmartingale_iff_locally_isClassD.1 hX).right
+  (isLocalSubmartingale_iff_locally_submartingale_isCadlag_isClassD.1 hX).right
 
 end RightContinuous
 
 variable {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
   [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω} {𝓕 : Filtration ι mΩ}
-  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {X : ι → Ω → E}
+  [SigmaFiniteFiltration P 𝓕] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  {X : ι → Ω → E}
 
-/-- A nonnegative local submartingale with values in a Banach lattice is locally of class D. Nothing
-is assumed of the filtration, except that `P` is σ-finite on it. -/
-theorem IsLocalSubmartingale.locally_isClassD_of_nonneg [SigmaFiniteFiltration P 𝓕] [Lattice E]
-    [HasSolidNorm E] [IsOrderedAddMonoid E] [IsOrderedModule ℝ E]
-    (hX : IsLocalSubmartingale X 𝓕 P) (h0 : ∀ᵐ ω ∂P, ∀ t, 0 ≤ X t ω) :
+/-- A local submartingale with values in a Banach lattice, almost surely nonnegative at each time,
+is locally of class D. Nothing is assumed of the filtration, except that `P` is σ-finite on it. -/
+theorem IsLocalSubmartingale.locally_isClassD_of_nonneg [Lattice E] [HasSolidNorm E]
+    [IsOrderedAddMonoid E] [IsOrderedModule ℝ E] (hX : IsLocalSubmartingale X 𝓕 P)
+    (h0 : ∀ t, 0 ≤ᵐ[P] X t) :
     Locally (TauCeti.IsClassD · 𝓕 P) 𝓕 X P := by
+  -- As almost every path is right-continuous, almost every path is nonnegative at all times.
+  have h0' : ∀ᵐ ω ∂P, ∀ t, 0 ≤ X t ω :=
+    TauCeti.Probability.ae_forall_mem_of_isClosed_of_isRightContinuous isClosed_Ici h0
+      (hX.ae_isCadlag.mono fun _ h ↦ h.isRightContinuous)
   obtain ⟨τ, hτ, h⟩ := locally_iff_stopIndicator.1 (isLocalSubmartingale_iff.1 hX)
   refine TauCeti.locally_isClassD_iff_locally_isClassDL.2
     (locally_iff_stopIndicator.2 ⟨τ, hτ, fun n ↦ ?_⟩)
-  refine (h n).1.isClassDL_of_ae_isRightContinuous
+  exact (h n).1.isClassDL_of_ae_isRightContinuous
     (ae_of_all _ fun ω ↦ ((h n).2 ω).isRightContinuous) (Z := 0)
-    (fun _ ↦ integrable_zero _ _ _) fun _ t _ ↦ h0.mono fun ω hω ↦ ?_
-  rcases stopIndicator_apply_eq_zero_or_exists (τ n) X t ω with h' | ⟨s, -, -, h'⟩
-  · exact h'.ge
-  · exact (hω s).trans_eq h'.symm
+    (fun _ ↦ integrable_zero _ _ _) fun _ t _ ↦ ae_nonneg_stopIndicator h0' (τ n) t
 
-/-- On a finite measure space, a process with values in a Banach space is a local martingale if and
-only if it is locally a martingale of class D with càdlàg paths, for an arbitrary filtration. -/
-theorem isLocalMartingale_iff_locally_isClassD [IsFiniteMeasure P] :
+/-- A process with values in a Banach space is a local martingale if and only if it is locally a
+martingale of class D with càdlàg paths. Nothing is assumed of the filtration, except that `P` is
+σ-finite on it. -/
+theorem isLocalMartingale_iff_locally_martingale_isCadlag_isClassD :
     IsLocalMartingale X 𝓕 P ↔ Locally (fun Y ↦ (Martingale Y 𝓕 P ∧ ∀ ω, IsCadlag (Y · ω)) ∧
       TauCeti.IsClassD Y 𝓕 P) 𝓕 X P := by
-  rw [isLocalMartingale_iff]
-  refine ⟨fun hX ↦ (𝓕.isStable_martingale_isCadlag.locally_and_iff (𝓕.isStable_isClassD P)).2
-    ⟨hX, TauCeti.locally_isClassD_iff_locally_isClassDL.2 (hX.mono fun Y hY ↦ ?_)⟩, Locally.left⟩
-  exact hY.1.isClassDL_of_ae_isRightContinuous (ae_of_all _ fun ω ↦ (hY.2 ω).isRightContinuous)
+  -- Martingales with càdlàg paths are preserved by stopping at a deterministic time `v`.
+  have hstop (Y : ι → Ω → E) (hY : Martingale Y 𝓕 P ∧ ∀ ω, IsCadlag (Y · ω)) (v : ι) :
+      Martingale (stopIndicator (fun _ ↦ v) Y) 𝓕 P ∧
+        ∀ ω, IsCadlag (stopIndicator (fun _ ↦ v) Y · ω) := by
+    refine ⟨?_, isStable_iff_stopIndicator.1 𝓕.isStable_isCadlag Y hY.2 _
+      (isStoppingTime_const 𝓕 v)⟩
+    rcases eq_bot_or_bot_lt v with rfl | hv
+    · simpa using martingale_zero E 𝓕 P
+    · rw [stopIndicator_eq_stoppedProcess fun _ ↦ WithTop.coe_lt_coe.2 hv]
+      convert hY.1.const_min v using 1
+      ext t ω
+      simp only [stoppedProcess, min_comm v, ← WithTop.coe_min, WithTop.untopA, WithTop.untopD_coe]
+  exact ⟨fun hX ↦ (TauCeti.locally_and_isClassD_iff_locally_and_isClassDL hstop).2
+    ((isLocalMartingale_iff.1 hX).mono fun Y hY ↦ ⟨hY, hY.1.isClassDL_of_ae_isRightContinuous
+      (ae_of_all _ fun ω ↦ (hY.2 ω).isRightContinuous)⟩), fun h ↦ isLocalMartingale_iff.2 h.left⟩
 
 end ProbabilityTheory

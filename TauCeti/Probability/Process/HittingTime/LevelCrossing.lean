@@ -8,9 +8,9 @@ module
 public import Mathlib.Probability.Process.LocalProperty
 public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Probability.Process.HittingTime.Progressive
-public import TauCeti.Probability.Process.StopIndicator
 import TauCeti.MeasureTheory.Integral.Bochner.ExceptionalSet
 import TauCeti.Probability.Process.HittingTime
+import TauCeti.Probability.Process.HittingTime.InverseClock
 import TauCeti.Probability.Process.Progressive
 import TauCeti.Probability.Process.Stopping
 
@@ -37,10 +37,11 @@ When the jumps of an adapted right-continuous process are bounded by `c`, its no
 (`MeasureTheory.StronglyAdapted.exists_isStoppingTime_norm_le_add`). That time is a stopping time
 for every right-continuous filtration, which need not be complete.
 
-More generally, the first times at which the norm of an adapted process with càdlàg paths exceeds
-strictly the levels of a nondecreasing sequence tending to infinity form a localizing sequence as
-soon as the filtration is right-continuous, whether or not it is complete
-(`MeasureTheory.StronglyAdapted.isLocalizingSequence_hittingAfter_norm_Ioi`).
+More generally, take a nondecreasing sequence of levels tending to infinity and, for each level, the
+infimum of the times at which the norm of an adapted process with càdlàg paths is strictly above it.
+These infima form a localizing sequence as soon as the filtration is right-continuous, whether or
+not it is complete (`MeasureTheory.StronglyAdapted.isLocalizingSequence_hittingAfter_norm_Ioi`). An
+infimum need not be attained: the norm may equal the level there.
 
 ## Main statements
 
@@ -52,8 +53,6 @@ soon as the filtration is right-continuous, whether or not it is complete
   the norm strictly above the levels, for a right-continuous filtration.
 * `MeasureTheory.biSup_eNorm_stoppedProcess_leastGE_le`: the bound on the supremum of the process
   stopped when its norm reaches a level.
-* `MeasureTheory.norm_stopIndicator_le_add_norm_stoppedValue_min`: a bound on a process stopped at a
-  time strictly before which its norm is at most `K`.
 * `MeasureTheory.StronglyAdapted.exists_isStoppingTime_norm_le_add`: the first passage above a level
   of an adapted right-continuous process with bounded jumps.
 * `MeasureTheory.StronglyAdapted.exists_isStoppingTime_sq_norm_le`: an integrable bound on the
@@ -81,23 +80,6 @@ open Filter Set
 open scoped ENNReal Topology
 
 namespace MeasureTheory
-
-/-- Suppose that the norm of a path `X · ω` is at most `K` strictly before the time `τ ω`. Up to a
-time `T`, the path of `1_{τ > ⊥} X^τ` is bounded in norm by `K` plus the norm of `X` at the time
-`min (τ ω) T`. The value at `τ ω` itself may exceed `K`. -/
-theorem norm_stopIndicator_le_add_norm_stoppedValue_min {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι]
-    [SeminormedAddGroup E] {X : ι → Ω → E} {τ : Ω → WithTop ι} {ω : Ω} {K : ℝ} (hK : 0 ≤ K)
-    (h : ∀ t : ι, t < τ ω → ‖X t ω‖ ≤ K) {t T : ι} (htT : t ≤ T) :
-    ‖stopIndicator τ X t ω‖ ≤ K + ‖stoppedValue X (fun ω ↦ min (τ ω) T) ω‖ := by
-  rcases lt_or_ge (t : WithTop ι) (τ ω) with ht | ht
-  · rw [stopIndicator_apply_of_lt ht]
-    exact (h t ht).trans (le_add_of_nonneg_right (norm_nonneg _))
-  · rw [stopIndicator_apply, min_eq_right ht, stoppedValue,
-      min_eq_left (ht.trans (WithTop.coe_le_coe.2 htT))]
-    split_ifs
-    · exact le_add_of_nonneg_left hK
-    · rw [norm_zero]
-      exact add_nonneg hK (norm_nonneg _)
 
 variable {ι Ω E : Type*} [ConditionallyCompleteLinearOrderBot ι]
 
@@ -201,10 +183,12 @@ theorem StronglyAdapted.exists_isStoppingTime_sq_norm_le [SecondCountableTopolog
   · have := hlt ω t ((WithTop.coe_le_coe.2 htT).trans_lt (not_le.1 h))
     simpa [h] using pow_le_pow_left₀ (norm_nonneg _) this 2
 
-/-- For a right-continuous filtration, which need not be complete, the first times at which the norm
-of an adapted process with càdlàg paths exceeds strictly the levels `c n`, nondecreasing and tending
-to infinity, form a localizing sequence, for any measure. Strictly before the `n`-th time, the norm
-is at most `c n` (`Function.notMem_of_lt_hittingAfter`). -/
+/-- Let the levels `c n` be nondecreasing and tend to infinity, and let `ρ n` be the infimum of the
+times at which the norm of an adapted process with càdlàg paths is strictly above `c n` (`⊤` if
+there are none). For a right-continuous filtration, which need not be complete, the times `ρ n` form
+a localizing sequence, for any measure. Strictly before `ρ n` the norm is at most `c n`
+(`Function.notMem_of_lt_hittingAfter`). The infimum need not be attained: the norm may equal `c n`
+at the time `ρ n`. -/
 theorem StronglyAdapted.isLocalizingSequence_hittingAfter_norm_Ioi [SecondCountableTopology ι]
     [SeminormedAddGroup E] {X : ι → Ω → E} (hX : StronglyAdapted ℱ X)
     (hc : ∀ ω, IsCadlag (X · ω)) {c : ℕ → ℝ} (hcm : Monotone c) (hct : Tendsto c atTop atTop) :
@@ -217,8 +201,7 @@ theorem StronglyAdapted.isLocalizingSequence_hittingAfter_norm_Ioi [SecondCounta
   tendsto_top := ae_of_all _ fun ω ↦ tendsto_nhds_top_mono'
     (((hc ω).continuous_comp continuous_norm).tendsto_hittingAfter_Ici hct ⊥) fun _ ↦
       Function.hittingAfter_set_antitone _ ⊥ Ioi_subset_Ici_self
-  mono := ae_of_all _ fun _ _ _ hij ↦
-    Function.hittingAfter_set_antitone _ ⊥ (Ioi_subset_Ioi (hcm hij))
+  mono := ae_of_all _ fun ω ↦ (Function.monotone_hittingAfter_Ioi (fun t ↦ ‖X t ω‖) ⊥).comp hcm
 
 variable [MeasurableSpace ι] [SFinite P] [∀ t, (P.trim (ℱ.le t)).IsComplete] {c : ℕ → ℝ}
 

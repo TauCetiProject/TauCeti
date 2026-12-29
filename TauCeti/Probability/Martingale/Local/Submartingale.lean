@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.Martingale.Local.Basic
 public import TauCeti.Probability.Process.StopIndicator
 import TauCeti.Probability.Martingale.ContinuousStopping.Submartingale
-import TauCeti.Probability.Process.LocalProperty
 import TauCeti.Probability.Process.LocalProperty.Path
 import TauCeti.Probability.Process.Progressive
 
@@ -69,15 +68,18 @@ theorem MeasureTheory.Filtration.isStable_submartingale_isCadlag [SecondCountabl
 
 namespace ProbabilityTheory.IsLocalSubmartingale
 
-variable {𝓕 : Filtration ι mΩ} {X Y : ι → Ω → ℝ}
+variable {𝓕 : Filtration ι mΩ}
 
-/-- A nonnegative multiple of a real local submartingale is a local submartingale. -/
-protected theorem const_smul (hX : IsLocalSubmartingale X 𝓕 P) {c : ℝ} (hc : 0 ≤ c) :
+/-- A nonnegative multiple of a local submartingale with values in an ordered Banach space is a
+local submartingale. -/
+protected theorem const_smul {E : Type*} [NormedAddCommGroup E] [PartialOrder E]
+    [IsOrderedAddMonoid E] [NormedSpace ℝ E] [CompleteSpace E] [IsOrderedModule ℝ E]
+    {X : ι → Ω → E} (hX : IsLocalSubmartingale X 𝓕 P) {c : ℝ} (hc : 0 ≤ c) :
     IsLocalSubmartingale (c • X) 𝓕 P :=
-  isLocalSubmartingale_iff.2 <| Locally.map (isLocalSubmartingale_iff.1 hX) (c * ·) (mul_zero c)
-    fun _ h ↦ ⟨h.1.smul_nonneg hc, fun ω ↦ (h.2 ω).continuous_comp (continuous_const_mul c)⟩
+  isLocalSubmartingale_iff.2 <| Locally.map (isLocalSubmartingale_iff.1 hX) (c • ·) (smul_zero c)
+    fun _ h ↦ ⟨h.1.smul_nonneg hc, fun ω ↦ (h.2 ω).continuous_comp (continuous_const_smul c)⟩
 
-variable [SecondCountableTopology ι] [IsFiniteMeasure P]
+variable {X Y : ι → Ω → ℝ} [SecondCountableTopology ι] [IsFiniteMeasure P]
 
 /-- If `X` is a real local submartingale and `τ` is a stopping time, then `1_{τ > ⊥} X^τ` is a local
 submartingale. The process `X` need not be adapted. -/
