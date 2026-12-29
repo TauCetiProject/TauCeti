@@ -8,9 +8,11 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.GaugeAction.Group
 public import TauCeti.Geometry.Manifold.DeRham.CircleMapDecomposition
 public import Mathlib.Topology.Maps.Proper.Basic
+import Mathlib.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Normed.Operator.ClosedRange.Lattice
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.Morse.CWModel
+import TauCeti.Geometry.Manifold.Riemannian.Laplacian.Differential
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
 
 /-!
@@ -127,7 +129,8 @@ private def gaugeParam {b : Type*} [Fintype b] (u : b → C^∞⟮I₀, M; 𝓡 
     SobolevGaugeGroup A s :=
   SobolevGaugeGroup.ofSmooth A s (∏ j, u j ^ q.2.1 j) *
     SobolevGaugeGroup.exp A s
-      (.ofAdd (smoothToSobolev A (s + 1) (ContMDiffMap.const q.1.val) + q.2.2.val))
+      (.ofAdd (A.ofContMDiffSection (s + 1) (ContMDiffSection.trivialConst I₀ M ∞ q.1.val) +
+        q.2.2.val))
 
 private theorem continuous_gaugeParam {b : Type*} [Fintype b] (u : b → C^∞⟮I₀, M; 𝓡 1, Circle⟯)
     (K : Submodule ℝ (A.sobolevSpace (s + 1))) :
@@ -135,8 +138,9 @@ private theorem continuous_gaugeParam {b : Type*} [Fintype b] (u : b → C^∞�
   ((continuous_of_discreteTopology (f := fun m : b → ℤ ↦
     SobolevGaugeGroup.ofSmooth A s (∏ j, u j ^ m j))).comp continuous_snd.fst).mul
       (SobolevGaugeGroup.continuous_exp.comp (continuous_ofAdd.comp
-        (((continuous_smoothToSobolev_const A (s + 1)).comp
-          (continuous_subtypeVal.comp continuous_fst)).add
+        ((((A.ofContMDiffSection (s + 1)).comp
+          (ContMDiffSection.trivialConst I₀ M ∞)).continuous_of_finiteDimensional.comp
+            (continuous_subtypeVal.comp continuous_fst)).add
             (continuous_subtypeVal.comp continuous_snd.snd))))
 
 /-- The logarithmic derivative in the parametrization, `(θ, n, m) ↦ ∑ⱼ nⱼ λ_{uⱼ} + dm`. -/
@@ -147,7 +151,7 @@ private theorem toAdd_logDeriv_gaugeParam {b : Type*} [Fintype b]
       ∑ j, q.2.1 j • sobolevCircleLogDeriv B s (u j) + dₛ q.2.2 := by
   simp only [gaugeParam, map_mul, map_prod, map_zpow, SobolevGaugeGroup.logDeriv_ofSmooth,
     SobolevGaugeGroup.logDeriv_exp, toAdd_mul, toAdd_prod, toAdd_zpow, toAdd_ofAdd, map_add,
-    sobolevCovariantDerivativeCLM_smoothToSobolev_const, zero_add]
+    sobolevCovariantDerivativeCLM_ofContMDiffSection_trivialConst, zero_add]
 
 /-- The gauge transformation `e^{i (g + k)}`, for smooth `g`, is `e^{i g} e^{i k}`. -/
 private theorem exp_ofAdd_smoothToSobolev_add (g : C^∞⟮I₀, M; ℝ⟯) (k : A.sobolevSpace (s + 1)) :
@@ -183,7 +187,7 @@ private theorem surjective_gaugeParam (x₀ : M) :
     ac_rfl
   -- The constant part of the exponent only matters modulo `2π`.
   obtain ⟨r, k, hk, hr⟩ :=
-    exists_eq_smoothToSobolev_const_add A (smoothToSobolev A (s + 1) (c' + h') + f)
+    exists_eq_ofContMDiffSection_trivialConst_add A (smoothToSobolev A (s + 1) (c' + h') + f)
   set θ := Complex.arg (Circle.exp r)
   have hθ : θ ∈ Icc (-π) π := Ioc_subset_Icc_self (Complex.arg_mem_Ioc _)
   have he : (ContMDiffMap.const θ : C^∞⟮I₀, M; ℝ⟯).circleExp =
@@ -197,10 +201,10 @@ private theorem surjective_gaugeParam (x₀ : M) :
       = SobolevGaugeGroup.ofSmooth A s (∏ j, u j ^ m.toAdd j) *
           (SobolevGaugeGroup.ofSmooth A s (ContMDiffMap.const θ).circleExp *
             SobolevGaugeGroup.exp A s (.ofAdd k)) :=
-        congrArg (_ * ·) (exp_ofAdd_smoothToSobolev_add (ContMDiffMap.const θ) k)
+        by rw [gaugeParam, ← smoothToSobolev_const, exp_ofAdd_smoothToSobolev_add]
     _ = SobolevGaugeGroup.ofSmooth A s (∏ j, u j ^ m.toAdd j) *
           SobolevGaugeGroup.exp A s (.ofAdd (smoothToSobolev A (s + 1) (c' + h') + f)) := by
-        rw [he, ← exp_ofAdd_smoothToSobolev_add, ← hr]
+        rw [he, ← exp_ofAdd_smoothToSobolev_add, smoothToSobolev_const, ← hr]
     _ = SobolevGaugeGroup.ofSmooth A s ((∏ j, u j ^ m.toAdd j) * (c' + h').circleExp) *
           SobolevGaugeGroup.exp A s (.ofAdd f) := by
         simp only [ofAdd_add, map_mul, SobolevGaugeGroup.ofSmooth_circleExp, mul_assoc]
@@ -211,19 +215,26 @@ private theorem isProperMap_toAdd_logDeriv_aux :
   refine isProperMap_of_comp_of_surj (continuous_gaugeParam (basedCircleGenerator I₀ x₀)
     (A.sobolevIntegralL (s + 1)).ker) (continuous_toAdd.comp
       (SobolevGaugeGroup.continuous_logDeriv B)) ?_ (surjective_gaugeParam x₀)
-  have h := (dₛ).isProperMap_sum_zsmul_add (P := Icc (-π) π)
-    (A.sobolevIntegralL (s + 1)).isClosed_ker
+  -- The normed space of the functions of mean zero, with the norm of `H^(s + 1)`. Instance search
+  -- does not find a `NormedSpace` structure compatible with the norm of the subtype.
+  let : NormedAddCommGroup (A.sobolevIntegralL (s + 1)).ker := Submodule.normedAddCommGroup _
+  let : NormedSpace ℝ (A.sobolevIntegralL (s + 1)).ker := Submodule.normedSpace _
+  have : CompleteSpace (A.sobolevIntegralL (s + 1)).ker :=
+    (A.sobolevIntegralL (s + 1)).isClosed_ker.completeSpace_coe
+  have h := (dₛ ∘L (A.sobolevIntegralL (s + 1)).ker.subtypeL).isProperMap_sum_zsmul_add
     (isClosed_range_sobolevCovariantDerivativeCLM_comp_subtypeL A B s)
-    (fun j ↦ sobolevCircleLogDeriv B s (basedCircleGenerator I₀ x₀ j)) fun c m hm h ↦ by
+    (fun j ↦ sobolevCircleLogDeriv B s (basedCircleGenerator I₀ x₀ j)) fun c m h ↦ by
       have hc := eq_zero_of_sum_smul_add_d_eq_zero x₀ h
-      exact ⟨hc, eq_zero_of_sobolevCovariantDerivativeCLM_eq_zero A B _ hm
-        (by simpa [hc] using h)⟩
-  exact (congrArg IsProperMap (funext fun q ↦ toAdd_logDeriv_gaugeParam _ _ q)).mpr h
+      exact ⟨hc, Subtype.ext (eq_zero_of_sobolevCovariantDerivativeCLM_eq_zero A B _ m.property
+        (by simpa [hc] using h))⟩
+  -- The logarithmic derivative forgets the compact factor `[-π, π]`.
+  exact (congrArg IsProperMap (funext fun q ↦ toAdd_logDeriv_gaugeParam _ _ q)).mpr
+    (h.comp (isProperMap_snd_of_compactSpace (X := Icc (-π) π)))
 
 /-- A gauge transformation with vanishing logarithmic derivative is constant. -/
-private theorem exists_eq_ofSmooth_const_aux {g : SobolevGaugeGroup A s}
+private theorem exists_eq_const_aux {g : SobolevGaugeGroup A s}
     (hg : SobolevGaugeGroup.logDeriv B g = 1) :
-    ∃ z : Circle, g = SobolevGaugeGroup.ofSmooth A s (ContMDiffMap.const z) := by
+    ∃ z : Circle, g = SobolevGaugeGroup.const A s z := by
   obtain ⟨x₀⟩ : Nonempty M := inferInstance
   obtain ⟨⟨θ, m, k⟩, rfl⟩ := surjective_gaugeParam x₀ g
   have h := (toAdd_logDeriv_gaugeParam (B := B) _ _ (θ, m, k)).symm.trans
@@ -239,7 +250,8 @@ private theorem exists_eq_ofSmooth_const_aux {g : SobolevGaugeGroup A s}
   refine ⟨Circle.exp θ, ?_⟩
   simp only [gaugeParam, Pi.zero_apply, zpow_zero, Finset.prod_const_one, map_one, one_mul,
     ZeroMemClass.coe_zero, add_zero]
-  rw [← SobolevGaugeGroup.ofSmooth_circleExp]
+  rw [← smoothToSobolev_const, ← SobolevGaugeGroup.ofSmooth_circleExp,
+    SobolevGaugeGroup.const_apply]
   exact congrArg _ (ContMDiffMap.ext fun x ↦ by simp)
 
 end Surjective
@@ -258,15 +270,15 @@ theorem isProperMap_logDeriv : IsProperMap (logDeriv (A := A) (s := s) B) :=
 
 /-- **The kernel of the logarithmic derivative** consists of the constant gauge transformations. -/
 theorem logDeriv_eq_one_iff {g : SobolevGaugeGroup A s} :
-    logDeriv B g = 1 ↔ ∃ z : Circle, g = ofSmooth A s (ContMDiffMap.const z) := by
+    logDeriv B g = 1 ↔ ∃ z : Circle, g = const A s z := by
   refine ⟨fun hg ↦ ?_, ?_⟩
   · have : AddGroup.FG (((singularChains ℤ).obj (.of M)).homology 1) :=
       addGroup_fg_singularHomology_of_isManifold 𝓘(ℝ, CoordinateSpace n) 1
     exact of_forall_riemannianBundle (I := I₀) (M := M) fun {_ _} ↦
-      exists_eq_ofSmooth_const_aux hg
+      exists_eq_const_aux hg
   rintro ⟨z, rfl⟩
-  rw [logDeriv_ofSmooth, sobolevCircleLogDeriv_def, ContMDiffMap.circleLogDeriv_const, map_zero,
-    map_zero, ofAdd_zero]
+  rw [const_apply, logDeriv_ofSmooth, sobolevCircleLogDeriv_def,
+    ContMDiffMap.circleLogDeriv_const, map_zero, map_zero, ofAdd_zero]
 
 end SobolevGaugeGroup
 

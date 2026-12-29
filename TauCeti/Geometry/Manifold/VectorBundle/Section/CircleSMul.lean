@@ -22,6 +22,11 @@ Seiberg–Witten theory.
 
 * `ContMDiffMap.circleSMulSectionEquiv`: multiplication of smooth sections by a smooth
   circle-valued map.
+
+## Main results
+
+* `ContMDiffMap.circleSMulSectionEquiv_one`, `ContMDiffMap.circleSMulSectionEquiv_mul`,
+  `ContMDiffMap.circleSMulSectionEquiv_symm`: the group law.
 -/
 
 public section
@@ -62,5 +67,28 @@ def circleSMulSectionEquiv (v : C^∞⟮I, M; 𝓡 1, Circle⟯) :
 theorem circleSMulSectionEquiv_apply (v : C^∞⟮I, M; 𝓡 1, Circle⟯) (σ : Cₛ^∞⟮I; F, W⟯) (x : M) :
     circleSMulSectionEquiv v σ x = (v x : ℂ) • σ x :=
   (rfl)
+
+/-- The constant map `1` acts trivially. -/
+@[simp]
+theorem circleSMulSectionEquiv_one :
+    circleSMulSectionEquiv (F := F) (W := W) (1 : C^∞⟮I, M; 𝓡 1, Circle⟯) = .refl _ _ := by
+  ext σ x
+  simp
+
+/-- **The group law**: multiplication by `v w` is multiplication by `w` followed by `v`. -/
+theorem circleSMulSectionEquiv_mul (v w : C^∞⟮I, M; 𝓡 1, Circle⟯) :
+    circleSMulSectionEquiv (F := F) (W := W) (v * w) =
+      (circleSMulSectionEquiv w).trans (circleSMulSectionEquiv v) := by
+  ext σ x
+  simp [mul_smul]
+
+/-- The inverse of multiplication by `v` is multiplication by `v⁻¹`. -/
+@[simp]
+theorem circleSMulSectionEquiv_symm (v : C^∞⟮I, M; 𝓡 1, Circle⟯) :
+    (circleSMulSectionEquiv (F := F) (W := W) v).symm = circleSMulSectionEquiv v⁻¹ := by
+  ext σ : 1
+  rw [LinearEquiv.symm_apply_eq]
+  ext x
+  simp [smul_smul]
 
 end ContMDiffMap

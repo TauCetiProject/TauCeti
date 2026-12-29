@@ -32,7 +32,6 @@ space of gauge orbits is Hausdorff.
 
 ## Main definitions
 
-* `TauCeti.SeibergWitten.SobolevGaugeGroup.const`: the constant gauge transformations.
 * `TauCeti.SeibergWitten.SobolevGaugeGroup.irreducibleConfigurations`: the irreducible
   configurations, as a gauge-invariant subset.
 
@@ -78,23 +77,6 @@ local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 namespace SobolevGaugeGroup
 
 /-! ### Constant gauge transformations -/
-
-variable (A s) in
-/-- The constant gauge transformations, as a homomorphism from the circle. -/
-def const : Circle →* SobolevGaugeGroup A s :=
-  (ofSmooth A s).comp
-    { toFun := ContMDiffMap.const
-      map_one' := rfl
-      map_mul' := fun _ _ ↦ rfl }
-
-/-- The gauge transformation of `z` is that of the constant map with value `z`. -/
-theorem const_apply (z : Circle) : const A s z = ofSmooth A s (ContMDiffMap.const z) :=
-  (rfl)
-
-/-- Distinct constants are distinct gauge transformations. -/
-theorem const_injective [Nonempty M] : Function.Injective (const A s) := fun z w h ↦ by
-  obtain ⟨x₀⟩ := ‹Nonempty M›
-  exact congrArg (fun v : C^∞⟮I₀, M; 𝓡 1, Circle⟯ ↦ v x₀) (ofSmooth_injective h)
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ F]
   [FiniteDimensional ℝ F]

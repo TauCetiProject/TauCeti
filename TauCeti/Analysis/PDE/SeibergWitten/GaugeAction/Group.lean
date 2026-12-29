@@ -38,6 +38,7 @@ The change of `a` is governed by the logarithmic derivative
 * `TauCeti.SeibergWitten.SobolevGaugeGroup`: the gauge group of class `H^(s + 1)`.
 * `TauCeti.SeibergWitten.SobolevGaugeGroup.ofSmooth`, `TauCeti.SeibergWitten.SobolevGaugeGroup.exp`:
   the smooth circle-valued maps, and the maps `e^{i f}`, in the gauge group.
+* `TauCeti.SeibergWitten.SobolevGaugeGroup.const`: the constant gauge transformations.
 * `TauCeti.SeibergWitten.SobolevGaugeGroup.lift`: homomorphisms out of the gauge group.
 * `TauCeti.SeibergWitten.SobolevGaugeGroup.logDeriv`: the logarithmic derivative.
 
@@ -81,78 +82,136 @@ local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 
 /-! ### The gauge group -/
 
+namespace SobolevGaugeGroup
+
 /-- The homomorphism `g ↦ (e^{i g}, -g)` from smooth functions, whose range consists of the
-relations of the Sobolev gauge group. -/
-def gaugeRelationHom : Multiplicative C^∞⟮I₀, M; ℝ⟯ →*
+relations of the Sobolev gauge group: an implementation detail of
+`TauCeti.SeibergWitten.SobolevGaugeGroup`. -/
+def relationHom : Multiplicative C^∞⟮I₀, M; ℝ⟯ →*
     C^∞⟮I₀, M; 𝓡 1, Circle⟯ × Multiplicative (A.sobolevSpace (s + 1)) :=
   (MonoidHom.mk' (fun g ↦ g.toAdd.circleExp) fun g h ↦
     ContMDiffMap.circleExp_add g.toAdd h.toAdd).prod
       (AddMonoidHom.toMultiplicative (-(smoothToSobolev A (s + 1)).toAddMonoidHom))
 
 /-- The relation of a smooth function `g` is `(e^{i g}, -g)`. -/
-theorem gaugeRelationHom_ofAdd (g : C^∞⟮I₀, M; ℝ⟯) :
-    gaugeRelationHom A s (.ofAdd g) = (g.circleExp, .ofAdd (-smoothToSobolev A (s + 1) g)) :=
+theorem relationHom_ofAdd (g : C^∞⟮I₀, M; ℝ⟯) :
+    relationHom A s (.ofAdd g) = (g.circleExp, .ofAdd (-smoothToSobolev A (s + 1) g)) :=
   (rfl)
+
+end SobolevGaugeGroup
 
 /-- **The gauge group of class `H^(s + 1)`**: the products `v e^{i f}` of a smooth circle-valued map
 `v` and the exponential of a function `f ∈ H^(s + 1)`, that is the pairs `(v, f)` modulo
 `(v e^{i g}, f) ~ (v, g + f)` for smooth `g`. -/
 def SobolevGaugeGroup : Type _ :=
-  (C^∞⟮I₀, M; 𝓡 1, Circle⟯ × Multiplicative (A.sobolevSpace (s + 1))) ⧸ (gaugeRelationHom A s).range
+  (C^∞⟮I₀, M; 𝓡 1, Circle⟯ × Multiplicative (A.sobolevSpace (s + 1))) ⧸
+    (SobolevGaugeGroup.relationHom A s).range
 
 namespace SobolevGaugeGroup
 
 instance : CommGroup (SobolevGaugeGroup A s) :=
-  inferInstanceAs (CommGroup (_ ⧸ (gaugeRelationHom A s).range))
+  inferInstanceAs (CommGroup (_ ⧸ (relationHom A s).range))
 
 /-- The topology of the gauge group: the quotient topology, for the discrete topology on the smooth
 circle-valued maps. The topology of `H^(s + 1)` is seen through the exponential map, which is
 continuous and open (`TauCeti.SeibergWitten.SobolevGaugeGroup.isOpenMap_exp`). -/
 instance : TopologicalSpace (SobolevGaugeGroup A s) :=
   letI : TopologicalSpace C^∞⟮I₀, M; 𝓡 1, Circle⟯ := ⊥
-  inferInstanceAs (TopologicalSpace (_ ⧸ (gaugeRelationHom A s).range))
+  inferInstanceAs (TopologicalSpace (_ ⧸ (relationHom A s).range))
 
 instance : IsTopologicalGroup (SobolevGaugeGroup A s) :=
   letI : TopologicalSpace C^∞⟮I₀, M; 𝓡 1, Circle⟯ := ⊥
   haveI : DiscreteTopology C^∞⟮I₀, M; 𝓡 1, Circle⟯ := ⟨rfl⟩
-  inferInstanceAs (IsTopologicalGroup (_ ⧸ (gaugeRelationHom A s).range))
+  inferInstanceAs (IsTopologicalGroup (_ ⧸ (relationHom A s).range))
+
+/-- The class of a pair `(v, f)`, which is `v e^{i f}`
+(`TauCeti.SeibergWitten.SobolevGaugeGroup.ofSmooth_mul_exp`). -/
+private def mk : C^∞⟮I₀, M; 𝓡 1, Circle⟯ × Multiplicative (A.sobolevSpace (s + 1)) →*
+    SobolevGaugeGroup A s :=
+  QuotientGroup.mk' (relationHom A s).range
 
 /-- Smooth circle-valued maps as gauge transformations of class `H^(s + 1)`. -/
 def ofSmooth : C^∞⟮I₀, M; 𝓡 1, Circle⟯ →* SobolevGaugeGroup A s :=
-  (QuotientGroup.mk' (gaugeRelationHom A s).range).comp (.inl _ _)
+  (mk A s).comp (.inl _ _)
 
 /-- The gauge transformations `e^{i f}`. -/
 def exp : Multiplicative (A.sobolevSpace (s + 1)) →* SobolevGaugeGroup A s :=
-  (QuotientGroup.mk' (gaugeRelationHom A s).range).comp (.inr _ _)
+  (mk A s).comp (.inr _ _)
 
 variable {A s}
+
+/-! The defining properties of the quotient map `mk`, transported from
+`QuotientGroup.mk'` along the definition of `TauCeti.SeibergWitten.SobolevGaugeGroup`. -/
+
+private theorem mk_surjective : Function.Surjective (mk A s) :=
+  QuotientGroup.mk'_surjective _
+
+private theorem mk_eq_mk_iff
+    {p q : C^∞⟮I₀, M; 𝓡 1, Circle⟯ × Multiplicative (A.sobolevSpace (s + 1))} :
+    mk A s p = mk A s q ↔ ∃ r ∈ (relationHom A s).range, p * r = q :=
+  QuotientGroup.mk'_eq_mk' _
+
+private theorem mk_eq_one_iff
+    {p : C^∞⟮I₀, M; 𝓡 1, Circle⟯ × Multiplicative (A.sobolevSpace (s + 1))} :
+    mk A s p = 1 ↔ p ∈ (relationHom A s).range :=
+  QuotientGroup.eq_one_iff p
+
+private theorem ofSmooth_apply (v : C^∞⟮I₀, M; 𝓡 1, Circle⟯) : ofSmooth A s v = mk A s (v, 1) := by
+  rw [ofSmooth, MonoidHom.comp_apply, MonoidHom.inl_apply]
+
+private theorem exp_apply (f : Multiplicative (A.sobolevSpace (s + 1))) :
+    exp A s f = mk A s (1, f) := by
+  rw [exp, MonoidHom.comp_apply, MonoidHom.inr_apply]
+
+/-- The gauge transformation `v e^{i f}` is the class of the pair `(v, f)`. -/
+private theorem ofSmooth_mul_exp (v : C^∞⟮I₀, M; 𝓡 1, Circle⟯)
+    (f : Multiplicative (A.sobolevSpace (s + 1))) :
+    ofSmooth A s v * exp A s f = mk A s (v, f) := by
+  rw [ofSmooth_apply, exp_apply, ← map_mul, Prod.mk_mul_mk, mul_one, one_mul]
 
 /-- On smooth functions the two definitions of `e^{i g}` agree. -/
 theorem ofSmooth_circleExp (g : C^∞⟮I₀, M; ℝ⟯) :
     ofSmooth A s g.circleExp = exp A s (.ofAdd (smoothToSobolev A (s + 1) g)) := by
-  refine QuotientGroup.eq.2 ⟨.ofAdd (-g), ?_⟩
-  refine Prod.ext ((eq_inv_of_mul_eq_one_left ?_).trans (mul_one _).symm) ?_
-  · exact (ContMDiffMap.circleExp_add (-g) g).symm.trans (by simp)
-  · exact congrArg Multiplicative.ofAdd (by simp)
+  rw [ofSmooth_apply, exp_apply, mk_eq_mk_iff]
+  -- The relation `(e^{-i g}, g)` carries `(e^{i g}, 0)` to `(1, g)`.
+  refine ⟨relationHom A s (.ofAdd (-g)), ⟨_, rfl⟩, ?_⟩
+  rw [relationHom_ofAdd, Prod.mk_mul_mk, ← ContMDiffMap.circleExp_add, add_neg_cancel,
+    ContMDiffMap.circleExp_zero, one_mul, map_neg (smoothToSobolev A (s + 1)), neg_neg]
 
 /-- **Smooth circle-valued maps embed into the gauge group of class `H^(s + 1)`.** -/
 theorem ofSmooth_injective : Function.Injective (ofSmooth A s) := by
   refine (injective_iff_map_eq_one _).2 fun v hv ↦ ?_
-  obtain ⟨g, hg⟩ := (QuotientGroup.eq_one_iff (N := (gaugeRelationHom A s).range)
-    (v, (1 : Multiplicative (A.sobolevSpace (s + 1))))).1 hv
+  rw [ofSmooth_apply, mk_eq_one_iff] at hv
+  obtain ⟨g, hg⟩ := hv
   -- `v = e^{i g}` for a smooth function `g` which vanishes in `H^(s + 1)`.
-  have h₀ : smoothToSobolev A (s + 1) g.toAdd = 0 :=
-    neg_eq_zero.1 (congrArg (fun q ↦ q.2.toAdd) hg)
-  have h₁ : g.toAdd = 0 := smoothToSobolev_injective A (s + 1) (h₀.trans (map_zero _).symm)
-  have h₂ : g.toAdd.circleExp = v := congrArg Prod.fst hg
-  rw [← h₂, h₁, ContMDiffMap.circleExp_zero]
+  rw [← ofAdd_toAdd g, relationHom_ofAdd, Prod.mk.injEq] at hg
+  have h₁ : g.toAdd = 0 := smoothToSobolev_injective A (s + 1)
+    ((neg_eq_zero.1 (ofAdd_eq_one.1 hg.2)).trans (map_zero _).symm)
+  rw [← hg.1, h₁, ContMDiffMap.circleExp_zero]
 
 /-- Every gauge transformation of class `H^(s + 1)` is `v e^{i f}`. -/
 theorem exists_eq_ofSmooth_mul_exp (g : SobolevGaugeGroup A s) :
     ∃ v f, g = ofSmooth A s v * exp A s (.ofAdd f) := by
-  obtain ⟨⟨v, f⟩, rfl⟩ := QuotientGroup.mk'_surjective (gaugeRelationHom A s).range g
-  exact ⟨v, f.toAdd, congrArg (QuotientGroup.mk' (gaugeRelationHom A s).range)
-    (Prod.ext (mul_one v).symm (one_mul f).symm)⟩
+  obtain ⟨⟨v, f⟩, rfl⟩ := mk_surjective g
+  exact ⟨v, f.toAdd, by rw [ofAdd_toAdd, ofSmooth_mul_exp]⟩
+
+variable (A s) in
+/-- The constant gauge transformations, as a homomorphism from the circle. -/
+def const : Circle →* SobolevGaugeGroup A s :=
+  (ofSmooth A s).comp
+    { toFun := ContMDiffMap.const
+      map_one' := rfl
+      map_mul' := fun _ _ ↦ rfl }
+
+/-- The gauge transformation of `z` is that of the constant map with value `z`. -/
+theorem const_apply (z : Circle) : const A s z = ofSmooth A s (ContMDiffMap.const z) :=
+  (rfl)
+
+/-- Distinct constants are distinct gauge transformations. -/
+theorem const_injective [Nonempty M] : Function.Injective (const A s) := fun z w h ↦ by
+  obtain ⟨x₀⟩ := ‹Nonempty M›
+  rw [const_apply, const_apply] at h
+  exact congrArg (fun v : C^∞⟮I₀, M; 𝓡 1, Circle⟯ ↦ v x₀) (ofSmooth_injective h)
 
 /-- The exponential map is continuous. -/
 theorem continuous_exp : Continuous (exp A s) :=
@@ -171,30 +230,38 @@ theorem isOpenMap_exp : IsOpenMap (exp A s) :=
 
 /-- **Homomorphisms out of the gauge group.** Commuting homomorphisms on the smooth circle-valued
 maps and on `H^(s + 1)` which agree on `e^{i g}` for smooth `g` glue to one on the gauge group. -/
-def lift {G : Type*} [Group G] (φ : C^∞⟮I₀, M; 𝓡 1, Circle⟯ →* G)
+def lift {G : Type*} [Monoid G] (φ : C^∞⟮I₀, M; 𝓡 1, Circle⟯ →* G)
     (χ : Multiplicative (A.sobolevSpace (s + 1)) →* G) (hc : ∀ v f, Commute (φ v) (χ f))
     (h : ∀ g : C^∞⟮I₀, M; ℝ⟯, φ g.circleExp = χ (.ofAdd (smoothToSobolev A (s + 1) g))) :
     SobolevGaugeGroup A s →* G :=
   QuotientGroup.lift _ (φ.noncommCoprod χ hc) (by
     rintro _ ⟨g, rfl⟩
-    refine (congrArg (· * _) (h g.toAdd)).trans ?_
-    exact (map_mul χ _ _).symm.trans ((congrArg χ (mul_inv_cancel _)).trans (map_one χ)))
+    rw [MonoidHom.mem_ker, ← ofAdd_toAdd g, relationHom_ofAdd, MonoidHom.noncommCoprod_apply,
+      h, ← map_mul, ← ofAdd_add, add_neg_cancel, ofAdd_zero, map_one])
+
+/-- The glued homomorphism on the class of a pair, transported from `QuotientGroup.lift_mk'`. -/
+private theorem lift_mk {G : Type*} [Monoid G] (φ : C^∞⟮I₀, M; 𝓡 1, Circle⟯ →* G)
+    (χ : Multiplicative (A.sobolevSpace (s + 1)) →* G) (hc : ∀ v f, Commute (φ v) (χ f))
+    (h : ∀ g : C^∞⟮I₀, M; ℝ⟯, φ g.circleExp = χ (.ofAdd (smoothToSobolev A (s + 1) g)))
+    (p : C^∞⟮I₀, M; 𝓡 1, Circle⟯ × Multiplicative (A.sobolevSpace (s + 1))) :
+    lift φ χ hc h (mk A s p) = φ.noncommCoprod χ hc p :=
+  QuotientGroup.lift_mk' _ _ p
 
 /-- The glued homomorphism on the smooth circle-valued maps. -/
 @[simp]
-theorem lift_ofSmooth {G : Type*} [Group G] (φ : C^∞⟮I₀, M; 𝓡 1, Circle⟯ →* G)
+theorem lift_ofSmooth {G : Type*} [Monoid G] (φ : C^∞⟮I₀, M; 𝓡 1, Circle⟯ →* G)
     (χ : Multiplicative (A.sobolevSpace (s + 1)) →* G) (hc : ∀ v f, Commute (φ v) (χ f))
     (h : ∀ g : C^∞⟮I₀, M; ℝ⟯, φ g.circleExp = χ (.ofAdd (smoothToSobolev A (s + 1) g)))
-    (v : C^∞⟮I₀, M; 𝓡 1, Circle⟯) : lift φ χ hc h (ofSmooth A s v) = φ v :=
-  (congrArg (φ v * ·) (map_one χ)).trans (mul_one _)
+    (v : C^∞⟮I₀, M; 𝓡 1, Circle⟯) : lift φ χ hc h (ofSmooth A s v) = φ v := by
+  rw [ofSmooth_apply, lift_mk, MonoidHom.noncommCoprod_apply, map_one, mul_one]
 
 /-- The glued homomorphism on the maps `e^{i f}`. -/
 @[simp]
-theorem lift_exp {G : Type*} [Group G] (φ : C^∞⟮I₀, M; 𝓡 1, Circle⟯ →* G)
+theorem lift_exp {G : Type*} [Monoid G] (φ : C^∞⟮I₀, M; 𝓡 1, Circle⟯ →* G)
     (χ : Multiplicative (A.sobolevSpace (s + 1)) →* G) (hc : ∀ v f, Commute (φ v) (χ f))
     (h : ∀ g : C^∞⟮I₀, M; ℝ⟯, φ g.circleExp = χ (.ofAdd (smoothToSobolev A (s + 1) g)))
-    (f : Multiplicative (A.sobolevSpace (s + 1))) : lift φ χ hc h (exp A s f) = χ f :=
-  (congrArg (· * χ f) (map_one φ)).trans (one_mul _)
+    (f : Multiplicative (A.sobolevSpace (s + 1))) : lift φ χ hc h (exp A s f) = χ f := by
+  rw [exp_apply, lift_mk, MonoidHom.noncommCoprod_apply, map_one, one_mul]
 
 /-- **Homomorphisms out of the gauge group are determined** by their values on the smooth
 circle-valued maps and on the maps `e^{i f}`. -/
@@ -215,13 +282,12 @@ theorem continuous_of_forall_ofSmooth_mul_exp {P Y : Type*} [TopologicalSpace P]
       φ (ofSmooth A s v * exp A s (.ofAdd q.1), q.2)) : Continuous φ := by
   let : TopologicalSpace C^∞⟮I₀, M; 𝓡 1, Circle⟯ := ⊥
   have : DiscreteTopology C^∞⟮I₀, M; 𝓡 1, Circle⟯ := ⟨rfl⟩
-  have hπ := (QuotientGroup.isOpenQuotientMap_mk (N := (gaugeRelationHom A s).range)).prodMap
+  have hπ := (QuotientGroup.isOpenQuotientMap_mk (N := (relationHom A s).range)).prodMap
     (IsOpenQuotientMap.id (X := P))
   refine (hπ.isQuotientMap.continuous_iff.2 ?_ : Continuous φ)
   refine (Homeomorph.prodAssoc _ _ _).symm.comp_continuous_iff'.1
     (continuous_prod_of_discrete_left.2 fun v ↦ (h v).congr fun q ↦ ?_)
-  refine congrArg (fun g ↦ φ (g, q.2)) (congrArg (QuotientGroup.mk' (gaugeRelationHom A s).range)
-    (Prod.ext (mul_one v) (one_mul (Multiplicative.ofAdd q.1))))
+  exact congrArg (fun g ↦ φ (g, q.2)) (ofSmooth_mul_exp v (.ofAdd q.1))
 
 /-! ### The logarithmic derivative -/
 
@@ -303,13 +369,19 @@ variable {B C}
 
 /-- Smooth maps act by `v · (a, ψ) = (a - 2 λ_v, v ψ)`. -/
 theorem ofSmooth_smul (v : C^∞⟮I₀, M; 𝓡 1, Circle⟯) (p : B.sobolevSpace s × C.sobolevSpace s) :
-    ofSmooth A s v • p = sobolevCircleTransform B C s v p :=
-  DFunLike.congr_fun (lift_ofSmooth _ _ _ _ v : toPermHom B C (ofSmooth A s v) = _) p
+    ofSmooth A s v • p = sobolevCircleTransform B C s v p := by
+  rw [← toPermHom_apply]
+  -- `toPermHom` is `lift` of two homomorphisms `MonoidHom.toHomPerm`, whose permutations apply as
+  -- the underlying transformations. The homomorphisms into `Function.End` take values in functions,
+  -- so rewriting inside `toPermHom` produces motives which are not type-correct.
+  exact DFunLike.congr_fun (lift_ofSmooth _ _ _ _ v) p
 
 /-- The maps `e^{i f}` act by `e^{i f} · (a, ψ) = (a - 2 df, e^{i f} ψ)`. -/
 theorem exp_smul (f : A.sobolevSpace (s + 1)) (p : B.sobolevSpace s × C.sobolevSpace s) :
-    exp A s (.ofAdd f) • p = sobolevGaugeTransform A B C hs.out f p :=
-  DFunLike.congr_fun (lift_exp _ _ _ _ (.ofAdd f) : toPermHom B C (exp A s (.ofAdd f)) = _) p
+    exp A s (.ofAdd f) • p = sobolevGaugeTransform A B C hs.out f p := by
+  rw [← toPermHom_apply]
+  -- As in `TauCeti.SeibergWitten.SobolevGaugeGroup.ofSmooth_smul`.
+  exact DFunLike.congr_fun (lift_exp _ _ _ _ (.ofAdd f)) p
 
 /-- A gauge transformation `g` changes the one-form `a` to `a - 2 λ_g`, where `λ_g` is the
 logarithmic derivative of `g`. -/
@@ -325,8 +397,7 @@ instance : ContinuousSMul (SobolevGaugeGroup A s) (B.sobolevSpace s × C.sobolev
   continuous_smul := continuous_of_forall_ofSmooth_mul_exp fun v ↦
     ((continuous_sobolevCircleTransform B C s v).comp
       (contDiff_sobolevGaugeTransform (k := 0) A B C hs.out).continuous).congr fun q ↦ by
-        rw [mul_smul, exp_smul, ofSmooth_smul]
-        rfl
+        rw [mul_smul, exp_smul, ofSmooth_smul, Function.comp_apply]
 
 end SobolevGaugeGroup
 

@@ -328,8 +328,7 @@ theorem ker_sobolevGaugeDirection_zero [PreconnectedSpace M]
     (hs : finrank ℝ (CoordinateSpace n) < 2 * s) :
     (sobolevGaugeDirection A B C hs 0).ker =
       ℝ ∙ A.ofContMDiffSection (s + 1) ⟨fun _ ↦ (1 : ℝ), Trivial.contMDiff_mk_const 1⟩ := by
-  rw [ker_sobolevGaugeDirection_zero_eq_ker, ker_sobolevCovariantDerivativeCLM_trivial,
-    smoothToSobolev_apply]
+  rw [ker_sobolevGaugeDirection_zero_eq_ker, ker_sobolevCovariantDerivativeCLM_trivial]
   exact congrArg (fun σ ↦ ℝ ∙ A.ofContMDiffSection (s + 1) σ)
     (ContMDiffSection.ext fun _ ↦ by simp)
 

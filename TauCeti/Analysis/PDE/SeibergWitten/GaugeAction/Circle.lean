@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.GaugeAction.Sobolev
 public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
 public import TauCeti.Geometry.Manifold.DifferentialForm.LogDeriv
-public import TauCeti.Geometry.Manifold.Riemannian.Laplacian.Differential
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.CircleSMul
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.Trivial
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Equiv
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 
@@ -139,25 +139,18 @@ theorem continuous_sobolevCircleTransform (v : C^∞⟮I₀, M; 𝓡 1, Circle�
 @[simp]
 theorem sobolevCircleTransform_one (p : B.sobolevSpace s × C.sobolevSpace s) :
     sobolevCircleTransform B C s 1 p = p := by
-  have h : ContMDiffMap.circleSMulSectionEquiv (F := F) (W := W) (1 : C^∞⟮I₀, M; 𝓡 1, Circle⟯) =
-      .refl _ _ := by
-    ext σ x
-    simp
-  rw [sobolevCircleTransform_apply, h, sobolevSpaceMapEquiv_refl, sobolevCircleLogDeriv_one,
-    smul_zero, sub_zero, ContinuousLinearEquiv.refl_apply]
+  rw [sobolevCircleTransform_apply, ContMDiffMap.circleSMulSectionEquiv_one,
+    sobolevSpaceMapEquiv_refl, sobolevCircleLogDeriv_one, smul_zero, sub_zero,
+    ContinuousLinearEquiv.refl_apply]
 
 /-- **The group law**: `v w` acts as `w` followed by `v`. -/
 theorem sobolevCircleTransform_mul (v w : C^∞⟮I₀, M; 𝓡 1, Circle⟯)
     (p : B.sobolevSpace s × C.sobolevSpace s) :
     sobolevCircleTransform B C s (v * w) p =
       sobolevCircleTransform B C s v (sobolevCircleTransform B C s w p) := by
-  have h : ContMDiffMap.circleSMulSectionEquiv (F := F) (W := W) (v * w) =
-      w.circleSMulSectionEquiv.trans v.circleSMulSectionEquiv := by
-    ext σ x
-    simp [mul_smul]
   simp only [sobolevCircleTransform_apply]
-  rw [h, ← C.sobolevSpaceMapEquiv_trans C, sobolevCircleLogDeriv_mul, smul_add,
-    sub_add_eq_sub_sub_swap, ContinuousLinearEquiv.trans_apply]
+  rw [ContMDiffMap.circleSMulSectionEquiv_mul, ← C.sobolevSpaceMapEquiv_trans C,
+    sobolevCircleLogDeriv_mul, smul_add, sub_add_eq_sub_sub_swap, ContinuousLinearEquiv.trans_apply]
 
 variable {s} [∀ x, ContinuousConstSMul ℂ (W x)]
 
