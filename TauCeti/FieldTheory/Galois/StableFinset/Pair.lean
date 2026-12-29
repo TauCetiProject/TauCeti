@@ -40,7 +40,8 @@ variable {K L : Type*} [Field K] [Field L] [Algebra K L] [DecidableEq L]
 private theorem isIntegral_of_mem_stable_pair [IsGaloisGroup (L ≃ₐ[K] L) K L]
     {s t : Finset L} (hst : ∀ σ : L ≃ₐ[K] L, σ • s = s ∧ σ • t = t ∨ σ • s = t ∧ σ • t = s)
     (x : L) (hx : x ∈ s) : IsIntegral K x := by
-  have hl := (s ∪ t).prod_X_sub_C_mem_lifts_of_forall_smul_eq (K := K) fun σ ↦ by
+  have hl := (s ∪ t).prod_X_sub_C_mem_lifts_of_forall_smul_eq (R := K) (G := L ≃ₐ[K] L)
+      fun σ ↦ by
     rw [smul_finset_union]
     rcases hst σ with h | h <;> rw [h.1, h.2]
     exact union_comm _ _
@@ -66,7 +67,7 @@ theorem prod_X_sub_C_mem_lifts_or_exists_finrank_eq_two [IsGaloisGroup (L ≃ₐ
   -- The orbit and openness calculations refer to the same point stabilizer.
   by_cases h : ∀ σ : L ≃ₐ[K] L, σ • s = s
   · refine .inl ⟨s.prod_X_sub_C_mem_lifts_of_forall_smul_eq h,
-      t.prod_X_sub_C_mem_lifts_of_forall_smul_eq fun σ ↦ ?_⟩
+      t.prod_X_sub_C_mem_lifts_of_forall_smul_eq (G := L ≃ₐ[K] L) fun σ ↦ ?_⟩
     exact (hst σ).elim (·.2) fun h' ↦ by rw [h'.2, ← h'.1, h σ]
   obtain ⟨τ, hτ⟩ := not_forall.mp h
   have hmove (σ : L ≃ₐ[K] L) (hσ : σ • s ≠ s) : σ • s = t :=
@@ -91,6 +92,8 @@ theorem prod_X_sub_C_mem_lifts_or_exists_finrank_eq_two [IsGaloisGroup (L ≃ₐ
   · rw [finrank_fixedField_stabilizer_of_isOpen hopen, horb, Nat.card_coe_set_eq,
       Set.ncard_pair fun h ↦ hτ ((hmove τ hτ).trans h.symm)]
   · rw [fixingSubgroup_fixedField_of_isOpen hopen, MulAction.mem_stabilizer_iff] at hσ
-    rw [s.map_prod_X_sub_C_smul, hmove σ hσ]
+    have hmap : MulSemiringAction.toRingHom (L ≃ₐ[K] L) L σ = (σ : L →+* L) :=
+      RingHom.ext fun x ↦ by simp [AlgEquiv.smul_def]
+    rw [← hmap, s.map_prod_X_sub_C_smul, hmove σ hσ]
 
 end Finset

@@ -194,14 +194,15 @@ theorem map_multiset_prod_X_sub_C {S : Type*} [CommRing S] (f : R →+* S) (s : 
 
 open scoped Pointwise in
 -- Not `@[simp]`: `Polynomial.map_prod` rewrites the left side first.
-/-- An automorphism `σ` of an algebra `L` over `K` sends the product of `X - y` over a finite set
-`s` to the product of `X - y` over `σ • s`. -/
-theorem _root_.Finset.map_prod_X_sub_C_smul {K L : Type*} [CommSemiring K] [CommRing L]
-    [Algebra K L] [DecidableEq L] (s : Finset L) (σ : L ≃ₐ[K] L) :
-    (∏ y ∈ s, (X - C y)).map (σ : L →+* L) = ∏ y ∈ σ • s, (X - C y) := by
-  rw [Finset.smul_finset_def, Finset.prod_image fun x _ y _ h ↦ MulAction.injective σ h,
+/-- Acting on the coefficients of a product of linear factors sends its roots to their
+translates under the same group element. -/
+theorem _root_.Finset.map_prod_X_sub_C_smul {G L : Type*} [Group G] [CommRing L]
+    [MulSemiringAction G L] [DecidableEq L] (s : Finset L) (g : G) :
+    (∏ y ∈ s, (X - C y)).map (MulSemiringAction.toRingHom G L g) =
+      ∏ y ∈ g • s, (X - C y) := by
+  rw [Finset.smul_finset_def, Finset.prod_image fun x _ y _ h ↦ MulAction.injective g h,
     Polynomial.map_prod]
-  simp [AlgEquiv.smul_def]
+  simp
 
 /-- Every element of `s` is a root of `∏_{a ∈ s} (X - a)`, over any commutative ring. -/
 theorem isRoot_multiset_prod_X_sub_C_of_mem {s : Multiset R} {b : R} (hb : b ∈ s) :
