@@ -7,14 +7,11 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.Partition.Scale
 public import TauCeti.Combinatorics.Enumerative.PerfectMatching
-public import TauCeti.RepresentationTheory.Rep.DirectSum.Basic
 public import TauCeti.RepresentationTheory.Symmetric.Specht.Complex
 import Mathlib.LinearAlgebra.DirectSum.Finite
 import TauCeti.Combinatorics.Enumerative.PerfectMatching.Pairing
-import TauCeti.Data.List.GetD
 import TauCeti.RepresentationTheory.CharacterTable.Determined
 import TauCeti.RepresentationTheory.Induction.DoubleCosetPairing
-import TauCeti.RepresentationTheory.OfMulAction
 import TauCeti.RepresentationTheory.Rep.DirectSum.Character
 import TauCeti.RepresentationTheory.Symmetric.MatchingGelfandPair
 import TauCeti.RepresentationTheory.Symmetric.Stable.SetPartition
@@ -76,33 +73,6 @@ variable {n : ℕ}
 
 /-! ### The permutation character on perfect matchings -/
 
-/-- A permutation fixes as many partitions into pairs as perfect matchings. -/
-private theorem natCard_smul_eq_self_partCardSubMulAction_two {α : Type*} [Fintype α]
-    [DecidableEq α] (σ : Perm α) :
-    Nat.card {P : Finpartition.partCardSubMulAction α 2 // σ • P = P} =
-      Nat.card {E : PerfectMatching α // congr σ E = E} := by
-  let e : PerfectMatching α ≃ Finpartition.partCardSubMulAction α 2 :=
-    pairingEquiv.trans (Equiv.subtypeEquivRight fun _ ↦
-      Finpartition.isPairing_iff.trans Finpartition.mem_partCardSubMulAction.symm)
-  have he (E : PerfectMatching α) : (e E).val = E.toFinpartition := pairingEquiv_apply_coe E
-  -- a permutation acts on partitions by pulling them back along its inverse
-  have hσ (E : PerfectMatching α) : e (congr σ E) = σ • e E := Subtype.ext <| by
-    rw [he, toFinpartition_congr, SubMulAction.val_smul, he]
-    rfl
-  refine (Nat.card_congr (e.subtypeEquiv fun E ↦ ?_)).symm
-  rw [← hσ, EmbeddingLike.apply_eq_iff_eq]
-
-/-- All rows of the Young diagram of `μ` have even length exactly when all parts of `μ` are even. -/
-private theorem forall_even_rowLen_ofPartition_iff {m : ℕ} (μ : m.Partition) :
-    (∀ i, Even ((YoungDiagram.ofPartition μ).rowLen i)) ↔ ∀ r ∈ μ.parts, 2 ∣ r := by
-  refine ⟨fun h r hr ↦ ?_, fun h i ↦ ?_⟩
-  · rw [← YoungDiagram.map_univ_rowLen_ofPartition μ] at hr
-    obtain ⟨i, -, rfl⟩ := Multiset.mem_map.1 hr
-    exact (h i).two_dvd
-  · rw [YoungDiagram.rowLen_ofPartition]
-    exact List.getD_of_forall_mem Even.zero
-      (fun r hr ↦ even_iff_two_dvd.2 (h r ((Multiset.mem_sort _).1 hr))) i
-
 /-- The permutation character on the partitions of `2 n` points into pairs is `∑_λ χ^{2λ}`. Its
 Frobenius characteristic is `h_n[h_2]`, which Littlewood's identity expands in Schur functions. -/
 private theorem ofCharacter_partCardSubMulAction_two (n : ℕ) :
@@ -116,7 +86,9 @@ private theorem ofCharacter_partCardSubMulAction_two (n : ℕ) :
     SymmetricFunction.plethysm_stableHsymm_two_of_stableHsymm
       PreLambdaStructure.isLine_binomial_one]
   simp only [map_sum, SymmetricFunction.map_of, stableSymmetricMap_stableSchur,
-    stableFrobeniusCharacteristic_spechtCharacter, forall_even_rowLen_ofPartition_iff]
+    stableFrobeniusCharacteristic_spechtCharacter,
+    YoungDiagram.forall_rowLen_ofPartition_iff _ Even.zero]
+  simp only [even_iff_two_dvd]
   exact Nat.Partition.sum_filter_forall_dvd_parts two_ne_zero _
 
 /-- **The permutation character on perfect matchings.** The number of perfect matchings of `2 n`
