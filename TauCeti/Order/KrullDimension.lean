@@ -11,6 +11,7 @@ public import TauCeti.Order.Chain
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.Data.Finset.Sort
+import TauCeti.Order.Preorder.Finite
 
 /-!
 # Krull dimension of products, intervals, unions of upper sets, monotone maps and chains
@@ -322,31 +323,6 @@ theorem krullDim_eq_natCast_iff_natCard_eq {α : Type*} [LinearOrder α] {n : �
 theorem krullDim_fin_succ (n : ℕ) : krullDim (Fin (n + 1)) = n :=
   krullDim_eq_natCast_iff_natCard_eq.mpr (by simp)
 
-/-- **A linear order of Krull dimension `d` has exactly one element of each coheight `i ≤ d`.**
-Its coheights are `d + 1` distinct numbers in `[0, d]`, so each of them occurs. -/
-theorem existsUnique_coheight_eq_of_krullDim_eq {α : Type*} [LinearOrder α] {d i : ℕ}
-    (h : krullDim α = d) (hi : i ≤ d) : ∃! a : α, coheight a = i := by
-  have hle (a : α) : coheight a ≤ d := by
-    have := coheight_le_krullDim a
-    rw [h] at this
-    exact_mod_cast this
-  have hfin (a : α) : coheight a ≠ ⊤ := ((hle a).trans_lt (by simp)).ne
-  have hinj : Function.Injective (coheight (α := α)) :=
-    StrictAnti.injective fun a b hab ↦ coheight_strictAnti hab (hfin b).lt_top
-  have hcard := krullDim_eq_natCast_iff_natCard_eq.mp h
-  have : Finite α := Nat.finite_of_card_ne_zero (by omega)
-  let φ (a : α) : Fin (d + 1) :=
-    ⟨(coheight a).toNat, Nat.lt_succ_of_le (ENat.toNat_le_of_le_natCast (hle a))⟩
-  have hcoe (a : α) : coheight a = (φ a : ℕ) := by
-    simp only [φ]
-    exact (ENat.natCast_toNat (hfin a)).symm
-  have hφ : Function.Bijective φ :=
-    Function.Injective.bijective_of_nat_card_le (fun a b hab ↦ hinj (by rw [hcoe a, hcoe b, hab]))
-      (by simp [hcard])
-  obtain ⟨a, ha⟩ := hφ.2 ⟨i, Nat.lt_succ_of_le hi⟩
-  have hai : coheight a = i := by rw [hcoe, ha]
-  exact ⟨a, hai, fun b hb ↦ hinj (hb.trans hai.symm)⟩
-
 /-- A preorder has Krull dimension at least `n` exactly when it has a strict chain with `n + 1`
 elements. -/
 theorem le_krullDim_iff_exists_isChain {n : ℕ} :
@@ -393,9 +369,9 @@ comparable. -/
 theorem sum_toNat_height_le_choose_two [Fintype α] :
     ∑ a : α, (height a).toNat ≤ (Fintype.card α).choose 2 := by
   classical
-  have hlt : StrictMono fun a : α => #{b : α | b < a} := fun a b hab =>
-    card_lt_card <| ssubset_iff_of_subset (monotone_filter_right _ fun _ _ h => h.trans hab)
-      |>.mpr ⟨a, by simp [hab]⟩
+  have hlt : StrictMono fun a : α => #{b : α | b < a} := fun _ _ hab => by
+    simpa only [TauCeti.strictRank_def, id] using
+      TauCeti.strictRank_lt_strictRank_of_lt (x := id) hab
   have hswap : ∑ a : α, #{b : α | b < a} = ∑ a : α, #{b : α | a < b} :=
     (sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow (· < ·)).symm
   refine (sum_le_sum fun a _ => hlt.toNat_height_le a).trans ?_
@@ -448,6 +424,23 @@ theorem toNat_coheight_strictAnti : StrictAnti fun a : α => (coheight a).toNat 
   toNat_height_strictMono (OrderDual.toDual_lt_toDual.mpr hab)
 
 end ToNat
+
+/-- **A linear order of Krull dimension `d` has exactly one element of each coheight `i ≤ d`.**
+Its coheights are `d + 1` distinct numbers in `[0, d]`, so each of them occurs. -/
+theorem existsUnique_coheight_eq_of_krullDim_eq {α : Type*} [LinearOrder α] {d i : ℕ}
+    (h : krullDim α = d) (hi : i ≤ d) : ∃! a : α, coheight a = i := by
+  have hcard := krullDim_eq_natCast_iff_natCard_eq.mp h
+  have : Finite α := Nat.finite_of_card_ne_zero (by omega)
+  have hinj := (toNat_coheight_strictAnti (α := α)).injective
+  let φ (a : α) : Fin (d + 1) :=
+    ⟨(coheight a).toNat, Nat.lt_succ_of_le (toNat_coheight_le h.le a)⟩
+  have hφ : Function.Bijective φ :=
+    Function.Injective.bijective_of_nat_card_le (fun _ _ hab ↦ hinj (congrArg Fin.val hab))
+      (by simp [hcard])
+  obtain ⟨a, ha⟩ := hφ.2 ⟨i, Nat.lt_succ_of_le hi⟩
+  have hai : coheight a = i := by
+    rw [← natCast_toNat_coheight, show (coheight a).toNat = i from congrArg Fin.val ha]
+  exact ⟨a, hai, fun b hb ↦ hinj (congrArg ENat.toNat (hb.trans hai.symm))⟩
 
 end Order
 

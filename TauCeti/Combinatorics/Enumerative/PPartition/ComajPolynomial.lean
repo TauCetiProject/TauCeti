@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.Enumerative.LinearExtension.Basic
 public import TauCeti.Combinatorics.Enumerative.PPartition.GeneratingFunction
 
 import Mathlib.Algebra.Polynomial.BigOperators
+import TauCeti.Algebra.Polynomial.Reverse
 
 /-!
 # The comajor index polynomial of a labelled poset
@@ -117,11 +118,9 @@ theorem pPartitionComajPolynomial_toDual_comp (hγ : Injective γ) :
     pPartitionComajPolynomial (OrderDual.toDual ∘ γ) =
       (pPartitionComajPolynomial γ).reflect ((Fintype.card P).choose 2) := by
   classical
-  ext i
-  rw [coeff_reflect, pPartitionComajPolynomial_def, pPartitionComajPolynomial_def,
-    finsetSum_coeff, finsetSum_coeff]
+  rw [pPartitionComajPolynomial_def, pPartitionComajPolynomial_def, reflect_sum]
   refine sum_congr rfl fun w _ => ?_
-  rw [← coeff_reflect, reflect_monomial, revAt_le (Finset.comaj_le_choose_two _ _),
-    Function.comp_assoc, comaj_descentSet_toDual_comp (hγ.comp w.val.injective)]
+  rw [reflect_monomial, revAt_le (Finset.comaj_le_choose_two _ _), Function.comp_assoc,
+    comaj_descentSet_toDual_comp (hγ.comp w.val.injective)]
 
 end TauCeti

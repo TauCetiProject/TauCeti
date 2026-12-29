@@ -211,8 +211,7 @@ instance : PartialOrder Linked where
 private instance : DecidableLE Linked := fun x y =>
   inferInstanceAs (Decidable (x = y ∨ (x, y) ∈ _))
 
-private instance : DecidableLT Linked := fun x y =>
-  decidable_of_iff (x ≤ y ∧ ¬ y ≤ x) lt_iff_le_not_ge.symm
+private instance : DecidableLT Linked := decidableLTOfDecidableLE
 
 private theorem strictMono_abc : StrictMono ![a, b, c] := by unfold StrictMono; decide
 

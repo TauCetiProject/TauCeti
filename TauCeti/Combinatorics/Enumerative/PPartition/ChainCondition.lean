@@ -10,8 +10,11 @@ public import TauCeti.Combinatorics.Enumerative.PPartition.OrderPolynomial
 public import TauCeti.Order.Grade.ChainCondition
 
 import Mathlib.RingTheory.PowerSeries.NoZeroDivisors
+import TauCeti.Algebra.Polynomial.Reverse
+import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.Order.Grade.HeightShift
 import TauCeti.Order.KrullDimension
+import TauCeti.RingTheory.PowerSeries.ProdOneSubXPow
 
 /-!
 # Chain conditions on a poset and its natural labellings
@@ -56,7 +59,7 @@ public section
 
 namespace TauCeti
 
-open Finset Polynomial _root_.Order
+open Finset _root_.Polynomial _root_.Order
 open Function (Injective Surjective)
 
 variable {P L : Type*} [PartialOrder P] [Fintype P]
@@ -236,15 +239,15 @@ theorem _root_.Monotone.deltaChainCondition_iff_reflect_pPartitionComajPolynomia
         ((Fintype.card P).choose 2 - ∑ t : P, (height t).toNat) = pPartitionComajPolynomial γ := by
   -- multiply the identity of generating functions by the common denominator
   have hprod : ∏ i ∈ range (Fintype.card P), (1 - PowerSeries.X ^ (i + 1) : PowerSeries ℤ) ≠ 0 :=
-    fun h => by simpa using congrArg PowerSeries.constantCoeff h
+    prod_ne_zero_iff.mpr fun i _ => (PowerSeries.isUnit_one_sub_X_pow i.succ_ne_zero).ne_zero
   have hW := pPartitionGenFun_mul_prod_eq_coe_pPartitionComajPolynomial ℤ hγi
   have hW' := pPartitionGenFun_mul_prod_eq_coe_pPartitionComajPolynomial ℤ
     (OrderDual.toDual.injective.comp hγi)
   simp only [Int.castRingHom_int, Polynomial.map_id] at hW hW'
   -- the reflection in `C(p, 2)` is the reflection in the degree, times `q^(∑ t, height t)`
-  have hreflect := reflect_mul (1 : ℤ[X]) (pPartitionComajPolynomial γ)
-    (F := ∑ t : P, (height t).toNat) (by simp) (natDegree_le_and_coeff_eq_one hγ hγi).1
-  rw [one_mul, reflect_one, Nat.add_sub_cancel' sum_toNat_height_le_choose_two] at hreflect
+  have hreflect := reflect_add_eq_mul_X_pow (natDegree_le_and_coeff_eq_one hγ hγi).1
+    (∑ t : P, (height t).toNat)
+  rw [Nat.sub_add_cancel sum_toNat_height_le_choose_two, mul_comm] at hreflect
   rw [pPartitionComajPolynomial_toDual_comp hγi, hreflect] at hW'
   push_cast at hW'
   rw [(hγ.strictMono_of_injective hγi).deltaChainCondition_iff_pPartitionGenFun ℤ,
@@ -310,9 +313,8 @@ theorem _root_.Monotone.tfae_isUniformlyGraded (hγ : Monotone γ) (hℓ : krull
     -- both sides are polynomials in `x` that agree at the natural numbers
     have key : (orderPolynomial γ).comp (-C (ℓ : ℚ) - X) =
         C ((-1) ^ Fintype.card P) * orderPolynomial γ :=
-      eq_of_infinite_eval_eq _ _ <| Set.infinite_of_injective_forall_mem Nat.cast_injective
-        fun i => by simpa using
-          (eval_orderPolynomial_eq_iff hγ hℓ i).mpr (h.addHeightFin_surjective hℓ i)
+      eq_of_eventually_eval_natCast_eq <| .of_forall fun i => by
+        simpa using (eval_orderPolynomial_eq_iff hγ hℓ i).mpr (h.addHeightFin_surjective hℓ i)
     simpa using congrArg (Polynomial.eval x) key
   tfae_have 4 → 3 := fun h m => h m
   tfae_have 3 → 2 := fun h =>

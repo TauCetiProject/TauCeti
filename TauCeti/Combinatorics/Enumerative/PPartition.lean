@@ -78,10 +78,10 @@ Further facts:
   `TauCeti.sum_filter_isPPartition_eq_sum_comp`, the resulting splitting of finite sums.
 * `TauCeti.isPPartition_const_iff`: the constant P-partitions, which exist when `γ` is monotone.
 * `TauCeti.isPPartition_orderDual_iff`: the P-partitions of the dual poset.
+* `TauCeti.isPPartition_toDual_comp_iff_strictMono`: the P-partitions for a natural labelling and
+  the reversed order of the labels.
 * `TauCeti.isPPartition_iff_monotone`, `TauCeti.isPPartition_iff_strictMono`: the P-partitions for
-  natural and for dual natural labellings;
-  `TauCeti.isPPartition_toDual_comp_iff_strictMono`: those for a natural labelling and the reversed
-  order of the labels.
+  natural and for dual natural labellings.
 * `TauCeti.isPPartition_iff_covBy`, `TauCeti.isPPartition_congr_label`: only covering pairs
   matter; `TauCeti.isPPartition_congr_label_iff`: on a finite poset, two labellings have the same
   P-partitions exactly when they label the same covering pairs decreasingly.

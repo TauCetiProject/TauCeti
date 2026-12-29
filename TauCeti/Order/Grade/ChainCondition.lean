@@ -209,36 +209,32 @@ theorem isUniformlyGraded_iff :
   rcases isEmpty_or_nonempty P with hP | hP
   · refine iff_of_true (fun C D _ _ => ?_) ⟨isEmptyElim, isEmptyElim⟩
     rw [Subsingleton.elim C D]
-  rw [deltaChainCondition_iff_nonempty_gradeMinOrder, lambdaChainCondition_iff_height_add_coheight]
+  -- the length `ℓ` of `P` is the greatest height
+  obtain ⟨ℓ, hℓ⟩ : ∃ ℓ : ℕ, krullDim P = ℓ := by
+    obtain ⟨m, hm⟩ := exists_eq_ciSup_of_finite (f := (height : P → ℕ∞))
+    refine ⟨(height m).toNat, ?_⟩
+    rw [krullDim_eq_iSup_height_of_nonempty, ← hm, ← WithBot.coe_natCast, natCast_toNat_height]
+  -- `P` is uniformly graded when it has a grading with all maximal elements in grade `ℓ`
+  rw [isUniformlyGraded_iff_forall_ncard_eq hℓ, forall_isMaxChain_ncard_eq_iff,
+    deltaChainCondition_iff_nonempty_gradeMinOrder, lambdaChainCondition_iff_height_add_coheight]
   constructor
-  · intro h
-    -- the common number of elements `n + 1` of the maximal chains makes `P` graded of rank `n`
-    obtain ⟨C, hC, -⟩ := (IsChain.empty (r := (· ≤ · : P → P → Prop))).exists_maxChain
-    obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero
-      ((ncard_pos (toFinite C)).mpr (hC.nonempty_iff.mp hP)).ne'
-    obtain ⟨g, hg⟩ := (forall_isMaxChain_ncard_eq_iff n).mp fun D hD => (h hD hC).trans hn
+  · rintro ⟨g, hg⟩
     refine ⟨⟨g⟩, fun t => (height_add_coheight_le_krullDim t).antisymm ?_⟩
-    rw [krullDim_eq_iSup_height_of_nonempty, WithBot.coe_le_coe]
-    -- a saturated chain from `t` to a maximal element `m` has `n - grade ℕ t` steps
+    -- a saturated chain from `t` to a maximal element `m` has `ℓ - grade ℕ t` steps
     obtain ⟨m, htm, hm⟩ := exists_maximal_ge_of_wellFoundedGT (fun _ : P => True) t trivial
     obtain ⟨s, rfl, rfl⟩ := Order.IsCatenary.exists_covBy_series htm
     have hlen := s.length_eq_grade_last_sub_grade_head
     rw [hg _ (maximal_true.mp hm)] at hlen
     have hco : (s.length : ℕ∞) ≤ coheight s.head :=
       length_le_coheight_head (p := s.map ⟨id, fun h => CovBy.lt h⟩)
-    calc ⨆ a : P, height a ≤ (n : ℕ∞) := iSup_le fun a => by
-          rw [← grade_eq_height, Nat.cast_le]
-          exact grade_le_of_forall_isMax (fun b hb => (hg b hb).le) a
-      _ ≤ (grade ℕ s.head : ℕ∞) + s.length := by exact_mod_cast (by omega)
+    rw [hℓ, ← WithBot.coe_natCast, WithBot.coe_le_coe]
+    calc (ℓ : ℕ∞) ≤ (grade ℕ s.head : ℕ∞) + s.length := by exact_mod_cast (by omega)
       _ ≤ _ := add_le_add (grade_eq_height _).le hco
-  · rintro ⟨⟨g⟩, h⟩ C D hC hD
-    -- all maximal elements have grade `Order.krullDim P`
-    have hmax {a : P} (ha : IsMax a) : ((grade ℕ a : ℕ∞) : WithBot ℕ∞) = krullDim P := by
-      rw [← h a, coheight_eq_zero.mpr ha, add_zero, grade_eq_height]
-    obtain ⟨m, -, hm⟩ := exists_maximal_ge_of_wellFoundedGT (fun _ : P => True) hP.some trivial
-    have key := (forall_isMaxChain_ncard_eq_iff (grade ℕ m)).mpr ⟨g, fun a ha => by
-      exact_mod_cast (hmax ha).trans (hmax (maximal_true.mp hm)).symm⟩
-    rw [key C hC, key D hD]
+  · rintro ⟨⟨g⟩, h⟩
+    refine ⟨g, fun a ha => ?_⟩
+    have := h a
+    rw [coheight_eq_zero.mpr ha, add_zero, ← grade_eq_height, hℓ] at this
+    exact_mod_cast this
 
 /-- A uniformly graded finite poset satisfies the δ-chain condition. -/
 theorem IsUniformlyGraded.deltaChainCondition (h : IsUniformlyGraded P) : DeltaChainCondition P :=
