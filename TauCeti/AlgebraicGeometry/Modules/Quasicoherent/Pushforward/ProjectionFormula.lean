@@ -90,13 +90,18 @@ private theorem exists_addEquiv_tensor_pullbackSections (M : Y.Modules) [M.IsQua
   -- The sections of `f_* N` over `V` are those of `N` over `f⁻¹ V`.
   let ι : Γ((pushforward f).obj N, V) ≃ₗ[Γ(Y, V)] Γ(N, f ⁻¹ᵁ V) :=
     { AddEquiv.refl _ with map_smul' := TauCeti.AlgebraicGeometry.pushforward_obj_smul f N }
+  -- `ι` is built from `AddEquiv.refl`, so it is the identity on elements.
+  have hι (n : Γ((pushforward f).obj N, V)) : ι n = n := rfl
   refine ⟨((LinearEquiv.lTensor Γ(M, V) ι ≪≫ₗ TensorProduct.comm _ _ _).toAddEquiv.trans
     e.symm.toAddEquiv).trans (TensorProduct.comm _ _ _).toAddEquiv, fun m n ↦ ?_⟩
-  -- The equivalence unfolds to this composite; `lTensor ι` is the identity on `m ⊗ n` as `ι` is.
-  change (TensorProduct.comm _ _ _) (e.symm ((TensorProduct.comm _ _ _) (m ⊗ₜ ι n))) = _
-  rw [TensorProduct.comm_tmul, IsBaseChange.cancelBaseChange_symm_tmul,
-    LinearMap.coe_toLinearMapOfCompHom, TensorProduct.comm_tmul]
-  rfl
+  -- `n` is read as a section of `f_* N` on the left and of `N` on the right, so the rewrites
+  -- with `lTensor_tmul` and `hι` name it explicitly.
+  rw [AddEquiv.trans_apply, AddEquiv.trans_apply, LinearEquiv.coe_toAddEquiv,
+    LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_toAddEquiv, AddEquiv.coe_toAddEquiv,
+    AddEquiv.coe_toAddEquiv, AddEquiv.coe_toAddEquiv, LinearEquiv.trans_apply,
+    LinearEquiv.lTensor_tmul _ ι m n, TensorProduct.comm_tmul,
+    IsBaseChange.cancelBaseChange_symm_tmul, LinearMap.coe_toLinearMapOfCompHom,
+    TensorProduct.comm_tmul, hι n]
 
 /-- Over an affine open `V` of `Y`, the projection morphism is bijective on sections. -/
 private theorem bijective_tensorPushforwardHom_app (M : Y.Modules) [M.IsQuasicoherent]
