@@ -18,12 +18,13 @@ import TauCeti.Analysis.Semigroups.Generator.OrbitDerivative
 Let `T` be a strongly continuous semigroup on a real Hilbert space, with generator `L`, and let `M`
 be a bounded operator. Along an orbit in the domain of `L` the quadratic form `⟪M x, x⟫` has the
 derivative `⟪M (L x), x⟫ + ⟪M x, L x⟫`. If this is at most `-2 λ ⟪M x, x⟫`, then the form decays
-like `exp (-2 λ t)` along every orbit. If moreover the form is comparable to `‖x‖ ^ 2`, then `T` has
-the growth bound `‖T t‖ ≤ √(b / a) * exp (-λ t)`, where `a` and `b` are the constants of comparison.
+like `exp (-2 λ t)` along every orbit. If moreover `a ‖x‖ ^ 2 ≤ ⟪M x, x⟫ ≤ b ‖x‖ ^ 2` with
+`0 < a ≤ b`, then `T` has the growth bound `‖T t‖ ≤ √(b / a) * exp (-λ t)`.
 
-For `M = 1` this is the exponential decay of a semigroup with a strictly dissipative generator. The
-general form serves for a generator that is dissipative, but not strictly, in the given norm: it is
-enough to find an equivalent quadratic form for which the generator is strictly dissipative.
+For `M = 1` and `a = b = 1` this is the dissipativity criterion: `⟪L x, x⟫ ≤ -λ ‖x‖ ^ 2` implies
+`‖T t‖ ≤ exp (-λ t)`. The general form serves for a generator that is dissipative, but not strictly,
+in the given norm: it is enough to find an equivalent quadratic form for which the generator is
+strictly dissipative.
 
 ## Main results
 
@@ -31,6 +32,8 @@ enough to find an equivalent quadratic form for which the generator is strictly 
   quadratic form along every orbit.
 * `TauCeti.Semigroups.StronglyContinuousSemigroup.hasGrowthBound_of_form_dissipation`: the growth
   bound.
+* `TauCeti.Semigroups.StronglyContinuousSemigroup.hasGrowthBound_of_generator_inner_le`: the
+  dissipativity criterion.
 
 ## References
 
@@ -104,5 +107,17 @@ theorem hasGrowthBound_of_form_dissipation {a b : ℝ} (ha : 0 < a) (hab : a ≤
         (le_div_iff₀' ha).2 hform
     _ = √(b / a) ^ 2 * Real.exp (-lam * t) ^ 2 * ‖x‖ ^ 2 := by rw [hsqrt, hexp]; ring
     _ = (√(b / a) * Real.exp (-lam * t) * ‖x‖) ^ 2 := by ring
+
+/-- **Dissipativity criterion.** If the generator `L` of a semigroup `T` satisfies
+`⟪L x, x⟫ ≤ -λ ‖x‖ ^ 2` on its domain, then `‖T t‖ ≤ exp (-λ t)` for every `t ≥ 0`. This is
+`hasGrowthBound_of_form_dissipation` for the quadratic form `‖x‖ ^ 2`; `λ` need not have a sign. -/
+theorem hasGrowthBound_of_generator_inner_le
+    (hdiss : ∀ x : T.generator.domain, ⟪T.generator x, (x : H)⟫_ℝ ≤ -lam * ‖(x : H)‖ ^ 2) :
+    T.HasGrowthBound (-lam) 1 := by
+  simpa using hasGrowthBound_of_form_dissipation (T := T) (M := .id ℝ H) (lam := lam) one_pos le_rfl
+    (by simp) (by simp) fun x ↦ by
+      simp only [ContinuousLinearMap.id_apply, real_inner_self_eq_norm_sq,
+        real_inner_comm (T.generator x) (x : H)]
+      linarith [hdiss x]
 
 end TauCeti.Semigroups.StronglyContinuousSemigroup

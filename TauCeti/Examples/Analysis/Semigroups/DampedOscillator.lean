@@ -109,17 +109,4 @@ theorem hasGrowthBound_oscillator :
     admissibleWeight_oscillator.ge (by norm_num)
   convert h using 2 <;> norm_num
 
-/-- A strictly dissipative generator, `⟪L x, x⟫ ≤ -λ ‖x‖ ^ 2`, gives the growth bound `(-λ, 1)`: the
-Lyapunov lemma with the quadratic form `‖x‖ ^ 2`. -/
-example {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
-    (T : StronglyContinuousSemigroup H) {lam : ℝ}
-    (h : ∀ x : T.generator.domain, ⟪T.generator x, (x : H)⟫_ℝ ≤ -lam * ‖(x : H)‖ ^ 2) :
-    T.HasGrowthBound (-lam) 1 := by
-  simpa using T.hasGrowthBound_of_form_dissipation (M := .id ℝ H) (lam := lam) one_pos le_rfl
-    (by simp) (by simp) fun x ↦ by
-      have := h x
-      simp only [ContinuousLinearMap.id_apply, real_inner_self_eq_norm_sq,
-        real_inner_comm (T.generator x) (x : H)]
-      linarith
-
 end TauCeti.Examples.DampedOscillator

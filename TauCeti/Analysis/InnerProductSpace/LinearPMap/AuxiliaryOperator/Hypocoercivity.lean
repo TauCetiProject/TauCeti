@@ -35,7 +35,7 @@ domain of `A` and `A x = y`.
 
 ## Main results
 
-* `LinearPMap.HypocoercivityHypotheses.dissipation_ge`: for `μ = ΛM / (1 + ΛM)` and
+* `LinearPMap.HypocoercivityHypotheses.dissipation_ge`: for `0 < ΛM`, `μ = ΛM / (1 + ΛM)` and
   `0 ≤ ε ≤ admissibleWeight Λm ΛM (c₁ + c₂)`, every `x` in the domain of `L` satisfies
   `ε μ / 2 * ‖x‖ ^ 2 ≤ -re ⟪L x, x⟫ - ε re ⟪B (L x), x⟫ - ε re ⟪B x, L x⟫`.
 
@@ -117,7 +117,7 @@ theorem admissibleWeight_def (Λm ΛM c : ℝ) :
     admissibleWeight Λm ΛM c = Λm / (2 * (1 + c) * (1 + (1 + c) / (2 * (ΛM / (1 + ΛM))))) :=
   (rfl)
 
-/-- The admissible weight is positive when both coercivity constants are. -/
+/-- The admissible weight is positive when both coercivity constants are positive and `0 ≤ c`. -/
 theorem admissibleWeight_pos {Λm ΛM c : ℝ} (hΛm : 0 < Λm) (hΛM : 0 < ΛM) (hc : 0 ≤ c) :
     0 < admissibleWeight Λm ΛM c := by
   rw [admissibleWeight_def]
@@ -126,8 +126,8 @@ theorem admissibleWeight_pos {Λm ΛM c : ℝ} (hΛm : 0 < Λm) (hΛM : 0 < ΛM)
 /-- The numerical part of the estimate. Here `X`, `Y` and `N` stand for `‖x - P x‖`, `‖P x‖` and
 `‖x‖`, and `s`, `q`, `t` for `-re ⟪L x, x⟫`, `re ⟪B (L x), x⟫` and `re ⟪B x, L x⟫`. -/
 private theorem dissipation_aux {Λm ΛM c ε X Y N s q t : ℝ} (hΛM : 0 < ΛM) (hε : 0 ≤ ε)
-    (hε₀ : ε ≤ admissibleWeight Λm ΛM c) (hX : 0 ≤ X) (hY : 0 ≤ Y)
-    (hc : 0 < X → 0 ≤ c) (hXY : N ^ 2 = Y ^ 2 + X ^ 2) (hs : Λm * X ^ 2 ≤ s)
+    (hε₀ : ε ≤ admissibleWeight Λm ΛM c) (hX : 0 ≤ X) (hc : 0 < X → 0 ≤ c)
+    (hXY : N ^ 2 = Y ^ 2 + X ^ 2) (hs : Λm * X ^ 2 ≤ s)
     (hq : q ≤ c * X * Y - ΛM / (1 + ΛM) * Y ^ 2) (ht : t ≤ X * N) :
     ε * (ΛM / (1 + ΛM)) / 2 * N ^ 2 ≤ s - ε * q - ε * t := by
   rw [admissibleWeight_def] at hε₀
@@ -141,7 +141,10 @@ private theorem dissipation_aux {Λm ΛM c ε X Y N s q t : ℝ} (hΛM : 0 < ΛM
     rw [hXY]
     linarith
   · specialize hc hX0
-    have hNXY : N ≤ X + Y := abs_le_of_sq_le_sq' (by nlinarith) (by positivity) |>.2
+    have hNXY : N ≤ X + |Y| :=
+      abs_le_of_sq_le_sq' (by nlinarith [sq_abs Y, mul_nonneg hX (abs_nonneg Y)])
+        (by positivity) |>.2
+    have hcXY : c * X * Y ≤ c * X * |Y| := by gcongr; exact le_abs_self Y
     -- Clear the denominators of the weight: `ε (1 + (1 + c) ^ 2 / (2 μ)) ≤ Λm / 2`.
     rw [le_div_iff₀ (by positivity)] at hε₀
     set κ := (1 + c) ^ 2 / (2 * μ) with hκ
@@ -152,17 +155,17 @@ private theorem dissipation_aux {Λm ΛM c ε X Y N s q t : ℝ} (hΛM : 0 < ΛM
         ring
       nlinarith [mul_nonneg hε hc]
     -- Young's inequality for the mixed term.
-    have hyoung : (1 + c) * X * Y ≤ κ * X ^ 2 + μ / 2 * Y ^ 2 := by
-      have : κ * X ^ 2 + μ / 2 * Y ^ 2 - (1 + c) * X * Y = ((1 + c) * X - μ * Y) ^ 2 / (2 * μ) := by
-        rw [hκ]
-        field_simp
-        ring
-      nlinarith [div_nonneg (sq_nonneg ((1 + c) * X - μ * Y)) (by positivity : 0 ≤ 2 * μ)]
+    have hyoung : (1 + c) * X * |Y| ≤ κ * X ^ 2 + μ / 2 * Y ^ 2 := by
+      have h := two_mul_le_add_mul_sq (a := |Y|) (b := (1 + c) * X) hμ
+      rw [sq_abs] at h
+      rw [hκ, div_mul_eq_div_div_swap, div_eq_mul_inv _ μ]
+      linarith only [h]
     have hεμ : ε * μ ≤ Λm / 2 := by nlinarith [mul_nonneg hε hκ0]
     have h1 := mul_le_mul_of_nonneg_left hyoung hε
     have h2 := mul_le_mul_of_nonneg_right hweight (sq_nonneg X)
     have h3 := mul_le_mul_of_nonneg_right hεμ (sq_nonneg X)
     have h4 := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hNXY hX) hε
+    have h5 := mul_le_mul_of_nonneg_left hcXY hε
     rw [hXY]
     nlinarith [mul_nonneg (mul_nonneg hε hμ.le) (sq_nonneg X)]
 
@@ -188,7 +191,8 @@ private theorem re_inner_apply_le (hyp : L.HypocoercivityHypotheses S A K D B Λ
   rw [inner_sub_right, hSB, zero_sub, ← hAB]
   exact (re_inner_le_norm _ _).trans (by gcongr)
 
-/-- The term `re ⟪B (L x), x⟫` is at most `(c₁ + c₂) ‖x - P x‖ ‖P x‖ - μ ‖P x‖ ^ 2` on the core. -/
+/-- The term `re ⟪B (L x), x⟫` is at most `(c₁ + c₂) ‖x - P x‖ ‖P x‖ - μ ‖P x‖ ^ 2` on the core,
+for `μ = ΛM / (1 + ΛM)` and `0 ≤ ΛM`. -/
 private theorem re_inner_apply_sub_le [CompleteSpace H]
     (hyp : L.HypocoercivityHypotheses S A K D B Λm ΛM c₁ c₂) (hΛM : 0 ≤ ΛM) {x y z : H} (hx : x ∈ D)
     (hy : (x, y) ∈ S.graph) (hz : (x, z) ∈ A.graph) :
@@ -243,8 +247,7 @@ private theorem dissipation_ge_of_mem [CompleteSpace H]
     exact add_nonneg
       (nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hyp.norm_apply_sym_le x hx y hy)) hX)
       (nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hyp.norm_apply_anti_le x hx z v hz hv)) hX)
-  refine dissipation_aux hΛM hε hε₀ (norm_nonneg _) (norm_nonneg (K.starProjection (x : H)))
-    hc ?_ hs ?_ ?_
+  refine dissipation_aux (Y := ‖K.starProjection (x : H)‖) hΛM hε hε₀ (norm_nonneg _) hc ?_ hs ?_ ?_
   · rw [K.norm_sq_eq_add_norm_sq_starProjection, K.starProjection_orthogonal_val]
   · rw [hL]
     exact hyp.re_inner_apply_sub_le hΛM.le hx hy hz

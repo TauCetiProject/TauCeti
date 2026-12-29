@@ -30,8 +30,8 @@ subspace of vectors of mean zero.
 ## Main results
 
 * `LinearPMap.HypocoercivityHypotheses.hasGrowthBound`: the growth bound
-  `(-(ε μ / (2 (1 + ε))), √((1 + ε) / (1 - ε)))`, for `μ = ΛM / (1 + ΛM)` and every admissible
-  weight `ε < 1`.
+  `(-(ε μ / (2 (1 + ε))), √((1 + ε) / (1 - ε)))`, for `0 < ΛM`, `μ = ΛM / (1 + ΛM)` and every weight
+  `0 ≤ ε ≤ admissibleWeight Λm ΛM (c₁ + c₂)` with `ε < 1`.
 
 ## References
 
