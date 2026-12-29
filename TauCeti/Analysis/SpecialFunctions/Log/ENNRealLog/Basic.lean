@@ -10,7 +10,6 @@ public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 public import Mathlib.Data.EReal.Inv
 public import Mathlib.Order.LiminfLimsup
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
-import TauCeti.Data.ENat.ENNReal
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.Data.EReal.Operations
 
@@ -62,14 +61,14 @@ bounds on its extended logarithm.
   `exp (-L) ≤ F ≤ 1`, then `log p` lies between `-N * max D 0 - L` and `-N * max D 0`.
 * `TauCeti.ENNReal.le_inv_rpow_iff_toENNReal_log_div_le`: for `0 < ε < 1`,
   `N ≤ ε⁻¹ ^ d ↔ (log N / log ε⁻¹).toENNReal ≤ d`.
-* `TauCeti.ENNReal.toENNReal_log_div_eq_ofReal_log`: for finite `n : ℕ∞` and `ε ≤ 1`, the
-  truncated `ENNReal.log` quotient equals `ENNReal.ofReal (Real.log n.toNat / Real.log ε⁻¹)`.
+* `TauCeti.ENNReal.toENNReal_log_div_eq_ofReal_log`: for finite `x : ℝ≥0∞` and `ε ≤ 1`, the
+  truncated `ENNReal.log` quotient equals `ENNReal.ofReal (Real.log x.toReal / Real.log ε⁻¹)`.
 * `Filter.Eventually.iInf_eventually_le_inv_rpow_eq_limsup` and
   `Filter.Eventually.iInf_frequently_le_inv_rpow_eq_liminf`: logarithmic `limsup` and `liminf`
   identities for exponent infima along scales eventually in `(0, 1)`.
 * `Filter.Eventually.iInf_eventually_le_inv_rpow_eq_limsup_log` and
   `Filter.Eventually.iInf_frequently_le_inv_rpow_eq_liminf_log`: their `Real.log` counterparts for
-  eventually finite `ℕ∞`-valued counts.
+  eventually finite `ℝ≥0∞`-valued functions.
 -/
 
 public section
@@ -273,11 +272,11 @@ theorem le_inv_rpow_iff_toENNReal_log_div_le {N : ℝ≥0∞} {ε d : ℝ≥0} (
   rw [EReal.toENNReal_le_iff, EReal.coe_nnreal_eq_coe_real d, EReal.div_le_iff_le_mul hpos htop,
     mul_comm, ← ENNReal.log_rpow, ENNReal.log_le_log_iff]
 
-/-- For finite `n : ℕ∞` and `ε ≤ 1`, the truncated ratio of `ENNReal.log` values equals the
+/-- For finite `x : ℝ≥0∞` and `ε ≤ 1`, the truncated ratio of `ENNReal.log` values equals the
 corresponding `ENNReal.ofReal` ratio of `Real.log` values. -/
-theorem toENNReal_log_div_eq_ofReal_log {n : ℕ∞} (hn : n ≠ ⊤) {ε : ℝ≥0} (hε₁ : ε ≤ 1) :
-    (ENNReal.log (n : ℝ≥0∞) / ENNReal.log (ε : ℝ≥0∞)⁻¹).toENNReal =
-      ENNReal.ofReal (Real.log n.toNat / Real.log (ε : ℝ)⁻¹) := by
+theorem toENNReal_log_div_eq_ofReal_log {x : ℝ≥0∞} (hx : x ≠ ∞) {ε : ℝ≥0} (hε₁ : ε ≤ 1) :
+    (ENNReal.log x / ENNReal.log (ε : ℝ≥0∞)⁻¹).toENNReal =
+      ENNReal.ofReal (Real.log x.toReal / Real.log (ε : ℝ)⁻¹) := by
   rcases eq_zero_or_pos ε with rfl | hε₀
   · simp
   rcases hε₁.eq_or_lt with rfl | hε₁
@@ -287,11 +286,10 @@ theorem toENNReal_log_div_eq_ofReal_log {n : ℕ∞} (hn : n ≠ ⊤) {ε : ℝ�
       (NNReal.coe_lt_one.2 hε₁))).le
   have hlog_eq : ENNReal.log (ε : ℝ≥0∞)⁻¹ = (Real.log (ε : ℝ)⁻¹ : EReal) := by
     rw [← ENNReal.coe_inv hε₀.ne', ENNReal.log_of_nnreal (inv_ne_zero hε₀.ne'), NNReal.coe_inv]
-  have htop : ENNReal.log (n : ℝ≥0∞) ≠ ⊤ := by
-    rw [ne_eq, ENNReal.log_eq_top_iff]
-    exact ENat.toENNReal_ne_top.2 hn
-  have hnum : (ENNReal.log (n : ℝ≥0∞)).toENNReal = ENNReal.ofReal (Real.log n.toNat) := by
-    rw [EReal.toENNReal_of_ne_top htop, ENNReal.toReal_log, ENat.toReal_toENNReal]
+  have htop : ENNReal.log x ≠ ⊤ := by
+    rwa [ne_eq, ENNReal.log_eq_top_iff]
+  have hnum : (ENNReal.log x).toENNReal = ENNReal.ofReal (Real.log x.toReal) := by
+    rw [EReal.toENNReal_of_ne_top htop, ENNReal.toReal_log]
   simp only [div_eq_mul_inv, hlog_eq, ← EReal.coe_inv,
     EReal.toENNReal_mul' (EReal.coe_nonneg.2 hlog_inv), hnum, EReal.real_coe_toENNReal,
     ENNReal.ofReal_mul' hlog_inv]
@@ -323,26 +321,26 @@ theorem _root_.Filter.Eventually.iInf_frequently_le_inv_rpow_eq_liminf {α : Typ
   · refine le_iInf₂ fun d hd ↦ liminf_le_of_frequently_le' ?_
     exact hd.mp (hr.mono fun a ha hle ↦ (le_inv_rpow_iff_toENNReal_log_div_le ha.1 ha.2).1 hle)
 
-/-- General `Real.log` `limsup` formula for an eventually finite `ℕ∞`-valued counting function
-along any family of scales eventually in `(0, 1)`. -/
+/-- General `Real.log` `limsup` formula for an eventually finite `ℝ≥0∞`-valued function along
+any family of scales eventually in `(0, 1)`. -/
 theorem _root_.Filter.Eventually.iInf_eventually_le_inv_rpow_eq_limsup_log {α : Type*}
-    {l : Filter α} {r : α → ℝ≥0} (hr : ∀ᶠ a in l, r a ∈ Set.Ioo (0 : ℝ≥0) 1) {N : α → ℕ∞}
-    (hN : ∀ᶠ a in l, N a ≠ ⊤) :
-    (⨅ (d : ℝ≥0) (_ : ∀ᶠ a in l, (N a : ℝ≥0∞) ≤ (r a : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞)) =
-      limsup (fun a ↦ ENNReal.ofReal (Real.log (N a).toNat / Real.log (r a : ℝ)⁻¹)) l := by
-  rw [hr.iInf_eventually_le_inv_rpow_eq_limsup fun a ↦ (N a : ℝ≥0∞)]
+    {l : Filter α} {r : α → ℝ≥0} (hr : ∀ᶠ a in l, r a ∈ Set.Ioo (0 : ℝ≥0) 1) {N : α → ℝ≥0∞}
+    (hN : ∀ᶠ a in l, N a ≠ ∞) :
+    (⨅ (d : ℝ≥0) (_ : ∀ᶠ a in l, N a ≤ (r a : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞)) =
+      limsup (fun a ↦ ENNReal.ofReal (Real.log (N a).toReal / Real.log (r a : ℝ)⁻¹)) l := by
+  rw [hr.iInf_eventually_le_inv_rpow_eq_limsup N]
   refine limsup_congr ?_
   filter_upwards [hr, hN] with a ha hNa
   exact toENNReal_log_div_eq_ofReal_log hNa ha.2.le
 
-/-- General `Real.log` `liminf` formula for an eventually finite `ℕ∞`-valued counting function
-along any family of scales eventually in `(0, 1)`. -/
+/-- General `Real.log` `liminf` formula for an eventually finite `ℝ≥0∞`-valued function along
+any family of scales eventually in `(0, 1)`. -/
 theorem _root_.Filter.Eventually.iInf_frequently_le_inv_rpow_eq_liminf_log {α : Type*}
-    {l : Filter α} {r : α → ℝ≥0} (hr : ∀ᶠ a in l, r a ∈ Set.Ioo (0 : ℝ≥0) 1) {N : α → ℕ∞}
-    (hN : ∀ᶠ a in l, N a ≠ ⊤) :
-    (⨅ (d : ℝ≥0) (_ : ∃ᶠ a in l, (N a : ℝ≥0∞) ≤ (r a : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞)) =
-      liminf (fun a ↦ ENNReal.ofReal (Real.log (N a).toNat / Real.log (r a : ℝ)⁻¹)) l := by
-  rw [hr.iInf_frequently_le_inv_rpow_eq_liminf fun a ↦ (N a : ℝ≥0∞)]
+    {l : Filter α} {r : α → ℝ≥0} (hr : ∀ᶠ a in l, r a ∈ Set.Ioo (0 : ℝ≥0) 1) {N : α → ℝ≥0∞}
+    (hN : ∀ᶠ a in l, N a ≠ ∞) :
+    (⨅ (d : ℝ≥0) (_ : ∃ᶠ a in l, N a ≤ (r a : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞)) =
+      liminf (fun a ↦ ENNReal.ofReal (Real.log (N a).toReal / Real.log (r a : ℝ)⁻¹)) l := by
+  rw [hr.iInf_frequently_le_inv_rpow_eq_liminf N]
   refine liminf_congr ?_
   filter_upwards [hr, hN] with a ha hNa
   exact toENNReal_log_div_eq_ofReal_log hNa ha.2.le
