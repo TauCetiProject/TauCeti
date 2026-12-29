@@ -32,10 +32,11 @@ the jumps (`MeasureTheory.StronglyAdapted.exists_jump_eq_ite_mem_and_lintegral_l
 
 The main result is `MeasureTheory.StronglyAdapted.exists_jump_le`. Let `V` be a strongly progressive
 process, for instance a strongly predictable integrand, and `L` a continuous bilinear map, such that
-almost surely the times `t` with `‖L (V t) (ΔX t)‖ > d` are finitely many up to any time. Then there
-is an adapted càdlàg process `B` of finite variation, against which `V` is integrable, such that the
-jumps of `X - B` satisfy `‖Δ(X - B)‖ ≤ c` everywhere and `‖L V Δ(X - B)‖ ≤ d` almost surely. The
-process `V` need not be bounded.
+almost surely the times `t` with `‖L (V t) (ΔX t)‖ > d` are finitely many up to any time. Then,
+under the usual conditions, for `c > 0` and `d ≥ 0` there is an adapted càdlàg process `B` of finite
+variation, against which `V` is integrable, such that the jumps of `X - B` satisfy
+`‖Δ(X - B)‖ ≤ c` everywhere and `‖L V Δ(X - B)‖ ≤ d` almost surely. The process `V` need not be
+bounded.
 
 ## References
 
@@ -198,9 +199,7 @@ theorem StronglyAdapted.exists_jump_le [NormedSpace ℝ E] [CompleteSpace E]
       by_cases hω : ω ∈ N
       · simpa [J₂, hω] using mem_ofPred.1 hω t
       · simp [J₂, hω, hd.not_gt]
-    refine (h₁.union h₂).subset ?_
-    rintro s ⟨hs | hs, hst⟩
-    exacts [.inl ⟨hs, hst⟩, .inr ⟨hs, hst⟩]
+    simpa only [mem_union, ofPred_or, union_inter_distrib_right] using h₁.union h₂
   obtain ⟨B, hB, hBc, hBv, hB₀, hBJ, hBs⟩ := hX.exists_jump_eq_ite_mem hXc P hJ hJ_fin
   -- The jumps of `X - B` are those of `X` outside `J₁ ∪ J₂`.
   have hjump (ω : Ω) (t : ι) : (X - B) t ω - leftLimProcess (X - B) t ω =

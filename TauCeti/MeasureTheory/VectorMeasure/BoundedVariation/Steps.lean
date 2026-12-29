@@ -64,7 +64,7 @@ theorem stieltjesMeasure_eq_sum_dirac [DecidablePred fun k ↦ IsBot (τ k)]
   have happly {s : Set α} (hs : MeasurableSet s) :
       (∑ k ∈ S with ¬ IsBot (τ k), VectorMeasure.dirac (τ k) (y k)) s =
         ∑ k ∈ S with ¬ IsBot (τ k), if τ k ∈ s then y k else 0 := by
-    rw [← FunLike.coeAddMonoidHom_apply, map_sum, Finset.sum_apply]
+    rw [sum_apply]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     split_ifs with hk <;> simp [hs, hk]
   refine (hf.eq_stieltjesMeasure_of_apply_Ioc (fun a b hab ↦ ?_) fun a ha ↦ ?_).symm
