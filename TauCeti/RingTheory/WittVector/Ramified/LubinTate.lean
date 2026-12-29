@@ -128,8 +128,9 @@ theorem coeff_zero_val_teichmullerLift (x : (hg.formalGroup hπ).TopNilpotentPoi
     ((hg.formalModule hπ).map_topNilpotentPointLift _ _ _ _ _ _ x)
 
 /-- The Lubin–Tate Teichmüller lift is injective. -/
-theorem teichmullerLift_injective : Function.Injective (hg.teichmullerLift hI hϖ hπA hA) :=
-  fun _ _ h ↦ TopNilpotentPoint.ext <| by simpa using congrArg (fun z ↦ z.val.coeff 0) h
+theorem teichmullerLift_injective : Function.Injective (hg.teichmullerLift hI hϖ hπA hA) := by
+  rw [teichmullerLift]
+  exact (hg.formalModule hπ).topNilpotentPointLift_injective _ _ _ _ _ _
 
 /-- If the zeroth coordinate `yₙ` of `tₙ` satisfies `yₙ ^ qⁿ = x` for every `n`, for instance if
 `tₙ = [yₙ]`, then `[πⁿ]_LT(tₙ)` tends to `[x]_LT` in the `(π, [ϖ])`-adic topology. -/
@@ -180,9 +181,11 @@ theorem isTopologicallyNilpotent_coeff_val_teichmullerLift
       (hg.tendsto_pow_smul_teichmullerLift hI hϖ hπA hA (x := x) (t := t)
         (by simpa [t] using hy))
   apply IsTopologicallyNilpotent.mem_topologicalNilradical_iff.1
-  exact isClosed_topologicalNilradical.mem_of_tendsto hlim
-    (.of_forall fun k ↦ Ideal.Quotient.eq_zero_iff_mem.mp
-      ((mem_ker_map_iff (Ideal.Quotient.mkₐ O J) _).mp (htN k) n))
+  apply TauCeti.isClosed_topologicalNilradical.mem_of_tendsto hlim
+  refine .of_forall fun k ↦ Ideal.Quotient.eq_zero_iff_mem.mp ?_
+  have hk := (mem_ker_map_iff _ (Ideal.Quotient.mkₐ O J)).mp (htN k) n
+  rw [Ideal.Quotient.mkₐ_eq_mk] at hk
+  exact hk
 
 /-- If the Lubin–Tate series is a polynomial `Q`, then `[x]_LT` is the `Q`-Teichmüller
 representative `[x]_Q`. In particular `x ↦ [x]_Q` is additive for the Lubin–Tate formal group law

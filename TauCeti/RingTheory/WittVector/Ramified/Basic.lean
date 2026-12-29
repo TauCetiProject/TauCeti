@@ -541,7 +541,7 @@ theorem zero_coeff (n : ℕ) : (0 : W A).coeff n = 0 := by
 variable {B : Type*} [CommRing B] [Algebra O B] in
 /-- The induced map on ramified Witt vectors kills a vector exactly when the algebra map
 kills every coordinate. -/
-theorem mem_ker_map_iff (f : A →ₐ[O] B) (z : W A) :
+theorem mem_ker_map_iff (z : W A) (f : A →ₐ[O] B) :
     z ∈ RingHom.ker ((map f : W A →ₐ[O] W B) : W A →+* W B) ↔
       ∀ m, f (z.coeff m) = 0 := by
   simp [RingHom.mem_ker, RamifiedWittVector.ext_iff, funext_iff]

@@ -221,13 +221,13 @@ theorem universalCoverProj_zero_bijective
     Function.Bijective (ρ.universalCoverProj a S 0) := by
   let _ := ρ.isComm
   let _ := ρ.topNilpotentPointModule S
-  refine ⟨fun x y hxy ↦ universalCover_ext 0 fun n _ ↦ congrArg TopNilpotentPoint.val ?_,
-    ρ.universalCoverProj_zero_surjective <| by simpa using hb.surjective⟩
-  induction n with
-  | zero => simpa using hxy
-  | succ n ih =>
-    refine hb.injective ?_
-    simpa only [← ρ.smul_topNilpotentPoint, smul_universalCover_coe_succ] using ih n.zero_le
+  have h := Module.End.inverseLimit_coe_zero_bijective
+    (φ := algebraMap A (Module.End A (F.TopNilpotentPoint S)) a)
+    (by simpa only [Function.Bijective, Function.Injective, Function.Surjective,
+      Module.algebraMap_end_apply, ρ.smul_topNilpotentPoint] using hb)
+  simp only [Function.Bijective, Function.Injective, Function.Surjective, universalCoverProj_apply]
+  rw [universalCover_eq_inverseLimit]
+  exact h
 
 /-! ### The action of `A[1/a]` -/
 

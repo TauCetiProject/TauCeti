@@ -41,8 +41,8 @@ parity `n` has.
   indiscrete.
 * `Prod.isTopologicallyNilpotent_iff` : an element of a product is topologically nilpotent exactly
   when both of its components are.
-* `isClosed_topologicalNilradical` : the topological nilradical is closed in a linearly
-  topologised commutative topological ring.
+* `TauCeti.isClosed_topologicalNilradical` : the topological nilradical is closed in a linearly
+  topologised commutative ring with continuous translations.
 * `IsTopologicallyNilpotent.mem_jacobson`, `topologicalNilradical_le_jacobson` : if an
   ideal that is a neighbourhood of `0` lies in the Jacobson radical (for instance, the ring is
   adically complete with respect to an open ideal), so does every topologically nilpotent element.
@@ -194,8 +194,9 @@ section Jacobson
 
 variable {R : Type*} [CommRing R] [TopologicalSpace R]
 
-/-- The topological nilradical is closed in a linearly topologised commutative topological ring. -/
-theorem isClosed_topologicalNilradical [IsTopologicalRing R] [IsLinearTopology R R] :
+/-- The topological nilradical is closed in a linearly topologised commutative ring with
+continuous translations. -/
+theorem TauCeti.isClosed_topologicalNilradical [SeparatelyContinuousAdd R] [IsLinearTopology R R] :
     IsClosed (topologicalNilradical R : Set R) := by
   apply isClosed_of_closure_subset
   intro x hx
