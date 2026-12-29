@@ -124,6 +124,27 @@ theorem _root_.ProbabilityTheory.HasLaw.integral_exp_mul_sq_gaussianReal_noncent
         (.inl one_ne_zero) ht),
       ← Real.inv_sqrt_eq_rpow, Real.sqrt_eq_zero_of_nonpos (by linarith), inv_zero, zero_mul]
 
+/-- **Exponential square moments of a Gaussian vector of arbitrary mean.** Under the product of
+the laws `gaussianReal (m i) v`, for `2 * t * v ≤ 1`, the expectation `𝔼 exp (t * ∑ i, y i ^ 2)`
+is `(1 - 2 * t * v) ^ (-d / 2) * exp (t * (∑ i, m i ^ 2) / (1 - 2 * t * v))`, where `d` is the
+number of coordinates. For `2 * t * v > 1` the left side is `0` by convention,
+being the integral of a non-integrable function, while the right side need not vanish. -/
+theorem integral_exp_mul_sum_sq_pi_gaussianReal_noncentral (m : ι → ℝ) (v : ℝ≥0) {t : ℝ}
+    (ht : 2 * t * v ≤ 1) :
+    ∫ y, exp (t * ∑ i, y i ^ 2) ∂Measure.pi (fun i ↦ gaussianReal (m i) v) =
+      (1 - 2 * t * v) ^ (-(Fintype.card ι / 2 : ℝ)) *
+        exp (t * (∑ i, m i ^ 2) / (1 - 2 * t * v)) := by
+  have hfac (i : ι) : ∫ y, exp (t * y ^ 2) ∂gaussianReal (m i) v =
+      (1 - 2 * t * v) ^ (-1 / 2 : ℝ) * exp (t * m i ^ 2 / (1 - 2 * t * v)) :=
+    HasLaw.id.integral_exp_mul_sq_gaussianReal_noncentral t
+  simp_rw [Finset.mul_sum, Real.exp_sum]
+  rw [integral_fintype_prod_eq_prod (fun _ y ↦ exp (t * y ^ 2))]
+  simp_rw [hfac, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ,
+    ← Real.rpow_mul_natCast (sub_nonneg.2 ht), ← Real.exp_sum]
+  congr 2
+  · ring
+  · rw [Finset.sum_div]
+
 /-- The squared norm of an identity-covariance Gaussian has noncentral chi-squared law with
 noncentrality the squared norm of its mean. Dimension zero is included. -/
 @[simp]
