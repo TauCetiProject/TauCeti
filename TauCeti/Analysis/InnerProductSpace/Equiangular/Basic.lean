@@ -14,6 +14,7 @@ import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.LinearAlgebra.Matrix.PosDef
 import TauCeti.Analysis.InnerProductSpace.Gram.Rank
 import TauCeti.Analysis.Matrix.Spectrum
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # Equiangular families of vectors and their Seidel matrices
@@ -375,14 +376,10 @@ theorem IsEquiangular.hasEigenvalue_seidelMatrix_neg_inv (hx : IsEquiangular ℝ
     Module.End.HasEigenvalue (toLin' ((signGraph x).seidelMatrix ℝ)) (-α⁻¹) := by
   have hα : α ≠ 0 := hx.ne_zero_of_finrank_span_lt_card h
   have hrank : (gram ℝ x).rank < Fintype.card ι := (rank_gram_le x).trans_lt h
-  have hnull := LinearMap.finrank_range_add_finrank_ker (gram ℝ x).mulVecLin
-  rw [Module.finrank_fintype_fun_eq_card] at hnull
-  have hker : 0 < finrank ℝ (LinearMap.ker (gram ℝ x).mulVecLin) := by
-    rw [finrank_range_mulVecLin] at hnull; omega
   rw [toLin'_apply', Module.End.hasEigenvalue_iff, hx.eigenspace_seidelMatrix_eq_ker_gram hα]
-  intro hbot
-  rw [hbot, finrank_bot] at hker
-  omega
+  apply Submodule.one_le_finrank_iff.mp
+  rw [Matrix.finrank_ker_mulVecLin]
+  exact Nat.sub_pos_iff_lt.mpr hrank
 
 /-- If the Seidel matrix of the sign graph of an equiangular family with more members than the
 dimension of its span has exactly two eigenvalues, then there exists a real scalar `c` such that

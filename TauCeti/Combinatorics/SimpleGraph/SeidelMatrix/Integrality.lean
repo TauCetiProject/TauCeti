@@ -12,8 +12,8 @@ import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.SeidelMatrix.TwoGraph
+import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Matrix.Charpoly.IntegralEigenvalue
-import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Integrality of Seidel eigenvalues
@@ -171,9 +171,7 @@ theorem exists_odd_intCast_eq_of_seidelMatrix_sub_smul_one_mul_eq_zero
       finrank K (End.eigenspace (G.seidelMatrix K).mulVecLin ρ₂)) :
     ∃ k : ℤ, Odd k ∧ ρ₁ = k := by
   have hρ₁ : End.HasEigenvalue (G.seidelMatrix K).mulVecLin ρ₁ :=
-    End.hasEigenvalue_iff.mpr fun hbot ↦ by
-      rw [hbot, finrank_bot] at hm₁
-      omega
+    End.hasEigenvalue_iff.mpr (Submodule.one_le_finrank_iff.mp hm₁.le)
   obtain ⟨k, hk⟩ := G.exists_intCast_eq_of_seidelMatrix_sub_smul_one_mul_eq_zero h hρ₁ hne
   exact G.exists_odd_intCast_eq_of_one_lt_finrank_eigenspace_seidelMatrix
     ⟨k, by simpa using hk.symm⟩ hm₁

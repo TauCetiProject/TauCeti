@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import Mathlib.LinearAlgebra.Matrix.Rank
-import TauCeti.LinearAlgebra.Dimension.Submodule
+import TauCeti.Analysis.Normed.Module.FiniteSpan
 import TauCeti.LinearAlgebra.Trace.Idempotent
 
 /-!
@@ -48,18 +48,6 @@ public section
 open Module
 
 open scoped InnerProductSpace
-
-/-- A nonempty finite family of unit vectors in a torsion-free seminormed module over a
-characteristic-zero domain with the strong rank condition spans a subspace whose dimension is
-nonzero in `𝕜`. -/
-theorem TauCeti.finrank_span_range_ne_zero_of_norm_eq_one {𝕜 E n : Type*} [Ring 𝕜]
-    [StrongRankCondition 𝕜] [IsDomain 𝕜] [CharZero 𝕜] [SeminormedAddCommGroup E] [Module 𝕜 E]
-    [Module.IsTorsionFree 𝕜 E] [Finite n] [Nonempty n] {v : n → E}
-    (hv : ∀ i, ‖v i‖ = 1) :
-    (finrank 𝕜 (Submodule.span 𝕜 (Set.range v)) : 𝕜) ≠ 0 := by
-  obtain ⟨i⟩ := ‹Nonempty n›
-  have hne : v i ≠ 0 := fun h ↦ by simpa [h] using hv i
-  exact Nat.cast_ne_zero.mpr (TauCeti.finrank_span_range_pos_of_ne_zero hne).ne'
 
 namespace Matrix
 

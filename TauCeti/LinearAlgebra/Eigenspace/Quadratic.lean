@@ -63,14 +63,8 @@ namespace TauCeti
 theorem sub_smul_one_mul_sub_smul_one_comm {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
     (a : A) (ρ₁ ρ₂ : R) :
     (a - ρ₁ • 1) * (a - ρ₂ • 1) = (a - ρ₂ • 1) * (a - ρ₁ • 1) := by
-  have hcomm (r : R) : Commute a (r • (1 : A)) := by
-    rw [Algebra.smul_def, mul_one]
-    exact (Algebra.commutes r a).symm
-  have hscalar (r s : R) : Commute (r • (1 : A)) (s • (1 : A)) := by
-    rw [Algebra.smul_def, Algebra.smul_def, mul_one, mul_one]
-    exact Algebra.commutes r (algebraMap R A s)
-  exact ((Commute.refl a).sub_right (hcomm ρ₂)).sub_left
-    ((hcomm ρ₁).symm.sub_right (hscalar ρ₁ ρ₂))
+  exact ((Commute.refl a).sub_right ((Commute.one_right a).smul_right ρ₂)).sub_left
+    ((Commute.one_left _).smul_left ρ₁)
 
 variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
 

@@ -21,11 +21,8 @@ public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.LinearAlgebra.Determinant
 -- `Function.Exact` occurs in `Function.Exact.toMatrix_mulVecLin`.
 public import Mathlib.Algebra.Exact.Basic
--- `Module.End.eigenspace` occurs in the split-quadratic dimension and trace lemmas below.
-public import Mathlib.LinearAlgebra.Eigenspace.Basic
 
 public import TauCeti.LinearAlgebra.ExtendByZero
-import TauCeti.LinearAlgebra.Eigenspace.Quadratic
 import TauCeti.LinearAlgebra.Matrix.StdBasis
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
@@ -98,9 +95,7 @@ computation every matrix model of a Lie algebra performs on its root vectors.
   modules indexed by the same finite type, the representing matrix (and, over a commutative ring,
   its determinant) is a unit if and only if the linear map is bijective.
 * `Matrix.mulVecLin_comp_mulVecLin_eq_iff`, `Matrix.mulVecLin_pow_comp_mulVecLin_eq_smul_iff`,
-  `Matrix.mulVecLin_sub_smul_one_mul_eq_zero`,
-  `Matrix.finrank_eigenspace_mulVecLin_add_finrank_eigenspace_of_sub_smul_one_mul_eq_zero`,
-  and `Matrix.trace_eq_of_sub_smul_one_mul_eq_zero`: the matrix equations `M J = K A`,
+  `Matrix.mulVecLin_sub_smul_one_mul_eq_zero`: the matrix equations `M J = K A`,
   `M ^ k J = ε K`, and `(M - ρ₁ • 1) * (M - ρ₂ • 1) = 0` transport to the corresponding
   linear maps, and over a field when `ρ₁ ≠ ρ₂` the eigenspace dimensions add up to `card n` and
   the trace is the weighted sum of those dimensions.
@@ -690,32 +685,6 @@ theorem mulVecLin_sub_smul_one_mul_eq_zero {R n : Type*} [CommRing R] [Fintype n
     (h : (M - ρ₁ • 1) * (M - ρ₂ • 1) = 0) :
     (M.mulVecLin - ρ₁ • 1) * (M.mulVecLin - ρ₂ • 1) = 0 := by
   simpa [Module.End.one_eq_id, Module.End.mul_eq_comp] using congr(mulVecLin $h)
-
-/-- Over a field, if a square matrix `M` satisfies `(M - ρ₁ • 1) * (M - ρ₂ • 1) = 0` with
-`ρ₁ ≠ ρ₂`, then the dimensions of the `ρ₁`- and `ρ₂`-eigenspaces of `M.mulVecLin` add up to
-`Fintype.card n`. -/
-theorem finrank_eigenspace_mulVecLin_add_finrank_eigenspace_of_sub_smul_one_mul_eq_zero
-    {K n : Type*} [Field K] [Fintype n] [DecidableEq n] {M : Matrix n n K} {ρ₁ ρ₂ : K}
-    (h : (M - ρ₁ • 1) * (M - ρ₂ • 1) = 0) (hρ : ρ₁ ≠ ρ₂) :
-    Module.finrank K (Module.End.eigenspace M.mulVecLin ρ₁) +
-      Module.finrank K (Module.End.eigenspace M.mulVecLin ρ₂) =
-      Fintype.card n := by
-  rw [Module.End.finrank_eigenspace_add_finrank_eigenspace_of_sub_smul_one_mul_eq_zero
-      (mulVecLin_sub_smul_one_mul_eq_zero h) hρ,
-    Module.finrank_fintype_fun_eq_card]
-
-/-- Over a field, if a square matrix `M` satisfies `(M - ρ₁ • 1) * (M - ρ₂ • 1) = 0` with
-`ρ₁ ≠ ρ₂`, then its trace is `m₁ * ρ₁ + m₂ * ρ₂`, where `m₁` and `m₂` are the dimensions of the
-`ρ₁`- and `ρ₂`-eigenspaces of `M.mulVecLin`. -/
-theorem trace_eq_of_sub_smul_one_mul_eq_zero
-    {K n : Type*} [Field K] [Fintype n] [DecidableEq n] {M : Matrix n n K} {ρ₁ ρ₂ : K}
-    (h : (M - ρ₁ • 1) * (M - ρ₂ • 1) = 0) (hρ : ρ₁ ≠ ρ₂) :
-    M.trace =
-      (Module.finrank K (Module.End.eigenspace M.mulVecLin ρ₁) : K) * ρ₁ +
-        (Module.finrank K (Module.End.eigenspace M.mulVecLin ρ₂) : K) * ρ₂ := by
-  rw [← trace_mulVecLin_eq]
-  exact Module.End.trace_eq_of_sub_smul_one_mul_eq_zero
-    (mulVecLin_sub_smul_one_mul_eq_zero h) hρ
 
 /-- For bases `v` and `b` indexed by `Fin 2`, the linear map with matrix `A` sends the vector with
 coordinates `(x, y)` in `v` to the vector with coordinates `A (x, y)` in `b`. -/

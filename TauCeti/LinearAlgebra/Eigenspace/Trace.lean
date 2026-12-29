@@ -13,6 +13,7 @@ import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.LinearAlgebra.Eigenspace.Pi
 import Mathlib.RingTheory.Finiteness.Nilpotent
+import TauCeti.Algebra.CharP.Two
 import TauCeti.LinearAlgebra.Eigenspace.Decomposition
 import TauCeti.LinearAlgebra.Eigenspace.Involution
 import TauCeti.LinearAlgebra.Eigenspace.Quadratic
@@ -247,8 +248,7 @@ theorem trace_eq_finrank_eigenspace_one_sub_finrank_eigenspace_neg_one (h2 : (2 
   have hquad : (f - (1 : K) • 1) * (f - (-1 : K) • 1) = 0 := by
     ext x
     simp [hf x, add_comm]
-  have hne : (1 : K) ≠ -1 := fun h ↦
-    h2 (by rw [← one_add_one_eq_two, add_eq_zero_iff_eq_neg]; exact h)
+  have hne : (1 : K) ≠ -1 := TauCeti.one_ne_neg_one_of_two_ne_zero h2
   simpa [sub_eq_add_neg] using trace_eq_of_sub_smul_one_mul_eq_zero hquad hne
 
 /-- The eigenspaces of the restriction of `f` to an invariant subspace `p` have the dimensions of

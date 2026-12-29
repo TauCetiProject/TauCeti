@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Equiangular.Basic
 import TauCeti.Analysis.InnerProductSpace.Gram.Rank
+import TauCeti.Analysis.Normed.Module.FiniteSpan
 import TauCeti.Combinatorics.SimpleGraph.SeidelMatrix.Integrality
-import TauCeti.Combinatorics.SimpleGraph.SeidelMatrix.TwoGraph
+import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Eigenspace.Quadratic
-import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Seidel spectrum of equiangular families with essentially idempotent Gram matrix
