@@ -20,10 +20,11 @@ import TauCeti.RingTheory.Pseudocharacter.MonoidAlgebra
 
 Let `k` be a commutative ring, let a group `Q` act trivially on `GL_d` over `k`, and let
 `q : Γ →* Q` be a homomorphism. A homomorphism `χ` from the invariant word algebra of `Γ` and `GL_d`
-to a commutative `k`-algebra `B` is a system of values of the invariant functions on tuples in
-`GL_d` at the tuples in `Γ`. Its values at the matrix trace define a linear map `B[Γ] → B`, the
-trace function of `χ`. If `χ` is the evaluation at a homomorphism `ρ : Γ →* GL_d(B)`, this is the
-trace of the representation of `B[Γ]` that `ρ` defines.
+to a commutative `k`-algebra `B` is called an *excursion character* with values in `B`. It is a
+system of values of the invariant functions on tuples in `GL_d` at the tuples in `Γ`. Its values at
+the matrix trace define a linear map `B[Γ] → B`, the trace function of `χ`. If `χ` is the evaluation
+at a homomorphism `ρ : Γ →* GL_d(B)`, this is the trace of the representation of `B[Γ]` that `ρ`
+defines.
 
 The trace function is always a `d`-dimensional pseudocharacter, because the traces of words satisfy
 the pseudocharacter identity as functions on tuples of matrices. Let `k` be a `ℚ`-algebra. As the
@@ -120,28 +121,14 @@ theorem _root_.AlgHom.isPseudocharacter_excursionTrace
     (χ : InvariantWordAlgebra (pointsFunctor (H := coordinateHopfAlgebra k d) :
       CommAlgCat.{a} k ⥤ _) (fun _ ↦ (1 : Q →* MulAut _)) (map_one_apply _) q →ₐ[k] B) :
     IsPseudocharacter χ.excursionTrace d := by
-  let W := InvariantWordAlgebra (pointsFunctor (H := coordinateHopfAlgebra k d) :
-    CommAlgCat.{a} k ⥤ _) (fun _ ↦ (1 : Q →* MulAut _)) (map_one_apply _) q
-  let τ (γ : Γ) : W := ι _ _ (map_one_apply _) q (fun _ ↦ γ) traceInvariant
-  -- The identities hold in the invariant word algebra, because they hold for traces of words.
-  have hτ {n : ℕ} (γ : Fin n → Γ) : τ ∘ FreeGroup.lift γ =
-      ι _ _ (map_one_apply _) q γ ∘ wordTrace (k := k) (Q := Q) (d := d) :=
-    funext fun w ↦ (ι_wordTrace q γ w).symm
-  have h : IsPseudocharacter ((basis Γ W).constr W τ) d := by
-    rw [LinearMap.isPseudocharacter_monoidAlgebra_iff]
-    simp only [basis_constr_single, one_smul]
-    refine ⟨fun x y ↦ ?_, ?_, fun γ ↦ ?_⟩
-    · have h₁ := congrFun (hτ ![x, y]) (.of 0 * .of 1)
-      have h₂ := congrFun (hτ ![x, y]) (.of 1 * .of 0)
-      rw [Function.comp_apply, Function.comp_apply] at h₁ h₂
-      rw [FreeGroup.wordTrace_mul_comm, ← h₂] at h₁
-      simpa using h₁
-    · simpa [wordTrace_one] using congrFun (hτ (Fin.elim0 : Fin 0 → Γ)) 1
-    · have hγ : γ = FreeGroup.lift γ ∘ FreeGroup.of := funext fun i ↦ by simp
-      rw [hγ, cycleSum_comp, hτ, ← map_cycleSum, cycleSum_wordTrace_eq_zero, map_zero]
-  convert h.monoidAlgebraBasis_constr_comp χ.toRingHom using 1
-  ext γ
-  simp [τ]
+  -- The cycle sums are values of `χ` at cycle sums of traces of words, which are zero.
+  refine (χ.excursionTrace.isPseudocharacter_monoidAlgebra_iff d).mpr
+    ⟨fun x y ↦ χ.excursionTrace_single_mul_comm x y 1, by simp [← one_def], fun γ ↦ ?_⟩
+  have h : (fun g ↦ χ.excursionTrace (single g 1)) ∘ FreeGroup.lift γ =
+      χ.comp (ι _ _ (map_one_apply _) q γ) ∘ wordTrace (k := k) (Q := Q) (d := d) :=
+    funext fun w ↦ by simp
+  have hγ : γ = FreeGroup.lift γ ∘ FreeGroup.of := funext fun i ↦ by simp
+  rw [hγ, cycleSum_comp, h, ← map_cycleSum, cycleSum_wordTrace_eq_zero, map_zero]
 
 end CommRing
 
@@ -184,7 +171,7 @@ theorem exists_excursionTrace_evalInvariantWord_eq [CharZero L] {T : L[Γ] →�
       (evalInvariantWord k q ρ).excursionTrace = T := by
   obtain ⟨ρ, hρ, h⟩ := IsPseudocharacter.exists_gl_trace_eq (n := Fin d) (by simpa using hT)
   refine ⟨ρ, hρ, (basis Γ L).ext fun γ ↦ ?_⟩
-  simp [evalInvariantWord_ι_traceInvariant, -evalInvariantWord_ι, h]
+  simp [h]
 
 /-- **The semisimple class of an excursion character.** Let `k` be a commutative `ℚ`-algebra and `L`
 an algebraically closed field over `k`. Each homomorphism `χ` from the invariant word algebra of `Γ`
@@ -236,7 +223,8 @@ theorem exists_excursionTrace_eq {T : B[Γ] →ₗ[B] B} (hT : IsPseudocharacter
   let ev := AlgHom.pi fun p ↦ evalInvariantWord k q (ρ p)
   have hev (γ : Γ) :
       ev (ι _ _ (map_one_apply _) q (fun _ ↦ γ) traceInvariant) = f (τ γ) := funext fun p ↦ by
-    simpa [ev, f, -evalInvariantWord_ι] using LinearMap.congr_fun (hρ p) (single γ 1)
+    simpa [ev, f, evalInvariantWord_ι_traceInvariant, -evalInvariantWord_ι] using
+      LinearMap.congr_fun (hρ p) (single γ 1)
   -- The evaluations at the `ρ p` define a map to the image of `B`, because the generators do.
   obtain ⟨χ, hχ⟩ : ev ∈ Set.range fun χ ↦ f.comp χ := by
     rw [AlgHom.range_comp_left_eq_of_adjoin_eq_top f hf (adjoin_range_ι_traceInvariant q)]
@@ -332,6 +320,24 @@ theorem pseudocharacterTraceEquiv_apply_single
     (pseudocharacterTraceEquiv Θ : B[Γ] →ₗ[B] B) (single γ b) =
       b * Θ.toAlgHom 1 (ofPointInvariants (1 : Fin 1 → Unit) traceInvariant) fun _ ↦ γ := by
   simp [pseudocharacterTraceEquiv]
+
+variable (k) in
+/-- The trace function of the pseudocharacter for `GL_d` of a homomorphism `ρ` is the trace of the
+representation of the group algebra that `ρ` defines. -/
+@[simp]
+theorem coe_pseudocharacterTraceEquiv_ofHom (ρ : Γ →* GL (Fin d) B) :
+    (pseudocharacterTraceEquiv (RelativePseudocharacter.ofHom
+      (BialgHom.id k (coordinateHopfAlgebra k d))
+        (MonoidHom.comp (pointsMulEquiv (R := k) (A := B) d).symm ρ))).val =
+      Matrix.traceLinearMap (Fin d) B B ∘ₗ
+        (lift B (Matrix (Fin d) (Fin d) B) Γ ((Units.coeHom _).comp ρ)).toLinearMap := by
+  refine (basis Γ B).ext fun γ ↦ ?_
+  rw [basis_apply, pseudocharacterTraceEquiv_apply_single, one_mul,
+    RelativePseudocharacter.ofHom_apply]
+  -- `trans`, because the lemma is about points with values in the object `.of k B`.
+  refine (tupleEval_ofPointInvariants 1 _ (.of k B) _).trans <|
+    (traceInvariant_apply _ _).trans ?_
+  simp
 
 /-- The pseudocharacter for `GL_d` that corresponds to `T` takes the value `T(γ)` at the matrix
 trace and `γ`. -/

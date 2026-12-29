@@ -19,10 +19,10 @@ import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 Over an algebraically closed field of characteristic zero, every function on a group satisfying
 all polynomial identities among traces of homomorphisms to `GL n k`, for any finite index type
 `n`, is the character of a semisimple representation on `n → k`. Empty index types are allowed.
-The hypothesis requires every polynomial trace identity, which is stronger than the
-pseudocharacter relations. By the Taylor–Rouquier theorem a pseudocharacter on `k[G]` is the trace
-of a homomorphism to `GL n k`, so it satisfies every trace identity and is also the character of a
-semisimple representation.
+The hypothesis requires every polynomial trace identity, which formally includes the
+pseudocharacter relations. By the Taylor–Rouquier theorem these relations imply all the others: a
+pseudocharacter on `k[G]` is the trace of a homomorphism to `GL n k`, so it satisfies every trace
+identity and is also the character of a semisimple representation.
 
 The proof extends the function to the group algebra and quotients by the trace-pairing kernel.
 Evaluation minors bound the dimension of this quotient. Integral Newton polynomials detect

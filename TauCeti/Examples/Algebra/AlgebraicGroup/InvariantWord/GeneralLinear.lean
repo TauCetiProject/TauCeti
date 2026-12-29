@@ -11,13 +11,14 @@ import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 /-!
 # Examples: excursion characters and trace functions of the general linear group
 
+An excursion character is a homomorphism out of the invariant word algebra.
+
 * For the trivial group there is one excursion character with values in a given algebra over a
   `ℚ`-algebra, and its trace function has the value `d` at `1`.
 * The unipotent and the trivial homomorphism from `ℤ` to `GL_2` have the same trace function and
   the same determinant, although they are not conjugate.
 * In characteristic `2` the zero map is a pseudocharacter of dimension `0` and of dimension `2`, so
   a trace function does not determine the dimension.
-* In dimension `0` the only pseudocharacter is zero, and its determinant is constant with value `1`.
 -/
 
 open TauCeti TauCeti.GeneralLinear TauCeti.HopfAlgebra TauCeti.InvariantWordAlgebra MonoidAlgebra
@@ -37,13 +38,12 @@ variable {Γ : Type*} [Group Γ] [Subsingleton Γ] {d : ℕ} {B : Type*} [CommRi
 
 -- The trace function has the value `d` at `1`, for each group.
 omit [Subsingleton Γ] in
-example : χ.excursionTrace 1 = d := χ.isPseudocharacter_excursionTrace.map_one
+example : χ.excursionTrace 1 = d := χ.excursionTrace_one
 
 -- For the trivial group there is only one excursion character.
 example [Algebra ℚ k] : χ = χ' := by
   refine excursionTrace_injective ((basis Γ B).ext fun γ ↦ ?_)
-  rw [basis_apply, Subsingleton.elim γ 1, ← one_def,
-    χ.isPseudocharacter_excursionTrace.map_one, χ'.isPseudocharacter_excursionTrace.map_one]
+  rw [basis_apply, Subsingleton.elim γ 1, ← one_def, χ.excursionTrace_one, χ'.excursionTrace_one]
 
 end TrivialGroup
 
@@ -73,9 +73,3 @@ example {L Γ : Type*} [Field L] [CharP L 2] [Group Γ] :
     ext γ
     simp [hn]
   exact ⟨h 0 (by simp), h 2 (by simpa using CharTwo.two_eq_zero)⟩
-
--- In dimension zero the only pseudocharacter is zero, and its determinant has the value `1`.
-example {A R : Type*} [CommRing A] [Semiring R] [Algebra A R] {T : R →ₗ[A] A}
-    (hT : IsPseudocharacter T 0) (x : R) :
-    T = 0 ∧ hT.toDeterminant (by simp) x = 1 :=
-  ⟨T.isPseudocharacter_zero_iff.mp hT, by simp⟩

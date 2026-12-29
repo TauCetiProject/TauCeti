@@ -58,8 +58,7 @@ section CommRing
 variable {k R : Type*} [CommRing k] [Ring R] [Algebra k R] {T : R →ₗ[k] k} {d : ℕ}
 
 /-- Each element of the quotient by the radical of the trace pairing of a `d`-dimensional
-pseudocharacter is algebraic over the coefficient ring, if `d!` is not zero there. This follows from
-the Cayley–Hamilton identity. -/
+pseudocharacter is algebraic over the coefficient ring, if `d!` is not zero there. -/
 theorem isAlgebraic_quotient_traceRadical (hT : IsPseudocharacter T d)
     (hd : (d.factorial : k) ≠ 0) :
     Algebra.IsAlgebraic k (R ⧸ T.traceRadical hT.map_mul_comm) := by

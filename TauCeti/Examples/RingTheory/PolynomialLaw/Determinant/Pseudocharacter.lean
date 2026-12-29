@@ -17,6 +17,7 @@ import TauCeti.RingTheory.PolynomialLaw.Determinant.OfPseudocharacter
 * Over a `ℚ`-algebra every pseudocharacter is the trace of a unique determinant, in all dimensions.
 * If `2` is invertible, the determinant of a two-dimensional pseudocharacter `T` is
   `(T(x)² - T(x²)) / 2`.
+* In dimension `0` the only pseudocharacter is zero, and its determinant is constant with value `1`.
 -/
 
 open TauCeti Determinant
@@ -48,3 +49,9 @@ example {A R : Type*} [CommRing A] [Semiring R] [Algebra A R] {T : R →ₗ[A] A
   have h := (hT.toDeterminant (by simpa using h2)).factorial_mul_charCoeff 2 x
   rw [charCoeff_dim, IsPseudocharacter.trace_toDeterminant, cycleSum_fin_two] at h
   simpa [pow_two] using h
+
+-- In dimension zero the only pseudocharacter is zero, and its determinant has the value `1`.
+example {A R : Type*} [CommRing A] [Semiring R] [Algebra A R] {T : R →ₗ[A] A}
+    (hT : IsPseudocharacter T 0) (x : R) :
+    T = 0 ∧ hT.toDeterminant (by simp) x = 1 :=
+  ⟨T.isPseudocharacter_zero_iff.mp hT, by simp⟩
