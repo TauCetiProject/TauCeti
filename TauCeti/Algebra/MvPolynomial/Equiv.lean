@@ -61,6 +61,8 @@ list, as happens to the coefficient ring of a grid complex when a grid diagram i
   the degrees in the other variables.
 * `MvPolynomial.monomial_optionElim`: the monomial with exponent `Finsupp.optionElim y f` is the
   monomial with exponent `Finsupp.optionElim 0 f` times `X none ^ y`.
+* `MvPolynomial.monomial_eq_rename_some_mul_X_none_pow`: a monomial in the variables `Option σ` is
+  the renaming of the monomial of its `some` part times a power of `X none`.
 * `MvPolynomial.optionEquivLeft_aeval_elim`, `MvPolynomial.coeff_optionEquivLeft_aeval_elim`:
   the substitution `X none ↦ e * X none`, `X (some j) ↦ φ (X j)` applies `φ` to the coefficients
   in `X none` and multiplies the coefficient of `X none ^ q` by `e ^ q`.
@@ -394,6 +396,14 @@ theorem monomial_optionElim {σ : Type*} (y : ℕ) (f : σ →₀ ℕ) (r : R) :
     monomial (Finsupp.optionElim y f) r = monomial (Finsupp.optionElim 0 f) r * X none ^ y := by
   rw [← monomial_add_single, ← Finsupp.optionElim_zero, ← Finsupp.optionElim_add, add_zero,
     zero_add]
+
+/-- A monomial in the variables `Option σ` is the renaming along `some` of the monomial of its
+restriction to the `some` variables, times the power of `X none` of its exponent at `none`. -/
+theorem monomial_eq_rename_some_mul_X_none_pow {σ : Type*} (u : Option σ →₀ ℕ) (r : R) :
+    monomial u r = rename some (monomial u.some r) * X none ^ u none := by
+  rw [monomial_eq, Finsupp.prod_option_index _ _ (fun _ ↦ pow_zero _) fun _ _ _ ↦ pow_add _ _ _,
+    monomial_eq, map_mul, rename_C, mul_assoc, mul_comm (X none ^ u none)]
+  simp [Finsupp.prod, map_prod]
 
 section ChartSubstitution
 

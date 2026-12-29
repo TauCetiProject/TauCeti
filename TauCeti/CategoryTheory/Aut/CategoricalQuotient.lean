@@ -136,6 +136,13 @@ theorem isIso_of_forall_eq_one (hρ : ∀ g, ρ g = 1) : IsIso q := by
   have h₁ (g : G) : (ρ g).asIso.hom ≫ 𝟙 X = 𝟙 X := by simp [hρ]
   exact ⟨h.desc (𝟙 X) h₁, h.comp_desc _ _, h.hom_ext (by simp)⟩
 
+/-- A categorical quotient followed by an isomorphism is a categorical quotient. -/
+theorem comp_isIso {Z : C} (e : Y ⟶ Z) [IsIso e] : IsCategoricalQuotient ρ (q ≫ e) where
+  asIso_hom_comp g := h.asIso_hom_comp_assoc g e
+  nonempty_isColimit :=
+    let i : Y ≅ Z := asIso e
+    ⟨h.nonempty_isColimit.some.ofIsoColimit (Cocone.ext i)⟩
+
 end
 
 /-- **Categorical quotients only depend on the image of the action.** If the action of `K` is the
