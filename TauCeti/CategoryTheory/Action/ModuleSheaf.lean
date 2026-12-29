@@ -149,9 +149,7 @@ noncomputable def modulePresheafMap (f : ρ.IntertwiningMap ρ') :
   { app S := ModuleCat.ofHom <|
       (f.toLinearMap.compLeft _).restrict fun φ hφ ↦
         (Representation.mem_invariants_funLeft_iff ρ').2 fun g s ↦ by
-          -- compLeft acts by pointwise application of the intertwiner.
-          change f (φ (g • s)) = ρ' g (f (φ s))
-          simp only [
+          simp only [LinearMap.compLeft_apply, Function.comp_apply,
             (Representation.mem_invariants_funLeft_iff ρ).1 hφ]
           exact f.isIntertwining _ _ g (φ s)
     naturality _ _ _ := rfl }

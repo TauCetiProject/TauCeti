@@ -323,6 +323,17 @@ theorem germHom_apply (P : (ContAction FintypeCat.{u} G)ᵒᵖ ⥤ Type u)
 
 variable (G)
 
+variable {G}
+
+omit [IsTopologicalGroup G] in
+/-- Evaluating the section corresponding to an equivariant map returns its value. -/
+private theorem homPresheafObjEquiv_symm_apply (X : Action (Type u) G)
+    (S : ContAction FintypeCat.{u} G) (ψ : S.obj.V →[G] X.V) (s : S.obj.V) :
+    homPresheafObjEquiv X S ((homPresheafObjEquiv X S).symm ψ) s = ψ s :=
+  DFunLike.congr_fun ((homPresheafObjEquiv X S).apply_symm_apply ψ) s
+
+variable (G)
+
 /-- A presheaf maps to the presheaf of `G`-maps into its stalk, by taking germs. -/
 noncomputable def germNatTrans :
     𝟭 ((ContAction FintypeCat.{u} G)ᵒᵖ ⥤ Type u) ⟶ stalk G ⋙ homPresheaf G where
@@ -330,34 +341,22 @@ noncomputable def germNatTrans :
     { app S := TypeCat.ofHom fun z ↦ (homPresheafObjEquiv _ S.unop).symm (germHom G P S.unop z)
       naturality S T f := by
         ext z
+        refine homPresheafObj_ext fun s ↦ ?_
         let X := (stalk G).obj P
-        let e := homPresheafObjEquiv X T.unop
-        let a := (homPresheafObjEquiv X S.unop).symm (germHom G P S.unop z)
-        -- Expose the composite functor and the inverse section map by definition.
-        change e.symm (germHom G P T.unop (P.map f z)) = ((homPresheaf G).obj X).map f a
-        apply e.injective
-        rw [Equiv.apply_symm_apply]
-        refine MulActionHom.ext fun s ↦ ?_
-        refine (germ_map P f.unop s z).trans ?_
-        refine (congrArg (fun h ↦ h ((fiberFunctor G).map f.unop s))
-          ((homPresheafObjEquiv X S.unop).apply_symm_apply (germHom G P S.unop z))).symm.trans ?_
-        exact (homPresheafObjEquiv_map X f.unop a s).symm }
+        refine (homPresheafObjEquiv_symm_apply X T.unop _ s).trans ?_
+        refine Eq.trans ?_ (homPresheafObjEquiv_map X f.unop
+          ((homPresheafObjEquiv X S.unop).symm (germHom G P S.unop z)) s).symm
+        rw [homPresheafObjEquiv_symm_apply]
+        exact germ_map P f.unop s z }
   naturality P Q f := by
     ext S z
+    refine homPresheafObj_ext fun s ↦ ?_
     let X := (stalk G).obj P
-    let Y := (stalk G).obj Q
-    let e := homPresheafObjEquiv Y S.unop
-    let a := (homPresheafObjEquiv X S.unop).symm (germHom G P S.unop z)
-    -- The composite functor acts by the stalk map before postcomposition.
-    change e.symm (germHom G Q S.unop (f.app S z)) =
-      ((homPresheaf G).map ((stalk G).map f)).app S a
-    apply e.injective
-    rw [Equiv.apply_symm_apply]
-    refine MulActionHom.ext fun s ↦ ?_
-    refine ((point G).toPresheafFiber_naturality_apply f S.unop s z).symm.trans ?_
-    refine (congrArg (fun h ↦ ((stalk G).map f).hom (h s))
-      ((homPresheafObjEquiv X S.unop).apply_symm_apply (germHom G P S.unop z))).symm.trans ?_
-    exact (homPresheafObjEquiv_map_app ((stalk G).map f) S.unop a s).symm
+    refine (homPresheafObjEquiv_symm_apply ((stalk G).obj Q) S.unop _ s).trans ?_
+    refine Eq.trans ?_ (homPresheafObjEquiv_map_app ((stalk G).map f) S.unop
+      ((homPresheafObjEquiv X S.unop).symm (germHom G P S.unop z)) s).symm
+    rw [homPresheafObjEquiv_symm_apply]
+    exact ((point G).toPresheafFiber_naturality_apply f S.unop s z).symm
 
 variable {G}
 
