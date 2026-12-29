@@ -174,9 +174,9 @@ private lemma nonempty_fundamentalGroup_cellAttachment_mulEquiv (hE : finrank �
     ((isQuotientCoveringMap_quotientMk_of_properlyDiscontinuousSMul.fundamentalGroupEquiv
       (⟨x, rfl⟩ : Quotient.mk _ ⁻¹' {Quotient.mk _ x})).trans (MulEquiv.inv' G).symm)⟩
 
-omit [IsCancelSMul G (sphere (0 : E) 1)] in
-/-- The space obtained by attaching an `(n + 3)`-cell to the orbit space of an action of a finite
-group on `Sⁿ⁺²` is path connected. -/
+omit [Finite G] [ContinuousConstSMul G (sphere (0 : E) 1)] [IsCancelSMul G (sphere (0 : E) 1)] in
+/-- The space obtained by attaching an `(n + 3)`-cell to the orbit space of an action of a group on
+`Sⁿ⁺²` is path connected. -/
 private lemma pathConnectedSpace_cellAttachment_orbit (hE : finrank ℝ E = n + 3) :
     PathConnectedSpace (cellAttachment fun _ : PUnit ↦ GenLoop.diskBoundaryMap p) := by
   have := Module.finite_of_finrank_eq_succ hE

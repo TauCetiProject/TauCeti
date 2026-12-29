@@ -281,14 +281,10 @@ section IsEmpty
 variable [IsEmpty ι]
 
 /-- With no loops, every point of the plus construction comes from `X`. -/
-theorem incl_surjective : Function.Surjective (incl γ) := by
-  -- No 3-cells are attached, so the inclusion of `Y` is a pushout of an isomorphism.
-  have (i : ι) : IsIso (TopCat.diskBoundaryInclusion.{u} 3) := isEmptyElim i
-  have h : IsIso (cellAttachmentIncl (attachingMap γ)) := by
-    rw [cellAttachmentIncl]
-    infer_instance
-  -- `incl γ` is by definition the inclusion of `X` in `Y` followed by this isomorphism.
-  exact (TopCat.homeoOfIso (asIso (cellAttachmentIncl (attachingMap γ)))).surjective.comp
+theorem incl_surjective : Function.Surjective (incl γ) :=
+  -- `incl γ` is by definition the inclusion of `X` in `Y` followed by that of `Y` in `X⁺`, which is
+  -- an isomorphism (`isIso_cellAttachmentIncl`).
+  (TopCat.homeoOfIso (asIso (cellAttachmentIncl (attachingMap γ)))).surjective.comp
     TwoCellAttachment.incl_surjective
 
 /-- **With no loops, the plus construction changes nothing**: the inclusion of `X` is a
@@ -304,13 +300,13 @@ end IsEmpty
 
 section FundamentalGroup
 
+instance [PathConnectedSpace X] : PathConnectedSpace (PlusConstruction γ) :=
+  pathConnectedSpace_cellAttachment (attachingMap γ)
+
 variable [T2Space X]
 
 instance : T2Space (PlusConstruction γ) :=
   inferInstanceAs (T2Space (cellAttachment (attachingMap γ)))
-
-instance [PathConnectedSpace X] : PathConnectedSpace (PlusConstruction γ) :=
-  pathConnectedSpace_cellAttachment (attachingMap γ)
 
 /-- **The attached 3-cells do not change the fundamental group.** -/
 theorem bijective_mapOfEq_twoCellIncl :
