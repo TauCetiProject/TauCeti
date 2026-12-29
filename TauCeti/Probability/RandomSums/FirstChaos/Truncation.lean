@@ -29,6 +29,18 @@ couple `(X₀, X₁)` have coefficients in `X₀ ∩ X₁`. Hence, if arbitraril
 uniformly bounded on both spans, the finite sums `∑ i, a i ⊗ w i` with `w i ∈ X₀ ∩ X₁` are dense
 in the intersection of the two spans (`TauCeti.CompatibleCouple.dense_iSup_range_chaosTermInter`).
 
+These facts identify spaces interpolated between the two spans. Let `T` be a continuous linear map
+from such a space, in which the intersection of the spans is dense, into `Lᵖ(μ; W)`, and suppose
+that `T` sends `a i ⊗ w` with `w ∈ X₀ ∩ X₁` to `a i ⊗ k w`, for a map `k` from `X₀ ∩ X₁` to `W`.
+Then `T` takes its values in the closed span `firstChaos a W`
+(`TauCeti.CompatibleCouple.mem_firstChaos_of_apply_chaosTermInter`). It is onto this span if it is
+bounded below and `k` has dense range
+(`TauCeti.CompatibleCouple.range_eq_firstChaos_of_apply_chaosTermInter`). Lower bounds follow by
+interpolating truncations: if arbitrarily large truncations are uniformly bounded on the two Bochner
+spaces, then the elements fixed by such a map from the Bochner couple to the couple of spans are
+dense in the intersection
+(`TauCeti.CompatibleCouple.dense_setOf_exists_bochnerCouple_projection`).
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
@@ -211,6 +223,81 @@ theorem eventually_truncation_eq_of_mem_iSup_range {b₀ b₁ : ι → Ω → �
   | add x y _ _ hx hy =>
     filter_upwards [hx, hy] with t hx hy
     simp [hx, hy]
+
+/-- **Interpolating bounded truncations.** Suppose that arbitrarily large truncations are bounded by
+`K₀` on `L^{p₀}(μ; X₀)` and by `K₁` on `L^{p₁}(μ; X₁)`. Then the intersection of the two closed
+spans has a dense set of elements that are fixed by some map `(P₀, P₁)` from the Bochner couple to
+the couple of the spans with these bounds. An interpolation method applied to `(P₀, P₁)` bounds the
+norm of such an element in the couple of the spans by its norm in the Bochner couple. -/
+theorem dense_setOf_exists_bochnerCouple_projection {K₀ K₁ : ℝ}
+    (hK : ∃ᶠ t in atTop, ‖h₀.truncation X₀ t‖ ≤ K₀ ∧ ‖h₁.truncation X₁ t‖ ≤ K₁) :
+    Dense {x : (C.firstChaosCouple h₀.coord h₁.coord).inter |
+      ∃ (P₀ : Lp X₀ p₀ μ →L[𝕜] firstChaos h₀.coord X₀)
+        (P₁ : bochnerUpperEndpoint 𝕜 X₁ p₁ μ →L[𝕜] firstChaos h₁.coord X₁),
+        (∀ y : (C.bochnerCouple p₀ p₁ μ).inter,
+          (C.firstChaosCouple h₀.coord h₁.coord).fstToSum
+              (P₀ ((C.bochnerCouple p₀ p₁ μ).interFst y)) =
+            (C.firstChaosCouple h₀.coord h₁.coord).sndToSum
+              (P₁ ((C.bochnerCouple p₀ p₁ μ).interSnd y))) ∧
+        (∀ f, ‖P₀ f‖ ≤ K₀ * ‖f‖) ∧ (∀ g, ‖P₁ g‖ ≤ K₁ * ‖g‖) ∧
+        P₀ (x.val.1 : Lp X₀ p₀ μ) = x.val.1} := by
+  refine (C.dense_iSup_range_chaosTermInter h₀ h₁ (hK.mono fun _ ht ↦
+    ⟨fun f ↦ le_of_opNorm_le _ ht.1 (f : Lp X₀ p₀ μ),
+      fun g ↦ le_of_opNorm_le _ ht.2 (g : Lp X₁ p₁ μ)⟩)).mono fun x hx ↦ ?_
+  obtain ⟨t, ⟨ht₀, ht₁⟩, hx₀, -⟩ :=
+    (hK.and_eventually (C.eventually_truncation_eq_of_mem_iSup_range h₀ h₁ hx)).exists
+  exact ⟨h₀.truncation X₀ t, (h₁.truncation X₁ t).comp (bochnerUpperEndpoint 𝕜 X₁ p₁ μ).subtypeL,
+    fun y ↦ C.fstToSum_truncation_eq_sndToSum_truncation h₀ h₁ t
+      (by simpa using C.mem_bochnerCouple_inter_iff.1 y.property),
+    le_of_opNorm_le _ ht₀, fun g ↦ le_of_opNorm_le _ ht₁ (g : Lp X₁ p₁ μ), hx₀⟩
+
+section Target
+
+variable {p : ℝ≥0∞} [Fact (1 ≤ p)] {Z W : Type*} [NormedAddCommGroup Z] [NormedSpace 𝕜 Z]
+  [NormedAddCommGroup W] [NormedSpace 𝕜 W]
+  {j : (C.firstChaosCouple h₀.coord h₁.coord).inter →L[𝕜] Z} (hj : DenseRange j) {M₀ M₁ : ℝ}
+  (hM : ∃ᶠ t in atTop,
+    (∀ f : firstChaos h₀.coord X₀, ‖h₀.truncation X₀ t (f : Lp X₀ p₀ μ)‖ ≤ M₀ * ‖f‖) ∧
+    ∀ g : firstChaos h₁.coord X₁, ‖h₁.truncation X₁ t (g : Lp X₁ p₁ μ)‖ ≤ M₁ * ‖g‖)
+  {T : Z →L[𝕜] Lp W p μ} {k : C.inter → W} {c : ι → Lp 𝕜 p μ}
+  (hT : ∀ i w, T (j (C.chaosTermInter i (h₀.coord_ae_eq_coord h₁ i) w)) =
+    (toSpanSingleton 𝕜 (k w)).compLp (c i))
+
+include hj hM hT in
+/-- Let the intersection of the two closed spans be mapped continuously onto a dense subspace of
+`Z`, and let `T : Z → Lᵖ(μ; W)` send the elements `a i ⊗ w` with `w ∈ X₀ ∩ X₁` to `c i ⊗ k w`. If
+arbitrarily large truncations are uniformly bounded on both spans, then `T` takes its values in the
+closed span of the coefficient sums `∑ i, c i ⊗ x i` with `x i ∈ W`. -/
+theorem mem_firstChaos_of_apply_chaosTermInter (u : Z) : T u ∈ firstChaos c W := by
+  refine ((isClosed_firstChaos (E := W) c).preimage T.continuous).closure_subset_iff.2 ?_
+    (hj.dense_image j.continuous (C.dense_iSup_range_chaosTermInter h₀ h₁ hM) u)
+  rintro _ ⟨x, hx, rfl⟩
+  have hle : ⨆ i, (C.chaosTermInter i (h₀.coord_ae_eq_coord h₁ i)).range ≤
+      (firstChaos c W).comap (T.comp j).toLinearMap := by
+    refine iSup_le fun i ↦ ?_
+    rintro _ ⟨w, rfl⟩
+    rw [Submodule.mem_comap]
+    exact (hT i w).symm ▸ compLp_toSpanSingleton_mem_firstChaos c i _
+  exact hle hx
+
+include hj hM hT in
+/-- In the situation of `mem_firstChaos_of_apply_chaosTermInter`, suppose moreover that `Z` is
+complete, that `T` is bounded below and that `k` has dense range. Then the range of `T` is the
+closed span of the coefficient sums `∑ i, c i ⊗ x i` with `x i ∈ W`. -/
+theorem range_eq_firstChaos_of_apply_chaosTermInter [CompleteSpace Z] (hk : DenseRange k) {K : ℝ}
+    (hK : ∀ u, ‖u‖ ≤ K * ‖T u‖) : T.range = firstChaos c W := by
+  have hR : IsClosed (T.range : Set (Lp W p μ)) :=
+    (AddMonoidHomClass.antilipschitz_of_bound T (K := K.toNNReal) fun u ↦
+      (hK u).trans (by gcongr; exact Real.le_coe_toNNReal K)).isClosed_range T.uniformContinuous
+  refine le_antisymm ?_ ((firstChaos_le_iff c _ hR).2 fun i y ↦ ?_)
+  · rintro _ ⟨u, rfl⟩
+    exact C.mem_firstChaos_of_apply_chaosTermInter h₀ h₁ hj hM hT u
+  · refine hk.induction_on (p := fun y ↦ (toSpanSingleton 𝕜 y).compLp (c i) ∈ T.range) y ?_
+      fun w ↦ ⟨_, hT i w⟩
+    simpa only [Set.preimage, Function.comp_apply, coe_chaosTerm, SetLike.mem_coe] using
+      hR.preimage (continuous_subtypeVal.comp (chaosTerm c i).continuous)
+
+end Target
 
 end CompatibleCouple
 
