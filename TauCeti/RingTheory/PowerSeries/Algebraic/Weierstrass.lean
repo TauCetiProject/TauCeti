@@ -12,7 +12,6 @@ import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.RingTheory.Algebraic.Closure
 import TauCeti.RingTheory.Polynomial.IsIntegral
 import TauCeti.RingTheory.Polynomial.Resultant.Basic
-import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Weierstrass.DistinguishedQuotient
 
 /-!
@@ -80,7 +79,8 @@ theorem exists_isDistinguishedAt_mul_eq {Q : (Subalgebra.algebraicClosure K[X] K
   refine ⟨g, h₀, by rwa [← maximalIdeal_eq_span_X], H.isUnit, rfl, ?_⟩
   -- The resultant of `g` and `h` is a unit of `K⟦t⟧`, hence of the ring of algebraic series.
   have hu := hg.isUnit_resultant_of_isUnit_coeff_zero (Q := h₀.map ι)
-    (IsAdicComplete.le_jacobson _) (by simpa using H.isUnit.map constantCoeff)
+    (IsAdicComplete.le_jacobson _)
+    (by simpa only [Polynomial.constantCoeff_coe] using H.isUnit.map constantCoeff)
   rw [← Polynomial.isUnit_resultant_iff_isCoprime hg₀]
   refine IsUnit.of_map (Subalgebra.algebraicClosure K[X] K⟦X⟧).val _ ?_
   rwa [Polynomial.natDegree_map_eq_of_injective hι, Polynomial.natDegree_map_eq_of_injective hι,

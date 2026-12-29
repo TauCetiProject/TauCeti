@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.RingTheory.Polynomial.IsIntegral
-import Mathlib.RingTheory.Algebraic.Integral
 
 /-!
 # Integrality of scaled roots
