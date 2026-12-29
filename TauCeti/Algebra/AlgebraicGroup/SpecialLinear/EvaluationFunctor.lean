@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Center.Involution
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Standard.FiberFunctor
+public import TauCeti.Algebra.TemperleyLieb.Category.Evaluation
 public import TauCeti.Algebra.TemperleyLieb.Category.Lift
 public import TauCeti.Algebra.TemperleyLieb.Category.TensorPow
 
@@ -41,6 +42,8 @@ matrix `!![0, 1; -1, 0]`.
   involution.
 * `TauCeti.SpecialLinear.exists_evaluationFunctor_comp_moduleFiberFunctor_iso`: the composite with
   the forgetful functor to `R`-modules.
+* `TauCeti.SpecialLinear.exists_evaluationFunctor_comp_moduleFiberFunctor_iso_evaluationFunctorNeg`:
+  this composite is the functor `TauCeti.TLCat.evaluationFunctorNeg` at `A = 1`.
 
 ## References
 
@@ -153,6 +156,23 @@ theorem exists_evaluationFunctor_comp_moduleFiberFunctor_iso :
   letI := M₂
   TLCat.lift_unique R (-2) (ModuleCat.of R (Fin 2 → R))
     (Module.Basis.finTwoPairingNeg_one_circle (Pi.basisFun R (Fin 2))) _ _
+    ((evaluationFunctor_sendsSelfDuality R).comp (moduleFiberFunctor_sendsSelfDuality R))
+
+/-- **The underlying modules of the evaluation functor** are given by the functor
+`TauCeti.TLCat.evaluationFunctorNeg` to `R`-modules for the standard basis of `R²` and `A = 1`: the
+composite with the forgetful functor is monoidally isomorphic to it, compatibly with the
+identifications of the images of one boundary point with `R²`. -/
+theorem exists_evaluationFunctor_comp_moduleFiberFunctor_iso_evaluationFunctorNeg
+    (h : (-2 : R) = -((1 : Rˣ) : R) ^ 2 - (((1 : Rˣ)⁻¹ : Rˣ) : R) ^ 2) :
+    ∃ i : evaluationFunctor R ⋙ FGComoduleCat.moduleFiberFunctor R (coordinateHopfAlgebra R 2) ≅
+        TLCat.evaluationFunctorNeg (Pi.basisFun R (Fin 2)) 1 h,
+      NatTrans.IsMonoidal i.hom ∧
+        i.hom.app (TLCat.of 1) =
+          ((FGComoduleCat.moduleFiberFunctor R (coordinateHopfAlgebra R 2)).map
+              (evaluationFunctorObjIso R).hom ≫ (standardModuleIso R).hom) ≫
+            (TLCat.evaluationFunctorNegObjIso (Pi.basisFun R (Fin 2)) 1 h).inv :=
+  letI := M₂
+  TLCat.evaluationFunctorNeg_unique (Pi.basisFun R (Fin 2)) 1 h _ _
     ((evaluationFunctor_sendsSelfDuality R).comp (moduleFiberFunctor_sendsSelfDuality R))
 
 end TauCeti.SpecialLinear

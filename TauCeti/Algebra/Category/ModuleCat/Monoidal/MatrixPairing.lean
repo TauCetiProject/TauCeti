@@ -8,7 +8,10 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Rescale
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
+import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
 import TauCeti.LinearAlgebra.Matrix.Module
 
 /-!
@@ -49,7 +52,8 @@ same action of the generators.
   `Module.Basis.finTwoPairingNeg_coevaluation_comp_evaluation`: in the two examples, the
   coevaluation followed by the evaluation is multiplication by `q + q⁻¹` and by `-A² - A⁻²`. At
   `A = 1` the latter is `-2` (`Module.Basis.finTwoPairingNeg_one_circle`).
-* `Module.Basis.finTwoPairing_evaluation_comp_coevaluation_eq`: the comparison of the two examples
+* `Module.Basis.finTwoPairingNeg_eq_rescale`,
+  `Module.Basis.finTwoPairing_evaluation_comp_coevaluation_eq`: the comparison of the two examples
   at `q = -A²`.
 
 ## References
@@ -299,6 +303,19 @@ theorem finTwoPairingNeg_one_circle :
   congr 1
   rw [inv_one, Units.val_one]
   ring
+
+/-- At `q = -A²` the second self-duality in rank two is the first one with its coevaluation
+multiplied by `-A` and its evaluation by `(-A)⁻¹`. -/
+theorem finTwoPairingNeg_eq_rescale (A : Rˣ) :
+    finTwoPairingNeg b A = (finTwoPairing b (-A ^ 2)).rescale (-A) := by
+  refine ExactPairing.ext_of_evaluation_eq _ _ ?_
+  rw [ExactPairing.rescale_evaluation]
+  refine ModuleCat.hom_ext (TensorProduct.ext' fun x y ↦ ?_)
+  refine (finTwoPairingNeg_evaluation_apply_tmul b A x y).trans ?_
+  refine Eq.trans ?_ (congrArg ((((-A)⁻¹ : Rˣ) : R) * ·)
+    (finTwoPairing_evaluation_apply_tmul b (-A ^ 2) x y)).symm
+  rw [inv_neg, Units.val_neg, Units.val_neg, Units.val_pow_eq_pow_val]
+  linear_combination (-(A : R) * (b.repr x 0 * b.repr y 1)) * A.inv_mul
 
 /-- At `q = -A²` the evaluation followed by the coevaluation is the same for the two self-dualities
 in rank two. -/
