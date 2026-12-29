@@ -41,8 +41,9 @@ The proof multiplies `x` by the weights `w_ε(s) = (1 + (ε s)²)⁻¹`
   uniformly in `ε`.
 * By Fatou's lemma the jet of `x` is in `L^q`, and `w_ε x` tends to it in `L^q` as `ε → 0`.
 
-For the cylinder and an operator invertible at both exponents this is one half of the independence
-of the kernel and the cokernel from the exponent, in
+For a Fredholm operator on the cylinder with the principal part of an auxiliary operator that is an
+isomorphism at the lower exponent and surjective at the higher one, this is one half of the
+independence of the kernel and the cokernel from the exponent, in
 `TauCeti.Analysis.Sobolev.Cylinder.ExponentIndependence`.
 
 ## References

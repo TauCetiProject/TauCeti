@@ -17,8 +17,9 @@ kernel: every `x` lies within `K * ‖T x‖` of `ker T`, for a constant `K` ind
 
 For a closed-range operator between Banach spaces with complemented kernel this is
 `ContinuousLinearMap.exists_projection_norm_le`, a consequence of the open mapping theorem. A
-Fredholm operator restricts to an isomorphism of topological complements by definition, so here
-neither space needs to be complete.
+Fredholm operator restricts to an isomorphism between closed subspaces of finite codimension
+(`ContinuousLinearMap.IsFredholm.nonempty_fredholmPackage`), and this needs no completeness of `E`
+or `F`, so neither does the estimate here.
 -/
 
 public section

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Fredholm
-import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Sobolev.Cylinder.Frame
 import TauCeti.Analysis.Sobolev.Cylinder.Parametrix
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
@@ -647,15 +646,27 @@ private theorem isFredholm_floerSobolevOperator_of_norm_frameError_le (ω : Symp
         (fun t ↦ hΦp' R₁ le_rfl t ▸ hΦi _) hΦpJ huxp hδp hB hB' hD hendp hε'))
     hNae
 
+/-- The zeroth-order term, in the standard frame, of the operator whose reading in the frame `Φ` is
+`∂s + (Φ⁻¹ J(z, u z) Φ) ∂t - i T_t`. -/
+private def comparisonZeroOrder (J : ℝ × ℝ → F → AlmostComplexStructure F) (u : ℝ × ℝ → F)
+    (Φ : ℝ × ℝ → F →L[ℝ] F) (T : ℝ → F →L[ℝ] F) (z : ℝ × ℝ) : F →L[ℝ] F :=
+  ((Φ z).comp (-(AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap.comp
+    (T z.2)) - fderiv ℝ Φ z (1, 0) -
+      (J z (u z)).toLinearMap.toContinuousLinearMap.comp (fderiv ℝ Φ z (0, 1))).comp (Φ z).inverse
+
 /-- The coefficient field, in the standard frame, of the operator whose reading in the frame `Φ` is
 `∂s + (Φ⁻¹ J(z, u z) Φ) ∂t - i T_t`. Its principal part is that of `D_u`. -/
 private def comparisonCoeff (J : ℝ × ℝ → F → AlmostComplexStructure F) (u : ℝ × ℝ → F)
     (Φ : ℝ × ℝ → F →L[ℝ] F) (T : ℝ → F →L[ℝ] F) (z : ℝ × ℝ) : F × F × F →L[ℝ] F :=
-  firstOrderJetCoeff (J z (u z)).toLinearMap.toContinuousLinearMap
-    (((Φ z).comp (-(AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap.comp
-      (T z.2)) - fderiv ℝ Φ z (1, 0) -
-        (J z (u z)).toLinearMap.toContinuousLinearMap.comp (fderiv ℝ Φ z (0, 1))).comp
-          (Φ z).inverse)
+  firstOrderJetCoeff (J z (u z)).toLinearMap.toContinuousLinearMap (comparisonZeroOrder J u Φ T z)
+
+/-- `comparisonCoeff` is the coefficient field of a first-order operator, with coefficient
+`J(z, u z)` of `∂t` and zeroth-order term `comparisonZeroOrder`. -/
+private theorem comparisonCoeff_def (J : ℝ × ℝ → F → AlmostComplexStructure F) (u : ℝ × ℝ → F)
+    (Φ : ℝ × ℝ → F →L[ℝ] F) (T : ℝ → F →L[ℝ] F) :
+    comparisonCoeff J u Φ T = fun z ↦ firstOrderJetCoeff
+      (J z (u z)).toLinearMap.toContinuousLinearMap (comparisonZeroOrder J u Φ T z) :=
+  rfl
 
 /-- Read in a frame `Φ` carrying `i` to `J(z, v z)`, the operator of `comparisonCoeff` is the
 stationary model plus the first-order error `frameError`. -/
@@ -664,17 +675,14 @@ private theorem comparisonCoeff_frame_eq {J : ℝ × ℝ → F → AlmostComplex
     (hJΦ : ∀ b, J z (v z) (Φ z b) = Φ z (Complex.I • b)) (T : ℝ → F →L[ℝ] F) :
     firstOrderJetCoeff ((Φ z).inverse.comp
         ((J z (u z)).toLinearMap.toContinuousLinearMap.comp (Φ z)))
-      ((Φ z).inverse.comp (((((Φ z).comp
-        (-(AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap.comp
-          (T z.2)) - fderiv ℝ Φ z (1, 0) -
-        (J z (u z)).toLinearMap.toContinuousLinearMap.comp (fderiv ℝ Φ z (0, 1))).comp
-          (Φ z).inverse)).comp (Φ z) + fderiv ℝ Φ z (1, 0) +
+      ((Φ z).inverse.comp ((comparisonZeroOrder J u Φ T z).comp (Φ z) + fderiv ℝ Φ z (1, 0) +
         (J z (u z)).toLinearMap.toContinuousLinearMap.comp (fderiv ℝ Φ z (0, 1)))) =
       Floer.stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F) T z +
         frameError J u v Φ z := by
   have : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
   refine ContinuousLinearMap.ext fun x ↦ ?_
-  simp only [firstOrderJetCoeff_apply, frameError, Floer.stationaryJetCoeff_apply, add_apply,
+  simp only [comparisonZeroOrder, firstOrderJetCoeff_apply, frameError,
+    Floer.stationaryJetCoeff_apply, add_apply,
     sub_apply, neg_apply, ContinuousLinearMap.comp_apply, coe_snd', map_add, map_sub, map_neg,
     LinearMap.coe_toContinuousLinearMap', hJΦ, hΦi.inverse_apply_self,
     AlmostComplexStructure.ofComplexModule_apply]
@@ -723,7 +731,9 @@ private theorem isInvertible_jetOperator_comparisonCoeff
         (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)).clm_comp ∞
           hΨL)).ae_eq (.of_forall fun z ↦ ContinuousLinearMap.ext fun w ↦ ?_)
     simp [frameError, ← hJΦ, (hΦi z).self_apply_inverse]
-  have hAC : MemLp (comparisonCoeff J u Φ T) ∞ stripMeasure :=
+  rw [comparisonCoeff_def]
+  have hAC : MemLp (fun z ↦ firstOrderJetCoeff (J z (u z)).toLinearMap.toContinuousLinearMap
+      (comparisonZeroOrder J u Φ T z)) ∞ stripMeasure :=
     memLp_top_firstOrderJetCoeff hA ((((hΦL.clm_comp ∞
       ((memLp_top_const _).clm_comp ∞ hT).neg).sub (hdL _)).sub (hA.clm_comp ∞ (hdL _))).clm_comp ∞
         hΨL)
@@ -830,10 +840,8 @@ theorem isFredholm_floerSobolevOperator_of_cylindrical_of_compatible_of_two_le
   have hGJ := hGs (K := fun q : (ℝ × ℝ) × F ↦ J q.1 q.2) hJ fun q ↦ hJc q.1 q.2
   have hJm (t : ℝ) : J (-R, t) = Jm t := hcyl.almostComplex_eq_of_le_neg (-R, t) le_rfl
   have hJp (t : ℝ) : J (R, t) = Jp t := hcyl.almostComplex_eq_of_le (R, t) le_rfl
-  have hJm₁ : ContDiff ℝ 1 fun q : ℝ × F ↦ (Jm q.1 q.2).toLinearMap.toContinuousLinearMap := by
-    simpa only [hJm] using contDiff_comp_prodMap_prodMk_right (hJ.of_le one_le_two) (-R)
-  have hJp₁ : ContDiff ℝ 1 fun q : ℝ × F ↦ (Jp q.1 q.2).toLinearMap.toContinuousLinearMap := by
-    simpa only [hJp] using contDiff_comp_prodMap_prodMk_right (hJ.of_le one_le_two) R
+  have hJm₁ := hcyl.contDiff_almostComplex_neg (hJ.of_le one_le_two)
+  have hJp₁ := hcyl.contDiff_almostComplex_pos (hJ.of_le one_le_two)
   -- The invertible models at the ends, and the bound `ε` of the parametrix built from them.
   obtain ⟨Tm, hTm, hDm⟩ := exists_loop_isInvertible_of_unitaryFrame ω hGJ hG hJper hJc hJm hXm
     hHm hHmper hxm hxmper hndm
@@ -862,17 +870,18 @@ theorem isFredholm_floerSobolevOperator_of_cylindrical_of_compatible_of_two_le
     (R₁ := T + 1) (by linarith [le_abs_self R]) (fun s hs t ↦ cutMap_of_le_neg hT₀ hs t)
     (fun s hs t ↦ cutMap_of_le hT₀ hs t) hT
 
-/-- **An invertible operator with the principal part of the linearized Floer operator.** Let the
+/-- **An invertible operator with the principal part of the linearized Floer operator.** Let `F` be
+a finite-dimensional complex inner product space whose symplectic form `ω` is `Im ⟪·, ·⟫`. Let the
 Floer data `(J, K_s, K_t)` be cylindrical near the ends, with `J` a `C²` family of compatible
-structures of period one in `t`, and let `u` be a `C²` map of period one in `t` whose loops
-converge uniformly to a nondegenerate one-periodic orbit `x₋` of `H₋` at `-∞` and to a `C²` loop
-`x₊` at `+∞`. Then for any two exponents `2 ≤ p, q < ∞` there is an essentially bounded coefficient
-field `G` whose operator has the principal part `∂s + J(z, u z) ∂t` of `D_u` and is an isomorphism
-both from `W^{1,p}` onto `Lᵖ` and from `W^{1,q}` onto `L^q`.
+structures of period one in `t`, and with a one-periodic, jointly `C³` Hamiltonian `H₋` at the
+negative end whose suspended vector field is globally Lipschitz. Let `u` be a `C²` map of period one
+in `t` whose loops converge uniformly to a nondegenerate one-periodic orbit `x₋` of `H₋` at `-∞` and
+to a `C²` loop `x₊` of period one at `+∞`. Then for any two exponents `2 ≤ p, q < ∞` there is an
+essentially bounded coefficient field `G` whose operator has the principal part `∂s + J(z, u z) ∂t`
+of `D_u` and is an isomorphism both from `W^{1,p}` onto `Lᵖ` and from `W^{1,q}` onto `L^q`.
 
-In unitary frames along a map close to `u`, the operator is a perturbation, small in `L^∞`, of the
-stationary model at the negative end. It differs from `D_u` by a term of order zero, which need not
-decay at the ends. Such a field is the hypothesis under which
+The operator differs from `D_u` by a term of order zero, which need not decay at the ends. Such a
+field is the hypothesis under which
 `TauCeti.CylinderSobolev.surjective_jetOperator_iff_of_isInvertible` and its companions compare
 `D_u` at two exponents. -/
 theorem exists_isInvertible_jetOperator_of_cylindrical_of_compatible
@@ -901,11 +910,8 @@ theorem exists_isInvertible_jetOperator_of_cylindrical_of_compatible
   obtain ⟨G, hGs, hG⟩ := exists_unitaryFrame ω hω
   have hGJ := hGs (K := fun q : (ℝ × ℝ) × F ↦ J q.1 q.2) hJ fun q ↦ hJc q.1 q.2
   have hJm (t : ℝ) : J (-R, t) = Jm t := hcyl.almostComplex_eq_of_le_neg (-R, t) le_rfl
-  have hJp (t : ℝ) : J (R, t) = Jp t := hcyl.almostComplex_eq_of_le (R, t) le_rfl
-  have hJm₁ : ContDiff ℝ 1 fun q : ℝ × F ↦ (Jm q.1 q.2).toLinearMap.toContinuousLinearMap := by
-    simpa only [hJm] using contDiff_comp_prodMap_prodMk_right (hJ.of_le one_le_two) (-R)
-  have hJp₁ : ContDiff ℝ 1 fun q : ℝ × F ↦ (Jp q.1 q.2).toLinearMap.toContinuousLinearMap := by
-    simpa only [hJp] using contDiff_comp_prodMap_prodMk_right (hJ.of_le one_le_two) R
+  have hJm₁ := hcyl.contDiff_almostComplex_neg (hJ.of_le one_le_two)
+  have hJp₁ := hcyl.contDiff_almostComplex_pos (hJ.of_le one_le_two)
   -- The model at the negative end, and the size `ε` of the perturbations it admits.
   obtain ⟨T, -, hinv⟩ := exists_loop_isInvertible_of_unitaryFrame ω hGJ hG hJper hJc hJm hXm
     hHm hHmper hxm hxmper hndm
@@ -937,7 +943,7 @@ theorem exists_isInvertible_jetOperator_of_cylindrical_of_compatible
   refine ⟨_, hGm, fun z a b ↦ ?_,
     hGinv p fun hP hPε ↦ hinvp hP (hPε.mono fun _ h ↦ h.trans (min_le_left _ _)),
     hGinv q fun hP hPε ↦ hinvq hP (hPε.mono fun _ h ↦ h.trans (min_le_right _ _))⟩
-  simp [comparisonCoeff, floerJetCoeff_def, firstOrderJetCoeff_apply]
+  simp [comparisonCoeff_def, floerJetCoeff_def, firstOrderJetCoeff_apply]
 
 end Compatible
 

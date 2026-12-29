@@ -18,6 +18,7 @@ import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.Geometry.Symplectic.Floer.Trajectory
 import TauCeti.Geometry.Symplectic.Floer.Translation.Basic
 import TauCeti.Topology.Order.Compact
+import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
 import TauCeti.Topology.UniformSpace.UniformConvergence.Shift
 
 /-!
@@ -163,33 +164,14 @@ theorem right_periodic (h : ω.IsConnectingTrajectory H J K x₀ x₁ u) : Perio
   tendsto_nhds_unique (h.tendstoUniformly_atTop.tendsto_at (t + 1))
     ((h.tendstoUniformly_atTop.tendsto_at t).congr fun s ↦ (h.periodic s t).symm)
 
-/-- **A connecting trajectory is bounded**, whatever the set `K`: its loops are uniformly close to
-the bounded ends near `s = ±∞`, and the rest is the image of a compact rectangle by periodicity. -/
+/-- **A connecting trajectory is bounded**: its range is bounded, with no assumption on the set
+`K`. -/
 theorem isBounded_range (h : ω.IsConnectingTrajectory H J K x₀ x₁ u) :
-    Bornology.IsBounded (range u) := by
-  have hcont (s : ℝ) : Continuous fun t ↦ u (s, t) :=
-    h.contDiff.continuous.comp (continuous_const.prodMk continuous_id)
-  have h₀ : IsCompact (range x₀) := h.left_periodic.compact_of_continuous one_ne_zero
-    (h.tendstoUniformly_atBot.continuous (.of_forall hcont))
-  have h₁ : IsCompact (range x₁) := h.right_periodic.compact_of_continuous one_ne_zero
-    (h.tendstoUniformly_atTop.continuous (.of_forall hcont))
-  obtain ⟨S₀, hS₀⟩ := eventually_atBot.1
-    (Metric.tendstoUniformly_iff.1 h.tendstoUniformly_atBot 1 one_pos)
-  obtain ⟨S₁, hS₁⟩ := eventually_atTop.1
-    (Metric.tendstoUniformly_iff.1 h.tendstoUniformly_atTop 1 one_pos)
-  have hc : IsCompact (u '' (Icc S₀ S₁ ×ˢ Icc 0 1)) :=
-    (isCompact_Icc.prod isCompact_Icc).image h.contDiff.continuous
-  refine ((h₀.isBounded.thickening (δ := 1)).union
-    (hc.isBounded.union (h₁.isBounded.thickening (δ := 1)))).subset ?_
-  rintro _ ⟨⟨s, t⟩, rfl⟩
-  rcases le_or_gt s S₀ with hs | hs
-  · exact .inl (Metric.mem_thickening_iff.2
-      ⟨x₀ t, mem_range_self t, by rw [dist_comm]; exact hS₀ s hs t⟩)
-  rcases le_or_gt S₁ s with hs' | hs'
-  · exact .inr (.inr (Metric.mem_thickening_iff.2
-      ⟨x₁ t, mem_range_self t, by rw [dist_comm]; exact hS₁ s hs' t⟩))
-  obtain ⟨t', ht', hut⟩ := (h.periodic s).exists_mem_Ico₀ one_pos t
-  exact .inr (.inl ⟨(s, t'), ⟨⟨hs.le, hs'.le⟩, Ico_subset_Icc_self ht'⟩, hut.symm⟩)
+    Bornology.IsBounded (range u) :=
+  let ⟨C, hC⟩ := exists_forall_norm_le_of_periodic_of_tendstoUniformlyOn h.contDiff.continuous
+    h.periodic h.tendstoUniformly_atBot.tendstoUniformlyOn
+    h.tendstoUniformly_atTop.tendstoUniformlyOn
+  isBounded_iff_forall_norm_le.2 ⟨C, forall_mem_range.2 hC⟩
 
 /-- A connecting trajectory is bounded (`isBounded_range`), so it is also a connecting trajectory
 in a closed ball, whatever the set `K`. In finite dimension the ball is compact, which is what the

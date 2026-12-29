@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Fredholm
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
-import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Sobolev.Cylinder.ExponentIndependence
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.TrajectoryIndex
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.W1pFredholm
@@ -109,15 +108,9 @@ private theorem floerSobolevOperator_eq_of_le (hpq : p ≤ q) :
   obtain ⟨G, -, hGu, hGp, hGq⟩ := ω.exists_isInvertible_jetOperator_of_cylindrical_of_compatible
     hω hcyl hJ hJper hJc hu hup hXm hHm hHmper hxm hxmper hndm huxm
     (ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 1) hHp₂ hxp) hxpper huxp hp hpt hq hqt
-  -- The structures of the ends are slices of `J`.
-  have hJm : ContDiff ℝ 1 fun q : ℝ × F ↦ (Jm q.1 q.2).toLinearMap.toContinuousLinearMap := by
-    simpa only [hcyl.almostComplex_eq_of_le_neg (-R, _) le_rfl] using
-      contDiff_comp_prodMap_prodMk_right (hJ.of_le one_le_two) (-R)
-  have hJp : ContDiff ℝ 1 fun q : ℝ × F ↦ (Jp q.1 q.2).toLinearMap.toContinuousLinearMap := by
-    simpa only [hcyl.almostComplex_eq_of_le (R, _) le_rfl] using
-      contDiff_comp_prodMap_prodMk_right (hJ.of_le one_le_two) R
   have hM := ω.memLp_floerJetCoeff_of_cylindrical hcyl (hu.of_le one_le_two) hHm₂
-    hJm huxm hδm hHp₂ hJp huxp hδp
+    (hcyl.contDiff_almostComplex_neg (hJ.of_le one_le_two)) huxm hδm hHp₂
+    (hcyl.contDiff_almostComplex_pos (hJ.of_le one_le_two)) huxp hδp
   have hFp := ω.isFredholm_floerSobolevOperator_of_cylindrical_of_compatible_of_two_le hω hcyl hJ
     hJper hJc hu hup hXm hHm hHmper hxm hxmper hndm huxm hδm hXp hHp hHpper hxp hxpper hndp huxp
     hδp hp hpt
@@ -137,6 +130,29 @@ private theorem floerSobolevOperator_eq_of_le (hpq : p ≤ q) :
 
 include hω hcyl hJ hJper hJc hu hup hHm hHmper hxm hxmper hndm huxm hδm hHp hHpper hxp hxpper hndp
   huxp hδp hp hpt hq hqt in
+/-- The three invariants of `D_u` on `W^{1,p}` and on `W^{1,q}` agree for `2 ≤ p, q < ∞`. -/
+private theorem floerSobolevOperator_eq_of_exponent :
+    Module.finrank ℝ (ω.floerSobolevOperator p
+        (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u).ker =
+      Module.finrank ℝ (ω.floerSobolevOperator q
+        (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u).ker ∧
+    (Surjective (ω.floerSobolevOperator p
+        (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u) ↔
+      Surjective (ω.floerSobolevOperator q
+        (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u)) ∧
+    (ω.floerSobolevOperator p
+        (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u).index =
+      (ω.floerSobolevOperator q
+        (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u).index := by
+  rcases le_total p q with h | h
+  · exact ω.floerSobolevOperator_eq_of_le hω hcyl hJ hJper hJc hu hup hXm hHm hHmper hxm hxmper
+      hndm huxm hδm hXp hHp hHpper hxp hxpper hndp huxp hδp hp hpt hq hqt h
+  · obtain ⟨hker, hsurj, hidx⟩ := ω.floerSobolevOperator_eq_of_le hω hcyl hJ hJper hJc hu hup hXm
+      hHm hHmper hxm hxmper hndm huxm hδm hXp hHp hHpper hxp hxpper hndp huxp hδp hq hqt hp hpt h
+    exact ⟨hker.symm, hsurj.symm, hidx.symm⟩
+
+include hω hcyl hJ hJper hJc hu hup hHm hHmper hxm hxmper hndm huxm hδm hHp hHpper hxp hxpper hndp
+  huxp hδp hp hpt hq hqt in
 /-- **The dimension of the kernel of the linearized Floer operator does not depend on the
 exponent.** Let `F` be a finite-dimensional complex inner product space whose symplectic form `ω`
 is `Im ⟪·, ·⟫`. Let the Floer data `(J, K_s, K_t)` be cylindrical near the ends, with `J` a `C²`
@@ -150,12 +166,9 @@ theorem finrank_ker_floerSobolevOperator_eq :
     Module.finrank ℝ (ω.floerSobolevOperator p
         (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u).ker =
       Module.finrank ℝ (ω.floerSobolevOperator q
-        (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u).ker := by
-  rcases le_total p q with h | h
-  · exact (ω.floerSobolevOperator_eq_of_le hω hcyl hJ hJper hJc hu hup hXm hHm hHmper hxm hxmper
-      hndm huxm hδm hXp hHp hHpper hxp hxpper hndp huxp hδp hp hpt hq hqt h).1
-  · exact (ω.floerSobolevOperator_eq_of_le hω hcyl hJ hJper hJc hu hup hXm hHm hHmper hxm hxmper
-      hndm huxm hδm hXp hHp hHpper hxp hxpper hndp huxp hδp hq hqt hp hpt h).1.symm
+        (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u).ker :=
+  (ω.floerSobolevOperator_eq_of_exponent hω hcyl hJ hJper hJc hu hup hXm hHm hHmper hxm hxmper
+    hndm huxm hδm hXp hHp hHpper hxp hxpper hndp huxp hδp hp hpt hq hqt).1
 
 include hω hcyl hJ hJper hJc hu hup hHm hHmper hxm hxmper hndm huxm hδm hHp hHpper hxp hxpper hndp
   huxp hδp hp hpt hq hqt in
@@ -167,12 +180,9 @@ theorem surjective_floerSobolevOperator_iff :
     Surjective (ω.floerSobolevOperator p
         (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u) ↔
       Surjective (ω.floerSobolevOperator q
-        (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u) := by
-  rcases le_total p q with h | h
-  · exact (ω.floerSobolevOperator_eq_of_le hω hcyl hJ hJper hJc hu hup hXm hHm hHmper hxm hxmper
-      hndm huxm hδm hXp hHp hHpper hxp hxpper hndp huxp hδp hp hpt hq hqt h).2.1
-  · exact (ω.floerSobolevOperator_eq_of_le hω hcyl hJ hJper hJc hu hup hXm hHm hHmper hxm hxmper
-      hndm huxm hδm hXp hHp hHpper hxp hxpper hndp huxp hδp hq hqt hp hpt h).2.1.symm
+        (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u) :=
+  (ω.floerSobolevOperator_eq_of_exponent hω hcyl hJ hJper hJc hu hup hXm hHm hHmper hxm hxmper
+    hndm huxm hδm hXp hHp hHpper hxp hxpper hndp huxp hδp hp hpt hq hqt).2.1
 
 include hω hcyl hJ hJper hJc hu hup hHm hHmper hxm hxmper hndm huxm hδm hHp hHpper hxp hxpper hndp
   huxp hδp hp hpt hq hqt in
@@ -184,12 +194,9 @@ theorem index_floerSobolevOperator_eq :
     (ω.floerSobolevOperator p
         (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u).index =
       (ω.floerSobolevOperator q
-        (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u).index := by
-  rcases le_total p q with h | h
-  · exact (ω.floerSobolevOperator_eq_of_le hω hcyl hJ hJper hJc hu hup hXm hHm hHmper hxm hxmper
-      hndm huxm hδm hXp hHp hHpper hxp hxpper hndp huxp hδp hp hpt hq hqt h).2.2
-  · exact (ω.floerSobolevOperator_eq_of_le hω hcyl hJ hJper hJc hu hup hXm hHm hHmper hxm hxmper
-      hndm huxm hδm hXp hHp hHpper hxp hxpper hndp huxp hδp hq hqt hp hpt h).2.2.symm
+        (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u).index :=
+  (ω.floerSobolevOperator_eq_of_exponent hω hcyl hJ hJper hJc hu hup hXm hHm hHmper hxm hxmper
+    hndm huxm hδm hXp hHp hHpper hxp hxpper hndp huxp hδp hp hpt hq hqt).2.2
 
 include hω hcyl hJ hJper hJc hu hup hHmper hxmper hndm huxm hδm hHpper hxpper hndp huxp hδp hp
   hpt in

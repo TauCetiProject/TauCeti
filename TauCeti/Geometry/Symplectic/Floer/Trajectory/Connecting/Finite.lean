@@ -33,9 +33,9 @@ so the moduli space of these trajectories modulo translation is finite
 trajectories counted by the matrix entry of the Floer differential at `(x₀, x₁)`.
 
 * **Index.** The Fredholm index of `D_v` is the difference of the Conley–Zehnder indices of the ends
-  of `v` (`TauCeti.SymplecticForm.IsConnectingTrajectory.index_floerSobolevOperator_eq`). For a
-  nonstationary `v` the kernel of `D_v` contains `∂_s v ≠ 0`, so the index is at least one when
-  `D_v` is surjective
+  of `v` (`index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub`, in the namespace
+  `TauCeti.SymplecticForm.IsConnectingTrajectory`). For a nonstationary `v` the kernel of `D_v`
+  contains `∂_s v ≠ 0`, so the index is at least one when `D_v` is surjective
   (`TauCeti.SymplecticForm.IsConnectingTrajectory.orbitConleyZehnderIndex_add_one_le`).
 * **Compactness.** Each member of a broken trajectory therefore raises the index by at least one
   (`TauCeti.SymplecticForm.eq_or_orbitConleyZehnderIndex_add_one_le_of_reflTransGen`),
@@ -46,8 +46,8 @@ trajectories counted by the matrix entry of the Floer differential at `(x₀, x�
   `eq_and_finrank_ker_floerSobolevOperator_eq_one_of_reflTransGen`).
 * **Isolation.** The dimension of the kernel of a surjective `D_u` is the difference of the
   Conley–Zehnder indices of the ends of `u`
-  (`TauCeti.SymplecticForm.IsConnectingTrajectory.finrank_ker_floerSobolevOperator_eq`). So it is
-  one for `u` from `x₀` to `x₁`, and `u` is isolated modulo translation.
+  (`finrank_ker_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub`, in the same namespace).
+  So it is one for `u` from `x₀` to `x₁`, and `u` is isolated modulo translation.
 
 An infinite family of trajectories, no two of which are translates of each other, would contradict
 the last two items. This last step uses only the dimension of the kernels and a function of loops
@@ -270,7 +270,7 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
 everywhere, and let `x₀`, `x₁` be nondegenerate one-periodic orbits. The Fredholm index of the
 linearized operator of a connecting trajectory in `K` from `x₀` to `x₁` is the Conley–Zehnder index
 of `x₁` minus that of `x₀`. -/
-theorem IsConnectingTrajectory.index_floerSobolevOperator_eq
+theorem IsConnectingTrajectory.index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub
     (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
     (hω : ∀ v w, ω v w = (inner ℂ v w).im)
     (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
@@ -303,7 +303,7 @@ theorem IsConnectingTrajectory.index_floerSobolevOperator_eq
 everywhere, and let `x₀`, `x₁` be nondegenerate one-periodic orbits. If the linearized operator of a
 connecting trajectory in `K` from `x₀` to `x₁` is surjective, then the dimension of its kernel is
 the Conley–Zehnder index of `x₁` minus that of `x₀`. -/
-theorem IsConnectingTrajectory.finrank_ker_floerSobolevOperator_eq
+theorem IsConnectingTrajectory.finrank_ker_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub
     (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
     (hω : ∀ v w, ω v w = (inner ℂ v w).im)
     (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
@@ -323,7 +323,8 @@ theorem IsConnectingTrajectory.finrank_ker_floerSobolevOperator_eq
           (continuous_iff_continuousAt.2 fun t ↦ (hx₁ t).continuousAt) -
         ω.orbitConleyZehnderIndex (hH.of_le (by norm_num))
           (continuous_iff_continuousAt.2 fun t ↦ (hx₀ t).continuousAt) := by
-  rw [← h.index_floerSobolevOperator_eq hω hH hHper hJ hJper hK hJc hL hx₀ hnd₀ hx₁ hnd₁,
+  rw [← h.index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub hω hH hHper hJ hJper hK hJc
+      hL hx₀ hnd₀ hx₁ hnd₁,
     ContinuousLinearMap.index_of_surjective _ hsurj, Int.cast_natCast]
 
 /-- **The Conley–Zehnder index increases along regular trajectories.** Let `ω = Im ⟪·, ·⟫`, let
@@ -353,8 +354,8 @@ theorem IsConnectingTrajectory.orbitConleyZehnderIndex_add_one_le
   have hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x) := fun t x _ ↦ (hJc t x).tames
   obtain ⟨hδ₀, hδ₁⟩ := h.tendstoUniformlyOn_sliceDefect hH hHper hJ hJper hK hJt hL hx₀ hnd₀ hx₁
     hnd₁
-  have hdim := h.finrank_ker_floerSobolevOperator_eq hω hH hHper hJ hJper hK hJc hL hx₀ hnd₀ hx₁
-    hnd₁ hsurj
+  have hdim := h.finrank_ker_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub hω hH hHper hJ
+    hJper hK hJc hL hx₀ hnd₀ hx₁ hnd₁ hsurj
   set D := ω.floerSobolevOperator 2 (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap)
     (fun _ _ ↦ 0) (fun w ↦ H w.2) u
   have hker : D.ker ≠ ⊥ := ω.ker_floerSobolevOperator_ne_bot hL hH2 hx₀ hnd₀ hx₁ hnd₁ hJ1
@@ -449,8 +450,8 @@ theorem IsConnectingTrajectory.eq_and_finrank_ker_floerSobolevOperator_eq_one_of
   obtain rfl : y₁ = x :=
     (eq_or_orbitConleyZehnderIndex_add_one_le_of_reflTransGen hω hH hHper hJ hJper hK hJc hL hnd
       hreg hx hy₁ hchain).resolve_right fun h' ↦ by linarith
-  have hker := h.finrank_ker_floerSobolevOperator_eq hω hH hHper hJ hJper hK hJc hL hy hnd₀ hy₁
-    hnd₁ hsurj
+  have hker := h.finrank_ker_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub hω hH hHper hJ
+    hJper hK hJc hL hy hnd₀ hy₁ hnd₁ hsurj
   rw [hindex.antisymm hup, add_sub_cancel_left, Nat.cast_eq_one] at hker
   exact ⟨rfl, hker⟩
 
@@ -534,8 +535,9 @@ theorem exists_finite_isConnectingTrajectory_of_orbitConleyZehnderIndex_eq
   · rw [hμcz _ (continuous_iff_continuousAt.2 fun t ↦ (hx₁ t).continuousAt),
       hμcz _ (continuous_iff_continuousAt.2 fun t ↦ (hx₀ t).continuousAt), hindex]
     linarith
-  · have hdim := hv.finrank_ker_floerSobolevOperator_eq hω (hH.of_le (by simp)) hHper
-      (hJ.of_le (by simp)) hJper hK hJc hL hx₀ (hnd _ hv.left_periodic hx₀ (hv.left_mem hcl)) hx₁
+  · have hdim := hv.finrank_ker_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub hω
+      (hH.of_le (by simp)) hHper (hJ.of_le (by simp)) hJper hK hJc hL hx₀
+      (hnd _ hv.left_periodic hx₀ (hv.left_mem hcl)) hx₁
       (hnd _ hv.right_periodic hx₁ (hv.right_mem hcl))
       (hreg _ _ v hv (hv.exists_apply_ne_apply_zero hne))
     rw [hindex, add_sub_cancel_left] at hdim
@@ -611,8 +613,9 @@ theorem finite_brokenModuliSpace_of_orbitConleyZehnderIndex_eq
       Module.finrank ℝ (ω.floerSobolevOperator 2
         (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2)
           w).ker = 1 := by
-    have hdim := hw.finrank_ker_floerSobolevOperator_eq hω (hH.of_le (by simp)) hHper
-      (hJ.of_le (by simp)) hJper hK hJc hL hy₀ (hnd _ hw.left_periodic hy₀ (hw.left_mem hcl)) hy₁
+    have hdim := hw.finrank_ker_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub hω
+      (hH.of_le (by simp)) hHper (hJ.of_le (by simp)) hJper hK hJc hL hy₀
+      (hnd _ hw.left_periodic hy₀ (hw.left_mem hcl)) hy₁
       (hnd _ hw.right_periodic hy₁ (hw.right_mem hcl))
       (hreg _ _ w hw (hw.exists_apply_ne_apply_zero hne))
     rw [← hμcz _ (hcont hy₀), ← hμcz _ (hcont hy₁), h, add_sub_cancel_left] at hdim
