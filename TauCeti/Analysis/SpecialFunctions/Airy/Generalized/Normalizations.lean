@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Airy.Generalized.Basic
 public import Mathlib.Analysis.SpecialFunctions.Bessel
 import TauCeti.Analysis.Complex.IteratedDeriv
+import TauCeti.Analysis.Complex.RootsOfUnity.TwistedRoot
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Airy.Generalized.Connection
 import TauCeti.Analysis.SpecialFunctions.Bessel.Basic
@@ -282,8 +283,9 @@ theorem hasDerivAt_deriv_olverAiryW (n : ℕ) (t : ℂ) :
   suffices deriv^[2] (olverAiryW n) t = _ by
     simpa only [Function.iterate_succ_apply' _ 1, Function.iterate_one] using this
   set p : ℂ := (generalizedAiryOrder n : ℂ)
-  set ζ : ℂ := exp (p * π * I)
-  have hζ : ζ ^ (n + 2) = -1 := exp_generalizedAiryOrder_mul_pi_mul_I_pow n
+  set ζ : ℂ := exp (π * I * (1 : ℕ) / (n + 2 : ℕ))
+  have hζ : ζ ^ (n + 2) = -1 :=
+    (exp_pi_mul_I_mul_div_pow 1 (n := n + 2) (by omega)).trans (pow_one _)
   set C : ℂ := ((2 ^ (((n : ℝ) + 4) / (2 * ((n : ℝ) + 2))) / (2 * √π) : ℝ) : ℂ)
   set a : ℂ := ((Real.Gamma (generalizedAiryOrder n) *
     Real.Gamma (1 - generalizedAiryOrder n) : ℝ) : ℂ)
@@ -350,45 +352,6 @@ theorem smirnovAiryU2_def (α x : ℝ) :
         besselJ (((α + 2)⁻¹ : ℝ) : ℂ) ((2 / (α + 2) * x ^ ((α + 2) / 2) : ℝ) : ℂ) :=
   (rfl)
 
-/-- For `x > 0`, `U₁(x, α)` is a constant multiple of `𝐅(1 − 1/(α + 2); −x^{α+2}/(α + 2)²)`. -/
-private theorem smirnovAiryU1_eq_mul (α : ℝ) {x : ℝ} (hx : 0 < x) :
-    smirnovAiryU1 α x =
-      (((α + 2) ^ (-(α + 2)⁻¹) * Real.Gamma ((α + 1) / (α + 2)) : ℝ) : ℂ) *
-        (((α + 2)⁻¹ : ℝ) : ℂ) ^ ((-(α + 2)⁻¹ : ℝ) : ℂ) *
-          regularizedHGFun 0 {1 - (((α + 2)⁻¹ : ℝ) : ℂ)}
-            (-((x ^ (α + 2) / (α + 2) ^ 2 : ℝ) : ℂ)) := by
-  rcases eq_or_ne (α + 2) 0 with hα | hα
-  · rw [smirnovAiryU1_def, hα, div_zero, Real.Gamma_zero]
-    simp
-  rw [smirnovAiryU1_def, ofReal_mul _ √x, mul_assoc, sqrt_mul_besselJ_two_div_mul_rpow hx,
-    show (1 + ((α + 2 : ℝ) : ℂ) * ((-(α + 2)⁻¹ : ℝ) : ℂ)) / 2 = 0 by
-      norm_cast
-      field_simp
-      ring, cpow_zero,
-    show ((-(α + 2)⁻¹ : ℝ) : ℂ) + 1 = 1 - (((α + 2)⁻¹ : ℝ) : ℂ) by push_cast; ring]
-  ring
-
-/-- For `x ≥ 0`, `U₂(x, α)` is a constant multiple of
-`x 𝐅(1 + 1/(α + 2); −x^{α+2}/(α + 2)²)`. -/
-private theorem smirnovAiryU2_eq_mul (α : ℝ) {x : ℝ} (hx : 0 ≤ x) :
-    smirnovAiryU2 α x =
-      (((α + 2) ^ (α + 2)⁻¹ * Real.Gamma ((α + 3) / (α + 2)) : ℝ) : ℂ) *
-        (((α + 2)⁻¹ : ℝ) : ℂ) ^ (((α + 2)⁻¹ : ℝ) : ℂ) *
-          ((x : ℂ) * regularizedHGFun 0 {1 + (((α + 2)⁻¹ : ℝ) : ℂ)}
-            (-((x ^ (α + 2) / (α + 2) ^ 2 : ℝ) : ℂ))) := by
-  rcases hx.eq_or_lt with rfl | hx
-  · simp [smirnovAiryU2_def]
-  rcases eq_or_ne (α + 2) 0 with hα | hα
-  · rw [smirnovAiryU2_def, hα, div_zero, Real.Gamma_zero]
-    simp
-  rw [smirnovAiryU2_def, ofReal_mul _ √x, mul_assoc, sqrt_mul_besselJ_two_div_mul_rpow hx,
-    show (1 + ((α + 2 : ℝ) : ℂ) * (((α + 2)⁻¹ : ℝ) : ℂ)) / 2 = 1 by
-      norm_cast
-      field_simp
-      ring, cpow_one,
-    add_comm (((α + 2)⁻¹ : ℝ) : ℂ)]
-  ring
-
 /-- **Series form of Smirnov's `U₁`**: for `α > −2` and `x > 0`,
 `U₁(x, α) = Γ(1 − 1/(α + 2)) 𝐅(1 − 1/(α + 2); −x^{α+2}/(α + 2)²)`. -/
 theorem smirnovAiryU1_eq_regularizedHGFun {α x : ℝ} (hα : -2 < α) (hx : 0 < x) :
@@ -396,7 +359,13 @@ theorem smirnovAiryU1_eq_regularizedHGFun {α x : ℝ} (hα : -2 < α) (hx : 0 <
       regularizedHGFun 0 {1 - (((α + 2)⁻¹ : ℝ) : ℂ)}
         (-((x ^ (α + 2) / (α + 2) ^ 2 : ℝ) : ℂ)) := by
   have hm : 0 < α + 2 := by linarith
-  rw [smirnovAiryU1_eq_mul α hx, ofReal_mul, ofReal_cpow hm.le,
+  rw [smirnovAiryU1_def, ofReal_mul _ √x, mul_assoc, sqrt_mul_besselJ_two_div_mul_rpow hx,
+    show (1 + ((α + 2 : ℝ) : ℂ) * ((-(α + 2)⁻¹ : ℝ) : ℂ)) / 2 = 0 by
+      norm_cast
+      field_simp
+      ring, cpow_zero,
+    show ((-(α + 2)⁻¹ : ℝ) : ℂ) + 1 = 1 - (((α + 2)⁻¹ : ℝ) : ℂ) by push_cast; ring,
+    mul_one, ofReal_mul, ofReal_cpow hm.le, ← mul_assoc,
     mul_right_comm (_ ^ (_ : ℂ)),
     ofReal_cpow_mul_ofReal_inv_cpow hm, one_mul,
     show (α + 1) / (α + 2) = 1 - (α + 2)⁻¹ by field_simp; ring]
@@ -408,7 +377,15 @@ theorem smirnovAiryU2_eq_regularizedHGFun {α x : ℝ} (hα : -2 < α) (hx : 0 �
       ((x : ℂ) * regularizedHGFun 0 {1 + (((α + 2)⁻¹ : ℝ) : ℂ)}
         (-((x ^ (α + 2) / (α + 2) ^ 2 : ℝ) : ℂ))) := by
   have hm : 0 < α + 2 := by linarith
-  rw [smirnovAiryU2_eq_mul α hx, ofReal_mul, ofReal_cpow hm.le,
+  rcases hx.eq_or_lt with rfl | hx
+  · simp [smirnovAiryU2_def]
+  rw [smirnovAiryU2_def, ofReal_mul _ √x, mul_assoc, sqrt_mul_besselJ_two_div_mul_rpow hx,
+    show (1 + ((α + 2 : ℝ) : ℂ) * (((α + 2)⁻¹ : ℝ) : ℂ)) / 2 = 1 by
+      norm_cast
+      field_simp
+      ring, cpow_one,
+    add_comm (((α + 2)⁻¹ : ℝ) : ℂ),
+    mul_assoc (_ ^ (_ : ℂ)), ofReal_mul, ofReal_cpow hm.le, ← mul_assoc,
     mul_right_comm (_ ^ (_ : ℂ)),
     ofReal_cpow_mul_ofReal_inv_cpow hm, one_mul,
     show (α + 3) / (α + 2) = 1 + (α + 2)⁻¹ by field_simp; ring]
