@@ -5,7 +5,8 @@ Authors: Codex
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.SeparableMeasure
+public import Mathlib.MeasureTheory.Measure.Real
+public import Mathlib.MeasureTheory.SetAlgebra
 import Mathlib.MeasureTheory.OuterMeasure.OfAddContent
 
 /-!

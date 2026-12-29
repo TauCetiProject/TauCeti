@@ -26,9 +26,11 @@ import TauCeti.Topology.MetricSpace.HausdorffDistance
 # Integrability criteria
 
 If `μ` is at most `ν` on a sub-σ-algebra `m`, then an `m`-strongly measurable function which is
-integrable for `ν` is integrable for `μ` (`MeasureTheory.Integrable.of_trim_le_trim`). If the values
-of a process `X - Y` are integrable, then an increment of `Y` is integrable as soon as the same
-increment of `X` is (`MeasureTheory.Integrable.sub_of_forall_integrable_sub`).
+integrable for `ν` is integrable for `μ` (`MeasureTheory.Integrable.of_trim_le_trim`). The
+increments of a process are integrable if those from a fixed time on are
+(`MeasureTheory.Integrable.sub_of_integrable_sub_right`). If `X - Y` is integrable at two times,
+then the increment of `Y` between them is integrable as soon as the one of `X` is
+(`MeasureTheory.Integrable.sub_of_integrable_sub`).
 
 Adding integrable offsets to two nonnegative summands preserves the criterion for
 integrability of their sum (`MeasureTheory.integrable_add_add_iff_of_nonneg`).
@@ -167,13 +169,23 @@ theorem Integrable.of_trim_le_trim {α E : Type*} {m m0 : MeasurableSpace α} [N
     (hm : m ≤ m0) (h : μ.trim hm ≤ ν.trim hm) : Integrable f μ :=
   integrable_of_integrable_trim hm ((hf_int.trim hm hf).mono_measure h)
 
-/-- If the values of the process `X - Y` are integrable, then the increment of `Y` from `s` to `t`
-is integrable as soon as the one of `X` is. -/
-theorem Integrable.sub_of_forall_integrable_sub {ι α E : Type*} [MeasurableSpace α]
-    [NormedAddCommGroup E] {μ : Measure α} {X Y : ι → α → E} {s t : ι}
-    (hX : Integrable (fun a ↦ X t a - X s a) μ) (hXY : ∀ r, Integrable ((X - Y) r) μ) :
-    Integrable (fun a ↦ Y t a - Y s a) μ :=
-  (hX.sub ((hXY t).sub (hXY s))).congr (ae_of_all _ fun a ↦ by simp only [Pi.sub_apply]; abel)
+/-- If `f - h` and `g - h` are integrable, then so is `f - g`. For a process whose increments from a
+fixed time `r` on are integrable, this gives the integrability of all its increments. -/
+theorem Integrable.sub_of_integrable_sub_right {α E : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup E] {μ : Measure α} {f g h : α → E}
+    (hf : Integrable (fun a ↦ f a - h a) μ) (hg : Integrable (fun a ↦ g a - h a) μ) :
+    Integrable (fun a ↦ f a - g a) μ :=
+  (hf.sub hg).congr (ae_of_all _ fun a ↦ by simp)
+
+/-- If `f' - f`, `f - g` and `f' - g'` are integrable, then so is `g' - g`. For two processes `X`
+and `Y` such that `X - Y` is integrable at the times `s` and `t`, the increment of `Y` from `s` to
+`t` is integrable as soon as the one of `X` is. -/
+theorem Integrable.sub_of_integrable_sub {α E : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup E] {μ : Measure α} {f f' g g' : α → E}
+    (hf : Integrable (fun a ↦ f' a - f a) μ) (hfg : Integrable (fun a ↦ f a - g a) μ)
+    (hfg' : Integrable (fun a ↦ f' a - g' a) μ) :
+    Integrable (fun a ↦ g' a - g a) μ :=
+  (hf.sub (hfg'.sub hfg)).congr (ae_of_all _ fun a ↦ by simp only [Pi.sub_apply]; abel)
 
 /-- The sum of two almost everywhere nonnegative terms with integrable offsets is integrable
 if and only if each offset term is integrable. Only one nonnegative term needs a separate

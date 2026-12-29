@@ -12,11 +12,11 @@ import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Analysis.Calculus.Deriv.Slope
 import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.Convex.Monotone
+import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 
 /-!
 # Derivatives and convexity on intervals
@@ -294,25 +294,24 @@ theorem strictConvexOn_Icc_of_deriv3_pos {g : ℝ → ℝ} {a b : ℝ} (hc : Con
 theorem exists_convexOn_contDiff_deriv_mem_Icc :
     ∃ f : ℝ → ℝ, ConvexOn ℝ univ f ∧ ContDiff ℝ 1 f ∧ (∀ x, deriv f x ∈ Icc 0 1) ∧
       f 0 = 0 ∧ deriv f 0 = 0 ∧ (∀ x, 0 ≤ f x) ∧ ∀ x, 0 < x → 0 < f x := by
-  let g (x : ℝ) : ℝ := min (max x 0) 1
-  let f (x : ℝ) : ℝ := ∫ t in (0 : ℝ)..x, g t
-  have hg : Continuous g := by fun_prop
-  have hg_mono : Monotone g := fun x y hxy ↦ by dsimp only [g]; gcongr
-  have hderiv : deriv f = g := funext fun x ↦ hg.deriv_integral g 0 x
-  have hdiff : Differentiable ℝ f := fun x ↦
-    (hg.integral_hasStrictDerivAt 0 x).hasDerivAt.differentiableAt
+  obtain ⟨f, hf, hf_deriv, hf_zero, hf_pow⟩ :=
+    exists_contDiff_deriv_eq_rpow 2 one_lt_two (K := 1 / 2) (by norm_num)
+  have hderiv : deriv f = fun x ↦ 2 * min (max x 0) (1 / 2) := funext fun x ↦ by
+    rw [(hf_deriv x).deriv, show (2 : ℝ) - 1 = 1 by norm_num, Real.rpow_one]
   have hpos (x : ℝ) (hx : 0 < x) : 0 < f x :=
-    intervalIntegral.intervalIntegral_pos_of_pos_on (hg.intervalIntegrable _ _)
-      (fun t ht ↦ lt_min (lt_max_of_lt_left ht.1) one_pos) hx
-  refine ⟨f, Monotone.convexOn_univ_of_deriv hdiff (by rwa [hderiv]),
-    contDiff_one_iff_deriv.2 ⟨hdiff, by rwa [hderiv]⟩, fun x ↦ ?_,
-    intervalIntegral.integral_same, by simp [hderiv, g], fun x ↦ ?_, hpos⟩
+    (Real.rpow_pos_of_pos (lt_min (lt_max_of_lt_left hx) (by norm_num)) 2).trans_le (hf_pow x)
+  refine ⟨f, Monotone.convexOn_univ_of_deriv (fun x ↦ (hf_deriv x).differentiableAt) ?_, hf,
+    fun x ↦ ?_, hf_zero 0 le_rfl, by simp [hderiv], fun x ↦ ?_, hpos⟩
   · rw [hderiv]
-    exact ⟨le_min (le_max_right _ _) zero_le_one, min_le_right _ _⟩
+    intro x y hxy
+    dsimp only
+    gcongr
+  · rw [hderiv]
+    constructor
+    · positivity
+    · linarith [min_le_right (max x 0) (1 / 2)]
   · rcases le_or_gt x 0 with hx | hx
-    · refine (intervalIntegral.integral_zero_ae (MeasureTheory.ae_of_all _ fun t ht ↦ ?_)).ge
-      rw [uIoc_of_ge hx] at ht
-      simp [g, ht.2]
+    · exact (hf_zero x hx).ge
     · exact (hpos x hx).le
 
 end TauCeti

@@ -93,7 +93,7 @@ theorem Martingale.indist_initial_of_isStronglyPredictable_sub [SigmaFiniteFiltr
   have hB (t : ι) : Measurable (B t) :=
     (hAB.stronglyMeasurable_of_sub (fun t ↦ (hA t).stronglyMeasurable) t).measurable
   have hB_int (t : ι) : Integrable (fun ω ↦ B t ω - B ⊥ ω) P :=
-    (hA_int t).sub_of_forall_integrable_sub hAB.integrable
+    (hA_int t).sub_of_integrable_sub (hAB.integrable ⊥) (hAB.integrable t)
   have hBA : Martingale (B - A) 𝓕 P := by simpa using hAB.neg
   have hBA_pred : IsStronglyPredictable 𝓕 (B - A) := by
     simpa only [Pi.sub_def, Pi.sub_apply, neg_sub] using hAB_pred.neg

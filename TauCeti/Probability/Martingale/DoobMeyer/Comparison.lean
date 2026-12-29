@@ -30,8 +30,9 @@ controls the squared increments of `Y` in expectation then controls the incremen
 variation path by path.
 
 The time index is any linear order with a bottom element, a second-countable order topology and
-compact closed intervals. It may have gaps, as `ℕ` does, and it may have a last element. The
-filtration need not be right-continuous nor complete.
+compact closed intervals. It may have gaps, as `ℕ` does, and it may have a last element. The measure
+is assumed s-finite in the results on Doléans measures, and the filtration σ-finite in the
+submartingale and martingale forms. The filtration need not be right-continuous nor complete.
 
 ## Main results
 
@@ -122,7 +123,7 @@ private lemma IsStronglyPredictable.ae_sub_le_sub_of_trim_doleansMeasureOfMono_l
   have hH_nonneg : 0 ≤ H := fun t ω ↦ indicator_nonneg (fun _ _ ↦ (hf_deriv _).1) t
   have hH_int : Integrable (Function.uncurry H) (P.doleansMeasureOfMono B) := by
     have h_incr : Integrable (fun ω ↦ B b ω - B a ω) P :=
-      ((hB_int b).sub (hB_int a)).congr (ae_of_all _ fun ω ↦ by simp)
+      (hB_int b).sub_of_integrable_sub_right (hB_int a)
     refine (Measure.integrableOn_doleansMeasureOfMono_Ioc_prod_univ hB hB_mono hB_rc h_incr
       (hH.stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod).aestronglyMeasurable (C := 1)
       (ae_of_all _ fun p ↦ ?_)).integrable_of_forall_notMem_eq_zero fun p hp ↦ ?_
@@ -191,8 +192,9 @@ theorem IsStronglyPredictable.ae_monotone_sub_iff_trim_doleansMeasureOfMono_le
 
 end Doleans
 
-/-- A predictable submartingale `B - A`, where `A` and `B` have nondecreasing right-continuous paths
-and the increments `B t - B ⊥` are integrable, is almost surely nondecreasing. -/
+/-- A predictable submartingale `B - A` for a σ-finite filtration, where `A` and `B` have
+nondecreasing right-continuous paths, `B` is measurable at each time and the increments `B t - B ⊥`
+are integrable, is almost surely nondecreasing. -/
 theorem Submartingale.ae_monotone_sub_of_isStronglyPredictable_sub [SigmaFiniteFiltration P 𝓕]
     (hBA : Submartingale (B - A) 𝓕 P) (hBA_pred : IsStronglyPredictable 𝓕 (B - A))
     (hA_mono : ∀ ω, Monotone (A · ω)) (hA_rc : ∀ ω, IsRightContinuous (A · ω))
@@ -206,9 +208,10 @@ theorem Submartingale.ae_monotone_sub_of_isStronglyPredictable_sub [SigmaFiniteF
     hB_int (hBA.trim_doleansMeasureOfMono_le hA_mono hA_rc hB hB_mono hB_rc hB_int)
 
 /-- **Comparison principle for square-integrable martingales.** Let `Y` be a square-integrable
-martingale with values in a Hilbert space, and `A` a process with nondecreasing right-continuous
-paths such that `‖Y‖² - A` is a martingale. Let `K` have nondecreasing right-continuous paths and
-integrable increments `K t - K ⊥`, and suppose that `K - A` is predictable. If
+martingale with values in a Hilbert space, for a σ-finite filtration, and `A` a process with
+nondecreasing right-continuous paths such that `‖Y‖² - A` is a martingale. Let `K` have
+nondecreasing right-continuous paths and integrable increments `K t - K ⊥`, and suppose that `K - A`
+is predictable. If
 `E[1_F ‖Y t - Y s‖²] ≤ E[1_F (K t - K s)]` for all times `s ≤ t` and all events `F` known at time
 `s`, then `K - A` is almost surely nondecreasing. -/
 theorem Martingale.ae_monotone_sub_of_setIntegral_norm_sub_sq_le [SigmaFiniteFiltration P 𝓕]
@@ -225,8 +228,8 @@ theorem Martingale.ae_monotone_sub_of_setIntegral_norm_sub_sq_le [SigmaFiniteFil
   have hP : SigmaFinite P := .of_trim (𝓕.le ⊥)
   borelize ι
   have hA_int (t : ι) : Integrable (fun ω ↦ A t ω - A ⊥ ω) P :=
-    ((hY_sq t).norm.integrable_sq.sub (hY_sq ⊥).norm.integrable_sq).sub_of_forall_integrable_sub
-      (X := fun t ω ↦ ‖Y t ω‖ ^ 2) hYA.integrable
+    ((hY_sq t).norm.integrable_sq.sub (hY_sq ⊥).norm.integrable_sq).sub_of_integrable_sub
+      (hYA.integrable ⊥) (hYA.integrable t)
   have hA (t : ι) : Measurable (A t) := (hYA.stronglyMeasurable_of_sub
     (fun t ↦ ((hY.stronglyMeasurable t).norm.pow 2).mono (𝓕.le t)) t).measurable
   have hK (t : ι) : Measurable (K t) := by

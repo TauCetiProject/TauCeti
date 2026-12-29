@@ -61,7 +61,7 @@ theorem MeasureTheory.Martingale.doleansMeasureOfMono_Ioc_prod_eq_setLIntegral
   have hMvu : Integrable (fun ω ↦ ‖M v ω‖ ^ 2 - ‖M u ω‖ ^ 2) P :=
     hv.norm.integrable_sq.sub (hM.memLp_of_le huv one_le_two hv).norm.integrable_sq
   have hA_int : Integrable (fun ω ↦ A v ω - A u ω) P :=
-    hMvu.sub_of_forall_integrable_sub (X := fun t ω ↦ ‖M t ω‖ ^ 2) hMA.integrable
+    hMvu.sub_of_integrable_sub (hMA.integrable u) (hMA.integrable v)
   rw [Measure.doleansMeasureOfMono_Ioc_prod hA hA_mono hA_rc (𝓕.le u S hS) hA_int.integrableOn,
     hM.setLIntegral_eNorm_sub_sq huv hv hS, ← hM.setIntegral_norm_sub_sq huv hv hS,
     hM.setIntegral_sub_eq_setIntegral_norm_sub_sq hMA huv hv hS]

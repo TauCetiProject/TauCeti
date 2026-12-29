@@ -209,7 +209,7 @@ theorem setIntegral_sub_eq_setIntegral_norm_sub_sq [SigmaFiniteFiltration μ ℱ
   have hsq : Integrable (fun ω ↦ ‖X j ω‖ ^ 2 - ‖X i ω‖ ^ 2) μ :=
     hj.norm.integrable_sq.sub (hX.memLp_of_le hij one_le_two hj).norm.integrable_sq
   have hA : Integrable (fun ω ↦ A j ω - A i ω) μ :=
-    hsq.sub_of_forall_integrable_sub (X := fun t ω ↦ ‖X t ω‖ ^ 2) hXA.integrable
+    hsq.sub_of_integrable_sub (hXA.integrable i) (hXA.integrable j)
   rw [hX.setIntegral_norm_sub_sq hij hj hS, eq_comm, ← sub_eq_zero,
     ← integral_sub hsq.integrableOn hA.integrableOn,
     ← sub_eq_zero.2 (hXA.setIntegral_eq hij hS).symm,
