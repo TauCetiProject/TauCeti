@@ -10,7 +10,6 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import Mathlib.Combinatorics.Enumerative.Stirling
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 public import TauCeti.Analysis.Calculus.EulerDeriv.ThetaShift.Basic
-import Mathlib.Data.Nat.Choose.Cast
 import TauCeti.Analysis.Calculus.EulerDeriv.Stirling
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
@@ -27,22 +26,23 @@ products in two ways.
   `(ϑ + s₁) ⋯ (ϑ + s_n) f(z) = ∑_{j ≤ n} cⱼ zʲ f⁽ʲ⁾(z)`. Expanding the product in powers of `ϑ`
   gives the elementary symmetric functions of the `sᵢ`, and `ϑᵏ = ∑ⱼ S(k, j) zʲ (d/dz)ʲ` with the
   Stirling numbers of the second kind, so `cⱼ = ∑ₖ e_{n-k}(s₁, …, s_n) S(k, j)`. This number is
-  `Complex.thetaCoeff`. It is symmetric in the `sᵢ`, so on analytic functions the order of the
-  factors does not matter.
+  `Multiset.thetaCoeff`, defined for `sᵢ` in any commutative semiring. It is symmetric in the `sᵢ`,
+  so on analytic functions the order of the factors does not matter.
 * Under conjugation by a power: `(ϑ + s) (z^γ f) = z^γ (ϑ + s + γ) f` on the slit plane, which moves
   the exponent of a local solution `z^γ f(z)` into the parameters of the equation.
 
 ## Main definitions
 
-* `Complex.thetaCoeff`: the coefficient `cⱼ` of `zʲ (d/dz)ʲ` in `(ϑ + s₁) ⋯ (ϑ + s_n)`.
+* `Multiset.thetaCoeff`: the coefficient `cⱼ` of `zʲ (d/dz)ʲ` in `(ϑ + s₁) ⋯ (ϑ + s_n)`.
 
 ## Main results
 
 * `AnalyticAt.foldr_thetaShift_eq_sum_eulerDeriv`: the expansion in powers of `ϑ`, with the
   elementary symmetric functions of the `sᵢ` as coefficients.
 * `AnalyticAt.foldr_thetaShift_eq_sum`: the expansion in powers of `d/dz`.
-* `Complex.thetaCoeff_zero_right`, `Complex.thetaCoeff_card`, `Complex.thetaCoeff_of_card_eq_succ`:
-  the coefficients `c₀ = s₁ ⋯ s_n`, `c_n = 1` and `c_{n-1} = s₁ + ⋯ + s_n + n(n - 1)/2`.
+* `Multiset.thetaCoeff_zero_right`, `Multiset.thetaCoeff_card`,
+  `Multiset.thetaCoeff_of_card_eq_succ`: the coefficients `c₀ = s₁ ⋯ s_n`, `c_n = 1` and
+  `c_{n-1} = s₁ + ⋯ + s_n + n(n - 1)/2`.
 * `List.Perm.foldr_thetaShift`: the factors `ϑ + sᵢ` may be reordered.
 * `AnalyticAt.foldr_thetaShift_cpow_mul`: conjugation of a product by `z^γ`.
 
@@ -59,62 +59,63 @@ noncomputable section
 open Filter Finset
 open scoped Topology
 
-namespace Complex
+namespace Multiset
+
+variable {R : Type*} [CommSemiring R]
 
 /-! ### The coefficients in powers of `d/dz` -/
 
 /-- The coefficient of `zʲ (d/dz)ʲ` in the product `(ϑ + s₁) ⋯ (ϑ + s_n)` of shifted Euler
 operators, `ϑ = z d/dz`: the sum `∑_{k ≤ n} e_{n-k}(s₁, …, s_n) S(k, j)`, with `e` the elementary
 symmetric functions and `S` the Stirling numbers of the second kind. -/
-def thetaCoeff (s : Multiset ℂ) (j : ℕ) : ℂ :=
-  ∑ k ∈ range (s.card + 1), s.esymm (s.card - k) * (k.stirlingSecond j : ℂ)
+def thetaCoeff (s : Multiset R) (j : ℕ) : R :=
+  ∑ k ∈ Finset.range (s.card + 1), s.esymm (s.card - k) * (k.stirlingSecond j : R)
 
-/-- The defining formula of `Complex.thetaCoeff`. -/
-theorem thetaCoeff_def (s : Multiset ℂ) (j : ℕ) :
+/-- The defining formula of `Multiset.thetaCoeff`. -/
+theorem thetaCoeff_def (s : Multiset R) (j : ℕ) :
     thetaCoeff s j =
-      ∑ k ∈ range (s.card + 1), s.esymm (s.card - k) * (k.stirlingSecond j : ℂ) :=
+      ∑ k ∈ Finset.range (s.card + 1), s.esymm (s.card - k) * (k.stirlingSecond j : R) :=
   (rfl)
 
 /-- The product `(ϑ + s₁) ⋯ (ϑ + s_n)` has order at most `n`. -/
-theorem thetaCoeff_of_card_lt {s : Multiset ℂ} {j : ℕ} (h : s.card < j) : thetaCoeff s j = 0 := by
+theorem thetaCoeff_of_card_lt {s : Multiset R} {j : ℕ} (h : s.card < j) : thetaCoeff s j = 0 := by
   refine Finset.sum_eq_zero fun k hk => ?_
   rw [Nat.stirlingSecond_eq_zero_of_lt (by grind), Nat.cast_zero, mul_zero]
 
 /-- The product `(ϑ + s₁) ⋯ (ϑ + s_n)` has leading coefficient `1`. -/
 @[simp]
-theorem thetaCoeff_card (s : Multiset ℂ) : thetaCoeff s s.card = 1 := by
+theorem thetaCoeff_card (s : Multiset R) : thetaCoeff s s.card = 1 := by
   rw [thetaCoeff_def, sum_range_succ, Finset.sum_eq_zero fun k hk => ?_]
   · simp [Nat.stirlingSecond_self]
   · rw [Nat.stirlingSecond_eq_zero_of_lt (mem_range.1 hk), Nat.cast_zero, mul_zero]
 
-/-- For `n ≤ m + 1`, the coefficient of `z^{m+1} (d/dz)^{m+1}` in `(ϑ + s₁) ⋯ (ϑ + s_n)` is `1` if
-`n = m + 1` and `0` otherwise. -/
-theorem thetaCoeff_add_one_of_card_le {s : Multiset ℂ} {m : ℕ} (h : s.card ≤ m + 1) :
-    thetaCoeff s (m + 1) = if s.card = m + 1 then 1 else 0 := by
+/-- For `n ≤ j`, the coefficient of `zʲ (d/dz)ʲ` in `(ϑ + s₁) ⋯ (ϑ + s_n)` is `1` if `n = j` and `0`
+otherwise. -/
+theorem thetaCoeff_of_card_le {s : Multiset R} {j : ℕ} (h : s.card ≤ j) :
+    thetaCoeff s j = if s.card = j then 1 else 0 := by
   split_ifs with h'
   · rw [← h', thetaCoeff_card]
   · exact thetaCoeff_of_card_lt (lt_of_le_of_ne h h')
 
 /-- The coefficient of order `0` of `(ϑ + s₁) ⋯ (ϑ + s_n)` is `s₁ ⋯ s_n`. -/
 @[simp]
-theorem thetaCoeff_zero_right (s : Multiset ℂ) : thetaCoeff s 0 = s.prod := by
+theorem thetaCoeff_zero_right (s : Multiset R) : thetaCoeff s 0 = s.prod := by
   rw [thetaCoeff_def, sum_range_succ']
   simp
 
 /-- The next-to-leading coefficient of `(ϑ + s₁) ⋯ (ϑ + s_n)`, that of `zⁿ⁻¹ (d/dz)ⁿ⁻¹`, is
-`s₁ + ⋯ + s_n + n(n - 1)/2`. Here `n = m + 1`. -/
-theorem thetaCoeff_of_card_eq_succ {s : Multiset ℂ} {m : ℕ} (h : s.card = m + 1) :
-    thetaCoeff s m = s.sum + m * (m + 1) / 2 := by
+`s₁ + ⋯ + s_n + n(n - 1)/2`, with `n(n - 1)/2` written as a binomial coefficient. Here
+`n = m + 1`. -/
+theorem thetaCoeff_of_card_eq_succ {s : Multiset R} {m : ℕ} (h : s.card = m + 1) :
+    thetaCoeff s m = s.sum + ((m + 1).choose 2 : R) := by
   rw [thetaCoeff_def, h, sum_range_succ, sum_range_succ, Finset.sum_eq_zero fun k hk => ?_]
-  · rw [Nat.stirlingSecond_self, Nat.stirlingSecond_succ_self_left, Nat.add_sub_cancel_left,
-      Multiset.esymm_one, Nat.sub_self, Multiset.esymm_zero, Nat.cast_choose_two]
-    push_cast
-    ring
+  · simp [Nat.stirlingSecond_self, Nat.stirlingSecond_succ_self_left, esymm_one]
   · rw [Nat.stirlingSecond_eq_zero_of_lt (mem_range.1 hk), Nat.cast_zero, mul_zero]
 
-end Complex
+end Multiset
 
 open Complex
+open Multiset (thetaCoeff thetaCoeff_def)
 
 /-! ### Expansion in powers of `ϑ` and of `d/dz` -/
 
@@ -174,7 +175,7 @@ theorem AnalyticAt.foldr_thetaShift_eq_sum_eulerDeriv {f : ℂ → ℂ} {z : ℂ
     ring
 
 /-- **A product of shifted Euler operators in powers of `d/dz`**: for `f` analytic at `z`,
-`(ϑ + s₁) ⋯ (ϑ + s_n) f(z) = ∑_{j ≤ n} cⱼ zʲ f⁽ʲ⁾(z)` with `cⱼ` the number `Complex.thetaCoeff`. -/
+`(ϑ + s₁) ⋯ (ϑ + s_n) f(z) = ∑_{j ≤ n} cⱼ zʲ f⁽ʲ⁾(z)` with `cⱼ` the number `Multiset.thetaCoeff`. -/
 theorem AnalyticAt.foldr_thetaShift_eq_sum {f : ℂ → ℂ} {z : ℂ} (hf : AnalyticAt ℂ f z)
     (l : List ℂ) :
     l.foldr thetaShift f z =

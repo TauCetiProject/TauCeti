@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import TauCeti.Analysis.Calculus.IteratedDeriv.Wronskian
 public import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.Derivative
-import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.ODE.Complex.Wronskian
 import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.Equation
 import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.LinearEquation
@@ -56,7 +55,7 @@ span.
   `gᵢ` holomorphic at `0`, `gᵢ(0) = 1` and `ρ = (0, 1 − b₁, …, 1 − b_q)`; by
   `Complex.pairwise_hypergeometric_exponents_sub_ne_intCast` the `ρᵢ` are distinct modulo `ℤ`.
 * `Complex.linearIndependent_hypergeometricLocalSolution`: the solutions are linearly independent
-  on every nonempty open subset of the slit domain.
+  on every set with an accumulation point in the slit domain.
 * `Complex.derivWronskian_hypergeometricLocalSolution_ne_zero`: their Wronskian has no zero.
 * `Complex.existsUnique_eqOn_sum_hypergeometricLocalSolution`: they span the solutions.
 
@@ -281,11 +280,12 @@ theorem exists_hypergeometricLocalSolution_eq_cpow_mul {a : Multiset ℂ} {b : F
 
 /-- **Linear independence of the solutions at `0`.** For `p ≤ q + 1`, if no `bⱼ` is an integer and
 no two `bⱼ` differ by an integer, the functions `F(𝐚; 𝐛; ·), w₁, …, w_q` of DLMF 16.8.6 are linearly
-independent on every nonempty open subset of the slit domain. -/
+independent on every set `V` with an accumulation point in the slit domain, for instance on a
+nonempty open subset of it. -/
 theorem linearIndependent_hypergeometricLocalSolution {a : Multiset ℂ} {b : Fin q → ℂ}
     (h : a.card ≤ q + 1) (hb : ∀ j, ∀ n : ℤ, b j ≠ n)
-    (hbb : Pairwise fun i j => ∀ n : ℤ, b i - b j ≠ n) {V : Set ℂ} (hVo : IsOpen V)
-    (hVn : V.Nonempty) (hV : V ⊆ slitPlane ∩ hgDomain a (Finset.univ.val.map b)) :
+    (hbb : Pairwise fun i j => ∀ n : ℤ, b i - b j ≠ n) {V : Set ℂ} {v : ℂ}
+    (hv : v ∈ slitPlane ∩ hgDomain a (Finset.univ.val.map b)) (hV : AccPt v (𝓟 V)) :
     LinearIndependent ℂ fun i => V.domRestrict (hypergeometricLocalSolution a b i) := by
   obtain ⟨g, hg, hsol⟩ := exists_hypergeometricLocalSolution_eq_cpow_mul h hb hbb
   refine Fintype.linearIndependent_iff.2 fun c hc i => ?_
@@ -294,10 +294,9 @@ theorem linearIndependent_hypergeometricLocalSolution {a : Multiset ℂ} {b : Fi
       (slitPlane ∩ hgDomain a (Finset.univ.val.map b)) :=
     Finset.analyticOnNhd_fun_sum _ fun i _ =>
       analyticOnNhd_const.mul (analyticOnNhd_hypergeometricLocalSolution h i)
-  obtain ⟨v, hv⟩ := hVn
-  have hzero := hA.eqOn_zero_of_preconnected_of_eventuallyEq_zero
-    (isPreconnected_slitPlane_inter_hgDomain _ _) (hV hv)
-    (eventually_of_mem (hVo.mem_nhds hv) fun z hz => by
+  have hzero := hA.eqOn_zero_of_preconnected_of_frequently_eq_zero
+    (isPreconnected_slitPlane_inter_hgDomain _ _) hv
+    ((accPt_iff_frequently_nhdsNE.1 hV).mono fun z hz => by
       simpa using congrFun hc ⟨z, hz⟩)
   -- Near `0` it is a relation between powers with exponents distinct modulo `ℤ`.
   have hsum : ∀ᶠ z in 𝓝[slitPlane] 0,
@@ -353,7 +352,9 @@ theorem derivWronskian_hypergeometricLocalSolution_ne_zero {a : Multiset ℂ} {b
     (isPreconnected_slitPlane_inter_hgDomain _ _)
     (fun i => (hE _).2 ⟨analyticOnNhd_hypergeometricLocalSolution h i, fun w hw =>
       hypergeometricLocalSolution_equation (by simpa using h) i hw⟩)
-    (linearIndependent_hypergeometricLocalSolution h hb hbb ho ⟨z, hz⟩ Subset.rfl) hz
+    (linearIndependent_hypergeometricLocalSolution h hb hbb hz
+      (accPt_iff_frequently_nhdsNE.2
+        (eventually_nhdsWithin_of_eventually_nhds (ho.mem_nhds hz)).frequently)) hz
 
 /-- **The fundamental set of solutions at `0`** (DLMF 16.8.6). Let `p ≤ q + 1`, let no `bⱼ` be an
 integer and let no two `bⱼ` differ by an integer. On a connected open subset `V` of the domain of
@@ -371,13 +372,16 @@ theorem existsUnique_eqOn_sum_hypergeometricLocalSolution {a : List ℂ} {b : Fi
     ∃! c : Fin (q + 1) → ℂ,
       EqOn w (fun z => ∑ i, c i * hypergeometricLocalSolution (a : Multiset ℂ) b i z) V := by
   obtain ⟨E, hE⟩ := exists_linearEquation (V := ⟨V, hVo⟩) h hV
+  obtain ⟨v, hv⟩ := hVc.nonempty
   have hs : ∃! c : Fin (q + 1) → ℂ,
       EqOn w (∑ i, c i • hypergeometricLocalSolution (a : Multiset ℂ) b i) V :=
     TauCeti.LinearEquation.existsUnique_eqOn_sum_smul_of_linearIndependent (E := E)
       hVc.isPreconnected
       (fun i => (hE _).2 ⟨(analyticOnNhd_hypergeometricLocalSolution (by simpa using h) i).mono hV,
         fun z hz => hypergeometricLocalSolution_equation h i (hV hz)⟩)
-      (linearIndependent_hypergeometricLocalSolution (by simpa using h) hb hbb hVo hVc.nonempty hV)
+      (linearIndependent_hypergeometricLocalSolution (by simpa using h) hb hbb (hV hv)
+        (accPt_iff_frequently_nhdsNE.2
+          (eventually_nhdsWithin_of_eventually_nhds (hVo.mem_nhds hv)).frequently))
       ((hE w).2 ⟨hw.analyticOnNhd hVo, he⟩)
   simpa only [EqOn, Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using hs
 

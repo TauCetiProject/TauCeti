@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.EulerDeriv.ThetaShift.Product
 public import TauCeti.Analysis.ODE.Complex.LinearEquation
 public import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.Derivative
+import Mathlib.Data.Nat.Choose.Cast
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.Equation
 import TauCeti.Topology.Separation.Hausdorff
@@ -23,7 +24,7 @@ With `ϑ = z d/dz`, the generalized hypergeometric equation (DLMF 16.8.3) with `
 
 This file expands the products in powers of `D = d/dz`. Let `Aⱼ` and `Bⱼ` be the coefficients of
 `zʲ Dʲ` in `(ϑ + a₁) ⋯ (ϑ + a_p)` and in `ϑ (ϑ + b₁ − 1) ⋯ (ϑ + b_q − 1)`, that is
-`Complex.thetaCoeff` of the two lists of shifts. Then the equation is (DLMF 16.8.4 and 16.8.5)
+`Multiset.thetaCoeff` of the two lists of shifts. Then the equation is (DLMF 16.8.4 and 16.8.5)
 
 ```text
 z^q D^{q+1} w       + ∑_{j=1}^{q} z^{j−1} (−Aⱼ z + Bⱼ) Dʲ w − a₁ ⋯ a_p w = 0      (p ≤ q),
@@ -46,7 +47,7 @@ criterion for solutions of linear equations apply.
 * `Complex.regularizedGeneralizedHypergeometric_equation_16_8_4`,
   `Complex.generalizedHypergeometric_equation_16_8_4`: `𝐅(𝐚; 𝐛; ·)` and `F(𝐚; 𝐛; ·)` satisfy
   16.8.4 and 16.8.5 on their domain, including at `0`.
-* `Complex.thetaCoeff_cons_zero_map_sub_one_card`: `B_q = b₁ + ⋯ + b_q + q(q − 1)/2`.
+* `Multiset.thetaCoeff_cons_zero_map_sub_one_card`: `B_q = b₁ + ⋯ + b_q + q(q − 1)/2`.
 * `Complex.isSolution_generalizedHypergeometricLinearEquation_iff`: the solutions of the monic
   equation are the holomorphic functions that satisfy 16.8.3.
 
@@ -63,6 +64,8 @@ public section
 noncomputable section
 
 open Filter Finset TopologicalSpace
+open Multiset (thetaCoeff thetaCoeff_card thetaCoeff_of_card_le thetaCoeff_of_card_lt
+  thetaCoeff_zero_right)
 open scoped Topology
 
 namespace Complex
@@ -71,10 +74,13 @@ namespace Complex
 
 /-- The coefficient of `z^q (d/dz)^q` in `ϑ (ϑ + b₁ − 1) ⋯ (ϑ + b_q − 1)` is
 `b₁ + ⋯ + b_q + q(q − 1)/2`; this is the number `β_q` of DLMF 16.8.4. -/
-theorem thetaCoeff_cons_zero_map_sub_one_card (b : Multiset ℂ) :
+theorem _root_.Multiset.thetaCoeff_cons_zero_map_sub_one_card {K : Type*} [Field K] [CharZero K]
+    (b : Multiset K) :
     thetaCoeff (0 ::ₘ b.map (· - 1)) b.card = b.sum + b.card * (b.card - 1) / 2 := by
-  rw [thetaCoeff_of_card_eq_succ (by simp), Multiset.sum_cons, Multiset.sum_map_sub]
+  rw [Multiset.thetaCoeff_of_card_eq_succ (by simp), Multiset.sum_cons, Multiset.sum_map_sub,
+    Nat.cast_choose_two]
   simp only [Multiset.map_id', Multiset.map_const', Multiset.sum_replicate, nsmul_eq_mul]
+  push_cast
   ring
 
 /-- The product `ϑ (ϑ + b₁ − 1) ⋯ (ϑ + b_q − 1)` has order `q + 1` and leading coefficient `1`. -/
@@ -90,7 +96,7 @@ theorem _root_.AnalyticAt.thetaShift_foldr_sub_eq_sum {f : ℂ → ℂ} {z : ℂ
     thetaShift 0 (b.foldr (fun c g => thetaShift (c - 1) g) f) z -
         z * a.foldr (fun c g => thetaShift c g) f z =
       ∑ j ∈ range (b.length + 2), z ^ j *
-        (thetaCoeff (0 ::ₘ (b : Multiset ℂ).map (· - 1)) j - thetaCoeff a j * z) *
+        (thetaCoeff (0 ::ₘ (b : Multiset ℂ).map (· - 1)) j - thetaCoeff (a : Multiset ℂ) j * z) *
           iteratedDeriv j f z := by
   have hb := hf.foldr_thetaShift_eq_sum (0 :: b.map (· - 1))
   rw [List.foldr_cons, List.foldr_map, List.length_cons, List.length_map, ← Multiset.cons_coe,
@@ -109,18 +115,18 @@ theorem _root_.AnalyticAt.thetaShift_foldr_sub_eq_mul {f : ℂ → ℂ} {z : ℂ
         z * a.foldr (fun c g => thetaShift c g) f z =
       z * ((if a.length = b.length + 1 then z ^ b.length * (1 - z) else z ^ b.length) *
           iteratedDeriv (b.length + 1) f z +
-        ∑ j ∈ Icc 1 b.length, z ^ (j - 1) * (-thetaCoeff a j * z +
+        ∑ j ∈ Icc 1 b.length, z ^ (j - 1) * (-thetaCoeff (a : Multiset ℂ) j * z +
           thetaCoeff (0 ::ₘ (b : Multiset ℂ).map (· - 1)) j) * iteratedDeriv j f z -
         a.prod * f z) := by
   have hB := thetaCoeff_cons_zero_map_sub_one_card_add_one (b : Multiset ℂ)
   rw [Multiset.coe_card] at hB
-  have hA : thetaCoeff a (b.length + 1) = if a.length = b.length + 1 then 1 else 0 :=
-    (thetaCoeff_add_one_of_card_le (by simpa using h)).trans (if_congr (by simp) rfl rfl)
+  have hA : thetaCoeff (a : Multiset ℂ) (b.length + 1) = if a.length = b.length + 1 then 1 else 0 :=
+    (thetaCoeff_of_card_le (by simpa using h)).trans (if_congr (by simp) rfl rfl)
   -- The terms of orders `1, …, q` have a factor `z`.
   have hsum : ∑ i ∈ range b.length, z ^ (i + 1) *
-      (thetaCoeff (0 ::ₘ (b : Multiset ℂ).map (· - 1)) (i + 1) - thetaCoeff a (i + 1) * z) *
-        iteratedDeriv (i + 1) f z =
-      z * ∑ i ∈ range b.length, z ^ (i + 1 - 1) * (-thetaCoeff a (i + 1) * z +
+      (thetaCoeff (0 ::ₘ (b : Multiset ℂ).map (· - 1)) (i + 1) -
+        thetaCoeff (a : Multiset ℂ) (i + 1) * z) * iteratedDeriv (i + 1) f z =
+      z * ∑ i ∈ range b.length, z ^ (i + 1 - 1) * (-thetaCoeff (a : Multiset ℂ) (i + 1) * z +
         thetaCoeff (0 ::ₘ (b : Multiset ℂ).map (· - 1)) (i + 1)) * iteratedDeriv (i + 1) f z := by
     rw [mul_sum]
     refine sum_congr rfl fun i _ => ?_
@@ -142,7 +148,7 @@ theorem _root_.AnalyticAt.hypergeometric_equation_16_8_4_of_eventually {f : ℂ 
       w * a.foldr (fun c g => thetaShift c g) f w = 0) :
     (if a.length = b.length + 1 then z ^ b.length * (1 - z) else z ^ b.length) *
           iteratedDeriv (b.length + 1) f z +
-        ∑ j ∈ Icc 1 b.length, z ^ (j - 1) * (-thetaCoeff a j * z +
+        ∑ j ∈ Icc 1 b.length, z ^ (j - 1) * (-thetaCoeff (a : Multiset ℂ) j * z +
           thetaCoeff (0 ::ₘ (b : Multiset ℂ).map (· - 1)) j) * iteratedDeriv j f z -
         a.prod * f z = 0 := by
   have hD (j : ℕ) : ContinuousAt (iteratedDeriv j f) z := by
@@ -154,7 +160,7 @@ theorem _root_.AnalyticAt.hypergeometric_equation_16_8_4_of_eventually {f : ℂ 
     split_ifs <;> fun_prop
   -- The left side is continuous at `z` and vanishes at the nearby points other than `z` and `0`.
   have hcont := ((hL.mul (hD (b.length + 1))).add (tendsto_finsetSum (Icc 1 b.length) fun j _ =>
-    ContinuousAt.mul (f := fun w => w ^ (j - 1) * (-thetaCoeff a j * w +
+    ContinuousAt.mul (f := fun w => w ^ (j - 1) * (-thetaCoeff (a : Multiset ℂ) j * w +
       thetaCoeff (0 ::ₘ (b : Multiset ℂ).map (· - 1)) j)) (by fun_prop) (hD j))).sub
     ((continuousAt_const (y := a.prod)).mul hf.continuousAt)
   refine hcont.eq_of_eventuallyEq_nhdsNE (g := fun _ => (0 : ℂ)) continuousAt_const ?_
@@ -217,7 +223,7 @@ private theorem pow_mul_thetaCoeff_sub_thetaCoeff_mul_ne_zero {a b : Multiset �
     z ^ (b.card + 1) * (thetaCoeff (0 ::ₘ b.map (· - 1)) (b.card + 1) -
       thetaCoeff a (b.card + 1) * z) ≠ 0 := by
   refine mul_ne_zero (pow_ne_zero _ hz.1) ?_
-  rw [thetaCoeff_cons_zero_map_sub_one_card_add_one, thetaCoeff_add_one_of_card_le h]
+  rw [thetaCoeff_cons_zero_map_sub_one_card_add_one, thetaCoeff_of_card_le h]
   split_ifs with h'
   · rw [one_mul]
     exact sub_ne_zero.2 (hz.2 h').symm
@@ -275,7 +281,7 @@ theorem isSolution_generalizedHypergeometricLinearEquation_iff {a b : List ℂ} 
   refine and_congr_right fun hw => forall₂_congr fun z hz => ?_
   rw [(hw z hz).thetaShift_foldr_sub_eq_sum (by simpa using h),
     Fin.sum_univ_eq_sum_range (fun j => z ^ j *
-      (thetaCoeff (0 ::ₘ (b : Multiset ℂ).map (· - 1)) j - thetaCoeff a j * z) *
+      (thetaCoeff (0 ::ₘ (b : Multiset ℂ).map (· - 1)) j - thetaCoeff (a : Multiset ℂ) j * z) *
         iteratedDeriv j w z), Multiset.coe_card]
 
 end Complex
