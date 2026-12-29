@@ -9,7 +9,6 @@ public import TauCeti.Computability.Problem.CompProd
 public import TauCeti.Computability.Problem.KonigLemma.Basic
 import Mathlib.Data.List.GetD
 import TauCeti.Computability.Primrec.BitString
-import TauCeti.Computability.Primrec.List
 import TauCeti.Data.List.Infix
 import TauCeti.Data.List.Range
 
@@ -159,9 +158,9 @@ private theorem primrec_unaryBinaryPred : Primrec unaryBinaryPred := by
         decide (p.2 <+: BitString.unaryEncode σ) :=
     (Primrec.and.comp
       (Primrec.and.comp
-        (Primrec.not.comp ((Primrec.eq.comp
+        ((Primrec.eq.comp
           (Primrec.fst.comp (Primrec.snd.comp (Primrec.fst.comp Primrec.fst)))
-          (Primrec.const 0)).decide))
+          (Primrec.const 0)).not.decide)
         ((Primrec.eq.comp
           (Primrec.list_getElem?.comp
             (Primrec.snd.comp (Primrec.snd.comp (Primrec.fst.comp Primrec.fst)))
@@ -254,7 +253,8 @@ private theorem computesCharFun_decodeUnary_of_isPath {T : Set (List ℕ)} (hT :
 theorem kl_strongWeihrauchReducible_wkl_compProd_tj :
     Problem.kl ≤_sW Problem.wkl * Problem.tj := by
   classical
-  obtain ⟨cj, hcj⟩ := exists_code_computesCharFun_jump_exists_answers primrec_unaryBinaryPred
+  obtain ⟨cj, hcj⟩ :=
+    exists_code_computesCharFun_jump_exists_answers primrec_unaryBinaryPred.to_comp
   obtain ⟨cR, hcR⟩ := exists_code_computesCharFun_join_right
   obtain ⟨j, hj⟩ := exists_code_computesCharFun_join
   let e_bin : Code := cj.subst cR
@@ -263,7 +263,7 @@ theorem kl_strongWeihrauchReducible_wkl_compProd_tj :
   obtain ⟨cs, hcs⟩ := exists_code_computesCharFun_const (A := {e_bin.encodeCode})
     (Primrec.eq.comp Primrec.id (Primrec.const e_bin.encodeCode)).computablePred
   obtain ⟨cdec, hcdec⟩ :=
-    exists_code_computesCharFun_of_total_sound_answers primrec_decodeUnaryStepOpt
+    exists_code_computesCharFun_of_total_sound_answers primrec_decodeUnaryStepOpt.to_comp
   refine strongWeihrauchReducible_iff.2
     ⟨j (j c0 .oracle) cs, cdec.subst cR, fun X hX => ?_⟩
   obtain ⟨T, hT, hfin, rfl⟩ := Problem.mem_instances_kl.1 hX

@@ -63,7 +63,7 @@ private theorem exists_eval_rangeCode :
     Primrec.unpair.comp fst
   have h := Primrec.cond (primrec_mem_domStage_unpair.comp hin)
     (fst.comp (Primrec.unpair.comp (snd.comp hu))) (snd.comp (Primrec.unpair.comp (fst.comp hu)))
-  obtain ⟨g, hg⟩ := exists_code_answers_apply h
+  obtain ⟨g, hg⟩ := exists_code_answers_apply h.to_comp
   obtain ⟨reindex, hreindex⟩ := exists_code_of_computable (g := fun n =>
     Nat.pair n n.unpair.2.unpair.2)
     (Primrec₂.natPair.comp Primrec.id
@@ -151,7 +151,7 @@ private theorem exists_eval_entryCode :
   have hpos := snd.comp (Primrec.unpair.comp (fst : Primrec (Prod.fst : ℕ × ℕ × List ℕ → ℕ)))
   have hmin := nat_leastBitIndex.comp (nat_ldiff.comp hnext hnow)
   obtain ⟨u, hu⟩ := exists_code_rfindOpt_answers
-    (Primrec.cond (Primrec.eq.decide.comp hcard hpos) hmin (Primrec.const none))
+    (Primrec.cond (Primrec.eq.decide.comp hcard hpos) hmin (Primrec.const none)).to_comp
   refine ⟨u, fun O c n => ?_⟩
   rw [hu, entryAt_def]
   congr 1

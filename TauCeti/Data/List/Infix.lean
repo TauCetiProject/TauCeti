@@ -10,6 +10,8 @@ public import Mathlib.Data.List.Rotate
 public import Mathlib.Logic.Equiv.Defs
 
 import Mathlib.Algebra.BigOperators.Group.List.Basic
+import Mathlib.Order.SuccPred.Archimedean
+import Mathlib.Order.SuccPred.Nat
 
 /-!
 # Prefixes of repeated lists, prefix chains, and infixes of concatenations
@@ -175,28 +177,12 @@ stabilizes. -/
 theorem exists_eq_of_forall_prefix_succ_of_length_le {σs : ℕ → List α} {N : ℕ}
     (hpref : ∀ s, σs s <+: σs (s + 1)) (hbdd : ∀ s, (σs s).length ≤ N) :
     ∃ m₀, ∀ m ≥ m₀, σs m = σs m₀ := by
-  have haux : ∀ k m, (∀ s ≥ m, (σs s).length < (σs m).length + k) →
-      ∃ m₀ ≥ m, ∀ s ≥ m₀, σs s = σs m₀ := by
-    intro k
-    induction k with
-    | zero =>
-      intro m hm
-      have := hm m le_rfl
-      omega
-    | succ k ih =>
-      intro m hm
-      by_cases hgt : ∃ s ≥ m, (σs m).length < (σs s).length
-      · obtain ⟨s, hs, hlen⟩ := hgt
-        obtain ⟨m₀, hm₀, heq⟩ := ih s fun t ht => by
-          have := hm t (hs.trans ht)
-          omega
-        exact ⟨m₀, hs.trans hm₀, heq⟩
-      · refine ⟨m, le_rfl, fun s hs => ?_⟩
-        have hp := prefix_of_forall_prefix_succ hpref hs
-        have hle : (σs s).length ≤ (σs m).length := Nat.le_of_not_lt fun h => hgt ⟨s, hs, h⟩
-        exact (hp.eq_of_length (le_antisymm hp.length_le hle)).symm
-  obtain ⟨m₀, -, heq⟩ := haux (N + 1) 0 fun s _ => by have := hbdd s; omega
-  exact ⟨m₀, heq⟩
+  have hmax : ∃ l, IsGreatest (Set.range fun s => (σs s).length) l :=
+    BddAbove.exists_isGreatest_of_nonempty ⟨N, by rintro _ ⟨s, rfl⟩; exact hbdd s⟩
+      ⟨(σs 0).length, 0, rfl⟩
+  obtain ⟨_, ⟨m₀, rfl⟩, hle⟩ := hmax
+  exact ⟨m₀, fun m hm =>
+    ((prefix_of_forall_prefix_succ hpref hm).eq_of_length_le (hle ⟨m, rfl⟩)).symm⟩
 
 /-- A list extends to one with a prescribed entry at any position at or beyond its length. -/
 theorem exists_prefix_getElem?_eq_some (l : List α) {n : ℕ} (hn : l.length ≤ n) (a : α) :

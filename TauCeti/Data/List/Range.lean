@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Notation.Indicator
-public import Mathlib.Algebra.Notation.Pi.Basic
-public import Mathlib.Algebra.NeZero
 public import Mathlib.Data.List.Range
 public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Data.List.GetD

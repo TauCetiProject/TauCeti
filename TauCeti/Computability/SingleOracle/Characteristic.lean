@@ -40,11 +40,11 @@ projection from and construction of parity joins.
 * `TauCeti.Oracle.Single.exists_code_computesCharFun_const`: an oracle-independent program for any
   computable set.
 * `TauCeti.Oracle.Single.exists_code_computesCharFun_answers_pred`: uniform computation of a
-  computably bounded primitive-recursive predicate on the oracle prefix.
+  computably bounded computable predicate on the oracle prefix.
 * `TauCeti.Oracle.Single.exists_code_computesCharFun_of_total_sound_answers`: uniform computation
-  from a total, sound primitive-recursive optional Boolean stage table on oracle prefixes.
+  from a total, sound computable optional Boolean stage table on oracle prefixes.
 * `TauCeti.Oracle.Single.exists_code_computesCharFun_jump_exists_answers`: uniform computation from
-  `A.jump` of an existential primitive-recursive predicate on prefixes of `A`.
+  `A.jump` of an existential computable predicate on prefixes of `A`.
 * `TauCeti.Oracle.Single.exists_code_computesCharFun_preimage`: uniform computation of computable
   preimages.
 * `TauCeti.Oracle.Single.exists_code_computesCharFun_join_left`,
@@ -106,16 +106,17 @@ theorem exists_code_computesCharFun_const {A : Set ℕ} (hA : ComputablePred (·
     ∃ c : Code, ∀ O : ℕ →. ℕ, ComputesCharFun O c A :=
   Code.exists_forall_eval_eq_of_partrec (Partrec.nat_iff.1 ((Set.partrec_oracle_iff A).2 hA))
 
-/-- Uniform characteristic-oracle computation of a primitive-recursive predicate depending on the
+/-- Uniform characteristic-oracle computation of a computable predicate depending on the
 input `n` and a computably bounded prefix of the set oracle. -/
 theorem exists_code_computesCharFun_answers_pred {b : ℕ → ℕ} (hb : Computable b)
-    {p : ℕ × List ℕ → Bool} (hp : Primrec p) :
+    {p : ℕ × List ℕ → Bool} (hp : Computable p) :
     ∃ c : Code, ∀ A : Set ℕ,
       ComputesCharFun A.oracle c {n | p (n, (List.range (b n)).map (A.indicator 1)) = true} := by
   classical
   obtain ⟨ca, hca⟩ := Code.exists_code_answers_apply
     (g := fun q : ℕ × ℕ × List ℕ => (p (q.1, q.2.2)).toNat)
-    (Primrec.bool_toNat.comp (hp.comp (Primrec.fst.pair (Primrec.snd.comp Primrec.snd))))
+    (Primrec.bool_toNat.to_comp.comp
+      (hp.comp (Primrec.fst.pair (Primrec.snd.comp Primrec.snd)).to_comp))
   obtain ⟨cb, hcb⟩ := Code.exists_code_of_computable (g := fun n => Nat.pair n (b n))
     (Primrec₂.natPair.to_comp.comp Computable.id hb)
   refine ⟨.comp ca cb, fun A => funext fun n => ?_⟩
@@ -123,18 +124,18 @@ theorem exists_code_computesCharFun_answers_pred {b : ℕ → ℕ} (hb : Computa
   cases hpval : p (n, (List.range (b n)).map (A.indicator 1)) <;>
     simp [hpval]
 
-/-- Uniform characteristic-oracle computation from a primitive-recursive optional Boolean stage
+/-- Uniform characteristic-oracle computation from a computable optional Boolean stage
 table that, for every input `n`, produces a value at some stage and agrees with `Y` at every stage
 where it produces a value. -/
 theorem exists_code_computesCharFun_of_total_sound_answers {g : ℕ × ℕ × List ℕ → Option Bool}
-    (hg : Primrec g) :
+    (hg : Computable g) :
     ∃ c : Code, ∀ (A Y : Set ℕ),
       (∀ n, (∃ k b, g (n, k, (List.range k).map (A.indicator 1)) = some b) ∧
         ∀ k b, g (n, k, (List.range k).map (A.indicator 1)) = some b → (b = true ↔ n ∈ Y)) →
       ComputesCharFun A.oracle c Y := by
   classical
   obtain ⟨c, hc⟩ := Code.exists_code_rfindOpt_answers (g := fun q => (g q).map Bool.toNat)
-    (Primrec.option_map hg (Primrec.bool_toNat.comp Primrec.snd))
+    (Computable.option_map hg (Primrec.bool_toNat.comp Primrec.snd).to_comp)
   refine ⟨c, fun A Y hY => funext fun n => ?_⟩
   rw [Set.oracle_eq_indicator A, hc, Set.oracle_apply]
   obtain ⟨⟨k₀, b₀, hk₀⟩, hsound⟩ := hY n
@@ -160,9 +161,9 @@ theorem exists_code_computesCharFun_preimage {f : ℕ → ℕ} (hf : Computable 
     ← Set.indicator_comp_right, Pi.one_comp]
 
 /-- Uniform computation from the Turing jump `A.jump` of any set defined by an existential
-primitive-recursive predicate over finite prefixes of `A`. -/
+computable predicate over finite prefixes of `A`. -/
 theorem exists_code_computesCharFun_jump_exists_answers {p : ℕ × ℕ × List ℕ → Bool}
-    (hp : Primrec p) :
+    (hp : Computable p) :
     ∃ c : Code, ∀ A : Set ℕ,
       ComputesCharFun A.jump.oracle c
         {n | ∃ k, p (n, k, (List.range k).map (A.indicator 1)) = true} := by

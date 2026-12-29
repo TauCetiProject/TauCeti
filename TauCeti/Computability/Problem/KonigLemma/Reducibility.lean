@@ -124,7 +124,8 @@ theorem id_strongWeihrauchReducible_wkl : Problem.id ≤_sW Problem.wkl := by
     (Primrec.option_casesOn (Primrec.decode₂ (α := List Bool)) (Primrec.const 0)
       (Primrec.list_length.comp Primrec.snd).to₂).of_eq fun n => by
         dsimp only [b]; cases Encodable.decode₂ (List Bool) n <;> simp
-  obtain ⟨Φ, hΦ⟩ := exists_code_computesCharFun_answers_pred hb.to_comp primrec_singletonTreePred
+  obtain ⟨Φ, hΦ⟩ :=
+    exists_code_computesCharFun_answers_pred hb.to_comp primrec_singletonTreePred.to_comp
   refine strongWeihrauchReducible_iff.2 ⟨Φ, .oracle, fun X _ =>
     ⟨encodeTree (singletonPathTree X : Set (List Bool)),
       Problem.encodeTree_mem_instances_wkl.2 (isInfiniteBinaryTree_singletonPathTree X),
@@ -240,7 +241,8 @@ theorem wkl_strongWeihrauchReducible_kl : Problem.wkl ≤_sW Problem.kl := by
     (Primrec.option_casesOn (Primrec.decode₂ (α := List ℕ)) (Primrec.const 0)
       (Primrec.succ.comp (Primrec.encode.comp (hmap_prim.comp Primrec.snd))).to₂).of_eq fun n => by
         dsimp only [b]; cases Encodable.decode₂ (List ℕ) n <;> simp
-  obtain ⟨Φ, hΦ⟩ := exists_code_computesCharFun_answers_pred hb.to_comp primrec_natTreeOfBoolPred
+  obtain ⟨Φ, hΦ⟩ :=
+    exists_code_computesCharFun_answers_pred hb.to_comp primrec_natTreeOfBoolPred.to_comp
   obtain ⟨Ψ, hΨ⟩ := exists_code_computesCharFun_preimage
     (f := fun i : ℕ => Nat.pair i 1) (Primrec₂.natPair.comp Primrec.id (Primrec.const 1)).to_comp
   refine strongWeihrauchReducible_iff.2 ⟨Φ, Ψ, fun X hX => ?_⟩
@@ -309,7 +311,7 @@ private theorem primrec₂_witnessNodeCheck : Primrec₂ witnessNodeCheck := by
             !Approximation.jumpApproximationList p.1 t i)) :=
     (Primrec.or.comp
       (Primrec.and.comp ((Primrec.eq.comp hentry (Primrec.const 0)).decide) hnone)
-      (Primrec.and.comp (Primrec.not.comp ((Primrec.eq.comp hentry (Primrec.const 0)).decide))
+      (Primrec.and.comp ((Primrec.eq.comp hentry (Primrec.const 0)).not.decide)
         hleast)).to₂
   exact (Primrec.list_all (Primrec.list_range.comp (Primrec.list_length.comp Primrec.snd))
     hbody).to₂
@@ -360,7 +362,7 @@ theorem tj_strongWeihrauchReducible_kl : Problem.tj ≤_sW Problem.kl := by
     (Primrec.option_casesOn ((Primrec.decode₂ (α := List ℕ)).comp Primrec.fst) (Primrec.const false)
       (primrec₂_witnessNodeCheck.comp (Primrec.snd.comp Primrec.fst) Primrec.snd).to₂).of_eq
         fun ⟨n, l⟩ => by dsimp only [p]; cases Encodable.decode₂ (List ℕ) n <;> simp
-  obtain ⟨Φ, hΦ⟩ := exists_code_computesCharFun_answers_pred hb.to_comp hp
+  obtain ⟨Φ, hΦ⟩ := exists_code_computesCharFun_answers_pred hb.to_comp hp.to_comp
   obtain ⟨c₀, hc₀⟩ := exists_code_computesCharFun_preimage
     (f := fun i : ℕ => Nat.pair i 0) (Primrec₂.natPair.comp Primrec.id (Primrec.const 0)).to_comp
   let jumpMat (A : Set ℕ) : ℕ × ℕ → Bool := fun q => A.jumpApproximationBool q.2 q.1
@@ -412,26 +414,19 @@ end BasicReductions
 
 section CompProdToKL
 
-private noncomputable def approxJoinOracle (X : Set ℕ) (σ : List ℕ) (z : ℕ) : Option ℕ :=
-  open scoped Classical in
+private def approxJoinOracle (ans : ℕ → Option ℕ) (σ : List ℕ) (z : ℕ) : Option ℕ :=
   if z < σ.length then
-    if z % 2 = 0 then some (X.indicator 1 z)
+    if z % 2 = 0 then ans z
     else some (if (σ.getD (z / 2) 0).unpair.1 ≠ 0 then 1 else 0)
   else none
 
-private def approxJoinOracleList (l σ : List ℕ) (z : ℕ) : Option ℕ :=
-  if z < σ.length then
-    if z % 2 = 0 then l[z]?
-    else some (if (σ.getD (z / 2) 0).unpair.1 ≠ 0 then 1 else 0)
-  else none
-
-private theorem approxJoinOracleList_eq {X : Set ℕ} {l σ : List ℕ} {k z : ℕ}
-    (hl : l = (List.range k).map (X.indicator 1)) (hσk : σ.length ≤ k) :
-    approxJoinOracleList l σ z = approxJoinOracle X σ z := by
-  classical
-  unfold approxJoinOracleList approxJoinOracle
+private theorem approxJoinOracle_eq_of_eqOn {ans₁ ans₂ : ℕ → Option ℕ} {σ : List ℕ}
+    (h : Set.EqOn ans₁ ans₂ (Set.Iio σ.length)) :
+    approxJoinOracle ans₁ σ = approxJoinOracle ans₂ σ := by
+  funext z
+  unfold approxJoinOracle
   split_ifs with hz hpar
-  · rw [hl, List.getElem?_map, List.getElem?_range (hz.trans_le hσk), Option.map_some]
+  · exact h hz
   · rfl
   · rfl
   · rfl
@@ -439,20 +434,21 @@ private theorem approxJoinOracleList_eq {X : Set ℕ} {l σ : List ℕ} {k z : �
 private theorem approxJoinOracle_eq_setAnswers {Z U : Set ℕ} {e : Code} {f : ℕ → ℕ} {L z : ℕ}
     (hf : ∀ i, (f i).unpair.1 = witnessCode (fun p => U.jumpApproximationBool p.2 p.1) i)
     (hz : z < L) :
-    approxJoinOracle (encodeCompProdInst Z U e) (Descriptive.Tree.initialSegment f L) z =
+    approxJoinOracle (Code.setAnswers (encodeCompProdInst Z U e))
+      (Descriptive.Tree.initialSegment f L) z =
       Code.setAnswers ((Z.join U).join U.jump) z := by
   classical
   unfold approxJoinOracle
   rw [Descriptive.Tree.length_initialSegment, ite_eq_left hz, Code.setAnswers_apply]
   rcases Nat.mod_two_eq_zero_or_one z with hpar | hpar
-  · simp only [hpar, ↓reduceIte, Option.some.injEq]
+  · simp only [hpar, ↓reduceIte, Code.setAnswers_apply, Option.some.injEq]
     have hz' : z = 2 * (z / 2) := by omega
     by_cases h : z / 2 ∈ Z.join U
     · rw [Set.indicator_of_mem (by rw [hz', two_mul_mem_encodeCompProdInst]; exact h),
           Set.indicator_of_mem (by rw [hz', Set.two_mul_mem_join]; exact h)]
     · rw [Set.indicator_of_notMem (by rw [hz', two_mul_mem_encodeCompProdInst]; exact h),
           Set.indicator_of_notMem (by rw [hz', Set.two_mul_mem_join]; exact h)]
-  · simp only [hpar, one_ne_zero, ↓reduceIte, Option.some.injEq]
+  · simp only [hpar, one_ne_zero, ↓reduceIte, Code.setAnswers_apply, Option.some.injEq]
     have hz' : z = 2 * (z / 2) + 1 := by omega
     have hlt : z / 2 < L := by omega
     have hget : ((Descriptive.Tree.initialSegment f L).getD (z / 2) 0).unpair.1 =
@@ -473,8 +469,8 @@ private theorem approxJoinOracle_eq_setAnswers {Z U : Set ℕ} {e : Code} {f : �
       rw [ite_eq_right (not_not.2 heq0),
         Set.indicator_of_notMem (by rw [hz', Set.two_mul_add_one_mem_join]; exact h)]
 
-private theorem approxJoinOracle_eqOn_append (X : Set ℕ) (σ : List ℕ) (x : ℕ) :
-    Set.EqOn (approxJoinOracle X σ) (approxJoinOracle X (σ ++ [x])) (Set.Iio σ.length) := by
+private theorem approxJoinOracle_eqOn_append (ans : ℕ → Option ℕ) (σ : List ℕ) (x : ℕ) :
+    Set.EqOn (approxJoinOracle ans σ) (approxJoinOracle ans (σ ++ [x])) (Set.Iio σ.length) := by
   intro z hz
   have hlt : z < σ.length := Set.mem_Iio.1 hz
   unfold approxJoinOracle
@@ -487,7 +483,7 @@ private def compProdNatTree (Z U : Set ℕ) (e : Code) : Set (List ℕ) :=
   {σ | (σ.map fun x => x.unpair.1) ∈ witnessCodeTree (fun p => U.jumpApproximationBool p.2 p.1) ∧
     (∀ i < σ.length, (σ.getD i 0).unpair.2 < 2) ∧
     ∀ k ≤ σ.length, ∀ d,
-      Code.evaln (approxJoinOracle (encodeCompProdInst Z U e) σ) σ.length e
+      Code.evaln (approxJoinOracle (Code.setAnswers (encodeCompProdInst Z U e)) σ) σ.length e
         (Encodable.encode ((σ.take k).map fun x => decide (x.unpair.2 = 1))) = some d →
       d.output = 1}
 
@@ -500,7 +496,7 @@ private theorem isTree_compProdNatTree (Z U : Set ℕ) (e : Code) :
     have := hb i (by simp; omega)
     rwa [List.getD_append σ [x] 0 i hi] at this
   · intro k hk d hd
-    have hd' : Code.evaln (approxJoinOracle (encodeCompProdInst Z U e) (σ ++ [x]))
+    have hd' : Code.evaln (approxJoinOracle (Code.setAnswers (encodeCompProdInst Z U e)) (σ ++ [x]))
         (σ ++ [x]).length e
         (Encodable.encode (((σ ++ [x]).take k).map fun y => decide (y.unpair.2 = 1))) = some d := by
       rw [List.take_append_of_le_length hk]
@@ -587,7 +583,7 @@ private theorem exists_isPath_of_isNatPath_compProdNatTree {Z U : Set ℕ} {e : 
     rw [computesCharFun_iff.1 he, Set.oracle_apply]; exact Part.mem_some _
   obtain ⟨fuel, d, hd, hdout⟩ := (Code.mem_eval_iff_exists_evaln hset).1 hmem
   let L := max k fuel
-  have hd' : Code.evaln (approxJoinOracle (encodeCompProdInst Z U e)
+  have hd' : Code.evaln (approxJoinOracle (Code.setAnswers (encodeCompProdInst Z U e))
       (Descriptive.Tree.initialSegment f L)) L e
       (Encodable.encode (((Descriptive.Tree.initialSegment f L).take k).map
         fun x => decide (x.unpair.2 = 1))) = some d := by
@@ -605,8 +601,8 @@ private theorem exists_isPath_of_isNatPath_compProdNatTree {Z U : Set ℕ} {e : 
     hdout.symm.trans hout
   exact encode_mem_encodeTree_iff.1 ((Set.indicator_eq_one_iff_mem ℕ).1 hval)
 
-private theorem primrec₂_approxJoinOracleList :
-    Primrec₂ fun (p : List ℕ × List ℕ) (z : ℕ) => approxJoinOracleList p.1 p.2 z := by
+private theorem primrec₂_approxJoinOracle_getElem? :
+    Primrec₂ fun (p : List ℕ × List ℕ) (z : ℕ) => approxJoinOracle (fun w => p.1[w]?) p.2 z := by
   have hlt : PrimrecPred fun p : (List ℕ × List ℕ) × ℕ => p.2 < p.1.2.length :=
     Primrec.nat_lt.comp Primrec.snd (Primrec.list_length.comp (Primrec.snd.comp Primrec.fst))
   have heven : PrimrecPred fun p : (List ℕ × List ℕ) × ℕ => p.2 % 2 = 0 :=
@@ -628,7 +624,7 @@ private theorem primrec₂_approxJoinOracleList :
 
 private def compProdEvalCheck (l σ : List ℕ) (c : ℕ) : Bool :=
   (List.range (σ.length + 1)).all fun k =>
-    match Code.evaln (approxJoinOracleList l σ) σ.length (Code.ofNatCode c)
+    match Code.evaln (approxJoinOracle (fun z => l[z]?) σ) σ.length (Code.ofNatCode c)
         (Encodable.encode ((σ.take k).map fun x => decide (x.unpair.2 = 1))) with
     | none => true
     | some d => decide (d.output = 1)
@@ -639,9 +635,10 @@ private theorem primrec_compProdEvalCheck :
     rw [← Code.ofNatCode_eq]
     exact Primrec.ofNat Code
   have heval : Primrec fun q : ((List ℕ × List ℕ) × ℕ) × ℕ =>
-      Code.evaln (approxJoinOracleList q.1.1.1 q.1.1.2) q.1.1.2.length (Code.ofNatCode q.1.2)
+      Code.evaln (approxJoinOracle (fun z => q.1.1.1[z]?) q.1.1.2) q.1.1.2.length
+        (Code.ofNatCode q.1.2)
         (Encodable.encode ((q.1.1.2.take q.2).map fun x => decide (x.unpair.2 = 1))) :=
-    (Code.primrec_evaln primrec₂_approxJoinOracleList).comp <|
+    (Code.primrec_evaln primrec₂_approxJoinOracle_getElem?).comp <|
       (Primrec.fst.comp Primrec.fst).pair <|
         (Primrec.list_length.comp (Primrec.snd.comp (Primrec.fst.comp Primrec.fst))).pair <|
           (hofNat.comp (Primrec.snd.comp Primrec.fst)).pair <|
@@ -652,14 +649,16 @@ private theorem primrec_compProdEvalCheck :
                 ((Primrec.eq.comp (Primrec.snd.comp (Primrec.unpair.comp Primrec.snd))
                   (Primrec.const 1)).decide).to₂
   have hbody : Primrec₂ fun (p : (List ℕ × List ℕ) × ℕ) (k : ℕ) =>
-      match Code.evaln (approxJoinOracleList p.1.1 p.1.2) p.1.2.length (Code.ofNatCode p.2)
+      match Code.evaln (approxJoinOracle (fun z => p.1.1[z]?) p.1.2) p.1.2.length
+          (Code.ofNatCode p.2)
           (Encodable.encode ((p.1.2.take k).map fun x => decide (x.unpair.2 = 1))) with
       | none => true
       | some d => decide (d.output = 1) :=
     (Primrec.option_casesOn heval (Primrec.const true)
       ((Primrec.eq.comp (Code.Halt.primrec_output.comp Primrec.snd)
         (Primrec.const 1)).decide).to₂).to₂.of_eq fun p k => by
-          cases Code.evaln (approxJoinOracleList p.1.1 p.1.2) p.1.2.length (Code.ofNatCode p.2)
+          cases Code.evaln (approxJoinOracle (fun z => p.1.1[z]?) p.1.2) p.1.2.length
+            (Code.ofNatCode p.2)
             (Encodable.encode ((p.1.2.take k).map fun x => decide (x.unpair.2 = 1))) <;> simp
   exact Primrec.list_all
     (Primrec.list_range.comp
@@ -745,18 +744,20 @@ private theorem compProdTreeNode_iff {Z U : Set ℕ} {e : Code} {σ : List ℕ} 
   have hev : compProdEvalCheck ((List.range k).map ((encodeCompProdInst Z U e).indicator 1)) σ
         e.encodeCode = true ↔
       ∀ j ≤ σ.length, ∀ d,
-        Code.evaln (approxJoinOracle (encodeCompProdInst Z U e) σ) σ.length e
+        Code.evaln (approxJoinOracle (Code.setAnswers (encodeCompProdInst Z U e)) σ) σ.length e
           (Encodable.encode ((σ.take j).map fun x => decide (x.unpair.2 = 1))) = some d →
         d.output = 1 := by
     simp only [compProdEvalCheck, List.all_eq_true, List.mem_range, Nat.lt_succ_iff,
       Code.ofNatCode_encodeCode]
     refine forall₂_congr fun j _ => ?_
-    have hor : approxJoinOracleList
-        ((List.range k).map ((encodeCompProdInst Z U e).indicator 1)) σ =
-        approxJoinOracle (encodeCompProdInst Z U e) σ :=
-      funext fun z => approxJoinOracleList_eq rfl (by omega)
+    have hor : approxJoinOracle
+        (fun z => ((List.range k).map ((encodeCompProdInst Z U e).indicator 1))[z]?) σ =
+        approxJoinOracle (Code.setAnswers (encodeCompProdInst Z U e)) σ :=
+      approxJoinOracle_eq_of_eqOn fun z hz => by
+        rw [List.getElem?_map, List.getElem?_range (by have := Set.mem_Iio.1 hz; omega),
+          Option.map_some, Code.setAnswers_apply]
     rw [hor]
-    cases Code.evaln (approxJoinOracle (encodeCompProdInst Z U e) σ) σ.length e
+    cases Code.evaln (approxJoinOracle (Code.setAnswers (encodeCompProdInst Z U e)) σ) σ.length e
         (Encodable.encode ((σ.take j).map fun x => decide (x.unpair.2 = 1))) <;> simp
   simp only [Bool.and_eq_true, hw, hbit, hev, compProdNatTree, Set.mem_ofPred_eq, and_assoc]
 
@@ -815,8 +816,8 @@ private theorem primrec_decodeCompProdPathOpt : Primrec decodeCompProdPathOpt :=
     (Primrec.ite
       (Primrec.eq.comp (Primrec.nat_mod.comp (Primrec.fst.comp Primrec.fst) (Primrec.const 2))
         (Primrec.const 0))
-      (Primrec.not.comp ((Primrec.eq.comp
-        (Primrec.fst.comp (Primrec.unpair.comp Primrec.snd)) (Primrec.const 0)).decide))
+      ((Primrec.eq.comp
+        (Primrec.fst.comp (Primrec.unpair.comp Primrec.snd)) (Primrec.const 0)).not.decide)
       ((Primrec.eq.comp
         (Primrec.snd.comp (Primrec.unpair.comp Primrec.snd)) (Primrec.const 1)).decide))
 
@@ -824,8 +825,10 @@ private theorem primrec_decodeCompProdPathOpt : Primrec decodeCompProdPathOpt :=
 theorem wkl_compProd_tj_strongWeihrauchReducible_kl :
     Problem.wkl * Problem.tj ≤_sW Problem.kl := by
   classical
-  obtain ⟨Φ, hΦ⟩ := exists_code_computesCharFun_of_total_sound_answers primrec_compProdTreeStep
-  obtain ⟨Ψ, hΨ⟩ := exists_code_computesCharFun_of_total_sound_answers primrec_decodeCompProdPathOpt
+  obtain ⟨Φ, hΦ⟩ :=
+    exists_code_computesCharFun_of_total_sound_answers primrec_compProdTreeStep.to_comp
+  obtain ⟨Ψ, hΨ⟩ :=
+    exists_code_computesCharFun_of_total_sound_answers primrec_decodeCompProdPathOpt.to_comp
   refine strongWeihrauchReducible_iff.2 ⟨Φ, Ψ, fun X hX => ?_⟩
   obtain ⟨Z, U, e, rfl, -, hall⟩ := Problem.mem_instances_compProd.1 hX
   obtain ⟨W, hW, he⟩ := hall U.jump (Problem.mem_solutions_tj.2 rfl)
