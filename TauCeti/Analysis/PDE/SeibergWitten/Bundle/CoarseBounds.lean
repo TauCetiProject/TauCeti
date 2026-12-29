@@ -124,20 +124,13 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (fin
 local instance finiteDimensional_coarseBoundsModel : FiniteDimensional ℝ V :=
   .of_fact_finrank_eq_succ 3
 
-/-! ### Scaling on the fibres -/
+/-! ### The self-dual curvature bound on the fibres -/
 
 section Fibre
 
 variable {X : Type*} [TopologicalSpace X] {F : Type*} {E : X → Type*}
   [TopologicalSpace (TotalSpace F E)]
   [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)] (s : SpinCStructure F E 4)
-
-/-- The quadratic map of the curvature equation at `χ = ψ / √r`: `r q(χ) = q(ψ)`. -/
-private theorem smul_quadraticTwoForm_inv_sqrt_smul {r : ℝ} (hr : 0 < r) {x : X}
-    (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
-    r • s.quadraticTwoForm o hQ b ρ hρ x ((√r)⁻¹ • ψ) = s.quadraticTwoForm o hQ b ρ hρ x ψ := by
-  rw [RCLike.real_smul_eq_coe_smul (K := ℂ) (√r)⁻¹ ψ, quadraticTwoForm_smul, RCLike.norm_ofReal,
-    sq_abs, inv_pow, Real.sq_sqrt hr.le, smul_inv_smul₀ hr.ne']
 
 variable [∀ x, Fact (finrank ℝ (E x) = 4)]
 
@@ -514,7 +507,11 @@ theorem exists_forall_coarse_bounds_of_halfSpinorDiracOperator_eq_zero [IsRieman
       dirac := fun x ↦ (s.halfSpinorDiracOperator_const_smul hs _ _ rfl _ (√r)⁻¹
         ((hψ x).mdifferentiableAt (by simp))).trans (by rw [hD x, smul_zero])
       curvature := fun x ↦ by
-        rw [← _root_.map_smul, s.smul_quadraticTwoForm_inv_sqrt_smul hr']
+        -- `r q(ψ / √r) = q(ψ)`, by the scaling `q(√r χ) = r q(χ)`.
+        have hψr : ((√r : ℝ) : ℂ) • (√r)⁻¹ • ψ x = ψ x := by
+          rw [Complex.coe_smul]
+          exact smul_inv_smul₀ (Real.sqrt_pos.2 hr').ne' _
+        rw [← _root_.map_smul, ← s.quadraticTwoForm_sqrt_smul hr'.le, hψr]
         have h := hF x
         simp only [map_add, Submodule.coe_add, Submodule.coe_sub, Submodule.coe_smul,
           Pi.add_apply, Pi.sub_apply, Pi.smul_apply] at h
