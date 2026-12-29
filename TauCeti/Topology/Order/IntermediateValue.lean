@@ -744,10 +744,9 @@ theorem ContinuousOn.tendsto_nhdsLT_of_leftInvOn {α β : Type*}
   have him := isPreconnected_Ioo.intermediate_value_Ici
     (show b ∈ Ioo a T from ⟨hab, hb⟩) (le_principal_iff.mpr (Ioo_mem_nhdsLT ha))
     (hf.mono (hau.trans inter_subset_left)) ht
-  refine mem_map.mpr (mem_of_superset (Ici_mem_atTop _) (him.trans ?_))
-  rintro _ ⟨t, h, rfl⟩
-  rw [mem_preimage, hg (hau h).1]
-  exact (hau h).2
+  have hmap := (hg.mono (hau.trans inter_subset_left)).mapsTo him
+  exact mem_map_iff_exists_image.mpr
+    ⟨_, Ici_mem_atTop _, hmap.image_subset.trans (hau.trans inter_subset_right)⟩
 
 /-- If `f` is continuous and strictly increasing on `[a, b]`, with `a < b`, and `g` is a left
 inverse of `f` there, then `g` is also a right inverse of `f` just to the right of `f a`, and
