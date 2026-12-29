@@ -9,14 +9,19 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Besov
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Besov.BundleDistribution
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.BesselPotential.Basic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.BesselPotential.BundleDistribution
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Holder
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Wkp
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Wkp
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology.Compact
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology.Distribution
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Wkp.BundleDistribution
 import TauCeti.Analysis.Fredholm.ContinuousFamily
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.Continuous
 import TauCeti.Topology.Algebra.Module.RealAdditive
 
 /-!
-# Operator-norm continuity on the Bessel-potential and Besov spaces
+# Operator-norm continuity on the Bessel-potential, Besov, Hölder and `W^{k,p}` spaces
 
 Let `E`, `F` be smooth complex vector bundles, with finite-dimensional model fibres, over a compact
 manifold `M` modelled on `ℝⁿ`, `n ≠ 0`. A classical pseudodifferential operator `P : Γ(E) → Γ(F)` of
@@ -28,19 +33,26 @@ order `m` acts on distributional sections as bounded operators
   operator `𝒞^s → 𝒞^{s - m}` between the Hölder–Zygmund spaces
   (`TauCeti.SquareChartPartition.besovSectionPseudodifferentialCLM`), and whose restriction for
   `q = ∞` is the action `b^s_{p,∞}(E) → b^{s - m}_{p,∞}(F)` on the little Besov spaces
-  (`TauCeti.SquareChartPartition.coe_littleBesovSectionPseudodifferentialCLM_apply`).
+  (`TauCeti.SquareChartPartition.coe_littleBesovSectionPseudodifferentialCLM_apply`);
+* `C^{k,α}(E) → C^{l,α'}(F)`, for `0 < α, α' < 1` and `l + α' + m ≤ k + α`
+  (`TauCeti.holderSectionPseudodifferentialCLM`), and `h^{k,α}(E) → h^{l,α'}(F)` between the little
+  Hölder spaces, the closures of the smooth sections
+  (`TauCeti.littleHolderSectionPseudodifferentialCLM`);
+* `W^{k,p}(E) → W^{l,p}(F)`, for `1 < p < ∞` and `l + m ≤ k` (`TauCeti.sectionWkpExtension`).
 
-This file proves that both operators depend continuously on `P` in the operator norm, when the
+This file proves that these operators depend continuously on `P` in the operator norm, when the
 operators of order `m` carry the coefficient and remainder seminorms of their local symbols
 (`TauCeti.sectionClassicalPseudodifferentialOperators.instTopologicalSpace`), and proves the same
-for the transposes `T ↦ T ∘ P` between the spaces of functionals on bundle tests. This extends to
-the `L^p`-based scales the operator-norm continuity between the Sobolev spaces `H^s`
+for the transposes `T ↦ T ∘ P` between the Bessel-potential and Besov spaces of functionals on
+bundle tests. This extends to these scales the operator-norm continuity between the Sobolev spaces
+`H^s`
 (`TauCeti.sectionClassicalPseudodifferentialOperators.continuous_sectionChartSobolevExtension`). So
 the operator norms are bounded by finitely many seminorms of the local symbols, and every
 continuous family of operators, for instance a continuous lift of a homotopy of principal symbols
 (`TauCeti.exists_continuous_sectionClassicalPrincipalSymbolLinearMap_eq`), acts as a norm continuous
-family. In particular the Fredholm index of the action of an elliptic operator on `H^{s,p}` is
-locally constant along continuous families of elliptic operators.
+family. In particular the Fredholm index of the action of an elliptic operator on `H^{s,p}`, or from
+`W^{k,p}` to `W^{l,p}` with `l + m = k`, is locally constant along continuous families of elliptic
+operators.
 
 ## The argument
 
@@ -60,9 +72,13 @@ All are in the namespace `TauCeti.sectionClassicalPseudodifferentialOperators`.
 * `continuous_besselPotentialSectionPseudodifferentialCLM` and
   `continuous_besovSectionPseudodifferentialCLM`: the actions on distributional sections are
   continuous in the operator norm.
+* `continuous_holderSectionPseudodifferentialCLM`,
+  `continuous_littleHolderSectionPseudodifferentialCLM` and `continuous_sectionWkpExtension`: the
+  same on the Hölder, little Hölder and `W^{k,p}` spaces of finite bundle atlases.
 * `continuous_besselPotentialSectionPseudodifferentialDualCLM` and
   `continuous_besovSectionPseudodifferentialDualCLM`: the same for the transposes.
-* `isLocallyConstant_index_besselPotentialSectionPseudodifferentialCLM`: the index on `H^{s,p}` is
+* `isLocallyConstant_index_besselPotentialSectionPseudodifferentialCLM` and
+  `isLocallyConstant_index_sectionWkpExtension`: the indices on `H^{s,p}` and on `W^{k,p}` are
   locally constant along continuous families of elliptic operators.
 
 ## References
@@ -79,8 +95,8 @@ public section
 
 noncomputable section
 
-open Bundle Topology
-open scoped ContDiff Manifold ENNReal CompactConvergenceCLM
+open Bundle MeasureTheory Topology
+open scoped ContDiff Manifold ENNReal NNReal CompactConvergenceCLM
 
 namespace TauCeti.sectionClassicalPseudodifferentialOperators
 
@@ -178,6 +194,28 @@ variable [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousSMul ℝ (E x)]
   (B : SquareChartPartition κ 𝓘(ℝ, CoordinateSpace n) (W →L[ℝ] ℝ)
     (fun x ↦ F x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x))
 
+omit [Fintype ι] [Fintype κ] in
+/-- The closed-graph argument for the action on distributional sections. Let `L P` be bounded
+operators into a Banach space `Y` of distributional sections of `F`, embedded by an injective `j`
+with continuous values on each test, and suppose that `j (L P u)` is the image under `P` of a
+distributional section `i u` of `E`. Then `L` is continuous in the operator norm. -/
+private theorem continuous_of_toBundleDistribution_eq {X Y : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℝ X] [NormedAddCommGroup Y] [NormedSpace ℝ Y] [CompleteSpace Y]
+    {j : Y → BundleDistribution 𝓘(ℝ, CoordinateSpace n) M W F}
+    (hj_add : ∀ v w, j (v + w) = j v + j w) (hj : Function.Injective j)
+    (hjc : ∀ ψ, Continuous fun v ↦ j v ψ)
+    {L : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
+      m → X →L[ℝ] Y} (i : X → BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E)
+    (hLT : ∀ P u, j (L P u) =
+      (sectionPseudodifferentialCLM P.val P.property).extendBundleDistributionCLM (i u)) :
+    Continuous L :=
+  continuous_of_toDistribution_eq hj_add hj hjc
+    (fun P ↦ (sectionPseudodifferentialCLM P.val P.property).extendBundleDistributionCLM)
+    (fun P Q ↦ DFunLike.congr_fun (extendBundleDistributionCLM_sectionPseudodifferentialCLM_add
+      P.property Q.property (P + Q).property))
+    continuous_extendBundleDistributionCLM_sectionPseudodifferentialCLM_apply
+    i hLT
+
 /-- **Operator-norm continuity on the `H^{s,p}` scale of distributional sections.** Over a compact
 manifold modelled on `ℝⁿ`, `n ≠ 0`, for every real `s` and `1 < p < ∞`, the action
 `H^{s,p}(E) → H^{s - m,p}(F)` of a classical pseudodifferential operator `P : Γ(E) → Γ(F)` of order
@@ -187,12 +225,8 @@ theorem continuous_besselPotentialSectionPseudodifferentialCLM {p : ℝ≥0∞} 
     Continuous fun P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E)
         (W := W) (F := F) m ↦
       A.besselPotentialSectionPseudodifferentialCLM B s p P.property hp hp_top :=
-  continuous_of_toDistribution_eq (map_add _) B.besselPotentialToDistribution_injective
+  continuous_of_toBundleDistribution_eq (map_add _) B.besselPotentialToDistribution_injective
     (B.continuous_besselPotentialToDistribution_apply _ p)
-    (fun P ↦ (sectionPseudodifferentialCLM P.val P.property).extendBundleDistributionCLM)
-    (fun P Q ↦ DFunLike.congr_fun (extendBundleDistributionCLM_sectionPseudodifferentialCLM_add
-      P.property Q.property (P + Q).property))
-    continuous_extendBundleDistributionCLM_sectionPseudodifferentialCLM_apply
     (A.besselPotentialToDistribution s p)
     fun P ↦ besselPotentialToDistribution_besselPotentialSectionPseudodifferentialCLM A B
       P.property hp hp_top
@@ -206,12 +240,8 @@ theorem continuous_besovSectionPseudodifferentialCLM (φ : ContDiffBump (0 : Coo
     (s : ℝ) (p q : ℝ≥0∞) [Fact (1 ≤ p)] [Fact (1 ≤ q)] :
     Continuous fun P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E)
         (W := W) (F := F) m ↦ A.besovSectionPseudodifferentialCLM B φ s p q P.property :=
-  continuous_of_toDistribution_eq (map_add _) (B.besovToDistribution_injective φ)
+  continuous_of_toBundleDistribution_eq (map_add _) (B.besovToDistribution_injective φ)
     (B.continuous_besovToDistribution_apply φ _ p q)
-    (fun P ↦ (sectionPseudodifferentialCLM P.val P.property).extendBundleDistributionCLM)
-    (fun P Q ↦ DFunLike.congr_fun (extendBundleDistributionCLM_sectionPseudodifferentialCLM_add
-      P.property Q.property (P + Q).property))
-    continuous_extendBundleDistributionCLM_sectionPseudodifferentialCLM_apply
     (A.besovToDistribution φ s p q)
     fun P ↦ besovToDistribution_besovSectionPseudodifferentialCLM A B P.property
 
@@ -231,5 +261,75 @@ theorem isLocallyConstant_index_besselPotentialSectionPseudodifferentialCLM {X :
   ((continuous_besselPotentialSectionPseudodifferentialCLM A B s hp hp_top).comp
     hP).isLocallyConstant_index fun y ↦
       (hPe y).isFredholm_besselPotentialSectionPseudodifferentialCLM A B (P y).property hp hp_top s
+
+/-! ### The Hölder and `W^{k,p}` spaces of finite bundle atlases -/
+
+section FiniteBundleAtlas
+
+variable (A : FiniteBundleAtlas (CoordinateSpace n) M V E)
+  (B : FiniteBundleAtlas (CoordinateSpace n) M W F) {k l : ℕ}
+
+/-- **Operator-norm continuity on the Hölder spaces.** Over a compact manifold modelled on `ℝⁿ`,
+`n ≠ 0`, for `0 < α, α' < 1` and natural numbers with `l + α' + m ≤ k + α`, the action
+`C^{k,α}(E) → C^{l,α'}(F)` of a classical pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m`
+depends continuously on `P`, in the operator norm. -/
+theorem continuous_holderSectionPseudodifferentialCLM {α α' : ℝ≥0} (hα0 : 0 < α) (hα1 : α < 1)
+    (hα0' : 0 < α') (hα1' : α' < 1) (hm : (l : ℝ) + α' + m ≤ k + α) :
+    Continuous fun P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E)
+        (W := W) (F := F) m ↦
+      holderSectionPseudodifferentialCLM P.property A B k l hα0 hα1 hα0' hα1' hm :=
+  continuous_of_toBundleDistribution_eq (map_add _) HolderSection.toBundleDistribution_injective
+    HolderSection.continuous_toBundleDistribution_apply
+    (HolderSection.toBundleDistribution A k α)
+    fun P ↦ toBundleDistribution_holderSectionPseudodifferentialCLM P.property A B hα0 hα1 hα0' hα1'
+      hm
+
+/-- **Operator-norm continuity on the little Hölder spaces.** Over a compact manifold modelled on
+`ℝⁿ`, `n ≠ 0`, for `0 < α, α' < 1` and natural numbers with `l + α' + m ≤ k + α`, the action
+`h^{k,α}(E) → h^{l,α'}(F)` of a classical pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m`
+depends continuously on `P`, in the operator norm. -/
+theorem continuous_littleHolderSectionPseudodifferentialCLM {α α' : ℝ≥0} (hα0 : 0 < α)
+    (hα1 : α < 1) (hα0' : 0 < α') (hα1' : α' < 1) (hm : (l : ℝ) + α' + m ≤ k + α) :
+    Continuous fun P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E)
+        (W := W) (F := F) m ↦
+      littleHolderSectionPseudodifferentialCLM P.property A B k l hα0 hα1 hα0' hα1' hm := by
+  refine continuous_of_toBundleDistribution_eq
+    (j := fun v : HolderSection.littleHolder B l α' ↦ HolderSection.toBundleDistribution B l α' v)
+    (fun v w ↦ by simp)
+    (HolderSection.toBundleDistribution_injective.comp Subtype.val_injective)
+    (fun ψ ↦ (HolderSection.continuous_toBundleDistribution_apply ψ).comp
+      (HolderSection.littleHolder B l α').subtypeL.continuous)
+    (fun u ↦ HolderSection.toBundleDistribution A k α u) fun P u ↦ ?_
+  rw [coe_littleHolderSectionPseudodifferentialCLM_apply,
+    toBundleDistribution_holderSectionPseudodifferentialCLM]
+
+/-- **Operator-norm continuity on the `W^{k,p}` spaces.** Over a compact manifold modelled on `ℝⁿ`,
+`n ≠ 0`, for `1 < p < ∞` and natural numbers with `l + m ≤ k`, the extension
+`W^{k,p}(E) → W^{l,p}(F)` of a classical pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m`
+depends continuously on `P`, in the operator norm. -/
+theorem continuous_sectionWkpExtension {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ⊤)
+    (hkl : l + m ≤ k) :
+    Continuous fun P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E)
+        (W := W) (F := F) m ↦ sectionWkpExtension A B P.val k l (p := p) :=
+  continuous_of_toBundleDistribution_eq (map_add _) SobolevSection.toBundleDistribution_injective
+    SobolevSection.continuous_toBundleDistribution_apply
+    (SobolevSection.toBundleDistribution A volume p k)
+    fun P ↦ toBundleDistribution_sectionWkpExtension A B P.property hp hp_top hkl
+
+/-- **The index on `W^{k,p}` is locally constant along continuous families of elliptic operators.**
+On a compact manifold modelled on `ℝⁿ`, `n ≠ 0`, let `y ↦ P y` be a family of elliptic classical
+pseudodifferential operators `Γ(E) → Γ(F)` of order `m`, continuous for the coefficient and
+remainder seminorms of the local symbols. For `1 < p < ∞` and natural numbers with `l + m = k`, the
+index of the extension `W^{k,p}(E) → W^{l,p}(F)` of `P y` is a locally constant function of `y`. -/
+theorem isLocallyConstant_index_sectionWkpExtension {X : Type*} [TopologicalSpace X]
+    {P : X → sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W)
+      (F := F) m} (hP : Continuous P) (hPe : ∀ y, IsSectionClassicalElliptic m (P y).val)
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ⊤) (hkl : l + m = k) :
+    IsLocallyConstant fun y ↦ (sectionWkpExtension A B (P y).val k l (p := p)).index :=
+  ((continuous_sectionWkpExtension A B hp hp_top hkl.le).comp hP).isLocallyConstant_index fun y ↦
+    IsSectionClassicalElliptic.isFredholm_sectionWkpExtension A B (P y).property (hPe y) hp hp_top
+      hkl
+
+end FiniteBundleAtlas
 
 end TauCeti.sectionClassicalPseudodifferentialOperators

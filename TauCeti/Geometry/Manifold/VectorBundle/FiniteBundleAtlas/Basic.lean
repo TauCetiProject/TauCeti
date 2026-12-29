@@ -81,6 +81,9 @@ closed upper half-plane are read in `ℂ` in
   `TauCeti.FiniteBundleAtlas.exists_closure_dom_subset_baseSet`,
   `TauCeti.FiniteBundleAtlas.exists_closure_dom_subset_baseSet₂`: existence of atlases subordinate
   to given neighbourhoods, and of joint atlases of two and of three bundles.
+* `TauCeti.FiniteBundleAtlas.exists_image_eq_ball` and
+  `TauCeti.FiniteBundleAtlas.exists_forall_convex_image`: over a proper model space, existence of
+  atlases whose chart images are balls, respectively convex.
 * `TauCeti.FiniteBundleAtlas.compactSpace`: a manifold with a finite bundle atlas is compact.
 * `TauCeti.FiniteBundleAtlas.t2Space`: if the model is Hausdorff, so is the manifold.
 * `TauCeti.FiniteBundleAtlas.exists_isOpen_closure_subset_dom`: the chart domains of a finite
@@ -901,6 +904,16 @@ theorem exists_image_eq_ball [ProperSpace E] [CompactSpace M] [T2Space M] :
     refine ⟨(A.chart i).symm y, ⟨(A.chart i).map_target hyt, ?_⟩, (A.chart i).right_inv hyt⟩
     rw [mem_preimage, (A.chart i).right_inv hyt]
     exact hy
+
+/-- **Atlases with convex chart images.** A compact Hausdorff manifold modelled on a proper normed
+space has a finite bundle atlas whose chart images are convex. Statements about sections which do
+not depend on the atlas may therefore be proved for atlases with convex chart images. -/
+theorem exists_forall_convex_image [ProperSpace E] [CompactSpace M] [T2Space M] :
+    ∃ A : FiniteBundleAtlas E M F V, ∀ i, Convex ℝ (A.image i : Set E) := by
+  obtain ⟨A, hA⟩ := exists_image_eq_ball (E := E) (M := M) (F := F) (V := V)
+  refine ⟨A, fun i ↦ ?_⟩
+  obtain ⟨r, hr⟩ := hA i
+  exact hr ▸ convex_ball _ _
 
 variable (A : FiniteBundleAtlas E M F V)
 

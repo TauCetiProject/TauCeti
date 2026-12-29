@@ -45,6 +45,8 @@ theorem is proved by constructing decompositions in this way.
 * `TauCeti.OMinimalStructure.IsCellDecomposition.sUnion_sep_subset`: a set that contains or misses
   each cell of a decomposition is the union of the cells it contains. So it is definable
   (`TauCeti.OMinimalStructure.IsCellDecomposition.definable_of_subset_or_disjoint`).
+* `TauCeti.OMinimalStructure.IsCellDecomposition.exists_mem_and_image_tail_eq`: each point over a
+  cell `C` of the projected decomposition lies in a cell whose projection is `C`.
 * `TauCeti.OMinimalStructure.IsCellDecomposition.image_comp_addNat`: the projections of the cells of
   a decomposition of `Rᵐ⁺ⁿ` to the last `m` coordinates form a decomposition of `Rᵐ`.
 * `TauCeti.OMinimalStructure.IsCellDecomposition.exists_isCell_inter_nonempty`: a nonempty open
@@ -150,6 +152,15 @@ theorem definable_of_subset_or_disjoint (h : S.IsCellDecomposition n 𝒟) {s : 
 theorem image_tail {𝒟 : Set (Set (Fin (n + 1) → R))} (h : S.IsCellDecomposition (n + 1) 𝒟) :
     S.IsCellDecomposition n (image Fin.tail '' 𝒟) :=
   (isCellDecomposition_succ_iff.1 h).2.2.2
+
+/-- Each point over a cell `C` of the projected decomposition lies in a cell whose projection is
+`C`. -/
+theorem exists_mem_and_image_tail_eq {𝒟 : Set (Set (Fin (n + 1) → R))}
+    (h : S.IsCellDecomposition (n + 1) 𝒟) {C : Set (Fin n → R)} (hC : C ∈ image Fin.tail '' 𝒟)
+    {x : Fin (n + 1) → R} (hx : Fin.tail x ∈ C) : ∃ E ∈ 𝒟, x ∈ E ∧ Fin.tail '' E = C := by
+  obtain ⟨E, hE, hxE⟩ := h.exists_mem x
+  exact ⟨E, hE, hxE, h.image_tail.isPartition.pairwiseDisjoint.elim_set (mem_image_of_mem _ hE)
+    hC _ (mem_image_of_mem _ hxE) hx⟩
 
 /-- The projections of the cells of a cell decomposition of `Rᵐ⁺ⁿ` to the last `m` coordinates form
 a cell decomposition of `Rᵐ`. -/

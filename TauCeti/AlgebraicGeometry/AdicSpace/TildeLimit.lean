@@ -34,6 +34,9 @@ functions coming from affinoid opens of the `Xᵢ` are dense.
 * `TauCeti.AdicSpace.IsTildeLimit.of_iso`: invariance under isomorphisms of cones.
 * `TauCeti.AdicSpace.isTildeLimit_of_isIso_π`: a cone over a connected diagram whose projections
   are isomorphisms is a tilde-limit; this contains the constant diagrams.
+* `TauCeti.AdicSpace.isHomeomorph_pointMap_of_subsingleton`: for a one-point vertex over a diagram
+  of spaces with at most one point, such as adic spectra of fields, the point map is a
+  homeomorphism.
 * `TauCeti.AdicSpace.injective_eval_compatiblePoints`: over a preconnected diagram with injective
   transition maps, a compatible family is determined by its value at one index.
 * `TauCeti.AdicSpace.IsTildeLimit.injective_π_base`: over a preconnected diagram with injective
@@ -99,6 +102,18 @@ theorem injective_eval_compatiblePoints [IsPreconnected I]
   -- The underlying-set functor sends `F.map f` to `(F.map f).hom.base` by definition.
   (F ⋙ ObjectProperty.ι PreAdicSpace.isAdic ⋙ forgetToTop ⋙
     forget TopCat).eval_section_injective_of_isPreconnected hF i
+
+/-- If the vertex of a cone has exactly one point and every space of the diagram has at most one
+point, as for adic spectra of complete fields of rank one, then the point map is a
+homeomorphism. -/
+theorem isHomeomorph_pointMap_of_subsingleton (c : Cone F) [Subsingleton c.pt.obj]
+    [Nonempty c.pt.obj] (hF : ∀ i, Subsingleton (F.obj i).obj) : IsHomeomorph (pointMap c) := by
+  have : Subsingleton (compatiblePoints F) :=
+    ⟨fun v w ↦ Subtype.ext (funext fun i ↦ (hF i).elim _ _)⟩
+  let x : c.pt.obj := Classical.arbitrary _
+  have := uniqueOfSubsingleton x
+  have := uniqueOfSubsingleton (pointMap c x)
+  convert (Homeomorph.homeomorphOfUnique c.pt.obj (compatiblePoints F)).isHomeomorph
 
 /-- The elements of the ring of an affinoid open `d` of the vertex of a cone that are images of
 elements of the ring of an affinoid open `e` of some `F.obj i` through which `d` factors. -/

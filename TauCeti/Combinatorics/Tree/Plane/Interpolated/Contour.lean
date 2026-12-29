@@ -36,6 +36,9 @@ from the time of a step.
   the contour function, which is its largest value, is the height of the tree.
 * `TauCeti.PlaneTree.contourFunction_mirror`: the contour function of the mirror image of a tree is
   the contour function run backwards.
+* `TauCeti.PlaneTree.abs_interpolate_contour_sub_contourFunction_apply_le`,
+  `TauCeti.PlaneTree.dist_interpolate_contour_contourFunction_le`: the comparison with the contour
+  run at speed `2 n`, two steps for each vertex, after a delay of `d` steps.
 * `TauCeti.PlaneTree.codingMin_contourFunction`, `TauCeti.PlaneTree.codingDist_contourFunction`:
   the minimum of the contour function between the times of two steps, and their distance.
 * `TauCeti.PlaneTree.codingDist_contourFunction_le_one_of_mem_Icc`,
@@ -54,7 +57,10 @@ from the time of a step.
   times of first visits. Here the pseudometric is computed at any two steps of the walk, from
   minima of general piecewise linear functions. The module `BGW.StableTrees.ExactContourMirror`
   has an earlier formalization of the effect of the mirror image, `contourLin_mirror`, on the
-  contour in its integer clock.
+  contour in its integer clock. The module `BGW.ContinuumTrees.ContourAdapters` has the contour run
+  at speed `2 n` without delay, `paperContourFunction`, and bounds its distance to the contour
+  function by the oscillation of the latter over times `1 / n` (`norm_paperContourFunction_sub_le`).
+  Here the delay is arbitrary and the bound is a constant.
 -/
 
 public noncomputable section
@@ -193,6 +199,34 @@ theorem contourFunction_mirror (t : PlaneTree α) :
   have ht := t.size_pos
   rw [contour_mirror, List.getD_reverse _ (by rw [length_contour]; omega), length_contour,
     show 2 * t.size - 1 - 1 - k = 2 * (t.size - 1) - k by omega]
+
+/-- **The contour at speed `2 n`.** For a tree with `n` vertices, run the contour on `[0, 1]` at
+speed `2 n`, after waiting `d` steps at the root, and let it stay at the root once the walk is over.
+At the time `s` this path differs from the contour function, which runs at speed `2(n - 1)`, by at
+most `|2 s - d|`. For `d = 0` the step `k` is at the time `k / (2 n)`, and for `d = 1` it is at the
+time `(k + 1) / (2 n)`. -/
+theorem abs_interpolate_contour_sub_contourFunction_apply_le (t : PlaneTree α) (d : ℕ) (s : I) :
+    |interpolate (2 * t.size) (fun k ↦ (t.contour.getD (k - d) 0 : ℝ)) s - t.contourFunction s| ≤
+      |2 * (s : ℝ) - d| := by
+  have hstep (k : ℕ) : |(t.contour.getD (k + 1) 0 : ℝ) - t.contour.getD k 0| ≤ 1 := by
+    exact_mod_cast t.abs_contour_getD_succ_sub_le_one k
+  have hsize : ((2 * t.size : ℕ) : ℝ) * s - d - (2 * (t.size - 1) : ℕ) * s = 2 * s - d := by
+    push_cast [Nat.cast_sub (Nat.succ_le_of_lt t.size_pos)]
+    ring
+  have h := abs_interpolate_comp_sub_apply_sub_interpolate_apply_le
+    (f := fun k ↦ (t.contour.getD k 0 : ℝ)) hstep (2 * t.size) (2 * (t.size - 1)) d s
+  rwa [hsize, one_mul, ← contourFunction_eq_interpolate] at h
+
+/-- For a tree with `n` vertices, the contour run at speed `2 n` after waiting `d` steps at the root
+is at uniform distance at most `max d (2 - d)` from the contour function. This bound is `1` for
+`d = 1`, its smallest value, and `2` without delay. -/
+theorem dist_interpolate_contour_contourFunction_le (t : PlaneTree α) (d : ℕ) :
+    dist (interpolate (2 * t.size) fun k ↦ (t.contour.getD (k - d) 0 : ℝ)) t.contourFunction ≤
+      max (d : ℝ) (2 - d) := by
+  refine (ContinuousMap.dist_le (le_max_of_le_left d.cast_nonneg)).2 fun s ↦
+    (t.abs_interpolate_contour_sub_contourFunction_apply_le d s).trans <| abs_le.2 ⟨?_, ?_⟩
+  · linarith [s.property.1, le_max_left (d : ℝ) (2 - d)]
+  · linarith [s.property.2, le_max_right (d : ℝ) (2 - d)]
 
 /-- If the walk visits `u` at the step `j` and `v` at the step `k`, the minimum of the contour
 function between the times of these steps is the length of the longest common prefix of `u` and `v`,

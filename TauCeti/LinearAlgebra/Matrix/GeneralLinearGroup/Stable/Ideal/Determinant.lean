@@ -122,7 +122,7 @@ determinant. -/
 @[simp]
 theorem coe_det_mk_of {n : ℕ} {u : GL (Fin n) R} (hu : of R n u ∈ congruenceSubgroup I) :
     (det I (mk I ⟨of R n u, hu⟩) : Rˣ) = Matrix.GeneralLinearGroup.det u := by
-  rw [coe_det, toAlgebraicK1_mk, ← AlgebraicK1.mk_apply, AlgebraicK1.det_mk]
+  rw [coe_det, toAlgebraicK1_mk_of, AlgebraicK1.det_mk]
 
 /-- The relative determinant of the class `[(u)]` of `u ∈ U(R, I)` is `u`. -/
 @[simp]

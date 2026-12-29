@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Homology.Monoidal.Tensor.LocalizedSingle
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.Single
 public import TauCeti.CategoryTheory.ObjectProperty.Homology
 import TauCeti.Algebra.Homology.Single.Cokernel
+import TauCeti.CategoryTheory.Abelian.Exact
 import TauCeti.CategoryTheory.Limits.Preserves.NatTrans
 
 /-!
@@ -24,7 +25,7 @@ If every object has such a resolution by flat objects in nonpositive degrees
 (`TauCeti.HasFlatResolutions`), then `Tor_n(X, Y)` vanishes in negative homological degrees, so
 `Tor₀(-, Y)` is right exact. When the tensor product is right exact as well, the canonical morphism
 `Tor₀(X, Y) ⟶ X ⊗ Y` is an isomorphism: it is one for flat `X`, and every `X` is the cokernel of a
-morphism of flat objects.
+morphism of flat objects. It follows that `X` is flat if and only if `Tor₁(X, -)` vanishes.
 
 ## Main declarations
 
@@ -35,6 +36,8 @@ morphism of flat objects.
 * `TauCeti.derivedTorZeroHom`: the canonical morphism `Tor₀(X, Y) ⟶ X ⊗ Y`. It is invertible if `X`
   is flat (`TauCeti.isIso_derivedTorZeroHom_app_app_of_flat_left`).
 * `TauCeti.derivedTorZeroIso`: the natural isomorphism `Tor₀(X, Y) ≅ X ⊗ Y`.
+* `TauCeti.preservesFiniteLimits_tensorLeft_iff_isZero_derivedTor_one`: the `Tor₁` criterion for
+  flatness.
 
 ## References
 
@@ -345,5 +348,25 @@ lemma derivedTorZeroIso_hom [∀ X : C, PreservesFiniteColimits (MonoidalCategor
 lemma derivedTorZeroIso_inv [∀ X : C, PreservesFiniteColimits (MonoidalCategory.tensorLeft X)] :
     (derivedTorZeroIso C).inv = inv (derivedTorZeroHom C) :=
   (rfl)
+
+section Flat
+
+variable [∀ X : C, PreservesFiniteColimits (MonoidalCategory.tensorLeft X)]
+
+/-- **The `Tor₁` criterion for flatness.** Tensoring with `X` is exact if and only if `Tor₁(X, Y)`
+vanishes for every `Y`. -/
+theorem preservesFiniteLimits_tensorLeft_iff_isZero_derivedTor_one (X : C) :
+    PreservesFiniteLimits (MonoidalCategory.tensorLeft X) ↔
+      ∀ Y : C, IsZero (((derivedTor C 1).obj X).obj Y) := by
+  refine ⟨fun _ Y ↦ isZero_derivedTor_succ_of_flat_left X Y 0, fun h ↦ ?_⟩
+  have : ((derivedTor C 0).obj X).PreservesMonomorphisms := ⟨fun g _ ↦
+    have hS : (ShortComplex.mk _ _ (cokernel.condition g)).ShortExact :=
+      { exact := ShortComplex.exact_cokernel g }
+    (hS.exact_derivedTorδ₂_map_f X 0).mono_g ((h _).eq_of_src _ _)⟩
+  have : (MonoidalCategory.tensorLeft X).PreservesMonomorphisms :=
+    .of_iso ((derivedTorZeroIso C).app X)
+  exact Functor.preservesFiniteLimits_of_preservesMonomorphisms _
+
+end Flat
 
 end TauCeti
