@@ -25,7 +25,7 @@ extends by zero to a section in `Lᵖ(E, μ)` of the same norm
 
 * restricting an extension gives back the section
   (`TauCeti.LpSection.restrictL_extendByZeroₗᵢ`);
-* extending a restriction is multiplication by the indicator function `1_U`
+* for measurable `U`, extending a restriction is multiplication by the indicator function `1_U`
   (`TauCeti.LpSection.extendByZeroₗᵢ_restrictL`);
 * the extensions are exactly the sections vanishing almost everywhere off `U`
   (`TauCeti.LpSection.exists_extendByZeroₗᵢ_eq_iff`).
@@ -36,12 +36,12 @@ and `Lᵖ(E, μ)` is the `ℓᵖ` product of `Lᵖ(E, μ|_U)` and `Lᵖ(E, μ|_{
 
 For `p = 2` and fibres with inner products this is an orthogonal splitting: restriction is the
 adjoint of extension by zero (`TauCeti.LpSection.adjoint_extendByZeroₗᵢ`), extensions from `U` and
-from its complement are orthogonal, and multiplication by `1_U` is the orthogonal projection onto
-the sections vanishing almost everywhere off `U`
+from its complement are orthogonal, and for measurable `U`, multiplication by `1_U` is the
+orthogonal projection onto the sections vanishing almost everywhere off `U`
 (`TauCeti.LpSection.isStarProjection_lpSMulL_linftyIndicator`).
 
-Multiplication by `1_U` has norm `1` when `Lᵖ(E, μ|_U)` is nonzero and norm `0` otherwise, for an
-arbitrary measure (`TauCeti.LpSection.norm_lpSMulL_linftyIndicator_eq_one_iff`,
+For measurable `U`, multiplication by `1_U` has norm `1` when `Lᵖ(E, μ|_U)` is nonzero and norm `0`
+otherwise, for an arbitrary measure (`TauCeti.LpSection.norm_lpSMulL_linftyIndicator_eq_one_iff`,
 `TauCeti.LpSection.norm_lpSMulL_linftyIndicator_eq_zero_iff`). In particular the norm is `1` when
 the model fibre is nonzero, `μ` is σ-finite and `μ U ≠ 0`
 (`TauCeti.LpSection.norm_lpSMulL_linftyIndicator_eq_one`). A measure all of whose nonzero values are

@@ -17,7 +17,8 @@ Let `E → M` and `E' → N` be vector bundles, let `ψ : N → M` be a map of t
 `A y : E (ψ y) →L[𝕜] E' y` be a family of continuous linear maps, a *bundle map covering `ψ`*. It
 is *a.e.-strongly measurable* (`TauCeti.AEStronglyMeasurableBundleMap`) when, for every vector `v`
 of the model fibre of `E` and every pair of atlas charts, the coordinates of `A y` applied to the
-vector with coordinates `v` are a.e.-strongly measurable. Bundle maps that are continuous in charts
+vector with coordinates `v` are a.e.-strongly measurable. When `ψ` is a.e.-measurable, and `N` or
+the model fibre of `E'` is second countable, bundle maps that are continuous in charts
 (`TauCeti.IsContinuousBundleMap`) have this property.
 
 Let `M` be second countable and `ψ` quasi-measure-preserving. Then `A` is a.e.-strongly measurable
@@ -34,13 +35,14 @@ charts. This is the regularity that a bundle map needs to act on `Lᵖ` sections
 ## Main results
 
 * `TauCeti.IsContinuousBundleMap.aestronglyMeasurableBundleMap`: continuity in charts implies
-  measurability.
+  measurability, when `ψ` is a.e.-measurable and `N` or the model fibre of `E'` is second countable.
 * `TauCeti.AEStronglyMeasurableSection.comp_bundleMap`: transported measurable sections are
-  measurable.
+  measurable, when `M` is second countable and `ψ` is quasi-measure-preserving.
 * `TauCeti.AEStronglyMeasurableBundleMap.add`, `TauCeti.AEStronglyMeasurableBundleMap.smul`,
   `TauCeti.AEStronglyMeasurableBundleMap.comp`, `TauCeti.AEStronglyMeasurableBundleMap.adjoint`:
-  sums, scalar multiples, composites and fibrewise adjoints of measurable bundle maps are
-  measurable.
+  sums, scalar multiples, composites and, for `E` of finite rank, fibrewise adjoints of measurable
+  bundle maps are measurable. For composites, the middle base is second countable and the map into
+  it is quasi-measure-preserving.
 
 ## References
 
@@ -124,48 +126,6 @@ protected theorem smul {φ : N → 𝕜} (hφ : AEStronglyMeasurable φ ν)
   fun e _ e' _ v ↦ ((hφ.mono_measure restrict_le_self).smul (hA e e' v)).congr
     (.of_forall fun y ↦ by simp only [Pi.smul_apply', _root_.smul_apply, map_smul])
 
-/-- The composite `z ↦ A₂ z ∘ A (ψ₂ z)` of a.e.-strongly measurable bundle maps `A`, covering any
-map `ψ`, and `A₂`, covering a quasi-measure-preserving map `ψ₂`, is a.e.-strongly measurable. -/
-protected theorem comp [OpensMeasurableSpace N] [SecondCountableTopology N] [MeasurableSpace P]
-    {ρ : Measure P} {ψ₂ : P → N} {A₂ : ∀ z, E' (ψ₂ z) →L[𝕜] E'' z}
-    (hA₂ : AEStronglyMeasurableBundleMap 𝕜 F' F'' ψ₂ ρ A₂)
-    (hA : AEStronglyMeasurableBundleMap 𝕜 F F' ψ ν A) (hψ₂ : QuasiMeasurePreserving ψ₂ ρ ν) :
-    AEStronglyMeasurableBundleMap 𝕜 F F'' (ψ ∘ ψ₂) ρ (fun z ↦ (A₂ z).comp (A (ψ₂ z))) := by
-  intro e _ e'' _ v
-  cases isEmpty_or_nonempty N
-  · have : IsEmpty P := Function.isEmpty ψ₂
-    exact .of_subsingleton_dom
-  -- Cover the domain by the parts lying over the base sets of countably many charts `e'` of the
-  -- middle bundle. On each part, the chart expression of the composite is that of `A₂` applied to
-  -- that of `A`, and the former is continuous in the vector and measurable in the point.
-  obtain ⟨p, hp⟩ := FiberBundle.exists_iUnion_baseSet_trivializationAt_eq_univ F' E' (B := N)
-  have hcover : (ψ ∘ ψ₂) ⁻¹' e.baseSet ∩ e''.baseSet =
-      ⋃ n, (ψ ∘ ψ₂) ⁻¹' e.baseSet ∩ e''.baseSet ∩
-        ψ₂ ⁻¹' (trivializationAt F' E' (p n)).baseSet := by
-    rw [← inter_iUnion, ← preimage_iUnion, hp, preimage_univ, inter_univ]
-  rw [hcover, aestronglyMeasurable_iUnion_iff]
-  intro n
-  set e' := trivializationAt F' E' (p n)
-  have hsub : (ψ ∘ ψ₂) ⁻¹' e.baseSet ∩ e''.baseSet ∩ ψ₂ ⁻¹' e'.baseSet ⊆
-      ψ₂ ⁻¹' (ψ ⁻¹' e.baseSet ∩ e'.baseSet) := fun _ hz ↦ ⟨hz.1.1, hz.2⟩
-  have hsub₂ : (ψ ∘ ψ₂) ⁻¹' e.baseSet ∩ e''.baseSet ∩ ψ₂ ⁻¹' e'.baseSet ⊆
-      ψ₂ ⁻¹' e'.baseSet ∩ e''.baseSet := fun _ hz ↦ ⟨hz.2, hz.1.2⟩
-  have hc : AEStronglyMeasurable
-      (fun z ↦ e'.continuousLinearMapAt 𝕜 (ψ₂ z) (A (ψ₂ z) (e.symmL 𝕜 (ψ (ψ₂ z)) v)))
-      (ρ.restrict ((ψ ∘ ψ₂) ⁻¹' e.baseSet ∩ e''.baseSet ∩ ψ₂ ⁻¹' e'.baseSet)) :=
-    ((hA e e' v).comp_quasiMeasurePreserving (hψ₂.restrict (mapsTo_preimage _ _))).mono_measure
-      (restrict_mono hsub le_rfl)
-  refine (hc.apply_of_forall_of_continuousAt
-    (g := fun z w ↦ e''.continuousLinearMapAt 𝕜 z (A₂ z (e'.symmL 𝕜 (ψ₂ z) w)))
-    (fun w ↦ (hA₂ e' e'' w).mono_measure (restrict_mono hsub₂ le_rfl))
-    (ae_of_all _ fun z ↦ ((e''.continuousLinearMapAt 𝕜 z).continuous.comp
-      ((A₂ z).continuous.comp (e'.symmL 𝕜 (ψ₂ z)).continuous)).continuousAt)).congr ?_
-  filter_upwards [ae_restrict_of_ae_restrict_of_subset inter_subset_right (ae_restrict_mem₀
-    (hψ₂.aemeasurable.nullMeasurableSet_preimage e'.open_baseSet.measurableSet))] with z hz
-  -- The two sides differ by unfolding `ψ ∘ ψ₂` inside the fibre, which `rw` cannot reach.
-  rw [e'.symmL_continuousLinearMapAt hz, ContinuousLinearMap.comp_apply]
-  rfl
-
 end AEStronglyMeasurableBundleMap
 
 /-! ### Bundle maps continuous in charts -/
@@ -241,6 +201,30 @@ variable (𝕜 F E μ) in
 protected theorem id :
     AEStronglyMeasurableBundleMap 𝕜 F F id μ (fun x ↦ ContinuousLinearMap.id 𝕜 (E x)) :=
   (aestronglyMeasurableBundleMap_iff_forall_section (.id μ)).2 fun _ hs ↦ hs
+
+omit [MeasurableSpace M] [OpensMeasurableSpace M] [SecondCountableTopology M] in
+/-- The composite `z ↦ A₂ z ∘ A (ψ₂ z)` of a.e.-strongly measurable bundle maps `A`, covering any
+map `ψ`, and `A₂`, covering a quasi-measure-preserving map `ψ₂`, is a.e.-strongly measurable. -/
+protected theorem comp [OpensMeasurableSpace N] [SecondCountableTopology N] [MeasurableSpace P]
+    {ρ : Measure P} {ψ₂ : P → N} {A₂ : ∀ z, E' (ψ₂ z) →L[𝕜] E'' z}
+    (hA₂ : AEStronglyMeasurableBundleMap 𝕜 F' F'' ψ₂ ρ A₂)
+    (hA : AEStronglyMeasurableBundleMap 𝕜 F F' ψ ν A) (hψ₂ : QuasiMeasurePreserving ψ₂ ρ ν) :
+    AEStronglyMeasurableBundleMap 𝕜 F F'' (ψ ∘ ψ₂) ρ (fun z ↦ (A₂ z).comp (A (ψ₂ z))) := by
+  intro e _ e'' _ v
+  -- Over the base set of `e`, `A` sends the vectors with coordinates `v` to a measurable section
+  -- of `E'`, which `A₂` transports to a measurable section of `E''`.
+  have hB : AEStronglyMeasurableSection 𝕜 F' (ν.restrict (ψ ⁻¹' e.baseSet))
+      (fun y ↦ A y (e.symmL 𝕜 (ψ y) v)) := .mk fun e' _ ↦ by
+    rw [restrict_restrict e'.open_baseSet.measurableSet, inter_comm]
+    exact hA e e' v
+  have hA₂' : AEStronglyMeasurableBundleMap 𝕜 F' F'' ψ₂
+      (ρ.restrict (ψ₂ ⁻¹' (ψ ⁻¹' e.baseSet))) A₂ :=
+    fun e' _ e'' _ w ↦ (hA₂ e' e'' w).mono_measure (restrict_mono subset_rfl restrict_le_self)
+  have h := (hB.comp_bundleMap hA₂' (hψ₂.restrict
+    (mapsTo_preimage _ _))).aestronglyMeasurable_continuousLinearMapAt e''
+  rw [preimage_comp, ← restrict_restrict_of_subset inter_subset_left]
+  -- The integrands differ by unfolding `ψ ∘ ψ₂` inside the fibre, which `rw` cannot reach.
+  exact h.mono_measure (restrict_mono inter_subset_right le_rfl)
 
 end AEStronglyMeasurableBundleMap
 

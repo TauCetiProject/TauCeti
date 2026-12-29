@@ -34,8 +34,9 @@ a trivial line bundle they are the Koopman operators `f ↦ f ∘ φ⁻¹`. Math
 fibre maps.
 
 The only regularity asked of the bundle map is that it is a.e.-strongly measurable in charts
-(`TauCeti.AEStronglyMeasurableBundleMap`), which makes transported sections measurable. Bundle maps
-that are continuous in charts have this property
+(`TauCeti.AEStronglyMeasurableBundleMap`), which makes transported sections measurable. When `ψ` is
+a.e.-measurable, and `N` or the model fibre of `E'` is second countable, bundle maps that are
+continuous in charts have this property
 (`TauCeti.IsContinuousBundleMap.aestronglyMeasurableBundleMap`). The map `ψ` itself need not be
 continuous, only measure preserving. Sums, multiples and adjoints of these operators are treated in
 `TauCeti.MeasureTheory.Function.LpSection.BundleMap.Algebra`.
