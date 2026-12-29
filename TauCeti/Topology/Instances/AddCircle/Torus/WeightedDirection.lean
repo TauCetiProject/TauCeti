@@ -44,10 +44,18 @@ namespace TorusWeightedDirection
 /-- The weighted direction represented by a real vector. -/
 def ofVector : ℝ × ℝ → TorusWeightedDirection := Quotient.mk (MulAction.orbitRel ℤˣ (ℝ × ℝ))
 
+/-- The weighted-direction projection is the quotient map for the integer-unit action. -/
+theorem ofVector_def : ofVector = Quotient.mk (MulAction.orbitRel ℤˣ (ℝ × ℝ)) := (rfl)
+
 /-- Two vectors represent the same weighted direction exactly when they agree up to sign. -/
 theorem ofVector_eq_iff (v w : ℝ × ℝ) :
     ofVector v = ofVector w ↔ v = w ∨ v = -w :=
   Quotient.eq.trans MulAction.orbitRel_intUnits_iff
+
+/-- A vector and its negation represent the same weighted direction. -/
+@[simp]
+theorem ofVector_neg (v : ℝ × ℝ) : ofVector (-v) = ofVector v :=
+  (ofVector_eq_iff (-v) v).mpr (Or.inr rfl)
 
 /-- The projection from real vectors to weighted directions is an open quotient map. -/
 theorem isOpenQuotientMap_ofVector : IsOpenQuotientMap ofVector :=
@@ -66,7 +74,7 @@ noncomputable def absDet (d e : TorusWeightedDirection) : ℝ :=
 @[simp]
 theorem absDet_ofVector (v w : ℝ × ℝ) :
     absDet (ofVector v) (ofVector w) = |v.1 * w.2 - v.2 * w.1| := by
-  rw [absDet, ofVector, Quotient.liftOn₂'_mk, Module.Basis.det_finTwoProd_apply]
+  rw [absDet, ofVector_def, Quotient.liftOn₂'_mk, Module.Basis.det_finTwoProd_apply]
 
 /-- The absolute determinant pairing is symmetric. -/
 theorem absDet_comm (d e : TorusWeightedDirection) : absDet d e = absDet e d := by
