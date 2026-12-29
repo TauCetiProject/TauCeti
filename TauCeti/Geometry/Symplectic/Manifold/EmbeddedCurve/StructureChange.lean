@@ -84,6 +84,11 @@ theorem toFun_ofEqOn : (C.ofEqOn h).toFun = C.toFun :=
 theorem range_toFun_ofEqOn : range (C.ofEqOn h).toFun = range C.toFun :=
   (rfl)
 
+/-- Regarding an embedded curve as a curve for `J'` does not change its genus. -/
+@[simp]
+theorem genus_ofEqOn : RiemannSurface.genus (C.ofEqOn h).carrier = RiemannSurface.genus C.carrier :=
+  (rfl)
+
 /-- The class of an embedded curve does not change with the structure off its image. -/
 @[simp]
 theorem homologyClass_ofEqOn : (C.ofEqOn h).homologyClass = C.homologyClass := by
@@ -129,27 +134,23 @@ theorem mem_squareZeroTorusImages_congr [T2Space X] {B : IntersectionForm X} :
   rw [mem_squareZeroTorusImages, mem_squareZeroTorusImages, embeddedCurveClass_congr h]
   refine and_congr_left' ⟨?_, ?_⟩
   · rintro ⟨C, rfl, hg⟩
-    exact ⟨C.ofEqOn fun y hy ↦ (h y hy).symm, C.range_toFun_ofEqOn _, hg⟩
+    exact ⟨C.ofEqOn fun y hy ↦ (h y hy).symm, C.range_toFun_ofEqOn _, (C.genus_ofEqOn _).trans hg⟩
   · rintro ⟨C, rfl, hg⟩
-    exact ⟨C.ofEqOn h, C.range_toFun_ofEqOn h, hg⟩
+    exact ⟨C.ofEqOn h, C.range_toFun_ofEqOn h, (C.genus_ofEqOn h).trans hg⟩
 
 omit h in
 /-- **Configurations persist when the structure changes off their components.** If `J' = J` at the
 points of the components of `l`, then `l` is a configuration of embedded images through given points
 in the class `A` for `J'` exactly when it is one for `J`. -/
-theorem mem_pointConfigurations_embeddedCurveClass_congr [T2Space X] {P : Type*}
-    {pts : Set X → Finset P} {A : secondHomology X} {l : Set X →₀ ℕ}
+theorem mem_pointConfigurations_embeddedCurveClass_congr [T2Space X] {r : Set X → Set X → Prop}
+    {P : Type*} {pts : Set X → Finset P} {A : secondHomology X} {l : Set X →₀ ℕ}
     (h : ∀ S ∈ l.support, ∀ y ∈ S, J'.toEndomorphism y = J.toEndomorphism y) :
-    l ∈ pointConfigurations Disjoint (embeddedCurveClass J') pts
+    l ∈ pointConfigurations r (embeddedCurveClass J') pts
         {S | IsEmbeddedPseudoholomorphicImage J' S} A ↔
-      l ∈ pointConfigurations Disjoint (embeddedCurveClass J) pts
-        {S | IsEmbeddedPseudoholomorphicImage J S} A := by
-  rw [mem_pointConfigurations, mem_pointConfigurations, mem_compatibleConfigurations,
-    mem_compatibleConfigurations, Finsupp.linearCombination_apply, Finsupp.linearCombination_apply,
-    Finsupp.sum_congr (g2 := fun S m ↦ m • embeddedCurveClass J S)
-      fun S hS ↦ congrArg (l S • ·) (embeddedCurveClass_congr (h S hS))]
-  exact and_congr_left' (and_congr_left'
-    (forall₂_congr fun S hS ↦ isEmbeddedPseudoholomorphicImage_congr (h S hS)))
+      l ∈ pointConfigurations r (embeddedCurveClass J) pts
+        {S | IsEmbeddedPseudoholomorphicImage J S} A :=
+  mem_pointConfigurations_congr (fun S hS ↦ embeddedCurveClass_congr (h S hS))
+    fun S hS ↦ isEmbeddedPseudoholomorphicImage_congr (h S hS)
 
 end Image
 
@@ -196,7 +197,10 @@ theorem embeddedCurveIncidenceSign_congr
   · by_cases hy : ∀ i, y i ∈ S
     · obtain ⟨C, x, rfl, rfl, hC⟩ := hS.exists_embeddedCurveIncidenceSign_eq hE hy
       rw [hC, ← C.incidenceSign_ofEqOn h]
-      exact embeddedCurveIncidenceSign_range hE (C.ofEqOn h') x
+      have hC' := embeddedCurveIncidenceSign_range hE (C.ofEqOn h') x
+      -- The image and the parametrization of `C.ofEqOn h'` are those of `C`.
+      rw [C.range_toFun_ofEqOn h', C.toFun_ofEqOn h'] at hC'
+      exact hC'
     · obtain ⟨i, hi⟩ := not_forall.1 hy
       rw [embeddedCurveIncidenceSign_of_notMem hE hi, embeddedCurveIncidenceSign_of_notMem hE hi]
   · rw [embeddedCurveIncidenceSign_of_not hE hS,
@@ -219,25 +223,27 @@ theorem pointIncidenceSign_congr [RiemannianBundle (fun y : X ↦ TangentSpace I
   rw [pointIncidenceSign_def, pointIncidenceSign_def, embeddedCurveIncidenceSign_congr h]
 
 /-- **The pairing `κ · [S]` depends only on the almost complex structure on `S`.** Let `J` and `J'`
-induce the same orientation of the closed four-manifold `X`, and let `S` be an embedded
-`J`-holomorphic image at whose points `J' = J`. Then the canonical classes of `J` and `J'` have the
-same intersection number with `[S]`: by the adjunction formula it is `2 g - 2 - [S] · [S]`, for the
-genus `g` of `S`. -/
+induce the same orientation of the closed four-manifold `X`, and let `S` be a set at whose points
+`J' = J`. Then the canonical classes of `J` and `J'` have the same intersection number with `[S]`.
+If `S` is an embedded `J`-holomorphic image, by the adjunction formula it is `2 g - 2 - [S] · [S]`,
+for the genus `g` of `S`; otherwise `[S]` is zero. -/
 theorem intersectionForm_canonicalClass_congr [CompactSpace X]
     (G' : Type) [NormedAddCommGroup G'] [NormedSpace ℂ G'] [FiniteDimensional ℂ G']
     [Fact (finrank ℝ E = 2 * finrank ℂ G')] (hE : finrank ℝ E = 4)
-    (ho : J'.orientation hE = J.orientation hE) (hS : IsEmbeddedPseudoholomorphicImage J S)
+    (ho : J'.orientation hE = J.orientation hE)
     (h : ∀ y ∈ S, J'.toEndomorphism y = J.toEndomorphism y) :
     ((J.orientation hE).toHomologicalOrientation hE).intersectionForm hE rfl
         (J'.canonicalClass G' hE) (embeddedCurveClass J S) =
       ((J.orientation hE).toHomologicalOrientation hE).intersectionForm hE rfl
         (J.canonicalClass G' hE) (embeddedCurveClass J S) := by
-  obtain ⟨C, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 hS
-  have h₁ := C.two_mul_genus_sub_two_eq_add_canonicalClass G' hE
-  have h₂ := (C.ofEqOn h).two_mul_genus_sub_two_eq_add_canonicalClass G' hE
-  rw [C.homologyClass_ofEqOn, ho] at h₂
-  rw [embeddedCurveClass_range]
-  exact add_left_cancel (h₂.symm.trans h₁)
+  by_cases hS : IsEmbeddedPseudoholomorphicImage J S
+  · obtain ⟨C, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 hS
+    have h₁ := C.two_mul_genus_sub_two_eq_add_canonicalClass G' hE
+    have h₂ := (C.ofEqOn h).two_mul_genus_sub_two_eq_add_canonicalClass G' hE
+    rw [C.genus_ofEqOn, C.homologyClass_ofEqOn, ho] at h₂
+    rw [embeddedCurveClass_range]
+    exact add_left_cancel (h₂.symm.trans h₁)
+  · rw [embeddedCurveClass_of_not hS, map_zero, map_zero]
 
 end SmoothAlmostComplexStructure
 

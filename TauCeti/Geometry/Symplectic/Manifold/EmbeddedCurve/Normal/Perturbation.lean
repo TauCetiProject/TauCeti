@@ -17,8 +17,9 @@ import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.StructureChange
 # Perturbing `J` to make all curves of a configuration regular
 
 Let `X` be a closed four-manifold with an almost complex structure `J` compatible with a two-form
-`σ`, and let `y i` be finitely many distinct points of `X`. Taubes's count of the curves through the
-points is defined when two conditions hold for every component `S` of the configurations it counts:
+`σ`, and let `y i` be finitely many distinct points of `X`. For Taubes's count of the curves through
+the points to be the invariant one, the components `S` of the configurations it counts must be
+regular, which means:
 
 * if `S` is a torus of square zero, its normal operator is nondegenerate on all finite covers
   (`TauCeti.NormallyFramedTorus.IsNondegenerateOnCovers`);
@@ -26,6 +27,9 @@ points is defined when two conditions hold for every component `S` of the config
   on `S`, is bijective, so that the sign `TauCeti.SmoothAlmostComplexStructure.pointIncidenceSign`
   of `S` is nonzero. This requires the number of these points to be half the index
   `[S] · [S] - κ · [S]`.
+
+The invariant count also needs finitely many configurations and points off the square-zero tori;
+these conditions are not addressed here.
 
 This file shows that both conditions can be achieved at once for finitely many pairwise disjoint
 embedded `J`-holomorphic images, by a `C^∞`-small change of `J` among the structures compatible with
@@ -41,8 +45,9 @@ about which nothing is claimed.
 One image is made regular by `TauCeti.NormallyFramedTorus.`
 `exists_compatible_mem_nhds_isNondegenerateOnCovers` or by `TauCeti.EmbeddedPseudoholomorphicCurve.`
 `exists_compatible_mem_nhds_embeddedCurveIncidenceSign_ne_zero`. For several images the structure is
-changed near one image at a time, away from the others. This keeps the images already treated
-regular, since both conditions depend only on the structure near the image
+changed near one image at a time, away from the others
+(`TauCeti.SmoothAlmostComplexStructure.exists_mem_nhds_forall_of_pairwise_disjoint`). This keeps the
+images already treated regular, since both conditions depend only on the structure near the image
 (`TauCeti.NormallyFramedTorus.exists_torusCoeff_eq_of_eventuallyEq`,
 `TauCeti.SmoothAlmostComplexStructure.pointIncidenceSign_congr`). The index of the images does not
 change, by the adjunction formula
@@ -155,62 +160,6 @@ theorem IsEmbeddedPseudoholomorphicImage.exists_compatible_mem_nhds_regular {S :
 
 variable {ι : Type*} [Finite ι] {S : ι → Set X}
 
-/-- The perturbation of finitely many disjoint images, for the images indexed by a finite set `s`.
-The structure is not changed on the other images either. -/
-private theorem exists_compatible_mem_forall_mem_regular
-    (hS : ∀ i, IsEmbeddedPseudoholomorphicImage J (S i)) (hd : Pairwise (Disjoint on S))
-    (h₀ : σ.Compatible J) {O : Set X} (hO : IsOpen O) (hSO : ∀ i, S i ⊆ O) (hy : Injective y)
-    (s : Finset ι) :
-    letI := frameTopology e U hU
-    ∀ 𝒰, IsOpen 𝒰 → J ∈ 𝒰 → ∃ J' ∈ 𝒰, σ.Compatible J' ∧
-      (∀ z ∉ O, J'.toEndomorphism z = J.toEndomorphism z) ∧
-      ∀ i, (∀ z ∈ S i, J'.toEndomorphism z = J.toEndomorphism z) ∧ (i ∈ s →
-        (∀ T : NormallyFramedTorus J' hE, range T.toSmoothEmbedding = S i →
-          T.IsNondegenerateOnCovers) ∧
-        (S i ∉ squareZeroTorusImages J B[J] →
-          2 * ({p | y p ∈ S i}.ncard : ℤ) =
-            B[J] (embeddedCurveClass J (S i)) (embeddedCurveClass J (S i)) -
-              B[J] (J.canonicalClass G' hE) (embeddedCurveClass J (S i)) →
-          J'.pointIncidenceSign hE y (S i) ≠ 0)) := by
-  classical
-  intro 𝒰 h𝒰 hJ𝒰
-  let := frameTopology e U hU
-  induction s using Finset.induction_on with
-  | empty => exact ⟨J, hJ𝒰, h₀, by simp, by simp⟩
-  | insert i s his ih =>
-    obtain ⟨J₁, hJ₁𝒰, hσ₁, hO₁, hS₁⟩ := ih
-    -- Separate the `i`-th image from the others, and change `J₁` only near the `i`-th image.
-    obtain ⟨Vi, V', hVi, hV', hSVi, hSV', hVd⟩ := SeparatedNhds.of_isCompact_isCompact
-      (hS i).isCompact ((toFinite {j | j ≠ i}).isCompact_biUnion fun j _ ↦ (hS j).isCompact)
-      (disjoint_iUnion₂_right.2 fun j hj ↦ hd (Ne.symm hj))
-    have hJi := (hS₁ i).1
-    have hoJ := hσ₁.tames.orientation_congr h₀.tames hE
-    obtain ⟨J₂, hJ₂𝒰, hσ₂, hO₂, hJ₂i, hT₂, hne₂⟩ :=
-      ((isEmbeddedPseudoholomorphicImage_congr hJi).2 (hS i)).exists_compatible_mem_nhds_regular
-        hE G' e U hU hcover hσ₁ (hO.inter hVi) (subset_inter (hSO i) hSVi) hy 𝒰
-        (h𝒰.mem_nhds hJ₁𝒰)
-    refine ⟨J₂, hJ₂𝒰, hσ₂, fun z hz ↦ (hO₂ z fun h ↦ hz h.1).trans (hO₁ z hz), fun j ↦ ?_⟩
-    rcases eq_or_ne j i with rfl | hj
-    · -- The index of the `i`-th image for `J₁` is that for `J`.
-      rw [mem_squareZeroTorusImages_congr hJi, embeddedCurveClass_congr hJi, hoJ,
-        intersectionForm_canonicalClass_congr G' hE hoJ (hS j) hJi] at hne₂
-      exact ⟨fun z hz ↦ (hJ₂i z hz).trans (hJi z hz), fun _ ↦ ⟨hT₂, hne₂⟩⟩
-    · -- Near the `j`-th image `J₂` is `J₁`, so both conditions are unchanged.
-      have hSjV' : S j ⊆ V' := fun z hz ↦ hSV' (mem_biUnion hj hz)
-      have hJV' (z : X) (hz : z ∈ V') : J₂.toEndomorphism z = J₁.toEndomorphism z :=
-        hO₂ z fun h ↦ hVd.le_bot ⟨h.2, hz⟩
-      have hnear : ∀ᶠ z in 𝓝ˢ (S j), J₂.toEndomorphism z = J₁.toEndomorphism z :=
-        Filter.mem_of_superset (hV'.mem_nhdsSet.2 hSjV') hJV'
-      refine ⟨fun z hz ↦ (hJV' z (hSjV' hz)).trans ((hS₁ j).1 z hz), fun hjs ↦ ?_⟩
-      obtain ⟨hT₁, hne₁⟩ := (hS₁ j).2 ((Finset.mem_insert.1 hjs).resolve_left hj)
-      refine ⟨fun T hr ↦ ?_, fun hj₀ hjd ↦ ?_⟩
-      · obtain ⟨T₁, hΛ, hr₁, hν, hμ⟩ := T.exists_torusCoeff_eq_of_eventuallyEq (J' := J₁)
-          (hr ▸ hnear.mono fun _ ↦ Eq.symm)
-        exact (NormallyFramedTorus.isNondegenerateOnCovers_iff_of_torusCoeff_eq hΛ hν hμ).1
-          (hT₁ T₁ (hr₁.trans hr))
-      · rw [pointIncidenceSign_congr hnear]
-        exact hne₁ hj₀ hjd
-
 /-- **Finitely many disjoint images can be made regular at once.** Let `J` be compatible with `σ`,
 let `S i` be finitely many pairwise disjoint embedded `J`-holomorphic images in a closed
 four-manifold and `y p` finitely many distinct points. In every `C^∞` neighbourhood `𝒰` of `J` there
@@ -236,11 +185,36 @@ theorem exists_compatible_mem_nhds_forall_regular
           J'.pointIncidenceSign hE y (S i) ≠ 0) := by
   intro 𝒰 h𝒰
   let := frameTopology e U hU
-  have := Fintype.ofFinite ι
-  obtain ⟨𝒰', h𝒰', ho, hJ𝒰'⟩ := mem_nhds_iff.1 h𝒰
-  obtain ⟨J', hJ', hσ, hJO, h⟩ := exists_compatible_mem_forall_mem_regular hE G' e U hU hcover
-    hS hd h₀ hO hSO hy Finset.univ 𝒰' ho hJ𝒰'
-  exact ⟨J', h𝒰' hJ', hσ, hJO, fun i ↦ ⟨(h i).1, (h i).2 (Finset.mem_univ i)⟩⟩
+  -- Change `J` near one image at a time; both conditions depend only on the structure near the
+  -- image.
+  exact exists_mem_nhds_forall_of_pairwise_disjoint
+    (Q := fun i J' ↦ (∀ T : NormallyFramedTorus J' hE, range T.toSmoothEmbedding = S i →
+        T.IsNondegenerateOnCovers) ∧
+      (S i ∉ squareZeroTorusImages J B[J] →
+        2 * ({p | y p ∈ S i}.ncard : ℤ) =
+          B[J] (embeddedCurveClass J (S i)) (embeddedCurveClass J (S i)) -
+            B[J] (J.canonicalClass G' hE) (embeddedCurveClass J (S i)) →
+        J'.pointIncidenceSign hE y (S i) ≠ 0))
+    (fun i ↦ (hS i).isCompact) hd
+    (fun i J₁ J₂ hnear ⟨hT₁, hne₁⟩ ↦ ⟨fun T hr ↦ by
+        obtain ⟨T₁, hΛ, hr₁, hν, hμ⟩ := T.exists_torusCoeff_eq_of_eventuallyEq (J' := J₁)
+          (hr ▸ hnear.mono fun _ ↦ Eq.symm)
+        exact (NormallyFramedTorus.isNondegenerateOnCovers_iff_of_torusCoeff_eq hΛ hν hμ).1
+          (hT₁ T₁ (hr₁.trans hr)),
+      fun hi₀ hid ↦ by
+        rw [pointIncidenceSign_congr hnear]
+        exact hne₁ hi₀ hid⟩)
+    (fun i J₁ hσ₁ hJ₁ V hV hSV 𝒰 h𝒰 ↦ by
+      have hJi (z : X) (hz : z ∈ S i) := hJ₁.self_of_nhdsSet z hz
+      have hoJ := hσ₁.tames.orientation_congr h₀.tames hE
+      obtain ⟨J₂, hJ₂𝒰, hσ₂, hV₂, hJ₂i, hT₂, hne₂⟩ :=
+        ((isEmbeddedPseudoholomorphicImage_congr hJi).2 (hS i)).exists_compatible_mem_nhds_regular
+          hE G' e U hU hcover hσ₁ hV hSV hy 𝒰 h𝒰
+      -- The index of the `i`-th image for `J₁` is that for `J`.
+      rw [mem_squareZeroTorusImages_congr hJi, embeddedCurveClass_congr hJi, hoJ,
+        intersectionForm_canonicalClass_congr G' hE hoJ hJi] at hne₂
+      exact ⟨J₂, hJ₂𝒰, hσ₂, hV₂, hJ₂i, hT₂, hne₂⟩)
+    h₀ hO hSO 𝒰 h𝒰
 
 /-- **Configurations of the expected dimension can be made to count.** Let `J` be compatible with
 `σ`, let `y p` be finitely many distinct points of the closed four-manifold `X`, and let `l` be a
