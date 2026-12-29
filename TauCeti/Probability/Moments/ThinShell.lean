@@ -48,7 +48,7 @@ def thinShellVar (μ : Measure E) : ℝ :=
 theorem thinShellVar_def (μ : Measure E) :
     μ.thinShellVar = ∫ x, (‖x‖ ^ 2 - (finrank ℝ E : ℝ)) ^ 2 ∂μ := (rfl)
 
-theorem thinShellVar_nonneg (μ : Measure E) : 0 ≤ μ.thinShellVar :=
+@[simp] theorem thinShellVar_nonneg (μ : Measure E) : 0 ≤ μ.thinShellVar :=
   integral_nonneg fun _ ↦ sq_nonneg _
 
 /-- Root mean square deviation of the radius from the square root of the dimension. -/
@@ -58,7 +58,7 @@ def thinShellWidth (μ : Measure E) : ℝ :=
 theorem thinShellWidth_def (μ : Measure E) :
     μ.thinShellWidth = Real.sqrt (∫ x, (‖x‖ - Real.sqrt (finrank ℝ E)) ^ 2 ∂μ) := (rfl)
 
-theorem thinShellWidth_nonneg (μ : Measure E) : 0 ≤ μ.thinShellWidth :=
+@[simp] theorem thinShellWidth_nonneg (μ : Measure E) : 0 ≤ μ.thinShellWidth :=
   Real.sqrt_nonneg _
 
 @[simp] theorem thinShellWidth_sq (μ : Measure E) :
@@ -111,7 +111,7 @@ theorem MeasureTheory.Measure.directionalThinShellWidth_def (μ : Measure E) :
         Real.sqrt (finrank ℝ E) := (rfl)
 
 /-- Opposite unit directions give opposite mixed moments, so the width is nonnegative. -/
-theorem MeasureTheory.Measure.directionalThinShellWidth_nonneg (μ : Measure E) :
+@[simp] theorem MeasureTheory.Measure.directionalThinShellWidth_nonneg (μ : Measure E) :
     0 ≤ μ.directionalThinShellWidth := by
   rw [Measure.directionalThinShellWidth_def]
   refine div_nonneg ?_ (Real.sqrt_nonneg _)
