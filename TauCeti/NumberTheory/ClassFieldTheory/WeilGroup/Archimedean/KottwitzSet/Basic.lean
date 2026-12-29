@@ -45,6 +45,10 @@ cocharacters of `G`.
 
 ## Main results
 
+* `TauCeti.ClassFieldTheory.WeilGroupReal.algebraicCocycleEquiv`: for a commutative Hopf algebra
+  over `ℝ`, the equivalence between algebraic 1-cocycles and pairs `(ν, J)` satisfying
+  `J σ(J) = ν(-1)` and `J σ(ν) J⁻¹ = ν`.
+
 * `TauCeti.ClassFieldTheory.WeilGroupReal.algebraicCocycle_ext_j`,
   `TauCeti.ClassFieldTheory.WeilGroupReal.algebraicCocycleOfJ_newtonPoint_apply_j`: an algebraic
   1-cocycle of `W_ℝ` is determined by its pair `(ν, J)`, and it is recovered from it.
@@ -155,6 +159,37 @@ theorem algebraicCocycleOfJ_newtonPoint_apply_j (b : AlgebraicCocycle extension 
       (algebraicCocycle_apply_j_mul_conj_smul_apply_j b)
       (algebraicCocycle_apply_j_smul_scalarConjCocharacter b) = b :=
   algebraicCocycle_ext_j (by simp) (by simp)
+
+/-- The algebraic 1-cocycles of `W_ℝ` in `G(ℂ)` correspond to pairs of a cocharacter `ν` and
+a point `J` with `J σ(J) = ν(-1)` and `J σ(ν) J⁻¹ = ν`. -/
+noncomputable def algebraicCocycleEquiv (H : Type*) [CommSemiring H] [HopfAlgebra ℝ H] :
+    AlgebraicCocycle extension H ≃
+      {p : (ℂ ⊗[ℝ] H →ₐc[ℂ] LaurentPolynomial ℂ) × GaloisPoints ℝ H ℂ //
+        p.2 * Complex.conjAe • p.2 = ofCocharacter p.1 (-1) ∧
+          p.2 • p.1.scalarConjCocharacter Complex.conjAe = p.1} where
+  toFun b := ⟨(b.newtonPoint, b.toCrossedCocycle j),
+    algebraicCocycle_apply_j_mul_conj_smul_apply_j b,
+    algebraicCocycle_apply_j_smul_scalarConjCocharacter b⟩
+  invFun p := algebraicCocycleOfJ p.val.1 p.val.2 p.property.1 p.property.2
+  left_inv := algebraicCocycleOfJ_newtonPoint_apply_j
+  right_inv p := Subtype.ext <| Prod.ext
+    (newtonPoint_algebraicCocycleOfJ _ _ p.property.1 p.property.2)
+    (algebraicCocycleOfJ_apply_j _ _ p.property.1 p.property.2)
+
+/-- The forward map records the Newton point and the value of the cocycle at `j`. -/
+@[simp]
+theorem coe_algebraicCocycleEquiv_apply (b : AlgebraicCocycle extension H) :
+    (algebraicCocycleEquiv H b).val = (b.newtonPoint, b.toCrossedCocycle j) :=
+  (rfl)
+
+/-- The inverse constructs the cocycle from the admissible pair using `algebraicCocycleOfJ`. -/
+@[simp]
+theorem algebraicCocycleEquiv_symm_apply
+    {ν : ℂ ⊗[ℝ] H →ₐc[ℂ] LaurentPolynomial ℂ} {J : GaloisPoints ℝ H ℂ}
+    (h : J * Complex.conjAe • J = ofCocharacter ν (-1) ∧
+      J • ν.scalarConjCocharacter Complex.conjAe = ν) :
+    (algebraicCocycleEquiv H).symm ⟨(ν, J), h⟩ = algebraicCocycleOfJ ν J h.1 h.2 :=
+  (rfl)
 
 /-- **Equality in `B(ℝ, G)`**: the classes of `(ν, J)` and `(ν', J')` agree exactly when some
 `g ∈ G(ℂ)` satisfies `g ν g⁻¹ = ν'` and `g J σ(g)⁻¹ = J'`. -/
