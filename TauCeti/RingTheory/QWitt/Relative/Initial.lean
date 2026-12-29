@@ -158,6 +158,13 @@ theorem hom_app_verschiebung {d m : S} (h : (d : ℕ) ∈ divisors m)
 
 end Hom
 
+/-- For the relative q-FV-system of relative q-Witt vectors, the morphism out of the absolute q-Witt
+vectors consists of the structure maps `qW_m(R) → qW_m(R/A)`. -/
+@[simp]
+theorem systemHom_system_app (m : S) :
+    (QWittVector.systemHom (system Λ S R).toQFVSystem).app m = ofQWitt Λ m R :=
+  RingHom.ext fun x ↦ by simpa using (hom_app_ofQWitt (.id (system Λ S R)) m x).symm
+
 /-- **Initiality of relative q-Witt vectors**: there is exactly one morphism from the relative
 q-FV-system of relative q-Witt vectors of `R/A` to a relative q-FV-system over `R/A`. -/
 instance instUniqueSystemHom : Unique (RelativeQFVSystem.Hom (system Λ S R) Φ) where
@@ -254,10 +261,7 @@ theorem verschiebung_system_scalarHom_mul {d m : S} (h : (d : ℕ) ∈ divisors 
 theorem ofQWitt_map_algebraMap (m : ℕ+) (y : QWittVector m A) :
     ofQWitt Λ m R (QWittVector.map m (algebraMap A R) y) =
       (system Λ ⊤ R).scalarHom ⟨m, mem_top.2 m.pos⟩ (Λ.qComparison m y) := by
-  -- The identity of `system Λ ⊤ R` restricts to the morphism out of the absolute q-Witt vectors.
-  rw [← (system Λ ⊤ R).systemHom_app_map_algebraMap m (mem_top.2 m.pos) y,
-    ← hom_app_ofQWitt (.id (system Λ ⊤ R)), RelativeQFVSystem.Hom.id_toHom, QFVSystem.Hom.id_app,
-    RingHom.id_apply]
+  rw [← (system Λ ⊤ R).systemHom_app_map_algebraMap m (mem_top.2 m.pos) y, systemHom_system_app]
 
 /-- The relation `V_{m/d}(x y) = V_{m/d}(x) c_d(y)` in `qW_m(R/A)`, for `x ∈ qW_d(R)` and
 `y ∈ qW_d(A)`. On the right hand side `c_d(y)` can be replaced by any representative
@@ -299,6 +303,17 @@ def selfEquiv (m : ℕ+) : RelativeQWittVector Λ m A ≃ₐ[A] AdjoinRoot (X ^ 
 theorem selfEquiv_ofQWitt (m : ℕ+) (x : QWittVector m A) :
     selfEquiv Λ m (ofQWitt Λ m A x) = Λ.qComparison m x := by
   rw [selfEquiv, AlgEquiv.ofAlgHom_apply, systemHomApp_relativeComparisonSystem_ofQWitt]
+
+/-- The components of the morphism from the relative q-Witt vectors of `A/A` to the rings
+`A[q] / (q ^ m - 1)` are the isomorphisms `qW_m(A/A) ≃ A[q] / (q ^ m - 1)`. -/
+@[simp]
+theorem systemHom_relativeComparisonSystem_app (m : ℕ+) (x : RelativeQWittVector Λ m A) :
+    (systemHom Λ.relativeComparisonSystem).app ⟨m, mem_top.2 m.pos⟩ x = selfEquiv Λ m x := by
+  induction x using induction_on with
+  | smul_ofQWitt a x =>
+    rw [RelativeQFVSystem.Hom.app_smul, hom_app_ofQWitt, map_smul, selfEquiv_ofQWitt,
+      Λ.relativeComparisonSystem_toQFVSystem, Λ.systemHom_comparisonSystem_app]
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
 
 @[simp]
 theorem selfEquiv_symm_apply (m : ℕ+) (x : AdjoinRoot (X ^ (m : ℕ) - 1 : A[X])) :
