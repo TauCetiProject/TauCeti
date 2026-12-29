@@ -21,15 +21,15 @@ for an additive commutative group.
 
 ## Main definitions and statements
 
-* `TauCeti.IsPeriodicCharge`: `N`-periodicity. By `TauCeti.isPeriodicCharge_iff_basis` it suffices
+* `TauCeti.IsPeriodicCharge`: `N`-periodicity. By `Module.Basis.isPeriodicCharge_iff` it suffices
   to check it on the vectors of a basis.
-* `TauCeti.IsAdmissibleCharge`: periodic, neutral and normalised distributions.
-* `TauCeti.IsAdmissibleCharge.of_basis`: admissibility does not depend on the basis; by
-  `TauCeti.isAdmissibleCharge_iff_of_bijOn` the period cell can be replaced by any set of
+* `Module.Basis.IsAdmissibleCharge`: periodic, neutral and normalised distributions.
+* `Module.Basis.IsAdmissibleCharge.of_basis`: admissibility does not depend on the basis; by
+  `Module.Basis.isAdmissibleCharge_iff_of_bijOn` the period cell can be replaced by any set of
   representatives of `L / N L`.
-* `TauCeti.IsAdmissibleCharge.mul_period`: an admissible distribution with period `N` is admissible
-  with period `k * N`.
-* `TauCeti.not_isAdmissibleCharge_one`: no distribution is admissible with period `1`.
+* `Module.Basis.IsAdmissibleCharge.mul_period`: an admissible distribution with period `N` is
+  admissible with period `k * N`.
+* `Module.Basis.not_isAdmissibleCharge_one`: no distribution is admissible with period `1`.
 
 ## References
 
@@ -56,7 +56,7 @@ theorem isPeriodicCharge_iff : IsPeriodicCharge N ε ↔ ∀ z, Function.Periodi
 
 /-- A charge distribution is `N`-periodic exactly when it is invariant under the translations by
 `N • b i` for the vectors `b i` of a basis. -/
-theorem isPeriodicCharge_iff_basis (b : Basis ι ℤ G) :
+theorem _root_.Module.Basis.isPeriodicCharge_iff (b : Basis ι ℤ G) :
     IsPeriodicCharge N ε ↔ ∀ i, Function.Periodic ε (N • b i) := by
   refine ⟨fun h i ↦ h (b i), fun h z ↦ ?_⟩
   rw [← b.linearCombination_repr z, Finsupp.linearCombination_apply, Finsupp.sum, Finset.smul_sum]
@@ -90,21 +90,28 @@ theorem sq (h : IsPeriodicCharge N ε) : IsPeriodicCharge N fun x ↦ ε x ^ 2 :
 
 end IsPeriodicCharge
 
-/-- For `N ≠ 0`, an `N`-periodic charge distribution on a finitely generated group takes finitely
-many values. -/
-theorem IsPeriodicCharge.finite_range [Module.Finite ℤ G] [NeZero N] (h : IsPeriodicCharge N ε) :
+/-- If `G / NG` is finite, for instance if `G` is finitely generated and `N ≠ 0`, an `N`-periodic
+charge distribution on `G` takes finitely many values. -/
+theorem IsPeriodicCharge.finite_range [Finite (ModN G N)] (h : IsPeriodicCharge N ε) :
     (Set.range ε).Finite := by
   have hs := Function.surjInv_eq (ModN.mkQ_surjective (G := G) N)
   refine (Set.finite_range fun q ↦ ε (Function.surjInv (ModN.mkQ_surjective N) q)).subset ?_
   rintro _ ⟨x, rfl⟩
   exact ⟨ModN.mkQ N x, ModN.apply_eq_of_mkQ_eq h (hs _)⟩
 
-variable [Fintype ι] [Fintype ι'] {b : Basis ι ℤ G}
+end TauCeti
+
+namespace Module.Basis
+
+open TauCeti
+
+variable {G ι ι' : Type*} [AddCommGroup G] [Fintype ι] [Fintype ι'] {N : ℕ} {ε : G → ℝ}
+  {b : Basis ι ℤ G}
 
 /-- A charge distribution is admissible with period `N` if it is `N`-periodic, neutral and
 normalised: over the period cell of the basis `b` with side `N`, the sum of the charges is `0` and
 the sum of their squares is the number `N ^ rank` of points of the cell. It does not depend on the
-basis, by `TauCeti.IsAdmissibleCharge.of_basis`. -/
+basis, by `Module.Basis.IsAdmissibleCharge.of_basis`. -/
 structure IsAdmissibleCharge (b : Basis ι ℤ G) (N : ℕ) (ε : G → ℝ) : Prop where
   /-- An admissible charge distribution is periodic. -/
   isPeriodicCharge : IsPeriodicCharge N ε
@@ -116,7 +123,7 @@ structure IsAdmissibleCharge (b : Basis ι ℤ G) (N : ℕ) (ε : G → ℝ) : P
 /-- Admissibility can be tested on any set of representatives of `G / NG`. -/
 theorem isAdmissibleCharge_iff_of_bijOn {s : Finset G}
     (hs : Set.BijOn (ModN.mkQ N) (s : Set G) Set.univ) :
-    IsAdmissibleCharge b N ε ↔ IsPeriodicCharge N ε ∧ ∑ x ∈ s, ε x = 0 ∧
+    b.IsAdmissibleCharge N ε ↔ IsPeriodicCharge N ε ∧ ∑ x ∈ s, ε x = 0 ∧
       ∑ x ∈ s, ε x ^ 2 = (N : ℝ) ^ Fintype.card ι := by
   refine ⟨fun h ↦ ⟨h.isPeriodicCharge, ?_, ?_⟩, fun h ↦ ⟨h.1, ?_, ?_⟩⟩
   · rw [← b.sum_periodCell_eq_sum_of_bijOn h.isPeriodicCharge hs, h.sum_eq_zero]
@@ -126,7 +133,8 @@ theorem isAdmissibleCharge_iff_of_bijOn {s : Finset G}
 
 /-- No charge distribution is admissible with period `1`: it would be a constant which is `0` and
 has square `1`. -/
-theorem not_isAdmissibleCharge_one : ¬ IsAdmissibleCharge b 1 ε := fun h ↦ by
+@[simp]
+theorem not_isAdmissibleCharge_one : ¬ b.IsAdmissibleCharge 1 ε := fun h ↦ by
   have h₀ := h.sum_eq_zero
   have h₁ := h.sum_sq_eq
   simp_all
@@ -135,8 +143,8 @@ namespace IsAdmissibleCharge
 
 /-- Translations and changes of the basis preserve admissibility: the common proof of
 `IsAdmissibleCharge.of_basis` and `IsAdmissibleCharge.comp_add_right`. -/
-private theorem comp_add_right_of_basis (h : IsAdmissibleCharge b N ε) (b' : Basis ι' ℤ G) (z : G) :
-    IsAdmissibleCharge b' N fun x ↦ ε (x + z) where
+private theorem comp_add_right_of_basis (h : b.IsAdmissibleCharge N ε) (b' : Basis ι' ℤ G) (z : G) :
+    b'.IsAdmissibleCharge N fun x ↦ ε (x + z) where
   isPeriodicCharge := h.isPeriodicCharge.comp_add_right z
   sum_eq_zero := by rw [b'.sum_periodCell_comp_add b h.isPeriodicCharge, h.sum_eq_zero]
   sum_sq_eq := by
@@ -144,23 +152,23 @@ private theorem comp_add_right_of_basis (h : IsAdmissibleCharge b N ε) (b' : Ba
       Fintype.card_congr (b.indexEquiv b')]
 
 /-- Admissibility does not depend on the basis. -/
-theorem of_basis (h : IsAdmissibleCharge b N ε) (b' : Basis ι' ℤ G) :
-    IsAdmissibleCharge b' N ε := by
+theorem of_basis (h : b.IsAdmissibleCharge N ε) (b' : Basis ι' ℤ G) :
+    b'.IsAdmissibleCharge N ε := by
   simpa using h.comp_add_right_of_basis b' 0
 
 /-- A translate of an admissible charge distribution is admissible. -/
-theorem comp_add_right (h : IsAdmissibleCharge b N ε) (z : G) :
-    IsAdmissibleCharge b N fun x ↦ ε (x + z) :=
+theorem comp_add_right (h : b.IsAdmissibleCharge N ε) (z : G) :
+    b.IsAdmissibleCharge N fun x ↦ ε (x + z) :=
   h.comp_add_right_of_basis b z
 
 /-- The opposite of an admissible charge distribution is admissible. -/
-protected theorem neg (h : IsAdmissibleCharge b N ε) : IsAdmissibleCharge b N (-ε) where
+protected theorem neg (h : b.IsAdmissibleCharge N ε) : b.IsAdmissibleCharge N (-ε) where
   isPeriodicCharge := h.isPeriodicCharge.neg
   sum_eq_zero := by simp [h.sum_eq_zero]
   sum_sq_eq := by simp [h.sum_sq_eq]
 
 /-- An admissible charge distribution with period `N` is admissible with period `k * N`. -/
-theorem mul_period (h : IsAdmissibleCharge b N ε) (k : ℕ) : IsAdmissibleCharge b (k * N) ε where
+theorem mul_period (h : b.IsAdmissibleCharge N ε) (k : ℕ) : b.IsAdmissibleCharge (k * N) ε where
   isPeriodicCharge := h.isPeriodicCharge.mul_period k
   sum_eq_zero := by rw [b.sum_periodCell_mul k h.isPeriodicCharge, h.sum_eq_zero, smul_zero]
   sum_sq_eq := by
@@ -170,4 +178,4 @@ theorem mul_period (h : IsAdmissibleCharge b N ε) (k : ℕ) : IsAdmissibleCharg
 
 end IsAdmissibleCharge
 
-end TauCeti
+end Module.Basis

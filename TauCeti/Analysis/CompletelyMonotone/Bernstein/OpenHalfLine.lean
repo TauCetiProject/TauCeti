@@ -159,12 +159,8 @@ private lemma isFiniteMeasure_expTilt_of_nonpos (μ : Measure ℝ≥0) [IsFinite
 /-- Tilting a representing measure by `e^{-a p}` with `0 < a` produces a finite measure. -/
 private lemma isFiniteMeasure_expTilt_neg (h : RepresentsLaplaceOnIoi μ f) {a : ℝ} (ha : 0 < a) :
     IsFiniteMeasure (expTilt (-a) μ) := by
-  have hint : Integrable (fun _ : ℝ≥0 => (1 : ℝ)) (expTilt (-a) μ) := by
-    rw [integrable_expTilt_iff]
-    simpa using h.integrable ha
-  rcases integrable_const_iff.mp hint with h' | h'
-  · exact absurd h' one_ne_zero
-  · exact h'
+  simpa only [expTilt, expWeight, neg_mul, ENNReal.ofReal] using
+    isFiniteMeasure_withDensity_ofReal (h.integrable ha).hasFiniteIntegral
 
 /-- **Shifting an open-half-line representation.** If `μ` represents `f` on `(0, ∞)` and `0 < a`,
 the measure `e^{-a p} dμ(p)` is finite and represents the shift `t ↦ f (t + a)` on `[0, ∞)`. In

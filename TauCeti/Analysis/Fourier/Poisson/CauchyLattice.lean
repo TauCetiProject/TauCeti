@@ -23,7 +23,8 @@ geometric lattice series, this evaluates the full Cauchy lattice sum.
 ## Main results
 
 * `TauCeti.tsum_exp_neg_mul_abs_int_eq_tsum_div`: the real-valued Poisson identity.
-* `TauCeti.tsum_int_inv_sq_add_sq`: the Cauchy lattice sum in exponential form.
+* `TauCeti.tsum_int_inv_sq_add_sq`, `TauCeti.hasSum_int_inv_sq_add_sq`: the Cauchy lattice sum in
+  exponential form, and its convergence.
 * `TauCeti.hasSum_int_neg_one_zpow_mul_inv_sq_add_sq`: the alternating Cauchy lattice sum
   `∑_{n ∈ ℤ} (-1) ^ n / (y² + n²) = π / (y sinh (π y))`.
 
@@ -138,16 +139,30 @@ theorem tsum_int_inv_sq_add_sq {y : ℝ} (hy : 0 < y) :
             (1 - Real.exp (-(2 * Real.pi * y)))) := by
       rw [heq]
 
-/-- For `y > 0` the Cauchy lattice sum converges, since its value is not `0`. -/
-private theorem hasSum_int_inv_sq_add_sq {y : ℝ} (hy : 0 < y) :
+/-- **Convergence of the Cauchy lattice sum.** For `y ≠ 0`, the sum over the integers of
+`1 / (y² + n²)` converges to `(π / y) * (1 + e^{-2πy}) / (1 - e^{-2πy})`. -/
+theorem hasSum_int_inv_sq_add_sq {y : ℝ} (hy : y ≠ 0) :
     HasSum (fun n : ℤ ↦ (y ^ 2 + (n : ℝ) ^ 2)⁻¹) ((Real.pi / y) *
       ((1 + Real.exp (-(2 * Real.pi * y))) / (1 - Real.exp (-(2 * Real.pi * y))))) := by
+  wlog hy₀ : 0 < y generalizing y
+  · -- Both sides are even in `y`.
+    convert this (neg_ne_zero.mpr hy) (neg_pos.mpr (hy.lt_of_le (not_lt.mp hy₀))) using 1
+    · simp only [neg_sq]
+    · have hE : Real.exp (-(2 * Real.pi * y)) ≠ 1 := by simp [hy, Real.pi_ne_zero]
+      have h₁ : 1 - Real.exp (-(2 * Real.pi * y)) ≠ 0 := sub_ne_zero.mpr hE.symm
+      have h₂ : Real.exp (-(2 * Real.pi * y)) - 1 ≠ 0 := sub_ne_zero.mpr hE
+      have h₃ := Real.exp_pos (-(2 * Real.pi * y))
+      rw [mul_neg, Real.exp_neg (-(2 * Real.pi * y))]
+      generalize Real.exp (-(2 * Real.pi * y)) = E at *
+      field_simp
+      ring
+  -- A `tsum` with a nonzero value converges.
   have hlt : Real.exp (-(2 * Real.pi * y)) < 1 :=
     Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr (by positivity))
   have hpos : 0 < (Real.pi / y) *
       ((1 + Real.exp (-(2 * Real.pi * y))) / (1 - Real.exp (-(2 * Real.pi * y)))) :=
     mul_pos (by positivity) (div_pos (by positivity) (sub_pos.mpr hlt))
-  rw [← tsum_int_inv_sq_add_sq hy] at hpos ⊢
+  rw [← tsum_int_inv_sq_add_sq hy₀] at hpos ⊢
   exact (not_imp_comm.mp tsum_eq_zero_of_not_summable hpos.ne').hasSum
 
 /-- The alternating Cauchy lattice sum for `y > 0`. -/
@@ -164,12 +179,12 @@ private theorem hasSum_int_neg_one_zpow_mul_inv_sq_add_sq_of_pos {y : ℝ} (hy :
   have hinj : Function.Injective fun n : ℤ ↦ 2 * n := mul_right_injective₀ two_ne_zero
   have heven := (hinj.hasSum_iff (f := fun n : ℤ ↦
     if Even n then 2 * (y ^ 2 + (n : ℝ) ^ 2)⁻¹ else 0) fun n hn ↦ ite_eq_right fun h ↦ hn ?_).mp
-      (((hasSum_int_inv_sq_add_sq (half_pos hy)).mul_left (1 / 2)).congr_fun fun n ↦ ?_)
+      (((hasSum_int_inv_sq_add_sq (half_pos hy).ne').mul_left (1 / 2)).congr_fun fun n ↦ ?_)
   rotate_left
   · obtain ⟨m, rfl⟩ := h.two_dvd
     exact ⟨m, rfl⟩
   · rw [Function.comp_apply, ite_eq_left (even_two_mul n), hterm]
-  convert heven.sub (hasSum_int_inv_sq_add_sq hy) using 1
+  convert heven.sub (hasSum_int_inv_sq_add_sq hy.ne') using 1
   · funext n
     rw [neg_one_zpow_eq_ite]
     split_ifs <;> ring

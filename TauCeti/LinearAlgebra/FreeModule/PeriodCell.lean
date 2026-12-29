@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.FreeModule.ModN
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # The period cell of a basis of a free `ℤ`-module
@@ -35,19 +36,11 @@ namespace Module.Basis
 
 variable {ι G : Type*} [Fintype ι] [AddCommGroup G]
 
-private theorem repr_sum_nsmul (b : Basis ι ℤ G) (m : ι → ℕ) (i : ι) :
-    b.repr (∑ j, m j • b j) i = m i := by
-  simpa only [natCast_zsmul] using congrFun (b.repr_sum_self fun j ↦ (m j : ℤ)) i
-
-private theorem sum_fin_nsmul_injective (b : Basis ι ℤ G) (N : ℕ) :
-    Function.Injective fun m : ι → Fin N ↦ ∑ i, (m i : ℕ) • b i := fun m m' h ↦ funext fun i ↦ by
-  have := congrArg (b.repr · i) h
-  simpa only [repr_sum_nsmul, Nat.cast_inj, Fin.val_inj] using this
-
 open scoped Classical in
 /-- The period cell `{∑ i, m i • b i | 0 ≤ m i < N}` with side `N` of a finite `ℤ`-basis `b`. -/
 noncomputable def periodCell (b : Basis ι ℤ G) (N : ℕ) : Finset G :=
-  Finset.univ.map ⟨fun m : ι → Fin N ↦ ∑ i, (m i : ℕ) • b i, b.sum_fin_nsmul_injective N⟩
+  Finset.univ.map ⟨fun m : ι → Fin N ↦ ∑ i, (m i : ℕ) • b i,
+    b.sum_nsmul_injective.comp Fin.val_injective.comp_left⟩
 
 /-- A sum over the period cell is a sum over the coordinates `0 ≤ m i < N`. -/
 theorem sum_periodCell [DecidableEq ι] {M : Type*} [AddCommMonoid M] (b : Basis ι ℤ G) (N : ℕ)
@@ -120,8 +113,7 @@ theorem sum_periodCell_eq_sum_of_bijOn (b : Basis ι ℤ G) (hf : ∀ z, Functio
     have : Finite (ModN G 0) := Set.finite_univ_iff.mp (hs.finite_iff_finite.mp s.finite_toSet)
     have : Finite G := .of_injective _ hinj
     have : IsEmpty ι := not_nonempty_iff.mp fun ⟨i⟩ ↦
-      not_injective_infinite_finite (fun n : ℤ ↦ n • b i) fun m n h ↦ by
-        simpa using congrArg (b.repr · i) h
+      not_injective_infinite_finite _ (b.linearIndependent.smul_left_injective i)
     refine ⟨Set.mapsTo_univ _ _, hinj.injOn, fun q _ ↦ ?_⟩
     obtain ⟨x, rfl⟩ := ModN.mkQ_surjective 0 q
     exact ⟨x, mem_periodCell.mpr isEmptyElim, rfl⟩
