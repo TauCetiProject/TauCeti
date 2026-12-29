@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.AlgebraicGeometry.Morphisms.Flat
 import Mathlib.RingTheory.Jacobson.Ideal
-import Mathlib.RingTheory.RingHom.Flat
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.StalkMap
 import TauCeti.RingTheory.AdicCompletion.AlgHom
 import TauCeti.RingTheory.AdicCompletion.Flat.Basic
@@ -241,7 +241,6 @@ theorem quotientMap_maximalIdeal_pow_stalkMap_pullback_fst_bijective [Module.Fla
       ((Ideal.pow_right_mono (maximalIdeal_comap _).ge k).trans (Ideal.le_comap_pow _ k))) := by
   let g := Spec.map (CommRingCat.ofHom (algebraMap R R'))
   -- The stalk map of the base change of the flat morphism `g` is flat and local.
-  have : Flat g := HasRingHomProperty.Spec_iff.mpr (RingHom.flat_algebraMap_iff.mpr inferInstance)
   let := ((pullback.fst f g).stalkMap y).hom.toAlgebra
   have : Module.Flat _ _ := Flat.stalkMap (pullback.fst f g) y
   have := isLocalHom_stalkMap_toAlgebra (pullback.fst f g) y
@@ -267,12 +266,11 @@ noncomputable def adicCompletionStalkPullbackEquiv [Module.Flat R R']
       AdicCompletion (maximalIdeal
         ((pullback f (Spec.map (CommRingCat.ofHom (algebraMap R R')))).presheaf.stalk y))
         ((pullback f (Spec.map (CommRingCat.ofHom (algebraMap R R')))).presheaf.stalk y) :=
-  RingEquiv.ofBijective (AdicCompletion.mapₐ
+  (AdicCompletion.mapEquivOfBijective
       ((pullback.fst f (Spec.map (CommRingCat.ofHom (algebraMap R R')))).stalkMap y).hom.toIntAlgHom
       (maximalIdeal_comap
-        ((pullback.fst f (Spec.map (CommRingCat.ofHom (algebraMap R R')))).stalkMap y).hom).ge)
-    (AdicCompletion.mapₐ_bijective _ _
-      (quotientMap_maximalIdeal_pow_stalkMap_pullback_fst_bijective f hI y hy))
+        ((pullback.fst f (Spec.map (CommRingCat.ofHom (algebraMap R R')))).stalkMap y).hom).ge
+      (quotientMap_maximalIdeal_pow_stalkMap_pullback_fst_bijective f hI y hy)).toRingEquiv
 
 /-- The isomorphism `adicCompletionStalkPullbackEquiv` extends the stalk map. -/
 @[simp]
@@ -285,9 +283,8 @@ theorem adicCompletionStalkPullbackEquiv_of [Module.Flat R R']
     (x : X.presheaf.stalk (pullback.fst f (Spec.map (CommRingCat.ofHom (algebraMap R R'))) y)) :
     adicCompletionStalkPullbackEquiv f hI y hy (AdicCompletion.of _ _ x) =
       AdicCompletion.of _ _
-        ((pullback.fst f (Spec.map (CommRingCat.ofHom (algebraMap R R')))).stalkMap y x) := by
-  rw [adicCompletionStalkPullbackEquiv, RingEquiv.ofBijective_apply]
-  exact AdicCompletion.mapₐ_of _ _ x
+        ((pullback.fst f (Spec.map (CommRingCat.ofHom (algebraMap R R')))).stalkMap y x) :=
+  (AdicCompletion.mapEquivOfBijective_apply _ _ _ _).trans (AdicCompletion.mapₐ_of _ _ x)
 
 /-- Modulo the `n`-th power of the maximal ideal, `adicCompletionStalkPullbackEquiv` is the map
 `𝒪_{X, x} ⧸ 𝔪_x ^ n → 𝒪_{Y, y} ⧸ 𝔪_y ^ n` induced by the stalk map. -/
@@ -306,9 +303,9 @@ theorem evalₐ_adicCompletionStalkPullbackEquiv [Module.Flat R R']
           ((pullback f (Spec.map (CommRingCat.ofHom (algebraMap R R')))).presheaf.stalk y) ^ n)
         ((pullback.fst f (Spec.map (CommRingCat.ofHom (algebraMap R R')))).stalkMap y).hom
         ((Ideal.pow_right_mono (maximalIdeal_comap _).ge n).trans (Ideal.le_comap_pow _ n))
-        (AdicCompletion.evalₐ _ n a) := by
-  rw [adicCompletionStalkPullbackEquiv, RingEquiv.ofBijective_apply]
-  exact AdicCompletion.evalₐ_mapₐ _ _ n a
+        (AdicCompletion.evalₐ _ n a) :=
+  (congrArg _ (AdicCompletion.mapEquivOfBijective_apply _ _ _ _)).trans
+    (AdicCompletion.evalₐ_mapₐ _ _ n a)
 
 /-- Modulo the `n`-th power of the maximal ideal, the inverse of
 `adicCompletionStalkPullbackEquiv` is the inverse of the bijection

@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.AlgebraicGeometry.Morphisms.Flat
 import Mathlib.RingTheory.RingHom.FaithfullyFlat
-import Mathlib.RingTheory.RingHom.Flat
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.StalkMap
 import TauCeti.AlgebraicGeometry.Pullback.StalkCompletion
 import TauCeti.AlgebraicGeometry.Scheme.Regular.Descent
@@ -94,7 +94,6 @@ theorem isRegularLocalRing_stalk_pullback_iff {X : Scheme.{u}} (f : X ⟶ Spec (
   let g := Spec.map (CommRingCat.ofHom (algebraMap R R'))
   -- The stalk map of the base change of the flat morphism `g` is flat and local, and the maximal
   -- ideal of its source generates that of its target.
-  have : Flat g := HasRingHomProperty.Spec_iff.mpr (RingHom.flat_algebraMap_iff.mpr inferInstance)
   let := ((pullback.fst f g).stalkMap y).hom.toAlgebra
   have : Module.Flat _ _ := Flat.stalkMap (pullback.fst f g) y
   have := isLocalHom_stalkMap_toAlgebra (pullback.fst f g) y
