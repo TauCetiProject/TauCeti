@@ -263,6 +263,13 @@ theorem measurable_toMeasure :
     Measurable (fun μ : MarkedLocallyFiniteMeasure S E ↦ (μ : Measure (S × E))) :=
   comap_measurable toMeasure
 
+/-- Forgetting the marks is measurable. -/
+@[fun_prop]
+theorem measurable_ground : Measurable (ground (S := S) (E := E)) :=
+  LocallyFiniteMeasure.measurable_iff.2 <| by
+    simpa only [toMeasure_ground, Measure.fst, Function.comp_def] using
+      (Measure.measurable_map _ measurable_fst).comp (measurable_toMeasure (S := S) (E := E))
+
 end MarkedLocallyFiniteMeasure
 
 end TauCeti

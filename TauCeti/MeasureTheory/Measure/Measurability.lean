@@ -256,11 +256,9 @@ theorem measurable_restrict_preimage_Iio {X : Type*} [MeasurableSpace X]
   refine measurable_of_measurable_coe _ fun S hS ↦ ?_
   -- The strict sublevel set at `t` is the union of those at the levels `q ∈ D` below `t`.
   have hU (t : T) : S ∩ g ⁻¹' Iio t = ⋃ q ∈ {q : D | (q : T) < t}, S ∩ g ⁻¹' Iio (q : T) := by
-    ext x
-    simp only [mem_inter_iff, mem_preimage, mem_Iio, mem_iUnion, mem_ofPred_eq, exists_prop]
-    refine ⟨fun ⟨hx, hxt⟩ ↦ ?_, fun ⟨q, hqt, hx, hxq⟩ ↦ ⟨hx, hxq.trans hqt⟩⟩
-    obtain ⟨q, hqD, hq⟩ := hD.exists_between hxt
-    exact ⟨⟨q, hqD⟩, hq.2, hx, hq.1⟩
+    rw [hD.Iio_eq_biUnion t, ← Subtype.image_preimage_val D (Iio t), Set.biUnion_image,
+      Set.preimage_iUnion₂, Set.inter_iUnion₂]
+    rfl
   have heq : (fun p : T × Measure X ↦ p.2.restrict (g ⁻¹' Iio p.1) S) =
       fun p ↦ p.2 (⋃ q ∈ {q : D | (q : T) < p.1}, S ∩ g ⁻¹' Iio (q : T)) :=
     funext fun p ↦ by rw [restrict_apply hS, hU]

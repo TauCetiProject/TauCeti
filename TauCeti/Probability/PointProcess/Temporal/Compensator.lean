@@ -9,6 +9,7 @@ public import Mathlib.Probability.Process.Predictable
 public import TauCeti.MeasureTheory.Measure.NNReal
 public import TauCeti.Probability.PointProcess.Temporal.Basic
 import Mathlib.MeasureTheory.Function.FactorsThrough
+import TauCeti.MeasureTheory.Integral.Lebesgue.Cumulative
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.Probability.Process.Predictable.Basic
 
@@ -19,13 +20,13 @@ Let `N` be a random temporal point measure on `ℝ≥0 × E`, adapted to a filtr
 compensator of `N` is a random marked locally finite measure `A` on `ℝ≥0 × E` such that
 `t ↦ A((0, t] × B)` is predictable for every measurable set of marks `B`, and such that
 `𝔼 ∫ H dN = 𝔼 ∫ H dA` for every nonnegative predictable integrand `H(t, ω, z)`. When the
-compensator has a predictable density `lam` with respect to `dt ⊗ Q(dz)`, this density is a
-stochastic intensity of `N`. Existence and uniqueness of compensators are not treated here.
+compensator has a predictable density `lam` with respect to `dt ⊗ Q(dz)` for σ-finite `Q`, this
+density is a stochastic intensity of `N`. General existence and uniqueness are not treated here.
 
 ## Main definitions
 
 * `TauCeti.IsPredictableIntegrand 𝓕 H`: `H(t, ω, z)` is measurable for the product of the
-  predictable σ-algebra of `𝓕` on `ℝ≥0 × Ω` with the σ-algebra of the marks.
+  predictable σ-algebra of `𝓕` on `ι × Ω` with the σ-algebra of the marks.
 * `TauCeti.IsCompensator P 𝓕 N A`: `A` is a compensator of `N` in `𝓕`.
 * `TauCeti.HasStochasticIntensity P 𝓕 N Q lam`: `Q` is σ-finite, `lam` is predictable and
   some compensator agrees almost surely with `(dt ⊗ Q).withDensity lam(·, ω, ·)`.
@@ -66,19 +67,25 @@ variable {E : Type*} [MeasurableSpace E] {Ω : Type*} [mΩ : MeasurableSpace Ω]
 
 /-! ### Definitions -/
 
+section
+
+variable {ι : Type*} [Preorder ι] [OrderBot ι]
+
 /-- A **marked predictable integrand**: `H(t, ω, z)` is measurable for the product of the
-predictable σ-algebra of `𝓕` on `ℝ≥0 × Ω` with the σ-algebra of the marks. -/
-def IsPredictableIntegrand {β : Type*} [MeasurableSpace β] (𝓕 : Filtration ℝ≥0 mΩ)
-    (H : ℝ≥0 × Ω × E → β) : Prop :=
-  Measurable[(𝓕.predictable).prod inferInstance] fun q : (ℝ≥0 × Ω) × E ↦ H (q.1.1, q.1.2, q.2)
+predictable σ-algebra of `𝓕` on `ι × Ω` with the σ-algebra of the marks. -/
+def IsPredictableIntegrand {β : Type*} [MeasurableSpace β] (𝓕 : Filtration ι mΩ)
+    (H : ι × Ω × E → β) : Prop :=
+  Measurable[(𝓕.predictable).prod inferInstance] fun q : (ι × Ω) × E ↦ H (q.1.1, q.1.2, q.2)
 
 /-- Unfolds `IsPredictableIntegrand`. -/
-theorem isPredictableIntegrand_iff {β : Type*} [MeasurableSpace β] {𝓕 : Filtration ℝ≥0 mΩ}
-    {H : ℝ≥0 × Ω × E → β} :
+theorem isPredictableIntegrand_iff {β : Type*} [MeasurableSpace β] {𝓕 : Filtration ι mΩ}
+    {H : ι × Ω × E → β} :
     IsPredictableIntegrand 𝓕 H ↔
       Measurable[(𝓕.predictable).prod inferInstance]
-        fun q : (ℝ≥0 × Ω) × E ↦ H (q.1.1, q.1.2, q.2) :=
+        fun q : (ι × Ω) × E ↦ H (q.1.1, q.1.2, q.2) :=
   Iff.rfl
+
+end
 
 /-- `A` is a **compensator** of `N` in `𝓕` under `P`: `N` is adapted to `𝓕`, `A` is a random
 marked locally finite measure with `(t, ω) ↦ A(ω)((0, t] × B)` predictable for every measurable
@@ -133,18 +140,21 @@ theorem hasStochasticIntensity_iff {P : Measure Ω} {𝓕 : Filtration ℝ≥0 m
 
 section IsPredictableIntegrand
 
-variable {β : Type*} [MeasurableSpace β] {𝓕 : Filtration ℝ≥0 mΩ}
+variable {ι : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [MeasurableSpace ι]
+  {β : Type*} [MeasurableSpace β] {𝓕 : Filtration ι mΩ}
 
 /-- A deterministic measurable function of time and mark is a predictable integrand. -/
-theorem isPredictableIntegrand_of_measurable {g : ℝ≥0 × E → β} (hg : Measurable g) :
-    IsPredictableIntegrand 𝓕 fun q : ℝ≥0 × Ω × E ↦ g (q.1, q.2.2) :=
+theorem isPredictableIntegrand_of_measurable [OrderTopology ι]
+    [SecondCountableTopology ι] [BorelSpace ι] {g : ι × E → β} (hg : Measurable g) :
+    IsPredictableIntegrand 𝓕 fun q : ι × Ω × E ↦ g (q.1, q.2.2) :=
   hg.comp ((𝓕.measurable_fst_predictable.comp measurable_fst).prodMk measurable_snd)
 
 /-- A predictable integrand is measurable for the ambient product σ-algebra on
-`(ℝ≥0 × Ω) × E`. -/
-theorem IsPredictableIntegrand.measurable {H : ℝ≥0 × Ω × E → β}
+`(ι × Ω) × E`. -/
+theorem IsPredictableIntegrand.measurable [ClosedIicTopology ι] [OpensMeasurableSpace ι]
+    {H : ι × Ω × E → β}
     (hH : IsPredictableIntegrand 𝓕 H) :
-    Measurable fun q : (ℝ≥0 × Ω) × E ↦ H (q.1.1, q.1.2, q.2) :=
+    Measurable fun q : (ι × Ω) × E ↦ H (q.1.1, q.1.2, q.2) :=
   hH.mono (MeasurableSpace.prod_mono 𝓕.predictable_le_prod le_rfl) le_rfl
 
 end IsPredictableIntegrand
@@ -199,43 +209,25 @@ end Compensator
 
 /-! ### Predictable integrands of the internal history -/
 
-/-- The strict past is predictable in the internal history. -/
-theorem measurable_restrict_Iio_predictable :
-    Measurable[(internalHistory E).predictable] fun p : ℝ≥0 × TemporalPointMeasure E ↦
-      (p.2 : Measure (ℝ≥0 × E)).restrict (Iio p.1 ×ˢ univ) := by
-  obtain ⟨D, hDc, hD⟩ := TopologicalSpace.exists_countable_dense ℝ≥0
-  refine Measure.measurable_of_measurable_coe _ fun S hS ↦ measurable_of_Ioi fun c ↦ ?_
-  -- Test the strict past at countably many earlier times using predictable rectangles.
-  have heq (t : ℝ≥0) (ω : TemporalPointMeasure E) :
-      (ω : Measure (ℝ≥0 × E)).restrict (Iio t ×ˢ univ) S =
-        ⨆ q ∈ D ∩ Iio t, pastRestrict q ω S := by
-    have hu : S ∩ Iio t ×ˢ univ = ⋃ q ∈ D ∩ Iio t, S ∩ Iic q ×ˢ univ := by
-      ext x
-      simp only [mem_inter_iff, mem_prod, mem_univ, and_true, mem_Iio, mem_Iic, mem_iUnion]
-      constructor
-      · rintro ⟨hx, hxt⟩
-        obtain ⟨q, hqD, hxq, hqt⟩ := hD.exists_between hxt
-        exact ⟨q, ⟨hqD, hqt⟩, hx, hxq.le⟩
-      · rintro ⟨q, ⟨-, hqt⟩, hx, hxq⟩
-        exact ⟨hx, hxq.trans_lt hqt⟩
-    simp only [pastRestrict_apply, Measure.restrict_apply hS, hu]
-    refine measure_biUnion_eq_iSup (hDc.mono inter_subset_left) ?_
-    intro i hi j hj
-    rcases le_total i j with hij | hji
-    · exact ⟨j, hj, inter_subset_inter_right _ (prod_mono (Iic_subset_Iic.2 hij) subset_rfl),
-        subset_rfl⟩
-    · exact ⟨i, hi, subset_rfl,
-        inter_subset_inter_right _ (prod_mono (Iic_subset_Iic.2 hji) subset_rfl)⟩
-  convert MeasurableSet.biUnion hDc (fun q _ ↦
-    measurableSet_predictable_Ioi_prod (𝓕 := internalHistory E) (i := q)
-      (((Measure.measurable_coe hS).comp
-        (isInternalHistory_internalHistory.measurable_pastRestrict q))
-        (measurableSet_Ioi (a := c))))
-    using 1
-  ext ⟨t, ω⟩
-  simp only [mem_preimage, mem_Ioi, heq, lt_iSup_iff, mem_inter_iff, mem_Iio, mem_iUnion, mem_prod]
-  simp only [exists_prop, and_assoc, Function.comp_apply]
-  rfl
+/-- The strict past of an adapted random measure is predictable. -/
+theorem measurable_restrict_Iio_predictable {𝓕 : Filtration ℝ≥0 mΩ} {N : Ω → Measure (ℝ≥0 × E)}
+    (hN : ∀ t, Measurable[𝓕 t] fun ω ↦ (N ω).restrict (Iic t ×ˢ univ)) :
+    Measurable[𝓕.predictable] fun p : ℝ≥0 × Ω ↦
+      (N p.2).restrict (Iio p.1 ×ˢ univ) := by
+  refine Measure.measurable_of_measurable_coe _ fun S hS ↦ ?_
+  let X := fun (t : ℝ≥0) (ω : Ω) ↦ (N ω).restrict (Iio t ×ˢ univ) S
+  have ha : StronglyAdapted 𝓕 X := by
+    intro t
+    have hm := (Measure.measurable_coe hS).comp
+      ((Measure.measurable_restrict (measurableSet_Iio (a := t) |>.prod .univ)).comp (hN t))
+    simpa only [Function.comp_def, Measure.restrict_restrict_of_subset
+      (prod_mono (Iio_subset_Iic_self (a := t)) subset_rfl)] using hm.stronglyMeasurable
+  refine (ha.isStronglyPredictable_of_isLeftContinuous fun ω ↦ ?_).measurable
+  -- The evaluation is the cumulative mass of the time marginal after restricting to S.
+  simpa only [X, setLIntegral_one, Measure.fst_apply measurableSet_Iio,
+    Measure.restrict_apply hS, Measure.restrict_apply (measurable_fst measurableSet_Iio),
+    prod_univ, inter_comm] using
+    Measure.isLeftContinuous_setLIntegral_Iio ((N ω).restrict S).fst (fun _ ↦ 1)
 
 /-- The predictable σ-algebra of the internal history is generated by time and strict past. -/
 theorem predictable_internalHistory_eq_comap :
@@ -243,7 +235,10 @@ theorem predictable_internalHistory_eq_comap :
       (fun p : ℝ≥0 × TemporalPointMeasure E ↦
         (p.1, (p.2 : Measure (ℝ≥0 × E)).restrict (Iio p.1 ×ˢ univ))) inferInstance := by
   refine le_antisymm ?_ ((internalHistory E).measurable_fst_predictable.prodMk
-    measurable_restrict_Iio_predictable).comap_le
+    (measurable_restrict_Iio_predictable (N := TemporalPointMeasure.toMeasure) (fun t ↦ by
+      have h : Measurable[internalHistory E t] fun ω ↦ pastRestrict t ω :=
+        isInternalHistory_internalHistory.measurable_pastRestrict t
+      simpa only [pastRestrict_def] using h))).comap_le
   refine measurableSpace_le_predictable_of_measurableSet (fun A hA ↦ ?_) fun s A hA ↦ ?_
   · -- An event known at time `0` is trivial, since the past at time `0` is the zero measure.
     rw [internalHistory_apply, MeasurableSpace.measurableSet_comap] at hA
@@ -266,11 +261,13 @@ theorem predictable_internalHistory_eq_comap :
 
 /-- A measurable function of time, strict past and mark is predictable. -/
 theorem isPredictableIntegrand_of_measurable_restrict_Iio {β : Type*} [MeasurableSpace β]
+    {𝓕 : Filtration ℝ≥0 mΩ} {N : Ω → Measure (ℝ≥0 × E)}
+    (hN : ∀ t, Measurable[𝓕 t] fun ω ↦ (N ω).restrict (Iic t ×ˢ univ))
     {K : (ℝ≥0 × Measure (ℝ≥0 × E)) × E → β} (hK : Measurable K) :
-    IsPredictableIntegrand (internalHistory E) fun q : ℝ≥0 × TemporalPointMeasure E × E ↦
-      K ((q.1, (q.2.1 : Measure (ℝ≥0 × E)).restrict (Iio q.1 ×ˢ univ)), q.2.2) :=
-  hK.comp ((((internalHistory E).measurable_fst_predictable.prodMk
-    measurable_restrict_Iio_predictable).comp measurable_fst).prodMk measurable_snd)
+    IsPredictableIntegrand 𝓕 fun q : ℝ≥0 × Ω × E ↦
+      K ((q.1, (N q.2.1).restrict (Iio q.1 ×ˢ univ)), q.2.2) :=
+  hK.comp (((𝓕.measurable_fst_predictable.prodMk
+    (measurable_restrict_Iio_predictable hN)).comp measurable_fst).prodMk measurable_snd)
 
 /-- A predictable integrand of the internal history, with values in a standard Borel space,
 depends on the path only through its strict past: it is a measurable function of the time `t`,

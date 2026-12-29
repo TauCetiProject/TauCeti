@@ -743,6 +743,13 @@ theorem measurable_toMeasure :
     Measurable (fun ξ : MarkedPointMeasure S E ↦ (ξ : Measure (S × E))) :=
   comap_measurable _
 
+/-- Viewing a marked point measure as a marked locally finite measure is measurable. -/
+@[fun_prop]
+theorem measurable_toMarkedLocallyFinite :
+    Measurable (toMarkedLocallyFinite (S := S) (E := E)) :=
+  MarkedLocallyFiniteMeasure.measurable_iff.2 <| by
+    simpa only [toMeasure_toMarkedLocallyFinite] using measurable_toMeasure
+
 end MarkedPointMeasure
 
 end TauCeti
