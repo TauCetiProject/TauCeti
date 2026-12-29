@@ -65,7 +65,8 @@ lexicographically, take `t` and `x` of values `(1, 0)` and `(1, -1)`; then
 * `Ideal.natCast_le_asymptoticSamuelFunction_of_mem_integralClosure_pow`: if `x ∈ (I ^ c)‾`, then
   `c ≤ v_I(x)`.
 * `Ideal.natCast_le_asymptoticSamuelFunction_iff`: over a Noetherian ring, `c ≤ v_I(x)` if and only
-  if `x ∈ (I ^ c)‾`.
+  if `x ∈ (I ^ c)‾`. In particular `1 ≤ v_I(x)` if and only if `x ∈ I‾`
+  (`Ideal.one_le_asymptoticSamuelFunction_iff`).
 * `Ideal.asymptoticSamuelFunction_span_singleton_self`: `v_{(a)}(a) = 1` for a regular nonunit `a`.
 
 ## References
@@ -212,6 +213,7 @@ theorem asymptoticSamuelFunction_add_le_asymptoticSamuelFunction_mul (x y : R) :
 
 /-- The asymptotic Samuel function of a principal ideal `(a)` takes the value `1` at a regular
 nonunit `a`. -/
+@[simp]
 theorem asymptoticSamuelFunction_span_singleton_self {a : R} (ha : IsRegular a) (hau : ¬ IsUnit a) :
     (span {a}).asymptoticSamuelFunction a = 1 := by
   refine le_antisymm ((asymptoticSamuelFunction_le_iff _).mpr fun n _ ↦ ?_) ?_
@@ -329,6 +331,7 @@ private theorem mem_pow_of_natCast_le_asymptoticSamuelFunction {V : Type*} [Comm
 
 /-- Over a Noetherian ring, `c ≤ v_I(x)` exactly when `x ∈ (I ^ c)‾`, for every natural number `c`
 (Huneke–Swanson, Corollary 6.9.1). -/
+@[simp]
 theorem natCast_le_asymptoticSamuelFunction_iff [IsNoetherianRing R] {c : ℕ} :
     (c : ℝ≥0∞) ≤ I.asymptoticSamuelFunction x ↔ x ∈ (I ^ c).integralClosure := by
   refine ⟨fun h ↦ mem_integralClosure_iff_forall_isNoetherianRing_valuationRing.mpr
@@ -336,6 +339,20 @@ theorem natCast_le_asymptoticSamuelFunction_iff [IsNoetherianRing R] {c : ℕ} :
   rw [Ideal.map_pow]
   exact mem_pow_of_natCast_le_asymptoticSamuelFunction
     (h.trans (asymptoticSamuelFunction_le_asymptoticSamuelFunction_map I φ x))
+
+/-- Over a Noetherian ring, `1 ≤ v_I(x)` exactly when `x` is integral over `I`. -/
+@[simp]
+theorem one_le_asymptoticSamuelFunction_iff [IsNoetherianRing R] :
+    1 ≤ I.asymptoticSamuelFunction x ↔ x ∈ I.integralClosure := by
+  simpa using natCast_le_asymptoticSamuelFunction_iff I (x := x) (c := 1)
+
+/-- The numeral form of `Ideal.natCast_le_asymptoticSamuelFunction_iff`: over a Noetherian ring,
+`c ≤ v_I(x)` exactly when `x ∈ (I ^ c)‾`. -/
+@[simp]
+theorem ofNat_le_asymptoticSamuelFunction_iff [IsNoetherianRing R] {c : ℕ} [c.AtLeastTwo] :
+    (ofNat(c) : ℝ≥0∞) ≤ I.asymptoticSamuelFunction x ↔
+      x ∈ (I ^ (ofNat(c) : ℕ)).integralClosure := by
+  rw [← Nat.cast_ofNat, natCast_le_asymptoticSamuelFunction_iff]
 
 end CommRing
 

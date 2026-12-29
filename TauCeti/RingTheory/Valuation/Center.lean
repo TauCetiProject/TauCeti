@@ -236,6 +236,7 @@ theorem _root_.Ideal.exists_valuationSubring_isCenteredAt (P : Ideal B) [P.IsPri
 
 /-- The field `L`, as a valuation subring of itself, is centred on `B` exactly at the kernel of
 `B → L`. In particular it is centred at `⊥` when `B` embeds in `L`. -/
+@[simp]
 theorem isCenteredAt_top_iff {P : Ideal B} :
     (⊤ : ValuationSubring L).IsCenteredAt P ↔ P = RingHom.ker (algebraMap B L) := by
   have hker (b : B) :
