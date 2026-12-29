@@ -61,6 +61,8 @@ the cylinder is also stated for a map into a manifold with a smooth two-form.
   one-periodic orbit `y` of `H` beyond a height `T ≥ 1`, then on the part `‖w‖ > exp (2π (T + 1))`
   of the plane, `u` solves the Floer equation of the PSS plane given by `H` for every almost
   complex structure, has zero energy, and takes its values on `y`.
+* `TauCeti.Floer.PSSPlane.realEndLift`: the end lift `ψ` as a continuous map, which reads continuous
+  maps of the plane on the end.
 * `TauCeti.Floer.PSSPlane.contDiff_uncurry_of_forall_eq_smul_endAngularForm`: the Hamiltonian `H`
   is as smooth as `𝔎`, since `H(t)` is the `dt` component of the pullback of `𝔎` along `ψ`.
 * `isComplexLinearMap_perturbedFDeriv_comp_realChart_of_floerOperator_eq_zero`, in the namespace
@@ -447,6 +449,17 @@ end Orbit
 end SymplecticForm
 
 namespace Floer.PSSPlane
+
+/-- **The end lift as a continuous map**: the map `(s, t) ↦ exp (2π ε (s + i t))` in the real
+coordinates `ℝ × ℝ ≃ ℂ`, where `ε` is the sign of the end. Precomposition with it reads a continuous
+map of the plane on the cylindrical end. -/
+noncomputable def realEndLift (p : PSSPlane) : C(ℝ × ℝ, ℝ × ℝ) where
+  toFun := realChart p.cylindricalEndLift
+  continuous_toFun := (contDiff_realChart (n := 0) p.contDiff_cylindricalEndLift).continuous
+
+@[simp]
+theorem coe_realEndLift (p : PSSPlane) : ⇑p.realEndLift = realChart p.cylindricalEndLift :=
+  (rfl)
 
 open scoped Real
 
