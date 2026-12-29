@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude.H
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude.Hecke.Tau
 public import TauCeti.NumberTheory.HeckeRing.InvariantsAction
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Similitude
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 
 /-!
 # The double coset of `τ_{w,j}`
@@ -225,15 +226,12 @@ When `𝔑` lies neither in `w` nor in a place of `E` above the conjugate of the
 (`TauCeti.tauHeckeRing_eq_single`). -/
 def tauHeckeRing (n : ℕ) {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w) (j : ℕ) :
     𝕋 (unitarySimilitudesPlus E (Fin n)) (similitudePrincipalLevel E (Fin n) 𝔑) S :=
-  let ϖ := Classical.choose (IsDiscreteValuationRing.exists_irreducible
-    (w.adicCompletionIntegers E))
-  let π : (w.adicCompletion E)ˣ := Units.mk0 (algebraMap _ (w.adicCompletion E) ϖ)
-    ((map_ne_zero_iff _ (IsFractionRing.injective _ (w.adicCompletion E))).2
-      (Classical.choose_spec (IsDiscreteValuationRing.exists_irreducible
-        (w.adicCompletionIntegers E))).ne_zero)
+  let h := (IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit
+    (w.adicCompletionIntegers E) (w.adicCompletion E)).choose_spec
   if j ≤ n then
-    HeckeCosetModule.single S (HeckeCoset.mk _ _ ⟨heckeElement K₀ hw π j (minusculeDiag π n j),
-      heckeElement_minusculeDiag_mem_unitarySimilitudesPlus hw (ϖ := ϖ) rfl n j⟩) 1
+    HeckeCosetModule.single S (HeckeCoset.mk _ _
+      ⟨heckeElement K₀ hw h.choose j (minusculeDiag h.choose n j),
+        heckeElement_minusculeDiag_mem_unitarySimilitudesPlus hw h.choose_spec.2 n j⟩) 1
   else 0
 
 variable (K₀ 𝔑) in
@@ -248,8 +246,9 @@ theorem exists_tauHeckeRing_eq (n : ℕ) {w : HeightOneSpectrum (𝓞 E)} (hw : 
         HeckeCosetModule.single S (HeckeCoset.mk _ _ ⟨heckeElement K₀ hw π j (minusculeDiag π n j),
           heckeElement_minusculeDiag_mem_unitarySimilitudesPlus hw hπ n j⟩) 1
       else 0 :=
-  ⟨_, Classical.choose_spec (IsDiscreteValuationRing.exists_irreducible
-    (w.adicCompletionIntegers E)), _, rfl, rfl⟩
+  let h := (IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit
+    (w.adicCompletionIntegers E) (w.adicCompletion E)).choose_spec
+  ⟨_, h.choose_spec.1, h.choose, h.choose_spec.2, rfl⟩
 
 variable (K₀ 𝔑) in
 /-- **`τ_{w,j} = 0` in the Hecke ring for `j > n`**, as in the group ring
