@@ -209,15 +209,10 @@ theorem contMDiffOn_uncurry_leviCivitaConnection
     ContMDiffOn (IP.prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
       (fun q : P × M ↦ TotalSpace.mk' (E →L[ℝ] E)
         (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y) q.2
-        ((g q.1).leviCivitaConnection (hn := by simp) Y q.2)) (univ ×ˢ u) := by
-  obtain ⟨G, hG⟩ := ContMDiffNondegenerateMetricFamily.exists_metric_eq_toNondegenerateMetric g hg
-  refine G.contMDiffOn_covariantDerivative_of_isLeviCivitaConnection
-    (cov := fun p ↦ (g p).leviCivitaConnection) (fun p ↦ ?_) le_rfl hu (by simpa using hY)
-  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨(g p).toRiemannianMetric⟩
-  let : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
-    IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
-  rw [(g p).leviCivitaConnection_def]
-  exact G.isLeviCivitaConnection_leviCivitaConnection_of_apply_eq_inner
-    (G.apply_eq_inner_of_metric_eq (hG p))
+        ((g q.1).leviCivitaConnection (hn := by simp) Y q.2)) (univ ×ˢ u) :=
+  contMDiffOn_covariantDerivative_of_isLeviCivitaConnection
+    (g := fun p ↦ (g p).toNondegenerateMetric) (cov := fun p ↦ (g p).leviCivitaConnection)
+    (fun p ↦ (g p).isLeviCivitaConnection_toNondegenerateMetric_leviCivitaConnection (by simp))
+    le_rfl hu (by simpa using hg.contMDiffOn) (by simpa using hY)
 
 end Bundle.ContMDiffRiemannianMetric
