@@ -11,6 +11,7 @@ public import TauCeti.Statistics.Learning.Privacy.Basic
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
 import Mathlib.Probability.Distributions.Bernoulli
+import TauCeti.Data.ENNReal.Mul
 import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.InformationTheory.KullbackLeibler.Pi
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
@@ -168,13 +169,9 @@ private theorem klDiv_pi_comp_bernoulliMeasure_le {n : ℕ} {ε δ : ℝ} (Q : F
         (Measure.pi fun i ↦ Q i ∘ₘ Ber((1 : ℝ), -1, q)) ≤
       ENNReal.ofReal (n * (4 * ε * δ) ^ 2) := by
   rw [klDiv_pi]
-  calc ∑ i, klDiv (Q i ∘ₘ Ber((1 : ℝ), -1, p)) (Q i ∘ₘ Ber((1 : ℝ), -1, q))
-      ≤ ∑ _i : Fin n, ENNReal.ofReal ((4 * ε * δ) ^ 2) := by
-        refine Finset.sum_le_sum fun i _ ↦ ?_
-        exact klDiv_comp_bernoulliMeasure_le (Q i) (hQ i) hδ0 hδ hp hq
-    _ = ENNReal.ofReal (n * (4 * ε * δ) ^ 2) := by
-        rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
-          ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg n)]
+  refine (ENNReal.sum_le_ofReal_card_mul fun i _ ↦
+    klDiv_comp_bernoulliMeasure_le (Q i) (hQ i) hδ0 hδ hp hq).trans_eq ?_
+  rw [Finset.card_fin]
 
 /-- Le Cam's two-point bound for a protocol and an estimator: if the laws of the `n` releases under
 the laws on `{-1, 1}` with means `δ` and `-δ` have relative entropy at most `1`, the largest risk

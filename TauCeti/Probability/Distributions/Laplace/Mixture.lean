@@ -13,8 +13,8 @@ import TauCeti.Probability.Moments.Mixture
 /-!
 # Moments of Laplace mixtures
 
-Adding Laplace noise of fixed positive scale `b` preserves square integrability and the mean
-of the random location and increases its variance by `2 b²`.
+For a random location with a square-integrable probability law, adding Laplace noise of fixed
+positive scale `b` preserves square integrability and the mean and increases variance by `2 b²`.
 -/
 
 public section
@@ -51,7 +51,8 @@ theorem integral_id_comp_laplace (hb : 0 < b) (hL : ∀ x, L x = laplaceMeasure 
   rw [Measure.integral_bind L.aemeasurable h]
   simp only [hL, integral_id_laplaceMeasure hb]
 
-/-- Adding Laplace noise of positive scale `b` increases variance by exactly `2 b²`. -/
+/-- If the location has a square-integrable probability law, adding Laplace noise of positive
+scale `b` increases its variance by exactly `2 b²`. -/
 theorem variance_id_comp_laplace [IsProbabilityMeasure P] (hP : MemLp id 2 P)
     (hb : 0 < b) (hL : ∀ x, L x = laplaceMeasure x b) :
     variance id (L ∘ₘ P) = variance id P + 2 * b ^ 2 := by
