@@ -19,7 +19,6 @@ coaction with the Hopf pairing (`TauCeti.UqSl2.pairedAction`) gives the fundamen
 ## Main declarations
 
 * `TauCeti.OqSL2.fundamentalComodule`: the right comodule with fundamental coefficient matrix.
-* `TauCeti.OqSL2.fundamentalComodule_coact_single`: its coaction on a standard basis vector.
 * `TauCeti.UqSl2.pairedAction_fundamentalComodule`: its paired action is the fundamental
   representation on column vectors.
 * `TauCeti.UqSl2.pairedAction_fundamentalComodule_normalizedBasis_equivFun`: normalized
@@ -40,16 +39,6 @@ noncomputable def fundamentalComodule (q : ℂ) [Fact (q ≠ 0)] :
       ((Comodule.map_counit_iff ℂ (fundamentalMatrix q)).2 (by
         intro i j
         simpa only [Matrix.one_apply] using counit_fundamentalMatrix q i j)))
-
-/-- The fundamental coaction on a standard basis vector is its matrix column:
-`e_j ↦ ∑ᵢ eᵢ ⊗ u_ij`. -/
-theorem fundamentalComodule_coact_single (q : ℂ) [Fact (q ≠ 0)] (j : Fin 2) :
-    letI := fundamentalComodule q
-    Comodule.coact (R := ℂ) (C := OqSL2 q) (M := Fin 2 → ℂ) (Pi.single j 1) =
-      ∑ i : Fin 2, Pi.single i 1 ⊗ₜ[ℂ] fundamentalMatrix q i j := by
-  let := fundamentalComodule q
-  simpa only [Comodule.matrixComodule_coact] using
-    Comodule.matrixCoact_apply_single ℂ (fundamentalMatrix q) j
 
 /-- In column coordinates the fundamental comodule has the defining coefficient matrix. -/
 theorem coefficientMatrix_fundamentalComodule (q : ℂ) [Fact (q ≠ 0)] :

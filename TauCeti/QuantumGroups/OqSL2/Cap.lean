@@ -8,6 +8,7 @@ module
 public import TauCeti.QuantumGroups.OqSL2.FundamentalComodule
 public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Tensor.Product
 
 /-!
 # The invariant q-antisymmetric cap
@@ -107,14 +108,14 @@ noncomputable def capHom :
     map_coact := by
       refine TensorProduct.ext (Module.Basis.ext (Pi.basisFun ℂ (Fin 2)) fun i =>
         Module.Basis.ext (Pi.basisFun ℂ (Fin 2)) fun j => ?_)
-      simp only [LinearMap.compr₂ₛₗ_apply, TensorProduct.mk_apply, LinearMap.comp_apply,
-        Pi.basisFun_apply, Comodule.tensor_coact, Comodule.tensorCoact_tmul,
-        fundamentalComodule_coact_single q, Comodule.trivial_coact_apply, capFunctional_single,
-        TensorProduct.sum_tmul, TensorProduct.tmul_sum, map_sum, Comodule.tensorCombine_tmul_tmul,
+      simp only [LinearMap.compr₂ₛₗ_apply, TensorProduct.mk_apply, LinearMap.comp_apply]
+      rw [(Pi.basisFun ℂ (Fin 2)).tensor_coact_basis_tmul_basis (Pi.basisFun ℂ (Fin 2)) i j,
+        coefficientMatrix_fundamentalComodule q]
+      simp only [Pi.basisFun_apply, Comodule.trivial_coact_apply, capFunctional_single, map_sum,
         TensorProduct.map_tmul, LinearMap.id_apply]
       apply (TensorProduct.lid ℂ (OqSL2 q)).injective
       simp only [map_sum, TensorProduct.lid_tmul]
-      rw [Finset.sum_comm, sum_capMatrix_mul, Algebra.algebraMap_eq_smul_one] }
+      rw [sum_capMatrix_mul, Algebra.algebraMap_eq_smul_one] }
 
 /-- The linear map underlying `capHom` is the `q`-antisymmetric functional. -/
 @[simp]
