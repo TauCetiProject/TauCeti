@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
+public import Mathlib.Order.Filter.AtTopBot.Basic
+public import Mathlib.Topology.Compactness.Compact
 public import Mathlib.Topology.Connected.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Semicontinuity.Defs
+import Mathlib.Order.Lattice.Nat
+import TauCeti.Order.Iterate
 import TauCeti.Topology.Closure
 
 /-!
@@ -245,6 +249,75 @@ theorem connectedComponentIn_subset_of_frontier_subset {F : Set X} {x₀ : X} (h
   exact connectedComponentIn_subset _ _ hpC (hfr hpf)
 
 end Straddle
+
+/-- Suppose that, eventually along `l`, each `F i` is an increasing family of connected sets.
+Each fixed stage eventually lies in `C`, but the stage `j i - m` eventually leaves `C` for
+each fixed `m`. Then the last stage `T i` in `C` and the gap `j i - T i` both tend to infinity.
+The next stage eventually meets the frontier of `C`. -/
+theorem exists_tendsto_atTop_and_inter_frontier_nonempty
+    {ι Y : Type*} [TopologicalSpace Y] {l : Filter ι}
+    {F : ι → ℕ → Set Y} {C : Set Y} {j : ι → ℕ}
+    (hmono : ∀ᶠ i in l, Monotone (F i)) (hconn : ∀ᶠ i in l, ∀ n, IsConnected (F i n))
+    (hfixed : ∀ n, ∀ᶠ i in l, F i n ⊆ C)
+    (hexit : ∀ m, ∀ᶠ i in l, ¬ F i (j i - m) ⊆ C) :
+    ∃ T : ι → ℕ, Tendsto T l atTop ∧ Tendsto (fun i ↦ j i - T i) l atTop ∧
+      ∀ᶠ i in l, F i (T i) ⊆ C ∧ ¬ F i (T i + 1) ⊆ C ∧
+        (F i (T i + 1) ∩ frontier C).Nonempty := by
+  let S (i : ι) := {n | F i n ⊆ C}
+  let T (i : ι) := sSup (S i)
+  have hmax : ∀ᶠ i in l, IsGreatest (S i) (T i) := by
+    filter_upwards [hfixed 0, hexit 0, hmono] with i h₀ he hm
+    rw [Nat.sub_zero] at he
+    have hs : (S i).Nonempty := ⟨0, h₀⟩
+    refine hs.isGreatest_csSup ((Set.finite_Iic (j i)).subset ?_)
+    intro n hn
+    exact le_of_not_gt fun h ↦ he ((hm h.le).trans hn)
+  refine ⟨T, tendsto_atTop.2 fun n ↦ ?_, tendsto_atTop.2 fun m ↦ ?_, ?_⟩
+  · filter_upwards [hmax, hfixed n] with i hi hn
+    exact hi.2 hn
+  · filter_upwards [hmax, hexit m, hmono] with i hi he hm
+    have hlt : T i < j i - m :=
+      lt_of_not_ge fun h ↦ he ((hm h).trans hi.1)
+    omega
+  · filter_upwards [hmax, hmono, hconn] with i hi hm hc
+    have hs : F i (T i) ⊆ C := hi.1
+    have he : ¬ F i (T i + 1) ⊆ C := fun h ↦ Nat.not_succ_le_self _ (hi.2 h)
+    obtain ⟨x, hx⟩ := (hc (T i)).nonempty
+    exact ⟨hs, he, (hc _).isPreconnected.inter_frontier_nonempty
+      ⟨x, hm (Nat.le_succ _) hx, hs hx⟩ (Set.not_subset.mp he)⟩
+
+/-- Suppose `B` is compact and connected with `B ⊆ D '' B`. The maps `f i` are eventually
+continuous along `l`. They eventually send each compact set into `C`, but escape on the
+iterates of `B` at each fixed distance from the last index. Eventually, at the first exit,
+some point of the iterate maps to the frontier of `C`. -/
+theorem _root_.Continuous.exists_tendsto_atTop_and_mem_frontier_of_subset_image
+    {ι X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] {l : Filter ι}
+    {D : X → X} {B : Set X} {f : ι → X → Y} {C : Set Y} {j : ι → ℕ}
+    (hD : Continuous D) (hb : IsCompact B) (hc : IsConnected B) (hs : B ⊆ D '' B)
+    (hf : ∀ᶠ i in l, Continuous (f i))
+    (hcontrol : ∀ A : Set X, IsCompact A → ∀ᶠ i in l, MapsTo (f i) A C)
+    (hexit : ∀ m, ∀ᶠ i in l, ∃ x ∈ D^[j i - m] '' B, f i x ∉ C) :
+    ∃ T : ι → ℕ, Tendsto T l atTop ∧ Tendsto (fun i ↦ j i - T i) l atTop ∧
+      ∀ᶠ i in l, MapsTo (f i) (D^[T i] '' B) C ∧
+        (∃ x ∈ D^[T i + 1] '' B, f i x ∉ C) ∧
+        ∃ z ∈ B, f i (D^[T i + 1] z) ∈ frontier C := by
+  let F (i : ι) (n : ℕ) := f i '' (D^[n] '' B)
+  have hmono : ∀ᶠ i in l, Monotone (F i) := Eventually.of_forall fun i ↦
+    (Set.monotone_image (f := f i)).comp (Set.monotone_image_iterate_of_subset_image hs)
+  have hconn : ∀ᶠ i in l, ∀ n, IsConnected (F i n) := hf.mono fun _ hi n ↦
+    (hc.image _ (hD.iterate n).continuousOn).image _ hi.continuousOn
+  have hfixed (n) : ∀ᶠ i in l, F i n ⊆ C :=
+    (hcontrol _ (hb.image (hD.iterate n))).mono fun _ hi ↦ hi.image_subset
+  have he (m) : ∀ᶠ i in l, ¬ F i (j i - m) ⊆ C := by
+    simpa only [F, Set.not_subset, Set.exists_mem_image] using hexit m
+  obtain ⟨T, ht, hgap, hfirst⟩ := TauCeti.exists_tendsto_atTop_and_inter_frontier_nonempty
+    (F := F) (j := j) hmono hconn hfixed he
+  refine ⟨T, ht, hgap, ?_⟩
+  filter_upwards [hfirst] with i hi
+  obtain ⟨hin, hout, hfront⟩ := hi
+  refine ⟨mapsTo_iff_image_subset.mpr hin, ?_, ?_⟩
+  · simpa only [F, Set.not_subset, Set.exists_mem_image] using hout
+  · simpa only [F, Set.inter_nonempty_iff_exists_left, Set.exists_mem_image] using hfront
 
 section ImageSplit
 
