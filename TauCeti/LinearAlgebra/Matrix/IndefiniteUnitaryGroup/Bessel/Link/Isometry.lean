@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Ideal.Lattice
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Link.Basic
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Isometry
 public import TauCeti.LinearAlgebra.Pi.Sum
 public import TauCeti.LinearAlgebra.SesquilinearForm.Link
 public import TauCeti.LinearAlgebra.SesquilinearForm.Basic
+import Mathlib.RingTheory.Ideal.BigOperators
 import TauCeti.Algebra.Star.Pi
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Unipotent
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 
@@ -38,6 +41,9 @@ the norm `-N`. Let `A` be the span of the `e_a`, so that `A^⊥ / A = X₀ ⊥ E
   indefinite middle form into the form of `X₀ ⊥ E z⁺`. If `γ w = y` and neither has
   `e*`-coordinates, then `Υ_γ (y₀ + w_z z⁺) = w₀ + y_z z⁺`
   (`TauCeti.besselLinkIsometry_apply_of_mulVec_eq`).
+* **Congruent links.** The signed pairing on the middle coordinates of two congruent links belongs
+  to the congruence ideal if the first matrix preserves the split form modulo that ideal
+  (`TauCeti.splitLink_form_sub_mem_ideal_of_congr`).
 * **The link is Lagrangian** for the doubled form `(p, q) ↦ T(p₁, q₁) - T(p₂, q₂)` of the middle
   block: it is isotropic (`TauCeti.toLinearMapₛₗ₂'_comp_inl_eq_of_mem_splitLink`), since on `A^⊥`
   the split form is the form of `T` on the classes, and for invertible `T` it is its own orthogonal
@@ -349,19 +355,67 @@ private theorem mem_splitLink_iff_mem_isometryLink_equivIsometryGroup
           (unitaryGroupOf.equivIsometryGroup _ ⟨γ⁻¹, inv_mem hγ⟩).val := by
   rw [mem_splitLink_iff_mem_isometryLink, unitaryGroupOf.coe_equivIsometryGroup]
 
+local notation "ι" => SplitIndex ϱ μ
+local notation "Mat" => Matrix ι ι R
+
+/-- For invertible matrices `g` and `g'` congruent modulo `I`, if `g` preserves the split form
+modulo `I`, then `diag(T, -T)` pairs vectors of their links into `I`. Here `T` is the middle Gram
+matrix of the split form.
+
+This gives the congruence underlying `New.Filling.HasIntegralLifts.isIntMatrix_linkForm` in
+`src/New/Spanning/RemainingTerms/Cut.lean` of the `riemann-hypothesis` formalization
+(https://github.com/leanprover-community/riemann-hypothesis, revision `bc0e48a9c6`). -/
+theorem splitLink_form_sub_mem_ideal_of_congr {g g' : GL ι R} {I : Ideal R}
+    (hg : ∀ a b : ι → R, star ((g : Mat) *ᵥ a) ⬝ᵥ splitGram ϱ T *ᵥ ((g : Mat) *ᵥ b) -
+      star a ⬝ᵥ splitGram ϱ T *ᵥ b ∈ I)
+    (hI : ∀ i j, ((g' : Mat) - (g : Mat)) i j ∈ I)
+    {p q : μ ⊕ μ → R} (hp : p ∈ splitLink T g) (hq : q ∈ splitLink T g') :
+    toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) T (p ∘ Sum.inl) (q ∘ Sum.inl) -
+      toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) T (p ∘ Sum.inr) (q ∘ Sum.inr) ∈ I := by
+  rw [mem_splitLink_iff_mem_isometryLink, LinearMap.mem_isometryLink_iff] at hp hq
+  obtain ⟨x, y, hxy, hp⟩ := hp
+  obtain ⟨x', y', hxy', hq⟩ := hq
+  simp only [Prod.mk.injEq] at hp hq
+  rw [← hp.1, ← hq.1, ← hp.2, ← hq.2,
+    ← toLinearMapₛₗ₂'_splitGram_eq_splitClass T x x',
+    ← toLinearMapₛₗ₂'_splitGram_eq_splitClass T y y']
+  simp only [toLinearMapₛₗ₂'_apply', starRingEnd_comp_eq_star]
+  have forward (A : GL ι R) {v w : ι → R} (h : matrixLinearEquiv A⁻¹ v = w) :
+      (A : Mat) *ᵥ w = v := by
+    have hinv : (↑A⁻¹ : Mat) *ᵥ v = w :=
+      (matrixGeneralLinearEquiv_apply A⁻¹ v).symm.trans h
+    rw [← hinv, GeneralLinearGroup.mulVec_inv_mulVec]
+  rw [← forward g hxy, ← forward g' hxy']
+  have hchange :
+      star ((g : Mat) *ᵥ y) ⬝ᵥ splitGram ϱ T *ᵥ ((g' : Mat) *ᵥ y') -
+        star ((g : Mat) *ᵥ y) ⬝ᵥ splitGram ϱ T *ᵥ ((g : Mat) *ᵥ y') ∈ I := by
+    rw [← dotProduct_sub, ← mulVec_sub, ← sub_mulVec]
+    simp only [dotProduct, mulVec]
+    exact I.sum_mem fun i _ ↦ I.mul_mem_left _ <|
+      I.sum_mem fun j _ ↦ I.mul_mem_left _ <|
+        I.sum_mem fun k _ ↦ I.mul_mem_right _ (hI j k)
+  simpa only [sub_add_sub_cancel] using I.add_mem hchange (hg y y')
+
+/-- The signed pairing between links of congruent matrices belongs to the congruence ideal when
+one matrix is an isometry of the split form. -/
+theorem splitLink_form_sub_mem_ideal_of_isometry {g g' : GL ι R}
+    (hg : g ∈ unitaryGroupOf (splitGram ϱ T)) {I : Ideal R}
+    (hI : ∀ i j, ((g' : Mat) - (g : Mat)) i j ∈ I)
+    {p q : μ ⊕ μ → R} (hp : p ∈ splitLink T g) (hq : q ∈ splitLink T g') :
+    toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) T (p ∘ Sum.inl) (q ∘ Sum.inl) -
+      toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) T (p ∘ Sum.inr) (q ∘ Sum.inr) ∈ I := by
+  refine splitLink_form_sub_mem_ideal_of_congr (fun a b ↦ ?_) hI hp hq
+  rw [(mem_unitaryGroupOf_iff_forall_dotProduct.1 hg) a b, sub_self]
+  exact I.zero_mem
+
 /-- **The link is isotropic.** For pairs `p`, `q` in the link of `γ`, the products by `T` of their
 first halves and of their second halves agree. -/
 theorem toLinearMapₛₗ₂'_comp_inl_eq_of_mem_splitLink (hγ : γ ∈ unitaryGroupOf (splitGram ϱ T))
     {p q : μ ⊕ μ → R} (hp : p ∈ splitLink T γ) (hq : q ∈ splitLink T γ) :
     toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) T (p ∘ Sum.inl) (q ∘ Sum.inl) =
       toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) T (p ∘ Sum.inr) (q ∘ Sum.inr) := by
-  have h := LinearMap.isometryLink_le_orthogonalBilin_doubled _ (splitClass T)
-    (unitaryGroupOf.equivIsometryGroup _ ⟨γ⁻¹, inv_mem hγ⟩)
-    (C := toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) T)
-    (fun x y ↦ (toLinearMapₛₗ₂'_splitGram_eq_splitClass T x y).symm)
-    ((mem_splitLink_iff_mem_isometryLink_equivIsometryGroup hγ).1 hq) _
-    ((mem_splitLink_iff_mem_isometryLink_equivIsometryGroup hγ).1 hp)
-  rwa [LinearMap.doubled_apply, sub_eq_zero] at h
+  exact sub_eq_zero.1 (Ideal.mem_bot.1 <|
+    splitLink_form_sub_mem_ideal_of_isometry (I := ⊥) hγ (fun i j ↦ by simp) hp hq)
 
 end Split
 
