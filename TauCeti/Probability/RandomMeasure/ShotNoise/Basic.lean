@@ -137,6 +137,18 @@ theorem measurePreserving_sub_left_mark (ν : Measure E) (t : ℝ) :
     MeasurePreserving (fun p : ℝ × E ↦ (t - p.1, p.2)) (volume.prod ν) (volume.prod ν) :=
   (volume.measurePreserving_sub_left t).prodMap_of_sfinite_imp (.id ν) id
 
+/-- Reflecting a response in time by `(s, m) ↦ (t - s, m)` preserves integrability and
+the same almost everywhere bound on its absolute value, even after scaling the product
+measure by a nonnegative rate `r`. -/
+theorem _root_.MeasureTheory.Integrable.integrable_and_ae_abs_le_sub_left_mark
+    {g : ℝ × E → ℝ} {C : ℝ} (hg : Integrable g (volume.prod ν))
+    (hC : ∀ᵐ p ∂volume.prod ν, |g p| ≤ C) (r : ℝ≥0) (t : ℝ) :
+    Integrable (fun p : ℝ × E ↦ g (t - p.1, p.2)) (r • volume.prod ν) ∧
+      ∀ᵐ p ∂r • volume.prod ν, |g (t - p.1, p.2)| ≤ C := by
+  have hT := measurePreserving_sub_left_mark ν t
+  exact ⟨(hT.integrable_comp_of_integrable hg).smul_measure_nnreal,
+    Measure.ae_smul_measure (hT.quasiMeasurePreserving.ae hC) r⟩
+
 /-- The integral of the product of two reflected translates of `g`, at the times `s` and `t`, is
 the integral of the product of `g` with its translate by `t - s`. -/
 theorem integral_sub_left_mark_mul_sub_left_mark {R : Type*} [NonUnitalNormedRing R]

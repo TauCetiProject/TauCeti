@@ -33,17 +33,6 @@ namespace TauCeti.Probability.IsPoissonRandomMeasure
 variable {Ω E : Type*} [MeasurableSpace Ω] [MeasurableSpace E]
   {P : Measure Ω} {N : Ω → Measure (ℝ × E)} {ν : Measure E} {r : ℝ≥0} {g : ℝ × E → ℝ} {C : ℝ}
 
-/-- Reflection preserves the two hypotheses of the Poisson exponential formula, even
-after scaling the intensity by the arrival rate. -/
-private theorem _root_.MeasureTheory.Integrable.integrable_and_ae_abs_le_sub_left_mark
-    (hg : Integrable g (volume.prod ν))
-    (hC : ∀ᵐ p ∂volume.prod ν, |g p| ≤ C) (r : ℝ≥0) (t : ℝ) :
-    Integrable (fun p : ℝ × E ↦ g (t - p.1, p.2)) (r • volume.prod ν) ∧
-      ∀ᵐ p ∂r • volume.prod ν, |g (t - p.1, p.2)| ≤ C := by
-  have hT := measurePreserving_sub_left_mark ν t
-  exact ⟨(hT.integrable_comp_of_integrable hg).smul_measure_nnreal,
-    Measure.ae_smul_measure (hT.quasiMeasurePreserving.ae hC) r⟩
-
 /-- Marked Poisson shot noise admits exponential moments at every real parameter. -/
 theorem integrable_exp_mul_markedShotNoise (h : IsPoissonRandomMeasure P N (r • volume.prod ν))
     (hg : Integrable g (volume.prod ν)) (hC : ∀ᵐ p ∂volume.prod ν, |g p| ≤ C) (t θ : ℝ) :
