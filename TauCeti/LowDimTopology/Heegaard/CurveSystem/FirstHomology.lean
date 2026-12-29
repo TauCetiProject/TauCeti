@@ -41,9 +41,10 @@ are hypotheses of these theorems: `d.arcClass` vanishes on the boundary of every
 cycle of `α ∪ β` in the kernel of `d.arcClass` is the boundary of a domain. The second one holds
 when the regions of `H` are realized by subsets of an oriented surface that lie on the recorded
 sides of the arcs (`TauCeti.HeegaardRegionSystem.Drawing.IsRegionDrawing.mem_range_domainBoundary`).
-The first one would follow, for the components of the complement of `α ∪ β` in a closed surface,
-from the closure of each component being a `2`-chain with the boundary recorded by `H`; this is not
-formalized here. For the genus-one diagrams of lens spaces the two conditions are proved in
+The first one holds when moreover the surface is compact, these subsets are the components of the
+complement of `α ∪ β`, and every curve carries an intersection point
+(`TauCeti.LowDimTopology.Heegaard.CurveSystem.RegionDecomposition`). For the genus-one diagrams of
+lens spaces the two conditions are proved directly in
 `TauCeti.LowDimTopology.Heegaard.LensSpace.Drawing`. The composite with
 `H₁(Σ; ℤ) ⧸ ⟨[αᵢ], [βⱼ]⟩ ≅ H₁(Y; ℤ)` for a Heegaard splitting of `Y` is in
 `TauCeti.LowDimTopology.Heegaard.AttachingCurve.CurveHomology`.
@@ -62,6 +63,8 @@ formalized here. For the genus-one diagrams of lens spaces the two conditions ar
 
 * `TauCeti.HeegaardRegionSystem.Drawing.curveArc_eq_curveArc_iff`: the interiors of the arcs of both
   families are disjoint and embedded.
+* `TauCeti.HeegaardRegionSystem.Drawing.iUnion_range_curveArc`: the arcs cover the circles if every
+  circle carries an intersection point.
 * `TauCeti.HeegaardRegionSystem.Drawing.arcClass_eq_sum`: the class of a combination of whole
   curves.
 * `TauCeti.HeegaardRegionSystem.Drawing.curveHomologyMap_injective`: injectivity.
@@ -307,6 +310,18 @@ theorem nonempty_markedParams_beta (hβ : Function.Surjective H.beta) (j : Fin n
   obtain ⟨q, rfl⟩ := hβ j
   obtain ⟨θ, hθ⟩ := d.curves.toHeegaardIntersectionSystem_beta_eq_iff.1 (d.beta_pointEquiv q)
   exact ⟨θ, CircleSystem.mem_markedParams _ |>.2 (hθ ▸ (d.pointEquiv q).property)⟩
+
+/-- If every `α`-curve and every `β`-curve carries an intersection point, the arcs of both families
+make up all of the circles. -/
+theorem iUnion_range_curveArc (hα : Function.Surjective H.alpha)
+    (hβ : Function.Surjective H.beta) :
+    ⋃ a, range (d.curveArc a) = d.curves.alpha.support ∪ d.curves.beta.support := by
+  rw [← CircleSystem.iUnion_range_arc _ d.continuous_alpha
+      d.curves.intersectionPoints_subset_support_alpha (d.nonempty_markedParams_alpha hα),
+    ← CircleSystem.iUnion_range_arc _ d.continuous_beta
+      d.curves.intersectionPoints_subset_support_beta (d.nonempty_markedParams_beta hβ),
+    iUnion_sum, ← d.pointEquiv.surjective.iUnion_comp, ← d.pointEquiv.surjective.iUnion_comp]
+  simp only [curveArc_inl, curveArc_inr]
 
 /-- **The class of a combination of whole curves.** If every `α`-curve and every `β`-curve carries
 an intersection point, the cycle `∑ aᵢ αᵢ + ∑ bⱼ βⱼ` of `α ∪ β` has class

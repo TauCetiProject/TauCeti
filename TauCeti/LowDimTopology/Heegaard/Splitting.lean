@@ -104,6 +104,12 @@ theorem isClosed_left : IsClosed s.left :=
 theorem isClosed_right : IsClosed s.right :=
   frontier_subset_iff_isClosed.1 (s.inter_eq_frontier_right ▸ inter_subset_right)
 
+/-- The Heegaard surface is compact. -/
+theorem isCompact_left_inter_right : IsCompact (s.left ∩ s.right) := by
+  obtain ⟨φ⟩ := s.nonempty_homeomorph_left
+  have := isCompact_iff_compactSpace.1 (isCompact_handlebody s.genus)
+  exact (isCompact_iff_compactSpace.2 φ.symm.compactSpace).inter_right s.isClosed_right
+
 /-- The Heegaard splitting with its two handlebodies exchanged. -/
 def symm : HeegaardSplitting M where
   genus := s.genus

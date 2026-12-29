@@ -28,7 +28,9 @@ components (`TauCeti.HeegaardRegionSystem.Drawing.curveHomologyToManifoldHomolog
 is Ozsváth and Szabó's definition of `ε(x, y) ∈ H₁(M; ℤ)`. As for the map to the quotient, the
 boundaries of domains are assumed to be null-homologous in `Σ`, and the map is injective when they
 are all the null-homologous cycles of `α ∪ β` and every curve carries an intersection point
-(`TauCeti.HeegaardRegionSystem.Drawing.curveHomologyToManifoldHomology_injective`).
+(`TauCeti.HeegaardRegionSystem.Drawing.curveHomologyToManifoldHomology_injective`). Both conditions
+on the boundaries of domains hold for a compact surface decomposed into the regions of `H`
+(`TauCeti.LowDimTopology.Heegaard.AttachingCurve.PeriodicDomains`).
 
 ## References
 
