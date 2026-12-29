@@ -8,15 +8,16 @@ module
 public import TauCeti.RingTheory.Serial.Basic
 public import TauCeti.RingTheory.Uniserial.Submodule
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
-import TauCeti.Algebra.Module.ProjectiveCover.LabelledCovers
+import TauCeti.RingTheory.Idempotents.Corner.Local
+import TauCeti.RingTheory.Idempotents.Simple.Basic
 
 /-!
 # Testing left seriality on local idempotents
 
-For a complete family of orthogonal idempotents with local corners, the ideals
-`Reᵢ` supply projective covers of all simple modules. As in
-`CompleteOrthogonalIdempotents.isLeftBiserial_iff`, this lets us test the ring
-condition on the ideals `J eᵢ`, even when some projectives repeat up to isomorphism.
+By `CompleteOrthogonalIdempotents.exists_nonempty_linearEquiv_span_singleton_iff`, the
+ideals `Reᵢ` of a complete orthogonal family with local corners represent the finitely
+generated indecomposable projectives. To test left seriality, it suffices to check
+their radicals `J eᵢ`, even when some projectives repeat up to isomorphism.
 -/
 
 public section
@@ -33,7 +34,6 @@ theorem isLeftSerial_iff {R : Type u} [Ring R] {ι : Type*} [Fintype ι] {e : ι
     (he : CompleteOrthogonalIdempotents e) (hloc : ∀ i, IsLocalRing (he.idem i).Corner) :
     IsLeftSerial R ↔ ∀ i, Std.Total (α := Submodule R
       (Ring.jacobson R • (Ideal.span {e i} : Ideal R) : Ideal R)) (· ≤ ·) := by
-  have := IsSemiperfectRing.of_isLocalRing_corner he hloc
   have hproj (i : ι) := (he.idem i).projective_span_singleton
   have hend (i : ι) : IsLocalRing (Module.End R (Ideal.span {e i} : Ideal R)) := by
     have := hloc i
@@ -47,16 +47,11 @@ theorem isLeftSerial_iff {R : Type u} [Ring R] {ι : Type*} [Fintype ι] {e : ι
   · intro h
     rw [TauCeti.isLeftSerial_iff]
     intro P _ _ _ _ hP
-    obtain ⟨n, ⟨D⟩⟩ := LabelledCovers.exists_fin.{u, u} R
-    obtain ⟨j, ⟨g⟩, -⟩ :=
-      (D.existsUnique_nonempty_iso_projective_iff (ModuleCat.of R P)).mpr
-        ⟨inferInstance, inferInstance, hP⟩
-    obtain ⟨i, f, hf⟩ := he.exists_isProjectiveCover_of_isLocalRing_corner hloc (D.L j)
-    obtain ⟨a, -⟩ := (D.cover j).exists_linearEquiv hf
+    obtain ⟨i, ⟨a⟩⟩ := (he.exists_nonempty_linearEquiv_span_singleton_iff hloc P).mpr
+      ⟨inferInstance, inferInstance, hP⟩
     have := hproj i
     have := hend i
     have := (Submodule.submodule_le_total_iff_jacobson_smul _).mpr (h i)
-    let b := g.toLinearEquiv.trans a
-    exact b.toLinearMap.submodule_le_total_of_injective b.injective
+    exact a.toLinearMap.submodule_le_total_of_injective a.injective
 
 end CompleteOrthogonalIdempotents

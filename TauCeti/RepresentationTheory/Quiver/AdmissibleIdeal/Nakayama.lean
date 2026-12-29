@@ -37,7 +37,7 @@ public section
 
 namespace TauCeti.IsAdmissibleIdeal
 
-open PathAlgebra MulOpposite
+open PathAlgebra
 
 universe u v w
 
@@ -72,7 +72,7 @@ theorem isLeftSerial_op_iff (h : IsAdmissibleIdeal I) :
   have he := (completeOrthogonalIdempotents_vertexIdempotent k Q).map (Ideal.Quotient.mk I)
   have hop (i : Q) : IsLocalRing (he.op.idem i).Corner := by
     have := (h.isLocalRing_corner_mk_vertexIdempotent_iff i).mpr inferInstance
-    exact ((he.idem i).cornerOpAlgEquiv ℕ (he.op.idem i)).symm.toRingEquiv.isLocalRing
+    exact (he.idem i).isLocalRing_corner_op
   rw [he.op.isLeftSerial_iff hop]
   have test (i : Q) := Submodule.submodule_le_total_iff_of_eq_iSup
     (h.jacobson_smul_span_vertexIdempotent_op (IsSemisimpleRing.jacobson_eq_bot k) i)
