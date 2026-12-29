@@ -43,6 +43,8 @@ metrics; it does not assert that smooth sections are open among Cᵏ sections.
 
 * `Bundle.ContMDiffRiemannianMetric.chartCkTopology_eq_induced_ofLE`: the chart Cᵏ topology is
   induced from the section topology on Cᵏ metrics, for `k : ℕ∞`.
+* `Bundle.ContMDiffRiemannianMetric.continuous_ofLE_chartCkTopology`: forgetting regularity is
+  continuous from smooth metrics with the chart Cˡ topology to Cᵏ metrics, for `k ≤ l`.
 * `Bundle.ContMDiffRiemannianMetric.chartCkTopology_eq_frameCkTopology`: the finite-order chart
   and section topologies on the fixed smooth-metric carrier coincide.
 * `Bundle.ContMDiffRiemannianMetric.chartC2Topology_eq_frameCkTopology`: the C² comparison
@@ -298,6 +300,25 @@ theorem chartCkTopology_eq_induced_ofLE [LocallyCompactSpace E] (k : ℕ∞)
     refine ((ContinuousMap.continuous_precomp (chartTargetHomeomorph (I := I)
         x₀).toContinuousMap).comp hincl).congr fun g ↦ ?_
     exact (chartMetricDerivative_eq k g x₀ m hm).symm
+
+/-- Forgetting regularity is continuous from the chart Cˡ topology on smooth metrics to the
+section topology on Cᵏ metrics, for `k ≤ l`. -/
+theorem continuous_ofLE_chartCkTopology [LocallyCompactSpace E] {k l : ℕ∞} (hkl : k ≤ l)
+    {ι : Type*}
+    (e : ι → Trivialization (symmetricBilinearMaps ℝ E ℝ)
+      (π (symmetricBilinearMaps ℝ E ℝ)
+        (fun x : M ↦ symmetricBilinearMaps ℝ (TangentSpace I x) ℝ)))
+    [∀ i, MemTrivializationAtlas (e i)]
+    (U : ι → Opens M) (hU : ∀ i, (U i : Set M) ⊆ (e i).baseSet)
+    (hcover : ∀ x, ∃ i, x ∈ U i) :
+    letI := chartCkTopology (I := I) (M := M) l
+    letI := frameTopology I k e U hU
+    Continuous fun g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x) ↦
+      g.ofLE (m := (k : ℕ∞ω)) (by exact_mod_cast le_top) := by
+  let _ := chartCkTopology (I := I) (M := M) l
+  let _ := frameTopology I k e U hU
+  rw [continuous_iff_le_induced, ← chartCkTopology_eq_induced_ofLE k e U hU hcover]
+  exact antitone_chartCkTopology hkl
 
 /-- The chart and section definitions of the finite-order topology on smooth metrics agree.
 In particular the chart C² topology is the topology induced from C² symmetric tensor sections. -/
