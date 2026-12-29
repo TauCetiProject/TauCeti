@@ -5,22 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.Exponent
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.Algebra.Group.Hom.Lift
 
 /-!
 # Descent of linear characters
 
-A linear character of a monoid of exponent dividing `n` takes values in the `n`-th roots of unity.
-If a commutative semiring `K` contains a primitive `n`-th root and embeds into an integral domain
-`L`, every linear character over `L` therefore comes from a unique linear character over `K`.
-The embedding is supplied by a faithful `K`-algebra structure on `L`. This gives the coefficient
-descent used to realize monomial representations over cyclotomic fields.
+If a commutative semiring `K` contains a primitive `n`-th root for `n ≠ 0` and embeds into an
+integral domain `L`, every linear character over `L` with values in the `n`-th roots of unity
+comes from a unique linear character over `K`. The embedding is supplied by a faithful
+`K`-algebra structure on `L`.
 
-The result requires neither characteristic zero nor finiteness of the monoid: a nonzero exponent
-bound and a primitive root suffice when the coefficient algebra is an integral domain and the
-scalar action is faithful.
+The power condition holds whenever the exponent of the source monoid divides `n`, but only
+the values of the character need to satisfy it. This gives the coefficient descent used to
+realize monomial representations over cyclotomic fields.
 
 ## References
 
@@ -35,19 +33,17 @@ namespace MonoidHom
 
 variable {K : Type u} {L : Type v} [CommSemiring K] [CommRing L] [IsDomain L]
   [Algebra K L] [FaithfulSMul K L]
-variable {G : Type w} [Monoid G]
+variable {G : Type w} [MulOne G]
 
-/-- A primitive `n`-th root in a base semiring descends every linear character of a monoid whose
-exponent divides the nonzero integer `n`, along a faithful algebra into an integral domain. -/
+/-- For `n ≠ 0`, a primitive `n`-th root in the base semiring descends any linear character
+whose values are `n`-th roots of unity, along a faithful algebra into an integral domain. -/
 theorem existsUnique_unitsMap_comp_eq_of_isPrimitiveRoot (χ : G →* Lˣ)
-    {n : ℕ} [NeZero n] {ζ : K} (hζ : IsPrimitiveRoot ζ n) (hG : Monoid.exponent G ∣ n) :
+    {n : ℕ} [NeZero n] {ζ : K} (hζ : IsPrimitiveRoot ζ n) (hχ : ∀ g, χ g ^ n = 1) :
     ∃! ψ : G →* Kˣ, (Units.map (algebraMap K L : K →* L)).comp ψ = χ := by
   have hf := FaithfulSMul.algebraMap_injective K L
   have hζL := (hζ.isUnit_unit (NeZero.ne n)).map_of_injective (Units.map_injective hf)
   refine (χ.existsUnique_comp_eq_iff_of_injective _ (Units.map_injective hf)).mpr fun g => ?_
-  have hpow : χ g ^ n = 1 := by
-    rw [← map_pow, Monoid.exponent_dvd_iff_forall_pow_eq_one.mp hG g, map_one]
-  obtain ⟨i, -, hi⟩ := hζL.eq_pow_of_mem_rootsOfUnity ((mem_rootsOfUnity n (χ g)).mpr hpow)
+  obtain ⟨i, -, hi⟩ := hζL.eq_pow_of_mem_rootsOfUnity (hχ g)
   refine ⟨(hζ.isUnit (NeZero.ne n)).unit ^ i, ?_⟩
   simpa using hi
 

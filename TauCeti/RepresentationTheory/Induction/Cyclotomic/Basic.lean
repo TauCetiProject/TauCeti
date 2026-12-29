@@ -5,28 +5,29 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.LinearCharacter.Descent
 public import TauCeti.RepresentationTheory.Induction.LinearCharacter
 public import TauCeti.RepresentationTheory.BaseChange
-public import TauCeti.RepresentationTheory.CharacterTable.Determined
 public import TauCeti.RepresentationTheory.CharacterTable.VirtualCharacter
 public import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
+import TauCeti.RepresentationTheory.Induction.BaseChange
+import TauCeti.RepresentationTheory.LinearCharacter.BaseChange
+import TauCeti.RepresentationTheory.LinearCharacter.Descent
 
 /-!
 # Cyclotomic realization of induced linear characters
 
-Let `G` be a finite group and `L / K` an extension of fields of characteristic zero. If `K`
-contains a primitive root of unity of order the exponent of `G`, every representation induced
-from a linear character of a subgroup is realized over `K`. More precisely, descend the linear
-character to `K`, induce it there, and extend scalars to recover the original representation.
+Let `S` be a finite-index subgroup of a group `G` and `L / K` an extension of fields. If `K`
+contains a primitive `n`-th root of unity for `n ≠ 0`, a linear character of `S` over `L` whose
+values are `n`-th roots of unity descends to `K`. Inducing the descended line and extending
+scalars recovers the original induced representation.
 
-The character comparison is valid in every characteristic: induction commutes with the map of
-coefficients because its coset formula has no division. Characteristic zero enters only when
-turning equality of characters into an isomorphism of representations.
+The isomorphism comes from commuting scalar extension with induction and with the construction
+of the line. It works in every characteristic, even when the characteristic divides the index,
+as for a point stabilizer in `S₃` in characteristic three.
 
-In particular, take `K = ℚ(ζ_e)` with `e` the exponent of `G` and `L = ℂ`. This realizes the
-monomial representations used in Brauer's field-of-definition theorem. The statements here do
-not assert that all representations are monomial.
+For finite `G`, take `K = ℚ(ζ_e)` with `e` the exponent of `G` and `L = ℂ`. This realizes
+the monomial representations used in Brauer's field-of-definition theorem. The statements here
+do not assert that all representations are monomial.
 
 ## References
 
@@ -62,17 +63,15 @@ theorem character_indFDRep_ofLinearCharacter_map (ψ : S →* Kˣ) :
   rw [hχ]
   exact Subgroup.indClassFun_comp S (algebraMap K L).toAddMonoidHom _
 
-/-- Every induced linear character over an extension is the image of a virtual character over
-any base field containing the requisite primitive root. This is the coefficient input to the
-field-of-definition form of Brauer induction, and is valid in every characteristic. -/
+/-- For `n ≠ 0`, if the values of `χ` are `n`-th roots of unity and `K` contains a primitive
+`n`-th root, the induced character is the image of a virtual character over `K`. This is the
+coefficient input to the field-of-definition form of Brauer induction. -/
 theorem exists_virtualCharacter_indFDRep_of_isPrimitiveRoot
     {n : ℕ} [NeZero n] {ζ : K} (hζ : IsPrimitiveRoot ζ n)
-    (hG : Monoid.exponent G ∣ n) (χ : S →* Lˣ) :
+    (χ : S →* Lˣ) (hχ : ∀ s, χ s ^ n = 1) :
     ∃ f ∈ virtualCharacters K G,
       (indFDRep (FDRep.ofLinearCharacter χ)).character = algebraMap K L ∘ f := by
-  have hS : Monoid.exponent S ∣ n :=
-    (Monoid.exponent_dvd_of_monoidHom S.subtype S.subtype_injective).trans hG
-  obtain ⟨ψ, hψ, -⟩ := χ.existsUnique_unitsMap_comp_eq_of_isPrimitiveRoot hζ hS
+  obtain ⟨ψ, hψ, -⟩ := χ.existsUnique_unitsMap_comp_eq_of_isPrimitiveRoot hζ hχ
   refine ⟨(indFDRep (FDRep.ofLinearCharacter ψ)).character,
     character_mem_virtualCharacters _, ?_⟩
   rw [← hψ, character_indFDRep_ofLinearCharacter_map]
@@ -84,42 +83,45 @@ section
 variable {K L : Type u} [Field K] [Field L] [Algebra K L]
 variable {G : Type v} [Group G] {S : Subgroup G} [S.FiniteIndex]
 
-/-- In characteristic zero, extending scalars after inducing a linear character gives the
-representation induced from the extended linear character. -/
-theorem nonempty_iso_baseChange_indFDRep_ofLinearCharacter [CharZero K] [Finite G]
-    (ψ : S →* Kˣ) :
+/-- Extending scalars after inducing a linear character from a finite-index subgroup gives
+the representation induced from the extended linear character, in every characteristic. -/
+theorem nonempty_iso_baseChange_indFDRep_ofLinearCharacter (ψ : S →* Kˣ) :
     Nonempty (FDRep.of (Representation.baseChange L
       (indFDRep (FDRep.ofLinearCharacter ψ)).ρ) ≅
       indFDRep (FDRep.ofLinearCharacter ((Units.map (algebraMap K L : K →* L)).comp ψ))) := by
-  have : CharZero L := charZero_of_injective_algebraMap (algebraMap K L).injective
-  apply FDRep.nonempty_iso_of_character_eq
-  rw [FDRep.character_baseChange, character_indFDRep_ofLinearCharacter_map]
+  rw [FDRep.ofLinearCharacter_def, FDRep.ofLinearCharacter_def]
+  obtain ⟨e⟩ := Representation.nonempty_equiv_baseChange_ofLinearCharacter (A := L) ψ
+  let V := FDRep.of (Representation.ofLinearCharacter ψ)
+  let W := FDRep.of (Representation.ofLinearCharacter
+    ((Units.map (algebraMap K L : K →* L)).comp ψ))
+  let i : (Representation.baseChange L (indFDRep V).ρ).Equiv (indFDRep W).ρ :=
+    ((indFDRepForgetEquiv V).baseChange L).trans
+      ((Rep.indBaseChangeEquiv (A := L) (Rep.of V.ρ)).trans
+        ((e.ind S.subtype).trans (indFDRepForgetEquiv W).symm))
+  exact ⟨i.toFDRepIso⟩
 
-/-- If the base field contains a primitive root of an order divisible by the exponent of `G`,
-then a representation induced from a linear character is realized over that field. The realizing
-representation is explicitly the induction of the descended linear character. -/
-theorem exists_nonempty_iso_baseChange_indFDRep_of_isPrimitiveRoot [CharZero K] [Finite G]
+/-- For `n ≠ 0`, if `K` contains a primitive `n`-th root of unity and the values of `χ` are
+`n`-th roots, inducing the descended linear character over `K` realizes the induction of `χ`. -/
+theorem exists_nonempty_iso_baseChange_indFDRep_of_isPrimitiveRoot
     {n : ℕ} [NeZero n] {ζ : K} (hζ : IsPrimitiveRoot ζ n)
-    (hG : Monoid.exponent G ∣ n) (χ : S →* Lˣ) :
+    (χ : S →* Lˣ) (hχ : ∀ s, χ s ^ n = 1) :
     ∃ ψ : S →* Kˣ,
       Nonempty (FDRep.of (Representation.baseChange L
         (indFDRep (FDRep.ofLinearCharacter ψ)).ρ) ≅ indFDRep (FDRep.ofLinearCharacter χ)) := by
-  have hS : Monoid.exponent S ∣ n :=
-    (Monoid.exponent_dvd_of_monoidHom S.subtype S.subtype_injective).trans hG
-  obtain ⟨ψ, hψ, -⟩ := χ.existsUnique_unitsMap_comp_eq_of_isPrimitiveRoot hζ hS
+  obtain ⟨ψ, hψ, -⟩ := χ.existsUnique_unitsMap_comp_eq_of_isPrimitiveRoot hζ hχ
   rw [← hψ]
   exact ⟨ψ, nonempty_iso_baseChange_indFDRep_ofLinearCharacter ψ⟩
 
-/-- The exponent cyclotomic field realizes every representation induced from a linear character
-of a subgroup of `G`. In particular the ambient extension can be the complex numbers. -/
-theorem exists_nonempty_iso_baseChange_indFDRep_of_isCyclotomicExtension [Finite G]
-    [Algebra ℚ K] [IsCyclotomicExtension {Monoid.exponent G} ℚ K] (χ : S →* Lˣ) :
+/-- An `n`-th cyclotomic extension `K` of a commutative ring `R` realizes the induction
+of any linear character with values in the `n`-th roots of unity, for `n ≠ 0`. -/
+theorem exists_nonempty_iso_baseChange_indFDRep_of_isCyclotomicExtension
+    (R : Type*) [CommRing R] [Algebra R K] {n : ℕ} [NeZero n] [IsCyclotomicExtension {n} R K]
+    (χ : S →* Lˣ) (hχ : ∀ s, χ s ^ n = 1) :
     ∃ ψ : S →* Kˣ,
       Nonempty (FDRep.of (Representation.baseChange L
         (indFDRep (FDRep.ofLinearCharacter ψ)).ρ) ≅ indFDRep (FDRep.ofLinearCharacter χ)) :=
-  have : CharZero K := algebraRat.charZero K
   exists_nonempty_iso_baseChange_indFDRep_of_isPrimitiveRoot
-    (IsCyclotomicExtension.zeta_spec (Monoid.exponent G) ℚ K) (dvd_refl _) χ
+    (IsCyclotomicExtension.zeta_spec n R K) χ hχ
 
 end
 
