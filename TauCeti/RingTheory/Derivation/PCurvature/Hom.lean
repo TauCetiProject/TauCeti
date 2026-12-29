@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Connection.Hom
 public import TauCeti.RingTheory.Derivation.PCurvature.Basic
+public import TauCeti.RingTheory.Derivation.PCurvature.Nilpotent
 import TauCeti.Algebra.CharP.LinearMaps
 import TauCeti.Data.Nat.Choose.Dvd
 
@@ -29,6 +30,10 @@ and deduces **Katz's dual `p`-curvature sign formula** ([Kat72, Remark 6.0.1]):
 * `TauCeti.ModuleConnection.add_pCurvature_dual_apply`,
   `TauCeti.ModuleConnection.pCurvature_dual_apply`: Katz's dual `p`-curvature sign
   `f (ψ_p(D) m) + (ψ^∨_p(D) f) m = 0` ([Kat72, Remark 6.0.1]).
+* `TauCeti.ModuleConnection.pCurvature_dual_eq_zero_iff`: `ψ_{M^∨}(D) = 0 ↔ ψ_M(D) = 0`.
+* `TauCeti.ModuleConnection.IsNilpotentPCurvature.dual`,
+  `TauCeti.ModuleConnection.isNilpotentPCurvature_dual_iff`: `c.dual` has nilpotent `p`-curvature
+  of exponent `≤ ν` if and only if `c` does.
 
 ## References
 
@@ -98,5 +103,73 @@ theorem add_pCurvature_dual_apply [Module.Projective A M] [Module.Finite A M]
     (D : Derivation R A A) (f : Module.Dual A M) (m : M) :
     f (c.pCurvature p D m) + c.dual.pCurvature p D f m = 0 := by
   rw [pCurvature_dual_apply, add_neg_cancel]
+
+/-- For a finite projective `A`-module `M`, the `p`-curvature of the dual connection vanishes along
+`D` if and only if the `p`-curvature of `c` vanishes along `D`. -/
+theorem pCurvature_dual_eq_zero_iff [Module.Projective A M] [Module.Finite A M]
+    (c : ModuleConnection (KaehlerDifferential.D R A) M) (p : ℕ) [ExpChar A p]
+    (D : Derivation R A A) :
+    c.dual.pCurvature p D = 0 ↔ c.pCurvature p D = 0 := by
+  refine ⟨fun h ↦ LinearMap.ext fun m ↦ ?_,
+    fun h ↦ LinearMap.ext fun f ↦ LinearMap.ext fun m ↦ by simp [pCurvature_dual_apply, h]⟩
+  obtain ⟨s, hs⟩ := Module.projective_def'.mp ‹Module.Projective A M›
+  have hsm : s (c.pCurvature p D m) = 0 := by
+    ext x
+    have hx := congrArg (fun φ ↦ φ (FunLike.evalLinearMap A (M →₀ A) x ∘ₗ s) m) h
+    simp only [pCurvature_dual_apply, LinearMap.comp_apply, FunLike.evalLinearMap_apply,
+      LinearMap.zero_apply, neg_eq_zero] at hx
+    exact hx
+  have hId := congrArg (fun φ ↦ φ (c.pCurvature p D m)) hs.symm
+  simp only [LinearMap.id_apply, LinearMap.comp_apply, hsm, map_zero] at hId
+  exact hId
+
+/-- Iterated `p`-curvature of the dual connection along a list `l` of derivations evaluates on
+`(f, m)` as `(-1) ^ l.length` times `f` applied to the reversed product of `c.pCurvature p`. -/
+theorem prod_pCurvature_dual_apply [Module.Projective A M] [Module.Finite A M]
+    (c : ModuleConnection (KaehlerDifferential.D R A) M) (p : ℕ) [ExpChar A p]
+    (l : List (Derivation R A A)) (f : Module.Dual A M) (m : M) :
+    (l.map (c.dual.pCurvature p)).prod f m =
+      (-1 : A) ^ l.length * f ((l.reverse.map (c.pCurvature p)).prod m) := by
+  induction l generalizing m with
+  | nil => simp
+  | cons D l ih =>
+    simp only [List.map_cons, List.prod_cons, Module.End.mul_eq_comp, LinearMap.comp_apply,
+      pCurvature_dual_apply, ih, List.length_cons, List.reverse_cons, List.map_append,
+      List.prod_append, List.map_nil, List.prod_nil, mul_one, pow_succ', neg_mul, one_mul]
+
+/-- The dual of a connection with nilpotent `p`-curvature of exponent `≤ ν` on a finite projective
+module has nilpotent `p`-curvature of exponent `≤ ν`. -/
+theorem IsNilpotentPCurvature.dual [Module.Projective A M] [Module.Finite A M]
+    {c : ModuleConnection (KaehlerDifferential.D R A) M} {p ν : ℕ} [ExpChar A p]
+    (hc : c.IsNilpotentPCurvature p ν) : c.dual.IsNilpotentPCurvature p ν := by
+  rw [isNilpotentPCurvature_iff] at hc ⊢
+  intro l hl
+  ext f m
+  rw [prod_pCurvature_dual_apply, hc l.reverse (by simpa using hl), LinearMap.zero_apply,
+    map_zero, mul_zero, LinearMap.zero_apply, LinearMap.zero_apply]
+
+/-- On a finite projective module `M`, the dual connection `c.dual` has nilpotent `p`-curvature of
+exponent `≤ ν` if and only if `c` does. -/
+theorem isNilpotentPCurvature_dual_iff [Module.Projective A M] [Module.Finite A M]
+    (c : ModuleConnection (KaehlerDifferential.D R A) M) (p ν : ℕ) [ExpChar A p] :
+    c.dual.IsNilpotentPCurvature p ν ↔ c.IsNilpotentPCurvature p ν := by
+  refine ⟨fun h ↦ ?_, IsNilpotentPCurvature.dual⟩
+  rw [isNilpotentPCurvature_iff] at h ⊢
+  intro l hl
+  obtain ⟨s, hs⟩ := Module.projective_def'.mp ‹Module.Projective A M›
+  ext m
+  have hsm : s ((l.map (c.pCurvature p)).prod m) = 0 := by
+    ext x
+    have hx := congrArg (fun φ ↦ φ (FunLike.evalLinearMap A (M →₀ A) x ∘ₗ s) m)
+      (h l.reverse (by simpa using hl))
+    rw [prod_pCurvature_dual_apply, List.reverse_reverse, LinearMap.zero_apply,
+      LinearMap.zero_apply] at hx
+    have hmul := congrArg ((-1 : A) ^ l.reverse.length * ·) hx
+    simp only [← mul_assoc, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul, mul_zero,
+      LinearMap.comp_apply, FunLike.evalLinearMap_apply] at hmul
+    exact hmul
+  have hId := congrArg (fun φ ↦ φ ((l.map (c.pCurvature p)).prod m)) hs.symm
+  simp only [LinearMap.id_apply, LinearMap.comp_apply, hsm, map_zero] at hId
+  exact hId
 
 end TauCeti.ModuleConnection
