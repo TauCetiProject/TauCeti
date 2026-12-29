@@ -84,7 +84,8 @@ most `m` is the sum of its components of degree at most `m`
 (`MvPolynomial.sum_homogeneousComponent_of_totalDegree_le`). The component of degree `m * deg p`
 of `p ^ m` is the `m`-th power of the top component of `p`
 (`MvPolynomial.homogeneousComponent_mul_totalDegree_pow`), and without zero divisors subtracting
-`r p ^ m` from `q` lowers the degree of `q` exactly when the leading forms cancel
+`r p ^ m` from a nonconstant `q` lowers its degree exactly when `deg q = m * deg p` and the
+leading forms cancel
 (`MvPolynomial.totalDegree_sub_C_mul_pow_lt_iff`). Over a field, an ideal containing a
 nonzero form of degree zero is the unit ideal (`hp.eq_top_of_mem`). With no variables every
 homogeneous polynomial of positive degree is zero

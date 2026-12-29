@@ -99,8 +99,9 @@ private theorem rename_killCompl_of_degreeOf_eq_zero {H : MvPolynomial (Fin 3) K
     rw [range_castSucc_two, Set.subset_compl_singleton_iff, Finset.mem_coe]
     exact fun hi ↦ mem_vars_iff_degreeOf_ne_zero.1 hi h
 
-/-- An estimate of the degree of `P` in `X l` from an equation `c P ^ m J = A D + B E` in which `A`
-and `B` do not involve `X l`. -/
+/-- Suppose `c`, `P`, and `J` are nonzero and `c P ^ m J = A D + B E`. If `A` and `B` do not
+involve `X l` and `D` and `E` have degree at most `n` in `X l`, then `m` times the degree of `P`
+in `X l` is at most `n`. -/
 private theorem mul_degreeOf_le_of_eq {σ : Type*} {l : σ} {c : K} (hc : c ≠ 0)
     {P J A B D E : MvPolynomial σ K} (hP : P ≠ 0) (hJ : J ≠ 0) {m n : ℕ}
     (h : C c * P ^ m * J = A * D + B * E) (hA : A.degreeOf l = 0) (hB : B.degreeOf l = 0)
@@ -113,8 +114,8 @@ private theorem mul_degreeOf_le_of_eq {σ : Type*} {l : σ} {c : K} (hc : c ≠ 
     degreeOf_mul_eq (pow_ne_zero _ hP) hJ]
   exact Nat.le_add_right _ _
 
-/-- If `P ^ p - r Q ^ q` does not involve `X l`, the degrees of `P ^ p` and `Q ^ q` in `X l`
-agree. -/
+/-- If `P`, `Q`, and `r` are nonzero and `P ^ p - r Q ^ q` does not involve `X l`, then `P ^ p`
+and `Q ^ q` have the same degree in `X l`. -/
 private theorem mul_degreeOf_eq {σ : Type*} {l : σ} {P Q : MvPolynomial σ K} (hP : P ≠ 0)
     (hQ : Q ≠ 0) {r : K} (hr : r ≠ 0) {p q : ℕ} (h : (P ^ p - C r * Q ^ q).degreeOf l = 0) :
     p * P.degreeOf l = q * Q.degreeOf l := by
@@ -268,9 +269,10 @@ private theorem eq_single_of_mem_support {P : MvPolynomial (Fin 3) K} {i : Fin 2
     ite_ne_right_iff] at hd
   rw [hd.1, mapDomain_single]
 
-/-- The choice of a weight for `t`. For weights `w` of `x` and `y`, there are weights `e w` of `x`
-and `y`, with `e > 0`, and `-s` of `t` for which the monomials of each `P i` have weight at most
-that of `X i`, with equality for some monomial involving `t`. -/
+/-- Suppose each `P i` specializes to `X i` at `t = 0` and some `P i` involves `t`. For weights
+`w` of `x` and `y`, there are weights `e w` of `x` and `y`, with `e > 0`, and `-s` of `t` for
+which the monomials of each `P i` have weight at most that of `X i`, with equality for some
+monomial involving `t`. -/
 private theorem exists_weight {P : Fin 2 → MvPolynomial (Fin 3) K}
     (hP : ∀ i, killCompl (Fin.castSucc_injective 2) (P i) = X i)
     (hP2 : ∃ i, ∃ d ∈ (P i).support, d 2 ≠ 0) (w : Fin 2 → ℕ) :
@@ -416,8 +418,8 @@ private theorem exists_aeval_topForm_eq_zero {K : Type*} [Field K]
   rw [← htop, hαf]
   exact homogeneousComponent_eq_zero _ _ (by simpa using hn1)
 
-/-- The leading form of `α y` is a multiple of a power of that of `α x`: the case of an
-algebraically closed field. -/
+/-- Over an algebraically closed field, if `α` is non-affine and `deg (α x) ≤ deg (α y)`, then
+the leading form of `α y` is a multiple of a power of that of `α x`. -/
 private theorem exists_leadingForm_eq_of_isAlgClosed {K : Type*} [Field K] [IsAlgClosed K]
     {α : MvPolynomial (Fin 2) K ≃ₐ[K] MvPolynomial (Fin 2) K} (hα : α ∉ affineSubgroup (Fin 2) K)
     (h : (α (X 0)).totalDegree ≤ (α (X 1)).totalDegree) :
@@ -451,7 +453,8 @@ private theorem exists_leadingForm_eq_of_isAlgClosed {K : Type*} [Field K] [IsAl
 
 variable {k : Type*} [Field k] {α : MvPolynomial (Fin 2) k ≃ₐ[k] MvPolynomial (Fin 2) k}
 
-/-- The leading form of `α y` is a multiple of a power of that of `α x`, over any field. -/
+/-- Over any field, if `α` is non-affine and `deg (α x) ≤ deg (α y)`, then the leading form of
+`α y` is a multiple of a power of that of `α x`. -/
 private theorem exists_leadingForm_eq (hα : α ∉ affineSubgroup (Fin 2) k)
     (h : (α (X 0)).totalDegree ≤ (α (X 1)).totalDegree) :
     ∃ (r : k) (m : ℕ), (α (X 1)).totalDegree = m * (α (X 0)).totalDegree ∧
