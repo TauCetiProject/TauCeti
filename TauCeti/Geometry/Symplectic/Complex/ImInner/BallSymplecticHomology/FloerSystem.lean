@@ -12,6 +12,7 @@ import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Monotone
 import TauCeti.Geometry.Symplectic.Floer.Continuation.SemiFredholm
 import TauCeti.Geometry.Symplectic.Hamiltonian.NormSq.Basic
+import Mathlib.Topology.Algebra.Module.Cardinality
 
 /-!
 # The Floer continuation system of the ball, and `SH_*(D²ⁿ) = 0`
@@ -109,6 +110,13 @@ theorem subsingleton_periodicOrbitsIn_mul_norm_sq (ha : ∀ k : ℤ, a ≠ k * R
     (periodicOrbitsIn_mono (subset_univ B)).trans
       (periodicOrbitsIn_mul_norm_sq ha (mem_univ 0)).subset
 
+/-- The `Fintype` structure on the set of one-periodic orbits of `a ‖z‖²` at a non-resonant slope,
+where there is at most one. It depends on the hypothesis on `a`, so it is not an instance. -/
+noncomputable abbrev fintypePeriodicOrbitsInMulNormSq (ha : ∀ k : ℤ, a ≠ k * Real.pi) :
+    Fintype ((imInnerSymplecticForm G).periodicOrbitsIn (fun _ y ↦ a * ‖y‖ ^ 2) B) :=
+  haveI := subsingleton_periodicOrbitsIn_mul_norm_sq (G := G) (B := B) ha
+  Fintype.ofFinite _
+
 /-- **The degree of the generator.** At a slope `a ∉ π ℤ` the one-periodic orbit of `a ‖z‖²` has
 Floer degree `-n (2 ⌊a / π⌋ + 1)`, for `n` the complex dimension. -/
 theorem floerDegree_mul_norm_sq (ha : ∀ k : ℤ, a ≠ k * Real.pi)
@@ -120,8 +128,8 @@ theorem floerDegree_mul_norm_sq (ha : ∀ k : ℤ, a ≠ k * Real.pi)
   push_cast
   constructor <;> linarith
 
-/-- **The Floer differential vanishes at a non-resonant slope**: there is only one generator, and
-the differential raises the degree. -/
+/-- **The Floer differential vanishes at a non-resonant slope.** For `a ∉ π ℤ` the Floer matrix of
+`a ‖z‖²` is zero, for every `J` and every `B`: there is at most one generator. -/
 theorem floerMatrix_mul_norm_sq (ha : ∀ k : ℤ, a ≠ k * Real.pi)
     (J : ℝ → G → AlmostComplexStructure G)
     (hH : ContDiff ℝ 2 (uncurry fun (_ : ℝ) (y : G) ↦ a * ‖y‖ ^ 2)) :
@@ -173,7 +181,7 @@ theorem connectingCylinderSet_continuationHomotopy_mul_norm_sq :
     rw [hs]
     exact hasDerivAt_const_zero_hamiltonianVectorField_mul_norm_sq _ t
   · -- Both actions of the constant loop at the origin vanish.
-    simp [show (0 : ℝ → G) = fun _ ↦ 0 from rfl]
+    simp [Pi.zero_def]
 
 /-- **The continuation matrix between two slopes.** Let `a ≤ b` be outside `π ℤ`, and let `J` be a
 smooth family of tame almost complex structures, cylindrical near the ends. The entry of the mod-two
@@ -213,8 +221,8 @@ variable {A : Type uA} [Ring A] [Algebra (ZMod 2) A] {𝒜 : ℤ → Submodule (
   [GradedAlgebra 𝒜] {d : A →ₗ[ZMod 2] A}
 
 /-- **The twisting cocycle of the Floer differential of `a ‖z‖²`**, for a slope `a ∉ π ℤ` and
-almost complex structures `J_t`. The generators are the one-periodic orbits, the index is the Floer
-degree `-CZ`, and the entries are the mod-two counts of
+almost complex structures `J_t`. The generators are the one-periodic orbits, the index is minus the
+Floer degree, `-CZ`, and the entries are the mod-two counts of
 `TauCeti.SymplecticForm.floerMatrix`, for trajectories with values in all of `G`. They all vanish
 (`TauCeti.floerMatrix_mul_norm_sq`). -/
 noncomputable def mulNormSqTwistingCocycle {a : ℝ} (ha : ∀ k : ℤ, a ≠ k * Real.pi)
@@ -230,6 +238,7 @@ noncomputable def mulNormSqTwistingCocycle {a : ℝ} (ha : ∀ k : ℤ, a ≠ k 
 
 omit [GradedAlgebra 𝒜] in
 /-- The entries of the twisting cocycle of `a ‖z‖²` are the entries of the Floer matrix. -/
+@[simp]
 theorem mulNormSqTwistingCocycle_m {a : ℝ} (ha : ∀ k : ℤ, a ≠ k * Real.pi)
     (J : ℝ → G → AlmostComplexStructure G)
     [Fintype ((imInnerSymplecticForm G).periodicOrbitsIn (fun _ y ↦ a * ‖y‖ ^ 2) univ)] (x y) :
@@ -282,7 +291,7 @@ noncomputable def mulNormSqContinuationCocycle :
       exact SetLike.algebraMap_mem_graded 𝒜 1
     · simp
   continuation := by
-    simp [mulNormSqTwistingCocycle_m, floerMatrix_mul_norm_sq ha, floerMatrix_mul_norm_sq hb,
+    simp [floerMatrix_mul_norm_sq ha, floerMatrix_mul_norm_sq hb,
       h.map_algebraMap]
 
 /-- The entries of the continuation cocycle from `a ‖z‖²` to `b ‖z‖²` are the entries of the
@@ -298,6 +307,7 @@ theorem mulNormSqContinuationCocycle_ν (x y) :
 
 /-- **The value of the continuation cocycle.** The entry from `a ‖z‖²` to `b ‖z‖²` is `1` if no
 multiple of `π` lies between `a` and `b`, and `0` otherwise. -/
+@[simp]
 theorem mulNormSqContinuationCocycle_ν_eq_ite (x y) :
     (mulNormSqContinuationCocycle h hab ha hb hJm hJp hJmt hJpt).ν x y =
       if ⌊a / Real.pi⌋ = ⌊b / Real.pi⌋ then 1 else 0 := by
@@ -357,16 +367,14 @@ open scoped Classical in
 /-- **The Floer continuation system of the ball.** Let `a : ι → ℝ` be a monotone family of slopes
 outside `π ℤ`, and let `J i` be smooth families of almost complex structures tamed by
 `Im ⟪·, ·⟫_ℂ`. The generators at `i` are the one-periodic orbits of `a i ‖z‖²` on `G`, the index is
-the Floer degree `-CZ`, the twisting cocycle has the entries of the Floer matrix
+minus the Floer degree, `-CZ`, the twisting cocycle has the entries of the Floer matrix
 (`TauCeti.mulNormSqTwistingCocycle`) and the continuation cocycle from `i` to `j ≥ i` has the
 entries of the continuation matrix of the homotopies from `(J i, a i ‖z‖²)` to `(J j, a j ‖z‖²)`
 (`TauCeti.mulNormSqContinuationCocycle`), all pushed from `ZMod 2` to the coefficient algebra. The
 body is exposed: the generators and cocycles are the ones just listed. -/
 @[expose]
 noncomputable def mulNormSq : ContinuationSystem.{w, 0, uA, uG} 𝒜 d h ι :=
-  haveI (i : ι) := subsingleton_periodicOrbitsIn_mul_norm_sq (G := G) (B := univ) (ha i)
-  letI (i : ι) : Fintype ((imInnerSymplecticForm G).periodicOrbitsIn
-    (fun _ y ↦ a i * ‖y‖ ^ 2) univ) := Fintype.ofFinite _
+  letI (i : ι) := fintypePeriodicOrbitsInMulNormSq (G := G) (B := univ) (ha i)
   { P := fun i ↦ (imInnerSymplecticForm G).periodicOrbitsIn (fun _ y ↦ a i * ‖y‖ ^ 2) univ
     ind := fun i x ↦ -floerDegree (contDiff_uncurry_mul_norm_sq ℂ (a i)) x
     m := fun i ↦ mulNormSqTwistingCocycle (ha i) (J i)
@@ -377,29 +385,54 @@ noncomputable def mulNormSq : ContinuationSystem.{w, 0, uA, uG} 𝒜 d h ι :=
     nonempty_comp := fun i j k hij hjk ↦ ⟨.ofEq (mulNormSqContinuationCocycle_comp h (hmono hij)
       (ha i) (ha j) (hJ i) (hJ j) (hJt i) (hJt j) (hmono hjk) (ha k) (hJ k) (hJt k))⟩ }
 
+@[simp]
+theorem mulNormSq_P (i : ι) : (mulNormSq h hmono ha hJ hJt).P i =
+    (imInnerSymplecticForm G).periodicOrbitsIn (fun _ y ↦ a i * ‖y‖ ^ 2) univ :=
+  (rfl)
+
+@[simp]
+theorem mulNormSq_ind (i : ι)
+    (x : (imInnerSymplecticForm G).periodicOrbitsIn (fun _ y ↦ a i * ‖y‖ ^ 2) univ) :
+    (mulNormSq h hmono ha hJ hJt).ind i x =
+      -floerDegree (contDiff_uncurry_mul_norm_sq ℂ (a i)) x :=
+  (rfl)
+
+@[simp]
+theorem mulNormSq_m (i : ι) :
+    letI := fintypePeriodicOrbitsInMulNormSq (G := G) (B := univ) (ha i)
+    (mulNormSq h hmono ha hJ hJt).m i = mulNormSqTwistingCocycle (ha i) (J i) :=
+  (rfl)
+
+@[simp]
+theorem mulNormSq_ν {i j : ι} (hij : i ≤ j) :
+    letI := fintypePeriodicOrbitsInMulNormSq (G := G) (B := univ) (ha i)
+    letI := fintypePeriodicOrbitsInMulNormSq (G := G) (B := univ) (ha j)
+    (mulNormSq h hmono ha hJ hJt).ν hij = mulNormSqContinuationCocycle h (hmono hij) (ha i) (ha j)
+      (hJ i) (hJ j) (hJt i) (hJt j) :=
+  (rfl)
+
 /-- **The transition cocycles of the Floer continuation system of the ball.** The entry of the
 continuation cocycle from `i` to `j ≥ i` is `1` if no multiple of `π` lies between the slopes `a i`
 and `a j`, and `0` otherwise. -/
-theorem mulNormSq_ν_ν {i j : ι} (hij : i ≤ j) (x y) :
+@[simp↓]
+theorem mulNormSq_ν_apply {i j : ι} (hij : i ≤ j) (x y) :
     ((mulNormSq h hmono ha hJ hJt).ν hij).ν x y =
-      if ⌊a i / Real.pi⌋ = ⌊a j / Real.pi⌋ then 1 else 0 :=
-  haveI (i : ι) := subsingleton_periodicOrbitsIn_mul_norm_sq (G := G) (B := univ) (ha i)
-  letI (i : ι) : Fintype ((imInnerSymplecticForm G).periodicOrbitsIn
-    (fun _ y ↦ a i * ‖y‖ ^ 2) univ) := Fintype.ofFinite _
-  mulNormSqContinuationCocycle_ν_eq_ite h (hmono hij) (ha i) (ha j) (hJ i) (hJ j) (hJt i) (hJt j)
-    x y
+      if ⌊a i / Real.pi⌋ = ⌊a j / Real.pi⌋ then 1 else 0 := by
+  let := fintypePeriodicOrbitsInMulNormSq (G := G) (B := univ) (ha i)
+  let := fintypePeriodicOrbitsInMulNormSq (G := G) (B := univ) (ha j)
+  rw [mulNormSq_ν]
+  exact mulNormSqContinuationCocycle_ν_eq_ite ..
 
 /-- **The Floer continuation system of the ball is graded by the Hamiltonians `a i ‖z‖²`**: its
-generators are one-periodic orbits, with their Floer degrees as indices. -/
+generators are one-periodic orbits, with minus their Floer degrees, which are minus their
+Conley–Zehnder indices, as indices. -/
 theorem isGradedByMulNormSq_mulNormSq :
     (mulNormSq h hmono ha hJ hJt).IsGradedByMulNormSq G a := by
   refine (isGradedByMulNormSq_iff _ _).2 fun i (x : (imInnerSymplecticForm G).periodicOrbitsIn
     (fun _ y ↦ a i * ‖y‖ ^ 2) univ) ↦
       ⟨x.val, periodicOrbitsIn.hasDerivAt x, periodicOrbitsIn.periodic x, ?_⟩
   rw [orbitConleyZehnderIndex_mul_norm_sq_of_periodic (ha i) _ (periodicOrbitsIn.hasDerivAt x)
-    (periodicOrbitsIn.periodic x)]
-  change ((-floerDegree _ x : ℤ) : ℝ) = _
-  rw [floerDegree_mul_norm_sq (ha i)]
+    (periodicOrbitsIn.periodic x), mulNormSq_ind, floerDegree_mul_norm_sq (ha i)]
   push_cast
   ring
 
@@ -429,20 +462,7 @@ theorem isZero_of_isColimit_homologyFunctor_mulNormSq [IsDirectedOrder ι]
   gcongr
   exact hk.le.trans (hmono hkj)
 
-/-- The slopes outside `π ℤ` are not bounded above. -/
-private theorem not_bddAbove_range_val_nonresonant :
-    ¬ BddAbove (range (Subtype.val : {a : ℝ // ∀ k : ℤ, a ≠ k * Real.pi} → ℝ)) := by
-  -- Above `r` lies the midpoint `(⌊r / π⌋ + 3 / 2) π` of a component of `ℝ \ π ℤ`.
-  refine not_bddAbove_iff.2 fun r ↦
-    ⟨(⌊r / Real.pi⌋ + 3 / 2) * Real.pi, ⟨⟨_, fun k hk ↦ ?_⟩, rfl⟩, ?_⟩
-  · have h : (2 * ⌊r / Real.pi⌋ + 3 : ℝ) = 2 * k := by
-      linarith [mul_right_cancel₀ Real.pi_ne_zero hk]
-    have h' : 2 * ⌊r / Real.pi⌋ + 3 = 2 * k := by exact_mod_cast h
-    omega
-  · rw [← div_lt_iff₀ Real.pi_pos]
-    linarith [Int.lt_floor_add_one (r / Real.pi)]
-
-/-- **`SH_*(D²ⁿ; 𝓕) = 0`, over all slopes.** The direct limit of the Floer cohomology of the
+/-- **The direct limit over all slopes vanishes.** The direct limit of the Floer cohomology of the
 Hamiltonians `a ‖z‖²` over the set of all slopes `a ∉ π ℤ`, ordered as real numbers, vanishes. This
 is the case of `TauCeti.ContinuationSystem.isZero_of_isColimit_homologyFunctor_mulNormSq` in which
 the index set is the set of slopes. -/
@@ -453,9 +473,13 @@ theorem isZero_of_isColimit_homologyFunctor_mulNormSq_nonresonant
     (hJt : ∀ i t x, (imInnerSymplecticForm G).Tames (J i t x)) (hM : IsDGRightModule h ℳ dM)
     (h𝒜 : ∀ n, 0 < n → 𝒜 n = ⊥) (n : ℤ)
     {c : Cocone ((mulNormSq h (Subtype.val_monotone _) (fun i ↦ i.property) hJ hJt).homologyFunctor
-      hM n)} (hc : IsColimit c) : IsZero c.pt :=
-  isZero_of_isColimit_homologyFunctor_mulNormSq h _ _ hJ hJt not_bddAbove_range_val_nonresonant hM
-    h𝒜 n hc
+      hM n)} (hc : IsColimit c) : IsZero c.pt := by
+  -- The slopes outside the countable set `π ℤ` are dense, so they are not bounded above.
+  have hdense := (countable_range fun k : ℤ ↦ k * Real.pi).dense_compl ℝ
+  refine isZero_of_isColimit_homologyFunctor_mulNormSq h _ _ hJ hJt
+    (not_bddAbove_iff.2 fun r ↦ ?_) hM h𝒜 n hc
+  obtain ⟨b, hb, hrb⟩ := hdense.exists_gt r
+  exact ⟨b, ⟨⟨b, fun k hk ↦ hb ⟨k, hk.symm⟩⟩, rfl⟩, hrb⟩
 
 end ContinuationSystem
 

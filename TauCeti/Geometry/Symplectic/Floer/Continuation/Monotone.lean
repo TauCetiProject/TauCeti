@@ -7,9 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Connecting
 import TauCeti.Geometry.Symplectic.Floer.Translation.Basic
-import TauCeti.Algebra.Order.ToIntervalMod
-import TauCeti.Analysis.Calculus.FDeriv.Prod
-import Mathlib.Topology.Instances.Real.Lemmas
 
 /-!
 # Monotone continuation cylinders between orbits of equal action are stationary
@@ -51,7 +48,7 @@ The action `A` (`TauCeti.SymplecticForm.hamiltonianAction`) increases along Floe
 
 public section
 
-open Bornology Filter Function MeasureTheory Set
+open Filter Function MeasureTheory Set
 open scoped Topology
 
 namespace TauCeti.SymplecticForm
@@ -61,89 +58,22 @@ open Floer
 section NormedSpace
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-  {ω : SymplecticForm V} {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ}
-  {B : Set V} {xm xp : ℝ → V} {u : ℝ × ℝ → V}
+  {ω : SymplecticForm V} {J : ℝ × ℝ → V → AlmostComplexStructure V} {Kt : ℝ × ℝ → V → ℝ}
+  {B : Set V} {u : ℝ × ℝ → V}
 
 /-- **Floer cylinders of zero energy are stationary.** Let `K_{(s, t)}` be a `C¹` family of
 Hamiltonians, which may depend on `s`, and let `J` be tamed by `ω` on `B`. A Floer cylinder `u` in
 `B` for the data `(J, 0, K)` with energy at most zero satisfies `u(s, t) = u(0, t)`. -/
 theorem apply_eq_apply_zero_of_mem_floerCylinderSet_zero (hKt : ContDiff ℝ 1 (uncurry Kt))
     (hJt : ∀ z, ∀ x ∈ B, ω.Tames (J z x)) (hu : u ∈ ω.floerCylinderSet J (fun _ _ ↦ 0) Kt B 0)
-    (s t : ℝ) : u (s, t) = u (0, t) := by
-  have hu₁ : ContDiff ℝ 1 u := contDiff_of_mem_floerCylinderSet (n := 1) hu
-  have hF := isComplexLinearMap_of_mem_floerCylinderSet hu
-  have hT (z : ℝ × ℝ) := hJt z _ (mem_of_mem_floerCylinderSet hu z)
-  have hsub : (univ : Set ℝ) ×ˢ Ioo (0 : ℝ) 1 ⊆ univ ×ˢ Icc 0 1 :=
-    prod_mono subset_rfl Ioo_subset_Icc_self
-  have hopen : IsOpen ((univ : Set ℝ) ×ˢ Ioo (0 : ℝ) 1) := isOpen_univ.prod isOpen_Ioo
-  have hc : Continuous fun z ↦ ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) Kt u z) :=
-    ENNReal.continuous_ofReal.comp (continuousOn_univ.1
-      (ω.continuousOn_floerEnergyDensity isOpen_univ hu₁.contDiffOn contDiffOn_const
-        hKt.contDiffOn))
-  -- The energy density is continuous and has zero integral, so it vanishes on the open strip.
-  have hE : ∫⁻ z in (univ : Set ℝ) ×ˢ Ioo 0 1,
-      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) Kt u z) = 0 :=
-    le_antisymm ((lintegral_mono_set hsub).trans
-      ((setLIntegral_floerEnergyDensity_le_of_mem_floerCylinderSet hu).trans_eq
-        ENNReal.ofReal_zero)) zero_le
-  have hzero := Measure.eqOn_open_of_ae_eq
-    ((lintegral_eq_zero_iff' hc.aemeasurable).1 hE) hopen hc.continuousOn continuousOn_const
-  -- There the perturbed derivative of the solution vanishes, and with it `∂_s u`.
-  have hds : EqOn (fun z ↦ fderiv ℝ u z (1, 0)) 0 ((univ : Set ℝ) ×ˢ Ioo 0 1) := fun z hz ↦ by
-    have h := (ω.floerEnergyDensity_eq_zero_iff (hT z) (hF z)).1
-      (le_antisymm (ENNReal.ofReal_eq_zero.1 (hzero hz))
-        (ω.floerEnergyDensity_nonneg (hT z) (hF z)))
-    have h' := ω.perturbedFDeriv_apply_stdComplexLineReal (fun _ _ ↦ 0) Kt u z
-    rw [h, hamiltonianVectorField_const, Pi.zero_apply, sub_zero, stdComplexLineReal_eq] at h'
-    exact h'.symm
-  have hstat := (fderiv_fst_eqOn_zero_iff fun z _ ↦ hu₁.differentiable one_ne_zero z).1 hds
-  -- The loops `u(s, ·)` and `u(0, ·)` agree on `(0, 1)`, so on `[0, 1]`, so everywhere.
-  have hcont (s : ℝ) : Continuous fun t ↦ u (s, t) := hu₁.continuous.comp (by fun_prop)
-  have hIcc : EqOn (fun t ↦ u (s, t)) (fun t ↦ u (0, t)) (Icc 0 1) := by
-    rw [← closure_Ioo (zero_ne_one' ℝ)]
-    exact EqOn.closure (fun t ht ↦ hstat s t ht) (hcont s) (hcont 0)
-  have hper (s : ℝ) : Periodic (fun t ↦ u (s, t)) 1 := periodic_of_mem_floerCylinderSet hu s
-  refine congrFun ((hper s).eq_of_eqOn_Ico (hper 0) one_pos 0 fun t ht ↦ ?_) t
-  rw [zero_add] at ht
-  exact hIcc (Ico_subset_Icc_self ht)
-
-/-- **Floer cylinders between periodic loops are bounded.** A Floer cylinder whose loops converge
-uniformly to loops `x₋` and `x₊` at its ends has bounded image. -/
-theorem isBounded_range_of_mem_connectingCylinderSet
-    (hu : u ∈ ω.connectingCylinderSet J Ks Kt B xm xp) : IsBounded (range u) := by
-  obtain ⟨⟨E, hu⟩, hm, hp⟩ := mem_connectingCylinderSet.1 hu
-  have hcont : Continuous u := (contDiff_of_mem_floerCylinderSet (n := 0) hu).continuous
-  have hper := periodic_of_mem_floerCylinderSet hu
-  -- A uniform limit of the loops is continuous and periodic, so bounded, and so is every loop
-  -- near it.
-  have hend {l : Filter ℝ} [l.NeBot] {x : ℝ → V}
-      (h : TendstoUniformly (fun s t ↦ u (s, t)) x l) :
-      ∃ C, ∀ᶠ s in l, ∀ t, ‖u (s, t)‖ ≤ C := by
-    have hx : Continuous x := h.continuous (.of_forall fun s ↦ hcont.comp (by fun_prop))
-    have hxper : Periodic x 1 := fun t ↦ tendsto_nhds_unique (h.tendsto_at (t + 1))
-      (by simpa only [hper] using h.tendsto_at t)
-    obtain ⟨C, hC⟩ := (hxper.isBounded_of_continuous one_ne_zero hx).exists_norm_le
-    refine ⟨C + 1, (Metric.tendstoUniformly_iff.1 h 1 one_pos).mono fun s hs t ↦ ?_⟩
-    have h₁ := norm_le_norm_add_norm_sub (x t) (u (s, t))
-    have h₂ := hC _ (mem_range_self t)
-    have h₃ := hs t
-    rw [dist_eq_norm] at h₃
-    linarith
-  obtain ⟨Cm, hCm⟩ := hend hm
-  obtain ⟨Cp, hCp⟩ := hend hp
-  obtain ⟨a, ha⟩ := eventually_atBot.1 hCm
-  obtain ⟨b, hb⟩ := eventually_atTop.1 hCp
-  obtain ⟨C, hC⟩ := ((isCompact_Icc (a := a) (b := b)).prod
-    (isCompact_Icc (a := (0 : ℝ)) (b := 1))).exists_bound_of_continuousOn hcont.continuousOn
-  refine isBounded_iff_forall_norm_le.2 ⟨max C (max Cm Cp), ?_⟩
-  rintro _ ⟨⟨s, t⟩, rfl⟩
-  rcases le_or_gt s a with hsa | hsa
-  · exact (ha s hsa t).trans (le_max_of_le_right (le_max_left _ _))
-  rcases le_or_gt b s with hsb | hsb
-  · exact (hb s hsb t).trans (le_max_of_le_right (le_max_right _ _))
-  obtain ⟨t', ht', heq⟩ := Periodic.exists_mem_Ico₀ (f := fun t ↦ u (s, t)) (hper s) one_pos t
-  exact (congrArg norm heq).trans_le
-    ((hC (s, t') ⟨⟨hsa.le, hsb.le⟩, Ico_subset_Icc_self ht'⟩).trans (le_max_left _ _))
+    (s t : ℝ) : u (s, t) = u (0, t) :=
+  ω.apply_eq_apply_zero_of_lintegral_floerEnergyDensity_eq_zero hKt isOpen_univ
+    (contDiff_of_mem_floerCylinderSet (n := 1) hu).contDiffOn (subset_univ _)
+    (fun z _ ↦ hJt z _ (mem_of_mem_floerCylinderSet hu z))
+    (fun z _ ↦ isComplexLinearMap_of_mem_floerCylinderSet hu z)
+    (periodic_of_mem_floerCylinderSet hu)
+    (le_antisymm ((setLIntegral_floerEnergyDensity_le_of_mem_floerCylinderSet hu).trans_eq
+      ENNReal.ofReal_zero) zero_le) s t
 
 /-- **The stationary cylinder over a common orbit.** If `x` is a one-periodic orbit in `B` of every
 Hamiltonian `H_{(s, ·)}` of a smooth family, the map `(s, t) ↦ x(t)` is a Floer cylinder from `x`
