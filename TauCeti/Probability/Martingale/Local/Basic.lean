@@ -163,6 +163,7 @@ theorem IsLocalSubmartingale.ae_isCadlag [LE E] (hX : IsLocalSubmartingale X �
 /-! ### Constants, linear operations and initial value -/
 
 /-- The zero process is a local martingale. -/
+@[simp]
 theorem isLocalMartingale_zero : IsLocalMartingale (0 : ι → Ω → E) 𝓕 P :=
   (martingale_zero E 𝓕 P).isLocalMartingale fun _ ↦ .const
 

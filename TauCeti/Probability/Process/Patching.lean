@@ -11,6 +11,7 @@ public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Probability.Process.FiniteVariation
 public import TauCeti.Probability.Process.StopIndicator
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
+import TauCeti.Probability.Process.Adapted
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Topology.EMetricSpace.BoundedVariation
 import TauCeti.Topology.Order.Cadlag
@@ -251,18 +252,6 @@ theorem exists_patch_stopIndicator [ℱ.IsComplete P]
 
 variable [TopologicalSpace E]
 
-omit [TopologicalSpace ι] [OrderTopology ι] in
-/-- A process `Y` which vanishes off an event `G` known at the initial time, and which agrees on `G`
-at each time with the strongly adapted stages `X n` for all large `n`, is strongly adapted. -/
-private theorem stronglyAdapted_of_eventually_eqOn [PseudoMetrizableSpace E]
-    {Y : ι → Ω → E} {G : Set Ω} (hX : ∀ n, StronglyAdapted ℱ (X n)) (hG : MeasurableSet[ℱ ⊥] G)
-    (h0 : ∀ ω ∉ G, ∀ t, Y t ω = 0)
-    (hY : ∀ ω ∈ G, ∀ t, ∀ᶠ n in atTop, EqOn (Y · ω) (X n · ω) (Iic t)) :
-    StronglyAdapted ℱ Y := fun t ↦
-  stronglyMeasurable_of_tendsto atTop (fun n ↦ (hX n t).indicator (ℱ.mono bot_le _ hG))
-    (tendsto_pi_nhds.mpr fun ω ↦ tendsto_indicator_of_eventually_eq
-      (fun hω ↦ h0 ω hω t) fun hω ↦ (hY ω hω t).mono fun _ hn ↦ hn self_mem_Iic)
-
 /-- Gluing of adapted càdlàg processes. On a complete filtration, strongly adapted processes `X n`
 with càdlàg paths which are compatible along random times `τ n` tending almost surely to infinity
 are, up to indistinguishability, the stopped stages of one strongly adapted process `Y` with càdlàg
@@ -278,7 +267,8 @@ theorem exists_stronglyAdapted_patch_stopIndicator [PseudoMetrizableSpace E] [�
       (∀ ω, (∀ t, Y t ω = 0) ∨ ∀ t, ∀ᶠ n in atTop, EqOn (Y · ω) (X n · ω) (Iic t)) ∧
       ∀ n, stopIndicator (τ n) Y ≡ᵐ[P] X n := by
   obtain ⟨G, Y, hG, -, h0, hY, hstop⟩ := exists_patch_stopIndicator (ℱ := ℱ) hτ hcompat
-  refine ⟨Y, stronglyAdapted_of_eventually_eqOn hX hG h0 hY, fun ω ↦ ?_, fun ω ↦ ?_, hstop⟩
+  refine ⟨Y, stronglyAdapted_of_eventually_eq hX (fun _ ↦ ℱ.mono bot_le _ hG) h0
+    fun ω hω t ↦ (hY ω hω t).mono fun _ hn ↦ hn self_mem_Iic, fun ω ↦ ?_, fun ω ↦ ?_, hstop⟩
   · by_cases hω : ω ∈ G
     · refine isCadlag_of_forall_exists_eqOn_Iic fun t ↦ ?_
       obtain ⟨n, hn⟩ := (hY ω hω t).exists
@@ -308,7 +298,8 @@ theorem exists_hasFiniteVariation_patch_stopIndicator {ι Ω E : Type*} [LinearO
     by_cases hω : ω ∈ G
     exacts [Or.inr (hY ω hω), Or.inl (h0 ω hω)]
   have hzero : HasFiniteVariation (fun _ _ ↦ 0 : ι → Ω → E) := hasFiniteVariation_const 0
-  refine ⟨Y, stronglyAdapted_of_eventually_eqOn hX hG h0 hY, ⟨fun ω ↦ ?_, fun ω ↦ ?_⟩, hYX, hstop⟩
+  refine ⟨Y, stronglyAdapted_of_eventually_eq hX (fun _ ↦ ℱ.mono bot_le _ hG) h0
+    fun ω hω t ↦ (hY ω hω t).mono fun _ hn ↦ hn self_mem_Iic, ⟨fun ω ↦ ?_, fun ω ↦ ?_⟩, hYX, hstop⟩
   · rcases hYX ω with h | h
     · simpa only [h] using hzero.isRightContinuous ω
     · exact isRightContinuous_of_forall_exists_eqOn_Iic fun t ↦
