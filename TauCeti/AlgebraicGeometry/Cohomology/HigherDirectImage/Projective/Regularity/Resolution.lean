@@ -321,7 +321,7 @@ instance isQuasicoherent_quillenTerm_of_quillenCoefficient (n : ℕ)
 instance isQuasicoherent_quillenSyzygy (n : ℕ) [F.IsQuasicoherent] :
     ((quillenSyzygy E n).obj F).IsQuasicoherent := by
   induction n with
-  | zero => assumption
+  | zero => rwa [quillenSyzygy_zero, Functor.id_obj]
   | succ n ih =>
     exact (Scheme.Modules.isQuasicoherent _).prop_of_isLimit_kernelFork
       (f := (quillenTermToSyzygy E n).app F)
@@ -378,7 +378,7 @@ private theorem isMumfordRegular_add_one_X₁_of_shortExact
 theorem isMumfordRegular_quillenSyzygy (hF : isMumfordRegular E.obj 0 F) (n : ℕ) :
     isMumfordRegular E.obj n ((quillenSyzygy E.obj n).obj F) := by
   induction n with
-  | zero => rw [Nat.cast_zero]; exact hF
+  | zero => rwa [Nat.cast_zero, quillenSyzygy_zero, Functor.id_obj]
   | succ n ih =>
     rw [Nat.cast_succ]
     exact isMumfordRegular_add_one_X₁_of_shortExact (T := quillenShortComplex E.obj F n)
@@ -441,6 +441,7 @@ theorem isZero_quillenSyzygy (hF : isMumfordRegular E.obj 0 F) {n : ℕ}
   cases n with
   | zero =>
     have := (twistingSheaf S E.obj 0).isQuasicoherent_obj
+    rw [quillenSyzygy_zero, Functor.id_obj]
     exact isZero_of_isMumfordRegular_of_isZero_pushforward (m := 0) hF
       ((((projection S E.obj).higherDirectImageZeroIso).app _).isZero_iff.mp
         (isZero_higherDirectImage_projection_of_rank_le E _ hn))
@@ -478,6 +479,8 @@ private theorem shortExact_map_quillenCoefficient_of_quillenSyzygy (n : ℕ)
     (h₁ : isMumfordRegular E.obj n ((quillenSyzygy E.obj n).obj T.X₁)) :
     (T.map (quillenCoefficient E.obj n)).ShortExact :=
   have := (Scheme.Modules.pushforward (projection S E.obj)).additive_of_preserves_binary_products
+  -- By definition `quillenCoefficient E.obj n` is the composite of `quillenSyzygy E.obj n`, the
+  -- twist and `π_*`, and `T.map` of a composite is the iterated `map`.
   (Scheme.Modules.pushforward (projection S E.obj)).shortExact_map_of_isZero_rightDerived_one
     (h.map_of_exact (tensorRight (twistingSheaf S E.obj n).obj))
     (isZero_higherDirectImage_tensor_twistingSheaf_of_isMumfordRegular h₁ one_ne_zero (by simp))
@@ -489,8 +492,12 @@ first of which is quasi-coherent and `0`-regular, to a short exact sequence. -/
 theorem shortExact_map_quillenSyzygy (hT : T.ShortExact) (h₁ : isMumfordRegular E.obj 0 T.X₁)
     (n : ℕ) : (T.map (quillenSyzygy E.obj n)).ShortExact := by
   induction n with
-  | zero => exact hT
+  | zero =>
+    -- `quillenSyzygy E.obj 0` is the identity functor by definition, and `T.map (𝟭 _)` is `T`.
+    exact hT
   | succ n ih =>
+    -- By definition `quillenTerm E.obj n` is the composite of `quillenCoefficient E.obj n`, `π^*`
+    -- and the twist, and `T.map` of a composite is the iterated `map`.
     have hterm : (T.map (quillenTerm E.obj n)).ShortExact :=
       (shortExact_map_quillenCoefficient_of_quillenSyzygy n ih
         (isMumfordRegular_quillenSyzygy h₁ n)).map_of_exact
