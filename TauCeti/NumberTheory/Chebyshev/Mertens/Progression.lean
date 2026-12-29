@@ -273,12 +273,12 @@ theorem exists_abs_sum_primesLE_filter_inv_sub_log_log_le (ha : IsUnit a) :
       |∑ p ∈ Nat.primesLE ⌊x⌋₊ with ((p : ℕ) : ZMod q) = a, (p : ℝ)⁻¹ -
         Real.log (Real.log x) / q.totient - B| ≤ C / Real.log x := by
   rcases Nat.eq_zero_or_pos q with rfl | hq
-  · -- Modulo `0` the units are `±1`, and no prime is congruent to either.
+  · -- A prime congruent to a unit modulo `0` would be coprime to `0`, hence equal to `1`.
     refine ⟨0, 0, fun x _ ↦ ?_⟩
     rw [filter_eq_empty_iff.2 fun p hp h ↦ ?_]
     · simp
-    · have hu : IsUnit ((p : ℕ) : ℤ) := by rw [← h] at ha; exact ha
-      exact (Nat.prime_of_mem_primesLE hp).ne_one (by simpa [Int.isUnit_iff_natAbs_eq] using hu)
+    · exact (Nat.prime_of_mem_primesLE hp).ne_one
+        ((Nat.coprime_zero_right p).1 ((ZMod.isUnit_iff_coprime p 0).1 (h ▸ ha)))
   have hφ : (0 : ℝ) < q.totient := by exact_mod_cast Nat.totient_pos.2 hq
   obtain ⟨C, hC⟩ := exists_abs_sum_primesLE_filter_log_div_sub_le ha
   -- Partial summation applies to the coefficients `φ(q) log p / p` on the primes of the class.
@@ -288,8 +288,8 @@ theorem exists_abs_sum_primesLE_filter_inv_sub_log_log_le (ha : IsUnit a) :
         ∑ p ∈ Nat.primesLE ⌊y⌋₊ with ((p : ℕ) : ZMod q) = a, g p := by
     rw [← sum_filter, Nat.primesLE_eq_filter_Icc_two, filter_filter]
   have hc (t : ℝ) (ht : 2 ≤ t) : |∑ n ∈ Finset.Icc 2 ⌊t⌋₊, c n - Real.log t| ≤ q.totient * C := by
-    rw [hsum fun n ↦ q.totient * (Real.log n / n), ← mul_sum,
-      show Real.log t = q.totient * (Real.log t / q.totient) by field_simp, ← mul_sub, abs_mul,
+    have hlog : Real.log t = q.totient * (Real.log t / q.totient) := by field_simp
+    rw [hsum fun n ↦ q.totient * (Real.log n / n), ← mul_sum, hlog, ← mul_sub, abs_mul,
       abs_of_pos hφ]
     exact mul_le_mul_of_nonneg_left (hC t (one_le_two.trans ht)) hφ.le
   obtain ⟨B, hB⟩ := TauCeti.exists_abs_sum_Icc_div_log_sub_log_log_sub_le hc

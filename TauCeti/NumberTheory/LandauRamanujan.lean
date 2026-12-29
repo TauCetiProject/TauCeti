@@ -120,7 +120,8 @@ theorem exists_card_filter_sq_add_sq_le [DecidablePred fun n : ℕ ↦ ∃ a b :
     have hC : C / Real.log x ≤ |C| / Real.log 2 := by
       gcongr
       exact le_abs_self C
-    rw [show Nat.totient 4 = 2 by decide, Nat.cast_ofNat] at h
+    have htot : Nat.totient 4 = 2 := by decide
+    rw [htot, Nat.cast_ofNat] at h
     linarith [sum_primesLE_sumTwoSquaresIndicator_div_le ⌊x⌋₊]
   have hcard : (#{n ∈ Ioc 0 ⌊x⌋₊ | ∃ a b : ℕ, n = a ^ 2 + b ^ 2} : ℝ) =
       ∑ n ∈ Ioc 0 ⌊x⌋₊, sumTwoSquaresIndicator n := by

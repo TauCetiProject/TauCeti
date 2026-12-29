@@ -73,29 +73,37 @@ private theorem IsMultiplicative.mul_log_le (hf : f.IsMultiplicative) (hf₀ : �
     (n : ℕ) : f n * Real.log n ≤ (f * primePowLog f) n := by
   rcases eq_or_ne n 0 with rfl | hn
   · simp
-  have hinj : Set.InjOn (fun p ↦ p ^ n.factorization p) n.primeFactors := fun p hp q hq h ↦ by
-    have hpos {r : ℕ} (hr : r ∈ n.primeFactors) : n.factorization r ≠ 0 :=
-      Finsupp.mem_support_iff.1 (by simpa using hr)
-    exact ((Nat.prime_of_mem_primeFactors hp).pow_inj' (Nat.prime_of_mem_primeFactors hq)
-      (hpos hp) (hpos hq) h).1
+  have hv {p : ℕ} (hp : p ∈ n.primeFactors) : n.factorization p ≠ 0 :=
+    Finsupp.mem_support_iff.1 (by rwa [Nat.support_factorization])
+  have hinj : Set.InjOn (fun p ↦ p ^ n.factorization p) n.primeFactors := fun p hp q hq h ↦
+    ((Nat.prime_of_mem_primeFactors hp).pow_inj' (Nat.prime_of_mem_primeFactors hq)
+      (hv hp) (hv hq) h).1
   have hterm (p : ℕ) (hp : p ∈ n.primeFactors) :
       f n * (n.factorization p * Real.log p) =
         f (n / p ^ n.factorization p) * primePowLog f (p ^ n.factorization p) := by
     have hpp := Nat.prime_of_mem_primeFactors hp
-    have hv : n.factorization p ≠ 0 := Finsupp.mem_support_iff.1 (by simpa using hp)
     have hsplit : f n = f (p ^ n.factorization p) * f (n / p ^ n.factorization p) := by
       rw [← hf.map_mul_of_coprime ((Nat.coprime_ordCompl hpp hn).pow_left _),
         Nat.ordProj_mul_ordCompl_eq_self]
-    rw [primePowLog_apply, ite_eq_left (hpp.isPrimePow.pow hv), hsplit, Nat.cast_pow, Real.log_pow]
+    rw [primePowLog_apply, ite_eq_left (hpp.isPrimePow.pow (hv hp)), hsplit, Nat.cast_pow,
+      Real.log_pow]
     ring
-  rw [Real.log_nat_eq_sum_factorization, Finsupp.sum, Nat.support_factorization, mul_sum,
-    sum_congr rfl hterm, ArithmeticFunction.mul_apply,
-    Nat.sum_divisorsAntidiagonal' (fun a b ↦ f a * primePowLog f b),
-    ← sum_image (f := fun q ↦ f (n / q) * primePowLog f q) hinj]
-  refine sum_le_sum_of_subset_of_nonneg (fun q hq ↦ ?_) fun q _ _ ↦
-    mul_nonneg (hf₀ _) (primePowLog_nonneg hf₀ q)
-  obtain ⟨p, -, rfl⟩ := mem_image.1 hq
-  exact Nat.mem_divisors.2 ⟨Nat.ordProj_dvd n p, hn⟩
+  have hsub : n.primeFactors.image (fun p ↦ p ^ n.factorization p) ⊆ n.divisors :=
+    image_subset_iff.2 fun p _ ↦ Nat.mem_divisors.2 ⟨Nat.ordProj_dvd n p, hn⟩
+  calc f n * Real.log n
+      = ∑ p ∈ n.primeFactors, f n * (n.factorization p * Real.log p) := by
+        rw [Real.log_nat_eq_sum_factorization, Finsupp.sum, Nat.support_factorization, mul_sum]
+    _ = ∑ p ∈ n.primeFactors,
+          f (n / p ^ n.factorization p) * primePowLog f (p ^ n.factorization p) :=
+        sum_congr rfl hterm
+    _ = ∑ q ∈ n.primeFactors.image (fun p ↦ p ^ n.factorization p),
+          f (n / q) * primePowLog f q := by rw [sum_image hinj]
+    _ ≤ ∑ q ∈ n.divisors, f (n / q) * primePowLog f q :=
+        sum_le_sum_of_subset_of_nonneg hsub fun q _ _ ↦
+          mul_nonneg (hf₀ _) (primePowLog_nonneg hf₀ q)
+    _ = (f * primePowLog f) n := by
+        rw [ArithmeticFunction.mul_apply,
+          Nat.sum_divisorsAntidiagonal' fun a b ↦ f a * primePowLog f b]
 
 /-- **Partial sums of a nonnegative multiplicative function against its logarithmic sum.** If
 `∑_{q ≤ y} f(q) log q ≤ A y` over the prime powers `q`, for every `1 ≤ y ≤ x`, then
@@ -145,7 +153,8 @@ private theorem IsMultiplicative.summable_and_tsum_pow_div_le (hf : f.IsMultipli
     (k * ((p : ℝ) ^ 2)⁻¹)
   have hle (e : ℕ) : f (p ^ (e + 2)) / (p ^ (e + 2) : ℕ) ≤ k * ((p : ℝ) ^ 2)⁻¹ * (p : ℝ)⁻¹ ^ e := by
     have hpow : (((p ^ (e + 2) : ℕ) : ℝ))⁻¹ = ((p : ℝ) ^ 2)⁻¹ * (p : ℝ)⁻¹ ^ e := by
-      rw [Nat.cast_pow, pow_add, mul_inv, inv_pow, mul_comm]
+      push_cast
+      ring
     rw [div_eq_mul_inv, hpow, mul_assoc]
     exact mul_le_mul_of_nonneg_right (hk _ (hp.isPrimePow.pow (by lia))) (by positivity)
   have hnonneg (e : ℕ) : 0 ≤ f (p ^ e) / (p ^ e : ℕ) := div_nonneg (hf₀ _) (Nat.cast_nonneg _)
@@ -188,7 +197,8 @@ theorem exists_pos_sum_Ioc_div_le_mul_exp (k : ℝ) :
     (fun {m n} h ↦ by rw [hf.map_mul_of_coprime h, Nat.cast_mul, mul_div_mul_comm])
     (fun hp ↦ (hlocal hp).1) (u := Ioc 0 N) (M := N + 1)
     fun n hn ↦ Nat.lt_succ_of_le (mem_Ioc.1 hn).2
-  rw [erase_eq_of_notMem (by simp)] at hprod
+  rw [erase_eq_of_notMem (by simp), Nat.primesBelow_eq_primesLE_sub_one, Nat.add_sub_cancel]
+    at hprod
   calc ∑ n ∈ Ioc 0 N, f n / n
       ≤ ∏ p ∈ Nat.primesLE N, ∑' e : ℕ, f (p ^ e) / (p ^ e : ℕ) := hprod
     _ ≤ ∏ p ∈ Nat.primesLE N, (1 + (f p / p + 2 * k * ((p : ℝ) ^ 2)⁻¹)) :=
