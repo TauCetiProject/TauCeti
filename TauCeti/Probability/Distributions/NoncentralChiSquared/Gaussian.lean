@@ -10,7 +10,6 @@ public import TauCeti.Probability.Distributions.Gaussian.Affine
 public import TauCeti.Probability.Distributions.NoncentralChiSquared.Transforms
 public import TauCeti.Probability.Moments.Determinacy
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
-import TauCeti.Probability.Distributions.Gaussian.Pi
 
 /-!
 # Gaussian constructions of noncentral chi-squared laws
@@ -124,55 +123,6 @@ theorem _root_.ProbabilityTheory.HasLaw.integral_exp_mul_sq_gaussianReal_noncent
       mgf_undef (X := id) (not_integrable_exp_mul_noncentralChiSquaredMeasure zero_le_one
         (.inl one_ne_zero) ht),
       ← Real.inv_sqrt_eq_rpow, Real.sqrt_eq_zero_of_nonpos (by linarith), inv_zero, zero_mul]
-
-/-- **Exponential square moments of a Gaussian vector of arbitrary mean.** Under the product of
-the laws `gaussianReal (m i) v`, for `2 * t * v ≤ 1`, the expectation `𝔼 exp (t * ∑ i, y i ^ 2)`
-is `(1 - 2 * t * v) ^ (-d / 2) * exp (t * (∑ i, m i ^ 2) / (1 - 2 * t * v))`, where `d` is the
-number of coordinates. For `2 * t * v > 1` the left side is `0` by convention,
-being the integral of a non-integrable function, while the right side need not vanish. -/
-theorem integral_exp_mul_sum_sq_pi_gaussianReal_noncentral (m : ι → ℝ) (v : ℝ≥0) {t : ℝ}
-    (ht : 2 * t * v ≤ 1) :
-    ∫ y, exp (t * ∑ i, y i ^ 2) ∂Measure.pi (fun i ↦ gaussianReal (m i) v) =
-      (1 - 2 * t * v) ^ (-(Fintype.card ι / 2 : ℝ)) *
-        exp (t * (∑ i, m i ^ 2) / (1 - 2 * t * v)) := by
-  have hfac (i : ι) : ∫ y, exp (t * y ^ 2) ∂gaussianReal (m i) v =
-      (1 - 2 * t * v) ^ (-1 / 2 : ℝ) * exp (t * m i ^ 2 / (1 - 2 * t * v)) :=
-    HasLaw.id.integral_exp_mul_sq_gaussianReal_noncentral t
-  simp_rw [Finset.mul_sum, Real.exp_sum]
-  rw [integral_fintype_prod_eq_prod (fun _ y ↦ exp (t * y ^ 2))]
-  simp_rw [hfac, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ,
-    ← Real.rpow_mul_natCast (sub_nonneg.2 ht), ← Real.exp_sum]
-  congr 2
-  · ring
-  · rw [Finset.sum_div]
-
-/-- **Laplace transform of the squared norm of a translated Gaussian vector.** Under the product
-of the laws `gaussianReal 0 k`, for `0 < 1 + 2 * lam * k`, the expectation
-`𝔼 exp (-(lam * ∑ i, (c i + z i) ^ 2))`, as a Lebesgue integral, is
-`(1 + 2 * lam * k) ^ (-d / 2) * exp (-(lam / (1 + 2 * lam * k) * ∑ i, c i ^ 2))`, where `d` is the
-number of coordinates. The hypothesis holds in particular for `0 ≤ lam`. -/
-theorem lintegral_exp_neg_mul_sum_add_sq_pi_gaussianReal (c : ι → ℝ) (k : ℝ≥0) {lam : ℝ}
-    (hlam : 0 < 1 + 2 * lam * k) :
-    ∫⁻ z, ENNReal.ofReal (exp (-(lam * ∑ i, (c i + z i) ^ 2)))
-        ∂Measure.pi (fun _ : ι ↦ gaussianReal 0 k) =
-      ENNReal.ofReal ((1 + 2 * lam * k) ^ (-(Fintype.card ι / 2 : ℝ)) *
-        exp (-(lam / (1 + 2 * lam * k) * ∑ i, c i ^ 2))) := by
-  have hmap : (Measure.pi fun _ : ι ↦ gaussianReal 0 k).map (· + c) =
-      Measure.pi fun i ↦ gaussianReal (c i) k := by
-    simpa using pi_gaussianReal_map_add_const 0 (fun _ ↦ k) c
-  have hint : ∫ y, exp (-lam * ∑ i, y i ^ 2) ∂Measure.pi (fun i ↦ gaussianReal (c i) k) =
-      (1 + 2 * lam * k) ^ (-(Fintype.card ι / 2 : ℝ)) *
-        exp (-(lam / (1 + 2 * lam * k) * ∑ i, c i ^ 2)) := by
-    rw [integral_exp_mul_sum_sq_pi_gaussianReal_noncentral c k (by linarith)]
-    have h1 : 1 - 2 * -lam * (k : ℝ) = 1 + 2 * lam * k := by ring
-    rw [h1, neg_mul, neg_div, mul_div_right_comm]
-  -- The integral is nonzero, so the integrand is integrable.
-  have hne : ∫ y, exp (-lam * ∑ i, y i ^ 2) ∂Measure.pi (fun i ↦ gaussianReal (c i) k) ≠ 0 := by
-    rw [hint]
-    positivity
-  rw [← hint, ofReal_integral_eq_lintegral_ofReal (.of_integral_ne_zero hne)
-    (ae_of_all _ fun _ ↦ by positivity), ← hmap, lintegral_map (by fun_prop) (by fun_prop)]
-  simp only [Pi.add_apply, add_comm, neg_mul]
 
 /-- The squared norm of an identity-covariance Gaussian has noncentral chi-squared law with
 noncentrality the squared norm of its mean. Dimension zero is included. -/

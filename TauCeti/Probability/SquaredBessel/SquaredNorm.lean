@@ -8,8 +8,9 @@ module
 public import TauCeti.Probability.BrownianMotion.Vector.Basic
 public import TauCeti.Probability.SquaredBessel.Basic
 import TauCeti.Probability.BrownianMotion.Version
-import TauCeti.Probability.Distributions.NoncentralChiSquared.Gaussian
+import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Independence.Integration
+import TauCeti.Probability.Kernel.Bessel
 
 /-!
 # Squared norms of Brownian motion are squared Bessel processes
@@ -71,7 +72,6 @@ private theorem IsPreBrownianVector.lintegral_mul_exp_neg_mul_sum_sq [Fintype ι
   let Δ : Ω → ι → ℝ := fun ω i ↦ W i b ω - W i a ω
   have hY : Measurable Y := Measurable.of_eval fun i ↦ Measurable.of_eval fun u ↦ hWm i u
   have hΔ := hW.hasLaw_sub_pi hab
-  have hk : ((b - a : ℝ≥0) : ℝ) = b - a := NNReal.coe_sub hab
   let F : (ι → Set.Iic a → ℝ) × (ι → ℝ) → ℝ≥0∞ := fun p ↦
     G (fun c ↦ ∑ i, (x i + p.1 i c) ^ 2) *
       ENNReal.ofReal (Real.exp (-(lam * ∑ i, (x i + p.1 i ⟨a, le_rfl⟩ + p.2 i) ^ 2)))
@@ -85,11 +85,28 @@ private theorem IsPreBrownianVector.lintegral_mul_exp_neg_mul_sum_sq [Fintype ι
         ENNReal.ofReal (Real.exp (-(lam / (1 + 2 * lam * ((b : ℝ) - a)) *
           ∑ i, (x i + y i ⟨a, le_rfl⟩) ^ 2))))
   have hH : Measurable H := ((hG.comp hpast).mul (by fun_prop)).const_mul _
+  have hpos : 0 < 1 + 2 * lam * ((b : ℝ) - a) := by nlinarith [NNReal.coe_le_coe.2 hab]
   have hFH (y : ι → Set.Iic a → ℝ) : ∫⁻ z, F (y, z) ∂P.map Δ = H y := by
+    -- The Laplace transform of `‖c + Δ‖²` is the one of the Bessel transition kernel.
+    have hint : ∫ z, Real.exp (-(lam * ∑ i, (x i + y i ⟨a, le_rfl⟩ + z i) ^ 2))
+        ∂Measure.pi (fun _ : ι ↦ gaussianReal 0 (b - a)) =
+        (1 + 2 * lam * ((b : ℝ) - a)) ^ (-((Fintype.card ι : ℝ) / 2)) *
+          Real.exp (-(lam / (1 + 2 * lam * ((b : ℝ) - a)) *
+            ∑ i, (x i + y i ⟨a, le_rfl⟩) ^ 2)) := by
+      have h := integral_exp_neg_mul_sq_besselTransitionKernel
+        (Module.finrank ℝ (EuclideanSpace ℝ ι)) _ ‖WithLp.toLp 2 (x + fun i ↦ y i ⟨a, le_rfl⟩)‖₊
+        (NNReal.coe_sub hab ▸ hpos)
+      rw [← map_nnNorm_add_map_sqrt_smul_stdGaussian, ← map_toLp_pi_gaussianReal_zero,
+        Measure.map_map (by fun_prop) (by fun_prop), integral_map (by fun_prop) (by fun_prop)] at h
+      simpa only [Function.comp_apply, coe_nnNorm, EuclideanSpace.norm_sq_eq, PiLp.add_apply,
+        PiLp.toLp_apply, Pi.add_apply, Real.norm_eq_abs, sq_abs, NNReal.coe_sub hab,
+        finrank_euclideanSpace, NNReal.coe_natCast, neg_div, mul_div_right_comm, add_assoc] using h
     simp only [F, H]
     rw [hΔ.map_eq, lintegral_const_mul _ (by fun_prop),
-      lintegral_exp_neg_mul_sum_add_sq_pi_gaussianReal _ _ (by positivity), hk,
-      ENNReal.ofReal_mul (Real.rpow_nonneg (by nlinarith [NNReal.coe_le_coe.2 hab]) _)]
+      ← ofReal_integral_eq_lintegral_ofReal (.of_integral_ne_zero (by
+        rw [hint]; exact mul_ne_zero (Real.rpow_pos_of_pos hpos _).ne' (Real.exp_pos _).ne'))
+        (ae_of_all _ fun _ ↦ by positivity), hint,
+      ENNReal.ofReal_mul (Real.rpow_pos_of_pos hpos _).le]
     ring
   calc _ = ∫⁻ ω, F (Y ω, Δ ω) ∂P := lintegral_congr fun ω ↦ by
           simp only [F, Y, Δ, add_add_sub_cancel]
