@@ -71,6 +71,12 @@ private theorem isIso_fixedPointMap_torusMonomialGL {n : ℕ} [NeZero n]
   let e : Fˣ × Fˣ ≃* stabilizer (monomialGL F 2) w :=
     (MonoidHom.ofInjective torusMonomialGL_injective).trans
       (MulEquiv.subgroupCongr (stabilizer_eq_range_torusMonomialGL w).symm)
+  have h : (e : Fˣ × Fˣ →* stabilizer (monomialGL F 2) w) =
+      (torusMonomialGL F).codRestrict (stabilizer (monomialGL F 2) w)
+        fun t ↦ (stabilizer_eq_range_torusMonomialGL w).ge ⟨t, rfl⟩ :=
+    MonoidHom.ext fun t ↦ Subtype.ext <| by
+      simp [e, MulEquiv.subgroupCongr_apply, MonoidHom.ofInjective_apply]
+  rw [← map_trivial_congr k h]
   exact e.isIso_groupHomology_map k q
 
 /-- If the diagonal torus has the homology of the stabilizer in `GL₂(F)` of a word in `∞` and `0`,

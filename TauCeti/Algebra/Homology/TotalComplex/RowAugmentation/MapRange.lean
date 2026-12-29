@@ -44,62 +44,41 @@ universe v u
 
 namespace HomologicalComplex₂
 
-variable {R : Type u} [Ring R] (K : HomologicalComplex₂ (ModuleCat.{v} R) (down ℕ) (down ℕ))
+variable {R : Type u} [Ring R] {K : HomologicalComplex₂ (ModuleCat.{v} R) (down ℕ) (down ℕ)}
 
-/-- The component of bidegree `(p, q)` of an element of the total complex. -/
-private noncomputable def component {n : ℕ} (p q : ℕ) (h : p + q = n) :
-    (K.total (down ℕ)).X n →ₗ[R] (K.X p).X q :=
-  (K.πTotalProduct (down ℕ) p q n h).hom ∘ₗ (K.totalToTotalProduct.f n).hom
-
-variable {K}
-
-private lemma component_ιTotal_self {n p q : ℕ} (h : p + q = n) (x : (K.X p).X q) :
-    K.component p q h ((K.ιTotal (down ℕ) p q n h).hom x) = x :=
-  K.ιTotal_totalToTotalProduct_f_πTotalProduct_self_apply ..
-
+/-- An element of the column `p` has no components in the other columns. -/
 private lemma component_ιTotal_of_ne {n p q p' q' : ℕ} (h : p + q = n) (h' : p' + q' = n)
     (hp : p ≠ p') (x : (K.X p).X q) :
-    K.component p' q' h' ((K.ιTotal (down ℕ) p q n h).hom x) = 0 := by
+    (K.πTotalProduct (down ℕ) p' q' _ h').hom
+        ((K.totalToTotalProduct.f _).hom ((K.ιTotal (down ℕ) p q n h).hom x)) = 0 := by
   have := K.ιTotal_totalToTotalProduct_f_πTotalProduct_of_ne_apply n p q p' q' h h'
     (fun he ↦ hp (congrArg Prod.fst he)) x
   exact this.trans (by simp)
-
-private lemma component_d {n p q : ℕ} (h : p + q = n) (x : (K.total (down ℕ)).X (n + 1)) :
-    K.component p q h (((K.total (down ℕ)).d (n + 1) n).hom x) =
-      ((K.d (p + 1) p).f q).hom (K.component (p + 1) q (by omega) x) +
-        (-1 : ℤ) ^ p • ((K.X p).d (q + 1) q).hom (K.component p (q + 1) (by omega) x) :=
-  K.total_d_totalToTotalProduct_f_πTotalProduct_down_apply n p q h x
-
-private lemma component_ext {n : ℕ} {x y : (K.total (down ℕ)).X n}
-    (h : ∀ p q (hpq : p + q = n), K.component p q hpq x = K.component p q hpq y) : x = y :=
-  total_ext_components h
-
-private lemma component_map {L : HomologicalComplex₂ (ModuleCat.{v} R) (down ℕ) (down ℕ)}
-    (φ : L ⟶ K) {n p q : ℕ} (h : p + q = n) (x : (L.total (down ℕ)).X n) :
-    K.component p q h (((total.map φ (down ℕ)).f n).hom x) =
-      ((φ.f p).f q).hom (L.component p q h x) :=
-  total_map_totalToTotalProduct_f_πTotalProduct_apply φ h x
 
 /-- One step down the columns: a chain without components in the columns beyond `j + 1`, whose
 component in the column `j + 1` is `d_h u ± d_v v` with `d_v u = 0`, differs by a boundary from a
 chain without components in the columns beyond `j`. -/
 private lemma exists_component_sub_d_eq_zero {n j q : ℕ} (hq : j + 1 + q = n)
     {z : (K.total (down ℕ)).X n}
-    (hz : ∀ p q (h : p + q = n), j + 1 < p → K.component p q h z = 0)
+    (hz : ∀ p q (h : p + q = n), j + 1 < p → (K.πTotalProduct (down ℕ) p q _ h).hom
+        ((K.totalToTotalProduct.f _).hom z) = 0)
     (u : (K.X (j + 2)).X q) (hu : ∀ q', ((K.X (j + 2)).d q q').hom u = 0)
     (v : (K.X (j + 1)).X (q + 1))
-    (huv : K.component (j + 1) q hq z =
+    (huv : (K.πTotalProduct (down ℕ) (j + 1) q _ hq).hom
+        ((K.totalToTotalProduct.f _).hom z) =
       ((K.d (j + 2) (j + 1)).f q).hom u + (-1 : ℤ) ^ (j + 1) • ((K.X (j + 1)).d (q + 1) q).hom v) :
     ∃ w : (K.total (down ℕ)).X (n + 1), ∀ p q (h : p + q = n), j < p →
-      K.component p q h (z - ((K.total (down ℕ)).d (n + 1) n).hom w) = 0 := by
+      (K.πTotalProduct (down ℕ) p q _ h).hom
+        ((K.totalToTotalProduct.f _).hom (z - ((K.total (down ℕ)).d (n + 1) n).hom w)) = 0 := by
   refine ⟨(K.ιTotal (down ℕ) (j + 2) q (n + 1) (by simp; omega)).hom u +
     (K.ιTotal (down ℕ) (j + 1) (q + 1) (n + 1) (by simp; omega)).hom v, fun p q' h hp ↦ ?_⟩
-  rw [map_sub, component_d, sub_eq_zero]
+  rw [map_sub, map_sub, total_d_totalToTotalProduct_f_πTotalProduct_down_apply, sub_eq_zero]
   obtain rfl | hp : p = j + 1 ∨ j + 1 < p := by omega
   · obtain rfl : q' = q := by omega
     simp only [map_add]
-    rw [huv, component_ιTotal_self, component_ιTotal_self, component_ιTotal_of_ne _ _ (by omega),
-      component_ιTotal_of_ne _ _ (by omega)]
+    rw [huv, ιTotal_totalToTotalProduct_f_πTotalProduct_self_apply,
+      ιTotal_totalToTotalProduct_f_πTotalProduct_self_apply,
+      component_ιTotal_of_ne _ _ (by omega), component_ιTotal_of_ne _ _ (by omega)]
     simp
   · simp only [map_add]
     rw [hz p q' h hp, component_ιTotal_of_ne (p := j + 2) (p' := p + 1) _ _ (by omega),
@@ -107,7 +86,7 @@ private lemma exists_component_sub_d_eq_zero {n j q : ℕ} (hq : j + 1 + q = n)
       component_ιTotal_of_ne (p := j + 1) (p' := p) _ _ (by omega)]
     obtain rfl | hp' := eq_or_ne p (j + 2)
     · obtain rfl : q = q' + 1 := by omega
-      rw [component_ιTotal_self, hu]
+      rw [ιTotal_totalToTotalProduct_f_πTotalProduct_self_apply, hu]
       simp
     · rw [component_ιTotal_of_ne _ _ (by omega)]
       simp
@@ -116,12 +95,14 @@ private lemma exists_component_sub_d_eq_zero {n j q : ℕ} (hq : j + 1 + q = n)
 that column and beyond vanish. -/
 private lemma d_component_eq_zero {n p q : ℕ} (hq : p + q = n + 1)
     {z : (K.total (down ℕ)).X (n + 1)} (hd : ((K.total (down ℕ)).d (n + 1) n).hom z = 0)
-    (hz : ∀ p' q' (h : p' + q' = n + 1), p < p' → K.component p' q' h z = 0) (q' : ℕ) :
-    ((K.X p).d q q').hom (K.component p q hq z) = 0 := by
+    (hz : ∀ p' q' (h : p' + q' = n + 1), p < p' → (K.πTotalProduct (down ℕ) p' q' _ h).hom
+        ((K.totalToTotalProduct.f _).hom z) = 0) (q' : ℕ) :
+    ((K.X p).d q q').hom ((K.πTotalProduct (down ℕ) p q _ hq).hom
+        ((K.totalToTotalProduct.f _).hom z)) = 0 := by
   by_cases h : q' + 1 = q
   · subst h
-    have := component_d (show p + q' = n by omega) z
-    rw [hd, map_zero, hz (p + 1) q' _ (by omega), map_zero, zero_add] at this
+    have := K.total_d_totalToTotalProduct_f_πTotalProduct_down_apply n p q' (by omega) z
+    rw [hd, map_zero, map_zero, hz (p + 1) q' _ (by omega), map_zero, zero_add] at this
     have := congrArg ((-1 : ℤ) ^ p • ·) this
     simpa only [smul_zero, TauCeti.neg_one_pow_smul_neg_one_pow_smul] using this.symm
   · rw [(K.X p).shape _ _ h]
@@ -130,10 +111,13 @@ private lemma d_component_eq_zero {n p q : ℕ} (hq : p + q = n + 1)
 /-- The horizontal differential of the component in the last column of a cycle. -/
 private lemma d_f_component_eq {n j q : ℕ} (hq : j + 1 + q = n + 1)
     {z : (K.total (down ℕ)).X (n + 1)} (hd : ((K.total (down ℕ)).d (n + 1) n).hom z = 0) :
-    ((K.d (j + 1) j).f q).hom (K.component (j + 1) q hq z) =
-      -((-1 : ℤ) ^ j • ((K.X j).d (q + 1) q).hom (K.component j (q + 1) (by omega) z)) := by
-  have := component_d (show j + q = n by omega) z
-  rw [hd, map_zero] at this
+    ((K.d (j + 1) j).f q).hom ((K.πTotalProduct (down ℕ) (j + 1) q _ hq).hom
+        ((K.totalToTotalProduct.f _).hom z)) =
+      -((-1 : ℤ) ^ j • ((K.X j).d (q + 1) q).hom
+        ((K.πTotalProduct (down ℕ) j (q + 1) _ (by simp; omega)).hom
+          ((K.totalToTotalProduct.f _).hom z))) := by
+  have := K.total_d_totalToTotalProduct_f_πTotalProduct_down_apply n j q (by omega) z
+  rw [hd, map_zero, map_zero] at this
   exact eq_neg_of_add_eq_zero_left this.symm
 
 /-- A class of the total complex which has a representative without components in the columns
@@ -141,14 +125,16 @@ beyond `j`. -/
 private def IsRepresentedIn (n : ℕ) (y : (K.total (down ℕ)).homology (n + 1)) (j : ℕ) : Prop :=
   ∃ z : LinearMap.ker ((K.total (down ℕ)).d (n + 1) n).hom,
     HomologicalComplex.moduleCatKerHomologyClass _ (ChainComplex.next_nat_succ n) z = y ∧
-      ∀ p q (h : p + q = n + 1), j < p → K.component p q h z = 0
+      ∀ p q (h : p + q = n + 1), j < p → (K.πTotalProduct (down ℕ) p q _ h).hom
+        ((K.totalToTotalProduct.f _).hom z) = 0
 
 /-- The class of a cycle `z` is represented in the columns up to `j` if `z` differs by a boundary
 from a chain without components beyond the column `j`. -/
 private lemma isRepresentedIn_of_component_sub_d_eq_zero {n j : ℕ}
     (z : LinearMap.ker ((K.total (down ℕ)).d (n + 1) n).hom) (w : (K.total (down ℕ)).X (n + 2))
     (hw : ∀ p q (h : p + q = n + 1), j < p →
-      K.component p q h (z - ((K.total (down ℕ)).d (n + 2) (n + 1)).hom w) = 0) :
+      (K.πTotalProduct (down ℕ) p q _ h).hom
+        ((K.totalToTotalProduct.f _).hom (z - ((K.total (down ℕ)).d (n + 2) (n + 1)).hom w)) = 0) :
     IsRepresentedIn n (HomologicalComplex.moduleCatKerHomologyClass _
       (ChainComplex.next_nat_succ n) z) j :=
   ⟨⟨_, sub_mem z.property ((K.total (down ℕ)).range_d_le_ker_d (n + 1) (n + 2) n ⟨w, rfl⟩)⟩,
@@ -170,7 +156,8 @@ private lemma isRepresentedIn_of_homologyMap_eq_zero {E : ChainComplex (ModuleCa
     E.moduleCatKerHomologyClass_eq_zero_iff _ (ChainComplex.prev ℕ (n + 1))] at hy
   obtain ⟨e, he⟩ := hy
   obtain ⟨u, rfl⟩ := hsurj _ e
-  obtain ⟨v, hv⟩ := (hex (n + 1) (K.component (n + 1) 0 rfl z -
+  obtain ⟨v, hv⟩ := (hex (n + 1) ((K.πTotalProduct (down ℕ) (n + 1) 0 (n + 1) rfl).hom
+        ((K.totalToTotalProduct.f _).hom z) -
       ((K.d (n + 2) (n + 1)).f 0).hom u)).1 (by
     rw [map_sub, sub_eq_zero]
     exact (K.totalRowAugmentation_f_apply ε hε (n + 1) z).symm.trans
@@ -191,11 +178,13 @@ private lemma IsRepresentedIn.of_succ {n j q : ℕ} (hq : j + 1 + q = n + 1)
   obtain ⟨z, rfl, hz⟩ := hy
   have hd := LinearMap.mem_ker.1 z.property
   let c : LinearMap.ker ((K.X (j + 1)).d q ((down ℕ).next q)).hom :=
-    ⟨K.component (j + 1) q hq z, d_component_eq_zero hq hd hz _⟩
+    ⟨(K.πTotalProduct (down ℕ) (j + 1) q _ hq).hom
+        ((K.totalToTotalProduct.f _).hom z), d_component_eq_zero hq hd hz _⟩
   obtain ⟨a, ha⟩ := (hex (HomologicalComplex.moduleCatKerHomologyClass _ rfl c)).1 <| by
     refine (HomologicalComplex.homologyMap_moduleCatKerHomologyClass _ _ _).trans
       (((K.X j).moduleCatKerHomologyClass_eq_zero_iff _ (ChainComplex.prev ℕ q) _).2
-        ⟨-((-1 : ℤ) ^ j • K.component j (q + 1) (show j + (q + 1) = n + 1 by omega) z), ?_⟩)
+        ⟨-((-1 : ℤ) ^ j • (K.πTotalProduct (down ℕ) j (q + 1) (n + 1) (by simp; omega)).hom
+          ((K.totalToTotalProduct.f _).hom z)), ?_⟩)
     rw [map_neg, map_zsmul]
     exact (d_f_component_eq hq hd).symm
   obtain ⟨u, rfl⟩ := HomologicalComplex.moduleCatKerHomologyClass_surjective _ rfl a
@@ -219,16 +208,20 @@ private lemma exists_components_of_isRepresentedIn_one {n : ℕ} {z : (K.total (
     (h₀ : Function.Injective (HomologicalComplex.homologyMap (φ.f 0) n).hom)
     (h₀' : Function.Surjective (HomologicalComplex.homologyMap (φ.f 0) (n + 1)).hom)
     (hd : ((K.total (down ℕ)).d (n + 1) n).hom z = 0)
-    (hz : ∀ p q (h : p + q = n + 1), 1 < p → K.component p q h z = 0) :
+    (hz : ∀ p q (h : p + q = n + 1), 1 < p → (K.πTotalProduct (down ℕ) p q _ h).hom
+        ((K.totalToTotalProduct.f _).hom z) = 0) :
     ∃ (a : (L.X 1).X n) (b : (L.X 0).X (n + 1)) (v : (K.X 1).X (n + 1)) (w : (K.X 0).X (n + 2)),
       (∀ q, ((L.X 1).d n q).hom a = 0) ∧
       ((L.d 1 0).f n).hom a + ((L.X 0).d (n + 1) n).hom b = 0 ∧
-      K.component 1 n (add_comm 1 n) z =
+      (K.πTotalProduct (down ℕ) 1 n _ (add_comm 1 n)).hom
+        ((K.totalToTotalProduct.f _).hom z) =
         ((φ.f 1).f n).hom a + ((K.X 1).d (n + 1) n).hom v ∧
-      K.component 0 (n + 1) (zero_add _) z = ((φ.f 0).f (n + 1)).hom b -
+      (K.πTotalProduct (down ℕ) 0 (n + 1) _ (zero_add _)).hom
+        ((K.totalToTotalProduct.f _).hom z) = ((φ.f 0).f (n + 1)).hom b -
         ((K.d 1 0).f (n + 1)).hom v + ((K.X 0).d (n + 2) (n + 1)).hom w := by
   obtain ⟨c, hc⟩ := h₁ (HomologicalComplex.moduleCatKerHomologyClass _ rfl
-    ⟨K.component 1 n (add_comm 1 n) z, d_component_eq_zero _ hd hz _⟩)
+    ⟨(K.πTotalProduct (down ℕ) 1 n _ (add_comm 1 n)).hom
+        ((K.totalToTotalProduct.f _).hom z), d_component_eq_zero _ hd hz _⟩)
   obtain ⟨a, rfl⟩ := HomologicalComplex.moduleCatKerHomologyClass_surjective _ rfl c
   replace hc := hc.symm.trans (HomologicalComplex.homologyMap_moduleCatKerHomologyClass rfl _ a)
   obtain ⟨v, hv⟩ := ((K.X 1).moduleCatKerHomologyClass_eq_iff _ (ChainComplex.prev ℕ n) _ _).1 hc
@@ -238,17 +231,12 @@ private lemma exists_components_of_isRepresentedIn_one {n : ℕ} {z : (K.total (
   have hφ (x : (L.X 1).X n) : ((K.d 1 0).f n).hom (((φ.f 1).f n).hom x) =
       ((φ.f 0).f n).hom (((L.d 1 0).f n).hom x) :=
     ConcreteCategory.congr_hom (congrArg (·.f n) (φ.comm 1 0)) x
-  have hK (x : (K.X 1).X (n + 1)) : ((K.d 1 0).f n).hom (((K.X 1).d (n + 1) n).hom x) =
-      ((K.X 0).d (n + 1) n).hom (((K.d 1 0).f (n + 1)).hom x) :=
-    (ConcreteCategory.congr_hom ((K.d 1 0).comm (n + 1) n) x).symm
-  have hL (x : (L.X 0).X (n + 1)) : ((K.X 0).d (n + 1) n).hom (((φ.f 0).f (n + 1)).hom x) =
-      ((φ.f 0).f n).hom (((L.X 0).d (n + 1) n).hom x) :=
-    ConcreteCategory.congr_hom ((φ.f 0).comm (n + 1) n) x
   -- the horizontal differential of `φ a` is a boundary in the column `0`, so that of `a` is one
-  have hz₀ : ((K.X 0).d (n + 1) n).hom (K.component 0 (n + 1) (zero_add _) z +
+  have hz₀ : ((K.X 0).d (n + 1) n).hom ((K.πTotalProduct (down ℕ) 0 (n + 1) _ (zero_add _)).hom
+        ((K.totalToTotalProduct.f _).hom z) +
       ((K.d 1 0).f (n + 1)).hom v) = -((φ.f 0).f n).hom (((L.d 1 0).f n).hom a) := by
     have h := d_f_component_eq (j := 0) (add_comm 1 n) hd
-    rw [hv, map_add, hφ, hK, pow_zero, one_smul, ← sub_eq_zero] at h
+    rw [hv, map_add, hφ, ← (K.d 1 0).comm_apply, pow_zero, one_smul, ← sub_eq_zero] at h
     rw [map_add, ← sub_eq_zero, ← h]
     abel
   obtain ⟨e, he⟩ : ∃ e, ((L.X 0).d (n + 1) n).hom e = ((L.d 1 0).f n).hom a := by
@@ -258,14 +246,16 @@ private lemma exists_components_of_isRepresentedIn_one {n : ℕ} {z : (K.total (
     rw [map_zero]
     refine (HomologicalComplex.homologyMap_moduleCatKerHomologyClass rfl _ _).trans
       (((K.X 0).moduleCatKerHomologyClass_eq_zero_iff _ (ChainComplex.prev ℕ n) _).2
-        ⟨-(K.component 0 (n + 1) (zero_add _) z + ((K.d 1 0).f (n + 1)).hom v), ?_⟩)
+        ⟨-((K.πTotalProduct (down ℕ) 0 (n + 1) _ (zero_add _)).hom
+        ((K.totalToTotalProduct.f _).hom z) + ((K.d 1 0).f (n + 1)).hom v), ?_⟩)
     rw [map_neg]
     exact neg_eq_iff_eq_neg.2 hz₀
   -- the remaining cycle in the column `0` comes from `L` up to a boundary
   obtain ⟨c, hc⟩ := h₀' (HomologicalComplex.moduleCatKerHomologyClass _
-    (ChainComplex.next_nat_succ n) ⟨K.component 0 (n + 1) (zero_add _) z +
+    (ChainComplex.next_nat_succ n) ⟨(K.πTotalProduct (down ℕ) 0 (n + 1) _ (zero_add _)).hom
+        ((K.totalToTotalProduct.f _).hom z) +
       ((K.d 1 0).f (n + 1)).hom v + ((φ.f 0).f (n + 1)).hom e, by
-        rw [LinearMap.mem_ker, map_add, hL, he, hz₀, neg_add_cancel]⟩)
+        rw [LinearMap.mem_ker, map_add, (φ.f 0).comm_apply, he, hz₀, neg_add_cancel]⟩)
   obtain ⟨b, rfl⟩ := HomologicalComplex.moduleCatKerHomologyClass_surjective _
     (ChainComplex.next_nat_succ n) c
   replace hc := hc.symm.trans (HomologicalComplex.homologyMap_moduleCatKerHomologyClass _ _ b)
@@ -285,17 +275,22 @@ private noncomputable def twoColumns {n : ℕ} (a : (K.X 1).X n) (b : (K.X 0).X 
     (K.ιTotal (down ℕ) 0 (n + 1) (n + 1) (zero_add _)).hom b
 
 private lemma component_one_twoColumns {n : ℕ} (a : (K.X 1).X n) (b : (K.X 0).X (n + 1)) :
-    K.component 1 n (add_comm 1 n) (twoColumns a b) = a := by
-  rw [twoColumns, map_add, component_ιTotal_self, component_ιTotal_of_ne _ _ (by simp), add_zero]
+    (K.πTotalProduct (down ℕ) 1 n _ (add_comm 1 n)).hom
+        ((K.totalToTotalProduct.f _).hom (twoColumns a b)) = a := by
+  rw [twoColumns, map_add, map_add, ιTotal_totalToTotalProduct_f_πTotalProduct_self_apply,
+    component_ιTotal_of_ne _ _ (by simp), add_zero]
 
 private lemma component_zero_twoColumns {n : ℕ} (a : (K.X 1).X n) (b : (K.X 0).X (n + 1)) :
-    K.component 0 (n + 1) (zero_add _) (twoColumns a b) = b := by
-  rw [twoColumns, map_add, component_ιTotal_self, component_ιTotal_of_ne _ _ (by simp), zero_add]
+    (K.πTotalProduct (down ℕ) 0 (n + 1) _ (zero_add _)).hom
+        ((K.totalToTotalProduct.f _).hom (twoColumns a b)) = b := by
+  rw [twoColumns, map_add, map_add, ιTotal_totalToTotalProduct_f_πTotalProduct_self_apply,
+    component_ιTotal_of_ne _ _ (by simp), zero_add]
 
 private lemma component_twoColumns_of_lt {n p q : ℕ} (a : (K.X 1).X n) (b : (K.X 0).X (n + 1))
-    (h : p + q = n + 1) (hp : 1 < p) : K.component p q h (twoColumns a b) = 0 := by
-  rw [twoColumns, map_add, component_ιTotal_of_ne _ _ hp.ne, component_ιTotal_of_ne _ _ (by omega),
-    add_zero]
+    (h : p + q = n + 1) (hp : 1 < p) : (K.πTotalProduct (down ℕ) p q _ h).hom
+        ((K.totalToTotalProduct.f _).hom (twoColumns a b)) = 0 := by
+  rw [twoColumns, map_add, map_add, component_ιTotal_of_ne _ _ hp.ne,
+    component_ιTotal_of_ne _ _ (by omega), add_zero]
 
 /-- The element with components `a` and `b` is a cycle if `a` is a vertical cycle and
 `d_h a + d_v b = 0`. -/
@@ -303,8 +298,8 @@ private lemma d_twoColumns {n : ℕ} {a : (K.X 1).X n} {b : (K.X 0).X (n + 1)}
     (ha : ∀ q, ((K.X 1).d n q).hom a = 0)
     (hab : ((K.d 1 0).f n).hom a + ((K.X 0).d (n + 1) n).hom b = 0) :
     ((K.total (down ℕ)).d (n + 1) n).hom (twoColumns a b) = 0 := by
-  refine component_ext fun p q h ↦ ?_
-  rw [component_d, map_zero]
+  refine total_ext_components fun p q h ↦ ?_
+  rw [total_d_totalToTotalProduct_f_πTotalProduct_down_apply, map_zero, map_zero]
   obtain rfl | rfl | hp : p = 0 ∨ p = 1 ∨ 1 < p := by omega
   · obtain rfl : q = n := by omega
     rw [component_one_twoColumns, component_zero_twoColumns, pow_zero, one_smul, hab]
@@ -328,8 +323,9 @@ private lemma IsRepresentedIn.mem_range {n : ℕ} {y : (K.total (down ℕ)).homo
     (LinearMap.mem_ker.1 z.property) hz
   have hzx : ((K.total (down ℕ)).d (n + 2) (n + 1)).hom (twoColumns v (-w)) =
       ((total.map φ (down ℕ)).f (n + 1)).hom (twoColumns a b) - z := by
-    refine component_ext fun p q h ↦ ?_
-    rw [map_sub, component_map, component_d]
+    refine total_ext_components fun p q h ↦ ?_
+    rw [map_sub, map_sub, total_map_totalToTotalProduct_f_πTotalProduct_apply,
+      total_d_totalToTotalProduct_f_πTotalProduct_down_apply]
     obtain rfl | rfl | hp : p = 0 ∨ p = 1 ∨ 1 < p := by omega
     · obtain rfl : q = n + 1 := by omega
       rw [component_one_twoColumns, component_zero_twoColumns, component_zero_twoColumns, hc₀,

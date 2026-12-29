@@ -300,9 +300,8 @@ theorem coe_stabilizerInftyZeroEquiv_symm_apply (t : Kˣ × Kˣ) :
 /-- The identification of `Kˣ × Kˣ` with the stabilizer of `(∞, 0)` is the split torus
 `TauCeti.GL2Borel.torusHom` of the Borel subgroup. -/
 theorem coe_stabilizerInftyZeroEquiv_symm_apply_eq_torusHom (t : Kˣ × Kˣ) :
-    ((stabilizerInftyZeroEquiv K).symm t : GL (Fin 2) K) = (GL2Borel.torusHom t : GL2Borel K) := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp
+    ((stabilizerInftyZeroEquiv K).symm t : GL (Fin 2) K) = (GL2Borel.torusHom t : GL2Borel K) :=
+  (coe_stabilizerInftyZeroEquiv_symm_apply t).trans (GL2Borel.coe_torusHom_eq_diagonal t).symm
 
 /-- Diagonal matrices fix the pair `(∞, 0)`. -/
 theorem torusHom_smul_inftyZeroEmbedding (t : Kˣ × Kˣ) :
