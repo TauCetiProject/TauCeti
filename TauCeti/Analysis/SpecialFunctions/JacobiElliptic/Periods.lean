@@ -34,6 +34,8 @@ and every statement holds trivially.
 * `TauCeti.JacobiLetter.latticeExponent`: the sign exponents of the four Neville thetas.
 * `TauCeti.nevilleTheta_add_lattice`: quasi-periodicity on the theta quasi-period lattice
   `2Kℤ + 2iK′ℤ` in the `u` coordinate.
+* `TauCeti.nevilleTheta_add_lattice_eq_zero_iff`: the zeros of each Neville theta are invariant
+  under that lattice.
 * `TauCeti.jacobiGlaisherTau_add_lattice`: lattice translations of every Glaisher quotient.
 * `TauCeti.jacobiSnTau_add_lattice`, `TauCeti.jacobiCnTau_add_lattice`,
   `TauCeti.jacobiDnTau_add_lattice`: the lattice translations of `sn`, `cn`, `dn`.
@@ -113,6 +115,14 @@ theorem nevilleTheta_add_lattice (p : JacobiLetter) (τ u : ℂ) (m n : ℤ) :
   · simp only [JacobiLetter.latticeExponent_n, nevilleTheta_n,
       add_lattice_div_jacobiThetaThree_sq hτ, jacobiThetaFour_add_lattice]
     ring
+
+/-- The zeros of every Neville theta are invariant under the theta quasi-period lattice
+`2Kℤ + 2iK′ℤ`: `θ_p(u + 2mK + 2nτK) = 0` exactly when `θ_p(u) = 0`, for every `τ`. -/
+theorem nevilleTheta_add_lattice_eq_zero_iff (p : JacobiLetter) (τ u : ℂ) (m n : ℤ) :
+    nevilleTheta p τ (u + (2 * m * jacobiK τ + 2 * n * τ * jacobiK τ)) = 0 ↔
+      nevilleTheta p τ u = 0 := by
+  rw [nevilleTheta_add_lattice, mul_eq_zero, or_iff_right]
+  exact mul_ne_zero (mul_ne_zero (zpow_ne_zero _ (by norm_num)) (exp_ne_zero _)) (exp_ne_zero _)
 
 /-! ### The lattice translations of `sn`, `cn`, `dn` -/
 
