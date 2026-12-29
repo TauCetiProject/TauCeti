@@ -57,9 +57,7 @@ theorem exists_fin_forall_smul_eq {Γ : Type w} [Monoid Γ] {q : Γ →* Q}
       (∀ i, (g • c) (δ i) = c (δ i)) → g • c = c := by
   obtain ⟨S, hS⟩ := crossedCocycleFunctor.exists_finset_determinesStabilizer
     (φ := fun R ↦ (φ R).comp q) (hφ := fun _ _ f γ n ↦ hφ f (q γ) n) c
-  refine ⟨S.card, fun i ↦ S.equivFin.symm i, fun g hg ↦ ?_⟩
-  have h := crossedCocycleFunctor.determinesStabilizer_iff.1 hS (.of k k) g
-  rw [crossedCocycleFunctor.extendCoeff_self] at h
-  exact h fun γ hγ ↦ by simpa using hg (S.equivFin ⟨γ, hγ⟩)
+  exact ⟨S.card, fun i ↦ S.equivFin.symm i, fun g hg ↦
+    hS.smul_eq fun γ hγ ↦ by simpa using hg (S.equivFin ⟨γ, hγ⟩)⟩
 
 end TauCeti.CrossedCocycle

@@ -17,7 +17,6 @@ import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Orbit
 import TauCeti.GroupTheory.CrossedCocycle.FinitePresentation
 import TauCeti.GroupTheory.CrossedCocycle.FreeGroup.Functor
 import TauCeti.GroupTheory.CrossedCocycle.Restriction.Coaction
-import TauCeti.GroupTheory.CrossedCocycle.Restriction.CoordinateRing
 
 /-!
 # Coordinates of crossed cocycles as evaluations of invariants
@@ -124,10 +123,8 @@ theorem exists_cocycleInvariants_forall_val_eq
     subst hc'
     have hf (R : CommAlgCat.{u} k) : ((φ R).comp η').comp f = (φ R).comp η := by
       rw [MonoidHom.comp_assoc, h]
-    refine (smul_extendCoeff_comapOfEq_apply f hf c' _ δ).symm.trans
-      ((DFunLike.congr_fun hg' δ).trans ?_)
-    exact (DFunLike.congr_fun (extendCoeff_comapOfEq f hf c' _) δ).trans
-      (CrossedCocycle.comapOfEq_apply _ f _ δ)
+    exact (smul_mapCocycle_comapOfEq_apply f hf c' _ δ).symm.trans
+      ((DFunLike.congr_fun hg' δ).trans (mapCocycle_comapOfEq_apply f hf c' _ δ))
 
 end General
 
@@ -163,7 +160,7 @@ private theorem exists_cocycleInvariants_lift_forall_val_eq (h : H) (r : Fin (n 
     q.comp (FreeGroup.lift (Fin.snoc δ σ₀ : Fin (n + 1) → Γ)) = FreeGroup.lift r
   swap
   · exact ⟨0, fun σ hσ ↦ (hr ⟨σ, hσ⟩).elim⟩
-  obtain ⟨A, e, x, hx, hδ⟩ := (hasClosedGaugeOrbit_def _ φ hφ (𝟙 _)).1 hδ
+  obtain ⟨A, e, x, hx, horbit⟩ := (hasClosedGaugeOrbit_def _ φ hφ (𝟙 _)).1 hδ
   let := (gaugeAction _ φ hφ (𝟙 _) _ e).toComoduleAlgebra
   have : Algebra.FiniteType k A :=
     finiteType_of_corepresentableBy e (HopfAlgebra.pointsCorepresentableBy H)
@@ -181,7 +178,7 @@ private theorem exists_cocycleInvariants_lift_forall_val_eq (h : H) (r : Fin (n 
   -- The function on the second scheme is the coordinate `h` of the value at the last letter.
   obtain ⟨F, hF⟩ := exists_cocycleInvariants_forall_val_eq _ φ hφ (𝟙 _) hH
     (fun _ ↦ Function.surjective_id) f hfr e e' (c.comap (FreeGroup.lift δ))
-    (faithfullyFlat_range_orbitAlgHom hx hδ) (WithConv.ofConv (A := H →ₐ[k] _)
+    (faithfullyFlat_range_orbitAlgHom hx horbit) (WithConv.ofConv (A := H →ₐ[k] _)
       (DFunLike.coe (F := CrossedCocycle ((φ _).comp (FreeGroup.lift r))) (e'.homEquiv (𝟙 _))
         (.of (Fin.last n))) h)
   refine ⟨F, fun σ hσ ↦ ?_⟩

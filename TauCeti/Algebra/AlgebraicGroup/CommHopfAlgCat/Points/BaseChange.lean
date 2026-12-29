@@ -83,9 +83,8 @@ variable {A : Type*} [CommRing A] [Algebra R A] [Algebra K A] [IsScalarTower R K
 theorem baseChangePointsMulEquiv_pointsAction (ρ : Θ →* Aut H) (θ : Θ) (x : WithConv (H →ₐ[R] A)) :
     AlgHom.baseChangePointsMulEquiv (K := K) (pointsAction ρ A θ x) =
       pointsAction (baseChangeAction K ρ) A θ (AlgHom.baseChangePointsMulEquiv x) := by
-  rw [pointsAction_apply, pointsAction_apply, BialgHom.baseChangePointsMulEquiv_mapDomain,
-    Aut.inv_asIso, Aut.inv_asIso, Iso.symm_hom, Iso.symm_hom, baseChangeAction_asIso_inv,
-    hom_baseChangeMap]
+  rw [pointsAction_apply, pointsAction_apply, BialgHom.baseChangePointsMulEquiv_mapDomain]
+  simp
 
 variable (K A) in
 /-- The crossed cocycles with values in the `A`-points of the group of `H` are the crossed cocycles

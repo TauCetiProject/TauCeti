@@ -228,12 +228,12 @@ theorem baseChangeAction_asIso_inv (ρ : Θ →* Aut H) (θ : Θ) :
   (rfl)
 
 /-- An element `θ` acts on `s ⊗ h` through `h`. -/
-theorem baseChangeAction_hom_apply_tmul (ρ : Θ →* Aut H) (θ : Θ) (s : K) (h : H) :
+theorem baseChangeAction_asIso_hom_apply_tmul (ρ : Θ →* Aut H) (θ : Θ) (s : K) (h : H) :
     (baseChangeAction K ρ θ).asIso.hom.hom (s ⊗ₜ[k] h) = s ⊗ₜ[k] (ρ θ).asIso.hom.hom h := by
   rw [baseChangeAction_asIso_hom, baseChangeMap_apply_tmul]
 
 /-- The inverse of `θ` acts on `s ⊗ h` through `h`. -/
-theorem baseChangeAction_inv_hom_apply_tmul (ρ : Θ →* Aut H) (θ : Θ) (s : K) (h : H) :
+theorem baseChangeAction_asIso_inv_apply_tmul (ρ : Θ →* Aut H) (θ : Θ) (s : K) (h : H) :
     (baseChangeAction K ρ θ).asIso.inv.hom (s ⊗ₜ[k] h) = s ⊗ₜ[k] (ρ θ).asIso.inv.hom h := by
   rw [baseChangeAction_asIso_inv, baseChangeMap_apply_tmul]
 
