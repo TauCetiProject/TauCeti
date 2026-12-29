@@ -37,9 +37,10 @@ The extension of scalars to `R` itself does not change a periodic system. Hence 
 
 * `TauCeti.ELDatum.PeriodicSystem.Iso.mapAlgHom_equiv_baseChangeMap`: the extension of scalars of
   `e` along `g` commutes with the maps `s ⊗ m ↦ g s ⊗ m`.
-* `TauCeti.ELDatum.PeriodicSystem.Iso.ofPoint_baseChange` and
-  `TauCeti.ELDatum.PeriodicSystem.Iso.baseChange_ofPoint`: the values at `R`-points and the
-  extensions of scalars determine each other.
+* `TauCeti.ELDatum.PeriodicSystem.Iso.ofPoint_baseChange`: the value at every `R`-point of the
+  extension of scalars of `e : P ≃ Q` is `e`.
+* `TauCeti.ELDatum.PeriodicSystem.Iso.baseChange_ofPoint`: the extension of scalars to `S'` of the
+  value of `e` at `g : S → R` is the extension of scalars of `e` along `S → R → S'`.
 * `TauCeti.ELDatum.PeriodicSystem.baseChangeTowerIso_equiv_baseChangeMap`: the identification
   `T ⊗ (S ⊗ P) ≃ T ⊗ P` is natural in the `S`-algebra `T`.
 -/
@@ -203,6 +204,16 @@ theorem mapAlgHom_comp (g : S →ₐ[R] S') (f' : (Q.baseChange S).Hom (T.baseCh
   baseChange_hom_ext fun Λ m ↦ by simp
 
 @[simp]
+theorem mapAlgHom_one (g : S →ₐ[R] S') :
+    (1 : (P.baseChange S).Hom (P.baseChange S)).mapAlgHom g = 1 := by
+  rw [one_def, one_def, mapAlgHom_id]
+
+@[simp]
+theorem mapAlgHom_mul (g : S →ₐ[R] S') (f f' : (P.baseChange S).Hom (P.baseChange S)) :
+    (f * f').mapAlgHom g = f.mapAlgHom g * f'.mapAlgHom g := by
+  rw [mul_def, mul_def, mapAlgHom_comp]
+
+@[simp]
 theorem mapAlgHom_baseChange (g : S →ₐ[R] S') (f : P.Hom Q) :
     (f.baseChange S).mapAlgHom g = f.baseChange S' :=
   baseChange_hom_ext fun Λ m ↦ by simp
@@ -321,6 +332,21 @@ theorem mapAlgHom_trans (g : S →ₐ[R] S') (e : (P.baseChange S).Iso (Q.baseCh
   toHom_injective <| by simp
 
 @[simp]
+theorem mapAlgHom_one (g : S →ₐ[R] S') :
+    (1 : (P.baseChange S).Iso (P.baseChange S)).mapAlgHom g = 1 := by
+  rw [one_def, one_def, mapAlgHom_refl]
+
+@[simp]
+theorem mapAlgHom_mul (g : S →ₐ[R] S') (e e' : (P.baseChange S).Iso (P.baseChange S)) :
+    (e * e').mapAlgHom g = e.mapAlgHom g * e'.mapAlgHom g := by
+  rw [mul_def, mul_def, mapAlgHom_trans]
+
+@[simp]
+theorem mapAlgHom_inv (g : S →ₐ[R] S') (e : (P.baseChange S).Iso (P.baseChange S)) :
+    e⁻¹.mapAlgHom g = (e.mapAlgHom g)⁻¹ := by
+  rw [inv_def, inv_def, mapAlgHom_symm]
+
+@[simp]
 theorem mapAlgHom_baseChange (g : S →ₐ[R] S') (e : P.Iso Q) :
     (e.baseChange S).mapAlgHom g = e.baseChange S' :=
   toHom_injective <| by simp
@@ -331,9 +357,8 @@ of `S ⊗ P` and of `S' ⊗ P`. -/
 def mapAlgHomMonoidHom (g : S →ₐ[R] S') :
     (P.baseChange S).Iso (P.baseChange S) →* (P.baseChange S').Iso (P.baseChange S') where
   toFun := mapAlgHom g
-  -- `1` is `refl` and `e * e'` is `e'.trans e` by definition (`one_def`, `mul_def`)
-  map_one' := mapAlgHom_refl g
-  map_mul' e e' := mapAlgHom_trans g e' e
+  map_one' := mapAlgHom_one g
+  map_mul' := mapAlgHom_mul g
 
 @[simp]
 theorem mapAlgHomMonoidHom_apply (g : S →ₐ[R] S')
@@ -399,6 +424,21 @@ theorem ofPoint_trans (g : S →ₐ[R] R) (e : (P.baseChange S).Iso (Q.baseChang
     ofPoint g (e.trans e') = (ofPoint g e).trans (ofPoint g e') := by
   simp [ofPoint]
 
+@[simp]
+theorem ofPoint_one (g : S →ₐ[R] R) :
+    ofPoint g (1 : (P.baseChange S).Iso (P.baseChange S)) = 1 := by
+  rw [one_def, one_def, ofPoint_refl]
+
+@[simp]
+theorem ofPoint_mul (g : S →ₐ[R] R) (e e' : (P.baseChange S).Iso (P.baseChange S)) :
+    ofPoint g (e * e') = ofPoint g e * ofPoint g e' := by
+  rw [mul_def, mul_def, ofPoint_trans]
+
+@[simp]
+theorem ofPoint_inv (g : S →ₐ[R] R) (e : (P.baseChange S).Iso (P.baseChange S)) :
+    ofPoint g e⁻¹ = (ofPoint g e)⁻¹ := by
+  rw [inv_def, inv_def, ofPoint_symm]
+
 end Iso
 
 end Hom
@@ -413,6 +453,7 @@ variable {T : Type v''} [CommRing T] [Algebra O T] [Algebra R T] [IsScalarTower 
 
 /-- Under `T ⊗ (S ⊗ P) ≃ T ⊗ P`, the map `S ⊗ M_Λ → T ⊗ (S ⊗ M_Λ)` is the extension of scalars along
 `S → T`. -/
+@[simp]
 theorem baseChangeTowerIso_equiv_toBaseChange (Λ : D.Lattice) (x : (P.baseChange S).obj Λ) :
     (P.baseChangeTowerIso S T).equiv Λ ((P.baseChange S).toBaseChange T Λ x) =
       P.baseChangeMap (IsScalarTower.toAlgHom R S T) Λ x := by
@@ -422,7 +463,15 @@ theorem baseChangeTowerIso_equiv_toBaseChange (Λ : D.Lattice) (x : (P.baseChang
     (AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor 1 x).trans <|
       (one_smul T _).trans (P.baseChangeMap_apply _ Λ x).symm
 
+/-- The inverse of `T ⊗ (S ⊗ P) ≃ T ⊗ P` is `1 ⊗ m ↦ 1 ⊗ (1 ⊗ m)`. -/
+@[simp]
+theorem baseChangeTowerIso_equiv_symm_toBaseChange (Λ : D.Lattice) (m : P.obj Λ) :
+    ((P.baseChangeTowerIso S T).equiv Λ).symm (P.toBaseChange T Λ m) =
+      (P.baseChange S).toBaseChange T Λ (P.toBaseChange S Λ m) :=
+  ((P.baseChangeTowerIso S T).equiv Λ).injective <| by simp
+
 /-- The identification `T ⊗ (S ⊗ P) ≃ T ⊗ P` is natural in the `S`-algebra `T`. -/
+@[simp]
 theorem baseChangeTowerIso_equiv_baseChangeMap (g : T →ₐ[S] T') (Λ : D.Lattice)
     (x : ((P.baseChange S).baseChange T).obj Λ) :
     (P.baseChangeTowerIso S T').equiv Λ ((P.baseChange S).baseChangeMap g Λ x) =
@@ -447,9 +496,7 @@ theorem Iso.mapAlgHom_autCongr_baseChangeTowerIso_symm (g : T →ₐ[S] T')
   -- Let `y` be the image of `1 ⊗ m` in `T ⊗ M_Λ`. By `h` and the naturality of the tower
   -- isomorphism the goal is that the extension of scalars of `e` along `g` maps the image of `y` in
   -- `T' ⊗ M_Λ` to the image of `e y`.
-  -- The lemma `baseChangeTowerIso_equiv` is excluded because it would replace the components of the
-  -- tower isomorphism by equivalences of representations, to which these equations do not apply.
-  simpa [-baseChangeTowerIso_equiv, baseChangeTowerIso_equiv_baseChangeMap, h] using
+  simpa [h] using
     (mapAlgHom_equiv_baseChangeMap (g.restrictScalars R) e Λ
       ((P.baseChangeTowerIso S T).equiv Λ ((P.baseChange S).toBaseChange T Λ m))).symm
 

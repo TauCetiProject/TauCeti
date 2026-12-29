@@ -722,6 +722,21 @@ theorem baseChange_symm (e : P.Iso Q) : e.symm.baseChange S = (e.baseChange S).s
     rw [← baseChange_trans, self_trans_symm, baseChange_refl]
   simpa using congrArg (e.baseChange S).symm.trans h
 
+-- The group operations are `refl`, `trans` and `symm` by definition (`one_def`, `mul_def`,
+-- `inv_def`).
+@[simp]
+theorem baseChange_one : (1 : P.Iso P).baseChange S = 1 :=
+  baseChange_refl S
+
+@[simp]
+theorem baseChange_mul (e e' : P.Iso P) :
+    (e * e').baseChange S = e.baseChange S * e'.baseChange S :=
+  baseChange_trans S e' e
+
+@[simp]
+theorem baseChange_inv (e : P.Iso P) : e⁻¹.baseChange S = (e.baseChange S)⁻¹ :=
+  baseChange_symm S e
+
 end Iso
 
 /-- Extension of scalars of a periodic system along the identity of `R` does not change it. -/
@@ -755,7 +770,9 @@ theorem baseChangeSelfIso_equiv_symm_apply (Λ : D.Lattice) (m : P.obj Λ) :
 
 /-- Extension of scalars of a periodic system in two steps `R → S → T` is extension of scalars along
 the composite. -/
-@[expose, simps]
+-- The equation for the components is not a simp lemma: it replaces them by equivalences of
+-- representations, to which the lemmas about `toBaseChange` do not apply.
+@[expose, simps -isSimp]
 noncomputable def baseChangeTowerIso (T : Type*) [CommRing T] [Algebra O T] [Algebra R T]
     [Algebra S T] [IsScalarTower O R T] [IsScalarTower O S T] [IsScalarTower R S T] :
     ((P.baseChange S).baseChange T).Iso (P.baseChange T) where

@@ -24,8 +24,8 @@ topology, then so is the presheaf of sets underlying the points. A compatible fa
 There is no finiteness condition on `H`, and `H`, `k` and the values of `P` may live in different
 universes.
 
-In particular this applies to the sheaf of algebras `A ↦ A` on the affine site of a commutative ring:
-the points of `H` in commutative algebras over a `k`-algebra form an fpqc sheaf of groups.
+In particular this applies to the sheaf of algebras `A ↦ A` on the affine site of a commutative
+ring: the points of `H` in commutative algebras over a `k`-algebra form an fpqc sheaf of groups.
 
 ## Main results
 
