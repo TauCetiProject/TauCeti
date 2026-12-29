@@ -45,9 +45,9 @@ optional sampling theorem hold, for stopping times of arbitrary range:
   `τ ≤ t`;
 * `MeasureTheory.Martingale.stoppedValue_min_ae_eq_condExp'`: `M_{min τ σ} = E[M_τ | ℱ_σ]` for `τ`
   bounded and `σ` arbitrary;
-* `MeasureTheory.IsStronglyProgressive.stoppedValue_ae_eq_condExp_of_ae_eq_condExp`: if `M` is
-  closed by `ξ`, that is `M_t = E[ξ | ℱ_t]` for every `t`, then `M_τ = E[ξ | ℱ_τ]` on `{τ < ∞}` for
-  every stopping time `τ`, bounded or not;
+* `MeasureTheory.IsStronglyProgressive.stoppedValue_ae_eq_restrict_ne_top_of_ae_eq_condExp`: if `M`
+  is closed by `ξ`, that is `M_t = E[ξ | ℱ_t]` for every `t`, then `M_τ = E[ξ | ℱ_τ]` on `{τ < ∞}`
+  for every stopping time `τ`, bounded or not;
 * `MeasureTheory.Martingale.stoppedProcess`: the stopped process `M^τ` is a martingale for every
   stopping time `τ`, and so is `1_{⊥ < τ} M^τ`
   (`MeasureTheory.Martingale.stopIndicator`), the form used in localization.
@@ -299,10 +299,11 @@ protected theorem stoppedProcess (hM : Martingale M ℱ μ) (hprog : IsStronglyP
 necessarily bounded or finite. If `M` is strongly progressive with almost surely right-continuous
 paths and `M_t = E[ξ | ℱ_t]` almost surely for every `t`, then `M_τ = E[ξ | ℱ_τ]` almost surely on
 the event that `τ` is finite. -/
-theorem _root_.MeasureTheory.IsStronglyProgressive.stoppedValue_ae_eq_condExp_of_ae_eq_condExp
+theorem
+    _root_.MeasureTheory.IsStronglyProgressive.stoppedValue_ae_eq_restrict_ne_top_of_ae_eq_condExp
     (hprog : IsStronglyProgressive ℱ M) (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω)) {ξ : Ω → E}
     (hM : ∀ t, M t =ᵐ[μ] μ[ξ | ℱ t]) (hτ : IsStoppingTime ℱ τ) :
-    ∀ᵐ ω ∂μ, τ ω ≠ ⊤ → stoppedValue M τ ω = (μ[ξ | hτ.measurableSpace]) ω := by
+    stoppedValue M τ =ᵐ[μ.restrict {ω | τ ω ≠ ⊤}] μ[ξ | hτ.measurableSpace] := by
   have hMm : Martingale M ℱ μ :=
     (martingale_condExp ξ ℱ μ).congr hprog.stronglyAdapted fun t ↦ (hM t).symm
   -- on `{τ ≤ t}`, sample at the bounded stopping time `min τ t`
@@ -320,6 +321,7 @@ theorem _root_.MeasureTheory.IsStronglyProgressive.stoppedValue_ae_eq_condExp_of
     simp only [stoppedValue, min_eq_left hω]
   -- countably many times are enough to exhaust the event that `τ` is finite
   obtain ⟨S, hS, hcof⟩ := WithTop.exists_countable_forall_lt_exists_mem ι
+  refine (ae_restrict_iff' hτ.measurableSet_eq_top.compl).2 ?_
   filter_upwards [(ae_ball_iff hS).2 fun t _ ↦ key t] with ω hω hτω
   obtain ⟨s, hs⟩ := WithTop.ne_top_iff_exists.1 hτω
   obtain ⟨q, hq, hsq, -⟩ := hcof s ⊤ (WithTop.coe_lt_top s)

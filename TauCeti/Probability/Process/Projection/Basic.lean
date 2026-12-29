@@ -46,6 +46,8 @@ the class. They are the main tool for constructing compensators.
   `MeasureTheory.IsProjection.clm_comp`: linearity, for every projection setting. Sums and
   continuous linear maps require the values of the projected processes at the times of `S` to be
   integrable.
+* `MeasureTheory.IsProjection.exists_norm_le`: for every projection setting, a process bounded by
+  `C` which has a projection has a projection bounded by `C`.
 * `MeasureTheory.IsProjection.limUnder`, `MeasureTheory.IsProjection.limUnder_of_norm_le`:
   projections pass to limits, for every projection setting, if at every `τ ∈ S.times` the values of
   the processes converge almost surely and are almost everywhere strongly measurable and dominated
@@ -220,6 +222,27 @@ theorem clm_comp [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
 end IsProjection
 
 end Linear
+
+/-! ### Bounded projections -/
+
+/-- If a process bounded by a constant has a projection, then it has a projection which is bounded
+by the same constant. -/
+theorem IsProjection.exists_norm_le [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {X Y : ι → Ω → E} (hY : IsProjection S P X Y) {C : ℝ} (hC : ∀ t ω, ‖X t ω‖ ≤ C) :
+    ∃ Z, IsProjection S P X Z ∧ ∀ t ω, ‖Z t ω‖ ≤ C := by
+  -- set `Y` to zero where it exceeds the bound: almost surely this does not change its value at a
+  -- given time of `S`, which is a conditional expectation of a variable bounded by `C`
+  let T : E → E := fun y ↦ if ‖y‖ ≤ C then y else 0
+  refine ⟨fun t ω ↦ T (Y t ω), ⟨hY.stronglyMeasurable.ite_norm_le C, fun τ hτ ↦ ?_⟩, fun t ω ↦ ?_⟩
+  · have hbdd : ∀ᵐ ω ∂P, ‖{ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ) ω‖ ≤ C :=
+      ae_of_all _ fun ω ↦ (norm_indicator_le_norm_self _ ω).trans (hC _ ω)
+    filter_upwards [hY.indicator_stoppedValue_ae_eq τ hτ,
+      ae_bdd_norm_condExp_of_ae_bdd_norm hbdd] with ω h₁ h₂
+    rw [← h₁] at h₂ ⊢
+    rw [stoppedValue_comp]
+    exact (congrFun (indicator_comp_of_zero (g := T) (by simp [T])) ω).trans (ite_eq_left h₂)
+  · simpa only [indicator_apply, mem_ofPred_eq] using
+      TauCeti.norm_indicator_setOf_norm_le_le (Y t) ((norm_nonneg _).trans (hC t ω)) ω
 
 /-! ### Dominated limits -/
 

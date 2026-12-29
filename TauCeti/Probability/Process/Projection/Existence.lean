@@ -9,8 +9,6 @@ public import TauCeti.Probability.Process.Optional
 public import TauCeti.Probability.Process.Projection.Optional
 import TauCeti.Probability.Martingale.ContinuousStopping
 import TauCeti.Probability.Martingale.RightLimit
-import TauCeti.Probability.Process.Projection.NormBound
-import TauCeti.Probability.Process.SectionTheorem.Optional
 
 /-!
 # Existence of the optional projection
@@ -31,9 +29,7 @@ projection of `1_S ξ`. When `ξ` is the indicator of an event, this gives the p
 indicator of a rectangle, and the general case follows by a monotone class argument.
 
 The usual conditions are only used to choose `M` with càdlàg paths. Time is any nonempty
-second-countable linear order with the order topology. Only the bound for almost every path of a
-projection, which uses the optional section theorem, needs a conditionally complete order with a
-least element.
+second-countable linear order with the order topology.
 
 ## Main results
 
@@ -43,8 +39,6 @@ least element.
   process constant in time, multiplied by the indicator of a set of times.
 * `MeasureTheory.IsStronglyOptional.isOptionalProjection_indicator_prod`: the optional projection of
   the indicator of a rectangle `S × G`.
-* `MeasureTheory.IsOptionalProjection.ae_forall_norm_le`: a bound for the values of `X` at the
-  stopping times is a bound for the paths of an optional projection of `X`, almost surely.
 * `MeasureTheory.exists_isOptionalProjection`: existence for processes with integrable values at the
   stopping times.
 * `MeasureTheory.exists_isOptionalProjection_of_norm_le`: existence for bounded processes, with the
@@ -93,8 +87,8 @@ theorem IsStronglyOptional.isOptionalProjection_const [Nonempty ι] (hM : IsStro
     hτ.measurable (measurableSet_singleton ⊤).compl
   have hfin' : MeasurableSet {ω | τ ω ≠ ⊤} := hτ.measurableSet_eq_top.compl
   rw [hstop]
-  exact ((ae_eq_restrict_iff_indicator_ae_eq hfin').1 <| (ae_restrict_iff' hfin').2 <|
-    hM.isStronglyProgressive.stoppedValue_ae_eq_condExp_of_ae_eq_condExp hcont hMξ hτ).trans
+  exact ((ae_eq_restrict_iff_indicator_ae_eq hfin').1 <|
+    hM.isStronglyProgressive.stoppedValue_ae_eq_restrict_ne_top_of_ae_eq_condExp hcont hMξ hτ).trans
     (condExp_indicator hξ hfin).symm
 
 /-- **The optional projection of a process constant on a set of times and zero elsewhere.** Let `ξ`
@@ -141,22 +135,6 @@ theorem IsStronglyOptional.isOptionalProjection_indicator_prod [Nonempty ι] [Me
     indicator_mul_const S (fun _ ↦ (1 : ℝ)) (G.indicator (fun _ ↦ 1) ω) t
 
 end Const
-
-section NormBound
-
-variable [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
-  [SecondCountableTopology ι] {𝓕 : Filtration ι mΩ} {X Y : ι → Ω → E}
-
-omit [IsFiniteMeasure P] in
-/-- If the values of a process `X` at the stopping times are almost surely bounded by `C`, then
-almost every path of an optional projection of `X` is bounded by `C`. -/
-theorem IsOptionalProjection.ae_forall_norm_le [SFinite P] (h : IsOptionalProjection 𝓕 P X Y)
-    {C : ℝ} (hX : ∀ τ, IsStoppingTime 𝓕 τ → ∀ᵐ ω ∂P, τ ω ≠ ⊤ → ‖stoppedValue X τ ω‖ ≤ C) :
-    ∀ᵐ ω ∂P, ∀ t, ‖Y t ω‖ ≤ C :=
-  IsProjection.ae_forall_norm_le h 𝓕.isSectionClass_isStoppingTime
-    𝓕.optional_eq_generateFrom_stochIco.le hX
-
-end NormBound
 
 section Existence
 
