@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.BoundedAtCusp
 public import TauCeti.NumberTheory.ModularForms.Cusps.Rat.Basic
-public import TauCeti.NumberTheory.ModularForms.SlashAction.Rat
+public import TauCeti.NumberTheory.ModularForms.SlashActionRat
 
 /-!
 # Finite sums of rational slashes at the cusps

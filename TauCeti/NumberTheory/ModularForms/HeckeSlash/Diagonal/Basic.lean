@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.HeckeRing.GLn.Diagonal.Basic
-public import TauCeti.NumberTheory.ModularForms.SlashAction.Rat
+public import TauCeti.NumberTheory.ModularForms.SlashActionRat
 
 /-!
 # The rational slash action of a diagonal Hecke representative
