@@ -62,8 +62,9 @@ parameter needs to avoid the poles of `Γ`, because the functions are regularize
 * `Filter.EventuallyEq.foldr_thetaShift`: products of shifts depend only on the germ.
 * `Complex.thetaShift_const_mul`, `AnalyticOnNhd.thetaShift` and their `foldr` forms: these
   operators commute with constants and preserve analyticity.
-* `Complex.analyticOnNhd_regularizedGeneralizedHypergeometric`: `𝐅(𝐚; 𝐛; ·)` is holomorphic on
-  its domain.
+* `Complex.analyticOnNhd_regularizedGeneralizedHypergeometric`,
+  `Complex.analyticOnNhd_generalizedHypergeometric`: `𝐅(𝐚; 𝐛; ·)` and `F(𝐚; 𝐛; ·)` are holomorphic
+  on their domain.
 * `Complex.hasDerivAt_regularizedGeneralizedHypergeometric`: its derivative,
   `𝐅′(𝐚; 𝐛; z) = a₁ ⋯ a_p 𝐅(𝐚 + 1; 𝐛 + 1; z)`.
 * `Complex.iteratedDeriv_regularizedGeneralizedHypergeometric`: DLMF 16.3.1 in regularized form.
@@ -192,6 +193,13 @@ theorem analyticOnNhd_regularizedGeneralizedHypergeometric {a b : Multiset ℂ}
   · rw [hgDomain_of_card_eq h]
     exact (isPrincipalContinuation_regularizedGeneralizedHypergeometric h.le).differentiableOn
       |>.analyticOnNhd isOpen_setOf_one_sub_mem_slitPlane
+
+/-- When there is at most one more upper than lower parameter, `F(𝐚; 𝐛; ·)` is holomorphic on
+its domain. -/
+theorem analyticOnNhd_generalizedHypergeometric {a b : Multiset ℂ} (h : a.card ≤ b.card + 1) :
+    AnalyticOnNhd ℂ (generalizedHypergeometric a b) (hgDomain a b) := by
+  rw [funext (generalizedHypergeometric_def a b)]
+  exact analyticOnNhd_const.mul (analyticOnNhd_regularizedGeneralizedHypergeometric h)
 
 /-- **The derivative of `𝐅(𝐚; 𝐛; ·)`** on its domain, for all parameters with at most one more
 upper than lower parameter: `𝐅′(𝐚; 𝐛; z) = a₁ ⋯ a_p 𝐅(𝐚 + 1; 𝐛 + 1; z)`. -/
