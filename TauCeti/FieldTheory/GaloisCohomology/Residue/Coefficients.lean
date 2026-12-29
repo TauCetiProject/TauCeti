@@ -11,6 +11,7 @@ import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.RingTheory.Henselian.IntegrallyClosed
+import TauCeti.RingTheory.RootsOfUnity.Basic
 import TauCeti.RingTheory.RootsOfUnity.Henselian
 import TauCeti.RingTheory.RootsOfUnity.IntegrallyClosed
 import TauCeti.RingTheory.Valuation.Basic
@@ -72,14 +73,6 @@ variable (w : SepPlace O)
 
 variable (hn : IsUnit (n : O))
 
-include hn in
-private theorem primitiveRoots_nonempty :
-    (primitiveRoots n (SeparableClosure (ResidueField O))).Nonempty := by
-  have : NeZero n := ⟨by rintro rfl; simp at hn⟩
-  have : NeZero (n : ResidueField O) := ⟨hn.natCast_ne_zero_of_algebra⟩
-  exact (HasEnoughRootsOfUnity.exists_isPrimitiveRoot _ n).imp fun _ h ↦
-    (mem_primitiveRoots (NeZero.pos n)).2 h
-
 /-- **Reduction of roots of unity** along a separably closed place: for `n` invertible in `O`, the
 isomorphism from the `n`-th roots of unity of `Kˢ` to those of the separable closure of the residue
 field of `O`, characterized by `residueEmbedding_kummerCoeffResidueEquiv`. -/
@@ -87,13 +80,14 @@ noncomputable def kummerCoeffResidueEquiv :
     KummerCoeff K n ≃+ KummerCoeff (ResidueField O) n :=
   haveI := ValuationRing.isStrictlyHenselianLocalRing w.place (SeparableClosure K)
   haveI : NeZero n := ⟨by rintro rfl; simp at hn⟩
+  haveI : NeZero (n : ResidueField O) := ⟨hn.natCast_ne_zero_of_algebra⟩
   haveI := (isIntegrallyClosed_iff_isIntegrallyClosedIn (SeparableClosure K)).1
     (inferInstance : IsIntegrallyClosed w.place)
   MulEquiv.toAdditive <|
     ((rootsOfUnityMulEquiv w.place (SeparableClosure K) n).symm.trans
       (rootsOfUnityEquivResidueField (w.isUnit_natCast_place hn))).trans
       (rootsOfUnityEquivOfPrimitiveRoots w.residueEmbedding.injective
-        (primitiveRoots_nonempty hn)).symm
+        (HasEnoughRootsOfUnity.primitiveRoots_nonempty _ n)).symm
 
 /-- The reduction of a root of unity `ζ` of `Kˢ` is the root of unity whose image under the residue
 embedding is the residue class of `ζ`. -/
@@ -103,12 +97,13 @@ theorem residueEmbedding_kummerCoeffResidueEquiv (ζ : KummerCoeff K n)
       (SeparableClosure (ResidueField O))ˣ) = residue w.place ⟨_, hζ⟩ := by
   have := ValuationRing.isStrictlyHenselianLocalRing w.place (SeparableClosure K)
   have : NeZero n := ⟨by rintro rfl; simp at hn⟩
+  have : NeZero (n : ResidueField O) := ⟨hn.natCast_ne_zero_of_algebra⟩
   have := (isIntegrallyClosed_iff_isIntegrallyClosedIn (SeparableClosure K)).1
     (inferInstance : IsIntegrallyClosed w.place)
   -- `kummerCoeffResidueEquiv` is by definition a composite of three isomorphisms: the lift to the
   -- valuation subring, the reduction there, and the inverse of the residue embedding
   refine (rootsOfUnityEquivOfPrimitiveRoots_symm_apply w.residueEmbedding.injective
-    (primitiveRoots_nonempty hn) _).trans ?_
+    (HasEnoughRootsOfUnity.primitiveRoots_nonempty _ n) _).trans ?_
   refine (coe_rootsOfUnityEquivResidueField _ _).trans (congrArg _ (Subtype.ext ?_))
   exact algebraMap_rootsOfUnityMulEquiv_symm_apply w.place (SeparableClosure K) n ζ.toMul
 

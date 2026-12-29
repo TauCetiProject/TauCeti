@@ -209,6 +209,7 @@ private theorem smul_eq_self_of_forall_smul_residueEmbedding {d : w.place.decomp
   exact DFunLike.congr_fun (Subsingleton.elim f (AlgHom.id _ _)) x
 
 /-- **The kernel of the residue map of Galois groups is the inertia group.** -/
+@[simp]
 theorem galoisResidueHom_eq_one_iff {d : w.place.decompositionSubgroup K} :
     w.galoisResidueHom d = 1 ↔ d ∈ w.place.inertiaSubgroup K := by
   rw [mem_inertiaSubgroup_iff]

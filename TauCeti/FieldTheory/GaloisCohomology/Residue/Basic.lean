@@ -16,6 +16,7 @@ import TauCeti.FieldTheory.GaloisCohomology.Residue.Tame
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Inflation
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Restriction
 import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
+import TauCeti.RingTheory.Valuation.UnitGroup
 
 /-!
 # The residue map in degree two and the tame symbol
@@ -54,6 +55,8 @@ No henselian or completeness hypothesis is made on `O`, and `k` need not be perf
   is a bijection from `μₙ` onto `H¹(I, μₙ ⊗ μₙ)`.
 * `ValuationSubring.SepPlace.explicitRes1_kummerMap_coe`: the Kummer class of a unit is
   inflated from the residue field.
+* `ValuationSubring.SepPlace.explicitRes1_inertia_kummerMap_congr`: the Kummer classes of two
+  uniformizers agree on inertia.
 * `ValuationSubring.SepPlace.residueH2_eq_edgeResidue`: `∂` can be computed with any uniformizer.
 * `ValuationSubring.SepPlace.residueH2_eq_zero_iff`: the kernel of `∂` consists of the classes whose
   restriction to `D` is inflated from `D ⧸ I`.
@@ -62,7 +65,8 @@ No henselian or completeness hypothesis is made on `O`, and `k` need not be perf
   `ValuationSubring.SepPlace.residueH2_explicitCup11_kummerMap_coe_kummerMap_of_irreducible` and
   `ValuationSubring.SepPlace.residueH2_explicitCup11_kummerMap_coe_kummerMap_coe`: the residue of
   the cup product of two Kummer classes, for a uniformizer and a unit, in both orders, and for two
-  units.
+  units; `ValuationSubring.SepPlace.residueH2_explicitCup11_kummerMap_self_of_irreducible`: the
+  residue of the square of the Kummer class of a uniformizer.
 * `ValuationSubring.SepPlace.residueH2_galoisSymbol`: `∂` of the Galois symbol of `x ∈ K₂(K)` is
   minus the Kummer class of the tame symbol of `x`.
 
@@ -198,7 +202,8 @@ theorem explicitRes1_kummerMap_coe (u : O.unitGroup) :
   exact ((congrArg (w.kummerCoeffInvariantsEquiv hn) (cocyclesMap1_apply ..)).trans
     ((w.kummerCoeffInvariantsEquiv hn).apply_symm_apply _)).symm
 
-private theorem explicitRes1_inertia_kummerMap_coe (u : O.unitGroup) :
+/-- **The Kummer class of a unit restricts to zero on inertia.** -/
+theorem explicitRes1_inertia_kummerMap_coe (u : O.unitGroup) :
     explicitRes1 (w.place.decompositionSubgroup K) (KummerCoeff K n) (w.place.inertiaSubgroup K)
       (explicitRes1 (AbsoluteGaloisGroup K) (KummerCoeff K n) (w.place.decompositionSubgroup K)
         (kummerMap K n hn.natCast_of_algebra (u : Kˣ)).toAdd) = 0 := by
@@ -304,8 +309,8 @@ theorem resCupInvariants_kummerMap_bijective {ϖ : O} (hϖ : Irreducible ϖ) {a 
 /-! ### The residue map -/
 
 omit [IsDiscreteValuationRing O] in
-/-- The restrictions to inertia of the Kummer classes of two uniformizers agree. -/
-private theorem explicitRes1_inertia_kummerMap_congr {ϖ ϖ' : O} (hϖ : Irreducible ϖ)
+/-- **The Kummer classes of two uniformizers have the same restriction to inertia.** -/
+theorem explicitRes1_inertia_kummerMap_congr {ϖ ϖ' : O} (hϖ : Irreducible ϖ)
     (hϖ' : Irreducible ϖ') {a a' : Kˣ} (ha : (a : K) = ϖ) (ha' : (a' : K) = ϖ') :
     explicitRes1 (w.place.decompositionSubgroup K) (KummerCoeff K n) (w.place.inertiaSubgroup K)
       (explicitRes1 (AbsoluteGaloisGroup K) (KummerCoeff K n) (w.place.decompositionSubgroup K)
@@ -417,6 +422,22 @@ theorem residueH2_explicitCup11_kummerMap_coe_kummerMap_of_irreducible {ϖ : O}
   rw [map_neg, ← galoisSymbol_degreeTwoEquiv_symm_symbol_eq_explicitCup11,
     ← galoisSymbol_degreeTwoEquiv_symm_symbol_eq_explicitCup11, SymbolGroup.symbol_swap, map_neg,
     map_neg]
+
+/-- **The residue of `κ(π) ⌣ κ(π)`** is the Kummer class of `-1`, for a uniformizer `π` of `O`. -/
+theorem residueH2_explicitCup11_kummerMap_self_of_irreducible {ϖ : O} (hϖ : Irreducible ϖ) {a : Kˣ}
+    (ha : (a : K) = ϖ) :
+    w.residueH2 hn (explicitCup11 _ _ _ _ (tmulPairing (AbsoluteGaloisGroup K) (KummerCoeff K n))
+      continuous_of_discreteTopology smul_tmulPairing
+        (kummerMap K n hn.natCast_of_algebra a).toAdd
+        (kummerMap K n hn.natCast_of_algebra a).toAdd) =
+      (kummerMap (ResidueField O) n hn.natCast_of_algebra (-1)).toAdd := by
+  rw [← O.unitGroupToResidueFieldUnits_neg_one,
+    ← w.residueH2_explicitCup11_kummerMap_kummerMap_coe_of_irreducible hn hϖ ha]
+  -- `{π, π} = {π, -1}`
+  refine congrArg _ ((explicitH2AddEquivContinuousCohomology (AbsoluteGaloisGroup K)
+    (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) 2)).injective ?_)
+  rw [← galoisSymbol_degreeTwoEquiv_symm_symbol_eq_explicitCup11,
+    ← galoisSymbol_degreeTwoEquiv_symm_symbol_eq_explicitCup11, SymbolGroup.symbol_self]
 
 /-! ### Comparison with the tame symbol -/
 

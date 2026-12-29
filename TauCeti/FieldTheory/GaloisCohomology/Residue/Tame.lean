@@ -168,7 +168,7 @@ theorem exists_zsmul_kummerCocycle_eq
       div_self (zpow_ne_zero _ h0)]
   have hδσ (σ : B.inertiaGroup (AbsoluteGaloisGroup K)) :
       (σ : AbsoluteGaloisGroup K) • δ = δ := by
-    refine unitsCoeff_smul_eq_self_iff.2 ?_
+    rw [unitsCoeff_smul_eq_self_iff, ← AlgEquiv.smul_def]
     refine smul_eq_of_mem_inertiaGroup_of_smul_pow_eq (AbsoluteGaloisGroup K) B σ.property
       (by simpa using (B.valuation_eq_one_iff (n : B)).1 hn) hδ1 ?_
     have hβσ : (σ : AbsoluteGaloisGroup K) • n • (Additive.ofMul β : UnitsCoeff K) =

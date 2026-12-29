@@ -207,8 +207,8 @@ theorem exists_valuation_algebraMap_eq_of_forall_mem_inertiaGroup [IsDiscreteVal
   exact mul_div_cancel_left₀ _ ((map_ne_zero _).2 ho')
 
 variable (B) in
-/-- **The inertia field has the same uniformizers as `K`**: the value of a nonzero element of `L`
-fixed by the inertia group of `B` is a power of the value of a uniformizer of `O`. -/
+/-- **A uniformizer of `O` is a uniformizer of the inertia field**: the value of a nonzero element
+of `L` fixed by the inertia group of `B` is a power of the value of a uniformizer of `O`. -/
 theorem exists_valuation_eq_zpow_of_forall_mem_inertiaGroup [IsDiscreteValuationRing O]
     (hB : B.comap (algebraMap K L) = O) {ϖ : O} (hϖ : Irreducible ϖ) {x : L} (hx0 : x ≠ 0)
     (hx : ∀ σ ∈ B.inertiaGroup Gal(L/K), σ x = x) :

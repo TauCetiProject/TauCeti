@@ -109,10 +109,9 @@ theorem resCupInvariants_bijective_iff (hP : ∀ (n : N) (p : P), n • p = p) {
   refine forall_congr' fun φ ↦ existsUnique_congr fun a ↦ ?_
   have h (n : N) : e (resCupInvariants N μ hμ hequiv y a) n =
       Multiplicative.ofAdd (μ ((c : N → M) n) a) := by
-    refine (congrArg (fun z ↦ (H1EquivOfSmulEqSelf hP z).toMul n) ((congrArg _
-      (resCupInvariants_apply N μ hμ hequiv y a)).trans
-        ((discreteH1Equiv N P).apply_symm_apply _))).trans ?_
-    rw [← hc, explicitCup10_mk, H1EquivOfSmulEqSelf_mk, Z1EquivOfSmulEqSelf_apply]
+    simp only [e, Equiv.trans_apply, AddEquiv.toEquiv_eq_coe, AddEquiv.coe_toEquiv,
+      AddEquiv.trans_apply]
+    rw [resCupInvariants_apply, AddEquiv.apply_symm_apply, ← hc, explicitCup10_mk, H1EquivOfSmulEqSelf_mk, Z1EquivOfSmulEqSelf_apply]
     exact congrArg (fun b ↦ Multiplicative.ofAdd (μ ((c : N → M) n) b)) (a.property n)
   refine DFunLike.ext_iff.trans (forall_congr' fun n ↦ ?_)
   rw [Function.comp_apply, h, ← ofAdd_toAdd (φ n)]
@@ -144,6 +143,8 @@ theorem edgeResidue_eq_iff {z : H2 G P} {x : H1 (G ⧸ N) (FixedPoints.addSubgro
           (continuous_resCupInvariants N μ hμ hequiv y) x := by
   have : DiscreteTopology (FixedPoints.addSubgroup N A) :=
     .of_continuous_injective (continuous_resCupInvariants N μ hμ hequiv y) hy.injective
+  simp only [edgeResidue, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom]
+  -- by definition, `codRestrict` sends `z` to `z` with the proof that it restricts to zero
   exact (AddEquiv.symm_apply_eq _).trans
     (Eq.congr_right (explicitCoeff1Equiv_ofBijective_apply _ _ hy x))
 
