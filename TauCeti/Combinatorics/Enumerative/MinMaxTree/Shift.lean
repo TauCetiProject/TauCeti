@@ -54,8 +54,8 @@ with each other. The permutations obtained from `σ` by applying them repeatedly
   847–866.
 * The definitions and the statements follow `rightBlock`, `psi_eq_psiShift_mul`,
   `isExtremeFin_rightBlock`, `minMaxTree_psiShift_mul`, `minMaxTree_psi_shape`,
-  `rightBlock_psiShift_mul`, `psi_psi`, `rightBlock_laminar`, `psi_comm`, `card_rightBlock`,
-  `IsRelabelling.psi_apply_of_notMem` and `IsRelabelling.psi_apply_self_ne` in
+  `rightBlock_psiShift_mul`, `psi_psi`, `rightBlock_laminar`, `psi_comm`, `psi_leftCommutative`,
+  `card_rightBlock`, `IsRelabelling.psi_apply_of_notMem` and `IsRelabelling.psi_apply_self_ne` in
   `EnumerativeCombinatorics/Permutation/CDIndex/PsiOperator.lean`, and `psi` in
   `EnumerativeCombinatorics/Permutation/CDIndex/MinMaxTree.lean`, of
   AxiomMath/EnumerativeCombinatorics by Colin Defant (Apache-2.0), commit
@@ -250,7 +250,7 @@ theorem minMaxShift_eq_self_iff :
     ← numNodes_eq_zero_iff]
   omega
 
-/-- If the operator `ψ_i` fixes a letter in the block of `σ i`, then it fixes `σ`. -/
+/-- The operator `ψ_i` fixes a letter in the block of `σ i` exactly when it fixes `σ`. -/
 theorem minMaxShift_apply_eq_self_iff {σ : Perm (Fin n)} {i j : Fin n}
     (h : σ j ∈ σ.minMaxBlock i) : σ.minMaxShift i j = σ j ↔ σ.minMaxShift i = σ := by
   rw [minMaxShift_apply, extremeShift_apply_eq_self_iff h, minMaxShift_def, mul_eq_right,
@@ -286,5 +286,8 @@ theorem minMaxShift_comm :
     minMaxShift_def (σ.minMaxShift j),
     hmap, minMaxShift_apply_of_notMem hi, minMaxShift_def, minMaxShift_def]
   simp only [mul_assoc, inv_mul_cancel_left]
+
+/-- The operators `ψ_i` commute, so they can be folded over a multiset of positions. -/
+instance : RightCommutative (minMaxShift (n := n)) := ⟨minMaxShift_comm⟩
 
 end Equiv.Perm
