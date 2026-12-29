@@ -10,6 +10,9 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 -- `Matrix.GeneralLinearGroup.innerAut` describes the stabilizer of a coefficient lattice.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
+public import Mathlib.LinearAlgebra.BilinearForm.DualLattice
+public import Mathlib.RingTheory.Valuation.Integers
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.RingTheory.Valuation.Integers
 
@@ -22,8 +25,8 @@ under an invertible matrix over `K`, or equivalently the `R`-span of the columns
 translate of `TauCeti.ProjectiveLattice.standard` by the matrix
 (`Matrix.GeneralLinearGroup.toSubmodule_smul_standard_eq_coefficientLattice`).
 The polynomial-lattice specialization takes `R := k[X]`
-and `K := RatFunc.CompletionAtInfty k`, with the algebra structure given by `RingHom.toAlgebra`
-on the composite of the algebra maps through `RatFunc k`. The completion is defined in
+and `K := RatFunc.CompletionAtInfty k`, with the algebra structure through `RatFunc k` of
+`TauCeti.FieldTheory.RatFunc.CompletionAtInfty`. The completion is defined in
 `Mathlib.FieldTheory.RatFunc.Valuation`; see `TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic`
 for the place at infinity underlying this completion.
 
@@ -39,6 +42,22 @@ not depend on the choice of a ring of integers `R` of a valuation of `K`
 
 The matrices preserving `coefficientLattice g` are the conjugate `g M_n(R) g⁻¹` of the matrices
 with entries in `R` (`Matrix.GeneralLinearGroup.mem_map_innerAut_bot_matrix_iff`).
+
+The adjoint lattice is the dual lattice: it consists of the vectors whose dot product with every
+vector of `coefficientLattice M` lies in `R`
+(`Matrix.GeneralLinearGroup.mem_adjointCoefficientLattice_iff_forall_dotProduct_mem`), and it is
+Mathlib's `LinearMap.BilinForm.dualSubmodule` for `dotProductBilin`
+(`Matrix.GeneralLinearGroup.adjointCoefficientLattice_eq_dualSubmodule`), so the dual of the dual
+is the original lattice. For `R → K` injective the columns of `M` form an `R`-basis
+`Matrix.GeneralLinearGroup.coefficientLatticeBasis`, so `coefficientLattice M` is free of rank `n`.
+
+For a valuation `v` of `K`, a coefficient lattice meets every ball `{u | ∀ i, v (u i) ≤ γ}` in a
+finite set as soon as the balls of `R` are finite
+(`Matrix.GeneralLinearGroup.finite_setOf_mem_coefficientLattice_and_forall_le`), and left
+multiplication by an integral invertible matrix does not change the number of lattice vectors in
+a ball (`Matrix.GeneralLinearGroup.ncard_setOf_mem_coefficientLattice_map_mul_and_forall_le`).
+These are the basic properties of the polynomial lattices of Browning–Sawin, *A geometric version
+of the circle method*, §6, over `k[X] ⊂ k((T⁻¹))`.
 -/
 
 public section
@@ -223,5 +242,149 @@ theorem adjointCoefficientLattice_mul (M : GL n K) (γ : GL n R) :
 theorem adjointCoefficientLattice_inverseTranspose (M : GL n K) :
     adjointCoefficientLattice (R := R) (inverseTranspose M) = coefficientLattice M := by
   rw [← coefficientLattice_inverseTranspose, inverseTranspose_inverseTranspose]
+
+/-- **The adjoint lattice is the dual lattice.** A vector lies in the adjoint lattice of `M`
+exactly when its dot product with every vector of `coefficientLattice M` comes from `R`. -/
+theorem mem_adjointCoefficientLattice_iff_forall_dotProduct_mem (M : GL n K) {w : n → K} :
+    w ∈ (adjointCoefficientLattice M : Submodule R (n → K)) ↔
+      ∀ u ∈ (coefficientLattice M : Submodule R (n → K)),
+        w ⬝ᵥ u ∈ Set.range (algebraMap R K) := by
+  simp only [mem_adjointCoefficientLattice_iff, mem_coefficientLattice_iff, coe_inverseTranspose,
+    forall_exists_index, forall_apply_eq_imp_iff, Set.mem_range]
+  constructor
+  · rintro ⟨c, rfl⟩ x
+    refine ⟨c ⬝ᵥ x, ?_⟩
+    rw [RingHom.map_dotProduct, mulVec_transpose, dotProduct_mulVec, vecMul_vecMul, Units.inv_mul,
+      vecMul_one]
+  · intro h
+    choose c hc using fun j ↦ h (Pi.single j 1)
+    have hc' : algebraMap R K ∘ c = (M : Matrix n n K)ᵀ *ᵥ w := by
+      ext j
+      rw [Function.comp_apply, hc, mulVec_transpose, dotProduct_mulVec]
+      have hs : algebraMap R K ∘ Pi.single j (1 : R) = Pi.single j 1 := by
+        ext i
+        rcases eq_or_ne i j with rfl | hij <;> simp [*]
+      rw [hs, dotProduct_single, mul_one]
+    refine ⟨c, ?_⟩
+    rw [hc', mulVec_mulVec, ← transpose_mul, Units.mul_inv, transpose_one, one_mulVec]
+
+section Field
+
+variable {R K : Type*} [CommRing R] [Field K] [Algebra R K]
+
+/-- The adjoint lattice of `M` is the dual of `coefficientLattice M` for the dot product. -/
+theorem adjointCoefficientLattice_eq_dualSubmodule (M : GL n K) :
+    (adjointCoefficientLattice M : Submodule R (n → K)) =
+      LinearMap.BilinForm.dualSubmodule (dotProductBilin K K) (coefficientLattice M) := by
+  ext w
+  rw [mem_adjointCoefficientLattice_iff_forall_dotProduct_mem,
+    LinearMap.BilinForm.mem_dualSubmodule]
+  simp only [dotProductBilin_apply_apply, Submodule.mem_one, Set.mem_range]
+
+/-- The dual of the dual of `coefficientLattice M` for the dot product is `coefficientLattice M`.
+-/
+theorem dualSubmodule_dualSubmodule_coefficientLattice (M : GL n K) :
+    LinearMap.BilinForm.dualSubmodule (dotProductBilin K K)
+        (LinearMap.BilinForm.dualSubmodule (dotProductBilin K K)
+          (coefficientLattice M : Submodule R (n → K))) =
+      coefficientLattice M := by
+  rw [← adjointCoefficientLattice_eq_dualSubmodule, ← coefficientLattice_inverseTranspose,
+    ← adjointCoefficientLattice_eq_dualSubmodule, adjointCoefficientLattice_inverseTranspose]
+
+end Field
+
+section Basis
+
+variable {R K : Type*} [CommRing R] [CommRing K] [Algebra R K] [FaithfulSMul R K]
+
+/-- If `R → K` is injective, the columns of `M` form an `R`-basis of `coefficientLattice M`. -/
+noncomputable def coefficientLatticeBasis (M : GL n K) :
+    Module.Basis n R (coefficientLattice M : Submodule R (n → K)) :=
+  (Module.Basis.span ((Matrix.linearIndependent_cols_of_isUnit M.isUnit).restrict_scalars' R)).map
+    (LinearEquiv.ofEq _ _ (span_range_col_eq_coefficientLattice M))
+
+/-- The basis vectors of `coefficientLatticeBasis M` are the columns of `M`. -/
+@[simp]
+theorem coe_coefficientLatticeBasis (M : GL n K) (j : n) :
+    (coefficientLatticeBasis (R := R) M j : n → K) = (M : Matrix n n K).col j := by
+  simp [coefficientLatticeBasis]
+
+instance (M : GL n K) : Module.Free R (coefficientLattice M : Submodule R (n → K)) :=
+  .of_basis (coefficientLatticeBasis M)
+
+instance (M : GL n K) : Module.Finite R (coefficientLattice M : Submodule R (n → K)) :=
+  .of_basis (coefficientLatticeBasis M)
+
+/-- If `R → K` is injective, `coefficientLattice M` is free of rank the size of `M`. -/
+theorem finrank_coefficientLattice [Nontrivial R] (M : GL n K) :
+    Module.finrank R (coefficientLattice M : Submodule R (n → K)) = Fintype.card n :=
+  Module.finrank_eq_card_basis (coefficientLatticeBasis M)
+
+end Basis
+
+section Ball
+
+variable {R K Γ₀ : Type*} [CommRing R] [CommRing K] [Algebra R K]
+
+/-- **Finiteness in balls.** Let `v` be a valuation of `K` for which every closed ball of `R`
+is finite. Then `coefficientLattice M` meets every closed ball `{u | ∀ i, v (u i) ≤ γ}`, and
+hence every open ball, in a finite set. -/
+theorem finite_setOf_mem_coefficientLattice_and_forall_le [LinearOrderedCommMonoidWithZero Γ₀]
+    (v : Valuation K Γ₀) (hR : ∀ γ : Γ₀, {r : R | v (algebraMap R K r) ≤ γ}.Finite)
+    (M : GL n K) (γ : Γ₀) :
+    {u | u ∈ (coefficientLattice M : Submodule R (n → K)) ∧ ∀ i, v (u i) ≤ γ}.Finite := by
+  obtain ⟨C, hC⟩ := (Set.finite_range fun p : n × n ↦ v ((M⁻¹ : GL n K) p.1 p.2)).bddAbove
+  refine ((Set.Finite.pi' fun _ ↦ hR (C * γ)).image
+    fun x ↦ (M : Matrix n n K) *ᵥ (algebraMap R K ∘ x)).subset ?_
+  rintro _ ⟨hu, hγ⟩
+  obtain ⟨x, rfl⟩ := (mem_coefficientLattice_iff M).1 hu
+  refine ⟨x, fun i ↦ ?_, rfl⟩
+  -- the coefficient vector is recovered from the lattice vector by `M⁻¹`
+  have hx : algebraMap R K ∘ x =
+      (M⁻¹ : GL n K) *ᵥ ((M : Matrix n n K) *ᵥ (algebraMap R K ∘ x)) := by
+    rw [mulVec_mulVec, Units.inv_mul, one_mulVec]
+  have := v.map_mulVec_le (fun a b ↦ hC ⟨(a, b), rfl⟩) hγ i
+  rwa [← hx] at this
+
+/-- If a predicate on vectors is invariant under `A`, then the vectors satisfying it are equally
+many in `coefficientLattice (A * M)` and in `coefficientLattice M`. -/
+theorem ncard_setOf_mem_coefficientLattice_mul_left_and (A M : GL n K) {P : (n → K) → Prop}
+    (hP : ∀ u, P ((A : Matrix n n K) *ᵥ u) ↔ P u) :
+    {u | u ∈ (coefficientLattice (A * M) : Submodule R (n → K)) ∧ P u}.ncard =
+      {u | u ∈ (coefficientLattice M : Submodule R (n → K)) ∧ P u}.ncard := by
+  symm
+  rw [← Set.ncard_image_of_injective _ (mulVec_injective_of_isUnit A.isUnit)]
+  congr 1
+  ext u
+  simp only [coefficientLattice_mul_left, Submodule.mem_map, LinearMap.coe_restrictScalars,
+    mulVecLin_apply, Set.mem_image, Set.mem_ofPred_eq]
+  constructor
+  · rintro ⟨y, ⟨hy, hyP⟩, rfl⟩
+    exact ⟨⟨y, hy, rfl⟩, (hP y).2 hyP⟩
+  · rintro ⟨⟨y, hy, rfl⟩, hu⟩
+    exact ⟨y, ⟨hy, (hP y).1 hu⟩, rfl⟩
+
+variable [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation K Γ₀} {O : Type*} [CommRing O]
+  [Algebra O K]
+
+/-- Left multiplication by an element of `GL n O`, for `O` the ring of integers of `v`, does not
+change the number of vectors of a coefficient lattice in a closed ball. -/
+theorem ncard_setOf_mem_coefficientLattice_map_mul_and_forall_le (hv : v.Integers O) (g : GL n O)
+    (M : GL n K) (γ : Γ₀) :
+    {u | u ∈ (coefficientLattice (GeneralLinearGroup.map (algebraMap O K) g * M) :
+        Submodule R (n → K)) ∧ ∀ i, v (u i) ≤ γ}.ncard =
+      {u | u ∈ (coefficientLattice M : Submodule R (n → K)) ∧ ∀ i, v (u i) ≤ γ}.ncard :=
+  ncard_setOf_mem_coefficientLattice_mul_left_and _ M fun _ ↦ hv.forall_map_mulVec_le_iff g
+
+/-- Left multiplication by an element of `GL n O`, for `O` the ring of integers of `v`, does not
+change the number of vectors of a coefficient lattice in an open ball. -/
+theorem ncard_setOf_mem_coefficientLattice_map_mul_and_forall_lt (hv : v.Integers O) (g : GL n O)
+    (M : GL n K) (γ : Γ₀) :
+    {u | u ∈ (coefficientLattice (GeneralLinearGroup.map (algebraMap O K) g * M) :
+        Submodule R (n → K)) ∧ ∀ i, v (u i) < γ}.ncard =
+      {u | u ∈ (coefficientLattice M : Submodule R (n → K)) ∧ ∀ i, v (u i) < γ}.ncard :=
+  ncard_setOf_mem_coefficientLattice_mul_left_and _ M fun _ ↦ hv.forall_map_mulVec_lt_iff g
+
+end Ball
 
 end Matrix.GeneralLinearGroup

@@ -25,6 +25,11 @@ or more generally for the ring `A` of integers of a valuation of a commutative r
   determinant of valuation `1`.
 * `Valuation.Integers.range_map_algebraMap_integer`: this image is the same for all rings of
   integers of the valuation.
+* `Valuation.map_mulVec_le`, `Valuation.map_mulVec_lt`: coordinate bounds for `A *ᵥ u` from
+  bounds on the entries of `A` and the coordinates of `u`.
+* `Valuation.Integers.forall_map_mulVec_le_iff`, `Valuation.Integers.forall_map_mulVec_lt_iff`:
+  the image of `GL n O` in `GL n K` preserves the closed and open balls
+  `{u | ∀ i, v (u i) ≤ γ}` and `{u | ∀ i, v (u i) < γ}` of `n → K`.
 * `ValuationSubring.exists_map_matrix_eq_of_valuation_le_one`: any matrix over `K` whose entries
   have valuation at most `1` lifts to a matrix over `A`.
 * `ValuationSubring.exists_map_eq_of_valuation_le_one_of_valuation_det_eq_one`: an element of
@@ -79,6 +84,64 @@ theorem Valuation.Integers.range_map_algebraMap_integer {K Γ₀ O m : Type*} [C
       (GeneralLinearGroup.map (algebraMap O K)).range := by
   ext g
   rw [(Valuation.integer.integers v).mem_range_map_algebraMap_iff, hv.mem_range_map_algebraMap_iff]
+
+/-- If the entries of `A` have valuation at most `C` and the coordinates of `u` have valuation at
+most `γ`, then each coordinate of `A *ᵥ u` has valuation at most `C * γ`. -/
+theorem Valuation.map_mulVec_le {K Γ₀ m n : Type*} [Ring K] [LinearOrderedCommMonoidWithZero Γ₀]
+    (v : Valuation K Γ₀) [Fintype n] {A : Matrix m n K} {u : n → K} {C γ : Γ₀}
+    (hA : ∀ i j, v (A i j) ≤ C) (hu : ∀ j, v (u j) ≤ γ) (i : m) : v ((A *ᵥ u) i) ≤ C * γ :=
+  v.map_sum_le fun j _ ↦ (v.map_mul _ _).trans_le (mul_le_mul' (hA i j) (hu j))
+
+/-- If the entries of `A` have valuation at most `1` and the coordinates of `u` have valuation
+less than `γ ≠ 0`, then so do the coordinates of `A *ᵥ u`. -/
+theorem Valuation.map_mulVec_lt {K Γ₀ m n : Type*} [Ring K] [LinearOrderedCommMonoidWithZero Γ₀]
+    (v : Valuation K Γ₀) [Fintype n] {A : Matrix m n K} {u : n → K} {γ : Γ₀}
+    (hA : ∀ i j, v (A i j) ≤ 1) (hγ : γ ≠ 0) (hu : ∀ j, v (u j) < γ) (i : m) :
+    v ((A *ᵥ u) i) < γ :=
+  v.map_sum_lt hγ fun j _ ↦
+    (v.map_mul _ _).trans_lt ((mul_le_of_le_one_left' (hA i j)).trans_lt (hu j))
+
+section Integers
+
+variable {K Γ₀ O n : Type*} [CommRing K] [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation K Γ₀}
+  [CommRing O] [Algebra O K] [Fintype n] [DecidableEq n]
+
+/-- The image in `GL n K` of an element of `GL n O` has entries of valuation at most `1`. -/
+theorem Valuation.Integers.map_map_algebraMap_apply_le_one (hv : v.Integers O) (g : GL n O)
+    (i j : n) : v ((GeneralLinearGroup.map (algebraMap O K) g : GL n K) i j) ≤ 1 := by
+  rw [GeneralLinearGroup.map_apply]
+  exact hv.map_le_one _
+
+/-- **Integral invertible matrices preserve closed balls.** For `O` the ring of integers of `v`,
+an element of `GL n O` maps a vector of `n → K` into the closed ball
+`{u | ∀ i, v (u i) ≤ γ}` exactly when the vector already lies in it. -/
+theorem Valuation.Integers.forall_map_mulVec_le_iff (hv : v.Integers O) (g : GL n O)
+    {u : n → K} {γ : Γ₀} :
+    (∀ i, v ((((GeneralLinearGroup.map (algebraMap O K) g : GL n K) : Matrix n n K) *ᵥ u) i) ≤
+      γ) ↔ ∀ i, v (u i) ≤ γ := by
+  refine ⟨fun hu i ↦ ?_, fun hu i ↦ one_mul γ ▸ v.map_mulVec_le
+    (hv.map_map_algebraMap_apply_le_one g) hu i⟩
+  have hg := hv.map_map_algebraMap_apply_le_one g⁻¹
+  rw [_root_.map_inv] at hg
+  simpa only [mulVec_mulVec, Units.inv_mul, one_mulVec, one_mul] using v.map_mulVec_le hg hu i
+
+/-- **Integral invertible matrices preserve open balls.** For `O` the ring of integers of `v`,
+an element of `GL n O` maps a vector of `n → K` into the open ball `{u | ∀ i, v (u i) < γ}`
+exactly when the vector already lies in it. -/
+theorem Valuation.Integers.forall_map_mulVec_lt_iff (hv : v.Integers O) (g : GL n O)
+    {u : n → K} {γ : Γ₀} :
+    (∀ i, v ((((GeneralLinearGroup.map (algebraMap O K) g : GL n K) : Matrix n n K) *ᵥ u) i) <
+      γ) ↔ ∀ i, v (u i) < γ := by
+  -- a strict bound at any coordinate forces `γ ≠ 0`
+  have key {A : Matrix n n K} (hA : ∀ a b, v (A a b) ≤ 1) {w : n → K} (hw : ∀ i, v (w i) < γ)
+      (i : n) : v ((A *ᵥ w) i) < γ :=
+    v.map_mulVec_lt hA (lt_of_le_of_lt zero_le (hw i)).ne' hw i
+  refine ⟨fun hu i ↦ ?_, fun hu ↦ key (hv.map_map_algebraMap_apply_le_one g) hu⟩
+  have hg := hv.map_map_algebraMap_apply_le_one g⁻¹
+  rw [_root_.map_inv] at hg
+  simpa only [mulVec_mulVec, Units.inv_mul, one_mulVec] using key hg hu i
+
+end Integers
 
 namespace ValuationSubring
 
