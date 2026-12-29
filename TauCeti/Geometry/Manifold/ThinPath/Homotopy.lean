@@ -72,7 +72,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 section Glue
 
-variable [FiniteDimensional ℝ E'] {F G : N × unitInterval → M}
+variable {F G : N × unitInterval → M}
 
 private theorem IsThin.isThinAt_projIcc_snd (hF : IsThin (J.prod (𝓡∂ 1)) I F) {a : ℝ → ℝ}
     (ha : ContDiff ℝ ∞ a) {p : N × unitInterval}
