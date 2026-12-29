@@ -18,8 +18,9 @@ import TauCeti.NumberTheory.ModularForms.RaisingLowering.GroupDerivative
 
 Let `J` be an open subgroup of `GL₂(𝔸_f)` over `ℚ` with `Ô^× ⊆ det J`, let `η` be a character of
 `J`, and let `Φ` be a smooth function of finite level on `GL₂(ℝ) × GL₂(𝔸_f)` that is an adelic lift,
-in weight `k`, of a smooth function `f` on the upper half-plane. The Lie algebra `𝔤𝔩₂(ℂ)` acts on
-`Φ` by right differentiation. For a real matrix `X = (x₀₀ x₀₁; x₁₀ x₁₁)` and `F = f |ᵤ g`,
+in weight `k`, of a function `f` on the upper half-plane, which is then smooth. The Lie algebra
+`𝔤𝔩₂(ℂ)` acts on `Φ` by right differentiation. For a real matrix `X = (x₀₀ x₀₁; x₁₀ x₁₁)` and
+`F = f |ᵤ g`,
 
 `(X Φ)(γ g u) = η(u) ((k/2 (x₀₀ - x₁₁) - i k x₁₀) F(i) + (x₀₁ + x₁₀) ∂F/∂x (i)
   + (x₀₀ - x₁₁) ∂F/∂y (i))`.
@@ -108,7 +109,7 @@ variable {Φ : smoothFunctions}
 `γ g u`: with `F = f |ᵤ g`, it is
 `η(u) ((k/2 (x₀₀ - x₁₁) - i k x₁₀) F(i) + (x₀₁ + x₁₀) ∂F/∂x (i) + (x₀₀ - x₁₁) ∂F/∂y (i))`. -/
 theorem IsAdelicLift.map_ofReal_lie_apply (h : IsAdelicLift J η k f fun x ↦ Φ.val (glEquiv x))
-    (hs : IsSmoothOnUpperHalfPlane f) (X : Matrix (Fin 2) (Fin 2) ℝ) (γ : GL (Fin 2) ℚ)
+    (X : Matrix (Fin 2) (Fin 2) ℝ) (γ : GL (Fin 2) ℚ)
     {g : GL (Fin 2) ℝ} (hg : 0 < g.det.val) (u : J) :
     (⁅X.map (algebraMap ℝ ℂ), Φ⁆ : smoothFunctions).val
         (glEquiv (ofRat γ * ofReal g * ofFinite u)) =
@@ -118,7 +119,7 @@ theorem IsAdelicLift.map_ofReal_lie_apply (h : IsAdelicLift J η k f fun x ↦ �
           (X 0 0 - X 1 1) * fderiv ℝ (unitarySlash k g f ∘ ofComplex) I I)) := by
   have hdiff : DifferentiableAt ℝ (unitarySlash k g f ∘ ofComplex) I := by
     rw [← coe_I]
-    exact (hs.unitarySlash k hg).differentiableAt UpperHalfPlane.I
+    exact (h.isSmoothOnUpperHalfPlane.unitarySlash k hg).differentiableAt UpperHalfPlane.I
   have h0 : TauCeti.expUnit ((0 : ℝ) • X) = 1 := by rw [zero_smul, TauCeti.expUnit_zero]
   have hX := Lie.hasDerivAt_expUnit_smul_entry X
   have hslash := (hasDerivAt_unitarySlash_apply_I k hdiff (h := fun s : ℝ ↦
@@ -181,14 +182,13 @@ private theorem compactCartanH_eq_map :
 
 /-- The value of `U Φ` at `γ g u`. -/
 private theorem compactCartanX_lie_apply (h : IsAdelicLift J η k f fun x ↦ Φ.val (glEquiv x))
-    (hs : IsSmoothOnUpperHalfPlane f) (γ : GL (Fin 2) ℚ) {g : GL (Fin 2) ℝ} (hg : 0 < g.det.val)
-    (u : J) :
+    (γ : GL (Fin 2) ℚ) {g : GL (Fin 2) ℝ} (hg : 0 < g.det.val) (u : J) :
     (⁅compactCartanX, Φ⁆ : smoothFunctions).val (glEquiv (ofRat γ * ofReal g * ofFinite u)) =
       η u * unitarySlash (k + 2) g ((2 * I) • raisingOperator k f) UpperHalfPlane.I := by
   rw [unitarySlash_smul _ hg, Pi.smul_apply, smul_eq_mul,
-    ← raisingOperator_unitarySlash k hg (hs.differentiableAt _), raisingOperator_apply_I,
-    compactCartanX_eq_map, smul_lie, add_lie, smul_lie, smul_add_smul_val,
-    h.map_ofReal_lie_apply hs _ γ hg u, h.map_ofReal_lie_apply hs _ γ hg u]
+    ← raisingOperator_unitarySlash k hg (h.isSmoothOnUpperHalfPlane.differentiableAt _),
+    raisingOperator_apply_I, compactCartanX_eq_map, smul_lie, add_lie, smul_lie, smul_add_smul_val,
+    h.map_ofReal_lie_apply _ γ hg u, h.map_ofReal_lie_apply _ γ hg u]
   simp only [Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
     Matrix.cons_val_fin_one, ofReal_zero, ofReal_one, ofReal_neg]
   linear_combination ((η u : ℂ) * k * unitarySlash k g f UpperHalfPlane.I / 2 +
@@ -196,14 +196,13 @@ private theorem compactCartanX_lie_apply (h : IsAdelicLift J η k f fun x ↦ Φ
 
 /-- The value of `L Φ` at `γ g u`. -/
 private theorem compactCartanY_lie_apply (h : IsAdelicLift J η k f fun x ↦ Φ.val (glEquiv x))
-    (hs : IsSmoothOnUpperHalfPlane f) (γ : GL (Fin 2) ℚ) {g : GL (Fin 2) ℝ} (hg : 0 < g.det.val)
-    (u : J) :
+    (γ : GL (Fin 2) ℚ) {g : GL (Fin 2) ℝ} (hg : 0 < g.det.val) (u : J) :
     (⁅compactCartanY, Φ⁆ : smoothFunctions).val (glEquiv (ofRat γ * ofReal g * ofFinite u)) =
       η u * unitarySlash (k - 2) g ((-2 * I) • loweringOperator f) UpperHalfPlane.I := by
   rw [unitarySlash_smul _ hg, Pi.smul_apply, smul_eq_mul,
     ← loweringOperator_unitarySlash k hg, loweringOperator_apply_I,
     compactCartanY_eq_map, smul_lie, add_lie, smul_lie, smul_add_smul_val,
-    h.map_ofReal_lie_apply hs _ γ hg u, h.map_ofReal_lie_apply hs _ γ hg u]
+    h.map_ofReal_lie_apply _ γ hg u, h.map_ofReal_lie_apply _ γ hg u]
   simp only [Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
     Matrix.cons_val_fin_one, ofReal_zero, ofReal_one, ofReal_neg]
   linear_combination ((η u : ℂ) * k * unitarySlash k g f UpperHalfPlane.I / 2 +
@@ -213,9 +212,9 @@ section Equations
 
 variable (h : IsAdelicLift J η k f fun x ↦ Φ.val (glEquiv x))
   (hJ : IsOpen (J : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
-  (hdet : integralUnits ℤ ℚ ≤ J.map GeneralLinearGroup.det) (hs : IsSmoothOnUpperHalfPlane f)
+  (hdet : integralUnits ℤ ℚ ≤ J.map GeneralLinearGroup.det)
 
-include h hJ hdet hs
+include h hJ hdet
 
 /-- **The weight equation** `W Φ = k Φ`, for `W = -i (X - Y)`: the infinitesimal form of the
 transformation by `e^{ikθ}` under rotations. -/
@@ -230,7 +229,7 @@ theorem IsAdelicLift.compactCartanH_lie : ⁅compactCartanH, Φ⁆ = (k : ℂ) �
     rw [compactCartanH_eq_map, smul_lie]
     rfl
   refine hW.trans ?_
-  rw [h.map_ofReal_lie_apply hs _ γ hg u]
+  rw [h.map_ofReal_lie_apply _ γ hg u]
   refine Eq.trans ?_ (congrArg ((k : ℂ) * ·) (h.apply_mul γ hg u).symm)
   simp only [Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
     Matrix.cons_val_fin_one, ofReal_zero, ofReal_one, ofReal_neg]
@@ -241,21 +240,21 @@ theorem IsAdelicLift.compactCartanH_lie : ⁅compactCartanH, Φ⁆ = (k : ℂ) �
 theorem IsAdelicLift.compactCartanX_lie :
     IsAdelicLift J η (k + 2) ((2 * I) • raisingOperator k f)
       fun x ↦ (⁅compactCartanX, Φ⁆ : smoothFunctions).val (glEquiv x) :=
-  .of_apply_mul hJ hdet fun γ _ u hg ↦ compactCartanX_lie_apply h hs γ hg u
+  .of_apply_mul hJ hdet fun γ _ u hg ↦ compactCartanX_lie_apply h γ hg u
 
 /-- **The lowering formula**: `L Φ` is the adelic lift in weight `k - 2` of `-2i λ f`, for
 `L = (H - i (X + Y)) / 2` and `λ f = y² \bar∂ f`. -/
 theorem IsAdelicLift.compactCartanY_lie :
     IsAdelicLift J η (k - 2) ((-2 * I) • loweringOperator f)
       fun x ↦ (⁅compactCartanY, Φ⁆ : smoothFunctions).val (glEquiv x) :=
-  .of_apply_mul hJ hdet fun γ _ u hg ↦ compactCartanY_lie_apply h hs γ hg u
+  .of_apply_mul hJ hdet fun γ _ u hg ↦ compactCartanY_lie_apply h γ hg u
 
-/-- **Holomorphy is the lowering equation**: a smooth function `f` on the upper half-plane is
-holomorphic exactly when `L Φ = 0` for its adelic lift `Φ`, with `L = (H - i (X + Y)) / 2`. -/
+/-- **Holomorphy is the lowering equation**: a function `f` on the upper half-plane with a smooth
+adelic lift `Φ` is holomorphic exactly when `L Φ = 0`, with `L = (H - i (X + Y)) / 2`. -/
 theorem IsAdelicLift.compactCartanY_lie_eq_zero_iff :
     ⁅compactCartanY, Φ⁆ = 0 ↔ MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f := by
-  have hL := h.compactCartanY_lie hJ hdet hs
-  rw [← loweringOperator_eq_zero_iff hs]
+  have hL := h.compactCartanY_lie hJ hdet
+  rw [← loweringOperator_eq_zero_iff h.isSmoothOnUpperHalfPlane]
   constructor
   · intro h0
     rw [h0] at hL
@@ -278,8 +277,8 @@ theorem IsAdelicLift.gl2Casimir_eq (h : IsAdelicLift J η k f fun x ↦ Φ.val (
     (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) :
     gl2Casimir smoothFunctions Φ = ((k : ℂ) * (k - 2) / 4) • Φ :=
   gl2Casimir_apply_of_lie_compactCartanY_eq_zero
-    (h.compactCartanH_lie hJ hdet hf.isSmoothOnUpperHalfPlane)
-    ((h.compactCartanY_lie_eq_zero_iff hJ hdet hf.isSmoothOnUpperHalfPlane).mpr hf)
+    (h.compactCartanH_lie hJ hdet)
+    ((h.compactCartanY_lie_eq_zero_iff hJ hdet).mpr hf)
 
 /-! ### The equations for the smooth adelization -/
 
@@ -296,7 +295,7 @@ theorem compactCartanX_lie_smoothAdelize :
       (2 * I) • smoothAdelize hJ hdet hη (raisingOperator_mem_levelFunctions hf hs)
         (hs.raisingOperator k) :=
   smoothFunctions_eq_of_isAdelicLift hJ hdet
-    ((isAdelicLift_smoothAdelize hJ hdet hη hf hs).compactCartanX_lie hJ hdet hs)
+    ((isAdelicLift_smoothAdelize hJ hdet hη hf hs).compactCartanX_lie hJ hdet)
     ((isAdelicLift_smoothAdelize hJ hdet hη (raisingOperator_mem_levelFunctions hf hs)
       (hs.raisingOperator k)).smul (2 * I))
 
@@ -307,7 +306,7 @@ theorem compactCartanY_lie_smoothAdelize :
       (-2 * I) • smoothAdelize hJ hdet hη (loweringOperator_mem_levelFunctions hf)
         hs.loweringOperator :=
   smoothFunctions_eq_of_isAdelicLift hJ hdet
-    ((isAdelicLift_smoothAdelize hJ hdet hη hf hs).compactCartanY_lie hJ hdet hs)
+    ((isAdelicLift_smoothAdelize hJ hdet hη hf hs).compactCartanY_lie hJ hdet)
     ((isAdelicLift_smoothAdelize hJ hdet hη (loweringOperator_mem_levelFunctions hf)
       hs.loweringOperator).smul (-2 * I))
 

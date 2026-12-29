@@ -38,6 +38,8 @@ Near a point `(g, t)` with `t = γ_f u`, `γ ∈ GL₂(ℚ)`, `u ∈ J`, the fun
 
 * `TauCeti.AdelicGL2.IsAdelicLift.comp_glEquiv_symm_mem_smoothFunctions`: an adelic lift of a smooth
   function is smooth of finite level.
+* `TauCeti.AdelicGL2.IsAdelicLift.isSmoothOnUpperHalfPlane`: conversely, a function with a smooth
+  adelic lift is smooth.
 * `TauCeti.AdelicGL2.IsAdelicLift.mem_leftInvariant`: it is left `GL₂(ℚ)`-invariant.
 
 ## References
@@ -139,6 +141,15 @@ theorem IsAdelicLift.comp_glEquiv_symm_mem_smoothFunctions (h : IsAdelicLift J �
     rw [MulEquiv.symm_apply_eq, map_mul, MulEquiv.apply_symm_apply, glEquiv_ofFinite,
       Prod.mk_mul_mk, mul_one, ← hv, Subgroup.subtype_apply]
   rw [hxu, h.mul_ofFinite, MonoidHom.mem_ker.mp hu, Units.val_one, one_mul]
+
+/-- **A function with a smooth adelic lift is smooth**: if a smooth function of finite level is an
+adelic lift of `f`, then `f` is smooth on the upper half-plane. -/
+theorem IsAdelicLift.isSmoothOnUpperHalfPlane {Φ : smoothFunctions}
+    (h : IsAdelicLift J η k f fun x ↦ Φ.val (glEquiv x)) : IsSmoothOnUpperHalfPlane f := by
+  refine (isSmoothOnUpperHalfPlane_iff_contMDiffAt_unitarySlash k).mpr fun g hg ↦ ?_
+  refine (adelicSmoothFunctions.contMDiff_slice Φ 1).contMDiffAt.congr_of_eventuallyEq ?_
+  filter_upwards [eventually_det_pos hg] with x hx
+  rw [← h.apply_ofReal_eq_unitarySlash hx, glEquiv_ofReal]
 
 /-- Two smooth functions of finite level that restrict to adelic lifts of the same function agree,
 if `J` is open and `det J` contains the everywhere-integral units. -/

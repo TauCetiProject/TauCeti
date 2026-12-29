@@ -27,6 +27,8 @@ As `f |ᵤ (g h) = (f |ᵤ g) |ᵤ h`, the derivatives at any other point `g` of
 ## Main results
 
 * `TauCeti.contMDiffAt_unitarySlash_apply_I`: smoothness at every `g` with `det g > 0`.
+* `TauCeti.isSmoothOnUpperHalfPlane_iff_contMDiffAt_unitarySlash`: conversely, smoothness of this
+  function on `GL₂⁺(ℝ)` implies that of `f`.
 * `TauCeti.hasDerivAt_unitarySlash_apply_I`: the derivative at the identity.
 * `TauCeti.loweringOperator_apply_I`, `TauCeti.raisingOperator_apply_I`: the lowering and raising
   operators at `i` in the coordinates `x` and `y`.
@@ -121,6 +123,69 @@ theorem contMDiffAt_unitarySlash_apply_I (k : ℤ) {f : ℍ → ℂ} (hf : IsSmo
   -- Only the compositions with `ofComplex` and with the inclusion of the units remain to be
   -- unfolded.
   rfl
+
+/-- A function on the units of `M₂(ℝ)` that is smooth at `g`, read on matrices, is smooth at `g`. -/
+private theorem contDiffAt_comp_unitsVal_symm {F : GL (Fin 2) ℝ → ℂ}
+    (hF : ContMDiffAt 𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℝ) 𝓘(ℝ, ℂ) ∞ F g) :
+    ContDiffAt ℝ ∞
+      (F ∘ (Units.isOpenEmbedding_val.toOpenPartialHomeomorph
+        (Units.val : GL (Fin 2) ℝ → Matrix (Fin 2) (Fin 2) ℝ)).symm)
+      (g : Matrix (Fin 2) (Fin 2) ℝ) := by
+  have hs := contMDiffOn_isOpenEmbedding_symm (I := 𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℝ)) (n := ∞)
+    (Units.isOpenEmbedding_val (R := Matrix (Fin 2) (Fin 2) ℝ))
+  have hs' := hs.contMDiffAt (Units.isOpenEmbedding_val.isOpen_range.mem_nhds ⟨g, rfl⟩)
+  rw [← contMDiffAt_iff_contDiffAt]
+  refine ContMDiffAt.comp (g : Matrix (Fin 2) (Fin 2) ℝ) ?_ hs'
+  rwa [Topology.IsOpenEmbedding.toOpenPartialHomeomorph_left_inv]
+
+/-- The matrix `(Im w, Re w; 0, 1)`, which moves `i` to `w`, depends smoothly on `w`. -/
+private theorem contDiffAt_affineMatrix (w : ℂ) :
+    ContDiffAt ℝ ∞ (fun w : ℂ ↦ (!![w.im, w.re; 0, 1] : Matrix (Fin 2) (Fin 2) ℝ)) w := by
+  have h : (fun w : ℂ ↦ (!![w.im, w.re; 0, 1] : Matrix (Fin 2) (Fin 2) ℝ)) =
+      fun w ↦ imCLM w • !![1, 0; 0, 0] + reCLM w • !![0, 1; 0, 0] + !![0, 0; 0, 1] := by
+    funext w
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp
+  rw [h]
+  exact ((imCLM.contDiff.contDiffAt.smul contDiffAt_const).add
+    (reCLM.contDiff.contDiffAt.smul contDiffAt_const)).add contDiffAt_const
+
+/-- **Smoothness on the group is smoothness on `ℍ`**: `f` is smooth exactly when
+`g ↦ (f |ᵤ g)(i)` is smooth on `GL₂⁺(ℝ)`. -/
+theorem isSmoothOnUpperHalfPlane_iff_contMDiffAt_unitarySlash (k : ℤ) {f : ℍ → ℂ} :
+    IsSmoothOnUpperHalfPlane f ↔ ∀ g : GL (Fin 2) ℝ, 0 < g.det.val →
+      ContMDiffAt 𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℝ) 𝓘(ℝ, ℂ) ∞
+        (fun x : GL (Fin 2) ℝ ↦ unitarySlash k x f UpperHalfPlane.I) g := by
+  refine ⟨fun hf _ hg ↦ contMDiffAt_unitarySlash_apply_I k hf hg, fun h ↦ ?_⟩
+  refine isSmoothOnUpperHalfPlane_of_contDiffAt fun z ↦ ?_
+  -- The matrix `a τ = (Im τ, Re τ; 0, 1)` satisfies `f τ = (Im τ)^{-k/2} (f |ᵤ a τ)(i)`.
+  have hdet (τ : ℍ) : (!![τ.im, τ.re; 0, 1] : Matrix (Fin 2) (Fin 2) ℝ).det = τ.im := by
+    simp [Matrix.det_fin_two]
+  let a (τ : ℍ) : GL (Fin 2) ℝ :=
+    GeneralLinearGroup.mkOfDetNeZero !![τ.im, τ.re; 0, 1] (by rw [hdet]; exact τ.im_ne_zero)
+  have hapos (τ : ℍ) : (a τ).det.val = τ.im := (GeneralLinearGroup.val_det_apply _).trans (hdet τ)
+  have haI (τ : ℍ) : a τ • UpperHalfPlane.I = τ := by
+    refine UpperHalfPlane.ext ?_
+    rw [coe_smul_of_det_pos (by rw [hapos]; exact τ.im_pos)]
+    apply Complex.ext <;> simp [a, num, denom, GeneralLinearGroup.mkOfDetNeZero]
+  have hval (τ : ℍ) : f τ = ((τ.im ^ (-((k : ℝ) / 2)) : ℝ) : ℂ) *
+      unitarySlash k (a τ) f UpperHalfPlane.I := by
+    have hden : denom (a τ) UpperHalfPlane.I = 1 := by
+      simp [a, denom, GeneralLinearGroup.mkOfDetNeZero]
+    rw [unitarySlash_apply_of_det_pos k (by rw [hapos]; exact τ.im_pos), haI, hden, hapos,
+      _root_.one_zpow, mul_one, ← mul_assoc, ← ofReal_mul, ← Real.rpow_add τ.im_pos,
+      neg_add_cancel, Real.rpow_zero, ofReal_one, one_mul]
+  have hF := contDiffAt_comp_unitsVal_symm (h (a z) (by rw [hapos]; exact z.im_pos))
+  have hr : ContDiffAt ℝ ∞ (fun w : ℂ ↦ ((w.im ^ (-((k : ℝ) / 2)) : ℝ) : ℂ)) (z : ℂ) :=
+    ofRealCLM.contDiff.contDiffAt.comp (z : ℂ)
+      (imCLM.contDiff.contDiffAt.rpow_const_of_ne z.im_ne_zero)
+  refine (hr.mul (ContDiffAt.comp (z : ℂ) hF (contDiffAt_affineMatrix z))).congr_of_eventuallyEq ?_
+  rw [← isOpenEmbedding_coe.map_nhds_eq, Filter.eventuallyEq_map]
+  filter_upwards with τ
+  have hsymm := Units.isOpenEmbedding_val.toOpenPartialHomeomorph_left_inv (x := a τ)
+  simp only [Function.comp_apply, ofComplex_apply]
+  exact (hval τ).trans (congrArg (fun x ↦ ((τ.im ^ (-((k : ℝ) / 2)) : ℝ) : ℂ) *
+    unitarySlash k x f UpperHalfPlane.I) hsymm.symm)
 
 end Smooth
 
