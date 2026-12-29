@@ -22,8 +22,8 @@ If a point `p` is within `δ` of a point `q` of a set `s`, the segment from `p` 
 closed `δ`-thickening of `s` (`TauCeti.add_smul_sub_mem_cthickening`). A weighted Minkowski
 combination `(1 - θ) • A + θ • B`, `θ ∈ [0, 1]`, of open or closed `δ`-thickenings of two sets
 lies in the corresponding thickening of `(1 - θ) • A + θ • B`
-(`TauCeti.smul_thickening_add_smul_thickening_subset`,
-`TauCeti.smul_cthickening_add_smul_cthickening_subset`). For `|ρ| ≤ 1` the norm of
+(`Set.smul_thickening_add_smul_thickening_subset`,
+`Set.smul_cthickening_add_smul_cthickening_subset`). For `|ρ| ≤ 1` the norm of
 `x + ρ • y` is at most the convex combination `(1 + ρ) / 2 * ‖x + y‖ + (1 - ρ) / 2 * ‖x - y‖`
 (`TauCeti.norm_add_smul_le_of_abs_le`).
 
@@ -101,8 +101,8 @@ theorem add_smul_sub_mem_cthickening {s : Set E} {p q : E} {δ c : ℝ} (hq : q 
 open scoped Pointwise in
 /-- A weighted Minkowski combination of open thickenings of two sets lies in the open thickening
 of the combination. -/
-theorem smul_thickening_add_smul_thickening_subset (A B : Set E) (δ : ℝ) {θ : ℝ} (hθ₀ : 0 ≤ θ)
-    (hθ₁ : θ ≤ 1) :
+theorem _root_.Set.smul_thickening_add_smul_thickening_subset (A B : Set E) (δ : ℝ) {θ : ℝ}
+    (hθ₀ : 0 ≤ θ) (hθ₁ : θ ≤ 1) :
     (1 - θ) • thickening δ A + θ • thickening δ B ⊆ thickening δ ((1 - θ) • A + θ • B) := by
   rw [← add_ball_zero, ← add_ball_zero, ← add_ball_zero, smul_add, smul_add, add_add_add_comm,
     ← (convex_ball (0 : E) δ).add_smul (sub_nonneg.2 hθ₁) hθ₀, sub_add_cancel, one_smul]
@@ -110,8 +110,8 @@ theorem smul_thickening_add_smul_thickening_subset (A B : Set E) (δ : ℝ) {θ 
 open scoped Pointwise in
 /-- A weighted Minkowski combination of closed thickenings of two sets lies in the closed
 thickening of the combination. -/
-theorem smul_cthickening_add_smul_cthickening_subset (A B : Set E) (δ : ℝ) {θ : ℝ} (hθ₀ : 0 ≤ θ)
-    (hθ₁ : θ ≤ 1) :
+theorem _root_.Set.smul_cthickening_add_smul_cthickening_subset (A B : Set E) (δ : ℝ) {θ : ℝ}
+    (hθ₀ : 0 ≤ θ) (hθ₁ : θ ≤ 1) :
     (1 - θ) • cthickening δ A + θ • cthickening δ B ⊆ cthickening δ ((1 - θ) • A + θ • B) := by
   simp only [cthickening_eq_iInter_thickening'' δ]
   refine subset_iInter₂ fun ε hε ↦ .trans ?_ (smul_thickening_add_smul_thickening_subset A B ε

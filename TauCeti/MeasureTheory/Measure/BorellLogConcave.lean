@@ -152,7 +152,7 @@ theorem IsBorellLogConcave.measure_closedBall_rpow_mul_le (hμ : μ.IsBorellLogC
   refine (hμ (isCompact_closedBall x r) (isCompact_closedBall y r) (nonempty_closedBall.2 hr)
     (nonempty_closedBall.2 hr) hθ₀ hθ₁).trans (measure_mono ?_)
   simpa only [← cthickening_singleton _ hr, smul_set_singleton, singleton_add_singleton] using
-    TauCeti.smul_cthickening_add_smul_cthickening_subset {x} {y} r hθ₀ hθ₁
+    Set.smul_cthickening_add_smul_cthickening_subset {x} {y} r hθ₀ hθ₁
 
 /-- The restriction of a Haar measure to a convex set, scaled by any constant, is log-concave in
 Borell's sense. This includes the uniform measure of a convex body. -/
@@ -249,13 +249,13 @@ theorem IsBorellLogConcave.absolutelyContinuous (hμ : μ.IsBorellLogConcave)
       rw [addHaar_image_homothety] at h
       exact (mul_eq_zero.1 h).resolve_left (by simp)
     have hNc : μ Nᶜ = 0 := measure_mono_null_ae
-      (ae_subset.2 (Besicovitch.measure_diff_setOf_tendsto_div_top_eq_zero μ ρ hDρ)).compl hDc
+      (ae_subset.2 (Besicovitch.measure_sdiff_setOf_tendsto_div_top_eq_zero μ ρ hDρ)).compl hDc
     have hspan : affineSpan ℝ N ≠ ⊤ := fun htop ↦
       ((hμ.convex_setOf_tendsto_ratio_top (ρ := ρ)).addHaar_pos_iff_affineSpan_eq_top (μ := ρ)
         |>.2 htop).ne' hNρ
     exact hP _ hspan (measure_mono_null (compl_subset_compl.2 (subset_affineSpan ℝ N)) hNc)
   intro T hT
-  have h : μ (T \ N) = 0 := Besicovitch.measure_diff_setOf_tendsto_div_top_eq_zero μ ρ hT
+  have h : μ (T \ N) = 0 := Besicovitch.measure_sdiff_setOf_tendsto_div_top_eq_zero μ ρ hT
   simpa [hNe] using h
 
 /-- A locally finite measure which is log-concave in Borell's sense and absolutely continuous with
@@ -358,7 +358,7 @@ private theorem _root_.MeasureTheory.Measure.IsBorellLogConcave.measure_thickeni
         hν hA.cthickening hB.cthickening (hAne.mono (self_subset_cthickening A))
           (hBne.mono (self_subset_cthickening B)) hθ₀ hθ₁
     _ ≤ ν (cthickening δ ((1 - θ) • A + θ • B)) :=
-        measure_mono (TauCeti.smul_cthickening_add_smul_cthickening_subset A B δ hθ₀ hθ₁)
+        measure_mono (Set.smul_cthickening_add_smul_cthickening_subset A B δ hθ₀ hθ₁)
 
 omit [BorelSpace E] in
 /-- **Log-concavity in Borell's sense passes to weak limits.** A weak limit of probability

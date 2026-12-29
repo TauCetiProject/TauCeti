@@ -51,7 +51,7 @@ For two locally finite measures `μ` and `ρ`, the ratio `μ (closedBall x r) / 
 tends, at `μ`-almost every point, to the inverse of the Radon–Nikodym derivative of `ρ` with
 respect to `μ` (`Besicovitch.ae_tendsto_div_inv_rnDeriv`). It tends to infinity only on a
 `ρ`-null set (`Besicovitch.measure_setOf_tendsto_div_top_eq_zero`), and at `μ`-almost every
-point of a `ρ`-null set (`Besicovitch.measure_diff_setOf_tendsto_div_top_eq_zero`).
+point of a `ρ`-null set (`Besicovitch.measure_sdiff_setOf_tendsto_div_top_eq_zero`).
 -/
 
 public section
@@ -231,7 +231,7 @@ theorem measure_setOf_tendsto_div_top_eq_zero (μ ρ : Measure β) [IsLocallyFin
 
 /-- For locally finite measures `μ` and `ρ` and a `ρ`-null set `T`, at `μ`-almost every point `x`
 of `T` the ratio `μ (closedBall x r) / ρ (closedBall x r)` tends to infinity as `r → 0⁺`. -/
-theorem measure_diff_setOf_tendsto_div_top_eq_zero (μ ρ : Measure β) [IsLocallyFiniteMeasure μ]
+theorem measure_sdiff_setOf_tendsto_div_top_eq_zero (μ ρ : Measure β) [IsLocallyFiniteMeasure μ]
     [IsLocallyFiniteMeasure ρ] {T : Set β} (hT : ρ T = 0) :
     μ (T \ {x | Tendsto (fun r ↦ μ (closedBall x r) / ρ (closedBall x r)) (𝓝[>] 0) (𝓝 ∞)}) =
       0 := by
