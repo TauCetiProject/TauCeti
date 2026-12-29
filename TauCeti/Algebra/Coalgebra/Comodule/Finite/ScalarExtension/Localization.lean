@@ -65,8 +65,8 @@ variable {R : Type u} [CommRing R]
 flat coalgebra over a noetherian ring `R`, let `A` be the localization of `R` at `S`, and `M` a
 finitely generated comodule over `A ⊗[R] C`. There is a `C`-subcomodule `L` of `M`, finitely
 generated over `R`, whose scalar extension to `A` is isomorphic to `M`. -/
-theorem exists_subcomodule_nonempty_baseChange_iso [IsNoetherianRing R] {A : Type x} [CommRing A]
-    [Algebra R A] (S : Submonoid R) [IsLocalization S A]
+theorem exists_subcomodule_nonempty_baseChange_iso [IsNoetherianRing R] {A : Type x}
+    [CommSemiring A] [Algebra R A] (S : Submonoid R) [IsLocalization S A]
     (M : FGComoduleCat.{x, max x v, max x w} A (A ⊗[R] C)) :
     ∃ (L : Subcomodule R C ((ComoduleCat.restrictScalars R A C).obj M.obj))
       (_ : Module.Finite R L), Nonempty ((baseChange.{u, v, max x w, x} R C A).obj (of L) ≅ M) := by
@@ -84,7 +84,7 @@ theorem exists_subcomodule_nonempty_baseChange_iso [IsNoetherianRing R] {A : Typ
 
 /-- **Scalar extension of finitely generated comodules to a localization is essentially
 surjective**, for a flat coalgebra over a noetherian ring. -/
-theorem essSurj_baseChange_of_isLocalization [IsNoetherianRing R] {A : Type x} [CommRing A]
+theorem essSurj_baseChange_of_isLocalization [IsNoetherianRing R] {A : Type x} [CommSemiring A]
     [Algebra R A] (S : Submonoid R) [IsLocalization S A] :
     (baseChange.{u, v, max x w, x} R C A).EssSurj where
   mem_essImage M :=

@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.Smooth.Basic
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.RingTheory.Henselian.Strict
 import Mathlib.Algebra.Module.PID
-import Mathlib.LinearAlgebra.DirectSum.TensorProduct
 import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
@@ -18,6 +17,7 @@ import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.Smooth.Flat
 import TauCeti.Algebra.Module.Torsion.Localization
 import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.LinearAlgebra.DirectSum.TensorProduct
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.Henselian.SmoothSection
 import TauCeti.RingTheory.QuotSMulTop
@@ -196,11 +196,8 @@ theorem eq_zero_iff_forall_lTensor_algHom (S : Type*) [CommRing S] [IsStrictlyHe
   let f (i : ι) : T →ₗ[O] O ⧸ Ideal.span {p i ^ e i} := DirectSum.component O ι _ i ∘ₗ φ.toLinearMap
   have hf (i : ι) (t : T ⊗[O] A) :
       TensorProduct.directSumLeft O O _ A (φ.rTensor A t) i = (f i).rTensor A t := by
-    induction t with
-    | add s t hs ht => simp only [map_add, DirectSum.add_apply, hs, ht]
-    | tmul m a =>
-      rw [LinearEquiv.rTensor_tmul, TensorProduct.directSumLeft_tmul, LinearMap.rTensor_tmul]
-      rfl
+    rw [TensorProduct.directSumLeft_apply, LinearMap.rTensor_comp_apply, ← LinearEquiv.coe_rTensor,
+      LinearEquiv.coe_toLinearMap]
   suffices ht0 : t = 0 by rw [ht0, map_zero]
   apply (TensorProduct.directSumLeft O O _ A).injective.comp (φ.rTensor A).injective
   ext i

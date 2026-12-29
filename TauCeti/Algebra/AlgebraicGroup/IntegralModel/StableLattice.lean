@@ -14,9 +14,10 @@ public import TauCeti.RingTheory.Henselian.Strict
 import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.Localization.BaseChange
-import TauCeti.Algebra.Coalgebra.Comodule.StableLattice
+import TauCeti.Algebra.Coalgebra.Subcomodule.PointSeparation
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Image
 import TauCeti.RepresentationTheory.RestrictScalars
 import TauCeti.RepresentationTheory.Subrepresentation.Core
 import TauCeti.RingTheory.LocalRing.RingHom.Subalgebra
@@ -27,8 +28,10 @@ import TauCeti.RingTheory.Smooth.StrictHenselianPoint
 
 Let `𝒢 = Spec A` be an affine group scheme over a domain `O` with fraction field `K`, and let `V` be
 a representation of its generic fiber, that is, a comodule over `K ⊗[O] A`. This file relates two
-conditions on an `O`-submodule `Λ` of `V`: that `Λ` is a representation of `𝒢`, which means that it
-is a subcomodule over `A`, and that `Λ` is preserved by the integral points of `𝒢`.
+conditions on an `O`-submodule `Λ` of `V`: that `Λ` is a subcomodule over `A`, and that `Λ` is
+preserved by the integral points of `𝒢`. If `A` is flat over `O`, for instance if `𝒢` is smooth, a
+subcomodule `Λ` is itself a comodule over `A`, that is, a representation of `𝒢`. Without flatness,
+the condition only says that the coaction maps `Λ` into the image of `Λ ⊗[O] A` in `V ⊗[O] A`.
 
 * If `O` is noetherian and `V` is finite-dimensional, then `V` has an `O`-lattice that is preserved
   by the group `𝒢(O)`, because `𝒢(O)` acts through a bounded group of automorphisms of `V`.
@@ -37,8 +40,8 @@ is a subcomodule over `A`, and that `Λ` is preserved by the integral points of 
   spans `V` over `K` is a representation of `𝒢` exactly when `𝒢(B)` preserves the `B`-span of `Λ` in
   `L ⊗[K] V`. If `O` is itself strictly henselian, this is the condition that `𝒢(O)` preserves `Λ`.
 
-So the representations of `𝒢` on lattices in `V` are the lattices preserved by a group of points.
-This is a linear form of the extension principle of Bruhat and Tits
+So for smooth `𝒢`, the representations of `𝒢` on lattices in `V` are the lattices preserved by a
+group of points. This is a linear form of the extension principle of Bruhat and Tits
 (`TauCeti.IntegralModel.SmoothModel.existsUnique_extend_iff`).
 
 The condition that `Λ` spans `V` cannot be omitted: remove from the constant group `ℤ/2` over `O`
@@ -158,25 +161,7 @@ section Semiring
 
 variable {O K A V : Type*} [CommSemiring O] [CommSemiring K] [Algebra O K] [Semiring A]
   [HopfAlgebra O A] [AddCommMonoid V] [Module K V] [Module O V] [IsScalarTower O K V]
-
-/-- Under `K ⊗[K] V ≃ V`, the span of `Λ` over the image of `O` in `K` is `Λ`. -/
-private theorem mem_span_bot_image_mk_iff {Λ : Submodule O V} {x : K ⊗[K] V} :
-    x ∈ Submodule.span (⊥ : Subalgebra O K) (TensorProduct.mk K K V 1 '' Λ) ↔
-      TensorProduct.lid K V x ∈ Λ := by
-  refine ⟨fun hx ↦ ?_, fun hx ↦ Submodule.subset_span ⟨_, hx, ?_⟩⟩
-  · induction hx using Submodule.span_induction with
-    | mem x hx =>
-      obtain ⟨m, hm, rfl⟩ := hx
-      simpa using hm
-    | zero => simp
-    | add x y _ _ hx hy => simpa using add_mem hx hy
-    | smul r x _ hx =>
-      obtain ⟨s, hs⟩ := Algebra.mem_bot.mp r.property
-      rw [Subalgebra.smul_def, ← hs, map_smul, algebraMap_smul]
-      exact Λ.smul_mem s hx
-  · exact (TensorProduct.lid K V).symm_apply_apply x
-
-variable [Comodule K (K ⊗[O] A) V]
+  [Comodule K (K ⊗[O] A) V]
 
 /-- **Integral points preserve subcomodules.** Let `𝒢 = Spec A` be an affine group scheme over `O`,
 and `V` a representation of its base change to `K`. The integral points of `𝒢` preserve every
@@ -189,7 +174,7 @@ theorem mapsTo_basePointsRepresentation_of_mem_integralPoints {g : WithConv (K �
   intro N m hm
   obtain ⟨x, rfl⟩ := mem_integralPoints_iff_exists.mp hg
   rw [Comodule.basePointsRepresentation_apply]
-  exact mem_span_bot_image_mk_iff.mp <| N.mapsTo_endOfPoint_span_image ⊥
+  exact Submodule.mem_span_bot_image_mk_iff.mp <| N.mapsTo_endOfPoint_span_image ⊥
     (fun a ↦ Algebra.mem_bot.mpr ⟨x a, by simp⟩) (Submodule.subset_span ⟨m, hm, rfl⟩)
 
 end Semiring
@@ -215,14 +200,10 @@ private theorem exists_fg_forall_basePointsRepresentation_mem [Semiring A] [Hopf
       (AlgHom.pointsBaseChange (k := O) (A := A) K x)).restrictScalars O) from h
   rw [← hs, Submodule.span_le]
   intro m hm
-  obtain ⟨t, ht⟩ := hsW ⟨m, hm, rfl⟩
-  rw [Comodule.restrictScalarsCoact_apply, ← LinearEquiv.symm_apply_eq] at ht
   rw [SetLike.mem_coe, Submodule.mem_comap, LinearMap.restrictScalars_apply,
-    Comodule.basePointsRepresentation_apply, Comodule.endOfPoint_tmul, one_smul, ← ht]
-  clear ht
-  induction t with
-  | add s t hs ht => simpa only [map_add] using add_mem hs ht
-  | tmul w a => simpa using W.smul_mem (x a) w.property
+    Comodule.basePointsRepresentation_apply]
+  exact Submodule.mem_span_bot_image_mk_iff.mp <| W.endOfPoint_one_tmul_mem_span_image ⊥
+    (fun a ↦ Algebra.mem_bot.mpr ⟨x a, by simp⟩) (hsW ⟨m, hm, rfl⟩)
 
 variable (A) in
 /-- **Integral points preserve a lattice.** Let `𝒢 = Spec A` be an affine group scheme over a
@@ -274,7 +255,7 @@ theorem exists_subcomodule_eq_iff_forall_mapsTo_basePointsRepresentation [IsDoma
     exact mapsTo_basePointsRepresentation_of_mem_integralPoints hg N
   · have hy' : WithConv.toConv y ∈ integralPoints O K A :=
       (mem_integralPoints_iff A _).mpr fun a ↦ by simpa [Algebra.mem_bot] using hy a
-    rw [SetLike.mem_coe, mem_span_bot_image_mk_iff] at hx ⊢
+    rw [SetLike.mem_coe, Submodule.mem_span_bot_image_mk_iff] at hx ⊢
     rw [← WithConv.ofConv_toConv y, Comodule.lid_endOfPoint]
     exact h _ hy' hx
 

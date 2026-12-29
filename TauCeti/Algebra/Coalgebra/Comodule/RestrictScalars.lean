@@ -264,12 +264,19 @@ noncomputable def Hom.liftBaseChangeEquiv :
         | tmul v c => simp [TensorProduct.smul_tmul']
     invFun g :=
       { toLinearMap := (LinearMap.liftBaseChangeEquiv A).symm g.toLinearMap
-        map_coact := LinearMap.ext fun v ↦ by
+        map_coact := by
           let := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := A ⊗[R] V)
+          have hg : (LinearMap.liftBaseChangeEquiv A).symm g.toLinearMap =
+              (g.restrictScalars (R := R)).toLinearMap ∘ₗ TensorProduct.mk R A V 1 := by
+            ext v
+            simp
+          ext v
           have h := (g.restrictScalars (R := R)).map_coact_apply (1 ⊗ₜ v)
           rw [restrictScalars_coact, restrictScalarsCoact_baseChange_tmul,
-            LinearMap.rTensor_def, TensorProduct.map_map] at h
-          exact h }
+            ← LinearMap.rTensor_def, ← LinearMap.rTensor_comp_apply, ← hg] at h
+          rw [LinearMap.comp_apply, LinearMap.comp_apply, ← LinearMap.rTensor_def, h,
+            LinearMap.liftBaseChangeEquiv_symm_apply, Hom.coe_toLinearMap, restrictScalars_coact,
+            Hom.restrictScalars_apply] }
     left_inv f := Hom.ext fun v ↦ by simp [← Hom.coe_toLinearMap]
     right_inv g := Hom.ext <| LinearMap.congr_fun <|
       (LinearMap.liftBaseChangeEquiv A).apply_symm_apply g.toLinearMap }
@@ -284,6 +291,7 @@ theorem Hom.liftBaseChangeEquiv_toLinearMap
   (rfl)
 
 /-- The morphism `Hom.liftBaseChangeEquiv f` sends `a ⊗ v` to `a • f v`. -/
+@[simp]
 theorem Hom.liftBaseChangeEquiv_tmul
     (f : letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M); Hom R C V M)
     (a : A) (v : V) :
@@ -292,6 +300,18 @@ theorem Hom.liftBaseChangeEquiv_tmul
     liftBaseChangeEquiv f (a ⊗ₜ[R] v) = a • f v :=
   LinearMap.liftBaseChange_tmul ..
 
+/-- The linear map underlying the morphism of `C`-comodules corresponding to `g` is the linear map
+corresponding to `g` under `LinearMap.liftBaseChangeEquiv`. -/
+@[simp]
+theorem Hom.liftBaseChangeEquiv_symm_toLinearMap
+    (g : letI := Comodule.baseChange (R := R) (H := C) (M := V) A;
+      Hom A (A ⊗[R] C) (A ⊗[R] V) M) :
+    letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
+    letI := Comodule.baseChange (R := R) (H := C) (M := V) A
+    (liftBaseChangeEquiv.symm g).toLinearMap =
+      (LinearMap.liftBaseChangeEquiv A).symm g.toLinearMap :=
+  (rfl)
+
 /-- The morphism of `C`-comodules corresponding to `g` sends `v` to `g (1 ⊗ v)`. -/
 @[simp]
 theorem Hom.liftBaseChangeEquiv_symm_apply
@@ -299,8 +319,11 @@ theorem Hom.liftBaseChangeEquiv_symm_apply
       Hom A (A ⊗[R] C) (A ⊗[R] V) M) (v : V) :
     letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
     letI := Comodule.baseChange (R := R) (H := C) (M := V) A
-    liftBaseChangeEquiv.symm g v = g (1 ⊗ₜ[R] v) :=
-  (rfl)
+    liftBaseChangeEquiv.symm g v = g (1 ⊗ₜ[R] v) := by
+  let := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
+  let := Comodule.baseChange (R := R) (H := C) (M := V) A
+  rw [← Hom.coe_toLinearMap, liftBaseChangeEquiv_symm_toLinearMap,
+    LinearMap.liftBaseChangeEquiv_symm_apply, Hom.coe_toLinearMap]
 
 end LiftBaseChange
 

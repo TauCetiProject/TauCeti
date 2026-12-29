@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Algebra.Module.Lattice.Full
 public import TauCeti.Algebra.Coalgebra.Comodule.RestrictScalars
-public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 import TauCeti.Algebra.Coalgebra.Subcomodule.Noetherian
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
+import TauCeti.RingTheory.Finiteness.Tower
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
@@ -28,20 +28,15 @@ group scheme `G` over `O`, these results say that every finite-dimensional repre
 generic fiber `G_K` has a `G`-stable `O`-lattice, and that `V` is recovered from the representation
 of `G` on this lattice.
 
-The last section compares subcomodules with points. If `y` is an `L`-valued point of the scalar
-extension that takes values in a subalgebra `B` of `L` on `C`, the action of `y` on `L ⊗[A] M`
-preserves the `B`-span of every `C`-subcomodule of `M`.
-
 ## Main results
 
 * `TauCeti.Subcomodule.exists_finite_le_span_eq_top`: the existence of finitely generated spanning
-  subcomodules.
+  subcomodules. `TauCeti.Subcomodule.exists_finite_le_span_eq_top_of_exists_mem` is the version for
+  a comodule in which every element lies in a finitely generated `C`-subcomodule.
 * `TauCeti.Subcomodule.exists_le_isFullLattice`: the existence of stable full lattices over a
   noetherian domain.
 * `TauCeti.Subcomodule.bijective_liftBaseChangeEquiv_subtype`: over a localization of `R`, the
   comodule is the scalar extension of each spanning subcomodule.
-* `TauCeti.Subcomodule.mapsTo_endOfPoint_span_image`: points with values in `B` preserve the
-  `B`-span of a subcomodule.
 
 ## References
 
@@ -59,25 +54,42 @@ namespace TauCeti.Subcomodule
 
 section Existence
 
-variable {R A C M : Type*} [CommRing R] [IsNoetherianRing R] [CommSemiring A] [Algebra R A]
-  [AddCommMonoid C] [Module R C] [Coalgebra R C] [Module.Flat R C]
-  [AddCommMonoid M] [Module A M] [Module R M] [IsScalarTower R A M] [Comodule A (A ⊗[R] C) M]
+variable {A M : Type*} [CommSemiring A] [AddCommMonoid M] [Module A M] [Module.Finite A M]
+
+/-- **Finitely generated spanning subcomodules**, for a locally finite comodule. Let `M` be a
+comodule over `A ⊗[R] C` that is finitely generated over `A`, such that every element of `M` lies in
+a `C`-subcomodule that is finitely generated over `R`. Then every finitely generated `R`-submodule
+`P` of `M` is contained in a `C`-subcomodule of `M` that is finitely generated over `R` and spans
+`M` over `A`. The assumption on elements holds if `C` is projective over `R`
+(`TauCeti.Subcomodule.exists_finite_subcomodule_mem`), and if `C` is flat and `R` is a noetherian
+ring (`TauCeti.Subcomodule.exists_finite_subcomodule_mem_of_flat`). -/
+theorem exists_finite_le_span_eq_top_of_exists_mem {R C : Type*} [CommSemiring R] [Algebra R A]
+    [AddCommMonoid C] [Module R C] [Coalgebra R C] [Module R M] [IsScalarTower R A M]
+    [Comodule A (A ⊗[R] C) M]
+    (hM : letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
+      ∀ m : M, ∃ N : Subcomodule R C M, Module.Finite R N.toSubmodule ∧ m ∈ N)
+    {P : Submodule R M} (hP : P.FG) :
+    letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
+    ∃ L : Subcomodule R C M, Module.Finite R L.toSubmodule ∧ P ≤ L.toSubmodule ∧
+      Submodule.span A (L : Set M) = ⊤ := by
+  let := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
+  obtain ⟨Q, hQ, hspan⟩ := Module.Finite.exists_fg_span_eq_top R (A := A) (M := M)
+  obtain ⟨L, hL, hPQL⟩ := exists_finite_subcomodule_of_fg_of_exists_mem hM (P ⊔ Q) (hP.sup hQ)
+  have hQL : (Q : Set M) ⊆ L := SetLike.coe_subset_coe.mpr (le_sup_right.trans hPQL)
+  exact ⟨L, hL, le_sup_left.trans hPQL, top_unique (hspan.ge.trans (Submodule.span_mono hQL))⟩
 
 /-- **Finitely generated spanning subcomodules.** Let `C` be a flat coalgebra over a noetherian ring
 `R`, and `M` a comodule over `A ⊗[R] C` that is finitely generated over `A`. Every finitely
 generated `R`-submodule `P` of `M` is contained in a `C`-subcomodule of `M` that is finitely
 generated over `R` and spans `M` over `A`. -/
-theorem exists_finite_le_span_eq_top [Module.Finite A M] {P : Submodule R M} (hP : P.FG) :
+theorem exists_finite_le_span_eq_top {R C : Type*} [CommRing R] [IsNoetherianRing R] [Algebra R A]
+    [AddCommMonoid C] [Module R C] [Coalgebra R C] [Module.Flat R C] [Module R M]
+    [IsScalarTower R A M] [Comodule A (A ⊗[R] C) M] {P : Submodule R M} (hP : P.FG) :
     letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
     ∃ L : Subcomodule R C M, Module.Finite R L.toSubmodule ∧ P ≤ L.toSubmodule ∧
-      Submodule.span A (L : Set M) = ⊤ := by
+      Submodule.span A (L : Set M) = ⊤ :=
   let := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
-  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := A) (M := M)
-  obtain ⟨L, hL, hPL⟩ := exists_finite_subcomodule_of_fg_of_flat (C := C)
-    (P ⊔ Submodule.span R (s : Set M)) (hP.sup (Submodule.fg_span s.finite_toSet))
-  refine ⟨L, hL, le_sup_left.trans hPL, top_unique ?_⟩
-  rw [← hs]
-  exact Submodule.span_mono (Submodule.span_le.mp (le_sup_right.trans hPL))
+  exists_finite_le_span_eq_top_of_exists_mem exists_finite_subcomodule_mem_of_flat hP
 
 end Existence
 
@@ -102,7 +114,7 @@ end FullLattice
 
 section BaseChange
 
-variable {R A C M : Type*} [CommRing R] [CommRing A] [Algebra R A]
+variable {R A C M : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
   [AddCommMonoid C] [Module R C] [Coalgebra R C] [Module.Flat R C]
   [AddCommMonoid M] [Module A M] [Module R M] [IsScalarTower R A M] [Comodule A (A ⊗[R] C) M]
 
@@ -125,45 +137,5 @@ theorem bijective_liftBaseChangeEquiv_subtype (S : Submonoid R) [IsLocalization 
     (L.toSubmodule.isBaseChange_subtype_of_span_eq_top S hL)
 
 end BaseChange
-
-section Points
-
-variable {R A C M L : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
-  [Semiring C] [Algebra R C] [Coalgebra R C]
-  [AddCommMonoid M] [Module A M] [Module R M] [IsScalarTower R A M] [Comodule A (A ⊗[R] C) M]
-  [CommSemiring L] [Algebra A L] [Algebra R L]
-
-/-- Let `M` be a comodule over `A ⊗[R] C`, and `y` a point of `A ⊗[R] C` with values in a
-commutative `A`-algebra `L`, whose values on `C` lie in an `R`-subalgebra `B` of `L`. If `N` is a
-`C`-subcomodule of `M`, the action of `y` on `L ⊗[A] M` preserves the `B`-span of the elements
-`1 ⊗ n` with `n ∈ N`. -/
-theorem mapsTo_endOfPoint_span_image (B : Subalgebra R L) {y : A ⊗[R] C →ₐ[A] L}
-    (hy : ∀ c : C, y (1 ⊗ₜ[R] c) ∈ B) :
-    letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
-    ∀ N : Subcomodule R C M, Set.MapsTo (Comodule.endOfPoint M y)
-      (Submodule.span B (TensorProduct.mk A L M 1 '' N))
-      (Submodule.span B (TensorProduct.mk A L M 1 '' N)) := by
-  let := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
-  intro N
-  suffices h : Submodule.span B (TensorProduct.mk A L M 1 '' N) ≤
-      (Submodule.span B (TensorProduct.mk A L M 1 '' N)).comap
-        ((Comodule.endOfPoint M y).restrictScalars B) from h
-  rw [Submodule.span_le]
-  rintro _ ⟨m, hm, rfl⟩
-  obtain ⟨t, ht⟩ := N.coact_mem hm
-  rw [Comodule.restrictScalars_coact, Comodule.restrictScalarsCoact_apply,
-    ← LinearEquiv.symm_apply_eq] at ht
-  rw [SetLike.mem_coe, Submodule.mem_comap, LinearMap.restrictScalars_apply,
-    TensorProduct.mk_apply, Comodule.endOfPoint_tmul, one_smul, ← ht]
-  clear ht
-  induction t with
-  | add s t hs ht => simpa only [map_add] using add_mem hs ht
-  | tmul n c =>
-    have hn : (1 : L) ⊗ₜ[A] (n : M) ∈ Submodule.span B (TensorProduct.mk A L M 1 '' N) :=
-      Submodule.subset_span ⟨n, n.property, rfl⟩
-    simpa [Subalgebra.smul_def, TensorProduct.smul_tmul'] using
-      Submodule.smul_mem _ (⟨_, hy c⟩ : B) hn
-
-end Points
 
 end TauCeti.Subcomodule
