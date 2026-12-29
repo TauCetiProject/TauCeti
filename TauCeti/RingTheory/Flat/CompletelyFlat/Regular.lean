@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Regular.SMul
 public import TauCeti.RingTheory.Flat.CompletelyFlat
 import Mathlib.RingTheory.Regular.Category
 import TauCeti.Algebra.Category.ModuleCat.Quotient
-import TauCeti.Algebra.Homology.BalancedTor.Commutative
 import TauCeti.Algebra.Module.Torsion.Ideal.Power
 import TauCeti.RingTheory.Flat.CompletelyFlat.Torsion
 
@@ -23,7 +22,7 @@ nonzerodivisor on `N ⊗[A] M`. Conversely, if `M` is `((a) + I)`-completely fai
 
 Both directions compare the sequence `N --a--> N → N ⧸ a N` with its tensor product with `M`. The
 module `N ⧸ a N` is killed by `(a) + I`, so its higher `Tor` with `M` vanish
-(`TauCeti.DerivedDeRham.isCompletelyFlatModule_iff_forall_isTorsionBySet`). If `a` is a
+(`TauCeti.DerivedDeRham.IsCompletelyFlatModule.isZero_Tor_of_isTorsionBySet`). If `a` is a
 nonzerodivisor on `N`, then `Tor₁^A(N ⧸ a N, M) = 0` shows that `a` is one on `N ⊗[A] M`. For the
 converse, `Tor₁^A(N, M) = 0` and `Tor₂^A(N ⧸ a N, M) = 0` give `Tor₁^A(a N, M) = 0`. As
 `N ⧸ N[a] ≃ a N`, the map `N[a] ⊗[A] M → N ⊗[A] M` is injective. Its image is killed by `a`, hence
@@ -65,14 +64,6 @@ namespace TauCeti.DerivedDeRham
 variable {A : Type u} [CommRing A] {I : Ideal A} {M : ModuleCat.{u} A}
   {N : Type u} [AddCommGroup N] [Module A N]
 
-/-- The higher `Tor` of an `I`-completely flat module `M` with a module killed by `I`, with the
-module killed by `I` as the first argument. -/
-private lemma isZero_Tor_of_isTorsionBySet (h : IsCompletelyFlatModule A I M)
-    (hN : Module.IsTorsionBySet A N I) {n : ℕ} (hn : 0 < n) :
-    IsZero (((Tor (ModuleCat.{u} A) n).obj (.of A N)).obj M) :=
-  (isCompletelyFlatModule_iff_forall_isTorsionBySet.1 h (.of A N) hN n hn).of_iso
-    (((torSwapIso A n).app M).app (.of A N)).symm
-
 /-- **Complete flatness preserves nonzerodivisors.** Let `N` be killed by an ideal `I` and let `a`
 be a nonzerodivisor on `N`. If `M` is `((a) + I)`-completely flat, then `a` is a nonzerodivisor on
 `N ⊗[A] M`. -/
@@ -81,12 +72,12 @@ theorem IsCompletelyFlatModule.isSMulRegular_tensorProduct {a : A}
     (ha : IsSMulRegular N a) : IsSMulRegular (N ⊗[A] M) a := by
   -- Tensor the short exact sequence `0 → N --a--> N → N ⧸ a N → 0` with `M`.
   have hS := IsSMulRegular.smulShortComplex_shortExact (M := .of A N) ha
-  have hinj : Function.Injective ((a • LinearMap.id : N →ₗ[A] N).rTensor M) :=
-    hS.rTensor_injective_of_isZero_Tor_one M
-      (isZero_Tor_of_isTorsionBySet h (hN.quotSMulTop a) one_pos)
-  intro x y hxy
-  refine hinj ?_
-  simpa [LinearMap.rTensor_smul] using hxy
+  have hinj : Function.Injective ((a • LinearMap.id : N →ₗ[A] N).rTensor M) := by
+    rw [← ModuleCat.hom_id (M := .of A N), ← ModuleCat.hom_smul,
+      ← ModuleCat.smulShortComplex_f_eq_smul_id]
+    exact hS.rTensor_injective_of_isZero_Tor_one M
+      (h.isZero_Tor_of_isTorsionBySet (hN.quotSMulTop a) one_pos)
+  simpa [LinearMap.rTensor_smul, IsSMulRegular, Function.Injective] using hinj
 
 /-- **Complete faithful flatness reflects nonzerodivisors.** Let `N` be killed by an ideal `I`, let
 `M` be `((a) + I)`-completely faithfully flat, and suppose that `Tor₁^A(N, M) = 0`. If `a` is a
@@ -102,7 +93,7 @@ theorem IsCompletelyFaithfullyFlatModule.isSMulRegular_of_tensorProduct {a : A}
   -- `Tor₁(a N, M) = 0`, from `0 → a N → N → N ⧸ a N → 0`, as `Tor₂(N ⧸ a N, M) = 0`.
   have hTorT : IsZero (((Tor (ModuleCat.{u} A) 1).obj (.of A T)).obj M) :=
     T.shortExact_quotientShortComplex.isZero_Tor_X₁ M
-      (isZero_Tor_of_isTorsionBySet h.isCompletelyFlatModule (hN.quotSMulTop a) two_pos) hTor
+      (h.isCompletelyFlatModule.isZero_Tor_of_isTorsionBySet (hN.quotSMulTop a) two_pos) hTor
   -- Hence `K ⊗ M → N ⊗ M` is injective, by `0 → K → N → N ⧸ K → 0` and `N ⧸ K ≃ a N`.
   let e : (N ⧸ K) ≃ₗ[A] T :=
     g.quotKerEquivRange.trans (LinearEquiv.ofEq _ _ (LinearMap.range_eq_map g))

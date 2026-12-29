@@ -17,7 +17,6 @@ public import TauCeti.RingTheory.Ideal.Maps
 import Mathlib.RingTheory.TensorProduct.DirectLimitFG
 import TauCeti.Algebra.Regular.SMul
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
-import TauCeti.RingTheory.Ideal.Dual
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -54,11 +53,9 @@ commutative `S`, the map `S ⊗[R] I → I S` is still surjective
 (`Ideal.liftBaseChange_idealMap_bijective_of_invertible`), and its kernel
 is killed by `I S` (`Ideal.isTorsionBySet_ker_liftBaseChange_idealMap`). For an invertible ideal
 `I` over a commutative ring, `I S` is invertible exactly when `S` has no `I`-torsion
-(`Ideal.invertible_map_iff`), and then `S ⊗[R] I → S ⊗[R] R` is injective
-(`Ideal.lTensor_subtype_injective_of_invertible_map`). For a commutative semiring `S` over a
-commutative semiring `R` and an `S`-module `M` with `R`-action induced by `R → S`, if
-`I ⊗[R] M → M` is injective, then so is `I S ⊗[S] M → M`; over rings, this says that
-`Tor₁ˢ(S ⧸ I S, M) = 0`
+(`Ideal.invertible_map_iff`). For a commutative semiring `S` over a commutative semiring `R` and an
+`S`-module `M` with `R`-action induced by `R → S`, if `I ⊗[R] M → M` is injective, then so is
+`I S ⊗[S] M → M`; over rings, this says that `Tor₁ˢ(S ⧸ I S, M) = 0`
 (`Ideal.map_subtype_rTensor_injective`,
 `Ideal.map_subtype_lTensor_injective_of_subtype_lTensor_injective`); in particular this holds when
 `M` is flat over `R` (`Ideal.map_subtype_rTensor_injective_of_flat`). For an idempotent ideal `I`,
@@ -624,14 +621,6 @@ theorem invertible_map_iff [Module.Invertible R I] :
     simpa using hle m.property
   · exact .congr (.ofBijective _ ⟨liftBaseChange_idealMap_injective_of_invertible S h,
       liftBaseChange_idealMap_surjective S I⟩)
-
-/-- If an ideal `I` and its extension `I S` are invertible, the map `S ⊗[R] I → S ⊗[R] R` induced by
-the inclusion of `I` is injective: `S` has no `I`-torsion by `Ideal.invertible_map_iff`. -/
-theorem lTensor_subtype_injective_of_invertible_map (I : Ideal R) [Module.Invertible R I]
-    [Module.Invertible S (I.map (algebraMap R S))] :
-    Function.Injective (I.subtype.lTensor S) :=
-  lTensor_subtype_injective_of_forall_smul_eq_zero fun s hs ↦
-    (invertible_map_iff S).1 inferInstance s (by simpa only [Algebra.smul_def] using hs)
 
 /-- For a flat ideal `I`, the elements of `I` killed by `a` form the product of `I` with
 the kernel of multiplication by `a` on `R`. -/
