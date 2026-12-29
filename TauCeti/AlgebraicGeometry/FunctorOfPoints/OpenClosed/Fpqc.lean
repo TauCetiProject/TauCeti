@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Subfunctor
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.Basic
 public import Mathlib.CategoryTheory.Sites.Subsheaf
 import TauCeti.CategoryTheory.Sites.Subsheaf
-import TauCeti.RingTheory.Flat.SubmoduleDescent
+import TauCeti.RingTheory.Ideal.TensorProduct
 
 /-!
 # Closed subfunctors and the fpqc topology
@@ -77,25 +77,31 @@ theorem isClosedSubfunctor_of_isSheaf_of_exists_faithfullyFlat {G : Subfunctor F
   refine (isClosedSubfunctor_iff G).2 fun A x ↦ ?_
   obtain ⟨B, φ, hφ, J, hJ⟩ := h A x
   simp_rw [← Functor.map_comp_apply, ← op_comp] at hJ
+  -- By definition `φ` is the algebra map of `B` over `A`.
   let : Algebra A B := φ.hom.toRingHom.toAlgebra
   have : IsScalarTower R A B := .of_algebraMap_eq fun r ↦ (φ.hom.commutes r).symm
   have : Module.FaithfullyFlat A B := hφ
   -- The ideal `J` descends to `A`, because its two extensions to `B ⊗[A] B` cut out the same
   -- condition.
   have hdesc : (J.comap (algebraMap A B)).map (algebraMap A B) = J := by
-    refine J.map_comap_eq_of_map_includeLeft_le (Ideal.map_le_iff_le_comap.mpr fun b hb ↦ ?_)
-    let K := J.map (Algebra.TensorProduct.includeRightRingHom : B →+* B ⊗[A] B)
+    refine le_antisymm Ideal.map_comap_le ?_
+    rw [Ideal.map_comap_algebraMap_eq_of_flat]
+    intro b hb
+    let K := J.map ((Algebra.TensorProduct.includeRight : B →ₐ[A] B ⊗[A] B) : B →+* B ⊗[A] B)
     let q : B ⊗[A] B →ₐ[R] (B ⊗[A] B) ⧸ K := Ideal.Quotient.mkₐ R K
     let ψ₁ : B ⟶ of R ((B ⊗[A] B) ⧸ K) := ofHom (q.comp Algebra.TensorProduct.includeLeft)
     let ψ₂ : B ⟶ of R ((B ⊗[A] B) ⧸ K) :=
       ofHom (q.comp (Algebra.TensorProduct.includeRight.restrictScalars R))
     have hψ : φ ≫ ψ₁ = φ ≫ ψ₂ := by
       ext a
+      -- The two sides are the classes of the images of `a` in `B ⊗[A] B` through the two factors.
       exact congrArg q (Algebra.TensorProduct.algebraMap_apply' (R := A) (A := B) (B := B) a)
+    -- The maps `ψ₁` and `ψ₂` send `b` to the classes of `b ⊗ 1` and of `1 ⊗ b` modulo `K`.
     have := (hJ _ ψ₁).mp (hψ ▸ (hJ _ ψ₂).mpr fun b hb ↦
       Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_map_of_mem _ hb)) b hb
     exact Ideal.mem_comap.mpr (Ideal.Quotient.eq_zero_iff_mem.mp this)
   refine ⟨J.comap (algebraMap A B), fun C χ ↦ ?_⟩
+  -- By definition `χ` is the algebra map of `C` over `A`.
   let : Algebra A C := χ.hom.toRingHom.toAlgebra
   have : IsScalarTower R A C := .of_algebraMap_eq fun r ↦ (χ.hom.commutes r).symm
   -- Test over the faithfully flat `C`-algebra `D = C ⊗[A] B`.
@@ -104,6 +110,7 @@ theorem isClosedSubfunctor_of_isSheaf_of_exists_faithfullyFlat {G : Subfunctor F
   let j : B ⟶ D := ofHom (Algebra.TensorProduct.includeRight.restrictScalars R)
   have hij : χ ≫ i = φ ≫ j := by
     ext a
+    -- The two sides are the images of `a` in `C ⊗[A] B` through the two factors.
     exact Algebra.TensorProduct.algebraMap_apply' (R := A) (A := C) (B := B) a
   -- The ring homomorphism underlying `i` is by definition the algebra map of `C ⊗[A] B` over `C`.
   have hi : i.hom.toRingHom.FaithfullyFlat :=

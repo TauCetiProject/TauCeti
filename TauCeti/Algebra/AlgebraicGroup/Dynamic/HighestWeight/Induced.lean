@@ -328,7 +328,7 @@ variable {k H M : Type u} [Field k] [CommRing H] [HopfAlgebra k H] [Algebra.Smoo
 omit [ConnectedSpace (PrimeSpectrum H)] in
 /-- If the nontrivial adjoint weights are roots and `ψ` is positive on the simple roots, then the
 nontrivial adjoint weights on which `ψ` is nonnegative are positive roots. -/
-private theorem exists_eq_ofAdd_root_mem_posRoots [Finite ι]
+private theorem exists_eq_ofAdd_root_mem_posRoots
     (hroot : ∀ α ∈ Derivation.nontrivialAdjointWeights π, ∃ i, α = .ofAdd (P.root i))
     (hψ : ∀ i ∈ b.support, 0 < pairing (.ofAdd (P.root i)) ψ) {α : Multiplicative M}
     (hα : α ∈ Derivation.nontrivialAdjointWeights π) (h : 0 ≤ pairing α ψ) :

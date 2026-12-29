@@ -161,10 +161,11 @@ theorem mapValue_mapAlgHom_mem_representationBoundedLoops_iff_of_injective {f : 
 
 variable (V) in
 /-- **The bound is a closed condition.** For a loop `g` over `R` there is an ideal of `R` such that
-the image of `g` over an algebra `S` has the bound `a` exactly when `R → S` kills this ideal. -/
+the image of `g` over an algebra `S` in the universe of `R` has the bound `a` exactly when `R → S`
+kills this ideal. -/
 theorem exists_ideal_forall_mapValue_mem_representationBoundedLoops_iff
     (g : WithConv (H →ₐ[k] R⸨X⸩)) (a : ℤ) :
-    ∃ I : Ideal R, ∀ (S : Type*) [CommRing S] [Algebra k S] (f : R →ₐ[k] S),
+    ∃ I : Ideal R, ∀ (S : Type x) [CommRing S] [Algebra k S] (f : R →ₐ[k] S),
       AlgHom.mapValue (HahnSeries.mapAlgHom f) g ∈ representationBoundedLoops k H V S a ↔
         ∀ r ∈ I, f r = 0 := by
   refine ⟨Ideal.span {r | ∃ (φ : Module.Dual k V) (v : V), ∃ n < a,
