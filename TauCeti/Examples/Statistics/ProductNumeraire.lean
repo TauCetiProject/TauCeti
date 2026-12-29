@@ -19,8 +19,9 @@ the likelihood ratio, with value `2` at `true` and `2 / 3` at `false`. For two i
 observations, the numeraire is the product of the likelihood ratios, with value `4` at
 `(true, true)`, and for `n` observations it is `2 ^ n` when they are all `true`.
 
-The null hypotheses must have mass at most `1` for products of numeraires to be numeraires. The last
-example is a null hypothesis of infinite mass, for which the function `0` satisfies the conditions.
+Without a restriction on the masses of the null hypotheses, the theorem on products of numeraires
+can fail. In the last example, one of the null hypotheses has infinite mass, and the function `0`
+satisfies the conditions for it.
 -/
 
 public section
@@ -32,6 +33,14 @@ namespace TauCeti.ProductNumeraireExamples
 
 /-- The likelihood ratio of `Ber (1/2)` to `Ber (1/4)`: `2` at `true` and `2 / 3` at `false`. -/
 noncomputable def ratio (b : Bool) : ℝ≥0∞ := if b then 2 else 2 / 3
+
+/-- The likelihood ratio is `2` at `true`. -/
+@[simp]
+theorem ratio_true : ratio true = 2 := by simp [ratio]
+
+/-- The likelihood ratio is `2 / 3` at `false`. -/
+@[simp]
+theorem ratio_false : ratio false = 2 / 3 := by simp [ratio]
 
 private theorem lintegral_quarter (Z : Bool → ℝ≥0∞) :
     ∫⁻ b, Z b ∂Ber(true, false, quarter) = 4⁻¹ * Z true + 3 / 4 * Z false := by
@@ -47,22 +56,23 @@ private theorem lintegral_quarter (Z : Bool → ℝ≥0∞) :
 /-- The likelihood ratio is an e-variable for `{Ber (1/4)}`. -/
 theorem lintegral_ratio_le_one : ∫⁻ b, ratio b ∂Ber(true, false, quarter) ≤ 1 := by
   have h1 : (4⁻¹ : ℝ≥0∞) * ratio true ≠ ∞ :=
-    ENNReal.mul_ne_top (by simp) (by simp [ratio])
+    ENNReal.mul_ne_top (by simp) (by simp)
   have h2 : (3 / 4 : ℝ≥0∞) * ratio false ≠ ∞ :=
-    ENNReal.mul_ne_top (by finiteness) (by simp [ratio])
+    ENNReal.mul_ne_top (by finiteness) (by simp)
   rw [lintegral_quarter, ← ENNReal.toReal_le_toReal (ENNReal.add_ne_top.2 ⟨h1, h2⟩) (by simp),
     ENNReal.toReal_add h1 h2]
-  norm_num [ratio]
+  norm_num
 
-/-- The likelihood ratio is the numeraire for the null `{Ber (1/4)}` and the alternative
-`Ber (1/2)`. -/
+/-- The bound on ratios for the likelihood ratio, for the null `{Ber (1/4)}` and the alternative
+`Ber (1/2)`. With `TauCeti.ProductNumeraireExamples.lintegral_ratio_le_one`, which shows that it is
+an e-variable, this says that the likelihood ratio is the numeraire. -/
 theorem lintegral_div_ratio_le {Z : Bool → ℝ≥0∞}
     (hZ : ∫⁻ b, Z b ∂Ber(true, false, quarter) ≤ 1) :
     ∫⁻ b, Z b / ratio b ∂Ber(true, false, half) ≤
       Ber(true, false, half) {b | ratio b ≠ 0 ∧ ratio b ≠ ∞} := by
   have h_univ : {b | ratio b ≠ 0 ∧ ratio b ≠ ∞} = univ := by
     ext b
-    cases b <;> simp [ratio]
+    cases b <;> simp
   have h1 : (2⁻¹ : ℝ≥0∞) * 2⁻¹ = 4⁻¹ := by
     rw [← ENNReal.mul_inv (by simp) (by simp)]
     norm_num
@@ -74,7 +84,7 @@ theorem lintegral_div_ratio_le {Z : Bool → ℝ≥0∞}
   refine le_of_eq_of_le ?_ hZ
   rw [lintegral_quarter, Probability.lintegral_bernoulliMeasure, symm_half, toNNReal_half,
     ← h1, ← h2]
-  simp [ratio, ENNReal.smul_def, div_eq_mul_inv, mul_left_comm, mul_comm]
+  simp [ENNReal.smul_def, div_eq_mul_inv, mul_left_comm, mul_comm]
 
 /-- For two independent observations, the numeraire is the product of the likelihood ratios. Its
 value at `(true, true)` is `4`. -/
@@ -86,10 +96,9 @@ example :
           ∫⁻ z, Z z / (ratio z.1 * ratio z.2) ∂(Ber(true, false, half).prod Ber(true, false, half))
             ≤ Ber(true, false, half).prod Ber(true, false, half)
               {z | ratio z.1 * ratio z.2 ≠ 0 ∧ ratio z.1 * ratio z.2 ≠ ∞} := by
-  refine ⟨by norm_num [ratio], ?_, fun Z hZ ↦ ?_⟩
+  refine ⟨by norm_num, ?_, fun Z hZ ↦ ?_⟩
   · exact lintegral_prod_mul_le_one (S := {Ber(true, false, quarter)})
-      (T := {Ber(true, false, quarter)}) (fun _ h ↦ h ▸ inferInstance)
-      (fun _ h ↦ h ▸ inferInstance) (measurable_of_finite _) (measurable_of_finite _)
+      (T := {Ber(true, false, quarter)}) (measurable_of_finite _) (measurable_of_finite _)
       (by simpa using lintegral_ratio_le_one) (by simpa using lintegral_ratio_le_one) _ rfl _ rfl
   · exact lintegral_div_mul_le_measure_prod (S := {Ber(true, false, quarter)})
       (T := {Ber(true, false, quarter)}) (by simp) (by simp)
@@ -97,8 +106,10 @@ example :
       (fun W _ hW ↦ lintegral_div_ratio_le (hW _ rfl))
       (fun W _ hW ↦ lintegral_div_ratio_le (hW _ rfl)) (measurable_of_finite _) (by simpa using hZ)
 
-/-- For `n` independent observations, the numeraire is the product of the likelihood ratios. Its
-value is `2 ^ n` if all the observations are `true`. -/
+/-- For `n` independent observations, the product of the likelihood ratios has value `2 ^ n` if all
+the observations are `true`, and it satisfies the bound on ratios of a numeraire. That it is an
+e-variable is `TauCeti.lintegral_pi_prod_le_one`, applied to
+`TauCeti.ProductNumeraireExamples.lintegral_ratio_le_one`. -/
 example (n : ℕ) :
     ∏ _i : Fin n, ratio true = 2 ^ n ∧
       ∀ Z : (Fin n → Bool) → ℝ≥0∞,
@@ -106,7 +117,7 @@ example (n : ℕ) :
           ∫⁻ x, Z x / ∏ i, ratio (x i) ∂(Measure.pi fun _ ↦ Ber(true, false, half)) ≤
             Measure.pi (fun _ ↦ Ber(true, false, half))
               {x : Fin n → Bool | ∏ i, ratio (x i) ≠ 0 ∧ ∏ i, ratio (x i) ≠ ∞} := by
-  refine ⟨by simp [ratio], fun Z hZ ↦ ?_⟩
+  refine ⟨by simp, fun Z hZ ↦ ?_⟩
   refine lintegral_div_prod_le_measure_pi (X := fun _ ↦ ratio)
     (S := fun _ ↦ {Ber(true, false, quarter)}) (by simp) (fun _ ↦ measurable_of_finite ratio)
     (fun _ W _ hW ↦ lintegral_div_ratio_le (hW _ rfl)) (measurable_of_finite Z) fun μ hμ ↦ ?_

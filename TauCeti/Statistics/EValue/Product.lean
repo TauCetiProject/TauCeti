@@ -38,9 +38,10 @@ The conditions on e-variables and numeraires are written out in the statements.
 * `TauCeti.lintegral_div_mul_le_mul`, `TauCeti.lintegral_div_prod_le_prod`: the same for arbitrary
   finite bounds on the integrals of the ratios, which multiply.
 * `TauCeti.lintegral_prod_le_mul_of_forall_lintegral_le`,
-  `TauCeti.lintegral_pi_le_prod_of_forall_lintegral_le`: if all the e-variables for `S` have
-  integral at most `a` for `P`, and all those for `T` have integral at most `b` for `Q`, then all
-  the e-variables for the products have integral at most `a * b` for `P.prod Q`.
+  `TauCeti.lintegral_pi_le_prod_of_forall_lintegral_le`: for finite `a` and `b`, if all the
+  e-variables for `S` have integral at most `a` for `P`, and all those for `T` have integral at most
+  `b` for `Q`, then all the e-variables for the products have integral at most `a * b` for
+  `P.prod Q`. The same holds for finite products.
 
 ## Implementation notes
 
@@ -69,9 +70,10 @@ section Scaling
 variable {𝓧 : Type*} {m𝓧 : MeasurableSpace 𝓧} {S : Set (Measure 𝓧)} {P : Measure 𝓧} {X : 𝓧 → ℝ≥0∞}
   {a c : ℝ≥0∞}
 
-/-- If every measurable `Z` with integral at most `1` for all the measures of `S` has integral at
-most `a` for `P`, then every measurable `Z` with integral at most `c` for all the measures of `S`
-has integral at most `a * c` for `P`. The case `c = 0` is included. -/
+/-- Let `a` and `c` be finite. If every measurable `Z` with integral at most `1` for all the
+measures of `S` has integral at most `a` for `P`, then every measurable `Z` with integral at most
+`c` for all the measures of `S` has integral at most `a * c` for `P`. The case `c = 0` is
+included. -/
 theorem lintegral_le_mul_of_forall_lintegral_le (ha : a ≠ ∞) (hc : c ≠ ∞)
     (hP : ∀ Z : 𝓧 → ℝ≥0∞, Measurable Z → (∀ μ ∈ S, ∫⁻ x, Z x ∂μ ≤ 1) → ∫⁻ x, Z x ∂P ≤ a)
     {Z : 𝓧 → ℝ≥0∞} (hZ : Measurable Z) (hZS : ∀ μ ∈ S, ∫⁻ x, Z x ∂μ ≤ c) :
@@ -82,15 +84,8 @@ theorem lintegral_le_mul_of_forall_lintegral_le (ha : a ≠ ∞) (hc : c ≠ ∞
     refine hP _ (hZ.const_mul r) fun μ hμ ↦ ?_
     rw [lintegral_const_mul r hZ]
     exact (by gcongr; exact hZS μ hμ : r * ∫⁻ x, Z x ∂μ ≤ r * c).trans hr
-  rcases eq_or_ne c 0 with rfl | hc0
-  · -- all multiples are allowed, so the integral vanishes
-    have h := key ∞ (by simp)
-    have h0 : ∫⁻ x, Z x ∂P = 0 := by
-      by_contra h0
-      exact ha (top_unique (by rwa [ENNReal.top_mul h0] at h))
-    simp [h0]
-  · have h := key c⁻¹ (ENNReal.inv_mul_cancel hc0 hc).le
-    rwa [mul_comm, ← div_eq_mul_inv, ENNReal.div_le_iff hc0 hc] at h
+  rw [← ENNReal.div_le_iff_le_mul (.inr ha) (.inl hc), ENNReal.div_eq_inv_mul]
+  exact key c⁻¹ (ENNReal.inv_mul_le_one c)
 
 /-- Let `S` be a set of measures of mass at most `1`. If the integrals `∫⁻ Z / X ∂P` are bounded by
 a finite constant for the e-variables `Z` for `S`, in particular if `X` is a numeraire, then `X` is
@@ -112,9 +107,10 @@ variable {𝓧 𝓨 : Type*} {m𝓧 : MeasurableSpace 𝓧} {m𝓨 : MeasurableS
   {S : Set (Measure 𝓧)} {T : Set (Measure 𝓨)} {P : Measure 𝓧} {Q : Measure 𝓨}
   {X : 𝓧 → ℝ≥0∞} {Y : 𝓨 → ℝ≥0∞} {a b : ℝ≥0∞}
 
-/-- Suppose that the e-variables for `S` have integral at most `a` for `P`, and that the e-variables
-for `T` have integral at most `b` for `Q`. Then the e-variables for the products `μ.prod ν`, `μ ∈ S`
-and `ν ∈ T`, have integral at most `a * b` for `P.prod Q`. -/
+/-- Let `a` and `b` be finite. Suppose that the e-variables for `S` have integral at most `a` for
+`P`, and that the e-variables for `T` have integral at most `b` for `Q`. Then the e-variables for
+the products `μ.prod ν`, `μ ∈ S` and `ν ∈ T`, have integral at most `a * b` for `P.prod Q`. The
+measure `Q` and those of `S` and `T` are s-finite. -/
 theorem lintegral_prod_le_mul_of_forall_lintegral_le [SFinite Q]
     (hS : ∀ μ ∈ S, SFinite μ) (hT : ∀ ν ∈ T, SFinite ν) (ha : a ≠ ∞) (hb : b ≠ ∞)
     (hP : ∀ Z : 𝓧 → ℝ≥0∞, Measurable Z → (∀ μ ∈ S, ∫⁻ x, Z x ∂μ ≤ 1) → ∫⁻ x, Z x ∂P ≤ a)
@@ -133,19 +129,18 @@ theorem lintegral_prod_le_mul_of_forall_lintegral_le [SFinite Q]
 
 /-- **Products of e-variables.** If `X` is an e-variable for `S` and `Y` one for `T`, then
 `(x, y) ↦ X x * Y y` is an e-variable for the products `μ.prod ν` with `μ ∈ S` and `ν ∈ T`. -/
-theorem lintegral_prod_mul_le_one (hS : ∀ μ ∈ S, SFinite μ) (hT : ∀ ν ∈ T, SFinite ν)
-    (hX : Measurable X) (hY : Measurable Y) (hXS : ∀ μ ∈ S, ∫⁻ x, X x ∂μ ≤ 1)
-    (hYT : ∀ ν ∈ T, ∫⁻ y, Y y ∂ν ≤ 1) :
+theorem lintegral_prod_mul_le_one (hX : Measurable X) (hY : Measurable Y)
+    (hXS : ∀ μ ∈ S, ∫⁻ x, X x ∂μ ≤ 1) (hYT : ∀ ν ∈ T, ∫⁻ y, Y y ∂ν ≤ 1) :
     ∀ μ ∈ S, ∀ ν ∈ T, ∫⁻ z, X z.1 * Y z.2 ∂(μ.prod ν) ≤ 1 := by
   intro μ hμ ν hν
-  have := hS μ hμ
-  have := hT ν hν
-  rw [lintegral_prod_mul hX.aemeasurable hY.aemeasurable]
+  refine (lintegral_prod_le _).trans ?_
+  rw [lintegral_lintegral_mul hX.aemeasurable hY.aemeasurable]
   exact mul_le_one (hXS μ hμ) (hYT ν hν)
 
-/-- If `∫⁻ Z / X ∂P ≤ a` for the e-variables `Z` for `S` and `∫⁻ Z / Y ∂Q ≤ b` for the e-variables
-`Z` for `T`, then the ratios of the e-variables for the products `μ.prod ν` to `X x * Y y` have
-integral at most `a * b` for `P.prod Q`. -/
+/-- Let `S` and `T` be sets of measures of mass at most `1`, and let `a` and `b` be finite. If
+`∫⁻ Z / X ∂P ≤ a` for the e-variables `Z` for `S` and `∫⁻ Z / Y ∂Q ≤ b` for the e-variables `Z` for
+`T`, then the ratios of the e-variables for the products `μ.prod ν`, `μ ∈ S` and `ν ∈ T`, to
+`X x * Y y` have integral at most `a * b` for `P.prod Q`. The measure `Q` is s-finite. -/
 theorem lintegral_div_mul_le_mul [SFinite Q]
     (hS : ∀ μ ∈ S, μ univ ≤ 1) (hT : ∀ ν ∈ T, ν univ ≤ 1) (hX : Measurable X) (hY : Measurable Y)
     (ha : a ≠ ∞) (hb : b ≠ ∞)
@@ -207,9 +202,10 @@ section Pi
 variable {ι : Type*} [Fintype ι] {𝓧 : ι → Type*} {m𝓧 : ∀ i, MeasurableSpace (𝓧 i)}
   {S : ∀ i, Set (Measure (𝓧 i))} {P : ∀ i, Measure (𝓧 i)} {X : ∀ i, 𝓧 i → ℝ≥0∞} {a : ι → ℝ≥0∞}
 
-/-- Suppose that, for every `i`, the e-variables for `S i` have integral at most `a i` for `P i`.
-Then the e-variables for the product measures `Measure.pi μ`, `μ i ∈ S i`, have integral at most
-`∏ i, a i` for `Measure.pi P`. -/
+/-- Suppose that, for every `i`, the bound `a i` is finite and the e-variables for `S i` have
+integral at most `a i` for `P i`. Then the e-variables for the product measures `Measure.pi μ`,
+`μ i ∈ S i`, have integral at most `∏ i, a i` for `Measure.pi P`. The measures `P i` and those of
+`S i` are σ-finite. -/
 theorem lintegral_pi_le_prod_of_forall_lintegral_le [∀ i, SigmaFinite (P i)]
     (hS : ∀ i, ∀ μ ∈ S i, SigmaFinite μ) (ha : ∀ i, a i ≠ ∞)
     (hP : ∀ i, ∀ Z : 𝓧 i → ℝ≥0∞, Measurable Z → (∀ μ ∈ S i, ∫⁻ x, Z x ∂μ ≤ 1) →
@@ -263,8 +259,9 @@ theorem lintegral_pi_le_prod_of_forall_lintegral_le [∀ i, SigmaFinite (P i)]
       · rw [Function.update_of_ne hij]
         exact hρS i (by simp [hij, hi])
 
-/-- **Finite products of e-variables.** If `X i` is an e-variable for `S i` for every `i`, then
-`x ↦ ∏ i, X i (x i)` is an e-variable for the product measures `Measure.pi μ` with `μ i ∈ S i`. -/
+/-- **Finite products of e-variables.** Let `S i` be sets of σ-finite measures. If `X i` is an
+e-variable for `S i` for every `i`, then `x ↦ ∏ i, X i (x i)` is an e-variable for the product
+measures `Measure.pi μ` with `μ i ∈ S i`. -/
 theorem lintegral_pi_prod_le_one (hS : ∀ i, ∀ μ ∈ S i, SigmaFinite μ) (hX : ∀ i, Measurable (X i))
     (hXS : ∀ i, ∀ μ ∈ S i, ∫⁻ x, X i x ∂μ ≤ 1) {μ : ∀ i, Measure (𝓧 i)} (hμ : ∀ i, μ i ∈ S i) :
     ∫⁻ x, ∏ i, X i (x i) ∂(Measure.pi μ) ≤ 1 := by
@@ -272,9 +269,10 @@ theorem lintegral_pi_prod_le_one (hS : ∀ i, ∀ μ ∈ S i, SigmaFinite μ) (h
   rw [lintegral_fintype_prod_eq_prod μ hX]
   exact Finset.prod_le_one fun i _ ↦ hXS i _ (hμ i)
 
-/-- If `∫⁻ Z / X i ∂(P i) ≤ a i` for every `i` and every e-variable `Z` for `S i`, then the ratios
-of the e-variables for the product measures `Measure.pi μ`, `μ i ∈ S i`, to `∏ i, X i (x i)` have
-integral at most `∏ i, a i` for `Measure.pi P`. -/
+/-- Let `S i` be sets of measures of mass at most `1`, let `P i` be σ-finite, and let the bounds
+`a i` be finite. If `∫⁻ Z / X i ∂(P i) ≤ a i` for every `i` and every e-variable `Z` for `S i`, then
+the ratios of the e-variables for the product measures `Measure.pi μ`, `μ i ∈ S i`, to
+`∏ i, X i (x i)` have integral at most `∏ i, a i` for `Measure.pi P`. -/
 theorem lintegral_div_prod_le_prod [∀ i, SigmaFinite (P i)]
     (hS : ∀ i, ∀ μ ∈ S i, μ univ ≤ 1) (hX : ∀ i, Measurable (X i)) (ha : ∀ i, a i ≠ ∞)
     (hXP : ∀ i, ∀ Z : 𝓧 i → ℝ≥0∞, Measurable Z → (∀ μ ∈ S i, ∫⁻ x, Z x ∂μ ≤ 1) →
