@@ -10,7 +10,10 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.Nat.Cast.Order.Field
 
 /-!
-# The sup distance on finite products
+# Products of pseudometric spaces
+
+For a topology induced by a map into an arbitrary product, neighborhoods can be tested on
+finitely many coordinates with a single radius (`Topology.IsInducing.hasBasis_nhds_pi_dist`).
 
 For a product of pseudometric spaces over a one-point index type, the sup distance is the
 distance of the only coordinates (`Pi.dist_unique`), so balls, closed balls and spheres are
@@ -34,6 +37,29 @@ union of the concentric product balls of radii `r i - 1 / (k + 1)`
 public section
 
 open Metric
+
+open Filter Topology in
+/-- When a map into a product of pseudometric spaces induces the topology, bounds on finitely
+many coordinate distances with a common positive radius form a neighborhood basis. -/
+theorem Topology.IsInducing.hasBasis_nhds_pi_dist {ι Y : Type*} [TopologicalSpace Y]
+    {X : ι → Type*} [∀ i, PseudoMetricSpace (X i)] {f : Y → ∀ i, X i}
+    (hf : IsInducing f) (x : Y) :
+    (𝓝 x).HasBasis (fun p : Finset ι × ℝ ↦ 0 < p.2)
+      (fun p ↦ {y | ∀ i ∈ p.1, dist (f y i) (f x i) < p.2}) := by
+  rw [hf.nhds_eq_comap x, nhds_pi]
+  have hb := hasBasis_pi_same_index (fun i ↦ Metric.nhds_basis_ball (x := f x i))
+    (fun I r hI hr ↦ by
+      rcases I.eq_empty_or_nonempty with rfl | h
+      · exact ⟨1, one_pos, by simp⟩
+      obtain ⟨j, hj, hmin⟩ := I.exists_min_image r hI h
+      exact ⟨r j, hr j hj, fun i hi ↦ ball_subset_ball (hmin i hi)⟩)
+  refine (hb.comap f).to_hasBasis ?_ ?_
+  · rintro ⟨t, ε⟩ ⟨ht, hε⟩
+    refine ⟨⟨ht.toFinset, ε⟩, hε, ?_⟩
+    simp [Set.subset_def, Set.mem_pi]
+  · rintro ⟨t, ε⟩ hε
+    refine ⟨⟨t, ε⟩, ⟨t.finite_toSet, hε⟩, ?_⟩
+    simp [Set.subset_def, Set.mem_pi]
 
 variable {ι : Type*} {X : ι → Type*} [Fintype ι] [∀ i, PseudoMetricSpace (X i)]
 

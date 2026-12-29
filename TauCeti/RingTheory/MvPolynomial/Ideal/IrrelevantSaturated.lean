@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.MvPolynomial.Ideal
 public import Mathlib.RingTheory.Flat.Basic
-import Mathlib.RingTheory.Finiteness.Ideal
 import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 import TauCeti.RingTheory.Ideal.AssociatedPrime.Basic
 import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
@@ -50,20 +49,11 @@ theorem isIrrelevantSaturated_iff : I.IsIrrelevantSaturated ↔
 times a polynomial is contained in `I`, then the polynomial belongs to `I`. -/
 theorem isIrrelevantSaturated_iff_pow_idealOfVars [Finite σ] : I.IsIrrelevantSaturated ↔
     ∀ f, (∃ n : ℕ, idealOfVars σ R ^ n * span {f} ≤ I) → f ∈ I := by
-  constructor
-  · rintro h f ⟨n, hn⟩
-    exact h f fun i ↦ ⟨n, hn (Ideal.mul_mem_mul
-      (Ideal.pow_mem_pow (Ideal.subset_span (Set.mem_range_self i)) n)
-      (Ideal.subset_span (Set.mem_singleton f)))⟩
-  · intro h f hf
-    apply h f
-    have hrad : idealOfVars σ R ≤ (I.colon {f}).radical := by
-      refine Ideal.span_le.mpr (Set.range_subset_iff.mpr fun i ↦ ?_)
-      obtain ⟨n, hn⟩ := hf i
-      exact ⟨n, Submodule.mem_colon_singleton.mpr hn⟩
-    obtain ⟨n, hn⟩ := Ideal.exists_pow_le_of_le_radical_of_fg hrad (fg_idealOfVars σ R)
-    refine ⟨n, Ideal.le_colon_iff.mp ?_⟩
-    rwa [Ideal.colon_span]
+  rw [isIrrelevantSaturated_iff]
+  refine forall_congr' fun f ↦ imp_congr ?_ Iff.rfl
+  simp only [mul_comm _ (span {f}), span_singleton_mul_le_iff, mul_comm f]
+  simpa only [idealOfVars, Set.forall_mem_range, smul_eq_mul] using
+    (Submodule.exists_forall_mem_span_pow_smul_mem_iff I f (fg_idealOfVars σ R)).symm
 
 /-- Cancellation of a fixed variable implies saturation with respect to the irrelevant ideal. -/
 theorem isIrrelevantSaturated_of_X_mul_mem (i : σ)

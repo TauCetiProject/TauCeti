@@ -43,8 +43,6 @@ is, an `R`-derivation of `S`.
   agree on `algebraMap R S`.
 * `Derivation.Compatible.subRelative`: the difference of two compatible lifts of the same base
   derivation, viewed as a relative `R`-derivation of `S`.
-* `Derivation.pullbackDiscrepancy`: the `R`-derivation `S → T` measuring the discrepancy along
-  `S → T` between derivations of `S` and `T` that agree on `R`.
 * `Derivation.Compatible.pullbackDiscrepancy`: the case of two compatible lifts of the same base
   derivation.
 -/
@@ -177,23 +175,6 @@ section PullbackDiscrepancy
 variable {k R S T : Type*} [CommRing k] [CommRing R] [CommRing S] [CommRing T]
   [Algebra k S] [Algebra R S] [Algebra k T] [Algebra R T] [Algebra S T] [IsScalarTower R S T]
 
-/-- For a tower `R → S → T` and `k`-derivations `δS` of `S` and `δT` of `T` that agree on the image
-of `R` in `T`, the discrepancy `s ↦ algebraMap S T (δS s) - δT (algebraMap S T s)` is an
-`R`-derivation `S → T`. -/
-def pullbackDiscrepancy [IsScalarTower k S T] (δS : Derivation k S S) (δT : Derivation k T T)
-    (h : ∀ r : R, algebraMap S T (δS (algebraMap R S r)) = δT (algebraMap R T r)) :
-    Derivation R S T :=
-  subRelative ((Algebra.linearMap S T).compDer δS) (δT.compAlgebraMap S) fun r ↦ by
-    simpa [← IsScalarTower.algebraMap_apply R S T] using h r
-
-/-- Evaluation of `pullbackDiscrepancy` on `s : S`. -/
-@[simp]
-theorem pullbackDiscrepancy_apply [IsScalarTower k S T] (δS : Derivation k S S)
-    (δT : Derivation k T T)
-    (h : ∀ r : R, algebraMap S T (δS (algebraMap R S r)) = δT (algebraMap R T r)) (s : S) :
-    pullbackDiscrepancy δS δT h s = algebraMap S T (δS s) - δT (algebraMap S T s) := by
-  simp [pullbackDiscrepancy]
-
 variable [Algebra k R] [IsScalarTower k R S] [IsScalarTower k R T]
 
 /-- Compatible lifts of the same base derivation to `S` and to `T` agree on the image of `R` in
@@ -211,7 +192,6 @@ theorem Compatible.algebraMap_apply_algebraMap_eq (P : Derivation.couple k R S)
 def Compatible.pullbackDiscrepancy (P : Derivation.couple k R S)
     (Q : Derivation.couple k R T) (h : P.val.2 = Q.val.2) :
     Derivation R S T :=
-  have : IsScalarTower k S T := .to₁₃₄ k R S T
   Derivation.pullbackDiscrepancy P.val.1 Q.val.1 (Compatible.algebraMap_apply_algebraMap_eq P Q h)
 
 /-- Evaluation of `Compatible.pullbackDiscrepancy` on `s : S`. -/

@@ -66,6 +66,11 @@ formula.
   `Nat.Partition.sum_pow_div_prod_qPochhammer_eq` is the case of a field in which `(q; q)_n ≠ 0`,
   and `TauCeti.sum_partition_X_pow_mul_prod_ringInverse_qPochhammer` the case `q = X` of formal
   power series.
+* `TauCeti.sum_partition_filter_card_parts_pow_mul_qMultinomial`: **Hall's identity for a given
+  number of parts**, `∑_{λ ⊢ m + k, ℓ(λ) = k} q ^ (∑ᵢ (λ'ᵢ) ^ 2) [k; m₁, m₂, …]_q =
+  q ^ (k ^ 2 + m) [m + k - 1 m]_q`, in every commutative ring.
+  `Nat.Partition.sum_filter_card_parts_pow_div_prod_qPochhammer_eq` divides it by `(q; q)_k`, in a
+  field in which `(q; q)_k ≠ 0`, to evaluate the sum of the weights `w_q(λ)` over these partitions.
 * `Nat.Partition.hasSum_card_filter_sup_eq_mul_pow`: the right side as a generating function,
   `∑_N #{ν ⊢ N : the largest part of ν is n} q ^ N = q ^ n / (q; q)_n` in a normed field, for
   `‖q‖ < 1`. It evaluates the formal identity
@@ -303,6 +308,17 @@ section HallRing
 
 /-! ### Hall's identity in a commutative ring -/
 
+/-- The Gaussian multinomial coefficient of the multiplicities `mᵢ` of the parts of a partition with
+`ℓ` parts is the quotient of `(q; q)_ℓ` by `∏ᵢ (q; q)_{mᵢ}`, in every commutative ring. -/
+theorem qMultinomial_mul_prod_qPochhammer {R : Type*} [CommRing R] {n : ℕ} (μ : n.Partition)
+    (q : R) :
+    (Multiset.toFinsupp μ.parts).qMultinomial q *
+        ∏ i ∈ μ.parts.toFinset, qPochhammer q q (μ.parts.count i) =
+      qPochhammer q q (Multiset.card μ.parts) := by
+  have h := (Multiset.toFinsupp μ.parts).qMultinomial_mul_prod_qPochhammer q
+  rw [Multiset.toFinsupp_sum_eq, Finsupp.prod, Multiset.toFinsupp_support] at h
+  simpa only [Multiset.toFinsupp_apply] using h
+
 /-- **The quotient of `(q; q)_n` by `∏ᵢ (q; q)_{mᵢ}`**, where `mᵢ` is the multiplicity of the part
 `i` of a partition `μ` of `n`. With `ℓ` the number of parts of `μ`, it is
 `(q ^ (ℓ + 1); q)_{n - ℓ} = ∏_{i = ℓ + 1}^{n} (1 - q ^ i)` times the Gaussian multinomial
@@ -312,10 +328,8 @@ theorem qPochhammer_mul_qMultinomial_mul_prod_qPochhammer {R : Type*} [CommRing 
     qPochhammer (q ^ (Multiset.card μ.parts + 1)) q (n - Multiset.card μ.parts) *
         (Multiset.toFinsupp μ.parts).qMultinomial q *
         ∏ i ∈ μ.parts.toFinset, qPochhammer q q (μ.parts.count i) = qPochhammer q q n := by
-  have h := (Multiset.toFinsupp μ.parts).qMultinomial_mul_prod_qPochhammer q
-  rw [Multiset.toFinsupp_sum_eq, Finsupp.prod, Multiset.toFinsupp_support] at h
-  simp only [Multiset.toFinsupp_apply] at h
-  rw [mul_assoc, h, mul_comm, qPochhammer_self_mul_qPochhammer_pow_succ,
+  rw [mul_assoc, μ.qMultinomial_mul_prod_qPochhammer, mul_comm,
+    qPochhammer_self_mul_qPochhammer_pow_succ,
     Nat.add_sub_cancel' μ.card_parts_le]
 
 /-- For a partition of `n` with multiplicities `mᵢ`, the product `∏ᵢ (q; q)_{mᵢ}` divides
@@ -401,6 +415,65 @@ theorem sum_pow_div_prod_qPochhammer_eq {K : Type*} [Field K] {q : K} {n : ℕ}
       q ^ n / qPochhammer q q n := by
   simpa only [Ring.inverse_eq_inv, prod_inv_distrib, ← div_eq_mul_inv] using
     sum_partition_pow_mul_prod_ringInverse_qPochhammer hq.isUnit
+
+/-- Hall's identity for the partitions with `k` parts, over a field in which no `(q; q)_n`
+vanishes. -/
+private theorem sum_filter_card_parts_pow_mul_qMultinomial_of_ne_zero {K : Type*} [Field K] {q : K}
+    (hq : ∀ n, qPochhammer q q n ≠ 0) (m k : ℕ) :
+    ∑ μ : (m + k).Partition with Multiset.card μ.parts = k,
+        q ^ (μ.conjugate.parts.map (· ^ 2)).sum * (Multiset.toFinsupp μ.parts).qMultinomial q =
+      q ^ (k ^ 2 + m) * gaussianBinomial q (m + k - 1) m := by
+  -- Remove the first column and apply the finite form of Hall's identity to what remains.
+  have h := qPochhammer_mul_sum_card_eq q m k (hq k)
+  rw [← bSum, bSum_eq q m k (hq m), ← mul_assoc, ← pow_add, ← sq, mul_sum] at h
+  rw [← h]
+  refine sum_congr rfl fun μ hμ ↦ ?_
+  have hμ' := μ.qMultinomial_mul_prod_qPochhammer q
+  have hne : ∏ i ∈ μ.parts.toFinset, qPochhammer q q (μ.parts.count i) ≠ 0 :=
+    prod_ne_zero_iff.2 fun i _ ↦ hq _
+  rw [(mem_filter.1 hμ).2] at hμ'
+  rw [weight_parts, ← hμ']
+  field_simp
+
+/-- **Hall's identity for a given number of parts**, without division. For a partition `λ` write
+`λ'` for its conjugate and `mᵢ` for the multiplicity of its part `i`. In every commutative ring, the
+partitions of `m + k` with exactly `k` parts satisfy
+
+`∑_{λ ⊢ m + k, ℓ(λ) = k} q ^ (∑ᵢ (λ'ᵢ) ^ 2) [k; m₁, m₂, …]_q = q ^ (k ^ 2 + m) [m + k - 1 m]_q`. -/
+theorem _root_.TauCeti.sum_partition_filter_card_parts_pow_mul_qMultinomial {R : Type*} [CommRing R]
+    (q : R) (m k : ℕ) :
+    ∑ μ : (m + k).Partition with Multiset.card μ.parts = k,
+        q ^ (μ.conjugate.parts.map (· ^ 2)).sum * (Multiset.toFinsupp μ.parts).qMultinomial q =
+      q ^ (k ^ 2 + m) * gaussianBinomial q (m + k - 1) m := by
+  -- It suffices to treat the variable of `ℤ[X]`, and there to pass to the field of fractions.
+  suffices h : ∑ μ : (m + k).Partition with Multiset.card μ.parts = k,
+      (Polynomial.X : Polynomial ℤ) ^ (μ.conjugate.parts.map (· ^ 2)).sum *
+        (Multiset.toFinsupp μ.parts).qMultinomial Polynomial.X =
+      Polynomial.X ^ (k ^ 2 + m) * gaussianBinomial Polynomial.X (m + k - 1) m by
+    simpa using congrArg (Polynomial.aeval q) h
+  have hinj := IsFractionRing.injective (Polynomial ℤ) (FractionRing (Polynomial ℤ))
+  refine hinj ?_
+  simp only [map_sum, map_mul, map_pow, map_finsupp_qMultinomial, map_gaussianBinomial]
+  refine sum_filter_card_parts_pow_mul_qMultinomial_of_ne_zero (fun n ↦ ?_) m k
+  rw [← map_qPochhammer, Ne, map_eq_zero_iff _ hinj, qPochhammer_self, prod_eq_zero_iff]
+  rintro ⟨i, -, hi⟩
+  simpa using congrArg (Polynomial.eval 0) hi
+
+/-- **Hall's identity for a given number of parts.** The weights
+`q ^ (∑ᵢ (λ'ᵢ) ^ 2) / ∏ᵢ (q; q)_{mᵢ}` of the partitions `λ` of `m + k` with exactly `k` parts, where
+`λ'` is the conjugate partition and `mᵢ` the multiplicity of the part `i`, sum to
+`q ^ (k ^ 2 + m) [m + k - 1 m]_q / (q; q)_k`, in every field in which `(q; q)_k ≠ 0`. -/
+theorem sum_filter_card_parts_pow_div_prod_qPochhammer_eq {K : Type*} [Field K] {q : K} {k : ℕ}
+    (hq : qPochhammer q q k ≠ 0) (m : ℕ) :
+    ∑ μ : (m + k).Partition with Multiset.card μ.parts = k,
+        q ^ (μ.conjugate.parts.map (· ^ 2)).sum /
+          ∏ i ∈ μ.parts.toFinset, qPochhammer q q (μ.parts.count i) =
+      q ^ (k ^ 2 + m) * gaussianBinomial q (m + k - 1) m / qPochhammer q q k := by
+  rw [← sum_partition_filter_card_parts_pow_mul_qMultinomial, sum_div]
+  refine sum_congr rfl fun μ hμ ↦ ?_
+  have h := μ.qMultinomial_mul_prod_qPochhammer q
+  rw [(mem_filter.1 hμ).2, mul_comm] at h
+  rw [← h, mul_div_mul_right _ _ (right_ne_zero_of_mul (h ▸ hq))]
 
 end HallRing
 

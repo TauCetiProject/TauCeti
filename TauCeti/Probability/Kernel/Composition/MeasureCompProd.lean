@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.WithDensity
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 import Mathlib.Probability.Kernel.Composition.Lemmas
 import TauCeti.MeasureTheory.Measure.Real
+import TauCeti.Probability.Kernel.Finite
 
 /-!
 # Operations on the base of a composition-product
@@ -51,6 +52,8 @@ in the kernel, and homogeneous in the base.
   gives the scaling factor `ν {j} / μ {j}` for real masses over `j` when `ν ≪ μ`.
 * `MeasureTheory.Measure.map_fst_restrict_compProd_eq_withDensity` — restricting `μ ⊗ₘ κ` to `A`
   and projecting onto the first coordinate gives `μ.withDensity (fun x ↦ κ x (Prod.mk x ⁻¹' A))`.
+* `MeasureTheory.Measure.sigmaFinite_compProd` — `μ ⊗ₘ κ` is σ-finite if `μ` is σ-finite and every
+  `κ x` is finite.
 * `MeasureTheory.Measure.setLIntegral_compProd_comp_fst_le` — for measurable sets `s` and `V` and
   a measurable `F : W → ℝ≥0∞`, if `κ a V ≤ M` for almost every `a ∈ s`, the integral of `F (p.1)`
   over `s ×ˢ V` against `μ ⊗ₘ κ` is at most `M` times that of `F` over `s`.
@@ -354,6 +357,15 @@ theorem map_fst_restrict_compProd_eq_withDensity (μ : Measure W) [SFinite μ]
     withDensity_apply _ hs, ← lintegral_indicator hs]
   refine lintegral_congr fun x ↦ ?_
   by_cases hx : x ∈ s <;> simp [Set.preimage_preimage, hx]
+
+/-- The composition-product of a σ-finite measure and a kernel of finite measures is σ-finite. The
+masses of the measures `κ x` need not be bounded uniformly in `x`. -/
+instance sigmaFinite_compProd (μ : Measure W) [SigmaFinite μ] (κ : Kernel W Z)
+    [∀ x, IsFiniteMeasure (κ x)] : SigmaFinite (μ ⊗ₘ κ) := by
+  have := κ.isSFiniteKernel_of_isFiniteMeasure
+  refine .of_map _ measurable_fst.aemeasurable ?_
+  rw [← restrict_univ (μ := μ ⊗ₘ κ), map_fst_restrict_compProd_eq_withDensity μ κ .univ]
+  exact .withDensity_of_ne_top' fun x ↦ measure_ne_top (κ x) _
 
 /-- The first marginal of `μ ⊗ₘ κ` is `μ` when `κ s` has mass one for `μ`-almost every `s`. -/
 theorem fst_compProd_of_ae_apply_univ (μ : Measure W) [SFinite μ] (κ : Kernel W Z)

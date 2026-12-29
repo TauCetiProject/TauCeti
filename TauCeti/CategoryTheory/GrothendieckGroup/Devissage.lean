@@ -86,11 +86,9 @@ categories. If every object of `A` has a finite flag whose factors are in the es
 theorem map_bijective_of_hasFiniteFlag (h : ∀ X, (abelian A).hasFiniteFlag F.essImage X) :
     Function.Bijective (map F : AbelianK0.{w'} B →+ AbelianK0.{w} A) := by
   classical
-  -- The essential image is closed under kernels and cokernels, so under subobjects and quotients.
-  have : F.essImage.IsClosedUnderKernels :=
-    ObjectProperty.isClosedUnderKernels_of_isClosedUnderLimitsOfShape _
-  have : F.essImage.IsClosedUnderCokernels :=
-    ObjectProperty.isClosedUnderCokernels_of_isClosedUnderColimitsOfShape _
+  -- The essential image is closed under kernels and cokernels
+  -- (`Functor.isClosedUnderKernels_essImage`, `Functor.isClosedUnderCokernels_essImage`), so
+  -- under subobjects and quotients.
   have := isClosedUnderSubobjects_of_hasFiniteFlag h
   have := isClosedUnderQuotients_of_hasFiniteFlag h
   refine ⟨?_, map_surjective_of_hasFiniteFlag F h⟩
