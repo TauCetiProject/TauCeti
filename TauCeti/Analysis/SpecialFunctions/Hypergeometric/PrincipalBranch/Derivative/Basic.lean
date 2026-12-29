@@ -40,6 +40,8 @@ to the cut plane, where `𝐅` and its derivatives are holomorphic; those for `F
 
 ## Main results
 
+* `Complex.regularizedGaussHypergeometric_eventuallyEq_regularizedGaussHGFun`: near a point of the
+  open unit disk, `𝐅(a, b; c; ·)` is Mathlib's series.
 * `Complex.hasDerivAt_regularizedGaussHypergeometric`,
   `Complex.deriv_regularizedGaussHypergeometric`: the regularized DLMF 15.5.1.
 * `Complex.iteratedDeriv_regularizedGaussHypergeometric`: the regularized DLMF 15.5.2.
@@ -65,7 +67,7 @@ namespace Complex
 
 /-- `𝐅(a, b; c; ·)` is Mathlib's series `Complex.regularizedGaussHGFun a b c` near every point of
 the open unit disk. -/
-private theorem regularizedGaussHypergeometric_eventuallyEq_regularizedGaussHGFun (a b c : ℂ)
+theorem regularizedGaussHypergeometric_eventuallyEq_regularizedGaussHGFun (a b c : ℂ)
     {z : ℂ} (hz : z ∈ Metric.ball (0 : ℂ) 1) :
     regularizedGaussHypergeometric a b c =ᶠ[𝓝 z] regularizedGaussHGFun a b c := by
   filter_upwards [Metric.isOpen_ball.mem_nhds hz] with w hw
