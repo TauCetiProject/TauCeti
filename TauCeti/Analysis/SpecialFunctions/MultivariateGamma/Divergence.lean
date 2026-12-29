@@ -320,7 +320,7 @@ theorem not_integrableOn_posDef_det_rpow_mul_exp_neg_trace_mul (hB : B.IsHermiti
   refine hfin.ne ?_
   rw [← lintegral_posDef_det_rpow_mul_exp_neg_trace_mul_eq_top hB hBpd ha]
   -- On the cone the determinant is positive, so the integrand is its own norm.
-  refine setLIntegral_congr_fun (measurableSet_posDefMatrix p) fun A hA => ?_
+  refine setLIntegral_congr_fun Matrix.measurableSet_setOf_posDef_selfAdjoint fun A hA => ?_
   exact Real.eNorm_eq_ofReal
     (mul_nonneg (Real.rpow_nonneg (Matrix.PosDef.det_pos hA).le _) (exp_nonneg _))
 

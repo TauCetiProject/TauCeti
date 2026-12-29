@@ -48,7 +48,7 @@ theorem map_orderedEigenvalues_rowGram_eq_map_dite (μ : Measure (Matrix (Fin m)
     continuous_orderedEigenvalues.measurable.comp measurable_rowGram
   rw [Measure.map_map hgram (by fun_prop), Measure.map_map hpad (hgram.comp (by fun_prop))]
   refine congrArg (fun f ↦ Measure.map f μ) (funext fun X ↦ funext fun k ↦ ?_)
-  rw [orderedEigenvalues_rowGram_eq_dite, ← rowGram_conjTranspose]
-  rfl
+  rw [Function.comp_apply, Function.comp_apply, orderedEigenvalues_rowGram_eq_dite,
+    ← rowGram_conjTranspose]
 
 end MeasureTheory.Measure

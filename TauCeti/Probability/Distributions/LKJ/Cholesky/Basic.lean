@@ -63,7 +63,7 @@ theorem map_cholesky_comap_lkjMeasure (hη : 0 < η) :
       (map_correlationMatrix_map_correlationCoordinatesOfPartialCorrelation_pi_betaMeasure hη)
   have hemb : MeasurableEmbedding
       (Subtype.val : PosDefMatrix p → selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ)) :=
-    MeasurableEmbedding.subtypeVal (measurableSet_posDefMatrix p)
+    MeasurableEmbedding.subtypeVal Matrix.measurableSet_setOf_posDef_selfAdjoint
   have hchol : Measurable (fun A : PosDefMatrix p ↦ (cholesky A).val) :=
     measurable_subtypeVal.comp measurable_cholesky
   ext s hs

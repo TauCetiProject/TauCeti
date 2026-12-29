@@ -41,9 +41,9 @@ variable {𝕜 ι : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜
 /-- The cone of positive definite matrices is a measurable set of self-adjoint matrices. -/
 theorem measurableSet_setOf_posDef_selfAdjoint :
     MeasurableSet {A : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜) | (A : Matrix ι ι 𝕜).PosDef} :=
-  have h : IsOpen {A : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜) | (A : Matrix ι ι 𝕜).PosDef} :=
-    isOpen_setOfPred_posDef_selfAdjoint
-  h.measurableSet
+  -- The self-adjoint subgroup and its real submodule have the same carrier and topology.
+  (isOpen_setOfPred_posDef_selfAdjoint :
+    IsOpen {A : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜) | (A : Matrix ι ι 𝕜).PosDef}).measurableSet
 
 /-- The self-adjoint matrices `U` with `0 < U < 1` form a measurable set. -/
 theorem measurableSet_setOf_posDef_and_one_sub_selfAdjoint [DecidableEq ι] :

@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.SpectralIntegratio
 public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Jacobi.Basic
 public import TauCeti.Probability.RandomMatrices.Ginibre.Basic
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
 import TauCeti.Probability.RandomMatrices.BetaEnsemble.Jacobi.Eigenvalues
 import TauCeti.Probability.RandomMatrices.Ginibre.Gram
 
@@ -64,19 +65,6 @@ section Real
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {p m₁ m₂ : ℕ}
   {X : Ω → Matrix (Fin p) (Fin m₁) ℝ} {Y : Ω → Matrix (Fin p) (Fin m₂) ℝ}
 
-/-- The Jacobi parameter of a real Gram matrix with `m` columns. -/
-private theorem div_two_sub_dimDivRank_real (m p : ℕ) :
-    (m : ℝ) / 2 - dimDivRank ℝ p = (m - p - 1) / 2 := by
-  rw [dimDivRank_real]
-  ring
-
-/-- For `p ≤ m` the shape `m / 2` of a real Gram matrix is in the range of the Jacobi ensemble. -/
-private theorem dimDivRank_real_sub_one_lt {m : ℕ} (h : p ≤ m) :
-    dimDivRank ℝ p - 1 < (m : ℝ) / 2 := by
-  have h' : (p : ℝ) ≤ m := by exact_mod_cast h
-  rw [dimDivRank_real]
-  linarith
-
 /-- **Eigenvalues and eigenvectors of the ratio of real Gaussian Gram matrices.** Let `A = X * Xᵀ`
 and `B = Y * Yᵀ`, where `X` and `Y` are independent `p × m₁` and `p × m₂` matrices with independent
 standard Gaussian entries, `p ≤ m₁` and `p ≤ m₂`. Then `(A + B) ^ (-1/2) * A * (A + B) ^ (-1/2)` has
@@ -91,11 +79,15 @@ theorem hasLaw_betaRatio_rowGram_ginibreReal (h₁ : p ≤ m₁) (h₂ : p ≤ m
         {x | StrictAnti x}).prod (haarProb (unitaryGroup (Fin p) ℝ))).map
           fun q ↦ selfAdjointConj q.2 (selfAdjointDiagonal q.1)) P := by
   have := hX.isProbabilityMeasure
-  obtain ⟨c₁, -, hA⟩ := exists_hasLaw_rowGram_ginibreReal h₁ hX
-  obtain ⟨c₂, -, hB⟩ := exists_hasLaw_rowGram_ginibreReal h₂ hY
-  have h := hasLaw_betaRatio_map_prod_haarProb (dimDivRank_real_sub_one_lt h₁)
-    (dimDivRank_real_sub_one_lt h₂) hA hB (hXY.comp measurable_rowGram measurable_rowGram)
-  rwa [finrank_self, Nat.cast_one, div_two_sub_dimDivRank_real, div_two_sub_dimDivRank_real] at h
+  have h₁' : (p : ℝ) ≤ m₁ := by exact_mod_cast h₁
+  have h₂' : (p : ℝ) ≤ m₂ := by exact_mod_cast h₂
+  obtain ⟨c₁, -, hA⟩ := exists_map_rowGram_ginibreReal_eq_smul_detExpMeasure h₁
+  obtain ⟨c₂, -, hB⟩ := exists_map_rowGram_ginibreReal_eq_smul_detExpMeasure h₂
+  have h := hasLaw_betaRatio_map_prod_haarProb (by rw [dimDivRank_real]; linarith)
+    (by rw [dimDivRank_real]; linarith) (.fun_comp ⟨measurable_rowGram.aemeasurable, hA⟩ hX)
+    (.fun_comp ⟨measurable_rowGram.aemeasurable, hB⟩ hY)
+    (hXY.comp measurable_rowGram measurable_rowGram)
+  simpa only [finrank_self, Nat.cast_one, dimDivRank_real, ← sub_div, ← sub_sub] using h
 
 /-- **The Jacobi ensemble at `β = 1` as an eigenvalue law.** Let `A = X * Xᵀ` and `B = Y * Yᵀ`,
 where `X` and `Y` are independent `p × m₁` and `p × m₂` matrices with independent standard Gaussian
@@ -107,13 +99,10 @@ theorem hasLaw_orderedEigenvalues_betaRatio_rowGram_ginibreReal (h₁ : p ≤ m�
     (hXY : IndepFun X Y P) :
     HasLaw (fun ω ↦ orderedEigenvalues (betaRatio (rowGram (X ω)) (rowGram (Y ω))))
       ((p ! : ℝ≥0∞) • (jacobiBetaEnsemble 1 ((m₁ - p - 1) / 2) ((m₂ - p - 1) / 2) p).restrict
-        {x | StrictAnti x}) P := by
-  have := hX.isProbabilityMeasure
-  obtain ⟨c₁, -, hA⟩ := exists_hasLaw_rowGram_ginibreReal h₁ hX
-  obtain ⟨c₂, -, hB⟩ := exists_hasLaw_rowGram_ginibreReal h₂ hY
-  have h := hasLaw_orderedEigenvalues_betaRatio (dimDivRank_real_sub_one_lt h₁)
-    (dimDivRank_real_sub_one_lt h₂) hA hB (hXY.comp measurable_rowGram measurable_rowGram)
-  rwa [finrank_self, Nat.cast_one, div_two_sub_dimDivRank_real, div_two_sub_dimDivRank_real] at h
+        {x | StrictAnti x}) P :=
+  .fun_comp ⟨continuous_orderedEigenvalues.measurable.aemeasurable,
+    map_orderedEigenvalues_map_selfAdjointConj_diagonal_smul_restrict _ _⟩
+      (hasLaw_betaRatio_rowGram_ginibreReal h₁ h₂ hX hY hXY)
 
 /-- **The eigenvalue density of the ratio of real Gaussian Gram matrices**, with its normalization.
 Let `A = X * Xᵀ` and `B = Y * Yᵀ`, where `X` and `Y` are independent `p × m₁` and `p × m₂` matrices
@@ -184,13 +173,6 @@ section Complex
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {p m₁ m₂ : ℕ}
   {X : Ω → Matrix (Fin p) (Fin m₁) ℂ} {Y : Ω → Matrix (Fin p) (Fin m₂) ℂ}
 
-/-- For `p ≤ m` the shape `m` of a complex Gram matrix is in the range of the Jacobi ensemble. -/
-private theorem dimDivRank_complex_sub_one_lt {m : ℕ} (h : p ≤ m) :
-    dimDivRank ℂ p - 1 < (m : ℝ) := by
-  have h' : (p : ℝ) ≤ m := by exact_mod_cast h
-  rw [dimDivRank_complex]
-  linarith
-
 /-- **Eigenvalues and eigenvectors of the ratio of complex Gaussian Gram matrices.** Let
 `A = X * Xᴴ` and `B = Y * Yᴴ`, where `X` and `Y` are independent `p × m₁` and `p × m₂` matrices with
 independent standard complex Gaussian entries, `p ≤ m₁` and `p ≤ m₂`. Then
@@ -206,10 +188,14 @@ theorem hasLaw_betaRatio_rowGram_ginibreComplex (h₁ : p ≤ m₁) (h₂ : p �
         {x | StrictAnti x}).prod (haarProb (unitaryGroup (Fin p) ℂ))).map
           fun q ↦ selfAdjointConj q.2 (selfAdjointDiagonal q.1)) P := by
   have := hX.isProbabilityMeasure
-  obtain ⟨c₁, -, hA⟩ := exists_hasLaw_rowGram_ginibreComplex h₁ hX
-  obtain ⟨c₂, -, hB⟩ := exists_hasLaw_rowGram_ginibreComplex h₂ hY
-  have h := hasLaw_betaRatio_map_prod_haarProb (dimDivRank_complex_sub_one_lt h₁)
-    (dimDivRank_complex_sub_one_lt h₂) hA hB (hXY.comp measurable_rowGram measurable_rowGram)
+  have h₁' : (p : ℝ) ≤ m₁ := by exact_mod_cast h₁
+  have h₂' : (p : ℝ) ≤ m₂ := by exact_mod_cast h₂
+  obtain ⟨c₁, -, hA⟩ := exists_map_rowGram_ginibreComplex_eq_smul_detExpMeasure h₁
+  obtain ⟨c₂, -, hB⟩ := exists_map_rowGram_ginibreComplex_eq_smul_detExpMeasure h₂
+  have h := hasLaw_betaRatio_map_prod_haarProb (by rw [dimDivRank_complex]; linarith)
+    (by rw [dimDivRank_complex]; linarith) (.fun_comp ⟨measurable_rowGram.aemeasurable, hA⟩ hX)
+    (.fun_comp ⟨measurable_rowGram.aemeasurable, hB⟩ hY)
+    (hXY.comp measurable_rowGram measurable_rowGram)
   rwa [Complex.finrank_real_complex, Nat.cast_ofNat, dimDivRank_complex] at h
 
 /-- **The Jacobi ensemble at `β = 2` as an eigenvalue law.** Let `A = X * Xᴴ` and `B = Y * Yᴴ`,
@@ -222,13 +208,10 @@ theorem hasLaw_orderedEigenvalues_betaRatio_rowGram_ginibreComplex (h₁ : p ≤
     (hXY : IndepFun X Y P) :
     HasLaw (fun ω ↦ orderedEigenvalues (betaRatio (rowGram (X ω)) (rowGram (Y ω))))
       ((p ! : ℝ≥0∞) • (jacobiBetaEnsemble 2 (m₁ - p) (m₂ - p) p).restrict
-        {x | StrictAnti x}) P := by
-  have := hX.isProbabilityMeasure
-  obtain ⟨c₁, -, hA⟩ := exists_hasLaw_rowGram_ginibreComplex h₁ hX
-  obtain ⟨c₂, -, hB⟩ := exists_hasLaw_rowGram_ginibreComplex h₂ hY
-  have h := hasLaw_orderedEigenvalues_betaRatio (dimDivRank_complex_sub_one_lt h₁)
-    (dimDivRank_complex_sub_one_lt h₂) hA hB (hXY.comp measurable_rowGram measurable_rowGram)
-  rwa [Complex.finrank_real_complex, Nat.cast_ofNat, dimDivRank_complex] at h
+        {x | StrictAnti x}) P :=
+  .fun_comp ⟨continuous_orderedEigenvalues.measurable.aemeasurable,
+    map_orderedEigenvalues_map_selfAdjointConj_diagonal_smul_restrict _ _⟩
+      (hasLaw_betaRatio_rowGram_ginibreComplex h₁ h₂ hX hY hXY)
 
 /-- **The eigenvalue density of the ratio of complex Gaussian Gram matrices**, with its
 normalization. Let `A = X * Xᴴ` and `B = Y * Yᴴ`, where `X` and `Y` are independent `p × m₁` and

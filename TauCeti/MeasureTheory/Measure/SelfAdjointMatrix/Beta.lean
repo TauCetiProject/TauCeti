@@ -232,16 +232,13 @@ theorem map_betaRatio_add_prod_detExpMeasure (a b θ : ℝ) :
     ((detExpMeasure 𝕜 m a θ).prod (detExpMeasure 𝕜 m b θ)).map
         (fun p ↦ (betaRatio p.1 p.2, p.1 + p.2)) =
       (detBetaMeasure 𝕜 m a b).prod (detExpMeasure 𝕜 m (a + b) θ) := by
-  have hφ : Measurable fun p : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) ×
-      selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) ↦ (betaRatio p.1 p.2, p.1 + p.2) := by
-    fun_prop
   refine Measure.ext_of_lintegral _ fun F hF ↦ ?_
   have hF' : Measurable fun p : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) ×
-      selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) ↦ F (betaRatio p.1 p.2, p.1 + p.2) :=
-    hF.comp hφ
-  rw [lintegral_map hF hφ, lintegral_prod _ hF'.aemeasurable, lintegral_prod _ hF.aemeasurable,
-    lintegral_detExpMeasure _ _ hF'.lintegral_prod_right', lintegral_detBetaMeasure _ _
-    hF.lintegral_prod_right']
+      selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) ↦ F (betaRatio p.1 p.2, p.1 + p.2) := by
+    fun_prop
+  rw [lintegral_map hF (by fun_prop), lintegral_prod _ hF'.aemeasurable,
+    lintegral_prod _ hF.aemeasurable, lintegral_detExpMeasure _ _ hF'.lintegral_prod_right',
+    lintegral_detBetaMeasure _ _ hF.lintegral_prod_right']
   calc
     _ = ∫⁻ A, ∫⁻ S, coneDensity a A * expTrace θ A * (coneDensity b (S - A) * expTrace θ (S - A) *
           F (betaRatio A (S - A), S)) ∂coordVolume 𝕜 m ∂coordVolume 𝕜 m := by
@@ -253,16 +250,14 @@ theorem map_betaRatio_add_prod_detExpMeasure (a b θ : ℝ) :
             F (betaRatio A B, A + B))) A
         simpa only [add_sub_cancel] using h.symm
     _ = ∫⁻ S, ∫⁻ A, coneDensity a A * expTrace θ A * (coneDensity b (S - A) * expTrace θ (S - A) *
-          F (betaRatio A (S - A), S)) ∂coordVolume 𝕜 m ∂coordVolume 𝕜 m := by
-        refine lintegral_lintegral_swap (Measurable.aemeasurable ?_)
-        fun_prop
+          F (betaRatio A (S - A), S)) ∂coordVolume 𝕜 m ∂coordVolume 𝕜 m :=
+        lintegral_lintegral_swap (by fun_prop)
     _ = ∫⁻ S, ∫⁻ U, coneDensity a U * coneDensity b (oneCoe - U) *
           (coneDensity (a + b) S * expTrace θ S * F (U, S)) ∂coordVolume 𝕜 m ∂coordVolume 𝕜 m :=
         lintegral_congr fun S ↦ lintegral_ratio_mul_eq a b θ S fun U ↦ F (U, S)
     _ = ∫⁻ U, ∫⁻ S, coneDensity a U * coneDensity b (oneCoe - U) *
-          (coneDensity (a + b) S * expTrace θ S * F (U, S)) ∂coordVolume 𝕜 m ∂coordVolume 𝕜 m := by
-        refine lintegral_lintegral_swap (Measurable.aemeasurable ?_)
-        fun_prop
+          (coneDensity (a + b) S * expTrace θ S * F (U, S)) ∂coordVolume 𝕜 m ∂coordVolume 𝕜 m :=
+        lintegral_lintegral_swap (by fun_prop)
     _ = _ := by
         refine lintegral_congr fun U ↦ ?_
         rw [lintegral_const_mul _ (by fun_prop), lintegral_detExpMeasure _ _ (by fun_prop)]

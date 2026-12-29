@@ -6,6 +6,7 @@ Authors: Claude
 module
 
 public import TauCeti.Analysis.Matrix.PosDef
+public import TauCeti.Analysis.Matrix.PosDef.Measurable
 public import TauCeti.MeasureTheory.Measure.SymmetricMatrix.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 import Mathlib.Algebra.Order.Star.Real
@@ -16,8 +17,8 @@ import Mathlib.Algebra.Order.Star.Real
 On the symmetric subspace, positive definiteness cuts out an open subset by
 `Matrix.isOpen_setOfPred_posDef_selfAdjoint`.
 
-The Wishart densities are supported on this cone, so its measurability is part of the
-carrier API.
+The Wishart densities are supported on this cone, which is measurable by
+`Matrix.measurableSet_setOf_posDef_selfAdjoint`.
 
 The cone is also packaged as a subtype, `TauCeti.PosDefMatrix`, which is the carrier the
 Wishart and Cholesky APIs are stated on.
@@ -30,7 +31,6 @@ positive-definite cone.
 
 * `TauCeti.PosDefMatrix` — the positive-definite cone in the space of real symmetric matrices.
 * `TauCeti.isOpen_posDefMatrix` — the positive-definite cone is open in the symmetric subspace.
-* `TauCeti.measurableSet_posDefMatrix` — the positive-definite cone is measurable.
 * `TauCeti.closure_posDefMatrix` — its closure is the positive-semidefinite cone.
 -/
 
@@ -54,12 +54,6 @@ theorem isOpen_posDefMatrix (p : ℕ) :
   -- The selfAdjoint subgroup and its real submodule have definitionally equal carriers
   -- and induced topologies, so the openness theorem applies to this subtype.
   exact Matrix.isOpen_setOfPred_posDef_selfAdjoint
-
-/-- The positive-definite cone is measurable in the symmetric subspace. -/
-theorem measurableSet_posDefMatrix (p : ℕ) :
-    MeasurableSet {A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) |
-      (A : Matrix (Fin p) (Fin p) ℝ).PosDef} :=
-  (isOpen_posDefMatrix p).measurableSet
 
 open Filter Set
 open scoped Topology in

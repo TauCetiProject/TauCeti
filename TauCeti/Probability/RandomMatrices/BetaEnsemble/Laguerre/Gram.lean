@@ -15,7 +15,6 @@ import TauCeti.Probability.RandomMatrices.BetaEnsemble.Laguerre.Eigenvalues
 import TauCeti.Probability.RandomMatrices.BetaEnsemble.Laguerre.Normalization
 import TauCeti.Probability.RandomMatrices.Ginibre.Gram
 import TauCeti.Probability.RandomMatrices.Ginibre.Invariant
-import TauCeti.Topology.Order.FiniteFamily
 
 /-!
 # Eigenvalues of complex Gaussian Gram matrices
@@ -88,13 +87,9 @@ strictly decreasing chamber. -/
 theorem map_orderedEigenvalues_rowGram_ginibreComplex (hp : p ≤ ν) :
     (ginibreComplex p ν).map (fun X ↦ orderedEigenvalues (rowGram X)) =
       (p ! : ℝ≥0∞) • (laguerreBetaEnsemble 2 (ν - p) p).restrict {x | StrictAnti x} := by
-  have hpν : (p : ℝ) ≤ ν := by exact_mod_cast hp
-  have := isProbabilityMeasure_laguerreBetaEnsemble two_pos (by linarith : (-1 : ℝ) < ν - p) p
   rw [← Function.comp_def, ← Measure.map_map continuous_orderedEigenvalues.measurable
     measurable_rowGram, map_rowGram_ginibreComplex_eq_map_prod_haarProb hp,
-    map_orderedEigenvalues_map_selfAdjointConj_diagonal]
-  exact (Measure.ae_smul_measure (ae_restrict_mem isOpen_setOf_strictAnti.measurableSet) _).mono
-    fun _ hd ↦ hd.antitone
+    map_orderedEigenvalues_map_selfAdjointConj_diagonal_smul_restrict]
 
 /-- **Ordered eigenvalue density of a complex Gaussian Gram matrix**, with its normalization. For
 `p ≤ ν`, if the `p × ν` matrix `X` has independent standard complex Gaussian entries, then the

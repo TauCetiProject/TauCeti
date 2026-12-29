@@ -14,7 +14,6 @@ import TauCeti.Analysis.Matrix.PosDef.Measurable
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Probability.Distributions.MatrixBeta.Basic
 import TauCeti.Probability.RandomMatrices.BetaEnsemble.Eigenvalues
-import TauCeti.Topology.Order.FiniteFamily
 
 /-!
 # The Jacobi ensemble as the eigenvalue law of a matrix Beta law
@@ -139,13 +138,9 @@ theorem hasLaw_orderedEigenvalues_betaRatio (ha : dimDivRank 𝕜 n - 1 < a)
     (hB : HasLaw B (c₂ • detExpMeasure 𝕜 n b θ) P) (hAB : IndepFun A B P) :
     HasLaw (fun ω ↦ orderedEigenvalues (betaRatio (A ω) (B ω)))
       ((n ! : ℝ≥0∞) • (jacobiBetaEnsemble (finrank ℝ 𝕜) (a - dimDivRank 𝕜 n)
-        (b - dimDivRank 𝕜 n) n).restrict {x | StrictAnti x}) P := by
-  have := isProbabilityMeasure_jacobiBetaEnsemble (β := finrank ℝ 𝕜) (a := a - dimDivRank 𝕜 n)
-    (b := b - dimDivRank 𝕜 n) (Nat.cast_nonneg _) (by linarith) (by linarith) n
-  refine HasLaw.fun_comp ⟨continuous_orderedEigenvalues.measurable.aemeasurable, ?_⟩
-    (hasLaw_betaRatio_map_prod_haarProb ha hb hA hB hAB)
-  exact map_orderedEigenvalues_map_selfAdjointConj_diagonal <|
-    (Measure.ae_smul_measure (ae_restrict_mem isOpen_setOf_strictAnti.measurableSet) _).mono
-      fun _ hd ↦ hd.antitone
+        (b - dimDivRank 𝕜 n) n).restrict {x | StrictAnti x}) P :=
+  HasLaw.fun_comp ⟨continuous_orderedEigenvalues.measurable.aemeasurable,
+    map_orderedEigenvalues_map_selfAdjointConj_diagonal_smul_restrict _ _⟩
+      (hasLaw_betaRatio_map_prod_haarProb ha hb hA hB hAB)
 
 end TauCeti.Probability

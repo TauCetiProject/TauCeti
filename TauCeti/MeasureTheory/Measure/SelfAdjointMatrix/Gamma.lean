@@ -67,10 +67,7 @@ theorem detExpMeasure_eq_withDensity_coordVolume (a θ : ℝ) :
         fun A ↦ ENNReal.ofReal (RCLike.re (A : Matrix (Fin m) (Fin m) 𝕜).det ^
           (a - dimDivRank 𝕜 m) *
             Real.exp (-(θ * RCLike.re (A : Matrix (Fin m) (Fin m) 𝕜).trace))) := by
-  have hinv : Measurable fun A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) ↦
-      ENNReal.ofReal (RCLike.re (A : Matrix (Fin m) (Fin m) 𝕜).det ^ (-dimDivRank 𝕜 m)) := by
-    fun_prop
-  rw [detExpMeasure_def, invMeasure_def, ← withDensity_mul _ hinv (by fun_prop)]
+  rw [detExpMeasure_def, invMeasure_def, ← withDensity_mul _ (by fun_prop) (by fun_prop)]
   refine withDensity_congr_ae ?_
   filter_upwards [ae_restrict_mem measurableSet_setOf_posDef_selfAdjoint] with A hA
   have hA0 : 0 < RCLike.re (A : Matrix (Fin m) (Fin m) 𝕜).det :=

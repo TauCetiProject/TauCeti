@@ -77,8 +77,6 @@ variable {𝕜 κ : Type*} [RCLike 𝕜] [Fintype κ] {m : ℕ}
 
 /-! ### Uniqueness of the congruence-invariant measure -/
 
-section Uniqueness
-
 section Volume
 
 variable [MeasureSpace 𝕜] [BorelSpace 𝕜] [(volume : Measure 𝕜).IsAddHaarMeasure]
@@ -163,12 +161,9 @@ private theorem lintegral_rowGram_mul_lintegral_eq
         rw [← lintegral_inv_det_pow_mul_comp_selfAdjointConjugate_inv hA φ]
         exact lintegral_mul_const _ (hw.mul (hφ.comp (hconj'.comp measurable_prodMk_right)))
 
-end Volume
-
 /-- The set of rectangular matrices with `re (tr (X * Xᴴ)) < 1` is a nonempty open set and is
 bounded, so its volume is positive and finite. -/
-private theorem volume_setOf_re_trace_rowGram_lt_one_mem_Ioo
-    [MeasureSpace 𝕜] [BorelSpace 𝕜] [(volume : Measure 𝕜).IsAddHaarMeasure] :
+private theorem volume_setOf_re_trace_rowGram_lt_one_mem_Ioo :
     volume {X : Matrix (Fin m) κ 𝕜 |
       RCLike.re (rowGram X : Matrix (Fin m) (Fin m) 𝕜).trace < 1} ∈ Ioo (0 : ℝ≥0∞) ∞ := by
   refine ⟨IsOpen.measure_pos _ (isOpen_lt (by fun_prop) continuous_const) ⟨0, by simp⟩, ?_⟩
@@ -182,8 +177,7 @@ private theorem volume_setOf_re_trace_rowGram_lt_one_mem_Ioo
 
 /-- There is a test function on the self-adjoint matrices whose integral over the general linear
 group, along the orbit of the identity matrix, is positive and finite. -/
-private theorem exists_measurable_lintegral_rowGram_mem_Ioo
-    [MeasureSpace 𝕜] [BorelSpace 𝕜] [(volume : Measure 𝕜).IsAddHaarMeasure] :
+private theorem exists_measurable_lintegral_rowGram_mem_Ioo :
     ∃ f : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) → ℝ≥0∞, Measurable f ∧
       ∫⁻ g : Matrix (Fin m) (Fin m) 𝕜, (‖g.det‖ₑ ^ (finrank ℝ 𝕜 * m))⁻¹ * f (rowGram g) ∈
         Ioo 0 ∞ := by
@@ -205,6 +199,8 @@ private theorem exists_measurable_lintegral_rowGram_mem_Ioo
       (ENNReal.pow_ne_top eNorm_ne_top)
   · rw [indicator_of_notMem (by exact hgU), indicator_of_notMem (by exact hgU), mul_zero]
 
+end Volume
+
 /-- Left multiplication by `C` multiplies the power `(det (X * Xᴴ)) ^ (k / 2)` by `‖det C‖ ^ k`. -/
 private theorem ofReal_re_det_rowGram_mul_rpow (C : Matrix (Fin m) (Fin m) 𝕜)
     (X : Matrix (Fin m) κ 𝕜) (k : ℕ) :
@@ -218,12 +214,10 @@ private theorem ofReal_re_det_rowGram_mul_rpow (C : Matrix (Fin m) (Fin m) 𝕜)
     ENNReal.ofReal_mul (by positivity), ofReal_norm_sq_rpow_div_two _ (Nat.cast_nonneg _),
     ENNReal.rpow_natCast]
 
-variable [MeasurableSpace 𝕜] [BorelSpace 𝕜]
-
 /-- **Uniqueness of the congruence-invariant measure.** Every s-finite measure on the self-adjoint
 `m × m` matrices which is carried by the cone of positive definite matrices and is invariant under
 the congruences `A ↦ C * A * Cᴴ` by invertible `C` is a multiple of `invMeasure 𝕜 m`. -/
-theorem exists_eq_smul_invMeasure
+theorem exists_eq_smul_invMeasure [MeasurableSpace 𝕜] [BorelSpace 𝕜]
     {μ : Measure (selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜))} [SFinite μ]
     (hμ : ∀ᵐ A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) ∂μ,
       (A : Matrix (Fin m) (Fin m) 𝕜).PosDef)
@@ -234,25 +228,26 @@ theorem exists_eq_smul_invMeasure
   have : (volume : Measure 𝕜).IsAddHaarMeasure := inferInstanceAs Measure.addHaar.IsAddHaarMeasure
   obtain ⟨f₀, hf₀, ha⟩ := exists_measurable_lintegral_rowGram_mem_Ioo (𝕜 := 𝕜) (m := m)
   set a := ∫⁻ g : Matrix (Fin m) (Fin m) 𝕜, (‖g.det‖ₑ ^ (finrank ℝ 𝕜 * m))⁻¹ * f₀ (rowGram g)
+  set b := ∫⁻ A, f₀ A ∂invMeasure 𝕜 m
   obtain ⟨S, hS, -, hS0, hStop⟩ := Measure.exists_subset_measure_lt_top (μ := invMeasure 𝕜 m)
     MeasurableSet.univ (pos_iff_ne_zero.2 (Measure.measure_univ_ne_zero.2 (NeZero.ne _)))
-  -- The values `a * μ T` and `a * invMeasure 𝕜 m T` are multiples of the same integral.
-  have hμT {T : Set (selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜))} (hT : MeasurableSet T) :=
-    lintegral_indicator_one hT ▸ lintegral_rowGram_mul_lintegral_eq hμ hinv hf₀
-      (measurable_one.indicator hT)
-  have hν {T : Set (selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜))} (hT : MeasurableSet T) :=
-    lintegral_indicator_one hT ▸ lintegral_rowGram_mul_lintegral_eq ae_posDef_invMeasure
+  -- The values `a * μ T` and `a * invMeasure 𝕜 m T` are multiples of the same integral `I T`.
+  let I (T : Set (selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜))) : ℝ≥0∞ :=
+    ∫⁻ g : Matrix (Fin m) (Fin m) 𝕜, (‖g.det‖ₑ ^ (finrank ℝ 𝕜 * m))⁻¹ * T.indicator 1 (rowGram g⁻¹)
+  have hμT {T} (hT : MeasurableSet T) : a * μ T = I T * ∫⁻ A, f₀ A ∂μ := by
+    rw [← lintegral_indicator_one hT]
+    exact lintegral_rowGram_mul_lintegral_eq hμ hinv hf₀ (measurable_one.indicator hT)
+  have hν {T} (hT : MeasurableSet T) : a * invMeasure 𝕜 m T = I T * b := by
+    rw [← lintegral_indicator_one hT]
+    exact lintegral_rowGram_mul_lintegral_eq ae_posDef_invMeasure
       (fun _ hC ↦ map_selfAdjointConjugate_invMeasure hC) hf₀ (measurable_one.indicator hT)
-  set b := ∫⁻ A, f₀ A ∂invMeasure 𝕜 m
-  have hpos := hν hS ▸ mul_ne_zero ha.1.ne' hS0.ne'
-  have htop := hν hS ▸ ENNReal.mul_ne_top ha.2.ne hStop.ne
+  have hpos : I S * b ≠ 0 := (hν hS).symm.trans_ne (mul_ne_zero ha.1.ne' hS0.ne')
+  have htop : I S * b ≠ ∞ := (hν hS).symm.trans_ne (ENNReal.mul_ne_top ha.2.ne hStop.ne)
   have hb0 : b ≠ 0 := right_ne_zero_of_mul hpos
   have hbtop : b ≠ ∞ := (ENNReal.lt_top_of_mul_ne_top_right htop (left_ne_zero_of_mul hpos)).ne
   refine ⟨(∫⁻ A, f₀ A ∂μ) / b, Measure.ext fun T hT ↦ ?_⟩
   rw [← ENNReal.mul_right_inj ha.1.ne' ha.2.ne, hμT hT, smul_apply, smul_eq_mul,
     mul_left_comm, hν hT, mul_left_comm, ENNReal.div_mul_cancel hb0 hbtop]
-
-end Uniqueness
 
 /-! ### The image of Lebesgue measure under the Gram map -/
 
@@ -273,9 +268,10 @@ private theorem mem_Ioo_of_forall_lintegral_comp_rowGram_eq {c : ℝ≥0∞}
     (isOpen_lt (by fun_prop) continuous_const).measurableSet
   have h' : c * ∫⁻ A, D A * indicator {A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) |
       RCLike.re (A : Matrix (Fin m) (Fin m) 𝕜).trace < 1} 1 A ∂ν ∈ Ioo 0 ∞ := by
-    rw [← h _ (measurable_one.indicator hU)]
-    exact (lintegral_indicator_one (hU.preimage (measurable_rowGram (l := κ)))).symm ▸
-      volume_setOf_re_trace_rowGram_lt_one_mem_Ioo (𝕜 := 𝕜) (κ := κ) (m := m)
+    rw [← h _ (measurable_one.indicator hU),
+      ← lintegral_map (measurable_one.indicator hU) measurable_rowGram, lintegral_indicator_one hU,
+      Measure.map_apply measurable_rowGram hU, preimage_ofPred_eq]
+    exact volume_setOf_re_trace_rowGram_lt_one_mem_Ioo
   exact ⟨pos_iff_ne_zero.2 (left_ne_zero_of_mul h'.1.ne'),
     ENNReal.lt_top_of_mul_ne_top_left h'.2.ne (right_ne_zero_of_mul h'.1.ne')⟩
 
@@ -304,7 +300,7 @@ theorem exists_lintegral_comp_rowGram_eq (hκ : m ≤ Fintype.card κ) :
       ∫⁻ A, f A ∂ρ = ∫⁻ X : Matrix (Fin m) κ 𝕜, (D (rowGram X))⁻¹ * f (rowGram X) := by
     rw [lintegral_map hf measurable_rowGram, lintegral_withDensity_eq_lintegral_mul _
       (by fun_prop) (by fun_prop)]
-    rfl
+    simp only [Pi.mul_apply]
   have hcone : ∀ᵐ A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) ∂ρ,
       (A : Matrix (Fin m) (Fin m) 𝕜).PosDef :=
     (ae_map_iff measurable_rowGram.aemeasurable measurableSet_setOf_posDef_selfAdjoint).2

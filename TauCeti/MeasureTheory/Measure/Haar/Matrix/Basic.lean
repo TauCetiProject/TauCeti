@@ -77,8 +77,6 @@ theorem lintegral_comp_matrix_mul_mul {ι κ : Type*} [Fintype ι] [DecidableEq 
       TauCeti.RCLike.abs_algebraNorm_eq_norm_pow, norm_mul, norm_pow, norm_pow]
     ring
   have h_pos : 0 < ‖P.det‖ ^ (finrank ℝ 𝕜 * card κ) * ‖Q.det‖ ^ (finrank ℝ 𝕜 * card ι) := by
-    have := norm_pos_iff.2 hP
-    have := norm_pos_iff.2 hQ
     positivity
   have : (volume : Measure (κ → 𝕜)).IsAddHaarMeasure := Measure.pi.isAddHaarMeasure _
   have : (volume : Measure (ι → κ → 𝕜)).IsAddHaarMeasure := Measure.pi.isAddHaarMeasure _
@@ -104,11 +102,10 @@ theorem lintegral_eq_enorm_det_pow_mul_enorm_det_pow_mul_lintegral_comp_matrix_m
   have h := lintegral_comp_matrix_mul_mul hP hQ (fun A ↦ g (Matrix.of A))
   simp only [Matrix.ofMeasurableEquiv_apply, Equiv.apply_symm_apply] at h ⊢
   -- The Jacobian factor cancels against the inverse factor of `lintegral_comp_matrix_mul_mul`.
-  have hP' := norm_pos_iff.2 hP
-  have hQ' := norm_pos_iff.2 hQ
   rw [h, ← mul_assoc, ENNReal.ofReal_inv_of_pos (by positivity), ENNReal.ofReal_mul (by positivity),
-    ENNReal.ofReal_pow hP'.le, ENNReal.ofReal_pow hQ'.le, ofReal_norm, ofReal_norm,
-    ENNReal.mul_inv_cancel (by simp [hP, hQ]) (ENNReal.mul_ne_top (by simp) (by simp)), one_mul]
+    ENNReal.ofReal_pow (norm_nonneg _), ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm,
+    ofReal_norm, ENNReal.mul_inv_cancel (by simp [hP, hQ])
+    (ENNReal.mul_ne_top (by simp) (by simp)), one_mul]
 
 /-- Integration against `|det g| ^ (-(d |ι|)) dg` over the square matrices is invariant under left
 and right multiplication by invertible matrices: this is the Haar integral of the general linear

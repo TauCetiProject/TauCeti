@@ -17,7 +17,6 @@ import TauCeti.Probability.Distributions.Wishart.MatrixGamma
 import TauCeti.Probability.RandomMatrices.BetaEnsemble.Laguerre.Eigenvalues
 import TauCeti.Probability.RandomMatrices.BetaEnsemble.Laguerre.Normalization
 import TauCeti.Probability.RandomMatrices.Ginibre.Invariant
-import TauCeti.Topology.Order.FiniteFamily
 
 /-!
 # Eigenvalues of Wishart matrices
@@ -124,9 +123,7 @@ theorem map_orderedEigenvalues_nonsingularWishartMeasure_one {ν : ℝ} (hν : (
     (nonsingularWishartMeasure ν (1 : Matrix (Fin p) (Fin p) ℝ)).map orderedEigenvalues =
       (p ! : ℝ≥0∞) • (laguerreBetaEnsemble 1 ((ν - p - 1) / 2) p).restrict {x | StrictAnti x} := by
   rw [nonsingularWishartMeasure_one_eq_map_prod_haarProb hν,
-    map_orderedEigenvalues_map_selfAdjointConj_diagonal]
-  exact (Measure.ae_smul_measure (ae_restrict_mem isOpen_setOf_strictAnti.measurableSet) _).mono
-    fun _ hd ↦ hd.antitone
+    map_orderedEigenvalues_map_selfAdjointConj_diagonal_smul_restrict]
 
 /-- **Ordered eigenvalue density of a Wishart matrix** with the explicit Gamma-product
 normalization. For `ν > p - 1`, the decreasing eigenvalue vector of the Wishart law of degree `ν`
