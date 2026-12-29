@@ -28,6 +28,8 @@ injective, which is the first half of that presentation.
 * `DirectSum.shiftLinearMap_lof`: the shift on a single summand.
 * `DirectSum.shiftLinearMap_apply_add`, `DirectSum.shiftLinearMap_apply_of_forall_ne`: the
   components of a shifted element.
+* `DirectSum.shiftLinearMap_shiftLinearMap_eq_zero`: two shifts compose to zero if the maps on the
+  summands do.
 * `DirectSum.id_sub_shiftLinearMap_injective`: for a sequence of modules, `id - shift` is injective.
 * `DirectSum.lmap_shiftLinearMap`: summandwise maps `g i : M i → N i` commuting with two families
   of maps `M i → M (i + s)` and `N i → N (i + s)` commute with the corresponding shifts.
@@ -88,6 +90,16 @@ theorem lmap_shiftLinearMap (s : ι) {f : ∀ i, M i →ₗ[R] M (i + s)}
   | zero => simp
   | of i x => rw [← lof_eq_of R, shiftLinearMap_lof, lmap_lof, lmap_lof, shiftLinearMap_lof, h]
   | add x y hx hy => rw [map_add, map_add, hx, hy, map_add, map_add]
+
+/-- The composition of the shifts along `f` and `g` vanishes if `g (i + s) ∘ f i = 0` for all `i`.
+For instance, the shift by `1` along the differentials of a cochain complex squares to zero. -/
+theorem shiftLinearMap_shiftLinearMap_eq_zero (s t : ι) {f : ∀ i, M i →ₗ[R] M (i + s)}
+    {g : ∀ i, M i →ₗ[R] M (i + t)} (h : ∀ i x, g (i + s) (f i x) = 0) (x : ⨁ i, M i) :
+    shiftLinearMap t g (shiftLinearMap s f x) = 0 := by
+  induction x using DirectSum.induction_on with
+  | zero => simp
+  | of i x => rw [← lof_eq_of R, shiftLinearMap_lof, shiftLinearMap_lof, h, map_zero]
+  | add x y hx hy => rw [map_add, map_add, hx, hy, add_zero]
 
 /-- For a sequence of modules with transition maps `f i : P i → P (i + 1)`, the map `id - shift` on
 `⨁ i, P i` is injective. -/
