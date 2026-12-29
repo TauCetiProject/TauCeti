@@ -132,7 +132,8 @@ wherever both factors are (`Distribution.singularSupport_product_subset`).
 * `Distribution.product_apply_of_apply_eq_integral_right`,
   `Distribution.product_apply_of_apply_eq_integral_left`, `Distribution.ofFun_product`,
   `Distribution.product_ofFun`: the product with a smooth function is multiplication by that
-  function.
+  function; `Distribution.ofFun_product_ofFun`: on a locally integrable function it is the
+  pointwise product.
 * `Distribution.smulLeftCLMOfContDiffOn_product`, `Distribution.product_smulLeftCLMOfContDiffOn`:
   multiplying either factor by a smooth function multiplies the product by it,
   `(g S) T = g (S T) = S (g T)`.
@@ -918,6 +919,28 @@ theorem product_ofFun {g : E → ℝ} (hg : ContDiffOn ℝ ∞ g Ω)
     (h : ∀ x, NoOppositeCovectorsOn T (ofFun Ω (fun y ↦ (g y : ℂ)) volume ⊤) {x}) :
     T.product (ofFun Ω (fun y ↦ (g y : ℂ)) volume ⊤) h = smulLeftCLMOfContDiffOn hg T := by
   rw [← product_comm h, ofFun_product hg]
+
+/-- **The product of a smooth function and a locally integrable function.** If `u` is smooth on `Ω`
+and `v` is locally integrable on `Ω`, the product of their distributions is the distribution of
+their pointwise product. -/
+theorem ofFun_product_ofFun {u v : E → ℂ} (hu : ContDiffOn ℝ ∞ u Ω)
+    (hv : LocallyIntegrableOn v Ω)
+    (h : ∀ x, NoOppositeCovectorsOn (ofFun Ω u volume ⊤) (ofFun Ω v volume ⊤) {x}) :
+    (ofFun Ω u volume ⊤).product (ofFun Ω v volume ⊤) h =
+      ofFun Ω (fun x ↦ u x * v x) volume ⊤ := by
+  have huv : LocallyIntegrableOn (fun x ↦ u x * v x) Ω :=
+    hv.continuousOn_smul Ω.isOpen.isLocallyClosed hu.continuousOn
+  ext ψ
+  obtain ⟨χ, hχ⟩ := TestFunction.exists_coe_eq_smul_of_contDiffOn hu
+    (TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM ψ)
+  rw [product_apply_of_apply_eq_integral_left h Ω.isOpen hu
+      (fun _ _ ↦ ofFun_apply (hu.continuousOn.locallyIntegrableOn Ω.isOpen.measurableSet))
+      ψ.tsupport_subset (χ := χ) (fun x ↦ by simp [hχ, mul_comm]),
+    complexPairing_ofFun hv, ofFun_apply huv]
+  congr with x
+  simp only [hχ, TestFunction.postcompCLM_apply, Function.comp_apply, Complex.ofRealCLM_apply,
+    smul_eq_mul, Complex.real_smul]
+  ring
 
 /-- **The product with a multiple.** Multiplying the first factor by a function `g`, real and
 smooth on `Ω`, multiplies the product by `g`: `(g S) T = g (S T)`. -/
