@@ -41,6 +41,8 @@ to the class of `b`, and it matches the basic classes. It reduces questions abou
   isomorphism if and only if `b` is basic.
 * `TauCeti.MaxUnramifiedCompletion.scalarConj_sigmaCentralizerBaseChangeIsoOfIsBasic_hom`:
   `σ(ψ) = ψ ∘ Ad(b)`.
+* `TauCeti.MaxUnramifiedCompletion.KottwitzSet.sigmaCentralizerEquiv_def`: the bijection
+  `B(J_b) ≃ B(G)` is the general bijection `AlgHom.TwistedConjClasses.innerTwistEquiv` for `ψ`.
 * `TauCeti.MaxUnramifiedCompletion.KottwitzSet.sigmaCentralizerEquiv_mk`,
   `TauCeti.MaxUnramifiedCompletion.KottwitzSet.sigmaCentralizerEquiv_symm_mk`,
   `TauCeti.MaxUnramifiedCompletion.KottwitzSet.sigmaCentralizerEquiv_mk_one`,
@@ -119,6 +121,14 @@ noncomputable def sigmaCentralizerEquiv : KottwitzSet E (sigmaCentralizer b) ≃
   AlgHom.TwistedConjClasses.innerTwistEquiv (sigmaCentralizerBaseChangeIsoOfIsBasic hb) b
     (scalarConj_sigmaCentralizerBaseChangeIsoOfIsBasic_hom hb)
 
+/-- The bijection `sigmaCentralizerEquiv` is the general bijection
+`AlgHom.TwistedConjClasses.innerTwistEquiv` for the isomorphism `ψ : G_{Breve E} ≅ (J_b)_{Breve E}`
+given by `sigmaCentralizerBaseChangeIsoOfIsBasic`. -/
+theorem sigmaCentralizerEquiv_def : sigmaCentralizerEquiv hb =
+    AlgHom.TwistedConjClasses.innerTwistEquiv (sigmaCentralizerBaseChangeIsoOfIsBasic hb) b
+      (scalarConj_sigmaCentralizerBaseChangeIsoOfIsBasic_hom hb) :=
+  (rfl)
+
 /-- The bijection sends the class of `c ∈ J_b(Breve E) ⊆ G(Breve E ⊗[E] Breve E)` to the class of
 `c' b`, where `c' ∈ G(Breve E)` is the image of `c` under the multiplication
 `Breve E ⊗[E] Breve E → Breve E`. -/
@@ -127,7 +137,7 @@ theorem sigmaCentralizerEquiv_mk (c : WithConv (sigmaCentralizer b →ₐ[E] Bre
     sigmaCentralizerEquiv hb (.mk _ c) =
       .mk _ (AlgHom.mapValue (Algebra.TensorProduct.lmul' E)
         (sigmaCentralizerPointsMulEquiv b (Breve E) c : WithConv (H →ₐ[E] _)) * b) := by
-  rw [sigmaCentralizerEquiv, AlgHom.TwistedConjClasses.innerTwistEquiv_mk,
+  rw [sigmaCentralizerEquiv_def, AlgHom.TwistedConjClasses.innerTwistEquiv_mk,
     sigmaCentralizerBaseChangeIsoOfIsBasic_inv, sigmaCentralizerPointsMulEquiv_def]
   exact congrArg (fun x ↦ MonoidHom.TwistedConjClasses.mk _ (x * b))
     (equiv_symm_mapOver_toBaseChangeTwistedCentralizer (L := Breve E) _ b c)
@@ -140,7 +150,7 @@ theorem sigmaCentralizerEquiv_symm_mk (d : WithConv (H →ₐ[E] Breve E)) :
       .mk _ ((equiv E (sigmaCentralizer b) (Breve E)).symm
         (mapOver (sigmaCentralizerBaseChangeIsoOfIsBasic hb).hom
           (equiv E (_root_.CommHopfAlgCat.of E H) (Breve E) (d * b⁻¹)))) := by
-  rw [sigmaCentralizerEquiv]
+  rw [sigmaCentralizerEquiv_def]
   exact AlgHom.TwistedConjClasses.innerTwistEquiv_symm_mk
     (sigmaCentralizerBaseChangeIsoOfIsBasic hb) b _ d
 
@@ -153,8 +163,9 @@ theorem sigmaCentralizerEquiv_mk_one :
 /-- A class in `B(J_b)` is basic if and only if its image in `B(G)` is basic. -/
 @[simp]
 theorem isBasic_sigmaCentralizerEquiv_iff {x : KottwitzSet E (sigmaCentralizer b)} :
-    IsBasic (sigmaCentralizerEquiv hb x) ↔ x.IsBasic :=
-  isBasic_innerTwistEquiv_iff _
+    IsBasic (sigmaCentralizerEquiv hb x) ↔ x.IsBasic := by
+  rw [sigmaCentralizerEquiv_def]
+  exact isBasic_innerTwistEquiv_iff _
 
 /-- **The basic elements are the elements by which `G` can be twisted.** The class of `b` is basic
 if and only if there are an affine group `G'` over `E` and an isomorphism
