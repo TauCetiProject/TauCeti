@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Continuous.Irreducible
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 public import TauCeti.RepresentationTheory.Continuous.Unitary.UnitarilyEquivalent
 import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
+import TauCeti.Analysis.InnerProductSpace.Projection.Scalar
 import TauCeti.Analysis.VonNeumannAlgebra.BorelCalculus
 import TauCeti.RepresentationTheory.Continuous.InvariantComplement
 import TauCeti.RepresentationTheory.Continuous.Unitary.VonNeumann
@@ -168,12 +169,6 @@ theorem IsUnitary.isTopologicallyIrreducible_of_forall_exists_eq_smul_one {𝕜 
   have : CompleteSpace W := hW.completeSpace_coe
   obtain ⟨c, hc⟩ := h W.starProjection fun g ↦
     ContinuousLinearMap.ext fun v ↦ (hπ.starProjection_apply_comm hinv g v).symm
-  have hcv (v : H) : c • v ∈ W := by
-    simpa [hc] using W.starProjection_apply_mem v
-  rcases eq_or_ne c 0 with rfl | hc0
-  · left
-    rw [← W.range_starProjection, hc]
-    simp
-  · exact .inr <| Submodule.eq_top_iff'.2 fun v ↦ (W.smul_mem_iff hc0).1 (hcv v)
+  exact Submodule.eq_bot_or_eq_top_of_starProjection_eq_smul (DFunLike.congr_fun hc)
 
 end ContRepresentation
