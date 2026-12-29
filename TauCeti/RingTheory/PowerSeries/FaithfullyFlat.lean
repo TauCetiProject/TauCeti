@@ -17,7 +17,6 @@ import TauCeti.RingTheory.Flat.LocalCriterion
 import TauCeti.RingTheory.Ideal.TensorProduct
 import TauCeti.RingTheory.PowerSeries.Adic.Module
 import TauCeti.RingTheory.PowerSeries.Basic
-import TauCeti.RingTheory.PowerSeries.Dvd
 import TauCeti.RingTheory.PowerSeries.Ideal
 
 /-!
@@ -64,15 +63,19 @@ open Module
 
 namespace PowerSeries
 
-variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
-
 /-- **`Tor₁` with `R⟦X⟧ ⧸ (X)` vanishes.** For every `R`-algebra `S`, flat or not, the map
-`S⟦X⟧ ⊗ (X) → S⟦X⟧ ⊗ R⟦X⟧` over `R⟦X⟧` is injective, since `X` is a nonzerodivisor of `S⟦X⟧`. -/
-theorem span_X_subtype_lTensor_injective :
-    Function.Injective ((Ideal.span {(X : R⟦X⟧)}).subtype.lTensor S⟦X⟧) :=
-  Ideal.span_singleton_subtype_lTensor_injective <| by
-    rw [algebraMap_X]
-    exact X_mem_nonZeroDivisors S
+`S⟦X⟧ ⊗ (X) → S⟦X⟧ ⊗ R⟦X⟧` over `R⟦X⟧` is injective, since multiplication by `X` is injective on
+`S⟦X⟧`. For commutative rings this is the vanishing of `Tor₁`; over commutative semirings only the
+injectivity is meaningful. -/
+theorem span_X_subtype_lTensor_injective {R S : Type*} [CommSemiring R] [CommSemiring S]
+    [Algebra R S] : Function.Injective ((Ideal.span {(X : R⟦X⟧)}).subtype.lTensor S⟦X⟧) :=
+  (LinearMap.lTensor_inj_iff_rTensor_inj _ _).2 <|
+    IsSMulRegular.span_singleton_subtype_rTensor_injective <|
+      (isSMulRegular_algebraMap_iff S⟦X⟧).1 <| by
+        rw [algebraMap_X]
+        exact X_mul_injective
+
+variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
 
 /-- Modulo `X`, the coefficient extension `R⟦X⟧ → S⟦X⟧` is the flat map `R → S`. -/
 private theorem flat_quotient_span_X [Flat R S] :

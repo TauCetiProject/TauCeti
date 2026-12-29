@@ -12,6 +12,7 @@ import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.LinearAlgebra.Quotient.Subquotient
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.Filtration.Demazure.BaseChange
+import TauCeti.RingTheory.Flat.QuotientIdeal
 import TauCeti.RingTheory.Ideal.Maps
 
 /-!
@@ -677,8 +678,7 @@ theorem quotientAwayNatCastBaseChangeEquiv_tmul_mk (b : B') (v : Λ₀.toSubmodu
   have := Localization.isScalarTower_awayNatCastMap n f
   have := Localization.isLocalization_algebraMapSubmonoid_powers_natCast n f
   rw [quotientAwayNatCastBaseChangeEquiv, quotientBaseChangeEquiv_tmul_mk]
-  exact congrArg _ (Subtype.ext (congrArg (b • ·)
-    (congrFun (RingHom.coe_compLeft_linearMap (Localization.awayNatCastMap n f) κ) v)))
+  exact congrArg _ (Subtype.ext <| funext fun _ ↦ by simp [RingHom.algebraMap_toAlgebra])
 
 /-- The steps of the filtration of a base change are the base changes of the steps. -/
 theorem map_quotientAwayNatCastBaseChangeEquiv_baseChange_N (i : ℕ) :
@@ -703,7 +703,8 @@ theorem step_awayNatCastBaseChange (i : ℕ) : (x.awayNatCastBaseChange f h).ste
   rw [x.awayNatCastBaseChange_eq_baseChange f h (Ideal.map_span_natCast _ n)
       Ideal.span_natCast_subtype_lTensor_injective
       ((ProjectiveLattice.awayNatCastBaseChange_eq_baseChange f Λ₀).symm.trans h),
-    step_baseChange, RingHom.coe_compLeft_linearMap]
+    step_baseChange]
+  exact congrArg _ (Set.image_congr fun _ _ ↦ funext fun _ ↦ by simp [RingHom.algebraMap_toAlgebra])
 
 /-- Base change along the identity is the identity. -/
 @[simp]
