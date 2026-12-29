@@ -618,8 +618,7 @@ private theorem wassersteinEDist_isolatedCount_mem_Icc_sqrt
   have : Nontrivial V := by
     by_contra h
     have := not_nontrivial_iff_subsingleton.1 h
-    rw [variance_eq_integral Measurable.of_discrete.aemeasurable] at hvar
-    simp [Subsingleton.elim _ (⊥ : SimpleGraph V)] at hvar
+    exact hvar.ne' (variance_isolatedCount_of_subsingleton p)
   have hn : 1 ≤ Fintype.card V := Fintype.card_pos
   have hn' : (1 : ℝ) ≤ Fintype.card V := by exact_mod_cast hn
   have hnp : 1 ≤ Fintype.card V * (p : ℝ) := by
