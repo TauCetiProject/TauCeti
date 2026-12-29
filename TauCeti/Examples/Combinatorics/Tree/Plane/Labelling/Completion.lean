@@ -22,15 +22,6 @@ open Finset
 
 namespace TauCeti.Examples.Completion
 
-/-- The distributions of one edge among two vertices. -/
-theorem piAntidiag_one :
-    (univ : Finset (Fin 2)).piAntidiag 1 = {![1, 0], ![0, 1]} := by
-  ext m
-  simp only [mem_piAntidiag, Fin.sum_univ_two, mem_insert, mem_singleton, funext_iff,
-    Fin.forall_fin_two]
-  simp
-  omega
-
 /-- The sum in the count of the completions, when one edge remains and the revealed vertex is a
 child of the root with the label `1`. -/
 theorem sum_completions (x : LabelledTree 2) {k : ℕ} (hk : x.visit k = (1, 0)) :
@@ -39,8 +30,8 @@ theorem sum_completions (x : LabelledTree 2) {k : ℕ} (hk : x.visit k = (1, 0))
   have h₁ : x.ancestorLabel k 1 = 0 := by rw [x.ancestorLabel_of_le (by rw [hk]), hk]
   have h₂ : positiveLabelCount 1 0 = 1 := positiveLabelCount_succ_zero 0
   have h₃ : positiveLabelCount 1 1 = 2 := by simp [positiveLabelCount_succ_succ 0 0]
-  rw [piAntidiag_one, sum_pair (by simp)]
-  simp [h₁, h₂, h₃]
+  rw [piAntidiag_univ_fin_eq_antidiagonalTuple, Nat.antidiagonalTuple_two, sum_map]
+  simp [Nat.antidiagonal_succ, h₁, h₂, h₃]
 
 -- The first step goes to a child with the label `1`: there are four completions.
 example {x : LabelledTree 2} (hx : x ∈ LabelledTree.positive 2 1) (h : x.visit 1 = (1, 0)) :

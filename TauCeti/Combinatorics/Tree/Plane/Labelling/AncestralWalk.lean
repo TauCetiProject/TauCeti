@@ -80,8 +80,8 @@ theorem visit_of_le (x : LabelledTree n) {k : ℕ} (hk : 2 * n ≤ k) : x.visit 
 @[simp] theorem visit_zero (x : LabelledTree n) : x.visit 0 = (0, 0) := by
   simp [visit_def, x.property.2.apply_nil]
 
-/-- At a time `k` the number of steps made so far exceeds the depth by twice the number of edges
-that have been explored completely. -/
+/-- At a time `k ≤ 2 * n` the number of steps made so far exceeds the depth of the visited vertex by
+an even number `2 * r`. -/
 theorem exists_visit_fst_add_two_mul_eq (x : LabelledTree n) {k : ℕ} (hk : k ≤ 2 * n) :
     ∃ r, (x.visit k).1 + 2 * r = k := by
   have hn : 2 * (x.val.1.size - 1) = 2 * n := by rw [x.property.1, Nat.add_sub_cancel]

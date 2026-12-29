@@ -331,8 +331,9 @@ theorem existsUnique_exploresAfter (y : LabelledTree n) (hk : k ≤ 2 * n) (hh :
   have hy : y.ExploresAfter k z := exploresAfter_iff.2 ⟨hk, hh, hz⟩
   exact ⟨z, hy, fun z' hz' ↦ hz'.unique hy⟩
 
-/-- At a time `k` the number of remaining steps exceeds the depth by twice the number of edges that
-have not been visited. -/
+/-- At a time `k ≤ 2 * n` the number of remaining steps exceeds the depth of the visited vertex by
+an even number `2 * r`. By `TauCeti.LabelledTree.ExploresAfter.add_eq`, `r` is the total number of
+edges of the trees explored after the time `k`. -/
 theorem exists_add_visit_fst_add_two_mul_eq (y : LabelledTree n) (hk : k ≤ 2 * n) :
     ∃ r, k + (y.visit k).1 + 2 * r = 2 * n :=
   have ⟨_, hz, _⟩ := existsUnique_exploresAfter y hk rfl

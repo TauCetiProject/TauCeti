@@ -142,26 +142,38 @@ theorem ncard_positive_inter_visitAtom_two_mul {x : LabelledTree n} (hx : x ∈ 
       (by rw [visit_mirror, Nat.sub_sub_self hk, hh]) (by omega),
     ancestorLabel_mirror, Nat.sub_sub_self hk]
 
-/-- **Conditional independence of the explored trees.** Let `x` have positive labels when started at
-the label `i`, and let its depth-first walk be at a vertex of depth `h` at the time `k`. Under the
-uniform law on the labelled trees with positive labels, given that the visits up to the time `k` are
-those of `x` and that the trees explored after this time have `m 0, …, m h` edges, these trees are
-independent, and the tree attached to the ancestor at depth `j` is uniform on the labelled trees
-with `m j` edges and positive labels when started at the label of this ancestor. The statement is
-multiplied through by the probability of the conditioning. -/
-theorem positiveLaw_real_visitAtom_exploresAfter {x : LabelledTree n} (hx : x ∈ positive n i)
-    (hh : (x.visit k).1 = h) (m : Fin (h + 1) → ℕ) (B : ∀ j, Set (LabelledTree (m j))) :
+/-- **Conditional independence of the explored trees.** Let the depth-first walk around `x` be at a
+vertex of depth `h` at the time `k`. Under the uniform law on the labelled trees with positive
+labels when started at the label `i`, given that the visits up to the time `k` are those of `x` and
+that the trees explored after this time have `m 0, …, m h` edges, these trees are independent, and
+the tree attached to the ancestor at depth `j` is uniform on the labelled trees with `m j` edges and
+positive labels when started at the label of this ancestor. The statement is multiplied through by
+the probability of the conditioning, so it also holds when this probability is zero, in particular
+when the vertex visited at the time `k` does not have depth `h`. -/
+theorem positiveLaw_real_visitAtom_exploresAfter (x : LabelledTree n) (m : Fin (h + 1) → ℕ)
+    (B : ∀ j, Set (LabelledTree (m j))) :
     (positiveLaw n i).real {y ∈ visitAtom 0 k x | ∃ z : ∀ j, LabelledTree (m j),
         (∀ j, z j ∈ B j) ∧ y.ExploresAfter k fun j ↦ ⟨m j, z j⟩} =
       (positiveLaw n i).real {y ∈ visitAtom 0 k x | ∃ z : ∀ j, LabelledTree (m j),
         y.ExploresAfter k fun j ↦ ⟨m j, z j⟩} *
       ∏ j, (positiveLaw (m j) ((i : ℤ) + x.ancestorLabel k j).toNat).real (B j) := by
-  by_cases hm : k + h + 2 * ∑ j, m j = 2 * n
-  · have key (B : ∀ j, Set (LabelledTree (m j))) :
-        (positive n i ∩ {y ∈ visitAtom 0 k x | ∃ z : ∀ j, LabelledTree (m j),
+  rcases (positive n i ∩ {y ∈ visitAtom 0 k x | ∃ z : ∀ j, LabelledTree (m j),
+    y.ExploresAfter k fun j ↦ ⟨m j, z j⟩}).eq_empty_or_nonempty with he | ⟨x', hx, hx', z, hz⟩
+  · -- The conditioning has probability zero.
+    have he' : positive n i ∩ {y ∈ visitAtom 0 k x | ∃ z : ∀ j, LabelledTree (m j),
+        (∀ j, z j ∈ B j) ∧ y.ExploresAfter k fun j ↦ ⟨m j, z j⟩} = ∅ :=
+      Set.subset_empty_iff.1 fun y ⟨hy, hyx, z, _, hz⟩ ↦ he.subset ⟨hy, hyx, z, hz⟩
+    simp only [positiveLaw_real_apply, he, he', Set.ncard_empty, Nat.cast_zero, zero_div, zero_mul]
+  · -- Replace `x` by a labelled tree with positive labels and the same visits up to the time `k`.
+    have hatom : visitAtom 0 k x = visitAtom 0 k x' := Set.ext fun y ↦ by
+      simp only [mem_visitAtom]
+      exact forall₂_congr fun j hj ↦ by rw [mem_visitAtom.1 hx' j hj]
+    rw [hatom, ← ancestorLabel_eq_of_mem_visitAtom (.inl hx')]
+    have key (B : ∀ j, Set (LabelledTree (m j))) :
+        (positive n i ∩ {y ∈ visitAtom 0 k x' | ∃ z : ∀ j, LabelledTree (m j),
           (∀ j, z j ∈ B j) ∧ y.ExploresAfter k fun j ↦ ⟨m j, z j⟩}).ncard =
-          ∏ j, (positive (m j) ((i : ℤ) + x.ancestorLabel k j).toNat ∩ B j).ncard := by
-      rw [← ncard_mem_visitAtom_exploresAfter x hh m hm]
+          ∏ j, (positive (m j) ((i : ℤ) + x'.ancestorLabel k j).toNat ∩ B j).ncard := by
+      rw [← ncard_mem_visitAtom_exploresAfter x' hz.visit_fst m hz.add_eq]
       congr 1
       ext y
       refine ⟨fun ⟨hy, hyx, z, hzB, hz⟩ ↦
@@ -171,20 +183,11 @@ theorem positiveLaw_real_visitAtom_exploresAfter {x : LabelledTree n} (hx : x �
     have huniv := key fun _ ↦ Set.univ
     simp only [Set.mem_univ, implies_true, true_and, Set.inter_univ, ncard_positive] at huniv
     have hne (j : Fin (h + 1)) :
-        (positiveLabelCount ((i : ℤ) + x.ancestorLabel k j).toNat (m j) : ℝ) ≠ 0 := by
-      rw [← ncard_positive, Nat.cast_ne_zero]
-      exact ((Set.ncard_pos (Set.toFinite _)).2
-        (positive_nonempty_iff.2 (by
-          have := add_ancestorLabel_pos hx k j; omega))).ne'
+        (positiveLabelCount ((i : ℤ) + x'.ancestorLabel k j).toNat (m j) : ℝ) ≠ 0 :=
+      Nat.cast_ne_zero.2 <| (positiveLabelCount_pos_iff.2 <|
+        Int.lt_toNat.2 <| mod_cast add_ancestorLabel_pos hx k j).ne'
     simp only [positiveLaw_real_apply, key, huniv, prod_div_distrib, Nat.cast_prod]
     rw [div_mul_div_comm, mul_comm (positiveLabelCount i n : ℝ),
       mul_div_mul_left _ _ (prod_ne_zero_iff.2 fun j _ ↦ hne j)]
-  · -- No labelled tree explores trees with the wrong total number of edges.
-    have hempty (P : (∀ j, LabelledTree (m j)) → Prop) : {y ∈ visitAtom 0 k x |
-        ∃ z : ∀ j, LabelledTree (m j), P z ∧ y.ExploresAfter k fun j ↦ ⟨m j, z j⟩} = ∅ :=
-      Set.eq_empty_iff_forall_notMem.2 fun y ⟨_, z, _, hz⟩ ↦ hm hz.add_eq
-    have := hempty fun _ ↦ True
-    simp only [true_and] at this
-    rw [hempty, this, measureReal_empty, zero_mul]
 
 end TauCeti.LabelledTree
