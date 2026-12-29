@@ -137,9 +137,8 @@ open Equiv.Perm
 `q`-factorial `[n]_q!` (MacMahon). -/
 theorem sum_pow_maj_descentSet {R : Type*} [CommSemiring R] (q : R) (n : ℕ) :
     ∑ σ : Equiv.Perm (Fin n), q ^ maj (descentSet σ) = qFactorial q n := by
-  rw [qFactorial_eq_prod_Icc, ← sum_pow_permCoxeterSystem_length,
-    ← (foataBijection n).sum_comp fun σ ↦ q ^ (permCoxeterSystem n).length σ]
-  simp [permCoxeterSystem_length_eq_card_inversion, ← inversions_univ]
+  rw [← sum_pow_card_inversions, ← (foataBijection n).sum_comp fun σ ↦ q ^ #(univ.inversions σ)]
+  simp
 
 /-- **The major index and the inverse major index have a symmetric joint distribution**: as many
 permutations of `Fin n` have `maj = j` and `imaj = k` as have `maj = k` and `imaj = j`. -/

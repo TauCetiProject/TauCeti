@@ -169,6 +169,16 @@ theorem diffeomorphProdFiber_symm_apply (q : M × {x : X // p x = Codiscrete.mk 
     (diffeomorphProdFiber I K p m₀).symm q = (GroupoidAction.equivProdFiber p m₀).symm q :=
   (rfl)
 
+/-- The smooth trivialisation is equivariant for the action of the pair groupoid on the product
+`M × p⁻¹(m₀) → M`. -/
+theorem isEquivariant_diffeomorphProdFiber :
+    letI := IsLieGroupoidAction.fiberChartedSpace I (I.prod I)
+      (isRegularValue_anchor I K p (Codiscrete.mk m₀))
+    GroupoidAction.IsEquivariant p
+      (fun q : M × {x : X // p x = Codiscrete.mk m₀} ↦ Codiscrete.mk q.1)
+      (diffeomorphProdFiber I K p m₀) :=
+  GroupoidAction.isEquivariant_equivProdFiber m₀
+
 end Trivialization
 
 /-! ### Smooth actions from smooth trivialisations -/
