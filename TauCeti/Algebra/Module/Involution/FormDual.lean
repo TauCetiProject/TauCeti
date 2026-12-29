@@ -520,24 +520,22 @@ def prodForm (b : P ≃ₗ[R] J.FormDual P) (b' : Q ≃ₗ[R] J.FormDual Q) :
 theorem prodForm_apply (b : P ≃ₗ[R] J.FormDual P) (b' : Q ≃ₗ[R] J.FormDual Q) (x y : P × Q) :
     J.prodForm b b' x y = b x.1 y.1 + b' x.2 y.2 := (rfl)
 
+/-- The transpose of the orthogonal sum `(x, y) ↦ B x.1 y.1 + B' x.2 y.2` of two pairings is the
+orthogonal sum of their transposes. -/
+theorem formTranspose_formDualProdEquiv_comp_prodMap {P' Q' : Type*}
+    [AddCommMonoid P'] [Module R P'] [AddCommMonoid Q'] [Module R Q']
+    (B : P →ₗ[R] J.FormDual P') (B' : Q →ₗ[R] J.FormDual Q') :
+    J.formTranspose ((J.formDualProdEquiv P' Q').toLinearMap ∘ₗ B.prodMap B') =
+      (J.formDualProdEquiv P Q).toLinearMap ∘ₗ (J.formTranspose B).prodMap (J.formTranspose B') :=
+  LinearMap.ext fun _ ↦ FormDual.ext fun _ ↦ by simp
+
 /-- The orthogonal sum of symmetric pairings is symmetric. -/
 theorem formTranspose_prodForm {b : P ≃ₗ[R] J.FormDual P} {b' : Q ≃ₗ[R] J.FormDual Q}
     (hb : J.formTranspose b.toLinearMap = b.toLinearMap)
     (hb' : J.formTranspose b'.toLinearMap = b'.toLinearMap) :
     J.formTranspose (J.prodForm b b').toLinearMap = (J.prodForm b b').toLinearMap := by
-  refine LinearMap.ext fun x ↦ FormDual.ext fun y ↦ ?_
-  have h := apply_eq_apply_swap_of_formTranspose_eq hb y.1 x.1
-  have h' := apply_eq_apply_swap_of_formTranspose_eq hb' y.2 x.2
-  simp only [LinearEquiv.coe_toLinearMap] at h h'
-  simp [h, h']
-
-/-- The transpose of the orthogonal sum `(x, y) ↦ B x.1 y.1 + B' x.2 y.2` of two pairings is the
-orthogonal sum of their transposes. -/
-theorem formTranspose_formDualProdEquiv_comp_prodMap (B : P →ₗ[R] J.FormDual P)
-    (B' : Q →ₗ[R] J.FormDual Q) :
-    J.formTranspose ((J.formDualProdEquiv P Q).toLinearMap ∘ₗ B.prodMap B') =
-      (J.formDualProdEquiv P Q).toLinearMap ∘ₗ (J.formTranspose B).prodMap (J.formTranspose B') :=
-  LinearMap.ext fun _ ↦ FormDual.ext fun _ ↦ by simp
+  have h := J.formTranspose_formDualProdEquiv_comp_prodMap b.toLinearMap b'.toLinearMap
+  rwa [hb, hb'] at h
 
 /-- The orthogonal sum `C` of two forms `B` and `B'` with nonsingular symmetrizations `B + Bᵗ` and
 `B' + B'ᵗ` has nonsingular symmetrization `C + Cᵗ`. -/

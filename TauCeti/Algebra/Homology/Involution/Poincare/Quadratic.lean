@@ -339,6 +339,8 @@ theorem symmetrize_orthogonalSum :
     homologyMap_symmetrization_homologyMap_quadraticPairingComplexMap,
     homologyMap_symmetrization_homologyMap_quadraticPairingComplexMap,
     SymmetricPoincareComplex.orthogonalSum_form, symmetrize_form, symmetrize_form]
+  -- The two sides differ only in writing the underlying complexes as `X.symmetrize.complex` or as
+  -- `X.complex`, which agree by definition.
   rfl
 
 /-! ### The quadratic Poincaré complex of a nonsingular quadratic form -/
@@ -447,14 +449,7 @@ theorem exists_iso_orthogonalSum_ofForm :
           (formDualProdEquiv_comp_prodMap_add_formTranspose_self_bijective hb hb')).form := by
   let S := single (ModuleCat.{v} R) (down ℤ) 0
   have := preservesBinaryBiproducts_of_preservesBiproducts S
-  let e : (S.obj P ⊞ S.obj P') ≅ S.obj (.of R (P × P')) :=
-    (S.mapBiprod P P').symm ≪≫ S.mapIso (ModuleCat.biprodIsoProd P P')
-  have hl : biprod.inl ≫ e.hom = S.map (ModuleCat.ofHom (LinearMap.inl R P P')) := by
-    rw [Iso.trans_hom, Iso.symm_hom, Functor.mapBiprod_inv, biprod.inl_desc_assoc,
-      Functor.mapIso_hom, ← S.map_comp, ModuleCat.inl_comp_biprodIsoProd_hom]
-  have hr : biprod.inr ≫ e.hom = S.map (ModuleCat.ofHom (LinearMap.inr R P P')) := by
-    rw [Iso.trans_hom, Iso.symm_hom, Functor.mapBiprod_inv, biprod.inr_desc_assoc,
-      Functor.mapIso_hom, ← S.map_comp, ModuleCat.inr_comp_biprodIsoProd_hom]
+  let e : (S.obj P ⊞ S.obj P') ≅ S.obj (.of R (P × P')) := S.mapBiprodIsoProd P P'
   -- The inverse of the symmetrization of the orthogonal sum is the product of the inverses.
   have hs (f : J.FormDual (P × P')) :
       (LinearEquiv.ofBijective _
@@ -479,7 +474,8 @@ theorem exists_iso_orthogonalSum_ofForm :
         (formDualProdEquiv_comp_prodMap_add_formTranspose_self_bijective hb hb')).form := by
     rw [map_add, homologyMap_quadraticPairingComplexMap_comp_apply,
       homologyMap_quadraticPairingComplexMap_comp_apply, ← formDualComplexMap_comp,
-      ← formDualComplexMap_comp, hl, hr, homologyMap_ofForm_form hb, homologyMap_ofForm_form hb',
+      ← formDualComplexMap_comp, S.inl_comp_mapBiprodIsoProd_hom,
+      S.inr_comp_mapBiprodIsoProd_hom, homologyMap_ofForm_form hb, homologyMap_ofForm_form hb',
       ← map_add, ← map_add, ofForm_form]
     congr 2
     refine LinearMap.ext fun f ↦ FormDual.ext fun f' ↦ ?_
