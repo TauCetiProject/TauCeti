@@ -22,8 +22,8 @@ import TauCeti.Topology.Order.Squeeze
 
 Let `A` be an adapted process with nondecreasing right-continuous paths, and let `V` be a strongly
 progressive process such that `∫_{(⊥, t]} ‖V‖² dA` is finite for every `t`, on every path. Let `Y`
-be a process with almost everywhere strongly measurable values and almost surely right-continuous
-paths, which `A` controls through `V`: for every stopping time `τ`,
+be a process whose norm `‖Y‖` has almost everywhere measurable values and almost surely
+right-continuous paths, and which `A` controls through `V`: for every stopping time `τ`,
 `E[sup_{t < τ} ‖Y_t‖²] ≤ E[A_{τ-} ∫_{(⊥, τ)} ‖V‖² dA]`. The elementary integrals `Y = V ●[B] X`
 satisfy these conditions if `A` is a control process of `X` and `X` has almost everywhere strongly
 measurable values and almost surely right-continuous paths. Then the maximal function of `Y` is
@@ -110,14 +110,14 @@ theorem MeasureTheory.Measure.controlNormSq_hittingAfter_le [ENorm E] (V : ι �
 
 namespace MeasureTheory.Adapted
 
-variable [SeminormedAddCommGroup E] [TopologicalSpace G] [ContinuousENorm G]
+variable [SeminormedAddCommGroup E] [ENorm G]
   (hA : Adapted 𝓕 A) (hA_mono : ∀ ω, Monotone (A · ω)) (hA_rc : ∀ ω, IsRightContinuous (A · ω))
 
 include hA hA_mono hA_rc
 
 /-- **An inequality of Lenglart type for controlled processes.** Let `A` be adapted, with
 nondecreasing right-continuous paths, and let `V` be strongly progressive, with
-`∫_{(⊥, t]} ‖V‖² dA` finite for every `t`, on every path. Let `Y` have almost everywhere strongly
+`∫_{(⊥, t]} ‖V‖² dA` finite for every `t`, on every path. Let the norm `‖Y‖` have almost everywhere
 measurable values and almost surely right-continuous paths. If
 `E[sup_{t < τ} ‖Y_t‖²] ≤ E[A_{τ-} ∫_{(⊥, τ)} ‖V‖² dA]` for every stopping time `τ`, then, for
 `0 < ε < ∞`, `P(sup_{t ≤ T} ‖Y_t‖ ≥ ε) ≤ η P(Ω) / ε² + P(A_T⁺ ∫_{(⊥, T]} ‖V‖² dA ≥ η)`, where
@@ -125,7 +125,7 @@ measurable values and almost surely right-continuous paths. If
 theorem measure_le_iSup_eNorm_le_of_lintegral_iSup_le {V : ι → Ω → E} {Y : ι → Ω → G}
     (hV : IsStronglyProgressive 𝓕 V)
     (hV_fin : ∀ ω t, ∫⁻ s in Ioc ⊥ t, ‖V s ω‖ₑ ^ 2 ∂(stieltjesMeasureOfMono (A · ω)) ≠ ∞)
-    (hY : ∀ t, AEStronglyMeasurable (Y t) P) (hY_rc : ∀ᵐ ω ∂P, IsRightContinuous (Y · ω))
+    (hY : ∀ t, AEMeasurable (‖Y t ·‖ₑ) P) (hY_rc : ∀ᵐ ω ∂P, IsRightContinuous (‖Y · ω‖ₑ))
     (h : ∀ {τ : Ω → WithTop ι}, IsStoppingTime 𝓕 τ →
       ∫⁻ ω, ⨆ (t : ι) (_ : (t : WithTop ι) < τ ω), ‖Y t ω‖ₑ ^ 2 ∂P ≤ P.controlNormSq A τ V)
     (T : ι) {ε : ℝ≥0∞} (hε : ε ≠ 0) (hε_top : ε ≠ ∞) (η : ℝ≥0∞) :
@@ -149,10 +149,10 @@ theorem measure_le_iSup_eNorm_le_of_lintegral_iSup_le {V : ι → Ω → E} {Y :
   have hρ : IsStoppingTime 𝓕 ρ := hC_adapted.isStoppingTime_hittingAfter_of_monotone hC_mono hC_rc
     isClosed_Ici (IsUpperSet.Ici _) ⊥
   have h_meas : AEMeasurable (fun ω ↦ ⨆ (t : ι) (_ : (t : WithTop ι) < ρ ω), ‖Y t ω‖ₑ ^ 2) P := by
-    refine aemeasurable_iSup_lt (fun t ↦ (hY t).eNorm.pow_const 2) ?_
+    refine aemeasurable_iSup_lt (fun t ↦ (hY t).pow_const 2) ?_
       fun t ↦ (𝓕.le t _ (hρ.measurableSet_gt t)).nullMeasurableSet
     filter_upwards [hY_rc] with ω hω t _
-    exact hω.continuous_comp ((ENNReal.continuous_pow 2).comp continuous_eNorm) t
+    exact hω.continuous_comp (ENNReal.continuous_pow 2) t
   have h_sub : {ω | ε ≤ ⨆ t ≤ T, ‖Y t ω‖ₑ} ⊆
       {ω | ε ^ 2 ≤ ⨆ (t : ι) (_ : (t : WithTop ι) < ρ ω), ‖Y t ω‖ₑ ^ 2} ∪ {ω | η ≤ C T ω} := by
     intro ω (hω : ε ≤ _)
@@ -172,16 +172,16 @@ theorem measure_le_iSup_eNorm_le_of_lintegral_iSup_le {V : ι → Ω → E} {Y :
 
 /-- **Convergence of controlled processes to `0`.** On a finite measure space, let `A` be adapted,
 with nondecreasing right-continuous paths. Let `V k` be strongly progressive, with
-`∫_{(⊥, t]} ‖V k‖² dA` finite for every `t`, on every path, and let `Y k` have almost everywhere
-strongly measurable values and almost surely right-continuous paths. Suppose that
+`∫_{(⊥, t]} ‖V k‖² dA` finite for every `t`, on every path, and let the norm `‖Y k‖` have almost
+everywhere measurable values and almost surely right-continuous paths. Suppose that
 `E[sup_{t < τ} ‖Y k t‖²] ≤ E[A_{τ-} ∫_{(⊥, τ)} ‖V k‖² dA]` for every stopping time `τ`. If
 `∫_{(⊥, T]} ‖V k‖² dA → 0` almost surely, then `sup_{t ≤ T} ‖Y k t‖ → 0` in probability. -/
 theorem tendsto_measure_le_iSup_eNorm_of_lintegral_iSup_le [IsFiniteMeasure P] {κ : Type*}
     {l : Filter κ} [l.IsCountablyGenerated] {V : κ → ι → Ω → E} {Y : κ → ι → Ω → G}
     (hV : ∀ k, IsStronglyProgressive 𝓕 (V k))
     (hV_fin : ∀ k ω t, ∫⁻ s in Ioc ⊥ t, ‖V k s ω‖ₑ ^ 2 ∂(stieltjesMeasureOfMono (A · ω)) ≠ ∞)
-    (hY : ∀ k t, AEStronglyMeasurable (Y k t) P)
-    (hY_rc : ∀ k, ∀ᵐ ω ∂P, IsRightContinuous (Y k · ω))
+    (hY : ∀ k t, AEMeasurable (‖Y k t ·‖ₑ) P)
+    (hY_rc : ∀ k, ∀ᵐ ω ∂P, IsRightContinuous (‖Y k · ω‖ₑ))
     (h : ∀ k {τ : Ω → WithTop ι}, IsStoppingTime 𝓕 τ →
       ∫⁻ ω, ⨆ (t : ι) (_ : (t : WithTop ι) < τ ω), ‖Y k t ω‖ₑ ^ 2 ∂P ≤ P.controlNormSq A τ (V k))
     {T : ι} (h_lim : ∀ᵐ ω ∂P, Tendsto
@@ -235,32 +235,39 @@ theorem measure_le_iSup_eNorm_integral_le (hA : B.IsControlProcess X A 𝓕 P)
         ∫⁻ s in Ioc ⊥ T, ‖V s ω‖ₑ ^ 2 ∂(stieltjesMeasureOfMono (A · ω))} :=
   hA.adapted.measure_le_iSup_eNorm_le_of_lintegral_iSup_le hA.monotone hA.isRightContinuous
     V.isStronglyPredictable.isStronglyProgressive V.isControlIntegrable.lintegral_ne_top
-    (V.aestronglyMeasurable_integral hX) (hX_rc.mono fun _ ↦ V.isRightContinuous_integral)
+    (fun t ↦ (V.aestronglyMeasurable_integral hX t).eNorm)
+    (hX_rc.mono fun _ hω ↦ (V.isRightContinuous_integral hω).continuous_comp continuous_eNorm)
     (hA.lintegral_iSup_le V) T hε hε_top η
 
 variable [IsFiniteMeasure P]
 
 /-- On a finite measure space, let `X` have almost everywhere strongly measurable values and almost
-surely right-continuous paths, and let `A` be a control process of `X`. If the simple processes
-`U k` tend to `0` pointwise, except possibly at the time `⊥`, and are dominated by a process
-integrable with respect to `A`, then `sup_{t ≤ T} ‖(U k ●[B] X)_t‖ → 0` in probability. -/
+surely right-continuous paths, and let `A` be a control process of `X`. Let `U k` be simple
+processes, let `Φ` be integrable with respect to `A`, and fix `T`. Suppose that, for almost every
+`ω`, eventually in `k`, `‖U k t ω‖ ≤ Φ t ω` for almost every `t`, and that `U k t ω → 0` for almost
+every `t`, both with respect to the restriction of `dA(ω)` to `(⊥, T]`. Then
+`sup_{t ≤ T} ‖(U k ●[B] X)_t‖ → 0` in probability. -/
 theorem tendsto_measure_le_iSup_eNorm_integral {κ : Type*} {l : Filter κ} [l.IsCountablyGenerated]
     (hA : B.IsControlProcess X A 𝓕 P) (hX : ∀ t, AEStronglyMeasurable (X t) P)
     (hX_rc : ∀ᵐ ω ∂P, IsRightContinuous (X · ω)) {U : κ → SimpleProcess E 𝓕} {Φ : ι → Ω → ℝ}
-    (hΦ : IsControlIntegrable 𝓕 A Φ) (h_le : ∀ᵐ ω ∂P, ∀ k t, ⊥ < t → ‖U k t ω‖ ≤ Φ t ω)
-    (h_lim : ∀ᵐ ω ∂P, ∀ t, ⊥ < t → Tendsto (U · t ω) l (𝓝 0)) (T : ι) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
+    (hΦ : IsControlIntegrable 𝓕 A Φ) {T : ι}
+    (h_le : ∀ᵐ ω ∂P, ∀ᶠ k in l,
+      ∀ᵐ t ∂(stieltjesMeasureOfMono (A · ω)).restrict (Ioc ⊥ T), ‖U k t ω‖ ≤ Φ t ω)
+    (h_lim : ∀ᵐ ω ∂P, ∀ᵐ t ∂(stieltjesMeasureOfMono (A · ω)).restrict (Ioc ⊥ T),
+      Tendsto (U · t ω) l (𝓝 0))
+    {ε : ℝ≥0∞} (hε : ε ≠ 0) :
     Tendsto (fun k ↦ P {ω | ε ≤ ⨆ t ≤ T, ‖(U k ●[B] X) t ω‖ₑ}) l (𝓝 0) := by
   refine hA.adapted.tendsto_measure_le_iSup_eNorm_of_lintegral_iSup_le hA.monotone
     hA.isRightContinuous (fun k ↦ (U k).isStronglyPredictable.isStronglyProgressive)
     (fun k ↦ (U k).isControlIntegrable.lintegral_ne_top)
-    (fun k ↦ (U k).aestronglyMeasurable_integral hX)
-    (fun k ↦ hX_rc.mono fun _ ↦ (U k).isRightContinuous_integral)
+    (fun k t ↦ ((U k).aestronglyMeasurable_integral hX t).eNorm)
+    (fun k ↦ hX_rc.mono fun _ hω ↦
+      ((U k).isRightContinuous_integral hω).continuous_comp continuous_eNorm)
     (fun k ↦ hA.lintegral_iSup_le (U k)) ?_ hε
   filter_upwards [h_le, h_lim] with ω hω_le hω_lim
   exact hΦ.tendsto_setLIntegral_eNorm_sq
     (.of_forall fun k ↦ (U k).isStronglyPredictable.measurable_enorm_sq_path.aemeasurable)
-    (.of_forall fun k ↦ ae_restrict_of_forall_mem measurableSet_Ioc fun s hs ↦ hω_le k s hs.1)
-    (ae_restrict_of_forall_mem measurableSet_Ioc fun s hs ↦ hω_lim s hs.1)
+    hω_le hω_lim
 
 /-- **Dominated convergence for elementary integrals, uniformly on compacts in probability.** On a
 finite measure space, let `X` have almost everywhere strongly measurable values and almost surely
@@ -275,13 +282,15 @@ theorem tendstoUcp_integral (hA : B.IsControlProcess X A 𝓕 P)
     (h_lim : ∀ᵐ ω ∂P, ∀ t, ⊥ < t → Tendsto (W · t ω) atTop (𝓝 (V t ω))) :
     TendstoUcp P (fun n ↦ W n ●[B] X) (V ●[B] X) := by
   refine tendstoUcp_iff.2 fun T ε hε ↦ ?_
-  have h := hA.tendsto_measure_le_iSup_eNorm_integral hX hX_rc (l := atTop)
-    (U := fun n ↦ W n - V) (hΦ.add V.isControlIntegrable.norm) ?_ ?_ T hε.ne'
+  have h := hA.tendsto_measure_le_iSup_eNorm_integral hX hX_rc (l := atTop) (T := T)
+    (U := fun n ↦ W n - V) (hΦ.add V.isControlIntegrable.norm) ?_ ?_ hε.ne'
   · simpa only [SimpleProcess.integral_sub_left, Pi.sub_apply] using h
-  · filter_upwards [h_le] with ω hω n t ht
-    simpa using (norm_sub_le _ _).trans (add_le_add_left (hω n t ht) _)
-  · filter_upwards [h_lim] with ω hω t ht
-    simpa using (hω t ht).sub_const (V t ω)
+  · filter_upwards [h_le] with ω hω
+    refine .of_forall fun n ↦ ae_restrict_of_forall_mem measurableSet_Ioc fun t ht ↦ ?_
+    simpa using (norm_sub_le _ _).trans (add_le_add_left (hω n t ht.1) _)
+  · filter_upwards [h_lim] with ω hω
+    refine ae_restrict_of_forall_mem measurableSet_Ioc fun t ht ↦ ?_
+    simpa using (hω t ht.1).sub_const (V t ω)
 
 /-- On a finite measure space, let `X` have almost everywhere strongly measurable values and almost
 surely right-continuous paths, and let `A` be a control process of `X`. Let `W n` be simple
@@ -297,13 +306,15 @@ theorem exists_tendstoUcp_integral [CompleteSpace G] (hA : B.IsControlProcess X 
     ∃ Z, TendstoUcp P (fun n ↦ W n ●[B] X) Z := by
   refine exists_tendstoUcp_iff.2 fun T ε hε ↦ ?_
   have h := hA.tendsto_measure_le_iSup_eNorm_integral hX hX_rc (l := (atTop : Filter (ℕ × ℕ)))
-    (U := fun p ↦ W p.1 - W p.2) (hΦ.add hΦ) ?_ ?_ T hε.ne'
+    (T := T) (U := fun p ↦ W p.1 - W p.2) (hΦ.add hΦ) ?_ ?_ hε.ne'
   · simpa only [SimpleProcess.integral_sub_left, Pi.sub_apply] using h
-  · filter_upwards [h_le] with ω hω p t ht
-    simpa using (norm_sub_le _ _).trans (add_le_add (hω p.1 t ht) (hω p.2 t ht))
-  · filter_upwards [h_lim] with ω hω t ht
+  · filter_upwards [h_le] with ω hω
+    refine .of_forall fun p ↦ ae_restrict_of_forall_mem measurableSet_Ioc fun t ht ↦ ?_
+    simpa using (norm_sub_le _ _).trans (add_le_add (hω p.1 t ht.1) (hω p.2 t ht.1))
+  · filter_upwards [h_lim] with ω hω
+    refine ae_restrict_of_forall_mem measurableSet_Ioc fun t ht ↦ ?_
     rw [← prod_atTop_atTop_eq]
-    simpa using ((hω t ht).comp tendsto_fst).sub ((hω t ht).comp tendsto_snd)
+    simpa using ((hω t ht.1).comp tendsto_fst).sub ((hω t ht.1).comp tendsto_snd)
 
 /-- On a finite measure space, let `X` have almost everywhere strongly measurable values and almost
 surely right-continuous paths, and let `A` be a control process of `X`. Let `W n` and `W' n` be
