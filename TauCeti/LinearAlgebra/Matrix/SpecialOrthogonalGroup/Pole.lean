@@ -243,8 +243,8 @@ instance [Finite K] (p : poles K) : IsCyclic (stabilizer K p) := by
 @[simp]
 theorem poles.smul_eq_self_of_isCyclic [IsCyclic K] (k : K) (p : poles K) : k • p = p := by
   apply mem_stabilizer_iff.mp
-  rw [TauCeti.stabilizer_eq_top_of_isCyclic (fun _ ↦ card_fixedBy_poles)
-    poles.exists_ne_one_smul_eq p]
+  rw [TauCeti.stabilizer_eq_top_of_isCyclic (fun _ ↦ card_fixedBy_poles) p
+    (poles.exists_ne_one_smul_eq p)]
   exact Subgroup.mem_top _
 
 /-- **In the two-orbit case, `K` is cyclic.** If a finite group `K` of rotations has exactly two

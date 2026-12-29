@@ -64,7 +64,8 @@ All declarations are in the namespace `TauCeti`. The hypothesis that each nonide
 fixes exactly two points is `∀ g : G, g ≠ 1 → Nat.card (fixedBy X g) = 2`, and the hypothesis that
 each point is fixed by a nonidentity element is `∀ x : X, ∃ g : G, g ≠ 1 ∧ g • x = x`.
 
-* `stabilizer_eq_top_of_isCyclic`: a cyclic group, even an infinite one, fixes every point.
+* `stabilizer_eq_top_of_isCyclic`: a cyclic group, even an infinite one, fixes any point fixed
+  by a nonidentity element.
 * `finite_of_forall_natCard_fixedBy_eq_two`, `nonempty_of_forall_natCard_fixedBy_eq_two`: under
   these hypotheses `X` is finite when `G` is, and nonempty when `G` is nontrivial.
 * `one_lt_cardStabilizerOnOrbit`: every orbit has a stabilizer of order at least `2`.
@@ -98,13 +99,13 @@ namespace TauCeti
 
 variable {G X : Type*} [Group G] [MulAction G X]
 
-/-- If every nonidentity element fixes exactly two points and each point is fixed by some
-nonidentity element, a cyclic group fixes every point. -/
+/-- If every nonidentity element of a cyclic group fixes exactly two points, then any point
+fixed by a nonidentity element is fixed by the whole group. -/
 theorem stabilizer_eq_top_of_isCyclic [IsCyclic G]
     (hfix : ∀ g : G, g ≠ 1 → Nat.card (fixedBy X g) = 2)
-    (hpole : ∀ x : X, ∃ g : G, g ≠ 1 ∧ g • x = x) (x : X) : stabilizer G x = ⊤ := by
+    (x : X) (hpole : ∃ g : G, g ≠ 1 ∧ g • x = x) : stabilizer G x = ⊤ := by
   obtain ⟨g, hg⟩ := isCyclic_iff_exists_zpowers_eq_top.mp (inferInstance : IsCyclic G)
-  obtain ⟨h, hh, hx⟩ := hpole x
+  obtain ⟨h, hh, hx⟩ := hpole
   have hg1 : g ≠ 1 := by
     rintro rfl
     have : h ∈ Subgroup.zpowers (1 : G) := by rw [hg]; exact Subgroup.mem_top _
