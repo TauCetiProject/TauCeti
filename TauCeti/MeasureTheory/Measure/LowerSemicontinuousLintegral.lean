@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import TauCeti.MeasureTheory.Function.Lusin
+public import TauCeti.Topology.Instances.EReal
 public import TauCeti.Topology.Semicontinuity.Approximation
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.Basic
 
@@ -28,6 +29,8 @@ the value `∞` is allowed on both sides.
 
 * `TauCeti.lowerSemicontinuous_lintegral_finiteMeasure` and
   `TauCeti.lowerSemicontinuous_lintegral_probabilityMeasure`: the pairing is lower semicontinuous.
+* `TauCeti.lowerSemicontinuous_coe_lintegral_toENNReal_sub_add`: shifted extended-real integrals
+  are lower semicontinuous along continuous families of probability laws.
 * `TauCeti.lowerSemicontinuous_lintegral_prodMk_finiteMeasure`: the pairing is jointly lower
   semicontinuous in a parameter of the integrand and the finite measure.
 * `TauCeti.le_liminf_lintegral_of_tendsto_probabilityMeasure` and
@@ -149,6 +152,18 @@ theorem lowerSemicontinuous_lintegral_probabilityMeasure (hf : LowerSemicontinuo
   funext μ
   simp only [Function.comp_apply,
     ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure]
+
+/-- The lower integral of an extended-real kernel shifted by a real constant, with the
+shift added back, is lower semicontinuous along any continuous family of probability laws. -/
+theorem lowerSemicontinuous_coe_lintegral_toENNReal_sub_add {X : Type*} [TopologicalSpace X]
+    {K : Ω → EReal} (hK : LowerSemicontinuous K) {ν : X → ProbabilityMeasure Ω}
+    (hν : Continuous ν) (a : ℝ) :
+    LowerSemicontinuous fun x ↦
+      ((∫⁻ y, (K y - (a : EReal)).toENNReal ∂(ν x : Measure Ω) : ℝ≥0∞) : EReal) + a := by
+  have hlin := (lowerSemicontinuous_lintegral_probabilityMeasure
+    (hK.ereal_sub_toENNReal a)).comp hν
+  exact (continuous_coe_ennreal_ereal.comp_lowerSemicontinuous hlin
+    EReal.coe_ennreal_strictMono.monotone).ereal_add lowerSemicontinuous_const
 
 /-- The `liminf` form of lower semicontinuity: along a weakly convergent family of probability
 measures, the integral of a lower semicontinuous integrand can only drop in the limit. -/

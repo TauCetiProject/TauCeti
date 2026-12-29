@@ -28,7 +28,7 @@ the finitely many exceptional members of a family for which a uniform tail bound
 * `MeasureTheory.IsTightMeasureSet.exists_seq_isCompact_measure_compl_le`: a tight set of measures
   has compact sets `K j` with uniform tail bounds `j⁻¹` whose union carries every measure of the
   set.
-* `TauCeti.isTightMeasureSet_of_lintegral_le_of_tendsto`: a uniform finite integral bound for a
+* `TauCeti.isTightMeasureSet_of_tendsto_of_lintegral_le`: a uniform finite integral bound for a
   measurable function tending to infinity outside compact sets gives tightness.
 * `IsProperMap.isTightMeasureSet_of_map`: a set of measures is tight if its image under a proper
   map is.
@@ -76,7 +76,7 @@ namespace TauCeti
 /-- **Tightness from a coercive integral bound.** If a measurable extended-nonnegative function
 tends to infinity outside compact sets, then any family of measures with a common finite upper
 bound on its lower integral is tight. -/
-theorem isTightMeasureSet_of_lintegral_le_of_tendsto {α : Type*} [MeasurableSpace α]
+theorem isTightMeasureSet_of_tendsto_of_lintegral_le {α : Type*} [MeasurableSpace α]
     [TopologicalSpace α] {S : Set (Measure α)} {f : α → ℝ≥0∞} (hf : Measurable f)
     (hconf : Tendsto f (cocompact α) (𝓝 ∞)) {B : ℝ≥0∞} (hB : B ≠ ∞)
     (h : ∀ μ ∈ S, ∫⁻ x, f x ∂μ ≤ B) : IsTightMeasureSet S := by

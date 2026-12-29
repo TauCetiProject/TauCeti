@@ -346,13 +346,6 @@ theorem logarithmicEnergy_def (V : ℝ → ℝ) (μ : ProbabilityMeasure ℝ) :
         ((sInf (range (logarithmicEnergyKernel V))).toReal : EReal) :=
   (rfl)
 
-private theorem lowerSemicontinuous_logarithmicEnergyKernel_sub_toENNReal {V : ℝ → ℝ}
-    (hV : LowerSemicontinuous V) (a : ℝ) :
-    LowerSemicontinuous (fun z ↦ (logarithmicEnergyKernel V z - (a : EReal)).toENNReal) := by
-  simp only [sub_eq_add_neg, ← EReal.coe_neg]
-  exact ((lowerSemicontinuous_logarithmicEnergyKernel hV).ereal_add
-    lowerSemicontinuous_const).ereal_toENNReal
-
 /-- A shift by any real lower bound for the kernel gives the same energy. -/
 theorem logarithmicEnergy_eq_lintegral_sub_add {V : ℝ → ℝ} (μ : ProbabilityMeasure ℝ)
     {a : ℝ} (ha : ∀ z, (a : EReal) ≤ logarithmicEnergyKernel V z) :
@@ -376,15 +369,10 @@ theorem logarithmicEnergy_eq_lintegral_sub_add {V : ℝ → ℝ} (μ : Probabili
 /-- The weighted logarithmic energy is lower semicontinuous for weak convergence. -/
 theorem lowerSemicontinuous_logarithmicEnergy {V : ℝ → ℝ} (hV : LowerSemicontinuous V) :
     LowerSemicontinuous (logarithmicEnergy V) := by
-  let b := (sInf (range (logarithmicEnergyKernel V))).toReal
-  have hprod : Continuous (fun μ : ProbabilityMeasure ℝ ↦ μ.prod μ) :=
-    ProbabilityMeasure.continuous_prod.comp (continuous_id.prodMk continuous_id)
-  have hlin := (lowerSemicontinuous_lintegral_probabilityMeasure
-    (lowerSemicontinuous_logarithmicEnergyKernel_sub_toENNReal hV b)).comp
-    hprod
-  simp only [funext (logarithmicEnergy_def V)]
-  exact (continuous_coe_ennreal_ereal.comp_lowerSemicontinuous hlin
-    EReal.coe_ennreal_strictMono.monotone).ereal_add lowerSemicontinuous_const
+  rw [funext (logarithmicEnergy_def V)]
+  exact lowerSemicontinuous_coe_lintegral_toENNReal_sub_add
+    (lowerSemicontinuous_logarithmicEnergyKernel hV)
+    (ProbabilityMeasure.continuous_prod.comp (continuous_id.prodMk continuous_id)) _
 
 /-- A one-coordinate confinement moment is controlled by the energy above a global floor. -/
 theorem lintegral_logarithmicConfinement_le_logarithmicEnergy {V : ℝ → ℝ}
@@ -425,7 +413,7 @@ theorem isCompact_setOf_lintegral_logarithmicConfinement_le {V : ℝ → ℝ}
   have hconf' : Tendsto (fun x ↦ logarithmicConfinement V x - b) (cocompact ℝ) atTop := by
     simpa only [sub_eq_add_neg] using tendsto_atTop_add_const_right _ (-b) hconf
   refine (isCompact_closure_of_isTightMeasureSet (S := S)
-    (isTightMeasureSet_of_lintegral_le_of_tendsto
+    (isTightMeasureSet_of_tendsto_of_lintegral_le
       (((measurable_logarithmicConfinement hV.measurable).sub measurable_const).ennreal_ofReal)
       (ENNReal.tendsto_ofReal_atTop.comp hconf') hB (by
         rintro _ ⟨μ, hbound, rfl⟩
@@ -1030,7 +1018,7 @@ theorem lowerSemicontinuous_truncatedLogarithmicEnergy {V : ℝ → ℝ}
     rw [← truncatedLogarithmicEnergy_sub_eq_lintegral hV.measurable hb μ (min_le_right a M),
       EReal.sub_add_cancel]
   have hlin := (lowerSemicontinuous_lintegral_probabilityMeasure
-    ((lowerSemicontinuous_logarithmicEnergyKernel_sub_toENNReal hV b).inf
+    (((lowerSemicontinuous_logarithmicEnergyKernel hV).ereal_sub_toENNReal b).inf
       (lowerSemicontinuous_const (z := ENNReal.ofReal (M - b))))).comp
         (ProbabilityMeasure.continuous_prod.comp (continuous_id.prodMk continuous_id))
   have hcoe : LowerSemicontinuous (fun μ ↦ (truncatedLogarithmicEnergy V M μ : EReal)) := by

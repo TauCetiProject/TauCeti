@@ -45,10 +45,12 @@ conditional strict negative definiteness of `‖x - y‖ ^ α`, `0 < α < 2`, fr
 * `TauCeti.kappa_mul_gasKernel_add_le_gasKernel_sub`: for `s < 0`,
   `κ_s (g(x) + g(y)) ≤ g(x - y)`.
 * `TauCeti.min_gasKernel_sub_log_two_le`: for `s = 0`, `min (g(x)) (g(y)) - log 2 ≤ g(x - y)`.
-* `TauCeti.continuous_gasKernel`: the kernel is continuous into `EReal` for every exponent, and
-  `TauCeti.lowerSemicontinuous_gasKernel` records the corresponding lower semicontinuity.
-* `TauCeti.tendsto_gasKernel_cocompact_zero`, `TauCeti.tendsto_gasKernel_cocompact_of_neg`, and
-  `TauCeti.tendsto_gasKernel_cocompact_of_pos`: the limits at infinity are `⊥`, `⊥`, and `0`.
+* `TauCeti.continuous_gasKernel`: on normed groups the kernel is continuous into `EReal`
+  for every exponent, and `TauCeti.lowerSemicontinuous_gasKernel` records the corresponding
+  lower semicontinuity.
+* `TauCeti.tendsto_gasKernel_zero_cocompact`, `TauCeti.tendsto_gasKernel_cocompact_of_neg`, and
+  `TauCeti.tendsto_gasKernel_cocompact_of_pos`: on proper normed groups the limits at infinity are
+  `⊥`, `⊥`, and `0`.
 * `TauCeti.integral_gasKernel_sub_nonneg`, `TauCeti.integral_gasKernel_sub_eq_zero_iff`: for
   `-2 < s < 0`, `∫∫ g(x - y) d(μ - ν)(x) d(μ - ν)(y) ≥ 0`, with equality only for
   `μ = ν`.
@@ -117,6 +119,13 @@ theorem gasKernel_nonneg_of_pos {s : ℝ} (hs : 0 < s) (x : E) : 0 ≤ gasKernel
   · rw [gasKernel_of_ne_zero hs.ne' hx]
     exact EReal.coe_nonneg.mpr (div_nonneg (Real.rpow_nonneg (norm_nonneg x) _) hs.le)
 
+/-- A negative-exponent kernel is continuous into the extended reals. -/
+private theorem continuous_gasKernel_of_neg {s : ℝ} (hs : s < 0) :
+    Continuous (gasKernel s : E → EReal) := by
+  rw [show (gasKernel s : E → EReal) = _ from funext (gasKernel_of_neg hs)]
+  exact continuous_coe_real_ereal.comp
+    ((continuous_norm.rpow_const (fun _ ↦ Or.inr (neg_nonneg.mpr hs.le))).div_const s)
+
 section Continuous
 
 variable {F : Type*} [NormedAddGroup F]
@@ -145,24 +154,17 @@ private theorem gasKernel_of_pos_eq_coe_ennreal {s : ℝ} (hs : 0 < s) (x : F) :
     ring
 
 /-- The logarithmic kernel is continuous into the extended reals, including at its pole. -/
-theorem continuous_gasKernel_zero : Continuous (gasKernel 0 : F → EReal) := by
+private theorem continuous_gasKernel_zero : Continuous (gasKernel 0 : F → EReal) := by
   rw [show (gasKernel 0 : F → EReal) = _ from funext gasKernel_zero_eq_neg_log]
   exact (ENNReal.continuous_log.comp (ENNReal.continuous_ofReal.comp continuous_norm)).neg
 
 /-- A positive-exponent kernel is continuous into the extended reals, including at its pole. -/
-theorem continuous_gasKernel_of_pos {s : ℝ} (hs : 0 < s) :
+private theorem continuous_gasKernel_of_pos {s : ℝ} (hs : 0 < s) :
     Continuous (gasKernel s : F → EReal) := by
   rw [show (gasKernel s : F → EReal) = _ from funext (gasKernel_of_pos_eq_coe_ennreal hs)]
   exact continuous_coe_ennreal_ereal.comp ((ENNReal.continuous_const_mul
     ENNReal.ofReal_ne_top).comp
     (ENNReal.continuous_rpow_const.comp (ENNReal.continuous_ofReal.comp continuous_norm)))
-
-/-- A negative-exponent kernel is continuous into the extended reals. -/
-theorem continuous_gasKernel_of_neg {s : ℝ} (hs : s < 0) :
-    Continuous (gasKernel s : F → EReal) := by
-  rw [show (gasKernel s : F → EReal) = _ from funext (gasKernel_of_neg hs)]
-  exact continuous_coe_real_ereal.comp
-    ((continuous_norm.rpow_const (fun _ ↦ Or.inr (neg_nonneg.mpr hs.le))).div_const s)
 
 /-- The gas kernel is continuous into the extended reals for every exponent. -/
 theorem continuous_gasKernel (s : ℝ) : Continuous (gasKernel s : F → EReal) := by
@@ -176,7 +178,7 @@ theorem lowerSemicontinuous_gasKernel (s : ℝ) : LowerSemicontinuous (gasKernel
   (continuous_gasKernel s).lowerSemicontinuous
 
 /-- The logarithmic kernel tends to `⊥` at infinity. -/
-theorem tendsto_gasKernel_cocompact_zero [ProperSpace F] :
+theorem tendsto_gasKernel_zero_cocompact [ProperSpace F] :
     Tendsto (gasKernel 0 : F → EReal) (cocompact F) (𝓝 ⊥) := by
   have h := tendsto_neg_atTop_atBot.comp
     (Real.tendsto_log_atTop.comp (tendsto_norm_cocompact_atTop (E := F)))

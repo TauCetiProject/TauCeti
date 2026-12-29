@@ -52,9 +52,11 @@ semicontinuity lemmas for `EReal`-valued families:
   translation preserve convergence to `⊤`.
 * `LowerSemicontinuous.ereal_add`: sums of lower semicontinuous extended-real functions are lower
   semicontinuous.
-* `LowerSemicontinuous.ereal_const_mul`: positive scaling preserves lower semicontinuity.
+* `LowerSemicontinuous.ereal_const_mul`: nonnegative scaling preserves lower semicontinuity.
 * `LowerSemicontinuous.ereal_toENNReal`: truncating a lower semicontinuous extended-real function
   to `ℝ≥0∞` keeps it lower semicontinuous.
+* `LowerSemicontinuous.ereal_sub_toENNReal`: real shifts and truncation preserve lower
+  semicontinuity.
 * `LowerSemicontinuous.toENNReal_coe_add`: truncating to `ℝ≥0∞` the sum of a lower
   semicontinuous `ℝ≥0∞`-valued function and a lower semicontinuous extended-real function keeps it
   lower semicontinuous.
@@ -315,18 +317,25 @@ theorem LowerSemicontinuous.ereal_add {X : Type*} [TopologicalSpace X] {f g : X 
   exact LowerSemicontinuousAt.add' (hf x) (hg x)
     (EReal.continuousAt_add (.inr hgbot) (.inl hfbot)) y hy
 
-/-- Multiplication by a positive real constant preserves lower semicontinuity. -/
-theorem LowerSemicontinuous.ereal_const_mul {c : ℝ} (hc : 0 < c) {X : Type*}
+/-- Multiplication by a nonnegative real constant preserves lower semicontinuity. -/
+theorem LowerSemicontinuous.ereal_const_mul {c : ℝ} (hc : 0 ≤ c) {X : Type*}
     [TopologicalSpace X] {f : X → EReal} (hf : LowerSemicontinuous f) :
     LowerSemicontinuous fun x ↦ (c : EReal) * f x :=
   (EReal.continuous_coe_mul c).comp_lowerSemicontinuous hf fun _ _ h ↦
-    mul_le_mul_of_nonneg_left h (EReal.coe_nonneg.mpr hc.le)
+    mul_le_mul_of_nonneg_left h (EReal.coe_nonneg.mpr hc)
 
 /-- Truncating a lower semicontinuous extended-real function to `ℝ≥0∞` gives a lower
 semicontinuous function. -/
 theorem LowerSemicontinuous.ereal_toENNReal {X : Type*} [TopologicalSpace X] {f : X → EReal}
     (hf : LowerSemicontinuous f) : LowerSemicontinuous fun x ↦ (f x).toENNReal :=
   EReal.continuous_toENNReal.comp_lowerSemicontinuous hf fun _ _ ↦ EReal.toENNReal_le_toENNReal
+
+/-- Subtracting a real constant and truncating to `ℝ≥0∞` preserves lower semicontinuity. -/
+theorem LowerSemicontinuous.ereal_sub_toENNReal {X : Type*} [TopologicalSpace X]
+    {f : X → EReal} (hf : LowerSemicontinuous f) (a : ℝ) :
+    LowerSemicontinuous fun x ↦ (f x - (a : EReal)).toENNReal := by
+  simp only [sub_eq_add_neg, ← EReal.coe_neg]
+  exact (hf.ereal_add lowerSemicontinuous_const).ereal_toENNReal
 
 /-- Adding a lower semicontinuous extended-real function to a lower semicontinuous
 `ℝ≥0∞`-valued function and truncating the sum back to `ℝ≥0∞` gives a lower semicontinuous

@@ -74,14 +74,9 @@ theorem iUnion_inter_setOf_le_natCast {X : Type*} {V : X → EReal} {K : Set X}
     (hK : K ⊆ {x | V x < ⊤}) : (⋃ n : ℕ, K ∩ {x | V x ≤ (n : EReal)}) = K := by
   apply (Set.iUnion_subset fun _ ↦ Set.inter_subset_left).antisymm
   intro x hx
-  have htop := hK hx
-  induction hval : V x using EReal.rec with
-  | bot => exact Set.mem_iUnion.mpr ⟨0, hx, by simp [hval]⟩
-  | coe r =>
-      obtain ⟨n, hn⟩ := exists_nat_gt r
-      have hn' : (r : EReal) ≤ (n : EReal) := by exact_mod_cast hn.le
-      exact Set.mem_iUnion.mpr ⟨n, hx, by simpa [hval] using hn'⟩
-  | top => simp [hval] at htop
+  obtain ⟨n, hn⟩ := exists_nat_ge (V x).toReal
+  exact Set.mem_iUnion.mpr ⟨n, hx, (EReal.le_coe_toReal (hK hx).ne).trans
+    (by simpa only [EReal.coe_natCast] using EReal.coe_le_coe_iff.mpr hn)⟩
 
 end EReal
 
