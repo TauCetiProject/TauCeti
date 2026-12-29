@@ -55,6 +55,18 @@ theorem hom_heq_of_heq {C : Type*} [Category* C]
 
 variable {I : Type u} {D : I → Type v} [∀ i, Category.{w} (D i)]
 
+/-- Heterogeneously equal isomorphisms have heterogeneously equal forward and inverse
+morphisms after identifying both their category fibres and their source and target endpoints. -/
+theorem components_heq_of_heq {i j : I} {X Y : D i} {X' Y' : D j}
+    (hi : i = j) (hX : HEq X X') (hY : HEq Y Y')
+    (e : X ≅ Y) (e' : X' ≅ Y') (he : HEq e e') :
+    HEq e.hom e'.hom ∧ HEq e.inv e'.inv := by
+  subst hi
+  obtain rfl := eq_of_heq hX
+  obtain rfl := eq_of_heq hY
+  obtain rfl := eq_of_heq he
+  exact ⟨HEq.rfl, HEq.rfl⟩
+
 /-- Inverting isomorphisms preserves heterogeneous equality after identifying their
 category fibres and endpoints. -/
 theorem inv_heq_of_hom_heq {i j : I} {X Y : D i} {X' Y' : D j}

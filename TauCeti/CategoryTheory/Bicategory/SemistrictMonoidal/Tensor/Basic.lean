@@ -300,6 +300,19 @@ theorem tensorPrelaxFunctorMapId_heq (a : B × B) :
   unfold tensorPrelaxFunctorMapId
   rfl
 
+/-- The forward and inverse components of the bundled identity comparison agree with
+those of the prescribed tensor identity comparison. -/
+theorem tensorPrelaxFunctorMapId_components_heq (a : B × B) :
+    ((tensorPrelaxFunctorMapId a).hom ≍ (tensorMapId a.1 a.2).hom) ∧
+      ((tensorPrelaxFunctorMapId a).inv ≍ (tensorMapId a.1 a.2).inv) := by
+  have ho := tensorPrelaxFunctor_obj a
+  exact Iso.components_heq_of_heq (D := fun p : B × B => (p.1 ⟶ p.2))
+    (i := (tensorPrelaxFunctor.obj a, tensorPrelaxFunctor.obj a))
+    (j := (a.1 ⊠ a.2, a.1 ⊠ a.2))
+    (Prod.ext ho ho) (tensorPrelaxFunctor_map (𝟙 a))
+      (congr_arg_heq (fun x : B => 𝟙 x) ho)
+      (tensorPrelaxFunctorMapId a) (tensorMapId a.1 a.2) (tensorPrelaxFunctorMapId_heq a)
+
 /-- The composition comparison with endpoints expressed using the bundled tensor's own maps. -/
 def tensorPrelaxFunctorMapComp {a b c : B × B} (f : a ⟶ b) (g : b ⟶ c) :
     (tensorPrelaxFunctor (B := B)).map (f ≫ g) ≅
@@ -311,6 +324,22 @@ theorem tensorPrelaxFunctorMapComp_heq {a b c : B × B} (f : a ⟶ b) (g : b ⟶
     tensorPrelaxFunctorMapComp f g ≍ tensorMapComp f.1 g.1 f.2 g.2 := by
   unfold tensorPrelaxFunctorMapComp
   rfl
+
+/-- The forward and inverse components of the bundled composition comparison agree with
+those of the prescribed tensor composition comparison. -/
+theorem tensorPrelaxFunctorMapComp_components_heq {a b c : B × B}
+    (f : a ⟶ b) (g : b ⟶ c) :
+    ((tensorPrelaxFunctorMapComp f g).hom ≍ (tensorMapComp f.1 g.1 f.2 g.2).hom) ∧
+      ((tensorPrelaxFunctorMapComp f g).inv ≍ (tensorMapComp f.1 g.1 f.2 g.2).inv) :=
+  Iso.components_heq_of_heq (D := fun p : B × B => (p.1 ⟶ p.2))
+    (i := (tensorPrelaxFunctor.obj a, tensorPrelaxFunctor.obj c))
+    (j := (a.1 ⊠ a.2, c.1 ⊠ c.2))
+    (Prod.ext (tensorPrelaxFunctor_obj a) (tensorPrelaxFunctor_obj c))
+    (tensorPrelaxFunctor_map (f ≫ g))
+    (heq_comp (tensorPrelaxFunctor_obj a) (tensorPrelaxFunctor_obj b)
+      (tensorPrelaxFunctor_obj c) (tensorPrelaxFunctor_map f) (tensorPrelaxFunctor_map g))
+    (tensorPrelaxFunctorMapComp f g) (tensorMapComp f.1 g.1 f.2 g.2)
+    (tensorPrelaxFunctorMapComp_heq f g)
 
 /-- The forward cell of the bundled composition comparison is the raw comparison's forward
 cell, with its endpoint transports retained. -/
