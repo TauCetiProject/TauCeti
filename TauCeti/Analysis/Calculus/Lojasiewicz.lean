@@ -18,12 +18,12 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 # The scalar Łojasiewicz differential inequality
 
 Let `a ≤ b` and let `e ≥ 0` have derivative `-g²` on `[a, b]`. Assume `c e ^ θ ≤ g` for
-`a ≤ t < b` with `e t > 0`, where `c > 0` and `θ < 1`. Then, with `K = c (1 - θ)`,
+`a < t < b` with `e t > 0`, where `c > 0` and `θ < 1`. Then, with `K = c (1 - θ)`,
 
 `∫_a^b g ≤ (e(a) ^ (1 - θ) - e(b) ^ (1 - θ)) / K`,
 
-and any differentiable curve whose speed is at most `g` on `[a, b)` moves by at most the same
-amount during `[a, b]`. The integral bound only needs the inequality on `(a, b)` where `e > 0`.
+and any curve differentiable on `[a, b]` whose speed is at most `g` on `(a, b)` moves by at most
+the same amount during `[a, b]`. Both bounds allow the power inequality to fail at the endpoints.
 This is the scalar core of Łojasiewicz's finite-length argument for gradient trajectories: there
 `e` is the excess of the function over a critical value and `g` the norm of its gradient. Nothing
 here refers to gradients or to the norm in which `g` is measured; the gradient-flow
@@ -32,12 +32,13 @@ specialization lives in `TauCeti.Analysis.Calculus.Morse.Lojasiewicz`.
 ## The argument
 
 The **Łojasiewicz potential** `Φ(t) = -e(t) ^ (1 - θ) / K` has right derivative
-`e ^ (-θ) g² / c`, which is at least `g`: where `e > 0` this is the chain rule together with the
-inequality `c e ^ θ ≤ g`, and once `e` vanishes it stays zero, since `e` is antitone and
-nonnegative, so that both `Φ` and `g` vanish from then on up to but excluding `b`. This covers
+`e ^ (-θ) g² / c` on `(a, b)`, which is at least `g` by the chain rule and the inequality
+`c e ^ θ ≤ g` where `e > 0`. Once `e` vanishes it stays zero, since `e` is antitone and
+nonnegative. Both `Φ` and `g` then vanish up to but excluding `b`. This covers
 `θ = 0` without ever requiring a positive lower bound on `g` at zero energy. A right derivative
 dominating `g` bounds the integral of `g` by the increase of `Φ` and likewise bounds the
-displacement of any curve with speed at most `g`.
+displacement of any curve with speed at most `g`. For displacement, compare the curve with
+`Φ` on `[u, b]` for `a < u < b`, then let `u` tend to `a` from the right.
 
 ## Main results
 
@@ -169,31 +170,47 @@ theorem integral_le_rpow_sub_rpow_of_lojasiewicz (hab : a ≤ b) (hc : 0 < c) (h
       (mul_pos hc (sub_pos.mpr hθ)).le
 
 /-- **The scalar Łojasiewicz displacement bound.** Let `e ≥ 0` have derivative `-g²` on `[a, b]`,
-with `a ≤ b`. Assume `c e ^ θ ≤ g` when `a ≤ t < b` and `e t > 0`, with `c > 0` and `θ < 1`.
-A differentiable curve `x` whose speed is at most `g` on `[a, b)` moves by at most
+with `a ≤ b`. Assume `c e ^ θ ≤ g` when `a < t < b` and `e t > 0`, with `c > 0` and `θ < 1`.
+A curve `x` differentiable on `[a, b]` with speed at most `g` on `(a, b)` moves by at most
 `(e(a) ^ (1 - θ) - e(b) ^ (1 - θ)) / (c (1 - θ))` during `[a, b]`. -/
 theorem norm_sub_le_rpow_sub_rpow_of_lojasiewicz {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℝ F] {x x' : ℝ → F} (hab : a ≤ b) (hc : 0 < c) (hθ : θ < 1)
     (he : ∀ t ∈ Icc a b, HasDerivWithinAt e (-g t ^ 2) (Icc a b) t)
-    (he₀ : ∀ t ∈ Icc a b, 0 ≤ e t) (hL : ∀ t ∈ Ico a b, 0 < e t → c * e t ^ θ ≤ g t)
+    (he₀ : ∀ t ∈ Icc a b, 0 ≤ e t) (hL : ∀ t ∈ Ioo a b, 0 < e t → c * e t ^ θ ≤ g t)
     (hx : ∀ t ∈ Icc a b, HasDerivWithinAt x (x' t) (Icc a b) t)
-    (hx' : ∀ t ∈ Ico a b, ‖x' t‖ ≤ g t) :
+    (hx' : ∀ t ∈ Ioo a b, ‖x' t‖ ≤ g t) :
     ‖x b - x a‖ ≤ (e a ^ (1 - θ) - e b ^ (1 - θ)) / (c * (1 - θ)) := by
-  set Φ : ℝ → ℝ := fun u ↦ -e u ^ (1 - θ) / (c * (1 - θ)) with hΦ
-  have key := image_norm_le_of_norm_deriv_right_le_deriv_boundary'
-    (f := fun u ↦ x u - x a) (f' := x') (B := fun u ↦ Φ u - Φ a)
+  rcases hab.eq_or_lt with rfl | hab
+  · simp
+  let Φ : ℝ → ℝ := fun u ↦ -e u ^ (1 - θ) / (c * (1 - θ))
+  have hΦ : ContinuousOn Φ (Icc a b) := continuousOn_lojasiewiczPotential hθ he
+  have hxc : ContinuousOn x (Icc a b) := fun t ht ↦ (hx t ht).continuousWithinAt
+  suffices h : ‖x b - x a‖ ≤ Φ b - Φ a by
+    refine h.trans_eq ?_
+    dsimp [Φ]
+    ring
+  -- Compare on `[u, b]` for interior `u`, then take the right limit at `a`.
+  have ha := left_mem_Icc.mpr hab.le
+  have ha' : Icc a b ∈ 𝓝[>] a := mem_of_superset (Ioo_mem_nhdsGT hab) Ioo_subset_Icc_self
+  have hxa := (hxc a ha).mono_of_mem_nhdsWithin ha'
+  have hΦa := (hΦ a ha).mono_of_mem_nhdsWithin ha'
+  refine le_of_tendsto_of_tendsto (tendsto_const_nhds.sub hxa.tendsto).norm
+    (tendsto_const_nhds.sub hΦa.tendsto) ?_
+  filter_upwards [Ioo_mem_nhdsGT hab] with u hu
+  have hsub : Icc u b ⊆ Icc a b := Icc_subset_Icc_left hu.1.le
+  have hi : Ico u b ⊆ Ioo a b := fun _ ht ↦ ⟨hu.1.trans_le ht.1, ht.2⟩
+  refine image_norm_le_of_norm_deriv_right_le_deriv_boundary'
+    (f := fun t ↦ x t - x u) (f' := x') (B := fun t ↦ Φ t - Φ u)
     (B' := fun t ↦ e t ^ (-θ) * g t ^ 2 / c)
-    (ContinuousOn.sub (fun t ht ↦ (hx t ht).continuousWithinAt) continuousOn_const)
-    (fun t ht ↦ ((hx t (Ico_subset_Icc_self ht)).mono_of_mem_nhdsWithin
-      (mem_of_superset (Ico_mem_nhdsGE ht.2) fun u hu ↦ ⟨ht.1.trans hu.1, hu.2.le⟩)).sub_const
-        (x a))
-    (by simp) ((continuousOn_lojasiewiczPotential hθ he).sub continuousOn_const)
-    (fun t ht ↦ (hasDerivWithinAt_lojasiewiczPotential hθ he he₀ ht).sub_const (Φ a))
-    (fun t ht ↦ (hx' t ht).trans (le_lojasiewiczPotential_deriv hc he he₀ ht (hL t ht)))
-    (right_mem_Icc.mpr hab)
-  refine key.trans (le_of_eq ?_)
-  simp only [hΦ]
-  ring
+    ((hxc.mono hsub).sub continuousOn_const) ?_ (by simp)
+    ((hΦ.mono hsub).sub continuousOn_const) ?_ ?_ (right_mem_Icc.mpr hu.2.le)
+  · intro t ht
+    exact ((hx t (Ioo_subset_Icc_self (hi ht))).hasDerivAt
+      (Icc_mem_nhds (hi ht).1 ht.2)).hasDerivWithinAt.sub_const (x u)
+  · exact fun t ht ↦ (hasDerivWithinAt_lojasiewiczPotential hθ he he₀
+      (Ioo_subset_Ico_self (hi ht))).sub_const (Φ u)
+  · exact fun t ht ↦ (hx' t (hi ht)).trans
+      (le_lojasiewiczPotential_deriv hc he he₀ (Ioo_subset_Ico_self (hi ht)) (hL t (hi ht)))
 
 /-- The squared form `lam * e ≤ g ^ 2` of the Łojasiewicz inequality with exponent `1 / 2` gives
 the form `√lam * e ^ (1 / 2) ≤ g` taken by `integral_le_rpow_sub_rpow_of_lojasiewicz`. -/

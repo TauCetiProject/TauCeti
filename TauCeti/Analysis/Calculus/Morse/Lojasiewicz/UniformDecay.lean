@@ -130,7 +130,7 @@ theorem exists_tendsto_atTop_and_norm_sub_le_mul_exp (hlam : 0 < lam)
   -- The inequality with exponent `1 / 2`, in the form of the Łojasiewicz length bound.
   obtain ⟨p, hp, hbound⟩ :=
     exists_tendsto_atTop_of_lojasiewicz (θ := 1 / 2) hγ hf hsl (by norm_num) hb fun t ht _ ↦
-      TauCeti.sqrt_mul_rpow_le_of_mul_le_sq hlam.le (norm_nonneg _) (hL t ht)
+      TauCeti.sqrt_mul_rpow_le_of_mul_le_sq hlam.le (norm_nonneg _) (hL t (Ioi_subset_Ici_self ht))
   refine ⟨p, hp, fun t ht ↦ (hbound t ht).trans ?_⟩
   have he : 0 ≤ f (γ T) - b := sub_nonneg.2 (hb T (mem_Ici.2 le_rfl))
   -- The square root of the energy decays at half the rate of the energy.
@@ -167,7 +167,7 @@ theorem mapsTo_thickening_of_mul_sub_le_norm_gradient_sq {K : Set E} {r δ : ℝ
     refine (norm_sub_le_of_lojasiewicz (θ := 1 / 2) (c := √lam) hu (hγ.mono Icc_subset_Ici_self)
       (fun s hs ↦ (hK _ (hsub hs)).2) (Real.sqrt_pos.2 hlam) (by norm_num) (fun s hs ↦ hb s hs.1)
       fun s hs _ ↦ TauCeti.sqrt_mul_rpow_le_of_mul_le_sq hlam.le (norm_nonneg _)
-        (hK _ (hsub (Ico_subset_Icc_self hs))).1).trans ?_
+        (hK _ (hsub (Ioo_subset_Icc_self hs))).1).trans ?_
     rw [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, ← Real.sqrt_eq_rpow, ← Real.sqrt_eq_rpow,
       div_le_iff₀ (by positivity)]
     have hρ : ρ * (√lam * (1 / 2)) = √(f (γ T) - b) := by
