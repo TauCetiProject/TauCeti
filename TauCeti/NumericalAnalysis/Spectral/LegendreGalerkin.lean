@@ -42,6 +42,8 @@ forces `U` to be constant, hence `0`; so the method has exactly one solution, fo
 * `TauCeti.eval_lglInterpolant_lglNodes`, `TauCeti.natDegree_lglInterpolant_le`,
   `TauCeti.eq_lglInterpolant_iff`: the interpolant is the only polynomial of degree at most `n + 1`
   with the values of the function at the nodes.
+* `TauCeti.existsUnique_galerkin_linearMap`: for `α ≥ 0` the Galerkin equations for `-u'' + α u` in
+  polynomials vanishing at `±1` have exactly one solution for every linear functional as the load.
 * `TauCeti.existsUnique_legendreGalerkin`: the Legendre–Galerkin problem has exactly one solution
   for `α ≥ 0`.
 
@@ -259,26 +261,37 @@ private theorem galerkinForm_self_pos {α : ℝ} (hα : 0 ≤ α) {p : ℝ[X]} (
   exact add_pos_of_pos_of_nonneg (hμ.pairing_self_pos hd)
     (mul_nonneg hα (pairing_self_nonneg _ _))
 
-/-- **The Legendre–Galerkin problem is uniquely solvable**: for `α ≥ 0` and every function `f` it
-has exactly one solution of degree at most `n + 1`. -/
-theorem existsUnique_legendreGalerkin {α : ℝ} (hα : 0 ≤ α) (n : ℕ) (f : ℝ → ℝ) :
-    ∃! U, IsLegendreGalerkinSolution α n f U := by
-  -- The trial space of polynomials of degree at most `n + 1` that vanish at `±1`.
-  let V : Submodule ℝ ℝ[X] := degreeLE ℝ (n + 1 : ℕ) ⊓ (leval (-1 : ℝ)).ker ⊓ (leval (1 : ℝ)).ker
-  have hV (p : ℝ[X]) : p ∈ V ↔ p.natDegree ≤ n + 1 ∧ p.eval (-1) = 0 ∧ p.eval 1 = 0 := by
+/-- **Unique solvability of the Galerkin equations for `-u'' + α u`.** For `α ≥ 0` and every linear
+functional `ℓ` on polynomials there is exactly one polynomial `U` of degree at most `N` with
+`U(±1) = 0` and `∫ (U' v' + α U v) = ℓ v` over `(-1, 1)` for every polynomial `v` of degree at most
+`N` that vanishes at `±1`. -/
+theorem existsUnique_galerkin_linearMap {α : ℝ} (hα : 0 ≤ α) (N : ℕ) (ℓ : ℝ[X] →ₗ[ℝ] ℝ) :
+    ∃! U : ℝ[X], U.natDegree ≤ N ∧ U.eval (-1) = 0 ∧ U.eval 1 = 0 ∧ ∀ v : ℝ[X], v.natDegree ≤ N →
+      v.eval (-1) = 0 → v.eval 1 = 0 →
+        ∫ x in (-1 : ℝ)..1, ((derivative U).eval x * (derivative v).eval x +
+          α * U.eval x * v.eval x) = ℓ v := by
+  -- The trial space of polynomials of degree at most `N` that vanish at `±1`.
+  let V : Submodule ℝ ℝ[X] := degreeLE ℝ N ⊓ (leval (-1 : ℝ)).ker ⊓ (leval (1 : ℝ)).ker
+  have hV (p : ℝ[X]) : p ∈ V ↔ p.natDegree ≤ N ∧ p.eval (-1) = 0 ∧ p.eval 1 = 0 := by
     simp only [V, Submodule.mem_inf, mem_degreeLE, LinearMap.mem_ker, leval_apply, and_assoc,
       natDegree_le_iff_degree_le]
-  have : FiniteDimensional ℝ (degreeLE ℝ (n + 1 : ℕ)) := by
+  have : FiniteDimensional ℝ (degreeLE ℝ N) := by
     rw [← degreeLT_succ_eq_degreeLE]
     exact (degreeLTEquiv ℝ _).symm.finiteDimensional
   have : FiniteDimensional ℝ V :=
     Submodule.finiteDimensional_of_le (inf_le_left.trans inf_le_left)
   -- The form is positive on nonzero polynomials of the trial space, so it separates them.
   refine (existsUnique_congr fun U ↦ ?_).1 ((galerkinForm α).existsUnique_mem_forall_apply_eq V
-    (fun w hw h ↦ ?_) (legendreForm (lglInterpolant n f)))
-  · simp only [isLegendreGalerkinSolution_iff, hV, integral_eq_galerkinForm,
-      ← pairing_jacobiMeasure_zero_zero, ← legendreForm_apply, and_assoc, and_imp]
+    (fun w hw h ↦ ?_) ℓ)
+  · simp only [hV, integral_eq_galerkinForm, and_assoc, and_imp]
   · by_contra h0
     exact (galerkinForm_self_pos hα h0 ((hV w).1 hw).2.1).ne' (h w hw)
+
+/-- **The Legendre–Galerkin problem is uniquely solvable**: for `α ≥ 0` and every function `f` it
+has exactly one solution of degree at most `n + 1`. -/
+theorem existsUnique_legendreGalerkin {α : ℝ} (hα : 0 ≤ α) (n : ℕ) (f : ℝ → ℝ) :
+    ∃! U, IsLegendreGalerkinSolution α n f U := by
+  simpa only [isLegendreGalerkinSolution_iff, legendreForm_apply, pairing_jacobiMeasure_zero_zero]
+    using existsUnique_galerkin_linearMap hα (n + 1) (legendreForm (lglInterpolant n f))
 
 end TauCeti

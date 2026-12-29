@@ -58,6 +58,7 @@ polynomials in `L²(jacobiMeasure α β)`. At `α = β = 0` the measure is Lebes
 * `Polynomial.integrable_eval_jacobiMeasure`: polynomials are integrable.
 * `Polynomial.jacobiMeasure_zero_zero`: at `α = β = 0` the measure is Lebesgue measure on
   `(-1, 1)`.
+* `Polynomial.antitone_jacobiMeasure_self`: `jacobiMeasure α α` decreases in `α`.
 
 ## References
 
@@ -165,6 +166,21 @@ theorem ae_pos_jacobiWeight (α β : ℝ) :
     ∀ᵐ x ∂(volume.restrict (Ioo (-1 : ℝ) 1)), 0 < (1 - x) ^ α * (1 + x) ^ β :=
   ae_restrict_of_forall_mem measurableSet_Ioo fun _ hx =>
     mul_pos (rpow_pos_of_pos (by linarith [hx.2]) α) (rpow_pos_of_pos (by linarith [hx.1]) β)
+
+/-- For equal parameters the Jacobi measures decrease in the parameter, since
+`(1 - x) ^ α * (1 + x) ^ α = (1 - x²) ^ α` and `0 < 1 - x² ≤ 1` on `(-1, 1)`. In particular
+Lebesgue measure on `(-1, 1)` is at most `jacobiMeasure α α` for `α ≤ 0`. There is no such statement
+for one parameter alone, since `1 - x > 1` for `x < 0`. -/
+theorem antitone_jacobiMeasure_self : Antitone fun α : ℝ => jacobiMeasure α α := by
+  intro a b hab
+  simp only [jacobiMeasure_def]
+  refine withDensity_mono ((ae_restrict_mem measurableSet_Ioo).mono fun x hx => ?_)
+  have h₁ : 0 < 1 - x := sub_pos.2 hx.2
+  have h₂ : 0 < 1 + x := by linarith [hx.1]
+  beta_reduce
+  rw [← mul_rpow h₁.le h₂.le, ← mul_rpow h₁.le h₂.le]
+  exact ENNReal.ofReal_le_ofReal
+    (rpow_le_rpow_of_exponent_ge (mul_pos h₁ h₂) (by nlinarith [sq_nonneg x]) hab)
 
 /-- The Jacobi measure is concentrated on `(-1, 1)`. -/
 theorem ae_mem_Ioo_jacobiMeasure (α β : ℝ) : ∀ᵐ x ∂jacobiMeasure α β, x ∈ Ioo (-1 : ℝ) 1 :=
