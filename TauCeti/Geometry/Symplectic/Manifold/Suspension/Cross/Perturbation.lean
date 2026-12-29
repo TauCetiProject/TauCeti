@@ -15,14 +15,17 @@ import TauCeti.Geometry.Symplectic.Manifold.PeriodPerturbation
 /-!
 # Taubes's count on the suspension of a perturbation does not depend on the perturbation
 
-Let `φ` be a diffeomorphism of a closed surface `M` preserving a symplectic form `σ`, possibly
-with degenerate periodic points. Taubes's count of embedded curves on the symplectic suspension
-`X_φ = (ℝ / ℤ) × Y_φ` is then not available directly: a degenerate orbit gives an orbit torus
-whose normal operator has a kernel. It is computed instead on the suspension `X_ψ` of a
-perturbation `ψ` of `φ` in its isotopy class, `ψ ∘ Φ₁ = φ` for a diffeotopy `Φ`, whose periodic
-points are nondegenerate up to a period cutoff `C`. Such perturbations exist for every `C`: a
-diffeotopy `Φ` whose final map `Φ₁` lies in the compactly supported Hamiltonian group
-`Ham_c(M, σ)`, with `ψ = φ ∘ Φ₁⁻¹` preserving `σ` and nondegenerate up to period `C`
+Let `φ` be a diffeomorphism of a closed surface `M`, possibly with degenerate periodic points.
+Taubes's count of embedded curves on the suspension `X_φ = (ℝ / ℤ) × Y_φ` is then not available
+directly: a degenerate orbit gives an orbit torus whose normal operator has a kernel. It is
+computed instead on the suspension `X_ψ` of a perturbation `ψ` of `φ` in its isotopy class,
+`ψ ∘ Φ₁ = φ` for a diffeotopy `Φ`, with `ψ` preserving a symplectic form `σ` and its periodic
+points nondegenerate up to a period cutoff `C`; only `ψ`, not `φ`, has to preserve `σ`. Once one
+perturbation preserving `σ` is given, such perturbations exist for every `C`
+(`TauCeti.SmoothTwoForm.IsSymplectic.`
+`exists_mul_final_eq_isNondegenerateUpToPeriod_of_mul_final_eq`).
+When `φ` itself preserves `σ`, they come from a diffeotopy `Φ` whose final map `Φ₁` lies in the
+compactly supported Hamiltonian group `Ham_c(M, σ)`, with `ψ = φ ∘ Φ₁⁻¹`
 (`TauCeti.SmoothTwoForm.IsSymplectic.exists_mul_final_eq_isNondegenerateUpToPeriod`). This file
 shows that the count below `C` does not depend on which one is chosen, class by class in
 `H₁(Y_φ; ℤ)`.
