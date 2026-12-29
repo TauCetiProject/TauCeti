@@ -157,7 +157,7 @@ theorem exists_hasReductionPath_isTwistedCoxeterElement
       P.weylGroupToExtendedAffine ((weylCoxeterSystem P b).wordProd l) =
         ε ((inl fun i ↦ .ofAdd (lam i)) *
           inr ((permCoxeterSystem (n + 1)).wordProd (l.map e))) := by
-    rw [map_mul, hinl, ← hword, hε]
+    rw [weylCoxeterSystem_wordProd, map_mul, hinl, ← hword, hε]
   rw [hsource, htarget] at hpath
   obtain ⟨y, hy, hpath⟩ := MonoidHom.HasReductionPath.exists_of_mul_right (ι := ε.toMonoidHom)
     (c := 1) (τ' := .id _) (t := fun i : b.support ↦ inr (E (weylGroup.ofIdx P i)))

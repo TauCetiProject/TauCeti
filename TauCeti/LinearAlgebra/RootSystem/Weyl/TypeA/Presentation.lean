@@ -44,10 +44,9 @@ transposition in order.
 
 * `RootPairing.typeAWeylGroupEquiv_ofIdx`: it sends the reflection in the simple root labelled `k`
   to the adjacent transposition `(k k+1)`.
-* `RootPairing.typeAWeylGroupEquiv_simple`, `RootPairing.typeAWeylGroupEquiv_wordProd` and
-  `RootPairing.typeAWeylGroupEquiv_mem_parabolic_image_iff`: it carries the simple reflections, the
-  products of words and the standard parabolic subgroups of the Weyl group to those of the
-  symmetric group.
+* `RootPairing.typeAWeylGroupEquiv_wordProd` and
+  `RootPairing.typeAWeylGroupEquiv_mem_parabolic_image_iff`: it carries the products of words and
+  the standard parabolic subgroups of the Weyl group to those of the symmetric group.
 * `RootPairing.length_typeAWeylGroupEquiv` and
   `RootPairing.ncard_inversions_eq_card_typeAWeylGroupEquiv`: the length of a Weyl group element,
   its number of inversions, is the Coxeter length and the number of inversions of its permutation.
@@ -154,18 +153,12 @@ theorem typeAWeylGroupEquiv_symm_swap (k : Fin n) :
       weylGroup.ofIdx P ((e.symm k : b.support) : ι) := by
   rw [MulEquiv.symm_apply_eq, typeAWeylGroupEquiv_ofIdx, Equiv.apply_symm_apply]
 
-/-- The marked isomorphism sends the `i`-th simple reflection of the Weyl group to the `e i`-th
-simple reflection of the symmetric group. -/
-theorem typeAWeylGroupEquiv_simple (i : b.support) :
-    P.typeAWeylGroupEquiv b e he ((weylCoxeterSystem P b).simple i) =
-      (permCoxeterSystem (n + 1)).simple (e i) := by
-  rw [coe_typeAWeylGroupEquiv, CoxeterSystem.parabolicHom_simple]
-
 /-- The marked isomorphism sends the product of a word to the product of the relabelled word. -/
+@[simp]
 theorem typeAWeylGroupEquiv_wordProd (l : List b.support) :
-    P.typeAWeylGroupEquiv b e he ((weylCoxeterSystem P b).wordProd l) =
+    P.typeAWeylGroupEquiv b e he (wordProd P b l) =
       (permCoxeterSystem (n + 1)).wordProd (l.map e) := by
-  rw [coe_typeAWeylGroupEquiv, CoxeterSystem.parabolicHom_wordProd]
+  rw [← weylCoxeterSystem_wordProd, coe_typeAWeylGroupEquiv, CoxeterSystem.parabolicHom_wordProd]
 
 /-- **The marked isomorphism matches standard parabolic subgroups**: the permutation of `w` lies in
 the standard parabolic subgroup of `e '' J` exactly when `w` lies in that of `J`. -/

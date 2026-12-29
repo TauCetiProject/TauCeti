@@ -357,16 +357,16 @@ theorem iwahoriWeylLength_ofIdx_mul {i : ι} (hi : i ∈ b.support) (f : P.exten
   have key : ∑ j ∈ (posRootsFinset P b).erase i,
       (b.alcoveShift (P.weylGroupToExtendedAffine (weylGroup.ofIdx P i) * f) j).natAbs =
         ∑ j ∈ (posRootsFinset P b).erase i, (b.alcoveShift f j).natAbs := by
-    refine Finset.sum_equiv (P.reflectionPerm i) (fun j ↦ ?_) fun j hj ↦ ?_
-    · simpa [and_comm] using (reflectionPerm_mem_posRoots_diff_singleton_iff P b hi j).symm
-    · obtain ⟨hji, hj⟩ := Finset.mem_erase.mp hj
-      have hj' : b.IsPos j := by simpa using hj
-      have hs : b.alcoveShift (P.weylGroupToExtendedAffine (weylGroup.ofIdx P i)) j = 0 := by
-        have h := b.alcoveShift_weylGroupToExtendedAffine_eq_zero_iff (weylGroup.ofIdx P i)
-          (P.reflectionPerm i j)
-        rw [weylGroupToPerm_ofIdx_apply, P.reflectionPerm_self] at h
-        exact h.2 (iff_of_true hj' (hj'.reflectionPerm hi hji))
-      rw [alcoveShift_ofIdx_mul, hs, zero_add]
+    refine (Finset.sum_congr rfl fun j hj ↦ ?_).trans
+      (sum_posRootsFinset_erase_comp_reflectionPerm P b hi fun j ↦ (b.alcoveShift f j).natAbs)
+    obtain ⟨hji, hj⟩ := Finset.mem_erase.mp hj
+    have hj' : b.IsPos j := by simpa using hj
+    have hs : b.alcoveShift (P.weylGroupToExtendedAffine (weylGroup.ofIdx P i)) j = 0 := by
+      have h := b.alcoveShift_weylGroupToExtendedAffine_eq_zero_iff (weylGroup.ofIdx P i)
+        (P.reflectionPerm i j)
+      rw [weylGroupToPerm_ofIdx_apply, P.reflectionPerm_self] at h
+      exact h.2 (iff_of_true hj' (hj'.reflectionPerm hi hji))
+    rw [alcoveShift_ofIdx_mul, hs, zero_add]
   rw [iwahoriWeylLength_eq_sum_natAbs_alcoveShift, iwahoriWeylLength_eq_sum_natAbs_alcoveShift,
     ← Finset.add_sum_erase _ _ hi', ← Finset.add_sum_erase _ _ hi', key,
     alcoveShift_ofIdx_mul_self b (b.isPos_of_mem_support hi)]
