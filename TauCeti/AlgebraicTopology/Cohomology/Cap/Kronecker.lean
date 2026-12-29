@@ -260,6 +260,31 @@ theorem singularCupPairing_naturality {X Y : TopCat.{w}} (f : X ⟶ Y) {p q n : 
   rw [singularCupPairing_apply, singularCupPairing_apply, singularCup_naturality,
     singularKronecker_naturality, ModuleCat.hom_comp, LinearMap.comp_apply]
 
+/-- The cup pairing is linear in the homology class against which it is evaluated. -/
+theorem singularCupPairing_smul {p q n : ℕ} (h : p + q = n) (c : k)
+    (μ : ((singularHomologyFunctor (ModuleCat.{w} k) n).obj (𝟙_ (ModuleCat.{w} k))).obj X)
+    (α : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) p)
+    (β : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) q) :
+    X.singularCupPairing k h (c • μ) α β = c * X.singularCupPairing k h μ α β := by
+  simp only [singularCupPairing_apply, map_smul, smul_eq_mul]
+
+/-- If a map sends the homology class defining one cup pairing to a scalar multiple of the
+other, then pullback scales the cup pairing by the same scalar. -/
+theorem singularCupPairing_singularCohomologyMap_of_map_eq_smul {X Y : TopCat.{w}}
+    (f : X ⟶ Y) {p q n : ℕ} (h : p + q = n) (c : k)
+    (μX : ((singularHomologyFunctor (ModuleCat.{w} k) n).obj
+      (𝟙_ (ModuleCat.{w} k))).obj X)
+    (μY : ((singularHomologyFunctor (ModuleCat.{w} k) n).obj
+      (𝟙_ (ModuleCat.{w} k))).obj Y)
+    (hμ : (((singularHomologyFunctor (ModuleCat.{w} k) n).obj
+      (𝟙_ (ModuleCat.{w} k))).map f).hom μX = c • μY)
+    (α : Y.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) p)
+    (β : Y.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) q) :
+    X.singularCupPairing k h μX (TopCat.singularCohomologyMap f p α)
+        (TopCat.singularCohomologyMap f q β) =
+      c * Y.singularCupPairing k h μY α β := by
+  rw [singularCupPairing_naturality, hμ, singularCupPairing_smul]
+
 /-- **Invariance of the quadratic form of the cup pairing under homeomorphisms**: for an
 isomorphism `g : X ≅ Y` in `TopCat` and `p + p = n`, the quadratic form `α ↦ ⟨α ⌣ α, g_* μ⟩` on
 `Hᵖ(Y; k)` is equivalent to the quadratic form `α ↦ ⟨α ⌣ α, μ⟩` on `Hᵖ(X; k)`, through the

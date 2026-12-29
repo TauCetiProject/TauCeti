@@ -92,6 +92,9 @@ disc.
 * `TauCeti.Manifold.Orientation.localIndex_toHomologicalOrientation`: at a point of invertible
   derivative the local index is the orientation sign.
 * `TauCeti.Manifold.Orientation.`
+  `localIndex_toHomologicalOrientation_eq_one_of_isOrientationPreservingAt`: an
+  orientation-preserving map has local homological index one.
+* `TauCeti.Manifold.Orientation.`
   `localHomologyMap_toHomologicalOrientation_of_isOrientationPreservingAt`: a map preserving the
   orientations at the only point of its fibre carries local orientation to local orientation.
 * `TauCeti.Manifold.Orientation.`
@@ -315,6 +318,14 @@ theorem localIndex_toHomologicalOrientation (f : C(M, N)) {x : M}
         exact neg_neg (G := _root_.Orientation ℝ (EuclideanSpace ℝ (Fin (n + 1))) (Fin (n + 1))) _)
     rwa [toHomologicalOrientation_neg, HomologicalOrientation.localIndex_neg_right,
       orientationSign_neg_right, neg_inj] at h
+
+/-- An orientation-preserving map has local index one for the induced homological
+orientations. -/
+theorem localIndex_toHomologicalOrientation_eq_one_of_isOrientationPreservingAt
+    (f : C(M, N)) {x : M} (hx : IsOrientationPreservingAt o o' f x) :
+    (o.toHomologicalOrientation hE).localIndex (o'.toHomologicalOrientation hF) f x = 1 := by
+  rw [localIndex_toHomologicalOrientation hE hF o o' f hx.isInvertible_mfderiv,
+    orientationSign_of_isOrientationPreservingAt hx]
 
 /-- **Orientation-preserving maps carry local orientations to local orientations.** If `f`
 preserves the orientations at `x`, the only point of `M` sent to `y = f x`, then `f` carries the
