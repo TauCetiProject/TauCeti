@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Spectral.ConstructibleTopology
+public import TauCeti.Topology.Spectral.Prespectral
 public import TauCeti.Topology.Spectral.SpectralMap
 import Mathlib.Topology.WithTopology
 
@@ -47,9 +48,12 @@ Recall that Mathlib orders topologies by *reverse* inclusion of their open sets,
 * `IsOpen.isOpen_constructibleTopology` — on a prespectral space the constructible
   topology refines the given one; hence `IsClosed.isProConstructible`, and on a T₀ prespectral
   space `TauCeti.isProConstructible_singleton`.
+* `TauCeti.isProConstructible_setOfPred_specializes` — the generalizations of a point of a
+  prespectral space form a pro-constructible subset.
 * `IsCompact.isProConstructible` — a quasi-compact open subset is pro-constructible. It is
   in fact clopen for the constructible topology, which is what makes the two previous families
   interact.
+* `TauCeti.isProConstructible_iff_eq_sInter` — intersection of all constructible supersets.
 * `Topology.IsConstructible.isProConstructible` — on a compact quasi-separated space a
   constructible subset is pro-constructible.
 * `TauCeti.IsProConstructible.inter`, `.iInter`, `.sInter`, `.union`, `.iUnion` — the calculus of
@@ -75,30 +79,35 @@ Recall that Mathlib orders topologies by *reverse* inclusion of their open sets,
   counterpart of Mathlib's `Topology.IsOpenEmbedding.spectralSpace`. More generally, a quasi-compact
   pro-constructible subspace of a T₀, quasi-sober, quasi-separated prespectral space is spectral
   (`TauCeti.IsProConstructible.spectralSpace_of_isCompact`).
-* `TauCeti.IsProConstructible.image` — a spectral map into a T₀ prespectral space carries
-  pro-constructible subsets of a quasi-sober, quasi-separated prespectral space to
-  pro-constructible subsets, because the constructible topology of the target is Hausdorff.
-* `TauCeti.IsProConstructible.closure_image_eq_setOfPred_specializes` — the closure of the
-  image under a spectral map to a prespectral space consists of specializations of image points.
-* `TauCeti.IsProConstructible.closure_eq_setOfPred_specializes` — **the closure of a
-  pro-constructible subset is its set of specializations**; hence
-  `.isClosed_iff_stableUnderSpecialization`.
+* `TauCeti.IsProConstructible.image` and `IsSpectralMap.isProConstructible_range` —
+  a spectral map from a quasi-sober, quasi-separated prespectral space to a T₀ prespectral
+  space carries pro-constructible subsets to pro-constructible subsets. In particular,
+  its range is pro-constructible.
+* `TauCeti.IsProConstructible.closure_image_eq_setOfPred_specializes` — for a spectral map
+  from a quasi-sober, quasi-separated prespectral space to a prespectral space, the closure
+  of the image of a pro-constructible set consists of specializations of its image points.
+* `TauCeti.IsProConstructible.closure_eq_setOfPred_specializes` — in a quasi-sober,
+  quasi-separated prespectral space, the closure of a pro-constructible subset is its set
+  of specializations. This gives `.isClosed_iff_stableUnderSpecialization`.
 * `TauCeti.IsProConstructible.eq_sInter_of_stableUnderGeneralization` — dually, a
   pro-constructible subset of a compact, quasi-sober, quasi-separated prespectral space that is
   stable under generalization is the intersection of the quasi-compact opens containing it. This
   is the pro-constructible case of `IsCompact.eq_sInter_of_stableUnderGeneralization`.
-* `IsSpectralMap.isQuotientMap_of_generalizingMap` — a surjective generalizing spectral map onto
-  a prespectral space is a quotient map. This generalizes Mathlib's
-  `PrimeSpectrum.isQuotientMap_of_generalizingMap`.
+* `IsSpectralMap.isEmbedding_of_generalizingMap` — an injective generalizing spectral map from
+  a quasi-sober, quasi-separated prespectral space to a prespectral space is an embedding.
+* `IsSpectralMap.isQuotientMap_of_generalizingMap` — a surjective generalizing spectral map
+  from a quasi-sober, quasi-separated prespectral space to a prespectral space is a quotient
+  map. This generalizes Mathlib's `PrimeSpectrum.isQuotientMap_of_generalizingMap`.
 * `TauCeti.exists_disjoint_isOpen_of_isCompact_of_stableUnderGeneralization` — in a quasi-sober,
   quasi-separated prespectral space, a compact subset and a disjoint closed subset stable under
   generalization are separated by disjoint open subsets.
 
 ## References
 
+* P. Scholze, *Étale cohomology of diamonds*, proof of Lemma 11.31, for localization at a point.
 * T. Wedhorn, *Adic Spaces*, arXiv:1910.05934v1, §3.
 * The Stacks Project, tag 08YF.
-* P. Scholze, *Étale cohomology of diamonds*, arXiv:1709.07343, §2, Lemmas 2.4 and 2.5 and the
+* P. Scholze, *Étale cohomology of diamonds*, arXiv:1709.07343, §2, Lemmas 2.3, 2.4 and 2.5 and the
   proof of Lemma 2.7.
 -/
 
@@ -188,6 +197,24 @@ theorem _root_.Topology.IsConstructible.isProConstructible [CompactSpace X]
     [QuasiSeparatedSpace X] {s : Set X} (hs : IsConstructible s) : IsProConstructible s :=
   isProConstructible_iff_isClosed.2 hs.isClopen_constructibleTopology.1
 
+/-- On a compact quasi-separated space, a subset is pro-constructible if and only if it is
+the intersection of all its constructible supersets. -/
+theorem isProConstructible_iff_eq_sInter [CompactSpace X] [QuasiSeparatedSpace X] {s : Set X} :
+    IsProConstructible s ↔ s = ⋂₀ {t : Set X | IsConstructible t ∧ s ⊆ t} := by
+  constructor
+  · intro hs
+    refine Subset.antisymm (subset_sInter fun t ht ↦ ht.2) ?_
+    intro x hx
+    by_contra hxs
+    obtain ⟨u, hu, hxu, hus⟩ :=
+      @IsTopologicalBasis.exists_subset_of_mem_open X (constructibleTopology X) _
+        (isTopologicalBasis_constructibleTopology X) x sᶜ hxs
+        (isProConstructible_iff_isClosed.mp hs).isOpen_compl
+    exact (mem_sInter.mp hx uᶜ ⟨hu.compl, subset_compl_comm.mp hus⟩) hxu
+  · intro hs
+    rw [hs]
+    exact IsProConstructible.sInter fun t ht ↦ ht.1.isProConstructible
+
 /-- A closed subset of a prespectral space is pro-constructible. -/
 theorem _root_.IsClosed.isProConstructible [PrespectralSpace X] {s : Set X} (hs : IsClosed s) :
     IsProConstructible s :=
@@ -197,12 +224,7 @@ theorem _root_.IsClosed.isProConstructible [PrespectralSpace X] {s : Set X} (hs 
 They are the intersection of the compact open neighbourhoods of that point. -/
 theorem isProConstructible_setOfPred_specializes [PrespectralSpace X] (x : X) :
     IsProConstructible {y : X | y ⤳ x} := by
-  have heq : {y : X | y ⤳ x} = ⋂₀ {U : Set X | IsOpen U ∧ IsCompact U ∧ x ∈ U} := by
-    ext y
-    simpa only [mem_ofPred_eq, mem_sInter, and_assoc] using
-      (PrespectralSpace.isTopologicalBasis (X := X)).nhds_hasBasis.specializes_iff
-        (x := y) (y := x)
-  rw [heq]
+  rw [setOfPred_specializes_eq_sInter]
   exact IsProConstructible.sInter fun U hU ↦ hU.2.1.isProConstructible hU.1
 
 /-- Every singleton in a T₀ prespectral space is pro-constructible, as the constructible topology
@@ -281,7 +303,8 @@ theorem IsProConstructible.finite [CompactSpace X] (hs : IsProConstructible s)
       (WithTopology.ofTopology_injective _)
   exact ((IsClosed.isCompact hs).finite hd').of_preimage (WithTopology.ofTopology_surjective _)
 
-/-- The part of the image of a pro-constructible set in a compact open of the target
+/-- For a spectral map from a quasi-sober, quasi-separated prespectral space, the
+intersection of the image of a pro-constructible set with a compact open of the target
 is compact for the constructible topology. -/
 theorem IsProConstructible.isCompact_preimage_ofTopology_image_inter (hs : IsProConstructible s)
     {f : X → Y} (hf : IsSpectralMap f) {U : Set Y} (ho : IsOpen U) (hc : IsCompact U) :
@@ -421,8 +444,9 @@ theorem _root_.IsSpectralMap.isProConstructible_range [PrespectralSpace Y] [T0Sp
   rw [← image_univ]
   exact isProConstructible_univ.image hf
 
-/-- For a spectral map to a prespectral space, every point in the closure of the image
-of a pro-constructible set is a specialization of an image point. -/
+/-- For a spectral map from a quasi-sober, quasi-separated prespectral space to a
+prespectral space, the closure of the image of a pro-constructible set consists of
+the specializations of its image points. -/
 theorem IsProConstructible.closure_image_eq_setOfPred_specializes [PrespectralSpace Y]
     {f : X → Y} (hs : IsProConstructible s) (hf : IsSpectralMap f) :
     closure (f '' s) = {y | ∃ x ∈ s, f x ⤳ y} := by

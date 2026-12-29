@@ -11,6 +11,8 @@ public import TauCeti.Geometry.Manifold.Morse.Cell.Homology
 public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.NormalizedChart
 public import TauCeti.Geometry.Manifold.Morse.Stable.CharacteristicDisc
 public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Representing
+import TauCeti.Algebra.Module.Equiv.SpanSingleton
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
 
 /-!
 # The Latour cells of a critical level generate the relative homology across it
@@ -60,6 +62,11 @@ The statements are in the namespace `TauCeti.IsAdaptedPseudoGradient`.
 * `exists_span_eq_top_and_morseCharacteristicPairMap_eq`: the end point map sends a fundamental
   class of a Latour cell to the image of a generator of `Hₘ(Dᵐ, Sᵐ⁻¹; k)` under the characteristic
   map of the cell of a Morse chart.
+* `eventually_isZero_homology_and_bijective_toSpanSingleton_morseLatourCell`: for small `ε > 0` the
+  homology of a Latour cell relative to its part ending in `{f ≤ c₀ - ε}` is free of rank one, on
+  the image of a fundamental class, in the degree of the index, and zero in the others.
+* `eventually_isZero_and_bijective_toSpanSingleton_homologyMap`: if moreover the levels cutting the
+  Latour cell are not critical values, for small `ε > 0` its boundary does end in `{f ≤ c₀ - ε}`.
 * `exists_basis_homology_sublevelPair_eq_morseLatourCellEndMap`: the images of fundamental classes
   of the Latour cells of a critical level form a basis of the relative homology across the level.
 * `IsMorseSmale.exists_basis_homology_sublevelPair_eq_morseLatourCellEndMap`: for a Morse–Smale
@@ -208,6 +215,72 @@ private theorem exists_lift (hf : IsMorse 𝓘(ℝ, E) f) (hε : 0 < ε)
       Subtype.ext (hvw.trans (hΦ ⟨w, hwB⟩).symm)
     exact congrArg Subtype.val ((congrArg Φ.symm h).trans (Φ.symm_apply_apply _))
 
+include hφ hdisc in
+/-- **A Latour cell is a closed subset with a disc attached.** The characteristic disc of `x` lifts
+to a map of pairs into the Latour cell, relative to its part ending in `{f ≤ f x - ε}`. It is
+injective, avoids the boundary, meets this part exactly in the sphere, and covers the rest. -/
+private theorem exists_lift_pairMap (hf : IsMorse 𝓘(ℝ, E) f) (hε : 0 < ε)
+    (hB : ∀ w ∈ hX.morseLatourCellBoundary c x, f w.val.1 ≤ f x - ε) :
+    ∃ χ : diskBoundaryPair.{u} (manifoldMorseIndex 𝓘(ℝ, E) f x) ⟶
+        TopPair.ofSubset (X := TopCat.of (hX.morseLatourCell c x)) {w | f w.val.1 ≤ f x - ε},
+      Injective (TopPair.Hom.fst χ) ∧
+      (∀ w, TopPair.Hom.fst χ w ∉ hX.morseLatourCellBoundary c x) ∧
+      (∀ w, (TopPair.Hom.fst χ w : hX.morseLatourCell c x) ∈
+        {w : hX.morseLatourCell c x | f w.val.1 ≤ f x - ε} →
+          w ∈ range (TopCat.diskBoundaryInclusion.{u} _)) ∧
+      {w | f w.val.1 ≤ f x - ε} ∪ range (TopPair.Hom.fst χ) = univ ∧
+      ∀ w : TopCat.disk.{u} (manifoldMorseIndex 𝓘(ℝ, E) f x),
+        (TopPair.Hom.fst χ w : hX.morseLatourCell c x).val.1 =
+          φ.normalizedChart.toOpenPartialHomeomorph.morseCellMap
+            (manifoldMorseIndex_le_finrank (I := 𝓘(ℝ, E)) (f := f) (x := x)) ε w.down := by
+  obtain ⟨χ, hχ, hχB, hχψ, hcover⟩ := exists_lift (c := c) φ hφ hdisc hf hε hB
+  -- The lifted disc meets the lower part exactly in its boundary sphere.
+  have hsphere (w : TopCat.disk.{u} (manifoldMorseIndex 𝓘(ℝ, E) f x)) :
+      χ w ∈ {w : hX.morseLatourCell c x | f w.val.1 ≤ f x - ε} ↔
+        w ∈ range (TopCat.diskBoundaryInclusion.{u} _) := by
+    rw [mem_range_diskBoundaryInclusion_iff, ← mem_sphere_zero_iff_norm,
+      ← OpenPartialHomeomorph.closedBall_inter_preimage_morseCellMap_sublevel hdisc
+        (φ.eq_quadratic_normalizedChart_of_eq (rfl : f x = f x) rfl)
+        manifoldMorseIndex_le_finrank hε]
+    refine Iff.trans ?_ (and_iff_right w.down.property).symm
+    exact iff_of_eq (congrArg (f · ≤ f x - ε) (hχψ w))
+  exact ⟨TopPair.ofHom (TopCat.ofHom χ) (TopCat.ofHom ⟨fun s ↦
+    ⟨χ (TopCat.diskBoundaryInclusion _ s), (hsphere _).2 ⟨s, rfl⟩⟩, by fun_prop⟩) rfl,
+    hχ, hχB, fun w ↦ (hsphere w).1, hcover, hχψ⟩
+
+include hφ hdisc in
+/-- **The lifted characteristic disc computes the homology of a Latour cell.** The lift of the
+characteristic disc of `x` induces isomorphisms from the homology of `(Dᵐ, Sᵐ⁻¹)` to the homology of
+the Latour cell relative to its part ending in `{f ≤ f x - ε}`, and through them a fundamental class
+of the Latour cell relative to its boundary is the image of a generator. -/
+private theorem exists_lift_pairMap_and_span_eq_top (k : Type u) [Ring k]
+    (hf : IsMorse 𝓘(ℝ, E) f) (hε : 0 < ε)
+    (hB : MapsTo (𝟙 (TopCat.of (hX.morseLatourCell c x))) (hX.morseLatourCellBoundary c x)
+      {w | f w.val.1 ≤ f x - ε}) :
+    ∃ χ : diskBoundaryPair.{u} (manifoldMorseIndex 𝓘(ℝ, E) f x) ⟶
+        TopPair.ofSubset (X := TopCat.of (hX.morseLatourCell c x)) {w | f w.val.1 ≤ f x - ε},
+      (∀ q, IsIso (TopPair.singularHomologyMap χ (ModuleCat.of k k) q)) ∧
+      (∀ ν : ((TopPair.ofSubset (X := TopCat.of (hX.morseLatourCell c x))
+          (hX.morseLatourCellBoundary c x)).cubicalChainComplex k).homology
+            (manifoldMorseIndex 𝓘(ℝ, E) f x), IsFundamentalClassRel ν →
+        ∃ δ : ((diskBoundaryPair.{u} (manifoldMorseIndex 𝓘(ℝ, E) f x)).singularHomology
+            (ModuleCat.of k k) (manifoldMorseIndex 𝓘(ℝ, E) f x) : ModuleCat k),
+          (k ∙ δ) = ⊤ ∧ (TopPair.singularHomologyMap χ (ModuleCat.of k k) _).hom δ =
+            (TopPair.singularHomologyMap (TopPair.ofSubsetMap _ hB) (ModuleCat.of k k) _).hom
+              ((TopPair.singularCubicalHomologyIso k _ _).inv.hom ν)) ∧
+      ∀ w : TopCat.disk.{u} (manifoldMorseIndex 𝓘(ℝ, E) f x),
+        (TopPair.Hom.fst χ w : hX.morseLatourCell c x).val.1 =
+          φ.normalizedChart.toOpenPartialHomeomorph.morseCellMap
+            (manifoldMorseIndex_le_finrank (I := 𝓘(ℝ, E)) (f := f) (x := x)) ε w.down := by
+  obtain ⟨χ, hχ, hχB, hχA, hcover, hχψ⟩ := exists_lift_pairMap (c := c) φ hφ hdisc hf hε hB
+  have hA : IsClosed {w : hX.morseLatourCell c x | f w.val.1 ≤ f x - ε} := isClosed_le
+    (hf.contMDiff.continuous.comp (continuous_fst.comp continuous_subtypeVal)) continuous_const
+  exact ⟨χ, TopPair.isIso_singularHomologyMap_of_attach_disk (ModuleCat.of k k) hA χ hχ hχA hcover,
+    fun ν hν ↦ exists_span_eq_top_and_singularHomologyMap_eq
+      (X := TopCat.of (hX.morseLatourCell c x)) (B := hX.morseLatourCellBoundary c x)
+      hB hA χ hχ hχA hcover ((TopPair.singularCubicalHomologyIso k _ _).inv.hom ν)
+      (subset_compl_singleton_iff.2 (hχB _)) ((isFundamentalClassRel_iff ν).1 hν _ (hχB _)), hχψ⟩
+
 omit hdisc in
 include hφ in
 /-- **A fundamental class of a Latour cell is a generator of its characteristic disc.** Let `X` be
@@ -237,29 +310,11 @@ theorem exists_span_eq_top_and_morseCharacteristicPairMap_eq {k : Type u} [Ring 
               ((TopPair.singularCubicalHomologyIso k _ m).inv.hom ν) := by
   subst hx hm
   have hψf := φ.eq_quadratic_normalizedChart_of_eq (rfl : f x = f x) rfl
-  obtain ⟨χ, hχ, hχB, hχψ, hcover⟩ := exists_lift (c := c) φ hφ hdisc hf hε hB
   let A : Set (hX.morseLatourCell c x) := {w | f w.val.1 ≤ f x - ε}
-  have hA : IsClosed A := isClosed_le
-    (hf.contMDiff.continuous.comp (continuous_fst.comp continuous_subtypeVal)) continuous_const
   have hBA : MapsTo (𝟙 (TopCat.of (hX.morseLatourCell c x))) (hX.morseLatourCellBoundary c x) A :=
     hB
-  -- The lifted disc meets `A` exactly in its boundary sphere.
-  have hsphere (w : TopCat.disk.{u} (manifoldMorseIndex 𝓘(ℝ, E) f x)) :
-      χ w ∈ A ↔ w ∈ range (TopCat.diskBoundaryInclusion.{u} _) := by
-    rw [mem_range_diskBoundaryInclusion_iff, ← mem_sphere_zero_iff_norm,
-      ← OpenPartialHomeomorph.closedBall_inter_preimage_morseCellMap_sublevel hdisc hψf
-        manifoldMorseIndex_le_finrank hε]
-    refine Iff.trans ?_ (and_iff_right w.down.property).symm
-    exact iff_of_eq (congrArg (f · ≤ f x - ε) (hχψ w))
-  let χA : diskBoundaryPair.{u} (manifoldMorseIndex 𝓘(ℝ, E) f x) ⟶
-      TopPair.ofSubset (X := TopCat.of (hX.morseLatourCell c x)) A :=
-    TopPair.ofHom (TopCat.ofHom χ) (TopCat.ofHom ⟨fun s ↦
-      ⟨χ (TopCat.diskBoundaryInclusion _ s), (hsphere _).2 ⟨s, rfl⟩⟩, by fun_prop⟩) rfl
-  obtain ⟨δ, hδ, hδν⟩ := exists_span_eq_top_and_singularHomologyMap_eq
-    (X := TopCat.of (hX.morseLatourCell c x)) (B := hX.morseLatourCellBoundary c x) (A := A)
-    hBA hA χA hχ (fun w hw ↦ (hsphere w).1 hw) hcover
-    ((TopPair.singularCubicalHomologyIso k _ _).inv.hom ν)
-    (subset_compl_singleton_iff.2 (hχB _)) ((isFundamentalClassRel_iff ν).1 hν _ (hχB _))
+  obtain ⟨χA, -, hgen, hχψ⟩ := exists_lift_pairMap_and_span_eq_top (c := c) φ hφ hdisc k hf hε hBA
+  obtain ⟨δ, hδ, hδν⟩ := hgen ν hν
   refine ⟨δ, hδ, ?_⟩
   -- Both maps of pairs factor through the pair of the Latour cell and `A`.
   let eA := hX.morseLatourCellEndMap c (by linarith : f x - ε ≤ f x + ε)
@@ -279,6 +334,80 @@ theorem exists_span_eq_top_and_morseCharacteristicPairMap_eq {k : Type u} [Ring 
   exact congrArg _ hδν
 
 end Disc
+
+/-- **The homology of a Latour cell relative to a lower sublevel.** Let `x` be a critical point of
+index `m` on the level `c₀` of a Morse function `f` on a compact manifold. For all small `ε > 0`, if
+the half-trajectories of the boundary of the Latour cell `Ū(x)` end in `{f ≤ c₀ - ε}`, then over
+every commutative ring `k` the homology of `Ū(x)` relative to its part ending in `{f ≤ c₀ - ε}`
+vanishes outside degree `m`, where it is free on the image of any fundamental class of `Ū(x)`
+relative to its boundary. -/
+theorem eventually_isZero_homology_and_bijective_toSpanSingleton_morseLatourCell
+    (hf : IsMorse 𝓘(ℝ, E) f) {x : M} (hx : x ∈ criticalPoints 𝓘(ℝ, E) f) {c₀ : ℝ} (hxc : f x = c₀)
+    {m : ℕ} (hm : manifoldMorseIndex 𝓘(ℝ, E) f x = m) :
+    ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (hB : MapsTo (𝟙 (TopCat.of (hX.morseLatourCell c x)))
+        (hX.morseLatourCellBoundary c x) {w | f w.val.1 ≤ c₀ - ε}) (k : Type u) [CommRing k],
+      (∀ q ≠ m, IsZero (((TopPair.ofSubset (X := TopCat.of (hX.morseLatourCell c x))
+        {w | f w.val.1 ≤ c₀ - ε}).cubicalChainComplex k).homology q)) ∧
+      ∀ ν : ((TopPair.ofSubset (X := TopCat.of (hX.morseLatourCell c x))
+          (hX.morseLatourCellBoundary c x)).cubicalChainComplex k).homology m,
+        IsFundamentalClassRel ν → Bijective (LinearMap.toSpanSingleton k _
+          ((HomologicalComplex.homologyMap
+            (TopPair.cubicalChainComplexMap k (TopPair.ofSubsetMap (𝟙 _) hB)) m).hom ν)) := by
+  obtain ⟨φ, hφ, -, hball⟩ := hX.exists_pairwise_disjoint_linear_morseCharts
+    (finite_singleton x) (singleton_subset_iff.2 hx)
+  subst hm hxc
+  filter_upwards [hball, self_mem_nhdsWithin] with ε hball hε hB k _
+  -- The lifted characteristic disc computes the relative homology.
+  obtain ⟨χ, hiso, hgen, -⟩ := exists_lift_pairMap_and_span_eq_top (c := c) (φ ⟨x, rfl⟩)
+    (hφ ⟨x, rfl⟩) (closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball ⟨x, rfl⟩)) k hf
+    hε hB
+  let e (q : ℕ) := asIso (TopPair.singularHomologyMap χ (ModuleCat.of k k) q) ≪≫
+    TopPair.singularCubicalHomologyIso k _ q
+  refine ⟨fun q hq ↦ (isZero_singularHomology_diskBoundaryPair_of_ne _ hq).of_iso (e q).symm,
+    fun ν hν ↦ ?_⟩
+  obtain ⟨δ, hδ, hδν⟩ := hgen ν hν
+  have hν' : (HomologicalComplex.homologyMap (TopPair.cubicalChainComplexMap k
+      (TopPair.ofSubsetMap (𝟙 _) hB)) (manifoldMorseIndex 𝓘(ℝ, E) f x)).hom ν =
+        (e _).toLinearEquiv δ := by
+    rw [TopPair.homologyMap_cubicalChainComplexMap_eq]
+    simp only [e, Iso.toLinearEquiv_apply, Iso.trans_hom, asIso_hom, ModuleCat.comp_apply]
+    exact congrArg _ hδν.symm
+  rw [hν']
+  refine LinearEquiv.bijective_toSpanSingleton_of_span_eq_top ((e _).toLinearEquiv.symm ≪≫ₗ
+    (singularHomologyDiskBoundaryPairIso (ModuleCat.of k k) _).toLinearEquiv)
+      ((e _).toLinearEquiv.span_singleton_apply_eq_top_iff.2 hδ)
+
+/-- **The homology of a Latour cell modulo its lower part.** Let `f` be a Morse function on a
+compact manifold with adapted pseudo-gradient `X`, and `x` a critical point of index `m`. Let the
+Latour cell `Ū(x)` be cut along levels `c` which are not critical values. For all small `ε > 0`,
+the half-trajectories of the boundary `∂Ū(x)` end in `{f ≤ f x - ε}`, and the relative homology of
+`Ū(x)` modulo the half-trajectories ending in `{f ≤ f x - ε}` vanishes in degrees other than `m`,
+while in degree `m` it is free of rank one over every commutative ring `k`, on the image of any
+fundamental class of `Ū(x)` relative to its boundary. -/
+theorem eventually_isZero_and_bijective_toSpanSingleton_homologyMap (hf : IsMorse 𝓘(ℝ, E) f)
+    (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x) (x : criticalPoints 𝓘(ℝ, E) f) {m : ℕ}
+    (hm : manifoldMorseIndex 𝓘(ℝ, E) f x = m) :
+    ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ hB : MapsTo (𝟙 (TopCat.of (hX.morseLatourCell c x)))
+        (hX.morseLatourCellBoundary c x) {w | f w.val.1 ≤ f x - ε},
+      ∀ (k : Type u) [CommRing k],
+        (∀ i ≠ m, IsZero (((TopPair.ofSubset (X := TopCat.of (hX.morseLatourCell c x))
+          {w | f w.val.1 ≤ f x - ε}).cubicalChainComplex k).homology i)) ∧
+        ∀ ν : ((TopPair.ofSubset (X := TopCat.of (hX.morseLatourCell c x))
+            (hX.morseLatourCellBoundary c x)).cubicalChainComplex k).homology m,
+          IsFundamentalClassRel ν → Bijective (LinearMap.toSpanSingleton k _
+            ((HomologicalComplex.homologyMap (TopPair.cubicalChainComplexMap k
+              (TopPair.ofSubsetMap (𝟙 (TopCat.of (hX.morseLatourCell c x))) hB)) m).hom ν)) := by
+  -- No other critical value lies within `ε` of `f x`.
+  have hcont := hf.contMDiff.continuous
+  filter_upwards [eventually_isZero_homology_and_bijective_toSpanSingleton_morseLatourCell
+    (hX := hX) (c := c) hf x.property rfl hm,
+    hcont.continuousOn.eventually_criticalPoints_inter_preimage_Icc_subset
+      (c := f x) one_pos (isClosed_Icc.preimage hcont).isCompact
+      ((hf.finite_criticalPoints.inter_of_left _).image f)] with ε hcell ⟨hε, _, _, hgap⟩
+  have hB : MapsTo (𝟙 (TopCat.of (hX.morseLatourCell c x))) (hX.morseLatourCellBoundary c x)
+      {w | f w.val.1 ≤ f x - ε} := forall_mem_morseLatourCellBoundary_apply_fst_le hc
+    (lt_add_of_pos_right _ hε) (fun y hy hyI ↦ hgap ⟨hy, hyI⟩) ⟨x, x.property, rfl⟩
+  exact ⟨hB, fun k _ ↦ hcell hB k⟩
 
 /-! ### The homology across a critical level -/
 

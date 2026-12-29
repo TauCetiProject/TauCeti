@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Shift.ShiftedHom
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Linear
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Shift
+import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Monoidal
 
 /-!
 # Cup products for derived tensor products
@@ -33,6 +34,10 @@ the cup product `x ∪ y` is the composition of `y : 𝟙 ⟶ N⟦j⟧` with it.
 the cup product follow from this description: it is bilinear, natural in `M` and `N`, and the unit
 class `1 ∈ H⁰(𝟙)` is a unit on both sides.
 
+The cup product is graded commutative: `x ∪ y = (-1)^(i*j) • (y ∪ x)`, under the braiding
+`M ⊗ᴸ N ≅ N ⊗ᴸ M`. The sign is that of the interchange of the shifts by `i` and `j`, in
+`TauCeti.derivedTensorCommShift₂Int`.
+
 ## Main declarations
 
 * `CategoryTheory.ShiftedHom.derivedTensorHom`: the external product
@@ -50,6 +55,9 @@ class `1 ∈ H⁰(𝟙)` is a unit on both sides.
 * `CategoryTheory.ShiftedHom.derivedCup_naturality`: naturality in both coefficients.
 * `CategoryTheory.ShiftedHom.mk₀_id_derivedCup`, `CategoryTheory.ShiftedHom.derivedCup_mk₀_id`: the
   unit laws, for the unit class `1 = ShiftedHom.mk₀ 0 rfl (𝟙 𝟙)`.
+* `CategoryTheory.ShiftedHom.derivedTensorHom_comp_braiding`: graded commutativity of the external
+  product of shifted morphisms.
+* `CategoryTheory.ShiftedHom.derivedCup_comm`: graded commutativity of the cup product.
 
 ## References
 
@@ -242,6 +250,14 @@ lemma derivedCupLeft_eq (x : ShiftedHom 𝟙ᴰ M i) (N : DerivedCategory C) :
       ((derivedTensorShift₁Iso C i).hom.app M).app N :=
   (rfl)
 
+/-- Tensoring with a class `x ∈ Hⁱ(M)` is the image of `x` under the functor `- ⊗ᴸ N`, up to the
+left unitor. -/
+lemma derivedCupLeft_eq_comp_map (x : ShiftedHom 𝟙ᴰ M i) (N : DerivedCategory C) :
+    derivedCupLeft x N = (derivedTensorLeftUnitor C).inv.app N ≫
+      ShiftedHom.map x ((derivedTensor C).flip.obj N) := by
+  simp only [derivedCupLeft, ShiftedHom.map, commShiftIso_derivedTensor_flip_obj, Iso.app_hom,
+    Functor.mapIso_hom, flipFunctor_map_app_app, Functor.flip_obj_map]
+
 /-- Tensoring with a class `x` is the external product of `x` with the identity of `N`, up to the
 left unitor. -/
 lemma derivedCupLeft_eq_derivedTensorHom (x : ShiftedHom 𝟙ᴰ M i) (N : DerivedCategory C) :
@@ -410,6 +426,64 @@ theorem derivedCup_mk₀_id (x : ShiftedHom 𝟙ᴰ M i) :
   simp only [derivedCupLeft, Category.assoc]
   rw [derivedTensorShift₁Iso_hom_app_comp_rightUnitor, h,
     ← derivedTensor_unitors_equal, Iso.inv_hom_id_app_assoc]
+
+end CategoryTheory.ShiftedHom
+
+namespace CategoryTheory.ShiftedHom
+
+/-! ### Graded commutativity -/
+
+attribute [local instance] GradedObject.hasTensor₄ObjExt_of_hasGoodTensorTensor₂₃
+
+variable {D : Type*} [Category* D] [Abelian D] [MonoidalCategory D] [MonoidalPreadditive D]
+  [∀ X Y : GradedObject ℤ D, GradedObject.HasTensor X Y]
+  [∀ X Y Z : GradedObject ℤ D, GradedObject.HasGoodTensorTensor₂₃ X Y Z]
+  [BraidedCategory D] [HasDerivedCategory.{w} D]
+  [(CochainComplex.KFlat.localizerMorphism D).IsLeftDerivabilityStructure]
+  {M N : DerivedCategory D} {i j n : ℤ}
+
+/-- The unit of `D`, placed in degree `0`. -/
+local notation "𝟙ᴰ" => Functor.obj (singleFunctor D 0) (𝟙_ D)
+
+/-- **Graded commutativity of the external product.** For `x : A ⟶ M⟦i⟧` and `y : B ⟶ N⟦j⟧`, the
+braidings of `A` with `B` and of `M` with `N` exchange the external products of `x` with `y` and of
+`y` with `x`, up to the sign `(-1)^(i*j)`. -/
+theorem derivedTensorHom_comp_braiding {A B : DerivedCategory D} (x : ShiftedHom A M i)
+    (y : ShiftedHom B N j) (h : i + j = n) :
+    derivedTensorHom x y h ≫ (((derivedTensorBraiding D).hom.app M).app N)⟦n⟧' =
+      (i * j).negOnePow • (((derivedTensorBraiding D).hom.app A).app B ≫
+        derivedTensorHom y x ((add_comm j i).trans h)) := by
+  have hcomm := (derivedTensor D).commShift₂_comm .int N M j i
+  have hadd := (shiftFunctorAdd' (DerivedCategory D) i j n h).inv.naturality
+    (((derivedTensorBraiding D).hom.app M).app N)
+  have h₁ := congrArg (shiftFunctor (DerivedCategory D) j).map
+    (derivedTensorShift₁Iso_hom_app_app_comp_braiding M N i)
+  have h₂ := derivedTensorShift₂Iso_hom_app_app_comp_braiding (M⟦i⟧) N j
+  have h₃ := ((derivedTensorBraiding D).hom.app (M⟦i⟧)).naturality y
+  have h₄ := NatTrans.congr_app ((derivedTensorBraiding D).hom.naturality x) B
+  have h₅ := ((derivedTensor D).map y).naturality x
+  simp only [commShiftIso_derivedTensor_obj, commShiftIso_derivedTensor_flip_obj,
+    Iso.app_hom, CommShift₂Setup.int_ε, CatCenter.app_neg_one_zpow] at hcomm
+  dsimp at hcomm hadd h₁ h₂ h₃ h₄ h₅
+  simp only [Functor.map_comp] at h₁
+  rw [derivedTensorHom_eq, derivedTensorHom_eq]
+  simp only [Category.assoc]
+  -- Move the braiding to the left.
+  rw [← hadd, reassoc_of% h₁, reassoc_of% h₂, reassoc_of% h₃, reassoc_of% h₄, reassoc_of% h₅]
+  -- Interchange the shifts by `i` and `j` in the product of `y` and `x`, which gives the sign.
+  rw [reassoc_of% hcomm]
+  simp only [Linear.units_smul_comp, Linear.comp_units_smul, Category.id_comp, smul_smul]
+  rw [mul_comm j i, ← Int.negOnePow_add, Int.negOnePow_even _ (Even.add_self _), one_smul]
+  rw [shiftFunctorComm_eq _ j i n ((add_comm j i).trans h)]
+  simp
+
+/-- **Graded commutativity of the cup product.** For classes `x ∈ Hⁱ(M)` and `y ∈ Hʲ(N)`, the
+braiding `M ⊗ᴸ N ≅ N ⊗ᴸ M` sends `x ∪ y` to `(-1)^(i*j) • (y ∪ x)`. -/
+theorem derivedCup_comm (x : ShiftedHom 𝟙ᴰ M i) (y : ShiftedHom 𝟙ᴰ N j) (h : i + j = n) :
+    derivedCup x y h ≫ (((derivedTensorBraiding D).hom.app M).app N)⟦n⟧' =
+      (i * j).negOnePow • derivedCup y x ((add_comm j i).trans h) := by
+  rw [derivedCup_eq, derivedCup_eq, Category.assoc, derivedTensorHom_comp_braiding,
+    derivedTensorBraiding_hom_app_unit_app_unit, Category.id_comp, Linear.comp_units_smul]
 
 end CategoryTheory.ShiftedHom
 

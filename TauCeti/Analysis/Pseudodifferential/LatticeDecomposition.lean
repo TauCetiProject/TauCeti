@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Composition.Quantization
 public import TauCeti.Analysis.Pseudodifferential.SchwartzMapping
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Map
+public import TauCeti.Analysis.Pseudodifferential.Symbol.UniformFamily
 public import TauCeti.Analysis.Calculus.BumpFunction.LatticePartition
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.CoordinateDeriv.Locality
@@ -248,8 +249,7 @@ structure IsBallFamily (z : ι → CoordinateSpace n) (r : ℝ) (c : ι → Symb
   /-- Each member vanishes at the positions at distance more than `r` from its centre. -/
   coefficient_eq_zero : ∀ i x ξ, r < dist x (z i) → (c i).coefficient (x, ξ) = 0
   /-- The symbol estimates hold with constants independent of the position and of the member. -/
-  exists_norm_mixedDeriv_le : ∀ α β : List (Fin n), ∃ C, ∀ i x ξ,
-    ‖mixedDeriv α β (c i).coefficient x ξ‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2)
+  isUniformFamily : IsUniformFamily c
 
 variable {z : ι → CoordinateSpace n} {r : ℝ} {c : ι → Symbol n V W m}
 
@@ -270,39 +270,29 @@ theorem IsBallFamily.hasCompactSpatialSupport (hc : IsBallFamily z r c) (i : ι)
 /-- The position derivatives of the members of a ball family form a ball family. -/
 theorem IsBallFamily.map_spatialDeriv (hc : IsBallFamily z r c) (j : Fin n) :
     IsBallFamily z r fun i ↦ spatialDeriv j (c i) := by
-  refine ⟨fun i x ξ hx ↦ ?_, fun α β ↦ ?_⟩
-  · have h : (fun y ↦ (c i).coefficient (y, ξ)) =ᶠ[nhds x] fun _ ↦ 0 :=
-      (hc.eventually_eq_zero i hx).mono fun y hy ↦ hy ξ
-    rw [coefficient_spatialDeriv, (h.coordinateDeriv [j]).eq_of_nhds,
-      coordinateDeriv_const _ (List.cons_ne_nil j [])]
-    rfl
-  · obtain ⟨C, hC⟩ := hc.exists_norm_mixedDeriv_le (α ++ [j]) β
-    exact ⟨C, fun i x ξ ↦ by simpa using hC i x ξ⟩
+  refine ⟨fun i x ξ hx ↦ ?_, hc.isUniformFamily.spatialDeriv j⟩
+  have h : (fun y ↦ (c i).coefficient (y, ξ)) =ᶠ[nhds x] fun _ ↦ 0 :=
+    (hc.eventually_eq_zero i hx).mono fun y hy ↦ hy ξ
+  rw [coefficient_spatialDeriv, (h.coordinateDeriv [j]).eq_of_nhds,
+    coordinateDeriv_const _ (List.cons_ne_nil j [])]
+  rfl
 
 /-- The frequency derivatives of the members of a ball family form a ball family, of order one
 less. -/
 theorem IsBallFamily.map_frequencyDeriv (hc : IsBallFamily z r c) (j : Fin n) :
     IsBallFamily z r fun i ↦ frequencyDeriv j (c i) := by
-  refine ⟨fun i x ξ hx ↦ ?_, fun α β ↦ ?_⟩
-  · have h : (fun η ↦ (c i).coefficient (x, η)) = fun _ ↦ 0 :=
-      funext (hc.coefficient_eq_zero i x · hx)
-    rw [coefficient_frequencyDeriv, h, coordinateDeriv_const _ (List.cons_ne_nil j [])]
-    rfl
-  · obtain ⟨C, hC⟩ := hc.exists_norm_mixedDeriv_le α (β ++ [j])
-    refine ⟨C, fun i x ξ ↦ ?_⟩
-    rw [mixedDeriv_frequencyDeriv, order_sub_one_sub_length]
-    exact hC i x ξ
+  refine ⟨fun i x ξ hx ↦ ?_, hc.isUniformFamily.frequencyDeriv j⟩
+  have h : (fun η ↦ (c i).coefficient (x, η)) = fun _ ↦ 0 :=
+    funext (hc.coefficient_eq_zero i x · hx)
+  rw [coefficient_frequencyDeriv, h, coordinateDeriv_const _ (List.cons_ne_nil j [])]
+  rfl
 
 /-- Applying a continuous real-linear map to the values of the members of a ball family gives a ball
 family. -/
 theorem IsBallFamily.map {V' W' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V']
     [NormedAddCommGroup W'] [NormedSpace ℂ W'] (hc : IsBallFamily z r c)
-    (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')) : IsBallFamily z r fun i ↦ (c i).map Φ := by
-  refine ⟨fun i x ξ hx ↦ by simp [hc.coefficient_eq_zero i x ξ hx], fun α β ↦ ?_⟩
-  obtain ⟨C, hC⟩ := hc.exists_norm_mixedDeriv_le α β
-  refine ⟨‖Φ‖ * C, fun i x ξ ↦ ?_⟩
-  rw [mixedDeriv_map, mul_assoc]
-  exact Φ.le_opNorm_of_le (hC i x ξ)
+    (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')) : IsBallFamily z r fun i ↦ (c i).map Φ :=
+  ⟨fun i x ξ hx ↦ by simp [hc.coefficient_eq_zero i x ξ hx], hc.isUniformFamily.map Φ⟩
 
 /-- **Trading order for decay away from the centres.** Let `F i` and `S i` be functions of the
 position and the frequency which agree at distance more than `r` from the centre `zᵢ`. If `F` is
@@ -410,8 +400,9 @@ private theorem norm_mixedDeriv_comp_le_of_coefficient_eq {b : Symbol n W W 0}
 their centres gives a ball family. -/
 theorem IsBallFamily.comp_coordSubSymbol (hc : IsBallFamily z r c) (j : Fin n) :
     IsBallFamily z r fun i ↦ (coordSubSymbol (z i) j).comp (c i) := by
-  refine ⟨fun i x ξ hx ↦ by simp [coefficient_comp, hc.coefficient_eq_zero i x ξ hx], fun α β ↦ ?_⟩
-  choose D hD using hc.exists_norm_mixedDeriv_le
+  refine ⟨fun i x ξ hx ↦ by simp [coefficient_comp, hc.coefficient_eq_zero i x ξ hx],
+    isUniformFamily_iff.2 fun α β ↦ ?_⟩
+  choose D hD using isUniformFamily_iff.1 hc.isUniformFamily
   set K := (β.sublists'.revzip.map fun t =>
     (α.sublists'.revzip.map fun s => max r 1 * D s.2 t.2).sum).sum
   refine ⟨max K 0, fun i x ξ ↦ ?_⟩
@@ -423,19 +414,18 @@ theorem IsBallFamily.comp_coordSubSymbol (hc : IsBallFamily z r c) (j : Fin n) :
       (by filter_upwards [hc.eventually_eq_zero i hx] with y hy ξ'; simp [hy ξ']) α β ξ, norm_zero]
     positivity
 
-/-- Let `aᵢ` be symbols whose estimates hold with constants independent of the position and of `i`.
-Cutting them off by smooth functions `φᵢ`, vanishing outside the closed balls of radius `r` about
-the points `zᵢ` and with derivatives bounded independently of `i`, gives a ball family. -/
+/-- Let `aᵢ` be a uniform family of symbols. Cutting them off by smooth functions `φᵢ`, vanishing
+outside the closed balls of radius `r` about the points `zᵢ` and with derivatives bounded
+independently of `i`, gives a ball family. -/
 theorem isBallFamily_smulLeft (z : ι → CoordinateSpace n) (r : ℝ)
     (φ : ι → CoordinateSpace n → ℝ) (hφ : ∀ i, ContDiff ℝ ∞ (φ i))
     (hφB : ∀ k : ℕ, ∃ B, ∀ i x, ‖iteratedFDeriv ℝ k (φ i) x‖ ≤ B)
     (hφz : ∀ i x, r < dist x (z i) → φ i x = 0) {a : ι → Symbol n V W m}
-    (ha : ∀ α β : List (Fin n), ∃ C, ∀ i x ξ,
-      ‖mixedDeriv α β (a i).coefficient x ξ‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2)) :
+    (ha : IsUniformFamily a) :
     IsBallFamily z r fun i ↦ smulLeft (Complex.ofRealCLM.contDiff.comp (hφ i)) (a i) := by
-  refine ⟨fun i x ξ hx ↦ by simp [hφz i x hx], fun α β ↦ ?_⟩
+  refine ⟨fun i x ξ hx ↦ by simp [hφz i x hx], isUniformFamily_iff.2 fun α β ↦ ?_⟩
   choose B hB using hφB
-  choose D hD using ha
+  choose D hD using isUniformFamily_iff.1 ha
   -- The real scalars acting on `W →L[ℂ] W` by multiples of the identity.
   set L : ℝ →L[ℝ] W →L[ℂ] W :=
     (ContinuousLinearMap.id ℝ ℝ).smulRight (ContinuousLinearMap.id ℂ W)
@@ -476,7 +466,7 @@ uniformly in the family: they are bounded by the `L¹` norms of the slices. -/
 private theorem IsBallFamily.exists_norm_fourier_le {c : ι → Symbol n V W m}
     (hc : IsBallFamily z r c) :
     ∃ D, ∀ i η ξ, ‖𝓕 (fun y ↦ (c i).coefficient (y, ξ)) η‖ ≤ D * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
-  obtain ⟨C, hC⟩ := hc.exists_norm_mixedDeriv_le [] []
+  obtain ⟨C, hC⟩ := isUniformFamily_iff.1 hc.isUniformFamily [] []
   set v := (volume : Measure (CoordinateSpace n)).real (closedBall 0 r)
   refine ⟨v * C, fun i η ξ ↦ ?_⟩
   set w := (1 + ‖ξ‖ ^ 2) ^ (m / 2)
@@ -592,12 +582,10 @@ theorem map_latticePiece {V' W' : Type*} [NormedAddCommGroup V'] [NormedSpace �
   funext p
   simp only [coefficient_map, coefficient_latticePiece, map_smul]
 
-/-- The lattice pieces `χ(x - j) aᵢ(x, ξ)` of symbols `aᵢ`, whose estimates hold with constants
-independent of the position and of `i`, form a ball family indexed by the pairs `(i, j)`, centred at
-the lattice points, with radius `√n`. -/
-theorem isBallFamily_latticePiece_of_forall_exists_le {ι : Type*} {a : ι → Symbol n V W m}
-    (ha : ∀ α β : List (Fin n), ∃ C, ∀ i x ξ,
-      ‖mixedDeriv α β (a i).coefficient x ξ‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2)) :
+/-- The lattice pieces `χ(x - j) aᵢ(x, ξ)` of a uniform family `aᵢ` form a ball family indexed by
+the pairs `(i, j)`, centred at the lattice points, with radius `√n`. -/
+theorem IsUniformFamily.isBallFamily_latticePiece {ι : Type*} {a : ι → Symbol n V W m}
+    (ha : IsUniformFamily a) :
     IsBallFamily (fun p : ι × (Fin n → ℤ) ↦ latticePoint p.2) √n
       fun p ↦ (a p.1).latticePiece p.2 := by
   simp only [latticePiece_def]
@@ -605,17 +593,14 @@ theorem isBallFamily_latticePiece_of_forall_exists_le {ι : Type*} {a : ι → S
     (fun p y ↦ latticeBump n (y - latticePoint p.2)) (fun p ↦ contDiff_latticeBump_sub p.2)
     (fun k ↦ (exists_norm_iteratedFDeriv_latticeBump_sub_le k).imp fun _ hB p ↦ hB p.2)
     (fun _ _ hx ↦ by_contra fun h ↦ (mem_closedBall.1
-      (mem_closedBall_of_latticeBump_sub_ne_zero h)).not_gt hx)
-    (a := fun p ↦ a p.1) fun α β ↦ (ha α β).imp fun _ hC p ↦ hC p.1
+      (mem_closedBall_of_latticeBump_sub_ne_zero h)).not_gt hx) (ha.comp Prod.fst)
 
 /-- The lattice pieces `χ(x - j) a(x, ξ)` of a uniform symbol `a` form a ball family centred at
 the lattice points, with radius `√n`. -/
 theorem isBallFamily_latticePiece {a : Symbol n V W m} (ha : a.IsUniform) :
     IsBallFamily (fun j : Fin n → ℤ ↦ latticePoint j) √n a.latticePiece :=
-  have h := isBallFamily_latticePiece_of_forall_exists_le (a := fun _ : Unit ↦ a) fun α β ↦
-    (isUniform_iff.1 ha α β).imp fun _ hC _ ↦ hC.2
-  ⟨fun j ↦ h.coefficient_eq_zero ((), j), fun α β ↦ (h.exists_norm_mixedDeriv_le α β).imp
-    fun _ hC j ↦ hC ((), j)⟩
+  have h := (ha.isUniformFamily_const (ι := Unit)).isBallFamily_latticePiece
+  ⟨fun j ↦ h.coefficient_eq_zero ((), j), h.isUniformFamily.comp fun j ↦ ((), j)⟩
 
 /-- **The derivatives of the lattice pieces sum to those of the symbol.** The pieces
 `χ(x - j) a(x, ξ)` of any symbol `a`, `j ∈ ℤⁿ`, satisfy

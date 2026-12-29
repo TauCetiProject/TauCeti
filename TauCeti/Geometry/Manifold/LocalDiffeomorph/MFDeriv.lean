@@ -69,6 +69,8 @@ at `f x`.
 * `PartialDiffeomorph.mfderivWithin_source`: the differential within the source is the differential.
 * `PartialDiffeomorph.mfderiv_symm_apply_mfderiv_apply`: the differential of the inverse undoes the
   differential.
+* `PartialDiffeomorph.mfderiv_symm_apply_eq_of_mfderiv_apply_eq`: the inverse of a partial
+  diffeomorphism carrying `X` to `Y` carries `Y` to `X` on its target.
 * `PartialDiffeomorph.isInteriorPoint_of_mem_source`: the source of a partial diffeomorphism
   of positive order into a boundaryless manifold consists of interior points.
 * `PartialDiffeomorph.tangentMap_symm_apply` and `PartialDiffeomorph.tangentMap_apply_symm`:
@@ -369,6 +371,18 @@ theorem mfderiv_symm_apply_mfderiv_apply (Φ : PartialDiffeomorph I J M N n) (hn
     mfderiv J I Φ.symm (Φ x) (mfderiv I J Φ x v) = v :=
   Φ.toOpenPartialHomeomorph.mfderiv_symm_apply_mfderiv_apply hx (Φ.mdifferentiableAt hn hx)
     (Φ.symm.mdifferentiableAt hn (Φ.map_source hx)) v
+
+/-- If a partial diffeomorphism of positive order carries `X` to `Y` on its source, its inverse
+carries `Y` to `X` on its target. -/
+theorem mfderiv_symm_apply_eq_of_mfderiv_apply_eq (Φ : PartialDiffeomorph I J M N n)
+    (hn : n ≠ 0) {X : (x : M) → TangentSpace I x} {Y : (y : N) → TangentSpace J y}
+    (hXY : ∀ x ∈ Φ.source, mfderiv I J Φ x (X x) = Y (Φ x))
+    {y : N} (hy : y ∈ Φ.target) :
+    mfderiv J I Φ.symm y (Y y) = X (Φ.symm y) := by
+  obtain ⟨x, hx, rfl⟩ : ∃ x ∈ Φ.source, Φ x = y := ⟨_, Φ.map_target hy, Φ.right_inv hy⟩
+  rw [← hXY x hx, Φ.mfderiv_symm_apply_mfderiv_apply hn hx]
+  -- The tangent spaces at `x` and at `Φ⁻¹ (Φ x) = x` are both the model space `E`.
+  exact congrArg (fun z ↦ (X z : E)) (Φ.left_inv hx).symm
 
 /-- A partial diffeomorphism of positive order into a boundaryless manifold has only
 interior points in its source. -/

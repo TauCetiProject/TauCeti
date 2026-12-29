@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.Topology.Perfect
 public import TauCeti.Analysis.Normed.Operator.Resolvent.Spectrum.Basic
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Conj
 
@@ -32,6 +33,8 @@ a Hilbert space the essential spectrum is the set of `z` for which `z I - A` is 
 * `LinearPMap.mem_discreteSpectrum_iff_exists_ball`: isolation expressed by a ball.
 * `LinearPMap.discreteSpectrum_union_essentialSpectrum` and
   `LinearPMap.disjoint_discreteSpectrum_essentialSpectrum`: the two parts partition the spectrum.
+* `LinearPMap.essentialSpectrum_eq_spectrum_of_preperfect`: if the spectrum has no isolated
+  points, the essential spectrum is the whole spectrum.
 * `LinearPMap.isClosed_essentialSpectrum`: the essential spectrum is closed.
 * `LinearPMap.discreteSpectrum_conj` and `LinearPMap.essentialSpectrum_conj`: invariance under
   conjugation by a continuous linear equivalence, in particular by a unitary.
@@ -118,6 +121,17 @@ spectrum. -/
 theorem mem_essentialSpectrum_of_accPt (hz : z ∈ A.spectrum) (h : AccPt z (𝓟 A.spectrum)) :
     z ∈ A.essentialSpectrum :=
   ⟨hz, fun hd ↦ hd.2.1 h⟩
+
+/-- If the spectrum has no isolated points, the discrete spectrum is empty. -/
+theorem discreteSpectrum_eq_empty_of_preperfect (h : Preperfect A.spectrum) :
+    A.discreteSpectrum = ∅ :=
+  eq_empty_of_forall_notMem fun z hz ↦ hz.2.1 (h z (discreteSpectrum_subset_spectrum hz))
+
+/-- **A spectrum without isolated points is all essential**: if no point of the spectrum is
+isolated in it, the essential spectrum is the whole spectrum. -/
+theorem essentialSpectrum_eq_spectrum_of_preperfect (h : Preperfect A.spectrum) :
+    A.essentialSpectrum = A.spectrum := by
+  rw [essentialSpectrum, discreteSpectrum_eq_empty_of_preperfect h, sdiff_empty]
 
 /-- **The essential spectrum is closed**, since the points removed from the spectrum are
 isolated in it. -/

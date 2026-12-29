@@ -34,6 +34,8 @@ the space of locally analytic functions on `ℤ_pᶥ`.
 
 ## Main results
 
+* `TauCeti.MvAnalyticStage.norm_transitionLE_eq_of_norm_le_norm_eval`: transitions preserve
+  the Gauss norm when evaluation attains it.
 * `TauCeti.MvAnalyticStage.eval_transitionLE`: transitions preserve the evaluated function.
 * `TauCeti.MvAnalyticStage.transitionLE_injective`: transitions are injective for `p`-regular
   coefficients.
@@ -229,6 +231,16 @@ theorem eval_transitionLE (hhk : h ≤ k) (c : MvAnalyticStage p ι h E) :
     eval S (transitionLE S hhk c) = eval S c :=
   ContinuousLinearMap.apply_natLERec_eq (fun n ↦ transition (h := n) S) (fun n ↦ eval (h := n) S)
     (fun _ ↦ eval_transition S) hhk c
+
+/-- Re-expansion preserves the Gauss norm if the norm is attained at a point. -/
+theorem norm_transitionLE_eq_of_norm_le_norm_eval (hhk : h ≤ k)
+    {c : MvAnalyticStage p ι h E} {z : ι → ℤ_[p]} (hz : ‖c‖ ≤ ‖eval S c z‖) :
+    ‖transitionLE S hhk c‖ = ‖c‖ := by
+  refine le_antisymm (norm_transitionLE_le S hhk c) ?_
+  calc
+    ‖c‖ ≤ ‖eval S c‖ := hz.trans ((eval S c).norm_coe_le_norm z)
+    _ = ‖eval S (transitionLE S hhk c)‖ := by rw [eval_transitionLE]
+    _ ≤ ‖transitionLE S hhk c‖ := norm_eval_le S _
 
 /-- Evaluation after re-expansion between two levels is evaluation, as an identity of continuous
 linear maps. -/
