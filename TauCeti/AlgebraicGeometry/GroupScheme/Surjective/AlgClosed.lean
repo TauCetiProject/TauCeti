@@ -9,7 +9,6 @@ public import Mathlib.AlgebraicGeometry.AlgClosed.Basic
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Transitive
-import TauCeti.AlgebraicGeometry.GroupScheme.Translation
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 
 /-!
@@ -24,9 +23,6 @@ is surjective.
 This is the case of the two-sided action on `H` of a general fact on actions of group schemes on
 connected schemes (`TauCeti.SchemeAction.orbit_eq_univ_of_forall_isOpen`).
 
-For `f₁ = 1` the orbits are the translates `a · U` of the image `U` of `f₂`. They are open as soon
-as `U` is, so a homomorphism with open image onto `H` is surjective.
-
 This is the topological half of Lang's theorem: for a group scheme locally of finite presentation
 over a finite field, the orbit maps of the Lang map over an algebraic closure are étale, hence open,
 so the Lang map is surjective when the group scheme is geometrically connected.
@@ -36,13 +32,11 @@ so the Lang map is surjective when the group scheme is geometrically connected.
 * `TauCeti.GroupScheme.surjective_inv_mul_of_isOpen_range`: if the orbit maps
   `x ↦ (f₁ x)⁻¹ * a * f₂ x` of two homomorphisms have open images in a connected group scheme,
   then `x ↦ (f₁ x)⁻¹ * f₂ x` is surjective.
-* `TauCeti.GroupScheme.surjective_of_isOpen_range`: a homomorphism with open image onto a
-  connected group scheme locally of finite type over an algebraically closed field is surjective.
 
 ## References
 
-* J. S. Milne, *Algebraic Groups*, Cambridge Stud. Adv. Math. 170 (2017), Proposition 1.34 (open
-  subgroups of algebraic groups are closed) and Theorem 17.96 (Lang's theorem).
+* J. S. Milne, *Algebraic Groups*, Cambridge Stud. Adv. Math. 170 (2017), Theorem 17.96
+  (Lang's theorem).
 -/
 
 public section
@@ -69,16 +63,5 @@ theorem surjective_inv_mul_of_isOpen_range (f₁ f₂ : G ⟶ H) [IsMonHom f₁]
     (fun a ↦ SchemeAction.orbit_twoSided f₁ f₂ a ▸ hf a) 1
   rw [SchemeAction.orbit_twoSided, MonObj.comp_one, _root_.mul_one] at h
   exact ⟨Set.range_eq_univ.1 h⟩
-
-/-- **A homomorphism with open image onto a connected group scheme is surjective.** Let
-`f : G ⟶ H` be a homomorphism of group schemes over an algebraically closed field `K`, with `H`
-connected and locally of finite type. If the image of `f` is open, for instance if `f` is flat and
-locally of finite presentation, then `f` is surjective. -/
-theorem surjective_of_isOpen_range (f : G ⟶ H) [IsMonHom f] (hf : IsOpen (Set.range f.left)) :
-    Surjective f.left := by
-  have h := surjective_inv_mul_of_isOpen_range (1 : G ⟶ H) f fun a ↦ by
-    rw [inv_one, _root_.one_mul]
-    exact (TauCeti.AlgebraicGeometry.isOpen_range_toUnit_comp_mul_left_iff a f).2 hf
-  rwa [inv_one, _root_.one_mul] at h
 
 end TauCeti.GroupScheme

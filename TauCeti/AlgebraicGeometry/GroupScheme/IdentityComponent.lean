@@ -28,11 +28,11 @@ the identity is an open and closed subgroup scheme. Its identity gives a rationa
 the component is geometrically connected. It inherits smoothness and properness from the
 ambient group scheme.
 
-Over a field, the image of a homomorphism is closed as soon as it is open. Hence an
-open subgroup scheme with connected underlying space is the identity component, and the
-identity component is characterised among open subgroup schemes. Two consequences follow: the
-identity component is a normal subgroup scheme, and its formation commutes with extension of
-the base field.
+Over a field, the image of a homomorphism is closed as soon as it is open. Hence a homomorphism
+with open image onto a connected group scheme is surjective. Likewise, an open subgroup scheme
+with connected underlying space is the identity component, and the identity component is
+characterised among open subgroup schemes. Two consequences follow: the identity component is a
+normal subgroup scheme, and its formation commutes with extension of the base field.
 
 Two rational points lie in the same connected component exactly when they lie in the same coset
 of the rational points of the identity component
@@ -57,6 +57,8 @@ homomorphism maps the connected component of the identity into that of its targe
   homomorphism of group schemes is closed; in particular, an open subgroup scheme is closed.
 * `CategoryTheory.Grp.range_eq_connectedComponent_of_isOpen_range`: an open image of a connected
   group scheme is the connected component of the identity.
+* `CategoryTheory.Grp.surjective_of_isOpen_range`: a homomorphism with open image onto a connected
+  group scheme is surjective.
 * `CategoryTheory.Grp.isIso_identityComponentLift`: an open subgroup scheme with connected
   underlying space is isomorphic to the identity component.
 * `CategoryTheory.Grp.normal_identityComponentι`: the identity component is normal.
@@ -66,6 +68,8 @@ homomorphism maps the connected component of the identity into that of its targe
 ## References
 
 * The Stacks Project, Proposition 39.7.11, Tag [0B7R](https://stacks.math.columbia.edu/tag/0B7R).
+* J. S. Milne, *Algebraic Groups*, Cambridge Stud. Adv. Math. 170 (2017), Proposition 1.34 (open
+  subgroups of algebraic groups are closed).
 * M. Demazure and A. Grothendieck, *Schémas en groupes I* (SGA 3), Exposé VI_A, 2.1.1 and 2.3.1.
 -/
 
@@ -137,6 +141,13 @@ theorem range_eq_connectedComponent_of_isOpen_range [PreconnectedSpace H.X.left]
     ⟨Over.pointValue η[H.X], by rw [← Over.pointValue_comp, IsMonHom.one_hom]⟩
   exact ((isPreconnected_range f.hom.hom.left.continuous).subset_connectedComponent he).antisymm
     (IsClopen.connectedComponent_subset ⟨isClosed_range_of_isOpen_range f hf, hf⟩ he)
+
+/-- **A homomorphism with open image onto a connected group scheme over a field is surjective.**
+The image is open for instance if the homomorphism is flat and locally of finite presentation. -/
+theorem surjective_of_isOpen_range [PreconnectedSpace G.X.left] (f : H ⟶ G)
+    (hf : IsOpen (Set.range f.hom.hom.left)) : Surjective f.hom.hom.left :=
+  ⟨Set.range_eq_univ.1 <| IsClopen.eq_univ ⟨isClosed_range_of_isOpen_range f hf, hf⟩
+    ⟨_, Set.mem_range_self (Over.pointValue η[H.X])⟩⟩
 
 end OpenSubgroup
 
