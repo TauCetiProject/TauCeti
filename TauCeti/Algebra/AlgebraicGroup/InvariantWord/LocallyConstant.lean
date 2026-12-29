@@ -31,8 +31,8 @@ homomorphism from `Γ` to the additive group of `k` gives a unipotent representa
 
 The condition here is that there is a tuple `δ` in `Γ` such that `c ∘ δ` has a closed orbit, and
 such that each gauge transformation that fixes the values of `c` at `δ` fixes `c`. The theorem
-`TauCeti.crossedCocycleFunctor.exists_hasClosedGaugeOrbit_and_forall_smul_eq` gives such a tuple if
-each tuple is a part of a tuple with a closed orbit.
+`TauCeti.crossedCocycleFunctor.exists_hasClosedGaugeOrbit_and_determinesStabilizer` gives such a
+tuple if each tuple is a part of a tuple with a closed orbit.
 
 If translations of `Γ` are continuous, then for the converse it is sufficient to know the invariants
 of the tuples `(δ, σ)` for `σ` near `1`, because finitely many of them detect the kernel of the
