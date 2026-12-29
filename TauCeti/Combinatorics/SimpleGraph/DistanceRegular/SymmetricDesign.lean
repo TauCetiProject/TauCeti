@@ -253,8 +253,9 @@ private theorem IsDistanceRegular.natCard_adj_coloring (hG : G.IsDistanceRegular
   have hb {y : V} (hy : G.Adj x y) : c y = b := by
     have h : c x ≠ c y := c.valid hy
     exact (Bool.eq_not.2 h.symm).trans (Bool.eq_not.2 hx.symm).symm
-  rw [Nat.card_congr (Equiv.subtypeSubtypeEquivSubtype hb), ← hG.isRegularOfDegree x]
-  exact G.ncard_neighborSet x
+  rw [Nat.card_congr (Equiv.subtypeSubtypeEquivSubtype hb), ← hG.isRegularOfDegree x,
+    ← G.ncard_neighborSet x, ← Nat.card_coe_set_eq]
+  exact Nat.card_congr (Equiv.subtypeEquivRight fun y ↦ (G.mem_neighborSet x y).symm)
 
 /-- In a distance-regular graph of diameter `3` with a colouring by `Bool`, two distinct vertices
 `x` and `y` of the same colour have `c_2` common neighbours, all of the other colour. -/
@@ -274,8 +275,8 @@ private theorem IsDistanceRegular.natCard_adj_adj_coloring (hG : G.IsDistanceReg
     omega
   have hc := hG.card_adj_dist_eq_sub_one_eq_intersectionC x y
   rw [hdist, card_adj_dist_eq_one_eq_card_commonNeighbors] at hc
-  rw [← hc, Nat.card_congr (Equiv.subtypeSubtypeEquivSubtype hb)]
-  exact Nat.card_eq_fintype_card (α := G.commonNeighbors x y)
+  rw [← hc, Nat.card_congr (Equiv.subtypeSubtypeEquivSubtype hb), ← Nat.card_eq_fintype_card]
+  exact Nat.card_congr (Equiv.subtypeEquivRight fun _ ↦ G.mem_commonNeighbors.symm)
 
 /-- **Bipartite distance-regular graphs of diameter three are symmetric designs.** For a colouring
 by `Bool` of a distance-regular graph of diameter `3`, the vertices of colour `false` as points and
