@@ -23,7 +23,7 @@ For the finite zero term `Z_f` (`TauCeti.WeilData.finZeroTerm`) of a mixed-law f
 moreover `T_0 ≠ 0`, the point is adapted to the splitting, and `E` contains primitive fourth and
 seventh roots of unity, then `Z_f(vac)` is a nonzero multiple of the sum of the translates of `vac₀`
 over any finite set of representatives of `D.zeroTermLattice` modulo `Ô^{n₀}`. Finally, for any
-integral lift `B = ι g + k c`, `Z_f(ϱ_f(y) vac)` is `0` or a root of unity times
+`g ∈ G_f(n₀)` and integral lift `B = ι g + k c`, `Z_f(ϱ_f(y) vac)` is `0` or a root of unity times
 `ϱ_f(g Bᴴ y) Z_f(vac)`.
 
 ## Main results
@@ -34,7 +34,8 @@ integral lift `B = ι g + k c`, `Z_f(ϱ_f(y) vac)` is `0` or a root of unity tim
   `Z_f(vac)` is a nonzero multiple of the sum over coset representatives of `D.zeroTermLattice`
   modulo `Ô^{n₀}`.
 * `TauCeti.IsotropicSplitting.IsMixedLaw.exists_finZeroTerm_finHeisenbergOp_eq_smul`: `Z_f` on a
-  finite Heisenberg translate of the vacuum, through an integral lift `B = ι g + k c`.
+  finite Heisenberg translate of the vacuum, through an integral lift `B = ι g + k c` with
+  `g ∈ G_f(n₀)`.
 
 ## Provenance
 
