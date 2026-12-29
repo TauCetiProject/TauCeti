@@ -399,9 +399,11 @@ private lemma oddCoeff_d_two_one_chainCons {g a b i : ℕ} (hg : g < e) (ha : a 
       ite_eq_right (by omega)]
     simp
 
-/-- The functional `oddCoeff` vanishes on boundaries if `i < e`, and sends them to multiples of `e`
-if `i = e`. -/
-private lemma oddCoeff_d_mem (m : ℕ) {i : ℕ} (Z : Submodule k k)
+/-- The functional `oddCoeff` sends boundaries into every submodule `Z` of `k` if `i < e`, and into
+every submodule `Z` which contains `e` if `i = e`. So it vanishes on boundaries if `i < e`, by the
+case `Z = ⊥`, and it vanishes on them modulo `e` if `i = e`, by the case `Z = Ideal.span {(e : k)}`.
+-/
+lemma oddCoeff_d_mem (m : ℕ) {i : ℕ} (Z : Submodule k k)
     (hi : i < e ∨ i = e ∧ (e : k) ∈ Z)
     (w : (barChains k e).X (2 * m + 2)) :
     oddCoeff k e m i
