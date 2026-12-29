@@ -11,7 +11,6 @@ public import TauCeti.RepresentationTheory.Langlands.LGroup.Semisimple
 import TauCeti.Analysis.Normed.Group.Int
 import TauCeti.GroupTheory.CrossedCocycle.Splitting
 import TauCeti.GroupTheory.OrderOfElement.Cauchy
-import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 import TauCeti.Topology.Algebra.PointTopology.NoSmallSubgroups
 
 /-!

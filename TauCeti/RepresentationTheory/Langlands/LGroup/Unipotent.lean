@@ -5,15 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.AbsoluteGaloisGroup
-public import Mathlib.NumberTheory.Padics.PadicNumbers
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Subgroup
 public import TauCeti.GroupTheory.CrossedCocycle.Basic
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Semisimple
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Topology
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Unipotent
-import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Surjectivity
-import TauCeti.NumberTheory.Padics.UnitsDecomposition.Arithmetic
 
 /-!
 # Crossed cocycles with unipotent values in an L-group
@@ -27,8 +23,8 @@ root group, this element is `(!![1, ν w; 0, 1], w)`.
 So a nonzero continuous `ν` gives a continuous crossed cocycle `a` for which `(a(w), w)` is not
 always semisimple. Over `ℂ` there is no such `ν` if `W` is profinite, and then all continuous
 crossed cocycles have semisimple values, by `TauCeti.CrossedCocycle.isSemisimple_lGroup_mk`. Over
-`ℚ_p` there is one for the absolute Galois group of `ℚ_p`: the logarithm of the cyclotomic
-character, up to a constant factor.
+`ℚ_p` there is one for the absolute Galois group of `ℚ_p`: see
+`TauCeti.Langlands.LGroup.exists_continuous_not_isSemisimple_padic`.
 
 ## Main definitions
 
@@ -40,9 +36,6 @@ character, up to a constant factor.
   the L-group exactly when `ν w = 0`.
 * `TauCeti.Langlands.LGroup.pointsMulEquiv_unipotentCocycle`: for a root group of `GLₙ`, its values
   are transvections.
-* `TauCeti.Langlands.LGroup.exists_continuous_not_isSemisimple_padic`: a continuous crossed cocycle
-  of the absolute Galois group of `ℚ_p` with values in `GL₂(ℚ_p)` that has a value which is not
-  semisimple in the L-group.
 
 ## References
 
@@ -73,6 +66,7 @@ def unipotentCocycle (hσ : σ = 1) (φ : H ⟶ AdditiveGroup.coordinateHopfAlge
     (AdditiveGroup.gaPointsMulEquiv (R := k)).symm.toMonoidHom).comp ν) fun γ δ ↦ by simp [hσ]
 
 /-- The value of the crossed cocycle at `w` is the image of `ν w` under `𝔾ₐ → G`. -/
+@[simp]
 theorem unipotentCocycle_apply (hσ : σ = 1) (φ : H ⟶ AdditiveGroup.coordinateHopfAlgebra k)
     (ν : W →* Multiplicative K) (w : W) :
     unipotentCocycle hσ φ ν w =
@@ -86,9 +80,9 @@ theorem isUnipotentPoint_unipotentCocycle (hσ : σ = 1)
   rw [unipotentCocycle_apply]
   exact (AdditiveGroup.isUnipotentPoint k _).mapDomain _
 
-/-- **The crossed cocycle of a nonzero `ν` does not have semisimple values.** If `𝔾ₐ → G` is a
-closed immersion, then the value at `w` is semisimple in the L-group exactly when `ν w` is
-trivial. -/
+/-- **The value of the crossed cocycle at `w` is semisimple only if `ν w` is trivial.** If `𝔾ₐ → G`
+is a closed immersion, then `(a(w), w)` is semisimple in the L-group exactly when `ν w` is
+trivial, where `a` is the crossed cocycle of `ν`. -/
 theorem isSemisimple_unipotentCocycle_iff [Finite σ.range] (hσ : σ = 1)
     {φ : H ⟶ AdditiveGroup.coordinateHopfAlgebra k} (hφ : Function.Surjective φ.hom)
     (ν : W →* Multiplicative K) (w : W) :
@@ -107,7 +101,7 @@ theorem continuous_unipotentCocycle [TopologicalSpace W] [TopologicalSpace K]
     {ν : W →* Multiplicative K} (hν : Continuous ν) : Continuous (unipotentCocycle hσ φ ν) :=
   (((BialgHom.continuous_mapDomain φ.hom).comp
     (AdditiveGroup.gaPointsContinuousMulEquiv k K).symm.continuous).comp hν).congr fun w ↦
-      by simp [unipotentCocycle_apply]
+      by simp
 
 /-- For `G = GLₙ` and the root group of a pair `i ≠ j`, the value of the crossed cocycle at `w` is
 the transvection with `(i, j)`-entry `ν w`. For `n = 2` and `(i, j) = (0, 1)` this is the matrix
@@ -122,31 +116,5 @@ theorem pointsMulEquiv_unipotentCocycle {n : ℕ}
     GeneralLinear.pointsMulEquiv_rootSubgroupPoints, MulEquiv.apply_symm_apply]
 
 end Cocycle
-
-/-- **Continuous crossed cocycles of a profinite group with `p`-adic coefficients need not have
-semisimple values.** Let the absolute Galois group of `ℚ_p` act trivially on `GL₂`. There is a
-continuous crossed cocycle `a` with values in `GL₂(ℚ_p)` such that `(a(w), w)` is not semisimple in
-the L-group for some `w`. -/
-theorem exists_continuous_not_isSemisimple_padic (p : ℕ) [Fact p.Prime]
-    {σ : Field.absoluteGaloisGroup ℚ_[p] →* Aut (GeneralLinear.coordinateHopfAlgebra ℚ_[p] 2)}
-    [Finite σ.range] (hσ : σ = 1) :
-    ∃ a : CrossedCocycle (pointsAction σ ℚ_[p]), Continuous a ∧
-      ∃ w, ¬ IsSemisimple (⟨a w, w⟩ : LGroup σ ℚ_[p]) := by
-  let ν : Field.absoluteGaloisGroup ℚ_[p] →* Multiplicative ℚ_[p] :=
-    (AddMonoidHom.toMultiplicative (PadicInt.Coe.ringHom (p := p)).toAddMonoidHom).comp
-      ((arithmeticAngularCoordinate p).comp (continuousLocalCyclotomicCharacter p ℚ_[p]) :
-        Field.absoluteGaloisGroup ℚ_[p] →* Multiplicative ℤ_[p])
-  have hν (w) : (ν w).toAdd = (arithmeticAngularCoordinate p
-      (localCyclotomicCharacter p ℚ_[p] w)).toAdd := by
-    simp [ν]
-  obtain ⟨w, hw⟩ := surjective_localCyclotomicCharacter_ratPadic p (arithmeticGenerator p)
-  refine ⟨unipotentCocycle hσ (GeneralLinear.rootSubgroupCoordinateMap (zero_ne_one' (Fin 2))) ν,
-    continuous_unipotentCocycle hσ _ ?_, w, ?_⟩
-  · exact continuous_ofAdd.comp ((continuous_algebraMap ℤ_[p] ℚ_[p]).comp (continuous_toAdd.comp
-      ((arithmeticAngularCoordinate p).comp
-        (continuousLocalCyclotomicCharacter p ℚ_[p])).continuous))
-  · rw [isSemisimple_unipotentCocycle_iff hσ
-      (GeneralLinear.rootSubgroupCoordinateMap_surjective _), ← toAdd_eq_zero, hν, hw]
-    simp
 
 end TauCeti.Langlands.LGroup
