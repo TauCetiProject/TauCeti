@@ -12,10 +12,10 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperato
 # Differential operators and smooth bundle maps on Sobolev spaces
 
 Let `D : Γ(V) → Γ(W)` be a differential operator of order at most `m` between smooth real vector
-bundles of finite rank over a σ-compact manifold, and let `τ` and `τ'` be smooth bundle endomorphisms
-of `V` and `W`. If `D (τ v) = τ' (D v)` for all smooth sections `v`, then the same identity holds
-for the extension `H^s(V) → H^t(W)` of `D` and the actions of `τ` and `τ'` on Sobolev sections, as
-smooth sections are dense in `H^s(V)`.
+bundles of finite rank over a σ-compact manifold, and let `τ` and `τ'` be smooth bundle
+endomorphisms of `V` and `W`. If `D (τ v) = τ' (D v)` for all smooth sections `v`, then the same
+identity holds for the extension `H^s(V) → H^t(W)` of `D` and the actions of `τ` and `τ'` on
+Sobolev sections, as smooth sections are dense in `H^s(V)`.
 
 ## Main results
 
