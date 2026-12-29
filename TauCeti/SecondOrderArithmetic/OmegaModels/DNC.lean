@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Computability.SingleOracle.Code
 public import TauCeti.SecondOrderArithmetic.OmegaModels.Tree
+import Mathlib.Data.Set.BoolIndicator
 import TauCeti.Computability.Hierarchy.One
 
 /-!
@@ -85,29 +86,27 @@ the coded sets `pathSet f` of `DNC₂(X)` functions `f : ℕ → Bool`. Extracte
 theorem exists_disjoint_isSigma_one_isDNC2_iff_separates (X : Set ℕ) :
     ∃ A B : Set ℕ, IsSigma X 1 (· ∈ A) ∧ IsSigma X 1 (· ∈ B) ∧ Disjoint A B ∧
       ∀ f : ℕ → Bool, IsDNC2 X f ↔ A ⊆ pathSet f ∧ Disjoint (pathSet f) B := by
-  have hev : RecursiveIn {X.oracle} fun i : ℕ => Code.eval X.oracle (Code.ofNatCode i) i :=
-    Code.ofNatCode_eq ▸ RecursiveIn.iff_nat.2 X.recursiveIn_eval_diag
-  have hfiber (b : ℕ) :
-      IsSigma X 1 (· ∈ {i : ℕ | b ∈ Code.eval X.oracle (Code.ofNatCode i) i}) := by
-    have hb : IsSigma X 1 (· ∈ ({b} : Set ℕ)) :=
+  let d : ℕ →. ℕ := fun i => Code.eval X.oracle (Code.ofNatCode i) i
+  have hev : RecursiveIn {X.oracle} d := by
+    dsimp only [d]
+    exact Code.ofNatCode_eq ▸ RecursiveIn.iff_nat.2 X.recursiveIn_eval_diag
+  have hfiber (b : ℕ) : IsSigma X 1 (· ∈ d.preimage {b}) :=
+    hev.isSigma_one_mem_preimage <|
       (isSigma_zero_iff.2 ⟨fun n => decide (n = b),
         (Primrec.eq.decide.comp Primrec.id (Primrec.const b)).computableIn,
         fun n => by simp⟩).one_of_zero
-    exact (hev.isSigma_one_mem_preimage hb).of_eq fun i =>
-      ⟨fun ⟨_, hy, h⟩ => hy ▸ h, fun h => ⟨b, rfl, h⟩⟩
-  refine ⟨{i | 0 ∈ Code.eval X.oracle (Code.ofNatCode i) i},
-    {i | 1 ∈ Code.eval X.oracle (Code.ofNatCode i) i}, hfiber 0, hfiber 1,
-    Set.disjoint_left.2 fun _ h0 h1 => absurd (Part.mem_unique h0 h1) (by decide), fun f => ?_⟩
+  refine ⟨d.preimage {0}, d.preimage {1}, hfiber 0, hfiber 1,
+    d.disjoint_preimage_of_disjoint (by simp), fun f => ?_⟩
   have hsep :
-      ({i : ℕ | 0 ∈ Code.eval X.oracle (Code.ofNatCode i) i} ⊆ pathSet f ∧
-        Disjoint (pathSet f) {i : ℕ | 1 ∈ Code.eval X.oracle (Code.ofNatCode i) i}) ↔
-        ∀ i : ℕ, Code.eval X.oracle (Code.ofNatCode i) i ≠ Part.some (f i).toNat := by
-    simp only [Set.subset_def, Set.disjoint_left, mem_pathSet_iff, Set.mem_ofPred_eq, ← forall_and]
+      (d.preimage {0} ⊆ pathSet f ∧ Disjoint (pathSet f) (d.preimage {1})) ↔
+        ∀ i : ℕ, d i ≠ Part.some (f i).toNat := by
+    simp only [Set.subset_def, Set.disjoint_left, PFun.mem_preimage, Set.mem_singleton_iff,
+      exists_eq_left, mem_pathSet_iff, ← forall_and]
     refine forall_congr' fun i => ?_
     cases hf : f i <;> simp [Part.eq_some_iff]
   refine isDNC2_iff.trans (Iff.trans ?_ hsep.symm)
-  exact ⟨fun h i => by simpa [Code.encodeCode_ofNatCode] using h (Code.ofNatCode i),
-    fun h c => by simpa [Code.ofNatCode_encodeCode] using h c.encodeCode⟩
+  exact ⟨fun h i => by simpa [d, Code.encodeCode_ofNatCode] using h (Code.ofNatCode i),
+    fun h c => by simpa [d, Code.ofNatCode_encodeCode] using h c.encodeCode⟩
 
 /-- If every disjoint pair of `Σ⁰₁(X)` sets admits a separating set satisfying `Q`, then there
 exists a `DNC₂(X)` function whose coded set `pathSet f` satisfies `Q`. -/
@@ -117,10 +116,10 @@ theorem exists_isDNC2_of_forall_exists_separating {X : Set ℕ} {Q : Set ℕ →
     ∃ f : ℕ → Bool, IsDNC2 X f ∧ Q (pathSet f) := by
   obtain ⟨A, B, hA, hB, hAB, hiff⟩ := exists_disjoint_isSigma_one_isDNC2_iff_separates X
   obtain ⟨Y, hQY, hAY, hYB⟩ := hsep A B hA hB hAB
-  classical
-  let f : ℕ → Bool := fun n => decide (n ∈ Y)
-  have hpf : pathSet f = Y := Set.ext fun n => by simp [f, mem_pathSet_iff]
-  exact ⟨f, (hiff f).2 (hpf.symm ▸ ⟨hAY, hYB⟩), hpf.symm ▸ hQY⟩
+  have hpf : pathSet Y.boolIndicator = Y := by
+    rw [pathSet_def]
+    exact Y.preimage_boolIndicator_true
+  exact ⟨Y.boolIndicator, (hiff Y.boolIndicator).2 (hpf.symm ▸ ⟨hAY, hYB⟩), hpf.symm ▸ hQY⟩
 
 /-- No `DNC₂(X)` function is computable in `X`. Extracted from
 `exists_turingReducible_infinite_tree_bool_not_turingReducible_branch` in
