@@ -108,9 +108,9 @@ theorem ofSubmodules_restr_mulVec_eq_zero_iff (y : Fin (size (ℓ + 1)) → R) :
   have key (x : Fin (size ℓ) → R) :
       x ⬝ᵥ ((ofSubmodules a hV b N).restr ℓ *ᵥ ((ofSubmodules a hV b N).A (ℓ + 1) *ᵥ y)) =
         a ((b ℓ).equivFun.symm x : V ℓ) ((b (ℓ + 1)).equivFun.symm y : V (ℓ + 1)) := by
-    rw [ofSubmodules_restr, dotProduct_mulVec, vecMul_transpose, ofSubmodules_A,
-      LinearMap.BilinForm.dotProduct_toMatrix_mulVec, ofSubmodules_prol, hprol,
-      LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply, Submodule.coe_inclusion]
+    rw [ofSubmodules_restr, ofSubmodules_prol, ofSubmodules_A, dotProduct_mulVec, vecMul_transpose]
+    simp only [LinearMap.BilinForm.dotProduct_toMatrix_mulVec, hprol, Submodule.coe_inclusion,
+      LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply]
   refine ⟨fun h v hv ↦ ?_, fun h ↦ dotProduct_eq_zero _ fun x ↦ ?_⟩
   · have := key ((b ℓ).equivFun ⟨v, hv⟩)
     rwa [h, dotProduct_zero, LinearEquiv.symm_apply_apply, eq_comm] at this
@@ -175,27 +175,29 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] {a : LinearMap.BilinForm �
 theorem energyNorm_ofSubmodules_A (x : Fin (size ℓ) → ℝ) :
     energyNorm ((ofSubmodules a hV b N).A ℓ) x =
       √(a ((b ℓ).equivFun.symm x : V ℓ) ((b ℓ).equivFun.symm x : V ℓ)) := by
-  rw [energyNorm_def, star_trivial, ofSubmodules_A, LinearMap.BilinForm.dotProduct_toMatrix_mulVec,
+  rw [energyNorm_def, ofSubmodules_A]
+  simp only [star_trivial, LinearMap.BilinForm.dotProduct_toMatrix_mulVec,
     LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply, RCLike.re_to_real]
 
 /-- **The duality estimate in coordinates.** Let `T` be a function, not necessarily linear, from
 `E` to a seminormed group. If `‖T e‖ ≤ δ √a(e, e)` for every `e ∈ V (ℓ + 1)` with `a(v, e) = 0` for
-every `v ∈ V ℓ`, and the fine basis satisfies `‖x‖ ≤ c ‖T (∑ xᵢ bᵢ)‖`, then every fine coordinate
-vector `y` with `r A y = 0` satisfies `‖y‖ ≤ c δ ‖y‖_A`. This is the hypothesis of
-`TauCeti.LevelHierarchy.IsGalerkinLevel.l2_opNorm_inv_sub_coarse_le`. -/
+every `v ∈ V ℓ`, then every fine coordinate vector `y` with `r A y = 0` and
+`‖y‖ ≤ c ‖T (∑ yᵢ bᵢ)‖` satisfies `‖y‖ ≤ c δ ‖y‖_A`. This is the hypothesis of
+`TauCeti.LevelHierarchy.IsGalerkinLevel.l2_opNorm_inv_sub_coarse_le`. The stability of the basis is
+needed only for these `y`, not for the coordinates of coarse functions. -/
 theorem norm_le_mul_energyNorm_ofSubmodules_A {F : Type*} [SeminormedAddCommGroup F] (T : E → F)
     {c δ : ℝ} (hdual : ∀ e ∈ V (ℓ + 1), (∀ v ∈ V ℓ, a v e = 0) → ‖T e‖ ≤ δ * √(a e e))
-    (hb : ∀ x, ‖WithLp.toLp 2 x‖ ≤ c * ‖T ((b (ℓ + 1)).equivFun.symm x : V (ℓ + 1))‖)
-    (y : Fin (size (ℓ + 1)) → ℝ)
+    {y : Fin (size (ℓ + 1)) → ℝ}
+    (hb : ‖WithLp.toLp 2 y‖ ≤ c * ‖T ((b (ℓ + 1)).equivFun.symm y : V (ℓ + 1))‖)
     (hy : (ofSubmodules a hV b N).restr ℓ *ᵥ ((ofSubmodules a hV b N).A (ℓ + 1) *ᵥ y) = 0) :
     ‖WithLp.toLp 2 y‖ ≤ c * δ * energyNorm ((ofSubmodules a hV b N).A (ℓ + 1)) y := by
   rcases le_total 0 c with hc | hc
   · rw [energyNorm_ofSubmodules_A, mul_assoc]
-    exact (hb y).trans (mul_le_mul_of_nonneg_left (hdual _ (Subtype.property _)
+    exact hb.trans (mul_le_mul_of_nonneg_left (hdual _ (Subtype.property _)
       ((ofSubmodules_restr_mulVec_eq_zero_iff a hV b N ℓ y).1 hy)) hc)
-  · -- For `c ≤ 0` the hypothesis on the basis forces `y = 0`.
+  · -- For `c ≤ 0` the stability hypothesis forces `y = 0`.
     have h0 : y = 0 := by
-      simpa using (hb y).trans (mul_nonpos_of_nonpos_of_nonneg hc (norm_nonneg _))
+      simpa using hb.trans (mul_nonpos_of_nonpos_of_nonneg hc (norm_nonneg _))
     simp [h0]
 
 end Real

@@ -30,7 +30,7 @@ interpolant uses only degree one of approximation, even for higher degree elemen
 * S. C. Brenner and L. R. Scott, *The Mathematical Theory of Finite Element Methods*,
   3rd ed., Springer, 2008, (4.8.7)–(4.8.16), pp. 122–123, and (5.4.7)–(5.4.8), p. 137.
 * The Dirichlet duality estimate used here is
-  `TauCeti.IsGalerkinSolution.norm_value_sub_le_of_hasAdjointH2Regularity`.
+  `TauCeti.HasAdjointH2Regularity.norm_value_le`.
   The abstract argument was also formalized in [lean-NASC](https://github.com/bjbraams/lean-NASC),
   commit `8efdbf7`, `NASC/Galerkin.lean`, `NASC.norm_weak_galerkinError_le_of_dualApproximation`.
 -/

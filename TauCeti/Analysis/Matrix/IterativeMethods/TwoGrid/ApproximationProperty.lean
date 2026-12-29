@@ -20,10 +20,12 @@ coarse-grid correction. If their Euclidean norm is at most `δ` times their ener
 and if moreover `δ ≥ 0`, then `‖(I - p A_c⁻¹ r A) x‖_A ≤ δ ‖A x‖`
 (`TauCeti.LevelHierarchy.IsGalerkinLevel.energyNorm_coarseCorrection_mulVec_le`).
 
-For finite element matrices, Aubin–Nitsche duality bounds the `L²` norm of the function with
-coordinates `y` by `C h ‖y‖_A`, where `h` is the coarse mesh size. A stability bound
-`‖y‖ ≤ c ‖∑ yᵢ bᵢ‖_{L²}` of the basis converts this to the hypothesis on the coordinates, with the
-additional factor `c`: `δ = c C h`.
+For the stiffness matrices of nested finite element spaces, Aubin–Nitsche duality bounds the `L²`
+norm of the function with coordinates `y` by `C h ‖y‖_A`, where `h` is the coarse mesh size, if the
+adjoint problem has `H²` regularity and the coarse space approximates `H²` functions to first order
+in the energy norm. A stability bound `‖y‖ ≤ c ‖∑ yᵢ bᵢ‖_{L²}` for these `y` converts this to the
+hypothesis on the coordinates, with the additional factor `c`: `δ = c C h`. For Lagrange elements,
+see `TauCeti.exists_l2_opNorm_inv_sub_coarse_lagrangeHierarchy_le`.
 
 ## References
 

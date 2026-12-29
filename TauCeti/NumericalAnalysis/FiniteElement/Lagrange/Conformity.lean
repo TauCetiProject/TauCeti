@@ -219,13 +219,9 @@ theorem lagrangeSubmoduleW1p0_zero [NeZero d] : M.lagrangeSubmoduleW1p0 0 Ω p =
   choose q hq hvq using hvq
   choose c hc using fun i ↦ (mem_polynomialsDegLE_zero_iff (Fin d)).1 (hq i)
   let U : W1p volume (⊤ : Opens (EuclideanSpace ℝ (Fin d))) p := W1p0.extendByZeroL le_top u
-  have hUv : ∀ᵐ x ∂volume, W1p.value U x = (Ω : Set _).indicator v x := by
-    filter_upwards [W1p0.value_extendByZeroL_top_ae u,
-      (ae_restrict_iff' Ω.isOpen.measurableSet).1 huv] with x hx hxv
-    refine hx.trans ?_
-    by_cases hxΩ : x ∈ (Ω : Set _)
-    · rw [indicator_of_mem hxΩ, indicator_of_mem hxΩ, hxv hxΩ]
-    · rw [indicator_of_notMem hxΩ, indicator_of_notMem hxΩ]
+  have hUv : ∀ᵐ x ∂volume, W1p.value U x = (Ω : Set _).indicator v x :=
+    (W1p0.value_extendByZeroL_top_ae u).trans
+      ((ae_eq_restrict_iff_indicator_ae_eq Ω.isOpen.measurableSet).1 huv)
   have hgrad : W1p.gradient U = 0 := by
     have hlevel := ae_all_iff.2 fun i ↦ (W1p.hasWeakFDerivOn U).ae_eq_zero_on_level_set (c i)
     refine Lp.eq_zero_iff_ae_eq_zero.2 ?_

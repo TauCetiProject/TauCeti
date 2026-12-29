@@ -27,16 +27,17 @@ inclusions as prolongations and their transposes as restrictions, form a multigr
 stiffness matrices `A_ℓ`.
 
 The matrices depend on the bases of the spaces `V_ℓ`, which are arbitrary here. Let `c_ℓ` be a
-stability constant of the basis of `V_ℓ`, that is, `‖x‖ ≤ c_ℓ ‖∑ xᵢ bᵢ‖_{L²}`; for a basis that is
-orthonormal in `L²`, `c_ℓ = 1`. The smoother is Richardson's iteration `N_ℓ = Λ_ℓ⁻¹ I` with
-`‖A_ℓ‖ ≤ Λ_ℓ` and `Λ_ℓ (c_ℓ h_ℓ)² ≤ κ` at every fine level, and the ratios `h_ℓ / h_{ℓ+1}` are
-assumed bounded. The upper bound on `Λ_ℓ` is needed: as `Λ_ℓ → ∞` the smoother tends to the
-identity.
+stability constant of the basis of `V_ℓ`, that is, `‖y‖ ≤ c_ℓ ‖∑ yᵢ bᵢ‖_{L²}`; for a basis that is
+orthonormal in `L²`, `c_ℓ = 1`. This bound is needed only for the coordinates `y` of functions whose
+energy product with every function in `V_{ℓ-1}` is zero, that is, for `r A_ℓ y = 0`. The smoother
+is Richardson's iteration `N_ℓ = Λ_ℓ⁻¹ I` with `‖A_ℓ‖ ≤ Λ_ℓ` and `Λ_ℓ (c_ℓ h_ℓ)² ≤ κ` at every fine
+level, and the ratios `h_ℓ / h_{ℓ+1}` are assumed bounded. An upper bound on `Λ_ℓ` is needed: if
+`‖A_ℓ‖ / Λ_ℓ → 0`, the smoothers `I - Λ_ℓ⁻¹ A_ℓ` tend to the identity.
 
 This file proves that the two-grid method, the W-cycle and the symmetric V-cycle converge in the
 energy norm, with rates that do not depend on the level:
 
-* `‖M^TG(ν₁, ν₂)‖_A ≤ C / √((2ν₁ + 1)(2ν₂ + 1))` and `‖M^TG(ν, 0)‖_A ≤ C / √(2ν + 1)`;
+* `‖M^TG(ν₁, ν₂)‖_A ≤ C / √((2ν₁ + 1)(2ν₂ + 1))` and `‖M^TG(ν, 0)‖_A ≤ √C / √(2ν + 1)`;
 * the cycle with `γ ≥ 2` coarse cycles contracts by a prescribed `0 < ζ < 1` after sufficiently many
   smoothing steps;
 * the symmetric V-cycle with `m` pre- and `m` post-smoothing steps has energy norm at most
@@ -134,11 +135,11 @@ There is `C ≥ 0`, depending only on `d`, `k`, `Creg` and the shape constant `�
 the following holds for every family of meshes with nested Lagrange spaces of degree `k` in
 `H¹₀(Ω)`, where the Dirichlet problem for `-Δ` on `Ω` is `H²` regular with constant `Creg`. At every
 level `ℓ` whose mesh `T ℓ` has open mesh domain `Ω`, connected stars and shape constant `σ`, and for
-every basis of the fine space with `‖x‖ ≤ c ‖∑ xᵢ bᵢ‖_{L²}`,
+every basis of the fine space with `‖y‖ ≤ c ‖∑ yᵢ bᵢ‖_{L²}` whenever `r A y = 0`,
 
 * `‖A⁻¹ - p A_c⁻¹ r‖ ≤ (C c h_ℓ)²`, and
 * the coarse-grid correction, the complement of the energy projection onto the coarse space,
-  satisfies `‖(I - p A_c⁻¹ r A) x‖_A ≤ C c h_ℓ ‖A x‖`,
+  satisfies `‖(I - p A_c⁻¹ r A) x‖_A ≤ C |c| h_ℓ ‖A x‖`,
 
 where `A` is the stiffness matrix at level `ℓ + 1`, `A_c` the one at level `ℓ`, and `h_ℓ` is the
 coarse mesh size. -/
@@ -149,33 +150,33 @@ theorem exists_l2_opNorm_inv_sub_coarse_lagrangeHierarchy_le (σ Creg : ℝ) (k 
         {size : ℕ → ℕ} (b : ∀ ℓ, Basis (Fin (size ℓ)) ℝ ((T ℓ).lagrangeSubmoduleW1p0 k Ω 2))
         (Λ : ℕ → ℝ) {ℓ : ℕ}, (T ℓ).domainOpens = Ω →
         (∀ i, ((T ℓ).cell i).cellDiam ≤ σ * ((T ℓ).cell i).cellInball) → (T ℓ).HasConnectedStars →
-        ∀ {c : ℝ},
-        (∀ x, ‖WithLp.toLp 2 x‖ ≤
-          c * ‖W1p.value (((b (ℓ + 1)).equivFun.symm x : W1p0 volume Ω 2) : W1p volume Ω 2)‖) →
         let H := lagrangeHierarchy hT b Λ
+        ∀ {c : ℝ},
+        (∀ y, H.restr ℓ *ᵥ (H.A (ℓ + 1) *ᵥ y) = 0 → ‖WithLp.toLp 2 y‖ ≤
+          c * ‖W1p.value (((b (ℓ + 1)).equivFun.symm y : W1p0 volume Ω 2) : W1p volume Ω 2)‖) →
         ‖(H.A (ℓ + 1))⁻¹ - H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ‖ ≤ (C * (c * (T ℓ).meshSize)) ^ 2 ∧
           ∀ x, energyNorm (H.A (ℓ + 1)) (H.coarseCorrection ℓ *ᵥ x) ≤
-            C * (c * (T ℓ).meshSize) * ‖WithLp.toLp 2 (H.A (ℓ + 1) *ᵥ x)‖ := by
+            C * (|c| * (T ℓ).meshSize) * ‖WithLp.toLp 2 (H.A (ℓ + 1) *ᵥ x)‖ := by
   rcases k.eq_zero_or_pos with rfl | hk
   · -- The zero-boundary space of degree `0` is trivial, so the fine level has no unknowns.
-    refine ⟨0, le_rfl, fun {T Ω} _ hT {size} b Λ {ℓ} _ _ _ {c} _ ↦ ?_⟩
+    refine ⟨0, le_rfl, fun {T Ω} _ hT {size} b Λ {ℓ} _ _ _ ↦ ?_⟩
     have : IsEmpty (Fin (size (ℓ + 1))) := ⟨fun i ↦ (b (ℓ + 1)).ne_zero i <| Subtype.ext <|
       (Submodule.eq_bot_iff _).1 (T (ℓ + 1)).lagrangeSubmoduleW1p0_zero _ (b (ℓ + 1) i).property⟩
-    intro H
+    intro H c _
     refine ⟨?_, fun x ↦ ?_⟩
     · rw [Subsingleton.elim ((H.A (ℓ + 1))⁻¹ - _) 0, norm_zero]
       positivity
     · rw [Subsingleton.elim (H.coarseCorrection ℓ *ᵥ x) 0, energyNorm_zero]
       simp
   obtain ⟨C, hC, h⟩ := exists_norm_value_le_mul_meshSize_of_orthogonal (d := d) hk σ Creg 1
-  refine ⟨C, hC, fun {T Ω} hreg hT {size} b Λ {ℓ} hΩ hσ hM {c} hb ↦ ?_⟩
-  intro H
+  refine ⟨C, hC, fun {T Ω} hreg hT {size} b Λ {ℓ} hΩ hσ hM ↦ ?_⟩
+  intro H c hb
   have hG : H.IsGalerkinLevel ℓ := isGalerkinLevel_lagrangeHierarchy hT b Λ ℓ
   have hdual (y) (hy : H.restr ℓ *ᵥ (H.A (ℓ + 1) *ᵥ y) = 0) :
       ‖WithLp.toLp 2 y‖ ≤ C * (c * (T ℓ).meshSize) * energyNorm (H.A (ℓ + 1)) y := by
     refine (LevelHierarchy.norm_le_mul_energyNorm_ofSubmodules_A _ b _
       (fun v ↦ W1p.value (v : W1p volume Ω 2))
-      (δ := C * (T ℓ).meshSize) (fun e _ he ↦ ?_) hb y hy).trans_eq (by ring)
+      (δ := C * (T ℓ).meshSize) (fun e _ he ↦ ?_) (hb y hy) hy).trans_eq (by ring)
     rw [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply, dirichletFormH1L0_self,
       Real.sqrt_sq (norm_nonneg _)]
     refine h (fun x hx ↦ (uniformlyEllipticOn_const_one_one
@@ -184,13 +185,11 @@ theorem exists_l2_opNorm_inv_sub_coarse_lagrangeHierarchy_le (σ Creg : ℝ) (k 
     rw [← dirichletFormH1L0_apply, dirichletFormH1L0_comm,
       ← ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply, he v hv]
   refine ⟨hG.l2_opNorm_inv_sub_coarse_le hdual, fun x ↦ ?_⟩
-  rcases le_total 0 c with hc | hc
-  · exact hG.energyNorm_coarseCorrection_mulVec_le
-      (mul_nonneg hC (mul_nonneg hc (T ℓ).meshSize_nonneg)) hdual x
-  · -- For `c ≤ 0` the hypothesis on the basis forces `x = 0`.
-    have h0 : x = 0 := by
-      simpa using (hb x).trans (mul_nonpos_of_nonpos_of_nonneg hc (norm_nonneg _))
-    simp [h0]
+  have hh := (T ℓ).meshSize_nonneg
+  refine hG.energyNorm_coarseCorrection_mulVec_le (by positivity) (fun y hy ↦ ?_) x
+  refine (hdual y hy).trans (mul_le_mul_of_nonneg_right ?_ (energyNorm_nonneg _ _))
+  gcongr
+  exact le_abs_self c
 
 /-- The approximation property in the form used by the convergence theorems: if moreover
 `h_ℓ ≤ ρ h_{ℓ+1}` and the damping satisfies `Λ_{ℓ+1} (c h_{ℓ+1})² ≤ κ`, then
@@ -202,15 +201,17 @@ theorem exists_mul_l2_opNorm_inv_sub_coarse_lagrangeHierarchy_le (σ Creg ρ κ 
         {size : ℕ → ℕ} (b : ∀ ℓ, Basis (Fin (size ℓ)) ℝ ((T ℓ).lagrangeSubmoduleW1p0 k Ω 2))
         {Λ : ℕ → ℝ} {ℓ : ℕ}, (T ℓ).domainOpens = Ω →
         (∀ i, ((T ℓ).cell i).cellDiam ≤ σ * ((T ℓ).cell i).cellInball) → (T ℓ).HasConnectedStars →
-        (T ℓ).meshSize ≤ ρ * (T (ℓ + 1)).meshSize → ∀ {c : ℝ},
-        (∀ x, ‖WithLp.toLp 2 x‖ ≤
-          c * ‖W1p.value (((b (ℓ + 1)).equivFun.symm x : W1p0 volume Ω 2) : W1p volume Ω 2)‖) →
-        Λ (ℓ + 1) * (c * (T (ℓ + 1)).meshSize) ^ 2 ≤ κ →
+        (T ℓ).meshSize ≤ ρ * (T (ℓ + 1)).meshSize →
         let H := lagrangeHierarchy hT b Λ
+        ∀ {c : ℝ},
+        (∀ y, H.restr ℓ *ᵥ (H.A (ℓ + 1) *ᵥ y) = 0 → ‖WithLp.toLp 2 y‖ ≤
+          c * ‖W1p.value (((b (ℓ + 1)).equivFun.symm y : W1p0 volume Ω 2) : W1p volume Ω 2)‖) →
+        Λ (ℓ + 1) * (c * (T (ℓ + 1)).meshSize) ^ 2 ≤ κ →
         Λ (ℓ + 1) * ‖(H.A (ℓ + 1))⁻¹ - H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ‖ ≤ C := by
   obtain ⟨C, _, h⟩ := exists_l2_opNorm_inv_sub_coarse_lagrangeHierarchy_le (d := d) σ Creg k
   refine ⟨(C * ρ) ^ 2 * |κ|, by positivity,
-    fun {T Ω} hreg hT {size} b {Λ ℓ} hΩ hσ hM hρ {c} hb hκ ↦ ?_⟩
+    fun {T Ω} hreg hT {size} b {Λ ℓ} hΩ hσ hM hρ ↦ ?_⟩
+  intro H c hb hκ
   rcases le_total (Λ (ℓ + 1)) 0 with hΛ | hΛ
   · exact (mul_nonpos_of_nonpos_of_nonneg hΛ (norm_nonneg _)).trans (by positivity)
   have hh := (T ℓ).meshSize_nonneg
@@ -229,10 +230,11 @@ theorem exists_mul_l2_opNorm_inv_sub_coarse_lagrangeHierarchy_le (σ Creg ρ κ 
 holds for every family of meshes with nested Lagrange spaces of degree `k` in `H¹₀(Ω)`, where the
 Dirichlet problem for `-Δ` on `Ω` is `H²` regular with constant `Creg`, and at every level `ℓ` whose
 mesh `T ℓ` has open mesh domain `Ω`, connected stars and shape constant `σ`, with
-`h_ℓ ≤ ρ h_{ℓ+1}`. If the fine basis satisfies `‖x‖ ≤ c ‖∑ xᵢ bᵢ‖_{L²}`, and the damping satisfies
-`‖A_{ℓ+1}‖ ≤ Λ_{ℓ+1}` and `Λ_{ℓ+1} (c h_{ℓ+1})² ≤ κ`, then the two-grid matrix with `ν₁` pre- and
-`ν₂` post-smoothing steps has energy norm at most `C / √((2ν₁ + 1)(2ν₂ + 1))`, and without
-post-smoothing at most `C / √(2ν₁ + 1)`. -/
+`h_ℓ ≤ ρ h_{ℓ+1}`. If the fine basis satisfies `‖y‖ ≤ c ‖∑ yᵢ bᵢ‖_{L²}` whenever
+`r A_{ℓ+1} y = 0`, and the damping satisfies `‖A_{ℓ+1}‖ ≤ Λ_{ℓ+1}` and
+`Λ_{ℓ+1} (c h_{ℓ+1})² ≤ κ`, then the two-grid matrix with `ν₁` pre- and `ν₂` post-smoothing steps
+has energy norm at most `C / √((2ν₁ + 1)(2ν₂ + 1))`, and without post-smoothing at most
+`√C / √(2ν₁ + 1)`. -/
 theorem exists_energyOpNorm_twoGridMatrix_lagrangeHierarchy_le (σ Creg ρ κ : ℝ) (k : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {T : ℕ → SimplicialMesh d} {Ω : Opens (EuclideanSpace ℝ (Fin d))},
         HasAdjointH2Regularity volume Ω (fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℝ)) Creg →
@@ -240,26 +242,24 @@ theorem exists_energyOpNorm_twoGridMatrix_lagrangeHierarchy_le (σ Creg ρ κ : 
         {size : ℕ → ℕ} (b : ∀ ℓ, Basis (Fin (size ℓ)) ℝ ((T ℓ).lagrangeSubmoduleW1p0 k Ω 2))
         {Λ : ℕ → ℝ} {ℓ : ℕ}, (T ℓ).domainOpens = Ω →
         (∀ i, ((T ℓ).cell i).cellDiam ≤ σ * ((T ℓ).cell i).cellInball) → (T ℓ).HasConnectedStars →
-        (T ℓ).meshSize ≤ ρ * (T (ℓ + 1)).meshSize → ∀ {c : ℝ},
-        (∀ x, ‖WithLp.toLp 2 x‖ ≤
-          c * ‖W1p.value (((b (ℓ + 1)).equivFun.symm x : W1p0 volume Ω 2) : W1p volume Ω 2)‖) →
+        (T ℓ).meshSize ≤ ρ * (T (ℓ + 1)).meshSize →
         let H := lagrangeHierarchy hT b Λ
+        ∀ {c : ℝ},
+        (∀ y, H.restr ℓ *ᵥ (H.A (ℓ + 1) *ᵥ y) = 0 → ‖WithLp.toLp 2 y‖ ≤
+          c * ‖W1p.value (((b (ℓ + 1)).equivFun.symm y : W1p0 volume Ω 2) : W1p volume Ω 2)‖) →
         ‖H.A (ℓ + 1)‖ ≤ Λ (ℓ + 1) → Λ (ℓ + 1) * (c * (T (ℓ + 1)).meshSize) ^ 2 ≤ κ →
         ∀ ν₁ ν₂ : ℕ,
           energyOpNorm (H.A (ℓ + 1)) (H.twoGridMatrix ν₁ ν₂ ℓ) ≤
               C / √((2 * ν₁ + 1) * (2 * ν₂ + 1)) ∧
-            energyOpNorm (H.A (ℓ + 1)) (H.twoGridMatrix ν₁ 0 ℓ) ≤ C / √(2 * ν₁ + 1) := by
+            energyOpNorm (H.A (ℓ + 1)) (H.twoGridMatrix ν₁ 0 ℓ) ≤ √C / √(2 * ν₁ + 1) := by
   obtain ⟨C, hC, h⟩ := exists_mul_l2_opNorm_inv_sub_coarse_lagrangeHierarchy_le (d := d) σ Creg ρ κ
     k
-  refine ⟨max C √C, hC.trans (le_max_left _ _),
-    fun {T Ω} hreg hT {size} b {Λ ℓ} hΩ hσ hM hρ {c} hb ↦ ?_⟩
-  intro H hΛ hκ ν₁ ν₂
-  have hmain := H.energyOpNorm_twoGridMatrix_le_div_sqrt_richardson
+  refine ⟨C, hC, fun {T Ω} hreg hT {size} b {Λ ℓ} hΩ hσ hM hρ ↦ ?_⟩
+  intro H c hb hΛ hκ ν₁ ν₂
+  exact H.energyOpNorm_twoGridMatrix_le_div_sqrt_richardson
     (isGalerkinLevel_lagrangeHierarchy hT b Λ ℓ) hΛ
     (congrFun (LevelHierarchy.ofSubmodules_N _ hT b _) (ℓ + 1))
     (h hreg hT b hΩ hσ hM hρ hb hκ) ν₁ ν₂
-  exact ⟨hmain.1.trans (by gcongr; exact le_max_left _ _),
-    hmain.2.trans (by gcongr; exact le_max_right _ _)⟩
 
 /-- **W-cycle convergence for Lagrange finite elements** (Brenner–Scott, Theorem 6.5.9, for
 `γ = 2`). For all real `σ`, `Creg`, `ρ`, `κ` there is `C ≥ 0` such that the following holds in the
@@ -277,20 +277,20 @@ theorem exists_energyOpNorm_multigridMatrix_lagrangeHierarchy_le (σ Creg ρ κ 
         {size : ℕ → ℕ} (b : ∀ ℓ, Basis (Fin (size ℓ)) ℝ ((T ℓ).lagrangeSubmoduleW1p0 k Ω 2))
         {Λ c : ℕ → ℝ}, (∀ ℓ, (T ℓ).domainOpens = Ω) → (∀ ℓ, (T ℓ).HasConnectedStars) →
         (∀ ℓ, (T ℓ).meshSize ≤ ρ * (T (ℓ + 1)).meshSize) →
-        (∀ ℓ x, ‖WithLp.toLp 2 x‖ ≤
-          c (ℓ + 1) *
-            ‖W1p.value (((b (ℓ + 1)).equivFun.symm x : W1p0 volume Ω 2) : W1p volume Ω 2)‖) →
         let H := lagrangeHierarchy hT b Λ
+        (∀ ℓ y, H.restr ℓ *ᵥ (H.A (ℓ + 1) *ᵥ y) = 0 → ‖WithLp.toLp 2 y‖ ≤
+          c (ℓ + 1) *
+            ‖W1p.value (((b (ℓ + 1)).equivFun.symm y : W1p0 volume Ω 2) : W1p volume Ω 2)‖) →
         (∀ ℓ, ‖H.A (ℓ + 1)‖ ≤ Λ (ℓ + 1)) →
         (∀ ℓ, Λ (ℓ + 1) * (c (ℓ + 1) * (T (ℓ + 1)).meshSize) ^ 2 ≤ κ) →
         ∀ {ζ : ℝ} {γ ν₁ ν₂ : ℕ}, 0 ≤ ζ → C / √((2 * ν₁ + 1) * (2 * ν₂ + 1)) ≤ ζ - ζ ^ γ →
         ∀ ℓ, energyOpNorm (H.A ℓ) (H.multigridMatrix ν₁ ν₂ γ ℓ) ≤ ζ := by
   obtain ⟨C, hC, h⟩ := exists_energyOpNorm_twoGridMatrix_lagrangeHierarchy_le (d := d) σ Creg ρ κ k
-  refine ⟨C, hC, fun {T} hσ {Ω} hreg hT {size} b {Λ c} hΩ hM hρ hb ↦ ?_⟩
+  refine ⟨C, hC, fun {T} hσ {Ω} hreg hT {size} b {Λ c} hΩ hM hρ ↦ ?_⟩
   have hσ' (ℓ i) : ((T ℓ).cell i).cellDiam ≤ σ * ((T ℓ).cell i).cellInball := by
     simpa only [Affine.Simplex.cellDiam_def, Affine.Simplex.cellInball_def] using
       isShapeRegular_iff.1 hσ ℓ i
-  intro H hΛ hκ ζ γ ν₁ ν₂ hζ hν
+  intro H hb hΛ hκ ζ γ ν₁ ν₂ hζ hν
   exact LevelHierarchy.energyOpNorm_multigridMatrix_le_of_twoGrid hζ
     (fun ℓ ↦ isGalerkinLevel_lagrangeHierarchy hT b Λ ℓ) hΛ
     (fun ℓ ↦ congrFun (LevelHierarchy.ofSubmodules_N _ hT b _) (ℓ + 1)) fun ℓ ↦
@@ -310,20 +310,20 @@ theorem exists_energyOpNorm_vCycle_lagrangeHierarchy_le (σ Creg ρ κ : ℝ) (k
         {size : ℕ → ℕ} (b : ∀ ℓ, Basis (Fin (size ℓ)) ℝ ((T ℓ).lagrangeSubmoduleW1p0 k Ω 2))
         {Λ c : ℕ → ℝ}, (∀ ℓ, (T ℓ).domainOpens = Ω) → (∀ ℓ, (T ℓ).HasConnectedStars) →
         (∀ ℓ, (T ℓ).meshSize ≤ ρ * (T (ℓ + 1)).meshSize) →
-        (∀ ℓ x, ‖WithLp.toLp 2 x‖ ≤
-          c (ℓ + 1) *
-            ‖W1p.value (((b (ℓ + 1)).equivFun.symm x : W1p0 volume Ω 2) : W1p volume Ω 2)‖) →
         let H := lagrangeHierarchy hT b Λ
+        (∀ ℓ y, H.restr ℓ *ᵥ (H.A (ℓ + 1) *ᵥ y) = 0 → ‖WithLp.toLp 2 y‖ ≤
+          c (ℓ + 1) *
+            ‖W1p.value (((b (ℓ + 1)).equivFun.symm y : W1p0 volume Ω 2) : W1p volume Ω 2)‖) →
         (∀ ℓ, ‖H.A (ℓ + 1)‖ ≤ Λ (ℓ + 1)) →
         (∀ ℓ, Λ (ℓ + 1) * (c (ℓ + 1) * (T (ℓ + 1)).meshSize) ^ 2 ≤ κ) →
         ∀ m ℓ : ℕ, energyOpNorm (H.A ℓ) (H.multigridMatrix m m 1 ℓ) ≤ C / (C + 2 * m) := by
   obtain ⟨C, hC, h⟩ := exists_mul_l2_opNorm_inv_sub_coarse_lagrangeHierarchy_le (d := d) σ Creg ρ κ
     k
-  refine ⟨C, hC, fun {T} hσ {Ω} hreg hT {size} b {Λ c} hΩ hM hρ hb ↦ ?_⟩
+  refine ⟨C, hC, fun {T} hσ {Ω} hreg hT {size} b {Λ c} hΩ hM hρ ↦ ?_⟩
   have hσ' (ℓ i) : ((T ℓ).cell i).cellDiam ≤ σ * ((T ℓ).cell i).cellInball := by
     simpa only [Affine.Simplex.cellDiam_def, Affine.Simplex.cellInball_def] using
       isShapeRegular_iff.1 hσ ℓ i
-  intro H hΛ hκ
+  intro H hb hΛ hκ
   exact LevelHierarchy.vCycle_energyOpNorm_le_richardson
     (fun ℓ ↦ isGalerkinLevel_lagrangeHierarchy hT b Λ ℓ) hΛ
     (fun ℓ ↦ congrFun (LevelHierarchy.ofSubmodules_N _ hT b _) (ℓ + 1)) fun ℓ ↦

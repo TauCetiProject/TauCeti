@@ -118,22 +118,24 @@ theorem IsSymmetricSmoother.conjTranspose_smoother_pow_mul_mul
     (hT.pow_right m).eq, two_mul, pow_add]
   simp only [Matrix.mul_assoc]
 
-end Field
-
-open scoped ComplexOrder Matrix.Norms.L2Operator
-
-variable {𝕜 : Type*} [RCLike 𝕜] {H : LevelHierarchy 𝕜}
-
 /-- **Richardson's iteration is a symmetric smoother**: if `A_{ℓ+1} ≤ Λ_{ℓ+1} I` in the Loewner
-order and `N_{ℓ+1} = Λ_{ℓ+1}⁻¹ I`, then the weight is `W = Λ I`. For Hermitian `A_{ℓ+1}` the first
-condition follows from `‖A_{ℓ+1}‖ ≤ Λ_{ℓ+1}` in the Euclidean operator norm, by
+order and `N_{ℓ+1} = Λ_{ℓ+1}⁻¹ I`, then the weight is `W = Λ I`. The damping may lie in a semifield
+`S` of self-adjoint scalars, such as `ℝ` for complex matrices. For Hermitian `A_{ℓ+1}` over `ℝ` or
+`ℂ`, the first condition follows from `‖A_{ℓ+1}‖ ≤ Λ_{ℓ+1}` in the Euclidean operator norm, by
 `Matrix.IsHermitian.le_smul_one_of_l2_opNorm_le`. -/
-theorem isSymmetricSmoother_richardson {Λ : ℕ → ℝ} {ℓ : ℕ}
+theorem isSymmetricSmoother_richardson {S : Type*} [Semifield S] [Star S] [TrivialStar S]
+    [Algebra S K] [StarModule S K] {Λ : ℕ → S} {ℓ : ℕ}
     (hΛ : (Λ (ℓ + 1) • 1 - H.A (ℓ + 1)).PosSemidef) (hN : H.N (ℓ + 1) = (Λ (ℓ + 1))⁻¹ • 1) :
     H.IsSymmetricSmoother (fun ℓ ↦ Λ ℓ • 1) ℓ where
   isHermitian_weight := isHermitian_one.smul (IsSelfAdjoint.all _)
   posSemidef_sub := hΛ
   N_eq := by rw [hN, Matrix.nonsing_inv_smul, inv_one]
+
+end Field
+
+open scoped ComplexOrder Matrix.Norms.L2Operator
+
+variable {𝕜 : Type*} [RCLike 𝕜] {H : LevelHierarchy 𝕜}
 
 /-- **Weighted approximation property** (Hackbusch, Remark 11.57): at a Galerkin level with
 a symmetric smoother, approximation bound `‖A‖ ‖A⁻¹ - p A_c⁻¹ r‖ ≤ C_A`, and
