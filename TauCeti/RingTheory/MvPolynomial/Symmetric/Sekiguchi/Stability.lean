@@ -11,6 +11,7 @@ import Mathlib.Algebra.Polynomial.Roots
 import TauCeti.Algebra.MvPolynomial.Rename
 import TauCeti.Combinatorics.Young.Partitions
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Alternant
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Stability of Sekiguchi's operators
@@ -89,7 +90,7 @@ theorem killCompl_castLE_sekiguchi {M : ℕ} (h : N ≤ M) (α u : R)
   | succ M h ih =>
     rw [killCompl_castLE_succ h, aeval_snoc_zero_sekiguchi, map_smul, ih,
       killCompl_castLE_succ h f, Nat.succ_sub h,
-      ascPochhammer_succ_left, Polynomial.eval_mul, Polynomial.eval_comp]
+      TauCeti.ascPochhammer_succ_eval_left]
     simp [mul_smul, add_assoc, add_comm (1 : R)]
 
 /-- A Sekiguchi eigenvalue equation holding for infinitely many spectral parameters
