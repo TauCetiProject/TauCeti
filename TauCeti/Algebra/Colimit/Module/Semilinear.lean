@@ -110,11 +110,15 @@ public theorem liftAddHom_mk {N : Type*} [AddCommMonoid N] (g : ℕ → M →+ N
 
 variable (F)
 
+private theorem smul_compatible (r : R) (n : ℕ) (x : M) :
+    ((mk F (n + 1)).comp (smulAddHom R M (σ^[n + 1] r))) (F x) =
+      ((mk F n).comp (smulAddHom R M (σ^[n] r))) x := by
+  simp only [AddMonoidHom.comp_apply, smulAddHom_apply, iterate_succ_apply',
+    ← map_smulₛₗ, mk_succ_apply]
+
 public instance instDistribSMul : DistribSMul R F.Perfection :=
   let action (r : R) := liftAddHom F (fun n ↦ (mk F n).comp (smulAddHom R M (σ^[n] r)))
-    fun n x ↦ by
-      simp only [AddMonoidHom.comp_apply, smulAddHom_apply, iterate_succ_apply',
-        ← map_smulₛₗ, mk_succ_apply]
+    (by exact smul_compatible F r)
   { smul := fun r ↦ action r
     smul_add := fun r ↦ map_add (action r)
     smul_zero := fun r ↦ map_zero (action r) }
@@ -125,11 +129,9 @@ variable {F}
 @[simp]
 public theorem smul_mk (r : R) (n : ℕ) (x : M) :
     r • mk F n x = mk F n (σ^[n] r • x) := by
-  -- Reduce the scalar action to the additive lift defining it.
-  dsimp only [HSMul.hSMul, SMul.smul, instDistribSMul]
-  erw [liftAddHom_mk]
-  rw [AddMonoidHom.comp_apply, smulAddHom_apply]
-  rfl
+  -- The action is the lift of the stage maps, which evaluate by composition.
+  exact liftAddHom_mk (F := F) (fun i ↦ (mk F i).comp (smulAddHom R M (σ^[i] r)))
+    (smul_compatible F r) n x
 
 variable (F)
 
@@ -169,7 +171,8 @@ public theorem liftAddHom_of {N : Type*} [AddCommMonoid N] (g : ℕ → M →+ N
     liftAddHom F g hg (of F x) = g 0 x :=
   liftAddHom_mk g hg 0 x
 
-/-- The additive automorphism shifting representatives along the system. -/
+/-- The additive automorphism of the perfection induced by `F`. It sends `mk F n x` to
+`mk F n (F x)`, and its inverse sends `mk F n x` to `mk F (n + 1) x`. -/
 public def frobeniusEquiv : F.Perfection ≃+ F.Perfection :=
   (linearEquiv F.toAddMonoidHom.toNatLinearMap).toAddEquiv
 
