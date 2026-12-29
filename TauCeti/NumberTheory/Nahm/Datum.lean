@@ -118,12 +118,6 @@ theorem quadraticExponent_smul (c : K) (x : ι → K) :
   simp only [quadraticExponent_def, mulVec_smul, dotProduct_smul, smul_dotProduct, smul_eq_mul]
   ring
 
-/-- Scaling `A`, `B` and `C` scales the quadratic exponent. -/
-theorem quadraticExponent_smul_smul_mul (c : K) (x : ι → K) :
-    quadraticExponent (c • A) (c • B) (c * C) x = c * quadraticExponent A B C x := by
-  simp only [quadraticExponent_def, smul_mulVec, dotProduct_smul, smul_dotProduct, smul_eq_mul]
-  ring
-
 omit A in
 /-- The quadratic exponent on a residue class: for a symmetric matrix `A`,
 `Q(c x + y) = c² Q'(x) + Q(y)`, where `Q'` has the same matrix `A`, the linear part
@@ -153,6 +147,11 @@ theorem mul_quadraticExponent_sub_mul_sum (c b : K) (x : ι → K) :
   have : (fun _ : ι ↦ b) ⬝ᵥ x = b * ∑ i, x i := by simp [dotProduct, Finset.mul_sum]
   rw [this]
   ring
+
+/-- Scaling `A`, `B` and `C` scales the quadratic exponent. -/
+theorem quadraticExponent_smul_smul_mul (c : K) (x : ι → K) :
+    quadraticExponent (c • A) (c • B) (c * C) x = c * quadraticExponent A B C x := by
+  simpa [← Pi.zero_def] using (mul_quadraticExponent_sub_mul_sum A B C c 0 x).symm
 
 /-- Transposing `A` does not change the quadratic exponent. -/
 @[simp]

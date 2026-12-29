@@ -29,9 +29,9 @@ where `w i = ζ ^ k i x i ^ (1 / m)` and `ψ` is the radial remainder `TauCeti.p
 The formula is motivated by Laplace's method for the Nahm sum at `q = ζ exp (-ε / m)`, with
 `t = √ε`. There one writes the index as `n = -log x / ε + v / √ε`. For `n` in the residue class of
 `k` modulo `m`, the leading terms of the infinite q-Pochhammer products and the quadratic form of
-`A` should give a constant and a Gaussian in `v`, and `R_k(v, t)` should be the exponential of the
-other terms. The summand `N / 24` corresponds to the factor `(q; q)_∞ ^ (-N)`. This file takes the
-formula for `R_k` as a definition. Its relation to the terms of the Nahm sum is
+`A` give a constant and a Gaussian in `v`, and `R_k(v, t)` is the exponential of the other terms.
+The summand `N / 24` corresponds to the factor `(q; q)_∞ ^ (-N)`. This file takes the formula for
+`R_k` as a definition. Its relation to the terms of the Nahm sum is
 `TauCeti.nahmSummand_mul_pow_eq` in `TauCeti.NumberTheory.NahmSeries.AnalyticSum.Saddle.Summand`.
 
 The main results say that `R_k(v, t)` has the expansion `∑ p, P_{k,p}(v) t ^ p`, where `P_{k,p}` are

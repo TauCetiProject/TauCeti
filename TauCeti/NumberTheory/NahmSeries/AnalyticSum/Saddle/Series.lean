@@ -35,16 +35,15 @@ The definition is motivated by Laplace's method for the Nahm sum at `q = ζ exp 
 the rescaled index `v` times this series. The terms of the Nahm sum are expressed exactly through
 the function `TauCeti.nahmSaddleRemainder` in `TauCeti.nahmSummand_mul_pow_eq`
 (`TauCeti.NumberTheory.NahmSeries.AnalyticSum.Saddle.Summand`). If `ζ` is a primitive `m`-th root of
-unity, this series is the asymptotic expansion of that function.
+unity, this series is the asymptotic expansion of that function
+(`TauCeti.NumberTheory.NahmSeries.AnalyticSum.Saddle.Remainder`). The resulting expansion of the sum
+of the terms in a residue class is `TauCeti.isBigO_exp_neg_mul_tsum_nahmSummand_sub`
+(`TauCeti.NumberTheory.NahmSeries.AnalyticSum.RadialExpansion`).
 
 The series is defined as a formal power series in `t` whose coefficients are polynomials in `v`. The
 polynomial `P_{k,p}` has total degree at most `3 p` and the parity of `p`, and `P_{k,0} = 1`. By
 parity the formal Gaussian functional vanishes on `P_{k,p}` for odd `p`, so that only integral
 powers of `ε = t ^ 2` remain after integration against a Gaussian.
-
-The file `TauCeti.NumberTheory.NahmSeries.AnalyticSum.Saddle.Remainder` proves that the series is
-the asymptotic expansion of the function `TauCeti.nahmSaddleRemainder`, which is defined by the
-formula above. It does not prove an expansion of the terms of the Nahm sum.
 
 ## Main definitions
 
