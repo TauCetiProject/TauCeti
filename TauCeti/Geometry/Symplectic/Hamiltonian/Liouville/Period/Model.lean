@@ -64,8 +64,6 @@ diffeomorphism pulls `σ` back to that form plus `π^* (s^* σ)`
 * `IsLagrangianTorusFibration.sectionDiffeomorph_mk`,
   `IsLagrangianTorusFibration.proj_sectionDiffeomorph`: the diffeomorphism lifts the section map
   and lies over `B`.
-* `IsLagrangianTorusFibration.isClosed_of_periodLattice_eq`: a family spanning the period lattice
-  consists of closed one-forms, even in the absence of a smooth section.
 * `IsLagrangianTorusFibration.mpullback_sectionDiffeomorph`,
   `IsLagrangianTorusFibration.mpullback_sectionDiffeomorph_eq_symplecticForm`: the
   diffeomorphism pulls `σ` back to the model form plus `π^* (s^* σ)`, and to the model form for a
@@ -107,7 +105,7 @@ variable {E H M F H' B : Type*}
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
   [T2Space B]
   {σ : SmoothTwoForm I M} {hσ : σ.IsNondegenerate} {π : M → B}
-  {ι : Type*} {α : ι → SmoothForm J B ℝ 1}
+  {ι : Type*} [Fintype ι] {α : ι → SmoothForm J B ℝ 1}
 
 variable (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed) {s : B → M}
   (hs : ∀ b, π (s b) = b)
@@ -115,23 +113,7 @@ variable (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed) {s : B �
   (hΛ : ∀ b, h.periodLattice hσc b =
     AddSubgroup.closure (range fun i ↦ (SmoothForm.degreeOneEquiv (α i) b : F →L[ℝ] ℝ)))
 
-/-! ### A family spanning the period lattice consists of closed forms -/
-
-include hΛ in
-/-- Each covector `α i b` of a generating family is a period. -/
-theorem degreeOneEquiv_mem_periodLattice (i : ι) (b : B) :
-    (SmoothForm.degreeOneEquiv (α i) b : F →L[ℝ] ℝ) ∈ h.periodLattice hσc b := by
-  rw [hΛ]
-  exact AddSubgroup.subset_closure ⟨i, rfl⟩
-
-include hΛ in
-/-- **Forms spanning the period lattice are closed.** The family need not be a frame. -/
-theorem isClosed_of_periodLattice_eq (i : ι) : (α i).IsClosed :=
-  h.isClosed_of_mem_periodLattice hσc (h.degreeOneEquiv_mem_periodLattice hσc hΛ i)
-
 /-! ### The diffeomorphism `T*B/Λ ≃ M` of a section -/
-
-variable [Fintype ι]
 
 include hΛ in
 /-- **The diffeomorphism `T*B/Λ ≃ M` defined by a smooth section** `s` of a regular Lagrangian

@@ -178,19 +178,12 @@ section SameBase
 
 variable {π₂ : M₂ → B} (hπ : π₂ ∘ Ψ = π)
 
-omit [T2Space M] [I.Boundaryless] [FiniteDimensional ℝ F] [IsManifold J ∞ B] [T2Space B]
-  [T2Space M₂] [I₂.Boundaryless] in
-include hΨσ in
-/-- A symplectic map between total spaces of Lagrangian fibrations over the same base has
-surjective differentials since both tangent spaces have twice the dimension of the base. -/
-private theorem surjective_mfderiv_of_same_base
-    (h : hσ.IsLagrangianFibration J π) (h₂ : hσ₂.IsLagrangianFibration J π₂) (x : M) :
-    Surjective (mfderiv I I₂ Ψ x) := by
-  have : Nonempty M := ⟨x⟩
-  have : Nonempty M₂ := ⟨Ψ x⟩
-  exact (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-    (f := (mfderiv I I₂ Ψ x).toLinearMap) (h.two_mul_finrank.symm.trans h₂.two_mul_finrank)).1
-    (((isSymplecticMap_iff_mpullback_eq hΨ).2 hΨσ).mfderiv_injective hσ x)
+omit [FiniteDimensional ℝ F] [IsManifold J ∞ B] [T2Space B] in
+-- Express the identity on `T_b B` in terms of the model space of the covector.
+private theorem comp_mfderiv_id (b : B) (α : F →L[ℝ] ℝ) :
+    (α.comp (mfderiv J J id b) : F →L[ℝ] ℝ) = α := by
+  rw [mfderiv_id]
+  exact α.comp_id
 
 include hΨσ hπ
 
@@ -200,9 +193,9 @@ fibres over `b`. -/
 theorem apply_fiberAction_of_comp_eq (h₂ : hσ₂.IsLagrangianTorusFibration J π₂) (b : B)
     (α : F →L[ℝ] ℝ) (x : π ⁻¹' {b}) (y : π₂ ⁻¹' {b}) (hxy : Ψ x = y) :
     Ψ (h.fiberAction hσc b α x) = h₂.fiberAction hσ₂c b α y := by
-  -- The tangent space is a type synonym of `F`, so composing with its identity reduces to `α`.
-  simpa only [mfderiv_id] using! h.apply_fiberAction_comp_mfderiv hσc hσ₂c hΨ hΨσ
-    (surjective_mfderiv_of_same_base hΨ hΨσ h.toIsLagrangianFibration h₂.toIsLagrangianFibration)
+  simpa only [comp_mfderiv_id, id_eq] using h.apply_fiberAction_comp_mfderiv hσc hσ₂c hΨ hΨσ
+    (fun z ↦ h.toIsLagrangianFibration.surjective_mfderiv_of_injective h₂.toIsLagrangianFibration
+      (((isSymplecticMap_iff_mpullback_eq hΨ).2 hΨσ).mfderiv_injective hσ z))
     (g := id) (by rwa [id_comp]) h₂ b α x y hxy
 
 /-- **Fibrewise symplectic maps send periods to periods.** Under the hypotheses of
@@ -212,8 +205,9 @@ double cover. -/
 theorem periodLattice_le_of_comp_eq (h₂ : hσ₂.IsLagrangianTorusFibration J π₂) (b : B) :
     h.periodLattice hσc b ≤ h₂.periodLattice hσ₂c b := fun α hα ↦
   h.mem_periodLattice_of_comp_mfderiv_mem hσc hσ₂c hΨ hΨσ
-    (surjective_mfderiv_of_same_base hΨ hΨσ h.toIsLagrangianFibration h₂.toIsLagrangianFibration)
-    (g := id) (by rwa [id_comp]) h₂ (by rw [mfderiv_id]; exact hα)
+    (fun z ↦ h.toIsLagrangianFibration.surjective_mfderiv_of_injective h₂.toIsLagrangianFibration
+      (((isSymplecticMap_iff_mpullback_eq hΨ).2 hΨσ).mfderiv_injective hσ z))
+    (g := id) (by rwa [id_comp]) h₂ (by rwa [comp_mfderiv_id])
 
 /-- **Fibrewise symplectomorphisms preserve the period lattice.** Under the hypotheses of
 `apply_fiberAction_of_comp_eq`, if `Ψ` is injective on the fibre over `b`, the two fibrations have
@@ -222,8 +216,9 @@ theorem periodLattice_eq_of_comp_eq (h₂ : hσ₂.IsLagrangianTorusFibration J 
     (hΨb : InjOn Ψ (π ⁻¹' {b})) :
     h₂.periodLattice hσ₂c b = h.periodLattice hσc b :=
   AddSubgroup.ext fun α ↦ by
-    simpa only [mfderiv_id] using! (h.comp_mfderiv_mem_periodLattice_iff hσc hσ₂c hΨ hΨσ
-      (surjective_mfderiv_of_same_base hΨ hΨσ h.toIsLagrangianFibration h₂.toIsLagrangianFibration)
+    simpa only [comp_mfderiv_id, id_eq] using (h.comp_mfderiv_mem_periodLattice_iff hσc hσ₂c hΨ hΨσ
+      (fun z ↦ h.toIsLagrangianFibration.surjective_mfderiv_of_injective h₂.toIsLagrangianFibration
+        (((isSymplecticMap_iff_mpullback_eq hΨ).2 hΨσ).mfderiv_injective hσ z))
       (g := id) (by rwa [id_comp]) h₂ hΨb (α := α)).symm
 
 end SameBase

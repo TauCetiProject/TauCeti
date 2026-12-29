@@ -40,6 +40,9 @@ The dimension, section and completeness results use a finite-dimensional model f
   Lagrangian map as soon as it is isotropic
   (`IsLagrangianFibration.isLagrangianMap_iff_isIsotropicMap`), that is, for a smooth section, as
   soon as it pulls `σ` back to zero (`IsLagrangianFibration.isLagrangianMap_iff_mpullback_eq_zero`);
+* between total spaces of two Lagrangian fibrations over the same base, an injective differential
+  is surjective when the target is finite-dimensional
+  (`IsLagrangianFibration.surjective_mfderiv_of_injective`);
 * the Hamiltonian vector field of an arbitrary pullback `g ∘ π` is vertical, tangent to the fibres
   (`IsLagrangianFibration.hamiltonianVectorField_comp_mem_ker_mfderiv`), because `d(g ∘ π)`
   vanishes on `ker dπ`, so `X_(g ∘ π)` lies in the symplectic complement of `ker dπ`, which is
@@ -123,6 +126,10 @@ structure IsLagrangianTorusFibration (π : M → B) : Prop extends IsLagrangianF
   /-- The fibres of a regular Lagrangian torus fibration are connected, in particular nonempty. -/
   isConnected_preimage_singleton : ∀ b, IsConnected (π ⁻¹' {b})
 
+variable {E₂ H₂ M₂ : Type*} [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [TopologicalSpace H₂]
+  {I₂ : ModelWithCorners ℝ E₂ H₂} [TopologicalSpace M₂] [ChartedSpace H₂ M₂] [IsManifold I₂ ∞ M₂]
+  {σ₂ : SmoothTwoForm I₂ M₂} {hσ₂ : σ₂.IsNondegenerate} {π₂ : M₂ → B}
+
 namespace IsLagrangianFibration
 
 variable (h : hσ.IsLagrangianFibration J π)
@@ -158,6 +165,20 @@ theorem two_mul_finrank [FiniteDimensional ℝ E] [Nonempty M] :
 theorem two_mul_card_fin_finrank [FiniteDimensional ℝ E] [Nonempty M] :
     2 * Fintype.card (Fin (finrank ℝ F)) = finrank ℝ E := by
   rw [Fintype.card_fin, h.two_mul_finrank]
+
+/-- **An injective differential between total spaces over the same base is surjective.**
+The two Lagrangian fibrations give the same dimension for the total spaces. The map need not
+preserve the fibres. In particular this applies to symplectic maps, whose differentials are
+injective. -/
+theorem surjective_mfderiv_of_injective [FiniteDimensional ℝ E₂]
+    (h₂ : hσ₂.IsLagrangianFibration J π₂) {Ψ : M → M₂} {x : M}
+    (hΨ : Injective (mfderiv I I₂ Ψ x)) : Surjective (mfderiv I I₂ Ψ x) := by
+  have : Nonempty M := ⟨x⟩
+  have : Nonempty M₂ := ⟨Ψ x⟩
+  have : FiniteDimensional ℝ E :=
+    FiniteDimensional.of_injective (mfderiv I I₂ Ψ x).toLinearMap hΨ
+  exact (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+    (f := (mfderiv I I₂ Ψ x).toLinearMap) (h.two_mul_finrank.symm.trans h₂.two_mul_finrank)).1 hΨ
 
 /-- **A section of a Lagrangian fibration is Lagrangian as soon as it is isotropic.** A
 differentiable section `s` of the projection `π` of a Lagrangian fibration is an immersion of the
@@ -301,12 +322,6 @@ theorem flowOf_hamiltonianVectorField_comp_eq [FiniteDimensional ℝ E] [T2Space
     (fun y ↦ (h.isLagrangian_ker_mfderiv y).isCoisotropic)
     (fun _ _ ↦ h.contMDiff.contMDiffAt.of_le (by simp)) hg hg' hgg' t
 
-section Transport
-
-variable {E₂ H₂ M₂ : Type*} [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [TopologicalSpace H₂]
-  {I₂ : ModelWithCorners ℝ E₂ H₂} [TopologicalSpace M₂] [ChartedSpace H₂ M₂] [IsManifold I₂ ∞ M₂]
-  {σ₂ : SmoothTwoForm I₂ M₂} {hσ₂ : σ₂.IsNondegenerate} {π₂ : M₂ → B}
-
 omit h in
 /-- **Transport by symplectomorphisms.** If a diffeomorphism `ψ : M → M₂` pulls `σ₂` back to `σ`
 and `π₂` is a Lagrangian fibration of `(M₂, σ₂)`, then `π₂ ∘ ψ` is a Lagrangian fibration of
@@ -332,17 +347,9 @@ theorem comp_diffeomorph [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [I.
     rwa [← hσ.symplecticFormAt_transport ψ hψ x, hker,
       SymplecticForm.isLagrangian_map_transport_iff] at hL
 
-end Transport
-
 end IsLagrangianFibration
 
 namespace IsLagrangianTorusFibration
-
-section Transport
-
-variable {E₂ H₂ M₂ : Type*} [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [TopologicalSpace H₂]
-  {I₂ : ModelWithCorners ℝ E₂ H₂} [TopologicalSpace M₂] [ChartedSpace H₂ M₂] [IsManifold I₂ ∞ M₂]
-  {σ₂ : SmoothTwoForm I₂ M₂} {hσ₂ : σ₂.IsNondegenerate} {π₂ : M₂ → B}
 
 /-- **Transport by symplectomorphisms.** If a diffeomorphism `ψ : M → M₂` pulls `σ₂` back to `σ`
 and `π₂` is a regular Lagrangian torus fibration of `(M₂, σ₂)`, then so is `π₂ ∘ ψ` for
@@ -356,8 +363,6 @@ theorem comp_diffeomorph [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [I.
   isConnected_preimage_singleton b := by
     rw [Set.preimage_comp, ← ψ.coe_toHomeomorph, ← ψ.toHomeomorph.image_symm]
     exact (h.isConnected_preimage_singleton b).image _ ψ.toHomeomorph.symm.continuous.continuousOn
-
-end Transport
 
 variable (h : hσ.IsLagrangianTorusFibration J π)
 include h
