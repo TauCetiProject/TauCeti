@@ -60,11 +60,11 @@ private theorem initialBlockLeft_smul (a : small) (x : middle) : a • x = inc a
 
 local instance : SMulCommClass middle smallᵐᵒᵖ middle where
   smul_comm a b x := by
-    simp only [initialBlockModule_smul, smul_eq_mul, mul_assoc]
+    simpa only [initialBlockModule_smul, MulOpposite.smul_eq_mul_unop, unop_op] using
+      smul_comm a (op (inc (unop b))) x
 
-local instance : SMulCommClass small middleᵐᵒᵖ middle where
-  smul_comm a b x := by
-    simp only [initialBlockLeft_smul, MulOpposite.smul_eq_mul_unop, mul_assoc]
+local instance : SMulCommClass small middleᵐᵒᵖ middle :=
+  SMul.comp.smulCommClass (α := middle) (β := middleᵐᵒᵖ) (inc).toRingHom
 
 variable (P Λ n) in
 /-- The tensor of two copies of the cyclotomic algebra on `n + 1` strands over the
@@ -206,6 +206,8 @@ theorem lastCrossingMap_smul (i j : I) (c : middle) (x : initialBlockTensor P Λ
   let _ : Module middle large := Module.compHom large (place).toRingHom
   unfold lastCrossingMap
   refine BalancedTensorProduct.lift_smul_left middle _ _ (fun s a b ↦ ?_) c x
+  -- The bilinear map inserts the cut crossing, and the left actions multiply by
+  -- the scalar itself on the source and by its placed image on the target.
   change place (s * a) * _ * place b = place s * (place a * _ * place b)
   simp only [map_mul, mul_assoc]
 
@@ -215,17 +217,18 @@ theorem lastCrossingMap_op_smul (i j : I) (c : middle) (x : initialBlockTensor P
   let _ : Module middleᵐᵒᵖ large := Module.compHom large (place).toRingHom.op
   unfold lastCrossingMap
   refine BalancedTensorProduct.lift_smul_right middleᵐᵒᵖ _ _ (fun s a b ↦ ?_) (op c) x
+  -- The bilinear map inserts the cut crossing, and the opposite actions multiply on
+  -- the right by the unwrapped scalar on the source and by its placed image on the target.
   change place a * _ * place (b * unop s) = (place a * _ * place b) * place (unop s)
   simp only [map_mul, mul_assoc]
 
 private theorem lastCrossingMap_tmul_mem_corner (i j : I) (a b : middle) :
     lastCrossingMap P Λ n i j (initialBlockTensorTmul P Λ n a b) ∈
       cornerSubmodule k (q i) (q j) := by
-  rw [lastCrossingMap_tmul, cornerSubmodule_def]
-  refine ⟨place a * cross * place b, ?_⟩
-  simp only [LinearMap.mulLeftRight_apply, mul_assoc]
-  rw [← (commute_initialBlockMap_lastColor (n := n + 1) i a).left_comm,
-    (commute_initialBlockMap_lastColor (n := n + 1) j b).eq]
+  simpa only [lastCrossingMap_tmul, mul_assoc,
+    ← (commute_initialBlockMap_lastColor (n := n + 1) i a).left_comm,
+    (commute_initialBlockMap_lastColor (n := n + 1) j b).eq] using
+    mul_mul_mem_cornerSubmodule k (q i) (q j) (place a * cross * place b)
 
 variable (P Λ n) in
 /-- Cut a balanced tensor on the right of its first factor by the last colour `j`,
@@ -280,6 +283,7 @@ theorem isIdempotentElem_lastColorTensorProjection (i j : I) :
 
 /-- The last-crossing map factors through the two last-colour cuts on the source tensor.
 This expresses that the crossing exchanges the two strand colours. -/
+@[simp]
 theorem lastCrossingMap_comp_lastColorTensorProjection (i j : I) :
     lastCrossingMap P Λ n i j ∘ₗ lastColorTensorProjection P Λ n i j =
       lastCrossingMap P Λ n i j := by
@@ -303,6 +307,13 @@ theorem lastCrossingMap_comp_lastColorTensorProjection (i j : I) :
     _ = place a * ((place (p j) * (q i * cross * q j)) * place (p i)) * place b := by
       simp only [mul_assoc]
     _ = _ := by rw [hleft, hright]
+
+/-- The last-crossing map absorbs the last-colour projection before expanding pure tensors. -/
+@[simp↓]
+theorem lastCrossingMap_lastColorTensorProjection (i j : I) (x : initialBlockTensor P Λ n) :
+    lastCrossingMap P Λ n i j (lastColorTensorProjection P Λ n i j x) =
+      lastCrossingMap P Λ n i j x :=
+  LinearMap.congr_fun (lastCrossingMap_comp_lastColorTensorProjection i j) x
 
 /-- The last-crossing map takes values in the last-colour corner for any pair of colours. -/
 theorem lastCrossingMap_mem_corner (i j : I) (x : initialBlockTensor P Λ n) :
@@ -355,6 +366,7 @@ private theorem cutCross_mem_gradedPiece (i j : I) :
   apply mkAlgHom_mem_gradedPiece
   have h := QuiverHeckeAlgebra.blockMap_psi_mul_e_mem_gradedPiece (P := P) (a := n) (m := n + 2)
     (by omega) (0 : Fin (2 - 1)) (Fin.append (fun _ : Fin 1 ↦ i) (fun _ : Fin 1 ↦ j))
+  -- The crossing indices 0 and 1 are the sole indices of the left and right halves of the append.
   change _ ∈ QuiverHeckeAlgebra.gradedPiece P (n + 2) (A.crossingDegree i j) at h
   rw [map_mul, QuiverHeckeAlgebra.blockMap_psi] at h
   exact h
