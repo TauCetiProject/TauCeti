@@ -104,9 +104,12 @@ private theorem lintegral_encard_zeros_of_coeff_zero_ne_zero
       (.of_eval fun k ↦ (ha (k + 1)).aemeasurable) hi (by fun_prop) hB
       ((ae_map_analyticOnNhd_tsum_mul_pow_succ (fun k ↦ hL (k + 1)) hc').mono
         fun x hx t ht ↦ (hx t (hBR t ht)).differentiableAt)
-      (fun t ht ↦ hG.hasGaussianLaw_tsum_mul_pow_succ_deriv hc' (hBR t ht))
-      (fun t ht ↦ hG.integral_tsum_mul_pow_succ hmean hc' (hBR t ht))
-      fun t ht ↦ hG.integral_deriv_tsum_mul_pow_succ hmean hc' (hBR t ht)]
+      (ae_restrict_of_forall_mem hB fun t ht ↦
+        hG.hasGaussianLaw_tsum_mul_pow_succ_deriv hc' (hBR t ht))
+      (ae_restrict_of_forall_mem hB fun t ht ↦
+        hG.integral_tsum_mul_pow_succ hmean hc' (hBR t ht))
+      (ae_restrict_of_forall_mem hB fun t ht ↦
+        hG.integral_deriv_tsum_mul_pow_succ hmean hc' (hBR t ht))]
   refine setLIntegral_congr_fun hB fun t ht ↦ ?_
   have hF := hA.iteratedDeriv_tsum_mul_pow hc'
   have hF0 := (hF.hasGaussianLaw_eval (0, ⟨t, hBR t ht⟩)).aemeasurable

@@ -18,9 +18,15 @@ non-zero-divisor `r`, as `ℤ → ℤ/m` for `m ≠ 0`. The long exact sequence 
 `0 → R → R → k → 0` shows that the kernel of the change of coefficients
 `f_* : Hⁿ(X; R) → Hⁿ(X; k)` (`TopCat.singularCohomologyRingCoefficientMap`) is `r Hⁿ(X; R)`.
 
+If `f` is injective instead, as `ℤ → ℚ`, the long exact sequence of `0 → R → k → k/R → 0` shows that
+`f_* : Hⁿ⁺¹(X; R) → Hⁿ⁺¹(X; k)` is injective whenever `Hⁿ(X; k/R) = 0`.
+
 ## Main results
 
-* `TopCat.singularCohomologyRingCoefficientMap_eq_zero_iff`: the kernel of `f_*`.
+* `TopCat.singularCohomologyRingCoefficientMap_eq_zero_iff`: the kernel of `f_*` for
+  surjective `f`.
+* `TopCat.singularCohomologyRingCoefficientMap_injective_of_isZero`: injectivity of
+  `f_* : Hⁿ⁺¹(X; R) → Hⁿ⁺¹(X; k)` for injective `f`, when `Hⁿ(X; k/R) = 0`.
 
 ## References
 
@@ -30,13 +36,33 @@ non-zero-divisor `r`, as `ℤ → ℤ/m` for `m ≠ 0`. The long exact sequence 
 
 public section
 
-open CategoryTheory MonoidalCategory
+open CategoryTheory Limits MonoidalCategory
 
 universe w
 
 namespace TopCat
 
 variable (X : TopCat.{w}) {R k : Type w} [CommRing R] [CommRing k] (f : R →+* k)
+
+/-- A class killed by the change of the coefficient ring along `f` is killed by the coefficient map
+of `f` as a homomorphism of `R`-modules. -/
+private theorem singularCohomologyValueMap_eq_zero_of_singularCohomologyRingCoefficientMap_eq_zero
+    {n : ℕ} {a : X.singularCohomology (𝟙_ (ModuleCat.{w} R)) R (𝟙_ (ModuleCat.{w} R)) n}
+    (ha : X.singularCohomologyRingCoefficientMap f n a = 0) :
+    X.singularCohomologyValueMap R (ModuleCat.unitToRestrictScalars f) n a = 0 := by
+  have h := X.restrictScalarsCohomologyMap_singularCohomologyRingCoefficientMap f n a
+  have h₀ : X.restrictScalarsCohomologyMap f (ModuleCat.uliftUnitToRestrictScalars f) n
+      (X.singularCohomologyRingCoefficientMap f n a) = 0 :=
+    (congrArg (X.restrictScalarsCohomologyMap f (ModuleCat.uliftUnitToRestrictScalars f) n)
+      ha).trans (map_zero (X.restrictScalarsCohomologyMap f
+        (ModuleCat.uliftUnitToRestrictScalars f) n).hom)
+  let e := X.singularCohomologyChainCoefficientIso (R := ModuleCat.of R R) R
+    ((ModuleCat.restrictScalars f).obj (𝟙_ (ModuleCat.{w} k)))
+    (ULift.moduleEquiv.{w, w} (R := R) (M := R)).toModuleIso n
+  have he : e.hom (X.singularCohomologyValueMap R (ModuleCat.unitToRestrictScalars f) n a) = 0 :=
+    (ConcreteCategory.congr_hom (X.singularCohomologyChainCoefficientIso_hom R _ _ n) _).trans
+      (h.symm.trans h₀)
+  exact e.toLinearEquiv.injective (he.trans (map_zero e.hom.hom).symm)
 
 /-- One direction of `TopCat.singularCohomologyRingCoefficientMap_eq_zero_iff`. -/
 private theorem exists_eq_smul_of_singularCohomologyRingCoefficientMap_eq_zero
@@ -48,21 +74,8 @@ private theorem exists_eq_smul_of_singularCohomologyRingCoefficientMap_eq_zero
   have hex := X.singularCohomology_exact_coefficient₂ (𝟙_ (ModuleCat.{w} R)) R
     (ModuleCat.shortExact_smul_id_unitToRestrictScalars hf hr hker) n
   rw [ShortComplex.moduleCat_exact_iff] at hex
-  have h := X.restrictScalarsCohomologyMap_singularCohomologyRingCoefficientMap f n a
-  have h₀ : X.restrictScalarsCohomologyMap f (ModuleCat.uliftUnitToRestrictScalars f) n
-      (X.singularCohomologyRingCoefficientMap f n a) = 0 :=
-    (congrArg (X.restrictScalarsCohomologyMap f (ModuleCat.uliftUnitToRestrictScalars f) n)
-      ha).trans (map_zero (X.restrictScalarsCohomologyMap f
-        (ModuleCat.uliftUnitToRestrictScalars f) n).hom)
-  have hv : X.singularCohomologyValueMap R (ModuleCat.unitToRestrictScalars f) n a = 0 := by
-    let e := X.singularCohomologyChainCoefficientIso (R := ModuleCat.of R R) R
-      ((ModuleCat.restrictScalars f).obj (𝟙_ (ModuleCat.{w} k)))
-      (ULift.moduleEquiv.{w, w} (R := R) (M := R)).toModuleIso n
-    have he : e.hom (X.singularCohomologyValueMap R (ModuleCat.unitToRestrictScalars f) n a) = 0 :=
-      (ConcreteCategory.congr_hom (X.singularCohomologyChainCoefficientIso_hom R _ _ n) _).trans
-        (h.symm.trans h₀)
-    exact e.toLinearEquiv.injective (he.trans (map_zero e.hom.hom).symm)
-  obtain ⟨b, hb⟩ := hex a hv
+  obtain ⟨b, hb⟩ := hex a
+    (X.singularCohomologyValueMap_eq_zero_of_singularCohomologyRingCoefficientMap_eq_zero f ha)
   refine ⟨b, hb.symm.trans ?_⟩
   have hs : X.singularCohomologyValueMap (R := 𝟙_ (ModuleCat.{w} R)) R
       (r • 𝟙 (𝟙_ (ModuleCat.{w} R))) n = r • 𝟙 _ := by
@@ -85,5 +98,28 @@ theorem singularCohomologyRingCoefficientMap_eq_zero_iff (hf : Function.Surjecti
     rw [← RingHom.mem_ker, hker]
     exact Ideal.mem_span_singleton_self r
   rw [map_smulₛₗ, h, zero_smul]
+
+/-- **An injective change of coefficients is injective on cohomology above a vanishing group.** Let
+`f : R →+* k` be injective, as `ℤ → ℚ`. If `Hⁿ(X; k/R) = 0`, then the change of coefficients
+`Hⁿ⁺¹(X; R) → Hⁿ⁺¹(X; k)` is injective: its kernel is the image of the connecting homomorphism of
+`0 → R → k → k/R → 0`. -/
+theorem singularCohomologyRingCoefficientMap_injective_of_isZero (hf : Function.Injective f)
+    {n m : ℕ} (hnm : n + 1 = m)
+    (h : IsZero (X.singularCohomology (𝟙_ (ModuleCat.{w} R)) R
+      (cokernel (ModuleCat.unitToRestrictScalars f)) n)) :
+    Function.Injective (X.singularCohomologyRingCoefficientMap f m) := by
+  have : Mono (ModuleCat.unitToRestrictScalars f) :=
+    (ModuleCat.mono_iff_injective _).2 (ModuleCat.injective_unitToRestrictScalars_iff.2 hf)
+  have hS : (ShortComplex.mk (ModuleCat.unitToRestrictScalars f) (cokernel.π _)
+      (cokernel.condition _)).ShortExact :=
+    { exact := ShortComplex.exact_cokernel _ }
+  have hex := X.singularCohomology_exact_coefficient₁ (𝟙_ (ModuleCat.{w} R)) R hS n m hnm
+  rw [ShortComplex.moduleCat_exact_iff] at hex
+  refine (injective_iff_map_eq_zero _).2 fun a ha ↦ ?_
+  obtain ⟨b, hb⟩ := hex a
+    (X.singularCohomologyValueMap_eq_zero_of_singularCohomologyRingCoefficientMap_eq_zero f ha)
+  have := ModuleCat.subsingleton_of_isZero h
+  rw [← hb, Subsingleton.elim b 0]
+  exact map_zero (ModuleCat.Hom.hom _)
 
 end TopCat
