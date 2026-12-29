@@ -57,6 +57,8 @@ This file supplements Mathlib's `IsInvariant` predicate and `Flow` API from
 * `Flow.exists_apply_eq_apply_iterate`: for `0 < T`, the time-`t` map with `t ≥ N • T` is a
   time-`s` map, `0 ≤ s < T`, after at least `N` iterates of the time-`T` map.
 * `Flow.nsmul_apply_eq_self`: a point fixed at time `L` is fixed at every multiple of `L`.
+* `Flow.frequently_apply_eq_self_of_apply_eq_self`: if a point returns to itself at a positive time
+  of a directed Archimedean ordered time monoid, it does so at arbitrarily late times.
 * `Flow.orbit_eq_of_apply_eq_self`: if a point returns to itself at a positive time of an
   Archimedean ordered time monoid, every point of its orbit has the same orbit. For a semiflow the
   orbit is the forward orbit.
@@ -304,6 +306,15 @@ theorem nsmul_apply_eq_self [AddMonoid τ] {ϕ : Flow τ α} {x : α} {L : τ} (
     ϕ (n • L) x = x := by
   rw [map_nsmul]
   exact Function.IsFixedPt.iterate hx n
+
+/-- A point that returns to itself at a positive time returns to itself at arbitrarily late times,
+for a directed Archimedean ordered time monoid. -/
+theorem frequently_apply_eq_self_of_apply_eq_self [AddCommMonoid τ] [PartialOrder τ]
+    [IsDirectedOrder τ] [Archimedean τ] {ϕ : Flow τ α} {x : α} {L : τ} (hL : 0 < L)
+    (hx : ϕ L x = x) : ∃ᶠ t in Filter.atTop, ϕ t x = x :=
+  Filter.frequently_atTop.2 fun s ↦
+    let ⟨n, hn⟩ := Archimedean.arch s hL
+    ⟨n • L, hn, nsmul_apply_eq_self hx n⟩
 
 /-- If `ϕ L x = x` for a positive time `L`, every point of the orbit of `x` has the same orbit as
 `x`. The times form an Archimedean ordered monoid; for a semiflow, whose times are the nonnegative
