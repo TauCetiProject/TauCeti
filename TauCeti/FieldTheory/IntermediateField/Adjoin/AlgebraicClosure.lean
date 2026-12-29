@@ -29,6 +29,8 @@ a closure operator. It is compatible with homomorphisms of extensions of `F`.
 
 * `IntermediateField.coe_algebraicClosureAdjoin`: it is the closure of `S` in the matroid of the
   algebraically independent sets.
+* `IntermediateField.trdeg_algebraicClosure_adjoin_le`: the elements algebraic over `F(S)` form a
+  field of transcendence degree at most `#S` over `F`.
 * `IntermediateField.algebraicClosureAdjoin_le_iff`,
   `IntermediateField.algebraicClosureAdjoin_mono`,
   `IntermediateField.algebraicClosureAdjoin_algebraicClosureAdjoin`: it is a closure operator.
@@ -102,6 +104,13 @@ theorem algebraicClosureAdjoin_empty :
   rw [mem_algebraicClosureAdjoin_iff, isAlgebraic_adjoin_iff, Algebra.adjoin_empty,
     mem_algebraicClosure_iff]
   exact Subalgebra.isAlgebraic_bot_iff (algebraMap F E).injective
+
+/-- The field of the elements of `E` algebraic over `F(S)` has transcendence degree at most `#S`
+over `F`, since it is algebraic over `F(S)`. -/
+theorem trdeg_algebraicClosure_adjoin_le (S : Set E) :
+    Algebra.trdeg F (algebraicClosure (adjoin F S) E) ≤ Cardinal.mk S := by
+  rw [← trdeg_add_eq F (adjoin F S), trdeg_eq_zero (R := adjoin F S), add_zero]
+  exact TauCeti.trdeg_adjoin_le S
 
 /-- If `E` is algebraically closed, then so is the field of the elements algebraic over `F(S)`. -/
 instance [IsAlgClosed E] (S : Set E) : IsAlgClosed (algebraicClosureAdjoin F S) :=

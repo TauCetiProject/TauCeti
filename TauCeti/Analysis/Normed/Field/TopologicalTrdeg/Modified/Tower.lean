@@ -72,7 +72,7 @@ private theorem modifiedTopologicalTrdeg_le_topologicalTrdeg_add [IsUltrametricD
   let : Algebra K E := Algebra.compHom E (algebraMap K L)
   have : IsScalarTower K L E := .of_algebraMap_eq fun _ ↦ rfl
   -- The images of `s` and `t` generate a closed algebraically closed field `F` of small degree.
-  obtain ⟨F, hF, hFc, hFa, hFtr⟩ :=
+  obtain ⟨F, hF, hFc, hFa, hFtr, -⟩ :=
     exists_isClosed_isAlgClosed_topologicalTrdeg_le_encard (K := K) (g '' s ∪ f '' t)
   -- `F` contains the image of `E₂`, hence of `L` ...
   have hgF : ∀ y, g y ∈ F := fun y ↦
@@ -86,7 +86,9 @@ private theorem modifiedTopologicalTrdeg_le_topologicalTrdeg_add [IsUltrametricD
     f.fieldRange_le_of_dense_setOf_isAlgebraic_adjoin hf.continuous htd
       (F := F.toSubfield.toIntermediateField hLF) hFc (Set.subset_union_right.trans hF)
       (AlgHom.mem_fieldRange.mpr ⟨y, rfl⟩)
-  -- The isometric embedding `M → E₁ → E` over `K` lands in `F`.
+  -- The isometric embedding `M → E₁ → E` over `K` lands in `F`. By definition, the function
+  -- underlying `φ` is `f ∘ algebraMap M E₁`, and composing the corestriction of `φ` to `F` with
+  -- the inclusion `Subtype.val` of `F` gives back `φ`.
   let φ : M →ₐ[K] E :=
     { f.toRingHom.comp (algebraMap M E₁) with
       commutes' x := by
@@ -161,7 +163,7 @@ theorem modifiedTopologicalTrdeg_le_of_dense_setOf_isAlgebraic
       ← IsScalarTower.algebraMap_apply K L L', IsScalarTower.algebraMap_apply K K' L']
     exact (g.commutes _).symm
   -- The image of `s` generates a closed algebraically closed field `F` over `L` of small degree.
-  obtain ⟨F, hF, hFc, hFa, hFtr⟩ :=
+  obtain ⟨F, hF, hFc, hFa, hFtr, -⟩ :=
     exists_isClosed_isAlgClosed_topologicalTrdeg_le_encard (K := L) (f '' s)
   -- `F` contains the image of `E₁`. Restricting scalars changes neither the carrier nor the field
   -- structure of `F`.
@@ -178,6 +180,8 @@ theorem modifiedTopologicalTrdeg_le_of_dense_setOf_isAlgebraic
         -- Both `g` and `f` send the image of `c ∈ K'` to the image of `c` in `E`.
         exact (f.commutes c ▸ g.commutes c) ▸ hfF _)
       (AlgHom.mem_fieldRange.mpr ⟨y, rfl⟩)
+  -- The algebra map `L' → E` is `g` by definition, so composing the corestriction of
+  -- `IsScalarTower.toAlgHom L L' E` to `F` with the inclusion `Subtype.val` of `F` gives `g`.
   calc modifiedTopologicalTrdeg L L' ≤ topologicalTrdeg L F :=
         modifiedTopologicalTrdeg_le_topologicalTrdeg_of_algHom
           ((IsScalarTower.toAlgHom L L' E).codRestrict F.toSubalgebra hgF : L' →ₐ[L] F)
