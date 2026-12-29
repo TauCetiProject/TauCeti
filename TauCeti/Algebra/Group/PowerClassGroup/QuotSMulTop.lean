@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.QuotSMulTop
 public import TauCeti.Algebra.Group.PowerClassGroup.Basic
 import TauCeti.Algebra.Module.Submodule.Pointwise
+import TauCeti.Algebra.Module.Submodule.Pointwise.IdealSpanSingletonPow
 
 /-!
 # Power classes as reduction modulo `n`
@@ -117,7 +118,7 @@ noncomputable def quotIdealPowSMulTopPowerClassEquiv {G : Type*} [CommGroup G] (
   let e : (Additive G ⧸ (Ideal.span {(n : ℤ)}) ^ m • (⊤ : Submodule ℤ (Additive G))) ≃ₗ[ℤ]
       QuotSMulTop ((n ^ m : ℕ) : ℤ) (Additive G) :=
     Submodule.quotEquivOfEq _ _ (by
-      rw [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul, Nat.cast_pow])
+      rw [Submodule.ideal_span_singleton_pow_smul, Nat.cast_pow])
   exact ((e.toAddEquiv.trans (quotSMulTopPowerClassEquiv (n ^ m))).trans
     (_root_.QuotientGroup.quotientMulEquivOfEq
       (powerSubgroup_eq_range_powMonoidHom G (n ^ m))).toAdditive).toIntLinearEquiv

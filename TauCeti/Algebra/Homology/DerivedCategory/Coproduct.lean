@@ -15,7 +15,6 @@ public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
 import Mathlib.Algebra.Homology.DerivedCategory.SingleTriangle
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Localization.Coproducts
-import Mathlib.CategoryTheory.Abelian.Exact
 import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 import Mathlib.CategoryTheory.MorphismProperty.Limits
 import TauCeti.CategoryTheory.Limits.Shapes.Products
