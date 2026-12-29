@@ -56,7 +56,7 @@ one of them takes it as an explicit hypothesis.
 * `TauCeti.isSchinzelTuple_iff_prod`: for a finite family, the shared local condition is the local
   condition for the product.
 * `Polynomial.IsBouniakowskyPolynomial.isPrimitive`: a Bouniakowsky polynomial is primitive.
-* `Polynomial.IsBouniakowskyPolynomial.natDegree_pos`,
+* `Polynomial.IsBouniakowskyPolynomial.natDegree_pos_of_not_isUnit`,
   `Polynomial.BouniakowskyAdmissible.natDegree_pos`: a Bouniakowsky polynomial that is not a unit,
   in particular an admissible one, is not constant.
 * `TauCeti.schinzelAdmissible_iff_of_unique`: a one-entry family is Schinzel-admissible exactly
@@ -126,7 +126,7 @@ theorem IsBouniakowskyPolynomial.isPrimitive (hf : IsBouniakowskyPolynomial f) :
   isPrimitive_of_forall_exists_not_dvd_eval hf.exists_not_dvd_eval
 
 /-- A Bouniakowsky polynomial that is not a unit is not constant. Irreducibility is not needed. -/
-theorem IsBouniakowskyPolynomial.natDegree_pos (hf : IsBouniakowskyPolynomial f)
+theorem IsBouniakowskyPolynomial.natDegree_pos_of_not_isUnit (hf : IsBouniakowskyPolynomial f)
     (hu : ¬IsUnit f) : 0 < f.natDegree :=
   hf.isPrimitive.natDegree_pos_of_not_isUnit hu
 
@@ -134,7 +134,7 @@ theorem IsBouniakowskyPolynomial.natDegree_pos (hf : IsBouniakowskyPolynomial f)
 unit. -/
 theorem BouniakowskyAdmissible.natDegree_pos (hf : BouniakowskyAdmissible f) :
     0 < f.natDegree :=
-  hf.toIsBouniakowskyPolynomial.natDegree_pos hf.irreducible.not_isUnit
+  hf.toIsBouniakowskyPolynomial.natDegree_pos_of_not_isUnit hf.irreducible.not_isUnit
 
 end Polynomial
 
