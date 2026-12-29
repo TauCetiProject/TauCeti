@@ -126,11 +126,11 @@ theorem mem_lowerBounds_formRayleighQuotients_iff (hj : Function.Injective j) {t
     simp
 
 /-- If `p` has a lower bound along `j`, its Rayleigh quotients on every subspace are bounded
-below. -/
-theorem bddBelow_formRayleighQuotients (hj : Function.Injective j)
-    (hb : ∃ γ : ℝ, ∀ u, γ * ‖j u‖ ^ 2 ≤ re (p u u)) (K : Submodule 𝕜 H) :
-    BddBelow (formRayleighQuotients j p K) :=
-  hb.imp fun _ hγ ↦ (mem_lowerBounds_formRayleighQuotients_iff hj).2 fun u _ ↦ hγ u
+below. The map `j` need not be injective. -/
+theorem bddBelow_formRayleighQuotients (hb : ∃ γ : ℝ, ∀ u, γ * ‖j u‖ ^ 2 ≤ re (p u u))
+    (K : Submodule 𝕜 H) : BddBelow (formRayleighQuotients j p K) :=
+  hb.imp fun _ hγ ↦ Set.forall_mem_image.2 fun u hu ↦
+    (le_div_iff₀ (pow_pos (norm_pos_iff.2 hu.2) 2)).2 (hγ u)
 
 end Basic
 
@@ -348,7 +348,7 @@ theorem sInf_formRayleighQuotients_eq_rayleighBottom :
   · simp
   · exact ((isGLB_congr (lowerBounds_formRayleighQuotients_eq j hj hdense hc hcoercive hK)).1
       (isGLB_csInf (formRayleighQuotients_nonempty j hj hdense hc hcoercive hK hK0)
-        (bddBelow_formRayleighQuotients hj
+        (bddBelow_formRayleighQuotients
           ⟨-ω, neg_mul_norm_sq_le_re_of_coercive j p hc.le hcoercive⟩ K))).sInf_eq.symm
 
 end RCLike
