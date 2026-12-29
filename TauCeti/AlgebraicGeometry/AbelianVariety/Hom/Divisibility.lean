@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.BaseChange
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Quotient
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.FieldTheory.IsSepClosed
+import Mathlib.AlgebraicGeometry.Morphisms.FlatDescent
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Etale
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
 import TauCeti.AlgebraicGeometry.AbelianVariety.Torsion.Unramified
@@ -39,6 +41,10 @@ its points with values in a separably closed field (`hom_ext_of_etale_of_isSepCl
 divisibility by `n` is detected on the geometric `n`-torsion points alone. This is the input for
 detecting divisibility of homomorphisms on Tate modules.
 
+Vanishing on torsion points descends along an extension `L / K` of the ground field, so
+divisibility does too: for `n ≠ 0`, a homomorphism `A_L ⟶ B_L` is defined over `K` as soon as `n`
+times it is.
+
 ## Main results
 
 * `AbelianVariety.existsUnique_comp_mulBy_eq_iff_torsionι_comp_eq_one`: if `[n]` is surjective,
@@ -49,6 +55,8 @@ detecting divisibility of homomorphisms on Tate modules.
   `AbelianVariety.existsUnique_comp_mulBy_eq_iff_of_ne_zero`: both criteria when `n ≠ 0`.
 * `AbelianVariety.existsUnique_comp_mulBy_eq_iff_of_etale`: if `[n]` is étale, the
   criterion with `A[n]` tested on points with values in a separably closed field.
+* `AbelianVariety.zpow_mem_range_baseChangeMonoidHom_iff`: for `n ≠ 0`, `n • g` is defined over the
+  ground field if and only if `g` is.
 
 ## References
 
@@ -133,5 +141,36 @@ theorem existsUnique_comp_mulBy_eq_iff_of_etale {n : ℤ} (Ω : Type u) [Field �
   refine hom_ext_of_etale_of_isSepClosed (Ω := Ω) fun y ↦ ?_
   rw [MonObj.comp_one, ← Category.assoc]
   exact hf _ (by rw [← GrpObj.comp_zpow, GroupScheme.torsionι_zpow, MonObj.comp_one])
+
+open scoped Hom
+
+/-- **Divisibility of homomorphisms descends along extensions of the ground field.** For a nonzero
+integer `n`, a homomorphism `g : A_L ⟶ B_L` is defined over `K` exactly when `g ^ n`, that is
+`n • g`, is: the image of `Hom(A, B) → Hom(A_L, B_L)` is saturated, in every characteristic. -/
+theorem zpow_mem_range_baseChangeMonoidHom_iff (L : Type u) [Field L] [Algebra K L] {n : ℤ}
+    (hn : n ≠ 0) {g : A.baseChange L ⟶ B.baseChange L} :
+    g ^ n ∈ (Hom.baseChangeMonoidHom A B L).range ↔ g ∈ (Hom.baseChangeMonoidHom A B L).range := by
+  refine ⟨fun ⟨f, hf⟩ ↦ ?_, fun hg ↦ zpow_mem hg n⟩
+  rw [Hom.baseChangeMonoidHom_apply] at hf
+  -- `f_L = g ^ n` kills the `n`-torsion points of `A_L`.
+  have hL (T : Over (Spec (.of L))) (y : T ⟶ (A.baseChange L).toOver) (hy : y ^ n = 1) :
+      y ≫ Hom.toOverHom (Hom.baseChange f L) = 1 := by
+    rw [hf, toOverHom_zpow, GrpObj.comp_zpow, ← GrpObj.zpow_comp, hy, MonObj.one_comp]
+  -- So `f` kills the `n`-torsion points of `A`: pull a point `x` back to `L`, along the counit of
+  -- the pullback adjunction, which is an epimorphism since `Spec L ⟶ Spec K` is faithfully flat.
+  have hK (T : Over (Spec (.of K))) (x : T ⟶ A.toOver) (hx : x ^ n = 1) :
+      x ≫ Hom.toOverHom f = 1 := by
+    let ε := (Over.mapPullbackAdj (Spec.map (CommRingCat.ofHom (algebraMap K L)))).counit.app T
+    have hy : (baseChangePointMulEquiv A L _).symm (ε ≫ x) ^ n = 1 := by
+      rw [← map_zpow, ← GrpObj.comp_zpow, hx, MonObj.comp_one, map_one]
+    rw [← cancel_epi ε, MonObj.comp_one, ← Category.assoc,
+      ← (baseChangePointMulEquiv A L _).apply_symm_apply (ε ≫ x),
+      ← baseChangePointMulEquiv_postcomp, hL _ _ hy, map_one]
+  obtain ⟨h, hh, -⟩ := (existsUnique_comp_mulBy_eq_iff_of_ne_zero hn f).mpr hK
+  -- Both `h_L` and `g` are the unique quotient of `f_L` by `n`.
+  refine ⟨h, ((existsUnique_comp_mulBy_eq_iff_of_ne_zero hn _).mpr hL).unique ?_ ?_⟩
+  · rw [Hom.baseChangeMonoidHom_apply, ← hh, mulBy_eq_zpow, mulBy_eq_zpow]
+    simp
+  · rw [mulBy_eq_zpow, Hom.comp_zpow, Category.comp_id, hf]
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

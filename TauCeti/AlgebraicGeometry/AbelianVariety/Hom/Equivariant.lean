@@ -43,6 +43,8 @@ The excluded denominator `n = 0` would make every homomorphism equivariant.
 * `CoefficientHom.IsEquivariant.comp` and `CoefficientHom.IsEquivariant.inverse`: equivariance
   is preserved by composition and by inverses of rational isomorphisms.
 * `CoefficientHom.isEquivariant_of_adjoin_eq_top`: equivariance on generators suffices.
+* `intertwines_coefficientEndAlgEquiv`: a homomorphism that is invertible with coefficients in `R`
+  intertwines each endomorphism with its image under `AbelianVariety.coefficientEndAlgEquiv`.
 
 ## References
 
@@ -308,5 +310,28 @@ theorem isEquivariant_ofHom_iff {E : Type w} [Semiring E] [Algebra ℚ E] {f : A
   forall_congr' fun _ => intertwines_ofHom_iff
 
 end CoefficientHom
+
+/-! ### Intertwining by homomorphisms invertible with coefficients -/
+
+variable {A B : AbelianVariety K}
+
+/-- A homomorphism `f` that is invertible with coefficients in `R` intertwines each
+endomorphism `α` of its source with its image under `AbelianVariety.coefficientEndAlgEquiv`:
+`α ≫ f = f ≫ coefficientEndAlgEquiv R f α` with coefficients in `R`. Since `f` is invertible
+with these coefficients, this characterises `coefficientEndAlgEquiv R f α`. -/
+theorem intertwines_coefficientEndAlgEquiv (R : Type v) [CommRing R] (f : A ⟶ B)
+    [IsIso ((coefficientFunctor R).map f)] (α : R ⊗[ℤ] End A) :
+    CoefficientHom.Intertwines (CoefficientHom.ofHom R f) α (coefficientEndAlgEquiv R f α) := by
+  obtain ⟨x, rfl⟩ := (WithCoefficients.endAlgEquiv ⟨A⟩).surjective α
+  -- The key step, with `e = coefficientIso R f`: `x ≫ e.hom = e.hom ≫ (e.inv ≫ x ≫ e.hom)`.
+  have key : x.asHom ≫ (coefficientIso R f).hom =
+      (coefficientIso R f).hom ≫ ((coefficientIso R f).conjAlgEquiv R x).asHom := by
+    rw [Iso.conjAlgEquiv_apply, Iso.conj_apply_asHom, Iso.hom_inv_id_assoc]
+  rw [CoefficientHom.intertwines_iff, coefficientEndAlgEquiv_endAlgEquiv]
+  -- Composition in `WithCoefficients R K` is `CoefficientHom.comp` (`homLinearEquiv_comp`).
+  simpa only [WithCoefficients.homLinearEquiv_comp (A := ⟨A⟩) (C := ⟨B⟩),
+    homLinearEquiv_coefficientIso_hom R f, WithCoefficients.endAlgEquiv_apply ⟨A⟩,
+    WithCoefficients.endAlgEquiv_apply ⟨B⟩, LinearEquiv.symm_apply_apply] using
+    congrArg (WithCoefficients.homLinearEquiv _ _) key
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

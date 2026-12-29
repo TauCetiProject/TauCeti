@@ -6,10 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.End.BaseChange
+public import TauCeti.CategoryTheory.Linear.Conj
 public import Mathlib.CategoryTheory.Linear.Basic
 public import Mathlib.CategoryTheory.Retract
 public import Mathlib.RingTheory.TensorProduct.Maps
-import Mathlib.RingTheory.Flat.Localization
+import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Divisibility
+import TauCeti.LinearAlgebra.Quotient.Basic
+import Mathlib.RingTheory.Flat.Equalizer
+import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.Localization.FractionRing
 
@@ -25,7 +29,9 @@ On endomorphisms, this composition agrees with multiplication in the tensor prod
 in the convention that the right-hand factor acts first. See Kisin, Madapusi Pera and Shin,
 [*Honda–Tate theory for Shimura varieties*, §2.1.3](https://math.berkeley.edu/~swshin/HT.pdf)
 for the use of the units of the rational endomorphism algebra. Extension of the ground field
-gives an injective `ℚ`-algebra map `End⁰(A) → End⁰(A_L)` (`AbelianVariety.End0.baseChange`,
+is injective on homomorphisms with coefficients in every `R`
+(`AbelianVariety.CoefficientHom.baseChange_injective`); in particular it gives an injective
+`ℚ`-algebra map `End⁰(A) → End⁰(A_L)` (`AbelianVariety.End0.baseChange`,
 `AbelianVariety.End0.baseChange_injective`).
 
 The `R`-linear category `WithCoefficients R K` uses these Hom spaces, so invertible
@@ -33,7 +39,9 @@ coefficient homomorphisms are isomorphisms in the usual categorical sense. Over 
 of `ℤ`, an integral homomorphism becomes invertible exactly when it has a two-sided integral
 inverse up to multiplication by a common denominator. Likewise `B` is a retract of `A` in
 that category exactly when there are integral homomorphisms `f : B ⟶ A` and `r : A ⟶ B` with
-`f ≫ r` multiplication by a denominator.
+`f ≫ r` multiplication by a denominator. A homomorphism that is invertible with coefficients in `R`
+(`AbelianVariety.coefficientIso`) identifies the endomorphism algebras with coefficients in `R`
+(`AbelianVariety.coefficientEndAlgEquiv`).
 -/
 
 public section
@@ -362,22 +370,31 @@ the native endomorphism-ring map. -/
     simp
   | add f g hf hg => simp [hf, hg]
 
-/-- **Extension of the ground field is injective on coefficient homomorphisms** when the
-coefficient ring is flat over `ℤ`: it is the scalar extension of the injective map
-`AbelianVariety.Hom.baseChange_injective`. -/
-theorem baseChange_injective [Module.Flat ℤ R] :
+/-- **Extension of the ground field is injective on coefficient homomorphisms**, for every
+coefficient ring `R`. The map `Hom(A, B) → Hom(A_L, B_L)` is injective
+(`AbelianVariety.Hom.baseChange_injective`), and its cokernel is torsion-free, that is, flat over
+`ℤ`, since divisibility of homomorphisms descends along `L / K`
+(`AbelianVariety.zpow_mem_range_baseChangeMonoidHom_iff`). So the map stays injective after
+tensoring with any `R`. -/
+theorem baseChange_injective :
     Function.Injective (baseChange (R := R) (A := A) (B := B) L) := by
+  let φ := (MonoidHom.toAdditive (Hom.baseChangeMonoidHom A B L)).toIntLinearMap
+  have hφ : Function.Injective φ := by
+    rw [AddMonoidHom.coe_toIntLinearMap, MonoidHom.coe_toAdditive, Equiv.comp_injective,
+      Equiv.injective_comp]
+    simpa only [Function.Injective, Hom.baseChangeMonoidHom_apply] using
+      Hom.baseChange_injective A B L
+  have : Module.IsTorsionFree ℤ (_ ⧸ φ.range) :=
+    Submodule.isTorsionFree_quotient_iff.mpr fun n g hn hg ↦
+      (zpow_mem_range_baseChangeMonoidHom_iff L hn.ne_zero (g := g.toMul)).mp hg
   rw [baseChange, LinearMap.baseChange_eq_lTensor]
-  apply Module.Flat.lTensor_preserves_injective_linearMap
-  rw [AddMonoidHom.coe_toIntLinearMap, MonoidHom.coe_toAdditive, Equiv.comp_injective,
-    Equiv.injective_comp]
-  simpa only [Function.Injective, Hom.baseChangeMonoidHom_apply] using
-    Hom.baseChange_injective A B L
+  exact LinearMap.lTensor_injective_of_exact_of_flat φ.range.mkQ φ.range.mkQ_surjective φ hφ
+    φ.exact_map_mkQ_range R
 
-/-- Extension of the ground field cancels from an equation of coefficient homomorphisms when the
-coefficient ring is flat over `ℤ` (`AbelianVariety.CoefficientHom.baseChange_injective`). -/
+/-- Extension of the ground field cancels from an equation of coefficient homomorphisms
+(`AbelianVariety.CoefficientHom.baseChange_injective`). -/
 @[simp]
-theorem baseChange_inj [Module.Flat ℤ R] {f g : CoefficientHom R A B} :
+theorem baseChange_inj {f g : CoefficientHom R A B} :
     baseChange L f = baseChange L g ↔ f = g :=
   (baseChange_injective L).eq_iff
 
@@ -462,10 +479,9 @@ lemma baseChange_endEquiv (f : CoefficientHom ℚ A A) :
   rw [baseChange, CoefficientHom.endEquiv_baseChange]
 
 /-- **Extension of the ground field is injective on rational endomorphism algebras**: it is
-`AbelianVariety.CoefficientHom.baseChange` for rational coefficients, which is injective since
-`ℚ` is flat over `ℤ` (`AbelianVariety.CoefficientHom.baseChange_injective`). -/
+`AbelianVariety.CoefficientHom.baseChange` for rational coefficients, which is injective
+(`AbelianVariety.CoefficientHom.baseChange_injective`). -/
 theorem baseChange_injective : Function.Injective (baseChange A L) := by
-  have : Module.Flat ℤ ℚ := IsLocalization.flat ℚ ℤ⁰
   refine Function.Injective.of_comp_right ?_ (CoefficientHom.endEquiv ℚ A).surjective
   simpa only [Function.comp_def, baseChange_endEquiv] using
     (CoefficientHom.endEquiv ℚ (A.baseChange L)).injective.comp
@@ -773,6 +789,38 @@ theorem isUnit_includeRight_iff_isIso_coefficientFunctor_map (R : Type v) [CommR
     _ ↔ IsIso ((coefficientFunctor R).map f) := by
       dsimp only [g]
       rw [← eqToHom_coefficientFunctor_map_eq R f, isIso_comp_left_iff, isIso_comp_right_iff]
+
+/-- A homomorphism that becomes invertible with coefficients in `R`, as an isomorphism
+`⟨A⟩ ≅ ⟨B⟩` of the coefficient category `WithCoefficients R K`. Its underlying coefficient
+homomorphism is `CoefficientHom.ofHom R f` (`AbelianVariety.homLinearEquiv_coefficientIso_hom`). -/
+noncomputable def coefficientIso (R : Type v) [CommRing R] (f : A ⟶ B)
+    [IsIso ((coefficientFunctor R).map f)] : (⟨A⟩ : WithCoefficients R K) ≅ ⟨B⟩ :=
+  eqToIso (coefficientFunctor_obj R A).symm ≪≫ asIso ((coefficientFunctor R).map f) ≪≫
+    eqToIso (coefficientFunctor_obj R B)
+
+/-- The isomorphism `AbelianVariety.coefficientIso R f` is the coefficient homomorphism of `f`. -/
+@[simp]
+lemma homLinearEquiv_coefficientIso_hom (R : Type v) [CommRing R] (f : A ⟶ B)
+    [IsIso ((coefficientFunctor R).map f)] :
+    WithCoefficients.homLinearEquiv _ _ (coefficientIso R f).hom = CoefficientHom.ofHom R f := by
+  simp only [coefficientIso, Iso.trans_hom, eqToIso.hom, asIso_hom,
+    eqToHom_coefficientFunctor_map_eq, LinearEquiv.apply_symm_apply]
+
+/-- A homomorphism `f` that becomes invertible with coefficients in `R` identifies the
+endomorphism algebras with coefficients in `R`, by conjugation with
+`AbelianVariety.coefficientIso R f`. -/
+noncomputable def coefficientEndAlgEquiv (R : Type v) [CommRing R] (f : A ⟶ B)
+    [IsIso ((coefficientFunctor R).map f)] : R ⊗[ℤ] End A ≃ₐ[R] R ⊗[ℤ] End B :=
+  (WithCoefficients.endAlgEquiv ⟨A⟩).symm.trans
+    (((coefficientIso R f).conjAlgEquiv R).trans (WithCoefficients.endAlgEquiv ⟨B⟩))
+
+/-- `AbelianVariety.coefficientEndAlgEquiv R f` is conjugation by
+`AbelianVariety.coefficientIso R f` on endomorphisms of the coefficient category. -/
+lemma coefficientEndAlgEquiv_endAlgEquiv (R : Type v) [CommRing R] (f : A ⟶ B)
+    [IsIso ((coefficientFunctor R).map f)] (x : CategoryTheory.End (⟨A⟩ : WithCoefficients R K)) :
+    coefficientEndAlgEquiv R f (WithCoefficients.endAlgEquiv ⟨A⟩ x) =
+      WithCoefficients.endAlgEquiv ⟨B⟩ ((coefficientIso R f).conjAlgEquiv R x) := by
+  simp only [coefficientEndAlgEquiv, AlgEquiv.trans_apply, AlgEquiv.symm_apply_apply]
 
 /-- Over a localization of `ℤ` at `S`, multiplying by an element of `S` turns a morphism between
 images of the coefficient functor into the image of an integral homomorphism. -/

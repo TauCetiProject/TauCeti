@@ -7,6 +7,9 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Biproduct
 public import TauCeti.CategoryTheory.Preadditive.BiproductEnd
+public import Mathlib.RingTheory.TensorProduct.Pi
+import TauCeti.Algebra.TensorProduct.BaseChange
+import Mathlib.RingTheory.Flat.Localization
 
 /-!
 # Endomorphism rings and algebras of products
@@ -26,6 +29,11 @@ since a homomorphism between them that is not an isogeny is zero
 algebra of the product of two elliptic curves with no isogeny between them is the product of
 their rational endomorphism algebras. The analogous description for powers of a single abelian
 variety, by matrices, is in `TauCeti.AlgebraicGeometry.AbelianVariety.End.Matrix`.
+
+For any finite product `∏ᶜ f`, without any orthogonality, endomorphisms of the factors act
+factorwise (`CategoryTheory.Limits.Pi.map`). This is an injective block-diagonal ring homomorphism
+`∏ⱼ End (f j) → End (∏ᶜ f)` (`AbelianVariety.endPiMap`), and, after tensoring with `ℚ`, an
+injective `ℚ`-algebra map `∏ⱼ End0 (f j) → End0 (∏ᶜ f)` (`AbelianVariety.end0PiMap`).
 
 Integrally and without any orthogonality, an endomorphism of `A × B` is a matrix `[[a, u], [v, d]]`
 with `a ∈ End A`, `d ∈ End B`, `u : B ⟶ A` and `v : A ⟶ B`
@@ -87,6 +95,80 @@ lemma tensorEndPiAlgEquiv_tmul (h : ∀ i j, i ≠ j → ∀ g : f i ⟶ f j, g 
     WithCoefficients.endEquiv_homLinearEquiv_ofHom_comp_endAlgEquiv_symm_tmul_comp_ofHom]
 
 end Pi
+
+/-! ### Block-diagonal endomorphisms of a finite product -/
+
+section PiMap
+
+variable {J : Type v} [Finite J] (f : J → AbelianVariety K)
+
+/-- Endomorphisms of the factors of a finite product act factorwise on the product
+(`CategoryTheory.Limits.Pi.map`): the block-diagonal ring homomorphism
+`∏ⱼ End (f j) → End (∏ᶜ f)`. -/
+def endPiMap : (∀ j, End (f j)) →+* End (∏ᶜ f) where
+  toFun a := End.ofHom (Limits.Pi.map fun j ↦ (a j).toHom)
+  map_one' := End.toHom_injective <| Pi.hom_ext _ _ fun j ↦ by simp
+  map_mul' a b := End.toHom_injective <| Pi.hom_ext _ _ fun j ↦ by simp
+  map_zero' := End.toHom_injective <| Pi.hom_ext _ _ fun j ↦ by simp
+  map_add' a b := End.toHom_injective <| Pi.hom_ext _ _ fun j ↦ by simp
+
+/-- The block-diagonal endomorphism of a finite product is the product of the endomorphisms of the
+factors. -/
+@[simp]
+lemma toHom_endPiMap (a : ∀ j, End (f j)) :
+    (endPiMap f a).toHom = Limits.Pi.map fun j ↦ (a j).toHom :=
+  End.toHom_ofHom _
+
+/-- A block-diagonal endomorphism of a finite product determines its blocks: the `j`-th block is
+recovered by including the `j`-th factor and projecting back to it. -/
+theorem endPiMap_injective : Function.Injective (endPiMap f) := by
+  classical
+  intro a b h
+  funext j
+  apply End.toHom_injective
+  have := congrArg (fun x : End (∏ᶜ f) ↦ piι f j ≫ x.toHom ≫ Pi.π f j) h
+  simpa only [toHom_endPiMap, Pi.map_π, piι_π_self_assoc] using this
+
+/-- Block-diagonal endomorphisms of a finite product are equal exactly when their blocks are
+(`AbelianVariety.endPiMap_injective`). -/
+@[simp]
+theorem endPiMap_inj {a b : ∀ j, End (f j)} : endPiMap f a = endPiMap f b ↔ a = b :=
+  (endPiMap_injective f).eq_iff
+
+/-- The rational endomorphism algebras of the factors of a finite product embed block-diagonally
+in the rational endomorphism algebra of the product: `AbelianVariety.endPiMap` tensored with `ℚ`,
+after identifying `ℚ ⊗ ∏ⱼ End (f j)` with `∏ⱼ End⁰ (f j)`. -/
+def end0PiMap : (∀ j, End0 (f j)) →ₐ[ℚ] End0 (∏ᶜ f) :=
+  letI := Fintype.ofFinite J
+  letI := Classical.decEq J
+  (Algebra.TensorProduct.map (AlgHom.id ℚ ℚ) (endPiMap f).toIntAlgHom).comp
+    (Algebra.TensorProduct.piRight ℤ ℚ ℚ fun j ↦ End (f j)).symm.toAlgHom
+
+/-- The block-diagonal rational endomorphism with blocks `q ⊗ a j` is `q ⊗` the block-diagonal
+endomorphism with blocks `a j`. -/
+@[simp]
+lemma end0PiMap_tmul (q : ℚ) (a : ∀ j, End (f j)) :
+    end0PiMap f (fun j ↦ q ⊗ₜ[ℤ] a j) = q ⊗ₜ[ℤ] endPiMap f a := by
+  classical
+  let := Fintype.ofFinite J
+  rw [← Algebra.TensorProduct.piRight_tmul ℤ ℚ]
+  simp [end0PiMap, -Algebra.TensorProduct.piRight_tmul]
+
+/-- **The block-diagonal embedding of rational endomorphism algebras is injective**:
+`AbelianVariety.endPiMap` is injective and `ℚ` is flat over `ℤ`. -/
+theorem end0PiMap_injective : Function.Injective (end0PiMap f) := by
+  have : Module.Flat ℤ ℚ := IsLocalization.flat ℚ (nonZeroDivisors ℤ)
+  rw [end0PiMap, AlgHom.coe_comp, AlgHom.coe_tensorProduct_map_id, LinearMap.baseChange_eq_lTensor]
+  exact (Module.Flat.lTensor_preserves_injective_linearMap _ (endPiMap_injective f)).comp
+    (AlgEquiv.injective _)
+
+/-- Block-diagonal rational endomorphisms of a finite product are equal exactly when their blocks
+are (`AbelianVariety.end0PiMap_injective`). -/
+@[simp]
+theorem end0PiMap_inj {a b : ∀ j, End0 (f j)} : end0PiMap f a = end0PiMap f b ↔ a = b :=
+  (end0PiMap_injective f).eq_iff
+
+end PiMap
 
 section Prod
 

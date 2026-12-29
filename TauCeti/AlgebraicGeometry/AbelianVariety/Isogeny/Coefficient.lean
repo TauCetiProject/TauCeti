@@ -5,27 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Coefficient
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Equivariant
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.QuasiInverse
-public import TauCeti.CategoryTheory.Linear.Conj
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.AlgebraicGeometry.AbelianVariety.Dimension.Zero
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Image
 
-
 /-!
 # Inverting isogenies of abelian varieties with coefficients
 
 An isogeny of abelian varieties becomes an isomorphism with coefficients in any commutative
-ring in which its rank at the target identity is a unit. A homomorphism that is invertible with
-coefficients in `R` (`AbelianVariety.coefficientIso`) identifies the endomorphism algebras with
-coefficients in `R` (`AbelianVariety.coefficientEndAlgEquiv`): the image of `α` is the
-endomorphism `β` of the target with `α ≫ f = f ≫ β`
-(`AbelianVariety.intertwines_coefficientEndAlgEquiv`). Every isogeny becomes an isomorphism with
-rational coefficients, so an isogeny identifies the rational endomorphism algebras
-(`AbelianVariety.IsIsogeny.end0AlgEquiv`, `AbelianVariety.IsIsogeny.intertwines_end0AlgEquiv`).
+ring in which its rank at the target identity is a unit. Every isogeny becomes an isomorphism with
+rational coefficients, so an isogeny `f : A ⟶ B` identifies the rational endomorphism algebras
+(`AbelianVariety.IsIsogeny.end0AlgEquiv`, the rational case of
+`AbelianVariety.coefficientEndAlgEquiv`): the image of `α` is the rational endomorphism `β` of `B`
+with `α ≫ f = f ≫ β` (`AbelianVariety.IsIsogeny.intertwines_end0AlgEquiv`).
 
 Multiplication by a nonzero integer on a positive-dimensional abelian variety is an isogeny, hence
 nonzero, so the rational endomorphism algebra `End0 A` of such an abelian variety is nontrivial
@@ -77,57 +72,6 @@ theorem IsIsogeny.isIso_coefficientFunctor_map (R : Type v) [CommRing R] [Algebr
   have hpos : 0 < F.finrank B.zeroPoint :=
     F.one_le_finrank_iff_surjective.mpr hf.surjective B.zeroPoint
   exact hf.isIso_coefficientFunctor_map_of_isUnit_finrank R (isUnit_natCast_of_ne_zero ℚ hpos.ne')
-
-/-- A homomorphism that becomes invertible with coefficients in `R`, as an isomorphism
-`⟨A⟩ ≅ ⟨B⟩` of the coefficient category `WithCoefficients R K`. Its underlying coefficient
-homomorphism is `CoefficientHom.ofHom R f` (`AbelianVariety.homLinearEquiv_coefficientIso_hom`). -/
-noncomputable def coefficientIso (R : Type v) [CommRing R] (f : A ⟶ B)
-    [IsIso ((coefficientFunctor R).map f)] : (⟨A⟩ : WithCoefficients R K) ≅ ⟨B⟩ :=
-  eqToIso (coefficientFunctor_obj R A).symm ≪≫ asIso ((coefficientFunctor R).map f) ≪≫
-    eqToIso (coefficientFunctor_obj R B)
-
-/-- The isomorphism `AbelianVariety.coefficientIso R f` is the coefficient homomorphism of `f`. -/
-@[simp]
-lemma homLinearEquiv_coefficientIso_hom (R : Type v) [CommRing R] (f : A ⟶ B)
-    [IsIso ((coefficientFunctor R).map f)] :
-    WithCoefficients.homLinearEquiv _ _ (coefficientIso R f).hom = CoefficientHom.ofHom R f := by
-  simp only [coefficientIso, Iso.trans_hom, eqToIso.hom, asIso_hom,
-    eqToHom_coefficientFunctor_map_eq, LinearEquiv.apply_symm_apply]
-
-/-- A homomorphism `f` that becomes invertible with coefficients in `R` identifies the
-endomorphism algebras with coefficients in `R`, by conjugation with
-`AbelianVariety.coefficientIso R f`. -/
-noncomputable def coefficientEndAlgEquiv (R : Type v) [CommRing R] (f : A ⟶ B)
-    [IsIso ((coefficientFunctor R).map f)] : R ⊗[ℤ] End A ≃ₐ[R] R ⊗[ℤ] End B :=
-  (WithCoefficients.endAlgEquiv ⟨A⟩).symm.trans
-    (((coefficientIso R f).conjAlgEquiv R).trans (WithCoefficients.endAlgEquiv ⟨B⟩))
-
-/-- `AbelianVariety.coefficientEndAlgEquiv R f` is conjugation by
-`AbelianVariety.coefficientIso R f` on endomorphisms of the coefficient category. -/
-lemma coefficientEndAlgEquiv_endAlgEquiv (R : Type v) [CommRing R] (f : A ⟶ B)
-    [IsIso ((coefficientFunctor R).map f)] (x : CategoryTheory.End (⟨A⟩ : WithCoefficients R K)) :
-    coefficientEndAlgEquiv R f (WithCoefficients.endAlgEquiv ⟨A⟩ x) =
-      WithCoefficients.endAlgEquiv ⟨B⟩ ((coefficientIso R f).conjAlgEquiv R x) := by
-  simp only [coefficientEndAlgEquiv, AlgEquiv.trans_apply, AlgEquiv.symm_apply_apply]
-
-/-- A homomorphism `f` that is invertible with coefficients in `R` intertwines each
-endomorphism `α` of its source with its image under `AbelianVariety.coefficientEndAlgEquiv`:
-`α ≫ f = f ≫ coefficientEndAlgEquiv R f α` with coefficients in `R`. Since `f` is invertible
-with these coefficients, this characterises `coefficientEndAlgEquiv R f α`. -/
-theorem intertwines_coefficientEndAlgEquiv (R : Type v) [CommRing R] (f : A ⟶ B)
-    [IsIso ((coefficientFunctor R).map f)] (α : R ⊗[ℤ] End A) :
-    CoefficientHom.Intertwines (CoefficientHom.ofHom R f) α (coefficientEndAlgEquiv R f α) := by
-  obtain ⟨x, rfl⟩ := (WithCoefficients.endAlgEquiv ⟨A⟩).surjective α
-  -- The key step, with `e = coefficientIso R f`: `x ≫ e.hom = e.hom ≫ (e.inv ≫ x ≫ e.hom)`.
-  have key : x.asHom ≫ (coefficientIso R f).hom =
-      (coefficientIso R f).hom ≫ ((coefficientIso R f).conjAlgEquiv R x).asHom := by
-    rw [Iso.conjAlgEquiv_apply, Iso.conj_apply_asHom, Iso.hom_inv_id_assoc]
-  rw [CoefficientHom.intertwines_iff, coefficientEndAlgEquiv_endAlgEquiv]
-  -- Composition in `WithCoefficients R K` is `CoefficientHom.comp` (`homLinearEquiv_comp`).
-  simpa only [WithCoefficients.homLinearEquiv_comp (A := ⟨A⟩) (C := ⟨B⟩),
-    homLinearEquiv_coefficientIso_hom R f, WithCoefficients.endAlgEquiv_apply ⟨A⟩,
-    WithCoefficients.endAlgEquiv_apply ⟨B⟩, LinearEquiv.symm_apply_apply] using
-    congrArg (WithCoefficients.homLinearEquiv _ _) key
 
 /-- **An isogeny identifies the rational endomorphism algebras**: it becomes an isomorphism with
 rational coefficients, and conjugation by that isomorphism is an algebra equivalence
