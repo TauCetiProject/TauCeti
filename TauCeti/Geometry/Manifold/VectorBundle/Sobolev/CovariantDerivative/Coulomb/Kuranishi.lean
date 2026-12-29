@@ -195,7 +195,7 @@ homeomorphism `φ` of the space of `V`-valued one-forms of class `H^s` at `0`, a
 inverse and tangent to the identity, for which the preimage of the harmonic one-forms is the
 thickening `kuranishiThickening`. So the thickening is, near `0`, an analytic submanifold of the
 one-forms of class `H^s`, modelled on the finite-dimensional space of harmonic one-forms
-(`IsMetricCompatible.finiteDimensional_harmonicOneForms`), which is its tangent space at `0`. It
+(`finiteDimensional_harmonicOneForms`), which is its tangent space at `0`. It
 consists of smooth one-forms. -/
 theorem IsMetricCompatible.exists_openPartialHomeomorph_preimage_harmonicOneForms
     (hcov : cov.IsMetricCompatible) (hflat : ∀ x, cov.curvatureTensor x = 0)

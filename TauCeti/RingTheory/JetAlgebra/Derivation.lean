@@ -44,6 +44,8 @@ every `f` as soon as it is killed by all the modes `D[uⁿ]`.
 * `TauCeti.ArcAlgebra.lie_derivation`: the bracket `⁅D[f], E[g]⁆ = ⁅D, E⁆[f g]`.
 * `TauCeti.ArcAlgebra.mem_currentInvariants_iff_forall_X_pow`: invariance is tested on the modes
   `uⁿ ⊗ x`.
+* `TauCeti.ArcAlgebra.currentInvariants_comp_of_surjective`: the invariants depend only on the image
+  of the acting Lie algebra.
 * `TauCeti.ArcAlgebra.map_mem_currentInvariants`: an equivariant algebra map sends invariants to
   invariants.
 * `TauCeti.ArcAlgebra.map_mapEquiv_currentInvariants`: an equivariant isomorphism identifies the
@@ -342,6 +344,14 @@ theorem mem_currentInvariants_iff_forall_X_pow {G : ArcAlgebra R A} :
 theorem jetCoord_mem_currentInvariants {a : A} (ha : ∀ x, ρ x a = 0) (k : ℕ) :
     jetCoord R ⊤ a k ∈ currentInvariants ρ :=
   mem_currentInvariants_iff_forall_derivation.2 fun f x ↦ by simp [derivation_jetCoord, ha]
+
+/-- Letting a Lie algebra act through a surjective homomorphism does not change the invariants of
+the formal currents. -/
+theorem currentInvariants_comp_of_surjective {L' : Type*} [LieRing L'] [LieAlgebra R L']
+    (ρ : L →ₗ⁅R⁆ Derivation R A A) {f : L' →ₗ⁅R⁆ L} (hf : Function.Surjective f) :
+    currentInvariants (ρ.comp f) = currentInvariants ρ := by
+  ext G
+  simp only [mem_currentInvariants_iff_forall_derivation, LieHom.comp_apply, hf.forall]
 
 variable {A' : Type*} [CommRing A'] [Algebra R A'] {ρ' : L →ₗ⁅R⁆ Derivation R A' A'}
 
