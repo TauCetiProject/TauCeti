@@ -71,10 +71,11 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMoment
 ## References
 
 * E. Lerman and R. Sjamaar, *Stratified symplectic spaces and reduction*, Ann. of Math. (2) 134
-  (1991), 375–422, Definition 1.12 and Theorem 2.1 (the reduced space is a stratified symplectic
-  space: each stratum is symplectic and the restriction of functions to it is a Poisson map).
+  (1991), 375–422, Definition 1.12 (stratified symplectic spaces), Theorem 2.1 (each stratum is
+  symplectic) and Proposition 3.1 with its proof (the bracket of invariant functions on `M`
+  restricts to the brackets of the strata).
 * L. Bates and E. Lerman, *Proper group actions and symplectic stratified spaces*, Pacific J.
-  Math. 181 (1997), 201–229, Theorem 15.
+  Math. 181 (1997), 201–229, Theorem 7 and Corollary 14 (the inclusions of the strata are Poisson).
 * J. M. Arms, R. H. Cushman, M. J. Gotay, *A universal reduction procedure for Hamiltonian group
   actions*, in *The Geometry of Hamiltonian Systems* (T. Ratiu, ed.), MSRI Publications 22,
   Springer, 1991, 33–51.
