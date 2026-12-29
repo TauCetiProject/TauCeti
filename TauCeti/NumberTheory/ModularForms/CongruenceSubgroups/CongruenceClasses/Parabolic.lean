@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.CongruenceCl
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Diamond.Trace
 public import TauCeti.NumberTheory.ModularForms.Degeneracy.Gamma0
 import TauCeti.Algebra.Group.Hom.Lift
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjAct
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Conj.Act
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Principal
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Wohlfahrt
 
