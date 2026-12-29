@@ -24,7 +24,9 @@ martingales in `Lᵖ` on infinite measure spaces even when the levels are outsid
 A function measurable for `⨅ i, ℱ i` and σ-integrable at every level is a constant martingale on
 a cover (`TauCeti.MartingaleOnCover.const`), and strongly adapted relative conditional expectations
 of one Banach-valued function that is σ-integrable at every level form a martingale on a cover
-(`MeasureTheory.StronglyAdapted.martingaleOnCover_of_isRelativeCondExp`).
+(`MeasureTheory.StronglyAdapted.martingaleOnCover_of_isRelativeCondExp`). Without adaptedness, such
+a family still has a version that is a martingale on a cover
+(`TauCeti.exists_martingaleOnCover_ae_eq_of_isRelativeCondExp`).
 Martingales on a cover are closed under sums,
 negatives and constant scalar multiples, under restriction of the measure to an event measurable
 at every time, under scaling of the measure by a finite constant, under sampling along a monotone
@@ -104,6 +106,20 @@ theorem _root_.MeasureTheory.StronglyAdapted.martingaleOnCover_of_isRelativeCond
     (hu : ∀ i, IsRelativeCondExp (ℱ.le i) μ u (f i)) : MartingaleOnCover f ℱ μ :=
   ⟨hf, fun i j hij ↦ (hu j).sigmaIntegrable_of_le (ℱ.mono hij) (hσ i),
     fun i j hij ↦ (hu j).isRelativeCondExp_of_le (hu i) (ℱ.mono hij) (hσ i)⟩
+
+/-- **Martingale versions of generated families.** Let `u` have values in a Banach space and be
+σ-integrable at every level of the filtration. If every `f i` is a relative conditional expectation
+of `u` with respect to `ℱ i`, then `f` has a version `g` that is a martingale on a cover: every
+`g i` agrees almost everywhere with `f i` and is again a relative conditional expectation of `u`.
+No measurability of `f` is assumed, and the measure need not be σ-finite on the levels. -/
+theorem exists_martingaleOnCover_ae_eq_of_isRelativeCondExp [CompleteSpace E] {u : Ω → E}
+    (hσ : ∀ i, SigmaIntegrable (ℱ i) u μ) (hf : ∀ i, IsRelativeCondExp (ℱ.le i) μ u (f i)) :
+    ∃ g : ι → Ω → E, MartingaleOnCover g ℱ μ ∧ (∀ i, IsRelativeCondExp (ℱ.le i) μ u (g i)) ∧
+      ∀ i, f i =ᵐ[μ] g i := by
+  choose g hgm hfg using fun i ↦ (hf i).exists_finStronglyMeasurable_trim_ae_eq
+  have hgrel (i : ι) : IsRelativeCondExp (ℱ.le i) μ u (g i) := (hf i).congr_right (hfg i)
+  exact ⟨g, StronglyAdapted.martingaleOnCover_of_isRelativeCondExp
+    (fun i ↦ (hgm i).stronglyMeasurable) hσ hgrel, hgrel, hfg⟩
 
 namespace MartingaleOnCover
 
