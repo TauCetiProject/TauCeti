@@ -20,6 +20,9 @@ with the Morse cochain complex through the integration map `I_t(ω)(p) = ∫_{W^
 which integrates a form of degree `ind p` against the weight `e^{t f}` over the unstable manifold of
 the critical point `p`. This file constructs that map in degrees zero and one, on every compact
 manifold, and proves the cochain identity relating them.
+The map in every degree, which agrees with these two
+(`TauCeti.Geometry.Manifold.Morse.Boundary.WittenIntegral.Comparison`), is
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.wittenIntegral`.
 
 **Degree zero.** At a critical point `q` of index `0` the unstable manifold is the point `q`
 itself, oriented by the augmentation sign `η_q = ±1` of the orientation data

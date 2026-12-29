@@ -20,8 +20,11 @@ import TauCeti.RingTheory.Henselian.Basic
 import TauCeti.RingTheory.Henselian.Integral
 import TauCeti.RingTheory.Henselian.Newton
 import TauCeti.RingTheory.Henselian.PrincipalUnits
+import TauCeti.RingTheory.Henselian.Quotient
 import TauCeti.RingTheory.QuotSMulTop
 import TauCeti.RingTheory.Valuation.AlgebraicExtension
+import TauCeti.RingTheory.Valuation.Basic
+import TauCeti.RingTheory.Valuation.PowSubPow
 import TauCeti.RingTheory.Valuation.Ramification.Group
 import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.RingTheory.Valuation.ValuativeRel.Extension
@@ -138,6 +141,14 @@ theorem toSubring_eq_integralClosure_of_comap_eq {B : ValuationSubring L} {A : V
   simpa only [mem_toSubring, Subalgebra.mem_toSubring, mem_integralClosure_iff] using
     mem_iff_isIntegral_of_comap_eq hB (Algebra.IsAlgebraic.isAlgebraic x)
 
+/-- A prolongation of a henselian valuation subring to an algebraic extension is henselian. -/
+theorem henselianLocalRing_of_comap_eq {B : ValuationSubring L} {A : ValuationSubring K}
+    [HenselianLocalRing A] [Algebra.IsAlgebraic K L] (hB : B.comap (algebraMap K L) = A) :
+    HenselianLocalRing B := by
+  let e : B ≃+* integralClosure A L := RingEquiv.subringCongr
+    (toSubring_eq_integralClosure_of_comap_eq hB)
+  exact e.symm.henselianLocalRing
+
 /-- In a finite extension `L / K`, the trace of an element of a prolongation `B` of a henselian
 valuation subring `A` of `K` lies in `A`. -/
 theorem trace_mem_of_comap_eq [FiniteDimensional K L] {B : ValuationSubring L}
@@ -231,6 +242,81 @@ theorem exists_isRoot_of_valuation_eval_lt_sq (A : ValuationSubring K)
   rw [hb, map_mul, map_div₀, div_mul_eq_mul_div, div_mul_cancel₀ _
     (A.valuation.ne_zero_iff.mpr hD0)]
   exact mul_le_of_le_one_right' ((A.valuation_le_one_iff _).mpr s.property)
+
+private theorem exists_eq_algebraMap_of_pow_eq_of_valuation_sub_one_lt (V : ValuationSubring K)
+    [HenselianLocalRing V] {W : ValuationSubring L}
+    (hVW : W.comap (algebraMap K L) = V) {n : ℕ} {x : L} {c : K}
+    (hxc : x ^ n = algebraMap K L c) (ha : W.valuation (x - 1) < W.valuation (n : L)) :
+    ∃ b : K, x = algebraMap K L b := by
+  have hn : 0 < W.valuation (n : L) := zero_le.trans_lt ha
+  have hn1 : W.valuation (n : L) ≤ 1 := W.valuation.map_natCast_le_one n
+  have hx : W.valuation x = 1 := W.valuation.map_eq_of_sub_lt (by simpa using ha.trans_le hn1)
+  -- Write `c = 1 + n² * d` with `d` in the maximal ideal.
+  let d : K := (c - 1) / (n : K) ^ 2
+  have hd : W.valuation (algebraMap K L d) < 1 := by
+    have hpow := W.valuation.map_one_add_pow_sub_one_of_lt ha
+    rw [add_sub_cancel, hxc] at hpow
+    dsimp only [d]
+    rw [map_div₀, map_sub, map_one, map_pow, map_natCast, map_div₀, map_pow,
+      div_lt_one₀ (pow_pos hn 2), hpow, pow_two]
+    exact mul_lt_mul_of_pos_left ha hn
+  let dV : V := ⟨d, hVW ▸ mem_comap.mpr ((W.valuation_le_one_iff _).mp hd.le)⟩
+  have hlt : ∀ a b : K, V.valuation a < V.valuation b ↔
+      W.valuation (algebraMap K L a) < W.valuation (algebraMap K L b) :=
+    fun a b ↦ (lt_iff_lt_of_le_iff_le (valuation_algebraMap_le_iff hVW b a)).symm
+  obtain ⟨t, ht, hpow⟩ := TauCeti.HenselianRing.exists_pow_eq_one_add_sq_mul_of_mem n
+    ((V.valuation_lt_one_iff dV).mpr ((hlt d 1).mpr (by simpa using hd)))
+  let b : K := 1 + (n : K) * (t : K)
+  have hclose : W.valuation (x - algebraMap K L b) < W.valuation (n : L) := by
+    rw [← sub_add_sub_cancel x 1]
+    refine (W.valuation.map_add _ _).trans_lt (max_lt ha ?_)
+    dsimp only [b]
+    rw [W.valuation.map_sub_swap, map_add, map_one, map_mul, map_natCast,
+      add_sub_cancel_left, map_mul]
+    have ht' := (hlt (t : K) 1).mp ((V.valuation_lt_one_iff t).mp ht)
+    exact mul_lt_of_lt_one_right hn (by simpa using ht')
+  have hb1 : W.valuation (algebraMap K L b) = 1 :=
+    (W.valuation.map_eq_of_sub_lt (by
+      rw [hx, W.valuation.map_sub_swap]
+      exact hclose.trans_le hn1)).trans hx
+  have hb0 := W.valuation.ne_zero_iff.mp (hb1.trans_ne one_ne_zero)
+  have hbpow : (algebraMap K L (b : K)) ^ n = x ^ n := by
+    have hcd : (n : L) ^ 2 * algebraMap K L d = algebraMap K L c - 1 := by
+      simp only [d, map_div₀, map_sub, map_one, map_pow, map_natCast]
+      rw [mul_comm, div_mul_cancel₀ _ (pow_ne_zero _ (W.valuation.ne_zero_iff.mp hn.ne'))]
+    have h := congrArg (fun z : V ↦ algebraMap K L (z : K)) hpow
+    simpa [b, dV, hcd, hxc, add_sub_cancel_left] using h
+  -- The ratio of the two roots is too close to one to be a nontrivial root of unity.
+  have hdiv : W.valuation (x / algebraMap K L b - 1) ≤ 0 := by
+    apply W.valuation.map_sub_one_le_of_map_pow_sub_one_le le_rfl
+    · simpa [div_sub_one hb0, map_div₀, hb1] using hclose
+    · rw [div_pow, ← hbpow, div_self (pow_ne_zero n hb0), sub_self, Valuation.map_zero, mul_zero]
+  exact ⟨b, (div_eq_one_iff_eq hb0).mp (sub_eq_zero.mp
+    (W.valuation.zero_iff.mp (nonpos_iff_eq_zero.mp hdiv)))⟩
+
+/-- Let `W` prolong a henselian valuation subring `V` of `K` to `L`. If `x ^ n` belongs to
+`K` and a base-field element approximates `x` with error of value less than
+`W.valuation (n : L) * W.valuation x`, then `x` belongs to `K`. -/
+theorem exists_eq_algebraMap_of_pow_eq_of_valuation_sub_lt (V : ValuationSubring K)
+    [HenselianLocalRing V] {W : ValuationSubring L}
+    (hVW : W.comap (algebraMap K L) = V) {n : ℕ} {x : L} {c a : K}
+    (hxc : x ^ n = algebraMap K L c)
+    (ha : W.valuation (x - algebraMap K L a) < W.valuation (n : L) * W.valuation x) :
+    ∃ b : K, x = algebraMap K L b := by
+  have hax : W.valuation (x - algebraMap K L a) < W.valuation x :=
+    ha.trans_le (mul_le_of_le_one_left' (W.valuation.map_natCast_le_one n))
+  have ha_val : W.valuation (algebraMap K L a) = W.valuation x :=
+    W.valuation.map_eq_of_sub_lt (by rwa [W.valuation.map_sub_swap])
+  have ha_pos : 0 < W.valuation (algebraMap K L a) :=
+    ha_val.symm ▸ zero_le.trans_lt hax
+  have ha0 := W.valuation.ne_zero_iff.mp ha_pos.ne'
+  have hpow : (x / algebraMap K L a) ^ n = algebraMap K L (c / a ^ n) := by
+    rw [div_pow, hxc, map_div₀, map_pow]
+  have hclose : W.valuation (x / algebraMap K L a - 1) < W.valuation (n : L) := by
+    rw [div_sub_one ha0, map_div₀, div_lt_iff₀ ha_pos, ha_val]
+    exact ha
+  obtain ⟨b, hb⟩ := V.exists_eq_algebraMap_of_pow_eq_of_valuation_sub_one_lt hVW hpow hclose
+  exact ⟨b * a, by rw [map_mul, ← hb, div_mul_cancel₀ _ ha0]⟩
 
 /-- **Reduction of a henselian prolongation.** Let `A` be a henselian valuation subring of `K` in
 which every ideal is principal, `L / K` a finite separable extension, and `B` the valuation subring

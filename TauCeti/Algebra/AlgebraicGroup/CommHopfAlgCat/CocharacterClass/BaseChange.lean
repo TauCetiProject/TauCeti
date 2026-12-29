@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CocharacterClass.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Conjugation
+import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.CocharacterClass
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 
 /-!
@@ -33,6 +33,15 @@ local notation "L" => CommHopfAlgCat.of R (LaurentPolynomial R)
 
 variable (S : Type u) [CommRing S] [Algebra R S]
 
+private theorem baseChangeRepresentative_comp {H : CommHopfAlgCat.{u} R} (f : H ⟶ G)
+    (μ : G ⟶ L) :
+    CommHopfAlgCat.ofHom ((f ≫ μ).hom.baseChangeCocharacter S) =
+      CommHopfAlgCat.baseChangeMap (K := S) f ≫
+        CommHopfAlgCat.ofHom (μ.hom.baseChangeCocharacter S) := by
+  apply CommHopfAlgCat.hom_ext
+  simp only [CommHopfAlgCat.hom_ofHom, CommHopfAlgCat.hom_comp,
+    BialgHom.baseChangeCocharacter_comp]
+
 /-- Extend the scalars of the group and of a cocharacter representing the class. -/
 noncomputable def baseChange (C : CocharacterClass G) :
     CocharacterClass (TauCeti.CommHopfAlgCat.baseChange (K := S) G) :=
@@ -40,11 +49,8 @@ noncomputable def baseChange (C : CocharacterClass G) :
     ofHom (CommHopfAlgCat.ofHom (μ.hom.baseChangeCocharacter S))) (by
       intro g ν
       dsimp only
-      rw [CommHopfAlgCat.smul_hom_def g ν, CommHopfAlgCat.hom_comp,
-        BialgHom.baseChangeCocharacter_comp,
-        ← CommHopfAlgCat.hom_baseChangeMap, ← GaloisPoints.conjIso_ofRational,
-        GaloisPoints.conjIso_def, CommHopfAlgCat.ofHom_comp, CommHopfAlgCat.ofHom_hom,
-        ofHom_innerConjugation]) C
+      rw [CommHopfAlgCat.smul_hom_def g ν, baseChangeRepresentative_comp,
+        ← GaloisPoints.conjIso_ofRational, GaloisPoints.ofHom_conjIso_hom_comp]) C
 
 /-- The scalar extension of the class of `μ` is represented by the scalar extension of `μ`. -/
 @[simp]
@@ -57,9 +63,8 @@ theorem baseChange_ofHom (μ : G ⟶ L) :
 theorem baseChange_map {H : CommHopfAlgCat.{u} R} (f : H ⟶ G) (C : CocharacterClass G) :
     baseChange S (map f C) = map (CommHopfAlgCat.baseChangeMap (K := S) f) (baseChange S C) := by
   refine induction_on C fun μ ↦ ?_
-  rw [map_ofHom, baseChange_ofHom, baseChange_ofHom, map_ofHom, CommHopfAlgCat.hom_comp,
-    BialgHom.baseChangeCocharacter_comp, ← CommHopfAlgCat.hom_baseChangeMap,
-    CommHopfAlgCat.ofHom_comp, CommHopfAlgCat.ofHom_hom]
+  rw [map_ofHom, baseChange_ofHom, baseChange_ofHom, map_ofHom,
+    baseChangeRepresentative_comp]
 
 /-- Extending a class through `S` agrees with extending it directly to `K` after identifying
 the two base changes of the group by the canonical isomorphism. -/

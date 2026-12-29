@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.CauchyIntegral
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Data.Finset.DenselyOrdered
 import Mathlib.Topology.Algebra.Module.Cardinality
 
 /-!
@@ -56,6 +57,9 @@ separating-contour integral defining the Fox `H`-function.
 * `TauCeti.FoxHParams.separated_iff`: separation in terms of the parameters.
 * `TauCeti.FoxHParams.separated_of_forall_re_lt`: a vertical line between the two families
   separates them.
+* `TauCeti.FoxHParams.exists_lt_forall_leftPoles_re_lt`,
+  `TauCeti.FoxHParams.exists_gt_forall_rightPoles_lt_re`: such a line can be moved slightly to
+  either side.
 
 ## References
 
@@ -367,6 +371,24 @@ theorem forall_rightPoles_lt_re_iff {c : ℝ} :
     rw [re_one_sub_add_div]
     exact lt_of_lt_of_le (h x hx) (div_le_div_of_nonneg_right
       (by linarith [k.cast_nonneg (α := ℝ)]) hα.le)
+
+/-- If every left pole lies strictly to the left of `Re s = c`, then so it does for a line
+`Re s = a` with `a < c`: the real parts of the left poles do not accumulate at `c`. -/
+theorem exists_lt_forall_leftPoles_re_lt {c : ℝ} (h : ∀ p ∈ P.leftPoles, p.re < c) :
+    ∃ a < c, ∀ p ∈ P.leftPoles, p.re < a := by
+  simp only [forall_leftPoles_re_lt_iff] at h ⊢
+  obtain ⟨a, ha, hac⟩ := (P.bTop.finite_toSet.image fun x : ℂ × ℝ => -x.1.re / x.2).exists_between'
+    (finite_singleton c) (by simpa using h)
+  exact ⟨a, hac c rfl, fun x hx => ha _ (mem_image_of_mem _ hx)⟩
+
+/-- If every right pole lies strictly to the right of `Re s = c`, then so it does for a line
+`Re s = b` with `c < b`: the real parts of the right poles do not accumulate at `c`. -/
+theorem exists_gt_forall_rightPoles_lt_re {c : ℝ} (h : ∀ p ∈ P.rightPoles, c < p.re) :
+    ∃ b > c, ∀ p ∈ P.rightPoles, b < p.re := by
+  simp only [forall_rightPoles_lt_re_iff] at h ⊢
+  obtain ⟨b, hcb, hb⟩ := (finite_singleton c).exists_between'
+    (P.aTop.finite_toSet.image fun x : ℂ × ℝ => (1 - x.1.re) / x.2) (by simpa using h)
+  exact ⟨b, hcb c rfl, fun x hx => hb _ (mem_image_of_mem _ hx)⟩
 
 /-- A vertical line with every left pole strictly to its left and every right pole strictly to
 its right separates the two families. -/

@@ -31,6 +31,11 @@ A locally closed subset of a Jacobson space lies in an open set as soon as its c
 sheaves that hold on open sets, such as the vanishing of a germ, propagate from the closed points.
 In particular, the closed points in each open of a Jacobson space determine inclusion and equality
 of opens.
+
+A space is Jacobson as soon as each of its points lies in a closed subspace which is Jacobson
+(`JacobsonSpace.of_forall_exists_isClosed`). In particular a space is Jacobson if its connected
+components are (`jacobsonSpace_iff_forall_connectedComponent`). The components need not be open, so
+this is not a case of locality for open covers.
 -/
 
 public section
@@ -104,3 +109,22 @@ theorem TopologicalSpace.Opens.ext_of_forall_closedPoints {X : Type*} [Topologic
   le_antisymm
     (le_of_forall_closedPoints fun x hx ↦ (h x hx).mp)
     (le_of_forall_closedPoints fun x hx ↦ (h x hx).mpr)
+
+/-- **A space covered by closed Jacobson subspaces is Jacobson.** The closed subspaces may be
+infinite in number and need not be open. -/
+theorem JacobsonSpace.of_forall_exists_isClosed {X : Type*} [TopologicalSpace X]
+    (h : ∀ x : X, ∃ C : Set X, IsClosed C ∧ x ∈ C ∧ JacobsonSpace C) : JacobsonSpace X := by
+  refine jacobsonSpace_iff_locallyClosed.mpr fun Z ⟨x, hx⟩ hZ ↦ ?_
+  obtain ⟨C, hC, hxC, _⟩ := h x
+  -- a closed point of `C` in the trace of `Z` is closed in the whole space
+  obtain ⟨y, hyZ, hy⟩ := nonempty_inter_closedPoints (Z := ((↑) : C → X) ⁻¹' Z) ⟨⟨x, hxC⟩, hx⟩
+    (hZ.preimage continuous_subtypeVal)
+  refine ⟨y, hyZ, mem_closedPoints_iff.mpr ?_⟩
+  simpa using hC.isClosedEmbedding_subtypeVal.isClosedMap _ (mem_closedPoints_iff.mp hy)
+
+/-- **A space is Jacobson if and only if all its connected components are.** -/
+theorem jacobsonSpace_iff_forall_connectedComponent {X : Type*} [TopologicalSpace X] :
+    JacobsonSpace X ↔ ∀ x : X, JacobsonSpace (connectedComponent x) :=
+  ⟨fun _ _ ↦ .of_isClosedEmbedding isClosed_connectedComponent.isClosedEmbedding_subtypeVal,
+    fun h ↦ .of_forall_exists_isClosed fun x ↦
+      ⟨_, isClosed_connectedComponent, mem_connectedComponent, h x⟩⟩
