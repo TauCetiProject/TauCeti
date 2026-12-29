@@ -240,14 +240,15 @@ theorem ker_aeval_rootsFactor_pow {Q : K → Prop} [DecidablePred Q] (hs : F.cha
   -- The part of `F ^ r` is `F`-stable, and the roots of `F` on it satisfy `Q`.
   have hU := Submodule.map_le_iff_le_comap.1 (F.map_ker_aeval_rootsFactor_le (P := P)
     (Module.End.commute_pow_left_of_commute rfl r : (F ^ r) ∘ₗ F = F ∘ₗ (F ^ r)))
-  have hsU := hs.of_dvd F.charpoly_monic.ne_zero (LinearMap.charpoly_dvd_of_injective_of_comp_eq_comp
-    (F.restrict hU) F (Submodule.subtype _) (Submodule.injective_subtype _) (by ext; simp))
+  have hsU := hs.of_dvd F.charpoly_monic.ne_zero
+    (LinearMap.charpoly_dvd_of_injective_of_comp_eq_comp (F.restrict hU) F (Submodule.subtype _)
+      (Submodule.injective_subtype _) (by ext; simp))
   refine Submodule.eq_of_le_of_finrank_eq (le_ker_aeval_rootsFactor hU hsU fun α hα ↦ (h α).1 ?_) ?_
   · have hα' := hroots hsU ▸ Multiset.mem_map_of_mem (· ^ r) hα
     rw [Module.End.pow_restrict, charpoly_restrict_ker_aeval_rootsFactor, roots_rootsFactor] at hα'
     exact (Multiset.mem_filter.1 hα').2
-  · rw [finrank_ker_aeval_rootsFactor, finrank_ker_aeval_rootsFactor, hroots hs, Multiset.countP_map,
-      Multiset.countP_eq_card_filter]
+  · rw [finrank_ker_aeval_rootsFactor, finrank_ker_aeval_rootsFactor, hroots hs,
+      Multiset.countP_map, Multiset.countP_eq_card_filter]
     simp only [h]
 
 /-- **Tensor products.** If `a * b` satisfies `R` whenever `a` satisfies `P` and `b` satisfies `Q`,

@@ -21,11 +21,11 @@ is its class in the quotient `TauCeti.TwistClass K q`.
 The motivation is the following. A continuous character of the absolute Galois group of a finite
 field with `q` elements is determined by its value `b` at the geometric Frobenius, and twisting a
 sheaf over the finite field by the character multiplies the eigenvalues of Frobenius at a closed
-point of degree `d ≥ 1` by `b ^ d`. Two characters have the same twist class if their quotient has an
-integer weight, so that twisting by one or by the other has the same effect up to integer weights.
-At a closed point of degree `d` the residue field has `q ^ d` elements, and the class of `b` is
-replaced by the class of `b ^ d` relative to `q ^ d` (`TauCeti.TwistClass.powHom`). No information
-is lost: this map is injective, and it is bijective if `K` is algebraically closed.
+point of degree `d ≥ 1` by `b ^ d`. Two characters have the same twist class if their quotient has
+an integer weight, so that twisting by one or by the other has the same effect up to integer
+weights. At a closed point of degree `d` the residue field has `q ^ d` elements, and the class of
+`b` is replaced by the class of `b ^ d` relative to `q ^ d` (`TauCeti.TwistClass.powHom`). No
+information is lost: this map is injective, and it is bijective if `K` is algebraically closed.
 
 ## Main definitions
 
@@ -137,8 +137,8 @@ abbrev TwistClass (q : ℝ) : Type _ := Kˣ ⧸ weilUnits K q
 
 namespace TwistClass
 
-/-- For `q > 1`, two nonzero numbers have the same twist class exactly when their quotient is a Weil `q`-number
-of integer weight. -/
+/-- For `q > 1`, two nonzero numbers have the same twist class exactly when their quotient is a Weil
+`q`-number of integer weight. -/
 theorem mk_eq_mk_iff (hq : 1 < q) {a b : Kˣ} :
     (a : TwistClass K q) = b ↔ ∃ n : ℤ, IsWeilNumber q n (a⁻¹ * b : K) := by
   rw [QuotientGroup.eq, mem_weilUnits_iff hq]

@@ -56,8 +56,8 @@ parts of `ρ (Φ x)`.
   `Representation.HasTwistClass.twistComponent_eq_bot`: vanishing of the component.
 * `Representation.twistComponent_one_eq_top_iff`: for `q > 1`, the component of the trivial class is
   everything exactly when every `ρ (Φ x)` is mixed with split characteristic polynomial.
-* `Representation.isMixed_charTwist_inv_twistComponent`: for `q > 1`, the component of the class of a character
-  `χ` is the twist by `χ` of a mixed representation.
+* `Representation.isMixed_charTwist_inv_twistComponent`: for `q > 1`, the component of the class of
+  a character `χ` is the twist by `χ` of a mixed representation.
 * `Representation.toSubmodule_twistComponent_charTwist`: the components of the twist by a character.
 * `Representation.IntertwiningMap.map_twistComponent_le`: functoriality.
 * `Representation.iSupIndep_twistComponent`, `Representation.finite_twistComponent_ne_bot`: for a
@@ -284,8 +284,9 @@ theorem hasTwistClass_twistComponent :
     (ρ.twistComponent Φ d c).toRepresentation.HasTwistClass Φ d c :=
   le_twistComponent_iff.1 le_rfl
 
-/-- Let `q > 1`, and let `χ` be a character whose line has twist class `c`. The component of class `c` is the twist
-by `χ` of a representation, namely its own twist by `χ⁻¹`, on which every `Φ x` is mixed. -/
+/-- Let `q > 1`, and let `χ` be a character whose line has twist class `c`. The component of class
+`c` is the twist by `χ` of a representation, namely its own twist by `χ⁻¹`, on which every `Φ x` is
+mixed. -/
 theorem isMixed_charTwist_inv_twistComponent (hq : 1 < q) {χ : G →* Kˣ}
     (hχ : (ofLinearCharacter χ).HasTwistClass Φ d c) (x : X) :
     IsMixed (q ^ (d x : ℕ))

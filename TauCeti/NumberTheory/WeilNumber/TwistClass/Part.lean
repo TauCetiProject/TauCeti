@@ -23,9 +23,10 @@ invertible and its characteristic polynomial splits, `V` is the internal direct 
 parts of `F`.
 
 If `q > 1` and the characteristic polynomial of `F` splits, the twist part of the trivial class is
-the sum of the weight parts of `F` (`TauCeti.iSup_weightPart_eq_twistPart_one`). For a field embedding `ι` of `K` into `ℂ`, the
-decomposition into twist parts refines the grouping of the `ι`-weight parts by the classes of
-their weights modulo `ℤ` (`TauCeti.twistPart_le_iSup_iotaWeightPart`).
+the sum of the weight parts of `F` (`TauCeti.iSup_weightPart_eq_twistPart_one`). For a field
+embedding `ι` of `K` into `ℂ`, the decomposition into twist parts refines the grouping of the
+`ι`-weight parts by the classes of their weights modulo `ℤ`
+(`TauCeti.twistPart_le_iSup_iotaWeightPart`).
 
 ## Main definitions
 
@@ -196,16 +197,16 @@ end Functoriality
 
 /-! ### Comparison with weights -/
 
-/-- If the characteristic polynomial of `F` splits, the twist part of the trivial class is the sum
-of the weight parts of `F`. -/
+/-- For `q > 1`, if the characteristic polynomial of `F` splits, the twist part of the trivial class
+is the sum of the weight parts of `F`. -/
 theorem iSup_weightPart_eq_twistPart_one (hq : 1 < q) (hs : F.charpoly.Splits) :
     ⨆ n : ℤ, weightPart q n F = twistPart q (1 : TwistClass K q) F := by
   simp only [twistPart_eq_iSup_maxGenEigenspace, weightPart_eq_iSup_maxGenEigenspace hs,
     hasTwistClass_one_iff hq, iSup_exists]
   exact iSup_comm
 
-/-- The twist part of the trivial class is the whole space exactly when `F` is mixed and its
-characteristic polynomial splits. -/
+/-- For `q > 1`, the twist part of the trivial class is the whole space exactly when `F` is mixed
+and its characteristic polynomial splits. -/
 theorem twistPart_one_eq_top_iff (hq : 1 < q) :
     twistPart q (1 : TwistClass K q) F = ⊤ ↔ F.charpoly.Splits ∧ IsMixed q F := by
   rw [twistPart_eq_top_iff]

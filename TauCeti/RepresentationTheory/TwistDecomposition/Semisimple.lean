@@ -23,9 +23,9 @@ for `ℓ`-adic local systems on a curve it is a theorem of L. Lafforgue, which i
 
 If `ρ` is semisimple, it is then the sum of its components `Representation.twistComponent ρ Φ d c`,
 and the sum is direct if the family `Φ` is nonempty. For a general `ρ` the eigenvalues can still be
-compared through the semisimplification: if they have the class attached to `c` at one `x`, then they
-do at every `x`. In particular, for `q > 1`, if they are Weil numbers of integer weights at one `x`,
-then they are at every `x`.
+compared through the semisimplification: if they have the class attached to `c` at one `x`, then
+they do at every `x`. In particular, for `q > 1`, if they are Weil numbers of integer weights at one
+`x`, then they are at every `x`.
 
 ## Main results
 
