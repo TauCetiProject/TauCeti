@@ -38,6 +38,8 @@ The conventions are those of test functions on `G` (`TauCeti.LieTestFunction`).
 
 ## Main results
 
+* `TauCeti.LieSchwartzFunction.exists_coe_eq_invariantDeriv`: the iterated derivatives `L_w R_v f`
+  of a Schwartz function are Schwartz functions.
 * `TauCeti.LieSchwartzFunction.leftDeriv_leftTranslate`,
   `TauCeti.LieSchwartzFunction.rightDeriv_rightTranslate`: translations transform the derivatives
   through the adjoint representation.
@@ -185,19 +187,8 @@ theorem _root_.TauCeti.subset_schwartzSubmodule {S : Set C^∞⟮I, G; 𝓘(ℝ,
     (hL : ∀ X, ∀ f ∈ S, smoothLeftDeriv X f ∈ S) (hR : ∀ X, ∀ f ∈ S, smoothRightDeriv X f ∈ S)
     (hb : ∀ f ∈ S, ∀ r : ℕ, ∃ C : ℝ, ∀ g, H g ^ r * ‖f g‖ ≤ C) :
     S ⊆ schwartzSubmodule I H := fun f hf ↦ by
-  have hwv (w v : List (GroupLieAlgebra I G)) : ∃ f' ∈ S, ⇑f' = invariantDeriv w v f := by
-    induction w with
-    | nil =>
-      induction v with
-      | nil => exact ⟨f, hf, by simp⟩
-      | cons X v ih =>
-        obtain ⟨f', hf', h⟩ := ih
-        exact ⟨_, hR X f' hf', by simp [h, invariantDeriv_def]⟩
-    | cons X w ih =>
-      obtain ⟨f', hf', h⟩ := ih
-      exact ⟨_, hL X f' hf', by rw [coe_smoothLeftDeriv, h, invariantDeriv_cons_left]⟩
   refine mem_schwartzSubmodule.2 fun r w v ↦ ?_
-  obtain ⟨f', hf', h⟩ := hwv w v
+  obtain ⟨f', hf', h⟩ := exists_mem_coe_eq_invariantDeriv hL hR hf w v
   simpa only [← h] using hb f' hf' r
 
 section LeftDeriv
@@ -262,6 +253,16 @@ theorem leftDeriv_changeHeight (h : HasModerateGrowth ⇑H ⇑H') (X : GroupLieA
     leftDeriv X (changeHeight h f) = changeHeight h (leftDeriv X f) := by
   rw [← DFunLike.coe_fn_eq, coe_leftDeriv, funext (changeHeight_apply h f),
     funext (changeHeight_apply h _), coe_leftDeriv]
+
+/-- **The invariant derivatives `L_w R_v f` of a Schwartz function are Schwartz functions.** -/
+theorem exists_coe_eq_invariantDeriv (w v : List (GroupLieAlgebra I G))
+    (f : LieSchwartzFunction I H) : ∃ f' : LieSchwartzFunction I H, ⇑f' = invariantDeriv w v f := by
+  obtain ⟨_, ⟨f', rfl⟩, h⟩ := exists_mem_coe_eq_invariantDeriv
+    (S := Set.range (toContMDiffMap I H))
+    (by rintro X _ ⟨f, rfl⟩; exact ⟨leftDeriv X f, toContMDiffMap_leftDeriv X f⟩)
+    (by rintro X _ ⟨f, rfl⟩; exact ⟨rightDeriv X f, toContMDiffMap_rightDeriv X f⟩)
+    (mem_range_self f) w v
+  exact ⟨f', by simpa only [coe_toContMDiffMap] using h⟩
 
 end LeftDeriv
 

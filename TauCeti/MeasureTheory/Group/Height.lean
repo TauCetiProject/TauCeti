@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import TauCeti.Topology.Algebra.Group.Height
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
+import TauCeti.MeasureTheory.Measure.Tilted
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 
 /-!
@@ -27,8 +28,9 @@ functions of rapid decay with respect to `H` integrable against every power of `
 
 * `TauCeti.GroupHeight.hasIntegrablePower_iff_exists_rpow`: natural and real exponents give the same
   condition.
-* `TauCeti.GroupHeight.HasIntegrablePower.isFiniteMeasureOnCompacts`: the measure is then finite on
-  compact sets.
+* `TauCeti.GroupHeight.HasIntegrablePower.isLocallyFiniteMeasure`,
+  `TauCeti.GroupHeight.HasIntegrablePower.sigmaFinite`: the measure is then locally finite and
+  `σ`-finite.
 * `TauCeti.GroupHeight.HasIntegrablePower.of_hasModerateGrowth`: the condition depends on the height
   only up to polynomial equivalence.
 -/
@@ -64,7 +66,7 @@ theorem integrable_inv_pow_of_le {N N' : ℕ} (h : Integrable (fun x ↦ (H x ^ 
     (hN : N ≤ N') : Integrable (fun x ↦ (H x ^ N')⁻¹) μ :=
   h.mono' (H.continuous.measurable.pow_const N').inv.aestronglyMeasurable <| .of_forall fun x ↦ by
     rw [Real.norm_of_nonneg (inv_nonneg.2 (pow_nonneg (H.nonneg x) _))]
-    exact inv_anti₀ (pow_pos (H.pos x) N) (pow_le_pow_right₀ (H.one_le x) hN)
+    exact inv_pow_le_inv_pow_of_le (H.one_le x) hN
 
 /-- **Real exponents.** A height has an integrable negative power exactly when `H ^ (-r)` is
 integrable for some real number `r`. -/
@@ -82,14 +84,20 @@ theorem hasIntegrablePower_iff_exists_rpow :
     exact Real.rpow_le_rpow_of_exponent_le (H.one_le x) (neg_le_neg (Nat.le_ceil r))
 
 omit [OpensMeasurableSpace G] in
-/-- If a height has an integrable negative power, the measure is finite on compact sets. -/
-theorem HasIntegrablePower.isFiniteMeasureOnCompacts (h : H.HasIntegrablePower μ) :
-    IsFiniteMeasureOnCompacts μ := by
+/-- If a height has an integrable negative power, the measure is locally finite. -/
+theorem HasIntegrablePower.isLocallyFiniteMeasure (h : H.HasIntegrablePower μ) :
+    IsLocallyFiniteMeasure μ := by
   obtain ⟨N, hN⟩ := h
-  have := Measure.isLocallyFiniteMeasure_of_integrable_of_continuous
+  exact Measure.isLocallyFiniteMeasure_of_integrable_of_continuous
     ((H.continuous.pow N).inv₀ fun x ↦ (pow_pos (H.pos x) N).ne')
     (fun x ↦ inv_pos.2 (pow_pos (H.pos x) N)) hN
-  infer_instance
+
+omit [OpensMeasurableSpace G] in
+/-- If a height has an integrable negative power, the measure is `σ`-finite. -/
+theorem HasIntegrablePower.sigmaFinite (h : H.HasIntegrablePower μ) : SigmaFinite μ := by
+  obtain ⟨N, hN⟩ := h
+  exact Measure.sigmaFinite_of_integrable_exp (f := fun x ↦ Real.log (H x ^ N)⁻¹) <| by
+    simpa only [Real.exp_log (inv_pos.2 (pow_pos (H.pos _) N))] using hN
 
 /-- **Independence of the height.** If `H` is polynomially dominated by `H'` and has an integrable
 negative power, then so has `H'`. -/
