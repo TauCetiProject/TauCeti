@@ -12,7 +12,7 @@ public import TauCeti.RingTheory.Ideal.ScalarTorsion
 /-!
 # Points of the torsion-free quotient of an algebra
 
-Let `A` be a commutative algebra over a commutative ring `R`. If `R` is a domain, then the quotient
+Let `A` be a commutative algebra over a commutative ring `R`. The quotient
 `A ⧸ scalarTorsionIdeal R A` is the largest torsion-free quotient of `A`. This file describes its
 points. The quotient has the same points as `A` in each torsion-free `R`-algebra. If every torsion
 element of `A` is nilpotent, then the quotient also has the same points as `A` in each reduced

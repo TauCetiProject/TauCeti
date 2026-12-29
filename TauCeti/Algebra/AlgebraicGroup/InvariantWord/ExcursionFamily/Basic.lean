@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Algebra.Pi
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Comparison
 public import TauCeti.GroupTheory.FreeGroup.Substitution.Induction
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.GroupTheory.FreeGroup.Basic
 
 /-!
@@ -60,6 +61,8 @@ its case of one variable (`ExcursionFamily.ofSingle`).
 * `TauCeti.InvariantWordAlgebra.ExcursionFamily.toAlgHom_substitute`: compatibility with all words.
 * `TauCeti.InvariantWordAlgebra.ExcursionFamily.toAlgHom_substitute_prod_filter`: compatibility with
   ordered products over the fibres of a map.
+* `TauCeti.InvariantWordAlgebra.ExcursionFamily.exists_map_eq`: a family with values in the range
+  of an injective homomorphism of the coefficients comes from the smaller algebra.
 * `TauCeti.InvariantWordAlgebra.ExcursionFamily.homEquiv_comp`,
   `TauCeti.InvariantWordAlgebra.ExcursionFamily.homEquiv_comp_map`: naturality of the bijection.
 * `TauCeti.InvariantWordAlgebra.ExcursionFamily.instSubsingleton`: for trivial `N`, and `k` small in
@@ -345,6 +348,28 @@ theorem map_id (Θ : ExcursionFamily N φ hφ q A) : Θ.map (AlgHom.id k A) = Θ
 theorem map_map (ψ' : B →ₐ[k] D) (ψ : A →ₐ[k] B) (Θ : ExcursionFamily N φ hφ q A) :
     (Θ.map ψ).map ψ' = Θ.map (ψ'.comp ψ) :=
   ext_apply fun _ f γ ↦ by simp
+
+/-- An injective homomorphism of the coefficients is injective on excursion families. -/
+theorem map_injective {ψ : A →ₐ[k] B} (hψ : Function.Injective ψ) :
+    Function.Injective (map ψ : ExcursionFamily N φ hφ q A → ExcursionFamily N φ hφ q B) :=
+  fun Θ Θ' h ↦ ext_apply fun n f γ ↦ hψ <| by rw [← map_apply, h, map_apply]
+
+/-- An excursion family with all its values in the range of an injective homomorphism `ψ` of the
+coefficients is the image of an excursion family under `ψ`. -/
+theorem exists_map_eq {ψ : A →ₐ[k] B} (hψ : Function.Injective ψ) (Θ : ExcursionFamily N φ hφ q B)
+    (h : ∀ n (f : invariants N φ hφ n) (γ : Fin n → Γ), Θ.toAlgHom n f γ ∈ ψ.range) :
+    ∃ Θ' : ExcursionFamily N φ hφ q A, Θ'.map ψ = Θ := by
+  have hlift (n : ℕ) (γ : Fin n → Γ) : ∃ χ : invariants N φ hφ n →ₐ[k] A,
+      ψ.comp χ = (Pi.evalAlgHom k _ γ).comp (Θ.toAlgHom n) :=
+    (AlgHom.range_comp_left_of_injective ψ hψ).ge fun f ↦ h n f γ
+  choose Ψ hΨ' using hlift
+  have hΨ (n : ℕ) (f : invariants N φ hφ n) (γ : Fin n → Γ) : ψ (Ψ n γ f) = Θ.toAlgHom n f γ :=
+    DFunLike.congr_fun (hΨ' n γ) f
+  exact ⟨{
+    toAlgHom n := AlgHom.pi (Ψ n)
+    toAlgHom_componentFunctions g γ := hψ (by simp [hΨ])
+    toAlgHom_reindex ζ f γ := hψ (by simp [hΨ])
+    toAlgHom_substitute_mulLast f γ := hψ (by simp [hΨ]) }, ext_apply hΨ⟩
 
 section Comap
 
