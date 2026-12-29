@@ -12,9 +12,9 @@ public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Nonsplitting
 public import TauCeti.Probability.Process.Filtration.Comp
 public import TauCeti.Probability.Process.RunningMax
-import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Order.Interval.Finset.SuccPred
 import Mathlib.Order.SuccPred.LinearLocallyFinite
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.MeasurePreserving
 
 /-!
@@ -465,8 +465,8 @@ theorem martingaleOnCover_sum_range {ℱ : Filtration ℕ m} {u : Ω → E} {d :
     MartingaleOnCover (fun n ω ↦ u ω + ∑ k ∈ Finset.range n, d k ω) ℱ μ := by
   have shift (n : ℕ) (ω : Ω) :
       ∑ k ∈ Finset.range n, d k ω = ∑ j ∈ Finset.Ioc 0 n, d (j - 1) ω := by
-    simpa only [Finset.range_eq_Ico, ← Finset.Ico_succ_succ_eq_Ioc, Order.succ_eq_add_one,
-      Nat.add_sub_cancel] using Finset.sum_Ico_add' (fun j ↦ d (j - 1) ω) 0 n 1
+    simpa only [Nat.sub_zero, zero_add, Nat.add_sub_cancel_left] using
+      (Finset.sum_Ioc_eq_sum_range 0 n fun j ↦ d (j - 1) ω).symm
   simp_rw [shift]
   refine (martingaleOnCover_add_sum_Ioc_iff (d := fun j ↦ d (j - 1))).mpr
     ⟨fun i ↦ hu.mono (ℱ.mono (Nat.zero_le i)),
