@@ -13,6 +13,7 @@ import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.EulerIntegral
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence.Congr
 
 /-!
 # Confluence of the regularized Gauss function
@@ -44,19 +45,16 @@ theorem tendstoLocallyUniformly_regularizedGaussHGFun_div_atTop (a c : ℂ) :
       (regularizedHGFun {a} {c}) atTop := by
   have h := (tendstoLocallyUniformly_regularizedGeneralizedHypergeometric_confluence_top
     (a := {a}) (b := {c}) (by simp)).comp_tendsto (RCLike.tendsto_ofReal_atTop_cobounded ℂ)
-  refine tendstoLocallyUniformly_iff_forall_tendsto.mpr fun z ↦ ?_
-  apply (tendstoLocallyUniformly_iff_forall_tendsto.mp h z).congr'
-  have hz : ∀ᶠ w in 𝓝 z, ‖w‖ < ‖z‖ + 1 :=
-    continuous_norm.continuousAt.eventually_lt continuousAt_const (lt_add_one _)
-  filter_upwards [tendsto_fst.eventually (eventually_gt_atTop (‖z‖ + 1)),
-    tendsto_snd.eventually hz] with p ht hw
-  have hp : 0 < p.1 := (norm_nonneg _).trans_lt ((lt_add_one _).trans ht)
-  have hw' : ‖p.2 / (p.1 : ℂ)‖ < 1 := by
+  rw [← tendstoLocallyUniformlyOn_univ]
+  have h' := h.congr_right (regularizedGeneralizedHypergeometric_of_card_ne (by simp))
+  refine h'.tendstoLocallyUniformlyOn.congr_of_eventually_eqOn_closedBall 0 fun r ↦ ?_
+  filter_upwards [eventually_gt_atTop (max r 0)] with t ht z hz
+  have hp := (max_lt_iff.mp ht).2
+  have hz' : ‖z / (t : ℂ)‖ < 1 := by
     rw [norm_div, norm_real, Real.norm_of_nonneg hp.le, div_lt_one hp]
-    exact hw.trans ht
-  refine Prod.ext (regularizedGeneralizedHypergeometric_of_card_ne (by simp) _) ?_
+    exact (mem_closedBall_zero_iff.mp hz).trans_lt (max_lt_iff.mp ht).1
   rw [regularizedGaussHGFun_eq_regularizedHGFun, Multiset.pair_comm]
-  exact (regularizedGeneralizedHypergeometric_eventuallyEq hw').eq_of_nhds
+  exact (regularizedGeneralizedHypergeometric_eventuallyEq hz').eq_of_nhds
 
 /-- Gauss's confluence limit at any fixed complex argument, including at poles of `Γ(c)`. -/
 theorem tendsto_regularizedGaussHGFun_div_atTop (a c z : ℂ) :

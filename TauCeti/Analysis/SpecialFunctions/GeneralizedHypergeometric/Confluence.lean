@@ -126,11 +126,12 @@ theorem tendstoLocallyUniformly_regularizedGeneralizedHypergeometric_confluence_
     TendstoLocallyUniformly
       (fun α z : ℂ => regularizedGeneralizedHypergeometric (α ::ₘ a) b (z / α))
       (regularizedGeneralizedHypergeometric a b) (cobounded ℂ) := by
-  refine tendstoLocallyUniformly_iff_forall_tendsto.mpr fun z => ?_
   have hc : Continuous (regularizedGeneralizedHypergeometric a b) := by
     rw [funext (regularizedGeneralizedHypergeometric_of_card_ne (a := a) (b := b) (by omega))]
     exact (differentiable_regularizedHGFun_of_card_le h).continuous
-  refine (((hc.tendsto z).comp tendsto_snd).prodMk_nhds ?_).mono_right (nhds_le_uniformity _)
+  rw [← tendstoLocallyUniformlyOn_univ,
+    isOpen_univ.tendstoLocallyUniformlyOn_iff_forall_tendsto_of_continuousOn hc.continuousOn]
+  intro z _
   set r := ‖z‖ + 1
   set R := r + 1
   have hr : 0 ≤ r := by positivity
