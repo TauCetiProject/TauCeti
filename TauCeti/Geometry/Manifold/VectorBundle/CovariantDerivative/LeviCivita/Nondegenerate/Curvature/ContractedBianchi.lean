@@ -83,7 +83,8 @@ theorem IsMetricCompatible.derivRicciTensor_comm (hcov : g.IsMetricCompatible co
     (ht : cov.torsion = 0) (x : M) (u v : TangentSpace I x) :
     cov.derivRicciTensor x u v = cov.derivRicciTensor x v u := by
   simp only [CovariantDerivative.derivRicciTensor_def]
-  exact cov.derivBilinearTensor_apply_comm (fun y a b ↦ hcov.ricciTensor_comm hk ht y a b) u v
+  refine cov.derivBilinearTensor_apply_comm (fun y a b ↦ ?_) u v
+  simpa only [LinearMap.toContinuousBilinearMap_apply] using hcov.ricciTensor_comm hk ht y a b
 
 /-- For a connection compatible with a nondegenerate metric, the derivative of the scalar curvature
 is the trace of the covariant derivative of the Ricci tensor, `dS = tr_g (∇Ric)`. -/
@@ -110,8 +111,9 @@ theorem IsMetricCompatible.two_smul_divergenceBilinearTensor_ricciTensor_eq_mvfd
   let e := finBasis ℝ (TangentSpace I x)
   let f := (g x).toBilinForm.dualBasis (g.nondegenerate x) e
   have htr (A : TangentSpace I x →ₗ[ℝ] TangentSpace I x) :
-      LinearMap.trace ℝ (TangentSpace I x) A = ∑ i, g x (f i) (A (e i)) :=
-    ((g x).toBilinForm.sum_apply_dualBasis_eq_trace (g.nondegenerate x) e A).symm
+      LinearMap.trace ℝ (TangentSpace I x) A = ∑ i, g x (f i) (A (e i)) := by
+    simpa only [f, ContinuousLinearMap.toBilinForm_apply] using
+      ((g x).toBilinForm.sum_apply_dualBasis_eq_trace (g.nondegenerate x) e A).symm
   ext v
   have hdiv : g.divergenceBilinearTensor cov
       (fun y ↦ (cov.ricciTensor y).toContinuousBilinearMap) x v =

@@ -55,7 +55,8 @@ theorem derivBilinearTensor_add_apply
       cov.derivBilinearTensor b x u w v + cov.derivBilinearTensor b' x u w v := by
   have hu := mdifferentiableAt_extend I F u
   have hw := mdifferentiableAt_extend I F w
-  rw [cov.derivBilinearTensor_apply_eq_extend (fun σ τ hσ hτ ↦ (hb hσ hτ).add (hb' hσ hτ)),
+  rw [cov.derivBilinearTensor_apply_eq_extend (fun σ τ hσ hτ ↦ by
+      simpa only [_root_.add_apply, Pi.add_def] using (hb hσ hτ).add (hb' hσ hτ)),
     cov.derivBilinearTensor_apply_eq_extend hb, cov.derivBilinearTensor_apply_eq_extend hb']
   simp only [_root_.add_apply]
   rw [mvfderiv_fun_add (hb hu hw) (hb' hu hw), _root_.add_apply]
@@ -72,7 +73,8 @@ theorem derivBilinearTensor_sub_apply
       cov.derivBilinearTensor b x u w v - cov.derivBilinearTensor b' x u w v := by
   have hu := mdifferentiableAt_extend I F u
   have hw := mdifferentiableAt_extend I F w
-  rw [cov.derivBilinearTensor_apply_eq_extend (fun σ τ hσ hτ ↦ (hb hσ hτ).sub (hb' hσ hτ)),
+  rw [cov.derivBilinearTensor_apply_eq_extend (fun σ τ hσ hτ ↦ by
+      simpa only [_root_.sub_apply, Pi.sub_def] using (hb hσ hτ).sub (hb' hσ hτ)),
     cov.derivBilinearTensor_apply_eq_extend hb, cov.derivBilinearTensor_apply_eq_extend hb']
   simp only [_root_.sub_apply]
   rw [mvfderiv_fun_sub (hb hu hw) (hb' hu hw), _root_.sub_apply]
@@ -86,7 +88,8 @@ theorem derivBilinearTensor_smul_apply {f : M → ℝ} (hf : MDiffAt f x)
       MDiffAt (fun y ↦ b y (σ y) (τ y)) x) (u w : V x) (v : TangentSpace I x) :
     cov.derivBilinearTensor (fun y ↦ f y • b y) x u w v =
       f x * cov.derivBilinearTensor b x u w v + mvfderiv I f x v * b x u w := by
-  rw [cov.derivBilinearTensor_apply_eq_extend (fun σ τ hσ hτ ↦ hf.mul (hb hσ hτ)),
+  rw [cov.derivBilinearTensor_apply_eq_extend (fun σ τ hσ hτ ↦ by
+      simpa only [_root_.smul_apply, smul_eq_mul, Pi.mul_def] using hf.mul (hb hσ hτ)),
     cov.derivBilinearTensor_apply_eq_extend hb]
   simp only [_root_.smul_apply, smul_eq_mul]
   rw [mvfderiv_fun_mul hf

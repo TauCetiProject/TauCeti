@@ -213,8 +213,9 @@ theorem IsMetricCompatible.mvfderiv_traceOf (hcov : g.IsMetricCompatible cov) (h
         (ContinuousLinearMap.toLinearMap₁₂ (cov.derivBilinearTensor b x)) := by
   -- `A = g⁻¹ b` is the endomorphism field with `g(A u, w) = b(u, w)`.
   let A : (y : M) → TangentSpace I y →L[ℝ] TangentSpace I y := fun y ↦ (g y).inverse ∘L b y
-  have hgA (y : M) (u w : TangentSpace I y) : g y (A y u) w = b y u w :=
-    g.isStrong.apply_inverse_apply y (b y u) w
+  have hgA (y : M) (u w : TangentSpace I y) : g y (A y u) w = b y u w := by
+    simpa only [A, ContinuousLinearMap.comp_apply] using
+      g.isStrong.apply_inverse_apply y (b y u) w
   have hA : MDiffAt (fun y ↦ TotalSpace.mk' (E →L[ℝ] E)
       (E := fun z : M ↦ TangentSpace I z →L[ℝ] TangentSpace I z) y (A y)) x :=
     (g.isStrong.contMDiff_inverse.mdifferentiable hk x).clm_bundle_comp
@@ -235,7 +236,12 @@ theorem IsMetricCompatible.mvfderiv_traceOf (hcov : g.IsMetricCompatible cov) (h
   rw [← (g x).toBilinForm.traceOf_eq_trace (g.nondegenerate x)
     (C := (ContinuousLinearMap.toLinearMap₁₂ (cov.derivBilinearTensor b x)).compr₂
       (LinearMap.applyₗ v ∘ₗ ContinuousLinearMap.coeLM ℝ)) (S := (cov.hom cov A x v).toLinearMap)
-    key, LinearMap.BilinForm.traceOf_compr₂, LinearMap.comp_apply, LinearMap.applyₗ_apply_apply,
+    (fun u w ↦ by
+      simpa only [ContinuousLinearMap.toBilinForm_apply, ContinuousLinearMap.coe_coe,
+        LinearMap.compr₂_apply, LinearMap.comp_apply, LinearMap.applyₗ_apply_apply,
+        ContinuousLinearMap.coeLM_apply,
+        ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply] using key u w),
+    LinearMap.BilinForm.traceOf_compr₂, LinearMap.comp_apply, LinearMap.applyₗ_apply_apply,
     ContinuousLinearMap.coeLM_apply, ContinuousLinearMap.coe_coe]
 
 /-! ### Function multiples of the metric -/
@@ -271,7 +277,9 @@ theorem IsMetricCompatible.divergenceBilinearTensor_sub_smul (hcov : g.IsMetricC
     g.divergenceBilinearTensor cov (fun y ↦ b y - f y • g y) x =
       g.divergenceBilinearTensor cov b x - mvfderiv I f x := by
   rw [g.divergenceBilinearTensor_sub cov hb
-      (fun σ τ hσ hτ ↦ hf.mul (g.mdifferentiableAt_apply hk hσ hτ)),
+      (fun σ τ hσ hτ ↦ by
+        simpa only [_root_.smul_apply, smul_eq_mul, Pi.mul_def] using
+          hf.mul (g.mdifferentiableAt_apply hk hσ hτ)),
     hcov.divergenceBilinearTensor_smul_self hk hf]
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric
