@@ -117,7 +117,7 @@ theorem harmonicRemainder_eq_neg_sum_add_integral_Ioi {k : ℕ} (hk : 1 ≤ k) {
       rw [add_sub_cancel_left, bernoulliFun, Polynomial.eval_one_map,
         Polynomial.bernoulli_eval_one, eq_ratCast]
       push_cast
-      rw [inv_pow, div_mul_eq_mul_div, ← div_eq_mul_inv, div_div, mul_comm (s : ℝ)]
+      ring
     rw [hφ]
     simp only [hS, hH, h]
     push_cast

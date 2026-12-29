@@ -230,8 +230,8 @@ theorem isBigO_integral_Ioi_bernoulliFun_fract_div_pow (k : ℕ) :
   refine IsBigO.of_bound (M / k) ?_
   filter_upwards [eventually_ge_atTop 1] with n hn
   have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
-  rw [norm_pow, norm_inv, Real.norm_natCast, inv_pow, ← div_eq_mul_inv, div_div]
-  exact norm_integral_Ioi_bernoulliFun_fract_div_pow_le hn0 hM
+  simp only [norm_pow, norm_inv, Real.norm_natCast]
+  exact (norm_integral_Ioi_bernoulliFun_fract_div_pow_le hn0 hM).trans_eq (by ring)
 
 /-- **The asymptotic expansion of the harmonic sums** (DLMF 2.10.8). As `n → ∞`,
 `∑_{j=1}^{n-1} 1/j - log n - γ ∼ ∑_{k ≥ 0} -B'_k / k · n^{-k}`

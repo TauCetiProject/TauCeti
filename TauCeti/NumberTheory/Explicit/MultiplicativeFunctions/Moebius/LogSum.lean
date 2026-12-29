@@ -139,7 +139,8 @@ theorem sum_moebius_mul_ramareG_div (hx : 1 ≤ x) :
         (∑ m ∈ Finset.Icc 1 ⌊x / n⌋₊, (m : ℝ)⁻¹) / n := by
       rw [sum_div]
       refine sum_congr rfl fun m _ ↦ ?_
-      rw [Nat.cast_mul, mul_inv, div_eq_mul_inv, mul_comm]
+      push_cast
+      ring
     rw [ramareG_eq_sub_macLeodFun (div_pos hx₀ hn₀), harmonicRemainder_eq_sum_Icc, hinv]
     field_simp
     ring

@@ -139,9 +139,9 @@ theorem abs_integral_moebiusSum_div_mul_le {w : ℝ → ℝ} {C : ℝ} (hx₀ : 
   calc ‖∫ t in (1 : ℝ)..x, moebiusSum (x / t) * w t‖
       ≤ ∫ t in (1 : ℝ)..x, C * (|moebiusSum (x / t)| / t ^ 2) :=
         intervalIntegral.norm_integral_le_of_norm_le hx (.of_forall fun t ht ↦ by
-          rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, mul_div_assoc', mul_comm C,
-            mul_div_assoc]
-          exact mul_le_mul_of_nonneg_left (hw t ⟨ht.1.le, ht.2⟩) (abs_nonneg _))
+          rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs]
+          exact (mul_le_mul_of_nonneg_left (hw t ⟨ht.1.le, ht.2⟩) (abs_nonneg _)).trans_eq
+            (by ring))
           (hint.const_mul C)
     _ = C / x * ∫ t in (1 : ℝ)..x, |moebiusSum t| := by
         rw [intervalIntegral.integral_const_mul, hsub]
