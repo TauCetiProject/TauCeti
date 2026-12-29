@@ -25,9 +25,9 @@ Applying this in both directions to the identity compares two finite generating 
 We use Mathlib's signed words throughout. In particular a generator may be the identity,
 and a finite family may be empty. Successive word prefixes differ by at most one in the
 word metric, word lengths depend only on the set of generators and are preserved by group
-isomorphisms, and finite-index subgroups admit a uniform bound on the distance of group
-elements to the subgroup. If a conjugate of `a` is the power `a ^ m`, then the elements
-`a ^ m ^ k` have length at most linear in `k`. In a commutative group the product of a word over a finite family is a
+isomorphisms, and finite-index subgroups admit a uniform bound on the distance of group elements to
+the subgroup. If a conjugate of `a` is the power `a ^ m`, then the elements `a ^ m ^ k` have length
+at most linear in `k`. In a commutative group the product of a word over a finite family is a
 product of powers of the generators, with exponents bounded by the length of the word.
 -/
 

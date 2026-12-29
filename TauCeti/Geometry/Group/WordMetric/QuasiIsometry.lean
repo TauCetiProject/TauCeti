@@ -80,10 +80,11 @@ theorem quasiIsometric_withWordMetric [Finite ι] [Finite κ] (Q : Generators G 
 that the elements whose images have length at most `2 * K + 1` have length at most `M`. Then
 `P.wordLength g ≤ M * (Q.wordLength (f g) + 1)` for every `g`. The generating families may be
 infinite. -/
-@[to_additive /-- **Lower bound for the lengths of images.** Suppose that the image of `f` is
-`K`-quasiconvex, and that the elements whose images have length at most `2 * K + 1` have length at
-most `M`. Then `P.wordLength g ≤ M * (Q.wordLength (f g) + 1)` for every `g`. The generating
-families may be infinite. -/]
+@[to_additive wordLength_le_mul_wordLength_map_add_one /-- **Lower bound for the lengths of
+images.** Suppose that the image of `f` is `K`-quasiconvex, and that the elements whose images have
+length at most `2 * K + 1` have length at most `M`. Then
+`P.wordLength g ≤ M * (Q.wordLength (f g) + 1)` for every `g`. The generating families may be
+infinite. -/]
 theorem wordLength_le_mul_wordLength_map_add_one (Q : Generators H κ) (f : G →* H) {K : ℝ} {M : ℕ}
     (hf : Q.IsQuasiconvex f.range K)
     (hM : ∀ g, (Q.wordLength (f g) : ℝ) ≤ 2 * K + 1 → P.wordLength g ≤ M) (g : G) :
@@ -119,7 +120,8 @@ theorem exists_quasiIsometryWith_map [Finite ι] [Finite κ] (Q : Generators H �
     (Finite.le_ciSup fun i ↦ Q.wordLength (f (P.val i)))).coarseLipschitzWith
   have hemb := (hlip.weaken (le_max_left _ (⌊R⌋₊ : ℝ)) zero_le_one).quasiIsometricEmbeddingWith
     fun x y ↦ by
-      have h := P.wordLength_le_mul_wordLength_map_add_one Q f hf (fun g hg ↦ Nat.le_floor (hR g hg))
+      have h := P.wordLength_le_mul_wordLength_map_add_one Q f hf
+        (fun g hg ↦ Nat.le_floor (hR g hg))
         ((P.toWithWordMetric.symm x)⁻¹ * P.toWithWordMetric.symm y)
       rw [map_mul, map_inv] at h
       simp only [Function.comp_apply, P.dist_eq_wordLength x y, Q.dist_toWithWordMetric]
@@ -127,10 +129,8 @@ theorem exists_quasiIsometryWith_map [Finite ι] [Finite κ] (Q : Generators H �
             f (P.toWithWordMetric.symm y)) + 1) := by exact_mod_cast h
         _ ≤ _ := by gcongr; exact le_max_right _ _
   -- Every element of `H` lies near the image.
-  refine ⟨_, _, hemb.quasiIsometryWith (Nat.cast_nonneg K) fun y ↦ ?_⟩
-  obtain ⟨_, ⟨g, rfl⟩, hg⟩ :=
-    Q.exists_wordLength_le_of_finiteIndex f.range (Q.toWithWordMetric.symm y)
-  exact ⟨P.toWithWordMetric g, by simpa [dist_comm _ y, Q.dist_eq_wordLength] using hg⟩
+  obtain ⟨D, hD⟩ := (P.isCoarseEquivalence_map Q ‹_›).exists_dist_le
+  exact ⟨_, _, hemb.quasiIsometryWith (dist_nonneg.trans (hD 1).choose_spec) hD⟩
 
 /-- If `t * a * t⁻¹ = a ^ m` with `m ≠ ±1`, then `n ↦ a ^ n` is not a quasi-isometric embedding of
 `ℤ` into any word metric of the group. The generating family may be infinite, and `a` may have
