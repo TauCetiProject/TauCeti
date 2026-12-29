@@ -41,12 +41,17 @@ onto. -/
 theorem exists_prod_smul_eq_of_forall_smul_eq {H : Subgroup Gal(L/k)} [Fintype H] {u : Lˣ}
     (hu : ∀ σ ∈ H, σ • u = u) : ∃ v : Lˣ, ∏ σ : H, (σ : Gal(L/k)) • v = u := by
   let E := IntermediateField.fixedField H
-  let u' : E := ⟨u, fun σ ↦ congrArg Units.val (hu σ σ.property)⟩
+  have hu_mem : (u : L) ∈ E := (IntermediateField.mem_fixedField_iff H _).2 fun σ hσ ↦ by
+    simpa only [AlgEquiv.smul_units_def, Units.coe_map, MonoidHom.coe_ofClass] using
+      congrArg Units.val (hu σ hσ)
+  let u' : E := ⟨u, hu_mem⟩
   have hu' : u' ≠ 0 := fun h ↦ u.ne_zero (congrArg Subtype.val h)
   obtain ⟨v, hv⟩ := FiniteField.unitsMap_norm_surjective E L (Units.mk0 u' hu')
   refine ⟨v, Units.ext ?_⟩
-  have h₁ : algebraMap E L (Algebra.norm E (v : L)) = u :=
-    congrArg (algebraMap E L) (congrArg Units.val hv)
+  have h₁ : algebraMap E L (Algebra.norm E (v : L)) = u := by
+    have h := congrArg Units.val hv
+    rw [Units.coe_map, Units.val_mk0] at h
+    rw [h, IntermediateField.algebraMap_apply]
   rw [Algebra.norm_eq_prod_automorphisms] at h₁
   rw [← h₁, Units.coe_prod]
   refine Fintype.prod_equiv (IntermediateField.subgroupEquivAlgEquiv H).toEquiv

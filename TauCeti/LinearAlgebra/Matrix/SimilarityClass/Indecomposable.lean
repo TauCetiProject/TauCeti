@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
 import Mathlib.Algebra.Polynomial.Module.FiniteDimensional
 import TauCeti.Algebra.Module.PID
 import TauCeti.Algebra.Polynomial.Module.Torsion
+import TauCeti.LinearAlgebra.FiniteDimensional.ScalarTower
 
 /-!
 # Similarity classes with indecomposable module
@@ -51,8 +52,6 @@ theorem exists_ofEnd_prodMap_eq {V : Type*} [AddCommGroup V] [Module k V]
     by_contra! h
     exact hg (isIndecomposableModule_of_forall_isCompl fun N P hNP ↦
       or_iff_not_imp_left.2 (h N P hNP))
-  have hfin (N : Submodule k[X] (AEval' g)) : Module.Finite k N :=
-    .of_injective (N.subtype.restrictScalars k) N.injective_subtype
   have hdim {N : Submodule k[X] (AEval' g)} (hN : N ≠ ⊥) :
       (ofEnd (Algebra.lsmul k k N (X : k[X]))).dim ≠ 0 := by
     have := Submodule.nontrivial_iff_ne_bot.2 hN
@@ -63,8 +62,10 @@ theorem exists_ofEnd_prodMap_eq {V : Type*} [AddCommGroup V] [Module k V]
     (AEval'.of g).symm) fun q ↦ ?_
   have hX (y : AEval' g) : g ((AEval'.of g).symm y) = (AEval'.of g).symm ((X : k[X]) • y) :=
     (AEval'.of_symm_X_smul g y).symm
-  simp only [LinearEquiv.trans_apply, LinearEquiv.restrictScalars_apply, hX, ← map_smul]
-  exact congrArg _ (congrArg _ (Prod.ext rfl rfl))
+  have hq : (Algebra.lsmul k k N (X : k[X])).prodMap (Algebra.lsmul k k P (X : k[X])) q =
+      (X : k[X]) • q := by
+    ext <;> simp only [LinearMap.prodMap_apply, Algebra.lsmul_coe, Prod.smul_fst, Prod.smul_snd]
+  simp only [LinearEquiv.trans_apply, LinearEquiv.restrictScalars_apply, hX, ← map_smul, hq]
 
 /-- A similarity class with indecomposable `k[X]`-module has the module `k[X] ⧸ (P ^ e)` for a monic
 irreducible `P` and some `e ≠ 0`. -/

@@ -268,7 +268,9 @@ private theorem exists_natDegree_minpoly_eq_and_rankInner_ne_zero [Fintype k] [D
     rwa [Fintype.card_fin, rankInner_eq_of_rankPart_eq_left hF,
       rankInner_eq_of_rankPart_eq_right hF,
       rankInner_greenCuspidal_of_forall_minpoly_eq (L := L) _ hη] at h
-  have hf (σ : Gal(L/k)) (z : Lˣ) : f (σ • z) = f z := apply_algebraMap_galois hη σ z
+  have hf (σ : Gal(L/k)) (z : Lˣ) : f (σ • z) = f z := by
+    simp only [f, AlgEquiv.smul_units_def, Units.coe_map, MonoidHom.coe_ofClass]
+    exact apply_algebraMap_galois hη σ z
   have hf0 : f ≠ 0 := by
     rintro h
     simp [h] at h_norm

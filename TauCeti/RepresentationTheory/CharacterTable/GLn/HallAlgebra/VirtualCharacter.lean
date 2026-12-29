@@ -379,18 +379,20 @@ theorem sum_map_powersetCard_aroots_mem_virtualCharacters (θ : MulChar K ℂ) (
       ofEnd (exteriorPower.map m (g : Matrix n n k).mulVecLin) := by
     refine ofEnd_eq_of_apply_eq b.equivFun.symm fun v ↦ ?_
     have h := Matrix.GeneralLinearGroup.toLin'_apply b (ψ g) (b.equivFun.symm v)
-    have hv : (b.repr (b.equivFun.symm v) : _ → k) = v := b.equivFun.apply_symm_apply v
+    have hv : (b.repr (b.equivFun.symm v) : _ → k) = v := by
+      rw [← b.equivFun_apply, LinearEquiv.apply_symm_apply]
     rw [hv, Fintype.linearCombination_apply, ← b.equivFun_symm_apply] at h
     rw [Matrix.toLin'_apply', Matrix.mulVecLin_apply, ← h]
     simp only [ψ, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.apply_symm_apply]
-    exact LinearMap.congr_fun (LinearMap.GeneralLinearGroup.coe_exteriorPowerHom _) _
+    rw [LinearMap.GeneralLinearGroup.coe_toLinearEquiv,
+      LinearMap.GeneralLinearGroup.coe_exteriorPowerHom, Matrix.GeneralLinearGroup.coe_toLin]
   convert comp_mem_virtualCharacters ψ (toClassFunction_mem_virtualCharacters
     (θ.eigenvalueSum_mem_virtualCharSubring (k := k)) (Fin _)) using 1
   funext g
   rw [Function.comp_apply, toClassFunction_apply, hψ, eigenvalueSum_ofEnd,
     LinearMap.aroots_charpoly_exteriorPower_map (IsAlgClosed.splits _), Matrix.charpoly_mulVecLin,
     Multiset.map_map]
-  rfl
+  simp only [Function.comp_apply]
 
 /-- Green's cuspidal function `τ_P = greenTau T P` of an irreducible polynomial `P` lies in
 `virtualCharSubring k`. -/

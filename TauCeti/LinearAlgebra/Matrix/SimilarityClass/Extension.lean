@@ -68,9 +68,6 @@ theorem ofEnd_blockTriangular_eq_or_finrank_end_lt (a : Module.End k V) (b : Mod
         finrank k (Module.End k[X] (AEval' (a.prodMap b))) := by
   set g := blockTriangular a b x
   refine or_iff_not_imp_right.2 fun h ↦ ?_
-  let e : AEval' (a.prodMap b) ≃ₗ[k[X]] AEval' a × AEval' b :=
-    LinearEquiv.ofAEval _ ((AEval'.of a).prodCongr (AEval'.of b)) fun p ↦ by
-      ext <;> simp [AEval'.X_smul_of]
   let i : AEval' a →ₗ[k[X]] AEval' g :=
     LinearMap.toAEval' (LinearMap.inl k V W ∘ₗ (AEval'.of a).symm.toLinearMap) fun v ↦ by
       simp [g]
@@ -98,7 +95,7 @@ theorem ofEnd_blockTriangular_eq_or_finrank_end_lt (a : Module.End k V) (b : Mod
       rw [← h, hi_of, hp_of, map_zero]
   -- As the centralizers have the same dimension, the inclusion `i` has a retraction `r`.
   obtain ⟨r, hr⟩ := LinearMap.exists_comp_eq_id_of_finrank_end_prod_le (k := k) hi hip hp <| by
-    have := (e.conjAlgEquiv k).toLinearEquiv.finrank_eq
+    have := ((AEval'.prodMapEquiv a b).conjAlgEquiv k).toLinearEquiv.finrank_eq
     omega
   exact ofEnd_blockTriangular_eq_of_retraction r fun v ↦ by
     rw [← hi_of]

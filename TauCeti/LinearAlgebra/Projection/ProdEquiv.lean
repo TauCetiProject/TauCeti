@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Projection
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.Algebra.Module.LinearMap.End.Extension
+import TauCeti.LinearAlgebra.FiniteDimensional.ScalarTower
 
 /-!
 # Product equivalences for submodules
@@ -133,7 +134,6 @@ theorem exists_isCompl_of_linearEquiv_prod_quotient (k : Type*) {A M : Type*} [F
     [FiniteDimensional k M] (U : Submodule A M) (e : M ≃ₗ[A] U × (M ⧸ U)) :
     ∃ C : Submodule A M, IsCompl U C := by
   have : Module.Finite k (M ⧸ U) := .quotient k U
-  have : Module.Finite k U := .of_injective (U.subtype.restrictScalars k) U.subtype_injective
   -- `M` has as many endomorphisms as the split extension, so the inclusion of `U` has a retraction.
   obtain ⟨r, hr⟩ := LinearMap.exists_comp_eq_id_of_finrank_end_prod_le (k := k) U.subtype_injective
     (LinearMap.exact_subtype_mkQ U) U.mkQ_surjective (e.conjAlgEquiv k).toLinearEquiv.finrank_eq.ge

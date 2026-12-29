@@ -10,8 +10,8 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 import TauCeti.LinearAlgebra.Exact
-import TauCeti.LinearAlgebra.FiniteDimensional.ScalarTower
 
 /-!
 # Endomorphisms of an extension of modules
