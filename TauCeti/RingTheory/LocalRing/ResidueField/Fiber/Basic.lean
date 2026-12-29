@@ -54,6 +54,8 @@ of `R \ p` is the localization of `B` at `q`
 * `Ideal.primesOverResidueFieldFiberEquiv`: corresponding primes of the source and fibre have
   isomorphic residue fields over `κ(p)`. The equivalence sends the value of `b` to the value of
   `1 ⊗ b` (`Ideal.primesOverResidueFieldFiberEquiv_apply_algebraMap`).
+  `Ideal.primesOverResidueFieldFiberAlgEquiv` is the same map as an isomorphism over a ring below
+  the base ring.
 * `Ideal.isUnit_one_tmul_iff_forall_notMem`: `1 ⊗ b` is a unit in the fibre exactly when `b` lies
   in none of the primes over `p`.
 
@@ -283,25 +285,38 @@ theorem primesOverResidueFieldFiberEquiv_apply_algebraMap (q : p.primesOver B) (
   simp only [primesOverResidueFieldFiberEquiv_apply, Ideal.ResidueField.map_algebraMap,
     AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, Algebra.TensorProduct.includeRight_apply]
 
-/-- The residue fields of a prime of `B` over `p` and of the corresponding prime of the fibre
-algebra are isomorphic over every ring `R₀` below the base ring, compatibly with the maps from
-`B`. -/
-theorem exists_residueField_algEquiv_fiber (R₀ : Type*) [CommRing R₀] [Algebra R₀ R] [Algebra R₀ B]
-    [IsScalarTower R₀ R B] (q : p.primesOver B) :
-    ∃ e : q.val.ResidueField ≃ₐ[R₀] (primesOverOrderIsoFiber R B p q).asIdeal.ResidueField,
-      ∀ s : B, e (algebraMap B q.val.ResidueField s) =
-        algebraMap (p.Fiber B) (primesOverOrderIsoFiber R B p q).asIdeal.ResidueField
-          ((1 : p.ResidueField) ⊗ₜ[R] s) := by
-  let := Localization.AtPrime.algebraOfLiesOver p q.val
-  let : Algebra p.ResidueField (primesOverOrderIsoFiber R B p q).asIdeal.ResidueField :=
+/-- `Ideal.primesOverResidueFieldFiberEquiv` as an isomorphism over a ring `R₀` below the base ring:
+the residue fields of a prime of `B` over `p` and of the corresponding prime of the fibre algebra
+are isomorphic over `R₀`. -/
+noncomputable def primesOverResidueFieldFiberAlgEquiv (R₀ : Type*) [CommRing R₀] [Algebra R₀ R]
+    [Algebra R₀ B] [IsScalarTower R₀ R B] (q : p.primesOver B) :
+    q.val.ResidueField ≃ₐ[R₀] (primesOverOrderIsoFiber R B p q).asIdeal.ResidueField :=
+  letI := Localization.AtPrime.algebraOfLiesOver p q.val
+  letI : Algebra p.ResidueField (primesOverOrderIsoFiber R B p q).asIdeal.ResidueField :=
     IsLocalRing.ResidueField.algebra _
-  have h := p.primesOverResidueFieldFiberEquiv_apply_algebraMap q
-  refine ⟨.ofCommutes (p.primesOverResidueFieldFiberEquiv q).toRingEquiv fun r ↦ ?_, h⟩
-  rw [IsScalarTower.algebraMap_apply R₀ B]
-  refine (h _).trans ?_
-  rw [IsScalarTower.algebraMap_apply R₀ (p.Fiber B) (Ideal.ResidueField _),
-    IsScalarTower.algebraMap_apply R₀ R B, IsScalarTower.algebraMap_apply R₀ R (p.Fiber B)]
-  exact congrArg _ ((Algebra.TensorProduct.includeRight : B →ₐ[R] p.Fiber B).commutes _)
+  .ofCommutes (p.primesOverResidueFieldFiberEquiv q).toRingEquiv fun r ↦ by
+    rw [IsScalarTower.algebraMap_apply R₀ B]
+    refine (p.primesOverResidueFieldFiberEquiv_apply_algebraMap q _).trans ?_
+    rw [IsScalarTower.algebraMap_apply R₀ (p.Fiber B) (Ideal.ResidueField _),
+      IsScalarTower.algebraMap_apply R₀ R B, IsScalarTower.algebraMap_apply R₀ R (p.Fiber B)]
+    exact congrArg _ ((Algebra.TensorProduct.includeRight : B →ₐ[R] p.Fiber B).commutes _)
+
+/-- `Ideal.primesOverResidueFieldFiberAlgEquiv` is `Ideal.primesOverResidueFieldFiberEquiv` as a
+map. -/
+theorem primesOverResidueFieldFiberAlgEquiv_apply (R₀ : Type*) [CommRing R₀] [Algebra R₀ R]
+    [Algebra R₀ B] [IsScalarTower R₀ R B] (q : p.primesOver B) (x : q.val.ResidueField) :
+    p.primesOverResidueFieldFiberAlgEquiv R₀ q x = p.primesOverResidueFieldFiberEquiv q x :=
+  (rfl)
+
+/-- `Ideal.primesOverResidueFieldFiberAlgEquiv` sends the value of an element to its value after
+scalar extension. -/
+@[simp]
+theorem primesOverResidueFieldFiberAlgEquiv_apply_algebraMap (R₀ : Type*) [CommRing R₀]
+    [Algebra R₀ R] [Algebra R₀ B] [IsScalarTower R₀ R B] (q : p.primesOver B) (s : B) :
+    p.primesOverResidueFieldFiberAlgEquiv R₀ q (algebraMap B q.val.ResidueField s) =
+      algebraMap (p.Fiber B) (primesOverOrderIsoFiber R B p q).asIdeal.ResidueField
+        ((1 : p.ResidueField) ⊗ₜ[R] s) := by
+  rw [primesOverResidueFieldFiberAlgEquiv_apply, primesOverResidueFieldFiberEquiv_apply_algebraMap]
 
 /-- An element is a unit in the affine fibre exactly when it is nonzero at every point
 over the base prime. This criterion applies to arbitrary affine fibres. -/

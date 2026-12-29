@@ -14,11 +14,11 @@ import TauCeti.RingTheory.AdjoinRoot.BaseChange
 import TauCeti.RingTheory.AdjoinRoot.Minpoly
 import TauCeti.RingTheory.AdjoinRoot.PrimeSpectrum
 import TauCeti.RingTheory.Artinian.Finite
-import TauCeti.RingTheory.Artinian.Finrank
 import TauCeti.RingTheory.Ideal.CountingOver
 import TauCeti.RingTheory.IsTensorProduct.Pushout
 import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Length
 import TauCeti.RingTheory.Polynomial.QuotientSpan
+import TauCeti.RingTheory.TensorProduct.BaseChange.ResidueDegree
 
 /-!
 # Base change of tower transfers along an arbitrary field extension
@@ -222,11 +222,10 @@ section Tower
 
 variable {F K E : Type u} {F' B A : Type v} [Field F] [Field K] [Field E] [Field F'] [CommRing B]
   [CommRing A] [Algebra F K] [Algebra K E] [Algebra F E] [IsScalarTower F K E] [Algebra F F']
-  [Algebra F B] [Algebra F A] [Algebra K B] [Algebra F' B] [Algebra E A] [Algebra B A]
-  [Algebra F' A] [Algebra K A] [IsScalarTower F K B] [IsScalarTower F F' B] [IsScalarTower K B A]
-  [IsScalarTower K E A] [IsScalarTower F' B A] [IsScalarTower F F' A] [IsScalarTower F E A]
+  [Algebra F B] [Algebra F A] [Algebra K B] [Algebra F' B] [Algebra E A] [Algebra F' A]
+  [IsScalarTower F K B] [IsScalarTower F F' B] [IsScalarTower F F' A] [IsScalarTower F E A]
   [FiniteDimensional F K] [FiniteDimensional K E] [FiniteDimensional F E]
-  [Algebra.IsPushout F F' K B] [Algebra.IsPushout K B E A] [Algebra.IsPushout F F' E A]
+  [Algebra.IsPushout F F' K B] [Algebra.IsPushout F F' E A]
 
 /-- **The inductive step**: the base change formula for `K / F` over `F'` and that for `E / K` over
 every extension of `K` give the formula for `E / F` over `F'`. Here `B` is `F' ⊗[F] K` and `A` is
@@ -246,6 +245,19 @@ private theorem degreeMap_algebraMap_towerTransfer_append_eq_finsum {m : List K}
         (P.asIdeal.adjoin_map_algebraMap_residueField_eq_top (K := F) (L := F') h) n
           (degreeMap (algebraMap E P.asIdeal.ResidueField) n x) := by
   have : IsArtinianRing A := .of_isPushout F F' E A
+  have : Algebra.IsPushout F K F' B := .symm ‹_›
+  have : Algebra.IsPushout F E F' A := .symm ‹_›
+  -- The map `K → E` makes `A` an algebra over `B`, and `A` is `B ⊗[K] E`.
+  let := ((algebraMap E A).comp (algebraMap K E)).toAlgebra
+  have : IsScalarTower K E A := .of_algebraMap_eq' rfl
+  have : IsScalarTower F K A := .to₁₂₄ F K E A
+  let g : B →ₐ[F'] A := Algebra.IsPushout.lift F' (IsScalarTower.toAlgHom F K A)
+  let := g.toRingHom.toAlgebra
+  have : IsScalarTower F' B A := .of_algebraMap_eq' g.comp_algebraMap.symm
+  have : IsScalarTower K B A := .of_algebraMap_eq fun x ↦
+    (Algebra.IsPushout.lift_algebraMap (R' := F') (IsScalarTower.toAlgHom F K A) x).symm
+  have : IsScalarTower F B A := .to₁₃₄ F F' B A
+  have : Algebra.IsPushout K B E A := .symm ((Algebra.IsPushout.comp_iff F K F' B).1 ‹_›)
   have : Module.Flat B A := .isBaseChange K B E A (Algebra.IsPushout.out (R := K) (R' := E))
   -- Apply the formula for `K / F`, and split the sum over the primes of `A` according to their
   -- contractions `q` to `B`.
@@ -256,13 +268,8 @@ private theorem degreeMap_algebraMap_towerTransfer_append_eq_finsum {m : List K}
   let := Algebra.TensorProduct.rightAlgebra (R := B) (A := q.asIdeal.ResidueField) (B := A)
   let := ((algebraMap A (q.asIdeal.Fiber A)).comp (algebraMap E A)).toAlgebra
   have : IsScalarTower E A (q.asIdeal.Fiber A) := .of_algebraMap_eq' rfl
-  have : IsScalarTower K A (q.asIdeal.Fiber A) := .of_algebraMap_eq fun k ↦ by
-    rw [IsScalarTower.algebraMap_apply K B (q.asIdeal.Fiber A),
-      IsScalarTower.algebraMap_apply K B A,
-      ← IsScalarTower.algebraMap_apply B A (q.asIdeal.Fiber A)]
-  have : IsScalarTower K E (q.asIdeal.Fiber A) := .of_algebraMap_eq fun k ↦ by
-    rw [IsScalarTower.algebraMap_apply E A (q.asIdeal.Fiber A),
-      ← IsScalarTower.algebraMap_apply K E A, ← IsScalarTower.algebraMap_apply K A]
+  have : IsScalarTower K A (q.asIdeal.Fiber A) := .to₁₃₄ K B A _
+  have : IsScalarTower K E (q.asIdeal.Fiber A) := .to₁₂₄ K E A _
   have : Algebra.IsPushout K q.asIdeal.ResidueField E (q.asIdeal.Fiber A) :=
     (Algebra.IsPushout.comp_iff K B E A).2 inferInstance
   have : IsArtinianRing (q.asIdeal.Fiber A) := .of_isPushout K q.asIdeal.ResidueField E _
@@ -281,10 +288,11 @@ private theorem degreeMap_algebraMap_towerTransfer_append_eq_finsum {m : List K}
   have : FiniteDimensional F' r.val.ResidueField := .residueField_of_isPushout F F' E _
   -- Lengths are multiplicative, and the residue fields of `r` and of its prime of the fibre agree.
   rw [smul_smul, Ideal.ramificationIdx_tower q.asIdeal r.val]
-  obtain ⟨e, he⟩ := q.asIdeal.exists_residueField_algEquiv_fiber F' r
   refine congrArg₂ (· • ·) (congrArg _ (q.asIdeal.ramificationIdx_primesOverOrderIsoFiber r))
-    (towerTransfer_degreeMap_algebraMap_eq_of_algEquiv e (RingHom.ext fun z ↦ ?_) _ _ x).symm
-  refine (congrArg e (IsScalarTower.algebraMap_apply E A _ z)).trans ((he _).trans ?_)
+    (towerTransfer_degreeMap_algebraMap_eq_of_algEquiv
+      (q.asIdeal.primesOverResidueFieldFiberAlgEquiv F' r) (RingHom.ext fun z ↦ ?_) _ _ x).symm
+  refine (congrArg _ (IsScalarTower.algebraMap_apply E A _ z)).trans
+    ((q.asIdeal.primesOverResidueFieldFiberAlgEquiv_apply_algebraMap F' r _).trans ?_)
   -- The structure map of the fibre over `A` is `a ↦ 1 ⊗ a`.
   exact (IsScalarTower.algebraMap_apply E (q.asIdeal.Fiber A) _ z).symm
 
@@ -301,41 +309,24 @@ private theorem baseChangeFormula {F E : Type u} [Field F] [Field E] [Algebra F 
     obtain ⟨y, rfl⟩ : ∃ y, degreeMap (algebraMap F E) n y = x :=
       ⟨_, degreeMap_algebraMap_towerTransfer_nil h x⟩
     have : Algebra.IsPushout F E F' A := .symm ‹_›
-    have : Module.Finite F' A := .of_isPushout F E F' A
     have : IsArtinianRing A := .of_isPushout F F' E A
-    have hA : finrank F' A = 1 := by
-      have hE : finrank F E = 1 := by simpa [bot_eq_top_iff_finrank_eq_one] using h
-      rw [← hE, ← (Algebra.IsPushout.equiv F F' E A).toLinearEquiv.finrank_eq, finrank_baseChange]
+    have hE : finrank F E = 1 := by simpa [bot_eq_top_iff_finrank_eq_one] using h
     have hy (P : PrimeSpectrum A) : degreeMap (algebraMap E P.asIdeal.ResidueField) n
         (degreeMap (algebraMap F E) n y) =
         degreeMap (algebraMap F' P.asIdeal.ResidueField) n (degreeMap (algebraMap F F') n y) := by
       rw [degreeMap_algebraMap_degreeMap_algebraMap, degreeMap_algebraMap_degreeMap_algebraMap]
     simp_rw [towerTransfer_nil_degreeMap_algebraMap, hy, towerTransfer_degreeMap_algebraMap,
       smul_smul, Ideal.ramificationIdx_eq_length_of_field]
-    rw [← finsum_smul' (Set.toFinite _), ← finrank_eq_finsum_length_mul_finrank_residueField, hA,
-      one_smul]
+    rw [← finsum_smul' (Set.toFinite _),
+      ← finrank_eq_finsum_length_mul_finrank_residueField_of_isPushout F E F' A, hE, one_smul]
   | cons a l ih =>
     intro F' A _ _ _ _ _ _ _ _ _ _ x
     have hl := adjoin_list_cons_eq_top_iff.1 h
-    -- `B = F'[t]/(π)` is the base change of `F⟮a⟯`, and `A` is a `B`-algebra.
+    -- `F'[t]/(π)` is the base change of `F⟮a⟯`.
     have ha : IsIntegral F a := .of_finite F a
     let := AdjoinSimple.algebraAdjoinRoot F' ha
     have := AdjoinSimple.isScalarTower_adjoinRoot F' ha
     have := AdjoinSimple.isPushout_adjoinRoot F' ha
-    have h₁ : Algebra.IsPushout F F⟮a⟯ F' (AdjoinRoot ((minpoly F a).map (algebraMap F F'))) :=
-      .symm ‹_›
-    have h₂ : Algebra.IsPushout F E F' A := .symm ‹_›
-    let g : AdjoinRoot ((minpoly F a).map (algebraMap F F')) →ₐ[F'] A :=
-      Algebra.IsPushout.lift F' (IsScalarTower.toAlgHom F F⟮a⟯ A)
-    let := g.toRingHom.toAlgebra
-    have : IsScalarTower F' (AdjoinRoot ((minpoly F a).map (algebraMap F F'))) A :=
-      .of_algebraMap_eq' g.comp_algebraMap.symm
-    have : IsScalarTower F⟮a⟯ (AdjoinRoot ((minpoly F a).map (algebraMap F F'))) A :=
-      .of_algebraMap_eq fun x ↦ (Algebra.IsPushout.lift_algebraMap (R' := F')
-        (IsScalarTower.toAlgHom F F⟮a⟯ A) x).symm
-    have : IsScalarTower F (AdjoinRoot ((minpoly F a).map (algebraMap F F'))) A := .to₁₃₄ F F' _ A
-    have : Algebra.IsPushout F⟮a⟯ (AdjoinRoot ((minpoly F a).map (algebraMap F F'))) E A :=
-      .symm ((Algebra.IsPushout.comp_iff F F⟮a⟯ F' _).1 h₂)
     have (P : PrimeSpectrum (AdjoinRoot ((minpoly F a).map (algebraMap F F')))) :
         FiniteDimensional F' P.asIdeal.ResidueField := .residueField_of_isPushout F F' F⟮a⟯ _
     have hm : adjoin F {b | b ∈ [AdjoinSimple.gen F a]} = ⊤ := by simp

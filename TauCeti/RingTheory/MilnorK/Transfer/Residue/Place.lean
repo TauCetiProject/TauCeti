@@ -10,6 +10,7 @@ public import TauCeti.FieldTheory.FunctionField.Place.Extension.ResidueField
 public import TauCeti.RingTheory.MilnorK.Transfer.Residue.Fibre
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Fibre
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Fundamental
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 
 /-!
 # The residue formula for transfers at the places of a function field
@@ -118,10 +119,10 @@ theorem degreeMilnorResidue_towerTransfer_eq_of_forall_ne_of_finrank_prime [Norm
     by_cases hQ : Q = P'
     · subst hQ
       exact ⟨l', h', fun _ ↦ rfl⟩
-    · obtain ⟨m, hm⟩ := IntermediateField.fg_top
+    · obtain ⟨m, hm⟩ := IntermediateField.exists_adjoin_list_eq_top
         (IsLocalRing.ResidueField P.valuation.valuationSubring)
         (IsLocalRing.ResidueField Q.val.valuation.valuationSubring)
-      exact ⟨m.toList, by simpa using hm, fun h ↦ absurd h hQ⟩
+      exact ⟨m, hm, fun h ↦ absurd h hQ⟩
   choose m hm hmP using hex
   rw [degreeMilnorResidue_towerTransfer_eq_sum_of_finrank_prime hF hp P t ht s hs h hm x,
     Finset.sum_eq_single P' (fun Q _ hQ ↦ by rw [hx Q hQ, map_zero]) (by simp), hmP P' rfl]
