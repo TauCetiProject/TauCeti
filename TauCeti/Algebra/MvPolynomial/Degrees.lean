@@ -396,11 +396,13 @@ theorem totalDegree_polynomial_aeval (f : MvPolynomial σ R) (h : Polynomial R) 
   have hlead : (Polynomial.aeval f (Polynomial.C h.leadingCoeff * Polynomial.X ^ h.natDegree)
       ).totalDegree = h.natDegree * f.totalDegree := by
     simp [totalDegree_mul_of_isDomain, totalDegree_pow_of_isReduced, hf₀, hh₀]
+  have hlt : (Polynomial.aeval f h.eraseLead).totalDegree < (Polynomial.aeval f
+      (Polynomial.C h.leadingCoeff * Polynomial.X ^ h.natDegree)).totalDegree := by
+    rw [hlead]
+    exact (totalDegree_polynomial_aeval_le f _).trans_lt <|
+      Nat.mul_lt_mul_of_pos_right (h.eraseLead_natDegree_le.trans_lt (by omega)) hf
   conv_lhs => rw [← h.eraseLead_add_C_mul_X_pow, map_add]
-  rw [totalDegree_add_eq_right_of_totalDegree_lt, hlead]
-  rw [hlead]
-  exact (totalDegree_polynomial_aeval_le f _).trans_lt <|
-    Nat.mul_lt_mul_of_pos_right (h.eraseLead_natDegree_le.trans_lt (by omega)) hf
+  rw [totalDegree_add_eq_right_of_totalDegree_lt hlt, hlead]
 
 /-- Over a semiring without zero divisors, multiplying a polynomial by a nonzero constant and adding
 a constant does not change its total degree. -/

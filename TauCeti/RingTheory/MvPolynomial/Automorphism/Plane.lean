@@ -465,11 +465,12 @@ theorem _root_.AlgEquiv.totalDegree_inv_of_mem_triangularSubgroup
   obtain ⟨x, hx⟩ := (triangularSubgroupFinTwoEquiv R).surjective ⟨α, hα⟩
   obtain rfl : _ = α := congrArg Subtype.val hx
   have hq := affineProdUnitsAutHom_mem_affineSubgroup x.right
+  -- The inverse of the shear by `h` is the shear by `-h`, which has the same degree.
+  have hshear : (shearAutHom x.left)⁻¹.totalDegree = (shearAutHom x.left).totalDegree := by
+    simp [← map_inv]
   rw [coe_triangularSubgroupFinTwoEquiv, mul_inv_rev,
     AlgEquiv.totalDegree_mul_of_mem_affineSubgroup_left (inv_mem hq),
-    AlgEquiv.totalDegree_mul_of_mem_affineSubgroup_right hq, ← map_inv,
-    AlgEquiv.totalDegree_shearAutHom, AlgEquiv.totalDegree_shearAutHom, toAdd_inv,
-    Polynomial.natDegree_neg]
+    AlgEquiv.totalDegree_mul_of_mem_affineSubgroup_right hq, hshear]
 
 /-! ### Affine triangular automorphisms, and generators -/
 

@@ -110,12 +110,14 @@ private theorem totalDegree_mul_apply_X_of_triangular (hα : α ∈ triangularSu
     rw [totalDegree_polynomial_aeval, mul_comm, hdeg, max_eq_right (by omega)]
   have hy : (C (c : R) * β (X 1)).totalDegree ≤ (β (X 1)).totalDegree := by
     simpa using (totalDegree_C_mul_add_C (β (X 1)) c.ne_zero 0).le
+  have hlt : (C (c : R) * β (X 1)).totalDegree < (Polynomial.aeval (β (X 0)) p).totalDegree := by
+    rw [hp]
+    exact (hy.trans h).trans_lt <|
+      lt_mul_of_one_lt_right (β.totalDegree_apply_X_pos 0) (by omega)
+  have hβα : (β * α) (X 1) = C (c : R) * β (X 1) + Polynomial.aeval (β (X 0)) p := by
+    simp [h₁, Polynomial.algHom_toMvPolynomial]
   refine ⟨by simp [h₀, totalDegree_C_mul_add_C _ a.ne_zero], ?_⟩
-  rw [AlgEquiv.mul_apply, h₁, map_add, map_mul, algEquiv_C, Polynomial.algHom_toMvPolynomial,
-    totalDegree_add_eq_right_of_totalDegree_lt, hp]
-  rw [hp]
-  exact (hy.trans h).trans_lt <|
-    lt_mul_of_one_lt_right (β.totalDegree_apply_X_pos 0) (by omega)
+  rw [hβα, totalDegree_add_eq_right_of_totalDegree_lt hlt, hp]
 
 /-- Let `deg β(x) < deg β(y) = d` and `deg β(x) ∣ d`. Multiplying `β` on the right by an affine
 automorphism that is not triangular makes the degree of the image of `x` equal to `d`, and that of
@@ -129,9 +131,12 @@ private theorem totalDegree_mul_apply_X_of_affine (hα : α ∈ affineSubgroup (
   -- The coefficient of `y` decides which of the two images dominates.
   have key {p q r : R} (hq : q ≠ 0) :
       (C p * β (X 0) + C q * β (X 1) + C r).totalDegree = (β (X 1)).totalDegree := by
-    rw [add_assoc, totalDegree_add_eq_right_of_totalDegree_lt, totalDegree_C_mul_add_C _ hq]
-    rw [totalDegree_C_mul_add_C _ hq]
-    exact ((totalDegree_mul _ _).trans (by simp)).trans_lt h
+    have hy : (C q * β (X 1) + C r).totalDegree = (β (X 1)).totalDegree :=
+      totalDegree_C_mul_add_C _ hq r
+    have hlt : (C p * β (X 0)).totalDegree < (C q * β (X 1) + C r).totalDegree := by
+      rw [hy]
+      exact ((totalDegree_mul _ _).trans (by simp)).trans_lt h
+    rw [add_assoc, totalDegree_add_eq_right_of_totalDegree_lt hlt, hy]
   obtain ⟨p, q, r, h₀⟩ := totalDegree_le_one_iff_fin_two.1 (mem_affineSubgroup.1 hα 0)
   obtain ⟨t, s, w, h₁⟩ := totalDegree_le_one_iff_fin_two.1 (mem_affineSubgroup.1 hα 1)
   have hq : q ≠ 0 := by
