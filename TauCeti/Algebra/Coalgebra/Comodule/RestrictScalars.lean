@@ -340,8 +340,7 @@ theorem Hom.liftBaseChangeEquiv_comp {W : Type*} [AddCommMonoid W] [Module R W] 
   let := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
   let := Comodule.baseChange (R := R) (H := C) (M := V) A
   let := Comodule.baseChange (R := R) (H := C) (M := W) A
-  refine Hom.toLinearMap_injective (TensorProduct.AlgebraTensorModule.ext fun a w ↦ ?_)
-  simp
+  exact Hom.toLinearMap_injective <| by simp [LinearMap.liftBaseChange_comp]
 
 /-- The adjunction `Hom.liftBaseChangeEquiv` is natural in the comodule over `A ⊗[R] C`. -/
 theorem Hom.comp_liftBaseChangeEquiv (g : Hom A (A ⊗[R] C) M N)
@@ -353,8 +352,7 @@ theorem Hom.comp_liftBaseChangeEquiv (g : Hom A (A ⊗[R] C) M N)
   let := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
   let := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := N)
   let := Comodule.baseChange (R := R) (H := C) (M := V) A
-  refine Hom.toLinearMap_injective (TensorProduct.AlgebraTensorModule.ext fun a v ↦ ?_)
-  simp
+  exact Hom.toLinearMap_injective <| by simp [LinearMap.comp_liftBaseChange]
 
 end LiftBaseChange
 
