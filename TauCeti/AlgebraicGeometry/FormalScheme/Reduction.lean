@@ -39,43 +39,43 @@ variable {X : FormalScheme.{u}} {𝒥 : X.IdealSheafData} (h : 𝒥.IsIdealOfDef
 
 include h
 
-/-- The quotient projection kills exactly the sections of the ideal of definition. -/
-private theorem quotientι_app_eq_zero_iff :
-    h.quotientι.hom.c.app (op U) s = 0 ↔ s ∈ 𝒥.sections (op U) := by
-  rw [← mem_ker_sections_iff, h.ker_quotientι]
-
 /-- The basic open of the image is empty exactly for sections vanishing pointwise. -/
 private theorem basicOpen_quotientι_app_eq_bot_iff :
     h.quotientScheme.basicOpen (h.quotientι.hom.c.app (op U) s) = ⊥ ↔
       ∀ x : U, X.toLocallyRingedSpace.evaluation x s = 0 := by
   rw [← X.toLocallyRingedSpace.basicOpen_eq_bot_iff_forall_evaluation_eq_zero]
-  have e := LocallyRingedSpace.preimage_basicOpen h.quotientι.hom s
-  exact iff_of_eq (congrArg (· = ⊥) (e.symm.trans (by
-    ext x
-    exact iff_of_eq (congrArg (· ∈ X.toRingedSpace.basicOpen s) (h.quotientι_base_apply x)))))
+  have preimage_bot (W : Opens X) : (Opens.map h.quotientι.hom.base).obj W = ⊥ ↔ W = ⊥ := by
+    rw [← Opens.coe_eq_empty, Opens.map_coe, ← Opens.coe_eq_empty]
+    rw [← Set.preimage_empty (f := h.quotientι.hom.base)]
+    exact h.isHomeomorph_quotientι.surjective.preimage_injective.eq_iff
+  -- The quotient scheme has the underlying locally ringed space of the quotient.
+  refine Iff.trans ?_ (preimage_bot _)
+  exact iff_of_eq (congrArg (· = ⊥) (LocallyRingedSpace.preimage_basicOpen h.quotientι.hom s).symm)
 
 /-- On a quasi-compact open, a section vanishes at every point precisely when some
 single power belongs to the ideal of definition over the entire open. -/
 theorem mem_radical_sections_iff (hU : IsCompact (U : Set X)) :
     s ∈ (𝒥.sections (op U)).radical ↔ ∀ x : U, X.toLocallyRingedSpace.evaluation x s = 0 := by
+  rw [← h.ker_quotientι, Ideal.mem_radical_iff]
   let V : h.quotientScheme.Opens := (Opens.map h.quotientι.hom.base).obj U
   have hV : IsCompact (V : Set h.quotientScheme) :=
     h.isHomeomorph_quotientι.isProperMap.isCompact_preimage hU
   refine Iff.trans ?_ ((Scheme.isNilpotent_iff_basicOpen_eq_bot_of_isCompact
     (X := h.quotientScheme) (U := V) hV (h.quotientι.hom.c.app (op U) s)).trans
       (h.basicOpen_quotientι_app_eq_bot_iff (s := s)))
-  rw [Ideal.mem_radical_iff]
   refine exists_congr fun n ↦ ?_
-  rw [← h.quotientι_app_eq_zero_iff, map_pow]
+  rw [mem_ker_sections_iff, map_pow]
+  -- Pushforward sections over U are sections over V, with the same powers and zero.
   exact Iff.rfl
 
 /-- If the quotient is reduced, membership in the ideal of definition is equivalent to
 pointwise vanishing on any open. -/
 theorem mem_sections_iff_of_isReduced [IsReduced h.quotientScheme] :
     s ∈ 𝒥.sections (op U) ↔ ∀ x : U, X.toLocallyRingedSpace.evaluation x s = 0 := by
-  exact (h.quotientι_app_eq_zero_iff (s := s)).symm.trans
-    ((basicOpen_eq_bot_iff (X := h.quotientScheme)
-      (h.quotientι.hom.c.app (op U) s)).symm.trans (h.basicOpen_quotientι_app_eq_bot_iff (s := s)))
+  rw [← h.ker_quotientι, mem_ker_sections_iff]
+  -- Pushforward sections over U are sections of the quotient over the preimage of U.
+  exact (basicOpen_eq_bot_iff (X := h.quotientScheme)
+      (h.quotientι.hom.c.app (op U) s)).symm.trans (h.basicOpen_quotientι_app_eq_bot_iff (s := s))
 
 /-- An ideal of definition with reduced quotient is the greatest ideal of definition. -/
 theorem isGreatest_of_isReduced [IsReduced h.quotientScheme] :
@@ -84,8 +84,9 @@ theorem isGreatest_of_isReduced [IsReduced h.quotientScheme] :
     (le_iff_sections (R := X.sheaf) (N₁ := ℐ)).mpr fun U s hs ↦ ?_⟩
   refine (mem_sections_iff_of_isReduced (X := X) h (U := U.unop) (s := s)).mpr ?_
   refine (i.basicOpen_quotientι_app_eq_bot_iff (U := U.unop) (s := s)).mp ?_
-  have he := (i.quotientι_app_eq_zero_iff (U := U.unop) (s := s)).mpr hs
-  rw [he]
+  rw [← i.ker_quotientι, mem_ker_sections_iff] at hs
+  rw [hs]
+  -- The pushforward zero over U is the zero section on its preimage in the quotient.
   exact Scheme.basicOpen_zero _ _
 
 end TauCeti.FormalScheme.IdealSheafData.IsIdealOfDefinition
