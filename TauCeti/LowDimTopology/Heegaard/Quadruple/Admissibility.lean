@@ -18,14 +18,23 @@ Two rectangle domains of a pointed Heegaard quadruple diagram `(Σ, α, β, γ, 
 (`TauCeti.HeegaardQuadrupleRegionSystem.IsRectangleDomain`) with the same corners and basepoint
 multiplicities differ by a *quadruply periodic domain*, one whose boundary is a sum of whole
 curves. Among these are the sums of *doubly periodic domains*, the periodic domains of the six
-Heegaard diagrams formed by two of the four families. Ozsváth and Szabó call a quadruple *weakly
-admissible* when every nonzero sum of doubly periodic domains has both positive and negative
-coefficients (`TauCeti.HeegaardQuadrupleRegionSystem.WeaklyAdmissible`); then each class of domains
-modulo these sums contains only finitely many nonnegative domains
+Heegaard diagrams formed by two of the four families. We call a quadruple *weakly admissible* when
+every nonzero sum of doubly periodic domains has both positive and negative coefficients
+(`TauCeti.HeegaardQuadrupleRegionSystem.WeaklyAdmissible`); then each class of domains modulo these
+sums contains only finitely many nonnegative domains
 (`TauCeti.HeegaardQuadrupleRegionSystem.WeaklyAdmissible.finite_setOf_nonneg_sub_mem`), which is the
 finiteness behind the rectangle counts. As for triples, the condition quantifies over all doubly
 periodic domains, without restricting to those with zero pairing against the first Chern class of
 a spin^c structure.
+
+This is stronger than the condition that Ozsváth and Szabó call weak admissibility (§8.4.2), which
+concerns only the sums over the four sides `(Σ, α, β)`, `(Σ, β, γ)`, `(Σ, γ, δ)` and `(Σ, α, δ)`.
+Here the two diagonals `(Σ, α, γ)` and `(Σ, β, δ)` are included, because all rectangle domains with
+given corners and basepoint multiplicities are counted. Adding a periodic domain of a diagonal
+changes neither, so if one of these is nonzero and nonnegative, a single nonnegative rectangle
+domain gives infinitely many. The four-side condition does not exclude this, and
+`WeaklyAdmissible.finite_setOf_isRectangleDomain_basepoint_eq_nonneg` is false with it in place of
+`WeaklyAdmissible`.
 
 ## Main definitions
 
@@ -426,7 +435,9 @@ variable {Q}
 
 variable (Q) in
 /-- A Heegaard quadruple region system is weakly admissible when every nonzero sum of doubly
-periodic domains has both positive and negative coefficients. -/
+periodic domains has both positive and negative coefficients. The sums are over all six Heegaard
+diagrams of the quadruple. Ozsváth and Szabó (§8.4.2) ask this only for the sums over the four sides
+`(Σ, α, β)`, `(Σ, β, γ)`, `(Σ, γ, δ)` and `(Σ, α, δ)`, a weaker condition. -/
 def WeaklyAdmissible : Prop :=
   ∀ P ∈ Q.doublyPeriodicDomains, P ≠ 0 → (∃ r, 0 < P r) ∧ ∃ r, P r < 0
 
