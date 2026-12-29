@@ -46,6 +46,8 @@ constant independent of the number of coordinates.
 
 * `MeasureTheory.Measure.IsStandardGaussianLaw.integral_max_norm_sq_sub_zero_le`:
   `E (‖g‖² - s)⁺ ≤ exp (-s / 2)` for `s ≥ 0`.
+* `MeasureTheory.Measure.IsStandardGaussianLaw.eLpNorm_excess_two_le`:
+  the `L²` norm of `(‖g‖ - t)⁺` is at most `exp (-t² / 4)` for `t ≥ 0`.
 * `MeasureTheory.Measure.IsStandardGaussianLaw.integral_sup'_norm_sq_le`:
   `E maxᵢ ‖gᵢ‖² ≤ log N / ((1 + ‖I‖) / 2) + 1`.
 * `MeasureTheory.Measure.IsStandardGaussianLaw.eLpNorm_sup'_norm_two_le`: the `L²` norm of the
@@ -89,6 +91,31 @@ theorem IsStandardGaussianLaw.integral_max_norm_sq_sub_zero_le (hν : IsStandard
         rw [div_self (by linarith), mul_one]
         gcongr
         nlinarith
+
+/-- The excess of a standard real or circular complex Gaussian modulus above a nonnegative
+threshold `t` has `L²` norm at most `exp (-t² / 4)`. -/
+theorem IsStandardGaussianLaw.eLpNorm_excess_two_le (hν : IsStandardGaussianLaw ν)
+    {t : ℝ} (ht : 0 ≤ t) :
+    eLpNorm (fun z ↦ max (‖z‖ - t) 0) 2 ν ≤ ENNReal.ofReal (exp (-t ^ 2 / 4)) := by
+  have := hν.isProbabilityMeasure
+  have hid := hν.memLp_id (p := 2) ENNReal.ofNat_ne_top
+  have hm : MemLp (fun z ↦ max (‖z‖ - t) 0) 2 ν := by
+    refine hid.mono (by fun_prop) (.of_forall fun z ↦ ?_)
+    rw [Real.norm_eq_abs, abs_of_nonneg (le_max_right _ _)]
+    exact max_le (sub_le_self _ ht) (norm_nonneg _)
+  have hi : Integrable (fun z ↦ max (‖z‖ ^ 2 - t ^ 2) 0) ν :=
+    (hid.norm.integrable_sq.sub (integrable_const _)).pos_part
+  rw [hm.eLpNorm_two_eq_ofReal_sqrt_integral, show -t ^ 2 / 4 = -(t ^ 2 / 2) / 2 by ring,
+    exp_half]
+  refine ENNReal.ofReal_le_ofReal (sqrt_le_sqrt (le_trans ?_
+    (hν.integral_max_norm_sq_sub_zero_le (sq_nonneg t))))
+  refine integral_mono_of_nonneg (.of_forall fun _ ↦ sq_nonneg _) hi (.of_forall fun z ↦ ?_)
+  simp only [Real.norm_eq_abs, sq_abs]
+  rcases le_total ‖z‖ t with hz | hz
+  · rw [max_eq_right (sub_nonpos.mpr hz), zero_pow two_ne_zero]
+    exact le_max_right _ _
+  · rw [max_eq_left (sub_nonneg.mpr hz)]
+    exact le_max_of_le_left (by nlinarith [mul_nonneg ht (sub_nonneg.mpr hz)])
 
 /-- **Expected maximum of squared standard Gaussian moduli.** If each of `g₁, …, g_N` has a
 standard Gaussian law over `𝕜`, then `E maxᵢ ‖gᵢ‖² ≤ log N / ((1 + ‖I‖) / 2) + 1`.
