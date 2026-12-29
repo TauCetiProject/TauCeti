@@ -15,7 +15,6 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.Rank
 public import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import Mathlib.RingTheory.Flat.EquationalCriterion
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
-import TauCeti.AlgebraicGeometry.Modules.Pushforward.Unit
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.BaseChange
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.Pushforward.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
@@ -78,12 +77,12 @@ and its additivity and identity and composition comparisons.
   `pullbackPushforwardAdjunction`, `pushforwardId`, and `pushforwardComp`;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.pullbackPushforwardIso`: the base change
   isomorphism for the direct image along a finite locally free morphism;
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rank_pushforward_apply`: if `E` has rank `n` at
+  all points over `y`, the rank of `f_* E` at `y` is `n` times Mathlib's rank
+  `Scheme.Hom.finrank f y` of `f`. Over an affine open `U ∋ y` this is the tower formula for the
+  sections of `E` over `f⁻¹ U` (`PrimeSpectrum.rankAtStalk_eq_mul_of_forall_comap_eq`);
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rank_pushforward_unit_apply`: the rank of
-  `f_* 𝒪_X` at `y` is Mathlib's rank `Scheme.Hom.finrank f y` of `f`, which is defined through
-  the rank of the coordinate ring of `f⁻¹ U` over that of an affine open `U ∋ y`
-  (`Scheme.Hom.finrank_fromSpec_eq_finrank_SpecMap_appLE`); that coordinate ring is the module of
-  sections of `f_* 𝒪_X` over `U`, whose rank is that of `f_* 𝒪_X`
-  (`TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rankAtStalk_sections`);
+  `f_* 𝒪_X` at `y` is `Scheme.Hom.finrank f y`;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.pushforwardUnitIsoFreeOfIsPullback`: if
   `p_* 𝒪_{S'} ≅ 𝒪_S^I` for a finite locally free `p : S' ⟶ S`, then `f_* 𝒪_X ≅ 𝒪_Y^I` for every
   base change `f : X ⟶ Y` of `p`;
@@ -561,6 +560,39 @@ theorem pushforwardComp_inv_app_hom (f : X ⟶ Y) (g : Y ⟶ Z) [IsFinite f] [Fl
   simp only [pushforwardComp, NatIso.ofComponents_inv_app, ObjectProperty.isoMk_inv,
     Iso.trans_inv, eqToIso.inv, ObjectProperty.homMk_hom, Iso.app_inv, Category.assoc]
 
+/-- **The rank of a direct image.** Let `f : X ⟶ Y` be finite, flat and locally of finite
+presentation, and let `E` be a finite locally free sheaf on `X` that has rank `n` at all points over
+`y`. Then the rank of `f_* E` at `y` is `n` times the rank `Scheme.Hom.finrank f y` of `f`. -/
+theorem rank_pushforward_apply (E : FiniteLocallyFreeSheaf X) (f : X ⟶ Y) [IsFinite f] [Flat f]
+    [LocallyOfFinitePresentation f] {n : ℕ} (y : Y) (hE : ∀ x, f x = y → E.rank x = n) :
+    ((pushforward f).obj E).rank y = n * f.finrank y := by
+  obtain ⟨U, hU, hyU, -⟩ := exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top y)
+  obtain ⟨p, rfl⟩ : y ∈ Set.range hU.fromSpec := by rwa [hU.range_fromSpec]
+  have hV := hU.preimage f
+  -- Over the affine open `U ∋ y`, `f` is the spectrum of the finite flat map
+  -- `φ : Γ(Y, U) ⟶ Γ(X, f⁻¹ U)`, and the sections of `f_* E` over `U` are those of `E` over
+  -- `f⁻¹ U`.
+  have : (f.app U).hom.Finite := f.finite_app U hU
+  have : (f.app U).hom.Flat := by
+    rw [f.app_eq_appLE]
+    exact f.flat_appLE hU hV le_rfl
+  rw [f.finrank_fromSpec_eq_finrank_SpecMap_appLE hU p, ← f.app_eq_appLE,
+    ← rankAtStalk_sections _ hU p, pushforward_obj_obj]
+  algebraize [(f.app U).hom]
+  let : _root_.Module Γ(Y, U) Γ(E.obj, f ⁻¹ᵁ U) := .compHom _ (f.app U).hom
+  have : IsScalarTower Γ(Y, U) Γ(X, f ⁻¹ᵁ U) Γ(E.obj, f ⁻¹ᵁ U) :=
+    IsScalarTower.of_compHom _ _ _
+  let e : Γ((Scheme.Modules.pushforward f).obj E.obj, U) ≃ₗ[Γ(Y, U)] Γ(E.obj, f ⁻¹ᵁ U) :=
+    { AddEquiv.refl _ with map_smul' := pushforward_obj_smul f E.obj }
+  have ⟨_, _⟩ := E.obj.isFiniteLocallyFree_iff_forall_isAffineOpen.mp E.property _ hV
+  rw [Module.rankAtStalk_eq_of_equiv e]
+  refine (p.rankAtStalk_eq_mul_of_forall_comap_eq fun q hq ↦ ?_).trans
+    (congrArg (n * ·) (Scheme.Hom.finrank_SpecMap_algebraMap _ _ p).symm)
+  rw [rankAtStalk_sections _ hV]
+  have h := congr($(IsAffineOpen.SpecMap_appLE_fromSpec f hU hV le_rfl) q)
+  rw [← f.app_eq_appLE] at h
+  exact hE _ (h.symm.trans (congrArg hU.fromSpec hq))
+
 /-- **The rank of `f_* 𝒪_X` is the rank of `f`.** For a finite, flat, locally finitely presented
 morphism `f : X ⟶ Y`, the rank of the finite locally free sheaf `f_* 𝒪_X` at `y` is Mathlib's rank
 `Scheme.Hom.finrank f y` of the morphism `f` at `y`. -/
@@ -568,22 +600,10 @@ morphism `f : X ⟶ Y`, the rank of the finite locally free sheaf `f_* 𝒪_X` a
 theorem rank_pushforward_unit_apply (f : X ⟶ Y) [IsFinite f] [Flat f]
     [LocallyOfFinitePresentation f] (y : Y) :
     ((pushforward f).obj (𝟙_ (FiniteLocallyFreeSheaf X))).rank y = f.finrank y := by
-  set E := (pushforward f).obj (𝟙_ (FiniteLocallyFreeSheaf X))
-  obtain ⟨U, hU, hyU, -⟩ := exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top y)
-  obtain ⟨p, rfl⟩ : y ∈ Set.range hU.fromSpec := by rwa [hU.range_fromSpec]
-  -- Over the affine open `U ∋ y`, `f` is the spectrum of the finite flat map
-  -- `φ : Γ(Y, U) ⟶ Γ(X, f⁻¹ U)`, and the rank of `E` is that of its sections over `U`.
-  have : (f.app U).hom.Finite := f.finite_app U hU
-  have : (f.app U).hom.Flat := by
-    rw [f.app_eq_appLE]
-    exact f.flat_appLE hU (hU.preimage f) le_rfl
-  rw [f.finrank_fromSpec_eq_finrank_SpecMap_appLE hU p, ← E.rankAtStalk_sections hU p]
-  rw [← f.app_eq_appLE]
-  algebraize [(f.app U).hom]
-  let e : Γ(E.obj, U) ≃ₗ[Γ(Y, U)] Γ(X, f ⁻¹ᵁ U) :=
-    Scheme.Modules.pushforwardUnitSectionsLinearEquiv f U
-  rw [Module.rankAtStalk_eq_of_equiv e]
-  exact (Scheme.Hom.finrank_SpecMap_algebraMap _ _ p).symm
+  rw [(𝟙_ (FiniteLocallyFreeSheaf X)).rank_pushforward_apply f y fun x _ ↦
+    (isInvertible_iff_forall_rank_eq_one (𝟙_ (FiniteLocallyFreeSheaf X))).mp
+      (SheafOfModules.isInvertible_tensorUnit X) x,
+    one_mul]
 
 /-- **Freeness of the direct image of the structure sheaf is stable under base change.** Let
 `f : X ⟶ Y` be the base change of a finite, flat, locally finitely presented morphism

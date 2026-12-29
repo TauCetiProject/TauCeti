@@ -75,6 +75,8 @@ intertwines the conjugation action with the action of `Γ_root` on `P∨ / Q∨`
 * `RootPairing.image_coweightAffineHom_fundamentalAlcove`: a based automorphism preserves the
   fundamental alcove; `RootPairing.image_coweightAffineHom_closedFundamentalAlcove` is the version
   for the closed alcove.
+* `RootPairing.Base.affineSimpleRoot_map_coweightAffineHom`: a based automorphism permutes the
+  affine simple roots.
 * `RootPairing.image_coweightAffineHom_neg_fundamentalAlcove`: a based automorphism preserves the
   opposite `-A` of the fundamental alcove.
 * `RootPairing.map_basedAut_le_normalizer_fundamentalAlcoveStabilizer`: the based automorphisms
@@ -322,6 +324,17 @@ private lemma coweightAffineHom_apply_mem_closedFundamentalAlcove {g : P.Aut}
   rw [mem_closedFundamentalAlcove] at hx ⊢
   simp only [coweightAffineHom_apply, Equiv.root'_coweightEquiv_symm_apply, hθ]
   exact ⟨fun i hi ↦ hx.1 _ (hsupp i hi), hx.2⟩
+
+omit [Preorder R] in
+/-- **A based automorphism `δ` permutes the affine simple roots** as it permutes the affine nodes:
+it fixes `1 - θ` and carries `αᵢ` to `α_{δ i}`. -/
+theorem Base.affineSimpleRoot_map_coweightAffineHom {δ : P.Aut} (hδ : δ ∈ b.basedAut)
+    (k : Option b.support) (x : N) :
+    b.affineSimpleRoot (k.map (b.basedAutSupportPerm ⟨δ, hδ⟩)) (P.coweightAffineHom δ x) =
+      b.affineSimpleRoot k x := by
+  rcases k with _ | i
+  · simp [Equiv.root'_coweightEquiv_symm_apply, (indexEquiv_symm_highestRoot_and_mem_support hδ).1]
+  · simp [Equiv.root'_coweightEquiv_symm_apply]
 
 /-- **A based automorphism preserves the fundamental alcove.** -/
 theorem image_coweightAffineHom_fundamentalAlcove {g : P.Aut} (hg : g ∈ b.basedAut) :
