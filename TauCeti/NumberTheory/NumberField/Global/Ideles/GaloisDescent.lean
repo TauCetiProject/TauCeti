@@ -200,8 +200,8 @@ theorem mem_range_ideleClassExtension_iff [IsGalois K L] {c : IdeleClassGroup (�
   rw [ideleClassExtension_mk, hb, QuotientGroup.mk_div, div_eq_self, QuotientGroup.eq_one_iff]
   exact ⟨z, rfl⟩
 
-/-- **Extension of idele classes along a surjective `algebraMap` is bijective**: every idele class
-of `L` is fixed by the trivial group `Gal(L/K)`, so it descends to `K`. -/
+/-- **If `algebraMap K L` is surjective, so that it is an isomorphism of fields, then the extension
+map of idele classes `C_K → C_L` is bijective.** -/
 theorem ideleClassExtension_bijective (h : Function.Surjective (algebraMap K L)) :
     Function.Bijective (ideleClassExtension K L) := by
   have : IsGalois K L :=
@@ -209,6 +209,7 @@ theorem ideleClassExtension_bijective (h : Function.Surjective (algebraMap K L))
   have hσ (σ : L ≃ₐ[K] L) : σ = 1 := AlgEquiv.ext fun x ↦ by
     obtain ⟨c, rfl⟩ := h x
     exact σ.commutes c
+  -- Every idele class of `L` is fixed by the trivial group `Gal(L/K)`, so it descends to `K`.
   exact ⟨ideleClassExtension_injective K L, fun c ↦
     (mem_range_ideleClassExtension_iff K L).2 fun σ ↦ by rw [hσ σ, one_smul]⟩
 

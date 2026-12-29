@@ -35,7 +35,9 @@ All in the namespace `TauCeti.ClassFieldTheory`:
 * `relativeGlobalWeilTransition_inl`: on `C_M` it is the norm.
 * `isTransferHom_relativeGlobalWeilTransition`: over `Gal(M/L)` it is the transfer.
 * `exists_eq_conj_relativeGlobalWeilTransition`: it is unique up to conjugation by `C_L`.
-* `exists_relativeGlobalWeilTransition_comp_eq_conj`: compatibility in a tower.
+* `exists_relativeGlobalWeilTransition_self_eq_conj`,
+  `exists_relativeGlobalWeilTransition_comp_eq_conj`: for `L = M` it is a conjugation by `C_L`, and
+  in a tower the transition maps are compatible up to such a conjugation.
 
 ## References
 
@@ -96,19 +98,20 @@ private theorem map_inl_of_isTransferHom
   have : FiniteDimensional L M := FiniteDimensional.right K L M
   have : IsGalois L M := IsGalois.tower_top_of_isGalois K L M
   have := Fintype.ofFinite (AlgEquiv.restrictNormalHom L : Gal(M/K) →* Gal(L/K)).ker
-  have h := (hφ.apply_eq_inl_iff (ideleClassExtension_injective L M)
-    (((relativeGlobalWeilExtension K M).restrict _).inl c) (ideleClassNormMap L M c)).2 ?_
-  · rwa [restrict_inl] at h
+  obtain ⟨a, ha, -⟩ := hφ.exists_eq_inl (((relativeGlobalWeilExtension K M).restrict _).inl c)
+  rw [restrict_inl] at ha
+  rw [ha]
+  refine congrArg _ (ideleClassExtension_injective L M ?_)
   -- Both sides are the product of the conjugates of `c` under `Gal(M/L)`, which is the kernel of
   -- the restriction `Gal(M/K) → Gal(L/K)`.
   let e := (AlgEquiv.restrictNormalHom L).kerEquivOfRestrictNormalHom (L := L) (M := M)
     (MulEquiv.refl Gal(M/K)) (MonoidHom.id _) Function.injective_id fun _ ↦ rfl
   have he (σ) : (e σ).restrictScalars K = σ :=
     MonoidHom.restrictScalars_kerEquivOfRestrictNormalHom _ _ _ _ _ σ
-  rw [((inducesAction_relativeGlobalWeilExtension K M).restrict _).transfer_inl,
+  rw [hφ.map_eq_prod_smul (inducesAction_relativeGlobalWeilExtension K M) ha,
     Fintype.prod_equiv e.toEquiv _ (fun σ ↦ σ • c) fun σ ↦ by
-      rw [MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, ← ideleClass_restrictScalars_smul K,
-        he, Subgroup.smul_def]]
+      rw [MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, ← ideleClass_restrictScalars_smul K (e σ),
+        he]]
   induction c using QuotientGroup.induction_on with | H a => ?_
   rw [ideleClassExtension_ideleClassNormMap]
   refine Finset.prod_congr rfl fun σ _ ↦ ?_
@@ -172,6 +175,21 @@ theorem exists_eq_conj_relativeGlobalWeilTransition
   exact groupCohomology.isMulCoboundary₁_of_mem_coboundaries₁ _ <|
     (groupCohomology.H1π_eq_zero_iff (groupCohomology.cocyclesOfIsMulCocycle₁ hu)).1
       (Subsingleton.elim _ _)
+
+/-- The transition map of `K ⊆ L ⊆ L` is the conjugation by an element of `C_L`. -/
+theorem exists_relativeGlobalWeilTransition_self_eq_conj :
+    ∃ c : IdeleClassGroup (𝓞 L) L, ∀ w, relativeGlobalWeilTransition K L L w =
+      (relativeGlobalWeilExtension K L).inl c * w *
+        ((relativeGlobalWeilExtension K L).inl c)⁻¹ := by
+  have h := IsTransferHom.id (M := IdeleClassGroup (𝓞 L) L) (relativeGlobalWeilExtension K L)
+  simp only [← AlgEquiv.restrictNormalHom_id K L, ← ideleClassExtension_self] at h
+  obtain ⟨c, hc⟩ := exists_eq_conj_relativeGlobalWeilTransition h
+  refine ⟨c⁻¹, fun w ↦ ?_⟩
+  have hw := hc w
+  rw [MonoidHom.id_apply] at hw
+  rw [map_inv, inv_inv]
+  conv_rhs => rw [hw]
+  group
 
 /-- **The transition maps are compatible in a tower** `K ⊆ L ⊆ M ⊆ N`, up to conjugation by an
 element of `C_L`. -/

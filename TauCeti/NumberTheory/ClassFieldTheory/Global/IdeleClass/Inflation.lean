@@ -28,6 +28,8 @@ All in the namespace `TauCeti.ClassFieldTheory`:
 
 ## Main results
 
+* `ideleClassInfl_self`, `ideleClassInfl_comp`: inflation along `L = L` is the identity, and
+  inflation composes in a tower.
 * `ideleClassInv_ideleClassInfl`: inflation preserves the invariant.
 * `ideleClassInfl_two_injective`: inflation is injective in degree two.
 * `ideleClassInfl_ideleClassFundamentalClass`: inflation of the fundamental class of `L/K` is
@@ -86,6 +88,36 @@ theorem ideleClassInfl_apply (n : ℕ) (x : groupCohomology (ideleClassRep K L) 
     ideleClassInfl K L M n x =
       groupCohomology.map (AlgEquiv.restrictNormalHom L) (ideleClassInflHom K L M) n x :=
   (rfl)
+
+/-- Inflation along `K ⊆ L ⊆ L` is the identity. -/
+@[simp]
+theorem ideleClassInfl_self (n : ℕ) : ideleClassInfl K L L n = AddMonoidHom.id _ := by
+  ext x
+  rw [ideleClassInfl_apply, groupCohomology.map_congr (g := MonoidHom.id Gal(L/K))
+    (ψ := 𝟙 (ideleClassRep K L)) (AlgEquiv.restrictNormalHom_id K L) ?_ n, groupCohomology.map_id,
+    ModuleCat.id_apply, AddMonoidHom.id_apply]
+  refine LinearMap.ext fun c : Additive (IdeleClassGroup (𝓞 L) L) ↦ ?_
+  -- The identity morphism of representations is evaluated by definition.
+  exact (ideleClassInflHom_hom_apply K L L c).trans <| by
+    rw [ideleClassExtension_self, MonoidHom.id_apply, ofMul_toMul]; rfl
+
+/-- **Inflation composes in a tower** `K ⊆ L ⊆ M ⊆ N`. -/
+@[simp]
+theorem ideleClassInfl_comp [IsGalois K M] (N : Type) [Field N] [NumberField N] [Algebra K N]
+    [Algebra L N] [Algebra M N] [IsScalarTower K L N] [IsScalarTower K M N] [IsScalarTower L M N]
+    (n : ℕ) :
+    (ideleClassInfl K M N n).comp (ideleClassInfl K L M n) = ideleClassInfl K L N n := by
+  ext x
+  rw [AddMonoidHom.comp_apply, ideleClassInfl_apply, ideleClassInfl_apply, ideleClassInfl_apply,
+    ← ModuleCat.comp_apply, ← groupCohomology.map_comp]
+  refine DFunLike.congr_fun (congrArg ModuleCat.Hom.hom (groupCohomology.map_congr
+    (IsScalarTower.AlgEquiv.restrictNormalHom_comp K L M N).symm ?_ n)) x
+  refine LinearMap.ext fun c : Additive (IdeleClassGroup (𝓞 L) L) ↦ ?_
+  -- A composite of morphisms is evaluated by evaluating one after the other, by definition.
+  refine ((congrArg (ideleClassInflHom K M N).hom (ideleClassInflHom_hom_apply K L M c)).trans
+    (ideleClassInflHom_hom_apply K M N _)).trans
+      (Eq.trans ?_ (ideleClassInflHom_hom_apply K L N c).symm)
+  rw [← ideleClassExtension_comp L M N, toMul_ofMul, MonoidHom.comp_apply]
 
 variable [NumberField K] [IsGalois K M]
 

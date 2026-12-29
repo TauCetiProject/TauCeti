@@ -41,7 +41,8 @@ fundamental classes of a class formation satisfy, and transfer homomorphisms are
 * `GroupExtension.IsTransferHom.conj`, `GroupExtension.IsTransferHom.exists_eq_conj`: uniqueness up
   to conjugation by the kernel.
 * `GroupExtension.IsTransferHom.map_eq_prod_smul`: on the kernel it is the norm.
-* `GroupExtension.IsTransferHom.comp`: transitivity, for `q` surjective.
+* `GroupExtension.IsTransferHom.id`, `GroupExtension.IsTransferHom.comp`: the identity is a transfer
+  homomorphism, and transitivity, for `q` surjective.
 
 ## References
 
@@ -89,9 +90,7 @@ theorem rightHom_apply (h : S.IsTransferHom T q i φ) (e : E) :
 transfer. -/
 theorem exists_eq_inl (h : S.IsTransferHom T q i φ) (x : q.ker.comap S.rightHom) :
     ∃ a, φ x = T.inl a ∧ i a = (S.restrict q.ker).transfer x := by
-  obtain ⟨a, ha⟩ : φ x ∈ T.inl.range := by
-    rw [T.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, h.rightHom_apply]
-    exact x.property
+  obtain ⟨a, ha⟩ := T.rightHom_eq_one_iff.1 ((h.rightHom_apply x).trans x.property)
   exact ⟨a, ha.symm, h.map_eq_transfer x a ha.symm⟩
 
 /-- If `i` is injective, a transfer homomorphism is determined on the inverse image of `ker q` by
@@ -145,6 +144,20 @@ theorem exists_eq_conj [MulDistribMulAction Q A] (h : S.IsTransferHom T q i φ)
     rw [← h.rightHom_apply, ← inducesAction_iff.1 hT, T.inl_conjAct_comm, inv_mul_cancel_right]
   rw [map_inv, inv_inv, mul_assoc, hconj, ← mul_assoc, ← map_inv, ← map_mul, ← div_eq_inv_mul]
   rw [hφ e, ofSurjective_rightHom, MonoidHom.comp_apply, ha]
+
+variable (S) in
+/-- The identity is a transfer homomorphism over the identity. -/
+theorem id [Finite (MonoidHom.id G).ker] :
+    S.IsTransferHom S (MonoidHom.id G) (MonoidHom.id M) (MonoidHom.id E) := by
+  refine ⟨(MonoidHom.comp_id _).trans (MonoidHom.id_comp _).symm, fun x a ha ↦ ?_⟩
+  -- The kernel of the identity is trivial, so `1` represents its only element.
+  refine ((transfer_eq_prod_of_bijective (S := S.restrict _) (fun _ : Unit ↦ 1)
+    ⟨fun _ _ _ ↦ rfl, fun g ↦ ⟨(), Subtype.ext ?_⟩⟩ _root_.id (m := fun _ ↦ a) fun _ ↦
+      Subtype.ext ?_).trans (Fintype.prod_unique _)).symm
+  · rw [map_one, Subgroup.coe_one]
+    exact (MonoidHom.mem_ker.1 g.property).symm
+  · rw [one_mul, mul_one, restrict_inl]
+    exact ha
 
 /-- **Transitivity.** If `q` is surjective, the composite of a transfer homomorphism over `q` and a
 transfer homomorphism over `r` is a transfer homomorphism over `r ∘ q`. -/
@@ -209,7 +222,7 @@ private theorem map_cohomologyClass_mapFactorSet
       Nat.card q.ker • (factorSet σ hσ hS).cohomologyClass := by
   have := Fintype.ofFinite q.ker
   set β := s.mapFactorSet hs f hf
-  obtain ⟨Φ, hΦl, hΦr⟩ := s.exists_hom_mapFactorSet hs f hf
+  let Φ := s.toMapFactorSetHom hs f hf
   -- the action of `G` on `A` through `q`, for which `i` is equivariant
   let _ : MulDistribMulAction G A := .compHom A q
   let i' : A →*[G] M := { i with map_smul' := hi }
@@ -218,9 +231,9 @@ private theorem map_cohomologyClass_mapFactorSet
     (FactorSet.map_apply _ _ _).trans <| congrArg i <|
       (FactorSet.comap_apply _ _ _ _).trans (s.mapFactorSet_apply hs f hf _)
   have hright (e : E) : (Φ e).right = q (S.rightHom e) := by
-    simpa [hS'r] using DFunLike.congr_fun hΦr e
+    simpa [hS'r] using s.rightHom_toMapFactorSetHom hs f hf e
   have hΦ (x : q.ker.comap S.rightHom) : Φ x = FactorSet.inl _ (f x) := by
-    simpa [hS'l] using DFunLike.congr_fun hΦl x
+    simpa [hS'l] using s.toMapFactorSetHom_inl hs f hf x
   let ψ : E →* γ.Extension := MonoidHom.mk' (fun e ↦ ⟨i (Φ e).left, S.rightHom e⟩) fun e e' ↦ by
     ext
     · simp [FactorSet.Extension.mul_left, hright, hi, hγ]
@@ -240,7 +253,7 @@ private theorem map_cohomologyClass_mapFactorSet
         rw [restrict_inl] at this
         simp [ψ, ν, this, hif]
       · simp [ψ], by ext; simp [ψ]⟩
-  rw [FactorSet.map_cohomologyClass_eq_card_nsmul q.ker ν (hS.restrict q.ker).transfer_inl,
+  rw [TauCeti.groupCohomology.map_toRepHom_two_eq_card_nsmul q.ker ν (hS.restrict q.ker).transfer_inl,
     cohomologyClass_factorSet_groupExtension, FactorSet.cohomologyClass_map,
     FactorSet.cohomologyClass_comap, ← ModuleCat.comp_apply, ← groupCohomology.map_comp] at key
   rw [key]
@@ -283,14 +296,15 @@ theorem exists_isTransferHom (hS : S.InducesAction) (hT : T.InducesAction)
     simp [hS'l, MulAut.conjNormal_apply]
   obtain ⟨s, hs⟩ : ∃ s : S'.Section, s 1 = 1 :=
     ⟨normalizeSection S'.surjInvRightHom, normalizeSection_one _⟩
-  obtain ⟨Φ, hΦl, hΦr⟩ := s.exists_hom_mapFactorSet hs f hf
+  let Φ := s.toMapFactorSetHom hs f hf
   obtain ⟨ε⟩ := (nonempty_equiv_groupExtension_iff (s.mapFactorSet hs f hf) τ hτ hT).2 <| hinf <| by
     rw [hclass, map_cohomologyClass_mapFactorSet q i hS'l hS'r hi hS σ hσ f hf hif s hs]
   refine ⟨ε.symm.toMulEquiv.toMonoidHom.comp Φ, ?_, fun x a ha ↦ ?_⟩
   · ext e
-    rw [← hS'r, ← hΦr]
-    simp [← FactorSet.groupExtension_rightHom]
-  · have hx : Φ x = FactorSet.inl _ (f x) := by simpa [hS'l] using DFunLike.congr_fun hΦl x
+    rw [← hS'r, ← s.rightHom_toMapFactorSetHom hs f hf]
+    simp [Φ, ← FactorSet.groupExtension_rightHom]
+  · have hx : Φ x = FactorSet.inl _ (f x) := by
+      simpa [hS'l] using s.toMapFactorSetHom_inl hs f hf x
     have : ε.symm (Φ x) = T.inl (f x) := by
       rw [hx, ← FactorSet.groupExtension_inl, GroupExtension.Equiv.map_inl]
     rw [← hif, T.inl_injective (ha.symm.trans this)]

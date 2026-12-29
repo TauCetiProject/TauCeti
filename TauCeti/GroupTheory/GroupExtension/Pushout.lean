@@ -15,8 +15,7 @@ Let `1 → N → E → Q → 1` be a group extension, where `N` need not be abel
 a homomorphism to a `Q`-module `A` that is equivariant for the conjugation action of `E` on `N`. The
 factor set of a normalized section, which takes values in `N`, becomes after composition with `f` a
 factor set of `Q` with values in `A`. The extension of `Q` by `A` that it defines receives a
-homomorphism from `E` that is `f` on `N` and the identity on `Q`. It is the pushout of the extension
-along `f`.
+homomorphism from `E` that is `f` on `N` and the identity on `Q`.
 
 An example is the kernel `N` of `E → Q` for an extension `E` of a finite group `G` by an abelian
 group and a quotient `Q` of `G`, with the transfer as `f`.
@@ -24,11 +23,13 @@ group and a quotient `Q` of `G`, with the transfer as `f`.
 ## Main definitions
 
 * `GroupExtension.Section.mapFactorSet`: the factor set of `Q` with values in `A`.
+* `GroupExtension.Section.toMapFactorSetHom`: the homomorphism from `E` to the extension defined by
+  this factor set.
 
 ## Main results
 
-* `GroupExtension.Section.exists_hom_mapFactorSet`: the homomorphism from `E` to the extension
-  defined by this factor set.
+* `GroupExtension.Section.toMapFactorSetHom_inl`,
+  `GroupExtension.Section.rightHom_toMapFactorSetHom`: it is `f` on `N` and the identity on `Q`.
 
 ## References
 
@@ -58,26 +59,44 @@ theorem Section.mapFactorSet_apply (s : S.Section) (hs : s 1 = 1) (f : N →* A)
     (hf : ∀ e n, f (S.conjAct e n) = S.rightHom e • f n) (p : Q × Q) :
     s.mapFactorSet hs f hf p = f (factorSetFun s p) := (rfl)
 
-/-- **The pushout of an extension along an equivariant homomorphism `f : N →* A`**: there is a
+/-- **An extension maps to its push-out along an equivariant homomorphism `f : N →* A`**: the
 homomorphism from `E` to the extension of `Q` by `A` with factor set `s.mapFactorSet hs f hf` that
-is `f` on the kernels and the identity on `Q`. -/
-theorem Section.exists_hom_mapFactorSet (s : S.Section) (hs : s 1 = 1) (f : N →* A)
+is `f` on the kernels and takes the section `s` to the canonical section. -/
+noncomputable def Section.toMapFactorSetHom (s : S.Section) (hs : s 1 = 1) (f : N →* A)
     (hf : ∀ e n, f (S.conjAct e n) = S.rightHom e • f n) :
-    ∃ φ : E →* (s.mapFactorSet hs f hf).Extension,
-      φ.comp S.inl = (FactorSet.inl _).comp f ∧ (FactorSet.rightHom _).comp φ = S.rightHom := by
-  set α := s.mapFactorSet hs f hf
-  refine ⟨s.lift hs ((FactorSet.inl α).comp f) α.canonicalSection α.canonicalSection_one ?_ ?_,
-    ?_, ?_⟩
-  · intro q d
-    rw [MonoidHom.comp_apply, MonoidHom.comp_apply, α.mul_inl, hf, s.rightHom_section,
-      α.canonicalSection_apply]
-  · intro q r
-    rw [α.canonicalSection_mul, MonoidHom.comp_apply, s.mapFactorSet_apply]
-  · ext d
-    · simp
-    · simp
-  · refine s.hom_ext (fun d ↦ ?_) fun q ↦ ?_
-    · simp
-    · simp
+    E →* (s.mapFactorSet hs f hf).Extension :=
+  s.lift hs ((FactorSet.inl _).comp f) (s.mapFactorSet hs f hf).canonicalSection
+    (s.mapFactorSet hs f hf).canonicalSection_one
+    (fun q d ↦ by
+      rw [MonoidHom.comp_apply, MonoidHom.comp_apply, FactorSet.mul_inl, hf, s.rightHom_section,
+        FactorSet.canonicalSection_apply])
+    fun q r ↦ by
+      rw [FactorSet.canonicalSection_mul, MonoidHom.comp_apply, s.mapFactorSet_apply]
+
+section toMapFactorSetHom
+
+variable (s : S.Section) (hs : s 1 = 1) (f : N →* A)
+  (hf : ∀ e n, f (S.conjAct e n) = S.rightHom e • f n)
+
+/-- On the kernels, `s.toMapFactorSetHom hs f hf` is `f`. -/
+@[simp]
+theorem Section.toMapFactorSetHom_inl (n : N) :
+    s.toMapFactorSetHom hs f hf (S.inl n) = FactorSet.inl _ (f n) :=
+  s.lift_inl hs _ _ _ _ _ n
+
+/-- The homomorphism `s.toMapFactorSetHom hs f hf` takes `s` to the canonical section. -/
+@[simp]
+theorem Section.toMapFactorSetHom_section (q : Q) :
+    s.toMapFactorSetHom hs f hf (s q) = (s.mapFactorSet hs f hf).canonicalSection q :=
+  s.lift_section hs _ _ _ _ _ q
+
+/-- The homomorphism `s.toMapFactorSetHom hs f hf` is the identity on `Q`. -/
+@[simp]
+theorem Section.rightHom_toMapFactorSetHom (e : E) :
+    FactorSet.rightHom _ (s.toMapFactorSetHom hs f hf e) = S.rightHom e :=
+  DFunLike.congr_fun (f := (FactorSet.rightHom _).comp (s.toMapFactorSetHom hs f hf))
+    (s.hom_ext (fun d ↦ by simp) fun q ↦ by simp) e
+
+end toMapFactorSetHom
 
 end GroupExtension

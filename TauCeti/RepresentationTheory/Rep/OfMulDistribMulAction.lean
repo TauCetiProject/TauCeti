@@ -123,7 +123,9 @@ end TauCeti.Rep
 
 namespace MulDistribMulActionHom
 
-variable {G M N : Type} [Group G] [CommGroup M] [CommGroup N] [MulDistribMulAction G M]
+universe u
+
+variable {G : Type*} {M N : Type u} [Monoid G] [CommGroup M] [CommGroup N] [MulDistribMulAction G M]
   [MulDistribMulAction G N] (f : M →*[G] N)
 
 /-- An equivariant homomorphism `M →*[G] N` of `G`-modules, as a morphism of the representations
@@ -148,7 +150,7 @@ theorem toRepHom_id : (MulDistribMulActionHom.id G : M →*[G] M).toRepHom = �
   Rep.hom_ext <| (toRepHom_hom _).trans toIntertwiningMap_id
 
 @[simp]
-theorem toRepHom_comp {P : Type} [CommGroup P] [MulDistribMulAction G P] (g : N →*[G] P) :
+theorem toRepHom_comp {P : Type u} [CommGroup P] [MulDistribMulAction G P] (g : N →*[G] P) :
     (g.comp f).toRepHom = f.toRepHom ≫ g.toRepHom :=
   Rep.hom_ext <| by
     rw [toRepHom_hom, Rep.hom_comp, toRepHom_hom, toRepHom_hom]
@@ -158,11 +160,13 @@ end MulDistribMulActionHom
 
 namespace TauCeti.Rep
 
+universe u
+
 /-- If `G'` acts on `M` through `f : G' →* G`, the morphism given by a `G'`-equivariant homomorphism
 `φ : M →*[G'] N` along `f` is the identity of `M`, from the `G`-module to the `G'`-module, followed
 by the morphism of `G'`-representations given by `φ`. -/
-theorem mapOfMulDistribMulAction_eq_comp {G : Type*} {G' M N : Type} [Monoid G]
-    [Group G'] [CommGroup M] [CommGroup N] [MulDistribMulAction G M] [MulDistribMulAction G' M]
+theorem mapOfMulDistribMulAction_eq_comp {G G' : Type*} {M N : Type u} [Monoid G]
+    [Monoid G'] [CommGroup M] [CommGroup N] [MulDistribMulAction G M] [MulDistribMulAction G' M]
     [MulDistribMulAction G' N] (f : G' →* G) (hf : ∀ (g : G') (m : M), g • m = f g • m)
     (φ : M →*[G'] N) :
     mapOfMulDistribMulAction f (φ : M →* N) (fun g m ↦ by simp [← hf]) =
