@@ -52,11 +52,11 @@ global existence. Outside the domain the flow fixes its starting point.
 * `TauCeti.exists_norm_extChartAt_sub_le_of_hasMFDerivAt_mulRightInvariantVectorField`:
   a common linear bound on chart displacement in terms of the integral of a speed majorant.
 * `TauCeti.exists_pos_forall_mem_of_hasMFDerivAt_mulRightInvariantVectorField_of_integral_lt`:
-  an integrable majorant of the coefficient norm with small integral keeps any solution starting
-  at `1` near `1` throughout the interval.
+  an integrable majorant of the coefficient norm with small integral keeps any solution near
+  its starting point throughout the interval.
 * `TauCeti.exists_pos_forall_rightEvolution_mem`: smallness in `L¹` keeps the evolution near `1`.
 * `TauCeti.exists_pos_forall_mem_of_hasMFDerivAt_mulRightInvariantVectorField`: solutions with a
-  small coefficient stay near `1`.
+  small coefficient stay near their starting point.
 * `TauCeti.hasMFDerivAt_inv_mul_of_hasMFDerivAt_mulRightInvariantVectorField`: the group equation of
   the quotient of two solutions.
 * `TauCeti.tendsto_rightEvolution` and `TauCeti.continuous_rightEvolution_param`: on a real
@@ -88,23 +88,23 @@ section Small
 
 open MeasureTheory
 
-variable (I G) [ContMDiffMul I 1 G] in
-/-- **Integral displacement estimate in the identity chart.** There is a neighborhood of the
-identity and a common constant `C` such that every solution starting at `1` and remaining in the
-neighborhood moves in chart coordinates by at most `C` times the integral of any integrable
-majorant of the coefficient norm. -/
-theorem exists_norm_extChartAt_sub_le_of_hasMFDerivAt_mulRightInvariantVectorField :
-    ∃ C > 0, ∃ W ∈ 𝓝 (1 : G), W ⊆ (chartAt H (1 : G)).source ∧
-      ∀ (a : ℝ → E) (γ : ℝ → G) (s u : ℝ), s ≤ u → γ s = 1 →
+variable (I) [ContMDiffMul I 1 G] in
+/-- **Integral displacement estimate in a chart.** There is a neighborhood of `x` and a common
+constant `C` such that, for every solution remaining in the neighborhood, the distance between
+its endpoint coordinates is at most `C` times the integral of any integrable majorant of the
+coefficient norm. -/
+theorem exists_norm_extChartAt_sub_le_of_hasMFDerivAt_mulRightInvariantVectorField (x : G) :
+    ∃ C > 0, ∃ W ∈ 𝓝 x, W ⊆ (chartAt H x).source ∧
+      ∀ (a : ℝ → E) (γ : ℝ → G) (s u : ℝ), s ≤ u →
         ContinuousOn γ (Icc s u) → (∀ v ∈ Ioo s u, HasMFDerivAt 𝓘(ℝ, ℝ) I γ v
           ((1 : ℝ →L[ℝ] ℝ).smulRight (mulRightInvariantVectorField (I := I) (a v) (γ v)))) →
         ∀ B : ℝ → ℝ, IntervalIntegrable B volume s u → (∀ᵐ v, v ∈ Icc s u → ‖a v‖ ≤ B v) →
           MapsTo γ (Icc s u) W →
-          ‖extChartAt I (1 : G) (γ u) - extChartAt I (1 : G) 1‖ ≤ C * ∫ v in s..u, B v := by
+          ‖extChartAt I x (γ u) - extChartAt I x (γ s)‖ ≤ C * ∫ v in s..u, B v := by
   obtain ⟨C, hC, W, hW, hWs, hCW⟩ :=
-    exists_norm_mfderiv_extChartAt_mulRightInvariantVectorField_le I G
-  refine ⟨C, hC, W, hW, hWs, fun a γ s u hsu hγs hγc hγ B hB ha hγW ↦ ?_⟩
-  set φ := extChartAt I (1 : G)
+    exists_norm_mfderiv_extChartAt_mulRightInvariantVectorField_le I x
+  refine ⟨C, hC, W, hW, hWs, fun a γ s u hsu hγc hγ B hB ha hγW ↦ ?_⟩
+  set φ := extChartAt I x
   have hd (v : ℝ) (hv : v ∈ Ioo s u) :=
     Manifold.hasDerivAt_comp_curve (mdifferentiableAt_extChartAt (I := I)
       (hWs (hγW (Ioo_subset_Icc_self hv)))) (hγ v hv)
@@ -116,37 +116,37 @@ theorem exists_norm_extChartAt_sub_le_of_hasMFDerivAt_mulRightInvariantVectorFie
       rw [(hd v hv).deriv]
       exact (hCW (a v) _ (hγW hv')).trans (mul_le_mul_of_nonneg_left (h hv') hC.le))
     (hB.const_mul C)
-  rwa [Function.comp_apply, Function.comp_apply, hγs, intervalIntegral.integral_const_mul] at hbound
+  rwa [Function.comp_apply, Function.comp_apply, intervalIntegral.integral_const_mul] at hbound
 
 variable [ContMDiffMul I 1 G] [RegularSpace G]
 
-/-- **Small integral of a majorant keeps every solution near the identity.** For every
-neighborhood `U` of `1` there is `δ > 0` such that every solution of the right-invariant group
-equation starting at `1` stays in `U` on `[s, t]` if the norm of its coefficient is bounded almost
+/-- **Small integral of a majorant keeps every solution near its start.** For every
+neighborhood `U` of `x` there is `δ > 0` such that every solution of the right-invariant group
+equation starting at `x` stays in `U` on `[s, t]` if the norm of its coefficient is bounded almost
 everywhere there by an integrable function of integral less than `δ`. The solution need only
 be continuous on `[s, t]` and solve the equation on `(s, t)`. -/
 theorem exists_pos_forall_mem_of_hasMFDerivAt_mulRightInvariantVectorField_of_integral_lt
-    {U : Set G} (hU : U ∈ 𝓝 1) :
-    ∃ δ > 0, ∀ (a : ℝ → E) (γ : ℝ → G) (s t : ℝ), γ s = 1 →
+    {x : G} {U : Set G} (hU : U ∈ 𝓝 x) :
+    ∃ δ > 0, ∀ (a : ℝ → E) (γ : ℝ → G) (s t : ℝ), γ s = x →
       ContinuousOn γ (Icc s t) → (∀ u ∈ Ioo s t, HasMFDerivAt 𝓘(ℝ, ℝ) I γ u
         ((1 : ℝ →L[ℝ] ℝ).smulRight (mulRightInvariantVectorField (I := I) (a u) (γ u)))) →
       ∀ B : ℝ → ℝ, IntervalIntegrable B volume s t → (∀ᵐ v, v ∈ Icc s t → ‖a v‖ ≤ B v) →
         (∫ v in s..t, B v) < δ → ∀ u ∈ Icc s t, γ u ∈ U := by
-  -- `K` is a closed neighbourhood of `1` inside `U` on which right-invariant fields are bounded.
+  -- `K` is a closed neighbourhood of `x` inside `U` on which right-invariant fields are bounded.
   obtain ⟨C, hC, W, hW, hWs, hCW⟩ :=
-    exists_norm_extChartAt_sub_le_of_hasMFDerivAt_mulRightInvariantVectorField I G
+    exists_norm_extChartAt_sub_le_of_hasMFDerivAt_mulRightInvariantVectorField I x
   obtain ⟨K, hK, hKc, hKWU⟩ := exists_mem_nhds_isClosed_subset (inter_mem hW hU)
-  -- Points of the chart domain whose coordinates are `r`-close to those of `1` are interior to `K`.
-  obtain ⟨r, hr, hrK⟩ : ∃ r > 0, ∀ g ∈ (chartAt H (1 : G)).source,
-      ‖extChartAt I (1 : G) g - extChartAt I (1 : G) 1‖ < r → g ∈ interior K := by
-    have h : ∀ᶠ y in 𝓝 (extChartAt I (1 : G) 1), (extChartAt I (1 : G)).symm y ∈ interior K :=
-      (continuousAt_extChartAt_symm (I := I) (1 : G)).eventually_mem <| by
+  -- Points of the chart domain whose coordinates are `r`-close to those of `x` are interior to `K`.
+  obtain ⟨r, hr, hrK⟩ : ∃ r > 0, ∀ g ∈ (chartAt H x).source,
+      ‖extChartAt I x g - extChartAt I x x‖ < r → g ∈ interior K := by
+    have h : ∀ᶠ y in 𝓝 (extChartAt I x x), (extChartAt I x).symm y ∈ interior K :=
+      (continuousAt_extChartAt_symm (I := I) x).eventually_mem <| by
         rw [extChartAt_to_inv]
         exact interior_mem_nhds.2 hK
     obtain ⟨r, hr, hrK⟩ := Metric.eventually_nhds_iff.1 h
     refine ⟨r, hr, fun g hg hgr ↦ ?_⟩
-    have := hrK (y := extChartAt I (1 : G) g) (by rwa [dist_eq_norm])
-    rwa [(extChartAt I (1 : G)).left_inv (by rwa [extChartAt_source])] at this
+    have := hrK (y := extChartAt I x g) (by rwa [dist_eq_norm])
+    rwa [(extChartAt I x).left_inv (by rwa [extChartAt_source])] at this
   refine ⟨r / C, by positivity, fun a γ s t hγs hγc hγ B hB ha hδ ↦ ?_⟩
   -- While `γ` stays in `K`, its coordinates move by less than `r`, so it is in the interior of `K`.
   have hint (u : ℝ) (hu : u ∈ Icc s t) (huK : ∀ v ∈ Icc s u, γ v ∈ K) : γ u ∈ interior K := by
@@ -154,9 +154,11 @@ theorem exists_pos_forall_mem_of_hasMFDerivAt_mulRightInvariantVectorField_of_in
     refine hrK _ (hWs (hKWU (huK u (right_mem_Icc.2 hu.1))).1) ?_
     have hi : IntervalIntegrable B volume s u := hB.mono_set (by
       rwa [uIcc_of_le hu.1, uIcc_of_le (hu.1.trans hu.2)])
-    refine (hCW a γ s u hu.1 hγs
+    have hb := hCW a γ s u hu.1
       (hγc.mono hsub) (fun v hv ↦ hγ v (Ioo_subset_Ioo_right hu.2 hv))
-      B hi (ha.mono fun v h hv ↦ h (hsub hv)) fun v hv ↦ (hKWU (huK v hv)).1).trans_lt ?_
+      B hi (ha.mono fun v h hv ↦ h (hsub hv)) fun v hv ↦ (hKWU (huK v hv)).1
+    rw [hγs] at hb
+    refine hb.trans_lt ?_
     have hpos : 0 ≤ᵐ[volume.restrict (Ioc s t)] B :=
       (ae_restrict_iff' measurableSet_Ioc).mpr (ha.mono fun v h hv ↦
         (norm_nonneg _).trans (h (Ioc_subset_Icc_self hv)))
@@ -215,14 +217,14 @@ theorem exists_pos_forall_rightEvolution_mem {U : Set G} (hU : U ∈ 𝓝 1) :
       intervalIntegral.integral_symm]
     exact (neg_le_abs _).trans_lt hsmall
 
-/-- **Solutions of the group equation with a small coefficient stay near `1`.** For every
-neighbourhood `U` of `1` and every length `T` there is `δ > 0` such that on any interval `[s, t]`
-of length at most `T`, every continuous curve `γ` starting at `1` and solving
+/-- **Solutions of the group equation with a small coefficient stay near `x`.** For every
+neighbourhood `U` of `x` and every length `T` there is `δ > 0` such that on any interval `[s, t]`
+of length at most `T`, every continuous curve `γ` starting at `x` and solving
 `γ' u = dR_(γ u) (a u)` on `(s, t)` stays in `U` if `a` is bounded by `δ` almost everywhere on
 `[s, t]`. No measurability of `a` is required. -/
 theorem exists_pos_forall_mem_of_hasMFDerivAt_mulRightInvariantVectorField
-    {U : Set G} (hU : U ∈ 𝓝 1) (T : ℝ) :
-    ∃ δ > 0, ∀ (a : ℝ → E) (γ : ℝ → G) (s t : ℝ), t - s ≤ T → γ s = 1 →
+    {x : G} {U : Set G} (hU : U ∈ 𝓝 x) (T : ℝ) :
+    ∃ δ > 0, ∀ (a : ℝ → E) (γ : ℝ → G) (s t : ℝ), t - s ≤ T → γ s = x →
       ContinuousOn γ (Icc s t) → (∀ u ∈ Ioo s t, HasMFDerivAt 𝓘(ℝ, ℝ) I γ u
         ((1 : ℝ →L[ℝ] ℝ).smulRight (mulRightInvariantVectorField (I := I) (a u) (γ u)))) →
       (∀ᵐ u, u ∈ Icc s t → ‖a u‖ ≤ δ) → ∀ u ∈ Icc s t, γ u ∈ U := by
@@ -303,17 +305,10 @@ theorem tendsto_rightEvolution {ι : Type*} {l : Filter ι} {a : ι → ℝ → 
     (I := I) (G := G) hU (t - s)
   -- The adjoint action is jointly continuous. Compactness makes smallness at zero
   -- uniform along the reference solution.
-  have hAd : Continuous fun p : E × G ↦
-      show E from Lie.adjointContinuousLinearMap (I := I) p.2 p.1 := by
-    have h := (contMDiff_mulRightInvariantVectorFieldEquiv_symm (I := I) (G := G)
-      (m := 0) (n := 1) (by simp)).continuous.comp
-        (contMDiff_mulInvariantVectorField_modelSpace (m := 0) (n := 1) (by simp)).continuous
-    exact h.congr fun p ↦
-      GroupLieAlgebra.mulRightInvariantVectorFieldEquiv_symm_mulInvariantVectorField p.1 p.2
   let f : ℝ × E → E := fun p ↦ Lie.adjointContinuousLinearMap (I := I) (e p.1)⁻¹ p.2
   have hf (u : ℝ) (hu : u ∈ Icc s t) : ContinuousAt f (u, 0) :=
-    hAd.continuousAt.comp (continuousAt_snd.prodMk
-      ((hd ha₀ u hu).continuousAt.comp continuousAt_fst).inv)
+    (Lie.continuous_uncurry_adjointContinuousLinearMap (I := I) (G := G)).continuousAt.comp
+      (((hd ha₀ u hu).continuousAt.comp continuousAt_fst).inv.prodMk continuousAt_snd)
   obtain ⟨ε, hε, hεf⟩ := isCompact_Icc.exists_pos_forall_dist_lt
     (x := fun _ ↦ (0 : E)) continuousOn_const hf hδ
   filter_upwards [ha, Metric.tendstoUniformlyOn_iff.1 h ε hε] with i hi hiδ

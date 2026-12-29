@@ -43,6 +43,12 @@ The construction works over any nontrivially normed field. Its differential only
   left-invariant vector field of `X` at `g` is the right-invariant vector field of `Ad_g X` at `g`;
   `GroupLieAlgebra.mulRightInvariantVectorFieldEquiv_symm_mulInvariantVectorField` states this after
   translation back to the identity.
+* `TauCeti.Lie.continuous_uncurry_adjointContinuousLinearMap`: the tangent adjoint action is
+  jointly continuous for a `C¹` Lie group.
+* `TauCeti.Lie.continuous_adjointContinuousLinearMap_apply`: the adjoint action on a fixed Lie
+  algebra element is continuous in the group element.
+* `TauCeti.Lie.continuous_repr_adjoint`: for a finite-dimensional Lie algebra, the coordinates of
+  `Ad_g X` in a basis are continuous in `g`.
 * `TauCeti.Lie.mfderiv_mul_left_mulRightInvariantVectorField`: left translation by `g` carries the
   right-invariant vector field of `X` to that of `Ad_g X`.
 * `TauCeti.Lie.mfderiv_mul_left_mfderiv_inv`: translated back to the identity, the derivative of
@@ -435,6 +441,30 @@ theorem _root_.GroupLieAlgebra.mulRightInvariantVectorFieldEquiv_symm_mulInvaria
       adjointContinuousLinearMap (I := I) g X := by
   rw [ContinuousLinearEquiv.symm_apply_eq, mulRightInvariantVectorFieldEquiv_apply,
     mulInvariantVectorField_eq_mulRightInvariantVectorField_adjoint]
+
+/-- The adjoint action `(g, X) ↦ Ad_g X` of a `C¹` Lie group is jointly continuous. -/
+theorem continuous_uncurry_adjointContinuousLinearMap :
+    Continuous fun p : G × GroupLieAlgebra I G ↦ adjointContinuousLinearMap (I := I) p.1 p.2 := by
+  -- Translate the left-invariant field of `X` at `g` back to the identity on the right.
+  have h := (TauCeti.contMDiff_mulRightInvariantVectorFieldEquiv_symm (I := I) (G := G)
+    (m := 0) (n := 1) (by simp)).continuous.comp
+      (contMDiff_mulInvariantVectorField_modelSpace (m := 0) (n := 1) (by simp)).continuous
+  exact (h.comp continuous_swap).congr fun p ↦
+    GroupLieAlgebra.mulRightInvariantVectorFieldEquiv_symm_mulInvariantVectorField p.2 p.1
+
+/-- The adjoint action on a fixed Lie algebra element is continuous in the group element. -/
+theorem continuous_adjointContinuousLinearMap_apply (X : GroupLieAlgebra I G) :
+    Continuous fun g : G ↦ adjointContinuousLinearMap (I := I) g X :=
+  (continuous_uncurry_adjointContinuousLinearMap (I := I) (G := G)).comp
+    (continuous_id.prodMk continuous_const)
+
+/-- For a finite-dimensional Lie algebra over a complete field, the coordinates of `Ad_g X` in
+a basis are continuous in `g`. -/
+theorem continuous_repr_adjoint [CompleteSpace 𝕜] [FiniteDimensional 𝕜 E] {ι : Type*}
+    (b : Module.Basis ι 𝕜 (GroupLieAlgebra I G)) (X : GroupLieAlgebra I G) (i : ι) :
+    Continuous fun g : G ↦ b.repr (adjointContinuousLinearMap (I := I) g X) i :=
+  (LinearMap.continuous_of_finiteDimensional (b.coord i)).comp
+    (continuous_adjointContinuousLinearMap_apply X)
 
 /-- Pullback through inverse conjugation is the derivative of forward conjugation. -/
 theorem mpullback_conjugation (g x : G) (V : ∀ y : G, TangentSpace I y) :
