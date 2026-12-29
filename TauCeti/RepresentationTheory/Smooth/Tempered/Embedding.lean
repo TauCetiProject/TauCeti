@@ -9,6 +9,8 @@ public import TauCeti.NumberTheory.WeilNumber.Basic
 public import TauCeti.RepresentationTheory.Smooth.Tempered.Basic
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import TauCeti.Algebra.Group.Hom.Lift
+import TauCeti.Algebra.Group.Units.Basic
+import TauCeti.LinearAlgebra.Eigenspace.BaseChange
 import TauCeti.RepresentationTheory.LinearCharacter.BaseChange
 import TauCeti.RepresentationTheory.Smooth.BaseChange
 
@@ -70,8 +72,9 @@ namespace Representation
 
 section Weil
 
-variable {E F V m : Type*} [Field E] [CharZero E] [CommRing F] [Fintype m] [DecidableEq m]
-  [AddCommGroup V] [Module E V] (ρ : Representation E (GL m F) V) (q : ℝ)
+variable {E F V W m : Type*} [Field E] [CharZero E] [CommRing F] [Fintype m] [DecidableEq m]
+  [AddCommGroup V] [Module E V] [AddCommGroup W] [Module E W] (ρ : Representation E (GL m F) V)
+  (q : ℝ)
 
 /-- A representation of `GL m F` has **Weil exponents** for `q` if all values of its exponents along
 all rankings are Weil `q`-numbers of integer weights. For a nonzero representation with a central
@@ -88,6 +91,11 @@ theorem hasWeilExponents_def : HasWeilExponents ρ q ↔
   .rfl
 
 variable {ρ q}
+
+/-- Equivalent representations have Weil exponents together. -/
+theorem Equiv.hasWeilExponents_iff {σ : Representation E (GL m F) W} (e : ρ.Equiv σ) :
+    HasWeilExponents ρ q ↔ HasWeilExponents σ q := by
+  simp only [hasWeilExponents_def, e.isBlockExponent_iff]
 
 /-- The values of Weil exponents have the same absolute value at any two embeddings. -/
 theorem HasWeilExponents.norm_apply_eq (h : HasWeilExponents ρ q) (ι ι' : E →+* ℂ) {r : ℕ}
@@ -131,7 +139,9 @@ theorem hasUnitaryCentralCharacter_baseChangeAlong_iff :
     (ρ.baseChangeAlong ι).HasUnitaryCentralCharacter ↔
       ∃ ω : Fˣ →* Eˣ, (∀ z v, ρ (GeneralLinearGroup.scalar m z) v = (ω z : E) • v) ∧
         ∀ z, ‖ι (ω z)‖ = 1 := by
+  -- The structure homomorphism of the `E`-algebra `ℂ` is `ι` by definition.
   let := ι.toAlgebra
+  have hι : algebraMap E ℂ = ι := RingHom.algebraMap_toAlgebra ι
   refine (ρ.baseChangeAlgebraMapEquiv (B := ℂ)).hasUnitaryCentralCharacter_iff.symm.trans ?_
   rw [hasUnitaryCentralCharacter_iff]
   constructor
@@ -139,34 +149,37 @@ theorem hasUnitaryCentralCharacter_baseChangeAlong_iff :
     cases subsingleton_or_nontrivial V with
     | inl _ => exact ⟨1, fun _ _ ↦ Subsingleton.elim _ _, by simp⟩
     | inr _ =>
-      -- A linear functional `f` with `f v₀ = 1` sends `ρ z v₀` to `ω z`, so `ω` has values in `E`.
-      obtain ⟨v₀, hv₀⟩ := exists_ne (0 : V)
-      obtain ⟨f, hf⟩ := Module.Projective.exists_dual_eq_one E hv₀
-      obtain ⟨ω₀, rfl, -⟩ := (ω.existsUnique_comp_eq_iff_of_injective _
-          (Units.map_injective (algebraMap E ℂ).injective)).2 fun z ↦ by
-        have hz : algebraMap E ℂ (f (ρ (GeneralLinearGroup.scalar m z) v₀)) = ω z := by
-          simpa [baseChange_apply, hf, Algebra.smul_def, TensorProduct.smul_tmul'] using
-            congrArg ((_root_.TensorProduct.rid E ℂ).toLinearMap ∘ₗ f.lTensor ℂ) (hω z (1 ⊗ₜ v₀))
-        exact ⟨Units.mk0 _ fun h ↦ (ω z).ne_zero (by rw [← hz, h, map_zero]), Units.ext hz⟩
       have hinj := Module.FaithfullyFlat.tensorProduct_mk_injective (A := E) (B := ℂ) V
-      refine ⟨ω₀, fun z v ↦ hinj ?_, by simpa [RingHom.algebraMap_toAlgebra] using hω1⟩
-      simpa [baseChange_apply, TensorProduct.smul_tmul', TensorProduct.tmul_smul,
-        Algebra.smul_def] using hω z (1 ⊗ₜ v)
+      -- For `v₀ ≠ 0` the vector `1 ⊗ v₀` has the eigenvalue `ω z`, which therefore lies in `E`.
+      obtain ⟨v₀, hv₀⟩ := exists_ne (0 : V)
+      obtain ⟨ω₀, rfl, -⟩ := (ω.existsUnique_comp_eq_iff_of_injective
+          (Units.map (algebraMap E ℂ : E →* ℂ))
+          (Units.map_injective (algebraMap E ℂ).injective)).2 fun z ↦ by
+        have hz : Module.End.HasEigenvector ((ρ (GeneralLinearGroup.scalar m z)).baseChange ℂ)
+            (ω z : ℂ) (1 ⊗ₜ v₀) :=
+          Module.End.hasEigenvector_iff.2
+            ⟨Module.End.mem_eigenspace_iff.2 (by rw [← baseChange_apply, hω]),
+              (map_ne_zero_iff (TensorProduct.mk E ℂ V 1) hinj).2 hv₀⟩
+        obtain ⟨c, hc, -⟩ := Module.End.hasEigenvector_baseChange_one_tmul_iff.1 hz
+        exact (mem_range_iff_exists_units_map_eq (algebraMap E ℂ) (ω z)).1 ⟨c, hc⟩
+      refine ⟨ω₀, fun z v ↦ hinj ?_, by simpa [hι] using hω1⟩
+      simpa only [baseChange_apply, LinearMap.baseChange_tmul, MonoidHom.comp_apply, Units.coe_map,
+        MonoidHom.coe_ofClass, algebraMap_smul, ← TensorProduct.tmul_smul,
+        TensorProduct.mk_apply] using hω z (1 ⊗ₜ v)
   · rintro ⟨ω, hω, hω1⟩
-    refine ⟨(Units.map (ι : E →* ℂ)).comp ω, fun z v ↦ ?_, hω1⟩
+    refine ⟨(Units.map (ι : E →* ℂ)).comp ω, fun z v ↦ ?_, by simpa using hω1⟩
     induction v using TensorProduct.inductionOn with
     | tmul c v =>
-      -- The structure homomorphism of the `E`-algebra `ℂ` is `ι` by definition.
       rw [baseChange_apply, LinearMap.baseChange_tmul, hω, TensorProduct.tmul_smul,
-        ← algebraMap_smul ℂ (ω z : E), RingHom.algebraMap_toAlgebra]
+        ← algebraMap_smul ℂ (ω z : E), hι]
       simp
     | add x y hx hy => rw [map_add, hx, hy, smul_add]
 
 end CentralCharacter
 
-variable {E F V m : Type*} [Field E] [Field F] [ValuativeRel F] [TopologicalSpace F]
+variable {E F V W m : Type*} [Field E] [Field F] [ValuativeRel F] [TopologicalSpace F]
   [IsNonarchimedeanLocalField F] [Fintype m] [DecidableEq m] [AddCommGroup V] [Module E V]
-  (ι : E →+* ℂ) (ρ : Representation E (GL m F) V)
+  [AddCommGroup W] [Module E W] (ι : E →+* ℂ) (ρ : Representation E (GL m F) V)
 
 /-- A representation `ρ` of `GL m F` over a field `E` is **`ι`-tempered** for a field embedding
 `ι : E →+* ℂ` if the complex representation `ℂ ⊗[E, ι] ρ` is tempered. -/
@@ -200,6 +213,22 @@ theorem isAbsolutelyTempered_def :
     IsAbsolutelyTempered ρ ↔ ∀ ι : E →+* ℂ, IsIotaTempered ι ρ :=
   .rfl
 
+/-- Equivalent representations are `ι`-tempered together. -/
+theorem Equiv.isIotaTempered_iff {σ : Representation E (GL m F) W} (e : ρ.Equiv σ) :
+    IsIotaTempered ι ρ ↔ IsIotaTempered ι σ :=
+  (e.baseChangeAlong ι).isTempered_iff
+
+/-- Equivalent representations satisfy Casselman's strict criterion at `ι` together. -/
+theorem Equiv.satisfiesIotaStrictCasselmanCriterion_iff {σ : Representation E (GL m F) W}
+    (e : ρ.Equiv σ) :
+    SatisfiesIotaStrictCasselmanCriterion ι ρ ↔ SatisfiesIotaStrictCasselmanCriterion ι σ :=
+  (e.baseChangeAlong ι).satisfiesStrictCasselmanCriterion_iff
+
+/-- Equivalent representations are absolutely tempered together. -/
+theorem Equiv.isAbsolutelyTempered_iff {σ : Representation E (GL m F) W} (e : ρ.Equiv σ) :
+    IsAbsolutelyTempered ρ ↔ IsAbsolutelyTempered σ :=
+  forall_congr' fun _ ↦ e.isIotaTempered_iff
+
 /-- A representation satisfying Casselman's strict criterion at `ι` is `ι`-tempered. -/
 theorem SatisfiesIotaStrictCasselmanCriterion.isIotaTempered
     (h : SatisfiesIotaStrictCasselmanCriterion ι ρ) : IsIotaTempered ι ρ :=
@@ -218,14 +247,15 @@ theorem isIotaTempered_ofLinearCharacter_iff [Subsingleton m] {χ : GL m F →* 
     IsIotaTempered ι (ofLinearCharacter χ) ↔ IsSmoothCharacter χ ∧
       ∀ z, ‖ι (χ (GeneralLinearGroup.scalar m z))‖ = 1 := by
   let := ι.toAlgebra
+  -- The structure homomorphism of the `E`-algebra `ℂ` is `ι` by definition.
+  have hι : algebraMap E ℂ = ι := RingHom.algebraMap_toAlgebra ι
   obtain ⟨e⟩ := nonempty_equiv_baseChange_ofLinearCharacter (A := ℂ) χ
   have hker : ((Units.map (algebraMap E ℂ : E →* ℂ)).comp χ).ker = χ.ker :=
     MonoidHom.ker_comp_of_injective _ _ (Units.map_injective (algebraMap E ℂ).injective)
   refine ((ofLinearCharacter χ).baseChangeAlgebraMapEquiv (B := ℂ)).isTempered_iff.symm.trans ?_
   rw [e.isTempered_iff, isTempered_ofLinearCharacter_iff, isSmoothCharacter_iff, hker,
     ← isSmoothCharacter_iff]
-  -- The structure homomorphism of the `E`-algebra `ℂ` is `ι` by definition.
-  simp [RingHom.algebraMap_toAlgebra]
+  simp [hι]
 
 section Criterion
 
@@ -239,11 +269,9 @@ theorem isIotaTempered_iff : IsIotaTempered ι ρ ↔ IsAdmissible ρ ∧
       ∀ z, ‖ι (ω z)‖ = 1) ∧
     ∀ ⦃r : ℕ⦄ (b : m → Fin r) (χ : (Fin r → Fˣ) →* Eˣ), IsBlockExponent ρ b χ →
       ∀ a ∈ blockNegativeCone F b, ‖ι (χ a)‖ ^ 2 ≤ blockScalarModulus F b a := by
-  rw [isIotaTempered_def, isTempered_iff, isAdmissible_baseChangeAlong_iff,
-    hasUnitaryCentralCharacter_baseChangeAlong_iff]
-  refine and_congr_right' (and_congr_right' (forall₂_congr fun r b ↦ ?_))
-  simp only [isBlockExponent_baseChangeAlong_iff]
-  exact ⟨fun h χ hχ a ha ↦ h _ ⟨χ, rfl, hχ⟩ a ha, fun h _ ⟨χ, h', hχ⟩ a ha ↦ h' ▸ h χ hχ a ha⟩
+  simp only [isIotaTempered_def, isTempered_iff, isAdmissible_baseChangeAlong_iff,
+    hasUnitaryCentralCharacter_baseChangeAlong_iff, forall_isBlockExponent_baseChangeAlong_iff,
+    MonoidHom.comp_apply, Units.coe_map, MonoidHom.coe_ofClass]
 
 /-- **Casselman's strict criterion at `ι`** in terms of the central character and the exponents of
 `ρ` itself, over an algebraically closed field `E`. -/
@@ -255,11 +283,10 @@ theorem satisfiesIotaStrictCasselmanCriterion_iff : SatisfiesIotaStrictCasselman
       ∀ a ∈ blockNegativeCone F b, (∃ i j, normalizedAbsoluteValue F (a (b i) : F) ≠
         normalizedAbsoluteValue F (a (b j) : F)) →
           ‖ι (χ a)‖ ^ 2 < blockScalarModulus F b a := by
-  rw [satisfiesIotaStrictCasselmanCriterion_def, satisfiesStrictCasselmanCriterion_iff,
-    isAdmissible_baseChangeAlong_iff, hasUnitaryCentralCharacter_baseChangeAlong_iff]
-  refine and_congr_right' (and_congr_right' (forall₂_congr fun r b ↦ ?_))
-  simp only [isBlockExponent_baseChangeAlong_iff]
-  exact ⟨fun h χ hχ a ha ↦ h _ ⟨χ, rfl, hχ⟩ a ha, fun h _ ⟨χ, h', hχ⟩ a ha ↦ h' ▸ h χ hχ a ha⟩
+  simp only [satisfiesIotaStrictCasselmanCriterion_def, satisfiesStrictCasselmanCriterion_iff,
+    isAdmissible_baseChangeAlong_iff, hasUnitaryCentralCharacter_baseChangeAlong_iff,
+    forall_isBlockExponent_baseChangeAlong_iff, MonoidHom.comp_apply, Units.coe_map,
+    MonoidHom.coe_ofClass]
 
 variable [CharZero E] {q : ℝ}
 
@@ -268,21 +295,16 @@ field `E`. If all values of the exponents of `ρ` are Weil `q`-numbers of intege
 is `ι`-tempered for one embedding exactly when it is for another. -/
 theorem HasWeilExponents.isIotaTempered_iff (h : HasWeilExponents ρ q) (ι ι' : E →+* ℂ) :
     IsIotaTempered ι ρ ↔ IsIotaTempered ι' ρ := by
-  rw [Representation.isIotaTempered_iff, Representation.isIotaTempered_iff,
-    h.exists_norm_centralCharacter_eq_one_iff ι ι']
-  refine and_congr_right' (and_congr_right' <| forall₄_congr fun r b χ hχ ↦ ?_)
-  simp only [h.norm_apply_eq ι ι' hχ]
+  grind [Representation.isIotaTempered_iff, h.exists_norm_centralCharacter_eq_one_iff ι ι',
+    HasWeilExponents.norm_apply_eq]
 
 /-- **Independence of the embedding for Casselman's strict criterion**, for a representation with
 Weil exponents over an algebraically closed field `E`. -/
 theorem HasWeilExponents.satisfiesIotaStrictCasselmanCriterion_iff (h : HasWeilExponents ρ q)
     (ι ι' : E →+* ℂ) :
     SatisfiesIotaStrictCasselmanCriterion ι ρ ↔ SatisfiesIotaStrictCasselmanCriterion ι' ρ := by
-  rw [Representation.satisfiesIotaStrictCasselmanCriterion_iff,
-    Representation.satisfiesIotaStrictCasselmanCriterion_iff,
-    h.exists_norm_centralCharacter_eq_one_iff ι ι']
-  refine and_congr_right' (and_congr_right' <| forall₄_congr fun r b χ hχ ↦ ?_)
-  simp only [h.norm_apply_eq ι ι' hχ]
+  grind [Representation.satisfiesIotaStrictCasselmanCriterion_iff,
+    h.exists_norm_centralCharacter_eq_one_iff ι ι', HasWeilExponents.norm_apply_eq]
 
 /-- **Tempered at one embedding implies absolutely tempered**, for a representation with Weil
 exponents over an algebraically closed field `E`. -/

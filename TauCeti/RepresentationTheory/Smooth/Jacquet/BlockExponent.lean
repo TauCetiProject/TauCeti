@@ -36,7 +36,9 @@ monotone rankings, whose parabolic subgroups are the standard ones, already give
   smooth.
 * `Representation.isBlockExponent_baseChange_iff`,
   `Representation.isBlockExponent_baseChangeAlong_iff`: the exponents of a scalar extension of a
-  representation over an algebraically closed field.
+  representation over an algebraically closed field;
+  `Representation.forall_isBlockExponent_baseChangeAlong_iff` is the form for a condition on all
+  exponents.
 
 ## References
 
@@ -157,9 +159,19 @@ theorem isBlockExponent_baseChange_iff [IsAlgClosed k] {L : Type*} [Field L] [Al
 theorem isBlockExponent_baseChangeAlong_iff [IsAlgClosed k] {L : Type*} [Field L] {φ : k →+* L}
     {χ : (α → Fˣ) →* Lˣ} : IsBlockExponent (ρ.baseChangeAlong φ) b χ ↔
       ∃ χ₀ : (α → Fˣ) →* kˣ, (Units.map (φ : k →* L)).comp χ₀ = χ ∧ IsBlockExponent ρ b χ₀ :=
+  -- The structure homomorphism of the `k`-algebra `L` is `φ` by definition.
   letI := φ.toAlgebra
   (ρ.baseChangeAlgebraMapEquiv (B := L)).isBlockExponent_iff.symm.trans
     isBlockExponent_baseChange_iff
+
+/-- A condition holds for all exponents after an extension of scalars along a homomorphism of fields
+`φ : k →+* L` with `k` algebraically closed exactly when it holds for `φ ∘ χ` for all exponents `χ`
+of `ρ`. -/
+theorem forall_isBlockExponent_baseChangeAlong_iff [IsAlgClosed k] {L : Type*} [Field L]
+    {φ : k →+* L} {P : ((α → Fˣ) →* Lˣ) → Prop} :
+    (∀ χ, IsBlockExponent (ρ.baseChangeAlong φ) b χ → P χ) ↔
+      ∀ χ, IsBlockExponent ρ b χ → P ((Units.map (φ : k →* L)).comp χ) := by
+  simp [isBlockExponent_baseChangeAlong_iff]
 
 end Field
 

@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.TorsionBy
 import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.RingTheory.Flat.Equalizer
 import TauCeti.Algebra.Group.Hom.Lift
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Algebra.Module.Torsion.Localization
 import TauCeti.FieldTheory.IsAlgClosed.Factor
 import TauCeti.LinearAlgebra.Eigenspace.BaseChange
@@ -154,12 +155,8 @@ theorem charEigenspace_baseChange_ne_bot_iff {k L W : Type*} [Field k] [IsAlgClo
       have hg : End.HasEigenvalue ((ρ g).baseChange L) (χ g : L) :=
         End.hasEigenvalue_of_hasEigenvector (End.hasEigenvector_iff.2
           ⟨End.mem_eigenspace_iff.2 (by rw [← baseChange_apply, hx]), hx0⟩)
-      obtain ⟨c, hc⟩ :=
-        TauCeti.IsAlgClosed.isIntegral_iff_mem_range.1 hg.isAlgebraic_of_baseChange.isIntegral
-      have hc0 : c ≠ 0 := by
-        rintro rfl
-        exact (χ g).ne_zero (by rw [← hc, map_zero])
-      exact ⟨Units.mk0 c hc0, Units.ext hc⟩
+      exact (TauCeti.mem_range_iff_exists_units_map_eq (algebraMap k L) (χ g)).1
+        (TauCeti.IsAlgClosed.isIntegral_iff_mem_range.1 hg.isAlgebraic_of_baseChange.isIntegral)
     refine ⟨χ₀, hχ₀, fun h0 ↦ h ?_⟩
     rw [← hχ₀, charEigenspace_baseChange_of_free, h0, Submodule.baseChange_bot]
   · rintro ⟨χ₀, rfl, h⟩ h0

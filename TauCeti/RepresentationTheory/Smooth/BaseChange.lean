@@ -196,6 +196,7 @@ theorem isAdmissible_baseChange_iff (ρ : Representation A G V) :
 theorem isAdmissible_baseChangeAlong_iff {k L W : Type*} [Field k] [Field L] [AddCommGroup W]
     [Module k W] (φ : k →+* L) (ρ : Representation k G W) :
     IsAdmissible (ρ.baseChangeAlong φ) ↔ IsAdmissible ρ :=
+  -- The structure homomorphism of the `k`-algebra `L` is `φ` by definition.
   letI := φ.toAlgebra
   (ρ.baseChangeAlgebraMapEquiv (B := L)).isAdmissible_iff.symm.trans
     (isAdmissible_baseChange_iff L ρ)

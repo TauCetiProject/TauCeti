@@ -24,6 +24,8 @@ endomorphisms such as the Frobenius of a field `k` of characteristic `p`, where
 
 * `Representation.baseChangeAlgebraMapEquiv`: for the structure homomorphism of an algebra this
   is `Representation.baseChange`.
+* `Representation.Equiv.baseChangeAlong`: extension of scalars along `φ` transports an equivalence
+  of representations.
 
 ## Main results
 
@@ -83,6 +85,37 @@ def baseChangeAlgebraMapEquiv [Algebra A B] (ρ : Representation A G V) :
 theorem baseChangeAlgebraMapEquiv_tmul [Algebra A B] (ρ : Representation A G V) (b : B) (v : V) :
     ρ.baseChangeAlgebraMapEquiv (b ⊗ₜ[A] v) = (TensorAlong.tmul b v : TensorAlong _ V) :=
   TensorAlong.algebraMapEquiv_tmul b v
+
+section Equiv
+
+variable {W : Type*} [AddCommMonoid W] [Module A W] {ρ : Representation A G V}
+  {σ : Representation A G W}
+
+/-- **Extension of scalars along a ring homomorphism transports an equivalence of
+representations**, by `Representation.Equiv.baseChange`. -/
+def Equiv.baseChangeAlong (e : ρ.Equiv σ) :
+    (ρ.baseChangeAlong φ).Equiv (σ.baseChangeAlong φ) :=
+  letI := φ.toAlgebra
+  e.baseChange B
+
+/-- The extension of an equivalence acts on the second factor of a pure tensor. -/
+@[simp]
+theorem Equiv.baseChangeAlong_tmul (e : ρ.Equiv σ) (b : B) (v : V) :
+    e.baseChangeAlong φ (TensorAlong.tmul b v) = TensorAlong.tmul b (e v) := by
+  let := φ.toAlgebra
+  rw [TensorAlong.tmul_def, TensorAlong.tmul_def]
+  exact e.baseChange_tmul B b v
+
+/-- The inverse of the extension of an equivalence acts by the inverse on the second factor of a
+pure tensor. -/
+@[simp]
+theorem Equiv.baseChangeAlong_symm_tmul (e : ρ.Equiv σ) (b : B) (w : W) :
+    (e.baseChangeAlong φ).symm (TensorAlong.tmul b w) = TensorAlong.tmul b (e.symm w) := by
+  let := φ.toAlgebra
+  rw [TensorAlong.tmul_def, TensorAlong.tmul_def]
+  exact e.baseChange_symm_tmul B b w
+
+end Equiv
 
 end Semiring
 

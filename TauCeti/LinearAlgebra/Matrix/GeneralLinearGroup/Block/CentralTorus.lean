@@ -88,12 +88,14 @@ theorem commute_blockScalar (u : α → Rˣ) {C : GL m R} (hC : C ∈ leviSubgro
   exact commute_diagonal_of_mem_leviSubgroup hC fun x ↦ (u x : R)
 
 /-- The diagonal blocks of a block-scalar matrix are scalar. -/
+@[simp]
 theorem diagBlock_blockScalar (u : α → Rˣ) (x : α) :
     diagBlock b x (blockScalar b u) = GeneralLinearGroup.scalar _ (u x) := by
   refine Units.ext (Matrix.ext fun i j ↦ ?_)
   simp [diagonal_apply, Subtype.ext_iff, i.property]
 
 /-- Relabelling the indices carries block-scalar matrices to block-scalar matrices. -/
+@[simp]
 theorem reindex_blockScalar (e : m ≃ n) (u : α → Rˣ) :
     reindex e b (blockScalar b u) = blockScalar (b ∘ e.symm) u := by
   refine Subtype.ext (Units.ext (Matrix.ext fun i j ↦ ?_))
@@ -123,7 +125,7 @@ theorem blockRadicalAdDet_blockScalar (u : α → Rˣ) :
   have hcongr : ∀ p ∈ ({p | b p.1 < b p.2} : Finset (m × m)).filter fun p ↦ (b p.1, b p.2) = x,
       u (b p.1) / u (b p.2) = u x.1 / u x.2 := fun p hp ↦ by rw [← (Finset.mem_filter.1 hp).2]
   rw [Finset.prod_congr rfl hcongr, Finset.prod_const, hfib]
-  simp [diagBlock_blockScalar, GeneralLinearGroup.det_scalar, Fintype.card_subtype,
+  simp [GeneralLinearGroup.det_scalar, Fintype.card_subtype,
     div_eq_mul_inv, mul_pow, ← pow_mul, mul_comm]
 
 end TauCeti

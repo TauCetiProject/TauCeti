@@ -14,6 +14,7 @@ import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.LinearAlgebra.Matrix.Charpoly.LinearMap
 import Mathlib.RingTheory.Polynomial.Tower
 import TauCeti.LinearAlgebra.End.Aeval
+import TauCeti.LinearAlgebra.TensorProduct.Range
 
 /-!
 # Eigenspaces after flat extension of scalars
@@ -35,6 +36,9 @@ transcendental eigenvalues appear, even on an infinite-dimensional space.
   into eigenspaces to one.
 * `Module.End.hasEigenvalue_baseChange_algebraMap_iff`: faithfully flat extension of scalars
   preserves and reflects the eigenvalues in the base ring.
+* `Module.End.hasEigenvector_baseChange_one_tmul_iff`: a vector `1 ⊗ x` is an eigenvector after a
+  faithfully flat extension of a domain exactly when `x` is one before, and the eigenvalue is in the
+  base ring.
 * `Module.End.HasEigenvalue.isAlgebraic_of_baseChange`: every eigenvalue of an endomorphism after an
   extension of fields is algebraic over the base field.
 -/
@@ -76,6 +80,31 @@ theorem hasEigenvalue_baseChange_algebraMap_iff [Module.FaithfullyFlat R A] {f :
     HasEigenvalue (f.baseChange A) (algebraMap R A μ) ↔ HasEigenvalue f μ := by
   rw [hasEigenvalue_iff, hasEigenvalue_iff, eigenspace_baseChange_of_flat,
     ← Submodule.baseChange_bot, ne_eq, Submodule.baseChange_inj]
+
+/-- **Descent of an eigenvalue at a vector of the original module.** Let `A` be faithfully flat over
+a domain `R` and let `M` be torsion-free. Then `1 ⊗ x` is an eigenvector of the extension of `f` for
+`μ : A` exactly when `μ` is the image of some `c : R` and `x` is an eigenvector of `f` for `c`. -/
+theorem hasEigenvector_baseChange_one_tmul_iff [IsDomain R] [Module.IsTorsionFree R M]
+    [Module.FaithfullyFlat R A] {f : End R M} {μ : A} {x : M} :
+    HasEigenvector (f.baseChange A) μ (1 ⊗ₜ x) ↔
+      ∃ c : R, algebraMap R A c = μ ∧ HasEigenvector f c x := by
+  have h0 : (1 : A) ⊗ₜ[R] x = 0 ↔ x = 0 :=
+    (Module.FaithfullyFlat.tensorProduct_mk_injective M).eq_iff' (TensorProduct.tmul_zero _ _)
+  simp only [hasEigenvector_iff, mem_eigenspace_iff, LinearMap.baseChange_tmul, ne_eq, h0]
+  refine ⟨fun ⟨h, hx⟩ ↦ ?_, ?_⟩
+  · -- `f x` is a multiple `c • x`, since `1 ⊗ f x` is a multiple of `1 ⊗ x`.
+    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 <|
+      (Submodule.one_tmul_mem_baseChange_iff (A := A) (Submodule.span R {x}) (f x)).1 <| h ▸
+        Submodule.smul_mem _ _ (Submodule.tmul_mem_baseChange_of_mem _
+          (Submodule.mem_span_singleton_self x))
+    refine ⟨c, ?_, hc.symm, hx⟩
+    -- The map `a ↦ a ⊗ x` is injective, as the extension of the injective map `r ↦ r • x`.
+    have hxinj := Module.Flat.lTensor_preserves_injective_linearMap (M := A)
+      (LinearMap.toSpanSingleton R M x) (smul_left_injective R hx)
+    refine (TensorProduct.rid R A).symm.injective (hxinj ?_)
+    simpa [← hc, TensorProduct.smul_tmul', Algebra.smul_def] using h
+  · rintro ⟨c, rfl, h, hx⟩
+    exact ⟨by rw [h, algebraMap_smul, TensorProduct.tmul_smul], hx⟩
 
 /-- **Eigenvalues after an extension of fields are algebraic.** If `μ : L` is an eigenvalue of the
 extension to `L` of an endomorphism `f` of a vector space over `K`, then `μ` is algebraic over `K`.
