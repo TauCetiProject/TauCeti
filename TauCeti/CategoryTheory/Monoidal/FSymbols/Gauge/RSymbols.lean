@@ -160,6 +160,13 @@ end PreRSymbols
 
 namespace RSymbols
 
+/-- Pairs of F-symbols and R-symbols for them are equal when their F-symbols and their R-matrices
+are. -/
+theorem sigma_ext {P' : FSymbols R N} {Q : RSymbols P} {Q' : RSymbols P'} (h : P = P')
+    (hR : Q.R = Q'.R) : (⟨P, Q⟩ : Σ P : FSymbols R N, RSymbols P) = ⟨P', Q'⟩ := by
+  subst h
+  rw [show Q = Q' from RSymbols.ext hR]
+
 variable (g h : N.gaugeGroup R) (Q : RSymbols P)
 
 /-- R-symbols after the change of fusion basis by the normalized gauge `g`, as R-symbols for the
@@ -187,14 +194,6 @@ instance instSMulSigmaRSymbols : SMul (N.gaugeGroup R) (Σ P : FSymbols R N, RSy
 theorem smul_sigma_mk (g : N.gaugeGroup R) (P : FSymbols R N) (Q : RSymbols P) :
     g • (⟨P, Q⟩ : Σ P : FSymbols R N, RSymbols P) = ⟨g • P, Q.changeGauge g⟩ := (rfl)
 
-/-- Pairs of F-symbols and R-symbols are equal when their F-symbols and their R-matrices are. -/
-private theorem sigma_ext {x y : Σ P : FSymbols R N, RSymbols P} (h : x.1 = y.1)
-    (hR : x.2.R = y.2.R) : x = y := by
-  obtain ⟨P, Q⟩ := x
-  obtain ⟨P', Q'⟩ := y
-  obtain rfl : P = P' := h
-  rw [show Q = Q' from RSymbols.ext hR]
-
 /-- **The gauge action on braided fusion data.** Normalized gauges act on pairs of F-symbols and
 R-symbols for them, preserving the pentagon and both hexagons. -/
 instance instMulActionSigmaRSymbols :
@@ -202,12 +201,12 @@ instance instMulActionSigmaRSymbols :
   one_smul := by
     rintro ⟨P, Q⟩
     rw [smul_sigma_mk]
-    refine sigma_ext (one_smul _ P) ?_
+    refine RSymbols.sigma_ext (one_smul _ P) ?_
     rw [RSymbols.changeGauge_toPreRSymbols, PreRSymbols.changeGauge_one_R]
   mul_smul g h := by
     rintro ⟨P, Q⟩
     rw [smul_sigma_mk, smul_sigma_mk, smul_sigma_mk]
-    refine sigma_ext (mul_smul g h P) ?_
+    refine RSymbols.sigma_ext (mul_smul g h P) ?_
     simp only [RSymbols.changeGauge_toPreRSymbols, PreRSymbols.changeGauge_mul_R]
 
 end FusionRules.gaugeGroup
