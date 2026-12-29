@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.VectorBundle.Orientation.RankZero.Basic
 public import TauCeti.Topology.VectorBundle.RankZero
+import TauCeti.LinearAlgebra.Orientation.Basis
 
 /-!
 # Classification of oriented rank-zero bundles
@@ -54,28 +55,19 @@ positive loci agree. -/
 theorem rankZeroFiberEquiv_preserves_iff_positiveLocus [IsEmpty ι] :
     (∀ b, Orientation.map ι (rankZeroFiberEquiv ℝ F E F' E' b).toLinearEquiv (o b) = o' b) ↔
       {b | o b = positiveOrientation} = {b | o' b = positiveOrientation} := by
-  constructor
-  · intro h
-    ext b
-    simp only [Set.mem_ofPred_eq]
-    constructor
-    · intro hb
-      rw [← h b, hb, Orientation.map_positiveOrientation_of_isEmpty]
-    · intro hb
-      apply (Orientation.map ι (rankZeroFiberEquiv ℝ F E F' E' b).toLinearEquiv).injective
-      rw [h b, hb, Orientation.map_positiveOrientation_of_isEmpty]
-  · intro h b
-    have hb := Set.ext_iff.mp h b
-    rcases o.eq_positiveOrientation_or_eq_neg b with hp | hn
-    · rw [hp, Orientation.map_positiveOrientation_of_isEmpty, (hb.mp hp)]
-    · have hn' : o' b = -positiveOrientation :=
-        (o'.eq_positiveOrientation_or_eq_neg b).resolve_left fun hp' ↦
-          Module.Ray.ne_neg_self _ ((hb.mpr hp').symm.trans hn)
-      have hneg : Orientation.map ι
-          (rankZeroFiberEquiv ℝ F E F' E' b).toLinearEquiv (-positiveOrientation) =
-            -Orientation.map ι (rankZeroFiberEquiv ℝ F E F' E' b).toLinearEquiv
-              positiveOrientation := Module.Ray.map_neg _ _
-      rw [hn, hneg, Orientation.map_positiveOrientation_of_isEmpty, hn']
+  classical
+  rw [Set.ext_iff]
+  refine forall_congr' fun b ↦ ?_
+  letI := subsingleton_fiber_of_subsingleton F' E' b
+  letI : AddCommGroup (E' b) := Module.addCommMonoidToAddCommGroup ℝ
+  have hp : Orientation.map ι (rankZeroFiberEquiv ℝ F E F' E' b).toLinearEquiv (o b) =
+      positiveOrientation ↔ o b = positiveOrientation := by
+    rw [← Orientation.map_positiveOrientation_of_isEmpty
+      (rankZeroFiberEquiv ℝ F E F' E' b).toLinearEquiv,
+      (Orientation.map ι (rankZeroFiberEquiv ℝ F E F' E' b).toLinearEquiv).injective.eq_iff]
+  simpa only [Basis.orientation_isEmpty, hp, Set.mem_ofPred_eq] using
+    (Basis.empty (E' b)).eq_iff_eq_orientation_iff
+      (Orientation.map ι (rankZeroFiberEquiv ℝ F E F' E' b).toLinearEquiv (o b)) (o' b)
 
 /-- A comparison of rank-zero bundles that preserves orientation still does after pull-back. -/
 theorem rankZeroFiberEquiv_preserves_pullback {B' : Type*} [TopologicalSpace B'] (f : C(B', B))

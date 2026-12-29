@@ -5,8 +5,8 @@ Authors: Jin-Cheng Guu
 -/
 module
 
-public import Mathlib.Topology.FiberBundle.Constructions
 public import Mathlib.Topology.VectorBundle.Basic
+public import TauCeti.Topology.FiberBundle.Pullback
 public import TauCeti.Topology.FiberBundle.Trivialization
 
 /-!
@@ -89,16 +89,14 @@ section Pullback
 
 variable {B' : Type*} [TopologicalSpace B'] (f : C(B', B))
 
-/-- The zero of a fibre of a pull-back is the zero of the corresponding fibre. -/
-local instance rankZeroPullbackFiberZero {G : B → Type*} [∀ b, Zero (G b)] (b' : B') :
-    Zero (((⇑f) *ᵖ G) b') :=
-  inferInstanceAs (Zero (G (f b')))
+attribute [local instance] pullbackFiberZero
 
 /-- The comparison commutes with the canonical maps of pull-backs. -/
 theorem rankZeroHomeomorph_pullback (v : TotalSpace F ((⇑f) *ᵖ E)) :
     rankZeroHomeomorph F E F' E' (Pullback.lift f v) =
       Pullback.lift f (rankZeroHomeomorph F ((⇑f) *ᵖ E) F' ((⇑f) *ᵖ E') v) :=
-  (rfl)
+  (bijective_proj_of_subsingleton F' E').injective <| by
+    simp only [rankZeroHomeomorph_apply, zeroSection_proj, Pullback.lift_proj]
 
 end Pullback
 
