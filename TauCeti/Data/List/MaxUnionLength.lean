@@ -31,7 +31,8 @@ arithmetic on positions.
 
 * `List.card_biUnion_le_maxUnionLength`, `List.exists_card_biUnion_eq_maxUnionLength`: the defining
   property of the maximum.
-* `List.le_maxUnionLength_iff`: the criterion by colorings.
+* `List.le_maxUnionLength_iff`, `List.maxUnionLength_le_iff`: the criteria by colorings for lower
+  and for upper bounds.
 * `List.le_maxUnionLength_one_iff`: a single chain is a sublist on which `r` holds pairwise.
 * `List.Sublist.maxUnionLength_le`, `List.maxUnionLength_map`, `List.maxUnionLength_reverse`: the
   behavior under passing to a sublist, relabeling the entries, and reversal.
@@ -46,7 +47,8 @@ arithmetic on positions.
   21382f1a5df31de0b713e59fd2bd0f8318cd6bfa, Apache-2.0. `List.maxUnionLength` generalizes
   `EnumerativeCombinatorics.maxIncUnionLength` and `EnumerativeCombinatorics.maxDecUnionLength`,
   in `EnumerativeCombinatorics/Definitions.lean`, from strictly increasing and strictly decreasing
-  words to an arbitrary relation. In `EnumerativeCombinatorics/YoungTableau/GreeneTheorem.lean`,
+  subsequences to an arbitrary relation. In
+  `EnumerativeCombinatorics/YoungTableau/GreeneTheorem.lean`,
   `List.card_biUnion_le_maxUnionLength`, `List.exists_card_biUnion_eq_maxUnionLength` and
   `List.maxUnionLength_le_of_orderEmbedding` follow `card_biUnion_le_maxIncUnionLength`,
   `exists_card_biUnion_eq_maxIncUnionLength` and `maxIncUnionLength_le_of_embedding`. In
@@ -69,6 +71,13 @@ relates every entry of `w` to every later one. -/
 noncomputable def maxUnionLength (r : α → α → Prop) (w : List α) (k : ℕ) : ℕ :=
   sSup {m | ∃ S : Fin k → Finset (Fin w.length),
     (∀ i, ∀ p ∈ S i, ∀ q ∈ S i, p < q → r w[p] w[q]) ∧ #(univ.biUnion S) = m}
+
+/-- The defining equation of `List.maxUnionLength`, as a supremum over the unions of `k` chains of
+positions. -/
+theorem maxUnionLength_def (r : α → α → Prop) (w : List α) (k : ℕ) :
+    w.maxUnionLength r k = sSup {m | ∃ S : Fin k → Finset (Fin w.length),
+      (∀ i, ∀ p ∈ S i, ∀ q ∈ S i, p < q → r w[p] w[q]) ∧ #(univ.biUnion S) = m} :=
+  (rfl)
 
 private theorem bddAbove_maxUnionLength (r : α → α → Prop) (w : List α) (k : ℕ) :
     BddAbove {m | ∃ S : Fin k → Finset (Fin w.length),
@@ -152,18 +161,29 @@ theorem le_maxUnionLength_iff :
     · simp only [mem_filter_univ] at hp hq
       exact pairwise_iff_getElem.mp hl p q _ _ hpq (Option.isSome_of_eq_some hp) (hp.trans hq.symm)
 
+/-- **Upper bounds by colorings**: every union of `k` chains of positions of `w` has at most `n`
+elements if and only if at most `n` entries are colored in every coloring of entries of `w` with `k`
+colors for which `r` relates every colored entry to every later entry of the same color. -/
+theorem maxUnionLength_le_iff {n : ℕ} :
+    w.maxUnionLength r k ≤ n ↔ ∀ l : List (α × Option (Fin k)), l.map Prod.fst = w →
+      l.Pairwise (fun a b => a.2.isSome → a.2 = b.2 → r a.1 b.1) → l.countP (·.2.isSome) ≤ n := by
+  refine ⟨fun h l hlw hl => (le_maxUnionLength_iff.mpr ⟨l, hlw, hl, le_rfl⟩).trans h, fun h => ?_⟩
+  obtain ⟨l, hlw, hl, hm⟩ := le_maxUnionLength_iff.mp (le_refl (w.maxUnionLength r k))
+  exact hm.trans (h l hlw hl)
+
 /-- There are at most as many covered positions as there are entries. -/
 theorem maxUnionLength_le_length (r : α → α → Prop) (w : List α) (k : ℕ) :
     w.maxUnionLength r k ≤ w.length := by
-  obtain ⟨S, -, hS⟩ := exists_card_biUnion_eq_maxUnionLength r w k
-  exact hS ▸ card_finset_fin_le _
+  refine maxUnionLength_le_iff.mpr ?_
+  rintro l rfl -
+  exact countP_le_length.trans_eq (length_map _).symm
 
 /-- The empty list has no positions to cover. -/
 @[simp]
 theorem maxUnionLength_nil (r : α → α → Prop) (k : ℕ) : ([] : List α).maxUnionLength r k = 0 :=
   Nat.le_zero.mp (maxUnionLength_le_length r [] k)
 
-/-- No chains cover no positions. -/
+/-- A union of zero chains is empty. -/
 @[simp]
 theorem maxUnionLength_zero (r : α → α → Prop) (w : List α) : w.maxUnionLength r 0 = 0 := by
   obtain ⟨S, -, hS⟩ := exists_card_biUnion_eq_maxUnionLength r w 0
@@ -172,10 +192,9 @@ theorem maxUnionLength_zero (r : α → α → Prop) (w : List α) : w.maxUnionL
 /-- More chains cover at least as many positions. -/
 theorem monotone_maxUnionLength (r : α → α → Prop) (w : List α) :
     Monotone (w.maxUnionLength r) := by
-  intro k k' hk
-  obtain ⟨l, hlw, hl, hm⟩ := le_maxUnionLength_iff.mp (le_refl (w.maxUnionLength r k))
+  refine fun k k' hk => maxUnionLength_le_iff.mpr fun l hlw hl => ?_
   refine le_maxUnionLength_iff.mpr ⟨l.map (Prod.map id (Option.map (Fin.castLE hk))),
-    by simpa [Function.comp_def] using hlw, ?_, by simpa [countP_map, Function.comp_def] using hm⟩
+    by simpa [Function.comp_def] using hlw, ?_, by simp [countP_map, Function.comp_def]⟩
   refine pairwise_map.mpr (hl.imp fun h ha hab => h (by simpa using ha) ?_)
   exact Option.map_injective (Fin.castLE_injective hk) hab
 
@@ -185,10 +204,10 @@ theorem maxUnionLength_reverse (r : α → α → Prop) (w : List α) (k : ℕ) 
     w.reverse.maxUnionLength r k = w.maxUnionLength (fun a b => r b a) k := by
   have key (r : α → α → Prop) (w : List α) :
       w.maxUnionLength (fun a b => r b a) k ≤ w.reverse.maxUnionLength r k := by
-    obtain ⟨l, rfl, hl, hm⟩ := le_maxUnionLength_iff.mp
-      (le_refl (w.maxUnionLength (fun a b => r b a) k))
+    refine maxUnionLength_le_iff.mpr ?_
+    rintro l rfl hl
     exact le_maxUnionLength_iff.mpr ⟨l.reverse, map_reverse,
-      pairwise_reverse.mpr (hl.imp fun h hb hba => h (by rwa [← hba]) hba.symm), by simpa using hm⟩
+      pairwise_reverse.mpr (hl.imp fun h hb hba => h (by rwa [← hba]) hba.symm), by simp⟩
   exact le_antisymm (by simpa using key (fun a b => r b a) w.reverse) (key r w)
 
 /-- A list on which `r` holds pairwise is a single chain. -/

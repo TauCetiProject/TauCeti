@@ -78,12 +78,11 @@ private theorem maxUnionLength_append_append_le {u v : List α} {a b c : α} {n 
       IsChainColoring r (l₁ ++ [(a, p), (b, q), (c, s)] ++ l₂) →
       (l₁ ++ [(a, p), (b, q), (c, s)] ++ l₂).countP (·.2.isSome) ≤ n) :
     (u ++ [a, b, c] ++ v).maxUnionLength r k ≤ n := by
-  obtain ⟨l, hlw, hl, hm⟩ := le_maxUnionLength_iff.mp
-    (le_refl ((u ++ [a, b, c] ++ v).maxUnionLength r k))
+  refine maxUnionLength_le_iff.mpr fun l hlw hl => ?_
   obtain ⟨l', l₂, rfl, h', hv⟩ := map_eq_append_iff.mp hlw
   obtain ⟨l₁, l₃, rfl, hu, h₃⟩ := map_eq_append_iff.mp h'
   match l₃, h₃ with
-  | [(_, p), (_, q), (_, s)], rfl => exact hm.trans (h l₁ l₂ p q s hu hv hl)
+  | [(_, p), (_, q), (_, s)], rfl => exact h l₁ l₂ p q s hu hv hl
 
 /-- If the neighboring entries `x`, `y` of a coloring do not share a color, then the list with `x`
 and `y` exchanged has unions of `k` chains with at least as many positions as there are colored
@@ -99,9 +98,11 @@ private theorem countP_le_maxUnionLength_of_not_color_eq {l₁ l₂ : List (α �
   simp only [countP_append, countP_cons]
   grind
 
-/-- If the neighboring entries `a`, `b` of a coloring share a color, and the next entry is `c`, then
-the list with `a` and `b` exchanged has unions of `k` chains with at least as many positions as
-there are colored entries. -/
+/-- Let `r` be a transitive relation that relates `a` to `c` but not `b` to `c`, such that every
+letter related to `c` is related to `b`, and `c` is related to every letter to which `b` is. If the
+neighboring entries `a`, `b` of a coloring share a color, and the next entry is `c`, then the list
+with `a` and `b` exchanged has unions of `k` chains with at least as many positions as there are
+colored entries. -/
 private theorem countP_le_maxUnionLength_of_color_eq [IsTrans α r] {a b c : α} (hac : r a c)
     (hbc : ¬r b c) (hcb : ∀ t, r t c → r t b) (hbc' : ∀ t, r b t → r c t)
     {l₁ l₂ : List (α × Option (Fin k))} {p s : Option (Fin k)} (hp : p.isSome)
@@ -128,10 +129,10 @@ private theorem countP_le_maxUnionLength_of_color_eq [IsTrans α r] {a b c : α}
   · simp only [countP_append, countP_cons, countP_map, Function.comp_def, Prod.map_snd, hσ]
     grind
 
-/-- The common form of the Knuth relations: exchanging the first two of three consecutive letters
-`a b c` does not change the largest unions of chains, if `r` relates `a` to `c` but not `b` to
-`c`, every letter related to `c` is related to `b`, and `c` is related to every letter to which `b`
-is. -/
+/-- The common form of the Knuth relations. For a transitive relation `r`, exchanging the first two
+of three consecutive letters `a b c` does not change the largest size of a union of `k` chains, if
+`r` relates `a` to `c` but not `b` to `c`, every letter related to `c` is related to `b`, and `c` is
+related to every letter to which `b` is. -/
 private theorem maxUnionLength_exchange [IsTrans α r] {a b c : α} (hac : r a c)
     (hbc : ¬r b c) (hcb : ∀ t, r t c → r t b) (hbc' : ∀ t, r b t → r c t) (u v : List α) (k : ℕ) :
     (u ++ [a, b, c] ++ v).maxUnionLength r k = (u ++ [b, a, c] ++ v).maxUnionLength r k := by
@@ -148,8 +149,10 @@ private theorem maxUnionLength_exchange [IsTrans α r] {a b c : α} (hac : r a c
     refine countP_le_maxUnionLength_of_not_color_eq (fun h => hba ?_) hl
     exact (isChainColoring_append_append_iff.mp hl).2.2.1.1 h.1 h.2
 
-/-- The exchange of the last two of three consecutive letters `c a b`, the mirror image of
-`List.maxUnionLength_exchange`. -/
+/-- The mirror image of `List.maxUnionLength_exchange`. For a transitive relation `r`, exchanging
+the last two of three consecutive letters `c b a` does not change the largest size of a union of `k`
+chains, if `r` relates `c` to `a` but not to `b`, `b` is related to every letter to which `c` is,
+and every letter related to `b` is related to `c`. -/
 private theorem maxUnionLength_exchange' [IsTrans α r] {a b c : α} (hca : r c a) (hcb : ¬r c b)
     (hbc : ∀ t, r c t → r b t) (hcb' : ∀ t, r t b → r t c) (u v : List α) (k : ℕ) :
     (u ++ [c, b, a] ++ v).maxUnionLength r k = (u ++ [c, a, b] ++ v).maxUnionLength r k := by
