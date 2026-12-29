@@ -7,13 +7,15 @@ module
 
 public import TauCeti.Algebra.Lie.SkewAdjoint.Star
 public import TauCeti.LinearAlgebra.Projection.ProdEquiv
+import TauCeti.Algebra.Star.Basic
 import TauCeti.Algebra.Star.SelfAdjoint
 
 /-!
 # Adjoint parts of a Lie subalgebra
 
-Star-stability gives a direct sum by the two adjoint projections and
-`Submodule.prodEquivSupOfDisjoint`. The bracket rules hold even without stability.
+When 2 is invertible in the scalar ring, a star-stable Lie subalgebra is the direct sum
+of its skew-adjoint and self-adjoint parts via `Submodule.prodEquivSupOfDisjoint`.
+The bracket rules require neither star-stability nor invertibility of 2.
 -/
 
 public section
@@ -85,7 +87,8 @@ theorem skewAdjointSubalgebra_sup_selfAdjointSubmodule (hL : ∀ X ∈ L, star X
   · rw [selfAdjointPart_apply_coe]
     exact L.smul_mem _ (L.add_mem hX hs)
 
-/-- Addition gives the Cartan decomposition of a star-stable Lie subalgebra. -/
+/-- When 2 is invertible in the scalar ring, addition identifies the product of the
+skew-adjoint and self-adjoint parts with the star-stable Lie subalgebra. -/
 def cartanEquiv (hL : ∀ X ∈ L, star X ∈ L) :
     (L.skewAdjointSubalgebra.toSubmodule × L.selfAdjointSubmodule) ≃ₗ[R] L.toSubmodule :=
   (Submodule.prodEquivSupOfDisjoint _ _ L.disjoint_skewAdjointSubalgebra_selfAdjointSubmodule).trans
@@ -97,6 +100,22 @@ theorem coe_cartanEquiv_apply (hL : ∀ X ∈ L, star X ∈ L)
     (cartanEquiv hL p : A) = (p.1 : A) + (p.2 : A) :=
   Submodule.coe_prodEquivSupOfDisjoint_apply _ _
     L.disjoint_skewAdjointSubalgebra_selfAdjointSubmodule p
+
+@[simp]
+theorem coe_cartanEquiv_symm_apply_fst (hL : ∀ X ∈ L, star X ∈ L) (X : L.toSubmodule) :
+    (((cartanEquiv hL).symm X).1 : A) = (skewAdjointPart R X.val : A) := by
+  obtain ⟨⟨K, P⟩, rfl⟩ := (cartanEquiv hL).surjective X
+  rw [LinearEquiv.symm_apply_apply, coe_cartanEquiv_apply, map_add,
+    (mem_selfAdjointSubmodule.mp P.property).2.skewAdjointPart_apply R, add_zero]
+  exact (skewAdjoint.coe_skewAdjointPart_apply R
+    (skewAdjoint.mem_iff.mpr (mem_skewAdjointSubalgebra.mp K.property).2)).symm
+
+@[simp]
+theorem coe_cartanEquiv_symm_apply_snd (hL : ∀ X ∈ L, star X ∈ L) (X : L.toSubmodule) :
+    (((cartanEquiv hL).symm X).2 : A) = (selfAdjointPart R X.val : A) := by
+  apply add_left_cancel (a := (((cartanEquiv hL).symm X).1 : A))
+  rw [← coe_cartanEquiv_apply hL, LinearEquiv.apply_symm_apply, coe_cartanEquiv_symm_apply_fst,
+    add_comm, StarModule.selfAdjointPart_add_skewAdjointPart]
 
 /-- The two summands of the Cartan decomposition are unique as ambient elements. -/
 theorem existsUnique_add_skewAdjoint_selfAdjoint (hL : ∀ X ∈ L, star X ∈ L) (hX : X ∈ L) :
