@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Over
 
 import Mathlib.RingTheory.DedekindDomain.AdicValuation.Ramification
 import Mathlib.RingTheory.Valuation.Algebraic
+import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 
 /-!
 # The rational order at a place of a fixed closure
@@ -227,9 +228,6 @@ theorem LiesOver.ordRat_eq_ramificationIdx_mul (h : A.LiesOver w) (x : Ω) :
     have hyL : A.valuation (x ^ n) = A.valuation (algebraMap L Ω (algebraMap K L y)) := by
       simpa only [← IsScalarTower.algebraMap_apply] using hy
     rw [h.ordRat_eq hn hyL, (h.under (K := K)).ordRat_eq hn hy]
-    have : w.asIdeal.LiesOver (w.under (𝓞 K)).asIdeal := by
-      rw [HeightOneSpectrum.under_asIdeal]
-      infer_instance
     have hlog := congrArg WithZero.log ((w.under (𝓞 K)).valuation_liesOver L w y)
     rw [WithZero.log_pow, nsmul_eq_mul] at hlog
     have hlog' : ((w.valuation L (algebraMap K L y)).log : ℚ) =
