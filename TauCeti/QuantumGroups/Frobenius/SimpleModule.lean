@@ -18,14 +18,17 @@ import TauCeti.QuantumGroups.QuantumInteger.Laurent.Lucas
 Let `k` be a field over `ℤ[v, v⁻¹]` in which the image `ζ` of `v` has `ζ²` of order `L`, with
 `L = 0` if `ζ` is not a root of unity. Let `U_k` be the specialized integral form of the quantized
 enveloping algebra of a Cartan datum `D`. Let `ℓᵢ` be the order of `ζ^(2 dᵢ)`, where `dᵢ` is the
-symmetrizer, and let `X*` be the modified weight lattice: the weights `λ` with `ℓᵢ ∣ ⟨λ, hᵢ⟩` for
-every `i`.
+symmetrizer, so that `ℓᵢ = 0` if `L = 0`, and let `X*` be the modified weight lattice: the weights
+`λ` with `ℓᵢ ∣ ⟨λ, hᵢ⟩` for every `i`.
 
 Let `M` be a simple type-1 `U_k`-module with a highest-weight vector `m` of weight `λ ∈ X*`. This
 file proves that the divided powers `Eᵢ^(n)` and `Fᵢ^(n)` act by `0` on `M` unless `ℓᵢ ∣ n`, and
 that all weights of `M` lie in `X*`. So the Frobenius contraction of `M` is `M` itself, and only the
-operators `Eᵢ^(ℓᵢ n)` and `Fᵢ^(ℓᵢ n)`, which satisfy the relations of the modified datum, act
-nontrivially. Lusztig proves this under conditions on the orders `ℓᵢ`, from the higher order quantum
+operators `Eᵢ^(ℓᵢ n)` and `Fᵢ^(ℓᵢ n)` can act nontrivially. All this includes the case `L = 0`, in
+which these operators are the identity. If `L > 0`, they satisfy the relations of the modified
+datum, by the results of `TauCeti.QuantumGroups.Frobenius.Contraction`.
+
+Lusztig proves the vanishing under conditions on the orders `ℓᵢ`, from the higher order quantum
 Serre relations. Those conditions are not needed here, and the Cartan datum is arbitrary.
 
 The proof considers the vectors `x` obtained from `m` by the operators `Fⱼ^(ℓⱼ b)`, and uses
@@ -297,6 +300,7 @@ private theorem IsWord.dividedF_smul_eq_zero
 
 /-! ### The simple module -/
 
+/-- In a simple module, all words are killed by the `Eᵢ^(n)` and `Fᵢ^(n)` with `ℓᵢ ∤ n`. -/
 private theorem IsWord.isKilled (hζ : IsPrimitiveRoot (laurentParameter k ^ 2) L)
     (h : SatisfiesWeightLaws D M G.piece) (hm : IsHighestWeightVector D G.piece lam m)
     (hlam : lam ∈ D.modifiedWeightLattice L) {N : ℕ} {x : M} (hx : IsWord D k L m N x) :
@@ -342,7 +346,8 @@ private theorem IsHighestWeightVector.smul_eq_zero_of_forall_isWord
   exact hle (hm.span_isWord hζ h hlam ▸ Submodule.mem_top)
 
 /-- **`Eᵢ^(n)` acts by `0` unless `ℓᵢ ∣ n`** on a simple type-1 module with highest weight in `X*`,
-where `ζ²` has order `L` and `ℓᵢ` is the order of `ζ^(2 dᵢ)`. -/
+where `ζ²` has order `L` (`0` if `ζ` is not a root of unity) and `ℓᵢ` is the order of `ζ^(2 dᵢ)`.
+-/
 theorem IsHighestWeightVector.dividedE_smul_eq_zero_of_not_dvd
     (hζ : IsPrimitiveRoot (laurentParameter k ^ 2) L)
     (h : SatisfiesWeightLaws D M G.piece) (hm : IsHighestWeightVector D G.piece lam m)
@@ -352,7 +357,8 @@ theorem IsHighestWeightVector.dividedE_smul_eq_zero_of_not_dvd
     (fun _ _ hx => (hx.isKilled hζ h hm hlam i n hn).1) x
 
 /-- **`Fᵢ^(n)` acts by `0` unless `ℓᵢ ∣ n`** on a simple type-1 module with highest weight in `X*`,
-where `ζ²` has order `L` and `ℓᵢ` is the order of `ζ^(2 dᵢ)`. -/
+where `ζ²` has order `L` (`0` if `ζ` is not a root of unity) and `ℓᵢ` is the order of `ζ^(2 dᵢ)`.
+-/
 theorem IsHighestWeightVector.dividedF_smul_eq_zero_of_not_dvd
     (hζ : IsPrimitiveRoot (laurentParameter k ^ 2) L)
     (h : SatisfiesWeightLaws D M G.piece) (hm : IsHighestWeightVector D G.piece lam m)
@@ -362,7 +368,7 @@ theorem IsHighestWeightVector.dividedF_smul_eq_zero_of_not_dvd
     (fun _ _ hx => (hx.isKilled hζ h hm hlam i n hn).2) x
 
 /-- **The Frobenius contraction of a simple type-1 module with highest weight in `X*` is the whole
-module**, for `ζ²` of order `L`. -/
+module**, for `ζ²` of order `L` (`0` if `ζ` is not a root of unity). -/
 theorem IsHighestWeightVector.contraction_eq_top
     (hζ : IsPrimitiveRoot (laurentParameter k ^ 2) L)
     (h : SatisfiesWeightLaws D M G.piece) (hm : IsHighestWeightVector D G.piece lam m)
@@ -373,7 +379,7 @@ theorem IsHighestWeightVector.contraction_eq_top
   exact G.piece_le_contractSubmodule _ (⟨_, hc⟩ : D.modifiedWeightLattice L) hxc
 
 /-- **The weights lie in `X*`** for a simple type-1 module with highest weight in `X*`, where `ζ²`
-has order `L`. -/
+has order `L` (`0` if `ζ` is not a root of unity). -/
 theorem IsHighestWeightVector.mem_modifiedWeightLattice
     (hζ : IsPrimitiveRoot (laurentParameter k ^ 2) L)
     (h : SatisfiesWeightLaws D M G.piece) (hm : IsHighestWeightVector D G.piece lam m)
