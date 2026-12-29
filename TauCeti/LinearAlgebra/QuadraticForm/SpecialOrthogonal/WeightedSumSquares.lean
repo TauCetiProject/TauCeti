@@ -9,8 +9,6 @@ public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.QuadraticForm
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.Standard
 public import Mathlib.Basic.Real.Star
-public import Mathlib.GroupTheory.GroupAction.Defs
-public import Mathlib.LinearAlgebra.Matrix.Action
 import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.SpecialOrthogonal.Orbit
 import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.CoordinateRotation

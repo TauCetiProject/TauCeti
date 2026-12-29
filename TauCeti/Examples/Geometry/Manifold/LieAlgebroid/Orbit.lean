@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Lie.Discrete
 public import TauCeti.Geometry.Lie.FundamentalVectorField.SpecialOrthogonal
 public import TauCeti.Geometry.Lie.Subgroup.Immersed.IrrationalLine
-public import TauCeti.Geometry.Manifold.LieAlgebroid.AnchorDistribution
 public import TauCeti.Geometry.Manifold.LieAlgebroid.Orbit.Transformation
 import TauCeti.Geometry.Manifold.Algebra.SMul.IntUnitsReal
 import TauCeti.GroupTheory.GroupAction.Orbit.IntUnits
@@ -27,7 +26,7 @@ on `M` are the orbits of the identity component of `G`
   zero and the anchor of the transformation algebroid vanishes
   (`TauCeti.Examples.SignAction.anchor_ofMulAction`). The orbits of the algebroid are points
   (`TauCeti.Examples.SignAction.orbit_ofMulAction`), while the orbit of `x` under the group is
-  `{x, -x}` (`TauCeti.Examples.SignAction.orbit_units`). So for `x ≠ 0` an orbit of the group is
+  `{x, -x}` (`MulAction.orbit_intUnits`). So for `x ≠ 0` an orbit of the group is
   not an orbit of the algebroid but the union of two of them
   (`TauCeti.Examples.SignAction.orbit_ofMulAction_ne_orbit_units`).
 * **The irrational flow on the torus.** The real line acts on the torus `T² = (ℝ/ℤ)²` by
@@ -98,17 +97,11 @@ theorem orbit_ofMulAction (x : ℝ) :
     (LieAlgebroid.ofMulAction 𝓘(ℝ, Fin 0 → ℝ) ℤˣ 𝓘(ℝ, ℝ) ℝ).orbit x = {x} :=
   LieAlgebroid.orbit_ofMulAction_of_totallyDisconnectedSpace x
 
-/-- **The orbit of `x` under `ℤˣ` acting on `ℝ` is `{x, -x}`.** -/
-theorem orbit_units (x : ℝ) : MulAction.orbit ℤˣ x = {x, -x} := by
-  ext y
-  rw [← MulAction.orbitRel_apply, MulAction.orbitRel_intUnits_iff, mem_insert_iff,
-    mem_singleton_iff]
-
 /-- **An orbit of the group is not an orbit of its transformation algebroid**: for `x ≠ 0` the
 orbit `{x, -x}` of `x` under `ℤˣ` is strictly larger than its orbit `{x}` under the algebroid. -/
 theorem orbit_ofMulAction_ne_orbit_units {x : ℝ} (hx : x ≠ 0) :
     (LieAlgebroid.ofMulAction 𝓘(ℝ, Fin 0 → ℝ) ℤˣ 𝓘(ℝ, ℝ) ℝ).orbit x ≠ MulAction.orbit ℤˣ x := by
-  rw [orbit_ofMulAction, orbit_units]
+  rw [orbit_ofMulAction, MulAction.orbit_intUnits]
   intro h
   have hx' : -x ∈ ({x} : Set ℝ) := h ▸ mem_insert_of_mem x rfl
   exact hx (neg_eq_self.1 (mem_singleton_iff.1 hx'))
