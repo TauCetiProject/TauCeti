@@ -8,14 +8,13 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.FiniteType
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.Hull
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer
 public import Mathlib.Algebra.Group.UniqueProds.Basic
 public import Mathlib.Algebra.Lie.Semisimple.Defs
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.SmoothConnected
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.FiniteType
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Faithful
-import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie
+import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie.Basic
 import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer.Subgroup
 import TauCeti.Algebra.AlgebraicGroup.Representation.VectorStabilizer
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Differential
@@ -32,6 +31,9 @@ lies in the centre of `𝔪`. This file proves that a reductive `𝔪` is the Li
 subgroup of `G`, and that this subgroup is reductive, if `𝔪` contains the Lie algebra of a split
 torus of `G` and the centre of `𝔪` is contained in the Lie algebra of that torus.
 
+We say that `𝔪` has *toral centre* if there is a homomorphism `τ` to `G` from a diagonalizable group
+such that the image of the differential of `τ` contains the centre of `𝔪`.
+
 The subgroup is the hull `M` of `𝔪`, the smallest closed subgroup whose Lie algebra contains `𝔪`.
 
 * A subspace of a representation of `G` is stable under `M` exactly when it is stable under `𝔪`. The
@@ -46,10 +48,8 @@ The subgroup is the hull `M` of `𝔪`, the smallest closed subgroup whose Lie a
 
 ## Main declarations
 
-* `Submodule.stabilizerHopfIdeal_le_lieHull_iff`: a subspace of a representation is stable under the
-  hull of `S` exactly when it is stable under `S`.
-* `TauCeti.HopfIdeal.reductive_quotient_lieHull`: the hull of a reductive Lie subalgebra with toral
-  centre is reductive.
+* `TauCeti.HopfIdeal.reductive_quotient_lieHull`: in characteristic zero, the hull of a reductive
+  Lie subalgebra with toral centre is reductive.
 * `TauCeti.HopfIdeal.lieSubalgebra_lieHull_of_hasCentralRadical`: if moreover the Lie subalgebra
   contains the Lie algebra of the torus, then it is the Lie algebra of its hull.
 
@@ -74,16 +74,6 @@ variable {k : Type u} [Field k] [CharZero k] {H : _root_.CommHopfAlgCat.{u} k}
   {G : FGCommGrpCat.{u}}
   {𝔪 : LieSubalgebra k (Derivation k H (Bialgebra.CounitAlgebra k H k))}
   {τ : H ⟶ (DiagonalizableGroup.coordinateRing k G).obj}
-
-omit [CharZero k] in
-/-- The hull of `S` stabilizes a subspace of a representation exactly when `S` does. -/
-theorem _root_.Submodule.stabilizerHopfIdeal_le_lieHull_iff {V : Type v} [AddCommGroup V]
-    [Module k V] [Comodule k H V] {W : Submodule k V}
-    {S : Set (Derivation k H (Bialgebra.CounitAlgebra k H k))} :
-    W.stabilizerHopfIdeal H ≤ lieHull S ↔
-      ∀ d ∈ S, ∀ w ∈ W, Comodule.differential (R := k) (H := H) (M := V) d w ∈ W := by
-  rw [le_lieHull_iff]
-  exact forall₂_congr fun d _ ↦ Submodule.mem_lieSubalgebra_stabilizerHopfIdeal_iff W d
 
 attribute [local instance 100] LieRing.ofAssociativeRing in
 /-- If the centre of a reductive Lie subalgebra `𝔪` is toral, then every subspace of a
@@ -130,7 +120,10 @@ private theorem exists_isCompl_stabilizerHopfIdeal_le_lieHull [Algebra.FiniteTyp
   rw [← hρ ⟨d, hd⟩]
   exact N.lie_mem hw
 
-/-- **The hull of a reductive Lie subalgebra with toral centre is reductive.** -/
+/-- **The hull of a reductive Lie subalgebra with toral centre is reductive.** Over a field of
+characteristic zero, let `𝔪` be a reductive Lie subalgebra of `Lie(Spec H)`, and let `τ` be a
+homomorphism from a diagonalizable group to `Spec H`. If the centre of `𝔪` is contained in the image
+of the differential of `τ`, then the hull of `𝔪` is a reductive group. -/
 theorem reductive_quotient_lieHull [Algebra.FiniteType k H] [LieAlgebra.HasCentralRadical k 𝔪]
     (hZ : ∀ z ∈ LieAlgebra.center k 𝔪, (z : Derivation k H (Bialgebra.CounitAlgebra k H k)) ∈
       (derivationCompLieHom (B := k) τ.hom).range) :
@@ -201,10 +194,9 @@ private theorem lie_mem_of_mem_lieSubalgebra_lieHull [Algebra.FiniteType k H]
   rwa [← add_zero ⁅e.symm x, w⁆, ← hxq, ← lie_add, hwq, hmem, LieEquiv.map_lie,
     e.apply_symm_apply, e.apply_symm_apply] at h
 
-/-- Let `𝔪` be a reductive Lie subalgebra whose centre is contained in the Lie algebra of a
-diagonalizable group mapping to the hull of `𝔪`. Then that group surjects onto every commutative
-quotient `Spec A` of the hull: the derived ideal of `𝔪` dies in the commutative Lie algebra of
-`Spec A`, so the closed image of the diagonalizable group has the whole of `𝔪` in its preimage. -/
+/-- Let `𝔪` be a reductive Lie subalgebra whose centre is contained in the image of the Lie algebra
+of a diagonalizable group mapping to the hull of `𝔪`. Then that group maps dominantly to every
+commutative quotient `Spec A` of the hull. -/
 private theorem injective_comp_of_isCocomm [Algebra.FiniteType k H]
     [LieAlgebra.HasCentralRadical k 𝔪]
     (hZ : ∀ z ∈ LieAlgebra.center k 𝔪, (z : Derivation k H (Bialgebra.CounitAlgebra k H k)) ∈
@@ -230,6 +222,8 @@ private theorem injective_comp_of_isCocomm [Algebra.FiniteType k H]
   have hj (m : 𝔪) : derivationCompLieHom (B := k) q.hom (j m) = m := by
     rw [derivationCompLieHom_mkQuotient]
     exact quotientLieHom_quotientLieEquiv_symm I ⟨m, hle m.property⟩
+  -- The derived ideal of `𝔪` maps to zero in the commutative Lie algebra of `Spec A`, so the whole
+  -- of `𝔪` maps to the Lie algebra of the closed image of the diagonalizable group.
   have hjJ (m : 𝔪) : derivationCompLieHom (B := k) p.hom (j m) ∈ J.lieSubalgebra (B := k) := by
     obtain ⟨z, hz, d, hd, rfl⟩ := exists_mem_center_add_mem_derivedSeries k 𝔪 m
     obtain ⟨t, ht⟩ := hZ z hz
@@ -289,10 +283,12 @@ private theorem derivationCompLieHom_mkQuotient_mem_of_mem_derivedSeries [Algebr
     exact fun a _ b _ ↦ hlie a b
   exact hle hy
 
-/-- **A reductive Lie subalgebra with toral centre is algebraic.** Over a field of characteristic
-zero, let `𝔪` be a reductive Lie subalgebra of `Lie(Spec H)` which contains the Lie algebra of a
-split torus, and whose centre is contained in that of the torus. Then `𝔪` is the Lie algebra of a
-closed subgroup, namely of its hull. -/
+/-- **A reductive Lie subalgebra that contains the Lie algebra of a split torus, and whose centre
+lies in it, is algebraic.** Over a field of characteristic zero, let `𝔪` be a reductive Lie
+subalgebra of `Lie(Spec H)`, and let `τ` be a homomorphism to `Spec H` from a diagonalizable group
+whose character group has unique products, for instance from a split torus. If `𝔪` contains the
+image of the differential of `τ`, and this image contains the centre of `𝔪`, then `𝔪` is the Lie
+algebra of a closed subgroup, namely of its hull. -/
 theorem lieSubalgebra_lieHull_of_hasCentralRadical [Algebra.FiniteType k H]
     [UniqueProds G] [LieAlgebra.HasCentralRadical k 𝔪]
     (hτ : (derivationCompLieHom (B := k) τ.hom).range ≤ 𝔪)
@@ -323,7 +319,7 @@ theorem lieSubalgebra_lieHull_of_hasCentralRadical [Algebra.FiniteType k H]
   obtain ⟨t, ht⟩ := hsurj (derivationCompLieHom (B := k) p.hom y)
   rw [_root_.CommHopfAlgCat.hom_comp, derivationCompLieHom_comp, LieHom.comp_apply] at ht
   have hy : y - derivationCompLieHom (B := k) τ'.hom t ∈ LieAlgebra.derivedSeries k _ 1 := by
-    rw [hQ.derivedSeries_lieAlgebra_eq_lieIdeal,
+    rw [hQ.derivedSeries_eq_lieIdeal_derivedDefiningIdeal,
       ← CommHopfAlgCat.ker_derivationCompLieHom_coinvariantsι_derivedDefiningIdeal, LieHom.mem_ker,
       map_sub, sub_eq_zero]
     exact ht.symm

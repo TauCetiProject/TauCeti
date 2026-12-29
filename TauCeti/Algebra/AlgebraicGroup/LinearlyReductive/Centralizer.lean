@@ -12,7 +12,7 @@ import TauCeti.Algebra.AlgebraicGroup.Centralizer.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.FiniteType
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Image.Basic
 import TauCeti.Algebra.AlgebraicGroup.Reductive.IdentityComponent
-import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie
+import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie.Basic
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Unipotent
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Basic

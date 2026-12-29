@@ -35,8 +35,8 @@ local instance to apply `TauCeti.isCompl_center_derivedSeries` and
 
 ## Main declarations
 
-* `TauCeti.reductiveCommHopfAlgProperty.derivedSeries_lieAlgebra_eq_lieIdeal`: the Lie algebra of
-  the derived subgroup is the derived Lie algebra.
+* `TauCeti.reductiveCommHopfAlgProperty.derivedSeries_eq_lieIdeal_derivedDefiningIdeal`: the Lie
+  algebra of the derived subgroup is the derived Lie algebra.
 * `TauCeti.reductiveCommHopfAlgProperty.hasCentralRadical_lieAlgebra`,
   `TauCeti.reductiveCommHopfAlgProperty.hasCentralRadical_dual_cotangentSpace`: the Lie algebra of
   a reductive group is reductive, for its two models.
@@ -57,9 +57,8 @@ variable {k : Type u} [Field k] [CharZero k]
 variable {H : FiniteTypeCommHopfAlgCat.{u, u} k}
 
 /-- **The Lie algebra of the derived subgroup of a reductive group is the derived Lie algebra**, in
-characteristic zero: `Lie([G, G]) = [Lie(G), Lie(G)]`. The derived subgroup is semisimple, so its
-Lie algebra has nondegenerate Killing form and is perfect. -/
-theorem derivedSeries_lieAlgebra_eq_lieIdeal (hH : reductiveCommHopfAlgProperty k H) :
+characteristic zero: `Lie([G, G]) = [Lie(G), Lie(G)]`. -/
+theorem derivedSeries_eq_lieIdeal_derivedDefiningIdeal (hH : reductiveCommHopfAlgProperty k H) :
     LieAlgebra.derivedSeries k (Derivation k H (Bialgebra.CounitAlgebra k H k)) 1 =
       (CommHopfAlgCat.isNormal_derivedDefiningIdeal H.obj).lieIdeal (B := k) := by
   have := hH.smooth
@@ -82,7 +81,8 @@ theorem hasCentralRadical_lieAlgebra (hH : reductiveCommHopfAlgProperty k H) :
   have h : (CommHopfAlgCat.derivedDefiningIdeal H.obj).lieSubalgebra (B := k) =
       LieIdeal.toLieSubalgebra k _
         (LieAlgebra.derivedSeries k (Derivation k H (Bialgebra.CounitAlgebra k H k)) 1) := by
-    rw [hH.derivedSeries_lieAlgebra_eq_lieIdeal, HopfIdeal.IsNormal.lieIdeal_toLieSubalgebra]
+    rw [hH.derivedSeries_eq_lieIdeal_derivedDefiningIdeal,
+      HopfIdeal.IsNormal.lieIdeal_toLieSubalgebra]
   have : LieAlgebra.IsKilling k
       (LieAlgebra.derivedSeries k (Derivation k H (Bialgebra.CounitAlgebra k H k)) 1) :=
     LieAlgebra.isKilling_of_equiv ((HopfIdeal.quotientLieEquiv (R := k) (B := k)

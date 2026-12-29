@@ -17,6 +17,7 @@ import TauCeti.Algebra.AlgebraicGroup.Reductive.OppositeRoot
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Extension
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Cocharacter
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
+import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Solvable
 
 /-!
@@ -121,20 +122,12 @@ theorem leviDefiningHopfIdeal_cocharacter_eq_definingIdeal :
     leviDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ) = T.definingIdeal := by
   have := hH.smooth
   have := hH.geometricallyConnected.connectedSpace
-  refine le_antisymm (T.leviDefiningHopfIdeal_cocharacter_le_definingIdeal ψ) <|
-    HopfIdeal.le_of_lieSubalgebra_le_of_geometricallyConnected
-      ((T.coordinateMap.hom.cocharacter
-        ψ).geometricallyConnectedCommHopfAlgProperty_quotient_leviDefiningHopfIdeal) ?_
-  rw [← LieSubalgebra.toSubmodule_le_toSubmodule,
-    BialgHom.lieSubalgebra_leviDefiningHopfIdeal_cocharacter_toSubmodule,
-    Submodule.map_le_iff_le_comap]
-  refine iSup₂_le fun χ hχ x hx ↦ ?_
-  by_cases h₁ : χ = 1
-  · exact (T.mem_adjointWeightSpace_one_iff hH).mp (h₁ ▸ hx)
-  · by_cases hx₀ : x = 0
-    · exact hx₀ ▸ zero_mem _
-    · exact absurd hχ (hψ χ ((Derivation.mem_nontrivialAdjointWeights ..).mpr
-        ⟨h₁, fun h ↦ hx₀ ((Submodule.eq_bot_iff _).mp h x hx)⟩))
+  have hT := (smoothCommHopfAlgProperty_iff _).mp (T.splitTorus_quotient.torus k _).smooth
+  rw [T.definingIdeal_eq_kerOfSurjective] at hT ⊢
+  refine BialgHom.leviDefiningHopfIdeal_cocharacter_eq_kerOfSurjective T.surjective
+    (fun x hx ↦ ?_) hψ
+  rw [← T.definingIdeal_eq_kerOfSurjective]
+  exact (T.mem_adjointWeightSpace_one_iff hH).mp hx
 
 /-- The dynamic parabolic subgroup of a regular cocharacter is smooth, connected and solvable. -/
 private theorem isBorelCandidate_parabolicDefiningHopfIdeal_cocharacter :

@@ -52,6 +52,9 @@ Lie algebra are therefore equal.
 * `TauCeti.HopfIdeal.eq_of_lieSubalgebra_eq_of_geometricallyConnected`: over any
   characteristic-zero field, geometrically connected closed subgroups of finite type with the same
   Lie algebra are equal.
+* `TauCeti.HopfIdeal.exists_mkQuotient_comp_eq_iff_range_derivationCompLieHom_le`: in characteristic
+  zero, a homomorphism from a connected group factors through a closed subgroup exactly when its
+  differential does.
 
 ## References
 
@@ -61,6 +64,7 @@ Lie algebra are therefore equal.
 
 public section
 
+open CategoryTheory
 
 namespace TauCeti.HopfIdeal
 
@@ -197,6 +201,27 @@ theorem eq_of_lieSubalgebra_eq_of_geometricallyConnected {A J : HopfIdeal k K}
     (hLie : A.lieSubalgebra (B := k) = J.lieSubalgebra (B := k)) : A = J :=
   le_antisymm (le_of_lieSubalgebra_le_of_geometricallyConnected hJ hLie.ge)
     (le_of_lieSubalgebra_le_of_geometricallyConnected hA hLie.le)
+
+/-- **Lie criterion for factoring through a closed subgroup.** In characteristic zero, a
+homomorphism from a geometrically connected group of finite type factors through a closed subgroup
+exactly when its differential takes values in the Lie algebra of the subgroup. -/
+theorem exists_mkQuotient_comp_eq_iff_range_derivationCompLieHom_le
+    {H K : _root_.CommHopfAlgCat.{v} k} [Algebra.FiniteType k K]
+    (hK : geometricallyConnectedCommHopfAlgProperty k K) (I : HopfIdeal k H) (f : H ⟶ K) :
+    (∃ g : CommHopfAlgCat.quotient H I ⟶ K, CommHopfAlgCat.mkQuotient H I ≫ g = f) ↔
+      (derivationCompLieHom (B := k) f.hom).range ≤ I.lieSubalgebra (B := k) := by
+  have h : (I.map f.hom).lieSubalgebra (B := k) = ⊤ ↔
+      (derivationCompLieHom (B := k) f.hom).range ≤ I.lieSubalgebra (B := k) := by
+    rw [lieSubalgebra_map, LieHom.range_eq_map, LieSubalgebra.map_le_iff_le_comap, top_le_iff]
+  rw [← h]
+  refine ⟨?_, fun hI ↦ ⟨CommHopfAlgCat.liftQuotient I f ((map_eq_bot_iff I f.hom).mp
+    (eq_bot_of_lieSubalgebra_eq_top_of_charZero hK _ hI)),
+    _root_.CommHopfAlgCat.mkQuotient_comp_liftQuotient I f _⟩⟩
+  rintro ⟨g, rfl⟩
+  have hI : I.map (CommHopfAlgCat.mkQuotient H I ≫ g).hom = ⊥ := by
+    refine (map_eq_bot_iff I _).mpr fun x hx ↦ ?_
+    simp [Ideal.Quotient.eq_zero_iff_mem.mpr hx]
+  rw [hI, lieSubalgebra_bot]
 
 end CharZero
 

@@ -12,8 +12,8 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.SmoothConnected
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.MaximalTorus
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Isogeny
-import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie
-import TauCeti.Algebra.AlgebraicGroup.Reductive.LieSubalgebra
+import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie.Basic
+import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie.Subalgebra
 import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Product
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Surjectivity
@@ -30,9 +30,9 @@ of finite type. The map `θ` need not be the differential of a homomorphism `G �
 fails for `SL₂` and `PGL₂`, which have the same Lie algebra, and for the multiplicative group, where
 `θ` would have to be an integer. Both failures are visible on `T`. This file proves that `θ` is the
 differential of a homomorphism `G → G'` as soon as its restriction to `Lie(T)` is the differential
-of a homomorphism `T → G'`. Moreover, an isomorphism `Lie(G) ≃ Lie(G')` that restricts to the
-differential of an isomorphism of split maximal tori is the differential of an isomorphism
-`G ≅ G'`.
+of a homomorphism `T → G'`. Moreover, if `G'` is connected, then an isomorphism `Lie(G) ≃ Lie(G')`
+that restricts to the differential of an isomorphism of split maximal tori is the differential of an
+isomorphism `G ≅ G'`.
 
 This reduces the construction of homomorphisms between reductive groups to linear algebra: a
 character lattice carries the information that the Lie algebra loses.
@@ -51,8 +51,8 @@ algebras.
 ## Main declarations
 
 * `TauCeti.SplitMaximalTorus.existsUnique_derivationCompLieHom_eq`: a homomorphism of Lie algebras
-  from a split reductive group integrates to a unique homomorphism of groups if it does so on a
-  split maximal torus.
+  from a split reductive group that integrates to a homomorphism `φ` on a split maximal torus
+  integrates to a unique homomorphism of groups that extends `φ`.
 * `TauCeti.SplitMaximalTorus.existsUnique_iso_derivationCompLieHom_eq`: the version for
   isomorphisms.
 
@@ -167,7 +167,7 @@ open TauCeti.Bialgebra.TensorProduct in
 characteristic zero, let `Spec K` be a reductive group with split maximal torus `T`, let `Spec H` be
 an affine group of finite type, and let `θ : Lie(Spec K) → Lie(Spec H)` be a homomorphism of Lie
 algebras. If the restriction of `θ` to `Lie(T)` is the differential of a homomorphism
-`T → Spec H`, then `θ` is the differential of a unique homomorphism `Spec K → Spec H`, and this
+`T → Spec H`, then there is a unique homomorphism `Spec K → Spec H` that has differential `θ` and
 extends the given homomorphism on `T`. -/
 theorem existsUnique_derivationCompLieHom_eq [Algebra.FiniteType k H]
     (hK : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k K))
@@ -215,9 +215,10 @@ theorem existsUnique_derivationCompLieHom_eq [Algebra.FiniteType k H]
 
 /-- **Isomorphisms of reductive groups from isomorphisms of Lie algebras.** Over a field of
 characteristic zero, let `Spec K` be a reductive group and `Spec H` a connected affine group of
-finite type, with split maximal tori `T` and `T'`. An isomorphism of Lie algebras
-`θ : Lie(Spec K) ≃ Lie(Spec H)` whose restriction to `Lie(T)` is the differential of an isomorphism
-`ψ : T ≅ T'` is the differential of a unique isomorphism `Spec K ≅ Spec H`, and this extends `ψ`. -/
+finite type, with split maximal tori `T` and `T'`. Let `θ : Lie(Spec K) ≃ Lie(Spec H)` be an
+isomorphism of Lie algebras whose restriction to `Lie(T)` is the differential of an isomorphism
+`ψ : T ≅ T'`. Then there is a unique isomorphism `Spec K ≅ Spec H` that has differential `θ` and
+extends `ψ`. -/
 theorem existsUnique_iso_derivationCompLieHom_eq [Algebra.FiniteType k H] {r' : ℕ}
     (hK : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k K))
     (hH : geometricallyConnectedCommHopfAlgProperty k H)

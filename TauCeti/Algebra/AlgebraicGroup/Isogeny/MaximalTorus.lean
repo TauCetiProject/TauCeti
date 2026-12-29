@@ -8,17 +8,12 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
-import TauCeti.Algebra.AlgebraicGroup.Borel.Dynamic
-import TauCeti.Algebra.AlgebraicGroup.Centralizer.Basic
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.Central
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.Etale
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Isogeny
 import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Cocharacter
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Tangent
 
 /-!
@@ -54,8 +49,8 @@ variable {k : Type u} [Field k] [CharZero k] {K C : _root_.CommHopfAlgCat.{u} k}
   {τ : C ⟶ (DiagonalizableGroup.coordinateRing k
     (SplitTorus.characterGroup (ULift.{u} (Fin r)))).obj}
 
-/-- Every closed central subgroup of `Spec C` is contained in the lifted torus: the functions
-vanishing on the torus vanish on the central subgroup. -/
+/-- The lifted torus contains every closed central subgroup of `Spec C`: the functions vanishing on
+the torus vanish on the central subgroup. -/
 private theorem mem_of_isCentral (hf : IsIsogeny f)
     (hK : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k K))
     (T : SplitMaximalTorus k K r) (hC : geometricallyConnectedCommHopfAlgProperty k C)
@@ -71,44 +66,23 @@ private theorem mem_of_isCentral (hf : IsIsogeny f)
   have hker := hf.algebraEtale_quotient_kernelHopfIdeal_of_charZero
   have hcomp : τ.hom.comp f.hom = T.coordinateMap.hom := by
     rw [← _root_.CommHopfAlgCat.hom_comp, hτ]
-  have hτs : Function.Surjective τ.hom := fun y ↦
-    (T.surjective y).imp' f.hom fun a ha ↦ by rw [← ha, ← hcomp, BialgHom.comp_apply]
-  -- Choose a cocharacter of the torus whose centralizer in `Spec C` is as small as possible.
-  obtain ⟨ψ, hψ⟩ := SplitTorus.exists_forall_pairing_ne_zero
-    (Derivation.finite_nontrivialAdjointWeights τ.hom)
-    fun h ↦ ((Derivation.mem_nontrivialAdjointWeights ..).mp h).1 rfl
-  let L := Cocharacter.leviDefiningHopfIdeal (τ.hom.cocharacter ψ)
-  have hLI : L ≤ I :=
-    (BialgHom.leviDefiningHopfIdeal_eq_centralizerHopfIdeal _).trans_le
-      (hI.centralizerHopfIdeal_le _)
-  suffices h : HopfIdeal.kerOfSurjective τ.hom hτs ≤ L from
-    hLI (h ((HopfIdeal.mem_kerOfSurjective _ _).mpr hx))
-  -- That centralizer is connected, so it is enough to compare Lie algebras.
-  refine HopfIdeal.le_of_lieSubalgebra_le_of_geometricallyConnected
-    (τ.hom.cocharacter
-      ψ).geometricallyConnectedCommHopfAlgProperty_quotient_leviDefiningHopfIdeal ?_
-  rw [← LieSubalgebra.toSubmodule_le_toSubmodule,
-    BialgHom.lieSubalgebra_leviDefiningHopfIdeal_cocharacter_toSubmodule,
-    Submodule.map_le_iff_le_comap]
-  refine iSup₂_le fun χ hχ y hy ↦ ?_
-  by_cases h₁ : χ = 1
-  · subst h₁
-    -- The image of `y` in `Lie(Spec K)` has weight zero, so it is tangent to `T`.
-    have hy' : Derivation.dualCotangentMap f.hom y ∈
-        Derivation.adjointWeightSpace T.coordinateMap.hom 1 := by
-      rw [← hcomp, ← hf.map_dualCotangentMap_adjointWeightSpace hker]
-      exact Submodule.mem_map_of_mem hy
-    have hT := (T.mem_adjointWeightSpace_one_iff hK).mp hy'
-    rw [Derivation.cotangentLinearEquiv_dualCotangentMap, T.lieSubalgebra_definingIdeal,
-      LieHom.mem_range, ← hcomp] at hT
-    obtain ⟨e, he⟩ := hT
-    rw [derivationCompLieHom_comp, LieHom.comp_apply, ← derivationCompLieHom_apply] at he
-    rw [Submodule.mem_comap, LieSubalgebra.mem_toSubmodule, BialgHom.lieSubalgebra_kerOfSurjective]
-    exact ⟨e, (hf.derivationCompLieHom_bijective_of_etaleKernel hker).injective he⟩
-  · by_cases hy₀ : y = 0
-    · exact hy₀ ▸ zero_mem _
-    · exact absurd hχ (hψ χ ((Derivation.mem_nontrivialAdjointWeights ..).mpr
-        ⟨h₁, fun h ↦ hy₀ ((Submodule.eq_bot_iff _).mp h y hy)⟩))
+  have hτs : Function.Surjective τ.hom := .of_comp (g := f.hom) <| by
+    rw [← BialgHom.coe_comp, hcomp]
+    exact T.surjective
+  refine BialgHom.kerOfSurjective_le_of_isCentral hτs (fun y hy ↦ ?_) hI
+    ((HopfIdeal.mem_kerOfSurjective _ _).mpr hx)
+  -- The image of `y` in `Lie(Spec K)` has weight zero, so it is tangent to `T`.
+  have hy' : Derivation.dualCotangentMap f.hom y ∈
+      Derivation.adjointWeightSpace T.coordinateMap.hom 1 := by
+    rw [← hcomp, ← hf.map_dualCotangentMap_adjointWeightSpace hker]
+    exact Submodule.mem_map_of_mem hy
+  have hT := (T.mem_adjointWeightSpace_one_iff hK).mp hy'
+  rw [Derivation.cotangentLinearEquiv_dualCotangentMap, T.lieSubalgebra_definingIdeal,
+    LieHom.mem_range, ← hcomp] at hT
+  obtain ⟨e, he⟩ := hT
+  rw [derivationCompLieHom_comp, LieHom.comp_apply, ← derivationCompLieHom_apply] at he
+  rw [BialgHom.lieSubalgebra_kerOfSurjective]
+  exact ⟨e, (hf.derivationCompLieHom_bijective_of_etaleKernel hker).injective he⟩
 
 /-- **An isogeny along which a split maximal torus lifts is an isomorphism.** In characteristic
 zero, let `Spec C → Spec K` be an isogeny from a connected group to a reductive group with split
