@@ -227,10 +227,7 @@ theorem blockModulusChar_id {m : Type*} [Fintype m] [LinearOrder m] (u : Aˣ)
   have h (x : Fˣ) : u ^ (-(normalizedValuation F x).toAdd) =
       (zpowersHom Aˣ u⁻¹).comp (normalizedValuation F) x := by
     simp [zpowersHom_apply]
-  rw [blockModulusChar_apply, blockRadicalAdDet_id, h, borelModulusChar_apply,
-    borelModulusChar_apply, map_prod]
-  generalize (zpowersHom Aˣ u⁻¹).comp (normalizedValuation F) = χ
-  simp
+  rw [blockModulusChar_apply, blockRadicalAdDet_id, h, map_borelModulusChar, MonoidHom.comp_id]
 
 end CommMonoid
 
