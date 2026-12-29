@@ -62,7 +62,9 @@ example : (!![(2 : ℚ), 1; 0, 3])⁻¹ = quadraticRootInverse (-5 : ℚ) 6 !![(
 /-- In rank one with `x = 2`, `a = -5`, `b = 6` and `p = 5`, both sides of the Euler-operator
 formula equal `-9/10`. -/
 example : quadraticRootOneSubInverse (-5 : ℚ) 6 (2 : ℚ) *
-    (1 - (5 : ℚ)⁻¹ • quadraticRootInverse (-5 : ℚ) 6 (2 : ℚ)) = -9 / 10 := by
+      (1 - (5 : ℚ)⁻¹ • quadraticRootInverse (-5 : ℚ) 6 (2 : ℚ)) = -9 / 10 ∧
+    (5 * 6 * (1 + -5 + 6) : ℚ)⁻¹ • ((1 + -5 + 5 * 6 : ℚ) • (2 : ℚ) +
+      algebraMap ℚ ℚ (-5 * (1 + -5 + 5 * 6) + 6 * (5 - 1))) = -9 / 10 := by
   simp [quadraticRootOneSubInverse_def, quadraticRootInverse_def]
   norm_num
 

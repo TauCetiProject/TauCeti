@@ -159,6 +159,11 @@ theorem quadraticRootOneSubInverse_mul_one_sub (h : x ^ 2 + a • x + algebraMap
   rw [quadraticRootOneSubInverse_eq_quadraticRootInverse]
   exact quadraticRootInverse_mul (one_sub_sq_add_smul_add_algebraMap_eq_zero h) hs
 
+/-- For a root `x` of `X ^ 2 + a X + b` with `1 + a + b ≠ 0`, the element `1 - x` is a unit. -/
+theorem isUnit_one_sub_of_sq_add_smul_add_algebraMap_eq_zero
+    (h : x ^ 2 + a • x + algebraMap E A b = 0) (hs : 1 + a + b ≠ 0) : IsUnit (1 - x) :=
+  isUnit_of_sq_add_smul_add_algebraMap_eq_zero (one_sub_sq_add_smul_add_algebraMap_eq_zero h) hs
+
 /-- For a root `x` of `X ^ 2 + a X + b` with `1 + a + b ≠ 0`, the inverse of `1 - x` is
 `(1 + a + b)⁻¹ (x + 1 + a)`. -/
 theorem ringInverse_one_sub_eq_quadraticRootOneSubInverse
