@@ -17,7 +17,7 @@ Let `E` be an exact category and `P` a property of its objects. The objects with
 `P`-resolution of length at most `n` form an increasing sequence of object properties
 `TauCeti.ExactStructure.admitsFiniteResolutionOfLengthLE E P n`. It starts with `P` itself, and its
 union is the property `TauCeti.ExactStructure.admitsFiniteResolution E P` of having some finite
-`P`-resolution.
+`P`-resolution. These properties are defined in `TauCeti.CategoryTheory.Exact.Resolution.Basic`.
 
 Suppose that `P` is preresolving. Then every term of the sequence is extension closed, so it is an
 exact category with the conflations of `E`, and each term is a resolving subcategory of the next
@@ -26,14 +26,8 @@ The union is extension closed too, and `P` is a resolving subcategory of it. So 
 resolving subcategories that is known for resolutions of length one, and is compatible with
 increasing unions, holds in general. This is how Quillen proves his resolution theorem.
 
-## Main definitions
-
-* `TauCeti.ExactStructure.admitsFiniteResolutionOfLengthLE`: the objects with a finite
-  `P`-resolution of length at most `n`.
-
 ## Main results
 
-* `TauCeti.ExactStructure.iSup_admitsFiniteResolutionOfLengthLE`: the union of the sequence.
 * `TauCeti.ExactStructure.IsPreresolving.isExtensionClosed_admitsFiniteResolutionOfLengthLE` and
   `TauCeti.ExactStructure.IsPreresolving.isExtensionClosed_admitsFiniteResolution`: the terms of the
   sequence and their union are extension closed.
@@ -62,67 +56,6 @@ universe v u
 variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C]
   [HasBinaryBiproducts C] (E : ExactStructure C) (P : ObjectProperty C)
 
-/-- The objects with a finite `P`-resolution of length at most `n`, that is, of `P`-dimension at
-most `n`. -/
-def admitsFiniteResolutionOfLengthLE (n : ℕ) : ObjectProperty C :=
-  fun X ↦ ∃ r : E.FiniteResolution P X, r.length ≤ n
-
-/-- An object has `P`-dimension at most `n` if and only if it has a finite `P`-resolution of length
-at most `n`. This is not a simp lemma, because `admitsFiniteResolutionOfLengthLE_zero` is one and
-gives a different normal form for `n = 0`. -/
-theorem admitsFiniteResolutionOfLengthLE_iff {n : ℕ} {X : C} :
-    E.admitsFiniteResolutionOfLengthLE P n X ↔ ∃ r : E.FiniteResolution P X, r.length ≤ n :=
-  Iff.rfl
-
-/-- The objects of `P`-dimension at most `n` increase with `n`. -/
-theorem monotone_admitsFiniteResolutionOfLengthLE :
-    Monotone (E.admitsFiniteResolutionOfLengthLE P) :=
-  fun _ _ h _ ⟨r, hr⟩ ↦ ⟨r, hr.trans h⟩
-
-/-- The objects of `P`-dimension zero are those satisfying `P`. -/
-@[simp]
-theorem admitsFiniteResolutionOfLengthLE_zero : E.admitsFiniteResolutionOfLengthLE P 0 = P := by
-  ext X
-  exact ⟨fun ⟨r, hr⟩ ↦ by simpa using r.prop_syzygy hr, fun h ↦ ⟨.base h, by simp⟩⟩
-
-/-- The objects satisfying `P` have `P`-dimension at most `n`. -/
-theorem le_admitsFiniteResolutionOfLengthLE (n : ℕ) :
-    P ≤ E.admitsFiniteResolutionOfLengthLE P n :=
-  fun _ h ↦ ⟨.base h, by simp⟩
-
-/-- An object of `P`-dimension at most `n` has a finite `P`-resolution. -/
-theorem admitsFiniteResolutionOfLengthLE_le (n : ℕ) :
-    E.admitsFiniteResolutionOfLengthLE P n ≤ E.admitsFiniteResolution P :=
-  fun _ ⟨r, _⟩ ↦ (E.admitsFiniteResolution_iff P).2 ⟨r⟩
-
-/-- An object with a finite `P`-resolution has `P`-dimension at most `n` for some `n`. -/
-theorem exists_admitsFiniteResolutionOfLengthLE {X : C} (h : E.admitsFiniteResolution P X) :
-    ∃ n, E.admitsFiniteResolutionOfLengthLE P n X :=
-  have ⟨r⟩ := (E.admitsFiniteResolution_iff P).1 h
-  ⟨r.length, r, le_rfl⟩
-
-/-- The objects with a finite `P`-resolution are the union of those of `P`-dimension at most `n`. -/
-theorem iSup_admitsFiniteResolutionOfLengthLE :
-    ⨆ n, E.admitsFiniteResolutionOfLengthLE P n = E.admitsFiniteResolution P :=
-  le_antisymm (iSup_le (E.admitsFiniteResolutionOfLengthLE_le P)) fun _ h ↦ by
-    simpa using E.exists_admitsFiniteResolutionOfLengthLE P h
-
-instance [P.IsClosedUnderIsomorphisms] (n : ℕ) :
-    (E.admitsFiniteResolutionOfLengthLE P n).IsClosedUnderIsomorphisms where
-  of_iso e := fun ⟨r, hr⟩ ↦ ⟨r.ofIso e, by simpa using hr⟩
-
-instance [P.ContainsZero] (n : ℕ) : (E.admitsFiniteResolutionOfLengthLE P n).ContainsZero :=
-  have ⟨X, hX, h⟩ := P.exists_prop_of_containsZero
-  ⟨X, hX, E.le_admitsFiniteResolutionOfLengthLE P n X h⟩
-
-/-- The objects of `P`-dimension at most `n` are closed under binary products. Closure of `P` under
-isomorphisms is not assumed, as it follows from the other two hypotheses. -/
-instance [P.ContainsZero] [P.IsClosedUnderBinaryProducts] (n : ℕ) :
-    (E.admitsFiniteResolutionOfLengthLE P n).IsClosedUnderBinaryProducts :=
-  have : P.IsClosedUnderIsomorphisms := ObjectProperty.isClosedUnderIsomorphisms_of_containsZero P
-  ObjectProperty.isClosedUnderBinaryProducts_of_prop_biprod _
-    fun _ _ ⟨r, hr⟩ ⟨s, hs⟩ ↦ ⟨r.biprod s, by simpa using ⟨hr, hs⟩⟩
-
 namespace IsPreresolving
 
 variable [E.IsPreresolving P]
@@ -131,7 +64,9 @@ variable [E.IsPreresolving P]
 extensions. -/
 theorem isExtensionClosed_admitsFiniteResolutionOfLengthLE (n : ℕ) :
     E.IsExtensionClosed (E.admitsFiniteResolutionOfLengthLE P n) :=
-  ⟨fun hS h₁ h₃ ↦ exists_finiteResolution_X₂_length_le hS h₁ h₃⟩
+  ⟨fun hS h₁ h₃ ↦ (E.admitsFiniteResolutionOfLengthLE_iff P).2 <|
+    exists_finiteResolution_X₂_length_le hS ((E.admitsFiniteResolutionOfLengthLE_iff P).1 h₁)
+      ((E.admitsFiniteResolutionOfLengthLE_iff P).1 h₃)⟩
 
 /-- For a preresolving property `P`, the objects with a finite `P`-resolution are closed under
 extensions. -/
@@ -184,8 +119,11 @@ theorem exists_finiteResolution_length_le_one (n : ℕ)
         ((E.admitsFiniteResolutionOfLengthLE P n).inverseImage
           (E.admitsFiniteResolutionOfLengthLE P (n + 1)).ι) X, r.length ≤ 1 := by
   have : P.IsClosedUnderIsomorphisms := ObjectProperty.isClosedUnderIsomorphisms_of_containsZero P
-  obtain ⟨K, Q, i, p, w, hQ, hS, hK⟩ :=
-    E.exists_conflation_of_exists_finiteResolution_length_le_succ X.property
+  obtain ⟨K, Q, i, p, w, hQ, hS, hr⟩ :=
+    E.exists_conflation_of_exists_finiteResolution_length_le_succ
+      ((E.admitsFiniteResolutionOfLengthLE_iff P).1 X.property)
+  have hK : E.admitsFiniteResolutionOfLengthLE P n K :=
+    (E.admitsFiniteResolutionOfLengthLE_iff P).2 hr
   let K' : (E.admitsFiniteResolutionOfLengthLE P (n + 1)).FullSubcategory :=
     ⟨K, E.monotone_admitsFiniteResolutionOfLengthLE P n.le_succ K hK⟩
   let Q' : (E.admitsFiniteResolutionOfLengthLE P (n + 1)).FullSubcategory :=
@@ -209,8 +147,10 @@ theorem isResolving_admitsFiniteResolutionOfLengthLE (n : ℕ) :
         (E.admitsFiniteResolutionOfLengthLE P (n + 1)).ι) :=
   isResolving_inverseImage_ι _ (E.monotone_admitsFiniteResolutionOfLengthLE P n.le_succ)
     (isExtensionClosed_admitsFiniteResolutionOfLengthLE E P n)
-    (fun hS h₂ h₃ ↦ exists_finiteResolution_X₁_length_le hS h₂
-      (E.monotone_admitsFiniteResolutionOfLengthLE P n.le_succ _ h₃))
+    (fun hS h₂ h₃ ↦ (E.admitsFiniteResolutionOfLengthLE_iff P).2 <|
+      exists_finiteResolution_X₁_length_le hS ((E.admitsFiniteResolutionOfLengthLE_iff P).1 h₂)
+        ((E.admitsFiniteResolutionOfLengthLE_iff P).1
+          (E.monotone_admitsFiniteResolutionOfLengthLE P n.le_succ _ h₃)))
     (eq_top_iff.2 fun X _ ↦
       have ⟨r, _⟩ := exists_finiteResolution_length_le_one E P n X
       (admitsFiniteResolution_iff _ _).2 ⟨r⟩)

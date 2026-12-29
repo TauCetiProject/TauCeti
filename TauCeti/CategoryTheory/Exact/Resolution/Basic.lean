@@ -54,6 +54,8 @@ property, before any projectivity hypothesis is available.
   conflation-exact functor carrying `P` into `P'`, a finite `P'`-resolution of the image.
 * `TauCeti.ExactStructure.admitsFiniteResolution`: the object property of admitting some finite
   `P`-resolution, the object-property presentation of the above data.
+* `TauCeti.ExactStructure.admitsFiniteResolutionOfLengthLE`: the object property of admitting a
+  finite `P`-resolution of length at most `n`.
 
 ## Main results
 
@@ -80,6 +82,9 @@ property, before any projectivity hypothesis is available.
 * `TauCeti.ExactStructure.admitsFiniteResolution_le_inverseImage`: a conflation-exact functor
   carrying `P` into `P'` carries objects of finite `P`-dimension to objects of finite
   `P'`-dimension.
+* `TauCeti.ExactStructure.iSup_admitsFiniteResolutionOfLengthLE`: the objects admitting a finite
+  `P`-resolution are the union of the increasing sequence of those admitting one of length at most
+  `n`.
 
 ## Implementation notes
 
@@ -657,6 +662,69 @@ theorem admitsFiniteResolution_le_inverseImage {D : Type u'} [Category.{v'} D] [
     {F : C ⥤ D} [F.Additive] (hF : E.IsConflationExact E' F) (hPP' : P ≤ P'.inverseImage F) :
     E.admitsFiniteResolution P ≤ (E'.admitsFiniteResolution P').inverseImage F :=
   fun _ hX => ⟨hX.some.map hF hPP'⟩
+
+/-! ### Resolutions of bounded length -/
+
+/-- The objects with a finite `P`-resolution of length at most `n`, that is, of `P`-dimension at
+most `n`. -/
+def admitsFiniteResolutionOfLengthLE (n : ℕ) : ObjectProperty C :=
+  fun X ↦ ∃ r : E.FiniteResolution P X, r.length ≤ n
+
+/-- An object has `P`-dimension at most `n` if and only if it has a finite `P`-resolution of length
+at most `n`. This is not a simp lemma, because `admitsFiniteResolutionOfLengthLE_zero` is one and
+gives a different normal form for `n = 0`. -/
+theorem admitsFiniteResolutionOfLengthLE_iff {n : ℕ} {X : C} :
+    E.admitsFiniteResolutionOfLengthLE P n X ↔ ∃ r : E.FiniteResolution P X, r.length ≤ n :=
+  Iff.rfl
+
+/-- The objects of `P`-dimension at most `n` increase with `n`. -/
+theorem monotone_admitsFiniteResolutionOfLengthLE :
+    Monotone (E.admitsFiniteResolutionOfLengthLE P) :=
+  fun _ _ h _ ⟨r, hr⟩ ↦ ⟨r, hr.trans h⟩
+
+/-- The objects of `P`-dimension zero are those satisfying `P`. -/
+@[simp]
+theorem admitsFiniteResolutionOfLengthLE_zero : E.admitsFiniteResolutionOfLengthLE P 0 = P := by
+  ext X
+  exact ⟨fun ⟨r, hr⟩ ↦ by simpa using r.prop_syzygy hr, fun h ↦ ⟨.base h, by simp⟩⟩
+
+/-- The objects satisfying `P` have `P`-dimension at most `n`. -/
+theorem le_admitsFiniteResolutionOfLengthLE (n : ℕ) :
+    P ≤ E.admitsFiniteResolutionOfLengthLE P n :=
+  fun _ h ↦ ⟨.base h, by simp⟩
+
+/-- An object of `P`-dimension at most `n` has a finite `P`-resolution. -/
+theorem admitsFiniteResolutionOfLengthLE_le (n : ℕ) :
+    E.admitsFiniteResolutionOfLengthLE P n ≤ E.admitsFiniteResolution P :=
+  fun _ ⟨r, _⟩ ↦ (E.admitsFiniteResolution_iff P).2 ⟨r⟩
+
+/-- An object with a finite `P`-resolution has `P`-dimension at most `n` for some `n`. -/
+theorem exists_admitsFiniteResolutionOfLengthLE {X : C} (h : E.admitsFiniteResolution P X) :
+    ∃ n, E.admitsFiniteResolutionOfLengthLE P n X :=
+  have ⟨r⟩ := (E.admitsFiniteResolution_iff P).1 h
+  ⟨r.length, r, le_rfl⟩
+
+/-- The objects with a finite `P`-resolution are the union of those of `P`-dimension at most `n`. -/
+theorem iSup_admitsFiniteResolutionOfLengthLE :
+    ⨆ n, E.admitsFiniteResolutionOfLengthLE P n = E.admitsFiniteResolution P :=
+  le_antisymm (iSup_le (E.admitsFiniteResolutionOfLengthLE_le P)) fun _ h ↦ by
+    simpa using E.exists_admitsFiniteResolutionOfLengthLE P h
+
+instance [P.IsClosedUnderIsomorphisms] (n : ℕ) :
+    (E.admitsFiniteResolutionOfLengthLE P n).IsClosedUnderIsomorphisms where
+  of_iso e := fun ⟨r, hr⟩ ↦ ⟨r.ofIso e, by simpa using hr⟩
+
+instance [P.ContainsZero] (n : ℕ) : (E.admitsFiniteResolutionOfLengthLE P n).ContainsZero :=
+  have ⟨X, hX, h⟩ := P.exists_prop_of_containsZero
+  ⟨X, hX, E.le_admitsFiniteResolutionOfLengthLE P n X h⟩
+
+/-- The objects of `P`-dimension at most `n` are closed under binary products. Closure of `P` under
+isomorphisms is not assumed, as it follows from the other two hypotheses. -/
+instance [P.ContainsZero] [P.IsClosedUnderBinaryProducts] (n : ℕ) :
+    (E.admitsFiniteResolutionOfLengthLE P n).IsClosedUnderBinaryProducts :=
+  have : P.IsClosedUnderIsomorphisms := ObjectProperty.isClosedUnderIsomorphisms_of_containsZero P
+  ObjectProperty.isClosedUnderBinaryProducts_of_prop_biprod _
+    fun _ _ ⟨r, hr⟩ ⟨s, hs⟩ ↦ ⟨r.biprod s, by simpa using ⟨hr, hs⟩⟩
 
 end ExactStructure
 
