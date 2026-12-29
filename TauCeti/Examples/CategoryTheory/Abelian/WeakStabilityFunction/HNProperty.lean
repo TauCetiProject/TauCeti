@@ -107,9 +107,7 @@ abbrev rankOp : WeakStabilityFunction.{u} (FGModuleCat.{u} k[X])ᵒᵖ :=
 theorem slope_rankOp_mem (M : (FGModuleCat.{u} k[X])ᵒᵖ) :
     (rankOp k).slope M ∈ ({0, ⊤} : Set (WithTop ℝ)) := by
   rw [WeakStabilityFunction.slope_op]
-  by_cases h : Module.finrank k[X] M.unop = 0
-  · simp [slope_rank_of_finrank_eq_zero k h]
-  · simp [slope_rank_of_finrank_ne_zero k h]
+  exact slope_rank_mem k M.unop
 
 /-- A relation along which the slope for `Z = i·rank` on the opposite category changes strictly, in
 either direction, is well-founded: there are only two slopes. -/

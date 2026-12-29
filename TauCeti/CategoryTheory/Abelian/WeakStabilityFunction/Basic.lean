@@ -451,13 +451,10 @@ theorem IsSemistable.slope_le_of_mono {X Y : C} (h : W.IsSemistable X) (i : Y �
 
 /-- A quotient of a semistable object has slope at least that of the object. -/
 theorem IsSemistable.slope_le_of_epi {X Y : C} (h : W.IsSemistable X) (p : X ⟶ Y) [Epi p] :
-    W.slope X ≤ W.slope Y := by
-  have hS := kernelSequence_shortExact p
-  by_cases hK : IsZero (kernel p)
-  · simpa using (slope_X₂_eq_slope_X₃_of_centralCharge_X₁_eq_zero hS
-      (by simpa using W.zeroCharge.prop_of_isZero hK)).le
-  · simpa using slope_X₂_le_slope_X₃_of_le hS
-      ((slope_X₁_le_slope_X₂_iff hS).1 (by simpa using h.slope_le_of_mono (kernel.ι p) hK))
+    W.slope X ≤ W.slope Y :=
+  not_lt.1 fun hlt ↦
+    have ⟨hK, hlt'⟩ := slope_lt_slope_kernel p hlt
+    hlt'.not_ge (h.slope_le_of_mono (kernel.ι p) hK)
 
 /-- The predicate `IsSemistable` is invariant under isomorphism of objects. -/
 theorem isSemistable_iff_of_iso {X Y : C} (e : X ≅ Y) : W.IsSemistable X ↔ W.IsSemistable Y := by
@@ -499,14 +496,9 @@ theorem IsSemistable.hom_eq_zero_of_slope_lt {X Y : C} (hX : W.IsSemistable X)
 `Im Z(X) = 0` is semistable; its slope is `⊤` by
 `CategoryTheory.WeakStabilityFunction.slope_eq_top_iff`. -/
 theorem isSemistable_of_im_eq_zero {X : C} (hX : ¬ IsZero X)
-    (h : (W.centralCharge (AbelianK0.of X)).im = 0) : W.IsSemistable X := by
-  refine ⟨hX, fun Y i _ _ _ ↦ ?_⟩
-  have hsum := congrArg Complex.im (congrArg W.centralCharge (AbelianK0.of_eq_add_of_cokernel i))
-  rw [map_add, Complex.add_im] at hsum
-  have hQ : W.slope (cokernel i) = ⊤ := W.slope_eq_top_iff.2 <| le_antisymm
-    (by linarith [W.im_centralCharge_nonneg Y]) (W.im_centralCharge_nonneg _)
-  rw [hQ]
-  exact le_top
+    (h : (W.centralCharge (AbelianK0.of X)).im = 0) : W.IsSemistable X :=
+  ⟨hX, fun _ i _ _ _ ↦ le_top.trans_eq ((slope_X₃_eq_top_iff (cokernelSequence_shortExact i)).2
+    (h.trans_le (W.im_centralCharge_nonneg _))).symm⟩
 
 /-- A nonzero object of `A⁰` is semistable; its slope is `⊤` by
 `CategoryTheory.WeakStabilityFunction.slope_eq_top_of_zeroCharge`. -/

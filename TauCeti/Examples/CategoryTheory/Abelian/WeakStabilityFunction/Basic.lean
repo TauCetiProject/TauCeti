@@ -153,12 +153,16 @@ theorem slope_rank_of_finrank_eq_zero {M : FGModuleCat.{u} k[X]}
     (h : Module.finrank k[X] M = 0) : (rank k).slope M = ⊤ :=
   (rank k).slope_eq_top_iff.2 (by simp [rank_centralCharge_of, h])
 
-/-- Every slope is `0` or `+∞`, so at least `0`. -/
-theorem zero_le_slope_rank (M : FGModuleCat.{u} k[X]) : 0 ≤ (rank k).slope M := by
+/-- Every slope is `0` or `+∞`. -/
+theorem slope_rank_mem (M : FGModuleCat.{u} k[X]) :
+    (rank k).slope M ∈ ({0, ⊤} : Set (WithTop ℝ)) := by
   by_cases h : Module.finrank k[X] M = 0
-  · rw [slope_rank_of_finrank_eq_zero k h]
-    exact le_top
-  · rw [slope_rank_of_finrank_ne_zero k h]
+  · simp [slope_rank_of_finrank_eq_zero k h]
+  · simp [slope_rank_of_finrank_ne_zero k h]
+
+/-- Every slope is at least `0`. -/
+theorem zero_le_slope_rank (M : FGModuleCat.{u} k[X]) : 0 ≤ (rank k).slope M :=
+  (slope_rank_mem k M).elim Eq.ge fun h ↦ le_top.trans_eq h.symm
 
 /-- A module of positive rank is nonzero. -/
 theorem not_isZero_of_finrank_ne_zero {M : FGModuleCat.{u} k[X]}
