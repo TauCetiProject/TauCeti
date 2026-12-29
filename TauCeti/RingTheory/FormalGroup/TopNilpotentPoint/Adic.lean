@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.FormalGroup.TopNilpotentPoint.Hom
 import TauCeti.RingTheory.AdicCompletion.Topology
+import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # Points of a formal group law in adically complete algebras
@@ -247,7 +248,7 @@ def map (φ : S →ₐ[R] T) : F.AdicPoint I S →+ F.AdicPoint I T :=
   haveI := (hT.isAdicComplete_iff_completeSpace_and_t2Space.mp ‹_›).1
   haveI := (hT.isAdicComplete_iff_completeSpace_and_t2Space.mp ‹_›).2
   have hφ : Continuous φ := hS.continuous_of_map_le hT (f := (φ : S →+* T))
-    (by rw [Ideal.map_map, φ.comp_algebraMap])
+    (Ideal.map_map_algebraMap φ I).le
   (toTopNilpotentPoint hT).symm.toAddMonoidHom.comp <|
     (TopNilpotentPoint.map F ⟨φ, hφ⟩).comp (toTopNilpotentPoint hS).toAddMonoidHom
 

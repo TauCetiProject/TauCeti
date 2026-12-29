@@ -12,6 +12,7 @@ import Mathlib.LinearAlgebra.TensorProduct.Projective
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.CanonicalSubmonoid.PowerSeries
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Ideal.Quotient.Defs
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Quotient.Weierstrass
@@ -360,7 +361,7 @@ private theorem mk_X_mem_radical :
   let e : (R⟦X⟧ ⧸ Ideal.span {f.toPowerSeries}) →ₐ[R] f.KernelAlgebra := (equivQuotient f).symm
   have h := Ideal.mem_map_of_mem (e : _ →+* f.KernelAlgebra)
     (IsWeierstrassDivisor.of_map_ne_zero f.map_residue_ne_zero).mk_X_pow_mem_map
-  rw [Ideal.map_map, e.comp_algebraMap, map_pow] at h
+  rw [Ideal.map_map_algebraMap e _, map_pow] at h
   exact ⟨_, h⟩
 
 /-- The tautological point of the kernel of `f`: the class of `X` in `R⟦X⟧ ⧸ (f)`. The local ring

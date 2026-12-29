@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.PowerSeries.WeierstrassPreparation
 
 import Mathlib.RingTheory.Polynomial.Basic
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
@@ -41,17 +42,13 @@ theorem mk_X_pow_mem_map (hg : g.IsWeierstrassDivisorAt I) :
   set n := (g.map (Ideal.Quotient.mk I)).order.toNat
   let q := Ideal.Quotient.mk (Ideal.span {g})
   -- Write `g = X ^ n * u + p` with `u` a unit and `p` a polynomial with coefficients in `I`.
-  have hp : trunc n g ∈ I.map Polynomial.C := by
-    rw [← I.mk_ker, ← Polynomial.ker_mapRingHom, RingHom.mem_ker, Polynomial.coe_mapRingHom,
-      ← trunc_map, trunc_eq_zero_iff_le_order]
+  have hp : trunc n g ∈ I.map (algebraMap A (Polynomial A)) := by
+    rw [Polynomial.algebraMap_eq, ← I.mk_ker, ← Polynomial.ker_mapRingHom, RingHom.mem_ker,
+      Polynomial.coe_mapRingHom, ← trunc_map, trunc_eq_zero_iff_le_order]
     exact ENat.natCast_toNat_le_self _
-  have hq : (q.comp Polynomial.coeToPowerSeries.ringHom).comp Polynomial.C =
-      algebraMap A (A⟦X⟧ ⧸ Ideal.span {g}) := by
-    ext r
-    simp [q, ← Ideal.Quotient.mk_algebraMap]
   have hp' : q (trunc n g : A⟦X⟧) ∈ I.map (algebraMap A (A⟦X⟧ ⧸ Ideal.span {g})) := by
-    simpa [Ideal.map_map, hq] using
-      Ideal.mem_map_of_mem (q.comp Polynomial.coeToPowerSeries.ringHom) hp
+    let φ := (Ideal.Quotient.mkₐ A (Ideal.span {g})).comp (Polynomial.coeToPowerSeries.algHom A)
+    simpa [φ, q] using Ideal.map_le_iff_le_comap.mp (Ideal.map_map_algebraMap φ I).le hp
   have h : q X ^ n * q (mk fun i ↦ coeff (i + n) g) + q (trunc n g : A⟦X⟧) = 0 := by
     rw [← map_pow, ← map_mul, ← map_add, ← eq_X_pow_mul_shift_add_trunc]
     exact Ideal.Quotient.mk_singleton_self _
