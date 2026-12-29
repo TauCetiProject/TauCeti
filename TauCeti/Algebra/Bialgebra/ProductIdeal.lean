@@ -33,7 +33,9 @@ augmentation ideal, and symmetrically.
   `TauCeti.Bialgebra.le_productIdeal_iff`.
 * `TauCeti.Bialgebra.productCoordinateMap`: the comultiplication followed by the tensor product of
   the two quotient maps, which is the coordinate morphism of the multiplication `X × Y ⟶ G`. Its
-  effect on points is `TauCeti.Bialgebra.toConv_comp_productCoordinateMap`.
+  effect on points is `TauCeti.Bialgebra.toConv_comp_productCoordinateMap`, and the points that
+  factor through it are the products of points of the two ideals
+  (`TauCeti.Bialgebra.exists_comp_productCoordinateMap_eq_iff`).
 * `WithConv.productIdeal_le_ker_convMul`: products of points of the two ideals are
   points of the product ideal.
 * `Ideal.productIdeal_le_left`, `Ideal.productIdeal_le_right`: the product ideal lies in a factor
@@ -139,6 +141,26 @@ theorem toConv_comp_productCoordinateMap {A : Type w} [CommSemiring A] [Algebra 
   rw [productCoordinateMap, ← AlgHom.comp_assoc, AlgHom.toConv_comp_comulAlgHom]
   simp only [AlgHom.comp_assoc, Algebra.TensorProduct.map_comp_includeLeft,
     Algebra.TensorProduct.map_comp_includeRight]
+
+variable {R I J} in
+/-- A point of the ambient monoid factors through the product coordinate morphism if and only if it
+is the product of a point vanishing on `I` and a point vanishing on `J`. -/
+theorem exists_comp_productCoordinateMap_eq_iff {A : Type w} [CommSemiring A] [Algebra R A]
+    {g : H →ₐ[R] A} :
+    (∃ f : (H ⧸ I) ⊗[R] (H ⧸ J) →ₐ[R] A, f.comp (productCoordinateMap R I J) = g) ↔
+      ∃ x y : WithConv (H →ₐ[R] A), I ≤ RingHom.ker (x.ofConv : H →+* A) ∧
+        J ≤ RingHom.ker (y.ofConv : H →+* A) ∧ x * y = toConv g := by
+  constructor
+  · rintro ⟨f, rfl⟩
+    refine ⟨_, _, fun a ha ↦ ?_, fun a ha ↦ ?_, (toConv_comp_productCoordinateMap f).symm⟩ <;>
+      simp [RingHom.mem_ker, Ideal.Quotient.eq_zero_iff_mem.mpr ha]
+  · rintro ⟨x, y, hx, hy, hxy⟩
+    refine ⟨Algebra.TensorProduct.productMap
+      (Ideal.Quotient.liftₐ I x.ofConv fun a ha ↦ RingHom.mem_ker.mp (hx ha))
+      (Ideal.Quotient.liftₐ J y.ofConv fun a ha ↦ RingHom.mem_ker.mp (hy ha)),
+      toConv_injective ?_⟩
+    simp only [toConv_comp_productCoordinateMap, Algebra.TensorProduct.productMap_left,
+      Algebra.TensorProduct.productMap_right, Ideal.Quotient.liftₐ_comp, toConv_ofConv, hxy]
 
 end Ring
 

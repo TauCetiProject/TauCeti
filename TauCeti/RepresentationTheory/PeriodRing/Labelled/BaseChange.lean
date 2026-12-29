@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Projective
 public import TauCeti.RepresentationTheory.BaseChange
-public import TauCeti.RepresentationTheory.PeriodRing.Labelled
+public import TauCeti.RepresentationTheory.PeriodRing.Labelled.Basic
 
 /-!
 # Extending scalars in a labelled period space

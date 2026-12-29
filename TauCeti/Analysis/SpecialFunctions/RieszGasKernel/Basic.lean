@@ -94,6 +94,57 @@ theorem gasKernel_of_ne_zero {s : ℝ} (hs : s ≠ 0) {x : E} (hx : x ≠ 0) :
     gasKernel s x = ((‖x‖ ^ (-s) / s : ℝ) : EReal) := by
   rw [gasKernel, ite_eq_right fun h => hx h.2, ite_eq_right hs]
 
+/-- The real representative of the logarithmic kernel, including its value at zero. -/
+@[simp] theorem toReal_gasKernel_zero (x : E) :
+    (gasKernel 0 x).toReal = -Real.log ‖x‖ := by
+  by_cases hx : x = 0 <;> simp [hx]
+
+/-- The real representative of the power kernel at every point. -/
+@[simp] theorem toReal_gasKernel_of_ne_zero {s : ℝ} (hs : s ≠ 0) (x : E) :
+    (gasKernel s x).toReal = ‖x‖ ^ (-s) / s := by
+  by_cases hx : x = 0
+  · rcases lt_or_ge s 0 with hn | hn
+    · simp [gasKernel_of_neg hn]
+    · simp [hx, hn, Real.zero_rpow (neg_ne_zero.mpr hs)]
+  · simp [gasKernel_of_ne_zero hs hx]
+
+/-- The real representative vanishes at the pole for every exponent. -/
+@[simp] theorem toReal_gasKernel_apply_zero (s : ℝ) :
+    (gasKernel s (0 : E)).toReal = 0 := by
+  rcases lt_or_ge s 0 with hs | hs
+  · simp [gasKernel_of_neg hs, Real.zero_rpow (neg_ne_zero.mpr hs.ne)]
+  · simp [hs]
+
+/-- Away from the pole, the real representative recovers the extended kernel. -/
+@[simp] theorem coe_toReal_gasKernel (s : ℝ) {x : E} (hx : x ≠ 0) :
+    ((gasKernel s x).toReal : EReal) = gasKernel s x := by
+  rcases eq_or_ne s 0 with rfl | hs
+  · rw [gasKernel_zero_apply_of_ne_zero hx, EReal.toReal_coe]
+  · rw [gasKernel_of_ne_zero hs hx, EReal.toReal_coe]
+
+/-- The gas kernel is even, including at the pole. -/
+@[simp] theorem gasKernel_neg (s : ℝ) (x : E) : gasKernel s (-x) = gasKernel s x := by
+  by_cases hx : x = 0
+  · simp [hx]
+  · simp [gasKernel, hx, neg_ne_zero.mpr hx]
+
+/-- For `1 ≤ ‖z‖`, the absolute value of the real kernel is bounded by `C * ‖z‖ ^ β`
+for some `C ≥ 0` independent of `z`. Any `β ≥ -s` works, with `β > 0` required when `s = 0`. -/
+theorem exists_norm_toReal_gasKernel_le_mul_rpow {s β : ℝ}
+    (hβ : -s ≤ β) (hlog : s = 0 → 0 < β) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ z : E, 1 ≤ ‖z‖ → ‖(gasKernel s z).toReal‖ ≤ C * ‖z‖ ^ β := by
+  by_cases hs0 : s = 0
+  · subst s
+    have hpos := hlog rfl
+    refine ⟨β⁻¹, by positivity, fun z hz ↦ ?_⟩
+    rw [toReal_gasKernel_zero, norm_neg, Real.norm_of_nonneg (Real.log_nonneg hz),
+      inv_mul_eq_div]
+    exact Real.log_le_rpow_div (norm_nonneg z) hpos
+  · refine ⟨|s|⁻¹, by positivity, fun z hz ↦ ?_⟩
+    rw [toReal_gasKernel_of_ne_zero hs0, norm_div, Real.norm_eq_abs s,
+      Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg z) _), inv_mul_eq_div]
+    exact div_le_div_of_nonneg_right (Real.rpow_le_rpow_of_exponent_le hz hβ) (abs_nonneg _)
+
 namespace gasKernel
 
 /-- The constant `κ_s = max 1 (2 ^ (-s - 1))`: it is `1` for `-1 ≤ s` and `2 ^ (-s - 1)` for
