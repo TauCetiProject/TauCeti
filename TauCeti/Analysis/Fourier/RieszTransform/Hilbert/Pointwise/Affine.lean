@@ -82,7 +82,7 @@ theorem hilbertTransform_comp_mul_add (f : ℝ → E) (a b x : ℝ) :
   · simp
   have hs : Real.sign a ≠ 0 := by simpa [Real.sign_eq_zero_iff] using ha
   exact hilbertTransform_eq_of_hasHilbertTransformAt_iff (Real.sign a • ·) (smul_zero _)
-    (fun M ↦ ⟨(Real.sign a)⁻¹ • M, smul_inv_smul₀ hs M⟩)
+    (Equiv.smulRight hs).surjective
     fun _ ↦ hasHilbertTransformAt_comp_mul_add_iff ha
 
 /-- For `a ≠ 0`, the maximal Hilbert transform of `f (a · + b)` at `x` is that of `f` at

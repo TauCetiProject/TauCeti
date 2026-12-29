@@ -339,7 +339,7 @@ theorem HasHilbertTransformAt.const_smul (h : HasHilbertTransformAt f L x) (c : 
 theorem hasHilbertTransformAt_const_smul_iff {c : 𝕜} (hc : c ≠ 0) :
     HasHilbertTransformAt (c • f) (c • L) x ↔ HasHilbertTransformAt f L x := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.const_smul c⟩
-  simpa only [smul_smul, inv_mul_cancel₀ hc, one_smul] using h.const_smul c⁻¹
+  simpa only [inv_smul_smul₀ hc] using h.const_smul c⁻¹
 
 @[simp]
 theorem hilbertTransform_const_smul (c : 𝕜) (f : ℝ → E) (x : ℝ) :
@@ -348,7 +348,7 @@ theorem hilbertTransform_const_smul (c : 𝕜) (f : ℝ → E) (x : ℝ) :
   · have h0 (v : E) : (0 : 𝕜) • v = 0 := norm_eq_zero.1 (by rw [norm_smul, norm_zero, zero_mul])
     rw [show (0 : 𝕜) • f = 0 from funext fun y ↦ h0 (f y), h0, hilbertTransform_zero]
   exact hilbertTransform_eq_of_hasHilbertTransformAt_iff (c • ·) (smul_zero c)
-    (fun M ↦ ⟨c⁻¹ • M, by simp only [smul_smul, mul_inv_cancel₀ hc, one_smul]⟩)
+    (Equiv.smulRight hc).surjective
     fun _ ↦ hasHilbertTransformAt_const_smul_iff hc
 
 @[simp]
@@ -426,17 +426,18 @@ theorem hilbertTruncated_const (c : E) (ε x : ℝ) : hilbertTruncated (fun _ �
     rw [Set.mem_neg, mem_ofPred_eq, mem_ofPred_eq, abs_neg]
   · exact .of_forall fun t ↦ by rw [mul_neg, inv_neg, neg_smul]
 
-/-- The truncations of a constant function converge to `0` at every point, since each of them is
-`0` (`hilbertTruncated_const`). For a nonzero constant this value comes only from the convention
-that a non-integrable Bochner integral is `0`: the truncated integrals do not converge absolutely,
-and there is no principal value in the classical sense. -/
+/-- The truncations of a constant function converge to `0` since each is `0`
+(`hilbertTruncated_const`). For a nonzero constant, cutting out only a neighborhood of the
+singularity leaves an integrand that is not Bochner integrable at infinity, so the integral
+is `0` by convention. With an additional symmetric cutoff at infinity, the principal value
+is also `0` by oddness of the centred integrand. -/
 @[simp]
 theorem hasHilbertTransformAt_const (c : E) (x : ℝ) : HasHilbertTransformAt (fun _ ↦ c) 0 x := by
   simp only [hasHilbertTransformAt_iff_tendsto, hilbertTruncated_const, tendsto_const_nhds]
 
-/-- The Hilbert transform of a constant function is `0` everywhere. For a nonzero constant this
-value comes only from the convention that a non-integrable Bochner integral is `0`, not from a
-convergent principal value (see `hasHilbertTransformAt_const`). -/
+/-- The Hilbert transform of a constant function is `0` everywhere. For nonzero constants,
+the Bochner integral convention gives the same value as symmetric truncation at infinity
+(see `hasHilbertTransformAt_const`). -/
 @[simp]
 theorem hilbertTransform_const (c : E) (x : ℝ) : hilbertTransform (fun _ ↦ c) x = 0 :=
   (hasHilbertTransformAt_const c x).hilbertTransform_eq
