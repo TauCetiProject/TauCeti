@@ -81,22 +81,18 @@ theorem isTightMeasureSet_of_tendsto_of_lintegral_le {α : Type*} [MeasurableSpa
     (hconf : Tendsto f (cocompact α) (𝓝 ∞)) {B : ℝ≥0∞} (hB : B ≠ ∞)
     (h : ∀ μ ∈ S, ∫⁻ x, f x ∂μ ≤ B) : IsTightMeasureSet S := by
   refine isTightMeasureSet_iff_exists_isCompact_measure_compl_le.mpr fun ε hε ↦ ?_
-  by_cases ht : ε = ∞
-  · exact ⟨∅, isCompact_empty, by simp [ht]⟩
-  let T := (B + 1) / ε
-  have hTtop : T ≠ ∞ := ENNReal.div_ne_top (by simp [hB]) hε.ne'
-  have hT0 : T ≠ 0 := by simp [T, ht]
+  obtain ⟨n, hn, hbound⟩ := ENNReal.exists_nat_pos_mul_gt hε.ne' hB
+  have hn0 : (n : ℝ≥0∞) ≠ 0 := by exact_mod_cast hn.ne'
   obtain ⟨K, hK, hK'⟩ := mem_cocompact.mp
-    (hconf.eventually (Ioi_mem_nhds (lt_top_iff_ne_top.mpr hTtop)))
+    (hconf.eventually (Ioi_mem_nhds (ENNReal.natCast_lt_top n)))
   refine ⟨K, hK, fun μ hμ ↦ ?_⟩
   calc
-    μ Kᶜ ≤ μ {x | T ≤ f x} := measure_mono fun x hx ↦ show T ≤ f x from (hK' hx).le
-    _ ≤ (∫⁻ x, f x ∂μ) / T := meas_ge_le_lintegral_div hf.aemeasurable hT0 hTtop
-    _ ≤ B / T := ENNReal.div_le_div_right (h μ hμ) T
-    _ ≤ ε := (ENNReal.div_le_iff hT0 hTtop).mpr (by
-      dsimp only [T]
-      rw [ENNReal.mul_div_cancel hε.ne' ht]
-      exact le_self_add)
+    μ Kᶜ ≤ μ {x | (n : ℝ≥0∞) ≤ f x} :=
+      measure_mono fun x hx ↦ show (n : ℝ≥0∞) ≤ f x from (hK' hx).le
+    _ ≤ (∫⁻ x, f x ∂μ) / n :=
+      meas_ge_le_lintegral_div hf.aemeasurable hn0 (ENNReal.natCast_ne_top n)
+    _ ≤ B / n := ENNReal.div_le_div_right (h μ hμ) n
+    _ ≤ ε := (ENNReal.div_lt_of_lt_mul' hbound).le
 
 variable {α : Type*} [MeasurableSpace α] [TopologicalSpace α]
   [TopologicalSpace.IsCompletelyPseudoMetrizableSpace α] [SecondCountableTopology α]

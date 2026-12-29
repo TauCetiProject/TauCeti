@@ -100,8 +100,10 @@ structure HasPositiveGasCapacity (s : ℝ) (A : Set E) : Prop where
   exists_finite_interaction : ∃ μ : ProbabilityMeasure E, ∃ K : Set E,
     IsCompact K ∧ K ⊆ A ∧ (μ : Measure E) Kᶜ = 0 ∧ gasEnergy s 0 μ < ⊤
 
+omit [OpensMeasurableSpace E] in
 /-- For negative exponents, positive gas capacity is equivalent to nonemptiness. -/
-theorem hasPositiveGasCapacity_iff_nonempty_of_neg {s : ℝ} (hs : s < 0) {A : Set E} :
+theorem hasPositiveGasCapacity_iff_nonempty_of_neg [MeasurableSingletonClass E]
+    {s : ℝ} (hs : s < 0) {A : Set E} :
     HasPositiveGasCapacity s A ↔ A.Nonempty := by
   constructor
   · rintro ⟨μ, K, _, hKA, hμK, _⟩
@@ -188,10 +190,6 @@ private theorem tendsto_field_cocompact_of_tendsto_gasKernel {s : ℝ} {V : E �
     Tendsto V (cocompact E) (𝓝 ⊤) := by
   have hk : 0 < (gasKernel.kappa s : EReal) :=
     EReal.coe_pos.mpr (lt_of_lt_of_le zero_lt_one (gasKernel.one_le_kappa s))
-  have hcancel (x : E) (hx : gasKernel s x ≠ ⊤) :
-      gasConfinement s V x - (gasKernel.kappa s : EReal) * gasKernel s x = V x := by
-    rw [gasConfinement, ← EReal.coe_toReal hx (gasKernel_ne_bot s x), ← EReal.coe_mul,
-      EReal.add_sub_cancel_left]
   have hkl : (gasKernel.kappa s : EReal) * l ≠ ⊤ := by
     simp [EReal.mul_ne_top, hk.le, hl]
   have hneg : -((gasKernel.kappa s : EReal) * l) ≠ ⊥ := by simpa using hkl
@@ -200,9 +198,10 @@ private theorem tendsto_field_cocompact_of_tendsto_gasKernel {s : ℝ} {V : E �
   have hsum := EReal.Tendsto.add hV.tendsto_gasConfinement hg'.neg
     (Or.inr hneg) (Or.inl top_ne_bot)
   rw [EReal.top_add_of_ne_bot hneg] at hsum
-  apply hsum.congr'
-  filter_upwards [hg.eventually_ne hl] with x hx
-  simpa only [sub_eq_add_neg] using hcancel x hx
+  apply tendsto_nhds_top_mono' hsum
+  intro x
+  simpa only [← sub_eq_add_neg, gasConfinement] using EReal.sub_le_of_le_add'
+    (le_rfl : gasConfinement s V x ≤ gasConfinement s V x)
 
 omit [MeasurableSpace E] [OpensMeasurableSpace E] in
 /-- Confinement of `κₛ g + V` forces the field itself to tend to infinity. -/
@@ -452,23 +451,25 @@ theorem gasEnergy_cond_lt_top {s : ℝ} {V : E → EReal} {μ : ProbabilityMeasu
   exact EReal.add_lt_top (EReal.coe_ennreal_eq_top_iff.not.mpr hI)
     (EReal.coe_ne_top a)
 
+omit [OpensMeasurableSpace E] in
 /-- Positive capacity of `{V < ⊤}` for a measurable field supplies a probability
 measure of energy strictly below `⊤`. -/
 theorem HasPositiveGasCapacity.exists_finite {s : ℝ} {V : E → EReal}
     (hcap : HasPositiveGasCapacity s {x | V x < ⊤}) (hV : Measurable V) :
     ∃ μ : ProbabilityMeasure E, gasEnergy s V μ < ⊤ := by
-  obtain ⟨μ, K, hK, hKV, hμK, hμ⟩ := hcap.exists_finite_interaction
-  have hμK1 : (μ : Measure E) K = 1 := (prob_compl_eq_zero_iff hK.isClosed.measurableSet).mp hμK
+  obtain ⟨μ, K, _, hKV, hμK, hμ⟩ := hcap.exists_finite_interaction
+  have hμK1 : (μ : Measure E) K = 1 := by
+    rw [measure_congr (ae_eq_univ.mpr hμK), measure_univ]
   obtain ⟨n, hn⟩ := exists_measure_pos_of_not_measure_iUnion_null
     (μ := (μ : Measure E)) (s := fun n : ℕ ↦ K ∩ {x | V x ≤ (n : EReal)}) (by
       rw [EReal.iUnion_inter_setOf_le_natCast hKV, hμK1]
       exact one_ne_zero)
-  let A := K ∩ {x | V x ≤ (n : EReal)}
-  have hμA : (μ : Measure E) A ≠ 0 := by simpa only [A] using hn.ne'
-  have hAm : MeasurableSet A := hK.isClosed.measurableSet.inter
-    (measurableSet_le hV measurable_const)
+  let A := {x | V x ≤ (n : EReal)}
+  have hμA : (μ : Measure E) A ≠ 0 :=
+    (hn.trans_le (measure_mono inter_subset_right)).ne'
+  have hAm : MeasurableSet A := measurableSet_le hV measurable_const
   exact ⟨_, gasEnergy_cond_lt_top hμ hAm hμA (M := n)
-    (fun _ hx ↦ by simpa only [EReal.coe_natCast] using hx.2)⟩
+    (fun _ hx ↦ by simpa only [EReal.coe_natCast] using hx)⟩
 
 /-- A lower semicontinuous field with a real pair-kernel lower bound has lower semicontinuous
 gas energy for weak convergence of probability measures. -/
@@ -501,6 +502,7 @@ theorem bot_lt_iInf_gasEnergy {s : ℝ} {V : E → EReal}
   obtain ⟨a, ha⟩ := exists_le_gasEnergy hK
   exact (bot_lt_iff_ne_bot.mpr (EReal.coe_ne_bot a)).trans_le (le_iInf ha)
 
+omit [OpensMeasurableSpace E] in
 /-- Positive capacity of `{V < ⊤}` for a measurable field makes the energy infimum
 strictly less than `⊤`. -/
 theorem HasPositiveGasCapacity.iInf_gasEnergy_lt_top {s : ℝ} {V : E → EReal}
