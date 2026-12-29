@@ -113,7 +113,7 @@ product of `X - y` over its orbit, whose coefficients are fixed by `U`. -/
 theorem isIntegral_fixedField_of_finite_orbit (hx : (orbit U x).Finite) :
     IsIntegral (fixedField U) x := by
   classical
-  exact hx.toFinset.isIntegral_of_mem_of_forall_smul_eq (G := U) (smul_orbit_toFinset hx)
+  exact hx.toFinset.isIntegral_of_forall_smul_eq_of_mem (G := U) hx.smul_orbit_toFinset
     (hx.mem_toFinset.mpr (mem_orbit_self x))
 
 /-- An element integral over the fixed field of `U` has a finite `U`-orbit, contained in the roots
@@ -137,7 +137,7 @@ theorem map_minpoly_fixedField_eq_prod_orbit (hx : (orbit U x).Finite) :
   classical
   obtain ⟨q, hq⟩ := (Polynomial.mem_lifts _).mp
     (hx.toFinset.prod_X_sub_C_mem_lifts_of_forall_smul_eq (R := fixedField U) (G := U)
-      (smul_orbit_toFinset hx))
+      hx.smul_orbit_toFinset)
   have hint := isIntegral_fixedField_of_finite_orbit hx
   have hmonic : ((minpoly (fixedField U) x).map (algebraMap (fixedField U) M)).Monic :=
     (minpoly.monic hint).map _

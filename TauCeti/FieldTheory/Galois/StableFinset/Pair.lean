@@ -65,7 +65,7 @@ theorem prod_X_sub_C_mem_lifts_or_exists_finrank_eq_two [IsGaloisGroup (L ≃ₐ
     · rintro (rfl | rfl)
       exacts [MulAction.mem_orbit_self (M := L ≃ₐ[K] L) u, ⟨τ, hmove τ hτ⟩]
   have hint (x : L) (hx : x ∈ s) : IsIntegral K x := by
-    refine (s ∪ t).isIntegral_of_mem_of_forall_smul_eq (G := L ≃ₐ[K] L) ?_ (mem_union_left t hx)
+    refine (s ∪ t).isIntegral_of_forall_smul_eq_of_mem (G := L ≃ₐ[K] L) ?_ (mem_union_left t hx)
     intro σ
     rw [smul_finset_union]
     rcases hst σ with h' | h' <;> rw [h'.1, h'.2]
