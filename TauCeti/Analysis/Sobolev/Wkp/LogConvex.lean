@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.Sobolev.Wkp.Seminorm
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedGradient.Multilinear
+import TauCeti.Analysis.Calculus.MeanValue.SecondDerivative
 import TauCeti.Analysis.Convex.Sequence.LogConvex
-import TauCeti.Analysis.Sobolev.GagliardoNirenberg.OneStep
 import TauCeti.Analysis.Sobolev.Wkp.InfinityMultiplication
 import TauCeti.Analysis.Sobolev.Wkp.Mollification
 

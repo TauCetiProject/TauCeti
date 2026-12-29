@@ -11,7 +11,6 @@ public import Mathlib.Basic.ENNReal.Holder
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
-import Mathlib.Algebra.QuadraticDiscriminant
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.TaylorIntegral
@@ -20,7 +19,6 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.ContDiff
 import TauCeti.Analysis.Calculus.ContDiff.FDeriv.Apply
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.MeanValue
-import TauCeti.Analysis.Calculus.MeanValue.Quadratic
 import TauCeti.Analysis.MeanInequalities
 import TauCeti.Analysis.Normed.Group.NearbyNorm
 import TauCeti.Analysis.Sobolev.Wkp.Interpolation
@@ -50,11 +48,11 @@ for every `C²` map `U : E → F` with compact support (`TauCeti.exists_eLpNorm_
 has a constant that depends on `q` only (`ContDiff.eLpNorm_fderiv_apply_sq_le_of_one_le`). For
 `a = b = q = p` with `1 ≤ p ≤ ∞` the constant `4` suffices if `‖∂ᵥ²U‖_p` is replaced by
 `‖v‖ ^ 2 ‖D²U‖_p` (`ContDiff.eLpNorm_fderiv_apply_sq_le_four_mul`), and `U` only has to be in
-`L^p`. Both exponents may be `1`. For `p = ∞` there is also a pointwise form, Landau's inequality
-`‖DU‖ ≤ √(4 A B)` for `‖U‖ ≤ A` and `‖D²U‖ ≤ B`, on every real normed space
-(`ContDiff.norm_fderiv_le_sqrt_four_mul`). The one-step inequality is the step of the
-Gagliardo–Nirenberg inequality with an `L^∞` endpoint
-(`TauCeti.exists_eLpNorm_iteratedFDeriv_le`).
+`L^p`. Both exponents may be `1`. This is the step of the Gagliardo–Nirenberg inequality with an
+`L^∞` endpoint (`TauCeti.exists_eLpNorm_iteratedFDeriv_le`).
+
+The pointwise form for `p = ∞`, on every real normed space, is Landau's inequality
+`ContDiff.norm_fderiv_le_sqrt_four_mul` in `TauCeti.Analysis.Calculus.MeanValue.SecondDerivative`.
 
 ## The argument
 
@@ -520,46 +518,6 @@ theorem _root_.ContDiff.eLpNorm_fderiv_apply_sq_le_four_mul {U : E → F} (hU : 
     (A := ‖v‖ₑ ^ 2 * eLpNorm (iteratedFDeriv ℝ 2 U) p μ) hB hA
     fun ε hε ↦ ?_).trans_eq (by ring)
   simpa only [hD, mul_assoc] using hU.eLpNorm_fderiv_apply_le (mu := μ) hp v hε
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- **Landau's inequality.** If a `C²` map `U` between real normed spaces satisfies `‖U‖ ≤ A` and
-`‖D²U‖ ≤ B` everywhere, then `‖DU‖ ≤ √(4 A B)` everywhere.
-
-This is the pointwise form of `ContDiff.eLpNorm_fderiv_apply_sq_le_four_mul` for `p = ∞`. The
-domain need not have finite dimension. -/
-theorem _root_.ContDiff.norm_fderiv_le_sqrt_four_mul {U : E → F} (hU : ContDiff ℝ 2 U) {A B : ℝ}
-    (hA : ∀ x, ‖U x‖ ≤ A) (hB : ∀ x, ‖iteratedFDeriv ℝ 2 U x‖ ≤ B) (x : E) :
-    ‖fderiv ℝ U x‖ ≤ √(4 * A * B) := by
-  have hA0 : 0 ≤ A := (norm_nonneg _).trans (hA x)
-  have hB0 : 0 ≤ B := (norm_nonneg _).trans (hB x)
-  have hU' : ContDiff ℝ 1 (fderiv ℝ U) := hU.fderiv_right one_add_one_eq_two.le
-  have hlip (y : E) : ‖fderiv ℝ U y - fderiv ℝ U x‖ ≤ B * ‖y - x‖ :=
-    convex_univ.norm_image_sub_le_of_norm_fderiv_le
-      (fun z _ ↦ hU'.differentiable one_ne_zero z)
-      (fun z _ ↦ (norm_fderiv_fderiv U z).trans_le (hB z)) (mem_univ x) (mem_univ y)
-  refine ContinuousLinearMap.opNorm_le_bound _ (Real.sqrt_nonneg _) fun v ↦ ?_
-  -- Taylor's formula from `x` to `x + r v` gives a quadratic in `r` which is never negative.
-  have h (r : ℝ) :
-      0 ≤ B / 2 * ‖v‖ ^ 2 * (r * r) + -‖fderiv ℝ U x v‖ * r + 2 * A := by
-    have hT := convex_univ.norm_image_sub_sub_le_of_norm_fderiv_sub_le
-      (fun y _ ↦ hU.differentiable two_ne_zero y) (fun y _ ↦ hlip y)
-      (mem_univ x) (mem_univ (x + r • v))
-    simp only [sub_self, norm_zero, zero_add, add_sub_cancel_left, map_smul] at hT
-    have hr : r * ‖fderiv ℝ U x v‖ ≤ ‖r • fderiv ℝ U x v‖ := by
-      rw [norm_smul]
-      gcongr
-      exact Real.le_norm_self r
-    have hsq : ‖r • v‖ * ‖r • v‖ = ‖v‖ ^ 2 * (r * r) := by
-      rw [norm_smul, mul_mul_mul_comm, Real.norm_eq_abs, abs_mul_abs_self]
-      ring
-    rw [mul_assoc, hsq] at hT
-    have htri := norm_le_norm_add_norm_sub (U (x + r • v) - U x) (r • fderiv ℝ U x v)
-    linarith [norm_sub_le (U (x + r • v)) (U x), hA x, hA (x + r • v)]
-  have hdisc := discrim_le_zero h
-  rw [← Real.sqrt_sq (norm_nonneg v), ← Real.sqrt_mul (by positivity)]
-  refine Real.le_sqrt_of_sq_le ?_
-  rw [discrim] at hdisc
-  linarith
 
 /-- The one-step inequality along a direction, for all exponents `1 ≤ a, b ≤ ∞`, with a constant
 that depends only on the exponent `s`. -/
