@@ -15,11 +15,13 @@ import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Reduction
 # Divisibility by `z` in `A_inf` and in `B⁺_max` for a chart
 
 Let `c` be a chart in `A_inf = W(A♭)` (`TauCeti.Perfectoid.Chart`), with `z = c.z = [ϖ♭]` and
-`E = c.E = z ^ e A(z) + p`, and let `B⁺_max` be the period ring of `A`. Suppose that `p` is a
-nonzerodivisor of `A`. Since `z` is a Teichmüller representative over the perfect ring `A♭`, both
-`p` and `E` are regular modulo `z`. As `E` generates the kernel of Fontaine's map and `E ≡ p` modulo
-`z`, an element `a` of `A_inf` with `z ∣ E ^ k a` in `B⁺_max` is divisible by `z` in `A_inf`. As
-`E - p` is `z ^ e` times a unit, an element of `B⁺_max` divisible by every power of `z` is zero.
+`E = c.E = z ^ e A(z) + p`, and let `B⁺_max` be the period ring of `A`. Suppose that `p, E` is a
+weakly regular sequence in `A_inf`, which holds if `p` is a nonzerodivisor of `A`
+(`TauCeti.Perfectoid.Chart.isWeaklyRegular_natCast_E`). Since `z` is a Teichmüller representative
+over the perfect ring `A♭`, both `p` and `E` are regular modulo `z`. As `E` generates the kernel of
+Fontaine's map and `E ≡ p` modulo `z`, an element `a` of `A_inf` with `z ∣ E ^ k a` in `B⁺_max` is
+divisible by `z` in `A_inf`. As `E - p` is `z ^ e` times a unit, an element of `B⁺_max` divisible by
+every power of `z` is zero.
 
 ## Main results
 
@@ -41,6 +43,7 @@ from the Teichmüller coordinates (`TauCeti.Perfectoid.Chart.z_dvd_of_dvd_natCas
 public section
 
 open _root_.WittVector
+open RingTheory.Sequence (IsWeaklyRegular)
 open TauCeti.periodMaxEnvelopeOfIdeal (Completion)
 
 namespace TauCeti.Perfectoid.Chart
@@ -48,26 +51,27 @@ namespace TauCeti.Perfectoid.Chart
 variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A)]
   [IsAdicComplete (Ideal.span {(p : A)}) A] {f : ℕ} (c : Chart p A f)
 
-variable (hp : IsSMulRegular A (p : A))
+variable (hpE : IsWeaklyRegular (WittVector p (PreTilt A p))
+  [(p : WittVector p (PreTilt A p)), c.E])
 
-include hp
+include hpE
 
-/-- If `p` is a nonzerodivisor of `A` and `z ∣ E ^ k a` in `B⁺_max` for some `a ∈ A_inf`, then
+/-- If `p, E` is weakly regular in `A_inf` and `z ∣ E ^ k a` in `B⁺_max` for some `a ∈ A_inf`, then
 `z ∣ a` in `A_inf`. -/
 theorem z_dvd_of_algebraMap_dvd_E_pow_mul {k : ℕ} {a : WittVector p (PreTilt A p)}
     (h : algebraMap _ (BMaxPlus p A) c.z ∣ algebraMap _ (BMaxPlus p A) (c.E ^ k * a)) :
     c.z ∣ a :=
   Completion.dvd_of_algebraMap_dvd_pow_mul (ξ := ⟨c.E, c.fontaineTheta_E⟩) (b := 1)
-    c.ker_fontaineTheta_eq_span_E (c.isWeaklyRegular_natCast_E hp)
+    c.ker_fontaineTheta_eq_span_E hpE
     (fun _ ↦ c.z_dvd_of_dvd_natCast_mul) (fun _ ↦ c.z_dvd_of_dvd_E_mul)
     (by simpa using c.z_dvd_E_sub_p) h
 
-/-- If `p` is a nonzerodivisor of `A`, then an element of `B⁺_max` divisible by every power of `z`
-is zero. -/
+/-- If `p, E` is weakly regular in `A_inf`, then an element of `B⁺_max` divisible by every power of
+`z` is zero. -/
 theorem eq_zero_of_forall_z_pow_dvd {y : BMaxPlus p A}
     (h : ∀ n : ℕ, algebraMap _ (BMaxPlus p A) c.z ^ n ∣ y) : y = 0 := by
   refine Completion.eq_zero_of_forall_pow_dvd (ξ := ⟨c.E, c.fontaineTheta_E⟩)
-    c.ker_fontaineTheta_eq_span_E (c.isWeaklyRegular_natCast_E hp) 1 fun m ↦ ?_
+    c.ker_fontaineTheta_eq_span_E hpE 1 fun m ↦ ?_
   -- `E - p` is `z ^ e` times a unit
   have hunit : IsUnit (algebraMap _ (BMaxPlus p A) (c.seriesMap c.unitSeries)) :=
     (c.unitSeries.isUnit.map c.seriesMap).map _

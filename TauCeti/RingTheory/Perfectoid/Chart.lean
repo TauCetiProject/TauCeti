@@ -72,8 +72,8 @@ chart need not require `z` to be a nonunit, as this follows from the other condi
   for surjective `θ` is `TauCeti.Perfectoid.Chart.isSMulRegular_natCast_of_surjective`.
 * `TauCeti.Perfectoid.Chart.uniformizer_ne_zero`, `TauCeti.Perfectoid.Chart.z_ne_zero`:
   when `(p : A) ≠ 0`, both `ϖ♭` and `z` are nonzero.
-  `TauCeti.Perfectoid.Chart.uniformizer_ne_zero_of_isSMulRegular` gives `ϖ♭ ≠ 0` when `p` is a
-  nonzerodivisor of `A`.
+  `TauCeti.Perfectoid.Chart.uniformizer_ne_zero_of_isWeaklyRegular` gives `ϖ♭ ≠ 0` when `p, E` is
+  weakly regular in `A_inf`.
 * `TauCeti.Perfectoid.Chart.z_dvd_E_sub_p`, `TauCeti.Perfectoid.Chart.z_pow_mem_span_natCast_E`,
   `TauCeti.Perfectoid.Chart.z_pow_mem_span_E_p`,
   `TauCeti.Perfectoid.Chart.seriesMap_eq_const_add_z_mul`,
@@ -339,12 +339,25 @@ theorem uniformizer_ne_zero (hp : (p : A) ≠ 0) : c.uniformizer ≠ 0 := by
   rw [h0, PreTilt.untilt_zero, zero_pow c.e_ne_zero, zero_mul] at h
   exact hp (neg_eq_zero.mp h.symm)
 
-/-- If `p` is a nonzerodivisor of `A`, then the uniformizer `ϖ♭` of the chart is nonzero. -/
-theorem uniformizer_ne_zero_of_isSMulRegular (hp : IsSMulRegular A (p : A)) :
-    c.uniformizer ≠ 0 := by
-  have : Nontrivial A := not_subsingleton_iff_nontrivial.mp fun _ ↦
-    (Fact.out : ¬IsUnit (p : A)) (isUnit_of_subsingleton _)
-  exact c.uniformizer_ne_zero fun h0 ↦ one_ne_zero (hp (by simp [h0]) : (1 : A) = 0)
+/-- If `p, E` is weakly regular in `A_inf`, then the uniformizer `ϖ♭` of the chart is nonzero. -/
+theorem uniformizer_ne_zero_of_isWeaklyRegular
+    (hpE : RingTheory.Sequence.IsWeaklyRegular (WittVector p (PreTilt A p))
+      [(p : WittVector p (PreTilt A p)), c.E]) : c.uniformizer ≠ 0 := by
+  intro h0
+  have hE : c.E = p := by
+    rw [c.E_def, c.z_def, h0, teichmuller_zero, zero_pow c.e_ne_zero, zero_mul, zero_add]
+  have h := (RingTheory.Sequence.isWeaklyRegular_singleton_iff _ _).mp
+    ((RingTheory.Sequence.isWeaklyRegular_cons_iff _ _ _).mp hpE).2
+  have h1 : (Submodule.Quotient.mk (1 : WittVector p (PreTilt A p)) :
+      QuotSMulTop (p : WittVector p (PreTilt A p)) (WittVector p (PreTilt A p))) = 0 := by
+    refine h ?_
+    dsimp only
+    rw [smul_zero, hE, ← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
+    exact Submodule.smul_mem_pointwise_smul _ _ _ Submodule.mem_top
+  obtain ⟨y, -, hy⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp
+    ((Submodule.Quotient.mk_eq_zero _).mp h1)
+  exact (Fact.out : ¬IsUnit (p : A)) (by
+    simpa using (IsUnit.of_mul_eq_one y hy).map (fontaineTheta A p))
 
 /-- If `p` is a nonzerodivisor of `A`, then `p, E` is a weakly regular sequence in `A_inf`. -/
 theorem isWeaklyRegular_natCast_E (hp : IsSMulRegular A (p : A)) :

@@ -62,6 +62,7 @@ on the ratio `α` itself.
 
 public section
 
+open RingTheory.Sequence (IsWeaklyRegular)
 open _root_.WittVector Ideal
 
 open scoped TauCeti.Perfectoid.ACris
@@ -142,13 +143,15 @@ local notation "ι" => BMaxPlus.toBDeRhamPlus p (exists_ker_fontaineTheta_eq_spa
 
 /-- The extended coordinates preserve ratios by an algebraic number `α` which, up to a power of
 `p`, is a value of `θ` on the ring `S` of the chart. -/
-private theorem extendedCoord_ratio (hp : IsSMulRegular 𝓞_ℂ_[p] (p : 𝓞_ℂ_[p]))
+private theorem extendedCoord_ratio
+    (hpE : IsWeaklyRegular (WittVector p (PreTilt 𝓞_ℂ_[p] p))
+      [(p : WittVector p (PreTilt 𝓞_ℂ_[p] p)), c.E])
     (hϖ : c.uniformizer ≠ 0) (i : c.adicBasisIndex hϖ)
     {α : PadicAlgCl p} {n : ℕ} {s : WittVector p (PreTilt 𝓞_ℂ_[p] p)} (hs : s ∈ c.S)
     (hα : (fontaineTheta 𝓞_ℂ_[p] p s : ℂ_[p]) = p ^ n * α) {x y : BMaxPlus p 𝓞_ℂ_[p]}
     (h : ι x = PadicAlgCl.toBDeRhamPlus p α * ι y) :
-    ι (c.extendedCoord hp hϖ i x) =
-      PadicAlgCl.toBDeRhamPlus p α * ι (c.extendedCoord hp hϖ i y) := by
+    ι (c.extendedCoord hpE hϖ i x) =
+      PadicAlgCl.toBDeRhamPlus p α * ι (c.extendedCoord hpE hϖ i y) := by
   have hkerB := ker_fontaineThetaBDeRhamPlus_eq_span 𝓞_ℂ_[p] p c.ker_fontaineTheta_eq_span_E
   have hirr : Irreducible (toBDeRhamPlus 𝓞_ℂ_[p] p c.E) := by
     rw [IsDiscreteValuationRing.irreducible_iff_uniformizer,
@@ -156,15 +159,15 @@ private theorem extendedCoord_ratio (hp : IsSMulRegular 𝓞_ℂ_[p] (p : 𝓞_�
   let T : Subalgebra ℚ_[p] (BMaxPlus p 𝓞_ℂ_[p]) :=
     { c.SB.toSubsemiring with algebraMap_mem' := c.algebraMap_padic_mem_SB }
   refine AlgHom.map_eq_mul_of_residue_mem_subalgebra ι hirr T
-    (c.extendedCoord hp hϖ i).toAddMonoidHom
-    (fun t ht x ↦ c.extendedCoord_mul_of_mem_SB hp hϖ i ht x) (fun m x hx ↦ ?_)
+    (c.extendedCoord hpE hϖ i).toAddMonoidHom
+    (fun t ht x ↦ c.extendedCoord_mul_of_mem_SB hpE hϖ i ht x) (fun m x hx ↦ ?_)
     (α := PadicAlgCl.toBDeRhamPlus p α) ?_
     ⟨algebraMap ℚ_[p] _ ((p : ℚ_[p]) ^ n)⁻¹ * algebraMap _ _ s,
       mul_mem (c.algebraMap_padic_mem_SB _) (c.algebraMap_mem_SB hs), ?_⟩ h
   · -- `E ^ m ∣ x` in `B_dR⁺` means `E ^ m ∣ x` in `B⁺_max`, and `E ∈ S_B`
     rw [BMaxPlus.toBDeRhamPlus_xi_pow_dvd_iff p _ c.ker_fontaineTheta_eq_span_E] at hx ⊢
     obtain ⟨z, rfl⟩ := hx
-    exact ⟨_, c.extendedCoord_mul_of_mem_SB hp hϖ i (pow_mem c.algebraMap_E_mem_SB m) z⟩
+    exact ⟨_, c.extendedCoord_mul_of_mem_SB hpE hϖ i (pow_mem c.algebraMap_E_mem_SB m) z⟩
   · exact (minpoly.irreducible (PadicAlgCl.isIntegral_toBDeRhamPlus α)).separable
   · rw [← Ideal.mem_span_singleton, ← hkerB, ← ker_bDeRhamPlusResidue 𝓞_ℂ_[p] p ℂ_[p],
       RingHom.mem_ker, map_sub, PadicAlgCl.bDeRhamPlusResidue_toBDeRhamPlus, sub_eq_zero]
@@ -193,8 +196,8 @@ theorem exists_natCast_pow_mul_eq_mul_of_toBDeRham_eq_mul {α : PadicAlgCl p} {n
     ∃ (r : ℕ) (w : WittVector p (frobeniusFixedSubring (PreTilt 𝓞_ℂ_[p] p) p f)),
       (p : BMax p 𝓞_ℂ_[p]) ^ r * a = algebraMap (WittVector p (PreTilt 𝓞_ℂ_[p] p)) _
         (WittVector.map (frobeniusFixedSubring (PreTilt 𝓞_ℂ_[p] p) p f).subtype w) * b := by
-  have hp : IsSMulRegular 𝓞_ℂ_[p] (p : 𝓞_ℂ_[p]) := (IsRegular.of_ne_zero (NeZero.ne _)).left
-  have hϖ := c.uniformizer_ne_zero_of_isSMulRegular hp
+  have hpE := c.isWeaklyRegular_natCast_E (IsRegular.of_ne_zero (NeZero.ne _)).left.isSMulRegular
+  have hϖ := c.uniformizer_ne_zero_of_isWeaklyRegular hpE
   have : IsDomain (BDeRham 𝓞_ℂ_[p] p) := (bDeRham_isField p ℂ_[p] 𝓞_ℂ_[p]).isDomain
   have hinj := algebraMap_bDeRhamPlus_injective 𝓞_ℂ_[p] p c.ker_fontaineTheta_eq_span_E
     (maximalIdeal_bDeRhamPlus_of_isAlgClosed p ℂ_[p] 𝓞_ℂ_[p])
@@ -203,14 +206,14 @@ theorem exists_natCast_pow_mul_eq_mul_of_toBDeRham_eq_mul {α : PadicAlgCl p} {n
     (i := (IsScalarTower.toAlgHom ℚ_[p] (BDeRhamPlus 𝓞_ℂ_[p] p) (BDeRham 𝓞_ℂ_[p] p)).comp ι)
     (hinj.comp (BMaxPlus.toBDeRhamPlus_injective p _))
     (g := (BMax.toBDeRham p (exists_ker_fontaineTheta_eq_span p)).toRingHom)
-    (BMax.toBDeRham_algebraMap p _) (fun _ ↦ c.eq_zero_of_forall_z_pow_dvd hp) (S := c.SB)
+    (BMax.toBDeRham_algebraMap p _) (fun _ ↦ c.eq_zero_of_forall_z_pow_dvd hpE) (S := c.SB)
     (fun n _ ↦ c.mem_SB_of_isLeftRegular_mul (pow_mem (c.algebraMap_mem_SB c.z_mem_S) n))
-    (fun _ ↦ c.eventually_exists_natCast_pow_mul_eq_add_z_mul hp)
+    (fun _ ↦ c.eventually_exists_natCast_pow_mul_eq_add_z_mul hpE)
     (PadicAlgCl.isIntegral_toBDeRhamPlus α).algebraMap
-    (fun l ↦ c.extendedCoord hp hϖ l) (c.extendedCoord_mem_SB hp hϖ)
-    (fun _ ↦ c.eq_zero_of_forall_extendedCoord_eq_zero hp hϖ)
+    (fun l ↦ c.extendedCoord hpE hϖ l) (c.extendedCoord_mem_SB hpE hϖ)
+    (fun _ ↦ c.eq_zero_of_forall_extendedCoord_eq_zero hpE hϖ)
     (fun l x y h ↦ (congrArg (algebraMap (BDeRhamPlus 𝓞_ℂ_[p] p) (BDeRham 𝓞_ℂ_[p] p))
-      (c.extendedCoord_ratio hp hϖ l hs hα
+      (c.extendedCoord_ratio hpE hϖ l hs hα
         (hinj (h.trans (map_mul _ _ _).symm)))).trans (map_mul _ _ _)) hab
 
 end PadicComplex
