@@ -64,8 +64,13 @@ theorem braidedTrace_eq_projectiveTrace_smul (Y : FGComoduleCat.{u, v, u} R H)
   refine F.braidedTrace_eq_smul_of_map Y (F.obj Y) ?_
   ext
   rw [braidedTrace_def]
-  refine (LinearMap.projectiveTrace_eq_categoricalTrace (Y := F.obj Y) (F.map f)).trans ?_
-  -- The unit object of `ModuleCat R` is `R`, on which the scalar acts by multiplication.
+  -- The linear map of `F.map f` is that of `f`, by definition of the fibre functor.
+  have hf : LinearMap.projectiveTrace R (F.obj M) (F.map f).hom =
+      LinearMap.projectiveTrace R M f.hom.toLinearMap := rfl
+  refine ((LinearMap.projectiveTrace_eq_categoricalTrace (Y := F.obj Y) (F.map f)).trans hf).trans
+    ?_
+  rw [ModuleCat.hom_smul, ModuleCat.hom_id, LinearMap.smul_apply, LinearMap.id_apply]
+  -- The unit object of `ModuleCat R` is `R`, on which a scalar acts by multiplication.
   exact (mul_one (M := R) _).symm
 
 /-- The dimension of a comodule on a finite projective module is the trace of the identity of this
