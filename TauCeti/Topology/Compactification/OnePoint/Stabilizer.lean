@@ -162,8 +162,8 @@ theorem pglStabilizerInftyEquiv_apply_of_mk_eq {g : stabilizer PGL(2, K) (∞ : 
     exact g.property
   have h11 : A 1 1 ≠ 0 := fun h ↦ A.det_ne_zero (by simp [det_fin_two, h10, h])
   refine coe_injective ?_
-  rw [coe_pglStabilizerInftyEquiv_apply, ← hA, pglMk_smul, smul_some_eq_ite, h10, zero_mul,
-    zero_add, ite_eq_right h11, coe_eq_coe]
+  rw [coe_pglStabilizerInftyEquiv_apply, ← hA, pglMk_smul]
+  simp [smul_some_eq_ite, h10, h11]
   field_simp
 
 /-- The affine map attached to the class of an upper triangular matrix `!![a, b; 0, d]` has linear

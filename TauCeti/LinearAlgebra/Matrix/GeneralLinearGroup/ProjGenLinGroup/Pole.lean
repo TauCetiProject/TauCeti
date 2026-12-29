@@ -154,7 +154,7 @@ theorem isCyclic_stabilizer (H : Subgroup PGL(2, K)) (x : OnePoint K)
     ((injective_iff_map_eq_one _).mpr fun h hh ↦ hι (e.injective ?_))
   rw [map_one, map_one]
   refine eq_one_of_linear_eq_one (by simpa [χ] using hh) hH ?_
-  rw [← MulEquiv.coe_toMonoidHom, ← MonoidHom.comp_apply, ← map_pow, pow_card_eq_one', map_one]
+  rw [← map_pow, ← map_pow, pow_card_eq_one', map_one, map_one]
 
 /-! ### Fixed points of elements of order prime to the characteristic -/
 
@@ -169,6 +169,7 @@ theorem natCard_fixedBy_eq_two [IsAlgClosed K] {g : PGL(2, K)} (hg : g ≠ 1)
   let y : stabilizer PGL(2, K) (∞ : OnePoint K) :=
     ⟨MulAut.conj τ⁻¹ g, by rw [mem_stabilizer_iff, MulAut.conj_apply, inv_inv, mul_smul, mul_smul,
       hp, inv_smul_smul]⟩
+  have hy_coe : (y : PGL(2, K)) = MulAut.conj τ⁻¹ g := rfl
   have hfix : fixedBy (OnePoint K) g = τ • fixedBy (OnePoint K) (y : PGL(2, K)) := by
     rw [smul_fixedBy]
     simp [y, mul_assoc]
@@ -187,8 +188,9 @@ theorem natCard_fixedBy_eq_two [IsAlgClosed K] {g : PGL(2, K)} (hg : g ≠ 1)
       rw [linear_pglStabilizerInftyEquiv_of_mk_eq hB, hdiag] at h ⊢
       exact div_self (div_ne_zero_iff.mp h).2
     have hy : y = 1 := eq_one_of_linear_eq_one hlin hn (Subtype.ext (by
-      rw [SubmonoidClass.coe_pow, OneMemClass.coe_one, ← map_pow, pow_orderOf_eq_one, map_one]))
-    exact (map_eq_one_iff _ (MulAut.conj τ⁻¹).injective).mp (congrArg Subtype.val hy)
+      rw [SubmonoidClass.coe_pow, OneMemClass.coe_one, hy_coe, ← map_pow, pow_orderOf_eq_one,
+        map_one]))
+    exact (map_eq_one_iff _ (MulAut.conj τ⁻¹).injective).mp (hy_coe ▸ congrArg Subtype.val hy)
   · -- Distinct diagonal entries: `B` fixes exactly two points.
     rw [← hB, fixedBy_pglMk]
     exact (GL2Borel.natCard_fixedCosets_eq_ncard B).symm.trans
