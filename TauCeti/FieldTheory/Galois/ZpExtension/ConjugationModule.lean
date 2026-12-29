@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.Galois.ConjugationModule
 public import TauCeti.FieldTheory.Galois.ZpExtension
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.PowerSeries
+import TauCeti.Algebra.Algebra.Tower
 
 /-!
 # The arithmetic module in the power-series coordinate of a ℤₚ-extension
@@ -72,9 +73,9 @@ theorem continuousSMul_arithmeticPowerSeriesAction :
   let := arithmeticCompletedAction K L E hX
   have := continuousSMul_arithmeticCompletedAction K L E hX
   let := Z.arithmeticPowerSeriesAction hX hγ
-  exact ⟨((completedGroupAlgebra.continuous_powerSeriesCoordinate
-    Z.isProP hγ).comp continuous_fst).smul
-      continuous_snd⟩
+  exact MulAction.continuousSMul_compHom
+    (f := (completedGroupAlgebra.powerSeriesCoordinate Z.isProP hγ).toRingHom.toMonoidHom)
+    (completedGroupAlgebra.continuous_powerSeriesCoordinate Z.isProP hγ)
 
 /-- Coefficients of power series act by the original p-adic scalar action. -/
 theorem isScalarTower_arithmeticPowerSeriesAction :
@@ -89,7 +90,6 @@ theorem isScalarTower_arithmeticPowerSeriesAction :
   let := arithmeticCompletedAction K L E hX
   have := isScalarTower_arithmeticCompletedAction K L E hX
   let := Z.arithmeticPowerSeriesAction hX hγ
-  refine ⟨fun r a x ↦ ?_⟩
-  rw [Z.arithmeticPowerSeriesAction_smul, Z.arithmeticPowerSeriesAction_smul, map_smul, smul_assoc]
+  exact (completedGroupAlgebra.powerSeriesCoordinate Z.isProP hγ).toAlgHom.isScalarTower_compHom
 
 end TauCeti.ZpExtension
