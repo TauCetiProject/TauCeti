@@ -26,7 +26,6 @@ symmetric group attached to `μ`, so these are bounds for character ratios.
 
 ## Main statements
 
-* `YoungDiagram.sum_cellContent_transpose`: transposing a diagram negates its content sum.
 * `YoungDiagram.card_add_two_mul_sum_cellContent_eq_sum_range`: the content sum in terms of the row
   lengths.
 * `YoungDiagram.card_add_two_mul_sum_cellContent_le_rowLen_zero_mul_card` and
@@ -43,11 +42,6 @@ public section
 open Finset
 
 namespace YoungDiagram
-
-/-- Transposing a Young diagram negates the sum of the contents of its cells. -/
-theorem sum_cellContent_transpose (μ : YoungDiagram) :
-    ∑ c ∈ μ.transpose.cells, cellContent c = -∑ c ∈ μ.cells, cellContent c := by
-  simp only [sum_cells_transpose, cellContent_swap, sum_neg_distrib]
 
 /-- **The content sum in terms of the row lengths.** The number of cells plus twice the sum of
 their contents is `∑ᵢ μᵢ (μᵢ - 2 i)`, where `μᵢ` is the length of row `i` and the rows are numbered

@@ -9,7 +9,7 @@ public import TauCeti.Probability.MarkovChain.Examples.RandomTransposition.Planc
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.SpecialFunctions.Log.Monotone
 import Mathlib.Data.Nat.Choose.Bounds
-import TauCeti.Combinatorics.Young.ContentSum
+import TauCeti.Combinatorics.Young.Content.Sum
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.RepresentationTheory.Symmetric.Specht.SumOfSquares
@@ -30,10 +30,14 @@ where `r_μ = 1/n + 2 C(μ) / n²` and `C(μ)` is the sum of the contents of the
 
 ## Outline of the proof
 
-Let `j` be the number of cells of `μ` below its first row.
+Let `j` be the number of cells of `μ` below its first row. Grouping the partitions by `j`, the
+bounds for `r_μ`, the bound for the dimensions and the use of conjugate partitions for negative
+`r_μ` follow Diaconis and Shahshahani; the argument is written out in Chapter 3, Section D of
+Diaconis's book. The estimate used below for the terms with `4 j > n` and the constants were worked
+out for this file.
 
-* The bounds for content sums in `TauCeti.Combinatorics.Young.ContentSum` show that `r_μ` is at most
-  `1 - j/n` and at most `1 - 2 j (n - j + 1) / n²`. Since `r_μ = 2/n - r_ν` for the conjugate
+* The bounds for content sums in `TauCeti.Combinatorics.Young.Content.Sum` show that `r_μ` is at
+  most `1 - j/n` and at most `1 - 2 j (n - j + 1) / n²`. Since `r_μ = 2/n - r_ν` for the conjugate
   partition `ν`, a negative `r_μ` is bounded in the same way through the first column of `μ`.
 * The partitions with a given `j` satisfy `∑ (χ^μ(1))² ≤ (n choose j)² j! ≤ n^(2j) / j!`
   (`Nat.sum_sq_standardCount_rowLen_eq_le`).
@@ -47,8 +51,6 @@ The constant that this gives is far from optimal, and we do not record its value
 
 ## Main statements
 
-* `TauCeti.Probability.randomTranspositionEigenvalue_conjugate`: `r_ν = 2/n - r_μ` for the conjugate
-  partition `ν` of `μ`.
 * `TauCeti.Probability.randomTranspositionEigenvalue_le_one_sub_div` and
   `TauCeti.Probability.randomTranspositionEigenvalue_le_one_sub`: the two bounds for `r_μ`.
 * `TauCeti.Probability.exists_tvDist_mconvolutionPower_randomTransposition_le`: the
@@ -58,6 +60,8 @@ The constant that this gives is far from optimal, and we do not record its value
 
 * P. Diaconis and M. Shahshahani, *Generating a random permutation with random transpositions*,
   Z. Wahrsch. Verw. Gebiete 57 (1981), 159–179.
+* P. Diaconis, *Group representations in probability and statistics*, IMS Lecture Notes–Monograph
+  Series 11, Institute of Mathematical Statistics, 1988: Chapter 3, Section D, Theorem 5.
 * L. Saloff-Coste, *Random walks on finite groups*, in H. Kesten (ed.), *Probability on discrete
   structures*, Encyclopaedia Math. Sci. 110, Springer, 2004, pp. 263–346: Theorem 9.2, p. 327.
 -/
@@ -72,15 +76,6 @@ namespace TauCeti.Probability
 variable {n : ℕ}
 
 /-! ### Bounds for the eigenvalues -/
-
-/-- Conjugating the partition `μ` replaces the eigenvalue `r_μ` by `2/n - r_μ`. -/
-@[simp]
-theorem randomTranspositionEigenvalue_conjugate (μ : n.Partition) :
-    randomTranspositionEigenvalue μ.conjugate = 2 / n - randomTranspositionEigenvalue μ := by
-  rw [randomTranspositionEigenvalue_def, randomTranspositionEigenvalue_def, ofPartition_conjugate,
-    sum_cellContent_transpose]
-  push_cast
-  ring
 
 /-- If `j` is the number of cells of `μ` below the first row, then the eigenvalue `r_μ` is at most
 `1 - j / n`. -/
@@ -134,11 +129,13 @@ private theorem pow_le_exp_mul_exp {r u v a b : ℝ} {N : ℕ} (hr : 0 ≤ r) (h
   have h1 : r ^ a ≤ Real.exp (-(a * u)) := by
     refine (Real.rpow_le_rpow hr hu ha).trans_eq ?_
     rw [← Real.exp_mul]
-    ring_nf
+    congr 1
+    ring
   have h2 : r ^ b ≤ Real.exp (-(b * v)) := by
     refine (Real.rpow_le_rpow hr hv hb).trans_eq ?_
     rw [← Real.exp_mul]
-    ring_nf
+    congr 1
+    ring
   rw [← Real.rpow_natCast, hN, Real.rpow_add_of_nonneg hr ha hb, mul_comm]
   gcongr
 
@@ -155,7 +152,8 @@ private theorem le_exp_neg_add_of_le {r x : ℝ} (hx : 1 / 4 ≤ x) (hx1 : x ≤
   have htan : (3 / 5 : ℝ) * (11 / 8 - x) ≤ Real.exp (-(x + 1 / 8)) := by
     have hadd : Real.exp (-(x + 1 / 8)) = Real.exp (-(1 / 2)) * Real.exp (3 / 8 - x) := by
       rw [← Real.exp_add]
-      ring_nf
+      congr 1
+      ring
     rw [hadd]
     exact mul_le_mul hhalf (by linarith [Real.add_one_le_exp (3 / 8 - x)]) (by linarith)
       (Real.exp_pos _).le
@@ -235,13 +233,13 @@ private theorem exp_mul_log_div_factorial_le {j : ℕ} (hj : 4 * j ≤ n) :
       _ ≤ j / 2 * Real.log (4 * j) := by gcongr; linarith
   -- The square of the bound is `(4 j) ^ j`, and `j ^ j ≤ exp j * j !`.
   have hsq : Real.exp (j / 2 * Real.log (4 * j)) ^ 2 = (4 * j) ^ j := by
-    rw [← Real.exp_natCast_mul, ← Real.exp_log (show (0 : ℝ) < 4 * j by linarith),
-      ← Real.exp_natCast_mul, Real.log_exp]
+    rw [← Real.exp_natCast_mul, ← Real.rpow_natCast, Real.rpow_def_of_pos (by linarith)]
+    congr 1
     push_cast
-    ring_nf
+    ring
   have hjj : (j : ℝ) ^ j ≤ Real.exp 1 ^ j * j ! := by
-    have := Real.pow_div_factorial_le_exp (j : ℝ) j.cast_nonneg j
-    rwa [div_le_iff₀ hfac, ← mul_one (j : ℝ), Real.exp_natCast_mul, mul_one] at this
+    rw [← Real.exp_natCast_mul, mul_one, ← div_le_iff₀ hfac]
+    exact Real.pow_div_factorial_le_exp (j : ℝ) j.cast_nonneg j
   refine (div_le_div_of_nonneg_right (Real.exp_le_exp.2 hle) hfac.le).trans ?_
   refine le_of_sq_le_sq ?_ (by positivity)
   calc (Real.exp (j / 2 * Real.log (4 * j)) / j !) ^ 2 = 4 ^ j * j ^ j / j ! ^ 2 := by
@@ -274,13 +272,15 @@ private theorem choose_sq_mul_factorial_mul_exp_le [NeZero n] (j : ℕ) :
   · refine le_add_of_le_of_nonneg (le_trans (le_of_eq ?_) (exp_mul_log_div_factorial_le h4))
       (by positivity)
     rw [decayExponent, ite_eq_left h4, hpow, div_mul_eq_mul_div, ← Real.exp_add]
+    congr 2
     push_cast
-    ring_nf
+    ring
   · refine le_add_of_nonneg_of_le (by positivity) (le_of_eq ?_)
     rw [decayExponent, ite_eq_right h4, hpow, hpow, div_mul_eq_mul_div, div_mul_eq_mul_div,
       ← Real.exp_add, ← Real.exp_add]
+    congr 2
     push_cast
-    ring_nf
+    ring
 
 /-- The constant bounding the sum over `j`. -/
 private noncomputable def weightBound : ℝ :=
@@ -476,8 +476,9 @@ theorem exists_tvDist_mconvolutionPower_randomTransposition_le :
   refine ⟨√(2 * weightBound), fun n _ _ c k hc hk ↦ ?_⟩
   have hA : (√(2 * weightBound) * Real.exp (-c)) ^ 2 = 2 * weightBound * Real.exp (-2 * c) := by
     rw [mul_pow, Real.sq_sqrt (mul_nonneg zero_le_two weightBound_nonneg), ← Real.exp_natCast_mul]
+    congr 2
     push_cast
-    ring_nf
+    ring
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · -- The group is trivial and `k = 0`.
     obtain rfl : k = 0 := by simpa using hk

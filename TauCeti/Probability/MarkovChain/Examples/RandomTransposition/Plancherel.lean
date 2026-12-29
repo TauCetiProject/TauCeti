@@ -42,6 +42,8 @@ which is why no modulus appears below.
 * `TauCeti.Probability.randomTranspositionEigenvalue_indiscrete` and
   `TauCeti.Probability.randomTranspositionEigenvalue_ones`: `r_μ` is `1` for `μ = (n)` and
   `2/n - 1` for `μ = (1ⁿ)`.
+* `TauCeti.Probability.randomTranspositionEigenvalue_conjugate`: `r_ν = 2/n - r_μ` for the conjugate
+  partition `ν` of `μ`.
 * `TauCeti.Probability.factorial_mul_sum_sq_mconvolutionPower_randomTransposition_sub_inv_eq`:
   **Plancherel's identity** `n! ∑_σ (P^{*t}(σ) - 1/n!)² = ∑_{μ ≠ (n)} (χ^μ(1))² r_μ^(2t)`.
 * `TauCeti.Probability.four_mul_sq_tvDist_mconvolutionPower_randomTransposition_div_two_le`: the
@@ -129,6 +131,15 @@ theorem randomTranspositionEigenvalue_ones [NeZero n] :
   rw [randomTranspositionEigenvalue_def]
   field_simp [NeZero.ne n]
   linear_combination -h
+
+/-- Conjugating the partition `μ` replaces the eigenvalue `r_μ` by `2/n - r_μ`. -/
+@[simp]
+theorem randomTranspositionEigenvalue_conjugate (μ : n.Partition) :
+    randomTranspositionEigenvalue μ.conjugate = 2 / n - randomTranspositionEigenvalue μ := by
+  rw [randomTranspositionEigenvalue_def, randomTranspositionEigenvalue_def, ofPartition_conjugate,
+    sum_cellContent_transpose]
+  push_cast
+  ring
 
 variable [MeasurableSpace (Perm (Fin n))] [MeasurableSingletonClass (Perm (Fin n))]
 
