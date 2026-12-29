@@ -690,9 +690,10 @@ private theorem denseExtend_continuous_and_π_comp
     Continuous (X.dense_preimage_range.extend (Subtype.val ∘ f)) ∧
       ⇑Y.π ∘ X.dense_preimage_range.extend (Subtype.val ∘ f) = X.π :=
   X.dense_preimage_range.continuous_extend_and_comp_eq_of_totallyDisconnected_fibers
-    (continuous_subtypeVal.comp f.continuous) Y.π.continuous
-    (fun y ↦ (Y.finite_preimage_singleton y).isDiscrete.isTotallyDisconnected)
-    X.π.continuous hπ (fun _ hx ↦ X.isPreconnectedApproachAt_preimage_range hx)
+    (continuous_subtypeVal.comp f.continuous) isClosed_closure.isCompact
+    Y.π.continuous X.π.continuous hπ
+    (fun x _ ↦ (Y.finite_preimage_singleton (X.π x)).isDiscrete.isTotallyDisconnected)
+    (fun _ hx ↦ X.isPreconnectedApproachAt_preimage_range hx)
 
 /-- The extension of a continuous map over the thrice-punctured sphere from the unbranched part of
 `X` to that of `Y` to a continuous map of total spaces. It agrees with `f` on the unbranched part
@@ -719,22 +720,37 @@ theorem eq_extend {g : C(X.Z, Y.Z)} (hg : ∀ z : X.π ⁻¹' range toOnePoint, 
 
 /-- The extension of `f` commutes with the projections. -/
 @[simp]
-theorem π_extend_apply (x : X.Z) : Y.π (extend f hπ x) = X.π x :=
-  congrFun (denseExtend_continuous_and_π_comp f hπ).2 x
+theorem π_extend_apply (x : X.Z) : Y.π (extend f hπ x) = X.π x := by
+  simpa only [Function.comp_apply, extend, ContinuousMap.coe_mk] using
+    congrFun (denseExtend_continuous_and_π_comp f hπ).2 x
 
 /-- If `g` is a left inverse of `f` on the unbranched parts, the extension of `g` is a left
 inverse of the extension of `f`. -/
 theorem extend_apply_extend_apply (g : C(Y.π ⁻¹' range toOnePoint, X.π ⁻¹' range toOnePoint))
     (hg : ∀ z, X.π (g z) = Y.π z) (hgf : ∀ z, g (f z) = z) (x : X.Z) :
-    extend g hg (extend f hπ x) = x :=
-  X.dense_preimage_range.leftInverse_of_subtype hgf (extend f hπ).continuous
-    (extend g hg).continuous (extend_apply_val f hπ) (extend_apply_val g hg) x
+    extend g hg (extend f hπ x) = x := by
+  have h : extend g hg ∘ extend f hπ = id :=
+    Continuous.ext_on X.dense_preimage_range
+      ((extend g hg).continuous.comp (extend f hπ).continuous) continuous_id fun z hz ↦ by
+        rw [Function.comp_apply, extend_apply_val f hπ ⟨z, hz⟩, extend_apply_val g hg, hgf, id_eq]
+  simpa only [Function.comp_apply, id_eq] using congrFun h x
 
 end Extend
 
 namespace Iso
 
 variable {X} {Y : TopBranchedCover n}
+
+private theorem exists_homeomorph_ofRestrict
+    (h : X.π ⁻¹' range toOnePoint ≃ₜ Y.π ⁻¹' range toOnePoint) (hπ : ∀ z, Y.π (h z) = X.π z) :
+    ∃ E : X.Z ≃ₜ Y.Z, (∀ z : X.π ⁻¹' range toOnePoint, E z.val = (h z).val) ∧
+      ⇑Y.π ∘ E = X.π :=
+  h.exists_extend_of_totallyDisconnected_fibers X.dense_preimage_range Y.dense_preimage_range
+    X.π.continuous Y.π.continuous
+    (fun y _ ↦ (X.finite_preimage_singleton y).isDiscrete.isTotallyDisconnected)
+    (fun y _ ↦ (Y.finite_preimage_singleton y).isDiscrete.isTotallyDisconnected) hπ
+    (fun _ hx ↦ X.isPreconnectedApproachAt_preimage_range hx)
+    (fun _ hy ↦ Y.isPreconnectedApproachAt_preimage_range hy)
 
 /-- **Uniqueness of the compactification.** A homeomorphism over the thrice-punctured sphere
 between the unbranched parts of two branched covers extends to an isomorphism of the branched
@@ -743,16 +759,10 @@ covers. Its restriction is the given homeomorphism
 property (`TauCeti.TopBranchedCover.Iso.restrict_injective`). -/
 def ofRestrict (h : X.π ⁻¹' range toOnePoint ≃ₜ Y.π ⁻¹' range toOnePoint)
     (hπ : ∀ z, Y.π (h z) = X.π z) : Iso X Y where
-  toHomeomorph :=
-    have hπ' (z : Y.π ⁻¹' range toOnePoint) : X.π (h.symm z) = Y.π z := by
-      rw [← hπ, Homeomorph.apply_symm_apply]
-    { toFun := extend ⟨h, h.continuous⟩ hπ
-      invFun := extend ⟨h.symm, h.symm.continuous⟩ hπ'
-      left_inv := extend_apply_extend_apply _ _ _ _ h.symm_apply_apply
-      right_inv := extend_apply_extend_apply _ _ _ _ h.apply_symm_apply
-      continuous_toFun := (extend _ _).continuous
-      continuous_invFun := (extend _ _).continuous }
-  π_apply := π_extend_apply _ hπ
+  toHomeomorph := (exists_homeomorph_ofRestrict h hπ).choose
+  π_apply x := by
+    simpa only [Function.comp_apply] using
+      congrFun (exists_homeomorph_ofRestrict h hπ).choose_spec.2 x
 
 variable (h : X.π ⁻¹' range toOnePoint ≃ₜ Y.π ⁻¹' range toOnePoint) (hπ : ∀ z, Y.π (h z) = X.π z)
 
@@ -761,7 +771,7 @@ variable (h : X.π ⁻¹' range toOnePoint ≃ₜ Y.π ⁻¹' range toOnePoint) 
 @[simp]
 theorem ofRestrict_toHomeomorph_apply_val (z : X.π ⁻¹' range toOnePoint) :
     (ofRestrict h hπ).toHomeomorph z = h z :=
-  extend_apply_val ⟨h, h.continuous⟩ hπ z
+  (exists_homeomorph_ofRestrict h hπ).choose_spec.1 z
 
 /-- On the unbranched part, the inverse of the homeomorphism underlying
 `TauCeti.TopBranchedCover.Iso.ofRestrict h hπ` is `h.symm`. -/

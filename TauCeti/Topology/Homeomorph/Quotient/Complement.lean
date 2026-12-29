@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Homeomorph.Defs
 
-import Mathlib.Topology.Homeomorph.Lemmas
+import TauCeti.Topology.Homeomorph.SetCongr
 
 /-!
 # Restricting a quotient to a complement
@@ -45,6 +45,9 @@ theorem exists_homeomorph_compl_image_of_singleton_fibers {X : Type u} {Y : Type
     exact hFiber y (hV ▸ hy) x hxy
   have hHomeo : IsHomeomorph r := isHomeomorph_iff_isQuotientMap_injective.mpr
     ⟨hq.restrictPreimage_isOpen hclosed.isOpen_compl, hr⟩
-  exact ⟨(Homeomorph.setCongr hV.symm).trans (hHomeo.homeomorph r), fun _ ↦ rfl⟩
+  refine ⟨(Homeomorph.setCongr hV.symm).trans (hHomeo.homeomorph r), ?_⟩
+  intro x
+  simp only [Homeomorph.trans_apply, IsHomeomorph.homeomorph_apply, r, Set.restrictPreimage_coe,
+    Homeomorph.setCongr_apply]
 
 end Topology.IsQuotientMap
