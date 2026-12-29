@@ -245,6 +245,14 @@ def stringSubmodule {R : Type*} [CommRing R] {J : Matrix ι ι R} {N c : R}
 theorem stringSubmodule_def {R : Type*} [CommRing R] {J : Matrix ι ι R} {N c : R}
     (Y : J.Grading X m N c) : Y.stringSubmodule = LinearMap.range Y.stringIncl.mulVecLin := (rfl)
 
+/-- Every vector in the image of the string inclusion lies in `Y.stringSubmodule`. Not tagged
+`@[simp]` because `mem_stringSubmodule_iff` is `@[simp]` and already simplifies the left-hand side
+(`simpNF`). -/
+theorem stringIncl_mulVec_mem_stringSubmodule {R : Type*} [CommRing R] {J : Matrix ι ι R}
+    {N c : R} (Y : J.Grading X m N c) (t : Fin m → R) :
+    Y.stringIncl *ᵥ t ∈ Y.stringSubmodule :=
+  LinearMap.mem_range_self _ t
+
 /-- A vector lies in `Y.stringSubmodule` exactly when it vanishes on the definite block `X`. -/
 @[simp] theorem mem_stringSubmodule_iff {R : Type*} [CommRing R] {J : Matrix ι ι R} {N c : R}
     (Y : J.Grading X m N c) {v : ι → R} :

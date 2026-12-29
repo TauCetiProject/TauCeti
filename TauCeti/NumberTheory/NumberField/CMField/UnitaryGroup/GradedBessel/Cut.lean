@@ -96,8 +96,7 @@ theorem exists_finite_besselFinite_mul_mem {ζ₄ ζ₇ : E} (h₄ : IsPrimitive
   let Yf := Y.map (algebraMap E 𝔸ᶠ[E])
   obtain ⟨S, hSfin, hSsupp, hS⟩ :=
     V.exists_finite_mul_mem_mul_integralAdelicUnitaryGroup (W := Yf.stringSubmodule) h₄ h₇
-      Yf.transpose_stringIncl_mul_stringIncl
-      (fun v ↦ Yf.mem_stringSubmodule_iff.mpr fun x ↦ by simp [Grading.stringIncl_mulVec])
+      Yf.transpose_stringIncl_mul_stringIncl Yf.stringIncl_mulVec_mem_stringSubmodule
       hT ha hb ha' hb'
   refine ⟨S, hSfin, hSsupp, fun g ⟨r₀, hr₀, hlow, hup⟩ ↦ ?_⟩
   obtain ⟨r₁, hr₁B, hr₁g⟩ := hS (r₀ * g) hlow hup
