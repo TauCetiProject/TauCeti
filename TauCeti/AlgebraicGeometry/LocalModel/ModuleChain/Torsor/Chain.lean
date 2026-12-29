@@ -92,6 +92,7 @@ private theorem isIsoOver_standard_of_iso (M : ModuleChain.{u, u} D R) (A A' : C
   obtain rfl : i = CommAlgCat.baseAlgebra O A' := by
     refine Algebra.algebra_ext _ _ fun r ↦ ?_
     rw [IsScalarTower.algebraMap_apply O A A']
+    -- the structure map of `CommAlgCat.baseAlgebra` is the composite `O → R → A` by definition
     exact (IsScalarTower.algebraMap_apply R A A' _).symm
   exact ⟨(D.latticeSystem.baseChangeTowerIso R A').trans <| e.symm.trans <|
     M.toPeriodicSystem.baseChangeTowerIso A A'⟩

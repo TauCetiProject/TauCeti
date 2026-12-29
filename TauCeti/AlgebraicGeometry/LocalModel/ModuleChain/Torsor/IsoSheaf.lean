@@ -120,8 +120,8 @@ theorem Hom.existsUnique_mapAlgHom_eq_of_mem_fpqcTopology {P : PeriodicSystem.{u
         map_add' m m' := baseChange_ext_of_mem_fpqcTopology hW fun Y f hf ↦ by
           rw [map_add, hc Λ _ f hf, hc Λ _ f hf, hc Λ _ f hf, map_add, map_add]
         map_smul' r m := baseChange_ext_of_mem_fpqcTopology hW fun Y f hf ↦ by
-          rw [map_smulₛₗ, hc Λ _ f hf, hc Λ _ f hf, map_smulₛₗ, map_smul]
-          exact congrArg (· • _) (f.unop.hom.commutes r).symm })
+          rw [map_smulₛₗ, hc Λ _ f hf, hc Λ _ f hf, map_smulₛₗ, map_smul, RingHom.coe_coe,
+            AlgHom.commutes] })
     (fun Λ b m ↦ baseChange_ext_of_mem_fpqcTopology hW fun Y f hf ↦ by
       simp [hc _ _ f hf])
     (fun b Λ Λ' h m ↦ baseChange_ext_of_mem_fpqcTopology hW fun Y f hf ↦ by
@@ -174,9 +174,8 @@ on the affine site of commutative `R`-algebras. -/
 def isoPresheaf (P Q : PeriodicSystem.{u, u} D R) : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u where
   obj X := (P.baseChange X.unop.unop).Iso (Q.baseChange X.unop.unop)
   map f := ↾(Iso.mapAlgHom f.unop.unop.hom)
-  map_id _ := ConcreteCategory.hom_ext _ _ Iso.mapAlgHom_algHomId
-  map_comp f g := ConcreteCategory.hom_ext _ _ fun e ↦
-    (Iso.mapAlgHom_mapAlgHom f.unop.unop.hom g.unop.unop.hom e).symm
+  map_id _ := ConcreteCategory.hom_ext _ _ fun e ↦ by simp
+  map_comp f g := ConcreteCategory.hom_ext _ _ fun e ↦ by simp
 
 /-- The restriction maps of `isoPresheaf P Q` are the extensions of scalars of isomorphisms. -/
 @[simp]
@@ -208,8 +207,7 @@ def isoSheaf (P Q : PeriodicSystem.{u, u} D R) (hJ : J ≤ CommAlgCat.fpqcTopolo
 def autPresheaf (P : PeriodicSystem.{u, u} D R) : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ GrpCat.{u} where
   obj X := .of ((P.baseChange X.unop.unop).Iso (P.baseChange X.unop.unop))
   map f := GrpCat.ofHom (Iso.mapAlgHomMonoidHom P f.unop.unop.hom)
-  map_id X := ConcreteCategory.hom_ext _ _ fun e ↦
-    (Iso.mapAlgHomMonoidHom_apply _ e).trans e.mapAlgHom_algHomId
+  map_id _ := ConcreteCategory.hom_ext _ _ fun e ↦ by simp
   map_comp f g := ConcreteCategory.hom_ext _ _ fun e ↦ by simp
 
 /-- The restriction maps of `autPresheaf P` are the extensions of scalars of automorphisms. -/

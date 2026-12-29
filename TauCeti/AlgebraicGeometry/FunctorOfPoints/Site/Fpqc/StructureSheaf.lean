@@ -117,12 +117,16 @@ theorem isSheaf_tensorPresheaf_fpqcTopology {k : Type u} [CommRing k] (M : Modul
       forget₂ (AlgCat.{u} k) (ModuleCat.{u} k) ⋙ tensorRight M) := inferInstance
   have : PreservesFiniteProducts (_root_.CommAlgCat.tensorModule k M) :=
     ⟨fun _ ↦ preservesLimitsOfShape_of_natIso (_root_.CommAlgCat.tensorModuleSelfIso M).symm⟩
+  -- `tensorPresheaf M` is, by definition, the composite of three functors with this property.
   have : PreservesFiniteProducts (tensorPresheaf M) :=
     inferInstanceAs (PreservesFiniteProducts
       (unopUnop _ ⋙ _root_.CommAlgCat.tensorModule k M ⋙ forget (ModuleCat.{u} k)))
   refine ⟨this, fun {A B} f hf x hx ↦ ?_⟩
   let := f.hom.toRingHom.toAlgebra
   have : IsScalarTower k A B := .of_algebraMap_eq' f.hom.comp_algebraMap.symm
+  have hf' : IsScalarTower.toAlgHom k A B = f.hom := by
+    ext a
+    simp [RingHom.algebraMap_toAlgebra]
   have : Module.FaithfullyFlat A B := RingHom.faithfullyFlat_algebraMap_iff.mp hf
   let i₁ : B ⟶ .of k (B ⊗[A] B) := _root_.CommAlgCat.ofHom
     ((Algebra.TensorProduct.includeLeft : B →ₐ[A] B ⊗[A] B).restrictScalars k)
@@ -130,8 +134,8 @@ theorem isSheaf_tensorPresheaf_fpqcTopology {k : Type u} [CommRing k] (M : Modul
     ((Algebra.TensorProduct.includeRight : B →ₐ[A] B ⊗[A] B).restrictScalars k)
   have hi : f ≫ i₁ = f ≫ i₂ := by
     ext a
-    exact ((Algebra.TensorProduct.includeLeft : B →ₐ[A] B ⊗[A] B).commutes a).trans
-      ((Algebra.TensorProduct.includeRight : B →ₐ[A] B ⊗[A] B).commutes a).symm
+    simp only [i₁, i₂, _root_.CommAlgCat.hom_comp, _root_.CommAlgCat.hom_ofHom, AlgHom.comp_apply,
+      AlgHom.restrictScalars_apply, ← hf', IsScalarTower.coe_toAlgHom', AlgHom.commutes]
   -- The two images of `x` agree over the pushout, hence over `B ⊗[A] B`.
   have h := congrArg ((tensorPresheaf M).map (pushout.desc i₁ i₂ hi).op.op) hx
   simp only [← types_comp_apply, ← Functor.map_comp, ← op_comp, pushout.inl_desc,
@@ -139,7 +143,8 @@ theorem isSheaf_tensorPresheaf_fpqcTopology {k : Type u} [CommRing k] (M : Modul
   obtain ⟨y, hy, hu⟩ := Module.FaithfullyFlat.existsUnique_rTensor_eq (A := A) B M <|
     (tensorPresheaf_map_apply M i₁.op.op x).symm.trans <|
       h.trans (tensorPresheaf_map_apply M i₂.op.op x)
-  -- The structure map `A → B` is `f`, by the choice of the algebra structure on `B`.
+  rw [hf'] at hy
+  simp only [hf'] at hu
   exact ⟨y, (tensorPresheaf_map_apply M f.op.op y).trans hy,
     fun z hz ↦ hu z ((tensorPresheaf_map_apply M f.op.op z).symm.trans hz)⟩
 
