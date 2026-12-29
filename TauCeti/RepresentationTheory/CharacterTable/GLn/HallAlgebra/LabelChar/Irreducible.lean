@@ -66,12 +66,7 @@ theorem toClassFunction_labelChar_mem_irreducibleCharacters (T : MulChar K ℂ) 
       ((labelChar T c).toClassFunction n) = 1 := by
     have h_inner := rankInner_labelChar_eq_ite_normalize T hT hc_sq hc0
       (fun P hP _ ↦ IsAlgClosed.exists_aeval_eq_zero K P hP.degree_pos.ne') hc0
-    rw [ite_eq_left rfl, ← hn, ← expect_toClassFunction_eq_rankInner n] at h_inner
-    rw [ClassFunction.characterPairing_apply, ← h_inner, Finset.expect_eq_sum_div_card,
-      div_eq_inv_mul, Finset.card_univ, Fintype.card_eq_nat_card]
-    congr 1
-    refine Finset.sum_congr rfl fun g _ ↦ ?_
-    rw [← conj_apply_of_mem_virtualCharacters h_virt g, mul_comm]
+    rwa [ite_eq_left rfl, ← hn, ← characterPairing_toClassFunction_eq_rankInner h_virt] at h_inner
   let : Invertible (Nat.card (GL n k) : ℂ) :=
     invertibleOfNonzero (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
   obtain ⟨i, hi | hi⟩ := exists_eq_irreducibleCharacter_or_neg h_virt h_norm
