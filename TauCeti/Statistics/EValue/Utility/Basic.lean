@@ -15,8 +15,10 @@ import TauCeti.Analysis.Convex.ContinuousFDeriv
 import TauCeti.Analysis.Convex.ENNReal
 import TauCeti.Analysis.Convex.Strong
 import TauCeti.Topology.Instances.ENNReal.Dense
+import TauCeti.Topology.Instances.EReal
 import TauCeti.Topology.Instances.EReal.Affine
 import TauCeti.Topology.Order.Monotone.Basic
+import TauCeti.Topology.Order.Monotone.Convergence
 
 /-!
 # Utilities of an e-value
@@ -239,11 +241,10 @@ theorem tendsto_deriv_real_nhdsGT_zero :
 function. -/
 theorem tendsto_deriv_real_atTop :
     Tendsto (fun x ↦ ((_root_.deriv U.real x : ℝ) : EReal)) atTop (𝓝 (U.deriv ∞)) := by
-  have h : Antitone fun x : Ioi (0 : ℝ) ↦ ((_root_.deriv U.real x : ℝ) : EReal) :=
-    EReal.coe_strictMono.monotone.comp_antitone fun x y hxy ↦
-      U.antitoneOn_deriv_real x.property y.property hxy
-  have h' := (tendsto_comp_val_Ioi_atTop (f := fun x ↦ ((_root_.deriv U.real x : ℝ) : EReal))).1
-    (tendsto_atTop_iInf h)
+  have h : AntitoneOn (fun x ↦ ((_root_.deriv U.real x : ℝ) : EReal)) (Ici 1) :=
+    fun x hx y hy hxy ↦ EReal.coe_le_coe_iff.2 <|
+      U.antitoneOn_deriv_real (one_pos.trans_le hx) (one_pos.trans_le hy) hxy
+  have h' := tendsto_atTop_ciInf_of_antitoneOn_Ici h (OrderBot.bddBelow _)
   rwa [EVarUtility.deriv, ite_eq_right ENNReal.top_ne_zero, ite_eq_left rfl, h'.limsup_eq]
 
 /-- The derivative of a utility is continuous on `[0, ∞]`. -/
@@ -401,11 +402,9 @@ private theorem apply_ofReal_le_add_deriv_zero_mul (h : U.deriv 0 ≠ ⊤) {x : 
     EReal.Tendsto.mul U.tendsto_deriv_real_nhdsGT_zero hsub (.inr (EReal.coe_ne_bot x))
       (.inr (EReal.coe_ne_top x)) (.inl (U.deriv_ne_bot 0)) (.inl h)
   have hreal : U.deriv 0 * x = ((d * x : ℝ) : EReal) := by rw [← hd, EReal.coe_mul]
-  refine ge_of_tendsto ((EReal.continuousAt_add (p := (U 0, U.deriv 0 * x))
-    (.inr (hreal ▸ EReal.coe_ne_bot _)) (.inr (hreal ▸ EReal.coe_ne_top _))).tendsto.comp
-      (hU.prodMk_nhds hmul)) ?_
+  refine ge_of_tendsto (EReal.Tendsto.add hU hmul (.inr (hreal ▸ EReal.coe_ne_bot _))
+    (.inr (hreal ▸ EReal.coe_ne_top _))) ?_
   filter_upwards [self_mem_nhdsWithin] with y hy
-  simp only [Function.comp_apply]
   rw [U.apply_ofReal hx, U.apply_ofReal hy]
   exact_mod_cast U.real_le_add_deriv_mul_sub hx hy
 
