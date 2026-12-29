@@ -14,6 +14,8 @@ public import TauCeti.FieldTheory.IntermediateField.Adjoin.AlgebraicIndependent
 import Mathlib.FieldTheory.AlgebraicClosure
 import Mathlib.RingTheory.AlgebraicIndependent.AlgebraicClosure
 import Mathlib.RingTheory.Finiteness.Small
+import TauCeti.FieldTheory.IntermediateField.Adjoin.AlgebraicClosure
+import TauCeti.FieldTheory.IsAlgClosed.ULift
 import TauCeti.FieldTheory.IsAlgClosed.Factor
 import TauCeti.RingTheory.Algebraic.Cardinality
 import TauCeti.Topology.Separation.Cardinality
@@ -74,6 +76,8 @@ algebraic elements.
 * `TauCeti.topologicalIndependenceDegree K L`: the topological independence degree, with the
   bounds `TauCeti.topologicalIndependenceDegree_le_iff` and
   `TauCeti.natCast_le_topologicalIndependenceDegree_iff`.
+* `TauCeti.topologicalIndependenceDegree_le_of_isInducing`: a topological embedding of an
+  algebraically closed field preserves independent sets and cannot lower the degree.
 * `TauCeti.topologicalIndependenceDegree_eq_zero_iff`: the degree vanishes if and only if the
   elements algebraic over `K` are dense, that is, if and only if the topological transcendence
   degree vanishes (`TauCeti.topologicalIndependenceDegree_eq_zero_iff_topologicalTrdeg_eq_zero`).
@@ -83,7 +87,7 @@ algebraic elements.
 ## References
 
 * P. Scholze, *Étale cohomology of diamonds*, Definition 21.2.
-* M. Temkin, *Topological transcendence degree*, J. Algebra 568 (2021), §2.1.
+* M. Temkin, *Topological transcendence degree*, J. Algebra 568 (2021), §2.1 and Lemma 2.2.2.
 -/
 
 public section
@@ -482,6 +486,42 @@ theorem topologicalIndependenceDegree_of_discreteTopology [DiscreteTopology L] :
   rw [← hb.cardinalMk_eq_trdeg, Set.toENat_cardinalMk]
   exact (isTopAlgIndependent_iff_algebraicIndependent.mpr hb.1)
     |>.encard_le_topologicalIndependenceDegree
+
+section Embedding
+
+open IntermediateField
+
+variable {M : Type w} [Field M] [Algebra K M] [TopologicalSpace M] [IsAlgClosed L]
+
+/-- A topological field embedding preserves topological algebraic independence when the
+source is algebraically closed. No algebraic closedness of the target is required. -/
+theorem IsTopAlgIndependent.image (hs : IsTopAlgIndependent K s) (f : L →ₐ[K] M)
+    (hf : IsInducing f) : IsTopAlgIndependent K (f '' s) := by
+  rw [isTopAlgIndependent_iff] at hs ⊢
+  rintro _ ⟨x, hx, rfl⟩ hcl
+  apply hs x hx
+  rw [hf.closure_eq_preimage_closure_image, Set.mem_preimage]
+  let A := algebraicClosureAdjoin K (s \ {x})
+  have : IsAlgClosed (A.map f) := IsAlgClosed.of_ringEquiv' (A.equivMap f).toRingEquiv
+  have hsub : f '' s \ {f x} ⊆ A.map f := by
+    rw [coe_map, ← Set.image_singleton, ← Set.image_sdiff (f := f) f.injective]
+    exact Set.image_mono (subset_algebraicClosureAdjoin _ _)
+  refine closure_mono (fun y hy ↦ ?_) hcl
+  have hym := algebraicClosureAdjoin_le_of_isAlgClosed hsub
+    (mem_algebraicClosureAdjoin_iff.mpr hy)
+  obtain ⟨z, hz, rfl⟩ := (coe_map A f).le hym
+  exact ⟨z, mem_algebraicClosureAdjoin_iff.mp hz, rfl⟩
+
+/-- Topological independence degree is monotone under topological embeddings of
+algebraically closed fields into arbitrary topological extensions. -/
+theorem topologicalIndependenceDegree_le_of_isInducing (f : L →ₐ[K] M) (hf : IsInducing f) :
+    topologicalIndependenceDegree K L ≤ topologicalIndependenceDegree K M := by
+  refine topologicalIndependenceDegree_le_iff.mpr fun s hs ↦ ?_
+  have hinj : Function.Injective f := f.injective
+  simpa only [hinj.encard_image] using
+    (hs.image f hf).encard_le_topologicalIndependenceDegree
+
+end Embedding
 
 end Independence
 

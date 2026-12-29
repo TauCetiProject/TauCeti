@@ -191,4 +191,13 @@ theorem coe_algebraicClosureAdjoin_range [IsAlgClosed K] :
 
 end Range
 
+/-- An algebraically closed intermediate field containing the generators also contains
+every element algebraic over the field they generate. -/
+theorem algebraicClosureAdjoin_le_of_isAlgClosed {S : Set E} {A : IntermediateField F E}
+    [IsAlgClosed A] (h : S ⊆ A) : algebraicClosureAdjoin F S ≤ A := by
+  have hr : Set.range (algebraMap A E) = (A : Set E) := Subtype.range_coe
+  have he := coe_algebraicClosureAdjoin_range F E A
+  rw [hr] at he
+  exact (algebraicClosureAdjoin_mono h).trans (SetLike.coe_injective he).le
+
 end IntermediateField
