@@ -20,6 +20,7 @@ positivity into a positive integer, is inverse to the coercion.
 * `PNat.coe_divExact`: for `k ∣ m`, `(PNat.divExact m k : ℕ) = m / k`.
 * `Nat.toPNat'_one`: `Nat.toPNat' 1 = 1`.
 * `Nat.toPNat_one`: `Nat.toPNat 1 h = 1`.
+* `Nat.toPNat_mul_toPNat_div`: `d * (m / d) = m` as positive integers, for `d ∣ m`.
 * `Nat.toPNat_coe`, `PNat.coe_toPNat`: `Nat.toPNat` is inverse to the coercion `ℕ+ → ℕ`.
 -/
 
@@ -47,6 +48,11 @@ theorem Nat.toPNat_coe (n : ℕ) (h : 0 < n) : (n.toPNat h : ℕ) = n :=
 @[simp]
 theorem Nat.toPNat_one (h : 0 < 1) : Nat.toPNat 1 h = 1 :=
   PNat.eq (Nat.toPNat_coe 1 h)
+
+/-- For `d ∣ m`, the product of `d` and `m / d` as positive integers is `m`. -/
+theorem Nat.toPNat_mul_toPNat_div {d m : ℕ} (h : d ∣ m) (hd : 0 < d) (hmd : 0 < m / d)
+    (hm : 0 < m) : d.toPNat hd * (m / d).toPNat hmd = m.toPNat hm :=
+  PNat.eq (by simp [Nat.mul_div_cancel' h])
 
 /-- The natural number `1`, as a positive integer, is `1`. -/
 @[simp]

@@ -129,12 +129,13 @@ def ofQWitt : QWittVector m R →+* RelativeQWittVector Λ m R :=
   (mk Λ m R : A ⊗[ℤ] QWittVector m R →+* _).comp
     (Algebra.TensorProduct.includeRight : _ →ₐ[ℤ] A ⊗[ℤ] QWittVector m R).toRingHom
 
+theorem ofQWitt_apply (x : QWittVector m R) : ofQWitt Λ m R x = mk Λ m R (1 ⊗ₜ x) :=
+  (rfl)
+
 @[simp]
 theorem mk_tmul (a : A) (x : QWittVector m R) : mk Λ m R (a ⊗ₜ x) = a • ofQWitt Λ m R x := by
   have h : a ⊗ₜ[ℤ] x = a • (1 : A) ⊗ₜ[ℤ] x := by rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-  rw [h, map_smul]
-  -- `ofQWitt` is by definition the composite of `mk` and `x ↦ 1 ⊗ x`.
-  rfl
+  rw [h, map_smul, ofQWitt_apply]
 
 variable (m R) in
 /-- The element `q` of `qW_m(R/A)`. -/
@@ -208,22 +209,35 @@ variable (φ : QWittVector m R →+* B)
     φ (QWittVector.verschiebung h (Λ.qWittCoaction d R a * x)) =
       Λ.adams (d.toPNat (pos_of_mem h)) a • φ (QWittVector.verschiebung h x))
 
+include hφ in
+private theorem liftEquiv_eq_zero (z : A ⊗[ℤ] QWittVector m R) (hz : z ∈ relationIdeal Λ m R) :
+    AlgHom.liftEquiv ℤ A (QWittVector m R) B φ.toIntAlgHom z = 0 := by
+  suffices relationIdeal Λ m R ≤ RingHom.ker (AlgHom.liftEquiv ℤ A (QWittVector m R) B
+    φ.toIntAlgHom : A ⊗[ℤ] QWittVector m R →+* B) from this hz
+  rw [relationIdeal_def, Ideal.span_le]
+  rintro _ ⟨d, h, a, x, rfl⟩
+  simp [RingHom.mem_ker, hφ]
+
 /-- **The universal property of `qW_m(R/A)`.** A ring homomorphism from `qW_m(R)` to an `A`-algebra
 satisfying the defining relations extends to a homomorphism of `A`-algebras out of `qW_m(R/A)`. -/
 def lift : RelativeQWittVector Λ m R →ₐ[A] B :=
   Ideal.Quotient.liftₐ (relationIdeal Λ m R)
-    (AlgHom.liftEquiv ℤ A (QWittVector m R) B φ.toIntAlgHom) <| by
-    suffices relationIdeal Λ m R ≤ RingHom.ker (AlgHom.liftEquiv ℤ A (QWittVector m R) B
-      φ.toIntAlgHom : A ⊗[ℤ] QWittVector m R →+* B) from fun _ hz ↦ this hz
-    rw [relationIdeal_def, Ideal.span_le]
-    rintro _ ⟨d, h, a, x, rfl⟩
-    simp [RingHom.mem_ker, hφ]
+    (AlgHom.liftEquiv ℤ A (QWittVector m R) B φ.toIntAlgHom) (liftEquiv_eq_zero φ hφ)
+
+private theorem lift_comp_mk :
+    (lift φ hφ).comp (mk Λ m R) = AlgHom.liftEquiv ℤ A (QWittVector m R) B φ.toIntAlgHom :=
+  -- By definition `RelativeQWittVector Λ m R` is the quotient ring, `mk` is the quotient map and
+  -- `lift` is the lift to the quotient.
+  Ideal.Quotient.liftₐ_comp ..
 
 @[simp]
 theorem lift_ofQWitt (x : QWittVector m R) : lift φ hφ (ofQWitt Λ m R x) = φ x := by
-  -- `lift` and `mk` are by definition the lift to the quotient ring and the quotient map.
-  refine (Ideal.Quotient.lift_mk _ _ _).trans ?_
+  rw [ofQWitt_apply, ← AlgHom.comp_apply, lift_comp_mk]
   simp
+
+@[simp]
+theorem lift_q : lift φ hφ (q Λ m R) = φ (QWittVector.q m R) := by
+  rw [← ofQWitt_q, lift_ofQWitt]
 
 end Lift
 
@@ -244,18 +258,14 @@ theorem q_pow_self : q Λ m R ^ m = 1 := by
 Frobenius of q-Witt vectors. -/
 def frobenius (h : d ∈ divisors m) : RelativeQWittVector Λ m R →ₐ[A] RelativeQWittVector Λ d R :=
   lift ((ofQWitt Λ d R).comp (QWittVector.frobenius h)) fun c hc a x ↦ by
-    have hψ : (c.gcd d).toPNat (pos_of_mem (gcd_mem_divisors_right c h)) *
-        (c / c.gcd d).toPNat (div_pos_of_mem_divisors (gcd_mem_divisors_left hc d)) =
-          c.toPNat (pos_of_mem hc) :=
-      PNat.eq (by simp [Nat.mul_div_cancel' (Nat.gcd_dvd_left c d)])
     simp only [RingHom.comp_apply, QWittVector.frobenius_verschiebung_gcd hc h, map_mul,
-      Λ.frobenius_qWittCoaction, ofQWitt_verschiebung_qWittCoaction_mul, Λ.adams_adams, hψ,
-      mul_smul_comm]
+      Λ.frobenius_qWittCoaction, ofQWitt_verschiebung_qWittCoaction_mul, Λ.adams_adams,
+      Nat.toPNat_mul_toPNat_div (Nat.gcd_dvd_left c d) _ _ (pos_of_mem hc), mul_smul_comm]
 
 @[simp]
 theorem frobenius_ofQWitt (h : d ∈ divisors m) (x : QWittVector m R) :
-    frobenius h (ofQWitt Λ m R x) = ofQWitt Λ d R (QWittVector.frobenius h x) :=
-  lift_ofQWitt ..
+    frobenius h (ofQWitt Λ m R x) = ofQWitt Λ d R (QWittVector.frobenius h x) := by
+  rw [frobenius, lift_ofQWitt, RingHom.comp_apply]
 
 @[simp]
 theorem frobenius_q (h : d ∈ divisors m) : frobenius h (q Λ m R) = q Λ d R := by
@@ -288,22 +298,28 @@ private theorem verschiebungAux_eq_zero (h : d ∈ divisors m) {z : A ⊗[ℤ] Q
     | add t t' ht ht' => rw [add_mul, map_add, ht, ht', add_zero]
     | tmul b y =>
       -- By the projection formula, `(b ⊗ y) z` is `b` times the relation given by `F_{d/e}(y) x`.
-      rw [mul_sub, Algebra.TensorProduct.tmul_mul_tmul, Algebra.TensorProduct.tmul_mul_tmul,
-        ← QWittVector.verschiebung_frobenius_mul, ← QWittVector.verschiebung_frobenius_mul,
-        mul_left_comm, map_sub, verschiebungAux_tmul, verschiebungAux_tmul,
-        QWittVector.verschiebung_verschiebung, QWittVector.verschiebung_verschiebung,
+      have hy (w : QWittVector e R) : y * QWittVector.verschiebung he w =
+          QWittVector.verschiebung he (QWittVector.frobenius he y * w) :=
+        (QWittVector.verschiebung_frobenius_mul he y w).symm
+      have hcomm : QWittVector.frobenius he y * (Λ.qWittCoaction e R a * x) =
+          Λ.qWittCoaction e R a * (QWittVector.frobenius he y * x) := mul_left_comm ..
+      simp only [mul_sub, Algebra.TensorProduct.tmul_mul_tmul, hy, hcomm, map_sub,
+        verschiebungAux_tmul, QWittVector.verschiebung_verschiebung,
         ofQWitt_verschiebung_qWittCoaction_mul, mul_one, mul_smul, sub_self]
 
 /-- The Verschiebung `V_{m/d} : qW_d(R/A) → qW_m(R/A)`: the `A`-linear map extending the
 Verschiebung of q-Witt vectors. -/
 def verschiebung (h : d ∈ divisors m) :
     RelativeQWittVector Λ d R →ₗ[A] RelativeQWittVector Λ m R :=
-  (mk Λ d R).toLinearMap.liftOfSurjective (mk_surjective Λ)
-    ⟨verschiebungAux Λ h, fun _ hz ↦ verschiebungAux_eq_zero h ((mk_eq_zero_iff Λ).1 hz)⟩
+  (mk Λ d R).toLinearMap.liftOfSurjective (by simpa using mk_surjective Λ)
+    ⟨verschiebungAux Λ h, by
+      intro z hz
+      rw [LinearMap.mem_ker, AlgHom.toLinearMap_apply, mk_eq_zero_iff] at hz
+      rw [LinearMap.mem_ker, verschiebungAux_eq_zero h hz]⟩
 
 private theorem verschiebung_mk (h : d ∈ divisors m) (z : A ⊗[ℤ] QWittVector d R) :
-    verschiebung h (mk Λ d R z) = verschiebungAux Λ h z :=
-  LinearMap.equivOfSurjective_apply (f := (mk Λ d R).toLinearMap) _ _
+    verschiebung h (mk Λ d R z) = verschiebungAux Λ h z := by
+  rw [verschiebung, ← AlgHom.toLinearMap_apply, LinearMap.equivOfSurjective_apply]
 
 @[simp]
 theorem verschiebung_ofQWitt (h : d ∈ divisors m) (x : QWittVector d R) :
@@ -364,11 +380,18 @@ theorem verschiebung_frobenius_mul (h : d ∈ divisors m) (x : RelativeQWittVect
       simp only [map_smul, frobenius_ofQWitt, smul_mul_assoc, mul_smul_comm, ← map_mul,
         verschiebung_ofQWitt, QWittVector.verschiebung_frobenius_mul]
 
+/-- `V_{m/d}(a) = [m/d]_{q ^ d} a` for `a ∈ A`. -/
+@[simp]
+theorem verschiebung_algebraMap (h : d ∈ divisors m) (a : A) :
+    verschiebung h (algebraMap A (RelativeQWittVector Λ d R) a) =
+      qInteger (q Λ m R ^ d) (m / d) * algebraMap A (RelativeQWittVector Λ m R) a := by
+  rw [← (frobenius h).commutes, verschiebung_frobenius]
+
 /-- `V_{m/d}(1) = [m/d]_{q ^ d}`. -/
 @[simp]
 theorem verschiebung_one (h : d ∈ divisors m) :
     verschiebung h (1 : RelativeQWittVector Λ d R) = qInteger (q Λ m R ^ d) (m / d) := by
-  simpa using verschiebung_frobenius h (1 : RelativeQWittVector Λ m R)
+  simpa using verschiebung_algebraMap (Λ := Λ) (R := R) h 1
 
 /-- The image of `V_{m/d}` is killed by `q ^ d - 1`. -/
 theorem q_pow_sub_one_mul_verschiebung_eq_zero (h : d ∈ divisors m)
@@ -439,6 +462,14 @@ theorem ofQWitt_teichmuller (r : R) :
   (rfl)
 
 @[simp]
+theorem lift_teichmuller (φ : QWittVector m R →+* B)
+    (hφ : ∀ (d : ℕ) (h : d ∈ divisors m) (a : A) (x : QWittVector d R),
+      φ (QWittVector.verschiebung h (Λ.qWittCoaction d R a * x)) =
+        Λ.adams (d.toPNat (pos_of_mem h)) a • φ (QWittVector.verschiebung h x)) (r : R) :
+    lift φ hφ (teichmuller Λ m r) = φ (QWittVector.teichmuller m r) := by
+  rw [← ofQWitt_teichmuller, lift_ofQWitt]
+
+@[simp]
 theorem teichmuller_zero : teichmuller Λ m (0 : R) = 0 := by
   rw [← ofQWitt_teichmuller, QWittVector.teichmuller_zero, map_zero]
 
@@ -449,6 +480,13 @@ theorem frobenius_teichmuller (h : d ∈ divisors m) (r : R) :
   rw [← ofQWitt_teichmuller, frobenius_ofQWitt, QWittVector.frobenius_teichmuller, map_pow,
     ofQWitt_teichmuller]
 
+/-- `V_{m/d}(τ_d(r))` is the image of the corresponding element of `qW_m(R)`. -/
+@[simp]
+theorem verschiebung_teichmuller (h : d ∈ divisors m) (r : R) :
+    verschiebung h (teichmuller Λ d r) =
+      ofQWitt Λ m R (QWittVector.verschiebung h (QWittVector.teichmuller d r)) := by
+  rw [← ofQWitt_teichmuller, verschiebung_ofQWitt]
+
 /-! ### Functoriality -/
 
 section Map
@@ -456,29 +494,36 @@ section Map
 variable (f : ArithmeticLambdaHom Λ Λ') (g : R →+* R')
   (hg : ∀ a, g (algebraMap A R a) = algebraMap A' R' (f a))
 
+/-- The map induced by `(f, g)`, as a homomorphism of `A`-algebras. -/
+private def mapAlgHom :
+    letI := Algebra.compHom (RelativeQWittVector Λ' m R') (f : A →+* A')
+    RelativeQWittVector Λ m R →ₐ[A] RelativeQWittVector Λ' m R' :=
+  letI := Algebra.compHom (RelativeQWittVector Λ' m R') (f : A →+* A')
+  lift ((ofQWitt Λ' m R').comp (QWittVector.map m g)) fun d h a x ↦ by
+    rw [Algebra.compHom_smul_def, RingHom.coe_coe, f.map_adams]
+    simp only [RingHom.comp_apply, ← QWittVector.verschiebung_map, map_mul,
+      f.map_qWittCoaction g hg, ofQWitt_verschiebung_qWittCoaction_mul]
+
 variable (m) in
 /-- The ring homomorphism `qW_m(R/A) → qW_m(R'/A')` induced by a `Λ`-map `f : A → A'` and a ring
 homomorphism `g : R → R'` which agree on `A`. For a homomorphism of algebras over a fixed `Λ`-ring
 take `f` to be the identity. -/
 def map : RelativeQWittVector Λ m R →+* RelativeQWittVector Λ' m R' :=
-  letI := ((algebraMap A' (RelativeQWittVector Λ' m R')).comp (f : A →+* A')).toAlgebra
-  (lift ((ofQWitt Λ' m R').comp (QWittVector.map m g)) fun d h a x ↦ by
-    rw [RingHom.comp_apply, RingHom.comp_apply, ← QWittVector.verschiebung_map, map_mul,
-      f.map_qWittCoaction g hg, ofQWitt_verschiebung_qWittCoaction_mul, ← f.map_adams,
-      QWittVector.verschiebung_map, Algebra.smul_def, Algebra.smul_def,
-      RingHom.algebraMap_toAlgebra, RingHom.comp_apply, RingHom.coe_coe]).toRingHom
+  letI := Algebra.compHom (RelativeQWittVector Λ' m R') (f : A →+* A')
+  (mapAlgHom f g hg).toRingHom
 
 @[simp]
 theorem map_ofQWitt (x : QWittVector m R) :
-    map m f g hg (ofQWitt Λ m R x) = ofQWitt Λ' m R' (QWittVector.map m g x) :=
-  letI := ((algebraMap A' (RelativeQWittVector Λ' m R')).comp (f : A →+* A')).toAlgebra
-  lift_ofQWitt ..
+    map m f g hg (ofQWitt Λ m R x) = ofQWitt Λ' m R' (QWittVector.map m g x) := by
+  let := Algebra.compHom (RelativeQWittVector Λ' m R') (f : A →+* A')
+  rw [map, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, mapAlgHom, lift_ofQWitt, RingHom.comp_apply]
 
 @[simp]
 theorem map_algebraMap (a : A) :
-    map m f g hg (algebraMap A _ a) = algebraMap A' (RelativeQWittVector Λ' m R') (f a) :=
-  letI := ((algebraMap A' (RelativeQWittVector Λ' m R')).comp (f : A →+* A')).toAlgebra
-  AlgHom.commutes (lift ..) a
+    map m f g hg (algebraMap A _ a) = algebraMap A' (RelativeQWittVector Λ' m R') (f a) := by
+  let := Algebra.compHom (RelativeQWittVector Λ' m R') (f : A →+* A')
+  rw [map, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.commutes,
+    Algebra.compHom_algebraMap_apply, RingHom.coe_coe]
 
 /-- The map induced by `(f, g)` is semilinear over `f`. -/
 @[simp]

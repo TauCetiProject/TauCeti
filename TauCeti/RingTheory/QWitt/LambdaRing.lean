@@ -114,12 +114,9 @@ private theorem wittComparison_frobenius (h : d ∈ divisors m) (x : BigWittVect
   induction x using Λ.bigWittVector_induction_on with
   | verschiebung e he a =>
     have hem := (mem_divisors.1 he).1
-    have hψ : (e.gcd d).toPNat (pos_of_mem (gcd_mem_divisors_right e h)) *
-        (e / e.gcd d).toPNat (div_pos_of_mem_divisors (gcd_mem_divisors_left he d)) =
-          e.toPNat (pos_of_mem he) :=
-      PNat.eq (by simp [Nat.mul_div_cancel' (Nat.gcd_dvd_left e d)])
     rw [divisorsFrobenius_divisorsVerschiebung_gcd he h, divisorsFrobenius_truncatedCoaction,
-      ← nsmul_eq_mul, map_nsmul, wittComparison_generator, adams_adams, hψ,
+      ← nsmul_eq_mul, map_nsmul, wittComparison_generator, adams_adams,
+      Nat.toPNat_mul_toPNat_div (Nat.gcd_dvd_left e d) _ _ (pos_of_mem he),
       wittComparison_generator, algHomOfDvd_xPowSubOneTransfer_gcd hem hdm, ← nsmul_eq_mul,
       algHomOfDvd_of]
   | zero => simp only [map_zero]
@@ -131,10 +128,9 @@ private theorem wittComparison_truncatedCoaction_mul (hm : 0 < m) (a : A)
       of _ (Λ.adams (m.toPNat hm) a) * Λ.wittComparison m x := by
   induction x using Λ.bigWittVector_induction_on with
   | verschiebung e he b =>
-    have hψ : e.toPNat (pos_of_mem he) * (m / e).toPNat (div_pos_of_mem_divisors he) =
-        m.toPNat hm := PNat.eq (by simp [Nat.mul_div_cancel' (mem_divisors.1 he).1])
     rw [← divisorsVerschiebung_divisorsFrobenius_mul, divisorsFrobenius_truncatedCoaction,
-      ← map_mul, wittComparison_generator, map_mul, map_mul, adams_adams, hψ,
+      ← map_mul, wittComparison_generator, map_mul, map_mul, adams_adams,
+      Nat.toPNat_mul_toPNat_div (mem_divisors.1 he).1 _ _ hm,
       xPowSubOneTransfer_of_mul, wittComparison_generator]
   | zero => simp only [map_zero, mul_zero]
   | add x y hx hy => simp only [map_add, mul_add, hx, hy]
@@ -192,6 +188,7 @@ theorem comparisonSystem_verschiebung {d m : (⊤ : TruncationSet)} (h : (d : �
 theorem comparisonSystem_structureMap_truncatedCoaction (m : (⊤ : TruncationSet)) (a : A) :
     Λ.comparisonSystem.structureMap m (Λ.truncatedCoaction (divisors m) a) =
       of _ (Λ.adams ((m : ℕ).toPNat (pos_of_mem m.property)) a) :=
+  -- The structure map of `comparisonSystem` is by definition `wittComparison`.
   Λ.wittComparison_truncatedCoaction _ a
 
 /-! ### The maps `s_m` and `c_m` -/
@@ -219,6 +216,7 @@ def qComparison (m : ℕ+) : QWittVector m A →+* AdjoinRoot (X ^ (m : ℕ) - 1
 
 /-- The maps `c_m` are the components of the morphism from the q-FV-system of q-Witt vectors to
 `Λ.comparisonSystem`. -/
+@[simp]
 theorem systemHom_comparisonSystem_app (m : ℕ+) :
     (QWittVector.systemHom Λ.comparisonSystem).app ⟨m, mem_top.2 m.pos⟩ = Λ.qComparison m :=
   (rfl)
@@ -227,9 +225,13 @@ theorem systemHom_comparisonSystem_app (m : ℕ+) :
 theorem qComparison_q (m : ℕ+) : Λ.qComparison m (QWittVector.q m A) = root _ :=
   QWittVector.hom_app_q (QWittVector.systemHom Λ.comparisonSystem) ⟨m, mem_top.2 m.pos⟩
 
-private theorem qComparison_ofWitt (m : ℕ+) (x : BigWittVector (divisors m) A) :
-    Λ.qComparison m (QWittVector.ofWitt m A x) = Λ.wittComparison m x :=
-  QWittVector.hom_app_ofWitt (QWittVector.systemHom Λ.comparisonSystem) ⟨m, mem_top.2 m.pos⟩ x
+/-- The structure maps of `Λ.comparisonSystem` are the restrictions of the maps `c_m` to big Witt
+vectors. -/
+@[simp]
+theorem comparisonSystem_structureMap (m : ℕ+) (x : BigWittVector (divisors m) A) :
+    Λ.comparisonSystem.structureMap ⟨m, mem_top.2 m.pos⟩ x =
+      Λ.qComparison m (QWittVector.ofWitt m A x) := by
+  rw [← systemHom_comparisonSystem_app, QWittVector.hom_app_ofWitt]
 
 /-- `c_d(F_{m/d}(x))` is the image of `c_m(x)` in `A[q] / (q ^ d - 1)`. -/
 @[simp]
@@ -253,7 +255,8 @@ theorem qComparison_verschiebung {d m : ℕ+} (h : (d : ℕ) ∈ divisors m) (x 
 theorem qComparison_ofWitt_truncatedCoaction (m : ℕ+) (a : A) :
     Λ.qComparison m (QWittVector.ofWitt m A (Λ.truncatedCoaction (divisors m) a)) =
       of _ (Λ.adams m a) := by
-  rw [qComparison_ofWitt, wittComparison_truncatedCoaction _ m.pos, PNat.coe_toPNat]
+  rw [← comparisonSystem_structureMap, comparisonSystem_structureMap_truncatedCoaction,
+    PNat.coe_toPNat]
 
 /-- `c_m(V_{m/d}(s_d(a))) = [m/d]_{q ^ d} ψ_d(a)` for `d ∣ m` and `a ∈ A`. -/
 @[simp]

@@ -110,12 +110,12 @@ def scalarHom (m : S) : AdjoinRoot (X ^ (m : ℕ) - 1 : A[X]) →ₐ[A] E m :=
   liftAlgHom _ (Algebra.ofId A (E m)) (Φ.q m) (by simp)
 
 @[simp]
-theorem scalarHom_root (m : S) : Φ.scalarHom m (root _) = Φ.q m :=
-  liftAlgHom_root ..
+theorem scalarHom_root (m : S) : Φ.scalarHom m (root _) = Φ.q m := by
+  rw [scalarHom, liftAlgHom_root]
 
 @[simp]
-theorem scalarHom_of (m : S) (a : A) : Φ.scalarHom m (of _ a) = algebraMap A (E m) a :=
-  (Φ.scalarHom m).commutes a
+theorem scalarHom_of (m : S) (a : A) : Φ.scalarHom m (of _ a) = algebraMap A (E m) a := by
+  rw [← AdjoinRoot.algebraMap_eq, AlgHom.commutes]
 
 /-- The Frobenius maps correspond to the quotient maps
 `A[q] / (q ^ m - 1) → A[q] / (q ^ d - 1)`. -/
@@ -124,10 +124,11 @@ theorem frobenius_scalarHom {d m : S} (h : (d : ℕ) ∈ divisors m)
     (x : AdjoinRoot (X ^ (m : ℕ) - 1 : A[X])) :
     Φ.frobenius h (Φ.scalarHom m x) =
       Φ.scalarHom d (algHomOfDvd A _ _ (dvd_pow_sub_one_of_dvd (mem_divisors.1 h).1) x) := by
-  obtain ⟨p, rfl⟩ := mk_surjective x
-  induction p using Polynomial.induction_on' with
-  | add p p' hp hp' => simp only [map_add, hp, hp']
-  | monomial n a => simp [← C_mul_X_pow_eq_monomial]
+  suffices (Φ.frobenius h).comp (Φ.scalarHom m : _ →+* E m) = (Φ.scalarHom d : _ →+* E d).comp
+      (algHomOfDvd A (X ^ (m : ℕ) - 1) (X ^ (d : ℕ) - 1)
+        (dvd_pow_sub_one_of_dvd (mem_divisors.1 h).1)).toRingHom from
+    DFunLike.congr_fun this x
+  ext <;> simp
 
 /-- The Verschiebung maps correspond to the transfers
 `A[q] / (q ^ d - 1) → A[q] / (q ^ m - 1)`. -/
@@ -184,6 +185,16 @@ def comap (f : R' →ₐ[A] R) : RelativeQFVSystem Λ S R' E where
   verschiebung_smul := Φ.verschiebung_smul
   structureMap_truncatedCoaction m a := by
     simp [BigWittVector.map_map]
+
+@[simp]
+theorem scalarHom_restrict (h : T ≤ S) (m : T) :
+    (Φ.restrict h).scalarHom m = Φ.scalarHom ⟨m, h m.property⟩ :=
+  AdjoinRoot.algHom_ext <|
+    ((Φ.restrict h).scalarHom_root m).trans (Φ.scalarHom_root ⟨m, h m.property⟩).symm
+
+@[simp]
+theorem scalarHom_comap (f : R' →ₐ[A] R) (m : S) : (Φ.comap f).scalarHom m = Φ.scalarHom m :=
+  AdjoinRoot.algHom_ext <| by simp
 
 /-- Two relative q-FV-systems on the same `A`-algebras are equal if the underlying q-FV-systems
 are. -/
@@ -248,10 +259,9 @@ theorem app_smul (f : Hom Φ Φ') (m : S) (a : A) (x : E m) :
 @[simp]
 theorem app_scalarHom (f : Hom Φ Φ') (m : S) (x : AdjoinRoot (X ^ (m : ℕ) - 1 : A[X])) :
     f.app m (Φ.scalarHom m x) = Φ'.scalarHom m x := by
-  obtain ⟨p, rfl⟩ := mk_surjective x
-  induction p using Polynomial.induction_on' with
-  | add p p' hp hp' => simp only [map_add, hp, hp']
-  | monomial n a => simp [← C_mul_X_pow_eq_monomial]
+  suffices (f.app m).comp (Φ.scalarHom m : _ →+* E m) = (Φ'.scalarHom m : _ →+* E' m) from
+    DFunLike.congr_fun this x
+  ext <;> simp
 
 variable (Φ) in
 /-- The identity morphism of a relative q-FV-system. -/
@@ -296,14 +306,5 @@ variable (Λ) in
 theorem ArithmeticLambdaStructure.relativeComparisonSystem_toQFVSystem :
     Λ.relativeComparisonSystem.toQFVSystem = Λ.comparisonSystem :=
   (rfl)
-
-variable (Λ) in
-/-- The maps `c_m` are the components of the morphism from the q-FV-system of q-Witt vectors to the
-one underlying `Λ.relativeComparisonSystem`. -/
-theorem ArithmeticLambdaStructure.systemHom_relativeComparisonSystem_app (m : ℕ+)
-    (x : QWittVector m A) :
-    (QWittVector.systemHom Λ.relativeComparisonSystem.toQFVSystem).app ⟨m, mem_top.2 m.pos⟩ x =
-      Λ.qComparison m x := by
-  rw [relativeComparisonSystem_toQFVSystem, systemHom_comparisonSystem_app]
 
 end TauCeti
