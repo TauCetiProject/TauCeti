@@ -33,19 +33,11 @@ example (e : Fin 3 ≃ (univ : Finset (Fin 3))) :
 /-- The `0`-sphere, as the boundary of an edge. -/
 abbrev zeroSphere : PreAbstractSimplicialComplex (Fin 2) := simplexBoundary univ
 
-/-- The `0`-sphere is not void. -/
-theorem zeroSphere_ne_bot : zeroSphere ≠ ⊥ := by
-  intro h
-  have h0 : ({0} : Finset (Fin 2)) ∈ zeroSphere :=
-    singleton_mem_simplexBoundary.mpr ⟨mem_univ 0, by decide⟩
-  exact notMem_bot (h ▸ h0)
-
 /-- The boundary of the octahedron, as a join of three `0`-spheres, is shellable. -/
 example : IsShellable (join (join zeroSphere zeroSphere) zeroSphere) 2 := by
   have h : IsShellable zeroSphere 0 := isShellable_simplexBoundary (by simp)
-  refine (h.join h zeroSphere_ne_bot zeroSphere_ne_bot).join h (fun hbot => ?_) zeroSphere_ne_bot
-  obtain ⟨σ, hσ, -⟩ := exists_mem_notMem_of_lt (bot_lt_iff_ne_bot.mpr zeroSphere_ne_bot)
-  exact notMem_bot (hbot ▸ disjSum_mem_join hσ hσ)
+  have hne : zeroSphere ≠ ⊥ := simplexBoundary_eq_bot_iff.not.mpr (by simp)
+  exact (h.join h hne hne).join h (fun hbot => hne (join_eq_bot_iff.mp hbot).1) hne
 
 /-- The bow-tie is pure. -/
 example : IsPure bowTie 2 := isPure_iff.mpr fun σ hσ => by
