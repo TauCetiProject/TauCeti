@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.ProjectiveEmbedding.Automorphism
 public import TauCeti.AlgebraicGeometry.GroupAction.HigherGenusCurve
-import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.Curve
 import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.Genus
 
 /-!
@@ -28,10 +27,10 @@ automorphism. Hence, if every automorphism of `F` is induced by some rational po
 
 This is the final step of Rosenlicht's proof that a curve of genus at least two has finitely many
 automorphisms, in which `G` is the stabilizer of the equations of a pluricanonical model. There,
-`X` is embedded into a projective space `Proj (Sym_k L(D))` by the sections of an
-automorphism-invariant pole divisor `D`, and each rational point of `G` acts on the projective
-space by the projective transformation of a twist `f ↦ u σ(f)` of `L(D)`. If the embedding
-intertwines translation by `p` with this projective transformation, then `p` induces `σ`
+`X` is embedded into a projective space `Proj (Sym_k L(D))` by the sections of a pole divisor `D`
+whose linear equivalence class is automorphism-invariant, and each rational point of `G` acts on
+the projective space by the projective transformation of a twist `f ↦ u σ(f)` of `L(D)`. If the
+embedding intertwines translation by `p` with this projective transformation, then `p` induces `σ`
 (`TauCeti.AlgebraicGeometry.twoChartModel.comp_toProjSymmetricAlgebra_eq_iff`), so the same
 conclusions hold with this hypothesis.
 
@@ -46,8 +45,10 @@ conclusions hold with this hypothesis.
 * `TauCeti.AlgebraicGeometry.twoChartModel.eq_one_of_translation_comp_toProjSymmetricAlgebra_eq`
   and
   `TauCeti.AlgebraicGeometry.twoChartModel.finite_algEquiv_of_forall_exists_translation_comp_toProjSymmetricAlgebra`:
-  the same two statements when the points act on a projective embedding of the model by the
-  projective transformations of twists.
+  when the points act on a projective embedding of the model by the projective transformations
+  of twists `f ↦ u σ(f)`, a twist compatible with a rational point of the identity component has
+  `σ = 1`, and if every automorphism `σ` has such a twist compatible with some rational point,
+  then there are finitely many automorphisms.
 
 ## References
 
@@ -100,6 +101,17 @@ theorem eq_one_of_translation_hom_left_eq_homOfAlgHom (hg : 2 ≤ genus k F)
   eq_of_translation_hom_left_eq_homOfAlgHom hxt hg (q := 1) (by rwa [_root_.mul_one, inv_mem_iff]) h
     (by rw [translation_one, Iso.refl_hom, Over.id_left]; exact (homOfAlgHom_id hF hx).symm)
 
+/-- Points inducing every automorphism embed the automorphism group into the component group: a
+choice of inducing point for each `σ ∈ Aut(F / k)` determines `σ` by its coset of `G⁰(k)`. -/
+private theorem nonempty_algEquiv_embedding_quotient (hg : 2 ≤ genus k F)
+    (h : ∀ σ : F ≃ₐ[k] F, ∃ p : 𝟙_ (Over (Spec (.of k))) ⟶ G.X,
+      (translation (Over.mk (twoChartModel hF hx ↘ Spec (.of k))) p).hom.left =
+        homOfAlgHom hF hF hx hx hxt hxt σ.toAlgHom) :
+    Nonempty ((F ≃ₐ[k] F) ↪ (𝟙_ (Over (Spec (.of k))) ⟶ G.X) ⧸ G.identityComponentPoints) := by
+  choose p hp using h
+  exact ⟨⟨fun σ ↦ (p σ : _ ⧸ G.identityComponentPoints), fun σ τ hστ ↦
+    eq_of_translation_hom_left_eq_homOfAlgHom hxt hg (QuotientGroup.eq.mp hστ) (hp σ) (hp τ)⟩⟩
+
 /-- **Points inducing every automorphism bound the automorphism group by the component group.**
 Over an algebraically closed field `k`, let a group scheme `G` locally of finite type act on the
 two-chart model of a function field `F / k` of genus at least two, and suppose that the rational
@@ -111,15 +123,10 @@ theorem natCard_algEquiv_le_index_identityComponentPoints
     (h : ∀ σ : F ≃ₐ[k] F, ∃ p : 𝟙_ (Over (Spec (.of k))) ⟶ G.X,
       (translation (Over.mk (twoChartModel hF hx ↘ Spec (.of k))) p).hom.left =
         homOfAlgHom hF hF hx hx hxt hxt σ.toAlgHom) :
-    Nat.card (F ≃ₐ[k] F) ≤ G.identityComponentPoints.index := by
-  choose p hp using h
-  have : Finite ((𝟙_ (Over (Spec (.of k))) ⟶ G.X) ⧸ G.identityComponentPoints) :=
-    Subgroup.finite_quotient_of_finiteIndex
-  -- The coset of a point inducing `σ` determines `σ`.
-  refine Nat.card_le_card_of_injective (fun σ ↦ (p σ : _ ⧸ G.identityComponentPoints))
-    fun σ τ hστ ↦ ?_
-  exact eq_of_translation_hom_left_eq_homOfAlgHom hxt hg
-    (QuotientGroup.eq.mp hστ) (hp σ) (hp τ)
+    Nat.card (F ≃ₐ[k] F) ≤ G.identityComponentPoints.index :=
+  have := Subgroup.finite_quotient_of_finiteIndex (H := G.identityComponentPoints)
+  have ⟨e⟩ := nonempty_algEquiv_embedding_quotient hxt hg h
+  Finite.card_le_of_embedding e
 
 /-- **Points inducing every automorphism make the automorphism group finite** (Rosenlicht, §2).
 Over an algebraically closed field `k`, let a group scheme `G` locally of finite type act on the
@@ -132,12 +139,10 @@ theorem finite_algEquiv_of_forall_exists_translation [G.identityComponentPoints.
     (h : ∀ σ : F ≃ₐ[k] F, ∃ p : 𝟙_ (Over (Spec (.of k))) ⟶ G.X,
       (translation (Over.mk (twoChartModel hF hx ↘ Spec (.of k))) p).hom.left =
         homOfAlgHom hF hF hx hx hxt hxt σ.toAlgHom) :
-    Finite (F ≃ₐ[k] F) := by
-  choose p hp using h
-  have : Finite ((𝟙_ (Over (Spec (.of k))) ⟶ G.X) ⧸ G.identityComponentPoints) :=
-    Subgroup.finite_quotient_of_finiteIndex
-  exact Finite.of_injective (fun σ ↦ (p σ : _ ⧸ G.identityComponentPoints)) fun σ τ hστ ↦
-    eq_of_translation_hom_left_eq_homOfAlgHom hxt hg (QuotientGroup.eq.mp hστ) (hp σ) (hp τ)
+    Finite (F ≃ₐ[k] F) :=
+  have := Subgroup.finite_quotient_of_finiteIndex (H := G.identityComponentPoints)
+  have ⟨e⟩ := nonempty_algEquiv_embedding_quotient hxt hg h
+  Finite.of_injective e e.injective
 
 section ProjectiveEmbedding
 
@@ -146,12 +151,14 @@ variable {z : Fˣ} (hzt : Transcendental k (z : F))
   [ModObj G.X (Over.mk (twoChartModel hF z.ne_zero ↘ Spec (.of k)))]
 
 include hzt in
-/-- **A point of the identity component acts only by trivial twists.** Over an algebraically closed
-field `k`, let `F / k` be a function field of genus at least two and `z ∈ Fˣ` transcendental, whose
-pole divisor `D = (z)_∞` has section ring generated in degree one, so that the two-chart model `X`
-embeds into `Proj (Sym_k L(D))` by `ι`. Let a group scheme `G` locally of finite type act on `X`.
-If `ι` intertwines translation by a rational point of the identity component of `G` with the
-projective transformation induced by a twist `f ↦ u σ(f)` of `L(D)`, then `σ` is the identity. -/
+/-- **A twist compatible with a point of the identity component has trivial field automorphism.**
+Over an algebraically closed field `k`, let `F / k` be a function field of genus at least two and
+`z ∈ Fˣ` transcendental, whose pole divisor `D = (z)_∞` has section ring generated in degree one,
+so that the two-chart model `X` embeds into `Proj (Sym_k L(D))` by `ι`. Let a group scheme `G`
+locally of finite type act on `X`. If `ι` intertwines translation by a rational point of the
+identity component of `G` with the projective transformation induced by a twist `f ↦ u σ(f)` of
+`L(D)`, then `σ` is the identity: the twist may still multiply by a nontrivial scalar, but its
+underlying field automorphism is trivial. -/
 theorem eq_one_of_translation_comp_toProjSymmetricAlgebra_eq (hg : 2 ≤ genus k F)
     {p : 𝟙_ (Over (Spec (.of k))) ⟶ G.X} (hp : p ∈ G.identityComponentPoints)
     {σ : F ≃ₐ[k] F} {u : Fˣ} (hD : poles hF z = σ • poles hF z - principal hF u)
