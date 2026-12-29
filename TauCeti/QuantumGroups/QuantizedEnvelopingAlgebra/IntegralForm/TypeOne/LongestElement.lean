@@ -138,7 +138,9 @@ namespace TypeOneModuleCat
 
 variable (k) in
 /-- **The right dual of the object `L(λ)` of `Rep_q(G)` is isomorphic to `L(-w₀λ)`**, for a Cartan
-datum of finite type. -/
+datum of finite type, over every field `k` for which `U_k` is a Hopf algebra and at every `q ∈ kˣ`.
+The two modules are assumed to be finite-dimensional, so that they are objects of `Rep_q(G)`; in
+finite type this always holds. If `λ` is not dominant, both are zero. -/
 theorem nonempty_rightDual_iso_simpleObject (hD : D.IsFiniteType) (lam : X)
     [Module.Finite k (simpleModule D k lam)]
     [Module.Finite k (simpleModule D k (-D.weightAction hD.longestElement lam))] :
@@ -151,7 +153,9 @@ theorem nonempty_rightDual_iso_simpleObject (hD : D.IsFiniteType) (lam : X)
 
 variable (k) in
 /-- **The left dual of the object `L(λ)` of `Rep_q(G)` is isomorphic to `L(-w₀λ)`**, for a Cartan
-datum of finite type. -/
+datum of finite type, over every field `k` for which `U_k` is a Hopf algebra and at every `q ∈ kˣ`.
+The two modules are assumed to be finite-dimensional, so that they are objects of `Rep_q(G)`; in
+finite type this always holds. If `λ` is not dominant, both are zero. -/
 theorem nonempty_leftDual_iso_simpleObject (hD : D.IsFiniteType) (lam : X)
     [Module.Finite k (simpleModule D k lam)]
     [Module.Finite k (simpleModule D k (-D.weightAction hD.longestElement lam))] :

@@ -32,6 +32,8 @@ their existence is stated: that they do not depend on the word is not proved her
 
 * `SatisfiesWeightLaws.nonempty_linearEquiv_weightAction`: `M_(uμ) ≃ M_μ` for `u ∈ W`, if the
   divided powers act locally nilpotently.
+* `SatisfiesWeightLaws.nonempty_linearEquiv_weightAction_of_finite`: the same if `M` has only
+  finitely many weights.
 * `SatisfiesWeightLaws.finrank_piece_weightAction`: with finitely many weights,
   `dim M_(uμ) = dim M_μ` for `u ∈ W`.
 * `SatisfiesWeightLaws.mapDomain_weightAction_formalCharacter`: `u (ch M) = ch M` for `u ∈ W` and
@@ -76,17 +78,24 @@ theorem SatisfiesWeightLaws.nonempty_linearEquiv_weightAction {w : X → Submodu
 
 variable [DecidableEq X] {G : InternalGrading k M X}
 
+/-- If a type-1 module has only finitely many weights, then the weight spaces of weights in one
+orbit of the Weyl group are isomorphic, over every field and at every `q ∈ kˣ`. The weight spaces
+may be infinite-dimensional. -/
+theorem SatisfiesWeightLaws.nonempty_linearEquiv_weightAction_of_finite
+    (h : SatisfiesWeightLaws D M G.piece) (hfin : {μ | G.piece μ ≠ ⊥}.Finite) (u : D.weylGroup)
+    (μ : X) : Nonempty (G.piece (D.weightAction u μ) ≃ₗ[k] G.piece μ) := by
+  have hx (x : M) : x ∈ ⨆ μ, G.piece μ := G.isInternal.submodule_iSup_eq_top ▸ Submodule.mem_top
+  exact h.nonempty_linearEquiv_weightAction
+    (fun i x => h.exists_forall_dividedE_smul_eq_zero hfin i (hx x))
+    (fun i x => h.exists_forall_dividedF_smul_eq_zero hfin i (hx x)) u μ
+
 /-- **The dimensions of the weight spaces of a type-1 module with finitely many weights are
 invariant under the Weyl group**, over every field and at every `q ∈ kˣ`. The weight spaces may be
 infinite-dimensional; their `Module.finrank` is then `0`. -/
 theorem SatisfiesWeightLaws.finrank_piece_weightAction (h : SatisfiesWeightLaws D M G.piece)
     (hfin : {μ | G.piece μ ≠ ⊥}.Finite) (u : D.weylGroup) (μ : X) :
-    finrank k (G.piece (D.weightAction u μ)) = finrank k (G.piece μ) := by
-  have hx (x : M) : x ∈ ⨆ μ, G.piece μ := G.isInternal.submodule_iSup_eq_top ▸ Submodule.mem_top
-  exact (h.nonempty_linearEquiv_weightAction
-    (fun i x => h.exists_forall_dividedE_smul_eq_zero hfin i (hx x))
-    (fun i x => h.exists_forall_dividedF_smul_eq_zero hfin i (hx x)) u μ).elim
-      LinearEquiv.finrank_eq
+    finrank k (G.piece (D.weightAction u μ)) = finrank k (G.piece μ) :=
+  (h.nonempty_linearEquiv_weightAction_of_finite hfin u μ).elim LinearEquiv.finrank_eq
 
 /-- **The character of a finite-dimensional type-1 module is invariant under the Weyl group**, over
 every field and at every `q ∈ kˣ`. -/
@@ -108,10 +117,7 @@ theorem IsHighestWeightVector.sub_weightAction_mem_closure_of_finite {lam : X} {
     (hgen : Submodule.span (IntegralFormBaseChange D k) {m} = ⊤)
     (hfin : {μ | G.piece μ ≠ ⊥}.Finite) {μ : X} (hμ : G.piece μ ≠ ⊥) (u : D.weylGroup) :
     lam - D.weightAction u μ ∈ AddSubmonoid.closure (Set.range D.root) := by
-  have hx (x : M) : x ∈ ⨆ μ, G.piece μ := G.isInternal.submodule_iSup_eq_top ▸ Submodule.mem_top
-  obtain ⟨e⟩ := h.nonempty_linearEquiv_weightAction
-    (fun i x => h.exists_forall_dividedE_smul_eq_zero hfin i (hx x))
-    (fun i x => h.exists_forall_dividedF_smul_eq_zero hfin i (hx x)) u μ
+  obtain ⟨e⟩ := h.nonempty_linearEquiv_weightAction_of_finite hfin u μ
   refine hm.sub_mem_closure h hgen ?_
   rw [← Submodule.nontrivial_iff_ne_bot] at hμ ⊢
   exact e.toEquiv.nontrivial
