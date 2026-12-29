@@ -99,6 +99,6 @@ large times. -/
 theorem exists_ge_mem_of_mem_omegaLimit [Preorder τ] {x : α} {y : β}
     (hy : y ∈ ω atTop ϕ {x}) {n : Set β} (hn : n ∈ 𝓝 y) (T : τ) : ∃ t, T ≤ t ∧ ϕ t x ∈ n := by
   have := ((mem_omegaLimit_singleton_iff_mapClusterPt _ _ _ _).1 hy).frequently hn
-  exact (this.and_eventually (eventually_ge_atTop T)).exists.imp fun _ ↦ And.symm
+  exact this.forall_exists_of_atTop T
 
 end TauCeti

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Dynamics.Flow.Basic
 public import TauCeti.Dynamics.PseudoOrbit.Chain.Transitive
-import TauCeti.Algebra.Order.Archimedean.Basic
+import TauCeti.Algebra.Order.Group.DimensionGroup.OrderUnit
 import TauCeti.Dynamics.OmegaLimit
 
 /-!
@@ -82,13 +82,14 @@ theorem isInternallyChainTransitive_orbit_of_apply_eq_self (φ : Flow τ X) {x :
   intro a ha b hb V hV T
   obtain ⟨s, rfl⟩ := φ.mem_orbit_iff.1 ha
   obtain ⟨r, rfl⟩ := φ.mem_orbit_iff.1 hb
-  -- Find a multiple `n • P` of the period with `r + n • P = T + d + s` for some `d ≥ 0`.
+  -- Find a time `t` with `φ t x = x` and `r + t = T + d + s` for some `d ≥ 0`.
   obtain ⟨c, hc⟩ := exists_add_of_le (le_max_right (T + s) r)
-  obtain ⟨n, hn⟩ := Archimedean.arch c hP
+  obtain ⟨t, ht, htx⟩ :=
+    (frequently_apply_eq_self_of_apply_eq_self hP hx).forall_exists_of_atTop c
   obtain ⟨d, hd, hd'⟩ := exists_nonneg_add_of_le
-    ((le_max_left (T + s) r).trans (hc.trans_le (by gcongr) : _ ≤ r + n • P))
+    ((le_max_left (T + s) r).trans (hc.trans_le (by gcongr) : _ ≤ r + t))
   refine .single ha hb (le_add_of_nonneg_right hd) ?_
-  rw [← φ.map_add, add_right_comm, hd', φ.map_add, nsmul_apply_eq_self hx]
+  rw [← φ.map_add, add_right_comm, hd', φ.map_add, htx]
   exact refl_mem_uniformity hV
 
 /-- **ω-limit sets are internally chain transitive.** If the orbit of `x` eventually stays in a
@@ -102,7 +103,8 @@ theorem isInternallyChainTransitive_omegaLimit [CompactIccSpace τ] (φ : Flow �
     IsInternallyChainTransitive φ (ω atTop φ {x}) := by
   rw [TauCeti.isInternallyChainTransitive_iff]
   intro a ha b hb V hV T
-  obtain ⟨S, hTS, hS, harch⟩ := exists_ge_forall_exists_le_nsmul T
+  obtain ⟨S, hTS, hSu⟩ := exists_ge_isNatOrderUnit T
+  have hS : 0 ≤ S := hSu.nonneg
   obtain ⟨W, hW, hWs, hWV⟩ := comp_symm_mem_uniformity_sets hV
   -- Points near the orbit in `K` follow it `W`-closely for all times between `S` and `S + S`.
   obtain ⟨W', hW', hφ⟩ := φ.exists_mem_uniformity_forall_mem_flow_mem_of_isCompact_of_isCompact
@@ -145,7 +147,7 @@ theorem isInternallyChainTransitive_omegaLimit [CompactIccSpace τ] (φ : Flow �
   obtain ⟨s, hs, hsa⟩ := exists_ge_mem_of_mem_omegaLimit ha (SetRel.ball_mem_nhds a hU) t₀
   obtain ⟨r, hr, hrb⟩ := exists_ge_mem_of_mem_omegaLimit hb (SetRel.ball_mem_nhds b hU) (s + S)
   obtain ⟨c, hc, rfl⟩ := exists_nonneg_add_of_le hr
-  obtain ⟨n, hn⟩ := harch (S + c)
+  obtain ⟨n, hn⟩ := hSu.exists_le_nsmul (S + c)
   refine key n (d := S + c) hs ha hsa ?_ (le_add_of_nonneg_right hc) hn
   rwa [add_comm, ← add_assoc]
 
