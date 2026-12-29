@@ -50,22 +50,20 @@ theorem nonempty_equiv_ind_comp_subtype_of_mul_eq_univ {G₁ H : Subgroup G} {H�
     Nonempty ((ind H₁.subtype σ₁).Equiv ((ind H.subtype σ).comp G₁.subtype)) := by
   have hidx : H₁.index = H.index := Subgroup.index_eq_index_of_mul_eq_univ hG hH₁
   have : H₁.FiniteIndex := ⟨hidx ▸ Subgroup.FiniteIndex.index_ne_zero⟩
-  -- The generator map `w ↦ ⟦1 ⊗ w⟧` is `H₁`-equivariant, so it lifts to `⟦g₁ ⊗ w⟧ ↦ ⟦g₁ ⊗ w⟧`.
-  have hf (h : H₁) : IndV.mk H.subtype σ 1 ∘ₗ σ₁ h =
-      ((ind H.subtype σ).comp G₁.subtype) (H₁.subtype h) ∘ₗ IndV.mk H.subtype σ 1 :=
-    LinearMap.ext fun w ↦ by
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, hσ]
-      exact (ind_apply_map_mk_one H.subtype σ ⟨h, (hH₁ h).mp h.property⟩ w).symm
-  let F := IndV.lift H₁.subtype (τ := (ind H.subtype σ).comp G₁.subtype) _ hf
+  -- The map `⟦g₁ ⊗ w⟧ ↦ ⟦g₁ ⊗ w⟧` of the square formed by the inclusions.
+  obtain ⟨α, hα⟩ : ∃ α : H₁ →* H, ∀ h : H₁, α h = ⟨h, (hH₁ h).mp h.property⟩ :=
+    ⟨(G₁.subtype.comp H₁.subtype).codRestrict H fun h ↦ (hH₁ h).mp h.property, fun _ ↦ rfl⟩
+  have hs (h : H₁) : G₁.subtype (H₁.subtype h) = 1 * H.subtype (α h) * 1⁻¹ := by
+    rw [hα, one_mul, inv_one, mul_one, Subgroup.subtype_apply, Subgroup.subtype_apply,
+      Subgroup.subtype_apply]
+  have hσα (h : H₁) : σ₁ h = σ (α h) := by rw [hα, hσ]
+  let F := (indMapOfConj α G₁.subtype 1 hs hσα).toLinearMap
   have hF (g₁ : G₁) (w : W) : F (IndV.mk H₁.subtype σ₁ g₁ w) = IndV.mk H.subtype σ g₁ w := by
-    rw [IndV.lift_mk, MonoidHom.comp_apply, ind_mk]
-    congr 1
-    simp
+    rw [IntertwiningMap.toLinearMap_apply, indMapOfConj_mk, inv_one, one_mul,
+      Subgroup.subtype_apply]
   -- Every generator `⟦g ⊗ w⟧` is in the range: write `g⁻¹ = g₁ h`, so `⟦g ⊗ w⟧ = ⟦g₁⁻¹ ⊗ h w⟧`.
   have hsurj : Function.Surjective F := by
-    rw [← LinearMap.range_eq_top, eq_top_iff, ← iSup_range_indV_mk_eq_top]
-    refine iSup_le fun g ↦ ?_
-    rintro _ ⟨w, rfl⟩
+    refine IndV.surjective_of_forall_exists_eq_mk F fun g w ↦ ?_
     obtain ⟨g₁, hg₁, h, hh, hgh⟩ : g⁻¹ ∈ (G₁ : Set G) * (H : Set G) := hG ▸ Set.mem_univ _
     refine ⟨IndV.mk H₁.subtype σ₁ ⟨g₁, hg₁⟩⁻¹ (σ ⟨h, hh⟩ w), ?_⟩
     rw [hF, indV_mk_apply_eq_ind, ind_mk, ← inv_inv g, ← hgh]
@@ -73,6 +71,7 @@ theorem nonempty_equiv_ind_comp_subtype_of_mul_eq_univ {G₁ H : Subgroup G} {H�
     simp [mul_assoc]
   have hbij : Function.Bijective F := ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank
     (by rw [finrank_indV, finrank_indV, hidx])).mpr hsurj, hsurj⟩
-  exact ⟨.mk (LinearEquiv.ofBijective F hbij) fun g ↦ IndV.lift_comp_ind _ _ hf g⟩
+  exact ⟨.mk (LinearEquiv.ofBijective F hbij)
+    (indMapOfConj α G₁.subtype 1 hs hσα).isIntertwining'⟩
 
 end Representation

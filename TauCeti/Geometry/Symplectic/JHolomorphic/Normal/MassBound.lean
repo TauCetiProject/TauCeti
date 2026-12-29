@@ -40,7 +40,8 @@ With it, the mass is bounded by the pairing with the coupling form and the cone 
 
 `(c₀ / 2) ∫ ‖ξ‖ ≤ K₁ ∫ ⟪Ω, ξ⟫ + C ∫ dist(ξ, cone(δ_a^* J))`
 
-for all small `a ≠ 0` and every field `ξ` of two-vectors, with constants independent of `a` and
+for all small `a ≠ 0` and every field `ξ` of two-vectors whose norm, whose pairing with `Ω` and
+whose distance to the cones of `δ_a^* J` are integrable, with constants independent of `a` and
 `ξ` (`TauCeti.`
 `exists_eventually_div_two_mul_integral_norm_le_mul_integral_inner_normalCouplingForm`).
 When `Ω` is closed, the pairing with it of the dilated curvature currents of a Seiberg–Witten
@@ -161,7 +162,9 @@ fibre, a continuous two-form `ω` tames the structure of the zero section,
 in the disk bundle of radius `R` over `B`, and let `Jₐ a x` and `J_N x` be `δ_a^* J (φ x)` and
 `J_N (φ x)` read through `e : V ≃L[ℝ] E × ℂ`. For every large `K` let `Ω x` be the two-vector
 representing the coupling form `K π^* ω + dλ` at `φ x`, read through `e`. Then there are constants
-`c₀ > 0`, `K₁ ≥ 0` and `C` such that for all small `a ≠ 0` and every field `ξ` of two-vectors,
+`c₀ > 0`, `K₁ ≥ 0` and `C` such that for all small `a ≠ 0` and every field `ξ` of two-vectors whose
+norm, whose pairing with `Ω` and whose distance to the cones of complex lines of `Jₐ a x` are
+integrable,
 
 `(c₀ / 2) ∫ ‖ξ‖ ≤ K₁ ∫ ⟪Ω, ξ⟫ + C ∫ dist(ξ, cone(Jₐ a))`. -/
 theorem exists_eventually_div_two_mul_integral_norm_le_mul_integral_inner_normalCouplingForm
@@ -180,7 +183,6 @@ theorem exists_eventually_div_two_mul_integral_norm_le_mul_integral_inner_normal
         ((normalCouplingForm (K • ω) A (φ x)).compContinuousLinearMap (e : V →L[ℝ] E × ℂ)),
           ξ x⟫) μ →
       Integrable (fun x ↦ infDist (ξ x) ((Jₐ a x).complexLineCone : Set (⋀[ℝ]^2 V))) μ →
-      Integrable (fun x ↦ infDist (ξ x) ((J_N x).complexLineCone : Set (⋀[ℝ]^2 V))) μ →
       c₀ / 2 * ∫ x, ‖ξ x‖ ∂μ ≤ K₁ * ∫ x, ⟪(alternatingFormEquiv V 2).symm
           ((normalCouplingForm (K • ω) A (φ x)).compContinuousLinearMap (e : V →L[ℝ] E × ℂ)),
             ξ x⟫ ∂μ +
@@ -189,11 +191,11 @@ theorem exists_eventually_div_two_mul_integral_norm_le_mul_integral_inner_normal
   obtain ⟨K₀, hK₀⟩ := exists_forall_mul_norm_sq_le_inner_normalCouplingForm (A := A) hB hJc hdJ
     hω hA hm hωm hJI hφ hJ_N
   refine ⟨K₀, fun K hK ↦ ?_⟩
-  obtain ⟨c₀, M, hc₀, hM, hΩ⟩ := hK₀ K hK
+  obtain ⟨c₀, M, hc₀, -, hΩ⟩ := hK₀ K hK
   obtain ⟨K₁, C, hK₁, h⟩ :=
     exists_eventually_div_two_mul_integral_norm_le_mul_integral_inner_add_mul_integral_infDist
       (μ := μ) hU hJ hJ₀ (hB.prod (isCompact_closedBall (0 : ℂ) R)) (fun p hp ↦ hBU p.1 hp.1) hφ
-      hJₐ hJ_N hc₀ hM (fun x ↦ (hΩ x).1) fun x ↦ (hΩ x).2
+      hJₐ hJ_N hc₀ (.of_forall fun x ↦ (hΩ x).1) (.of_forall fun x ↦ (hΩ x).2)
   exact ⟨c₀, K₁, C, hc₀, hK₁, h⟩
 
 end TauCeti

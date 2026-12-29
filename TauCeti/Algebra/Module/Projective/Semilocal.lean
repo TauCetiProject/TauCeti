@@ -8,8 +8,11 @@ module
 public import TauCeti.Algebra.Module.StableEquivalent
 public import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
 import Mathlib.RingTheory.LocalRing.Module
+import Mathlib.RingTheory.Localization.AtPrime.Extension
+import Mathlib.RingTheory.Localization.Free
 import TauCeti.Algebra.Module.Projective.Reduction.Basic
 import TauCeti.RingTheory.Ideal.Quotient.ChineseRemainder
+import TauCeti.RingTheory.QuasiFinite.Basic
 
 /-!
 # Finitely generated projective modules over semilocal rings
@@ -44,6 +47,8 @@ semilocal ring by locally constant ranks.
   stably equivalent finitely generated projective modules are isomorphic.
 * `Module.free_of_connectedSpace_of_finite_maximalSpectrum`: over a semilocal ring with connected
   spectrum, every finitely generated projective module is free.
+* `Module.exists_notMem_nonempty_basis_tensorProduct_away`: a finitely generated projective module
+  of constant rank over a finite `A`-algebra is free locally on the spectrum of `A`.
 
 ## References
 
@@ -108,6 +113,35 @@ theorem free_of_connectedSpace_of_finite_maximalSpectrum [ConnectedSpace (PrimeS
     isLocallyConstant_rankAtStalk.apply_eq_of_isPreconnected isPreconnected_univ trivial trivial
   refine free_of_flat_of_finrank_eq R M (rankAtStalk M p) fun P ↦ ?_
   rw [finrank_quotient_tensorProduct_eq_rankAtStalk, hconst]
+
+/-- **Projective modules over a finite algebra are free locally on the base.** Let `S` be a finite
+`A`-algebra, `M` a finitely generated projective `S`-module and `p` a prime of `A` such that `M` has
+rank `n` at every prime of `S` over `p`. Then some `a ∉ p` makes `S_a ⊗[S] M` free of rank `n`
+over `S_a`. -/
+theorem exists_notMem_nonempty_basis_tensorProduct_away {A S : Type*} [CommRing A] [CommRing S]
+    [Algebra A S] [Module.Finite A S] (M : Type*) [AddCommGroup M] [Module S M] [Module.Finite S M]
+    [Projective S M] (p : PrimeSpectrum A) {n : ℕ}
+    (hn : ∀ q : PrimeSpectrum S, q.comap (algebraMap A S) = p → rankAtStalk M q = n) :
+    ∃ a ∉ p.asIdeal, Nonempty (Basis (Fin n) (Localization.Away (algebraMap A S a))
+      (Localization.Away (algebraMap A S a) ⊗[S] M)) := by
+  -- `S_p` is finite over the local ring `A_p`, hence semilocal.
+  let U := Algebra.algebraMapSubmonoid S p.asIdeal.primeCompl
+  let Aₚ := Localization.AtPrime p.asIdeal
+  let Sₚ := Localization U
+  have : Module.Finite Aₚ Sₚ := Module.Finite.of_isLocalization A S p.asIdeal.primeCompl
+  have : Finite (MaximalSpectrum Sₚ) :=
+    TauCeti.finite_maximalSpectrum_of_isIntegral_of_quasiFinite Aₚ
+  have := finitePresentation_of_projective S M
+  obtain ⟨b⟩ := nonempty_basis_of_flat_of_finrank_eq Sₚ (Sₚ ⊗[S] M) n fun P ↦ by
+    rw [finrank_quotient_tensorProduct_eq_rankAtStalk, rankAtStalk_baseChange]
+    -- `P` lies over the maximal ideal of `A_p`, hence over `p`.
+    have : P.asIdeal.LiesOver (IsLocalRing.maximalIdeal Aₚ) :=
+      (IsLocalization.AtPrime.mem_primesOver_of_isPrime Aₚ Sₚ).2
+    have := IsLocalization.AtPrime.liesOver_comap_of_liesOver (S := S) p.asIdeal Aₚ P.asIdeal
+    exact hn _ (PrimeSpectrum.ext this.over.symm)
+  obtain ⟨_, ⟨a, ha, rfl⟩, b', -⟩ := FinitePresentation.exists_basis_localizedModule_powers U
+    (TensorProduct.mk S Sₚ M 1) Sₚ b
+  exact ⟨a, ha, ⟨b'.map (LocalizedModule.equivTensorProduct _ M)⟩⟩
 
 end Module
 

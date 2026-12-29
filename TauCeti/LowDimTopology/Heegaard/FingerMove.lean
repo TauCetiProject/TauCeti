@@ -111,6 +111,9 @@ be negative while its old coefficients are not.
 ## Main results
 
 * `TauCeti.HeegaardRegionSystem.isFingerPath_corner`: the finger move at a positive crossing.
+* `TauCeti.HeegaardRegionSystem.sameAlphaComponent_fingerMove_inl_iff` and
+  `TauCeti.HeegaardRegionSystem.exists_sameAlphaComponent_fingerMove_inl`: the components of `Σ - α`
+  are unchanged.
 * `TauCeti.HeegaardRegionSystem.isDomainBetween_fingerMove_iff`: domains between old generators.
 * `TauCeti.HeegaardRegionSystem.mem_periodicDomains_fingerMove_iff`: periodic domains.
 * `TauCeti.HeegaardRegionSystem.maslovIndex_fingerMove_fingerMoveDomain` and
@@ -617,6 +620,95 @@ theorem fingerMove_betaRight : (H.fingerMove hP).betaRight = H.fingerMoveBetaRig
 theorem fingerMove_basepoint : (H.fingerMove hP).basepoint = Sum.inl ∘ H.basepoint :=
   (rfl)
 
+section AlphaComponent
+
+/-! ### Components of `Σ - α` -/
+
+variable {H}
+
+/-- The piece cut off by a finger lies in the component of `Σ - α` of the rest of its region: they
+are joined around the tip, through the region beyond the `β`-arc. -/
+theorem sameAlphaComponent_fingerMove_inr_zero :
+    (H.fingerMove hP).SameAlphaComponent (Sum.inr 0) (Sum.inl (H.alphaLeft P.alphaStart)) := by
+  have h₁ := (H.fingerMove hP).sameAlphaComponent_betaLeft_betaRight (Sum.inl P.betaStart)
+  have h₂ := (H.fingerMove hP).sameAlphaComponent_betaLeft_betaRight (Sum.inr 1)
+  simp only [fingerMove_betaLeft, fingerMove_betaRight, fingerMoveBetaLeft_inl,
+    fingerMoveBetaRight_inl, hP.betaStart_notMem_betaLeftCut, hP.betaStart_mem_betaRightCut,
+    fingerMoveBetaLeft_inr_one, fingerMoveBetaRight_inr_one, ite_true, ite_false] at h₁ h₂
+  rw [hP.alphaLeft_alphaStart_eq_betaRight_betaStart]
+  exact h₁.symm.trans h₂
+
+/-- The tip of a finger lies in the component of `Σ - α` of the region behind the `α`-arc of the
+finger. -/
+theorem sameAlphaComponent_fingerMove_inr_one :
+    (H.fingerMove hP).SameAlphaComponent (Sum.inr 1) (Sum.inl (H.alphaRight P.alphaStart)) := by
+  simpa using (H.fingerMove hP).sameAlphaComponent_betaLeft_betaRight (Sum.inr 0)
+
+/-- Regions of a common component of `Σ - α` stay so after a finger move. -/
+theorem SameAlphaComponent.fingerMove {r r' : Region} (h : H.SameAlphaComponent r r') :
+    (H.fingerMove hP).SameAlphaComponent (Sum.inl r) (Sum.inl r') := by
+  refine h.map fun p => ?_
+  have hl : (H.fingerMove hP).SameAlphaComponent (Sum.inl (H.betaLeft p))
+      ((H.fingerMove hP).betaLeft (Sum.inl p)) := by
+    rw [fingerMove_betaLeft, fingerMoveBetaLeft_inl]
+    split_ifs with hp
+    · rw [hP.betaLeft_eq_of_mem_betaLeftCut hp]
+      exact (sameAlphaComponent_fingerMove_inr_zero hP).symm
+    · rfl
+  have hr : (H.fingerMove hP).SameAlphaComponent (Sum.inl (H.betaRight p))
+      ((H.fingerMove hP).betaRight (Sum.inl p)) := by
+    rw [fingerMove_betaRight, fingerMoveBetaRight_inl]
+    split_ifs with hp
+    · rw [hP.betaRight_eq_of_mem_betaRightCut hp]
+      exact (sameAlphaComponent_fingerMove_inr_zero hP).symm
+    · rfl
+  exact (hl.trans ((H.fingerMove hP).sameAlphaComponent_betaLeft_betaRight _)).trans hr.symm
+
+/-- **A finger move does not change the components of `Σ - α`**: two old regions lie in a common one
+after the move exactly when they did before. -/
+@[simp]
+theorem sameAlphaComponent_fingerMove_inl_iff {r r' : Region} :
+    (H.fingerMove hP).SameAlphaComponent (Sum.inl r) (Sum.inl r') ↔ H.SameAlphaComponent r r' := by
+  refine ⟨fun h => ?_, fun h => h.fingerMove hP⟩
+  refine h.map (H' := H)
+    (f := Sum.elim id ![H.alphaLeft P.alphaStart, H.alphaRight P.alphaStart]) ?_
+  rintro (q | k)
+  · have hl : Sum.elim id ![H.alphaLeft P.alphaStart, H.alphaRight P.alphaStart]
+        ((H.fingerMove hP).betaLeft (Sum.inl q)) = H.betaLeft q := by
+      rw [fingerMove_betaLeft, fingerMoveBetaLeft_inl]
+      split_ifs with hq
+      exacts [(hP.betaLeft_eq_of_mem_betaLeftCut hq).symm, rfl]
+    have hr : Sum.elim id ![H.alphaLeft P.alphaStart, H.alphaRight P.alphaStart]
+        ((H.fingerMove hP).betaRight (Sum.inl q)) = H.betaRight q := by
+      rw [fingerMove_betaRight, fingerMoveBetaRight_inl]
+      split_ifs with hq
+      exacts [(hP.betaRight_eq_of_mem_betaRightCut hq).symm, rfl]
+    rw [hl, hr]
+    exact H.sameAlphaComponent_betaLeft_betaRight q
+  · fin_cases k
+    · simp [SameAlphaComponent.refl]
+    · simpa using H.sameAlphaComponent_betaLeft_betaRight P.betaStart
+
+/-- After a finger move every region lies in the component of `Σ - α` of an old region. -/
+theorem exists_sameAlphaComponent_fingerMove_inl (r : Region ⊕ Fin 2) :
+    ∃ r₀, (H.fingerMove hP).SameAlphaComponent r (Sum.inl r₀) := by
+  rcases r with r | k
+  · exact ⟨r, .refl _⟩
+  · fin_cases k
+    exacts [⟨_, sameAlphaComponent_fingerMove_inr_zero hP⟩,
+      ⟨_, sameAlphaComponent_fingerMove_inr_one hP⟩]
+
+/-- If every component of `Σ - α` contains a basepoint, then so does every one after a finger
+move. -/
+theorem exists_sameAlphaComponent_fingerMove_basepoint
+    (h : ∀ r, ∃ z, H.SameAlphaComponent r (H.basepoint z)) (r : Region ⊕ Fin 2) :
+    ∃ z, (H.fingerMove hP).SameAlphaComponent r ((H.fingerMove hP).basepoint z) := by
+  obtain ⟨r₀, hr⟩ := exists_sameAlphaComponent_fingerMove_inl hP r
+  obtain ⟨z, hz⟩ := h r₀
+  exact ⟨z, hr.trans (by simpa using hz)⟩
+
+end AlphaComponent
+
 /-- The boundary of a `1`-chain on the `α`-arcs of the new diagram that is constant on the three
 arcs into which the finger cuts the old `α`-arc of the finger is the old boundary, with no
 coefficient at the new points. -/
@@ -750,6 +842,12 @@ theorem generatorChain_fingerMoveGenerator (x : H.Generator) :
     (H.fingerMove hP).generatorChain (H.fingerMoveGenerator hP x) =
       Sum.elim (H.generatorChain x) 0 := by
   ext (q | k) <;> simp [HeegaardIntersectionSystem.generatorChain_apply, fingerMoveGenerator]
+
+/-- The points of an old generator in the new diagram are its old points. -/
+theorem point_fingerMoveGenerator (x : H.Generator) :
+    (H.fingerMove hP).point (H.fingerMoveGenerator hP x) = Sum.inl ∘ H.point x := by
+  ext i
+  simp
 
 end Generator
 
@@ -1025,6 +1123,32 @@ theorem WeaklyAdmissible.fingerMove (h : H.WeaklyAdmissible) :
   intro Q hQ hQ₀
   obtain ⟨hQeq, hQ'⟩ := (H.mem_periodicDomains_fingerMove_iff).mp hQ
   rw [hQeq, h _ hQ' fun r => hQ₀ (Sum.inl r), map_zero]
+
+variable {H hP} in
+/-- **The corner conditions at the new points.** For a domain `D` of the new diagram from `g` to
+`g'`, the corner conditions at the two new points, read along the `α`-curve of the finger: the
+jumps of `D` across the `α`-arcs ending at `Sum.inr 0` and `Sum.inr 1`, minus those across the
+`α`-arcs starting there, are the changes of the `0`-chains of the generators there. -/
+theorem IsDomainBetween.fingerMove_corner_eq {g g' : (H.fingerMove hP).Generator}
+    {D : Region ⊕ Fin 2 → ℤ} (hD : (H.fingerMove hP).IsDomainBetween g g' D) :
+    D (Sum.inr 0) - D (Sum.inl (H.alphaRight P.alphaStart)) -
+        (D (Sum.inl (H.betaLeft P.betaStart)) - D (Sum.inr 1)) =
+      (H.fingerMove hP).generatorChain g' (Sum.inr 0) -
+        (H.fingerMove hP).generatorChain g (Sum.inr 0) ∧
+    D (Sum.inl (H.betaLeft P.betaStart)) - D (Sum.inr 1) -
+        (D (Sum.inl (H.alphaLeft P.alphaStart)) - D (Sum.inl (H.alphaRight P.alphaStart))) =
+      (H.fingerMove hP).generatorChain g' (Sum.inr 1) -
+        (H.fingerMove hP).generatorChain g (Sum.inr 1) := by
+  have h (k : Fin 2) := congrFun (isDomainBetween_iff.mp hD).1 (Sum.inr k)
+  have h0 := h 0
+  have h1 := h 1
+  simp only [alphaArcBoundary_apply, alphaBoundary_apply, fingerMove_alphaNext,
+    fingerMove_alphaLeft, fingerMove_alphaRight, fingerMoveAlphaNext_symm_inr_zero,
+    fingerMoveAlphaNext_symm_inr_one, fingerMoveAlphaLeft_inl, fingerMoveAlphaRight_inl,
+    hP.alphaStart_mem_alphaLeftCut, hP.alphaStart_notMem_alphaRightCut, ite_true, ite_false,
+    fingerMoveAlphaLeft_inr_zero, fingerMoveAlphaRight_inr_zero, fingerMoveAlphaLeft_inr_one,
+    fingerMoveAlphaRight_inr_one, Pi.sub_apply] at h0 h1
+  exact ⟨h0, h1⟩
 
 end Domain
 

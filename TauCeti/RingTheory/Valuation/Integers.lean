@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.Algebra.Ring.Hom.InjSurj
 public import Mathlib.FieldTheory.Perfect
 public import Mathlib.LinearAlgebra.Span.Defs
+public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Valuation.Integers
 public import Mathlib.RingTheory.Valuation.ValuationRing
@@ -18,7 +20,8 @@ import Mathlib.GroupTheory.ArchimedeanDensely
 # Rings of integers: domains and perfection
 
 A ring of integers `O` for a valuation `v` on a domain `R` (in the sense of `Valuation.Integers`)
-embeds into `R`, so it is a domain.
+embeds into `R`, so it is a domain, and its nonzero elements are regular on every
+torsion-free module.
 
 If `O` is a ring of integers for a valuation `v` on a ring `R` (in the sense of
 `Valuation.Integers`) and `R` is perfect, then so is `O`: a `p`-th root of an integral element is
@@ -32,6 +35,7 @@ valuations on Witt vectors, apply to a perfect field with its trivial valuation.
 
 Multiplication by a unit of valuation one maps the ring of integers `v.integer` onto itself; on a
 local field this says that the units of `𝒪[K]` preserve additive Haar measure.
+If `v` is at most `1` everywhere, every divisor of an element of valuation `1` has valuation `1`.
 
 For a ring homomorphism `σ : S → R`, the elements `e` of `S` with `σ e` integral form the ring of
 integers of the pulled-back valuation `v.comap σ`. A bound `v (f y) ≤ γ` on the values of a
@@ -46,6 +50,8 @@ exactly when its valuation is strictly less than `1`; consequently a pair of ele
 ## Main results
 
 * `Valuation.Integers.isDomain`: the ring of integers of a domain is a domain.
+* `Valuation.Integers.isSMulRegular_of_ne_zero`: over the ring of integers of a domain, a
+  nonzero scalar is regular on a torsion-free module.
 * `Valuation.Integers.equivInteger`: a ring of integers is isomorphic to the integer subring.
 * `Valuation.Integers.perfectRing`: the ring of integers of a perfect ring is perfect.
 * `Valuation.Integers.isNontrivial_of_ne_zero_of_not_isUnit`: if the ring of integers of a
@@ -53,8 +59,12 @@ exactly when its valuation is strictly less than `1`; consequently a pair of ele
 * `Valuation.integers_self_iff`: a ring is the ring of integers of a valuation on it iff the
   valuation is at most `1` everywhere.
 * `Valuation.units_smul_integer`: a unit of valuation one maps the ring of integers onto itself.
+* `Valuation.map_eq_one_of_dvd`: for `v` at most `1` everywhere, a divisor of an element of
+  valuation `1` has valuation `1`.
 * `Valuation.map_apply_le_of_mem_span_comap_integer`: a valuation bound on the values of a
   semilinear map on a set holds on its span over the pulled-back ring of integers.
+* `Valuation.exists_forall_mem_le_of_fg`: the valuations of the coordinates attain a maximum on a
+  finitely generated submodule of `ι → K`, over a ring with integral image in `K`.
 * `Valuation.eventually_pow_mul_mem_integer`, `Valuation.exists_pow_mul_mem_integer`: for a
   `MulArchimedean` value group, sufficiently high powers of a contracting element clear the
   denominators of an element or finite family.
@@ -92,6 +102,13 @@ variable {R Γ₀ O : Type*} [CommRing R] [LinearOrderedCommGroupWithZero Γ₀]
 /-- **The ring of integers of a domain is a domain**, as it embeds into it. -/
 theorem isDomain [IsDomain R] (hv : v.Integers O) : IsDomain O :=
   Function.Injective.isDomain _ hv.hom_inj
+
+/-- Over the ring of integers of a domain, a nonzero scalar is regular on every torsion-free
+module, for instance on every free module. -/
+theorem isSMulRegular_of_ne_zero [IsDomain R] (hv : v.Integers O) {M : Type*} [AddCommMonoid M]
+    [Module O M] [Module.IsTorsionFree O M] {a : O} (ha : a ≠ 0) : IsSMulRegular M a :=
+  have := hv.isDomain
+  IsSMulRegular.of_ne_zero ha
 
 /-- A ring of integers for a valuation is isomorphic to its integer subring. -/
 noncomputable def equivInteger (hv : v.Integers O) : O ≃+* v.integer := by
@@ -164,6 +181,14 @@ theorem units_smul_integer {u : Rˣ} (hu : v u = 1) : u • (v.integer : Set R) 
   rw [Set.mem_smul_set_iff_inv_smul_mem]
   simp [Units.smul_def, Valuation.mem_integer_iff, hu]
 
+/-- **Divisors of a valuation unit.** Let `v` be at most `1` everywhere on `R`. If `a` divides `y`
+and `v y = 1`, then `v a = 1`. -/
+theorem map_eq_one_of_dvd (hv : ∀ x, v x ≤ 1) {a y : R} (h : a ∣ y) (hvy : v y = 1) :
+    v a = 1 := by
+  obtain ⟨c, rfl⟩ := h
+  rw [map_mul] at hvy
+  exact eq_one_of_one_le_mul_left (hv a) (hv c) hvy.ge
+
 /-- **A valuation bound on the values of a semilinear map persists on spans over the pulled-back
 integers.** For `σ : S →+* R` and a `σ`-semilinear `f : M → R`, if `v (f y) ≤ γ` for `y ∈ T`, the
 same bound holds on the span of `T` over the ring of `e : S` with `v (σ e) ≤ 1`. -/
@@ -182,6 +207,30 @@ theorem map_apply_le_of_mem_span_comap_integer {S M : Type*} [Ring S] [AddCommMo
       simpa [Valuation.comap_apply] using (Valuation.mem_integer_iff _ _).mp e.property
     rw [Subring.smul_def, map_smulₛₗ, smul_eq_mul, map_mul]
     exact mul_le_of_le_one_of_le he hy
+
+/-- Let `R` be a ring whose image in `K` is integral. The valuations of the coordinates of the
+vectors of a finitely generated `R`-submodule of `ι → K` have a maximum. -/
+theorem exists_forall_mem_le_of_fg {R K Γ₀ ι : Type*} [CommRing R] [CommRing K] [Algebra R K]
+    [LinearOrderedCommMonoidWithZero Γ₀] [Finite ι] [Nonempty ι] (v : Valuation K Γ₀)
+    (hR : ∀ r, v (algebraMap R K r) ≤ 1) {N : Submodule R (ι → K)} (hN : N.FG) :
+    ∃ y ∈ N, ∃ j, ∀ z ∈ N, ∀ k, v (z k) ≤ v (y j) := by
+  obtain ⟨n, s, rfl⟩ := Submodule.fg_iff_exists_fin_generating_family.1 hN
+  obtain _ | _ := isEmpty_or_nonempty (Fin n)
+  · refine ⟨0, zero_mem _, Classical.arbitrary ι, fun z hz k ↦ ?_⟩
+    rw [Set.range_eq_empty, Submodule.span_empty, Submodule.mem_bot] at hz
+    rw [hz, Pi.zero_apply, Pi.zero_apply]
+  obtain ⟨⟨a, j⟩, h⟩ := Finite.exists_max fun c : Fin n × ι ↦ v (s c.1 c.2)
+  refine ⟨s a, Submodule.subset_span ⟨a, rfl⟩, j, fun z hz ↦ ?_⟩
+  induction hz using Submodule.span_induction with
+  | mem z hz =>
+    obtain ⟨b, rfl⟩ := hz
+    exact fun k ↦ h (b, k)
+  | zero => simp
+  | add z w _ _ hz hw => exact fun k ↦ v.map_add_le (hz k) (hw k)
+  | smul c z _ hz =>
+    intro k
+    rw [Pi.smul_apply, Algebra.smul_def, map_mul]
+    exact mul_le_of_le_one_of_le (hR c) (hz k)
 
 /-- For a valuation into a `MulArchimedean` value group, multiplying any element `x` by
 sufficiently high powers of a contracting element `π` (`v π < 1`) lands in `v.integer`. -/

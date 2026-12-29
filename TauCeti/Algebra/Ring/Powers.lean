@@ -10,6 +10,7 @@ public import Mathlib.Data.Set.Finite.Basic
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Algebra.Ring.MinimalAxioms
+import TauCeti.Algebra.Ring.GeomSum
 
 /-!
 # Coincidence sets of distinct natural powers in a commutative semiring
@@ -74,8 +75,8 @@ private theorem finite_setOf_pow_eq_pow_of_exists_one_add_eq_zero {K : Type*}
     exact e.injective (by simpa [map_pow] using hx)
 
 -- When `1` has no additive inverse in `K` and `m < n = m + k + 1`, every `y ∉ {0, 1}` with
--- `y ^ m = y ^ n` satisfies `y ^ (k + 1) = 1`; telescoping the geometric sum `∑ i < k + 1, y ^ i`
--- forces that sum to be `0` and produces an additive inverse of `1`.
+-- `y ^ m = y ^ n` satisfies `y ^ (k + 1) = 1`, so the geometric sum `∑ i < k + 1, y ^ i` is `0`,
+-- which gives an additive inverse of `1`.
 private theorem finite_setOf_pow_eq_pow_of_lt_of_not_exists_one_add_eq_zero {K : Type*}
     [CommSemiring K] [IsCancelMulZero K] {m n : ℕ} (hlt : m < n) (hneg : ¬ ∃ u : K, 1 + u = 0) :
     {x : K | x ^ m = x ^ n}.Finite := by
@@ -85,15 +86,8 @@ private theorem finite_setOf_pow_eq_pow_of_lt_of_not_exists_one_add_eq_zero {K :
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt hlt
   have hpow : y ^ (k + 1) = 1 :=
     (mul_left_cancel₀ (pow_ne_zero m hy0) (by rw [mul_one, ← pow_add, ← add_assoc]; exact hy)).symm
-  have hsy : (∑ i ∈ Finset.range (k + 1), y ^ i) * y = ∑ i ∈ Finset.range (k + 1), y ^ i :=
-    calc (∑ i ∈ Finset.range (k + 1), y ^ i) * y
-        = (y ^ k + ∑ i ∈ Finset.range k, y ^ i) * y := by rw [geom_sum_succ']
-      _ = y ^ (k + 1) + y * ∑ i ∈ Finset.range k, y ^ i := by rw [add_mul, ← pow_succ, mul_comm _ y]
-      _ = y * ∑ i ∈ Finset.range k, y ^ i + 1 := by rw [hpow, add_comm]
-      _ = ∑ i ∈ Finset.range (k + 1), y ^ i := geom_sum_succ.symm
-  have hs0 : ∑ i ∈ Finset.range (k + 1), y ^ i = 0 := by
-    by_contra hs
-    exact hy1 (mul_left_cancel₀ hs (hsy.trans (mul_one _).symm))
+  have hs0 : ∑ i ∈ Finset.range (k + 1), y ^ i = 0 :=
+    (geom_sum_eq_zero_iff_pow_eq_one hy1 (k + 1)).mpr hpow
   exact hneg ⟨y * ∑ i ∈ Finset.range k, y ^ i, by rw [add_comm, ← geom_sum_succ, hs0]⟩
 
 /-- In a commutative semiring with cancellation away from zero, the set of elements satisfying

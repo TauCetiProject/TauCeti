@@ -7,6 +7,10 @@ module
 
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
+import Mathlib.AlgebraicGeometry.Morphisms.Finite
+import Mathlib.AlgebraicGeometry.Noetherian
+import TauCeti.AlgebraicGeometry.Sites.FppfAlgClosed
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 /-!
@@ -22,6 +26,13 @@ This file proves the formal properties of this construction, for an arbitrary su
 
 * `TauCeti.GroupScheme.exists_cover_of_mem`: if `G` satisfies `P`, it does so fppf-locally,
   over the trivial cover.
+* `TauCeti.GroupScheme.exists_cover_of_finite_baseChange`: over a field `k`, if `G` satisfies `P`
+  after base change to a finite extension `L` of `k`, it does so fppf-locally, over the cover
+  `Spec L ⟶ Spec k`.
+* `TauCeti.GroupScheme.prop_of_baseChange_of_comp_eq_id`: `G` satisfies `P` if it does after
+  base change along a morphism with a section.
+* `TauCeti.GroupScheme.exists_cover_iff_of_isAlgClosed`: over an algebraically closed field,
+  holding fppf-locally is the same as holding.
 * `TauCeti.GroupScheme.exists_cover_of_iso`: holding fppf-locally is invariant under isomorphism.
 * `TauCeti.GroupScheme.exists_cover_baseChange`: holding fppf-locally is stable under base change,
   since an fppf cover pulls back to an fppf cover.
@@ -51,6 +62,45 @@ theorem exists_cover_of_mem {G : Grp (Over S)} (hG : P G) :
       ∀ i, P ((Over.pullback (𝒰.f i)).mapGrp.obj G) :=
   ⟨Scheme.Hom.cover (P := (@Flat ⊓ @LocallyOfFinitePresentation : MorphismProperty Scheme.{u}))
     (𝟙 S) ⟨inferInstance, inferInstance⟩, fun _ ↦ hbc _ hG⟩
+
+/-- Let `L` be a finite extension of a field `k`. A predicate holding for the base change of a
+group scheme `G` over `Spec k` to `Spec L` holds after base change to the members of an fppf cover
+of `Spec k`, the single morphism `Spec L ⟶ Spec k`. -/
+theorem exists_cover_of_finite_baseChange {k : Type u} [Field k] (L : Type u) [Field L]
+    [Algebra k L] [FiniteDimensional k L] {G : Grp (Over (Spec (.of k)))}
+    (hG : P ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap k L)))).mapGrp.obj G)) :
+    ∃ 𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage (Spec (.of k)),
+      ∀ i, P ((Over.pullback (𝒰.f i)).mapGrp.obj G) := by
+  let f : Spec (.of L) ⟶ Spec (.of k) := Spec.map (CommRingCat.ofHom (algebraMap k L))
+  have : IsFinite f := (IsFinite.SpecMap_iff _).mpr (RingHom.finite_algebraMap.mpr inferInstance)
+  have hf : LocallyOfFinitePresentation f :=
+    LocallyOfFinitePresentation.iff_locallyOfFiniteType.mpr inferInstance
+  exact ⟨Scheme.Hom.cover
+    (P := (@Flat ⊓ @LocallyOfFinitePresentation : MorphismProperty Scheme.{u})) f
+    ⟨inferInstance, hf⟩, fun _ ↦ hG⟩
+
+include hiso hbc in
+/-- Let `P` be invariant under isomorphism and stable under base change. If `f : T ⟶ S` has a
+section and the base change of `G` along `f` satisfies `P`, then `G` satisfies `P`. -/
+theorem prop_of_baseChange_of_comp_eq_id {T : Scheme.{u}} {f : T ⟶ S} {s : S ⟶ T}
+    (hs : s ≫ f = 𝟙 S) {G : Grp (Over S)} (hG : P ((Over.pullback f).mapGrp.obj G)) : P G :=
+  -- Base change along `f` and then along `s` is base change along the identity.
+  hiso ((Over.mapGrpPullbackCompOfEq s hs).app G ≪≫
+    (Functor.mapGrpNatIso Over.pullbackId ≪≫ Functor.mapGrpIdIso).app G) (hbc s hG)
+
+include hiso hbc in
+/-- Let `P` be invariant under isomorphism and stable under base change. A group scheme over an
+algebraically closed field `K` satisfies `P` after base change to the members of an fppf cover of
+`Spec K` exactly when it satisfies `P`. -/
+theorem exists_cover_iff_of_isAlgClosed {K : Type u} [Field K] [IsAlgClosed K]
+    {G : Grp (Over (Spec (.of K)))} :
+    (∃ 𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage (Spec (.of K)),
+      ∀ i, P ((Over.pullback (𝒰.f i)).mapGrp.obj G)) ↔ P G :=
+  ⟨fun ⟨𝒰, h⟩ ↦
+    -- Some member of the cover has a section.
+    let ⟨i, _, hs⟩ := 𝒰.exists_comp_eq_id_of_isAlgClosed
+    prop_of_baseChange_of_comp_eq_id P hiso hbc hs (h i),
+    exists_cover_of_mem P hbc⟩
 
 include hiso in
 /-- Holding after base change to an fppf cover is invariant under isomorphism. -/

@@ -53,9 +53,9 @@ the `k`-action is retained, shows that all the constituents have the same **dime
 there it is `Representation.conjSubrepEquiv` from `Clifford/Basic.lean` that does the work.
 
 The decomposition of the restriction itself, into `e` copies of each conjugate of one constituent
-indexed by the cosets of its inertia group, is not proved here: it is `FDRep.clifford_restrict_iso`
-in `Clifford/Equivalence.lean`, and its character form is `TauCeti.clifford_restrict_character` in
-`Clifford/Decomposition.lean`.
+indexed by the cosets of its inertia group, is not proved here: it is
+`FDRep.exists_resFDRep_iso_cliffordSum` in `Clifford/Equivalence.lean`, and its character form is
+`TauCeti.clifford_restrict_character` in `Clifford/Decomposition.lean`.
 
 ## Main definitions
 

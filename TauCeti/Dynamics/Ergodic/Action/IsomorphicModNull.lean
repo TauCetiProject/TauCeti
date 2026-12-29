@@ -45,6 +45,7 @@ The single-map version is `TauCeti.isIsomorphicModNull_iff_exists_ae`.
   actions are a `TauCeti.Mod0MeasureIso`.
 * `TauCeti.IsIsomorphismModNullSMul.refl`, `.symm`, `.trans`, and the same for
   `IsIsomorphicModNullSMul`: an equivalence relation.
+* `TauCeti.IsIsomorphicModNullSMul.smul_measure`: both measures may be multiplied by a constant.
 * `TauCeti.IsIsomorphismModNullSMul.ergodicSMul_iff`,
   `TauCeti.IsIsomorphicModNullSMul.ergodicSMul_iff`: ergodicity of measurable actions is invariant.
 * `TauCeti.IsIsomorphismModNullSMul.of_invOn`: a measure-preserving map `f` and a measurable map
@@ -184,9 +185,9 @@ theorem ergodicSMul_iff [MeasurableConstSMul M X] [MeasurableConstSMul M Y]
 /-- A measure-preserving map `f` and a measurable map `g` that are mutually inverse on conull sets
 `X₀` and `Y₀`, with `X₀` forward invariant and `f` intertwining every parameter on `X₀`, are an
 isomorphism mod 0 of the actions. -/
-@[to_additive /-- A measure-preserving map `f` and a measurable map `g` that are mutually inverse
-on conull sets `X₀` and `Y₀`, with `X₀` forward invariant and `f` intertwining every parameter on
-`X₀`, are an isomorphism mod 0 of the additive actions. -/]
+@[to_additive of_invOn /-- A measure-preserving map `f` and a measurable map `g` that are mutually
+inverse on conull sets `X₀` and `Y₀`, with `X₀` forward invariant and `f` intertwining every
+parameter on `X₀`, are an isomorphism mod 0 of the additive actions. -/]
 theorem of_invOn (hf : MeasurePreserving f μ ν) (hg : Measurable g) {X₀ : Set X}
     {Y₀ : Set Y} (hX₀ : μ X₀ᶜ = 0) (hY₀ : ν Y₀ᶜ = 0) (hX₀M : ∀ m : M, MapsTo (m • ·) X₀ X₀)
     (hinv : InvOn g f X₀ Y₀) (hfm : ∀ m : M, ∀ x ∈ X₀, f (m • x) = m • f x) :
@@ -273,6 +274,20 @@ protected theorem trans (h : IsIsomorphicModNullSMul M μ ν) (h' : IsIsomorphic
   let ⟨_, _, h⟩ := isIsomorphicModNullSMul_iff.mp h
   let ⟨_, _, h'⟩ := isIsomorphicModNullSMul_iff.mp h'
   (h.trans h').isIsomorphicModNullSMul
+
+/-- Actions that are isomorphic mod 0 remain so after multiplying both measures by the same
+constant. -/
+@[to_additive smul_measure /-- Additive actions that are isomorphic mod 0 remain so after
+multiplying both measures by the same constant. -/]
+theorem smul_measure (h : IsIsomorphicModNullSMul M μ ν) (c : ENNReal) :
+    IsIsomorphicModNullSMul M (c • μ) (c • ν) := by
+  obtain ⟨f, g, hf, hg, hl, hr⟩ := isIsomorphicModNullSMul_iff.mp h
+  refine isIsomorphicModNullSMul_iff.mpr ⟨f, g,
+    ⟨hf.measurePreserving.smul_measure c, fun m ↦ ?_⟩,
+    ⟨hg.measurePreserving.smul_measure c, fun m ↦ ?_⟩,
+    Measure.smul_absolutelyContinuous.ae_le hl, Measure.smul_absolutelyContinuous.ae_le hr⟩
+  · exact Measure.smul_absolutelyContinuous.ae_le (hf.comp_smul_ae_eq m)
+  · exact Measure.smul_absolutelyContinuous.ae_le (hg.comp_smul_ae_eq m)
 
 /-- Ergodicity of measurable actions is invariant under isomorphism mod 0. -/
 @[to_additive /-- Ergodicity of measurable additive actions is invariant under isomorphism

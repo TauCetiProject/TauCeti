@@ -72,12 +72,16 @@ theorem spectrum_bddc_averaging_subset
   let := InnerProductSpace.rclikeToReal 𝕜 H
   rw [← spectrum_restrictScalars]
   have h := bddc_averaging_spectral_bounds E J hJ hJnorm hE
-  have hlower := spectrum_subset_Ici_of_forall_mul_norm_sq_le_inner
-    ((E ∘L E.adjoint).restrictScalars ℝ) (a := 1) fun u ↦ by
-      simpa only [one_mul, real_inner_eq_re_inner 𝕜, coe_restrictScalars', comp_apply] using (h u).1
-  have hupper := spectrum_subset_Iic_of_forall_inner_le_mul_norm_sq
-    ((E ∘L E.adjoint).restrictScalars ℝ) fun u ↦ by
-      simpa only [real_inner_eq_re_inner 𝕜, coe_restrictScalars', comp_apply] using (h u).2
-  exact fun _ hz ↦ ⟨hlower hz, hupper hz⟩
+  have hlower := ((E ∘L E.adjoint).restrictScalars ℝ).spectrum_subset_le_re_of_le_re_inner
+    (a := 1) fun u ↦ by
+      simpa only [one_mul, RCLike.re_to_real, real_inner_eq_re_inner 𝕜, coe_restrictScalars',
+        comp_apply] using (h u).1
+  have hupper := ((E ∘L E.adjoint).restrictScalars ℝ).spectrum_subset_re_le_of_re_inner_le
+    fun u ↦ by
+      simpa only [RCLike.re_to_real, real_inner_eq_re_inner 𝕜, coe_restrictScalars',
+        comp_apply] using (h u).2
+  exact fun _ hz ↦ by
+    simpa only [Set.mem_Icc, Set.mem_ofPred_eq, RCLike.re_to_real] using
+      And.intro (hlower hz) (hupper hz)
 
 end TauCeti

@@ -237,7 +237,7 @@ map induced by the inclusion of constants `F → F(t)`. -/
 theorem specialization_comp_map_C (w : Weight) :
     (specialization w).comp (map ((C : F →+* RatFunc F) : F →* RatFunc F)) = LinearMap.id :=
   specializeAlong_comp_map
-    (fun x ↦ by simpa using Place.ord_adicOfIrreducible_X_C_mul_X_zpow x.ne_zero 0)
+    (fun x ↦ by simp)
     fun x ↦ Units.ext (by simp)
 
 @[simp]

@@ -51,6 +51,10 @@ bilinear, and its contribution to a real Hessian is killed by the Levi form.
 * `LinearMap.BilinForm.leviForm_add`, `LinearMap.BilinForm.leviForm_smul`: the Levi form is real
   linear in `B`.
 * `LinearMap.BilinForm.leviForm_compl₁₂_apply`: pullback along a complex-linear map.
+* `LinearMap.BilinForm.apply_I_smul_right`: if `B` is invariant under multiplication by `I`, then
+  `B v (I • w) = -B (I • v) w`.
+* `LinearMap.BilinForm.leviForm_two_smul_apply`: for `B` invariant under multiplication by `I`, the
+  Levi form of `2 B` is `B v w + I * B (I • v) w`.
 * `LinearMap.BilinForm.leviForm_eq_zero_iff`: the Levi form vanishes exactly on the forms which
   anticommute with multiplication by `I`, such as real parts of complex bilinear forms.
 * `LinearMap.BilinForm.finrank_add_finrank_le_of_re_leviForm_pos`: if the Levi form is positive
@@ -187,6 +191,25 @@ theorem leviForm_compl₁₂_apply (g : W →ₗ[ℂ] V) (v w : W) :
     leviForm (B.compl₁₂ (g.restrictScalars ℝ) (g.restrictScalars ℝ)) v w =
       B.leviForm (g v) (g w) := by
   simp [leviForm_apply]
+
+omit [IsScalarTower ℝ ℂ V] in
+variable {B} in
+/-- For a real bilinear form invariant under `I`, multiplication by `I` moves from the second slot
+to the first with a sign. -/
+theorem apply_I_smul_right (hI : ∀ v w, B (I • v) (I • w) = B v w) (v w : V) :
+    B v (I • w) = -B (I • v) w := by
+  have h := hI (I • v) w
+  rw [smul_smul, I_mul_I, neg_one_smul, map_neg, LinearMap.neg_apply] at h
+  rw [← h, neg_neg]
+
+variable {B} in
+/-- If `B` is invariant under multiplication by `I`, then the Levi form of `2 B` is the
+sesquilinear form `B v w + I * B (I • v) w`. -/
+theorem leviForm_two_smul_apply (hI : ∀ v w, B (I • v) (I • w) = B v w) (v w : V) :
+    ((2 : ℝ) • B).leviForm v w = ⟨B v w, B (I • v) w⟩ := by
+  apply Complex.ext
+  · simp [hI]; ring
+  · simp [apply_I_smul_right hI]; ring
 
 /-- The Levi form of `B` vanishes exactly when `B` anticommutes with multiplication by `I`, that
 is, when `B (I • v) (I • w) = -B v w`. Real parts of complex bilinear forms are of this kind. -/

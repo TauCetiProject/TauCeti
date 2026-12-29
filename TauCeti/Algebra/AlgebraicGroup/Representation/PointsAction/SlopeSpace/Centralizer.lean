@@ -1,0 +1,140 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.SlopeSpace.Basic
+import TauCeti.Algebra.Coalgebra.Comodule.PointSeparation
+import TauCeti.LinearAlgebra.Basis.Semilinear
+import TauCeti.LinearAlgebra.TensorProduct.Basis
+import TauCeti.LinearAlgebra.TensorProduct.Tower
+
+/-!
+# Points acting by scalars on slope spaces
+
+Let `G` be an affine group over a commutative ring `E`, let `L` be a field over `E` with an
+`E`-algebra endomorphism `σ`, let `b ∈ G(L)`, let `π ∈ L`, and suppose that `L ⊗[E] H`, for the
+regular representation `H` of `G`, is the sum of the slope spaces of `b ∘ (σ ⊗ id)` with respect to
+`π` for some family of slopes. Let `B` be a commutative `E`-algebra with an endomorphism `τ` and a
+homomorphism `φ : L → B` which intertwines `σ` and `τ`. The `σ`-centralizer of `b` with values in
+`B` is the group of the points `g ∈ G(B)` with `b τ(g) = g b`.
+
+This file is about the points `p ∈ G(B)` which act on the image of each slope space of `L ⊗[E] H` by
+a scalar. If `σ π = π` and `τ` fixes the scalars, then such a point is in the `σ`-centralizer of
+`b`, since `b ∘ (σ ⊗ id)` preserves the slope spaces. Whether or not `σ` fixes `π`, it commutes with
+the whole `σ`-centralizer of `b` if `B` is free over `L`, through `φ`, on a basis fixed by `τ`:
+contraction with a coordinate of this basis turns the action of an element of the `σ`-centralizer
+into a linear endomorphism of `L ⊗[E] H` that commutes with `b ∘ (σ ⊗ id)`, and hence preserves the
+slope spaces.
+
+The Newton morphism of `b`, and the cocharacters which are multiples of it, give such points.
+
+## Main results
+
+* `TauCeti.Comodule.mul_mapValue_eq_mul_of_endOfPoint_slopeSpace`: if `σ π = π`, a point acting by
+  scalars fixed by `τ` is in the `σ`-centralizer of `b`.
+* `TauCeti.Comodule.commute_of_endOfPoint_slopeSpace`: a point acting by scalars commutes with the
+  `σ`-centralizer of `b`.
+
+## References
+
+* R. E. Kottwitz, *Isocrystals with additional structure*, Compositio Math. 56 (1985), §4.
+-/
+
+public section
+
+open Module WithConv
+open scoped TensorProduct
+
+namespace TauCeti.Comodule
+
+section SlopeSpace
+
+variable {E L H B κ : Type*} [CommSemiring E] [Field L] [Algebra E L] [Semiring H]
+  [Bialgebra E H] [CommSemiring B] [Algebra E B] {σ : L →ₐ[E] L} {τ : B →ₐ[E] B}
+  {b : WithConv (H →ₐ[E] L)} {π : L} {s : κ → ℚ} {c : κ → B} {p : WithConv (H →ₐ[E] B)}
+
+/-- **A point acting on the slope spaces by scalars fixed by `τ` is in the `σ`-centralizer.** Let
+`φ : L → B` intertwine `σ` and `τ`, let `σ` fix `π`, and let the slope spaces of `b ∘ (σ ⊗ id)` on
+`L ⊗[E] H` for the slopes `s i` span. If `p ∈ G(B)` acts on the image of the slope space of slope
+`s i` by a scalar `c i` fixed by `τ`, then `b τ(p) = p b`. -/
+theorem mul_mapValue_eq_mul_of_endOfPoint_slopeSpace (φ : L →ₐ[E] B) (hφ : τ.comp φ = φ.comp σ)
+    (hσπ : σ π = π) (hs : ⨆ i, (semilinearEndOfPoint H σ b).slopeSpace π (s i) = ⊤)
+    (hp : ∀ i, ∀ x ∈ (semilinearEndOfPoint H σ b).slopeSpace π (s i),
+      endOfPoint H p.ofConv (φ.toLinearMap.rTensor H x) = c i • φ.toLinearMap.rTensor H x)
+    (hc : ∀ i, τ (c i) = c i) :
+    AlgHom.mapValue φ b * AlgHom.mapValue τ p = p * AlgHom.mapValue φ b := by
+  refine ofConv_injective (eq_of_endOfPoint_rTensor_eq (φ.comp σ) hs (fun i x hx ↦ ?_)
+    regular_matrixCoefficientSubalgebra_eq_top)
+  -- The action of a point `g` on `(φ ∘ σ ⊗ id) x` is its semilinear action on `(φ ⊗ id) x`.
+  have key (g : WithConv (H →ₐ[E] B)) :
+      endOfPoint H g.ofConv ((φ.comp σ).toLinearMap.rTensor H x) =
+        semilinearEndOfPoint H τ g (φ.toLinearMap.rTensor H x) := by
+    rw [semilinearEndOfPoint_apply, ← LinearMap.rTensor_comp_apply, ← AlgHom.comp_toLinearMap, hφ]
+  rw [key, key, semilinearEndOfPoint_convMul_mapValue, semilinearEndOfPoint_convMul, hp i x hx,
+    LinearMap.map_smulₛₗ, ← rTensor_semilinearEndOfPoint φ hφ, AlgHom.coe_toRingHom, hc]
+  exact (hp i _ (LinearMap.apply_mem_slopeSpace hσπ hx)).symm
+
+/-- **A point acting on the slope spaces by scalars commutes with the `σ`-centralizer.** Let `B` be
+an `L`-algebra on which `τ` extends `σ`, and which is free over `L` on a basis fixed by `τ`. Let the
+slope spaces of `b ∘ (σ ⊗ id)` on `L ⊗[E] H` for the slopes `s i` span. If `p ∈ G(B)` acts on the
+image of each of them by a scalar, then it commutes with every `g ∈ G(B)` such that
+`b τ(g) = g b`. -/
+theorem commute_of_endOfPoint_slopeSpace [Algebra L B] [IsScalarTower E L B] {ι : Type*}
+    (e : Basis ι L B) (he : ∀ j, τ (e j) = e j)
+    (hτ : ∀ a, τ (algebraMap L B a) = algebraMap L B (σ a))
+    (hs : ⨆ i, (semilinearEndOfPoint H σ b).slopeSpace π (s i) = ⊤)
+    (hp : ∀ i, ∀ x ∈ (semilinearEndOfPoint H σ b).slopeSpace π (s i),
+      endOfPoint H p.ofConv ((IsScalarTower.toAlgHom E L B).toLinearMap.rTensor H x) =
+        c i • (IsScalarTower.toAlgHom E L B).toLinearMap.rTensor H x)
+    {g : WithConv (H →ₐ[E] B)}
+    (hg : AlgHom.mapValue (IsScalarTower.toAlgHom E L B) b * AlgHom.mapValue τ g =
+      g * AlgHom.mapValue (IsScalarTower.toAlgHom E L B) b) :
+    Commute p g := by
+  let φ := IsScalarTower.toAlgHom E L B
+  have hgΦ (y : B ⊗[E] H) : endOfPoint H g.ofConv
+      (semilinearEndOfPoint H τ (AlgHom.mapValue φ b) y) =
+        semilinearEndOfPoint H τ (AlgHom.mapValue φ b) (endOfPoint H g.ofConv y) := by
+    rw [← semilinearEndOfPoint_convMul, ← hg, semilinearEndOfPoint_convMul_mapValue]
+  -- The contraction of the action of `g` with the `j`-th coordinate, as a linear endomorphism of
+  -- `L ⊗[E] H`. It commutes with `b ∘ (σ ⊗ id)`.
+  let T (j : ι) : L ⊗[E] H →ₗ[L] L ⊗[E] H :=
+    TensorProduct.AlgebraTensorModule.rTensor E H (e.coord j) ∘ₗ
+      (endOfPoint H g.ofConv).restrictScalars L ∘ₗ
+        TensorProduct.AlgebraTensorModule.rTensor E H (Algebra.linearMap L B)
+  have hT (j : ι) (x : L ⊗[E] H) : T j x = TensorProduct.AlgebraTensorModule.rTensor E H (e.coord j)
+      (endOfPoint H g.ofConv (φ.toLinearMap.rTensor H x)) := by
+    simp only [T, φ, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+      TensorProduct.AlgebraTensorModule.rTensor_linearMap_apply]
+  -- `τ` is `σ`-semilinear and fixes the basis, so it acts on coordinates by `σ`.
+  let τ' : B →ₛₗ[(σ : L →+* L)] B :=
+    { toFun := τ
+      map_add' := map_add τ
+      map_smul' := fun a x ↦ by simp [Algebra.smul_def, hτ] }
+  have hcoord (j : ι) (x : B) : e.coord j (τ x) = σ (e.coord j x) := by
+    simpa [τ'] using LinearMap.repr_apply_of_forall_apply_eq_smul (Φ := τ') (b := e) (b' := e)
+      (a := fun _ ↦ 1) (fun i ↦ by simp [τ', he]) x j
+  have hTΦ (j : ι) (x : L ⊗[E] H) :
+      T j (semilinearEndOfPoint H σ b x) = semilinearEndOfPoint H σ b (T j x) := by
+    rw [hT, hT, rTensor_semilinearEndOfPoint φ (AlgHom.ext hτ), hgΦ,
+      algebraTensorModule_rTensor_semilinearEndOfPoint _ (hcoord j)]
+  refine ofConv_injective (eq_of_endOfPoint_rTensor_eq φ hs (fun i x hx ↦ ?_)
+    regular_matrixCoefficientSubalgebra_eq_top)
+  -- So `g` maps the image of a slope space to combinations of elements of this image, on which `p`
+  -- acts by the same scalar.
+  have hspan := e.mem_span_rTensor_of_forall_rTensor_coord_mem
+    (y := endOfPoint H g.ofConv (φ.toLinearMap.rTensor H x))
+    fun j ↦ hT j x ▸ LinearMap.map_mem_slopeSpace (T j) (hTΦ j) hx
+  have hscalar : Submodule.span B (φ.toLinearMap.rTensor H ''
+      (semilinearEndOfPoint H σ b).slopeSpace π (s i)) ≤
+        LinearMap.eqLocus (endOfPoint H p.ofConv) (c i • LinearMap.id) :=
+    Submodule.span_le.2 fun _ ⟨x, hx, hxy⟩ ↦ hxy ▸ hp i x hx
+  rw [endOfPoint_convMul, endOfPoint_convMul, LinearMap.comp_apply, LinearMap.comp_apply,
+    hp i x hx, map_smul]
+  exact hscalar hspan
+
+end SlopeSpace
+
+end TauCeti.Comodule

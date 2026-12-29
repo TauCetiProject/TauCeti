@@ -26,16 +26,19 @@ cartesian square `F = X ×_Y Spec R` along an `R`-point `y : Spec R ⟶ Y`, with
 `i^* Ω_{X/Y} ≅ Ω_{F/R}` (`fiberCotangentCokernelIso`), which on the generators is the cotangent map
 of `i`. When `f` is smooth this is an isomorphism of finite locally free sheaves, and taking
 determinants gives `i^* det Ω_{X/Y} ≅ det Ω_{F/R}` (`fiberDetCotangentCokernelIso`). Together with
-the determinant of the cotangent sequence (`determinantCotangentIso`), this is the relative factor
-of the comparison between the canonical line of `X` restricted to a smooth fiber and the canonical
-line of the fiber.
+the determinant of the cotangent sequence (`detCotangentIso`), this is the relative factor of the
+*adjunction formula* `i^* det Ω_{X/R} ≅ (y^* det Ω_{Y/R})|_F ⊗ det Ω_{F/R}` comparing the canonical
+line of `X` restricted to a smooth fiber with the canonical line of the fiber
+(`fiberDetRelativeDifferentialsIso`), when `X` and `Y` are smooth over `Spec R`.
 
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.fiberCotangentCokernelIso`: restriction `i^* Ω_{X/Y} ≅ Ω_{F/R}` to
   the fiber over an `R`-point;
 * `TauCeti.AlgebraicGeometry.fiberDetCotangentCokernelIso`: its determinant
-  `i^* det Ω_{X/Y} ≅ det Ω_{F/R}` for smooth `f`.
+  `i^* det Ω_{X/Y} ≅ det Ω_{F/R}` for smooth `f`;
+* `TauCeti.AlgebraicGeometry.fiberDetRelativeDifferentialsIso`: the adjunction formula
+  `i^* det Ω_{X/R} ≅ (y^* det Ω_{Y/R})|_F ⊗ det Ω_{F/R}` for the canonical line.
 
 ## References
 
@@ -142,6 +145,45 @@ theorem LineBundleClass.pullback_mk_det_cotangentCokernel
       LineBundleClass.mk (FiniteLocallyFreeSheaf.relativeDifferentials R F).det := by
   rw [LineBundleClass.pullback_mk, LineBundleClass.mk_eq_mk_iff]
   exact ⟨(ObjectProperty.ι _).mapIso (fiberDetCotangentCokernelIso R H)⟩
+
+section Canonical
+
+variable [Smooth (X ↘ Spec (.of R))] [Smooth (Y ↘ Spec (.of R))]
+
+variable (R) in
+/-- **The adjunction formula for a smooth fiber.** Let `f : X ⟶ Y` be a smooth morphism over
+`Spec R`, with `Y` and `X` smooth over `Spec R`, and let `F = X ×_Y Spec R` be its fiber over an
+`R`-point `y`, with projection `i : F ⟶ X`. Then
+`i^* det Ω_{X/R} ≅ (y^* det Ω_{Y/R})|_F ⊗ det Ω_{F/R}`, the base factor first: the pullback along
+`i` of the determinant of the cotangent sequence (`detCotangentIso`), followed by
+`i ≫ f = (F ↘ Spec R) ≫ y` on the base factor and by the restriction of relative differentials to
+the fiber (`fiberDetCotangentCokernelIso`) on the relative factor. -/
+def fiberDetRelativeDifferentialsIso (H : IsPullback i (F ↘ Spec (.of R)) f y) :
+    (InvertibleSheaf.pullback i).obj (FiniteLocallyFreeSheaf.relativeDifferentials R X).det ≅
+      InvertibleSheaf.tensorProduct
+        ((InvertibleSheaf.pullback (F ↘ Spec (.of R))).obj
+          ((InvertibleSheaf.pullback y).obj (FiniteLocallyFreeSheaf.relativeDifferentials R Y).det))
+        (FiniteLocallyFreeSheaf.relativeDifferentials R F).det :=
+  (InvertibleSheaf.pullback i).mapIso (detCotangentIso R f).symm ≪≫
+    InvertibleSheaf.pullbackTensorProductIso i _ _ ≪≫
+    InvertibleSheaf.tensorProductCongrLeft ((InvertibleSheaf.pullbackCompIsoOfEq H.w).app _ ≪≫
+      ((InvertibleSheaf.pullbackComp (F ↘ Spec (.of R)) y).app _).symm) ≪≫
+    InvertibleSheaf.tensorProductCongrRight (fiberDetCotangentCokernelIso R H)
+
+variable (R) in
+/-- `fiberDetRelativeDifferentialsIso` is the pullback of `detCotangentIso` along `i`, followed by
+the composition comparison along `i ≫ f = (F ↘ Spec R) ≫ y` on the base factor and by
+`fiberDetCotangentCokernelIso` on the relative factor. -/
+lemma fiberDetRelativeDifferentialsIso_def (H : IsPullback i (F ↘ Spec (.of R)) f y) :
+    fiberDetRelativeDifferentialsIso R H =
+      (InvertibleSheaf.pullback i).mapIso (detCotangentIso R f).symm ≪≫
+        InvertibleSheaf.pullbackTensorProductIso i _ _ ≪≫
+        InvertibleSheaf.tensorProductCongrLeft ((InvertibleSheaf.pullbackCompIsoOfEq H.w).app _ ≪≫
+          ((InvertibleSheaf.pullbackComp (F ↘ Spec (.of R)) y).app _).symm) ≪≫
+        InvertibleSheaf.tensorProductCongrRight (fiberDetCotangentCokernelIso R H) :=
+  (rfl)
+
+end Canonical
 
 end Smooth
 

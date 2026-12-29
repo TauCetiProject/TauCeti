@@ -7,11 +7,16 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Basic
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Complex.UpperLogContinuity
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.NearZero
+import TauCeti.Analysis.SpecialFunctions.Log.Limits
+import TauCeti.Analysis.SpecialFunctions.Polylogarithm.DiscSeries
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Holomorphy
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.RadialIntegrand
 import TauCeti.MeasureTheory.Function.DeLaValleePoussin
+import TauCeti.MeasureTheory.Measure.Interval
 
 /-!
 # Continuity of integer-weight polylogarithms
@@ -47,6 +52,9 @@ Specifically:
   closed lower half-plane `{w | w.im ≤ 0}` for `z ≠ 1 ∨ 2 ≤ n`.
 * `TauCeti.Polylog.continuous_polylog_ofReal`: for `2 ≤ n`, `x ↦ polylog n x` is continuous on the
   whole real line, the cut `(1, ∞)` included.
+* `TauCeti.Polylog.continuousAt_polylog_mul_log_pow_zero` and
+  `TauCeti.Polylog.continuousAt_polylog_one_mul_log_one` give continuity of logarithmically
+  weighted polylogarithms at zero and one, respectively.
 
 ## References
 
@@ -106,8 +114,7 @@ theorem continuousAt_polylog {n : ℤ} {z : ℂ} (hn : z ≠ 1 ∨ 2 ≤ n)
     have hn2 : 2 ≤ n := hn.resolve_left (not_not.mpr rfl)
     obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = (k + 2 : ℕ) := ⟨(n - 2).toNat, by omega⟩
     refine tendsto_polylog_nat_add_two_of_ae_tendsto k tendsto_id ?_
-    rw [← restrict_Ioo_eq_restrict_Ioc]
-    filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht
+    filter_upwards [ae_restrict_Ioc_mem_Ioo 0 1] with t ht
     have hslit : 1 - (t : ℂ) * 1 ∈ Complex.slitPlane := by
       rw [mul_one, Complex.mem_slitPlane_iff]
       exact Or.inl (by simp; linarith [ht.2])
@@ -153,5 +160,43 @@ theorem continuous_polylog_ofReal {n : ℤ} (hn : 2 ≤ n) : Continuous fun x : 
   ContinuousOn.comp_continuous (s := {w : ℂ | w.im ≤ 0})
     (fun _ _ ↦ continuousWithinAt_polylog_im_nonpos n (Or.inr hn)) Complex.continuous_ofReal
     fun _ ↦ by simp
+
+open Asymptotics
+
+/-- At zero, every integer-weight polylogarithm absorbs any natural power of the logarithm
+of the norm. -/
+theorem continuousAt_polylog_mul_log_pow_zero (j : ℤ) (k : ℕ) :
+    ContinuousAt (fun z : ℂ ↦ polylog j z * (Real.log ‖z‖ : ℂ) ^ k) 0 := by
+  rw [continuousAt_iff_punctured_nhds]
+  simp only [polylog_zero, zero_mul]
+  have hLi : polylog j =O[𝓝 (0 : ℂ)] fun z ↦ ‖z‖ := by
+    simpa using (hasDerivAt_polylog_zero j).isBigO_sub.norm_right
+  have hlog : (fun z : ℂ ↦ (Real.log ‖z‖ : ℂ)) =O[𝓝 (0 : ℂ)]
+      fun z ↦ 1 + |Real.log ‖z‖| := by
+    apply isBigO_of_le
+    intro z
+    simp only [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by positivity :
+      0 ≤ 1 + |Real.log ‖z‖|)]
+    exact le_add_of_nonneg_left zero_le_one
+  apply ((hLi.mul (hlog.pow k)).mono nhdsWithin_le_nhds).trans_tendsto
+  simpa [Function.comp_def] using
+    (Real.tendsto_rpow_mul_one_add_abs_log_pow_nhdsGT_zero one_pos k).comp
+      (tendsto_norm_nhdsNE_zero (E := ℂ))
+
+/-- At one, the logarithm of the norm cancels the singularity of the weight-one polylogarithm. -/
+theorem continuousAt_polylog_one_mul_log_one :
+    ContinuousAt (fun z : ℂ ↦ polylog 1 z * (Real.log ‖z‖ : ℂ)) 1 := by
+  have hlog : (fun z : ℂ ↦ (Real.log ‖z‖ : ℂ)) =O[𝓝 1] fun z ↦ 1 - z := by
+    apply IsBigO.of_norm_left
+    apply IsBigO.of_norm_right
+    simpa [norm_sub_rev (1 : ℂ)] using
+      (hasFDerivAt_log_norm_of_ne (one_ne_zero : (1 : ℂ) ≠ 0)).isBigO_sub.norm_left.norm_right
+  have h := Complex.tendsto_mul_log_nhds_zero.comp
+    (show Tendsto (fun z : ℂ ↦ 1 - z) (𝓝 1) (𝓝 0) by
+      simpa using (show Continuous (fun z : ℂ ↦ 1 - z) by fun_prop).tendsto 1)
+  rw [ContinuousAt]
+  simp only [polylog_one, norm_one, Real.log_one, Complex.ofReal_zero, mul_zero, neg_mul]
+  apply ((isBigO_refl (fun z : ℂ ↦ Complex.log (1 - z)) _).mul hlog).neg_left.trans_tendsto
+  simpa [Function.comp_def, mul_comm] using h
 
 end TauCeti.Polylog

@@ -154,9 +154,7 @@ theorem groupLikeSpannedProperty_iff_forall_smul_eq
   · intro htriv
     refine span_groupLike_eq_top_of_surjective (K := AlgebraicClosure k)
       (fun χ ↦ hH.exists_groupLikeBaseChange_eq_of_forall_smul_eq (htriv · χ)) ?_
-    exact Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.mp
-      ((DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).mp
-        ((multiplicativeTypeCommHopfAlgProperty_iff k H).mp hH))
+    exact hH.span_groupLike_algebraicClosure_eq_top
 
 end multiplicativeTypeCommHopfAlgProperty
 

@@ -51,6 +51,8 @@ metrics; it does not assert that smooth sections are open among Cᵏ sections.
   and section topologies coincide without forgetting regularity.
 * `Bundle.ContMDiffRiemannianMetric.isEmbedding_toSymmetricSection_chartCInfty`: the smooth
   section map is an embedding.
+* `Bundle.ContMDiffRiemannianMetric.continuous_chartCInftyTopology_of_contMDiff`: jointly smooth
+  families of metrics are continuous in the smooth chart topology.
 * `Bundle.ContMDiffRiemannianMetric.isOpenEmbedding_toSymmetricSection_chartCInfty`: on a compact
   manifold it is an open embedding.
 
@@ -360,6 +362,22 @@ theorem isEmbedding_toSymmetricSection_chartCInfty [LocallyCompactSpace E]
   exact ⟨⟨(chartCInftyTopology_eq_frameTopology e U hU hcover).trans
     (frameTopology_eq_induced_toSymmetricSection (IB := I) (n := ∞) e U hU)⟩,
     toSymmetricSection_injective⟩
+
+/-- **Jointly smooth families of metrics are continuous in the chart C∞ topology**: if
+`(p, x) ↦ (g p).inner x` is smooth on `P × M`, then `p ↦ g p` is continuous. -/
+theorem continuous_chartCInftyTopology_of_contMDiff [LocallyCompactSpace E]
+    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] {H' : Type*} [TopologicalSpace H']
+    {I' : ModelWithCorners ℝ E' H'} {P : Type*} [TopologicalSpace P] [ChartedSpace H' P]
+    [IsManifold I' ∞ P] {g : P → ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x)}
+    (hg : ContMDiff (I'.prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) ∞
+      fun z : P × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) z.2
+        ((g z.1).inner z.2)) :
+    letI := chartCInftyTopology (I := I) (M := M)
+    Continuous g := by
+  rw [chartCInftyTopology_eq_frameTopology (symTriv (I := I) (M := M)) (chartSourceOpens H)
+    chartSourceOpens_subset_baseSet fun x ↦ ⟨x, by simp⟩]
+  exact continuous_frameTopology_of_contMDiff _ _ _ hg
 
 /-- On a compact manifold the smooth metrics with the chart C∞ topology form an open subspace of
 the smooth sections of `Sym²(T*M)`, with the compact derivative topology of any covering frame

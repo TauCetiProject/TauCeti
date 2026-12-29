@@ -373,6 +373,27 @@ theorem symm_unitsSMul (u : ℤˣ) (L : IntegralLattice V) :
 
 end Isometry
 
+section
+
+variable (δ : L)
+
+/-- The integral isometries fixing a specified lattice vector. -/
+def vectorStabilizer : Subgroup (Isometry L L) :=
+  (MulAction.stabilizer (L ≃ₗ[ℤ] L) δ).comap (Isometry.carrierEquivHom L)
+
+/-- An isometry belongs to the stabilizer exactly when it fixes the vector. -/
+@[simp] theorem mem_vectorStabilizer_iff (g : Isometry L L) :
+    g ∈ vectorStabilizer δ ↔ g.carrierEquiv δ = δ := by
+  rw [vectorStabilizer, Subgroup.mem_comap, MulAction.mem_stabilizer_iff,
+    Isometry.carrierEquivHom_apply, LinearEquiv.smul_def]
+
+/-- Every element of the stabilizer fixes the specified vector. -/
+@[simp] theorem vectorStabilizer_carrierEquiv_self (g : vectorStabilizer δ) :
+    g.val.carrierEquiv δ = δ :=
+  (mem_vectorStabilizer_iff δ g.val).mp g.property
+
+end
+
 /-- The special isometry group `SO(L)`: the subgroup of the isometry group `O(L) = Isometry L L`
 of self-isometries of determinant one. -/
 noncomputable def specialOrthogonalGroup (L : IntegralLattice V) : Subgroup (Isometry L L) :=

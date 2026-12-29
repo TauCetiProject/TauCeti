@@ -160,8 +160,7 @@ theorem operator_ofLinearPMap [CompleteSpace H] (hd : Dense (T.domain : Set H)) 
   simp only [key, coe_ofLinearPMapDomainEquiv]
   have hsub : (x, h) ∈ (T.adjointComp.subScalar (-(γ : 𝕜))).graph ↔
       (x, h - (γ : 𝕜) • x) ∈ T.adjointComp.graph := by
-    simp only [← LinearPMap.exists_apply_eq_iff_mem_graph, LinearPMap.subScalar_domain,
-      LinearPMap.subScalar_apply, neg_smul, sub_neg_eq_add, eq_sub_iff_add_eq]
+    rw [LinearPMap.mem_graph_subScalar_iff, neg_smul, ← sub_eq_add_neg]
   rw [hsub, LinearPMap.mem_graph_adjointComp_iff]
   constructor
   · rintro ⟨u, rfl, hu⟩

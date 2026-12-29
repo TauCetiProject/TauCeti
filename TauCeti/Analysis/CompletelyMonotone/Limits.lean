@@ -97,12 +97,7 @@ theorem isContinuousCompletelyMonotoneOnIoi_of_tendsto {ι : Type*} {L : Filter 
     {F : ι → ℝ → ℝ} (hF : ∀ᶠ i in L, IsCompletelyMonotoneOnIoi (F i))
     (hlim : ∀ u : ℝ, 0 < u → Tendsto (fun i => F i u) L (𝓝 (f u)))
     (hzero : ContinuousWithinAt f (Ici 0) 0) :
-    IsContinuousCompletelyMonotoneOnIoi f := by
-  have hcm : IsCompletelyMonotoneOnIoi f := isCompletelyMonotoneOnIoi_of_tendsto hF hlim
-  refine isContinuousCompletelyMonotoneOnIoi_iff.mpr ⟨fun u hu => ?_, hcm⟩
-  rcases (mem_Ici.mp hu).lt_or_eq with h | h
-  · exact (hcm.contDiffOn.continuousOn.continuousAt
-      (isOpen_Ioi.mem_nhds (mem_Ioi.mpr h))).continuousWithinAt
-  · exact h ▸ hzero
+    IsContinuousCompletelyMonotoneOnIoi f :=
+  (isCompletelyMonotoneOnIoi_of_tendsto hF hlim).isContinuousCompletelyMonotoneOnIoi hzero
 
 end TauCeti

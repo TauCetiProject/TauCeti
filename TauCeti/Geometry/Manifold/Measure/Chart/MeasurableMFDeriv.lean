@@ -26,7 +26,10 @@ mapped into the source of `ψ`. This set need not be open. The family is *chart 
 strongly measurable on that set for the measure `volume` on the model.
 
 * Changing `Du` on a null set of `M` (`TauCeti.Manifold.ae`) keeps chart measurability
-  (`TauCeti.IsChartMeasurableMFDeriv.congr_ae`).
+  (`TauCeti.IsChartMeasurableMFDeriv.congr_ae`), and so does changing `u`, with the tangent spaces
+  of `N` identified where the two maps agree (`TauCeti.IsChartMeasurableMFDeriv.congr_ae_map`).
+* Chart measurable families restrict to open subsets of `M`
+  (`TauCeti.IsChartMeasurableMFDeriv.comp_subtypeVal`).
 * For maps between normed spaces seen as manifolds over themselves, chart measurability is almost
   everywhere strong measurability of `Du`
   (`TauCeti.isChartMeasurableMFDeriv_modelWithCornersSelf_iff`).
@@ -43,7 +46,7 @@ strongly measurable on that set for the measure `volume` on the model.
 
 public section
 
-open MeasureTheory Set
+open MeasureTheory Set TopologicalSpace
 open scoped Manifold
 
 namespace TauCeti
@@ -51,7 +54,7 @@ namespace TauCeti
 variable {E H M E' H' N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
-  {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N] {u : M → N}
+  {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N] {u v : M → N}
   {Du Du' : (x : M) → TangentSpace I x →L[ℝ] TangentSpace J (u x)}
 
 variable [MeasureSpace E]
@@ -74,6 +77,12 @@ theorem isChartMeasurableMFDeriv_iff :
         (volume.restrict (chartPreimageDomain I J x₀ y₀ u)) :=
   Iff.rfl
 
+/-- The zero family along any map is chart measurable. -/
+@[simp]
+theorem isChartMeasurableMFDeriv_zero : IsChartMeasurableMFDeriv I J u fun _ ↦ 0 := fun x₀ y₀ ↦
+  aestronglyMeasurable_zero.congr (.of_forall fun y ↦
+    (chartTangentHom_zero (chartAt H x₀) (chartAt H' y₀) u y).symm)
+
 /-- For maps between normed spaces seen as manifolds over themselves, a family along `u` is chart
 measurable exactly when it is almost everywhere strongly measurable. -/
 theorem isChartMeasurableMFDeriv_modelWithCornersSelf_iff {u : E → E'}
@@ -95,6 +104,24 @@ theorem isChartMeasurableMFDeriv_modelWithCornersSelf_iff {u : E → E'}
     ext; simp
   simp only [isChartMeasurableMFDeriv_iff, hcoeff, hdom, Measure.restrict_univ, forall_const]
 
+/-- A chart measurable family `Du` along `u` restricts to an open subset `U` of `M`: at `x : U` it
+is `Du x` composed with the differential of the inclusion. -/
+theorem IsChartMeasurableMFDeriv.comp_subtypeVal [OpensMeasurableSpace E] [IsManifold I 1 M]
+    (h : IsChartMeasurableMFDeriv I J u Du) (U : Opens M) :
+    IsChartMeasurableMFDeriv I J (u ∘ ((↑) : U → M))
+      fun x : U ↦ (Du x).comp (mfderiv I I ((↑) : U → M) x) := fun x₀ y₀ ↦ by
+  have hsub : chartPreimageDomain I J x₀ y₀ (u ∘ ((↑) : U → M)) ⊆
+      chartPreimageDomain I J (x₀ : M) y₀ u := fun y hy ↦ by
+    rw [mem_chartPreimageDomain, Function.comp_apply] at hy
+    rw [U.coe_extChartAt_symm_apply x₀ hy.1] at hy
+    exact mem_chartPreimageDomain.2 ⟨U.extChartAt_target_subset x₀ hy.1, hy.2⟩
+  refine ((h x₀ y₀).mono_set hsub).congr (ae_restrict_of_ae_restrict_of_subset
+    (fun y hy ↦ (mem_chartPreimageDomain.1 hy).1)
+    (ae_restrict_of_forall_mem (measurableSet_extChartAt_target x₀) fun y hy ↦ ?_))
+  exact (chartTangentHom_comp_of_extChartAt_symm_eq (θ := ((↑) : U → M)) continuous_subtypeVal
+    U.extChartAt_target_subset (fun x _ hy ↦ U.coe_extChartAt_symm_apply x hy) (chartAt H' y₀)
+    x₀ hy).symm
+
 /-! ### Almost-everywhere changes and `C¹` maps -/
 
 section Atlas
@@ -113,6 +140,26 @@ theorem IsChartMeasurableMFDeriv.congr_ae (hDu : IsChartMeasurableMFDeriv I J u 
   filter_upwards [hae] with y hy hyt
   have hy' : Du ((extChartAt I x₀).symm y) = Du' ((extChartAt I x₀).symm y) := hy hyt
   exact chartTangentHom_congr hy'
+
+/-- Changing the map `u` on a null set of `M` keeps chart measurability of a family along `u`, the
+tangent spaces of `N` being identified by `tangentSpaceCast` where the two maps agree. -/
+theorem IsChartMeasurableMFDeriv.congr_ae_map (hDu : IsChartMeasurableMFDeriv I J u Du)
+    (h : u =ᶠ[Manifold.ae I M] v) : IsChartMeasurableMFDeriv I J v fun x ↦
+      (tangentSpaceCast J (u x) (v x)).toContinuousLinearMap.comp (Du x) := fun x₀ y₀ ↦ by
+  have hae : ∀ᵐ y ∂(volume : Measure E), y ∈ (extChartAt I x₀).target →
+      u ((extChartAt I x₀).symm y) = v ((extChartAt I x₀).symm y) :=
+    Manifold.ae_extend_of_ae h (IsManifold.chart_mem_maximalAtlas x₀) volume
+  -- The coefficients of the two families are read on sets that differ by a null set.
+  have hdom : chartPreimageDomain I J x₀ y₀ u =ᵐ[volume] chartPreimageDomain I J x₀ y₀ v := by
+    filter_upwards [hae] with y hy
+    simp only [mem_chartPreimageDomain]
+    exact and_congr_right fun hyt ↦ by rw [hy hyt]
+  rw [← Measure.restrict_congr_set hdom]
+  refine (hDu x₀ y₀).congr (ae_restrict_of_ae_restrict_of_subset
+    (fun y hy ↦ (mem_chartPreimageDomain.1 hy).1) ?_)
+  refine (ae_restrict_iff' (measurableSet_extChartAt_target x₀)).2 ?_
+  filter_upwards [hae] with y hy hyt
+  exact chartTangentHom_congr_map (hy hyt) rfl
 
 omit [(volume : Measure E).IsAddHaarMeasure] in
 /-- On a boundaryless source, the differential of a `C¹` map is chart measurable: its coefficients

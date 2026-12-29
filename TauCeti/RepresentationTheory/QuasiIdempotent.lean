@@ -9,9 +9,7 @@ public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.OfModule
 public import TauCeti.RingTheory.Idempotents.Primitive.Basic
 
-import Mathlib.LinearAlgebra.PID
 import TauCeti.Algebra.MonoidAlgebra.Trace
-import TauCeti.LinearAlgebra.Trace.Idempotent
 
 /-!
 # Intertwining maps out of, and the character of, the left ideal of a quasi-idempotent
@@ -41,15 +39,16 @@ its value at `a`, which therefore determines it; and that value lies in `a V` be
 `a = κ⁻¹ a a`. Conversely a vector `a v` of `a V` defines the intertwining map
 `x ↦ κ⁻¹ x (a v)`, which sends `a` to `κ⁻¹ a a v = a v`.
 
-For a finite group over a field the character of `k[G] a` is read off from the coefficients of
-`a` (`Representation.mul_char_ofModule'_span_singleton`):
+For a finite group and a commutative ring `k` over which the ideal `k[G] a` is free, for instance a
+field, the character of `k[G] a` is read off from the coefficients of `a`
+(`Representation.mul_char_ofModule'_span_singleton`):
 
 `κ * χ(g) = ∑ σ, a_{σ⁻¹ g⁻¹ σ}`.
 
 Right multiplication by `a` maps `k[G]` into the ideal and acts on it as `κ`, so composing it with
-left multiplication by `g` gives an endomorphism of `k[G]` whose trace is `κ * χ(g)`
-(`TauCeti.LinearMap.trace_mul_eq_mul_trace_restrict_range`); the right-hand side is the same
-trace computed in the basis of group elements.
+left multiplication by `g` gives an endomorphism of `k[G]` whose trace is `κ * χ(g)`, by the
+symmetry of the trace; the right-hand side is the same trace computed in the basis of group
+elements.
 
 ## Main definitions
 
@@ -184,32 +183,37 @@ theorem spanSingletonHomEquivRange_comp {W : Type*} [AddCommMonoid W] [Module k 
 
 section Character
 
-variable {k G : Type*} [Field k] [Group G] [Fintype G] {a : k[G]} {κ : k}
+variable {k G : Type*} [CommRing k] [Group G] [Fintype G] {a : k[G]} {κ : k}
 
 /-- **The character of the left ideal of a quasi-idempotent.** If `a * a = κ • a`, then `κ` times
 the character of `k[G] a` at `g` is `∑ σ, a_{σ⁻¹ g⁻¹ σ}`, the sum of the coefficients of `a` over
-the conjugates of `g⁻¹`, each counted once for every element of `G` conjugating `g⁻¹` to it. -/
-theorem mul_char_ofModule'_span_singleton (ha : a * a = κ • a) (g : G) :
+the conjugates of `g⁻¹`, each counted once for every element of `G` conjugating `g⁻¹` to it. The
+ideal is assumed to be free over `k`, which is automatic when `k` is a field. -/
+theorem mul_char_ofModule'_span_singleton [Module.Free k (Ideal.span {a} : Ideal k[G])]
+    (ha : a * a = κ • a) (g : G) :
     κ * (ofModule' (k := k) (G := G) (Ideal.span {a} : Ideal k[G])).character g =
       ∑ σ : G, a.coeff (σ⁻¹ * g⁻¹ * σ) := by
   set I : Ideal k[G] := Ideal.span {a}
-  -- right multiplication by `a` is essentially idempotent, with range the ideal `I`
-  have hc : LinearMap.mulRight k a * LinearMap.mulRight k a = κ • LinearMap.mulRight k a :=
-    LinearMap.ext fun x => by simp [mul_assoc, ha]
-  have hrange : LinearMap.range (LinearMap.mulRight k a) = I.restrictScalars k := by
-    ext x; simp [I, Ideal.mem_span_singleton', eq_comm]
-  -- the identity of carriers between `range (mulRight a)` and `I`
-  let e := (LinearEquiv.ofEq _ _ hrange).trans ((I.restrictScalarsEquiv k).restrictScalars k)
-  -- left multiplication by `g` commutes with right multiplication by `a`, so preserves its range
-  have hg : ∀ x ∈ LinearMap.range (LinearMap.mulRight k a),
-      LinearMap.mulLeft k (MonoidAlgebra.single g 1) x ∈ LinearMap.range (LinearMap.mulRight k a) :=
-    Function.Semiconj.mapsTo_range <| LinearMap.congr_fun
-      (LinearMap.commute_mulLeft_right _ a).symm.eq
-  rw [← MonoidAlgebra.trace_mulLeft_single_mul_mulRight, (LinearMap.commute_mulLeft_right _ a).eq,
-    TauCeti.LinearMap.trace_mul_eq_mul_trace_restrict_range hc hg, character,
-    ← LinearMap.trace_conj' _ e]
-  -- transported along `e`, left multiplication by `g` on the range is the action on `I`
-  congr 2
+  -- the inclusion `ι` of the ideal, and right multiplication by `a` as a map `π` onto the ideal
+  let ι : I →ₗ[k] k[G] := I.subtype.restrictScalars k
+  let π : k[G] →ₗ[k] I :=
+    (LinearMap.toSpanSingleton k[G] I (spanSingletonGenerator a)).restrictScalars k
+  have hι (x : I) : ι x = x := rfl
+  have hπ (x : k[G]) : (π x : k[G]) = x * a := by simp [π, I]
+  have : Module.Finite k I := .of_surjective π fun x ↦ by
+    obtain ⟨r, rfl⟩ := exists_smul_spanSingletonGenerator x
+    exact ⟨r, rfl⟩
+  have h₁ : LinearMap.mulLeft k (MonoidAlgebra.single g 1) * LinearMap.mulRight k a =
+      ι ∘ₗ (ofModule' (k := k) (G := G) I g ∘ₗ π) := LinearMap.ext fun x ↦ by
+    simp [hι, hπ, mul_apply_eq_comp, TauCeti.Representation.ofModule'_apply]
+  -- `a` acts on the ideal from the right as `κ`
+  have h₂ : (ofModule' (k := k) (G := G) I g ∘ₗ π) ∘ₗ ι = κ • ofModule' (k := k) (G := G) I g :=
+    LinearMap.ext fun x ↦ by
+      obtain ⟨r, hr⟩ := Ideal.mem_span_singleton'.1 x.property
+      ext1
+      simp [hι, hπ, TauCeti.Representation.ofModule'_apply, ← hr, mul_assoc, ha]
+  rw [← MonoidAlgebra.trace_mulLeft_single_mul_mulRight, h₁, LinearMap.trace_comp_comm', h₂,
+    map_smul, smul_eq_mul, character]
 
 end Character
 

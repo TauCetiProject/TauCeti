@@ -17,10 +17,10 @@ import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Group.LIntegral
-import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.Analysis.Normed.Group.NormSqProduct
 import TauCeti.MeasureTheory.Function.Lp.RightTranslation
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
-import TauCeti.RepresentationTheory.Continuous.Unitary.Schur.Basic
+import TauCeti.RepresentationTheory.Continuous.Unitary.Schur.SquareIntegral
 
 /-!
 # Square-integrable irreducible representations have a formal degree
@@ -42,13 +42,11 @@ The proof:
   change when `w` is replaced by `π(h) w`, by left invariance
   (`ContRepresentation.IsUnitary.lintegral_enorm_inner_map_right_sq`), hence also when `v` is
   replaced by `π(h) v`.
-* If all coefficients `w ↦ ⟪π(·) v, w⟫` of `v` are square integrable, then the coefficient map
-  `T : V → L²(μ)` (`ContRepresentation.coeffLp`) is bounded by the closed graph theorem (an
-  `L²`-convergent sequence converges almost everywhere along a subsequence). As `T(π(h) w)` is a
-  left translate of `T w`, the operator `T† T` commutes with `π`, so it is a scalar `c` by Schur's
-  lemma (`ContRepresentation.IsTopologicallyIrreducible.exists_eq_smul_one`), and
-  `∫ |⟪π(g) v, w⟫|² dμ = c ‖w‖²`
-  (`ContRepresentation.IsTopologicallyIrreducible.exists_lintegral_enorm_inner_sq_eq`).
+* If all coefficients `w ↦ ⟪π(·) v, w⟫` of `v` are square integrable, then
+  `∫ |⟪π(g) v, w⟫|² dμ = c ‖w‖²` for a constant `c`
+  (`ContRepresentation.IsTopologicallyIrreducible.exists_lintegral_enorm_inner_sq_eq`), by Schur's
+  lemma for the invariant form `w ↦ ∫ |⟪π(g) v, w⟫|² dμ`
+  (`ContRepresentation.IsTopologicallyIrreducible.exists_lintegral_enorm_inner_sq_eq_of_lt_top`).
 * The vectors `v` with all coefficients square integrable form an invariant subspace `D`
   (`ContRepresentation.squareIntegrableVectors`,
   `ContRepresentation.IsUnitary.map_mem_squareIntegrableVectors`) containing `w₀`. Comparing the
@@ -448,45 +446,21 @@ variable [CompleteSpace V]
 
 omit [TopologicalSpace G] in
 /-- If `v` is a square-integrable vector of an irreducible unitary representation, for a
-left-invariant measure, then `∫ |⟪π(g) v, w⟫|² dμ = c ‖w‖²` for a constant `c ≥ 0`: the coefficient
-map `T : w ↦ ⟪π(·) v, w⟫` is bounded, and `T† T` commutes with `π`, so it is a scalar by Schur's
-lemma. -/
+left-invariant measure, then `∫ |⟪π(g) v, w⟫|² dμ = c ‖w‖²` for a constant `c ≥ 0`, by Schur's lemma
+for invariant square integrals. -/
 theorem exists_lintegral_enorm_inner_sq_eq [MeasurableMul G] [μ.IsMulLeftInvariant]
     (hirr : π.IsTopologicallyIrreducible) (hu : π.IsUnitary) {v : V}
     (hv : v ∈ π.squareIntegrableVectors μ) :
     ∃ c : ℝ, 0 ≤ c ∧ ∀ w, ∫⁻ g, ‖⟪π g v, w⟫_ℂ‖ₑ ^ 2 ∂μ = ENNReal.ofReal (c * ‖w‖ ^ 2) := by
-  let T : V →L[ℂ] Lp ℂ 2 μ := ⟨coeffLp hv, continuous_coeffLp hv⟩
-  set S : V →L[ℂ] V := ContinuousLinearMap.adjoint T ∘L T
-  have hS (a b : V) : ⟪S a, b⟫_ℂ = ⟪T a, T b⟫_ℂ := by
-    simp only [S, ContinuousLinearMap.comp_apply, ContinuousLinearMap.adjoint_inner_left]
-  have hcomm (h : G) : π h * S = S * π h := by
-    ext a : 1
-    refine ext_inner_right ℂ fun b ↦ ?_
-    simp only [mul_apply_eq_comp]
-    have hinv : π h⁻¹ (π h a) = a := by
-      simpa only [inv_inv] using ContRepresentation.apply_inv_apply _ _ π h⁻¹ a
-    have := inner_coeffLp_map hu hv h⁻¹ (π h a) b
-    rw [hinv] at this
-    rw [hu.inner_map_left, hS, hS]
-    exact this
-  obtain ⟨c, hc⟩ := hirr.exists_eq_smul_one hu hcomm
-  have hnorm (w : V) : ‖T w‖ ^ 2 = c.re * ‖w‖ ^ 2 := by
-    have h1 : ((‖T w‖ ^ 2 : ℝ) : ℂ) = ⟪S w, w⟫_ℂ := by
-      rw [hS, inner_self_eq_norm_sq_to_K]
-      simp
-    rw [hc] at h1
-    simp only [smul_apply, one_apply_eq_self, inner_smul_left,
-      inner_self_eq_norm_sq_to_K] at h1
-    simpa [Complex.conj_re, ← Complex.ofReal_pow] using congrArg Complex.re h1
-  refine ⟨c.re, ?_, fun w ↦ ?_⟩
-  · -- `c.re ≥ 0`, tested on a nonzero vector.
-    have := hirr.nontrivial
-    obtain ⟨w, hw⟩ := exists_ne (0 : V)
-    have hw2 : 0 < ‖w‖ ^ 2 := by positivity
-    nlinarith [sq_nonneg ‖T w‖, hnorm w]
-  · rw [← TauCeti.eLpNorm_two_sq_eq_lintegral (hv w).aestronglyMeasurable, ← hnorm,
-      ContinuousLinearMap.coe_mk', coeffLp_apply, Lp.norm_toLp,
-      ENNReal.ofReal_pow ENNReal.toReal_nonneg, ENNReal.ofReal_toReal (hv w).eLpNorm_ne_top]
+  have := hirr.nontrivial
+  obtain ⟨a₀, ha₀⟩ := exists_ne (0 : V)
+  refine hirr.exists_lintegral_enorm_inner_sq_eq_of_lt_top hu (fun a b ↦ ?_)
+    (fun h w ↦ hu.lintegral_enorm_inner_map_right_sq h v w) ha₀
+    ((hv a₀).aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top.1 (hv a₀))
+  have ha : AEStronglyMeasurable (fun g ↦ ⟪a, π g v⟫_ℂ) μ := by
+    simpa only [inner_conj_symm] using
+      Complex.continuous_conj.comp_aestronglyMeasurable (hv a).aestronglyMeasurable
+  exact ha.mul (hv b).aestronglyMeasurable
 
 omit [TopologicalSpace G] in
 /-- On the square-integrable vectors, `∫ |⟪π(g) v, w⟫|² dμ = C ‖v‖² ‖w‖²` with the constant
@@ -494,19 +468,14 @@ omit [TopologicalSpace G] in
 `exists_lintegral_enorm_inner_sq_eq` for `v` and `w₀` through the symmetry. -/
 private theorem lintegral_enorm_inner_sq_eq_of_mem [MeasurableMul G] [MeasurableInv G]
     [μ.IsMulLeftInvariant] [μ.IsInvInvariant] (hirr : π.IsTopologicallyIrreducible)
-    (hu : π.IsUnitary) {w₀ : V} (hw₀ : w₀ ≠ 0) {c₀ : ℝ} (hc₀ : 0 ≤ c₀)
+    (hu : π.IsUnitary) {w₀ : V} (hw₀ : w₀ ≠ 0) {c₀ : ℝ}
     (hb₀ : ∀ w, ∫⁻ g, ‖⟪π g w₀, w⟫_ℂ‖ₑ ^ 2 ∂μ = ENNReal.ofReal (c₀ * ‖w‖ ^ 2))
     {v : V} (hv : v ∈ π.squareIntegrableVectors μ) (w : V) :
     ∫⁻ g, ‖⟪π g v, w⟫_ℂ‖ₑ ^ 2 ∂μ = ENNReal.ofReal (c₀ / ‖w₀‖ ^ 2 * ‖v‖ ^ 2 * ‖w‖ ^ 2) := by
-  obtain ⟨c, hc, hb⟩ := hirr.exists_lintegral_enorm_inner_sq_eq hu hv
-  have hcw := (hb w₀).symm.trans ((hu.lintegral_enorm_inner_sq_comm v w₀).trans (hb₀ v))
-  rw [ENNReal.ofReal_eq_ofReal_iff (by positivity) (by positivity)] at hcw
-  rw [hb w]
-  congr 1
-  have : c = c₀ / ‖w₀‖ ^ 2 * ‖v‖ ^ 2 := by
-    field_simp
-    linarith
-  rw [this]
+  obtain ⟨c, -, hb⟩ := hirr.exists_lintegral_enorm_inner_sq_eq hu hv
+  exact TauCeti.eq_ofReal_mul_norm_sq_mul_norm_sq
+    (F := fun v w ↦ ∫⁻ g, ‖⟪π g v, w⟫_ℂ‖ₑ ^ 2 ∂μ) (norm_ne_zero_iff.2 hw₀)
+    (hu.lintegral_enorm_inner_sq_comm v w₀) hb₀ hb w
 
 /-- If a strongly continuous, topologically irreducible unitary representation has one nonzero
 square-integrable vector, for a left-invariant, inversion-invariant measure, then every vector is
@@ -516,10 +485,10 @@ theorem squareIntegrableVectors_eq_top [OpensMeasurableSpace G] [MeasurableMul G
     (hirr : π.IsTopologicallyIrreducible) (hu : π.IsUnitary) (hπ : ∀ v, Continuous fun g ↦ π g v)
     {w₀ : V} (hw₀ : w₀ ≠ 0) (hw₀D : w₀ ∈ π.squareIntegrableVectors μ) :
     π.squareIntegrableVectors μ = ⊤ := by
-  obtain ⟨c₀, hc₀, hb₀⟩ := hirr.exists_lintegral_enorm_inner_sq_eq hu hw₀D
+  obtain ⟨c₀, -, hb₀⟩ := hirr.exists_lintegral_enorm_inner_sq_eq hu hw₀D
   rcases (π.isTopologicallyIrreducible_iff_forall_closed_invariant.1 hirr).2 _
       (isClosed_squareIntegrableVectors hπ fun v hv w ↦
-        lintegral_enorm_inner_sq_eq_of_mem hirr hu hw₀ hc₀ hb₀ hv w)
+        lintegral_enorm_inner_sq_eq_of_mem hirr hu hw₀ hb₀ hv w)
       fun h _ hv ↦ hu.map_mem_squareIntegrableVectors hπ h hv with h | h
   · exact absurd (h ▸ hw₀D) (by simpa only [Submodule.mem_bot] using hw₀)
   · exact h
@@ -538,10 +507,10 @@ theorem exists_hasFormalDegree [OpensMeasurableSpace G] [MeasurableMul G] [Measu
     (mem_squareIntegrableVectors_iff_lintegral_lt_top hπ).2 fun w ↦ by
       rw [hu.lintegral_enorm_inner_sq_comm]
       exact hsq w
-  obtain ⟨c₀, hc₀, hb₀⟩ := hirr.exists_lintegral_enorm_inner_sq_eq hu hw₀D
+  obtain ⟨c₀, -, hb₀⟩ := hirr.exists_lintegral_enorm_inner_sq_eq hu hw₀D
   set C := c₀ / ‖w₀‖ ^ 2 with hC
   have hformula (v : V) (hv : v ∈ π.squareIntegrableVectors μ) (w : V) :=
-    lintegral_enorm_inner_sq_eq_of_mem hirr hu hw₀ hc₀ hb₀ hv w
+    lintegral_enorm_inner_sq_eq_of_mem hirr hu hw₀ hb₀ hv w
   have hDtop := hirr.squareIntegrableVectors_eq_top hu hπ hw₀ hw₀D
   -- The constant is positive: the coefficient of `w₀` with itself is nonzero near `1`.
   have hpos : 0 < ∫⁻ g, ‖⟪π g w₀, w₀⟫_ℂ‖ₑ ^ 2 ∂μ := by

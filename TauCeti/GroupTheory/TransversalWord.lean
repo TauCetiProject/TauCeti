@@ -44,7 +44,9 @@ subgroup it is `γ` at the trivial coset and `s⁻¹ * γ * s` at the other, and
 it is `γ * s` and `s⁻¹ * γ` respectively. For a normal subgroup contained in the given one, the
 word of an element of that normal subgroup at any coset is its conjugate by the representative
 (`TauCeti.lWord_of_mem_of_normal`); more generally, so is the word of any element whose
-conjugates all lie in the given subgroup (`TauCeti.lWord_eq_conj_of_forall_conj_mem`).
+conjugates all lie in the given subgroup (`TauCeti.lWord_eq_conj_of_forall_conj_mem`). At a
+transversal, the word of an element of a normal subgroup `N ≤ U` lies in `N.subgroupOf U`
+(`TauCeti.mk_lWord_mem_subgroupOf`).
 A homomorphism inducing a map of coset spaces carries the word of a transversal to the word of
 any transversal extending its image (`TauCeti.lWord_map`).
 Continuity of `γ ↦ ℓᵗ_u(γ)` for
@@ -52,7 +54,8 @@ an open subgroup of a topological group is `TauCeti.continuous_lWord`, in
 `TauCeti/Topology/Algebra/Group/TransversalWord.lean`; nothing in this file needs a topology.
 
 In the word calculus, the transversal is a variable. Only `lWord_mem`,
-`TauCeti.mk_lWord_mul_mk_lWord`, `transversalDiff_mem` and the tower identities
+`TauCeti.mk_lWord_mul_mk_lWord`, `TauCeti.mk_lWord_mem_subgroupOf`, `transversalDiff_mem` and the
+tower identities
 `TauCeti.quotientEquivProdOfLE'_inv_smul_symm` and `TauCeti.lWord_compositeTransversal` ask that
 `t` actually represent each coset.
 
@@ -201,6 +204,13 @@ theorem mk_lWord_mul_mk_lWord (u : G ⧸ U) (γ η : G) :
         ⟨lWord U t (γ⁻¹ • u) η, lWord_mem U t ht (γ⁻¹ • u) η⟩ =
       ⟨lWord U t u (γ * η), lWord_mem U t ht u (γ * η)⟩ :=
   Subtype.ext (lWord_mul_lWord U t u γ η)
+
+/-- The transversal words of an element of a normal subgroup `N ≤ U` of `G`, as elements of `U`, lie
+in `N`. -/
+theorem mk_lWord_mem_subgroupOf {N : Subgroup G} [N.Normal] (hNU : N ≤ U) {γ : G} (hγ : γ ∈ N)
+    (u : G ⧸ U) : (⟨lWord U t u γ, lWord_mem U t ht u γ⟩ : U) ∈ N.subgroupOf U := by
+  rw [Subgroup.mem_subgroupOf, Subgroup.coe_mk, lWord_of_mem_of_normal U t hNU hγ]
+  exact ‹N.Normal›.conj_mem' γ hγ (t u)
 
 end IsTransversal
 

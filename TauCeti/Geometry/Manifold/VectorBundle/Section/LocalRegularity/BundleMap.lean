@@ -15,14 +15,14 @@ import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartLocalization
 # Smooth bundle maps preserve local regularity
 
 Let `ϕ x : V₁ x → V₂ x` be a smooth family of fibrewise linear maps between smooth real vector
-bundles over a manifold without boundary modelled on a finite-dimensional real inner product
-space, acting on bundle tests (`TauCeti.BundleTest.mapCLM`) as the local operator
-`ContMDiffSection.mapLinearMap`. For a real functional `T` on the bundle tests of `V₂`, its
-transpose `T ∘ ϕ` (`TauCeti.BundleTest.localOperatorDualCLM`) on the tests of `V₁` satisfies every
-invariant notion of local regularity near the points where `T` does
-(`TauCeti.BundleTest.IsLocallyAt.localOperatorDualCLM_mapLinearMap`), such as being `H^{s,p}`
-near a point. If `ϕ` has a smooth fibrewise right inverse `ψ`, for instance if `ϕ` is a smooth
-bundle isomorphism, then `T = (T ∘ ϕ) ∘ ψ`
+bundles over a manifold without boundary modelled on a finite-dimensional real inner product space,
+acting on bundle tests (`TauCeti.BundleTest.mapCLM`) as the local operator
+`ContMDiffSection.mapLinearMap`. For a real- or complex-valued functional `T` on the bundle tests of
+`V₂`, its transpose `T ∘ ϕ` (`TauCeti.BundleTest.localOperatorDualCLM`) on the tests of `V₁`
+satisfies every invariant notion of local regularity near the points where `T` does
+(`TauCeti.BundleTest.IsLocallyAt.localOperatorDualCLM_mapLinearMap`), such as being `H^{s,p}` near a
+point. If `ϕ` has a smooth fibrewise right inverse `ψ`, for instance if `ϕ` is a smooth bundle
+isomorphism, then `T = (T ∘ ϕ) ∘ ψ`
 (`TauCeti.BundleTest.localOperatorDualCLM_mapLinearMap_localOperatorDualCLM_mapLinearMap`), so the
 transpose changes no invariant notion of local regularity
 (`TauCeti.BundleTest.isLocallyAt_localOperatorDualCLM_mapLinearMap_iff`).
@@ -70,6 +70,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   {ϕ : ∀ x, V₁ x →ₗ[ℝ] V₂ x}
   (hϕ : ContMDiff (I.prod 𝓘(ℝ, F₁)) (I.prod 𝓘(ℝ, F₂)) ∞
     (fun p : TotalSpace F₁ V₁ ↦ (⟨p.proj, ϕ p.proj p.snd⟩ : TotalSpace F₂ V₂)))
+  {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
 
 namespace Bundle.Trivialization
 
@@ -143,7 +144,7 @@ that over `B`, for every functional `T` on the bundle tests of `V₂`, the compo
 private theorem exists_restrictCLM_chartComponent_localOperatorDualCLM_mapLinearMap {y : E}
     (hy : y ∈ c.target) (v : F₁) :
     ∃ (B : Opens E) (g : Fin (Module.finrank ℝ F₂) → E → ℝ), (∀ k, ContDiff ℝ ∞ (g k)) ∧
-      y ∈ B ∧ B ≤ ⟨c.target, c.open_target⟩ ∧ ∀ T : BundleTest I F₂ V₂ →L_c[ℝ] ℝ,
+      y ∈ B ∧ B ≤ ⟨c.target, c.open_target⟩ ∧ ∀ T : BundleTest I F₂ V₂ →L_c[ℝ] 𝕜,
         (restrictCLM (t₁.chartComponent c hc hct₁
             (localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ) (fun _ _ ↦
               ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ) T) v) :
@@ -170,7 +171,7 @@ private theorem exists_restrictCLM_chartComponent_localOperatorDualCLM_mapLinear
   ext φ
   simp only [restrictCLM_apply, chartComponent_apply, Distribution.smulLeftCLM_apply_apply,
     _root_.sum_apply, localOperatorDualCLM_apply]
-  rw [← Complex.ofReal_sum, ← map_sum, ← mapCLM_eq_localOperatorCLM]
+  rw [← map_sum, ← map_sum, ← mapCLM_eq_localOperatorCLM]
   congr 2
   refine mapCLM_chartTestCLM (hϕ := hϕ) t₁ t₂ (hc := hc) (hct₁ := hct₁) (hct₂ := hct₂) b v _ _
     fun k z ↦ ?_
@@ -186,7 +187,7 @@ namespace TauCeti.BundleTest
 
 open Bundle.Trivialization
 
-variable {T : BundleTest I F₂ V₂ →L_c[ℝ] ℝ} {x : M}
+variable {T : BundleTest I F₂ V₂ →L_c[ℝ] 𝕜} {x : M}
 
 include hϕ in
 /-- **The components of `T ∘ ϕ` in a chart at a point.** Every point `x` lies in the source of a
@@ -201,7 +202,7 @@ theorem exists_chart_restrictCLM_chartComponent_localOperatorDualCLM_mapLinearMa
       (hct₁ : c.source ⊆ (trivializationAt F₁ V₁ x).baseSet)
       (hct₂ : c.source ⊆ (trivializationAt F₂ V₂ x).baseSet), x ∈ c.source ∧ ∀ v : F₁,
         ∃ (B : Opens E) (g : Fin (Module.finrank ℝ F₂) → E → ℝ), (∀ k, ContDiff ℝ ∞ (g k)) ∧
-          c x ∈ B ∧ B ≤ ⟨c.target, c.open_target⟩ ∧ ∀ T : BundleTest I F₂ V₂ →L_c[ℝ] ℝ,
+          c x ∈ B ∧ B ≤ ⟨c.target, c.open_target⟩ ∧ ∀ T : BundleTest I F₂ V₂ →L_c[ℝ] 𝕜,
             (restrictCLM ((trivializationAt F₁ V₁ x).chartComponent c hc hct₁
                 (localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ) (fun _ _ ↦
                   ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ) T) v) :
@@ -215,7 +216,7 @@ theorem exists_chart_restrictCLM_chartComponent_localOperatorDualCLM_mapLinearMa
   have hct₁ : c.source ⊆ (trivializationAt F₁ V₁ x).baseSet := fun _ h ↦ (hct h).1
   have hct₂ : c.source ⊆ (trivializationAt F₂ V₂ x).baseSet := fun _ h ↦ (hct h).2
   exact ⟨c, hc, hcs, hct₁, hct₂, hx, fun v ↦
-    exists_restrictCLM_chartComponent_localOperatorDualCLM_mapLinearMap (hϕ := hϕ) _ _
+    exists_restrictCLM_chartComponent_localOperatorDualCLM_mapLinearMap (𝕜 := 𝕜) (hϕ := hϕ) _ _
       (hc := hc) (hcs := hcs) (hct₁ := hct₁) (hct₂ := hct₂) (c.map_source hx) v⟩
 
 include hϕ in
@@ -227,7 +228,7 @@ theorem IsLocallyAt.localOperatorDualCLM_mapLinearMap
     IsLocallyAt Q (localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ) (fun _ _ ↦
       ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ) T) x := by
   obtain ⟨c, hc, hcs, hct₁, hct₂, hx, hcomp⟩ :=
-    exists_chart_restrictCLM_chartComponent_localOperatorDualCLM_mapLinearMap hϕ x
+    exists_chart_restrictCLM_chartComponent_localOperatorDualCLM_mapLinearMap (𝕜 := 𝕜) hϕ x
   have hT := (isLocallyAt_iff hQ T hc hcs hct₂ hx).1 h
   refine (isLocallyAt_iff hQ _ hc hcs hct₁ hx).2 fun v ↦ ?_
   obtain ⟨B, g, hg, hyB, hBt, hB⟩ := hcomp v

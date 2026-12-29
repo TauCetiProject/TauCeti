@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.Algebra.Group.Submonoid.Units
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.GroupFunctor
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ScalarExtension
@@ -22,6 +23,10 @@ Thus evaluation realizes the same representation as the coordinate group-scheme 
 Over a field, evaluation on a faithful comodule is injective for every commutative value
 algebra, including nonreduced algebras. In particular a single faithful comodule determines
 all components of a tensor automorphism; this is stronger than testing field-valued points.
+
+A family of submonoids of endomorphisms, one for each finite comodule, defines a subgroup of
+tensor automorphisms (`TauCeti.Tannaka.tensorAutSubgroup`) by a condition on all components of
+an automorphism and of its inverse. For example, one may ask that they preserve given submodules.
 
 ## References
 
@@ -64,6 +69,27 @@ theorem tensorAutEvaluation_coe (M : FGComoduleCat.{u, v, u} R H)
     (tensorAutEvaluation R H A M η : Module.End A (A ⊗[R] M)) =
       scalarExtensionComponent R H A η M :=
   scalarExtensionComponentGL_coe R H A η M
+
+/-- The tensor automorphisms `η` such that the components of `η` and of `η⁻¹` on every finite
+comodule `M` lie in a given submonoid of endomorphisms of `A ⊗[R] M`. -/
+noncomputable def tensorAutSubgroup
+    (S : ∀ M : FGComoduleCat.{u, v, u} R H, Submonoid (Module.End A (A ⊗[R] M))) :
+    Subgroup (Aut (FGComoduleCat.scalarExtensionMonoidalFunctor R H A)) :=
+  ⨅ M, (S M).units.comap (tensorAutEvaluation R H A M)
+
+variable {R H A} in
+@[simp]
+theorem mem_tensorAutSubgroup
+    {S : ∀ M : FGComoduleCat.{u, v, u} R H, Submonoid (Module.End A (A ⊗[R] M))}
+    {η : Aut (FGComoduleCat.scalarExtensionMonoidalFunctor R H A)} :
+    η ∈ tensorAutSubgroup R H A S ↔ ∀ M,
+      scalarExtensionComponent R H A η M ∈ S M ∧ scalarExtensionComponent R H A η⁻¹ M ∈ S M := by
+  simp only [tensorAutSubgroup, Subgroup.mem_iInf, Subgroup.mem_comap, Submonoid.mem_units_iff,
+    ← map_inv, tensorAutEvaluation_coe]
+
+/-- Larger submonoids of endomorphisms define a larger subgroup of tensor automorphisms. -/
+theorem tensorAutSubgroup_mono : Monotone (tensorAutSubgroup R H A) :=
+  fun _ _ h ↦ iInf_mono fun M ↦ Subgroup.comap_mono (Submonoid.units_mono (h M))
 
 variable {A} {B : Type u} [CommSemiring B] [Algebra R B]
 

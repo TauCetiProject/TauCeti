@@ -109,8 +109,7 @@ theorem nonempty_singularHomology_projectivization_complex_iso_sigma (m : ℕ) :
       ∐ fun _ : {k : Fin (n + 1) // 2 * k = m} ↦ R) := by
   obtain ⟨e⟩ := (isMorse_projectiveMomentFunction_natCast (𝕜 := ℂ) (n := n))
     |>.nonempty_singularHomology_iso_sigma_of_forall_ne_add_one
-      (manifoldMorseIndex_projectiveMomentFunction_complex_ne_add_one
-        (Nat.cast_injective.comp Fin.val_injective)) R m
+      manifoldMorseIndex_projectiveMomentFunction_complex_ne_add_one R m
   let c := (projectiveMomentFunctionNatCastCriticalPointsEquiv ℂ n m).symm.trans
     (Equiv.subtypeEquivRight fun k ↦ by rw [Complex.finrank_real_complex])
   exact ⟨e ≪≫ Sigma.whiskerEquiv c fun _ ↦ Iso.refl R⟩

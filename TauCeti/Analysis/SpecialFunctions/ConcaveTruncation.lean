@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Deriv
 public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+public import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Integral
 import Mathlib.Analysis.Calculus.Deriv.Slope
 
 /-!
@@ -34,6 +35,9 @@ metrics of positive scalar curvature on a torus. The harmonic side of that argum
   and concave.
 * `TauCeti.concaveTruncation_of_le_left`, `TauCeti.concaveTruncation_of_right_le`: it is the
   identity on `(-∞, a]` and constant on `[b, ∞)`.
+* `TauCeti.concaveTruncation_eq_sub_smoothTransitionIntegral`: it is the identity minus a rescaled
+  `TauCeti.smoothTransitionIntegral`.
+* `TauCeti.concaveTruncation_right`: its value at `b` is the midpoint `(a + b) / 2`.
 * `TauCeti.deriv_concaveTruncation_of_le_left`, `TauCeti.deriv_concaveTruncation_of_right_le`: its
   derivative is `1` on `(-∞, a]` and `0` on `[b, ∞)`.
 * `TauCeti.deriv_concaveTruncation_nonneg`, `TauCeti.deriv_concaveTruncation_le_one`: its
@@ -42,6 +46,7 @@ metrics of positive scalar curvature on a torus. The harmonic side of that argum
 * `TauCeti.concaveTruncation_le_self`, `TauCeti.min_le_concaveTruncation`,
   `TauCeti.concaveTruncation_pos`: it lies between `min s a` and `s`, so it is positive on `(0, ∞)`
   when `a > 0`.
+* `TauCeti.concaveTruncation_le_right`: for `a < b` it is at most `b`.
 
 ## Implementation notes
 
@@ -193,6 +198,30 @@ theorem concaveTruncation_of_right_le (hab : a < b) (hs : b ≤ s) :
   rw [smoothTransition.one_of_one_le ((one_le_div (sub_pos.2 hab)).2 (sub_le_sub_right ht.1 a)),
     sub_self]
 
+/-- The concave truncation in terms of the primitive of the smooth transition. -/
+theorem concaveTruncation_eq_sub_smoothTransitionIntegral (a b t : ℝ) :
+    concaveTruncation a b t = t - (b - a) * smoothTransitionIntegral ((t - a) / (b - a)) := by
+  have h : Continuous fun x : ℝ ↦ smoothTransition ((x - a) / (b - a)) := by fun_prop
+  rw [concaveTruncation_def, intervalIntegral.integral_sub intervalIntegrable_const
+    (h.intervalIntegrable _ _), intervalIntegral.integral_const, smul_eq_mul, mul_one]
+  by_cases hab : b - a = 0
+  · simp [hab, smoothTransition.zero]
+  rw [intervalIntegral.integral_comp_sub_right
+    (f := fun x ↦ smoothTransition (x / (b - a))) a,
+    intervalIntegral.integral_comp_div smoothTransition hab, sub_self, zero_div,
+    smul_eq_mul, ← smoothTransitionIntegral_def]
+  ring
+
+/-- The concave truncation takes the midpoint value `(a + b) / 2` at `b`. For `a < b` this is its
+constant value on `[b, ∞)`. -/
+@[simp]
+theorem concaveTruncation_right (a b : ℝ) : concaveTruncation a b b = (a + b) / 2 := by
+  rcases eq_or_ne a b with rfl | hab
+  · rw [concaveTruncation_left, add_self_div_two]
+  · rw [concaveTruncation_eq_sub_smoothTransitionIntegral, div_self (sub_ne_zero.mpr hab.symm),
+      smoothTransitionIntegral_one]
+    ring
+
 /-- For `a ≤ b`, the concave truncation lies below the identity. -/
 theorem concaveTruncation_le_self (hab : a ≤ b) (s : ℝ) : concaveTruncation a b s ≤ s := by
   rcases le_total s a with hs | hs
@@ -212,6 +241,13 @@ theorem min_le_concaveTruncation (a b s : ℝ) : min s a ≤ concaveTruncation a
     linarith
   · rw [min_eq_right hs]
     exact (concaveTruncation_left a b).symm.le.trans (monotone_concaveTruncation a b hs)
+
+/-- For `a < b`, the concave truncation is at most `b`. -/
+theorem concaveTruncation_le_right (hab : a < b) (s : ℝ) : concaveTruncation a b s ≤ b := by
+  rcases le_total s b with hs | hs
+  · exact (concaveTruncation_le_self hab.le s).trans hs
+  · rw [concaveTruncation_of_right_le hab hs]
+    exact concaveTruncation_le_self hab.le b
 
 /-- For `0 < a`, the concave truncation is positive on `(0, ∞)`. -/
 theorem concaveTruncation_pos (ha : 0 < a) (hs : 0 < s) : 0 < concaveTruncation a b s :=

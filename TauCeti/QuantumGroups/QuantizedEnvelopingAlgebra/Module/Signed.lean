@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.Algebra.Bialgebra.Module.TensorProduct
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.SignTwist
+import TauCeti.Algebra.CharP.Two
 import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.Algebra.Ring.Int.Units.MonoidHom
 
@@ -55,6 +56,8 @@ In characteristic two all the signs act as `1`, and `σ` cannot be recovered.
   characteristic different from two, the character `y ↦ σ(y) q^⟨λ, y⟩` determines `(σ, λ)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.not_injective_sign_mul_zpow_pairing`: in characteristic two
   it does not determine `σ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.exists_eq_sign_mul_zpow_pairing`: for generic `q`, every
+  multiplicative function on `Y` with values in `±q^ℤ` has the form `y ↦ σ(y) q^⟨λ, y⟩`.
 * `TauCeti.QuantizedEnvelopingAlgebra.iSupIndep_signedWeightSpace`: for generic `q` in
   characteristic different from two, the signed weight spaces of all signs and weights are
   independent.
@@ -138,6 +141,12 @@ theorem f_smul_mem_signedWeightSpace {m : M} (hm : m ∈ signedWeightSpace D q M
   simp only [map_sub, LinearMap.sub_apply, zpow_sub₀ hq, zpow_neg]
   congr 1
   ring
+
+/-- `K_y` preserves the signed weight spaces. -/
+theorem k_smul_mem_signedWeightSpace {m : M} (hm : m ∈ signedWeightSpace D q M σ lam) (y : Y) :
+    k D q y • m ∈ signedWeightSpace D q M σ lam := by
+  rw [mem_signedWeightSpace.mp hm y]
+  exact Submodule.smul_mem _ _ hm
 
 /-- The defining property of a signed module. -/
 theorem isSignedWeightModule_iff :
@@ -571,6 +580,40 @@ theorem not_injective_sign_mul_zpow_pairing {K : Type*} [DivisionRing K] (h2 : (
     · simp [hy]
     · simp [hy, neg_eq_iff_add_eq_zero, one_add_one_eq_two, h2]
   exact hσ (congrArg Prod.fst key)
+
+omit [DecidableEq ι] in
+/-- At a generic parameter, every multiplicative function `χ` on `Y` with values in `±q^ℤ` has the
+form `y ↦ σ(y) q^⟨λ, y⟩` for a sign `σ` and a weight `λ`. The characteristic may be two; if it is
+not, `σ` and `λ` are unique (`injective_sign_mul_zpow_pairing`). -/
+theorem exists_eq_sign_mul_zpow_pairing {K : Type*} [DivisionRing K] {q : K}
+    (hq : IsGenericQuantumParameter q) {χ : Y → K} (hadd : ∀ y z, χ (y + z) = χ y * χ z)
+    (hχ : ∀ y, ∃ (ε : ℤˣ) (n : ℤ), χ y = ((ε : ℤ) : K) * q ^ n) :
+    ∃ (σ : Multiplicative Y →* ℤˣ) (lam : X),
+      ∀ y, χ y = ((σ (.ofAdd y) : ℤ) : K) * q ^ D.pairing lam y := by
+  -- It suffices to choose signs and exponents that are additive in `y`.
+  suffices h : ∃ (ε : Y → ℤˣ) (n : Y → ℤ), (∀ y z, ε (y + z) = ε y * ε z) ∧
+      (∀ y z, n (y + z) = n y + n z) ∧ ∀ y, χ y = ((ε y : ℤ) : K) * q ^ n y by
+    obtain ⟨ε, n, hε, hn, h⟩ := h
+    obtain ⟨lam, hlam⟩ := (LinearMap.IsPerfPair.bijective_left D.pairing).surjective
+      (AddMonoidHom.mk' n hn).toIntLinearMap
+    refine ⟨MonoidHom.mk' (fun y => ε y.toAdd) fun _ _ => hε _ _, lam, fun y => ?_⟩
+    rw [h y, hlam]
+    simp only [MonoidHom.mk'_apply, toAdd_ofAdd, AddMonoidHom.coe_toIntLinearMap,
+      AddMonoidHom.mk'_apply]
+  choose ε n h using hχ
+  by_cases h2 : (2 : K) = 0
+  · -- In characteristic two every sign acts as `1`.
+    have : CharP K 2 := CharTwo.of_one_ne_zero_of_two_eq_zero one_ne_zero h2
+    simp_rw [intCast_intUnits_eq_one, one_mul] at h
+    exact ⟨1, n, fun _ _ => by simp, fun y z => hq.zpow_injective <| by
+      beta_reduce
+      rw [← h, hadd, h, h, zpow_add₀ hq.ne_zero], fun y => by simp [h y]⟩
+  · have : NeZero (2 : K) := ⟨h2⟩
+    have key (y z : Y) : ε (y + z) = ε y * ε z ∧ n (y + z) = n y + n z :=
+      hq.units_mul_zpow_inj.mp <| by
+        rw [← h, hadd, h, h, Units.val_mul, Int.cast_mul, zpow_add₀ hq.ne_zero]
+        exact (Int.commute_cast _ _).mul_mul_mul_comm _ _
+    exact ⟨ε, n, fun y z => (key y z).1, fun y z => (key y z).2, h⟩
 
 variable {M : Type*} [AddCommGroup M] [Module K M] [Module (QuantizedEnvelopingAlgebra D q) M]
   [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]

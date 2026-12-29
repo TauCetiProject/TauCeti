@@ -43,6 +43,10 @@ is the scalar matrix `p`: the diagonal of `(a b; 0 d)` is `(1, p²)`, `(p, p)` o
   `FixedDetMatrices.reps n` into `FixedDetMatrices.reps n` is `g = 1`; hence
   (`FixedDetMatrices.eq_of_smul_eq_of_mem_reps`) two matrices of `FixedDetMatrices.reps n` in the
   same `SL(2, ℤ)`-orbit are equal.
+* `FixedDetMatrices.exists_smul_eq_of_map_mk_eq`: over a commutative ring `R`, two matrices of
+  determinant `m`, a nonzerodivisor, that are congruent modulo `m` are in the same `SL(ι, R)`-orbit;
+  hence (`FixedDetMatrices.finite_orbitRel_quotient`) there are finitely many orbits if `R ⧸ m` is
+  finite.
 * `FixedDetMatrices.adjugate_mul_eq_adjugate_iff_inv_smul_eq`: over a commutative ring,
   `adjugate A * g = adjugate B` exactly when `g⁻¹ • A = B`, for `g ∈ SL(2, R)`.
 * `FixedDetMatrices.exists_mem_reps_eq_adjugate_mul`,
@@ -53,7 +57,8 @@ is the scalar matrix `p`: the diagonal of `(a b; 0 d)` is `(1, p²)`, `(p, p)` o
 * `FixedDetMatrices.pos_val_one_one_of_mem_reps`: a representative `(a b; 0 d)` of positive
   determinant has `0 < d`.
 * `FixedDetMatrices.repsEquiv`: the representatives are parametrized by positive factor pairs
-  `(a, d)` of `|n|` and residues `0 ≤ b < d`.
+  `(a, d)` of `|n|` and residues `0 ≤ b < d`; `FixedDetMatrices.prod_toFinset_reps` and
+  `FixedDetMatrices.sum_toFinset_reps` reindex products and sums over the representatives by it.
 * `FixedDetMatrices.ncard_reps`: `FixedDetMatrices.reps n` has `σ₁(|n|)` elements.
 * `FixedDetMatrices.sum_reps_pow`: for even `w`, the sum of `dʷ` over the representatives
   `(a b; 0 d)` is `σ_{w+1}(|n|)`.
@@ -94,7 +99,7 @@ The action `FixedDetMatrices.scaleRep` and its permutation lemmas are adapted fr
 public section
 
 open Matrix
-open scoped MatrixGroups
+open scoped MatrixGroups nonZeroDivisors
 
 /-- The diagonal matrix with entries `a` and `b` in the determinant fibre over `a * b`. -/
 def FixedDetMatrix.diagonal {R : Type*} [CommRing R] {n : R} (a b : R) (h : a * b = n) :
@@ -119,6 +124,44 @@ theorem exists_smul_mem_reps (hn : n ≠ 0) (A : FixedDetMatrix (Fin 2) ℤ n) :
   | hS B hB | hT B hB =>
     obtain ⟨g, hg⟩ := hB
     exact ⟨g * _⁻¹, by rwa [mul_smul, inv_smul_smul]⟩
+
+/-- Two matrices of the same determinant `m`, a nonzerodivisor, that are congruent modulo `m` differ
+by left multiplication by a matrix of determinant one. -/
+theorem exists_smul_eq_of_map_mk_eq {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R] {m : R}
+    (hm : m ∈ R⁰) {A B : FixedDetMatrix ι R m}
+    (h : A.val.map (Ideal.Quotient.mk (Ideal.span {m})) =
+      B.val.map (Ideal.Quotient.mk (Ideal.span {m}))) :
+    ∃ g : SpecialLinearGroup ι R, g • A = B := by
+  -- `(B - A) * adjugate A` is divisible by `m`; write it as `m • C` and take `g = 1 + C`.
+  have hdvd (i j : ι) : ∃ c, B.val i j - A.val i j = m * c := by
+    have := congrFun₂ h i j
+    rw [map_apply, map_apply, eq_comm, Ideal.Quotient.mk_eq_mk_iff_sub_mem,
+      Ideal.mem_span_singleton] at this
+    exact this
+  choose C hC using hdvd
+  have hBA : B.val = A.val + m • of C := by ext i j; simp [← hC]
+  have hg : (1 + of C * A.val.adjugate) * A.val = B.val := by
+    rw [add_mul, one_mul, Matrix.mul_assoc, adjugate_mul, A.property, hBA, Matrix.mul_smul,
+      Matrix.mul_one]
+  have hdet : (1 + of C * A.val.adjugate).det = 1 := by
+    refine (mul_cancel_right_mem_nonZeroDivisors hm).1 ?_
+    have := congrArg det hg
+    rw [det_mul, A.property, B.property] at this
+    rwa [one_mul]
+  exact ⟨⟨_, hdet⟩, ext' _ _ ((smul_coe _ _ _ _ _).trans hg)⟩
+
+/-- **Finitely many orbits of matrices of fixed determinant.** If `m` is a nonzerodivisor of `R` and
+`R ⧸ m` is finite, then `SL(ι, R)` has finitely many orbits on the matrices of determinant `m`. -/
+theorem finite_orbitRel_quotient {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R] {m : R}
+    (hm : m ∈ R⁰) [Finite (R ⧸ Ideal.span {m})] :
+    Finite (MulAction.orbitRel.Quotient (SpecialLinearGroup ι R) (FixedDetMatrix ι R m)) := by
+  let f (A : FixedDetMatrix ι R m) : Matrix ι ι (R ⧸ Ideal.span {m}) :=
+    A.val.map (Ideal.Quotient.mk (Ideal.span {m}))
+  have : Finite (Quotient (Setoid.ker f)) := .of_equiv _ (Setoid.quotientKerEquivRange f).symm
+  have hle : Setoid.ker f ≤ MulAction.orbitRel (SpecialLinearGroup ι R) (FixedDetMatrix ι R m) :=
+    fun _ _ h ↦ MulAction.orbitRel_apply.2 <|
+      exists_smul_eq_of_map_mk_eq hm (Setoid.ker_def.1 h).symm
+  exact .of_surjective (Quotient.map id hle) (Quotient.map_surjective hle Function.surjective_id)
 
 /-- The entries of `g • A` for `g ∈ SL(2, R)` and a `2 × 2` matrix `A` of fixed determinant. -/
 theorem smul_coe_apply {R : Type*} [CommRing R] {m : R} (g : SpecialLinearGroup (Fin 2) R)
@@ -289,6 +332,35 @@ theorem coe_repsEquiv_symm_apply (hn : n ≠ 0)
     ((repsEquiv hn).symm x : FixedDetMatrix (Fin 2) ℤ n).val =
       !![(x.1.val.1 : ℤ), (x.2 : ℕ); 0, n.sign * x.1.val.2] := (rfl)
 
+/-- The upper-left entry of the representative of a factor pair `(a, d)` and a residue `b` is
+`a`. -/
+theorem coe_repsEquiv_symm_apply_zero_zero (hn : n ≠ 0)
+    (x : Σ p : ↥n.natAbs.divisorsAntidiagonal, Fin p.val.2) :
+    ((repsEquiv hn).symm x : FixedDetMatrix (Fin 2) ℤ n).val 0 0 = x.1.val.1 := (rfl)
+
+/-- The upper-right entry of the representative of a factor pair `(a, d)` and a residue `b` is
+`b`. -/
+theorem coe_repsEquiv_symm_apply_zero_one (hn : n ≠ 0)
+    (x : Σ p : ↥n.natAbs.divisorsAntidiagonal, Fin p.val.2) :
+    ((repsEquiv hn).symm x : FixedDetMatrix (Fin 2) ℤ n).val 0 1 = (x.2 : ℕ) := (rfl)
+
+/-- The lower-right entry of the representative of a factor pair `(a, d)` and a residue `b` is
+`sign(n) d`. -/
+theorem coe_repsEquiv_symm_apply_one_one (hn : n ≠ 0)
+    (x : Σ p : ↥n.natAbs.divisorsAntidiagonal, Fin p.val.2) :
+    ((repsEquiv hn).symm x : FixedDetMatrix (Fin 2) ℤ n).val 1 1 = n.sign * x.1.val.2 := (rfl)
+
+/-- **A product over the representatives**, as a product over the factor pairs `(a, d)` of `|n|`
+and the residues `0 ≤ b < d`, through `FixedDetMatrices.repsEquiv`. -/
+@[to_additive /-- **A sum over the representatives**, as a sum over the factor pairs `(a, d)` of
+`|n|` and the residues `0 ≤ b < d`, through `FixedDetMatrices.repsEquiv`. -/]
+theorem prod_toFinset_reps {M : Type*} [CommMonoid M] (hn : n ≠ 0)
+    (f : FixedDetMatrix (Fin 2) ℤ n → M) :
+    ∏ A ∈ (reps n).toFinset, f A =
+      ∏ x : Σ p : ↥n.natAbs.divisorsAntidiagonal, Fin p.val.2, f ((repsEquiv hn).symm x) := by
+  rw [Finset.prod_subtype (reps n).toFinset (fun _ ↦ Set.mem_toFinset) f]
+  exact ((repsEquiv hn).symm.prod_comp (fun A : reps n ↦ f A)).symm
+
 /-- **The number of upper-triangular representatives**: the set `reps n` has `σ₁(|n|)`
 elements, one for each divisor `d` of `|n|` and each `0 ≤ b < d`. -/
 @[simp]
@@ -393,6 +465,12 @@ theorem toGLReal_apply (hn : n ≠ 0) (A : FixedDetMatrix m ℤ n) (i j : m) :
 theorem det_toGLReal (hn : n ≠ 0) (A : FixedDetMatrix m ℤ n) :
     ((toGLReal hn A).det : ℝ) = n := by
   rw [GeneralLinearGroup.val_det_apply, coe_toGLReal, ← Int.cast_det, A.property]
+
+/-- For `0 < n`, the determinant of `toGLReal hn.ne' A` is positive. -/
+theorem det_toGLReal_pos (hn : 0 < n) (A : FixedDetMatrix m ℤ n) :
+    0 < ((toGLReal hn.ne' A).det : ℝ) := by
+  rw [det_toGLReal]
+  exact_mod_cast hn
 
 /-- Left multiplication by `g ∈ SL(m, ℤ)` becomes multiplication by its image in `GL(m, ℝ)`. -/
 theorem toGLReal_smul (hn : n ≠ 0) (g : SpecialLinearGroup m ℤ) (A : FixedDetMatrix m ℤ n) :

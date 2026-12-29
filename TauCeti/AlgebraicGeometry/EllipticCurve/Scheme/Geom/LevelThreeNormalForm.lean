@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.AffineSection
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Glue
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.LevelThreeNormalForm
+public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.BaseChange
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.GroupLaw
 
@@ -66,6 +68,8 @@ over its copy `ULift.{u} ℤ[1/3, ζ₃][μ, 1/(μ³ - 1)]`
 * `TauCeti.AlgebraicGeometry.UniversalLevelThree.firstPointHom_left_comp_mulBy_three_left`,
   `TauCeti.AlgebraicGeometry.UniversalLevelThree.secondPointHom_left_ne_firstPointHom_left` and
   their siblings: the universal basis satisfies the conditions.
+* `WeierstrassCurve.UniversalLevelThree.smoothOfRelativeDimension_terminal_from`: the base of the
+  universal level-three normal form is smooth of relative dimension one over `Spec ℤ`.
 
 ## References
 
@@ -228,6 +232,14 @@ theorem secondPoint_ne_firstPoint_projModelNeg (s) :
     secondPoint.{u} s ≠ (firstPoint.{u} ≫ curveULift.projModelNeg) s :=
   (basis_conditions.2.2.2.2 s).2
 
+/-! ### Smoothness of the base -/
+
+/-- The base `Spec ℤ[1/3, ζ₃][μ, 1/(μ³ - 1)]` of the universal level-three normal form is smooth of
+relative dimension one over `Spec ℤ`, the terminal scheme. -/
+instance smoothOfRelativeDimension_terminal_from :
+    SmoothOfRelativeDimension 1 (terminal.from (Spec (.of (ULift.{u} Ring)))) :=
+  SmoothOfRelativeDimension.terminal_from_Spec_ulift 1
+
 end WeierstrassCurve.UniversalLevelThree
 
 namespace TauCeti.AlgebraicGeometry.UniversalLevelThree
@@ -246,33 +258,24 @@ noncomputable abbrev curveGeom :
 of the elliptic curve `curveGeom`. -/
 noncomputable def firstPointHom : 𝟙_ (Over (Spec (.of (ULift.{u} UniversalLevelThree.Ring)))) ⟶
     Over.mk curveGeom.{u}.structureMap :=
-  Over.homMk (UniversalLevelThree.firstPoint ≫
-    (toEllipticCurveGeomIso UniversalLevelThree.curveULift).inv) <| by
-      simp [← toEllipticCurveGeomIso_hom_projModelOver]
+  UniversalLevelThree.curveULift.affineSection UniversalLevelThree.equation_curveULift_zero
 
 /-- The point `(-(μ² + μ + 1), (μ² + μ + 1)(μ - ζ))` of the universal level-three normal form, as a
 point with values in the base of the elliptic curve `curveGeom`. -/
 noncomputable def secondPointHom : 𝟙_ (Over (Spec (.of (ULift.{u} UniversalLevelThree.Ring)))) ⟶
     Over.mk curveGeom.{u}.structureMap :=
-  Over.homMk (UniversalLevelThree.secondPoint ≫
-    (toEllipticCurveGeomIso UniversalLevelThree.curveULift).inv) <| by
-      simp [← toEllipticCurveGeomIso_hom_projModelOver]
+  UniversalLevelThree.curveULift.affineSection UniversalLevelThree.equation_curveULift_basisPoint
 
-/-- On the projective model, the point `(0, 0)` of `curveGeom` is `firstPoint`. -/
-@[simp]
-theorem firstPointHom_left :
-    firstPointHom.{u}.left =
-      UniversalLevelThree.firstPoint ≫
-        (toEllipticCurveGeomIso UniversalLevelThree.curveULift).inv :=
+/-- The first basis point of `curveGeom` is the section with affine coordinates `(0, 0)`. -/
+theorem firstPointHom_def : firstPointHom.{u} =
+    UniversalLevelThree.curveULift.affineSection UniversalLevelThree.equation_curveULift_zero :=
   (rfl)
 
-/-- On the projective model, the point `(-(μ² + μ + 1), (μ² + μ + 1)(μ - ζ))` of `curveGeom` is
-`secondPoint`. -/
-@[simp]
-theorem secondPointHom_left :
-    secondPointHom.{u}.left =
-      UniversalLevelThree.secondPoint ≫
-        (toEllipticCurveGeomIso UniversalLevelThree.curveULift).inv :=
+/-- The second basis point of `curveGeom` is the section with affine coordinates
+`(-(μ² + μ + 1), (μ² + μ + 1)(μ - ζ))`. -/
+theorem secondPointHom_def : secondPointHom.{u} =
+    UniversalLevelThree.curveULift.affineSection
+      UniversalLevelThree.equation_curveULift_basisPoint :=
   (rfl)
 
 end TauCeti.AlgebraicGeometry.UniversalLevelThree
@@ -589,7 +592,7 @@ private theorem isLevelThree_curveGeom_iff
   · exact IsPullback.of_right (by simpa using hg) (by simpa using hg.w) hiso
   · refine and_congr ?_ (and_congr ?_ ?_) <;>
     · rw [← cancel_mono (toEllipticCurveGeomIso curveULift).hom]
-      simp
+      simp [firstPointHom_def, secondPointHom_def, firstPoint_def, secondPoint_def]
 
 include hP hQ hP₀ hQ₀ hP₃ hQ₃ hQP in
 variable (E) in
@@ -635,7 +638,8 @@ private theorem basisHom_conditions :
     ⟨𝟙 _, (toEllipticCurveGeomIso curveULift).hom,
       IsPullback.of_horiz_isIso
         ⟨by rw [toEllipticCurveGeomIso_hom_projModelOver, Category.comp_id]⟩,
-      by rw [zero_toEllipticCurveGeomIso_hom, Category.id_comp], by simp, by simp⟩
+      by rw [zero_toEllipticCurveGeomIso_hom, Category.id_comp],
+      by simp [firstPointHom_def, firstPoint_def], by simp [secondPointHom_def, secondPoint_def]⟩
 
 /-- The point `(0, 0)` of `curveGeom` misses the zero section at every point of the base. -/
 theorem firstPointHom_left_ne_zero (s) : firstPointHom.{u}.left s ≠ curveGeom.zero s :=

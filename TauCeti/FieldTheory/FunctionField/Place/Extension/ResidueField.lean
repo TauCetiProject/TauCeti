@@ -51,11 +51,15 @@ for finite `F' / F` are proved in
 
 ## Main results
 
+* `TauCeti.Place.hasExtension_valuation_of_restrict_eq`: the valuation of a place over `P` extends
+  that of `P`.
 * `TauCeti.Place.isAlgebraic_residueField_restrict`: the residue extension of an integral
   extension of places is algebraic.
 * `TauCeti.Place.one_le_relativeDegree`: `1 ≤ f(P' ∣ P)` when the residue extension `F'_{P'} / F_P`
   is finite-dimensional.
 * `TauCeti.Place.relativeDegree_self`: along the identity extension, `f(P ∣ P) = 1`.
+* `TauCeti.Place.degree_restrict_self`: along the identity extension, shrinking the constant field
+  from `k'` to `k` multiplies the degree of a place by `[k' : k]`.
 * `TauCeti.Place.finrank_mul_degree_eq_relativeDegree_mul_degree_restrict`:
   `[k' : k] · deg P' = f(P' ∣ P) · deg P`, the comparison of the degrees of `P'` and of the place
   it lies over.
@@ -109,6 +113,16 @@ residue-field extension. -/
 instance instHasExtensionValuation :
     Valuation.HasExtension (P'.restrict k F).valuation P'.valuation where
   val_isEquiv_comap := ((restrict_eq_iff_isEquiv_comap k F P' (P'.restrict k F)).mp rfl).symm
+
+variable {k F} in
+omit P' in
+/-- The valuation of a place `P'` over `P` extends the valuation of `P`. This is
+`TauCeti.Place.instHasExtensionValuation` indexed by the places over a fixed `P`. -/
+instance hasExtension_valuation_of_restrict_eq (P : Place k F)
+    (P' : {P' : Place k' F' // P'.restrict k F = P}) :
+    P.valuation.HasExtension P'.val.valuation := by
+  obtain ⟨P', rfl⟩ := P'
+  exact instHasExtensionValuation k F P'
 
 /-- The valuation ring of the restriction is carried into the valuation ring of `P'`, so the
 latter is an algebra over the former. -/
@@ -452,6 +466,13 @@ theorem relativeDegree_self (P : Place k' F) : relativeDegree k F P = 1 := by
     Subtype.ext (by simp [coe_algebraMap_integers])
   exact ⟨IsLocalRing.residue _ ⟨y.val, hmem⟩,
     (IsLocalRing.ResidueField.algebraMap_residue _).trans (congrArg _ hmap)⟩
+
+/-- **Along the identity extension, shrinking the constant field from `k'` to `k` multiplies the
+degree by `[k' : k]`**: `deg (P|_F) = [k' : k] · deg P` for `P : Place k' F`. -/
+@[simp]
+theorem degree_restrict_self (P : Place k' F) :
+    (P.restrict k F).degree = Module.finrank k k' * P.degree := by
+  simpa using (finrank_mul_degree_eq_relativeDegree_mul_degree_restrict k F P).symm
 
 end Self
 

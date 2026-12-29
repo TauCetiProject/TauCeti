@@ -36,6 +36,9 @@ and `SO(q)` is instead the kernel of the Dickson invariant.
   matrices preserving `q_A`.
 * `TauCeti.QuadraticOrthogonal.coe_detKernelPointsMulEquiv_mapValue`: the points identification
   is natural in the value algebra.
+* `TauCeti.QuadraticOrthogonal.coe_pointsMulEquiv_quotientPointsHom_of_mkQuotient_comp`: a group
+  mapping compatibly to a closed subgroup of `O(q)` and to `ker(det) ⊆ O(q)` has the same matrices
+  in both.
 * `TauCeti.QuadraticOrthogonal.detKernelPointsSubgroup_fin_one_eq_bot`: in rank one the group is
   trivial.
 
@@ -64,6 +67,12 @@ noncomputable def detKernelHopfIdeal : HopfIdeal R (GeneralLinear.coordinateHopf
 theorem detKernelHopfIdeal_def :
     detKernelHopfIdeal R n q = definingHopfIdeal R n q ⊔ SpecialLinear.definingHopfIdeal R n :=
   (rfl)
+
+/-- The Hopf ideal of `O(q)` is contained in that of `ker(det) ⊆ O(q)`. -/
+theorem definingHopfIdeal_le_detKernelHopfIdeal :
+    definingHopfIdeal R n q ≤ detKernelHopfIdeal R n q := by
+  rw [detKernelHopfIdeal_def]
+  exact le_sup_left
 
 /-- The coordinate Hopf algebra of `ker(det) ⊆ O(q)`. -/
 noncomputable abbrev detKernelCoordinateHopfAlgebra : _root_.CommHopfAlgCat.{u} R :=
@@ -170,6 +179,35 @@ theorem coe_detKernelPointsMulEquiv_mapValue {B : Type*} [CommRing B] [Algebra R
         (detKernelPointsMulEquiv R n q A p : GL (Fin n) A) := by
   rw [← detKernelPointsMulEquiv_coe, ← detKernelPointsMulEquiv_coe,
     ← GeneralLinear.pointsMulEquiv_mapValue, CommHopfAlgCat.mapValue_quotientPointsHom]
+
+variable {R n q A} in
+/-- **Comparison of matrices in a closed subgroup of `O(q)` and in `ker(det) ⊆ O(q)`**: let `g` and
+`f` be the coordinate morphisms of homomorphisms from an affine group `K` to the closed subgroup of
+`O(q)` cut out by `J`, and to `ker(det) ⊆ O(q)`. If they agree as homomorphisms to `O(q)`, then the
+images of a point of `K` under both have the same matrix. -/
+theorem coe_pointsMulEquiv_quotientPointsHom_of_mkQuotient_comp
+    (J : HopfIdeal R (coordinateHopfAlgebra R n q)) {K : _root_.CommHopfAlgCat.{u} R}
+    (g : CommHopfAlgCat.quotient (coordinateHopfAlgebra R n q) J ⟶ K)
+    (f : detKernelCoordinateHopfAlgebra R n q ⟶ K)
+    (hgf : CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra R n q) J ≫ g =
+      CommHopfAlgCat.quotientMapOfLe (GeneralLinear.coordinateHopfAlgebra R n)
+        (definingHopfIdeal_le_detKernelHopfIdeal R n q) ≫ f)
+    (p : HopfAlgebra.points (R := R) (H := K) (CommAlgCat.of R A)) :
+    (pointsMulEquiv R n q A
+        (CommHopfAlgCat.quotientPointsHom (coordinateHopfAlgebra R n q) J (CommAlgCat.of R A)
+          ((CommHopfAlgCat.Hom.mapPointsFunctor g).app (CommAlgCat.of R A) p)) : GL (Fin n) A) =
+      detKernelPointsMulEquiv R n q A
+        ((CommHopfAlgCat.Hom.mapPointsFunctor f).app (CommAlgCat.of R A) p) := by
+  -- Both sides are the matrix of the image of `p` in `GLₙ`.
+  have hJ := CommHopfAlgCat.mapPointsFunctor_eq_quotientPointsHom_of_mkQuotient_comp J g _ hgf
+    (CommAlgCat.of R A) p
+  have hO := CommHopfAlgCat.mapPointsFunctor_eq_quotientPointsHom_of_mkQuotient_comp
+    (definingHopfIdeal R n q) _ _ (CommHopfAlgCat.mkQuotient_comp_quotientMapOfLe_assoc _
+      (definingHopfIdeal_le_detKernelHopfIdeal R n q) f) (CommAlgCat.of R A) p
+  have hdet := CommHopfAlgCat.mapPointsFunctor_eq_quotientPointsHom_of_mkQuotient_comp
+    (detKernelHopfIdeal R n q) f _ rfl (CommAlgCat.of R A) p
+  rw [← pointsMulEquiv_coe, ← hJ, ← hO, hdet]
+  exact detKernelPointsMulEquiv_coe R n q A _
 
 end Points
 

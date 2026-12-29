@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.GroupWithZero.OrderIso
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
+import TauCeti.Topology.Order.Monotone.JointContinuity
 
 /-!
 # Extending and splicing order isomorphisms of the nonnegative half-line
@@ -22,15 +23,18 @@ Proposition 5.3, (5.18), pp. 119–120.
 
 Time changes can also be cut and pasted. The kink `NNReal.kinkOrderIso c σ hσ` is the identity
 on `[0, c]` and has slope `σ` after `c`. Following a time change `e₁` up to `u` and then
-`e₁ u + e₂ (· - u)` is a time change (`OrderIso.exists_concat`); a time change fixing `s` induces
-the time change `t ↦ r (s + t) - s` of the times after `s` (`OrderIso.exists_shift`); and for
-`a < u, v < b` some time change sends `u` to `v` while fixing every time outside `(a, b)`
-(`NNReal.exists_orderIso_apply_eq_of_lt`). For positive `u` and `v`, such a time change can move
-only times within `2 * dist v u` of `u`, keeping them there
+`e₁ u + e₂ (· - u)` is a time change (`OrderIso.exists_concat`); a time change `r` sending `u` to
+`v` induces the time change `t ↦ r (u + t) - v` from the times after `u` to those after `v`
+(`OrderIso.exists_shift`); and for `a < u, v < b` some time change sends `u` to `v` while fixing
+every time outside `(a, b)` (`NNReal.exists_orderIso_apply_eq_of_lt`). For positive `u` and `v`,
+such a time change can move only times within `2 * dist v u` of `u`, keeping them there
 (`NNReal.exists_orderIso_apply_eq_of_pos`). These are the moves used to align càdlàg paths at a
 prescribed time, as in P. Billingsley, *Convergence of Probability Measures*, second edition,
-Wiley, 1999, §16, Lemma 1, p. 167. Uniform convergence of time changes to the identity gives
-convergence at each time (`OrderIso.tendsto_apply_of_tendsto_iSup_edist`).
+Wiley, 1999, §16, Lemma 1, p. 167. Two families of time changes converging pointwise to the identity
+can also be spliced at a time `s > 0` so that the resulting time changes send `s` to prescribed
+positive times tending to `s` (`OrderIso.exists_tendsto_splice`). Uniform convergence of
+time changes to the identity gives convergence at each time
+(`OrderIso.tendsto_apply_of_tendsto_iSup_edist`).
 -/
 
 public section
@@ -90,21 +94,22 @@ theorem exists_concat (e₁ e₂ : ℝ≥0 ≃o ℝ≥0) (h : e₁ u = v) :
     exact (ite_eq_left le_rfl).trans (by simp [h, h0])
   · exact ite_eq_right (not_le.2 ht)
 
-/-- **Shift of a time change.** A time change fixing `s` induces the time change
-`t ↦ r (s + t) - s` of the times after `s`. -/
-theorem exists_shift (r : ℝ≥0 ≃o ℝ≥0) {s : ℝ≥0} (h : r s = s) :
-    ∃ φ : ℝ≥0 ≃o ℝ≥0, ∀ t, φ t = r (s + t) - s := by
-  have inv (r : ℝ≥0 ≃o ℝ≥0) (h : r s = s) (t : ℝ≥0) : r.symm (s + (r (s + t) - s)) - s = t := by
-    have hs : s ≤ r (s + t) := h.symm.le.trans (r.monotone le_self_add)
-    rw [add_tsub_cancel_of_le hs, symm_apply_apply, add_tsub_cancel_left]
-  have h' : r.symm s = s := by rw [← h, symm_apply_apply, h]
+/-- **Shift of a time change.** A time change sending `u` to `v` induces the time change
+`t ↦ r (u + t) - v` from the times after `u` to the times after `v`. -/
+theorem exists_shift (r : ℝ≥0 ≃o ℝ≥0) (h : r u = v) :
+    ∃ φ : ℝ≥0 ≃o ℝ≥0, ∀ t, φ t = r (u + t) - v := by
+  have inv {u v : ℝ≥0} (r : ℝ≥0 ≃o ℝ≥0) (h : r u = v) (t : ℝ≥0) :
+      r.symm (v + (r (u + t) - v)) - u = t := by
+    have hv : v ≤ r (u + t) := h.symm.le.trans (r.monotone le_self_add)
+    rw [add_tsub_cancel_of_le hv, symm_apply_apply, add_tsub_cancel_left]
+  have h' : r.symm v = u := by rw [← h, symm_apply_apply]
   exact ⟨Equiv.toOrderIso
-    { toFun t := r (s + t) - s
-      invFun t := r.symm (s + t) - s
+    { toFun t := r (u + t) - v
+      invFun t := r.symm (v + t) - u
       left_inv := inv r h
       right_inv t := by simpa using inv r.symm h' t }
-    (fun _ _ htt' ↦ tsub_le_tsub_right (r.monotone (by gcongr)) s)
-    (fun _ _ htt' ↦ tsub_le_tsub_right (r.symm.monotone (by gcongr)) s), fun _ ↦ rfl⟩
+    (fun _ _ htt' ↦ tsub_le_tsub_right (r.monotone (by gcongr)) v)
+    (fun _ _ htt' ↦ tsub_le_tsub_right (r.symm.monotone (by gcongr)) u), fun _ ↦ rfl⟩
 
 end Concat
 
@@ -280,3 +285,98 @@ theorem exists_orderIso_apply_eq_of_pos {u v : ℝ≥0} (hu : 0 < u) (hv : 0 < v
   · simpa [hb] using φ.monotone ht.2.le
 
 end NNReal
+
+namespace OrderIso
+
+variable {ι : Type*} {l : Filter ι} {s : ℝ≥0}
+
+/-- If `u i → s` and `v i → s`, and `e i` moves only times within `2 * dist (v i) (u i)` of `u i`,
+then eventually `e i` fixes `f (i, t)`, for every `f` with a limit other than `s`. -/
+private theorem eventually_apply_eq_self {e : ι → ℝ≥0 ≃o ℝ≥0} {u v : ι → ℝ≥0}
+    (hu : Tendsto u l (𝓝 s)) (hv : Tendsto v l (𝓝 s))
+    (he : ∀ i t, e i t = t ∨ (dist t (u i) ≤ 2 * dist (v i) (u i) ∧
+      dist (e i t) (u i) ≤ 2 * dist (v i) (u i)))
+    {f : ι × ℝ≥0 → ℝ≥0} {t : ℝ≥0} (ht : t ≠ s) (hf : Tendsto f (l ×ˢ 𝓝 t) (𝓝 t)) :
+    ∀ᶠ p in l ×ˢ 𝓝 t, e p.1 (f p) = f p := by
+  have h₁ : Tendsto (fun p : ι × ℝ≥0 ↦ 2 * dist (v p.1) (u p.1)) (l ×ˢ 𝓝 t) (𝓝 0) := by
+    simpa [Function.comp_def] using ((hv.dist hu).const_mul 2).comp tendsto_fst
+  have h₂ := hf.dist (hu.comp (tendsto_fst (g := 𝓝 t)))
+  filter_upwards [h₁.eventually_lt h₂ (dist_pos.2 ht)] with p hp
+  exact (he p.1 (f p)).resolve_right fun h ↦ hp.not_ge h.1
+
+/-- Time changes converging to the identity at each time before `s` can be replaced by time changes
+converging to the identity at every time, eventually unchanged near each time before `s`. -/
+private theorem exists_tendsto_eventually_eq_of_lt {r : ι → ℝ≥0 ≃o ℝ≥0}
+    (hr : ∀ t < s, Tendsto (fun i ↦ r i t) l (𝓝 t)) :
+    ∃ m : ι → ℝ≥0 ≃o ℝ≥0, (∀ t, Tendsto (fun i ↦ m i t) l (𝓝 t)) ∧
+      ∀ t < s, ∀ᶠ p in l ×ˢ 𝓝 t, m p.1 p.2 = r p.1 p.2 := by
+  -- Continue `r i` by translation from the time `u i`, with `u i ≤ s` and `r i (u i) ≤ s`.
+  let u (i : ι) : ℝ≥0 := min s ((r i).symm s)
+  have hus (i : ι) : u i ≤ s := min_le_left _ _
+  have hrus (i : ι) : r i (u i) ≤ s := (r i).le_symm_apply.1 (min_le_right _ _)
+  have hu (t : ℝ≥0) (ht : t < s) : ∀ᶠ i in l, t < u i :=
+    ((hr t ht).eventually_lt_const ht).mono fun i hi ↦ lt_min ht ((r i).lt_symm_apply.2 hi)
+  choose m hm₁ hm₂ using fun i ↦ (r i).exists_concat (.refl ℝ≥0) (rfl : r i (u i) = r i (u i))
+  refine ⟨m, fun t ↦ ?_, fun t ht ↦ ?_⟩
+  · rcases lt_or_ge t s with ht | ht
+    · exact (hr t ht).congr' ((hu t ht).mono fun i hi ↦ (hm₁ i t hi.le).symm)
+    have hu' : Tendsto u l (𝓝 s) :=
+      tendsto_order.2 ⟨hu, fun a ha ↦ .of_forall fun i ↦ (hus i).trans_lt ha⟩
+    have hru : Tendsto (fun i ↦ r i (u i)) l (𝓝 s) := by
+      refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun a ha ↦ .of_forall fun i ↦ (hrus i).trans_lt ha⟩
+      obtain ⟨b, hab, hb⟩ := exists_between ha
+      filter_upwards [hu b hb, (hr b hb).eventually_const_lt hab] with i h₁ h₂
+      exact h₂.trans ((r i).strictMono h₁)
+    simpa [hm₂ _ t ((hus _).trans ht), add_tsub_cancel_of_le ht] using
+      hru.add (hu'.const_sub t)
+  · obtain ⟨b, htb, hb⟩ := exists_between ht
+    filter_upwards [(hu b hb).prod_mk (Iio_mem_nhds htb)] with p hp
+    exact hm₁ _ _ ((mem_Iio.1 hp.2).trans hp.1).le
+
+/-- **Splicing at a moving time.** Let the time changes `r i` converge to the identity at each time
+before `s`, let the time changes `q i` converge pointwise to the identity, and let the times
+`c i > 0` tend to `s > 0`. Some time changes `φ i` send `s` to `c i`, converge pointwise to the
+identity, and eventually agree with `r i` near every time before `s` and with `s + q i (· - s)` near
+every time after `s`. -/
+theorem exists_tendsto_splice {r q : ι → ℝ≥0 ≃o ℝ≥0} {c : ι → ℝ≥0} (hs : 0 < s)
+    (hr : ∀ t < s, Tendsto (fun i ↦ r i t) l (𝓝 t)) (hq : ∀ t, Tendsto (fun i ↦ q i t) l (𝓝 t))
+    (hc0 : ∀ i, 0 < c i) (hc : Tendsto c l (𝓝 s)) :
+    ∃ φ : ι → ℝ≥0 ≃o ℝ≥0, (∀ i, φ i s = c i) ∧ (∀ t, Tendsto (fun i ↦ φ i t) l (𝓝 t)) ∧
+      (∀ t < s, ∀ᶠ p in l ×ˢ 𝓝 t, φ p.1 p.2 = r p.1 p.2) ∧
+      ∀ t, s < t → ∀ᶠ p in l ×ˢ 𝓝 t, φ p.1 p.2 = s + q p.1 (p.2 - s) := by
+  -- Only the times before `s` matter for `r i`: replace it by `m i`, tending to the identity.
+  obtain ⟨m, hm, hmr⟩ := exists_tendsto_eventually_eq_of_lt hr
+  -- Splice `m i` and `q i` at `s`, after moving `m i s` to `s` by `ρ i`; then move `s` to `c i`.
+  choose ρ hρs hρ using fun i ↦
+    NNReal.exists_orderIso_apply_eq_of_pos (pos_of_gt ((m i).strictMono hs)) hs
+  choose θ hθs hθ using fun i ↦ NNReal.exists_orderIso_apply_eq_of_pos hs (hc0 i)
+  choose ψ hψ₁ hψ₂ using fun i ↦ ((m i).trans (ρ i)).exists_concat (q i) (hρs i)
+  have hmt (t : ℝ≥0) : Tendsto (fun p : ι × ℝ≥0 ↦ m p.1 p.2) (l ×ˢ 𝓝 t) (𝓝 t) :=
+    Eventually.tendsto_prod_nhds_of_monotone (.of_forall fun i ↦ (m i).monotone) hm continuousAt_id
+  have hqt (t : ℝ≥0) (ht : s < t) :
+      Tendsto (fun p : ι × ℝ≥0 ↦ s + q p.1 (p.2 - s)) (l ×ˢ 𝓝 t) (𝓝 t) := by
+    have hq' : Tendsto (fun p : ι × ℝ≥0 ↦ q p.1 p.2) (l ×ˢ 𝓝 (t - s)) (𝓝 (t - s)) :=
+      Eventually.tendsto_prod_nhds_of_monotone (.of_forall fun i ↦ (q i).monotone) hq
+        continuousAt_id
+    simpa [Function.comp_def, add_tsub_cancel_of_le ht.le] using
+      (hq'.comp (tendsto_fst.prodMk (tendsto_snd.sub_const s))).const_add s
+  have hlt (t : ℝ≥0) (ht : t < s) :
+      ∀ᶠ p in l ×ˢ 𝓝 t, (ψ p.1).trans (θ p.1) p.2 = r p.1 p.2 := by
+    filter_upwards [eventually_apply_eq_self (hm s) tendsto_const_nhds hρ ht.ne (hmt t),
+      eventually_apply_eq_self tendsto_const_nhds hc hθ ht.ne (hmt t),
+      tendsto_snd.eventually (Iio_mem_nhds ht), hmr t ht] with p h₁ h₂ h₃ h₄
+    simp [← h₄, hψ₁ _ _ (mem_Iio.1 h₃).le, h₁, h₂]
+  have hgt (t : ℝ≥0) (ht : s < t) :
+      ∀ᶠ p in l ×ˢ 𝓝 t, (ψ p.1).trans (θ p.1) p.2 = s + q p.1 (p.2 - s) := by
+    filter_upwards [eventually_apply_eq_self tendsto_const_nhds hc hθ ht.ne' (hqt t ht),
+      tendsto_snd.eventually (Ioi_mem_nhds ht)] with p h₁ h₂
+    simp [hψ₂ _ _ (mem_Ioi.1 h₂).le, h₁]
+  have hφs (i : ι) : (ψ i).trans (θ i) s = c i := by simp [hψ₁, hρs, hθs]
+  refine ⟨fun i ↦ (ψ i).trans (θ i), hφs, fun t ↦ ?_, hlt, hgt⟩
+  have hpair : Tendsto (fun i ↦ (i, t)) l (l ×ˢ 𝓝 t) := tendsto_id.prodMk tendsto_const_nhds
+  rcases lt_trichotomy t s with ht | rfl | ht
+  · exact (hr t ht).congr' (.symm (hpair.eventually (hlt t ht)))
+  · exact hc.congr fun i ↦ (hφs i).symm
+  · exact ((hqt t ht).congr' (.symm (hgt t ht))).comp hpair
+
+end OrderIso

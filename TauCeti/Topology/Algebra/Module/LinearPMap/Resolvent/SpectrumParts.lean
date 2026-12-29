@@ -166,6 +166,12 @@ theorem mem_pointSpectrum_iff_exists :
   simp only [not_forall, exists_prop, smulSub_apply, sub_eq_zero, ne_eq, Submodule.coe_eq_zero]
   exact exists_congr fun x ↦ ⟨fun h ↦ ⟨h.2, h.1.symm⟩, fun h ↦ ⟨h.2.symm, h.1⟩⟩
 
+/-- A scalar is in the point spectrum exactly when the kernel of the shift `z • I - A` is
+nontrivial. -/
+theorem mem_pointSpectrum_iff_ker_smulSub_ne_bot :
+    z ∈ A.pointSpectrum ↔ LinearMap.ker (A.smulSub z) ≠ ⊥ := by
+  rw [mem_pointSpectrum_iff, ← funext (A.smulSub_apply z), ne_eq, LinearMap.ker_eq_bot]
+
 /-- For an everywhere defined linear map, the point spectrum is the set of eigenvalues in the sense
 of Mathlib's `Module.End.HasEigenvalue`. -/
 @[simp]

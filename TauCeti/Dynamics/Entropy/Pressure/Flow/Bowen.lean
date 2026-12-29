@@ -87,7 +87,8 @@ theorem pressureNetSum_timeOne_le_flowPressureNetSum (ϕ : Flow ℝ X) (F : C(X,
     pressureNetSum (ϕ 1) (flowTimeOnePotential ϕ F) U n ≤ flowPressureNetSum ϕ F U n := by
   rw [pressureNetSum_le_iff]
   intro s hs
-  have h := flowBowenEntourage_subset_dynEntourage ϕ U n
+  have h := flowBowenEntourage_subset_dynEntourage ϕ U zero_le_one n
+  rw [mul_one] at h
   have hs' : (s : Set X).PairwiseDisjoint fun x ↦ (flowBowenEntourage ϕ U n).inv.ball x :=
     PairwiseDisjoint.mono hs.2 fun _ ↦ by gcongr
   simp only [birkhoffSum_flowTimeOnePotential]
@@ -101,6 +102,7 @@ theorem flowPressureNetSum_le_pressureNetSum_timeOne (ϕ : Flow ℝ X) (F : C(X,
     flowPressureNetSum ϕ F U n ≤ pressureNetSum (ϕ 1) (flowTimeOnePotential ϕ F) V n := by
   refine (ϕ.flowPressureNetSum_le_iff F).2 fun s hs ↦ ?_
   have h := dynEntourage_subset_flowBowenEntourage ϕ hV hn
+  rw [mul_one] at h
   have hs' : IsDynNetIn (ϕ 1) univ V n s :=
     ⟨subset_univ _, PairwiseDisjoint.mono hs fun _ ↦ by gcongr⟩
   simpa only [birkhoffSum_flowTimeOnePotential] using
@@ -154,7 +156,7 @@ theorem flowTopologicalPressure_eq_iSup_expGrowthSup_flowPressureNetSum [Compact
   refine (iSup₂_mono fun U _ ↦ expGrowthSup_monotone fun n ↦
     pressureNetSum_timeOne_le_flowPressureNetSum ϕ F U n).antisymm (iSup₂_le fun U hU ↦ ?_)
   obtain ⟨V, hV, hcontrol⟩ :=
-    exists_mem_uniformity_forall_mem_flow_mem_of_isCompact ϕ isCompact_Icc hU
+    ϕ.exists_mem_uniformity_forall_mem_flow_mem_of_isCompact isCompact_Icc hU
   refine le_iSup₂_of_le V hV (expGrowthSup_eventually_monotone ?_)
   filter_upwards [eventually_gt_atTop (0 : ℕ)] with n hn
   exact flowPressureNetSum_le_pressureNetSum_timeOne ϕ F hcontrol hn

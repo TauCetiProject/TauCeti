@@ -93,17 +93,14 @@ theorem fittingIdeal_quotient_comap_subtype_idealOfVars_sq :
     refine (mkQ_surjective _).comp ?_
     rw [← LinearMap.range_eq_top, LinearMap.range_codRestrict, Fintype.range_linearCombination,
       comap_subtype_self]
-  have htop := fittingIdeal_eq_top_of_surjective hπ (k := Fintype.card σ + 0) (by simp)
   have hann : 𝔪 ≤ Module.annihilator (MvPolynomial σ k)
       (𝔪 ⧸ comap (Submodule.subtype 𝔪) (𝔪 ^ 2)) := fun r hr ↦
     mem_annihilator_quotient_iff.2 fun x ↦ by
       rw [mem_comap, subtype_apply, coe_smul, smul_eq_mul, sq]
       exact Ideal.mul_mem_mul hr x.property
-  calc 𝔪 ^ Fintype.card σ
-      ≤ Module.annihilator _ _ ^ Fintype.card σ * fittingIdeal _ _ (Fintype.card σ + 0) := by
-        rw [htop, Ideal.mul_top]
-        exact Ideal.pow_right_mono hann _
-    _ ≤ _ := annihilator_pow_mul_fittingIdeal_add_le _ _
+  exact (Ideal.pow_right_mono hann _).trans
+    (by simpa [Module.finrank_fintype_fun_eq_card] using
+      annihilator_pow_finrank_le_fittingIdeal_zero hπ)
 
 /-- **The Fitting ideal of a submodule need not contain that of the module.** Over a nontrivial
 commutative ring `k`, for instance a field, with at least three variables, `𝔪 / 𝔪²`,

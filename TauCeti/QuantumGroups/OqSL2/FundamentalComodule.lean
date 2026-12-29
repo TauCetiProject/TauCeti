@@ -40,6 +40,20 @@ noncomputable def fundamentalComodule (q : ℂ) [Fact (q ≠ 0)] :
         intro i j
         simpa only [Matrix.one_apply] using counit_fundamentalMatrix q i j)))
 
+/-- In column coordinates the fundamental comodule has the defining coefficient matrix. -/
+theorem coefficientMatrix_fundamentalComodule (q : ℂ) [Fact (q ≠ 0)] :
+    letI := fundamentalComodule q
+    Comodule.coefficientMatrix (C := OqSL2 q) (Pi.basisFun ℂ (Fin 2)) = fundamentalMatrix q := by
+  unfold fundamentalComodule
+  exact Comodule.coefficientMatrix_matrixComodule _ _ _ _
+
+/-- In column coordinates the fundamental comodule has a unitary coefficient matrix. -/
+theorem coefficientMatrix_fundamentalComodule_mem_unitary (q : ℂ)
+    [Fact (IsSelfAdjoint q)] [Fact (q ≠ 0)] :
+    letI := fundamentalComodule q
+    Comodule.coefficientMatrix (C := OqSL2 q) (Pi.basisFun ℂ (Fin 2)) ∈ unitary _ := by
+  rw [coefficientMatrix_fundamentalComodule q]
+  exact fundamentalMatrix_mem_unitary q
 
 end TauCeti.OqSL2
 

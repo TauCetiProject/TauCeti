@@ -5,14 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Order.Filter.Extr
 public import Mathlib.Topology.Order.LocalExtr
 public import TauCeti.Geometry.Neuromanifold.LinearAutoencoder.Loss
 import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 import TauCeti.Data.Matrix.Basis
+import TauCeti.Geometry.Neuromanifold.LinearAutoencoder.LocalMin
 import TauCeti.Topology.Algebra.Module.AddSMul
 
 /-!
-# The square loss of a linear autoencoder has no local maximum
+# Local extrema of the square loss of a linear autoencoder
 
 Let `X` be a real `n × m` data matrix whose columns are the samples, and let
 `linearAutoencoderLoss X q = ‖X - B A X‖²` be the square loss of the linear autoencoder
@@ -27,10 +29,19 @@ maximum this forces `A X = 0` (directions `(0, dB)`) and `B = 0` (directions `(d
 is then `‖X‖²` on the whole set `{B = 0}`, so moving the encoder to some `A'` with `A' X ≠ 0`
 gives nearby local maxima at which `A' X = 0` fails.
 
+Together with the absence of spurious local minima
+(`IsLocalMin.isMinOn_linearAutoencoderLoss`), this shows that the local extrema of the loss are
+exactly its global minima, with no hypothesis on `p` or `X`
+(`TauCeti.Neuromanifold.isLocalExtr_linearAutoencoderLoss_iff`): when `p = 0` or `X = 0` the loss is
+constant, so every parameter is a global minimum. In particular every critical point that is not a
+global minimum is a saddle point, neither a local minimum nor a local maximum.
+
 ## Main statements
 
 * `TauCeti.Neuromanifold.not_isLocalMax_linearAutoencoderLoss`: for `p ≠ 0` and `X ≠ 0` the loss
   has no local maximum.
+* `TauCeti.Neuromanifold.isLocalExtr_linearAutoencoderLoss_iff`: a parameter is a local extremum
+  of the loss exactly when it is a global minimum.
 
 ## References
 
@@ -123,5 +134,34 @@ theorem not_isLocalMax_linearAutoencoderLoss {X : Matrix (Fin n) ι ℝ} (hX : X
   have h := congr_fun (congr_fun (mul_eq_zero_of_isLocalMax_fst hmax l) k) t
   apply mul_ne_zero hs0 hlt
   simpa [d, Matrix.add_mul, hA] using h
+
+/-- If the hidden width `p` is `0` or the data `X` are `0`, the loss is constant, so every
+parameter is a global minimum. -/
+private theorem isMinOn_linearAutoencoderLoss_of_eq_zero_or {X : Matrix (Fin n) ι ℝ}
+    (h : X = 0 ∨ p = 0) (q : Matrix (Fin p) (Fin n) ℝ × Matrix (Fin n) (Fin p) ℝ) :
+    IsMinOn (linearAutoencoderLoss X) Set.univ q := by
+  have hconst (r : Matrix (Fin p) (Fin n) ℝ × Matrix (Fin n) (Fin p) ℝ) :
+      linearAutoencoderLoss X r = ‖X‖ ^ 2 := by
+    rw [linearAutoencoderLoss_eq_frobenius_norm_sq]
+    rcases h with rfl | rfl
+    · simp
+    · rw [show r.2 = 0 from Matrix.ext fun _ j => j.elim0, Matrix.zero_mul, Matrix.zero_mul,
+        sub_zero]
+  exact isMinOn_univ_iff.2 fun r => (hconst q).trans_le (hconst r).ge
+
+/-- **The local extrema of the square loss of a linear autoencoder are its global minima.** A
+parameter `(A, B)` is a local minimum or a local maximum of `linearAutoencoderLoss X` exactly when
+it is a global minimum. In particular every critical point that is not a global minimum is a
+saddle point: neither a local minimum nor a local maximum. There is no assumption on the data `X`
+or on the sizes. -/
+theorem isLocalExtr_linearAutoencoderLoss_iff {X : Matrix (Fin n) ι ℝ}
+    {q : Matrix (Fin p) (Fin n) ℝ × Matrix (Fin n) (Fin p) ℝ} :
+    IsLocalExtr (linearAutoencoderLoss X) q ↔ IsMinOn (linearAutoencoderLoss X) Set.univ q := by
+  refine ⟨fun h => h.elim IsLocalMin.isMinOn_linearAutoencoderLoss fun hmax => ?_,
+    fun h => h.isExtrOn.isLocalExtr univ_mem⟩
+  by_cases hXp : X = 0 ∨ p = 0
+  · exact isMinOn_linearAutoencoderLoss_of_eq_zero_or hXp q
+  · push Not at hXp
+    exact absurd hmax (not_isLocalMax_linearAutoencoderLoss hXp.1 hXp.2 q)
 
 end TauCeti.Neuromanifold

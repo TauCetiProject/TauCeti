@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.ThricePuncturedSphere.Exchange
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
+import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 
@@ -284,19 +285,15 @@ private theorem approximatesLinearOn_exchangeMap (hc : |c| ≤ 1) :
   rw [h]
   simpa using (lipschitzWith_exchangeShift hc).prodMk (LipschitzWith.const (0 : ℝ))
 
-private theorem one_half_lt_inv_nnnorm_refl :
-    (1 / 2 : ℝ≥0) < ‖((ContinuousLinearEquiv.refl ℝ (ℝ × ℝ)).symm : ℝ × ℝ →L[ℝ] ℝ × ℝ)‖₊⁻¹ := by
-  rw [ContinuousLinearEquiv.refl_symm, ContinuousLinearEquiv.coe_refl,
-    ContinuousLinearMap.nnNorm_id, inv_one]
-  norm_num
-
 /-- For `|c| ≤ 1` the map `Φ_c` is injective. -/
 theorem injective_exchangeMap (hc : |c| ≤ 1) : Injective (exchangeMap c) :=
-  injOn_univ.1 <| (approximatesLinearOn_exchangeMap hc).injOn (Or.inr one_half_lt_inv_nnnorm_refl)
+  injOn_univ.1 <| (approximatesLinearOn_exchangeMap hc).injOn
+    (subsingleton_or_lt_inv_nnNorm_refl_symm (by norm_num))
 
 /-- For `|c| ≤ 1` the map `Φ_c` is surjective. -/
 theorem surjective_exchangeMap (hc : |c| ≤ 1) : Surjective (exchangeMap c) :=
-  (approximatesLinearOn_exchangeMap hc).surjective (Or.inr one_half_lt_inv_nnnorm_refl)
+  (approximatesLinearOn_exchangeMap hc).surjective
+    (subsingleton_or_lt_inv_nnNorm_refl_symm (by norm_num))
 
 /-- For `|c| ≤ 1` the diffeomorphism `Φ_c` preserves orientation: its Jacobian determinant is
 `1 + ∂_s` of the displacement, which is at least `1/2`. -/
@@ -829,10 +826,10 @@ section Manifold
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
   {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
 
-/-- If `u` is `C¹` on `S`, then so is `u ∘ Φ_c`. -/
-theorem contMDiffOn_comp_exchangeMap (hc : |c| ≤ 1)
-    {u : ℝ × ℝ → M} (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) :
-    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (u ∘ exchangeMap c) thricePuncturedSphereReal :=
+/-- If `u` is `C^n` on `S`, then so is `u ∘ Φ_c`. -/
+theorem contMDiffOn_comp_exchangeMap (hc : |c| ≤ 1) {n : ℕ∞}
+    {u : ℝ × ℝ → M} (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u thricePuncturedSphereReal) :
+    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n (u ∘ exchangeMap c) thricePuncturedSphereReal :=
   hu.comp (contDiff_exchangeMap c).contMDiff.contMDiffOn
     fun w hw ↦ (exchangeMap_mem_thricePuncturedSphereReal_iff hc w).2 hw
 

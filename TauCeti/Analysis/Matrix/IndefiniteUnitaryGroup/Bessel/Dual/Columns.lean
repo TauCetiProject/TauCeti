@@ -88,21 +88,15 @@ theorem measurePreserving_neg_besselOmegaOfFreeCoords :
   -- `z ↦ -conj z` is the real-linear isometry `Complex.negConjLIE`
   have hz : MeasurePreserving (fun z : ℂ ↦ -star z) volume volume := by
     simpa [funext Complex.negConjLIE_apply] using Complex.negConjLIE.measurePreserving
-  -- then transpose, through `Fin ϱ × κ ≃ κ × Fin ϱ`
+  -- then transpose with `flip`
   have h1 : MeasurePreserving (fun (x : Fin ϱ → κ → ℂ) a i ↦ -star (x a i)) volume volume :=
     measurePreserving_pi _ _ fun _ ↦ measurePreserving_pi _ _ fun _ ↦ hz
-  have h2 := (measurePreserving_piCongrLeft (fun _ : κ × Fin ϱ ↦ (volume : Measure ℂ))
-    (Equiv.prodComm (Fin ϱ) κ)).comp
-      ((measurePreserving_curry (ι := Fin ϱ) (κ := κ) (α := ℂ) fun _ _ ↦ volume).symm.comp h1)
   convert (volume_preserving_ofMeasurableEquiv κ (Fin ϱ) ℂ).comp
-    ((measurePreserving_curry (ι := κ) (κ := Fin ϱ) (α := ℂ) fun _ _ ↦ volume).comp h2) using 1
+    ((measurePreserving_flip fun (_ : Fin ϱ) (_ : κ) ↦ (volume : Measure ℂ)).comp h1) using 1
   funext x
   ext i a
-  simp only [Function.comp_apply, MeasurableEquiv.coe_curry, MeasurableEquiv.coe_curry_symm,
-    MeasurableEquiv.coe_piCongrLeft, Matrix.ofMeasurableEquiv_apply, of_apply,
-    Function.curry_apply, Matrix.neg_apply, besselOmegaOfFreeCoords_apply]
-  exact (Equiv.piCongrLeft_apply_apply (P := fun _ ↦ ℂ) (Equiv.prodComm (Fin ϱ) κ)
-    (Function.uncurry fun a i ↦ -star (x a i)) (a, i)).symm
+  simp only [Function.comp_apply, Matrix.ofMeasurableEquiv_apply, of_apply, flip,
+    Matrix.neg_apply, besselOmegaOfFreeCoords_apply]
 
 variable [DecidableEq κ]
 

@@ -22,6 +22,8 @@ For a proper scheme, an arbitrary affine nonvanishing cover proves projectivity.
   into polynomial projective space using sections of one positive tensor power.
 * `isProjectiveOver_of_isAffineOpen`: a proper scheme with an arbitrary affine nonvanishing cover
   is projective over its base ring.
+* `AlgebraicGeometry.Scheme.isProjectiveOver_of_isAffine`: an affine scheme proper over a ring is
+  projective over it, using the nowhere vanishing section of the trivial line bundle.
 
 ## References
 
@@ -174,3 +176,19 @@ theorem isProjectiveOver_of_isAffineOpen [X.Over (Spec (.of R))]
     ((L.objTensorPow N).projectiveMap _ c hu)
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf
+
+namespace AlgebraicGeometry.Scheme
+
+open TauCeti.AlgebraicGeometry
+
+/-- **Affine proper schemes are projective.** An affine scheme proper over a ring `R` is projective
+over `R`: the trivial line bundle has a nowhere vanishing global section, whose nonvanishing locus
+is the whole affine scheme. -/
+theorem isProjectiveOver_of_isAffine {R : Type u} [CommRing R] {X : Scheme.{u}}
+    [X.Over (Spec (.of R))] [IsAffine X] [IsProper (X ↘ Spec (.of R))] : X.IsProjectiveOver R := by
+  obtain ⟨s, hs⟩ := (InvertibleSheaf.mk_eq_one_iff_exists_nonvanishingLocus_eq_top _).1
+    (LineBundleClass.mk_trivial (X := X))
+  exact (InvertibleSheaf.trivial X).isProjectiveOver_of_isAffineOpen (I := PUnit) (fun _ ↦ s)
+    (fun _ ↦ by rw [hs]; exact isAffineOpen_top X) (by simp [hs])
+
+end AlgebraicGeometry.Scheme

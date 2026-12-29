@@ -56,7 +56,7 @@ theorem isZero_higherDirectImage_of_card_le_of_affineIntersections
     rw [← top_inf_eq (f ⁻¹ᵁ V), ← hcover]
     exact (Finset.sup_inf_distrib_right s U _).symm
   rw [← hW]
-  refine Modules.subsingleton_cohomologyOn_sup_of_card_le M hs W (fun t ht ht' p ↦ ?_) _ hq
+  refine Modules.subsingleton_cohomologyOn_sup_of_card_le M W (fun t ht ht' p ↦ ?_) _ hq
   have := hU t ht ht'
   have hAffine := hV.preimage ((t.inf U).ι ≫ f)
   rw [Scheme.Hom.comp_preimage, Scheme.Opens.isAffineOpen_ι_preimage_iff] at hAffine
@@ -125,9 +125,8 @@ theorem isZero_higherDirectImage_of_card_le_of_locally_affineIntersections
   apply (f'.isZero_higherDirectImage_iff_of_iSup_eq_top (fun i ↦ g ⁻¹ᵁ V i)
     (g.iSup_preimage_eq_top hV) N q).2
   intro i
-  have hUY := Scheme.Hom.preimage_eq_preimage_inf_of_comp_eq H.w (le_refl (g ⁻¹ᵁ V i))
-  have hrestrict := Scheme.Hom.isPullback_resLE H le_rfl le_rfl hUY
-  simp only [Scheme.Hom.resLE_eq_morphismRestrict] at hrestrict
+  have hrestrict := H.restrictTarget (le_refl (g ⁻¹ᵁ V i))
+  rw [Scheme.Hom.resLE_eq_morphismRestrict] at hrestrict
   exact hrestrict.isZero_higherDirectImage_of_card_le_of_affineIntersections
     (U i) (hcover i) (hU i)
     (N.restrict (f' ⁻¹ᵁ g ⁻¹ᵁ V i).ι) q (hq i)

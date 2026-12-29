@@ -304,11 +304,12 @@ theorem eq_zero_of_mulVec_symmJacobi_eq_smul_of_apply_zero {K : Type*} [CommRing
     {a : Fin (n + 1) → K} {b : Fin n → K} (hb : ∀ k, b k ≠ 0) {μ : K}
     {v : Fin (n + 1) → K} (hv : symmJacobi a b *ᵥ v = μ • v) (h0 : v 0 = 0) :
     v = 0 := by
-  obtain ⟨a', b', hb', hmatrix⟩ := exists_symmJacobi_eq_jacobiMatrix hb
-  refine eq_zero_of_jacobiMatrix_mulVec_eq_zero b' (fun k ↦ a' k - μ)
-    (fun k ↦ b' (k - 1)) hb' ?_ h0
-  rw [← jacobiMatrix_sub_smul_one, Matrix.sub_mulVec, ← hmatrix, hv,
-    Matrix.smul_mulVec, Matrix.one_mulVec, sub_self]
+  obtain ⟨a', b', hb', hmatrix⟩ := exists_symmJacobi_eq_jacobiMatrix (a := a) hb
+  refine eq_zero_of_jacobiMatrix_mulVec_eq_smul b' a' (fun k ↦ b' (k - 1))
+    (θ := μ) ?_ ?_ h0
+  · intro i hi x hx
+    exact (mul_eq_zero.mp hx).resolve_right (hb' i hi)
+  · rwa [← hmatrix]
 
 /-- Every nonzero eigenvector of a Jacobi matrix with nonzero subdiagonal entries has nonzero
 first coordinate. -/

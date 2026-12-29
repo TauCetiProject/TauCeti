@@ -171,8 +171,8 @@ theorem lie_mem_ker_ad_of_mem_slodowySlice {y : L} (hye : ⁅y, e⁆ = 0) (hyf :
     rw [← sub_eq_zero, ← lie_sub]
     exact mem_slodowySlice.1 hx
   have hfy : ⁅f, y⁆ = 0 := by rw [← lie_skew, hyf, neg_zero]
-  rw [LinearMap.mem_ker, ad_apply, leibniz_lie, hfy, zero_lie, zero_add, hfx, leibniz_lie, hyf,
-    zero_lie, zero_add, hye, lie_zero]
+  rw [LinearMap.mem_ker, ad_apply, lie_lie_comm_of_lie_eq_zero hfy, hfx,
+    lie_lie_comm_of_lie_eq_zero hyf, hye, lie_zero]
 
 end Slice
 
@@ -409,6 +409,15 @@ theorem codisjoint_range_ad_ker_ad_f (t : IsSl2Triple h e f) (hx : x ∈ slodowy
     Codisjoint (LinearMap.range (ad K L x)) (LinearMap.ker (ad K L f)) :=
   -- `ad K L` is by definition the action `toEnd K L L` of `L` on itself.
   t.codisjoint_range_toEnd_ker_toEnd_f (M := L) hx
+
+/-- **Transversality of the Slodowy slice, for elements**: at a point `x` of the slice
+`e + ker (ad f)`, every element of `L` is the sum of some `⁅y, x⁆` and an element of
+`ker (ad f)`. -/
+theorem exists_sub_lie_mem_ker_ad_f (t : IsSl2Triple h e f) (hx : x ∈ slodowySlice K e f) (u : L) :
+    ∃ y : L, u - ⁅y, x⁆ ∈ LinearMap.ker (ad K L f) := by
+  obtain ⟨_, w, ⟨y, rfl⟩, hw, rfl⟩ :=
+    Submodule.codisjoint_iff_exists_add_eq.1 (t.codisjoint_range_ad_ker_ad_f hx) u
+  exact ⟨-y, by rwa [ad_apply, neg_lie, lie_skew, add_sub_cancel_left]⟩
 
 /-- **The dimension of the transverse intersection.** For every point `x` of the Slodowy slice
 `e + ker (ad f)`, the intersection of the tangent space `[L, x]` of the adjoint orbit of `x` with

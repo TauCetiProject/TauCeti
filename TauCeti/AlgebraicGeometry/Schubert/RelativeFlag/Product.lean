@@ -32,7 +32,11 @@ The preimages of the affine opens under the structure morphism of the product
 (`AlgebraicGeometry.Scheme.Modules.iSup_opensRange_grassmannianProductι_eq_top`).
 The map recording the steps is a closed immersion
 (`AlgebraicGeometry.Scheme.Modules.isClosedImmersion_flagBundleToGrassmannianProduct`).
-Its ideal sheaf restricts on each chart to the incidence ideal of the sections
+Hence a morphism into the flag bundle is determined by its composites with the structure morphism
+and the step projections
+(`AlgebraicGeometry.Scheme.Modules.flagBundle_hom_ext_of_flagBundleπ`).
+The ideal sheaf of this closed immersion restricts on each chart to the incidence ideal of the
+sections
 (`AlgebraicGeometry.Scheme.Modules.comap_ker_flagBundleToGrassmannianProduct_grassmannianProductι`).
 On a nonempty list, `TauCeti.AlgebraicGeometry.flagIncidence_eq_transitionIncidence_succ`
 identifies this ideal with the equations for consecutive steps alone.
@@ -160,6 +164,16 @@ instance isClosedImmersion_flagBundleToGrassmannianProduct :
   IsZariskiLocalAtTarget.of_iSup_eq_top _ (E.iSup_opensRange_grassmannianProductι_eq_top q)
     fun U ↦ IsZariskiLocalAtTarget.morphismRestrict_of_isPullback
       (E.isPullback_flagBundleToGrassmannianProduct q U).flip inferInstance
+
+variable {E q} in
+/-- Two morphisms into the flag bundle are equal if they lie over the same morphism to `X` and
+have the same projection to the relative Grassmannian of each step. The condition over `X` is
+needed only for the empty list of ranks. -/
+theorem flagBundle_hom_ext_of_flagBundleπ {T : Scheme.{u}} {a b : T ⟶ E.flagBundle q}
+    (h : a ≫ E.flagBundleToBase q = b ≫ E.flagBundleToBase q)
+    (hπ : ∀ i, a ≫ E.flagBundleπ q i = b ≫ E.flagBundleπ q i) : a = b := by
+  rw [← cancel_mono (E.flagBundleToGrassmannianProduct q)]
+  apply grassmannianProduct_hom_ext <;> simpa
 
 /-- Over an affine open of the base, the defining ideal of the flag bundle in the product
 is the incidence ideal of the sections of the sheaf on that open. -/

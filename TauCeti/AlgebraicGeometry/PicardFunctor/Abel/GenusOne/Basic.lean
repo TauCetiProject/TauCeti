@@ -5,7 +5,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Fppf
+public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Fppf.Basic
 public import TauCeti.AlgebraicGeometry.Pullback.FieldValued
 import TauCeti.AlgebraicGeometry.Curves.Degree.RationalPoint
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
@@ -31,7 +31,8 @@ public section
 
 open AlgebraicGeometry CategoryTheory Limits Opposite
 open Module (finrank)
-open scoped TauCeti.AlgebraicGeometry.FieldValuedPullback
+open scoped TauCeti.AlgebraicGeometry.PullbackFirstProjection
+  TauCeti.AlgebraicGeometry.FieldValuedPullback
 
 universe u
 

@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.Almost.Elements
 public import TauCeti.RingTheory.Almost.Hom
 public import TauCeti.RingTheory.Almost.Monoidal
 
-import all TauCeti.RingTheory.Almost.Module
+import all TauCeti.RingTheory.Almost.Module.Basic
 import all TauCeti.RingTheory.Almost.Elements
 
 /-!

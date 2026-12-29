@@ -40,8 +40,14 @@ the product of its base changes to `A` and to `B`.
   `A ⊗[R] (P × Q) ≃ P` and `B ⊗[R] (P × Q) ≃ Q`.
 * `TensorProduct.equivProdOfBijective`: if `R → A × B` is bijective, then
   `M ≃ (A ⊗[R] M) × (B ⊗[R] M)` for every `R`-module `M`.
+* `LinearEquiv.prodCongrOfBaseChange`: a product of equivalences of scalar extensions,
+  transported to the scalar extensions of the coefficient products.
 * `TensorProduct.prodRight_rTensor`: `TensorProduct.prodRight` commutes with `f.rTensor` for a
   linear map `f` of the left factor.
+* `TensorProduct.prod_lTensor_injective_iff`: `f.lTensor N` and `g.lTensor N` are jointly injective
+  exactly when `(f.prod g).lTensor N` is injective.
+* `TensorProduct.rTensor_inl_fst_add_inr_snd`: an element of `(M₂ × M₃) ⊗[R] M₁` is the sum of its
+  two components.
 -/
 
 public section
@@ -213,6 +219,82 @@ theorem prodRight_rTensor (f : M₁ →ₗ[R] M₁') (x : M₁ ⊗[R] (M₂ × M
     rw [map_add, map_add, hx, hy, map_add]
     ext <;> simp
 
+/-- An element of `(M₂ × M₃) ⊗[R] M₁` is the sum of the images of its two components. -/
+theorem rTensor_inl_fst_add_inr_snd (x : (M₂ × M₃) ⊗[R] M₁) :
+    (LinearMap.inl R M₂ M₃).rTensor M₁ ((LinearMap.fst R M₂ M₃).rTensor M₁ x) +
+      (LinearMap.inr R M₂ M₃).rTensor M₁ ((LinearMap.snd R M₂ M₃).rTensor M₁ x) = x := by
+  induction x with
+  | tmul m n => simp [← add_tmul]
+  | add x y hx hy => simp only [map_add]; rw [add_add_add_comm, hx, hy]
+
 end RTensor
 
+section LTensor
+
+variable {R N M₁ M₂ M₃ : Type*} [CommSemiring R] [AddCommMonoid N] [AddCommMonoid M₁]
+  [AddCommMonoid M₂] [AddCommMonoid M₃] [Module R N] [Module R M₁] [Module R M₂] [Module R M₃]
+
+/-- Tensoring a map into a product and then distributing over the product tensors each of its
+two components. -/
+@[simp]
+theorem prodRight_lTensor_prod (S : Type*) [Semiring S] [Algebra R S] [Module S N]
+    [IsScalarTower R S N] (f : M₁ →ₗ[R] M₂) (g : M₁ →ₗ[R] M₃) (x : N ⊗[R] M₁) :
+    prodRight R S N M₂ M₃ ((f.prod g).lTensor N x) = (f.lTensor N x, g.lTensor N x) := by
+  induction x with
+  | tmul n m => simp
+  | add x y hx hy => simp [hx, hy]
+
+/-- `f.lTensor N` and `g.lTensor N` are jointly injective if and only if `(f.prod g).lTensor N` is
+injective. The version for finite families is `TensorProduct.pi_lTensor_injective_iff`. -/
+theorem prod_lTensor_injective_iff (f : M₁ →ₗ[R] M₂) (g : M₁ →ₗ[R] M₃) :
+    Function.Injective ((f.lTensor N).prod (g.lTensor N)) ↔
+      Function.Injective ((f.prod g).lTensor N) := by
+  rw [← (prodRight R R N M₂ M₃).injective.of_comp_iff]
+  exact iff_of_eq (congrArg _ (funext fun x ↦ (prodRight_lTensor_prod R f g x).symm))
+
+end LTensor
+
 end TensorProduct
+
+namespace LinearEquiv
+
+variable {R S M N M' N' : Type*} [CommSemiring R] [Semiring S] [Algebra R S]
+  [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+  [AddCommMonoid M'] [Module R M'] [AddCommMonoid N'] [Module R N']
+
+/-- The product of two equivalences of scalar-extended modules, regarded as an equivalence
+between the scalar extensions of the coefficient products. -/
+def prodCongrOfBaseChange (e : S ⊗[R] M ≃ₗ[S] S ⊗[R] N)
+    (f : S ⊗[R] M' ≃ₗ[S] S ⊗[R] N') : S ⊗[R] (M × M') ≃ₗ[S] S ⊗[R] (N × N') :=
+  ((TensorProduct.prodRight R S S M M').trans (e.prodCongr f)).trans
+    (TensorProduct.prodRight R S S N N').symm
+
+/-- Under tensor-product distributivity, the product comparison acts componentwise. -/
+theorem prodCongrOfBaseChange_apply (e : S ⊗[R] M ≃ₗ[S] S ⊗[R] N)
+    (f : S ⊗[R] M' ≃ₗ[S] S ⊗[R] N') (x : S ⊗[R] (M × M')) :
+    e.prodCongrOfBaseChange f x =
+      (TensorProduct.prodRight R S S N N').symm
+        (Prod.map e f (TensorProduct.prodRight R S S M M' x)) := by
+  simp [prodCongrOfBaseChange, LinearEquiv.prodCongr_apply, Prod.map]
+
+/-- Distributing the target of the transported product comparison evaluates it componentwise. -/
+@[simp]
+theorem prodRight_prodCongrOfBaseChange_apply (e : S ⊗[R] M ≃ₗ[S] S ⊗[R] N)
+    (f : S ⊗[R] M' ≃ₗ[S] S ⊗[R] N') (x : S ⊗[R] (M × M')) :
+    TensorProduct.prodRight R S S N N' (e.prodCongrOfBaseChange f x) =
+      Prod.map e f (TensorProduct.prodRight R S S M M' x) := by
+  rw [prodCongrOfBaseChange_apply, LinearEquiv.apply_symm_apply]
+
+/-- Scalar extension commutes with the product of linear equivalences under tensor
+distributivity. -/
+theorem baseChange_prodCongr (e : M ≃ₗ[R] N) (f : M' ≃ₗ[R] N') :
+    (e.prodCongr f).baseChange R S _ _ =
+      (e.baseChange R S _ _).prodCongrOfBaseChange (f.baseChange R S _ _) := by
+  ext x
+  induction x using TensorProduct.inductionOn with
+  | tmul a p =>
+    apply (TensorProduct.prodRight R S S N N').injective
+    simp [prodCongr_apply, Prod.map]
+  | add x y hx hy => simp [hx, hy]
+
+end LinearEquiv

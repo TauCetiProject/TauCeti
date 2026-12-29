@@ -28,6 +28,8 @@ on `k[x, x⁻¹]` by weights.
 
 ## Main declarations
 
+* `TauCeti.Coalgebra.IsLinearlyReductive.reynoldsCoinvariants`: the Reynolds operator as an
+  `A^{co H}`-linear retraction of `A` onto `A^{co H}`.
 * `TauCeti.Coalgebra.IsLinearlyReductive.reynolds_mul_of_mem_coinvariants`: the Reynolds operator
   of a comodule algebra is linear over the invariants.
 * `TauCeti.Coalgebra.IsLinearlyReductive.reynolds_reynolds_mul`: the Reynolds identity.
@@ -79,6 +81,34 @@ theorem reynolds_one : hH.reynolds A 1 = 1 :=
 theorem reynolds_reynolds_mul (a b : A) :
     hH.reynolds A (hH.reynolds A a * b) = hH.reynolds A a * hH.reynolds A b :=
   hH.reynolds_mul_of_mem_coinvariants (hH.reynolds_mem_coinvariants a) b
+
+variable (A) in
+/-- The **Reynolds retraction** of a comodule algebra `A` onto its invariants: the Reynolds operator
+as a map `A → A^{co H}` that is linear over `A^{co H}`. -/
+noncomputable def reynoldsCoinvariants : A →ₗ[coinvariants k H A] coinvariants k H A where
+  toFun a := ⟨hH.reynolds A a, hH.reynolds_mem_coinvariants a⟩
+  map_add' a b := Subtype.ext <| by simp only [AddMemClass.coe_add, map_add]
+  map_smul' a b := Subtype.ext <| by
+    simpa only [RingHom.id_apply, Subalgebra.smul_def, smul_eq_mul, MulMemClass.coe_mul] using
+      hH.reynolds_mul_of_mem_coinvariants a.property b
+
+/-- The Reynolds retraction has the values of the Reynolds operator. -/
+@[simp]
+theorem coe_reynoldsCoinvariants_apply (a : A) :
+    (hH.reynoldsCoinvariants A a : A) = hH.reynolds A a := by
+  simp only [reynoldsCoinvariants, LinearMap.coe_mk, AddHom.coe_mk]
+
+/-- The Reynolds retraction is the identity on the invariants. -/
+@[simp]
+theorem reynoldsCoinvariants_apply_coe (a : coinvariants k H A) :
+    hH.reynoldsCoinvariants A (a : A) = a :=
+  Subtype.ext <| by
+    rw [coe_reynoldsCoinvariants_apply, hH.reynolds_apply_of_mem_coinvariants a.property]
+
+/-- The Reynolds retraction sends the unit to the unit. -/
+@[simp]
+theorem reynoldsCoinvariants_one : hH.reynoldsCoinvariants A 1 = 1 :=
+  Subtype.ext <| by rw [coe_reynoldsCoinvariants_apply, reynolds_one, OneMemClass.coe_one]
 
 end ComoduleAlgebra
 

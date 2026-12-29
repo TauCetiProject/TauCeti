@@ -8,6 +8,10 @@ module
 public import TauCeti.ModelTheory.Saturation.Basic
 public import Mathlib.ModelTheory.ElementaryMaps
 import TauCeti.ModelTheory.Satisfiability
+import TauCeti.ModelTheory.DirectLimit
+import TauCeti.ModelTheory.ModelExistence.ElementaryEmbedding
+import TauCeti.ModelTheory.Saturation.FiniteTypes
+import TauCeti.ModelTheory.Semantics
 
 /-!
 # Elementary extensions realizing all types
@@ -27,13 +31,23 @@ The same extension realizes every set of formulas with parameters from `M` that 
 satisfiable in `M` (`FirstOrder.Language.exists_elementaryEmbedding_forall_realize`): such a set
 extends to a complete type over `M`, which is realized. For empty `M` no such set exists. With
 parameters from a small part of `M`, this is the form each step of the chain uses.
+
+Iterating this step along `ℕ` and taking the direct limit, which is an elementary extension of
+each stage by Tarski's elementary chain lemma (`FirstOrder.Language.DirectLimit.elementaryOf`),
+gives an `ℵ₀`-saturated elementary extension of every nonempty structure
+(`FirstOrder.Language.exists_elementaryEmbedding_isSaturated_aleph0`): finitely many parameters of
+the limit come from one stage, and the next stage realizes every partial type over it. This is the
+saturated model used by the test for quantifier elimination by extending embeddings into
+`ℵ₀`-saturated models.
 -/
 
 public section
 
+open scoped Cardinal
+
 namespace FirstOrder.Language
 
-universe u v w
+universe u v w w'
 
 /-- Every nonempty structure `M` has a model of its elementary diagram, hence an elementary
 extension, in which every complete one-type over all of `M` is realized. -/
@@ -120,5 +134,133 @@ theorem exists_elementaryEmbedding_forall_realize {L : Language.{u, v}} (M : Typ
   rw [BoundedFormula.constantsVarsEquiv.apply_symm_apply φ] at this
   -- `f` sends `m` to the interpretation of the constant `m` in `N`.
   exact this
+
+/-! ### An `ℵ₀`-saturated elementary extension -/
+
+section Chain
+
+variable {L : Language.{u, v}}
+
+/-- One step of the chain: an elementary extension of `K` in which every set of formulas in one
+variable with parameters from `K` that is finitely satisfiable in `K` is realized. -/
+private structure Step (K : Type w) [L.Structure K] where
+  /-- The carrier of the extension. -/
+  carrier : Type (max u v w)
+  /-- The structure on the extension. -/
+  str : L.Structure carrier
+  /-- The elementary embedding of `K`. -/
+  emb : K ↪ₑ[L] carrier
+  /-- Finitely satisfiable sets of formulas over `K` are realized. -/
+  realize : ∀ Φ : Set (L.Formula (K ⊕ Unit)),
+    (∀ s : Finset (L.Formula (K ⊕ Unit)), ↑s ⊆ Φ →
+      ∃ x : K, ∀ φ ∈ s, φ.Realize (Sum.elim id fun _ => x)) →
+    ∃ y : carrier, ∀ φ ∈ Φ, φ.Realize (Sum.elim emb fun _ => y)
+
+attribute [local instance] Step.str
+
+/-- A chosen step of the chain. -/
+private noncomputable def step (K : Type w) [L.Structure K] : Step (L := L) K :=
+  let h := exists_elementaryEmbedding_forall_realize (L := L) K
+  ⟨h.choose, h.choose_spec.choose, h.choose_spec.choose_spec.choose,
+    h.choose_spec.choose_spec.choose_spec⟩
+
+/-- The stages of the chain over `M`, each with its structure. -/
+private noncomputable def stage (M : Type w) [L.Structure M] :
+    ℕ → Σ N : Type (max u v w), L.Structure N
+  | 0 => ⟨(step (L := L) M).carrier, inferInstance⟩
+  | n + 1 =>
+    letI := (stage M n).2
+    ⟨(step (L := L) (stage M n).1).carrier, inferInstance⟩
+
+private noncomputable instance (M : Type w) [L.Structure M] (n : ℕ) :
+    L.Structure (stage (L := L) M n).1 :=
+  (stage M n).2
+
+/-- The elementary embedding of `M` into the first stage. -/
+private noncomputable def baseEmb (M : Type w) [L.Structure M] : M ↪ₑ[L] (stage (L := L) M 0).1 :=
+  -- `stage M 0` unfolds by definition to the step over `M`.
+  (step M).emb
+
+/-- The elementary embedding of a stage into the next one. -/
+private noncomputable def stageEmb (M : Type w) [L.Structure M] (n : ℕ) :
+    (stage (L := L) M n).1 ↪ₑ[L] (stage (L := L) M (n + 1)).1 :=
+  -- `stage M (n + 1)` unfolds by definition to the step over `stage M n`.
+  (step (stage M n).1).emb
+
+/-- The next stage realizes every set of formulas in one variable with parameters from a stage
+that is finitely satisfiable in that stage. -/
+private theorem stageEmb_exists_realize (M : Type w) [L.Structure M] (n : ℕ)
+    (Φ : Set (L.Formula ((stage (L := L) M n).1 ⊕ Unit)))
+    (hΦ : ∀ s : Finset (L.Formula ((stage (L := L) M n).1 ⊕ Unit)), ↑s ⊆ Φ →
+      ∃ x : (stage (L := L) M n).1, ∀ φ ∈ s, φ.Realize (Sum.elim id fun _ => x)) :
+    ∃ y : (stage (L := L) M (n + 1)).1, ∀ φ ∈ Φ, φ.Realize (Sum.elim (stageEmb M n) fun _ => y) :=
+  -- `stage M (n + 1)` and `stageEmb M n` unfold by definition to the step over `stage M n`.
+  (step (stage M n).1).realize Φ hΦ
+
+/-- The transition embeddings between the stages. -/
+private noncomputable abbrev stageMap (M : Type w) [L.Structure M] :
+    ∀ i j, i ≤ j → (stage (L := L) M i).1 ↪[L] (stage (L := L) M j).1 :=
+  DirectedSystem.natLERec fun n => (stageEmb M n).toEmbedding
+
+/-- The direct limit of the chain over `M`. -/
+private abbrev Limit (M : Type w) [L.Structure M] : Type (max u v w) :=
+  DirectLimit (fun n => (stage (L := L) M n).1) (stageMap M)
+
+/-- The elementary embedding of a stage into the limit. -/
+private noncomputable def limitEmb (M : Type w) [L.Structure M] (n : ℕ) :
+    (stage (L := L) M n).1 ↪ₑ[L] Limit (L := L) M :=
+  DirectLimit.elementaryOf (G := fun n => (stage (L := L) M n).1) (f := stageMap M)
+    (fun _ _ hij _ φ x => DirectedSystem.realize_natLERec (stageEmb M) hij φ x) n
+
+/-- The embeddings of the stages into the limit commute with the steps of the chain. -/
+private theorem limitEmb_succ_stageEmb (M : Type w) [L.Structure M] (n : ℕ)
+    (x : (stage (L := L) M n).1) : limitEmb M (n + 1) (stageEmb M n x) = limitEmb M n x := by
+  simpa [limitEmb, stageMap] using DirectLimit.of_f (L := L) (G := fun n => (stage (L := L) M n).1)
+    (f := stageMap M) (hij := n.le_succ) (x := x)
+
+/-- The limit of the chain is `ℵ₀`-saturated: finitely many parameters come from one stage, a
+partial type over them is finitely satisfiable in that stage, and the next stage realizes it. -/
+private theorem isSaturated_limit (M : Type w) [L.Structure M] [Nonempty (Limit (L := L) M)] :
+    L.IsSaturated (ℵ₀ : Cardinal.{w'}) (Limit (L := L) M) := by
+  refine IsSaturated.of_forall_exists_realize fun {ι} a hι Φ hΦ => ?_
+  have : Finite ι := Cardinal.mk_lt_aleph0_iff.1 hι
+  -- The parameters come from one stage `n`.
+  obtain ⟨n, b, rfl⟩ := DirectLimit.exists_quotient_mk'_sigma_mk'_eq _ _ a
+  have hb : (fun i => ⟦Structure.Sigma.mk (stageMap M) n (b i)⟧ : ι → Limit (L := L) M) =
+      limitEmb M n ∘ b :=
+    funext fun i => by simp [limitEmb, DirectLimit.of_apply]
+  rw [hb] at hΦ ⊢
+  -- The partial type, with its parameters read in stage `n`.
+  let r : L.Formula (ι ⊕ Unit) → L.Formula ((stage (L := L) M n).1 ⊕ Unit) :=
+    fun φ => φ.relabel (Sum.map b id)
+  obtain ⟨z, hz⟩ := stageEmb_exists_realize M n (r '' Φ) fun s hs => by
+    classical
+    obtain ⟨t, ht, rfl⟩ := Finset.subset_set_image_iff.1 hs
+    obtain ⟨y, hy⟩ := Formula.exists_forall_realize_of_forall_realize_imp
+      (fun φ => ((limitEmb M n).map_formula φ b).1) t (by
+        obtain ⟨x, hx⟩ := hΦ t ht
+        exact ⟨fun _ => x, hx⟩)
+    refine ⟨y (), fun φ hφ => ?_⟩
+    obtain ⟨ψ, hψ, rfl⟩ := Finset.mem_image.1 hφ
+    simpa [r, Formula.realize_relabel, Sum.elim_comp_map] using hy ψ hψ
+  refine ⟨limitEmb M (n + 1) z, fun φ hφ => ?_⟩
+  have h := ((limitEmb M (n + 1)).map_formula (r φ) _).2 (hz _ ⟨φ, hφ, rfl⟩)
+  rw [Formula.realize_relabel] at h
+  convert h using 2
+  ext (i | i)
+  · exact (limitEmb_succ_stageEmb M n (b i)).symm
+  · rfl
+
+/-- **Existence of `ℵ₀`-saturated elementary extensions.** Every nonempty structure has an
+`ℵ₀`-saturated elementary extension. -/
+theorem exists_elementaryEmbedding_isSaturated_aleph0 (M : Type w) [L.Structure M]
+    [Nonempty M] :
+    ∃ (N : Type (max u v w)) (_ : L.Structure N),
+      L.IsSaturated (ℵ₀ : Cardinal.{w'}) N ∧ Nonempty (M ↪ₑ[L] N) := by
+  let e : M ↪ₑ[L] Limit (L := L) M := (limitEmb M 0).comp (baseEmb M)
+  have : Nonempty (Limit (L := L) M) := ⟨e (Classical.arbitrary M)⟩
+  exact ⟨Limit M, inferInstance, isSaturated_limit M, ⟨e⟩⟩
+
+end Chain
 
 end FirstOrder.Language

@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Algebra.Polynomial.RealClosed.Sign
 public import TauCeti.Data.Finset.Max
-public import TauCeti.Geometry.RealAlgebraic.Semialgebraic.Basic
-public import TauCeti.ModelTheory.OMinimal.Basic
+public import TauCeti.Geometry.RealAlgebraic.Semialgebraic.QuantifierElimination
+public import TauCeti.ModelTheory.OMinimal.FirstOrder
 import Mathlib.FieldTheory.IsRealClosed.Real
 import TauCeti.Geometry.RealAlgebraic.CAD.Existence
 
@@ -35,6 +35,8 @@ rational.
 * `TauCeti.OMinimalStructure.semialgebraic`: the o-minimal structure of semialgebraic sets.
 * `TauCeti.OMinimalStructure.definable_semialgebraic_iff`: its definable sets are the semialgebraic
   sets.
+* `TauCeti.OMinimalStructure.ofFirstOrder_ring_sum_order`: it is the o-minimal structure of the
+  sets definable with parameters in the ordered field `R`.
 * `TauCeti.exists_oMinimalStructure_isSemialgebraic`: over `ℝ`, Tarski–Seidenberg gives an
   o-minimal structure whose definable sets are exactly the semialgebraic sets.
 
@@ -46,7 +48,7 @@ Note Series 248, Cambridge University Press, 1998, Chapter 2.
 
 public section
 
-open MvPolynomial Set
+open FirstOrder MvPolynomial Set
 
 namespace TauCeti
 
@@ -57,26 +59,11 @@ semialgebraic subset of `Fin 1 → R`. -/
 theorem isSemialgebraic_setOf_mem_or_exists_lt_lt [CommRing R] [LinearOrder R]
     [IsOrderedAddMonoid R] (F : Finset R) (J : Finset (WithBot R × WithTop R)) :
     IsSemialgebraic {x : Fin 1 → R |
-      x 0 ∈ F ∨ ∃ p ∈ J, p.1 < (x 0 : WithBot R) ∧ (x 0 : WithTop R) < p.2} := by
-  have hlow (a : WithBot R) : IsSemialgebraic {x : Fin 1 → R | a < (x 0 : WithBot R)} := by
-    cases a with
-    | bot => simp
-    | coe a => simpa using isSemialgebraic_eval_lt (C a : MvPolynomial (Fin 1) R) (X 0)
-  have hupp (b : WithTop R) : IsSemialgebraic {x : Fin 1 → R | (x 0 : WithTop R) < b} := by
-    cases b with
-    | top => simp
-    | coe b => simpa using isSemialgebraic_eval_lt (X 0 : MvPolynomial (Fin 1) R) (C b)
-  have : {x : Fin 1 → R |
-      x 0 ∈ F ∨ ∃ p ∈ J, p.1 < (x 0 : WithBot R) ∧ (x 0 : WithTop R) < p.2} =
-      (⋃ t ∈ (F : Set R), {x | eval x (X 0 - C t) = 0}) ∪
-        ⋃ p ∈ (J : Set (WithBot R × WithTop R)),
-          {x : Fin 1 → R | p.1 < (x 0 : WithBot R)} ∩ {x | (x 0 : WithTop R) < p.2} := by
-    ext x
-    simp only [mem_ofPred_eq, Prod.exists]
-    simp [sub_eq_zero, and_left_comm]
-  rw [this]
-  exact (IsSemialgebraic.biUnion F.finite_toSet fun t _ => isSemialgebraic_eval_eq_zero _).union
-    (IsSemialgebraic.biUnion J.finite_toSet fun p _ => (hlow p.1).inter (hupp p.2))
+      x 0 ∈ F ∨ ∃ p ∈ J, p.1 < (x 0 : WithBot R) ∧ (x 0 : WithTop R) < p.2} :=
+  isSetAlgebra_setOf_isSemialgebraic.setOf_mem_or_exists_lt_lt_mem (f := fun x => x 0)
+    (fun a => by simpa using isSemialgebraic_eval_eq (X 0 : MvPolynomial (Fin 1) R) (C a))
+    (fun a => by simpa using isSemialgebraic_eval_lt (C a : MvPolynomial (Fin 1) R) (X 0))
+    (fun a => by simpa using isSemialgebraic_eval_lt (X 0 : MvPolynomial (Fin 1) R) (C a)) F J
 
 section RealClosed
 
@@ -151,6 +138,18 @@ variable {R} in
 theorem definable_semialgebraic_iff {n : ℕ} {s : Set (Fin n → R)} :
     (semialgebraic R).Definable n s ↔ IsSemialgebraic s :=
   (semialgebraic R).definable_def
+
+/-- The semialgebraic o-minimal structure is the o-minimal structure of the ordered field `R`, that
+is, of the sets definable with parameters in the language of ordered rings. -/
+theorem ofFirstOrder_ring_sum_order [Ring.CompatibleRing R] [Language.order.Structure R]
+    [(Language.ring.sum Language.order).OrderedStructure R] :
+    ofFirstOrder (Language.ring.sum Language.order)
+      (isSemialgebraic_iff_definable.1 <|
+        definable_semialgebraic_iff.1 ((semialgebraic R).definable_setOf_lt 0 1))
+      (fun _ hs => isSemialgebraic_fin_one_iff.1 (isSemialgebraic_iff_definable.2 hs)) =
+      semialgebraic R := by
+  ext n s
+  rw [definable_ofFirstOrder_iff, definable_semialgebraic_iff, isSemialgebraic_iff_definable]
 
 end OMinimalStructure
 

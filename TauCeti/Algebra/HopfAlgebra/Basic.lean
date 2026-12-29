@@ -12,7 +12,8 @@ public import Mathlib.RingTheory.HopfAlgebra.Convolution
 
 Mathlib defines morphisms in `HopfAlgCat R` to be bialgebra morphisms; the missing
 algebraic fact is that such a morphism automatically preserves the antipode.
-We prove that here by the uniqueness of inverses in the convolution monoid.
+We prove that here by the uniqueness of inverses in the convolution monoid. The same uniqueness
+shows that a bialgebra carries at most one Hopf algebra structure.
 
 ## Main results
 
@@ -20,6 +21,8 @@ We prove that here by the uniqueness of inverses in the convolution monoid.
   with the antipodes as underlying linear maps.
 * `BialgHomClass.map_antipode`: a bialgebra morphism between Hopf algebras commutes with
   the antipodes, pointwise.
+* `HopfAlgebra.toBialgebra_injective`: two Hopf algebra structures with the same underlying
+  bialgebra are equal.
 
 ## References
 
@@ -61,3 +64,27 @@ theorem map_antipode (φ : F) (a : A) :
   LinearMap.congr_fun (coe_comp_antipode φ) a
 
 end BialgHomClass
+
+namespace HopfAlgebra
+
+variable {R A : Type*} [CommSemiring R] [Semiring A]
+
+/-- A bialgebra has at most one antipode: two Hopf algebra structures on `A` with the same
+underlying bialgebra are equal. -/
+theorem toBialgebra_injective :
+    Function.Injective fun h : HopfAlgebra R A => h.toBialgebra := by
+  intro h₁ h₂ hb
+  cases h₁ with | @mk s₁ p₁ q₁ =>
+  cases h₂ with | @mk s₂ p₂ q₂ =>
+  cases s₁ with | @mk b₁ S₁ =>
+  cases s₂ with | @mk b₂ S₂ =>
+  obtain rfl : b₁ = b₂ := hb
+  -- In the first structure `S₁` is a left convolution inverse of the identity, hence it is the
+  -- antipode `S₂` of the second.
+  obtain rfl : S₁ = S₂ := @eq_antipode_of_convMul_id_eq_one R A _ _
+    (@HopfAlgebra.mk R A _ _ (@HopfAlgebraStruct.mk R A _ _ b₁ S₂) p₂ q₂) S₁
+    (@LinearMap.antipode_mul_id R A _ _
+      (@HopfAlgebra.mk R A _ _ (@HopfAlgebraStruct.mk R A _ _ b₁ S₁) p₁ q₁))
+  rfl
+
+end HopfAlgebra

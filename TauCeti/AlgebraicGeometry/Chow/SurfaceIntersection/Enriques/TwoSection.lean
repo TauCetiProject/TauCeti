@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Bilinear
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.Enriques.TwoSection
 import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.ProperIntersection
 

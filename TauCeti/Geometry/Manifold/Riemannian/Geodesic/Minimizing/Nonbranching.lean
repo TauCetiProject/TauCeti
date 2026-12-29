@@ -26,7 +26,7 @@ of the geodesic flow.
 
 public section
 
-open Bundle Manifold Metric Set
+open Bundle CovariantDerivative Manifold Metric Set
 open scoped ContDiff ENNReal Manifold Topology
 
 noncomputable section
@@ -96,11 +96,13 @@ theorem eq_of_riemannianExp_eq_of_minimizing_extension {p : M}
     · rwa [show 1 + (a - 1) = a by ring]
   have hdist : dist p (riemannianExp I M q ((a - 1) • V)) = a * ‖w‖ := by
     rw [hforwardEq, hv, norm_smul, Real.norm_of_nonneg (zero_lt_one.trans ha).le, hnorm]
-  have hstate : maximalIntegralCurve (geodesicSpray I M) (TotalSpace.mk' E p w) 1 =
-      maximalIntegralCurve (geodesicSpray I M) (TotalSpace.mk' E p v) 1 := by
+  have hstate : maximalIntegralCurve (leviCivitaConnection I M).geodesicSpray
+      (TotalSpace.mk' E p w) 1 =
+      maximalIntegralCurve (leviCivitaConnection I M).geodesicSpray (TotalSpace.mk' E p v) 1 := by
     rw [maximalIntegralCurve_geodesicSpray hw1, maximalIntegralCurve_geodesicSpray hv1]
     exact totalSpace_mk_curveVelocityWithin_eq_of_dist_eq ha hw1 hq (hV.trans hnorm) hforward hdist
-  have h := congrArg (fun z ↦ maximalIntegralCurve (geodesicSpray I M) z (-1)) hstate
+  have h := congrArg (fun z ↦ maximalIntegralCurve (leviCivitaConnection I M).geodesicSpray z (-1))
+    hstate
   rw [← maximalIntegralCurveInterval_geodesicSpray] at hv1 hw1
   have hsmooth := contMDiff_one_geodesicSpray (I := I) (M := M)
   rw [maximalIntegralCurve_maximalIntegralCurve_neg hsmooth hw1,
