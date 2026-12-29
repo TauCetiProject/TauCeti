@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.CellSeminorm
-import TauCeti.Analysis.Sobolev.Wkp.Polynomial
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.WeightBound
 import TauCeti.NumericalAnalysis.FiniteElement.ShapeRegularity
 import TauCeti.NumericalAnalysis.FiniteElement.SobolevSeminorm
@@ -63,28 +63,21 @@ private theorem exists_node_moment (hk : 0 < k) (σ : ℝ) :
     finrank_euclideanSpace_fin k hi p
   let r : Lp ℝ p (volume.restrict (M.domainOpens : Set Eucl)) →L[ℝ]
       Lp ℝ p (volume.restrict ((M.cell i).cellOpen : Set Eucl)) :=
-    Lp.LpToLpOfMeasureLeSMul (c := 1) (by simp) (by
-      simpa only [one_smul] using
-        Measure.restrict_mono_set volume (SetLike.coe_subset_coe.mpr (M.cellOpen_le_domainOpens i)))
+    Lp.restrictOfSubsetL (M.cellOpen_le_domainOpens i)
   refine ⟨i, hi, hmax, L.comp r, fun v ↦ ?_, fun u ↦ ?_⟩
-  · simpa only [ContinuousLinearMap.comp_apply, W1p.value_restrictL, r] using
-      (hrep _ (M.cellPolynomial k i v).property _
-        (M.value_restrictL_ae_cellPolynomial v (M.value_lagrangeEquivW1p_ae v) i)).trans
-          (M.eqOn_cellPolynomial k v i hi).symm
-  · have hb : Bornology.IsBounded ((M.cell i).cellOpen : Set Eucl) := by
-      simpa only [Affine.Simplex.coe_cellOpen] using (M.cell i).isBounded_interior_closedInterior
-    have he := (a.val.integral_moment_eq_eval_iff
-      (μ := volume.restrict ((M.cell i).cellOpen : Set _)) (v := fun v x ↦ v x)
-      (R := fun (v : Lp ℝ p (volume.restrict ((M.cell i).cellOpen : Set _)))
-          (f : polynomialsDegLE (Fin d) k) ↦
-        v =ᵐ[volume.restrict ((M.cell i).cellOpen : Set _)] f)
-      g hL (fun _ _ h ↦ h) (fun f ↦ ⟨_, Wkp.value_polynomialL_ae hb 0 k f⟩)).mpr
-      (fun f ↦ hrep f.val f.property)
+  · rw [ContinuousLinearMap.comp_apply]
+    refine (hrep _ (M.cellPolynomial k i v).property _ ?_).trans
+      (M.eqOn_cellPolynomial k v i hi).symm
+    exact (Lp.coeFn_restrictOfSubsetL (M.cellOpen_le_domainOpens i) _).trans
+      ((W1p.value_restrictL_ae (M.cellOpen_le_domainOpens i) _).symm.trans
+        (M.value_restrictL_ae_cellPolynomial v (M.value_lagrangeEquivW1p_ae v) i))
+  · have he := (M.cell i).integral_cellOpen_mul_eq_eval_of_moment (a := a.val) (k := k)
+      hL (fun f ↦ hrep f.val f.property)
     have hr : ‖r u‖ = lpNorm u p (volume.restrict ((M.cell i).cellOpen : Set Eucl)) :=
-      Lp.norm_eq_lpNorm_of_ae_eq (Lp.coeFn_LpToLpOfMeasureLeSMul _ _ u)
+      Lp.norm_eq_lpNorm_of_ae_eq (Lp.coeFn_restrictOfSubsetL (M.cellOpen_le_domainOpens i) u)
     rw [ContinuousLinearMap.comp_apply, hL, ← hr]
     simpa [ENNReal.toReal_div, div_eq_mul_inv] using
-      hbound _ (hσ i) hi hg (fun f hf ↦ he ⟨f, hf⟩) (r u)
+      hbound _ (hσ i) hi hg he (r u)
 
 /-- **Local stability of volume-moment interpolation.** On meshes satisfying the shape
 bound `σ`, a linear projection from Lᵖ to the Lagrange space of positive degree has
@@ -188,7 +181,8 @@ theorem exists_lagrangeProjection_norm_value_and_gradient_le (hp : p ≠ ∞)
   obtain ⟨D, hD, happ⟩ := exists_interval_approximation (p := p) hk
   have hp₀ : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   have hp₁ : 1 ≤ p.toReal := ENNReal.toReal_one ▸ ENNReal.toReal_mono hp Fact.out
-  obtain ⟨N, hN, hsum⟩ := exists_patch_bound (d := 1) 1 hp₁
+  obtain ⟨N, hN, hsum⟩ := exists_patch_bound (d := 1) 1
+  specialize hsum hp₁
   let G := A * D * |τ| + D + 1
   have hG : 0 ≤ G := by unfold G; positivity
   refine ⟨max (N * A) (N * G), by positivity, fun M hτ ↦ ?_⟩
@@ -196,12 +190,7 @@ theorem exists_lagrangeProjection_norm_value_and_gradient_le (hp : p ≠ ∞)
     rw [one_mul, (M.cell i).cellDiam_eq_cellInball]
   obtain ⟨I, hmem, hfix, hI⟩ := hproj M hσ
   refine ⟨I, hmem, hfix, fun u ↦ ?_, fun u ↦ ?_⟩
-  · have hle (i : Fin M.numCells) :
-        volume.restrict ((M.cell i).cellOpen : Set X) ≤
-          (1 : ℝ≥0∞) • volume.restrict (M.domainOpens : Set X) := by
-      rw [one_smul]
-      exact Measure.restrict_mono_set volume (M.cellOpen_le_domainOpens i)
-    have hr (i : Fin M.numCells) := Lp.coeFn_LpToLpOfMeasureLeSMul (by simp) (hle i) u
+  · have hr (i : Fin M.numCells) := Lp.coeFn_restrictOfSubsetL (M.cellOpen_le_domainOpens i) u
     refine (hsum M hσ _ _ (fun i ↦ norm_nonneg _) (fun i ↦ norm_nonneg _)
       (M.norm_rpow_eq_sum_of_ae_eq hp₀ hp _ _ fun i ↦
         W1p.value_restrictL_ae (M.cellOpen_le_domainOpens i) (I u))

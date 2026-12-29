@@ -150,14 +150,8 @@ theorem IsScottZhangNodeFunctional.exists_moment (hL : M.IsScottZhangNodeFunctio
           Wkp.value_polynomialL_ae (hbdd i) 1 k f⟩)).mpr hrep
     exact .inl ⟨i, j, ha, g, g.property, fun f hf ↦ hrep' ⟨f, hf⟩, fun u ↦ hT _⟩
   | cell i ha hface g T hT hrep =>
-    have hrep' := (a.val.integral_moment_eq_eval_iff
-      (μ := volume.restrict ((M.cell i).cellOpen : Set _)) (v := fun v x ↦ v x)
-      (R := fun (v : Lp ℝ p (volume.restrict ((M.cell i).cellOpen : Set _)))
-          (f : polynomialsDegLE (Fin (n + 1)) k) ↦
-        v =ᵐ[volume.restrict ((M.cell i).cellOpen : Set _)] f)
-      g.val hT (fun _ _ h ↦ h)
-      (fun f ↦ ⟨_, Wkp.value_polynomialL_ae (hbdd i) 0 k f⟩)).mpr hrep
-    exact .inr ⟨i, ha, hface, g, g.property, fun f hf ↦ hrep' ⟨f, hf⟩, fun u ↦ hT _⟩
+    exact .inr ⟨i, ha, hface, g, g.property,
+      (M.cell i).integral_cellOpen_mul_eq_eval_of_moment hT hrep, fun u ↦ hT _⟩
 
 /-- **Local polynomial reproduction.** A Scott–Zhang nodal functional has an incident cell such that
 it evaluates at its node every Sobolev function represented on that cell by a polynomial of degree
