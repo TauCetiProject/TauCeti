@@ -12,8 +12,8 @@ public import TauCeti.RingTheory.LaurentSeries.Basic
 public import TauCeti.RingTheory.LaurentSeries.Lattice
 public import TauCeti.RingTheory.PowerSeries.TorsionQuotient
 import TauCeti.LinearAlgebra.Determinant.Basic
-import TauCeti.LinearAlgebra.Quotient.Exact
-import TauCeti.RingTheory.Spectrum.Prime.Rank.Exact
+import TauCeti.LinearAlgebra.Exact
+import TauCeti.LinearAlgebra.Quotient.Subquotient
 
 /-!
 # Lattices of bounded pole order
@@ -74,7 +74,7 @@ form a scalar tower `R → R⟦X⟧ → R⸨X⸩` by an instance of `TauCeti.Rin
 * `TauCeti.ProjectiveLattice.finite_projective_relQuotient`: the quotient `Λ ⧸ Λ'` of two lattices
   `Λ' ≤ Λ` is a finite projective `R`-module;
   `TauCeti.ProjectiveLattice.rankAtStalk_relQuotient_eq_add` is the additivity of its rank.
-* `TauCeti.ProjectiveLattice.windowLattice R κ N`: the lattice `X ^ (-N) R⟦X⟧^κ`, the largest one
+* `TauCeti.ProjectiveLattice.windowLattice R ι N`: the lattice `X ^ (-N) R⟦X⟧^ι`, the largest one
   bounded by `N`.
 
 ## References
@@ -683,19 +683,83 @@ theorem exists_isBounded (Λ : ProjectiveLattice R⟦X⟧ R⸨X⸩ (ι → R⸨X
   obtain ⟨_, ⟨N, rfl⟩, h⟩ := Λ.exists_isBoundedBy (Submonoid.powers PowerSeries.X)
   exact ⟨N, isBounded_iff_isBoundedBy.mpr h⟩
 
+section WindowLattice
+
+variable (R ι) in
+/-- The lattice `X ^ (-N) R⟦X⟧^ι`, the largest one bounded by `N`. -/
+noncomputable def windowLattice (N : ℕ) : ProjectiveLattice R⟦X⟧ R⸨X⸩ (ι → R⸨X⸩) :=
+  (standard R⟦X⟧ R⸨X⸩ ι).map (DistribMulAction.toLinearEquiv R⸨X⸩ (ι → R⸨X⸩)
+    ((IsLocalization.Away.algebraMap_isUnit (S := R⸨X⸩) (PowerSeries.X : R⟦X⟧)).unit ^ (-(N : ℤ))))
+
+/-- The submodule of the lattice `X ^ (-N) R⟦X⟧^ι`. -/
+@[simp]
+theorem toSubmodule_windowLattice :
+    (windowLattice R ι N).toSubmodule = piLattice R ι (-(N : ℤ)) := by
+  ext v
+  rw [mem_toSubmodule, windowLattice, mem_map, mem_standard, mem_diagonalLattice]
+  refine forall_congr' fun i ↦ exists_congr fun b ↦ ?_
+  rw [← Units.inv_mul_eq_iff_eq_mul, eq_comm]
+  simp only [DistribMulAction.toLinearEquiv_symm_apply, Pi.smul_apply, Units.smul_def, smul_eq_mul]
+
+/-- The lattice `X ^ (-N) R⟦X⟧^ι` is the lattice of the constant cocharacter `-N`. -/
+theorem windowLattice_eq_diagonal {ι : Type*} [Fintype ι] [DecidableEq ι] :
+    windowLattice R ι N =
+      diagonal (fun _ ↦ -(N : ℤ)) (IsLocalization.Away.algebraMap_isUnit PowerSeries.X) := by
+  rw [← toSubmodule_inj, toSubmodule_windowLattice, toSubmodule_diagonal]
+
+/-- The vectors of the lattice `X ^ (-N) R⟦X⟧^ι`. -/
+@[simp]
+theorem mem_windowLattice {v : ι → R⸨X⸩} :
+    v ∈ windowLattice R ι N ↔ v ∈ piLattice R ι (-(N : ℤ)) := by
+  rw [← mem_toSubmodule, toSubmodule_windowLattice]
+
+/-- The lattice `X ^ (-N) R⟦X⟧^ι` is bounded by `N`. -/
+theorem isBounded_windowLattice : (windowLattice R ι N).IsBounded N := by
+  rw [isBounded_iff, toSubmodule_windowLattice]
+  exact ⟨piLattice_antitone (by omega), le_rfl⟩
+
+/-- Every lattice bounded by `N` lies in `X ^ (-N) R⟦X⟧^ι`. -/
+theorem IsBounded.le_windowLattice {Λ : ProjectiveLattice R⟦X⟧ R⸨X⸩ (ι → R⸨X⸩)}
+    (hΛ : Λ.IsBounded N) : Λ ≤ windowLattice R ι N := by
+  rw [← toSubmodule_le_toSubmodule, toSubmodule_windowLattice]
+  exact hΛ.2
+
+/-- The standard lattice lies in `X ^ (-N) R⟦X⟧^ι`. -/
+theorem standard_le_windowLattice : standard R⟦X⟧ R⸨X⸩ ι ≤ windowLattice R ι N :=
+  ((isBounded_zero_iff.2 rfl).mono N.zero_le).le_windowLattice
+
+end WindowLattice
+
 section RelQuotient
 
 variable {Λ Λ' Λ'' : ProjectiveLattice R⟦X⟧ R⸨X⸩ (ι → R⸨X⸩)}
 
 /-- The quotient of `X ^ (-N) R⟦X⟧^ι` by a lattice bounded by `N` is a finite projective
-`R`-module. -/
-theorem IsBounded.finite_projective_quotient (hΛ : Λ.IsBounded N) :
-    Module.Finite R (piLattice R ι (-N : ℤ) ⧸
-        Λ.toSubmodule.comap (piLattice R ι (-N : ℤ)).subtype) ∧
-      Module.Projective R (piLattice R ι (-N : ℤ) ⧸
-        Λ.toSubmodule.comap (piLattice R ι (-N : ℤ)).subtype) := by
+`R`-module. This is the case of `finite_projective_relQuotient` to which its proof reduces. -/
+private theorem IsBounded.finite_projective_relQuotient_windowLattice (hΛ : Λ.IsBounded N) :
+    Module.Finite R (RelQuotient (windowLattice R ι N) Λ) ∧
+      Module.Projective R (RelQuotient (windowLattice R ι N) Λ) := by
   have := (fg_and_projective_iff_projective_quotient hΛ.1 hΛ.2).mp ⟨Λ.fg, Λ.projective⟩
+  dsimp only [RelQuotient]
+  rw [toSubmodule_windowLattice]
   exact ⟨.equiv (quotientJetEquiv hΛ.1), .of_equiv (quotientJetEquiv hΛ.1)⟩
+
+omit [Finite ι] in
+/-- For lattices `Λ'' ≤ Λ' ≤ Λ` in `R⸨X⸩^ι` such that `Λ ⧸ Λ'` is projective over `R`, the sequence
+`0 → Λ' ⧸ Λ'' → Λ ⧸ Λ'' → Λ ⧸ Λ' → 0` splits over `R`. -/
+private theorem nonempty_relQuotient_equiv_prod (h : Λ' ≤ Λ) (h' : Λ'' ≤ Λ')
+    [Module.Projective R (RelQuotient Λ Λ')] :
+    Nonempty (RelQuotient Λ Λ'' ≃ₗ[R] RelQuotient Λ' Λ'' × RelQuotient Λ Λ') := by
+  have hΛ := toSubmodule_le_toSubmodule.mpr h
+  have hΛ' := toSubmodule_le_toSubmodule.mpr h'
+  obtain ⟨e, -, -⟩ := Function.Exact.exists_linearEquiv_prod_of_projective
+    (f := (Submodule.Subquotient.map .id hΛ le_rfl).restrictScalars R)
+    (g := (Submodule.Subquotient.map .id le_rfl hΛ').restrictScalars R)
+    (by simpa only [LinearMap.coe_restrictScalars] using
+      Submodule.Subquotient.exact_map_id_map_id hΛ hΛ')
+    (by simp [Submodule.Subquotient.map_injective_iff])
+    (by simp [Submodule.Subquotient.map_surjective_iff])
+  exact ⟨e⟩
 
 variable (R) in
 /-- **Quotients of lattices are finite projective over the coefficients.** For lattices `Λ' ≤ Λ` in
@@ -704,12 +768,12 @@ theorem finite_projective_relQuotient (h : Λ' ≤ Λ) :
     Module.Finite R (RelQuotient Λ Λ') ∧ Module.Projective R (RelQuotient Λ Λ') := by
   obtain ⟨N, hN⟩ := Λ.exists_isBounded
   obtain ⟨N', hN'⟩ := Λ'.exists_isBounded
-  obtain ⟨_, _⟩ := (hN.mono (le_max_left N N')).finite_projective_quotient
-  obtain ⟨_, _⟩ := (hN'.mono (le_max_right N N')).finite_projective_quotient
-  obtain ⟨hfg, hf, hg⟩ := Submodule.Subquotient.shortExact_map_id_map_id R
-    (hN.mono (le_max_left N N')).2 (toSubmodule_le_toSubmodule.mpr h)
-  -- The sequence `0 → Λ ⧸ Λ' → X ^ (-M) R⟦X⟧^ι ⧸ Λ' → X ^ (-M) R⟦X⟧^ι ⧸ Λ → 0` splits.
-  obtain ⟨e, -, -⟩ := hfg.exists_linearEquiv_prod_of_projective hf hg
+  have hΛ := hN.mono (le_max_left N N')
+  obtain ⟨_, _⟩ := hΛ.finite_projective_relQuotient_windowLattice
+  obtain ⟨_, _⟩ :=
+    (hN'.mono (le_max_right N N')).finite_projective_relQuotient_windowLattice
+  -- `Λ ⧸ Λ'` is a direct summand of the quotient of a window by `Λ'`.
+  obtain ⟨e⟩ := nonempty_relQuotient_equiv_prod hΛ.le_windowLattice h
   exact ⟨.of_surjective (LinearMap.fst R _ _ ∘ₗ e.toLinearMap)
       (Prod.fst_surjective.comp e.surjective),
     .of_split (e.symm.toLinearMap ∘ₗ LinearMap.inl R _ _) (LinearMap.fst R _ _ ∘ₗ e.toLinearMap)
@@ -720,11 +784,10 @@ theorem finite_projective_relQuotient (h : Λ' ≤ Λ) :
 theorem rankAtStalk_relQuotient_eq_add (h : Λ' ≤ Λ) (h' : Λ'' ≤ Λ') :
     Module.rankAtStalk (R := R) (RelQuotient Λ Λ'') =
       Module.rankAtStalk (RelQuotient Λ' Λ'') + Module.rankAtStalk (RelQuotient Λ Λ') := by
-  obtain ⟨_, _⟩ := finite_projective_relQuotient R (h'.trans h)
   obtain ⟨_, _⟩ := finite_projective_relQuotient R h
-  obtain ⟨hfg, hf, hg⟩ := Submodule.Subquotient.shortExact_map_id_map_id R
-    (toSubmodule_le_toSubmodule.mpr h) (toSubmodule_le_toSubmodule.mpr h')
-  exact hfg.rankAtStalk_eq_add hf hg
+  obtain ⟨_, _⟩ := finite_projective_relQuotient R h'
+  obtain ⟨e⟩ := nonempty_relQuotient_equiv_prod h h'
+  rw [Module.rankAtStalk_eq_of_equiv e, Module.rankAtStalk_prod]
 
 /-- For lattices `Λ' ≤ Λ` in `R⸨X⸩^ι`, the quotient `Λ ⧸ Λ'` has rank zero over `R` exactly when
 the lattices are equal. -/
@@ -734,75 +797,18 @@ theorem rankAtStalk_relQuotient_eq_zero_iff (h : Λ' ≤ Λ) :
   rw [Module.rankAtStalk_eq_zero_iff_subsingleton, subsingleton_relQuotient_iff]
   exact ⟨fun h' ↦ le_antisymm h' h, fun h' ↦ h'.le⟩
 
-omit [Finite ι] in
-/-- The quotient of `X ^ a R⟦X⟧^ι` by its intersection with `X ^ b R⟦X⟧^ι` has rank
-`max (b - a) 0 · #ι` over `R`. -/
-theorem rankAtStalk_relQuotient_diagonal_const [Fintype ι] [DecidableEq ι] (a b : ℤ)
+/-- The quotient `X ^ (-N) R⟦X⟧^ι ⧸ R⟦X⟧^ι` has rank `N · #ι` over `R`. -/
+theorem rankAtStalk_relQuotient_windowLattice_standard {ι : Type*} [Fintype ι]
     (𝔭 : PrimeSpectrum R) :
-    Module.rankAtStalk (R := R) (RelQuotient
-      (diagonal (fun _ : ι ↦ a)
-        (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : R⟦X⟧) (S := R⸨X⸩)))
-      (diagonal (fun _ ↦ b) (IsLocalization.Away.algebraMap_isUnit PowerSeries.X))) 𝔭 =
-        (b - a).toNat * Fintype.card ι := by
+    Module.rankAtStalk (R := R) (RelQuotient (windowLattice R ι N) (standard R⟦X⟧ R⸨X⸩ ι)) 𝔭 =
+      N * Fintype.card ι := by
   have : Nontrivial R := 𝔭.nontrivial
   dsimp only [RelQuotient]
-  rw [toSubmodule_diagonal, toSubmodule_diagonal,
-    Module.rankAtStalk_eq_of_equiv (piLatticeQuotientEquiv R ι a b),
+  rw [toSubmodule_windowLattice, toSubmodule_standard_eq_piLattice_zero,
+    Module.rankAtStalk_eq_of_equiv (piLatticeQuotientEquiv R ι (-(N : ℤ)) 0),
     Module.rankAtStalk_eq_finrank_of_free]
   simp [Module.finrank_pi_fintype, mul_comm]
 
 end RelQuotient
-
-section WindowLattice
-
-variable {κ : Type*} [Fintype κ] [DecidableEq κ]
-
-variable (R κ) in
-/-- The lattice `X ^ (-N) R⟦X⟧^κ`, the largest one bounded by `N`. -/
-noncomputable def windowLattice (N : ℕ) : ProjectiveLattice R⟦X⟧ R⸨X⸩ (κ → R⸨X⸩) :=
-  diagonal (fun _ ↦ -(N : ℤ)) (IsLocalization.Away.algebraMap_isUnit PowerSeries.X)
-
-/-- The lattice `X ^ (-N) R⟦X⟧^κ` is the lattice of the constant cocharacter `-N`. -/
-theorem windowLattice_eq_diagonal :
-    windowLattice R κ N =
-      diagonal (fun _ ↦ -(N : ℤ)) (IsLocalization.Away.algebraMap_isUnit PowerSeries.X) :=
-  (rfl)
-
-/-- The submodule of the lattice `X ^ (-N) R⟦X⟧^κ`. -/
-@[simp]
-theorem toSubmodule_windowLattice :
-    (windowLattice R κ N).toSubmodule = piLattice R κ (-(N : ℤ)) := by
-  rw [windowLattice_eq_diagonal, toSubmodule_diagonal]
-
-/-- The vectors of the lattice `X ^ (-N) R⟦X⟧^κ`. -/
-@[simp]
-theorem mem_windowLattice {v : κ → R⸨X⸩} :
-    v ∈ windowLattice R κ N ↔ v ∈ piLattice R κ (-(N : ℤ)) := by
-  rw [← mem_toSubmodule, toSubmodule_windowLattice]
-
-/-- The lattice `X ^ (-N) R⟦X⟧^κ` is bounded by `N`. -/
-theorem isBounded_windowLattice : (windowLattice R κ N).IsBounded N := by
-  rw [isBounded_iff, toSubmodule_windowLattice]
-  exact ⟨piLattice_antitone (by omega), le_rfl⟩
-
-/-- Every lattice bounded by `N` lies in `X ^ (-N) R⟦X⟧^κ`. -/
-theorem IsBounded.le_windowLattice {Λ : ProjectiveLattice R⟦X⟧ R⸨X⸩ (κ → R⸨X⸩)}
-    (hΛ : Λ.IsBounded N) : Λ ≤ windowLattice R κ N := by
-  rw [← toSubmodule_le_toSubmodule, toSubmodule_windowLattice]
-  exact hΛ.2
-
-/-- The standard lattice lies in `X ^ (-N) R⟦X⟧^κ`. -/
-theorem standard_le_windowLattice : standard R⟦X⟧ R⸨X⸩ κ ≤ windowLattice R κ N :=
-  ((isBounded_zero_iff.2 rfl).mono N.zero_le).le_windowLattice
-
-/-- The quotient `X ^ (-N) R⟦X⟧^κ ⧸ R⟦X⟧^κ` has rank `N · #κ` over `R`. -/
-theorem rankAtStalk_relQuotient_windowLattice_standard (𝔭 : PrimeSpectrum R) :
-    Module.rankAtStalk (R := R) (RelQuotient (windowLattice R κ N) (standard R⟦X⟧ R⸨X⸩ κ)) 𝔭 =
-      N * Fintype.card κ := by
-  rw [windowLattice_eq_diagonal,
-    ← diagonal_zero (IsLocalization.Away.algebraMap_isUnit PowerSeries.X)]
-  exact (rankAtStalk_relQuotient_diagonal_const (-(N : ℤ)) 0 𝔭).trans (by simp)
-
-end WindowLattice
 
 end TauCeti.ProjectiveLattice

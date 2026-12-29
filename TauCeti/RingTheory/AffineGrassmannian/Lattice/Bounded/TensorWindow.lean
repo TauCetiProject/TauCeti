@@ -321,7 +321,7 @@ theorem quotientBoundedTensorEquiv_mk_symm_mk
 
 /-- The quotient of the scalar-extended window by the kernel of `Λ` has the rank of
 `X ^ (-N) A⟦X⟧^ι ⧸ Λ` at every prime. -/
-theorem rankAtStalk_quotient_boundedTensorEquiv {ι : Type*} [Fintype ι] [DecidableEq ι]
+theorem rankAtStalk_quotient_boundedTensorEquiv
     (Λ : {Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (ι → A⸨X⸩) // Λ.IsBounded N}) :
     Module.rankAtStalk (R := A) ((A ⊗[R] HahnModule.latticeQuotient R (ι → R) (-(N : ℤ)) N) ⧸
         (boundedTensorEquiv R A ι N Λ).val) =
@@ -331,7 +331,7 @@ theorem rankAtStalk_quotient_boundedTensorEquiv {ι : Type*} [Fintype ι] [Decid
 
 section GrassmannianPoint
 
-variable {A} {ι : Type*} [Fintype ι] [DecidableEq ι] {r : ℕ}
+variable {A} {r : ℕ}
 
 variable (R) in
 /-- **The Grassmannian point of a bounded lattice.** A lattice `Λ` bounded by `N` for which
