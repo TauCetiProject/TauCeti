@@ -10,7 +10,9 @@ public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Continuation
 import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Limits
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Expansion
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.LargeArgument
@@ -99,23 +101,13 @@ private theorem diagRootTaylor_sub_diagPoly (s : ℂ) :
   ring
 
 private theorem diagRoot_sq (s : ℂ) : diagRoot s ^ 2 = 2 * (s - log (1 + s)) / s ^ 2 := by
-  rw [diagRoot, one_div, ← Nat.cast_ofNat, cpow_nat_inv_pow _ two_ne_zero]
+  rw [diagRoot, one_div, cpow_ofNat_inv_pow]
 
 private theorem isBigO_two_mul_sub_log_div_sub :
     (fun s : ℂ => 2 * (s - log (1 + s)) / s ^ 2 - diagRootTaylor s ^ 2)
       =O[𝓝[≠] 0] fun s => s ^ 6 := by
-  have hlog : (fun s : ℂ => log (1 + s) - logTaylor 8 s) =O[𝓝[≠] 0] fun s => s ^ 8 := by
-    refine .of_bound 1 ?_
-    have hsmall : ∀ᶠ s : ℂ in 𝓝[≠] 0, ‖s‖ < 1 / 2 :=
-      ((eventually_norm_sub_lt 0 one_half_pos).filter_mono nhdsWithin_le_nhds).mono
-        fun s hs => by rwa [sub_zero] at hs
-    filter_upwards [hsmall] with s hs
-    refine (norm_log_sub_logTaylor_le 7 (hs.trans one_half_lt_one)).trans ?_
-    rw [norm_pow, one_mul, mul_div_assoc]
-    refine mul_le_of_le_one_right (by positivity) ?_
-    have : (1 - ‖s‖)⁻¹ ≤ 2 := inv_le_of_inv_le₀ two_pos (by linarith)
-    push_cast
-    linarith
+  have hlog : (fun s : ℂ => log (1 + s) - logTaylor 8 s) =O[𝓝[≠] 0] fun s => s ^ 8 :=
+    (log_sub_logTaylor_isBigO 7).mono nhdsWithin_le_nhds
   have hpoly : (fun s : ℂ => s ^ 6 * (-(307829 / 2721600) + 8717 / 145800 * s -
       4286071 / 130636800 * s ^ 2 + 29826379 / 1763596800 * s ^ 3 -
       502163281 / 74071065600 * s ^ 4)) =O[𝓝[≠] 0] fun s => s ^ 6 := by
@@ -314,8 +306,11 @@ private theorem re_diagRay_pos (hβ : |β| < π / 2) {r : ℝ} (hr : 0 < r) : 0 
 /-- The square root of the phase along the ray, a multiple of the coordinate `v`. -/
 private def diagSqrt (β r : ℝ) : ℂ := diagRay β r ^ (1 / 2 : ℂ)
 
+private theorem diagSqrt_sq (β r : ℝ) : diagSqrt β r ^ 2 = diagRay β r := by
+  rw [diagSqrt, one_div, cpow_ofNat_inv_pow]
+
 private theorem norm_diagSqrt_sq (β r : ℝ) : ‖diagSqrt β r‖ ^ 2 = ‖diagRay β r‖ := by
-  rw [← norm_pow, diagSqrt, one_div, ← Nat.cast_ofNat, cpow_nat_inv_pow _ two_ne_zero]
+  rw [← norm_pow, diagSqrt_sq]
 
 private theorem norm_diagSqrt_le (hβ : |β| < π / 2) {r : ℝ} (hr : 0 ≤ r) :
     ‖diagSqrt β r‖ ≤ r / Real.cos β := by
@@ -330,11 +325,8 @@ private theorem le_norm_diagSqrt_sq (hβ : |β| < π / 2) {r : ℝ} (hr : 0 ≤ 
     Real.cos β * diagDecay r ≤ ‖diagSqrt β r‖ ^ 2 :=
   norm_diagSqrt_sq β r ▸ (mul_diagDecay_le_re_diagRay hβ hr).trans (re_le_norm _)
 
-private theorem diagSqrt_ne_zero (hβ : |β| < π / 2) {r : ℝ} (hr : 0 < r) : diagSqrt β r ≠ 0 :=
-  fun h => by
-    have := le_norm_diagSqrt_sq hβ hr.le
-    rw [h, norm_zero, zero_pow two_ne_zero] at this
-    exact this.not_gt (mul_pos (Real.cos_pos_of_mem_Ioo (abs_lt.1 hβ)) (diagDecay_pos hr))
+private theorem diagSqrt_ne_zero (hβ : |β| < π / 2) {r : ℝ} (hr : 0 < r) : diagSqrt β r ≠ 0 := by
+  simpa only [diagSqrt, one_div, Complex.sqrt] using sqrt_ne_zero_of_re_pos (re_diagRay_pos hβ hr)
 
 private theorem norm_inv_diagSqrt_le (hβ : |β| < π / 2) {r : ℝ} (hr : 0 < r) :
     r * ‖diagSqrt β r‖⁻¹ ≤ 2 * (1 + r) / Real.cos β := by
@@ -473,20 +465,9 @@ private theorem integrableOn_diagMomentKernel (hβ : |β| < π / 2) {R : ℝ} (h
     exact norm_diagMomentKernel_le hβ hR.le k hr
 
 /-- The square root of `R Φ` is `√R y`. -/
-private theorem ofReal_mul_diagRay_cpow (hβ : |β| < π / 2) {R r : ℝ} (hR : 0 < R) (hr : 0 < r) :
+private theorem ofReal_mul_diagRay_cpow (β : ℝ) {R : ℝ} (hR : 0 ≤ R) (r : ℝ) :
     (R * diagRay β r) ^ (1 / 2 : ℂ) = √R * diagSqrt β r := by
-  have harg := abs_lt.1 (abs_arg_lt_pi_div_two_iff.2 (Or.inl (re_diagRay_pos hβ hr)))
-  rw [mul_cpow, ← diagSqrt, Real.sqrt_eq_rpow, ofReal_cpow hR.le]
-  · norm_num
-  · rw [arg_ofReal_of_nonneg hR.le, zero_add]
-    constructor <;> linarith [Real.pi_pos]
-
-private theorem cpow_half_sub_one {ζ : ℂ} (hζ : ζ ≠ 0) (k : ℕ) :
-    ζ ^ (((k + 1 : ℕ) : ℂ) / 2 - 1) = (ζ ^ (1 / 2 : ℂ)) ^ k / ζ ^ (1 / 2 : ℂ) := by
-  rw [← cpow_nat_mul, ← cpow_sub _ _ hζ]
-  congr 1
-  push_cast
-  ring
+  rw [ofReal_mul_cpow hR, ← ofReal_sqrt_eq_cpow hR, diagSqrt]
 
 private theorem hasDerivAt_upperIncompleteGamma_diagRay (hβ : |β| < π / 2) {R : ℝ} (hR : 0 < R)
     (k : ℕ) {r : ℝ} (hr : 0 < r) :
@@ -496,12 +477,14 @@ private theorem hasDerivAt_upperIncompleteGamma_diagRay (hβ : |β| < π / 2) {R
   have hre : 0 < (R * diagRay β r).re := by
     rw [re_ofReal_mul]; exact mul_pos hR (re_diagRay_pos hβ hr)
   have hy := diagSqrt_ne_zero hβ hr
-  have hR2 : (√R : ℂ) ^ 2 = R := by rw [← ofReal_pow, Real.sq_sqrt hR.le]
+  have hR0 : (√R : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 hR).ne'
   refine (((hasDerivAt_upperIncompleteGamma (Or.inl hre) (((k + 1 : ℕ) : ℂ) / 2)).comp r
     ((hasDerivAt_diagRay hβ hr.le).const_mul (R : ℂ))).const_mul
       ((√R : ℂ)⁻¹ ^ (k + 1))).neg.congr_deriv ?_
-  rw [cpow_half_sub_one (slitPlane_ne_zero (Or.inl hre)), ofReal_mul_diagRay_cpow hβ hR hr,
-    diagMomentKernel, ← hR2, mul_pow, inv_pow]
+  rw [cpow_natCast_div_two_sub_one (slitPlane_ne_zero (Or.inl hre)),
+    ofReal_mul_diagRay_cpow β hR.le, diagMomentKernel]
+  generalize cexp (-(R * diagRay β r)) = E
+  rw [← diagSqrt_sq, ← sq_ofReal_sqrt hR.le, mul_pow, inv_pow]
   field_simp
   ring
 
@@ -534,23 +517,18 @@ private theorem tendsto_upperIncompleteGamma_diagRay (hβ : |β| < π / 2) {R : 
     filter_upwards [hreT.eventually_gt_atTop 0] with r hr using Or.inl hr
   refine ((isBigO_upperIncompleteGamma _).comp_tendsto hcob).trans_tendsto ?_
   set b : ℝ := R * Real.cos β / 2 with hb
-  have hlim : Tendsto (fun r : ℝ => (√R / Real.cos β) ^ k * Real.exp b *
-      (r ^ k / Real.exp (b * r))) atTop (𝓝 0) := by
-    simpa using (isLittleO_pow_exp_pos_mul_atTop k (half_pos hRc)).tendsto_div_nhds_zero.const_mul
-      ((√R / Real.cos β) ^ k * Real.exp b)
+  have hlim : Tendsto (fun r : ℝ => (√R / Real.cos β) ^ (k + 1) * Real.exp b *
+      (r ^ (k + 1) / Real.exp (b * r))) atTop (𝓝 0) := by
+    simpa using (isLittleO_pow_exp_pos_mul_atTop (k + 1)
+      (half_pos hRc)).tendsto_div_nhds_zero.const_mul ((√R / Real.cos β) ^ (k + 1) * Real.exp b)
   refine squeeze_zero_norm' ?_ hlim
   filter_upwards [eventually_gt_atTop 0, hreT.eventually_ge_atTop 1] with r hr hr1
   have hζ : (R * diagRay β r) ≠ 0 := slitPlane_ne_zero (Or.inl (by linarith))
-  have hy1 : 1 ≤ ‖√R * diagSqrt β r‖ := by
-    refine (one_le_sq_iff₀ (norm_nonneg _)).1 ?_
-    rw [norm_mul, mul_pow, norm_diagSqrt_sq, norm_real, Real.norm_eq_abs, sq_abs,
-      Real.sq_sqrt hR.le, ← abs_of_pos hR, ← Real.norm_eq_abs, ← norm_real, ← norm_mul]
-    exact hr1.trans (re_le_norm _)
-  rw [Function.comp_apply, cpow_half_sub_one hζ, ofReal_mul_diagRay_cpow hβ hR hr, norm_mul,
-    norm_div, norm_pow]
+  have hζ1 : 1 ≤ ‖R * diagRay β r‖ := hr1.trans (re_le_norm _)
+  rw [Function.comp_apply, cpow_natCast_div_two_sub_one hζ, ofReal_mul_diagRay_cpow β hR.le,
+    norm_mul, norm_div, norm_pow]
   have h1 : ‖√R * diagSqrt β r‖ ≤ √R / Real.cos β * r := by
-    rw [norm_mul, norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _), div_mul_eq_mul_div,
-      mul_div_assoc]
+    rw [norm_mul, Complex.norm_of_nonneg (Real.sqrt_nonneg _), div_mul_eq_mul_div, mul_div_assoc]
     gcongr
     exact norm_diagSqrt_le hβ hr.le
   have h2 : ‖cexp (-(R * diagRay β r))‖ ≤ Real.exp (b + -(b * r)) := by
@@ -559,9 +537,9 @@ private theorem tendsto_upperIncompleteGamma_diagRay (hβ : |β| < π / 2) {R : 
     rw [norm_exp, neg_re]
     gcongr
     linarith
-  calc _ ≤ (√R / Real.cos β * r) ^ k * Real.exp (b + -(b * r)) := by
+  calc _ ≤ (√R / Real.cos β * r) ^ (k + 1) * Real.exp (b + -(b * r)) := by
         gcongr
-        exact (div_le_self (by positivity) hy1).trans (by gcongr)
+        exact (div_le_self (by positivity) hζ1).trans (by gcongr)
     _ = _ := by rw [Real.exp_add, Real.exp_neg, mul_pow]; ring
 
 private theorem continuousWithinAt_upperIncompleteGamma_diagRay (hβ : |β| < π / 2) {R : ℝ}
@@ -643,7 +621,7 @@ private theorem diagRoot_ray (hβ : |β| < π / 2) {r : ℝ} (hr : 0 < r) :
   have hsqrt : ((√(2 / r ^ 2) : ℝ) : ℂ) = √2 / r := by
     rw [Real.sqrt_div zero_le_two, Real.sqrt_sq hr.le, ofReal_div]
   rw [diagRoot, hphase, mul_cpow (by rw [harg]; constructor <;> linarith), hexp,
-    ofReal_mul_diagRay_cpow hβ (by positivity) hr, hsqrt]
+    ofReal_mul_diagRay_cpow β (by positivity), hsqrt]
   field_simp
 
 /-- The coefficients of `diagPoly`. -/
@@ -695,8 +673,8 @@ private theorem exists_norm_diagRoot_sub_diagPoly_le {c : ℝ} (hc : 0 < c) :
       have h := congrArg norm (diagRoot_ray hβ hr)
       have he : ‖cexp ((β / 2 : ℂ) * I)‖ = 1 := by
         rw [← ofReal_ofNat, ← ofReal_div, norm_exp_ofReal_mul_I]
-      rw [norm_mul, norm_mul, norm_mul, he, mul_one, norm_real, norm_real,
-        Real.norm_of_nonneg hr.le, Real.norm_of_nonneg (Real.sqrt_nonneg _)] at h
+      simp only [norm_mul, he, mul_one, Complex.norm_of_nonneg hr.le,
+        Complex.norm_of_nonneg (Real.sqrt_nonneg _)] at h
       rw [norm_mul, hsn, h]
       calc √2 * ‖diagSqrt β r‖ ≤ 2 * (r / Real.cos β) := by
             gcongr
@@ -731,31 +709,23 @@ private def diagSum (q : ℂ) : ℂ :=
 private theorem sum_diagCoeff_mul_Gamma (q : ℂ) :
     ∑ k ∈ Finset.range 6, (√2 : ℂ)⁻¹ * diagCoeff k * √2 ^ k *
       (q ^ (k + 1) * Gamma (((k + 1 : ℕ) : ℂ) / 2)) = diagSum q := by
-  have h2 : (√2 : ℂ) ^ 2 = 2 := by rw [← ofReal_pow, Real.sq_sqrt zero_le_two, ofReal_ofNat]
+  have h2 := sq_ofReal_sqrt_two
   have h3 : (√2 : ℂ) ^ 3 = 2 * √2 := by rw [pow_succ, h2]
   have h4 : (√2 : ℂ) ^ 4 = 4 := by rw [pow_succ, h3, mul_assoc, ← sq, h2]; norm_num
   have h5 : (√2 : ℂ) ^ 5 = 4 * √2 := by rw [pow_succ, h4]
   have hinv : (√2 : ℂ)⁻¹ = √2 / 2 := by
     rw [inv_eq_iff_eq_inv, inv_div, eq_div_iff (by simp), ← sq, h2]
-  have hG1 : Gamma (1 / 2 : ℂ) = √π := by
-    rw [Gamma_one_half_eq, Real.sqrt_eq_rpow, ofReal_cpow Real.pi_pos.le]
-    norm_num
-  have hG3 : Gamma (3 / 2 : ℂ) = √π / 2 := by
-    rw [show (3 / 2 : ℂ) = 1 / 2 + 1 by norm_num, Gamma_add_one _ (by norm_num), hG1]
-    ring
   have hG5 : Gamma (5 / 2 : ℂ) = 3 * √π / 4 := by
-    rw [show (5 / 2 : ℂ) = 3 / 2 + 1 by norm_num, Gamma_add_one _ (by norm_num), hG3]
+    have h := Gamma_natCast_add_half_eq_factorial 2
+    norm_num [Nat.factorial] at h
+    rw [h]
     ring
-  have hG4 : Gamma (2 : ℂ) = 1 := by
-    rw [show (2 : ℂ) = 1 + 1 by norm_num, Gamma_add_one _ one_ne_zero, Gamma_one, mul_one]
-  have hG6 : Gamma (3 : ℂ) = 2 := by
-    rw [show (3 : ℂ) = 2 + 1 by norm_num, Gamma_add_one _ two_ne_zero, hG4, mul_one]
   have hs1 : ((√(π / 2) : ℝ) : ℂ) = √π * (√2 / 2) := by
     rw [Real.sqrt_div Real.pi_pos.le, ofReal_div, div_eq_mul_inv, hinv]
   have hs2 : ((√(2 * π) : ℝ) : ℂ) = √2 * √π := by rw [Real.sqrt_mul zero_le_two, ofReal_mul]
   simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, diagCoeff, diagSum, hs1,
     hs2, hinv]
-  norm_num [hG1, hG3, hG5, hG4, hG6]
+  norm_num [Gamma_one_half_eq_sqrt, Gamma_three_halves, hG5, Gamma_ofNat_eq_factorial]
   rw [h3, h4, h5, h2]
   linear_combination (-(1 / 6) * q ^ 2 - 2 / 135 * q ^ 4 + 4 / 2835 * q ^ 6) * h2
 
@@ -814,7 +784,7 @@ private theorem norm_kernel_sub_sum_le {c : ℝ} (hc : 0 < c) :
   have hrem := hC β hβ hcβ r hr
   rw [kernel_sub_sum_eq hβ R hr, norm_mul, norm_mul, norm_mul, norm_mul]
   have hn1 : ‖(√2 : ℂ)⁻¹‖ ≤ 1 := by
-    rw [norm_inv, norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _)]
+    rw [norm_inv_ofReal_sqrt]
     exact inv_le_one_of_one_le₀ (Real.one_le_sqrt.2 one_le_two)
   have hn2 : ‖cexp (-(3 * β / 2 * I))‖ = 1 := by
     rw [show -(3 * β / 2 * I : ℂ) = (-(3 * β / 2) : ℝ) * I by push_cast; ring,
@@ -881,7 +851,6 @@ private theorem norm_mul_rayLaplace_sub_diagSum_le {c : ℝ} (hc : 0 < c) :
   refine ⟨C * J * (√c)⁻¹ ^ 7, fun β hβ hcβ w hw hR1 => ?_⟩
   set R : ℝ := Real.exp w.re with hRdef
   have hR : 0 < R := Real.exp_pos _
-  have hsR : 0 < √R := Real.sqrt_pos.2 hR
   have hq : cexp (-(w / 2)) = (√R : ℂ)⁻¹ * cexp (-(3 * β / 2 * I)) := by
     have h1 : √R = Real.exp (w.re / 2) := by rw [hRdef, Real.exp_half]
     rw [h1, ofReal_exp, ← exp_neg, ← exp_add]
@@ -910,9 +879,7 @@ private theorem norm_mul_rayLaplace_sub_diagSum_le {c : ℝ} (hc : 0 < c) :
       gcongr
       exact integral_pow_mul_exp_neg_diagDecay_le hR1 6 6
   have hqn : ‖cexp (-(w / 2)) ^ 5‖ = (√R)⁻¹ ^ 5 := by
-    rw [hq, norm_pow, norm_mul, show -(3 * β / 2 * I : ℂ) = (-(3 * β / 2) : ℝ) * I by
-      push_cast; ring, norm_exp_ofReal_mul_I, mul_one, norm_inv, norm_real,
-      Real.norm_of_nonneg hsR.le]
+    rw [norm_pow, norm_exp, neg_re, div_ofNat_re, Real.exp_neg, Real.exp_half]
   have hRs : R = √R ^ 2 := (Real.sq_sqrt hR.le).symm
   rw [norm_mul, norm_exp, ← hRdef, hqn]
   calc R * _ ≤ R * (C * ((√(R * c))⁻¹ ^ 7 * J)) := by gcongr
@@ -968,10 +935,8 @@ private theorem diagSum_sub_diagSum_neg (q : ℂ) :
   linear_combination q * h
 
 private theorem tendsto_exp_neg_half :
-    Tendsto (fun w : ℂ => cexp (-(w / 2))) (comap re atTop) (𝓝 0) := by
-  rw [tendsto_exp_nhds_zero_iff]
-  simp only [neg_re, div_ofNat_re]
-  exact tendsto_neg_atTop_atBot.comp (tendsto_comap.atTop_div_const two_pos)
+    Tendsto (fun w : ℂ => cexp (-(w / 2))) (comap re atTop) (𝓝 0) :=
+  (tendsto_exp_neg_mul_comap_re_atTop one_half_pos).congr fun w => by push_cast; ring_nf
 
 /-- The term `e^{(1 - z) w + z} Γ(z)` which the continuation formula adds. -/
 private def diagGamma (w : ℂ) : ℂ := cexp ((1 - cexp w) * w + cexp w) * Gamma (cexp w)
@@ -1058,44 +1023,26 @@ private theorem isBigO_diagGamma {η : ℝ} (hη : 0 < η) :
     ring
 
 /-- The factor of the added Gamma term is exponentially small on the strips `η ≤ ∓Im w ≤ π - η`. -/
-private theorem isBigO_exp_neg_two_pi_mul_I_mul_exp {η : ℝ} (hη : 0 < η) (hηπ : η < π) {m : ℤ}
+private theorem isBigO_exp_neg_two_pi_mul_I_mul_exp {η : ℝ} (hη : 0 < η) {m : ℤ}
     (hm : m = 1 ∨ m = -1) :
     (fun w => cexp (-(2 * π * I * m * cexp w)))
       =O[comap re atTop ⊓ 𝓟 {w | η ≤ -(m * w.im) ∧ -(m * w.im) ≤ π - η}]
         fun w => cexp (-(w / 2)) ^ 6 := by
-  have hκ : 0 < 2 * π * Real.sin η :=
-    mul_pos Real.two_pi_pos (Real.sin_pos_of_pos_of_lt_pi hη hηπ)
-  have hO := ((isLittleO_pow_exp_pos_mul_atTop 3 hκ).isBigO.inv_rev (by
-    filter_upwards [eventually_gt_atTop 0] with x hx h
-    exact absurd h (pow_pos hx 3).ne')).comp_tendsto
-      (Real.tendsto_exp_atTop.comp (tendsto_comap (f := re) (x := atTop)) |>.mono_left
-        (inf_le_left (b := 𝓟 {w : ℂ | η ≤ -(m * w.im) ∧ -(m * w.im) ≤ π - η})))
-  refine IsBigO.trans (.of_bound 1 ?_) (IsBigO.trans hO (.of_bound 1 ?_))
-  · filter_upwards [mem_inf_of_right (mem_principal_self _)] with w hw
-    have hre : (-(2 * π * I * m * cexp w)).re =
-        -(2 * π * (Real.exp w.re * Real.sin (-(m * w.im)))) := by
-      have h : -(2 * π * I * m * cexp w) = ((2 * π * m : ℝ) : ℂ) * -(I * cexp w) := by
-        push_cast; ring
-      rw [h, re_ofReal_mul, neg_re, I_mul_re, exp_im]
-      rcases hm with rfl | rfl <;> push_cast <;> simp [Real.sin_neg]
-    have hsin : Real.sin η ≤ Real.sin (-(m * w.im)) := by
-      rw [← Real.cos_pi_div_two_sub, ← Real.cos_pi_div_two_sub, ← Real.cos_abs (_ - -_)]
-      refine Real.cos_le_cos_of_nonneg_of_le_pi (abs_nonneg _) (by linarith) ?_
-      rw [abs_le]
-      constructor <;> linarith [hw.1, hw.2]
-    simp only [Function.comp_apply]
-    rw [one_mul, norm_exp, hre, norm_inv, Real.norm_of_nonneg (Real.exp_pos _).le,
-      ← Real.exp_neg]
-    refine Real.exp_le_exp.2 ?_
-    nlinarith [mul_le_mul_of_nonneg_left hsin (mul_pos Real.two_pi_pos (Real.exp_pos w.re)).le]
-  · refine .of_forall fun w => ?_
-    simp only [Function.comp_apply]
-    rw [one_mul, norm_inv, norm_pow, norm_pow, Real.norm_of_nonneg (Real.exp_pos _).le, norm_exp,
-      ← Real.exp_natCast_mul, ← Real.exp_natCast_mul, ← Real.exp_neg]
-    refine (congrArg Real.exp ?_).le
-    simp only [neg_re, div_ofNat_re]
+  -- turned by `±π/2`, the strips are `|Im w ± π/2| ≤ π/2 - η`
+  refine ((isLittleO_exp_neg_mul_exp_add_mul_I Real.two_pi_pos (sub_lt_self (π / 2) hη)
+    (m * (π / 2)) (-3)).isBigO.mono (inf_le_inf_left _ (principal_mono.2 fun w hw => ?_))).congr
+      (fun w => ?_) fun w => ?_
+  · rw [mem_ofPred_eq, abs_le]
+    obtain ⟨h1, h2⟩ := hw
+    rcases hm with rfl | rfl <;> push_cast at h1 h2 ⊢ <;> constructor <;> linarith
+  · have hI : cexp ((m * (π / 2) : ℝ) * I) = m * I := by
+      rcases hm with rfl | rfl <;> simp [neg_mul, exp_neg, exp_pi_div_two_mul_I]
+    rw [exp_add, hI]
     push_cast
-    ring
+    ring_nf
+  · rw [← exp_natCast_mul]
+    push_cast
+    ring_nf
 
 private theorem isBigO_diagNorm_shift_sub {η : ℝ} (hη : 0 < η) (hηπ : η < π) {m : ℤ}
     (hm : m = 1 ∨ m = -1) :
@@ -1113,7 +1060,7 @@ private theorem isBigO_diagNorm_shift_sub {η : ℝ} (hη : 0 < η) (hηπ : η 
     rw [show 3 * π / 2 - (π / 2 + η) = π - η by ring]))
   have h2 := (isBigO_diagGamma_sub hη).mono hl
   -- the added Gamma term is exponentially small
-  have h3 := (isBigO_exp_neg_two_pi_mul_I_mul_exp hη hηπ hm).mul ((isBigO_diagGamma hη).mono hl)
+  have h3 := (isBigO_exp_neg_two_pi_mul_I_mul_exp hη hm).mul ((isBigO_diagGamma hη).mono hl)
   refine ((h1.sub h2).add (h3.congr_right fun w => ?_)).congr' ?_ .rfl
   · have := exp_ne_zero (-(w / 2))
     field_simp

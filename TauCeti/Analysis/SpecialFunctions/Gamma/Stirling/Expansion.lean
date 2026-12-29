@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 
-import Mathlib.Analysis.SpecificLimits.RCLike
+import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 
 /-!
@@ -55,14 +55,12 @@ private theorem isBigO_cexp_sub_stirling_poly {l : Filter ℂ} {u r : ℂ → �
       =O[l] fun z => u z ^ 4 := by
   have hlim (p : ℂ → ℂ) (hp : Continuous p) : (fun z => p (u z)) =O[l] fun _ => (1 : ℂ) :=
     ((hp.tendsto 0).comp hu).isBigO_one ℂ
-  have h54 : (fun z => u z ^ 5) =O[l] fun z => u z ^ 4 := by
-    simpa only [pow_succ _ 4, mul_one] using
-      (isBigO_refl (fun z => u z ^ 4) l).mul (hlim (fun x => x) continuous_id)
+  have h5 {m : ℕ} (hm : m < 5) : (fun z => u z ^ 5) =O[l] fun z => u z ^ m :=
+    (isLittleO_pow_pow hm).isBigO.comp_tendsto hu
+  have h51 : (fun z => u z ^ 5) =O[l] u := by simpa only [pow_one] using h5 (m := 1) (by decide)
   have hr1 : r =O[l] u := by
-    refine ((hr.trans ?_).add ((hlim (fun x => 1 / 12 - x ^ 2 / 360) (by fun_prop)).mul
-      (isBigO_refl u l))).congr (fun z => by ring) fun z => one_mul _
-    simpa only [pow_succ _ 4, one_mul] using
-      (hlim (fun x => x ^ 4) (by fun_prop)).mul (isBigO_refl u l)
+    exact ((hr.trans h51).add ((hlim (fun x => 1 / 12 - x ^ 2 / 360) (by fun_prop)).mul
+      (isBigO_refl u l) |>.congr_right fun z => one_mul _)).congr_left fun z => by ring
   have hr0 : Tendsto r l (𝓝 0) := hr1.trans_tendsto hu
   -- the exponential series to fourth order
   have h1 : (fun z => Complex.exp (r z) - (1 + r z + r z ^ 2 / 2 + r z ^ 3 / 6))
@@ -77,8 +75,8 @@ private theorem isBigO_cexp_sub_stirling_poly {l : Filter ℂ} {u r : ℂ → �
     have hc : Continuous fun p : ℂ × ℂ => 1 + (p.1 + (p.2 / 12 - p.2 ^ 3 / 360)) / 2 +
         (p.1 ^ 2 + p.1 * (p.2 / 12 - p.2 ^ 3 / 360) + (p.2 / 12 - p.2 ^ 3 / 360) ^ 2) / 6 := by
       fun_prop
-    exact ((hr.trans h54).mul (((hc.tendsto (0, 0)).comp (hr0.prodMk_nhds hu)).isBigO_one
-      ℂ)).congr_right fun z => mul_one _
+    exact ((hr.trans (h5 (by decide))).mul (((hc.tendsto (0, 0)).comp
+      (hr0.prodMk_nhds hu)).isBigO_one ℂ)).congr_right fun z => mul_one _
   -- the cubic at the two leading terms
   have h3 := (isBigO_refl (fun z => u z ^ 4) l).mul (hlim (fun x => -(1 / 4320) - x / 103680 +
     x ^ 2 / 259200 + x ^ 3 / 3110400 - x ^ 5 / 279936000) (by fun_prop))
@@ -129,11 +127,7 @@ theorem isBigO_mul_Gamma_sub_stirling :
       Real.sqrt (2 * Real.pi) * (1 + 1 / (12 * a) + 1 / (288 * a ^ 2) - 139 / (51840 * a ^ 3)))
       =O[atTop] fun a : ℝ => a ^ (-4 : ℝ) := by
   -- the positive axis lies in the sector `|arg z| ≤ π / 2`
-  have ht : Tendsto (fun a : ℝ => (a : ℂ)) atTop
-      (Bornology.cobounded ℂ ⊓ 𝓟 {z | |z.arg| ≤ Real.pi - Real.pi / 2}) := by
-    refine tendsto_inf.2 ⟨RCLike.tendsto_ofReal_atTop_cobounded ℂ, tendsto_principal.2 ?_⟩
-    filter_upwards [eventually_ge_atTop 0] with a ha
-    simp [Complex.arg_ofReal_of_nonneg ha, Real.pi_pos.le]
+  have ht := Complex.tendsto_ofReal_atTop_cobounded_sector (half_le_self Real.pi_nonneg)
   refine Asymptotics.IsBigO.of_norm_norm ((((Complex.isBigO_mul_Gamma_sub_stirling
     Real.pi_div_two_pos).comp_tendsto ht).norm_norm).congr' ?_ ?_)
   · filter_upwards [eventually_gt_atTop 0] with a ha
