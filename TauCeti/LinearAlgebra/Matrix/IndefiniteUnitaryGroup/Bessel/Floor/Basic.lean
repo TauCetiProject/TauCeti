@@ -1144,14 +1144,12 @@ theorem besselSimpleRootSum_eq_zero_of_mem_besselH {h : unitaryGroupOf (splitGra
 theorem besselSimpleRootSum_mul_of_mem_frameFixingSubgroup (u : unitaryGroupOf (splitGram ϱ T))
     {h : unitaryGroupOf (splitGram ϱ T)} (hh : h ∈ frameFixingSubgroup ϱ T) :
     besselSimpleRootSum (u * h) = besselSimpleRootSum u := by
-  have hcol := congrArg
-    (((u : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) * ·)
-    (mem_frameFixingSubgroup_iff_mul_frameColumns.1 hh)
-  rw [← Matrix.mul_assoc, Matrix.mul_submatrix_one (Equiv.refl _) besselFrame,
-    Matrix.mul_submatrix_one (Equiv.refl _) besselFrame] at hcol
-  refine Finset.sum_congr rfl fun a _ ↦ ?_
-  simpa only [Subgroup.coe_mul, Units.val_mul, submatrix_apply, Function.comp_apply,
-    Equiv.refl_symm, Equiv.coe_refl, id_eq] using congrFun₂ hcol (besselFrame a.castSucc) a.succ
+  have hh' : (h : GL (BesselIndex ϱ κ) R) ∈
+      columnRowFixingSubgroup R (Set.range besselFrame) ∅ :=
+    mem_columnRowFixingSubgroup_iff.2
+      ⟨fun j hj i ↦ (mem_frameFixingSubgroup ϱ T).1 hh i j hj, by simp⟩
+  exact Finset.sum_congr rfl fun a _ ↦
+    mul_coe_apply_of_mem_columnRowFixingSubgroup hh' _ _ ⟨a.succ, rfl⟩
 
 omit [StarRing R] in
 variable (ϱ T) in

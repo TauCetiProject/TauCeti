@@ -10,7 +10,6 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Bessel.
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.UnipotentChar
 import TauCeti.Algebra.Group.AddChar.Star
 import TauCeti.Data.Matrix.Basis
-import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
 /-!
 # The graded Bessel group and unipotent character of the split form
@@ -156,28 +155,15 @@ theorem trace_gradedShift_mul_splitGramGrading (c : R)
         (((splitGramGrading X ϱ N).unitaryGroupEquiv g : GL (X ⊕ Fin (2 * ϱ + 1)) R) :
           Matrix (X ⊕ Fin (2 * ϱ + 1)) (X ⊕ Fin (2 * ϱ + 1)) R)).trace =
       c * (besselSimpleRootSum g + star (besselSimpleRootSum g⁻¹)) := by
-  have hmat :
-      ((((splitGramGrading X ϱ N).unitaryGroupEquiv g : GL (X ⊕ Fin (2 * ϱ + 1)) R) :
-          Matrix (X ⊕ Fin (2 * ϱ + 1)) (X ⊕ Fin (2 * ϱ + 1)) R)).submatrix
-        (gradedSplitEquiv X ϱ).symm (gradedSplitEquiv X ϱ).symm =
-        ((g : GL (BesselIndex ϱ X) R) : Matrix (BesselIndex ϱ X) (BesselIndex ϱ X) R) := by
-    rw [Matrix.Grading.coe_unitaryGroupEquiv, splitGramGrading_indexEquiv, Equiv.symm_symm,
-      submatrix_submatrix, Equiv.self_comp_symm, submatrix_id_id]
-  calc
-    (gradedShift X (2 * ϱ + 1) N c *
-        (((splitGramGrading X ϱ N).unitaryGroupEquiv g : GL (X ⊕ Fin (2 * ϱ + 1)) R) :
-          Matrix (X ⊕ Fin (2 * ϱ + 1)) (X ⊕ Fin (2 * ϱ + 1)) R)).trace
-      = ((gradedShift X (2 * ϱ + 1) N c *
-          (((splitGramGrading X ϱ N).unitaryGroupEquiv g : GL (X ⊕ Fin (2 * ϱ + 1)) R) :
-            Matrix (X ⊕ Fin (2 * ϱ + 1)) (X ⊕ Fin (2 * ϱ + 1)) R)).submatrix
-          (gradedSplitEquiv X ϱ).symm (gradedSplitEquiv X ϱ).symm).trace := by
-        rw [← trace_reindex_self (gradedSplitEquiv X ϱ), reindex_apply]
-    _ = (c • besselTraceMatrix ϱ (middleGram (κ := X) N) *
-          ((g : GL (BesselIndex ϱ X) R) : Matrix (BesselIndex ϱ X) (BesselIndex ϱ X) R)).trace := by
-        rw [← submatrix_mul_equiv _ _ _ (gradedSplitEquiv X ϱ).symm _,
-          submatrix_gradedShift_gradedSplitEquiv_symm, hmat]
-    _ = c * (besselSimpleRootSum g + star (besselSimpleRootSum g⁻¹)) := by
-        rw [smul_mul_assoc, trace_smul, smul_eq_mul, trace_besselTraceMatrix_mul]
+  let Y : (splitGram ϱ (middleGram (κ := X) N)).Grading X (2 * ϱ + 1) N c :=
+    { indexEquiv := (splitGramGrading X ϱ N).indexEquiv
+      gram_eq := (splitGramGrading X ϱ N).gram_eq }
+  have hshift : Y.shift = c • besselTraceMatrix ϱ (middleGram (κ := X) N) := by
+    rw [Y.shift_def, ← submatrix_gradedShift_gradedSplitEquiv_symm,
+      ← splitGramGrading_indexEquiv X ϱ N]
+  rw [Matrix.Grading.coe_unitaryGroupEquiv]
+  refine (Y.trace_gradedShift_mul_submatrix _).trans ?_
+  rw [hshift, smul_mul_assoc, trace_smul, smul_eq_mul, trace_besselTraceMatrix_mul]
 
 /-- On `besselS`, the trace of the graded shift against `g` is `c * (σ(g) - star σ(g))`. -/
 theorem trace_gradedShift_mul_splitGramGrading_of_mem_besselS (c : R)

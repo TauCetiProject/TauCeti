@@ -277,19 +277,31 @@ theorem besselUnipotentChar_mulShift_eq_besselSimpleRootSum {M : Type*} [CommMon
     rw [AddChar.compAddMonoidHom_apply, AddChar.compAddMonoidHom_apply,
       AddMonoidHom.inr_apply, AddMonoidHom.inr_apply]
     simpa only [star_zero] using hψ (0, x)
-  rw [besselUnipotentChar_def, AddChar.mulShift_compAddMonoidHom_inl,
-    AddChar.mulShift_compAddMonoidHom_inr, h_inf_scalar, h_fin_scalar,
-    ← V.splitGramGrading_unitaryGroupEquiv_infiniteSplitCoords Y r,
-    ← V.splitGramGrading_unitaryGroupEquiv_finiteSplitCoords Y r,
-    gradedUnipotentChar_mulShift_splitGramGrading_of_mem_besselS
-      (by rw [← map_mul, ← algebraMap_star_comm, hjc, map_neg, map_mul]) hψ_inf hr.1,
-    gradedUnipotentChar_mulShift_splitGramGrading_of_mem_besselS
-      (by rw [← map_mul, ← algebraMap_star_comm, hjc, map_neg, map_mul]) hψ_fin hr.2,
-    AddChar.compAddMonoidHom_apply, AddChar.compAddMonoidHom_apply, AddMonoidHom.inl_apply,
-    AddMonoidHom.inr_apply, ← AddChar.map_add_eq_mul]
+  have h_inf :
+      gradedUnipotentChar X (2 * ϱ + 1) (algebraMap E (InfiniteAdeleRing E) N)
+          (algebraMap E (InfiniteAdeleRing E) c)
+          ((ψ.mulShift (algebraMap E 𝔸[E] (j / 2))).compAddMonoidHom (AddMonoidHom.inl _ _))
+          (V.infiniteGradedCoords Y r) =
+        ψ (algebraMap E (InfiniteAdeleRing E) (j * c) *
+          TauCeti.besselSimpleRootSum (V.infiniteSplitCoords Y r), 0) := by
+    rw [AddChar.mulShift_compAddMonoidHom_inl, h_inf_scalar,
+      ← splitGramGrading_unitaryGroupEquiv_infiniteSplitCoords, map_mul]
+    exact gradedUnipotentChar_mulShift_splitGramGrading_of_mem_besselS
+      (by rw [← map_mul, ← algebraMap_star_comm, hjc, map_neg]) hψ_inf hr.1
+  have h_fin :
+      gradedUnipotentChar X (2 * ϱ + 1) (algebraMap E 𝔸ᶠ[E] N) (algebraMap E 𝔸ᶠ[E] c)
+          ((ψ.mulShift (algebraMap E 𝔸[E] (j / 2))).compAddMonoidHom (AddMonoidHom.inr _ _))
+          (V.finiteGradedCoords Y r) =
+        ψ (0, algebraMap E 𝔸ᶠ[E] (j * c) *
+          TauCeti.besselSimpleRootSum (V.finiteSplitCoords Y r)) := by
+    rw [AddChar.mulShift_compAddMonoidHom_inr, h_fin_scalar,
+      ← splitGramGrading_unitaryGroupEquiv_finiteSplitCoords, map_mul]
+    exact gradedUnipotentChar_mulShift_splitGramGrading_of_mem_besselS
+      (by rw [← map_mul, ← algebraMap_star_comm, hjc, map_neg]) hψ_fin hr.2
+  simp only [besselUnipotentChar_def, h_inf, h_fin, ← AddChar.map_add_eq_mul]
   exact congrArg ψ (Prod.ext
-    (by simp [besselSimpleRootSum_apply, AdeleRing.algebraMap_fst_def, map_mul])
-    (by simp [besselSimpleRootSum_apply, AdeleRing.algebraMap_snd_def, map_mul]))
+    (by simp [besselSimpleRootSum_apply, AdeleRing.algebraMap_fst_def])
+    (by simp [besselSimpleRootSum_apply, AdeleRing.algebraMap_snd_def]))
 
 /-- **Factorization of the source function via the Bessel simple-root character.** For a
 star-invariant `ψ : AddChar 𝔸[E] M` and `j : E` with `star (j * c) = -(j * c)`, the source
