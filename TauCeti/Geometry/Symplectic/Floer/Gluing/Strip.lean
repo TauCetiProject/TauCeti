@@ -284,7 +284,7 @@ theorem exists_eventually_exists_mem_range_ae_floer_preglue_add_continuousValueI
     (J := fun z ↦ J z.2) (Ks := fun _ _ ↦ 0) (Kt := fun z ↦ H z.2) hq hqt (hJ.comp hpt)
     contDiff_const (hH.comp hpt) (contDiff_preglue hx₁ hu hv).continuous.aestronglyMeasurable
     (hB' R) (fun z ↦ hJC z.2) (fun z ↦ hJ'K z.2) (fun z ↦ hJ'L z.2) hG'K hG'L hQ hQn hM hMn
-    (by simpa only [mul_assoc, S, Λ] using hR₁) hR₂' hr₁
+    (by simpa only [mul_assoc, S, Λ] using hR₁) hr₁
   -- Move the Hamiltonian vector field into the `t`-derivative term.
   simp only [ae_floer_add_iff, hamiltonianVectorField_const, Pi.zero_apply, sub_zero] at hξη
   exact ⟨Q, hQ, hQn, ξ, hξQ, by simpa only [mul_assoc] using hξ, hξ.trans hR₂', hξη⟩

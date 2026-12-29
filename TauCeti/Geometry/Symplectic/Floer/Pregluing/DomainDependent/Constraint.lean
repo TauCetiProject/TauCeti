@@ -269,7 +269,7 @@ theorem exists_eventually_exists_pointConstraint_eq_zero_ae_floer_preglue_add_co
     (differentiable_preglue (fun t ↦ (hx t).differentiableAt) (hu1.differentiable one_ne_zero)
       (hv.differentiable one_ne_zero)).continuous.aestronglyMeasurable (hB' R) (fun z ↦ hJC _)
     (fun z ↦ hJ'K _) (fun z ↦ hJ'L _) (fun z ↦ hG0 z ▸ hG'K _) (fun z ↦ hG0 z ▸ hG'L _) hS hS'
-    (hSn.trans (le_max_left _ _)) hM hMn hR₁ hR₂ hr₁
+    (hSn.trans (le_max_left _ _)) hM hMn hR₁ hr₁
   exact ⟨ξ, hξ0, by simpa only [mul_assoc] using hξn, hξn.trans hR₂, by simpa only [hG0] using hξ⟩
 
 end SymplecticForm

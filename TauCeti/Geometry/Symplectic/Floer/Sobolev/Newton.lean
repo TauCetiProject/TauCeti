@@ -331,8 +331,9 @@ of jets.** Under the hypotheses of
 `TauCeti.SymplecticForm.exists_mem_range_norm_le_ae_floer_add_of_quasilinearLinearization_eq`,
 let `D` be the linearization of the Floer coefficients at `0`, let `Q` be a right inverse of `D` of
 norm at most `A`, and let `Λ = ‖e‖ (2 K + M B + N)`. If the defect `F(w)` has `Lᵖ(μ)` norm at most
-`c`, and `2 A² Λ c < 1`, `2 A c ≤ r` and `A Λ r < 1`, then exactly one `ξ` in the range of `Q` with
-`‖ξ‖ ≤ r` makes `w + ξ` a weak solution of the Floer equation, and `‖ξ‖ ≤ 2 A c`. -/
+`c`, and `2 A² Λ c < 1` and `A Λ r < 1`, then some `ξ` in the range of `Q` with `‖ξ‖ ≤ 2 A c` makes
+`w + ξ` a weak solution of the Floer equation, and it is the only `η` in the range of `Q` with
+`‖η‖ ≤ r` that does. -/
 theorem exists_mem_range_forall_ae_floer_add_iff_eq_of_quasilinearLinearization_eq
     [CompleteSpace X] (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
     (hJc : Continuous (Function.uncurry J))
@@ -349,7 +350,7 @@ theorem exists_mem_range_forall_ae_floer_add_iff_eq_of_quasilinearLinearization_
     (hQA : ‖Q‖ ≤ A) (hF : MemLp (ω.floerOperator J Ks Kt w) p μ)
     (hFc : (eLpNorm (ω.floerOperator J Ks Kt w) p μ).toReal ≤ c)
     (h₁ : 2 * A ^ 2 * (‖e‖ * (2 * K + M * B + N)) * c < 1)
-    (h₂ : 2 * A * c ≤ r) (h₃ : A * (‖e‖ * (2 * K + M * B + N)) * r < 1) :
+    (h₃ : A * (‖e‖ * (2 * K + M * B + N)) * r < 1) :
     ∃ ξ ∈ range Q, ‖ξ‖ ≤ 2 * A * c ∧ ∀ η ∈ range Q, ‖η‖ ≤ r →
       ((∀ᵐ z ∂μ,
         fderiv ℝ w z (1, 0) + ((η : Lp (V × V × V) p μ) z).2.1 +
@@ -357,7 +358,7 @@ theorem exists_mem_range_forall_ae_floer_add_iff_eq_of_quasilinearLinearization_
           ω.floerZerothOrder J Ks Kt z (w z + e η z) = 0) ↔ η = ξ) := by
   have hB : 0 ≤ B := (norm_nonneg _).trans (hwB 0)
   have hA : 0 ≤ A := (norm_nonneg Q).trans hQA
-  have hr : 0 ≤ r := (mul_nonneg (by positivity) (ENNReal.toReal_nonneg.trans hFc)).trans h₂
+  have hc : 0 ≤ c := ENNReal.toReal_nonneg.trans hFc
   -- A section in the range of `Q` has no component in the kernel of `D`.
   have hker {η : X} (hη : η ∈ range Q) : η - Q (D η) = 0 := by
     obtain ⟨a, rfl⟩ := hη
@@ -367,19 +368,31 @@ theorem exists_mem_range_forall_ae_floer_add_iff_eq_of_quasilinearLinearization_
     (lt_of_le_of_lt (by gcongr) h₁)
   replace hξn : ‖ξ‖ ≤ 2 * A * c := hξn.trans (by gcongr)
   refine ⟨ξ, hξQ, hξn, fun η hη hηr ↦ ⟨fun hηF ↦ ?_, fun h ↦ h ▸ hξF⟩⟩
+  -- Compare `η` with `ξ` in the ball of radius `max r (2 A c)`, where `h₁` and `h₃` give the
+  -- contraction.
   have h := one_sub_mul_norm_sub_le_norm_sub_sub_of_ae_floer_add_of_quasilinearLinearization_eq he
-    hJc hGc hJ'c hG'c hw hwB hJC hJ hJ'K hJ'L hG hG'K hG'L hD Q hηr (hξn.trans h₂) hηF hξF
+    hJc hGc hJ'c hG'c hw hwB hJC hJ hJ'K hJ'L hG hG'K hG'L hD Q
+    (hηr.trans (le_max_left r (2 * A * c))) (hξn.trans (le_max_right _ _)) hηF hξF
   rw [hker hη, hker hξQ, sub_zero, norm_zero] at h
-  exact sub_eq_zero.1 (norm_le_zero_iff.1 (nonpos_of_mul_nonpos_right h
-    (sub_pos.2 (lt_of_le_of_lt (by gcongr) h₃))))
+  have hmax : ‖Q‖ * (‖e‖ * (2 * K + M * B + N)) * max r (2 * A * c) < 1 := by
+    rcases le_total r (2 * A * c) with hrc | hrc
+    · rw [max_eq_right hrc]
+      calc ‖Q‖ * (‖e‖ * (2 * K + M * B + N)) * (2 * A * c)
+          ≤ A * (‖e‖ * (2 * K + M * B + N)) * (2 * A * c) := by gcongr
+        _ = 2 * A ^ 2 * (‖e‖ * (2 * K + M * B + N)) * c := by ring
+        _ < 1 := h₁
+    · have hr : 0 ≤ r := (by positivity : 0 ≤ 2 * A * c).trans hrc
+      rw [max_eq_left hrc]
+      exact lt_of_le_of_lt (by gcongr) h₃
+  exact sub_eq_zero.1 (norm_le_zero_iff.1 (nonpos_of_mul_nonpos_right h (sub_pos.2 hmax)))
 
 /-- **Floer solutions near an approximate solution, under a linear condition, on any space of
 jets.** Under the hypotheses of
 `TauCeti.SymplecticForm.exists_mem_range_forall_ae_floer_add_iff_eq_of_quasilinearLinearization_eq`
 on the data, on `w` and on the constants, let `ℓ` be a bounded linear map on `X` such that `(D, ℓ)`
-has a two-sided inverse of norm at most `A`. Then exactly one `ξ` with `ℓ ξ = 0` and `‖ξ‖ ≤ r`
-makes `w + ξ` a weak solution of the Floer equation, and `‖ξ‖ ≤ 2 A c`: the kernel of `ℓ` is the
-range of a right inverse of `D`. -/
+has a two-sided inverse of norm at most `A`. Then some `ξ` with `ℓ ξ = 0` and `‖ξ‖ ≤ 2 A c` makes
+`w + ξ` a weak solution of the Floer equation, and it is the only `η` with `ℓ η = 0` and `‖η‖ ≤ r`
+that does: the kernel of `ℓ` is the range of a right inverse of `D`. -/
 theorem exists_forall_ae_floer_add_iff_eq_of_inverse_prod_of_quasilinearLinearization_eq
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace X]
     (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
@@ -399,7 +412,7 @@ theorem exists_forall_ae_floer_add_iff_eq_of_inverse_prod_of_quasilinearLineariz
     (hSA : ‖S‖ ≤ A) (hF : MemLp (ω.floerOperator J Ks Kt w) p μ)
     (hFc : (eLpNorm (ω.floerOperator J Ks Kt w) p μ).toReal ≤ c)
     (h₁ : 2 * A ^ 2 * (‖e‖ * (2 * K + M * B + N)) * c < 1)
-    (h₂ : 2 * A * c ≤ r) (h₃ : A * (‖e‖ * (2 * K + M * B + N)) * r < 1) :
+    (h₃ : A * (‖e‖ * (2 * K + M * B + N)) * r < 1) :
     ∃ ξ : X, ℓ ξ = 0 ∧ ‖ξ‖ ≤ 2 * A * c ∧ ∀ η : X, ℓ η = 0 → ‖η‖ ≤ r →
       ((∀ᵐ z ∂μ,
         fderiv ℝ w z (1, 0) + ((η : Lp (V × V × V) p μ) z).2.1 +
@@ -411,7 +424,7 @@ theorem exists_forall_ae_floer_add_iff_eq_of_inverse_prod_of_quasilinearLineariz
     exact Iff.rfl
   simpa only [hmem] using
     exists_mem_range_forall_ae_floer_add_iff_eq_of_quasilinearLinearization_eq he hJc hGc hJ'c
-      hG'c hw hwB hJC hJ hJ'K hJ'L hG hG'K hG'L hD hQ hQn hF hFc h₁ h₂ h₃
+      hG'c hw hwB hJC hJ hJ'K hJ'L hG hG'K hG'L hD hQ hQn hF hFc h₁ h₃
 
 /-- **Moving the base map of a weak solution, on any space of jets.** Let `e` give continuous
 representatives of the values of the elements of a space `X` of `Lᵖ(μ)` jets. If `δ ∈ X` represents
@@ -637,9 +650,9 @@ bounded by `B`, and let the data `(J, K_s, K_t)` be `C¹`, `C²`, `C²`, with `J
 derivatives in the target point of `J` and of the zeroth-order term bounded by `K` and `L` and `M`-
 and `N`-Lipschitz, uniformly in the domain point. Let `Q` be a right inverse of `D_w` on
 `W^{1,p}(ℝ × S¹, V)` of norm at most `A`, and let `Λ = ‖e‖ (2 K + M B + N)`. If the defect `F(w)`
-lies in `Lᵖ` with norm at most `c`, and `2 A² Λ c < 1`, `2 A c ≤ r` and `A Λ r < 1`, then exactly
-one `ξ` in the range of `Q` with `‖ξ‖ ≤ r` makes `w + ξ` a weak solution of the Floer equation, and
-`‖ξ‖ ≤ 2 A c`. -/
+lies in `Lᵖ` with norm at most `c`, and `2 A² Λ c < 1` and `A Λ r < 1`, then some `ξ` in the range
+of `Q` with `‖ξ‖ ≤ 2 A c` makes `w + ξ` a weak solution of the Floer equation, and it is the only
+`η` in the range of `Q` with `‖η‖ ≤ r` that does. -/
 theorem exists_mem_range_forall_ae_floer_add_iff_eq (hp : 2 < p) (hpt : p ≠ ∞)
     (hJ : ContDiff ℝ 1 (Function.uncurry J)) (hKs : ContDiff ℝ 2 (Function.uncurry Ks))
     (hKt : ContDiff ℝ 2 (Function.uncurry Kt)) (hw : AEStronglyMeasurable w stripMeasure)
@@ -653,7 +666,7 @@ theorem exists_mem_range_forall_ae_floer_add_iff_eq (hp : 2 < p) (hpt : p ≠ �
     (hQA : ‖Q‖ ≤ A) (hF : MemLp (ω.floerOperator J Ks Kt w) p stripMeasure)
     (hFc : (eLpNorm (ω.floerOperator J Ks Kt w) p stripMeasure).toReal ≤ c)
     (h₁ : 2 * A ^ 2 * (‖continuousValue (V := V) p‖ * (2 * K + M * B + N)) * c < 1)
-    (h₂ : 2 * A * c ≤ r) (h₃ : A * (‖continuousValue (V := V) p‖ * (2 * K + M * B + N)) * r < 1) :
+    (h₃ : A * (‖continuousValue (V := V) p‖ * (2 * K + M * B + N)) * r < 1) :
     ∃ ξ ∈ range Q, ‖ξ‖ ≤ 2 * A * c ∧ ∀ η ∈ range Q, ‖η‖ ≤ r →
       ((∀ᵐ z ∂stripMeasure,
         fderiv ℝ w z (1, 0) + ((η : Lp (V × V × V) p stripMeasure) z).2.1 +
@@ -665,14 +678,14 @@ theorem exists_mem_range_forall_ae_floer_add_iff_eq (hp : 2 < p) (hpt : p ≠ �
     (fst_ae_eq_continuousValue hp hpt) hJc hGc hJ'c hG'c hw hwB hJC hJd hJ'K hJ'L hGd hG'K hG'L
     (quasilinearLinearization_zero_eq_floerSobolevOperator hp hpt hJc hJ'c hG'c hw hwB hJC hJ'K
       hG'K (fun z ↦ hJd z _) (fun z ↦ hGd z _) (fun z ↦ (hX z _).1) (fun z ↦ (hX z _).2))
-    hQ hQA hF hFc h₁ h₂ h₃
+    hQ hQA hF hFc h₁ h₃
 
 /-- **Floer cylinders near an approximate solution, under a linear condition.** Under the
 hypotheses of `TauCeti.SymplecticForm.exists_mem_range_forall_ae_floer_add_iff_eq` on the data, on
 `w` and on the constants, let `ℓ` be a bounded linear map on `W^{1,p}(ℝ × S¹, V)` such that
-`(D_w, ℓ)` has a two-sided inverse of norm at most `A`. Then exactly one `ξ` with `ℓ ξ = 0` and
-`‖ξ‖ ≤ r` makes `w + ξ` a weak solution of the Floer equation, and `‖ξ‖ ≤ 2 A c`: the kernel of `ℓ`
-is the range of a right inverse of `D_w`. -/
+`(D_w, ℓ)` has a two-sided inverse of norm at most `A`. Then some `ξ` with `ℓ ξ = 0` and
+`‖ξ‖ ≤ 2 A c` makes `w + ξ` a weak solution of the Floer equation, and it is the only `η` with
+`ℓ η = 0` and `‖η‖ ≤ r` that does: the kernel of `ℓ` is the range of a right inverse of `D_w`. -/
 theorem exists_forall_ae_floer_add_iff_eq_of_inverse_prod {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℝ F] (hp : 2 < p) (hpt : p ≠ ∞)
     (hJ : ContDiff ℝ 1 (Function.uncurry J)) (hKs : ContDiff ℝ 2 (Function.uncurry Ks))
@@ -688,7 +701,7 @@ theorem exists_forall_ae_floer_add_iff_eq_of_inverse_prod {F : Type*} [NormedAdd
     (hSA : ‖S‖ ≤ A) (hF : MemLp (ω.floerOperator J Ks Kt w) p stripMeasure)
     (hFc : (eLpNorm (ω.floerOperator J Ks Kt w) p stripMeasure).toReal ≤ c)
     (h₁ : 2 * A ^ 2 * (‖continuousValue (V := V) p‖ * (2 * K + M * B + N)) * c < 1)
-    (h₂ : 2 * A * c ≤ r) (h₃ : A * (‖continuousValue (V := V) p‖ * (2 * K + M * B + N)) * r < 1) :
+    (h₃ : A * (‖continuousValue (V := V) p‖ * (2 * K + M * B + N)) * r < 1) :
     ∃ ξ : W1p V p, ℓ ξ = 0 ∧ ‖ξ‖ ≤ 2 * A * c ∧ ∀ η : W1p V p, ℓ η = 0 → ‖η‖ ≤ r →
       ((∀ᵐ z ∂stripMeasure,
         fderiv ℝ w z (1, 0) + ((η : Lp (V × V × V) p stripMeasure) z).2.1 +
@@ -700,7 +713,7 @@ theorem exists_forall_ae_floer_add_iff_eq_of_inverse_prod {F : Type*} [NormedAdd
     (fst_ae_eq_continuousValue hp hpt) hJc hGc hJ'c hG'c hw hwB hJC hJd hJ'K hJ'L hGd hG'K hG'L
     (quasilinearLinearization_zero_eq_floerSobolevOperator hp hpt hJc hJ'c hG'c hw hwB hJC hJ'K
       hG'K (fun z ↦ hJd z _) (fun z ↦ hGd z _) (fun z ↦ (hX z _).1) (fun z ↦ (hX z _).2))
-    hS hS' hSA hF hFc h₁ h₂ h₃
+    hS hS' hSA hF hFc h₁ h₃
 
 /-- **Moving the base map of a weak solution.** If `δ ∈ W^{1,p}(ℝ × S¹, V)`, `2 < p < ∞`, represents
 the difference `w - w'` of two differentiable maps, then `w' + (ξ + δ)` is a weak solution of the
@@ -899,9 +912,9 @@ measurable map of the strip with `∂t w` bounded by `B`, and let the data `(J, 
 term bounded by `K` and `L` and `M`- and `N`-Lipschitz, uniformly in the domain point. Let `Q` be a
 right inverse of `D_w` on `W^{1,p}_F(ℝ × [0, 1], V)` of norm at most `A`, and let
 `Λ = ‖e‖ (2 K + M B + N)` for the Sobolev embedding `e` of the strip. If the defect `F(w)` lies in
-`Lᵖ` with norm at most `c`, and `2 A² Λ c < 1`, `2 A c ≤ r` and `A Λ r < 1`, then exactly one `ξ`
-in the range of `Q` with `‖ξ‖ ≤ r` makes `w + ξ` a weak solution of the Floer equation, and
-`‖ξ‖ ≤ 2 A c`. -/
+`Lᵖ` with norm at most `c`, and `2 A² Λ c < 1` and `A Λ r < 1`, then some `ξ` in the range of `Q`
+with `‖ξ‖ ≤ 2 A c` makes `w + ξ` a weak solution of the Floer equation, and it is the only `η` in
+the range of `Q` with `‖η‖ ≤ r` that does. -/
 theorem exists_mem_range_forall_ae_floer_add_continuousValueIccExtend_iff_eq (hp : 2 < p)
     (hpt : p ≠ ∞) (hJ : ContDiff ℝ 1 (Function.uncurry J))
     (hKs : ContDiff ℝ 2 (Function.uncurry Ks)) (hKt : ContDiff ℝ 2 (Function.uncurry Kt))
@@ -915,7 +928,6 @@ theorem exists_mem_range_forall_ae_floer_add_continuousValueIccExtend_iff_eq (hp
     (hQA : ‖Q‖ ≤ A) (hF : MemLp (ω.floerOperator J Ks Kt w) p stripMeasure)
     (hFc : (eLpNorm (ω.floerOperator J Ks Kt w) p stripMeasure).toReal ≤ c)
     (h₁ : 2 * A ^ 2 * (‖continuousValueIccExtend F₀ F₁ p‖ * (2 * K + M * B + N)) * c < 1)
-    (h₂ : 2 * A * c ≤ r)
     (h₃ : A * (‖continuousValueIccExtend F₀ F₁ p‖ * (2 * K + M * B + N)) * r < 1) :
     ∃ ξ ∈ range Q, ‖ξ‖ ≤ 2 * A * c ∧ ∀ η ∈ range Q, ‖η‖ ≤ r →
       ((∀ᵐ z ∂stripMeasure,
@@ -929,7 +941,7 @@ theorem exists_mem_range_forall_ae_floer_add_continuousValueIccExtend_iff_eq (hp
     (fst_ae_eq_continuousValueIccExtend hp hpt) hJc hGc hJ'c hG'c hw hwB hJC hJd hJ'K hJ'L hGd
     hG'K hG'L (quasilinearLinearization_zero_eq_floerStripSobolevOperator hp hpt hJc hJ'c hG'c hw
       hwB hJC hJ'K hG'K (fun z ↦ hJd z _) (fun z ↦ hGd z _) (fun z ↦ (hX z _).1)
-      (fun z ↦ (hX z _).2)) hQ hQA hF hFc h₁ h₂ h₃
+      (fun z ↦ (hX z _).2)) hQ hQA hF hFc h₁ h₃
 
 /-- **Moving the base map of a weak solution on the strip.** If `δ ∈ W^{1,p}_F(ℝ × [0, 1], V)`,
 `2 < p < ∞`, represents the difference `w - w'` of two differentiable maps, then `w' + (ξ + δ)` is a
