@@ -55,15 +55,10 @@ theorem pointMap_ofIsogeny_variableChangeIsogeny [W.IsElliptic]
       AddEquiv.cast (M := fun V : WeierstrassCurve F ↦ V.toAffine.Point) h
         ((Point.addEquivVariableChange W C).symm P) := by
   subst W'
-  have hP : (W.pointEquivVariableChange F C).symm (Point.equivBaseChangeSelf W P) =
-      Point.equivBaseChangeSelf (C • W) ((Point.addEquivVariableChange W C).symm P) := by
-    rcases P with _ | ⟨x, y, hxy⟩
-    · simp only [← Point.zero_def, map_zero]
-    · simp [VariableChange.baseChange]
   -- Translate the two valuations to infinity, where an isogeny preserves the place.
   have he := translation_comp_fieldPullback_variableChangeIsogeny C
     (Point.equivBaseChangeSelf W P)
-  rw [hP] at he
+  rw [pointEquivVariableChange_symm_equivBaseChangeSelf] at he
   refine Hom.pointMap_ofIsogeny_of_isEquiv _ (Valuation.isEquiv_iff_val_lt_one.mpr ?_)
   intro g
   have hg := AlgHom.congr_fun he g
