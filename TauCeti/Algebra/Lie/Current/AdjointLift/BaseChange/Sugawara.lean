@@ -54,6 +54,7 @@ scalars along the first-order automorphism `1 + e (S ⊗ D_ξ)` is an equivarian
 
 * `TauCeti.CurrentAlgebra.hasSum_baseChangeLoopOperCorrection`: the series for `b (g, ξ)`
   converges.
+* `TauCeti.CurrentAlgebra.baseChangeLoopOperCorrection_eq_of_hasSum`: its sum determines `b (g, ξ)`.
 * `isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOperLift` and its version
   `isInnerCorrection_baseChange_completedLevelDividedDerivation_specialLinear` for loops of `SLₙ`,
   in the namespace `TauCeti.CurrentAlgebra`: the conjugation formula and the product law.
@@ -185,6 +186,18 @@ theorem hasSum_baseChangeLoopOperCorrection (ξ : CompletedDifferential Unit K)
     rw [← algebraMap_smul S λ₀, map_smul, Algebra.smul_def, Function.comp_apply]
   simpa only [map_mul] using (summable_sugawaraOperHom_mul S h hm ξ).hasSum
 
+variable {S} in
+/-- The correction `b (g, ξ)` is the only element `z` of `S ⊗[K] Û` whose image in the completed
+enveloping algebra over `S` is the sum of the series. -/
+theorem baseChangeLoopOperCorrection_eq_of_hasSum {ξ : CompletedDifferential Unit K}
+    {g : Derivation.adjointFormStabilizer S⸨X⸩ Φ} {z : S ⊗[K] Û}
+    (hz : HasSum (fun p : Unit × ℤ ↦ E (1 ⊗ₜ (ψ (CompletedDifferential.coeff p ξ) : Û) *
+      λ₀ • baseChangeLoopVectorFieldCorrection S hΦ hΦs a (a / 2)
+        (HahnSeries.single (-p.2 - 1) 1) g)) (E z)) :
+    baseChangeLoopOperCorrection S h ξ g = z :=
+  (completedEnvelopingBaseChangeHom_bijective S Φ hΦ hΦs a).1 <|
+    (hasSum_baseChangeLoopOperCorrection S h ξ g).unique hz
+
 /-- The correction vanishes at the identity. -/
 @[simp]
 theorem baseChangeLoopOperCorrection_one (ξ : CompletedDifferential Unit K) :
@@ -203,11 +216,10 @@ theorem baseChangeLoopOperCorrection_add (ξ η : CompletedDifferential Unit K)
     baseChangeLoopOperCorrection S h (ξ + η) g =
       baseChangeLoopOperCorrection S (hΦ := hΦ) (hΦs := hΦs) h ξ g +
         baseChangeLoopOperCorrection S h η g := by
-  apply (completedEnvelopingBaseChangeEquiv S Φ hΦ hΦs a).injective
-  simp only [map_add, completedEnvelopingBaseChangeEquiv_apply]
-  refine (hasSum_baseChangeLoopOperCorrection S h (ξ + η) g).unique <|
-    ((hasSum_baseChangeLoopOperCorrection S h ξ g).add
-      (hasSum_baseChangeLoopOperCorrection S h η g)).congr_fun fun p ↦ ?_
+  refine baseChangeLoopOperCorrection_eq_of_hasSum h ?_
+  rw [map_add]
+  refine ((hasSum_baseChangeLoopOperCorrection S h ξ g).add
+    (hasSum_baseChangeLoopOperCorrection S h η g)).congr_fun fun p ↦ ?_
   simp only [map_add, Subalgebra.coe_add, TensorProduct.tmul_add, add_mul]
 
 /-- The correction is semilinear in the differential, for the chart `ψ` of the center. -/
@@ -215,11 +227,9 @@ theorem baseChangeLoopOperCorrection_smul (f : LaurentCoordinateAlgebra Unit K)
     (ξ : CompletedDifferential Unit K) (g : Derivation.adjointFormStabilizer S⸨X⸩ Φ) :
     baseChangeLoopOperCorrection S h (f • ξ) g =
       1 ⊗ₜ (ψ f : Û) * baseChangeLoopOperCorrection S h ξ g := by
-  apply (completedEnvelopingBaseChangeEquiv S Φ hΦ hΦs a).injective
-  simp only [completedEnvelopingBaseChangeEquiv_apply]
+  refine baseChangeLoopOperCorrection_eq_of_hasSum h ?_
   rw [map_mul]
-  refine (hasSum_baseChangeLoopOperCorrection S h (f • ξ) g).unique <|
-    ((hasSum_baseChangeLoopOperCorrection S h ξ g).mul_left _).congr_fun fun p ↦ ?_
+  refine ((hasSum_baseChangeLoopOperCorrection S h ξ g).mul_left _).congr_fun fun p ↦ ?_
   rw [← map_mul, ← mul_assoc, Algebra.TensorProduct.tmul_mul_tmul, one_mul, map_smul, smul_eq_mul,
     map_mul ψ f, Subalgebra.coe_mul]
 
@@ -236,9 +246,7 @@ theorem baseChangeLoopOperCorrection_adjointFormStabilizerMap {ξ : CompletedDif
     baseChangeLoopOperCorrection S h ξ
         (Derivation.adjointFormStabilizerMap Φ (HahnSeries.mapAlgHom (Algebra.ofId K S)) g) =
       1 ⊗ₜ β := by
-  apply (completedEnvelopingBaseChangeEquiv S Φ hΦ hΦs a).injective
-  simp only [completedEnvelopingBaseChangeEquiv_apply]
-  refine (hasSum_baseChangeLoopOperCorrection S h ξ _).unique <| HasSum.congr_fun (hβ.map
+  refine baseChangeLoopOperCorrection_eq_of_hasSum h <| HasSum.congr_fun (hβ.map
     ((E).toLinearMap.toAddMonoidHom.comp (TensorProduct.mk K S Û 1).toAddMonoidHom)
       (continuous_completedEnvelopingBaseChangeHom_tmul S Φ hΦ hΦs a 1)) fun p ↦ ?_
   rw [baseChangeLoopVectorFieldCorrection_adjointFormStabilizerMap, ← TensorProduct.tmul_smul,
@@ -256,12 +264,10 @@ theorem baseChangeLoopOperCorrection_of_logDeriv_eq_smul (ξ : CompletedDifferen
       -(e • (derivationLieAlgebra.baseChange S (D₀ ξ : derivationLieAlgebra K Û) :
         Module.End S (S ⊗[K] Û)) (((toCompletedEnveloping Φ hΦ hΦs a).toLinearMap ∘ₗ
           envelopingι (twoCocycleOfBilinear K 𝔤 Φ hΦ hΦs) a).baseChange S x)) := by
-  apply (completedEnvelopingBaseChangeEquiv S Φ hΦ hΦs a).injective
-  simp only [completedEnvelopingBaseChangeEquiv_apply]
+  refine baseChangeLoopOperCorrection_eq_of_hasSum h ?_
   rw [map_neg, map_smul, Algebra.smul_def]
-  refine (hasSum_baseChangeLoopOperCorrection S h ξ g).unique <|
-    ((hasSum_baseChange_completedLevelDividedDerivation_sugawaraOperLift S h ξ _).mul_left
-      _).neg.congr_fun fun p ↦ ?_
+  refine ((hasSum_baseChange_completedLevelDividedDerivation_sugawaraOperLift S h ξ _).mul_left
+    _).neg.congr_fun fun p ↦ ?_
   rw [baseChangeLoopVectorFieldCorrection_of_logDeriv_eq_smul he _ _ hg, ← Algebra.smul_def,
     derivationLieAlgebra.baseChange_smul, SetLike.val_smul, LinearMap.smul_apply,
     ← algebraMap_smul S λ₀, map_mul E, map_mul E, map_smul E, map_smul E, map_neg E, map_smul E]
