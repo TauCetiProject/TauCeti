@@ -223,6 +223,34 @@ theorem firstOrderTransport_inverse_map_hom
         (firstOrderAlgEquiv e he (baseChange S D)).symm.toRingHom).map φ.hom :=
   rfl
 
+-- Restriction of scalars keeps the underlying abelian group, so the unit and the counit are
+-- identity maps by definition. The four lemmas are not simp lemmas: `simp` first rewrites the
+-- objects in the types of the left-hand sides, by the lemmas on `functor` and `inverse` above.
+
+/-- The unit of first-order transport is the identity on elements. -/
+theorem firstOrderTransport_unitIso_hom_app_hom_hom_apply
+    (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) (m : M.obj) :
+    ((firstOrderTransport e he hD h).unitIso.hom.app M).hom.hom m = m :=
+  rfl
+
+/-- The inverse unit of first-order transport is the identity on elements. -/
+theorem firstOrderTransport_unitIso_inv_app_hom_hom_apply
+    (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) (m : M.obj) :
+    ((firstOrderTransport e he hD h).unitIso.inv.app M).hom.hom m = m :=
+  rfl
+
+/-- The counit of first-order transport is the identity on elements. -/
+theorem firstOrderTransport_counitIso_hom_app_hom_hom_apply
+    (M : (relativeDiscreteCentralCharacterModules.{w} χ').FullSubcategory) (m : M.obj) :
+    ((firstOrderTransport e he hD h).counitIso.hom.app M).hom.hom m = m :=
+  rfl
+
+/-- The inverse counit of first-order transport is the identity on elements. -/
+theorem firstOrderTransport_counitIso_inv_app_hom_hom_apply
+    (M : (relativeDiscreteCentralCharacterModules.{w} χ').FullSubcategory) (m : M.obj) :
+    ((firstOrderTransport e he hD h).counitIso.inv.app M).hom.hom m = m :=
+  rfl
+
 /-- First-order transport is additive. -/
 instance additive_firstOrderTransport_functor :
     (firstOrderTransport.{w} e he hD h).functor.Additive where
