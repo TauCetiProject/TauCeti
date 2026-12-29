@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Geometry.Manifold.Algebra.LieGroup
 public import Mathlib.Topology.MetricSpace.Ultra.Basic
+public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
+import TauCeti.Geometry.Lie.Interior
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Binary
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 import Mathlib.Analysis.Normed.MulAction
@@ -42,16 +44,18 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 
 local notation "e" => extChartAt I (1 : G)
 
-variable [MulOneClass G] [ContMDiffMul I ω G] [I.Boundaryless] in
-/-- In coordinates at the identity, multiplication has strict derivative addition. -/
-theorem hasStrictFDerivAt_extChartAt_mul :
+variable [MulOneClass G] [ContMDiffMul I ω G] in
+/-- At an interior identity, multiplication in coordinates has strict derivative addition. -/
+theorem hasStrictFDerivAt_extChartAt_mul (h₁ : I.IsInteriorPoint (1 : G)) :
     HasStrictFDerivAt (fun z : E × E ↦ e ((e).symm z.1 * (e).symm z.2))
       (ContinuousLinearMap.fst 𝕜 E E + ContinuousLinearMap.snd 𝕜 E E) (e 1, e 1) := by
-  have h : HasFDerivAt (fun a ↦ e ((e).symm a)) (ContinuousLinearMap.id 𝕜 E) (e 1) :=
-    (TauCeti.hasMFDerivAt_extChartAt_self (I := I) (1 : G)).hasFDerivAt_comp_extChartAt_symm
+  have h : HasFDerivAt (fun a ↦ e ((e).symm a)) (ContinuousLinearMap.id 𝕜 E) (e 1) := by
+    refine (hasFDerivAt_id _).congr_of_eventuallyEq ?_
+    filter_upwards [mem_interior_iff_mem_nhds.mp (I.isInteriorPoint_iff.mp h₁)] with a ha
+    exact (e).right_inv ha
   refine ContMDiffAt.hasStrictFDerivAt_extChartAt_of_slices (I := I) (J := I) (K := I)
     (x := (1 : G)) (y := 1) (z := 1) (m := fun z ↦ z.1 * z.2)
-    (contMDiffAt_fst.mul contMDiffAt_snd) (one_mul _) _ ?_ ?_
+    (contMDiffAt_fst.mul contMDiffAt_snd) (one_mul _) h₁ h₁ _ ?_ ?_
   · simp only [mul_one]
     exact h.congr_fderiv (by ext; simp)
   · simp only [one_mul]
@@ -68,19 +72,15 @@ private theorem eventually_pow_mem_extChartAt_source (n : ℕ) :
     ((continuousAt_id.pow n).preimage_mem_nhds (t := (e).source)
       (by simp only [Pi.pow_apply, id_eq, one_pow]; exact extChartAt_source_mem_nhds _))
 
-section Differential
-
-variable [I.Boundaryless]
-
-/-- In coordinates at the identity, taking the `n`-th power has strict derivative
+/-- At an interior identity, taking the `n`-th power in coordinates has strict derivative
 multiplication by `n`. -/
-theorem hasStrictFDerivAt_extChartAt_pow (n : ℕ) :
+theorem hasStrictFDerivAt_extChartAt_pow (h₁ : I.IsInteriorPoint (1 : G)) (n : ℕ) :
     HasStrictFDerivAt (fun a ↦ e ((e).symm a ^ n)) ((n : 𝕜) • ContinuousLinearMap.id 𝕜 E)
       (e 1) := by
   induction n with
   | zero => simpa using (hasStrictFDerivAt_const (𝕜 := 𝕜) (e 1) (e 1))
   | succ n ih =>
-    have hm := hasStrictFDerivAt_extChartAt_mul I G
+    have hm := hasStrictFDerivAt_extChartAt_mul I G h₁
     have h := HasStrictFDerivAt.comp (e 1) (g := fun z : E × E ↦ e ((e).symm z.1 * (e).symm z.2))
       (by simpa only [extChartAt_to_inv, one_pow, id_eq] using hm)
       (ih.prodMk (hasStrictFDerivAt_id (𝕜 := 𝕜) (e 1)))
@@ -90,14 +90,14 @@ theorem hasStrictFDerivAt_extChartAt_pow (n : ℕ) :
     · filter_upwards [eventually_pow_mem_extChartAt_source I G n] with a ha
       rw [(e).left_inv ha, id_eq, pow_succ]
 
-include I in
-/-- If the norm of `p` is less than one, every element sufficiently close to the
+/-- If the identity is interior and `‖p‖ < 1`, every element sufficiently close to the
 identity tends to the identity under iteration of the p-th power map. -/
-theorem eventually_tendsto_pow_pow {p : ℕ} (hlt : ‖(p : 𝕜)‖ < 1) :
+theorem eventually_tendsto_pow_pow (h₁ : I.IsInteriorPoint (1 : G))
+    {p : ℕ} (hlt : ‖(p : 𝕜)‖ < 1) :
     ∀ᶠ g : G in 𝓝 1, Tendsto (fun n : ℕ ↦ g ^ p ^ n) atTop (𝓝 1) := by
   obtain ⟨c, hc, hc1⟩ := exists_between hlt
   have hc0 := (norm_nonneg _).trans hc.le
-  have hd := I.hasStrictFDerivAt_extChartAt_pow G p
+  have hd := I.hasStrictFDerivAt_extChartAt_pow G h₁ p
   obtain ⟨s, hs, h⟩ := hd.exists_lipschitzOnWith_of_nnNorm_lt ⟨c, hc0⟩ (by
     apply NNReal.coe_lt_coe.mp
     rw [coe_nnNorm, norm_smul]
@@ -130,8 +130,6 @@ theorem eventually_tendsto_pow_pow {p : ℕ} (hlt : ‖(p : 𝕜)‖ < 1) :
     rw [Function.iterate_succ_apply', pow_succ p, pow_mul, ← ih]
     exact (e).left_inv (hsub (hm.iterate n ha)).2
 
-end Differential
-
 variable [IsUltrametricDist E]
 
 /-- Sufficiently small closed chart balls around the identity map onto balls with
@@ -142,8 +140,8 @@ theorem eventually_image_pow_extChartAt_symm_closedBall [CompleteSpace E]
       (e).symm '' closedBall (e 1) (‖(n : 𝕜)‖ * r) := by
   let f := fun a ↦ (n : 𝕜)⁻¹ • e ((e).symm a ^ n)
   have hf : HasStrictFDerivAt f (ContinuousLinearMap.id 𝕜 E) (e 1) := by
-    exact ((hasStrictFDerivAt_extChartAt_pow I G n).const_smul (n : 𝕜)⁻¹).congr_fderiv
-      (inv_smul_smul₀ hn _)
+    have hd := I.hasStrictFDerivAt_extChartAt_pow G BoundarylessManifold.isInteriorPoint n
+    exact (hd.const_smul (n : 𝕜)⁻¹).congr_fderiv (inv_smul_smul₀ hn _)
   obtain ⟨s, hs, h⟩ := hf.approximates_deriv_on_nhds (c := 1 / 2) (Or.inr (by norm_num))
   filter_upwards [eventually_closedBall_subset hs,
     eventually_closedBall_subset (eventually_pow_mem_extChartAt_source I G n)] with r hr hr'
@@ -160,16 +158,13 @@ end Monoid
 
 variable [Group G] [LieGroup I ω G]
 
-section Differential
-
-variable [I.Boundaryless]
-
 /-- In coordinates at the identity the commutator has zero strict derivative. -/
 theorem hasStrictFDerivAt_extChartAt_commutatorElement :
     HasStrictFDerivAt (fun z : E × E ↦ e ⁅(e).symm z.1, (e).symm z.2⁆)
       (0 : E × E →L[𝕜] E) (e 1, e 1) := by
+  have h₁ := ContMDiffMul.isInteriorPoint (I := I) (n := ω) (by simp) (1 : G)
   refine ContMDiffAt.hasStrictFDerivAt_extChartAt_of_slices (I := I) (J := I) (K := I)
-    (x := (1 : G)) (y := 1) (z := 1) (m := fun z ↦ ⁅z.1, z.2⁆) ?_ (by simp) _ ?_ ?_
+    (x := (1 : G)) (y := 1) (z := 1) (m := fun z ↦ ⁅z.1, z.2⁆) ?_ (by simp) h₁ h₁ _ ?_ ?_
   · simp only [commutatorElement_def]
     exact ((contMDiffAt_fst.mul contMDiffAt_snd).mul contMDiffAt_fst.inv).mul contMDiffAt_snd.inv
   all_goals simpa using (hasFDerivAt_const (𝕜 := 𝕜) (e 1) (e 1))
@@ -218,7 +213,8 @@ theorem eventually_exists_pow_eq_commutatorElement [CompleteSpace E]
     exact (lipschitzWith_smul (n : 𝕜)⁻¹).to_rightInverse (inv_smul_smul₀ hn)
   have honto : Function.Surjective T := MulAction.surjective₀ hn
   let R : T.NonlinearRightInverse := .ofAntilipschitzWith hanti honto
-  obtain ⟨s, hs, h⟩ := (I.hasStrictFDerivAt_extChartAt_pow G n).approximates_deriv_on_nhds
+  have h₁ := ContMDiffMul.isInteriorPoint (I := I) (n := ω) (by simp) (1 : G)
+  obtain ⟨s, hs, h⟩ := (I.hasStrictFDerivAt_extChartAt_pow G h₁ n).approximates_deriv_on_nhds
     (c := ‖(n : 𝕜)‖₊ / 2) (Or.inr (by simpa using half_pos hn'))
   filter_upwards [eventually_closedBall_subset hs,
     eventually_closedBall_subset (eventually_pow_mem_extChartAt_source I G n),
@@ -234,7 +230,5 @@ theorem eventually_exists_pow_eq_commutatorElement [CompleteSpace E]
   obtain ⟨b, hb, hba⟩ := hsurj ha
   exact ⟨_, mem_image_of_mem _ hb, ((e).left_inv (ht hb)).symm.trans
     ((congrArg (e).symm hba).trans he)⟩
-
-end Differential
 
 end ModelWithCorners

@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.Padics.PadicNumbers
 public import TauCeti.Geometry.Lie.PowerMap
 public import TauCeti.Topology.Algebra.Group.Profinite.PAdicAnalytic
 import Mathlib.Topology.MetricSpace.Ultra.Pi
+import TauCeti.Analysis.Normed.Field.Ultra
 import TauCeti.Geometry.Lie.Subgroup.Ultrametric
 import TauCeti.Geometry.Lie.TransContinuousLinearEquiv
 import TauCeti.Geometry.Manifold.ExtChartAt
@@ -70,7 +71,7 @@ theorem eventually_exists_isPowerful_isProP [CompleteSpace E]
       rw [show (4 : ℕ) = 2 ^ 2 by rfl, Nat.cast_pow]
       exact pow_ne_zero _ hp
     · exact hp
-  have ht := I.eventually_tendsto_pow_pow G hlt
+  have ht := I.eventually_tendsto_pow_pow G BoundarylessManifold.isInteriorPoint hlt
   have hs := extChartAt_preimage_mem_nhds (I := I) ht
   filter_upwards [eventually_exists_openSubgroup_eq_extChartAt_symm_closedBall I G,
     eventually_nhdsWithin_of_eventually_nhds (eventually_closedBall_subset hs),
@@ -117,11 +118,13 @@ theorem isCompactPAdicAnalytic_of_isUltrametricDist [CharZero 𝕜] [Fact p.Prim
 end Ultra
 
 include I in
-/-- Over a complete ultrametric field of characteristic zero with `‖p‖ < 1`, a compact
+/-- Over a complete normed field of characteristic zero with `‖p‖ < 1`, a compact
 analytic Lie group has an open normal uniform pro-p subgroup for any model norm. -/
 theorem isCompactPAdicAnalytic_of_norm_lt_one {p : ℕ} [Fact p.Prime] [CompleteSpace 𝕜]
-    [IsUltrametricDist 𝕜] [CharZero 𝕜] [IsTopologicalGroup G] [CompactSpace G]
+    [CharZero 𝕜] [IsTopologicalGroup G] [CompactSpace G]
     (hlt : ‖(p : 𝕜)‖ < 1) : IsCompactPAdicAnalytic p G := by
+  have : IsUltrametricDist 𝕜 :=
+    IsUltrametricDist.isUltrametricDist_of_norm_natCast_le_one (Fact.out : p.Prime).one_lt hlt.le
   have := FiniteDimensional.of_locallyCompact_manifold G I
   -- Use the sup norm as in the change of model for Haar measure in Lie.Haar.LocalField.
   let f : E ≃L[𝕜] (Fin (Module.finrank 𝕜 E) → 𝕜) := .ofFinrankEq (by simp)

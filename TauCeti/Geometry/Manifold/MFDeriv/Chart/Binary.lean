@@ -12,7 +12,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Prod
 /-!
 # Strict derivatives of binary maps in preferred charts
 
-For an analytic map on a product, the two partial derivatives determine the joint
+At an interior point of a product, the partial derivatives of an analytic map determine its
 strict derivative in coordinates.
 -/
 
@@ -25,15 +25,15 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup V] [NormedSpace 𝕜 V]
   {H H' H'' : Type*} [TopologicalSpace H] [TopologicalSpace H'] [TopologicalSpace H'']
   {I : ModelWithCorners 𝕜 E H} {J : ModelWithCorners 𝕜 F H'} {K : ModelWithCorners 𝕜 V H''}
-  [I.Boundaryless] [J.Boundaryless]
   {M N P : Type*} [TopologicalSpace M] [TopologicalSpace N] [TopologicalSpace P]
   [ChartedSpace H M] [ChartedSpace H' N] [ChartedSpace H'' P]
 
-/-- An analytic map on a product has strict derivative `L` in the preferred charts
+/-- At an interior point, an analytic map on a product has strict derivative `L` in preferred charts
 if its two slices have derivatives given by the restrictions of `L` to the axes. -/
 theorem ContMDiffAt.hasStrictFDerivAt_extChartAt_of_slices
     {m : M × N → P} {x : M} {y : N} {z : P}
     (hm : ContMDiffAt (I.prod J) K ω m (x, y)) (hz : m (x, y) = z)
+    (hx : I.IsInteriorPoint x) (hy : J.IsInteriorPoint y)
     (L : E × F →L[𝕜] V)
     (hl : HasFDerivAt (fun a ↦ extChartAt K z (m ((extChartAt I x).symm a, y)))
       (L.comp (ContinuousLinearMap.inl 𝕜 E F)) (extChartAt I x x))
@@ -42,8 +42,13 @@ theorem ContMDiffAt.hasStrictFDerivAt_extChartAt_of_slices
     HasStrictFDerivAt (fun w : E × F ↦ extChartAt K z
       (m ((extChartAt I x).symm w.1, (extChartAt J y).symm w.2))) L
       (extChartAt I x x, extChartAt J y y) := by
-  have hc := hm.contDiffAt_extChartAt_comp_prod_extChartAt_symm
-  rw [hz] at hc
+  have hxy : (I.prod J).IsInteriorPoint (x, y) := by
+    change (x, y) ∈ (I.prod J).interior (M × N)
+    rw [ModelWithCorners.interior_prod]
+    exact ⟨hx, hy⟩
+  have hc := (contMDiffAt_iff.mp hm).2.contDiffAt (mem_interior_iff_mem_nhds.mp hxy)
+  simp only [hz, extChartAt_prod, PartialEquiv.prod_coe_symm, PartialEquiv.prod_coe,
+    Function.comp_def] at hc
   have h := hc.analyticAt.hasStrictFDerivAt
   apply h.congr_fderiv
   refine ContinuousLinearMap.ext fun w ↦ ?_
