@@ -7,10 +7,14 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
+public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.MeasureTheory.Integral.EReal.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 import TauCeti.MeasureTheory.Integral.EReal.Log
+import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.MeasureTheory.Measure.LogLikelihoodRatio
+import TauCeti.MeasureTheory.Measure.WithDensity.Inv
+import TauCeti.Probability.ConditionalProbability
 
 /-!
 # The Kullback–Leibler integral and its duality with expected logarithms
@@ -41,18 +45,24 @@ measure, both values of the duality are `⊤`, and `X` need not be a numeraire.
 
 ## Main definitions
 
-* `TauCeti.klIntegral`: the integral of the log-likelihood ratio, in `EReal`.
+* `MeasureTheory.Measure.klIntegral`: the integral of the log-likelihood ratio, in `EReal`.
 
 ## Main statements
 
-* `TauCeti.coe_klDiv_add_measure_univ_eq_klIntegral_add`, `TauCeti.klIntegral_eq_klDiv`: comparison
-  with Mathlib's `klDiv`.
-* `TauCeti.klIntegral_eq_erealIntegral_log_inv_rnDeriv`: `klIntegral P μ` is the integral of
-  `log (dμ/dP)⁻¹`, with no absolute continuity or integrability assumption.
-* `TauCeti.klIntegral_withDensity_inv`: `klIntegral P (X⁻¹ P)` is the integral of `log X`.
-* `TauCeti.erealIntegral_log_le_klIntegral`: weak duality.
-* `TauCeti.iSup_erealIntegral_log_eq_klIntegral`: the variational formula for one measure `μ`.
-* `TauCeti.mul_log_le_klIntegral`, `TauCeti.klIntegral_nonneg`: lower bounds from the masses.
+* `MeasureTheory.Measure.coe_klDiv_add_measure_univ_eq_klIntegral_add`,
+  `MeasureTheory.Measure.klIntegral_eq_klDiv`: comparison with Mathlib's `klDiv`.
+* `MeasureTheory.Measure.klIntegral_eq_erealIntegral_log_inv_rnDeriv`: `klIntegral P μ` is the
+  integral of `log (dμ/dP)⁻¹`, with no absolute continuity or integrability assumption.
+* `MeasureTheory.Measure.klIntegral_withDensity_inv`: `klIntegral P (X⁻¹ P)` is the integral of
+  `log X`, if `X⁻¹` has finite integral with respect to `P`.
+* `MeasureTheory.Measure.klIntegral_cond_restrict`,
+  `MeasureTheory.Measure.klDiv_cond_restrict_lt_klIntegral`: the integral from the conditional law
+  `Q[|A]` to the restriction of `Q` to `A` is `-log Q(A)`, and `klDiv` is smaller if `Q(A) < 1`.
+* `MeasureTheory.Measure.erealIntegral_log_le_klIntegral`: weak duality.
+* `MeasureTheory.Measure.iSup_erealIntegral_log_eq_klIntegral`: the variational formula for one
+  measure `μ`.
+* `MeasureTheory.Measure.mul_log_le_klIntegral`, `MeasureTheory.Measure.klIntegral_nonneg`: lower
+  bounds from the masses.
 * `TauCeti.isGreatest_erealIntegral_log`, `TauCeti.isLeast_klIntegral`,
   `TauCeti.iSup_erealIntegral_log_eq_iInf_klIntegral`: strong duality for a set `𝓔` of functions,
   if some `X ∈ 𝓔` satisfies `∫ Y / X dP ≤ P(𝓧)` for every `Y ∈ 𝓔`.
@@ -76,12 +86,11 @@ e-variables, and for finite measures.
 public section
 
 open MeasureTheory InformationTheory Set
-open scoped ENNReal
-
-namespace TauCeti
+open scoped ENNReal ProbabilityTheory
 
 variable {𝓧 : Type*} {m𝓧 : MeasurableSpace 𝓧} {P μ : Measure 𝓧} {X : 𝓧 → ℝ≥0∞}
-  {𝓔 : Set (𝓧 → ℝ≥0∞)}
+
+namespace MeasureTheory.Measure
 
 /-! ### Definition and comparison with the Kullback–Leibler divergence -/
 
@@ -91,6 +100,12 @@ absolutely continuous with respect to `μ`, or if the log-likelihood ratio is no
 Mathlib's `klDiv`, it has no correction for the difference of the masses, and it may be negative. -/
 noncomputable def klIntegral (P μ : Measure 𝓧) : EReal :=
   if P ≪ μ ∧ Integrable (llr P μ) P then ((∫ x, llr P μ x ∂P : ℝ) : EReal) else ⊤
+
+open scoped Classical in
+/-- The defining equation of the Kullback–Leibler integral. -/
+theorem klIntegral_def (P μ : Measure 𝓧) :
+    klIntegral P μ =
+      if P ≪ μ ∧ Integrable (llr P μ) P then ((∫ x, llr P μ x ∂P : ℝ) : EReal) else ⊤ := (rfl)
 
 theorem klIntegral_of_ac_of_integrable (h_ac : P ≪ μ) (h_int : Integrable (llr P μ) P) :
     klIntegral P μ = ((∫ x, llr P μ x ∂P : ℝ) : EReal) := by
@@ -167,9 +182,9 @@ theorem klIntegral_eq_erealIntegral_log_inv_rnDeriv [SigmaFinite P] [IsFiniteMea
   have hmeas : Measurable fun x ↦ ENNReal.log (μ.rnDeriv P x)⁻¹ := by fun_prop
   by_cases h_ac : P ≪ μ
   · have hllr : (fun x ↦ ENNReal.log (μ.rnDeriv P x)⁻¹) =ᵐ[P] fun x ↦ (llr P μ x : EReal) := by
-      filter_upwards [llr_ae_eq_neg_log_rnDeriv h_ac, Measure.rnDeriv_pos' h_ac,
-        μ.rnDeriv_ne_top P] with x hx hpos htop
-      rw [hx, ENNReal.log_inv, ENNReal.log_pos_real hpos.ne' htop, EReal.coe_neg]
+      filter_upwards [TauCeti.llr_ae_eq_neg_log_rnDeriv h_ac,
+        toReal_rnDeriv_pos' h_ac] with x hx hpos
+      rw [hx, ENNReal.log_inv, ENNReal.log_pos_real' hpos, EReal.coe_neg]
     by_cases h_int : Integrable (llr P μ) P
     · rw [klIntegral_of_ac_of_integrable h_ac h_int, erealIntegral_congr_ae hllr,
         erealIntegral_coe h_int]
@@ -181,19 +196,17 @@ theorem klIntegral_eq_erealIntegral_log_inv_rnDeriv [SigmaFinite P] [IsFiniteMea
       rw [hx, EReal.toReal_coe]
   · -- The density `dμ/dP` vanishes on a set of positive measure for `P`.
     have h0 : P {x | ENNReal.log (μ.rnDeriv P x)⁻¹ = ⊤} ≠ 0 := by
-      refine fun h ↦ h_ac ((withDensity_absolutelyContinuous'
-        (μ.measurable_rnDeriv P).aemeasurable ?_).trans
-        (Measure.withDensity_rnDeriv_le μ P).absolutelyContinuous)
-      simpa [ae_iff] using h
+      refine fun h ↦ h_ac (absolutelyContinuous_iff_ae_rnDeriv_pos.2 ?_)
+      simpa [ae_iff, pos_iff_ne_zero] using h
     rw [klIntegral_of_not_ac h_ac, eq_comm, erealIntegral_eq_top_iff]
     refine ⟨lintegral_eq_top_of_measure_eq_top_ne_zero hmeas.ereal_toENNReal.aemeasurable ?_,
       erealIntegral_eq_bot_iff.not.1 hbot⟩
     simpa only [EReal.toENNReal_eq_top_iff] using h0
 
-/-- The Kullback–Leibler integral from `P` to the measure with density `X⁻¹` with respect to `P` is
-the integral of `log X`. If `X` is a numeraire, this measure is the reverse information projection
-of `P`. The function `X` may be infinite on a set of positive measure, and both sides are then
-`⊤`. -/
+/-- If `X⁻¹` has finite integral with respect to `P`, then the Kullback–Leibler integral from `P` to
+the measure with density `X⁻¹` with respect to `P` is the integral of `log X`. If `X` is a
+numeraire, this measure is the reverse information projection of `P`. The function `X` may be
+infinite on a set of positive measure: under the hypothesis on `X⁻¹`, both sides are then `⊤`. -/
 theorem klIntegral_withDensity_inv [SigmaFinite P] (hX : AEMeasurable X P)
     (hX_inv : ∫⁻ x, (X x)⁻¹ ∂P ≠ ∞) :
     klIntegral P (P.withDensity fun x ↦ (X x)⁻¹) =
@@ -203,6 +216,38 @@ theorem klIntegral_withDensity_inv [SigmaFinite P] (hX : AEMeasurable X P)
   refine erealIntegral_congr_ae ?_
   filter_upwards [Measure.rnDeriv_withDensity₀ P (f := fun x ↦ (X x)⁻¹) hX.inv] with x hx
   rw [hx, inv_inv]
+
+/-- The Kullback–Leibler integral from a conditional law `Q[|A]` to the restriction of `Q` to `A` is
+`-log Q(A)`. -/
+theorem klIntegral_cond_restrict (Q : Measure 𝓧) {A : Set 𝓧} (hA : Q A ≠ 0) (hA_top : Q A ≠ ∞) :
+    klIntegral Q[|A] (Q.restrict A) = -ENNReal.log (Q A) := by
+  have : IsProbabilityMeasure Q[|A] :=
+    ProbabilityTheory.cond_isProbabilityMeasure_of_finite hA hA_top
+  have hQA : Q.restrict A = Q[|A].withDensity fun _ ↦ ((Q A)⁻¹)⁻¹ := by
+    rw [withDensity_const, inv_inv, ProbabilityTheory.measure_smul_cond hA_top]
+  rw [hQA, klIntegral_withDensity_inv aemeasurable_const (by simp [hA_top])]
+  simp [ENNReal.log_inv]
+
+/-- For a conditional law `Q[|A]` and the restriction of `Q` to `A`, Mathlib's `klDiv` is strictly
+smaller than `klIntegral` as soon as `Q A < 1`. -/
+theorem klDiv_cond_restrict_lt_klIntegral (Q : Measure 𝓧) {A : Set 𝓧} (hA : Q A ≠ 0)
+    (hA_lt : Q A < 1) :
+    (klDiv Q[|A] (Q.restrict A) : EReal) < klIntegral Q[|A] (Q.restrict A) := by
+  have hA_top : Q A ≠ ∞ := hA_lt.ne_top
+  have : IsProbabilityMeasure Q[|A] :=
+    ProbabilityTheory.cond_isProbabilityMeasure_of_finite hA hA_top
+  have : IsFiniteMeasure (Q.restrict A) := ⟨by simpa using hA_top.lt_top⟩
+  have h := coe_klDiv_add_measure_univ_eq_klIntegral_add (P := Q[|A]) (μ := Q.restrict A)
+  have h_top : klIntegral Q[|A] (Q.restrict A) ≠ ⊤ := by
+    simp [klIntegral_cond_restrict Q hA hA_top, hA]
+  have h_div : klDiv Q[|A] (Q.restrict A) ≠ ∞ := fun h ↦ h_top (klIntegral_eq_top_iff.2 h)
+  have hQ : (Q A).toReal < 1 := ENNReal.toReal_lt_of_lt_ofReal (by simpa using hA_lt)
+  rw [measure_univ, restrict_apply_univ, EReal.coe_ennreal_one, ← EReal.coe_one,
+    ← EReal.coe_ennreal_toReal hA_top] at h
+  rw [← EReal.coe_ennreal_toReal h_div] at h ⊢
+  rw [← EReal.coe_toReal h_top klIntegral_ne_bot] at h ⊢
+  norm_cast at h ⊢
+  linarith
 
 /-! ### Weak duality and the variational formula -/
 
@@ -234,12 +279,12 @@ theorem erealIntegral_log_le_klIntegral [IsFiniteMeasure P] [SigmaFinite μ]
   -- `log X = log (dP/dμ) + log Z ≤ log (dP/dμ) + (Z - 1)`.
   have hlog : (fun x ↦ ENNReal.log (X x)) ≤ᵐ[P]
       fun x ↦ ((llr P μ x + ((Z x).toReal - 1) : ℝ) : EReal) := by
-    filter_upwards [llr_ae_eq_neg_log_rnDeriv h_ac, Measure.rnDeriv_pos' h_ac,
-      μ.rnDeriv_ne_top P, ae_lt_top' hZ hZ_top] with x hx hpos htop hZx
+    filter_upwards [TauCeti.llr_ae_eq_neg_log_rnDeriv h_ac, toReal_rnDeriv_pos' h_ac,
+      ae_lt_top' hZ hZ_top] with x hx hd hZx
     rcases eq_or_ne (X x) 0 with h0 | h0
     · simp [h0]
-    have hX_top : X x ≠ ∞ := fun h ↦ by simp [Z, h, ENNReal.mul_top hpos.ne'] at hZx
-    have hd : 0 < (μ.rnDeriv P x).toReal := ENNReal.toReal_pos hpos.ne' htop
+    have hX_top : X x ≠ ∞ := fun h ↦ by
+      simp [Z, h, ENNReal.mul_top (ENNReal.toReal_pos_iff.1 hd).1.ne'] at hZx
     have hXpos : 0 < (X x).toReal := ENNReal.toReal_pos h0 hX_top
     have hle := Real.log_le_sub_one_of_pos (mul_pos hd hXpos)
     rw [Real.log_mul hd.ne' hXpos.ne'] at hle
@@ -270,10 +315,9 @@ theorem exists_erealIntegral_log_eq_klIntegral (P μ : Measure 𝓧) [SigmaFinit
         nth_rw 1 [lintegral_indicator hs, μ.haveLebesgueDecomposition_add P]
         rw [Measure.restrict_add, Measure.restrict_eq_zero.2 hμs, zero_add]
       _ ≤ ∫⁻ x, (μ.rnDeriv P x)⁻¹ ∂P.withDensity (μ.rnDeriv P) := setLIntegral_le_lintegral _ _
-      _ = ∫⁻ x, μ.rnDeriv P x * (μ.rnDeriv P x)⁻¹ ∂P :=
-        lintegral_withDensity_eq_lintegral_mul _ (μ.measurable_rnDeriv P) hmeas
-      _ ≤ ∫⁻ _, 1 ∂P := lintegral_mono fun x ↦ ENNReal.mul_inv_le_one _
-      _ = P univ := lintegral_one
+      _ ≤ P univ := by
+        simpa [withDensity_apply] using
+          le_iff.1 (withDensity_inv_same_le (μ.measurable_rnDeriv P).aemeasurable) univ .univ
   · rw [klIntegral_eq_erealIntegral_log_inv_rnDeriv]
     refine erealIntegral_congr_ae ?_
     filter_upwards [measure_eq_zero_iff_ae_notMem.1 hPs] with x hx
@@ -282,7 +326,7 @@ theorem exists_erealIntegral_log_eq_klIntegral (P μ : Measure 𝓧) [SigmaFinit
 /-- **The variational formula for the Kullback–Leibler integral.** For finite measures `P` and `μ`,
 `klIntegral P μ` is the greatest expected logarithm under `P` of a function with values in `[0, ∞]`
 whose integral with respect to `μ` is at most `P(𝓧)`. If `P` and `μ` are probability measures, it is
-`klDiv P μ` by `TauCeti.klIntegral_eq_klDiv`. -/
+`klDiv P μ` by `MeasureTheory.Measure.klIntegral_eq_klDiv`. -/
 theorem iSup_erealIntegral_log_eq_klIntegral (P μ : Measure 𝓧) [IsFiniteMeasure P]
     [IsFiniteMeasure μ] :
     ⨆ (X : 𝓧 → ℝ≥0∞) (_ : Measurable X ∧ ∫⁻ x, X x ∂μ ≤ P univ),
@@ -307,22 +351,13 @@ theorem klIntegral_nonneg [IsFiniteMeasure P] (h : μ univ ≤ P univ) : 0 ≤ k
   simpa using erealIntegral_log_le_klIntegral (P := P) (μ := μ) (X := fun _ ↦ 1)
     aemeasurable_const (by simpa using h)
 
+end MeasureTheory.Measure
+
 /-! ### Strong duality for a set of functions -/
 
-/-- If `∫ Y / X dP ≤ P(𝓧)` for every `Y ∈ 𝓔`, then `X⁻¹` has finite integral, since the constant `1`
-is in `𝓔`. -/
-private theorem lintegral_inv_ne_top [IsFiniteMeasure P] (h_one : 1 ∈ 𝓔)
-    (h_num : ∀ Y ∈ 𝓔, ∫⁻ x, Y x / X x ∂P ≤ P univ) : ∫⁻ x, (X x)⁻¹ ∂P ≠ ∞ :=
-  ne_top_of_le_ne_top (measure_ne_top P univ) (by simpa using h_num 1 h_one)
+namespace TauCeti
 
-/-- The measure with density `X⁻¹` with respect to `P` satisfies the constraints of the dual
-problem. -/
-private theorem lintegral_withDensity_inv_le (h𝓔 : ∀ Y ∈ 𝓔, Measurable Y) (hX : X ∈ 𝓔)
-    (h_num : ∀ Y ∈ 𝓔, ∫⁻ x, Y x / X x ∂P ≤ P univ) {Y : 𝓧 → ℝ≥0∞} (hY : Y ∈ 𝓔) :
-    ∫⁻ x, Y x ∂P.withDensity (fun x ↦ (X x)⁻¹) ≤ P univ := by
-  refine le_of_eq_of_le ?_ (h_num Y hY)
-  refine (lintegral_withDensity_eq_lintegral_mul P (h𝓔 X hX).inv (h𝓔 Y hY)).trans ?_
-  simp [ENNReal.div_eq_inv_mul]
+variable {𝓔 : Set (𝓧 → ℝ≥0∞)}
 
 /-- Let `𝓔` be a set of measurable functions with values in `[0, ∞]` which contains `1`. If `X ∈ 𝓔`
 satisfies `∫ Y / X dP ≤ P(𝓧)` for every `Y ∈ 𝓔`, then `X` has the greatest expected logarithm under
@@ -331,28 +366,33 @@ theorem isGreatest_erealIntegral_log [IsFiniteMeasure P] (h𝓔 : ∀ Y ∈ 𝓔
     (h_one : 1 ∈ 𝓔) (hX : X ∈ 𝓔) (h_num : ∀ Y ∈ 𝓔, ∫⁻ x, Y x / X x ∂P ≤ P univ) :
     IsGreatest ((fun Y ↦ erealIntegral P fun x ↦ ENNReal.log (Y x)) '' 𝓔)
       (erealIntegral P fun x ↦ ENNReal.log (X x)) := by
-  have hX_inv := lintegral_inv_ne_top h_one h_num
+  have hX_inv := ne_top_of_le_ne_top (measure_ne_top P univ)
+    (lintegral_inv_le_of_forall_lintegral_div_le h_one h_num)
   have := isFiniteMeasure_withDensity hX_inv
   refine ⟨mem_image_of_mem _ hX, forall_mem_image.2 fun Y hY ↦ ?_⟩
-  rw [← klIntegral_withDensity_inv (h𝓔 X hX).aemeasurable hX_inv]
-  exact erealIntegral_log_le_klIntegral (h𝓔 Y hY).aemeasurable
-    (lintegral_withDensity_inv_le h𝓔 hX h_num hY)
+  rw [← Measure.klIntegral_withDensity_inv (h𝓔 X hX).aemeasurable hX_inv]
+  exact Measure.erealIntegral_log_le_klIntegral (h𝓔 Y hY).aemeasurable
+    ((lintegral_withDensity_inv_le_lintegral_div (h𝓔 X hX).aemeasurable Y).trans (h_num Y hY))
 
-/-- Let `𝓔` be a set of measurable functions with values in `[0, ∞]` which contains `1`. If `X ∈ 𝓔`
-satisfies `∫ Y / X dP ≤ P(𝓧)` for every `Y ∈ 𝓔`, then the expected logarithm of `X` under `P` is the
-least value of `klIntegral P` over the measures `μ` such that `∫ Y dμ ≤ P(𝓧)` for every `Y ∈ 𝓔`. It
-is attained at the measure with density `X⁻¹` with respect to `P`
-(`TauCeti.klIntegral_withDensity_inv`). -/
-theorem isLeast_klIntegral [IsFiniteMeasure P] (h𝓔 : ∀ Y ∈ 𝓔, Measurable Y)
-    (h_one : 1 ∈ 𝓔) (hX : X ∈ 𝓔) (h_num : ∀ Y ∈ 𝓔, ∫⁻ x, Y x / X x ∂P ≤ P univ) :
-    IsLeast (klIntegral P '' {μ | ∀ Y ∈ 𝓔, ∫⁻ x, Y x ∂μ ≤ P univ})
+/-- Let `𝓔` be a set of functions with values in `[0, ∞]` which contains `1`. If a measurable
+`X ∈ 𝓔` satisfies `∫ Y / X dP ≤ P(𝓧)` for every `Y ∈ 𝓔`, then the expected logarithm of `X` under
+`P` is the least value of `klIntegral P` over the measures `μ` such that `∫ Y dμ ≤ P(𝓧)` for every
+`Y ∈ 𝓔`. It is attained at the measure with density `X⁻¹` with respect to `P`
+(`MeasureTheory.Measure.klIntegral_withDensity_inv`). The other elements of `𝓔` need not be
+measurable. -/
+theorem isLeast_klIntegral [IsFiniteMeasure P] (hX_meas : Measurable X) (h_one : 1 ∈ 𝓔)
+    (hX : X ∈ 𝓔) (h_num : ∀ Y ∈ 𝓔, ∫⁻ x, Y x / X x ∂P ≤ P univ) :
+    IsLeast (P.klIntegral '' {μ | ∀ Y ∈ 𝓔, ∫⁻ x, Y x ∂μ ≤ P univ})
       (erealIntegral P fun x ↦ ENNReal.log (X x)) := by
-  refine ⟨⟨P.withDensity fun x ↦ (X x)⁻¹, fun Y ↦ lintegral_withDensity_inv_le h𝓔 hX h_num,
-    klIntegral_withDensity_inv (h𝓔 X hX).aemeasurable (lintegral_inv_ne_top h_one h_num)⟩,
+  have hX_inv := ne_top_of_le_ne_top (measure_ne_top P univ)
+    (lintegral_inv_le_of_forall_lintegral_div_le h_one h_num)
+  refine ⟨⟨P.withDensity fun x ↦ (X x)⁻¹, fun Y hY ↦
+    (lintegral_withDensity_inv_le_lintegral_div hX_meas.aemeasurable Y).trans (h_num Y hY),
+    Measure.klIntegral_withDensity_inv hX_meas.aemeasurable hX_inv⟩,
     forall_mem_image.2 fun μ hμ ↦ ?_⟩
   have : IsFiniteMeasure μ :=
     ⟨(by simpa using hμ 1 h_one : μ univ ≤ P univ).trans_lt (measure_lt_top P univ)⟩
-  exact erealIntegral_log_le_klIntegral (h𝓔 X hX).aemeasurable (hμ X hX)
+  exact Measure.erealIntegral_log_le_klIntegral hX_meas.aemeasurable (hμ X hX)
 
 /-- **Strong duality** between expected logarithms and Kullback–Leibler integrals. Let `𝓔` be a set
 of measurable functions with values in `[0, ∞]` which contains `1`, and let `X ∈ 𝓔` satisfy
@@ -363,9 +403,9 @@ theorem iSup_erealIntegral_log_eq_iInf_klIntegral [IsFiniteMeasure P]
     (h𝓔 : ∀ Y ∈ 𝓔, Measurable Y) (h_one : 1 ∈ 𝓔) (hX : X ∈ 𝓔)
     (h_num : ∀ Y ∈ 𝓔, ∫⁻ x, Y x / X x ∂P ≤ P univ) :
     ⨆ Y ∈ 𝓔, erealIntegral P (fun x ↦ ENNReal.log (Y x)) =
-      ⨅ (μ : Measure 𝓧) (_ : ∀ Y ∈ 𝓔, ∫⁻ x, Y x ∂μ ≤ P univ), klIntegral P μ := by
+      ⨅ (μ : Measure 𝓧) (_ : ∀ Y ∈ 𝓔, ∫⁻ x, Y x ∂μ ≤ P univ), P.klIntegral μ := by
   have h_sup := (isGreatest_erealIntegral_log h𝓔 h_one hX h_num).isLUB.sSup_eq
-  have h_inf := (isLeast_klIntegral h𝓔 h_one hX h_num).isGLB.sInf_eq
+  have h_inf := (isLeast_klIntegral (h𝓔 X hX) h_one hX h_num).isGLB.sInf_eq
   rw [sSup_image] at h_sup
   rw [sInf_image] at h_inf
   exact h_sup.trans h_inf.symm
