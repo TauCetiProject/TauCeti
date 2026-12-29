@@ -42,8 +42,6 @@ finitely presented.
 
 ## Main results
 
-* `TauCeti.ThompsonF.hom_ext`: a homomorphism from `F` is determined by the images of `x 0` and
-  `x 1`.
 * `TauCeti.ThompsonF.instIsFinitelyPresented`: `F` is finitely presented.
 
 ## References
@@ -121,14 +119,6 @@ def lift (y : ℕ → G) (hy : SatisfiesRelations y) : ThompsonF →* G :=
 @[simp]
 theorem lift_x (y : ℕ → G) (hy : SatisfiesRelations y) (n : ℕ) : lift y hy (x n) = y n := by
   simp [lift]
-
-/-- Two homomorphisms from Thompson's group `F` are equal if they agree on `x 0` and `x 1`. -/
-@[ext]
-theorem hom_ext {M : Type*} [Monoid M] {φ ψ : ThompsonF →* M} (h₀ : φ (x 0) = ψ (x 0))
-    (h₁ : φ (x 1) = ψ (x 1)) : φ = ψ :=
-  MonoidHom.eq_of_eqOn_dense closure_x_zero_x_one_eq_top <| by
-    rintro _ (rfl | rfl)
-    exacts [h₀, h₁]
 
 /-! ### The finite presentation -/
 

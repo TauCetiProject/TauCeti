@@ -25,6 +25,7 @@ split off its first factor.
 
 ## Main results
 
+* `TauCeti.prodPow_eq_prod`: the comparison with `Finsupp.prod` in a commutative monoid.
 * `TauCeti.map_prodPow`: homomorphisms map ordered products of powers to such products.
 * `TauCeti.prodPow_eq_prod_range`: for a sequence, the ordered product as a product over
   `0, …, n - 1`, if the exponents vanish from `n` on.
@@ -50,6 +51,12 @@ theorem prodPow_def (y : ι → M) (b : ι →₀ ℕ) :
     prodPow y b = orderedProd (fun i ↦ y i ^ b i) b.support := by
   rfl
 
+/-- In a commutative monoid the ordered product of powers is the usual product over the support of
+the exponents. -/
+theorem prodPow_eq_prod {M : Type*} [CommMonoid M] (y : ι → M) (b : ι →₀ ℕ) :
+    prodPow y b = b.prod fun i k ↦ y i ^ k := by
+  rw [prodPow_def, orderedProd_eq_prod, Finsupp.prod]
+
 @[simp]
 theorem prodPow_zero (y : ι → M) : prodPow y 0 = 1 := by
   simp [prodPow]
@@ -61,6 +68,7 @@ theorem prodPow_single (y : ι → M) (i : ι) (k : ℕ) : prodPow y (.single i 
   · simp [prodPow, hk]
 
 /-- Homomorphisms map ordered products of powers to ordered products of powers. -/
+@[simp]
 theorem map_prodPow {F : Type*} [FunLike F M N] [MonoidHomClass F M N] (φ : F) (y : ι → M)
     (b : ι →₀ ℕ) : φ (prodPow y b) = prodPow (fun i ↦ φ (y i)) b := by
   simp [prodPow]

@@ -148,7 +148,7 @@ private theorem SatisfiesRelations.prodPow_mul (hy : SatisfiesRelations y) (b : 
     prodPow (fun n ↦ y (n + 1)) b * y 0 = y 0 * prodPow (fun n ↦ y (n + 2)) b := by
   have h : prodPow (fun n ↦ y (n + 2)) b = (y 0)⁻¹ * prodPow (fun n ↦ y (n + 1)) b * y 0 := by
     have := map_prodPow (MulAut.conj (y 0)⁻¹) (fun n ↦ y (n + 1)) b
-    simpa [hy (Nat.succ_pos _), mul_assoc] using this.symm
+    simpa [-map_prodPow, hy (Nat.succ_pos _), mul_assoc] using this.symm
   rw [h]
   group
 
