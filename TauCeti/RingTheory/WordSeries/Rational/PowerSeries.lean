@@ -49,7 +49,7 @@ whose denominator has a unit as constant coefficient, exactly when the word seri
   · obtain ⟨P, Q, hQ, h⟩ := PowerSeries.isRational_def.mp h
     have hpoly (p : Polynomial R) : IsRational (powerSeriesEquiv (p : PowerSeries R) :
         WordSeries ι R) := by
-      rw [powerSeriesEquiv_coe, ← mem_rationalSubalgebra]
+      rw [p.powerSeriesEquiv_coe, ← mem_rationalSubalgebra]
       exact Algebra.adjoin_singleton_le (by simp) (Polynomial.aeval_mem_adjoin_singleton R _)
     have hu : IsUnit (powerSeriesEquiv (Q : PowerSeries R) : WordSeries ι R) :=
       (PowerSeries.isUnit_iff_constantCoeff.mpr (by simpa using hQ)).map powerSeriesEquiv

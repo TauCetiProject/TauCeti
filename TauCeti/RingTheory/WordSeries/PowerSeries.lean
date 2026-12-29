@@ -99,7 +99,7 @@ def powerSeriesEquiv : PowerSeries R ≃+* WordSeries ι R where
   rw [RingEquiv.symm_apply_eq, powerSeriesEquiv_X, Unique.eq_default i]
 
 /-- The one-letter word series of a polynomial is the value of the polynomial at the letter. -/
-theorem powerSeriesEquiv_coe {R : Type*} [CommSemiring R] (p : Polynomial R) :
+theorem _root_.Polynomial.powerSeriesEquiv_coe {R : Type*} [CommSemiring R] (p : Polynomial R) :
     powerSeriesEquiv (p : PowerSeries R) = Polynomial.aeval (X default : WordSeries ι R) p := by
   have hC : (powerSeriesEquiv (R := R) (ι := ι) : PowerSeries R →+* WordSeries ι R).comp
       PowerSeries.C = algebraMap R (WordSeries ι R) :=
