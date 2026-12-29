@@ -110,6 +110,9 @@ punctured spectrum with the restriction of an algebra built by formal glueing.
 * `AlgebraicGeometry.Scheme.Hom.isBasis_range_affineOpens_le_preimage_le_preimage`: for
   `h : S'' ⟶ S'` and `g : S' ⟶ S`, the affine opens of `S''` lying over an affine open of `S'`
   which itself lies over an affine open of `S` form a basis.
+* `CategoryTheory.CommSq.isBasis_range_affineOpens_le_preimage`: for a commutative square
+  `t ≫ r = l ≫ b`, the affine opens lying over affine opens of both sides of the square, which lie
+  over a common affine open of its corner, form a basis.
 * `CategoryTheory.IsPullback.isPullback_resLE_preimage`: in a cartesian square of schemes, the
   preimage of an affine open `V` of `Y'` lying over an affine open `U` of `Y` is the base change of
   the preimage of `U` along `Spec Γ(Y', V) ⟶ Spec Γ(Y, U)`.
@@ -653,6 +656,30 @@ theorem Scheme.Hom.isBasis_range_affineOpens_le_preimage_le_preimage {S S' S'' :
       (U ⊓ h ⁻¹ᵁ V).isOpen
   exact ⟨V', ⟨⟨(⟨V', hV'⟩, ⟨V, hV⟩, ⟨W, hW⟩), fun y hy ↦ (hV'U hy).2, hVW⟩, rfl⟩, hxV',
     fun y hy ↦ (hV'U hy).1⟩
+
+/-- For a commutative square `t ≫ r = l ≫ b` of schemes, the affine opens `O` of `X` with
+`O ≤ t⁻¹ V` and `O ≤ l⁻¹ V'` for affine opens `V` of `Y` and `V'` of `W` lying over a common
+affine open `U` of `Z` form a basis of the topology of `X`. -/
+theorem _root_.CategoryTheory.CommSq.isBasis_range_affineOpens_le_preimage {X Y W Z : Scheme.{u}}
+    {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶ Z} {b : W ⟶ Z} (sq : CommSq t l r b) :
+    TopologicalSpace.Opens.IsBasis (Set.range fun i :
+      {p : X.affineOpens × Y.affineOpens × W.affineOpens × Z.affineOpens //
+        (p.1 : X.Opens) ≤ t ⁻¹ᵁ p.2.1 ∧ (p.1 : X.Opens) ≤ l ⁻¹ᵁ p.2.2.1 ∧
+          (p.2.1 : Y.Opens) ≤ r ⁻¹ᵁ p.2.2.2 ∧ (p.2.2.1 : W.Opens) ≤ b ⁻¹ᵁ p.2.2.2} ↦
+        (i.val.1 : X.Opens)) := by
+  refine TopologicalSpace.Opens.isBasis_iff_nbhd.mpr fun {O x} hx ↦ ?_
+  obtain ⟨_, ⟨U, hU, rfl⟩, hxU, -⟩ :=
+    Z.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ (r (t x))) isOpen_univ
+  obtain ⟨_, ⟨V, hV, rfl⟩, hxV, hVU⟩ :=
+    Y.isBasis_affineOpens.exists_subset_of_mem_open hxU (r ⁻¹ᵁ U).isOpen
+  have hxU' : b (l x) ∈ U := by rwa [← Scheme.Hom.comp_apply, ← sq.w]
+  obtain ⟨_, ⟨V', hV', rfl⟩, hxV', hV'U⟩ :=
+    W.isBasis_affineOpens.exists_subset_of_mem_open hxU' (b ⁻¹ᵁ U).isOpen
+  obtain ⟨_, ⟨O', hO', rfl⟩, hxO', hO'O⟩ :=
+    X.isBasis_affineOpens.exists_subset_of_mem_open
+      (⟨⟨hx, hxV⟩, hxV'⟩ : x ∈ O ⊓ t ⁻¹ᵁ V ⊓ l ⁻¹ᵁ V') (O ⊓ t ⁻¹ᵁ V ⊓ l ⁻¹ᵁ V').isOpen
+  exact ⟨O', ⟨⟨(⟨O', hO'⟩, ⟨V, hV⟩, ⟨V', hV'⟩, ⟨U, hU⟩), fun y hy ↦ (hO'O hy).1.2,
+    fun y hy ↦ (hO'O hy).2, hVU, hV'U⟩, rfl⟩, hxO', fun y hy ↦ (hO'O hy).1.1⟩
 
 /-- If a scheme morphism induces the topology on its source, the preimages of affine opens in
 the target form a basis for the source. -/

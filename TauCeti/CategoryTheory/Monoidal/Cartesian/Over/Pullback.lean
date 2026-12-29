@@ -7,9 +7,16 @@ module
 
 public import TauCeti.CategoryTheory.Category.Basic
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Grp.Adjunction
 
 /-!
-# Iterated pullbacks of group objects in slice categories
+# Pullbacks of group objects in slice categories
+
+Let `p : S' ⟶ S`, let `G` be a group object over `S` and let `U` be an object over `S`.
+For `V` over `U ×_S S'`, the `V`-points of `G ×_S S'` over `S'` correspond by inverse
+transposition along `Over.map p ⊣ Over.pullback p` to the `V`-points of `G` over `S`,
+where `V` is regarded over `S` through `S'`. This is an isomorphism of groups natural in
+`V` (`CategoryTheory.Over.baseChangePointsIso`).
 
 For a commuting triangle, `mapGrpPullbackCompOfEq` identifies iterated with direct
 pullback. The first projection of a composite through this comparison is the composite
@@ -126,5 +133,46 @@ theorem mapGrpPullbackPullbackIsoOfComm_hom_app_hom_hom_left_fst_fst (h : i' ≫
       (pullbackCompIsoOfEq_hom_app_left_fst h G.X))
 
 end CommSquare
+
+section Points
+
+open Opposite
+open scoped Obj
+
+variable {S S' : C} (p : S' ⟶ S) (U : Over S)
+
+/-- For a group object `G` over `S` and `V` over `U ×_S S'`, inverse transposition along
+`Over.map p ⊣ Over.pullback p` identifies the group of `V`-points of `G ×_S S'` over `S'`
+with that of `G` over `S`, naturally in `V`. Here `V` maps to `S` through `S'`. -/
+noncomputable def baseChangePointsIso (G : Over S) [GrpObj G] :
+    (Over.forget ((Over.pullback p).obj U)).op ⋙ yonedaGrpObj ((Over.pullback p).obj G) ≅
+      (baseChangeSliceFunctor p U).op ⋙ (Over.forget U).op ⋙ yonedaGrpObj G :=
+  -- After forgetting the map to `U`, the counit drops out (`Over.mapForget_eq`) and
+  -- `Over.post` acts by `Over.map p` on the source (`Over.post_forget_eq_forget_comp`).
+  -- Both equalities are definitional, so whiskering has the stated target.
+  Functor.isoWhiskerLeft (Over.forget ((Over.pullback p).obj U)).op
+    ((Over.mapPullbackAdj p).compYonedaGrpIso.app (Grp.mk G))
+
+/-- The forward components of `baseChangePointsIso` are inverse transposition along
+`Over.map p ⊣ Over.pullback p`. -/
+@[simp↓]
+lemma baseChangePointsIso_hom_app_apply (G : Over S) [GrpObj G]
+    (V : (Over ((Over.pullback p).obj U))ᵒᵖ)
+    (x : V.unop.left ⟶ (Over.pullback p).obj G) :
+    ((baseChangePointsIso p U G).hom.app V).hom x =
+      ((Over.mapPullbackAdj p).homEquiv V.unop.left G).symm x :=
+  (Over.mapPullbackAdj p).compYonedaGrpIso_hom_app_app_apply (Grp.mk G) (op V.unop.left) x
+
+/-- The inverse components of `baseChangePointsIso` are transposition along
+`Over.map p ⊣ Over.pullback p`. -/
+@[simp↓]
+lemma baseChangePointsIso_inv_app_apply (G : Over S) [GrpObj G]
+    (V : (Over ((Over.pullback p).obj U))ᵒᵖ)
+    (x : (Over.map p).obj V.unop.left ⟶ G) :
+    ((baseChangePointsIso p U G).inv.app V).hom x =
+      (Over.mapPullbackAdj p).homEquiv V.unop.left G x :=
+  (Over.mapPullbackAdj p).compYonedaGrpIso_inv_app_app_apply (Grp.mk G) (op V.unop.left) x
+
+end Points
 
 end CategoryTheory.Over

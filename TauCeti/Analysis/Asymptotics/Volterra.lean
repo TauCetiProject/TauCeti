@@ -1266,7 +1266,8 @@ theorem contDiffOn_volterra_solution
   · intro x hx
     have hsub := Ioi_subset_Ioi (le_of_lt hx)
     refine (aestronglyMeasurable_of_hasDerivAt_Ioi (f := K)
-      ((eventually_mem_set.mpr (Ioi_mem_nhds hx)).mono hKm) ?_).smul (hF.mono_set hsub)
+      (((eventually_mem_set.mpr (Ioi_mem_nhds hx)).mono hKm).filter_mono
+        nhdsWithin_le_nhds).frequently ?_).smul (hF.mono_set hsub)
     filter_upwards [ae_restrict_mem measurableSet_Ioi,
       ae_restrict_of_ae_restrict_of_subset hsub hKderiv] with v hv hKv
     exact hKv x ⟨hx, hv⟩

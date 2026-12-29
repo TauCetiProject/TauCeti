@@ -13,7 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semilinear
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Existence
-import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.NewtonSlopes
+import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.Newton.Slopes
 import TauCeti.RingTheory.LocalRing.Frobenius.Lift
 
 /-!
