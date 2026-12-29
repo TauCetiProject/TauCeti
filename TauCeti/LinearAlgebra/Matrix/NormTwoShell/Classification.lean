@@ -19,11 +19,11 @@ import TauCeti.LinearAlgebra.RootSystem.FiniteType.SimplyLaced
 /-!
 # Gram classification of connected families of roots
 
-An integral positive semidefinite matrix with diagonal two is a Gram matrix of generators
+A finite integral positive semidefinite matrix with diagonal two is a Gram matrix of generators
 of a positive definite lattice. When the diagram is connected, the norm-two vectors form
 an irreducible root system. A base identifies the lattice with a simply-laced root lattice.
-This applies in particular to the matrix `2I + A` of a connected graph whose least adjacency
-eigenvalue is at least `-2`.
+This applies in particular to the matrix `2I + A` of a finite connected graph whose least
+adjacency eigenvalue is at least `-2`.
 
 `Matrix.PosSemidef.exists_dynkinType_gram` uses `Matrix.PosDef.normTwoShellRootPairing`,
 Mathlib's `RootPairing.nonempty_base` and `TauCeti.existsUnique_dynkinType`. Uniqueness for
@@ -72,7 +72,7 @@ end Matrix.PosDef
 
 namespace Matrix.PosSemidef
 
-/-- **Gram classification.** A positive semidefinite integral matrix with diagonal two
+/-- **Gram classification.** A finite positive semidefinite integral matrix with diagonal two
 and connected diagram is the Gram matrix of a spanning family in the root lattice of
 exactly one valid simply-laced Dynkin type. For a matrix known to be positive semidefinite
 over the reals, use `Matrix.posSemidef_map_intCast_iff`. -/

@@ -14,6 +14,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Reduced
 import TauCeti.Algebra.Algebra.Pi
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
@@ -208,6 +209,7 @@ theorem rootSpan_normTwoShellRootPairing_eq_top (hspan : span ℤ B.normTwoShell
 
 /-- In any base of the norm-two root pairing, the underlying integer vectors of the
 simple roots generate the same lattice as the entire shell. -/
+@[simp]
 theorem span_support_normTwoShellRootPairing (b : (hB.normTwoShellRootPairing k).Base) :
     span ℤ (range fun i : b.support ↦ i.val.val) = span ℤ B.normTwoShell := by
   apply Submodule.map_injective_of_injective (TauCeti.piAlgebraMap_injective (κ := I) (R := ℤ) k)
@@ -388,7 +390,8 @@ theorem isIrreducible_normTwoShellRootPairing_of_span_eq_top {J : Type*}
   · let L := (B.map (Int.cast : ℤ → k)).mulVecLin
     have hc : P.coroot ∘ e = L ∘ (P.root ∘ e) := by
       funext j
-      exact funext ((Int.castRingHom k).map_mulVec B (e j).val)
+      simp only [P, L, Function.comp_apply, coroot_normTwoShellRootPairing,
+        root_normTwoShellRootPairing, Matrix.mulVecLin_apply, Matrix.map_intCast_mulVec]
     have hL : Function.Surjective L :=
       mulVec_surjective_iff_isUnit.mpr ((isUnit_iff_isUnit_det _).mpr
         (isUnit_det_map_intCast hB.det_pos.ne'))
