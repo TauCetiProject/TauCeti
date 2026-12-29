@@ -77,17 +77,21 @@ the zero measure. -/
 theorem map_swapDrop_restrict_sumCond {n : ℕ} (hn : 0 < n) (k : ℕ) :
     ((sumCond μ n k).restrict {w | ∃! i, ∀ j, w j ≤ w i}).map swapDrop =
       (wordLaw μ (n - 1)).withDensity fun u ↦ ENNReal.ofReal (residualWeight μ k u) := by
-  refine Measure.ext_of_singleton fun u ↦ ?_
-  have hset : swapDrop ⁻¹' ({u} : Set (Fin (n - 1) → ℕ)) ∩ {w | ∃! i, ∀ j, w j ≤ w i} =
-      {w : Fin n → ℕ | swapDrop w = u ∧ ∃! i, ∀ j, w j ≤ w i} := by
-    ext w
-    simp
-  have hu : wordLaw μ (n - 1) {u} ≠ ⊤ := (Set.finite_singleton u).measure_lt_top_of_sigmaFinite.ne
-  rw [Measure.map_apply measurable_swapDrop (measurableSet_singleton u),
-    Measure.restrict_apply (measurable_swapDrop (measurableSet_singleton u)), hset,
-    withDensity_apply_singleton (measurable_of_countable _) u, ← ofReal_measureReal,
-    sumCond_real_swapDrop_unique hn k u, ENNReal.ofReal_mul (residualWeight_nonneg μ k u),
-    ofReal_measureReal hu]
+  refine Measure.ext_of_measureReal_singleton fun u ↦ ?_
+  have hleft : (((sumCond μ n k).restrict {w | ∃! i, ∀ j, w j ≤ w i}).map swapDrop).real {u} =
+      residualWeight μ k u * (wordLaw μ (n - 1)).real {u} := by
+    rw [map_measureReal_apply measurable_swapDrop (measurableSet_singleton u),
+      measureReal_restrict_apply (measurable_swapDrop (measurableSet_singleton u)),
+      Set.preimage_singleton, ← Set.ofPred_and]
+    exact sumCond_real_swapDrop_unique hn k u
+  have hright : ((wordLaw μ (n - 1)).withDensity
+      fun u ↦ ENNReal.ofReal (residualWeight μ k u)).real {u} =
+      (wordLaw μ (n - 1)).real {u} * residualWeight μ k u := by
+    simp only [TauCeti.MeasureTheory.measureReal_withDensity_ofReal (s := {u})
+      (ae_restrict_of_ae (ae_of_all _ fun u ↦ residualWeight_nonneg μ k u))
+      (measurableSet_singleton u).nullMeasurableSet (measurable_of_countable _).aemeasurable,
+      integral_singleton, smul_eq_mul]
+  rw [hleft, hright, mul_comm]
 
 /-- The residual weight is integrable with respect to the law of the independent word. -/
 theorem integrable_residualWeight (r k : ℕ) :
@@ -106,11 +110,13 @@ both sides are `0`. -/
 theorem sumCond_real_existsUnique {n : ℕ} (hn : 0 < n) (k : ℕ) :
     (sumCond μ n k).real {w | ∃! i, ∀ j, w j ≤ w i} =
       ∫ u, residualWeight μ k u ∂wordLaw μ (n - 1) := by
-  rw [← measureReal_restrict_apply_univ, ← Set.preimage_univ (f := swapDrop),
-    ← map_measureReal_apply measurable_swapDrop .univ, map_swapDrop_restrict_sumCond hn k,
+  have h := congrArg (fun ν : Measure (Fin (n - 1) → ℕ) ↦ ν.real Set.univ)
+    (map_swapDrop_restrict_sumCond (μ := μ) hn k)
+  simpa only [map_measureReal_apply measurable_swapDrop MeasurableSet.univ,
+    Set.preimage_univ, measureReal_restrict_apply_univ, Measure.restrict_univ,
     TauCeti.MeasureTheory.measureReal_withDensity_ofReal
       (ae_of_all _ fun u ↦ residualWeight_nonneg μ k u) MeasurableSet.univ.nullMeasurableSet
-      (measurable_of_countable _).aemeasurable, Measure.restrict_univ]
+      (measurable_of_countable _).aemeasurable] using h
 
 end SigmaFinite
 

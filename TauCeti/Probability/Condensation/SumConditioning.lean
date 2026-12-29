@@ -79,6 +79,7 @@ theorem sumMass_def (μ : Measure ℕ) (n k : ℕ) :
     sumMass μ n k = (TauCeti.iidSumLaw μ n).real {k} :=
   (rfl)
 
+@[simp]
 theorem sumMass_nonneg (μ : Measure ℕ) (n k : ℕ) : 0 ≤ sumMass μ n k := by
   rw [sumMass_def]
   exact measureReal_nonneg

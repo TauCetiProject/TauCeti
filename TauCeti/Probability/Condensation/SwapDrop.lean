@@ -279,6 +279,7 @@ theorem residualWeight_of_sumMass_eq_zero {μ : Measure ℕ} {s r : ℕ}
     (h : sumMass μ (r + 1) s = 0) (u : Fin r → ℕ) : residualWeight μ s u = 0 := by
   simp [residualWeight_def, h]
 
+@[simp]
 theorem residualWeight_nonneg (μ : Measure ℕ) (s : ℕ) {r : ℕ} (u : Fin r → ℕ) :
     0 ≤ residualWeight μ s u := by
   rw [residualWeight_def]
