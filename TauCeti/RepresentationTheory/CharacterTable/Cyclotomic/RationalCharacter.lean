@@ -8,7 +8,6 @@ module
 public import TauCeti.GroupTheory.Division
 public import TauCeti.RepresentationTheory.CharacterTable.Cyclotomic.GaloisConj
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
-import TauCeti.RepresentationTheory.Character.LinearIndependent
 import TauCeti.RepresentationTheory.CharacterTable.Cyclotomic.FieldOfValues
 
 /-!
@@ -173,16 +172,8 @@ omit [CharZero k] in
 an algebraically closed field of any characteristic. -/
 theorem linearIndependent_rationalCharacter :
     LinearIndependent k (rationalCharacter : Quotient (galoisConjSetoid k G) → G → k) := by
-  classical
-  choose d ρ hirr hchar using fun χ : irreducibleCharacters k G ↦
-    mem_irreducibleCharacters_iff.1 χ.property
-  let : ∀ χ, (ρ χ).IsIrreducible := hirr
-  have hne : Pairwise fun i j ↦ IsEmpty ((ρ i).Equiv (ρ j)) := by
-    intro i j hij
-    exact ⟨fun e ↦ hij (Subtype.ext ((hchar i).symm.trans ((Representation.char_iso e).trans
-      (hchar j))))⟩
-  have hli : LinearIndependent k ((↑) : irreducibleCharacters k G → G → k) := by
-    simpa only [hchar] using linearIndependent_character ρ hne
+  have hli := linearIndependent_coe_irreducibleCharacters (k := k) (G := G)
+  -- Independent functions on a finite group are finite in number.
   have := hli.finite
   have := Fintype.ofFinite (irreducibleCharacters k G)
   have := Fintype.ofFinite (Quotient (galoisConjSetoid k G))
