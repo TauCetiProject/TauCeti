@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FormalScheme.StrictComplex.Basic
-public import TauCeti.CategoryTheory.GrothendieckGroup.QuasiIso
+public import TauCeti.CategoryTheory.GrothendieckGroup.QuasiIso.Basic
 import TauCeti.Algebra.Homology.CochainComplex.Double
 
 /-!

@@ -106,7 +106,7 @@ theorem IsFinitelySpannedNear.of_eq_map [Fintype J] {N' : ∀ y ∈ V,
   simp [Fintype.linearCombination_apply, hρ y (hWV hy)]
 
 /-- The germs of the coordinates of a standard basis vector of `R(U)ᴵ`. -/
-private theorem germ_pi_single [DecidableEq I] (hx : x ∈ U) (i k : I) :
+theorem germ_pi_single [DecidableEq I] (hx : x ∈ U) (i k : I) :
     germ R.obj U x hx ((Pi.single i 1 : I → R.obj.obj (op U)) k) =
       (Pi.single i 1 : I → ↑(TopCat.Presheaf.stalk R.obj x)) k := by
   obtain rfl | h := eq_or_ne k i <;> simp [*]
