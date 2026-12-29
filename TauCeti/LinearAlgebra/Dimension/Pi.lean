@@ -42,7 +42,8 @@ least `Module.finrank F U - (Nat.card X - S.card)`
 (`Submodule.exists_mem_forall_notMem_apply_eq_zero_and_finrank_sub_le_card_filter_ne_zero`).
 For arbitrary `X`, restriction to a finite set bounds the dimension from above when it detects
 zero (`Submodule.finrank_le_card_of_forall_eq_zero`). For a finitely generated submodule,
-interpolating all point indicators gives the reverse bound
+separating points with right-regular diagonal values gives the reverse bound
+(`Submodule.card_le_finrank_of_isRightRegular`), in particular by interpolating point indicators
 (`Submodule.card_le_finrank_of_interpolation`). For a finitely generated pointwise product
 submodule `∏ i ∈ s, U i` over an integral domain, it suffices that each point of `Y` admits one
 function from each factor, all nonzero there, whose zeros cover the other points of `Y`
@@ -170,21 +171,31 @@ theorem finrank_le_card_of_forall_eq_zero
     (fun x : Y ↦ (LinearMap.proj (R := K) x.val).comp V.subtype) (by simpa using hlt)
   exact hv (Subtype.ext (h v v.property fun x hx ↦ h₀ ⟨x, hx⟩))
 
+/-- If each point of `Y` can be separated from the others by a function in `V` whose value
+there is right regular, the dimension of `V` is at least the size of `Y`. -/
+theorem card_le_finrank_of_isRightRegular [Module.Finite K V]
+    (h : ∀ y ∈ Y, ∃ f ∈ V, IsRightRegular (f y) ∧ ∀ x ∈ Y, x ≠ y → f x = 0) :
+    #Y ≤ Module.finrank K V := by
+  choose f hf hr hz using fun y : Y ↦ h y y.property
+  let v : Y → V := fun y ↦ ⟨f y, hf y⟩
+  have hi : LinearIndependent K v := by
+    refine .of_dual_eq_zero_of_not_lt_of_isRightRegular v
+      (fun y ↦ (LinearMap.proj (R := K) y.val).comp V.subtype) (fun _ ↦ (0 : ℕ)) ?_ ?_
+    · exact fun x y hxy _ ↦ hz y x x.property (Subtype.coe_injective.ne hxy)
+    · exact hr
+  simpa only [Fintype.card_coe] using hi.fintype_card_le_finrank
+
 /-- If each point indicator on a finite set extends to a member of a finitely generated
 function space, its dimension is at least the size of that set. -/
 theorem card_le_finrank_of_interpolation [DecidableEq X] [Module.Finite K V]
     (h : ∀ y ∈ Y, ∃ f ∈ V, ∀ x ∈ Y, f x = if x = y then 1 else 0) :
     #Y ≤ Module.finrank K V := by
-  choose f hf he using fun y : Y ↦ h y y.property
-  let v : Y → V := fun y ↦ ⟨f y, hf y⟩
-  have hi : LinearIndependent K v := by
-    refine .of_pairwise_dual_eq_zero_one v (fun y ↦ (LinearMap.proj (R := K) y.val).comp
-      V.subtype) ?_ ?_
-    · intro x y hxy
-      exact (he y x x.property).trans (ite_eq_right (fun e ↦ hxy (Subtype.ext e)))
-    · intro y
-      exact (he y y y.property).trans (ite_eq_left rfl)
-  simpa only [Fintype.card_coe] using hi.fintype_card_le_finrank
+  apply V.card_le_finrank_of_isRightRegular
+  intro y hy
+  obtain ⟨f, hf, he⟩ := h y hy
+  refine ⟨f, hf, ?_, fun x hx hxy ↦ (he x hx).trans (ite_eq_right hxy)⟩
+  rw [he y hy, ite_eq_left rfl]
+  exact isRegular_one.right
 
 end Submodule
 
@@ -205,24 +216,16 @@ theorem card_le_finrank_prod_of_forall_exists {X R ι : Type*}
     (h : ∀ y ∈ Y, ∃ f : ι → X → R, (∀ i ∈ s, f i ∈ U i ∧ f i y ≠ 0) ∧
       ∀ x ∈ Y, x ≠ y → ∃ i ∈ s, f i x = 0) :
     #Y ≤ Module.finrank R ↥(∏ i ∈ s, U i) := by
-  classical
-  choose f hf hz using fun y : Y ↦ h y y.property
-  have hm (y : Y) : (∏ i ∈ s, f y i) ∈ ∏ i ∈ s, U i :=
-    Submodule.prod_mem_prod fun i hi ↦ (hf y i hi).1
-  let v : Y → ↥(∏ i ∈ s, U i) := fun y ↦ ⟨_, hm y⟩
-  have hi : LinearIndependent R v := by
-    refine .of_pairwise_dual_eq_zero_ne_zero v (fun y ↦ (LinearMap.proj (R := R) y.val).comp
-      (∏ i ∈ s, U i).subtype) ?_ ?_
-    · intro x y hxy
-      obtain ⟨i, hi, he⟩ := hz y x x.property (Subtype.coe_injective.ne hxy)
-      simp only [LinearMap.comp_apply, LinearMap.proj_apply, Submodule.subtype_apply, v,
-        Finset.prod_apply]
-      exact prod_eq_zero hi he
-    · intro y
-      simp only [LinearMap.comp_apply, LinearMap.proj_apply, Submodule.subtype_apply, v,
-        Finset.prod_apply]
-      exact prod_ne_zero_iff.mpr fun i hi ↦ (hf y i hi).2
-  simpa only [Fintype.card_coe] using hi.fintype_card_le_finrank
+  apply Submodule.card_le_finrank_of_isRightRegular
+  intro y hy
+  obtain ⟨f, hf, hz⟩ := h y hy
+  refine ⟨∏ i ∈ s, f i, Submodule.prod_mem_prod fun i hi ↦ (hf i hi).1, ?_, ?_⟩
+  · rw [Finset.prod_apply]
+    exact (IsRegular.of_ne_zero (prod_ne_zero_iff.mpr fun i hi ↦ (hf i hi).2)).right
+  · intro x hx hxy
+    obtain ⟨i, hi, he⟩ := hz x hx hxy
+    rw [Finset.prod_apply]
+    exact prod_eq_zero hi he
 
 end Finset
 
