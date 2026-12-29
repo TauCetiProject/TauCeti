@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection
 public import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Curvature
-import TauCeti.Geometry.Manifold.DifferentialForm.LieDeriv
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.InfinitesimalEquivariance
 
 /-!
@@ -147,16 +146,16 @@ theorem mextDeriv_apply_rightFundamentalVectorField [IB.Boundaryless] [IG.Bounda
     (x : ManifoldTotalSpace G P) (ξ : GroupLieAlgebra IG G) (w : TangentSpace (IB.prod IG) x) :
     mextDeriv A.val x ![rightFundamentalVectorField (IB.prod IG) ξ x, w] =
       -β ξ (A.val x ![w]) := by
-  -- Equivariance of `A` on families of one vector.
+  -- Equivariance of `A`, evaluated at tangent vectors.
   have hequiv (g : G) (y : ManifoldTotalSpace G P) (v : Fin 1 → TangentSpace (IB.prod IG) y) :
       A.val (op g • y) (fun i ↦ mfderiv (IB.prod IG) (IB.prod IG) (fun z ↦ op g • z) y (v i)) =
         Lie.adjointContinuousLinearMap (I := IG) g⁻¹ (A.val y v) := by
-    have hv : v = ![v 0] := funext (Fin.forall_fin_one.2 rfl)
-    have hdv : (fun i ↦ mfderiv (IB.prod IG) (IB.prod IG) (fun z ↦ op g • z) y (v i)) =
-        ![mfderiv (IB.prod IG) (IB.prod IG) (fun z ↦ op g • z) y (v 0)] :=
-      funext (Fin.forall_fin_one.2 rfl)
-    exact (congrArg (A.val (op g • y)) hdv).trans ((hA.apply_mfderiv_op_smul g y (v 0)).trans
-      (congrArg (fun w ↦ Lie.adjointContinuousLinearMap (I := IG) g⁻¹ (A.val y w)) hv.symm))
+    have h := congrArg (fun θ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1 ↦ θ.val y v)
+      (hA.mpullback_op_smul g)
+    rw [SmoothForm.mpullback_apply,
+      SmoothForm.coe_mapCoeff (F := EG) (G := EG) (Lie.adjointContinuousLinearMap (I := IG) g⁻¹)]
+      at h
+    exact h.trans (RoughForm.mapCoeff_apply (F := EG) (G := EG) _ A.val y v)
   -- Cartan's formula: `L_{ξ♯} A (w) = dA (ξ♯, w)`, as `A (ξ♯) = ξ` is constant.
   have hV : MDifferentiableAt (IB.prod IG) (IB.prod IG).tangent
       (fun y ↦ (rightFundamentalVectorField (IB.prod IG) ξ y :

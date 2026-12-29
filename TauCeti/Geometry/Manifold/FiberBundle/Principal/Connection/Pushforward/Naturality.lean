@@ -30,7 +30,8 @@ The following comparisons hold.
   (`TauCeti.PrincipalBundle.extendAdTensorialForms`,
   `TauCeti.PrincipalBundle.restrictAdTensorialForms`) commute with the covariant derivatives
   `d_A` and `d_{A'}`, because `N [A(v), a] = [A'(df v), N a]` and `r [A'(df v), T] = [A(v), r T]`.
-  For the exterior derivatives of one-forms the base model is also assumed boundaryless.
+  For the exterior derivatives of forms, in every degree, the base model is also assumed
+  boundaryless; for the covariant derivatives of sections it is not.
 
 ## Main results
 

@@ -60,6 +60,8 @@ It uses `TauCeti.Lie.hasDerivAt_tangentAd_mulInvariantExp_smul_apply_zero` for `
   under `TauCeti.Lie.adjointRepresentation` is invariant under the tangent Lie algebra.
 * `TauCeti.Lie.apply_lie_apply_of_adjoint_invariant`: an Ad-invariant bilinear form satisfies
   `b([X, Y], Z) = b(X, [Y, Z])`.
+* `TauCeti.Lie.apply_bracket_apply_of_adjoint_invariant`: the same with the bracket read as a
+  continuous bilinear map `β` of the model space.
 * `TauCeti.Lie.sum_apply_adjointContinuousLinearMap_dualBasis_smul_eq`: for a symmetric
   nondegenerate Ad-invariant form `b`, a basis `e` with `b`-dual basis `e'` and `g ∈ G`,
   `Y = Σ_j b(Y, Ad(g) e'_j) Ad(g) e_j`.
@@ -440,6 +442,20 @@ theorem apply_lie_apply_of_adjoint_invariant
   have h := lieInvariant_of_adjoint_invariant hb Y X Z
   rw [ContinuousLinearMap.toBilinForm_apply, ContinuousLinearMap.toBilinForm_apply] at h
   rw [← lie_skew, map_neg, neg_apply, h, neg_neg]
+
+/-- **An Ad-invariant bilinear form is associative for the bracket on the model space**:
+`κ(β(u, v), w) = κ(u, β(v, w))` when the continuous bilinear map `β` is the Lie bracket. This is
+`TauCeti.Lie.apply_lie_apply_of_adjoint_invariant` for forms and brackets on the model space, on
+which Lie-algebra-valued differential forms take their values. -/
+theorem apply_bracket_apply_of_adjoint_invariant {β : E →L[ℝ] E →L[ℝ] E}
+    (hβ : ∀ X Y : GroupLieAlgebra I G, β X Y = ⁅X, Y⁆) {κ : E →L[ℝ] E →L[ℝ] ℝ}
+    (hκ : ∀ (g : G) (u v : E), κ (adjointContinuousLinearMap (I := I) g u)
+      (adjointContinuousLinearMap (I := I) g v) = κ u v) (u v w : E) :
+    κ (β u v) w = κ u (β v w) := by
+  have h (X Y Z : GroupLieAlgebra I G) : κ (β X Y) Z = κ X (β Y Z) := by
+    rw [hβ, hβ]
+    exact apply_lie_apply_of_adjoint_invariant (b := κ) hκ X Y Z
+  exact h u v w
 
 /-- **A form invariant under `adjointRepresentation` is invariant under the tangent Lie algebra.**
 This is `TauCeti.Lie.lieInvariant_of_adjoint_invariant` for a bilinear form, read as a continuous
