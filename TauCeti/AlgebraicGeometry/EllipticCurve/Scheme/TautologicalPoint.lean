@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.BaseChange
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.CoordinateRing.LaurentExpansion
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.CoordinateRingMap
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Eval
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Map.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Projective.Chart.Affine
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.BaseChange
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Chart
@@ -45,7 +46,8 @@ Every point `[x : y : 1]` with values in `R` factors through it, by evaluation o
 * `WeierstrassCurve.SpecMap_evalAlgHom_tautologicalPoint`: the point `[x : y : 1]` with values in
   `R` is the tautological point composed with evaluation at `(x, y)`.
 * `WeierstrassCurve.SpecMap_algebraMap_tautologicalPoint`: over a domain, the tautological point
-  composed with the inclusion of `R[W]` in its fraction field is the generic point.
+  composed with the inclusion of `R[W]` in its fraction field is the generic point. It commutes
+  with base change (`WeierstrassCurve.SpecMap_algebraMap_tautologicalPoint_projModelBaseChange`).
 * `WeierstrassCurve.SpecMap_laurentExpansion_tautologicalPoint`: expanded at the point at
   infinity, the tautological point is the formal point.
 * `WeierstrassCurve.tautologicalPoint_projModelBaseChange`: base change of the projective model
@@ -209,6 +211,23 @@ theorem tautologicalPoint_projModelBaseChange {R' : Type u} [CommRing R'] (f : R
     projModelPoint_projModelBaseChange, projModelPoint_eq_projModelPoint_iff_of_apply_eq (by simp)]
   refine ⟨RingHom.ext fun r ↦ by simp, funext fun k ↦ ?_⟩
   fin_cases k <;> simp
+
+/-- **The generic point commutes with base change**: for a homomorphism of fields `f : K →+* L`,
+the generic point of the projective model of `W.map f` lies over that of `W`, along the map of
+function fields `K(W) → L(W)`. -/
+@[reassoc]
+theorem SpecMap_algebraMap_tautologicalPoint_projModelBaseChange {K L : Type u} [Field K] [Field L]
+    (W : WeierstrassCurve K) (f : K →+* L) :
+    Spec.map (CommRingCat.ofHom (algebraMap (W.map f).toAffine.CoordinateRing
+        (W.map f).toAffine.FunctionField)) ≫ (W.map f).tautologicalPoint ≫ W.projModelBaseChange f =
+      Spec.map (CommRingCat.ofHom (Affine.FunctionField.map W.toAffine f)) ≫
+        Spec.map (CommRingCat.ofHom
+          (algebraMap W.toAffine.CoordinateRing W.toAffine.FunctionField)) ≫
+          W.tautologicalPoint := by
+  simp only [tautologicalPoint_projModelBaseChange, ← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp]
+  congr 3
+  exact RingHom.ext fun z ↦
+    (Affine.FunctionField.map_algebraMap_coordinateRing W.toAffine f z).symm
 
 /-- The affine chart `D₊(Z)` is dense in the projective model. -/
 instance isDominant_tautologicalPoint : IsDominant W.tautologicalPoint := by

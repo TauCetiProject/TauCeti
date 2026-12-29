@@ -7,7 +7,6 @@ module
 
 public import TauCeti.FieldTheory.Galois.StableFinset.Basic
 import Mathlib.Algebra.Pointwise.Stabilizer
-import Mathlib.RingTheory.Polynomial.Tower
 import TauCeti.FieldTheory.KrullTopology
 import TauCeti.FieldTheory.Galois.OpenSubgroup
 
@@ -36,22 +35,6 @@ namespace Finset
 
 variable {K L : Type*} [Field K] [Field L] [Algebra K L] [DecidableEq L]
 
-/-- If the base is the fixed field of all automorphisms and they preserve or exchange
-`s` and `t`, each element of `s` is integral over the base. -/
-private theorem isIntegral_of_mem_stable_pair [IsGaloisGroup (L ≃ₐ[K] L) K L]
-    {s t : Finset L} (hst : ∀ σ : L ≃ₐ[K] L, σ • s = s ∧ σ • t = t ∨ σ • s = t ∧ σ • t = s)
-    (x : L) (hx : x ∈ s) : IsIntegral K x := by
-  have hl := (s ∪ t).prod_X_sub_C_mem_lifts_of_forall_smul_eq (R := K) (G := L ≃ₐ[K] L)
-      fun σ ↦ by
-    rw [smul_finset_union]
-    rcases hst σ with h | h <;> rw [h.1, h.2]
-    exact union_comm _ _
-  obtain ⟨q, hq, -, hm⟩ := lifts_and_natDegree_eq_and_monic hl
-    (monic_prod_X_sub_C id (s ∪ t))
-  exact ⟨q, hm, Polynomial.aeval_root_of_mapAlg_eq_multiset_prod_X_sub_C
-    (s ∪ t).val (mem_union_left t hx)
-    (by simpa only [Polynomial.mapAlg_eq_map, Finset.prod_map_val] using hq)⟩
-
 /-- **A Galois-stable pair of finite sets.** Let `K` be the fixed field of `Gal(L/K)`,
 and let `s` and `t` be finite subsets of `L` such that each automorphism either maps `s` to `s`
 and `t` to `t`, or exchanges `s` and `t`. Then either the products of `X - y` over `s` and over
@@ -79,9 +62,15 @@ theorem prod_X_sub_C_mem_lifts_or_exists_finrank_eq_two [IsGaloisGroup (L ≃ₐ
       rcases hst σ with h' | h' <;> simp [h'.1]
     · rintro (rfl | rfl)
       exacts [MulAction.mem_orbit_self (M := L ≃ₐ[K] L) u, ⟨τ, hmove τ hτ⟩]
+  have hint (x : L) (hx : x ∈ s) : IsIntegral K x := by
+    refine (s ∪ t).isIntegral_of_mem_of_forall_smul_eq (G := L ≃ₐ[K] L) ?_ (mem_union_left t hx)
+    intro σ
+    rw [smul_finset_union]
+    rcases hst σ with h' | h' <;> rw [h'.1, h'.2]
+    exact union_comm _ _
   have hopen : IsOpen (MulAction.stabilizer (L ≃ₐ[K] L) s : Set (L ≃ₐ[K] L)) := by
     refine (IsLocallyConstant.of_mul_eq_of_fixes (f := fun σ : L ≃ₐ[K] L ↦ σ • s)
-      s (isIntegral_of_mem_stable_pair hst) ?_).isOpen_fiber s
+      s hint ?_).isOpen_fiber s
     intro σ u hu
     have hu' : u ∈ MulAction.stabilizer (L ≃ₐ[K] L) s :=
       MulAction.mem_stabilizer_finset'.mpr fun y hy ↦ by rwa [AlgEquiv.smul_def, hu y hy]
