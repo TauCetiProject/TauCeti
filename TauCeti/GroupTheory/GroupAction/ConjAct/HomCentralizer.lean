@@ -29,9 +29,12 @@ theorem map_toConjAct_centralizer_range {G K : Type*} [Monoid G] [Group K] (ρ :
     (Subgroup.centralizer (Set.range ρ)).map (ConjAct.toConjAct : K ≃* ConjAct K) =
       MulAction.stabilizer (ConjAct K) ρ := by
   ext k
-  refine (Subgroup.mem_map_equiv (f := ConjAct.toConjAct)).trans ?_
-  rw [MulAction.mem_stabilizer_iff, conjAct_smul_def, MonoidHom.ext_iff,
-    Subgroup.mem_centralizer_iff, Set.forall_mem_range]
-  exact forall_congr' fun x ↦ eq_comm.trans mul_inv_eq_iff_eq_mul.symm
+  simp only [Subgroup.mem_map, Subgroup.mem_centralizer_iff, Set.forall_mem_range,
+    MulAction.mem_stabilizer_iff, conjAct_smul_def, MonoidHom.ext_iff, MonoidHom.comp_apply,
+    MulEquiv.coe_toMonoidHom, MulAut.conj_apply, mul_inv_eq_iff_eq_mul]
+  constructor
+  · rintro ⟨k, hk, rfl⟩ x
+    rw [MonoidHom.coe_ofClass, ConjAct.ofConjAct_toConjAct, hk]
+  · exact fun h ↦ ⟨ConjAct.ofConjAct k, fun x ↦ (h x).symm, ConjAct.toConjAct_ofConjAct k⟩
 
 end MonoidHom

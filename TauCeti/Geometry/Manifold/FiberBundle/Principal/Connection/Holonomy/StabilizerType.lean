@@ -89,9 +89,9 @@ the total space: for the class of a flat connection form `A`, the conjugacy clas
 def flatModuliStabilizerType (x₀ : ManifoldTotalSpace G P) :
     flatModuli G P IB IG hβ → MulAction.orbitRel.Quotient (ConjAct G) (Subgroup G) :=
   MulAction.orbitRelQuotientLift
-    (fun A ↦ Quotient.mk'' (evalGaugeStabilizer A.val x₀).range) fun u A ↦
-      Quotient.sound' <| mem_orbit_conjAct_iff.2
-        ⟨_, (range_evalGaugeStabilizer_smul u A.val x₀).symm⟩
+    (fun A ↦ Quotient.mk'' (evalGaugeStabilizer A.val x₀).range) fun u A ↦ by
+      refine Quotient.sound' (mem_orbit_conjAct_iff.2 ⟨(u : ManifoldTotalSpace G P → G) x₀, ?_⟩)
+      rw [SubMulAction.val_smul, range_evalGaugeStabilizer_smul, MulEquiv.toMonoidHom_eq_coe]
 
 /-- The stabilizer type of the class of `A` is the conjugacy class of the values at `x₀` of the
 stabilizer of `A`. -/

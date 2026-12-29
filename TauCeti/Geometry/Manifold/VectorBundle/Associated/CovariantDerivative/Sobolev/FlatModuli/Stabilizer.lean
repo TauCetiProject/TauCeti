@@ -180,8 +180,8 @@ theorem evalSobolevGauge_comp_subtype_injective [PreconnectedSpace M] {a : B.sob
     Function.Injective
       ((evalSobolevGauge A _ y₀).comp (sobolevGaugeStabilizer hΘ A B hs a).subtype) := by
   refine (injective_iff_map_eq_one _).2 fun v hv ↦ Subtype.ext ?_
-  exact eq_one_of_mem_sobolevGaugeStabilizer_of_apply_eq_one hβ hΘ A B C hs ht ha v.property
-    ((evalSobolevGauge_apply A _ y₀ v.val).symm.trans hv)
+  rw [MonoidHom.comp_apply, Subgroup.subtype_apply, evalSobolevGauge_apply] at hv
+  exact eq_one_of_mem_sobolevGaugeStabilizer_of_apply_eq_one hβ hΘ A B C hs ht ha v.property hv
 
 /-- **The based Sobolev gauge group acts freely on weakly flat connections**, over a connected
 base. -/
@@ -190,11 +190,11 @@ theorem stabilizer_basedSobolevGaugeTransformationGroup_eq_bot [PreconnectedSpac
     MulAction.stabilizer (basedSobolevGaugeTransformationGroup hΘ A B hs y₀) a = ⊥ := by
   refine (Subgroup.eq_bot_iff_forall _).2 fun g h ↦ Subtype.ext ?_
   obtain ⟨u, hu, hg⟩ := (mem_basedSobolevGaugeTransformationGroup_iff hΘ A B).1 g.property
-  have hfix : sobolevGaugeAction hΘ A B hs u • a = a := by
-    rw [hg, ← basedSobolevGaugeTransformationGroup_smul_def]
-    exact MulAction.mem_stabilizer_iff.1 h
+  have hfix : (sobolevGaugeAction hΘ A B hs u).val a.val = a.val := by
+    rw [← coe_smul_weaklyFlatConnections, hg, ← basedSobolevGaugeTransformationGroup_smul_def,
+      MulAction.mem_stabilizer_iff.1 h]
   have hu₁ : u = 1 := eq_one_of_mem_sobolevGaugeStabilizer_of_apply_eq_one hβ hΘ A B C hs ht
-    a.property ((mem_sobolevGaugeStabilizer_iff hΘ A B hs).2 (congrArg Subtype.val hfix)) hu
+    a.property ((mem_sobolevGaugeStabilizer_iff hΘ A B hs).2 hfix) hu
   rw [← hg, hu₁, map_one, Subgroup.coe_one]
 
 /-! ### The stabilizer and the holonomy -/
@@ -216,8 +216,9 @@ theorem map_evalSobolevGauge_sobolevGaugeStabilizer_eq_centralizer_range_holonom
   obtain ⟨u, hu, α, hα⟩ := exists_sobolevGaugeAction_smul_eq hβ hΘ A B C hs ht y₀ a
   have hclass : (Quotient.mk'' (weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht α) :
       framedSobolevFlatModuli hβ hΘ A B C hs ht y₀) = Quotient.mk'' a :=
-    Quotient.sound' (MulAction.orbitRel_apply.2
-      ⟨⟨_, (mem_basedSobolevGaugeTransformationGroup_iff hΘ A B).2 ⟨u, hu, rfl⟩⟩, hα.symm⟩)
+    Quotient.sound' (MulAction.orbitRel_apply.2 (MulAction.mem_orbit_iff.2
+      ⟨⟨_, (mem_basedSobolevGaugeTransformationGroup_iff hΘ A B).2 ⟨u, hu, rfl⟩⟩, by
+        rw [basedSobolevGaugeTransformationGroup_smul_def, hα]⟩))
   rw [← hclass, coe_framedSobolevFlatModuliHolonomyHomeomorph_mk,
     ← range_evalGaugeStabilizer_eq_centralizer_range_flatHolonomy hβ hy₀,
     ← map_evalSobolevGauge_sobolevGaugeStabilizer_weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht,
