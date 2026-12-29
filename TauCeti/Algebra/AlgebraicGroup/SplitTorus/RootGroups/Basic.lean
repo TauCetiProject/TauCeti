@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors, Richard Eager
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight
+public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Coroot
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
+import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.OppositeRootRelation
 
 /-!
@@ -34,6 +36,10 @@ exponential maps of a choice of paired generators of the root spaces of `α_i` a
 ## Main results
 
 * `TauCeti.SplitMaximalTorus.RootGroups.rootPoints_injective`: `x_i` is injective on points.
+* `TauCeti.SplitMaximalTorus.RootGroups.rootPoints_inr`: the differential of `x_i` on dual-number
+  points.
+* `TauCeti.SplitMaximalTorus.RootGroups.rootPoints_mem_range_mapValue_iff`: the point `x_i(b)` comes
+  from a homomorphism of rings exactly when `b` does.
 * `TauCeti.SplitMaximalTorus.RootGroups.pointsHom_cocharacter_mul_rootPoints`: the cocharacter of a
   coweight acts on a root group through the pairing of the root with the coweight.
 * `TauCeti.SplitMaximalTorus.RootGroups.corootPoints_mul_rootPoints`: the case of a coroot.
@@ -143,6 +149,28 @@ theorem mapValue_rootPoints {B : Type*} [CommRing B] [Algebra R B] (φ : A →�
     (a : A) :
     AlgHom.mapValue φ (D.rootPoints i (.ofAdd a)) = D.rootPoints i (.ofAdd (φ a)) := by
   rw [rootPoints_ofAdd, rootPoints_ofAdd, BialgHom.mapValue_mapDomain_gaPointsMulEquiv_symm]
+
+/-- **The differential of a root group on dual-number points**: `x_i(ε a) = 1 + ε a X_i`, where the
+root vector `X_i` is the image of the unit tangent vector of `𝔾ₐ`. -/
+theorem rootPoints_inr (i : ι) (a : A) :
+    D.rootPoints i (.ofAdd (TrivSqZeroExt.inr a : DualNumber A)) =
+      (a • derivationComp (B := A) (D.rootHom i).hom
+        (gaTangentLinearEquiv.symm 1)).dualNumberPoint := by
+  rw [rootPoints_ofAdd, ← dualNumberPoint_gaTangentLinearEquiv_symm,
+    Derivation.mapDomain_dualNumberPoint, derivationComp_eq_smul, LinearEquiv.apply_symm_apply]
+
+/-- Let `φ : A → B` be a homomorphism of `R`-algebras. The point `x_i(b)` of `G(B)` comes from
+`G(A)` exactly when `b` comes from `A`, since `x_i` is a closed immersion. -/
+theorem rootPoints_mem_range_mapValue_iff {B : Type*} [CommRing B] [Algebra R B] (φ : A →ₐ[R] B)
+    (i : ι) {b : B} :
+    D.rootPoints i (.ofAdd b) ∈ (AlgHom.mapValue (H := H) φ).range ↔ b ∈ φ.range := by
+  refine ⟨fun ⟨g, hg⟩ ↦ ?_, fun ⟨a, ha⟩ ↦ ⟨_, (D.mapValue_rootPoints φ i a).trans ?_⟩⟩
+  · -- Evaluate at a function on `G` which restricts to the coordinate of `𝔾ₐ`.
+    obtain ⟨h, hh⟩ := D.rootHom_surjective i (SymmetricAlgebra.ι R R 1)
+    refine ⟨g.ofConv h, ?_⟩
+    have := congrArg (fun x ↦ x.ofConv h) hg
+    simpa [rootPoints_ofAdd, hh, AlgHom.mapValue_apply] using this
+  · exact congrArg _ (congrArg _ ha)
 
 /-- **Opposite root groups.** If `1 + ab` is a unit `c`, then
 `x_i(a) x_{-i}(b) = x_{-i}(b / c) α_i^∨(c) x_i(a / c)`. -/
