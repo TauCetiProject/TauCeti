@@ -72,7 +72,8 @@ noncomputable def moduleCatBaseChangeCompFirstOrder :
       ModuleCat.restrictScalars.{u} (firstOrderAlgEquiv e he P).toRingHom ⋙
         moduleCatBaseChange Λ g :=
   moduleCatBaseChangeCompRestrictScalars (firstOrderAlgEquiv e he P).commutes
-    (firstOrderAlgEquiv e' _ Q).commutes (map_firstOrderAlgEquiv_apply hP he hge)
+    (firstOrderAlgEquiv e' _ Q).commutes (map_firstOrderAlgEquiv_apply he _ (fun x => by
+      simp [Algebra.smul_def, Algebra.TensorProduct.algebraMap_apply, hge]) hP)
 
 /-- The comparison sends `s ⊗ m` to `s ⊗ m`. -/
 theorem moduleCatBaseChangeCompFirstOrder_hom_app_hom_tmul (M : ModuleCat.{u} (R ⊗[k] Λ))
@@ -81,6 +82,8 @@ theorem moduleCatBaseChangeCompFirstOrder_hom_app_hom_tmul (M : ModuleCat.{u} (R
         (moduleCatBaseChangeTmul Λ g s m) =
       moduleCatBaseChangeTmul Λ g s
         (N := (ModuleCat.restrictScalars (firstOrderAlgEquiv e he P).toRingHom).obj M) m :=
+  -- `moduleCatBaseChangeCompFirstOrder` is a case of `moduleCatBaseChangeCompRestrictScalars`, by
+  -- definition.
   moduleCatBaseChangeCompRestrictScalars_hom_app_hom_tmul _ _ _ M s m
 
 /-- The inverse comparison sends `s ⊗ m` to `s ⊗ m`. -/
@@ -90,6 +93,8 @@ theorem moduleCatBaseChangeCompFirstOrder_inv_app_hom_tmul (M : ModuleCat.{u} (R
         (moduleCatBaseChangeTmul Λ g s
           (N := (ModuleCat.restrictScalars (firstOrderAlgEquiv e he P).toRingHom).obj M) m) =
       moduleCatBaseChangeTmul Λ g s m :=
+  -- `moduleCatBaseChangeCompFirstOrder` is a case of `moduleCatBaseChangeCompRestrictScalars`, by
+  -- definition.
   moduleCatBaseChangeCompRestrictScalars_inv_app_hom_tmul _ _ _ M s m
 
 /-- The comparison is compatible with replacing `P` and `Q` by equal derivations, through the
@@ -130,6 +135,9 @@ theorem firstOrderRestrictionInnerIso_trans_moduleCatBaseChangeCompFirstOrder {b
   induction x using moduleCatBaseChange_obj_inductionOn with
   | add x y hx hy => exact (map_add _ x y).trans ((congrArg₂ _ hx hy).trans (map_add _ x y).symm)
   | tmul s m =>
+    simp only [Iso.trans_hom, NatTrans.comp_app, Functor.isoWhiskerLeft_hom,
+      Functor.whiskerLeft_app, Functor.isoWhiskerRight_hom, Functor.whiskerRight_app,
+      ModuleCat.hom_comp]
     have hu : (1 + e' • b' : S ⊗[k] Λ) =
         Algebra.TensorProduct.map g.hom (AlgHom.id k Λ) (1 + e • b) := by
       rw [map_add, map_one, Algebra.smul_def, Algebra.smul_def, map_mul, hb', ← hge]
@@ -144,6 +152,9 @@ theorem firstOrderRestrictionInnerIso_trans_moduleCatBaseChangeCompFirstOrder {b
       ((firstOrderRestrictionInnerIso he b hb).hom.app M) s m
     let α := (moduleCatBaseChangeCompFirstOrder g he hge hP').hom.app M
     let β := (moduleCatBaseChange Λ g).map ((firstOrderRestrictionInnerIso he b hb).hom.app M)
+    -- The goal compares two composites of linear maps, applied to `s ⊗ m`. `LinearMap.comp_apply`
+    -- does not rewrite them, since the types of the factors agree only up to unfolding the
+    -- functors. So the factors are evaluated one after the other by definition.
     exact ((congrArg α.hom h₁).trans
       (moduleCatBaseChangeCompFirstOrder_hom_app_hom_tmul g he hge hP' M s _)).trans
       ((congrArg β.hom
@@ -183,6 +194,9 @@ theorem moduleCatBaseChangeCompMixed_hom_app_hom_tmul (M : ModuleCat.{u} (R ⊗[
       moduleCatBaseChangeTmul Λ g s (N := (mixedRestriction he hf P P').obj M) m := by
   have he' : e' * e' = 0 := by rw [← hge, ← map_mul, he, map_zero]
   have hf' : f' * f' = 0 := by rw [← hgf, ← map_mul, hf, map_zero]
+  simp only [moduleCatBaseChangeCompMixed, Iso.trans_hom, NatTrans.comp_app,
+    Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app, Iso.symm_hom, Functor.isoWhiskerRight_hom,
+    Functor.whiskerRight_app, ModuleCat.hom_comp]
   -- The two compositors are identities on elements, and the middle comparison is one on tensors.
   have h₁ := mixedRestrictionIso_inv_app_apply he' hf' Q Q' ((moduleCatBaseChange Λ g).obj M)
     (moduleCatBaseChangeTmul Λ g s m)
@@ -194,6 +208,9 @@ theorem moduleCatBaseChangeCompMixed_hom_app_hom_tmul (M : ModuleCat.{u} (R ⊗[
     (by rw [mul_mul_mul_comm, he, zero_mul])
     (show g.hom (e * f) = e' * f' by rw [map_mul, hge, hgf]) (map_lie_apply hP hP')).hom.app M
   let β := (moduleCatBaseChange Λ g).map ((mixedRestrictionIso he hf P P').hom.app M)
+  -- The goal is about a composite of linear maps, applied to `s ⊗ m`. `LinearMap.comp_apply` does
+  -- not rewrite it, since the types of the factors agree only up to unfolding the functors. So the
+  -- factors are evaluated one after the other by definition.
   exact (congrArg (fun x => β.hom (α.hom x)) h₁).trans <| (congrArg β.hom h₂).trans <|
     h₃.trans (congrArg (moduleCatBaseChangeTmul Λ g s)
       (mixedRestrictionIso_hom_app_apply he hf P P' M m))
@@ -205,6 +222,7 @@ theorem moduleCatBaseChangeCompMixed_inv_app_hom_tmul (M : ModuleCat.{u} (R ⊗[
         (moduleCatBaseChangeTmul Λ g s (N := (mixedRestriction he hf P P').obj M) m) =
       moduleCatBaseChangeTmul Λ g s m := by
   rw [← moduleCatBaseChangeCompMixed_hom_app_hom_tmul g he hf hge hgf hP hP' M s m]
+  -- The maps of `α.app M` are the components of `α` at `M`, by `Iso.app_hom` and `Iso.app_inv`.
   exact ((moduleCatBaseChangeCompMixed g he hf hge hgf hP hP').app M).hom_inv_id_apply _
 
 /-- The comparison for mixed restrictions is compatible with changes of both derivations by the

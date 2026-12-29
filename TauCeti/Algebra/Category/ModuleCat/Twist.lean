@@ -330,6 +330,7 @@ def twistLinearEquiv (R : Type*) [CommSemiring R] [Algebra R A]
     (M : ModuleCat.{v} A) :
     letI := a.restrictScalarsMonoidalLeftAction.{v}
     M ≃ₗ[R] ↑(c ⊙ₗ M : ModuleCat.{v} A) :=
+  -- `c ⊙ₗ M` is the restriction of scalars of `M` along `(a c.as).symm`, by definition.
   ((a c.as).symm : A →+* A).restrictScalarsLinearEquiv
     (fun r => (RingEquiv.symm_apply_eq _).2 (ha c.as r).symm) M
 

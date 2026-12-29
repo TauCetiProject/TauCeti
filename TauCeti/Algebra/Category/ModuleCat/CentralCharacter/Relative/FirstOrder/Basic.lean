@@ -354,6 +354,31 @@ theorem firstOrderTransportInnerIso_hom_app_hom_hom_apply (b : Λ)
     (baseChange_eq_add_innerDerivation S hb) M.obj m
   rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one] at h₁
   rw [firstOrderTransportInnerIso_hom_app_hom]
+  -- The module underlying the transport of `M` is the restriction of scalars of `M.obj`, by
+  -- definition (`firstOrderTransport_functor_obj_obj`), so `h₁` is the goal up to unfolding.
+  exact h₁
+
+/-- The map underlying the inverse inner comparison is that of restrictions of scalars. -/
+theorem firstOrderTransportInnerIso_inv_app_hom (b : Λ) (hb : E = D + innerDerivation k b)
+    (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) :
+    ((firstOrderTransportInnerIso e he hD hE h b hb).inv.app M).hom =
+      (firstOrderRestrictionInnerIso he ((1 : S) ⊗ₜ[k] b)
+        (baseChange_eq_add_innerDerivation S hb)).inv.app M.obj :=
+  (rfl)
+
+/-- The inverse inner comparison is multiplication by `1 - e ⊗ b`. -/
+theorem firstOrderTransportInnerIso_inv_app_hom_hom_apply (b : Λ)
+    (hb : E = D + innerDerivation k b)
+    (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) (m : M.obj) :
+    ((firstOrderTransportInnerIso e he hD hE h b hb).inv.app M).hom.hom m =
+      (1 - e ⊗ₜ[k] b : S ⊗[k] Λ) • m := by
+  have h₁ := firstOrderRestrictionInnerIso_inv_app_apply he ((1 : S) ⊗ₜ[k] b)
+    (D := baseChange S D) (E := baseChange S E)
+    (baseChange_eq_add_innerDerivation S hb) M.obj m
+  rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one] at h₁
+  rw [firstOrderTransportInnerIso_inv_app_hom]
+  -- The module underlying the transport of `M` is the restriction of scalars of `M.obj`, by
+  -- definition (`firstOrderTransport_functor_obj_obj`), so `h₁` is the goal up to unfolding.
   exact h₁
 
 /-- Reversing the inner comparison negates the witness. -/

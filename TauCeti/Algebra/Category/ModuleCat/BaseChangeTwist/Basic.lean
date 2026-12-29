@@ -108,6 +108,7 @@ private noncomputable def baseChangeTwistIso (c : Discrete H) (M : ModuleCat.{u}
     letI := aR.restrictScalarsMonoidalLeftAction.{u}
     letI := aS.restrictScalarsMonoidalLeftAction.{u}
     c ⊙ₗ (moduleCatBaseChange Λ f).obj M ≅ (moduleCatBaseChange Λ f).obj (c ⊙ₗ M) :=
+  -- `c ⊙ₗ M` is the restriction of scalars of `M` along `(aR c.as).symm`, by definition.
   (moduleCatBaseChangeCompRestrictScalars (f := f)
     (σ := ((aR c.as).symm : R ⊗[k] Λ →+* R ⊗[k] Λ)) (τ := ((aS c.as).symm : S ⊗[k] Λ →+* S ⊗[k] Λ))
     (fun r => (RingEquiv.symm_apply_eq _).2 (hR c.as r).symm)
@@ -119,6 +120,8 @@ private lemma baseChangeTwistIso_hom_twistElem (c : Discrete H) (M : ModuleCat.{
     (baseChangeTwistIso hR hS hf c M).hom.hom
         (aS.twistElem c (moduleCatBaseChangeTmul Λ f s m)) =
       moduleCatBaseChangeTmul Λ f s (aR.twistElem c m) :=
+  -- `twistElem c x` is `x`, and `c ⊙ₗ M` is the restriction of scalars of `M` along the inverse of
+  -- the automorphism for `c`, by definition.
   moduleCatBaseChangeCompRestrictScalars_hom_app_hom_tmul _ _ _ M s m
 
 private lemma baseChangeTwistIso_inv_tmul (c : Discrete H) (M : ModuleCat.{u} (R ⊗[k] Λ))
@@ -126,6 +129,8 @@ private lemma baseChangeTwistIso_inv_tmul (c : Discrete H) (M : ModuleCat.{u} (R
     (baseChangeTwistIso hR hS hf c M).inv.hom
         (moduleCatBaseChangeTmul Λ f s (aR.twistElem c m)) =
       aS.twistElem c (moduleCatBaseChangeTmul Λ f s m) :=
+  -- `twistElem c x` is `x`, and `c ⊙ₗ M` is the restriction of scalars of `M` along the inverse of
+  -- the automorphism for `c`, by definition.
   moduleCatBaseChangeCompRestrictScalars_inv_app_hom_tmul _ _ _ M s m
 
 include hS hf in

@@ -34,7 +34,8 @@ restricted to the character fibers.
 
 ## Main definitions
 
-* `TauCeti.derivationLieAlgebra.mixedTransport`: the composite of the four transports.
+* `TauCeti.derivationLieAlgebra.mixedTransport`: the composite of the four transports, which is an
+  equivalence of categories, additive and linear over `S`.
 * `TauCeti.derivationLieAlgebra.mixedTransportIso`: the mixed compositor.
 * `TauCeti.derivationLieAlgebra.mixedTransportInnerIso`: the comparison for changes of `D` and `E`
   by inner derivations.
@@ -118,6 +119,10 @@ instance additive_mixedTransport : (mixedTransport.{w} he hf hD hE h).Additive :
 instance linear_mixedTransport : (mixedTransport.{w} he hf hD hE h).Linear S :=
   inferInstanceAs ((_ ⋙ _ ⋙ _ ⋙ _ : _ ⥤ _).Linear S)
 
+/-- The mixed transport is an equivalence of strict character fibers. -/
+instance isEquivalence_mixedTransport : (mixedTransport.{w} he hf hD hE h).IsEquivalence :=
+  inferInstanceAs (_ ⋙ _ ⋙ _ ⋙ _ : _ ⥤ _).IsEquivalence
+
 -- The lemmas below on components are not simp lemmas: `simp` first rewrites the objects in the
 -- types of their left-hand sides, by the lemmas on the objects of the functors.
 
@@ -158,9 +163,10 @@ theorem mixedTransportIso_hom_app_hom_hom_apply
     (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) (m : M.obj) :
     ((mixedTransportIso he hf (hD := hD) (hE := hE) (h := h) hDE).hom.app M).hom.hom m = m := by
   have h₁ := mixedRestrictionIso_hom_app_apply he hf (baseChange S D) (baseChange S E) M.obj m
-  -- `ModuleCat.restrictScalarsCongr` is the identity on elements, by
-  -- `ModuleCat.restrictScalarsCongr_hom_app`.
   rw [mixedTransportIso_hom_app_hom]
+  -- The first factor `ModuleCat.restrictScalarsCongr` is the identity on elements, by
+  -- `ModuleCat.restrictScalarsCongr_hom_app`, and the module underlying the transport of `M` is the
+  -- restriction of scalars of `M.obj`, so `h₁` is the goal up to unfolding.
   exact h₁
 
 /-- The inverse mixed compositor is the identity on elements. -/
@@ -169,9 +175,10 @@ theorem mixedTransportIso_inv_app_hom_hom_apply
     (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) (m : M.obj) :
     ((mixedTransportIso he hf (hD := hD) (hE := hE) (h := h) hDE).inv.app M).hom.hom m = m := by
   have h₁ := mixedRestrictionIso_inv_app_apply he hf (baseChange S D) (baseChange S E) M.obj m
-  -- `ModuleCat.restrictScalarsCongr` is the identity on elements, by
-  -- `ModuleCat.restrictScalarsCongr_inv_app`.
   rw [mixedTransportIso_inv_app_hom]
+  -- The last factor `ModuleCat.restrictScalarsCongr` is the identity on elements, by
+  -- `ModuleCat.restrictScalarsCongr_inv_app`, and the module underlying the mixed transport of `M`
+  -- is the mixed restriction of `M.obj`, so `h₁` is the goal up to unfolding.
   exact h₁
 
 /-- **The mixed transport depends on the derivations only up to inner derivations.** If
@@ -203,12 +210,12 @@ theorem mixedTransportInnerIso_hom_app_hom
   (rfl)
 
 omit [TopologicalSpace Λ] in
-/-- The unit of the mixed comparison over `S ⊗[k] Λ`, in terms of the witnesses in `Λ`. -/
+/-- The witness of the mixed comparison over `S ⊗[k] Λ`, in terms of the witnesses in `Λ`. -/
 private theorem mixedWitness_baseChange (D E : derivationLieAlgebra k Λ) (b c : Λ) (r : S) :
-    1 + r • ((baseChange S D : Module.End S (S ⊗[k] Λ)) ((1 : S) ⊗ₜ[k] c) -
+    r • ((baseChange S D : Module.End S (S ⊗[k] Λ)) ((1 : S) ⊗ₜ[k] c) -
         (baseChange S E : Module.End S (S ⊗[k] Λ)) ((1 : S) ⊗ₜ[k] b) +
       ((1 : S) ⊗ₜ[k] b * (1 : S) ⊗ₜ[k] c - (1 : S) ⊗ₜ[k] c * (1 : S) ⊗ₜ[k] b)) =
-      1 + r ⊗ₜ[k] ((D : Module.End k Λ) c - (E : Module.End k Λ) b + ⁅b, c⁆) := by
+      r ⊗ₜ[k] ((D : Module.End k Λ) c - (E : Module.End k Λ) b + ⁅b, c⁆) := by
   simp only [baseChange_tmul, smul_add, smul_sub, TensorProduct.smul_tmul', smul_eq_mul,
     Ring.lie_def, Algebra.TensorProduct.tmul_mul_tmul, mul_one, TensorProduct.tmul_add,
     TensorProduct.tmul_sub]
@@ -227,6 +234,36 @@ theorem mixedTransportInnerIso_hom_app_hom_hom_apply
     (baseChange_eq_add_innerDerivation S hc) M.obj m
   rw [Ring.lie_def, mixedWitness_baseChange] at h₁
   rw [mixedTransportInnerIso_hom_app_hom]
+  -- The module underlying the mixed transport of `M` is the mixed restriction of `M.obj`, by
+  -- definition (`mixedTransport_obj_obj`), so `h₁` is the goal up to unfolding.
+  exact h₁
+
+/-- The map underlying the inverse comparison of mixed transports is that of mixed restrictions. -/
+theorem mixedTransportInnerIso_inv_app_hom
+    (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) :
+    ((mixedTransportInnerIso he hf (hD := hD) (hE := hE) (hD' := hD') (hE' := hE')
+        (h := h) b c hb hc).inv.app M).hom =
+      (mixedRestrictionInnerIso he hf ((1 : S) ⊗ₜ[k] b) ((1 : S) ⊗ₜ[k] c)
+        (baseChange_eq_add_innerDerivation S hb)
+        (baseChange_eq_add_innerDerivation S hc)).inv.app M.obj :=
+  (rfl)
+
+/-- The inverse comparison of mixed transports is multiplication by
+`1 - e f ⊗ (D c - E b + ⁅b, c⁆)`. -/
+theorem mixedTransportInnerIso_inv_app_hom_hom_apply
+    (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) (m : M.obj) :
+    ((mixedTransportInnerIso he hf (hD := hD) (hE := hE) (hD' := hD') (hE' := hE')
+        (h := h) b c hb hc).inv.app M).hom.hom m =
+      (1 - (e * f) ⊗ₜ[k] ((D : Module.End k Λ) c - (E : Module.End k Λ) b + ⁅b, c⁆) :
+        S ⊗[k] Λ) • m := by
+  have h₁ := mixedRestrictionInnerIso_inv_app_apply he hf ((1 : S) ⊗ₜ[k] b)
+    ((1 : S) ⊗ₜ[k] c) (D := baseChange S D) (E := baseChange S E) (D' := baseChange S D')
+    (E' := baseChange S E') (baseChange_eq_add_innerDerivation S hb)
+    (baseChange_eq_add_innerDerivation S hc) M.obj m
+  rw [Ring.lie_def, mixedWitness_baseChange] at h₁
+  rw [mixedTransportInnerIso_inv_app_hom]
+  -- The module underlying the mixed transport of `M` is the mixed restriction of `M.obj`, by
+  -- definition (`mixedTransport_obj_obj`), so `h₁` is the goal up to unfolding.
   exact h₁
 
 /-- Reversing the comparison of mixed transports negates both witnesses. -/

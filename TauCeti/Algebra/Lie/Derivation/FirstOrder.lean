@@ -47,8 +47,9 @@ structure of `Der B`:
   automorphism `σ` is `1 + e • (σ ∘ D ∘ σ⁻¹)`.
 * `TauCeti.derivationLieAlgebra.commutatorElement_firstOrderAlgEquiv`: the commutator formula
   `⁅1 + e • D, 1 + f • E⁆ = 1 + (e * f) • ⁅D, E⁆`.
-* `TauCeti.derivationLieAlgebra.map_firstOrderAlgEquiv_apply`: for derivations of scalar
-  extensions, `1 + e • D` is natural in the coefficient algebra.
+* `TauCeti.derivationLieAlgebra.map_firstOrderAlgEquiv_apply`: an additive map which intertwines
+  two derivations, and multiplication by `e` with multiplication by `e'`, intertwines `1 + e • P`
+  with `1 + e' • Q`.
 
 ## Implementation notes
 
@@ -104,6 +105,17 @@ theorem firstOrderAlgEquiv_apply (D : derivationLieAlgebra K B) (x : B) :
 theorem firstOrderAlgEquiv_symm_apply (D : derivationLieAlgebra K B) (x : B) :
     (firstOrderAlgEquiv e he D).symm x = x - e • (D : Module.End K B) x :=
   (rfl)
+
+variable {e} in
+/-- **First-order automorphisms are natural**: if an additive map `φ : B → C` intertwines the
+derivation `P` with `Q` and multiplication by `e` with multiplication by `e'`, it intertwines
+`1 + e • P` with `1 + e' • Q`. The algebras `B` and `C` may have different coefficients. -/
+theorem map_firstOrderAlgEquiv_apply {L C F : Type*} [CommRing L] [Ring C] [Algebra L C]
+    [FunLike F B C] [AddMonoidHomClass F B C] {φ : F} {P : derivationLieAlgebra K B}
+    {Q : derivationLieAlgebra L C} {e' : L} (he' : e' * e' = 0) (hφ : ∀ x, φ (e • x) = e' • φ x)
+    (hPQ : ∀ x, φ ((P : Module.End K B) x) = (Q : Module.End L C) (φ x)) (x : B) :
+    φ (firstOrderAlgEquiv e he P x) = firstOrderAlgEquiv e' he' Q (φ x) := by
+  rw [firstOrderAlgEquiv_apply, firstOrderAlgEquiv_apply, map_add, hφ, hPQ]
 
 /-- As a linear map, the first-order automorphism of `D` is `1 + e • D`. -/
 @[simp]
@@ -223,8 +235,7 @@ section BaseChange
 
 open scoped TensorProduct
 
-variable {k A S T : Type*} [CommRing k] [Ring A] [Algebra k A] [CommRing S] [Algebra k S]
-  [CommRing T] [Algebra k T]
+variable {k A S : Type*} [CommRing k] [Ring A] [Algebra k A] [CommRing S] [Algebra k S]
 
 /-- The automorphism `1 + e • D` of a scalar extension `S ⊗[k] A`, on the tensors `1 ⊗ a`. -/
 theorem firstOrderAlgEquiv_baseChange_one_tmul (D : derivationLieAlgebra k A) (e : S)
@@ -240,21 +251,6 @@ theorem firstOrderAlgEquiv_baseChange_symm_one_tmul (D : derivationLieAlgebra k 
       1 ⊗ₜ[k] a - e ⊗ₜ[k] (D : Module.End k A) a := by
   rw [firstOrderAlgEquiv_symm_apply, baseChange_tmul, TensorProduct.smul_tmul', smul_eq_mul,
     mul_one]
-
-/-- **First-order automorphisms are natural in the coefficients**: if `g ⊗ id` intertwines a
-derivation `P` of `S ⊗[k] A` with a derivation `Q` of `T ⊗[k] A`, it intertwines `1 + e • P` with
-`1 + g e • Q`. The scalar of `T` is given up to an equality. -/
-theorem map_firstOrderAlgEquiv_apply {g : S →ₐ[k] T} {P : derivationLieAlgebra S (S ⊗[k] A)}
-    {Q : derivationLieAlgebra T (T ⊗[k] A)}
-    (hPQ : ∀ x, Algebra.TensorProduct.map g (AlgHom.id k A) ((P : Module.End S (S ⊗[k] A)) x) =
-      (Q : Module.End T (T ⊗[k] A)) (Algebra.TensorProduct.map g (AlgHom.id k A) x))
-    {e : S} (he : e * e = 0) {e' : T} (hg : g e = e') (x : S ⊗[k] A) :
-    Algebra.TensorProduct.map g (AlgHom.id k A) (firstOrderAlgEquiv e he P x) =
-      firstOrderAlgEquiv e' (by rw [← hg, ← map_mul, he, map_zero]) Q
-        (Algebra.TensorProduct.map g (AlgHom.id k A) x) := by
-  rw [firstOrderAlgEquiv_apply, firstOrderAlgEquiv_apply, map_add, Algebra.smul_def, map_mul, hPQ,
-    Algebra.smul_def, ← hg]
-  simp [Algebra.TensorProduct.algebraMap_apply]
 
 end BaseChange
 
