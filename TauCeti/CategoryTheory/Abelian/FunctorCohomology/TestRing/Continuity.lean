@@ -12,7 +12,6 @@ public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.TestRing
 
 import Mathlib.CategoryTheory.Filtered.Connected
 import Mathlib.CategoryTheory.Limits.FunctorCategory.Basic
-import Mathlib.CategoryTheory.Limits.Preserves.Yoneda
 import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 import TauCeti.Algebra.Category.Ring.TestRing.Envelope
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Dense

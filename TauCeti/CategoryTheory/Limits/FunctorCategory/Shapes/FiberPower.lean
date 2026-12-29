@@ -16,7 +16,6 @@ public import Mathlib.CategoryTheory.Yoneda
 import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 import Mathlib.CategoryTheory.Limits.Types.Multiequalizer
 import Mathlib.CategoryTheory.Limits.Types.Pullbacks
-import TauCeti.CategoryTheory.Types.Basic
 
 /-!
 # Fibre powers of natural transformations between Type-valued functors
