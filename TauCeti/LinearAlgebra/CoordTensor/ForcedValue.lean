@@ -45,8 +45,8 @@ matrices at two sites.
 
 * `TauCeti.IsLocalPrice.apply_diagonal`, `TauCeti.IsLocalPrice.apply_diagonal_of_trivial`: the
   values of diagonal tensors.
-* `TauCeti.IsLocalPrice.apply_diagonal_one_lt`: for `W S > 0` and `v(x) < 1`, the diagonal tensor
-  `D_S(1, x)` has a value below `W S`.
+* `TauCeti.IsLocalPrice.apply_diagonal_lt_of_lt_one`: for `W S > 0` and `v(x) < 1`, the diagonal
+  tensor `D_S(1, x)` has a value below `W S`.
 * `TauCeti.IsFlexiblePrice.apply_ofMatrix_mul_mul`: a flexible price takes the same value on
   `U * M * V` as on `M`, for `U` and `V` invertible over the valuation ring.
 * `TauCeti.IsLocalPrice.apply_ofMatrix_of_isRectDiag`: the value of a rectangular diagonal matrix.
@@ -122,7 +122,7 @@ theorem apply_diagonal (hF : IsLocalPrice v W F) {S : Finset X} (hS : S.Nonempty
 omit [DecidableEq K] in
 /-- For `W S > 0` and `v(x) < 1`, a local price gives the diagonal tensor `D_S(1, x)`, with
 dimension `2` at every site, a value below `W S`. -/
-theorem apply_diagonal_one_lt (hF : IsLocalPrice v W F) {S : Finset X} (hW : 0 < W S) {x : K}
+theorem apply_diagonal_lt_of_lt_one (hF : IsLocalPrice v W F) {S : Finset X} (hW : 0 < W S) {x : K}
     (hx : v x < 1) : F S (diagonal (fun _ => 2) ![1, x]) < (W S : WithBot ℝ) := by
   classical
   rcases S.eq_empty_or_nonempty with rfl | hS

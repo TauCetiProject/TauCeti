@@ -33,7 +33,7 @@ absolute value `|·|_v` (`TauCeti.GlobalNumberFields.normAbs`), this is
   `H(D_S(1, π)) = W S` and entry size `0`, so `R(D_S(1, π)) = W S`. A local price for `u` at the
   width `W` gives it the smaller value
   `soft_(W S)(0, log₂ u(π)) = W S · log₂ (1 + u(π) ^ (1 / W S))`
-  (`TauCeti.IsLocalPrice.apply_diagonal_one_lt`). If `W` vanishes on nonempty sets, then `H`
+  (`TauCeti.IsLocalPrice.apply_diagonal_lt_of_lt_one`). If `W` vanishes on nonempty sets, then `H`
   vanishes on nonzero tensors and `R` is the entry size, a local price for nonarchimedean `u` at
   such widths.
 * Hence, if `A` contains a number field `K` and `W S ≠ 0` for some nonempty `S`, the raw cost of a
@@ -143,7 +143,7 @@ theorem isLocalPrice_rawCost_iff (hH : IsLocalPrice AbsoluteValue.trivial W H)
       refine le_add_of_nonneg_right ((le_of_eq ?_).trans
         (logb_abv_coeff_le_entrySize (by rw [hD]; exact one_ne_zero)))
       rw [hD, map_one, Real.logb_one, WithBot.coe_zero]
-    exact (hle.trans_lt (hR.apply_diagonal_one_lt hW hπ1)).false
+    exact (hle.trans_lt (hR.apply_diagonal_lt_of_lt_one hW hπ1)).false
   · have hR : rawCost H u = fun _ T => T.entrySize u :=
       funext fun S => funext fun T => rawCost_eq_entrySize hH (hW S) T
     exact hR ▸ isLocalPrice_entrySize_iff.2 ⟨hv, hW⟩
