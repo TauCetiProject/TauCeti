@@ -85,6 +85,9 @@ set `U ⊆ ℝ × E` of times and states.
   on `Ioo t₀ b`, continuous from the right at `t₀`, is the maximal solution through
   `(t₀, z t₀)` on `[t₀, b)`; `TauCeti.Ioc_subset_odeMaximalInterval` and
   `TauCeti.eqOn_odeMaximalSolution_Ioc` for a solution ending at `t₀`.
+* `TauCeti.subset_odeMaximalInterval` and `TauCeti.eqOn_odeMaximalSolution_of_ordConnected`: for
+  complete `E`, a solution in `U` on any interval around `t₀`, open or not, with derivatives taken
+  within it, is a restriction of the maximal solution.
 * `TauCeti.eqOn_ite_odeMaximalSolution`: a curve following `V₁` before `s` and `V₂` after `s`,
   continuously at `s`, is the concatenation of the two maximal solutions, which is continuous at
   `s` (`TauCeti.continuousAt_ite_odeMaximalSolution`) and solves each equation on its side
@@ -635,6 +638,53 @@ theorem mem_odeMaximalInterval_of_isCompact_of_mapsTo_Ioc (h₀ : (t₀, x₀) �
     refine ⟨(-t, odeMaximalSolution V U t₀ x₀ (-t)),
       hmaps ⟨ht, by linarith [ht'.2], by linarith [ht'.1]⟩, ?_⟩
     simp [odeMaximalSolution_neg hVL]
+
+omit [CompleteSpace E] hU hVc in
+/-- A solution in `U` on an order-connected set of times containing `t₀` agrees with the maximal
+solution through its value at `t₀` wherever both are defined. -/
+private theorem eqOn_odeMaximalSolution_inter {J : Set ℝ} (hJ : J.OrdConnected) (h₀ : t₀ ∈ J)
+    (hz : ∀ t ∈ J, HasDerivWithinAt z (V (t, z t)) J t ∧ (t, z t) ∈ U) :
+    EqOn (odeMaximalSolution V U t₀ (z t₀)) z (odeMaximalInterval V U t₀ (z t₀) ∩ J) := by
+  intro t ht
+  refine IsPreconnected.ode_eqOn (ordConnected_odeMaximalInterval.inter hJ).isPreconnected
+    (fun r hr ↦ hVL _ (prodMk_odeMaximalSolution_mem_of_mem_odeMaximalInterval hr.1))
+    ⟨self_mem_odeMaximalInterval_of_nonempty ⟨t, ht.1⟩, h₀⟩ odeMaximalSolution_self
+    (fun r hr ↦ (hasDerivAt_odeMaximalSolution hVL hr.1).hasDerivWithinAt)
+    (fun r hr ↦ (hz r hr.2).1.mono inter_subset_right) ht
+
+/-- **The maximal interval contains every interval of existence.** If `z` solves
+`z' t = V (t, z t)` in `U` on an order-connected set `J` containing `t₀`, which need not be open and
+on which derivatives are taken within `J`, then `J` lies in the maximal interval through
+`(t₀, z t₀)`. -/
+theorem subset_odeMaximalInterval {J : Set ℝ} (hJ : J.OrdConnected) (h₀ : t₀ ∈ J)
+    (hz : ∀ t ∈ J, HasDerivWithinAt z (V (t, z t)) J t ∧ (t, z t) ∈ U) :
+    J ⊆ odeMaximalInterval V U t₀ (z t₀) := by
+  have heq := eqOn_odeMaximalSolution_inter hVL hJ h₀ hz
+  have hc : ContinuousOn (fun t ↦ (t, z t)) J :=
+    continuousOn_id.prodMk fun t ht ↦ (hz t ht).1.continuousWithinAt
+  -- Up to a time `b ∈ J` the graph stays in the compact graph of `z` over `[[t₀, b]] ⊆ J`.
+  intro b hb
+  have hsub : uIcc t₀ b ⊆ J := hJ.uIcc_subset h₀ hb
+  have hC := isCompact_uIcc.image_of_continuousOn (hc.mono hsub)
+  have hCU : (fun t ↦ (t, z t)) '' uIcc t₀ b ⊆ U :=
+    image_subset_iff.2 fun t ht ↦ (hz t (hsub ht)).2
+  have hmem {t : ℝ} (ht : t ∈ odeMaximalInterval V U t₀ (z t₀)) (htb : t ∈ uIcc t₀ b) :
+      (t, odeMaximalSolution V U t₀ (z t₀) t) ∈ (fun t ↦ (t, z t)) '' uIcc t₀ b :=
+    ⟨t, htb, by rw [heq ⟨ht, hsub htb⟩]⟩
+  rcases le_total t₀ b with h | h
+  · exact mem_odeMaximalInterval_of_isCompact_of_mapsTo_Ico hVL hU hVc (hz t₀ h₀).2 h hC hCU
+      fun t ht ↦ hmem ht.1 (Icc_subset_uIcc (Ico_subset_Icc_self ht.2))
+  · exact mem_odeMaximalInterval_of_isCompact_of_mapsTo_Ioc hVL hU hVc (hz t₀ h₀).2 h hC hCU
+      fun t ht ↦ hmem ht.1 (Icc_subset_uIcc' (Ioc_subset_Icc_self ht.2))
+
+/-- **The maximal solution extends every solution.** If `z` solves `z' t = V (t, z t)` in `U` on an
+order-connected set `J` containing `t₀`, which need not be open and on which derivatives are taken
+within `J`, then the maximal solution through `(t₀, z t₀)` agrees with `z` on `J`. -/
+theorem eqOn_odeMaximalSolution_of_ordConnected {J : Set ℝ} (hJ : J.OrdConnected) (h₀ : t₀ ∈ J)
+    (hz : ∀ t ∈ J, HasDerivWithinAt z (V (t, z t)) J t ∧ (t, z t) ∈ U) :
+    EqOn (odeMaximalSolution V U t₀ (z t₀)) z J := fun _ ht ↦
+  eqOn_odeMaximalSolution_inter hVL hJ h₀ hz
+    ⟨subset_odeMaximalInterval hVL hU hVc hJ h₀ hz ht, ht⟩
 
 end TauCeti
 
