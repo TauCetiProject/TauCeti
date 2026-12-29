@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Continuous.Basic
 public import TauCeti.RepresentationTheory.GFinite
+import TauCeti.RepresentationTheory.Continuous.Intertwining
 
 /-!
 # `K`-finite vectors of a continuous representation
@@ -16,10 +17,9 @@ field `k`, and let `K` be a subgroup of `G`, typically a maximal compact subgrou
 reductive group. A vector `v` is **`K`-finite** when its `K`-orbit `{π k v | k ∈ K}` spans a
 finite-dimensional subspace. This is the `G`-finiteness predicate `Representation.IsGFinite` of the
 algebraic representation underlying the restriction `π.restrict K.subtype`, so the `K`-finite
-vectors `ContRepresentation.kFiniteSubmodule π K` and their elementary API (closure under the
-linear operations, preservation by intertwining maps) are those of
-`Representation.gFiniteSubmodule`, which is not restated here. Only invariance under `K` is
-restated, so that it is phrased with `π (x : G)` rather than the restricted representation.
+vectors `ContRepresentation.kFiniteSubmodule π K` inherit closure under linear operations from
+`Representation.gFiniteSubmodule`. The invariance and intertwining lemmas below refer directly to
+the action of `π (x : G)` and to the given continuous intertwining map.
 
 Forgetting continuity and restricting to `K` produce exactly the orbit `{π k v | k ∈ K}` of the
 ambient space (`ContRepresentation.isKFinite_iff`), so the `K`-finite submodule is a subset of `E`
@@ -41,6 +41,8 @@ Every vector of a finite-dimensional space is `K`-finite by
 * `ContRepresentation.IsKFinite.mono`: `K`-finiteness passes to smaller subgroups.
 * `ContRepresentation.IsKFinite.apply`, `ContRepresentation.apply_mem_kFiniteSubmodule`: the
   `K`-finite vectors are invariant under `π x`, `x ∈ K`.
+* `ContRepresentation.IsKFinite.map`, `ContRepresentation.isKFinite_map_iff`: continuous
+  intertwining maps preserve `K`-finiteness, and injective ones also reflect it.
 * `ContRepresentation.isKFinite_top_iff`: `⊤`-finiteness is `G`-finiteness.
 * `ContRepresentation.kFiniteSubmodule_antitone`: the `K`-finite submodule grows as `K` shrinks.
 * `ContRepresentation.kFiniteSubmodule_top`: the `⊤`-finite submodule is the `G`-finite submodule.
@@ -82,6 +84,29 @@ theorem isKFinite_iff (v : E) :
   -- through different paths (`Ring` and `CommSemiring`), so `simp` does not rewrite this
   -- coercion there and the identification is definitional.
   Representation.isGFinite_iff _ v
+
+section Intertwining
+
+variable {F : Type*} [AddCommGroup F] [Module k F] [TopologicalSpace F] [IsTopologicalAddGroup F]
+  {π K} {σ : ContRepresentation k G F}
+
+/-- A continuous intertwining map takes `K`-finite vectors to `K`-finite vectors. -/
+theorem IsKFinite.map (T : ContIntertwiningMap π σ) {v : E} (hv : π.IsKFinite K v) :
+    σ.IsKFinite K (T v) := by
+  simpa only [ContIntertwiningMap.toIntertwiningMap_apply, ContIntertwiningMap.restrict_apply]
+    using Representation.IsGFinite.map (T.restrict K.subtype).toIntertwiningMap hv
+
+/-- An injective continuous intertwining map preserves and reflects `K`-finiteness. -/
+theorem isKFinite_map_iff (T : ContIntertwiningMap π σ) (hT : Function.Injective T)
+    (v : E) : σ.IsKFinite K (T v) ↔ π.IsKFinite K v := by
+  refine ⟨?_, IsKFinite.map T⟩
+  have hfT : ⇑(T.restrict K.subtype).toIntertwiningMap = T := by
+    funext x
+    rw [ContIntertwiningMap.toIntertwiningMap_apply, ContIntertwiningMap.restrict_apply]
+  rw [← hfT] at hT ⊢
+  exact Representation.IsGFinite.of_injective _ hT
+
+end Intertwining
 
 variable {π K} in
 /-- A `K`-finite vector is `K'`-finite for every subgroup `K' ≤ K`: the smaller orbit spans a

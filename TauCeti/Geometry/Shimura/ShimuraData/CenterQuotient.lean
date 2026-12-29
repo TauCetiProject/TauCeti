@@ -9,8 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Adjoint.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.CenterQuotient
 public import TauCeti.Geometry.Shimura.ShimuraData.Torus
 import TauCeti.Algebra.AlgebraicGroup.Center.Functoriality
-import TauCeti.Algebra.AlgebraicGroup.GeometricallyReduced.FaithfullyFlat
-import TauCeti.Algebra.AlgebraicGroup.Semisimple.Reductive
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 
 /-!
 # The adjoint datum of a pure Shimura datum
@@ -233,11 +232,10 @@ isomorphism of adjoint data. -/
 theorem isIso_adjointMap (f : D ⟶ E) (hf : Function.Injective f.comap.hom)
     (hker : (CommHopfAlgCat.kernelHopfIdeal f.comap).IsCentral) : IsIso (adjointMap f hf) := by
   rw [isIso_iff_isIso_comap]
-  have : Algebra.Smooth ℚ E.G.obj := E.G.property.smooth
   apply FiniteTypeCommHopfAlgCat.isIso_liftCenterQuotient_of_faithfullyFlat
   · exact RingHom.FaithfullyFlat.stableUnderComposition _ _
       E.G.obj.faithfullyFlat_centerQuotientι
-      ((CommHopfAlgCat.faithfullyFlat_iff_injective_of_isGeometricallyReduced f.comap).mpr hf)
+      ((CommHopfAlgCat.Hom.faithfullyFlat_iff_injective f.comap).mpr hf)
   · rw [kernelHopfIdeal_comp_toAdjoint]
     exact D.G.property.map_centerDefiningIdeal_eq f.comap hf hker
 
