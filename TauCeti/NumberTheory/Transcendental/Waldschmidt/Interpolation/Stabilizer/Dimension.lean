@@ -28,11 +28,12 @@ stabilizer is `G* = U × μ_N`:
   `U × {1}` on `W × 𝔾ₘ`, where `W` is spanned by the grid points of the residual subspace `V` and by
   `e₀` (file `TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.Obstruction`).
 
-This file states the failure for all subgroups of `W × 𝔾ₘ`, connected or not, with the degree
-`𝓗(W × 𝔾ₘ; T)` of `W × 𝔾ₘ`, and combines it with Philippon's inequality on `G` when the residual
-subspace is the whole space, `V = Kᵐ` (`TauCeti.IsWaldschmidtResidual` for `⊤`), which is the case
-when no proper subspace containing the coefficient vector satisfies the residual inequality: then
-`W = Kᵐ`. The steps are:
+This file states the failure, with the degree `𝓗(W × 𝔾ₘ; T)` of `W × 𝔾ₘ`, of the transverse
+inequality for every subgroup `U × μ_N`, connected or not, and of the general inequality for every
+`U × 𝔾ₘ` with `e₀ ∈ U` and `U` a proper subspace of `W`. It combines this with Philippon's
+inequality on `G` when the residual subspace is the whole space, `V = Kᵐ`
+(`TauCeti.IsWaldschmidtResidual` for `⊤`), which is the case when no proper subspace containing the
+coefficient vector satisfies the residual inequality: then `W = Kᵐ`. The steps are:
 
 * for `G* = U × μ_N` with `N ≥ 1` the classes of `(π_U(s · y), α^s)` are at most `N` times as many
   as those of `(π_U(s · y), (α^s)^N)`, since `μ_N(K)` has at most `N` elements, so the bound for
@@ -44,17 +45,17 @@ when no proper subspace containing the coefficient vector satisfies the residual
 
 The core result, `TauCeti.false_of_ncard_mul_waldschmidtMultidegree_le_of_forall_lt`, is that
 Philippon's inequalities in the transverse and general cases, with a bound `M` in place of
-`𝓗(G; T)` that every subgroup violates, do not both hold at the stabilizer of such an ideal `p`;
+`𝓗(G; T)`, do not both hold at the stabilizer of such an ideal `p` when the transverse inequality
+fails for every `U × μ_N` and the general one for every `U × 𝔾ₘ` with `e₀ ∈ U` and `U` proper; the
+whole group is excluded separately using `F ≠ 0`.
 `TauCeti.false_of_ncard_mul_waldschmidtMultidegree_le` is its case `V = Kᵐ`, `M = 𝓗(G; T)`. Its
 corollary `TauCeti.lt_ringKrullDim_quotient_waldschmidtDifferentialTranslateIdeal`
 is that the dimension hypothesis of Philippon's inequality fails at every step `r` and every such
-ideal `p`: `dim G* < dim K[z, Y] ⧸ I(r A, r S₀)`. The zero estimate in this case `V = Kᵐ` is
-deduced from the core result in
+ideal `p`: `dim G* < dim K[z, Y] ⧸ I(r A, r S₀)`. The zero estimate of
 `TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.ZeroEstimate`, where Philippon's
-inequalities are proved at a component of largest dimension without the dimension hypothesis.
-For a proper residual subspace `V`, the core result is applied in coordinates on `W` with
-`M = 𝓗(W × 𝔾ₘ; T)`, in
-`TauCeti.eval_eq_zero_of_forall_eval_iterate_waldschmidtDerivation_eq_zero`.
+inequalities are proved at a component of largest dimension without the dimension hypothesis,
+applies the core result in coordinates on `W` with `M = 𝓗(W × 𝔾ₘ; T)`
+(`TauCeti.eval_eq_zero_of_forall_eval_iterate_waldschmidtDerivation_eq_zero`).
 
 ## Main results
 
@@ -66,7 +67,8 @@ For a proper residual subspace `V`, the core result is applied in coordinates on
   failure in the tangent case.
 * `TauCeti.false_of_ncard_mul_waldschmidtMultidegree_le_of_forall_lt`: Philippon's inequalities
   in the transverse and general cases do not both hold at the stabilizer of an ideal `p` as above,
-  for any bound `M` that all subgroups violate.
+  for any bound `M` that the transverse inequality violates for every `U × μ_N` and the general
+  one for every `U × 𝔾ₘ` with `e₀ ∈ U` and `U` proper.
 * `TauCeti.false_of_ncard_mul_waldschmidtMultidegree_le`: the case `M = 𝓗(G; T)` when the
   residual subspace is the whole space.
 * `TauCeti.lt_ringKrullDim_quotient_waldschmidtDifferentialTranslateIdeal`: the dimension of the

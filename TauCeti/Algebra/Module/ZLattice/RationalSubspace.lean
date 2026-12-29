@@ -56,9 +56,12 @@ integral form.
   coordinates.
 * `Submodule.gcd_intPointsEquivIntLattice_symm_eq_one`: a primitive vector of `V.intLattice`
   corresponds to an integral point of `V` with coprime coordinates.
-* `Submodule.linearIndependent_intCast_basis_intPoints`,
-  `Submodule.span_intCast_basis_intPoints`: a `ℤ`-basis of the integral points of `V` is a
-  `ℚ`-basis of `V`.
+* `Submodule.linearIndependent_intCast_basis_intPoints`: a `ℤ`-basis of the integral points of a
+  submodule of `K^ι` is linearly independent over every field of characteristic zero.
+* `Submodule.exists_intPoints_basis`: for finite `ι` and a field `K` of characteristic zero, the
+  integral points have a `ℤ`-basis, independent over `K`, with coordinates defined on all of `ℤ^ι`.
+* `Submodule.span_intCast_basis_intPoints`: a `ℤ`-basis of the integral points of `V ⊆ ℚ^ι` spans
+  `V` over `ℚ`.
 * `Submodule.finrank_intPoints`, `Submodule.finrank_realSpan`: the integral points form a free
   `ℤ`-module of rank `dim V`, and the real span has dimension `dim V`.
 * The instances `DiscreteTopology V.intLattice` and `IsZLattice ℝ V.intLattice`: the integral
@@ -149,6 +152,38 @@ theorem gcd_eq_one_of_mem_intPoints [Fintype ι] [Field K] [CharZero K] {V : Sub
     exact (funext fun j ↦ Finset.gcd_eq_zero_iff.1 h j (Finset.mem_univ j)).symm
   exact Finset.normalize_gcd.symm.trans
     (normalize_eq_one.2 (hprim y (mem_intPoints_of_smul_mem hg (hgy ▸ hz)) g hgy))
+
+/-- A basis of the integral points of a submodule `V` of `K^ι` is linearly independent over every
+field of characteristic zero. -/
+theorem linearIndependent_intCast_basis_intPoints [Finite ι] [Ring K] {V : Submodule K (ι → K)}
+    {κ : Type*} (b : Basis κ ℤ V.intPoints) (S : Type*) [Field S] [CharZero S] :
+    LinearIndependent S fun i j ↦ ((b i : ι → ℤ) j : S) := by
+  have h : LinearIndependent ℤ fun i ↦ (b i : ι → ℤ) :=
+    b.linearIndependent.map' V.intPoints.subtype V.intPoints.ker_subtype
+  have h' := (linearIndependent_algebraMap_comp_iff (S := S) (v := fun i ↦ (b i : ι → ℤ))).2 h
+  simpa [Function.comp_def] using h'
+
+/-- **Coordinates on the integral points.** For a subspace `V` of `K^ι`, with `ι` finite and `K` a
+field of characteristic zero, the integral points of `V` have a `ℤ`-basis `μ`, linearly
+independent over `K`, whose coordinate map extends to an additive map `φ` on all of `ℤ^ι`: every
+integral point `s` of `V` is `∑ₖ φ(s)ₖ μₖ`. -/
+theorem exists_intPoints_basis [Finite ι] [Field K] [CharZero K] (V : Submodule K (ι → K)) :
+    ∃ (r : ℕ) (μ : Fin r → ι → ℤ) (φ : (ι → ℤ) →ₗ[ℤ] Fin r → ℤ),
+      (∀ k, μ k ∈ V.intPoints) ∧ (∀ s ∈ V.intPoints, ∑ k, φ s k • μ k = s) ∧
+      LinearIndependent K fun k i ↦ (μ k i : K) := by
+  classical
+  cases nonempty_fintype ι
+  obtain ⟨r, e⟩ := Submodule.basisOfPid (Pi.basisFun ℤ ι) V.intPoints
+  obtain ⟨q, hq⟩ := V.intPoints.isComplemented_of_projective_quotient
+  -- The coordinates in the basis `e`, extended to `ℤ^ι` by the projection along `q`.
+  refine ⟨r, fun k ↦ e k, (Finsupp.linearEquivFunOnFinite ℤ ℤ (Fin r)).toLinearMap ∘ₗ
+      e.repr.toLinearMap ∘ₗ Submodule.projectionOnto V.intPoints q hq, fun k ↦ (e k).property,
+      fun s hs ↦ ?_, linearIndependent_intCast_basis_intPoints e K⟩
+  have h := congrArg Subtype.val (e.sum_repr ⟨s, hs⟩)
+  simp only [Submodule.coe_sum, Submodule.coe_smul] at h
+  have hP : Submodule.projectionOnto V.intPoints q hq s = ⟨s, hs⟩ :=
+    Submodule.projectionOnto_apply_left hq ⟨s, hs⟩
+  simpa [hP] using h
 
 /-- The coordinatewise inclusion of `ℚ^ι` in the Euclidean space `ℝ^ι`. -/
 private def ratCastEuclidean (ι : Type*) : (ι → ℚ) →ₗ[ℚ] EuclideanSpace ℝ ι :=
@@ -257,15 +292,6 @@ private theorem apply_mem_span_intCast_basis_intPoints {M : Type*} [AddCommGroup
       map_subtype_top]
   have h := apply_mem_span_image_of_mem_span φ (hspan.symm ▸ hz : z ∈ _)
   rwa [← range_comp'] at h
-
-/-- A basis of the integral points of `V` is linearly independent over every field of
-characteristic zero. -/
-theorem linearIndependent_intCast_basis_intPoints (S : Type*) [Field S] [CharZero S] :
-    LinearIndependent S fun i j ↦ ((b i : ι → ℤ) j : S) := by
-  have h : LinearIndependent ℤ fun i ↦ (b i : ι → ℤ) :=
-    b.linearIndependent.map' V.intPoints.subtype V.intPoints.ker_subtype
-  have h' := (linearIndependent_algebraMap_comp_iff (S := S) (v := fun i ↦ (b i : ι → ℤ))).2 h
-  simpa [Function.comp_def] using h'
 
 /-- A basis of the integral points of `V` spans `V` over `ℚ`. -/
 theorem span_intCast_basis_intPoints : span ℚ (range fun i j ↦ ((b i : ι → ℤ) j : ℚ)) = V := by

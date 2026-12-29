@@ -159,10 +159,7 @@ theorem mul_pow_lt_mul_ncard_image_mkQ_sub_inter_of_isWaldschmidtResidual
 
 /-- **A residual subspace is spanned by its grid and the coefficient vector.** Let `V` be a
 residual subspace for a vector `c` (`TauCeti.IsWaldschmidtResidual`), with `S` finite and
-`T₀ > 0`. Then `V` is spanned by `c` and the differences of elements of `S` lying in `V`: their
-span `V'` contains `c`, and if it were smaller than `V`, then
-`(d + 1) T₀^(d-d') < (d' + 1) #π_{V'}((S - S) ∩ V) = d' + 1` by
-`TauCeti.mul_pow_lt_mul_ncard_image_mkQ_sub_inter_of_isWaldschmidtResidual`, which is absurd. -/
+`T₀ > 0`. Then `V` is spanned by `c` and the differences of elements of `S` lying in `V`. -/
 theorem le_span_sup_of_isWaldschmidtResidual {c : Fin (n + 1) → K} {S : Set (Fin (n + 1) → ℤ)}
     (hS : S.Finite) {T₀ : ℕ} (hT₀ : 0 < T₀) {V : Submodule K (Fin (n + 1) → K)}
     (hV : IsWaldschmidtResidual c S T₀ V) :
@@ -172,6 +169,8 @@ theorem le_span_sup_of_isWaldschmidtResidual {c : Fin (n + 1) → K} {S : Set (F
   set V' := Submodule.span K ((fun s i ↦ (s i : K)) '' A) ⊔ K ∙ c
   have hV'V : V' ≤ V := sup_le (Submodule.span_le.2 (by rintro _ ⟨s, hs, rfl⟩; exact hs.2))
     ((Submodule.span_singleton_le_iff_mem _ _).2 hV.mem)
+  -- If the span `V'` were smaller than `V`, then `(d + 1) T₀^(d-d') < (d' + 1) #π_{V'}(A)`, while
+  -- `A` has a single class modulo `V'`.
   by_contra h
   have hlt : finrank K V' < finrank K V :=
     Submodule.finrank_lt_finrank_of_lt (lt_of_le_of_ne hV'V fun he ↦ h he.ge)

@@ -7,10 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.ZLattice.RationalSubspace
 public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.HilbertFunction
-import Mathlib.LinearAlgebra.FreeModule.PID
-import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
 import TauCeti.Algebra.BigOperators.ZPow
-import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.Algebra.MvPolynomial.PDeriv
 
 /-!
@@ -26,7 +23,7 @@ ambient group `Kᵐ × 𝔾ₘ`, with grid points `TauCeti.waldschmidtPoint b s`
 smaller number `d ≤ dim V` of coordinates.
 
 **Restriction.** Polynomials on `Kᵐ × K` restrict along `A × id` for an affine map
-`A : Kᵈ → Kᵐ` (`TauCeti.optionCompMvPolynomial`), without raising the bidegree. When the linear
+`A : Kᵈ → Kᵐ` (`AffineMap.optionCompMvPolynomial`), without raising the bidegree. When the linear
 part of `A` fixes `e₀`, the restriction commutes with the invariant derivation
 `D = ∂/∂z₀ + Y ∂/∂Y` (`TauCeti.waldschmidtDerivation_optionCompMvPolynomial`).
 
@@ -65,20 +62,20 @@ namespace TauCeti
 
 section Restrict
 
-variable {K : Type*} [Field K] {n n' : ℕ}
+variable {R : Type*} [CommRing R] {n n' : ℕ}
 
 /-- **The restriction commutes with the invariant derivation** `D = ∂/∂z₀ + Y ∂/∂Y` along an
 affine map `A` whose linear part fixes `e₀`, by the chain rule. -/
 theorem waldschmidtDerivation_optionCompMvPolynomial
-    {A : (Fin (n' + 1) → K) →ᵃ[K] Fin (n + 1) → K} (hA : A.linear (Pi.single 0 1) = Pi.single 0 1)
-    (F : MvPolynomial (Option (Fin (n + 1))) K) :
-    waldschmidtDerivation (optionCompMvPolynomial A F) =
-      optionCompMvPolynomial A (waldschmidtDerivation F) := by
+    {A : (Fin (n' + 1) → R) →ᵃ[R] Fin (n + 1) → R} (hA : A.linear (Pi.single 0 1) = Pi.single 0 1)
+    (F : MvPolynomial (Option (Fin (n + 1))) R) :
+    waldschmidtDerivation (A.optionCompMvPolynomial F) =
+      A.optionCompMvPolynomial (waldschmidtDerivation F) := by
   classical
   rw [waldschmidtDerivation_apply, waldschmidtDerivation_apply, map_add, map_mul,
-    optionCompMvPolynomial_X_none, optionCompMvPolynomial_apply, optionCompMvPolynomial_apply,
-    optionCompMvPolynomial_apply, pderiv_aeval, pderiv_aeval, Fintype.sum_option,
-    Fintype.sum_option]
+    AffineMap.optionCompMvPolynomial_X_none, AffineMap.optionCompMvPolynomial_apply,
+    AffineMap.optionCompMvPolynomial_apply, AffineMap.optionCompMvPolynomial_apply, pderiv_aeval,
+    pderiv_aeval, Fintype.sum_option, Fintype.sum_option]
   congr 1
   · simp [pderiv_X, AffineMap.toMvPolynomial_eq_sum, Pi.single_apply, hA, Finset.sum_ite_eq']
   · simp [pderiv_X, AffineMap.toMvPolynomial_eq_sum]
@@ -86,11 +83,11 @@ theorem waldschmidtDerivation_optionCompMvPolynomial
 /-- **The restriction commutes with the iterates of the invariant derivation** along an affine
 map whose linear part fixes `e₀`. -/
 theorem iterate_waldschmidtDerivation_optionCompMvPolynomial
-    {A : (Fin (n' + 1) → K) →ᵃ[K] Fin (n + 1) → K} (hA : A.linear (Pi.single 0 1) = Pi.single 0 1)
-    (k : ℕ) (F : MvPolynomial (Option (Fin (n + 1))) K) :
-    waldschmidtDerivation^[k] (optionCompMvPolynomial A F) =
-      optionCompMvPolynomial A (waldschmidtDerivation^[k] F) :=
-  (Function.Semiconj.iterate_right (f := optionCompMvPolynomial A)
+    {A : (Fin (n' + 1) → R) →ᵃ[R] Fin (n + 1) → R} (hA : A.linear (Pi.single 0 1) = Pi.single 0 1)
+    (k : ℕ) (F : MvPolynomial (Option (Fin (n + 1))) R) :
+    waldschmidtDerivation^[k] (A.optionCompMvPolynomial F) =
+      A.optionCompMvPolynomial (waldschmidtDerivation^[k] F) :=
+  (Function.Semiconj.iterate_right (f := A.optionCompMvPolynomial)
     (fun F ↦ (waldschmidtDerivation_optionCompMvPolynomial hA F).symm) k F).symm
 
 end Restrict
@@ -99,36 +96,13 @@ section Coordinates
 
 variable {n : ℕ} {K : Type*} [Field K] [CharZero K]
 
-/-- A `ℤ`-basis `μ` of the integral points of a subspace `V ⊆ Kᵐ`, with an additive coordinate map
-`φ` on `ℤᵐ` giving the coordinates of the integral points of `V`. The basis is linearly
-independent over `K`. -/
-private theorem exists_intPoints_basis (V : Submodule K (Fin (n + 1) → K)) :
-    ∃ (r : ℕ) (μ : Fin r → Fin (n + 1) → ℤ) (φ : (Fin (n + 1) → ℤ) →ₗ[ℤ] Fin r → ℤ),
-      (∀ k, μ k ∈ V.intPoints) ∧ (∀ s ∈ V.intPoints, ∑ k, φ s k • μ k = s) ∧
-      LinearIndependent K fun k i ↦ (μ k i : K) := by
-  classical
-  obtain ⟨r, e⟩ := Submodule.basisOfPid (Pi.basisFun ℤ (Fin (n + 1))) V.intPoints
-  obtain ⟨q, hq⟩ := V.intPoints.isComplemented_of_projective_quotient
-  -- The coordinates in the basis `e`, extended to `ℤᵐ` by the projection along `q`.
-  refine ⟨r, fun k ↦ e k, (Finsupp.linearEquivFunOnFinite ℤ ℤ (Fin r)).toLinearMap ∘ₗ
-      e.repr.toLinearMap ∘ₗ Submodule.projectionOnto V.intPoints q hq, fun k ↦ (e k).property,
-      fun s hs ↦ ?_, ?_⟩
-  · have h := congrArg Subtype.val (e.sum_repr ⟨s, hs⟩)
-    simp only [Submodule.coe_sum, Submodule.coe_smul] at h
-    have hP : Submodule.projectionOnto V.intPoints q hq s = ⟨s, hs⟩ :=
-      Submodule.projectionOnto_apply_left hq ⟨s, hs⟩
-    simpa [hP] using h
-  · have h : LinearIndependent ℤ fun k ↦ (e k : Fin (n + 1) → ℤ) :=
-      e.linearIndependent.map' V.intPoints.subtype V.intPoints.ker_subtype
-    have h' := (linearIndependent_algebraMap_comp_iff (S := K)
-      (v := fun k ↦ (e k : Fin (n + 1) → ℤ))).2 h
-    simpa [Function.comp_def] using h'
-
 omit [CharZero K] in
-/-- **A lattice basis adapted to a vector in its span.** If a nonzero vector `c ∈ Kᵐ` lies in the
-`K`-span of a `ℤ`-basis `μ₀, …, μ_r` of the integral points of `V`, which is linearly independent
-over `K`, then after reordering, `c` has a nonzero last coordinate: `μ₀, …, μ_{r-1}` do not contain
-`c` in their span, while `μ_r` lies in their span plus `K c`. -/
+/-- **A lattice basis adapted to a vector in its span.** Let `μ₀, …, μ_{r-1}` be integral points of
+`V`, linearly independent over `K`, with an additive coordinate map `φ` such that every integral
+point `s` of `V` is `∑ₖ φ(s)ₖ μₖ`, and let a nonzero vector `c ∈ Kᵐ` lie in their `K`-span. Then
+there is a family `μ'₀, …, μ'_{r'}` of integral points of `V` with such a coordinate map, such that
+`μ'₀, …, μ'_{r'-1}` are linearly independent over `K` with `c` outside their span, while `μ'_{r'}`
+lies in their span plus `K c`. -/
 private theorem exists_intPoints_family_of_mem_span {V : Submodule K (Fin (n + 1) → K)}
     {c : Fin (n + 1) → K} (hc : c ≠ 0) {r : ℕ} {μ : Fin r → Fin (n + 1) → ℤ}
     {φ : (Fin (n + 1) → ℤ) →ₗ[ℤ] Fin r → ℤ} (hμ : ∀ k, μ k ∈ V.intPoints)
@@ -174,17 +148,17 @@ private theorem exists_intPoints_family_of_mem_span {V : Submodule K (Fin (n + 1
   · have h : v (Fin.last r) = (γ k₀)⁻¹ • c - (γ k₀)⁻¹ • ∑ k : Fin r, γ (σ k.castSucc) •
         v k.castSucc := by
       rw [← hγv, smul_add, smul_smul, inv_mul_cancel₀ hk₀, one_smul, add_sub_cancel_left]
-    change v (Fin.last r) ∈ _
-    rw [h, sub_eq_add_neg, ← neg_smul]
-    exact add_mem (mem_sup_right (smul_mem _ _ (mem_span_singleton_self c)))
-      (mem_sup_left (smul_mem _ _ hmem))
+    have hv' : v (Fin.last r) ∈ span K (range fun k : Fin r ↦ v k.castSucc) ⊔ K ∙ c := by
+      rw [h, sub_eq_add_neg, ← neg_smul]
+      exact add_mem (mem_sup_right (smul_mem _ _ (mem_span_singleton_self c)))
+        (mem_sup_left (smul_mem _ _ hmem))
+    simpa [v, u] using hv'
 
 /-- **A lattice basis adapted to a vector.** For a subspace `V ⊆ Kᵐ` and a nonzero vector
 `c ∈ Kᵐ`, there is a family `μ₀, …, μ_r` of integral points of `V` with an additive coordinate map
 `φ`, so that every integral point `s` of `V` is `∑ₖ φ(s)ₖ μₖ`, such that `μ₀, …, μ_{r-1}` are
 linearly independent over `K` with `c` outside their span, while `μ_r` lies in their span plus
-`K c`. Either `μ_r = 0` and the `μₖ`, `k < r`, are a lattice basis (when `c` is not in the span of
-the lattice), or `μ` is a lattice basis in which `c` has a nonzero last coordinate. -/
+`K c`. -/
 private theorem exists_intPoints_family (V : Submodule K (Fin (n + 1) → K))
     {c : Fin (n + 1) → K} (hc : c ≠ 0) :
     ∃ (r : ℕ) (μ : Fin (r + 1) → Fin (n + 1) → ℤ) (φ : (Fin (n + 1) → ℤ) →ₗ[ℤ] Fin (r + 1) → ℤ),
@@ -193,7 +167,9 @@ private theorem exists_intPoints_family (V : Submodule K (Fin (n + 1) → K))
       c ∉ span K (range fun (k : Fin r) i ↦ (μ k.castSucc i : K)) ∧
       (fun i ↦ (μ (Fin.last r) i : K)) ∈
         span K (range fun (k : Fin r) i ↦ (μ k.castSucc i : K)) ⊔ K ∙ c := by
-  obtain ⟨r, μ, φ₀, hμ, hφ₀, hu⟩ := exists_intPoints_basis V
+  obtain ⟨r, μ, φ₀, hμ, hφ₀, hu⟩ := V.exists_intPoints_basis
+  -- If `c` lies in the span of the lattice, reorder a lattice basis so that `c` has a nonzero last
+  -- coordinate.
   by_cases hcu : c ∈ span K (range fun k i ↦ (μ k i : K))
   · exact exists_intPoints_family_of_mem_span hc hμ hφ₀ hu hcu
   -- `c` is outside the span of the lattice: append the zero vector.
@@ -264,10 +240,11 @@ private theorem span_sup_le_comap_span_finCons {r : ℕ} (u : Fin r → Fin (n +
   refine sup_le (span_le.2 ?_) ((span_singleton_le_iff_mem _ _).2 ?_)
   · rintro _ ⟨k, rfl⟩
     exact subset_span ⟨k.succ, by simp⟩
-  · rw [mem_comap, waldschmidtPointMap_snoc,
-      show (Pi.single (0 : Fin (n + 1)) (-b 0) : Fin (n + 1) → K) =
-        -b 0 • Pi.single (0 : Fin (n + 1)) 1 by ext i; simp [Pi.single_apply]]
-    exact smul_mem _ _ (subset_span ⟨0, by simp⟩)
+  · have he₀ : Pi.single 0 1 ∈ span K (range (Fin.cons (Pi.single 0 1) fun k ↦
+        waldschmidtPointMap b (u k) : Fin (r + 1) → Fin (n + 1) → K)) :=
+      subset_span ⟨0, by simp⟩
+    exact Submodule.comap_mono ((span_singleton_le_iff_mem _ _).2 he₀)
+      ((comap_waldschmidtPointMap_span_single b).ge (mem_span_singleton_self _))
 
 /-- **Coordinates on `W = V · y + K e₀`.** For a subspace `V ⊆ Kᵐ`, a coefficient vector
 `b = (β₀, …, β_{m-1})` and `α ∈ (Kˣ)ᵐ`, there are `d = n' + 1`, an injective linear map
@@ -276,10 +253,9 @@ private theorem span_sup_le_comap_span_finCons {r : ℕ} (u : Fin r → Fin (n +
 
 `ψ (φ(s) · y') = s · y` and `α'^φ(s) = α^s`,
 
-where `y'` is the grid of `b'`. The polynomials on `W × 𝔾ₘ` restricted along `ψ` are thus subject
-to the zero estimate in the form of
-`TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.ZeroEstimate`, with `n'` in
-place of `n`. -/
+where `y'` is the grid of `b'`. The grid points and torus points thus take the same form in the
+coordinates on `W` as on the ambient group, so that Philippon's inequality at a component can be
+applied with `n'` in place of `n`. -/
 theorem exists_linearMap_waldschmidtPoint_eq (α : Fin (n + 1) → Kˣ)
     (V : Submodule K (Fin (n + 1) → K)) :
     ∃ (n' : ℕ) (ψ : (Fin (n' + 1) → K) →ₗ[K] Fin (n + 1) → K) (b' : Fin (n' + 1) → K)

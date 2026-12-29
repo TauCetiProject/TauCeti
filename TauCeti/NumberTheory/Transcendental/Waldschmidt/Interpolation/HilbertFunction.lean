@@ -75,8 +75,6 @@ interpolation matrix are not treated here.
 ## Main definitions
 
 * `TauCeti.waldschmidtWeight`: the bidegree weights on `K[z₀, …, zₙ, Y]`.
-* `TauCeti.optionCompMvPolynomial`: the restriction of polynomials on `K^τ × K` along `A × id` for
-  an affine map `A : K^σ → K^τ`.
 * `Submodule.waldschmidtMultidegree`: the normalized multidegree of `U × μ_N`.
 
 ## Main results
@@ -93,9 +91,8 @@ interpolation matrix are not treated here.
 * `Submodule.factorial_mul_coeff_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal`:
   for `T` with positive entries, its factorial normalization is the number of distinct coset
   ideals times their multidegree.
-* `TauCeti.eval_optionCompMvPolynomial`,
-  `TauCeti.optionCompMvPolynomial_mem_multiWeightFiltration`: values and bidegree of the
-  restriction along an affine map.
+* `AffineMap.optionCompMvPolynomial_mem_multiWeightFiltration`: the restriction along an affine
+  map does not raise the bidegree.
 * `Submodule.waldschmidtMultidegree_top_zero`: the multidegree of the ambient group.
 * `Submodule.waldschmidtMultidegree_map`: the multidegree is preserved by injective linear maps.
 * `TauCeti.factorial_mul_coeff_multiWeightHilbertPolynomial_waldschmidtWeight_bot`: the ambient
@@ -168,75 +165,21 @@ theorem waldschmidtWeight_one_ne_zero_iff (i : Option ι) :
 
 section Subst
 
-variable {K : Type*} [Field K] {σ τ : Type*} [Fintype σ] [DecidableEq σ]
+variable {R : Type*} [CommRing R] {σ τ : Type*} [Fintype σ] [DecidableEq σ]
 
-/-- **Restriction along an affine map.** The substitution `Y ↦ Y`, `zⱼ ↦ (A x)ⱼ` along an affine
-map `A : K^σ → K^τ`, which pulls polynomials on `K^τ × K` back to `K^σ × K` along `A × id`
-(`TauCeti.eval_optionCompMvPolynomial`). -/
-noncomputable def optionCompMvPolynomial (A : (σ → K) →ᵃ[K] (τ → K)) :
-    _root_.MvPolynomial (Option τ) K →ₐ[K] _root_.MvPolynomial (Option σ) K :=
-  aeval fun i ↦ i.elim (X none) fun j ↦ rename some (A.compMvPolynomial (X j))
-
-/-- The restriction along `A` as an evaluation of polynomials. -/
-theorem optionCompMvPolynomial_apply (A : (σ → K) →ᵃ[K] (τ → K))
-    (p : _root_.MvPolynomial (Option τ) K) :
-    optionCompMvPolynomial A p =
-      aeval (fun i ↦ i.elim (X none) fun j ↦ rename some (A.compMvPolynomial (X j))) p :=
-  (rfl)
-
-/-- The restriction keeps the torus coordinate. -/
-@[simp]
-theorem optionCompMvPolynomial_X_none (A : (σ → K) →ᵃ[K] (τ → K)) :
-    optionCompMvPolynomial A (X none) = X none := by
-  simp [optionCompMvPolynomial]
-
-/-- On polynomials in the additive coordinates, the restriction is precomposition with `A`. -/
-theorem optionCompMvPolynomial_rename_some (A : (σ → K) →ᵃ[K] (τ → K))
-    (p : _root_.MvPolynomial τ K) :
-    optionCompMvPolynomial A (rename some p) = rename some (A.compMvPolynomial p) := by
-  have : (optionCompMvPolynomial A).comp (rename some) =
-      (rename some).comp A.compMvPolynomial := by
-    ext j
-    simp [optionCompMvPolynomial]
-  exact congr($this p)
-
-/-- Restriction along a composite is the composite of the restrictions. -/
-theorem optionCompMvPolynomial_comp {ρ : Type*} [Fintype τ] [DecidableEq τ]
-    (A : (σ → K) →ᵃ[K] (τ → K)) (B : (τ → K) →ᵃ[K] (ρ → K)) (p : _root_.MvPolynomial (Option ρ) K) :
-    optionCompMvPolynomial A (optionCompMvPolynomial B p) =
-      optionCompMvPolynomial (B.comp A) p := by
-  have : (optionCompMvPolynomial A).comp (optionCompMvPolynomial B) =
-      optionCompMvPolynomial (B.comp A) := by
-    ext (_ | j)
-    · simp [optionCompMvPolynomial_X_none]
-    · simp only [AlgHom.comp_apply]
-      rw [show (X (some j) : _root_.MvPolynomial (Option ρ) K) = rename some (X j) by simp,
-        optionCompMvPolynomial_rename_some, optionCompMvPolynomial_rename_some,
-        optionCompMvPolynomial_rename_some, AffineMap.compMvPolynomial_comp_apply]
-  exact congr($this p)
-
-/-- Restriction along the identity is the identity. -/
-theorem optionCompMvPolynomial_id (p : _root_.MvPolynomial (Option σ) K) :
-    optionCompMvPolynomial (AffineMap.id K (σ → K)) p = p := by
-  have : optionCompMvPolynomial (AffineMap.id K (σ → K)) = AlgHom.id K _ := by
-    ext (_ | j)
-    · simp [optionCompMvPolynomial_X_none]
-    · rw [show (X (some j) : _root_.MvPolynomial (Option σ) K) = rename some (X j) by simp,
-        optionCompMvPolynomial_rename_some]
-      simp
-  exact congr($this p)
-
-/-- **The restriction does not raise the bidegree.** -/
-theorem optionCompMvPolynomial_mem_multiWeightFiltration (A : (σ → K) →ᵃ[K] (τ → K))
-    {D : Fin 2 → ℕ} {p : _root_.MvPolynomial (Option τ) K}
-    (hp : p ∈ MvPolynomial.multiWeightFiltration K (waldschmidtWeight τ) D) :
-    optionCompMvPolynomial A p ∈ MvPolynomial.multiWeightFiltration K (waldschmidtWeight σ) D := by
+/-- **The restriction along an affine map does not raise the bidegree.** -/
+theorem _root_.AffineMap.optionCompMvPolynomial_mem_multiWeightFiltration
+    (A : (σ → R) →ᵃ[R] (τ → R)) {D : Fin 2 → ℕ} {p : _root_.MvPolynomial (Option τ) R}
+    (hp : p ∈ MvPolynomial.multiWeightFiltration R (waldschmidtWeight τ) D) :
+    A.optionCompMvPolynomial p ∈
+      MvPolynomial.multiWeightFiltration R (waldschmidtWeight σ) D := by
+  rw [AffineMap.optionCompMvPolynomial_apply]
   refine MvPolynomial.aeval_mem_multiWeightFiltration (fun i ↦ ?_) hp
   cases i with
   | none => exact MvPolynomial.X_mem_multiWeightFiltration none
   | some j =>
-    have hX (l : σ) : (X (some l) : _root_.MvPolynomial (Option σ) K) ∈
-        MvPolynomial.multiWeightFiltration K (waldschmidtWeight σ)
+    have hX (l : σ) : (X (some l) : _root_.MvPolynomial (Option σ) R) ∈
+        MvPolynomial.multiWeightFiltration R (waldschmidtWeight σ)
           fun k ↦ waldschmidtWeight τ k (some j) :=
       MvPolynomial.X_mem_multiWeightFiltration (some l)
     simp only [Option.elim_some, AffineMap.compMvPolynomial_X, AffineMap.toMvPolynomial_eq_sum,
@@ -244,22 +187,6 @@ theorem optionCompMvPolynomial_mem_multiWeightFiltration (A : (σ → K) →ᵃ[
     refine add_mem (Submodule.sum_mem _ fun l _ ↦ ?_) (MvPolynomial.C_mem_multiWeightFiltration _ _)
     rw [C_mul']
     exact Submodule.smul_mem _ _ (hX l)
-
-/-- The value of the restriction at `(x, Y)` is the value of the polynomial at `(A x, Y)`. -/
-theorem eval_optionCompMvPolynomial (A : (σ → K) →ᵃ[K] (τ → K)) (x : Option σ → K)
-    (p : _root_.MvPolynomial (Option τ) K) :
-    eval x (optionCompMvPolynomial A p) =
-      eval (fun i ↦ i.elim (x none) (A fun k ↦ x (some k))) p := by
-  have h := comp_aeval_apply (f := fun i ↦ i.elim (X none) fun j ↦
-    rename some (A.compMvPolynomial (X j))) (aeval x) p
-  rw [aeval_eq_eval, aeval_eq_eval] at h
-  rw [optionCompMvPolynomial_apply, h]
-  refine congrArg (eval · p) (funext fun i ↦ ?_)
-  cases i with
-  | none => simp
-  | some j =>
-    simp only [Option.elim_some, eval_rename, AffineMap.eval_compMvPolynomial, eval_X,
-      Function.comp_def]
 
 end Subst
 
@@ -392,19 +319,20 @@ theorem exists_waldschmidtCosetIdeal_eq_comap (U : Submodule K (Fin (n + 1) → 
           (Ψ : _root_.MvPolynomial (Option (Fin (n + 1))) K →+*
             _root_.MvPolynomial (Option (Fin (finrank K U))) K) := by
   obtain ⟨A, B, hBA, hA, hAB⟩ := U.exists_affineMap_coordinates u
-  set Ψ := optionCompMvPolynomial A
-  set Φ := optionCompMvPolynomial B
+  set Ψ := A.optionCompMvPolynomial
+  set Φ := B.optionCompMvPolynomial
   have hΨΦ (p : _root_.MvPolynomial (Option (Fin (finrank K U))) K) : Ψ (Φ p) = p := by
-    rw [optionCompMvPolynomial_comp, hBA, optionCompMvPolynomial_id]
+    rw [← AffineMap.optionCompMvPolynomial_comp_apply, hBA, AffineMap.optionCompMvPolynomial_id,
+      AlgHom.id_apply]
   refine ⟨Ψ, fun D ↦ le_antisymm ?_ fun p hp ↦ ?_, le_antisymm ?_ fun p hp ↦ ?_⟩
   · exact Submodule.map_le_iff_le_comap.2 fun p hp ↦
-      optionCompMvPolynomial_mem_multiWeightFiltration A hp
-  · exact ⟨Φ p, optionCompMvPolynomial_mem_multiWeightFiltration B hp, hΨΦ p⟩
+      A.optionCompMvPolynomial_mem_multiWeightFiltration hp
+  · exact ⟨Φ p, B.optionCompMvPolynomial_mem_multiWeightFiltration hp, hΨΦ p⟩
   · refine Submodule.waldschmidtCosetIdeal_le_iff.2 ⟨fun L hL ↦ ?_, ?_⟩
     · rw [Ideal.mem_comap]
-      simp [Ψ, optionCompMvPolynomial_rename_some, hA L hL]
+      simp [Ψ, hA L hL]
     · rw [Ideal.mem_comap]
-      simp [Ψ, optionCompMvPolynomial_X_none]
+      simp [Ψ]
   · -- `Φ` maps the ideal of `Y^N = a^N` into the coset ideal, and `Φ ∘ Ψ` moves every variable
     -- by an element of the coset ideal.
     rw [Ideal.mem_comap, RingHom.coe_coe] at hp
@@ -412,13 +340,13 @@ theorem exists_waldschmidtCosetIdeal_eq_comap (U : Submodule K (Fin (n + 1) → 
       obtain ⟨r, hr⟩ := Ideal.mem_span_singleton'.1 hp
       rw [← hr, map_mul]
       refine Ideal.mul_mem_left _ _ ?_
-      simpa [Φ, optionCompMvPolynomial_X_none] using
+      simpa [Φ] using
         Submodule.X_none_pow_sub_C_mem_waldschmidtCosetIdeal (U := U) (N := N) (u := u) (a := a)
     have h₂ : p - Φ (Ψ p) ∈ U.waldschmidtCosetIdeal N u a := by
       have h := aeval_sub_aeval_mem p (I := U.waldschmidtCosetIdeal N u a) (x := X)
         (t := fun i ↦ i.elim (X none) fun j ↦ rename some ((A.comp B).compMvPolynomial (X j)))
       rw [aeval_X_left_apply] at h
-      rw [optionCompMvPolynomial_comp, optionCompMvPolynomial_apply]
+      rw [← AffineMap.optionCompMvPolynomial_comp_apply, AffineMap.optionCompMvPolynomial_apply]
       refine h fun i ↦ ?_
       cases i with
       | none => simp
