@@ -49,6 +49,7 @@ and `TauCeti/Probability/Distributions/StudentT/Basic.lean` normalizes its densi
   integral against a bounded continuous function is continuous in the two positive shapes;
 * `ProbabilityTheory.continuous_one_div_beta` — `1 / Β(a, b)` is continuous in the two positive
   shapes;
+* `ProbabilityTheory.beta_self_one_sub` — the reflection formula `Β(a, 1 - a) = π / sin (π a)`;
 * `TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow` — interval integrability of the beta
   integrand between any two real points, and
   `TauCeti.intervalIntegrable_rpow_neg_mul_one_sub_rpow_neg` — the same on `[0, 1]` for the
@@ -951,6 +952,11 @@ variable {a b : ℝ}
 /-- Euler's beta function is symmetric in its two parameters. -/
 theorem beta_comm (a b : ℝ) : beta a b = beta b a := by
   rw [ProbabilityTheory.beta, ProbabilityTheory.beta, mul_comm (Real.Gamma a), add_comm a b]
+
+/-- **Euler's reflection formula** for the beta function: `Β(a, 1 - a) = π / sin (π a)`. -/
+theorem beta_self_one_sub (a : ℝ) : beta a (1 - a) = Real.pi / Real.sin (Real.pi * a) := by
+  rw [ProbabilityTheory.beta, add_sub_cancel, Real.Gamma_one, div_one,
+    Real.Gamma_mul_Gamma_one_sub]
 
 variable (a) in
 /-- Legendre's duplication formula expressed through the symmetric beta integral. -/

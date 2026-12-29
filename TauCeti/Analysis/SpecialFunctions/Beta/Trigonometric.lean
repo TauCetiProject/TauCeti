@@ -42,7 +42,6 @@ The hyperbolic form is the even part of the two-sided integral
   two-sided hyperbolic integral.
 * `Complex.integral_cosh_div_cosh_cpow`, with `Complex.integrableOn_cosh_div_cosh_cpow`: the
   hyperbolic form.
-* `ProbabilityTheory.beta_self_one_sub`: the reflection formula `Β(a, 1 - a) = π / sin (π a)`.
 * `TauCeti.integral_cosh_rpow_neg`: the real specialization `∫_ℝ cosh(t)^{-p} dt = Β(1/2, p/2)`
   for `p > 0`.
 
@@ -265,12 +264,6 @@ theorem integral_cosh_div_cosh_cpow {a b : ℂ} (hab : |b.re| < a.re) :
   ring
 
 end Complex
-
-/-- **Euler's reflection formula** for the beta function: `Β(a, 1 - a) = π / sin (π a)`. -/
-theorem ProbabilityTheory.beta_self_one_sub (a : ℝ) :
-    ProbabilityTheory.beta a (1 - a) = π / Real.sin (π * a) := by
-  rw [ProbabilityTheory.beta, add_sub_cancel, Real.Gamma_one, div_one,
-    Real.Gamma_mul_Gamma_one_sub]
 
 namespace TauCeti
 

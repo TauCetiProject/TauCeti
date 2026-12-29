@@ -12,10 +12,9 @@ public import TauCeti.Probability.Distributions.Arcsine.Basic
 public import TauCeti.Probability.Renewal.Excess.LastRenewal
 import TauCeti.Analysis.Asymptotics.RegularVariation.MassFunction
 import TauCeti.Analysis.Asymptotics.RegularVariation.Norming
-import TauCeti.Analysis.SpecialFunctions.Beta.Trigonometric
+import TauCeti.Analysis.Asymptotics.RegularVariation.TailFunction
 import TauCeti.Probability.Distributions.Beta.Cdf
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Cdf
-import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Renewal.Integrated
 
 /-!
@@ -71,15 +70,6 @@ namespace TauCeti.Probability
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {T : ℕ → Ω → ℝ≥0} {α : ℝ}
 
-/-- Increments with a regularly varying tail do not vanish almost surely. -/
-private theorem measure_eq_zero_lt_one [IsProbabilityMeasure P] (hT : AEMeasurable (T 0) P)
-    {ρ : ℝ} (hF : IsRegularlyVarying ρ (tailFn (P.map (T 0)))) :
-    P {ω | T 0 ω = 0} < 1 := by
-  refine prob_le_one.lt_of_ne fun h ↦ ?_
-  have h0 := hF.pos_of_antitone (antitone_tailFn _) ((0 : ℝ≥0) : ℝ)
-  rw [(hasLaw_dirac_of_prob_eq_one hT h).map_eq] at h0
-  simp at h0
-
 /-- Almost surely the last renewal at or before `t` is at most `t` and the excess at `t` is
 positive. -/
 private theorem ae_lastRenewal_le_and_renewalExcess_pos (hindep : iIndepFun T P)
@@ -87,8 +77,11 @@ private theorem ae_lastRenewal_le_and_renewalExcess_pos (hindep : iIndepFun T P)
     (hF : IsRegularlyVarying ρ (tailFn (P.map (T 0)))) :
     ∀ᵐ ω ∂P, ∀ t, arrival T (renewalCountNat T t ω) ω ≤ t ∧ 0 < renewalExcess T t ω := by
   have := hindep.isProbabilityMeasure
-  filter_upwards [ae_tendsto_arrival_atTop hindep hid
-    (measure_eq_zero_lt_one (hid 0).aemeasurable_fst hF)] with ω hω t
+  have hT := (hid 0).aemeasurable_fst
+  have := (Measure.isProbabilityMeasure_map_iff hT).2 ‹_›
+  have hzero := hF.measure_singleton_zero_lt_one
+  rw [Measure.map_apply_of_aemeasurable hT (measurableSet_singleton 0)] at hzero
+  filter_upwards [ae_tendsto_arrival_atTop hindep hid hzero] with ω hω t
   exact ⟨arrival_renewalCountNat_le hω t, renewalExcess_pos hω t⟩
 
 /-- The decomposition at the last renewal, at scale `t`. -/
@@ -156,8 +149,9 @@ theorem tendsto_measureReal_lastRenewal_le_lt_renewalExcess (hindep : iIndepFun 
       (Real.Gamma (1 + α) * Real.Gamma (1 - α))⁻¹ =
         Real.sin (π * α) / π * ∫ w in (0 : ℝ)..s, w ^ (α - 1) * (1 + v - w) ^ (-α) := by
     have hΓ : (Real.Gamma (1 + α) * Real.Gamma (1 - α))⁻¹ * α = Real.sin (π * α) / π := by
-      rw [add_comm, Real.Gamma_add_one hα.1.ne', mul_assoc, Real.Gamma_mul_Gamma_one_sub, mul_inv,
-        inv_div, mul_right_comm, inv_mul_cancel₀ hα.1.ne', one_mul]
+      have hrefl : Real.Gamma (1 + α) * Real.Gamma (1 - α) = α * (π / Real.sin (π * α)) := by
+        rw [add_comm, Real.Gamma_add_one hα.1.ne', mul_assoc, Real.Gamma_mul_Gamma_one_sub]
+      rw [hrefl, mul_inv_rev, inv_mul_cancel_right₀ hα.1.ne', inv_div]
     rw [← hΓ, mul_assoc, ← intervalIntegral.integral_const_mul α, mul_comm]
     congr 2 with w
     ring
@@ -181,7 +175,8 @@ theorem tendsto_measureReal_mul_lt_renewalExcess (hindep : iIndepFun T P)
     (hF : IsRegularlyVarying (-α) (tailFn (P.map (T 0)))) {v : ℝ} (hv : 0 ≤ v) :
     Tendsto (fun t : ℝ≥0 ↦ P.real {ω | v * t < renewalExcess T t ω}) atTop
       (𝓝 (Real.sin (π * α) / π * ∫ y in Ioi v, y ^ (-α) / (1 + y))) := by
-  have hint := integral_rpow_mul_one_add_sub_rpow_eq_mul_integral_Ioi (1 - α) α hv
+  have hint :=
+    integral_rpow_mul_one_add_sub_rpow_eq_mul_integral_Ioi (1 - α) α (neg_one_lt_zero.trans_le hv)
   simp only [sub_add_cancel, sub_self, Real.rpow_zero, one_mul, Real.rpow_neg_one, ← div_eq_mul_inv,
     sub_sub_cancel_left] at hint
   rw [← hint]

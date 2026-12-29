@@ -13,13 +13,14 @@ public import TauCeti.Probability.Renewal.Excess.Basic
 For a renewal process with increments `T`, the *last renewal* at or before `t` is the arrival
 `G t = arrival T (N t)`, where `N t = renewalCountNat T t` is the count at `t`; the arrival
 `arrival T 0 = 0` counts as a renewal. On a nonexplosive path it is the largest arrival which is at
-most `t`, and on the other paths it is `0`. Together with the excess `E t`, the time from `t` to the
-next arrival, it locates the interval between consecutive arrivals which contains `t`.
+most `t`, and there the excess `E t = renewalExcess T t` is the time from `t` to the next arrival,
+so that `G t` and `E t` locate the interval between consecutive arrivals which contains `t`. On the
+other paths `G t` is `0`.
 
-For `y ≤ t`, no arrival falls in `(y, t + x]` exactly when `G t ≤ y` and `x < E t`, which says that
-the excess at the earlier time `y` exceeds `t - y + x`. The joint law of `(G t, E t)` for
-independent increments with common law `F` is therefore given by the law of the excess: if
-`U = ∑ n, F^{∗n}` is the renewal measure, then
+Let `y ≤ t`. On every path, `G t ≤ y` and `x < E t` hold exactly when the excess at the earlier time
+`y` exceeds `t - y + x`; on a nonexplosive path both say that no arrival falls in `(y, t + x]`. The
+joint law of `(G t, E t)` for independent increments with common law `F` is therefore given by the
+law of the excess: if `U = ∑ n, F^{∗n}` is the renewal measure, then
 
 ```text
 P(G t ≤ y, x < E t) = ∫_{[0, y]} F((t - s + x, ∞)) U(ds),   y ≤ t.
@@ -31,8 +32,6 @@ P(G t ≤ y, x < E t) = ∫_{[0, y]} F((t - s + x, ∞)) U(ds),   y ≤ t.
   `{G t ≤ y, x < E t}` in terms of the excess at `y`.
 * `TauCeti.Probability.measureReal_lastRenewal_le_lt_renewalExcess`: the joint law of the last
   renewal and the excess.
-* `TauCeti.Probability.measurable_arrival_renewalCountNat`,
-  `TauCeti.Probability.aemeasurable_arrival_renewalCountNat`: measurability of the last renewal.
 
 ## References
 
@@ -69,24 +68,6 @@ theorem arrival_renewalCountNat_le_and_lt_renewalExcess_iff {ω : Ω} {t y : ℝ
     exact and_iff_right zero_le
 
 variable [MeasurableSpace Ω] {P : Measure Ω}
-
-/-- The last renewal at or before a fixed time is measurable. -/
-@[fun_prop]
-theorem measurable_arrival_renewalCountNat (hT : ∀ n, Measurable (T n)) (t : ℝ≥0) :
-    Measurable fun ω ↦ arrival T (renewalCountNat T t ω) ω := by
-  have harr : Measurable fun ω n ↦ arrival T n ω :=
-    measurable_pi_iff.2 fun n ↦ measurable_arrival hT n
-  exact harr.eval_index (measurable_renewalCountNat hT t)
-
-/-- If every increment is almost-everywhere measurable, so is the last renewal at or before every
-time `t`. -/
-@[fun_prop]
-theorem aemeasurable_arrival_renewalCountNat (hT : ∀ n, AEMeasurable (T n) P) (t : ℝ≥0) :
-    AEMeasurable (fun ω ↦ arrival T (renewalCountNat T t ω) ω) P := by
-  refine (measurable_arrival_renewalCountNat (fun n ↦ (hT n).measurable_mk) t).aemeasurable.congr ?_
-  filter_upwards [arrival_congr_ae fun n ↦ (hT n).ae_eq_mk,
-    renewalCountNat_congr_ae fun n ↦ (hT n).ae_eq_mk] with ω harr hcount
-  rw [hcount, harr]
 
 /-- **The joint law of the last renewal and the excess.** For independent increments with common law
 `F`, renewal measure `U` and `y ≤ t`, the last renewal at or before `t` is at most `y` and the
