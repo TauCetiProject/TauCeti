@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Combinatorics.Enumerative.Catalan.Basic
 public import TauCeti.Algebra.TemperleyLieb.Trace.Radical
-import TauCeti.Algebra.TemperleyLieb.PathModel.PathGraph
 import TauCeti.Algebra.TemperleyLieb.Quotient.Positivity
 import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
 

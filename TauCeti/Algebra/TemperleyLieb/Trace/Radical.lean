@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Algebra.TemperleyLieb.QuantumDimension
 public import TauCeti.RingTheory.TraceFunctional.Radical
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+import TauCeti.QuantumGroups.QuantumInteger.Order
 
 /-!
 # Trace radicals in the Temperley–Lieb tower
@@ -21,7 +23,8 @@ The Jones–Wenzl projection belongs to the trace radical precisely when its qua
 dimension vanishes, provided the quantum integers used in its construction are units.
 Under that same unit hypothesis, every radical element is a multiple of the projection.
 The radical vanishes if the next quantum integer is a unit and is spanned by the projection
-if the next quantum integer is zero.
+if the next quantum integer is zero. For real loop parameters over `ℂ`, positivity of the
+quantum integers through `[n + 1]` gives a zero radical, in particular when `δ ≥ 2`.
 
 The radical and quotient trace are the general constructions `LinearMap.traceRadical`
 and `LinearMap.quotientTrace`; this file supplies the `IsMarkovTrace.traceRadical` and
@@ -347,6 +350,29 @@ theorem traceRadical_eq_bot_of_isUnit_qInt {n : ℕ}
       h k (Finset.Icc_subset_Icc_right (Nat.le_succ (n + 2)) hk)
     exact hbot h fun _ hx ↦
       htr.eq_aug_smul_jonesWenzl_of_mem_traceRadical_succ_succ (ih h') h' hx
+
+section RealParameter
+
+variable {δ : ℝ} {tr : ∀ n : ℕ, TemperleyLieb ℂ (δ : ℂ) n →ₗ[ℂ] ℂ}
+
+/-- **The trace radical vanishes when the quantum integers are positive.** If `[1], …, [n + 1]`
+are positive at `δ : ℝ`, the trace radical of every Markov trace on `n` strands is zero. -/
+theorem traceRadical_eq_bot_of_qInt_pos (htr : IsMarkovTrace ℂ (δ : ℂ) tr) {n : ℕ}
+    (hq : ∀ j ∈ Finset.Icc 1 (n + 1), 0 < qInt ℝ δ j) :
+    (tr n).traceRadical (htr.map_mul_comm n) = ⊥ := by
+  refine htr.traceRadical_eq_bot_of_isUnit_qInt fun j hj ↦ ?_
+  have hmap : (qInt ℝ δ j : ℂ) = qInt ℂ (δ : ℂ) j := Complex.ofRealHom.map_qInt δ j
+  rw [← hmap]
+  exact (Complex.ofReal_ne_zero.mpr (hq j hj).ne').isUnit
+
+/-- **The trace radical vanishes for `δ ≥ 2`.** For `δ ≥ 2`, the trace radical of every Markov
+trace is zero on every number of strands. -/
+theorem traceRadical_eq_bot_of_two_le (htr : IsMarkovTrace ℂ (δ : ℂ) tr)
+    (hδ : 2 ≤ δ) (n : ℕ) : (tr n).traceRadical (htr.map_mul_comm n) = ⊥ :=
+  htr.traceRadical_eq_bot_of_qInt_pos fun _ hj ↦
+    qInt_pos_of_two_le hδ (Finset.mem_Icc.1 hj).1
+
+end RealParameter
 
 /-- When the preceding quantum integers are units, every radical element is its augmentation
 times the Jones–Wenzl projection. -/
