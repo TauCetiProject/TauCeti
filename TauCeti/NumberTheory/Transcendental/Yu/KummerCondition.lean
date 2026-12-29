@@ -43,17 +43,17 @@ embedding of the larger number field `F ⊇ E`, and Yu's generators `α_j` are t
   unity `α₀ ∈ E` (not one of the `β j`) of order `p ^ v q ^ u`. Then `ζ_q = α₀ ^ (p ^ v)` is a
   primitive `q ^ u`-th root of unity, and `α₀ = ζ_q ^ k d ^ q` for suitable `k` and `d ∈ E`
   (see `TauCeti.FieldTheory.Kummer.RootOfUnity`). The hypothesis used here is this more general
-  shape `x₀ ^ q = ζ_q ^ k d ^ q`, which covers (2.15). Through
-  `TauCeti.linearIndependent_prod_pow_pow_of_pow_eq_primitiveRoot` (Yu's (2.97) and (2.110)) it
-  gives the independence of the reduced monomials in the `(x_j ^ (p ^ κ)) ^ s` over
-  `F₀ = E(σ(ε) ^ G₁)`, for every `s` prime to `q`; here `σ(ε) ^ G₁` is Yu's root of unity
-  `ξ ^ G₁`.
+  shape `x₀ ^ q = ζ_q ^ k d ^ q`, which covers (2.15). For `q` prime, with `u ≠ 1` if `q = 2`,
+  and with `ω = σ(ε) ^ G₁` satisfying `ω ^ (q ^ m) = ζ_q`, it gives through
+  `TauCeti.linearIndependent_prod_pow_pow_of_pow_eq_primitiveRoot` (Yu's (2.97) and (2.110)) the
+  independence of the reduced monomials in the `(x_j ^ (p ^ κ)) ^ s` over `F₀ = E(ω)`, for every
+  `s` prime to `q`; here `ω = σ(ε) ^ G₁` is Yu's root of unity `ξ ^ G₁`.
 
 ## Main results
 
 * `TauCeti.Yu.not_forall_auxiliary_comparison_lt_of_finrank_adjoin`: the auxiliary-system
   contradiction under Yu's hypotheses (2.15) and (2.23)–(2.25), with radius `p ^ θ` and
-  `N = p ^ κ`. Besides these, it keeps the bound `p ^ (-θ) ≤ Ξ ‖b_n‖` and otherwise the
+  `N = p ^ κ`. Besides these, it keeps the bounds `1 ≤ Ξ` and `p ^ (-θ) ≤ Ξ ‖b_n‖` and otherwise the
   hypotheses of `TauCeti.Yu.not_forall_auxiliary_comparison_lt`: among them the monomial
   `ℚ`-basis of `E`, the place comparison `hσ`, the condition `‖b_j‖ ≤ ‖b_n‖`, `L_n < q ^ J₀`,
   the counting inequality and the equation deficit. The conclusion, the failure of the numerical
@@ -121,10 +121,12 @@ private theorem norm_sum_sub_mul_mul_log_mul_rpow_theta_lt [Fintype ι] [Complet
   rw [← hR]
   exact mul_lt_mul_of_pos_right hsum (Real.rpow_pos_of_pos hp _)
 
-/-- **Yu's Kummer separation.** Under Yu's Kummer condition (2.15) for `q`-th roots `x_j` of
-elements of `E` inside `K`, the reduced monomials in the `z_j ^ s`, where `z_j = x_j ^ N` with `N`
-prime to `q`, are linearly independent over `E(ω)` for every `s` prime to `q`. This is
-`TauCeti.linearIndependent_prod_pow_pow_of_pow_eq_primitiveRoot` with exponent `N s`. -/
+/-- **Yu's Kummer separation.** Let `q` be prime, `ζ_q ∈ E` a primitive `q ^ u`-th root of unity
+with `u ≠ 1` if `q = 2`, and `ω ∈ K` with `ω ^ (q ^ m) = ζ_q`. Under Yu's Kummer condition (2.15)
+for `q`-th roots `x_j` of elements of `E` inside `K`, the reduced monomials in the `z_j ^ s`,
+where `z_j = x_j ^ N` with `N` prime to `q`, are linearly independent over `E(ω)` for every `s`
+prime to `q`. This is `TauCeti.linearIndependent_prod_pow_pow_of_pow_eq_primitiveRoot` with
+exponent `N s`. -/
 private theorem linearIndependent_prod_pow_pow_of_finrank_adjoin [Fintype ι] {E : Type*}
     [Field E] [Algebra E K] {q : ℕ} (hqp : q.Prime) {N : ℕ} (hN : N.Coprime q)
     {β : Option ι → E} {x : Option ι → K} (hx : ∀ j, algebraMap E K (β j) = x j ^ q)
@@ -163,9 +165,9 @@ Kummer data derived from the hypotheses of Yu 1990, §2:
 * `(σ(ε) ^ G₁) ^ (q ^ m) = ζ_q`, so that `σ(ε) ^ G₁` is Yu's root of unity `ξ ^ G₁`.
 
 The algebra structure of `K` over `E` is the one through `F` (`hσE`), and the bound `Ξ` of the
-logarithms only has to satisfy `p ^ (-θ) ≤ Ξ ‖b_n‖`. The remaining hypotheses (the basis of `E`,
-the linear form `b`, the box `L`, the stage data `N'` and `T`, the counting inequality and the
-equation deficit) and the conclusion are those of
+logarithms has to satisfy `1 ≤ Ξ` and `p ^ (-θ) ≤ Ξ ‖b_n‖`. The remaining hypotheses (the basis
+of `E`, the linear form `b`, the box `L`, the stage data `N'` and `T`, the counting inequality and
+the equation deficit) and the conclusion are those of
 `TauCeti.Yu.not_forall_auxiliary_comparison_lt`. -/
 theorem not_forall_auxiliary_comparison_lt_of_finrank_adjoin [DecidableEq ι] [CompleteSpace K]
     {E F : Type*} [Field E] [NumberField E] [Field F] [NumberField F] [Algebra E F]
