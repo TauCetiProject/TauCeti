@@ -43,29 +43,26 @@ theorem int_negSucc : Primrec Int.negSucc :=
 
 /-- Negation on `ℤ` is primitive recursive. -/
 theorem int_neg : Primrec (Neg.neg : ℤ → ℤ) := by
-  have hpos : Primrec₂ fun (_ : ℤ) (m : ℕ) => (m : ℤ).neg :=
+  have hpos : Primrec₂ fun (_ : ℤ) (m : ℕ) => -(m : ℤ) :=
     (nat_casesOn snd (const 0) (int_negSucc.comp snd).to₂).to₂.of_eq fun _ m => by
-      cases m <;> rfl
+      cases m with
+      | zero => simp
+      | succ m => exact (Int.neg_ofNat_succ m).symm
   have hneg : Primrec₂ fun (_ : ℤ) (m : ℕ) => (m + 1 : ℤ) :=
     (int_natCast.comp (succ.comp snd)).to₂
   exact (sumCasesOn intEquivNatSumNat hpos hneg).of_eq fun z => by
     cases z with
-    | ofNat m => cases m <;> rfl
-    | negSucc m => rfl
+    | ofNat m => simp [Equiv.intEquivNatSumNat, ← Int.ofNat_eq_natCast]
+    | negSucc m => simp [Equiv.intEquivNatSumNat, Int.neg_negSucc]
 
 /-- Subtracting two natural numbers in `ℤ` is primitive recursive. -/
 theorem int_subNatNat : Primrec₂ Int.subNatNat :=
   (ite (nat_le.comp snd fst)
     (int_natCast.comp (nat_sub.comp fst snd))
     (int_negSucc.comp (pred.comp (nat_sub.comp snd fst)))).to₂.of_eq fun m n => by
-    unfold Int.subNatNat
-    cases h : n - m with
-    | zero =>
-      have hle : n ≤ m := by omega
-      simp [hle]
-    | succ k =>
-      have hlt : ¬ n ≤ m := by omega
-      simp [hlt]
+    split_ifs with h
+    · exact (Int.subNatNat_of_le h).symm
+    · exact (Int.subNatNat_of_lt (Nat.lt_of_not_le h)).symm
 
 /-- Addition on `ℤ` is primitive recursive. -/
 theorem int_add : Primrec₂ ((· + ·) : ℤ → ℤ → ℤ) := by
@@ -73,9 +70,15 @@ theorem int_add : Primrec₂ ((· + ·) : ℤ → ℤ → ℤ) := by
     (int_subNatNat.comp fst (succ.comp snd)).to₂
   have h2 := Primrec₂.sumElim (int_subNatNat.comp snd (succ.comp fst)).to₂
     (int_negSucc.comp (succ.comp nat_add)).to₂
-  have h := (Primrec₂.sumElim h1.swap h2.swap).swap
+  have h : Primrec₂ fun (a b : ℕ ⊕ ℕ) =>
+      Equiv.intEquivNatSumNat.symm a + Equiv.intEquivNatSumNat.symm b :=
+    (Primrec₂.sumElim h1.swap h2.swap).swap.of_eq fun a b => by
+      cases a <;> cases b <;>
+        simp [Function.swap, Equiv.intEquivNatSumNat,
+          Int.ofNat_eq_natCast, Int.ofNat_add_negSucc, Int.negSucc_add_ofNat,
+          Int.negSucc_add_negSucc]
   exact (h.comp (intEquivNatSumNat.comp fst) (intEquivNatSumNat.comp snd)).to₂.of_eq
-    fun z w => by cases z <;> cases w <;> rfl
+    fun z w => by simp
 
 /-- Subtraction on `ℤ` is primitive recursive. -/
 theorem int_sub : Primrec₂ ((· - ·) : ℤ → ℤ → ℤ) :=

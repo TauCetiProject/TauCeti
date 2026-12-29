@@ -9,6 +9,7 @@ public import TauCeti.Algebra.FreeAlgebra.Pre
 public import TauCeti.Computability.Primrec.List
 public import TauCeti.ModelTheory.Encoding.Term
 import TauCeti.Computability.Primrec.Basic
+import TauCeti.Computability.Primrec.Int
 
 /-!
 # Primitive-recursive coding and normalization for `FreeAlgebra.Pre`
@@ -24,9 +25,13 @@ From these we obtain primitive-recursiveness of:
 * the constructors and builders (`FreeAlgebra.Pre.primrec_ofScalar`, `primrec_of`, `primrec₂_add`,
   `primrec₂_mul`, `primrec_neg`, `primrec₂_sub`, `primrec_ofMono`, `primrec_ofTerms`);
 * variable renaming (`Primrec.freeAlgebraPre_map`);
-* structural evaluation (`Primrec₂.freeAlgebra_liftFun`);
-* commutative canonical normalization (`Primrec.freeAlgebraPre_commNormalize`,
-  `Primrec.freeAlgebraPre_commNormalizeSum`).
+* structural evaluation (`Primrec₂.freeAlgebra_liftFun`) and its integer specializations
+  (`Primrec₂.freeAlgebra_liftFun_int`, `FreeAlgebra.primrec₂_liftFun_int_fin`,
+  `FreeAlgebra.primrec₂_liftFun_int_fin_nat`, `FreeAlgebra.primrec₂_liftFun_int_sum_fin_list`);
+* commutative term-list arithmetic and canonical normalization
+  (`Primrec₂.freeAlgebraPre_commInsertTerm`, `Primrec₂.freeAlgebraPre_addTerms`,
+  `Primrec₂.freeAlgebraPre_mulTerms`, `Primrec.freeAlgebraPre_commTerms`,
+  `Primrec.freeAlgebraPre_commNormalize`, `Primrec.freeAlgebraPre_commNormalizeSum`).
 -/
 
 public section
@@ -392,6 +397,40 @@ theorem Primrec₂.freeAlgebra_liftFun {R : Type u} {α : Type v} {β A : Type*}
     (hmul.comp (Primrec.fst.comp Primrec.snd) (Primrec.snd.comp Primrec.snd)).to₂
     (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ _ => rfl) (fun _ _ _ => rfl)
 
+/-- Integer evaluation of `FreeAlgebra.Pre ℤ α` is primitive recursive whenever variable
+evaluation is. -/
+theorem Primrec₂.freeAlgebra_liftFun_int {α β : Type*} [Primcodable α] [Primcodable β]
+    {v : β → α → ℤ} (hv : Primrec₂ v) :
+    Primrec₂ fun (b : β) (e : FreeAlgebra.Pre ℤ α) => FreeAlgebra.liftFun ℤ α (v b) e :=
+  hv.freeAlgebra_liftFun Primrec.id Primrec.int_add Primrec.int_mul
+
+namespace FreeAlgebra
+
+/-- Evaluating a `FreeAlgebra.Pre ℤ (Fin n)` at an integer tuple is primitive recursive. -/
+theorem primrec₂_liftFun_int_fin (n : ℕ) :
+    Primrec₂ fun (x : Fin n → ℤ) (e : Pre ℤ (Fin n)) => liftFun ℤ (Fin n) x e :=
+  Primrec.fin_app.freeAlgebra_liftFun_int
+
+/-- Evaluating a `FreeAlgebra.Pre ℤ (Fin n)` at a natural tuple (cast to `ℤ`) is primitive
+recursive. -/
+theorem primrec₂_liftFun_int_fin_nat (n : ℕ) :
+    Primrec₂ fun (x : Fin n → ℕ) (e : Pre ℤ (Fin n)) =>
+      liftFun ℤ (Fin n) ((Nat.cast : ℕ → ℤ) ∘ x) e :=
+  Primrec₂.freeAlgebra_liftFun_int (v := fun (x : Fin n → ℕ) i => (x i : ℤ))
+    (Primrec.int_natCast.comp Primrec.fin_app)
+
+/-- Evaluating a `FreeAlgebra.Pre ℤ (Fin n ⊕ ℕ)` at a tuple of `n` free integer variables and a
+list of integer witnesses (defaulting to `0` past the end of the list) is primitive recursive. -/
+theorem primrec₂_liftFun_int_sum_fin_list (n : ℕ) :
+    Primrec₂ fun (p : (Fin n → ℤ) × List ℤ) (e : Pre ℤ (Fin n ⊕ ℕ)) =>
+      liftFun ℤ (Fin n ⊕ ℕ) (Sum.elim p.1 fun j => p.2.getD j 0) e :=
+  (Primrec₂.sumElim
+    (Primrec.fin_app.comp (Primrec.fst.comp Primrec.fst) Primrec.snd).to₂
+    ((Primrec.list_getD 0).comp
+      (Primrec.snd.comp Primrec.fst) Primrec.snd).to₂).freeAlgebra_liftFun_int
+
+end FreeAlgebra
+
 /-- `FreeAlgebra.Pre.commInsertTerm` is primitive recursive when addition on `R` and `<` on `α`
 are primitive recursive. -/
 theorem Primrec₂.freeAlgebraPre_commInsertTerm {R : Type u} {α : Type v}
@@ -432,15 +471,26 @@ theorem Primrec₂.freeAlgebraPre_commInsertTerm {R : Type u} {α : Type v}
   | nil => simp [commInsertTerm_nil]
   | cons s l ih => simp [commInsertTerm_cons, ih]
 
-private theorem primrec₂_commMulTerms {R : Type u} {α : Type v}
-    [CommSemiring R] [DecidableEq R] [Primcodable R] [LinearOrder α] [Primcodable α]
+/-- `FreeAlgebra.Pre.addTerms` is primitive recursive when addition on `R` and `<` on `α` are
+primitive recursive. -/
+theorem Primrec₂.freeAlgebraPre_addTerms {R : Type u} {α : Type v}
+    [AddCommMonoid R] [DecidableEq R] [Primcodable R] [LinearOrder α] [Primcodable α]
+    (hadd : Primrec₂ ((· + ·) : R → R → R))
+    (hlt : PrimrecRel ((· < ·) : α → α → Prop)) :
+    Primrec₂ (FreeAlgebra.Pre.addTerms (R := R) (α := α)) :=
+  (Primrec.list_foldr Primrec.fst Primrec.snd
+    ((Primrec₂.freeAlgebraPre_commInsertTerm hadd hlt).comp
+      (Primrec.fst.comp Primrec.snd) (Primrec.snd.comp Primrec.snd)).to₂).to₂.of_eq
+    fun l₁ l₂ => (FreeAlgebra.Pre.addTerms_def l₁ l₂).symm
+
+/-- `FreeAlgebra.Pre.mulTerms` is primitive recursive when addition and multiplication on `R` and
+`<` on `α` are primitive recursive. -/
+theorem Primrec₂.freeAlgebraPre_mulTerms {R : Type u} {α : Type v}
+    [AddCommMonoid R] [Mul R] [DecidableEq R] [Primcodable R] [LinearOrder α] [Primcodable α]
     (hadd : Primrec₂ ((· + ·) : R → R → R))
     (hmul : Primrec₂ ((· * ·) : R → R → R))
     (hlt : PrimrecRel ((· < ·) : α → α → Prop)) :
-    Primrec₂ fun l₁ l₂ : List (R × List α) =>
-      l₁.foldr (fun t₁ acc =>
-        l₂.foldr (fun t₂ acc' =>
-          commInsertTerm (t₁.1 * t₂.1, (t₁.2 ++ t₂.2).insertionSort (· ≤ ·)) acc') acc) [] := by
+    Primrec₂ (FreeAlgebra.Pre.mulTerms (R := R) (α := α)) := by
   have hinsT := Primrec₂.freeAlgebraPre_commInsertTerm hadd hlt
   have hle : PrimrecRel ((· ≤ ·) : α → α → Prop) :=
     (PrimrecPred.of_eq (hlt.or Primrec.eq) fun p => le_iff_lt_or_eq.symm).primrecRel
@@ -461,7 +511,8 @@ private theorem primrec₂_commMulTerms {R : Type u} {α : Type v}
   exact (Primrec.list_foldr Primrec.fst (Primrec.const [])
     (hinner.comp
       (Primrec.pair (Primrec.fst.comp Primrec.snd) (Primrec.snd.comp Primrec.fst))
-      (Primrec.snd.comp Primrec.snd)).to₂).to₂
+      (Primrec.snd.comp Primrec.snd)).to₂).to₂.of_eq
+    fun l₁ l₂ => (FreeAlgebra.Pre.mulTerms_def l₁ l₂).symm
 
 /-- `FreeAlgebra.Pre.commTerms` is primitive recursive when addition and multiplication on `R` and
 `<` on `α` are primitive recursive. -/
@@ -471,11 +522,6 @@ theorem Primrec.freeAlgebraPre_commTerms {R : Type u} {α : Type v}
     (hmul : Primrec₂ ((· * ·) : R → R → R))
     (hlt : PrimrecRel ((· < ·) : α → α → Prop)) :
     Primrec (FreeAlgebra.Pre.commTerms (R := R) (α := α)) := by
-  have hinsT := Primrec₂.freeAlgebraPre_commInsertTerm hadd hlt
-  have haddT : Primrec₂ fun l₁ l₂ : List (R × List α) => l₁.foldr commInsertTerm l₂ :=
-    (Primrec.list_foldr Primrec.fst Primrec.snd
-      (hinsT.comp (Primrec.fst.comp Primrec.snd) (Primrec.snd.comp Primrec.snd)).to₂).to₂
-  have hmulT := primrec₂_commMulTerms hadd hmul hlt
   have hvar : Primrec₂ fun (_ : Unit) (i : α) =>
       if (1 : R) = 0 then ([] : List (R × List α)) else [(1, [i])] :=
     (Primrec.ite (Primrec.eq.comp (Primrec.const (1 : R)) (Primrec.const 0)) (Primrec.const [])
@@ -488,8 +534,10 @@ theorem Primrec.freeAlgebraPre_commTerms {R : Type u} {α : Type v}
       (Primrec.list_cons.comp (Primrec.pair Primrec.snd (Primrec.const []))
         (Primrec.const []))).to₂
     hvar
-    (haddT.comp (Primrec.fst.comp Primrec.snd) (Primrec.snd.comp Primrec.snd)).to₂
-    (hmulT.comp (Primrec.fst.comp Primrec.snd) (Primrec.snd.comp Primrec.snd)).to₂
+    ((Primrec₂.freeAlgebraPre_addTerms hadd hlt).comp
+      (Primrec.fst.comp Primrec.snd) (Primrec.snd.comp Primrec.snd)).to₂
+    ((Primrec₂.freeAlgebraPre_mulTerms hadd hmul hlt).comp
+      (Primrec.fst.comp Primrec.snd) (Primrec.snd.comp Primrec.snd)).to₂
     (fun _ _ => commTerms_ofScalar _) (fun _ _ => commTerms_of _)
     (fun _ _ _ => commTerms_add _ _) (fun _ _ _ => commTerms_mul _ _)).comp
     (Primrec.const ()) .id

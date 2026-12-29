@@ -137,6 +137,7 @@ variable [CommSemiring R]
 
 /-- Evaluating the multivariate polynomial decoded by `liftFun R α MvPolynomial.X` via
 `MvPolynomial.aeval v` agrees with `liftFun R α v`. -/
+@[simp]
 theorem aeval_liftFun_X [CommSemiring A] [Algebra R A] (v : α → A) (e : Pre R α) :
     MvPolynomial.aeval v (liftFun R α (MvPolynomial.X (R := R)) e) = liftFun R α v e := by
   rw [map_liftFun]
@@ -146,9 +147,10 @@ theorem aeval_liftFun_X [CommSemiring A] [Algebra R A] (v : α → A) (e : Pre R
 
 /-- Evaluating the multivariate polynomial decoded by `liftFun R α MvPolynomial.X` via
 `MvPolynomial.eval v` agrees with `liftFun R α v`. -/
+@[simp]
 theorem eval_liftFun_X (v : α → R) (e : Pre R α) :
     MvPolynomial.eval v (liftFun R α (MvPolynomial.X (R := R)) e) = liftFun R α v e := by
-  simpa using aeval_liftFun_X (R := R) (A := R) v e
+  simpa only [MvPolynomial.aeval_eq_eval] using aeval_liftFun_X (R := R) (A := R) v e
 
 /-- Renaming variables commutes with decoding into `MvPolynomial α R`. -/
 @[simp]
@@ -367,6 +369,71 @@ theorem isCanonical_commInsertTerm [AddCommMonoid R] [DecidableEq R] [LinearOrde
         · exact hs
         · exact hih.2 u hu
 
+/-- Add two term lists by inserting all terms of the first into the second via
+`commInsertTerm`. -/
+def addTerms [AddCommMonoid R] [DecidableEq R] [LinearOrder α]
+    (l₁ l₂ : List (R × List α)) : List (R × List α) :=
+  l₁.foldr commInsertTerm l₂
+
+@[simp]
+theorem addTerms_nil [AddCommMonoid R] [DecidableEq R] [LinearOrder α]
+    (l₂ : List (R × List α)) : addTerms ([] : List (R × List α)) l₂ = l₂ := (rfl)
+
+@[simp]
+theorem addTerms_cons [AddCommMonoid R] [DecidableEq R] [LinearOrder α]
+    (t : R × List α) (l₁ l₂ : List (R × List α)) :
+    addTerms (t :: l₁) l₂ = commInsertTerm t (addTerms l₁ l₂) := (rfl)
+
+/-- Unfolding equation for `addTerms`. -/
+theorem addTerms_def [AddCommMonoid R] [DecidableEq R] [LinearOrder α]
+    (l₁ l₂ : List (R × List α)) : addTerms l₁ l₂ = l₁.foldr commInsertTerm l₂ := (rfl)
+
+/-- Adding a list of terms with sorted monomials into a canonical term list preserves
+canonicality. -/
+theorem isCanonical_addTerms [AddCommMonoid R] [DecidableEq R] [LinearOrder α]
+    {l₁ l₂ : List (R × List α)}
+    (h₁ : ∀ t ∈ l₁, t.2.Pairwise (· ≤ ·)) (h₂ : IsCanonical l₂) :
+    IsCanonical (addTerms l₁ l₂) := by
+  induction l₁ with
+  | nil => exact h₂
+  | cons t l₁ ih =>
+    exact isCanonical_commInsertTerm (h₁ t (List.mem_cons_self ..))
+      (ih fun u hu => h₁ u (List.mem_cons_of_mem _ hu))
+
+/-- Multiply two term lists distributively, sorting each product monomial and combining
+like terms via `commInsertTerm`. -/
+def mulTerms [AddCommMonoid R] [Mul R] [DecidableEq R] [LinearOrder α]
+    (l₁ l₂ : List (R × List α)) : List (R × List α) :=
+  l₁.foldr (fun t₁ acc =>
+    l₂.foldr (fun t₂ acc' =>
+      commInsertTerm (t₁.1 * t₂.1, (t₁.2 ++ t₂.2).insertionSort (· ≤ ·)) acc') acc) []
+
+@[simp]
+theorem mulTerms_nil [AddCommMonoid R] [Mul R] [DecidableEq R] [LinearOrder α]
+    (l₂ : List (R × List α)) : mulTerms ([] : List (R × List α)) l₂ = [] := (rfl)
+
+/-- Unfolding equation for `mulTerms`. -/
+theorem mulTerms_def [AddCommMonoid R] [Mul R] [DecidableEq R] [LinearOrder α]
+    (l₁ l₂ : List (R × List α)) :
+    mulTerms l₁ l₂ = l₁.foldr (fun t₁ acc =>
+      l₂.foldr (fun t₂ acc' =>
+        commInsertTerm (t₁.1 * t₂.1, (t₁.2 ++ t₂.2).insertionSort (· ≤ ·)) acc') acc) [] := (rfl)
+
+/-- Multiplying any two term lists produces a canonical term list. -/
+theorem isCanonical_mulTerms [AddCommMonoid R] [Mul R] [DecidableEq R] [LinearOrder α]
+    (l₁ l₂ : List (R × List α)) : IsCanonical (mulTerms l₁ l₂) := by
+  have inner (t₁ : R × List α) (l : List (R × List α))
+      (acc : List (R × List α)) (hacc : IsCanonical acc) :
+      IsCanonical (l.foldr (fun t₂ acc' =>
+        commInsertTerm (t₁.1 * t₂.1, (t₁.2 ++ t₂.2).insertionSort (· ≤ ·)) acc') acc) := by
+    induction l with
+    | nil => exact hacc
+    | cons t₂ l ih =>
+      exact isCanonical_commInsertTerm (List.pairwise_insertionSort (· ≤ ·) (t₁.2 ++ t₂.2)) ih
+  induction l₁ with
+  | nil => exact isCanonical_nil
+  | cons t₁ l₁ ih => exact inner t₁ l₂ _ ih
+
 private noncomputable def evalTerms [CommSemiring R] [LinearOrder α]
     (l : List (R × List α)) : MvPolynomial α R :=
   (l.map fun t => MvPolynomial.monomial (Multiset.toFinsupp (t.2 : Multiset α)) t.1).sum
@@ -410,30 +477,12 @@ private theorem evalTerms_commInsertTerm (t : R × List α) (l : List (R × List
       rw [← _root_.map_add]
     · simp only [evalTerms_cons, ih, add_left_comm]
 
-private def addTerms (l₁ l₂ : List (R × List α)) : List (R × List α) :=
-  l₁.foldr commInsertTerm l₂
-
 private theorem evalTerms_addTerms (l₁ l₂ : List (R × List α)) :
     evalTerms (addTerms l₁ l₂) = evalTerms l₁ + evalTerms l₂ := by
   induction l₁ with
-  | nil => simp [addTerms, evalTerms_nil]
+  | nil => simp [evalTerms_nil]
   | cons t l₁ ih =>
-    rw [addTerms, List.foldr_cons, evalTerms_commInsertTerm, ← addTerms, ih, evalTerms_cons,
-      add_assoc]
-
-private theorem isCanonical_addTerms {l₁ l₂ : List (R × List α)}
-    (h₁ : ∀ t ∈ l₁, t.2.Pairwise (· ≤ ·)) (h₂ : IsCanonical l₂) :
-    IsCanonical (addTerms l₁ l₂) := by
-  induction l₁ with
-  | nil => exact h₂
-  | cons t l₁ ih =>
-    exact isCanonical_commInsertTerm (h₁ t (List.mem_cons_self ..))
-      (ih fun u hu => h₁ u (List.mem_cons_of_mem _ hu))
-
-private def mulTerms (l₁ l₂ : List (R × List α)) : List (R × List α) :=
-  l₁.foldr (fun t₁ acc =>
-    l₂.foldr (fun t₂ acc' =>
-      commInsertTerm (t₁.1 * t₂.1, (t₁.2 ++ t₂.2).insertionSort (· ≤ ·)) acc') acc) []
+    rw [addTerms_cons, evalTerms_commInsertTerm, ih, evalTerms_cons, add_assoc]
 
 private theorem evalTerms_mulTerms (l₁ l₂ : List (R × List α)) :
     evalTerms (mulTerms l₁ l₂) = evalTerms l₁ * evalTerms l₂ := by
@@ -454,44 +503,26 @@ private theorem evalTerms_mulTerms (l₁ l₂ : List (R × List α)) :
         mul_add, MvPolynomial.monomial_mul_monomial]
       simp only [add_assoc, add_left_comm]
   induction l₁ with
-  | nil => simp [mulTerms, evalTerms_nil]
+  | nil => simp [evalTerms_nil]
   | cons t₁ l₁ ih =>
-    rw [mulTerms, List.foldr_cons, inner, ← mulTerms, ih, evalTerms_cons, add_mul]
-
-private theorem isCanonical_mulTerms (l₁ l₂ : List (R × List α)) :
-    IsCanonical (mulTerms l₁ l₂) := by
-  have inner (t₁ : R × List α) (l : List (R × List α))
-      (acc : List (R × List α)) (hacc : IsCanonical acc) :
-      IsCanonical (l.foldr (fun t₂ acc' =>
-        commInsertTerm (t₁.1 * t₂.1, (t₁.2 ++ t₂.2).insertionSort (· ≤ ·)) acc') acc) := by
-    induction l with
-    | nil => exact hacc
-    | cons t₂ l ih =>
-      exact isCanonical_commInsertTerm (List.pairwise_insertionSort (· ≤ ·) (t₁.2 ++ t₂.2)) ih
-  induction l₁ with
-  | nil => exact isCanonical_nil
-  | cons t₁ l₁ ih => exact inner t₁ l₂ _ ih
+    rw [mulTerms_def, List.foldr_cons, inner, ← mulTerms_def, ih, evalTerms_cons, add_mul]
 
 /-- Compute the canonical sorted term list of a pre-term modulo commutative polynomial
 relations. -/
 def commTerms : Pre R α → List (R × List α)
   | ofScalar c => if c = 0 then [] else [(c, [])]
   | of i => if (1 : R) = 0 then [] else [(1, [i])]
-  | add p q => (commTerms p).foldr commInsertTerm (commTerms q)
-  | mul p q => (commTerms p).foldr (fun t₁ acc =>
-      (commTerms q).foldr (fun t₂ acc' =>
-        commInsertTerm (t₁.1 * t₂.1, (t₁.2 ++ t₂.2).insertionSort (· ≤ ·)) acc') acc) []
+  | add p q => addTerms (commTerms p) (commTerms q)
+  | mul p q => mulTerms (commTerms p) (commTerms q)
 
 @[simp] theorem commTerms_ofScalar (c : R) :
     commTerms (ofScalar c : Pre R α) = if c = 0 then [] else [(c, [])] := (rfl)
 @[simp] theorem commTerms_of (i : α) :
     commTerms (of i : Pre R α) = if (1 : R) = 0 then [] else [(1, [i])] := (rfl)
 @[simp] theorem commTerms_add (p q : Pre R α) :
-    commTerms (add p q) = (commTerms p).foldr commInsertTerm (commTerms q) := (rfl)
+    commTerms (add p q) = addTerms (commTerms p) (commTerms q) := (rfl)
 @[simp] theorem commTerms_mul (p q : Pre R α) :
-    commTerms (mul p q) = (commTerms p).foldr (fun t₁ acc =>
-      (commTerms q).foldr (fun t₂ acc' =>
-        commInsertTerm (t₁.1 * t₂.1, (t₁.2 ++ t₂.2).insertionSort (· ≤ ·)) acc') acc) [] := (rfl)
+    commTerms (mul p q) = mulTerms (commTerms p) (commTerms q) := (rfl)
 
 private theorem evalTerms_commTerms (e : Pre R α) :
     evalTerms (commTerms e) = liftFun R α (MvPolynomial.X (R := R)) e := by
@@ -507,11 +538,9 @@ private theorem evalTerms_commTerms (e : Pre R α) :
       exact Subsingleton.elim _ _
     · simp [evalTerms_nil, evalTerms_cons, MvPolynomial.X]
   | add p q hp hq =>
-    rw [commTerms_add]
-    exact (evalTerms_addTerms _ _).trans (by simp [hp, hq])
+    rw [commTerms_add, evalTerms_addTerms, hp, hq, liftFun_add]
   | mul p q hp hq =>
-    rw [commTerms_mul]
-    exact (evalTerms_mulTerms _ _).trans (by simp [hp, hq])
+    rw [commTerms_mul, evalTerms_mulTerms, hp, hq, liftFun_mul]
 
 /-- `commTerms e` is always a canonical term list. -/
 theorem isCanonical_commTerms (e : Pre R α) : IsCanonical (commTerms e) := by
@@ -526,8 +555,12 @@ theorem isCanonical_commTerms (e : Pre R α) : IsCanonical (commTerms e) := by
     split_ifs with h
     · exact isCanonical_nil
     · exact ⟨List.pairwise_singleton _ _, by simp [h]⟩
-  | add p q hp hq => exact isCanonical_addTerms (fun t ht => (hp.2 t ht).2) hq
-  | mul _ _ _ _ => exact isCanonical_mulTerms _ _
+  | add p q hp hq =>
+    rw [commTerms_add]
+    exact isCanonical_addTerms (fun t ht => (hp.2 t ht).2) hq
+  | mul _ _ _ _ =>
+    rw [commTerms_mul]
+    exact isCanonical_mulTerms _ _
 
 omit [DecidableEq R] in
 private theorem coeff_evalTerms_eq_iff_mem {l : List (R × List α)} (hl : IsCanonical l)

@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Computability.RE
-public import TauCeti.NumberTheory.Dioph.Coding
+public import TauCeti.Computability.Primrec.FreeAlgebra
 public import TauCeti.NumberTheory.Dioph.NormalForm
 import TauCeti.Computability.Primrec.Basic
+import TauCeti.Computability.Primrec.Int
 import TauCeti.Computability.RE
 import TauCeti.Data.List.OfFn
 
@@ -16,26 +17,25 @@ import TauCeti.Data.List.OfFn
 # Diophantine sets are recursively enumerable
 
 Given a finite syntactic code `e : FreeAlgebra.Pre ℤ (Fin n ⊕ ℕ)` for an integer polynomial in
-`n` free variables and natural-number witness indices, searching over `List ℕ` via `REPred.exists`
-(using Mathlib's native `Primcodable`/`Denumerable` encoding of lists, whose enumeration
-`Denumerable.ofNat (List ℕ)` is primitive recursive by `Primrec.ofNat` and visits every tuple by
-`Denumerable.ofNat_encode`) and halting when the list has length `m` and `e` evaluates to `0`
-defines a recursively enumerable predicate (`REPred`), uniformly in the code, witness arity and
-input. In both uniform searches, witness indices `j ≥ m` outside the supplied arity `m` are
-silently assigned `0`; in particular, `m = 0` sets every witness variable to `0` without requiring
-the expressions to be witness-free.
+`n` free variables and natural-number witness indices, a witness arity `m : ℕ`, and an input tuple
+`x : Fin n → ℕ`, the existence of a length-`m` witness tuple `y : Fin m → ℕ` making `e` evaluate
+to `0` is recursively enumerable (`REPred`), uniformly in `(e, m, x)`. The search runs via
+`REPred.exists_ofFn` and `REPred.exists` (which uniformizes c.e. relations using `decode` and
+`Nat.rfindOpt`). In both uniform searches, witness indices `j ≥ m` outside the supplied arity `m`
+are silently assigned `0`; in particular, `m = 0` sets every witness variable to `0` without
+requiring the expressions to be witness-free.
 
 Combined with the finite Diophantine normal form (`Dioph.exists_fin_mvPolynomial`), this shows
 that every Diophantine subset of `Fin n → ℕ` is recursively enumerable (`Dioph.rePred`), which is
-one direction of the theorem of Matiyasevich, Robinson, Davis and Putnam. The zero-witness case
-reduces directly to a primitive-recursive equality test (`primrecPred_liftFun_nat_eq_zero`,
-`primrecPred_liftFun_int_eq_zero`), and the analogous uniform witness search holds for
-finite systems of polynomial equations with integer witnesses.
+one direction of the theorem of Matiyasevich, Robinson, Davis and Putnam. Separately, for
+witness-free codes over `Fin n`, testing vanishing at an input tuple is primitive recursive
+(`primrecPred_liftFun_nat_eq_zero`, `primrecPred_liftFun_int_eq_zero`), and the analogous uniform
+witness search holds for finite systems of polynomial equations with integer witnesses.
 
 ## Main results
 
 * `TauCeti.primrecPred_liftFun_nat_eq_zero`, `TauCeti.primrecPred_liftFun_int_eq_zero`:
-  zero-witness evaluation is primitive recursive.
+  standalone primitive-recursive zero tests for witness-free codes over `Fin n`.
 * `TauCeti.rePred_exists_liftFun_nat_eq_zero`: uniform witness search over `ℕ`.
 * `MvPolynomial.rePred_exists_eval_nat_eq_zero`: for a fixed integer polynomial `p`, the set of
   natural tuples `x` such that `p (x, y) = 0` has a natural solution `y` is recursively
@@ -57,16 +57,16 @@ public section
 
 namespace TauCeti
 
-/-- In the zero-witness case over `ℕ`, testing whether a coded polynomial vanishes at an input
-tuple is primitive recursive. -/
+/-- For a witness-free code over `Fin n`, testing whether it vanishes at a natural input tuple
+(cast to `ℤ`) is primitive recursive. -/
 theorem primrecPred_liftFun_nat_eq_zero (n : ℕ) :
     PrimrecPred fun p : FreeAlgebra.Pre ℤ (Fin n) × (Fin n → ℕ) =>
       FreeAlgebra.liftFun ℤ (Fin n) ((Nat.cast : ℕ → ℤ) ∘ p.2) p.1 = 0 :=
   Primrec.eq.comp ((FreeAlgebra.primrec₂_liftFun_int_fin_nat n).comp Primrec.snd Primrec.fst)
     (Primrec.const 0)
 
-/-- In the zero-witness case over `ℤ`, testing whether a coded polynomial vanishes at an input
-tuple is primitive recursive. -/
+/-- For a witness-free code over `Fin n`, testing whether it vanishes at an integer input tuple is
+primitive recursive. -/
 theorem primrecPred_liftFun_int_eq_zero (n : ℕ) :
     PrimrecPred fun p : FreeAlgebra.Pre ℤ (Fin n) × (Fin n → ℤ) =>
       FreeAlgebra.liftFun ℤ (Fin n) p.2 p.1 = 0 :=
@@ -101,6 +101,14 @@ theorem rePred_exists_liftFun_nat_eq_zero (n : ℕ) :
     heval.computablePred.to_re).of_eq fun p =>
       exists_congr fun y => by simp only [List.getD_ofFn]
 
+private theorem sumElim_zeroExtend_comp_map_val {α β : Type*} [Zero β] {m : ℕ}
+    (x : α → β) (y : Fin m → β) :
+    (Sum.elim x fun j => if h : j < m then y ⟨j, h⟩ else 0) ∘ Sum.map id Fin.val =
+      Sum.elim x y := by
+  ext (i | j)
+  · rfl
+  · simp [j.isLt]
+
 /-- For any integer polynomial `p` in `n` free variables and `m` witness variables, the set of
 natural tuples `x` for which `p (x, y) = 0` has a natural solution `y` is recursively
 enumerable. -/
@@ -117,12 +125,8 @@ theorem _root_.MvPolynomial.rePred_exists_eval_nat_eq_zero {n m : ℕ}
     (rePred_exists_liftFun_nat_eq_zero n).comp
       ((Computable.const (e', m)).pair Computable.id)
   refine hre.of_eq fun x => exists_congr fun y => ?_
-  have harg : ((Nat.cast : ℕ → ℤ) ∘ Sum.elim x fun j => if h : j < m then y ⟨j, h⟩ else 0) ∘
-      Sum.map id Fin.val = (Nat.cast : ℕ → ℤ) ∘ Sum.elim x y := by
-    ext (i | j)
-    · rfl
-    · simp [j.isLt]
-  rw [← he, FreeAlgebra.eval_liftFun_X, FreeAlgebra.liftFun_map, harg]
+  rw [← he, FreeAlgebra.eval_liftFun_X, FreeAlgebra.liftFun_map, Function.comp_assoc,
+    sumElim_zeroExtend_comp_map_val]
 
 /-- **Uniform finite-system witness search over `ℤ`.** Given a finite list of polynomial
 expressions in `n` free variables and integer witness variables, a witness arity `m`, and an input
@@ -175,12 +179,8 @@ theorem rePred_exists_forall_mvPolynomial_eval_int_eq_zero {n m r : ℕ}
   refine hre.of_eq fun x => exists_congr fun y => ?_
   simp only [es, List.forall_mem_ofFn_iff]
   refine forall_congr' fun j => ?_
-  have harg : (Sum.elim x fun k => if h : k < m then y ⟨k, h⟩ else 0) ∘
-      Sum.map id Fin.val = Sum.elim x y := by
-    ext (i | k)
-    · rfl
-    · simp [k.isLt]
-  rw [← he j, FreeAlgebra.eval_liftFun_X, FreeAlgebra.liftFun_map, harg]
+  rw [← he j, FreeAlgebra.eval_liftFun_X, FreeAlgebra.liftFun_map,
+    sumElim_zeroExtend_comp_map_val]
 
 end TauCeti
 
