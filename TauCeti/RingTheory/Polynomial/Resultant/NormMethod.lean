@@ -463,9 +463,7 @@ theorem finite_setOf_not_separable_adjoinRootNorm_comp (hP : P.Monic) (hPsep : P
       (f.comp (X - C (algebraMap K (AdjoinRoot P) s * AdjoinRoot.root P)))).Separable}.Finite := by
   classical
   set Ω := AlgebraicClosure K
-  have hsplit : (P.aroots Ω).card = P.natDegree := by
-    rw [aroots_def, ← (IsAlgClosed.splits (P.map (algebraMap K Ω))).natDegree_eq_card_roots,
-      natDegree_map]
+  have hsplit : (P.aroots Ω).card = P.natDegree := IsAlgClosed.card_aroots_eq_natDegree
   have hroot (β : (P.aroots Ω).toFinset) : P.eval₂ (algebraMap K Ω) β = 0 := by
     rw [← aeval_def]
     exact (mem_aroots'.1 (Multiset.mem_toFinset.1 β.property)).2
@@ -535,9 +533,7 @@ theorem irreducible_gcd_of_dvd_of_squarefree_adjoinRootNorm (hP : P.Monic)
     [Fact (Irreducible P)] {f : (AdjoinRoot P)[X]} (hN : Squarefree (adjoinRootNorm hP f))
     {G : K[X]} (hG : Irreducible G) (hGN : G ∣ adjoinRootNorm hP f) :
     Irreducible (gcd f (G.map (algebraMap K (AdjoinRoot P)))) := by
-  have hf : f ≠ 0 := by
-    rintro rfl
-    exact hN.ne_zero (adjoinRootNorm_zero hP (Fact.out : Irreducible P).natDegree_pos.ne')
+  have hf : f ≠ 0 := (adjoinRootNorm_eq_zero_iff hP).not.1 hN.ne_zero
   refine irreducible_iff.2 ⟨fun hu ↦ ?_, fun a b hab ↦ ?_⟩
   · -- `G` divides the norm of some irreducible factor of `f`, and this factor divides the gcd
     have h : G ∣ ((normalizedFactors f).map (adjoinRootNorm hP)).prod := by
