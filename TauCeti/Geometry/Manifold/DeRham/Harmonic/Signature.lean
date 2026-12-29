@@ -58,7 +58,8 @@ Seiberg–Witten deformation complex, with the positive index of inertia of the 
 * **The indices of inertia.** By Sylvester's law of inertia, the positive index of `Q` is the
   dimension of the self-dual harmonic forms
   (`TauCeti.deRhamCohomology.sigPos_intersectionForm`), and its negative index that of the
-  anti-self-dual harmonic forms (`TauCeti.deRhamCohomology.sigNeg_intersectionForm`). The space
+  anti-self-dual harmonic forms (`TauCeti.deRhamCohomology.sigNeg_intersectionForm`), in every
+  middle degree: for odd `p` both sides vanish, since `Q` is alternating and `⋆⋆ = -1`. The space
   of self-dual harmonic forms depends on the metric; its dimension does not.
 * **Orientation reversal.** Reversing the orientation negates `Q`, so it interchanges the two
   indices in every middle degree, with no metric
@@ -449,12 +450,33 @@ theorem isCompl_selfDualClasses_antiSelfDualClasses (hk : Even (k + 1)) :
     (mem_selfDualClasses.2 ⟨φ, SmoothForm.selfDualPart_mem_selfDualForms o hk _, rfl⟩)
     (mem_antiSelfDualClasses.2 ⟨ψ, SmoothForm.antiSelfDualPart_mem_antiSelfDualForms o hk _, rfl⟩)
 
-/-- **`b₂⁺` is the positive index of inertia of the intersection form.** In even middle degree,
-the positive index of the intersection form on `H^p_dR(M)` is the dimension of the self-dual
-harmonic `p`-forms, whatever the metric. -/
-theorem sigPos_intersectionForm (hk : Even (k + 1)) :
+/-- In odd middle degree the intersection form is alternating, so its quadratic form vanishes. -/
+private theorem toQuadraticMap_intersectionForm_of_odd (hk : Odd (k + 1)) :
+    (intersectionForm o).toQuadraticMap = 0 := by
+  ext x
+  have h := intersectionForm_swap o x x
+  rw [(hk.mul hk).neg_one_pow, neg_one_mul] at h
+  rw [LinearMap.BilinMap.toQuadraticMap_apply, QuadraticMap.zero_apply]
+  linarith
+
+/-- **`b₂⁺` is the positive index of inertia of the intersection form.** The positive index of
+the intersection form on `H^p_dR(M)` is the dimension of the self-dual harmonic `p`-forms,
+whatever the metric. In odd middle degree both sides vanish: the form is alternating, and
+`⋆⋆ = -1` leaves no nonzero self-dual form. -/
+theorem sigPos_intersectionForm :
     sigPos (intersectionForm o).toQuadraticMap =
       finrank ℝ ((harmonicForms o rfl).comap (SmoothForm.selfDualForms o).subtype) := by
+  rcases Nat.even_or_odd (k + 1) with hk | hk
+  swap
+  · -- For odd `k + 1`, `⋆⋆γ = -γ` and `⋆γ = γ` force `γ = 0`.
+    rw [toQuadraticMap_intersectionForm_of_odd o hk, QuadraticForm.sigPos_zero, eq_comm,
+      Submodule.finrank_eq_zero, eq_bot_iff]
+    rintro ⟨γ, hγ⟩ -
+    have h := SmoothForm.hodgeStar_hodgeStar o rfl rfl γ
+    rw [SmoothForm.mem_selfDualForms.1 hγ, SmoothForm.mem_selfDualForms.1 hγ,
+      (hk.mul hk).neg_one_pow] at h
+    rw [Submodule.mem_bot, Submodule.mk_eq_zero]
+    linear_combination (norm := module) (2⁻¹ : ℝ) • h
   have := o.finiteDimensional_deRhamCohomology
   rw [← finrank_selfDualClasses o]
   refine QuadraticForm.sigPos_eq_finrank_of_isCompl_of_posDef _
@@ -465,12 +487,24 @@ theorem sigPos_intersectionForm (hk : Even (k + 1)) :
   rw [LinearMap.BilinMap.toQuadraticMap_apply]
   exact (intersectionForm_self_neg_of_mem_antiSelfDualClasses o hx hx0).le
 
-/-- **`b₂⁻` is the negative index of inertia of the intersection form.** In even middle degree,
-the negative index of the intersection form on `H^p_dR(M)` is the dimension of the
-anti-self-dual harmonic `p`-forms. -/
-theorem sigNeg_intersectionForm (hk : Even (k + 1)) :
+/-- **`b₂⁻` is the negative index of inertia of the intersection form.** The negative index of
+the intersection form on `H^p_dR(M)` is the dimension of the anti-self-dual harmonic `p`-forms.
+In odd middle degree both sides vanish: the form is alternating, and `⋆⋆ = -1` leaves no nonzero
+anti-self-dual form. -/
+theorem sigNeg_intersectionForm :
     sigNeg (intersectionForm o).toQuadraticMap =
       finrank ℝ ((harmonicForms o rfl).comap (SmoothForm.antiSelfDualForms o).subtype) := by
+  rcases Nat.even_or_odd (k + 1) with hk | hk
+  swap
+  · -- For odd `k + 1`, `⋆⋆γ = -γ` and `⋆γ = -γ` force `γ = 0`.
+    rw [toQuadraticMap_intersectionForm_of_odd o hk, QuadraticForm.sigNeg_zero, eq_comm,
+      Submodule.finrank_eq_zero, eq_bot_iff]
+    rintro ⟨γ, hγ⟩ -
+    have h := SmoothForm.hodgeStar_hodgeStar o rfl rfl γ
+    rw [SmoothForm.mem_antiSelfDualForms.1 hγ, map_neg, SmoothForm.mem_antiSelfDualForms.1 hγ,
+      (hk.mul hk).neg_one_pow] at h
+    rw [Submodule.mem_bot, Submodule.mk_eq_zero]
+    linear_combination (norm := module) (2⁻¹ : ℝ) • h
   have := o.finiteDimensional_deRhamCohomology
   rw [← finrank_antiSelfDualClasses o]
   refine QuadraticForm.sigNeg_eq_finrank_of_isCompl_of_negDef _
@@ -496,7 +530,7 @@ theorem eq_zero_of_forall_intersectionForm_eq_zero_of_nonneg (hk : Even (k + 1))
     ((LinearMap.BilinForm.nondegenerate_toQuadraticMap_iff hsymm).2
       (intersectionForm_nondegenerate o))
     (posDef_restrict_selfDualClasses o)
-    ((sigPos_intersectionForm o hk).trans (finrank_selfDualClasses o).symm).le
+    ((sigPos_intersectionForm o).trans (finrank_selfDualClasses o).symm).le
     (LinearMap.BilinForm.mem_orthogonal_iff.2 fun a ha ↦ ?_)
     (by rwa [LinearMap.BilinMap.toQuadraticMap_apply])
   rw [QuadraticMap.polarBilin_apply_apply, LinearMap.BilinMap.polar_toQuadraticMap,

@@ -370,6 +370,7 @@ theorem orientationAt_complexSurfaceOrientation (hE : finrank ℂ E = 2) (x : M)
       (complexOrientation E).reindex ℝ E (finCongr (by rw [hE])) := by
   rw [complexSurfaceOrientation_def, Manifold.Orientation.orientationAt_reindex,
     orientationAt_complexManifoldOrientation_eq_complexOrientation]
+  rfl
 
 /-! ### The orientation lift indexed by the real dimension -/
 
