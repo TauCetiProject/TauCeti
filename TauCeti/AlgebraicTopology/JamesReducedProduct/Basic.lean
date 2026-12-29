@@ -76,10 +76,11 @@ or connectivity hypothesis:
 * The multiplication of `J X` is continuous on the compactly generated product `k(J X × J X)`: `J X`
   is an instance of `TauCeti.KContinuousMul`. So products of continuous families of reduced words
   over compactly generated spaces are continuous (`Continuous.mul_of_kContinuousMul`).
-* `TauCeti.JamesReducedProduct.continuous_letter_mul_prod`,
-  `TauCeti.JamesReducedProduct.continuous_map_prod`: for a continuous family of letters, or of based
-  maps, over a locally compact space `K`, the products with the letters, or the induced maps, are
-  jointly continuous on `J X × K`.
+* `TauCeti.JamesReducedProduct.continuous_mul_left_prod`,
+  `TauCeti.JamesReducedProduct.continuous_map_prod`: for a continuous family of reduced words over a
+  locally compact space `K`, or of based maps over a locally compact and compactly generated space
+  `K`, the left multiplications by the words, or the induced maps, are jointly continuous on
+  `J X × K`.
 * `TauCeti.JamesReducedProduct.range_mk`: the image of `Xʳ` is the set of reduced words of length
   at most `r`.
 * `TauCeti.JamesReducedProduct.isClosed_filtration`,
@@ -771,16 +772,13 @@ private theorem continuous_mul_right {K : Type v} [TopologicalSpace K] [LocallyC
   continuous_prod_iff.2 fun _ _ g =>
     (continuous_mk_mul g).comp ((hf.comp continuous_snd).prodMk continuous_fst)
 
-/-- Left multiplication by a continuous family of letters over a locally compact space `K` is
-jointly continuous with the right factor. The products of `K` with compact Hausdorff spaces are
-required to be compactly generated, which holds for locally compact Hausdorff spaces of the same
-universe and for the unit interval. -/
-theorem continuous_letter_mul_prod {K : Type v} [TopologicalSpace K] [LocallyCompactSpace K]
-    [∀ S : CompHaus.{u}, UCompactlyGeneratedSpace.{u} (S × K)] {g : K → X} (hg : Continuous g) :
-    Continuous fun p : JamesReducedProduct X x₀ × K => letter (g p.2) * p.1 := by
-  refine continuous_prod_iff.2 fun n S v => ?_
-  simp only [← mk_cons]
-  exact continuous_mk ((hg.comp continuous_snd).finCons (v.continuous.comp continuous_fst))
+/-- Left multiplication by a continuous family of reduced words over a locally compact space is
+jointly continuous with the right factor. -/
+theorem continuous_mul_left_prod {K : Type v} [TopologicalSpace K] [LocallyCompactSpace K]
+    {f : K → JamesReducedProduct X x₀} (hf : Continuous f) :
+    Continuous fun p : JamesReducedProduct X x₀ × K => f p.2 * p.1 :=
+  continuous_prod_iff.2 fun _ _ g => (continuous_mul_right (continuous_mk g.continuous)).comp
+    ((hf.comp continuous_snd).prodMk continuous_fst)
 
 /-- The James reduced product is a monoid in compactly generated spaces: the multiplication
 `k(J X × J X) → J X` is continuous on the compactly generated product. So the product of two
@@ -961,11 +959,10 @@ theorem map_eq_one_of_forall_eq (f : C(X, Y)) (hf : ∀ x, f x = y₀) (w : Jame
   | letter_mul x _ w ih => rw [map_mul, map_letter, hf, letter_basepoint, one_mul, ih]
 
 /-- The homomorphisms induced by a continuous family of based maps `F k : X → Y`, parametrized by a
-locally compact space `K`, are jointly continuous in the word and the parameter. As in
-`TauCeti.JamesReducedProduct.continuous_letter_mul_prod`, the products of `K` with compact
-Hausdorff spaces are required to be compactly generated. -/
+locally compact and compactly generated space `K`, are jointly continuous in the word and the
+parameter. -/
 theorem continuous_map_prod {K : Type v} [TopologicalSpace K] [LocallyCompactSpace K]
-    [∀ S : CompHaus.{u}, UCompactlyGeneratedSpace.{u} (S × K)] {F : K → C(X, Y)}
+    [UCompactlyGeneratedSpace.{u} K] {F : K → C(X, Y)}
     (hF : Continuous fun p : K × X => F p.1 p.2) (h₀ : ∀ k, F k x₀ = y₀) :
     Continuous fun p : JamesReducedProduct X x₀ × K => map (F p.2) (h₀ p.2) p.1 := by
   refine continuous_prod_iff.2 fun n S g => ?_

@@ -38,7 +38,7 @@ input to the splitting of `J X` into the smash powers of `X` after suspension.
 
 * `TauCeti.JamesReducedProduct.FiltrationWedge`: the wedge sum `⋁ᵣ J_(r+1) X / J_r X`.
 * `TauCeti.JamesReducedProduct.filtrationWedgeLetterMul`: multiplication by a letter on it, which
-  raises the word length by one.
+  carries the summand `J_(r+1) X / J_r X` to the next summand `J_(r+2) X / J_(r+1) X`.
 * `TauCeti.JamesReducedProduct.totalJamesHopf`: the total James–Hopf map.
 
 ## Main results
@@ -117,7 +117,7 @@ theorem filtrationWedgeLetterMul_base (x : X) :
 
 /-- Multiplication by the letter of the basepoint is constant. -/
 @[simp]
-theorem filtrationWedgeLetterMul_basepoint (z : FiltrationWedge X x₀) :
+theorem filtrationWedgeLetterMul_basepoint_left (z : FiltrationWedge X x₀) :
     filtrationWedgeLetterMul x₀ z = filtrationWedgeBase X x₀ := by
   induction z using WedgeSum.ind with
   | base => simp
@@ -130,8 +130,9 @@ theorem filtrationWedgeLetterMul_eq_base_iff {x : X} (hx : x ≠ x₀) {z : Filt
   | base => simp
   | incl r z => simp [filtrationQuotientLetterMul_eq_basepoint_iff hx]
 
-/-- Multiplication by a letter raises the word length by one: it carries the projection to the
-summand `J_(r+1) X / J_r X` to the projection to the next summand. -/
+/-- Left multiplication by a letter on the wedge carries the summand `J_(r+1) X / J_r X` to the
+next summand `J_(r+2) X / J_(r+1) X`: followed by the projection to the latter, it is the projection
+to the former followed by multiplication by the letter. -/
 @[simp]
 theorem filtrationWedgeProj_succ_letterMul (x : X) (r : ℕ) (z : FiltrationWedge X x₀) :
     filtrationWedgeProj X x₀ (r + 1) (filtrationWedgeLetterMul x z) =
@@ -144,7 +145,8 @@ theorem filtrationWedgeProj_succ_letterMul (x : X) (r : ℕ) (z : FiltrationWedg
     · rw [filtrationWedgeLetterMul_incl, WedgeSum.proj_incl_of_ne (by simpa using h),
         WedgeSum.proj_incl_of_ne h, filtrationQuotientLetterMul_basepoint]
 
-/-- No product `x w` with `w ≠ 1` has length one. -/
+/-- Left multiplication by a letter on the wedge has trivial projection to the first summand
+`J₁ X / J₀ X`. -/
 @[simp]
 theorem filtrationWedgeProj_zero_letterMul (x : X) (z : FiltrationWedge X x₀) :
     filtrationWedgeProj X x₀ 0 (filtrationWedgeLetterMul x z) =
@@ -154,10 +156,10 @@ theorem filtrationWedgeProj_zero_letterMul (x : X) (z : FiltrationWedge X x₀) 
   | incl s z => rw [filtrationWedgeLetterMul_incl, WedgeSum.proj_incl_of_ne s.succ_ne_zero]
 
 /-- Multiplication by a letter on the wedge of the filtration quotients is jointly continuous when
-the letter runs through a continuous family parametrized by a locally compact space, under the
-hypothesis of `TauCeti.JamesReducedProduct.continuous_letter_mul_prod`. -/
+the letter runs through a continuous family parametrized by a locally compact and compactly
+generated space. -/
 theorem continuous_filtrationWedgeLetterMul {K : Type v} [TopologicalSpace K]
-    [LocallyCompactSpace K] [∀ S : CompHaus.{u}, UCompactlyGeneratedSpace.{u} (S × K)]
+    [LocallyCompactSpace K] [UCompactlyGeneratedSpace.{u} K]
     {g : K → X} (hg : Continuous g) :
     Continuous fun p : K × FiltrationWedge X x₀ => filtrationWedgeLetterMul (g p.1) p.2 := by
   let F (r : ℕ) : C(K × (filtrationPair X x₀ r).ordinaryPairQuotient, FiltrationWedge X x₀) :=
@@ -210,8 +212,8 @@ private theorem totalJamesHopfStep_basepoint :
     totalJamesHopfStep x₀ x₀ = 1 := by
   funext u
   rw [totalJamesHopfStep, filtrationWedgeLetter_eq_base_iff.2 rfl, letter_basepoint, one_mul,
-    map_eq_one_of_forall_eq _ filtrationWedgeLetterMul_basepoint, one_mul, Function.End.one_def,
-    id]
+    map_eq_one_of_forall_eq _ filtrationWedgeLetterMul_basepoint_left, one_mul,
+    Function.End.one_def, id]
 
 /-- The total James–Hopf map as a function. The steps are self-maps, the step of the basepoint is
 the identity, so they define an action of the monoid `J X`; the map is the orbit of `1`. -/
@@ -260,8 +262,10 @@ def totalJamesHopf : C(JamesReducedProduct X x₀,
 theorem totalJamesHopf_one : totalJamesHopf x₀ (1 : JamesReducedProduct X x₀) = 1 :=
   totalJamesHopfFun_one
 
-/-- **The recursion for the total James–Hopf map**: the nonempty subwords of `x w` are `x`, the
-words `x v` for the nonempty subwords `v` of `w`, and the nonempty subwords of `w`. -/
+/-- **The recursion for the total James–Hopf map**, `H (x w) = [x] · (x ∧ H w) · H w`. For a letter
+`x` other than the basepoint, the nonempty subwords of `x w` are `x`, the words `x v` for the
+nonempty subwords `v` of `w`, and the nonempty subwords of `w`; for the basepoint, the first two
+factors are trivial. -/
 theorem totalJamesHopf_letter_mul (x : X) (w : JamesReducedProduct X x₀) :
     totalJamesHopf x₀ (letter x * w) =
       letter (filtrationWedgeLetter x₀ x) *
@@ -269,14 +273,16 @@ theorem totalJamesHopf_letter_mul (x : X) (w : JamesReducedProduct X x₀) :
           totalJamesHopf x₀ w :=
   totalJamesHopfFun_letter_mul x w
 
-/-- The only nonempty subword of a one-letter word is the word itself. -/
+/-- The total James–Hopf map sends the letter `x` to the letter `x`, read in the summand
+`J₁ X / J₀ X`. -/
 @[simp]
 theorem totalJamesHopf_letter (x : X) :
     totalJamesHopf x₀ (letter x : JamesReducedProduct X x₀) =
       letter (filtrationWedgeLetter x₀ x) := by
   simpa using totalJamesHopf_letter_mul (x₀ := x₀) x 1
 
-/-- The nonempty subwords of `x y` are `x`, `x y` and `y`. -/
+/-- The total James–Hopf map on a product of two letters. If neither is the basepoint, the nonempty
+subwords of `x y` are `x`, `x y` and `y`. -/
 theorem totalJamesHopf_letter_mul_letter (x y : X) :
     totalJamesHopf x₀ (letter x * letter y : JamesReducedProduct X x₀) =
       letter (filtrationWedgeLetter x₀ x) *

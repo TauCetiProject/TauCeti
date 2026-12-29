@@ -6,53 +6,47 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.JamesReducedProduct.JamesHopf.Total
-public import TauCeti.AlgebraicTopology.JamesReducedProduct.JamesMap
+public import TauCeti.AlgebraicTopology.JamesReducedProduct.SuspensionAdjoint
 import Mathlib.RingTheory.PowerSeries.PiTopology
-import TauCeti.Topology.Algebra.ContinuousMonoidHom.Homotopy
 
 /-!
-# The adjoint of the total James–Hopf map
+# The splitting map of the suspended James reduced product
 
 Let `(X, x₀)` be a pointed space whose basepoint is the zero set of a continuous function
-`X → ℝ≥0`, for instance a CW complex. A based map `φ : A → J X` into the James reduced product gives
-a based map `A → Ω(ΣX)` through the James map, hence by adjunction a based map `ΣA → ΣX`,
-`[a, s] ↦ j(φ a)(s)` (`TauCeti.JamesReducedProduct.suspensionAdjoint`). The lengths of the meridians
-used by the James map do not matter up to based homotopy.
-
-Applied to the total James–Hopf map `H : J X → J(⋁ᵣ J_(r+1) X / J_r X)`, this construction gives the
-map
+`X → ℝ≥0`, for instance a CW complex. The adjoint
+(`TauCeti.JamesReducedProduct.suspensionAdjoint`) of the total James–Hopf map
+`H : J X → J(⋁ᵣ J_(r+1) X / J_r X)` is a map
 
 `Σ(J X) → Σ(⋁ᵣ J_(r+1) X / J_r X)`
 
 (`TauCeti.JamesReducedProduct.suspensionSplittingMap`) that compares the suspension of `J X` with
 the suspension of the wedge of the smash powers `J_(r+1) X / J_r X ≅ X^{∧ (r + 1)}`. Its two main
-properties say that it is triangular for the word-length filtration, with the identity on the
-diagonal. For every `r`, its composite with the projection to the summand `Σ(J_(r+1) X / J_r X)`
+properties say that it is triangular for the word-length filtration, up to based homotopy, with the
+suspended collapses `Σ(J_(r+1) X) → Σ(J_(r+1) X / J_r X)` on the diagonal. For every `r`, its
+composite with the projection to the summand `Σ(J_(r+1) X / J_r X)`
 
 * restricts on `Σ(J_(r+1) X)`, up to based homotopy, to the suspension of the collapse
   `J_(r+1) X → J_(r+1) X / J_r X`
-  (`TauCeti.JamesReducedProduct.map_proj_comp_suspensionSplittingMap_homotopicRel`);
+  (`TauCeti.JamesReducedProduct.map_proj_comp_suspensionSplittingMap_comp_map_homotopicRel_map`);
 * is null-homotopic on `Σ(J_r X)`
-  (`TauCeti.JamesReducedProduct.map_proj_comp_suspensionSplittingMap_homotopicRel_const`).
+  (`TauCeti.JamesReducedProduct.map_proj_comp_suspensionSplittingMap_comp_map_homotopicRel_const`).
 
 In particular the suspended collapse `Σ(J_(r+1) X) → Σ(J_(r+1) X / J_r X)` extends over `Σ(J X)` up
 to homotopy, although the collapse itself in general does not extend over `J X`.
 
 ## Main definitions
 
-* `TauCeti.JamesReducedProduct.suspensionAdjoint`: the map `ΣA → ΣX` adjoint to `A → J X`.
 * `TauCeti.JamesReducedProduct.suspensionSplittingMap`: the map
   `Σ(J X) → Σ(⋁ᵣ J_(r+1) X / J_r X)`.
 
 ## Main results
 
-* `TauCeti.JamesReducedProduct.map_comp_suspensionAdjoint_homotopicRel`: naturality of the adjoint
-  in `X`, up to based homotopy and for arbitrary lengths of the meridians.
 * `TauCeti.JamesReducedProduct.exists_filtrationWedge_eq_zero_iff`: if the basepoint of `X` is the
   zero set of a continuous function `X → ℝ≥0`, then so is the wedge point of
   `⋁ᵣ J_(r+1) X / J_r X`, so that `suspensionSplittingMap` exists.
-* `TauCeti.JamesReducedProduct.map_proj_comp_suspensionSplittingMap_homotopicRel` and
-  `TauCeti.JamesReducedProduct.map_proj_comp_suspensionSplittingMap_homotopicRel_const`.
+* `TauCeti.JamesReducedProduct.map_proj_comp_suspensionSplittingMap_comp_map_homotopicRel_map` and
+  `TauCeti.JamesReducedProduct.map_proj_comp_suspensionSplittingMap_comp_map_homotopicRel_const`:
+  the projections of the splitting map on the suspended stages.
 * `TauCeti.JamesReducedProduct.map_comp_suspensionSplittingMap_homotopicRel`: naturality of
   the splitting map, up to based homotopy.
 
@@ -67,7 +61,7 @@ public section
 
 noncomputable section
 
-universe u v w
+universe u
 
 open Set Topology
 open scoped unitInterval NNReal
@@ -79,83 +73,6 @@ namespace JamesReducedProduct
 open ReducedSuspension (basepoint)
 
 variable {X : Type u} [TopologicalSpace X] {x₀ : X}
-
-/-! ### Adjoints of maps into the James reduced product -/
-
-section Adjoint
-
-variable {A : Type v} [TopologicalSpace A] {a₀ : A} {B : Type w} [TopologicalSpace B] {b₀ : B}
-  (u : C(X, ℝ≥0)) (hu : ∀ x, u x = 0 ↔ x = x₀)
-
-/-- The map `ΣA → ΣX` **adjoint** to a based map `φ : A → J X`: the point `[a, s]` goes to the
-value at `s` of the image of `φ a` under the James map `J X → Ωᴹ(ΣX)`, normalized to the unit
-interval. The function `u` prescribes the lengths of the meridians in the James map. -/
-def suspensionAdjoint (φ : C(A, JamesReducedProduct X x₀)) (hφ : φ a₀ = 1) :
-    C(ReducedSuspension A a₀, ReducedSuspension X x₀) :=
-  ReducedSuspension.ofLoop ⟨fun a ↦ (jamesMap u hu (φ a)).toPath, by fun_prop⟩ (by simp [hφ])
-
-@[simp]
-theorem suspensionAdjoint_mk (φ : C(A, JamesReducedProduct X x₀)) (hφ : φ a₀ = 1) (p : A × I) :
-    suspensionAdjoint u hu φ hφ (.mk p) = (jamesMap u hu (φ p.1)).toPath p.2 :=
-  ReducedSuspension.ofLoop_mk _ _ p
-
-@[simp]
-theorem suspensionAdjoint_basepoint (φ : C(A, JamesReducedProduct X x₀)) (hφ : φ a₀ = 1) :
-    suspensionAdjoint u hu φ hφ basepoint = basepoint :=
-  ReducedSuspension.ofLoop_basepoint _ _
-
-/-- The adjoint is natural in the source. -/
-theorem suspensionAdjoint_comp_map (φ : C(A, JamesReducedProduct X x₀)) (hφ : φ a₀ = 1)
-    (f : C(B, A)) (hf : f b₀ = a₀) :
-    (suspensionAdjoint u hu φ hφ).comp (ReducedSuspension.map f hf) =
-      suspensionAdjoint u hu (φ.comp f) (by rw [ContinuousMap.comp_apply, hf, hφ]) :=
-  ReducedSuspension.continuousMap_ext fun p ↦ by simp
-
-/-- The adjoint of a family of one-letter words is the suspension of the family of letters. -/
-theorem suspensionAdjoint_eq_map (φ : C(A, JamesReducedProduct X x₀)) (g : C(A, X))
-    (hg : g a₀ = x₀) (h : ∀ a, φ a = letter (g a)) :
-    suspensionAdjoint u hu φ (by rw [h, hg, letter_basepoint]) = ReducedSuspension.map g hg :=
-  ReducedSuspension.continuousMap_ext fun p ↦ by
-    rw [suspensionAdjoint_mk, h, toPath_jamesMap_letter, ReducedSuspension.meridian_apply,
-      ReducedSuspension.map_mk]
-
-/-- The adjoint of the constant map at the empty word is constant. -/
-theorem suspensionAdjoint_eq_const (φ : C(A, JamesReducedProduct X x₀)) (h : ∀ a, φ a = 1) :
-    suspensionAdjoint u hu φ (h a₀) = .const _ basepoint :=
-  ReducedSuspension.continuousMap_ext fun p ↦ by simp [h]
-
-variable {Y : Type u} [TopologicalSpace Y] {y₀ : Y}
-
-/-- **Naturality of the adjoint in the target**, up to based homotopy: for a based map `g : X → Y`,
-the composite of the adjoint of `φ : A → J X` with `Σg` is homotopic to the adjoint of `J g ∘ φ`,
-whatever the lengths `u` and `u'` of the meridians. -/
-theorem map_comp_suspensionAdjoint_homotopicRel (φ : C(A, JamesReducedProduct X x₀)) (hφ : φ a₀ = 1)
-    (g : C(X, Y)) (hg : g x₀ = y₀) (u' : C(Y, ℝ≥0)) (hu' : ∀ y, u' y = 0 ↔ y = y₀) :
-    ((ReducedSuspension.map g hg).comp (suspensionAdjoint u hu φ hφ)).HomotopicRel
-      (suspensionAdjoint u' hu' ((map g hg).toContinuousMap.comp φ) (by simp [hφ]))
-      {(basepoint : ReducedSuspension A a₀)} := by
-  have h := (jamesMap_comp_map_homotopicWith u hu g hg u' hu').homotopicRel_one.symm.precomp φ
-  replace h := h.mono (T := {a₀}) (singleton_subset_iff.2 hφ)
-  have h' := (h.comp_continuousMap ⟨_, MooreLoopSpace.continuous_toPath⟩).reducedSuspension_ofLoop
-    (by simp [hφ]) (by simp [hφ])
-  convert h' using 1
-  · exact ReducedSuspension.continuousMap_ext fun p ↦ by simp [MooreLoopSpace.toPath_apply]
-  · exact ReducedSuspension.continuousMap_ext fun p ↦ by simp
-
-/-- **The adjoint does not depend on the lengths of the meridians**, up to based homotopy. -/
-theorem suspensionAdjoint_homotopicRel (φ : C(A, JamesReducedProduct X x₀)) (hφ : φ a₀ = 1)
-    (u' : C(X, ℝ≥0)) (hu' : ∀ x, u' x = 0 ↔ x = x₀) :
-    (suspensionAdjoint u hu φ hφ).HomotopicRel (suspensionAdjoint u' hu' φ hφ)
-      {(basepoint : ReducedSuspension A a₀)} := by
-  have h := map_comp_suspensionAdjoint_homotopicRel u hu φ hφ (.id X) (ContinuousMap.id_apply x₀)
-    u' hu'
-  have hφ' : (map (.id X) (ContinuousMap.id_apply x₀)).toContinuousMap.comp φ = φ :=
-    ContinuousMap.ext fun a ↦ by simp
-  have hid : ReducedSuspension.map (.id X) (ContinuousMap.id_apply x₀) =
-      .id (ReducedSuspension X x₀) := ReducedSuspension.map_id
-  simpa only [hφ', hid, ContinuousMap.id_comp] using h
-
-end Adjoint
 
 /-! ### Lengths of meridians on the wedge of the filtration quotients -/
 
@@ -255,7 +172,8 @@ theorem suspensionSplittingMap_basepoint :
 
 /-- On the stage `J_s X`, the splitting map followed by the projection to the `r`-th summand is
 homotopic to the adjoint of the total James–Hopf map followed by that projection. -/
-private theorem map_proj_comp_suspensionSplittingMap_comp_map_homotopicRel (r s : ℕ) :
+private theorem map_proj_comp_suspensionSplittingMap_comp_map_homotopicRel_suspensionAdjoint
+    (r s : ℕ) :
     (((ReducedSuspension.map (filtrationWedgeProj X x₀ r) (WedgeSum.proj_base r)).comp
         (suspensionSplittingMap u hu)).comp
       (ReducedSuspension.map (x₀ := (⟨1, one_mem_filtration s⟩ : filtration X x₀ s))
@@ -270,7 +188,7 @@ private theorem map_proj_comp_suspensionSplittingMap_comp_map_homotopicRel (r s 
 /-- **The splitting map on the stages.** On `Σ(J_(r+1) X)`, the splitting map followed by the
 projection to the summand `Σ(J_(r+1) X / J_r X)` is homotopic, relative to the basepoint, to the
 suspension of the collapse `J_(r+1) X → J_(r+1) X / J_r X`. -/
-theorem map_proj_comp_suspensionSplittingMap_homotopicRel (r : ℕ) :
+theorem map_proj_comp_suspensionSplittingMap_comp_map_homotopicRel_map (r : ℕ) :
     (((ReducedSuspension.map (filtrationWedgeProj X x₀ r) (WedgeSum.proj_base r)).comp
         (suspensionSplittingMap u hu)).comp
       (ReducedSuspension.map
@@ -279,18 +197,20 @@ theorem map_proj_comp_suspensionSplittingMap_homotopicRel (r : ℕ) :
       (ReducedSuspension.map (filtrationPair X x₀ r).ordinaryPairQuotientπ.hom
         (filtrationPair_ordinaryPairQuotientπ_eq_basepoint_iff.2 (one_mem_filtration r)))
       {basepoint} := by
-  convert map_proj_comp_suspensionSplittingMap_comp_map_homotopicRel u hu r (r + 1) using 1
+  convert map_proj_comp_suspensionSplittingMap_comp_map_homotopicRel_suspensionAdjoint
+    u hu r (r + 1) using 1
   exact (suspensionAdjoint_eq_map _ _ _ _ _ map_proj_totalJamesHopf).symm
 
 /-- On `Σ(J_r X)`, the splitting map followed by the projection to the summand
 `Σ(J_(r+1) X / J_r X)` is null-homotopic relative to the basepoint. -/
-theorem map_proj_comp_suspensionSplittingMap_homotopicRel_const (r : ℕ) :
+theorem map_proj_comp_suspensionSplittingMap_comp_map_homotopicRel_const (r : ℕ) :
     (((ReducedSuspension.map (filtrationWedgeProj X x₀ r) (WedgeSum.proj_base r)).comp
         (suspensionSplittingMap u hu)).comp
       (ReducedSuspension.map (x₀ := (⟨1, one_mem_filtration r⟩ : filtration X x₀ r))
         ⟨Subtype.val, continuous_subtypeVal⟩ rfl)).HomotopicRel
       (.const _ basepoint) {basepoint} := by
-  convert map_proj_comp_suspensionSplittingMap_comp_map_homotopicRel u hu r r using 1
+  convert map_proj_comp_suspensionSplittingMap_comp_map_homotopicRel_suspensionAdjoint
+    u hu r r using 1
   exact (suspensionAdjoint_eq_const _ _ _ fun w ↦ map_proj_totalJamesHopf_eq_one w.property).symm
 
 /-- **Naturality of the splitting map**, up to based homotopy: for a based map `f : X → Y`, the

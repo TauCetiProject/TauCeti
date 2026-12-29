@@ -395,10 +395,9 @@ theorem filtrationQuotientLetterMul_eq_basepoint_iff {x : X} (hx : x ≠ x₀) {
   omega
 
 /-- Multiplication by a letter on the filtration quotients is jointly continuous when the letter
-runs through a continuous family parametrized by a locally compact space, under the hypothesis of
-`TauCeti.JamesReducedProduct.continuous_letter_mul_prod`. -/
+runs through a continuous family parametrized by a locally compact and compactly generated space. -/
 theorem continuous_filtrationQuotientLetterMul {K : Type v} [TopologicalSpace K]
-    [LocallyCompactSpace K] [∀ S : CompHaus.{u}, UCompactlyGeneratedSpace.{u} (S × K)]
+    [LocallyCompactSpace K] [UCompactlyGeneratedSpace.{u} K]
     {g : K → X} (hg : Continuous g) (r : ℕ) :
     Continuous fun p : K × (filtrationPair X x₀ r).ordinaryPairQuotient =>
       filtrationQuotientLetterMul (g p.1) r p.2 := by
@@ -406,7 +405,7 @@ theorem continuous_filtrationQuotientLetterMul {K : Type v} [TopologicalSpace K]
   simp only [filtrationQuotientLetterMul_π]
   refine (filtrationPair X x₀ (r + 1)).ordinaryPairQuotientπ.hom.continuous.comp
     (Continuous.subtype_mk ?_ _)
-  exact (continuous_letter_mul_prod hg).comp
+  exact (continuous_mul_left_prod (continuous_letter hg)).comp
     ((continuous_subtypeVal.comp continuous_snd).prodMk continuous_fst)
 
 end LetterMul

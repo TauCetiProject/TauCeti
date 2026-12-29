@@ -525,33 +525,12 @@ theorem HomotopicRel.reducedSuspensionMap (h : f₀.HomotopicRel f₁ {x₀}) (h
 theorem HomotopicRel.reducedSuspension_ofLoop {y : Y} {φ₀ φ₁ : C(X, Path y y)}
     (h : φ₀.HomotopicRel φ₁ {x₀}) (h₀ : φ₀ x₀ = .refl y) (h₁ : φ₁ x₀ = .refl y) :
     (ofLoop φ₀ h₀).HomotopicRel (ofLoop φ₁ h₁) {(basepoint : ReducedSuspension X x₀)} := by
-  obtain ⟨F⟩ := h
-  have hF (t : I) : F (t, x₀) = .refl y := (F.eq_fst t rfl).trans h₀
-  let G : ((ofLoop φ₀ h₀).comp ReducedSuspension.mk).Homotopy
-      ((ofLoop φ₁ h₁).comp ReducedSuspension.mk) :=
-    { toFun q := F (q.1, q.2.1) q.2.2
-      continuous_toFun := (Path.continuous_uncurry_iff.2 F.continuous).comp
-        (g := fun p : (I × X) × I ↦ F p.1 p.2) (f := fun q : I × X × I ↦ ((q.1, q.2.1), q.2.2))
-        (by fun_prop)
-      map_zero_left p := by simp
-      map_one_left p := by simp }
-  have hG (t : I) (p : X × I) (hp : p ∈ reducedSuspensionLocus X x₀) : G (t, p) = y := by
-    obtain ⟨x, s⟩ := p
-    -- The value of `G` is that of the loop `F (t, x)` at `s`.
-    change F (t, x) s = y
-    obtain rfl | rfl | rfl := hp
-    · rw [hF, Path.refl_apply]
-    · exact (F (t, x)).source
-    · exact (F (t, x)).target
-  refine ⟨⟨isQuotientMap_mk.liftHomotopy G (fun t p q hpq ↦ ?_) (fun _ ↦ rfl) fun _ ↦ rfl,
-    fun t z hz ↦ ?_⟩⟩
-  · obtain rfl | ⟨hp, hq⟩ := mk_eq_mk_iff.1 hpq
-    · rfl
-    · exact (hG t p hp).trans (hG t q hq).symm
-  · -- The basepoint of `ΣX` is `[x₀, 0]`.
-    rw [Set.mem_singleton_iff.1 hz, ofLoop_basepoint, ← mk_basepoint (x₀ := x₀) 0]
-    exact (Topology.IsQuotientMap.liftHomotopy_apply _ _ _ _ _ t (x₀, 0)).trans
-      (hG t _ (Or.inl rfl))
+  -- The adjoint of `φ` is `Σφ` followed by the evaluation `Σ(Ω(Y, y)) → Y`, the adjoint of `id`.
+  have hφ {φ : C(X, Path y y)} (h : φ x₀ = .refl y) :
+      (ofLoop (.id (Path y y)) (ContinuousMap.id_apply _)).comp (map φ h) = ofLoop φ h :=
+    ofLoop_comp_map _ _ φ h
+  rw [← hφ h₀, ← hφ h₁]
+  exact (h.reducedSuspensionMap h₀ h₁).comp_continuousMap _
 
 end ContinuousMap
 
