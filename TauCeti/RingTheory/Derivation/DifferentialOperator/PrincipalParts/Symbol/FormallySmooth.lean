@@ -7,9 +7,11 @@ module
 
 public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.RingTheory.Derivation.DifferentialOperator.PrincipalParts.Symbol.Basic
+import TauCeti.Algebra.Module.LinearMap.CompHom
+import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import TauCeti.LinearAlgebra.Exact
 import TauCeti.LinearAlgebra.SymmetricPower.Algebra
-import TauCeti.LinearAlgebra.TensorProduct.Tower
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 import TauCeti.RingTheory.Derivation.FormallySmooth
 import TauCeti.RingTheory.Ideal.Operations.FinsetProd
 
@@ -67,58 +69,70 @@ namespace TauCeti.PrincipalParts
 
 section DiagDiff
 
-/-! Let `θ` be a map from `A` to an `A`-algebra `Q`, and let `g : A ⊗[R] M → Q ⊗[A] M` be
-semilinear along `θ` with `g (1 ⊗ x) = 1 ⊗ x`, that is, `g (a ⊗ x) = θ a ⊗ x`. Then `g` turns
-diagonal differences into multiplications by `a - θ a`. -/
+/-! Let `θ` be a ring homomorphism from `A` to an `A`-algebra `Q`, and let `g : A ⊗[R] M → Q ⊗[A] M`
+be the `θ`-semilinear map `a ⊗ x ↦ θ a ⊗ x`. Then `g` turns diagonal differences into
+multiplications by `a - θ a`. -/
 
-variable {R A M Q : Type*} [CommRing R] [CommRing A] [Algebra R A]
+variable {R A M Q : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
   [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M]
-  [CommRing Q] [Algebra R Q] [Algebra A Q] [IsScalarTower R A Q]
-  {θ : A → Q} {g : A ⊗[R] M →ₗ[R] Q ⊗[A] M}
+  [CommRing Q] [Algebra A Q] {θ : A →+* Q} {g : A ⊗[R] M →ₛₗ[θ] Q ⊗[A] M}
 
 /-- `g` turns the diagonal difference of `a` into multiplication by `a - θ a`. -/
-private theorem map_diagDiff (hg : ∀ a z, g (a • z) = θ a • g z)
-    (hg_one : ∀ x, g (1 ⊗ₜ x) = 1 ⊗ₜ x) (a : A) (z : A ⊗[R] M) :
+private theorem map_diagDiff (hg : ∀ a x, g (a ⊗ₜ x) = θ a ⊗ₜ x) (a : A) (z : A ⊗[R] M) :
     g (diagDiff R a z) = (algebraMap A Q a - θ a) • g z := by
   induction z using TensorProduct.inductionOn with
   | tmul b x =>
-    have h (y : M) : g (b ⊗ₜ y) = θ b ⊗ₜ y := by
-      simpa [TensorProduct.smul_tmul', hg_one] using hg b (1 ⊗ₜ y)
-    rw [diagDiff_tmul, ← smul_eq_mul, ← TensorProduct.smul_tmul', map_sub, hg, h, h]
+    rw [diagDiff_tmul, map_sub, hg, hg, hg]
     simp [TensorProduct.smul_tmul', sub_mul, TensorProduct.sub_tmul, Algebra.smul_def]
   | add y z hy hz => simp only [smul_add, map_add, hy, hz]
 
 /-- `g` sends an iterated diagonal difference of `1 ⊗ x` to the product of the `a - θ a`. -/
-private theorem map_list_prod_diagDiff (hg : ∀ a z, g (a • z) = θ a • g z)
-    (hg_one : ∀ x, g (1 ⊗ₜ x) = 1 ⊗ₜ x) {m : ℕ} (a : Fin m → A) (x : M) :
+private theorem map_list_prod_diagDiff (hg : ∀ a x, g (a ⊗ₜ x) = θ a ⊗ₜ x) {m : ℕ}
+    (a : Fin m → A) (x : M) :
     g ((List.ofFn fun i ↦ diagDiff R (a i)).prod (1 ⊗ₜ x)) =
       (∏ i, (algebraMap A Q (a i) - θ (a i))) ⊗ₜ x := by
   induction m with
-  | zero => simp [hg_one]
+  | zero => simp [hg]
   | succ m ih =>
-    rw [List.ofFn_succ, List.prod_cons, mul_apply_eq_comp, map_diagDiff hg hg_one, ih,
+    rw [List.ofFn_succ, List.prod_cons, mul_apply_eq_comp, map_diagDiff hg, ih,
       Fin.prod_univ_succ, TensorProduct.smul_tmul', smul_eq_mul]
 
 /-- If the elements `a - θ a` lie in an ideal with vanishing `(m + 1)`-st power, then `g` vanishes
 on the relations of order `m`. -/
-private theorem principalPartsRel_le_ker (hg : ∀ a z, g (a • z) = θ a • g z)
-    (hg_one : ∀ x, g (1 ⊗ₜ x) = 1 ⊗ₜ x) {J : Ideal Q} {m : ℕ} (hJ : J ^ (m + 1) = ⊥)
+private theorem principalPartsRel_le_ker (hg : ∀ a x, g (a ⊗ₜ x) = θ a ⊗ₜ x) {J : Ideal Q} {m : ℕ}
+    (hJ : J ^ (m + 1) = ⊥) (hθ : ∀ a, algebraMap A Q a - θ a ∈ J) :
+    principalPartsRel R A M m ≤ LinearMap.ker g := by
+  rw [principalPartsRel_eq_span, Submodule.span_le]
+  rintro _ ⟨a, x, rfl⟩
+  have h : ∏ i, (algebraMap A Q (a i) - θ (a i)) ∈ J ^ (m + 1) := by
+    simpa using Ideal.prod_mem_prod (s := .univ) (I := fun _ : Fin (m + 1) ↦ J)
+      fun i _ ↦ hθ (a i)
+  rw [hJ, Ideal.mem_bot] at h
+  rw [SetLike.mem_coe, LinearMap.mem_ker, map_list_prod_diagDiff hg, h, TensorProduct.zero_tmul]
+
+variable (M) in
+/-- If `θ` is an algebra map and the elements `a - θ a` lie in an ideal with vanishing `(m + 1)`-st
+power, then `a ⊗ x ↦ θ a ⊗ x` descends to principal parts of order `m`. The descended map sends the
+class of an iterated diagonal difference of `1 ⊗ x` to the product of the `a - θ a`. -/
+private theorem exists_linearMap_mkQ_list_prod_diagDiff [Algebra R Q] [IsScalarTower R A Q]
+    (θ : A →ₐ[R] Q) {J : Ideal Q} {m : ℕ} (hJ : J ^ (m + 1) = ⊥)
     (hθ : ∀ a, algebraMap A Q a - θ a ∈ J) :
-    (principalPartsRel R A M m).restrictScalars R ≤ LinearMap.ker g := by
-  intro z hz
-  rw [Submodule.restrictScalars_mem, principalPartsRel_eq_span] at hz
-  rw [LinearMap.mem_ker]
-  induction hz using Submodule.span_induction with
-  | mem z hz =>
-    obtain ⟨a, x, rfl⟩ := hz
-    have h : ∏ i, (algebraMap A Q (a i) - θ (a i)) ∈ J ^ (m + 1) := by
-      simpa using Ideal.prod_mem_prod (s := .univ) (I := fun _ : Fin (m + 1) ↦ J)
-        fun i _ ↦ hθ (a i)
-    rw [hJ, Ideal.mem_bot] at h
-    rw [map_list_prod_diagDiff hg hg_one, h, TensorProduct.zero_tmul]
-  | zero => exact map_zero _
-  | add y z _ _ hy hz => rw [map_add, hy, hz, add_zero]
-  | smul a z _ hz => rw [hg, hz, smul_zero]
+    ∃ ρ : PrincipalParts R A M m →ₗ[R] Q ⊗[A] M, ∀ (a : Fin m → A) (x : M),
+      ρ (mkQ R A M m ((List.ofFn fun i ↦ diagDiff R (a i)).prod (1 ⊗ₜ x))) =
+        (∏ i, (algebraMap A Q (a i) - θ (a i))) ⊗ₜ x := by
+  -- The base change along `θ` of the identity of `M`, viewed as semilinear along `algebraMap R A`.
+  let g : A ⊗[R] M →ₛₗ[θ.toRingHom] Q ⊗[A] M :=
+    ((LinearMap.id : M →ₗ[R] M).toSemilinearMapOfCompHom (σ := algebraMap R A)
+      fun r x ↦ (algebraMap_smul A r x).symm).baseChangeₛₗ
+        fun r ↦ (θ.commutes r).trans (IsScalarTower.algebraMap_apply R A Q r)
+  have hg (a : A) (x : M) : g (a ⊗ₜ x) = θ.toRingHom a ⊗ₜ x := by
+    simp only [g, LinearMap.baseChangeₛₗ_tmul, LinearMap.coe_toSemilinearMapOfCompHom,
+      LinearMap.id_apply]
+  refine ⟨((principalPartsRel R A M m).liftQ g
+    (principalPartsRel_le_ker hg hJ hθ)).restrictScalarsₛₗ θ.commutes, fun a x ↦ ?_⟩
+  rw [mkQ_apply, LinearMap.restrictScalarsₛₗ_apply, Submodule.liftQ_apply,
+    map_list_prod_diagDiff hg]
+  simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
 
 end DiagDiff
 
@@ -177,17 +191,7 @@ theorem exists_leftInverse_ofSymmetricPower [Algebra.FormallySmooth R A] (m : �
     ∃ ρ : PrincipalParts R A M m →ₗ[R] M ⊗[A] Sym[A]^m Ω[A⁄R],
       Function.LeftInverse ρ (ofSymmetricPower R A M m) := by
   obtain ⟨θ, hθJ, hθ⟩ := exists_algHom_prod_sub_eq R A m
-  -- The map `a ⊗ x ↦ θ a ⊗ x`, which is semilinear along `θ`.
-  let g : A ⊗[R] M →ₗ[R] (SymmetricAlgebra A Ω[A⁄R] ⧸ irrelevantIdeal R A ^ (m + 1)) ⊗[A] M :=
-    (TensorProduct.mapOfCompatibleSMul A R (_ ⧸ irrelevantIdeal R A ^ (m + 1)) _ M).restrictScalars
-      R ∘ₗ θ.toLinearMap.rTensor M
-  have hg (a : A) (z : A ⊗[R] M) : g (a • z) = θ a • g z := by
-    simp only [g, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-      AlgHom.rTensor_toLinearMap_apply_smul, map_smul]
-  have hg_one (x : M) : g (1 ⊗ₜ x) = 1 ⊗ₜ x := by
-    simp only [g, LinearMap.comp_apply, LinearMap.restrictScalars_apply, LinearMap.rTensor_tmul,
-      AlgHom.toLinearMap_apply, map_one, TensorProduct.mapOfCompatibleSMul_tmul]
-  have hle := principalPartsRel_le_ker (m := m) hg hg_one
+  obtain ⟨ρ, hρ⟩ := exists_linearMap_mkQ_list_prod_diagDiff M θ
     (by rw [← Ideal.map_pow, Ideal.map_quotient_self]) hθJ
   obtain ⟨p, hp⟩ := SymmetricPower.exists_linearMap_mk_eq_homogeneousProj A Ω[A⁄R] m
   have hp_prod (a : Fin m → A) : p (Ideal.Quotient.mk _
@@ -196,17 +200,11 @@ theorem exists_leftInverse_ofSymmetricPower [Algebra.FormallySmooth R A] (m : �
     rw [hp, ← SymmetricPower.toSymmetricAlgebra_tprod, homogeneousProj_apply_of_mem _
       (SymmetricPower.toSymmetricAlgebra_mem_homogeneousSubmodule A _ m _)]
     simp
-  let ρ := ((principalPartsRel R A M m).restrictScalars R).liftQ g hle ∘ₗ
-    (Submodule.Quotient.restrictScalarsEquiv R (principalPartsRel R A M m)).symm.toLinearMap
-  have hρ (z : A ⊗[R] M) : ρ (mkQ R A M m z) = g z := by
-    rw [mkQ_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      Submodule.Quotient.restrictScalarsEquiv_symm_mk, Submodule.liftQ_apply]
   refine ⟨((TensorProduct.comm A _ _).toLinearMap ∘ₗ p.rTensor M).restrictScalars R ∘ₗ ρ,
     fun t ↦ ?_⟩
   induction t using TensorProduct.inductionOn_symmetricPower_kaehlerDifferential with
   | tmul_tprod_D x a =>
-    rw [ofSymmetricPower_tmul_tprod_D, LinearMap.comp_apply, hρ, map_list_prod_diagDiff hg hg_one,
-      hθ]
+    rw [ofSymmetricPower_tmul_tprod_D, LinearMap.comp_apply, hρ, hθ]
     simp only [LinearMap.restrictScalars_apply, LinearMap.comp_apply, LinearMap.rTensor_tmul,
       hp_prod, LinearEquiv.coe_toLinearMap, TensorProduct.comm_tmul]
   | add t u ht hu => rw [map_add, map_add, ht, hu]
