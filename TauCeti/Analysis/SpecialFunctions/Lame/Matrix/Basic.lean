@@ -59,8 +59,9 @@ eigenvalue problem of the Lamé polynomials `P(sn²)` of type `u` and order `2n`
 * `TauCeti.eval_charpoly_eq_zero_iff_exists_isLamePolynomial`: for any type, a matrix
   representing the shifted Lamé operator in a polynomial sequence has the shifted Lamé
   eigenvalues as its real characteristic roots when `k ≠ 0`, `k² < 1`
-  and `ν = 2n + s + c + d`.
-* `TauCeti.exists_strictMono_charpoly_eq_prod_of_isLamePolynomial`: under the same conditions,
+  and `ν ≤ 2n + s + c + d`.
+* `TauCeti.exists_strictMono_charpoly_eq_prod_of_isLamePolynomial`: for `k ≠ 0`, `k² < 1`
+  and `ν = 2n + s + c + d`,
   if all shifted Lamé eigenvalues `2h − shift` are roots of the characteristic polynomial of an
   `(n + 1) × (n + 1)` matrix, it equals `∏_{m=0}^{n} (X − (2e_m − shift))`, where
   `e₀ < ⋯ < e_n` enumerate the Lamé eigenvalues.
@@ -214,15 +215,14 @@ theorem lamePolynomialOperator_chebyshevT_comp (ν k : ℝ) (q : ℤ) :
 
 section
 
-variable {ν n : ℕ} {k : ℝ} {s c d : Bool} (S : Polynomial.Sequence ℝ)
+variable {n : ℕ} {k : ℝ} {s c d : Bool} (S : Polynomial.Sequence ℝ)
   {M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-  (hM : M.Represents (S ∘ Fin.val) (shiftedLamePolynomialOperator ν k s c d))
-
-include hM
 
 /-- If `M` represents the shifted operator in the first `n + 1` terms of `S`, its eigenvector
 equation is the Lamé operator equation with eigenvalue `(H + ν(ν + 1)k²)/2`. -/
-theorem mulVec_eq_smul_iff_lamePolynomialOperator_sum_eq (A : Fin (n + 1) → ℝ) (H : ℝ) :
+theorem mulVec_eq_smul_iff_lamePolynomialOperator_sum_eq {ν : ℝ}
+    (hM : M.Represents (S ∘ Fin.val) (shiftedLamePolynomialOperator ν k s c d))
+    (A : Fin (n + 1) → ℝ) (H : ℝ) :
     M *ᵥ A = H • A ↔ lamePolynomialOperator ν k s c d (∑ i, A i • S i) =
       ((H + ν * (ν + 1 : ℝ) * k ^ 2) / 2) • ∑ i, A i • S i := by
   have hinj :=
@@ -235,6 +235,11 @@ theorem mulVec_eq_smul_iff_lamePolynomialOperator_sum_eq (A : Fin (n + 1) → �
     rw [div_eq_inv_mul, ← smul_smul, ← he, inv_smul_smul₀ (two_ne_zero (α := ℝ))]
   · intro he
     rw [he, smul_smul, mul_div_cancel₀ _ (two_ne_zero (α := ℝ))]
+
+variable {ν : ℕ}
+  (hM : M.Represents (S ∘ Fin.val) (shiftedLamePolynomialOperator ν k s c d))
+
+include hM
 
 /-- For `k ≠ 0` and `k² < 1`, a nonzero eigenvector of the shifted operator matrix gives
 the coefficients in `S` of a Lamé polynomial with eigenvalue `(H + ν(ν + 1)k²)/2`. -/
@@ -249,10 +254,10 @@ theorem isLamePolynomial_sum_of_mulVec_eq_smul (hk₀ : k ≠ 0) (hk : k ^ 2 < 1
   apply (S.linearIndependent.comp _ Fin.val_injective).fintypeLinearCombination_injective
   simpa only [map_zero, Fintype.linearCombination_apply, Function.comp_apply] using hz
 
-/-- For `k² < 1` and `ν = 2n + s + c + d`, the coefficients of a Lamé polynomial in `S`
+/-- For `k² < 1` and `ν ≤ 2n + s + c + d`, the coefficients of a Lamé polynomial in `S`
 form a nonzero eigenvector of the shifted operator matrix with eigenvalue `2h − ν(ν + 1)k²`. -/
 theorem exists_mulVec_eq_smul_of_isLamePolynomial (hk : k ^ 2 < 1)
-    (hm : 2 * n + lameTypeDegree s c d = ν) {h : ℝ} {P : ℝ[X]}
+    (hm : ν ≤ 2 * n + lameTypeDegree s c d) {h : ℝ} {P : ℝ[X]}
     (hP : IsLamePolynomial ν k h s c d P) :
     ∃ A, A ≠ 0 ∧ M *ᵥ A = (2 * h - ν * (ν + 1 : ℝ) * k ^ 2) • A ∧
       ∑ i, A i • S i = P := by
@@ -266,10 +271,10 @@ theorem exists_mulVec_eq_smul_of_isLamePolynomial (hk : k ^ 2 < 1)
     mul_div_cancel_left₀ _ (two_ne_zero (α := ℝ))]
   exact Module.End.mem_eigenspace_iff.1 ((isLamePolynomial_iff hk).1 hP).2.1
 
-/-- For `k ≠ 0`, `k² < 1` and `ν = 2n + s + c + d`, the real roots of the characteristic
+/-- For `k ≠ 0`, `k² < 1` and `ν ≤ 2n + s + c + d`, the real roots of the characteristic
 polynomial of the shifted operator matrix are precisely the shifted Lamé eigenvalues. -/
 theorem eval_charpoly_eq_zero_iff_exists_isLamePolynomial (hk₀ : k ≠ 0) (hk : k ^ 2 < 1)
-    (hm : 2 * n + lameTypeDegree s c d = ν) (H : ℝ) :
+    (hm : ν ≤ 2 * n + lameTypeDegree s c d) (H : ℝ) :
     M.charpoly.eval H = 0 ↔
       ∃ P, IsLamePolynomial ν k ((H + ν * (ν + 1 : ℝ) * k ^ 2) / 2) s c d P := by
   rw [← IsRoot.def, Matrix.isRoot_charpoly_iff_exists_mulVec_eq_smul]

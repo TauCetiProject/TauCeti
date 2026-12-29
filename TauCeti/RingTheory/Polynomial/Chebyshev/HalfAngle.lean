@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Polynomial.Chebyshev
+import TauCeti.RingTheory.Polynomial.Chebyshev.Divisibility
 
 /-!
 # Chebyshev polynomials of odd and of even index in the double angle
@@ -87,12 +88,11 @@ theorem U_two_mul_eq_comp (n : ℤ) : U R (2 * n) = (U R n + U R (n - 1)).comp (
   · simp only [mul_one, U_two, T_two, one_comp]
     ring
   · intro j
-    have e₁ := U_add_two R (2 * j + 2)
-    have e₂ := U_add_two R (2 * j + 1)
-    rw [show 2 * j + 2 + 1 = 2 * j + 1 + 2 by ring] at e₁
-    rw [show 2 * j + 1 + 1 = 2 * j + 2 by ring] at e₂
-    rw [show 2 * (j + 2) = 2 * j + 2 + 2 by ring, show 2 * (j + 1) = 2 * j + 2 by ring]
-    linear_combination e₁ + 2 * X * e₂ + U_add_two R (2 * j) - 2 * U R (2 * j + 2) * T_two R
+    have h := congrArg (fun p ↦ p.comp (2 * X)) (C_mul_S R 2 (2 * (j + 1)))
+    rw [mul_comp, C_comp_two_mul_X, S_comp_two_mul_X, add_comp, S_comp_two_mul_X,
+      S_comp_two_mul_X, show 2 * (j + 1) + 2 = 2 * (j + 2) by ring,
+      show 2 * (j + 1) - 2 = 2 * j by ring] at h
+    exact eq_sub_of_add_eq h.symm
 
 /-- Over a domain in which `2 ≠ 0`, the polynomial `U_n + ε U_{n-1}` has degree `n` for every `ε`;
 for `ε = ∓1` these are the Chebyshev polynomials `V_n` and `W_n` of the third and fourth kind. -/
