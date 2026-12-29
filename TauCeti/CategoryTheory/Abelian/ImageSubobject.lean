@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Abelian.Refinements
 public import Mathlib.CategoryTheory.Subobject.Limits
+import TauCeti.CategoryTheory.Subobject.Image
 
 /-!
 # Image subobjects in abelian categories
@@ -16,11 +17,10 @@ In an abelian category, a morphism `a : A ⟶ Y` factors through the image subob
 (`imageSubobject_factors_iff_up_to_refinements`). This is the subobject form of the
 characterization of epimorphisms in `Mathlib.CategoryTheory.Abelian.Refinements`. As a
 consequence, the restriction of `f` to the preimage of a subobject of its image is an
-epimorphism onto that subobject (`Subobject.epi_pullbackπ_of_le_imageSubobject`), and a morphism
-factors through a subobject as soon as its precomposition with an epimorphism does
-(`Subobject.factors_epi_comp_iff`). Factorizations through image subobjects lift along a
-commutative square whose map on the sources is an epimorphism, provided the kernel of the target
-map lies in the image of the source map (`imageSubobject_factors_of_comm`).
+epimorphism onto that subobject (`Subobject.epi_pullbackπ_of_le_imageSubobject`). Factorizations
+through image subobjects lift along a commutative square whose map on the sources is an epimorphism,
+provided the kernel of the target map lies in the image of the source map
+(`imageSubobject_factors_of_comm`).
 
 ## Main results
 
@@ -28,8 +28,6 @@ map lies in the image of the source map (`imageSubobject_factors_of_comm`).
   image subobject of `f` exactly when it lifts along `f` up to refinements.
 * `CategoryTheory.Subobject.epi_pullbackπ_of_le_imageSubobject`: the restriction of `f` to the
   preimage of a subobject of its image is an epimorphism onto that subobject.
-* `CategoryTheory.Subobject.factors_epi_comp_iff`: a morphism factors through a subobject exactly
-  when its precomposition with an epimorphism does.
 * `CategoryTheory.imageSubobject_factors_of_comm`: lifting factorizations through image
   subobjects along a commutative square.
 -/
@@ -78,18 +76,6 @@ lemma Subobject.epi_pullbackπ_of_le_imageSubobject (f : X ⟶ Y) {y : Subobject
   exact ⟨A', π, hπ, (Subobject.isPullback f y).lift (π ≫ b) x (by simpa using hx),
     by simp⟩
 
-/-- A morphism factors through a subobject exactly when its precomposition with an epimorphism
-does. -/
-lemma Subobject.factors_epi_comp_iff (P : Subobject X) {A A' : C} (π : A' ⟶ A) [Epi π]
-    (a : A ⟶ X) :
-    P.Factors (π ≫ a) ↔ P.Factors a := by
-  refine ⟨fun h ↦ ?_, Subobject.factors_of_factors_right π⟩
-  have hP : P = imageSubobject P.arrow := by rw [imageSubobject_mono, Subobject.mk_arrow]
-  rw [hP] at h ⊢
-  obtain ⟨A'', π', _, x, hx⟩ := (imageSubobject_factors_iff_up_to_refinements _ _).1 h
-  exact (imageSubobject_factors_iff_up_to_refinements _ _).2
-    ⟨A'', π' ≫ π, inferInstance, x, by rw [Category.assoc, hx]⟩
-
 /-- **Lifting factorizations along a commutative square.** Let `α ≫ p = p' ≫ α'` with `p'` an
 epimorphism, and suppose that the kernel of `p` lies in the image of `α`. If `y ≫ p` factors
 through the image of `α'`, then `y` factors through the image of `α`. -/
@@ -99,7 +85,7 @@ lemma imageSubobject_factors_of_comm {E F E' F' W : C} (p : E ⟶ F)
     (hy : (imageSubobject α').Factors (y ≫ p)) : (imageSubobject α).Factors y := by
   obtain ⟨A₁, π₁, _, x, hx⟩ := (imageSubobject_factors_iff_up_to_refinements α' _).1 hy
   obtain ⟨A₂, π₂, _, z, hz⟩ := surjective_up_to_refinements_of_epi p' x
-  rw [← Subobject.factors_epi_comp_iff _ (π₂ ≫ π₁)]
+  rw [← Subobject.factors_comp_iff_of_epi _ (π₂ ≫ π₁)]
   have hk : (kernelSubobject p).Factors ((π₂ ≫ π₁) ≫ y - z ≫ α) :=
     kernelSubobject_factors _ _ (by
       rw [Preadditive.sub_comp, Category.assoc, Category.assoc, hx, Category.assoc, w,

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Oper.Isomonodromy
 import TauCeti.Algebra.AlgebraicGroup.Smooth.Points
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Exponential
+import TauCeti.Algebra.Lie.BaseChange.Basic
 import TauCeti.Algebra.Lie.Sl2.DrinfeldSokolov
 import TauCeti.LinearAlgebra.LinearIndependent.Basic
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
@@ -63,7 +64,9 @@ The results named `IsSl2Triple` and the last one assume the `sl₂`-triple.
 * `Derivation.HasOperSymbol.exists_mapValue_eq`, `Derivation.IsOper.exists_mapValue_eq`: opers lift
   along surjections that reflect units, and connections with an oper symbol lift with prescribed
   symbol along all surjections.
-* `IsSl2Triple.exists_mem_layer_add_lie_mem_of_isOper`: transversality of opers.
+* `IsSl2Triple.exists_mem_layer_add_lie_mem_of_isOper`,
+  `IsSl2Triple.mem_layer_add_one_of_lie_mem_of_isOper`: transversality of opers, and injectivity of
+  the bracket with an oper on positive weights.
 * `IsSl2Triple.exists_mapValue_eq_one_and_isOper_pointGauge`: a connection that is an oper modulo a
   nilpotent differential ideal becomes one after a gauge transformation trivial modulo that ideal.
 * `IsSl2Triple.exists_mapValue_eq_and_isOper_pointGauge`: gauge transformations to opers lift when
@@ -134,19 +137,22 @@ theorem IsOper.exists_mapValue_eq [IsLocalHom (φ : B →+* C)] (hφ : Function.
   simp [hψ']
 
 attribute [local instance] adjointComodule in
-/-- Transversality of opers for the weight filtration `F` of `𝔤` for `2ρ^∨`, given transversality to
-`∑ᵢ fᵢ`. -/
-private theorem exists_mem_layer_add_lie_mem_aux
+/-- **The bracket with an oper is conjugate to the bracket with `∑ᵢ fᵢ` up to higher weight.** Let
+`F` be the weight filtration of `𝔤` for `2ρ^∨`, and let `D + A` be an oper over `B`. Some `B`-linear
+automorphism `σ` of `B ⊗ 𝔤` preserves the layers of `F` and carries the bracket with `∑ᵢ fᵢ`, which
+lowers weights by `2`, to the bracket with `A`, up to terms that do not lower weights. -/
+private theorem exists_linearEquiv_lie_symm_sub_mem_layer
     {F : LieFiltration ℤ R (Module.Dual R (Bialgebra.CotangentSpace R H))}
     (hF : ∀ n, F.layer n = (π.cocharacter (P.twoWeylCocharacter b)).weightFiltration
-      (Module.Dual R (Bialgebra.CotangentSpace R H)) n) {i : ℤ}
-    (h : ∀ x ∈ F.layer i, ∃ y ∈ F.layer (i + 2),
-      x + ⁅y, ∑ j, (e j 1 : Module.Dual R (Bialgebra.CotangentSpace R H))⁆ ∈ F.layer 0)
-    {A : Derivation R H (Bialgebra.CounitAlgebra R H B)} (hA : IsOper e A) (hi : i < 0)
-    {x : B ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)}
-    (hx : x ∈ (F.layer i).baseChange B) :
-    ∃ y ∈ (F.layer (i + 2)).baseChange B,
-      x + ⁅y, tangentScalarExtensionEquiv.symm A⁆ ∈ (F.layer (i + 1)).baseChange B := by
+      (Module.Dual R (Bialgebra.CotangentSpace R H)) n)
+    {A : Derivation R H (Bialgebra.CounitAlgebra R H B)} (hA : IsOper e A) :
+    ∃ σ : (B ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) ≃ₗ[B]
+        B ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H),
+      (∀ n x, σ x ∈ (F.layer n).baseChange B ↔ x ∈ (F.layer n).baseChange B) ∧
+      ∀ n, ∀ x ∈ (F.layer n).baseChange B,
+        ⁅σ x, tangentScalarExtensionEquiv.symm A⁆ - σ ⁅x, (1 : B) ⊗ₜ[R]
+          ∑ j, (e j 1 : Module.Dual R (Bialgebra.CotangentSpace R H))⁆ ∈
+            (F.layer n).baseChange B := by
   classical
   -- The layers of `F` are sums of weight spaces of the torus.
   have hF' (n : ℤ) : F.layer n =
@@ -158,25 +164,25 @@ private theorem exists_mem_layer_add_lie_mem_aux
   have hroot : LinearIndependent ℤ fun j : b.support ↦ P.root j :=
     b.linearIndepOn_root.restrict_scalars' ℤ
   obtain ⟨s, hs⟩ := hroot.neg.exists_forall_add_eq_mul ψ
-  simp only [hF'] at h hx
   -- Rescaling the weight spaces carries `∑ᵢ fᵢ` to `∑ᵢ ψᵢ fᵢ`.
-  obtain ⟨y, hy, hxy⟩ := exists_mem_baseChange_iSup_add_lie_sum_tmul_mem
-    (isInternal_adjointWeightSpace π) (ψ := fun j ↦ (ψ j : B)) (s := fun μ ↦ s μ.toAdd)
+  obtain ⟨σ, hσ, hlie⟩ := (isInternal_adjointWeightSpace π).exists_linearEquiv_lie_sum_tmul
+    (ψ := fun j ↦ (ψ j : B)) (s := fun μ ↦ s μ.toAdd)
     (τ := fun (j : b.support) μ ↦ μ * Multiplicative.ofAdd (-(P.root j)))
-    (fun j μ y hy ↦ lie_mem_adjointWeightSpace_mul hy (e j 1).property) h
-    (fun j μ ↦ by simpa using congrArg Units.val (hs μ.toAdd j)) hx
-  simp only [← hF'] at hy hxy
-  refine ⟨y, hy, ?_⟩
-  -- The part of `A` in `𝔟 ⊗ B` contributes brackets of weight at least `i + 2`.
+    (fun j μ y hy ↦ lie_mem_adjointWeightSpace_mul hy (e j 1).property)
+    (fun j μ ↦ by simpa using congrArg Units.val (hs μ.toAdd j))
+  have hσF (n x) : σ x ∈ (F.layer n).baseChange B ↔ x ∈ (F.layer n).baseChange B := by
+    rw [hF', hσ]
+  refine ⟨σ, hσF, fun n x hx ↦ ?_⟩
+  -- The part of `A` in `𝔟 ⊗ B` has nonnegative weight.
   have hv : tangentScalarExtensionEquiv.symm A -
       ∑ j, (ψ j : B) ⊗ₜ[R] (e j 1 : Module.Dual R (Bialgebra.CotangentSpace R H)) ∈
         (F.layer 0).baseChange B := by
     rw [hF, ← BialgHom.tangentScalarExtensionEquiv_mem_lieSubalgebra_parabolicDefiningHopfIdeal_iff,
       map_sub, LinearEquiv.apply_symm_apply, ← negSimpleTangent_apply]
     exact (hasOperSymbol_iff e).1 hψ
-  rw [← F.baseChange_layer B] at hy hxy hv ⊢
-  exact ((F.baseChange B).add_lie_mem_layer_iff_of_sub_mem (by omega) hy hv).2
-    ((F.baseChange B).antitone (by omega : i + 1 ≤ 0) hxy)
+  rw [← hσF, ← F.baseChange_layer B] at hx
+  rw [← F.baseChange_layer B] at hv ⊢
+  simpa only [hlie, lie_sub, add_zero] using (F.baseChange B).lie_mem hx hv
 
 end Lift
 
@@ -219,11 +225,48 @@ theorem _root_.IsSl2Triple.exists_mem_layer_add_lie_mem_of_isOper
           (derivationComp (B := k) (π.cocharacter (P.twoWeylCocharacter b))
             ((MultiplicativeGroup.tangentLinearEquiv (R := k) (B := k)).symm 1)))).layer
               (i + 1)).baseChange B := by
-  refine exists_mem_layer_add_lie_mem_aux
-    (fun n ↦ (BialgHom.weightFiltration_dual_cotangentSpace_eq_ofEigenspaceAd_layer _ n).symm)
-    (fun x hx ↦ ?_) hA hi hx
-  exact (t.exists_mem_layer_add_lie_mem_ker_ad_e hx).imp fun y hy ↦
-    ⟨hy.1, t.ker_ad_e_le_layer_zero hy.2⟩
+  obtain ⟨σ, hσ, hlie⟩ := exists_linearEquiv_lie_symm_sub_mem_layer
+    (fun n ↦ (BialgHom.weightFiltration_dual_cotangentSpace_eq_ofEigenspaceAd_layer _ n).symm) hA
+  obtain ⟨x, rfl⟩ := σ.surjective x
+  obtain ⟨y, hy, hxy⟩ := Submodule.exists_mem_baseChange_add_lie_mem
+    (fun _ ↦ t.exists_mem_layer_add_lie_mem_ker_ad_e) ((hσ _ _).1 hx)
+  refine ⟨σ y, (hσ _ _).2 hy, ?_⟩
+  have h := add_mem ((hσ (i + 1) _).2 (Submodule.baseChange_mono B
+      (t.ker_ad_e_le_layer_zero.trans (LieFiltration.antitone _ (by omega : i + 1 ≤ 0))) hxy))
+    (Submodule.baseChange_mono B (LieFiltration.antitone _ (by omega : i + 1 ≤ i + 2))
+      (hlie _ _ hy))
+  rwa [map_add, add_assoc, add_sub_cancel] at h
+
+/-- **Injectivity of the bracket with an oper on positive weights.** Let `f = ∑ᵢ fᵢ` belong to an
+`sl₂`-triple whose neutral element is the differential `h` of `2ρ^∨`, and let `D + A` be an oper
+over `B`. If `x ∈ B ⊗ 𝔤` has weight at least `i > 0`, for the grading by `ad h`, and `⁅x, A⁆` has
+weight at least `i - 1`, then `x` has weight at least `i + 1`. -/
+theorem _root_.IsSl2Triple.mem_layer_add_one_of_lie_mem_of_isOper
+    {A : Derivation k H (Bialgebra.CounitAlgebra k H B)} (hA : IsOper e A) {i : ℤ} (hi : 0 < i)
+    {x : B ⊗[k] Module.Dual k (Bialgebra.CotangentSpace k H)}
+    (hx : x ∈ ((LieFiltration.ofEigenspaceAd k ((cotangentDualLieEquiv (R := k) (H := H)).symm
+      (derivationComp (B := k) (π.cocharacter (P.twoWeylCocharacter b))
+        ((MultiplicativeGroup.tangentLinearEquiv (R := k) (B := k)).symm 1)))).layer
+          i).baseChange B)
+    (hxA : ⁅x, tangentScalarExtensionEquiv.symm A⁆ ∈
+      ((LieFiltration.ofEigenspaceAd k ((cotangentDualLieEquiv (R := k) (H := H)).symm
+      (derivationComp (B := k) (π.cocharacter (P.twoWeylCocharacter b))
+        ((MultiplicativeGroup.tangentLinearEquiv (R := k) (B := k)).symm 1)))).layer
+          (i - 1)).baseChange B) :
+    x ∈ ((LieFiltration.ofEigenspaceAd k ((cotangentDualLieEquiv (R := k) (H := H)).symm
+      (derivationComp (B := k) (π.cocharacter (P.twoWeylCocharacter b))
+        ((MultiplicativeGroup.tangentLinearEquiv (R := k) (B := k)).symm 1)))).layer
+          (i + 1)).baseChange B := by
+  obtain ⟨σ, hσ, hlie⟩ := exists_linearEquiv_lie_symm_sub_mem_layer
+    (fun n ↦ (BialgHom.weightFiltration_dual_cotangentSpace_eq_ofEigenspaceAd_layer _ n).symm) hA
+  obtain ⟨x, rfl⟩ := σ.surjective x
+  rw [hσ] at hx ⊢
+  have h := sub_mem hxA (Submodule.baseChange_mono B
+    (LieFiltration.antitone _ (by omega : i - 1 ≤ i)) (hlie _ _ hx))
+  rw [sub_sub_cancel, hσ] at h
+  convert t.mem_baseChange_layer_add_two_of_lie_mem
+    (Submodule.baseChange_mono B (LieFiltration.antitone _ (by omega : 1 ≤ i)) hx) h using 3
+  omega
 
 /-- **Correction to an oper.** Let `f = ∑ᵢ fᵢ` belong to an `sl₂`-triple whose neutral element is
 the differential of `2ρ^∨`, and let `φ : B → C` be a surjection with nilpotent kernel stable under

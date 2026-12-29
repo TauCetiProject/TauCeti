@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Measure.MeasureSpaceDef
 public import Mathlib.Order.Setoid.Partition
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
+import TauCeti.Analysis.SpecificLimits.ZPow
 
 /-!
 # Dyadic systems on pseudometric measure spaces
@@ -60,8 +61,8 @@ public section
 
 namespace TauCeti
 
-open MeasureTheory Metric Set
-open scoped ENNReal
+open MeasureTheory Metric Set Filter
+open scoped ENNReal Topology
 
 /-- A **dyadic system** on a pseudometric measurable space `(X, d, μ)` in the sense of Christ
 (1990) and Hytönen–Kairema (2012): for each level `k : ℤ`, a countable measurable partition of `X`
@@ -125,6 +126,25 @@ theorem C₀_pos : 0 < 𝒟.C₀ := 𝒟.c₀_pos.trans_le 𝒟.c₀_le_C₀
 
 /-- `0 < δ ^ k` for every `k : ℤ`. -/
 theorem δ_zpow_pos (k : ℤ) : 0 < 𝒟.δ ^ k := zpow_pos 𝒟.δ_pos k
+
+/-- The scale of a dyadic system tends to infinity at the coarse end. -/
+theorem tendsto_δ_zpow_atBot_atTop : Tendsto (fun k : ℤ ↦ 𝒟.δ ^ k) atBot atTop := by
+  have h := tendsto_zpow_atTop_atTop_of_one_lt ((one_lt_inv₀ 𝒟.δ_pos).2 𝒟.δ_lt_one)
+  simpa only [Function.comp_def, inv_zpow, zpow_neg, inv_inv] using h.comp tendsto_neg_atBot_atTop
+
+/-- On a bounded space every sufficiently coarse cube is the whole space. -/
+theorem eventually_cube_eq_univ (h : Bornology.IsBounded (univ : Set X)) :
+    ∀ᶠ k in atBot, ∀ z, 𝒟.cube k z = univ := by
+  obtain ⟨R, hR⟩ := Metric.isBounded_iff.1 h
+  filter_upwards [𝒟.tendsto_δ_zpow_atBot_atTop.eventually (eventually_gt_atTop (R / 𝒟.c₀))]
+    with k hk z
+  refine eq_univ_of_forall fun x ↦ 𝒟.ball_subset_cube k z (mem_ball.2 ?_)
+  exact (hR (mem_univ x) (mem_univ z.val)).trans_lt ((div_lt_iff₀' 𝒟.c₀_pos).1 hk)
+
+/-- The scale tends to zero from above at the fine end of the system. -/
+theorem tendsto_δ_zpow_atTop_nhdsGT_zero : Tendsto (fun k : ℤ ↦ 𝒟.δ ^ k) atTop (𝓝[>] 0) :=
+  tendsto_nhdsWithin_iff.2 ⟨tendsto_zpow_atTop_nhds_zero_of_lt_one 𝒟.δ_pos.le 𝒟.δ_lt_one,
+    .of_forall 𝒟.δ_zpow_pos⟩
 
 /-- Every cube contains its centre. -/
 @[simp]

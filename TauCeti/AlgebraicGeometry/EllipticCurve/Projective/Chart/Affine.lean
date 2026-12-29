@@ -21,6 +21,12 @@ commutative base ring and sends the universal chart point to the affine coordina
 * `WeierstrassCurve.Projective.chartRingTwoEquivCoordinateRing`: the algebra equivalence between
   the third projective chart ring and the affine coordinate ring.
 
+## Main results
+
+* `WeierstrassCurve.Projective.chartRingTwoEquivCoordinateRing_mk_pderiv_zero` and
+  `WeierstrassCurve.Projective.chartRingTwoEquivCoordinateRing_mk_pderiv_one`: the comparison is
+  compatible with the partial derivatives of the two Weierstrass polynomials.
+
 ## Provenance
 
 Extracted from the chart identification in
@@ -107,5 +113,26 @@ theorem chartRingTwoEquivCoordinateRing_symm_root :
     W'.chartRingTwoEquivCoordinateRing.symm (AdjoinRoot.root W'.toAffine.polynomial) =
       W'.chartPoint 2 1 :=
   Affine.CoordinateRing.evalAlgHom_root _
+
+/-- The chart comparison sends the partial derivative of the projective Weierstrass polynomial with
+respect to `X` to that of the affine one. -/
+theorem chartRingTwoEquivCoordinateRing_mk_pderiv_zero :
+    W'.chartRingTwoEquivCoordinateRing (Ideal.Quotient.mk _ (pderiv 0 W'.polynomial)) =
+      Affine.CoordinateRing.mk W'.toAffine W'.toAffine.polynomialX := by
+  have h := W'.polynomialX_eq
+  rw [polynomialX] at h
+  rw [chartRingTwoEquivCoordinateRing_mk, h]
+  simp [Affine.polynomialX, AdjoinRoot.algebraMap_eq']
+
+/-- The chart comparison sends the partial derivative of the projective Weierstrass polynomial with
+respect to `Y` to that of the affine one. -/
+theorem chartRingTwoEquivCoordinateRing_mk_pderiv_one :
+    W'.chartRingTwoEquivCoordinateRing (Ideal.Quotient.mk _ (pderiv 1 W'.polynomial)) =
+      Affine.CoordinateRing.mk W'.toAffine W'.toAffine.polynomialY := by
+  have h := W'.polynomialY_eq
+  rw [polynomialY] at h
+  rw [chartRingTwoEquivCoordinateRing_mk, h]
+  simp [Affine.polynomialY, AdjoinRoot.algebraMap_eq']
+  ring
 
 end WeierstrassCurve.Projective
