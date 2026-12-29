@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Calculus.Morse.Linearization
 -- inside proofs; no declaration below exposes their APIs.
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.Calculus.Morse.Convergence
 import TauCeti.Analysis.Calculus.Morse.Lojasiewicz.UniformDecay
 import TauCeti.Analysis.ODE.Gronwall
 
@@ -25,11 +26,11 @@ Let `γ` solve the negative gradient equation on a real Hilbert space for `t > a
 `lam * (f x - f p) ≤ ‖∇ f x‖ ^ 2` for `x` near `p`, with `lam > 0`.
 
 Then `‖γ t - p‖ ≤ C * exp (-μ * t)` for some `μ, C > 0` and all sufficiently large `t`.
-The energy `f (γ t) - f p` decays exponentially too. When `f` is `C²` at `p` and `∇ f p = 0`,
-both gradient and velocity decay exponentially. If `f` is `C³` at `p`, the same holds for the
-difference of Hessians `Hess f (γ t) - Hess f (p)`. For backward trajectories on `t < a`, use
-the reversed difference `f p - f x` in the gradient inequality. No condition is needed at the
-finite endpoint in either direction.
+The energy `f (γ t) - f p` decays exponentially too. When `f` is `C²` at `p`, the gradient
+vanishes there and both gradient and velocity decay exponentially. If `f` is `C³` at `p`, the
+same holds for the difference of Hessians `Hess f (γ t) - Hess f (p)`. For backward trajectories
+on `t < a`, use the reversed difference `f p - f x` in the gradient inequality. No condition
+is needed at the finite endpoint in either direction.
 
 This is the asymptotic input the moduli spaces of Morse and
 Floer theory are built on: it is what puts a trajectory running between two critical points into
@@ -74,7 +75,7 @@ convergence theorem below is the case `K = {p}` of its uniform form
   converges exponentially fast**.
 * `IsIntegralCurveOn.exists_norm_gradient_le_mul_exp_atTop` and
   `IsIntegralCurveOn.exists_norm_deriv_le_mul_exp_atTop`: the gradient and velocity decay
-  exponentially if the limit is critical and `f` is `C²` there.
+  exponentially if `f` is `C²` at the limit.
 * `IsIntegralCurveOn.exists_norm_hessianOperator_sub_le_mul_exp_atTop`: for `f` of class `C³` at
   the limit, the Hessian operator along the trajectory converges exponentially to its limit.
 * The corresponding `atBot` theorems give backward-time energy, position, gradient, velocity and
@@ -135,15 +136,24 @@ theorem exists_norm_sub_le_mul_exp_atTop
     (b := f p) (fun _ hq ↦ by rw [hq]) (by rwa [nhdsSet_singleton]) fun _ hq ↦ by rwa [hq]
   exact ⟨μ, hμ, h hγ rfl hconv⟩
 
-/-- **Exponential decay of the gradient in forward time.** At a critical limit where `f` is
-`C²`, the local Lipschitz bound on the gradient gives decay at an exponential rate. -/
+/-- **Exponential decay of the gradient in forward time.** If `f` is `C²` at the limit, the
+gradient vanishes there by convergence. The local Lipschitz bound then gives exponential decay. -/
 theorem exists_norm_gradient_le_mul_exp_atTop
-    (hf : ContDiffAt ℝ 2 f p) (hcrit : ∇ f p = 0)
+    (hf : ContDiffAt ℝ 2 f p)
     (hloj : ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * (f x - f p) ≤ ‖∇ f x‖ ^ 2)
     (hconv : Tendsto γ atTop (𝓝 p)) :
     ∃ μ > 0, ∃ C > 0, ∀ᶠ t in atTop, ‖∇ f (γ t)‖ ≤ C * Real.exp (-(μ * t)) := by
   obtain ⟨μ, hμ, C, hC, hpos⟩ := hγ.exists_norm_sub_le_mul_exp_atTop
     (hf.eventually_differentiableAt one_le_two) hloj hconv
+  have hcrit : ∇ f p = 0 := by
+    have hnear := (hf.eventually_differentiableAt one_le_two).and
+      (hf.continuousAt.eventually (Ioi_mem_nhds (sub_one_lt (f p))))
+    obtain ⟨T, hT⟩ := eventually_atTop.mp ((hconv.eventually hnear).and (eventually_gt_atTop a))
+    have hγT : IsIntegralCurveOn γ (fun _ x ↦ -∇ f x) (Ici T) :=
+      hγ.mono fun t ht ↦ (hT t ht).2
+    exact hγT.gradient_eq_zero_of_tendsto
+      (fun t ht ↦ (hT t ht).1.1) (fun t ht ↦ (mem_Ioi.mp (hT t ht).1.2).le) hconv
+      (hf.gradient_right (m := 0) (by norm_num)).continuousAt
   obtain ⟨D, hD, hgrad⟩ := hf.exists_norm_gradient_le_mul_norm_sub hcrit
   refine ⟨μ, hμ, D * C, mul_pos hD hC, ?_⟩
   filter_upwards [hpos, hconv.eventually hgrad] with t ht hgradt
@@ -151,15 +161,15 @@ theorem exists_norm_gradient_le_mul_exp_atTop
     _ ≤ D * (C * Real.exp (-(μ * t))) := mul_le_mul_of_nonneg_left ht hD.le
     _ = D * C * Real.exp (-(μ * t)) := by ring
 
-/-- **The velocity of a trajectory converging to a critical limit decays exponentially
-if `f` is `C²` there and satisfies the forward inequality.** -/
+/-- **The velocity of a trajectory decays exponentially when `f` is `C²` at the limit
+and satisfies the forward inequality there.** -/
 theorem exists_norm_deriv_le_mul_exp_atTop
-    (hf : ContDiffAt ℝ 2 f p) (hcrit : ∇ f p = 0)
+    (hf : ContDiffAt ℝ 2 f p)
     (hloj : ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * (f x - f p) ≤ ‖∇ f x‖ ^ 2)
     (hconv : Tendsto γ atTop (𝓝 p)) :
     ∃ μ > 0, ∃ C > 0, ∀ᶠ t in atTop, ‖deriv γ t‖ ≤ C * Real.exp (-(μ * t)) := by
   obtain ⟨μ, hμ, C, hC, hbound⟩ :=
-    hγ.exists_norm_gradient_le_mul_exp_atTop hf hcrit hloj hconv
+    hγ.exists_norm_gradient_le_mul_exp_atTop hf hloj hconv
   refine ⟨μ, hμ, C, hC, ?_⟩
   filter_upwards [hbound, eventually_gt_atTop a] with t ht hta
   have hderiv := (hγ t hta).hasDerivAt (Ioi_mem_nhds hta)
@@ -216,30 +226,29 @@ theorem exists_norm_sub_le_mul_exp_atBot
   exact ⟨μ, hμ, h hγ rfl hconv⟩
 
 /-- **Exponential decay of the gradient in backward time.** Reverse time and negate the
-potential to apply forward decay at a critical limit where `f` is `C²`. -/
+potential to apply forward decay when `f` is `C²` at the limit. -/
 theorem exists_norm_gradient_le_mul_exp_atBot
-    (hf : ContDiffAt ℝ 2 f p) (hcrit : ∇ f p = 0)
+    (hf : ContDiffAt ℝ 2 f p)
     (hloj : ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * (f p - f x) ≤ ‖∇ f x‖ ^ 2)
     (hconv : Tendsto γ atBot (𝓝 p)) :
     ∃ μ > 0, ∃ C > 0, ∀ᶠ t in atBot, ‖∇ f (γ t)‖ ≤ C * Real.exp (μ * t) := by
   have hrev : IsIntegralCurveOn (fun t ↦ γ (-t)) (fun _ x ↦ -∇ (-f) x) (Ioi (-a)) := by
     simpa using hγ.comp_neg_neg_gradient
   obtain ⟨μ, hμ, C, hC, hbound⟩ := hrev.exists_norm_gradient_le_mul_exp_atTop hf.neg
-    (by rw [gradient_neg, hcrit, neg_zero])
     (exists_mul_sub_le_norm_gradient_sq_neg_iff.mpr hloj) (hconv.comp tendsto_neg_atTop_atBot)
   refine ⟨μ, hμ, C, hC, ?_⟩
   filter_upwards [tendsto_neg_atBot_atTop.eventually hbound] with t ht
   simpa only [gradient_neg, norm_neg, neg_neg, mul_neg] using ht
 
-/-- **The velocity of a backward trajectory converging to a critical limit decays
-exponentially if `f` is `C²` there and satisfies the backward inequality.** -/
+/-- **The velocity of a backward trajectory decays exponentially when `f` is `C²` at
+the limit and satisfies the backward inequality there.** -/
 theorem exists_norm_deriv_le_mul_exp_atBot
-    (hf : ContDiffAt ℝ 2 f p) (hcrit : ∇ f p = 0)
+    (hf : ContDiffAt ℝ 2 f p)
     (hloj : ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * (f p - f x) ≤ ‖∇ f x‖ ^ 2)
     (hconv : Tendsto γ atBot (𝓝 p)) :
     ∃ μ > 0, ∃ C > 0, ∀ᶠ t in atBot, ‖deriv γ t‖ ≤ C * Real.exp (μ * t) := by
   obtain ⟨μ, hμ, C, hC, hbound⟩ :=
-    hγ.exists_norm_gradient_le_mul_exp_atBot hf hcrit hloj hconv
+    hγ.exists_norm_gradient_le_mul_exp_atBot hf hloj hconv
   refine ⟨μ, hμ, C, hC, ?_⟩
   filter_upwards [hbound, eventually_lt_atBot a] with t ht hta
   have hderiv := (hγ t hta).hasDerivAt (Iio_mem_nhds hta)

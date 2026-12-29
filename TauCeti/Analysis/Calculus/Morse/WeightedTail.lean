@@ -24,28 +24,35 @@ into the line by cutoffs `χ`. Such a variable contributes the end tail
 image of `χ • v` under the linearized operator, and the extended operator is defined only when these
 end tails lie in `Lᵖ`: this is the *weighted-tail condition* (`TauCeti.memLp_endTail`).
 
-This file proves the weighted-tail condition for the actual linearizations, as soon as `f` is
+The estimates at each end apply to a continuous path `γ` that solves the negative gradient
+equation only near that end, on `(-∞, T)` or `(T, ∞)`. The cutoff may extend past this ray.
+Continuity gives a bound on the remaining compact part of its support.
+
+For a `C²` function `f`, assume in addition that it is
 `C³` at the ends and satisfies there the Łojasiewicz gradient inequality with exponent `1 / 2`,
 `lam * (f p - f x) ≤ ‖∇f x‖ ^ 2` near the negative end `p` and
 `lam * (f x - f q) ≤ ‖∇f x‖ ^ 2` near the positive end `q`, with a positive constant at each
 end. The stronger two-sided inequality holds at a nondegenerate critical point
 (`TauCeti.IsNondegenerateCriticalPoint.exists_mul_abs_sub_le_norm_gradient_sq`) and, in product
 coordinates, at a point of a Morse–Bott critical manifold
-(`TauCeti.exists_mul_abs_sub_le_norm_fderiv_sq_of_ker_le`). The trajectory then converges
-exponentially to its ends (`IsCompact.exists_pos_forall_norm_sub_le_mul_exp_atBot` and its `atTop`
-companion), and so does the Hessian along it, since the Hessian is Lipschitz near the ends
+(`TauCeti.exists_mul_abs_sub_le_norm_fderiv_sq_of_ker_le`). The path then converges
+exponentially to the specified ends
+(`IsCompact.exists_pos_forall_norm_sub_le_mul_exp_atBot` and its `atTop` companion). The Hessian
+along the path has the same decay rate since it is Lipschitz near the ends
 (`ContDiffAt.exists_norm_hessianOperator_sub_le_of_norm_sub_le`):
 `‖Hess f(γ s) - Hess f(p)‖ ≤ C exp (κ s)` as `s → -∞`, for some rate `κ > 0`. Since the Hessian
 along `γ` is continuous, this bound extends, with a larger constant, to every half-line
 `s ≤ b` in the two-sided form `C' exp (-κ |s|)`
-(`Continuous.exists_forall_le_mul_exp_neg_mul_abs_of_eventually_atBot`). For a weight growing at
-most like `δ |s| + c` on the support of the cutoff with `δ < κ`, the end tail is then dominated by
-the integrable function `C'' exp (-(κ - δ) |s|)`.
+(`Continuous.exists_forall_le_mul_exp_neg_mul_abs_of_eventually_atBot`). Take a `C¹` cutoff `χ`
+bounded by one with compactly supported derivative and with support in `(-∞, b]`. If a continuous
+weight grows at most like `δ |s| + c` there, with `δ < κ`, the Hessian term for each free
+variable is dominated by `C'' exp (-(κ - δ) |s|)`. The cutoff derivative term is continuous
+with compact support. The same argument at the positive end uses support in `[b, ∞)`.
 
 So there is a rate `κ > 0` such that, for every weight of slope less than `κ` at an end, the end
-tails of all free variables in the kernel of the limiting Hessian lie in every `Lᵖ`
-(`IsIntegralCurve.exists_forall_memLp_endTail_hessianOperator_atBot` and
-`IsIntegralCurve.exists_forall_memLp_endTail_hessianOperator_atTop`). These are the hypotheses
+tails of all free variables in the kernel of the limiting Hessian lie in `Lʳ` for every `r ≠ 0`
+(`IsIntegralCurveOn.exists_forall_memLp_endTail_hessianOperator_atBot` and
+`IsIntegralCurveOn.exists_forall_memLp_endTail_hessianOperator_atTop`). These are the hypotheses
 `hmem` of the extended operator `TauCeti.WeakDerivStep.endTailL` along `γ`, used for instance in
 the surjectivity theorem `TauCeti.range_coprod_endTailL_sup_metricVariations_eq_top` for the
 transversality of trajectories between critical manifolds. For the Fredholm theory the weights are
@@ -64,13 +71,13 @@ trajectory are the case where `K` is the singleton of its end.
 
 ## Main results
 
-* `IsIntegralCurve.exists_forall_memLp_endTail_hessianOperator_atBot`,
-  `IsIntegralCurve.exists_forall_memLp_endTail_hessianOperator_atTop`: the weighted-tail
-  condition at the two ends of a negative gradient trajectory, for weights of slope below a rate
+* `IsIntegralCurveOn.exists_forall_memLp_endTail_hessianOperator_atBot`,
+  `IsIntegralCurveOn.exists_forall_memLp_endTail_hessianOperator_atTop`: the weighted-tail
+  condition at either end of a continuous path solving the equation there, for slopes below a rate
   `κ > 0` of exponential convergence.
 * `IsCompact.exists_forall_memLp_endTail_hessianOperator_atBot`,
   `IsCompact.exists_forall_memLp_endTail_hessianOperator_atTop`: the same with one rate `κ` for
-  all trajectories emanating from, or ending on, a compact set at a common level.
+  all such paths emanating from, or ending on, a compact set at a common level.
 
 ## References
 
@@ -86,7 +93,7 @@ public section
 open Filter MeasureTheory Set TauCeti
 open scoped ENNReal Gradient Topology
 
-namespace IsIntegralCurve
+namespace Continuous
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
   {f : E → ℝ} {γ : ℝ → E} {p : E}
@@ -95,7 +102,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteS
 the support of the cutoff, at a rate `κ` larger than the slope `δ` of the weight there, gives the
 weighted-tail condition for every free variable in the kernel of `Hess f(p)`. -/
 private theorem memLp_endTail_hessianOperator_of_forall_le
-    (hγ : IsIntegralCurve γ (fun _ x ↦ -∇ f x)) (hf : ContDiff ℝ 2 f) {w χ : ℝ → ℝ} {c δ κ C : ℝ}
+    (hγ : Continuous γ) (hf : ContDiff ℝ 2 f) {w χ : ℝ → ℝ} {c δ κ C : ℝ}
     (hw : Continuous w) (hχ : ContDiff ℝ 1 χ) (hχ' : HasCompactSupport (deriv χ))
     (hχ₁ : ∀ s, |χ s| ≤ 1) (hwδ : ∀ s ∈ Function.support χ, w s ≤ δ * |s| + c) (hδ : δ < κ)
     (hC : ∀ s ∈ Function.support χ,
@@ -103,7 +110,7 @@ private theorem memLp_endTail_hessianOperator_of_forall_le
     {v : E} (hv : hessianOperator f p v = 0) (r : ℝ≥0∞) (hr : r ≠ 0) :
     MemLp (endTail w χ (.id ℝ E) (fun s ↦ hessianOperator f (γ s)) v) r := by
   have hA : Continuous fun s ↦ hessianOperator f (γ s) :=
-    (hf.contDiff_hessianOperator (m := 0) (by norm_num)).continuous.comp hγ.continuous
+    (hf.contDiff_hessianOperator (m := 0) (by norm_num)).continuous.comp hγ
   -- The bound at a point of the support shows `C ≥ 0`; off the support the end tail vanishes.
   rcases (Function.support χ).eq_empty_or_nonempty with hsupp | ⟨s₀, hs₀⟩
   · have hzero : endTail w χ (.id ℝ E) (fun s ↦ hessianOperator f (γ s)) v = 0 := by
@@ -116,7 +123,7 @@ private theorem memLp_endTail_hessianOperator_of_forall_le
   exact memLp_endTail hr hw hχ hχ' hA hv (sub_pos.2 hδ)
     (exp_mul_abs_mul_norm_sub_le hχ₁ hC₀ hwδ hC)
 
-end IsIntegralCurve
+end Continuous
 
 namespace IsCompact
 
@@ -126,79 +133,84 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteS
 /-- **One weight slope for all trajectories from a compact subset of a level set.** Let `K` be a
 compact set on which the `C²` function `f` takes the value `a`, and at each point `p` of which `f`
 is `C³` and for some `lam > 0` satisfies the bound `lam * (f p - f x) ≤ ‖∇f x‖ ^ 2`. There is a
-rate `κ > 0` such that for every negative gradient trajectory `γ` converging at `-∞` to a point
-`p ∈ K`, every weight `w` growing at most like `δ |s| + c` with `δ < κ` on the support of a cutoff
-`χ` vanishing on a half-line `(b, ∞)`, with `|χ| ≤ 1` and compactly supported derivative, and
-every free variable `v ∈ ker Hess f(p)`, the end tail of `v` lies in every `Lᵖ` with `p ≠ 0`. -/
+rate `κ > 0` such that for every continuous path `γ` solving the negative gradient equation
+on `(-∞, T)` and converging at `-∞` to `p ∈ K`, every weight `w` growing at most like `δ |s| + c`
+with `δ < κ` on the support of a cutoff `χ` vanishing on a half-line `(b, ∞)`, with `|χ| ≤ 1` and
+compactly supported derivative, and every free variable `v ∈ ker Hess f(p)`, its end tail lies in
+`Lʳ` for every `r ≠ 0`. -/
 theorem exists_forall_memLp_endTail_hessianOperator_atBot (hK : IsCompact K)
     (hf : ContDiff ℝ 2 f) (hf₃ : ∀ p ∈ K, ContDiffAt ℝ 3 f p) (hfK : ∀ p ∈ K, f p = a)
     (hloj : ∀ p ∈ K, ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * (f p - f x) ≤ ‖∇ f x‖ ^ 2) :
-    ∃ κ > 0, ∀ {γ : ℝ → E} {p : E}, IsIntegralCurve γ (fun _ x ↦ -∇ f x) → p ∈ K →
-      Tendsto γ atBot (𝓝 p) → ∀ {w χ : ℝ → ℝ} {b c δ : ℝ}, Continuous w → ContDiff ℝ 1 χ →
+    ∃ κ > 0, ∀ {γ : ℝ → E} {p : E} {T : ℝ}, Continuous γ →
+      IsIntegralCurveOn γ (fun _ x ↦ -∇ f x) (Iio T) → p ∈ K → Tendsto γ atBot (𝓝 p) →
+      ∀ {w χ : ℝ → ℝ} {b c δ : ℝ}, Continuous w → ContDiff ℝ 1 χ →
         HasCompactSupport (deriv χ) → (∀ s, |χ s| ≤ 1) → Function.support χ ⊆ Iic b →
         (∀ s ∈ Function.support χ, w s ≤ δ * |s| + c) → δ < κ →
         ∀ {v : E}, hessianOperator f p v = 0 → ∀ r : ℝ≥0∞, r ≠ 0 →
           MemLp (endTail w χ (.id ℝ E) (fun s ↦ hessianOperator f (γ s)) v) r := by
   obtain ⟨κ, hκ, hrate⟩ := hK.exists_pos_forall_norm_sub_le_mul_exp_atBot hfK
     (.of_forall fun x ↦ hf.differentiable (by norm_num) x) hloj
-  refine ⟨κ, hκ, fun {γ p} hγ hpK hp _ _ b _ _ hw hχ hχ' hχ₁ hsupp hwδ hδ _ hv r hr ↦ ?_⟩
+  refine ⟨κ, hκ, fun {γ p _} hγc hγ hpK hp _ _ b _ _ hw hχ hχ' hχ₁ hsupp hwδ hδ _ hv r hr ↦ ?_⟩
   -- An eventual bound at rate `κ` for `Hess f(γ s) - Hess f(p)`, made global on `(-∞, b]`.
-  obtain ⟨C, -, hC⟩ := hrate (hγ.isIntegralCurveOn (Iio 0)) hpK hp
+  obtain ⟨C, -, hC⟩ := hrate hγ hpK hp
   obtain ⟨L, -, hdecay⟩ := (hf₃ p hpK).exists_norm_hessianOperator_sub_le_of_norm_sub_le hp hC
   have hA : Continuous fun s ↦ ‖hessianOperator f (γ s) - hessianOperator f p‖ :=
-    (((hf.contDiff_hessianOperator (m := 0) (by norm_num)).continuous.comp hγ.continuous).sub
+    (((hf.contDiff_hessianOperator (m := 0) (by norm_num)).continuous.comp hγc).sub
       continuous_const).norm
   obtain ⟨C', hC'⟩ := hA.exists_forall_le_mul_exp_neg_mul_abs_of_eventually_atBot (C := L * C)
     hκ.le (by simpa only [mul_assoc] using hdecay) b
-  exact IsIntegralCurve.memLp_endTail_hessianOperator_of_forall_le hγ hf hw hχ hχ' hχ₁ hwδ hδ
+  exact hγc.memLp_endTail_hessianOperator_of_forall_le hf hw hχ hχ' hχ₁ hwδ hδ
     (fun s hs ↦ hC' s (hsupp hs)) hv r hr
 
 /-- **One weight slope for trajectories ending on a compact subset of a level set.** Let `K` be a
 compact set on which the `C²` function `f` takes the value `a`, and at each point `q` of which `f`
 is `C³` and for some `lam > 0` satisfies the bound `lam * (f x - f q) ≤ ‖∇f x‖ ^ 2`. There is a
-rate `κ > 0` such that for every negative gradient trajectory `γ` converging at `+∞` to a point
-`q ∈ K`, every weight `w` growing at most like `δ |s| + c` with `δ < κ` on the support of a cutoff
-`χ` vanishing on a half-line `(-∞, b)`, with `|χ| ≤ 1` and compactly supported derivative, and
-every free variable `v ∈ ker Hess f(q)`, the end tail of `v` lies in every `Lᵖ` with `p ≠ 0`. -/
+rate `κ > 0` such that for every continuous path `γ` solving the negative gradient equation
+on `(T, ∞)` and converging at `+∞` to `q ∈ K`, every weight `w` growing at most like `δ |s| + c`
+with `δ < κ` on the support of a cutoff `χ` vanishing on a half-line `(-∞, b)`, with `|χ| ≤ 1` and
+compactly supported derivative, and every free variable `v ∈ ker Hess f(q)`, its end tail lies in
+`Lʳ` for every `r ≠ 0`. -/
 theorem exists_forall_memLp_endTail_hessianOperator_atTop (hK : IsCompact K)
     (hf : ContDiff ℝ 2 f) (hf₃ : ∀ p ∈ K, ContDiffAt ℝ 3 f p) (hfK : ∀ p ∈ K, f p = a)
     (hloj : ∀ q ∈ K, ∃ lam > 0, ∀ᶠ x in 𝓝 q, lam * (f x - f q) ≤ ‖∇ f x‖ ^ 2) :
-    ∃ κ > 0, ∀ {γ : ℝ → E} {q : E}, IsIntegralCurve γ (fun _ x ↦ -∇ f x) → q ∈ K →
-      Tendsto γ atTop (𝓝 q) → ∀ {w χ : ℝ → ℝ} {b c δ : ℝ}, Continuous w → ContDiff ℝ 1 χ →
+    ∃ κ > 0, ∀ {γ : ℝ → E} {q : E} {T : ℝ}, Continuous γ →
+      IsIntegralCurveOn γ (fun _ x ↦ -∇ f x) (Ioi T) → q ∈ K → Tendsto γ atTop (𝓝 q) →
+      ∀ {w χ : ℝ → ℝ} {b c δ : ℝ}, Continuous w → ContDiff ℝ 1 χ →
         HasCompactSupport (deriv χ) → (∀ s, |χ s| ≤ 1) → Function.support χ ⊆ Ici b →
         (∀ s ∈ Function.support χ, w s ≤ δ * |s| + c) → δ < κ →
         ∀ {v : E}, hessianOperator f q v = 0 → ∀ r : ℝ≥0∞, r ≠ 0 →
           MemLp (endTail w χ (.id ℝ E) (fun s ↦ hessianOperator f (γ s)) v) r := by
   obtain ⟨κ, hκ, hrate⟩ := hK.exists_pos_forall_norm_sub_le_mul_exp_atTop hfK
     (.of_forall fun x ↦ hf.differentiable (by norm_num) x) hloj
-  refine ⟨κ, hκ, fun {γ q} hγ hqK hq _ _ b _ _ hw hχ hχ' hχ₁ hsupp hwδ hδ _ hv r hr ↦ ?_⟩
+  refine ⟨κ, hκ, fun {γ q _} hγc hγ hqK hq _ _ b _ _ hw hχ hχ' hχ₁ hsupp hwδ hδ _ hv r hr ↦ ?_⟩
   -- An eventual bound at rate `κ` for `Hess f(γ s) - Hess f(q)`, made global on `[b, ∞)`.
-  obtain ⟨C, -, hC⟩ := hrate (hγ.isIntegralCurveOn (Ioi 0)) hqK hq
+  obtain ⟨C, -, hC⟩ := hrate hγ hqK hq
   obtain ⟨L, -, hdecay⟩ := (hf₃ q hqK).exists_norm_hessianOperator_sub_le_of_norm_sub_le hq hC
   have hA : Continuous fun s ↦ ‖hessianOperator f (γ s) - hessianOperator f q‖ :=
-    (((hf.contDiff_hessianOperator (m := 0) (by norm_num)).continuous.comp hγ.continuous).sub
+    (((hf.contDiff_hessianOperator (m := 0) (by norm_num)).continuous.comp hγc).sub
       continuous_const).norm
   obtain ⟨C', hC'⟩ := hA.exists_forall_le_mul_exp_neg_mul_abs_of_eventually_atTop (C := L * C)
     hκ.le (by simpa only [mul_assoc] using hdecay) b
-  exact IsIntegralCurve.memLp_endTail_hessianOperator_of_forall_le hγ hf hw hχ hχ' hχ₁ hwδ hδ
+  exact hγc.memLp_endTail_hessianOperator_of_forall_le hf hw hχ hχ' hχ₁ hwδ hδ
     (fun s hs ↦ hC' s (hsupp hs)) hv r hr
 
 end IsCompact
 
-namespace IsIntegralCurve
+namespace IsIntegralCurveOn
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
   {f : E → ℝ} {γ : ℝ → E} {p : E}
 
-/-- **The weighted-tail condition at the negative end of a negative gradient trajectory.** Let
-`γ` be a negative gradient trajectory of a `C²` function `f`, converging at `-∞` to a point `p`
-at which `f` is `C³` and for some `lam > 0` satisfies the bound
+/-- **The weighted-tail condition at the negative end.** Let `γ` be continuous, solve the
+negative gradient equation for a `C²` function `f` on `(-∞, T)`, and converge at `-∞` to a point
+`p` at which `f` is `C³` and for some `lam > 0` satisfies the bound
 `lam * (f p - f x) ≤ ‖∇f x‖ ^ 2`. There is a rate `κ > 0` such that for every weight `w` growing
 at most like `δ |s| + c` with `δ < κ` on the support of a cutoff `χ` vanishing on a half-line
 `(b, ∞)`, with `|χ| ≤ 1` and compactly supported derivative, the end tail of every free variable
-`v ∈ ker Hess f(p)` lies in every `Lᵖ` with `p ≠ 0`. -/
-theorem exists_forall_memLp_endTail_hessianOperator_atBot
-    (hγ : IsIntegralCurve γ (fun _ x ↦ -∇ f x)) (hf : ContDiff ℝ 2 f) (hp : ContDiffAt ℝ 3 f p)
+`v ∈ ker Hess f(p)` lies in `Lʳ` for every `r ≠ 0`. -/
+theorem exists_forall_memLp_endTail_hessianOperator_atBot {T : ℝ}
+    (hγ : IsIntegralCurveOn γ (fun _ x ↦ -∇ f x) (Iio T)) (hγc : Continuous γ)
+    (hf : ContDiff ℝ 2 f) (hp : ContDiffAt ℝ 3 f p)
     (hloj : ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * (f p - f x) ≤ ‖∇ f x‖ ^ 2)
     (hbot : Tendsto γ atBot (𝓝 p)) :
     ∃ κ > 0, ∀ {w χ : ℝ → ℝ} {b c δ : ℝ}, Continuous w → ContDiff ℝ 1 χ →
@@ -207,17 +219,18 @@ theorem exists_forall_memLp_endTail_hessianOperator_atBot
       ∀ {v : E}, hessianOperator f p v = 0 → ∀ r : ℝ≥0∞, r ≠ 0 →
         MemLp (endTail w χ (.id ℝ E) (fun s ↦ hessianOperator f (γ s)) v) r :=
   (isCompact_singleton.exists_forall_memLp_endTail_hessianOperator_atBot hf (by simpa using hp)
-    (fun _ ↦ congrArg f) (by simpa using hloj)).imp fun _ ⟨hκ, h⟩ ↦ ⟨hκ, h hγ rfl hbot⟩
+    (fun _ ↦ congrArg f) (by simpa using hloj)).imp fun _ ⟨hκ, h⟩ ↦ ⟨hκ, h hγc hγ rfl hbot⟩
 
-/-- **The weighted-tail condition at the positive end of a negative gradient trajectory.** Let
-`γ` be a negative gradient trajectory of a `C²` function `f`, converging at `+∞` to a point `q`
-at which `f` is `C³` and for some `lam > 0` satisfies the bound
+/-- **The weighted-tail condition at the positive end.** Let `γ` be continuous, solve the
+negative gradient equation for a `C²` function `f` on `(T, ∞)`, and converge at `+∞` to a point
+`q` at which `f` is `C³` and for some `lam > 0` satisfies the bound
 `lam * (f x - f q) ≤ ‖∇f x‖ ^ 2`. There is a rate `κ > 0` such that for every weight `w` growing
 at most like `δ |s| + c` with `δ < κ` on the support of a cutoff `χ` vanishing on a half-line
 `(-∞, b)`, with `|χ| ≤ 1` and compactly supported derivative, the end tail of every free variable
-`v ∈ ker Hess f(q)` lies in every `Lᵖ` with `p ≠ 0`. -/
-theorem exists_forall_memLp_endTail_hessianOperator_atTop
-    (hγ : IsIntegralCurve γ (fun _ x ↦ -∇ f x)) (hf : ContDiff ℝ 2 f) {q : E}
+`v ∈ ker Hess f(q)` lies in `Lʳ` for every `r ≠ 0`. -/
+theorem exists_forall_memLp_endTail_hessianOperator_atTop {T : ℝ}
+    (hγ : IsIntegralCurveOn γ (fun _ x ↦ -∇ f x) (Ioi T)) (hγc : Continuous γ)
+    (hf : ContDiff ℝ 2 f) {q : E}
     (hq : ContDiffAt ℝ 3 f q)
     (hloj : ∃ lam > 0, ∀ᶠ x in 𝓝 q, lam * (f x - f q) ≤ ‖∇ f x‖ ^ 2)
     (htop : Tendsto γ atTop (𝓝 q)) :
@@ -227,6 +240,6 @@ theorem exists_forall_memLp_endTail_hessianOperator_atTop
       ∀ {v : E}, hessianOperator f q v = 0 → ∀ r : ℝ≥0∞, r ≠ 0 →
         MemLp (endTail w χ (.id ℝ E) (fun s ↦ hessianOperator f (γ s)) v) r :=
   (isCompact_singleton.exists_forall_memLp_endTail_hessianOperator_atTop hf (by simpa using hq)
-    (fun _ ↦ congrArg f) (by simpa using hloj)).imp fun _ ⟨hκ, h⟩ ↦ ⟨hκ, h hγ rfl htop⟩
+    (fun _ ↦ congrArg f) (by simpa using hloj)).imp fun _ ⟨hκ, h⟩ ↦ ⟨hκ, h hγc hγ rfl htop⟩
 
-end IsIntegralCurve
+end IsIntegralCurveOn
