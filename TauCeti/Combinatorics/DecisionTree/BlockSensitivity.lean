@@ -73,14 +73,13 @@ private theorem card_le_two_mul_exactDegree_sq {g : (ι → Bool) → Bool}
   have hcard (k : ℕ) : #{x : ι → Bool | #{i | x i = true} = k} = (Fintype.card ι).choose k := by
     simpa using Fintype.card_filter_card_eq_true_and_forall_mem (∅ : Finset ι) k.zero_le
   have hr₀ : r.eval 0 = 0 := by
-    have hempty : ({x : ι → Bool | #{i | x i = true} = 0 ∧ g x = true} : Finset _) = ∅ := by
-      refine filter_eq_empty_iff.2 fun x _ hx ↦ ?_
-      have hx₀ : x = fun _ ↦ false := by
-        funext i
-        simpa using filter_eq_empty_iff.1 (card_eq_zero.1 hx.1) (mem_univ i)
+    have hcard₀ : #{x : ι → Bool | #{i | x i = true} = 0 ∧ g x = true} = 0 := by
+      refine card_filter_eq_zero_iff.2 fun x _ hx ↦ ?_
+      have hx₀ : x = fun _ ↦ false :=
+        funext fun i ↦ by simpa using card_filter_eq_zero_iff.1 hx.1 i (mem_univ i)
       simp [hx₀, h₀] at hx
     have h := hrk 0
-    rw [hempty] at h
+    rw [hcard₀] at h
     simpa using h
   have hr₁ : r.eval 1 = 1 := by
     have hall : ({x : ι → Bool | #{i | x i = true} = 1 ∧ g x = true} : Finset _) =
@@ -88,9 +87,9 @@ private theorem card_le_two_mul_exactDegree_sq {g : (ι → Bool) → Bool}
       refine filter_congr fun x _ ↦ and_iff_left_of_imp fun hx ↦ ?_
       obtain ⟨i, hi⟩ := card_eq_one.1 hx
       convert h₁ i
-      funext j
-      have hj : x j = true ↔ j = i := by simpa using Finset.ext_iff.1 hi j
-      by_cases hji : j = i <;> simp_all [bitFlip_apply]
+      rw [← symmDiff_eq_bitFlip fun j ↦ by simpa using Finset.ext_iff.1 hi j]
+      ext j
+      simp
     have h := hrk 1
     rw [hall, hcard, Nat.cast_one] at h
     exact (mul_eq_right₀ (by simpa using hm.ne')).1 h
