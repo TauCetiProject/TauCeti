@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LatticeQuotient.TorusBundle.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lattice
+import TauCeti.Geometry.Manifold.FiberBundle.Basic
 import TauCeti.Geometry.Manifold.Flow.Diffeomorph
+import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.Localized
 import TauCeti.Geometry.Symplectic.Cotangent.Bundle.VerticalFlow
@@ -41,11 +43,14 @@ even when the generic period lattice construction is unavailable
 
 The proof computes the action of `T*_b B` on the fibre over `b`. On `T*B` the vertical line
 `t ↦ (x, p - t dg_x)` is an integral curve of the Hamiltonian vector field of `g ∘ π`
-(`TauCeti.CotangentBundle.isMIntegralCurve_hamiltonianVectorField_comp_proj`). If `g` is
-differentiable at `x`, the quotient map carries this line to an integral curve on `T*B/Λ`.
-The vertical flow comparison `IsLagrangianFibration.flowOf_hamiltonianVectorField_comp_eq`
-identifies this trajectory with the flow of a smooth representative of `dg_x`. When the base
-model is boundaryless, a covector `β` at `b` acts on the fibre by `[b, p] ↦ [b, p - β]`
+(`TauCeti.CotangentBundle.isMIntegralCurve_hamiltonianVectorField_comp_proj`). This line projects
+to an integral curve on `T*B/Λ`. Where `g` is differentiable, the vertical flow comparison
+`IsLagrangianFibration.flowOf_hamiltonianVectorField_comp_eq` identifies this trajectory with the
+flow of a smooth representative of `dg_x`. Where `g` is not differentiable, Lean sets `dg_x = 0`.
+Pulling back through the quotient map shows that the Hamiltonian field vanishes on the entire
+fibre. Each integral curve stays in its fibre, so every such curve is constant there.
+
+For a boundaryless base model, a covector `β` at `b` acts on the fibre by `[b, p] ↦ [b, p - β]`
 (`TauCeti.CotangentBundle.TorusBundle.coe_fiberAction_mk`), which fixes a point exactly when
 `β ∈ Λ_b` (`TauCeti.CotangentBundle.TorusBundle.mk_mk_eq_mk_mk_iff`).
 
@@ -53,7 +58,7 @@ model is boundaryless, a covector `β` at `b` acts on the fibre by `[b, p] ↦ [
 
 * `TauCeti.CotangentBundle.TorusBundle.flowOf_hamiltonianVectorField_comp_proj_mk`: the
   Hamiltonian flow of `g ∘ proj` on `T*B/Λ` exists for all time from `[x, p]` and sends it to
-  `[x, p - t dg_x]` when `g` is differentiable at `x`.
+  `[x, p - t dg_x]` for any `g`, with `dg_x = 0` at points of nondifferentiability.
 * `TauCeti.CotangentBundle.TorusBundle.flowOf_hamiltonianVectorField_comp_proj_eq_iff`: this flow
   fixes a class over `x` at time `t` exactly when `t dg_x ∈ Λ x`. The same criterion holds after
   a fibrewise symplectomorphism to another regular Lagrangian torus fibration
@@ -92,14 +97,68 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {Λ : ∀ x : B, AddSubgroup (TangentSpace I x →L[ℝ] ℝ)}
   (hc : IsClosedLatticeFamily ι Λ)
 
-private theorem isMIntegralCurve_hamiltonianVectorField_comp_proj_mk {g : B → ℝ}
-    (z : CotangentBundle I B) (hg : MDifferentiableAt I 𝓘(ℝ) g z.proj) :
+-- Differentiability on the quotient would pull back to the cotangent bundle, where it
+-- descends through the bundle projection even over a boundary point.
+private theorem not_mdifferentiableAt_comp_proj {g : B → ℝ} {b : B}
+    (hg : ¬ MDifferentiableAt I 𝓘(ℝ) g b) {y : TorusBundle Λ hc.isSmoothLatticeFamily}
+    (hy : proj hc.isSmoothLatticeFamily y = b) :
+    letI := hc.isSmoothLatticeFamily.finite b
+    ¬ MDifferentiableAt (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 𝓘(ℝ) (g ∘ proj hc.isSmoothLatticeFamily) y := by
+  have := hc.isSmoothLatticeFamily.finite b
+  obtain ⟨z, rfl⟩ := mk_surjective _ y
+  rw [proj_mk] at hy
+  intro hd
+  have hp := hd.comp z ((contMDiff_mk hc.isSmoothLatticeFamily).mdifferentiableAt (by simp))
+  rw [Function.comp_assoc, proj_comp_mk, mdifferentiableAt_comp_proj_iff, hy] at hp
+  exact hg hp
+
+-- The identity and the comparison diffeomorphism both carry the bundle onto a Lagrangian
+-- fibration. If the base function has no derivative at the given point, every integral
+-- curve through its fibre has zero velocity.
+private theorem flowOf_comp_eq_self_of_not_mdifferentiableAt [Finite ι]
+    {F H' M : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H']
+    {J : ModelWithCorners ℝ F H'} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold J ∞ M]
+    {σ : SmoothTwoForm J M} {hσ : σ.IsNondegenerate} {ρ : M → B}
+    (h : hσ.IsLagrangianFibration I ρ)
+    {ψ : TorusBundle Λ hc.isSmoothLatticeFamily → M}
+    (hψ : MDifferentiable (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) J ψ) (hs : Function.Surjective ψ)
+    (hψρ : ∀ y, ρ (ψ y) = proj hc.isSmoothLatticeFamily y)
+    {g : B → ℝ} {b : B} (hg : ¬ MDifferentiableAt I 𝓘(ℝ) g b) {x : M} (hx : ρ x = b) (t : ℝ) :
+    flowOf (σ.hamiltonianVectorField (g ∘ ρ)) t x = x := by
+  have hzero (x' : M) (hx' : ρ x' = b) : σ.hamiltonianVectorField (g ∘ ρ) x' = 0 := by
+    obtain ⟨y, rfl⟩ := hs x'
+    apply σ.hamiltonianVectorField_eq_zero_of_not_mdifferentiableAt
+    intro hd
+    have hd' := hd.comp y (hψ y)
+    rw [Function.comp_assoc, show ρ ∘ ψ = proj hc.isSmoothLatticeFamily from funext hψρ] at hd'
+    exact not_mdifferentiableAt_comp_proj hc hg ((hψρ y).symm.trans hx') hd'
+  -- The constant curve gives existence. To identify the selected value, consider any solution.
+  have ht : t ∈ maximalIntegralCurveInterval (σ.hamiltonianVectorField (g ∘ ρ)) x := by
+    rw [(isMIntegralCurve_const (hzero x hx)).maximalIntegralCurveInterval_eq_univ rfl]
+    exact Set.mem_univ _
+  obtain ⟨γ, a, c, hγ, hγx, h0, ht', he⟩ := exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht
+  rw [flowOf_apply, he, ← hγx]
+  refine hγ.apply_eq_of_mfderiv_apply_eq_zero (g := id) isPreconnected_Ioo
+    (fun _ _ ↦ mdifferentiableAt_id) ?_ h0 ht'
+  intro u hu
+  rw [mfderiv_id, ContinuousLinearMap.id_apply]
+  exact hzero _ ((h.apply_eq_of_isMIntegralCurveOn_hamiltonianVectorField_comp hγ
+    isPreconnected_Ioo h0 hu).trans ((congrArg ρ hγx).trans hx))
+
+private theorem isMIntegralCurve_hamiltonianVectorField_comp_proj_mk (g : B → ℝ)
+    (z : CotangentBundle I B) :
     let hΛ := hc.isSmoothLatticeFamily
     letI := hΛ.finite z.proj
     IsMIntegralCurve (fun s : ℝ ↦ mk hΛ ⟨z.proj, z.snd - s • mvfderiv I g z.proj⟩)
       ((symplecticForm hΛ hc).hamiltonianVectorField (g ∘ proj hΛ)) := by
   intro hΛ
   have := hΛ.finite z.proj
+  by_cases hg : MDifferentiableAt I 𝓘(ℝ) g z.proj
+  case neg =>
+    simp only [mvfderiv_zero_of_not_mdifferentiableAt hg, smul_zero, sub_zero]
+    apply isMIntegralCurve_const
+    exact (symplecticForm hΛ hc).hamiltonianVectorField_eq_zero_of_not_mdifferentiableAt
+      (not_mdifferentiableAt_comp_proj hc hg (proj_mk hΛ _))
   have hγ := isMIntegralCurve_hamiltonianVectorField_comp_proj (g := g) z
   rw [← congrArg (g ∘ ·) (proj_comp_mk hΛ)] at hγ
   refine (CotangentBundle.isSymplectic_symplecticForm (I := I) (M := B)).isNondegenerate
@@ -115,11 +174,11 @@ section Projection
 
 variable [T2Space B]
 
-/-- **Hamiltonian flows of functions on the base of `T*B/Λ`.** If `g` is differentiable at `x`, the
-Hamiltonian flow of `g ∘ proj` for the descended symplectic form is defined at every time `t`
-from the class of a covector `p` over `x` and moves it to the class of `p - t dg_x`. -/
-theorem flowOf_hamiltonianVectorField_comp_proj_mk {g : B → ℝ} (z : CotangentBundle I B)
-    (hg : MDifferentiableAt I 𝓘(ℝ) g z.proj) (t : ℝ) :
+/-- **Hamiltonian flows of functions on the base of `T*B/Λ`.** For any `g`, the Hamiltonian flow
+of `g ∘ proj` is defined at every time `t` from the class of a covector `p` over `x` and moves it
+to the class of `p - t dg_x`. If `g` has no derivative at `x`, then `mvfderiv I g x = 0` by
+convention and the flow fixes the entire fibre. -/
+theorem flowOf_hamiltonianVectorField_comp_proj_mk (g : B → ℝ) (z : CotangentBundle I B) (t : ℝ) :
     let hΛ := hc.isSmoothLatticeFamily
     letI := hΛ.finite z.proj
     (t, mk hΛ z) ∈ flowDomain ((symplecticForm hΛ hc).hamiltonianVectorField (g ∘ proj hΛ)) ∧
@@ -128,25 +187,30 @@ theorem flowOf_hamiltonianVectorField_comp_proj_mk {g : B → ℝ} (z : Cotangen
   intro hΛ
   have := hΛ.finite z.proj
   refine ⟨mem_flowDomain.mpr ?_, ?_⟩
-  · have hγ := isMIntegralCurve_hamiltonianVectorField_comp_proj_mk hc z hg
+  · have hγ := isMIntegralCurve_hamiltonianVectorField_comp_proj_mk hc g z
     rw [hγ.maximalIntegralCurveInterval_eq_univ (by simp)]
     exact Set.mem_univ _
+  have hπ := isLagrangianTorusFibration_proj hΛ hc
+  by_cases hg : MDifferentiableAt I 𝓘(ℝ) g z.proj
+  case neg =>
+    rw [mvfderiv_zero_of_not_mdifferentiableAt hg, smul_zero, sub_zero]
+    exact flowOf_comp_eq_self_of_not_mdifferentiableAt hc hπ.toIsLagrangianFibration
+      mdifferentiable_id Function.surjective_id (fun _ ↦ rfl) hg (proj_mk hΛ z) t
   -- Compare with a smooth pullback to identify the maximal flow without regularity near `z.proj`.
   obtain ⟨f, -, hf⟩ := exists_contMDiffMap_mvfderiv_eq (I := I) z.proj 0 (mvfderiv I g z.proj)
-  have hπ := isLagrangianTorusFibration_proj hΛ hc
   rw [hπ.flowOf_hamiltonianVectorField_comp_eq (g' := f) (by rw [proj_mk]; exact hg)
     (f.contMDiff.mdifferentiableAt (by simp)) (by rw [proj_mk]; exact hf.symm)]
-  have hγ := isMIntegralCurve_hamiltonianVectorField_comp_proj_mk hc z
-    (f.contMDiff.mdifferentiableAt (by simp))
+  have hγ := isMIntegralCurve_hamiltonianVectorField_comp_proj_mk hc f z
   have hσ := (isSymplectic_symplecticForm hΛ hc).isNondegenerate
   simpa only [zero_smul, sub_zero, hf] using hγ.flowOf_eq (fun _ ↦
     SmoothTwoForm.contMDiffAt_hamiltonianVectorField_of_isInvertible (by simp)
       (hσ.isInvertible_flat _) ((f.contMDiff.comp (contMDiff_proj hΛ)).of_le (by simp) _)) t
 
 /-- The time-`t` map of the Hamiltonian flow of `g ∘ proj` fixes a point over `b` exactly when
-`t dg_b` belongs to the lattice there. This tests periods even on a base with boundary. -/
-theorem flowOf_hamiltonianVectorField_comp_proj_eq_iff {b : B} {g : B → ℝ}
-    (hg : MDifferentiableAt I 𝓘(ℝ) g b) {y : TorusBundle Λ hc.isSmoothLatticeFamily}
+`t dg_b` belongs to the lattice there. This works on a base with boundary and
+uses `dg_b = 0` at points of nondifferentiability. -/
+theorem flowOf_hamiltonianVectorField_comp_proj_eq_iff {b : B} (g : B → ℝ)
+    {y : TorusBundle Λ hc.isSmoothLatticeFamily}
     (hy : proj hc.isSmoothLatticeFamily y = b) (t : ℝ) :
     let hΛ := hc.isSmoothLatticeFamily
     letI := hΛ.finite b
@@ -158,7 +222,7 @@ theorem flowOf_hamiltonianVectorField_comp_proj_eq_iff {b : B} {g : B → ℝ}
   rw [proj_mk] at hy
   change x = b at hy
   subst x
-  refine (Eq.congr_left (flowOf_hamiltonianVectorField_comp_proj_mk hc _ hg t).2).trans <|
+  refine (Eq.congr_left (flowOf_hamiltonianVectorField_comp_proj_mk hc g _ t).2).trans <|
     (mk_mk_eq_mk_mk_iff hΛ).trans ?_
   -- Read the displacement in the cotangent space where the lattice lives.
   have h (q : TangentSpace I b →L[ℝ] ℝ) : p - q - p ∈ Λ b ↔ q ∈ Λ b := by
@@ -182,7 +246,7 @@ theorem coe_fiberAction_mk {b : B} (β p : E →L[ℝ] ℝ) :
   have := hΛ.finite b
   obtain ⟨g, -, hgβ⟩ := exists_contMDiffMap_mvfderiv_eq (I := I) b (0 : ℝ) β
   rw [(isLagrangianTorusFibration_proj hΛ hc).coe_fiberAction_eq_flowOf _ b hgβ,
-    (flowOf_hamiltonianVectorField_comp_proj_mk hc _ (g.contMDiff.mdifferentiableAt (by simp)) 1).2,
+    (flowOf_hamiltonianVectorField_comp_proj_mk hc g _ 1).2,
     one_smul]
   exact congrArg (fun q : E →L[ℝ] ℝ ↦ mk hΛ ⟨b, p - q⟩) hgβ
 
@@ -198,8 +262,7 @@ theorem mem_periodLattice_iff (b : B) {β : E →L[ℝ] ℝ} :
   obtain ⟨g, -, hg⟩ := exists_contMDiffMap_mvfderiv_eq (I := I) b (0 : ℝ) β
   have hp : proj hΛ (mk hΛ ⟨b, 0⟩) = b := proj_mk hΛ _
   rw [(isLagrangianTorusFibration_proj hΛ hc).mem_periodLattice_iff_flowOf_eq _ b hg ⟨_, hp⟩]
-  have hfix := flowOf_hamiltonianVectorField_comp_proj_eq_iff hc
-    (g.contMDiff.mdifferentiableAt (by simp)) hp 1
+  have hfix := flowOf_hamiltonianVectorField_comp_proj_eq_iff hc g hp 1
   rw [one_smul, hg] at hfix
   exact hfix
 
@@ -218,7 +281,8 @@ end Projection
 variable [Finite ι]
 
 /-- A symplectomorphism over the base transports the fixed-point criterion to any regular
-Lagrangian torus fibration. Neither model needs to be boundaryless. -/
+Lagrangian torus fibration. Neither model needs to be boundaryless. If `g` has no derivative
+at `b`, the pullback field vanishes along the fibre, in agreement with `dg_b = 0`. -/
 theorem flowOf_hamiltonianVectorField_comp_apply_eq_iff
     {F H' M : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H']
     {J : ModelWithCorners ℝ F H'} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold J ∞ M]
@@ -227,20 +291,25 @@ theorem flowOf_hamiltonianVectorField_comp_apply_eq_iff
     {Ψ : TorusBundle Λ hc.isSmoothLatticeFamily ≃ₘ⟮I.prod 𝓘(ℝ, E →L[ℝ] ℝ), J⟯ M}
     (hΨρ : ∀ y, ρ (Ψ y) = proj hc.isSmoothLatticeFamily y)
     (hΨσ : SmoothForm.mpullback Ψ Ψ.contMDiff σ = symplecticForm hc.isSmoothLatticeFamily hc)
-    {b : B} {g : B → ℝ} (hg : MDifferentiableAt I 𝓘(ℝ) g b)
+    {b : B} (g : B → ℝ)
     {y : TorusBundle Λ hc.isSmoothLatticeFamily}
     (hy : proj hc.isSmoothLatticeFamily y = b) (t : ℝ) :
     flowOf (σ.hamiltonianVectorField (g ∘ ρ)) t (Ψ y) = Ψ y ↔ t • mvfderiv I g b ∈ Λ b := by
+  have hρy := (hΨρ y).trans hy
+  by_cases hg : MDifferentiableAt I 𝓘(ℝ) g b
+  case neg =>
+    rw [flowOf_comp_eq_self_of_not_mdifferentiableAt hc h.toIsLagrangianFibration
+      (Ψ.mdifferentiable (by simp)) Ψ.surjective hΨρ hg hρy,
+      mvfderiv_zero_of_not_mdifferentiableAt hg, smul_zero]
+    exact iff_of_true rfl (zero_mem _)
   have := h.t2Space_base
   have : FiniteDimensional ℝ F :=
     ((Ψ.symm.isLocalDiffeomorph (Ψ y)).finiteDimensional_iff (by simp)).2 inferInstance
   -- Choose a smooth representative so the two Hamiltonian vector fields are related globally.
   obtain ⟨f, -, hf⟩ := exists_contMDiffMap_mvfderiv_eq (I := I) b 0 (mvfderiv I g b)
-  have hρy := (hΨρ y).trans hy
   rw [h.flowOf_hamiltonianVectorField_comp_eq (g' := f) (by rw [hρy]; exact hg)
     (f.contMDiff.mdifferentiableAt (by simp)) (by rw [hρy]; exact hf.symm), ← hf]
-  refine Iff.trans ?_ (flowOf_hamiltonianVectorField_comp_proj_eq_iff hc
-    (f.contMDiff.mdifferentiableAt (by simp)) hy t)
+  refine Iff.trans ?_ (flowOf_hamiltonianVectorField_comp_proj_eq_iff hc f hy t)
   have hΛ := (isSymplectic_symplecticForm hc.isSmoothLatticeFamily hc).isNondegenerate
   have hcomp : f ∘ proj hc.isSmoothLatticeFamily = (f ∘ ρ) ∘ Ψ :=
     funext fun x ↦ congrArg f (hΨρ x).symm
@@ -271,10 +340,9 @@ theorem exists_diffeomorph_iff_eq :
   refine ⟨fun ⟨Ψ, hΨπ, hΨσ⟩ ↦ funext fun b ↦ AddSubgroup.ext fun β ↦ ?_, ?_⟩
   · obtain ⟨g, -, hg⟩ := exists_contMDiffMap_mvfderiv_eq (I := I) b (0 : ℝ) β
     have hp : proj hΛ (mk hΛ ⟨b, 0⟩) = b := proj_mk hΛ _
-    have hd := g.contMDiff.mdifferentiableAt (x := b) (by simp)
     have hfix := (flowOf_hamiltonianVectorField_comp_apply_eq_iff hc
-      (isLagrangianTorusFibration_proj hΛ' hc') hΨπ hΨσ hd hp 1).symm.trans
-        (flowOf_hamiltonianVectorField_comp_proj_eq_iff hc' hd ((hΨπ _).trans hp) 1)
+      (isLagrangianTorusFibration_proj hΛ' hc') hΨπ hΨσ g hp 1).symm.trans
+        (flowOf_hamiltonianVectorField_comp_proj_eq_iff hc' g ((hΨπ _).trans hp) 1)
     rw [one_smul, hg] at hfix
     exact hfix
   rintro rfl
