@@ -11,8 +11,9 @@ public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
+import TauCeti.CategoryTheory.Comma.Over
+import TauCeti.CategoryTheory.Comma.Over.IsPullback
 import TauCeti.CategoryTheory.Comma.Over.OverClass
-import TauCeti.CategoryTheory.Comma.Over.Pullback
 
 /-!
 # Closed subschemes of a scheme over a base
@@ -158,17 +159,17 @@ def subschemeOverPointsEquiv (hg : IsPullback g f' f s)
     {p : (𝟙_ (Over S') ⟶ Over.mk f') → Prop} (hp : ∀ P, p P ↔ I ≤ (P.left ≫ g).ker) :
     {P // p P} ≃ (Over.mk s ⟶ I.subschemeOver f) where
   toFun P := TauCeti.closedImmersionOverLift (I.subschemeOverι f)
-    (Over.homMk (P.val.left ≫ g) (by
-      have hP : P.val.left ≫ f' = 𝟙 S' := Over.w P.val
-      simp [hg.w, reassoc_of% hP])) (by simpa using (hp P.val).mp P.property)
-  invFun y := ⟨Over.homMk (hg.lift (y ≫ I.subschemeOverι f).left (𝟙 S')
-      (by simpa using Over.w (y ≫ I.subschemeOverι f))) (by simp), by
-    simp only [hp, Over.homMk_left, hg.lift_fst, Over.comp_left, subschemeOverι_left]
+    ((Over.mapMkIso (Z := Over.mk s) (𝟙 S') (Category.id_comp s)).inv ≫
+      Over.homEquivOfIsPullback (G := Over.mk f) (G' := Over.mk f') hg (𝟙_ (Over S')) P.val)
+    (by simpa using (hp P.val).mp P.property)
+  invFun y := ⟨(Over.homEquivOfIsPullback (G := Over.mk f) (G' := Over.mk f') hg
+      (𝟙_ (Over S'))).symm ((Over.mapMkIso (Z := Over.mk s) (𝟙 S') (Category.id_comp s)).hom ≫ y ≫
+        I.subschemeOverι f), by
+    rw [hp, Over.homEquivOfIsPullback_symm_apply_left_comp]
     -- the image of `y` in `X` factors through the closed subscheme
-    exact (ker_subschemeι _).symm.le.trans (y.left.le_ker_comp _)⟩
-  left_inv P := Subtype.ext <|
-    Over.hom_ext_of_isPullback (G := Over.mk f) (G' := Over.mk f') hg (by simp)
-  right_inv y := (cancel_mono (I.subschemeOverι f)).mp (by ext1; simp)
+    simpa using y.left.le_ker_comp I.subschemeι⟩
+  left_inv P := by simp
+  right_inv y := (cancel_mono (I.subschemeOverι f)).mp (by simp)
 
 /-- The morphism to the closed subscheme attached to a section `P`, followed by the inclusion in
 `X`, is `P ≫ g`. -/

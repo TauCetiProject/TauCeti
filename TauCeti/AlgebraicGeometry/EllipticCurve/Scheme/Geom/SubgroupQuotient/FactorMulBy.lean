@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.SubgroupQuotie
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion
 public import TauCeti.AlgebraicGeometry.GroupScheme.Isogeny.FactorisationDual
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Hom.Pointed
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.SubgroupQuotient.OfIsogeny
 import TauCeti.AlgebraicGeometry.IdealSheaf.FaithfullyFlat
 
 /-!
@@ -118,10 +119,14 @@ theorem multiplesDivisor_one_one_eq_kernelIdeal_factorMulByHom
   rw [eq_kernelIdeal_factorMulByHom_iff, multiplesDivisor_one_left, pow_one]
   -- the inverse image in `E` of the zero section of the quotient is `V(I)`, which contains the zero
   -- section of `E` and is contained in `E[1]`
-  refine Q.comap_π_ker_zero.trans (le_antisymm ?_ (ker_torsionι_le_of_subschemeι_comp_mulBy h))
+  have hπ : Q.zero.ker.comap Q.π = I := by
+    have hk := Q.kernelIdeal_ellipticProjectionHom
+    rw [kernelIdeal_def, ellipticProjectionHom_left] at hk
+    -- the carrier and zero section of `Q.toEllipticCurveGeom` are those of `Q`, by definition
+    exact hk
+  refine hπ.trans (le_antisymm ?_ (ker_torsionι_le_of_subschemeι_comp_mulBy h))
   have hI : I ≤ E.zero.ker := by
-    rw [← Q.comap_π_ker_zero, ← le_map_iff_comap_le,
-      map_ker, Q.zero_π]
+    rw [← hπ, ← le_map_iff_comap_le, map_ker, Q.zero_π]
   simpa [ker_torsionι_left] using hI
 
 /-- For `n ≠ 0`, the kernel of `E/C ⟶ E` is finite over the base. -/

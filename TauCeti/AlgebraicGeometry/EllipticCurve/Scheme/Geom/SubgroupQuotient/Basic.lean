@@ -238,14 +238,6 @@ instance isSeparated_structureMap : IsSeparated Q.structureMap := by
   -- separatedness descends along the universally closed surjection `Q.π`
   exact .of_comp_surjective Q.π Q.structureMap
 
-/-- The inverse image in the curve of the origin of the quotient is the closed subscheme. -/
-@[simp]
-theorem comap_π_ker_zero : Q.zero.ker.comap Q.π = I := by
-  have : IsClosedImmersion Q.zero :=
-    Q.zero.isClosedImmersion_of_comp_eq_id (f := Q.structureMap) Q.zero_structureMap
-  rw [← Scheme.IdealSheafData.ker_eq_comap_of_isPullback _ Q.isPullback_subschemeι_π,
-    Scheme.IdealSheafData.ker_subschemeι]
-
 /-- The quotient is proper over the base. -/
 instance isProper_structureMap : IsProper Q.structureMap := by
   have : IsProper (Q.π ≫ Q.structureMap) := by
