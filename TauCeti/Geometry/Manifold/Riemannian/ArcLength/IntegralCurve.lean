@@ -1,0 +1,56 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.IntegralCurve.Maximal
+public import TauCeti.Geometry.Manifold.Riemannian.ArcLength
+import Mathlib.Analysis.Convex.Measure
+
+/-!
+# Length of a maximal integral curve
+
+The length of a maximal integral curve on a time interval is the integral of its speed over
+the intersection with its interval of existence. This works for arbitrary vector fields, even
+when the interval of existence is empty or the selected curve is not continuous.
+-/
+
+public section
+
+open Bundle Filter MeasureTheory Set Topology
+open scoped ENNReal Manifold
+
+namespace TauCeti.Manifold
+
+variable
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+
+/-- Only the part of `(a, b)` where a trajectory exists contributes to its length. Outside
+the closure of the maximal interval, the curve is locally constant at its initial value.
+The frontier of the maximal interval has measure zero. -/
+theorem pathELength_maximalIntegralCurve_eq_setLIntegral
+    {v : (x : M) → TangentSpace I x}
+    {z : M} {a b : ℝ} :
+    Manifold.pathELength I (maximalIntegralCurve v z) a b =
+      ∫⁻ t in maximalIntegralCurveInterval v z ∩ Ioo a b,
+        ‖curveVelocity I (maximalIntegralCurve v z) t‖ₑ := by
+  have hcv : Convex ℝ (maximalIntegralCurveInterval v z) :=
+    convex_iff_ordConnected.mpr ordConnected_maximalIntegralCurveInterval
+  rw [pathELength_eq_setLIntegral_enorm_curveVelocity_Ioo,
+    ← setLIntegral_indicator isOpen_maximalIntegralCurveInterval.measurableSet]
+  refine lintegral_congr_ae (ae_restrict_of_ae ?_)
+  filter_upwards [closure_ae_eq_of_null_frontier (hcv.addHaar_frontier volume)] with t hcl
+  by_cases ht : t ∈ maximalIntegralCurveInterval v z
+  · rw [indicator_of_mem ht]
+  · have heq : maximalIntegralCurve v z =ᶠ[𝓝 t] fun _ ↦ z := by
+      filter_upwards [isClosed_closure.isOpen_compl.mem_nhds (mt hcl.mp ht)] with u hu
+      exact maximalIntegralCurve_eq_of_not_mem (fun h ↦ hu (subset_closure h))
+    rw [indicator_of_notMem ht, ← ofReal_norm, heq.norm_curveVelocity_eq]
+    simp
+
+end TauCeti.Manifold
