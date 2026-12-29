@@ -44,16 +44,10 @@ acts invertibly on every object. -/
 theorem NoTensorZeroDivisors.forall_isIso_nsmul_id_or_forall_isIso_nsmul_id
     (hc : NoTensorZeroDivisors C)
     (hmn : m.Coprime n) : (∀ X : C, IsIso (m • 𝟙 X)) ∨ ∀ Y : C, IsIso (n • 𝟙 Y) := by
-  by_cases hm : ∀ X : C, IsIso (m • 𝟙 X)
-  · exact Or.inl hm
-  push Not at hm
-  obtain ⟨X, hx⟩ := hm
+  refine forall_or_right.mp fun X ↦ forall_or_left.mp fun Y ↦ ?_
   obtain ⟨Z, g, h, ht⟩ := distinguished_cocone_triangle (m • 𝟙 X)
-  right
-  intro Y
   obtain ⟨W, i, j, hu⟩ := distinguished_cocone_triangle (n • 𝟙 Y)
   have hz := noTensorZeroDivisors_iff.mp hc Z W (hmn.isZero_tensor_of_distTriang ht hu)
-  exact (Triangle.isZero₃_iff_isIso₁ _ hu).mp
-    (hz.resolve_left (mt (Triangle.isZero₃_iff_isIso₁ _ ht).mp hx))
+  exact hz.imp (Triangle.isZero₃_iff_isIso₁ _ ht).mp (Triangle.isZero₃_iff_isIso₁ _ hu).mp
 
 end TauCeti
