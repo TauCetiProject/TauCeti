@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+public import TauCeti.Algebra.BigOperators.Pi
+public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.Basic
 public import TauCeti.RingTheory.MvPolynomial.Quotient.Polystable.Weight
+public import TauCeti.RingTheory.MvPolynomial.Rescale
 
 /-!
 # The torus action on a polystable block
@@ -40,9 +43,11 @@ for the same reason.
   reductions (`TauCeti.PolystableBlock.exists_torusCharacter_ne_one`), so the character summands
   are exactly the eigenspaces of the deck group
   (`TauCeti.PolystableBlock.toRootStage_mem_characterSummand_iff_forall_torusAction`).
-* For `n > 0`, the projection trace and the projection pairing of the root stage are invariant
-  under the deck group (`TauCeti.PolystableBlock.projectionTrace_toRootStage_torusAction`,
-  `TauCeti.PolystableBlock.projectionPairing_toRootStage_torusAction`).
+* For `n > 0`, the projection trace and the projection pairing of the root stage intertwine the
+  action of `u` on the root stage with the action of `u ^ n` on the base
+  (`TauCeti.PolystableBlock.projectionTrace_toRootStage_torusAction`,
+  `TauCeti.PolystableBlock.projectionPairing_toRootStage_torusAction`), so they are invariant
+  under the deck group.
 
 The character decomposition of the root stage itself
 (`TauCeti.PolystableBlock.isInternal_characterSummand`) is by exponents and needs no roots of
@@ -75,41 +80,44 @@ variable (R σ : Type*) [CommMonoid R] [Fintype σ]
 /-- The **torus of block product one**: the families `u ∈ (Rˣ)^σ` with `∏ i, u i = 1`, the
 `R`-points of the torus `{t ∈ 𝔾_m^σ | ∏ tᵢ = 1}` acting on a polystable block in the
 coordinates `σ` by scaling the coordinates. -/
-def torus : Subgroup (σ → Rˣ) where
-  carrier := {u | ∏ i, u i = 1}
-  mul_mem' {u v} hu hv := by
-    simp only [Set.mem_ofPred_eq, Pi.mul_apply, Finset.prod_mul_distrib] at hu hv ⊢
-    rw [hu, hv, mul_one]
-  one_mem' := by simp
-  inv_mem' {u} hu := by
-    simp only [Set.mem_ofPred_eq, Pi.inv_apply, Finset.prod_inv_distrib] at hu ⊢
-    rw [hu, inv_one]
+def torus : Subgroup (σ → Rˣ) :=
+  (Fintype.prodMonoidHom (ι := σ) (M := Rˣ)).ker
 
 variable {R σ}
 
 /-- Membership in the torus of block product one. -/
 @[simp]
-theorem mem_torus {u : σ → Rˣ} : u ∈ torus R σ ↔ ∏ i, u i = 1 :=
-  Iff.rfl
+theorem mem_torus {u : σ → Rˣ} : u ∈ torus R σ ↔ ∏ i, u i = 1 := by
+  rw [torus, MonoidHom.mem_ker, Fintype.prodMonoidHom_apply]
+
+/-- The point of the torus with coordinate `ω` at `i`, `ω⁻¹` at `j` and `1` elsewhere. -/
+private theorem mulSingle_mul_mulSingle_inv_mem_torus [DecidableEq σ] (i j : σ) (ω : Rˣ) :
+    Pi.mulSingle i ω * Pi.mulSingle j ω⁻¹ ∈ torus R σ := by
+  simp only [mem_torus, Pi.mul_apply, Finset.prod_mul_distrib, Fintype.prod_pi_mulSingle' i ω,
+    Fintype.prod_pi_mulSingle' j]
+  simp
+
+end Torus
+
+section Character
+
+variable {R σ : Type*} [CommRing R] [Fintype σ]
 
 /-- The characters of the torus, as a homomorphism out of the weight lattice. -/
 private noncomputable def torusCharacterHom : Weight σ →+ Additive (torus R σ →* Rˣ) :=
   QuotientAddGroup.lift _
-    { toFun := fun v ↦ Additive.ofMul
-        { toFun := fun u ↦ ∏ i, (u : σ → Rˣ) i ^ v i
-          map_one' := by simp
-          map_mul' := fun u u' ↦ by
-            simp only [Subgroup.coe_mul, Pi.mul_apply, mul_zpow, Finset.prod_mul_distrib] }
+    { toFun := fun v ↦ Additive.ofMul ((weightChar R v).domRestrict (torus R σ))
       map_zero' := by
         refine Additive.toMul.injective (MonoidHom.ext fun u ↦ ?_)
         simp
       map_add' := fun v v' ↦ by
         refine Additive.toMul.injective (MonoidHom.ext fun u ↦ ?_)
-        simp [zpow_add, Finset.prod_mul_distrib] }
+        simp [weightChar_add] }
     (by
       rintro _ ⟨c, rfl⟩
       refine Additive.toMul.injective (MonoidHom.ext fun u ↦ ?_)
-      simp [Finset.prod_zpow, mem_torus.1 u.property])
+      refine (weightChar_const R c (u : σ → Rˣ)).trans ?_
+      rw [mem_torus.1 u.property, one_zpow, toMul_zero, one_apply])
 
 /-- The **character of a weight**: for the class of `v : σ → ℤ`, the character
 `u ↦ ∏ i, u i ^ v i` of the torus of block product one. It is well defined because the
@@ -121,7 +129,7 @@ noncomputable def torusCharacter (χ : Weight σ) : torus R σ →* Rˣ :=
 @[simp]
 theorem torusCharacter_mk (v : σ → ℤ) (u : torus R σ) :
     torusCharacter (v : Weight σ) u = ∏ i, (u : σ → Rˣ) i ^ v i :=
-  (rfl)
+  (weightChar_apply R v (u : σ → Rˣ)).trans (TauCeti.torusCharacter_def _ _)
 
 /-- The character of the weight of a monomial `X ^ d` is `u ↦ ∏ i, u i ^ d i`. -/
 theorem torusCharacter_weight_coordinateWeight (d : σ →₀ ℕ) (u : torus R σ) :
@@ -165,6 +173,12 @@ theorem torusCharacter_nsmul (n : ℕ) (χ : Weight σ) :
     torusCharacter (n • χ) = (torusCharacter χ ^ n : torus R σ →* Rˣ) := by
   simp [torusCharacter]
 
+/-- The character of an integer multiple of a weight is an integer power of its character. -/
+@[simp]
+theorem torusCharacter_zsmul (z : ℤ) (χ : Weight σ) :
+    torusCharacter (z • χ) = (torusCharacter χ ^ z : torus R σ →* Rˣ) := by
+  simp [torusCharacter]
+
 /-- **Characters of the deck group.** At a point of the torus killed by `n`, the value of the
 character of a weight depends only on the reduction of the weight modulo `n`. -/
 theorem torusCharacter_eq_of_toCharacter_eq {n : ℕ} {u : torus R σ} (hu : u ^ n = 1)
@@ -174,13 +188,6 @@ theorem torusCharacter_eq_of_toCharacter_eq {n : ℕ} {u : torus R σ} (hu : u ^
   rw [sub_eq_iff_eq_add'] at hφ
   rw [hφ, torusCharacter_add, torusCharacter_nsmul, mul_apply, pow_apply,
     ← map_pow, hu, map_one, mul_one]
-
-/-- The point of the torus with coordinate `ω` at `i`, `ω⁻¹` at `j` and `1` elsewhere. -/
-private theorem mulSingle_mul_mulSingle_inv_mem_torus [DecidableEq σ] (i j : σ) (ω : Rˣ) :
-    Pi.mulSingle i ω * Pi.mulSingle j ω⁻¹ ∈ torus R σ := by
-  simp only [mem_torus, Pi.mul_apply, Finset.prod_mul_distrib, Fintype.prod_pi_mulSingle' i ω,
-    Fintype.prod_pi_mulSingle' j]
-  simp
 
 /-- **The characters of the deck group separate the reductions.** If `R` contains a primitive
 `n`-th root of unity and a weight does not reduce to the trivial character modulo `n`, then its
@@ -204,15 +211,12 @@ theorem exists_torusCharacter_ne_one {n : ℕ} {ω : Rˣ} (hω : IsPrimitiveRoot
       Pi.one_apply, mul_pow]
     by_cases hk : k = i <;> by_cases hk' : k = j <;>
       simp [hk, hk', hij, hij.symm, hω.pow_eq_one]
-  · rw [torusCharacter_mk]
-    simp only [Pi.mul_apply, mul_zpow, Finset.prod_mul_distrib]
-    rw [Fintype.prod_eq_single i fun k hk ↦ by simp [hk],
-      Fintype.prod_eq_single j fun k hk ↦ by simp [hk]]
-    rw [Pi.mulSingle_eq_same, Pi.mulSingle_eq_same, inv_zpow', ← zpow_add, Ne,
-      hω.zpow_eq_one_iff_dvd, ← sub_eq_add_neg, ← ZMod.intCast_eq_intCast_iff_dvd_sub]
+  · rw [torusCharacter_mk, ← TauCeti.torusCharacter_def, TauCeti.torusCharacter_mul,
+      TauCeti.torusCharacter_mulSingle, TauCeti.torusCharacter_mulSingle, inv_zpow', ← zpow_add,
+      Ne, hω.zpow_eq_one_iff_dvd, ← sub_eq_add_neg, ← ZMod.intCast_eq_intCast_iff_dvd_sub]
     exact fun h ↦ hv h.symm
 
-end Torus
+end Character
 
 /-! ### The action on a block -/
 
@@ -220,34 +224,40 @@ variable {R σ : Type*} [CommRing R] [Fintype σ] {b : R}
 
 local notation "B" => PolystableBlock R σ
 local notation "π" a => Ideal.Quotient.mk (Ideal.span {∏ i : σ, (X i : MvPolynomial σ R) - C a})
-local notation "θ" u => aeval fun i ↦ (((u : σ → Rˣ) i : Rˣ) : R) • (X i : MvPolynomial σ R)
 
 /-- Scaling the coordinates by a point of the torus fixes the defining relation. -/
-private theorem aeval_smul_X_prod_X_sub_C (u : torus R σ) (b : R) :
-    (θ u) (∏ i : σ, (X i : MvPolynomial σ R) - C b) = ∏ i : σ, X i - C b := by
+private theorem rescale_prod_X_sub_C (u : torus R σ) (b : R) :
+    rescale (fun i ↦ ((u : σ → Rˣ) i : R)) (∏ i : σ, (X i : MvPolynomial σ R) - C b) =
+      ∏ i : σ, X i - C b := by
   have h : ∏ i, (((u : σ → Rˣ) i : Rˣ) : R) = 1 := by
     rw [← Units.coe_prod, mem_torus.1 u.property, Units.val_one]
-  rw [map_sub, map_prod]
-  simp only [aeval_X, aeval_C, algebraMap_eq, smul_eq_C_mul, Finset.prod_mul_distrib, ← map_prod,
-    h, map_one, one_mul]
+  rw [map_sub, map_prod, algHom_C, algebraMap_eq]
+  simp only [rescale_X, Finset.prod_mul_distrib, ← map_prod, h, map_one, one_mul]
 
 /-- The endomorphism of a block scaling the coordinates by a point of the torus. -/
 private noncomputable def torusAlgHom (b : R) (u : torus R σ) : B b →ₐ[R] B b :=
-  Ideal.quotientMapₐ _ (θ u) <| (Ideal.span_singleton_le_iff_mem _).2 <| by
-    rw [Ideal.mem_comap, AlgHom.coe_toRingHom, aeval_smul_X_prod_X_sub_C]
-    exact Ideal.mem_span_singleton_self _
+  Ideal.quotientMapₐ _ (rescale fun i ↦ ((u : σ → Rˣ) i : R)) <|
+    (Ideal.span_singleton_le_iff_mem _).2 <| by
+      rw [Ideal.mem_comap, AlgHom.coe_toRingHom, rescale_prod_X_sub_C]
+      exact Ideal.mem_span_singleton_self _
 
 private theorem torusAlgHom_mk (u : torus R σ) (f : MvPolynomial σ R) :
-    torusAlgHom b u ((π b) f) = (π b) ((θ u) f) :=
+    torusAlgHom b u ((π b) f) = (π b) (rescale (fun i ↦ ((u : σ → Rˣ) i : R)) f) :=
   (rfl)
 
 /-- The scaling endomorphisms compose as the points of the torus multiply. -/
 private noncomputable def torusEnd (b : R) : torus R σ →* (B b →ₐ[R] B b) where
   toFun := torusAlgHom b
-  map_one' := Ideal.Quotient.algHom_ext R <| MvPolynomial.algHom_ext fun i ↦ by
-    simp [torusAlgHom_mk]
-  map_mul' u v := Ideal.Quotient.algHom_ext R <| MvPolynomial.algHom_ext fun i ↦ by
-    simp [torusAlgHom_mk, mul_smul, smul_comm ((u : σ → Rˣ) i : R)]
+  map_one' := Ideal.Quotient.algHom_ext R <| AlgHom.ext fun f ↦ by
+    have h : (fun i ↦ (((1 : torus R σ) : σ → Rˣ) i : R)) = 1 := funext fun _ ↦ rfl
+    simp only [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, torusAlgHom_mk, h, rescale_one,
+      AlgHom.id_apply, AlgHom.one_apply]
+  map_mul' u v := Ideal.Quotient.algHom_ext R <| AlgHom.ext fun f ↦ by
+    have h : (fun i ↦ (((u * v : torus R σ) : σ → Rˣ) i : R)) =
+        (fun i ↦ ((v : σ → Rˣ) i : R)) * fun i ↦ ((u : σ → Rˣ) i : R) :=
+      funext fun i ↦ by simp [mul_comm]
+    simp only [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, torusAlgHom_mk, h, rescale_mul,
+      AlgHom.mul_apply]
 
 /-- The **action of the torus of block product one** on the block with parameter `b`, by the
 `R`-algebra automorphisms `X_i ↦ u i • X_i`. -/
@@ -256,28 +266,24 @@ noncomputable def torusAction (b : R) : torus R σ →* (B b ≃ₐ[R] B b) :=
 
 /-- On polynomial representatives, the torus scales the variables. -/
 theorem torusAction_mk (u : torus R σ) (f : MvPolynomial σ R) :
-    torusAction b u ((π b) f) = (π b) ((θ u) f) :=
+    torusAction b u ((π b) f) = (π b) (rescale (fun i ↦ ((u : σ → Rˣ) i : R)) f) :=
   (rfl)
 
 /-- The torus scales the coordinates. -/
 @[simp]
 theorem torusAction_mk_X (u : torus R σ) (i : σ) :
     torusAction b u ((π b) (X i)) = (((u : σ → Rˣ) i : Rˣ) : R) • (π b) (X i) := by
-  rw [torusAction_mk, aeval_X, ← Ideal.Quotient.mkₐ_eq_mk R, map_smul]
+  rw [torusAction_mk, rescale_X, ← smul_eq_C_mul, ← Ideal.Quotient.mkₐ_eq_mk R, map_smul]
 
 /-- **The torus acts on monomials by their characters.** The point `u` multiplies the class of
 `c X ^ d` by the value at `u` of the character of the weight of `d`. -/
 theorem torusAction_mk_monomial (u : torus R σ) (d : σ →₀ ℕ) (c : R) :
     torusAction b u ((π b) (monomial d c)) =
       (torusCharacter (Finsupp.weight (coordinateWeight σ) d) u : R) • (π b) (monomial d c) := by
-  rw [torusAction_mk, torusCharacter_weight_coordinateWeight, ← Ideal.Quotient.mkₐ_eq_mk R,
-    ← map_smul]
-  congr 1
-  rw [aeval_monomial, monomial_eq, Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _,
-    Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _]
-  simp only [smul_eq_C_mul, mul_pow, Finset.prod_mul_distrib, ← map_pow, ← map_prod,
-    Units.coe_prod, Units.val_pow_eq_pow_val, algebraMap_eq]
-  ring
+  rw [torusAction_mk, rescale_monomial, Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _,
+    torusCharacter_weight_coordinateWeight, ← Ideal.Quotient.mkₐ_eq_mk R, ← map_smul,
+    smul_monomial, smul_eq_mul, Units.coe_prod]
+  simp only [Units.val_pow_eq_pow_val]
 
 /-- **The root map is equivariant.** The root map `X_i ↦ X_i ^ n` intertwines the action of
 `u ^ n` on the block with parameter `b ^ n` with the action of `u` on the block with parameter
@@ -288,11 +294,13 @@ theorem rootMap_torusAction (n : ℕ) (u : torus R σ) (x : B (b ^ n)) :
   rw [torusAction_mk, rootMap_mk, rootMap_mk, torusAction_mk]
   congr 1
   refine AlgHom.congr_fun (MvPolynomial.algHom_ext fun i ↦ ?_ :
-    (expand n).comp (θ (u ^ n)) = (θ u).comp (expand n)) f
-  simp [smul_pow]
+    (expand n).comp (rescale fun i ↦ (((u ^ n : torus R σ) : σ → Rˣ) i : R)) =
+      (rescale fun i ↦ ((u : σ → Rˣ) i : R)).comp (expand n)) f
+  simp [mul_pow]
 
 /-- **The deck group fixes the base.** A point of the torus killed by `n` fixes the image of the
 root map from the block with parameter `b ^ n`. -/
+@[simp]
 theorem torusAction_rootMap_of_pow_eq_one {n : ℕ} {u : torus R σ} (hu : u ^ n = 1)
     (x : B (b ^ n)) : torusAction b u (rootMap n b x) = rootMap n b x := by
   rw [← rootMap_torusAction, hu, map_one, AlgEquiv.one_apply]
@@ -320,15 +328,9 @@ its entries. -/
 @[simp]
 theorem weightBasis_repr_torusAction (u : torus R σ) (x : B b) (χ : Weight σ) :
     (weightBasis b).repr (torusAction b u x) χ =
-      torusCharacter χ u * (weightBasis b).repr x χ := by
-  have := LinearMap.congr_fun ((weightBasis b).ext
-    (f₁ := (weightBasis b).coord χ ∘ₗ (torusAction b u).toLinearMap)
-    (f₂ := (torusCharacter χ u : R) • (weightBasis b).coord χ) fun ψ ↦ ?_) x
-  · simpa [Module.Basis.coord_apply] using this
-  · by_cases h : ψ = χ
-    · subst h
-      simp
-    · simp [h]
+      torusCharacter χ u * (weightBasis b).repr x χ :=
+  (weightBasis b).repr_apply_eq_mul_of_apply_eq_smul (weightBasis b)
+    (g := (torusAction b u).toLinearMap) (w := fun ψ ↦ (torusCharacter ψ u : R)) (by simp) x χ
 
 end WeightLine
 
@@ -353,23 +355,6 @@ theorem torusAction_of_mem_characterSummand {n : ℕ} {u : torus R σ} (hu : u ^
       rw [Weight.toCharacter_weight_coordinateWeight, hd]
     rw [torusAction_mk_monomial, torusCharacter_eq_of_toCharacter_eq hu h]
 
-/-- Over a ring without zero divisors containing a primitive `n`-th root of unity, an element on
-which every point of the torus killed by `n` acts by the character of `χ` lies in the character
-summand of the reduction of `χ`. -/
-private theorem toRootStage_mem_characterSummand_of_forall_torusAction [Nonempty σ]
-    [NoZeroDivisors R] {n : ℕ} {ω : Rˣ} (hω : IsPrimitiveRoot ω n) {χ : Weight σ} {x : B b}
-    (h : ∀ u : torus R σ, u ^ n = 1 → torusAction b u x = (torusCharacter χ u : R) • x) :
-    toRootStage n b x ∈ characterSummand n b (Weight.toCharacter n χ) := by
-  refine toRootStage_mem_characterSummand_iff_weightBasis_repr.2 fun ψ hψ ↦ ?_
-  have hψχ : Weight.toCharacter n (ψ - χ) ≠ 0 := by rwa [map_sub, sub_ne_zero]
-  obtain ⟨u, hu, hne⟩ := exists_torusCharacter_ne_one hω hψχ
-  rw [torusCharacter_sub, div_apply, Ne, div_eq_one] at hne
-  -- Compare the coordinates at `ψ` of both sides of the eigenvalue equation.
-  have hrepr := congr_arg (fun y ↦ (weightBasis b).repr y ψ) (h u hu)
-  simp only [weightBasis_repr_torusAction, map_smul, smul_apply, smul_eq_mul] at hrepr
-  rw [← sub_eq_zero, ← sub_mul, mul_eq_zero, sub_eq_zero] at hrepr
-  exact hrepr.resolve_left fun h ↦ hne (Units.val_injective h)
-
 /-- **The character summands are the eigenspaces of the deck group.** Over a ring without zero
 divisors containing a primitive `n`-th root of unity, an element of the `n`-th root stage lies in
 the character summand of the reduction of `χ` exactly when every point of the torus killed by `n`
@@ -387,39 +372,71 @@ theorem toRootStage_mem_characterSummand_iff_forall_torusAction [NoZeroDivisors 
       exact congrArg _ (Subsingleton.elim _ _)⟩
     obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective x
     exact mem_characterSummand.2 ⟨f, fun _ _ ↦ Subsingleton.elim _ _, rfl⟩
-  · exact toRootStage_mem_characterSummand_of_forall_torusAction hω h
+  · -- A joint eigenvector has no coordinate at a weight of a different reduction.
+    refine toRootStage_mem_characterSummand_iff_weightBasis_repr.2 fun ψ hψ ↦ ?_
+    have hψχ : Weight.toCharacter n (ψ - χ) ≠ 0 := by rwa [map_sub, sub_ne_zero]
+    obtain ⟨u, hu, hne⟩ := exists_torusCharacter_ne_one hω hψχ
+    rw [torusCharacter_sub, div_apply, Ne, div_eq_one] at hne
+    exact (weightBasis b).repr_eq_zero_of_weight_ne
+      (f := fun u : {u : torus R σ // u ^ n = 1} ↦ (torusAction b u.val).toLinearMap)
+      (a := fun ψ u ↦ (torusCharacter ψ u.val : R)) (c := fun u ↦ (torusCharacter χ u.val : R))
+      (fun ψ u ↦ by simp) (fun u ↦ h u.val u.property)
+      fun he ↦ hne (Units.val_injective (congrFun he ⟨u, hu⟩))
 
-/-! ### Invariance of the projection trace -/
+/-! ### Equivariance of the projection trace -/
 
 section Trace
 
 variable {n : ℕ} [NeZero n]
 
-/-- **The projection trace is invariant under the deck group.** -/
-@[simp]
-theorem projectionTrace_toRootStage_torusAction {u : torus R σ} (hu : u ^ n = 1) (x : B b) :
+/-- **The projection trace is equivariant.** It intertwines the action of `u` on the `n`-th root
+stage with the action of `u ^ n` on the base. -/
+theorem projectionTrace_toRootStage_torusAction (u : torus R σ) (x : B b) :
     projectionTrace n b (toRootStage n b (torusAction b u x)) =
-      projectionTrace n b (toRootStage n b x) := by
+      torusAction (b ^ n) (u ^ n) (projectionTrace n b (toRootStage n b x)) := by
+  obtain _ | _ := isEmpty_or_nonempty σ
+  · -- Without coordinates the torus is trivial.
+    simp only [Subsingleton.elim u 1, one_pow, map_one, AlgEquiv.one_apply]
   obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective x
   induction f using MvPolynomial.induction_on' with
   | add f g hf hg => simp only [map_add, hf, hg]
   | monomial d c =>
-    rw [torusAction_mk_monomial]
+    have hmem := toRootStage_mk_monomial_mem_characterSummand (n := n) (ϖ := b) d c
+    rw [← Weight.toCharacter_weight_coordinateWeight] at hmem
     by_cases h : Weight.toCharacter n (Finsupp.weight (coordinateWeight σ) d) = 0
-    · rw [torusCharacter_eq_of_toCharacter_eq hu (h.trans (map_zero _).symm), torusCharacter_zero,
-        one_apply, Units.val_one, one_smul]
-    · have hmem := toRootStage_mk_monomial_mem_characterSummand (n := n) (ϖ := b) d c
-      rw [← Weight.toCharacter_weight_coordinateWeight] at hmem
-      rw [toRootStage_smul, map_smul, projectionTrace_eq_zero_of_mem_characterSummand h hmem,
-        smul_zero]
+    · -- A monomial of trivial character comes from the base.
+      rw [h] at hmem
+      obtain ⟨a, ha⟩ := mem_characterSummand_zero_iff.1 hmem
+      rw [← (toRootStage n b).injective ha, ← rootMap_torusAction,
+        projectionTrace_toRootStage_rootMap, projectionTrace_toRootStage_rootMap]
+    · rw [torusAction_mk_monomial, toRootStage_smul, map_smul,
+        projectionTrace_eq_zero_of_mem_characterSummand h hmem, smul_zero, map_zero]
+
+/-- **The projection trace is invariant under the deck group.** -/
+@[simp]
+theorem projectionTrace_toRootStage_torusAction_of_pow_eq_one {u : torus R σ} (hu : u ^ n = 1)
+    (x : B b) :
+    projectionTrace n b (toRootStage n b (torusAction b u x)) =
+      projectionTrace n b (toRootStage n b x) := by
+  rw [projectionTrace_toRootStage_torusAction, hu, map_one, AlgEquiv.one_apply]
+
+/-- **The projection pairing is equivariant.** It intertwines the diagonal action of `u` on the
+`n`-th root stage with the action of `u ^ n` on the base. -/
+theorem projectionPairing_toRootStage_torusAction (u : torus R σ) (x y : B b) :
+    projectionPairing n b (toRootStage n b (torusAction b u x))
+        (toRootStage n b (torusAction b u y)) =
+      torusAction (b ^ n) (u ^ n)
+        (projectionPairing n b (toRootStage n b x) (toRootStage n b y)) := by
+  rw [projectionPairing_toRootStage, projectionPairing_toRootStage, ← map_mul,
+    projectionTrace_toRootStage_torusAction]
 
 /-- **The projection pairing is invariant under the deck group.** -/
-theorem projectionPairing_toRootStage_torusAction {u : torus R σ} (hu : u ^ n = 1) (x y : B b) :
+theorem projectionPairing_toRootStage_torusAction_of_pow_eq_one {u : torus R σ} (hu : u ^ n = 1)
+    (x y : B b) :
     projectionPairing n b (toRootStage n b (torusAction b u x))
         (toRootStage n b (torusAction b u y)) =
       projectionPairing n b (toRootStage n b x) (toRootStage n b y) := by
-  rw [projectionPairing_toRootStage, projectionPairing_toRootStage, ← map_mul,
-    projectionTrace_toRootStage_torusAction hu]
+  rw [projectionPairing_toRootStage_torusAction, hu, map_one, AlgEquiv.one_apply]
 
 end Trace
 
