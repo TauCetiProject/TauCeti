@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.Matroid.CharacteristicPolynomial.Basic
 public import TauCeti.Combinatorics.Matroid.Flat.Mobius
 public import TauCeti.Combinatorics.Matroid.Flat.Whitney
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
+import TauCeti.Combinatorics.Matroid.Flat.Geometric
 import TauCeti.Combinatorics.Matroid.Flat.Interval
 import TauCeti.Combinatorics.Matroid.Rank.ENat
 
@@ -27,7 +28,9 @@ of flats (`Matroid.characteristicPolynomial_eq_of_orderIso`), and it is monic of
 Its coefficients are the Whitney numbers of the first kind of the lattice of flats
 (`Matroid.coeff_characteristicPolynomial_toNat_eRank_sub`); in particular the coefficient of
 `X ^ (r(M) - 1)` is minus the number of flats of rank one
-(`Matroid.coeff_characteristicPolynomial_toNat_eRank_sub_one`).
+(`Matroid.coeff_characteristicPolynomial_toNat_eRank_sub_one`). For a loopless matroid of rank one
+the reduced characteristic polynomial is `1`
+(`Matroid.reducedCharacteristicPolynomial_of_eRank_eq_one`).
 
 For a matroid consisting of a single loop, the two subsets cancel in Whitney's sum, whereas
 the only flat contributes one to the sum over flats.
@@ -63,6 +66,20 @@ theorem characteristicPolynomial_eq_sum_flats [M.Loopless] [DecidableEq M.Flat] 
   refine sum_congr rfl fun A hA ↦ ?_
   -- Replacing F by the closure of A leaves the rank of A unchanged.
   simp [← (mem_filter.mp hA).2]
+
+/-- The reduced characteristic polynomial of a finite loopless matroid of rank one is `1`. -/
+theorem reducedCharacteristicPolynomial_of_eRank_eq_one [M.Loopless] (h : M.eRank = 1) :
+    M.reducedCharacteristicPolynomial = 1 := by
+  classical
+  have hcov : (⊥ : M.Flat) ⋖ ⊤ := Flat.bot_covBy_top_iff_eRank_eq_one.2 h
+  have hIcc : Icc (⊥ : M.Flat) ⊤ = {⊥, ⊤} := by
+    rw [← coe_inj, coe_Icc, hcov.Icc_eq, coe_pair]
+  have hE : M.E.Nonempty := M.ground_nonempty_of_eRank_ne_zero (by simp [h])
+  refine mul_left_cancel₀ (X_sub_C_ne_zero (1 : ℤ)) ?_
+  rw [C_1, M.X_sub_one_mul_reducedCharacteristicPolynomial hE,
+    characteristicPolynomial_eq_sum_flats, hIcc, sum_pair hcov.ne,
+    IncidenceAlgebra.mu_eq_neg_one_of_covBy ℤ hcov]
+  simp [h, sub_eq_add_neg]
 
 /-- The characteristic polynomial of a finite loopless matroid is the characteristic polynomial of
 its lattice of flats, graded by the rank. -/

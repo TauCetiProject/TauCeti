@@ -266,6 +266,15 @@ theorem IsBounded.baseChange
   simpa only [RingHom.algebraMap_toAlgebra, map_pow, PowerSeries.map_X] using
     hΛ.baseChange (B' := A⟦X⟧) _
 
+/-- Extension of the coefficient ring carries `X ^ (-N) R⟦X⟧^ι` to `X ^ (-N) A⟦X⟧^ι`. -/
+@[simp]
+theorem baseChange_windowLattice :
+    (windowLattice R ι N).baseChange A⟦X⟧ (Submonoid.powers (PowerSeries.X : R⟦X⟧))
+      (.finitePow ι (.linearMap R⸨X⸩ A⸨X⸩)) = windowLattice A ι N := by
+  rw [← toSubmodule_inj, toSubmodule_baseChange, ← coe_toSubmodule, toSubmodule_windowLattice,
+    toSubmodule_windowLattice]
+  exact span_image_piLattice _
+
 /-- The bounded-lattice correspondence is natural under arbitrary base change of coefficients:
 its submodule becomes the coefficient-ring span of its image in the new finite window. -/
 theorem boundedEquiv_baseChange

@@ -76,6 +76,8 @@ Hamiltonians, it is `∂_s H_{(s, t)}`, and in particular for a continuation per
   (`SymplecticForm.setIntegral_floerEnergyDensity_mono_set`).
 * `SymplecticForm.floerEnergyDensity_eq_zero_iff`: under tameness, the energy density of a
   solution vanishes exactly where the perturbed derivative does.
+* `SymplecticForm.perturbedFDeriv_eq_zero_of_setLIntegral_eq_zero`: a solution of zero energy over
+  an open set has vanishing perturbed derivative there.
 * `SymplecticForm.mul_norm_sq_add_norm_sq_perturbedFDeriv_le_mul_floerEnergyDensity` and
   `SymplecticForm.setLIntegral_norm_sq_add_norm_sq_perturbedFDeriv_le`: the energy controls the
   perturbed derivative, pointwise and in `L²`.
@@ -876,6 +878,27 @@ theorem integrableOn_floerEnergyDensity (ω : SymplecticForm V) {U K : Set (ℝ 
     (hKt : ContDiffOn ℝ 1 (uncurry Kt) (U ×ˢ univ)) (hK : IsCompact K) (hKU : K ⊆ U) :
     IntegrableOn (ω.floerEnergyDensity Ks Kt u) K :=
   ((ω.continuousOn_floerEnergyDensity hU hu hKs hKt).mono hKU).integrableOn_compact hK
+
+/-- **Zero energy gives `du = X_K`.** Let `u` and the perturbation data `Ks`, `Kt` be `C¹` over an
+open set `U` of the domain, and let `u` solve the Floer equation there for almost complex structures
+`J z` tamed by `ω`. If the energy of `u` over `U` vanishes, the perturbed derivative `du - X_K`
+vanishes at every point of `U`. -/
+theorem perturbedFDeriv_eq_zero_of_setLIntegral_eq_zero (ω : SymplecticForm V)
+    {J : ℝ × ℝ → AlmostComplexStructure V} {U : Set (ℝ × ℝ)} (hU : IsOpen U)
+    (hu : ContDiffOn ℝ 1 u U) (hKs : ContDiffOn ℝ 1 (uncurry Ks) (U ×ˢ univ))
+    (hKt : ContDiffOn ℝ 1 (uncurry Kt) (U ×ˢ univ)) (hJ : ∀ z ∈ U, ω.Tames (J z))
+    (hfloer : ∀ z ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+      (ω.perturbedFDeriv Ks Kt u z : ℝ × ℝ →ₗ[ℝ] V))
+    (h0 : ∫⁻ z in U, ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u z) = 0) {z : ℝ × ℝ}
+    (hz : z ∈ U) : ω.perturbedFDeriv Ks Kt u z = 0 := by
+  have hc : ContinuousOn (fun z ↦ ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u z)) U :=
+    ENNReal.continuous_ofReal.comp_continuousOn (ω.continuousOn_floerEnergyDensity hU hu hKs hKt)
+  -- A continuous function with zero integral over an open set vanishes there.
+  have h := Measure.eqOn_open_of_ae_eq
+    ((lintegral_eq_zero_iff' (hc.aemeasurable hU.measurableSet)).1 h0) hU hc
+    continuous_zero.continuousOn hz
+  exact (ω.floerEnergyDensity_eq_zero_iff (hJ z hz) (hfloer z hz)).1 <|
+    le_antisymm (ENNReal.ofReal_eq_zero.1 h) (ω.floerEnergyDensity_nonneg (hJ z hz) (hfloer z hz))
 
 /-- **The energy-density pairing is continuous.** The Floer energy density is the pairing
 `ω((L - X) e₁, (L - X) e₂)` with `L = du(z)` and `X = X_K(z, u z)`. If `L` and `X` depend on a
