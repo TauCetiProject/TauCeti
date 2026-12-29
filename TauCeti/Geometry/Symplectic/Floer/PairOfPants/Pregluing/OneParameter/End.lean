@@ -18,7 +18,7 @@ import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.OneParameter.Inje
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
 import TauCeti.Geometry.Symplectic.Floer.Pregluing.Linearization.Bounds
 import TauCeti.Geometry.Symplectic.Floer.Trajectory
-import TauCeti.Topology.Compactness.Cocompact
+import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.ContinuousMap.CompactConvergence.Basic
 import TauCeti.Topology.Maps.IsOpenMap
 import TauCeti.Topology.MetricSpace.Pseudo.Basic

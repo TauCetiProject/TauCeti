@@ -302,8 +302,7 @@ theorem eq_perturbation_and_isComplexLinearMap_and_setLIntegral_ne_top_of_mem_fl
       (hz : Real.exp (2 * Real.pi * max T₀ 2) < ‖Complex.equivRealProdCLM.symm z‖) :
       K (Complex.equivRealProdCLM.symm z) =
         positive.perturbation H (Complex.equivRealProdCLM.symm z) :=
-    positive.eq_perturbation_of_forall_eq_smul_endAngularForm (T₀ := T₀) (by simpa using hKH)
-      (by simpa using le_re_endCoord_positive_of_le_norm hz.le)
+    positive.eq_perturbation_of_exp_le_norm (T₀ := T₀) (by simpa using hKH) le_rfl hz.le
   refine ⟨hK, fun z hz ↦ ?_, ?_⟩
   · rw [ω.perturbedFDeriv_congr u
       (Ks' := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
