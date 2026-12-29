@@ -80,15 +80,6 @@ theorem commutator_elementarySubgroup_congruenceSubgroupGL {R : Type*} [CommRing
   · rw [← commutator_elementarySubgroup_relativeElementarySubgroupGL hn]
     exact Subgroup.commutator_mono le_rfl relativeElementarySubgroupGL_le_congruenceSubgroupGL
 
-/-- The matrices of `SLₙ(R)` lying in the relative elementary subgroup `Eₙ(R, I)` lie in the
-principal congruence subgroup `SLₙ(R, I)`, the kernel of reduction modulo `I`. -/
-theorem comap_toGL_relativeElementarySubgroupGL_le_ker_map_quotientMk {R : Type*} [CommRing R]
-    {I : Ideal R} :
-    (relativeElementarySubgroupGL n I.toTwoSided).comap SpecialLinearGroup.toGL ≤
-      (SpecialLinearGroup.map (n := n) (Ideal.Quotient.mk I)).ker := fun _ hg ↦
-  SpecialLinearGroup.toGL_mem_ker_map_iff.1 <| congruenceSubgroupGL_toTwoSided n I ▸
-    relativeElementarySubgroupGL_le_congruenceSubgroupGL (Subgroup.mem_comap.1 hg)
-
 /-- **The relative commutator formula for special linear groups.** In size at least three, the
 matrices of `SLₙ(R)` lying in the relative elementary subgroup `Eₙ(R, I)` form the commutator
 subgroup of the elementary matrices with the principal congruence subgroup `SLₙ(R, I)`. -/

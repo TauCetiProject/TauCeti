@@ -21,7 +21,8 @@ subgroup `SLₙ(A, I)`, the kernel of `SLₙ(A) → SLₙ(A ⧸ I)`. The quotien
   `SK₁,ₙ(A, I) = SLₙ(A, I) ⧸ Eₙ(A, I)`
 
 is the **unstable relative `SK₁`**. It measures how far the matrices of `SLₙ(A)` congruent to the
-identity modulo `I` are from being products of elementary ones. Its elements are classes of matrices
+identity modulo `I` are from lying in `Eₙ(A, I)`, that is, from being products of conjugates by
+elementary matrices of transvections `eᵢⱼ(t)` with `t ∈ I`. Its elements are classes of matrices
 of determinant one, so the units congruent to `1` modulo `I` do not appear in it.
 
 The groups `SK₁,ₙ(A, I)` are functorial in the pair `(A, I)`, extension of matrices by the identity
@@ -149,7 +150,7 @@ theorem hom_ext {C : Type*} [Monoid C] {φ ψ : unstableSpecialIdealAlgebraicK1 
 
 section Lift
 
-variable {C : Type*} [Group C]
+variable {C : Type*} [Monoid C]
   (κ : (SpecialLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker →* C)
   (hκ : ∀ x : SpecialLinearGroup (Fin n) A,
     SpecialLinearGroup.toGL x ∈ elementarySubgroup (Fin n) A →
@@ -162,7 +163,7 @@ def lift : unstableSpecialIdealAlgebraicK1 n I →* C :=
     rw [← commutator_comap_toGL_elementarySubgroup_ker_map_quotientMk
       (by simpa using Fact.out (p := 3 ≤ n)), Subgroup.subgroupOf,
       ← Subgroup.comap_map_eq_self_of_injective (Subgroup.subtype_injective _) κ.ker]
-    exact Subgroup.comap_mono (MonoidHom.commutator_le_map_ker_of_conjNormal hκ)
+    exact Subgroup.comap_mono (κ.commutator_le_map_ker_of_conjNormal hκ)
 
 /-- The homomorphism induced by `κ` takes the value `κ g` at the class of `g`. -/
 @[simp]
@@ -280,9 +281,7 @@ theorem toStable_map (f : A →+* B) (h : I ≤ J.comap f) (x : unstableSpecialI
     toStable n J (map f h x) = specialIdealAlgebraicK1.map f
       (Ideal.toTwoSided_le_comap_toTwoSided_iff.2 h) (toStable n I x) := by
   obtain ⟨g, rfl⟩ := mk_surjective x
-  rw [map_mk, toStable_mk, toStable_mk]
-  exact (specialIdealAlgebraicK1.map_mkSL_of_coe_eq_map f _
-    (SpecialLinearGroup.coe_kerMap f h g)).symm
+  rw [map_mk, toStable_mk, toStable_mk, specialIdealAlgebraicK1.map_mkSL]
 
 /-- **Surjective stability**: if `A` has Bass stable range at most `s` and `s ≤ n`, every element of
 `SK₁(A, I)` comes from `SK₁,ₙ(A, I)`. -/

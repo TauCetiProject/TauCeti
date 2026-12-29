@@ -43,14 +43,14 @@ The subgroup `Eₙ(A, I)` is therefore the commutator subgroup `⁅SLₙ(A), SL�
   matrix has trivial class exactly when it lies in `Eₙ(A, I)`.
 * `TauCeti.stabilizeGL_mem_relativeElementarySubgroupGL_iff`: injective stability for the relative
   elementary subgroups.
-* `TauCeti.commutator_top_ker_map_quotientMk_eq_comap_relativeElementarySubgroupGL`: `Eₙ(A, I)` is
-  the commutator subgroup `⁅SLₙ(A), SLₙ(A, I)⁆`.
+* `TauCeti.commutator_top_ker_map_quotientMk_eq_comap_toGL_relativeElementarySubgroupGL`:
+  `Eₙ(A, I)` is the commutator subgroup `⁅SLₙ(A), SLₙ(A, I)⁆`.
 * `TauCeti.unstableSpecialIdealAlgebraicK1.mk_extendSLKer_surjective`: `SLₙ(A, I)` is generated
   by `SL₂(A, I)` modulo `Eₙ(A, I)`.
 * `TauCeti.unstableSpecialIdealAlgebraicK1.map_mennickeGroupEquiv`,
   `TauCeti.unstableSpecialIdealAlgebraicK1.stabilize_mennickeGroupEquiv`: the isomorphism with `C_I`
   is natural in the pair `(A, I)` and compatible with stabilization.
-* `TauCeti.comap_relativeElementarySubgroupGL_eq_ker_map_quotientMk_iff`: all of `SLₙ(A, I)` is
+* `TauCeti.comap_toGL_relativeElementarySubgroupGL_eq_ker_map_quotientMk_iff`: all of `SLₙ(A, I)` is
   relatively elementary if and only if `C_I` is trivial.
 
 ## References
@@ -87,7 +87,7 @@ theorem specialIdealAlgebraicK1.mkSL_eq_one_iff_mem_relativeElementarySubgroupGL
 
 /-- **The relative elementary subgroup is a commutator subgroup.** Over a Dedekind domain and for
 `n ≥ 3`, the matrices of `Eₙ(A, I)` form the subgroup `⁅SLₙ(A), SLₙ(A, I)⁆`. -/
-theorem commutator_top_ker_map_quotientMk_eq_comap_relativeElementarySubgroupGL (hn : 3 ≤ n) :
+theorem commutator_top_ker_map_quotientMk_eq_comap_toGL_relativeElementarySubgroupGL (hn : 3 ≤ n) :
     ⁅(⊤ : Subgroup (SpecialLinearGroup (Fin n) A)),
       (SpecialLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker⁆ =
         (relativeElementarySubgroupGL (Fin n) I.toTwoSided).comap SpecialLinearGroup.toGL := by
@@ -160,11 +160,26 @@ theorem toStableEquiv_symm_mkSL
     (toStableEquiv n I).symm (specialIdealAlgebraicK1.mkSL n I g) = mk n I g := by
   rw [MulEquiv.symm_apply_eq, toStableEquiv_apply, toStable_mk]
 
+/-- The inverse isomorphism `SK₁(A, I) ≃* SK₁,ₙ(A, I)` is a left inverse of the homomorphism to the
+stable group. -/
+@[simp]
+theorem toStableEquiv_symm_toStable (x : unstableSpecialIdealAlgebraicK1 n I) :
+    (toStableEquiv n I).symm (toStable n I x) = x :=
+  (toStableEquiv n I).symm_apply_apply x
+
+/-- The inverse isomorphism `SK₁(A, I) ≃* SK₁,ₙ(A, I)` is a right inverse of the homomorphism to the
+stable group. -/
+@[simp]
+theorem toStable_toStableEquiv_symm (y : specialIdealAlgebraicK1 I.toTwoSided) :
+    toStable n I ((toStableEquiv n I).symm y) = y :=
+  (toStableEquiv n I).apply_symm_apply y
+
 /-- **Rank-two generation**: over a Dedekind domain and for `n ≥ 3`, every matrix of `SLₙ(A, I)` is
 congruent modulo `Eₙ(A, I)` to the extension by the identity of a matrix of `SL₂(A, I)`. -/
-theorem mk_extendSLKer_surjective (hn : 2 ≤ n) : Function.Surjective fun
+theorem mk_extendSLKer_surjective : Function.Surjective fun
     g : (SpecialLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker ↦
-      mk n I ((Fin.castLEEmb hn).extendSLKer (Ideal.Quotient.mk I) g) := fun x ↦ by
+      mk n I ((Fin.castLEEmb (Nat.le_of_succ_le (Fact.out : 3 ≤ n))).extendSLKer
+        (Ideal.Quotient.mk I) g) := fun x ↦ by
   obtain ⟨g, hg⟩ := specialIdealAlgebraicK1.mkSL_surjective
     (hasStableRangeLE_two_of_dimensionLEOne A) le_rfl (toStable n I x)
   exact ⟨g, toStable_injective (by simpa using hg)⟩
@@ -182,6 +197,18 @@ def stabilizeEquiv (hmn : m ≤ n) :
 theorem stabilizeEquiv_apply (hmn : m ≤ n) (x : unstableSpecialIdealAlgebraicK1 m I) :
     stabilizeEquiv hmn x = stabilize hmn x :=
   (rfl)
+
+/-- The inverse isomorphism `SK₁,ₙ(A, I) ≃* SK₁,ₘ(A, I)` is a left inverse of stabilization. -/
+@[simp]
+theorem stabilizeEquiv_symm_stabilize (hmn : m ≤ n) (x : unstableSpecialIdealAlgebraicK1 m I) :
+    (stabilizeEquiv hmn).symm (stabilize hmn x) = x :=
+  (stabilizeEquiv hmn).symm_apply_apply x
+
+/-- The inverse isomorphism `SK₁,ₙ(A, I) ≃* SK₁,ₘ(A, I)` is a right inverse of stabilization. -/
+@[simp]
+theorem stabilize_stabilizeEquiv_symm (hmn : m ≤ n) (y : unstableSpecialIdealAlgebraicK1 n I) :
+    stabilize hmn ((stabilizeEquiv hmn).symm y) = y :=
+  (stabilizeEquiv hmn).apply_symm_apply y
 
 /-- The inverse isomorphism `SK₁,ₙ(A, I) ≃* SK₁,ₘ(A, I)` sends the class of the extension by the
 identity of a matrix of `SLₘ(A, I)` to the class of the matrix. -/
@@ -211,27 +238,30 @@ theorem toStable_mennickeGroupEquiv (x : MennickeGroup I) :
 /-- The isomorphism `C_I ≃* SK₁,ₙ(A, I)` sends the first-row symbol of `g ∈ SL₂(A, I)` to the class
 of the extension of `g` by the identity. -/
 @[simp]
-theorem mennickeGroupEquiv_of_ofSL (hn : 2 ≤ n)
+theorem mennickeGroupEquiv_of_ofSL
     (g : (SpecialLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) :
     mennickeGroupEquiv n I (.of (.ofSL g)) =
-      mk n I ((Fin.castLEEmb hn).extendSLKer (Ideal.Quotient.mk I) g) :=
+      mk n I ((Fin.castLEEmb (Nat.le_of_succ_le (Fact.out : 3 ≤ n))).extendSLKer
+        (Ideal.Quotient.mk I) g) :=
   toStable_injective (by simp)
 
 /-- The isomorphism `C_I ≃* SK₁,ₙ(A, I)` sends the generator `[b/a]` to the class of the extension
 by the identity of the matrix of `SL₂(A, I)` with first row `(a, b)` chosen in
 `Ideal.MennickePair.toSL`. -/
-theorem mennickeGroupEquiv_of (hn : 2 ≤ n) (p : MennickePair I) :
+theorem mennickeGroupEquiv_of (p : MennickePair I) :
     mennickeGroupEquiv n I (.of p) =
-      mk n I ((Fin.castLEEmb hn).extendSLKer (Ideal.Quotient.mk I) p.toSL) := by
+      mk n I ((Fin.castLEEmb (Nat.le_of_succ_le (Fact.out : 3 ≤ n))).extendSLKer
+        (Ideal.Quotient.mk I) p.toSL) := by
   rw [← mennickeGroupEquiv_of_ofSL, MennickePair.ofSL_toSL]
 
 /-- The inverse isomorphism `SK₁,ₙ(A, I) ≃* C_I` sends the class of the extension by the identity of
 `g ∈ SL₂(A, I)` to the first-row symbol of `g`. -/
 @[simp]
-theorem mennickeGroupEquiv_symm_mk_extendSLKer (hn : 2 ≤ n)
+theorem mennickeGroupEquiv_symm_mk_extendSLKer
     (g : (SpecialLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) :
     (mennickeGroupEquiv n I).symm
-      (mk n I ((Fin.castLEEmb hn).extendSLKer (Ideal.Quotient.mk I) g)) = .of (.ofSL g) := by
+      (mk n I ((Fin.castLEEmb (Nat.le_of_succ_le (Fact.out : 3 ≤ n))).extendSLKer
+        (Ideal.Quotient.mk I) g)) = .of (.ofSL g) := by
   rw [MulEquiv.symm_apply_eq, mennickeGroupEquiv_of_ofSL]
 
 /-- The isomorphism `C_I ≃* SK₁,ₙ(A, I)` is natural in the pair `(A, I)`, in particular in
@@ -252,7 +282,7 @@ end unstableSpecialIdealAlgebraicK1
 /-- **Relative elementary generation and Mennicke symbols.** Over a Dedekind domain and for `n ≥ 3`,
 every matrix of `SLₙ(A)` congruent to the identity modulo `I` lies in the relative elementary
 subgroup `Eₙ(A, I)` if and only if the universal Mennicke group `C_I` is trivial. -/
-theorem comap_relativeElementarySubgroupGL_eq_ker_map_quotientMk_iff (hn : 3 ≤ n) :
+theorem comap_toGL_relativeElementarySubgroupGL_eq_ker_map_quotientMk_iff (hn : 3 ≤ n) :
     (relativeElementarySubgroupGL (Fin n) I.toTwoSided).comap SpecialLinearGroup.toGL =
       (SpecialLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker ↔
         Subsingleton (MennickeGroup I) := by

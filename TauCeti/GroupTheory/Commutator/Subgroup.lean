@@ -89,7 +89,7 @@ end TauCeti
 /-- If a homomorphism `κ` on a normal subgroup `N` is invariant under conjugation by the elements
 of a subgroup `H`, then `κ` kills the commutator subgroup `⁅H, N⁆`. -/
 theorem MonoidHom.commutator_le_map_ker_of_conjNormal {G C : Type*} [Group G] [MulOneClass C]
-    {H N : Subgroup G} [N.Normal] {κ : N →* C}
+    {H N : Subgroup G} [N.Normal] (κ : N →* C)
     (hκ : ∀ x ∈ H, ∀ g, κ (MulAut.conjNormal x g) = κ g) : ⁅H, N⁆ ≤ κ.ker.map N.subtype :=
   Subgroup.commutator_le.2 fun x hx g hg ↦
     ⟨MulAut.conjNormal x ⟨g, hg⟩ * ⟨g, hg⟩⁻¹, by

@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable.Ideal.StableRange
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Congruence.Transvection
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Extend
+public import TauCeti.RingTheory.TwoSidedIdeal.Operations
 import TauCeti.GroupTheory.Commutator.Subgroup
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Lift
@@ -52,6 +53,8 @@ this is surjective stability for relative `K₁`
   invariant under conjugation by `SLₙ(A)` and under stabilization, and kills transvections.
 * `TauCeti.specialIdealAlgebraicK1.commutator_le_map_ker_mkSL`: the kernel of the class map on
   `SLₙ(A, I)` contains `⁅SLₙ(A), SLₙ(A, I)⁆`.
+* `TauCeti.specialIdealAlgebraicK1.map_mkSL`: the class map on `SLₙ(A, I)` is natural in the pair
+  `(A, I)`.
 * `TauCeti.idealAlgebraicK1.mkGL_surjective`, `TauCeti.specialIdealAlgebraicK1.mkSL_surjective`:
   the class maps are surjective in size at least the stable range.
 
@@ -349,7 +352,7 @@ theorem commutator_le_map_ker_mkSL :
     ⁅(⊤ : Subgroup (SpecialLinearGroup (Fin n) A)),
       (SpecialLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker⁆ ≤
         (mkSL n I).ker.map (Subgroup.subtype _) :=
-  MonoidHom.commutator_le_map_ker_of_conjNormal fun x _ g ↦ mkSL_conjNormal x g
+  (mkSL n I).commutator_le_map_ker_of_conjNormal fun x _ g ↦ mkSL_conjNormal x g
 
 /-- **Compatibility with stabilization**: a matrix of `SLₘ(A, I)` and its extension by the identity
 in `SLₙ(A, I)` have the same class. -/
@@ -383,6 +386,14 @@ theorem map_mkSL_of_coe_eq_map {J : Ideal B} (f : A →+* B)
   refine idealAlgebraicK1.map_mkGL_of_coe_eq_map f h ?_
   rw [SpecialLinearGroup.coe_kerMapToGL, SpecialLinearGroup.coe_kerMapToGL, hxy,
     SpecialLinearGroup.toGL_map]
+
+/-- **Naturality of the class map** `SLₙ(A, I) →* SK₁(A, I)` in the pair `(A, I)`. -/
+@[simp]
+theorem map_mkSL {J : Ideal B} (f : A →+* B) (h : I.toTwoSided ≤ J.toTwoSided.comap f)
+    (g : (SpecialLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker) :
+    map f h (mkSL n I g) =
+      mkSL n J (SpecialLinearGroup.kerMap f (Ideal.toTwoSided_le_comap_toTwoSided_iff.1 h) g) :=
+  map_mkSL_of_coe_eq_map f h (SpecialLinearGroup.coe_kerMap ..)
 
 /-- The class of a matrix of `GLₙ(A, I)` lies in `SK₁(A, I)` exactly when the matrix comes from
 `SLₙ(A, I)`. -/

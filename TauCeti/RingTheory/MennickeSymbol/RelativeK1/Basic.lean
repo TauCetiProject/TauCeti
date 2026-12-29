@@ -128,8 +128,7 @@ theorem map_mennickeSymbol {J : Ideal B} (f : A →+* B) (h : I.toTwoSided ≤ J
   have hrow : MennickePair.ofSL (SpecialLinearGroup.kerMap f hf p.toSL) = p.map f hf := by
     refine Eq.trans ?_ (congrArg (MennickePair.map f _) p.ofSL_toSL)
     ext <;> simp [-MennickePair.ofSL_toSL]
-  rw [← hrow, mennickeSymbol_ofSL, mennickeSymbol_def]
-  exact map_mkSL_of_coe_eq_map f h (SpecialLinearGroup.coe_kerMap f hf p.toSL)
+  rw [← hrow, mennickeSymbol_ofSL, mennickeSymbol_def, map_mkSL]
 
 /-- **Transposition inverts the class** of a matrix of `SL₂(A, I)` in `SK₁(A, I)`. -/
 theorem mkSL_two_eq_inv_of_transpose

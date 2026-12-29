@@ -53,8 +53,6 @@ map is `⁅Eₙ(A), SLₙ(A, I)⁆ = ⁅SLₙ(A), SLₙ(A, I)⁆`.
 * `TauCeti.specialIdealAlgebraicK1.map_ker_mkSL`,
   `TauCeti.specialIdealAlgebraicK1.mkSL_eq_one_iff_mem_commutator`: its kernel is
   `⁅Eₙ(A), SLₙ(A, I)⁆`.
-* `TauCeti.specialIdealAlgebraicK1.extendSLKer_mem_commutator_iff`: injective stability, membership
-  in these commutator subgroups is detected after extension by the identity.
 
 ## References
 
@@ -273,21 +271,6 @@ theorem commutator_top_ker_map_quotientMk :
       (SpecialLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker⁆ :=
   le_antisymm ((commutator_le_map_ker_mkSL n I).trans (map_ker_mkSL I hn).le)
     (Subgroup.commutator_mono le_top le_rfl)
-
-include hn in
-/-- **Injective stability.** Over a Dedekind domain and for `3 ≤ n ≤ m`, a matrix of `SLₙ(A, I)`
-lies in `⁅Eₙ(A), SLₙ(A, I)⁆` exactly when its extension by the identity lies in
-`⁅Eₘ(A), SLₘ(A, I)⁆`. -/
-theorem extendSLKer_mem_commutator_iff {m : ℕ} (hnm : n ≤ m)
-    (g : (SpecialLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker) :
-    ((Fin.castLEEmb hnm).extendSLKer (Ideal.Quotient.mk I) g : SpecialLinearGroup (Fin m) A) ∈
-        ⁅(elementarySubgroup (Fin m) A).comap SpecialLinearGroup.toGL,
-          (SpecialLinearGroup.map (n := Fin m) (Ideal.Quotient.mk I)).ker⁆ ↔
-      (g : SpecialLinearGroup (Fin n) A) ∈
-        ⁅(elementarySubgroup (Fin n) A).comap SpecialLinearGroup.toGL,
-          (SpecialLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker⁆ := by
-  rw [← mkSL_eq_one_iff_mem_commutator (hn.trans hnm), mkSL_extendSLKer_castLEEmb,
-    mkSL_eq_one_iff_mem_commutator hn]
 
 end FiniteRank
 
