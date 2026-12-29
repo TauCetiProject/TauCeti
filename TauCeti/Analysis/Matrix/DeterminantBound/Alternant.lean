@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.LinearAlgebra.Vandermonde
+import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 import TauCeti.Analysis.Matrix.DeterminantBound
 import TauCeti.Analysis.Matrix.DeterminantBound.Hadamard
 import TauCeti.Analysis.Normed.Algebra.Exponential
@@ -82,25 +83,13 @@ theorem prod_prod_norm_sub_le_pow_mul_sqrt_pow {n : ℕ} (a : Fin n → 𝕜) {c
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp
   have hR : 0 ≤ R := (norm_nonneg _).trans (ha ⟨0, hn⟩)
-  rcases hR.eq_or_lt with rfl | hR
-  · -- All nodes equal `c`, so every factor vanishes.
-    have hac (i : Fin n) : a i = c := sub_eq_zero.mp (norm_le_zero_iff.mp (ha i))
-    calc ∏ i, ∏ j ∈ Ioi i, ‖a j - a i‖ = 0 ^ (∑ i : Fin n, #(Ioi i)) * 1 := by
-          simp [hac, prod_pow_eq_pow_sum]
-      _ ≤ _ := by
-          gcongr
-          exact one_le_pow₀ (Real.one_le_sqrt.mpr (Nat.one_le_cast.mpr hn))
-  set u : Fin n → 𝕜 := fun i => (R : 𝕜)⁻¹ * (a i - c)
-  have hR' : (R : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.mpr hR.ne'
-  have hu (i : Fin n) : ‖u i‖ ≤ 1 := by
-    rw [norm_mul, norm_inv, RCLike.norm_ofReal, abs_of_pos hR]
-    exact inv_mul_le_one_of_le₀ (ha i) hR.le
+  have hex (i : Fin n) : ∃ u : 𝕜, ‖u‖ ≤ 1 ∧ R • u = a i - c := by
+    have hi : a i - c ∈ Metric.closedBall (0 : 𝕜) R := mem_closedBall_zero_iff.mpr (ha i)
+    rw [← smul_unitClosedBall_of_nonneg hR, Set.mem_smul_set] at hi
+    simpa only [mem_closedBall_zero_iff] using hi
+  choose u hu heq using hex
   have hau (i j : Fin n) : ‖a j - a i‖ = R * ‖u j - u i‖ := by
-    rw [← abs_of_pos hR, ← RCLike.norm_ofReal (K := 𝕜), ← norm_mul]
-    congr 1
-    simp only [u]
-    field_simp
-    ring
+    rw [← norm_smul_of_nonneg hR, smul_sub, heq, heq, sub_sub_sub_cancel_right]
   simp_rw [hau, prod_mul_distrib, prod_const, prod_pow_eq_pow_sum]
   gcongr
   exact prod_prod_norm_sub_le_sqrt_pow u hu

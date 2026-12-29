@@ -29,7 +29,7 @@ logarithmic energy is `-log |r|`.
   `-log (max ‖z - c‖ |r|)`.
 * `MeasureTheory.ProbabilityMeasure.logarithmicEnergy_circleMeasure`: the energy `-log |r|`.
 * `MeasureTheory.ProbabilityMeasure.neg_log_le_logarithmicEnergy`: every probability measure
-  carried by a closed disc of radius `R` has logarithmic energy at least `-log R`.
+  carried by a closed ball of radius `R` in an `RCLike` field has energy at least `-log R`.
 * `MeasureTheory.ProbabilityMeasure.isEquilibriumMeasure_circleMeasure`: `circleMeasure c r` is
   an equilibrium measure of the circle and of the closed disc, for every `r`.
 
@@ -102,24 +102,28 @@ theorem logarithmicEnergy_circleMeasure (c : ℂ) {r : ℝ} (hr : r ≠ 0) :
   rw [EReal.coe_ennreal_ofReal,
     max_eq_left (sub_nonneg.mpr (min_le_right _ _)), ← EReal.coe_add, sub_add_cancel]
 
+section
+
+variable {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜]
+
 /-- Integrating Hadamard's bound for the Vandermonde determinant: if `ν` is an atomless probability
 measure carried by `closedBall c R` with `log ‖z - w‖` integrable for `ν ⊗ ν`, then for every `n`,
 `N * ∫∫ log ‖z - w‖ ≤ N * log R + n * log √n`, where `N = ∑ i : Fin n, #(Ioi i)` is the number of
 pairs. -/
-private theorem card_mul_integral_log_dist_le {ν : Measure ℂ} [IsProbabilityMeasure ν]
-    [NullSingletonClass ν] {c : ℂ} {R : ℝ} (hν : ∀ᵐ x ∂ν, x ∈ closedBall c R)
-    (hint : Integrable (fun p : ℂ × ℂ ↦ Real.log (dist p.1 p.2)) (ν.prod ν)) (n : ℕ) :
+private theorem card_mul_integral_log_dist_le {ν : Measure 𝕜} [IsProbabilityMeasure ν]
+    [NullSingletonClass ν] {c : 𝕜} {R : ℝ} (hν : ∀ᵐ x ∂ν, x ∈ closedBall c R)
+    (hint : Integrable (fun p : 𝕜 × 𝕜 ↦ Real.log (dist p.1 p.2)) (ν.prod ν)) (n : ℕ) :
     (∑ i : Fin n, #(Ioi i) : ℝ) * ∫ p, Real.log (dist p.1 p.2) ∂ν.prod ν ≤
       (∑ i : Fin n, #(Ioi i) : ℝ) * Real.log R + n * Real.log √n := by
   set P := Measure.infinitePi fun _ : ℕ ↦ ν
   -- Two distinct coordinates of the infinite product are distributed as `ν ⊗ ν`.
   have hpair (i j : Fin n) (hij : j ∈ Ioi i) :
-      MeasurePreserving (fun x : ℕ → ℂ ↦ (x j, x i)) P (ν.prod ν) :=
+      MeasurePreserving (fun x : ℕ → 𝕜 ↦ (x j, x i)) P (ν.prod ν) :=
     ⟨by fun_prop, Measure.infinitePi_map_eval_prod (Fin.val_injective.ne (mem_Ioi.mp hij).ne')⟩
   have hterm (i j : Fin n) (hij : j ∈ Ioi i) :
-      Integrable (fun x : ℕ → ℂ ↦ Real.log ‖x j - x i‖) P ∧
+      Integrable (fun x : ℕ → 𝕜 ↦ Real.log ‖x j - x i‖) P ∧
         ∫ x, Real.log ‖x j - x i‖ ∂P = ∫ p, Real.log (dist p.1 p.2) ∂ν.prod ν := by
-    simp_rw [← Complex.dist_eq]
+    simp_rw [← dist_eq_norm]
     have h := (hpair i j hij).hasLaw
     exact ⟨h.integrable_comp hint, h.integral_comp hint.aestronglyMeasurable⟩
   have hbound : ∀ᵐ x ∂P, ∑ i : Fin n, ∑ j ∈ Ioi i, Real.log ‖x j - x i‖ ≤
@@ -145,7 +149,7 @@ private theorem card_mul_integral_log_dist_le {ν : Measure ℂ} [IsProbabilityM
             Real.log_pow]
           push_cast
           ring
-  have hint' : Integrable (fun x : ℕ → ℂ ↦ ∑ i : Fin n, ∑ j ∈ Ioi i, Real.log ‖x j - x i‖) P :=
+  have hint' : Integrable (fun x : ℕ → 𝕜 ↦ ∑ i : Fin n, ∑ j ∈ Ioi i, Real.log ‖x j - x i‖) P :=
     integrable_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j hj ↦ (hterm i j hj).1
   have hF : ∫ x, ∑ i : Fin n, ∑ j ∈ Ioi i, Real.log ‖x j - x i‖ ∂P =
       (∑ i : Fin n, #(Ioi i) : ℝ) * ∫ p, Real.log (dist p.1 p.2) ∂ν.prod ν := by
@@ -157,19 +161,19 @@ private theorem card_mul_integral_log_dist_le {ν : Measure ℂ} [IsProbabilityM
   rw [← hF]
   exact (integral_mono_ae hint' (integrable_const _) hbound).trans_eq (by simp)
 
-/-- **The energy on a closed disc.** Every probability measure carried by the closed disc
+/-- **The energy on a closed ball.** Every probability measure carried by the closed ball
 `closedBall c R` has logarithmic energy at least `-log R`. -/
-theorem neg_log_le_logarithmicEnergy {ν : ProbabilityMeasure ℂ} {c : ℂ} {R : ℝ}
-    (hν : (ν : Measure ℂ) (closedBall c R)ᶜ = 0) :
+theorem neg_log_le_logarithmicEnergy {ν : ProbabilityMeasure 𝕜} {c : 𝕜} {R : ℝ}
+    (hν : (ν : Measure 𝕜) (closedBall c R)ᶜ = 0) :
     ((-Real.log R : ℝ) : EReal) ≤ ν.logarithmicEnergy := by
   by_cases htop : ν.logarithmicEnergy = ⊤
   · simp [htop]
-  have hνK : ∀ᵐ x ∂(ν : Measure ℂ), x ∈ closedBall c R := ae_iff.mpr hν
+  have hνK : ∀ᵐ x ∂(ν : Measure 𝕜), x ∈ closedBall c R := ae_iff.mpr hν
   have := ν.nullSingletonClass_of_logarithmicEnergy_ne_top htop
   have hint := ν.integrable_log_dist_of_logarithmicEnergy_ne_top isBounded_closedBall hνK htop
   have hne : ∀ᵐ p ∂(ν.prod ν).toMeasure, dist p.1 p.2 ≠ 0 := by
     rw [toMeasure_prod]
-    filter_upwards [Measure.ae_fst_ne_snd_prod (ν : Measure ℂ) (ν : Measure ℂ)] with p hp
+    filter_upwards [Measure.ae_fst_ne_snd_prod (ν : Measure 𝕜) (ν : Measure 𝕜)] with p hp
     exact dist_ne_zero.mpr hp
   rw [ν.logarithmicEnergy_eq_integral hint hne, integral_neg, EReal.coe_le_coe_iff,
     neg_le_neg_iff]
@@ -190,9 +194,11 @@ theorem neg_log_le_logarithmicEnergy {ν : ProbabilityMeasure ℂ} {c : ℂ} {R 
     linarith
   rw [Real.log_sqrt (Nat.cast_nonneg n)] at h
   rw [← sub_le_iff_le_add', le_div_iff₀ hn1]
-  generalize ∫ p, Real.log (dist p.1 p.2) ∂(ν : Measure ℂ).prod (ν : Measure ℂ) = J at h ⊢
+  generalize ∫ p, Real.log (dist p.1 p.2) ∂(ν : Measure 𝕜).prod (ν : Measure 𝕜) = J at h ⊢
   refine le_of_mul_le_mul_left ?_ (by linarith : (0 : ℝ) < n)
   linear_combination 2 * h - (J - Real.log R) * hN
+
+end
 
 /-- **The equilibrium measure of a circle and of a closed disc.** The normalized arc-length
 measure `circleMeasure c r` is an equilibrium measure both of the circle `sphere c |r|` and of the
