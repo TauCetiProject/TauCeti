@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Formation
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.InfinitePlace
 public import TauCeti.NumberTheory.ClassFieldTheory.Formation.TrivialLayer
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
-public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Congr
 
 import TauCeti.FieldTheory.RealClosure.ArtinSchreier
 
@@ -72,17 +71,10 @@ namespace NumberField.InfinitePlace
 
 variable {K : Type*} [Field K]
 
-private noncomputable def absoluteGaloisGroupEquivReal (w : InfinitePlace K) (hw : w.IsReal) :
-    AbsoluteGaloisGroup w.Completion ≃* (ℂ ≃ₐ[ℝ] ℂ) := by
-  letI : IsAlgClosure ℝ ℂ := ⟨inferInstance, inferInstance⟩
-  exact ((Completion.ringEquivRealOfIsReal hw).absoluteGaloisGroupCongr.symm.trans
-    (IsSepClosure.galEquivAbsoluteGaloisGroup ℝ ℂ).symm).toMulEquiv
-
 /-- The absolute Galois group of a real infinite completion has order two. -/
 theorem natCard_absoluteGaloisGroup_of_isReal (w : InfinitePlace K) (hw : w.IsReal) :
-    Nat.card (AbsoluteGaloisGroup w.Completion) = 2 := by
-  rw [Nat.card_congr (absoluteGaloisGroupEquivReal w hw).toEquiv,
-    IsGalois.card_aut_eq_finrank, Complex.finrank_real_complex]
+    Nat.card (AbsoluteGaloisGroup w.Completion) = 2 :=
+  (Completion.ringEquivRealOfIsReal hw).natCard_absoluteGaloisGroup_of_ringEquiv_real
 
 end NumberField.InfinitePlace
 
@@ -95,7 +87,7 @@ variable {K : Type*} [Field K]
 /-- The absolute Galois group of a complex infinite completion is trivial. -/
 theorem subsingleton_absoluteGaloisGroup_of_isComplex (w : InfinitePlace K) (hw : w.IsComplex) :
     Subsingleton (AbsoluteGaloisGroup w.Completion) :=
-  (Completion.ringEquivComplexOfIsComplex hw).absoluteGaloisGroupCongr.symm.toEquiv.subsingleton
+  (Completion.ringEquivComplexOfIsComplex hw).subsingleton_absoluteGaloisGroup_of_ringEquiv_complex
 
 /-- The absolute Galois group of an infinite completion has order two or is trivial. -/
 theorem natCard_eq_two_or_subsingleton_absoluteGaloisGroup (w : InfinitePlace K) :

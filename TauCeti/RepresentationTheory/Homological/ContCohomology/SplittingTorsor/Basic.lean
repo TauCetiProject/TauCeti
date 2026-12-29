@@ -14,8 +14,9 @@ public import TauCeti.Topology.Algebra.GroupAction.InternalHom.Pointwise
 # The splitting torsor of a short exact sequence of discrete modules
 
 Let `0 → A → B → C → 0` be a short exact sequence of discrete `G`-modules, carried by
-`TauCeti.ContCohomology.DiscreteShortExact`. Its *additive* sections, the additive maps
-`s : C → B` with `proj ∘ s = id`, need not be equivariant. They form a torsor under the group
+`TauCeti.ContCohomology.DiscreteShortExact`, that admits an additive section (this assumption
+underlies the torsor, both splitting classes, and both cup-product formulas below). Its *additive*
+sections, the additive maps `s : C → B` with `proj ∘ s = id`, need not be equivariant. They form a torsor under the group
 `Hom_pt(C, A)` of additive maps `C → A` (two sections differ by a map `C → A`), and `G` acts on
 them by conjugation, `(g • s)(c) = g • s(g⁻¹ • c)`, compatibly with the conjugation action on
 `Hom_pt(C, A)`. The defect of a section from equivariance is the *splitting cocycle*
@@ -34,8 +35,9 @@ for the discrete topology on `Hom(C, A)`, although it always is for the pointwis
 `g ↦ γ(g)(c)` is continuous. For finitely generated `C` the two topologies agree
 (`TauCeti.PointwiseHom.internalHomHomeomorph`).
 
-The connecting map `δ⁰ : H⁰(G, C) → H¹(G, A)` of the sequence is the `(1,0)` cup product with
-the splitting class, formed with the evaluation pairing `Hom_pt(C, A) × C → A`.
+The connecting maps `δ⁰ : H⁰(G, C) → H¹(G, A)` and `δ¹ : H¹(G, C) → H²(G, A)` of the sequence
+are the `(1, 0)` and `(1, 1)` cup products with the splitting class, formed with the evaluation
+pairing `Hom_pt(C, A) × C → A`.
 
 ## Main definitions
 
@@ -46,6 +48,8 @@ the splitting class, formed with the evaluation pairing `Hom_pt(C, A) × C → A
 * `TauCeti.ContCohomology.DiscreteShortExact.splittingCocycle`: the cocycle `g ↦ g • s -ᵥ s`.
 * `TauCeti.ContCohomology.DiscreteShortExact.explicitSplittingClass`: its class in
   `H¹(G, Hom_pt(C, A))`.
+* `TauCeti.ContCohomology.DiscreteShortExact.explicitDiscreteSplittingClass`: the splitting class
+  in `H¹(G, InternalHom G C A)` for finitely generated `C`.
 
 ## Main statements
 
@@ -61,6 +65,8 @@ the splitting class, formed with the evaluation pairing `Hom_pt(C, A) × C → A
   exactly when there is an equivariant additive section.
 * `δ⁰ c = [γ] ⌣ c`:
   `TauCeti.ContCohomology.DiscreteShortExact.explicitDelta0_eq_explicitCup10_explicitSplittingClass`
+* `δ¹ x = [γ] ⌣ x`:
+  `TauCeti.ContCohomology.DiscreteShortExact.explicitDelta1_eq_explicitCup11_explicitSplittingClass`
 
 ## References
 
@@ -355,7 +361,75 @@ theorem explicitDelta0_eq_explicitCup10_explicitSplittingClass [Nonempty S.AddSe
       ⟨S.splittingCocycle s, S.splittingCocycle_mem_Z1 s⟩ c).symm
   simp [c.property g, c.property g⁻¹]
 
+/-- **The explicit splitting class in `H¹(G, InternalHom G C A)`**, for finitely generated `C`:
+the image of `TauCeti.ContCohomology.DiscreteShortExact.explicitSplittingClass` under the
+identification `Hom_pt(C, A) ≅ InternalHom G C A`. -/
+noncomputable def explicitDiscreteSplittingClass [AddMonoid.FG C] [Nonempty S.AddSection] :
+    H1 G (InternalHom G C A) :=
+  explicitCoeff1Equiv G (PointwiseHom G C A) PointwiseHom.toInternalHom
+    (PointwiseHom.internalHomHomeomorph.continuous.congr
+      (fun f ↦ PointwiseHom.internalHomHomeomorph_apply f))
+    (PointwiseHom.internalHomHomeomorph.symm.continuous.congr
+      (fun f ↦ PointwiseHom.internalHomHomeomorph_symm_apply f))
+    PointwiseHom.toInternalHom_smul S.explicitSplittingClass
+
+/-- The discrete splitting class is the image of `explicitSplittingClass` under
+`PointwiseHom.toInternalHom`. -/
+theorem explicitDiscreteSplittingClass_def [AddMonoid.FG C] [Nonempty S.AddSection] :
+    S.explicitDiscreteSplittingClass =
+      explicitCoeff1Equiv G (PointwiseHom G C A) PointwiseHom.toInternalHom
+        (PointwiseHom.internalHomHomeomorph.continuous.congr
+          (fun f ↦ PointwiseHom.internalHomHomeomorph_apply f))
+        (PointwiseHom.internalHomHomeomorph.symm.continuous.congr
+          (fun f ↦ PointwiseHom.internalHomHomeomorph_symm_apply f))
+        PointwiseHom.toInternalHom_smul S.explicitSplittingClass :=
+  (rfl)
+
+/-- **The explicit discrete splitting class vanishes exactly when the sequence has an equivariant
+additive section.** -/
+theorem explicitDiscreteSplittingClass_eq_zero_iff [AddMonoid.FG C] [Nonempty S.AddSection] :
+    S.explicitDiscreteSplittingClass = 0 ↔
+      ∃ s : S.AddSection, ∀ (g : G) (c : C), s (g • c) = g • s c := by
+  rw [explicitDiscreteSplittingClass_def, map_eq_zero_iff _ (AddEquiv.injective _),
+    S.explicitSplittingClass_eq_zero_iff]
+
 end Topology
+
+/-- **The connecting map `δ¹` at the cochain level** for an additive section `s` and a continuous
+`1`-cocycle `f`: on inhomogeneous representatives, `S.incl (evalPairing (γ(g)) (g • f(h)))` equals
+`g • s(f(h)) - s(f(gh)) + s(f(g))`. -/
+theorem incl_evalPairing_splittingCocycle_apply [TopologicalSpace G]
+    (s : S.AddSection) (f : Z1 G C) (g h : G) :
+    S.incl (PointwiseHom.evalPairing (S.splittingCocycle s g) (g • (f : G → C) h)) =
+      g • s ((f : G → C) h) - s ((f : G → C) (g * h)) + s ((f : G → C) g) := by
+  rw [PointwiseHom.evalPairing_apply, S.incl_splittingCocycle_apply, inv_smul_smul,
+    (mem_Z1_iff.1 f.property).2 g h, map_add]
+  abel
+
+/-- **The explicit connecting map `δ¹` is the cup product with the splitting class**: for a short
+exact sequence `0 → A → B → C → 0` of discrete `G`-modules that splits additively,
+`δ¹ x = [γ] ⌣ x`, the `(1, 1)` cup product formed with the evaluation pairing
+`Hom_pt(C, A) × C → A`. On representatives, `δ¹ [f]` is the class of `(g, h) ↦ γ(g)(g • f(h))`. -/
+theorem explicitDelta1_eq_explicitCup11_explicitSplittingClass
+    [TopologicalSpace G] [IsTopologicalGroup G]
+    [ContinuousSMul G A] [ContinuousSMul G B] [ContinuousSMul G C]
+    [Nonempty S.AddSection] (x : H1 G C) :
+    S.explicitDelta1 x =
+      explicitCup11 G (PointwiseHom G C A) C A PointwiseHom.evalPairing
+        PointwiseHom.continuous_evalPairing PointwiseHom.evalPairing_equivariant
+        S.explicitSplittingClass x := by
+  obtain ⟨s⟩ := ‹Nonempty S.AddSection›
+  induction x using QuotientAddGroup.induction_on with
+  | _ f =>
+    rw [S.explicitSplittingClass_eq s]
+    have hcont : Continuous (fun g : G ↦ s ((f : G → C) g)) :=
+      (continuous_of_discreteTopology (f := s)).comp (mem_Z1_iff.1 f.property).1
+    have hlift : ∀ g : G, S.proj (s ((f : G → C) g)) = (f : G → C) g := fun g ↦ s.proj_apply _
+    exact (S.explicitDelta1_apply f hcont hlift
+        (S.incl_evalPairing_splittingCocycle_apply s f)).trans
+      (explicitCup11_mk G (PointwiseHom G C A) C A PointwiseHom.evalPairing
+        PointwiseHom.continuous_evalPairing PointwiseHom.evalPairing_equivariant
+        ⟨S.splittingCocycle s, S.splittingCocycle_mem_Z1 s⟩ f).symm
 
 end Conjugation
 
