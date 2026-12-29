@@ -165,7 +165,7 @@ theorem REC_subset_sets_of_models_RCA0 (hM : M ⊨ RCA0) : REC ⊆ M.sets :=
 theorem isLeast_sets_models_RCA0 :
     IsLeast {S : Set (Set ℕ) | ∃ hS : S.Nonempty, omegaModel S hS ⊨ RCA0} REC :=
   ⟨⟨isTuringIdeal_REC.nonempty, recModel_def ▸ recModel_models_RCA0⟩,
-    fun _ ⟨hS, hM⟩ => ((omegaModel_models_RCA0_iff _ hS).mp hM).REC_subset⟩
+    fun S ⟨hS, hM⟩ => sets_omegaModel S hS ▸ REC_subset_sets_of_models_RCA0 hM⟩
 
 /-- Every `ω`-model of `Σ⁰₁` comprehension, in particular every `ω`-model of `ACA₀`, is a jump
 ideal. -/
@@ -236,7 +236,7 @@ theorem ARITH_subset_sets_of_models_ACA0 (hM : M ⊨ ACA0) : ARITH ⊆ M.sets :=
 theorem isLeast_sets_models_ACA0 :
     IsLeast {S : Set (Set ℕ) | ∃ hS : S.Nonempty, omegaModel S hS ⊨ ACA0} ARITH :=
   ⟨⟨nonempty_ARITH, arithModel_def ▸ arithModel_models_ACA0⟩,
-    fun _ ⟨hS, hM⟩ => ((omegaModel_models_ACA0_iff _ hS).mp hM).ARITH_subset⟩
+    fun S ⟨hS, hM⟩ => sets_omegaModel S hS ▸ ARITH_subset_sets_of_models_ACA0 hM⟩
 
 /-- The `ω`-model `(ℕ, REC)` does not satisfy `ACA₀`. Together with `recModel_models_RCA0`,
 this shows that `RCA₀` does not semantically entail `ACA₀`. -/
