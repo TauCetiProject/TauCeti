@@ -33,6 +33,8 @@ and `|ph z| < π/2` (DLMF 10.32.9).
 * `Complex.besselK_ofReal_eq_positiveAxisBesselK`: `K_ν(x) = Complex.positiveAxisBesselK ν x`
   for `x > 0` and every complex `ν`.
 * `Complex.besselK_eq_integral`: DLMF 10.32.9.
+* `Complex.two_mul_besselK_eq_integral`: its form over the whole line,
+  `2 K_ν(z) = ∫ e^{-z cosh t + νt} dt` for `Re z > 0`.
 
 ## References
 
@@ -107,5 +109,15 @@ theorem besselK_eq_integral (ν : ℂ) {z : ℂ} (hz : |arg z| < π / 2) (hz₀ 
   exact hK.eqOn_of_frequently_ofReal_eq (differentiableOn_integral_exp_neg_mul_cosh_mul_cosh_Ioi ν)
     (isOpen_lt continuous_const continuous_re) (convex_halfSpace_re_gt 0).isPreconnected
     (by simp) h hre
+
+/-- **Schläfli's integral over the whole line**: `2 K_ν(z) = ∫ e^{-z cosh t + νt} dt`, the integral
+over all real `t`, for every complex order `ν` and `Re z > 0`. -/
+theorem two_mul_besselK_eq_integral (ν : ℂ) {z : ℂ} (hz : 0 < z.re) :
+    2 * besselK ν z = ∫ t : ℝ, cexp (-z * Real.cosh t + ν * t) := by
+  have hz₀ : z ≠ 0 := fun h ↦ by simp [h] at hz
+  have h := integral_exp_mul_mul_exp_neg_mul_cosh hz ν
+  simp only [← neg_mul] at h
+  rw [besselK_eq_integral ν (abs_arg_lt_pi_div_two_iff.mpr (Or.inl hz)) hz₀, ← h]
+  simp only [Complex.exp_add, mul_comm]
 
 end Complex

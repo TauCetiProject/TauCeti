@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Fourier.FourierTransform
 public import TauCeti.Analysis.LaplaceTransform.Basic
+import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
+import Mathlib.Analysis.Fourier.Inversion
 import Mathlib.MeasureTheory.Group.Integral
 
 /-!
@@ -27,11 +30,17 @@ whole line, with the positive sign in the exponent. It is a Bochner integral, so
 * `TauCeti.fourierLaplace_congr_ae`: the transform depends only on the almost everywhere class.
 * `TauCeti.fourierLaplace_comp_sub_right`: a shift of `Φ` by `s` multiplies the transform by
   `e^{λs}`.
+* `TauCeti.fourierLaplace_add_mul_I_eq_fourier`: on the vertical line `Re λ = a` the transform is
+  the Fourier transform of `θ ↦ Φ(θ) e^{aθ}`.
+* `TauCeti.fourierLaplace_inversion`: the inversion formula
+  `Φ(θ) = (2π)⁻¹ ∫ F(a + it) e^{-(a + it)θ} dt` on a vertical line.
+* `TauCeti.integrable_fourierLaplace_add_mul_I`: for smooth `Φ` with compact support the transform
+  is integrable along every vertical line, so the inversion formula applies.
 
 ## References
 
 * N. Ja. Vilenkin and A. U. Klimyk, *Representation of Lie Groups and Special Functions*, Vol. 1,
-  Kluwer, 1991, §4.2.4 (1), p. 175.
+  Kluwer, 1991, §4.2.4 (1)–(2), p. 175.
 
 The definition and the proof of the shift rule are adapted from B. Braams, `lean-SFVK`
 (<https://github.com/bjbraams/lean-SFVK>), `SFVK/MotionGroups/Basic/Hyperbola.lean` and
@@ -43,6 +52,7 @@ public section
 noncomputable section
 
 open Complex MeasureTheory
+open scoped Real FourierTransform ContDiff
 
 namespace TauCeti
 
@@ -82,5 +92,73 @@ theorem fourierLaplace_comp_sub_right (Φ : ℝ → ℂ) (s : ℝ) (lam : ℂ) :
   refine integral_congr_ae (.of_forall fun θ ↦ ?_)
   have h : lam * θ = lam * s + lam * (θ - s : ℝ) := by push_cast; ring
   simp only [h, exp_add, mul_left_comm]
+
+/-- On the vertical line `Re λ = a` the two-sided Laplace transform is a Fourier transform:
+`F(a + it) = 𝓕 f(-t / 2π)` for `f(θ) = Φ(θ) e^{aθ}`. No integrability is needed. -/
+theorem fourierLaplace_add_mul_I_eq_fourier (Φ : ℝ → ℂ) (a t : ℝ) :
+    fourierLaplace Φ (a + t * I) =
+      𝓕 (fun θ : ℝ ↦ Φ θ * cexp (a * θ)) (-(t / (2 * π))) := by
+  rw [fourierLaplace_def, Real.fourier_real_eq_integral_exp_smul]
+  refine integral_congr_ae (.of_forall fun θ ↦ ?_)
+  simp only [smul_eq_mul]
+  rw [mul_left_comm, ← Complex.exp_add]
+  congr 2
+  push_cast
+  field_simp
+  ring
+
+/-- **Inversion of the two-sided Laplace transform** on a vertical line: if the transform of `Φ`
+converges absolutely at `a` and `t ↦ F(a + it)` is integrable, then
+`Φ(θ) = (2π)⁻¹ ∫ F(a + it) e^{-(a + it)θ} dt` at every point `θ` where `Φ` is continuous. -/
+theorem fourierLaplace_inversion {Φ : ℝ → ℂ} {a θ : ℝ} (hΦ : ContinuousAt Φ θ)
+    (hi : Integrable fun θ : ℝ ↦ Φ θ * cexp (a * θ))
+    (hF : Integrable fun t : ℝ ↦ fourierLaplace Φ (a + t * I)) :
+    (2 * π)⁻¹ * ∫ t : ℝ, fourierLaplace Φ (a + t * I) * cexp (-(a + t * I) * θ) = Φ θ := by
+  have h2π : -(2 * π) ≠ 0 := neg_ne_zero.2 Real.two_pi_pos.ne'
+  -- the Fourier transform of `θ ↦ Φ(θ) e^{aθ}` is the transform on the line `Re λ = a`, read at
+  -- `t = -2π ξ`
+  have hFf (ξ : ℝ) : 𝓕 (fun θ : ℝ ↦ Φ θ * cexp (a * θ)) ξ =
+      fourierLaplace Φ (a + ((-(2 * π) * ξ : ℝ) : ℂ) * I) := by
+    rw [fourierLaplace_add_mul_I_eq_fourier]
+    field_simp
+  have hfi : Integrable (𝓕 fun θ : ℝ ↦ Φ θ * cexp (a * θ)) := by
+    simpa only [← hFf] using hF.comp_mul_left' h2π
+  have hcont : ContinuousAt (fun θ : ℝ ↦ Φ θ * cexp (a * θ)) θ := hΦ.mul (by fun_prop)
+  have hinv := hi.fourierInv_fourier_eq hfi hcont
+  rw [Real.fourierInv_eq'] at hinv
+  -- substitute `t = -2π ξ` in the inversion integral
+  have hpt (ξ : ℝ) : fourierLaplace Φ (a + ((-(2 * π) * ξ : ℝ) : ℂ) * I) *
+      cexp (-(a + ((-(2 * π) * ξ : ℝ) : ℂ) * I) * θ) =
+      cexp (-(a * θ)) * (cexp ((2 * π * inner ℝ ξ θ : ℝ) * I) •
+        𝓕 (fun θ : ℝ ↦ Φ θ * cexp (a * θ)) ξ) := by
+    rw [hFf, smul_eq_mul, ← mul_assoc, ← Complex.exp_add, mul_comm (fourierLaplace _ _)]
+    congr 2
+    simp only [RCLike.inner_apply, conj_trivial]
+    push_cast
+    ring
+  have hsub := Measure.integral_comp_mul_left
+    (fun t : ℝ ↦ fourierLaplace Φ (a + t * I) * cexp (-(a + t * I) * θ)) (-(2 * π))
+  simp only [hpt, integral_const_mul, hinv, abs_inv, abs_neg, abs_of_pos Real.two_pi_pos] at hsub
+  rw [← inv_smul_eq_iff₀ (inv_ne_zero Real.two_pi_pos.ne'), inv_inv, Complex.real_smul] at hsub
+  rw [← hsub, mul_left_comm (cexp _) (Φ θ), ← Complex.exp_add, neg_add_cancel, Complex.exp_zero,
+    mul_one]
+  push_cast
+  field_simp
+
+/-- For smooth `Φ` with compact support the two-sided Laplace transform is integrable along every
+vertical line `Re λ = a`, so `TauCeti.fourierLaplace_inversion` applies to it. -/
+theorem integrable_fourierLaplace_add_mul_I {Φ : ℝ → ℂ} (hΦ : ContDiff ℝ ∞ Φ)
+    (hc : HasCompactSupport Φ) (a : ℝ) :
+    Integrable fun t : ℝ ↦ fourierLaplace Φ (a + t * I) := by
+  have hsmooth : ContDiff ℝ ∞ fun θ : ℝ ↦ Φ θ * cexp (a * θ) :=
+    hΦ.mul (contDiff_const.mul ofRealCLM.contDiff).cexp
+  have hsupp : HasCompactSupport fun θ : ℝ ↦ Φ θ * cexp (a * θ) := hc.mul_right
+  have h := (𝓕 (hsupp.toSchwartzMap hsmooth)).integrable (μ := volume)
+  have hcoe : ⇑(hsupp.toSchwartzMap hsmooth) = fun θ : ℝ ↦ Φ θ * cexp (a * θ) :=
+    funext fun θ ↦ by simp
+  rw [SchwartzMap.fourier_coe, hcoe] at h
+  refine (h.comp_mul_left' (R := -(2 * π)⁻¹) (by simp [Real.pi_ne_zero])).congr
+    (.of_forall fun t ↦ ?_)
+  simp only [fourierLaplace_add_mul_I_eq_fourier, neg_mul, inv_mul_eq_div]
 
 end TauCeti
