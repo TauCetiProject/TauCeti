@@ -369,4 +369,14 @@ theorem toRightDerivedZero_app_eq_homologyFunctor_map_rightDerivedFunctorSingleU
   -- class of `I.cocomplex`, which holds by definition.
   rfl
 
+/-- For a left exact functor, the comparison from `F(X)[0]` to the total right derived
+functor on `X[0]` is an isomorphism on degree-zero cohomology. -/
+instance isIso_homologyFunctor_map_rightDerivedFunctorSingleUnit_app
+    [CategoryTheory.Limits.PreservesFiniteLimits F] (X : C) :
+    IsIso ((homologyFunctor D 0).map ((F.rightDerivedFunctorSingleUnit 0).app X)) := by
+  rw [← isIso_comp_left_iff ((singleFunctorCompHomologyFunctorIso D 0).inv.app (F.obj X)),
+    ← isIso_comp_right_iff _ ((F.rightDerivedFunctorHomologyIso 0).hom.app X), Category.assoc,
+    ← F.toRightDerivedZero_app_eq_homologyFunctor_map_rightDerivedFunctorSingleUnit X]
+  infer_instance
+
 end CategoryTheory.Functor
