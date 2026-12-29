@@ -72,7 +72,7 @@ theorem neg_one_two_six_eleven_mem_apollonianOrbit :
 example {r : Fin 4 → ℤ} (hr : IsRootQuadruple r) {σ : Equiv.Perm (Fin 4)}
     (h : r ∘ σ ∈ apollonianOrbit ![(-1 : ℤ), 2, 6, 11]) : r = ![-1, 2, 2, 3] :=
   hr.eq_of_comp_perm_mem_apollonianOrbit isRootQuadruple_neg_one_two_two_three (τ := 1) h
-    (mem_apollonianOrbit_comm.mp neg_one_two_six_eleven_mem_apollonianOrbit)
+    (mem_apollonianOrbit_symm.mp neg_one_two_six_eleven_mem_apollonianOrbit)
 
 /-- The permuted quadruple `(2, -1, 2, 3)` is swap-reduced and different from `(-1, 2, 2, 3)`, so it
 is not in the orbit of `(-1, 2, 2, 3)`. -/

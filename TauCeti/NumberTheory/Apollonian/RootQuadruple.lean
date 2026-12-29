@@ -15,9 +15,9 @@ import Mathlib.Tactic.Linarith
 
 A swap changes one entry of a Descartes quadruple, and at most one of the four swaps lowers its
 entry. A quadruple which no swap lowers is called *swap-reduced* here. This file proves the
-reduction theory of Graham, Lagarias, Mallows, Wilks and Yan: every integral Descartes quadruple
-is carried to a swap-reduced one by a sequence of lowering swaps, and an orbit of the Apollonian
-group contains at most one swap-reduced quadruple.
+reduction theory of Graham, Lagarias, Mallows, Wilks and Yan: the orbit of every integral Descartes
+quadruple under the Apollonian group contains a swap-reduced quadruple, and an orbit contains at
+most one swap-reduced quadruple.
 
 Sorting the entries of a swap-reduced quadruple gives a *root quadruple*, a Descartes quadruple with
 `a₀ ≤ 0 ≤ a₁ ≤ a₂ ≤ a₃ ≤ a₀ + a₁ + a₂`. So up to the order of the entries every orbit of integral
@@ -76,15 +76,15 @@ structure IsSwapReduced (a : Fin 4 → R) : Prop extends IsDescartesQuadruple a 
 @[mk_iff]
 structure IsRootQuadruple (a : Fin 4 → R) : Prop extends IsDescartesQuadruple a where
   /-- The first entry is at most zero. -/
-  zero_nonpos : a 0 ≤ 0
+  apply_zero_nonpos : a 0 ≤ 0
   /-- The second entry is at least zero. -/
-  one_nonneg : 0 ≤ a 1
+  apply_one_nonneg : 0 ≤ a 1
   /-- The second entry is at most the third. -/
-  one_le_two : a 1 ≤ a 2
+  apply_one_le_apply_two : a 1 ≤ a 2
   /-- The third entry is at most the fourth. -/
-  two_le_three : a 2 ≤ a 3
+  apply_two_le_apply_three : a 2 ≤ a 3
   /-- The fourth entry is at most the sum of the other three. -/
-  three_le_add : a 3 ≤ a 0 + a 1 + a 2
+  apply_three_le_add : a 3 ≤ a 0 + a 1 + a 2
 
 /-- Being a root quadruple is decidable by finitely many comparisons. -/
 instance : DecidablePred (IsRootQuadruple (R := R)) :=
@@ -139,11 +139,12 @@ theorem isRootQuadruple_iff_isSwapReduced_and_monotone :
   · intro h
     have hm : Monotone a := Fin.monotone_iff_le_succ.mpr fun i => by
       fin_cases i
-      exacts [h.zero_nonpos.trans h.one_nonneg, h.one_le_two, h.two_le_three]
+      exacts [h.apply_zero_nonpos.trans h.apply_one_nonneg, h.apply_one_le_apply_two,
+        h.apply_two_le_apply_three]
     refine ⟨isSwapReduced_iff_two_mul_le.mpr ⟨h.toIsDescartesQuadruple, fun i => ?_⟩, hm⟩
     have hi : a i ≤ a 3 := hm (Fin.le_last i)
     rw [Fin.sum_univ_four]
-    linarith [h.three_le_add]
+    linarith [h.apply_three_le_add]
   · rintro ⟨h, hm⟩
     have h01 : a 0 ≤ a 1 := hm (by decide)
     have h0 := h.zero_nonpos_of_monotone hm
@@ -187,23 +188,19 @@ private theorem IsSwapReduced.not_loweringSwap (h : IsSwapReduced a) : ¬ Loweri
 /-- Every quadruple in the orbit of a swap-reduced quadruple is carried to it by lowering swaps. -/
 private theorem IsSwapReduced.reflTransGen_loweringSwap (h : IsSwapReduced a)
     (hb : b ∈ apollonianOrbit a) : ReflTransGen LoweringSwap b a := by
-  have hD : ∀ {c}, ReflTransGen (fun x y => ∃ i, descartesSwap i x = y) a c →
-      IsDescartesQuadruple c := fun hc =>
-    (isDescartesQuadruple_iff_of_mem_apollonianOrbit
-      (mem_apollonianOrbit_iff_reflTransGen.mpr hc)).mpr h.toIsDescartesQuadruple
-  rw [mem_apollonianOrbit_iff_reflTransGen] at hb
-  induction hb with
-  | refl => exact .refl
-  | @tail b c hab hstep ih =>
-    obtain ⟨i, rfl⟩ := hstep
+  induction hb using apollonianOrbit_induction with
+  | self => exact .refl
+  | swap i b hb ih =>
+    have hD : IsDescartesQuadruple b :=
+      (isDescartesQuadruple_iff_of_mem_apollonianOrbit hb).mpr h.toIsDescartesQuadruple
     obtain hlt | heq | hgt := lt_trichotomy (descartesSwap i b i) (b i)
     · -- The step is the only lowering swap from `b`, so the path from `b` to `a` starts with it.
-      have hs : LoweringSwap b (descartesSwap i b) := ⟨hD hab, i, hlt, rfl⟩
+      have hs : LoweringSwap b (descartesSwap i b) := ⟨hD, i, hlt, rfl⟩
       obtain rfl | ⟨c, hbc, hca⟩ := ih.cases_head
       · exact absurd hs h.not_loweringSwap
       · rwa [LoweringSwap.rightUnique hs hbc]
     · rwa [← update_descartesSwap_apply_self, heq, Function.update_eq_self]
-    · exact ih.head ⟨hD (hab.tail ⟨i, rfl⟩), i, by simpa using hgt, by simp⟩
+    · exact ih.head ⟨isDescartesQuadruple_descartesSwap_iff.mpr hD, i, by simpa using hgt, by simp⟩
 
 /-! ### Uniqueness and the lower bound -/
 
@@ -245,7 +242,7 @@ theorem IsRootQuadruple.eq_or_le_of_mem_apollonianOrbit (hr : IsRootQuadruple r)
     {σ : Equiv.Perm (Fin 4)} (hra : r ∘ σ ∈ apollonianOrbit a) (hb : b ∈ apollonianOrbit a)
     (i : Fin 4) : b i = r (σ i) ∨ r 3 ≤ b i := by
   have hσ : IsSwapReduced (r ∘ σ) := isSwapReduced_comp_perm_iff.mpr hr.isSwapReduced
-  have hbr := mem_apollonianOrbit_trans (mem_apollonianOrbit_comm.mp hra) hb
+  have hbr := mem_apollonianOrbit_trans (mem_apollonianOrbit_symm.mp hra) hb
   refine (hσ.eq_or_forall_le_of_mem_apollonianOrbit hbr i).imp_right fun h => ?_
   simpa using h (σ⁻¹ 3)
 
@@ -257,7 +254,7 @@ theorem IsRootQuadruple.eq_of_comp_perm_mem_apollonianOrbit {r s : Fin 4 → R}
   have h : r ∘ σ = s ∘ τ :=
     (isSwapReduced_comp_perm_iff.mpr hs.isSwapReduced).eq_of_mem_apollonianOrbit
       (isSwapReduced_comp_perm_iff.mpr hr.isSwapReduced)
-      (mem_apollonianOrbit_trans (mem_apollonianOrbit_comm.mp hsa) hra)
+      (mem_apollonianOrbit_trans (mem_apollonianOrbit_symm.mp hsa) hra)
   have h' : r = s ∘ (τ * σ⁻¹) := by
     rw [Equiv.Perm.coe_mul, ← Function.comp_assoc, ← h, Function.comp_assoc]
     simp
@@ -274,7 +271,7 @@ theorem IsDescartesQuadruple.exists_isSwapReduced_mem_apollonianOrbit {a : Fin 4
   induction hn : (∑ i, a i).toNat using Nat.strong_induction_on generalizing a with
   | _ n ih =>
     by_cases hred : ∀ i, a i ≤ descartesSwap i a i
-    · exact ⟨a, self_mem_apollonianOrbit a, ha, hred⟩
+    · exact ⟨a, mem_apollonianOrbit_self a, ha, hred⟩
     · push Not at hred
       obtain ⟨i, hi⟩ := hred
       have ha' : IsDescartesQuadruple (descartesSwap i a) :=

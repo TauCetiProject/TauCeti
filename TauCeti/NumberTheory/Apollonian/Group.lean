@@ -34,6 +34,8 @@ the greatest common divisor of the entries, and describes its orbits by sequence
 * `TauCeti.apollonianReflection_map_mulVec`: the matrix acts by the swap.
 * `TauCeti.mem_apollonianOrbit_iff_reflTransGen`: the orbit of `a` consists of the quadruples
   reached from `a` by swaps.
+* `TauCeti.eq_of_mem_apollonianOrbit_of_descartesSwap`: a function which every swap preserves is
+  constant on the orbits.
 * `TauCeti.descartesForm_mulVec_of_mem_apollonianGroup`,
   `TauCeti.isDescartesQuadruple_mulVec_of_mem_apollonianGroup`: the Apollonian group preserves the
   Descartes form and Descartes quadruples.
@@ -174,7 +176,7 @@ theorem mulVec_mem_apollonianOrbit {A : GL (Fin 4) ℤ} (hA : A ∈ apollonianGr
 
 /-- A quadruple lies in its own orbit. -/
 @[simp]
-theorem self_mem_apollonianOrbit (a : Fin 4 → R) : a ∈ apollonianOrbit a :=
+theorem mem_apollonianOrbit_self (a : Fin 4 → R) : a ∈ apollonianOrbit a :=
   ⟨1, one_mem _, by simp⟩
 
 /-- Multiplying an integer matrix by a generator on the left performs a swap after the action of the
@@ -207,7 +209,7 @@ theorem mem_apollonianOrbit_iff_reflTransGen :
         generator_mul_map_mulVec i A a⟩
 
 /-- Lying in the same orbit is a symmetric relation. -/
-theorem mem_apollonianOrbit_comm : b ∈ apollonianOrbit a ↔ a ∈ apollonianOrbit b := by
+theorem mem_apollonianOrbit_symm : b ∈ apollonianOrbit a ↔ a ∈ apollonianOrbit b := by
   simp only [mem_apollonianOrbit_iff_reflTransGen]
   have hsymm : Std.Symm fun x y : Fin 4 → R => ∃ i, descartesSwap i x = y :=
     ⟨fun x y ⟨i, h⟩ => ⟨i, by simp [← h]⟩⟩
@@ -221,8 +223,8 @@ theorem mem_apollonianOrbit_trans (hb : b ∈ apollonianOrbit a) (hc : c ∈ apo
 
 /-- Two quadruples have the same orbit exactly when one lies in the orbit of the other. -/
 theorem apollonianOrbit_eq_iff : apollonianOrbit b = apollonianOrbit a ↔ b ∈ apollonianOrbit a :=
-  ⟨fun h => h ▸ self_mem_apollonianOrbit b, fun h => Set.ext fun _ =>
-    ⟨mem_apollonianOrbit_trans h, mem_apollonianOrbit_trans (mem_apollonianOrbit_comm.mp h)⟩⟩
+  ⟨fun h => h ▸ mem_apollonianOrbit_self b, fun h => Set.ext fun _ =>
+    ⟨mem_apollonianOrbit_trans h, mem_apollonianOrbit_trans (mem_apollonianOrbit_symm.mp h)⟩⟩
 
 /-- A swap of `b` lies in an orbit exactly when `b` does. -/
 @[simp]
@@ -230,8 +232,23 @@ theorem descartesSwap_mem_apollonianOrbit_iff {i : Fin 4} :
     descartesSwap i b ∈ apollonianOrbit a ↔ b ∈ apollonianOrbit a := by
   have h (x : Fin 4 → R) : descartesSwap i x ∈ apollonianOrbit x :=
     mem_apollonianOrbit_iff_reflTransGen.mpr (.single ⟨i, rfl⟩)
-  exact ⟨fun hb => mem_apollonianOrbit_trans hb (mem_apollonianOrbit_comm.mp (h b)),
+  exact ⟨fun hb => mem_apollonianOrbit_trans hb (mem_apollonianOrbit_symm.mp (h b)),
     fun hb => mem_apollonianOrbit_trans hb (h b)⟩
+
+/-- **Induction on an orbit.** A property of the quadruples in the orbit of `a` holds for all of
+them if it holds for `a` and is preserved by every swap. -/
+@[elab_as_elim]
+theorem apollonianOrbit_induction {motive : (b : Fin 4 → R) → b ∈ apollonianOrbit a → Prop}
+    (self : motive a (mem_apollonianOrbit_self a))
+    (swap : ∀ i b hb, motive b hb →
+      motive (descartesSwap i b) (descartesSwap_mem_apollonianOrbit_iff.mpr hb))
+    (hb : b ∈ apollonianOrbit a) : motive b hb := by
+  have h := mem_apollonianOrbit_iff_reflTransGen.mp hb
+  induction h with
+  | refl => exact self
+  | tail hab hstep ih =>
+    obtain ⟨i, rfl⟩ := hstep
+    exact swap i _ _ (ih (mem_apollonianOrbit_iff_reflTransGen.mpr hab))
 
 /-- Permuting the entries of all quadruples maps orbits to orbits. -/
 @[simp]
@@ -266,15 +283,18 @@ theorem apollonianOrbit_intCast_comp (a : Fin 4 → ℤ) :
 
 /-! ### Invariants of the orbits -/
 
+/-- A function of quadruples which every swap preserves is constant on the orbits of the Apollonian
+group. -/
+theorem eq_of_mem_apollonianOrbit_of_descartesSwap {α : Sort*} {f : (Fin 4 → R) → α}
+    (hf : ∀ i x, f (descartesSwap i x) = f x) (h : b ∈ apollonianOrbit a) : f b = f a := by
+  induction h using apollonianOrbit_induction with
+  | self => rfl
+  | swap i b _ ih => rw [hf, ih]
+
 /-- The Descartes form is constant on the orbits of the Apollonian group. -/
 theorem descartesForm_eq_of_mem_apollonianOrbit (h : b ∈ apollonianOrbit a) :
-    descartesForm b = descartesForm a := by
-  rw [mem_apollonianOrbit_iff_reflTransGen] at h
-  induction h with
-  | refl => rfl
-  | tail _ hstep ih =>
-    obtain ⟨i, rfl⟩ := hstep
-    rw [descartesForm_descartesSwap, ih]
+    descartesForm b = descartesForm a :=
+  eq_of_mem_apollonianOrbit_of_descartesSwap descartesForm_descartesSwap h
 
 /-- Every element of the Apollonian group preserves the Descartes form. -/
 theorem descartesForm_mulVec_of_mem_apollonianGroup {A : GL (Fin 4) ℤ} (hA : A ∈ apollonianGroup)
@@ -294,14 +314,9 @@ theorem gcd_eq_of_mem_apollonianOrbit [NormalizedGCDMonoid R] (h : b ∈ apollon
       exact dvd_sub (dvd_mul_of_dvd_right (dvd_sum fun k hk => gcd_dvd hk) _)
         (dvd_mul_of_dvd_right (gcd_dvd (mem_univ _)) _)
     · simpa [hj] using gcd_dvd (f := x) (mem_univ j)
-  rw [mem_apollonianOrbit_iff_reflTransGen] at h
-  induction h with
-  | refl => rfl
-  | tail _ hstep ih =>
-    obtain ⟨i, rfl⟩ := hstep
-    rw [← ih]
-    refine dvd_antisymm_of_normalize_eq normalize_gcd normalize_gcd ?_ (hdvd i _)
-    simpa using hdvd i (descartesSwap i _)
+  refine eq_of_mem_apollonianOrbit_of_descartesSwap (f := univ.gcd) (fun i x => ?_) h
+  refine dvd_antisymm_of_normalize_eq normalize_gcd normalize_gcd ?_ (hdvd i x)
+  simpa using hdvd i (descartesSwap i x)
 
 section Ordered
 
@@ -309,13 +324,9 @@ variable [LinearOrder R] [IsStrictOrderedRing R]
 
 /-- A quadruple in the orbit of `a` is a Descartes quadruple exactly when `a` is one. -/
 theorem isDescartesQuadruple_iff_of_mem_apollonianOrbit (h : b ∈ apollonianOrbit a) :
-    IsDescartesQuadruple b ↔ IsDescartesQuadruple a := by
-  rw [mem_apollonianOrbit_iff_reflTransGen] at h
-  induction h with
-  | refl => rfl
-  | tail _ hstep ih =>
-    obtain ⟨i, rfl⟩ := hstep
-    rw [isDescartesQuadruple_descartesSwap_iff, ih]
+    IsDescartesQuadruple b ↔ IsDescartesQuadruple a :=
+  iff_of_eq <| eq_of_mem_apollonianOrbit_of_descartesSwap
+    (fun _ _ => propext isDescartesQuadruple_descartesSwap_iff) h
 
 /-- Every element of the Apollonian group maps Descartes quadruples to Descartes quadruples. -/
 theorem isDescartesQuadruple_mulVec_of_mem_apollonianGroup {A : GL (Fin 4) ℤ}

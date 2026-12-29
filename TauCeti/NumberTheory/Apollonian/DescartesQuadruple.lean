@@ -8,8 +8,8 @@ module
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.Order.Ring.Defs
 
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
@@ -81,7 +81,7 @@ theorem descartesForm_comp_perm (a : Fin 4 → R) (σ : Equiv.Perm (Fin 4)) :
     Equiv.sum_comp σ fun i => a i ^ 2]
 
 /-- The Descartes form commutes with ring homomorphisms. -/
-theorem descartesForm_comp_ringHom (a : Fin 4 → R) (f : R →+* S) :
+theorem descartesForm_ringHom_comp (a : Fin 4 → R) (f : R →+* S) :
     descartesForm (f ∘ a) = f (descartesForm a) := by
   simp [descartesForm_def, map_sum, map_ofNat]
 
@@ -153,7 +153,7 @@ theorem descartesSwap_comp_perm (i : Fin 4) (a : Fin 4 → R) (σ : Equiv.Perm (
   · simp [h]
 
 /-- Swaps commute with ring homomorphisms. -/
-theorem descartesSwap_comp_ringHom (i : Fin 4) (a : Fin 4 → R) (f : R →+* S) :
+theorem descartesSwap_ringHom_comp (i : Fin 4) (a : Fin 4 → R) (f : R →+* S) :
     descartesSwap i (f ∘ a) = f ∘ descartesSwap i a := by
   ext j
   obtain rfl | h := eq_or_ne j i
@@ -233,10 +233,10 @@ theorem isDescartesQuadruple_comp_perm_iff {a : Fin 4 → R} {σ : Equiv.Perm (F
     Equiv.sum_comp σ a]
 
 /-- A strictly monotone ring homomorphism preserves and reflects Descartes quadruples. -/
-theorem isDescartesQuadruple_comp_ringHom_iff {a : Fin 4 → R} {f : R →+* S} (hf : StrictMono f) :
+theorem isDescartesQuadruple_ringHom_comp_iff {a : Fin 4 → R} {f : R →+* S} (hf : StrictMono f) :
     IsDescartesQuadruple (f ∘ a) ↔ IsDescartesQuadruple a := by
   have hsum : ∑ i, (f ∘ a) i = f (∑ i, a i) := by simp [map_sum]
-  rw [isDescartesQuadruple_iff, isDescartesQuadruple_iff, descartesForm_comp_ringHom, hsum,
+  rw [isDescartesQuadruple_iff, isDescartesQuadruple_iff, descartesForm_ringHom_comp, hsum,
     map_eq_zero_iff f hf.injective, ← hf.lt_iff_lt, map_zero]
 
 variable [IsStrictOrderedRing R] {a : Fin 4 → R} {i j : Fin 4}
@@ -246,7 +246,7 @@ commutative ring, such as `ℝ`. -/
 @[simp]
 theorem isDescartesQuadruple_intCast_comp_iff {a : Fin 4 → ℤ} :
     IsDescartesQuadruple ((Int.cast : ℤ → R) ∘ a) ↔ IsDescartesQuadruple a :=
-  isDescartesQuadruple_comp_ringHom_iff (f := Int.castRingHom R) Int.cast_strictMono
+  isDescartesQuadruple_ringHom_comp_iff (f := Int.castRingHom R) Int.cast_strictMono
 
 /-- Exactly one of a zero of the Descartes form with nonzero sum and its negative is a Descartes
 quadruple. -/
