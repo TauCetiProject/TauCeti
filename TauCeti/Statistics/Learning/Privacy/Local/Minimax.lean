@@ -12,8 +12,9 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Probability.Distributions.Bernoulli
 import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.InformationTheory.KullbackLeibler.Pi
-import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Bind
+import TauCeti.Probability.Distributions.Laplace.Mixture
+import TauCeti.Probability.Kernel.OfFunOfCountable
 import TauCeti.Probability.Moments.Sample.Mean
 import TauCeti.Statistics.Learning.Privacy.Mechanisms
 import TauCeti.Statistics.Minimax.LeCam
@@ -35,8 +36,8 @@ measurable estimator is applied to the `n` releases. For `0 < ε ≤ 1` and `n �
 * `TauCeti.localMinimaxMeanRisk_le_one`: for `ε ≥ 0` the risk is at most `1`.
 * `TauCeti.localMinimaxMeanRisk_le_ofReal_div`: for `n ≥ 1` and `ε > 0` the risk is at most
   `(2 + 16 / ε²) / n`, using Laplace releases of scale `2 / ε` and their sample mean.
-* `TauCeti.privateMean_minimax_local`: for `0 < ε ≤ 1` and `n ≥ 1` the risk lies between
-  `min (1, 1 / (n ε²)) / 192` and `18 min (1, 1 / (n ε²))`.
+* `TauCeti.privateMean_minimax_local`: for `0 < ε ≤ 1` and `n ≥ 1` there exist positive constants
+  giving lower and upper bounds proportional to `min (1, 1 / (n ε²))`.
 * `TauCeti.localMinimaxMeanRisk_le_iSup`: the supremum of the risk over admissible laws
   for a fixed protocol and estimator bounds the minimax risk from above.
 * `TauCeti.le_localMinimaxMeanRisk`: a common lower bound on these suprema bounds the
@@ -189,10 +190,8 @@ private theorem ofReal_div_le_iSup_of_klDiv_le_one {n : ℕ} (Q : Fin n → Kern
         ∫⁻ z, ENNReal.ofReal ((est z - ∫ x, x ∂P) ^ 2) ∂(Measure.pi fun i ↦ Q i ∘ₘ P) := by
   let r : Bool → I := fun b ↦ if b then p else q
   let K : Kernel Bool (Fin n → ℝ) :=
-    ⟨fun b ↦ Measure.pi fun i ↦ Q i ∘ₘ Ber((1 : ℝ), -1, r b), measurable_of_countable _⟩
-  have : IsMarkovKernel K := ⟨fun b ↦ by
-    simp only [K, Kernel.coe_mk]
-    infer_instance⟩
+    Kernel.ofFunOfCountable fun b ↦ Measure.pi fun i ↦ Q i ∘ₘ Ber((1 : ℝ), -1, r b)
+  have : IsMarkovKernel K := Kernel.isMarkovKernel_ofFunOfCountable fun b ↦ by infer_instance
   -- the parameter is the mean, `2 r - 1`
   let g : Bool → ℝ := fun b ↦ ∫ x, x ∂Ber((1 : ℝ), -1, r b)
   have hs : 2 * δ ≤ dist (g true) (g false) := by
@@ -209,7 +208,7 @@ private theorem ofReal_div_le_iSup_of_klDiv_le_one {n : ℕ} (Q : Fin n → Kern
   · refine le_iSup₂_of_le (Ber((1 : ℝ), -1, r b))
       ⟨inferInstance, bernoulliMeasure_apply_of_notMem_of_notMem _ measurableSet_Icc.compl
         (by norm_num) (by norm_num)⟩ (le_of_eq ?_)
-    simp only [K, Kernel.coe_mk, g, Real.dist_eq, sq_abs]
+    simp only [K, Kernel.ofFunOfCountable_apply, g, Real.dist_eq, sq_abs]
 
 /-- **The lower bound for the local minimax risk of a private mean.** For every number `n` of
 individuals and every `ε`, the minimax mean squared error is at least
@@ -264,50 +263,6 @@ theorem localMinimaxMeanRisk_le_one {n : ℕ} {ε : ℝ} (hε : 0 ≤ ε) :
     refine ENNReal.ofReal_le_ofReal ?_
     rwa [zero_sub, neg_sq, sq_le_one_iff_abs_le_one]
 
-/-- Under a law with no mass outside `[-1, 1]`, the release through a kernel `L` that adds Laplace
-noise of scale `b > 0` has second moment at most `1 + 2 b²`. -/
-private theorem lintegral_sq_comp_laplace_le {P : Measure ℝ} [IsProbabilityMeasure P]
-    (hP : P (Icc (-1 : ℝ) 1)ᶜ = 0) {b : ℝ} (hb : 0 < b) (L : Kernel ℝ ℝ)
-    (hL : ∀ x, L x = Probability.laplaceMeasure x b) :
-    ∫⁻ y, ENNReal.ofReal (y ^ 2) ∂(L ∘ₘ P) ≤ ENNReal.ofReal (1 + 2 * b ^ 2) := by
-  have hae : ∀ᵐ x ∂P, x ∈ Icc (-1 : ℝ) 1 := mem_ae_iff.2 hP
-  rw [Measure.lintegral_bind L.aemeasurable (by fun_prop)]
-  refine (lintegral_mono_ae (g := fun _ ↦ ENNReal.ofReal (1 + 2 * b ^ 2))
-    (hae.mono fun x hx ↦ ?_)).trans_eq (by simp)
-  rw [hL x]
-  have := Probability.isProbabilityMeasure_laplaceMeasure hb x
-  have hv := Probability.variance_id_laplaceMeasure hb x
-  have hid := memLp_two_of_variance_ne_zero (by fun_prop) (hv.trans_ne (by positivity))
-  rw [variance_eq_sub hid] at hv
-  simp only [Pi.pow_apply, id_eq, Probability.integral_id_laplaceMeasure hb] at hv
-  change MemLp (fun y : ℝ ↦ y) 2 (Probability.laplaceMeasure x b) at hid
-  rw [← ofReal_integral_eq_lintegral_ofReal hid.integrable_sq (ae_of_all _ fun _ ↦ sq_nonneg _)]
-  apply ENNReal.ofReal_le_ofReal
-  nlinarith [hx.1, hx.2]
-
-/-- Under a law `P` with no mass outside `[-1, 1]`, the release through a Markov kernel `L` that
-adds Laplace noise of scale `b > 0` is square integrable, has the mean of `P` as its mean, and has
-variance at most `1 + 2 b²`. -/
-private theorem comp_laplace_moments {P : Measure ℝ} [IsProbabilityMeasure P]
-    (hP : P (Icc (-1 : ℝ) 1)ᶜ = 0) {b : ℝ} (hb : 0 < b) (L : Kernel ℝ ℝ) [IsMarkovKernel L]
-    (hL : ∀ x, L x = Probability.laplaceMeasure x b) :
-    MemLp (fun y : ℝ ↦ y) 2 (L ∘ₘ P) ∧ ∫ y, y ∂(L ∘ₘ P) = ∫ x, x ∂P ∧
-      variance (fun y : ℝ ↦ y) (L ∘ₘ P) ≤ 1 + 2 * b ^ 2 := by
-  have hlin := lintegral_sq_comp_laplace_le hP hb L hL
-  have hid : MemLp (fun y : ℝ ↦ y) 2 (L ∘ₘ P) :=
-    aemeasurable_id.memLp_two_iff_lintegral_ofReal_sq_ne_top.2
-      (hlin.trans_lt ENNReal.ofReal_lt_top).ne
-  have hmean : ∫ y, y ∂(L ∘ₘ P) = ∫ x, x ∂P := by
-    rw [Measure.integral_bind L.aemeasurable (hid.integrable one_le_two)]
-    refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-    simp only [hL x, Probability.integral_id_laplaceMeasure hb x]
-  refine ⟨hid, hmean, ?_⟩
-  -- the variance is at most the second moment
-  refine (variance_le_expectation_sq (X := fun y : ℝ ↦ y) (by fun_prop)).trans ?_
-  simp only [Pi.pow_apply]
-  rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun _ ↦ sq_nonneg _) (by fun_prop)]
-  exact ENNReal.toReal_le_of_le_ofReal (by positivity) hlin
-
 /-- **The upper bound for the local minimax risk of a private mean.** For `n ≥ 1` and `ε > 0`, the
 minimax mean squared error is at most `(2 + 16 / ε²) / n`, by releasing each
 observation with Laplace noise of scale `2 / ε` and estimating by the sample mean. -/
@@ -327,27 +282,23 @@ theorem localMinimaxMeanRisk_le_ofReal_div {n : ℕ} (hn : 0 < n) {ε : ℝ} (h�
     (iSup₂_le fun P hP ↦ ?_)
   have := hP.1
   have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
-  -- the law `ν` of one release has mean `θ` and variance at most `2 + 16 / ε²`
-  set θ := ∫ x, x ∂P
+  -- the law `ν` of one release has the mean of `P` and variance at most `2 + 16 / ε²`
   set ν := L ∘ₘ P
-  obtain ⟨hid, hmean, hsq⟩ := comp_laplace_moments hP.2 hb L fun _ ↦ rfl
+  obtain ⟨hid, hmean, hsq⟩ := Probability.comp_laplace_moments hP.2 hb L fun _ ↦ rfl
   have hsq' : variance (fun y : ℝ ↦ y) ν ≤ 2 + 16 / ε ^ 2 := by
     refine hsq.trans ?_
     calc 1 + 2 * (2 / ε) ^ 2
       _ ≤ 2 + 4 * (2 / ε) ^ 2 := by linarith [sq_nonneg (2 / ε)]
       _ = 2 + 16 / ε ^ 2 := by ring
-  have h := variance_finiteMean_pi (ι := Fin n) hid
-  rw [variance_eq_integral hmeas.aemeasurable, integral_finiteMean_pi (hid.integrable one_le_two),
-    hmean, Fintype.card_fin, ← div_eq_inv_mul] at h
-  have hint : Integrable (fun z : Fin n → ℝ ↦ (finiteMean ℝ z - θ) ^ 2)
-      (Measure.pi fun _ ↦ ν) :=
-    (hid.finiteMean_pi.sub (memLp_const θ)).integrable_sq
-  rw [← ofReal_integral_eq_lintegral_ofReal hint (ae_of_all _ fun _ ↦ sq_nonneg _)]
-  exact ENNReal.ofReal_le_ofReal (h.trans_le (div_le_div_of_nonneg_right hsq' (by positivity)))
+  have h := ofReal_variance (hid.finiteMean_pi (ι := Fin n))
+  rw [evariance_eq_lintegral_ofReal, integral_finiteMean_pi (hid.integrable one_le_two),
+    hmean, variance_finiteMean_pi hid, Fintype.card_fin, ← div_eq_inv_mul] at h
+  exact h.symm.trans_le (ENNReal.ofReal_le_ofReal (div_le_div_of_nonneg_right hsq' (by positivity)))
 
 /-- **The local minimax rate of a private mean.** For `0 < ε ≤ 1` and `n ≥ 1`, the minimax mean
 squared error for the mean of a law on `[-1, 1]` from `n` noninteractive `ε`-locally private
-releases is of order `min (1, 1 / (n ε²))`, with the constants `1 / 192` and `18`. -/
+releases is of order `min (1, 1 / (n ε²))`, with positive universal constants.
+The proof uses `1 / 192` and `18` as witnesses. -/
 theorem privateMean_minimax_local : ∃ c C : ℝ, 0 < c ∧ c ≤ C ∧ ∀ n : ℕ, 0 < n → ∀ ε : ℝ,
     0 < ε → ε ≤ 1 →
     ENNReal.ofReal (c * min 1 (1 / (n * ε ^ 2))) ≤ localMinimaxMeanRisk n ε ∧
