@@ -49,6 +49,8 @@ more than `n` points. Hence `q` cannot have degree less than `n`, and `monic μ 
 * `exists_lt_and_exists_gt_of_mem_roots_monic_of_lt_encard`, `zeros_mem_Ioo_of_lt_encard`: if
   the support has more than `n` points, the zeros are separated by the support, and lie inside
   every interval carrying `μ`.
+* `zeros_mem_Icc_of_le_encard`: if the support has at least `n` points, the zeros lie in every
+  closed interval carrying `μ`.
 * `mem_roots_monic_iff_mem_support`: if the support has exactly `n` points, the roots of
   `monic μ n` are the points of the support.
 * `IsOrthogonalityMeasure.card_roots_monic`, `IsOrthogonalityMeasure.nodup_roots_monic`:
@@ -312,6 +314,16 @@ theorem zeros_mem_Ioo_of_lt_encard {a b : ℝ} (hab : ∀ᵐ x ∂μ, x ∈ Set.
     exists_lt_and_exists_gt_of_mem_roots_monic_of_lt_encard hint hab hn
       (zeros_mem_roots_of_le_encard hint hn.le i)
   exact ⟨ht.1.trans_lt hlt, hgt.trans_le ht'.2⟩
+
+/-- **The zeros lie in every interval carrying the measure.** If `μ` has finite moments, is
+concentrated on `[a, b]`, and its support has at least `n` points, every zero of `monic μ n` lies
+in `[a, b]`. If the support has exactly `n` points, the zeros can be the endpoints. -/
+theorem zeros_mem_Icc_of_le_encard {a b : ℝ} (hab : ∀ᵐ x ∂μ, x ∈ Set.Icc a b) {n : ℕ}
+    (hn : (n : ℕ∞) ≤ μ.support.encard) (i : Fin n) : zeros μ n i ∈ Set.Icc a b := by
+  rcases hn.lt_or_eq with hlt | heq
+  · exact Set.Ioo_subset_Icc_self (zeros_mem_Ioo_of_lt_encard hint hab hlt i)
+  · exact Measure.support_subset_of_isClosed isClosed_Icc hab
+      ((mem_roots_monic_iff_mem_support hint heq.symm).1 (zeros_mem_roots_of_le_encard hint hn i))
 
 end FiniteMoments
 
