@@ -137,12 +137,12 @@ theorem isRootQuadruple_iff_isSwapReduced_and_monotone :
     IsRootQuadruple a ↔ IsSwapReduced a ∧ Monotone a := by
   constructor
   · intro h
-    have hm : Monotone a := Fin.monotone_iff_le_succ.mpr fun i => by
-      fin_cases i
-      exacts [h.apply_zero_nonpos.trans h.apply_one_nonneg, h.apply_one_le_apply_two,
-        h.apply_two_le_apply_three]
+    have hm : Monotone a := by
+      simpa [Fin.monotone_iff_le_succ, Fin.forall_fin_succ] using
+        ⟨h.apply_zero_nonpos.trans h.apply_one_nonneg, h.apply_one_le_apply_two,
+          h.apply_two_le_apply_three⟩
     refine ⟨isSwapReduced_iff_two_mul_le.mpr ⟨h.toIsDescartesQuadruple, fun i => ?_⟩, hm⟩
-    have hi : a i ≤ a 3 := hm (Fin.le_last i)
+    have hi : a i ≤ a 3 := hm (by omega)
     rw [Fin.sum_univ_four]
     linarith [h.apply_three_le_add]
   · rintro ⟨h, hm⟩
@@ -258,7 +258,7 @@ theorem IsRootQuadruple.eq_of_comp_perm_mem_apollonianOrbit {r s : Fin 4 → R}
   have h' : r = s ∘ (τ * σ⁻¹) := by
     rw [Equiv.Perm.coe_mul, ← Function.comp_assoc, ← h, Function.comp_assoc]
     simp
-  rw [h', Tuple.unique_monotone (h' ▸ hr.monotone) (τ := 1) hs.monotone]
+  rw [h', Tuple.unique_monotone (h' ▸ hr.monotone) (τ := 1) (by simpa using hs.monotone)]
   simp
 
 /-! ### Existence over the integers -/

@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Order.Ring.Defs
 
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 
 /-!
@@ -100,13 +101,13 @@ def descartesSwap (i : Fin 4) (a : Fin 4 → R) : Fin 4 → R :=
 /-- The swap `S_i` keeps the entries other than the `i`-th. -/
 @[simp]
 theorem descartesSwap_apply_of_ne {i j : Fin 4} (h : j ≠ i) (a : Fin 4 → R) :
-    descartesSwap i a j = a j :=
-  Function.update_of_ne h _ _
+    descartesSwap i a j = a j := by
+  rw [descartesSwap, Function.update_of_ne h]
 
 /-- The swap `S_i` replaces the `i`-th entry `a i` by `2 ∑_{j ≠ i} a j - a i`. -/
 theorem descartesSwap_apply_self (i : Fin 4) (a : Fin 4 → R) :
-    descartesSwap i a i = 2 * ∑ j ∈ univ.erase i, a j - a i :=
-  Function.update_self ..
+    descartesSwap i a i = 2 * ∑ j ∈ univ.erase i, a j - a i := by
+  rw [descartesSwap, Function.update_self]
 
 /-- The new entry of a swap in terms of the sum of all four entries. -/
 theorem descartesSwap_apply_self_eq (i : Fin 4) (a : Fin 4 → R) :
@@ -143,6 +144,15 @@ theorem descartesSwap_descartesSwap (i : Fin 4) (a : Fin 4 → R) :
 theorem descartesSwap_involutive (i : Fin 4) :
     Function.Involutive (descartesSwap i : (Fin 4 → R) → Fin 4 → R) :=
   descartesSwap_descartesSwap i
+
+/-- The swap at `i` fixes a quadruple exactly when the `i`-th entry is the sum of the other
+three. -/
+theorem descartesSwap_eq_self_iff [NoZeroDivisors R] [NeZero (2 : R)] {i : Fin 4}
+    {a : Fin 4 → R} : descartesSwap i a = a ↔ 2 * a i = ∑ j, a j := by
+  rw [descartesSwap, Function.update_eq_self_iff, ← descartesSwap_apply_self,
+    descartesSwap_apply_self_eq]
+  exact ⟨fun h => mul_left_cancel₀ two_ne_zero (by linear_combination -h),
+    fun h => by linear_combination -2 * h⟩
 
 /-- Permutations of the entries normalise the swaps. -/
 theorem descartesSwap_comp_perm (i : Fin 4) (a : Fin 4 → R) (σ : Equiv.Perm (Fin 4)) :
@@ -245,8 +255,9 @@ variable [IsStrictOrderedRing R] {a : Fin 4 → R} {i j : Fin 4}
 commutative ring, such as `ℝ`. -/
 @[simp]
 theorem isDescartesQuadruple_intCast_comp_iff {a : Fin 4 → ℤ} :
-    IsDescartesQuadruple ((Int.cast : ℤ → R) ∘ a) ↔ IsDescartesQuadruple a :=
-  isDescartesQuadruple_ringHom_comp_iff (f := Int.castRingHom R) Int.cast_strictMono
+    IsDescartesQuadruple ((Int.cast : ℤ → R) ∘ a) ↔ IsDescartesQuadruple a := by
+  rw [← Int.coe_castRingHom]
+  exact isDescartesQuadruple_ringHom_comp_iff (by simpa using Int.cast_strictMono)
 
 /-- Exactly one of a zero of the Descartes form with nonzero sum and its negative is a Descartes
 quadruple. -/
@@ -320,13 +331,6 @@ the other three. -/
 theorem le_descartesSwap_apply_self_iff :
     a i ≤ descartesSwap i a i ↔ 2 * a i ≤ ∑ j, a j := by
   rw [← not_lt, descartesSwap_apply_self_lt_iff, not_lt]
-
-/-- The swap at `i` fixes a quadruple exactly when the `i`-th entry is the sum of the other
-three. -/
-theorem descartesSwap_eq_self_iff : descartesSwap i a = a ↔ 2 * a i = ∑ j, a j := by
-  rw [descartesSwap, Function.update_eq_self_iff, ← descartesSwap_apply_self,
-    descartesSwap_apply_self_eq]
-  constructor <;> intro h <;> linarith
 
 end Ordered
 

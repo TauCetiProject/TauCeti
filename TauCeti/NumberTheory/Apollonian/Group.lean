@@ -172,12 +172,12 @@ theorem mem_apollonianOrbit : b ∈ apollonianOrbit a ↔ ∃ A ∈ apollonianGr
 theorem mulVec_mem_apollonianOrbit {A : GL (Fin 4) ℤ} (hA : A ∈ apollonianGroup)
     (a : Fin 4 → R) :
     (A : Matrix (Fin 4) (Fin 4) ℤ).map (Int.cast : ℤ → R) *ᵥ a ∈ apollonianOrbit a :=
-  ⟨A, hA, rfl⟩
+  mem_apollonianOrbit.mpr ⟨A, hA, rfl⟩
 
 /-- A quadruple lies in its own orbit. -/
 @[simp]
 theorem mem_apollonianOrbit_self (a : Fin 4 → R) : a ∈ apollonianOrbit a :=
-  ⟨1, one_mem _, by simp⟩
+  mem_apollonianOrbit.mpr ⟨1, one_mem _, by simp⟩
 
 /-- Multiplying an integer matrix by a generator on the left performs a swap after the action of the
 matrix. -/
@@ -194,7 +194,8 @@ theorem mem_apollonianOrbit_iff_reflTransGen :
     b ∈ apollonianOrbit a ↔
       Relation.ReflTransGen (fun x y => ∃ i, descartesSwap i x = y) a b := by
   constructor
-  · rintro ⟨A, hA, rfl⟩
+  · rw [mem_apollonianOrbit]
+    rintro ⟨A, hA, rfl⟩
     induction hA using apollonianGroup_induction with
     | one => simpa using Relation.ReflTransGen.refl
     | generator_mul i A _ ih =>
@@ -204,8 +205,8 @@ theorem mem_apollonianOrbit_iff_reflTransGen :
     | refl => simp
     | tail _ hstep ih =>
       obtain ⟨i, rfl⟩ := hstep
-      obtain ⟨A, hA, rfl⟩ := ih
-      exact ⟨apollonianGenerator i * A, mul_mem (by simp) hA,
+      obtain ⟨A, hA, rfl⟩ := mem_apollonianOrbit.mp ih
+      exact mem_apollonianOrbit.mpr ⟨apollonianGenerator i * A, mul_mem (by simp) hA,
         generator_mul_map_mulVec i A a⟩
 
 /-- Lying in the same orbit is a symmetric relation. -/
@@ -278,8 +279,8 @@ theorem apollonianOrbit_ringHom_comp (f : R →+* S) (a : Fin 4 → R) :
 /-- The orbit of an integral quadruple over a commutative ring, such as `ℝ`, is the image of its
 orbit over `ℤ`. -/
 theorem apollonianOrbit_intCast_comp (a : Fin 4 → ℤ) :
-    apollonianOrbit ((Int.cast : ℤ → R) ∘ a) = ((Int.cast : ℤ → R) ∘ ·) '' apollonianOrbit a :=
-  apollonianOrbit_ringHom_comp (Int.castRingHom R) a
+    apollonianOrbit ((Int.cast : ℤ → R) ∘ a) = ((Int.cast : ℤ → R) ∘ ·) '' apollonianOrbit a := by
+  simpa only [Int.coe_castRingHom] using apollonianOrbit_ringHom_comp (Int.castRingHom R) a
 
 /-! ### Invariants of the orbits -/
 
