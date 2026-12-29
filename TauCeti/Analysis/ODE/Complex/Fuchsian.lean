@@ -7,7 +7,12 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Meromorphic.Order
+import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.Algebra.BigOperators.Field
+import TauCeti.Algebra.QuadraticDiscriminant
 import TauCeti.Analysis.Contour.PolarPart.PartialFraction
+import TauCeti.Analysis.Contour.Residue.SimplePole
+import TauCeti.Analysis.Normed.Field.AtInfinity
 
 /-!
 # Fuchsian equations of the second order: Fuchs' theorem and the Fuchs relation
@@ -38,7 +43,11 @@ Heun's equation, with `A = {0, 1, a}`, this is the relation `α + β + 1 = γ + 
 ## Main results
 
 * `TauCeti.fuchsian_partial_fractions`: Fuchs' theorem in partial fractions.
+* `MeromorphicAt.exists_fuchsian_exponents`: local exponents at a regular singular point.
 * `TauCeti.fuchs_relation`: the exponents of a Fuchsian equation sum to `#A - 1`.
+* `TauCeti.fuchsian_coeffs_eq_sum_div_sub`: finitely many finite singular points with given limits
+  of the coefficients there and at `∞` determine the coefficients, and the limits satisfy Fuchs's
+  relation `∑ lim (z - c) f(z) = lim z f(z)`.
 
 ## References
 
@@ -55,6 +64,29 @@ public section
 open Bornology Filter Topology
 
 namespace TauCeti
+
+/-- Suppose `f` and `g` are meromorphic at `c` with orders at least `-1` and `-2`, respectively.
+Then `w'' + f w' + g w = 0` has local exponents `r`, `s` at `c` such that
+`(z - c) f(z) → 1 - r - s` and `(z - c)² g(z) → r s` as `z → c` with `z ≠ c`. -/
+theorem _root_.MeromorphicAt.exists_fuchsian_exponents {c : ℂ} {f g : ℂ → ℂ}
+    (hfm : MeromorphicAt f c) (hgm : MeromorphicAt g c)
+    (hfo : ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f c)
+    (hgo : ((-2 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt g c) :
+    ∃ r s : ℂ, Tendsto (fun z => (z - c) * f z) (𝓝[≠] c) (𝓝 (1 - r - s)) ∧
+      Tendsto (fun z => (z - c) ^ 2 * g z) (𝓝[≠] c) (𝓝 (r * s)) := by
+  have hF := Contour.tendsto_sub_mul_nhds_residue hfm hfo
+  have hm : MeromorphicAt ((· - c) ^ 2) c :=
+    ((analyticAt_id.sub analyticAt_const).pow 2).meromorphicAt
+  obtain ⟨G, hG⟩ := tendsto_nhds_of_meromorphicOrderAt_nonneg (hm.mul hgm) (by
+    rw [meromorphicOrderAt_mul hm hgm, meromorphicOrderAt_pow_id_sub_const]
+    exact le_trans (by decide : (0 : WithTop ℤ) ≤ (↑(2 : ℕ) + ↑(-2 : ℤ)))
+      (add_le_add_right hgo _))
+  obtain ⟨r, s, hsum, hprod⟩ := exists_add_eq_and_mul_eq_of_isSquare_discrim
+    (s := 1 - Contour.residue f c) (p := G) (IsAlgClosed.isSquare _)
+  refine ⟨r, s, ?_, ?_⟩
+  · rwa [sub_sub, hsum, sub_sub_cancel]
+  · rw [hprod]
+    exact hG
 
 /-- **Fuchs' theorem in partial fractions.** Let `f` and `g` be holomorphic off a finite set `A`,
 meromorphic at each `c ∈ A` with order at least `-1`, respectively `-2`, and let `f(z) → 0` and
@@ -101,6 +133,63 @@ theorem fuchsian_partial_fractions {A : Finset ℂ} {f g : ℂ → ℂ}
   refine tendsto_nhds_unique (h.congr' ?_) hg₀
   filter_upwards [isBounded_def.mp A.finite_toSet.isBounded] with z hz
   simp only [hgA z hz, Finset.sum_add_distrib, mul_add, Finset.mul_sum, id]
+
+/-- If `(z - s)² g(z) → L` as `z → s` and `φ(z) = (z - s)² g(z) q(z) + (z - s) r(z)` with `q` and
+`r` continuous at `s`, then `φ(z) → L q(s)`. -/
+private theorem tendsto_of_tendsto_sub_sq_mul {g q r φ : ℂ → ℂ} {s L M : ℂ}
+    (hg : Tendsto (fun z => (z - s) ^ 2 * g z) (𝓝[≠] s) (𝓝 L)) (hq : ContinuousAt q s)
+    (hr : ContinuousAt r s) (hφ : ∀ z, φ z = (z - s) ^ 2 * g z * q z + (z - s) * r z)
+    (hM : L * q s = M) : Tendsto φ (𝓝[≠] s) (𝓝 M) := by
+  have hlin : Tendsto (fun z : ℂ => z - s) (𝓝[≠] s) (𝓝 0) := by
+    simpa using ((continuous_sub_right s).tendsto s).mono_left nhdsWithin_le_nhds
+  have h := (hg.mul (hq.tendsto.mono_left nhdsWithin_le_nhds)).add
+    (hlin.mul (hr.tendsto.mono_left nhdsWithin_le_nhds))
+  rw [zero_mul, add_zero, hM] at h
+  exact h.congr fun z => (hφ z).symm
+
+/-- **The coefficients of `w'' + f w' + g w = 0` from their limits.** Let `f`, `g` be holomorphic
+off the distinct points `a i`, with `(z - a i) f(z) → F i` and `(z - a i)² g(z) → G i` as
+`z → a i`, and with `z f(z) → L` and `z^n g(z) → K` at infinity, where `n` is the number of
+points. Then `∑ i, F i = L` (Fuchs's relation), and off the points `f` is the partial-fraction sum
+`∑ i, F i / (z - a i)` and `∏ i, (z - a i)` times `g` is
+`K + ∑ i, (∏_{j ≠ i} (a i - a j)) G i / (z - a i)`. -/
+theorem fuchsian_coeffs_eq_sum_div_sub {ι : Type*} [Fintype ι] [DecidableEq ι] {a : ι → ℂ}
+    (ha : Function.Injective a) {f g : ℂ → ℂ} {F G : ι → ℂ} {L K : ℂ}
+    (hf : DifferentiableOn ℂ f (Set.range a)ᶜ) (hg : DifferentiableOn ℂ g (Set.range a)ᶜ)
+    (hF : ∀ i, Tendsto (fun z => (z - a i) * f z) (𝓝[≠] a i) (𝓝 (F i)))
+    (hG : ∀ i, Tendsto (fun z => (z - a i) ^ 2 * g z) (𝓝[≠] a i) (𝓝 (G i)))
+    (hL : Tendsto (fun z => z * f z) (cobounded ℂ) (𝓝 L))
+    (hK : Tendsto (fun z => z ^ Fintype.card ι * g z) (cobounded ℂ) (𝓝 K)) :
+    ∑ i, F i = L ∧ ∀ z ∉ Set.range a, f z = ∑ i, F i / (z - a i) ∧
+      (∏ i, (z - a i)) * g z =
+        K + ∑ i, (∏ j ∈ Finset.univ.erase i, (a i - a j)) * G i / (z - a i) := by
+  have hf' := Contour.eqOn_sum_div_sub_of_tendsto_of_injective ha hf hF
+    (tendsto_zero_of_tendsto_mul_cobounded le_rfl hL)
+  -- `g` times the product of the `z - a i`, less its limit at infinity, has simple poles.
+  have hh := Contour.eqOn_sum_div_sub_of_tendsto_of_injective ha
+    (f := fun z => (∏ i, (z - a i)) * g z - K)
+    (c := fun i => (∏ j ∈ Finset.univ.erase i, (a i - a j)) * G i)
+    (((by fun_prop : Differentiable ℂ fun z => ∏ i, (z - a i)).differentiableOn.mul hg).sub_const K)
+    (fun i => tendsto_of_tendsto_sub_sq_mul (hG i)
+      (q := fun z => ∏ j ∈ Finset.univ.erase i, (z - a j)) (r := fun _ => -K)
+      (by fun_prop) (by fun_prop)
+      (fun z => by rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i)]; ring) (mul_comm _ _))
+    (by
+      have h := (hK.mul (by simpa [Finset.prod_image fun _ _ _ _ h => ha h] using
+        Finset.tendsto_prod_one_sub_mul_inv_pow (Finset.univ.image a) 1)).sub_const K
+      rw [mul_one, sub_self] at h
+      refine h.congr' ?_
+      filter_upwards [eventually_ne_cobounded 0] with z hz
+      have hp := Finset.prod_sub_pow_eq_pow_sum_mul_prod_one_sub_mul_inv_pow Finset.univ a
+        (fun _ => 1) hz
+      simp only [pow_one, Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_one] at hp
+      rw [hp]
+      ring)
+  refine ⟨tendsto_nhds_unique (Contour.tendsto_mul_cobounded_of_eqOn_sum_div_sub hf') hL,
+    fun z hz => ⟨hf' hz, ?_⟩⟩
+  have h := hh hz
+  dsimp only at h
+  linear_combination h
 
 /-- **The Fuchs relation.** For a Fuchsian equation in the partial-fraction form of
 `TauCeti.fuchsian_partial_fractions`, let the exponents `ρ(c)`, `ρ'(c)` at `c ∈ A` be the roots of

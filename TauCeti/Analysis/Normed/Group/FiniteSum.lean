@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Order.Interval.Finset.Defs
+public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import Mathlib.Analysis.Normed.Group.Continuity
 import TauCeti.Algebra.BigOperators.Intervals
 
@@ -23,9 +24,16 @@ In a locally finite linear order, every sum over an interval `(a, b]` inside `[A
 difference of the sums over `(A, b]` and `(A, a]`, so its extended norm is at most twice the largest
 extended norm of a sum over `(A, j]` with `j ≤ B` (`TauCeti.eNorm_sum_Ioc_le_two_mul_iSup`). This
 reduces maximal bounds for all interval sums to maximal bounds for the sums started at `A`.
+
+A finite sum can also be split along an increasing sequence of finite sets `Λ k`: if the sums over
+subsets of `Λ (k + 1) \ Λ k` have extended norm at most `D k`, then the sums over sets that are
+disjoint from `Λ 0` and contained in some `Λ K` have extended norm at most `∑ k, D k`
+(`TauCeti.eNorm_sum_sdiff_le_tsum`).
 -/
 
 public section
+
+open scoped ENNReal
 
 namespace TauCeti
 
@@ -49,9 +57,36 @@ theorem eNorm_sum_Ioc_le_two_mul_iSup {ι E : Type*} [LinearOrder ι] [LocallyFi
     [SeminormedAddCommGroup E] (x : ι → E) {A B a b : ι} (hA : A ≤ a) (hB : b ≤ B) :
     ‖∑ k ∈ Finset.Ioc a b, x k‖ₑ ≤ 2 * ⨆ j ≤ B, ‖∑ k ∈ Finset.Ioc A j, x k‖ₑ := by
   rcases le_total a b with hab | hba
-  · rw [eq_sub_of_add_eq' (Finset.sum_Ioc_consecutive' x hA hab), two_mul]
+  · rw [eq_sub_of_add_eq' (Finset.sum_Ioc_add_sum_Ioc x hA hab), two_mul]
     exact eNorm_sub_le.trans (add_le_add (le_iSup₂_of_le b hB le_rfl)
       (le_iSup₂_of_le a (hab.trans hB) le_rfl))
   · simp [Finset.Ioc_eq_empty_of_le hba]
+
+/-- Let `Λ` be an increasing sequence of finite sets such that sums of `g` over subsets of
+`Λ (k + 1)` that are disjoint from `Λ k` have extended norm at most `D k`. If the sum of `g` over
+`B \ Λ K` has extended norm zero for some `K`, for instance because `B ⊆ Λ K`, then the sum over
+`B \ Λ 0` has extended norm at most `∑ k, D k`. -/
+theorem eNorm_sum_sdiff_le_tsum {ι E : Type*} [DecidableEq ι] [TopologicalSpace E]
+    [ESeminormedAddCommMonoid E] {g : ι → E} {Λ : ℕ → Finset ι} (hΛ : Monotone Λ) {D : ℕ → ℝ≥0∞}
+    (hD : ∀ k, ∀ B ⊆ Λ (k + 1), Disjoint B (Λ k) → ‖∑ i ∈ B, g i‖ₑ ≤ D k)
+    {B : Finset ι} {K : ℕ} (hB : ‖∑ i ∈ B \ Λ K, g i‖ₑ = 0) :
+    ‖∑ i ∈ B \ Λ 0, g i‖ₑ ≤ ∑' k, D k := by
+  have htelescope (K : ℕ) : ‖∑ i ∈ B \ Λ 0, g i‖ₑ ≤
+      ∑ k ∈ Finset.range K, D k + ‖∑ i ∈ B \ Λ K, g i‖ₑ := by
+    induction K with
+    | zero => simp
+    | succ K ih =>
+      refine ih.trans ?_
+      rw [Finset.sum_range_succ, add_assoc]
+      gcongr
+      have hsub : (B \ Λ K) \ Λ (K + 1) = B \ Λ (K + 1) := by
+        rw [Finset.sdiff_sdiff_left',
+          Finset.inter_eq_right.2 (Finset.sdiff_subset_sdiff le_rfl (hΛ K.le_succ))]
+      rw [← Finset.sum_inter_add_sum_sdiff (B \ Λ K) (Λ (K + 1)), hsub]
+      refine (eNorm_add_le _ _).trans ?_
+      gcongr
+      exact hD _ _ Finset.inter_subset_right
+        (Finset.disjoint_of_subset_left Finset.inter_subset_left Finset.sdiff_disjoint)
+  exact ((htelescope K).trans_eq (by rw [hB, add_zero])).trans (sum_le_tsum _)
 
 end TauCeti

@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Integral.MeanInequalities
 
 /-!
 # Bounds for the real-valued `Lᵖ` norm
@@ -26,16 +27,19 @@ differential operator.
 
 A pointwise bound `‖f x‖ ≤ ∑ i ∈ s, ‖g i x‖` by functions dominated by `f` bounds the `Lᵖ` norm by
 a sum for `1 ≤ p`, `lpNorm f p μ ≤ ∑ i ∈ s, lpNorm (g i) p μ`
-(`MeasureTheory.lpNorm_le_sum_lpNorm_of_ae_le_sum`).
+(`MeasureTheory.lpNorm_le_sum_lpNorm_of_ae_le_sum`, and
+`MeasureTheory.lpNorm_le_sum_lpNorm_of_memLp_imp` for summands which are in `Lᵖ` when the function
+is).
 
 Scaling by a constant `c ≥ 0` multiplies the `Lᵖ` norm by `c`
 (`MeasureTheory.lpNorm_const_smul_of_nonneg`). More generally, scalar multiplication by a function
 bounded by `c` multiplies the `Lᵖ` norm by at most `c`
 (`MeasureTheory.lpNorm_smul_le_mul_lpNorm_of_ae_le`), and keeps an `Lᵖ` function in `Lᵖ` when it
-is measurable (`MeasureTheory.memLp_smul_and_lpNorm_smul_le_of_ae_le`). For `1 ≤ p`, the
-lower-order terms `⟪b, G⟫ + c V` of a second-order operator over `ℝ` or `ℂ`, with `‖b‖ ≤ β` and
-`‖c‖ ≤ γ`, lie in `Lᵖ` with norm at most `β ‖G‖ + γ ‖V‖`
-(`MeasureTheory.memLp_inner_add_mul_and_lpNorm_le`), so
+is measurable (`MeasureTheory.memLp_smul_and_lpNorm_smul_le_of_ae_le`). In particular, a cutoff
+with values in `[0, 1]` does not increase the `Lᵖ` norm
+(`MeasureTheory.lpNorm_smul_le_of_range_subset_Icc`). For `1 ≤ p`, the lower-order terms
+`⟪b, G⟫ + c V` of a second-order operator over `ℝ` or `ℂ`, with `‖b‖ ≤ β` and `‖c‖ ≤ γ`, lie in
+`Lᵖ` with norm at most `β ‖G‖ + γ ‖V‖` (`MeasureTheory.memLp_inner_add_mul_and_lpNorm_le`), so
 they can be moved to the right-hand side of an equation
 (`MeasureTheory.Lp.exists_ae_eq_norm_le_of_add_inner_add_mul_ae_eq`).
 
@@ -45,12 +49,20 @@ strongly measurable function is the integral of `‖f‖ⁿ`
 norm as the integral of the squared pointwise norm, the analogue of Mathlib's
 `MeasureTheory.lpNorm_one_eq_integral_norm`.
 
+For a natural number `k` and `g, h ∈ Lᵏ⁺¹`, Hölder's inequality reads `∫ ‖g‖ᵏ ‖h‖ ≤ ‖g‖ᵏ ‖h‖` with
+the `Lᵏ⁺¹` norms on the right (`MeasureTheory.MemLp.integral_norm_pow_mul_norm_le`). For
+`f, g ∈ Lᵏ` it bounds the integral of `(‖f‖ + ‖g‖)ᵏ⁻¹ ‖f - g‖`, which controls the difference of the
+values of a `k`-homogeneous polynomial at `f` and at `g`
+(`MeasureTheory.MemLp.integral_norm_add_norm_pow_mul_norm_sub_le`).
+
 For a right-invariant measure on an additive group, translation does not change the `Lᵖ` norm
 (`MeasureTheory.lpNorm_comp_sub_right`).
 
 On a finite type with measurable singletons and a finite measure, the `Lᵖ` norm for `0 < p < ∞`
 is the finite sum `(∑ x, μ {x} ‖f x‖ ^ p) ^ (1 / p)`
 (`MeasureTheory.lpNorm_eq_sum_norm_rpow_toReal`).
+The `Lᵖ` norm of a point mass `Pi.single x a` for `0 < p < ∞` is `‖a‖ * μ {x} ^ (1 / p)`
+(`MeasureTheory.lpNorm_single`).
 For a probability measure, `lpNorm f p μ` is monotone in `p` up to any exponent at which `f` is
 in `Lᵖ` (`MeasureTheory.lpNorm_le_lpNorm_of_exponent_le`).
 
@@ -104,17 +116,16 @@ theorem lpNorm_le_mul_lpNorm_of_ae_le_mul {f : α → F} {g : α → G} {c : ℝ
   exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hg.eLpNorm_ne_top)
     (eLpNorm_le_mul_eLpNorm_of_ae_le_mul hf h p)
 
-/-- **A pointwise bound by a sum bounds `lpNorm` by a sum.** For `1 ≤ p`, if
-`‖f x‖ ≤ ∑ i ∈ s, ‖g i x‖` and each `g i` is almost everywhere strongly measurable with
-`‖g i x‖ ≤ ‖f x‖`, both for almost every `x`, then
-`lpNorm f p μ ≤ ∑ i ∈ s, lpNorm (g i) p μ`. No integrability is assumed: if `f` is not in
+/-- **A pointwise bound by a sum bounds `lpNorm` by a sum**, for summands which are in `Lᵖ(μ)`
+when `f` is. For `1 ≤ p`, if `‖f x‖ ≤ ∑ i ∈ s, ‖g i x‖` for almost every `x` and `f ∈ Lᵖ(μ)`
+implies `g i ∈ Lᵖ(μ)`, then `lpNorm f p μ ≤ ∑ i ∈ s, lpNorm (g i) p μ`. If `f` is not in
 `Lᵖ(μ)`, its norm is `0`. -/
-theorem lpNorm_le_sum_lpNorm_of_ae_le_sum (hp : 1 ≤ p) {ι : Type*} {s : Finset ι} {f : α → F}
-    {g : ι → α → G} (hg : ∀ i ∈ s, AEStronglyMeasurable (g i) μ)
-    (hgf : ∀ i ∈ s, ∀ᵐ x ∂μ, ‖g i x‖ ≤ ‖f x‖) (hfg : ∀ᵐ x ∂μ, ‖f x‖ ≤ ∑ i ∈ s, ‖g i x‖) :
+theorem lpNorm_le_sum_lpNorm_of_memLp_imp (hp : 1 ≤ p) {ι : Type*} {s : Finset ι} {f : α → F}
+    {g : ι → α → G} (hgm : MemLp f p μ → ∀ i ∈ s, MemLp (g i) p μ)
+    (hfg : ∀ᵐ x ∂μ, ‖f x‖ ≤ ∑ i ∈ s, ‖g i x‖) :
     lpNorm f p μ ≤ ∑ i ∈ s, lpNorm (g i) p μ := by
   by_cases hf : MemLp f p μ
-  · have hgm (i : ι) (hi : i ∈ s) : MemLp (g i) p μ := hf.of_le (hg i hi) (hgf i hi)
+  · replace hgm := hgm hf
     calc lpNorm f p μ ≤ 1 * lpNorm (∑ i ∈ s, fun x ↦ ‖g i x‖) p μ :=
           lpNorm_le_mul_lpNorm_of_ae_le_mul hf.aestronglyMeasurable
             (memLp_finsetSum' _ fun i hi ↦ (hgm i hi).norm) <| hfg.mono fun x hx ↦ by
@@ -127,6 +138,17 @@ theorem lpNorm_le_sum_lpNorm_of_ae_le_sum (hp : 1 ≤ p) {ι : Type*} {s : Finse
           Finset.sum_congr rfl fun i hi ↦ lpNorm_norm (hgm i hi).aestronglyMeasurable p
   · rw [lpNorm_of_not_memLp hf]
     exact Finset.sum_nonneg fun _ _ ↦ lpNorm_nonneg
+
+/-- **A pointwise bound by a sum bounds `lpNorm` by a sum.** For `1 ≤ p`, if
+`‖f x‖ ≤ ∑ i ∈ s, ‖g i x‖` and each `g i` is almost everywhere strongly measurable with
+`‖g i x‖ ≤ ‖f x‖`, both for almost every `x`, then
+`lpNorm f p μ ≤ ∑ i ∈ s, lpNorm (g i) p μ`. No integrability is assumed: if `f` is not in
+`Lᵖ(μ)`, its norm is `0`. -/
+theorem lpNorm_le_sum_lpNorm_of_ae_le_sum (hp : 1 ≤ p) {ι : Type*} {s : Finset ι} {f : α → F}
+    {g : ι → α → G} (hg : ∀ i ∈ s, AEStronglyMeasurable (g i) μ)
+    (hgf : ∀ i ∈ s, ∀ᵐ x ∂μ, ‖g i x‖ ≤ ‖f x‖) (hfg : ∀ᵐ x ∂μ, ‖f x‖ ≤ ∑ i ∈ s, ‖g i x‖) :
+    lpNorm f p μ ≤ ∑ i ∈ s, lpNorm (g i) p μ :=
+  lpNorm_le_sum_lpNorm_of_memLp_imp hp (fun hf i hi ↦ hf.of_le (hg i hi) (hgf i hi)) hfg
 
 /-- If `g` is integrable and `eLpNorm f 1 μ ≤ eLpNorm g 1 μ`, then
 `∫ x, ‖f x‖ ∂μ ≤ ∫ x, ‖g x‖ ∂μ`. No measurability hypothesis on `f` is needed: finiteness of
@@ -191,6 +213,16 @@ theorem memLp_smul_and_lpNorm_smul_le_of_ae_le {𝕜 : Type*} [NormedAddCommGrou
   ⟨hf.of_le_mul (hψ.smul hf.aestronglyMeasurable) (h.mono fun _ hx =>
       (norm_smul_le _ _).trans (mul_le_mul_of_nonneg_right hx (norm_nonneg _))),
     lpNorm_smul_le_mul_lpNorm_of_ae_le hf h⟩
+
+/-- **Multiplying by a cutoff.** Scalar multiplication by a real function with values in `[0, 1]`
+does not increase the `Lᵖ` norm of an `Lᵖ` function. -/
+theorem lpNorm_smul_le_of_range_subset_Icc [SMulZeroClass ℝ F] [IsBoundedSMul ℝ F] {ζ : α → ℝ}
+    {f : α → F} (hζ : Set.range ζ ⊆ Set.Icc 0 1) (hf : MemLp f p μ) :
+    lpNorm (fun x => ζ x • f x) p μ ≤ lpNorm f p μ := by
+  refine (lpNorm_smul_le_mul_lpNorm_of_ae_le hf (c := 1)
+    (Eventually.of_forall fun x => ?_)).trans_eq (one_mul _)
+  rw [Real.norm_of_nonneg (hζ ⟨x, rfl⟩).1]
+  exact (hζ ⟨x, rfl⟩).2
 
 /-- **The lower-order terms lie in `Lᵖ`.** For `1 ≤ p`, let `G ∈ Lᵖ(μ)` take values in an inner
 product space over `𝕜 = ℝ` or `ℂ` and `V ∈ Lᵖ(μ)` be `𝕜`-valued, and let `b` and `c` be
@@ -275,6 +307,66 @@ theorem MemLp.integral_norm_mul_norm_le_lpNorm_mul_lpNorm {f : α → F} {g : α
   filter_upwards [hf.coeFn_toLp, hg.coeFn_toLp] with x hfx hgx
   rw [hfx, hgx]
 
+section NormPow
+
+variable {k : ℕ} {f g : α → F} {h : α → G}
+
+/-- If `g` and `h` are in `Lᵏ⁺¹`, then `‖g‖ᵏ ‖h‖` is integrable. -/
+theorem MemLp.integrable_norm_pow_mul_norm (hg : MemLp g (k + 1 : ℕ) μ)
+    (hh : MemLp h (k + 1 : ℕ) μ) : Integrable (fun x ↦ ‖g x‖ ^ k * ‖h x‖) μ := by
+  refine ((hg.integrable_norm_pow k.succ_ne_zero).add
+    (hh.integrable_norm_pow k.succ_ne_zero)).mono'
+    ((hg.aestronglyMeasurable.norm.pow k).mul hh.aestronglyMeasurable.norm)
+    (.of_forall fun x ↦ ?_)
+  rw [Real.norm_of_nonneg (by positivity), Pi.add_apply]
+  rcases le_total ‖g x‖ ‖h x‖ with hx | hx
+  · calc ‖g x‖ ^ k * ‖h x‖ ≤ ‖h x‖ ^ k * ‖h x‖ := by gcongr
+      _ ≤ _ := by rw [← pow_succ]; exact le_add_of_nonneg_left (by positivity)
+  · calc ‖g x‖ ^ k * ‖h x‖ ≤ ‖g x‖ ^ k * ‖g x‖ := by gcongr
+      _ ≤ _ := by rw [← pow_succ]; exact le_add_of_nonneg_right (by positivity)
+
+/-- **Hölder's inequality for a power and one more factor**: `∫ ‖g‖ᵏ ‖h‖ ≤ ‖g‖ᵏ ‖h‖`, with the
+`Lᵏ⁺¹` norms of `g` and `h` on the right. -/
+theorem MemLp.integral_norm_pow_mul_norm_le (hg : MemLp g (k + 1 : ℕ) μ)
+    (hh : MemLp h (k + 1 : ℕ) μ) :
+    ∫ x, ‖g x‖ ^ k * ‖h x‖ ∂μ ≤ lpNorm g (k + 1 : ℕ) μ ^ k * lpNorm h (k + 1 : ℕ) μ := by
+  have hroot (j : ℕ) {t : ℝ} (ht : 0 ≤ t) : (t ^ (k + 1)) ^ (j / (k + 1 : ℕ) : ℝ) = t ^ j := by
+    rw [← Real.rpow_natCast_mul ht, mul_div_cancel₀ _ (by positivity), Real.rpow_natCast]
+  have H := TauCeti.integral_rpow_mul_rpow_le (.of_forall fun x ↦ by positivity)
+    (.of_forall fun x ↦ by positivity) (hg.integrable_norm_pow k.succ_ne_zero)
+    (hh.integrable_norm_pow k.succ_ne_zero) (p := k / (k + 1 : ℕ)) (q := (1 : ℕ) / (k + 1 : ℕ))
+    (by positivity) (by positivity) (by push_cast; field_simp)
+  rw [← lpNorm_natCast_pow_eq_integral_norm_pow hg.aestronglyMeasurable k.succ_ne_zero,
+    ← lpNorm_natCast_pow_eq_integral_norm_pow hh.aestronglyMeasurable k.succ_ne_zero] at H
+  simpa only [hroot _ (norm_nonneg _), hroot _ lpNorm_nonneg, pow_one] using H
+
+/-- If `f` and `g` are in `Lᵏ`, then `(‖f‖ + ‖g‖)ᵏ⁻¹ ‖f - g‖` is integrable. -/
+theorem MemLp.integrable_norm_add_norm_pow_mul_norm_sub (hf : MemLp f k μ) (hg : MemLp g k μ)
+    (hk : k ≠ 0) : Integrable (fun x ↦ (‖f x‖ + ‖g x‖) ^ (k - 1) * ‖f x - g x‖) μ := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
+  refine ((hf.norm.add hg.norm).integrable_norm_pow_mul_norm (hf.sub hg)).congr
+    (.of_forall fun x ↦ ?_)
+  simp only [Pi.add_apply, Pi.sub_apply, Nat.succ_eq_add_one, Nat.add_sub_cancel]
+  rw [Real.norm_of_nonneg (by positivity)]
+
+/-- **Hölder's inequality for the difference of `k`-homogeneous densities**: for `f` and `g` in
+`Lᵏ`, `∫ (‖f‖ + ‖g‖)ᵏ⁻¹ ‖f - g‖ ≤ (‖f‖ + ‖g‖)ᵏ⁻¹ ‖f - g‖`, with the `Lᵏ` norms on the right. -/
+theorem MemLp.integral_norm_add_norm_pow_mul_norm_sub_le (hf : MemLp f k μ) (hg : MemLp g k μ)
+    (hk : k ≠ 0) :
+    ∫ x, (‖f x‖ + ‖g x‖) ^ (k - 1) * ‖f x - g x‖ ∂μ ≤
+      (lpNorm f k μ + lpNorm g k μ) ^ (k - 1) * lpNorm (f - g) k μ := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
+  have hle := lpNorm_add_le hf.norm (g := fun x ↦ ‖g x‖) (by exact_mod_cast Nat.le_add_left 1 m)
+  rw [lpNorm_norm hf.aestronglyMeasurable, lpNorm_norm hg.aestronglyMeasurable] at hle
+  simp only [Nat.succ_eq_add_one, Nat.add_sub_cancel] at hle ⊢
+  refine (integral_congr_ae (.of_forall fun x ↦ ?_)).trans_le
+    (((hf.norm.add hg.norm).integral_norm_pow_mul_norm_le (hf.sub hg)).trans ?_)
+  · simp only [Pi.add_apply, Pi.sub_apply]
+    rw [Real.norm_of_nonneg (by positivity)]
+  · gcongr <;> exact lpNorm_nonneg
+
+end NormPow
+
 /-- **The `L²` Minkowski triangle inequality** in square-root-of-integral form. -/
 theorem MemLp.sqrt_integral_norm_add_sq_le {f g : α → F}
     (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) :
@@ -300,6 +392,14 @@ theorem lpNorm_eq_sum_norm_rpow_toReal [Fintype α] [MeasurableSingletonClass α
     lpNorm f p μ = (∑ x, μ.real {x} * ‖f x‖ ^ p.toReal) ^ p.toReal⁻¹ := by
   rw [lpNorm_eq_integral_norm_rpow_toReal hp₀ hp .of_discrete, integral_fintype .of_finite]
   simp only [smul_eq_mul]
+
+/-- **`lpNorm` of a point mass.** For `0 < p < ∞`, the function with value `a` at `x` and `0`
+elsewhere has `Lᵖ` norm `‖a‖ * μ {x} ^ (1 / p)`. If `μ {x} = ∞`, both sides are `0`. -/
+theorem lpNorm_single [DecidableEq α] [MeasurableSingletonClass α] (hp₀ : p ≠ 0) (hp : p ≠ ∞)
+    (x : α) (a : F) : lpNorm (Pi.single x a) p μ = ‖a‖ * μ.real {x} ^ p.toReal⁻¹ := by
+  rw [← Set.indicator_singleton x fun _ => a, ← toReal_eLpNorm,
+    eLpNorm_indicator_const (measurableSet_singleton x).nullMeasurableSet hp₀ hp,
+    ENNReal.toReal_mul, toReal_eNorm, ← ENNReal.toReal_rpow, measureReal_def, one_div]
 
 /-- For a probability measure, `lpNorm f p μ` is monotone in the exponent `p` up to an exponent
 `q` with `f ∈ L^q(μ)`: the real-valued form of `MeasureTheory.eLpNorm_le_eLpNorm_of_exponent_le`.

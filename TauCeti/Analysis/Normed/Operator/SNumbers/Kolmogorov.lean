@@ -88,6 +88,15 @@ theorem exists_nnnorm_mkQL_comp_lt_of_kolmogorovNumber_lt
   obtain ⟨⟨V, hV⟩, hlt⟩ := exists_lt_of_ciInf_lt h
   exact ⟨V, hV, hlt⟩
 
+/-- If `dₙ(T) < c`, then some subspace `V` of dimension at most `n` approximates `T` on the closed
+unit ball: every `T x` with `‖x‖ ≤ 1` is at distance less than `c` from a vector of `V`. -/
+theorem exists_forall_exists_mem_norm_sub_lt_of_kolmogorovNumber_lt
+    {T : E →L[𝕜] F} {n : ℕ} {c : ℝ≥0} (h : T.kolmogorovNumber n < c) :
+    ∃ V : Submodule 𝕜 F, Module.rank 𝕜 V ≤ n ∧ ∀ x : E, ‖x‖ ≤ 1 → ∃ y ∈ V, ‖T x - y‖ < c := by
+  obtain ⟨V, hV, hVT⟩ := exists_nnnorm_mkQL_comp_lt_of_kolmogorovNumber_lt h
+  exact ⟨V, hV, fun _ ↦ Submodule.exists_mem_norm_sub_lt_of_norm_mkQL_comp_lt
+    (by exact_mod_cast hVT)⟩
+
 /-- Kolmogorov numbers decrease with the index. -/
 theorem antitone_kolmogorovNumber (T : E →L[𝕜] F) : Antitone T.kolmogorovNumber :=
   fun _ _ hmn ↦ le_kolmogorovNumber_iff.mpr fun _ hV ↦

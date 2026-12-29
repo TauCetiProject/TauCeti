@@ -408,18 +408,9 @@ theorem higherDirectImageBaseChange_app_app_pullbackSectionsLE_sectionsAddEquiv 
   rw [higherDirectImageBaseChange_app_app_pullbackSectionsLE,
     higherDirectImageSectionsAddEquiv_eq_presheafToSheaf,
     higherDirectImageBaseChangeTranspose_app_app_presheafToSheaf,
-    higherDirectImageSectionsAddEquiv_eq_presheafToSheaf]
-  -- Restriction from `g⁻¹ U` to `V` commutes with the passage from cohomology to sections of the
-  -- sheafification.
-  have h₁ := PresheafOfModules.naturality_apply
-    ((f'.higherDirectImagePresheafToSheaf q).app ((Scheme.Modules.pullback g').obj M))
-    (homOfLE hVU).op
-  have h₂ := NatTrans.naturality_apply
-    (f'.higherDirectImagePresheafToPresheafIso ((Scheme.Modules.pullback g').obj M) q).inv
-    (homOfLE hVU).op
-  rw [← cohomologyOnRes_comp _ q (f'.preimage_mono hVU) (preimage_preimage_eq_of_comp_eq h U).le,
+    ← cohomologyOnRes_comp _ q (f'.preimage_mono hVU) (preimage_preimage_eq_of_comp_eq h U).le,
     ConcreteCategory.comp_apply]
-  exact ((congrArg _ (h₂ _)).trans (h₁ _)).symm
+  exact (f'.higherDirectImageSectionsAddEquiv_cohomologyOnRes _ q hV hVU _).symm
 
 /-- For quasi-compact quasi-separated `f` and `f'`, quasi-coherent `M`, affine opens `U` of `Y` and
 `V ≤ g⁻¹ U` of `Y'` and a class `c ∈ H^q(f⁻¹ U, M)`,

@@ -71,17 +71,20 @@ theorem integral_segment_const_cpow (c z : ℂ) {a : ℂ} (ha : a ≠ 1) :
 open MeasureTheory Set Filter
 open scoped Topology
 
-/-- If `g` is measurable, `|g t| ≤ t ^ a` for `t > 0` and `-1 < Re z - 1 + a`, then
+/-- If `g` is a.e. strongly measurable on `(0, R]`, satisfies `|g t| ≤ t ^ a` there,
+and `-1 < Re z - 1 + a`, then
 `t^(z-1) g t` is integrable on `(0, R]`. -/
 theorem integrableOn_cpow_mul_Ioc {z : ℂ} {a : ℝ} (ha : -1 < z.re - 1 + a) {g : ℝ → ℝ}
-    (hg : Measurable g) (hgb : ∀ t, 0 < t → |g t| ≤ t ^ a) (R : ℝ) :
+    (R : ℝ) (hg : AEStronglyMeasurable g (volume.restrict (Ioc 0 R)))
+    (hgb : ∀ t ∈ Ioc 0 R, |g t| ≤ t ^ a) :
     IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (z - 1) * g t) (Ioc 0 R) := by
   refine (intervalIntegral.intervalIntegrable_rpow' (a := 0) (b := R) ha).1.mono'
-    (by fun_prop : Measurable fun t : ℝ ↦ (t : ℂ) ^ (z - 1) * g t).aestronglyMeasurable
+    ((by fun_prop : Measurable fun t : ℝ ↦ (t : ℂ) ^ (z - 1)).aestronglyMeasurable.mul
+      (continuous_ofReal.comp_aestronglyMeasurable hg))
     ((ae_restrict_iff' measurableSet_Ioc).2 (.of_forall fun t ht ↦ ?_))
   rw [norm_mul, norm_cpow_eq_rpow_re_of_pos ht.1, norm_real, Real.norm_eq_abs, sub_re, one_re,
     Real.rpow_add ht.1]
-  exact mul_le_mul_of_nonneg_left (hgb t ht.1) (Real.rpow_nonneg ht.1.le _)
+  exact mul_le_mul_of_nonneg_left (hgb t ht) (Real.rpow_nonneg ht.1.le _)
 
 /-- A limit of the complex integrals `∫₀^R t^(x-1) g t dt` at a real exponent `x` gives the limit
 of the real integrals, with the real part of the limit. -/

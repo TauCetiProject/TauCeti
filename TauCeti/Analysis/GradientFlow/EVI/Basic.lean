@@ -330,26 +330,26 @@ private theorem slope_le_gronwallBound_of_apply_le {b c : ℝ}
   simp only [slope_def_field, sub_self, gronwallBound_x0]
   exact div_le_div_of_nonneg_right (sub_le_sub_right hdist _) (sub_pos.2 hst).le
 
-/-- The endpoint energy regularization estimate on every positive-length time interval
+/-- The endpoint energy regularization estimate between any two positive times `s < t`
 implies the EVI, provided the energy is lower semicontinuous, not identically `⊤`, and never
 `⊥` along the curve at positive times. The estimate itself then makes the energy finite along
 the curve at positive times. -/
 theorem isEVISolution_of_apply_le (hφ : LowerSemicontinuous φ)
     (hu : ContinuousOn u (Ici 0))
     (hdom : ∃ y, φ y ≠ ⊤) (hbot : ∀ t > 0, φ (u t) ≠ ⊥)
-    (h : ∀ y, φ y ≠ ⊤ → ∀ s t : ℝ, 0 ≤ s → s < t →
+    (h : ∀ y, φ y ≠ ⊤ → ∀ s t : ℝ, 0 < s → s < t →
       φ (u t) ≤ φ y + (((dist (u s) y ^ 2 - exp (lam * (t - s)) * dist (u t) y ^ 2) /
         (2 * ∫ r in 0..(t - s), exp (lam * r)) : ℝ) : EReal)) :
     IsEVISolution lam φ u := by
   have htop : ∀ t > 0, φ (u t) ≠ ⊤ := by
     obtain ⟨y, hy⟩ := hdom
     exact fun t ht ↦ ne_top_of_le_ne_top (EReal.add_ne_top hy (EReal.coe_ne_top _))
-      (h y hy 0 t le_rfl ht)
+      (h y hy (t / 2) t (half_pos ht) (half_lt_self ht))
   refine ⟨hu, htop _, hbot _, fun {y} hy {t} ht ↦ ?_⟩
   have he := EReal.coe_toReal (htop t ht) (hbot t ht)
   have hybot : φ y ≠ ⊥ := by
     intro hybot
-    have hle := h y hy 0 t le_rfl ht
+    have hle := h y hy (t / 2) t (half_pos ht) (half_lt_self ht)
     rw [hybot, EReal.bot_add] at hle
     exact hbot t ht (le_bot_iff.1 hle)
   have hey := EReal.coe_toReal hy hybot
@@ -377,7 +377,7 @@ theorem isEVISolution_of_apply_le (hφ : LowerSemicontinuous φ)
     have hbound : ∀ᶠ r in 𝓝[>] t,
         slope (fun z ↦ dist (u z) y ^ 2 / 2) t r ≤ slope q t r := by
       filter_upwards [henergy, self_mem_nhdsWithin] with r hr htr
-      exact slope_le_gronwallBound_of_apply_le htr hey hr.le (h y hy t r ht.le htr)
+      exact slope_le_gronwallBound_of_apply_le htr hey hr.le (h y hy t r ht htr)
     have hqR : ∀ᶠ r in 𝓝[>] t, slope q t r < R :=
       hq.hasDerivWithinAt.limsup_slope_le' (lt_irrefl t) hcR
     exact limsup_le_of_le (by isBoundedDefault)
@@ -398,7 +398,8 @@ theorem isEVISolution_iff_apply_le (hφ : LowerSemicontinuous φ) :
   refine ⟨fun h ↦ ⟨h.continuousOn, fun _ ht ↦ h.apply_ne_top ht,
     fun _ ht ↦ h.apply_ne_bot ht, fun _ _ _ _ hs hst ↦ h.apply_le_of_nonneg hφ hs hst⟩, ?_⟩
   rintro ⟨hu, htop, hbot, hreg⟩
-  exact isEVISolution_of_apply_le hφ hu ⟨u 1, htop 1 one_pos⟩ hbot hreg
+  exact isEVISolution_of_apply_le hφ hu ⟨u 1, htop 1 one_pos⟩ hbot
+    fun y hy s t hs ↦ hreg y hy s t hs.le
 
 namespace IsEVISolution
 

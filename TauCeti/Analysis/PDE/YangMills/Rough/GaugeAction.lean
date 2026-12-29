@@ -8,12 +8,14 @@ module
 public import TauCeti.Analysis.PDE.YangMills.Rough.Energy
 public import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Basic
 import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Approximation
+import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Critical
 import TauCeti.Analysis.PDE.YangMills.SobolevGauge.OrderTwo
 import TauCeti.Analysis.PDE.YangMills.StructureGroup.MatrixInclusion
 import TauCeti.Analysis.Sobolev.WeakDeriv.Dilation
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 import TauCeti.Analysis.Sobolev.WeakDeriv.Symmetry
 import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Basic
+import TauCeti.Data.ENNReal.NatCastDiv
 import TauCeti.MeasureTheory.Function.Gluing
 
 /-!
@@ -288,18 +290,20 @@ private theorem exists_hasWeakFDerivOn_matrixGaugeTransform
         (D x v * (A x w : Matrix n n ℂ) + O x * (DA x v w : Matrix n n ℂ) - D₂ x v w) * (O x)⁻¹ -
           (O x * (A x w : Matrix n n ℂ) - D x w) * ((O x)⁻¹ * D x v * (O x)⁻¹) := by
   have hd1 : (1 : ℝ≥0∞) < finrank ℝ E := Nat.one_lt_cast.2 (by omega)
-  have hO₁ := hO.memWkpLoc_one_finrank
+  have hd2 := ENNReal.one_lt_natCast_div_two_iff.2 hd
+  have hO₁ := ClosedSubgroup.MemWkpLoc.memWkpLoc_one_finrank one_le_two (by omega) hO
   have hΦA := MemW1pLoc.clm_comp (isRoughPotential_iff.1 hA)
     (ContinuousLinearMap.compL ℝ E S.NormedLieAlgebra _ S.toMatrixCLM)
   -- First `O A - D`, then its product with `O⁻¹`.
   have hN := (hO₁.memW1pLoc_bilin hd ((ContinuousLinearMap.mul ℝ (Matrix n n ℂ)).precompR E)
     hΦA).sub (hO.memW1pLoc_weakDeriv hD)
-  have hDN := (hO₁.hasWeakFDerivOn_bilin hd ((ContinuousLinearMap.mul ℝ (Matrix n n ℂ)).precompR E)
+  have hDN := (hO₁.hasWeakFDerivOn_bilin hd2 (by omega)
+    ((ContinuousLinearMap.mul ℝ (Matrix n n ℂ)).precompR E)
     hD (hDA.clm_comp (ContinuousLinearMap.compL ℝ E S.NormedLieAlgebra _ S.toMatrixCLM)) hΦA).sub
       hD₂
   have hM := hO₁.inv.memW1pLoc_bilin hd ((ContinuousLinearMap.mul ℝ (Matrix n n ℂ)).precompL E).flip
     hN
-  have hDM := hO₁.inv.hasWeakFDerivOn_bilin hd
+  have hDM := hO₁.inv.hasWeakFDerivOn_bilin hd2 (by omega)
     ((ContinuousLinearMap.mul ℝ (Matrix n n ℂ)).precompL E).flip
     (hO₁.hasWeakFDerivOn_inv hd1 hD) hDN hN
   -- The product is `matrixGaugeTransform O A D`.
@@ -340,14 +344,17 @@ theorem mul_of_finrank {O₁ O₂ : E → Matrix n n ℂ} {A'' : E → E →L[�
     (hO₁ : S.group.MemWkpLoc 2 (finrank ℝ E / 2) Ω O₁ μ)
     (hO₂ : S.group.MemWkpLoc 2 (finrank ℝ E / 2) Ω O₂ μ) (hd : 3 ≤ finrank ℝ E) :
     S.IsGaugeTransformOn Ω (O₁ * O₂) A A'' μ :=
-  h₁.mul h₂ hO₁.memWkpLoc_one_finrank hO₂.memWkpLoc_one_finrank (Nat.one_lt_cast.2 (by omega))
+  h₁.mul h₂ (ClosedSubgroup.MemWkpLoc.memWkpLoc_one_finrank one_le_two (by omega) hO₁)
+    (ClosedSubgroup.MemWkpLoc.memWkpLoc_one_finrank one_le_two (by omega) hO₂)
+    (Nat.one_lt_cast.2 (by omega))
 
 /-- **Inverse critical gauge transformations**: if `A' = O·A` then `A = O⁻¹·A'`, for
 `O ∈ G^{2,d/2}_loc(Ω)` in dimension `d ≥ 3`. -/
 theorem inv_of_finrank (h : S.IsGaugeTransformOn Ω O A A' μ)
     (hO : S.group.MemWkpLoc 2 (finrank ℝ E / 2) Ω O μ) (hd : 3 ≤ finrank ℝ E) :
     S.IsGaugeTransformOn Ω O⁻¹ A' A μ :=
-  h.inv hO.memWkpLoc_one_finrank (Nat.one_lt_cast.2 (by omega))
+  h.inv (ClosedSubgroup.MemWkpLoc.memWkpLoc_one_finrank one_le_two (by omega) hO)
+    (Nat.one_lt_cast.2 (by omega))
 
 /-- **The curvature is gauge covariant.** In dimension `d ≥ 3`, let `A` be a rough potential, let
 `O ∈ G^{2,d/2}_loc(Ω)`, and let `A' = O·A`. Then the curvatures `F` of `A` and `F'` of `A'` satisfy

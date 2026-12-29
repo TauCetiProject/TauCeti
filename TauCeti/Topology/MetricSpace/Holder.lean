@@ -13,6 +13,7 @@ public import Mathlib.Topology.ExtendFrom
 import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.Topology.Algebra.MetricSpace.Lipschitz
 import Mathlib.Topology.Instances.ENNReal.Lemmas
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecificLimits.DyadicSum
 
 /-!
@@ -81,7 +82,10 @@ A family of maps that are Hölder near each point of a set, with a common consta
 positive exponent, is equicontinuous on that set
 (`TauCeti.equicontinuousOn_of_forall_holderOnWith`). A map that is Hölder of positive exponent on
 every compact subset of an open subset of a locally compact space is continuous on that open set
-(`TauCeti.continuousOn_of_forall_isCompact_holderOnWith`).
+(`TauCeti.continuousOn_of_forall_isCompact_holderOnWith`). A map with a Hölder bound of positive
+real exponent on a set, stated with `dist` and a real constant, is continuous on that set
+(`TauCeti.continuousOn_of_dist_le_mul_rpow`, and its norm form for functions on `ℝ`,
+`TauCeti.continuousOn_of_norm_sub_le_mul_rpow`).
 
 ## Main declarations
 
@@ -104,6 +108,8 @@ every compact subset of an open subset of a locally compact space is continuous 
   `M` is Hölder of any exponent at most one with constant `L + 2 M`;
   `TauCeti.holderWith_of_norm_le_of_norm_sub_le` is the same bound for a function on a subset of
   a seminormed group, with real constants and the Lipschitz bound stated with norms.
+* `TauCeti.exists_holderOnWith_of_lipschitzOnWith`: for `α < 1`, an `L`-Lipschitz function with a
+  small enough bound has an arbitrarily small `α`-Hölder constant.
 * `LocallyLipschitzOn.exists_holderOnWith_of_isCompact`: a function locally Lipschitz on `s` is
   Hölder of any exponent at most one on each compact subset of `s`.
 * `HolderOnWith.of_dist_lt_of_dist_le`: a function satisfying a Hölder bound with constant `K`
@@ -486,6 +492,27 @@ theorem holderWith_of_norm_le_of_norm_sub_le {V E : Type*} [SeminormedAddCommGro
     exact (hL z w).trans (by gcongr; exact Real.le_coe_toNNReal L)
   exact holderOnWith_univ.mp (hLip.lipschitzOnWith.holderOnWith_of_norm_le
     (fun z _ ↦ (hM z).trans (Real.le_coe_toNNReal M)) hα)
+
+/-- **A small Lipschitz function has a small Hölder constant.** For `α < 1`, a Lipschitz constant
+`L` and `ε > 0`, there is `δ > 0` such that every `L`-Lipschitz function on a set `s` bounded by
+`δ` there is `α`-Hölder on `s` with constant `ε`. -/
+theorem exists_holderOnWith_of_lipschitzOnWith {X Y : Type*} [PseudoMetricSpace X]
+    [SeminormedAddCommGroup Y] {α : ℝ≥0} (hα1 : α < 1) (L : ℝ≥0) {ε : ℝ≥0} (hε : 0 < ε) :
+    ∃ δ : ℝ≥0, 0 < δ ∧ ∀ ⦃g : X → Y⦄ ⦃s : Set X⦄, LipschitzOnWith L g s →
+      (∀ x ∈ s, ‖g x‖ ≤ δ) → HolderOnWith ε α g s := by
+  obtain ⟨r, hr, hr0⟩ := ((eventually_mul_rpow_lt_nhdsGT_zero (sub_pos.2 (by exact_mod_cast hα1)) L
+    (half_pos (NNReal.coe_pos.2 hε))).and self_mem_nhdsWithin).exists
+  lift r to ℝ≥0 using (show (0 : ℝ) < r from hr0).le
+  replace hr : L * r ^ (1 - α : ℝ) < ε / 2 := by exact_mod_cast hr
+  have hr0 : 0 < r := by exact_mod_cast hr0
+  refine ⟨ε / 4 * r ^ (α : ℝ), by positivity, fun g s hg hb ↦ ?_⟩
+  refine (hg.holderOnWith.of_le_of_norm_le hb hα1.le hr0).mono_const ?_
+  have h2 : 2 * (ε / 4 * r ^ (α : ℝ)) * r ^ (-(α : ℝ)) = ε / 2 := by
+    rw [mul_assoc, mul_assoc, ← NNReal.rpow_add hr0.ne', add_neg_cancel, NNReal.rpow_zero]
+    ring
+  rw [h2]
+  calc _ ≤ ε / 2 + ε / 2 := by gcongr; exact_mod_cast hr.le
+    _ = ε := add_halves ε
 
 end TauCeti
 
@@ -1289,5 +1316,25 @@ theorem continuousOn_of_forall_isCompact_holderOnWith {X Y : Type*} [PseudoEMetr
   obtain ⟨K, hKx, hKU, hK⟩ := local_compact_nhds (hU.mem_nhds hx)
   obtain ⟨C, hC⟩ := hf K hKU hK
   exact ((hC.continuousOn hr).continuousAt hKx).continuousWithinAt
+
+/-- A map with a Hölder bound `dist (f x) (f y) ≤ C * dist x y ^ α`, `α > 0`, between all points
+of a set `s` is continuous on `s`. This is Mathlib's `HolderOnWith.continuousOn` for a real
+constant `C` and a real exponent `α`. -/
+theorem continuousOn_of_dist_le_mul_rpow {X Y : Type*} [PseudoMetricSpace X]
+    [PseudoMetricSpace Y] {f : X → Y} {s : Set X} {α C : ℝ} (hα : 0 < α)
+    (hf : ∀ x ∈ s, ∀ y ∈ s, dist (f x) (f y) ≤ C * dist x y ^ α) : ContinuousOn f s := by
+  refine (HolderOnWith.of_dist_le (C := C.toNNReal) (r := α.toNNReal)
+    fun x hx y hy ↦ ?_).continuousOn (Real.toNNReal_pos.2 hα)
+  rw [Real.coe_toNNReal _ hα.le]
+  exact (hf x hx y hy).trans (by gcongr; exact Real.le_coe_toNNReal C)
+
+/-- A function `f : ℝ → E` with a Hölder bound `‖f t - f s‖ ≤ C * |t - s| ^ α`, `α > 0`, between
+all points of a set `S` is continuous on `S`: the norm form of
+`TauCeti.continuousOn_of_dist_le_mul_rpow`. -/
+theorem continuousOn_of_norm_sub_le_mul_rpow {E : Type*} [SeminormedAddCommGroup E] {f : ℝ → E}
+    {S : Set ℝ} {α C : ℝ} (hα : 0 < α)
+    (hf : ∀ s ∈ S, ∀ t ∈ S, ‖f t - f s‖ ≤ C * |t - s| ^ α) : ContinuousOn f S :=
+  continuousOn_of_dist_le_mul_rpow hα fun x hx y hy ↦ by
+    simpa only [dist_eq_norm, Real.norm_eq_abs] using hf y hy x hx
 
 end TauCeti

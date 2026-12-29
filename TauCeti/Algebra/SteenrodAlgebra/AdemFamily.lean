@@ -5,12 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.RingTheory.Binomial
+public import TauCeti.Algebra.DirectSum.Internal
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.Algebra.Module.ZMod
+import Mathlib.Algebra.Polynomial.Bivariate
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.LinearAlgebra.TensorProduct.Basis
 import Mathlib.RingTheory.PowerSeries.Binomial
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Module.ZMod.Sign
@@ -32,8 +36,10 @@ other Adem relations, which express `P^i β P^j`, say that the family
 `P^(i + 1) β P^j - β P^(i + 1) P^j` is an Adem family as well
 (`TauCeti.IsAdemFamily.succ_sub_succ_iff`).
 
-This file proves two facts about Adem families in an `𝔽_p`-vector space, which are used to construct
-modules over the Steenrod algebra.
+This file proves five facts about Adem families in an `𝔽_p`-vector space. The two identities and the
+two statements on the Cartan formula are used to construct modules over the Steenrod algebra. The
+statement on the coefficients of polynomials gives the Adem relations for the reduced powers in the
+dual of the Milnor Hopf algebra.
 
 * In each degree `n` an Adem family satisfies, for every integer `r` and every natural number `s`,
   the identity
@@ -42,6 +48,17 @@ modules over the Steenrod algebra.
   (`TauCeti.IsAdemFamily.sum_antidiagonal_choose_smul_eq`). The binomial coefficients have integral
   upper argument, and vanish for negative lower argument. The Adem relation for `i < p j` is the
   case `n = i + j`, `s = i`, `r = (p - 1) j - 1`.
+* The analogous identity for the other Adem relations: if `a` and `b` are families in the place of
+  `β P^k P^l` and `P^k β P^l`, then in each degree `n`, for every integer `r` and every natural
+  number `s`,
+  `∑_{k + l = n} (-1)^k (r - (p - 1) l choose s - p l) b k l +
+      ∑_{k + l = n} (-1)^l (r - (p - 1) l choose s + 1 - k) b k l =
+    ∑_{k + l = n} (-1)^l (r + 1 - (p - 1) l choose s + 1 - k) a k l`
+  (`TauCeti.IsAdemFamily.sum_antidiagonal_choose_smul_add_eq`).
+* The coefficients of a polynomial in `x + y` and `x ^ p * y` form an Adem family
+  (`TauCeti.isAdemFamily_coeff_coeff_of_mem_adjoin`).
+* Bilinear maps, with the Cartan formula, combine two Adem families to an Adem family
+  (`TauCeti.isAdemFamily_sum_antidiagonal_map₂`).
 * The families obtained from Adem families by the Cartan formula, with the operations
   `P^i y^q = (q choose i) y^(q + (p - 1) i)` on the powers of a class `y` in the other factor, are
   Adem families (`TauCeti.isAdemFamily_sum_antidiagonal_choose_mul_choose_smul`). Negative `q` are
@@ -49,13 +66,17 @@ modules over the Steenrod algebra.
 
 ## The proof
 
-By linear functionals both statements reduce to families with values in `𝔽_p`. The proof
-characterizes the Adem families `a` among these by a symmetry of the polynomials
+The second identity follows from the first one, applied to `a` and to `b - a`, by Pascal's rule. By
+linear functionals the first identity and the statement on bilinear maps `M × N → L` reduce to
+families with values in `𝔽_p`; for the latter, the functionals are the coordinates of `M ⊗ N` in a
+basis. The proof characterizes the Adem families `a` among these by a symmetry of the polynomials
 `∑_{k + l = n} a k l x ^ k y ^ l`: their value depends only on `x + y` and `x ^ p * y`. This is a
-form of the description of the Adem relations by Bullett and Macdonald. The first statement
-compares the values of the polynomial at `(X, -(1 + X) ^ (1 - p))` and
-`(-1, X ^ p * (1 + X) ^ (1 - p))`, and the second one holds because the symmetry is inherited by
-products.
+form of the description of the Adem relations by Bullett and Macdonald, and contains the statement
+on the coefficients of polynomials. The first identity compares the values of the polynomial at
+`(X, -(1 + X) ^ (1 - p))` and `(-1, X ^ p * (1 + X) ^ (1 - p))`, and the statement on bilinear maps
+holds because the symmetry is inherited by products. The statement on powers of a class is the case
+of the scalar multiplication `𝔽_p × M → M`, with the families of the binomial coefficients in the
+first factor.
 
 ## References
 
@@ -67,6 +88,7 @@ public section
 namespace TauCeti
 
 open Finset PowerSeries
+open scoped TensorProduct
 
 /-- A family `a i j` is an *Adem family* for `p` if it satisfies the Adem relations of the reduced
 powers modulo `p`, with `a i j` in the place of `P^i P^j`. -/
@@ -114,6 +136,37 @@ theorem of_forall_apply {R : Type*} [Semiring R] [Module R M] [Module R N]
     {f : ℕ → ℕ → M →ₗ[R] N} (hf : ∀ x, IsAdemFamily p fun i j ↦ f i j x) : IsAdemFamily p f :=
   fun i j hij ↦ LinearMap.ext fun x ↦ by
     simp only [hf x i j hij, LinearMap.sum_apply, LinearMap.smul_apply]
+
+/-- A family is an Adem family if its image under an injective additive map is one. -/
+theorem of_map_injective {a : ℕ → ℕ → M} {f : M →+ N} (hf : Function.Injective f)
+    (h : IsAdemFamily p fun i j ↦ f (a i j)) : IsAdemFamily p a :=
+  fun i j hij ↦ hf <| by simpa only [map_sum, map_zsmul] using h i j hij
+
+/-- **Homogeneous Adem relations.** Let `a i j` be elements of an external direct sum `⨁ d, ℳ d` of
+submodules of `M`, homogeneous of a degree which only depends on `i + j`. Then `a` is an Adem family
+if its image in `M` is one, although `⨁ d, ℳ d → M` need not be injective. -/
+theorem of_mem_summand {R ι : Type*} [Ring R] [Module R M] [DecidableEq ι] {ℳ : ι → Submodule R M}
+    {deg : ℕ → ι} {a : ℕ → ℕ → DirectSum ι fun d ↦ ℳ d}
+    (hmem : ∀ i j, a i j ∈ DirectSum.summand R (fun d ↦ ℳ d) (deg (i + j)))
+    (ha : IsAdemFamily p fun i j ↦ DirectSum.coeLinearMap ℳ (a i j)) : IsAdemFamily p a :=
+  fun i j hij ↦ by
+    -- Both sides of the relation are homogeneous of the same degree.
+    obtain ⟨x, hx⟩ := DirectSum.mem_summand.1 <| sum_mem (t := range (i / p + 1))
+      (f := fun c ↦ ((-1 : ℤ) ^ (i + c) * ((p - 1) * (j - c) - 1).choose (i - p * c)) •
+        a (i + j - c) c)
+      fun c hc ↦ zsmul_mem (by
+        have := Nat.div_le_self i p
+        rw [mem_range] at hc
+        simpa only [show i + j - c + c = i + j by lia] using hmem (i + j - c) c) _
+    rw [← hx]
+    refine DirectSum.eq_of_mem_summand_of_coeLinearMap_eq ℳ (hmem i j) ?_
+    rw [← DirectSum.coeLinearMap_of ℳ, hx]
+    simpa only [map_sum, map_zsmul] using ha i j hij
+
+/-- A family of functions is an Adem family if its values at every point form one. -/
+theorem pi {ι : Type*} {f : ℕ → ℕ → ι → M} (hf : ∀ x, IsAdemFamily p fun i j ↦ f i j x) :
+    IsAdemFamily p f :=
+  fun i j hij ↦ funext fun x ↦ by simp only [hf x i j hij, Finset.sum_apply, Pi.smul_apply]
 
 end IsAdemFamily
 
@@ -284,6 +337,46 @@ private theorem isDicksonInvariant_dickson (m q n : ℕ) :
       degreeEval_eq_zero fun k l hkl ↦ ite_eq_right (by lia),
       degreeEval_eq_zero fun k l hkl ↦ ite_eq_right (by lia), mul_zero, mul_zero]
 
+/-- The value at `(x, y)` of the homogeneous part of degree `n` of a polynomial `g` is the
+coefficient of `T ^ n` in `g(x T, y T)`. -/
+private theorem degreeEval_coeff_coeff (x y : (ZMod p)⟦X⟧) (n : ℕ)
+    (g : Polynomial (Polynomial (ZMod p))) :
+    degreeEval (fun k l ↦ (g.coeff k).coeff l) n x y =
+      (Polynomial.aevalAeval (Polynomial.C y * Polynomial.X) (Polynomial.C x * Polynomial.X)
+        g).coeff n := by
+  induction g using Polynomial.induction_on' with
+  | add g₁ g₂ h₁ h₂ =>
+    simp only [Polynomial.coeff_add, degreeEval_add, map_add, h₁, h₂]
+  | monomial k g =>
+    induction g using Polynomial.induction_on' with
+    | add g₁ g₂ h₁ h₂ =>
+      simp only [map_add, Polynomial.coeff_add, degreeEval_add, h₁, h₂]
+    | monomial l a =>
+      have h : Polynomial.aevalAeval (Polynomial.C y * Polynomial.X)
+          (Polynomial.C x * Polynomial.X) (Polynomial.monomial k (Polynomial.monomial l a)) =
+          Polynomial.C (a • (x ^ k * y ^ l)) * Polynomial.X ^ (k + l) := by
+        rw [← Polynomial.C_mul_X_pow_eq_monomial, map_mul, map_pow, Polynomial.aevalAeval_C,
+          Polynomial.aevalAeval_Y, Polynomial.aeval_monomial]
+        simp only [mul_pow, Algebra.smul_def, map_mul, map_pow, Polynomial.algebraMap_apply]
+        ring
+      rw [h, Polynomial.coeff_C_mul_X_pow, degreeEval]
+      simp only [Polynomial.coeff_monomial]
+      split_ifs with hn
+      · rw [sum_eq_single (k, l)]
+        · simp
+        · rintro ⟨k', l'⟩ _ hne
+          by_cases hk : k = k'
+          · have hl : l ≠ l' := fun hl ↦ hne (by rw [hk, hl])
+            simp [hk, Polynomial.coeff_monomial, hl]
+          · simp [hk]
+        · simp [hn]
+      · refine sum_eq_zero fun kl hkl ↦ ?_
+        rw [mem_antidiagonal] at hkl
+        by_cases hk : k = kl.1
+        · have hl : l ≠ kl.2 := by lia
+          simp [hk, Polynomial.coeff_monomial, hl]
+        · simp [hk]
+
 variable [hp : Fact p.Prime]
 
 /-- The binomial identity satisfied by an invariant family: compare the coefficients of `X ^ s` in
@@ -382,6 +475,29 @@ private theorem isAdemFamily_of_isDicksonInvariant {a : ℕ → ℕ → ZMod p}
     · exact zero_smul _ _
   · intro h
     exact (h (by simp)).elim
+
+/-- **Dickson invariants give Adem families**: the coefficients of a polynomial in `x + y` and
+`x ^ p * y` form an Adem family, where `a k l` is the coefficient of `x ^ k * y ^ l`. Polynomials in
+`x` and `y` are regarded as polynomials in `x` whose coefficients are polynomials in `y`. -/
+theorem isAdemFamily_coeff_coeff_of_mem_adjoin {f : Polynomial (Polynomial (ZMod p))}
+    (hf : f ∈ Algebra.adjoin (ZMod p)
+      {Polynomial.X + Polynomial.C Polynomial.X, Polynomial.X ^ p * Polynomial.C Polynomial.X}) :
+    IsAdemFamily p fun k l ↦ (f.coeff k).coeff l := by
+  refine isAdemFamily_of_isDicksonInvariant fun n x y x' y' h₁ h₂ ↦ ?_
+  rw [degreeEval_coeff_coeff, degreeEval_coeff_coeff]
+  refine congrArg (fun g ↦ g.coeff n)
+    (AlgHom.adjoin_le_equalizer
+      (Polynomial.aevalAeval (Polynomial.C y * Polynomial.X) (Polynomial.C x * Polynomial.X))
+      (Polynomial.aevalAeval (Polynomial.C y' * Polynomial.X) (Polynomial.C x' * Polynomial.X))
+      ?_ hf)
+  rintro _ (rfl | rfl)
+  · rw [map_add, map_add, Polynomial.aevalAeval_X, Polynomial.aevalAeval_Y,
+      Polynomial.aevalAeval_X, Polynomial.aevalAeval_Y, ← add_mul, ← add_mul, ← map_add,
+      ← map_add, h₁]
+  · have h := congrArg (fun z ↦ Polynomial.C z * Polynomial.X ^ (p + 1)) h₂
+    simp only [map_mul, map_pow] at h
+    simp only [map_mul, map_pow, Polynomial.aevalAeval_X, Polynomial.aevalAeval_Y]
+    linear_combination h
 
 private theorem isAdemFamily_dickson (m q : ℕ) : IsAdemFamily p (dickson p m q) :=
   isAdemFamily_of_isDicksonInvariant (isDicksonInvariant_dickson m q)
@@ -563,6 +679,41 @@ private theorem isAdemFamily_iff_dual {M : Type*} [AddCommGroup M] [Module (ZMod
   dsimp only at h
   simp only [map_sub, map_sum, map_zsmul, h, sub_self]
 
+/-- **The Cartan formula preserves the Adem relations.** Let `a` and `b` be Adem families, in the
+place of `P^k P^l x` and `P^k P^l y`, and let `B` be a bilinear map. The family of the elements
+`P^k P^l (B x y)`, computed by the Cartan formula, is an Adem family. More generally, `a` and `b`
+may depend on the sum `e` of the exponents of the two operations on the first factor. -/
+theorem isAdemFamily_sum_antidiagonal_map₂ {M N L : Type*} [AddCommGroup M] [Module (ZMod p) M]
+    [AddCommGroup N] [Module (ZMod p) N] [AddCommGroup L] [Module (ZMod p) L] {a : ℕ → ℕ → ℕ → M}
+    {b : ℕ → ℕ → ℕ → N} (ha : ∀ e, IsAdemFamily p (a e)) (hb : ∀ e, IsAdemFamily p (b e))
+    (B : M →ₗ[ZMod p] N →ₗ[ZMod p] L) :
+    IsAdemFamily p fun k l ↦ ∑ ii ∈ antidiagonal k, ∑ jj ∈ antidiagonal l,
+      B (a (ii.1 + jj.1) ii.1 jj.1) (b (ii.1 + jj.1) ii.2 jj.2) := by
+  -- It is enough to consider the coordinates of the universal bilinear map in a basis.
+  let bM := Module.Basis.ofVectorSpace (ZMod p) M
+  let bN := Module.Basis.ofVectorSpace (ZMod p) N
+  have h : IsAdemFamily p fun k l ↦ ∑ ii ∈ antidiagonal k, ∑ jj ∈ antidiagonal l,
+      a (ii.1 + jj.1) ii.1 jj.1 ⊗ₜ[ZMod p] b (ii.1 + jj.1) ii.2 jj.2 := by
+    let φ := (FunLike.coeAddMonoidHom (_ →₀ ZMod p)).comp
+      (bM.tensorProduct bN).repr.toLinearMap.toAddMonoidHom
+    refine .of_map_injective (f := φ) (DFunLike.coe_injective.comp
+      (bM.tensorProduct bN).repr.injective) (.pi fun ⟨u, v⟩ ↦ ?_)
+    refine isAdemFamily_of_isDicksonInvariant fun n x₁ y₁ x₂ y₂ h₁ h₂ ↦ ?_
+    have hφ (k l : ℕ) : φ (∑ ii ∈ antidiagonal k, ∑ jj ∈ antidiagonal l,
+        a (ii.1 + jj.1) ii.1 jj.1 ⊗ₜ[ZMod p] b (ii.1 + jj.1) ii.2 jj.2) (u, v) =
+          ∑ ii ∈ antidiagonal k, ∑ jj ∈ antidiagonal l,
+            bM.coord u (a (ii.1 + jj.1) ii.1 jj.1) * bN.coord v (b (ii.1 + jj.1) ii.2 jj.2) := by
+      simp [φ, mul_comm]
+    simp only [hφ]
+    rw [degreeEval_convolution (fun e k l ↦ bM.coord u (a e k l))
+      (fun e k l ↦ bN.coord v (b e k l)), degreeEval_convolution
+        (fun e k l ↦ bM.coord u (a e k l)) (fun e k l ↦ bN.coord v (b e k l))]
+    refine sum_congr rfl fun ee _ ↦ ?_
+    rw [isAdemFamily_iff_isDicksonInvariant.1 (isAdemFamily_iff_dual.1 (ha _) _) _ x₁ y₁ x₂ y₂
+      h₁ h₂, isAdemFamily_iff_isDicksonInvariant.1 (isAdemFamily_iff_dual.1 (hb _) _) _ x₁ y₁ x₂ y₂
+      h₁ h₂]
+  simpa using h.map (TensorProduct.lift B).toAddMonoidHom
+
 /-- **The Adem relations with arbitrary parameters.** For an Adem family `a` in an `𝔽_p`-vector
 space, a degree `n`, an integer `r` and a natural number `s`,
 `∑_{k + l = n} (-1)^l (r - (p - 1) l choose s - k) a k l =
@@ -580,8 +731,66 @@ theorem IsAdemFamily.sum_antidiagonal_choose_smul_eq {M : Type*} [AddCommGroup M
     (isAdemFamily_iff_dual.1 ha φ) n).sum_antidiagonal_choose_smul_eq r s
   simp only [map_sub, map_sum, map_zsmul, h, sub_self]
 
-/-- **The Cartan formula preserves the Adem relations.** Let `b e` be an Adem family for every `e`,
-in the place of `P^k P^l z_e`, and let `y` be a class with
+/-- **The second Adem relation with arbitrary parameters.** Let `a` and `b` be families in an
+`𝔽_p`-vector space, in the place of `β P^k P^l` and `P^k β P^l`, which satisfy the two Adem
+relations: `a` and `b (i + 1) j - a (i + 1) j` are Adem families, and `b 0 j = a 0 j`. Then, for a
+degree `n`, an integer `r` and a natural number `s`,
+`∑_{k + l = n} (-1)^k (r - (p - 1) l choose s - p l) b k l +
+    ∑_{k + l = n} (-1)^l (r - (p - 1) l choose s + 1 - k) b k l =
+  ∑_{k + l = n} (-1)^l (r + 1 - (p - 1) l choose s + 1 - k) a k l`,
+where binomial coefficients with a negative lower argument are zero. -/
+theorem IsAdemFamily.sum_antidiagonal_choose_smul_add_eq {M : Type*} [AddCommGroup M]
+    [Module (ZMod p) M] {a b : ℕ → ℕ → M} (ha : IsAdemFamily p a)
+    (hb : IsAdemFamily p fun i j ↦ b (i + 1) j - a (i + 1) j) (h₀ : ∀ j, b 0 j = a 0 j)
+    (n s : ℕ) (r : ℤ) :
+    ∑ kl ∈ antidiagonal n, (if p * kl.2 ≤ s then
+        (-1) ^ kl.1 * Ring.choose (r - (p - 1) * kl.2) (s - p * kl.2) else 0) • b kl.1 kl.2 +
+      ∑ kl ∈ antidiagonal n, (if kl.1 ≤ s + 1 then
+        (-1) ^ kl.2 * Ring.choose (r - (p - 1) * kl.2) (s + 1 - kl.1) else 0) • b kl.1 kl.2 =
+      ∑ kl ∈ antidiagonal n, (if kl.1 ≤ s + 1 then
+        (-1) ^ kl.2 * Ring.choose (r + 1 - (p - 1) * kl.2) (s + 1 - kl.1) else 0) •
+          a kl.1 kl.2 := by
+  -- The difference `b - a` satisfies the relation with right hand side zero.
+  have hd : ∑ kl ∈ antidiagonal n, (if p * kl.2 ≤ s then
+        (-1) ^ kl.1 * Ring.choose (r - (p - 1) * kl.2) (s - p * kl.2) else 0) •
+          (b kl.1 kl.2 - a kl.1 kl.2) +
+      ∑ kl ∈ antidiagonal n, (if kl.1 ≤ s + 1 then
+        (-1) ^ kl.2 * Ring.choose (r - (p - 1) * kl.2) (s + 1 - kl.1) else 0) •
+          (b kl.1 kl.2 - a kl.1 kl.2) = 0 := by
+    rcases n with - | n
+    · simp [h₀]
+    · -- The terms with `k = 0` vanish. After the shift of `k` by one, the first relation for `hb`
+      -- says that the two sums are the same up to the sign `(-1) ^ (k + 1)`.
+      have h := hb.sum_antidiagonal_choose_smul_eq n s r
+      beta_reduce at h
+      simp only [Nat.sum_antidiagonal_succ, h₀, sub_self, smul_zero, zero_add,
+        Nat.add_le_add_iff_right, Nat.add_sub_add_right]
+      rw [h, ← sum_add_distrib]
+      refine sum_eq_zero fun kl _ ↦ ?_
+      rw [← add_smul]
+      split_ifs <;> simp [pow_succ]
+  -- Pascal's rule gives the part with `a`.
+  have hc : ∑ kl ∈ antidiagonal n, (if kl.1 ≤ s + 1 then
+        (-1) ^ kl.2 * Ring.choose (r + 1 - (p - 1) * kl.2) (s + 1 - kl.1) else 0) • a kl.1 kl.2 =
+      ∑ kl ∈ antidiagonal n, (if kl.1 ≤ s then
+        (-1) ^ kl.2 * Ring.choose (r - (p - 1) * kl.2) (s - kl.1) else 0) • a kl.1 kl.2 +
+      ∑ kl ∈ antidiagonal n, (if kl.1 ≤ s + 1 then
+        (-1) ^ kl.2 * Ring.choose (r - (p - 1) * kl.2) (s + 1 - kl.1) else 0) • a kl.1 kl.2 := by
+    rw [← sum_add_distrib]
+    refine sum_congr rfl fun kl _ ↦ ?_
+    rw [← add_smul]
+    congr 1
+    rw [add_sub_right_comm]
+    obtain h | h | h := lt_trichotomy kl.1 (s + 1)
+    · rw [ite_eq_left h.le, ite_eq_left (Nat.lt_succ_iff.1 h), ite_eq_left h.le,
+        Nat.succ_sub (Nat.lt_succ_iff.1 h), Nat.succ_eq_add_one, Ring.choose_succ_succ, mul_add]
+    · simp [h]
+    · rw [ite_eq_right h.not_ge, ite_eq_right (by lia), ite_eq_right h.not_ge, add_zero]
+  rw [hc, ha.sum_antidiagonal_choose_smul_eq n s r]
+  simpa only [smul_sub, sum_sub_distrib, sub_add_sub_comm, sub_eq_zero] using hd
+
+/-- **The Cartan formula preserves the Adem relations**, for products with powers of a class. Let
+`b e` be an Adem family for every `e`, in the place of `P^k P^l z_e`, and let `y` be a class with
 `P^i y^q = (q choose i) y^(q + (p - 1) i)` for every integer `q`. The coefficient of `y^m` in
 `P^k P^l (∑_e y^(m - (p - 1) e) ⊗ z_e)`, computed by the Cartan formula, is an Adem family. -/
 theorem isAdemFamily_sum_antidiagonal_choose_mul_choose_smul {M : Type*} [AddCommGroup M]
@@ -590,24 +799,10 @@ theorem isAdemFamily_sum_antidiagonal_choose_mul_choose_smul {M : Type*} [AddCom
       (Ring.choose (m - (p - 1) * (ii.1 : ℕ)) ii.1 *
         Ring.choose (m - (p - 1) * (ii.1 : ℕ) - (p - 1) * (jj.1 : ℕ)) jj.1) •
           b (ii.1 + jj.1) ii.2 jj.2 := by
-  rw [isAdemFamily_iff_dual]
-  intro φ
-  rw [isAdemFamily_iff_isDicksonInvariant]
-  intro n x y x' y' h₁ h₂
-  have h : (fun k l ↦ φ (∑ ii ∈ antidiagonal k, ∑ jj ∈ antidiagonal l,
-      (Ring.choose (m - (p - 1) * (ii.1 : ℕ)) ii.1 *
-        Ring.choose (m - (p - 1) * (ii.1 : ℕ) - (p - 1) * (jj.1 : ℕ)) jj.1) •
-          b (ii.1 + jj.1) ii.2 jj.2)) = fun k l ↦ ∑ ii ∈ antidiagonal k, ∑ jj ∈ antidiagonal l,
-        laurent p (m - (p - 1) * (ii.1 + jj.1 : ℕ)) ii.1 jj.1 * φ (b (ii.1 + jj.1) ii.2 jj.2) := by
-    funext k l
-    simp only [map_sum, map_zsmul]
-    refine sum_congr rfl fun ii _ ↦ sum_congr rfl fun jj _ ↦ ?_
-    rw [laurent, ← Int.cast_smul_eq_zsmul (ZMod p), smul_eq_mul]
-    congr 4 <;> push_cast <;> ring
-  rw [h, degreeEval_convolution (fun e ↦ laurent p (m - (p - 1) * e)) (fun e k l ↦ φ (b e k l)),
-    degreeEval_convolution (fun e ↦ laurent p (m - (p - 1) * e)) (fun e k l ↦ φ (b e k l))]
-  refine sum_congr rfl fun ee _ ↦ ?_
-  rw [isDicksonInvariant_laurent _ _ x y x' y' h₁ h₂,
-    isAdemFamily_iff_isDicksonInvariant.1 (isAdemFamily_iff_dual.1 (hb ee.1) φ) _ x y x' y' h₁ h₂]
+  convert isAdemFamily_sum_antidiagonal_map₂ (fun e ↦ isAdemFamily_of_isDicksonInvariant fun n ↦
+    isDicksonInvariant_laurent (p := p) n (m - (p - 1) * e)) hb (LinearMap.lsmul (ZMod p) M)
+    using 7 with k l ii _ jj _
+  rw [LinearMap.lsmul_apply, laurent, Int.cast_smul_eq_zsmul]
+  congr 3 <;> push_cast <;> ring
 
 end TauCeti

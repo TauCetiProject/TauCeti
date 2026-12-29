@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.Reflection
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.SpecialFunctions.Beta.OneAddSq
 import TauCeti.Analysis.SpecialFunctions.Integrals.ComplexPower
 import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.Damped
@@ -35,9 +36,11 @@ The generalized Fresnel integrals (DLMF 5.9.8–5.9.9) follow by the substitutio
 `n ≥ 2`, `∫₀^R cos(tⁿ) dt → Γ(1 + 1/n) cos(π / (2n))` and
 `∫₀^R sin(tⁿ) dt → Γ(1 + 1/n) sin(π / (2n))`.
 
-For `Re z < 1` the power `t^(z-1)` is a Gamma mixture of exponentials,
-`t^(z-1) = Γ(1 - z)⁻¹ ∫₀^∞ s^(-z) e^(-ts) ds` (`Complex.integral_Ioi_cpow_neg_smul`). Exchanging
-the integrals over `(0, R)` and `(0, ∞)` leaves the damped integrals `∫₀^R e^(-ts) cos t dt` and
+For `Re z < 1` and `t > 0` the power `t^(z-1)` is a Gamma mixture of exponentials,
+`t^(z-1) = Γ(1 - z)⁻¹ ∫₀^∞ s^(-z) e^(-ts) ds`
+(`Complex.integral_Ioi_cpow_mul_exp_neg_mul` with `α = -z`).
+Exchanging the integrals over `(0, R)` and `(0, ∞)` by `Complex.integral_Ioi_cpow_neg_smul`
+leaves the damped integrals `∫₀^R e^(-ts) cos t dt` and
 `∫₀^R e^(-ts) sin t dt`, which are elementary. Dominated convergence as `R → ∞` leaves the Mellin
 transforms `∫₀^∞ s^(a-1) / (1 + s²) ds = π / (2 sin(π a / 2))` at `a = 2 - z` and `a = 1 - z`.
 
@@ -158,12 +161,14 @@ theorem tendsto_integral_cpow_mul_cos {z : ℂ} (h₀ : 0 < z.re) (h₁ : z.re <
       rw [abs_mul, abs_of_pos hs]; exact mul_le_of_le_one_right hs.le (Real.abs_cos_le_one R))
       (Real.abs_sin_le_one R)))
   rw [hM] at hlim
-  rw [Gamma_mul_cos_pi_mul_div_two h₀ h₁]
+  rw [Gamma_mul_cos_pi_mul_div_two (z := z) fun n hn ↦
+    TauCeti.ne_intCast_of_mem_Ioo_zero_one ⟨h₀, h₁⟩ n (by simp [hn])]
   refine (hlim.const_mul _).congr' ?_
   filter_upwards [eventually_ge_atTop 0] with R hR
   rw [integral_cpow_mul_eq_integral_laplace_on_interval h₁ hR
     (integrableOn_cpow_mul_Ioc (a := 0) (by linarith)
-      Real.measurable_cos (fun t _ ↦ by simpa using Real.abs_cos_le_one t) R)]
+      R Real.measurable_cos.aestronglyMeasurable
+      (fun t _ ↦ by simpa using Real.abs_cos_le_one t))]
   simp_rw [Real.integral_exp_neg_mul_mul_cos]
 
 /-- **Euler's sine integral** (DLMF 5.9.7): for `-1 < Re z < 1`,
@@ -193,8 +198,8 @@ theorem tendsto_integral_cpow_mul_sin {z : ℂ} (h₀ : -1 < z.re) (h₁ : z.re 
   filter_upwards [eventually_ge_atTop 0] with R hR
   rw [integral_cpow_mul_eq_integral_laplace_on_interval h₁ hR
     (integrableOn_cpow_mul_Ioc (a := 1) (by linarith)
-      Real.measurable_sin (fun t ht ↦ by
-        simpa [abs_of_pos ht] using Real.abs_sin_le_abs (x := t)) R)]
+      R Real.measurable_sin.aestronglyMeasurable (fun t ht ↦ by
+        simpa [abs_of_pos ht.1] using Real.abs_sin_le_abs (x := t)))]
   simp_rw [Real.integral_exp_neg_mul_mul_sin]
 
 /-- **The generalized Fresnel integrals** (DLMF 5.9.8–5.9.9): for `n ≥ 2`,
@@ -221,13 +226,17 @@ theorem tendsto_integral_cos_pow_sin_pow {n : ℕ} (hn : 2 ≤ n) :
         ((Real.Gamma x * Real.cos (π * x / 2) : ℝ) : ℂ) := by
       simp only [ofReal_mul, ofReal_div, ofReal_cos, ofReal_ofNat, Gamma_ofReal]
     rw [hv, ofReal_re] at h
-    simpa only [mul_assoc] using TauCeti.intervalIntegral.tendsto_integral_comp_pow hn0 h
+    simpa only [smul_eq_mul, mul_assoc] using
+      TauCeti.intervalIntegral.tendsto_integral_comp_pow hn0 h
   · have h := tendsto_integral_rpow_mul_of_cpow (x := x) (g := Real.sin)
       (tendsto_integral_cpow_mul_sin (z := x) (by simp; linarith) (by simpa using hx1))
     have hv : Gamma (x : ℂ) * sin (π * (x : ℂ) / 2) =
         ((Real.Gamma x * Real.sin (π * x / 2) : ℝ) : ℂ) := by
       simp only [ofReal_mul, ofReal_div, ofReal_sin, ofReal_ofNat, Gamma_ofReal]
-    rw [← Gamma_mul_sin_pi_mul_div_two (z := x) hx0 hx1, hv, ofReal_re] at h
-    simpa only [mul_assoc] using TauCeti.intervalIntegral.tendsto_integral_comp_pow hn0 h
+    rw [← Gamma_mul_sin_pi_mul_div_two (z := x) (fun m hm ↦
+      TauCeti.ne_intCast_of_mem_Ioo_zero_one ⟨hx0, hx1⟩ m (by exact_mod_cast hm)), hv,
+      ofReal_re] at h
+    simpa only [smul_eq_mul, mul_assoc] using
+      TauCeti.intervalIntegral.tendsto_integral_comp_pow hn0 h
 
 end Complex

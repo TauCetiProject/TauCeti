@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
+import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.Analysis.Calculus.Deriv.Mul
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 
 /-!
@@ -55,6 +57,8 @@ the order of the atlas is understood in the preferred charts in the definition o
   `c`, whose concatenation at `c` is differentiable there, have the same velocity at `c`.
 * `TauCeti.Manifold.curveVelocity_cast_eq_of_curveVelocityLift_eq`: equality of the velocity
   lifts at `0` and `1` gives endpoint matching of the velocities.
+* `TauCeti.Manifold.curveVelocityLift_add_smul_zero`: the velocity lift at `0` of the affine line
+  `t ↦ p + t • v` in a normed space is `v` at `p`.
 -/
 
 public section
@@ -142,6 +146,17 @@ unrestricted case of `TauCeti.Manifold.curveVelocityLiftWithin_const`. -/
 theorem curveVelocityLift_const (x : M) :
     curveVelocityLift I (fun _ : 𝕜 ↦ x) t = TotalSpace.mk' E x (0 : TangentSpace I x) :=
   curveVelocityLiftWithin_const x
+
+/-- The velocity lift at time `0` of the affine line `t ↦ p + t • v` in a normed space is the
+vector `v` at the point `p`. -/
+theorem curveVelocityLift_add_smul_zero (p v : E) :
+    curveVelocityLift 𝓘(𝕜, E) (fun t : 𝕜 ↦ p + t • v) 0 =
+      TotalSpace.mk' E p (v : TangentSpace 𝓘(𝕜, E) p) := by
+  have h : HasDerivAt (fun t : 𝕜 ↦ p + t • v) v 0 := by
+    simpa using ((hasDerivAt_id (0 : 𝕜)).smul_const v).const_add p
+  have hp : p = p + (0 : 𝕜) • v := by rw [zero_smul, add_zero]
+  rw [curveVelocityLift_apply, curveVelocity_eq_deriv, h.deriv]
+  exact TotalSpace.ext hp.symm (TauCeti.heq_tangentSpaceCast (I := 𝓘(𝕜, E)) hp v)
 
 /-- Velocity matching at any two parameter values from equality of their velocity lifts. -/
 theorem curveVelocity_cast_eq_of_curveVelocityLift_eq {s t : 𝕜} (h : γ t = γ s)

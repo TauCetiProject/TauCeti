@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Finsupp.Pointwise
+public import Mathlib.RingTheory.MvPowerSeries.Derivative
 public import Mathlib.RingTheory.MvPowerSeries.Expand
 public import Mathlib.RingTheory.MvPowerSeries.Restricted
 public import TauCeti.Data.Nat.ModEq
@@ -15,6 +16,8 @@ import TauCeti.Data.Finsupp.DivMod
 import TauCeti.Data.Finsupp.Pointwise
 -- Proof-only: the quotient by `p` has characteristic `p`.
 import Mathlib.Algebra.CharP.Quotient
+-- Proof-only: the coefficients of the Euler operators.
+import TauCeti.RingTheory.MvPowerSeries.Derivative
 -- Proof-only: divisibility by a constant is coefficientwise divisibility.
 import TauCeti.RingTheory.MvPowerSeries.Dvd
 
@@ -58,6 +61,8 @@ power series defined by functional equations, as in Hazewinkel's functional equa
   product of the powers `(X i ^ s i) ^ d i`.
 * `MvPowerSeries.coeff_expandPi_pointwise_smul`, `MvPowerSeries.coeff_expandPi_of_not_dvd`: the
   coefficients of `f(X^s)`.
+* `MvPowerSeries.X_mul_pderiv_expandPi`, `MvPowerSeries.X_mul_pderiv_expand`: the Euler operator
+  `Xᵢ ∂ᵢ` applied to `f(X^s)`.
 * `MvPowerSeries.prod_pow_pointwise_smul`: the weight of `s • μ` at `r` is the weight of `μ` at
   `i ↦ r i ^ s i`.
 * `MvPowerSeries.isRestricted_expandPi_iff`: `f(X^s)` is restricted at `r` exactly when `f` is
@@ -160,6 +165,20 @@ theorem exists_pointwise_smul_eq_of_coeff_expandPi_ne_zero (f : MvPowerSeries σ
   Finsupp.exists_pointwise_smul_eq_of_forall_dvd fun _ ↦
     by_contra fun hi ↦ h (coeff_expandPi_of_not_dvd s hs f hi)
 
+/-- The Euler operator `Xᵢ ∂ᵢ` applied to `f(X^s)` is `s i` times the expansion of `Xᵢ ∂ᵢ f`. -/
+theorem X_mul_pderiv_expandPi (i : σ) (f : MvPowerSeries σ R) :
+    X i * pderiv i (expandPi s hs f) =
+      (s i : MvPowerSeries σ R) * expandPi s hs (X i * pderiv i f) := by
+  ext n
+  rw [coeff_X_mul_pderiv, ← map_natCast C, coeff_C_mul]
+  by_cases h : ∀ j, s j ∣ n j
+  · obtain ⟨m, rfl⟩ := Finsupp.exists_pointwise_smul_eq_of_forall_dvd h
+    rw [coeff_expandPi_pointwise_smul, coeff_expandPi_pointwise_smul, coeff_X_mul_pderiv,
+      Finsupp.coe_pointwise_smul, Pi.smul_apply', smul_eq_mul, Nat.cast_mul, mul_assoc]
+  · obtain ⟨j, hj⟩ := not_forall.1 h
+    rw [coeff_expandPi_of_not_dvd s hs _ hj, coeff_expandPi_of_not_dvd s hs _ hj, mul_zero,
+      mul_zero]
+
 omit hs in
 /-- The weight at the polyradii `r` of the exponent `s • μ` is the weight of `μ` at the polyradii
 `t = (i ↦ r i ^ s i)`. -/
@@ -252,6 +271,13 @@ theorem prod_pow_nsmul {M : Type*} [CommMonoid M] {r t : σ → M} (ht : ∀ i, 
   exact prod_pow_pointwise_smul _ ht μ
 
 variable (hp : p ≠ 0)
+
+/-- The Euler operator `Xᵢ ∂ᵢ` applied to `f(X^p)` is `p` times the expansion of `Xᵢ ∂ᵢ f`. -/
+theorem X_mul_pderiv_expand {R : Type*} [CommRing R] (i : σ) (f : MvPowerSeries σ R) :
+    X i * pderiv i (expand p hp f) =
+      (p : MvPowerSeries σ R) * expand p hp (X i * pderiv i f) := by
+  rw [← expandPi_const p hp]
+  exact X_mul_pderiv_expandPi (fun _ ↦ p) (fun _ ↦ hp) i f
 
 include hp in
 /-- **Restrictedness of an expansion.** The series `f(X^p)` is restricted at the polyradii `r`

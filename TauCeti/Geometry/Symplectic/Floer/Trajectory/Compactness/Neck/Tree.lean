@@ -51,10 +51,11 @@ All names below are in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`.
 * **Levels with trees** (`exists_pos_forall_exists_strictMono_forall_isBubbleTree_comp_add_Ioo`).
   Given finitely many levels read at heights moving away from both ends of the bands, one
   subsequence carries, at the heights of every level, a limit with masses and bubble trees, which
-  runs between the same orbits as the level: off the translates of the two finite sets of bubbling
-  points both are limits of the same maps, so they agree far out along both ends. The extraction
-  is that of `exists_strictMono_forall_isBubbleTree_comp_add_of_forall_strictMono`, shared with the
-  levels along a half-cylinder, applied to the one-height tree theorem.
+  extends across the bubbling points to a solution on the whole plane and runs between the same
+  orbits as the level: off the translates of the two finite sets of bubbling points both are limits
+  of the same maps, so they agree far out along both ends. The extraction is that of
+  `exists_strictMono_forall_isBubbleTree_comp_add_of_forall_strictMono`, shared with the levels
+  along a half-cylinder, applied to the one-height tree theorem.
 * **The chain of levels**
   (`exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_floer_Ioo`). Along one
   subsequence, the chain of levels along the neck carries at every bubbling point of every level a
@@ -67,8 +68,9 @@ half-cylinders
 `TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Tree`). As recorded in
 `TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree`, a bubble tree does not record that no energy is
 lost on the necks between its levels, so the energy identity, that the areas of the spheres of a
-tree add up to its mass, is not proved here; nor is the energy carried by the necks between
-consecutive levels of the chain.
+tree add up to its mass, is not proved here. The energy carried by the necks between consecutive
+levels of the chain is estimated in
+`TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Neck.Energy`.
 
 ## References
 
@@ -308,22 +310,23 @@ theorem exists_pos_forall_exists_isBubbleTree_off_translates_add_Ioo
 
 /-- **Levels read at heights along a long neck, with a bubble tree at every bubbling point of every
 level.** Let `ω`, `H`, `J` and `e` be as in
-`exists_pos_forall_exists_isBubbleTree_off_translates_add_Ioo`. There is a threshold `δ > 0` with
-the following property. Let `uₖ` be maps smooth on the bands `a < s < bₖ`, of period one in `t`
+`exists_pos_forall_exists_isBubbleTree_off_translates_add_Ioo`, except that `H` is `C⁴` and the
+structures `J_t` are `C³` in the charts of `M`. There is a threshold `δ > 0` with the following
+property. Let `uₖ` be maps smooth on the bands `a < s < bₖ`, of period one in `t`
 there, solving the Floer equation of `H_t dt` and `J_t` there with energy at most `E₀`, and let
 levels `v i`, running from orbits `γ i` to `γ (i + 1)`, be the limits of the necks read at heights
 `σ i k` moving away from both ends of the bands, `σ i k → ∞` and `bₖ - σ i k → ∞`, off the
 translates of finite sets `Z i`, as the levels breaking off along the neck are
 (`exists_pos_forall_exists_strictMono_levels_of_floer_Ioo`). Then along one subsequence `ψ`, the
 necks read at the heights of every level, `z ↦ u_(ψ n)(z + (σ i (ψ n), 0))`, converge, off the
-translates of a finite set `Z' i`, to a Floer cylinder `v' i` of finite energy running between the
-same orbits `γ i` and `γ (i + 1)`. Every point of `Z' i` carries a mass at least `δ` and a bubble
-tree of that mass along the necks read at the heights, and the energy of `v' i` and the masses at
-`Z' i` together are at most `E₀`. -/
+translates of a finite set `Z' i`, to a `C³` Floer cylinder `v' i` on the whole plane, of finite
+energy, running between the same orbits `γ i` and `γ (i + 1)`. Every point of `Z' i` carries a mass
+at least `δ` and a bubble tree of that mass along the necks read at the heights, and the energy of
+`v' i` and the masses at `Z' i` together are at most `E₀`. -/
 theorem exists_pos_forall_exists_strictMono_forall_isBubbleTree_comp_add_Ioo
-    (hω : ω.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H))
+    (hω : ω.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry H))
     (hHper : Periodic H 1)
-    (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α J)
+    (hJ : ∀ α, ContDiffOn ℝ 3 (Floer.almostComplexInChartAt I α J)
       (univ ×ˢ (extChartAt I α).target))
     (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x)) (hJper : Periodic J 1)
     (hJ₀ : ∀ t, ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J t x v = J₀ x v)
@@ -350,12 +353,10 @@ theorem exists_pos_forall_exists_strictMono_forall_isBubbleTree_comp_add_Ioo
       ∃ ψ : ℕ → ℕ, StrictMono ψ ∧ ∀ i, ∃ (Z' : Finset (ℝ × ℝ)) (v' : ℝ × ℝ → M)
         (μ : ℝ × ℝ → ℝ),
         (Z' : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ Z'.card * δ ≤ E₀ ∧
-        ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v' {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z'} ∧
-        (∀ s t, v' (s, t + 1) = v' (s, t)) ∧
+        ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 v' ∧ (∀ s t, v' (s, t + 1) = v' (s, t)) ∧
         TendstoLocallyUniformlyOn (fun n ↦ e ∘ fun z ↦ u (ψ n) (z + (σ i (ψ n), 0))) (e ∘ v')
           atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z'} ∧
-        (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z'},
-          IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y.2 (v' y))
+        (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y.2 (v' y))
             (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) v' y).toLinearMap) ∧
         IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) v')
           (univ ×ˢ Ico 0 1) ∧
@@ -363,7 +364,7 @@ theorem exists_pos_forall_exists_strictMono_forall_isBubbleTree_comp_add_Ioo
         (∀ z ∈ Z', ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε,
             ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2)
               (fun w ↦ u (ψ n) (w + (σ i (ψ n), 0))) y) atTop
-          (𝓝 (μ z + ∫ y in ball z ε \ {z},
+          (𝓝 (μ z + ∫ y in ball z ε,
             ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) v' y))) ∧
         (∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) v' y) +
           ∑ z ∈ Z', μ z ≤ E₀ ∧
@@ -374,11 +375,11 @@ theorem exists_pos_forall_exists_strictMono_forall_isBubbleTree_comp_add_Ioo
         (∀ t, Tendsto (fun s ↦ v' (s, t)) atBot (𝓝 (γ i.castSucc t))) ∧
         TendstoUniformly (fun s t ↦ e (v' (s, t))) (e ∘ γ i.succ) atTop ∧
         ∀ t, Tendsto (fun s ↦ v' (s, t)) atTop (𝓝 (γ i.succ t)) := by
-  obtain ⟨δ, hδ, h⟩ := exists_pos_forall_exists_isBubbleTree_off_translates_add_Ioo hω hH hHper hJ
-    hJt hJper hJ₀ he he_inj
+  obtain ⟨δ, hδ, h⟩ := exists_pos_forall_exists_isBubbleTree_off_translates_add_Ioo hω
+    (hH.of_le (by norm_num)) hHper (fun α ↦ (hJ α).of_le (by norm_num)) hJt hJper hJ₀ he he_inj
   exact ⟨δ, hδ, fun a E₀ b u hu hper hfl hint hE m σ γ Z v hσ hbσ hconv hends ↦
-    exists_strictMono_forall_isBubbleTree_comp_add_of_forall_strictMono (Ks := fun _ _ ↦ 0)
-      (Kt := fun w ↦ H w.2) (J := fun z ↦ J z.2) he_inj hconv hends fun i ψ hψ ↦
+    exists_strictMono_forall_isBubbleTree_comp_add_of_forall_strictMono hω hH hHper hJ hJt
+      he.continuous he_inj hconv hends fun i ψ hψ ↦
         h (b := b ∘ ψ) (u := fun k ↦ u (ψ k)) (R := σ i ∘ ψ) ((hσ i).comp hψ.tendsto_atTop)
           ((hbσ i).comp hψ.tendsto_atTop) (fun _ ↦ hu _) (fun _ ↦ hper _) (fun _ ↦ hfl _)
           (fun _ ↦ hint _) fun _ ↦ hE _⟩
@@ -388,23 +389,23 @@ variable [FiniteDimensional ℝ F]
 /-- **Floer solutions on long necks in a closed manifold converge to a chain of levels with a
 bubble tree at every bubbling point of every level.** Under the hypotheses of
 `exists_pos_forall_exists_strictMono_levels_of_floer_Ioo`, with moreover every structure `J_t` a
-smooth almost complex structure, there are `δ > 0`, `ℓ > 0` and `κ > 0` with the following
-property. Let `b_k → ∞`, and let `u_k` be maps smooth on the bands `a < s < b_k`, of period one in
-`t` there, which solve the Floer equation on these bands with energy density integrable over the
-rectangles `(a, b_k) × [0, 1)` and energy at most `E₀` there. Then along a subsequence `φ` there
-are heights `σ i n`, `i < m`, with the properties of that theorem: they drift apart and move away
-from both ends of the bands, the energy concentrates at each of them and nowhere else away from the
-ends of the bands. There are orbits `γ 0, …, γ m`, finite sets `Z i` of the strip `ℝ × [0, 1)`
-with `#(Z i) * κ ≤ E₀`, levels `v i` of period one in `t` and masses `μ i` such that, when `m > 0`,
-every `γ j` is a `1`-periodic orbit, and, writing `G i` for the complement of the translates
-`Z i + (0, n)`:
+smooth almost complex structure, there are `δ₀ > 0`, `ℓ₀ > 0` and `κ > 0` such that all
+`0 < δ ≤ δ₀` and `ℓ ≥ ℓ₀` have the following property. Let `b_k → ∞`, and let `u_k` be maps smooth
+on the bands `a < s < b_k`, of period one in `t` there, which solve the Floer equation on these
+bands with energy density integrable over the rectangles `(a, b_k) × [0, 1)` and energy at most `E₀`
+there. Then along a subsequence `φ` there are heights `σ i n`, `i < m`, with the properties of that
+theorem: they drift apart and move away from both ends of the bands, the energy concentrates at each
+of them and nowhere else away from the ends of the bands. There are orbits `γ 0, …, γ m`, finite
+sets `Z i` of the strip `ℝ × [0, 1)` with `#(Z i) * κ ≤ E₀`, levels `v i` of period one in `t` and
+masses `μ i` such that, when `m > 0`, every `γ j` is a `1`-periodic orbit, and, writing `G i` for
+the complement of the translates `Z i + (0, n)`:
 
-* `v i` is `C¹` on `G i`, the translates `z ↦ u_(φ n)(z + (σ i n, 0))` converge to it on `G i`,
-  locally uniformly after applying `e`, and it solves the Floer equation there, with energy density
-  integrable over the strip;
-* every point `z ∈ Z i` carries a mass `μ i z ≥ κ`: for small `ε > 0` the energies of the
-  translates over `B_ε(z)` converge to `μ i z` plus the energy of `v i` over the punctured disc,
-  and `∫_{ℝ × [0, 1)} ρ(v i) + ∑ μ i z ≤ E₀`;
+* `v i` is `C³` and solves the Floer equation on the whole plane, with energy density integrable
+  over the strip, and the translates `z ↦ u_(φ n)(z + (σ i n, 0))` converge to it on `G i`, locally
+  uniformly after applying `e`;
+* every point `z ∈ Z i` carries a mass `μ i z ≥ κ`: for small `ε > 0` the energies of the translates
+  over `B_ε(z)` converge to `μ i z` plus the energy of `v i` over the disc, and
+  `∫_{ℝ × [0, 1)} ρ(v i) + ∑ μ i z ≤ E₀`;
 * every point `z = (s, t) ∈ Z i` carries a bubble tree of mass `μ i z` along the translates, for
   the smooth structure `J_t` frozen at `z`, with a mass gap `η > 0`
   (`TauCeti.SmoothTwoForm.IsBubbleTree`);
@@ -432,7 +433,8 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_floer_Ioo
     (hnd : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
       IsNondegenerateFixedPt I (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H t)) 0 1)
         (x 0)) :
-    ∃ δ > 0, ∃ ℓ > 0, ∃ κ > 0, ∀ ⦃a : ℝ⦄ ⦃b : ℕ → ℝ⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃E₀ : ℝ⦄,
+    ∃ δ₀ > 0, ∃ ℓ₀ > 0, ∃ κ > 0, ∀ ⦃δ ℓ : ℝ⦄, 0 < δ → δ ≤ δ₀ → ℓ₀ ≤ ℓ →
+      ∀ ⦃a : ℝ⦄ ⦃b : ℕ → ℝ⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃E₀ : ℝ⦄,
       Tendsto b atTop atTop →
       (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k) (Ioo a (b k) ×ˢ univ)) →
       (∀ k, ∀ s ∈ Ioo a (b k), Periodic (fun t ↦ u k (s, t)) 1) →
@@ -458,12 +460,10 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_floer_Ioo
           (μ : Fin m → ℝ × ℝ → ℝ),
           (0 < m → ∀ j, γ j ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1) ∧
           (∀ i, (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i).card * κ ≤ E₀ ∧
-            ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
+            ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v i) ∧ (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
             TendstoLocallyUniformlyOn (fun n ↦ e ∘ fun z ↦ u (φ n) (z + (σ i n, 0))) (e ∘ v i)
               atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
-              IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y.2 (v i y))
+            (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y.2 (v i y))
                 (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (v i) y).toLinearMap) ∧
             IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (v i))
               (univ ×ˢ Ico 0 1) ∧
@@ -471,7 +471,7 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_floer_Ioo
             (∀ z ∈ Z i, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε,
                 ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2)
                   (fun w ↦ u (φ n) (w + (σ i n, 0))) y) atTop
-              (𝓝 (μ i z + ∫ y in ball z ε \ {z},
+              (𝓝 (μ i z + ∫ y in ball z ε,
                 ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (v i) y))) ∧
             (∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (v i) y) +
               ∑ z ∈ Z i, μ i z ≤ E₀ ∧
@@ -491,14 +491,15 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_floer_Ioo
             Tendsto (fun s ↦ e (g (s, 0))) atTop (𝓝 (e (x 0))) →
             Tendsto (fun s ↦ e (g' (s, 0))) atBot (𝓝 (e (x' 0))) →
             (0 < m → γ 0 = x ∧ γ (Fin.last m) = x') ∧ (m = 0 → x = x') := by
-  obtain ⟨δ, hδ, ℓ, hℓ, _, _, hlev⟩ := exists_pos_forall_exists_strictMono_levels_of_floer_Ioo hω
-    hH hHper hJ hJper he he_inj hde hJt hnd
+  obtain ⟨δ₀, hδ₀, ℓ₀, hℓ₀, _, _, hlev⟩ :=
+    exists_pos_forall_exists_strictMono_levels_of_floer_Ioo hω hH hHper hJ hJper he he_inj hde hJt
+      hnd
   obtain ⟨κ, hκ, hre⟩ := exists_pos_forall_exists_strictMono_forall_isBubbleTree_comp_add_Ioo hω
-    (hH.of_le (by norm_num)) hHper (fun α ↦ (hJ α).of_le (by norm_num)) hJt hJper hJ₀ he he_inj
-  refine ⟨δ, hδ, ℓ, hℓ, κ, hκ, fun a b u E₀ hb hu hper hfl hint hE ↦ ?_⟩
+    hH hHper hJ hJt hJper hJ₀ he he_inj
+  refine ⟨δ₀, hδ₀, ℓ₀, hℓ₀, κ, hκ, fun δ ℓ hδ hδ' hℓ a b u E₀ hb hu hper hfl hint hE ↦ ?_⟩
   -- The chain of levels along a subsequence `φ`.
   obtain ⟨φ, hφ, m, σ, hσ, htop, hbot, hab, hheavy, ⟨D, hlight⟩, γ, Z, v, hγ, hlevi, hmatch⟩ :=
-    hlev hb hu hper hfl hint hE
+    hlev hδ hδ' hℓ hb hu hper hfl hint hE
   -- Along a further subsequence `ψ`, the translates at every height have a limit with masses and
   -- bubble trees, running between the orbits of the level there.
   obtain ⟨ψ, hψ, htree⟩ := hre (b := b ∘ φ) (u := u ∘ φ) (fun _ ↦ hu _) (fun _ ↦ hper _)

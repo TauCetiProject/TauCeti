@@ -11,6 +11,8 @@ public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.GroupTheory.Finiteness
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Scheme.Exact
 import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
+import TauCeti.AlgebraicGeometry.GroupScheme.Diagonalizable.Power
+import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.Basic
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Kernel
 
 /-!
@@ -37,6 +39,10 @@ Over `Spec ℤ` these are `TauCeti.DiagonalizableGroup.flat_groupSchemeMap_of_in
 `TauCeti.DiagonalizableGroup.isPullback_groupSchemeMap_of_exact`; base change along
 `S ⟶ Spec ℤ` preserves flat and surjective morphisms and finite limits.
 
+Taking `φ` to be multiplication by `n` on `M`, the `n`-torsion of `D_S(M)`, the fibre of its
+`n`-th power map over the unit section, is `D_S(P)` for any quotient `M → P` with kernel `nM`; for
+`M = ℤ/N` and `n` dividing `N` this says that `μ_n ⊂ μ_N` is the `n`-torsion of `μ_N`.
+
 ## Main declarations
 
 * `TauCeti.GroupScheme.flat_diagonalizableMap` and
@@ -48,6 +54,8 @@ Over `Spec ℤ` these are `TauCeti.DiagonalizableGroup.flat_groupSchemeMap_of_in
   `N → M → P → 0` exact.
 * `TauCeti.GroupScheme.isKernelDiagonalizableMap`: `D_S(M ⧸ φ.range) ⟶ D_S(M)` is a kernel of
   `D(φ)`.
+* `TauCeti.GroupScheme.isPullback_diagonalizableMap_pow_of_exact`: for `M → P → 0` with kernel
+  `nM`, `D(P) ⟶ D(M)` is the fibre of the `n`-th power map of `D_S(M)` over the unit section.
 
 ## References
 
@@ -57,6 +65,7 @@ Over `Spec ℤ` these are `TauCeti.DiagonalizableGroup.flat_groupSchemeMap_of_in
 public section
 
 open CategoryTheory Limits AlgebraicGeometry
+open scoped MonObj
 
 namespace TauCeti.GroupScheme
 
@@ -128,5 +137,17 @@ noncomputable def isKernelDiagonalizableMap (φ : N →+ M) :
         (AddMonoidHom.exact_iff.2 (QuotientAddGroup.ker_mk' φ.range)).addMonoidHom_comp_eq_zero)) :=
   isKernelDiagonalizableMapOfExact S (QuotientAddGroup.mk'_surjective φ.range)
     (AddMonoidHom.exact_iff.2 (QuotientAddGroup.ker_mk' φ.range))
+
+/-- **The `n`-torsion of `D_S(M)`.** For `ψ : M →+ P` surjective whose kernel is `nM`, the
+homomorphism `D(ψ) : D_S(P) ⟶ D_S(M)` is the fibre of the `n`-th power map of `D_S(M)` over its
+unit section, as a square of schemes over `S`. -/
+theorem isPullback_diagonalizableMap_pow_of_exact {ψ : M →+ P} (hψ : Function.Surjective ψ)
+    {n : ℕ} (h : Function.Exact (n • AddMonoidHom.id M) ψ) :
+    IsPullback (diagonalizableMap S ψ).hom.hom
+      (CartesianMonoidalCategory.toUnit (diagonalizable S P).X)
+      (𝟙 (diagonalizable S M).X ^ n) η[(diagonalizable S M).X] := by
+  -- `D(ψ)` is a kernel of `D(n • id)`, which is the `n`-th power map
+  rw [← diagonalizableMap_nsmul_id]
+  exact isPullback_hom_of_isLimit_kernelFork (isKernelDiagonalizableMapOfExact S hψ h)
 
 end TauCeti.GroupScheme

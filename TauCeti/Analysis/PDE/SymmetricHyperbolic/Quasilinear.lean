@@ -171,6 +171,20 @@ structure IsClassicalSolution (D : Set (ℝ × EuclideanSpace ℝ (Fin n)))
   /-- Time and spatial derivatives satisfy the quasilinear first-order system at each point. -/
   equation : ∀ z ∈ D, Q.principalPart (U z) (fderivWithin ℝ U D z) = Q.source (U z)
 
+variable {Q} in
+/-- A classical solution on `D` is a classical solution on every uniquely differentiable subset of
+`D`: derivatives within the subset are those within `D`. -/
+theorem IsClassicalSolution.mono {D D' : Set (ℝ × EuclideanSpace ℝ (Fin n))}
+    {U : ℝ × EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin N)} (hU : Q.IsClassicalSolution D U)
+    (hD' : D' ⊆ D) (hu : UniqueDiffOn ℝ D') : Q.IsClassicalSolution D' U where
+  uniqueDiffOn := hu
+  contDiffOn_state := hU.contDiffOn_state.mono hD'
+  mapsTo_state := hU.mapsTo_state.mono_left hD'
+  equation z hz := by
+    rw [fderivWithin_subset hD' (hu z hz)
+      (hU.contDiffOn_state.differentiableOn one_ne_zero z (hD' hz))]
+    exact hU.equation z (hD' hz)
+
 /-- The time coefficient is continuous on the admissible states. -/
 theorem continuousOn_timeCoefficient : ContinuousOn Q.timeCoefficient Q.domain :=
   Q.contDiffOn_timeCoefficient.continuousOn
