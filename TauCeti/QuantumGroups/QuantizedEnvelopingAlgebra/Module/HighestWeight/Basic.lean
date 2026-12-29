@@ -8,6 +8,8 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.GradedAction
 public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
 import Mathlib.Data.Finsupp.Interval
+import Mathlib.Data.Set.Finite.List
+import TauCeti.Algebra.Group.Action.List
 import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 
@@ -35,6 +37,9 @@ and to the modules `V(λ)`.
   highest-weight vector is its `U⁻`-span.
 * `TauCeti.QuantizedEnvelopingAlgebra.span_list_prod_f_smul_eq_top`: a highest-weight module is
   spanned by the `F`-words `Fᵢ₁ ⋯ Fᵢₙ v`.
+* `TauCeti.QuantizedEnvelopingAlgebra.finite_of_forall_list_prod_f_smul_eq_zero`: for finitely many
+  simple roots, a highest-weight module is finite-dimensional if all `F`-words of some length kill
+  `v`.
 * `TauCeti.QuantizedEnvelopingAlgebra.list_prod_e_smul_list_prod_f_smul_eq_zero`: on `v`, an
   `E`-word kills an `F`-word whose degree in `Q⁺` is not at least its own.
 * `TauCeti.QuantizedEnvelopingAlgebra.isPositiveLocallyFinite_of_span_singleton_eq_top`: the
@@ -153,6 +158,19 @@ theorem span_list_prod_f_smul_eq_top (hv : v ∈ weightSpace D q M lam)
     _).mpr ?_ ⟨_, negativeHalf_mem_span_list_prod_f _ _ x, rfl⟩
   rintro _ ⟨w, rfl⟩
   exact Submodule.subset_span ⟨w, rfl⟩
+
+/-- For finitely many simple roots, a highest-weight module is finite-dimensional if all `F`-words
+of some length kill `v`: it is spanned by the shorter ones. -/
+theorem finite_of_forall_list_prod_f_smul_eq_zero [Finite ι] (hv : v ∈ weightSpace D q M lam)
+    (he : ∀ i, e D q i • v = 0)
+    (hspan : Submodule.span (QuantizedEnvelopingAlgebra D q) {v} = ⊤) {l : ℕ}
+    (hf : ∀ w : List ι, w.length = l → (w.map (f D q)).prod • v = 0) : Module.Finite K M := by
+  let F (w : List ι) : M := (w.map (f D q)).prod • v
+  have hF : Submodule.span K (Set.range F) = ⊤ := span_list_prod_f_smul_eq_top hv he hspan
+  have hfin : (Set.range F \ {0}).Finite := ((List.finite_length_lt ι l).image F).subset <| by
+    rintro _ ⟨⟨w, rfl⟩, hw⟩
+    exact ⟨w, not_le.mp fun h => hw (list_prod_map_smul_eq_zero_of_le_length hf h), rfl⟩
+  exact ⟨by simpa [hF] using Submodule.fg_span (R := K) hfin⟩
 
 /-- The degree in `Q⁺` of a word in the simple generators. -/
 local notation "deg" w => List.sum (List.map (fun i => Finsupp.single i (1 : ℕ)) w)

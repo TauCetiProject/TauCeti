@@ -39,6 +39,8 @@ only one of them as a field.
   `TauCeti.FrobeniusObj` in `TauCeti.DaggerFrobeniusObj.iff_frobeniusObj`.
 * `TauCeti.DaggerFrobeniusObj.exactPairing`: the self-duality of a dagger Frobenius object, whose
   pairing is the dagger of its copairing.
+* `TauCeti.DaggerFrobeniusObj.dagger_mul_eq_copairing_whiskerRight`,
+  `TauCeti.DaggerFrobeniusObj.dagger_mul_eq_whiskerLeft_copairing`: `m†` in terms of the copairing.
 * `TauCeti.DaggerFrobeniusObj.whiskerLeft_mul_comp_dagger_mul`,
   `TauCeti.DaggerFrobeniusObj.whiskerRight_mul_comp_dagger_mul`: `m†m` is a map of bimodules.
 * `TauCeti.DaggerFrobeniusObj.dagger_mul_comp_whiskerRight_comp_mul_whiskerRight`,
@@ -173,6 +175,15 @@ theorem whiskerLeft_dagger_mul_comp_whiskerLeft_comp_mul [DaggerFrobeniusObj Q] 
   simp only [MonoidalCategory.whiskerLeft_comp, Category.assoc, ← whisker_exchange_assoc,
     MonObj.mul_assoc, associator_naturality_right_assoc, Iso.inv_hom_id_assoc]
 
+/-- The Frobenius equations express `m†` through the copairing `m†i`:
+`m† = (m ⊗ 1)(1 ⊗ m†i)`. -/
+theorem dagger_mul_eq_whiskerLeft_copairing [DaggerFrobeniusObj Q] :
+    dagger μ[Q] = (ρ_ Q).inv ≫ Q ◁ (η[Q] ≫ dagger μ[Q]) ≫ (α_ Q Q Q).inv ≫ μ[Q] ▷ Q := by
+  have h := (ρ_ Q).inv ≫= Q ◁ η[Q] ≫= frobenius_right Q
+  simp only [MonObj.mul_one_assoc, Iso.inv_hom_id_assoc] at h
+  rw [MonoidalCategory.whiskerLeft_comp, Category.assoc]
+  exact h
+
 section
 
 variable [DaggerMonoidalCategory C] [DaggerFrobeniusObj Q]
@@ -221,6 +232,15 @@ theorem exactPairing_evaluation :
   let := MonObj.daggerComonObj Q
   have := frobeniusObj Q
   exact (FrobeniusObj.exactPairing_evaluation Q).trans (FrobeniusObj.pairing_def Q)
+
+/-- The Frobenius equations express `m†` through the copairing `m†i`:
+`m† = (1 ⊗ m)(m†i ⊗ 1)`. -/
+theorem dagger_mul_eq_copairing_whiskerRight :
+    dagger μ[Q] = (λ_ Q).inv ≫ (η[Q] ≫ dagger μ[Q]) ▷ Q ≫ (α_ Q Q Q).hom ≫ Q ◁ μ[Q] := by
+  have h := (λ_ Q).inv ≫= η[Q] ▷ Q ≫= frobenius_left Q
+  simp only [MonObj.one_mul_assoc, Iso.inv_hom_id_assoc] at h
+  rw [comp_whiskerRight, Category.assoc]
+  exact h
 
 /-- The map `m†m` commutes with right multiplication on the second tensor factor. -/
 @[reassoc]
@@ -274,13 +294,6 @@ variable [DaggerMonoidalCategory C] {P : C} [MonObj P] [DaggerFrobeniusObj P]
 theorem starPoint_whiskerRight_comp_mul (x : 𝟙_ C ⟶ P) :
     MonObj.starPoint x ▷ P ≫ μ[P] =
       (λ_ P).hom ≫ dagger μ[P] ≫ dagger x ▷ P ≫ (λ_ P).hom := by
-  let := MonObj.daggerComonObj P
-  have := frobeniusObj P
-  -- The Frobenius equations express `m†` through the copairing `m†i`.
-  have hΔ : dagger μ[P] =
-      (λ_ P).inv ≫ (η[P] ≫ dagger μ[P]) ▷ P ≫ (α_ P P P).hom ≫ P ◁ μ[P] := by
-    simpa only [FrobeniusObj.copairing_def, MonObj.daggerComonObj_comul] using
-      FrobeniusObj.comul_eq_copairing_whiskerRight P
   calc
     _ = (η[P] ≫ dagger μ[P]) ▷ P ≫ (α_ P P P).hom ≫ dagger x ▷ (P ⊗ P) ≫
         𝟙_ C ◁ μ[P] ≫ (λ_ P).hom := by
@@ -288,7 +301,7 @@ theorem starPoint_whiskerRight_comp_mul (x : 𝟙_ C ⟶ P) :
     _ = (λ_ P).hom ≫ ((λ_ P).inv ≫ (η[P] ≫ dagger μ[P]) ▷ P ≫ (α_ P P P).hom ≫ P ◁ μ[P]) ≫
         dagger x ▷ P ≫ (λ_ P).hom := by
       rw [← whisker_exchange_assoc]; simp
-    _ = _ := by rw [← hΔ]
+    _ = _ := by rw [← dagger_mul_eq_copairing_whiskerRight]
 
 /-- The pairing `i†m` pairs `x*` with `y` to `x†y`; in Hilbert spaces,
 `i†m (x* ⊗ y) = ⟪x, y⟫`. -/

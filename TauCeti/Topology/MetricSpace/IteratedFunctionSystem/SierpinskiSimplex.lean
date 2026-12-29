@@ -175,7 +175,8 @@ private theorem exists_isAttractor_spanVertex [Finite ι] :
       (midpointIFS v).IsAttractor (spanEmbed v i₀ '' A) := by
   have : Nonempty ι := ⟨i₀⟩
   obtain ⟨A, hA, -⟩ := (midpointIFS (spanVertex v i₀)).existsUnique_isAttractor
-  exact ⟨A, hA, hA.image (spanEmbed v i₀).isometry.continuous (semiconj_spanEmbed v i₀)⟩
+  exact ⟨A, hA, hA.image (spanEmbed v i₀).isometry.continuous.continuousOn Function.surjective_id
+    (semiconj_spanEmbed v i₀)⟩
 
 variable {v} in
 /-- For affinely independent vertices, the translated vertices form an affine basis of their

@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Measure.NNReal
 public import TauCeti.Probability.PointProcess.Poisson.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.ENNReal.ExpNegBounds
 import TauCeti.MeasureTheory.Integral.Bind
+import TauCeti.MeasureTheory.Integral.Lebesgue.ExpNeg
 import TauCeti.Probability.PointProcess.Poisson.Intensity
 import TauCeti.Probability.PointProcess.Poisson.Laplace
 
@@ -74,46 +75,10 @@ private theorem IsPoissonRandomMeasure.ae_lintegral_lt_top_of_measurable
     ∀ᵐ ω ∂P, ∫⁻ x, g x ∂N ω < ∞ := by
   have := h.isProbabilityMeasure
   have hg' : Measurable fun x => (g x : ℝ≥0∞) := hg.coe_nnreal_ennreal
-  set F : Ω → ℝ≥0∞ := fun ω => ∫⁻ x, g x ∂N ω
-  have hF : Measurable F := (Measure.measurable_lintegral hg').comp h.measurable
-  let u : ℕ → ℝ≥0∞ := fun n => ((n + 1 : ℕ) : ℝ≥0∞)⁻¹
-  have hu : Tendsto u atTop (𝓝 0) :=
-    ENNReal.tendsto_inv_nat_nhds_zero.comp (tendsto_add_atTop_nat 1)
-  have hu0 (n : ℕ) : u n ≠ 0 := ENNReal.inv_ne_zero.mpr (ENNReal.natCast_ne_top _)
-  have hu1 (n : ℕ) : u n ≤ 1 := ENNReal.inv_le_one.mpr (Nat.one_le_cast.mpr (Nat.succ_pos n))
-  have hφ : Continuous fun y : ℝ≥0∞ => (ENNReal.expNeg y : ℝ≥0∞) :=
-    ENNReal.continuous_coe.comp ENNReal.continuous_expNeg
-  -- the exponent on the intensity side tends to zero
-  have hR : Tendsto (fun n => ∫⁻ x, 1 - (ENNReal.expNeg (u n * g x) : ℝ≥0∞) ∂Λ) atTop (𝓝 0) := by
-    have hlim := tendsto_lintegral_of_dominated_convergence (fun x => min (g x : ℝ≥0∞) 1)
-      (F := fun n x => 1 - (ENNReal.expNeg (u n * g x) : ℝ≥0∞)) (f := fun _ => 0)
-      (fun n => by fun_prop)
-      (fun n => ae_of_all _ fun x => (ENNReal.one_sub_expNeg_le_min _).trans
-        (min_le_min_right 1 (mul_le_of_le_one_left zero_le (hu1 n))))
-      hfin.ne (ae_of_all _ fun x => ?_)
-    · simpa using hlim
-    have hx : Tendsto (fun n => u n * g x) atTop (𝓝 0) := by
-      simpa using ENNReal.Tendsto.mul_const hu (Or.inr ENNReal.coe_ne_top)
-    simpa [Function.comp_def] using
-      ((ENNReal.continuous_sub_left ENNReal.one_ne_top).comp hφ).tendsto 0 |>.comp hx
-  -- the sample side tends to the probability that `F` is finite
-  have hL : Tendsto (fun n => ∫⁻ ω, (ENNReal.expNeg (u n * F ω) : ℝ≥0∞) ∂P) atTop
-      (𝓝 (∫⁻ ω, {ω | F ω < ∞}.indicator 1 ω ∂P)) := by
-    refine tendsto_lintegral_of_dominated_convergence (fun _ => 1) (fun n => by fun_prop)
-      (fun n => ae_of_all _ fun ω => ENNReal.coe_le_one_iff.mpr (ENNReal.expNeg_le_one _))
-      (by simp) (ae_of_all _ fun ω => ?_)
-    by_cases hω : F ω < ∞
-    · have hx : Tendsto (fun n => u n * F ω) atTop (𝓝 0) := by
-        simpa using ENNReal.Tendsto.mul_const hu (Or.inr hω.ne)
-      simpa [hω, Function.comp_def] using (hφ.tendsto 0).comp hx
-    · rw [not_lt_top_iff] at hω
-      simp [hω, ENNReal.mul_top, hu0]
-  have hlap (n : ℕ) := h.lintegral_expNeg_mul_lintegral hg' (u n)
-  have hone : ∫⁻ ω, {ω | F ω < ∞}.indicator 1 ω ∂P = 1 :=
-    tendsto_nhds_unique (hL.congr hlap) (by simpa [Function.comp_def] using (hφ.tendsto 0).comp hR)
-  have hm : MeasurableSet {ω | F ω < ∞} := measurableSet_lt hF measurable_const
-  rw [lintegral_indicator_one hm, ← prob_compl_eq_zero_iff hm, Set.compl_ofPred] at hone
-  exact ae_iff.mpr hone
+  exact ((hg'.aemeasurable.tendsto_lintegral_one_sub_expNeg_mul
+    (ae_of_all _ fun x => ENNReal.coe_ne_top) hfin.ne).mono_left
+      nhdsWithin_le_nhds).ae_lt_top_of_frequently_expNeg_le_lintegral
+    (Frequently.of_forall fun u => (h.lintegral_expNeg_mul_lintegral hg' u).ge)
 
 /-- If the truncated intensity integral `∫ min (g, 1) dΛ` of an almost everywhere measurable
 `g : X → ℝ≥0` is finite, then `∫ g dN` is almost surely finite. -/

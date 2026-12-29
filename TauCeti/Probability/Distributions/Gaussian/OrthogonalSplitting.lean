@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.InnerProductSpace.Reflection
 import TauCeti.Analysis.InnerProductSpace.LinearIsometry
+import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
 # Orthogonal splitting of the standard Gaussian measure
@@ -177,6 +178,18 @@ theorem map_inner_stdGaussian_of_norm_eq_one {ν : E} (hν : ‖ν‖ = 1) :
 the law of the coordinate along the unit vector `1`. -/
 theorem stdGaussian_real : stdGaussian ℝ = gaussianReal 0 1 := by
   simpa using map_inner_stdGaussian_of_norm_eq_one (E := ℝ) norm_one
+
+/-- A standard normal along a unit vector plus an independent standard Gaussian
+in its orthogonal complement is standard Gaussian. -/
+theorem map_smul_add_prod_stdGaussian {ν : E} (hν : ‖ν‖ = 1) :
+    ((gaussianReal 0 1).prod (stdGaussian (ℝ ∙ ν)ᗮ)).map
+      (fun p ↦ p.1 • ν + (p.2 : E)) = stdGaussian E := by
+  let e := LinearIsometryEquiv.toSpanUnitSingleton (𝕜 := ℝ) ν hν
+  have he := e.measurePreserving_stdGaussian.prod (MeasurePreserving.id (stdGaussian (ℝ ∙ ν)ᗮ))
+  have hadd : MeasurePreserving (fun p : (ℝ ∙ ν) × (ℝ ∙ ν)ᗮ ↦ (p.1 : E) + p.2)
+      ((stdGaussian (ℝ ∙ ν)).prod (stdGaussian (ℝ ∙ ν)ᗮ)) (stdGaussian E) :=
+    ⟨by fun_prop, Submodule.map_add_prod_stdGaussian _⟩
+  simpa [e, Function.comp_def, stdGaussian_real] using (hadd.comp he).map_eq
 
 /-- Scaling the standard Gaussian measure on `ℝ` by `c` gives the centered normal law of
 variance `c ^ 2`. -/

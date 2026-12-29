@@ -17,7 +17,7 @@ import TauCeti.Basic.Complex.Basic
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Gamma.Two
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Transformation
 import TauCeti.NumberTheory.ModularForms.SiegelFunction.Eta
-import TauCeti.NumberTheory.ModularForms.SiegelFunction.GammaTwo
+import TauCeti.NumberTheory.ModularForms.SiegelFunction.GammaTwo.Basic
 
 /-!
 # The modular `λ` function as an eta quotient
