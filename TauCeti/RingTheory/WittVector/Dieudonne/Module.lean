@@ -209,12 +209,9 @@ instance : IsScalarTower (𝕎 k) (DieudonneRing p k) M :=
 /-- A morphism of Dieudonné modules is linear over the Dieudonné ring. -/
 theorem Hom.map_smul {M N : DieudonneModule.{v} p k} (f : M ⟶ N) (a : DieudonneRing p k)
     (x : M) : f.hom (a • x) = a • f.hom x := by
-  induction a using DieudonneRing.induction_on generalizing x with
-  | hC ξ => simp
-  | hF => simp
-  | hV => simp
-  | hadd a b ha hb => simp [add_smul, ha, hb]
-  | hmul a b ha hb => simp [mul_smul, ha, hb]
+  have h := (f.hom.toAddMonoidHom.toDieudonneRingLinearMap
+    (by simp) (by simp) (by simp)).map_smul a x
+  simpa only [AddMonoidHom.toDieudonneRingLinearMap_apply, LinearMap.toAddMonoidHom_coe] using h
 
 end ModuleDieudonneRing
 
