@@ -95,8 +95,9 @@ theorem isBlockExponent_comp_symm_iff (e : Equiv.Perm m) :
   refine isJacquetExponent_iff_of_semiconj (reindex e b) (reindex_mem_ker_diagBlocks_iff e)
     (reindex_blockScalar e) T.toLinearEquiv fun p v ↦ ?_
   have h : (ρ.comp ((MulAut.conj (permutationGL e)).toMonoidHom.comp
-      (blockTriangularGroup F b).subtype)) p = ρ (e.reindexGL F p) := by
-    simp [← permutationGL_mul_mul_inv]
+      (blockTriangularGroup F b).subtype)) p = ρ (GeneralLinearGroup.reindex F e p) := by
+    refine congrArg ρ (Units.ext ?_)
+    simp [permutationGL_mul_mul_inv]
   rw [MonoidHom.comp_apply _ _ (reindex e b p), Subgroup.subtype_apply, coe_reindex, ← h]
   exact IntertwiningMap.isIntertwining _ _ T.toIntertwiningMap p v
 

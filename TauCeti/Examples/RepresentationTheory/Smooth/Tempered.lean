@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.LocalField.Unramified.Character
 public import TauCeti.RepresentationTheory.Smooth.Tempered.Embedding
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Topology.Algebra.Group.Matrix
-import TauCeti.NumberTheory.LocalField.Unramified.Character
 import TauCeti.NumberTheory.WeilNumber.Embedding
 
 /-!
@@ -35,24 +35,21 @@ example : ¬IsTempered (trivial ℂ (GL (Fin 2) F) ℂ) :=
 
 /-- The unramified character of `GL₁` with value `ζ` at a uniformizer is tempered at `ι` exactly
 when `|ι ζ| = 1`. -/
-theorem isIotaTempered_unramified_iff {E : Type*} [Field E] (ι : E →+* ℂ) (ζ : Eˣ) :
-    IsIotaTempered ι (ofLinearCharacter (((zpowersHom Eˣ ζ).comp (normalizedValuation F)).comp
+theorem isIotaTempered_unramified_iff {E : Type*} [Field E] [TopologicalSpace Eˣ] (ι : E →+* ℂ)
+    (ζ : Eˣ) :
+    IsIotaTempered ι (ofLinearCharacter ((unramifiedCharacter F ζ : Fˣ →* Eˣ).comp
       (GeneralLinearGroup.det (n := Fin 1)))) ↔ ‖ι ζ‖ = 1 := by
-  let : TopologicalSpace Eˣ := ⊥
-  have hsm : IsSmoothCharacter ((zpowersHom Eˣ ζ).comp (normalizedValuation F)) := by
-    convert isSmoothCharacter_unramifiedCharacter F ζ
-    exact MonoidHom.ext fun x ↦ (unramifiedCharacter_apply ζ x).symm
-  rw [isIotaTempered_ofLinearCharacter_iff,
-    and_iff_right (hsm.comp GeneralLinearGroup.continuous_det)]
+  rw [isIotaTempered_ofLinearCharacter_iff, and_iff_right
+    ((isSmoothCharacter_unramifiedCharacter F ζ).comp GeneralLinearGroup.continuous_det)]
   simp only [MonoidHom.comp_apply, GeneralLinearGroup.det_scalar, Fintype.card_unique, pow_one,
-    zpowersHom_apply, Units.val_zpow_eq_zpow_val, map_zpow₀, norm_zpow]
-  refine ⟨fun h ↦ ?_, fun h z ↦ by rw [h, _root_.one_zpow]⟩
+    MonoidHom.coe_ofClass]
+  refine ⟨fun h ↦ ?_, fun h z ↦ by simp [h]⟩
   obtain ⟨π, hπ⟩ := exists_isUniformizer F
-  simpa [(isUniformizer_def π).1 hπ] using h π
+  simpa only [unramifiedCharacter_apply_of_isUniformizer ζ hπ] using h π
 
 /- A character of `GL₁` whose value at a uniformizer is a root of unity is absolutely tempered. -/
-example {E : Type*} [Field E] {ζ : Eˣ} (hζ : IsOfFinOrder ζ) :
-    IsAbsolutelyTempered (ofLinearCharacter (((zpowersHom Eˣ ζ).comp (normalizedValuation F)).comp
+example {E : Type*} [Field E] [TopologicalSpace Eˣ] {ζ : Eˣ} (hζ : IsOfFinOrder ζ) :
+    IsAbsolutelyTempered (ofLinearCharacter ((unramifiedCharacter F ζ : Fˣ →* Eˣ).comp
       (GeneralLinearGroup.det (n := Fin 1)))) := by
   refine isAbsolutelyTempered_def.2 fun ι ↦ ?_
   rw [isIotaTempered_unramified_iff]
@@ -63,6 +60,7 @@ uniformizer is a root of `X⁴ - X³ - X² - X + 1` is tempered at one embedding
 closure of `ℚ` and not at another. -/
 example : ∃ (χ : GL (Fin 1) F →* (AlgebraicClosure ℚ)ˣ) (ι ι' : AlgebraicClosure ℚ →+* ℂ),
     IsIotaTempered ι (ofLinearCharacter χ) ∧ ¬IsIotaTempered ι' (ofLinearCharacter χ) := by
+  let : TopologicalSpace (AlgebraicClosure ℚ)ˣ := ⊥
   have hroot (z : ℂ) (hz : aeval z (X ^ 4 - X ^ 3 - X ^ 2 - X + 1 : ℚ[X]) = 0)
       (ζ : AlgebraicClosure ℚ) (hζ : aeval ζ (X ^ 4 - X ^ 3 - X ^ 2 - X + 1 : ℚ[X]) = 0) :
       ∃ ι : AlgebraicClosure ℚ →+* ℂ, ι ζ = z := by

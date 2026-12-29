@@ -264,7 +264,7 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 ranking `b` of `m` with that of the ranking `b ∘ e.symm` of `n`. -/
 def reindex (e : m ≃ n) (b : m → α) :
     blockTriangularGroup R b ≃* blockTriangularGroup R (b ∘ e.symm) :=
-  ((e.reindexGL R).subgroupMap _).trans <| MulEquiv.subgroupCongr <| by
+  ((GeneralLinearGroup.reindex R e).subgroupMap _).trans <| MulEquiv.subgroupCongr <| by
     ext g
     rw [Subgroup.map_equiv_eq_comap_symm, Subgroup.mem_comap, mem_blockTriangularGroup_iff,
       mem_blockTriangularGroup_iff, ← blockTriangular_reindex_iff]
@@ -273,21 +273,22 @@ def reindex (e : m ≃ n) (b : m → α) :
 /-- The relabelling isomorphism relabels the rows and columns. -/
 @[simp]
 theorem coe_reindex (e : m ≃ n) (p : blockTriangularGroup R b) :
-    (reindex e b p : GL n R) = e.reindexGL R p :=
+    (reindex e b p : GL n R) = GeneralLinearGroup.reindex R e p :=
   (rfl)
 
 /-- The inverse of the relabelling isomorphism relabels the rows and columns by the inverse. -/
 @[simp]
 theorem coe_reindex_symm (e : m ≃ n) (p : blockTriangularGroup R (b ∘ e.symm)) :
-    ((reindex e b).symm p : GL m R) = e.symm.reindexGL R p := by
+    ((reindex e b).symm p : GL m R) = GeneralLinearGroup.reindex R e.symm p := by
   obtain ⟨q, rfl⟩ := (reindex e b).surjective p
-  rw [MulEquiv.symm_apply_apply, coe_reindex, Equiv.reindexGL_symm_apply_reindexGL]
+  rw [MulEquiv.symm_apply_apply, coe_reindex, ← GeneralLinearGroup.symm_reindex,
+    MulEquiv.symm_apply_apply]
 
 /-- Relabelling the indices preserves the unipotent radicals. -/
 theorem reindex_mem_ker_diagBlocks_iff (e : m ≃ n) (p : blockTriangularGroup R b) :
     reindex e b p ∈ (diagBlocks R (b ∘ e.symm)).ker ↔ p ∈ (diagBlocks R b).ker := by
-  simp only [mem_ker_diagBlocks_iff, coe_reindex, Equiv.coe_reindexGL, submatrix_apply,
-    e.forall_congr_left, Function.comp_apply, Matrix.one_apply, e.symm.injective.eq_iff]
+  rw [mem_ker_diagBlocks_iff, mem_ker_diagBlocks_iff]
+  simp [e.forall_congr_left, Matrix.one_apply]
 
 end Reindex
 
