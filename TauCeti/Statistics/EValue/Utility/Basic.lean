@@ -11,7 +11,9 @@ public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Topology.Instances.EReal.Lemmas
 public import TauCeti.Data.EReal.Module
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
+import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Convex.Deriv
+import TauCeti.Analysis.Convex.ContinuousFDeriv
 import TauCeti.Analysis.Convex.ENNReal
 import TauCeti.Analysis.Convex.Strong
 import TauCeti.Topology.Instances.ENNReal.Dense
@@ -34,7 +36,7 @@ defines this derivative at all points of `[0, ∞]` and proves the inequalities 
 * `TauCeti.EVarUtility.real`: the real function of a utility.
 * `TauCeti.EVarUtility.deriv`: the derivative, extended to `0` and `∞` by its limits.
 * `TauCeti.EVarUtility.ofConcaveOn`: a utility from a continuous function on `[0, ∞]` which is given
-  on `(0, ∞)` by a nondecreasing concave `C¹` real function.
+  on `(0, ∞)` by a nondecreasing, concave and differentiable real function.
 
 ## Main statements
 
@@ -44,8 +46,8 @@ defines this derivative at all points of `[0, ∞]` and proves the inequalities 
 * `TauCeti.EVarUtility.deriv_eq_of_hasDerivAt`: it is the only continuous function on `[0, ∞]` which
   is the derivative of the real function on `(0, ∞)`.
 * `TauCeti.EVarUtility.le_add_deriv_mul_sub`: the tangent inequality
-  `U x ≤ U y + U.deriv y * (x - y)`, for all `x` and `y` in `[0, ∞]` for which the right side is not
-  an indeterminate form.
+  `U x ≤ U y + U.deriv y * (x - y)`, for all `x` and `y` in `[0, ∞]` for which the two terms of
+  the right side are not opposite infinities.
 * `TauCeti.EVarUtility.deriv_mul_sub_add_deriv_mul_sub_nonneg`,
   `TauCeti.EVarUtility.deriv_mul_sub_add_deriv_mul_sub_pos`: the monotonicity of the derivative, as
   the sign of `U.deriv x * (y - x) + U.deriv y * (x - y)`.
@@ -150,7 +152,7 @@ theorem monotoneOn_real : MonotoneOn U.real (Ioi 0) := fun x hx y hy hxy ↦ by
 
 /-- The real function of a utility is concave on `(0, ∞)`. -/
 theorem concaveOn_real : ConcaveOn ℝ (Ioi 0) U.real :=
-  (concaveOn_ennreal_ereal_iff U.continuous fun _ ↦ U.apply_ofReal).1 U.concaveOn
+  (U.continuous.concaveOn_ennreal_ereal_iff fun _ ↦ U.apply_ofReal).1 U.concaveOn
 
 /-- The real function of a utility is continuously differentiable on `(0, ∞)`. -/
 theorem contDiffOn_real : ContDiffOn ℝ 1 U.real (Ioi 0) := U.contDiffOn'
@@ -176,10 +178,12 @@ theorem real_le_add_deriv_mul_sub {x y : ℝ} (hx : 0 < x) (hy : 0 < y) :
   simpa [mul_comm] using h
 
 /-- The utility given by a continuous function `f` on `[0, ∞]` and a nondecreasing, concave and
-continuously differentiable real function `g` on `(0, ∞)`, if `f` and `g` are equal on `(0, ∞)`. -/
+differentiable real function `g` on `(0, ∞)`, if `f` and `g` are equal on `(0, ∞)`. The derivative
+of `g` is continuous, since `g` is concave. -/
 def ofConcaveOn (f : ℝ≥0∞ → EReal) (g : ℝ → ℝ) (hf : Continuous f)
     (hfg : ∀ x, 0 < x → f (ENNReal.ofReal x) = g x) (hg_mono : MonotoneOn g (Ioi 0))
-    (hg_concave : ConcaveOn ℝ (Ioi 0) g) (hg_diff : ContDiffOn ℝ 1 g (Ioi 0)) : EVarUtility where
+    (hg_concave : ConcaveOn ℝ (Ioi 0) g) (hg_diff : DifferentiableOn ℝ g (Ioi 0)) :
+    EVarUtility where
   toFun := f
   finite' x h0 htop := by
     rw [← ENNReal.ofReal_toReal htop, hfg _ (ENNReal.toReal_pos h0 htop)]
@@ -190,14 +194,19 @@ def ofConcaveOn (f : ℝ≥0∞ → EReal) (g : ℝ → ℝ) (hf : Continuous f)
     rw [hfg x hx, hfg y hy, EReal.coe_le_coe_iff]
     exact hg_mono hx hy ((ENNReal.ofReal_le_ofReal_iff (le_of_lt hy)).1 hxy)
   continuous' := hf
-  concaveOn' := (concaveOn_ennreal_ereal_iff hf hfg).2 hg_concave
-  contDiffOn' := hg_diff.congr fun x hx ↦ by simp [hfg x hx]
+  concaveOn' := (hf.concaveOn_ennreal_ereal_iff hfg).2 hg_concave
+  contDiffOn' := by
+    have h : ContDiffOn ℝ (0 + 1) (-g) (Ioi 0) :=
+      (contDiffOn_succ_iff_fderiv_of_isOpen isOpen_Ioi).2 ⟨hg_diff.neg, by simp,
+        contDiffOn_zero.2 (hg_concave.neg.continuousOn_fderiv isOpen_Ioi hg_diff.neg)⟩
+    rw [zero_add] at h
+    exact h.neg.congr fun x hx ↦ by simp [hfg x hx]
 
 section ofConcaveOn
 
 variable {f : ℝ≥0∞ → EReal} {g : ℝ → ℝ} (hf : Continuous f)
   (hfg : ∀ x, 0 < x → f (ENNReal.ofReal x) = g x) (hg_mono : MonotoneOn g (Ioi 0))
-  (hg_concave : ConcaveOn ℝ (Ioi 0) g) (hg_diff : ContDiffOn ℝ 1 g (Ioi 0))
+  (hg_concave : ConcaveOn ℝ (Ioi 0) g) (hg_diff : DifferentiableOn ℝ g (Ioi 0))
 
 /-- The values of the utility `EVarUtility.ofConcaveOn f g`. -/
 @[simp]
@@ -237,11 +246,11 @@ theorem tendsto_deriv_real_nhdsGT_zero :
 function. -/
 theorem tendsto_deriv_real_atTop :
     Tendsto (fun x ↦ ((_root_.deriv U.real x : ℝ) : EReal)) atTop (𝓝 (U.deriv ∞)) := by
-  have h : Antitone fun x ↦ ((_root_.deriv U.real (max x 1) : ℝ) : EReal) :=
-    fun x y hxy ↦ EReal.coe_le_coe_iff.2 (U.antitoneOn_deriv_real (by simp) (by simp)
-      (max_le_max_right 1 hxy))
-  have h' := (tendsto_atTop_iInf h).congr' <| (eventually_ge_atTop 1).mono fun x hx ↦ by
-    rw [max_eq_left hx]
+  have h : Antitone fun x : Ioi (0 : ℝ) ↦ ((_root_.deriv U.real x : ℝ) : EReal) :=
+    EReal.coe_strictMono.monotone.comp_antitone fun x y hxy ↦
+      U.antitoneOn_deriv_real x.property y.property hxy
+  have h' := (tendsto_comp_val_Ioi_atTop (f := fun x ↦ ((_root_.deriv U.real x : ℝ) : EReal))).1
+    (tendsto_atTop_iInf h)
   rwa [EVarUtility.deriv, ite_eq_right ENNReal.top_ne_zero, ite_eq_left rfl, h'.limsup_eq]
 
 /-- The derivative of a utility is continuous on `[0, ∞]`. -/
@@ -255,8 +264,8 @@ theorem continuous_deriv : Continuous U.deriv := by
   · have htop : ∀ᶠ y : ℝ≥0∞ in 𝓝[≠] 0, y ≠ ∞ :=
       eventually_nhdsWithin_of_eventually_nhds (isOpen_ne.mem_nhds ENNReal.zero_ne_top)
     have hreal : Tendsto ENNReal.toReal (𝓝[≠] 0) (𝓝[>] 0) := by
-      refine tendsto_nhdsWithin_iff.2
-        ⟨(ENNReal.tendsto_toReal ENNReal.zero_ne_top).mono_left nhdsWithin_le_nhds, ?_⟩
+      refine tendsto_nhdsWithin_iff.2 ⟨by simpa only [ENNReal.toReal_zero] using
+        (ENNReal.tendsto_toReal ENNReal.zero_ne_top).mono_left nhdsWithin_le_nhds, ?_⟩
       filter_upwards [self_mem_nhdsWithin, htop] with y hy hy' using ENNReal.toReal_pos hy hy'
     refine continuousAt_iff_punctured_nhds.2 <|
       (U.tendsto_deriv_real_nhdsGT_zero.comp hreal).congr' ?_
@@ -265,8 +274,9 @@ theorem continuous_deriv : Continuous U.deriv := by
   · have h0 : ∀ᶠ y : ℝ≥0∞ in 𝓝[≠] ∞, y ≠ 0 :=
       eventually_nhdsWithin_of_eventually_nhds (isOpen_ne.mem_nhds ENNReal.top_ne_zero)
     have hcoe : Tendsto ((↑) : ℝ≥0∞ → EReal) (𝓝[≠] ∞) (𝓝[≠] ⊤) :=
-      tendsto_nhdsWithin_iff.2 ⟨(continuous_coe_ennreal_ereal.tendsto ∞).mono_left
-        nhdsWithin_le_nhds, eventually_nhdsWithin_of_forall fun y hy ↦ by simpa using hy⟩
+      tendsto_nhdsWithin_iff.2 ⟨by simpa only [EReal.coe_ennreal_top] using
+        (continuous_coe_ennreal_ereal.tendsto ∞).mono_left nhdsWithin_le_nhds,
+        eventually_nhdsWithin_of_forall fun y hy ↦ by simpa using hy⟩
     refine continuousAt_iff_punctured_nhds.2 <| (U.tendsto_deriv_real_atTop.comp
       (EReal.tendsto_toReal_atTop.comp hcoe)).congr' ?_
     filter_upwards [self_mem_nhdsWithin, h0] with y hy hy'
@@ -321,12 +331,10 @@ theorem deriv_ne_top {x : ℝ≥0∞} (hx : x ≠ 0) : U.deriv x ≠ ⊤ := by
 
 /-- If the derivative of a utility is strictly antitone on `(0, ∞)`, it is so on `[0, ∞]`. -/
 theorem strictAnti_deriv (hU : StrictAntiOn U.deriv (Ioo 0 ∞)) : StrictAnti U.deriv := by
-  intro x y hxy
-  obtain ⟨z, hxz, hzy⟩ := exists_between hxy
-  obtain ⟨w, hzw, hwy⟩ := exists_between hzy
-  have hz : 0 < z := hxz.bot_lt
-  exact ((U.antitone_deriv hwy.le).trans_lt (hU ⟨hz, hzy.trans_le le_top⟩
-    ⟨hz.trans hzw, hwy.trans_le le_top⟩ hzw)).trans_le (U.antitone_deriv hxz.le)
+  have hd : Dense (Ioo (0 : ℝ≥0∞) ∞) := by
+    rw [dense_iff_closure_eq, closure_Ioo ENNReal.zero_ne_top]
+    exact Icc_bot_top
+  exact hd.strictMono_of_monotone (β := ERealᵒᵈ) U.antitone_deriv.dual_right hU.dual_right
 
 /-- If a utility is finite at `∞`, for example if it is bounded above by a real number, then its
 derivative vanishes at `∞`. -/
@@ -409,9 +417,10 @@ theorem apply_zero_ne_bot (h : U.deriv 0 ≠ ⊤) : U 0 ≠ ⊥ := fun h0 ↦ by
   exact U.ne_bot (by simp) this
 
 /-- **The tangent inequality** for a utility. The point `y` where the tangent is taken and the
-point `x` are arbitrary in `[0, ∞]`. The two hypotheses say that the right side is not an
-indeterminate form. They cannot be dropped: for the logarithm and `y = 0 < x`, the right side is
-`-∞ + ∞ = -∞`. -/
+point `x` are arbitrary in `[0, ∞]`. The two hypotheses say that the terms `U y` and
+`U.deriv y * (x - y)` are not opposite infinities. They cannot be dropped: for the logarithm and
+`y = 0 < x`, the right side is `-∞ + ∞ = -∞`. The difference `x - y` and the product are not
+restricted, and have their values in `EReal`: `∞ - ∞ = -∞` and `0 * (-∞) = 0`. -/
 theorem le_add_deriv_mul_sub {x y : ℝ≥0∞}
     (h₁ : U y ≠ ⊥ ∨ U.deriv y * ((x : EReal) - y) ≠ ⊤)
     (h₂ : U y ≠ ⊤ ∨ U.deriv y * ((x : EReal) - y) ≠ ⊥) :

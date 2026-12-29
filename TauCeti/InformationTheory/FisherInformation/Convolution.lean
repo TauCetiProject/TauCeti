@@ -7,6 +7,7 @@ module
 
 public import TauCeti.InformationTheory.FisherInformation.SmoothedDensity
 import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Data.ENNReal.HarmonicSum
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 
 /-!
@@ -302,13 +303,7 @@ theorem inv_locationFisherInformation_smoothedDensity_add_le [IsProbabilityMeasu
       field_simp
       ring
     rw [ha, hb, hval] at h
-    rw [ha, hb, ← ENNReal.ofReal_inv_of_pos hA, ← ENNReal.ofReal_inv_of_pos hB,
-      ← ENNReal.ofReal_add (by positivity) (by positivity)]
-    refine le_of_eq_of_le ?_ (ENNReal.inv_le_inv.2 h)
-    rw [← ENNReal.ofReal_inv_of_pos (by positivity)]
-    congr 1
-    field_simp
-    ring
+    rwa [ha, hb, ENNReal.le_inv_iff_le_inv, ENNReal.inv_inv_ofReal_add_inv_ofReal hA hB]
 
 end Sum
 

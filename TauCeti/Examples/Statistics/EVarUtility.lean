@@ -45,7 +45,7 @@ noncomputable def negInv : EVarUtility :=
         EReal.coe_neg])
     (fun x (hx : 0 < x) y _ hxy ↦ neg_le_neg (by gcongr))
     (neg_convexOn_iff.1 (by simpa [Pi.neg_def] using convexOn_zpow (𝕜 := ℝ) (-1)))
-    fun x hx ↦ (contDiffAt_inv ℝ (ne_of_gt hx)).neg.contDiffWithinAt
+    fun x hx ↦ (hasDerivAt_inv (ne_of_gt hx)).differentiableAt.neg.differentiableWithinAt
 
 /-- The values of `negInv`. -/
 theorem negInv_apply (x : ℝ≥0∞) : negInv x = -((x⁻¹ : ℝ≥0∞) : EReal) :=
@@ -74,7 +74,7 @@ example : negInv.deriv 0 = ⊤ := by simp [deriv_negInv]
 /-- The constant function `0`, as a utility. -/
 noncomputable def zero : EVarUtility :=
   ofConcaveOn (fun _ ↦ 0) (fun _ ↦ 0) continuous_const (fun _ _ ↦ EReal.coe_zero.symm)
-    monotoneOn_const (concaveOn_const 0 (convex_Ioi 0)) contDiffOn_const
+    monotoneOn_const (concaveOn_const 0 (convex_Ioi 0)) (differentiableOn_const 0)
 
 /-- The values of `zero`. -/
 theorem zero_apply (x : ℝ≥0∞) : zero x = 0 := ofConcaveOn_apply ..
