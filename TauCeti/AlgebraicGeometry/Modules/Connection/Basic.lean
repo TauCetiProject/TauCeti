@@ -18,8 +18,9 @@ connection on `M` along `d` is an additive map of sheaves `∇ : M → Ω ⊗ M`
 the functions `a` with `da = 0`.
 
 For a morphism of schemes `f : X ⟶ S` and the universal derivation `d : 𝒪_X → Ω¹_{X/S}` this is a
-connection relative to `f`, which is linear over functions pulled back from `S`. Such connections
-are the coefficients of relative de Rham cohomology, and the Gauss-Manin connection is one of them.
+connection relative to `f`, which is linear over functions pulled back from `S`.
+Integrable connections (those with zero curvature) serve as coefficients for relative de Rham
+cohomology. The definition here does not impose integrability.
 Other derivations give other notions, for example connections with logarithmic poles.
 
 The forms stand on the left, as in the references. The analogous notion for a module over a ring is
@@ -105,8 +106,9 @@ private def unitHom : (𝟙_ X.Modules).presheaf ⟶ (Ω ⊗ 𝟙_ X.Modules).pr
 private theorem unitHom_app (U : X.Opens) (a : Γ(X, U)) :
     (unitHom D).app (op U) a =
       tmulRight Ω (L := 𝟙_ X.Modules) (1 : Γ(X, U)) (D.d (X := op U) a) := by
+  -- Identify sections of the unit module with functions to evaluate the composite in AddCommGrpCat.
   change ((ρ_ Ω).inv.mapPresheaf.app (op U)) (D.toPresheafHom.app (op U) a) = _
-  rw [Derivation'.toPresheafHom_app]
+  rw [PresheafOfModulesOfCommRing.Derivation.toPresheafHom_app]
   exact rightUnitor_inv_app_eq_tmulRight Ω _
 
 variable (D) in

@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.PowerSeries.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
 public import TauCeti.Algebra.Category.CommAlgCat.Perfect.Colimits
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.AffineSpace
 import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.FieldTheory.Perfect
 import TauCeti.RingTheory.Perfect.ValuationRing
@@ -18,7 +19,8 @@ import TauCeti.RingTheory.PowerSeries.Basic
 
 The affine line, as a functor on perfect algebras of characteristic `p` over a commutative ring `R`,
 sends `S` to its underlying set (`TauCeti.CommAlgCat.PerfectFpAlgCat.affineLine`). Natural maps from
-a functor `X` to the affine line are the regular functions on `X`.
+a functor `X` to the affine line are the regular functions on `X`. The affine space with coordinates
+indexed by `ι` sends `S` to `ι → S` (`TauCeti.CommAlgCat.PerfectFpAlgCat.affineSpace`).
 
 Over a perfect field `k` of characteristic `p`, the perfect affine line is the spectrum of the
 perfection `A` of `k[t]`, and the germ of the perfect projective line at infinity is the spectrum of
@@ -32,6 +34,8 @@ projective line to `X`, given by a family over `A` and an extension of its gener
 ## Main definitions
 
 * `TauCeti.CommAlgCat.PerfectFpAlgCat.affineLine`: the affine line on perfect algebras.
+* `TauCeti.CommAlgCat.PerfectFpAlgCat.affineSpace`: the affine space on perfect algebras with a
+  given set of coordinates.
 
 ## Main results
 
@@ -51,7 +55,7 @@ public section
 open CategoryTheory CommAlgCat
 open scoped Polynomial PowerSeries
 
-universe w u
+universe w v u
 
 /-- The version of `Polynomial.eval_zero_eq_constantCoeff_of_eval₂_eq` for the perfections `A` of
 `k[X]` and `V` of `k⟦X⟧`: if `x : A`, evaluated at `t`, and `y : V` have the same image in `E`, then
@@ -105,6 +109,30 @@ variable (p : ℕ)
 underlying set. Natural maps `X ⟶ affineLine p R` are the regular functions on `X`. -/
 abbrev affineLine (R : Type u) [CommRing R] : PerfectFpAlgCat.{w} p R ⥤ Type w :=
   ObjectProperty.ι _ ⋙ forget _
+
+/-- The affine space with coordinates indexed by `ι` on perfect `R`-algebras of characteristic `p`:
+it sends an algebra `S` to the set of functions `ι → S`. Natural maps `X ⟶ affineSpace p R ι` are
+families of regular functions on `X` indexed by `ι`. -/
+abbrev affineSpace (R : Type u) [CommRing R] (ι : Type v) :
+    PerfectFpAlgCat.{w} p R ⥤ Type (max v w) :=
+  ObjectProperty.ι _ ⋙ opOp (CommAlgCat.{w} R) ⋙ FunctorOfPoints.affineSpaceFunctor.{u, v, w} R ι
+
+section AffineSpace
+
+variable {p} {R : Type u} [CommRing R] {ι : Type v} {S T : PerfectFpAlgCat.{w} p R}
+
+/-- The points of the affine space over `S` are the functions `ι → S`. Not `@[simp]`: `simp` already
+unfolds the composite through `Functor.comp_obj`. -/
+theorem affineSpace_obj : (affineSpace.{w} p R ι).obj S = (ι → S.obj) :=
+  rfl
+
+/-- A map `f : S ⟶ T` acts on the points of the affine space by `t ↦ f ∘ t`. Not `@[simp]`: `simp`
+already unfolds the composite through `Functor.comp_map`. -/
+theorem affineSpace_map_apply (f : S ⟶ T) (t : ι → S.obj) :
+    (affineSpace.{w} p R ι).map f t = f.hom.hom ∘ t :=
+  rfl
+
+end AffineSpace
 
 variable (k : Type u) [Field k] [CharP k p] [PerfectRing k p]
 

@@ -43,6 +43,8 @@ from all the others.
 * `SimpleGraph.binomialRandom_real_exists_componentSize_mem_Icc_le`: the same for some component.
 * `SimpleGraph.exists_isBigO_binomialRandom_real_exists_componentSize_mem_Icc`: the gap in the
   component sizes of `G(n, p_n)`.
+* `SimpleGraph.exists_isBigO_binomialRandom_real_exists_componentSize_mem_Icc_of_tendsto`: the same
+  gap when `n p_n` converges to `c`, from either side.
 
 ## References
 
@@ -54,6 +56,7 @@ public section
 
 open Asymptotics Filter Finset MeasureTheory ProbabilityTheory Real unitInterval
   TauCeti.Probability
+open scoped Topology
 
 namespace SimpleGraph
 
@@ -204,5 +207,26 @@ theorem exists_isBigO_binomialRandom_real_exists_componentSize_mem_Icc {c ζ α 
   rw [hexp, ← mul_div_assoc, hmul, div_eq_inv_mul]
   gcongr
   exact le_abs_self δ
+
+/-- **The gap in the component sizes when `n p_n` converges.** Let `ζ > 0` solve `1 - ζ = e^(-c ζ)`,
+let `α < ζ`, and let `n p n` converge to `c`, from either side. For every `δ` there is `K > 0` such
+that the probability that some component of `G(n, p n)` has between `K log n` and `α n` vertices is
+`O(n ^ (-δ))`. -/
+theorem exists_isBigO_binomialRandom_real_exists_componentSize_mem_Icc_of_tendsto {c ζ α : ℝ}
+    (hζ0 : 0 < ζ) (hζ : 1 - ζ = exp (-(c * ζ))) (hα : α < ζ) {p : ℕ → I}
+    (hp : Tendsto (fun n : ℕ ↦ n * (p n : ℝ)) atTop (𝓝 c)) (δ : ℝ) :
+    ∃ K : ℝ, 0 < K ∧ (fun n : ℕ ↦ G(Fin n, p n).real
+        {G | ∃ v, (G.componentSize v : ℝ) ∈ Set.Icc (K * log n) (α * n)}) =O[atTop]
+      fun n : ℕ ↦ (n : ℝ) ^ (-δ) := by
+  obtain ⟨β, hβ, hβζ⟩ := exists_between (max_lt hα hζ0)
+  obtain ⟨hαβ, hβ0⟩ := max_lt_iff.1 hβ
+  have hlt := lt_one_sub_exp_neg_mul hβ0 hβζ (by linarith)
+  have hβ1 : 0 < 1 - β := (exp_pos (-(c * β))).trans (by linarith)
+  -- The number `c' < c` whose root is `β` is a lower bound for `n p n` when `n` is large.
+  refine exists_isBigO_binomialRandom_real_exists_componentSize_mem_Icc (c := -log (1 - β) / β)
+    (by rw [div_mul_cancel₀ _ hβ0.ne', neg_neg, exp_log hβ1]) hαβ ?_ δ
+  refine (hp.eventually_const_lt ?_).mono fun _ ↦ le_of_lt
+  rw [div_lt_iff₀ hβ0, neg_lt, lt_log_iff_exp_lt hβ1]
+  linarith
 
 end SimpleGraph
