@@ -9,21 +9,25 @@ public import TauCeti.Probability.Process.SimpleProcess.Basic
 import TauCeti.Probability.Process.SimpleProcess.ElementaryPredictableSet
 import TauCeti.Probability.Process.SimpleProcess.Map
 import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.Stopping
 
 /-!
 # Stopping the elementary stochastic integral
 
-Let `ρ` be a stopping time with finitely many values, bounded by some time `u`. Then the indicator
-of the stochastic interval `⟦⊥, ρ⟧` is a simple process, and so is its product with any simple
-process `V`. This file shows that the elementary integral of this product is the elementary integral
-of `V` stopped at `ρ`: stopping the integral is stopping the integrand.
+Let `ρ` be a stopping time with finitely many values, possibly infinite, and let `V` be a simple
+process. Then the product of `V` with the indicator of the stochastic interval `⟦⊥, ρ⟧` is a simple
+process. This file shows that the elementary integral of this product is the elementary integral of
+`V` stopped at `ρ`: stopping the integral is stopping the integrand.
+
+If `ρ` is bounded by some time, the indicator of `⟦⊥, ρ⟧` is itself a simple process. The general
+case reduces to this one, since `V` vanishes after the last of its finitely many endpoints.
 
 No topology on the time index, and no regularity of the integrator, is needed.
 
 ## Main statements
 
-* `MeasureTheory.IsStoppingTime.exists_simpleProcess_eq_indicator`: the indicator of `⟦⊥, ρ⟧` is a
-  simple process, whose elementary integral against `X` is `X^ρ - X ⊥`.
+* `MeasureTheory.IsStoppingTime.exists_simpleProcess_eq_indicator`: for a bounded time `ρ`, the
+  indicator of `⟦⊥, ρ⟧` is a simple process, whose elementary integral against `X` is `X^ρ - X ⊥`.
 * `MeasureTheory.IsStoppingTime.exists_simpleProcess_integral_eq_stoppedProcess`: for a simple
   process `V`, the process `1_{⟦⊥, ρ⟧} V` is simple, and its elementary integral is that of `V`
   stopped at `ρ`.
@@ -89,25 +93,46 @@ theorem exists_simpleProcess_eq_indicator (hρ : IsStoppingTime 𝓕 ρ) (hfin :
       rw [stoppedProcess_of_eq hr.symm, WithTop.untopD_coe]
     simp [ElementaryPredictableSet.I_IocProd, ElementaryPredictableSet.set_IocProd, hX, ← hr]
 
-/-- For a simple process `V` and a stopping time `ρ ≤ u` with finitely many values, the process
-`1_{⟦⊥, ρ⟧} V` is simple, and its elementary integral is the elementary integral of `V` stopped at
-`ρ`. -/
+/-- For a simple process `V` and a stopping time `ρ` with finitely many values, possibly infinite,
+the process `1_{⟦⊥, ρ⟧} V` is simple, and its elementary integral is the elementary integral of `V`
+stopped at `ρ`. -/
 theorem exists_simpleProcess_integral_eq_stoppedProcess (hρ : IsStoppingTime 𝓕 ρ)
-    (hfin : (range ρ).Finite) (hu : ∀ ω, ρ ω ≤ u) (B : E →L[ℝ] F →L[ℝ] G) (X : ι → Ω → F)
+    (hfin : (range ρ).Finite) (B : E →L[ℝ] F →L[ℝ] G) (X : ι → Ω → F)
     (V : SimpleProcess E 𝓕) :
     ∃ W : SimpleProcess E 𝓕,
       uncurry ⇑W = {p : ι × Ω | (p.1 : WithTop ι) ≤ ρ p.2}.indicator (uncurry ⇑V) ∧
         (W ●[B] X) = stoppedProcess (V ●[B] X) ρ := by
   classical
-  obtain ⟨K, hK, hK_int⟩ := hρ.exists_simpleProcess_eq_indicator (G := G) hfin hu
+  -- `V` vanishes after its last endpoint `T`, so `ρ` can be replaced by `min ρ T`
+  let T : ι := V.value.support.sup Prod.snd
+  have hT {p : ι × ι} (hp : p ∈ V.value.support) : p.2 ≤ T := Finset.le_sup (f := Prod.snd) hp
+  have hfinT : (range fun ω ↦ min (ρ ω) (T : WithTop ι)).Finite := by
+    rw [range_comp' (min · (T : WithTop ι)) ρ]
+    exact hfin.image _
+  obtain ⟨K, hK, hK_int⟩ := (hρ.min_const T).exists_simpleProcess_eq_indicator (G := G) hfinT
+    fun ω ↦ min_le_right _ _
   refine ⟨.map₂ (ContinuousLinearMap.lsmul ℝ ℝ) K V, ?_, ?_⟩
   · ext ⟨t, ω⟩
-    have hK : K t ω = {p : ι × Ω | (p.1 : WithTop ι) ≤ ρ p.2}.indicator 1 (t, ω) :=
+    have hK : K t ω = {p : ι × Ω | (p.1 : WithTop ι) ≤ min (ρ p.2) T}.indicator 1 (t, ω) :=
       congrFun hK (t, ω)
-    simp [SimpleProcess.coe_map₂, hK, indicator_apply, uncurry]
-  · rw [← SimpleProcess.integral_assoc (B₁ := ContinuousLinearMap.lsmul ℝ ℝ) (B₂ := B)
+    rcases le_or_gt t T with ht | ht
+    · simp [SimpleProcess.coe_map₂, hK, indicator_apply, uncurry, ht]
+    · have hV : V t ω = 0 := by
+        rw [V.apply_of_ne_bot (bot_le.trans_lt ht).ne']
+        exact Finset.sum_eq_zero fun p hp ↦
+          indicator_of_notMem (fun h ↦ (h.2.trans (hT hp)).not_gt ht) _
+      simp [SimpleProcess.coe_map₂, hV, indicator_apply, uncurry]
+  · have hV : stoppedProcess (V ●[B] X) (fun _ ↦ (T : WithTop ι)) = (V ●[B] X) := by
+      ext t ω
+      rw [stoppedProcess_of_eq rfl, WithTop.untopD_coe, SimpleProcess.integral_apply,
+        SimpleProcess.integral_apply]
+      refine Finset.sum_congr rfl fun p hp ↦ ?_
+      rw [← min_assoc, ← min_assoc, min_eq_left (hT hp),
+        min_eq_left ((V.le_of_mem_support_value p hp).trans (hT hp))]
+    rw [← SimpleProcess.integral_assoc (B₁ := ContinuousLinearMap.lsmul ℝ ℝ) (B₂ := B)
       (fun x y z ↦ by simp)]
     ext t ω
-    rw [hK_int, SimpleProcess.integral_bot, Pi.zero_apply, sub_zero]
+    rw [hK_int, SimpleProcess.integral_bot, Pi.zero_apply, sub_zero,
+      ← stoppedProcess_stoppedProcess', hV]
 
 end MeasureTheory.IsStoppingTime

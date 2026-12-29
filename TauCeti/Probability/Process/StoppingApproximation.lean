@@ -24,10 +24,7 @@ with finitely many values
 (`MeasureTheory.IsStoppingTime.exists_seq_antitone_finite_range_tendsto`): the approximating times
 are the least points above it of growing finite sets of times. If the stopping time is bounded by
 `t`, they can be chosen bounded by `t`
-(`MeasureTheory.IsStoppingTime.exists_seq_antitone_finite_range_tendsto_of_le_const`). In general
-they can be chosen each bounded by some time, at the price of only approximating `τ` from above
-before every fixed time
-(`MeasureTheory.IsStoppingTime.exists_seq_bounded_finite_range_tendsto_min`). The values of
+(`MeasureTheory.IsStoppingTime.exists_seq_antitone_finite_range_tendsto_of_le_const`). The values of
 an almost surely right-continuous process along times which tend to a finite time and are eventually
 above it converge almost surely (`TauCeti.ae_tendsto_stoppedValue_of_tendsto_of_le`). The rest of
 the file concerns the time index `ℝ≥0`, where the dyadic grids give an explicit approximation.
@@ -338,30 +335,6 @@ theorem exists_seq_antitone_finite_range_tendsto_of_le_const {Ω ι : Type*} [Li
     exact (hfin n).image _
   · simpa only [min_eq_left (hb ω)] using
       (hlim ω).min (tendsto_const_nhds (x := (t : WithTop ι)))
-
-/-- On a second-countable linear order, a stopping time `τ` is approximated by stopping times `ρ n`
-with finitely many values, each bounded by some time, such that `min t (ρ n)` tends to `min t τ`
-from above for every time `t`. The times `ρ n` themselves need not be above `τ`. -/
-theorem exists_seq_bounded_finite_range_tendsto_min {Ω ι : Type*} [LinearOrder ι] [Nonempty ι]
-    [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω}
-    {ℱ : Filtration ι mΩ} {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) :
-    ∃ ρ : ℕ → Ω → WithTop ι, (∀ n, IsStoppingTime ℱ (ρ n)) ∧ (∀ n, (range (ρ n)).Finite) ∧
-      (∀ n, ∃ u : ι, ∀ ω, ρ n ω ≤ u) ∧
-      ∀ (t : ι) ω, Tendsto (fun n ↦ min (t : WithTop ι) (ρ n ω)) atTop
-        (𝓝[≥] min (t : WithTop ι) (τ ω)) := by
-  obtain ⟨σ, hσ, hfin, -, hle, hlim⟩ := hτ.exists_seq_antitone_finite_range_tendsto
-  obtain ⟨u, -, hu⟩ := exists_seq_monotone_tendsto_atTop_atTop ι
-  have h_eq (t : ι) (ω : Ω) :
-      ∀ᶠ n in atTop, min (t : WithTop ι) (min (σ n ω) (u n)) = min (t : WithTop ι) (σ n ω) := by
-    filter_upwards [hu.eventually_ge_atTop t] with n hn
-    rw [min_comm (σ n ω), ← min_assoc, min_eq_left (WithTop.coe_le_coe.2 hn)]
-  refine ⟨fun n ω ↦ min (σ n ω) (u n), fun n ↦ (hσ n).min_const (u n), fun n ↦ ?_,
-    fun n ↦ ⟨u n, fun ω ↦ min_le_right _ _⟩, fun t ω ↦ tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩⟩
-  · rw [range_comp' (min · (u n : WithTop ι)) (σ n)]
-    exact (hfin n).image _
-  · exact (tendsto_const_nhds.min (hlim ω)).congr' ((h_eq t ω).mono fun n hn ↦ hn.symm)
-  · filter_upwards [h_eq t ω] with n hn
-    exact hn ▸ min_le_min_left _ (hle n ω)
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ}
   {τ : Ω → WithTop ℝ≥0}

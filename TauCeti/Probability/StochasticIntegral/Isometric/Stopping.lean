@@ -28,14 +28,14 @@ martingale, up to indistinguishability, and its distance to `N` in `ℳ²(G)` is
 `‖B‖ ‖1_{⟧τ, ∞⟦} V‖_{L²(ν)}`.
 
 The stopping time may take the value `⊤`, and the filtration is not assumed to be right-continuous.
-The equality is an explicit computation for a simple process `V` and a bounded stopping time
-with finitely many values
+The equality is an explicit computation for a simple process `V` and a stopping time with finitely
+many values
 (`MeasureTheory.IsStoppingTime.exists_simpleProcess_integral_eq_stoppedProcess`). It passes to the
 limit simultaneously in `V` and in `τ`
-(`TauCeti.SquareIntegrable.indist_stoppedProcess_of_tendsto`): along a subsequence, the paths of a
+(`Filter.Tendsto.indist_stoppedProcess_of_tendsto`): along a subsequence, the paths of a
 convergent sequence of `ℳ²(G)` converge almost surely, uniformly in time; the paths are
-right-continuous; and `τ` is approximated by bounded stopping times `ρ n` with finitely many values
-such that, for each time `t`, `t ∧ ρ n` tends to `t ∧ τ` from above.
+right-continuous; and `τ` is the decreasing limit of stopping times `ρ n` with finitely many values,
+so that, for each time `t`, `t ∧ ρ n` tends to `t ∧ τ` from above.
 
 ## Main statements
 
@@ -88,14 +88,17 @@ theorem stoppedProcess_stochasticIntegralL2_indist_indicatorCLM (hτ : IsStoppin
     stoppedProcess (stochasticIntegralL2 B hM ν V) τ ≡ᵐ[P]
       stochasticIntegralL2 B hM ν
         (L2Predictable.indicatorCLM hτ.measurableSet_predictable_ge V) := by
-  obtain ⟨ρ, hρ, hfin, hbdd, hρτ⟩ := hτ.exists_seq_bounded_finite_range_tendsto_min
-  choose u hu using hbdd
+  obtain ⟨ρ, hρ, hfin, -, hle, hlim⟩ := hτ.exists_seq_antitone_finite_range_tendsto
+  have hρτ (t : ι) (ω : Ω) : Tendsto (fun n ↦ min (t : WithTop ι) (ρ n ω)) atTop
+      (𝓝[≥] min (t : WithTop ι) (τ ω)) :=
+    tendsto_nhdsWithin_iff.2
+      ⟨tendsto_const_nhds.min (hlim ω), .of_forall fun n ↦ min_le_min_left _ (hle n ω)⟩
   obtain ⟨x, hx, hxV⟩ := mem_closure_iff_seq_limit.1
     (SimpleProcess.denseRange_toL2Predictable (E := E) (𝓕 := 𝓕) (ν := ν) V)
   choose U hU using hx
   obtain rfl : (fun n ↦ SimpleProcess.toL2Predictable E 𝓕 ν (U n)) = x := funext hU
   choose W hW hW_int using fun n ↦
-    (hρ n).exists_simpleProcess_integral_eq_stoppedProcess (hfin n) (hu n) B M (U n)
+    (hρ n).exists_simpleProcess_integral_eq_stoppedProcess (hfin n) B M (U n)
   have h_lim : Tendsto (fun n ↦ L2Predictable.indicatorCLM (hρ n).measurableSet_predictable_ge
       (SimpleProcess.toL2Predictable E 𝓕 ν (U n))) atTop
       (𝓝 (L2Predictable.indicatorCLM hτ.measurableSet_predictable_ge V)) :=
@@ -107,17 +110,16 @@ theorem stoppedProcess_stochasticIntegralL2_indist_indicatorCLM (hτ : IsStoppin
         hτ.measurableSet_predictable_ge
         (.of_forall fun q ↦ (hρτ q.1 q.2).eventually_le_iff_le_of_min) V) hxV
   have hI := (stochasticIntegralL2 (E := E) B hM ν).continuous
-  refine (SquareIntegrable.indist_stoppedProcess_of_tendsto ((hI.tendsto _).comp h_lim)
-    ((hI.tendsto _).comp hxV) hρτ fun n ↦ ?_).symm
+  refine (((hI.tendsto _).comp h_lim).indist_stoppedProcess_of_tendsto
+    ((hI.tendsto _).comp hxV) (.of_forall fun ω t ↦ hρτ t ω) fun n ↦ ?_).symm
   have h_class : L2Predictable.indicatorCLM (hρ n).measurableSet_predictable_ge
       (SimpleProcess.toL2Predictable E 𝓕 ν (U n)) = SimpleProcess.toL2Predictable E 𝓕 ν (W n) := by
     rw [SimpleProcess.toL2Predictable_apply, SimpleProcess.toL2Predictable_apply]
     exact L2Predictable.indicatorCLM_toL2Predictable _ _ _ _ _ (.of_eq (hW n))
   simp only [comp_apply, h_class, stochasticIntegralL2_toL2Predictable hM hν]
-  filter_upwards [SimpleProcess.coeFn_integralL2ₗ (B := B) hM (W n),
-    SimpleProcess.coeFn_integralL2ₗ (B := B) hM (U n)] with ω h₁ h₂ t
-  rw [h₁ t, hW_int n]
-  exact stoppedProcess_congr fun s _ ↦ (h₂ s).symm
+  refine (SimpleProcess.coeFn_integralL2ₗ hM (W n)).trans ?_
+  rw [hW_int n]
+  exact (SimpleProcess.coeFn_integralL2ₗ hM (U n)).symm.stoppedProcess (ρ n)
 
 /-- The stopped isometric stochastic integral is, up to indistinguishability, a square-integrable
 martingale. -/
