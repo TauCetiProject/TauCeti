@@ -13,9 +13,11 @@ import Mathlib.Algebra.Category.ModuleCat.EnoughInjectives
 import Mathlib.CategoryTheory.Abelian.Exact
 import Mathlib.CategoryTheory.Generator.Abelian
 import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
+import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Restriction
 import TauCeti.CategoryTheory.Preadditive.ModCat.Grothendieck
 import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.Balance
 import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.LongExact
+import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.Restriction
 
 /-!
 # The Tor criterion for flat modules over preadditive categories
@@ -57,15 +59,14 @@ public section
 
 open CategoryTheory Limits Opposite
 
-universe u v
+universe w u v
 
 namespace TauCeti.ModCat
 
-variable {C : Type u} [Category.{v} C] [Preadditive C] [EssentiallySmall.{v} C]
-variable {F : ModCat.{v} C}
+variable {C : Type u} [Category.{v} C] [Preadditive C]
 
-/-- Degree-one Tor against a flat left module vanishes. -/
-theorem Flat.isZero_tor_one [F.Flat] (G : ModCat.{v} Cᵒᵖ) :
+private theorem Flat.isZero_tor_one_of_same_universe [EssentiallySmall.{v} C]
+    {F : ModCat.{v} C} [F.Flat] (G : ModCat.{v} Cᵒᵖ) :
     IsZero (((tor 1).obj G).obj F) := by
   have hS := Projective.kernelShortComplex_shortExact G
   have h₂ := isZero_tor_succ_of_projective_right (Projective.kernelShortComplex G).X₂ F 0
@@ -74,10 +75,24 @@ theorem Flat.isZero_tor_one [F.Flat] (G : ModCat.{v} Cᵒᵖ) :
     (tensor.flip.obj F).map_mono (Projective.kernelShortComplex G).f
   exact (isZero_kernel_of_mono _).of_iso (hS.torOneIsoTensorKernel F h₂)
 
-/-- Positive-degree Tor against a flat left module vanishes. -/
-theorem Flat.isZero_tor_succ [F.Flat] (n : ℕ) (G : ModCat.{v} Cᵒᵖ) :
-    IsZero (((tor (n + 1)).obj G).obj F) :=
-  isZero_tor_succ_of_le Flat.isZero_tor_one n.zero_le G
+open scoped SmallModel
+
+/-- Positive-degree Tor against a flat left module vanishes in any value universe
+in which the source category is essentially small. -/
+theorem Flat.isZero_tor_succ [EssentiallySmall.{w} C] {F : ModCat.{w} C} [F.Flat]
+    (n : ℕ) (G : ModCat.{w} Cᵒᵖ) : IsZero (((tor (n + 1)).obj G).obj F) := by
+  let E := (equivSmallModel.{w} C).symm
+  have : Flat (E.restrictModCat.functor.obj F) :=
+    (E.flat_restrictModCat_functor_iff F).mpr inferInstance
+  exact (E.isZero_tor_restrictModCat_iff _ G F).mp
+    (isZero_tor_succ_of_le Flat.isZero_tor_one_of_same_universe n.zero_le _)
+
+/-- Degree-one Tor against a flat left module vanishes. -/
+theorem Flat.isZero_tor_one [EssentiallySmall.{w} C] {F : ModCat.{w} C} [F.Flat]
+    (G : ModCat.{w} Cᵒᵖ) : IsZero (((tor 1).obj G).obj F) :=
+  Flat.isZero_tor_succ 0 G
+
+variable [EssentiallySmall.{v} C] {F : ModCat.{v} C}
 
 /-- A module is flat if `Tor₁(Hom(X, -) ⧸ I, F)` vanishes for every finitely generated right
 ideal `I` of a representable `Hom(X, -)`. -/

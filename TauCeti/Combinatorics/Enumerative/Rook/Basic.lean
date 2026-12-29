@@ -59,9 +59,8 @@ the number of permutations whose graph meets a given board in a given number of 
   `EnumerativeCombinatorics/InclusionExclusion/RookPolynomial.lean`, `rookNumber_zero`,
   `rookNumber_one`, `rookNumber_eq_zero_of_card_lt`, `rookNumber_ferrersBoard_eq_zero` (here for
   any board, `Finset.rookNumber_eq_zero_of_card_image_fst_lt`), `coeff_rookPolynomial`,
-  `isNonattacking_map_iff`, `rookNumber_map`, `IsNonattacking.injOn_fst`,
-  `IsNonattacking.injOn_snd` and `card_perm_extending_of_not_isNonattacking` (here
-  `Finset.isNonattacking_of_forall_apply_eq`, for any injective function); and in
+  `isNonattacking_map_iff`, `rookNumber_map`, `IsNonattacking.injOn_fst` and
+  `IsNonattacking.injOn_snd`; and in
   `EnumerativeCombinatorics/InclusionExclusion/FerrersBoard.lean`, `IsNonattacking.insert`.
 -/
 
@@ -115,12 +114,6 @@ theorem isNonattacking_empty : (∅ : Finset (α × β)).IsNonattacking := by
 theorem isNonattacking_singleton (c : α × β) : ({c} : Finset (α × β)).IsNonattacking := by
   simp [isNonattacking_def]
 
-/-- Cells on the graph of an injective function do not attack each other. -/
-theorem isNonattacking_of_forall_apply_eq {f : α → β} (hf : Function.Injective f)
-    {C : Finset (α × β)} (hC : ∀ c ∈ C, f c.1 = c.2) : C.IsNonattacking := by
-  rw [isNonattacking_iff]
-  grind [Function.Injective]
-
 /-- Adding a new cell `c` to `C` gives a nonattacking set if and only if `C` is nonattacking and
 has no cell in the row or in the column of `c`. -/
 theorem isNonattacking_insert [DecidableEq α] [DecidableEq β] {C : Finset (α × β)} {c : α × β}
@@ -141,6 +134,15 @@ theorem isNonattacking_map_prodComm {C : Finset (α × β)} :
     (C.map (Equiv.prodComm α β).toEmbedding).IsNonattacking ↔ C.IsNonattacking := by
   simp only [isNonattacking_iff, forall_mem_map, Equiv.coe_toEmbedding, Equiv.prodComm_apply,
     Prod.fst_swap, Prod.snd_swap, Prod.swap_injective.ne_iff, and_comm]
+
+/-- A set of cells on the graph of an injective function is nonattacking. -/
+theorem isNonattacking_of_forall_apply_eq {f : α → β} (hf : Function.Injective f)
+    {C : Finset (α × β)} (hC : ∀ c ∈ C, f c.1 = c.2) : C.IsNonattacking := by
+  rw [isNonattacking_iff]
+  intro c hc d hd hcd
+  refine ⟨fun h ↦ hcd (Prod.ext h ?_), fun h ↦ hcd (Prod.ext ?_ h)⟩
+  · rw [← hC c hc, ← hC d hd, h]
+  · exact hf (by rw [hC c hc, hC d hd, h])
 
 /-! ### Rook numbers -/
 

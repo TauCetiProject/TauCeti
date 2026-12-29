@@ -160,22 +160,22 @@ theorem mem_ker_edgeDifferentialLinear_iff (R : Type*) [Semiring R] {A : Type w}
       ∀ x y : G.vertexSet, G.Reachable x y → f x = f y := by
   rw [LinearMap.mem_ker, edgeDifferentialLinear_apply, edgeDifferential_eq_zero_iff]
 
-/-- The tail-minus-head signed incidence matrix on actual edge and vertex coordinates.
-A row is zero when the two endpoints agree. -/
-def signedIncMatrix (R : Type*) [AddGroupWithOne R] [DecidableEq G.vertexSet]
-    (tail head : G.edgeSet → G.vertexSet) : Matrix G.edgeSet G.vertexSet R :=
+/-- The tail-minus-head signed incidence matrix of two endpoint maps, for instance those of a graph
+orientation on actual edge and vertex coordinates. A row is zero when the two endpoints agree. -/
+def signedIncMatrix (R : Type*) [AddGroupWithOne R] [DecidableEq V]
+    (tail head : E → V) : Matrix E V R :=
   fun e ↦ Pi.single (tail e) 1 - Pi.single (head e) 1
 
 /-- The entry of the signed incidence matrix at an edge and a vertex. -/
-theorem signedIncMatrix_apply (R : Type*) [AddGroupWithOne R] [DecidableEq G.vertexSet]
-    (tail head : G.edgeSet → G.vertexSet) (e : G.edgeSet) (v : G.vertexSet) :
+@[simp] theorem signedIncMatrix_apply (R : Type*) [AddGroupWithOne R] [DecidableEq V]
+    (tail head : E → V) (e : E) (v : V) :
     signedIncMatrix R tail head e v =
       (if tail e = v then 1 else 0) - (if head e = v then 1 else 0) := by
   simp only [signedIncMatrix, Pi.sub_apply, Pi.single_apply, eq_comm]
 
 /-- Changing the coefficient ring preserves the signed incidence matrix. -/
-theorem signedIncMatrix_map {R S : Type*} [NonAssocRing R] [NonAssocRing S]
-    [DecidableEq G.vertexSet] (φ : R →+* S) (tail head : G.edgeSet → G.vertexSet) :
+@[simp] theorem signedIncMatrix_map {R S : Type*} [NonAssocRing R] [NonAssocRing S]
+    [DecidableEq V] (φ : R →+* S) (tail head : E → V) :
     (signedIncMatrix R tail head).map φ = signedIncMatrix S tail head := by
   ext e v
   simp only [Matrix.map_apply, signedIncMatrix_apply]

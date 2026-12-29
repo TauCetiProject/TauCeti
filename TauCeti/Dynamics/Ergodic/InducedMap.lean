@@ -45,6 +45,7 @@ is, first entering `A` at time `n`, inside `B`. These sets are disjoint, so `μ 
   corresponding iterate.
 * `TauCeti.apply_inducedMap_of_comp_eq`: a function invariant under the map is invariant under the
   induced map.
+* `Function.Semiconj.semiconj_inducedMap`: first returns under a semiconjugacy.
 * `TauCeti.inducedMap_eq_iterate_and_inducedMap_iterate_eq`: the induced map swaps a
   periodic point of `A` with the only other visit of its orbit to `A` during a period.
 * `TauCeti.exists_iterate_inducedMap_eq`: visits to `A` are iterates of the induced map.
@@ -219,6 +220,13 @@ theorem apply_inducedMap_of_comp_eq {Y : Type*} {T : X → X} {f : X → Y}
   rw [inducedMap_def]
   have h : f ∘ T = f := funext hf
   simpa using congrFun (Function.iterate_invariant h (positiveReturnTime T A x).toNat) x
+
+/-- **First returns under a semiconjugacy.** If `e` carries `g` to `T`, that is, `e ∘ g = T ∘ e`,
+then it carries the first return of `g` to the preimage of `A` to the first return of `T` to `A`. -/
+theorem _root_.Function.Semiconj.semiconj_inducedMap {Y : Type*} {e : Y → X} {g : Y → Y}
+    {T : X → X} (h : Function.Semiconj e g T) (A : Set X) :
+    Function.Semiconj e (inducedMap g (e ⁻¹' A)) (inducedMap T A) := fun x ↦ by
+  rw [inducedMap_def, inducedMap_def, h.positiveReturnTime_apply, (h.iterate_right _).eq]
 
 /-- Suppose `x ∈ A` satisfies `T^[n] x = x` with `0 < n`, the orbit visits `A` at time `k`, and it
 visits `A` at no time `0 < i < n` other than `k`. Then the induced map swaps `x` and `T^[k] x`

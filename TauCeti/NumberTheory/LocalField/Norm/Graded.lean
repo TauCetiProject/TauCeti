@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.LocalField.Herbrand.Jump
 public import TauCeti.NumberTheory.LocalField.Norm.Herbrand
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Uniformizer
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
+import TauCeti.FieldTheory.Galois.Trace
 import TauCeti.NumberTheory.LocalField.Norm.PrimeDegree
 import TauCeti.NumberTheory.LocalField.TamelyRamified.Basic
 import TauCeti.NumberTheory.LocalField.UnitFiltration.Graded
@@ -146,7 +147,7 @@ theorem algebraMap_residue_norm_of_isTotallyRamified (h : IsTotallyRamified K L)
       exact Subgroup.mem_top σ
     rw [lowerRamificationGroup_def] at hσ
     exact TauCeti.IsLocalRing.residue_smul_eq_of_mem_ramificationGroup_zero _ _ hσ z
-  rw [ResidueField.algebraMap_residue, algebraMap_norm_integerRing_eq_prod_automorphisms]
+  rw [ResidueField.algebraMap_residue, IsGaloisGroup.algebraMap_norm_eq_prod (L ≃ₐ[K] L)]
   simp only [map_prod, hσ, Finset.prod_const, Finset.card_univ,
     ← Nat.card_eq_fintype_card, IsGalois.card_aut_eq_finrank]
 

@@ -92,6 +92,8 @@ comparison to generators on both sides.
   factors, which do not change the commutator.
 * `TauCeti.commutatorElement_mul_left_of_commute`: `⁅a * b, c⁆ = ⁅b, c⁆ * ⁅a, c⁆` when `a`
   commutes with `⁅b, c⁆`.
+* `Commute.commutatorElement_commutatorElement_eq`: `⁅⁅f, a⁆, g⁆ = ⁅f, g⁆` when `a * f⁻¹ * a⁻¹`
+  commutes with `g`.
 * `TauCeti.commutatorElement_mul_left_eq_mul_of_mem_zpowers`: `⁅a * b, h⁆ = ⁅a, h⁆ * ⁅b, h⁆`
   when `a` commutes with `u` and both `⁅a, h⁆` and `⁅b, h⁆` are powers of `u`.
 * `TauCeti.isConj_commutatorElement_inv_inv`: `⁅a⁻¹, b⁻¹⁆` is conjugate to `⁅a, b⁆`, by `a * b`.
@@ -153,6 +155,13 @@ theorem commutatorElement_mul_mul_eq_mul_of_commute {a b c d : G}
 theorem commutatorElement_mul_left_of_commute {a b c : G} (h : Commute a ⁅b, c⁆) :
     ⁅a * b, c⁆ = ⁅b, c⁆ * ⁅a, c⁆ := by
   rw [commutatorElement_mul_left_eq_conj_mul, h.eq, mul_inv_cancel_right]
+
+/-- If the conjugate `a * f⁻¹ * a⁻¹` commutes with `g`, then `⁅⁅f, a⁆, g⁆ = ⁅f, g⁆`. -/
+theorem _root_.Commute.commutatorElement_commutatorElement_eq {f g a : G}
+    (h : Commute (a * f⁻¹ * a⁻¹) g) : ⁅⁅f, a⁆, g⁆ = ⁅f, g⁆ := by
+  rw [show ⁅f, a⁆ = f * (a * f⁻¹ * a⁻¹) by rw [commutatorElement_def]; group,
+    commutatorElement_def, commutatorElement_def, mul_assoc f, h.eq]
+  group
 
 /-- If `a` commutes with `u` and both `⁅a, h⁆` and `⁅b, h⁆` are powers of `u`, then
 `⁅a * b, h⁆ = ⁅a, h⁆ * ⁅b, h⁆`. So `a ↦ ⁅a, h⁆` is multiplicative on the elements that commute

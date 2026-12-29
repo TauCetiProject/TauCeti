@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Sum
 import TauCeti.Algebra.Polynomial.Laurent.AlgebraMap
 import TauCeti.Algebra.TensorProduct.BaseChange
 
@@ -46,6 +48,8 @@ before they are specialized.
   terms of the image `q` of `v`, over a commutative ring and over a field.
 * `isGenericQuantumParameter_laurentParameter_pow_symmetrizer`: `vᵢ` is generic in every field into
   which `A` embeds.
+* `sum_quantumDividedPower_mul_eq_zero`: a quantum Serre relation of `U_v` between elements whose
+  divided powers lie in `U_A` is a relation between these divided powers in `U_A`.
 * `one_tmul_eq_sum_smul`: a linear relation over `A` between elements of `U_A`, checked in `U_v`,
   holds in `U_R`.
 * `specializedDividedE_mul_specializedDividedE`, `specializedDividedF_mul_specializedDividedF`:
@@ -54,6 +58,7 @@ before they are specialized.
 * `specializedToralBinomial_add_one`: the Pascal recurrence for the toral binomials in `U_R`.
 * `adjoin_one_tmul_image_integralFormGenerators`: the images `1 ⊗ x` of the generators `x` of `U_A`
   generate `U_R` over `R`.
+* `flat_integralFormBaseChange_of_field`: over a field `k`, `U_k` is flat.
 * `algebraMap_smul_toSpecialized`: a relation `a x = y` of `U_v` with `a ∈ A` and `x, y ∈ U_A` holds
   in `U_R`.
 * `specializedK_mul_specializedDividedE_mul_specializedK_neg`,
@@ -75,7 +80,7 @@ before they are specialized.
 
 public section
 
-open LaurentPolynomial TensorProduct
+open Finset LaurentPolynomial TensorProduct
 
 namespace TauCeti
 
@@ -91,9 +96,38 @@ theorem isGenericQuantumParameter_laurentParameter_pow_symmetrizer (K : Type*) [
     IsGenericQuantumParameter (laurentParameter K ^ D.symmetrizer i) :=
   (isGenericQuantumParameter_laurentParameter K).pow (D.symmetrizer_pos i)
 
+/-- If the divided powers of the `xₗ` lie in `U_A`, a quantum Serre relation between `xᵢ` and `xⱼ`
+holds in `U_A` as the relation `∑ (-1)^r xᵢ^(r) xⱼ^(1) xᵢ^(N-r) = 0` between divided powers, where
+`N = 1 - aᵢⱼ` for `i ≠ j`. Here `U_A` is formed over any field `K` with an algebra structure over
+`ℤ[v, v⁻¹]`. -/
+theorem sum_quantumDividedPower_mul_eq_zero {D : CartanDatum ι X Y} {K : Type*} [Field K]
+    [Algebra ℤ[T;T⁻¹] K] {x : ι → QuantizedEnvelopingAlgebra D (laurentParameter K)}
+    (hx : ∀ l n, quantumDividedPower (laurentParameter K ^ D.symmetrizer l) (x l) n ∈
+      integralForm D K) {i j : ι} (h : serreSum D (laurentParameter K) x i j = 0) :
+    ∑ r ∈ range (D.serreLength i j + 1), (-1 : ℤ) ^ r •
+      ((⟨_, hx i r⟩ : integralForm D K) * ⟨_, hx j 1⟩ * ⟨_, hx i (D.serreLength i j - r)⟩) = 0 := by
+  -- `xⱼ^(1)` is a scalar multiple of `xⱼ`, so the sum is a multiple of the Serre sum.
+  have hj : ((⟨_, hx j 1⟩ : integralForm D K) : QuantizedEnvelopingAlgebra D (laurentParameter K)) =
+      (quantumFactorial (laurentParameter K ^ D.symmetrizer j) 1)⁻¹ • x j :=
+    (quantumDividedPower_def _ _ 1).trans (by rw [pow_one])
+  refine Subtype.ext ?_
+  rw [AddSubmonoidClass.coe_finsetSum, ZeroMemClass.coe_zero,
+    ← smul_zero (quantumFactorial (laurentParameter K ^ D.symmetrizer j) 1)⁻¹, ← h, serreSum_def,
+    smul_sum]
+  refine sum_congr rfl fun r _ => ?_
+  rw [AddSubgroupClass.coe_zsmul, Subalgebra.coe_mul, Subalgebra.coe_mul, hj, mul_smul_comm,
+    smul_mul_assoc, smul_comm, ← Int.cast_smul_eq_zsmul K, Int.cast_pow, Int.cast_neg,
+    Int.cast_one]
+
 /-- The specialized integral form `U_R = R ⊗_A U_A`, for a commutative `A = ℤ[v, v⁻¹]`-algebra
 `R`. -/
 abbrev IntegralFormBaseChange : Type _ := R ⊗[ℤ[T;T⁻¹]] integralForm D (FractionRing ℤ[T;T⁻¹])
+
+/-- Over a field `k`, `U_k` is flat. This is stated because instance search does not find it. -/
+instance flat_integralFormBaseChange_of_field (k : Type*) [Field k] [Algebra ℤ[T;T⁻¹] k] :
+    Module.Flat k (IntegralFormBaseChange D k) :=
+  have := Module.Free.of_divisionRing k (IntegralFormBaseChange D k)
+  .of_free
 
 /-- If an element `y` of `U_A` is, in `U_v` over the fraction field `ℚ(v)`, the finite sum of the
 `c s • x s` with `c s ∈ ℤ[v, v⁻¹]` and `x s ∈ U_A`, then `1 ⊗ y` is the sum of the

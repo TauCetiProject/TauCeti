@@ -47,7 +47,7 @@ example (h : iIndepSet A μ) (hm : ∀ i, MeasurableSet (A i))
 -- The lower bound is attained, including when the family is empty.
 example [Fintype ι] (h : iIndepSet A μ) (hm : ∀ i, MeasurableSet (A i)) :
     μ.real (⋂ i, (A i)ᶜ) = ∏ i, (1 - μ.real (A i)) :=
-  h.measureReal_iInter_compl_eq_prod hm
+  h.measureReal_iInter_compl_eq_prod fun i ↦ (hm i).nullMeasurableSet
 
 end Independent
 

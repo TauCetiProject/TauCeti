@@ -62,6 +62,8 @@ future of the exploration is independent of the edges at the processed vertices.
 * `SimpleGraph.explorationWalk_succ_of_isExplorationBoundary`: at a boundary the walk lies exactly
   one below its previous minimum.
 * `SimpleGraph.card_unseen_explorationState`: the count of the unseen vertices.
+* `SimpleGraph.card_unseen_explorationState_eq_of_explorationWalk_eq`: the exploration walk up to
+  `k` determines the number of unseen vertices at step `k`.
 * `TauCeti.ExplorationState.iterate_step_eq_of_adj_iff`: two graphs with the same adjacency
   between the vertices not yet processed are explored in the same way.
 
@@ -641,6 +643,25 @@ theorem card_unseen_explorationState {k : ℕ} (hk : k < Fintype.card V) :
     #(G.explorationState k).unseen + k + 1 + (G.explorationState k).slots = Fintype.card V := by
   have := ExplorationState.card_unseen_add (G.disjoint_processed_waiting_explorationState k)
   rwa [G.card_processed_explorationState hk.le, G.card_current_explorationState hk] at this
+
+variable {G} in
+/-- The number of unseen vertices at step `k` is determined by the exploration walk up to `k`. -/
+theorem card_unseen_explorationState_eq_of_explorationWalk_eq
+    {H : SimpleGraph V} {k : ℕ} (h : ∀ i ≤ k, H.explorationWalk i = G.explorationWalk i) :
+    #(H.explorationState k).unseen = #(G.explorationState k).unseen := by
+  rcases lt_or_ge k (Fintype.card V) with hk | hk
+  · have hinf : (range (k + 1)).inf' nonempty_range_add_one H.explorationWalk =
+        (range (k + 1)).inf' nonempty_range_add_one G.explorationWalk :=
+      inf'_congr _ rfl fun i hi ↦ h i (mem_range_succ_iff.1 hi)
+    have := H.slots_explorationState k
+    have := G.slots_explorationState k
+    have := H.card_unseen_explorationState hk
+    have := G.card_unseen_explorationState hk
+    have := h k le_rfl
+    omega
+  · congr 1
+    ext v
+    simp [H.processed_explorationState_of_le hk, G.processed_explorationState_of_le hk]
 
 /-- The exploration walk of the edgeless graph decreases by one at each step until every vertex
 is processed. -/

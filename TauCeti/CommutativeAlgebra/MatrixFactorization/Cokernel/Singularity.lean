@@ -33,7 +33,7 @@ factors literally as the Gorenstein-projective stable cokernel functor
 `GorensteinProjectiveModuleCat.toSingularityCategory`
 (`quotientGorensteinProjectiveStableCokernel_comp_toSingularityCategory`). Both factors are
 fully faithful triangle functors—the first for the parity-shift triangulation of `HMF(S,w)`
-and Happel's triangulation of the stable category, and the second into the Verdier-quotient
+and the triangulation of the stable category, and the second into the Verdier-quotient
 triangulation of `D_sg(mod-S/(w))`—so `quotientSingularityCokernel` inherits shift
 compatibility (`quotientSingularityCokernelCommShift`) and preserves distinguished triangles
 (`quotientSingularityCokernel_isTriangulated`) with no regularity or finite global dimension

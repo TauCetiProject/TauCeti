@@ -114,9 +114,7 @@ theorem IsNondegenerate.exists_forall_norm_setIntegral_annulus_le_of_floer_of_lt
   have : IsManifold I 1 M := IsManifold.of_le (n := (⊤ : ℕ∞)) (by simp)
   obtain ⟨C, hC⟩ := hω.exists_forall_norm_rectangleIntegral_le_of_floer hφ hdφ
     (contMDiff_uncurry_positiveEndHamiltonian hHs) (periodic_positiveEndHamiltonian hH) hJ hJp hJt
-    (fun x hx ↦ (forall_mem_periodicSolutions_positiveEndHamiltonian_eventually_eq (B := univ)
-      (fun y hy _ ↦ (hiso y hy).mono fun _ h y' hy' _ ↦ h y' hy') x hx fun _ ↦ mem_univ _).mono
-        fun _ h x' hx' ↦ h x' hx' fun _ ↦ mem_univ _) E₀
+    (fun _ ↦ eventually_forall_mem_periodicSolutions_positiveEndHamiltonian_eq hiso) E₀
   refine ⟨C, fun u hu a a' ha hfl hE b R hab hbR hR ↦ ?_⟩
   rw [← rectangleIntegral_comp_positiveEndChart (hφ.of_le (by norm_num)) (hu.of_le (by norm_num)) q
     (ha.trans hab.le) hbR]

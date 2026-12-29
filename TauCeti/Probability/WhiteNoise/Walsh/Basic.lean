@@ -46,6 +46,7 @@ estimate and its consequences assume that `ν` is s-finite.
 * `TauCeti.IsWalshIntegral.of_tendsto` and `TauCeti.IsWalshIntegral.tendstoInMeasure`: the integral
   is closed, and it is continuous in the integrand.
 * `TauCeti.isWalshIntegral_translateTime_iff`: invariance under translations in time.
+* `TauCeti.IsWalshIntegral.smul_noise`: homogeneity in the noise.
 * `TauCeti.IsWalshIntegral.indicator_mul`: restriction to a time interval `(u, v]`, with a factor
   known at the time `u`.
 * `TauCeti.IsWalshIntegral.mul_of_forall_eq_zero`: a factor known at the time `r` may be taken out
@@ -96,6 +97,12 @@ theorem isWalshIntegral_iff : IsWalshIntegral ℱ t₀ W P T g I ↔
         TendstoInFieldEnergy P ν T (fun n ↦ (p n).1) atTop g ∧
         TendstoInMeasure P (fun n ↦ (p n).2 T) atTop I :=
   Iff.rfl
+
+/-- A Walsh integral stays one when the filtration is enlarged. -/
+theorem IsWalshIntegral.mono_filtration {𝒢 : Filtration ℝ≥0 mΩ}
+    (hI : IsWalshIntegral ℱ t₀ W P T g I) (h : ℱ ≤ 𝒢) : IsWalshIntegral 𝒢 t₀ W P T g I := by
+  obtain ⟨hg, p, hp, hpg, hpI⟩ := hI
+  exact ⟨hg.mono_filtration h, p, fun n ↦ elementaryWalsh.mono_filtration h (hp n), hpg, hpI⟩
 
 /-- **Translation in time.** The Walsh integrals against the noise translated by `c`, read after
 `t₀ + c`, are the Walsh integrals against the original noise after `t₀`. -/
@@ -198,6 +205,14 @@ protected theorem const_smul (hI : IsWalshIntegral ℱ t₀ W P T g I) (c : ℝ)
   obtain ⟨hg, p, hp, hpg, hpI⟩ := hI
   exact ⟨hg.const_smul c, fun n ↦ c • p n, fun n ↦ Submodule.smul_mem _ c (hp n),
     hpg.const_smul c, hpI.const_smul c⟩
+
+/-- **Multiples of the noise.** The Walsh integral against the noise `c W` is `c` times the integral
+against `W`. -/
+theorem smul_noise (hI : IsWalshIntegral ℱ t₀ W P T g I) (c : ℝ) :
+    IsWalshIntegral ℱ t₀ (c • W) P T g (c • I) := by
+  obtain ⟨hg, p, hp, hpg, hpI⟩ := isWalshIntegral_iff.1 hI
+  exact isWalshIntegral_iff.2 ⟨hg, fun n ↦ ((p n).1, c • (p n).2),
+    fun n ↦ elementaryWalsh.smul_noise (hp n) c, hpg, hpI.const_smul c⟩
 
 /-- The Walsh integral of `-g` is the negative of the integral of `g`. -/
 protected theorem neg (hI : IsWalshIntegral ℱ t₀ W P T g I) :
