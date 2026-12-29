@@ -255,11 +255,9 @@ theorem isOpen_chartCkTopology_setOf_forall_span_negGradientFlow_eq_top {p q : M
       (continuous_ofLE_chartCkTopology hk e U hU hcover)
   convert h using 1
   ext g
-  exact iff_of_eq (congrArg (fun φ : Flow ℝ M ↦
-      ∀ y, (∀ t ≤ a, φ t y ∈ A) → (∀ t ≥ b, φ t y ∈ B) →
-        Submodule.span ℝ (mtangentConeAt I (φ.unstableSet p) y) ⊔
-          Submodule.span ℝ (mtangentConeAt I (φ.stableSet q) y) = ⊤)
-    (g.negGradientFlow_ofLE hf le_rfl (by simp)).symm)
+  -- Both sides are the same predicate, of the flows of `g` and of `g.ofLE`, which agree.
+  rw [mem_ofPred_eq, ← g.negGradientFlow_ofLE hf le_rfl (by simp)]
+  rfl
 
 /-- **The smooth Morse–Smale metrics form a `Gδ` set.** Let `f` be a `C²` function with
 nondegenerate critical points on a compact boundaryless manifold. The smooth metrics for which the

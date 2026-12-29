@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Topology
 import TauCeti.Dynamics.Flow.Lyapunov
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.Flow.Parametric
-import TauCeti.Geometry.Manifold.Flow.Transverse.StableSet
+import TauCeti.Geometry.Manifold.Flow.StableTransversality.Perturbation
 import TauCeti.Geometry.Manifold.Morse.GradientFlow.Immersion
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.Metric
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartSectionTopology
@@ -138,55 +138,16 @@ theorem eventually_exists_mem_inner_add_eq_neg_mvfderiv [T2Space M]
     {𝒲 : Set (ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))} (h𝒲 : 𝒲 ∈ 𝓝 g) :
     ∀ᶠ w in 𝓝 0, ∃ g' ∈ 𝒲, (∀ x ∉ K, g'.inner x = g.inner x) ∧
       ∀ y v, g'.inner y (X y + W y w) v = -mvfderiv I f y v := by
-  have hV := hX.add_clm_apply_param hW
-  have hWx {x : M} (hx : x ∉ K) (w : Λ) : X x + W x w = X x := by
-    rw [hWK x hx]
-    exact add_zero (X x)
-  have hU : IsOpen (criticalPoints I f)ᶜ :=
-    (isClosed_criticalPoints (hf.of_le (by simp))).isOpen_compl
   have hKU : K ⊆ (criticalPoints I f)ᶜ := hKf.subset_compl_right
-  -- The function `f` decreases along `X` at the regular points, hence along `X + W · w`.
+  -- The function `f` decreases along `X` at the regular points, hence along `X + W · w` on `K`.
   have hneg (y : M) (hy : y ∈ (criticalPoints I f)ᶜ) : mvfderiv I f y (X y) < 0 := by
     have h := g.pos y (X y) (g.ne_zero_of_inner_eq_neg_mvfderiv (hgX y) hy)
     rwa [hgX, neg_pos] at h
-  obtain ⟨O, hO, hOo, h0O⟩ := eventually_nhds_iff.1 <|
-    eventually_forall_mvfderiv_add_lt_zero hf hX hW hK fun y hy ↦ hneg y (hKU hy)
-  let P : Opens Λ := ⟨O, hOo⟩
-  have hα := ((hf.of_le (n := ∞) (m := ∞ + 1)
-    (by simp)).contMDiff_totalSpaceMk_mvfderiv.neg_section).contMDiffOn (s := (criticalPoints I f)ᶜ)
-  have hVP (w : P) : ContMDiff I I.tangent ∞ (T% fun x ↦ X x + W x w) :=
-    ContMDiff.apply_param (v := fun w x ↦ X x + W x w) hV (w : Λ)
-  have hpos (w : P) (y : M) (hy : y ∈ (criticalPoints I f)ᶜ) :
-      0 < (-mvfderiv I f) y (X y + W y w) := by
-    refine neg_pos.2 ?_
-    by_cases hyK : y ∈ K
-    · exact hO w w.property y hyK
-    · rw [hWx hyK]
-      exact hneg y hy
-  have hgV (w : P) (y : M) (hy : y ∉ K) (v : TangentSpace I y) :
-      g.inner y (X y + W y w) v = (-mvfderiv I f) y v := by
-    rw [hWx hy, hgX, Pi.neg_apply, neg_apply]
-  let G (w : P) := g.withGradientOn (-mvfderiv I f) (fun x ↦ X x + W x w) hU hK.isClosed hKU hα
-    (hVP w).contMDiffOn (hpos w) fun y hy ↦ hgV w y hy.2
-  have hG : Continuous G := continuous_chartCInftyTopology_of_contMDiff (I' := 𝓘(ℝ, Λ))
-    (contMDiff_withGradientOn_family
-      ((hV.comp (contMDiff_subtypeVal.prodMap contMDiff_id)).contMDiffOn)
-      (fun w ↦ (hVP w).contMDiffOn) hpos fun w y hy ↦ hgV w y hy.2)
-  have hG₀ : G ⟨0, h0O⟩ = g := by
-    ext y v w
-    by_cases hy : y ∈ K
-    · rw [withGradientOn_inner_of_mem (b := y) (hKU hy),
-        ContinuousLinearMap.withGradient_eq_self fun z ↦ by
-          rw [map_zero, add_zero, hgX, Pi.neg_apply, neg_apply]]
-    · rw [withGradientOn_inner_of_notMem hy]
-  have hev : ∀ᶠ w : P in 𝓝 ⟨0, h0O⟩, G w ∈ 𝒲 := hG.continuousAt.eventually_mem (hG₀ ▸ h𝒲)
-  rw [nhds_subtype_eq_comap, eventually_comap] at hev
-  filter_upwards [hev, hOo.mem_nhds h0O] with w hw hwO
-  refine ⟨G ⟨w, hwO⟩, hw ⟨w, hwO⟩ rfl, fun x hx ↦ withGradientOn_inner_of_notMem hx, fun y v ↦ ?_⟩
-  by_cases hy : y ∈ K
-  · rw [withGradientOn_inner_apply_left_self (b := y) (hKU hy), Pi.neg_apply, neg_apply]
-  · rw [withGradientOn_inner_of_notMem hy]
-    exact hgV ⟨w, hwO⟩ y hy v
+  refine eventually_exists_mem_inner_eq_neg_mvfderiv hf hgX (hX.add_clm_apply_param hW)
+    (p₀ := 0) (by ext x; simp) hK.isClosed (fun w x hx ↦ ?_)
+    (eventually_forall_mvfderiv_add_lt_zero hf hX hW hK fun y hy ↦ hneg y (hKU hy)) h𝒲
+  rw [hWK x hx]
+  exact add_zero (X x)
 
 variable [CompactSpace M] [T2Space M]
 
@@ -209,7 +170,6 @@ theorem exists_mem_span_negGradientFlow_eq_top_inner_eq_of_notMem
           Submodule.span ℝ (mtangentConeAt I (φ.stableSet q) y) = ⊤ := by
   have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
   have : IsManifold I (∞ + 1) M := .of_le (n := ∞) (by simp)
-  have : IsManifold I ((⊤ : ℕ∞) + 1) M := this
   have hf' : ContMDiff I 𝓘(ℝ) (∞ + 1) f := hf.of_le (by simp)
   have hf₂ : ContMDiff I 𝓘(ℝ) 2 f := hf.of_le (by simp)
   have h1 : (1 : ℕ∞ω) ≤ ∞ := by simp

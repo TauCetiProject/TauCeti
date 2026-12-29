@@ -14,9 +14,8 @@ import TauCeti.Geometry.Manifold.Flow.Locality
 import TauCeti.Geometry.Manifold.Flow.Parametric
 import TauCeti.Geometry.Manifold.Flow.ShiftPerturbation
 import TauCeti.Geometry.Manifold.Flow.StableTransversality
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
-import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.Sard.Transversality.Basic
+import TauCeti.Topology.Order.Compact
 
 /-!
 # Making an unstable and a stable set transverse
@@ -81,6 +80,18 @@ variable [CompleteSpace E] [T2Space M] [IsManifold I 1 M] [BoundarylessManifold 
 
 include hX hY hcX hcY
 
+/-- Two complete `C¹` fields which agree on an open set `O` have the same time-`t` map at `y` if the
+orbit of `y` for one of them stays in `O` at the times between `0` and `t`. -/
+private theorem globalFlow_apply_eq_of_eqOn (hO : IsOpen O) (hXY : EqOn Y X O) {t : ℝ}
+    (hy : ∀ s ∈ uIcc 0 t, globalFlow X hX hcX s y ∈ O) :
+    globalFlow Y hY hcY t y = globalFlow X hX hcX t y := by
+  have h := (hX.contMDiffOn (s := O)).flowOf_eq_of_eqOn hO hXY (hcX.mem_flowDomain t y)
+    fun s hs ↦ by
+      rw [flowOf_eq_globalFlow hX hcX]
+      exact hy s hs
+  rw [← flowOf_eq_globalFlow hX hcX, ← flowOf_eq_globalFlow hY hcY]
+  exact h.2
+
 /-- **The stable set depends only on the field along the orbits.** If two complete `C¹` fields agree
 on an open set containing the forward orbit of `y` for one of them, then `y` lies in the stable set
 of a point `p` for both of them or for neither. -/
@@ -88,13 +99,8 @@ theorem mem_stableSet_globalFlow_iff_of_eqOn (hO : IsOpen O) (hXY : EqOn Y X O)
     (hy : ∀ t, 0 ≤ t → globalFlow X hX hcX t y ∈ O) :
     y ∈ (globalFlow Y hY hcY).stableSet p ↔ y ∈ (globalFlow X hX hcX).stableSet p := by
   rw [Flow.mem_stableSet, Flow.mem_stableSet]
-  refine tendsto_congr' ((eventually_ge_atTop 0).mono fun t ht ↦ ?_)
-  have h := (hX.contMDiffOn (s := O)).flowOf_eq_of_eqOn hO hXY (hcX.mem_flowDomain t y)
-    fun s hs ↦ by
-      rw [flowOf_eq_globalFlow hX hcX]
-      exact hy s (uIcc_of_le ht ▸ hs).1
-  rw [← flowOf_eq_globalFlow hX hcX, ← flowOf_eq_globalFlow hY hcY]
-  exact h.2
+  exact tendsto_congr' ((eventually_ge_atTop 0).mono fun t ht ↦
+    globalFlow_apply_eq_of_eqOn hX hY hcX hcY hO hXY fun s hs ↦ hy s (uIcc_of_le ht ▸ hs).1)
 
 /-- **The unstable set depends only on the field along the orbits.** If two complete `C¹` fields
 agree on an open set containing the backward orbit of `y` for one of them, then `y` lies in the
@@ -103,73 +109,10 @@ theorem mem_unstableSet_globalFlow_iff_of_eqOn (hO : IsOpen O) (hXY : EqOn Y X O
     (hy : ∀ t, t ≤ 0 → globalFlow X hX hcX t y ∈ O) :
     y ∈ (globalFlow Y hY hcY).unstableSet p ↔ y ∈ (globalFlow X hX hcX).unstableSet p := by
   rw [Flow.mem_unstableSet, Flow.mem_unstableSet]
-  refine tendsto_congr' ((eventually_le_atBot 0).mono fun t ht ↦ ?_)
-  have h := (hX.contMDiffOn (s := O)).flowOf_eq_of_eqOn hO hXY (hcX.mem_flowDomain t y)
-    fun s hs ↦ by
-      rw [flowOf_eq_globalFlow hX hcX]
-      exact hy s (uIcc_of_ge ht ▸ hs).2
-  rw [← flowOf_eq_globalFlow hX hcX, ← flowOf_eq_globalFlow hY hcY]
-  exact h.2
+  exact tendsto_congr' ((eventually_le_atBot 0).mono fun t ht ↦
+    globalFlow_apply_eq_of_eqOn hX hY hcX hcY hO hXY fun s hs ↦ hy s (uIcc_of_ge ht ▸ hs).2)
 
 end Locality
-
-/-- **Parametric transversality over open sets.** If the derivative of the family `F` in the
-parameter is onto over `U × Ω`, then some slice with parameter in `Ω` is transverse to `j` at the
-points of `U`. -/
-private theorem exists_mem_forall_range_sup_range_eq_top [FiniteDimensional ℝ E] [I.Boundaryless]
-    [IsManifold I ∞ M]
-    {P Q S : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
-    [NormedAddCommGroup Q] [NormedSpace ℝ Q] [FiniteDimensional ℝ Q]
-    {ES HS : Type*} [NormedAddCommGroup ES] [NormedSpace ℝ ES] [FiniteDimensional ℝ ES]
-    [TopologicalSpace HS] {J : ModelWithCorners ℝ ES HS} [J.Boundaryless] [TopologicalSpace S]
-    [ChartedSpace HS S] [IsManifold J ∞ S] {F : P × S → M} {j : Q → M}
-    (hF : ContMDiff (𝓘(ℝ, P).prod J) I ∞ F) (hj : ContMDiff 𝓘(ℝ, Q) I ∞ j) {U : Set P}
-    (hU : IsOpen U) {Ω : Set S} (hΩ : IsOpen Ω) (hne : Ω.Nonempty)
-    (hsurj : ∀ u ∈ U, ∀ s ∈ Ω, Surjective (mfderiv J I (fun s ↦ F (u, s)) s)) :
-    ∃ s ∈ Ω, ∀ u ∈ U, ∀ v, F (u, s) = j v →
-      LinearMap.range ((mfderiv 𝓘(ℝ, P) I (fun u ↦ F (u, s)) u).toLinearMap : P →ₗ[ℝ] E) ⊔
-        LinearMap.range ((mfderiv 𝓘(ℝ, Q) I j v).toLinearMap : Q →ₗ[ℝ] E) = ⊤ := by
-  borelize ES
-  let U' : TopologicalSpace.Opens P := ⟨U, hU⟩
-  let Ω' : TopologicalSpace.Opens S := ⟨Ω, hΩ⟩
-  have : Nonempty Ω' := hne.to_subtype
-  let G : U' × Ω' → M := fun z ↦ F (z.1, z.2)
-  have hG : ContMDiff (𝓘(ℝ, P).prod J) I ∞ G :=
-    hF.comp (contMDiff_subtypeVal.prodMap contMDiff_subtypeVal)
-  have hslice (z : U' × Ω') : Surjective (mfderiv J I (fun s ↦ G (z.1, s)) z.2) := by
-    have h := mfderiv_comp (I' := J) z.2 (g := fun s ↦ F ((z.1 : P), s)) (f := Subtype.val)
-      (((hF.comp (contMDiff_const.prodMk contMDiff_id)) _).mdifferentiableAt (by simp))
-      ((contMDiff_subtypeVal (n := ∞) z.2).mdifferentiableAt (by simp))
-    refine (congrArg (fun L : ES →L[ℝ] E ↦ Surjective L) h).mpr ?_
-    exact (hsurj z.1 z.1.property z.2 z.2.property).comp
-      (((isLocalDiffeomorph_subtype_val (n := ∞) z.2).mfderivToContinuousLinearEquiv
-        (by simp)).surjective)
-  have hnull := hG.isNullSet_setOf_exists_not_transverse_of_secondCountableTopology hj
-    (WithTop.coe_le_coe.2 le_top) fun z _ ↦ by
-      refine top_unique (le_trans ?_ le_sup_left)
-      intro v _
-      obtain ⟨w, rfl⟩ := hslice z.1 v
-      exact ⟨(0, w), ((hG z.1).mdifferentiableAt (by simp)).mfderiv_uncurry_apply_zero_mk
-        (f := fun u s ↦ G (u, s)) w⟩
-  obtain ⟨s, hs⟩ := hnull.dense_compl.nonempty
-  refine ⟨s, s.property, fun u hu v huv ↦ ?_⟩
-  by_contra hne
-  refine hs ⟨(⟨u, hu⟩, v), huv, fun htop ↦ hne (top_unique (htop.ge.trans (sup_le_sup_right ?_ _)))⟩
-  exact ((isLocalDiffeomorph_subtype_val (I := 𝓘(ℝ, P)) (U := U') (n := ∞)
-    ⟨u, hu⟩).range_mfderiv_comp (g := fun u ↦ F (u, s)) (by simp)).le
-
-/-- A continuous function which is less than `c` on a compact set is less than some `b < c` there,
-and `b` may be chosen above any `a < c`. -/
-private theorem exists_mem_Ioo_forall_lt {α : Type*} [TopologicalSpace α] {K : Set α}
-    (hK : IsCompact K) {g : α → ℝ} (hg : Continuous g) {a c : ℝ} (hac : a < c)
-    (hlt : ∀ x ∈ K, g x < c) : ∃ b ∈ Ioo a c, ∀ x ∈ K, g x < b := by
-  rcases K.eq_empty_or_nonempty with rfl | hne
-  · obtain ⟨b, hb⟩ := exists_between hac
-    exact ⟨b, hb, by simp⟩
-  obtain ⟨x, hx, hmax⟩ := hK.exists_isMaxOn hne hg.continuousOn
-  obtain ⟨b, hb, hbc⟩ := exists_between (max_lt hac (hlt x hx))
-  exact ⟨b, ⟨(le_max_left _ _).trans_lt hb, hbc⟩, fun y hy ↦
-    (isMaxOn_iff.1 hmax y hy).trans_lt ((le_max_right _ _).trans_lt hb)⟩
 
 section Level
 
@@ -270,8 +213,8 @@ private theorem exists_shift_below_level (hX : ContMDiff I I.tangent ∞ (T% X))
   have hdec (y : M) (hy : f y = c) {t : ℝ} (ht : 0 < t) : f (φ t y) < c :=
     hy ▸ Flow.apply_lt_of_not_forall_eq hlt
       (fun h ↦ hc y hy ((forall_globalFlow_eq_self_iff hX₁ hcX y).1 h)) ht
-  obtain ⟨b, hb, hφb⟩ := exists_mem_Ioo_forall_lt hC (hf.comp (φ.continuous_toFun 1)) hac
-    fun y hy ↦ hdec y hy one_pos
+  obtain ⟨b, hb, hφb⟩ := hC.exists_mem_Ioo_forall_lt (hf.comp (φ.continuous_toFun 1)).continuousOn
+    hac fun y hy ↦ hdec y hy one_pos
   obtain ⟨n, W, hW, hWK, hs⟩ := hX₁.exists_forall_surjective_mfderiv_flowOf_add
     (S := {1} ×ˢ (f ⁻¹' {c})) (B := univ) (N := N ∩ f ⁻¹' Ioo b c) hX.contMDiffOn
     (isCompact_singleton.prod hC)
@@ -281,17 +224,14 @@ private theorem exists_shift_below_level (hX : ContMDiff I I.tangent ∞ (T% X))
       rw [hflow] at h
       exact (hdec y hy ht.1).ne ((congrArg f h).trans hy)) univ_mem (by
       rintro ⟨_, y⟩ ⟨rfl, hy⟩
-      have hcont : Tendsto (fun t ↦ φ t y) (𝓝[>] 0) (𝓝 y) := by
-        have h := (φ.continuous continuous_id continuous_const).tendsto 0 (f := fun t ↦ φ t y)
-        rw [Flow.map_zero_apply] at h
-        exact h.mono_left nhdsWithin_le_nhds
       have hyc : f y = c := hy
-      filter_upwards [self_mem_nhdsWithin,
-        hcont.eventually (eventually_mem_nhds_iff.2 (mem_nhdsSet_iff_forall.1 hN y hy)),
-        hcont.eventually ((isOpen_Ioi.preimage hf).mem_nhds (hyc.symm ▸ hb.2 : b < f y))]
-        with t ht htN htb
+      filter_upwards [self_mem_nhdsWithin, (hX₁.eventually_mem_nhds_flowOf (inter_mem
+        (mem_nhdsSet_iff_forall.1 hN y hy) ((isOpen_Ioi.preimage hf).mem_nhds
+          (hyc.symm ▸ hb.2 : b < f y)))).filter_mono nhdsWithin_le_nhds] with t ht htN
+      refine inter_mem (mem_of_superset htN inter_subset_left)
+        ((isOpen_Ioo.preimage hf).mem_nhds ⟨(mem_of_mem_nhds htN).2, ?_⟩)
       rw [hflow]
-      exact inter_mem htN ((isOpen_Ioo.preimage hf).mem_nhds ⟨htb, hdec y hyc ht⟩))
+      exact hdec y hyc ht)
   exact ⟨b, hb, n, W, hW, hWK, fun y hy ↦ ⟨hφb y hy, hs (1, y) ⟨rfl, hy⟩⟩⟩
 
 /-- **Submersivity near a level.** For a finite-dimensional smooth family of fields `X + W · w`,
@@ -363,7 +303,7 @@ theorem exists_frequently_span_unstableSet_sup_span_stableSet_eq_top
     exists_shift_below_level hX hX₁ hcX hf hlt hac hc hN
   refine ⟨n, W, hW,
     ⟨K, fun x hx ↦ ⟨(hKN hx).1, hb.1.trans (hKN hx).2.1, (hKN hx).2.2⟩, hK, hWK⟩, ?_⟩
-  obtain ⟨c₁, hc₁, hKc₁⟩ := exists_mem_Ioo_forall_lt hK hf hb.2 fun x hx ↦ (hKN hx).2.2
+  obtain ⟨c₁, hc₁, hKc₁⟩ := hK.exists_mem_Ioo_forall_lt hf.continuousOn hb.2 fun x hx ↦ (hKN hx).2.2
   -- The fields `X + W · w`, and their time `t` maps, for `(w, t)` near `(0, 1)`.
   let V (w : Fin n → E) (x : M) : TangentSpace I x := X x + W x w
   have hV0 : V 0 = X := by ext x; simp [V]
@@ -372,10 +312,10 @@ theorem exists_frequently_span_unstableSet_sup_span_stableSet_eq_top
       rw [hV0, flowOf_eq_globalFlow hX₁ hcX]
       exact (hs y hy).1, (hs y hy).2⟩
   refine frequently_iff.2 fun {V₀} hV₀ ↦ ?_
-  obtain ⟨⟨w, t⟩, hwt, htrans⟩ := exists_mem_forall_range_sup_range_eq_top
+  obtain ⟨⟨w, t⟩, hwt, htrans⟩ := ContMDiff.exists_mem_forall_sup_range_mfderiv_eq_top
     (F := fun z : P × ((Fin n → E) × ℝ) ↦ flowOf (V z.2.1) z.2.2 (ιp z.1))
     (hΦ.comp (contMDiff_snd.prodMk (hιp.comp contMDiff_fst))) hιq
-    (isOpen_interior (s := B) |>.preimage hιp.continuous)
+    (WithTop.coe_le_coe.2 le_top) (isOpen_interior (s := B) |>.preimage hιp.continuous)
     (isOpen_interior (s := A ∩ Prod.fst ⁻¹' V₀))
     ⟨(0, 1), mem_interior_iff_mem_nhds.2 (inter_mem hA (continuousAt_fst.preimage_mem_nhds hV₀))⟩
     fun u hu z hz ↦ (hAB z (interior_subset hz).1 _ (interior_subset hu)).2

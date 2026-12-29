@@ -76,7 +76,6 @@ linearized return map, so they do not move the time-`T₀` image of `p`.
 * `TauCeti.exists_linearMap_flowOf_add_symm_eq_symm_add`: in a `C^n` chart straightening `v`, a
   compactly supported linear family of `C^m` perturbations for `m + 1 ≤ n`.
   The perturbed time-`σ` maps translate by `w - ℓ w • u` transversely across the flow box.
-* `ContMDiff.eventually_mem_nhds_flowOf`: a neighbourhood of `p` is one of `Φ_t(p)` for small `t`.
 * `TauCeti.exists_linearMap_flowOf_add_eq_flowOf_add_sub`: a smooth compactly supported linear
   family `W` of vector fields near `p` such that the time-`T₀` map of `v + W · w` near `p` is the
   time-`T₀` map of `v` after the translation by `w - ℓ w • u` in a chart straightening `v`.
@@ -172,17 +171,6 @@ theorem exists_linearMap_flowOf_add_symm_eq_symm_add [IsManifold I 1 M]
   exact ⟨hdom, by rwa [φ.right_inv hzt, hE_eq] at heq⟩
 
 variable [BoundarylessManifold I M] [IsManifold I ∞ M]
-
-omit [FiniteDimensional ℝ E] in
-/-- A neighbourhood of `p` is a neighbourhood of the points `Φ_t(p)` for all small times `t`, in
-particular for the small positive times at which flow-box shifts are localized. -/
-theorem _root_.ContMDiff.eventually_mem_nhds_flowOf [CompleteSpace E]
-    {v : (x : M) → TangentSpace I x} (hv : CMDiff 1 (T% v)) {p : M} {N : Set M} (hN : N ∈ 𝓝 p) :
-    ∀ᶠ t in 𝓝 0, N ∈ 𝓝 (flowOf v t p) := by
-  have h : ContinuousAt (fun t ↦ flowOf v t p) 0 :=
-    (contMDiffAt_flowOf_comp (n := 1) le_rfl hv contMDiffAt_id contMDiffAt_const
-      (mem_flowDomain_zero (hv p))).continuousAt
-  exact h.eventually (eventually_mem_nhds_iff.2 (by simpa only [flowOf_zero] using hN))
 
 /-- **Leaving the flow box away from a closed set.** In a chart `φ` in which the trajectory of `p`
 passes `φ⁻¹ (σ • u)` at time `σ`, let the rest of the trajectory, up to time `T₀`, avoid a closed
