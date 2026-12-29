@@ -49,7 +49,7 @@ variable [CompleteSpace V]
 /-- A real eigenvector of a generator fixing an interior point cannot have nonzero
 eigenvalue. The exponential line would stretch a segment centered at the point to
 arbitrarily large length inside the cone. -/
-theorem IsSelfDualCone.eq_zero_of_hasEigenvalue_of_apply_eq_zero (hC : IsSelfDualCone C)
+theorem IsSelfDualCone.eq_zero_of_apply_eq_zero_of_hasEigenvalue (hC : IsSelfDualCone C)
     (he : e ∈ interior C) (hX : X ∈ (G).linearLieAlgebra) (hXe : X e = 0) {μ : ℝ}
     (hμ : Module.End.HasEigenvalue X.toLinearMap μ) : μ = 0 := by
   by_contra hne
@@ -118,11 +118,11 @@ theorem IsSelfDualCone.injective_eval_selfAdjointSubmodule (hC : IsSelfDualCone 
   obtain ⟨hX, hs⟩ := LieSubalgebra.mem_selfAdjointSubmodule.mp P.property
   exact Subtype.ext ((ContinuousLinearMap.eq_zero_of_forall_hasEigenvalue_eq_zero
     (isCompactOperator_of_locallyCompactSpace_dom P.val) hs.isSymmetric).mp
-    fun _ ↦ hC.eq_zero_of_hasEigenvalue_of_apply_eq_zero he
+    fun _ ↦ hC.eq_zero_of_apply_eq_zero_of_hasEigenvalue he
       (Subgroup.mem_linearLieSubalgebra_iff.mp hX) hP)
 
-/-- At a fixed interior point it suffices to know that the orthogonal automorphisms fix
-the point. The reverse implication for the group stabilizer is unnecessary. -/
+/-- At an interior point fixed by every orthogonal automorphism of a self-dual cone,
+the skew-adjoint subalgebra is the kernel of evaluation. -/
 theorem IsSelfDualCone.mem_skewAdjointSubalgebra_iff_apply_eq_zero (hC : IsSelfDualCone C)
     (he : e ∈ interior C)
     (hfix : ∀ g ∈ G, Isometry (g : V →L[ℝ] V) → (g : V →L[ℝ] V) e = e)
@@ -164,8 +164,8 @@ theorem surjective_eval_linearLieSubalgebra (hC : IsSymmetricCone C) (he : e ∈
   obtain ⟨g, hg, hgy⟩ := hC.transitive e he y hy
   exact ⟨⟨g, hg⟩, hgy⟩
 
-/-- The dimension of the self-adjoint part is computed at an interior point fixed by
-the orthogonal automorphisms. -/
+/-- The self-adjoint part of the infinitesimal automorphism algebra of a symmetric cone
+has the same dimension as the ambient space. -/
 theorem finrank_selfAdjointSubmodule (hC : IsSymmetricCone C) :
     Module.finrank ℝ 𝔭 = Module.finrank ℝ V := by
   obtain ⟨x, hx, hkx⟩ :=
@@ -190,19 +190,27 @@ def selfAdjointEvalEquiv (hC : IsSymmetricCone C) (he : e ∈ interior C) : 𝔭
 
 @[simp]
 theorem selfAdjointEvalEquiv_apply (hC : IsSymmetricCone C) (he : e ∈ interior C) (P : 𝔭) :
-    hC.selfAdjointEvalEquiv he P = (P : V →L[ℝ] V) e :=
-  (rfl)
+    hC.selfAdjointEvalEquiv he P = (P : V →L[ℝ] V) e := by
+  rw [← LinearEquiv.coe_toLinearMap, selfAdjointEvalEquiv,
+    LinearEquiv.coe_ofInjectiveOfFinrankEq, LinearMap.domRestrict_apply,
+    ContinuousLinearMap.coe_coe, ContinuousLinearMap.apply_apply]
 
 @[simp]
 theorem selfAdjointEvalEquiv_symm_apply_apply (hC : IsSymmetricCone C) (he : e ∈ interior C)
-    (x : V) : ((hC.selfAdjointEvalEquiv he).symm x : V →L[ℝ] V) e = x :=
-  (hC.selfAdjointEvalEquiv he).apply_symm_apply x
+    (x : V) : ((hC.selfAdjointEvalEquiv he).symm x : V →L[ℝ] V) e = x := by
+  simpa only [selfAdjointEvalEquiv_apply] using (hC.selfAdjointEvalEquiv he).apply_symm_apply x
+
+@[simp]
+theorem selfAdjointEvalEquiv_symm_apply_eval (hC : IsSymmetricCone C) (he : e ∈ interior C)
+    (P : 𝔭) : (hC.selfAdjointEvalEquiv he).symm ((P : V →L[ℝ] V) e) = P := by
+  simpa only [selfAdjointEvalEquiv_apply] using (hC.selfAdjointEvalEquiv he).symm_apply_apply P
 
 /-- Each vector determines a unique self-adjoint infinitesimal automorphism by its
 value at the chosen interior point. -/
 theorem existsUnique_mem_selfAdjointSubmodule_apply_eq (hC : IsSymmetricCone C)
     (he : e ∈ interior C) (x : V) : ∃! P : V →L[ℝ] V, P ∈ 𝔭 ∧ P e = x := by
   obtain ⟨P, hP, hu⟩ := (hC.selfAdjointEvalEquiv he).bijective.existsUnique x
+  simp only [selfAdjointEvalEquiv_apply] at hP hu
   exact ⟨P, ⟨P.property, hP⟩, fun Q ⟨hq, hx⟩ ↦ congrArg Subtype.val (hu ⟨Q, hq⟩ hx)⟩
 
 /-- The dimension of the Lie algebra is the dimension of the skew-adjoint
