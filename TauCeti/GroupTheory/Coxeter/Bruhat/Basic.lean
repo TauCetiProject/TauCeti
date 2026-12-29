@@ -761,18 +761,14 @@ theorem BruhatLE.mul_simple_mul_simple_of_isRightDescent (h : cs.BruhatLE u w) {
 unless the translation exchanges its endpoints. -/
 theorem BruhatStep.mul_simple_of_ne (h : cs.BruhatStep u v) {i : B} (hne : u ≠ v * cs.simple i) :
     cs.BruhatStep (u * cs.simple i) (v * cs.simple i) := by
-  obtain ⟨a, ha, he, hl⟩ := cs.bruhatStep_iff.mp h
-  refine cs.bruhatStep_iff.mpr ⟨a, ha, by rw [he, mul_assoc], ?_⟩
   by_cases hd : cs.IsRightDescent u i
-  · exact (h.bruhatLE.mul_simple_mul_simple_of_isRightDescent hd).length_lt_of_ne
+  · obtain ⟨a, ha, he, hl⟩ := cs.bruhatStep_iff.mp h
+    refine cs.bruhatStep_iff.mpr ⟨a, ha, by rw [he, mul_assoc], ?_⟩
+    exact (h.bruhatLE.mul_simple_mul_simple_of_isRightDescent hd).length_lt_of_ne
       (fun e ↦ (ne_of_lt hl) (congrArg cs.length (mul_right_cancel e)))
-  have hlt := (h.bruhatLE.bruhatLE_mul_simple hd).length_lt_of_ne hne
-  have hle : ℓ (u * cs.simple i) ≤ ℓ (v * cs.simple i) := by
-    rw [cs.not_isRightDescent_iff.mp hd]
-    exact hlt
-  refine lt_of_le_of_ne hle ?_
-  rw [he, mul_assoc]
-  exact (ha.length_mul_right_ne _).symm
+  by_cases hv : cs.IsRightDescent v i
+  · exact (h.eq_mul_simple_or_mul_simple i hd hv).resolve_left hne
+  · exact h.mul_simple_of_not_isRightDescent i hv
 
 end
 
