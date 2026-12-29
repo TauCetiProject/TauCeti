@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Finset.Sort
 public import Mathlib.Order.Hom.Set
 public import Mathlib.Order.SuccPred.Nat
+import Mathlib.Order.Atoms.Finite
 
 /-!
 # 1-trusses and their classification
@@ -36,6 +37,9 @@ carries the frame order as its `LinearOrder` instance, in the style of `OrderDua
   `OneTruss.ofAlternating` builds a 1-truss from any linear order with a dimension map that
   alternates along it, and `OneTruss.faceOrder_eq` and `OneTruss.ofAlternating_frame`,
   `OneTruss.ofAlternating_dim` say that the two constructions are inverse.
+* `OneTruss.sing` and `OneTruss.reg` are the sets of singular and regular elements. In a finite
+  1-truss, any two distinct elements have a singular element between them
+  (`OneTruss.exists_sing_between`).
 * `OneTruss.coord n d` is the coordinate 1-truss `𝕋(n, d)` on `Fin n`, whose element `i` has
   dimension `d + i` mod `2`.
 * `OneTruss.isoCoord`: every finite nonempty 1-truss `T` is isomorphic (preserving face order,
@@ -188,6 +192,9 @@ noncomputable instance (t : OneTruss T) [Fintype T] : Fintype t.Frame :=
 instance (t : OneTruss T) [Finite T] : Finite t.Frame :=
   inferInstanceAs (Finite T)
 
+instance (t : OneTruss T) [Nonempty T] : Nonempty t.Frame :=
+  inferInstanceAs (Nonempty T)
+
 /-- The identity map from the carrier of a 1-truss to the carrier with its frame order. -/
 noncomputable def toFrame (t : OneTruss T) : T ≃ t.Frame :=
   Equiv.refl T
@@ -248,6 +255,141 @@ lemma faceOrder_eq (t : OneTruss T) :
   PartialOrder.ext fun _ _ => by
     rw [faceOrder_le_iff, t.le_iff_covBy, toFrame_covBy_toFrame_iff, toFrame_covBy_toFrame_iff]
 
+/-! ### Singular and regular elements -/
+
+/-- The **singular** elements of a 1-truss: those of dimension `0`, the points. -/
+def sing (t : OneTruss T) : Set T :=
+  {a | t.dim a = 0}
+
+/-- The **regular** elements of a 1-truss: those of dimension `1`, the open intervals. -/
+def reg (t : OneTruss T) : Set T :=
+  {a | t.dim a = 1}
+
+lemma mem_sing_iff {t : OneTruss T} {a : T} : a ∈ t.sing ↔ t.dim a = 0 :=
+  Iff.rfl
+
+lemma mem_reg_iff {t : OneTruss T} {a : T} : a ∈ t.reg ↔ t.dim a = 1 :=
+  Iff.rfl
+
+@[simp]
+lemma compl_sing (t : OneTruss T) : t.singᶜ = t.reg := by
+  ext a
+  rw [Set.mem_compl_iff, mem_sing_iff, mem_reg_iff]
+  omega
+
+@[simp]
+lemma compl_reg (t : OneTruss T) : t.regᶜ = t.sing := by
+  rw [← compl_sing, compl_compl]
+
+@[simp]
+lemma notMem_sing_iff {t : OneTruss T} {a : T} : a ∉ t.sing ↔ a ∈ t.reg := by
+  rw [← compl_sing, Set.mem_compl_iff]
+
+@[simp]
+lemma notMem_reg_iff {t : OneTruss T} {a : T} : a ∉ t.reg ↔ a ∈ t.sing := by
+  rw [← compl_reg, Set.mem_compl_iff]
+
+/-- The source of a strict face relation is regular. -/
+lemma mem_reg_of_lt (t : OneTruss T) {a b : T} (h : a < b) : a ∈ t.reg :=
+  mem_reg_iff.2 (t.dim_of_lt h).1
+
+/-- The target of a strict face relation is singular. -/
+lemma mem_sing_of_lt (t : OneTruss T) {a b : T} (h : a < b) : b ∈ t.sing :=
+  mem_sing_iff.2 (t.dim_of_lt h).2
+
+/-- A singular element and a regular element are distinct. -/
+lemma ne_of_mem_sing_of_mem_reg (t : OneTruss T) {a b : T} (ha : a ∈ t.sing) (hb : b ∈ t.reg) :
+    a ≠ b := by
+  rintro rfl
+  exact notMem_sing_iff.2 hb ha
+
+/-- An element frame-adjacent to a singular one is regular. -/
+lemma mem_reg_of_mem_sing_of_covBy (t : OneTruss T) {a b : T} (ha : a ∈ t.sing)
+    (h : t.toFrame a ⋖ t.toFrame b ∨ t.toFrame b ⋖ t.toFrame a) : b ∈ t.reg :=
+  (t.lt_or_lt_iff_covBy.2 h).elim (fun hab => absurd (t.mem_reg_of_lt hab) (notMem_reg_iff.2 ha))
+    t.mem_reg_of_lt
+
+/-- An element frame-adjacent to a regular one is singular. -/
+lemma mem_sing_of_mem_reg_of_covBy (t : OneTruss T) {a b : T} (ha : a ∈ t.reg)
+    (h : t.toFrame a ⋖ t.toFrame b ∨ t.toFrame b ⋖ t.toFrame a) : b ∈ t.sing :=
+  (t.lt_or_lt_iff_covBy.2 h).elim t.mem_sing_of_lt
+    fun hba => absurd (t.mem_sing_of_lt hba) (notMem_sing_iff.2 ha)
+
+/-- If `a` and `b` are distinct and face-comparable, an element other than `a` that is to the left
+of `a` is to the left of `b`. -/
+lemma toFrame_le_toFrame_of_lt_or_lt (t : OneTruss T) {a b c : T} (h : a < b ∨ b < a)
+    (hne : c ≠ a) (hc : t.toFrame c ≤ t.toFrame a) : t.toFrame c ≤ t.toFrame b := by
+  have hc' := hc.lt_of_ne (t.toFrame.injective.ne hne)
+  exact (t.lt_or_lt_iff_covBy.1 h).elim (fun h' => (hc'.trans h'.lt).le) fun h' => h'.le_of_lt hc'
+
+/-- If `a` and `b` are distinct and face-comparable, an element other than `a` that is to the right
+of `a` is to the right of `b`. -/
+lemma toFrame_ge_toFrame_of_lt_or_lt (t : OneTruss T) {a b c : T} (h : a < b ∨ b < a)
+    (hne : c ≠ a) (hc : t.toFrame a ≤ t.toFrame c) : t.toFrame b ≤ t.toFrame c := by
+  have hc' := hc.lt_of_ne (t.toFrame.injective.ne hne.symm)
+  exact (t.lt_or_lt_iff_covBy.1 h).elim (fun h' => h'.ge_of_gt hc') fun h' => (h'.lt.trans hc').le
+
+/-- A singular element to the left of `a` is to the left of every `b` with `a ≤ b` in the face
+order. -/
+lemma toFrame_le_toFrame_of_le (t : OneTruss T) {a b c : T} (h : a ≤ b) (hc : c ∈ t.sing)
+    (hca : t.toFrame c ≤ t.toFrame a) : t.toFrame c ≤ t.toFrame b := by
+  rcases h.eq_or_lt with rfl | h
+  · exact hca
+  · exact t.toFrame_le_toFrame_of_lt_or_lt (Or.inl h)
+      (t.ne_of_mem_sing_of_mem_reg hc (t.mem_reg_of_lt h)) hca
+
+/-- A singular element to the right of `a` is to the right of every `b` with `a ≤ b` in the face
+order. -/
+lemma toFrame_ge_toFrame_of_le (t : OneTruss T) {a b c : T} (h : a ≤ b) (hc : c ∈ t.sing)
+    (hac : t.toFrame a ≤ t.toFrame c) : t.toFrame b ≤ t.toFrame c := by
+  rcases h.eq_or_lt with rfl | h
+  · exact hac
+  · exact t.toFrame_ge_toFrame_of_lt_or_lt (Or.inl h)
+      (t.ne_of_mem_sing_of_mem_reg hc (t.mem_reg_of_lt h)) hac
+
+section Finite
+
+variable [Finite T]
+
+/-- In a finite 1-truss every element that is not the only one has a face-comparable neighbour. -/
+private lemma exists_lt_or_lt_of_ne (t : OneTruss T) {a a' : T} (h : a ≠ a') :
+    ∃ b, a < b ∨ b < a := by
+  rcases lt_or_gt_of_ne (t.toFrame.injective.ne h) with h | h
+  · obtain ⟨b, hb, -⟩ := exists_covBy_le_of_lt h
+    obtain ⟨b, rfl⟩ := t.toFrame.surjective b
+    exact ⟨b, t.lt_or_lt_iff_covBy.2 (Or.inl hb)⟩
+  · obtain ⟨b, -, hb⟩ := exists_le_covBy_of_lt h
+    obtain ⟨b, rfl⟩ := t.toFrame.surjective b
+    exact ⟨b, t.lt_or_lt_iff_covBy.2 (Or.inr hb)⟩
+
+/-- In a finite 1-truss a singular element that is not the only element has a regular element
+below it in the face order. -/
+lemma exists_lt_of_mem_sing (t : OneTruss T) {a a' : T} (ha : a ∈ t.sing) (h : a ≠ a') :
+    ∃ b, b < a := by
+  obtain ⟨b, hb | hb⟩ := t.exists_lt_or_lt_of_ne h
+  · exact absurd (t.mem_reg_of_lt hb) (notMem_reg_iff.2 ha)
+  · exact ⟨b, hb⟩
+
+/-- In a finite 1-truss a regular element that is not the only element has a singular element
+above it in the face order. -/
+lemma exists_gt_of_mem_reg (t : OneTruss T) {a a' : T} (ha : a ∈ t.reg) (h : a ≠ a') :
+    ∃ b, a < b := by
+  obtain ⟨b, hb | hb⟩ := t.exists_lt_or_lt_of_ne h
+  · exact ⟨b, hb⟩
+  · exact absurd (t.mem_sing_of_lt hb) (notMem_sing_iff.2 ha)
+
+/-- In a finite 1-truss, any two distinct elements have a singular element between them, possibly
+one of the two. -/
+lemma exists_sing_between (t : OneTruss T) {a b : T} (h : t.toFrame a < t.toFrame b) :
+    ∃ c : t.sing, t.toFrame a ≤ t.toFrame c ∧ t.toFrame c ≤ t.toFrame b := by
+  by_cases ha : a ∈ t.sing
+  · exact ⟨⟨a, ha⟩, le_rfl, h.le⟩
+  obtain ⟨c, hac, hcb⟩ := exists_covBy_le_of_lt h
+  obtain ⟨c, rfl⟩ := t.toFrame.surjective c
+  exact ⟨⟨c, t.mem_sing_of_mem_reg_of_covBy (notMem_sing_iff.1 ha) (Or.inl hac)⟩, hac.le, hcb⟩
+
+end Finite
+
 /-! ### Frame positions and endpoints -/
 
 section Frame
@@ -301,6 +443,18 @@ lemma eq_endMin_of_forall_ge (t : OneTruss T) {a : T}
 lemma eq_endMax_of_forall_le (t : OneTruss T) {a : T}
     (h : ∀ b, t.toFrame b ≤ t.toFrame a) : a = t.endMax :=
   t.toFrame.injective ((t.le_toFrame_endMax a).antisymm (h _))
+
+/-- The frame-minimum is the only minimal element of the frame order. -/
+@[simp]
+lemma isMin_toFrame_iff (t : OneTruss T) {a : T} : IsMin (t.toFrame a) ↔ a = t.endMin := by
+  have h : IsBot (t.toFrame t.endMin) := t.toFrame.surjective.forall.2 t.toFrame_endMin_le
+  exact h.isMin_iff.trans t.toFrame.injective.eq_iff
+
+/-- The frame-maximum is the only maximal element of the frame order. -/
+@[simp]
+lemma isMax_toFrame_iff (t : OneTruss T) {a : T} : IsMax (t.toFrame a) ↔ a = t.endMax := by
+  have h : IsTop (t.toFrame t.endMax) := t.toFrame.surjective.forall.2 t.le_toFrame_endMax
+  exact h.isMax_iff.trans t.toFrame.injective.eq_iff
 
 /-- The dimensions of a finite nonempty 1-truss alternate along the frame order, starting from
 the dimension of the frame-minimum. -/
@@ -383,6 +537,16 @@ lemma toFrame_apply_le_toFrame_apply_iff (f : t.Iso s) {a b : T} :
 @[simp]
 lemma dim_apply (f : t.Iso s) (a : T) : s.dim (f a) = t.dim a :=
   f.dim_apply' a
+
+/-- An isomorphism of 1-trusses preserves and reflects singular elements. -/
+@[simp]
+lemma apply_mem_sing_iff (f : t.Iso s) {a : T} : f a ∈ s.sing ↔ a ∈ t.sing := by
+  rw [mem_sing_iff, mem_sing_iff, dim_apply]
+
+/-- An isomorphism of 1-trusses preserves and reflects regular elements. -/
+@[simp]
+lemma apply_mem_reg_iff (f : t.Iso s) {a : T} : f a ∈ s.reg ↔ a ∈ t.reg := by
+  rw [mem_reg_iff, mem_reg_iff, dim_apply]
 
 /-- The identity isomorphism of a 1-truss. -/
 def refl (t : OneTruss T) : t.Iso t where
