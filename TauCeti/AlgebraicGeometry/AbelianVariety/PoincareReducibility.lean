@@ -21,7 +21,7 @@ import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Surjective
 import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Translation.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.Cube.Theorem
 import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
-import TauCeti.AlgebraicGeometry.LineBundle.TrivialLocus
+import TauCeti.AlgebraicGeometry.LineBundle.TrivialLocus.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Finite.AlgClosed
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Slice
@@ -253,8 +253,9 @@ theorem exists_isClosedImmersion_isIsogeny_prod (i : B ⟶ A)
   refine ⟨_, j, hj, (isIsogeny_iff _).mpr ⟨?_, ?_⟩⟩
   · -- The points of `B` in `C(K) ⊆ Z` lie in the finite group `K(i^* c)`.
     have : IsFinite (Hom.toOverHom i).left := hi
-    have := GroupScheme.finite_pairingKernel_of_isAmple B.toOver
-      (hc.pullback (Hom.toOverHom i).left)
+    have : Finite (pairingKernel (LineBundleClass.pullback (Hom.toOverHom i).left c) (𝟙_ _)) :=
+      GroupScheme.finite_pairingKernel_of_isAmple B.toOver
+        (hc.pullback (Hom.toOverHom i).left) (𝟙 _)
     refine isFinite_toSchemeHom_fst_comp_mul_snd_comp i j ((Set.toFinite (pairingKernel
       (LineBundleClass.pullback (Hom.toOverHom i).left c) (𝟙_ _) : Set _)).subset ?_)
     rintro b ⟨q, hq⟩

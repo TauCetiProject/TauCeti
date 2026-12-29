@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Limit.Basic
-public import TauCeti.AlgebraicGeometry.LineBundle.TrivialLocus
+public import TauCeti.AlgebraicGeometry.LineBundle.TrivialLocus.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.AlongSection
 import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf

@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.Reduced
 public import TauCeti.AlgebraicGeometry.RationalPoint.Dense
+import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Points
 
 /-!
 # Zariski closures of subgroups of rational points
@@ -270,24 +271,13 @@ theorem ofPointSubgroup_le_iff (P : ClosedSubgroupScheme G) :
     rw [Grp.comp_hom_hom] at hg
     rw [← Over.pointValue_comp, Category.assoc, hg, hq]
   · intro h
-    let i := P.val.arrow.hom.hom
-    have hi : (pointClosure H : Set G.X.left) ⊆ Set.range i.left :=
+    have hi : (pointClosure H : Set G.X.left) ⊆ Set.range P.val.arrow.hom.hom.left :=
       closure_minimal (by rintro _ ⟨p, hp, rfl⟩; exact h p hp)
-        (IsClosedImmersion.isClosedEmbedding i.left).isClosed_range
-    have hker : i.left.ker ≤ (closureInclusion H).left.ker := by
-      rw [ker_closureInclusion]
-      refine Scheme.IdealSheafData.le_support_iff_le_vanishingIdeal.mp ?_
-      apply SetLike.coe_subset_coe.mp
-      rwa [Scheme.Hom.support_ker,
-        (IsClosedImmersion.isClosedEmbedding i.left).isClosed_range.closure_eq]
-    let f := closedImmersionOverLift i (closureHom H).hom.hom hker
-    have hf : f ≫ i = (closureHom H).hom.hom := closedImmersionOverLift_comp _ _ _
-    have : Mono i := Over.mono_of_mono_left i
-    have : IsMonHom f := by
-      constructor <;> rw [← cancel_mono i] <;>
-        simp only [Category.assoc, IsMonHom.one_hom, IsMonHom.mul_hom,
-          tensorHom_comp_tensorHom_assoc, hf]
-    rw [ofPointSubgroup, coe_mk]
-    exact Subobject.mk_le_of_comm (Grp.homMk (A := closureGrp H) f) (by ext1; exact hf)
+        (IsClosedImmersion.isClosedEmbedding P.val.arrow.hom.hom.left).isClosed_range
+    refine le_iff_ker_le.2 (.trans ?_ (ker_closureInclusion H |>.ge.trans
+      (ker_mk_arrow (closureHom H)).ge))
+    refine Scheme.IdealSheafData.le_support_iff_le_vanishingIdeal.mp ?_
+    apply SetLike.coe_subset_coe.mp
+    rwa [Scheme.Hom.support_ker, (IsClosedImmersion.isClosedEmbedding _).isClosed_range.closure_eq]
 
 end TauCeti.ClosedSubgroupScheme
