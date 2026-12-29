@@ -47,21 +47,25 @@ lemma pointMap_app_up {A : _root_.CommAlgCat.{u} k} (φ : c.R ⟶ A) :
 
 instance : Mono c.pointMap :=
   have (A : _root_.CommAlgCat.{u} k) : Mono (c.pointMap.app A) :=
-    (mono_iff_injective _).2 fun ⟨_⟩ ⟨_⟩ h ↦ congrArg ULift.up (c.map_injective h)
+    (mono_iff_injective _).2 fun ⟨_⟩ ⟨_⟩ h ↦ by
+      rw [pointMap_app_up, pointMap_app_up] at h
+      exact congrArg ULift.up (c.map_injective h)
   NatTrans.mono_of_mono_app _
 
 /-- The range of the map of a chart is the locus of the chart. -/
 lemma range_pointMap : Subfunctor.range c.pointMap = c.locus.whiskerLeft (opOp _) := by
   ext A x
-  rw [Subfunctor.mem_whiskerLeft_obj_iff, mem_locus_obj_iff]
-  exact ⟨fun ⟨⟨φ⟩, h⟩ ↦ ⟨φ, h⟩, fun ⟨φ, h⟩ ↦ ⟨⟨φ⟩, h⟩⟩
+  rw [Subfunctor.mem_whiskerLeft_obj_iff, mem_locus_obj_iff, Subfunctor.range_obj, Set.mem_range]
+  refine ⟨fun ⟨⟨φ⟩, h⟩ ↦ ⟨φ, ?_⟩, fun ⟨φ, h⟩ ↦ ⟨⟨φ⟩, ?_⟩⟩
+  · rwa [pointMap_app_up] at h
+  · rwa [pointMap_app_up]
 
 /-- If `β` carries the point of `c` to that of `c'`, then the map of `c'` factors through the map of
 `c` along `β`. -/
 lemma map_comp_pointMap {c c' : EtaleChart X d} (β : c.R ⟶ c'.R)
     (hβ : X.map β.op.op c.pt = c'.pt) :
-    uliftCoyoneda.{0}.map β.op ≫ c.pointMap = c'.pointMap :=
-  (uliftCoyonedaEquiv_symm_map (F := opOp _ ⋙ X) β c.pt).symm.trans
-    (congrArg uliftCoyonedaEquiv.{0}.symm hβ)
+    uliftCoyoneda.{0}.map β.op ≫ c.pointMap = c'.pointMap := by
+  rw [pointMap_def, pointMap_def, ← hβ]
+  exact (uliftCoyonedaEquiv_symm_map (F := opOp _ ⋙ X) β c.pt).symm
 
 end TauCeti.FunctorOfPoints.EtaleChart
