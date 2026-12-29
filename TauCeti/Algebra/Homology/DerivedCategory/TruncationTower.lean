@@ -94,17 +94,17 @@ open CategoryTheory Limits TStructure TauCeti.DerivedCategory
 
 variable {A : Type u} [Category.{v} A] [Abelian A] [HasDerivedCategory.{w'} A] [HasExt.{w} A]
 
-/-- Suppose Ext from each `Z i` to each `Hʲ(E)` vanishes in degrees `p > b (p + j)`.
+/-- Suppose Ext from `Z` to each `Hʲ(E)` vanishes in degrees `p > b (p + j)`.
 For every `n ≥ TauCeti.DerivedCategory.truncationCohomologyBound b m`, the Postnikov tower
 transition from stage `n + 1` to stage `n`
-induces isomorphisms in degrees `m - 1` and `m` after applying coyoneda at `Z i`
-placed in degree zero. The same bound works for every `i`. -/
+induces isomorphisms in degrees `m - 1` and `m` after applying coyoneda at `Z`
+placed in degree zero. The bound is independent of `Z`. -/
 theorem isIso_shift_map_postnikovTower_obj_map_of_cohomologyBound
-    {ι : Type*} (Z : ι → A) (E : DerivedCategory A) (b : ℤ → ℤ) (m : ℤ)
-    (hvan : ∀ i (p : ℕ) (j : ℤ), b (p + j) < p →
-      IsZero (AddCommGrpCat.of (Abelian.Ext.{w} (Z i) ((homologyFunctor A j).obj E) p)))
-    (n : ℕ) (hn : truncationCohomologyBound b m ≤ n) (i : ι) :
-    let F := preadditiveCoyoneda.obj (Opposite.op ((singleFunctor _ 0).obj (Z i)))
+    (Z : A) (E : DerivedCategory A) (b : ℤ → ℤ) (m : ℤ)
+    (hvan : ∀ (p : ℕ) (j : ℤ), b (p + j) < p →
+      IsZero (AddCommGrpCat.of (Abelian.Ext.{w} Z ((homologyFunctor A j).obj E) p)))
+    (n : ℕ) (hn : truncationCohomologyBound b m ≤ n) :
+    let F := preadditiveCoyoneda.obj (Opposite.op ((singleFunctor _ 0).obj Z))
     let f := (t.postnikovTower.obj E).map (homOfLE (Order.le_succ n)).op
     IsIso ((F.shift (m - 1)).map f) ∧ IsIso ((F.shift m).map f) := by
   intro F f
@@ -116,14 +116,14 @@ theorem isIso_shift_map_postnikovTower_obj_map_of_cohomologyBound
     let p := ((n : ℤ) + 1 + k).toNat
     have hp : (n : ℤ) + 1 + k = p := by omega
     -- The total degree in the bound is k since p + q = k.
-    have hv := hvan i p q (by
+    have hv := hvan p q (by
       have htotal : (p : ℤ) + q = k := by omega
       rw [htotal, ← hp]
       exact ht)
     let e := ((singleFunctors _).shiftIso ((n : ℤ) + 1) q 0 (by omega)).symm.app H
     refine IsZero.of_iso ?_ ((F.shift k).mapIso e ≪≫ (F.shiftIso _ _ _ hp).app _)
     rw [AddCommGrpCat.isZero_iff_subsingleton] at hv ⊢
-    exact (Abelian.Ext.homEquiv (X := Z i) (Y := H) (n := p)).subsingleton_congr.mp hv
+    exact (Abelian.Ext.homEquiv (X := Z) (Y := H) (n := p)).subsingleton_congr.mp hv
   have step (k : ℤ) (h₀ : m - 1 ≤ k) (h₁ : b k < (n : ℤ) + 1 + k)
       (h₂ : b (k + 1) < (n : ℤ) + 1 + (k + 1)) : IsIso ((F.shift k).map f) := by
     dsimp only [f]

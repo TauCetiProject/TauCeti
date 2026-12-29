@@ -32,26 +32,26 @@ variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
   [HasSheafify J AddCommGrpCat.{v}] [HasDerivedCategory.{w'} (Sheaf J AddCommGrpCat.{v})]
   [HasExt.{w} (Sheaf J AddCommGrpCat.{v})]
 
-/-- For a complex `E` of abelian sheaves, suppose that over every member `V i` the
+/-- For a complex `E` of abelian sheaves, suppose that over `V` the
 cohomology of the sheaf `Hʲ(E)` vanishes in degrees `p > b (p + j)`. Then for every
 `n ≥ TauCeti.DerivedCategory.truncationCohomologyBound b m`, the Postnikov tower
 transition from stage `n + 1` to stage `n`
-induces isomorphisms on cohomology over `V i` in degrees `m - 1` and `m`, uniformly in `i`.
-The family need not cover, since the argument applies separately to each member. -/
+induces isomorphisms on cohomology over `V` in degrees `m - 1` and `m`.
+For a family of objects, apply the theorem at each member with the same bound. -/
 theorem isIso_shift_map_postnikovTower_obj_map_of_cohomologyBound
-    {ι : Type*} (V : ι → C)
+    (V : C)
     (E : DerivedCategory (Sheaf J AddCommGrpCat.{v})) (b : ℤ → ℤ) (m : ℤ)
-    (hvan : ∀ i (p : ℕ) (j : ℤ), b (p + j) < p →
-      IsZero (Sheaf.H'.{w} ((homologyFunctor _ j).obj E) p (V i)))
-    (n : ℕ) (hn : truncationCohomologyBound b m ≤ n) (i : ι) :
+    (hvan : ∀ (p : ℕ) (j : ℤ), b (p + j) < p →
+      IsZero (Sheaf.H'.{w} ((homologyFunctor _ j).obj E) p V))
+    (n : ℕ) (hn : truncationCohomologyBound b m ≤ n) :
     let F := preadditiveCoyoneda.obj (Opposite.op ((singleFunctor _ 0).obj
-      ((freeYonedaSheafFunctor J).obj (V i))))
+      ((freeYonedaSheafFunctor J).obj V)))
     let f := (t.postnikovTower.obj E).map (homOfLE (Order.le_succ n)).op
     IsIso ((F.shift (m - 1)).map f) ∧ IsIso ((F.shift m).map f) := by
   refine _root_.DerivedCategory.isIso_shift_map_postnikovTower_obj_map_of_cohomologyBound
-    (fun j ↦ (freeYonedaSheafFunctor J).obj (V j)) E b m ?_ n hn i
-  intro j p k h
-  have hv := hvan j p k h
+    ((freeYonedaSheafFunctor J).obj V) E b m ?_ n hn
+  intro p k h
+  have hv := hvan p k h
   rw [sheafH'_eq] at hv
   exact hv
 
