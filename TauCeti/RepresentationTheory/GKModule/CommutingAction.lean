@@ -28,9 +28,10 @@ candidate. A joint subquotient of a smooth ambient representation is smooth,
 even when the ambient representation fails the compact multiplicity test.
 
 The three actions are given by a family of operators indexed by `𝔤 ⊕ K ⊕ G`
-(`TauCeti.GKModule.CommutingAction.operator`). Irreducibility and occurrence as a
-joint subquotient only involve the subspaces stable under these operators, so results on
-modules over an algebra apply to joint actions through the free algebra on `𝔤 ⊕ K ⊕ G`.
+(`TauCeti.GKModule.CommutingAction.operator`). Irreducibility only involves the subspaces
+stable under these operators, and occurrence as a joint subquotient only involves these
+subspaces and the linear maps commuting with the operators, so results on modules over an
+algebra apply to joint actions through the free algebra on `𝔤 ⊕ K ⊕ G`.
 
 ## References
 

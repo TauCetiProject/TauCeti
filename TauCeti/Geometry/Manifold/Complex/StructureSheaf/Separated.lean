@@ -27,7 +27,8 @@ Krull's intersection theorem is not needed). If a germ `s` lies in `𝔪_x ^ n`,
 representative of `s` read in a holomorphic chart `e` to any complex line `z ↦ e x + z • v`
 through `e x` produces a one-variable holomorphic function vanishing to order at least `n` at
 `0`. Lying in `𝔪_x ^ n` for every `n` therefore forces infinite analytic order at `0` along every
-complex line, hence vanishing near `e x` by one-variable analytic continuation along radial discs
+complex line, hence vanishing near `e x`, since an analytic function is determined near a point by
+its restrictions to lines
 (`AnalyticAt.eventuallyEq_zero_iff_forall_eventuallyEq_zero_comp_add_smul`). (For complex curves
 `E = ℂ`, `TauCeti.Geometry.Manifold.Complex.StructureSheaf.Order` obtains separatedness from local
 coordinate division instead.)

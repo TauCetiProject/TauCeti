@@ -41,9 +41,11 @@ connectedness: this is the local step of the identity principle.
 Over any nontrivially normed field, a function analytic at `p` vanishes on a neighbourhood of `p`
 exactly when its restriction `t ↦ f (p + t • v)` to every line through `p` vanishes on a
 neighbourhood of `0`: the coefficients of the restrictions are the diagonal values `q n (v, …, v)`
-of the power series `q` of `f` at `p`, and these determine the sum of `q`. So a function that is
-analytic on a preconnected set and not identically zero there has finite order along some line
-through each point of the set (`AnalyticOnNhd.exists_analyticOrderAt_comp_add_smul_ne_top`).
+of the power series `q` of `f` at `p`
+(`HasFPowerSeriesAt.eventually_apply_add_smul_eq_zero_iff`), and these determine the sum of `q`.
+So a function that is analytic on a preconnected set and not identically zero there has finite order
+along some line through each point of the set
+(`AnalyticOnNhd.exists_analyticOrderAt_comp_add_smul_ne_top`).
 
 Over a characteristic-zero normed field and into a complete codomain,
 `HasFPowerSeriesOnBall.hasSum_iteratedFDeriv` expresses a germ analytic at `p` on a ball around `p`
@@ -226,6 +228,37 @@ theorem Continuous.eventuallyEq_of_analyticContinuation {X : Type*}
     (fun u ↦ ((hfl u).and (hgl u)).mono fun _ h ↦ h.1.sub h.2)
     (eventuallyEq_iff_sub.1 h₀) t
 
+/-- **Singular directions and power series.** If `f` has the power series `p` at `x`, then `f`
+vanishes near `x` on the line through `x` in the direction `v` if and only if every homogeneous
+term `p n` of the series vanishes at `(v, …, v)`. -/
+theorem HasFPowerSeriesAt.eventually_apply_add_smul_eq_zero_iff {f : E → F} {x v : E}
+    {p : FormalMultilinearSeries 𝕜 E F} (hf : HasFPowerSeriesAt f p x) :
+    (∀ᶠ ξ in 𝓝 (0 : 𝕜), f (x + ξ • v) = 0) ↔ ∀ n, p n (fun _ ↦ v) = 0 := by
+  set u : 𝕜 →L[𝕜] E := (ContinuousLinearMap.id 𝕜 𝕜).smulRight v
+  -- the restriction of `f` to the line has the power series `p` composed with `ξ ↦ ξ • v`
+  have h0 : HasFPowerSeriesAt (fun z ↦ f (x + z)) p (u 0) := by
+    rw [map_zero]
+    convert hf.comp_sub (-x) using 1
+    · ext z
+      rw [sub_neg_eq_add, add_comm]
+    · rw [add_neg_cancel]
+  have hline : HasFPowerSeriesAt (fun ξ : 𝕜 ↦ f (x + ξ • v)) (p.compContinuousLinearMap u) 0 :=
+    h0.compContinuousLinearMap
+  have hcoeff (n : ℕ) : p.compContinuousLinearMap u n (fun _ ↦ 1) = p n (fun _ ↦ v) := by
+    rw [FormalMultilinearSeries.compContinuousLinearMap_apply]
+    congr 1
+    ext
+    simp [u]
+  refine ⟨fun h n ↦ ?_, fun h ↦ ?_⟩
+  · rw [← hcoeff, hline.eq_zero_of_eventually h]
+    simp
+  · have hzero : p.compContinuousLinearMap u = 0 := by
+      ext n : 1
+      rw [← ContinuousMultilinearMap.mkPiRing_apply_one_eq_self (p.compContinuousLinearMap u n)]
+      ext
+      simp [hcoeff, h]
+    exact (hzero ▸ hline).eventually_eq_zero
+
 /-- **An analytic function is determined near a point by its restrictions to lines.** A function
 analytic at `p` vanishes on a neighbourhood of `p` exactly when, for every direction `v`, the
 restriction `t ↦ f (p + t • v)` vanishes on a neighbourhood of `0`. -/
@@ -238,19 +271,8 @@ theorem AnalyticAt.eventuallyEq_zero_iff_forall_eventuallyEq_zero_comp_add_smul 
       simpa using this.tendsto (0 : 𝕜)
     exact hline.eventually h
   obtain ⟨q, r, hq⟩ := hf
-  -- The restriction to the line of direction `v` has the coefficients `q n (v, …, v)`.
-  have hqv (v : E) (n : ℕ) : (q n fun _ ↦ v) = 0 := by
-    let l : 𝕜 →L[𝕜] E := ContinuousLinearMap.toSpanSingleton 𝕜 v
-    have hshift : HasFPowerSeriesAt (fun y ↦ f (p + y)) q (l 0) := by
-      simpa [add_comm] using hq.hasFPowerSeriesAt.comp_sub (-p)
-    have hl : (fun y ↦ f (p + y)) ∘ l = fun t : 𝕜 ↦ f (p + t • v) := by
-      ext t
-      simp [l]
-    have hline := hshift.compContinuousLinearMap
-    rw [hl] at hline
-    simpa only [FormalMultilinearSeries.compContinuousLinearMap_apply, Function.comp_def, l,
-      ContinuousLinearMap.toSpanSingleton_apply, one_smul] using
-      (hline.congr (h v)).apply_eq_zero n 1
+  have hqv (v : E) (n : ℕ) : (q n fun _ ↦ v) = 0 :=
+    hq.hasFPowerSeriesAt.eventually_apply_add_smul_eq_zero_iff.1 (h v) n
   filter_upwards [Metric.eball_mem_nhds p hq.r_pos] with y hy
   have := hq.hasSum_sub hy
   simp only [hqv] at this
