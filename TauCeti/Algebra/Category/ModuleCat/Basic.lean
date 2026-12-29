@@ -21,7 +21,9 @@ submodule whose only element is zero is a zero object of `ModuleCat R`
 (`ModuleCat.isZero_of_forall_mem_eq_zero`).
 
 An endomorphism that an isomorphism intertwines with an endomorphism acting by a scalar acts by
-the same scalar (`ModuleCat.apply_eq_smul_of_iso`).
+the same scalar (`ModuleCat.apply_eq_smul_of_iso`). The sign `(-1) ^ n`, taken in the
+units of `ℤ`, acts on morphisms as the scalar `(-1) ^ n` of the ring
+(`ModuleCat.neg_one_pow_units_smul_apply`).
 
 A linear map `g`, read as a morphism `eqToHom h ≫ ofHom g ≫ eqToHom h'` between objects equal to
 its source and target, is injective or surjective exactly when `g` is
@@ -87,6 +89,12 @@ theorem apply_eq_smul_of_iso {R : Type u} [Ring R] {M N : ModuleCat.{v} R} (e : 
     f z = e.inv ((f ≫ e.hom) z) := (e.hom_inv_id_apply (f z)).symm
     _ = e.inv (g (e.hom z)) := by rw [hnat, comp_apply]
     _ = r • z := by rw [hg, map_smul, e.hom_inv_id_apply]
+
+/-- The sign `(-1) ^ n`, taken in the units of `ℤ`, acts on a morphism of modules over `R` as the
+scalar `(-1) ^ n` of `R` acts on its values. -/
+theorem neg_one_pow_units_smul_apply {R : Type u} [Ring R] {M N : ModuleCat.{v} R} (n : ℕ)
+    (f : M ⟶ N) (x : M) : ((-1 : ℤˣ) ^ n • f) x = (-1 : R) ^ n • f x := by
+  rcases n.even_or_odd with h | h <;> simp [h.neg_one_pow]
 
 /-- A linear map, read as a morphism of `ModuleCat` between objects equal to its source and
 target, is injective exactly when the linear map is injective. -/

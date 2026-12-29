@@ -13,11 +13,12 @@ import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.ProperExtension
-import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Calculus.FDeriv.Prod.Difference
 import TauCeti.Analysis.Calculus.FDeriv.Normal.Transition
 import TauCeti.LinearAlgebra.Complex.Determinant
 import TauCeti.LinearAlgebra.LinearIndependent.Prod
 import TauCeti.LinearAlgebra.LinearMap.Coprod
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod.Bijective
 import TauCeti.Topology.MetricSpace.ProperSpace
 
 /-!
@@ -112,6 +113,9 @@ preimages.
   intersection numbers of holomorphic discs in `ℂ²`**;
   `TauCeti.HomologicalOrientation.localIndex_eq_one_of_apply_eq_sub`: a transverse intersection
   counts `1`.
+* `TauCeti.HomologicalOrientation.localIndex_eq_one_of_apply_eq_sub_of_injective_coprod`: the same
+  for a map that agrees with `(z, w) ↦ u₁ z - u₂ w` only near the crossing, with transversality
+  stated as injectivity of `(z, w) ↦ f₁ z + f₂ w` for the complex derivatives `f₁` and `f₂`.
 
 * `TauCeti.localHomologyMap_domRestrict_eq_translate_of_hasFDerivAt`: if `f` is continuous on a
   neighborhood `U` of `x`, differentiable at `x` with injective complex derivative, and `x` is the
@@ -330,16 +334,30 @@ theorem localIndex_pos_of_apply_eq_sub (hn : finrank ℝ (ℂ × ℂ) = n) {F : 
   rw [hp, hF.self_of_nhds, h, sub_self]
   exact sub_ne_zero.2 hp'
 
+/-- **A transverse crossing with complex derivatives counts `1`.** If `u₁` and `u₂` have complex
+derivatives `f₁` at `q.1` and `f₂` at `q.2`, and `(z, w) ↦ f₁ z + f₂ w` is injective, then the local
+index at `q` of a map `F` which is `(z, w) ↦ u₁ z - u₂ w` near `q` is `1`. The maps `u₁` and `u₂`
+need only be differentiable at `q.1` and `q.2` themselves. -/
+theorem localIndex_eq_one_of_apply_eq_sub_of_injective_coprod (hn : finrank ℝ (ℂ × ℂ) = n)
+    {F : C(ℂ × ℂ, ℂ × ℂ)} {u₁ u₂ : ℂ → ℂ × ℂ} {q : ℂ × ℂ} (hF : ∀ᶠ p in 𝓝 q, F p = u₁ p.1 - u₂ p.2)
+    {f₁ f₂ : ℂ →L[ℂ] ℂ × ℂ} (h₁ : HasFDerivAt u₁ f₁ q.1) (h₂ : HasFDerivAt u₂ f₂ q.2)
+    (hb : Function.Injective (f₁.coprod f₂)) : o.localIndex o F q = 1 :=
+  o.localIndex_eq_one_of_hasFDerivAt hn
+    ((h₁.comp_fst_sub_comp_snd h₂).congr_of_eventuallyEq hF)
+    ((ContinuousLinearMap.injective_coprod_neg_iff _ _).2 hb)
+
 /-- **A transverse intersection of holomorphic discs counts `1`.** If `u₁` and `u₂` have
 derivatives `a` at `z₀` and `b` at `w₀` which are linearly independent over `ℂ`, then the local
 index at `(z₀, w₀)` of the map `F (z, w) = u₁ z - u₂ w` is `1`. -/
 theorem localIndex_eq_one_of_apply_eq_sub (hn : finrank ℝ (ℂ × ℂ) = n) {F : C(ℂ × ℂ, ℂ × ℂ)}
     {u₁ u₂ : ℂ → ℂ × ℂ} (hF : ∀ p, F p = u₁ p.1 - u₂ p.2) {z₀ w₀ : ℂ} {a b : ℂ × ℂ}
     (h₁ : HasDerivAt u₁ a z₀) (h₂ : HasDerivAt u₂ b w₀) (hab : LinearIndependent ℂ ![a, b]) :
-    o.localIndex o F (z₀, w₀) = 1 :=
-  o.localIndex_eq_one_of_hasFDerivAt hn
-    ((h₁.hasFDerivAt_comp_fst_sub_comp_snd h₂).congr_of_eventuallyEq (.of_forall hF))
-    (LinearMap.injective_fst_smulRight_sub_snd_smulRight_iff.2 hab)
+    o.localIndex o F (z₀, w₀) = 1 := by
+  refine o.localIndex_eq_one_of_apply_eq_sub_of_injective_coprod hn (.of_forall hF)
+    h₁.hasFDerivAt h₂.hasFDerivAt ((ContinuousLinearMap.injective_coprod_neg_iff _ _).1 ?_)
+  convert LinearMap.injective_fst_smulRight_sub_snd_smulRight_iff.2 hab using 1
+  funext p
+  simp [sub_eq_add_neg]
 
 /-! #### Examples -/
 
