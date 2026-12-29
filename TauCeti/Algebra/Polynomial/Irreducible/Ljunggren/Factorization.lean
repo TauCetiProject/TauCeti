@@ -9,8 +9,7 @@ public import TauCeti.Algebra.Polynomial.Irreducible.Ljunggren.Basic
 import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.RingTheory.Polynomial.Primitive
-import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.RingTheory.AdjoinRoot
+import TauCeti.Data.Nat.GCD
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.Algebra.Ring.Int.Units
 
@@ -90,12 +89,9 @@ theorem IsLjunggrenExceptional.pow_eq_and_pow_eq (hm : 0 < m)
   -- only the parities of `a` and `b` matter, and they are not both even
   have hab : ¬(a % 2 = 0 ∧ b % 2 = 0) := fun ⟨ha, hb⟩ ↦ Nat.not_coprime_of_dvd_of_dvd one_lt_two
     (Nat.dvd_of_mod_eq_zero ha) (Nat.dvd_of_mod_eq_zero hb) hc
-  simp only [mul_pow, ← pow_mul] at h ⊢
-  rw [Int.units_pow_eq_pow_mod_two ε' b, Int.units_pow_eq_pow_mod_two ε a,
-    Int.units_pow_eq_pow_mod_two ε' a] at h
-  rw [Int.units_pow_eq_pow_mod_two ε (b * a), Int.units_pow_eq_pow_mod_two ε' (a * a),
-    Int.units_pow_eq_pow_mod_two ε (b * b), Int.units_pow_eq_pow_mod_two ε' (a * b),
-    Nat.mul_mod b a, Nat.mul_mod a a, Nat.mul_mod b b, Nat.mul_mod a b]
+  have pa (u : ℤˣ) := Int.units_pow_eq_pow_mod_two u a
+  have pb (u : ℤˣ) := Int.units_pow_eq_pow_mod_two u b
+  simp only [pa, pb] at h ⊢
   rcases Nat.mod_two_eq_zero_or_one a with ha | ha <;>
     rcases Nat.mod_two_eq_zero_or_one b with hb | hb <;>
     simp only [ha, hb] at h hab ⊢ <;>
@@ -148,8 +144,7 @@ theorem IsLjunggrenExceptional.aeval_eq_zero {R : Type*} [Ring R] (hm : 0 < m)
   -- `ρ^a ρ^b = c^t = c^(3t) = c^(a+b) = ε`
   have hAB : ρ ^ a * ρ ^ b = (ε : ℤ) := by
     have h3t : ((c : ℤ) : S) ^ t = ((c : ℤ) : S) ^ (a + b) := by
-      have hsq : (((c : ℤ) : S) ^ t) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul, hc2, one_pow]
-      rw [ht, pow_mul', pow_succ, hsq, one_mul]
+      exact pow_eq_pow_of_modEq (by unfold Nat.ModEq; omega) hc2
     rw [← pow_add, ht, pow_mul, hρ3, h3t, pow_add, hcn, hcm]
     linear_combination ((ε : ℤ) : S) * he'
   -- `A = ρ^a` is a root of `T² + ε' T + 1`
@@ -212,8 +207,7 @@ theorem sq_add_mul_add_one_eq_zero_of_aeval_eq_zero_of_aeval_mirror_eq_zero
   have hyb : (w ^ 3 * (c : ℤ)) ^ b = 1 := by
     rw [mul_pow, ← pow_mul, mul_comm 3, pow_mul, hm3, hcm]
     linear_combination ((ε' : ℤ) : R) ^ 2 * he + he'
-  have hy := pow_gcd_eq_one.2 ⟨hya, hyb⟩
-  rw [Nat.Coprime.gcd_eq_one hc, pow_one] at hy
+  have hy := (pow_eq_one_iff_of_coprime hc).mp ⟨hya, hyb⟩
   have hw3 : w ^ 3 = (c : ℤ) := left_inv_eq_right_inv hy (Int.cast_units_mul_self c)
   rwa [← hcn, pow_sq_add_pow_mul_pow_eq_of_pow_three_eq hw3 hc2 ha] at hquad
 
@@ -311,15 +305,14 @@ theorem IsLjunggrenExceptional.exists_eq_mul (hmn : m < n) (hn : n ≠ 2 * m)
     exact monic_X_pow_add_C_mul_X_pow_add_C (by omega) _ _
   have hqmir : q.mirror = q := mirror_X_pow_two_mul_add_C_mul_X_pow_add_one _ _
   have hgmon : g.Monic := hqmon.of_mul_monic_left (hfg ▸ hfmon)
-  -- `deg g = n - 2d > 0`, since `d ≤ m`, `d ≤ n - m` and `n ≠ 2m`
+  -- A constant cofactor would give `n / gcd(n, m) = 2`, hence `n = 2m`.
   have hdeg : f.natDegree = n := natDegree_X_pow_add_C_mul_X_pow_add_C hmn _ _
   rw [hfg, hqmon.natDegree_mul hgmon, hq, ← C_1,
     natDegree_X_pow_add_C_mul_X_pow_add_C (by omega)] at hdeg
-  have hdm : n.gcd m ≤ m := Nat.le_of_dvd hm (Nat.gcd_dvd_right n m)
-  have hdnm : n.gcd m ≤ n - m := Nat.le_of_dvd (by omega)
-    (Nat.dvd_sub (Nat.gcd_dvd_left n m) (Nat.gcd_dvd_right n m))
-  have hg0 : 0 < g.natDegree := by omega
-  refine irreducible_of_mirror (fun hu ↦ by rw [natDegree_eq_zero_of_isUnit hu] at hg0; omega)
+  have hne : n ≠ 2 * n.gcd m :=
+    (Nat.div_eq_iff_eq_mul_left hd (Nat.gcd_dvd_left n m)).not.mp
+      ((Nat.div_gcd_eq_two_iff hmn).not.mpr hn.symm)
+  refine irreducible_of_mirror (not_isUnit_of_natDegree_pos g (by omega))
     (fun k hk ↦ hft.eq_or_eq_neg_or_eq_mirror_or_eq_neg_mirror_of_eq_mul_of_mul_mirror_eq
       hfg hqmir hk) ?_
   exact h.isRelPrime_mirror hmn hfg
@@ -334,8 +327,8 @@ theorem irreducible_X_pow_add_C_mul_X_pow_add_C_iff (hm : 0 < m) (hmn : m < n)
   obtain ⟨g, hg, hfg⟩ := h.exists_eq_mul hmn hn
   have hu := (hirr.isUnit_or_isUnit hfg).resolve_right hg.not_isUnit
   have hd := Nat.gcd_pos_of_pos_right n hm
-  have hdeg := natDegree_eq_zero_of_isUnit hu
-  rw [← C_1, natDegree_X_pow_add_C_mul_X_pow_add_C (by omega)] at hdeg
+  refine not_isUnit_of_natDegree_pos _ ?_ hu
+  rw [← C_1, natDegree_X_pow_add_C_mul_X_pow_add_C (by omega)]
   omega
 
 /-- `Xⁿ + X + 1` is irreducible in `ℤ[X]` exactly when `n = 2` or `n ≢ 2 (mod 3)`. For

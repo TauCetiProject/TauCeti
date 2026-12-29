@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.UnitTrinomial
-import Mathlib.Data.Int.Order.Units
 import Mathlib.Tactic.LinearCombination
 
 /-!
