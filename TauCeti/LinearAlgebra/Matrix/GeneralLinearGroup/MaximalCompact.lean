@@ -287,7 +287,7 @@ theorem eq_inf_unitarySubgroup_of_isCompact_of_le_of_polarUnitary_mem {G K : Sub
 theorem _root_.Subgroup.isCompact_inf_unitarySubgroup_of_isClosed {G : Subgroup (GL ι 𝕜)}
     (hGc : IsClosed (G : Set (GL ι 𝕜))) :
     IsCompact ((G ⊓ unitarySubgroup (GL ι 𝕜) : Subgroup (GL ι 𝕜)) : Set (GL ι 𝕜)) :=
-  isCompact_unitarySubgroup.inter_left hGc
+  TauCeti.isCompact_inf_unitarySubgroup_units_of_isClosed TauCeti.Matrix.isCompact_unitaryGroup hGc
 
 /-- **The unitary elements form a maximal compact subgroup of a closed polar-stable subgroup.**
 Let `G` be a closed subgroup of `GL ι 𝕜` that contains the unitary polar factor of each of its

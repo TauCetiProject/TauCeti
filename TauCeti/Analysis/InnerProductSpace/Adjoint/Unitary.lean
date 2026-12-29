@@ -41,6 +41,6 @@ theorem isCompact_inf_unitarySubgroup_of_isClosed [CompleteSpace E] [FiniteDimen
     IsCompact ((G ⊓ unitarySubgroup (E →L[𝕜] E)ˣ : Subgroup (E →L[𝕜] E)ˣ) :
       Set (E →L[𝕜] E)ˣ) := by
   have : ProperSpace (E →L[𝕜] E) := FiniteDimensional.proper_rclike 𝕜 _
-  exact (TauCeti.isCompact_unitarySubgroup_units_iff.2 isCompact_unitary).inter_left hG
+  exact TauCeti.isCompact_inf_unitarySubgroup_units_of_isClosed isCompact_unitary hG
 
 end ContinuousLinearMap

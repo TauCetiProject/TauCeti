@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.MaximalCommuting
-public import TauCeti.Analysis.InnerProductSpace.Adjoint.MatrixOrthonormal
+public import TauCeti.Analysis.InnerProductSpace.Adjoint.MatrixOrthonormalSubgroup
 public import TauCeti.Analysis.InnerProductSpace.KempfNess.Basic
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Basic
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.MaximalAbelian
@@ -22,9 +22,10 @@ linear group* (`Subgroup.IsRealReductiveLinearGroup`) if it is closed and every 
 `k * exp A` with `k` an isometry in `G` and `A` in the symmetric part `𝔭` of `G`. This is the
 definition of Böhm and Lafuente.
 
-For `V` finite-dimensional, an orthonormal basis identifies `GL(V)` with `GL ι ℝ`. This file proves
-that `G` is a real reductive linear group exactly when its image is a self-adjoint linear group,
-that is, closed, stable under transposition and with finitely many connected components.
+For `V` finite-dimensional, an orthonormal basis `b` identifies `GL(V)` with `GL ι ℝ`. This file
+proves that `G` is a real reductive linear group exactly when its image
+`Subgroup.toMatrixOrthonormal G b` is a self-adjoint linear group, that is, closed, stable under
+transposition and with finitely many connected components.
 
 It then transports the decomposition `G = K exp(𝔱) K` to `GL(V)`, where `K` is the group of
 isometries in `G` and `𝔱` is a maximal abelian subspace of `𝔭`. The group `K` is written
@@ -34,8 +35,6 @@ isometries in `G` and `𝔱` is a maximal abelian subspace of `𝔭`. The group 
 ## Main definitions
 
 * `Subgroup.IsRealReductiveLinearGroup G`: `G` is closed and has a polar decomposition.
-* `Subgroup.toMatrixOrthonormal G b`: the group of the matrices of the elements of `G` in an
-  orthonormal basis `b`.
 * `Subgroup.IsMaximalAbelianInSymmetricPart G 𝔱`: `𝔱` is a maximal abelian subspace of `𝔭`.
 
 ## Main results
@@ -135,43 +134,6 @@ section Matrix
 variable [FiniteDimensional ℝ V] {ι : Type*} [Fintype ι] [DecidableEq ι]
   (b : OrthonormalBasis ι ℝ V)
 
-variable (G) in
-/-- The group of the matrices of the elements of `G` in the orthonormal basis `b`. -/
-def toMatrixOrthonormal : Subgroup (Matrix.GeneralLinearGroup ι ℝ) :=
-  G.map (ContinuousLinearMap.unitsToMatrixOrthonormal b :
-    (V →L[ℝ] V)ˣ →* Matrix.GeneralLinearGroup ι ℝ)
-
-variable (G) in
-theorem toMatrixOrthonormal_def : G.toMatrixOrthonormal b =
-    G.map (ContinuousLinearMap.unitsToMatrixOrthonormal b :
-      (V →L[ℝ] V)ˣ →* Matrix.GeneralLinearGroup ι ℝ) := by
-  rfl
-
-@[simp]
-theorem toMatrixOrthonormal_top :
-    (⊤ : Subgroup (V →L[ℝ] V)ˣ).toMatrixOrthonormal b = ⊤ := by
-  rw [toMatrixOrthonormal_def]
-  exact map_top_of_surjective _ (ContinuousLinearMap.unitsToMatrixOrthonormal b).surjective
-
-@[simp]
-theorem unitsToMatrixOrthonormal_mem_toMatrixOrthonormal_iff {g : (V →L[ℝ] V)ˣ} :
-    ContinuousLinearMap.unitsToMatrixOrthonormal b g ∈ G.toMatrixOrthonormal b ↔ g ∈ G :=
-  mem_map_iff_mem (f := (ContinuousLinearMap.unitsToMatrixOrthonormal b :
-    (V →L[ℝ] V)ˣ →* Matrix.GeneralLinearGroup ι ℝ))
-    (ContinuousLinearMap.unitsToMatrixOrthonormal b).injective
-
-theorem mem_toMatrixOrthonormal_iff {g : Matrix.GeneralLinearGroup ι ℝ} :
-    g ∈ G.toMatrixOrthonormal b ↔ (ContinuousLinearMap.unitsToMatrixOrthonormal b).symm g ∈ G := by
-  rw [← unitsToMatrixOrthonormal_mem_toMatrixOrthonormal_iff b, ContinuousMulEquiv.apply_symm_apply]
-
-@[simp]
-theorem toMatrixOrthonormal_mem_linearLieAlgebra_iff :
-    ContinuousLinearMap.toMatrixOrthonormal b A ∈ (G.toMatrixOrthonormal b).linearLieAlgebra ↔
-      A ∈ G.linearLieAlgebra := by
-  simp only [mem_linearLieAlgebra_iff, ← map_smul,
-    ← ContinuousLinearMap.unitsToMatrixOrthonormal_expUnit,
-    unitsToMatrixOrthonormal_mem_toMatrixOrthonormal_iff]
-
 /-- The symmetric part of `G` corresponds to the symmetric matrices in the Lie algebra of the matrix
 group of `G`. -/
 theorem mem_symmetricPart_iff_toMatrixOrthonormal : A ∈ G.symmetricPart ↔
@@ -179,12 +141,6 @@ theorem mem_symmetricPart_iff_toMatrixOrthonormal : A ∈ G.symmetricPart ↔
       ContinuousLinearMap.toMatrixOrthonormal b A ∈ (G.toMatrixOrthonormal b).linearLieAlgebra := by
   rw [mem_symmetricPart, ContinuousLinearMap.isSymm_toMatrixOrthonormal_iff,
     toMatrixOrthonormal_mem_linearLieAlgebra_iff]
-
-theorem isClosed_toMatrixOrthonormal_iff :
-    IsClosed (G.toMatrixOrthonormal b : Set (Matrix.GeneralLinearGroup ι ℝ)) ↔
-      IsClosed (G : Set (V →L[ℝ] V)ˣ) := by
-  rw [toMatrixOrthonormal_def, coe_map]
-  exact (ContinuousLinearMap.unitsToMatrixOrthonormal b).toHomeomorph.isClosed_image
 
 /-- **Real reductive linear groups are self-adjoint linear groups.** A subgroup `G` of `GL(V)` is a
 real reductive linear group exactly when the group of its matrices in an orthonormal basis is
