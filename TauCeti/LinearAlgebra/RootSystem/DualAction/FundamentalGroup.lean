@@ -35,6 +35,8 @@ fundamental group with Galois action.
 
 * `RootPairing.fundamentalGroupRepresentation_eq_of_forall_mul_inv_mem`: actions which differ by
   Weyl-group elements induce the same representation.
+* `RootPairing.Equiv.fundamentalGroupEquiv_eq_refl_of_mem_weylGroup`: the Weyl group acts trivially
+  on the algebraic fundamental group.
 * `RootPairing.Equiv.fundamentalGroupEquiv_fundamentalGroupRepresentation`: an equivalence of root
   data under which two actions correspond up to the Weyl group, as for an inner twisting,
   intertwines the actions on the algebraic fundamental groups.
@@ -179,6 +181,15 @@ theorem fundamentalGroupEquiv_symm (e : P.Equiv Q) :
   refine LinearEquiv.ext fun c ↦ (LinearEquiv.symm_apply_eq _).mpr ?_ |>.symm
   rw [← LinearEquiv.trans_apply, ← fundamentalGroupEquiv_comp, self_comp_symm,
     fundamentalGroupEquiv_id, LinearEquiv.refl_apply]
+
+/-- **The Weyl group acts trivially on the algebraic fundamental group.** -/
+theorem fundamentalGroupEquiv_eq_refl_of_mem_weylGroup {w : P.Aut} (hw : w ∈ P.weylGroup) :
+    fundamentalGroupEquiv w = LinearEquiv.refl ℤ (N ⧸ P.corootSpan ℤ) := by
+  refine LinearEquiv.ext fun c ↦ ?_
+  obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ c
+  have hw' : autFlip P w ∈ P.flip.weylGroup := autFlip_mem_weylGroup hw
+  rw [fundamentalGroupEquiv_mk, LinearEquiv.refl_apply, ← autFlip_smul_coweight, ← rootSpan_flip]
+  exact weylGroup.mk_rootSpan_smul ⟨_, hw'⟩ y
 
 /-- **An inner twisting identifies the actions on the algebraic fundamental groups**: if the action
 `ν` on `Q` and the action `μ` on `P` correspond under `e` up to the Weyl group, then `e` induces an

@@ -75,6 +75,7 @@ preserving the Cartan matrix extends uniquely to a based automorphism
   `RootPairing.Base.ncard_inversions_conjWeylGroup`: a based automorphism `δ` carries the inversions
   of `w` onto those of `δ w δ⁻¹`, so conjugation by `δ` preserves their number, the length on the
   Weyl group.
+* `RootPairing.Base.map_comp`: transport of bases along equivalences is functorial.
 * `RootPairing.Base.autCongr_mem_basedAut_map_iff`: conjugation by an equivalence `e` carries the
   based automorphisms of `b` onto those of `b.map e`.
 * `RootPairing.Base.mem_basedAut_iff_image_posRoots`: an automorphism is based exactly when it
@@ -205,6 +206,16 @@ theorem exists_mem_root'_ne_zero_of_reachable {σ : b.basedAut}
   refine hk (P.flip.coroot'_eq_zero_of_forall_mem_support b.flip (fun m hm ↦ ?_) k)
   obtain ⟨n, hn⟩ := hσ i ⟨m, hm⟩
   exact h ⟨m, hm⟩ (hn.imp_of_adj (p := (· ∈ J)) hadj (hσJ.perm_pow n hi))
+
+/-- Transporting a base along a composite of equivalences transports it along each factor in
+turn. -/
+theorem map_comp {ι₂ M₂ N₂ ι₃ M₃ N₃ : Type*} [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂]
+    [Module R N₂] [AddCommGroup M₃] [Module R M₃] [AddCommGroup N₃] [Module R N₃]
+    {Q : RootPairing ι₂ R M₂ N₂} {S : RootPairing ι₃ R M₃ N₃} (b : P.Base) (f : Q.Equiv S)
+    (e : P.Equiv Q) : b.map (RootPairing.Equiv.comp f e) = (b.map e).map f := by
+  classical
+  ext i
+  simp [Finset.image_image]
 
 /-- **Based automorphisms are transported along equivalences**: conjugation by an equivalence `e`
 carries the based automorphisms of `b` onto those of the transported base `b.map e`. -/

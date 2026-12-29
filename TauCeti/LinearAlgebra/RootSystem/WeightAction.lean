@@ -28,6 +28,10 @@ arise, for finitely many roots.
   (`RootPairing.mem_range_weightHom_of_conj_mem`). For the root datum of a reductive group with
   respect to a maximal torus, the Weyl group is such a group. It acts on the characters of the
   torus, so the finite group is allowed to live in any group containing the linear automorphisms.
+* The same holds for a linear equivalence between the weight spaces of two root pairings, if a
+  finite group contains the reflections of the second and the transported reflections of the first
+  (`RootPairing.exists_weightEquiv_eq_of_conj_mem`). This compares the root data of two maximal
+  tori.
 
 A group acting on the weight space by such automorphisms acts on the root pairing
 (`RootPairing.autOfWeightAction`). Conversely, an action on the root pairing gives a
@@ -50,6 +54,13 @@ namespace Equiv
 
 variable {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂]
   (P : RootPairing ι R M N) (Q : RootPairing ι₂ R M₂ N₂)
+
+variable {P Q} in
+/-- The weight map of the inverse of an equivalence is the inverse of its weight map. -/
+theorem weightEquiv_symm (e : P.Equiv Q) :
+    (Equiv.symm P Q e).weightEquiv = e.weightEquiv.symm := by
+  ext x
+  simp
 
 /-- An equivalence of root pairings from its action on weights and on indices: a linear equivalence
 which carries roots to roots and coroot functionals to coroot functionals. In contrast to
@@ -126,33 +137,63 @@ theorem mem_range_weightHom_iff_forall_reflection [IsAddTorsionFree R]
     simpa [mul_comm] using (congrArg (P.coroot' j) h).symm
   exact sub_eq_zero.mp ((nsmul_eq_zero_iff_right two_ne_zero).mp h2)
 
+end Finite
+
+/-- **Preserving the roots is enough for isomorphisms matching finite groups that contain the
+reflections.** A linear equivalence `g` of weight spaces which carries the roots of `P` onto those
+of `Q` is the weight map of an equivalence of root pairings if the reflections of `Q` and the
+conjugates by `g` of the reflections of `P` lie in one finite group `W`: a finite group contains
+only one reflection in a given vector. The finite group `W` is a subgroup of any group `G` into
+which the linear automorphisms embed by `φ`, such as the automorphisms of a character group
+identified with `M₂`. -/
+theorem exists_weightEquiv_eq_of_conj_mem {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂]
+    [AddCommGroup N₂] [Module R N₂] [IsAddTorsionFree R] (P : RootPairing ι R M N)
+    (Q : RootPairing ι₂ R M₂ N₂) {G : Type*} [Group G] {φ : (M₂ ≃ₗ[R] M₂) →* G}
+    (hφ : Function.Injective φ) (W : Subgroup G) [Finite W] {g : M ≃ₗ[R] M₂}
+    (hP : ∀ i, φ ((g.symm.trans (P.reflection i)).trans g) ∈ W)
+    (hQ : ∀ j, φ (Q.reflection j) ∈ W) (hroot : g '' range P.root = range Q.root) :
+    ∃ e : P.Equiv Q, e.weightEquiv = g := by
+  have : Finite (W.comap φ) := ((W : Set G).toFinite.preimage hφ.injOn).to_subtype
+  have hg (i : ι) : ∃ j, Q.root j = g (P.root i) :=
+    hroot.subset (mem_image_of_mem _ (mem_range_self i))
+  choose e he using hg
+  have hbij : Function.Bijective e := by
+    refine ⟨fun i j hij ↦ P.root.injective (g.injective (by rw [← he, ← he, hij])), fun j ↦ ?_⟩
+    obtain ⟨_, ⟨i, rfl⟩, hi⟩ := hroot.superset (mem_range_self j)
+    exact ⟨i, Q.root.injective ((he i).trans hi)⟩
+  refine ⟨Equiv.ofWeightEquiv P Q g (_root_.Equiv.ofBijective e hbij) (fun i ↦ (he i).symm)
+    fun i x ↦ ?_, Equiv.weightEquiv_ofWeightEquiv _ _⟩
+  -- The coroot functional of `i`, transported by `g`, is that of a reflection in `Q.root (e i)`.
+  let f : Dual R M₂ := P.coroot' i ∘ₗ g.symm.toLinearMap
+  have hf : f (Q.root (e i)) = 2 := by
+    simp only [f, he, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, g.symm_apply_apply]
+    exact P.root_coroot'_eq_pairing i i ▸ P.pairing_same i
+  have hfW : Module.reflection hf = (g.symm.trans (P.reflection i)).trans g := by
+    ext y
+    simp [f, reflection_apply, Module.reflection_apply, he]
+  have h := Dual.eq_of_reflection_mem (W.comap φ) (Q.coroot_root_two (e i)) hf (hQ (e i))
+    (hfW ▸ hP i)
+  simpa [f] using LinearMap.congr_fun h (g x)
+
+section Finite
+
+variable [Finite ι]
+
 /-- **Preserving the roots is enough for automorphisms normalizing a finite group that contains the
-reflections.** Conjugating the reflection in a root gives the reflection of the finite group in the
-image root, and a finite group contains only one. The finite group `W` is a subgroup of any group
-`G` into which the linear automorphisms embed by `φ`, such as the automorphisms of a character group
-identified with `M`. -/
+reflections.** This is the case of an automorphism in
+`RootPairing.exists_weightEquiv_eq_of_conj_mem`. -/
 theorem mem_range_weightHom_of_conj_mem [IsAddTorsionFree R] {G : Type*} [Group G]
     {φ : (M ≃ₗ[R] M) →* G} (hφ : Function.Injective φ) (W : Subgroup G) [Finite W]
     (hW : ∀ i, φ (P.reflection i) ∈ W) {g : M ≃ₗ[R] M}
     (hg : ∀ w, φ w ∈ W → φ (g * w * g⁻¹) ∈ W) (hroot : ∀ i, g (P.root i) ∈ range P.root) :
     g ∈ (Equiv.weightHom P).range := by
-  have : Finite (W.comap φ) := ((W : Set G).toFinite.preimage hφ.injOn).to_subtype
-  refine mem_range_weightHom_iff.mpr fun i ↦ ?_
-  obtain ⟨j, hj⟩ := hroot i
-  refine ⟨j, hj.symm, fun x ↦ ?_⟩
-  -- The coroot functional of `i`, transported by `g`, is that of a reflection in `P.root j`.
-  let f : Dual R M := P.coroot' i ∘ₗ (g⁻¹ : M ≃ₗ[R] M).toLinearMap
-  have hginv (y : M) : (g⁻¹ : M ≃ₗ[R] M) (g y) = y := g.symm_apply_apply y
-  have hf : f (P.root j) = 2 := by
-    simp only [f, hj, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hginv]
-    exact P.root_coroot'_eq_pairing i i ▸ P.pairing_same i
-  have hfW : Module.reflection hf = g * P.reflection i * g⁻¹ := by
-    ext y
-    obtain ⟨y, rfl⟩ := g.surjective y
-    simp [f, hginv, reflection_apply, Module.reflection_apply, hj]
-  have h := Dual.eq_of_reflection_mem (W.comap φ) (P.coroot_root_two j) hf (hW j)
-    (hfW ▸ hg _ (hW i))
-  simpa [f, hginv] using LinearMap.congr_fun h (g x)
+  have hsub : g '' range P.root ⊆ range P.root :=
+    image_subset_iff.mpr (range_subset_iff.mpr hroot)
+  -- An injective map from the finite set of roots to itself is onto.
+  have heq : g '' range P.root = range P.root :=
+    eq_of_subset_of_ncard_le hsub (ncard_image_of_injective _ g.injective).ge
+  obtain ⟨e, he⟩ := exists_weightEquiv_eq_of_conj_mem P P hφ W (fun i ↦ hg _ (hW i)) hW heq
+  exact ⟨e, he⟩
 
 end Finite
 
