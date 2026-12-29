@@ -73,9 +73,10 @@ theorem localStableSet_inter_localUnstableSet_dynamicalPseudoMetricSpace (ht : t
     · simpa [h] using hy (-k)
     · simpa [h] using hy (-k)
 
-/-- Let `ε ≥ 0` be a radius for which the two-sided Bowen balls of a flow on a compact space lie in
-orbit segments. Then every time-`t` map is entropy-expansive at scale `ε` for the dynamical distance
-over the horizon `|t|`. -/
+/-- Let `g` be a flow on a compact space, `K` a compact set of times and `ε ≥ 0` a radius such that,
+for every `x`, the two-sided Bowen ball of radius `ε` about `x` lies in the orbit segment of `x`
+over `K`. Then every time-`t` map is entropy-expansive at scale `ε` for the dynamical distance over
+the horizon `|t|`. -/
 theorem isEntropyExpansive_dynamicalPseudoMetricSpace {K : Set ℝ} (hK : IsCompact K) (hε : 0 ≤ ε)
     (hsub : ∀ x, g.twoSidedBowenBall x ε ⊆ (g · x) '' K) (t : ℝ) :
     @IsEntropyExpansive X (g.dynamicalPseudoMetricSpace t) (g t) ε := by

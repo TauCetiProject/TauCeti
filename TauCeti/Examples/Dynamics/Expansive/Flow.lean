@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.Entropy.Pressure.Flow.Equilibrium.Basic
 public import TauCeti.Dynamics.Expansive.Flow.Basic
 import TauCeti.Dynamics.Entropy.Pressure.Flow.Equilibrium.Expansive
+import TauCeti.Topology.MetricSpace.Infsep
 
 /-!
 # Examples for the entropy of expansive flows
@@ -36,11 +37,9 @@ variable {X : Type*} [MetricSpace X] [Finite X]
 distance apart. -/
 theorem isExpansiveFlow_id_of_finite : IsExpansiveFlow (Flow.id ℝ X) := by
   refine isExpansiveFlow_iff.2 fun ε hε ↦ ?_
-  obtain ⟨δ, hδ, h⟩ := Metric.uniformity_basis_dist.mem_iff.1
-    (show SetRel.id ∈ uniformity X by simp [DiscreteUniformity.eq_principal_setRelId])
+  obtain ⟨δ, hδ, h⟩ := (finite_univ (α := X)).exists_pos_forall_eq_of_dist_lt (injOn_id _)
   refine ⟨δ, hδ, fun x y s _ _ hxy ↦ ⟨0, by simpa using hε, ?_⟩⟩
-  have hxy₀ : (x, y) ∈ {p : X × X | dist p.1 p.2 < δ} := by simpa using hxy 0
-  simpa using (SetRel.mem_id.1 (h hxy₀)).symm
+  simpa using (h x (mem_univ x) y (mem_univ y) (by simpa using hxy 0)).symm
 
 variable [MeasurableSpace X] [BorelSpace X]
 
