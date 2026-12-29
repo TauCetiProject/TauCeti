@@ -17,8 +17,8 @@ not an arbitrary action on `N`. No finiteness assumption on `G` is needed.
 
 The class is presented by the factor set of any normalized section; its independence
 of that section is `TauCeti.GroupExtension.cohomologyClass_factorSet_eq`. The comparison
-uses `Subgroup.quotientSplittingEquiv` and the splitting criterion
-`TauCeti.FactorSet.nonempty_splitting_iff_cohomologyClass_eq_zero` for factor sets.
+uses `Subgroup.exists_isComplement'_iff_nonempty_splitting_quotientExtension` and
+`GroupExtension.Section.nonempty_splitting_iff_cohomologyClass_factorSet_eq_zero`.
 
 For the extension-class interpretation, see K. S. Brown, *Cohomology of Groups*,
 Chapter IV, §3.
@@ -42,8 +42,7 @@ theorem exists_complement_iff_cohomologyClass_eq_zero
       (TauCeti.GroupExtension.factorSet σ hσ N.quotientExtension_inducesAction).cohomologyClass =
         0 := by
   rw [N.exists_isComplement'_iff_nonempty_splitting_quotientExtension]
-  exact (TauCeti.GroupExtension.factorSetToGroupExtensionEquiv σ hσ
-    N.quotientExtension_inducesAction).nonempty_splitting_iff.symm.trans
-      TauCeti.FactorSet.nonempty_splitting_iff_cohomologyClass_eq_zero
+  exact σ.nonempty_splitting_iff_cohomologyClass_factorSet_eq_zero hσ
+    N.quotientExtension_inducesAction
 
 end Subgroup

@@ -208,12 +208,9 @@ theorem firstChernClass_hermitianSum :
     firstChernClass (F₁ × F₂) (HermitianSum ℂ E₁ E₂) =
       firstChernClass F₁ E₁ + firstChernClass F₂ E₂ := by
   -- `HermitianSum ℂ E₁ E₂` is a copy of `E₁ ×ᵇ E₂`, with the same fibre and total-space topologies.
-  let φ (x : B) : HermitianSum ℂ E₁ E₂ x ≃L[ℂ] (E₁ ×ᵇ E₂) x :=
-    { HermitianSum.toProd x with
-      continuous_toFun := continuous_id
-      continuous_invFun := continuous_id }
   rw [← firstChernClass_prod_eq_add]
-  exact firstChernClass_eq_of_fiberwise (φ := φ) continuous_id
+  exact firstChernClass_eq_of_fiberwise (φ := HermitianSum.toProdL)
+    HermitianSum.continuous_totalSpaceMk_toProdL
 
 end HermitianSum
 

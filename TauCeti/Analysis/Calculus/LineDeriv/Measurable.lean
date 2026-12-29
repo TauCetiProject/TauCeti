@@ -75,7 +75,7 @@ theorem MeasureTheory.AEStronglyMeasurable.of_ae_hasLineDerivAt_of_mem_nhds
     exact (hlim.eventually (isOpen_interior.mem_nhds
       (mem_interior_iff_mem_nhds.2 hxs))).mono fun r hr ↦ indicator_of_mem hr u
   refine (TauCeti.aestronglyMeasurable_deriv_of_ae_differentiableAt
-    (fun r ↦ (hw.comp_quasiMeasurePreserving
+    (.of_forall fun r ↦ (hw.comp_quasiMeasurePreserving
       (measurePreserving_add_right μ (r • v)).quasiMeasurePreserving).restrict)
     (hD.mono fun _ hx ↦ hx.differentiableAt)).congr (hD.mono fun _ hx ↦ hx.deriv)
 

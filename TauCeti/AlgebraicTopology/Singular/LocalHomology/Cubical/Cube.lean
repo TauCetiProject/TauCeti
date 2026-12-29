@@ -21,9 +21,9 @@ homology `Hₘ₊₁(Iᵐ⁺¹, Iᵐ⁺¹ ∖ {r}; k)` at every interior point `
 (`TauCeti.isFundamentalClassRel_homologyπ_cubeBoundaryPairCycle`), and the identity cube is a
 relative cycle representing that class (`TauCeti.isCubicalRepresentative_ofCube_upCube`). Its
 boundary is the signed sum
-`∑ᵢ (-1)ⁱ (∂ᵢ⁰ - ∂ᵢ¹)` of the faces of the cube
+`∑ᵢ (-1)ⁱ (∂ᵢ¹ - ∂ᵢ⁰)` of the faces of the cube
 (`TauCeti.cubicalHomologyδ_homologyπ_cubeBoundaryPairCycle`). For `m = 0` this is the interval,
-whose fundamental chain is the identity path with boundary `(0) - (1)`; for `m = 1` it is the
+whose fundamental chain is the identity path with boundary `(1) - (0)`; for `m = 1` it is the
 square, whose boundary is the signed sum of its four edges. These are the first cases of the
 fundamental chains of manifolds with corners glued from the cross products of fundamental chains of
 their faces (`TauCeti.exists_isFundamentalClassRel_isRepresentingChain_of_faces_euclideanQuadrant`);
@@ -36,7 +36,7 @@ an open box around `0`. So it induces an isomorphism from the local homology of 
 `Hₘ₊₁(ℝᵐ⁺¹, ℝᵐ⁺¹ ∖ {0}; k)`
 (`TauCeti.isIso_localHomologyMap_singleton_of_isOpenEmbedding_comp`). On the cube pair this map is
 joined to the affine map `y ↦ 2y - 1` by the straight-line homotopy, which avoids `0` on the
-boundary of the cube, and the affine map `y ↦ 2y - 1` carries the identity cube to a sign times
+boundary of the cube, and the affine map `y ↦ 2y - 1` carries the identity cube to
 the standard generator of `Hₘ₊₁(ℝᵐ⁺¹, ℝᵐ⁺¹ ∖ {0}; k)`
 (`TauCeti.singularHomologyMap_cubeBoundaryPairToComplZero_cubeBoundaryPairCycle`).
 
@@ -256,13 +256,12 @@ theorem isFundamentalClassRel_homologyπ_cubeBoundaryPairCycle (k : Type u) [Rin
     -- The restriction map is stated with the inclusion `B ⊆ {r}ᶜ`, which is a `MapsTo` statement
     -- for the identity only after unfolding, so `rw` cannot match `TopPair.ofSubsetMap_fst`.
     erw [TopPair.ofSubsetMap_fst, Category.id_comp]
-  -- `T` and the affine map `y ↦ 2y - 1`, which carries the identity cube to a sign times the
-  -- standard generator, induce the same map on the cube pair.
+  -- `T` and the affine map `y ↦ 2y - 1`, which carries the identity cube to the standard
+  -- generator, induce the same map on the cube pair.
   rw [← ConcreteCategory.comp_apply, hcomp,
     ← singularHomologyMap_cubeBoundaryPairToComplZero_eq_cubeCentredMap k hr',
     singularHomologyMap_cubeBoundaryPairToComplZero_cubeBoundaryPairCycle,
-    Submodule.span_singleton_smul_eq ((isUnit_neg_one (α := k)).pow _), stdULiftGenerator,
-    ModuleCat.span_singleton_apply_eq_top_iff]
+    stdULiftGenerator, ModuleCat.span_singleton_apply_eq_top_iff]
   exact Ideal.span_singleton_one
 
 end TauCeti

@@ -35,7 +35,7 @@ stopping and localization stability (`TauCeti.Probability.IsItoIntegral.stoppedP
   `TauCeti.Probability.IsFilteredPreBrownianReal.exists_isItoIntegral_of_isStronglyProgressive`:
   existence of a strongly progressive continuous local-martingale Itô integral for
   `LocallyBrownianIntegrable` integrands (and predictable representative for strongly progressive
-  inputs) whenever `W` has a.s. continuous paths.
+  inputs), without path continuity of `W`.
 
 No completeness or right continuity of the filtration is assumed anywhere; transport of
 `IsItoIntegral` to the completion and usual augmentation is in
@@ -155,11 +155,11 @@ end Probability
 /-! ### Localized existence -/
 
 /-- **Existence of the localized continuous Brownian Itô integral**: every
-`LocallyBrownianIntegrable` integrand against an a.s. continuous filtered pre-Brownian motion `W`
-admits a strongly progressive continuous local-martingale Itô integral on the raw filtration. -/
+`LocallyBrownianIntegrable` integrand against a filtered pre-Brownian motion `W` admits a strongly
+progressive continuous local-martingale Itô integral on the raw filtration. The paths of `W` need
+not be continuous. -/
 theorem LocallyBrownianIntegrable.exists_isItoIntegral
     (hW : Probability.IsFilteredPreBrownianReal ℱ W P)
-    (hcont : ∀ᵐ ω ∂P, Continuous (fun t ↦ W t ω))
     (hH : LocallyBrownianIntegrable ℱ P H) :
     ∃ I : ℝ≥0 → Ω → ℝ, Probability.IsItoIntegral ℱ P W H I ∧ IsStronglyProgressive ℱ I ∧
       Locally (fun X ↦ Martingale X ℱ P) ℱ I P := by
@@ -168,7 +168,7 @@ theorem LocallyBrownianIntegrable.exists_isItoIntegral
   have hτ_loc : IsLocalizingSequence ℱ τ P := hH.isLocalizingSequence_energyLocalizer
   have hHs (k : ℕ) : BrownianIntegrable ℱ P (Probability.IsItoIntegral.energyStage H k) :=
     hH.isStronglyPredictable.brownianIntegrable_ite_le_energyLocalizer ((k : ℝ≥0) + 1)
-  choose U hU_ito hU_pred _ using fun k ↦ (hHs k).exists_isItoIntegral hW hcont
+  choose U hU_ito hU_pred _ using fun k ↦ (hHs k).exists_isItoIntegral hW
   have hcompat (k m : ℕ) (hkm : k ≤ m) : MeasureTheory.stoppedProcess (U m) (τ k) ≡ᵐ[P] U k := by
     have hcut : (fun (t : ℝ≥0) ω ↦ if (t : WithTop ℝ≥0) ≤ τ k ω then
         Probability.IsItoIntegral.energyStage H m t ω else 0) =
@@ -191,9 +191,9 @@ theorem LocallyBrownianIntegrable.exists_isItoIntegral
         (hω T).mono fun k hk ↦ (Probability.ae_mem_Ioc_timeMeasure T).mono fun s hs ↦ hk hs.2
   exact ⟨I, hI_ito, hI_prog, hI_ito.locally_martingale hW hI_prog⟩
 
-/-- **Existence of the Itô integral for strongly progressive integrands.** Against an almost
-surely continuous filtered pre-Brownian motion, every strongly progressive integrand with almost
-surely finite pathwise square energy on every finite horizon admits a predictable representative `G`
+/-- **Existence of the Itô integral for strongly progressive integrands.** Against a
+filtered pre-Brownian motion, every strongly progressive integrand with almost surely finite
+pathwise square energy on every finite horizon admits a predictable representative `G`
 agreeing with `H` almost everywhere with respect to `(timeMeasure T).prod P` on every finite
 horizon `T`, together with a strongly progressive, almost surely continuous Itô integral `I` of `G`
 that is a native local martingale on the raw filtration. By
@@ -201,7 +201,6 @@ that is a native local martingale on the raw filtration. By
 indistinguishable Itô integrals. -/
 theorem Probability.IsFilteredPreBrownianReal.exists_isItoIntegral_of_isStronglyProgressive
     (hW : Probability.IsFilteredPreBrownianReal ℱ W P)
-    (hcont : ∀ᵐ ω ∂P, Continuous (fun t ↦ W t ω))
     (hH : IsStronglyProgressive ℱ H)
     (hHmem : ∀ᵐ ω ∂P, ∀ T : ℝ≥0, MemLp (fun t ↦ H t ω) 2 (Probability.timeMeasure T)) :
     ∃ G I : ℝ≥0 → Ω → ℝ,
@@ -215,7 +214,7 @@ theorem Probability.IsFilteredPreBrownianReal.exists_isItoIntegral_of_isStrongly
     filter_upwards [hHmem] with ω hω
     exact (hω n).aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top.mp (hω n)
   obtain ⟨G, hG_loc, hGH⟩ := hH.exists_locallyBrownianIntegrable_ae_prod henergy
-  obtain ⟨I, hI, hIprog, hIloc⟩ := hG_loc.exists_isItoIntegral hW hcont
+  obtain ⟨I, hI, hIprog, hIloc⟩ := hG_loc.exists_isItoIntegral hW
   exact ⟨G, I, hG_loc.isStronglyPredictable, hGH, hI, hIprog, hIloc⟩
 
 end TauCeti

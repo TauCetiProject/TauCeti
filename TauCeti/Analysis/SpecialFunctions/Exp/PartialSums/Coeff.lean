@@ -56,6 +56,8 @@ expansions.
   `TauCeti.neg_one_pow_mul_expPartialSumCoeff_pos`,
   `TauCeti.neg_one_pow_mul_expPartialSumCoeff_mono`: positivity and monotonicity of `(-1)^k d_k` on
   `[0, 1)` over any linearly ordered field.
+* `TauCeti.norm_aeval_expPartialSumPoly_le_aeval_norm`, `TauCeti.norm_aeval_expPartialSumPoly_le`:
+  `‖p_k(w)‖ ≤ p_k(‖w‖) ≤ (2k - 1)‼ (1 + ‖w‖)^{k - 1}`.
 * `TauCeti.norm_expPartialSumCoeff_le_of_re_le`, `TauCeti.abs_expPartialSumCoeff_le`: uniform
   explicit bounds on complex wedges and on `(-∞, 1 - δ]`.
 
@@ -472,25 +474,29 @@ theorem neg_one_pow_mul_expPartialSumCoeff_mono {𝕜 : Type*} [Field 𝕜] [Lin
     pow_le_pow_left₀ (sub_pos.mpr hy1).le (by linarith) _
   exact div_le_div₀ (mul_nonneg hy0 (aeval_expPartialSumPoly_pos k hy0).le) hnum hden_pos hden_le
 
+/-- `‖p_k(w)‖ ≤ p_k(‖w‖)`, since the coefficients of `p_k` are nonnegative. -/
+theorem norm_aeval_expPartialSumPoly_le_aeval_norm {A : Type*} [SeminormedRing A]
+    [NormOneClass A] (k : ℕ) (w : A) :
+    ‖aeval w (expPartialSumPoly k)‖ ≤ aeval ‖w‖ (expPartialSumPoly k) := by
+  rw [aeval_eq_sum_range, aeval_eq_sum_range]
+  refine norm_sum_le_of_le _ fun i _ => ?_
+  have hc : (0 : ℝ) ≤ (expPartialSumPoly k).coeff i := by
+    exact_mod_cast coeff_expPartialSumPoly_nonneg k i
+  refine (norm_zsmul_le _ _).trans ?_
+  rw [zsmul_eq_mul, Int.norm_eq_abs, abs_of_nonneg hc]
+  exact mul_le_mul_of_nonneg_left (norm_pow_le w i) hc
+
 private theorem norm_z_mul_aeval_expPartialSumPoly_le (k : ℕ) (w : ℂ) :
     ‖w * aeval w (expPartialSumPoly k)‖ ≤
       ∑ i ∈ Finset.range ((expPartialSumPoly k).natDegree + 1),
         ((expPartialSumPoly k).coeff i : ℝ) * ‖w‖ ^ (i + 1) := by
-  rw [norm_mul, aeval_eq_sum_range]
-  calc
-    ‖w‖ * ‖∑ i ∈ Finset.range ((expPartialSumPoly k).natDegree + 1),
-        (expPartialSumPoly k).coeff i • w ^ i‖
-      ≤ ‖w‖ * ∑ i ∈ Finset.range ((expPartialSumPoly k).natDegree + 1),
-          ‖(expPartialSumPoly k).coeff i • w ^ i‖ :=
-        mul_le_mul_of_nonneg_left (norm_sum_le _ _) (norm_nonneg w)
-    _ = ∑ i ∈ Finset.range ((expPartialSumPoly k).natDegree + 1),
-          ((expPartialSumPoly k).coeff i : ℝ) * ‖w‖ ^ (i + 1) := by
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun i _ => ?_
-        have hc : 0 ≤ (expPartialSumPoly k).coeff i := coeff_expPartialSumPoly_nonneg k i
-        rw [zsmul_eq_mul, norm_mul, norm_pow, Complex.norm_intCast,
-          abs_of_nonneg (by exact_mod_cast hc), pow_succ]
-        ring
+  rw [norm_mul]
+  refine (mul_le_mul_of_nonneg_left (norm_aeval_expPartialSumPoly_le_aeval_norm k w)
+    (norm_nonneg w)).trans_eq ?_
+  rw [aeval_eq_sum_range, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [zsmul_eq_mul, pow_succ]
+  ring
 
 private theorem sum_coeff_expPartialSumPoly_eq_doubleFactorial (k : ℕ) :
     ∑ i ∈ Finset.range ((expPartialSumPoly k).natDegree + 1),
@@ -498,6 +504,24 @@ private theorem sum_coeff_expPartialSumPoly_eq_doubleFactorial (k : ℕ) :
   have h := aeval_one_expPartialSumPoly (R := ℝ) k
   rw [aeval_eq_sum_range] at h
   simpa [zsmul_eq_mul] using h
+
+/-- The bound `‖p_k(w)‖ ≤ (2k − 1)‼ (1 + ‖w‖)^{k−1}`, from the nonnegative coefficients of `p_k`,
+their sum `(2k − 1)‼` and the degree `k − 1`. -/
+theorem norm_aeval_expPartialSumPoly_le {A : Type*} [SeminormedRing A] [NormOneClass A]
+    (k : ℕ) (w : A) :
+    ‖aeval w (expPartialSumPoly k)‖ ≤ ((2 * k - 1)‼ : ℝ) * (1 + ‖w‖) ^ (k - 1) := by
+  refine (norm_aeval_expPartialSumPoly_le_aeval_norm k w).trans ?_
+  rw [aeval_eq_sum_range, ← sum_coeff_expPartialSumPoly_eq_doubleFactorial, Finset.sum_mul]
+  refine Finset.sum_le_sum fun i hi => ?_
+  have hc : (0 : ℝ) ≤ (expPartialSumPoly k).coeff i := by
+    exact_mod_cast coeff_expPartialSumPoly_nonneg k i
+  have hi : i ≤ k - 1 := by
+    simpa only [natDegree_expPartialSumPoly, Finset.mem_range, Nat.lt_succ_iff] using hi
+  rw [zsmul_eq_mul]
+  have hw := norm_nonneg w
+  gcongr
+  calc ‖w‖ ^ i ≤ (1 + ‖w‖) ^ i := by gcongr; linarith
+    _ ≤ (1 + ‖w‖) ^ (k - 1) := pow_le_pow_right₀ (by linarith) hi
 
 /-- Uniform norm bound on `d_k(w)` in the closed left half-plane wedge
 `Re w ≤ 0 ∧ |Im w| ≤ M * (1 - Re w)`. -/

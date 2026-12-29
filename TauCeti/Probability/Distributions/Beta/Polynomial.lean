@@ -46,7 +46,7 @@ private theorem integrable_eval_sumElim_sqrt_one_sub_sq_monomial (a : ι → ℝ
     ((integrable_prod_pow_mul_one_sub_sq_rpow_map_centered_betaMeasure a
       (fun i ↦ (n (Sum.inr i) : ℝ) / 2) (fun i ↦ n (Sum.inl i)) ha
       (fun i ↦ add_pos_of_pos_of_nonneg (ha i) (by positivity))).const_mul c)
-  filter_upwards [ae_abs_lt_one_pi_centered_betaMeasure ha] with z hz
+  filter_upwards [ae_abs_lt_one_pi_centered_betaMeasure] with z hz
   exact (MvPolynomial.eval_sumElim_sqrt_one_sub_sq_monomial n c z fun i ↦ (hz i).le).symm
 
 /-- Every polynomial in independent centered symmetric Beta coordinates and their residual
@@ -81,7 +81,7 @@ theorem integral_eval_sumElim_sqrt_one_sub_sq_pi_centered_betaMeasure (a : ι �
   apply Finset.sum_congr rfl
   intro n _
   rw [integral_congr_ae (by
-    filter_upwards [ae_abs_lt_one_pi_centered_betaMeasure ha] with z hz
+    filter_upwards [ae_abs_lt_one_pi_centered_betaMeasure] with z hz
     exact MvPolynomial.eval_sumElim_sqrt_one_sub_sq_monomial n (P.coeff n) z fun i ↦ (hz i).le),
     integral_const_mul]
   congr 1

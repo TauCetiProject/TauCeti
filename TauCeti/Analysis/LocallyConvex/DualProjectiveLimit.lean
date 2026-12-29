@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.LocallyConvex.Montel
 public import Mathlib.Topology.Baire.CompleteMetrizable
 public import TauCeti.Analysis.LocallyConvex.DoubleDual
+public import TauCeti.Analysis.LocallyConvex.Schwartz
 public import TauCeti.Analysis.Normed.Operator.Compact.Adjoint
 public import TauCeti.Analysis.Normed.Operator.WeaklyCompact.Bidual
 import TauCeti.Analysis.LocallyConvex.Bounded
@@ -54,11 +54,14 @@ weakly compact, it is also a right inverse (`TauCeti.dualProjectiveLimit.apply�
 so `dualProjectiveLimit T` is strongly reflexive (`TauCeti.dualProjectiveLimit.bidualEquiv`), and
 the inverse of the strong transpose of this isomorphism is the canonical bidual evaluation of its
 strong dual (`TauCeti.dualProjectiveLimit.toLinearMap_bidualEquiv_arrowCongr_refl`). Over a proper
-nontrivially normed field, when the bonding maps are compact, Schauder's theorem makes each adjoint
-linking map compact (making `dualProjectiveLimit T` a Fréchet–Schwartz space over `ℝ` or `ℂ`), and
-hence every bounded subset of `dualProjectiveLimit T` has compact closure
-(`TauCeti.dualProjectiveLimit.isCompact_closure_of_isVonNBounded`), making `dualProjectiveLimit T`
-a Montel space (`TauCeti.dualProjectiveLimit.montelSpace`). No completeness or reflexivity of the
+nontrivially normed field, when every bonding map `T n` sends the closed unit ball to a totally
+bounded set (in particular, when every `T n` is compact), Schauder's theorem makes
+`dualProjectiveLimit T` a Schwartz space
+(`TauCeti.dualProjectiveLimit.schwartzSpace_of_totallyBounded`,
+`TauCeti.dualProjectiveLimit.schwartzSpace`), and hence a Fréchet–Schwartz space over `ℝ` or `ℂ`;
+since `dualProjectiveLimit T` is complete, `TauCeti.SchwartzSpace.montelSpace` and
+`Bornology.IsVonNBounded.isCompact_closure_of_schwartzSpace` immediately yield that it is a Montel
+space and that every bounded subset has compact closure. No completeness or reflexivity of the
 spaces `B j` is needed.
 
 Given a topological vector space `L` with compatible continuous linear maps `ι j : B j → L`,
@@ -104,10 +107,10 @@ separate points of `L` and surjective when the bonding maps are weakly compact o
   or `ℂ`), and its coordinate projections.
 * `TauCeti.dualProjectiveLimit.bidualEquiv`: strong reflexivity of `dualProjectiveLimit T` for
   weakly compact bonding maps over `ℝ` or `ℂ`.
-* `TauCeti.dualProjectiveLimit.isCompact_closure_of_isVonNBounded`: over a proper nontrivially
-  normed field, for compact bonding maps, every bounded subset of `lim_j B j′` has compact closure.
-* `TauCeti.dualProjectiveLimit.montelSpace`: over a proper nontrivially normed field, for compact
-  bonding maps, `lim_j B j′` is a Montel space.
+* `TauCeti.dualProjectiveLimit.schwartzSpace_of_totallyBounded`,
+  `TauCeti.dualProjectiveLimit.schwartzSpace`: over a proper nontrivially normed field, when every
+  bonding map sends the closed unit ball to a totally bounded set (in particular, for compact
+  bonding maps), `lim_j B j′` is a Schwartz space.
 * `TauCeti.dualProjectiveLimit.precomp`: precomposition `L′ → lim_j B j′` with compatible maps
   `ι j : B j → L`.
 * `TauCeti.dualProjectiveLimit.evalInductive`,
@@ -751,36 +754,29 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [ProperSpace 𝕜] {B : �
   [∀ n, NormedAddCommGroup (B n)] [∀ n, NormedSpace 𝕜 (B n)]
   {T : ∀ n, B n →L[𝕜] B (n + 1)}
 
-/-- **Montel compactness of the dual projective limit.** When every bonding map `T n` is compact,
-every von Neumann bounded subset of `dualProjectiveLimit T` has compact closure. -/
-theorem isCompact_closure_of_isVonNBounded (hT : ∀ n, IsCompactOperator (T n))
-    {A : Set (dualProjectiveLimit T)} (hA : Bornology.IsVonNBounded 𝕜 A) :
-    IsCompact (closure A) := by
-  have hK (n : ℕ) : IsCompact (closure (coord T n '' A)) := by
-    have himg : coord T n '' A =
-        ContinuousLinearMap.precomp 𝕜 (T n) '' (coord T (n + 1) '' A) := by
-      ext g
-      simp only [Set.mem_image, exists_exists_and_eq_and, coord_apply,
-        ContinuousLinearMap.precomp_apply, apply_succ_comp]
-    rw [himg]
-    exact (hT n).precomp.isCompact_closure_image_of_isVonNBounded (hA.image (coord T (n + 1)))
-  exact ((isClosed_dualProjectiveLimit T).isClosedEmbedding_subtypeVal.isCompact_preimage
-    (isCompact_univ_pi hK)).of_isClosed_subset isClosed_closure <|
-      closure_minimal (fun f hf n _ ↦ subset_closure (Set.mem_image_of_mem (coord T n) hf))
-        ((isClosed_set_pi fun _ _ ↦ isClosed_closure).preimage continuous_subtypeVal)
+/-- When every bonding map `T n` sends the closed unit ball to a totally bounded set,
+`dualProjectiveLimit T` is a Schwartz space. -/
+theorem schwartzSpace_of_totallyBounded
+    (hT : ∀ n, TotallyBounded (T n '' Metric.closedBall 0 1)) :
+    SchwartzSpace 𝕜 (dualProjectiveLimit T) := by
+  refine (withSeminorms T).schwartzSpace_iff.2 fun n ↦ ⟨{n + 1}, fun ε hε ↦ ?_⟩
+  simp only [Finset.sup_singleton, Seminorm.ball_comp, ball_normSeminorm,
+    ContinuousLinearMap.coe_coe, map_zero]
+  have hsub : coord T n '' (coord T (n + 1) ⁻¹' Metric.ball 0 1) ⊆
+      (T n).precomp 𝕜 '' Metric.closedBall 0 1 := by
+    rw [← precomp_comp_coord n, ContinuousLinearMap.coe_comp, Set.image_comp]
+    exact Set.image_mono ((Set.image_preimage_subset _ _).trans Metric.ball_subset_closedBall)
+  have htb : TotallyBounded (coord T n '' (coord T (n + 1) ⁻¹' Metric.ball 0 1)) :=
+    (ContinuousLinearMap.totallyBounded_precomp_image_closedBall (hT n)).subset hsub
+  obtain ⟨S, hSA, hSfin, hScov⟩ := Metric.finite_approx_of_totallyBounded htb ε hε
+  obtain ⟨F, _, hF, rfl⟩ := hSfin.exists_subset_finite_image_eq hSA
+  rw [Set.biUnion_image, Set.image_subset_iff, Set.preimage_iUnion₂] at hScov
+  exact ⟨F, hF, hScov⟩
 
-/-- When every bonding map `T n` is compact, `dualProjectiveLimit T` is a Montel space. -/
-theorem montelSpace (hT : ∀ n, IsCompactOperator (T n)) :
-    MontelSpace 𝕜 (dualProjectiveLimit T) :=
-  ⟨fun _ hclosed hA ↦
-    (isCompact_closure_of_isVonNBounded hT hA).of_isClosed_subset hclosed subset_closure⟩
-
-/-- When every bonding map `T n` is compact, bounded subsets of `dualProjectiveLimit T` are
-totally bounded. -/
-theorem totallyBounded_of_isVonNBounded (hT : ∀ n, IsCompactOperator (T n))
-    {A : Set (dualProjectiveLimit T)} (hA : Bornology.IsVonNBounded 𝕜 A) :
-    TotallyBounded A :=
-  (isCompact_closure_of_isVonNBounded hT hA).totallyBounded.subset subset_closure
+/-- When every bonding map `T n` is compact, `dualProjectiveLimit T` is a Schwartz space. -/
+theorem schwartzSpace (hT : ∀ n, IsCompactOperator (T n)) :
+    SchwartzSpace 𝕜 (dualProjectiveLimit T) :=
+  schwartzSpace_of_totallyBounded fun n ↦ (hT n).totallyBounded_image_closedBall 1
 
 end Proper
 
