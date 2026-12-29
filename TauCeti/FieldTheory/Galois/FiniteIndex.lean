@@ -10,7 +10,9 @@ public import Mathlib.FieldTheory.Relrank
 public import TauCeti.FieldTheory.Galois.FixedField
 
 import TauCeti.FieldTheory.Galois.Basic
+import TauCeti.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.FieldTheory.Normal.Embeddings
+import TauCeti.RingTheory.Invariant.Basic
 
 /-!
 # Fixed fields of subgroups of finite index
@@ -110,21 +112,9 @@ private theorem orbit_subset_rootSet_minpoly (hx : IsIntegral (fixedField U) x) 
 private theorem exists_monic_map_eq_prod_orbit (hx : (orbit U x).Finite) :
     ∃ q : (fixedField U)[X], q.map (algebraMap (fixedField U) M) = ∏ y ∈ hx.toFinset, (X - C y) ∧
       q.Monic := by
-  classical
-  set s := hx.toFinset
-  have hs : ∀ y, y ∈ s ↔ y ∈ orbit U x := fun y ↦ Set.Finite.mem_toFinset hx
-  have hinv (u : U) : (∏ y ∈ s, (X - C y)).map (MulSemiringAction.toRingHom U M u) =
-      ∏ y ∈ s, (X - C y) := by
-    rw [Polynomial.map_prod]
-    simp_rw [Polynomial.map_sub, map_X, map_C, MulSemiringAction.toRingHom_apply]
-    refine Finset.prod_nbij' (u • ·) (u⁻¹ • ·) (fun y hy ↦ ?_) (fun y hy ↦ ?_)
-      (fun y _ ↦ inv_smul_smul u y) (fun y _ ↦ smul_inv_smul u y) fun y _ ↦ rfl
-    · exact (hs _).mpr (mem_orbit_of_mem_orbit (α := M) u ((hs y).mp hy))
-    · exact (hs _).mpr (mem_orbit_of_mem_orbit (α := M) u⁻¹ ((hs y).mp hy))
-  have hlifts : ∏ y ∈ s, (X - C y) ∈ lifts (algebraMap (fixedField U) M) := by
-    refine (lifts_iff_coeff_lifts _).mpr fun n ↦
-      ⟨⟨(∏ y ∈ s, (X - C y)).coeff n, (mem_fixedField_iff _ _).mpr fun u hu ↦ ?_⟩, rfl⟩
-    simpa [coeff_map] using congrArg (fun p : M[X] ↦ p.coeff n) (hinv ⟨u, hu⟩)
+  have hlifts : ∏ y ∈ hx.toFinset, (X - C y) ∈ lifts (algebraMap (fixedField U) M) :=
+    TauCeti.Algebra.IsInvariant.prod_X_sub_C_mem_lifts (G := U) fun u y hy ↦
+      hx.mem_toFinset.mpr (mem_orbit_of_mem_orbit u (hx.mem_toFinset.mp hy))
   obtain ⟨q, hq, -, hmonic⟩ := lifts_and_natDegree_eq_and_monic hlifts
     (monic_prod_of_monic _ _ fun y _ ↦ monic_X_sub_C y)
   exact ⟨q, hq, hmonic⟩
