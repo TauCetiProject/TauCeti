@@ -5,8 +5,7 @@ Authors: Bora Basa
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
-import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+public import TauCeti.MeasureTheory.Integral.RieszPotential.Fourier
 
 /-!
 # Fractional Laplacian normalization of the Riesz gas kernel
@@ -15,9 +14,10 @@ For `-2 < s < d` in positive dimension, the intended distributional identity on 
 `(-Δ)^((d-s)/2) g_s = κ_{d,s} δ₀`, where `(-Δ)^σ` has Fourier multiplier `|2πξ|^(2σ)`.
 Here `g_s(x) = ‖x‖^(-s)/s` for `s ≠ 0` and `g₀(x) = -log ‖x‖` away from the origin.
 
-This file defines `κ_{d,s}` and proves its closed forms and positivity. The denominator
-`2 Γ(1 + s/2)` agrees with `s Γ(s/2)` for nonzero `s` in this range and equals two at
-`s = 0`, so the same formula covers the logarithmic kernel.
+This file defines `κ_{d,s}` and proves its closed forms and positivity.
+For `s ≠ 0`, it equals `(2π)^(d-s) rieszPotentialConst d s / s`. The factor `1/s` comes
+from the gas kernel. In the defining formula we replace `s Γ(s/2)` by `2 Γ(1 + s/2)`
+to keep the denominator regular at the logarithmic exponent `s = 0`.
 
 For the form of the identity in the range `d - 2 < s < d`, see S. Serfaty,
 *Lectures on Coulomb and Riesz gases*, arXiv:2407.21194, (1.1.12).
@@ -58,12 +58,13 @@ theorem gasKernelFractionalConstant_eq (d : ℕ) (s : ℝ) :
     mul_assoc ((2 : ℝ) ^ ((d : ℝ) - s)) _ (π ^ _), ← rpow_add pi_pos]
   ring_nf
 
-/-- Away from zero the denominator is the usual `s Γ(s/2)`. -/
+/-- For nonzero exponents the gas kernel normalization is Landkof's constant times
+the Fourier multiplier factor and the coefficient `1/s` of the gas kernel. -/
 theorem gasKernelFractionalConstant_of_ne_zero (d : ℕ) {s : ℝ} (hs : s ≠ 0) :
     gasKernelFractionalConstant d s =
-      (2 : ℝ) ^ ((d : ℝ) - s) * π ^ ((d : ℝ) / 2) * Gamma (((d : ℝ) - s) / 2) /
-        (s * Gamma (s / 2)) := by
-  rw [gasKernelFractionalConstant_eq, Gamma_add_one (div_ne_zero hs two_ne_zero)]
+      (2 * π) ^ ((d : ℝ) - s) * rieszPotentialConst d s / s := by
+  rw [gasKernelFractionalConstant_def, rieszPotentialConst_def,
+    Gamma_add_one (div_ne_zero hs two_ne_zero)]
   ring_nf
 
 /-- Normalization at the logarithmic exponent. -/
