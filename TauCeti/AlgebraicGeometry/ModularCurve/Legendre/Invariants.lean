@@ -5,19 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.ModularCurve.Ell.Invariant.Reduced
+public import TauCeti.AlgebraicGeometry.ModularCurve.JLine
 public import TauCeti.AlgebraicGeometry.ModularCurve.Legendre.Line
-import Mathlib.RingTheory.LocalProperties.Reduced
-import TauCeti.RingTheory.Polynomial.Nilpotent
-import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
-import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.UniversalProperty
 
 /-!
-# Natural invariants on the Legendre family
+# The `j`-invariant of the Legendre family
 
-Every scheme-valued natural invariant of elliptic curves restricts on the Legendre family
-to a function of `u = j / 256`, the coordinate on the quotient of the λ-line.
+The Legendre curve `y² = x (x - 1) (x - λ)` over the λ-line, for a ring `R` in which `2` is
+invertible, has `j`-invariant `j = 256 u`, where `u = (λ² - λ + 1)³ / (λ² (λ - 1)²)`. Hence its
+classifying morphism to the `j`-line `Spec R[j]` is the projection to the `u`-line followed by the
+rescaling `j = 256 u`. Every geometric point of the `u`-line lifts to the λ-line.
 
 ## References
 
@@ -38,7 +36,6 @@ universe u
 variable (R : Type u) [CommRing R]
 
 local notation "A" => LegendreRing R
-local notation "B" => Spec (CommRingCat.of R)
 
 /-- The Legendre curve over the λ-line. -/
 noncomputable def legendreCurve [Invertible (2 : R)] : EllipticCurveGeom (Spec (.of A)) :=
@@ -54,75 +51,20 @@ theorem legendreCurve_def [Invertible (2 : R)] :
     (legendreCurve R).j = (Scheme.ΓSpecIso (.of A)).inv (256 * algebraMap R[X] A X) := by
   rw [legendreCurve_def, j_toEllipticCurveGeom, freyCurve_one_neg_lambda_j]
 
-local notation "L" => (EllObj.mk (Spec (CommRingCat.of A))
-  (Spec.map (CommRingCat.ofHom (algebraMap R A))) (legendreCurve R))
-
-/-- The value of a natural invariant on the Legendre family is fixed by every
-anharmonic substitution of λ. -/
-theorem EllObj.SpecMap_anharmonicGroup_comp_invariant_legendre [Invertible (2 : R)] [IsReduced R]
-    {T : Scheme.{u}}
-    (t : ∀ X : EllObj B, X.base ⟶ T) (ht : ∀ {W X : EllObj B} (f : W ⟶ X), f.base ≫ t X = t W)
-    (σ : anharmonicGroup R) :
-    Spec.map (CommRingCat.ofHom σ.val.toRingEquiv.toRingHom) ≫ t L =
-      t L := by
-  have : IsReduced A := isReduced_of_injective (equivLocalization R) (equivLocalization R).injective
-  let f := Spec.map (CommRingCat.ofHom σ.val.toRingEquiv.toRingHom)
-  let s : Spec (.of A) ⟶ B := Spec.map (CommRingCat.ofHom (algebraMap R A))
-  let E := legendreCurve R
-  have hs : f ≫ s = s :=
-    Spec.map_algHom_comp_map_algebraMap (σ.val.restrictScalars R)
-  have hj : (E.baseChange f).j = E.j := by
-    rw [EllipticCurveGeom.j_baseChange]
-    simp only [E, legendreCurve_j]
-    rw [Spec.map_appTop_ΓSpecIso_inv]
-    apply congrArg ((Scheme.ΓSpecIso (.of A)).inv ·)
-    rw [map_mul, map_ofNat]
-    -- The concrete category coercion hides the ring hom from simp. Apply the
-    -- automorphism's scalar law directly to the remaining factor.
-    exact congrArg (256 * ·) (σ.val.commutes X)
-  exact (comp_invariant_baseChange t ht E f hs).trans
-    (invariant_eq_of_j_eq t ht s hj)
-
-/-- On the Legendre family every scheme-valued natural invariant factors uniquely
-through the coordinate `u = j / 256` on the affine line. -/
-theorem EllObj.existsUnique_invariant_legendre_desc [Invertible (2 : R)] [IsReduced R]
-    (h6 : (6 : R) ∈ nonZeroDivisors R)
-    {T : Scheme.{u}}
-    (t : ∀ X : EllObj B, X.base ⟶ T) (ht : ∀ {W X : EllObj B} (f : W ⟶ X), f.base ≫ t X = t W) :
-    ∃! k : Spec (.of R[X]) ⟶ T,
-      Spec.map (CommRingCat.ofHom (algebraMap R[X] A)) ≫ k = t L := by
-  rcases subsingleton_or_nontrivial R with h | h
-  · have : IsEmpty (Spec (.of R[X])) := inferInstanceAs (IsEmpty (PrimeSpectrum R[X]))
-    have : IsEmpty (Spec (.of A)) :=
-      Function.isEmpty (Spec.map (CommRingCat.ofHom (algebraMap R[X] A)))
-    exact ⟨isInitialOfIsEmpty.to T, isInitialOfIsEmpty.hom_ext _ _,
-      fun _ _ ↦ isInitialOfIsEmpty.hom_ext _ _⟩
-  let G := anharmonicGroup R
-  have : Nontrivial A := Module.nontrivial_of_finrank_pos (R := R[X]) (by
-    rw [finrank_legendreRing]; decide)
-  have : Algebra.IsInvariant R[X] A G := isInvariant_anharmonicGroup R h6
-  let e := TauCeti.Algebra.IsInvariant.ringEquivFixedPoints R[X] A G
-  let i := Spec.map e.toCommRingCatIso.hom
-  let π := AffineInvariantQuotient.projection A G
-  have hπ : π ≫ i = Spec.map (CommRingCat.ofHom (algebraMap R[X] A)) := by
-    dsimp only [π, i]
-    rw [AffineInvariantQuotient.projection_def, ← Spec.map_comp]
-    exact congrArg Spec.map <| CommRingCat.hom_ext
-      (TauCeti.Algebra.IsInvariant.algebraMap_comp_ringEquivFixedPoints R[X] A G)
-  obtain ⟨l, hl, huniq⟩ := AffineInvariantQuotient.existsUnique_desc_of_finite
-    (t L) (fun σ : G ↦ by
-      rw [AffineInvariantQuotient.specComap_def]
-      exact SpecMap_anharmonicGroup_comp_invariant_legendre R t ht σ)
-  refine ⟨inv i ≫ l, ?_, fun k hk ↦ ?_⟩
-  · dsimp only
-    rw [← hπ, Category.assoc, IsIso.hom_inv_id_assoc]
-    exact hl
-  · apply (cancel_epi i).mp
-    rw [IsIso.hom_inv_id_assoc]
-    apply huniq
-    -- The quotient projection is π by definition.
-    change π ≫ i ≫ k = _
-    rwa [← Category.assoc, hπ]
+/-- The classifying morphism of the Legendre family is the projection to the `u`-line, followed by
+the rescaling `j = 256 u`. -/
+theorem legendreCurve_toJLine [Invertible (2 : R)] :
+    (legendreCurve R).toJLine (Spec.map (CommRingCat.ofHom (algebraMap R A))) =
+      Spec.map (CommRingCat.ofHom (algebraMap R[X] A)) ≫
+        Spec.map (CommRingCat.ofHom (compRingHom (256 * X))) := by
+  apply Scheme.Hom.ext_toSpecPolynomial
+  · rw [EllipticCurveGeom.toJLine_comp_SpecMap_C, ← Spec.map_comp, ← Spec.map_comp]
+    congr 1
+    ext x
+    simp [IsScalarTower.algebraMap_apply R R[X] A]
+  · rw [EllipticCurveGeom.toJLine_appTop, eval₂_X, legendreCurve_j, ← Spec.map_comp,
+      Spec.map_appTop_ΓSpecIso_inv]
+    simp [map_ofNat (algebraMap R[X] A)]
 
 /-- Every geometric point of the `u`-line lifts to the Legendre line. -/
 theorem legendre_geometricPoints_surjective

@@ -10,6 +10,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
 import TauCeti.Algebra.AlgebraicGroup.Hopf.Commutator
 import TauCeti.Algebra.Coalgebra.Convolution
+import TauCeti.LinearAlgebra.TensorProduct.Separation
 import TauCeti.RingTheory.TensorProduct.PointSeparation
 import TauCeti.RingTheory.TensorProduct.Maps
 import TauCeti.RingTheory.FiniteType.PointSeparation
@@ -40,6 +41,8 @@ trivial point subgroup generates the trivial closed subgroup.
 * `TauCeti.HopfIdeal.le_quotientPointsSubgroup_vanishingIdeal` and
   `TauCeti.HopfIdeal.vanishingIdeal_antitone`: the closure contains the original points, and
   enlarging the subgroup decreases its ideal.
+* `TauCeti.HopfIdeal.eq_zero_of_forall_mapValue_mul_apply_eq_zero`: a function vanishing at all the
+  translates of an `A`-valued point by a Zariski dense subgroup of the rational points is zero.
 * `TauCeti.HopfIdeal.commutator_quotientPointsSubgroup_vanishingIdeal_le`: commutators of
   `k`-points of closures lie in the closure of the commutator.
 * `TauCeti.HopfIdeal.quotientPointsSubgroup_vanishingIdeal_bot`: the group of `k`-points of the
@@ -192,6 +195,48 @@ theorem le_quotientPointsSubgroup_vanishingIdeal (S : Subgroup (WithConv (H →�
 theorem vanishingIdeal_antitone : Antitone (vanishingIdeal (k := k) (H := H)) :=
   fun T S h ↦ (le_vanishingIdeal_iff T _).mpr
     (h.trans (le_quotientPointsSubgroup_vanishingIdeal S))
+
+/-- **Rational translates over an arbitrary value algebra.** Let `S` be a Zariski dense subgroup of
+`G(k)` and `x` a point of `G` with values in a nonzero `k`-algebra `A`. A function on `G` that
+vanishes at all the translates `g x` with `g ∈ S` is zero. -/
+theorem eq_zero_of_forall_mapValue_mul_apply_eq_zero {S : Subgroup (WithConv (H →ₐ[k] k))}
+    (hS : vanishingIdeal S = ⊥) {A : Type*} [CommRing A] [Nontrivial A] [Algebra k A]
+    (x : WithConv (H →ₐ[k] A)) {f : H}
+    (hf : ∀ g ∈ S, (AlgHom.mapValue (Algebra.ofId k A) g * x).ofConv f = 0) : f = 0 := by
+  -- Let `i` be the generic point of `G` over `H ⊗ A`. First, `f` vanishes at its translate `i x`.
+  let i : WithConv (H →ₐ[k] H ⊗[k] A) := toConv Algebra.TensorProduct.includeLeft
+  let r : A →ₐ[k] H ⊗[k] A := Algebra.TensorProduct.includeRight
+  have hix : (i * AlgHom.mapValue r x).ofConv f = 0 := by
+    refine tensor_eq_zero_of_forall_rTensor_eq_zero (fun g : S ↦ g.val.ofConv.toLinearMap)
+      (fun h hh ↦ by rwa [← mem_bot (R := k), ← hS, mem_vanishingIdeal]) _ fun g ↦ ?_
+    let e : H ⊗[k] A →ₐ[k] A := Algebra.TensorProduct.productMap
+      ((Algebra.ofId k A).comp g.val.ofConv) (AlgHom.id k A)
+    have he : AlgHom.mapValue e (i * AlgHom.mapValue r x) =
+        AlgHom.mapValue (Algebra.ofId k A) g.val * x := by
+      rw [map_mul]
+      congr 1 <;> ext h <;> simp [e, i, r]
+    have hl : (TensorProduct.lid k A).toLinearMap ∘ₗ g.val.ofConv.toLinearMap.rTensor A =
+        e.toLinearMap := by
+      ext h a
+      simp [e, Algebra.smul_def]
+    refine (TensorProduct.lid k A).injective ((DFunLike.congr_fun hl _).trans ?_)
+    rw [map_zero, ← hf g g.property, ← he]
+    simp
+  -- Translation by `x⁻¹` is an endomorphism of `H ⊗ A` carrying `i x` to `i`.
+  let Φ : H ⊗[k] A →ₐ[k] H ⊗[k] A := Algebra.TensorProduct.lift
+    (i * (AlgHom.mapValue r x)⁻¹).ofConv r fun _ _ ↦ Commute.all _ _
+  have hi : AlgHom.mapValue Φ i = i * (AlgHom.mapValue r x)⁻¹ := by
+    ext h
+    simp [i, Φ]
+  have hr : AlgHom.mapValue Φ (AlgHom.mapValue r x) = AlgHom.mapValue r x := by
+    ext h
+    simp [r, Φ]
+  have hi0 : i.ofConv f = 0 := by
+    have h : AlgHom.mapValue Φ (i * AlgHom.mapValue r x) = i := by
+      rw [map_mul, hi, hr, inv_mul_cancel_right]
+    rw [← h, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply, hix, map_zero]
+  exact Algebra.TensorProduct.includeLeft_injective (S := k) (algebraMap k A).injective
+    (hi0.trans (map_zero _).symm)
 
 /-- Evaluating the coordinate commutator at the points `g` and `h` is the same as first
 contracting its left leg against `g` and then evaluating at `h`. -/

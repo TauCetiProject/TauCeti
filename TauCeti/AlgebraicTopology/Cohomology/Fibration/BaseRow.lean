@@ -212,16 +212,10 @@ objects of the limit page on rows `t > 0`, which vanish. -/
 private lemma isIso_serreCohomologySpectralObject_id_abutmentFiltrationι (s : ℕ) {a : ℤ}
     (ha : -(s : ℤ) ≤ a) :
     IsIso ((serreCohomologySpectralObject univ (𝟙 B) R k M).abutmentFiltrationι a s) := by
-  -- The pieces `F^j` with `j ≤ 0` are everything: the cochains vanishing on the empty set.
-  have htop (b : ℤ) (hb : 0 ≤ b) :
-      IsIso ((serreCohomologySpectralObject univ (𝟙 B) R k M).abutmentFiltrationι b s) :=
-    CochainComplex.isIso_filtrationAbutmentFiltrationι _ _ (b := b) (by
-      exact singularCochainFiltration_eq_top _ _ _
-        (preimageSkeleton_eq_empty (C := (univ : Set B)) (𝟙 B) (by lia : -b - 1 < 0))) _
   rcases le_or_gt 0 a with h | h
-  · exact htop a h
+  · exact isIso_serreCohomologySpectralObject_abutmentFiltrationι R k M h _
   refine (serreCohomologySpectralObject univ (𝟙 B) R k M).isIso_abutmentFiltrationι_of_isZero_EInfty
-    h.le (htop 0 le_rfl) fun j hj₁ hj₂ ↦ ?_
+    h.le (isIso_serreCohomologySpectralObject_abutmentFiltrationι R k M le_rfl _) fun j hj₁ hj₂ ↦ ?_
   -- The graded piece `F^i / F^{i+1}` with `j = -i - 1` is the object at `(i, s - i)` of a late
   -- page, on the row `t = s - i > 0`, where already the first page vanishes.
   obtain ⟨i, rfl⟩ : ∃ i : ℕ, j = -(i : ℤ) - 1 := ⟨(-j - 1).toNat, by lia⟩
