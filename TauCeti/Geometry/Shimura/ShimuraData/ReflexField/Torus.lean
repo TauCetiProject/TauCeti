@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Shimura.ShimuraData.ReflexField.Basic
 public import TauCeti.Geometry.Shimura.ShimuraData.Torus
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 
 /-!
@@ -16,8 +15,7 @@ import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 For the pure Shimura datum of a rational torus `T` and an algebraic homomorphism `h` from the
 Deligne torus to `T_ℝ`, conjugation is trivial, so the reflex field `E(T, h)` is the field of
 definition of the single cocharacter `μ_h`. All cocharacters of a split torus are defined over the
-base field, so `E(T, h)` is `ℚ` if `T` is split. It is also `ℚ` if `T` is the trivial group, which
-has only one cocharacter.
+base field, so `E(T, h)` is `ℚ` if `T` is split.
 
 See J. S. Milne, *Introduction to Shimura varieties*, §12, Example 12.4 and Definition 12.5.
 -/
@@ -80,15 +78,5 @@ theorem reflexField_ofTorus_eq_bot (hT : splitTorusCommHopfAlgProperty ℚ T.obj
     CocharacterClass.smul_eq_self_of_span_groupLike (H := T.obj.obj)
       (Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.mp
         ((DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).mp (hT.groupLikeSpanned ℚ _))) σ _
-
-/-- The reflex field of the datum of the trivial torus is `ℚ`. -/
-theorem reflexField_ofTorus_eq_bot_of_augmentation_eq_bot
-    (hT : HopfIdeal.augmentation ℚ T.obj.obj = ⊥) : (ofTorus T h).reflexField = ⊥ := by
-  rw [eq_bot_iff, reflexField_le_iff]
-  refine fun σ _ ↦ MulAction.mem_stabilizer_iff.mpr <|
-    (smul_cocharacterClass_ofTorus_eq_self_iff T h σ).2 <| CommHopfAlgCat.hom_ext <|
-      BialgHom.coe_toAlgHom_injective <| AlgHom.ext_of_augmentation_eq_bot _ _ ?_
-  rw [← CommHopfAlgCat.baseChangeHopfIdeal_augmentation, ofTorus_G, hT,
-    CommHopfAlgCat.baseChangeHopfIdeal_bot]
 
 end TauCeti.Shimura.PureDatum

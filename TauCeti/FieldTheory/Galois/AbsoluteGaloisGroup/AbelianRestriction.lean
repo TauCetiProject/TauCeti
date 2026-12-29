@@ -10,8 +10,7 @@ public import TauCeti.FieldTheory.Galois.Restriction
 public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Basic
 import Mathlib.FieldTheory.Galois.Profinite
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
-import TauCeti.FieldTheory.IntermediateField.FieldRange
-import TauCeti.FieldTheory.IsAlgClosed.AlgebraicEmbedding
+import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 import TauCeti.FieldTheory.KrullTopology
 
 /-!
@@ -30,9 +29,9 @@ surjective homomorphism `Gal(M/K) → G_K^ab`.
 
 ## Main results
 
-* `TauCeti.absoluteGaloisGroupAbelianizationRestrict_eq_mk`: its value is the class of the
+* `AlgHom.absoluteGaloisGroupAbelianizationRestrict_eq_mk`: its value is the class of the
   restriction along any embedding `Kᵃˡᵍ → M` over `K`.
-* `TauCeti.absoluteGaloisGroupAbelianizationRestrict_restrictScalars`: compatibility with towers of
+* `AlgEquiv.absoluteGaloisGroupAbelianizationRestrict_restrictScalars`: compatibility with towers of
   base fields.
 * `TauCeti.absoluteGaloisGroupAbelianizationRestrict_surjective` and
   `TauCeti.continuous_absoluteGaloisGroupAbelianizationRestrict`: it is surjective and continuous.
@@ -49,7 +48,7 @@ variable (K M : Type*) [Field K] [Field M] [Algebra K M] [IsAlgClosed M]
 /-- **Restriction to the abelianized absolute Galois group.** For an algebraically closed extension
 `M` of `K`, the canonical homomorphism `Gal(M/K) →* G_K^ab`. It sends `σ` to the class of the
 restriction of `σ` along any embedding `Kᵃˡᵍ → M` over `K`
-(`absoluteGaloisGroupAbelianizationRestrict_eq_mk`). -/
+(`AlgHom.absoluteGaloisGroupAbelianizationRestrict_eq_mk`). -/
 def absoluteGaloisGroupAbelianizationRestrict :
     Gal(M/K) →* Field.absoluteGaloisGroupAbelianization K :=
   (QuotientGroup.mk' _).comp
@@ -59,8 +58,8 @@ variable {K M}
 
 /-- The class in `G_K^ab` of the restriction of `σ` along an embedding `Kᵃˡᵍ → M` does not depend on
 the embedding. -/
-theorem absoluteGaloisGroupAbelianizationRestrict_eq_mk (τ : AlgebraicClosure K →ₐ[K] M)
-    (σ : Gal(M/K)) :
+theorem _root_.AlgHom.absoluteGaloisGroupAbelianizationRestrict_eq_mk
+    (τ : AlgebraicClosure K →ₐ[K] M) (σ : Gal(M/K)) :
     absoluteGaloisGroupAbelianizationRestrict K M σ =
       QuotientGroup.mk (s := (commutator (Field.absoluteGaloisGroup K)).topologicalClosure)
         (τ.restrictNormalHom σ) := by
@@ -75,28 +74,29 @@ theorem absoluteGaloisGroupAbelianizationRestrict_eq_mk (τ : AlgebraicClosure K
 
 /-- For `M = Kᵃˡᵍ`, the map `Gal(M/K) → G_K^ab` is the projection of `G_K` to its abelianization. -/
 @[simp]
-theorem absoluteGaloisGroupAbelianizationRestrict_algebraicClosure
+theorem _root_.Field.absoluteGaloisGroup.absoluteGaloisGroupAbelianizationRestrict_algebraicClosure
     (σ : Field.absoluteGaloisGroup K) :
     absoluteGaloisGroupAbelianizationRestrict K (AlgebraicClosure K) σ = QuotientGroup.mk σ :=
-  (absoluteGaloisGroupAbelianizationRestrict_eq_mk (AlgHom.id K _) σ).trans <|
+  ((AlgHom.id K _).absoluteGaloisGroupAbelianizationRestrict_eq_mk σ).trans <|
     congrArg _ ((AlgHom.id K _).restrictNormalHom_eq_iff.2 fun _ ↦ rfl)
 
 /-- The maps to `G_K^ab` are compatible with restriction along an embedding `M' → M` over `K` of a
 normal algebraically closed extension `M'` of `K`. -/
 @[simp]
-theorem absoluteGaloisGroupAbelianizationRestrict_restrictNormalHom {M' : Type*} [Field M']
-    [Algebra K M'] [IsAlgClosed M'] [Normal K M'] (f : M' →ₐ[K] M) (σ : Gal(M/K)) :
+theorem _root_.AlgHom.absoluteGaloisGroupAbelianizationRestrict_restrictNormalHom
+    {M' : Type*} [Field M'] [Algebra K M'] [IsAlgClosed M'] [Normal K M']
+    (f : M' →ₐ[K] M) (σ : Gal(M/K)) :
     absoluteGaloisGroupAbelianizationRestrict K M' (f.restrictNormalHom σ) =
       absoluteGaloisGroupAbelianizationRestrict K M σ := by
   let τ : AlgebraicClosure K →ₐ[K] M' := IsAlgClosed.lift
-  rw [absoluteGaloisGroupAbelianizationRestrict_eq_mk τ,
-    absoluteGaloisGroupAbelianizationRestrict_eq_mk (f.comp τ),
+  rw [τ.absoluteGaloisGroupAbelianizationRestrict_eq_mk,
+    (f.comp τ).absoluteGaloisGroupAbelianizationRestrict_eq_mk,
     AlgHom.restrictNormalHom_restrictNormalHom]
 
 /-- **Towers.** For `K ⊆ L ⊆ M`, restriction to `G_K^ab` of an automorphism of `M` over `L` is
 restriction to `G_L^ab` followed by the natural map `G_L^ab → G_K^ab`. -/
-theorem absoluteGaloisGroupAbelianizationRestrict_restrictScalars {L : Type*} [Field L]
-    [Algebra K L] [Algebra L M] [IsScalarTower K L M]
+theorem _root_.AlgEquiv.absoluteGaloisGroupAbelianizationRestrict_restrictScalars
+    {L : Type*} [Field L] [Algebra K L] [Algebra L M] [IsScalarTower K L M]
     [Algebra (AlgebraicClosure K) (AlgebraicClosure L)]
     [IsScalarTower K (AlgebraicClosure K) (AlgebraicClosure L)] (σ : Gal(M/L)) :
     absoluteGaloisGroupAbelianizationRestrict K M (σ.restrictScalars K) =
@@ -107,8 +107,8 @@ theorem absoluteGaloisGroupAbelianizationRestrict_restrictScalars {L : Type*} [F
   let ρ : Field.absoluteGaloisGroup L := τ.restrictNormalHom σ
   let τ' : AlgebraicClosure K →ₐ[K] M :=
     (τ.restrictScalars K).comp (IsScalarTower.toAlgHom K _ (AlgebraicClosure L))
-  rw [absoluteGaloisGroupAbelianizationRestrict_eq_mk τ,
-    absoluteGaloisGroupAbelianizationRestrict_eq_mk τ']
+  rw [τ.absoluteGaloisGroupAbelianizationRestrict_eq_mk,
+    τ'.absoluteGaloisGroupAbelianizationRestrict_eq_mk]
   refine (congrArg _ (τ'.restrictNormalHom_eq_iff.2 fun x ↦ ?_)).trans
     (TopologicalAbelianization.map_mk _ _ ρ).symm
   refine (τ.restrictNormalHom_commutes σ _).symm.trans (congrArg τ ?_)
@@ -120,28 +120,24 @@ theorem absoluteGaloisGroupAbelianizationRestrict_surjective :
   intro γ
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective γ
   let τ : AlgebraicClosure K →ₐ[K] M := IsAlgClosed.lift
-  let g' : Gal(AlgebraicClosure K/K) := g
-  obtain ⟨σ, hσ⟩ := τ.exists_algEquiv_comp_eq_of_isAlgebraic
-    (τ.comp (g' : AlgebraicClosure K →ₐ[K] AlgebraicClosure K))
-  refine ⟨σ, (absoluteGaloisGroupAbelianizationRestrict_eq_mk τ σ).trans ?_⟩
-  exact congrArg _ (τ.restrictNormalHom_eq_iff.2 (AlgHom.congr_fun hσ))
+  let _ : Algebra (AlgebraicClosure K) M := τ.toRingHom.toAlgebra
+  have : IsScalarTower K (AlgebraicClosure K) M :=
+    .of_algebraMap_eq fun x ↦ (τ.commutes x).symm
+  obtain ⟨σ, hσ⟩ := AlgEquiv.restrictNormalHom_surjective_of_isAlgClosed (Ω := M) g
+  refine ⟨σ, ((IsScalarTower.toAlgHom K (AlgebraicClosure K) M)
+    |>.absoluteGaloisGroupAbelianizationRestrict_eq_mk σ).trans (congrArg _ ?_)⟩
+  rw [AlgHom.restrictNormalHom_toAlgHom, hσ]
 
 variable (K M) in
 /-- The map `Gal(M/K) → G_K^ab` is continuous for the Krull topology of `M/K`. -/
 theorem continuous_absoluteGaloisGroupAbelianizationRestrict :
     Continuous (absoluteGaloisGroupAbelianizationRestrict K M) := by
   let τ : AlgebraicClosure K →ₐ[K] M := IsAlgClosed.lift
-  have h : ⇑τ.restrictNormalHom =
-      τ.equivFieldRange.symm.autCongr ∘ AlgEquiv.restrictNormalHom τ.fieldRange := funext fun σ ↦
-    τ.restrictNormalHom_eq_iff.2 fun x ↦ by
-      rw [Function.comp_apply, AlgEquiv.autCongr_apply, AlgEquiv.trans_apply, AlgEquiv.trans_apply,
-        AlgEquiv.symm_symm, AlgHom.apply_equivFieldRange_symm_apply]
-      exact (AlgEquiv.restrictNormal_commutes σ τ.fieldRange (τ.equivFieldRange x)).symm
-  have hτ : Continuous τ.restrictNormalHom := h ▸
+  have hτ : Continuous τ.restrictNormalHom := τ.restrictNormalHom_eq_autCongr_comp ▸
     τ.equivFieldRange.symm.continuous_autCongr.comp (InfiniteGalois.restrictNormalHom_continuous _)
   exact ((QuotientGroup.continuous_mk
     (N := (commutator (Field.absoluteGaloisGroup K)).topologicalClosure)).comp hτ).congr fun σ ↦
-      (absoluteGaloisGroupAbelianizationRestrict_eq_mk τ σ).symm
+      (τ.absoluteGaloisGroupAbelianizationRestrict_eq_mk σ).symm
 
 end
 

@@ -149,7 +149,7 @@ theorem _root_.Units.finiteIdeleArtinMap_unitsMap_finiteAdeleNorm_of_isAlgClosed
   have : IsScalarTower K (AlgebraicClosure K) (AlgebraicClosure F) :=
     .of_algebraMap_eq fun x ↦ (i.commutes x).symm
   obtain ⟨ρ, hρ⟩ := QuotientGroup.mk_surjective (finiteIdeleArtinMap F a)
-  rw [absoluteGaloisGroupAbelianizationRestrict_restrictScalars, hσ,
+  rw [σ.absoluteGaloisGroupAbelianizationRestrict_restrictScalars, hσ,
     a.finiteIdeleArtinMap_unitsMap_finiteAdeleNorm ρ hρ, ← hρ]
   exact (TopologicalAbelianization.map_mk _ _ ρ).symm
 

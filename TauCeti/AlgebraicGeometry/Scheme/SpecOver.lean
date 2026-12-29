@@ -85,6 +85,8 @@ The same correspondence is stated for Mathlib's bundled spectrum functor
 * `TauCeti.AlgebraicGeometry.existsUnique_spec_map_comp_eq_of_range_subset`: a morphism over
   `Spec R` with image in an affine open over `Spec R` factors through it by a unique algebra
   homomorphism.
+* `CategoryTheory.Over.AlgPoints`: the points of a scheme over `Spec K` with values in a commutative
+  `K`-algebra.
 * `CategoryTheory.Over.exists_finiteType_spec_map_comp_eq`: a field-valued point of a scheme
   locally of finite type over `Spec R` factors through an affine open chart, the spectrum of a
   finitely generated `R`-algebra.
@@ -750,6 +752,12 @@ namespace CategoryTheory.Over
 instance isAffine_overMk_spec {B : CommRingCat.{u}} {S : Scheme.{u}} (f : Spec B ⟶ S) :
     IsAffine (Over.mk f).left :=
   isAffine_Spec B
+
+/-- The `L`-valued points of a scheme `X` over `K`, for a commutative `K`-algebra `L`: the morphisms
+`Spec L ⟶ X` over `K`. -/
+abbrev AlgPoints {K : Type u} [CommRing K] (X : Over (Spec (.of K))) (L : Type u) [CommRing L]
+    [Algebra K L] : Type u :=
+  Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K L))) ⟶ X
 
 variable {R L : Type u} [CommRing R] [Field L] [Algebra R L] (X : Over (Spec (.of R)))
 

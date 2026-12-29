@@ -45,12 +45,6 @@ universe u
 
 namespace CategoryTheory.Over
 
-/-- The `L`-valued points of a scheme `X` over `K`, for a commutative `K`-algebra `L`: the morphisms
-`Spec L ⟶ X` over `K`. -/
-abbrev AlgPoints {K : Type u} [CommRing K] (X : Over (Spec (.of K))) (L : Type u) [CommRing L]
-    [Algebra K L] : Type u :=
-  Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K L))) ⟶ X
-
 section Action
 
 variable {K L : Type u} [CommRing K] [CommRing L] [Algebra K L] (X : Over (Spec (.of K)))

@@ -66,14 +66,10 @@ theorem comp_algHom_bijective {Ω M : Type*} [Field Ω] [Algebra K Ω] [IsSepClo
     [Algebra K M] (τ : Ω →ₐ[K] M) :
     Function.Bijective (τ.comp : (A →ₐ[K] Ω) → (A →ₐ[K] M)) := by
   have : Module.Finite K A := Algebra.FormallyUnramified.finite_of_free K A
-  refine ⟨fun φ ψ ↦ (AlgHom.cancel_left τ.injective).1, fun ψ ↦ ?_⟩
-  -- A separable closure of `M` has as many points of `A` as `Ω`, so all of them come from `Ω`.
-  let i : M →ₐ[K] SeparableClosure M := IsScalarTower.toAlgHom K M _
-  have h : Function.Injective ((i.comp τ).comp : (A →ₐ[K] Ω) → (A →ₐ[K] SeparableClosure M)) :=
-    fun φ ψ ↦ (AlgHom.cancel_left (i.comp τ).injective).1
-  obtain ⟨φ, hφ⟩ := (h.bijective_of_nat_card_le (by
-    rw [card_algHom_eq_finrank, card_algHom_eq_finrank])).2 (i.comp ψ)
-  exact ⟨φ, (AlgHom.cancel_left i.injective).1 hφ⟩
+  have h : Function.Injective (τ.comp : (A →ₐ[K] Ω) → (A →ₐ[K] M)) :=
+    fun _ _ ↦ (AlgHom.cancel_left τ.injective).1
+  exact h.bijective_of_nat_card_le
+    ((card_algHom_le_finrank K A M).trans_eq (card_algHom_eq_finrank K A Ω).symm)
 
 /-- **The geometric points of an étale algebra over a point of the base.** Let `S` be a finite
 étale algebra over a commutative ring `R` and `Ω` a separably closed field with a ring map `R → Ω`,

@@ -130,13 +130,8 @@ theorem AlgHom.isQuotientMap_restrictNormalHom {F M E : Type*} [Field F] [Field 
     Topology.IsQuotientMap f.restrictNormalHom := by
   have h : ⇑f.restrictNormalHom = f.equivFieldRange.symm.autCongrContinuousMulEquiv ∘
       AlgEquiv.restrictNormalHom f.fieldRange := by
-    funext σ
-    apply f.restrictNormalHom_eq_iff.mpr
-    intro x
-    simpa only [Function.comp_apply, AlgEquiv.autCongrContinuousMulEquiv_apply,
-      AlgEquiv.autCongr_apply, AlgEquiv.symm_symm, AlgEquiv.trans_apply,
-      ← AlgHom.equivFieldRange_apply_coe, AlgEquiv.apply_symm_apply] using
-      (AlgEquiv.restrictNormalHom_apply f.fieldRange σ (f.equivFieldRange x)).symm
+    ext1 σ
+    simp [f.restrictNormalHom_eq_autCongr_comp]
   rw [h]
   exact f.equivFieldRange.symm.autCongrContinuousMulEquiv.toHomeomorph.isQuotientMap.comp
     (TauCeti.isQuotientMap_restrictNormalHom f.fieldRange)
