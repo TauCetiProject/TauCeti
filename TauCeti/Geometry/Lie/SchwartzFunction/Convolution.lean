@@ -17,7 +17,7 @@ import TauCeti.MeasureTheory.Group.Convolution.Bilinear
 # Integrability and convolution of Schwartz functions on a Lie group
 
 Let `G` be a real Lie group with a height `H` and a measure `μ` for which some negative power of
-`H` is integrable (`TauCeti.GroupHeight.HasIntegrablePower`). Then every invariant derivative of a
+`H` is integrable (`TauCeti.GroupHeight.HasIntegrableInvPow`). Then every invariant derivative of a
 Schwartz function `f` is integrable against every power of `H`, and
 `∫ H g ^ r * ‖L_w R_v f g‖ ∂μ` is bounded by a Schwartz seminorm of `f`.
 
@@ -87,10 +87,10 @@ private theorem pow_mul_invariantDeriv_le (N r : ℕ) (w v : List (GroupLieAlgeb
 /-- **Weighted integrability of derivatives.** If some negative power of the height is integrable,
 every invariant derivative of a Schwartz function is integrable against every power of the
 height. -/
-theorem integrable_pow_mul_invariantDeriv (hH : H.HasIntegrablePower μ) (r : ℕ)
+theorem integrable_pow_mul_invariantDeriv (hH : H.HasIntegrableInvPow μ) (r : ℕ)
     (w v : List (GroupLieAlgebra I G)) (f : LieSchwartzFunction I H) :
     Integrable (fun g ↦ H g ^ r * ‖invariantDeriv w v f g‖) μ := by
-  obtain ⟨N, hN⟩ := GroupHeight.hasIntegrablePower_def.1 hH
+  obtain ⟨N, hN⟩ := GroupHeight.hasIntegrableInvPow_def.1 hH
   refine (hN.const_mul (seminorm (r + N) w v f)).mono'
     ((H.continuous.pow r).mul (f.contMDiff.invariantDeriv w v).continuous.norm).aestronglyMeasurable
     (.of_forall fun g ↦ ?_)
@@ -104,12 +104,12 @@ theorem integral_pow_mul_invariantDeriv_le {N : ℕ} (hN : Integrable (fun g ↦
     ∫ g, H g ^ r * ‖invariantDeriv w v f g‖ ∂μ ≤
       seminorm (r + N) w v f * ∫ g, (H g ^ N)⁻¹ ∂μ := by
   rw [← integral_const_mul]
-  have hH := GroupHeight.hasIntegrablePower_def.2 ⟨N, hN⟩
+  have hH := GroupHeight.hasIntegrableInvPow_def.2 ⟨N, hN⟩
   exact integral_mono (integrable_pow_mul_invariantDeriv hH r w v f) (hN.const_mul _)
     (pow_mul_invariantDeriv_le N r w v f)
 
 /-- A Schwartz function is integrable if some negative power of the height is. -/
-protected theorem integrable (hH : H.HasIntegrablePower μ) (f : LieSchwartzFunction I H) :
+protected theorem integrable (hH : H.HasIntegrableInvPow μ) (f : LieSchwartzFunction I H) :
     Integrable f μ :=
   (integrable_norm_iff f.continuous.aestronglyMeasurable).1 <| by
     simpa using integrable_pow_mul_invariantDeriv hH 0 [] [] f
@@ -126,7 +126,7 @@ variable [I.Boundaryless] [SecondCountableTopology G] [BorelSpace G]
 
 /-- The convolution of two Schwartz functions is smooth, and right derivatives fall on the second
 factor. -/
-private theorem contMDiff_mconvolution (hH : H.HasIntegrablePower μ)
+private theorem contMDiff_mconvolution (hH : H.HasIntegrableInvPow μ)
     (a b : LieSchwartzFunction I H) :
     ContMDiff I 𝓘(ℝ, ℂ) ∞ (⇑a ⋆ₘ[μ] ⇑b) ∧ ∀ v : List (GroupLieAlgebra I G),
       invariantDeriv [] v (⇑a ⋆ₘ[μ] ⇑b) = ⇑a ⋆ₘ[μ] invariantDeriv [] v b := by
@@ -148,7 +148,7 @@ variable [μ.IsMulLeftInvariant]
 
 /-- **Derivatives of a convolution**: left derivatives fall on the first factor and right
 derivatives on the second. -/
-private theorem invariantDeriv_mconvolution (hH : H.HasIntegrablePower μ)
+private theorem invariantDeriv_mconvolution (hH : H.HasIntegrableInvPow μ)
     (a b : LieSchwartzFunction I H) (w v : List (GroupLieAlgebra I G)) :
     invariantDeriv w v (⇑a ⋆ₘ[μ] ⇑b) = invariantDeriv w [] a ⋆ₘ[μ] invariantDeriv [] v b := by
   have := FiniteDimensional.completeSpace ℝ E
@@ -176,7 +176,7 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] [SecondCountableTopology G] [μ.
 /-- The decay of the convolution of two Schwartz functions. The constant only depends on the height
 and the exponent. -/
 private theorem exists_forall_pow_mul_mconvolution_le (H : GroupHeight G) (r : ℕ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ (μ : Measure G), H.HasIntegrablePower μ →
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (μ : Measure G), H.HasIntegrableInvPow μ →
       ∀ (a b : LieSchwartzFunction I H) (x : G),
         H x ^ r * ‖(⇑a ⋆ₘ[μ] ⇑b) x‖ ≤ C * (∫ y, H y ^ r * ‖a y‖ ∂μ) * seminorm r [] [] b := by
   obtain ⟨C, hC, hmul⟩ := H.exists_mul_le
@@ -208,12 +208,12 @@ private theorem exists_forall_pow_mul_mconvolution_le (H : GroupHeight G) (r : �
 /-- The Schwartz seminorms of a convolution. The constant only depends on the height, the measure
 and the exponent. -/
 private theorem exists_forall_pow_mul_invariantDeriv_mconvolution_le
-    (hH : H.HasIntegrablePower μ) (r : ℕ) : ∃ (C : ℝ) (N : ℕ),
+    (hH : H.HasIntegrableInvPow μ) (r : ℕ) : ∃ (C : ℝ) (N : ℕ),
       ∀ (w v : List (GroupLieAlgebra I G)) (a b : LieSchwartzFunction I H) (x : G),
         H x ^ r * ‖invariantDeriv w v (⇑a ⋆ₘ[μ] ⇑b) x‖ ≤
           C * seminorm (r + N) w [] a * seminorm r [] v b := by
   obtain ⟨C, hC, hle⟩ := exists_forall_pow_mul_mconvolution_le (I := I) H r
-  obtain ⟨N, hN⟩ := GroupHeight.hasIntegrablePower_def.1 hH
+  obtain ⟨N, hN⟩ := GroupHeight.hasIntegrableInvPow_def.1 hH
   refine ⟨C * ∫ g, (H g ^ N)⁻¹ ∂μ, N, fun w v a b x ↦ ?_⟩
   obtain ⟨a', ha'⟩ := exists_coe_eq_invariantDeriv w [] a
   obtain ⟨b', hb'⟩ := exists_coe_eq_invariantDeriv [] v b
@@ -239,7 +239,7 @@ variable [FiniteDimensional ℝ E] [I.Boundaryless] [SecondCountableTopology G] 
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 /-- The integrand of the convolution of two Schwartz functions is integrable. -/
-theorem integrable_mul_inv_mul (hH : H.HasIntegrablePower μ) (a b : LieSchwartzFunction I H)
+theorem integrable_mul_inv_mul (hH : H.HasIntegrableInvPow μ) (a b : LieSchwartzFunction I H)
     (g : G) : Integrable (fun x ↦ a x * b (x⁻¹ * g)) μ := by
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
   exact (ContinuousLinearMap.mul ℝ ℂ).integrable_apply_apply_inv_mul (a.integrable hH)
@@ -249,21 +249,21 @@ variable [μ.IsMulLeftInvariant]
 
 /-- The convolution of two Schwartz functions as a Schwartz function: auxiliary to the bilinear map
 `TauCeti.LieSchwartzFunction.convolution`. -/
-private def convolutionAux (hH : H.HasIntegrablePower μ) (a b : LieSchwartzFunction I H) :
+private def convolutionAux (hH : H.HasIntegrableInvPow μ) (a b : LieSchwartzFunction I H) :
     LieSchwartzFunction I H :=
   ofContMDiffMap ⟨⇑a ⋆ₘ[μ] ⇑b, (contMDiff_mconvolution hH a b).1⟩ <|
     mem_schwartzSubmodule.2 fun r w v ↦
       let ⟨_, _, h⟩ := exists_forall_pow_mul_invariantDeriv_mconvolution_le hH r
       ⟨_, h w v a b⟩
 
-private theorem coe_convolutionAux (hH : H.HasIntegrablePower μ) (a b : LieSchwartzFunction I H) :
+private theorem coe_convolutionAux (hH : H.HasIntegrableInvPow μ) (a b : LieSchwartzFunction I H) :
     ⇑(convolutionAux hH a b) = ⇑a ⋆ₘ[μ] ⇑b :=
   coe_ofContMDiffMap _ _
 
 /-- The **convolution** `(a * b) g = ∫ x, a x * b (x⁻¹ * g) ∂μ` of Schwartz functions on a Lie
 group, as a `ℂ`-bilinear map. The hypothesis `hH`, that some negative power of the height is
 integrable, makes Schwartz functions integrable. -/
-def convolution (hH : H.HasIntegrablePower μ) :
+def convolution (hH : H.HasIntegrableInvPow μ) :
     LieSchwartzFunction I H →ₗ[ℂ] LieSchwartzFunction I H →ₗ[ℂ] LieSchwartzFunction I H :=
   LinearMap.mk₂ ℂ (convolutionAux hH)
     (fun a₁ a₂ b ↦ ext fun g ↦ by
@@ -277,7 +277,7 @@ def convolution (hH : H.HasIntegrablePower μ) :
     (fun c a b ↦ DFunLike.coe_injective <| by
       simp only [coe_convolutionAux, FunLike.coe_smul, mconvolution_smul])
 
-variable (hH : H.HasIntegrablePower μ)
+variable (hH : H.HasIntegrableInvPow μ)
 
 /-- The function underlying a convolution of Schwartz functions is the convolution of the
 functions. -/
@@ -363,10 +363,11 @@ theorem involution_convolution [CompleteSpace E] (a b : LieSchwartzFunction I H)
     involution (convolution hH a b) = convolution hH (involution b) (involution a) := by
   simp only [involution_eq_conj_inversion, inversion_convolution, conj_convolution]
 
-/-- Convolution commutes with the change of the height. -/
-theorem changeHeight_convolution (hH' : H'.HasIntegrablePower μ) (h : HasModerateGrowth ⇑H ⇑H')
+/-- Convolution commutes with the change of the height. If `H'` is polynomially dominated by `H`
+and has an integrable negative power, then so has `H`. -/
+theorem changeHeight_convolution (hH' : H'.HasIntegrableInvPow μ) (h : HasModerateGrowth ⇑H ⇑H')
     (a b : LieSchwartzFunction I H) :
-    changeHeight h (convolution hH a b) =
+    changeHeight h (convolution (hH'.of_hasModerateGrowth h) a b) =
       convolution hH' (changeHeight h a) (changeHeight h b) := by
   ext g
   simp only [changeHeight_apply, convolution_apply]

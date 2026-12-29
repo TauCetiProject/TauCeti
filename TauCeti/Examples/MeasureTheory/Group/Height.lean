@@ -45,19 +45,19 @@ theorem oneAddNorm_ofAdd (x : E) : oneAddNorm E (.ofAdd x) = 1 + ‖x‖ :=
 variable [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
 /-- The height `1 + ‖x‖` has an integrable negative power for every Haar measure. -/
-theorem hasIntegrablePower_oneAddNorm (μ : Measure E) [μ.IsAddHaarMeasure] :
-    (oneAddNorm E).HasIntegrablePower (μ.map Multiplicative.ofAdd) := by
-  refine GroupHeight.hasIntegrablePower_iff_exists_rpow.2 ⟨finrank ℝ E + 1, ?_⟩
+theorem hasIntegrableInvPow_oneAddNorm (μ : Measure E) [μ.IsAddHaarMeasure] :
+    (oneAddNorm E).HasIntegrableInvPow (μ.map Multiplicative.ofAdd) := by
+  refine GroupHeight.hasIntegrableInvPow_iff_exists_rpow.2 ⟨finrank ℝ E + 1, ?_⟩
   refine (integrable_map_measure ((oneAddNorm E).continuous.measurable.pow_const
     _).aestronglyMeasurable measurable_ofAdd.aemeasurable).2 ?_
   exact (integrable_one_add_norm (μ := μ) (lt_add_one (finrank ℝ E : ℝ))).congr
     (.of_forall fun x ↦ by simp only [Function.comp_apply, oneAddNorm_ofAdd])
 
 /-- The constant height has an integrable negative power only for finite measures. -/
-theorem hasIntegrablePower_one_iff {G : Type*} [TopologicalSpace G] [Group G] [MeasurableSpace G]
-    {μ : Measure G} : (1 : GroupHeight G).HasIntegrablePower μ ↔ IsFiniteMeasure μ := by
+theorem hasIntegrableInvPow_one_iff {G : Type*} [TopologicalSpace G] [Group G] [MeasurableSpace G]
+    {μ : Measure G} : (1 : GroupHeight G).HasIntegrableInvPow μ ↔ IsFiniteMeasure μ := by
   refine ⟨fun h ↦ ?_, fun _ ↦ .of_isFiniteMeasure⟩
-  obtain ⟨N, hN⟩ := GroupHeight.hasIntegrablePower_def.1 h
+  obtain ⟨N, hN⟩ := GroupHeight.hasIntegrableInvPow_def.1 h
   have hN' : Integrable (fun _ : G ↦ (1 : ℝ)) μ :=
     hN.congr (.of_forall fun x ↦ by
       simp only [GroupHeight.one_apply, one_pow, inv_one])

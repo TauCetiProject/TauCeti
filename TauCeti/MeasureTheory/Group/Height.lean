@@ -22,17 +22,17 @@ functions of rapid decay with respect to `H` integrable against every power of `
 
 ## Main definitions
 
-* `TauCeti.GroupHeight.HasIntegrablePower H μ`: some negative power of `H` is `μ`-integrable.
+* `TauCeti.GroupHeight.HasIntegrableInvPow H μ`: some negative power of `H` is `μ`-integrable.
 
 ## Main results
 
-* `TauCeti.GroupHeight.hasIntegrablePower_iff_exists_rpow`: natural and real exponents give the same
-  condition.
-* `TauCeti.GroupHeight.HasIntegrablePower.isLocallyFiniteMeasure`,
-  `TauCeti.GroupHeight.HasIntegrablePower.sigmaFinite`: the measure is then locally finite and
+* `TauCeti.GroupHeight.hasIntegrableInvPow_iff_exists_rpow`: natural and real exponents give the
+  same condition.
+* `TauCeti.GroupHeight.HasIntegrableInvPow.isLocallyFiniteMeasure`,
+  `TauCeti.GroupHeight.HasIntegrableInvPow.sigmaFinite`: the measure is then locally finite and
   `σ`-finite.
-* `TauCeti.GroupHeight.HasIntegrablePower.of_hasModerateGrowth`: the condition depends on the height
-  only up to polynomial equivalence.
+* `TauCeti.GroupHeight.HasIntegrableInvPow.of_hasModerateGrowth`: the condition depends on the
+  height only up to polynomial equivalence.
 -/
 
 public section
@@ -47,16 +47,16 @@ variable {G : Type*} [TopologicalSpace G] [Group G] [MeasurableSpace G] {H H' : 
 variable (H μ) in
 /-- The height `H` **has an integrable negative power** with respect to the measure `μ`: the
 function `H ^ (-N)` is integrable for some natural number `N`. -/
-def HasIntegrablePower : Prop :=
+def HasIntegrableInvPow : Prop :=
   ∃ N : ℕ, Integrable (fun x ↦ (H x ^ N)⁻¹) μ
 
-theorem hasIntegrablePower_def :
-    H.HasIntegrablePower μ ↔ ∃ N : ℕ, Integrable (fun x ↦ (H x ^ N)⁻¹) μ :=
+theorem hasIntegrableInvPow_def :
+    H.HasIntegrableInvPow μ ↔ ∃ N : ℕ, Integrable (fun x ↦ (H x ^ N)⁻¹) μ :=
   Iff.rfl
 
 /-- Every height has an integrable negative power with respect to a finite measure, for instance
 the Haar measure of a compact group. -/
-theorem HasIntegrablePower.of_isFiniteMeasure [IsFiniteMeasure μ] : H.HasIntegrablePower μ :=
+theorem HasIntegrableInvPow.of_isFiniteMeasure [IsFiniteMeasure μ] : H.HasIntegrableInvPow μ :=
   ⟨0, by simp⟩
 
 variable [OpensMeasurableSpace G]
@@ -70,8 +70,8 @@ theorem integrable_inv_pow_of_le {N N' : ℕ} (h : Integrable (fun x ↦ (H x ^ 
 
 /-- **Real exponents.** A height has an integrable negative power exactly when `H ^ (-r)` is
 integrable for some real number `r`. -/
-theorem hasIntegrablePower_iff_exists_rpow :
-    H.HasIntegrablePower μ ↔ ∃ r : ℝ, Integrable (fun x ↦ H x ^ (-r)) μ := by
+theorem hasIntegrableInvPow_iff_exists_rpow :
+    H.HasIntegrableInvPow μ ↔ ∃ r : ℝ, Integrable (fun x ↦ H x ^ (-r)) μ := by
   constructor
   · rintro ⟨N, hN⟩
     exact ⟨N, hN.congr (.of_forall fun x ↦ by
@@ -85,7 +85,7 @@ theorem hasIntegrablePower_iff_exists_rpow :
 
 omit [OpensMeasurableSpace G] in
 /-- If a height has an integrable negative power, the measure is locally finite. -/
-theorem HasIntegrablePower.isLocallyFiniteMeasure (h : H.HasIntegrablePower μ) :
+theorem HasIntegrableInvPow.isLocallyFiniteMeasure (h : H.HasIntegrableInvPow μ) :
     IsLocallyFiniteMeasure μ := by
   obtain ⟨N, hN⟩ := h
   exact Measure.isLocallyFiniteMeasure_of_integrable_of_continuous
@@ -94,23 +94,27 @@ theorem HasIntegrablePower.isLocallyFiniteMeasure (h : H.HasIntegrablePower μ) 
 
 omit [OpensMeasurableSpace G] in
 /-- If a height has an integrable negative power, the measure is `σ`-finite. -/
-theorem HasIntegrablePower.sigmaFinite (h : H.HasIntegrablePower μ) : SigmaFinite μ := by
+theorem HasIntegrableInvPow.sigmaFinite (h : H.HasIntegrableInvPow μ) : SigmaFinite μ := by
   obtain ⟨N, hN⟩ := h
   exact Measure.sigmaFinite_of_integrable_exp (f := fun x ↦ Real.log (H x ^ N)⁻¹) <| by
     simpa only [Real.exp_log (inv_pos.2 (pow_pos (H.pos _) N))] using hN
 
 /-- **Independence of the height.** If `H` is polynomially dominated by `H'` and has an integrable
 negative power, then so has `H'`. -/
-theorem HasIntegrablePower.of_hasModerateGrowth (h : H.HasIntegrablePower μ)
-    (hH : HasModerateGrowth ⇑H' ⇑H) : H'.HasIntegrablePower μ := by
+theorem HasIntegrableInvPow.of_hasModerateGrowth (h : H.HasIntegrableInvPow μ)
+    (hH : HasModerateGrowth ⇑H' ⇑H) : H'.HasIntegrableInvPow μ := by
   obtain ⟨N, hN⟩ := h
   obtain ⟨C, M, hle⟩ := (HasModerateGrowth.iff_nat H'.one_le).1 hH
   replace hle (x : G) : H x ≤ C * H' x ^ M := (Real.le_norm_self _).trans (hle x)
   refine ⟨M * N, (hN.const_mul (C ^ N)).mono'
     (H'.continuous.measurable.pow_const _).inv.aestronglyMeasurable (.of_forall fun x ↦ ?_)⟩
-  rw [Real.norm_of_nonneg (inv_nonneg.2 (pow_nonneg (H'.nonneg x) _)), ← div_eq_mul_inv,
-    inv_eq_one_div, div_le_div_iff₀ (pow_pos (H'.pos x) _) (pow_pos (H.pos x) N), one_mul, pow_mul,
-    ← mul_pow]
-  exact pow_le_pow_left₀ (H.nonneg x) (hle x) N
+  have hpow : H x ^ N ≤ C ^ N * H' x ^ (M * N) := by
+    rw [pow_mul, ← mul_pow]
+    exact pow_le_pow_left₀ (H.nonneg x) (hle x) N
+  have hx := pow_pos (H.pos x) N
+  have hx' := pow_pos (H'.pos x) (M * N)
+  rw [Real.norm_of_nonneg (inv_nonneg.2 hx'.le)]
+  field_simp
+  linarith
 
 end TauCeti.GroupHeight
