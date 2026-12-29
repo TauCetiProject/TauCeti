@@ -57,12 +57,13 @@ of this holds on a bounded `Ω`: the constants have zero energy, and `0` is a mi
 * `TauCeti.PDE.firstMixedEigenvalue`: the first mixed eigenvalue `‖S‖⁻¹`.
 * `TauCeti.PDE.firstMixedEigenvalue_pos`, `TauCeti.PDE.firstMixedEigenvalue_le`,
   `TauCeti.PDE.isMixedEigenvalue_firstMixedEigenvalue`: it is positive, at most every mixed
-  eigenvalue, and under the Rellich property a mixed eigenvalue.
+  eigenvalue, and, for a symmetric energy form under the Rellich property, a mixed eigenvalue.
 * `TauCeti.PDE.firstMixedEigenvalue_mul_norm_value_sq_le`,
   `TauCeti.PDE.isGreatest_firstMixedEigenvalue` and
-  `TauCeti.PDE.isLeast_rayleighQuotient_firstMixedEigenvalue`: the Rayleigh principle.
-* `TauCeti.PDE.isLeast_spectrum_mixedOperator_firstMixedEigenvalue`: it is the bottom of the
-  spectrum of the mixed realization.
+  `TauCeti.PDE.isLeast_rayleighQuotient_firstMixedEigenvalue`: the Rayleigh principle, for a
+  symmetric energy form.
+* `TauCeti.PDE.isLeast_spectrum_mixedOperator_firstMixedEigenvalue`: for a symmetric energy form
+  it is the bottom of the spectrum of the mixed realization.
 * `TauCeti.PDE.firstMixedEigenvalue_frontier`: at `Γ = ∂Ω` it is the first Dirichlet eigenvalue.
 * `TauCeti.PDE.isLeast_norm_value_le_mul_norm_gradient_inv_sqrt_firstMixedEigenvalue`: for `-Δ_Γ`,
   the optimal Poincaré–Friedrichs constant.
@@ -102,7 +103,10 @@ attribute [local instance] W1pVanishingOn.instNormedAddCommGroup
 `H¹_Γ(Ω)`: the reciprocal of the norm of the mixed solution operator. For a symmetric energy form
 it is the optimal constant in `λ₁ ‖u‖²_{L²} ≤ a(u, u)`
 (`TauCeti.PDE.isGreatest_firstMixedEigenvalue`), and on a domain with the Rellich property it is
-the least mixed eigenvalue (`TauCeti.PDE.isLeast_spectrum_mixedOperator_firstMixedEigenvalue`). -/
+the least mixed eigenvalue (`TauCeti.PDE.isLeast_spectrum_mixedOperator_firstMixedEigenvalue`).
+
+When the energy form is not symmetric, for instance with a drift term, this number is still defined
+but need not be a mixed eigenvalue. -/
 def firstMixedEigenvalue
     (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
     (Γ : Set (EuclideanSpace ℝ ι)) (hB : IsCoercive (mixedForm hcoeff Γ 0)) : ℝ :=

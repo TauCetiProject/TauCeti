@@ -114,7 +114,7 @@ private theorem exists_velocity_arc (hγ : ContDiff ℝ (n + 1) γ)
       · left; linarith [neg_abs_le δ]
       · right; linarith [neg_abs_le δ]
     simp [hGdef, hends _ (Real.smoothTransition.mem_Icc t) _ this]
-  obtain ⟨X, K, -, -, hX, hXv⟩ := exists_ambientVelocityField (n := n + 1) (m := n) hG hslice
+  obtain ⟨X, K, -, -, -, hX, hXv⟩ := exists_ambientVelocityField (n := n + 1) (m := n) hG hslice
     (isCompact_Icc (a := (0 : ℝ)) (b := 1)) (a := 0) (b := 1)
     (fun t ht x _ ↦ by simp [hGdef, Real.smoothTransition.zero_of_nonpos ht])
     (fun t ht x _ ↦ by simp [hGdef, Real.smoothTransition.one_of_one_le ht]) le_rfl

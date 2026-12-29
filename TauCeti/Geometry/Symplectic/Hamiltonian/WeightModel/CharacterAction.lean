@@ -8,10 +8,9 @@ module
 public import Mathlib.Analysis.Complex.Circle
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Linear
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Twist
-public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Orbit
+public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.FundamentalVectorField
 import Mathlib.Geometry.Manifold.Instances.Sphere
 import TauCeti.Geometry.Lie.AutomaticSmoothness
-import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.NormalForm
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Twist
 
 /-!
@@ -27,7 +26,9 @@ by `χ_k(g)` (`TauCeti.characterRotationAction`), that is by the rotation
   (`TauCeti.weightRotation_arg_mul`), so this is a linear action of `G`
   (`TauCeti.characterRotationAction`), and it is jointly smooth when `G` is finite-dimensional
   (`TauCeti.contMDiffSMul_characterRotationAction`), since continuous characters are smooth.
-* **The exponential acts by the weights.** `exp ξ` acts by the rotation by the angles `α_k(ξ)`
+* **The exponential acts by the weights.** By the formulas in
+  `TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.FundamentalVectorField`,
+  `exp ξ` acts by the rotation by the angles `α_k(ξ)`
   (`TauCeti.mulInvariantExp_smul_eq_weightRotation`), so the fundamental vector field of `ξ` is
   the infinitesimal rotation `weightGenerator (α ξ)`
   (`TauCeti.fundamentalLinearMap_eq_weightGenerator`).
@@ -70,10 +71,6 @@ uniqueness half of Delzant's classification.
 * `TauCeti.stdSymplecticForm_smul_characterRotationAction`: the action through characters
   preserves the standard symplectic form.
 * `TauCeti.contMDiffSMul_characterRotationAction`: the action through characters is smooth.
-* `TauCeti.mulInvariantExp_smul_eq_weightRotation`: `exp ξ` acts by the rotation by `α(ξ)`.
-* `TauCeti.fundamentalLinearMap_eq_weightGenerator`: the fundamental vector fields are the
-  infinitesimal rotations by the weights; `TauCeti.apply_fundamentalLinearMap_eq_weightGenerator`
-  reads them in such coordinates on any linear representation.
 * `TauCeti.linearActionMomentMap_apply_eq_weightMomentMap_apply`: its moment map is the moment map
   `weightMomentMap α` of the weight model;
   `TauCeti.linearActionMomentMap_apply_eq_weightMomentMap_apply_of_continuousLinearMap` reads the
@@ -204,88 +201,32 @@ theorem contMDiffSMul_characterRotationAction :
 
 end Action
 
-/-! ### The exponential acts by the weights -/
-
-section Exponential
-
-variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {G : Type*} [TopologicalSpace G]
-  [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G] [I.Boundaryless]
-  [MulAction G (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)] {F : Type*} [FunLike F G Circle]
-  {χ : ι → F} {α : ι → StrongDual ℝ E}
-
-/-- **The exponential acts by the weights.** If `G` acts on `ℂ^ι` through characters `χ_k` with
-real weights `α_k`, `χ_k (exp ξ) = e^{i α_k(ξ)}`, then `exp ξ` acts by the rotation by the angles
-`α_k(ξ)`. -/
-theorem mulInvariantExp_smul_eq_weightRotation
-    (hχ : ∀ (g : G) z, g • z = weightRotation (fun k ↦ arg (χ k g : ℂ)) z)
-    (hα : ∀ k (ξ : GroupLieAlgebra I G), χ k (mulInvariantExp (I := I) ξ) = Circle.exp (α k ξ))
-    (ξ : GroupLieAlgebra I G) (z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
-    mulInvariantExp (I := I) ξ • z = weightRotation (fun k ↦ α k ξ) z := by
-  rw [hχ]
-  simp only [hα]
-  rw [weightRotation_arg_circleExp]
-
-end Exponential
-
 /-! ### The weight model as a Hamiltonian space -/
 
 section Hamiltonian
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {G : Type*} [TopologicalSpace G]
-  [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G] [I.Boundaryless]
+  [ChartedSpace H G] [Group G] [LieGroup I (minSmoothness ℝ 3) G] [T2Space G]
+  [BoundarylessManifold I G]
   [DistribMulAction G (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)]
   [SMulCommClass G ℝ (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)]
-  [ContMDiffSMul I 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) ∞ G
+  [ContMDiffSMul I 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) 1 G
     (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)] {F : Type*} [FunLike F G Circle] {χ : ι → F}
   {α : ι → StrongDual ℝ E}
 
 omit [DistribMulAction G (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)]
   [SMulCommClass G ℝ (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)]
-  [ContMDiffSMul I 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) ∞ G
+  [ContMDiffSMul I 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) 1 G
     (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)] in
-/-- **The fundamental vector fields in weight coordinates.** Let `G` act linearly and smoothly on
-`V`, and let `L : V → ℂ^ι` be a continuous linear map carrying the action of `g` to the rotation
-`zₖ ↦ χₖ(g) zₖ` through characters with real weights `α_k`. Then `L` sends the fundamental vector
-field `ξ_V` at `v` to the generator `weightGenerator (α ξ)` of the rotation by the angles `α_k(ξ)`
-at `L v`. -/
-theorem apply_fundamentalLinearMap_eq_weightGenerator
-    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [DistribMulAction G V]
-    [SMulCommClass G ℝ V] [ContMDiffSMul I 𝓘(ℝ, V) ∞ G V]
-    (L : V →L[ℝ] EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
-    (hLχ : ∀ (g : G) v, L (g • v) = weightRotation (fun k ↦ arg (χ k g : ℂ)) (L v))
-    (hα : ∀ k (ξ : GroupLieAlgebra I G), χ k (mulInvariantExp (I := I) ξ) = Circle.exp (α k ξ))
-    (ξ : GroupLieAlgebra I G) (v : V) :
-    L (fundamentalLinearMap I G V ξ v) = weightGenerator (fun k ↦ α k ξ) (L v) := by
-  have h := mfderiv_fundamentalVectorField_eq_weightGenerator (I' := 𝓘(ℝ, V))
-    L.mdifferentiableAt hα (fun g ↦ hLχ g v) ξ
-  rw [L.mfderiv_eq] at h
-  rw [fundamentalLinearMap_apply_eq_fundamentalVectorField, NormedSpace.fromTangentSpace_apply]
-  exact h
-
-/-- **The fundamental vector fields are the infinitesimal rotations by the weights.** If `G` acts on
-`ℂ^ι` through characters `χ_k` with real weights `α_k`, then `ξ ∈ 𝔤` acts infinitesimally by the
-generator `weightGenerator (α ξ)` of the rotation by the angles `α_k(ξ)`. -/
-theorem fundamentalLinearMap_eq_weightGenerator
-    (hχ : ∀ (g : G) z, g • z = weightRotation (fun k ↦ arg (χ k g : ℂ)) z)
-    (hα : ∀ k (ξ : GroupLieAlgebra I G), χ k (mulInvariantExp (I := I) ξ) = Circle.exp (α k ξ))
-    (ξ : GroupLieAlgebra I G) (z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
-    fundamentalLinearMap I G _ ξ z = weightGenerator (fun k ↦ α k ξ) z :=
-  apply_fundamentalLinearMap_eq_weightGenerator (ContinuousLinearMap.id ℝ _) hχ hα ξ z
-
-omit [DistribMulAction G (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)]
-  [SMulCommClass G ℝ (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)]
-  [ContMDiffSMul I 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) ∞ G
-    (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)] in
-/-- **The quadratic moment map in weight coordinates.** Let `G` act linearly and smoothly on a
+/-- **The quadratic moment map in weight coordinates.** Let `G` act linearly with class `C¹` on a
 symplectic space `(V, ω_V)`, and let `L : V → ℂ^ι` be a continuous linear map carrying `ω_V` to the
 standard symplectic form and the action of `g` to the rotation `zₖ ↦ χₖ(g) zₖ` through characters
 with real weights `α_k`. Then the quadratic moment map `μ_V(v)(ξ) = ½ ω_V(ξ_V v, v)` of `V` is the
 moment map of the weight model at `L v`, `-½ Σ_k |(L v)_k|² α_k`. -/
 theorem linearActionMomentMap_apply_eq_weightMomentMap_apply_of_continuousLinearMap
     {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [DistribMulAction G V]
-    [SMulCommClass G ℝ V] [ContMDiffSMul I 𝓘(ℝ, V) ∞ G V] {ωV : SymplecticForm V}
+    [SMulCommClass G ℝ V] [ContMDiffSMul I 𝓘(ℝ, V) 1 G V] {ωV : SymplecticForm V}
     (L : V →L[ℝ] EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
     (hL : ∀ u w, stdSymplecticForm (L u) (L w) = ωV u w)
     (hLχ : ∀ (g : G) v, L (g • v) = weightRotation (fun k ↦ arg (χ k g : ℂ)) (L v))
