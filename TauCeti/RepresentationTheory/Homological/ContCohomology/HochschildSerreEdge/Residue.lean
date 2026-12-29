@@ -111,7 +111,8 @@ theorem resCupInvariants_bijective_iff (hP : ∀ (n : N) (p : P), n • p = p) {
       Multiplicative.ofAdd (μ ((c : N → M) n) a) := by
     simp only [e, Equiv.trans_apply, AddEquiv.toEquiv_eq_coe, AddEquiv.coe_toEquiv,
       AddEquiv.trans_apply]
-    rw [resCupInvariants_apply, AddEquiv.apply_symm_apply, ← hc, explicitCup10_mk, H1EquivOfSmulEqSelf_mk, Z1EquivOfSmulEqSelf_apply]
+    rw [resCupInvariants_apply, AddEquiv.apply_symm_apply, ← hc, explicitCup10_mk,
+      H1EquivOfSmulEqSelf_mk, Z1EquivOfSmulEqSelf_apply]
     exact congrArg (fun b ↦ Multiplicative.ofAdd (μ ((c : N → M) n) b)) (a.property n)
   refine DFunLike.ext_iff.trans (forall_congr' fun n ↦ ?_)
   rw [Function.comp_apply, h, ← ofAdd_toAdd (φ n)]
