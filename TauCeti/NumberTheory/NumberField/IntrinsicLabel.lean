@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Roots
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Transport
 
 /-!
@@ -47,6 +48,8 @@ list — and nothing here defines or approximates it.
 * `TauCeti.NumberField.HasLMFDBIntrinsicLabel.of_algEquiv` and
   `TauCeti.NumberField.HasLMFDBIntrinsicLabel.iff_of_algEquiv`: invariance under rational algebra
   isomorphisms.
+* `TauCeti.NumberField.hasLMFDBIntrinsicLabel_adjoinRoot_iff`: intrinsic prefix of the stem field
+  `ℚ[X] / (Q)` of an integer polynomial `Q` irreducible over `ℚ`.
 
 ## References
 
@@ -57,6 +60,7 @@ list — and nothing here defines or approximates it.
 public section
 
 open NumberField NumberField.InfinitePlace
+open scoped Polynomial
 
 namespace TauCeti.NumberField
 
@@ -122,6 +126,22 @@ theorem iff_of_algEquiv {L : Type*} [Field L] [_root_.NumberField L] (e : K ≃�
   ⟨of_algEquiv e, of_algEquiv e.symm⟩
 
 end HasLMFDBIntrinsicLabel
+
+/-- The stem field `ℚ[X] / (Q)` of an integer polynomial `Q` that is irreducible over `ℚ` has
+intrinsic prefix `d.r.D` exactly when `Q` has degree `d`, has `r` real roots, and its stem field
+has absolute field discriminant `D`. -/
+theorem hasLMFDBIntrinsicLabel_adjoinRoot_iff {Q : ℤ[X]}
+    [Fact (Irreducible (Q.map (Int.castRingHom ℚ)))] {d r D : ℕ} :
+    HasLMFDBIntrinsicLabel (AdjoinRoot (Q.map (Int.castRingHom ℚ))) d r D ↔
+      Q.natDegree = d ∧ (Q.map (Int.castRingHom ℝ)).roots.card = r ∧
+        (discr (AdjoinRoot (Q.map (Int.castRingHom ℚ)))).natAbs = D := by
+  have hdeg : Module.finrank ℚ (AdjoinRoot (Q.map (Int.castRingHom ℚ))) = Q.natDegree :=
+    finrank_quotient_span_eq_natDegree.trans (Q.natDegree_map_eq_of_injective Int.cast_injective)
+  have hreal : nrRealPlaces (AdjoinRoot (Q.map (Int.castRingHom ℚ))) =
+      (Q.map (Int.castRingHom ℝ)).roots.card := by
+    rw [(Q.map (Int.castRingHom ℚ)).nrRealPlaces_adjoinRoot, ← Polynomial.aroots_def,
+      ← algebraMap_int_eq, Polynomial.aroots_map ℝ ℚ, Polynomial.aroots_def, algebraMap_int_eq]
+  rw [hasLMFDBIntrinsicLabel_iff, hdeg, hreal]
 
 end TauCeti.NumberField
 

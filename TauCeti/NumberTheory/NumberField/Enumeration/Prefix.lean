@@ -7,8 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Enumeration.CanonicalPolys
 public import TauCeti.NumberTheory.NumberField.IntrinsicLabel
-import TauCeti.NumberTheory.NumberField.InfinitePlace.Roots
-import TauCeti.NumberTheory.NumberField.InfinitePlace.Transport
 
 /-!
 # Characterizing canonical polynomials by LMFDB intrinsic prefix
@@ -20,19 +18,14 @@ real infinite places `r`, and the absolute value `D` of its field discriminant
 in `canonicalPolys d D` that have `r` real roots and whose stem field `ℚ[X] / (Q)` has absolute
 field discriminant `D` (`TauCeti.NumberField.prefix_characterization`).
 
-For any defining polynomial `P` of `K`, `K` is isomorphic over `ℚ` to `AdjoinRoot` of `P` over
-`ℚ`. Because `P` is separable in characteristic zero, every real root is simple, so the real root
-count with multiplicity equals the number of distinct real roots, which equals `nrRealPlaces K`
-(`TauCeti.NumberField.nrRealPlaces_eq_card_roots_of_mem_definingPolys`). The discriminant filter
-uses the **field** discriminant of `ℚ[X] / (Q)`, not the polynomial discriminant `Q.discr`, which
-may differ by the square of the index.
+The real-root count of a defining polynomial
+(`TauCeti.NumberField.nrRealPlaces_eq_card_roots_of_mem_definingPolys`) and the stem-field prefix
+characterization (`TauCeti.NumberField.hasLMFDBIntrinsicLabel_adjoinRoot_iff`) reduce the prefix
+condition to real roots and the **field** discriminant of `ℚ[X] / (Q)`, not the polynomial
+discriminant `Q.discr`, which may differ by the square of the index.
 
 ## Main results
 
-* `TauCeti.NumberField.nrRealPlaces_eq_card_roots_of_mem_definingPolys`: a defining polynomial of
-  `K` has `nrRealPlaces K` real roots.
-* `TauCeti.NumberField.hasLMFDBIntrinsicLabel_adjoinRoot_iff`: intrinsic prefix of the stem field
-  `ℚ[X] / (Q)` of a monic irreducible integer polynomial `Q`.
 * `TauCeti.NumberField.polredabs_mem_setOf_hasLMFDBIntrinsicLabel`: universe-polymorphic membership
   of `polredabs K p` in the set of canonical polynomials with prefix `d.r.D`.
 * `TauCeti.NumberField.prefix_characterization`: the canonical polynomials of fields with intrinsic
@@ -49,43 +42,9 @@ may differ by the square of the index.
 
 public section
 
-open Polynomial Module Matrix NumberField NumberField.InfinitePlace
+open Polynomial Matrix NumberField
 
 namespace TauCeti.NumberField
-
-/-- For any defining polynomial `P` of a number field `K`, the number of real infinite places of
-`K` equals the number of real roots of `P` (counted with multiplicity, which is `1` for every root
-by separability in characteristic zero). -/
-theorem nrRealPlaces_eq_card_roots_of_mem_definingPolys {K : Type*} [Field K]
-    [_root_.NumberField K] {P : ℤ[X]} (hP : P ∈ definingPolys K) :
-    nrRealPlaces K = (P.map (Int.castRingHom ℝ)).roots.card := by
-  have : Fact (Irreducible (P.map (Int.castRingHom ℚ))) :=
-    ⟨irreducible_map_of_mem_definingPolys hP⟩
-  obtain ⟨e⟩ := nonempty_algEquiv_adjoinRoot_of_mem_definingPolys hP
-  have hcard : nrRealPlaces K = nrRealPlaces (AdjoinRoot (P.map (Int.castRingHom ℚ))) := by
-    rw [nrRealPlaces, nrRealPlaces, Fintype.card_eq_nat_card, Fintype.card_eq_nat_card]
-    exact Nat.card_congr (InfinitePlace.realEquivOfRingEquiv e.symm.toRingEquiv)
-  rw [hcard, InfinitePlace.nrRealPlaces_adjoinRoot, Polynomial.map_map,
-    RingHom.ext_int ((algebraMap ℚ ℝ).comp (Int.castRingHom ℚ)) (Int.castRingHom ℝ)]
-
-/-- The stem field `ℚ[X] / (Q)` of an integer polynomial `Q` that is irreducible over `ℚ` has
-intrinsic prefix `d.r.D` exactly when `Q` has degree `d`, has `r` real roots, and its stem field
-has absolute field discriminant `D`. -/
-theorem hasLMFDBIntrinsicLabel_adjoinRoot_iff {Q : ℤ[X]}
-    [Fact (Irreducible (Q.map (Int.castRingHom ℚ)))] {d r D : ℕ} :
-    HasLMFDBIntrinsicLabel (AdjoinRoot (Q.map (Int.castRingHom ℚ))) d r D ↔
-      Q.natDegree = d ∧ (Q.map (Int.castRingHom ℝ)).roots.card = r ∧
-        (discr (AdjoinRoot (Q.map (Int.castRingHom ℚ)))).natAbs = D := by
-  have hf : Irreducible (Q.map (Int.castRingHom ℚ)) := Fact.out
-  have hdeg : Module.finrank ℚ (AdjoinRoot (Q.map (Int.castRingHom ℚ))) = Q.natDegree := by
-    rw [Module.finrank_eq_nat_card_basis (AdjoinRoot.powerBasis hf.ne_zero).basis,
-      Nat.card_fin, AdjoinRoot.powerBasis_dim,
-      Q.natDegree_map_eq_of_injective Int.cast_injective]
-  have hreal : nrRealPlaces (AdjoinRoot (Q.map (Int.castRingHom ℚ))) =
-      (Q.map (Int.castRingHom ℝ)).roots.card := by
-    rw [InfinitePlace.nrRealPlaces_adjoinRoot, Polynomial.map_map,
-      RingHom.ext_int ((algebraMap ℚ ℝ).comp (Int.castRingHom ℚ)) (Int.castRingHom ℝ)]
-  rw [hasLMFDBIntrinsicLabel_iff, hdeg, hreal]
 
 /-- The canonical polynomial of any number field with intrinsic prefix `d.r.D` belongs to the
 canonical-polynomial set for that prefix, regardless of the universe of the field. -/
