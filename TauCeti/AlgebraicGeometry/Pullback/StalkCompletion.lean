@@ -35,6 +35,12 @@ an isomorphism of the completions of the two local rings at their maximal ideals
 (`AlgebraicGeometry.Scheme.Hom.adicCompletionStalkPullbackEquiv`). This is Stacks, Lemma 54.11.1
 (0BG5), for flat base changes.
 
+For an affine `X = Spec A` and a maximal ideal `𝔪` of `A` containing `I A`, the completions of
+`A_𝔪` and of the local ring of `A ⊗[R] R'` at `𝔪 (A ⊗[R] R')` are already identified by
+`AdicCompletion.equivTensorProductOfAtPrime`, which needs no flatness but asks that
+`R ⧸ I ^ n → R' ⧸ I ^ n R'` be bijective for every `n`. The isomorphism here holds at every point
+of `Y` over `V(I)`, closed or not, and for any scheme `X` over `R`.
+
 In the construction of regular models of curves over a discrete valuation ring `R`, which need
 not be excellent, this transports questions about the completed local rings of a model `X` at
 points of its special fibre to its base change to the completion `R̂`, which is excellent (Stacks,
@@ -64,7 +70,9 @@ The bijectivity modulo powers of the maximal ideals follows for a flat local hom
   for `R'` flat over `R`, the two stalks agree modulo every power of their maximal ideals.
 * `AlgebraicGeometry.Scheme.Hom.adicCompletionStalkPullbackEquiv`: for `R'` flat over `R`, the
   completions of the two stalks at their maximal ideals are isomorphic, by the completion of the
-  stalk map.
+  stalk map. Modulo powers of the maximal ideals, it and its inverse are the maps induced
+  by the stalk map (`AlgebraicGeometry.Scheme.Hom.evalₐ_adicCompletionStalkPullbackEquiv`,
+  `AlgebraicGeometry.Scheme.Hom.evalₐ_adicCompletionStalkPullbackEquiv_symm`).
 
 ## References
 
@@ -280,5 +288,47 @@ theorem adicCompletionStalkPullbackEquiv_of [Module.Flat R R']
         ((pullback.fst f (Spec.map (CommRingCat.ofHom (algebraMap R R')))).stalkMap y x) := by
   rw [adicCompletionStalkPullbackEquiv, RingEquiv.ofBijective_apply]
   exact AdicCompletion.mapₐ_of _ _ x
+
+/-- Modulo the `n`-th power of the maximal ideal, `adicCompletionStalkPullbackEquiv` is the map
+`𝒪_{X, x} ⧸ 𝔪_x ^ n → 𝒪_{Y, y} ⧸ 𝔪_y ^ n` induced by the stalk map. -/
+@[simp]
+theorem evalₐ_adicCompletionStalkPullbackEquiv [Module.Flat R R']
+    {X : Scheme.{u}} (f : X ⟶ Spec (.of R))
+    (hI : Function.Surjective
+      (Ideal.quotientMap (I.map (algebraMap R R')) (algebraMap R R') Ideal.le_comap_map))
+    (y : (pullback f (Spec.map (CommRingCat.ofHom (algebraMap R R'))) : Scheme.{u}))
+    (hy : I ≤ (f (pullback.fst f (Spec.map (CommRingCat.ofHom (algebraMap R R'))) y)).asIdeal)
+    (n : ℕ) (a : AdicCompletion (maximalIdeal (X.presheaf.stalk
+        (pullback.fst f (Spec.map (CommRingCat.ofHom (algebraMap R R'))) y)))
+        (X.presheaf.stalk (pullback.fst f (Spec.map (CommRingCat.ofHom (algebraMap R R'))) y))) :
+    AdicCompletion.evalₐ _ n (adicCompletionStalkPullbackEquiv f hI y hy a) =
+      Ideal.quotientMap (maximalIdeal
+          ((pullback f (Spec.map (CommRingCat.ofHom (algebraMap R R')))).presheaf.stalk y) ^ n)
+        ((pullback.fst f (Spec.map (CommRingCat.ofHom (algebraMap R R')))).stalkMap y).hom
+        ((Ideal.pow_right_mono (maximalIdeal_comap _).ge n).trans (Ideal.le_comap_pow _ n))
+        (AdicCompletion.evalₐ _ n a) := by
+  rw [adicCompletionStalkPullbackEquiv, RingEquiv.ofBijective_apply]
+  exact AdicCompletion.evalₐ_mapₐ _ _ n a
+
+/-- Modulo the `n`-th power of the maximal ideal, the inverse of
+`adicCompletionStalkPullbackEquiv` is the inverse of the bijection
+`𝒪_{X, x} ⧸ 𝔪_x ^ n → 𝒪_{Y, y} ⧸ 𝔪_y ^ n` induced by the stalk map
+(`quotientMap_maximalIdeal_pow_stalkMap_pullback_fst_bijective`). -/
+@[simp]
+theorem evalₐ_adicCompletionStalkPullbackEquiv_symm [Module.Flat R R']
+    {X : Scheme.{u}} (f : X ⟶ Spec (.of R))
+    (hI : Function.Surjective
+      (Ideal.quotientMap (I.map (algebraMap R R')) (algebraMap R R') Ideal.le_comap_map))
+    (y : (pullback f (Spec.map (CommRingCat.ofHom (algebraMap R R'))) : Scheme.{u}))
+    (hy : I ≤ (f (pullback.fst f (Spec.map (CommRingCat.ofHom (algebraMap R R'))) y)).asIdeal)
+    (n : ℕ) (s : AdicCompletion (maximalIdeal
+        ((pullback f (Spec.map (CommRingCat.ofHom (algebraMap R R')))).presheaf.stalk y))
+        ((pullback f (Spec.map (CommRingCat.ofHom (algebraMap R R')))).presheaf.stalk y)) :
+    AdicCompletion.evalₐ _ n ((adicCompletionStalkPullbackEquiv f hI y hy).symm s) =
+      (RingEquiv.ofBijective _
+        (quotientMap_maximalIdeal_pow_stalkMap_pullback_fst_bijective f hI y hy n)).symm
+        (AdicCompletion.evalₐ _ n s) := by
+  rw [RingEquiv.eq_symm_apply, RingEquiv.ofBijective_apply,
+    ← evalₐ_adicCompletionStalkPullbackEquiv f hI y hy, RingEquiv.apply_symm_apply]
 
 end AlgebraicGeometry.Scheme.Hom

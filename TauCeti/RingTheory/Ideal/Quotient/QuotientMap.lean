@@ -35,7 +35,9 @@ modulo `I` (`Ideal.quotientMap_bijective_of_comp_of_surjective`).
 
 Finally, `Ideal.map_comap_of_quotientMap_surjective` generalises Mathlib's
 `Ideal.map_comap_of_surjective`: if `f` is surjective modulo `J S` for an ideal `J` of `R`, then
-every ideal of `S` containing `J S` is extended from its contraction. As a consequence, for an
+every ideal of `S` containing `J S` is extended from its contraction. In particular, a local
+homomorphism of local rings `A → B` that is surjective modulo `𝔪_A B` has `𝔪_A B = 𝔪_B`
+(`Ideal.map_maximalIdeal_eq_of_quotientMk_comp_surjective`). As a consequence, for an
 algebra `A → B` that is surjective modulo `I B`, at a prime `Q` of `B` containing `I B`, lying over
 `p`, the maximal ideal of `A_p` generates that of `B_Q`
 (`Ideal.map_maximalIdeal_localization_eq_of_quotientMap_surjective`), and `A_p` maps onto
@@ -134,6 +136,19 @@ theorem map_comap_of_quotientMap_surjective {J : Ideal R}
   have hJ : J.map f ≤ (K.comap f).map f := map_mono (map_le_iff_le_comap.mp hK)
   rw [← sub_sub_cancel (f x) s]
   exact sub_mem (mem_map_of_mem f hx) (hJ hy)
+
+/-- If a local homomorphism `f : A →+* B` of local rings is surjective modulo `𝔪_A B`, then the
+maximal ideal of `A` generates that of `B`: this is `Ideal.map_comap_of_quotientMap_surjective`
+for `K = 𝔪_B`. -/
+theorem map_maximalIdeal_eq_of_quotientMk_comp_surjective {A B : Type*} [CommRing A]
+    [CommRing B] [IsLocalRing A] [IsLocalRing B] {f : A →+* B} [IsLocalHom f]
+    (h : Function.Surjective ((Quotient.mk ((IsLocalRing.maximalIdeal A).map f)).comp f)) :
+    (IsLocalRing.maximalIdeal A).map f = IsLocalRing.maximalIdeal B := by
+  have := map_comap_of_quotientMap_surjective (K := IsLocalRing.maximalIdeal B)
+    (Function.Surjective.of_comp (g := Quotient.mk _) (by rwa [← RingHom.coe_comp,
+      quotientMap_comp_mk]))
+    (map_le_iff_le_comap.mpr (IsLocalRing.maximalIdeal_comap f).ge)
+  rwa [IsLocalRing.maximalIdeal_comap] at this
 
 /-- **Adding equations to a presentation.** If `R → S ⧸ K` is bijective, then so is the map
 `R ⧸ I → S ⧸ (I S + K)` induced by `f`, for every ideal `I` of `R`. -/

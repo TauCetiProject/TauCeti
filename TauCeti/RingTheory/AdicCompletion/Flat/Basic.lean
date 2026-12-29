@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.AdicCompletion.LocalRing
 import TauCeti.RingTheory.Flat.Jacobson
 import TauCeti.RingTheory.AdicCompletion.AlgHom
 import TauCeti.RingTheory.AdicCompletion.Surjective
+import TauCeti.RingTheory.Ideal.Quotient.QuotientMap
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 
 /-!
@@ -125,19 +126,9 @@ theorem Ideal.quotientMap_maximalIdeal_pow_bijective_of_flat {A B : Type*}
     Function.Bijective (Ideal.quotientMap (maximalIdeal B ^ k) (algebraMap A B)
       ((Ideal.pow_right_mono (maximalIdeal_comap (algebraMap A B)).ge k).trans
         (Ideal.le_comap_pow _ k))) := by
-  -- The maximal ideal of `A` generates that of `B`: if `a ≡ b` modulo `𝔪_A B` with `b ∈ 𝔪_B`,
-  -- then `a ∈ 𝔪_A` since the homomorphism is local.
-  have hmax : (maximalIdeal A).map (algebraMap A B) = maximalIdeal B := by
-    have hJ : (maximalIdeal A).map (algebraMap A B) ≤ maximalIdeal B :=
-      Ideal.map_le_iff_le_comap.mpr (maximalIdeal_comap _).ge
-    refine le_antisymm hJ fun y hy ↦ ?_
-    obtain ⟨x, hx⟩ := h (Ideal.Quotient.mk _ y)
-    rw [RingHom.comp_apply, Ideal.Quotient.eq] at hx
-    have hx' : x ∈ maximalIdeal A := by
-      rw [← maximalIdeal_comap (algebraMap A B), Ideal.mem_comap,
-        ← sub_add_cancel (algebraMap A B x) y]
-      exact add_mem (hJ hx) hy
-    simpa using Ideal.sub_mem _ (Ideal.mem_map_of_mem _ hx') hx
+  -- The maximal ideal of `A` generates that of `B`, since the homomorphism is local.
+  have hmax : (maximalIdeal A).map (algebraMap A B) = maximalIdeal B :=
+    Ideal.map_maximalIdeal_eq_of_quotientMk_comp_surjective h
   have : Module.FaithfullyFlat A B := .of_flat_of_isLocalHom
   refine ⟨Ideal.quotientMap_injective' ?_, fun q ↦ ?_⟩
   · -- Faithful flatness: `𝔪_A ^ k B ∩ A = 𝔪_A ^ k`.
