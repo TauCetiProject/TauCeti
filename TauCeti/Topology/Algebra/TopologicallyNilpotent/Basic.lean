@@ -159,7 +159,7 @@ theorem isTopologicallyNilpotent_pow_iff {a : M} {m : ℕ} (hm : m ≠ 0) :
 end Absorb
 
 /-- One is topologically nilpotent exactly when it specializes to zero. -/
-theorem isTopologicallyNilpotent_one_iff_specializes {R : Type*} [MonoidWithZero R]
+theorem TauCeti.isTopologicallyNilpotent_one_iff_specializes {R : Type*} [MonoidWithZero R]
     [TopologicalSpace R] : IsTopologicallyNilpotent (1 : R) ↔ (1 : R) ⤳ 0 := by
   rw [specializes_iff_pure]
   simp only [IsTopologicallyNilpotent, one_pow, Tendsto, Filter.map_const]
@@ -170,7 +170,7 @@ theorem not_isTopologicallyNilpotent_one (R : Type*) [Ring R] [TopologicalSpace 
     [SeparatelyContinuousAdd R] [SeparatelyContinuousMul R] [NontrivialTopology R] :
     ¬IsTopologicallyNilpotent (1 : R) := by
   intro h
-  have h1 := isTopologicallyNilpotent_one_iff_specializes.mp h
+  have h1 := TauCeti.isTopologicallyNilpotent_one_iff_specializes.mp h
   -- translating and scaling `1 ⤳ 0` gives `x ⤳ y` for all `x` and `y`
   have hs (x y : R) : x ⤳ y := by
     simpa using (h1.map (continuous_const_mul (x - y))).map (continuous_add_const y)
