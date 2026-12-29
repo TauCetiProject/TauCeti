@@ -51,8 +51,8 @@ Mathlib's `p`-typical `TruncatedWittVector`.
 * `TauCeti.RamifiedWittVector.lift_unique`: uniqueness in the universal property.
 * `TauCeti.RamifiedWittVector.isRingTowerLimit_truncate`: `W_O(A)` is the limit of the tower
   `⋯ → W_{O,2}(A) → W_{O,1}(A)` of rings, in the sense of `TauCeti.IsRingTowerLimit`.
-* `TauCeti.RamifiedWittVector.exists_forall_truncate_eq`: a sequence whose coordinates become
-  constant has a limit.
+* `TauCeti.RamifiedWittVector.exists_forall_truncate_eq`: a sequence whose first `n` coordinates are
+  constant from the `n`-th term on, for every `n`, has a limit.
 
 ## References
 
