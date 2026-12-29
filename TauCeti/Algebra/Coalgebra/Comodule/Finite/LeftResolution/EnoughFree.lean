@@ -253,17 +253,13 @@ theorem ContainsEnoughFree.exists_isLeftResolution (h : 𝒲.ContainsEnoughFree)
   -- The comodule `V` comes from a comodule `W` over `D`.
   obtain ⟨W, ⟨e⟩⟩ := i.exists_corestrict_iso_of_leftInverse hr V fun v ↦
     TensorProduct.range_map_mono le_rfl (N.range_subtype.trans_le hi) (hVN v)
-  have hW : FGComoduleCat.isProjective R D W := (i.isProjective_corestrict_obj_iff W).mp
-    ((FGComoduleCat.isProjective R C).prop_of_iso e.symm hV)
-  obtain ⟨K, ε, hε, hK⟩ := FGComoduleCat.exists_isLeftResolution ⊤
-    (fun X ↦ FGComoduleCat.isProjective R D X ∧ 𝒲 ((corestrict i).obj X)) (fun _ _ _ _ _ ↦ trivial)
-    (fun X hX ↦ ⟨hX.1, trivial⟩) (fun X _ _ ↦ by
+  obtain ⟨K, ε, hε, hK⟩ := i.exists_isLeftResolution_corestrict
+    (𝒲 := 𝒲.inverseImage (corestrict i)) (fun X _ ↦ by
       obtain ⟨n, p, hp⟩ := exists_free_surjective X
-      exact ⟨_, ⟨isProjective_free R D _, hD n⟩, p, hp⟩) W hW trivial
-  refine ⟨((corestrict i).mapHomologicalComplex _).obj K, (corestrict i).map ε ≫ e.hom, ?_,
-    fun n ↦ ⟨(hK n).2, (i.isProjective_corestrict_obj_iff _).mpr (hK n).1⟩,
+      exact ⟨_, ⟨isProjective_free R D _, hD n⟩, p, hp⟩) e hV
+  -- The `n`-th term of the corestricted complex is the corestriction of `K.X n`.
+  refine ⟨_, ε, hε, fun n ↦ ⟨(hK n).2, (i.isProjective_corestrict_obj_iff _).mpr (hK n).1⟩,
     LinearMap.range i.toLinearMap, ?_, fun n φ x ↦ ?_⟩
-  · exact ComoduleCat.IsLeftResolution.comp_iso (hε.corestrict i) (incl.mapIso e)
   · exact Module.Finite.iff_fg.mp inferInstance
   · exact i.matrixCoefficient_corestrict_mem_range (K.X n) φ x
 

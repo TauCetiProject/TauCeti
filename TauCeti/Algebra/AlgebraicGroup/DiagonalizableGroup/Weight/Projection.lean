@@ -57,6 +57,11 @@ theorem weightSum_def :
     π.weightSum T = π.convPrecomp (toConv (∑ x ∈ T, monoidCoeff R X x)) :=
   (rfl)
 
+/-- The functional `π.weightSum T` sums the coefficients of `π c` at the weights in `T`. -/
+@[simp]
+theorem weightSum_apply_ofConv (c : C) : (π.weightSum T).ofConv c = ∑ x ∈ T, (π c).coeff x := by
+  simp [weightSum_def]
+
 /-- The functional `π.weightSum T` is the sum over `T` of the pulled-back coefficient
 functionals. -/
 theorem weightSum_eq_sum :

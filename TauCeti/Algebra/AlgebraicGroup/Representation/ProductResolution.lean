@@ -104,6 +104,19 @@ theorem sumsOfExteriorProducts_iff {X : FGComoduleCat.{u, u, u} R (iteratedTenso
 instance : (sumsOfExteriorProducts 𝒰).IsClosedUnderIsomorphisms :=
   ⟨fun e ⟨l, hl, hl', h⟩ ↦ ⟨l, hl, hl', (sumsOfListTensor 𝒰 l).prop_of_iso e h⟩⟩
 
+/-- An exterior product of objects of the `𝒰 i` is a finite sum of exterior products. -/
+theorem sumsOfExteriorProducts_listTensor {M : ∀ i, FGComoduleCat.{u, u, u} R (H i)}
+    (hM : ∀ i, 𝒰 i (M i)) {l : List ι} (hl : l.Nodup) (hl' : ∀ i, i ∈ l) :
+    sumsOfExteriorProducts 𝒰
+      (listTensor (fun i ↦ (corestrict (includeFactor R H i).hom.toCoalgHom).obj (M i)) l) :=
+  ⟨l, hl, hl', PUnit, inferInstance, fun _ ↦ M, fun _ ↦ hM, ⟨(biproductUniqueIso fun _ : PUnit ↦
+    listTensor (fun i ↦ (corestrict (includeFactor R H i).hom.toCoalgHom).obj (M i)) l).symm⟩⟩
+
+/-- The class of finite sums of exterior products is monotone in the classes `𝒰 i`. -/
+theorem sumsOfExteriorProducts_mono {𝒰' : ∀ i, ObjectProperty (FGComoduleCat.{u, u, u} R (H i))}
+    (h : ∀ i, 𝒰 i ≤ 𝒰' i) : sumsOfExteriorProducts 𝒰 ≤ sumsOfExteriorProducts 𝒰' :=
+  fun _ ⟨l, hl, hl', κ, hκ, M, hM, e⟩ ↦ ⟨l, hl, hl', κ, hκ, M, fun k i ↦ h i _ (hM k i), e⟩
+
 /-- A class of representations of the product which is closed under tensor products and finite sums
 and contains the unit contains the finite sums of exterior products of objects of the `𝒰 i`, if it
 contains the inflations of the objects of `𝒰 i` for all `i`. -/
@@ -157,7 +170,8 @@ theorem _root_.CategoryTheory.ObjectProperty.ContainsEnoughFree.sumsOfExteriorPr
             ⟨e x, (e.symm.commutes (e x)).symm.trans (e.symm_apply_apply x)⟩
     exact ⟨κ, hκ, fun _ ↦ M, fun _ ↦ hM, ⟨i⟩⟩
   · refine (h i).externalTensor hY fun M N hM ⟨κ, hκ, M', hM', ⟨e⟩⟩ ↦ ?_
-    rw [ObjectProperty.prop_inverseImage_iff, tensorProductDesc_hom]
+    rw [ObjectProperty.prop_inverseImage_iff, tensorProductDesc_hom, BialgHom.comp_toCoalgHom,
+      Bialgebra.toCoalgHom_mulBialgHom, Bialgebra.TensorProduct.map_toCoalgHom]
     refine ⟨κ, hκ, fun k ↦ Function.update (M' k) i M,
       fun k ↦ (Function.forall_update_iff _ _).mpr ⟨hM, fun j _ ↦ hM' k j⟩,
       ⟨CoalgHom.pairFusion _ _ M N ≪≫ (Iso.refl _ ⊗ᵢ e) ≪≫ leftDistributor _ _ ≪≫

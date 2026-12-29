@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.Coalgebra.Comodule.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Convolution
 
 /-!
@@ -99,5 +99,26 @@ theorem convolutionAction_eq_self_iff {f : WithConv (C →ₗ[R] R)} {m : M} :
     convolutionAction f m = m ↔
       (convolutionAction (M := C) f).lTensor M (coact (R := R) (C := C) m) = coact m := by
   rw [← f.coact_convolutionAction, coact_inj]
+
+/-- Let `π : C → D` be a coalgebra map to a cocommutative coalgebra. The action of a functional
+pulled back along `π` commutes with the coaction of `D`. For a homomorphism from a commutative
+group, this says that distributions on it act by endomorphisms of its representations. -/
+theorem _root_.CoalgHom.corestrictCoact_convolutionAction_convPrecomp {D : Type*} [AddCommMonoid D]
+    [Module R D] [Coalgebra R D] [Coalgebra.IsCocomm R D] (π : C →ₗc[R] D)
+    (ψ : WithConv (D →ₗ[R] R)) (m : M) :
+    corestrictCoact π (convolutionAction (π.convPrecomp ψ) m) =
+      (convolutionAction (M := M) (π.convPrecomp ψ)).rTensor D (corestrictCoact π m) := by
+  let : Comodule R D M := Corestrict (M := M) π
+  have h : convolutionAction (M := M) (π.convPrecomp ψ) =
+      coactComponent (R := R) (C := D) ψ.ofConv := LinearMap.ext fun m ↦ by
+    rw [convolutionAction_apply, coactComponent_apply, corestrict_coact_apply,
+      LinearMap.tensorComponent_map, CoalgHom.convPrecomp_apply_ofConv, LinearMap.id_apply,
+      CoalgHom.toLinearMap_eq_ofClass]
+  have hψ : LinearMap.tensorComponent ψ.ofConv ∘ₗ Coalgebra.comul =
+      TensorProduct.lid R D ∘ₗ ψ.ofConv.rTensor D ∘ₗ Coalgebra.comul := LinearMap.ext fun d ↦ by
+    rw [LinearMap.comp_apply, ← Coalgebra.comm_comul R d, LinearMap.tensorComponent_def,
+      LinearMap.comp_apply, LinearMap.lTensor_comm]
+    exact TensorProduct.rid_comm _
+  rw [h, ← corestrict_coact, coact_coactComponent, rTensor_coactComponent_coact, hψ]
 
 end TauCeti.Comodule

@@ -230,6 +230,8 @@ variable (R : Type u) [CommSemiring R]
 `K ⊗[R] L`. -/
 def externalTensorFreeIso :
     externalTensor R B C (free R B K) (free R C L) ≅ free R (B ⊗[R] C) (K ⊗[R] L) :=
+  -- By definition, `free` and `externalTensor` for finite comodules have the same underlying
+  -- comodules as in `ComoduleCat`. The next two lemmas use this as well.
   (ComoduleCat.isFG (R := R) (C := B ⊗[R] C)).isoMk (ComoduleCat.externalTensorFreeIso R B C K L)
 
 /-- The isomorphism `externalTensorFreeIso` is `Comodule.externalTensorFreeEquiv` on the underlying
@@ -260,6 +262,8 @@ variable (R : Type u) [CommSemiring R] (C : Type v) [AddCommMonoid C] [Module R 
 /-- The scalar extension of the free comodule on `K` is the free comodule on `A ⊗[R] K`. -/
 def baseChangeFreeIso :
     (baseChange.{u, v, max u v w, max u x} R C A).obj (free R C K) ≅ free A (A ⊗[R] C) (A ⊗[R] K) :=
+  -- By `baseChange_obj_obj` and `free_def`, the comodule on the left is the module
+  -- `A ⊗[R] (WithConv (Module.Dual R C) ⊗[R] K)` with the structure `Comodule.baseChange`.
   (isoOfLinearEquiv (M := free A (A ⊗[R] C) (A ⊗[R] K))
     (N := (baseChange.{u, v, max u v w, max u x} R C A).obj (free R C K))
     (Comodule.freeBaseChangeEquiv R C K A).symm <| by
