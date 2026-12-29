@@ -38,6 +38,8 @@ prime, `φ` is determined by the components `D_{pʲ}`.
 ## Main definitions
 
 * `TauCeti.ExponentialMap R A`: exponential maps on `A` over `R`.
+* `TauCeti.ExponentialMap.ofAlgHom`: the exponential map of an algebra homomorphism `A → A[t]`
+  satisfying the axioms as identities of algebra homomorphisms.
 * `TauCeti.ExponentialMap.trivial`: the trivial exponential map `a ↦ C a`.
 * `TauCeti.ExponentialMap.coeff`: the components `Dₙ` of an exponential map.
 * `TauCeti.ExponentialMap.toHasseSchmidtDerivation`,
@@ -128,6 +130,25 @@ theorem map_apply_eq_aeval (a : A) :
 theorem eval_zero_apply (a : A) : (φ a).eval 0 = a := by
   rw [← coeff_zero_eq_eval_zero]
   exact φ.coeff_toAlgHom_zero' a
+
+/-! ### The axioms as identities of algebra homomorphisms -/
+
+/-- **An exponential map from identities of algebra homomorphisms.** The two axioms for
+`f : A → A[t]` say that two pairs of algebra homomorphisms agree: `f` followed by evaluation at
+`t = 0` is the identity, and `f_s ∘ f_t = f_{s+t}`. In this form they can be checked on
+generators of `A`. -/
+noncomputable def ofAlgHom (f : A →ₐ[R] A[X])
+    (h₀ : ((aeval (0 : A)).restrictScalars R).comp f = AlgHom.id R A)
+    (h₁ : (mapAlgHom f).comp f = ((aeval (C X + Y : A[X][Y])).restrictScalars R).comp f) :
+    ExponentialMap R A where
+  toAlgHom := f
+  coeff_toAlgHom_zero' a := by
+    rw [coeff_zero_eq_eval_zero]
+    simpa using DFunLike.congr_fun h₀ a
+  map_toAlgHom' a := DFunLike.congr_fun h₁ a
+
+@[simp]
+theorem ofAlgHom_apply (f : A →ₐ[R] A[X]) (h₀ h₁) (a : A) : ofAlgHom f h₀ h₁ a = f a := (rfl)
 
 /-! ### The trivial exponential map -/
 
