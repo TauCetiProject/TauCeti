@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Instances.Matrix
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Succ
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.Topology.Instances.Matrix.Block.Succ
 
 /-!
 # Continuity of block diagonal and block unipotent invertible matrices
@@ -16,8 +18,10 @@ import TauCeti.Topology.Algebra.Group.Units
 The homomorphism `TauCeti.fromBlocksGL : GL m R × GL n R →* GL (m ⊕ n) R`, `(a, b) ↦ diag(a, b)`,
 is continuous (`TauCeti.continuous_fromBlocksGL`). The same holds for the block-diagonal embedding
 `TauCeti.blockDiagonal'GL R κ : (∀ i, GL (κ i) R) →* GL (Σ i, κ i) R` of a finite family
-(`TauCeti.continuous_blockDiagonal'GL`). The block unipotent matrix `[[1, X], [0, 1]]` depends
-continuously on `X` (`TauCeti.continuous_upperBlockGL`).
+(`TauCeti.continuous_blockDiagonal'GL`), and for the upper-left block inclusion
+`TauCeti.glBlockSucc R n : GL (Fin n) R →* GL (Fin (n + 1)) R` (`TauCeti.continuous_glBlockSucc`).
+The block unipotent matrix `[[1, X], [0, 1]]` depends continuously on `X`
+(`TauCeti.continuous_upperBlockGL`).
 -/
 
 public section
@@ -56,5 +60,13 @@ theorem continuous_upperBlockGL {m n R : Type*} [Fintype m] [DecidableEq m] [Fin
     exact continuous_const.matrix_fromBlocks continuous_id continuous_const continuous_const
   · simp only [upperBlockGL_inv, coe_upperBlockGL]
     exact continuous_const.matrix_fromBlocks continuous_neg continuous_const continuous_const
+
+/-- The block inclusion `g ↦ diag(g, 1)` is continuous on `GL (Fin n) R`. -/
+@[fun_prop]
+theorem continuous_glBlockSucc {R : Type*} [Semiring R] [TopologicalSpace R] {n : ℕ} :
+    Continuous (glBlockSucc R n) := by
+  refine (glBlockSucc R n).continuous_iff_continuous_val.2 ?_
+  simp only [coe_glBlockSucc]
+  exact Matrix.continuous_blockSucc.comp Units.continuous_val
 
 end TauCeti

@@ -383,6 +383,49 @@ theorem smul_branchingRestriction_mem_integralFormsAt_one_of_mul_eq_smul [IsUltr
   exact (weylGauge_smul_branchingRestriction_le_of_mul_eq_smul p j hbrF hc ψ g).trans
     (hψ (blockSuccHom E n g))
 
+private theorem intertwining_of_diag
+    {br : Matrix (∀ τ, BoundedSSYT n (κ₀ τ)) (∀ τ, BoundedSSYT (n + 1) (ν τ)) ℤ}
+    {b : InfinitePlace E → ℤ}
+    (hbrF : ∀ (g : InfinitePlace E → GL (Fin n) F) (z : InfinitePlace E → Fˣ),
+      br.map (Int.castRingHom F) *
+          (prodSchurRep (R := F) (N := fun _ ↦ n + 1) ν e
+            (fun τ ↦ GeneralLinearGroup.diagonal (Fin.snoc 1 (z τ)) * glBlockSucc F n (g τ)) :
+              Matrix _ _ F) =
+        (∏ τ, ((z τ ^ b τ : Fˣ) : F)) •
+          ((prodSchurRep (R := F) (N := fun _ ↦ n) κ₀ e g : Matrix _ _ F) *
+            br.map (Int.castRingHom F)))
+    {d : finiteAdelicUnitaryGroup E (Fin (n + 1))} {s : InfinitePlace E → Fˣ}
+    (hd : ∀ τ, padicComponents p σp d τ = GeneralLinearGroup.diagonal (Fin.snoc 1 (s τ)))
+    (g : InfinitePlace E → GL (Fin n) F) :
+    br.map (Int.castRingHom F) *
+        (prodSchurRep (R := F) (N := fun _ ↦ n + 1) ν e
+          (fun τ ↦ (padicComponents p σp d τ)⁻¹ * glBlockSucc F n (g τ)) :
+            Matrix _ _ F) =
+      (∏ τ, (((s τ)⁻¹ ^ b τ : Fˣ) : F)) •
+        ((prodSchurRep (R := F) (N := fun _ ↦ n) κ₀ e g : Matrix _ _ F) *
+          br.map (Int.castRingHom F)) := by
+  have hd_inv (τ : InfinitePlace E) :
+      (padicComponents p σp d τ)⁻¹ = GeneralLinearGroup.diagonal (Fin.snoc 1 (s τ)⁻¹) := by
+    rw [hd τ, ← map_inv GeneralLinearGroup.diagonal, Fin.inv_snoc, inv_one]
+  simpa only [hd_inv] using hbrF g (fun τ ↦ (s τ)⁻¹)
+
+private theorem intertwining_of_one
+    {br : Matrix (∀ τ, BoundedSSYT n (κ₀ τ)) (∀ τ, BoundedSSYT (n + 1) (ν τ)) ℤ}
+    (hbrF : ∀ g : InfinitePlace E → GL (Fin n) F,
+      br.map (Int.castRingHom F) *
+          (prodSchurRep (R := F) (N := fun _ ↦ n + 1) ν e
+            (fun τ ↦ glBlockSucc F n (g τ)) : Matrix _ _ F) =
+        (prodSchurRep (R := F) (N := fun _ ↦ n) κ₀ e g : Matrix _ _ F) *
+          br.map (Int.castRingHom F))
+    (g : InfinitePlace E → GL (Fin n) F) :
+    br.map (Int.castRingHom F) *
+        (prodSchurRep (R := F) (N := fun _ ↦ n + 1) ν e
+          (fun τ ↦ (padicComponents p σp (1 : finiteAdelicUnitaryGroup E (Fin (n + 1))) τ)⁻¹ *
+            glBlockSucc F n (g τ)) : Matrix _ _ F) =
+      (1 : F) • ((prodSchurRep (R := F) (N := fun _ ↦ n) κ₀ e g : Matrix _ _ F) *
+          br.map (Int.castRingHom F)) := by
+  simpa only [map_one, Pi.one_apply, inv_one, one_mul, one_smul] using hbrF g
+
 /-- **`p`-adic gauge bound under diagonal shift.** Let `br` be an integer branching matrix that is
 `GL_n × GL_1`-equivariant over `F` with exponents `b`. If a finite adelic point `d` of rank `n + 1`
 has `p`-adic components `diagonal (Fin.snoc 1 (s τ))` and `c : ℂ` satisfies
@@ -413,12 +456,9 @@ theorem weylGauge_smul_branchingRestriction_le_of_diag
     weylGauge (N := fun _ ↦ n) j κ₀ e (padicComponents p σp) g
         ((c • Φ.branchingRestriction n ν κ₀ e (br.map (Int.castRingHom ℂ)) hbrℂ ψ).val g).coords ≤
       weylGauge (N := fun _ ↦ n + 1) j ν e (padicComponents p σp) (blockSuccHom E n g * d)
-        (ψ.val (blockSuccHom E n g)).coords := by
-  refine weylGauge_smul_branchingRestriction_le_of_mul_eq_smul p j (fun g' ↦ ?_) hc ψ g
-  have hd_inv (τ : InfinitePlace E) :
-      (padicComponents p σp d τ)⁻¹ = GeneralLinearGroup.diagonal (Fin.snoc 1 (s τ)⁻¹) := by
-    rw [hd τ, ← map_inv GeneralLinearGroup.diagonal, Fin.inv_snoc, inv_one]
-  simpa only [hd_inv] using hbrF g' (fun τ ↦ (s τ)⁻¹)
+        (ψ.val (blockSuccHom E n g)).coords :=
+  weylGauge_smul_branchingRestriction_le_of_mul_eq_smul p j
+    (intertwining_of_diag p j hbrF hd) hc ψ g
 
 /-- **Integrality preservation under diagonal shift.** Under the hypotheses of
 `weylGauge_smul_branchingRestriction_le_of_diag`, if `ψ` is integral at `d`, then
@@ -445,12 +485,9 @@ theorem smul_branchingRestriction_mem_integralFormsAt_one_of_diag [IsUltrametric
     {ψ : coindV (X₁).finiteRationalEmbedding ((X₁).coefficientRep ρ₁)}
     (hψ : ψ ∈ Φ.integralFormsAt ν e p j d) :
     c • Φ.branchingRestriction n ν κ₀ e (br.map (Int.castRingHom ℂ)) hbrℂ ψ ∈
-      Φ.integralFormsAt κ₀ e p j 1 := by
-  rw [mem_integralFormsAt] at hψ ⊢
-  intro g
-  rw [mul_one]
-  exact (weylGauge_smul_branchingRestriction_le_of_diag p j hbrF hd hc ψ g).trans
-    (hψ (blockSuccHom E n g))
+      Φ.integralFormsAt κ₀ e p j 1 :=
+  smul_branchingRestriction_mem_integralFormsAt_one_of_mul_eq_smul p j
+    (intertwining_of_diag p j hbrF hd) hc hψ
 
 /-- **`p`-adic gauge bound at base point `1`.** If `br` is an integer branching matrix intertwining
 `glBlockSucc` over `F` and `‖j c‖ ≤ 1`, then the Weyl gauge at `g` of the value of
@@ -478,8 +515,7 @@ theorem weylGauge_smul_branchingRestriction_le
         (ψ.val (blockSuccHom E n g)).coords := by
   simpa only [mul_one] using
     weylGauge_smul_branchingRestriction_le_of_mul_eq_smul p j (d := 1) (a := (1 : F))
-      (fun g' ↦ by simpa only [map_one, Pi.one_apply, inv_one, one_mul, one_smul] using hbrF g')
-      (by simpa only [norm_one] using hc) ψ g
+      (intertwining_of_one p j hbrF) (by simpa only [norm_one] using hc) ψ g
 
 /-- **Integrality preservation at base point `1`.** If `br` is an integer branching matrix
 intertwining `glBlockSucc` over `F` and `‖j c‖ ≤ 1`, then `c • branchingRestriction` carries forms
@@ -501,12 +537,9 @@ theorem smul_branchingRestriction_mem_integralFormsAt_one [IsUltrametricDist F]
     {ψ : coindV (X₁).finiteRationalEmbedding ((X₁).coefficientRep ρ₁)}
     (hψ : ψ ∈ Φ.integralFormsAt ν e p j 1) :
     c • Φ.branchingRestriction n ν κ₀ e (br.map (Int.castRingHom ℂ)) hbrℂ ψ ∈
-      Φ.integralFormsAt κ₀ e p j 1 := by
-  rw [mem_integralFormsAt] at hψ ⊢
-  intro g
-  rw [mul_one]
-  exact (weylGauge_smul_branchingRestriction_le p j hbrF hc ψ g).trans
-    (by simpa only [mul_one] using hψ (blockSuccHom E n g))
+      Φ.integralFormsAt κ₀ e p j 1 :=
+  smul_branchingRestriction_mem_integralFormsAt_one_of_mul_eq_smul p j (d := 1) (a := (1 : F))
+    (intertwining_of_one p j hbrF) (by simpa only [norm_one] using hc) hψ
 
 end PadicGauge
 

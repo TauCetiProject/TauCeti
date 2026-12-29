@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Succ
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum.Reindex
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum.Components
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Block
 
 /-!
 # The block successor of the adelic unitary groups
@@ -155,14 +156,8 @@ theorem blockSuccHom_injective : Function.Injective (blockSuccHom E n) := fun g 
 
 /-- The finite block inclusion is continuous. -/
 @[fun_prop]
-theorem continuous_blockSuccHom : Continuous (blockSuccHom E n) := by
-  refine continuous_induced_rng.2 ?_
-  exact ((map_continuous (GeneralLinearGroup.reindexContinuousMulEquiv (FiniteAdeleRing (𝓞 E) E)
-    (finSumUnitEquiv n))).comp (continuous_subtypeVal.comp
-      ((finiteAdelicUnitaryGroup.continuous_sumHom (E := E) (ι := Fin n) (κ := Unit)).comp
-        (continuous_id.prodMk continuous_const)))).congr fun g ↦ by
-    simpa only [Function.comp_apply, id_eq, GeneralLinearGroup.coe_reindexContinuousMulEquiv] using
-      reindexGL_sumHom_one E n g
+theorem continuous_blockSuccHom : Continuous (blockSuccHom E n) :=
+  continuous_induced_rng.2 <| continuous_glBlockSucc.comp continuous_subtypeVal
 
 end finiteAdelicUnitaryGroup
 
