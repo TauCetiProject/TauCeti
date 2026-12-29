@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Topology.EMetricSpace.Lipschitz
+public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Topology.MetricSpace.Thickening
 public import TauCeti.Analysis.Convex.InfimalConvolution
@@ -42,7 +43,11 @@ real-valued one near its points of non-differentiability.
 * `TauCeti.infConv_mul_norm_ne_top`, `TauCeti.infConv_mul_norm_ne_bot`,
   `TauCeti.convexOn_toReal_infConv_mul_norm` and `TauCeti.toReal_infConv_mul_norm_add_inner_le` —
   the `k`-Lipschitz regularization is finite, its real representative is convex on `E`, and it
-  keeps the subgradients of slope at most `k`.
+  keeps the subgradients of slope at most `k`;
+* `TauCeti.lipschitzWith_toReal_infConv_mul_norm` — the real representative of the `K`-Lipschitz
+  regularization is `K`-Lipschitz, for every function `f`;
+* `TauCeti.infConv_mul_norm_add_mul_infDist_le` — raising the slope `k` by `t` raises the
+  regularization at `y` by at least `t` times the distance from `y` to the effective domain.
 -/
 
 public section
@@ -131,6 +136,74 @@ theorem _root_.ConvexOn.exists_convexOn_lipschitzWith_le {u : E → ℝ} (hu : C
     exact hle ⟨(x, p), mem_insert_of_mem 0 hx, hp⟩ y
 
 end LipschitzMinorant
+
+section LipschitzRegularizationSeminormed
+
+variable {E : Type*} [SeminormedAddCommGroup E]
+
+/-- Raising the slope of the Lipschitz regularization `infConv f (fun z ↦ k * ‖z‖)` from `k` to
+`k + t` raises its value at `y` by at least `t` times the distance from `y` to the effective domain
+of `f`. -/
+theorem infConv_mul_norm_add_mul_infDist_le (f : E → EReal) (k : ℝ) {t : ℝ} (ht : 0 ≤ t) (y : E) :
+    infConv f (fun z ↦ ((k * ‖z‖ : ℝ) : EReal)) y + ((t * infDist y {x | f x ≠ ⊤} : ℝ) : EReal) ≤
+      infConv f (fun z ↦ (((k + t) * ‖z‖ : ℝ) : EReal)) y := by
+  refine le_infConv_iff.2 fun z ↦ ?_
+  by_cases hz : f z = ⊤
+  · rw [hz, EReal.top_add_coe]
+    exact le_top
+  have hd : infDist y {x | f x ≠ ⊤} ≤ ‖y - z‖ := by
+    rw [← dist_eq_norm]
+    exact infDist_le_dist_of_mem hz
+  calc infConv f (fun z ↦ ((k * ‖z‖ : ℝ) : EReal)) y + ((t * infDist y {x | f x ≠ ⊤} : ℝ) : EReal)
+      ≤ f z + ((k * ‖y - z‖ : ℝ) : EReal) + ((t * ‖y - z‖ : ℝ) : EReal) := by
+        gcongr
+        exact infConv_le_add_sub f _ y z
+    _ = f z + (((k + t) * ‖y - z‖ : ℝ) : EReal) := by
+        rw [add_assoc, ← EReal.coe_add, add_mul]
+
+/-- The Lipschitz regularization `infConv f (fun z ↦ K * ‖z‖)` changes by at most `K * ‖x - y‖`
+from `y` to `x`. -/
+theorem infConv_mul_norm_le_add_mul_norm_sub (f : E → EReal) (K : ℝ≥0) (x y : E) :
+    infConv f (fun z ↦ ((K * ‖z‖ : ℝ) : EReal)) x ≤
+      infConv f (fun z ↦ ((K * ‖z‖ : ℝ) : EReal)) y + ((K * ‖x - y‖ : ℝ) : EReal) := by
+  rw [← EReal.sub_le_iff_le_add (.inl (EReal.coe_ne_bot _)) (.inl (EReal.coe_ne_top _))]
+  refine le_infConv_iff.2 fun z ↦ ?_
+  rw [EReal.sub_le_iff_le_add (.inl (EReal.coe_ne_bot _)) (.inl (EReal.coe_ne_top _)), add_assoc,
+    ← EReal.coe_add]
+  refine (infConv_le_add_sub f _ x z).trans ?_
+  gcongr
+  rw [← mul_add]
+  gcongr
+  linarith [norm_sub_le_norm_sub_add_norm_sub x y z]
+
+/-- The real representative of the Lipschitz regularization `infConv f (fun z ↦ K * ‖z‖)` is
+`K`-Lipschitz, for every extended-real function `f`. -/
+theorem lipschitzWith_toReal_infConv_mul_norm (f : E → EReal) (K : ℝ≥0) :
+    LipschitzWith K fun y ↦ (infConv f (fun z ↦ ((K * ‖z‖ : ℝ) : EReal)) y).toReal := by
+  refine LipschitzWith.of_le_add_mul K fun x y ↦ ?_
+  have hxy := infConv_mul_norm_le_add_mul_norm_sub f K x y
+  have hyx := infConv_mul_norm_le_add_mul_norm_sub f K y x
+  have hc : 0 ≤ K * ‖x - y‖ := by positivity
+  rw [dist_eq_norm]
+  rw [norm_sub_rev y x] at hyx
+  generalize (K : ℝ) * ‖x - y‖ = c at hxy hyx hc ⊢
+  generalize infConv f (fun z ↦ ((K * ‖z‖ : ℝ) : EReal)) x = a at hxy hyx ⊢
+  generalize infConv f (fun z ↦ ((K * ‖z‖ : ℝ) : EReal)) y = b at hxy hyx ⊢
+  -- The two values differ by a finite amount, so they are both `⊥`, both `⊤` or both real.
+  induction b with
+  | bot =>
+    have ha : a = ⊥ := by simpa using hxy
+    simpa [ha] using hc
+  | top =>
+    have ha : a = ⊤ := by simpa [EReal.add_eq_top_iff] using hyx
+    simpa [ha] using hc
+  | coe b =>
+    induction a with
+    | bot => simp at hyx
+    | top => simp [← EReal.coe_add] at hxy
+    | coe a => exact_mod_cast hxy
+
+end LipschitzRegularizationSeminormed
 
 section LipschitzRegularization
 
