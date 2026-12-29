@@ -71,11 +71,11 @@ private def gaussImage (a : ℂ) (t : ℝ) : ℂ :=
   ((π * t : ℝ) : ℂ) ^ (-(1 / 2 : ℂ)) * cexp (-a ^ 2 / (4 * t))
 
 /-- The real function that bounds the norm of the Laplace integrand of an image Gaussian. -/
-private lemma norm_cexp_mul_gaussImage_le {s a : ℂ} {b t : ℝ} (ht : 0 < t)
+private lemma norm_cexp_mul_gaussImage_le {s a : ℂ} {b t : ℝ} (ht : 0 ≤ t)
     (hb : b ^ 2 ≤ (a ^ 2).re) :
     ‖cexp (-s * t) * gaussImage a t‖ ≤
       Real.exp (-(s.re * t)) * (π * t) ^ (-(1 / 2 : ℝ)) * Real.exp (-b ^ 2 / (4 * t)) := by
-  rw [gaussImage, norm_cexp_mul_cpow_neg_half_mul_cexp s _ ht]
+  rw [gaussImage, s.norm_exp_mul_cpow_neg_half_mul_exp _ ht]
   gcongr
 
 /-! ### The images of the theta functions -/
@@ -206,7 +206,8 @@ private lemma hasLaplace_imagePair {s c β : ℂ} {ℓ : ℝ} (hs : 0 < s.re)
   have hm := hasLaplace_cpow_neg_half_mul_cexp ((sq_nonneg _).trans hm₂) hm₁ hs
   have hp := hasLaplace_cpow_neg_half_mul_cexp ((sq_nonneg _).trans hp₂) hp₁ hs
   convert ((hm.add (hp.const_smul c)).const_smul (c ^ n)).const_smul (ℓ : ℂ) using 1
-  · rfl
+  · funext t
+    simp only [imagePair, gaussImage, Pi.smul_apply, Pi.add_apply, smul_eq_mul]
   · have he (x : ℂ) : cexp (-(((2 * n + 1) * ℓ + x) * s ^ (1 / 2 : ℂ))) =
         cexp (-(ℓ * s ^ (1 / 2 : ℂ))) * cexp (-(x * s ^ (1 / 2 : ℂ))) *
           cexp (-(2 * ℓ * s ^ (1 / 2 : ℂ))) ^ n := by
@@ -217,9 +218,9 @@ private lemma hasLaplace_imagePair {s c β : ℂ} {ℓ : ℝ} (hs : 0 < s.re)
     simp only [smul_eq_mul]
     ring
 
-/-- At positive time the Laplace integrand of an image pair is bounded by twice that of the image
+/-- At nonnegative time the Laplace integrand of an image pair is bounded by twice that of the image
 at the real displacement `2nℓ` and the real Laplace parameter `Re s`. -/
-private lemma norm_cexp_mul_imagePair_le {s c β : ℂ} {ℓ t : ℝ} (ht : 0 < t)
+private lemma norm_cexp_mul_imagePair_le {s c β : ℂ} {ℓ t : ℝ} (ht : 0 ≤ t)
     (hβ : |β.re| + |β.im| ≤ ℓ) (hc : ‖c‖ ≤ 1) (n : ℕ) :
     ‖cexp (-s * t) * (ℓ * imagePair c β ℓ n t)‖ ≤ 2 * ℓ * (Real.exp (-(s.re * t)) *
       (π * t) ^ (-(1 / 2 : ℝ)) * Real.exp (-(2 * n * ℓ) ^ 2 / (4 * t))) := by
@@ -227,22 +228,11 @@ private lemma norm_cexp_mul_imagePair_le {s c β : ℂ} {ℓ t : ℝ} (ht : 0 < 
   have hm := norm_cexp_mul_gaussImage_le (s := s) ht (displacement_sub_bounds hβ n).2
   have hp := norm_cexp_mul_gaussImage_le (s := s) ht (displacement_bounds hβ n).2
   have hcn : ‖c ^ n‖ ≤ 1 := by rw [norm_pow]; exact pow_le_one₀ (norm_nonneg _) hc
-  have hX : ‖cexp (-s * t) * (c ^ n * (gaussImage ((2 * n + 1) * ℓ - β) t +
-      c * gaussImage ((2 * n + 1) * ℓ + β) t))‖ ≤
-        ‖cexp (-s * t) * gaussImage ((2 * n + 1) * ℓ - β) t‖ +
-          ‖cexp (-s * t) * gaussImage ((2 * n + 1) * ℓ + β) t‖ := by
-    calc _ = ‖c ^ n‖ * ‖cexp (-s * t) * gaussImage ((2 * n + 1) * ℓ - β) t +
-          c * (cexp (-s * t) * gaussImage ((2 * n + 1) * ℓ + β) t)‖ := by
-          rw [← norm_mul]
-          congr 1
-          ring
-      _ ≤ 1 * (‖cexp (-s * t) * gaussImage ((2 * n + 1) * ℓ - β) t‖ +
-          ‖c‖ * ‖cexp (-s * t) * gaussImage ((2 * n + 1) * ℓ + β) t‖) := by
-          gcongr
-          exact (norm_add_le _ _).trans_eq (by rw [norm_mul c])
-      _ ≤ _ := by nlinarith [norm_nonneg (cexp (-s * t) * gaussImage ((2 * n + 1) * ℓ + β) t)]
-  rw [imagePair, mul_left_comm, norm_mul, norm_real, Real.norm_of_nonneg hℓ]
-  nlinarith
+  rw [imagePair, mul_left_comm, norm_mul, norm_real, Real.norm_of_nonneg hℓ,
+    mul_left_comm (cexp _), mul_add (cexp _), mul_left_comm (cexp _) c]
+  exact (mul_le_mul_of_nonneg_left
+    (norm_mul_le_of_le hcn (norm_add_le_of_le hm (norm_mul_le_of_le hc hp))) hℓ).trans_eq
+      (by ring)
 
 /-- The absolute Laplace integral of one image pair decays geometrically in `n`. -/
 private lemma integral_norm_imagePair_le {s c β : ℂ} {ℓ : ℝ} (hs : 0 < s.re)
@@ -265,7 +255,7 @@ private lemma integral_norm_imagePair_le {s c β : ℂ} {ℓ : ℝ} (hs : 0 < s.
       push_cast [ofReal_cpow (le_of_lt (mul_pos Real.pi_pos ht))]
       ring_nf
     rw [smul_eq_mul, hre]
-    exact norm_cexp_mul_imagePair_le ht hβ hc n
+    exact norm_cexp_mul_imagePair_le (le_of_lt ht) hβ hc n
   have hint := hb.integrable
   calc ∫ t in Ioi (0 : ℝ), ‖cexp (-s * t) * (ℓ * imagePair c β ℓ n t)‖
       ≤ ∫ t in Ioi (0 : ℝ),
