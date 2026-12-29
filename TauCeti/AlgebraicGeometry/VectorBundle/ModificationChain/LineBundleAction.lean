@@ -15,18 +15,22 @@ Let `E₀ ⤳ ⋯ ⤳ E_k` be a chain of modifications of vector bundles of rank
 `j`-th modification an isomorphism over the open `U_j`. Tensoring all bundles and modifications with
 a line bundle `L` gives a chain `L ⊗ E₀ ⤳ ⋯ ⤳ L ⊗ E_k` over the same opens. This file proves that
 it defines an action of the monoidal category `InvertibleSheaf X` on `ModificationChain n U`, and
-that the action commutes with shrinking the opens and with pullback.
+that the action commutes with shrinking the opens and with pullback, compatibly with the
+associativity and unit isomorphisms of the actions.
 
 ## Main declarations
 
 * The instance `MonoidalLeftAction (InvertibleSheaf X) (ModificationChain n U)`.
-* `ModificationChain.restrictActionIso`: compatibility with `ModificationChain.restrict`.
-* `ModificationChain.pullbackActionIso`: compatibility with `ModificationChain.pullback`.
+* `ModificationChain.restrictLeftLinear`: the functor `ModificationChain.restrict` is equivariant.
+* `ModificationChain.pullbackActionIso`: compatibility with `ModificationChain.pullback`. It is
+  natural in the line bundle and compatible with tensor products and the unit
+  (`ModificationChain.pullbackActionIso_tensor`, `ModificationChain.pullbackActionIso_unit`).
 -/
 
 public section
 
 open CategoryTheory MonoidalCategory MonoidalLeftAction
+open Functor.LaxLeftLinear Functor.OplaxLeftLinear Functor.OplaxMonoidal
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -141,29 +145,53 @@ lemma actionUnitIso_inv_app (C : ModificationChain n U) (j : Fin (k + 1)) :
 
 section Functoriality
 
-/-- Changing the opens of a chain by restriction commutes with tensoring by line bundles. -/
-def restrictActionIso (h : ∀ j, V j ≤ U j) (L : InvertibleSheaf X) :
-    actionLeft (ModificationChain n U) L ⋙ restrict h ≅
-      restrict h ⋙ actionLeft (ModificationChain n V) L :=
-  NatIso.ofComponents (fun C ↦ isoOfModificationEq _ _ _ fun j ↦ by
-    have := restrictOpenHom_tensorOpenHom (h j) ((InvertibleSheaf.toFiniteLocallyFree X).obj L)
-      (C.modification j).hom
-    rw [← tensorOpenIso_hom] at this
-    -- The bundles and modifications of both chains are those of `this`, by definition.
-    exact this.trans (tensorOpenIso_hom _ (((restrict h).obj C).modification j)).symm)
+/-- The modifications of `restrict h (L ⊙ₗ C)` and of `L ⊙ₗ restrict h C` agree. -/
+private lemma restrict_actionObj_modification_hom (h : ∀ j, V j ≤ U j) (L : InvertibleSheaf X)
+    (C : ModificationChain n U) (j : Fin k) :
+    (((restrict h).obj (L ⊙ₗ C)).modification j).hom =
+      ((L ⊙ₗ (restrict h).obj C).modification j).hom := by
+  have := restrictOpenHom_tensorOpenHom (h j) ((InvertibleSheaf.toFiniteLocallyFree X).obj L)
+    (C.modification j).hom
+  rw [← tensorOpenIso_hom] at this
+  -- The bundles and modifications of both chains are those of `this`, by definition.
+  exact this.trans (tensorOpenIso_hom _ (((restrict h).obj C).modification j)).symm
 
-/-- The comparison `restrictActionIso` is the identity on every bundle. -/
+/-- Changing the opens of a chain by restriction is equivariant for the action of line bundles. The
+comparisons between `L ⊙ₗ restrict h C` and `restrict h (L ⊙ₗ C)` are identities on every bundle. -/
+instance restrictLeftLinear (h : ∀ j, V j ≤ U j) :
+    (restrict (n := n) h).LeftLinear (InvertibleSheaf X) where
+  -- The proofs are `by` blocks because they use a private lemma and this body is exposed.
+  μₗ L C := (isoOfModificationEq _ _ _ (by exact restrict_actionObj_modification_hom h L C)).inv
+  δₗ L C := (isoOfModificationEq _ _ _ (by exact restrict_actionObj_modification_hom h L C)).hom
+  μₗ_comp_δₗ _ _ := Iso.inv_hom_id _
+  δₗ_comp_μₗ _ _ := Iso.hom_inv_id _
+  -- On every bundle the comparisons are identities, by definition, so that naturality is
+  -- `φ ≫ 𝟙 = 𝟙 ≫ φ` and the coherence axioms compare a morphism with itself.
+  μₗ_naturality_left _ _ := hom_ext fun _ ↦ (Category.comp_id _).trans (Category.id_comp _).symm
+  μₗ_naturality_right _ _ _ _ := hom_ext fun _ ↦
+    (Category.comp_id _).trans (Category.id_comp _).symm
+  μₗ_associativity _ _ _ := hom_ext fun _ ↦ (Category.id_comp _).trans <|
+    (Category.comp_id _).symm.trans
+      (congrArg (_ ≫ ·) ((Category.comp_id _).trans (whiskerLeft_id _ _)).symm)
+  μₗ_unitality _ := hom_ext fun _ ↦ (Category.id_comp _).symm
+  δₗ_naturality_left _ _ := hom_ext fun _ ↦ (Category.comp_id _).trans (Category.id_comp _).symm
+  δₗ_naturality_right _ _ _ _ := hom_ext fun _ ↦
+    (Category.comp_id _).trans (Category.id_comp _).symm
+  δₗ_associativity _ _ _ := hom_ext fun _ ↦ (Category.id_comp _).trans <|
+    (Category.comp_id _).symm.trans
+      (congrArg (_ ≫ ·) ((Category.id_comp _).trans (whiskerLeft_id _ _)).symm)
+  δₗ_unitality_inv _ := hom_ext fun _ ↦ (Category.comp_id _).symm
+
+/-- The comparison `L ⊙ₗ restrict h C ⟶ restrict h (L ⊙ₗ C)` is the identity on every bundle. -/
 @[simp]
-lemma restrictActionIso_hom_app_app (h : ∀ j, V j ≤ U j) (L : InvertibleSheaf X)
-    (C : ModificationChain n U) (j : Fin (k + 1)) :
-    ((restrictActionIso h L).hom.app C).app j = 𝟙 (L ⊙ₗ C.bundle j).obj :=
+lemma restrict_μₗ_app (h : ∀ j, V j ≤ U j) (L : InvertibleSheaf X) (C : ModificationChain n U)
+    (j : Fin (k + 1)) : (μₗ (restrict h) L C).app j = 𝟙 (L ⊙ₗ C.bundle j).obj :=
   (rfl)
 
-/-- The inverse of `restrictActionIso` is the identity on every bundle. -/
+/-- The comparison `restrict h (L ⊙ₗ C) ⟶ L ⊙ₗ restrict h C` is the identity on every bundle. -/
 @[simp]
-lemma restrictActionIso_inv_app_app (h : ∀ j, V j ≤ U j) (L : InvertibleSheaf X)
-    (C : ModificationChain n U) (j : Fin (k + 1)) :
-    ((restrictActionIso h L).inv.app C).app j = 𝟙 (L ⊙ₗ C.bundle j).obj :=
+lemma restrict_δₗ_app (h : ∀ j, V j ≤ U j) (L : InvertibleSheaf X) (C : ModificationChain n U)
+    (j : Fin (k + 1)) : (δₗ (restrict h) L C).app j = 𝟙 (L ⊙ₗ C.bundle j).obj :=
   (rfl)
 
 /-- `pullbackOpenHom_tensorOpenHom` for tensoring an isomorphism `e` with a line bundle, with the
@@ -223,6 +251,37 @@ lemma pullbackActionIso_hom_naturality (g : Y ⟶ X) {W : Fin k → Y.Opens}
       (pullbackActionIso g h L).hom.app C ≫
         (InvertibleSheaf.pullback g).map u ⊵ₗ (pullback g h).obj C :=
   hom_ext fun j ↦ pullbackLineBundleTensorIso_hom_naturality_left g u (C.bundle j).obj
+
+/-- The comparison `pullbackActionIso` for `L ⊗ M` is the one for `M` followed by the one for `L`,
+up to the associativity isomorphisms of the action and the tensor comparison of `g^*`. -/
+lemma pullbackActionIso_tensor (g : Y ⟶ X) {W : Fin k → Y.Opens} (h : ∀ j, W j ≤ g ⁻¹ᵁ U j)
+    (L M : InvertibleSheaf X) (C : ModificationChain n U) :
+    (pullbackActionIso g h (L ⊗ M)).hom.app C ≫
+        δ (InvertibleSheaf.pullback g) L M ⊵ₗ (pullback g h).obj C ≫ (αₗ _ _ _).hom =
+      (pullback g h).map (αₗ L M C).hom ≫ (pullbackActionIso g h L).hom.app (M ⊙ₗ C) ≫
+        (InvertibleSheaf.pullback g).obj L ⊴ₗ (pullbackActionIso g h M).hom.app C :=
+  -- The components of a composite are composites, and those of `pullbackActionIso` are
+  -- `pullbackLineBundleTensorIso`, by definition.
+  hom_ext fun j ↦
+    (congrArg (_ ≫ ·) (congrArg₂ (· ≫ ·) (actionHomLeft_app _ _ j)
+      (actionAssocIso_hom_app _ _ _ j))).trans <|
+      (pullbackLineBundleTensorIso_tensor g L M (C.bundle j).obj).trans <|
+        congrArg (· ≫ _) (congrArg (FiniteLocallyFreeSheaf.pullback g).map
+          (actionAssocIso_hom_app L M C j).symm)
+
+/-- The comparison `pullbackActionIso` for the trivial line bundle is the identity, up to the unit
+isomorphisms of the action and the unit comparison of `g^*`. -/
+lemma pullbackActionIso_unit (g : Y ⟶ X) {W : Fin k → Y.Opens} (h : ∀ j, W j ≤ g ⁻¹ᵁ U j)
+    (C : ModificationChain n U) :
+    (pullbackActionIso g h (𝟙_ (InvertibleSheaf X))).hom.app C ≫
+        η (InvertibleSheaf.pullback g) ⊵ₗ (pullback g h).obj C ≫ (λₗ _).hom =
+      (pullback g h).map (λₗ C).hom :=
+  -- As in `pullbackActionIso_tensor`.
+  hom_ext fun j ↦
+    (congrArg (_ ≫ ·) (congrArg₂ (· ≫ ·) (actionHomLeft_app _ _ j)
+      (actionUnitIso_hom_app _ j))).trans <|
+      (pullbackLineBundleTensorIso_unit g (C.bundle j).obj).trans <|
+        congrArg (FiniteLocallyFreeSheaf.pullback g).map (actionUnitIso_hom_app C j).symm
 
 end Functoriality
 

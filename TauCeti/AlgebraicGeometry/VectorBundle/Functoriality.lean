@@ -7,10 +7,10 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Congr
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
-import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Pullback.Identity
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Coherence
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Flat
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Free
+import TauCeti.AlgebraicGeometry.Modules.Pullback.Identity
 
 /-!
 # Functorial pullback of finite locally free sheaves
@@ -744,8 +744,6 @@ instance isMonoidal_pullbackId_hom (X : Scheme.{u}) : NatTrans.IsMonoidal (pullb
           (Functor.rightUnitor _).hom ≫ (Functor.leftUnitor _).inv := by
     ext E : 2
     simp
-  have : NatTrans.IsMonoidal (Scheme.Modules.pullbackId X).hom :=
-    SheafOfModules.isMonoidal_pullbackId_hom X.sheaf
   have : NatTrans.IsMonoidal
       (Functor.whiskerRight (pullbackId X).hom (Scheme.Modules.isFiniteLocallyFree X).ι) := by
     rw [h]

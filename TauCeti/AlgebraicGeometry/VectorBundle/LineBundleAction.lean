@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.VectorBundle.Degree
 public import TauCeti.CategoryTheory.Monoidal.Action.FullSubcategory
+import TauCeti.CategoryTheory.Monoidal.Functor.TensorObjHom
 
 /-!
 # Line bundles act on vector bundles by tensoring
@@ -22,7 +23,10 @@ that line bundles also act on the vector bundles `FixedRank X r` of rank `r`.
 * The instances `MonoidalLeftAction (InvertibleSheaf X) (FiniteLocallyFreeSheaf X)` and
   `(isConstantRank X r).IsStableUnderLeftAction (InvertibleSheaf X)`. The second provides the action
   on `FixedRank X r`.
-* `FiniteLocallyFreeSheaf.pullbackLineBundleTensorIso`: the action commutes with pullback.
+* `FiniteLocallyFreeSheaf.pullbackLineBundleTensorIso`: the action commutes with pullback,
+  compatibly with tensor products and the unit
+  (`FiniteLocallyFreeSheaf.pullbackLineBundleTensorIso_tensor`,
+  `FiniteLocallyFreeSheaf.pullbackLineBundleTensorIso_unit`).
 * `FiniteLocallyFreeSheaf.FixedRank.actionObjIsoTwist`: `L ⊙ₗ E` is the twist `E.twist L`.
 * `FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree_actionObj`: on a proper scheme of dimension
   at most one, acting by `L` changes the degree of a bundle of rank `r` by `r · deg L`.
@@ -130,6 +134,58 @@ theorem pullbackLineBundleTensorIso_hom_naturality_left (f : X ⟶ Y) {L M : Inv
   rw [pullbackLineBundleTensorIso_hom, pullbackLineBundleTensorIso_hom, Category.assoc,
     ← δ_natural_left_assoc, ← comp_whiskerRight, ← comp_whiskerRight,
     InvertibleSheaf.pullbackToFiniteLocallyFreeIso_naturality]
+
+/-- The comparison `pullbackLineBundleTensorIso` is `Functor.tensorObjHom` of the identification of
+the two pullbacks of `L` with an identity morphism. -/
+private theorem pullbackLineBundleTensorIso_hom_eq (f : X ⟶ Y) (L : InvertibleSheaf Y)
+    (E : FiniteLocallyFreeSheaf Y) : (pullbackLineBundleTensorIso f L E).hom =
+      Functor.tensorObjHom (pullback f) (𝟭 _)
+        ((InvertibleSheaf.toFiniteLocallyFreeCompPullbackIso f).hom.app L)
+        (𝟙 ((pullback f).obj E)) := by
+  rw [Functor.tensorObjHom_def, tensorHom_id, pullbackLineBundleTensorIso_hom,
+    InvertibleSheaf.toFiniteLocallyFreeCompPullbackIso_hom_app]
+  -- The tensor comparisons of the identity functor are identities.
+  exact congr(_ ≫ $((Category.comp_id _).symm))
+
+/-- The comparison `pullbackLineBundleTensorIso` for `L ⊗ M` is the one for `M` followed by the one
+for `L`, up to the associators and the tensor comparison of the pullback of line bundles. -/
+theorem pullbackLineBundleTensorIso_tensor (f : X ⟶ Y) (L M : InvertibleSheaf Y)
+    (E : FiniteLocallyFreeSheaf Y) :
+    (pullbackLineBundleTensorIso f (L ⊗ M) E).hom ≫
+        (InvertibleSheaf.toFiniteLocallyFree X).map (δ (InvertibleSheaf.pullback f) L M) ▷
+          (pullback f).obj E ≫
+        (α_ ((InvertibleSheaf.toFiniteLocallyFree X).obj ((InvertibleSheaf.pullback f).obj L))
+          ((InvertibleSheaf.toFiniteLocallyFree X).obj ((InvertibleSheaf.pullback f).obj M))
+          ((pullback f).obj E)).hom =
+      (pullback f).map (α_ ((InvertibleSheaf.toFiniteLocallyFree Y).obj L)
+          ((InvertibleSheaf.toFiniteLocallyFree Y).obj M) E).hom ≫
+        (pullbackLineBundleTensorIso f L _).hom ≫
+          (InvertibleSheaf.toFiniteLocallyFree X).obj ((InvertibleSheaf.pullback f).obj L) ◁
+            (pullbackLineBundleTensorIso f M E).hom := by
+  have h := Functor.tensorObjHom_id_app_tensor
+    (InvertibleSheaf.toFiniteLocallyFreeCompPullbackIso f).hom (𝟙 ((pullback f).obj E)) L M
+  rw [InvertibleSheaf.toFiniteLocallyFree_δ, id_whiskerRight, Category.id_comp, comp_δ,
+    InvertibleSheaf.toFiniteLocallyFree_δ, Category.comp_id,
+    ← pullbackLineBundleTensorIso_hom_eq, ← pullbackLineBundleTensorIso_hom_eq] at h
+  refine h.trans (congrArg (_ ≫ ·) ?_)
+  rw [Functor.tensorObjHom_def, tensorHom_def, pullbackLineBundleTensorIso_hom f L, Category.assoc,
+    Category.assoc, InvertibleSheaf.toFiniteLocallyFreeCompPullbackIso_hom_app]
+  -- The tensor comparisons of the identity functor are identities.
+  exact congr(_ ≫ _ ≫ $(Category.comp_id _))
+
+/-- The comparison `pullbackLineBundleTensorIso` for the trivial line bundle is the identity, up to
+the left unitors and the unit comparison of the pullback of line bundles. -/
+theorem pullbackLineBundleTensorIso_unit (f : X ⟶ Y) (E : FiniteLocallyFreeSheaf Y) :
+    (pullbackLineBundleTensorIso f (𝟙_ (InvertibleSheaf Y)) E).hom ≫
+        (InvertibleSheaf.toFiniteLocallyFree X).map (η (InvertibleSheaf.pullback f)) ▷
+          (pullback f).obj E ≫ (λ_ ((pullback f).obj E)).hom =
+      (pullback f).map (λ_ E).hom := by
+  have h := Functor.tensorObjHom_id_app_unit
+    (InvertibleSheaf.toFiniteLocallyFreeCompPullbackIso f).hom (𝟙 ((pullback f).obj E))
+  rw [InvertibleSheaf.toFiniteLocallyFree_η, id_whiskerRight, Category.id_comp, comp_η,
+    InvertibleSheaf.toFiniteLocallyFree_η, Category.comp_id, Category.comp_id,
+    ← pullbackLineBundleTensorIso_hom_eq] at h
+  exact h
 
 /-- Tensoring with a line bundle does not change the rank. -/
 instance (r : ℕ) : (isConstantRank X r).IsStableUnderLeftAction (InvertibleSheaf X) where
