@@ -40,6 +40,9 @@ dense range. On a finite-dimensional domain over a locally compact field, such a
 * `ContinuousLinearMap.IsInvertible.det_ne_zero`,
   `ContinuousLinearMap.isInvertible_iff_det_ne_zero`: an invertible endomorphism of a
   finite-dimensional space has nonzero determinant, and over a complete field the converse holds.
+* `ContinuousLinearMap.rank_le_finrank_sub_one_iff_not_isUnit`: over a complete field, an
+  endomorphism of a nonzero finite-dimensional space has rank at most `finrank V - 1` exactly when
+  it is not invertible.
 * `ContinuousLinearMap.IsInvertible.flip`: over a complete field, the flip of an invertible map from
   a normed space onto the dual of a finite-dimensional space is invertible.
 * `ContinuousLinearMap.opNorm_eq_norm_apply_of_finrank_eq_one`: on a space of dimension one, the
@@ -205,6 +208,20 @@ theorem isInvertible_iff_det_ne_zero {A : V →L[𝕜] V} : A.IsInvertible ↔ A
   have := FiniteDimensional.completeSpace 𝕜 V
   exact isInvertible_iff_isUnit.2 <| isUnit_iff_isUnit_toLinearMap.2 <|
     (LinearMap.isUnit_iff_isUnit_det _).2 (isUnit_iff_ne_zero.2 h)
+
+/-- On a nonzero finite-dimensional space over a complete field, a continuous linear endomorphism
+has rank at most `finrank V - 1` exactly when it is not invertible. -/
+theorem rank_le_finrank_sub_one_iff_not_isUnit [Nontrivial V] {A : V →L[𝕜] V} :
+    A.rank ≤ (Module.finrank 𝕜 V - 1 : ℕ) ↔ ¬IsUnit A := by
+  have := FiniteDimensional.completeSpace 𝕜 V
+  have hd := Module.finrank_pos (R := 𝕜) (M := V)
+  rw [isUnit_iff_isUnit_toLinearMap, LinearMap.isUnit_iff_range_eq_top, LinearMap.rank,
+    ← Module.finrank_eq_rank, Nat.cast_le]
+  refine ⟨fun h htop ↦ ?_, fun h ↦ ?_⟩
+  · rw [htop, finrank_top] at h
+    omega
+  · have := Submodule.finrank_lt h
+    omega
 
 /-- **The flip of an invertible pairing is invertible.** Let `V` be a finite-dimensional normed
 space over a complete nontrivially normed field `𝕜`. If `B : W →L[𝕜] StrongDual 𝕜 V` is invertible,
