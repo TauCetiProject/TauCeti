@@ -36,30 +36,24 @@ theorem minpoly_toLaurentLevel_dvd_monicOfCoeff {𝕜 : Type*} [NontriviallyNorm
     minpoly 𝕜⸨X⸩ (toLaurentLevel 𝕜 d (.ofGerm (mk g hg))) ∣
       monicOfCoeff fun i ↦ laurentSeries 0 (mk (c i) (hc i)) := by
   let P := monicOfCoeff fun i ↦ mk (c i) (hc i)
-  have he : (P.map (pullbackPow d).toRingHom).eval (mk g hg) = 0 := by
+  have he : (P.map (pullbackPow d).toRingHom).IsRoot (mk g hg) := by
     let Q := monicOfCoeff fun i z ↦ c i (z ^ (d : ℕ))
     have hQ : (P.map (pullbackPow d).toRingHom).map (meromorphicGerms 𝕜 0).subtype =
         Q.map (Germ.coeRingHom (𝓝[≠] (0 : 𝕜))) := by
       simp [P, Q, map_monicOfCoeff]
-    apply (meromorphicGerms 𝕜 0).subtype_injective
-    rw [← eval_map_apply, hQ, Subring.subtype_apply, coe_mk, eval_map, map_zero]
+    refine IsRoot.of_map ?_ (meromorphicGerms 𝕜 0).subtype_injective
+    rw [hQ, IsRoot.def, Subring.subtype_apply, coe_mk, eval_map]
     have h := Germ.eval₂_coeRingHom_comp_coe (𝓝[≠] (0 : 𝕜)) (RingHom.id _) Q g
     rw [RingHom.comp_id] at h
     rw [h, ← Germ.coe_zero, Germ.coe_eq]
     simpa only [Q, RingHom.comp_id, map_monicOfCoeff, Pi.evalRingHom_apply, EventuallyEq,
       Pi.zero_apply, IsRoot.def] using hr
-  let φ := (toLaurentLevel 𝕜 d).comp (ringEquivGerm 𝕜 d).symm.toRingHom
-  have hφ (a : meromorphicGerms 𝕜 0) :
-      φ (pullbackPow d a) = algebraMap 𝕜⸨X⸩ (LaurentSeries.Level 𝕜 d) (laurentSeries 0 a) := by
-    rw [← toLaurentLevel_algebraMap, ← ringEquivGerm_algebraMap]
-    simp only [φ, RingHom.comp_apply, RingEquiv.coe_toRingHom,
-      RingEquiv.symm_apply_apply]
   apply minpoly.dvd
-  rw [aeval_def, eval₂_eq_eval_map]
-  have hm := congrArg φ he
-  rw [← eval_map_apply, map_zero] at hm
-  simp only [P, map_monicOfCoeff, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, hφ] at hm
-  simpa only [map_monicOfCoeff, φ, RingHom.comp_apply, RingEquiv.coe_toRingHom,
-    ringEquivGerm_symm_apply] using hm
+  rw [← eval_map_algebraMap, map_monicOfCoeff]
+  simp only [← toLaurentLevel_algebraMap]
+  rw [← map_monicOfCoeff (toLaurentLevel 𝕜 d)]
+  refine (IsRoot.map (toLaurentLevel 𝕜 d) ?_).eq_zero
+  refine IsRoot.of_map (f := (ringEquivGerm 𝕜 d).toRingHom) ?_ (ringEquivGerm 𝕜 d).injective
+  simpa [P, map_monicOfCoeff] using he
 
 end TauCeti.Polynomial
