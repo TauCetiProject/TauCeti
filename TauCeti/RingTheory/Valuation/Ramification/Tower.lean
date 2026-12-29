@@ -36,7 +36,7 @@ when the residue extension `k_M / k_K` is infinite.
 * `Valuation.HasExtension.finrank_residueField_tower`: the residue degree is multiplicative in
   towers.
 * `Valuation.HasExtension.finrank_residueField_eq_of_isEquiv`: the residue degree is invariant under
-  equivalence of the valuations.
+  equivalence of the valuation on the extension.
 
 ## References
 
@@ -101,12 +101,15 @@ variable {K L Γ₀ Γ₀' Γ₁ Γ₁' : Type*} [Field K] [Field L] [Algebra K 
   [LinearOrderedCommGroupWithZero Γ₀] [LinearOrderedCommGroupWithZero Γ₀']
   [LinearOrderedCommGroupWithZero Γ₁] [LinearOrderedCommGroupWithZero Γ₁']
 
-/-- **The residue degree only depends on the equivalence classes of the two valuations.** -/
+/-- **The residue degree only depends on the equivalence class of the valuation on `L`.** The
+valuations `v` and `v'` that `w` and `w'` extend are then equivalent as well. -/
 theorem finrank_residueField_eq_of_isEquiv {v : Valuation K Γ₀}
     {v' : Valuation K Γ₀'} {w : Valuation L Γ₁} {w' : Valuation L Γ₁'} [v.HasExtension w]
-    [v'.HasExtension w'] (hv : v.IsEquiv v') (hw : w.IsEquiv w') :
+    [v'.HasExtension w'] (hw : w.IsEquiv w') :
     finrank (ResidueField v.valuationSubring) (ResidueField w.valuationSubring) =
       finrank (ResidueField v'.valuationSubring) (ResidueField w'.valuationSubring) :=
+  have hv : v.IsEquiv v' :=
+    (val_isEquiv_comap.trans (hw.comap (algebraMap K L))).trans val_isEquiv_comap.symm
   ResidueField.finrank_eq_of_ringEquiv
     (RingEquiv.subringCongr congr(($((isEquiv_iff_valuationSubring v v').1 hv)).toSubring))
     (RingEquiv.subringCongr congr(($((isEquiv_iff_valuationSubring w w').1 hw)).toSubring))

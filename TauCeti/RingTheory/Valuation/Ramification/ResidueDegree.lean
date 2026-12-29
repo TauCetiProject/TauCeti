@@ -75,7 +75,7 @@ theorem HasExtension.finrank_residueField_eq_residueDegree (vK : Valuation K Γ�
     (w : Valuation L Γ) [vK.HasExtension w] :
     finrank (ResidueField vK.valuationSubring) (ResidueField w.valuationSubring) =
       w.residueDegree K :=
-  finrank_residueField_eq_of_isEquiv val_isEquiv_comap .refl
+  finrank_residueField_eq_of_isEquiv .refl
 
 /-- **Residue degree one** means that every residue of `w` is the residue of an element of the
 valuation ring of `K`, for any valuation `vK` on `K` that `w` extends. An extension with residue
@@ -91,7 +91,7 @@ theorem HasExtension.residueDegree_eq_one_iff (vK : Valuation K Γ₀) (w : Valu
 /-- Equivalent valuations have the same residue degree. -/
 theorem IsEquiv.residueDegree_eq {w : Valuation L Γ₁} {w' : Valuation L Γ₂} (h : w.IsEquiv w') :
     w.residueDegree K = w'.residueDegree K :=
-  HasExtension.finrank_residueField_eq_of_isEquiv (h.comap _) h
+  HasExtension.finrank_residueField_eq_of_isEquiv h
 
 /-- A valuation has residue degree `1` over its own field. -/
 @[simp]
