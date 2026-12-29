@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.PrekopaLeindler.Borell
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
 import TauCeti.MeasureTheory.Integral.LayerCake
 import TauCeti.MeasureTheory.Integral.Lebesgue.Rpow.LeExp
@@ -136,8 +137,7 @@ theorem eLpNorm_le_ofReal_mul_eLpNorm [IsProbabilityMeasure μ] (N : Seminorm �
   -- Bound the `s`-th moment of `N` by `(s / l) ^ s` times its exponential moment at the rate `l`.
   set l := r / (4 * Real.exp 2 * σ.toReal)
   have hl : 0 < l := by positivity
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hq0 hq (aestronglyMeasurable_of_eLpNorm_ne_top hσ),
-    one_div, ENNReal.rpow_inv_le_iff hs]
+  refine eLpNorm_le_of_lintegral_rpow_le hq0 hq (aestronglyMeasurable_of_eLpNorm_ne_top hσ) ?_
   have hN (x : E) : ‖N x‖ = N x := Real.norm_of_nonneg (apply_nonneg N x)
   calc ∫⁻ x, ‖N x‖ₑ ^ s ∂μ
       ≤ ENNReal.ofReal ((s / l) ^ s) * ∫⁻ x, ENNReal.ofReal (Real.exp (l * N x)) ∂μ := by
