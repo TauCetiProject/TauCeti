@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Computability.Jump.Low
-public import TauCeti.Computability.Problem.KonigLemma
-public import TauCeti.Computability.Problem.Reducibility
 public import TauCeti.SecondOrderArithmetic.OmegaModels.Tree
 public import TauCeti.SecondOrderArithmetic.OmegaModels.TuringIdeal
+import TauCeti.Computability.Problem.KonigLemma
 import TauCeti.SecondOrderArithmetic.OmegaModels.ConeAvoidance
 import TauCeti.SecondOrderArithmetic.OmegaModels.KleeneTree
 import TauCeti.SecondOrderArithmetic.OmegaModels.LowBasis
@@ -63,8 +62,6 @@ Theorem).
 * `TauCeti.SecondOrderArithmetic.exists_isScottSet_mem_forall_notMem`,
   `TauCeti.SecondOrderArithmetic.exists_isScottSet_mem_notMem`: countable cone-avoiding Scott
   sets.
-* `TauCeti.ReverseMathematics.OmegaModelReducible.admitsLowSolutions_of_wkl`: every problem
-  `ω`-model reducible to weak König's lemma admits low solutions.
 
 ## References
 
@@ -255,27 +252,3 @@ theorem exists_isScottSet_mem_notMem {X C : Set ℕ} (hCX : ¬ C.oracle ≤ᵀ X
   ⟨S, hS, hcnt, hXS, hnot ()⟩
 
 end TauCeti.SecondOrderArithmetic
-
-namespace TauCeti.ReverseMathematics
-
-open TauCeti.SecondOrderArithmetic
-
-/-- Every problem `ω`-model reducible to weak König's lemma admits low solutions. -/
-theorem OmegaModelReducible.admitsLowSolutions_of_wkl {P : Problem}
-    (h : P ≤_ω Problem.wkl) : P.AdmitsLowSolutions := by
-  rw [Problem.admitsLowSolutions_iff]
-  intro A X hX hXA
-  obtain ⟨S, hS, -, hAS, hbound⟩ :=
-    exists_isScottSet_mem_forall_jump_turingReducible (A := A) (TuringReducible.refl _)
-  have hmodWKL : ModelsProblem S Problem.wkl := by
-    rw [modelsProblem_iff]
-    intro Z hZ hZS
-    obtain ⟨T, hT, rfl⟩ := Problem.mem_instances_wkl.1 hZ
-    obtain ⟨f, hf, hfS⟩ := hS.has_path hT hZS
-    exact ⟨pathSet f, Problem.pathSet_mem_solutions_wkl.2 ⟨hT, hf⟩, hfS⟩
-  obtain ⟨Y, hY, hYS⟩ :=
-    modelsProblem_iff.1 (omegaModelReducible_iff.1 h S hS.toIsTuringIdeal hmodWKL) X hX
-      (hS.mem_of_turingReducible hAS hXA)
-  exact ⟨Y, hY, hbound _ (hS.join_mem hYS hAS)⟩
-
-end TauCeti.ReverseMathematics

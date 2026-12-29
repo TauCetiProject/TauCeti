@@ -10,6 +10,7 @@ public import TauCeti.SecondOrderArithmetic.OmegaModels.Tree
 import Mathlib.Data.List.GetD
 import TauCeti.Computability.Hierarchy.Closure
 import TauCeti.Computability.Hierarchy.One
+import TauCeti.SecondOrderArithmetic.OmegaModels.LowBasis
 
 /-!
 # Weak König's lemma and König's lemma as problems
@@ -24,7 +25,8 @@ that König's lemma codes the Turing jump.
   through `T`.
 
 Both problems are total by König's lemma. By the relativized Kleene basis theorem every
-instance `X` of `WKL` has a solution computable in the jump `X'`.
+instance `X` of `WKL` has a solution computable in the jump `X'`, and by the relativized Low Basis
+Theorem `WKL` admits low solutions (`Problem.wkl_admitsLowSolutions`).
 
 König's lemma is much stronger: it codes the jump. For a Boolean matrix `b`, the
 *witness code* `witnessCode b i` is `0` when `b (i, s)` is `false` for every `s`, and one more
@@ -49,6 +51,8 @@ gives an `A`-computable `KL` instance each of whose solutions `Y` satisfies that
   `TauCeti.ReverseMathematics.Problem.kl_isTotal`: both problems are total.
 * `TauCeti.ReverseMathematics.Problem.exists_mem_solutions_wkl_turingReducible_jump`: every
   instance of `WKL` has a solution computable in its jump.
+* `TauCeti.ReverseMathematics.Problem.wkl_admitsLowSolutions`: weak König's lemma admits low
+  solutions.
 * `TauCeti.ReverseMathematics.isPath_witnessCodeTree_iff`: `witnessCode b` is the unique path
   through `witnessCodeTree b`.
 * `TauCeti.ReverseMathematics.turingReducible_encodeNatTree_witnessCodeTree`: the witness-code
@@ -121,6 +125,15 @@ theorem exists_mem_solutions_wkl_turingReducible_jump (hX : X ∈ wkl.instances)
   obtain ⟨T, hT, rfl⟩ := mem_instances_wkl.1 hX
   obtain ⟨f, hf, hfc⟩ := hT.exists_isPath_turingReducible_jump (TuringReducible.refl _)
   exact ⟨pathSet f, pathSet_mem_solutions_wkl.2 ⟨hT, hf⟩, hfc⟩
+
+/-- Weak König's lemma admits low solutions (by the relativized Low Basis Theorem). -/
+theorem wkl_admitsLowSolutions : wkl.AdmitsLowSolutions := by
+  refine admitsLowSolutions_iff.2 fun A X hX hXA => ?_
+  obtain ⟨T, hT, rfl⟩ := mem_instances_wkl.1 hX
+  let T' : Descriptive.tree Bool := ⟨T, isTree_def.1 hT.isTree⟩
+  obtain ⟨f, hf, hred⟩ := low_basis_theorem A T' hT.infinite (encodeTree_def (T := T) ▸ hXA)
+  exact ⟨pathSet f, pathSet_mem_solutions_wkl.2 ⟨hT, isPath_iff.2 (Descriptive.Tree.mem_body.1 hf)⟩,
+    by simpa [pathSet_def] using hred⟩
 
 /-! ### König's lemma -/
 

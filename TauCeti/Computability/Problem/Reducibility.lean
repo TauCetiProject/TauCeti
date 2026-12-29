@@ -35,7 +35,7 @@ corresponding implications on equivalences), provides mixed `Trans` instances ac
 reducibilities and between each equivalence and its reducibility, characterizes `Problem.id` and
 `Problem.tj` via the complexity predicates of `TauCeti.Computability.Problem.Basic`, records that
 `≤_ω` preserves totality downward while `≤_c`
-preserves admitting computable solutions, low solutions, and cone avoidance downward and coding the
+preserves admitting computable solutions downward and coding the
 jump upward (via `ComputableReducible.exists_instance_of_turingReducible`), and establishes
 `Problem.id ≤_sW Problem.tj` and `¬Problem.tj ≤_ω Problem.id`.
 
@@ -68,9 +68,7 @@ jump upward (via `ComputableReducible.exists_instance_of_turingReducible`), and 
 * `OmegaModelReducible.isTotal`,
   `ComputableReducible.admitsComputableSolutions`,
   `ComputableReducible.exists_instance_of_turingReducible`,
-  `ComputableReducible.codesJump`,
-  `ComputableReducible.admitsLowSolutions`,
-  `ComputableReducible.admitsConeAvoidance`: preservation of totality and complexity predicates.
+  `ComputableReducible.codesJump`: preservation of totality and complexity predicates.
 * `id_strongWeihrauchReducible_tj`, `not_tj_omegaModelReducible_id`: strict separation of
   `Problem.id` and `Problem.tj`.
 
@@ -512,26 +510,6 @@ theorem ComputableReducible.codesJump {P Q : Problem} (h : P ≤_c Q) (hP : P.Co
   refine ⟨X', hX', hX'A, fun Y' hY' => ?_⟩
   obtain ⟨Y, hY, hYA⟩ := hback Y' hY'
   exact (hsol Y hY).trans hYA
-
-/-- Computable reducibility preserves admitting low solutions downward. -/
-theorem ComputableReducible.admitsLowSolutions {P Q : Problem} (h : P ≤_c Q)
-    (hQ : Q.AdmitsLowSolutions) : P.AdmitsLowSolutions := by
-  rw [Problem.admitsLowSolutions_iff] at hQ ⊢
-  intro A X hX hXA
-  obtain ⟨X', hX', hX'A, hback⟩ := h.exists_instance_of_turingReducible hX hXA
-  obtain ⟨Y', hY', hY'low⟩ := hQ A X' hX' hX'A
-  obtain ⟨Y, hY, hYA⟩ := hback Y' hY'
-  exact ⟨Y, hY, (Set.turingReducible_jump_jump hYA).trans hY'low⟩
-
-/-- Computable reducibility preserves admitting cone avoidance downward. -/
-theorem ComputableReducible.admitsConeAvoidance {P Q : Problem} (h : P ≤_c Q)
-    (hQ : Q.AdmitsConeAvoidance) : P.AdmitsConeAvoidance := by
-  rw [Problem.admitsConeAvoidance_iff] at hQ ⊢
-  intro A C X hCA hX hXA
-  obtain ⟨X', hX', hX'A, hback⟩ := h.exists_instance_of_turingReducible hX hXA
-  obtain ⟨Y', hY', hY'avoid⟩ := hQ A C X' hCA hX' hX'A
-  obtain ⟨Y, hY, hYA⟩ := hback Y' hY'
-  exact ⟨Y, hY, fun hC => hY'avoid (hC.trans hYA)⟩
 
 /-! ### Universal characterizations and separation of `Problem.id` and `Problem.tj` -/
 

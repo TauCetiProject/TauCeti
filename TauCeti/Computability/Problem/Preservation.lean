@@ -39,6 +39,11 @@ Turing ideal `S ⊆ C` satisfies `Q` and fails `P`, and hence `¬ P ≤_ω Q`.
   preserves preservation downward for Turing-downward-closed classes.
 * `TauCeti.ReverseMathematics.OmegaModelReducible.admitsPreservation`: `ω`-model reducibility
   preserves preservation downward for Turing-downward-closed classes.
+* `TauCeti.ReverseMathematics.OmegaModelReducible.admitsLowSolutions`,
+  `TauCeti.ReverseMathematics.OmegaModelReducible.admitsConeAvoidance`,
+  `TauCeti.ReverseMathematics.ComputableReducible.admitsLowSolutions`,
+  `TauCeti.ReverseMathematics.ComputableReducible.admitsConeAvoidance`: downward preservation of
+  low solutions and cone avoidance along `≤_ω` and `≤_c`.
 * `TauCeti.ReverseMathematics.exists_isTuringIdeal_modelsProblem_not_modelsProblem`,
   `TauCeti.ReverseMathematics.not_omegaModelReducible_of_admitsPreservation`: general `ω`-model
   separation theorem.
@@ -147,5 +152,29 @@ theorem ComputableReducible.admitsPreservation {P Q : Problem} {C : Set (Set ℕ
     (hdown : ∀ ⦃X Y : Set ℕ⦄, Y ∈ C → TuringReducible X.oracle Y.oracle → X ∈ C)
     (hQ : Q.AdmitsPreservation C) : P.AdmitsPreservation C :=
   h.omegaModelReducible.admitsPreservation hdown hQ
+
+/-- `ω`-model reducibility preserves admitting low solutions downward. -/
+theorem OmegaModelReducible.admitsLowSolutions {P Q : Problem} (h : P ≤_ω Q)
+    (hQ : Q.AdmitsLowSolutions) : P.AdmitsLowSolutions :=
+  Problem.admitsLowSolutions_iff_forall_admitsPreservation.2 fun g =>
+    h.admitsPreservation (fun _ _ hY hXY => (Set.turingReducible_jump_jump hXY).trans hY)
+      (Problem.admitsLowSolutions_iff_forall_admitsPreservation.1 hQ g)
+
+/-- `ω`-model reducibility preserves admitting cone avoidance downward. -/
+theorem OmegaModelReducible.admitsConeAvoidance {P Q : Problem} (h : P ≤_ω Q)
+    (hQ : Q.AdmitsConeAvoidance) : P.AdmitsConeAvoidance :=
+  Problem.admitsConeAvoidance_iff_forall_admitsPreservation.2 fun C =>
+    h.admitsPreservation (fun _ _ hY hXY hC => hY (hC.trans hXY))
+      (Problem.admitsConeAvoidance_iff_forall_admitsPreservation.1 hQ C)
+
+/-- Computable reducibility preserves admitting low solutions downward. -/
+theorem ComputableReducible.admitsLowSolutions {P Q : Problem} (h : P ≤_c Q)
+    (hQ : Q.AdmitsLowSolutions) : P.AdmitsLowSolutions :=
+  h.omegaModelReducible.admitsLowSolutions hQ
+
+/-- Computable reducibility preserves admitting cone avoidance downward. -/
+theorem ComputableReducible.admitsConeAvoidance {P Q : Problem} (h : P ≤_c Q)
+    (hQ : Q.AdmitsConeAvoidance) : P.AdmitsConeAvoidance :=
+  h.omegaModelReducible.admitsConeAvoidance hQ
 
 end TauCeti.ReverseMathematics

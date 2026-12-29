@@ -8,12 +8,12 @@ module
 public import TauCeti.Computability.Problem.KonigLemma
 public import TauCeti.Computability.Problem.Preservation
 import Mathlib.Data.List.GetD
+import Mathlib.Order.Ideal
 import TauCeti.Computability.Approximation.Jump
 import TauCeti.Computability.Hierarchy.Post
 import TauCeti.Computability.SingleOracle.BitString
 import TauCeti.Data.Set.Finite
 import TauCeti.SecondOrderArithmetic.OmegaModels.KleeneTree
-import TauCeti.SecondOrderArithmetic.OmegaModels.ScottSet
 
 /-!
 # Cohesiveness, weak König's lemma, and incomparability
@@ -34,9 +34,9 @@ and cohesiveness (`COH`):
   `A`-computable `COH` instance `R` such that for every solution `G`, `(G ⊕ A)'` computes a
   2-valued diagonally non-computable function over `A'`
   (`exists_turingReducible_coh_forall_isCohesive_eval_ne`). Consequently
-  `¬ (G ⊕ A)' ≤_T A'`, so `COH` does not admit low solutions. Since every problem `ω`-model
-  reducible to `WKL` admits low solutions (via jump-bounded Scott sets), this yields
-  `¬ Problem.coh ≤_ω Problem.wkl` and `¬ Problem.coh ≤_c Problem.wkl`.
+  `¬ (G ⊕ A)' ≤_T A'`, so `COH` does not admit low solutions. Since `WKL` admits low solutions
+  (by the relativized Low Basis Theorem) and `≤_ω` preserves admitting low solutions downward, this
+  yields `¬ Problem.coh ≤_ω Problem.wkl` and `¬ Problem.coh ≤_c Problem.wkl`.
 
 ## Main results
 
@@ -90,6 +90,11 @@ private structure CohesiveCond (A : Set ℕ) where
 `reservoir`. -/
 private def CohesiveCond.Compat {A : Set ℕ} (c : CohesiveCond A) (G : Set ℕ) : Prop :=
   G.ExtendsBits c.bits ∧ ∀ x, c.bits.length ≤ x → x ∈ G → x ∈ c.reservoir
+
+private instance {A : Set ℕ} : Preorder (CohesiveCond A) where
+  le c c' := c.bits <+: c'.bits ∧ ∀ G, c'.Compat G → c.Compat G
+  le_refl _ := ⟨List.prefix_rfl, fun _ h => h⟩
+  le_trans _ _ _ h₁ h₂ := ⟨h₁.1.trans h₂.1, fun G hG => h₁.2 G (h₂.2 G hG)⟩
 
 /-- A finite binary suffix `δ` appended to `w` is valid for reservoir `E` when every `true` bit
 in `δ` lands at an index belonging to `E`. -/
@@ -151,6 +156,20 @@ private def CohesiveCond.restrictGe {A : Set ℕ} (c : CohesiveCond A) (m : ℕ)
     c.turingReducible.inter_oracle
       ((Primrec.nat_le.comp (Primrec.const m) Primrec.id).computablePred.oracle_turingReducible _)
   ge_length _ hx := hm.trans hx.2
+
+private theorem CohesiveCond.restrictGe_reservoir_subset {A : Set ℕ} (c : CohesiveCond A)
+    (m : ℕ) (hm : c.bits.length ≤ m) : (c.restrictGe m hm).reservoir ⊆ c.reservoir :=
+  Set.inter_subset_left
+
+private theorem CohesiveCond.restrictGe_reservoir_ge {A : Set ℕ} (c : CohesiveCond A)
+    (m : ℕ) (hm : c.bits.length ≤ m) {x : ℕ} (hx : x ∈ (c.restrictGe m hm).reservoir) :
+    m ≤ x :=
+  hx.2
+
+private theorem CohesiveCond.le_of_restrictGe {A : Set ℕ} (c : CohesiveCond A) (m : ℕ)
+    (hm : c.bits.length ≤ m) : c ≤ c.restrictGe m hm :=
+  ⟨List.prefix_rfl, fun _ hG => ⟨hG.1, fun x hlo hx =>
+    c.restrictGe_reservoir_subset m hm (hG.2 x hlo hx)⟩⟩
 
 /-- Appending a suffix `δ` to `c.bits` and cutting the reservoir to `≥ (c.bits ++ δ).length`. -/
 private def CohesiveCond.extendSuffix {A : Set ℕ} (c : CohesiveCond A) (δ : List Bool) :
@@ -447,10 +466,8 @@ private theorem exists_avoidStep {A : Set ℕ} (c : CohesiveCond A) {T : Set (Li
 either `S` or `Sᶜ`. -/
 private theorem exists_cohesiveStep {A S : Set ℕ} (c : CohesiveCond A)
     (hSA : TuringReducible S.oracle A.oracle) :
-    ∃ c' : CohesiveCond A,
-      c.bits <+: c'.bits ∧
-      (∃ m, c.bits.length ≤ m ∧ m < c'.bits.length ∧ c'.bits[m]? = some true) ∧
-      (∀ G, c'.Compat G → c.Compat G) ∧
+    ∃ c' : CohesiveCond A, c ≤ c' ∧
+      (∃ m ∈ c.reservoir, m < c'.bits.length ∧ c'.bits[m]? = some true) ∧
       (c'.reservoir ⊆ S ∨ c'.reservoir ⊆ Sᶜ) := by
   obtain ⟨m, hm⟩ := c.infinite.nonempty
   have hmlen : c.bits.length ≤ m := c.ge_length m hm
@@ -473,106 +490,34 @@ private theorem exists_cohesiveStep {A S : Set ℕ} (c : CohesiveCond A)
     Set.infinite_union.1 (by rw [Set.inter_union_compl]; exact c₁.infinite)
   rcases hinf_or with hinf | hinf
   · refine ⟨⟨c₁.bits, c₁.reservoir ∩ S, hinf, c₁.turingReducible.inter_oracle hSA,
-      fun x hx => c₁.ge_length x hx.1⟩, List.prefix_append _ _, ⟨m, hmlen, hm_lt, hm_bit⟩,
-      fun G hG => c.compat_of_extendSuffix hδvalid ⟨hG.1, fun x hx hG' => (hG.2 x hx hG').1⟩,
-      Or.inl Set.inter_subset_right⟩
+      fun x hx => c₁.ge_length x hx.1⟩,
+      ⟨List.prefix_append _ _, fun G hG =>
+        c.compat_of_extendSuffix hδvalid ⟨hG.1, fun x hx hG' => (hG.2 x hx hG').1⟩⟩,
+      ⟨m, hm, hm_lt, hm_bit⟩, Or.inl Set.inter_subset_right⟩
   · have hScA : TuringReducible Sᶜ.oracle A.oracle :=
       (S.oracle_compl_turingEquivalent).1.trans hSA
     refine ⟨⟨c₁.bits, c₁.reservoir ∩ Sᶜ, hinf, c₁.turingReducible.inter_oracle hScA,
-      fun x hx => c₁.ge_length x hx.1⟩, List.prefix_append _ _, ⟨m, hmlen, hm_lt, hm_bit⟩,
-      fun G hG => c.compat_of_extendSuffix hδvalid ⟨hG.1, fun x hx hG' => (hG.2 x hx hG').1⟩,
-      Or.inr Set.inter_subset_right⟩
+      fun x hx => c₁.ge_length x hx.1⟩,
+      ⟨List.prefix_append _ _, fun G hG =>
+        c.compat_of_extendSuffix hδvalid ⟨hG.1, fun x hx hG' => (hG.2 x hx hG').1⟩⟩,
+      ⟨m, hm, hm_lt, hm_bit⟩, Or.inr Set.inter_subset_right⟩
 
-private noncomputable def avoidChainStep {A : Set ℕ} {R : ℕ → Set ℕ} {T : Set (List Bool)}
-    (hR : ∀ i, TuringReducible (R i).oracle A.oracle)
-    (hno : ∀ f : ℕ → Bool, IsPath f T → ¬TuringReducible (pathSet f).oracle A.oracle)
-    (s : ℕ) (c : CohesiveCond A) : CohesiveCond A :=
-  if s % 2 = 0 then (exists_cohesiveStep c (hR (s / 2))).choose
-  else c.extendSuffix (exists_avoidStep c hno (Code.ofNatCode (s / 2))).choose
-
-private noncomputable def avoidChain {A : Set ℕ} {R : ℕ → Set ℕ} {T : Set (List Bool)}
-    (hR : ∀ i, TuringReducible (R i).oracle A.oracle)
-    (hno : ∀ f : ℕ → Bool, IsPath f T → ¬TuringReducible (pathSet f).oracle A.oracle) :
-    ℕ → CohesiveCond A
-  | 0 => ⟨[], Set.univ, Set.infinite_univ,
-      by rw [← Set.compl_empty, Set.oracle_compl_turingReducible_iff]
-         exact Set.empty_turingReducible _,
-      fun _ _ => Nat.zero_le _⟩
-  | s + 1 => avoidChainStep hR hno s (avoidChain hR hno s)
-
-private theorem avoidChain_prefix_succ {A : Set ℕ} {R : ℕ → Set ℕ} {T : Set (List Bool)}
-    (hR : ∀ i, TuringReducible (R i).oracle A.oracle)
-    (hno : ∀ f : ℕ → Bool, IsPath f T → ¬TuringReducible (pathSet f).oracle A.oracle) (s : ℕ) :
-    (avoidChain hR hno s).bits <+: (avoidChain hR hno (s + 1)).bits := by
-  dsimp only [avoidChain, avoidChainStep]
-  split_ifs
-  · exact (exists_cohesiveStep (avoidChain hR hno s) (hR (s / 2))).choose_spec.1
-  · exact List.prefix_append _ _
-
-private theorem avoidChain_step_compat {A : Set ℕ} {R : ℕ → Set ℕ} {T : Set (List Bool)}
-    (hR : ∀ i, TuringReducible (R i).oracle A.oracle)
-    (hno : ∀ f : ℕ → Bool, IsPath f T → ¬TuringReducible (pathSet f).oracle A.oracle) (s : ℕ) :
-    ∀ G, (avoidChain hR hno (s + 1)).Compat G → (avoidChain hR hno s).Compat G := by
-  dsimp only [avoidChain, avoidChainStep]
-  split_ifs
-  · exact (exists_cohesiveStep (avoidChain hR hno s) (hR (s / 2))).choose_spec.2.2.1
-  · exact fun G hG => (avoidChain hR hno s).compat_of_extendSuffix
-      (exists_avoidStep (avoidChain hR hno s) hno (Code.ofNatCode (s / 2))).choose_spec.1 hG
-
-private theorem avoidChain_length_ge {A : Set ℕ} {R : ℕ → Set ℕ} {T : Set (List Bool)}
-    (hR : ∀ i, TuringReducible (R i).oracle A.oracle)
-    (hno : ∀ f : ℕ → Bool, IsPath f T → ¬TuringReducible (pathSet f).oracle A.oracle) (s : ℕ) :
-    (s + 1) / 2 ≤ (avoidChain hR hno s).bits.length := by
-  induction s with
-  | zero => simp
-  | succ s ih =>
-    by_cases hs : s % 2 = 0
-    · have hspec : ∃ m, (avoidChain hR hno s).bits.length ≤ m ∧
-          m < (avoidChain hR hno (s + 1)).bits.length ∧
-          (avoidChain hR hno (s + 1)).bits[m]? = some true := by
-        dsimp only [avoidChain, avoidChainStep]
-        simp only [hs, ite_true]
-        exact (exists_cohesiveStep (avoidChain hR hno s) (hR (s / 2))).choose_spec.2.1
-      obtain ⟨m, hle, hlt, -⟩ := hspec
-      omega
-    · have hle := (avoidChain_prefix_succ hR hno s).length_le
-      omega
-
-private theorem avoidChain_compat_bitLimit {A : Set ℕ} {R : ℕ → Set ℕ} {T : Set (List Bool)}
-    (hR : ∀ i, TuringReducible (R i).oracle A.oracle)
-    (hno : ∀ f : ℕ → Bool, IsPath f T → ¬TuringReducible (pathSet f).oracle A.oracle) (s : ℕ) :
-    (avoidChain hR hno s).Compat (TauCeti.bitLimit fun t => (avoidChain hR hno t).bits) := by
-  have hpref := avoidChain_prefix_succ hR hno
-  have hanti : Antitone fun u => {G : Set ℕ | (avoidChain hR hno u).Compat G} :=
-    antitone_nat_of_succ_le (avoidChain_step_compat hR hno)
+private theorem CohesiveCond.compat_bitLimit {A : Set ℕ} {seq : ℕ → CohesiveCond A}
+    (hmono : Monotone seq) (hlen : ∀ x, ∃ t, x < (seq t).bits.length) (s : ℕ) :
+    (seq s).Compat (TauCeti.bitLimit fun t => (seq t).bits) := by
+  have hpref : ∀ t, (seq t).bits <+: (seq (t + 1)).bits := fun t => (hmono (Nat.le_succ t)).1
   refine ⟨TauCeti.extendsBits_bitLimit hpref s, fun x hlo hx => ?_⟩
-  let t := max s (2 * x + 1)
-  have hxlt : x < (avoidChain hR hno t).bits.length := by
-    have hlen := avoidChain_length_ge hR hno t
-    omega
-  have hbit : (avoidChain hR hno t).bits[x]? = some true :=
+  obtain ⟨t₀, ht₀⟩ := hlen x
+  let t := max s t₀
+  have hxlt : x < (seq t).bits.length :=
+    lt_of_lt_of_le ht₀ (hmono (le_max_right s t₀)).1.length_le
+  have hbit : (seq t).bits[x]? = some true :=
     (TauCeti.mem_bitLimit_iff_getElem?_of_lt hpref hxlt).1 hx
-  let G₀ : Set ℕ := {z | (avoidChain hR hno t).bits[z]? = some true}
-  have hG₀ : (avoidChain hR hno t).Compat G₀ :=
+  let G₀ : Set ℕ := {z | (seq t).bits[z]? = some true}
+  have hG₀ : (seq t).Compat G₀ :=
     ⟨Set.extendsBits_setOf_getElem?_eq_some_true, fun y hy h => by
       simp [G₀, List.getElem?_eq_none hy] at h⟩
-  exact (hanti (le_max_left s (2 * x + 1)) hG₀).2 x hlo hbit
-
-private theorem avoidChain_succ_even {A : Set ℕ} {R : ℕ → Set ℕ} {T : Set (List Bool)}
-    (hR : ∀ i, TuringReducible (R i).oracle A.oracle)
-    (hno : ∀ f : ℕ → Bool, IsPath f T → ¬TuringReducible (pathSet f).oracle A.oracle) (i : ℕ) :
-    avoidChain hR hno (2 * i + 1) =
-      (exists_cohesiveStep (avoidChain hR hno (2 * i)) (hR i)).choose := by
-  simp [avoidChain, avoidChainStep]
-
-private theorem avoidChain_succ_odd {A : Set ℕ} {R : ℕ → Set ℕ} {T : Set (List Bool)}
-    (hR : ∀ i, TuringReducible (R i).oracle A.oracle)
-    (hno : ∀ f : ℕ → Bool, IsPath f T → ¬TuringReducible (pathSet f).oracle A.oracle) (k : ℕ) :
-    avoidChain hR hno (2 * k + 1 + 1) =
-      (avoidChain hR hno (2 * k + 1)).extendSuffix
-        (exists_avoidStep (avoidChain hR hno (2 * k + 1)) hno (Code.ofNatCode k)).choose := by
-  simp only [avoidChain, avoidChainStep, show (2 * k + 1) % 2 = 1 by omega, one_ne_zero,
-    ite_false, show (2 * k + 1) / 2 = k by omega]
+  exact ((hmono (le_max_left s t₀)).2 G₀ hG₀).2 x hlo hbit
 
 /-- **Binary-tree path avoidance for cohesiveness.** If `R` is a sequence of `A`-computable sets
 and the binary tree `T` has no `A`-computable infinite path, then `R` has a cohesive set `G` such
@@ -582,34 +527,47 @@ theorem exists_isCohesive_forall_isPath_not_turingReducible_join {A : Set ℕ} {
     (hno : ∀ f : ℕ → Bool, IsPath f T → ¬TuringReducible (pathSet f).oracle A.oracle) :
     ∃ G : Set ℕ, G.IsCohesive R ∧
       ∀ f : ℕ → Bool, IsPath f T → ¬TuringReducible (pathSet f).oracle (G.join A).oracle := by
-  let G := TauCeti.bitLimit fun s => (avoidChain hR hno s).bits
-  have hcompat := avoidChain_compat_bitLimit hR hno
+  let c₀ : CohesiveCond A := ⟨[], Set.univ, Set.infinite_univ,
+    by rw [← Set.compl_empty, Set.oracle_compl_turingReducible_iff]
+       exact Set.empty_turingReducible _,
+    fun _ _ => Nat.zero_le _⟩
+  let 𝒟 : ℕ ⊕ Code → Order.Cofinal (CohesiveCond A)
+    | Sum.inl i =>
+      ⟨{c | (c.reservoir ⊆ R i ∨ c.reservoir ⊆ (R i)ᶜ) ∧
+          ∃ m, i ≤ m ∧ m < c.bits.length ∧ c.bits[m]? = some true}, fun c => by
+        let c₁ := c.restrictGe (max c.bits.length i) (le_max_left _ _)
+        obtain ⟨c', hle, ⟨m, hm, hm_lt, hm_bit⟩, hdiv⟩ := exists_cohesiveStep c₁ (hR i)
+        exact ⟨c', ⟨hdiv, m, (le_max_right _ _).trans (c.restrictGe_reservoir_ge _ _ hm),
+          hm_lt, hm_bit⟩, (c.le_of_restrictGe _ _).trans hle⟩⟩
+    | Sum.inr e =>
+      ⟨{c | ∀ G, c.Compat G → ∀ f : ℕ → Bool, IsPath f T →
+          Code.eval (G.join A).oracle e ≠ (pathSet f).oracle}, fun c => by
+        obtain ⟨δ, hδ, havoid⟩ := exists_avoidStep c hno e
+        exact ⟨c.extendSuffix δ, havoid,
+          ⟨List.prefix_append _ _, fun _ hG => c.compat_of_extendSuffix hδ hG⟩⟩⟩
+  let seq := Order.sequenceOfCofinals c₀ 𝒟
+  have hmono : Monotone seq := Order.sequenceOfCofinals.monotone c₀ 𝒟
+  have hmem : ∀ q, ∃ s, seq s ∈ 𝒟 q := fun q => ⟨_, Order.sequenceOfCofinals.encode_mem c₀ 𝒟 q⟩
+  let G := TauCeti.bitLimit fun s => (seq s).bits
+  have hcompat : ∀ s, (seq s).Compat G :=
+    CohesiveCond.compat_bitLimit hmono fun x => by
+      obtain ⟨s, -, m, hge, hlt, -⟩ := hmem (Sum.inl (x + 1))
+      exact ⟨s, by omega⟩
   refine ⟨G, Set.isCohesive_iff.2 ⟨Set.infinite_of_forall_exists_gt fun a => ?_, fun i => ?_⟩,
     fun f hf hfc => ?_⟩
-  · have hspec :=
-      (exists_cohesiveStep (avoidChain hR hno (2 * (a + 1))) (hR (a + 1))).choose_spec.2.1
-    rw [← avoidChain_succ_even hR hno (a + 1)] at hspec
-    obtain ⟨m, hle, -, hbit⟩ := hspec
-    have hlen : a + 1 ≤ (avoidChain hR hno (2 * (a + 1))).bits.length := by
-      simpa [show (2 * (a + 1) + 1) / 2 = a + 1 by omega] using
-        avoidChain_length_ge hR hno (2 * (a + 1))
-    exact ⟨m, TauCeti.mem_bitLimit.2 ⟨2 * (a + 1) + 1, hbit⟩, by omega⟩
-  · have hdiv := (exists_cohesiveStep (avoidChain hR hno (2 * i)) (hR i)).choose_spec.2.2.2
-    rw [← avoidChain_succ_even hR hno i] at hdiv
+  · obtain ⟨s, -, m, hge, -, hbit⟩ := hmem (Sum.inl (a + 1))
+    exact ⟨m, TauCeti.mem_bitLimit.2 ⟨s, hbit⟩, by omega⟩
+  · obtain ⟨s, hdiv, -⟩ := hmem (Sum.inl i)
     rcases hdiv with hsub | hsub
     · exact Or.inr <| Set.finite_sdiff_iff_exists_forall_ge.2
-        ⟨_, fun x hge hxG => hsub ((hcompat (2 * i + 1)).2 x hge hxG)⟩
+        ⟨_, fun x hge hxG => hsub ((hcompat s).2 x hge hxG)⟩
     · exact Or.inl <| by
         rw [← Set.sdiff_compl]
         exact Set.finite_sdiff_iff_exists_forall_ge.2
-          ⟨_, fun x hge hxG => hsub ((hcompat (2 * i + 1)).2 x hge hxG)⟩
+          ⟨_, fun x hge hxG => hsub ((hcompat s).2 x hge hxG)⟩
   · obtain ⟨e, he⟩ := Code.turingReducible_iff_exists_code.1 hfc
-    have hcomp_s := hcompat (2 * e.encodeCode + 1 + 1)
-    rw [avoidChain_succ_odd hR hno e.encodeCode] at hcomp_s
-    have hne := (exists_avoidStep (avoidChain hR hno (2 * e.encodeCode + 1)) hno
-      (Code.ofNatCode e.encodeCode)).choose_spec.2 G hcomp_s f hf
-    rw [Code.ofNatCode_encodeCode] at hne
-    exact hne he
+    obtain ⟨s, hs⟩ := hmem (Sum.inr e)
+    exact hs G (hcompat s) f hf he
 
 /-- `COH` preserves the class of oracles computing no infinite path through a given binary tree
 `T`. -/
@@ -779,7 +737,7 @@ theorem Problem.coh_not_admitsComputableSolutions : ¬Problem.coh.AdmitsComputab
 /-- Cohesiveness is not `ω`-model reducible to weak König's lemma (Dzhafarov–Mummert,
 Corollary 8.4.14). -/
 theorem coh_not_omegaModelReducible_wkl : ¬Problem.coh ≤_ω Problem.wkl :=
-  fun h => Problem.coh_not_admitsLowSolutions h.admitsLowSolutions_of_wkl
+  fun h => Problem.coh_not_admitsLowSolutions (h.admitsLowSolutions Problem.wkl_admitsLowSolutions)
 
 /-- Cohesiveness is not computably reducible to weak König's lemma (Dzhafarov–Mummert,
 Corollary 4.5.6). -/
