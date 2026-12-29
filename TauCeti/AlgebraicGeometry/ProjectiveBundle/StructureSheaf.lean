@@ -90,7 +90,11 @@ theorem epi_unitToPushforwardObjUnit_projection (E : FiniteLocallyFreeSheaf S) :
     (Scheme.Modules.pushforwardUnitSectionsLinearEquiv (projection S E.obj) U).surjective.comp
       (ψ.appₗ_surjective_of_epi_of_isAffineOpen U hU)
   intro y
-  obtain ⟨a, ha⟩ := surjective_algebraMap_of_linearMap φ hφ y
+  obtain ⟨a, ha⟩ := surjective_algebraMap_of_linearMap φ hφ
+    (Scheme.Modules.pushforwardUnitSectionsLinearEquiv (projection S E.obj) U y)
+  rw [RingHom.algebraMap_toAlgebra, Scheme.Modules.pushforwardUnitSectionsLinearEquiv_apply] at ha
+  -- The map of `toRingCatSheafHom` on sections over `U` is `(projection S E.obj).app U` by
+  -- definition.
   exact ⟨a, (_root_.SheafOfModules.unitToPushforwardObjUnit_val_app_apply
     (projection S E.obj).toRingCatSheafHom a).trans ha⟩
 

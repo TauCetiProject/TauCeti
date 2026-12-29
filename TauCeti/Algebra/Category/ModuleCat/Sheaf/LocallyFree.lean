@@ -285,12 +285,16 @@ omit [HasPullbacks C] in
 namely of the free sheaves on the finite subsets of `I`. -/
 theorem ind_isFiniteLocallyFree_free (I : Type u) :
     (isFiniteLocallyFree R).ind.{u} (_root_.SheafOfModules.free (R := R) I) :=
-  ⟨Finset (Discrete I), inferInstance, inferInstance,
-    { diag := _
-      ι := _
-      isColimit := CoproductsFromFiniteFiltered.isColimitFiniteSubproductsCocone
-        fun _ : I ↦ unit R },
-    fun S ↦ isFiniteLocallyFree_free S⟩
+  -- `e J` identifies the free sheaf on `J` with the chosen coproduct of copies of `unit R`.
+  let e (J : Type u) : _root_.SheafOfModules.free (R := R) J ≅ ∐ fun _ : J ↦ unit R :=
+    (isColimitFreeCofan J).coconePointUniqueUpToIso (coproductIsCoproduct _)
+  (isFiniteLocallyFree R).ind.prop_of_iso (e I).symm
+    ⟨Finset (Discrete I), inferInstance, inferInstance,
+      { diag := _
+        ι := _
+        isColimit := CoproductsFromFiniteFiltered.isColimitFiniteSubproductsCocone
+          fun _ : I ↦ unit R },
+      fun S ↦ (isFiniteLocallyFree R).prop_of_iso (e S) (isFiniteLocallyFree_free S)⟩
 
 /-- The zero sheaf of modules is finite locally free, being the free sheaf on the empty type. -/
 instance containsZero_isFiniteLocallyFree : (isFiniteLocallyFree R).ContainsZero where

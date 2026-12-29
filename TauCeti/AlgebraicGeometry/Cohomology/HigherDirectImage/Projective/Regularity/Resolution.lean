@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.Single
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Projective.Regularity.Basic
-public import TauCeti.CategoryTheory.Abelian.FunctorialResolution
+public import TauCeti.CategoryTheory.Limits.Shapes.Kernels.Functor
 import TauCeti.Algebra.Homology.ChainComplex.Exact
 import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.LongExactSequence
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
@@ -236,9 +236,12 @@ def quillenAugmentation : quillenComplex E ⟶ ChainComplex.single₀ _ where
         ⟨(quillenTermToSyzygy E 0).app H,
           quillenComplex_d_comp_quillenTermToSyzygy_app E H⟩).f 0 =
         (quillenTermToSyzygy E 0).app H := ChainComplex.toSingle₀Equiv_symm_apply_f_zero _ _
+    -- In degree zero this is the naturality of the evaluation. The equations are composed as terms,
+    -- since `rw` does not see that `quillenSyzygy E 0` is the identity functor by definition.
     exact HomologicalComplex.to_single_hom_ext
-      ((congrArg ((quillenTerm E 0).map φ ≫ ·) (h G)).trans
-        (((quillenTermToSyzygy E 0).naturality φ).trans (congrArg (· ≫ φ) (h F).symm)))
+      ((congrArg (((quillenComplex E).map φ).f 0 ≫ ·) (h G)).trans
+        (((quillenTermToSyzygy E 0).naturality φ).trans
+          (congrArg₂ (· ≫ ·) (h F) (ChainComplex.single₀_map_f_zero φ)).symm))
 
 @[simp]
 theorem quillenAugmentation_app_f_zero :
@@ -267,17 +270,17 @@ theorem quillenCoefficientZeroIso_inv_app :
 instance additive_quillenCoefficient_of_quillenSyzygy (n : ℕ) [(quillenSyzygy E n).Additive] :
     (quillenCoefficient E n).Additive := by
   have := (Scheme.Modules.pushforward (projection S E)).additive_of_preserves_binary_products
-  exact inferInstanceAs (quillenSyzygy E n ⋙ tensorRight (twistingSheaf S E n).obj ⋙
-    Scheme.Modules.pushforward (projection S E)).Additive
+  rw [quillenCoefficient_def]
+  infer_instance
 
 instance additive_quillenTerm_of_quillenSyzygy (n : ℕ) [(quillenSyzygy E n).Additive] :
-    (quillenTerm E n).Additive :=
-  inferInstanceAs (quillenCoefficient E n ⋙ Scheme.Modules.pullback (projection S E) ⋙
-    tensorRight (twistingSheaf S E (-n)).obj).Additive
+    (quillenTerm E n).Additive := by
+  rw [quillenTerm_def]
+  infer_instance
 
 instance additive_quillenSyzygy (n : ℕ) : (quillenSyzygy E n).Additive := by
   induction n with
-  | zero => exact inferInstanceAs (𝟭 _).Additive
+  | zero => rw [quillenSyzygy_zero]; infer_instance
   | succ n ih =>
     have := (Scheme.Modules.pushforward (projection S E)).additive_of_preserves_binary_products
     rw [quillenSyzygy_succ]
@@ -307,15 +310,17 @@ instance isQuasicoherent_quillenCoefficient_of_quillenSyzygy (n : ℕ)
     [((quillenSyzygy E n).obj F).IsQuasicoherent] :
     ((quillenCoefficient E n).obj F).IsQuasicoherent := by
   have := (twistingSheaf S E n).isQuasicoherent_obj
-  exact inferInstanceAs ((Scheme.Modules.pushforward (projection S E)).obj
-    ((quillenSyzygy E n).obj F ⊗ (twistingSheaf S E n).obj)).IsQuasicoherent
+  rw [quillenCoefficient_def, Functor.comp_obj, Functor.comp_obj, Functor.flip_obj_obj,
+    curriedTensor_obj_obj]
+  infer_instance
 
 instance isQuasicoherent_quillenTerm_of_quillenCoefficient (n : ℕ)
     [((quillenCoefficient E n).obj F).IsQuasicoherent] :
     ((quillenTerm E n).obj F).IsQuasicoherent := by
   have := (twistingSheaf S E (-n)).isQuasicoherent_obj
-  exact inferInstanceAs ((Scheme.Modules.pullback (projection S E)).obj
-    ((quillenCoefficient E n).obj F) ⊗ (twistingSheaf S E (-n)).obj).IsQuasicoherent
+  rw [quillenTerm_def, Functor.comp_obj, Functor.comp_obj, Functor.flip_obj_obj,
+    curriedTensor_obj_obj]
+  infer_instance
 
 /-- If `E` is of finite type and `F` is quasi-coherent, then `Zₙ₋₁ F` is quasi-coherent. -/
 instance isQuasicoherent_quillenSyzygy (n : ℕ) [F.IsQuasicoherent] :
@@ -396,6 +401,7 @@ theorem shortExact_quillenShortComplex (hF : isMumfordRegular E.obj 0 F) (n : �
 exhibits the complex `⋯ ⟶ π^*(T₁ F) ⊗ 𝒪(-1) ⟶ π^*(T₀ F) ⊗ 𝒪(0)` as a resolution of `F`. -/
 theorem quasiIso_quillenAugmentation (hF : isMumfordRegular E.obj 0 F) :
     QuasiIso ((quillenAugmentation E.obj).app F) :=
+  -- `quillenSyzygy E.obj 0` is the identity functor by definition, so `A 0` is `F`.
   ChainComplex.quasiIso_toSingle₀Equiv_symm_of_shortExact (K := (quillenComplex E.obj).obj F)
     (A := fun n ↦ (quillenSyzygy E.obj n).obj F) (fun n ↦ (quillenSyzygyToTerm E.obj n).app F)
     (fun n ↦ (quillenTermToSyzygy E.obj n).app F)
