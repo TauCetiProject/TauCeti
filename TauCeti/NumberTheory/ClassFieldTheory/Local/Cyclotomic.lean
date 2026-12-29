@@ -323,7 +323,7 @@ theorem abelianizedLocalCyclotomicCharacter_artinMap_congr (p : ℕ) [Fact p.Pri
   let eA : K' ≃ₐ[K'] K := AlgEquiv.ofCommutes (e := e.symm) fun _ ↦ rfl
   -- `eA⁻¹` is `e` as a function.
   have hnorm : Algebra.normUnits K' x = Units.map e.toMonoidHom x :=
-    Units.ext (by rw [Algebra.coe_normUnits, eA.symm.norm_eq_apply]; rfl)
+    eA.symm.normUnits_eq_map x
   rw [abelianizedLocalCyclotomicCharacter_artinMap_norm K' p x, hnorm]
 
 /-! ### The Artin symbol of `p` on roots of unity of `p`-power order -/

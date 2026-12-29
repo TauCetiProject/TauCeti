@@ -181,7 +181,7 @@ theorem restrictRootsOfUnity_normResidueSymbol_of_vle_iff {K K' : Type} [Field K
     simp⟩
   -- `eA⁻¹` is `e` as a function.
   have hnorm : Algebra.normUnits K' a = Units.map e.toMonoidHom a :=
-    Units.ext (by rw [Algebra.coe_normUnits, eA.symm.norm_eq_apply]; rfl)
+    eA.symm.normUnits_eq_map a
   have hb : Units.map (algebraMap K' K).toMonoidHom (Units.map e.toMonoidHom b) = b := by
     ext
     simp [RingHom.algebraMap_toAlgebra]

@@ -518,7 +518,7 @@ theorem artinMap_congr (e : K ≃+* K')
   obtain ⟨γ, -, hγ⟩ := exists_absoluteGaloisGroupExtend_eq_conj K' K iota e' he'
   -- `eA⁻¹` is `e` as a function.
   have hnorm : Algebra.normUnits K' x = Units.map e.toMonoidHom x :=
-    Units.ext (by rw [Algebra.coe_normUnits, eA.symm.norm_eq_apply]; rfl)
+    eA.symm.normUnits_eq_map x
   rw [← hnorm, ← artinMap_norm K iota x σ hσ, hγ σ σ' hσσ', QuotientGroup.mk_mul,
     QuotientGroup.mk_mul, QuotientGroup.mk_inv, mul_inv_cancel_comm]
 
