@@ -64,9 +64,9 @@ points of `D` by `-a` or multiplying them by `u` translates or scales this produ
 Without zero divisors, a nonzero constant multiple of `∏_{i ∈ s} (X - r i)` has exactly the
 roots `r i` with `i ∈ s` (`TauCeti.isRoot_C_mul_prod_X_sub_C_iff`). Over any commutative ring,
 every `a ∈ s` is a root of `∏_{a ∈ s} (X - a)`, and a ring homomorphism maps this product to the
-product over the images (`Polynomial.map_multiset_prod_X_sub_C`). An automorphism `σ` of an
-algebra `L` over `K` sends `∏_{y ∈ s} (X - y)` to the product over `σ • s`
-(`Finset.map_prod_X_sub_C_smul`). Along a homomorphism `f` into a
+product over the images (`Polynomial.map_multiset_prod_X_sub_C`). If a group acts on a
+commutative ring by ring maps, an element `g` sends the product over a finite set `s` to the product
+over `g • s` (`Finset.map_prod_X_sub_C_smul`). Along a homomorphism `f` into a
 domain, every root has the image of some `a ∈ s`
 (`Polynomial.exists_mem_map_eq_of_isRoot_multiset_prod_X_sub_C`).
 

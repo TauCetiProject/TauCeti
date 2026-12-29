@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Polynomial.BigOperators
 public import TauCeti.FieldTheory.Galois.FixedField
 public import TauCeti.RingTheory.Invariant.Basic
 import TauCeti.FieldTheory.Galois.IsGaloisGroup
@@ -13,9 +12,8 @@ import TauCeti.FieldTheory.Galois.IsGaloisGroup
 /-!
 # Descent of products of linear factors
 
-For an invariant extension, the product over a stable finite set descends to the base
-(`Finset.prod_X_sub_C_mem_lifts_of_forall_smul_eq`). Applied to a subgroup of field
-automorphisms, it descends to its fixed field (`Finset.prod_X_sub_C_mem_lifts_fixedField`).
+If a subgroup of field automorphisms preserves a finite set, the product of linear factors
+over that set descends to the subgroup's fixed field (`Finset.prod_X_sub_C_mem_lifts_fixedField`).
 
 ## References
 
@@ -29,15 +27,6 @@ open Polynomial IntermediateField
 open scoped Pointwise
 
 namespace Finset
-
-/-- If a group preserves a finite set and every invariant coefficient comes from the
-base, the product of the linear factors over the set lifts from the base. -/
-theorem prod_X_sub_C_mem_lifts_of_forall_smul_eq {R B G : Type*} [CommSemiring R]
-    [CommRing B] [Algebra R B] [Group G] [MulSemiringAction G B] [Algebra.IsInvariant R B G]
-    [DecidableEq B] (s : Finset B) (hs : ∀ g : G, g • s = s) :
-    ∏ y ∈ s, (X - C y) ∈ lifts (algebraMap R B) := by
-  refine TauCeti.Algebra.IsInvariant.mem_lifts (G := G) fun g ↦ ?_
-  rw [Polynomial.smul_eq_map, s.map_prod_X_sub_C_smul, hs g]
 
 variable {K L : Type*} [Field K] [Field L] [Algebra K L] [DecidableEq L]
 

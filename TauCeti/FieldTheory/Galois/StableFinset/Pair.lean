@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.Galois.StableFinset.Basic
 import Mathlib.Algebra.Pointwise.Stabilizer
+import Mathlib.RingTheory.Polynomial.Tower
 import TauCeti.FieldTheory.KrullTopology
 import TauCeti.FieldTheory.Galois.OpenSubgroup
 
@@ -46,10 +47,9 @@ private theorem isIntegral_of_mem_stable_pair [IsGaloisGroup (L ≃ₐ[K] L) K L
     rcases hst σ with h | h <;> rw [h.1, h.2]
     exact union_comm _ _
   obtain ⟨q, hq, -, hm⟩ := lifts_and_natDegree_eq_and_monic hl
-    (monic_prod_of_monic _ _ fun y _ ↦ monic_X_sub_C y)
-  refine ⟨q, hm, ?_⟩
-  rw [← eval_map, hq, eval_prod]
-  exact prod_eq_zero (mem_union_left t hx) (by simp)
+    (monic_prod_X_sub_C id (s ∪ t))
+  exact ⟨q, hm, Polynomial.aeval_root_of_mapAlg_eq_multiset_prod_X_sub_C
+    (s ∪ t).val (mem_union_left t hx) hq⟩
 
 /-- **A Galois-stable pair of finite sets.** Let `K` be the fixed field of `Gal(L/K)`,
 and let `s` and `t` be finite subsets of `L` such that each automorphism either maps `s` to `s`
