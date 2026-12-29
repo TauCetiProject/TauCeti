@@ -914,6 +914,14 @@ theorem degree_smul {σ S R : Type*} [AddCommMonoid R] [DistribSMul S R] (c : S)
     Finset.sum_subset support_smul fun j _ hj ↦ notMem_support_iff.1 hj]
   simp
 
+/-- Applying an additive map to each coefficient commutes with total degree. -/
+@[simp] theorem degree_mapRange {ι A B : Type*} [AddCommMonoid A] [AddCommMonoid B]
+    {F : Type*} [FunLike F A B] [AddMonoidHomClass F A B] (f : F) (x : ι →₀ A) :
+    (mapRange f (map_zero f) x).degree = f x.degree := by
+  -- Unfold degree to the sum of coefficients to use the mapRange summation formula.
+  change (mapRange f (map_zero f) x).sum (fun _ b ↦ b) = f (x.sum fun _ a ↦ a)
+  rw [Finsupp.sum_mapRange_index (fun _ ↦ rfl), map_finsuppSum]
+
 /-- A positive finitely supported function has positive degree. -/
 theorem degree_pos {σ R : Type*} [AddCommMonoid R] [PartialOrder R] [IsOrderedAddMonoid R]
     {f : σ →₀ R} (hf : 0 < f) : 0 < f.degree := by

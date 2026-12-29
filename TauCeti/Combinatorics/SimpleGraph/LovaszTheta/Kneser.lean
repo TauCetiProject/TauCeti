@@ -9,10 +9,10 @@ public import TauCeti.Combinatorics.SimpleGraph.Kneser
 public import TauCeti.Combinatorics.SimpleGraph.LovaszTheta.Basic
 
 import TauCeti.Combinatorics.SimpleGraph.Kneser.ErdosKoRado
+import TauCeti.Combinatorics.SimpleGraph.Kneser.RatioBound
 import TauCeti.Combinatorics.SimpleGraph.LovaszTheta.Regular
 import TauCeti.Combinatorics.SimpleGraph.LovaszTheta.Sandwich
 import TauCeti.Combinatorics.SimpleGraph.Spectrum.Johnson
-import TauCeti.Data.Nat.Choose.Basic
 
 /-!
 # The Lovász theta function of the Kneser graphs
@@ -21,14 +21,10 @@ For `2k ≤ n`, the Kneser graph `KG(n, k)` has `ϑ = C(n - 1, k - 1)`, its inde
 number. For `k ≥ 1` it is `d`-regular on `C(n, k)` vertices with `d = C(n - k, k)`
 (`TauCeti.isRegularOfDegree_kneserGraph`), and its smallest adjacency eigenvalue is
 `-s` with `s = C(n - k - 1, k - 1)` (`TauCeti.smallestEigenvalue_kneserGraph`). The ratio bound
-`SimpleGraph.lovaszTheta_mul_le` reads `ϑ (d + s) ≤ C(n, k) s`, and the identity
-(`Nat.choose_mul_choose_sub_one_eq`)
-
-`C(n, k) C(n - k - 1, k - 1) = C(n - 1, k - 1) (C(n - k, k) + C(n - k - 1, k - 1))`
-
-turns it into `ϑ ≤ C(n - 1, k - 1)`. The star of the `k`-subsets through a fixed point is an
-independent set of that size (`TauCeti.indepNum_kneserGraph`), so `α = ϑ` and the ratio bound is
-attained. The Petersen graph `KG(5, 2)` is the case `ϑ = 4`.
+`SimpleGraph.lovaszTheta_mul_le` reads `ϑ (d + s) ≤ C(n, k) s`. The independence number
+`α = C(n - 1, k - 1)` (`TauCeti.indepNum_kneserGraph`) attains the ratio bound,
+`α (d + s) = C(n, k) s` (`TauCeti.indepNum_mul_sub_smallestEigenvalue_kneserGraph`), so
+`ϑ ≤ α`, and `α ≤ ϑ` holds for every graph. The Petersen graph `KG(5, 2)` is the case `ϑ = 4`.
 
 The hypothesis `2k ≤ n` is needed: `KG(5, 3)` has no edge, so `ϑ = C(5, 3) = 10 ≠ C(4, 2)`. The
 case `k = 0` is included: `KG(n, 0)` has a single vertex, so `ϑ = 1 = C(n - 1, 0)`, with the
@@ -71,16 +67,14 @@ theorem lovaszTheta_kneserGraph (hv : 2 * k ≤ Fintype.card α) :
       Fintype.card_finset_len k
     have : Nonempty {s : Finset α | s.card = k} :=
       Fintype.card_pos_iff.1 (hcard ▸ Nat.choose_pos (by omega))
+    -- The ratio bound `ϑ (d - θₙ) ≤ C(n, k) (-θₙ)` holds for `α = C(n - 1, k - 1)` with equality.
     have h := lovaszTheta_mul_le (isRegularOfDegree_kneserGraph (α := α) hk)
-    rw [smallestEigenvalue_kneserGraph hk hv, neg_neg, hcard, sub_neg_eq_add] at h
-    have hkey : ((Fintype.card α).choose k : ℝ) * (Fintype.card α - k - 1).choose (k - 1) =
-        (Fintype.card α - 1).choose (k - 1) *
-          ((Fintype.card α - k).choose k + (Fintype.card α - k - 1).choose (k - 1)) := by
-      exact_mod_cast Nat.choose_mul_choose_sub_one_eq (by omega) (by omega)
-    rw [hkey] at h
-    have hs0 : (0 : ℝ) < (Fintype.card α - k - 1).choose (k - 1) := by
-      exact_mod_cast Nat.choose_pos (by omega)
-    exact le_of_mul_le_mul_right h (add_pos_of_nonneg_of_pos (Nat.cast_nonneg _) hs0)
+    rw [← indepNum_mul_sub_smallestEigenvalue_kneserGraph hk, indepNum_kneserGraph hv] at h
+    have hθ : 0 < ((Fintype.card α - k).choose k : ℝ) - (kneserGraph α k).smallestEigenvalue := by
+      rw [smallestEigenvalue_kneserGraph hk hv, sub_neg_eq_add]
+      exact add_pos_of_nonneg_of_pos (Nat.cast_nonneg _)
+        (Nat.cast_pos.2 (Nat.choose_pos (by omega)))
+    exact le_of_mul_le_mul_right h hθ
   · rw [← indepNum_kneserGraph hv]
     exact (kneserGraph α k).indepNum_le_lovaszTheta
 
