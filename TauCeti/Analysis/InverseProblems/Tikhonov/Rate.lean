@@ -81,13 +81,16 @@ theorem tikhonov_apply_cfc_sub {α : ℝ} (hα : 0 < α) (f : ℝ → ℝ) (w : 
   -- In the functional calculus, `α g(T) + T g(T) = α f(T)`.
   have key : α • cfc (fun t ↦ α * f t / (α + t)) T + T * cfc (fun t ↦ α * f t / (α + t)) T =
       α • cfc f T := by
-    conv_lhs => rw [← cfc_const_mul α _ T hg]; enter [2, 1]; rw [← cfc_id' ℝ T]
-    rw [← cfc_mul (fun t ↦ t) _ T continuousOn_id hg,
-      ← cfc_add (a := T) (fun t ↦ α * (α * f t / (α + t))) (fun t ↦ t * (α * f t / (α + t)))
-        (continuousOn_const.mul hg) (continuousOn_id.mul hg), ← cfc_const_mul α f T hf]
-    refine cfc_congr fun t ht ↦ ?_
-    have := (hpos t ht).ne'
-    field_simp
+    have h : cfc (fun t ↦ α * (α * f t / (α + t)) + t * (α * f t / (α + t))) T =
+        cfc (fun t ↦ α * f t) T := cfc_congr fun t ht ↦ by
+      have := (hpos t ht).ne'
+      field_simp
+    have hαg : ContinuousOn (fun t ↦ α * (α * f t / (α + t))) (spectrum ℝ T) :=
+      continuousOn_const.mul hg
+    have htg : ContinuousOn (fun t ↦ t * (α * f t / (α + t))) (spectrum ℝ T) :=
+      continuousOn_id.mul hg
+    rwa [cfc_add T _ _ hαg htg, cfc_const_mul α _ T hg, cfc_mul (fun t ↦ t) _ T continuousOn_id hg,
+      cfc_id' ℝ T, cfc_const_mul α f T hf] at h
   -- Hence `x - g(T) w` solves the regularized normal equation with datum `K x`.
   have hu := congrArg (· w) key
   simp only [add_apply, mul_apply_eq_comp, comp_apply, RCLike.real_smul_eq_coe_smul (K := 𝕜),
@@ -144,9 +147,9 @@ private theorem div_two_mul_sqrt_add_rpow_mul_eq {ν a δ : ℝ} (hν : 0 ≤ ν
   have h2 : a ^ (1 / (2 * ν + 1)) * a ^ (2 * ν / (2 * ν + 1)) = a := by
     rw [← Real.rpow_add ha, ← add_div, add_comm, div_self hp.ne', Real.rpow_one]
   rw [hα, ← Real.rpow_mul hs0.le, Real.rpow_two, Real.sqrt_sq hs0.le, hδs, h1,
-    Real.rpow_add_one hs0.ne', mul_assoc (3 / 2), ← mul_assoc (a ^ _), h2]
+    Real.rpow_add_one hs0.ne']
   field_simp
-  ring
+  linear_combination -3 * h2
 
 /-- **Convergence rates of Tikhonov regularization under a source condition.** Let
 `x = (K* K)^ν w` with `0 ≤ ν ≤ 1`. Then for every `α > 0` the exact-data error
