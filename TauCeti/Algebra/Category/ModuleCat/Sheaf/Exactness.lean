@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Grp.Abelian
-public import Mathlib.Algebra.Category.ModuleCat.Descent
 public import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Limits
@@ -15,9 +14,12 @@ public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.SheafOfModules
 public import Mathlib.CategoryTheory.Abelian.Exact
 public import Mathlib.CategoryTheory.Adjunction.FullyFaithfulLimits
+public import Mathlib.CategoryTheory.Preadditive.Injective.Preserves
 public import Mathlib.CategoryTheory.Sites.Abelian
 public import Mathlib.CategoryTheory.Sites.Adjunction
 public import Mathlib.CategoryTheory.Sites.EpiMono
+public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
+public import TauCeti.CategoryTheory.Sites.ComposeAndSheafify
 public import TauCeti.CategoryTheory.Sites.Preadditive
 public import TauCeti.CategoryTheory.Sites.Limits
 public import TauCeti.CategoryTheory.Sites.Whiskering
@@ -35,8 +37,9 @@ sheaves of modules to short exact sequences of abelian sheaves.
 For module-valued sheaves, extension of scalars is Mathlib's `Sheaf.composeAndSheafify`
 applied to `ModuleCat.extendScalars`. It is a left adjoint by `Sheaf.adjunction`, and for
 a flat coefficient map it also preserves finite limits, hence is exact. The flatness input is
-Mathlib's `ModuleCat.preservesFiniteLimits_extendScalars_of_flat`; inclusion of sheaves,
-sectionwise composition and sheafification then preserve the required finite limits.
+`RingHom.Flat.preservesHomology_extendScalars`, which works across coefficient universes.
+Inclusion of sheaves, sectionwise composition and sheafification then preserve the required
+finite limits.
 
 ## Main declarations
 
@@ -67,6 +70,10 @@ sectionwise composition and sheafification then preserve the required finite lim
   `RingHom.shortExact_map_composeAndSheafify_extendScalars_of_flat`: sheafifying sectionwise
   scalar extension preserves finite limits and short exact sequences when the coefficient
   map is flat.
+* Restriction of scalars on sheaves is exact, and along a flat map it preserves injectives.
+  In particular one can forget the module structure of an injective sheaf over a flat
+  `ℤ`-algebra. These change-of-coefficients results adapt the approach in HodgeConjecture
+  PR #184, `Mathlib/Algebra/Category/ModuleCat/Sheaf/ChangeOfRings.lean`.
 
 ## Implementation notes
 
@@ -213,26 +220,72 @@ end CategoryTheory.Sheaf
 namespace RingHom
 
 variable {C : Type u} [Category.{w} C] {J : GrothendieckTopology C}
-  {R S : Type v} [CommRing R] [CommRing S]
+  {R : Type v'} {S : Type v} [CommRing R] [CommRing S]
+
+/-- Restriction of scalars on sheaves is right exact. Its sectionwise definition agrees
+with sheafified restriction, which is left adjoint to sectionwise coextension. -/
+lemma preservesFiniteColimits_sheafCompose_restrictScalars (φ : R →+* S)
+    [HasWeakSheafify J (ModuleCat.{max v' v} R)] :
+    PreservesFiniteColimits (sheafCompose J (ModuleCat.restrictScalars.{max v' v} φ)) :=
+  preservesFiniteColimits_of_natIso
+    (Sheaf.composeAndSheafifyIsoSheafCompose J (ModuleCat.restrictScalars.{max v' v} φ))
 
 /-- Extension of scalars on sheaves, formed by sheafifying the sectionwise tensor product,
 preserves finite limits when the coefficient ring map is flat. No flatness is needed for
 preservation of colimits: this functor is already a left adjoint by `Sheaf.adjunction`. -/
 lemma preservesFiniteLimits_composeAndSheafify_extendScalars_of_flat
-    (φ : R →+* S) (hφ : φ.Flat) [HasSheafify J (ModuleCat.{v} S)] :
-    PreservesFiniteLimits (Sheaf.composeAndSheafify J (ModuleCat.extendScalars φ)) := by
-  have := ModuleCat.preservesFiniteLimits_extendScalars_of_flat hφ
-  infer_instance
+    (φ : R →+* S) (hφ : φ.Flat) [HasSheafify J (ModuleCat.{max v' v} S)] :
+    PreservesFiniteLimits
+      (Sheaf.composeAndSheafify J (ModuleCat.extendScalars.{v', v, max v' v} φ)) := by
+  have : (ModuleCat.extendScalars.{v', v, max v' v} φ).PreservesHomology :=
+    hφ.preservesHomology_extendScalars
+  have := Functor.preservesFiniteLimits_of_preservesHomology
+    (ModuleCat.extendScalars.{v', v, max v' v} φ)
+  exact Sheaf.preservesFiniteLimits_composeAndSheafify J
+    (ModuleCat.extendScalars.{v', v, max v' v} φ)
 
 /-- Flat extension of scalars carries short exact sequences of module-valued sheaves to
 short exact sequences. Extension is sheafified; sections themselves need not form an exact
 sequence on the right. -/
 theorem shortExact_map_composeAndSheafify_extendScalars_of_flat
-    (φ : R →+* S) (hφ : φ.Flat) [HasSheafify J (ModuleCat.{v} S)]
-    {T : ShortComplex (Sheaf J (ModuleCat.{v} R))} (hT : T.ShortExact) :
-    (T.map (Sheaf.composeAndSheafify J (ModuleCat.extendScalars φ))).ShortExact := by
-  have := φ.preservesFiniteLimits_composeAndSheafify_extendScalars_of_flat (J := J) hφ
+    (φ : R →+* S) (hφ : φ.Flat) [HasSheafify J (ModuleCat.{max v' v} S)]
+    {T : ShortComplex (Sheaf J (ModuleCat.{max v' v} R))} (hT : T.ShortExact) :
+    (T.map (Sheaf.composeAndSheafify J
+      (ModuleCat.extendScalars.{v', v, max v' v} φ))).ShortExact := by
+  have : PreservesFiniteLimits
+      (Sheaf.composeAndSheafify J (ModuleCat.extendScalars.{v', v, max v' v} φ)) :=
+    φ.preservesFiniteLimits_composeAndSheafify_extendScalars_of_flat (J := J) hφ
   exact hT.map_of_exact _
+
+/-- For a flat coefficient map, restricting scalars preserves injective sheaves. The left
+adjoint is sheafified extension of scalars, which preserves monomorphisms by flatness. -/
+theorem preservesInjectiveObjects_sheafCompose_restrictScalars_of_flat
+    (φ : R →+* S) (hφ : φ.Flat) [HasSheafify J (ModuleCat.{max v' v} S)] :
+    (sheafCompose J (ModuleCat.restrictScalars.{max v' v} φ)).PreservesInjectiveObjects := by
+  have : PreservesFiniteLimits
+      (Sheaf.composeAndSheafify J (ModuleCat.extendScalars.{v', v, max v' v} φ)) :=
+    φ.preservesFiniteLimits_composeAndSheafify_extendScalars_of_flat (J := J) hφ
+  exact Functor.preservesInjectiveObjects_of_adjunction_of_preservesMonomorphisms
+    (Sheaf.adjunction J (ModuleCat.extendRestrictScalarsAdj φ))
+
+/-- Forgetting the scalar action preserves injective sheaves over a flat `ℤ`-algebra.
+The second step, from sheaves of `ℤ`-modules to abelian sheaves, uses the equivalence of
+the coefficient categories. -/
+theorem preservesInjectiveObjects_sheafCompose_forget₂_of_flat
+    (hS : (algebraMap ℤ S).Flat) [HasSheafify J (ModuleCat.{v} S)]
+    [HasSheafify J (ModuleCat.{v} ℤ)]
+    [J.HasSheafCompose (forget₂ (ModuleCat.{v} S) AddCommGrpCat.{v})]
+    [J.HasSheafCompose (forget₂ (ModuleCat.{v} ℤ) AddCommGrpCat.{v})] :
+    (sheafCompose J (forget₂ (ModuleCat.{v} S) AddCommGrpCat.{v})).PreservesInjectiveObjects := by
+  let F := forget₂ (ModuleCat.{v} ℤ) AddCommGrpCat.{v}
+  have : (sheafCompose J F).PreservesInjectiveObjects :=
+    Functor.preservesInjectiveObjects_of_adjunction_of_preservesMonomorphisms
+      (Sheaf.adjunction J F.asEquivalence.symm.toAdjunction)
+  have := preservesInjectiveObjects_sheafCompose_restrictScalars_of_flat
+    (J := J) (algebraMap ℤ S) hS
+  change (sheafCompose J (ModuleCat.restrictScalars.{v} (algebraMap ℤ S)) ⋙
+    sheafCompose J F).PreservesInjectiveObjects
+  infer_instance
 
 end RingHom
 
