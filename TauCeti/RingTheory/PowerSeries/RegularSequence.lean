@@ -16,8 +16,8 @@ import TauCeti.RingTheory.Regular.RegularSequence
 
 Let `R` be a commutative ring. Since `R⟦X⟧ ⧸ (X)` is `R`, a sequence `X, f₁, …, fₙ` in `R⟦X⟧` is
 weakly regular if and only if the constant coefficients of `f₁, …, fₙ` form a weakly regular
-sequence in `R` (`PowerSeries.isWeaklyRegular_X_cons_iff`). For example, `(X, p)` is a weakly regular pair in
-`ℤ_p⟦X⟧`.
+sequence in `R` (`PowerSeries.isWeaklyRegular_X_cons_iff`). For example, `(X, p)` is a weakly
+regular pair in `ℤ_p⟦X⟧`.
 -/
 
 public section

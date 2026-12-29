@@ -106,8 +106,8 @@ theorem adicCompletion_span_pair :
     _).mp h'
 
 /-- Let `(a, b)` be a weakly regular pair on `M`, and let `c` be an element with `(a, c) = (a, b)`.
-Then `c` is regular on the `(a, b)`-adic completion of `M`, because `(a, c)` is a weakly regular pair
-too. -/
+Then `c` is regular on the `(a, b)`-adic completion of `M`, because `(a, c)` is a weakly regular
+pair too. -/
 theorem isSMulRegular_adicCompletion_of_span_eq {c : R}
     (hc : Ideal.span {a, b} = Ideal.span {a, c}) :
     IsSMulRegular (AdicCompletion (Ideal.span {a, b}) M) c := by

@@ -19,7 +19,8 @@ the product of every `m` consecutive terms of `a`
 shows for instance that a module that is derived complete along `q ^ m - 1` for some `m ≥ 1` has
 vanishing `lim` and `lim¹` for the tower `M ←(q - 1) M ←(q² - 1) M ← ⋯`, although its transitions
 are not individually multiples of `q ^ m - 1`. Applied to constant sequences, it also shows that
-derived `I`-completeness depends only on the radical of `I` (`TauCeti.isDerivedComplete_radical_iff`).
+derived `I`-completeness depends only on the radical of `I`
+(`TauCeti.isDerivedComplete_radical_iff`).
 
 ## Implementation notes
 
