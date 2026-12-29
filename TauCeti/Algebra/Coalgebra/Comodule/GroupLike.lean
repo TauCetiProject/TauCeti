@@ -40,6 +40,8 @@ spaces, while this one builds a comodule from a basis equipped with a prescribed
 
 * `TauCeti.Comodule.coefficientMatrix_ofGroupLike`: the coefficient matrix of a group-like basis
   is diagonal.
+* `TauCeti.Comodule.corestrict_eq_ofWeights`: corestriction along a morphism to a group algebra
+  which makes the coefficient matrix diagonal is the comodule with the diagonal weights.
 * `TauCeti.Comodule.basis_mem_weightSpace_ofWeights`: the `x`-th basis vector has weight `wt x`.
 * `TauCeti.Comodule.mem_weightSpace_ofWeights_iff`: a vector has weight `g` exactly when every
   basis vector in its support has weight `g`.
@@ -216,6 +218,24 @@ theorem coefficientMatrix_ofWeights [DecidableEq η] (b : Module.Basis η R M) (
     coefficientMatrix (C := MonoidAlgebra R G) b =
       Matrix.diagonal fun x => MonoidAlgebra.single (wt x) (1 : R) :=
   coefficientMatrix_ofGroupLike b _ _
+
+/-- **A corestricted comodule with diagonal coefficient matrix is a weight comodule.** If a
+coalgebra morphism `f : C → R[G]` sends the coefficient matrix of a `C`-comodule in a finite basis
+`b` to the diagonal matrix of the characters `wt x`, then corestriction along `f` gives the
+comodule in which `b x` has weight `wt x`. -/
+theorem corestrict_eq_ofWeights [Finite η] [DecidableEq η] [Comodule R C M]
+    (b : Module.Basis η R M) (f : C →ₗc[R] MonoidAlgebra R G) (wt : η → G)
+    (h : (coefficientMatrix (C := C) b).map f =
+      Matrix.diagonal fun x ↦ MonoidAlgebra.single (wt x) 1) :
+    Corestrict f = ofWeights b wt := by
+  let _ := Fintype.ofFinite η
+  refine Comodule.ext (b.ext fun j ↦ ?_)
+  let _ : Comodule R (MonoidAlgebra R G) M := Corestrict f
+  rw [ofWeights_coact_basis, coact_basis_eq_sum_coefficientMatrix, coefficientMatrix_corestrict, h,
+    Finset.sum_eq_single j, Matrix.diagonal_apply_eq]
+  · intro i _ hij
+    rw [Matrix.diagonal_apply_ne _ hij, TensorProduct.tmul_zero]
+  · exact fun hj ↦ absurd (Finset.mem_univ j) hj
 
 end MonoidAlgebra
 
