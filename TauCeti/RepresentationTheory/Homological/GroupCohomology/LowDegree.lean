@@ -29,6 +29,9 @@ to the restricted sequence and retains the quotient-group action.
 
 Conversely, if `H¹(G, X₂) = 0` and `X₂ → X₃` is surjective on invariants, then `H¹(G, X₁) = 0`.
 
+It evaluates the `2`-cocycle that Mathlib's `groupCohomology.cocyclesOfIsMulCocycle₂` makes of a
+multiplicative one.
+
 Finally, it records an identity satisfied by a `2`-cocycle `f` of a monoid along two adjacent
 commuting squares `d * a' = a * d₁` and `d₁ * b' = b * d₂`: three instances of the cocycle law
 express `d • f (a', b')` through the values of `f` at the sides and diagonals of the squares.
@@ -52,6 +55,8 @@ explicit coboundary.
 * `TauCeti.groupCohomology.shortExact_map_quotientToInvariantsFunctor`: taking `S`-invariants
   preserves a short exact sequence whose kernel `X₁` has `H¹(S, X₁) = 0`.
 * `Rep.h2Representative`: a chosen two-cocycle representing a class in `H²`.
+* `groupCohomology.coe_cocyclesOfIsMulCocycle₂`: the values of the `2`-cocycle of a multiplicative
+  `2`-cocycle.
 * `TauCeti.groupCohomology.smul_map_eq_of_isCocycle₂_of_mul_eq_mul`: the `2`-cocycle identity
   along two adjacent commuting squares.
 * `TauCeti.groupCohomology.apply_mul_snd_of_isCocycle₂_of_vanishing`,
@@ -85,6 +90,18 @@ theorem H2π_h2Representative (A : Rep k G) (u : groupCohomology A 2) :
     ((ModuleCat.epi_iff_surjective (groupCohomology.H2π A)).mp inferInstance u)
 
 end Rep
+
+namespace groupCohomology
+
+/-- The `2`-cocycle that Mathlib makes of a multiplicative `2`-cocycle `f` takes the value `f p`,
+read in `Additive M`, at `p`. -/
+@[simp]
+theorem coe_cocyclesOfIsMulCocycle₂ {G M : Type} [Group G] [CommGroup M] [MulDistribMulAction G M]
+    {f : G × G → M} (hf : IsMulCocycle₂ f) :
+    ⇑(cocyclesOfIsMulCocycle₂ hf) = fun p : G × G ↦ Additive.ofMul (f p) :=
+  (rfl)
+
+end groupCohomology
 
 namespace TauCeti.groupCohomology
 
