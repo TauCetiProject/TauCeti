@@ -9,8 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Center.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Rational
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.GroupLike
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Regular
+import TauCeti.Algebra.AlgebraicGroup.Product.Homomorphism
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.SlopeSpace.Basic
-import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.InnerTwist
 import TauCeti.Algebra.Bialgebra.Hom.Basic
 
 /-!
@@ -74,9 +74,7 @@ open scoped TensorProduct
 
 namespace TauCeti.MaxUnramifiedCompletion.KottwitzSet
 
-universe u
-
-variable {E : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
+variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E]
 
 section Semiring
@@ -191,6 +189,34 @@ section Commutative
 variable {H : Type*} [CommSemiring H] [HopfAlgebra E H] [Coalgebra.IsCocomm E H]
   {x : KottwitzSet E H}
 
+open Bialgebra.TensorProduct in
+/-- For a commutative group, the Newton kernel is closed under products. -/
+theorem mul_mem_newtonKernel {y : KottwitzSet E H} (hx : x ∈ newtonKernel E H)
+    (hy : y ∈ newtonKernel E H) : x * y ∈ newtonKernel E H := by
+  obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ x
+  obtain ⟨c, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ y
+  -- The point `t = (b, c)` of `G × G` has trivial Newton morphism, since its components do.
+  obtain ⟨t, ht⟩ := AffineGroup.Product.pointsMulEquiv.surjective (b, c)
+  rw [AffineGroup.Product.pointsMulEquiv_apply, Prod.mk.injEq] at ht
+  obtain ⟨rfl, rfl⟩ := ht
+  have key : (.mk _ t : KottwitzSet E (H ⊗[E] H)) ∈ newtonKernel E (H ⊗[E] H) := by
+    rw [mk_mem_newtonKernel_iff] at hx hy ⊢
+    refine baseChange_bialgHom_ext ?_ ?_
+    · rw [newtonHom_comp_map, hx, BialgHom.unitBialgHom_comp_counitBialgHom_comp]
+    · rw [newtonHom_comp_map, hy, BialgHom.unitBialgHom_comp_counitBialgHom_comp]
+  -- Multiplication `G × G → G` is a homomorphism, and it sends `t` to `b * c`.
+  have hmul : BialgHom.mapDomain (Bialgebra.comulBialgHom E H) t =
+      BialgHom.mapDomain includeLeft t * BialgHom.mapDomain includeRight t := by
+    have hl : projectLeft.comp (Bialgebra.comulBialgHom E H) = .id E H :=
+      BialgHom.ext projectLeft_comul
+    have hr : projectRight.comp (Bialgebra.comulBialgHom E H) = .id E H :=
+      BialgHom.ext projectRight_comul
+    rw [← AffineGroup.Product.mapDomain_projectLeft_mul_projectRight, hl, hr,
+      BialgHom.mapDomain_id, MonoidHom.id_apply, MonoidHom.id_apply]
+  rw [← AlgHom.TwistedConjClasses.mkHom_apply, ← AlgHom.TwistedConjClasses.mkHom_apply, ← map_mul,
+    ← hmul, AlgHom.TwistedConjClasses.mkHom_apply, ← AlgHom.TwistedConjClasses.mapDomain_mk]
+  exact BialgHom.mapDomain_mem_newtonKernel _ key
+
 /-- For a commutative group, a class is in the Newton kernel exactly when its inverse is. -/
 @[simp]
 theorem inv_mem_newtonKernel_iff : x⁻¹ ∈ newtonKernel E H ↔ x ∈ newtonKernel E H := by
@@ -218,20 +244,6 @@ theorem pow_mem_newtonKernel_iff {n : ℕ} (hn : n ≠ 0) :
 theorem _root_.IsOfFinOrder.mem_newtonKernel (hx : IsOfFinOrder x) : x ∈ newtonKernel E H := by
   obtain ⟨n, hn, h⟩ := isOfFinOrder_iff_pow_eq_one.1 hx
   exact (pow_mem_newtonKernel_iff hn.ne').1 (h ▸ one_mem_newtonKernel E H)
-
-/-- For a commutative group, the Newton kernel is closed under products. -/
-theorem mul_mem_newtonKernel {H : Type u} [CommRing H] [HopfAlgebra E H] [Coalgebra.IsCocomm E H]
-    {x y : KottwitzSet E H} (hx : x ∈ newtonKernel E H) (hy : y ∈ newtonKernel E H) :
-    x * y ∈ newtonKernel E H := by
-  obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ x
-  obtain ⟨c, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ y
-  rw [mk_mem_newtonKernel_iff] at hx hy
-  rw [← AlgHom.TwistedConjClasses.mkHom_apply, ← AlgHom.TwistedConjClasses.mkHom_apply, ← map_mul,
-    AlgHom.TwistedConjClasses.mkHom_apply, mk_mem_newtonKernel_iff]
-  refine BialgHom.coe_toAlgHom_injective (toConv_injective ?_)
-  refine (toConv_newtonHom_mul b c).trans ?_
-  rw [hx, hy, ← ofConv_toConv (BialgHom.comp _ _), ← BialgHom.convOne_def,
-    BialgHom.toAlgHom_convOne, one_mul]
 
 end Commutative
 
