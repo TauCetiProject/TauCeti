@@ -10,10 +10,11 @@ public import Mathlib.RingTheory.Valuation.RamificationGroup
 public import TauCeti.RingTheory.Valuation.Center
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.RingTheory.Unramified.Diagonal
+import TauCeti.RingTheory.Unramified.LocalRing
 import TauCeti.RingTheory.Valuation.Ramification.Group
 
 /-!
-# Inertia fixes the subextensions unramified at the centre
+# Valuation subrings centred at an unramified prime
 
 Let `S` be an `R`-algebra essentially of finite type, `Ω` a field over `S` and `A` a valuation
 subring of `Ω` centred at a prime `w` of `S` at which `S/R` is unramified. Then the inertia group of
@@ -23,6 +24,10 @@ field `K` of `S`, an extension of `F`, it lies in the image of `Gal(Ω/K)` in `G
 (`ValuationSubring.IsCenteredAt.map_inertiaSubgroup_le_range_restrictScalarsHom`). For an extension
 `K/F` of number fields, `R` and `S` are the rings of integers. The extension `K/F` need not be
 normal.
+
+If moreover `S` is a Noetherian domain and `w` lies over a principal prime `(t)` of `R`, the value
+at `A` of a nonzero element of `S` is a power of the value of `t`
+(`ValuationSubring.IsCenteredAt.exists_valuation_algebraMap_eq_pow`).
 
 An element `σ` of the inertia group gives two `R`-algebra maps from `S` to `A`, the structure map
 and its composite with `σ`, which agree modulo the maximal ideal of `A`. As `S/R` is unramified at
@@ -104,5 +109,38 @@ theorem map_inertiaSubgroup_le_range_restrictScalarsHom {K : Type*} [Field K] [A
   obtain ⟨a, b, -, rfl⟩ := IsFractionRing.div_surjective S x
   simp only [map_div₀, ← IsScalarTower.algebraMap_apply S K Ω,
     hA.apply_algebraMap_of_mem_map_inertiaSubgroup hw hσ]
+
+/-- **Values at an unramified centre.** Let `S` be a Noetherian domain and let `A` be centred at a
+prime `w` of `S` that lies over the principal ideal `(t)` of `R` and is unramified over `R`. Then
+the value at `A` of a nonzero element of `S` is a power of the value of `t`. -/
+theorem exists_valuation_algebraMap_eq_pow [IsScalarTower R S Ω] [IsDomain S] [IsNoetherianRing S]
+    (hA : A.IsCenteredAt w) (hw : Algebra.IsUnramifiedAt R w) (t : R)
+    [w.LiesOver (Ideal.span {t})] {s : S} (hs : s ≠ 0) :
+    ∃ k : ℕ, A.valuation (algebraMap S Ω s) = A.valuation (algebraMap R Ω t) ^ k := by
+  let Sw := Localization.AtPrime w
+  have hle : w.primeCompl ≤ nonZeroDivisors S := w.primeCompl_le_nonZeroDivisors
+  have hinj : Function.Injective (algebraMap S Sw) := IsLocalization.injective Sw hle
+  have : IsDomain Sw := IsLocalization.isDomain_localization hle
+  have : IsNoetherianRing Sw := IsLocalization.isNoetherianRing w.primeCompl Sw inferInstance
+  have hmax : IsLocalRing.maximalIdeal Sw = Ideal.span {algebraMap R Sw t} :=
+    Algebra.IsUnramifiedAt.maximalIdeal_eq_span_singleton t w
+  have hnu : ¬ IsUnit (algebraMap R Sw t) := by
+    rw [← _root_.mem_nonunits_iff, ← IsLocalRing.mem_maximalIdeal, hmax]
+    exact Ideal.mem_span_singleton_self _
+  -- in the local ring at `w`, `s` is a power of `t` times a unit `a / b`
+  obtain ⟨u, hsu, hu⟩ := (FiniteMultiplicity.of_not_isUnit hnu
+    ((map_ne_zero_iff _ hinj).2 hs)).exists_eq_pow_mul_and_not_dvd
+  set m := multiplicity (algebraMap R Sw t) (algebraMap S Sw s)
+  rw [← Ideal.mem_span_singleton, ← hmax] at hu
+  obtain ⟨a, b, rfl⟩ := IsLocalization.exists_mk'_eq w.primeCompl u
+  have ha : a ∉ w := fun h ↦ hu <| (IsLocalization.AtPrime.mk'_mem_maximal_iff Sw w a b).2 h
+  have h : s * b = algebraMap R S t ^ m * a := hinj <| by
+    rw [map_mul, map_mul, map_pow, ← IsScalarTower.algebraMap_apply, hsu, mul_assoc,
+      IsLocalization.mk'_spec]
+  refine ⟨m, ?_⟩
+  have h := congrArg (fun x ↦ A.valuation (algebraMap S Ω x)) h
+  simpa only [map_mul, map_pow, ← IsScalarTower.algebraMap_apply, mul_one,
+    (hA.valuation_algebraMap_eq_one_iff _).2 ha,
+    (hA.valuation_algebraMap_eq_one_iff _).2 b.property] using h
 
 end ValuationSubring.IsCenteredAt

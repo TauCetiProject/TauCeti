@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SierpinskiGasket.Neighbors
 public import TauCeti.Combinatorics.ElectricalNetwork.RandomWalk
 public import TauCeti.Probability.MarkovChain.MeanHittingTime.Basic
 public import TauCeti.Probability.MarkovChain.Reachability
+public import TauCeti.Probability.Process.HittingTime.Disjoint
 
 /-!
 # The simple random walk on the level graphs of the Sierpiński gasket
@@ -22,10 +23,16 @@ every other vertex. `walkLaw n x` is the law of its path started at `x`, a proba
 paths `ℕ → V_n`. Almost every path moves along an edge at every step
 (`ae_walkLaw_forall_mem_edges`), in particular to a different vertex.
 
+The vertices of level `m ≤ n` are vertices of level `n`. They form the set `levelSet m n`, on which
+the walk of level `n` is watched to compare it with the walk of level `m`. Watched on all the
+vertices of its own level, the walk makes its successive disjoint hits at the times `0, 1, 2, …`
+(`ae_walkLaw_disjointHits_levelSet_self`).
+
 `crossingTime n ω` is the first time at which the path `ω` is at the corner `p₁` or at the corner
 `p₂`, or `⊤` if there is none. Its mean under the path law is the mean hitting time of
 `{p₁, p₂}` by the walk (`lintegral_crossingTime`). On the triangle `G₀`, the walk started at `p₀`
-crosses in one step (`map_crossingTime_zero`).
+crosses in one step (`ae_walkLaw_crossingTime_zero`, `map_crossingTime_zero`). To compare the
+crossing times of different levels one divides them by `5^n`, which gives `scaledCrossingTime n`.
 
 These walks are the objects of Barlow's construction of Brownian motion on the gasket from its
 graph approximations. There (Barlow, Lemma 2.15 and Proposition 2.17), watched on the vertices
@@ -38,7 +45,9 @@ generation `n` of the Galton–Watson process whose offspring law is
 
 * `TauCeti.SierpinskiGasket.walkLaw n x`: the path law of the simple random walk on the level-`n`
   graph started at `x`.
+* `TauCeti.SierpinskiGasket.levelSet m n`: the points of `V_m` as a set of vertices of level `n`.
 * `TauCeti.SierpinskiGasket.crossingTime n ω`: the first time at which `ω` is at `p₁` or `p₂`.
+* `TauCeti.SierpinskiGasket.scaledCrossingTime n ω`: the crossing time divided by `5^n`.
 
 ## Main results
 
@@ -48,7 +57,11 @@ generation `n` of the Galton–Watson process whose offspring law is
   over the neighbours.
 * `TauCeti.SierpinskiGasket.ae_walkLaw_forall_mem_edges`: almost surely the walk moves along an
   edge at every step.
-* `TauCeti.SierpinskiGasket.map_crossingTime_zero`: on the triangle the crossing time from `p₀`
+* `TauCeti.SierpinskiGasket.ae_walkLaw_disjointHits_levelSet_self`: watched on all the vertices of
+  its own level, the walk makes its successive disjoint hits at the times `0, 1, 2, …`.
+* `TauCeti.SierpinskiGasket.isStoppingTime_crossingTime`: the crossing time is a stopping time.
+* `TauCeti.SierpinskiGasket.ae_walkLaw_crossingTime_zero` and
+  `TauCeti.SierpinskiGasket.map_crossingTime_zero`: on the triangle the crossing time from `p₀`
   is `1`.
 
 ## References
@@ -143,6 +156,39 @@ theorem ae_walkLaw_forall_apply_succ_ne (x : ↥(vertices n)) :
   filter_upwards [ae_walkLaw_forall_mem_edges x] with ω hω k hk
   exact mk_self_notMem_edges n _ (hk ▸ hω k)
 
+/-! ### The vertices of a lower level -/
+
+/-- The points of `V_m` as a set of vertices of the level-`n` graph. -/
+def levelSet (m n : ℕ) : Set ↥(vertices n) :=
+  {y | (y : Plane) ∈ vertices m}
+
+@[simp]
+theorem mem_levelSet {m n : ℕ} {y : ↥(vertices n)} :
+    y ∈ levelSet m n ↔ (y : Plane) ∈ vertices m := .rfl
+
+/-- The sets `V_m`, read among the vertices of level `n`, increase with `m`. -/
+theorem monotone_levelSet (n : ℕ) : Monotone fun m ↦ levelSet m n :=
+  fun _ _ h _ hy ↦ monotone_vertices h hy
+
+/-- Every vertex of level `n` is a vertex of each higher level `m`. -/
+theorem levelSet_eq_univ {m n : ℕ} (h : n ≤ m) : levelSet m n = univ :=
+  eq_univ_of_forall fun y ↦ monotone_vertices h y.property
+
+@[simp]
+theorem levelSet_self (n : ℕ) : levelSet n n = univ :=
+  levelSet_eq_univ le_rfl
+
+/-- The corners are in every `levelSet m n`. -/
+theorem cornerVertex_mem_levelSet (m n : ℕ) (i : Fin 3) : cornerVertex n i ∈ levelSet m n := by
+  simp
+
+/-- **The walk watched on its own level.** Since every step moves to a different vertex, the
+successive disjoint hits of the set of all vertices are the times `0, 1, 2, …`, almost surely. -/
+theorem ae_walkLaw_disjointHits_levelSet_self (x : ↥(vertices n)) :
+    ∀ᵐ ω ∂walkLaw n x, ∀ k, disjointHits (levelSet n n) ω k = k := by
+  filter_upwards [ae_walkLaw_forall_apply_succ_ne x] with ω hω
+  exact disjointHits_eq_natCast (fun k ↦ by simp) hω
+
 /-! ### The crossing time -/
 
 /-- The crossing time of the level-`n` graph: the first time `t ≥ 0` at which the path `ω` is at
@@ -154,10 +200,29 @@ theorem crossingTime_def (n : ℕ) (ω : ℕ → ↥(vertices n)) :
     crossingTime n ω = Function.hittingAfter ω {cornerVertex n 1, cornerVertex n 2} 0 :=
   (rfl)
 
-@[fun_prop]
-theorem measurable_crossingTime (n : ℕ) : Measurable (crossingTime n) := by
+/-- The crossing time is a stopping time of the coordinate filtration. -/
+theorem isStoppingTime_crossingTime (n : ℕ) :
+    IsStoppingTime (Filtration.piLE (X := fun _ : ℕ ↦ ↥(vertices n))) (crossingTime n) := by
   rw [funext (crossingTime_def n)]
-  exact measurable_hittingAfter_coord (Set.toFinite _).measurableSet 0
+  exact Filtration.adapted_piLE.isStoppingTime_hittingAfter (toFinite _).measurableSet
+
+@[fun_prop]
+theorem measurable_crossingTime (n : ℕ) : Measurable (crossingTime n) :=
+  (isStoppingTime_crossingTime n).measurable'
+
+/-- The crossing time divided by `5^n`, read as `0` when the crossing time is `⊤`. -/
+def scaledCrossingTime (n : ℕ) (ω : ℕ → ↥(vertices n)) : ℝ :=
+  ((crossingTime n ω).untopD 0 : ℕ) / 5 ^ n
+
+theorem scaledCrossingTime_def (n : ℕ) (ω : ℕ → ↥(vertices n)) :
+    scaledCrossingTime n ω = ((crossingTime n ω).untopD 0 : ℕ) / 5 ^ n :=
+  (rfl)
+
+@[fun_prop]
+theorem measurable_scaledCrossingTime (n : ℕ) : Measurable (scaledCrossingTime n) := by
+  rw [funext (scaledCrossingTime_def n)]
+  exact (measurable_of_countable fun t : WithTop ℕ ↦ ((t.untopD 0 : ℕ) : ℝ) / 5 ^ n).comp
+    (measurable_crossingTime n)
 
 /-- The mean crossing time of the walk started at `x` is the mean hitting time of `{p₁, p₂}`. -/
 theorem lintegral_crossingTime (n : ℕ) (x : ↥(vertices n)) :
@@ -166,29 +231,23 @@ theorem lintegral_crossingTime (n : ℕ) (x : ↥(vertices n)) :
         {cornerVertex n 1, cornerVertex n 2} := by
   simp_rw [Kernel.meanHittingTime_def, walkLaw_def, crossingTime_def]
 
-/-- On the triangle, the walk started at `p₀` reaches `p₁` or `p₂` at time `1`. -/
+/-- On the triangle, the walk started at `p₀` is almost surely at `p₁` or `p₂` after one step. -/
+theorem ae_walkLaw_crossingTime_zero :
+    ∀ᵐ ω ∂walkLaw 0 (cornerVertex 0 0), crossingTime 0 ω = 1 := by
+  filter_upwards [ae_walkLaw_apply_zero (cornerVertex 0 0),
+    ae_walkLaw_forall_mem_edges (cornerVertex 0 0)] with ω h0 hω
+  have h1 := mem_neighbors.2 (hω 0)
+  rw [h0, coe_cornerVertex, neighbors_zero_corner] at h1
+  rw [crossingTime_def, ← Nat.cast_one, Function.hittingAfter_eq_natCast_iff]
+  refine ⟨zero_le_one, ?_, fun j hj ↦ ?_⟩
+  · simpa [Subtype.ext_iff] using h1
+  · obtain rfl : j = 0 := Nat.lt_one_iff.1 hj.2
+    simp [h0, Subtype.ext_iff, corner_injective.eq_iff]
+
+/-- On the triangle, the crossing time of the walk started at `p₀` has the point mass at `1` as
+law. -/
 theorem map_crossingTime_zero :
     (walkLaw 0 (cornerVertex 0 0)).map (crossingTime 0) = Measure.dirac 1 := by
-  have h : ∀ᵐ ω ∂walkLaw 0 (cornerVertex 0 0), crossingTime 0 ω = 1 := by
-    filter_upwards [ae_walkLaw_apply_zero (cornerVertex 0 0),
-      ae_walkLaw_forall_apply_succ_ne (cornerVertex 0 0)] with ω h0 hne
-    -- The only vertices of `G₀` are the three corners, and the first step leaves `p₀`.
-    have h1 : ω 1 ∈ ({cornerVertex 0 1, cornerVertex 0 2} : Set ↥(vertices 0)) := by
-      obtain ⟨i, hi⟩ := exists_cornerVertex_eq_iff.2 (ω 1).property
-      have hi0 : i ≠ 0 := by
-        rintro rfl
-        exact hne 0 (by rw [zero_add, h0, hi])
-      rw [← hi, Set.mem_insert_iff, Set.mem_singleton_iff]
-      fin_cases i <;> simp at hi0 ⊢
-    have h0' : ω 0 ∉ ({cornerVertex 0 1, cornerVertex 0 2} : Set ↥(vertices 0)) := by
-      simp [h0, Subtype.ext_iff, corner_injective.eq_iff]
-    rw [crossingTime_def]
-    refine le_antisymm
-      ((Function.hittingAfter_le_of_mem zero_le_one h1).trans_eq WithTop.coe_one)
-      (Function.le_hittingAfter_iff.2 fun s _ hs => ?_)
-    rcases Nat.eq_zero_or_pos s with rfl | hs'
-    · exact absurd hs h0'
-    · exact WithTop.one_le_coe.2 hs'
-  rw [Measure.map_congr h, Measure.map_const, measure_univ, one_smul]
+  rw [Measure.map_congr ae_walkLaw_crossingTime_zero, Measure.map_const, measure_univ, one_smul]
 
 end TauCeti.SierpinskiGasket

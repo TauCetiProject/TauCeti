@@ -39,6 +39,8 @@ contain a primitive `pⁱ`-th root of unity for every `i`, even if `L` contains 
 
 * `TauCeti.cyclotomicCharacter_eq_one_of_not_forall_isPrimitiveRoot`: the cyclotomic character of
   a domain lacking a primitive `pⁱ`-th root of unity for some `i` is trivial.
+* `TauCeti.cyclotomicCharacter_eq_one_of_charP`: the `p`-adic cyclotomic character of a domain of
+  characteristic `p` is trivial.
 * `TauCeti.cyclotomicCharacter_eq_of_injective`: the cyclotomic character is natural along an
   injective ring homomorphism intertwining two automorphisms on the roots of unity of `p`-power
   order.
@@ -63,7 +65,8 @@ contain a primitive `pⁱ`-th root of unity for every `i`, even if `L` contains 
   with Mathlib's `modularCyclotomicCharacter`
   (`TauCeti.cyclotomicCharacterModPow_eq_modularCyclotomicCharacter`), its action on
   the `p ^ n`-th roots of unity (`TauCeti.cyclotomicCharacterModPow_spec`,
-  `TauCeti.cyclotomicCharacterModPow_eq_one_iff`) and its continuity
+  `TauCeti.cyclotomicCharacterModPow_eq_one_iff`, and in `ℤ_p`
+  `TauCeti.pow_dvd_cyclotomicCharacter_sub_one_iff`) and its continuity
   (`TauCeti.continuous_cyclotomicCharacterModPow`).
 -/
 
@@ -88,6 +91,15 @@ theorem cyclotomicCharacter_eq_one_of_not_forall_isPrimitiveRoot
   ext1
   simp only [cyclotomicCharacter, MonoidHom.coe_toHomUnits, MonoidHom.coe_mk, OneHom.coe_mk,
     cyclotomicCharacter.toFun, dite_eq_right H, Units.val_one]
+
+/-- **The `p`-adic cyclotomic character is trivial in characteristic `p`**: a domain of
+characteristic `p` has no primitive `p`-th root of unity. -/
+@[simp]
+theorem cyclotomicCharacter_eq_one_of_charP [CharP A p] (g : A ≃+* A) :
+    cyclotomicCharacter A p g = 1 := by
+  refine cyclotomicCharacter_eq_one_of_not_forall_isPrimitiveRoot p (fun H ↦ ?_) g
+  obtain ⟨ζ, hζ⟩ := H 1
+  exact hζ.neZero'.out (by simp)
 
 /-- **Naturality of the cyclotomic character.** Let `f : A →+* B` be an injective homomorphism of
 domains with `h (f t) = f (g t)` for automorphisms `g` of `A` and `h` of `B` and every root of unity
@@ -303,6 +315,21 @@ theorem cyclotomicCharacterModPow_eq_one_iff [∀ i, HasEnoughRootsOfUnity A (p 
     refine hζ.pow_inj (ZMod.val_lt _) (ZMod.val_lt _) ?_
     rw [← cyclotomicCharacterModPow_spec g hζ.pow_eq_one, hg ζ hζ.pow_eq_one, Units.val_one,
       ZMod.val_one_eq_one_mod, ← pow_eq_pow_mod 1 hζ.pow_eq_one, pow_one]
+
+/-- **A ring automorphism has cyclotomic character `1` modulo `p ^ n` exactly when it fixes the
+`p ^ n`-th roots of unity**: `p ^ n` divides `χ(σ) - 1` in `ℤ_p` if and only if `σ` fixes every
+`t` with `t ^ p ^ n = 1`, for a domain `A` containing all roots of unity of `p`-power order. -/
+theorem pow_dvd_cyclotomicCharacter_sub_one_iff [∀ i, HasEnoughRootsOfUnity A (p ^ i)] {n : ℕ}
+    {σ : A ≃+* A} :
+    (p : ℤ_[p]) ^ n ∣ (cyclotomicCharacter A p σ : ℤ_[p]) - 1 ↔
+      ∀ t : A, t ^ p ^ n = 1 → σ t = t := by
+  -- read `σ` as an automorphism of the `ℕ`-algebra `A`
+  have hσ : σ.toNatAlgEquiv.toRingEquiv = σ := RingEquiv.ext fun x ↦ by simp
+  have h := cyclotomicCharacterModPow_eq_one_iff (p := p) (n := n) (g := σ.toNatAlgEquiv)
+  rw [← Units.val_eq_one, coe_cyclotomicCharacterModPow_apply, hσ] at h
+  simp only [RingEquiv.toNatAlgEquiv_apply] at h
+  rw [← h, ← Ideal.mem_span_singleton, ← PadicInt.ker_toZModPow, RingHom.mem_ker, map_sub,
+    map_one, sub_eq_zero]
 
 variable (p) in
 /-- The cyclotomic character modulo `p ^ n` of a Galois group is continuous for the Krull topology.

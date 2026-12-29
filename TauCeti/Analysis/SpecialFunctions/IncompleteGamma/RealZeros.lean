@@ -80,54 +80,7 @@ private theorem hasSum_Gamma_mul_re_tricomi_neg {a : ℝ} (ha : ∀ n : ℕ, a �
       (Real.Gamma a * (tricomiIncompleteGamma a (-y : ℝ)).re) := by
   simpa using hasSum_Gamma_mul_re_tricomiIncompleteGamma_ofReal ha (-y)
 
-/-- The derivative of `x ↦ γ*(a, x)` on the real line: `−a γ*(a + 1, x)`. -/
-private theorem hasDerivAt_re_tricomi (a x : ℝ) :
-    HasDerivAt (fun y : ℝ => (tricomiIncompleteGamma a y).re)
-      (-a * (tricomiIncompleteGamma (a + 1) x).re) x := by
-  simpa using (hasDerivAt_tricomiIncompleteGamma a x).real_of_complex
-
-/-- The parameter recurrence on the real line:
-`γ*(a, x) − x γ*(a + 1, x) = e^{−x} / Γ(a + 1)`. -/
-private theorem re_tricomi_sub_mul (a x : ℝ) :
-    (tricomiIncompleteGamma a x).re - x * (tricomiIncompleteGamma (a + 1) x).re =
-      Real.exp (-x) / Real.Gamma (a + 1) := by
-  have h := congrArg re (tricomiIncompleteGamma_eq_mul_tricomiIncompleteGamma_add_one a x)
-  have hΓ : cexp (-x) / Gamma (a + 1) = ((Real.exp (-x) / Real.Gamma (a + 1) : ℝ) : ℂ) := by
-    simp [← Gamma_ofReal]
-  rw [hΓ, add_re, re_ofReal_mul, ofReal_re] at h
-  linarith
-
-/-- The value at `x = 0` on the real line: `γ*(a, 0) = 1 / Γ(a + 1)`. -/
-private theorem re_tricomi_zero (a : ℝ) :
-    (tricomiIncompleteGamma a (0 : ℝ)).re = (Real.Gamma (a + 1))⁻¹ := by
-  rw [ofReal_zero, tricomiIncompleteGamma_zero_right, ← ofReal_one, ← ofReal_add, Gamma_ofReal,
-    ← ofReal_inv, ofReal_re]
-
-/-- For fixed real `a`, the function `x ↦ Re(γ*(a, x))` is continuous on ℝ. -/
-private theorem continuous_re_tricomi (a : ℝ) :
-    Continuous fun y : ℝ => (tricomiIncompleteGamma a y).re :=
-  continuous_iff_continuousAt.2 fun x => (hasDerivAt_re_tricomi a x).continuousAt
-
 /-! ### Monotonicity of `Γ(a) |x|^a γ*(a, x)` on each half-line -/
-
-/-- For `s x ≠ 0`, `d/dx ((s x)^a γ*(a, x)) = s (s x)^{a−1} e^{−x} / Γ(a)`. With `s = ±1` this
-covers both half-lines. -/
-private theorem hasDerivAt_rpow_mul_re_tricomi (a : ℝ) {s x : ℝ} (hsx : s * x ≠ 0) :
-    HasDerivAt (fun y : ℝ => (s * y) ^ a * (tricomiIncompleteGamma a y).re)
-      (s * (s * x) ^ (a - 1) * Real.exp (-x) * (Real.Gamma a)⁻¹) x := by
-  have hpow : HasDerivAt (fun y : ℝ => (s * y) ^ a) (s * a * (s * x) ^ (a - 1)) x := by
-    simpa using ((hasDerivAt_id x).const_mul s).rpow_const (p := a) (Or.inl hsx)
-  refine (hpow.mul (hasDerivAt_re_tricomi a x)).congr_deriv ?_
-  -- `Γ(a)⁻¹ = a Γ(a + 1)⁻¹`, also at the poles, where both sides vanish
-  have hΓ : (Real.Gamma a)⁻¹ = a * (Real.Gamma (a + 1))⁻¹ := by
-    simpa [ascPochhammer_one] using (Real.inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add a 1)
-  have hrpow : (s * x) ^ a = s * x * (s * x) ^ (a - 1) := by
-    rw [Real.rpow_sub_one hsx]
-    field_simp [left_ne_zero_of_mul hsx, right_ne_zero_of_mul hsx]
-  have hrec := re_tricomi_sub_mul a x
-  rw [div_eq_mul_inv] at hrec
-  rw [hΓ, hrpow]
-  linear_combination (a * s * (s * x) ^ (a - 1)) * hrec
 
 /-- For `a ∉ −ℕ`, `x ↦ Γ(a) x^a γ*(a, x)` is strictly increasing on `(0, ∞)`. -/
 private theorem strictMonoOn_Gamma_mul_rpow_mul_re_tricomi {a : ℝ} (ha : Real.Gamma a ≠ 0) :
@@ -136,8 +89,8 @@ private theorem strictMonoOn_Gamma_mul_rpow_mul_re_tricomi {a : ℝ} (ha : Real.
   have hd : ∀ x ∈ Ioi (0 : ℝ), HasDerivAt
       (fun y : ℝ => Real.Gamma a * (y ^ a * (tricomiIncompleteGamma a y).re))
       (x ^ (a - 1) * Real.exp (-x)) x := fun x (hx : 0 < x) => by
-    have h := (hasDerivAt_rpow_mul_re_tricomi a (s := 1) (by simpa using hx.ne')).const_mul
-      (Real.Gamma a)
+    have h := (Real.hasDerivAt_rpow_mul_re_tricomiIncompleteGamma_ofReal a (s := 1)
+      (by simpa using hx.ne')).const_mul (Real.Gamma a)
     simp only [one_mul] at h
     exact h.congr_deriv (by field_simp)
   refine strictMonoOn_of_hasDerivWithinAt_pos (f' := fun x => x ^ (a - 1) * Real.exp (-x))
@@ -155,8 +108,8 @@ private theorem strictAntiOn_Gamma_mul_rpow_mul_re_tricomi {a : ℝ} (ha : Real.
   have hd : ∀ x ∈ Iio (0 : ℝ), HasDerivAt
       (fun y : ℝ => Real.Gamma a * ((-y) ^ a * (tricomiIncompleteGamma a y).re))
       (-((-x) ^ (a - 1) * Real.exp (-x))) x := fun x (hx : x < 0) => by
-    have h := (hasDerivAt_rpow_mul_re_tricomi a (s := -1) (by simpa using hx.ne)).const_mul
-      (Real.Gamma a)
+    have h := (Real.hasDerivAt_rpow_mul_re_tricomiIncompleteGamma_ofReal a (s := -1)
+      (by simpa using hx.ne)).const_mul (Real.Gamma a)
     simp only [neg_one_mul] at h
     exact h.congr_deriv (by field_simp)
   refine strictAntiOn_of_hasDerivWithinAt_neg (f' := fun x => -((-x) ^ (a - 1) * Real.exp (-x)))
@@ -276,13 +229,14 @@ theorem existsUnique_neg_tricomiIncompleteGamma_ofReal_eq_zero {a : ℝ} (ha : a
     have hrec : Real.Gamma a * (Real.Gamma (a + 1))⁻¹ = a⁻¹ := by
       rw [Real.Gamma_add_one ha.ne]
       field_simp
-    rw [re_tricomi_zero, hrec]
+    rw [ofReal_zero, Real.re_tricomiIncompleteGamma_zero_right, hrec]
     exact inv_lt_zero.2 ha
   obtain ⟨X, hX, hX0⟩ :=
     ((eventually_Gamma_mul_re_tricomiIncompleteGamma_pos_atBot ha').and
       (eventually_lt_atBot 0)).exists
   obtain ⟨x, hx, hx0⟩ := intermediate_value_Ioo' hX0.le
-    ((continuous_re_tricomi a).const_mul (Real.Gamma a)).continuousOn ⟨h0, hX⟩
+    ((Real.continuous_re_tricomiIncompleteGamma_ofReal a).const_mul (Real.Gamma a)).continuousOn
+    ⟨h0, hX⟩
   have hx0' : (tricomiIncompleteGamma a x).re = 0 :=
     (mul_eq_zero.1 hx0).resolve_left hΓ
   refine ⟨x, ⟨hx.2, hx0'⟩, fun y ⟨hy, hy0⟩ =>
@@ -294,7 +248,8 @@ theorem existsUnique_neg_tricomiIncompleteGamma_ofReal_eq_zero {a : ℝ} (ha : a
 theorem tricomiIncompleteGamma_ofReal_ne_zero_of_Gamma_neg {a : ℝ} (ha : Real.Gamma a < 0)
     {x : ℝ} (hx : 0 ≤ x) : tricomiIncompleteGamma a x ≠ 0 := by
   rcases hx.eq_or_lt with rfl | hx
-  · rw [Ne, tricomi_eq_zero_iff_re, re_tricomi_zero, inv_eq_zero]
+  · rw [Ne, tricomi_eq_zero_iff_re, ofReal_zero, Real.re_tricomiIncompleteGamma_zero_right,
+      inv_eq_zero]
     have ha₀ : a ≠ 0 := by rintro rfl; simp at ha
     rw [Real.Gamma_add_one ha₀]
     exact mul_ne_zero ha₀ ha.ne
@@ -313,12 +268,13 @@ theorem existsUnique_pos_tricomiIncompleteGamma_ofReal_eq_zero {a : ℝ} (ha : a
     (hΓ : 0 < Real.Gamma a) : ∃! x : ℝ, 0 < x ∧ tricomiIncompleteGamma a x = 0 := by
   simp only [tricomi_eq_zero_iff_re]
   have h0 : (tricomiIncompleteGamma a (0 : ℝ)).re < 0 := by
-    rw [re_tricomi_zero, Real.Gamma_add_one ha.ne, inv_lt_zero]
+    rw [ofReal_zero, Real.re_tricomiIncompleteGamma_zero_right, Real.Gamma_add_one ha.ne,
+      inv_lt_zero]
     exact mul_neg_of_neg_of_pos ha hΓ
   obtain ⟨Y, hY, hY0⟩ :=
     ((eventually_re_tricomiIncompleteGamma_pos_atTop a).and (eventually_gt_atTop 0)).exists
-  obtain ⟨x, hx, hx0⟩ := intermediate_value_Ioo hY0.le (continuous_re_tricomi a).continuousOn
-    ⟨h0, hY⟩
+  obtain ⟨x, hx, hx0⟩ := intermediate_value_Ioo hY0.le
+    (Real.continuous_re_tricomiIncompleteGamma_ofReal a).continuousOn ⟨h0, hY⟩
   refine ⟨x, ⟨hx.1, hx0⟩, fun y ⟨hy, hy0⟩ =>
     (strictMonoOn_Gamma_mul_rpow_mul_re_tricomi hΓ.ne').injOn hy hx.1 ?_⟩
   simp only [hy0, hx0, mul_zero]
@@ -361,7 +317,7 @@ private theorem neg_of_re_tricomi_eq_zero {a x : ℝ} (ha : -1 < a)
     Real.Gamma_neg_of_mem_Ioo (n := 0) (by constructor <;> simp <;> linarith)
   refine ⟨ha₀, hΓ, lt_of_not_ge fun hx => ?_⟩
   rcases hx.eq_or_lt with rfl | hx
-  · rw [re_tricomi_zero] at h
+  · rw [ofReal_zero, Real.re_tricomiIncompleteGamma_zero_right] at h
     exact (inv_pos.2 (Real.Gamma_pos_of_pos (by linarith))).ne' h
   · exact tricomiIncompleteGamma_ofReal_ne_zero_of_Gamma_neg hΓ hx.le
       ((tricomi_eq_zero_iff_re a x).2 h)

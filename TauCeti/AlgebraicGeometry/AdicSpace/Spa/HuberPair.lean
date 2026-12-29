@@ -6,6 +6,7 @@ Authors: Chris Birkbeck
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Comap
+public import TauCeti.RingTheory.Huber.Pair.Category
 public import TauCeti.RingTheory.Huber.Pair.PowerBounded
 
 import TauCeti.Topology.Homeomorph.SetCongr
@@ -22,11 +23,15 @@ quotient-pair form of **Wedhorn, *Adic Spaces*, Proposition 7.38**.
 * `TauCeti.Huber.Pair.Hom.spaComap`: the contravariant map on adic spectra induced by a morphism
   of Huber pairs.
 
+* `TauCeti.HuberPairCat.spaToTopCat`: the adic spectrum functor on all Huber pairs.
+
 ## Main results
 
 * `TauCeti.Huber.Pair.Hom.spaComap_def`: the bridge from the bundled map to the unbundled one.
 * `TauCeti.Huber.Pair.Hom.continuous_spaComap`: the induced map is continuous.
 * `TauCeti.Huber.Pair.Hom.spaComap_id`, `spaComap_comp`: contravariant functoriality.
+* `TauCeti.HuberPairCat.spaToTopCat_obj` and `spaToTopCat_map`: the space and pullback
+  map of the spectrum functor.
 * `TauCeti.Huber.Pair.Hom.spaComap_preimage_rationalSubset`: preimages of rational subsets.
 * `TauCeti.Huber.Pair.isEmbedding_spaComap_toPowerBounded`: the canonical map
   `Spa(A, A°) → Spa(A, A⁺)` is a topological embedding.
@@ -104,6 +109,52 @@ theorem spaComap_comp (g : Hom T U) (f : Hom S T) :
   apply Subtype.ext
   simp only [spaComap_val, Hom.toRingHom_comp, Function.comp_apply]
   exact congr_fun (ValuationSpectrum.comap_comp f.toRingHom g.toRingHom) v.val
+
+end TauCeti.Huber.Pair.Hom
+
+namespace TauCeti.HuberPairCat
+
+open CategoryTheory Opposite Huber ValuationSpectrum
+
+universe u
+
+noncomputable section
+
+/-- Taking the adic spectrum is contravariant on all Huber pairs. -/
+-- Expose the object to type the dependent formula for the map of spectra.
+@[expose]
+def spaToTopCat : HuberPairCat.{u}ᵒᵖ ⥤ TopCat.{u} where
+  obj X := TopCat.of (spa X.unop.pair.plus)
+  map f := TopCat.ofHom ⟨f.unop.hom.spaComap, f.unop.hom.continuous_spaComap⟩
+  map_id X := by
+    ext x : 1
+    exact congrFun (Pair.Hom.spaComap_id X.unop.pair) x
+  map_comp f g := by
+    ext x : 1
+    exact congrFun (Pair.Hom.spaComap_comp f.unop.hom g.unop.hom) x
+
+/-- The space attached to a Huber pair is its adic spectrum. -/
+@[simp]
+theorem spaToTopCat_obj (X : HuberPairCat.{u}ᵒᵖ) :
+    spaToTopCat.obj X = TopCat.of (spa X.unop.pair.plus) := rfl
+
+/-- The map of spectra of a morphism of Huber pairs is pullback of valuations. -/
+@[simp]
+theorem spaToTopCat_map {X Y : HuberPairCat.{u}ᵒᵖ} (f : Y ⟶ X) :
+    spaToTopCat.map f = TopCat.ofHom ⟨f.unop.hom.spaComap, f.unop.hom.continuous_spaComap⟩ := rfl
+
+end
+
+end TauCeti.HuberPairCat
+
+namespace TauCeti.Huber.Pair.Hom
+
+open TauCeti.ValuationSpectrum
+
+variable {A B C : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
+  [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B]
+  [CommRing C] [TopologicalSpace C] [IsTopologicalRing C] [IsHuberRing C]
+  {S : Pair A} {T : Pair B} {U : Pair C}
 
 /-- Inclusion of the rings of integral elements induces an embedding on adic spectra. -/
 theorem _root_.TauCeti.Huber.Pair.isEmbedding_spaComap_ofLE {S T : Pair A}
