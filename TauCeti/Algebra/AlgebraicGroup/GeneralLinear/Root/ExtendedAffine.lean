@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Base
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.WeylGroup
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.ExtendedAffine
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Straight
+public import TauCeti.GroupTheory.Perm.Coxeter
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Monomial
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.AlcoveShift
@@ -303,6 +304,32 @@ theorem iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv (n : ℕ)
     (root'_linear_diagonalExtendedAffineWeylGroupMulEquiv g)]
   simp [diagonalRootBase_isPos_iff, diagonalRootDatum_root'_apply,
     SplitTorus.coordinatePermRootIndex_coe, Equiv.permCongr_apply]
+
+/-- The Iwahori–Weyl length of a permutation with zero translation is its finite Coxeter
+length. -/
+theorem iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_inr (n : ℕ)
+    [DecidableEq (diagonalRootDatum.{u} (n + 1)).rationalRootSystem.Component]
+    (w : Perm (Fin (n + 1))) :
+    (diagonalRootBase n).iwahoriWeylLength
+      (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ (.inr w)) =
+      (permCoxeterSystem (n + 1)).length w := by
+  rw [permCoxeterSystem_length_eq_card_inversion, ← Nat.card_eq_finsetCard]
+  let P := diagonalRootDatum.{u} (n + 1)
+  let g := diagonalExtendedAffineWeylGroupMulEquiv.{u} (n + 1) (.inr w)
+  have hlen : (diagonalRootBase n).iwahoriWeylLength g =
+      (inversions P (diagonalRootBase n) (P.extendedAffineWeylGroupToWeylGroup g)).ncard := by
+    simp [g, P, RootPairing.Base.iwahoriWeylLength_weylGroupToExtendedAffine]
+  rw [hlen, ← Nat.card_coe_set_eq]
+  refine Nat.card_congr
+    { toFun := fun p ↦ ⟨(p.val.val.1.down, p.val.val.2.down),
+        Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩⟩
+      invFun := fun p ↦
+        let hp := (Finset.mem_filter.mp p.property).2
+        ⟨⟨(ULift.up p.val.1, ULift.up p.val.2), fun h ↦ hp.1.ne (congrArg ULift.down h)⟩, ?_⟩
+      left_inv := fun p ↦ Subtype.ext (Subtype.ext rfl)
+      right_inv := fun p ↦ Subtype.ext rfl }
+  · exact mem_inversions_diagonalExtendedAffineWeylGroupMulEquiv_iff.mp p.property
+  · exact mem_inversions_diagonalExtendedAffineWeylGroupMulEquiv_iff.mpr hp
 
 /-- **The shift of the fundamental alcove in permutation and translation coordinates.** The two
 indicators give the integer parts of the root `(i, j)` on the permuted alcove and on the standard
