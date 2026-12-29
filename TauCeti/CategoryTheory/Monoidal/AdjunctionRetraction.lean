@@ -14,7 +14,8 @@ import TauCeti.CategoryTheory.Adjunction.SplitUnit
 
 Let `F : C ⥤ D` be left adjoint to a lax monoidal functor `G : D ⥤ C` between monoidal categories.
 There is a natural comparison morphism `X ⊗ G (𝟙_ D) ⟶ G (F X)`. The projection formula says that
-it is an isomorphism. Let this be so, and let `r : G (𝟙_ D) ⟶ 𝟙_ C` be a retraction of the lax unit
+it is an isomorphism; these comparisons assemble into `tensorUnitComparisonNatIso`.
+Let this be so, and let `r : G (𝟙_ D) ⟶ 𝟙_ C` be a retraction of the lax unit
 `𝟙_ C ⟶ G (𝟙_ D)`. Then each object `X` is a natural retract of `G (F X)`. Thus `F` is faithful and
 reflects isomorphisms, and the objects `G (F X)` generate `C` under retracts.
 
@@ -117,16 +118,34 @@ theorem unit_app_comp_unitRetractionApp (hr : ε G ≫ r = 𝟙 (𝟙_ C)) :
 
 end Object
 
-variable [∀ X, IsIso (adj.tensorUnitComparison X)] (r : G.obj (𝟙_ D) ⟶ 𝟙_ C)
+variable [∀ X, IsIso (adj.tensorUnitComparison X)]
+
+/-- The natural tensor-unit projection isomorphism `tensorRight (G(𝟙_ D)) ≅ F ⋙ G`,
+when each comparison morphism is invertible. -/
+noncomputable def tensorUnitComparisonNatIso : tensorRight (G.obj (𝟙_ D)) ≅ F ⋙ G :=
+  NatIso.ofComponents (fun X ↦ asIso (adj.tensorUnitComparison X))
+    adj.tensorUnitComparison_naturality
+
+/-- The forward components of the natural tensor-unit projection isomorphism. -/
+@[simp]
+theorem tensorUnitComparisonNatIso_hom_app (X : C) :
+    (adj.tensorUnitComparisonNatIso).hom.app X = adj.tensorUnitComparison X := by
+  simp only [tensorUnitComparisonNatIso, NatIso.ofComponents_hom_app, asIso_hom]
+
+/-- The inverse components of the natural tensor-unit projection isomorphism. -/
+@[simp]
+theorem tensorUnitComparisonNatIso_inv_app (X : C) :
+    (adj.tensorUnitComparisonNatIso).inv.app X = inv (adj.tensorUnitComparison X) := by
+  simp only [tensorUnitComparisonNatIso, NatIso.ofComponents_inv_app, asIso_inv]
+
+variable (r : G.obj (𝟙_ D) ⟶ 𝟙_ C)
 
 /-- The natural morphism `G (F X) ⟶ X` that a morphism `r : G (𝟙_ D) ⟶ 𝟙_ C` gives through the
 projection formula. If `r` is a retraction of the lax unit, then this is a retraction of the unit of
 the adjunction. -/
 noncomputable def unitRetraction : F ⋙ G ⟶ 𝟭 C :=
-  let e : tensorRight (G.obj (𝟙_ D)) ≅ F ⋙ G :=
-    NatIso.ofComponents (fun X ↦ asIso (adj.tensorUnitComparison X))
-      adj.tensorUnitComparison_naturality
-  e.inv ≫ (curriedTensor C).flip.map r ≫ (rightUnitorNatIso C).hom
+  adj.tensorUnitComparisonNatIso.inv ≫ (curriedTensor C).flip.map r ≫
+    (rightUnitorNatIso C).hom
 
 /-- The components of the natural retraction. -/
 @[simp]

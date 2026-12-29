@@ -50,7 +50,9 @@ of a space `S` of sections, a `C²` frame `Φ`, bounded together with its deriva
 the sections in `S` to sections in a space `T` acts as a bounded operator
 `jetClosure p S → jetClosure p T` for every exponent `p ≥ 1` (`TauCeti.StripSobolev.frameL`).
 Composing a first-order operator with it composes the coefficient fields
-(`TauCeti.StripSobolev.jetOperator_comp_subtypeL_comp_frameL`). If the pointwise inverse `Ψ` of
+(`TauCeti.StripSobolev.jetOperator_comp_subtypeL_comp_frameL`). A constant frame acts on each
+component of the jet (`TauCeti.StripSobolev.constFrameL`,
+`TauCeti.StripSobolev.coeFn_constFrameL`). If the pointwise inverse `Ψ` of
 `Φ` is `C²`, bounded together with its derivative, and carries `T` back to `S`, the two changes of
 frame are mutually inverse isomorphisms (`TauCeti.StripSobolev.frameEquiv`). On the strip with
 boundary conditions, a frame which carries `F₀` into `G₀` along the line `t = 0` and `F₁` into
@@ -298,6 +300,41 @@ theorem jetOperator_comp_subtypeL_comp_frameL {M : ℝ × ℝ → W × W × W �
   ext1 x
   simp only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, coe_frameL,
     ← jetOperator_comp_jetOperator hM (memLp_frameJetCoeff (hΦ.of_le one_le_two) hΦB hΦ'B)]
+
+private theorem norm_fderiv_const_le {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] (A : G)
+    (z : ℝ × ℝ) : ‖fderiv ℝ (fun _ : ℝ × ℝ ↦ A) z‖ ≤ 0 := by
+  simp
+
+/-- **Constant changes of frame.** A linear map `A` which carries the sections in `S` to sections in
+`T` acts on their Sobolev spaces: `frameL` for the constant frame `A`. -/
+def constFrameL (A : V →L[ℝ] W) (hA : ∀ ξ ∈ S, (fun w ↦ A (ξ w)) ∈ T) :
+    jetClosure p S →L[ℝ] jetClosure p T :=
+  frameL (Φ := fun _ ↦ A) contDiff_const hA (fun _ ↦ le_rfl) (B' := 0) fun _ ↦
+    norm_fderiv_const_le A _
+
+/-- As an `Lᵖ` jet, `constFrameL A` is the operator which applies `A` to each component. -/
+@[simp]
+theorem coe_constFrameL (A : V →L[ℝ] W) (hA : ∀ ξ ∈ S, (fun w ↦ A (ξ w)) ∈ T)
+    (x : jetClosure p S) :
+    (constFrameL A hA x : Lp (W × W × W) p stripMeasure) =
+      jetOperator p stripMeasure (fun _ ↦ A.prodMap (A.prodMap A))
+        (x : Lp (V × V × V) p stripMeasure) := by
+  rw [constFrameL, coe_frameL]
+  exact congrArg (fun M ↦ jetOperator p stripMeasure M (x : Lp (V × V × V) p stripMeasure))
+    (funext (frameJetCoeff_const A))
+
+/-- A constant frame `A` acts on each component of a jet by `A`, almost everywhere. -/
+theorem coeFn_constFrameL (A : V →L[ℝ] W) (hA : ∀ ξ ∈ S, (fun w ↦ A (ξ w)) ∈ T)
+    (x : jetClosure p S) :
+    (constFrameL A hA x : Lp (W × W × W) p stripMeasure) =ᵐ[stripMeasure]
+      fun z ↦ (A ((x : Lp (V × V × V) p stripMeasure) z).1,
+        A ((x : Lp (V × V × V) p stripMeasure) z).2.1,
+        A ((x : Lp (V × V × V) p stripMeasure) z).2.2) := by
+  rw [coe_constFrameL]
+  filter_upwards [coeFn_jetOperator (memLp_top_const (A.prodMap (A.prodMap A)))
+    (x : Lp (V × V × V) p stripMeasure)] with z h
+  rw [h, ContinuousLinearMap.coe_prodMap', Prod.map_apply, ContinuousLinearMap.coe_prodMap',
+    Prod.map_apply]
 
 end Sobolev
 

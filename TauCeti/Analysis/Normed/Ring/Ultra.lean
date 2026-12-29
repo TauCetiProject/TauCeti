@@ -53,6 +53,10 @@ tend to `1` lies strictly within distance one of `1`.
 In an ultrametric ring with multiplicative seminorm, if `‖x + y‖ ≤ 1` and `‖x y‖ > 1`, then
 `‖x‖ = ‖y‖`, so a norm above one is the square root of `‖x y‖`.
 
+For a multiplicative norm, `TauCeti.norm_mul_pow_le_norm_sum` bounds each term of an expansion
+by the norm of the sum under the hypotheses of `TauCeti.pairwise_norm_mul_pow_ne` on its
+nonzero terms.
+
 ## Main results
 
 * `IsUltrametricDist.norm_le_one_of_isIntegral`: algebraic integers lie in the closed unit ball of
@@ -137,6 +141,9 @@ In an ultrametric ring with multiplicative seminorm, if `‖x + y‖ ≤ 1` and 
 * `TauCeti.norm_pow_sub_one_le_norm_sub_one`: a power of an element `x` of norm at most one is
   no farther from `1` than `x`.
 * `TauCeti.norm_pow_sub_one_lt_one`: powers of principal units are principal units.
+* `TauCeti.norm_pow_sub_one_eq_norm_natCast_mul_norm_sub_one`: for a multiplicative norm,
+  `‖x - 1‖ < ‖n‖` gives `‖x ^ n - 1‖ = ‖n‖ ‖x - 1‖`; `TauCeti.norm_pow_sub_one_eq_norm_sub_one`
+  is the case `‖n‖ = 1`, where `‖x - 1‖ < 1` gives `‖x ^ n - 1‖ = ‖x - 1‖`.
 * `TauCeti.norm_pow_sub_pow_sub_mul_le_sq`: on the closed unit ball the first-order Taylor expansion
   of a power at a commuting point has a quadratic error bound independent of the exponent;
   `TauCeti.norm_mul_pow_sub_pow_sub_mul_le_sq` is the form multiplied by the base point.
@@ -504,6 +511,26 @@ theorem RingHom.mem_integralScalarSubring_of_isIntegral {A : Type*} [Ring A] {K 
 
 namespace TauCeti
 
+/-- For an ultrametric multiplicative norm and `0 < c`, `c ≠ 1`, if `‖π‖ ^ (d * e) = c⁻¹` and
+the nonzero coefficients have `d`-th powers of their norms in `c ^ ℤ`, each term with `i < e`
+is bounded by the sum over `j < e`. -/
+theorem norm_mul_pow_le_norm_sum {L : Type*} [SeminormedRing L] [NormMulClass L]
+    [NormOneClass L] [IsUltrametricDist L] {c : ℝ} (hc0 : 0 < c) (hc : c ≠ 1)
+    {π : L} {d e : ℕ} (hπ : ‖π‖ ^ (d * e) = c⁻¹) {b : ℕ → L}
+    (hb : ∀ j < e, b j = 0 ∨ ∃ k : ℤ, ‖b j‖ ^ d = c ^ k) {i : ℕ} (hi : i < e) :
+    ‖b i * π ^ i‖ ≤ ‖∑ j ∈ Finset.range e, b j * π ^ j‖ := by
+  classical
+  by_cases h : b i * π ^ i = 0
+  · simp [h]
+  have hi' : i ∈ {j ∈ Finset.range e | b j * π ^ j ≠ 0} :=
+    Finset.mem_filter.2 ⟨Finset.mem_range.2 hi, h⟩
+  rw [← Finset.sum_filter_ne_zero, IsUltrametricDist.norm_sum_eq_sup'_of_pairwise_ne ⟨i, hi'⟩
+    (pairwise_norm_mul_pow_ne hc0 hc hπ fun j hj ↦ ?_)]
+  · exact Finset.le_sup' (fun j ↦ ‖b j * π ^ j‖) hi'
+  obtain ⟨hj, hj0⟩ := Finset.mem_filter.1 hj
+  have hj' := Finset.mem_range.1 hj
+  exact ⟨hj', (hb j hj').resolve_left fun h0 ↦ hj0 (by rw [h0, zero_mul])⟩
+
 /-- An element strictly smaller than one does not change the norm of one when subtracted. -/
 @[simp]
 theorem norm_one_sub_of_norm_lt_one {R : Type*} [SeminormedRing R] [NormOneClass R]
@@ -793,6 +820,34 @@ theorem norm_pow_sub_one_lt_one {R : Type*} [SeminormedRing R] [NormOneClass R]
     [IsUltrametricDist R] {x : R} (hx : ‖x - 1‖ < 1) (n : ℕ) : ‖x ^ n - 1‖ < 1 :=
   (norm_pow_sub_one_le_norm_sub_one
     (norm_eq_one_of_norm_one_sub_lt_one (by rwa [norm_sub_rev])).le n).trans_lt hx
+
+/-- In an ultrametric ring with a multiplicative norm, if `‖x - 1‖ < ‖n‖`, then raising `x` to
+the `n`-th power multiplies its distance from `1` by `‖n‖`: `‖x ^ n - 1‖ = ‖n‖ ‖x - 1‖`. This is
+the norm form of `Valuation.map_one_add_pow_sub_one_of_lt`. -/
+theorem norm_pow_sub_one_eq_norm_natCast_mul_norm_sub_one {R : Type*} [SeminormedRing R]
+    [NormMulClass R] [IsUltrametricDist R] {x : R} {n : ℕ} (hx : ‖x - 1‖ < ‖(n : R)‖) :
+    ‖x ^ n - 1‖ = ‖(n : R)‖ * ‖x - 1‖ := by
+  -- `x ^ n - 1 = (n + ∑ i < n, (x ^ i - 1)) (x - 1)`, and the first factor has norm `‖n‖`.
+  have hn1 : ‖(n : R)‖ ≤ 1 := by
+    simpa using (IsUltrametricDist.norm_intCast_le_norm_one (R := R) n).trans norm_one_le_one
+  have hx1 : ‖x‖ ≤ 1 := by
+    simpa using (IsUltrametricDist.norm_add_le_max (x - 1) 1).trans
+      (max_le (hx.le.trans hn1) norm_one_le_one)
+  have hsum : ‖∑ i ∈ Finset.range n, (x ^ i - 1)‖ < ‖(n : R)‖ :=
+    (IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (norm_nonneg _) fun i _ ↦
+      norm_pow_sub_one_le_norm_sub_one hx1 i).trans_lt hx
+  have hgeom : ∑ i ∈ Finset.range n, x ^ i = n + ∑ i ∈ Finset.range n, (x ^ i - 1) := by
+    simp [Finset.sum_sub_distrib]
+  rw [← geom_sum_mul, norm_mul, hgeom, IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm
+    hsum.ne', max_eq_left hsum.le]
+
+/-- In an ultrametric ring with a multiplicative norm, raising a principal unit to a power `n`
+with `‖n‖ = 1` preserves its distance from `1`: `‖x - 1‖ < 1` implies `‖x ^ n - 1‖ = ‖x - 1‖`.
+Over `ℚ_[p]` this is the case of `n` prime to `p`. -/
+theorem norm_pow_sub_one_eq_norm_sub_one {R : Type*} [SeminormedRing R] [NormMulClass R]
+    [IsUltrametricDist R] {x : R} (hx : ‖x - 1‖ < 1) {n : ℕ}
+    (hn : ‖(n : R)‖ = 1) : ‖x ^ n - 1‖ = ‖x - 1‖ := by
+  rw [norm_pow_sub_one_eq_norm_natCast_mul_norm_sub_one (hx.trans_eq hn.symm), hn, one_mul]
 
 /-- In an ultrametric seminormed ring with `‖1‖ = 1`, if `‖a‖ = 1` and `‖a - b‖ < ‖b - 1‖`, then
 `‖b‖ = 1`. -/

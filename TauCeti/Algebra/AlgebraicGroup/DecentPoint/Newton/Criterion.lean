@@ -167,14 +167,9 @@ theorem isDecentPoint_mul_mul_mapValue_inv_of_forall_iterate_eq (hσπ : (σ : L
       (AlgHom.baseChangePointsMulEquiv g).ofConv x) :
     IsDecentPoint σ π (g * b * (AlgHom.mapValue (σ : L →ₐ[E] L) g)⁻¹) r
       (l.conjCocharacter (AlgHom.baseChangePointsMulEquiv g)) := by
-  -- The action of `g` intertwines `b σ` and `g b σ(g)⁻¹ σ`.
-  have hsemi : Function.Semiconj (Comodule.pointsAction H g)
-      (Comodule.semilinearEndOfPoint H (σ : L →ₐ[E] L) b) (Comodule.semilinearEndOfPoint H
-        (σ : L →ₐ[E] L) (g * b * (AlgHom.mapValue (σ : L →ₐ[E] L) g)⁻¹)) := fun x ↦ by
-    simpa only [← Comodule.pointsAction_toLinearMap, LinearEquiv.coe_toLinearMap] using
-      Comodule.endOfPoint_semilinearEndOfPoint _ g b x
+  -- The action of `g` maps the slope spaces for `b` onto those for `g b σ(g)⁻¹`.
   have h' := h.map_linearEquiv (Comodule.pointsAction H g)
-  simp only [LinearEquiv.map_slopeSpace_of_semiconj _ hsemi] at h'
+  simp only [Comodule.map_pointsAction_slopeSpace_semilinearEndOfPoint] at h'
   refine (isDecentPoint_iff_character_one_comp_eq_and_twistedNorm_eq hσπ hr h').2 ⟨?_, ?_⟩
   · rw [newtonHom_mul_mul_mapValue_inv π.ne_zero hσπ h, BialgHom.conjCocharacter_def,
       ← BialgHom.comp_assoc, hl, BialgHom.comp_assoc]
