@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.BigOperators.Fin.EndpointAverage
 import TauCeti.Probability.BrownianMotion.Enlargement
 import TauCeti.Probability.BrownianMotion.Integral.Ito.BrownianIntegrand
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Isometry
@@ -131,11 +132,15 @@ example {W H I : ℝ≥0 → Ω → ℝ} (hW : IsFilteredPreBrownianReal ℱ W P
       (W (n * h) ω + (W ((n + 1 : ℕ) * h) ω - W (n * h) ω) / 2) *
         (W ((n + 1 : ℕ) * h) ω - W (n * h) ω)) ^ 2) =ᵐ[P] fun _ ↦ (N * h : ℝ) ^ 2 / 4 := by
     filter_upwards [hsq.ae_eq_eval (N * h), hW.eval_zero_ae_eq_zero] with ω hω h0
-    have hstep (n : ℕ) : (W (n * h) ω + (W ((n + 1 : ℕ) * h) ω - W (n * h) ω) / 2) *
-        (W ((n + 1 : ℕ) * h) ω - W (n * h) ω) =
-        W ((n + 1 : ℕ) * h) ω ^ 2 / 2 - W (n * h) ω ^ 2 / 2 := by ring
-    rw [hω, sum_congr rfl fun n _ ↦ hstep n, sum_range_sub fun n : ℕ ↦ W (n * h) ω ^ 2 / 2]
-    simp only [Nat.cast_zero, zero_mul, h0, NNReal.coe_mul, NNReal.coe_natCast]
+    have havg (x y : ℝ) : x + (y - x) / 2 = (x + y) / 2 := by ring
+    -- The sum of the averages at the two endpoints times the increments telescopes.
+    have hsum := Fin.sum_univ_add_div_two_mul_sub fun i : Fin (N + 1) ↦ W (i.val * h) ω
+    simp only [Fin.val_castSucc, Fin.val_succ, Fin.val_last, Fin.val_zero, Nat.cast_zero, zero_mul,
+      h0] at hsum
+    simp only [havg]
+    rw [hω, ← Fin.sum_univ_eq_sum_range fun n : ℕ ↦ (W (n * h) ω + W ((n + 1 : ℕ) * h) ω) / 2 *
+      (W ((n + 1 : ℕ) * h) ω - W (n * h) ω), hsum]
+    simp only [NNReal.coe_mul, NNReal.coe_natCast]
     ring
   rw [integral_congr_ae herr]
   simp

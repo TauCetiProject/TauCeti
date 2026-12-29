@@ -62,8 +62,8 @@ idempotents of `E` of their generators. The proof has three steps.
   the generators with matching idempotents, relabelled; no coefficient leads from them to the
   others, so the box tensor differential of a row vector supported on them is that of the
   restriction there and vanishes elsewhere
-  (`TauCeti.TypeDStructure.typeABoxDifferential_restrict_apply_of_act_eq_zero`,
-  `TauCeti.TypeDStructure.typeABoxDifferential_apply_eq_zero_of_not_of_act_eq_zero`). Cutting each
+  (`TauCeti.TypeDStructure.typeABoxDifferential_restrict_apply`,
+  `TauCeti.TypeDStructure.typeABoxDifferential_apply_eq_zero_of_not`). Cutting each
   entry of `E ⊗ M` along the idempotents of `E`, which sum to `1`, recovers it.
 
 ## Main definitions
@@ -399,6 +399,10 @@ private theorem typeABoxDifferential_extendRow (hdB : IsUngradedDGAlgebra dB)
           (Mm.lTensor hE) φ ⟨(y, x), hyu.1⟩
       else 0 := by
   obtain ⟨K, hK⟩ := hME
+  have hK' (n : ℕ) (hn : K ≤ n) : ((Mm.lTensor hE).matrixAct ((Y × U) × X) n fun _ =>
+      ((P.rTensor ιE hE hι hιι hsum).boxTypeD N (hdB.tensorProduct hE) h').coeff) = 0 := by
+    rw [UngradedAInfinityRightModule.matrixAct_eq_zero_of_act_eq_zero _ _ (hK n hn),
+      _root_.zero_apply]
   -- No coefficient leads from the matching generators to the others, and the extension of `φ`
   -- vanishes off them.
   have hp (q q' : (Y × U) × X) (hq : (idemA q.1.1, q.1.2) = N.idem q.2)
@@ -420,9 +424,9 @@ private theorem typeABoxDifferential_extendRow (hdB : IsUngradedDGAlgebra dB)
     generalize extendRow N φ = ψ at hφe hext0 ⊢
     rw [boxTensorTypeDD_eq_reindex, hφe, ← (boxTensorTypeDDEquiv N).apply_symm_apply ⟨(y, x), hy⟩,
       TypeDStructure.typeABoxDifferential_reindex_apply, boxTensorTypeD_eq_restrict,
-      TypeDStructure.typeABoxDifferential_restrict_apply_of_act_eq_zero _ _ _ hK hext0,
+      TypeDStructure.typeABoxDifferential_restrict_apply _ _ _ hK' hext0,
       coe_boxTensorTypeDDEquiv_symm_apply]
-  · refine TypeDStructure.typeABoxDifferential_apply_eq_zero_of_not_of_act_eq_zero _ _ hp hK hext0
+  · refine TypeDStructure.typeABoxDifferential_apply_eq_zero_of_not _ _ hp hK' hext0
       fun hq => hyu ⟨congrArg Prod.fst hq, congrArg Prod.snd hq⟩
 
 /-- **Associativity of the box tensor product of a type `A` module with a type `DD` structure,

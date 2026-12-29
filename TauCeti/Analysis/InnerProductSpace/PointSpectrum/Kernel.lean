@@ -14,7 +14,10 @@ The eigenspace of an endomorphism `A` at `0` is its kernel. So, in finite dimens
 the eigenvalue `0` adds the dimension of the kernel of `A` to that of a point-spectral subspace
 (`Module.End.finrank_pointSpectralSubspace_insert_zero`). For instance, the eigenvalues of `A` in
 `[0, ∞)`, counted with multiplicity, are the positive ones together with the dimension of the
-kernel.
+kernel. So for a symmetric operator the numbers of negative and of positive eigenvalues and the
+dimension of the kernel add up to the dimension of the space, by
+`finrank_pointSpectralSubspace_Iio_add_finrank_ker_add_finrank_pointSpectralSubspace_Ioi`
+in the namespace `LinearMap.IsSymmetric`.
 -/
 
 public section
@@ -33,3 +36,24 @@ theorem finrank_pointSpectralSubspace_insert_zero (h : 0 ∉ Ω) :
     pointSpectralSubspace_singleton, RCLike.ofReal_zero, eigenspace_zero, add_comm]
 
 end Module.End
+
+namespace LinearMap.IsSymmetric
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [FiniteDimensional 𝕜 E] {A : E →ₗ[𝕜] E}
+
+/-- For a symmetric operator on a finite-dimensional space, the number of negative eigenvalues, the
+dimension of the kernel and the number of positive eigenvalues, counted with multiplicity, add up to
+the dimension of the space. -/
+theorem finrank_pointSpectralSubspace_Iio_add_finrank_ker_add_finrank_pointSpectralSubspace_Ioi
+    (hA : A.IsSymmetric) :
+    Module.finrank 𝕜 (Module.End.pointSpectralSubspace A (Set.Iio 0)) +
+        Module.finrank 𝕜 (LinearMap.ker A) +
+        Module.finrank 𝕜 (Module.End.pointSpectralSubspace A (Set.Ioi 0)) =
+      Module.finrank 𝕜 E := by
+  rw [← hA.finrank_pointSpectralSubspace_add_finrank_pointSpectralSubspace_compl (Set.Iio 0),
+    Set.compl_Iio, ← Set.insert_Ioi,
+    Module.End.finrank_pointSpectralSubspace_insert_zero Set.self_notMem_Ioi, add_assoc,
+    add_comm (Module.finrank 𝕜 (LinearMap.ker A))]
+
+end LinearMap.IsSymmetric

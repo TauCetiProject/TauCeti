@@ -13,8 +13,12 @@ import TauCeti.Topology.MetricSpace.Pseudo.Constructions
 # Itô integrals with a Brownian integrand
 
 Let `V` be a pre-Brownian motion that is adapted to the filtration of the pre-Brownian motion `W`,
-for example `W` itself or a Brownian motion independent of it, and let `H` be a predictable version
-of `V`. Then `H` is square integrable on every finite horizon, and the left-point Riemann sums
+for example `W` itself. A Brownian motion `V` independent of `W` is another example if the
+filtration is large enough: it is not adapted to the natural filtration of `W`, but to its
+enlargement by `V`, for which `W` is still a pre-Brownian motion
+(`ProbabilityTheory.IsPreBrownianReal.isFilteredPreBrownianReal_natural_sup_const`). Let `H` be a
+predictable version of `V`. Then `H` is square integrable on every finite horizon, and the
+left-point Riemann sums
 
 `∑ j < n, V(τ j) (W(τ (j + 1)) - W(τ j))`
 

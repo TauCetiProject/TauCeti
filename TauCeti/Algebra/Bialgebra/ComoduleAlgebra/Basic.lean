@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Algebra.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
 
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import TauCeti.Algebra.Algebra.Subalgebra.Basic
 import TauCeti.Algebra.Algebra.Subalgebra.Equalizer
 import TauCeti.Algebra.TensorProduct.MapLinear
 
@@ -229,6 +230,28 @@ theorem toSubmodule_coinvariants :
       (Comodule.fixedSubcomodule R H A).toSubmodule := by
   ext a
   simp
+
+variable (R H A) in
+/-- Identify the coinvariant subalgebra with the fixed subcomodule as an `R`-module. -/
+noncomputable def coinvariantsEquivFixedSubcomodule :
+    coinvariants R H A ≃ₗ[R] Comodule.fixedSubcomodule R H A :=
+  (Subalgebra.toSubmoduleEquiv _).symm ≪≫ₗ LinearEquiv.ofEq _ _ toSubmodule_coinvariants
+
+/-- The identification with the fixed subcomodule preserves the underlying element. -/
+@[simp]
+theorem coe_coinvariantsEquivFixedSubcomodule_apply (r : coinvariants R H A) :
+    (coinvariantsEquivFixedSubcomodule R H A r : A) = r := by
+  exact (LinearEquiv.coe_ofEq_apply toSubmodule_coinvariants
+    ((coinvariants R H A).toSubmoduleEquiv.symm r)).trans
+      (Subalgebra.coe_toSubmoduleEquiv_symm_apply _ r)
+
+/-- The inverse identification preserves the underlying element. -/
+@[simp]
+theorem coe_coinvariantsEquivFixedSubcomodule_symm_apply (x : Comodule.fixedSubcomodule R H A) :
+    ((coinvariantsEquivFixedSubcomodule R H A).symm x : A) = x := by
+  exact (Subalgebra.coe_toSubmoduleEquiv_apply (coinvariants R H A)
+    (LinearEquiv.ofEq _ _ toSubmodule_coinvariants.symm x)).trans
+      (LinearEquiv.coe_ofEq_apply toSubmodule_coinvariants.symm x)
 
 /-- Left multiplication by an invariant element of a comodule algebra, as a comodule
 endomorphism. -/
