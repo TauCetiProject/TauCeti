@@ -62,8 +62,9 @@ The commutant computation is what determines the centralizers of elements of `GL
   square-zero matrix commuting with it kills that line.
 * `Matrix.mem_span_singleton_of_not_commute_fin_two`: two common eigenvectors of `2 × 2` matrices
   over a field that do not commute are proportional.
-* `Matrix.commute_of_mulVec_eq_smul_of_trace_eq_fin_two`: two `2 × 2` matrices with a common
-  eigenvector commute if the trace of each is twice its eigenvalue.
+* `Matrix.commute_of_mulVec_eq_smul_of_trace_eq_fin_two`: over a commutative ring without zero
+  divisors, two `2 × 2` matrices with a common nonzero eigenvector commute if the trace of each is
+  twice its eigenvalue.
 -/
 
 public section
@@ -182,9 +183,8 @@ end TauCeti
 
 namespace Matrix
 
-/-- Two `2 × 2` matrices with a common eigenvector `v`, for the eigenvalues `a` and `b`, commute
-if their traces are `2 a` and `2 b`: each is then a scalar matrix plus a nilpotent one, and the two
-nilpotent matrices kill the same vector. -/
+/-- Over a commutative ring without zero divisors, two `2 × 2` matrices with a common nonzero
+eigenvector `v`, for the eigenvalues `a` and `b`, commute if their traces are `2 a` and `2 b`. -/
 theorem commute_of_mulVec_eq_smul_of_trace_eq_fin_two {R : Type*} [CommRing R] [NoZeroDivisors R]
     {M N : Matrix (Fin 2) (Fin 2) R} {a b : R} (hM : M.trace = 2 * a) (hN : N.trace = 2 * b)
     {v : Fin 2 → R} (hv : v ≠ 0) (hMv : M *ᵥ v = a • v) (hNv : N *ᵥ v = b • v) :
@@ -219,10 +219,11 @@ theorem mem_span_singleton_of_mulVec_eq_zero_fin_two {N : Matrix (Fin 2) (Fin 2)
   simpa using hNu
 
 /-- Two common eigenvectors `u` and `v ≠ 0` of `2 × 2` matrices over a field that do not commute
-are proportional: the additive commutator of the matrices is nonzero and kills both. -/
+are proportional: `u` lies on the line spanned by `v`. -/
 theorem mem_span_singleton_of_not_commute_fin_two {M N : Matrix (Fin 2) (Fin 2) K}
     (hMN : ¬Commute M N) {u v : Fin 2 → K} {a b c d : K} (hv : v ≠ 0) (hMv : M *ᵥ v = a • v)
     (hNv : N *ᵥ v = b • v) (hMu : M *ᵥ u = c • u) (hNu : N *ᵥ u = d • u) : u ∈ K ∙ v := by
+  -- The additive commutator of the matrices is nonzero and kills both vectors.
   have h {w : Fin 2 → K} {s t : K} (hMw : M *ᵥ w = s • w) (hNw : N *ᵥ w = t • w) :
       (M * N - N * M) *ᵥ w = 0 := by
     rw [sub_mulVec, ← mulVec_mulVec, ← mulVec_mulVec, hMw, hNw, mulVec_smul, mulVec_smul, hMw, hNw,

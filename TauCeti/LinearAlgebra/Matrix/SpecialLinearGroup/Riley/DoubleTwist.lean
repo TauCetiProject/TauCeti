@@ -27,7 +27,8 @@ We give it explicitly: with `S` the rescaled Chebyshev polynomials of the second
 
 where `z_k` is the trace of the image of `w_k` and `q_k` is the Riley value of `w_k⁻¹`, both of
 them integral polynomials in `u` and `y`. Over an algebraically closed field, the zeros of this
-polynomial account for all representations in which `a` and `b` do not commute.
+polynomial account, up to conjugation, for all representations in `SL₂` in which `a` and `b` do not
+commute.
 
 ## Main definitions
 
@@ -37,8 +38,8 @@ polynomial account for all representations in which `a` and `b` do not commute.
 ## Main results
 
 * `TauCeti.exists_lift_doubleTwist_iff`: Riley's criterion for `J(k, 2n)`.
-* `TauCeti.rileyValue_doubleTwistWord_zpow_neg`: the Riley value is the value of
-  `TauCeti.doubleTwistRileyPolynomial` at `u` and `y`.
+* `TauCeti.rileyValue_doubleTwistWord_zpow_neg`: the Riley value of `w_k ^ (-n)` is the value of
+  `TauCeti.doubleTwistRileyPolynomial k n` at `u` and `y`.
 * `TauCeti.doubleTwistRileyPolynomial_add_one`: the three-term recursion in `n`.
 * `TauCeti.exists_conj_rileyRep_of_doubleTwistGroup_hom`: over an algebraically closed field,
   every representation of `DoubleTwistGroup k n` in `SL₂` with `ρ(a)` and `ρ(b)` not commuting is
@@ -109,10 +110,12 @@ theorem doubleTwistRileyPolynomial_def (k n : ℤ) :
         aeval (doubleTwistRileyTrace k) (Chebyshev.S ℤ (n - 2)) :=
   (rfl)
 
+/-- Riley's polynomial for `n = 0` is `1`. -/
 @[simp]
 theorem doubleTwistRileyPolynomial_zero (k : ℤ) : doubleTwistRileyPolynomial k 0 = 1 := by
   simp [doubleTwistRileyPolynomial]
 
+/-- Riley's polynomial for `n = 1` is `q_k`. -/
 @[simp]
 theorem doubleTwistRileyPolynomial_one (k : ℤ) :
     doubleTwistRileyPolynomial k 1 = doubleTwistRileyScalar k := by
@@ -135,6 +138,7 @@ section
 
 variable {A : Type*} [CommRing A] (x : Fin 2 → A)
 
+/-- The value of `z_k` at `u = x 0` and `y = x 1` in a commutative ring. -/
 theorem aeval_doubleTwistRileyTrace (k : ℤ) :
     MvPolynomial.aeval x (doubleTwistRileyTrace k) =
       2 + (doubleTwistPhi A (-k)).eval (2 + x 0) *
@@ -144,6 +148,7 @@ theorem aeval_doubleTwistRileyTrace (k : ℤ) :
     ← aeval_algHom_apply]
   simp only [aeval_doubleTwistPhi]
 
+/-- The value of `q_k` at `u = x 0` and `y = x 1` in a commutative ring. -/
 theorem aeval_doubleTwistRileyScalar (k : ℤ) :
     MvPolynomial.aeval x (doubleTwistRileyScalar k) =
       1 - (doubleTwistPhi A (-k)).eval (2 + x 0) * (doubleTwistPhi A (k - 1)).eval (2 + x 0) *
@@ -152,6 +157,8 @@ theorem aeval_doubleTwistRileyScalar (k : ℤ) :
     MvPolynomial.aeval_X, ← aeval_algHom_apply]
   simp only [aeval_doubleTwistPhi]
 
+/-- The value of Riley's polynomial at `u = x 0` and `y = x 1` in a commutative ring, in terms of
+the values of `z_k` and `q_k`. -/
 theorem aeval_doubleTwistRileyPolynomial (k n : ℤ) :
     MvPolynomial.aeval x (doubleTwistRileyPolynomial k n) =
       (Chebyshev.S A (n - 1)).eval (MvPolynomial.aeval x (doubleTwistRileyTrace k)) *

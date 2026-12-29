@@ -24,8 +24,8 @@ homomorphism `ρ` from the free group on `a, b` to `SL(2, R)`. The **Riley value
 **Riley's criterion** says that for a word `v` which is palindromic up to exchanging its letters
 (it is fixed by the anti-automorphism `FreeGroup.revSwap`) the matrix relation `V A = B V` is the
 single equation `F_v = 0`. In fact `V A - B V = F_v • (A - B)`. The four entries of the relation
-of a two-bridge knot group `⟨a, b | v a = b v⟩` thus reduce to one polynomial equation in `l`
-and `u`, over every commutative ring.
+of a two-bridge knot group `⟨a, b | v a = b v⟩` thus reduce to one polynomial equation in `l`,
+`l⁻¹` and `u`, over every commutative ring.
 
 The reason is a symmetry of the pair. With `D = diag(1, -u)`, `D Aᵀ = B D` and `D Bᵀ = A D`, so
 `D ρ(w)ᵀ = ρ(w') D` for every word `w`, where `w'` is `w` reversed with its letters exchanged. If
@@ -39,9 +39,11 @@ The reason is a symmetry of the pair. With `D = diag(1, -u)`, `D Aᵀ = B D` and
 
 ## Main results
 
-* `TauCeti.coe_rileyRep_mul_rileyA_sub_rileyB_mul_coe_rileyRep`: `V A - B V = F_v • (A - B)`.
-* `TauCeti.rileyRep_mul_of_zero_eq_iff_rileyValue_eq_zero`: Riley's criterion.
-* `TauCeti.commute_rileyA_rileyB_iff`: `A` and `B` commute only if `u = 0` and `l = l⁻¹`.
+* `TauCeti.coe_rileyRep_mul_rileyA_sub_rileyB_mul_coe_rileyRep`: `V A - B V = F_v • (A - B)` for
+  a word `v` fixed by `FreeGroup.revSwap`.
+* `TauCeti.rileyRep_mul_of_zero_eq_iff_rileyValue_eq_zero`: Riley's criterion, for a word fixed by
+  `FreeGroup.revSwap`.
+* `TauCeti.commute_rileyA_rileyB_iff`: `A` and `B` commute exactly when `u = 0` and `l = l⁻¹`.
 
 ## References
 
@@ -72,20 +74,24 @@ def rileyA (l : Rˣ) : SL(2, R) :=
 def rileyB (l : Rˣ) (u : R) : SL(2, R) :=
   ⟨!![(l : R), 0; -u, ((l⁻¹ : Rˣ) : R)], by simp [det_fin_two]⟩
 
+/-- The matrix of `TauCeti.rileyA l`. -/
 @[simp]
 theorem coe_rileyA (l : Rˣ) :
     (rileyA l : Matrix (Fin 2) (Fin 2) R) = !![(l : R), 1; 0, ((l⁻¹ : Rˣ) : R)] :=
   (rfl)
 
+/-- The matrix of `TauCeti.rileyB l u`. -/
 @[simp]
 theorem coe_rileyB (l : Rˣ) (u : R) :
     (rileyB l u : Matrix (Fin 2) (Fin 2) R) = !![(l : R), 0; -u, ((l⁻¹ : Rˣ) : R)] :=
   (rfl)
 
+/-- `tr A = l + l⁻¹` for Riley's first matrix. -/
 theorem trace_rileyA (l : Rˣ) :
     (rileyA l : Matrix (Fin 2) (Fin 2) R).trace = l + ((l⁻¹ : Rˣ) : R) := by
   simp [trace_fin_two]
 
+/-- `tr B = l + l⁻¹` for Riley's second matrix. -/
 theorem trace_rileyB (l : Rˣ) (u : R) :
     (rileyB l u : Matrix (Fin 2) (Fin 2) R).trace = l + ((l⁻¹ : Rˣ) : R) := by
   simp [trace_fin_two]
@@ -120,10 +126,12 @@ matrices. -/
 def rileyRep (l : Rˣ) (u : R) : FreeGroup (Fin 2) →* SL(2, R) :=
   FreeGroup.lift ![rileyA l, rileyB l u]
 
+/-- `TauCeti.rileyRep l u` sends the letter `a` to `TauCeti.rileyA l`. -/
 @[simp]
 theorem rileyRep_of_zero (l : Rˣ) (u : R) : rileyRep l u (of 0) = rileyA l := by
   simp [rileyRep]
 
+/-- `TauCeti.rileyRep l u` sends the letter `b` to `TauCeti.rileyB l u`. -/
 @[simp]
 theorem rileyRep_of_one (l : Rˣ) (u : R) : rileyRep l u (of 1) = rileyB l u := by
   simp [rileyRep]
@@ -134,11 +142,13 @@ def rileyValue (v : FreeGroup (Fin 2)) (l : Rˣ) (u : R) : R :=
   (rileyRep l u v : Matrix (Fin 2) (Fin 2) R) 0 0 +
     (((l⁻¹ : Rˣ) : R) - l) * (rileyRep l u v : Matrix (Fin 2) (Fin 2) R) 0 1
 
+/-- The defining formula of `TauCeti.rileyValue`. -/
 theorem rileyValue_def (v : FreeGroup (Fin 2)) (l : Rˣ) (u : R) :
     rileyValue v l u = (rileyRep l u v : Matrix (Fin 2) (Fin 2) R) 0 0 +
       (((l⁻¹ : Rˣ) : R) - l) * (rileyRep l u v : Matrix (Fin 2) (Fin 2) R) 0 1 :=
   (rfl)
 
+/-- The Riley value of the empty word is `1`. -/
 @[simp]
 theorem rileyValue_one (l : Rˣ) (u : R) : rileyValue 1 l u = 1 := by
   simp [rileyValue]

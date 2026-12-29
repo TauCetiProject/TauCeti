@@ -38,6 +38,7 @@ two letters, as a homomorphism to the opposite group. -/
 def revSwap : FreeGroup (Fin 2) →* (FreeGroup (Fin 2))ᵐᵒᵖ :=
   lift fun i => op (of (Equiv.swap 0 1 i))
 
+/-- `FreeGroup.revSwap` exchanges the two letters. -/
 @[simp]
 theorem revSwap_of (i : Fin 2) : revSwap (of i) = op (of (Equiv.swap 0 1 i)) :=
   lift_apply_of

@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Riley.Basic
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import TauCeti.Algebra.Field.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Matrix.Commute
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjAct
@@ -24,10 +25,10 @@ knot. No irreducibility is needed, and the characteristic of `K` is arbitrary.
 
 ## Main results
 
-* `TauCeti.exists_conj_rileyA_rileyB_of_trace_eq`: the normal form for two matrices with the same
-  trace.
-* `TauCeti.exists_conj_rileyA_rileyB`: the normal form for the images of two conjugate elements of
-  a group.
+* `TauCeti.exists_conj_rileyA_rileyB_of_trace_eq`: over an algebraically closed field, the normal
+  form for two matrices with the same trace that do not commute.
+* `TauCeti.exists_conj_rileyA_rileyB`: over an algebraically closed field, the normal form for the
+  images of two conjugate elements of a group, if these images do not commute.
 
 ## Implementation notes
 
@@ -172,13 +173,8 @@ theorem exists_conj_rileyA_rileyB_of_trace_eq [IsAlgClosed K] {X Y : SL(2, K)}
       (by simp [charpoly_degree_eq_dim])
     have hroot : z ^ 2 - (X : Matrix (Fin 2) (Fin 2) K).trace * z + 1 = 0 := by
       simpa [Polynomial.IsRoot.def, charpoly_fin_two, X.det_coe] using hz
-    have hz0 : z ≠ 0 := by
-      rintro rfl
-      simp at hroot
-    refine ⟨Units.mk0 z hz0, ?_⟩
-    rw [Units.val_inv_eq_inv_val, Units.val_mk0]
-    field_simp
-    linear_combination -hroot
+    obtain ⟨hz0, htrz⟩ := sq_sub_mul_add_one_eq_zero_iff.1 hroot
+    exact ⟨Units.mk0 z hz0, by simpa using htrz⟩
   have hXY' : ¬Commute (X : Matrix (Fin 2) (Fin 2) K) Y := fun h =>
     hXY (Subtype.ext (by simpa only [SpecialLinearGroup.coe_mul] using h.eq))
   obtain ⟨l, q, hl, hq, hne⟩ := exists_eigenvector_not_eigenvector hXY' m hm (htr ▸ hm)
