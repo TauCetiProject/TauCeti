@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.LongExactSequence
 public import TauCeti.CategoryTheory.Abelian.RightDerived.Acyclic
 import Mathlib.CategoryTheory.Abelian.Exact
+import TauCeti.Algebra.Homology.ShortComplex.Injective
 
 /-!
 # Vanishing of the right derived functors of a composite
@@ -28,6 +30,8 @@ to a `G`-acyclic resolution `K` of the kernel `Z` of `K⁰ ⟶ K¹`, so `Rⁿ (F
 ## Main results
 
 * `CategoryTheory.Functor.isZero_rightDerived_comp_obj`: the vanishing above `a + c`.
+* `CategoryTheory.Functor.rightDerivedOneCompObjIso`: `R¹ (F ⋙ G) (X) ≅ R¹ G (F X)` if only
+  `R¹ F (X) = 0`, for `F` and `G` left exact with `R¹ G` zero on `F I` for every injective `I`.
 -/
 
 public section
@@ -92,5 +96,42 @@ theorem isZero_rightDerived_comp_obj (F : C ⥤ D) [F.Additive]
     refine ((F ⋙ G).isZero_rightDerived_obj_X₃_iff hS m).1 (ih (fun j hj ↦ ?_) (by omega))
     obtain ⟨j, rfl⟩ : ∃ i, j = i + 1 := ⟨j - 1, by omega⟩
     exact (F.isZero_rightDerived_obj_X₃_iff hS j).2 (hF _ (by omega))
+
+variable (G : D ⥤ E) [G.Additive] [PreservesFiniteLimits G]
+  (F : C ⥤ D) [F.Additive] [PreservesFiniteLimits F]
+  (hFG : ∀ I : C, Injective I → IsZero ((G.rightDerived 1).obj (F.obj I)))
+
+/-- **The first right derived functor of a composite.** Let `F` and `G` be left exact, with `R¹ G`
+zero on `F I` for every injective `I`. If `R¹ F (X) = 0`, then `R¹ (F ⋙ G) (X) ≅ R¹ G (F X)`. -/
+noncomputable def rightDerivedOneCompObjIso {X : C} (hX : IsZero ((F.rightDerived 1).obj X)) :
+    ((F ⋙ G).rightDerived 1).obj X ≅ (G.rightDerived 1).obj (F.obj X) :=
+  have hS := (EnoughInjectives.presentation X).some.shortExact_shortComplex
+  (F ⋙ G).rightDerivedOneIsoCokernel hS ≪≫
+    (G.rightDerivedOneIsoCokernelOfIsZero (F.shortExact_map_of_isZero_rightDerived_one hS hX)
+      (hFG _ inferInstance)).symm
+
+/-- Both sides are the cokernel of `G (F I) ⟶ G (F Q)`, for the chosen `0 ⟶ X ⟶ I ⟶ Q ⟶ 0`. -/
+theorem rightDerivedOneCompObjIso_hom {X : C} (hX : IsZero ((F.rightDerived 1).obj X)) :
+    (G.rightDerivedOneCompObjIso F hFG hX).hom = ((F ⋙ G).rightDerivedOneIsoCokernel
+        (EnoughInjectives.presentation X).some.shortExact_shortComplex).hom ≫
+      (G.rightDerivedOneIsoCokernelOfIsZero (F.shortExact_map_of_isZero_rightDerived_one
+        (EnoughInjectives.presentation X).some.shortExact_shortComplex hX)
+        (hFG _ inferInstance)).inv :=
+  (rfl)
+
+/-- The isomorphism `R¹ (F ⋙ G) (X) ≅ R¹ G (F X)` is natural in `X` with `R¹ F (X) = 0`. -/
+@[reassoc]
+theorem rightDerivedOneCompObjIso_hom_naturality {X Y : C} (φ : X ⟶ Y)
+    (hX : IsZero ((F.rightDerived 1).obj X)) (hY : IsZero ((F.rightDerived 1).obj Y)) :
+    ((F ⋙ G).rightDerived 1).map φ ≫ (G.rightDerivedOneCompObjIso F hFG hY).hom =
+      (G.rightDerivedOneCompObjIso F hFG hX).hom ≫ (G.rightDerived 1).map (F.map φ) := by
+  let P := (EnoughInjectives.presentation X).some
+  let Q := (EnoughInjectives.presentation Y).some
+  let ψ : P.shortComplex ⟶ Q.shortComplex := P.shortExact_shortComplex.homOfInjective φ
+  have hψ : ψ.τ₁ = φ := P.shortExact_shortComplex.homOfInjective_τ₁ (T := Q.shortComplex) φ
+  rw [rightDerivedOneCompObjIso_hom, rightDerivedOneCompObjIso_hom, ← hψ]
+  exact (((CommSq.mk ((F ⋙ G).rightDerivedOneIsoCokernel_inv_naturality _ _ ψ)).vert_inv
+    (g := Iso.symm _) (h := Iso.symm _)).vert_comp (CommSq.mk
+      (G.rightDerivedOneIsoCokernelOfIsZero_inv_naturality _ _ _ _ (F.mapShortComplex.map ψ)))).w
 
 end CategoryTheory.Functor

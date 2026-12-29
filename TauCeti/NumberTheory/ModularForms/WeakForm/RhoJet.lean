@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.ModularForms.Derivative
-public import TauCeti.NumberTheory.ModularForms.EllipticPoints
+public import TauCeti.NumberTheory.ModularForms.WeakForm.EllipticPoints
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 
 /-!
@@ -57,8 +57,7 @@ derivative at `ρ`. -/
 theorem normalizedDerivOfComplex_apply_ρ_eq_zero_of_weight_two
     {Γ : Subgroup SL(2, ℤ)} {f : ℍ → ℂ} (hf : IsWeakForm Γ 2 f) (hST : S * T ∈ Γ) :
     D f ρ = 0 := by
-  have hfρ : f ρ = 0 := ModularForm.apply_ρ_eq_zero_of_slash_apply_eq
-    (congrFun (hf.slash_eq (S * T) hST) ρ) (by norm_num)
+  have hfρ : f ρ = 0 := hf.apply_ρ_eq_zero_of_not_dvd hST (by norm_num)
   exact hf.normalizedDerivOfComplex_apply_ρ_eq_zero_of_not_dvd_add_two
     hST hfρ (by norm_num)
 

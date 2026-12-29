@@ -9,7 +9,10 @@ public import Mathlib.Data.Fin.Tuple.Sort
 public import Mathlib.LinearAlgebra.Matrix.Determinant.TotallyUnimodular
 public import Mathlib.Order.Interval.Set.OrdConnected
 public import TauCeti.LinearAlgebra.Matrix.SuperdiagonalShift
+import Mathlib.LinearAlgebra.Matrix.Nonsingular
+import Mathlib.Order.Sum.Order
 import TauCeti.Data.SignType.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SpanningColumns
 
 /-!
 # Totally unimodular matrices: signed incidence and interval matrices
@@ -46,12 +49,17 @@ partition counts are piecewise polynomial.
   most one `1`, at most one `-1` and zeros elsewhere are totally unimodular.
 * `Matrix.isTotallyUnimodular_of_col_eq_indicator_ordConnected`: matrices whose columns are
   indicators of order-connected sets of rows are totally unimodular.
+* `Matrix.isTotallyUnimodular_fromRows_of_col_eq_indicator_isUpperSet`: two stacked matrices whose
+  columns are indicators of upper sets of rows form a totally unimodular matrix.
 * `Matrix.IsTotallyUnimodular.signType_mul`: multiplying the rows by signs preserves total
   unimodularity.
 * `Matrix.IsTotallyUnimodular.fromRows_neg`: a totally unimodular matrix stacked on its negative
   is totally unimodular.
 * `Matrix.IsTotallyUnimodular.isUnit_det_submatrix`: a nonzero square minor of a totally
   unimodular matrix is a unit.
+* `Matrix.IsTotallyUnimodular.span_range_sum_smul_eq`: as many linearly independent combinations of
+  vectors `e j` as there are vectors, with totally unimodular coefficients, span the same submodule
+  as the `e j`.
 
 ## References
 
@@ -231,6 +239,37 @@ theorem isTotallyUnimodular_of_col_eq_indicator_ordConnected [LinearOrder m] {A 
   · exact ⟨s, by simp [h]⟩
   · exact ⟨-s, by simp [h]⟩
 
+/-- **Two blocks of upper sets.** Stack two matrices whose rows are indexed by linear orders. If
+every column of each block is the indicator of an upper set of rows, the stacked matrix is totally
+unimodular: with the order of the second block of rows reversed, the columns are indicators of
+intervals. -/
+theorem isTotallyUnimodular_fromRows_of_col_eq_indicator_isUpperSet {m₁ m₂ : Type*}
+    [LinearOrder m₁] [LinearOrder m₂] {A : Matrix m₁ n R} {B : Matrix m₂ n R}
+    (hA : ∀ j, ∃ s : Set m₁, IsUpperSet s ∧ ∀ i, A i j = s.indicator 1 i)
+    (hB : ∀ j, ∃ s : Set m₂, IsUpperSet s ∧ ∀ i, B i j = s.indicator 1 i) :
+    (fromRows A B).IsTotallyUnimodular := by
+  have h : ((fromRows A B).submatrix
+      (Sum.map id OrderDual.ofDual ∘ ofLex : m₁ ⊕ₗ m₂ᵒᵈ → m₁ ⊕ m₂) id).IsTotallyUnimodular := by
+    refine isTotallyUnimodular_of_col_eq_indicator_ordConnected fun j ↦ ?_
+    obtain ⟨s, hs, hsA⟩ := hA j
+    obtain ⟨t, ht, htB⟩ := hB j
+    refine ⟨{x | Sum.elim (· ∈ s) (fun i ↦ OrderDual.ofDual i ∈ t) (ofLex x)}, ⟨?_⟩, ?_⟩
+    · intro x hx y hy z ⟨hxz, hzy⟩
+      obtain ⟨x, rfl⟩ := toLex.surjective x
+      obtain ⟨y, rfl⟩ := toLex.surjective y
+      obtain ⟨z, rfl⟩ := toLex.surjective z
+      rcases x with x | x <;> rcases y with y | y <;> rcases z with z | z <;>
+        simp_all only [Set.mem_ofPred_eq, ofLex_toLex, Sum.elim_inl, Sum.elim_inr,
+          Sum.Lex.inl_le_inl_iff, Sum.Lex.inr_le_inr_iff, Sum.Lex.not_inr_le_inl]
+      exacts [hs hxz hx, hs hxz hx, ht hzy hy, ht hzy hy]
+    · intro x
+      obtain ⟨x, rfl⟩ := toLex.surjective x
+      rcases x with i | i
+      · by_cases hi : i ∈ s <;> simp [hsA, hi, Set.indicator]
+      · by_cases hi : OrderDual.ofDual i ∈ t <;> simp [htB, hi, Set.indicator]
+  convert h.submatrix (toLex ∘ Sum.map id OrderDual.toDual) id using 1
+  ext (i | i) j <;> simp
+
 /-- Multiplying each row of a totally unimodular matrix by a sign `0`, `1` or `-1` gives a totally
 unimodular matrix: every square minor is multiplied by a product of signs. -/
 theorem IsTotallyUnimodular.signType_mul {A : Matrix m n R} (hA : A.IsTotallyUnimodular)
@@ -263,5 +302,40 @@ theorem IsTotallyUnimodular.isUnit_det_submatrix {A : Matrix m n R} (hA : A.IsTo
     {k : Type*} [Fintype k] [DecidableEq k] {f : k → m} {g : k → n}
     (h : (A.submatrix f g).det ≠ 0) : IsUnit (A.submatrix f g).det :=
   SignType.isUnit_of_mem_range_cast ((isTotallyUnimodular_iff_fintype A).1 hA k f g) h
+
+/-- Let `u i = ∑ j, A i j • e j` be combinations of the vectors `e j` whose coefficients form a
+totally unimodular matrix with at least as many rows as columns. If the `u i` are linearly
+independent, they span the same submodule as the `e j`. -/
+theorem IsTotallyUnimodular.span_range_sum_smul_eq [Fintype m] [Fintype n]
+    {A : Matrix m n R} (hA : A.IsTotallyUnimodular) (hcard : Fintype.card n ≤ Fintype.card m)
+    {M : Type*} [AddCommGroup M] [Module R M] {e : n → M}
+    (h : LinearIndependent R fun i ↦ ∑ j, A i j • e j) :
+    Submodule.span R (Set.range fun i ↦ ∑ j, A i j • e j) = Submodule.span R (Set.range e) := by
+  classical
+  nontriviality R
+  -- The combinations are the images of the rows of `A` under `f : c ↦ ∑ j, c j • e j`.
+  let f := Fintype.linearCombination R e
+  have hf : (fun i ↦ ∑ j, A i j • e j) = f ∘ A.row := by
+    ext i
+    simp [f, Fintype.linearCombination_apply]
+  rw [hf] at h ⊢
+  have hrow : LinearIndependent R A.row := .of_comp f h
+  -- Independence bounds the number of rows, so `A` is square up to reindexing.
+  have hcard' : Fintype.card m ≤ Fintype.card n := by
+    simpa using hrow.fintype_card_le_finrank
+  let ε : n ≃ m := Fintype.equivOfCardEq (hcard.antisymm hcard')
+  let B : Matrix n n R := A.submatrix ε id
+  have hBrow : B.row = A.row ∘ ε := by
+    ext
+    simp [B]
+  have hB : IsUnit B.det := hA.isUnit_det_submatrix <| nonZeroDivisors.ne_zero <|
+    nonsingular_iff_det_mem_nonZeroDivisors.1 <|
+      linearIndependent_row_iff.1 (hBrow ▸ hrow.comp ε ε.injective)
+  have hspan : Submodule.span R (Set.range B.row) = ⊤ := by
+    simpa only [GeneralLinearGroup.val_mk''] using
+      (GeneralLinearGroup.mk'' B hB).span_range_row_eq_top
+  rw [hBrow, ε.surjective.range_comp] at hspan
+  rw [Set.range_comp, ← Submodule.map_span, hspan, Submodule.map_top,
+    Fintype.range_linearCombination]
 
 end Matrix

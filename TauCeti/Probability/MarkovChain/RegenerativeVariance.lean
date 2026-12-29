@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MarkovChain.PoissonEquation.FirstEntrance
+import TauCeti.Probability.MarkovChain.Reachability
 
 /-!
 # The regenerative variance of a countable Markov chain
@@ -44,6 +45,16 @@ the expectation of `∑_{k < T} (2 f₀ ĝ - f₀²) (X_k)` into an integral aga
 `π = π {x} • λ_x`. Every term is dominated by `(∑_{k < T} |a_k|)²`, which is where the moment
 hypothesis enters.
 
+The file also characterizes when the regenerative variance vanishes. When the cycle sum of `f₀` is
+square integrable under `ℙ_x`, `σ²_x(f) = 0` exactly when `f₀` is a coboundary along the
+transitions: `f₀ y = u y - u z` whenever `κ y {z} > 0`, for some `u`, which can be taken to be `ĝ`.
+Then the centred sums `∑_{k < n} f (X_k) - n ∫ f ∂π = ĝ (X_0) - ĝ (X_n)` are increments of a
+function of the state along almost every path. Both directions go through the almost sure
+vanishing of the cycle sum of `f₀`, which is equivalent to `σ²_x(f) = 0`
+(`ProbabilityTheory.Kernel.Invariant.regenerativeVariance_eq_zero_iff_cycleSum_ae_eq_zero`), and
+through `ProbabilityTheory.Kernel.cycleSum_ae_eq_zero_of_eq_sub` and
+`ProbabilityTheory.Kernel.IsRecurrent.eq_integral_entranceSum_sub_of_cycleSum_ae_eq_zero`.
+
 ## Main definitions
 
 * `ProbabilityTheory.Kernel.regenerativeVariance`: the regenerative variance `σ²_x(f)`.
@@ -51,12 +62,22 @@ hypothesis enters.
 ## Main statements
 
 * `ProbabilityTheory.Kernel.regenerativeVariance_nonneg`: `0 ≤ σ²_x(f)`.
+* `ProbabilityTheory.Kernel.Invariant.regenerativeVariance_eq_mul_variance`: for `π`-integrable `f`,
+  `σ²_x(f)` is `π {x}` times the variance of the cycle sum of `f₀`.
 * `ProbabilityTheory.Kernel.IsRecurrent.integral_cycleSum_sq`: at a recurrent state of a chain on a
   countable state space, for `h` whose absolute cycle sum is square integrable,
   `E_x (cycleSum x h)² = ∫ h (2 c - h) ∂λ_x`, where `c y = E_y cycleSum x h`.
 * `ProbabilityTheory.Kernel.Invariant.regenerativeVariance_eq`: `σ²_x(f) = 2 ∫ f₀ ĝ ∂π - ∫ f₀² ∂π`.
 * `ProbabilityTheory.Kernel.Invariant.regenerativeVariance_eq_integral_sq_sub_sq`:
   `σ²_x(f) = ∫ (ĝ² - (P ĝ)²) ∂π`.
+* `ProbabilityTheory.Kernel.Invariant.regenerativeVariance_eq_zero_iff_cycleSum_ae_eq_zero`:
+  `σ²_x(f) = 0` exactly when the cycle sum of `f₀` from `x` vanishes almost surely.
+* `ProbabilityTheory.Kernel.Invariant.regenerativeVariance_eq_zero_iff`: `σ²_x(f) = 0` exactly when
+  `f₀` is a coboundary along the transitions.
+* `Invariant.sub_integral_eq_poissonSolution_sub_of_regenerativeVariance_eq_zero`, in the namespace
+  `ProbabilityTheory.Kernel`: if `σ²_x(f) = 0`, then `f₀ y = ĝ y - ĝ z` whenever `κ y {z} > 0`.
+* `ProbabilityTheory.Kernel.Invariant.ae_sum_range_sub_eq_of_regenerativeVariance_eq_zero`: if
+  `σ²_x(f) = 0`, then almost surely `∑_{k < n} f (X_k) - n ∫ f ∂π = ĝ (X_0) - ĝ (X_n)` for all `n`.
 
 ## References
 
@@ -102,6 +123,24 @@ omit [MeasurableSingletonClass α] in
 theorem regenerativeVariance_nonneg (κ : Kernel α α) [IsMarkovKernel κ] (π : Measure α)
     (f : α → ℝ) (x : α) : 0 ≤ κ.regenerativeVariance π f x :=
   mul_nonneg measureReal_nonneg (integral_nonneg fun _ => sq_nonneg _)
+
+section Variance
+
+variable [IsIrreducible Measure.count κ] {π : Measure α} [IsProbabilityMeasure π] {f : α → ℝ}
+
+/-- On an irreducible chain with invariant probability `π`, for a `π`-integrable `f`, the
+regenerative variance is `π {x}` times the variance of the sum of `f - ∫ f ∂π` over one return cycle
+from `x`. -/
+theorem Invariant.regenerativeVariance_eq_mul_variance (hπ : κ.Invariant π) (hf : Integrable f π)
+    (x : α) :
+    κ.regenerativeVariance π f x = π.real {x} *
+      Var[cycleSum x fun z => f z - ∫ u, f u ∂π; markovChainLaw (Measure.dirac x) κ] := by
+  have := countable_of_isIrreducible_count (κ := κ)
+  rw [regenerativeVariance_def, variance_of_integral_eq_zero
+    (stronglyMeasurable_cycleSum x .of_discrete).aemeasurable
+    ((hπ.integral_cycleSum_eq_poissonSolution hf x x).trans (poissonSolution_self κ π f x))]
+
+end Variance
 
 /-! ### Domination of the terms of the expansion -/
 
@@ -445,5 +484,89 @@ theorem Invariant.regenerativeVariance_eq_integral_sq_sub_sq (hπ : κ.Invariant
   ring
 
 end Poisson
+
+/-! ### When the regenerative variance vanishes -/
+
+section Vanishing
+
+variable {π : Measure α} {f : α → ℝ}
+
+variable (x) in
+/-- On a countable state space, the regenerative variance vanishes if the centred function is a
+coboundary along the transitions: `f y - ∫ f ∂π = u y - u z` whenever `κ y {z} > 0`. The cycle sums
+of `f - ∫ f ∂π` then vanish almost surely. -/
+theorem regenerativeVariance_eq_zero_of_eq_sub [Countable α] {u : α → ℝ}
+    (hu : ∀ y z, 0 < κ y {z} → f y - ∫ v, f v ∂π = u y - u z) :
+    κ.regenerativeVariance π f x = 0 := by
+  rw [regenerativeVariance_def, integral_eq_zero_of_ae
+    ((cycleSum_ae_eq_zero_of_eq_sub x hu).mono fun w hw => by simp [hw]), mul_zero]
+
+variable [IsIrreducible Measure.count κ] [IsFiniteMeasure π] [NeZero π]
+
+omit [MeasurableSingletonClass α] in
+/-- **The regenerative variance vanishes exactly when the cycle sums do.** On an irreducible chain
+with a nonzero finite invariant measure `π`, if the cycle sum of `f - ∫ f ∂π` from `x` is square
+integrable under `ℙ_x`, then the regenerative variance at `x` vanishes exactly when that cycle sum
+vanishes almost surely. -/
+theorem Invariant.regenerativeVariance_eq_zero_iff_cycleSum_ae_eq_zero (hπ : κ.Invariant π)
+    (hf : MemLp (cycleSum x fun z => f z - ∫ u, f u ∂π) 2 (markovChainLaw (Measure.dirac x) κ)) :
+    κ.regenerativeVariance π f x = 0 ↔
+      cycleSum x (fun z => f z - ∫ u, f u ∂π) =ᵐ[markovChainLaw (Measure.dirac x) κ] 0 := by
+  refine ⟨fun h0 => ?_, fun h0 => ?_⟩
+  · rw [regenerativeVariance_def, mul_eq_zero,
+      or_iff_right (hπ.measureReal_singleton_pos x).ne'] at h0
+    filter_upwards [(integral_eq_zero_iff_of_nonneg (fun _ => sq_nonneg _) hf.integrable_sq).mp h0]
+      with w hw
+    exact pow_eq_zero_iff two_ne_zero |>.mp hw
+  · rw [regenerativeVariance_def, integral_eq_zero_of_ae (h0.mono fun w hw => by simp [hw]),
+      mul_zero]
+
+/-- **When the regenerative variance vanishes, the centred function is a coboundary of the
+first-entrance solution.** Let `κ` be irreducible with a nonzero finite invariant measure `π`,
+and `f` such that the cycle sum of `f₀ = f - ∫ f ∂π` from `x` is square integrable under `ℙ_x`. If
+`σ²_x(f) = 0`, then `f₀ y = ĝ y - ĝ z` along every transition `y → z` of positive mass, where
+`ĝ = κ.poissonSolution π f x` is the first-entrance solution of the Poisson equation. -/
+theorem Invariant.sub_integral_eq_poissonSolution_sub_of_regenerativeVariance_eq_zero
+    (hπ : κ.Invariant π)
+    (hf : MemLp (cycleSum x fun z => f z - ∫ u, f u ∂π) 2 (markovChainLaw (Measure.dirac x) κ))
+    (h0 : κ.regenerativeVariance π f x = 0) {y z : α} (hyz : 0 < κ y {z}) :
+    f y - ∫ u, f u ∂π = κ.poissonSolution π f x y - κ.poissonSolution π f x z := by
+  have := countable_of_isIrreducible_count (κ := κ)
+  simpa only [← poissonSolution_def] using
+    (hπ.isPositiveRecurrent x).isRecurrent.eq_integral_entranceSum_sub_of_cycleSum_ae_eq_zero
+      ((hπ.regenerativeVariance_eq_zero_iff_cycleSum_ae_eq_zero hf).mp h0)
+      (isIrreducible_count_iff_forall_reaches.mp inferInstance x y) hyz
+
+/-- **When the regenerative variance vanishes.** Let `κ` be irreducible with a nonzero finite
+invariant measure `π`, and `f` such that the cycle sum of `f - ∫ f ∂π` from `x` is square integrable
+under `ℙ_x`. Then `σ²_x(f) = 0` exactly when `f - ∫ f ∂π` is a coboundary along the transitions:
+there is `u` with `f y - ∫ f ∂π = u y - u z` whenever `κ y {z} > 0`. The first-entrance solution of
+the Poisson equation is such a `u`, by
+`Invariant.sub_integral_eq_poissonSolution_sub_of_regenerativeVariance_eq_zero`. -/
+theorem Invariant.regenerativeVariance_eq_zero_iff (hπ : κ.Invariant π)
+    (hf : MemLp (cycleSum x fun z => f z - ∫ u, f u ∂π) 2 (markovChainLaw (Measure.dirac x) κ)) :
+    κ.regenerativeVariance π f x = 0 ↔
+      ∃ u : α → ℝ, ∀ y z, 0 < κ y {z} → f y - ∫ v, f v ∂π = u y - u z := by
+  have := countable_of_isIrreducible_count (κ := κ)
+  exact ⟨fun h0 => ⟨_, fun _ _ hyz =>
+      hπ.sub_integral_eq_poissonSolution_sub_of_regenerativeVariance_eq_zero hf h0 hyz⟩,
+    fun ⟨_, hu⟩ => regenerativeVariance_eq_zero_of_eq_sub x hu⟩
+
+/-- **When the regenerative variance vanishes, the centred sums are increments of a function of the
+state.** Under the hypotheses of
+`ProbabilityTheory.Kernel.Invariant.regenerativeVariance_eq_zero_iff`, if `σ²_x(f) = 0`, then for
+every initial measure, almost surely `∑_{k < n} f (X_k) - n ∫ f ∂π = ĝ (X_0) - ĝ (X_n)` for every
+`n`, where `ĝ = κ.poissonSolution π f x`. -/
+theorem Invariant.ae_sum_range_sub_eq_of_regenerativeVariance_eq_zero (hπ : κ.Invariant π)
+    (hf : MemLp (cycleSum x fun z => f z - ∫ u, f u ∂π) 2 (markovChainLaw (Measure.dirac x) κ))
+    (h0 : κ.regenerativeVariance π f x = 0) (ν : Measure α) :
+    ∀ᵐ w ∂markovChainLaw ν κ, ∀ n : ℕ, ∑ k ∈ range n, f (w k) - n * ∫ u, f u ∂π =
+      κ.poissonSolution π f x (w 0) - κ.poissonSolution π f x (w n) := by
+  have := countable_of_isIrreducible_count (κ := κ)
+  filter_upwards [κ.ae_forall_sum_range_eq_sub (fun _ _ hyz =>
+    hπ.sub_integral_eq_poissonSolution_sub_of_regenerativeVariance_eq_zero hf h0 hyz) ν] with w hw n
+  rw [← hw n, sum_sub_distrib, Finset.sum_const, card_range, nsmul_eq_mul]
+
+end Vanishing
 
 end ProbabilityTheory.Kernel

@@ -24,6 +24,8 @@ hyperbolic exponential evaluations of `TauCeti.wenzlParam`. Complex root-of-unit
 * `TauCeti.continuousAt_wenzlParam` and `TauCeti.tendsto_one_sub_zpow_div_nhdsNE_one`: continuity
   wherever the denominator is nonzero and the removable limit `(d + 1) / (2 * d)` as `Q → 1`.
 * `TauCeti.wenzlParam_exp_mul_I`: `a_k(exp (2 θ i)) = sin ((k + 1) θ) / (2 cos θ sin (k θ))`.
+* `TauCeti.add_inv_sq_eq_of_sq_eq_exp_two_mul_I`: `(q + q⁻¹) ^ 2 = (2 cos θ) ^ 2` if
+  `q ^ 2 = exp (2 i θ)`.
 * `TauCeti.wenzlParam_exp_two_mul`, `TauCeti.wenzlParam_exp_neg_two_mul`,
   `TauCeti.wenzlParam_real_exp_two_mul`, `TauCeti.wenzlParam_real_exp_neg_two_mul`, and
   `TauCeti.wenzlParam_neg_two_exp_neg_two_mul`:
@@ -184,6 +186,15 @@ theorem wenzlParam_neg_two_exp_two_mul (θ : ℂ) :
 theorem wenzlParam_neg_two_exp_mul_I (θ : ℂ) :
     wenzlParam (-2) (exp (2 * θ * I)) = (4 * cos θ ^ 2)⁻¹ := by
   simpa only [mul_assoc, cosh_mul_I] using wenzlParam_neg_two_exp_two_mul (θ * I)
+
+/-- If the squared parameter is `exp (2 i θ)`, the square of `q + q⁻¹` is `(2 cos θ)²`. -/
+theorem add_inv_sq_eq_of_sq_eq_exp_two_mul_I {q : ℂˣ} {θ : ℂ}
+    (hQ : (q : ℂ) ^ 2 = Complex.exp (2 * Complex.I * θ)) :
+    ((q : ℂ) + ↑q⁻¹) ^ 2 = (2 * Complex.cos θ) ^ 2 := by
+  apply inv_injective
+  rw [Units.val_inv_eq_inv_val, ← wenzlParam_neg_two_sq, hQ,
+    show 2 * I * θ = 2 * θ * I by ring, wenzlParam_neg_two_exp_mul_I, mul_pow]
+  norm_num
 
 /-- **The hyperbolic Jones parameter at `exp (-2 θ)`.** For every `θ : ℂ`,
 `a_(-2)(exp (-2 * θ)) = (4 * cosh θ ^ 2)⁻¹`. -/
