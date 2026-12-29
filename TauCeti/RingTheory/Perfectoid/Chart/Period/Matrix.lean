@@ -18,8 +18,8 @@ import TauCeti.LinearAlgebra.Matrix.MulVec.Solution
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Basic
 import TauCeti.RingTheory.Perfectoid.Ainf
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Divisibility
-import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.FrobeniusEquation
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Mu.Principal
+import TauCeti.RingTheory.Perfectoid.PeriodRing.FrobeniusEquation
 import TauCeti.RingTheory.Perfectoid.PeriodRing.Period.Descent
 import TauCeti.RingTheory.Regular.Pair
 
@@ -108,12 +108,6 @@ local notation "ι" => algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p A)
 /-- The element `τ = φ⁻¹(μ)` of `A_inf`. -/
 local notation "τ" => RingEquiv.symm (frobeniusEquiv p (PreTilt A p)) (mu p ε)
 
-/-- The Frobenius of `B⁺_max` commutes with the product of a matrix and a vector. -/
-private theorem frobenius_mulVec {l : Type*} (M : Matrix l d (BMaxPlus p A)) (y : d → BMaxPlus p A)
-    (i : l) : BMaxPlus.frobenius p A ((M *ᵥ y) i) =
-      (M.map (BMaxPlus.frobenius p A) *ᵥ (BMaxPlus.frobenius p A ∘ y)) i :=
-  RingHom.map_mulVec (BMaxPlus.frobenius p A : BMaxPlus p A →+* BMaxPlus p A) M y i
-
 section Kernel
 
 variable
@@ -142,19 +136,6 @@ private theorem isSMulRegular_xi : IsSMulRegular (WittVector p (PreTilt A p) ⧸
   have hdvd := (c.associated_E_xi_of_fontaineTheta_xi_eq_zero hξ).symm.dvd
   have h := (hpE.of_dvd_right hdvd).isSMulRegular_quotient_pow_smul_top_left 1
   rwa [pow_one, smul_eq_mul, Ideal.mul_top] at h
-
-/-- If `p, E` is weakly regular, `θ` kills `ξ` and `A_inf` is `(p, ξ)`-adically separated, then
-`A_inf` embeds in `B⁺_max`. -/
-private theorem algebraMap_bMaxPlus_injective
-    [IsHausdorff (Ideal.span {(p : WittVector p (PreTilt A p)), xi p ε})
-      (WittVector p (PreTilt A p))] :
-    Function.Injective (algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p A)) := by
-  have : IsHausdorff (RingHom.ker (fontaineTheta A p) ⊔
-      Ideal.span {(p : WittVector p (PreTilt A p))}) (WittVector p (PreTilt A p)) :=
-    c.ker_sup_span_natCast hξ ▸ inferInstance
-  rw [IsScalarTower.algebraMap_eq _ (AMax p A)]
-  exact (BMaxPlus.algebraMap_injective p A).comp (Completion.algebraMap_injective
-    (ξ := ⟨c.E, c.fontaineTheta_E⟩) c.ker_fontaineTheta_eq_span_E hpE)
 
 end Kernel
 
@@ -299,7 +280,8 @@ private theorem mulVec_frobenius_eq_smul {F : Matrix d d (BMaxPlus p A)}
   -- cancel `v` in `v U F φ(a) = φ(r) v E ^ h x = φ(r) v U y`
   have h1 := congrArg (BMaxPlus.frobenius p A) (congrFun ha i)
   have h2 := congrFun hy i
-  rw [frobenius_mulVec, hUF, smul_mulVec, ← mulVec_mulVec] at h1
+  rw [← RingHom.coe_coe (BMaxPlus.frobenius p A), RingHom.map_mulVec, RingHom.coe_coe, hUF,
+    smul_mulVec, ← mulVec_mulVec] at h1
   simp only [Pi.smul_apply, smul_eq_mul, Function.comp_apply, map_mul, map_pow, mulVec_smul,
     BMaxPlus.frobenius_algebraMap_wittVector, hx'] at h1 h2 ⊢
   rw [h1, h2]
@@ -355,19 +337,18 @@ private theorem exists_frobenius_preimage [IsDomain (PreTilt A p)]
   have hcomm : BMaxPlus.frobenius p A ∘ c.extendToBMaxPlus hpE g' ∘ y' =
       c.extendToBMaxPlus hpE g ∘ BMaxPlus.frobenius p A ∘ y' := funext fun j ↦ hg' (y' j)
   have h2 := congrArg (BMaxPlus.frobenius p A) (hw' i)
-  rw [frobenius_mulVec, hcomm, hUF, smul_mulVec, ← mulVec_mulVec, hgF, mulVec_smul, hw,
+  rw [← RingHom.coe_coe (BMaxPlus.frobenius p A), RingHom.map_mulVec, RingHom.coe_coe, hcomm, hUF,
+    smul_mulVec, ← mulVec_mulVec, hgF, mulVec_smul, hw,
     map_mul] at h2
   refine hunit.isRegular.left ?_
   simp only [Pi.smul_apply, smul_eq_mul] at h2 ⊢
   rw [← h2]
   ring
 
-/-- **Bounded denominators.** Let `A_inf` be `(p, ξ)`-adically complete. One power `p ^ N` puts into
-the image of `A_inf` all `w` with `U ĝ(y) = E ^ h w`, where `y` solves `U y = E ^ h x` with `x` over
+/-- **Bounded denominators.** One power `p ^ N` puts into the image of `A_inf` all `w` with
+`U ĝ(y) = E ^ h w`, where `y` solves `U y = E ^ h x` with `x` over
 `A_inf` and `ĝ` is the extension of an `S`-linear endomorphism of `A_inf`. -/
 private theorem exists_algebraMap_eq_natCast_pow_mul [IsDomain (PreTilt A p)]
-    [IsPrecomplete (Ideal.span {(p : WittVector p (PreTilt A p)), xi p ε})
-      (WittVector p (PreTilt A p))]
     (hτ : ∀ b : BMaxPlus p A, BMaxPlus.frobenius p A (ι τ) ^ h ∣ BMaxPlus.frobenius p A b →
       ι τ ^ h ∣ b) :
     ∃ N : ℕ, ∀ {x : d → WittVector p (PreTilt A p)} {y w : d → BMaxPlus p A}
@@ -394,10 +375,8 @@ private theorem exists_algebraMap_eq_natCast_pow_mul [IsDomain (PreTilt A p)]
     simp only [hη, map_mul, map_pow, map_natCast, hφ]
     linear_combination (-(ι η ^ h * (p : BMaxPlus p A) ^ m * ι c.E ^ h * w i)) * hv
   refine ⟨h + 1 + m, fun {x y w g} hy hw i ↦ ?_⟩
-  obtain ⟨a, ha⟩ := Completion.exists_algebraMap_eq_natCast_pow_mul_of_frobenius
-    (c.ker_fontaineTheta_eq_span_xi hξ) (φ := (AMax.frobenius p A : AMax p A →+* AMax p A))
-    (AMax.frobenius_algebraMap p) (c.isSMulRegular_xi hpE hξ) hV
-    (by simpa only [BMaxPlus.frobenius_def, Localization.coe_awayNatCastMapₐ] using hVφ)
+  obtain ⟨a, ha⟩ := BMaxPlus.exists_algebraMap_eq_natCast_pow_mul_of_frobenius p
+    (c.ker_fontaineTheta_eq_span_xi hξ) (c.isSMulRegular_xi hpE hξ) hV hVφ
     ⟨x, y, w, g, i, hy, hw, rfl⟩
   exact ⟨a, by rw [ha, pow_add _ _ m, mul_assoc]⟩
 
@@ -429,16 +408,14 @@ private def solutions (U : Matrix d d (BMaxPlus p A)) (h : ℕ) :
 
 variable {c} {U : Matrix d d (BMaxPlus p A)} {h : ℕ}
   (hpE : IsWeaklyRegular (WittVector p (PreTilt A p)) [(p : WittVector p (PreTilt A p)), c.E])
-  (hξ : fontaineTheta A p (xi p ε) = 0) (hinj : Function.Injective U.mulVec)
+  (hinj : Function.Injective U.mulVec)
 
-include hpE hξ
+include hpE
 
 include hinj in
 /-- The rank over `S` of the module of solutions is at most the size of `U`, because the
 coordinates of the chart extend to `B⁺_max` and `x` and `y` satisfy the same relations. -/
-private theorem rank_solutions_le
-    [IsHausdorff (Ideal.span {(p : WittVector p (PreTilt A p)), xi p ε})
-      (WittVector p (PreTilt A p))] :
+private theorem rank_solutions_le :
     Module.rank c.S (c.solutions U h) ≤ Fintype.card d := by
   have hϖ := c.uniformizer_ne_zero_of_isWeaklyRegular hpE
   choose y hy using fun x : c.solutions U h ↦ x.property
@@ -455,11 +432,11 @@ private theorem rank_solutions_le
     simp only [Algebra.smul_def, map_mul]
     exact mul_left_comm _ _ _
   rw [← hinj.eq_iff, hsum, mulVec_zero]
-  refine ⟨fun h0 ↦ funext fun k ↦ c.algebraMap_bMaxPlus_injective hpE hξ
-    (((c.isRegular_algebraMap_E hpE).pow h).left ?_), fun h0 ↦ by rw [h0]; ext; simp⟩
+  refine ⟨fun h0 ↦ funext fun k ↦ BMaxPlus.algebraMap_wittVector_injective p
+    ⟨c.E, c.ker_fontaineTheta_eq_span_E, hpE⟩ (((c.isRegular_algebraMap_E hpE).pow h).left ?_),
+    fun h0 ↦ by rw [h0]; ext; simp⟩
   simpa using congrFun h0 k
 
-omit hξ in
 /-- The solutions are saturated for `p`, so `z` is regular on the module of solutions modulo
 `p`. -/
 private theorem isSMulRegular_quotSMulTop_solutions :
@@ -479,15 +456,13 @@ private theorem isSMulRegular_quotSMulTop_solutions :
 include hinj in
 /-- The solutions `x` of `U y = E ^ h x` with `y` over `S_B` are the `S`-combinations of the columns
 of a square matrix `Q` over `A_inf`, for which `U Z = E ^ h Q` with `Z` over `S_B`. -/
-private theorem exists_spanning_matrix
-    [IsHausdorff (Ideal.span {(p : WittVector p (PreTilt A p)), xi p ε})
-      (WittVector p (PreTilt A p))] :
+private theorem exists_spanning_matrix :
     ∃ (Q : Matrix d d (WittVector p (PreTilt A p))) (Z : Matrix d d (BMaxPlus p A)),
       (∀ i j, Z i j ∈ c.SB) ∧ U * Z = ι c.E ^ h • Q.map ι ∧
       ∀ (x : d → WittVector p (PreTilt A p)) (y : d → BMaxPlus p A), (∀ i, y i ∈ c.SB) →
         U *ᵥ y = ι c.E ^ h • (ι ∘ x) →
         ∃ s : d → c.S, (Q *ᵥ fun i ↦ (s i : WittVector p (PreTilt A p))) = x := by
-  have hrank := rank_solutions_le (h := h) hpE hξ hinj
+  have hrank := rank_solutions_le (h := h) hpE hinj
   have hcomplete : IsAdicComplete (IsLocalRing.maximalIdeal c.S) c.S :=
     c.maximalIdeal_S ▸ c.isAdicComplete_S
   have hp : IsSMulRegular (c.solutions U h) (p : c.S) := fun a b hab ↦
@@ -582,8 +557,6 @@ private theorem exists_extendedCoord_span (hϖ : c.uniformizer ≠ 0)
 `A_inf` and `y` over `B⁺_max`, and let `l Q = δ g`. Then for some `N`, the element `l · p ^ N x`
 lies in `(δ) + (p, ξ) ^ m` for every `m`. -/
 private theorem exists_natCast_pow_mul_dotProduct_sub_mem
-    [IsPrecomplete (Ideal.span {(p : WittVector p (PreTilt A p)), xi p ε})
-      (WittVector p (PreTilt A p))]
     (hτ : ∀ b : BMaxPlus p A, BMaxPlus.frobenius p A (ι τ) ^ h ∣ BMaxPlus.frobenius p A b →
       ι τ ^ h ∣ b)
     {x : d → WittVector p (PreTilt A p)} {y : d → BMaxPlus p A}
@@ -682,10 +655,9 @@ theorem IsPeriodMatrix.exists_isPeriodBasis (hU : c.IsPeriodMatrix ε G U h v)
     (Fact.out : ¬IsUnit (p : V)) (by simpa using h.map (fontaineTheta V p))
   have hnξ : ¬IsUnit (xi p ε) := fun h ↦ not_isUnit_zero
     (hθξ ▸ h.map (fontaineTheta V p))
-  have := PreTilt.isAdicComplete_span_pair_of_not_isUnit hV hp hnp hnξ
   have hpp : Prime (p : WittVector p (PreTilt V p)) := prime_p_iff_isDomain.mpr inferInstance
   obtain ⟨Q, Z, hZ, hUZ, hQ⟩ :=
-    exists_spanning_matrix (h := h) hpE hθξ (hU.mulVec_injective hpE hθξ)
+    exists_spanning_matrix (h := h) hpE (hU.mulVec_injective hpE hθξ)
   have hdvd (x : d → WittVector p (PreTilt V p)) (y : d → BMaxPlus p V)
       (hy : U *ᵥ y = algebraMap _ (BMaxPlus p V) c.E ^ h • (algebraMap _ (BMaxPlus p V) ∘ x))
       (δ : WittVector p (PreTilt V p)) (l g : d → WittVector p (PreTilt V p))
