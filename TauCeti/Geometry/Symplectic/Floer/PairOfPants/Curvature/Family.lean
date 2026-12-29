@@ -50,11 +50,11 @@ variable {P V : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
 
 /-- **The integrated curvature is uniformly bounded over a compact family.** Let the perturbations
 `K_p`, with values in the functions on a symplectic vector space `V`, be `C¹` jointly in `p`, in the
-point of `S = ℂ ∖ {0, 1}` and in the point of `V`, for `p` in an open set `O`. Suppose that every
-`K_p` is `H_q(t) dt` beyond the height `T₀` on every end `q`, for Hamiltonians `H_q` of period one
-independent of `p`. For compact sets `C ⊆ O` and `Q ⊆ V`, the integral over `S` of the curvature of
-`K_p` along a map `u : S → V` with values in `Q` is bounded by a constant which depends neither on
-`p ∈ C` nor on `u`. -/
+point of `S = ℂ ∖ {0, 1}` and in the point of `V`, for `p` in an open set `O`. Let `C ⊆ O` be
+compact, and suppose that every `K_p` with `p ∈ C` is `H_q(t) dt` beyond the height `T₀` on every
+end `q`, for Hamiltonians `H_q` of period one independent of `p`. For a compact set `Q ⊆ V`, the
+integral over `S` of the curvature of `K_p` along a map `u : S → V` with values in `Q` is bounded by
+a constant which depends neither on `p ∈ C` nor on `u`. -/
 theorem exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm_family
     (ω : SymplecticForm V) {K : P → ℂ → V → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → V → ℝ} {T₀ : ℝ}
     {O C : Set P} (hO : IsOpen O)
@@ -64,7 +64,7 @@ theorem exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm
     (hKt : ContDiffOn ℝ 1
       (uncurry (uncurry fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I))
       ((O ×ˢ thricePuncturedSphereReal) ×ˢ univ))
-    (hKH : ∀ p ∈ O, ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+    (hKH : ∀ p ∈ C, ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K p w x = H q (q.endCoord w).im x • q.endAngularForm w)
     (hH : ∀ q, Periodic (H q) 1) (hC : IsCompact C) (hCO : C ⊆ O) {Q : Set V} (hQ : IsCompact Q) :
     ∃ A : ℝ, ∀ p ∈ C, ∀ u : ℝ × ℝ → V, MapsTo u thricePuncturedSphereReal Q →
@@ -82,13 +82,13 @@ theorem exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm
   have hs : MapsTo (Prod.mk p) thricePuncturedSphereReal (O ×ˢ thricePuncturedSphereReal) :=
     fun _ ↦ mk_mem_prod (hCO hp)
   have hHs (q : Puncture) : ContDiff ℝ 1 (uncurry (H q)) :=
-    contDiff_uncurry_of_forall_eq_smul_endAngularForm (hKH p (hCO hp) q) (hH q)
+    contDiff_uncurry_of_forall_eq_smul_endAngularForm (hKH p hp q) (hH q)
       (hKs.comp_prodMap_prodMk_right hs) (hKt.comp_prodMap_prodMk_right hs)
   -- Beyond the core the curvature vanishes.
   rw [setIntegral_thricePuncturedSphereReal_eq_setIntegral_truncation (R := max T₀ 2)
     fun z hz q hq ↦ by
       simpa only [hamiltonianCurvature_constSmooth] using
-        ω.constSmooth.hamiltonianCurvature_eq_zero_of_eq_smul_endAngularForm (hKH p (hCO hp)) hH
+        ω.constSmooth.hamiltonianCurvature_eq_zero_of_eq_smul_endAngularForm (hKH p hp) hH
           (fun q ↦ contMDiff_prod_modelWithCornersSelf_iff.2 (hHs q).contMDiff) hz
           (fun h ↦ hq.not_ge ((mem_preimage_truncation_iff.1 h).2 q)) (u z), ← Real.norm_eq_abs]
   exact norm_setIntegral_le_of_norm_le_const hT.measure_lt_top fun z hz ↦

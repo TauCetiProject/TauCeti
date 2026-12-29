@@ -43,7 +43,7 @@ connecting trajectories in `B` at the three ends.
 
 * **Degrees.** The ends of a solution in a regular family satisfy
   `deg z + n ≤ deg x + deg y + dim P`
-  (`TauCeti.SymplecticForm.floerDegree_add_finrank_le_of_mem_floerPairsOfPantsFamilyWithEnds`).
+  (`floerDegree_add_finrank_le_of_surjective_floerPairOfPantsExtendedOperator`).
 * **Finiteness.** In a family which is smooth over an open neighbourhood `O` of a compact set `C` of
   parameters and regular over `C`, the pairs `(p, u)` with `p ∈ C` and given ends which satisfy
   `deg x + deg y + dim P = deg z + n` are finite in number, without a bound on the energy
@@ -55,9 +55,9 @@ connecting trajectories in `B` at the three ends.
   at the ends of the path, and the pairs of a solution of index `-1` in the path and a connecting
   trajectory at one of its ends
   (`TauCeti.SymplecticForm.pairOfPantsMatrix_add_add_floerMatrix_mul_add_apply`). This and the
-  next statement assume smooth data only over `[0, 1]`. The finiteness theorem shows that the
-  entries of `T` are true counts if the path extends to a smooth family of such data over an open
-  interval containing `[0, 1]`; in general an infinite set of solutions is counted as zero.
+  next statement assume only that each datum of the path is smooth. The finiteness theorem shows
+  that the entries of `T` are true counts if the path extends to a smooth family of such data over
+  an open interval containing `[0, 1]`; in general an infinite set of solutions is counted as zero.
 * **Homotopy.** So `T` is a chain homotopy between the products exactly when all these numbers are
   even (`TauCeti.SymplecticForm.forall_pairOfPantsProduct_add_eq_iff`), and in this case the two
   products of two cycles differ by the boundary of `T(a, b)`
@@ -174,10 +174,11 @@ variable [AddCommGroup P] [Module ℝ P]
 
 variable (ω K J C) in
 /-- **The matrix of the mod-two count of pairs of pants in a family of data.** The entry at
-`(z, (x, y))` is the number modulo two of pairs `(p, u)` of a parameter `p ∈ C` and a Floer pair of
-pants `u` in `B` for `(K_p, J_p)` with inputs `x` and `y` and output `z`, if
-`deg x + deg y + dim P = deg z + n` for `2n` the dimension of `V`, and zero otherwise. Under the
-condition on the degrees the solutions have index `-dim P`.
+`(z, (x, y))` is `TauCeti.SymplecticForm.pairOfPantsFamilyCount` modulo two, the number of pairs
+`(p, u)` of a parameter `p ∈ C` and a Floer pair of pants `u` in `B` for `(K_p, J_p)` with inputs
+`x` and `y` and output `z`, if `deg x + deg y + dim P = deg z + n` for `2n` the dimension of `V`,
+and zero otherwise. As there, this number is `Set.ncard`, which is zero if there are infinitely many
+such pairs. Under the condition on the degrees the solutions have index `-dim P`.
 
 For `P = ℝ` and `C = [0, 1]` this is the matrix of the candidate for a chain homotopy between the
 products `TauCeti.SymplecticForm.pairOfPantsMatrix` for the data at `0` and `1`. As there, solutions
@@ -270,54 +271,49 @@ attribute [local instance] InnerProductSpace.complexToReal
 
 variable
   (hω : ∀ v w, ω v w = (inner ℂ v w).im)
-  (hKH : ∀ p ∈ O, ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
-    K p w x = H q (q.endCoord w).im x • q.endAngularForm w)
   (hH : ∀ q, Periodic (H q) 1) (hB : IsCompact B)
-  (hJeq : ∀ p ∈ O, ∀ r, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 →
-    J p (positiveEndChart r ζ) = Je r (r.endSign * ζ.2))
   (hL : ∀ q, LipschitzWith (L q) (ω.timeDependentHamiltonianSuspension (H q)))
   (hnd : ∀ q, ∀ y : ℝ → F, Periodic y 1 →
     (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H q t) (y t)) t) → (∀ t, y t ∈ B) →
     IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow (H q) (hL q) 0 1) (y 0))
-  (hKs : ContDiffOn ℝ (⊤ : ℕ∞)
-    (uncurry (uncurry fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1))
-    ((O ×ˢ thricePuncturedSphereReal) ×ˢ univ))
-  (hKt : ContDiffOn ℝ (⊤ : ℕ∞)
-    (uncurry (uncurry fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I))
-    ((O ×ˢ thricePuncturedSphereReal) ×ˢ univ))
-  (hJ : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : (P × (ℝ × ℝ)) × F ↦
-    (J q.1.1 q.1.2 q.2).toLinearMap.toContinuousLinearMap)
-    ((O ×ˢ thricePuncturedSphereReal) ×ˢ univ))
-  (hJc : ∀ p ∈ O, ∀ z ∈ thricePuncturedSphereReal, ∀ x, ω.Compatible (J p z x))
   {hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q))}
 
-include hω hKH hH hB hJeq hnd hKs hKt hJ hJc
+include hω hH hB hnd
 
-/-- **The degrees of the ends of a regular solution in a family.** Let `O` be a set of parameters
-in a finite-dimensional space `P`, and let the data `(K_p, J_p)` be smooth in all variables over
-`O`, with `J_p` compatible with `ω`, and equal, beyond `T₀` on every end `q`, to `H_q(t) dt` and
-`J_q(t, x)`, independent of `p`. Suppose that `B` is compact, that the suspended
-Hamiltonian vector fields of the `H_q` are globally Lipschitz (`hL`), and that the one-periodic
-orbits in `B` of the `H_q` are nondegenerate. If the extended operator at a solution `(p, u)` with
-inputs `x_0` and `x_1` and output `x_∞` is surjective, then its index is nonnegative:
-`deg x_∞ + dim_ℂ F ≤ deg x_0 + deg x_1 + dim P`. -/
-theorem floerDegree_add_finrank_le_of_mem_floerPairsOfPantsFamilyWithEnds
-    {x : ∀ r, ω.periodicOrbitsIn (H r) B} {q : P × (ℝ × ℝ → F)}
-    (hq : q ∈ ω.floerPairsOfPantsFamilyWithEnds K J O x)
-    (hsurj : Surjective (ω.floerPairOfPantsExtendedOperator K J q.1 q.2)) :
+/-- **The degrees of the ends of a regular solution in a family.** Let `(K_p, J_p)` be data
+depending on a parameter `p` in a finite-dimensional space `P`, and let `p₀ ∈ P`. Suppose that
+`K_{p₀}` and `J_{p₀}` are smooth, that `J_{p₀}` is compatible with `ω`, and that they are equal,
+beyond `T₀` on every end `q`, to `H_q(t) dt` and `J_q(t, x)`. Suppose that `B` is compact, that the
+suspended Hamiltonian vector fields of the `H_q` are globally Lipschitz (`hL`), and that the
+one-periodic orbits in `B` of the `H_q` are nondegenerate. If the extended operator at a solution
+`(p₀, u)` with inputs `x_0` and `x_1` and output `x_∞` is surjective, then its index is
+nonnegative: `deg x_∞ + dim_ℂ F ≤ deg x_0 + deg x_1 + dim P`. -/
+theorem floerDegree_add_finrank_le_of_surjective_floerPairOfPantsExtendedOperator {p₀ : P}
+    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K p₀ w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hJeq : ∀ r, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 →
+      J p₀ (positiveEndChart r ζ) = Je r (r.endSign * ζ.2))
+    (hKs : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K p₀ (Complex.equivRealProdCLM.symm z) x 1)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hKt : ContDiffOn ℝ (⊤ : ℕ∞)
+      (uncurry fun z x ↦ K p₀ (Complex.equivRealProdCLM.symm z) x Complex.I)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hJ : ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun q : (ℝ × ℝ) × F ↦ (J p₀ q.1 q.2).toLinearMap.toContinuousLinearMap)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hJc : ∀ z ∈ thricePuncturedSphereReal, ∀ x, ω.Compatible (J p₀ z x))
+    {x : ∀ r, ω.periodicOrbitsIn (H r) B} {u : ℝ × ℝ → F}
+    (hu : u ∈ ω.floerPairsOfPantsWithEnds (K p₀) (J p₀) x)
+    (hsurj : Surjective (ω.floerPairOfPantsExtendedOperator K J p₀ u)) :
     floerDegree (hHs inf) (x inf) + Module.finrank ℂ F ≤
       floerDegree (hHs zero) (x zero) + floerDegree (hHs one) (x one) + Module.finrank ℝ P := by
-  obtain ⟨hpO, hu⟩ := mem_floerPairsOfPantsFamilyWithEnds.1 hq
   obtain ⟨⟨E, hE⟩, hux⟩ := mem_floerPairsOfPantsWithEnds.1 hu
-  have hs : MapsTo (Prod.mk q.1) thricePuncturedSphereReal (O ×ˢ thricePuncturedSphereReal) :=
-    fun _ ↦ mk_mem_prod hpO
-  have hi := (isFredholm_floerPairOfPantsExtendedOperator_and_index_eq hω (hKH _ hpO) hH hHs hB
-    (Je := fun r t ↦ Je r (r.endSign * t)) (hJeq _ hpO)
+  have hi := (isFredholm_floerPairOfPantsExtendedOperator_and_index_eq hω hKH hH hHs hB
+    (Je := fun r t ↦ Je r (r.endSign * t)) hJeq
     (fun r ↦ lipschitzWith_timeDependentHamiltonianSuspension_positiveEndHamiltonian (hL r))
     (fun r _ ↦
       isNondegenerateFixedPt_timeDependentHamiltonianFlow_positiveEndHamiltonian_of_forall_mem
-        (hHs r) (hH r) (hL r) _ (hnd r)) (hKs.comp_prodMap_prodMk_right hs)
-    (hKt.comp_prodMap_prodMk_right hs) (hJ.comp_prodMap_prodMk_right hs) (hJc _ hpO) hE
+        (hHs r) (hH r) (hL r) _ (hnd r)) hKs hKt hJ hJc hE
     (fun r ↦ hasDerivAt_comp_endSign_mul_positiveEndHamiltonian
       (periodicOrbitsIn.hasDerivAt (x r))) hux).2
   rw [sum_orbitConleyZehnderIndex_eq hHs hH hL hnd,
@@ -329,22 +325,43 @@ theorem floerDegree_add_finrank_le_of_mem_floerPairsOfPantsFamilyWithEnds
     floerDegree (hHs zero) (x zero) + floerDegree (hHs one) (x one) + Module.finrank ℝ P)
 
 variable
+  (hKH : ∀ p ∈ O, ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+    K p w x = H q (q.endCoord w).im x • q.endAngularForm w)
+  (hJeq : ∀ p ∈ O, ∀ r, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 →
+    J p (positiveEndChart r ζ) = Je r (r.endSign * ζ.2))
+  (hJc : ∀ p ∈ O, ∀ z ∈ thricePuncturedSphereReal, ∀ x, ω.Compatible (J p z x))
   (hregC : ∀ r y₀ y₁ v, ω.IsConnectingTrajectory (H r) (Je r) B y₀ y₁ v →
     (∃ s t, v (s, t) ≠ v (0, t)) → Surjective (ω.floerSobolevOperator 2
       (fun w y ↦ (Je r w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
       (fun w ↦ H r w.2) v))
 
-include hregC
+include hKH hJeq hJc hregC
 
-/-- **Rigid pairs of pants in a family are finite in number**, without a bound on the energy. In
-addition to the assumptions of
-`TauCeti.SymplecticForm.floerDegree_add_finrank_le_of_mem_floerPairsOfPantsFamilyWithEnds`, suppose
-that `O` is open and that the family is regular over a compact set `C ⊆ O` of parameters: the
-extended operator at every finite-energy solution `(p, u)` in `B` with `p ∈ C` is surjective
-(`hreg`), and so is the linearized operator of every nonstationary connecting trajectory in `B` for
-`(H_q, J_q)`, at every end `q` (`hregC`). If `deg x_0 + deg x_1 + dim P = deg x_∞ + dim_ℂ F`, there
-are only finitely many pairs `(p, u)` of a parameter `p ∈ C` and a Floer pair of pants `u` in `B`
-for `(K_p, J_p)` with inputs `x_0` and `x_1` and output `x_∞`. So the entries of
+section Finite
+
+variable
+  (hKs : ContDiffOn ℝ (⊤ : ℕ∞)
+    (uncurry (uncurry fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1))
+    ((O ×ˢ thricePuncturedSphereReal) ×ˢ univ))
+  (hKt : ContDiffOn ℝ (⊤ : ℕ∞)
+    (uncurry (uncurry fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I))
+    ((O ×ˢ thricePuncturedSphereReal) ×ˢ univ))
+  (hJ : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : (P × (ℝ × ℝ)) × F ↦
+    (J q.1.1 q.1.2 q.2).toLinearMap.toContinuousLinearMap)
+    ((O ×ˢ thricePuncturedSphereReal) ×ˢ univ))
+
+include hKs hKt hJ
+
+/-- **Rigid pairs of pants in a family are finite in number**, without a bound on the energy. Let
+`O` be an open set of parameters, and let the family `(K_p, J_p)` be smooth in all variables over
+`O` and satisfy at every `p ∈ O` the assumptions of
+`TauCeti.SymplecticForm.floerDegree_add_finrank_le_of_surjective_floerPairOfPantsExtendedOperator`.
+Suppose that the family is regular over a compact set `C ⊆ O` of parameters: the extended operator
+at every finite-energy solution `(p, u)` in `B` with `p ∈ C` is surjective (`hreg`), and so is the
+linearized operator of every nonstationary connecting trajectory in `B` for `(H_q, J_q)`, at every
+end `q` (`hregC`). If `deg x_0 + deg x_1 + dim P = deg x_∞ + dim_ℂ F`, there are only finitely many
+pairs `(p, u)` of a parameter `p ∈ C` and a Floer pair of pants `u` in `B` for `(K_p, J_p)` with
+inputs `x_0` and `x_1` and output `x_∞`. So the entries of
 `TauCeti.SymplecticForm.pairOfPantsFamilyMatrix` over `C` are true counts for a family which is
 smooth over an open neighbourhood `O` of the compact set `C` and regular over `C`. -/
 theorem finite_image_domRestrict_floerPairsOfPantsFamilyWithEnds (hO : IsOpen O) {C : Set P}
@@ -362,7 +379,8 @@ theorem finite_image_domRestrict_floerPairsOfPantsFamilyWithEnds (hO : IsOpen O)
   -- The integrated curvature is bounded over `C` and `B`, and so is the energy.
   obtain ⟨A, hA⟩ :=
     ω.exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm_family hO
-      (hKs.of_le (hle (n := 1))) (hKt.of_le (hle (n := 1))) hKH hH hC hCO hB
+      (hKs.of_le (hle (n := 1))) (hKt.of_le (hle (n := 1))) (fun p hp ↦ hKH p (hCO hp)) hH hC
+      hCO hB
   refine
     (finite_image_domRestrict_floerPairsOfPants_family_of_orbitConleyZehnderIndex_add_finrank_eq
       hω hO hKH hH hHs hB (Je := fun r t ↦ Je r (r.endSign * t)) hJeq
@@ -392,20 +410,38 @@ theorem finite_image_domRestrict_floerPairsOfPantsFamilyWithEnds (hO : IsOpen O)
       ((hJ.comp_prodMap_prodMk_right hs).of_le (hle (n := 2))) hq.2
       (neg_le_of_abs_le (hA _ hq.1 _ (mapsTo_of_mem_floerPairsOfPants hE)))
 
-variable [∀ r, Fintype (ω.periodicOrbitsIn (H r) B)]
+end Finite
+
+variable
+  (hKs : ∀ p ∈ O, ContDiffOn ℝ (⊤ : ℕ∞)
+    (uncurry fun z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1)
+    (thricePuncturedSphereReal ×ˢ univ))
+  (hKt : ∀ p ∈ O, ContDiffOn ℝ (⊤ : ℕ∞)
+    (uncurry fun z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I)
+    (thricePuncturedSphereReal ×ˢ univ))
+  (hJ : ∀ p ∈ O, ContDiffOn ℝ (⊤ : ℕ∞)
+    (fun q : (ℝ × ℝ) × F ↦ (J p q.1 q.2).toLinearMap.toContinuousLinearMap)
+    (thricePuncturedSphereReal ×ˢ univ))
+  [∀ r, Fintype (ω.periodicOrbitsIn (H r) B)]
   [∀ r, DecidableEq (ω.periodicOrbitsIn (H r) B)]
 
-/-- **The boundary of the matrix of a family counts once-broken solutions.** In addition to the
-assumptions of
-`TauCeti.SymplecticForm.floerDegree_add_finrank_le_of_mem_floerPairsOfPantsFamilyWithEnds`, suppose
-that the family is regular over the set `O` of parameters: the extended operator at every
-finite-energy solution `(p, u)` in `B` with `p ∈ O` is surjective (`hreg`), and so is the linearized
-operator of every nonstationary connecting trajectory in `B` for `(H_q, J_q)`, at every end `q`
-(`hregC`). Let `T` be the matrix `TauCeti.SymplecticForm.pairOfPantsFamilyMatrix` of the family over
-`O`, and let `M_q` be that of the Floer differential of `(H_q, J_q)`. If
+include hKs hKt hJ
+
+/-- **The boundary of the matrix of a family counts once-broken solutions.** Let the data
+`(K_p, J_p)` satisfy, at every parameter `p` of a set `O`, the assumptions of
+`TauCeti.SymplecticForm.floerDegree_add_finrank_le_of_surjective_floerPairOfPantsExtendedOperator`,
+and suppose that the family is regular over `O`: the extended operator at every finite-energy
+solution `(p, u)` in `B` with `p ∈ O` is surjective (`hreg`), and so is the linearized operator of
+every nonstationary connecting trajectory in `B` for `(H_q, J_q)`, at every end `q` (`hregC`). Let
+`T` be the matrix `TauCeti.SymplecticForm.pairOfPantsFamilyMatrix` of the family over `O`, and let
+`M_q` be that of the Floer differential of `(H_q, J_q)`. If
 `deg x + deg y + dim P = deg z + dim_ℂ F + 1`, the entry at `(z, (x, y))` of
-`M_∞ T + T (M_0 ⊗ 1 + 1 ⊗ M_1)` is the number modulo two of once-broken solutions: pairs of a
-solution `(p, u)` with `p ∈ O` and a connecting trajectory at one of its ends. -/
+`M_∞ T + T (M_0 ⊗ 1 + 1 ⊗ M_1)` is the number modulo two of once-broken solutions
+(`TauCeti.SymplecticForm.onceBrokenCount`): pairs of a solution `(p, u)` with `p ∈ O` and a
+connecting trajectory at one of its ends. The numbers of solutions `(p, u)` are
+`TauCeti.SymplecticForm.pairOfPantsFamilyCount`, a `Set.ncard`, which is zero for an infinite set;
+they are finite if `O` is compact and the family is smooth over an open neighbourhood of `O`, by
+`TauCeti.SymplecticForm.finite_image_domRestrict_floerPairsOfPantsFamilyWithEnds`. -/
 theorem floerMatrix_mul_pairOfPantsFamilyMatrix_add_apply
     (hreg : ∀ p ∈ O, ∀ E b, ∀ u ∈ ω.floerPairsOfPants (K p) (J p) H B E b,
       Surjective (ω.floerPairOfPantsExtendedOperator K J p u))
@@ -425,8 +461,6 @@ theorem floerMatrix_mul_pairOfPantsFamilyMatrix_add_apply
       rw [pairOfPantsFamilyMatrix_apply, pairOfPantsFamilyCount_empty, Nat.cast_zero, ite_self,
         Matrix.zero_apply]
     simp [hT, onceBrokenCount_def]
-  have hs : MapsTo (Prod.mk p) thricePuncturedSphereReal (O ×ˢ thricePuncturedSphereReal) :=
-    fun _ ↦ mk_mem_prod hp
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
   refine floerMatrix_mul_add_apply_eq_onceBrokenCount (hH := hHs)
     (m := Module.finrank ℂ F - Module.finrank ℝ P) (fun r _ _ hxy hne ↦ ?_)
@@ -438,16 +472,16 @@ theorem floerMatrix_mul_pairOfPantsFamilyMatrix_add_apply
       (fun t x ↦ forall_apply_of_forall_positiveEndChart_eq_endSign_mul (B := univ) ω.Compatible
         (fun z hz x _ ↦ hJc p hp z hz x) (hJeq p hp r) t x (mem_univ x)) (hL r) (hnd r) (hregC r)
       (contDiff_uncurry_of_forall_eq_smul_endAngularForm (hKH p hp r) (hH r)
-        ((hKs.comp_prodMap_prodMk_right hs).of_le (hle (n := 3)))
-        ((hKt.comp_prodMap_prodMk_right hs).of_le (hle (n := 3))))
+        ((hKs p hp).of_le (hle (n := 3))) ((hKt p hp).of_le (hle (n := 3))))
       (contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq_endSign_mul
-        ((hJ.comp_prodMap_prodMk_right hs).of_le (hle (n := 2))) (hJeq p hp r)) hxy
+        ((hJ p hp).of_le (hle (n := 2))) (hJeq p hp r)) hxy
   · obtain ⟨q, hq⟩ :=
       nonempty_floerPairsOfPantsFamilyWithEnds_of_pairOfPantsFamilyCount_ne_zero hne
     obtain ⟨hqO, hu⟩ := mem_floerPairsOfPantsFamilyWithEnds.1 hq
     obtain ⟨E, hE⟩ := (mem_floerPairsOfPantsWithEnds.1 hu).1
-    have := floerDegree_add_finrank_le_of_mem_floerPairsOfPantsFamilyWithEnds (hHs := hHs) hω hKH hH
-      hB hJeq hL hnd hKs hKt hJ hJc hq (hreg _ hqO E _ _ hE)
+    have := floerDegree_add_finrank_le_of_surjective_floerPairOfPantsExtendedOperator (hHs := hHs)
+      hω hH hB hL hnd (hKH _ hqO) (hJeq _ hqO) (hKs _ hqO) (hKt _ hqO) (hJ _ hqO) (hJc _ hqO) hu
+      (hreg _ hqO E _ _ hE)
     dsimp only at this
     omega
   · rw [pairOfPantsFamilyMatrix_apply, hn]
@@ -475,15 +509,15 @@ variable
   (hnd : ∀ q, ∀ y : ℝ → F, Periodic y 1 →
     (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H q t) (y t)) t) → (∀ t, y t ∈ B) →
     IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow (H q) (hL q) 0 1) (y 0))
-  (hKs : ContDiffOn ℝ (⊤ : ℕ∞)
-    (uncurry (uncurry fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1))
-    ((Icc 0 1 ×ˢ thricePuncturedSphereReal) ×ˢ univ))
-  (hKt : ContDiffOn ℝ (⊤ : ℕ∞)
-    (uncurry (uncurry fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I))
-    ((Icc 0 1 ×ˢ thricePuncturedSphereReal) ×ˢ univ))
-  (hJ : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : (ℝ × (ℝ × ℝ)) × F ↦
-    (J q.1.1 q.1.2 q.2).toLinearMap.toContinuousLinearMap)
-    ((Icc 0 1 ×ˢ thricePuncturedSphereReal) ×ˢ univ))
+  (hKs : ∀ p ∈ Icc (0 : ℝ) 1, ContDiffOn ℝ (⊤ : ℕ∞)
+    (uncurry fun z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1)
+    (thricePuncturedSphereReal ×ˢ univ))
+  (hKt : ∀ p ∈ Icc (0 : ℝ) 1, ContDiffOn ℝ (⊤ : ℕ∞)
+    (uncurry fun z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I)
+    (thricePuncturedSphereReal ×ˢ univ))
+  (hJ : ∀ p ∈ Icc (0 : ℝ) 1, ContDiffOn ℝ (⊤ : ℕ∞)
+    (fun q : (ℝ × ℝ) × F ↦ (J p q.1 q.2).toLinearMap.toContinuousLinearMap)
+    (thricePuncturedSphereReal ×ˢ univ))
   (hJc : ∀ p ∈ Icc (0 : ℝ) 1, ∀ z ∈ thricePuncturedSphereReal, ∀ x, ω.Compatible (J p z x))
   {hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q))}
   (hreg : ∀ p ∈ Icc (0 : ℝ) 1, ∀ E b, ∀ u ∈ ω.floerPairsOfPants (K p) (J p) H B E b,
@@ -496,19 +530,20 @@ variable
 
 include hω hKH hH hB hJeq hnd hKs hKt hJ hJc hreg hregC
 
-/-- **The failure of the homotopy equation counts boundary points.** Let `(K_p, J_p)` be a path of
-data, smooth in all variables for `p ∈ [0, 1]`, which satisfies over `[0, 1]` the assumptions of
-`TauCeti.SymplecticForm.floerDegree_add_finrank_le_of_mem_floerPairsOfPantsFamilyWithEnds` and is
-regular: the extended operator at every finite-energy solution `(p, u)` in `B` with `p ∈ [0, 1]` is
-surjective (`hreg`), and so is the linearized operator of every nonstationary connecting trajectory
-in `B` for `(H_q, J_q)`, at every end `q` (`hregC`). Let `N_0` and `N_1` be the matrices of the
-products for the data at `p = 0` and `p = 1`, let `T` be the matrix of the path, and let `M_q` be
-that of the Floer differential of `(H_q, J_q)`. If `deg x + deg y = deg z + dim_ℂ F`, the entry at
-`(z, (x, y))` of `N_0 + N_1 + M_∞ T + T (M_0 ⊗ 1 + 1 ⊗ M_1)` is the number modulo two of boundary
-points of the path (`TauCeti.SymplecticForm.pairOfPantsHomotopyBoundaryCount`). The numbers of
-solutions in the path are `Set.ncard`, which is zero for an infinite set; they are shown to be
-finite by `TauCeti.SymplecticForm.finite_image_domRestrict_floerPairsOfPantsFamilyWithEnds` if the
-path extends to a smooth family of such data over an open interval containing `[0, 1]`. -/
+/-- **The failure of the homotopy equation counts boundary points.** Let `(K_p, J_p)`, `0 ≤ p ≤ 1`,
+be a path of data which satisfies at every `p ∈ [0, 1]` the assumptions of
+`TauCeti.SymplecticForm.floerDegree_add_finrank_le_of_surjective_floerPairOfPantsExtendedOperator`
+and is regular: the extended operator at every finite-energy solution `(p, u)` in `B` with
+`p ∈ [0, 1]` is surjective (`hreg`), and so is the linearized operator of every nonstationary
+connecting trajectory in `B` for `(H_q, J_q)`, at every end `q` (`hregC`). Let `N_0` and `N_1` be
+the matrices of the products for the data at `p = 0` and `p = 1`, let `T` be the matrix of the path,
+and let `M_q` be that of the Floer differential of `(H_q, J_q)`. If
+`deg x + deg y = deg z + dim_ℂ F`, the entry at `(z, (x, y))` of
+`N_0 + N_1 + M_∞ T + T (M_0 ⊗ 1 + 1 ⊗ M_1)` is the number modulo two of boundary points of the path
+(`TauCeti.SymplecticForm.pairOfPantsHomotopyBoundaryCount`). The numbers of solutions in the path
+are `Set.ncard`, which is zero for an infinite set; they are shown to be finite by
+`TauCeti.SymplecticForm.finite_image_domRestrict_floerPairsOfPantsFamilyWithEnds` if the path
+extends to a smooth family of such data over an open interval containing `[0, 1]`. -/
 theorem pairOfPantsMatrix_add_add_floerMatrix_mul_add_apply
     {x : ω.periodicOrbitsIn (H zero) B} {y : ω.periodicOrbitsIn (H one) B}
     {z : ω.periodicOrbitsIn (H inf) B}
@@ -522,8 +557,8 @@ theorem pairOfPantsMatrix_add_add_floerMatrix_mul_add_apply
   have hn : Module.finrank ℝ F / 2 = Module.finrank ℂ F := by
     rw [finrank_real_of_complex, Nat.mul_div_cancel_left _ two_pos]
   rw [Matrix.add_apply, Matrix.add_apply,
-    floerMatrix_mul_pairOfPantsFamilyMatrix_add_apply hω hKH hH hB hJeq hL hnd hKs hKt hJ hJc
-      hregC hreg (by rw [Module.finrank_self, h, Nat.cast_one]),
+    floerMatrix_mul_pairOfPantsFamilyMatrix_add_apply hω hH hB hL hnd hKH hJeq hJc hregC hKs hKt
+      hJ hreg (by rw [Module.finrank_self, h, Nat.cast_one]),
     pairOfPantsMatrix_apply_of_floerDegree_eq (by rw [hn, h]),
     pairOfPantsMatrix_apply_of_floerDegree_eq (by rw [hn, h]), pairOfPantsHomotopyBoundaryCount_def,
     Nat.cast_add, Nat.cast_add]
