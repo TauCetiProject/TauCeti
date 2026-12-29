@@ -35,7 +35,8 @@ In the trivialization at any point, the fiber coordinate of a form at `y` is the
 along the inverse tangent trivialization at `y`
 (`FiberBundle.trivializationAt_continuousAlternatingMap_apply_snd`),
 with no chart-domain hypothesis. Hence a form is `C^n` exactly when its values on the frames of
-these trivializations are (`TauCeti.isSmoothForm_iff_forall_contMDiffAt_trivializationAt_apply`).
+these trivializations are (`TauCeti.isSmoothForm_iff_forall_contMDiffAt_trivializationAt_apply`,
+pointwise `TauCeti.RoughForm.contMDiffAt_iff_forall_contMDiffAt_trivializationAt_apply`).
 
 Smoothness is expressed through the total-space charts of the topological alternating bundle.  The
 module operations use Mathlib's smooth-section API, so this carrier does not require a chosen
@@ -651,6 +652,21 @@ theorem IsSmoothForm.fun_smul_of_continuous [IsManifold I 1 M] {n : WithTop ℕ�
     IsSmoothForm I 0 (fun x ↦ f x • φ x) :=
   (hφ.of_le bot_le).fun_smul (contMDiff_zero_iff.2 hf)
 
+/-- **Regularity of a form at a point, read in the tangent trivialization**: for a
+finite-dimensional model space, a form is `C^n` at `x` as an alternating-bundle section exactly
+when its values on the frame `e.symmL y ∘ v` of the tangent trivialization `e` at `x`, for each
+fixed tuple `v` of model vectors, are `C^n` at `x`. -/
+theorem RoughForm.contMDiffAt_iff_forall_contMDiffAt_trivializationAt_apply [IsManifold I 1 M]
+    [FiniteDimensional ℝ E] {n : WithTop ℕ∞} {φ : RoughForm I M F k} {x : M} :
+    ContMDiffAt I (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) n
+        (fun y ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F) y (φ y)) x ↔
+      ∀ v : Fin k → E, ContMDiffAt I 𝓘(ℝ, F) n
+        (fun y ↦ φ y ((trivializationAt E (TangentSpace I) x).symmL ℝ y ∘ v)) x := by
+  simp only [contMDiffAt_section_iff,
+    FiberBundle.trivializationAt_continuousAlternatingMap_apply_snd,
+    contMDiffAt_continuousAlternatingMap_apply,
+    ContinuousAlternatingMap.compContinuousLinearMap_apply]
+
 /-- **Smoothness of a form read in tangent trivializations**: for a finite-dimensional model
 space, a form is `C^n` exactly when, near each point `x`, its values on the frame
 `e.symmL y ∘ v` of the tangent trivialization `e` at `x`, for each fixed tuple `v` of model
@@ -661,11 +677,7 @@ theorem isSmoothForm_iff_forall_contMDiffAt_trivializationAt_apply [IsManifold I
     IsSmoothForm I n φ ↔ ∀ (x : M) (v : Fin k → E), ContMDiffAt I 𝓘(ℝ, F) n
       (fun y ↦ φ y ((trivializationAt E (TangentSpace I) x).symmL ℝ y ∘ v)) x := by
   rw [isSmoothForm_def]
-  refine forall_congr' fun x ↦ ?_
-  simp only [contMDiffAt_section_iff,
-    FiberBundle.trivializationAt_continuousAlternatingMap_apply_snd,
-    contMDiffAt_continuousAlternatingMap_apply,
-    ContinuousAlternatingMap.compContinuousLinearMap_apply]
+  exact forall_congr' fun _ ↦ RoughForm.contMDiffAt_iff_forall_contMDiffAt_trivializationAt_apply
 
 /-- A smooth fixed-coefficient rough form lies in the smooth bundle-form submodule. -/
 theorem IsSmoothForm.mem_smoothBundleForms [IsManifold I 1 M] {φ : RoughForm I M F k}

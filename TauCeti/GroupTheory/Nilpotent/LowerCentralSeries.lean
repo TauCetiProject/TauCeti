@@ -23,6 +23,8 @@ length of a nilpotent group logarithmically in its nilpotency class. Mathlib's
 * `Subgroup.commutator_lowerCentralSeries_le`: `⁅γ_{i+1}, γ_{j+1}⁆ ≤ γ_{i+j+2}`, written with
   Mathlib's indexing as `⁅H.lowerCentralSeries i, H.lowerCentralSeries j⁆ ≤
   H.lowerCentralSeries (i + j + 1)`.
+* `Subgroup.lowerCentralSeries_eq_bot_of_surjective`: a homomorphic image of a group of class at
+  most `n` has class at most `n`.
 * `TauCeti.top_lowerCentralSeries_succ_le_commutator`: `γ_{k+2} ≤ γ₂`, the commutator subgroup.
 * `TauCeti.derivedSeries_le_lowerCentralSeries_top_two_pow_sub_one`: `G⁽ᵏ⁾ ≤ γ_{2^k}`.
 
@@ -64,6 +66,13 @@ theorem commutator_lowerCentralSeries_le (H : Subgroup G) (i j : ℕ) :
   -- Transport the case `⊤` in the group `H` along the inclusion `H → G`.
   simpa only [map_commutator, top_subtype_lowerCentralSeries] using
     map_mono (f := H.subtype) (commutator_lowerCentralSeries_le_of_normal (⊤ : Subgroup H) i j)
+
+/-- If the lower central series of a group reaches the trivial subgroup at `n`, so does that of
+every homomorphic image. -/
+theorem lowerCentralSeries_eq_bot_of_surjective {H : Type*} [Group H] {f : G →* H}
+    (hf : Function.Surjective f) {n : ℕ} (hG : (⊤ : Subgroup G).lowerCentralSeries n = ⊥) :
+    (⊤ : Subgroup H).lowerCentralSeries n = ⊥ := by
+  rw [← map_top_of_surjective f hf, ← map_lowerCentralSeries, hG, map_bot]
 
 end Subgroup
 

@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import Mathlib.RingTheory.Noetherian.Basic
+import TauCeti.LinearAlgebra.Eigenspace.Separation
 
 /-!
 # Existence of joint eigenvectors for commuting endomorphisms
@@ -307,9 +308,8 @@ theorem exists_mem_ne_zero_forall_apply_eq_smul_of_linearMap {S : Submodule K V}
     (fun i j _ ↦ LinearMap.restrict_commute (hg_comm i j) (hM₀_stab i) (hM₀_stab j))
     (fun i ↦ eq_top_iff.mpr (hh_gen i ▸ le_iSup (fun μ ↦ (h i).maxGenEigenspace μ) (η i)))
   refine ⟨v.val.val, v.val.property, fun hv0 ↦ hv_ne (Subtype.ext (Subtype.ext hv0)), fun i ↦ ?_⟩
-  have hχ : χ i = η i := by_contra fun hne ↦ hv_ne (Submodule.disjoint_def.mp
-    ((h i).disjoint_genEigenspace hne ⊤ ⊤) v (Module.End.eigenspace_le_maxGenEigenspace (hv_eig i))
-    (by simpa only [← Module.End.genEigenspace_top, hh_gen i] using Submodule.mem_top))
+  have hχ : η i = χ i := Module.End.eq_of_mem_genEigenspace_of_apply_eq_smul (f := h i) (k := ⊤)
+    (by simp [hh_gen i]) hv_ne (Module.End.mem_eigenspace_iff.mp (hv_eig i))
   have hv_eq : h i v = η i • v := Module.End.mem_eigenspace_iff.mp (hχ ▸ hv_eig i)
   simpa only [h, g, LinearMap.coe_restrict_apply, SetLike.val_smul] using
     congrArg (fun u : M₀ ↦ (u.val : V)) hv_eq

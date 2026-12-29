@@ -28,8 +28,11 @@ whose last term is the line spanned by `ω(x) d^×x`.
 
 Consequently `S′(ω ω_s)` is spanned by Kudla's normalized zeta distribution `z₀(s, ω)` for every
 `s ∈ ℂ`, where `ω_s = |·| ^ s`. As the Fourier transform `z₀(1 - s, ω⁻¹) ∘ 𝓕` lies
-in the same space, it is a nonzero multiple of `z₀(s, ω)`. This constant is the local epsilon
-factor `ε(s, ω, ψ)` of Kudla's (3.23).
+in the same space, it is a nonzero multiple of `z₀(s, ω)`. For
+`𝓕 = AddChar.fourierCompactlySupported ψ`, with kernel `ψ(-(x y))`, this constant is
+`ε(s, ω, ψ⁻¹)`, where `ε(s, ω, ψ)` is the local epsilon factor of Kudla's (3.23) for Tate's
+positive kernel `ψ(x y)`; applying the theorem to `ψ⁻¹` gives `ε(s, ω, ψ)`
+(`TauCeti.TateZeta.epsilonFactor`).
 
 ## Main results
 

@@ -27,7 +27,7 @@ the Faddeeva function.
 
 The error-function reflection formulas DLMF 7.4.1–7.4.3 and the Dawson relations 7.5.1
 are in `TauCeti.Analysis.SpecialFunctions.Erf.Complex`. Dawson's reflection formula 7.4.4
-is in `TauCeti.Analysis.SpecialFunctions.Dawson`. The Fresnel formulas 7.4.5–7.4.8,
+is in `TauCeti.Analysis.SpecialFunctions.Dawson.Basic`. The Fresnel formulas 7.4.5–7.4.8,
 7.5.2–7.5.6, and the real-axis modulus formulas 7.5.11–7.5.12 are in
 `TauCeti.Analysis.SpecialFunctions.Erf.Fresnel.Basic`. DLMF 7.5.13 is not included here.
 

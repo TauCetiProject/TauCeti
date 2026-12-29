@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Dagger.Standard
-public import TauCeti.CategoryTheory.Monoidal.Pivotal.Trace
+public import TauCeti.CategoryTheory.Monoidal.Pivotal.Trace.Basic
 import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
 
 /-!

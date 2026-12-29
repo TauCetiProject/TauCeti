@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.Semicontinuity.Defs
 public import TauCeti.Analysis.Normed.Lp.Basic
 public import TauCeti.MeasureTheory.Integral.OuterIntegral.WeakConvergence
-public import TauCeti.MeasureTheory.Measure.BoundedFn
+public import TauCeti.MeasureTheory.Measure.BoundedFn.Basic
 
 import Mathlib.Topology.Semicontinuity.Basic
 import TauCeti.Analysis.Normed.Lp.Infty

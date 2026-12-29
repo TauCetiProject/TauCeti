@@ -249,15 +249,28 @@ theorem hasOperSymbol_negSimpleTangent (ψ : b.support → B) :
   rw [hasOperSymbol_iff, sub_self]
   exact zero_mem _
 
+/-- The tangent vectors with symbol `0` are the elements of `𝔟 ⊗ B`. -/
+@[simp]
+theorem hasOperSymbol_zero_iff :
+    HasOperSymbol e A 0 ↔ A ∈ (Cocharacter.parabolicDefiningHopfIdeal
+      (π.cocharacter (P.twoWeylCocharacter b))).lieSubalgebra (B := B) := by
+  rw [hasOperSymbol_iff, map_zero, sub_zero]
+
+/-- The symbol of a sum of tangent vectors is the sum of their symbols. -/
+theorem HasOperSymbol.add {ψ ψ' : b.support → B} (h : HasOperSymbol e A ψ)
+    {A' : Derivation R H (Bialgebra.CounitAlgebra R H B)} (h' : HasOperSymbol e A' ψ') :
+    HasOperSymbol e (A + A') (ψ + ψ') := by
+  rw [hasOperSymbol_iff] at h h' ⊢
+  rw [map_add, add_sub_add_comm]
+  exact AddMemClass.add_mem h h'
+
 /-- Adding an element of `𝔟 ⊗ B` does not change the symbol. -/
 theorem HasOperSymbol.add_of_mem {ψ : b.support → B} (h : HasOperSymbol e A ψ)
     {v : Derivation R H (Bialgebra.CounitAlgebra R H B)}
     (hv : v ∈ (Cocharacter.parabolicDefiningHopfIdeal
       (π.cocharacter (P.twoWeylCocharacter b))).lieSubalgebra (B := B)) :
     HasOperSymbol e (A + v) ψ := by
-  rw [hasOperSymbol_iff] at h ⊢
-  rw [add_sub_right_comm]
-  exact AddMemClass.add_mem h hv
+  simpa using h.add ((hasOperSymbol_zero_iff (e := e)).mpr hv)
 
 /-- Rescaling a tangent vector rescales its symbol. -/
 theorem HasOperSymbol.smul {ψ : b.support → B} (h : HasOperSymbol e A ψ) (c : B) :

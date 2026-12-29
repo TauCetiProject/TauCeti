@@ -101,11 +101,8 @@ example (a : ℝ≥0∞) {n : ℕ} (hn : Even n) :
     rcases eq_or_ne k 2 with rfl | h2
     · exact dvd_rfl
     · exact absurd (by simp [jsWeight_single_of_ne h0 h2]) hk
-  rw [sizeConditionedLaw_def, simplyGeneratedLaw_eq_zero_iff]
-  refine .inl ?_
-  by_contra h0
-  exact absurd (modEq_one_of_partitionFunction_ne_zero h h0)
-    (by simp [Nat.ModEq, Nat.even_iff.1 hn])
+  refine sizeConditionedLaw_eq_zero_of_not_modEq fun hmod ↦ ?_
+  simpa using ((hmod.of_dvd (dvd_offspringSpan_iff.2 h)).dvd_iff dvd_rfl).1 hn.two_dvd
 
 /-! ### Faces of degree two only -/
 
@@ -117,9 +114,7 @@ theorem jsOffspringLaw_digon {a : ℝ≥0∞} (ha : a < 1) :
   rcases eq_or_ne k 0 with rfl | h0
   · simp [jsPartition_digon]
   rcases eq_or_ne k 1 with rfl | h1
-  · have hq : IsAdmissible (Pi.single 1 a) :=
-      isAdmissible_iff.2 (by simp [jsPartition_digon, tsub_eq_zero_iff_le, ha])
-    simpa using hq.jsOffspringLaw_singleton_succ 0
+  · simpa using (isAdmissible_digon_iff.2 ha).jsOffspringLaw_singleton_succ 0
   · simp [jsWeight_single_of_ne h0 h1, h0.symm, h1.symm]
 
 -- No weight `a` makes this law critical.

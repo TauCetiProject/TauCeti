@@ -53,11 +53,7 @@ lemma RatEquivFamily.degree_cycle (F : RatEquivFamily X 0) :
   have := QuasiCompact.compactSpace_of_compactSpace (X ↘ Spec (.of k))
   classical
   let : Fintype F.ι := F.locallyFinite.fintypeOfCompact fun j ↦ Set.range_nonempty (F.i j)
-  have hcycle : F.cycle = ∑ j, F.component j := by
-    ext x
-    simp only [RatEquivFamily.cycle_apply, finsum_eq_sum_of_fintype,
-      Function.locallyFinsuppWithin.coe_sum, Finset.sum_apply]
-  rw [hcycle, map_sum]
+  rw [F.cycle_eq_sum, map_sum]
   refine Finset.sum_eq_zero fun j _ ↦ ?_
   let _ : (F.W j).Over (Spec (.of k)) := ⟨F.i j ≫ X ↘ Spec (.of k)⟩
   have : (F.i j).IsOver (Spec (.of k)) := ⟨rfl⟩

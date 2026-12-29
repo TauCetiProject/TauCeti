@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.AlgebraicIndependent.Basic
 public import Mathlib.RingTheory.KrullDimension.Basic
 public import Mathlib.RingTheory.Valuation.Extension
+import Mathlib.RingTheory.KrullDimension.Field
 import TauCeti.Algebra.BigOperators.Finsupp.ZPow
 import TauCeti.Algebra.GroupWithZero.Range
 import TauCeti.Order.KrullDimension
@@ -58,6 +59,8 @@ height when its restriction to `K` does.
   `trdeg(E / K)` on the right, for a `K`-algebra `E` that approximates `L`.
 * `ValuationSubring.ringKrullDim_le_ringKrullDim_comap_add`: the height bound
   `ht W ≤ ht (W ∩ K) + trdeg(L / K)`.
+* `LTSeries.length_le_toENat_trdeg_of_comap_eq_top`: a strict chain of valuation subrings
+  of `L` whose least member is trivial on `K` has length at most `trdeg(L / K)`.
 
 ## Implementation notes
 
@@ -420,3 +423,23 @@ theorem ringKrullDim_le_ringKrullDim_comap_add :
   exact Order.krullDim_le_krullDim_add_of_monotone _ (comapIci_mono W) (natCard_le_toENat_trdeg W)
 
 end ValuationSubring
+
+namespace LTSeries
+
+open Order ValuationSubring
+
+/-- A strict chain of valuation subrings of `L` whose least member is trivial on
+`k` has length at most the transcendence degree of `L` over `k`. -/
+theorem length_le_toENat_trdeg_of_comap_eq_top
+    {k L : Type*} [Field k] [Field L] [Algebra k L] (p : LTSeries (ValuationSubring L))
+    (h : p.head.comap (algebraMap k L) = ⊤) :
+    (p.length : ℕ∞) ≤ (Algebra.trdeg k L).toENat := by
+  have hlen : (p.length : ℕ∞) ≤ coheight p.head := length_le_coheight_head
+  have hdim : (p.length : WithBot ℕ∞) ≤ (coheight p.head : WithBot ℕ∞) := by
+    exact_mod_cast hlen
+  rw [coheight_eq_krullDim_Ici, ← ringKrullDim_eq_krullDim_overring] at hdim
+  have hd := p.head.ringKrullDim_le_ringKrullDim_comap_add (K := k)
+  rw [h, ringKrullDim_eq_zero_of_field (⊤ : ValuationSubring k), zero_add] at hd
+  exact_mod_cast hdim.trans hd
+
+end LTSeries
