@@ -369,6 +369,17 @@ theorem le_level_iff (W : RationalHodgeSubstructure hℚ hs) (p : ℤ) :
   · intro h
     exact (exists_isGreatest_level (hℚ := hℚ) (hs := hs) p).choose_spec.2 h
 
+/-- A rational vector lies in the level precisely when it belongs to a rational Hodge
+substructure whose complexification lies in the corresponding filtration step. -/
+theorem mem_level_WQ_iff (p : ℤ) (x : Vℚ) :
+    x ∈ (level hℚ hs p).WQ ↔
+      ∃ W : RationalHodgeSubstructure hℚ hs, x ∈ W.WQ ∧ W.WC ≤ hs.F p := by
+  constructor
+  · intro hx
+    exact ⟨level hℚ hs p, hx, level_WC_le p⟩
+  · rintro ⟨W, hx, hW⟩
+    exact (le_def.mp ((le_level_iff W p).mpr hW)) hx
+
 /-- The rational level pieces form a decreasing filtration. -/
 theorem level_antitone : Antitone (level hℚ hs) := by
   intro p q hpq
@@ -441,8 +452,9 @@ theorem map_WQ (W : RationalHodgeSubstructure hℚ hs)
 @[simp]
 theorem map_WC (W : RationalHodgeSubstructure hℚ hs)
     (hf : HodgeStructureOn.IsMorphism hs hs' (rationalMapToComplex hℚ hℂ h'ℚ h'ℂ f)) :
-    (W.map hf).WC = W.WC.map (rationalMapToComplex hℚ hℂ h'ℚ h'ℂ f) :=
-  (map_rationalToComplexSubmodule hℚ hℂ h'ℚ h'ℂ f W.WQ).symm
+    (W.map hf).WC = W.WC.map (rationalMapToComplex hℚ hℂ h'ℚ h'ℂ f) := by
+  rw [WC_def (W.map hf), map_WQ,
+    ← map_rationalToComplexSubmodule hℚ hℂ h'ℚ h'ℂ f W.WQ, ← WC_def W]
 
 /-- Rational Hodge morphisms preserve the rational level filtration. -/
 theorem map_level_le
@@ -456,15 +468,15 @@ end Map
 
 section MiddleWeight
 
-/-- In weight twice the level, its complexification consists of vectors of middle Hodge type. -/
-theorem level_WC_le_piece (p : ℤ) (hn : n = 2 * p) :
+/-- At or above half the weight, the complexified level lies in the indexed Hodge piece. -/
+theorem level_WC_le_piece (p : ℤ) (hn : n ≤ 2 * p) :
     (level hℚ hs p).WC ≤ hs.piece p := by
-  rw [hs.piece_def, show n - p = p by omega]
-  exact level_WC_le_inf p
+  rw [hs.piece_def]
+  exact (level_WC_le_inf p).trans (inf_le_inf_left _ (hs.conjF_antitone (by omega)))
 
 /-- The ordinary rational Hodge condition is the middle-weight rational level condition. -/
 @[simp]
-theorem mem_level_WQ_iff_mem_piece (p : ℤ) (hn : n = 2 * p) (x : Vℚ) :
+theorem mem_level_WQ_iff_mem_piece (p : ℤ) (hn : n ≤ 2 * p) (x : Vℚ) :
     x ∈ (level hℚ hs p).WQ ↔ rationalToComplexMap hℚ ιℂ x ∈ hs.piece p := by
   constructor
   · intro hx

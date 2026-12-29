@@ -129,6 +129,7 @@ theorem tateTwist_piece (hs : HodgeStructureOn W ω n) (m p : ℤ) :
   ring
 
 /-- Tate twisting preserves the sub-Hodge structures of the underlying space. -/
+@[simp]
 theorem isSubstructure_tateTwist_iff (hs : HodgeStructureOn W ω n)
     (m : ℤ) (U : Submodule ℂ W) :
     (hs.tateTwist m).IsSubstructure U ↔ hs.IsSubstructure U := by
@@ -304,32 +305,33 @@ variable {ιℚ : Vℤ →ₗ[ℤ] Vℚ} {ιℂ : Vℤ →ₗ[ℤ] Vℂ}
 variable {hℚ : IsBaseChange ℚ ιℚ} {hℂ : IsBaseChange ℂ ιℂ}
 variable {n : ℤ} (hs : HodgeStructure hℂ n)
 
+private theorem WQ_le_level_of_isSubstructure (hℚ : IsBaseChange ℚ ιℚ)
+    (ht : HodgeStructure hℂ n) (p : ℤ) (U : Submodule ℚ Vℚ)
+    (hU : ht.IsSubstructure (rationalToComplexSubmodule hℚ hℂ U))
+    (hF : rationalToComplexSubmodule hℚ hℂ U ≤ ht.F p) :
+    U ≤ (level hℚ ht p).WQ := by
+  let W : RationalHodgeSubstructure hℚ ht := ofIsSubstructure U hU
+  have hW : W ≤ level hℚ ht p := (le_level_iff W p).mpr (by
+    simpa only [WC_def, show W.WQ = U from ofIsSubstructure_WQ U hU] using hF)
+  simpa only [show W.WQ = U from ofIsSubstructure_WQ U hU] using le_def.mp hW
+
 /-- The rational level filtration of a Tate twist is shifted by the twist index. -/
+@[simp]
 theorem level_tateTwist_WQ (m p : ℤ) :
     (level hℚ (hs.tateTwist m) p).WQ = (level hℚ hs (p + m)).WQ := by
   apply le_antisymm
-  · let W := level hℚ (hs.tateTwist m) p
-    let W' : RationalHodgeSubstructure hℚ hs := ofIsSubstructure W.WQ (by
-      rw [← WC_def]
-      exact (HodgeStructureOn.isSubstructure_tateTwist_iff hs m W.WC).mp W.isSubstructure)
-    have hW' : W' ≤ level hℚ hs (p + m) := by
-      apply (le_level_iff W' (p + m)).mpr
-      rw [WC_def, show W'.WQ = W.WQ from ofIsSubstructure_WQ _ _, ← WC_def]
+  · apply WQ_le_level_of_isSubstructure hℚ hs (p + m) (level hℚ (hs.tateTwist m) p).WQ
+    · rw [← WC_def]
+      exact (HodgeStructureOn.isSubstructure_tateTwist_iff hs m _).mp
+        (level hℚ (hs.tateTwist m) p).isSubstructure
+    · rw [← WC_def, ← HodgeStructureOn.tateTwist_F hs m p]
       exact level_WC_le (hℚ := hℚ) (hs := hs.tateTwist m) p
-    have h := le_def.mp hW'
-    rw [show W'.WQ = W.WQ from ofIsSubstructure_WQ _ _] at h
-    exact h
-  · let W := level hℚ hs (p + m)
-    let W' : RationalHodgeSubstructure hℚ (hs.tateTwist m) := ofIsSubstructure W.WQ (by
-      rw [← WC_def]
-      exact (HodgeStructureOn.isSubstructure_tateTwist_iff hs m W.WC).mpr W.isSubstructure)
-    have hW' : W' ≤ level hℚ (hs.tateTwist m) p := by
-      apply (le_level_iff W' p).mpr
-      rw [WC_def, show W'.WQ = W.WQ from ofIsSubstructure_WQ _ _, ← WC_def]
+  · apply WQ_le_level_of_isSubstructure hℚ (hs.tateTwist m) p (level hℚ hs (p + m)).WQ
+    · rw [← WC_def]
+      exact (HodgeStructureOn.isSubstructure_tateTwist_iff hs m _).mpr
+        (level hℚ hs (p + m)).isSubstructure
+    · rw [HodgeStructureOn.tateTwist_F, ← WC_def]
       exact level_WC_le (hℚ := hℚ) (hs := hs) (p + m)
-    have h := le_def.mp hW'
-    rw [show W'.WQ = W.WQ from ofIsSubstructure_WQ _ _] at h
-    exact h
 
 end RationalHodgeSubstructure
 

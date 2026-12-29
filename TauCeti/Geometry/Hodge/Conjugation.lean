@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 public import Mathlib.LinearAlgebra.Contraction
 public import Mathlib.LinearAlgebra.Dual.BaseChange
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
@@ -81,8 +82,9 @@ models.
 * `TauCeti.Hodge.latticeConjugation`: the abstract map bundled as a `Conjugation`.
 * `TauCeti.Hodge.integralMapToComplex`: complexification of an integral linear map between abstract
   complexification models.
-* `TauCeti.Hodge.tensorLatticeMap` and `TauCeti.Hodge.isBaseChange_tensorLatticeMap`: the tensor
-  product of two complexifications is a complexification of the tensor product of the lattices.
+* `TauCeti.tensorLatticeMap` and `TauCeti.isBaseChange_tensorLatticeMap`: the tensor
+  product of two scalar extensions over a common commutative ring is the scalar extension of
+  their tensor product. Rationalification and complexification are examples.
 * `TauCeti.Hodge.tensorLatticeMap_injective`: a flat tensor product lattice embeds in the tensor
   product of its complexifications.
 * `TauCeti.Hodge.latticeConjugation_tensorProduct`: its lattice conjugation is the tensor product
@@ -1015,31 +1017,6 @@ variable [AddCommGroup Vℂ] {ιℂ : V →ₗ[ℤ] Vℂ}
 variable {V' : Type*} {V'ℂ : Type*} [AddCommGroup V']
 variable [AddCommGroup V'ℂ] {ι'ℂ : V' →ₗ[ℤ] V'ℂ}
 
-section TensorLattice
-
-variable {R : Type*} [CommRing R] [Module R Vℂ] [Module R V'ℂ]
-
-variable (ιℂ ι'ℂ) in
-/-- The integral structure map of a tensor product of two scalar extensions.
-
-The map is restated through `AddMonoidHom.toIntLinearMap` to use the canonical integer
-module structures on both sides. -/
-noncomputable def tensorLatticeMap : V ⊗[ℤ] V' →ₗ[ℤ] Vℂ ⊗[R] V'ℂ :=
-  (TensorProduct.mapOfCompatibleSMul R ℤ ℤ Vℂ V'ℂ ∘ₗ
-    TensorProduct.map ιℂ ι'ℂ).toAddMonoidHom.toIntLinearMap
-
-/-- The structure map of a tensor product of scalar extensions on a pure tensor. -/
-@[simp]
-theorem tensorLatticeMap_tmul (v : V) (v' : V') :
-    tensorLatticeMap (R := R) ιℂ ι'ℂ (v ⊗ₜ v') = ιℂ v ⊗ₜ[R] ι'ℂ v' :=
-  (rfl)
-
-/-- The tensor product of two scalar extensions is a scalar extension of their lattices. -/
-theorem isBaseChange_tensorLatticeMap (hR : IsBaseChange R ιℂ) (h'R : IsBaseChange R ι'ℂ) :
-    IsBaseChange R (tensorLatticeMap (R := R) ιℂ ι'ℂ) :=
-  hR.tensorProduct h'R
-
-end TensorLattice
 
 variable [Module ℂ Vℂ] [Module ℂ V'ℂ]
 
