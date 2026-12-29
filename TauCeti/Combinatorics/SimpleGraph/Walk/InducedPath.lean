@@ -149,8 +149,10 @@ theorem IsInducedPath.adj_getVert_iff_succ {p : G.Walk u v} (hp : p.IsInducedPat
   let e := hp.isPath.pathGraphIsoToSubgraph
   have h := e.map_rel_iff (a := ⟨i, Nat.lt_succ_of_le hi⟩) (b := ⟨j, Nat.lt_succ_of_le hj⟩)
   rw [Subgraph.coe_adj, (isInducedPath_iff_isInduced.mp hp).2.adj, pathGraph_adj] at h
-  rw [← p.support_getElem_eq_getVert (n := i) (by simp; omega),
-    ← p.support_getElem_eq_getVert (n := j) (by simp; omega)]
+  have image (k : Fin (p.length + 1)) : (e k).val = p.getVert k := by
+    -- Mathlib defines the isomorphism by indexing the support list.
+    exact p.support_getElem_eq_getVert (n := k.val) (by simp; omega)
+  rw [image, image] at h
   exact h
 
 /-- **Extension of induced paths.** Appending to an induced path from `u` to `v` an edge from `v`
@@ -337,6 +339,21 @@ theorem IsInducedPath.isHole_concat_concat {p : G.Walk u v} (hp : p.IsInducedPat
       Set.disjoint_left.2 fun y hyp hyq ↦ hx (hqi y hyq ▸ (mem_interior.1 hyp).1)
   · intro y hy z hz
     exact hqi z hz ▸ hn y hy
+
+/-- Close a nontrivial induced path through two adjacent outside vertices, each adjacent
+on the path only to its corresponding end. The resulting hole has length `p.length + 3`. -/
+theorem IsInducedPath.isHole_concat_concat_concat {p : G.Walk u v} (hp : p.IsInducedPath)
+    (hl : 1 ≤ p.length) (hvw : G.Adj v w) (hwx : G.Adj w x) (hxu : G.Adj x u)
+    (hw : w ∉ p.support) (hx : x ∉ p.support)
+    (hnw : ∀ z ∈ p.support, G.Adj z w → z = v)
+    (hnx : ∀ z ∈ p.support, G.Adj z x → z = u) :
+    (((p.concat hvw).concat hwx).concat hxu).IsHole := by
+  have h := hp.concat hvw hw fun z hz hne ha ↦ hne (hnw z hz ha)
+  refine h.isHole_concat_concat (by simp; omega) (by simp [hx, hwx.ne.symm])
+    hxu.symm hwx ?_
+  intro z hz ha
+  obtain ⟨hm, hzu, hzw⟩ := mem_interior.mp hz
+  exact hzu (hnx z (by simpa [hzw] using hm) ha)
 
 end Walk
 

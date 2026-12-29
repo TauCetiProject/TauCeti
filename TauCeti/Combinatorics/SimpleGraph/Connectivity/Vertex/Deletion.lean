@@ -93,14 +93,13 @@ theorem IsPath.preconnected_induce_of_boundary {q : G.Walk u v}
   have hz := hX ⟨a, hYX (hsub ha)⟩ ⟨z, hYX z.property⟩
   refine hz.imp_of_adj (p := fun (x : X) ↦ ∀ hx : x.val ∈ Y, R x hx) ?_ (fun _ ↦ .rfl) z.property
   rintro ⟨x, hx⟩ ⟨y, hy⟩ hxy hr hyY
-  have h := induce_adj.mp hxy
+  have h : G.Adj x y := induce_adj.mp hxy
   by_cases hxY : x ∈ Y
   · exact step (hr hxY) h hyY
   by_cases hm : y ∈ q.support
   · exact hpath hm hyY
   have he : x ∈ ({u, v} : Set V) := by by_contra hn; exact hxY (hd ⟨hx, hn⟩)
   have e : G.Adj u y ∨ G.Adj v y := by
-    change G.Adj x y at h
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at he
     exact he.elim (fun eq ↦ .inl (eq ▸ h)) (fun eq ↦ .inr (eq ▸ h))
   obtain ⟨w, hw, hwY, hw'⟩ := hb y hyY hm e

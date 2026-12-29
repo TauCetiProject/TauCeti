@@ -154,6 +154,26 @@ theorem IsBerge.exists_mem_interior_adj (hG : G.IsBerge) {u v x : V} {p : G.Walk
   rw [Walk.length_concat, Walk.length_concat] at this
   exact Nat.not_even_iff_odd.2 hodd (by simpa [Nat.even_add_one] using this)
 
+/-- If two nonadjacent outside vertices see only opposite ends of an odd induced
+path, every common neighbour lies outside the path and sees a vertex of it. -/
+theorem IsBerge.exists_mem_support_adj_of_odd_interval (hG : G.IsBerge)
+    {s t a b : V} {q : G.Walk s t} (hq : q.IsInducedPath)
+    (ho : Odd q.length) (ha : a ∉ q.support) (hb : b ∉ q.support) (hab : Gᶜ.Adj a b)
+    (hsa : G.Adj s a) (htb : G.Adj t b)
+    (hna : ∀ w ∈ q.support, G.Adj w a → w = s)
+    (hnb : ∀ w ∈ q.support, G.Adj w b → w = t)
+    {z : V} (hza : G.Adj z a) (hzb : G.Adj z b) :
+    z ∉ q.support ∧ ∃ w ∈ q.support, G.Adj w z := by
+  have hst := hq.isPath.nil_iff_eq.not.mp (Walk.not_nil_iff_lt_length.mpr ho.pos)
+  have hz : z ∉ q.support := fun h ↦ hst ((hna z h hza).symm.trans (hnb z h hzb))
+  have hpath := hq.cons_concat hsa.symm htb hab ha hb hna hnb
+  obtain ⟨w, hw, hadj⟩ := hG.exists_mem_interior_adj hpath
+    (by simpa [Nat.odd_add_one] using ho)
+    (by have := ho.pos; simp only [Walk.length_concat, Walk.length_cons]; omega)
+    (by simp [hz, hza.ne, hzb.ne]) hza.symm hzb.symm
+  rw [Walk.interior_cons_concat _ _ ha hb] at hw
+  exact ⟨hz, w, hw, hadj⟩
+
 /-- In a Berge graph, a vertex distinct from both ends of an odd antipath of length
 at least three and adjacent to every interior vertex is adjacent to at least one end. -/
 theorem IsBerge.adj_or_adj_of_odd_antipath (hG : G.IsBerge) {a b x : V}

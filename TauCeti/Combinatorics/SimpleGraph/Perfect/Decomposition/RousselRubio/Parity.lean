@@ -68,10 +68,11 @@ theorem exists_mem_interior_adj_of_leap_or_antipath (hG : G.IsBerge) (hp : p.IsI
   rcases h with ⟨ho, _, a, ha, b, hb, hab⟩ | ⟨hl, q, hq, ho, hqX⟩
   · have left := hab.adj_left _ (mem_interior.mp hs).1
     have right := hab.adj_right _ (mem_interior.mp ht).1
-    have hr' := (hp.of_isSubwalk hsub).cons_concat
-      (left.mpr (.inr (.inl rfl))).symm (right.mpr (.inr (.inl rfl))) hab.compl_adj
+    obtain ⟨_, w, hw, h⟩ := hG.exists_mem_support_adj_of_odd_interval
+      (hp.of_isSubwalk hsub) (by simpa [hlen, Nat.odd_add] using ho)
       (fun h ↦ hab.left_notMem (hsub.support_subset h))
-      (fun h ↦ hab.right_notMem (hsub.support_subset h))
+      (fun h ↦ hab.right_notMem (hsub.support_subset h)) hab.compl_adj
+      (left.mpr (.inr (.inl rfl))) (right.mpr (.inr (.inl rfl)))
       (fun w hw h ↦ by
         have := (hab.adj_left w (hsub.support_subset hw)).mp h
         have := mem_interior.mp (hi w hw)
@@ -80,14 +81,7 @@ theorem exists_mem_interior_adj_of_leap_or_antipath (hG : G.IsBerge) (hp : p.IsI
         have := (hab.adj_right w (hsub.support_subset hw)).mp h
         have := mem_interior.mp (hi w hw)
         tauto)
-    have hxa := hxX a ha
-    have hxb := hxX b hb
-    obtain ⟨w, hw, h⟩ := hG.exists_mem_interior_adj hr' (by simpa [hlen, Nat.add_assoc] using ho)
-      (by simp only [length_concat, length_cons]; omega)
-      (by simp [hxa.ne, hxb.ne, show x ∉ r.support from fun h ↦ hx (hsub.support_subset h)])
-      hxa.symm hxb.symm
-    rw [interior_cons_concat _ _ (fun h ↦ hab.left_notMem (hsub.support_subset h))
-      (fun h ↦ hab.right_notMem (hsub.support_subset h))] at hw
+      (hxX a ha) (hxX b hb)
     exact ⟨w, hi w hw, h⟩
   · have hst : G.Adj p.snd p.penultimate := adj_of_length_eq_one (p := r) (by omega)
     have hne {w} (hw : w ∈ p.interior) : x ≠ w :=
@@ -140,20 +134,18 @@ private theorem extend_antipath (hq : q.IsInducedPath) (hs : ∀ w ∈ q.support
 private theorem adj_of_even_antipath (hG : G.IsBerge) (hq : q.IsInducedPath)
     (hl : 2 ≤ q.length) (hs : ∀ w ∈ q.support, w ∈ X) (he : Even q.length)
     (hx : Misses G X a x) (hy : Misses G X b y) : G.Adj x y := by
+  obtain ⟨hnx, ha, hax⟩ := hx.unique hs
   obtain ⟨hny, hb, hby⟩ := hy.unique (q := q.reverse) (by simpa)
   have hab := hq.isPath.nil_iff_eq.not.mp (not_nil_iff_lt_length.mpr (by omega))
-  have hne : x ≠ y :=
-    (G.ne_of_adj_of_not_adj (hy.2.2 _ (hs _ q.start_mem_support) hab) hx.2.1).symm
-  have hr := hq.concat hb.symm (by simpa using hny)
-    (fun w hw hn h ↦ hn (hby w (by simpa) h))
-  have hxa := (ne_of_mem_of_not_mem (hs _ q.start_mem_support) hx.1).symm
-  have hadj := hG.adj_or_adj_of_odd_antipath hr (by simpa [Nat.odd_add_one])
-    (by rw [length_concat]; omega) hxa hne fun w hw ↦ by
-      obtain ⟨hm, hwa, hwy⟩ := mem_interior.mp hw
-      exact hx.2.2 w (hs w (by simpa [hwy] using hm)) hwa
-  exact (hadj.resolve_left fun h ↦ hx.2.1 h.symm).symm
+  have hne := G.ne_of_adj_of_not_adj (hy.2.2 _ (hs _ q.start_mem_support) hab) hx.2.1
+  by_contra hn
+  have hyx := (G.compl_adj _ _).mpr ⟨hne, fun h ↦ hn h.symm⟩
+  have hc := hq.isHole_concat_concat_concat (by omega) hb.symm hyx ha
+    (by simpa using hny) hnx (by simpa using hby) hax
+  exact Nat.not_odd_iff_even.mpr he (by
+    simpa [Nat.even_add_one, Nat.odd_add_one] using hG.compl.even_length_of_isHole hc)
 
--- On a three-edge path, the original ends give a second antipath of length three.
+-- The two ends of the three-edge path miss opposite ends of the antipath.
 private theorem odd_of_three (hG : G.IsBerge) (hp : p.IsInducedPath) (hl : p.length = 3)
     (hu : ∀ w ∈ X, G.Adj u w) (hv : ∀ w ∈ X, G.Adj v w)
     {r : Gᶜ.Walk p.snd p.penultimate} (hr : r.IsInducedPath) (hs : r.interior ⊆ X) :
@@ -175,22 +167,26 @@ private theorem odd_of_three (hG : G.IsBerge) (hp : p.IsInducedPath) (hl : p.len
     exact (G.compl_adj _ _).mpr
       ⟨(G.ne_of_adj_of_not_adj htv ((G.compl_adj _ _).mp huv.symm).2).symm,
         by simpa [penultimate] using hn⟩
-  have hq := huv.isInducedPath_toWalk.cons_concat hsv hut (by simpa)
-    (by simp [hsv.ne, hus.ne.symm]) (by simp [htv.ne, hut.ne.symm])
-    (by simp [hus]) (by simp [htv.symm])
-  have hint := interior_cons_concat (p := huv.toWalk) hsv hut
-    (by simp [hsv.ne, hus.ne.symm]) (by simp [htv.ne, hut.ne.symm])
-  have no {z w : V} (hz : z ∈ r.interior)
-      (hw : w ∈ ((huv.toWalk.cons hsv).concat hut).interior) : G.Adj z w := by
-    rw [hint] at hw
-    simp at hw
-    exact (hw.elim (fun e ↦ e ▸ hv z (hs hz)) fun e ↦ e ▸ hu z (hs hz)).symm
-  have hpar := hG.compl.even_length_iff_of_isInducedPath hr hq hst.ne
-    (fun h ↦ ((G.compl_adj _ _).mp h).2 hst) (by
-      rw [internallyDisjoint_iff_disjoint_interior, Set.disjoint_left]
-      exact fun _ hw hm ↦ (no hw hm).ne rfl)
-    (fun _ hz _ hw h ↦ ((G.compl_adj _ _).mp h).2 (no hz hw))
-  exact Nat.not_even_iff_odd.mp (hpar.not.mpr (by simp [Nat.odd_iff]))
+  have hlr : 2 ≤ r.length := by
+    have h0 : r.length ≠ 0 := fun h ↦ hst.ne (r.eq_of_length_eq_zero h)
+    have h1 : r.length ≠ 1 := fun h ↦ ((G.compl_adj _ _).mp (adj_of_length_eq_one h)).2 hst
+    omega
+  have misses {a b z : V} {q : Gᶜ.Walk a b} (hi : q.interior ⊆ X)
+      (hz : ∀ w ∈ X, G.Adj z w) (ha : Gᶜ.Adj z a) (hb : G.Adj z b) :
+      Misses G {w | w ∈ q.support} a z := by
+    refine ⟨fun h ↦ ?_, ((G.compl_adj _ _).mp ha).2, fun w hw hn ↦ ?_⟩
+    · rcases mem_support_iff_eq_or_mem_interior.mp h with h | h | h
+      · exact ha.ne h
+      · exact hb.ne h
+      · exact (hz z (hi h)).ne rfl
+    · rcases mem_support_iff_eq_or_mem_interior.mp hw with h | rfl | h
+      · exact (hn h).elim
+      · exact hb
+      · exact hz w (hi h)
+  by_contra! he
+  exact ((G.compl_adj _ _).mp huv).2 (hG.adj_of_even_antipath hr hlr
+    (fun _ h ↦ h) he (misses hs hv hsv.symm htv.symm)
+    (by simpa using misses (q := r.reverse) (by simpa) hu hut hus))
 
 private theorem exists_edge_missing (hp : p.IsPath)
     (hdis : ∀ w ∈ p.support, w ∉ X)

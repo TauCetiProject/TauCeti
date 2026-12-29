@@ -198,9 +198,9 @@ theorem IsPath.exists_complete_positions (hp : p.IsPath)
     (he : (p.completeEdges X).Nonempty) :
     ∃ i < p.length, ∀ j, i ≤ j → j ≤ i + 1 → 0 < j → j < p.length →
       p.getVert j ∈ p.interior ∧ ∀ w ∈ X, G.Adj (p.getVert j) w := by
-  obtain ⟨⟨x, y⟩, he⟩ := he
+  obtain ⟨e, he⟩ := he
+  induction e using Sym2.inductionOn with | _ x y =>
   obtain ⟨i, hil, hei⟩ := p.mk_mem_edges_iff_exists.mp (mem_completeEdges.mp he).1
-  change s(x, y) ∈ p.completeEdges X at he
   rw [← hei, mk_getVert_mem_completeEdges_iff hil] at he
   refine ⟨i, hil, fun j hij hji hj hjl ↦
     ⟨(hp.getVert_mem_interior_iff hjl.le).mpr ⟨hj, hjl⟩, ?_⟩⟩
@@ -268,21 +268,10 @@ private theorem leap_of_odd_interval (hG : G.IsBerge) (hp : p.IsInducedPath)
     (hna : ∀ w ∈ q.support, G.Adj w a → w = s)
     (hnb : ∀ w ∈ q.support, G.Adj w b → w = t) :
     Odd p.length ∧ 3 ≤ p.length ∧ p.IsLeap a b := by
-  have hq := hp.of_isSubwalk hsub
-  have hst := hq.isPath.nil_iff_eq.not.mp (not_nil_iff_lt_length.mpr ho.pos)
-  -- Extend the interval at both ends. Any common neighbour outside the
-  -- resulting odd path sees a vertex of the interval.
-  have hpath := hq.cons_concat hsa.symm htb hab
-    (fun h ↦ ha (hsub.support_subset h)) (fun h ↦ hb (hsub.support_subset h)) hna hnb
-  have sees {z : V} (hza : G.Adj z a) (hzb : G.Adj z b) :
-      z ∉ q.support ∧ ∃ w ∈ q.support, G.Adj w z := by
-    have hz : z ∉ q.support := fun h ↦ hst ((hna z h hza).symm.trans (hnb z h hzb))
-    obtain ⟨w, hw, hadj⟩ := hG.exists_mem_interior_adj hpath
-      (by simpa [Nat.odd_add_one] using ho)
-      (by have := ho.pos; simp only [length_concat, length_cons]; omega)
-      (by simp [hz, hza.ne, hzb.ne]) hza.symm hzb.symm
-    rw [mem_interior] at hw
-    exact ⟨hz, w, by simpa [hw.2.1, hw.2.2] using hw.1, hadj⟩
+  have sees {z : V} (hza : G.Adj z a) (hzb : G.Adj z b) :=
+    hG.exists_mem_support_adj_of_odd_interval
+      (hp.of_isSubwalk hsub) ho (fun h ↦ ha (hsub.support_subset h))
+      (fun h ↦ hb (hsub.support_subset h)) hab hsa htb hna hnb hza hzb
   obtain ⟨hu, huq⟩ := sees hua hub
   obtain ⟨hv, hvq⟩ := sees hva hvb
   obtain ⟨hl, hs, ht, hi⟩ := hp.interior_eq_of_isSubwalk hsub hu hv huq hvq
