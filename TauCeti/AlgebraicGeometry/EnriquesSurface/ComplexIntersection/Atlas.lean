@@ -179,21 +179,28 @@ theorem isSmoothEmbedding_subtypeVal :
 @[simp]
 theorem coe_embedding : ⇑Q.embedding = Subtype.val := rfl
 
-/-- In every standard affine normalization, the embedded tangent space is the kernel of the
-derivative of the three dehomogenized equations. -/
+/-- In every standard affine normalization, the tangent range of the bundled analytic embedding
+`Q.embedding` is the kernel of the derivative of the three dehomogenized equations. -/
 theorem tangentRange_eq_ker (z : Q.Surface) (i : Fin 6)
     (hi : (z : ℙ ℂ (Fin 6 → ℂ)) ∈ Projectivization.affineOpen i) :
-    letI := complexProjectiveZeroLocusChartedSpace Q.isHomogeneous isOpen_univ
-      (by simp) (fun L hL ↦ Q.jacobian_surjective L hL)
-    (complexProjectiveZeroLocusEmbedding Q.isHomogeneous isOpen_univ
-      (by simp)
-      (fun L hL ↦ Q.jacobian_surjective L hL) ω).isImmersion.tangentRange z (by simp) =
+    Q.embedding.isImmersion.tangentRange z (by simp) =
       (mfderiv 𝓘(ℂ, Fin 5 → ℂ) 𝓘(ℂ, Fin 3 → ℂ)
         (fun w ↦ fun j ↦ eval (Projectivization.affineChart i w)
           (dehomogenize i (Q.equations j))) z).ker := by
-  exact tangentRange_complexProjectiveZeroLocusEmbedding Q.isHomogeneous isOpen_univ
-    (by simp)
-    (fun L hL ↦ Q.jacobian_surjective L hL) (r := ω) (by simp) z hi
+  let _ := rawChartedSpace Q
+  -- The identity of `Q.Surface`, from the transported atlas to the raw one, is analytic both ways,
+  -- so the inclusion has the same tangent range for either atlas.
+  let D := ((modelEquiv Q).toContDiffDiffeomorph ω).chartedSpaceCompDiffeomorph Q.Surface
+  have hD : (Subtype.val : Q.Surface → ℙ ℂ (Fin 6 → ℂ)) = Subtype.val ∘ D := by
+    rw [Diffeomorph.coe_chartedSpaceCompDiffeomorph, Function.comp_id]
+  have h := tangentRange_complexProjectiveZeroLocusEmbedding Q.isHomogeneous isOpen_univ
+    (by simp) (fun L hL ↦ Q.jacobian_surjective L hL) (r := ω) (by simp) z hi
+  rw [Manifold.IsImmersion.tangentRange_def, coe_complexProjectiveZeroLocusEmbedding] at h
+  rw [Manifold.IsImmersion.tangentRange_def, coe_embedding]
+  conv_lhs => rw [hD]
+  rw [(D.isLocalDiffeomorph z).range_mfderiv_comp (by simp),
+    Diffeomorph.coe_chartedSpaceCompDiffeomorph, id_eq]
+  exact h
 
 /-- Invariance of the ordered triple under the sign change of the first three coordinates. -/
 def SignInvariant : Prop :=
