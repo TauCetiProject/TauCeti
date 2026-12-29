@@ -29,6 +29,9 @@ without a new bimodule type.
 A ground-linear map equivariant for the two factor inclusions is linear over the whole
 tensor-product algebra. `linearMapOfFactors` packages this criterion, so constructions
 with commuting outer actions can reuse the same extension of linearity.
+Conversely, a map that is linear for Mathlib's action `(a ⊗ b) • m = a • b • m` commutes with the
+given actions of `A` and `B` (`LinearMap.map_smul_left_of_tensorProductAlgebraModule`,
+`LinearMap.map_smul_right_of_tensorProductAlgebraModule`).
 
 `BialgebraModule.tensorPairAction` assembles the actions of `A` on `M` and of `B` on `N` into
 an action of `A ⊗[R] B` on `M ⊗[R] N`, using Mathlib's `Algebra.lsmul`,
@@ -178,6 +181,28 @@ theorem isScalarTower_enveloping_self :
     let := instModuleTensorProductMop (R := k) (A := A)
     IsScalarTower k (A ⊗[k] Aᵐᵒᵖ) A :=
   isScalarTower_module A
+
+section FactorActions
+
+variable {M N : Type*} [AddCommMonoid M] [Module k M] [Module A M] [Module B M]
+  [IsScalarTower k A M] [IsScalarTower k B M] [SMulCommClass A B M] [AddCommMonoid N] [Module k N]
+  [Module A N] [Module B N] [IsScalarTower k A N] [IsScalarTower k B N] [SMulCommClass A B N]
+
+attribute [local instance] TensorProduct.Algebra.module
+
+/-- For modules with commuting actions of `A` and `B`, a map that is linear for the action
+`(a ⊗ b) • m = a • b • m` of `A ⊗[k] B` commutes with the action of `A`. -/
+theorem _root_.LinearMap.map_smul_left_of_tensorProductAlgebraModule (f : M →ₗ[A ⊗[k] B] N) (a : A)
+    (m : M) : f (a • m) = a • f m := by
+  simpa only [TensorProduct.Algebra.smul_def, one_smul] using f.map_smul (a ⊗ₜ[k] (1 : B)) m
+
+/-- For modules with commuting actions of `A` and `B`, a map that is linear for the action
+`(a ⊗ b) • m = a • b • m` of `A ⊗[k] B` commutes with the action of `B`. -/
+theorem _root_.LinearMap.map_smul_right_of_tensorProductAlgebraModule (f : M →ₗ[A ⊗[k] B] N) (b : B)
+    (m : M) : f (b • m) = b • f m := by
+  simpa only [TensorProduct.Algebra.smul_def, one_smul] using f.map_smul ((1 : A) ⊗ₜ[k] b) m
+
+end FactorActions
 
 section ScalarTower
 

@@ -39,6 +39,12 @@ the output of Yun's algorithm, which computes them from `f` by gcds with the der
 * `Polynomial.squarefreeFactor_eq_one`: `gᵢ = 1` for `i = 0` and for `i > deg f`.
 * `Polynomial.prod_squarefreeFactor_eq_radical`: `∏_{1 ≤ i ≤ deg f} gᵢ` is the radical of `f`.
 * `Polynomial.C_leadingCoeff_mul_prod_squarefreeFactor_pow`: `f = lc(f) ∏_{1 ≤ i ≤ deg f} gᵢⁱ`.
+* `Polynomial.C_leadingCoeff_mul_prod_squarefreeFactor_pow_sub_one`:
+  `lc(f) ∏_{1 ≤ i ≤ deg f} gᵢ^(i-1) = f / rad(f)`.
+* `Polynomial.mem_Icc_of_dvd_squarefreeFactor`: if a non-unit divides `gⱼ`, then
+  `1 ≤ j ≤ deg f`.
+* `Polynomial.exists_eq_pow_mul_of_dvd_squarefreeFactor`: for any divisor `p` of `gⱼ`,
+  `f = pʲ h` with `p` and `h` coprime.
 * `Polynomial.squarefreeFactor_eq_of_C_mul_prod_pow_eq`: if `f = c ∏_{1 ≤ i ≤ m} hᵢⁱ` with
   `c ≠ 0` and `h₁, …, hₘ` monic, squarefree and pairwise coprime, then `gᵢ = hᵢ` for
   `1 ≤ i ≤ m` and `gᵢ = 1` for `i > m`.
@@ -47,6 +53,10 @@ the output of Yun's algorithm, which computes them from `f` by gcds with the der
 
 * J. von zur Gathen, J. Gerhard, *Modern Computer Algebra*, 3rd ed., Cambridge University Press,
   2013, §14.6, p. 395.
+
+The proof of `Polynomial.exists_eq_pow_mul_of_dvd_squarefreeFactor` is adapted from B. Braams,
+`lean-POLY` (<https://github.com/bjbraams/lean-POLY>), `POLY/Squarefree/Decomposition.lean`
+(`POLY.Polynomial.exists_eq_pow_mul_of_dvd_squarefreeFactor`), stated there for monic `f`.
 -/
 
 public section
@@ -169,6 +179,51 @@ theorem C_leadingCoeff_mul_prod_squarefreeFactor_pow (f : F[X]) :
     exact Finset.prod_congr rfl fun p hp ↦ by rw [(Finset.mem_filter.mp hp).2]
   rw [h, ← toFinset_normalizedFactors, ← Finset.prod_multiset_count,
     leadingCoeff_mul_prod_normalizedFactors]
+
+/-- The quotient of `f` by its radical is `lc(f) ∏_{1 ≤ i ≤ deg f} gᵢ^(i-1)`. Both sides vanish
+for `f = 0`. -/
+theorem C_leadingCoeff_mul_prod_squarefreeFactor_pow_sub_one (f : F[X]) :
+    C f.leadingCoeff * ∏ i ∈ Finset.Icc 1 f.natDegree, squarefreeFactor f i ^ (i - 1) =
+      EuclideanDomain.divRadical f := by
+  refine EuclideanDomain.eq_divRadical ?_
+  rw [← prod_squarefreeFactor_eq_radical, mul_left_comm, ← Finset.prod_mul_distrib]
+  conv_rhs => rw [← C_leadingCoeff_mul_prod_squarefreeFactor_pow f]
+  congr 1
+  refine Finset.prod_congr rfl fun i hi ↦ ?_
+  rw [← pow_succ', Nat.sub_add_cancel (Finset.mem_Icc.mp hi).1]
+
+/-- If a non-unit divides the `j`-th squarefree factor of `f`, then `1 ≤ j ≤ deg f`: otherwise
+that factor is `1`. In particular `f ≠ 0`. -/
+theorem mem_Icc_of_dvd_squarefreeFactor {f p : F[X]} (hp : ¬IsUnit p) {j : ℕ}
+    (hpj : p ∣ squarefreeFactor f j) : j ∈ Finset.Icc 1 f.natDegree := by
+  by_contra hj
+  rw [Finset.mem_Icc, not_and_or, not_le, not_le, Nat.lt_one_iff] at hj
+  exact hp (isUnit_of_dvd_one (squarefreeFactor_eq_one hj ▸ hpj))
+
+/-- If `p` divides the `j`-th squarefree factor of `f`, then `f = pʲ h` for some `h`
+coprime to `p`. -/
+theorem exists_eq_pow_mul_of_dvd_squarefreeFactor {f p : F[X]} {j : ℕ}
+    (hpj : p ∣ squarefreeFactor f j) : ∃ h, f = p ^ j * h ∧ IsCoprime p h := by
+  by_cases hp : IsUnit p
+  · obtain ⟨h, hh⟩ : p ^ j ∣ f := (hp.pow j).dvd
+    exact ⟨h, hh, hp.isRelPrime_left.isCoprime⟩
+  have hj := mem_Icc_of_dvd_squarefreeFactor hp hpj
+  have hf : f ≠ 0 := ne_zero_of_natDegree_gt (n := 0) (by have := Finset.mem_Icc.mp hj; omega)
+  obtain ⟨r, hr⟩ := hpj
+  have hpr : IsCoprime p r :=
+    (squarefree_mul_iff.mp (hr ▸ squarefree_squarefreeFactor f j)).1.isCoprime
+  refine ⟨C f.leadingCoeff * r ^ j *
+    ∏ i ∈ (Finset.Icc 1 f.natDegree).erase j, squarefreeFactor f i ^ i, ?_, ?_⟩
+  · conv_lhs => rw [← C_leadingCoeff_mul_prod_squarefreeFactor_pow f,
+      ← Finset.mul_prod_erase _ _ hj, hr]
+    ring
+  · apply IsCoprime.mul_right
+    · rw [isCoprime_mul_unit_left_right (isUnit_C.mpr (leadingCoeff_ne_zero.mpr hf).isUnit)]
+      exact hpr.pow_right
+    · refine IsCoprime.prod_right fun i hi ↦ ?_
+      apply IsCoprime.pow_right
+      exact (isCoprime_squarefreeFactor f (Finset.mem_erase.mp hi).1).symm.of_isCoprime_of_dvd_left
+        (hr ▸ dvd_mul_right p r)
 
 section Uniqueness
 
