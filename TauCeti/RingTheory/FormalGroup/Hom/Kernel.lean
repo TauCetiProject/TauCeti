@@ -13,6 +13,7 @@ import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.CanonicalSubmonoid.PowerSeries
 import TauCeti.RingTheory.PowerSeries.Basic
+import TauCeti.RingTheory.PowerSeries.Quotient.Weierstrass
 import TauCeti.RingTheory.PowerSeries.Weierstrass.Charpoly
 import TauCeti.RingTheory.TensorProduct.Maps
 
@@ -33,14 +34,15 @@ This file makes the kernel of an isogeny a finite free group scheme over the com
 * antipode `X ↦ ι(X)`, where `ι` is the formal inverse of `F`.
 
 The series `F(X ⊗ 1, 1 ⊗ X)` converges for the topology of `R⟦X⟧ ⧸ (f) ⊗ R⟦X⟧ ⧸ (f)` defined by the
-maximal ideal `𝔪` of `R`, because a power of `X` lies in `𝔪 (R⟦X⟧ ⧸ (f))`. The construction uses the
-functor of points `S ↦ F.AdicPoint 𝔪 S` of `F` on `𝔪`-adically complete algebras. The class of `X`
-is a point `P` of `F` in `R⟦X⟧ ⧸ (f)` with `f(P) = 0`, and algebra homomorphisms out of `R⟦X⟧ ⧸ (f)`
-are determined by the image of `P`. The comultiplication sends `P` to the sum of the points `X ⊗ 1`
-and `1 ⊗ X`, and the antipode sends it to `-P`. So the Hopf algebra axioms are the axioms of the
-group of points of `F`. Neither noetherianity of `R` nor commutativity of `F` is needed. Dropping
-the condition on `f` is not possible: for `f = 0` the algebra `R⟦X⟧` is not finite, and
-`F(X ⊗ 1, 1 ⊗ X)` is not in general an element of `R⟦X⟧ ⊗ R⟦X⟧`.
+maximal ideal `𝔪` of `R`, because a power of `X` lies in `𝔪 (R⟦X⟧ ⧸ (f))`
+(`PowerSeries.IsWeierstrassDivisorAt.mk_X_pow_mem_map`). The construction uses the functor of points
+`S ↦ F.AdicPoint 𝔪 S` of `F` on `𝔪`-adically complete algebras. The class of `X` is a point `P` of
+`F` in `R⟦X⟧ ⧸ (f)` with `f(P) = 0`, and algebra homomorphisms out of `R⟦X⟧ ⧸ (f)` are determined by
+the image of `P`. The comultiplication sends `P` to the sum of the points `X ⊗ 1` and `1 ⊗ X`, and
+the antipode sends it to `-P`. So the Hopf algebra axioms are the axioms of the group of points of
+`F`. Neither noetherianity of `R` nor commutativity of `F` is needed. Dropping the condition on `f`
+is not possible: for `f = 0` the algebra `R⟦X⟧` is not finite, and `F(X ⊗ 1, 1 ⊗ X)` is not in
+general an element of `R⟦X⟧ ⊗ R⟦X⟧`.
 
 ## Main definitions
 
@@ -58,8 +60,6 @@ the condition on `f` is not possible: for `f = 0` the algebra `R⟦X⟧` is not 
 
 ## Main results
 
-* `TauCeti.FormalGroupHom.KernelAlgebra.mk_X_pow_mem_map_maximalIdeal`: a power of `X` lies in
-  `𝔪 (R⟦X⟧ ⧸ (f))`, with exponent the order of vanishing of the reduction of `f`.
 * `TauCeti.FormalGroupHom.isIsogeny_iff_finite_kernelAlgebra`: over a complete local ring, `f` is an
   isogeny exactly when `R⟦X⟧ ⧸ (f)` is a finite module.
 * `TauCeti.FormalGroupHom.KernelAlgebra.hasSum_comulAlgHom_mk_X`: the comultiplication is given by
@@ -288,46 +288,11 @@ section Point
 
 variable [IsLocalRing R] [f.IsIsogeny]
 
-/-- The class of `X` in the coordinate ring of the kernel of an isogeny `f` is nilpotent modulo the
-maximal ideal `𝔪` of `R`: its `n`-th power lies in `𝔪 (R⟦X⟧ ⧸ (f))`, where `n` is the order of
-vanishing of the reduction of `f`. The local ring `R` need not be complete. If it is, `n` is also
-the rank of the kernel (`TauCeti.FormalGroupHom.KernelAlgebra.finrank_eq_toNat_order_map`). -/
-theorem mk_X_pow_mem_map_maximalIdeal :
-    (Ideal.Quotient.mk _ X : f.KernelAlgebra) ^ (f.toPowerSeries.map (residue R)).order.toNat ∈
-      (maximalIdeal R).map (algebraMap R f.KernelAlgebra) := by
-  set n := (f.toPowerSeries.map (residue R)).order.toNat
-  let q := Ideal.Quotient.mk (Ideal.span {f.toPowerSeries})
-  -- Write `f = X ^ n * g + p` with `g` a unit and `p` a polynomial with coefficients in `𝔪`.
-  let g : R⟦X⟧ := PowerSeries.mk fun i : ℕ ↦ coeff (i + n) f.toPowerSeries
-  have hg : IsUnit g := by
-    rw [isUnit_iff_constantCoeff, ← residue_ne_zero_iff_isUnit,
-      ← coeff_zero_eq_constantCoeff_apply, coeff_mk, Nat.zero_add, ← coeff_map]
-    exact coeff_order f.map_residue_ne_zero
-  have hp : trunc n f.toPowerSeries ∈ (maximalIdeal R).map Polynomial.C := by
-    refine Ideal.mem_map_C_iff.mpr fun i ↦ ?_
-    rw [coeff_trunc]
-    split_ifs with hi
-    · rw [← residue_eq_zero_iff, ← coeff_map]
-      exact coeff_of_lt_order_toNat i hi
-    · exact zero_mem _
-  have hq : (q.comp Polynomial.coeToPowerSeries.ringHom).comp Polynomial.C =
-      algebraMap R f.KernelAlgebra := by
-    ext r
-    simp [q, ← Ideal.Quotient.mk_algebraMap]
-  have hp' : q (trunc n f.toPowerSeries : R⟦X⟧) ∈
-      (maximalIdeal R).map (algebraMap R f.KernelAlgebra) := by
-    simpa [Ideal.map_map, hq] using
-      Ideal.mem_map_of_mem (q.comp Polynomial.coeToPowerSeries.ringHom) hp
-  have hf : q X ^ n * q g + q (trunc n f.toPowerSeries : R⟦X⟧) = 0 := by
-    rw [← map_pow, ← map_mul, ← map_add, ← eq_X_pow_mul_shift_add_trunc]
-    exact Ideal.Quotient.mk_singleton_self _
-  refine (Ideal.mul_unit_mem_iff_mem _ (hg.map q)).mp ?_
-  rw [eq_neg_of_add_eq_zero_left hf]
-  exact neg_mem hp'
-
-/-- The tautological point of the kernel of `f`: the class of `X` in `R⟦X⟧ ⧸ (f)`. -/
+/-- The tautological point of the kernel of `f`: the class of `X` in `R⟦X⟧ ⧸ (f)`. The local ring
+`R` need not be complete. -/
 def point : F.AdicPoint (maximalIdeal R) f.KernelAlgebra :=
-  ⟨Ideal.Quotient.mk _ X, _, mk_X_pow_mem_map_maximalIdeal f⟩
+  ⟨Ideal.Quotient.mk _ X, _,
+    (IsWeierstrassDivisor.of_map_ne_zero f.map_residue_ne_zero).mk_X_pow_mem_map⟩
 
 @[simp]
 theorem val_point : (point f).val = Ideal.Quotient.mk _ X := (rfl)
