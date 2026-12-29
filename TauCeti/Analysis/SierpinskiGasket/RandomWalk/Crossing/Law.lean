@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Geometric.Basic
+public import TauCeti.Probability.Distributions.NegativeBinomial.Basic
 public import TauCeti.Probability.GaltonWatson.Kernel
 
+import TauCeti.MeasureTheory.Group.Convolution.Translation
+import TauCeti.Probability.Distributions.Geometric.ConvolutionPower
 import TauCeti.Probability.Distributions.NegativeBinomial.Transforms
 
 /-!
@@ -27,7 +30,14 @@ level-`n` graph is then generation `n` of the Galton–Watson process with offsp
 The moments recorded here are the inputs of the Galton–Watson moment formulas and limit
 theorems: `ν` has mean `5` (`integral_crossingLaw`, `offspringMean_crossingLaw`), variance `12`
 (`variance_crossingLaw`) and moments of every order (`memLp_crossingLaw`), and its generating
-function is `Ψ(s) = s² / (4 − 3s)` (`pgf_crossingLaw`).
+function is `Ψ(s) = s² / (4 − 3s)` (`pgf_crossingLaw`), which maps `(-1, 1)` to itself
+(`abs_pgf_crossingLaw_lt_one`).
+
+In the Galton–Watson process with offspring law `ν`, `c` individuals have `2 c + k` children with
+probability `C(c + k - 1, k) (1/4)^c (3/4)^k`, a negative binomial law shifted by `2 c`
+(`gwKernel_crossingLaw`, `gwKernel_crossingLaw_real_singleton`). In particular they have at least
+`2 c` children, so generation `n` has at least `2 ^ n` individuals when the process starts from one
+(`ae_two_pow_le_gwKernel_pow_crossingLaw`).
 
 ## References
 
@@ -144,5 +154,73 @@ theorem pgf_crossingLaw {s : ℝ} (hs : |s| < 4 / 3) :
   rw [hgeom]
   field_simp
   ring
+
+/-- The generating function `Ψ` of the crossing-time law maps `(-1, 1)` to itself. -/
+theorem abs_pgf_crossingLaw_lt_one {s : ℝ} (hs : |s| < 1) : |pgf id crossingLaw s| < 1 := by
+  obtain ⟨h1, h2⟩ := abs_lt.1 hs
+  rw [pgf_crossingLaw (hs.trans (by norm_num)),
+    abs_of_nonneg (div_nonneg (sq_nonneg s) (by linarith)),
+    div_lt_one (by linarith)]
+  nlinarith
+
+/-! ### The Galton–Watson process with offspring law `crossingLaw` -/
+
+/-- The children of `c` individuals are `2 c` in number plus a negative binomial number. -/
+theorem gwKernel_crossingLaw (c : ℕ) :
+    crossingLaw.gwKernel c = (negativeBinomialMeasure c (1 / 4)).map (2 * c + ·) := by
+  rw [Measure.gwKernel_apply, crossingLaw_def]
+  simp_rw [Nat.add_comm _ 2]
+  rw [Measure.convolutionPower_map_add, geometricMeasure_convolutionPower quarter_ne_zero,
+    smul_eq_mul, Nat.mul_comm]
+
+/-- `c` individuals have `2 c + k` children with probability `C(c + k - 1, k) (1/4)^c (3/4)^k`. -/
+theorem gwKernel_crossingLaw_real_singleton (c k : ℕ) :
+    (crossingLaw.gwKernel c).real {2 * c + k} =
+      ((c + k - 1).choose k : ℝ) * (1 / 4) ^ c * (3 / 4) ^ k := by
+  have hpre : (2 * c + ·) ⁻¹' ({2 * c + k} : Set ℕ) = {k} := by
+    ext
+    simp
+  rw [gwKernel_crossingLaw, map_measureReal_apply (measurable_of_countable _)
+    (measurableSet_singleton _), hpre,
+    negativeBinomialMeasure_real_singleton_natCast (by norm_num) (by norm_num)]
+  norm_num
+
+/-- `c` individuals have at least `2 c` children. -/
+theorem ae_two_mul_le_gwKernel_crossingLaw (c : ℕ) :
+    ∀ᵐ t ∂crossingLaw.gwKernel c, 2 * c ≤ t := by
+  rw [gwKernel_crossingLaw, ae_map_iff (measurable_of_countable _).aemeasurable .of_discrete]
+  exact .of_forall fun k ↦ Nat.le_add_right _ k
+
+/-- The probability that generation `n + 1` has `t` individuals, as a sum over the number `c` of
+individuals of generation `n`. As `c` individuals have at least `2 c` children, only the `c` with
+`c ≤ t / 2` contribute. -/
+theorem gwKernel_pow_succ_crossingLaw_real_singleton (n t : ℕ) :
+    ((crossingLaw.gwKernel ^ (n + 1)) 1).real {t} =
+      ∑ c ∈ Finset.range (t / 2 + 1),
+        ((crossingLaw.gwKernel ^ n) 1).real {c} * (crossingLaw.gwKernel c).real {t} := by
+  have hzero (c : ℕ) (hc : c ∉ Finset.range (t / 2 + 1)) :
+      (crossingLaw.gwKernel c) {t} = 0 := by
+    refine measure_mono_null (fun x hx ↦ ?_) (ae_iff.1 (ae_two_mul_le_gwKernel_crossingLaw c))
+    simp only [Finset.mem_range, Set.mem_singleton_iff, Set.mem_ofPred_eq] at hc hx ⊢
+    omega
+  rw [Nat.add_comm n 1, Kernel.pow_add, pow_one, measureReal_def,
+    Kernel.comp_apply' _ _ _ (measurableSet_singleton t), lintegral_countable',
+    tsum_eq_sum (s := Finset.range (t / 2 + 1)) fun c hc ↦ by rw [hzero c hc, zero_mul],
+    ENNReal.toReal_sum fun c _ ↦ by finiteness]
+  exact Finset.sum_congr rfl fun c _ ↦ by
+    rw [ENNReal.toReal_mul, mul_comm, measureReal_def, measureReal_def]
+
+/-- Generation `n` has at least `2 ^ n` individuals. -/
+theorem ae_two_pow_le_gwKernel_pow_crossingLaw (n : ℕ) :
+    ∀ᵐ t ∂(crossingLaw.gwKernel ^ n) 1, 2 ^ n ≤ t := by
+  induction n with
+  | zero => simp [Kernel.one_def, Kernel.id_apply, ae_dirac_eq]
+  | succ n ih =>
+    rw [Nat.add_comm n 1, Kernel.pow_add, pow_one]
+    refine Kernel.ae_comp_of_ae_ae .of_discrete ?_
+    filter_upwards [ih] with c hc
+    filter_upwards [ae_two_mul_le_gwKernel_crossingLaw c] with t ht
+    rw [Nat.add_comm, pow_succ']
+    omega
 
 end TauCeti.SierpinskiGasket

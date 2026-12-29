@@ -8,26 +8,29 @@ module
 public import TauCeti.Probability.GeneratingFunction
 public import TauCeti.Probability.MarkovChain.MarkovProperty
 public import TauCeti.Probability.Process.HittingTime.Basic
-public import TauCeti.Probability.Process.PathLaw.Filtration
+import TauCeti.Analysis.Normed.Ring.WithTop
+import TauCeti.Probability.GeneratingFunction.WithTop
 
 /-!
 # Generating functions of the hitting times of a Markov chain
 
-For a Markov kernel `κ`, an initial law `ν` and a set `A` of states, let `τ_A` be the first time,
-counting time zero, at which the chain is in `A`. Its generating function is
+For a Markov kernel `κ`, an initial law `ν` and a measurable set `A` of states, let `τ_A` be the
+first time, counting time zero, at which the chain is in `A`. Its generating function is
 `E_ν [s ^ τ_A; τ_A < ∞]`, the mean of `s ^ τ_A` over the paths that enter `A`
 (`ProbabilityTheory.Kernel.hittingPGF`). The paths that never enter `A` count as `0`, which is the
 value of `s ^ ∞` for `|s| < 1`.
 
-As a function of the starting state it is `1` on `A`, and off `A` it is `s` times its average over
-the first step. For `|s| < 1` it is the only bounded measurable function with these two properties
-(`ProbabilityTheory.Kernel.eq_hittingPGF_dirac`): the difference of two such functions is
-multiplied by at most `|s|` at every step. So the generating function of a hitting time is computed
-by solving a linear system, and no finiteness of `τ_A` has to be known beforehand.
+Let `|s| ≤ 1`. As a function of the starting state the generating function is `1` on `A`, and off
+`A` it is `s` times its average over the first step. For `|s| < 1` it is the only bounded measurable
+function with these two properties (`ProbabilityTheory.Kernel.eq_hittingPGF_dirac`): the difference
+of two such functions is multiplied by at most `|s|` at every step. So the generating function of a
+hitting time is computed by solving a linear system, and no finiteness of `τ_A` has to be known
+beforehand.
 
 The generating function determines the law of `τ_A`. If it is that of a probability measure `ρ` on
 `ℕ` for `|s| < 1`, then `τ_A` is almost surely finite and has law `ρ`
-(`ProbabilityTheory.Kernel.map_hittingAfter_eq_map_natCast_iff`).
+(`ProbabilityTheory.Kernel.map_hittingAfter_eq_map_natCast_iff`); in that case the two generating
+functions agree at every real `s` (`ProbabilityTheory.Kernel.hittingPGF_eq_pgf`).
 
 ## Main definitions
 
@@ -36,11 +39,12 @@ The generating function determines the law of `τ_A`. If it is that of a probabi
 ## Main results
 
 * `ProbabilityTheory.Kernel.hittingPGF_dirac_of_mem`,
-  `ProbabilityTheory.Kernel.hittingPGF_dirac_of_notMem`: the value on `A` and the first-step
-  equation off `A`.
-* `ProbabilityTheory.Kernel.eq_hittingPGF_dirac`: the bounded solution of these equations is
-  unique.
-* `ProbabilityTheory.Kernel.map_hittingAfter_eq_map_natCast_iff`: identification of the law of a
+  `ProbabilityTheory.Kernel.hittingPGF_dirac_of_notMem`: the value on `A` and, for `|s| ≤ 1`, the
+  first-step equation off `A`.
+* `ProbabilityTheory.Kernel.eq_hittingPGF_dirac`: for `|s| < 1` the bounded solution of these
+  equations is unique.
+* `ProbabilityTheory.Kernel.hittingPGF_eq_pgf`,
+  `ProbabilityTheory.Kernel.map_hittingAfter_eq_map_natCast_iff`: identification of the law of a
   hitting time by its generating function.
 
 ## References
@@ -73,45 +77,20 @@ theorem hittingPGF_def (ν : Measure S) (A : Set S) (s : ℝ) :
 
 variable {κ} {A : Set S} {s : ℝ}
 
-private theorem untopD_map_pow_natCast (s : ℝ) (k : ℕ) :
-    ((k : WithTop ℕ).map (s ^ ·)).untopD 0 = s ^ k :=
-  rfl
-
-/-- For `|s| ≤ 1` the values of `s ^ t`, read as `0` at `t = ∞`, are at most `1` in absolute
-value. -/
-private theorem norm_untopD_map_pow_le (hs : |s| ≤ 1) (t : WithTop ℕ) :
-    ‖(t.map (s ^ ·)).untopD 0‖ ≤ 1 := by
-  induction t using WithTop.recTopCoe with
-  | top => simp
-  | coe k =>
-    rw [← Nat.cast_withTop, untopD_map_pow_natCast, norm_pow]
-    exact pow_le_one₀ (abs_nonneg s) hs
-
-private theorem measurable_untopD_map_pow_hittingAfter (hA : MeasurableSet A) (s : ℝ) :
-    Measurable fun ω : ℕ → S ↦
-      ((Function.hittingAfter ω A 0).map (s ^ ·)).untopD 0 :=
-  (measurable_of_countable fun t : WithTop ℕ ↦ (t.map (s ^ ·)).untopD 0).comp
-    (measurable_hittingAfter_coord hA 0)
-
-private theorem integrable_untopD_map_pow_hittingAfter (hA : MeasurableSet A) (hs : |s| ≤ 1)
-    (μ : Measure (ℕ → S)) [IsFiniteMeasure μ] :
-    Integrable (fun ω : ℕ → S ↦
-      ((Function.hittingAfter ω A 0).map (s ^ ·)).untopD 0) μ :=
-  .of_bound (measurable_untopD_map_pow_hittingAfter hA s).aestronglyMeasurable 1
-    (.of_forall fun _ ↦ norm_untopD_map_pow_le hs _)
-
 /-- The generating function of a hitting time is at most `1` in absolute value on `[-1, 1]`. -/
 theorem abs_hittingPGF_le_one (ν : Measure S) [IsProbabilityMeasure ν] (A : Set S)
     (hs : |s| ≤ 1) : |κ.hittingPGF ν A s| ≤ 1 := by
+  rw [← Real.norm_eq_abs] at hs
   simpa [hittingPGF_def] using
     norm_integral_le_of_norm_le_const (μ := markovChainLaw ν κ)
-      (.of_forall fun ω ↦ norm_untopD_map_pow_le hs (Function.hittingAfter ω A 0))
+      (.of_forall fun ω ↦ WithTop.norm_untopD_map_pow_le_one hs (Function.hittingAfter ω A 0))
 
 /-- The generating function of a hitting time depends measurably on the starting state. -/
 theorem measurable_hittingPGF_dirac (hA : MeasurableSet A) (s : ℝ) :
     Measurable fun x ↦ κ.hittingPGF (Measure.dirac x) A s := by
   simp_rw [hittingPGF_def, ← markovChainKernel_apply]
-  exact (measurable_untopD_map_pow_hittingAfter hA s).stronglyMeasurable.integral_kernel.measurable
+  exact (measurable_untopD_map_hittingAfter_coord hA 0 (s ^ ·) 0).stronglyMeasurable
+    |>.integral_kernel.measurable
 
 /-- Started in `A`, the chain enters `A` at time zero, so the generating function is `1`. -/
 @[simp]
@@ -120,13 +99,11 @@ theorem hittingPGF_dirac_of_mem (hA : MeasurableSet A) {x : S} (hx : x ∈ A) (s
   rw [hittingPGF_def]
   refine integral_eq_const ?_
   filter_upwards [markovChainLaw_dirac_ae_apply_zero_mem_iff κ hA x] with ω hω
-  have h0 : Function.hittingAfter ω A 0 = ((0 : ℕ) : WithTop ℕ) :=
-    nonpos_iff_eq_zero.1 (Function.hittingAfter_le_of_mem le_rfl (hω.2 hx))
-  rw [h0, untopD_map_pow_natCast, pow_zero]
+  rw [Function.hittingAfter_eq_start (hω.2 hx), WithTop.map_coe, WithTop.untopD_coe, pow_zero]
 
 /-- **First-step analysis of the generating function of a hitting time.** Started outside `A`, the
-chain enters `A` one step later than from the state it moves to first, so the generating function
-is `s` times its average over the first step. -/
+chain enters `A` one step later than from the state it moves to first, so for `|s| ≤ 1` the
+generating function is `s` times its average over the first step. -/
 theorem hittingPGF_dirac_of_notMem (hA : MeasurableSet A) {x : S} (hx : x ∉ A) (hs : |s| ≤ 1) :
     κ.hittingPGF (Measure.dirac x) A s =
       s * ∫ y, κ.hittingPGF (Measure.dirac y) A s ∂κ x := by
@@ -135,10 +112,10 @@ theorem hittingPGF_dirac_of_notMem (hA : MeasurableSet A) {x : S} (hx : x ∉ A)
     induction t using WithTop.recTopCoe with
     | top => simp
     | coe k =>
-      rw [← Nat.cast_withTop, ← Nat.cast_succ, untopD_map_pow_natCast, untopD_map_pow_natCast,
-        pow_succ']
+      rw [← WithTop.coe_one, ← WithTop.coe_add, WithTop.map_coe, WithTop.map_coe,
+        WithTop.untopD_coe, WithTop.untopD_coe, pow_succ']
   have hstep := integral_markovChainLaw_dirac_comp_shift_iterate (κ := κ) 1 x
-    (integrable_untopD_map_pow_hittingAfter hA hs _)
+    (integrable_untopD_map_pow_hittingAfter_coord hA 0 (by rwa [Real.norm_eq_abs] : ‖s‖ ≤ 1) _)
   rw [pow_one, Function.iterate_one] at hstep
   simp_rw [hittingPGF_def]
   rw [← hstep, ← integral_const_mul]
@@ -177,6 +154,21 @@ theorem eq_hittingPGF_dirac (hA : MeasurableSet A) (hs : |s| < 1) {f : S → ℝ
     simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (abs_nonneg s) hs).const_mul (C + 1)
   exact sub_eq_zero.1 (abs_nonpos_iff.1 (ge_of_tendsto' hlim fun n ↦ key n x))
 
+/-- The generating function of a hitting time, as an integral over its law. -/
+private theorem hittingPGF_eq_integral_map (hA : MeasurableSet A) (ν : Measure S) (s : ℝ) :
+    κ.hittingPGF ν A s =
+      ∫ t, (t.map (s ^ ·)).untopD 0 ∂(markovChainLaw ν κ).map (Function.hittingAfter · A 0) := by
+  rw [hittingPGF_def, integral_map (measurable_hittingAfter_coord hA 0).aemeasurable
+    (measurable_of_countable _).aestronglyMeasurable]
+
+/-- If the hitting time of `A` is almost surely finite with law `ρ`, a measure on `ℕ`, then its
+generating function is that of `ρ`, at every real `s`. -/
+theorem hittingPGF_eq_pgf (hA : MeasurableSet A) {ν : Measure S} {ρ : Measure ℕ}
+    (h : (markovChainLaw ν κ).map (Function.hittingAfter · A 0) =
+      ρ.map (Nat.cast : ℕ → WithTop ℕ)) (s : ℝ) :
+    κ.hittingPGF ν A s = pgf id ρ s := by
+  rw [hittingPGF_eq_integral_map hA, h, integral_untopD_map_pow_map_natCast]
+
 /-- **The law of a hitting time from its generating function.** The hitting time of `A` is almost
 surely finite with law `ρ`, a probability measure on `ℕ`, exactly when its generating function is
 that of `ρ` on `(-1, 1)`. -/
@@ -185,31 +177,7 @@ theorem map_hittingAfter_eq_map_natCast_iff (hA : MeasurableSet A) (ν : Measure
     (markovChainLaw ν κ).map (Function.hittingAfter · A 0) =
         ρ.map (Nat.cast : ℕ → WithTop ℕ) ↔
       ∀ s : ℝ, |s| < 1 → κ.hittingPGF ν A s = pgf id ρ s := by
-  have hτ := measurable_hittingAfter_coord hA 0
-  have hc : MeasurableEmbedding (Nat.cast : ℕ → WithTop ℕ) :=
-    ⟨fun _ _ h ↦ WithTop.coe_injective h, measurable_of_countable _,
-      fun _ _ ↦ (Set.to_countable _).measurableSet⟩
-  set μ := (markovChainLaw ν κ).map (Function.hittingAfter · A 0) with hμ
-  have : IsProbabilityMeasure μ := inferInstance
-  have hpgf (s : ℝ) : κ.hittingPGF ν A s =
-      ∫ t, (t.map (s ^ ·)).untopD 0 ∂μ := by
-    rw [hittingPGF_def, hμ, integral_map hτ.aemeasurable
-      (measurable_of_countable _).aestronglyMeasurable]
-  refine ⟨fun h s _ ↦ ?_, fun h ↦ ?_⟩
-  · simp only [hpgf, h, hc.integral_map, untopD_map_pow_natCast, pgf_def, id_eq]
-  · -- `μ` restricted to the finite times is the image of a measure on `ℕ`, which is `ρ`.
-    have hρ : μ.comap (Nat.cast : ℕ → WithTop ℕ) = ρ := by
-      refine measure_eq_of_pgf_eqOn fun s hs ↦ ?_
-      rw [← h s (abs_lt.2 hs), hpgf, pgf_def, ← setIntegral_eq_integral_of_forall_compl_eq_zero
-        (s := Set.range (Nat.cast : ℕ → WithTop ℕ)), ← hc.map_comap, hc.integral_map]
-      · simp only [untopD_map_pow_natCast, id_eq]
-      · intro t ht
-        induction t using WithTop.recTopCoe with
-        | top => rfl
-        | coe k => exact absurd ⟨k, rfl⟩ ht
-    have hrange : μ (Set.range (Nat.cast : ℕ → WithTop ℕ)) = 1 := by
-      rw [← Set.image_univ, ← hc.comap_apply, hρ, measure_univ]
-    rw [← hρ, hc.map_comap, Measure.restrict_eq_self_of_ae_mem]
-    exact (prob_compl_eq_zero_iff hc.measurableSet_range).2 hrange
+  rw [eq_map_natCast_iff_integral_untopD_map_pow]
+  simp_rw [hittingPGF_eq_integral_map hA]
 
 end ProbabilityTheory.Kernel

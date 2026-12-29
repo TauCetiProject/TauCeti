@@ -10,11 +10,12 @@ public import TauCeti.Analysis.SierpinskiGasket.Neighbors
 /-!
 # Eliminating the new vertices of a level graph of the Sierpiński gasket
 
-Let `s` be a real number and let `f` be a function on the vertices of level `m + 1` of the gasket.
-Suppose that at every new vertex `y`, one that is not of level `m`, and at a vertex `x` of level
-`m`, the value of `f` is `s` times its mean over the neighbours. Then at `x` it is also
-`s² / (4 - 3 s)` times the mean of `f` over the neighbours of `x` in the coarser graph of level `m`
-(`mul_card_neighbors_mul_eq_sq_mul_sum_neighbors`, in a form free of division).
+Let `s` be a real number, `s ≠ -2`, and let `f` be a function on the vertices of level `m + 1` of
+the gasket. Suppose that at every new vertex `y`, one that is not of level `m`, and at a vertex `x`
+of level `m`, the value of `f` is `s` times its mean over the neighbours. Then `(4 - 3 s) f(x)` is
+`s²` times the mean of `f` over the neighbours of `x` in the coarser graph of level `m`
+(`mul_card_neighbors_mul_eq_sq_mul_sum_neighbors`). So for `s ≠ 4/3` the value `f(x)` is
+`s² / (4 - 3 s)` times that mean.
 
 For `s = 1` the equations say that `f` is harmonic, and since `1² / (4 - 3) = 1`, a function that is
 harmonic at level `m + 1` is harmonic at level `m`. For `|s| < 1` they are the first-step equations
@@ -47,55 +48,6 @@ open Set
 
 namespace TauCeti.SierpinskiGasket
 
-/-- A cell map takes a new vertex of level `m + 1` to a new vertex of level `m + 2`. -/
-private theorem cellMap_notMem_vertices_succ {m : ℕ} (i : Fin 3) {y : Plane}
-    (hy : y ∈ vertices (m + 1)) (hy' : y ∉ vertices m) : cellMap i y ∉ vertices (m + 1) := by
-  intro h
-  obtain ⟨j, a, ha, haj⟩ := mem_vertices_succ.1 h
-  rcases eq_or_ne i j with rfl | hij
-  · exact hy' (cellMap_injective i haj ▸ ha)
-  · obtain ⟨rfl, -⟩ := (cellMap_eq_cellMap_iff hij (mem_convexHull_of_mem_vertices hy)
-      (mem_convexHull_of_mem_vertices ha)).1 haj.symm
-    exact hy' (corner_mem_vertices m j)
-
-/-- A cell map takes a vertex other than its own fixed corner to a point that is not a corner. -/
-private theorem cellMap_notMem_vertices_zero {m : ℕ} {i : Fin 3} {a : Plane}
-    (ha : a ∈ vertices m) (hai : a ≠ corner i) : cellMap i a ∉ vertices 0 := by
-  intro h
-  obtain ⟨c, hc⟩ := mem_vertices_zero.1 h
-  rw [← (isFixedPt_cellMap c).eq] at hc
-  rcases eq_or_ne c i with rfl | hci
-  · exact hai (cellMap_injective c hc).symm
-  · exact hci (corner_injective ((cellMap_eq_cellMap_iff hci
-      (subset_convexHull ℝ _ (mem_range_self c)) (mem_convexHull_of_mem_vertices ha)).1 hc).1)
-
-private theorem sum_neighbors_zero_corner (f : Plane → ℝ) (i : Fin 3) :
-    ∑ y ∈ neighbors 0 (corner i), f y = f (corner (i + 1)) + f (corner (i + 2)) := by
-  classical
-  rw [neighbors_zero_corner, Finset.sum_pair (corner_injective.ne (by simp))]
-
-private theorem sum_neighbors_succ_corner (f : Plane → ℝ) (m : ℕ) (i : Fin 3) :
-    ∑ y ∈ neighbors (m + 1) (corner i), f y =
-      ∑ y ∈ neighbors m (corner i), f (cellMap i y) := by
-  classical
-  rw [neighbors_succ_corner, Finset.sum_image (cellMap_injective i).injOn]
-
-private theorem sum_neighbors_succ_cellMap_corner (f : Plane → ℝ) (m : ℕ) {i k : Fin 3}
-    (hik : i ≠ k) :
-    ∑ y ∈ neighbors (m + 1) (cellMap i (corner k)), f y =
-      ∑ y ∈ neighbors m (corner k), f (cellMap i y) +
-        ∑ y ∈ neighbors m (corner i), f (cellMap k y) := by
-  classical
-  rw [neighbors_succ_cellMap_corner, Finset.sum_union (disjoint_image_neighbors_corner m hik),
-    Finset.sum_image (cellMap_injective i).injOn, Finset.sum_image (cellMap_injective k).injOn]
-
-private theorem sum_neighbors_succ_cellMap (f : Plane → ℝ) {m : ℕ} (i : Fin 3) {a : Plane}
-    (ha : a ∈ vertices m) (ha₀ : a ∉ vertices 0) :
-    ∑ y ∈ neighbors (m + 1) (cellMap i a), f y = ∑ y ∈ neighbors m a, f (cellMap i y) := by
-  classical
-  rw [neighbors_succ_cellMap i (mem_convexHull_of_mem_vertices ha) fun j _ hj ↦ ha₀ (by simp [hj]),
-    Finset.sum_image (cellMap_injective i).injOn]
-
 /-- The elimination at level `0`, for the two neighbours at level `1` of a corner. -/
 private theorem sum_neighbors_one_corner {s : ℝ} {f : Plane → ℝ}
     (hf : ∀ y ∈ vertices 1, y ∉ vertices 0 → 4 * f y = s * ∑ z ∈ neighbors 1 y, f z)
@@ -110,7 +62,7 @@ private theorem sum_neighbors_one_corner {s : ℝ} {f : Plane → ℝ}
   have h01 := h (show (0 : Fin 3) ≠ 1 by decide)
   have h02 := h (show (0 : Fin 3) ≠ 2 by decide)
   have h12 := h (show (1 : Fin 3) ≠ 2 by decide)
-  rw [sum_neighbors_succ_cellMap_corner f 0 (by decide)] at h01 h02 h12
+  rw [sum_neighbors_succ_cellMap_corner 0 (by decide)] at h01 h02 h12
   simp only [sum_neighbors_zero_corner, Fin.reduceAdd, cellMap_corner_comm 1 0,
     cellMap_corner_comm 2 0, cellMap_corner_comm 2 1, hfix, zero_add] at h01 h02 h12
   rw [sum_neighbors_succ_corner, sum_neighbors_zero_corner, sum_neighbors_zero_corner]
@@ -140,17 +92,17 @@ private theorem mul_sum_neighbors_succ_eq {s : ℝ} {m : ℕ} {f : Plane → ℝ
     have hf' (i : Fin 3) (y : Plane) (hy : y ∈ vertices (m + 1)) (hy' : y ∉ vertices m) :
         4 * f (cellMap i y) = s * ∑ z ∈ neighbors (m + 1) y, f (cellMap i z) := by
       rw [hf _ (cellMap_mem_vertices_succ i hy) (cellMap_notMem_vertices_succ i hy hy'),
-        sum_neighbors_succ_cellMap f i hy fun h ↦ hy' (monotone_vertices (Nat.zero_le m) h)]
+        sum_neighbors_succ_cellMap i hy fun h ↦ hy' (monotone_vertices (Nat.zero_le m) h)]
     obtain ⟨i, a, ha, rfl⟩ := mem_vertices_succ.1 hx
     by_cases ha₀ : a ∈ vertices 0
     · obtain ⟨k, rfl⟩ := mem_vertices_zero.1 ha₀
       rcases eq_or_ne i k with rfl | hik
-      · rw [(isFixedPt_cellMap i).eq, sum_neighbors_succ_corner f (m + 1),
-          sum_neighbors_succ_corner f m]
+      · rw [(isFixedPt_cellMap i).eq, sum_neighbors_succ_corner (m + 1) i f,
+          sum_neighbors_succ_corner m i f]
         have h := ih (hf' i) ha
         rw [(isFixedPt_cellMap i).eq] at h
         rw [h, card_neighbors_corner, card_neighbors_corner]
-      · rw [sum_neighbors_succ_cellMap_corner f _ hik, sum_neighbors_succ_cellMap_corner f _ hik,
+      · rw [sum_neighbors_succ_cellMap_corner _ hik, sum_neighbors_succ_cellMap_corner _ hik,
           card_neighbors_of_notMem_vertices_zero hx
             (cellMap_notMem_vertices_zero ha (corner_injective.ne hik.symm))]
         have hi := ih (hf' i) (corner_mem_vertices m k)
@@ -160,8 +112,8 @@ private theorem mul_sum_neighbors_succ_eq {s : ℝ} {m : ℕ} {f : Plane → ℝ
         push_cast at hi hk ⊢
         linear_combination hi + hk
     · have hc := cellMap_notMem_vertices_zero (i := i) ha fun h ↦ ha₀ (by simp [h])
-      rw [sum_neighbors_succ_cellMap f i ha ha₀,
-        sum_neighbors_succ_cellMap f i (monotone_vertices m.le_succ ha) ha₀, ih (hf' i) ha,
+      rw [sum_neighbors_succ_cellMap i ha ha₀,
+        sum_neighbors_succ_cellMap i (monotone_vertices m.le_succ ha) ha₀, ih (hf' i) ha,
         card_neighbors_of_notMem_vertices_zero hx hc, card_neighbors_of_notMem_vertices_zero ha ha₀]
 
 /-- **Eliminating the new vertices.** Let `s ≠ -2`, and let `f` satisfy `4 f(y) = s ∑ f(z)`, the

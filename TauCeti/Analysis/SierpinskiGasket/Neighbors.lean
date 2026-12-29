@@ -30,6 +30,9 @@ unless the point is a junction:
 * a junction point `Fᵢ pₖ = Fₖ pᵢ`, `i ≠ k`, has the neighbours of `pₖ` moved by `Fᵢ` and those
   of `pᵢ` moved by `Fₖ`, two disjoint sets (`neighbors_succ_cellMap_corner`).
 
+The corresponding formulas for sums over neighbours are `sum_neighbors_succ_corner`,
+`sum_neighbors_succ_cellMap` and `sum_neighbors_succ_cellMap_corner`.
+
 By induction every corner has two neighbours (`card_neighbors_corner`) and every other vertex has
 four (`card_neighbors_of_notMem_vertices_zero`); in the language of `levelGraph`, these are the
 degrees (`degree_levelGraph_corner`, `degree_levelGraph_of_notMem_vertices_zero`), and
@@ -305,7 +308,63 @@ theorem levelNetwork_weight {m : ℕ} (x : ↥(vertices m)) :
     sum_filter_mem_edges_eq_sum_neighbors (x : Plane) fun _ ↦ (5 / 3 : ℝ) ^ m, Finset.sum_const,
     nsmul_eq_mul, mul_comm]
 
+/-- The sum over the two neighbours of a corner at level `0`, the other two corners. -/
+theorem sum_neighbors_zero_corner {M : Type*} [AddCommMonoid M] (i : Fin 3) (g : Plane → M) :
+    ∑ y ∈ neighbors 0 (corner i), g y = g (corner (i + 1)) + g (corner (i + 2)) := by
+  classical
+  rw [neighbors_zero_corner, Finset.sum_pair (corner_injective.ne (by simp))]
+
+/-- The sum over the neighbours of the corner `pᵢ` at level `m + 1`, over its neighbours at level
+`m`. -/
+theorem sum_neighbors_succ_corner {M : Type*} [AddCommMonoid M] (m : ℕ) (i : Fin 3)
+    (g : Plane → M) :
+    ∑ y ∈ neighbors (m + 1) (corner i), g y = ∑ y ∈ neighbors m (corner i), g (cellMap i y) := by
+  classical
+  rw [neighbors_succ_corner, Finset.sum_image (cellMap_injective i).injOn]
+
+/-- The sum over the neighbours at level `m + 1` of a junction point `Fᵢ pₖ`, `i ≠ k`: the
+neighbours lie in the two copies `i` and `k`. -/
+theorem sum_neighbors_succ_cellMap_corner {M : Type*} [AddCommMonoid M] (m : ℕ) {i k : Fin 3}
+    (hik : i ≠ k) (g : Plane → M) :
+    ∑ y ∈ neighbors (m + 1) (cellMap i (corner k)), g y =
+      ∑ y ∈ neighbors m (corner k), g (cellMap i y) +
+        ∑ y ∈ neighbors m (corner i), g (cellMap k y) := by
+  classical
+  rw [neighbors_succ_cellMap_corner, Finset.sum_union (disjoint_image_neighbors_corner m hik),
+    Finset.sum_image (cellMap_injective i).injOn, Finset.sum_image (cellMap_injective k).injOn]
+
+/-- The sum over the neighbours at level `m + 1` of a point `Fᵢ a`, for a vertex `a` of level `m`
+that is not a corner: the neighbours lie in the copy `i`. -/
+theorem sum_neighbors_succ_cellMap {M : Type*} [AddCommMonoid M] {m : ℕ} (i : Fin 3) {a : Plane}
+    (ha : a ∈ vertices m) (ha₀ : a ∉ vertices 0) (g : Plane → M) :
+    ∑ y ∈ neighbors (m + 1) (cellMap i a), g y = ∑ y ∈ neighbors m a, g (cellMap i y) := by
+  classical
+  rw [neighbors_succ_cellMap i (mem_convexHull_of_mem_vertices ha) fun j _ hj ↦ ha₀ (by simp [hj]),
+    Finset.sum_image (cellMap_injective i).injOn]
+
 /-! ### Old and new vertices -/
+
+/-- A cell map takes a new vertex of level `m + 1` to a new vertex of level `m + 2`. -/
+theorem cellMap_notMem_vertices_succ {m : ℕ} (i : Fin 3) {y : Plane}
+    (hy : y ∈ vertices (m + 1)) (hy' : y ∉ vertices m) : cellMap i y ∉ vertices (m + 1) := by
+  intro h
+  obtain ⟨j, a, ha, haj⟩ := mem_vertices_succ.1 h
+  rcases eq_or_ne i j with rfl | hij
+  · exact hy' (cellMap_injective i haj ▸ ha)
+  · obtain ⟨rfl, -⟩ := (cellMap_eq_cellMap_iff hij (mem_convexHull_of_mem_vertices hy)
+      (mem_convexHull_of_mem_vertices ha)).1 haj.symm
+    exact hy' (corner_mem_vertices m j)
+
+/-- A cell map takes a vertex other than its own fixed corner to a point that is not a corner. -/
+theorem cellMap_notMem_vertices_zero {m : ℕ} {i : Fin 3} {a : Plane}
+    (ha : a ∈ vertices m) (hai : a ≠ corner i) : cellMap i a ∉ vertices 0 := by
+  intro h
+  obtain ⟨c, hc⟩ := mem_vertices_zero.1 h
+  rw [← (isFixedPt_cellMap c).eq] at hc
+  rcases eq_or_ne c i with rfl | hci
+  · exact hai (cellMap_injective c hc).symm
+  · exact hci (corner_injective ((cellMap_eq_cellMap_iff hci
+      (subset_convexHull ℝ _ (mem_range_self c)) (mem_convexHull_of_mem_vertices ha)).1 hc).1)
 
 /-- Two different corners of a cell of level `|w|` are neighbours at that level. -/
 theorem wordMap_corner_mem_neighbors (w : List (Fin 3)) {i j : Fin 3} (hij : i ≠ j) :
