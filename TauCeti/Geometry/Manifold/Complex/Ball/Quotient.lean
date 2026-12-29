@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Homotopy.Lifting
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Covolume
 public import TauCeti.Geometry.Manifold.Complex.Ball.Geodesic
 public import TauCeti.Geometry.Manifold.Complex.Ball.Projective
@@ -13,6 +12,7 @@ public import TauCeti.Geometry.Manifold.Complex.KahlerMetric.Descent
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci
 public import TauCeti.MeasureTheory.Constructions.BorelSpace.OrbitQuotient
+public import TauCeti.Topology.Homotopy.Monodromy.FundamentalGroup
 import TauCeti.Geometry.Manifold.Complex.Ball.Curvature
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.HopfRinow
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Completeness
@@ -137,24 +137,26 @@ end Lattice
 
 /-! ### Ramification -/
 
+/-- The set of fixed points in the ball of an element `γ ≠ 1` of `Γ` has empty interior. -/
+private theorem interior_fixedBy_eq_empty {γ : Γ} (hγ : γ ≠ 1) :
+    interior (MulAction.fixedBy (ComplexUnitBall (EuclideanSpace ℂ q)) γ) = ∅ := by
+  rw [Subgroup.fixedBy_eq_fixedBy_coe]
+  exact ComplexUnitBall.interior_fixedBy_eq_empty (OneMemClass.coe_eq_one.not.2 hγ)
+
 /-- **The projection to a ball quotient is ramified at the points with nontrivial stabilizer**: if
 it is locally injective, then `Γ` acts freely. Here `Γ` is any subgroup of `PU(1, q)`. -/
 theorem isCancelSMul_of_isLocallyInjective_quotientMk
     (h : IsLocallyInjective
       (Quotient.mk (MulAction.orbitRel Γ (ComplexUnitBall (EuclideanSpace ℂ q))))) :
-    IsCancelSMul Γ (ComplexUnitBall (EuclideanSpace ℂ q)) := by
-  refine TauCeti.isCancelSMul_of_isLocallyInjective_quotientMk (fun γ hγ ↦ ?_) h
-  rw [Subgroup.fixedBy_eq_fixedBy_coe]
-  exact ComplexUnitBall.interior_fixedBy_eq_empty (OneMemClass.coe_eq_one.not.2 hγ)
+    IsCancelSMul Γ (ComplexUnitBall (EuclideanSpace ℂ q)) :=
+  TauCeti.isCancelSMul_of_isLocallyInjective_quotientMk (fun _ ↦ interior_fixedBy_eq_empty Γ) h
 
 /-- **For a discrete subgroup `Γ` of `PU(1, q)`, the projection of the ball to its quotient is a
 covering map exactly when `Γ` acts freely.** -/
 theorem isCoveringMap_quotientMk_iff [DiscreteTopology Γ] :
     IsCoveringMap (Quotient.mk (MulAction.orbitRel Γ (ComplexUnitBall (EuclideanSpace ℂ q)))) ↔
       IsCancelSMul Γ (ComplexUnitBall (EuclideanSpace ℂ q)) :=
-  ⟨fun h ↦ isCancelSMul_of_isLocallyInjective_quotientMk Γ
-    h.isLocalHomeomorph.isLocallyInjective, fun _ ↦
-    (isQuotientCoveringMap_quotientMk_of_properlyDiscontinuousSMul (G := Γ)).isCoveringMap⟩
+  isCoveringMap_quotientMk_iff_isCancelSMul fun _ ↦ interior_fixedBy_eq_empty Γ
 
 /-! ### The complex manifold and its fundamental group -/
 
@@ -181,8 +183,7 @@ point `x` of the ball over the base point. It sends the class of a loop whose li
 reverses products. -/
 def fundamentalGroupEquiv (x : ComplexUnitBall (EuclideanSpace ℂ q)) :
     FundamentalGroup (BallQuotient Γ) (Quotient.mk _ x) ≃* Γ :=
-  ((isQuotientCoveringMap Γ).fundamentalGroupEquiv (x := Quotient.mk _ x) ⟨x, rfl⟩).trans
-    (MulEquiv.inv' Γ).symm
+  (isQuotientCoveringMap Γ).fundamentalGroupMulEquiv ⟨x, rfl⟩
 
 /-- The isomorphism `fundamentalGroupEquiv Γ x` sends the class of a loop `p` to `γ⁻¹`, if the lift
 `c` of `p` to the ball which starts at `x` ends at `γ • x`. -/
@@ -191,13 +192,8 @@ theorem fundamentalGroupEquiv_apply_of_lift {x : ComplexUnitBall (EuclideanSpace
     {c : C(unitInterval, ComplexUnitBall (EuclideanSpace ℂ q))}
     (hc : Quotient.mk (MulAction.orbitRel Γ (ComplexUnitBall (EuclideanSpace ℂ q))) ∘ c = p)
     (h0 : c 0 = x) {γ : Γ} (h1 : c 1 = γ • x) :
-    fundamentalGroupEquiv Γ x (.of (.mk p)) = γ⁻¹ := by
-  rw [fundamentalGroupEquiv, MulEquiv.trans_apply, MulEquiv.symm_apply_eq]
-  -- `IsQuotientCoveringMap.fundamentalGroupEquiv` is by definition the bijective homomorphism
-  -- `IsQuotientCoveringMap.fundamentalGroupToMulOpposite`.
-  refine Eq.trans ((isQuotientCoveringMap Γ).fundamentalGroupToMulOpposite_apply_mk_eq
-    (x := Quotient.mk _ x) (e := ⟨x, rfl⟩) hc h0 h1) ?_
-  simp
+    fundamentalGroupEquiv Γ x (.of (.mk p)) = γ⁻¹ :=
+  (isQuotientCoveringMap Γ).fundamentalGroupMulEquiv_apply_of_lift hc h0 h1
 
 /-! ### The Kähler form and the Kähler metric -/
 

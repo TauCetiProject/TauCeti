@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Covering.Quotient
 public import TauCeti.Topology.Bases
 public import TauCeti.Topology.Covering.Comp
-public import TauCeti.Topology.Covering.Quotient
 
 /-!
 # Countability properties of covering spaces

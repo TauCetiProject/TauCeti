@@ -33,7 +33,9 @@ is a Hausdorff Baire space and these sets have empty interior
 
 If these sets of fixed points have empty interior, then the orbit projection is locally injective
 only if the action is free (`TauCeti.isCancelSMul_of_isLocallyInjective_quotientMk`). In
-particular this holds if it is a local homeomorphism.
+particular this holds if it is a local homeomorphism. For a properly discontinuous action on a
+locally compact Hausdorff space, the orbit projection is then a covering map if and only if the
+action is free (`TauCeti.isCoveringMap_quotientMk_iff_isCancelSMul`).
 -/
 
 public section
@@ -165,6 +167,16 @@ end IsLocallyInjective
 
 variable [TopologicalSpace X] [T2Space X] [LocallyCompactSpace X]
   [ContinuousConstSMul G X] [ProperlyDiscontinuousSMul G X]
+
+variable {G X} in
+/-- **The orbit projection is a covering map exactly when the action is free**, for a properly
+discontinuous action on a locally compact Hausdorff space for which the sets of fixed points of the
+elements `g ≠ 1` have empty interior. -/
+theorem isCoveringMap_quotientMk_iff_isCancelSMul
+    (h : ∀ g : G, g ≠ 1 → interior (MulAction.fixedBy X g) = ∅) :
+    IsCoveringMap (Quotient.mk (MulAction.orbitRel G X)) ↔ IsCancelSMul G X :=
+  ⟨fun hq ↦ isCancelSMul_of_isLocallyInjective_quotientMk h hq.isLocalHomeomorph.isLocallyInjective,
+    fun _ ↦ (isQuotientCoveringMap_quotientMk_of_properlyDiscontinuousSMul (G := G)).isCoveringMap⟩
 
 /-- The free locus of a properly discontinuous action on a locally compact Hausdorff space is
 open. -/

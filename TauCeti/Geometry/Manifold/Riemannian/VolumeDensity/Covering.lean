@@ -14,6 +14,7 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Distance
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Covering
 import TauCeti.MeasureTheory.Integral.LocalHomeomorph
+import TauCeti.MeasureTheory.Measure.LocalHomeomorph
 import TauCeti.Topology.Covering.Countable
 
 /-!
@@ -110,24 +111,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [MeasurableSpace N] [BorelSpace N] [LindelofSpace N]
   {G : Type*} [Group G] [MulAction G M] [Finite G] {q : M → N}
 
-omit [MeasurableSpace M] [BorelSpace M] [LindelofSpace N] [Finite G] in
-/-- Two measures on the base of a quotient covering map with Lindelöf total space are equal if they
-agree on the measurable subsets of the images of the open sets on which the map is injective. -/
-private theorem measure_ext_of_injOn (hq : IsQuotientCoveringMap q G) {μ ν : Measure N}
-    (h : ∀ V : Set M, IsOpen V → InjOn q V → ∀ C : Set N, MeasurableSet C → C ⊆ q '' V →
-      μ C = ν C) : μ = ν := by
-  -- `q` is injective on a neighbourhood `U x` of each point disjoint from its translates, and the
-  -- open sets `q '' interior (U x)` cover `N`; compare the two measures on each of them.
-  choose U hU hUdisj using hq.disjoint
-  obtain ⟨T, hTc, hcover⟩ := LindelofSpace.elim_nhds_subcover (fun x ↦ interior (U x))
-    fun x ↦ interior_mem_nhds.2 (hU x)
-  refine Measure.ext_of_biUnion_eq_univ (s := fun x ↦ q '' interior (U x)) hTc
-    (by rw [← image_iUnion₂, hcover, image_univ, hq.surjective.range_eq]) fun x _ ↦ ?_
-  ext B hB
-  rw [Measure.restrict_apply hB, Measure.restrict_apply hB]
-  exact h _ isOpen_interior ((hq.injOn_of_disjoint (hUdisj x)).mono interior_subset) _
-    (hB.inter (hq.isOpenQuotientMap.isOpenMap _ isOpen_interior).measurableSet) inter_subset_right
-
 section EqualDimension
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
@@ -170,7 +153,7 @@ theorem map_riemannianVolume (hq : IsQuotientCoveringMap q G)
       ⟪mfderiv I I' q x v, mfderiv I I' q x w⟫_ℝ = ⟪v, w⟫_ℝ)
     (hdim : Module.finrank ℝ E = Module.finrank ℝ F) :
     (riemannianVolume I M).map q = (Nat.card G : ℝ≥0∞) • riemannianVolume I' N := by
-  refine hq.measure_ext_of_injOn fun V hVo hV C hC hCV ↦ ?_
+  refine hq.isLocalHomeomorph.measure_ext_of_injOn hq.surjective fun V hVo hV C hC hCV ↦ ?_
   rw [Measure.map_apply hq.continuous.measurable hC, smul_apply, smul_eq_mul]
   exact riemannianVolume_preimage_of_subset_image hq hinner hdim hVo.measurableSet hV hC hCV
 
@@ -260,7 +243,7 @@ theorem measurePreserving_riemannianVolume_restrict (hq : IsQuotientCoveringMap 
   have := hq.smulInvariantMeasure_riemannianVolume hinner hdim
   have hqm : Measurable q := hq.continuous.measurable
   refine ⟨hqm, ?_⟩
-  refine hq.measure_ext_of_injOn fun V hVo hV C hC hCV ↦ ?_
+  refine hq.isLocalHomeomorph.measure_ext_of_injOn hq.surjective fun V hVo hV C hC hCV ↦ ?_
   rw [Measure.map_apply hqm hC]
   -- The part of `q ⁻¹' C` in the sheet `V` is mapped isometrically onto `C`. Its translates are
   -- disjoint and cover `q ⁻¹' C`, so their traces on `D` add up to its volume.
