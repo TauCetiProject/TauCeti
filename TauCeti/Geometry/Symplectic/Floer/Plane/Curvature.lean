@@ -103,6 +103,9 @@ discs into the energy of a whole PSS plane.
   coordinates is `ε β'(ε s - 1) H(t)`.
 * `TauCeti.SmoothTwoForm.hamiltonianCurvature_pssPlaneEndComponent_eq_zero`: it vanishes outside
   the collar `1 ≤ ε s ≤ 2`.
+* `TauCeti.SmoothTwoForm.det_mul_hamiltonianCurvature_realChart`: the curvature on the plane, read
+  along the end lift and multiplied by its Jacobian, is `ε β'(ε s - 1) H(t)`. Its pointwise
+  consequences are in `TauCeti.Geometry.Symplectic.Floer.Plane.Curvature.Pointwise`.
 * `TauCeti.SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_pssPlanePerturbation_le`: the
   integrated curvature of the perturbation along any map is at most a bound for the
   Hamiltonian.
@@ -945,7 +948,7 @@ private theorem intervalIntegral_realChart {X : Type*} {H : ℝ → X → ℝ} (
 
 /-- In end coordinates, the curvature of the perturbation along `u`, times the Jacobian of the end
 lift, is `ε β'(ε s - 1) H(t)`. -/
-private theorem det_mul_hamiltonianCurvature_realChart (ω : SmoothTwoForm I M) (hH : Periodic H 1)
+theorem det_mul_hamiltonianCurvature_realChart (ω : SmoothTwoForm I M) (hH : Periodic H 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) (w : ℝ × ℝ) (x : M) :
     (fderiv ℝ (realChart p.cylindricalEndLift) w).det * ω.hamiltonianCurvature
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)

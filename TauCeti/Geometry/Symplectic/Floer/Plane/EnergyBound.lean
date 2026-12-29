@@ -14,6 +14,7 @@ import TauCeti.Geometry.Symplectic.Floer.Curvature.CompactSupport
 import TauCeti.Geometry.Symplectic.Floer.ExponentialDecay
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
 import TauCeti.Geometry.Symplectic.Floer.Plane.Action
+import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature.Pointwise
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Lift
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
@@ -198,34 +199,6 @@ end Disc
 section Bound
 
 variable {p : PSSPlane} {K : ℂ → V → ℂ →L[ℝ] ℝ} {T₀ : ℝ} {B : Set V}
-
-/-- **The curvature vanishes on the end.** Let `K` be a perturbation on the plane that is `H(t) dt`
-beyond the height `T₀` of the end, for a one-periodic Hamiltonian `H` of class `C¹`. Then the
-curvature of `K` vanishes at the points of the plane of height more than `max T₀ 2`. -/
-theorem hamiltonianCurvature_eq_zero_of_exp_lt_norm (ω : SymplecticForm V)
-    (hKH : ∀ w x, w ≠ 0 → T₀ ≤ p.endSign * (p.endCoord w).re →
-      K w x = H (p.endCoord w).im x • p.endAngularForm w) (hH : Periodic H 1)
-    (hHs : ContDiff ℝ 1 (uncurry H)) {z : ℝ × ℝ}
-    (hz : Real.exp (2 * Real.pi * max T₀ 2) < ‖Complex.equivRealProdCLM.symm z‖) (x : V) :
-    ω.hamiltonianCurvature (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z x = 0 := by
-  -- Near `z` the perturbation is the model perturbation, which has no curvature there.
-  have hev : ∀ᶠ z' in 𝓝 z, K (Complex.equivRealProdCLM.symm z') =
-      p.perturbation H (Complex.equivRealProdCLM.symm z') := by
-    filter_upwards [(isOpen_lt continuous_const
-      Complex.equivRealProdCLM.symm.continuous.norm).mem_nhds hz] with z' hz'
-    exact p.eq_perturbation_of_exp_le_norm hKH le_rfl (le_of_lt hz')
-  rw [ω.hamiltonianCurvature_congr_of_eventuallyEq
-    (Ks' := fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
-    (Kt' := fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
-    (hev.mono fun z' h ↦ by simp only [h]) (hev.mono fun z' h ↦ by simp only [h])]
-  refine ω.hamiltonianCurvature_pssPlanePerturbation_eq_zero_of_two_lt hH hHs ?_ _
-  rw [endSign_mul_re_endCoord, lt_div_iff₀ Real.two_pi_pos,
-    Real.lt_log_iff_exp_lt ((Real.exp_pos _).trans hz)]
-  refine lt_of_le_of_lt ?_ hz
-  rw [mul_comm]
-  gcongr
-  exact le_max_right _ _
 
 /-- **The energy of a plane with a cylindrical end.** Let `K` be a `C¹` perturbation on the plane
 that is `H(t) dt` beyond the height `T₀` of the end, for a one-periodic Hamiltonian `H`, and let `u`

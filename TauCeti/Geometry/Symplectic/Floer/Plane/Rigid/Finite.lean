@@ -12,6 +12,7 @@ import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Data.Set.Infinite
 import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.SobolevConvergence
+import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
 import TauCeti.Geometry.Symplectic.Floer.Plane.Fredholm
 import TauCeti.Geometry.Symplectic.Floer.Plane.Rigid.Quadratic
 import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Exhaustion
@@ -401,16 +402,14 @@ theorem finite_floerPlanes_perturbation_negative (hH : Periodic H 1)
   have hrev {y : ℝ → V} := ω.hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_reverse
     (H := H) (x := y)
   refine finite_floerPlanes_perturbation_positive (T₀ := T₀) (Je := fun t ↦ Je (-t)) hH'
-    hHs.uncurry_neg_comp_neg hB (fun ζ hζ ↦ ?_) hL'
+    hHs.uncurry_neg_comp_neg hB (eq_endStructure_positive_of_negative hJeq) hL'
     (ω.forall_isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hL hL'
       (hHs.of_le (hle (n := 2))) hH hnd) hJ hJc hsurj hindex fun y hyper hy hyB hA ↦ ?_
-  · -- The end lift of the negative plane is that of the positive plane after `ζ ↦ -ζ`.
-    rw [← hJeq (-ζ.1, -ζ.2) (neg_le_neg hζ), realChart_negative_cylindricalEndLift_neg]
-  · -- Reversing time negates the action.
-    have h := ω.hamiltonianAction_comp_neg hH hyper.comp_neg
-    simp only [neg_neg] at h
-    rw [h] at hA
-    exact hgap (fun t ↦ y (-t)) hyper.comp_neg (hrev hy) (fun t ↦ hyB (-t))
-      ⟨by linarith [hA.2], by linarith [hA.1]⟩
+  -- Reversing time negates the action.
+  have h := ω.hamiltonianAction_comp_neg hH hyper.comp_neg
+  simp only [neg_neg] at h
+  rw [h] at hA
+  exact hgap (fun t ↦ y (-t)) hyper.comp_neg (hrev hy) (fun t ↦ hyB (-t))
+    ⟨by linarith [hA.2], by linarith [hA.1]⟩
 
 end TauCeti.SymplecticForm

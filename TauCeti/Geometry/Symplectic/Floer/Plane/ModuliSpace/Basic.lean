@@ -10,6 +10,7 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.Compactness.Limit
 import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
+import TauCeti.Geometry.Symplectic.Floer.Plane.End.Lift
 import TauCeti.Geometry.Symplectic.Floer.Plane.EnergyBound
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
@@ -25,7 +26,9 @@ planes the conditions at the end are stable.
 
 * `TauCeti.SymplecticForm.IsFloerPlane` is the condition on a map, and
   `TauCeti.SymplecticForm.floerPlaneSpace` the space of the solutions, a subspace of `C(ℝ × ℝ, V)`
-  with the compact-open topology. It is Hausdorff and second countable as such a subspace.
+  with the compact-open topology. It is Hausdorff and second countable as such a subspace. The
+  planes whose loops along the end of the negative PSS plane converge to `x` form the space for the
+  reversed loop `t ↦ x(-t)` (`TauCeti.SymplecticForm.mem_floerPlaneSpace_comp_neg`).
 * **Every confined solution is asymptotic to an orbit.** Suppose that far out on the end `K` is
   `H(t) dt`, that `B` is compact and `ω` tames `J` on `B`, and that the one-periodic orbits of `H`
   in `B` are nondegenerate. Then every solution with values in `B` is a Floer plane asymptotic to
@@ -100,6 +103,20 @@ variable {ω : SymplecticForm V} {K : ℂ → V → ℂ →L[ℝ] ℝ}
 theorem mem_floerPlaneSpace {u : C(ℝ × ℝ, V)} :
     u ∈ ω.floerPlaneSpace K J B x ↔ ω.IsFloerPlane K J B x u :=
   Iff.rfl
+
+/-- **Floer planes with an output end.** The Floer planes in `B` asymptotic to the reversed loop
+`t ↦ x(-t)` along the positive end lift `exp (2π (s + i t))` are the solutions of the Floer equation
+in `B` whose loops along the end lift `exp (-2π (s + i t))` of the negative PSS plane converge
+uniformly to `x` as `s → -∞`. -/
+theorem mem_floerPlaneSpace_comp_neg {x : ℝ → V} {u : C(ℝ × ℝ, V)} :
+    u ∈ ω.floerPlaneSpace K J B (fun t ↦ x (-t)) ↔ ContDiff ℝ 1 u ∧ (∀ z, u z ∈ B) ∧
+      (∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+        (ω.perturbedFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z : ℝ × ℝ →ₗ[ℝ] V)) ∧
+      TendstoUniformly (fun s t ↦ (u ∘ realChart negative.cylindricalEndLift) (s, t)) x atBot := by
+  rw [mem_floerPlaneSpace, tendstoUniformly_comp_realChart_negative_iff]
+  exact ⟨fun h ↦ ⟨h.contDiff, h.mem, h.isComplexLinearMap, h.tendstoUniformly⟩,
+    fun h ↦ ⟨h.1, h.2.1, h.2.2.1, h.2.2.2⟩⟩
 
 /-- An element of the moduli space of Floer planes is a Floer plane. -/
 theorem isFloerPlane_val (u : ω.floerPlaneSpace K J B x) : ω.IsFloerPlane K J B x u.val :=

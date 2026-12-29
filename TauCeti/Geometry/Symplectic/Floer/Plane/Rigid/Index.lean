@@ -272,11 +272,11 @@ theorem finite_floerPlanes_perturbation_negative_of_orbitConleyZehnderIndex_eq
   rw [perturbation_negative] at hreg hinf
   rw [← ω.hamiltonianAction_comp_neg hH hxp] at hinf
   refine hinf <| (finite_floerPlanes_perturbation_positive_of_orbitConleyZehnderIndex_eq (T₀ := T₀)
-    (Je := fun t ↦ Je (-t)) hω hH' hHs.uncurry_neg_comp_neg hB (fun ζ hζ ↦ ?_) hL'
+    (Je := fun t ↦ Je (-t)) hω hH' hHs.uncurry_neg_comp_neg hB
+    (eq_endStructure_positive_of_negative hJeq) hL'
     (ω.forall_isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hL hL'
       (hHs.of_le (hle (n := 2))) hH hnd) hJ hJc hreg hregEnd (x := fun t ↦ x (-t)) hx' ?_).subset
     fun u hu ↦ ⟨hu.1, ?_⟩
-  · rw [← hJeq (-ζ.1, -ζ.2) (neg_le_neg hζ), realChart_negative_cylindricalEndLift_neg]
   · -- Reversing time negates the Conley–Zehnder index.
     exact (ω.orbitConleyZehnderIndex_comp_neg (hHs.of_le (hle (n := 2))) hH
       (continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt) hxp).trans

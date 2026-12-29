@@ -487,8 +487,8 @@ theorem exists_subseq_tendsto_floerPlanes_perturbation_negative_or_broken
   -- So the planes are positive PSS planes of index one for the reversed data.
   obtain ⟨φ, v, hφ, hconv, hdconv, h⟩ :=
     exists_subseq_tendsto_floerPlanes_perturbation_positive_or_broken (T₀ := T₀)
-      (Je := fun t ↦ Je (-t)) hω hH' hHs.uncurry_neg_comp_neg hB (fun ζ hζ ↦ by
-        rw [← hJeq (-ζ.1, -ζ.2) (neg_le_neg hζ), realChart_negative_cylindricalEndLift_neg]) hL'
+      (Je := fun t ↦ Je (-t)) hω hH' hHs.uncurry_neg_comp_neg hB
+      (eq_endStructure_positive_of_negative hJeq) hL'
       (ω.forall_isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hL hL'
         (hHs.of_le (hle (n := 2))) hH hnd) hJ hJc hreg hregEnd (x := fun t ↦ x (-t)) hx'
       ((hCZ hxc hxp).trans (by rw [hindex, neg_sub])) hw

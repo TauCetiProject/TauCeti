@@ -28,6 +28,10 @@ plane which stays in a compact set on the end.
   symplectic form at the points where the structures on the plane are.
 * `TauCeti.Floer.PSSPlane.contDiff_and_periodic_endData`: the regularity and the periodicity of the
   end data.
+* `TauCeti.Floer.PSSPlane.eq_endStructure_positive_of_negative`: structures which are `J_e(t)` on
+  the end of the negative plane are `J_e(-t)` on the end of the positive plane.
+* `TauCeti.SymplecticForm.contDiff_and_periodic_and_compatible_endData_negative`: the regularity,
+  the periodicity and the compatibility of the data on the end of the negative plane.
 * `TauCeti.Floer.PSSPlane.exists_forall_norm_almostComplexStructure_le_of_periodic_end`: structures
   `J(z, x)` which are periodic on the end are bounded along a map with values in a compact set
   there.
@@ -80,6 +84,14 @@ theorem contDiff_and_periodic_endData {X : Type*} [NormedAddCommGroup X] [Normed
     contDiff_uncurry_endStructure_of_eq (fun ζ hζ ↦ hJeq ζ hζ.le) hJ,
     periodic_endStructure_of_eq hJeq⟩
 
+/-- Structures which are `J_e(t)` on the end of the negative plane are `J_e(-t)` on the end of the
+positive plane. -/
+theorem eq_endStructure_positive_of_negative {X : Type*} {J : ℝ × ℝ → X} {Je : ℝ → X}
+    {T₀ : ℝ}
+    (hJeq : ∀ ζ : ℝ × ℝ, ζ.1 ≤ -T₀ → J (realChart negative.cylindricalEndLift ζ) = Je ζ.2)
+    (ζ : ℝ × ℝ) (hζ : T₀ ≤ ζ.1) : J (realChart positive.cylindricalEndLift ζ) = Je (-ζ.2) := by
+  rw [← hJeq (-ζ.1, -ζ.2) (neg_le_neg hζ), realChart_negative_cylindricalEndLift_neg]
+
 /-- **`J` is bounded along `u`** when it is continuous along a continuous `u`, and equal on the end
 `‖w‖ > r` to a continuous family `J_q(t)` of period one while `u` takes values in a compact set. -/
 theorem exists_forall_norm_almostComplexStructure_le_of_periodic_end {V : Type*}
@@ -125,6 +137,39 @@ theorem compatible_endStructure_of_eq {W : Type*} [AddCommGroup W] [Module ℝ W
     (t : ℝ) : ω.Compatible (Je t x) := by
   rw [← hJeq (T₀, t) le_rfl]
   exact hJc _
+
+/-- **The end data of a plane with an output end.** Let the perturbation `K` be `H(t) dt` and the
+structures `J` be `J_e(t)` on the end of the negative plane, for a `1`-periodic `H`, and let `J` be
+compatible with `ω`. If `K` is `Cⁿ` and `J` is `Cᵐ`, then `H` is `Cⁿ` and `J_e` is `Cᵐ`, and `J_e`
+has period one and is compatible with `ω`. -/
+theorem contDiff_and_periodic_and_compatible_endData_negative {V : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] {ω : SymplecticForm V}
+    {K : ℂ → V → ℂ →L[ℝ] ℝ} {H : ℝ → V → ℝ} {T₀ : ℝ}
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V}
+    {m n : WithTop ℕ∞}
+    (hKH : ∀ w x, w ≠ 0 → (negative.endCoord w).re ≤ -T₀ →
+      K w x = H (negative.endCoord w).im x • negative.endAngularForm w)
+    (hH : Periodic H 1)
+    (hJeq : ∀ ζ : ℝ × ℝ, ζ.1 ≤ -T₀ → J (realChart negative.cylindricalEndLift ζ) = Je ζ.2)
+    (hKs : ContDiff ℝ n (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1))
+    (hKt : ContDiff ℝ n (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I))
+    (hJ : ContDiff ℝ m
+      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hJc : ∀ z x, ω.Compatible (J z x)) :
+    ContDiff ℝ n (uncurry H) ∧
+      ContDiff ℝ m (fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap) ∧
+      Periodic Je 1 ∧ ∀ t x, ω.Compatible (Je t x) := by
+  have hH' : Periodic (fun t x ↦ -H (-t) x) 1 := by simpa using negative.periodic_endSign_mul hH
+  have hJeq' := eq_endStructure_positive_of_negative hJeq
+  obtain ⟨hHs, hJe, hJp⟩ := contDiff_and_periodic_endData (Je := fun t ↦ Je (-t))
+    (eq_smul_endAngularForm_positive_of_negative hKH) hH' hJeq' hKs hKt hJ
+  have hneg {k : WithTop ℕ∞} : ContDiff ℝ k fun p : ℝ × V ↦ (-p.1, p.2) :=
+    contDiff_fst.neg.prodMk contDiff_snd
+  refine ⟨?_, ?_, fun t ↦ ?_, fun t x ↦ ?_⟩
+  · simpa [comp_def, uncurry_def] using (hHs.comp hneg).neg
+  · simpa [comp_def] using hJe.comp hneg
+  · simpa [add_comm] using hJp.sub_eq (-t)
+  · simpa using compatible_endStructure_of_eq (Je := fun t ↦ Je (-t)) (hJc · x) hJeq' (-t)
 
 end SymplecticForm
 

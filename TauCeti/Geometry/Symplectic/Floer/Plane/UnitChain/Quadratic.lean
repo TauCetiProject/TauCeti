@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Plane.UnitChain.Basic
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Geometry.Symplectic.Complex.ImInner.QuadraticHamiltonian
-import TauCeti.Geometry.Symplectic.Floer.Plane.Action
+import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature.Pointwise
 import TauCeti.Geometry.Symplectic.Floer.Plane.Quadratic
 import TauCeti.Geometry.Symplectic.Hamiltonian.NormSq.Basic
 
@@ -23,8 +23,8 @@ is its only one-periodic orbit, and has degree `dim_ℂ F`. This file computes t
 (`TauCeti.SymplecticForm.pssUnitChain_negative_div_two_mul_norm_sq`). Here the perturbation is that
 of the negative PSS plane of `H`, and the almost complex structures `J(z, x)` are any smooth family
 which is tamed by `ω` and depends only on `t` and `x` far out on the end. In particular the count
-which defines the unit chain is not always zero. No regularity of `J` is assumed, since the planes
-are found explicitly.
+which defines the unit chain is not always zero. Surjectivity of the linearized operators is not
+assumed, since the planes are found explicitly.
 
 The coefficient counts the solutions of the Floer equation whose output is the origin. The curvature
 of the perturbation is nonnegative, as `H ≤ 0`
@@ -94,8 +94,8 @@ private theorem norm_eq_of_forall_perturbedFDeriv_eq_zero {u : ℝ × ℝ → F}
 /-- **The Floer planes of a negative quadratic Hamiltonian are constant.** Let `c < 0` with
 `c ∉ 2πℤ`, and let `J(z, x)` be smooth almost complex structures, tamed by `ω = Im ⟪·, ·⟫` for `x`
 in a compact set `B`, which on the part `s ≤ -T₀` of the end of the negative plane are `J_e(t, x)`.
-Then the constant map `0` is the only solution in `B` of the Floer equation of the negative PSS
-plane of `(c / 2) ‖y‖²` whose loops along the end converge uniformly to the origin. -/
+Then every solution in `B` of the Floer equation of the negative PSS plane of `(c / 2) ‖y‖²` whose
+loops along the end converge uniformly to the origin is the constant map `0`. -/
 theorem eq_zero_of_isFloerPlane_negative_div_two_mul_norm_sq (hc : c < 0)
     (hc' : ∀ k : ℤ, c ≠ 2 * Real.pi * k) (hB : IsCompact B)
     (hJt : ∀ z, ∀ x ∈ B, (imInnerSymplecticForm F).Tames (J z x))
@@ -118,7 +118,7 @@ theorem eq_zero_of_isFloerPlane_negative_div_two_mul_norm_sq (hc : c < 0)
   have hen := integrable_and_integral_floerEnergyDensity_eq_of_isFloerPlane_comp_neg
     (T₀ := max T₀ 2) (x := x) (H := H) (K := negative.perturbation H) (ω := ω)
     (fun w y _ hw ↦ negative.perturbation_eq_smul_endAngularForm
-      (by rw [endSign_negative]; linarith [le_max_right T₀ 2]) y) hHper hHs hB hJt
+      (by rw [endSign_negative]; linarith [le_max_right T₀ 2]) y) hHper hB hJt
     (fun ζ hζ ↦ hJeq ζ (hζ.trans (neg_le_neg (le_max_left _ _))))
     (lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (c / 2))
     (fun y hyp hy _ ↦ by
@@ -170,10 +170,10 @@ theorem floerPlaneSpace_negative_div_two_mul_norm_sq_eq_singleton (hc : c < 0)
   rintro rfl
   refine mem_floerPlaneSpace.2 ⟨contDiff_const, fun _ ↦ h0, fun z ↦ ?_,
     fun U hU ↦ .of_forall fun _ _ ↦ refl_mem_uniformity hU⟩
-  exact (congrArg (fun A : ℝ × ℝ →L[ℝ] F ↦ IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-    (J z 0) (A : ℝ × ℝ →ₗ[ℝ] F))
-      (perturbedFDeriv_pssPlanePerturbation_div_two_mul_norm_sq negative c z)).mpr
-        (isComplexLinearMap_zero _ _)
+  have h0 : ⇑(0 : C(ℝ × ℝ, F)) = fun _ ↦ 0 := rfl
+  rw [h0, perturbedFDeriv_pssPlanePerturbation_div_two_mul_norm_sq,
+    ContinuousLinearMap.toLinearMap_zero]
+  exact isComplexLinearMap_zero _ _
 
 /-- **The unit chain of a small negative quadratic Hamiltonian is its only orbit.** Let
 `-2π < c < 0`, and let `J(z, x)` be smooth almost complex structures, tamed by `ω = Im ⟪·, ·⟫` for
@@ -199,17 +199,17 @@ theorem pssUnitChain_negative_div_two_mul_norm_sq (hc : c ∈ Ioo (-(2 * Real.pi
   have hx : x.val = fun _ ↦ 0 :=
     eq_zero_of_hasDerivAt_hamiltonianVectorField_div_two_mul_norm_sq_of_periodic hc'
       (periodicOrbitsIn.hasDerivAt x) (periodicOrbitsIn.periodic x)
-  have hdeg : floerDegree hH x = (Module.finrank ℝ F / 2 : ℕ) := by
+  have hdeg : floerDegree hH x = Module.finrank ℂ F := by
     have h := (orbitConleyZehnderIndex_congr _ hH (periodicOrbitsIn.continuous x) hH
       continuous_const rfl hx).trans
         (orbitConleyZehnderIndex_mul_norm_sq_of_mem_Ioo (k := -1)
           ⟨by push_cast; linarith [hc.1], by push_cast; linarith [hc.2]⟩ hH)
-    rw [floerDegree_def, h, finrank_real_of_complex, Nat.mul_div_cancel_left _ two_pos]
+    rw [floerDegree_def, h]
     convert Int.floor_natCast (R := ℝ) (Module.finrank ℂ F) using 2
     push_cast
     ring
   have h0 : (0 : F) ∈ B := by simpa [hx] using periodicOrbitsIn.apply_mem x 0
-  rw [pssUnitChain_apply_of_floerDegree_eq hdeg]
+  rw [pssUnitChain_apply_of_floerDegree_eq_finrank hdeg]
   simp only [hx]
   rw [floerPlaneSpace_negative_div_two_mul_norm_sq_eq_singleton hc.2 hc' hB h0 hJt hJeq hJ]
   simp
