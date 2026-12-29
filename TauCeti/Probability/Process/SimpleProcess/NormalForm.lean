@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.SimpleProcess.Basic
+import Mathlib.Topology.Order.AtTopBotIxx
 import TauCeti.Order.Interval.Finite
+import TauCeti.Topology.Order.LeftRightLim
 
 /-!
 # The disjoint normal form of a simple process
@@ -39,6 +41,9 @@ pairwise disjoint and its heights are values of the process of `V`.
   endpoints, the process is constant and known at the left endpoint.
 * `TauCeti.SimpleProcess.integral_apply_sub_integral_apply`,
   `TauCeti.SimpleProcess.integral_apply_eq_sum`: the elementary integral along a grid.
+* `TauCeti.SimpleProcess.tendsto_coe_Iio_atTop_integral`: if the path of `X` has the left value `l`
+  at `s`, that is the limit `l` along `atTop` on `Iio s`, the left value of `V ●[B] X` at `s` is
+  `(V ●[B] X) s - B (V s) (X s - l)`. This has content at the times isolated on the left.
 * `TauCeti.SimpleProcess.integral_apply_congr_left`, `TauCeti.SimpleProcess.integral_congr_coe`:
   the elementary integral depends only on the process.
 * `TauCeti.SimpleProcess.integral_piecewise_apply`: the elementary integral of the pasting of two
@@ -56,7 +61,8 @@ public section
 
 noncomputable section
 
-open MeasureTheory
+open Filter MeasureTheory
+open scoped Topology
 
 namespace TauCeti.SimpleProcess
 
@@ -258,6 +264,28 @@ theorem integral_apply_eq_sum (V : SimpleProcess E 𝓕) (X : ι → Ω → F) {
     (V ●[B] X) (τ n) ω =
       ∑ k ∈ Finset.range n, B (V (τ (k + 1)) ω) (X (τ (k + 1)) ω - X (τ k) ω) := by
   rw [← V.integral_apply_sub_eq_sum X hτ h, hτ0, integral_bot, Pi.zero_apply, sub_zero]
+
+/-! ### Left values of the elementary integral -/
+
+/-- **Left values of the elementary integral.** If the path of `X` at `ω` has the left value `l` at
+`s`, its limit along `atTop` on `Iio s`, then the path of `V ●[B] X` has the left value
+`(V ●[B] X) s ω - B (V s ω) (X s ω - l)`. This is `TauCeti.SimpleProcess.tendsto_nhdsLT_integral`
+when `s` is not isolated on the left; when `s` has a predecessor, the left values are the values
+there, so on `ℕ` this is the formula for the increments. -/
+theorem tendsto_coe_Iio_atTop_integral [TopologicalSpace ι] [OrderTopology ι]
+    (V : SimpleProcess E 𝓕) {X : ι → Ω → F} {s : ι} {ω : Ω} {l : F}
+    (hX : Tendsto (fun x : Set.Iio s ↦ X x ω) atTop (𝓝 l)) :
+    Tendsto (fun x : Set.Iio s ↦ (V ●[B] X) x ω) atTop
+      (𝓝 ((V ●[B] X) s ω - B (V s ω) (X s ω - l))) := by
+  by_cases hs : Order.IsSuccPrelimit s
+  · exact (tendsto_comp_coe_Iio_atTop hs).2
+      (V.tendsto_nhdsLT_integral ((tendsto_comp_coe_Iio_atTop hs).1 hX))
+  obtain ⟨u, hu⟩ := Order.not_isSuccPrelimit_iff.1 hs
+  have : Nonempty (Set.Iio s) := ⟨⟨u, hu.lt⟩⟩
+  obtain rfl : l = X u ω := tendsto_nhds_unique hX (hu.tendsto_coe_Iio_atTop (X · ω))
+  -- no endpoint of `V` lies in `Ioo u s`, which is empty
+  rw [← V.integral_apply_sub_integral_apply X hu.le (fun _ _ he ↦ hu.2 he.1 he.2), sub_sub_cancel]
+  exact hu.tendsto_coe_Iio_atTop ((V ●[B] X) · ω)
 
 /-! ### The elementary integral depends only on the process -/
 
