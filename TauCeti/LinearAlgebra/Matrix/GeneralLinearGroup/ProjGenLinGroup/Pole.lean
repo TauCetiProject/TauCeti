@@ -7,16 +7,17 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import Mathlib.GroupTheory.SpecificGroups.Cyclic
+public import TauCeti.Topology.Algebra.GroupAction.FreeLocus
 public import TauCeti.Topology.Compactification.OnePoint.ProjectiveLine
 
 import Mathlib.Algebra.Group.Pointwise.Set.Card
 import Mathlib.RingTheory.IntegralDomain
 import TauCeti.GroupTheory.GroupAction.Orbit.TwoFixedPoints
+import TauCeti.GroupTheory.GroupAction.SubMulAction
 import TauCeti.LinearAlgebra.AffineSpace.AffineGroup.OneDimensional
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FixedPoints
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjectiveLine
-import TauCeti.Topology.Algebra.GroupAction.FreeLocus
 import TauCeti.Topology.Compactification.OnePoint.Stabilizer
 
 /-!
@@ -68,7 +69,8 @@ fails.
 ## Main definitions
 
 * `Matrix.ProjGenLinGroup.poles H`: the points of the projective line fixed by a nonidentity
-  element of a subgroup `H` of `PGL₂(K)`, as an `H`-stable set.
+  element of a subgroup `H` of `PGL₂(K)`, as an `H`-stable set. It is the complement of the free
+  locus (`Matrix.ProjGenLinGroup.poles_eq_compl_freeLocus`).
 
 ## Main results
 
@@ -125,25 +127,6 @@ private theorem eq_one_of_linear_eq_one {y : stabilizer PGL(2, K) (∞ : OnePoin
   have hp1 : p = 1 := by rw [hinl, hl, map_one]
   simpa [p] using hp1
 
-/-- The class of an upper triangular matrix `!![a, b; 0, a]` with equal diagonal entries acts on
-`K` by the translation `z ↦ z + b / a`, so the affine map attached to it has linear part `1`. -/
-private theorem linear_pglStabilizerInftyEquiv_eq_one {y : stabilizer PGL(2, K) (∞ : OnePoint K)}
-    {B : GL (Fin 2) K} (hB : mk B = y) (hdiag : B 0 0 = B 1 1) :
-    (pglStabilizerInftyEquiv y).linear 1 = 1 := by
-  have h10 : B 1 0 = 0 := by
-    rw [← smul_infty_eq_self_iff, ← pglMk_smul, hB]
-    exact y.property
-  have h11 : B 1 1 ≠ 0 := fun h ↦ B.det_ne_zero (by rw [Matrix.det_fin_two, h10, h]; ring)
-  have hf (z : K) : pglStabilizerInftyEquiv y z = z + B 0 1 / B 1 1 := by
-    refine coe_injective ?_
-    rw [coe_pglStabilizerInftyEquiv_apply, ← hB, pglMk_smul, smul_some_eq_ite]
-    simp only [h10, zero_mul, zero_add, hdiag, h11, ite_false]
-    congr 1
-    field_simp
-  have h1 := AffineEquiv.apply_eq_linear_one_mul_add (pglStabilizerInftyEquiv y) 1
-  rw [hf, hf] at h1
-  linear_combination -h1
-
 /-! ### Point stabilizers are cyclic -/
 
 /-- **The stabilizer of a point in a subgroup of `PGL₂(K)` is cyclic when its order is prime to
@@ -159,7 +142,8 @@ theorem isCyclic_stabilizer (H : Subgroup PGL(2, K)) (x : OnePoint K)
   -- carries onto the stabilizer of `∞`.
   let ι : stabilizer H x →* stabilizer PGL(2, K) x :=
     (H.subtype.comp (stabilizer H x).subtype).codRestrict _ fun h ↦ h.property
-  have hι : Function.Injective ι := fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg Subtype.val h :))
+  have hι : Function.Injective ι := (MonoidHom.injective_codRestrict _ _ _).mpr
+    (H.subtype_injective.comp (stabilizer H x).subtype_injective)
   let e := stabilizerEquivStabilizer (g := τ⁻¹) (a := x) (b := ∞) (by rw [← hτ, inv_smul_smul])
   -- The linear part of the affine map by which an element of the stabilizer of `∞` acts.
   let χ : stabilizer PGL(2, K) (∞ : OnePoint K) →* K :=
@@ -198,10 +182,12 @@ theorem natCard_fixedBy_eq_two [IsAlgClosed K] {g : PGL(2, K)} (hg : g ≠ 1)
   · -- Equal diagonal entries: `y` acts by a translation of order prime to the characteristic,
     -- hence is trivial, and so is its conjugate `g`.
     refine absurd ?_ hg
-    have hy : y = 1 := eq_one_of_linear_eq_one (linear_pglStabilizerInftyEquiv_eq_one hB hdiag) hn
-      (Subtype.ext (by
-        change (MulAut.conj τ⁻¹ g) ^ orderOf g = 1
-        rw [← map_pow, pow_orderOf_eq_one, map_one]))
+    have hlin : (pglStabilizerInftyEquiv y).linear 1 = 1 := by
+      have h := (pglStabilizerInftyEquiv y).linear_one_ne_zero
+      rw [linear_pglStabilizerInftyEquiv_of_mk_eq hB, hdiag] at h ⊢
+      exact div_self (div_ne_zero_iff.mp h).2
+    have hy : y = 1 := eq_one_of_linear_eq_one hlin hn (Subtype.ext (by
+      rw [SubmonoidClass.coe_pow, OneMemClass.coe_one, ← map_pow, pow_orderOf_eq_one, map_one]))
     exact (map_eq_one_iff _ (MulAut.conj τ⁻¹).injective).mp (congrArg Subtype.val hy)
   · -- Distinct diagonal entries: `B` fixes exactly two points.
     rw [← hB, fixedBy_pglMk]
@@ -218,14 +204,14 @@ def poles (H : Subgroup PGL(2, K)) : SubMulAction H (OnePoint K) :=
 
 variable {H : Subgroup PGL(2, K)}
 
-/-- The poles of `H` are the complement of its free locus, as sets. -/
-private theorem coe_poles :
-    (poles H : Set (OnePoint K)) = ⋃ g : {g : H // g ≠ 1}, fixedBy (OnePoint K) (g : H) :=
-  compl_freeLocus_eq_iUnion_fixedBy H (OnePoint K)
+/-- The poles of `H` are the complement of its free locus `TauCeti.freeLocus`, by definition. -/
+theorem poles_eq_compl_freeLocus : poles H = (freeLocus H (OnePoint K))ᶜ :=
+  (rfl)
 
 @[simp]
 theorem mem_poles {x : OnePoint K} : x ∈ poles H ↔ ∃ g : H, g ≠ 1 ∧ g • x = x := by
-  rw [← SetLike.mem_coe, coe_poles]
+  rw [← SetLike.mem_coe, poles_eq_compl_freeLocus, SubMulAction.coe_compl,
+    compl_freeLocus_eq_iUnion_fixedBy]
   simp [and_comm]
 
 /-- **Every pole is fixed by a nonidentity element of `H`**, by definition. -/
@@ -242,11 +228,12 @@ instance (x : poles H) : Nontrivial (stabilizer H x) := by
 element is the class of a nonscalar matrix, which has finitely many fixed points. -/
 instance finite_poles [Finite H] : Finite (poles H) := by
   refine Set.finite_coe_iff.mpr ?_
-  rw [coe_poles]
+  rw [poles_eq_compl_freeLocus, SubMulAction.coe_compl, compl_freeLocus_eq_iUnion_fixedBy]
   refine Set.finite_iUnion fun g ↦ ?_
   obtain ⟨A, hA⟩ := mk_surjective ((g : H) : PGL(2, K))
-  change (fixedBy (OnePoint K) ((g : H) : PGL(2, K))).Finite
-  rw [← hA, fixedBy_pglMk]
+  have hfix : fixedBy (OnePoint K) (g : H) = fixedBy (OnePoint K) ((g : H) : PGL(2, K)) :=
+    Set.ext fun _ ↦ by rw [mem_fixedBy, mem_fixedBy, Subgroup.smul_def]
+  rw [hfix, ← hA, fixedBy_pglMk]
   exact GeneralLinearGroup.finite_fixedBy_of_notMem_center fun h ↦
     g.property (Subtype.ext (by rw [← hA, mk_eq_one.mpr h, Subgroup.coe_one]))
 
@@ -256,6 +243,8 @@ when `K` is algebraically closed: every point it fixes is a pole, and it fixes e
 theorem natCard_fixedBy_poles [IsAlgClosed K] {g : H} (hg : g ≠ 1) (hn : (orderOf g : K) ≠ 0) :
     Nat.card (fixedBy (poles H) g) = 2 := by
   -- Every point fixed by `g` is a pole, so the poles fixed by `g` are all its fixed points.
+  -- The action of `H` on its poles is by definition the restriction of that of `PGL₂(K)`, so the
+  -- underlying point of `g • x` is `(g : PGL(2, K)) • x` definitionally.
   refine (Nat.card_congr ?_).trans
     (natCard_fixedBy_eq_two (fun h ↦ hg (Subtype.ext h)) (by rwa [Subgroup.orderOf_coe]))
   exact
