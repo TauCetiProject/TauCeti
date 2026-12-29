@@ -8,7 +8,7 @@ module
 public import Mathlib.GroupTheory.NoncommCoprod
 public import TauCeti.Algebra.AlgebraicGroup.Connected.ComponentGroup.FiniteIndex
 public import TauCeti.FieldTheory.FunctionField.Automorphism.ProjectiveStabilizer
-public import TauCeti.FieldTheory.FunctionField.Automorphism.Tricanonical
+import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 
 /-!
@@ -19,7 +19,7 @@ nonzero Weil differential and let `n` satisfy `deg(nW) ≥ 2g + 1`, for instance
 least two. The nonzero scalars and the pluricanonical representation `ρₙ` of `Aut(F / k)` on
 `L(nW)` commute, so together they give a homomorphism
 `(a, σ) ↦ a • ρₙ(σ)` from `kˣ × Aut(F / k)` to the linear automorphisms of `L(nW)`
-(`TauCeti.pluricanonicalScalarHom`). Over an algebraically closed field it is injective
+(`TauCeti.pluricanonicalScalarHom`). It is injective
 (`TauCeti.pluricanonicalScalarHom_injective`), so its range, the group of linear automorphisms
 preserving the pluricanonical model, maps onto `Aut(F / k)` with kernel the scalars
 (`TauCeti.pluricanonicalAutHom`, `TauCeti.pluricanonicalAutHom_surjective` and
@@ -106,9 +106,9 @@ private theorem riemannRochSpace_nsmul_ne_bot (n : ℕ)
     riemannRochSpace (n • weilDifferentialDivisor hF hex hmem hω) ≠ ⊥ :=
   Divisor.riemannRochSpace_ne_bot_of_genus_le_degree hF (by rw [map_nsmul, nsmul_eq_mul]; omega)
 
-/-- **Only the trivial pair acts trivially.** Over an algebraically closed field, if
-`deg(nW) ≥ 2g + 1`, then `a • ρₙ(σ) = 1` forces `a = 1` and `σ = 1`. -/
-theorem pluricanonicalScalarHom_injective [IsAlgClosed k] (n : ℕ)
+/-- **Only the trivial pair acts trivially.** If `deg(nW) ≥ 2g + 1`, then `a • ρₙ(σ) = 1`
+forces `a = 1` and `σ = 1`. -/
+theorem pluricanonicalScalarHom_injective (n : ℕ)
     (hdeg : 2 * (genus k F : ℤ) <
       (n : ℤ) * Divisor.degree (weilDifferentialDivisor hF hex hmem hω)) :
     Function.Injective (pluricanonicalScalarHom hF hex hmem hω n) := by
@@ -118,21 +118,32 @@ theorem pluricanonicalScalarHom_injective [IsAlgClosed k] (n : ℕ)
     simpa using LinearMap.congr_fun
       ((coe_pluricanonicalScalarHom_apply hF hex hmem hω n (a, σ)).symm.trans
         (congrArg Units.val h)) f
-  -- `σ` acts by the scalar `a⁻¹`, so it is the identity
-  have hσ : σ = 1 := eq_one_of_pluricanonicalRepresentation_eq_smul hF hex hmem hω n hdeg σ
-    (a⁻¹ : kˣ) fun f ↦ by
-      conv_rhs => rw [← h' f]
-      rw [smul_smul, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_smul]
-  subst hσ
-  -- `a` fixes a nonzero section, so it is `1`
-  obtain ⟨f, hf, hf0⟩ :=
+  have hdeg' : 2 * (genus k F : ℤ) + 1 ≤
+      Divisor.degree (n • weilDifferentialDivisor hF hex hmem hω) := by
+    rw [map_nsmul, nsmul_eq_mul]
+    omega
+  -- The common multiplier cancels in ratios, which generate the function field.
+  obtain ⟨t, ht, ht0⟩ :=
     (Submodule.ne_bot_iff _).mp (riemannRochSpace_nsmul_ne_bot hF hex hmem hω n hdeg)
-  have ha : (a : k) • (⟨f, hf⟩ : riemannRochSpace (n • weilDifferentialDivisor hF hex hmem hω)) =
-      (1 : k) • ⟨f, hf⟩ := by
-    simpa using h' ⟨f, hf⟩
-  have hx : (⟨f, hf⟩ : riemannRochSpace (n • weilDifferentialDivisor hF hex hmem hω)) ≠ 0 :=
-    fun h ↦ hf0 (by simpa using congrArg Subtype.val h)
-  exact Prod.ext (Units.ext (smul_left_injective k hx ha)) rfl
+  let c := algebraMap k F (a : k) * weilDifferentialMultiplier hF hex hmem hω σ ^ n
+  have hc : c ≠ 0 := mul_ne_zero (by simp)
+    (pow_ne_zero n (weilDifferentialMultiplier_ne_zero hF hex hmem hω σ))
+  have hmul (f : riemannRochSpace (n • weilDifferentialDivisor hF hex hmem hω)) :
+      c * σ (f : F) = f := by
+    simpa only [Submodule.coe_smul, coe_pluricanonicalRepresentation_apply,
+      Algebra.smul_def, ← mul_assoc] using congrArg Subtype.val (h' f)
+  have hσ : σ = 1 := IntermediateField.algEquiv_eq_one_of_adjoin_eq_top
+    (Divisor.adjoin_div_riemannRochSpace_eq_top hF hex hdeg' ht0) (by
+      rintro _ ⟨f, hf, rfl⟩
+      dsimp only
+      rw [map_div₀, ← mul_div_mul_left _ _ hc, hmul ⟨f, hf⟩, hmul ⟨t, ht⟩])
+  subst hσ
+  have : Nontrivial (riemannRochSpace (n • weilDifferentialDivisor hF hex hmem hω)) :=
+    Submodule.nontrivial_iff_ne_bot.mpr (riemannRochSpace_nsmul_ne_bot hF hex hmem hω n hdeg)
+  have ha : (a : k) = 1 := eq_of_smul_eq_smul
+    (α := riemannRochSpace (n • weilDifferentialDivisor hF hex hmem hω))
+    fun f ↦ by simpa using h' f
+  exact Prod.ext (Units.ext ha) rfl
 
 end ScalarHom
 
@@ -140,13 +151,13 @@ end ScalarHom
 
 section AutHom
 
-variable [IsAlgClosed k] (n : ℕ)
+variable (n : ℕ)
   (hdeg : 2 * (genus k F : ℤ) <
     (n : ℤ) * Divisor.degree (weilDifferentialDivisor hF hex hmem hω))
 
 /-- **The automorphism of `F` underlying a projective transformation of the pluricanonical
-model.** Over an algebraically closed field with `deg(nW) ≥ 2g + 1`, a linear automorphism of
-`L(nW)` of the form `a • ρₙ(σ)` determines `σ`, and this is a homomorphism onto `Aut(F / k)`
+model.** With `deg(nW) ≥ 2g + 1`, a linear automorphism of `L(nW)` of the form `a • ρₙ(σ)`
+determines `σ`, and this is a homomorphism onto `Aut(F / k)`
 whose kernel consists of the scalars. -/
 def pluricanonicalAutHom :
     (pluricanonicalScalarHom hF hex hmem hω n).range →* (F ≃ₐ[k] F) :=
@@ -203,15 +214,14 @@ variable {m : ℕ}
 
 /-- The linear automorphism of `L(nW)` attached to the scalar matrix `a` in any basis is the
 image of `(a, 1)`. -/
-private theorem toLin'_scalar_eq_pluricanonicalScalarHom (n : ℕ)
+theorem toLin'_scalar_eq_pluricanonicalScalarHom (n : ℕ)
     (b : Module.Basis (Fin m) k (riemannRochSpace (n • weilDifferentialDivisor hF hex hmem hω)))
     (a : kˣ) :
     Matrix.GeneralLinearGroup.toLin' b (Matrix.GeneralLinearGroup.scalar (Fin m) a) =
       pluricanonicalScalarHom hF hex hmem hω n (a, 1) := by
   refine Units.ext ?_
   rw [b.coe_toLin', coe_pluricanonicalScalarHom_apply, map_one, Module.End.one_eq_id,
-    Matrix.GeneralLinearGroup.coe_scalar, Matrix.scalar_apply, ← Matrix.smul_one_eq_diagonal,
-    map_smul, Matrix.toLin_one]
+    Matrix.GeneralLinearGroup.coe_scalar, Matrix.toLin_scalar]
 
 /-- **The rational points of the stabilizer of the pluricanonical model.** If
 `deg(nW) ≥ 2g + 1` and `b` is a basis of `L(nW)`, then in every sufficiently large degree `d` the
@@ -248,13 +258,13 @@ theorem exists_forall_quotientPointsSubgroup_relationStabilizerHopfIdeal_eq_coma
   · rintro ⟨σ, a, h⟩
     exact ⟨σ, a, h⟩
 
-/-- **Finiteness from a subgroup of scalar points of finite relative index.** Over an
-algebraically closed field, let `deg(nW) ≥ 2g + 1` and let `b` be a basis of `L(nW)`. Let `H` be a
-subgroup of the rational points of `GLₘ` of finite index relative to the points whose linear
+/-- **Finiteness from a subgroup of scalar points of finite relative index.** Let
+`deg(nW) ≥ 2g + 1` and let `b` be a basis of `L(nW)`. Let `H` be a subgroup of the rational points
+of `GLₘ` of finite index relative to the points whose linear
 automorphism in the basis `b` is a scalar multiple of the pluricanonical action of an
 automorphism. If every point of `H` is a scalar matrix, then `F` has finitely many
 `k`-automorphisms. -/
-theorem finite_algEquiv_of_isFiniteRelIndex_of_forall_eq_scalar [IsAlgClosed k] (n : ℕ)
+theorem finite_algEquiv_of_isFiniteRelIndex_of_forall_eq_scalar (n : ℕ)
     (hdeg : 2 * (genus k F : ℤ) <
       (n : ℤ) * Divisor.degree (weilDifferentialDivisor hF hex hmem hω))
     (b : Module.Basis (Fin m) k (riemannRochSpace (n • weilDifferentialDivisor hF hex hmem hω)))
@@ -269,21 +279,16 @@ theorem finite_algEquiv_of_isFiniteRelIndex_of_forall_eq_scalar [IsAlgClosed k] 
   set T := (pluricanonicalScalarHom hF hex hmem hω n).range.comap ψ
   -- the points of `T` map onto `Aut(F / k)`
   let θ : T →* (F ≃ₐ[k] F) := (pluricanonicalAutHom hF hex hmem hω n hdeg).comp
-    ((ψ.comp T.subtype).codRestrict _ fun g ↦ (g.property : ψ.comp T.subtype g ∈ _))
+    (ψ.subgroupComap _)
   -- `θ` sends a point whose automorphism is `a • ρₙ(σ)` to `σ`
   have hθ (g : T) (x : kˣ × (F ≃ₐ[k] F))
       (hgx : ψ g = pluricanonicalScalarHom hF hex hmem hω n x) : θ g = x.2 := by
     rw [← pluricanonicalAutHom_apply_pluricanonicalScalarHom hF hex hmem hω n hdeg x]
     exact congrArg (pluricanonicalAutHom hF hex hmem hω n hdeg) (Subtype.ext hgx)
-  have hsurj : Function.Surjective θ := fun σ ↦ by
-    let g := (pointsMulEquiv (R := k) (A := k) m).symm
-      ((Matrix.GeneralLinearGroup.toLin' b).symm (pluricanonicalScalarHom hF hex hmem hω n (1, σ)))
-    have hg : ψ g = pluricanonicalScalarHom hF hex hmem hω n (1, σ) := by
-      simp only [ψ, g, MulEquiv.coe_toMonoidHom, MulEquiv.trans_apply, MulEquiv.apply_symm_apply]
-    have hgT : g ∈ T := by
-      rw [Subgroup.mem_comap, hg]
-      exact ⟨_, rfl⟩
-    exact ⟨⟨g, hgT⟩, hθ ⟨g, hgT⟩ (1, σ) hg⟩
+  have hsurj : Function.Surjective θ :=
+    (pluricanonicalAutHom_surjective hF hex hmem hω n hdeg).comp
+      (ψ.subgroupComap_surjective _
+        ((pointsMulEquiv m).trans (Matrix.GeneralLinearGroup.toLin' b)).surjective)
   -- the points of `H` lie in its kernel, which therefore has finite index
   have hker : H.subgroupOf T ≤ θ.ker := fun g hg ↦ by
     obtain ⟨a, ha⟩ := hH g (Subgroup.mem_subgroupOf.mp hg)
@@ -294,12 +299,12 @@ theorem finite_algEquiv_of_isFiniteRelIndex_of_forall_eq_scalar [IsAlgClosed k] 
   have : θ.ker.FiniteIndex := Subgroup.finiteIndex_of_le hker
   exact Finite.of_equiv _ (QuotientGroup.quotientKerEquivOfSurjective θ hsurj).toEquiv
 
-/-- **Finiteness from the identity component of the stabilizer.** Over an algebraically closed
-field, let `deg(nW) ≥ 2g + 1` and let `b` be a basis of `L(nW)`. In every sufficiently large
-degree `d`, if every rational point of the identity component of the closed subgroup of `GLₘ`
+/-- **Finiteness from the identity component of the stabilizer.** Let `deg(nW) ≥ 2g + 1`
+and let `b` be a basis of `L(nW)`. In every sufficiently large degree `d`, if every rational point
+of the identity component of the closed subgroup of `GLₘ`
 stabilizing the degree-`d` equations of the `n`-canonical model is a scalar matrix, then `F` has
 finitely many `k`-automorphisms. -/
-theorem exists_forall_finite_algEquiv_of_forall_mem_identityComponent_eq_scalar [IsAlgClosed k]
+theorem exists_forall_finite_algEquiv_of_forall_mem_identityComponent_eq_scalar
     (n : ℕ) (hdeg : 2 * (genus k F : ℤ) <
       (n : ℤ) * Divisor.degree (weilDifferentialDivisor hF hex hmem hω))
     (b : Module.Basis (Fin m) k (riemannRochSpace (n • weilDifferentialDivisor hF hex hmem hω))) :
@@ -325,13 +330,13 @@ theorem exists_forall_finite_algEquiv_of_forall_mem_identityComponent_eq_scalar 
   rw [hN d hd] at this
   exact finite_algEquiv_of_isFiniteRelIndex_of_forall_eq_scalar hF hex hmem hω n hdeg b _ hscalar
 
-/-- **Finiteness from the identity component of the tricanonical stabilizer.** Over an
-algebraically closed field, in genus at least two, let `b` be a basis of the tricanonical sections
-`L(3W)`. In every sufficiently large degree `d`, if every rational point of the identity component
+/-- **Finiteness from the identity component of the tricanonical stabilizer.** In genus at least
+two, let `b` be a basis of the tricanonical sections `L(3W)`. In every sufficiently large degree
+`d`, if every rational point of the identity component
 of the closed subgroup of `GLₘ` stabilizing the degree-`d` equations of the tricanonical model is
 a scalar matrix, then `F` has finitely many `k`-automorphisms. -/
 theorem exists_forall_finite_algEquiv_of_forall_mem_identityComponent_eq_scalar_tricanonical
-    [IsAlgClosed k] (hg : 2 ≤ genus k F)
+    (hg : 2 ≤ genus k F)
     (b : Module.Basis (Fin m) k (riemannRochSpace (3 • weilDifferentialDivisor hF hex hmem hω))) :
     ∃ N : ℕ, ∀ d ≥ N,
       (∀ g ∈ CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra k m)

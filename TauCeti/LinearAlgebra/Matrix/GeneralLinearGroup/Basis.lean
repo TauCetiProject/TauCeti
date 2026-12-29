@@ -126,8 +126,8 @@ theorem coe_toGL (b : Module.Basis ι k V) (f : V ≃ₗ[k] V) :
 theorem coe_toLin' (b : Module.Basis ι k V) (M : GL ι k) :
     (Matrix.GeneralLinearGroup.toLin' b M : V →ₗ[k] V) = Matrix.toLin b b M := by
   obtain ⟨f, rfl⟩ := b.toGL.surjective M
-  rw [toLin'_toGL, coe_toGL, Matrix.toLin_toMatrix]
-  rfl
+  rw [toLin'_toGL, coe_toGL, Matrix.toLin_toMatrix,
+    ← LinearMap.GeneralLinearGroup.generalLinearEquiv_to_linearMap, MulEquiv.apply_symm_apply]
 
 /-- The determinant of the invertible matrix of an automorphism in a finite basis is the
 determinant of the automorphism. -/
