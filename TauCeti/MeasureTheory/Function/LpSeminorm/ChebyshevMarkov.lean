@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Module.Seminorm.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.ChebyshevMarkov
 
 /-!
@@ -22,7 +23,8 @@ measurable (`MeasureTheory.MemLp.exists_mem_norm_lt_of_measure_eq_top`).
 
 Chebyshev's inequality normalized by the `Lᵖ` norm: if `0 < p < ∞` and `‖f‖_{Lᵖ}` is positive
 and finite, then `μ {x | c ‖f‖_{Lᵖ} ≤ ‖f x‖} ≤ c ^ (-p)` for every `c : ℝ≥0∞`
-(`MeasureTheory.meas_ge_mul_eLpNorm_le_inv_rpow`).
+(`MeasureTheory.meas_ge_mul_eLpNorm_le_inv_rpow`). Its closed-ball form for seminorms is
+`Seminorm.measure_compl_closedBall_mul_le`.
 -/
 
 public section
@@ -69,3 +71,28 @@ theorem meas_ge_mul_eLpNorm_le_inv_rpow {α ε : Type*} [MeasurableSpace α] [To
   exact (ENNReal.mul_le_mul_iff_right hσ0 hσ).1 (by rwa [mul_one])
 
 end MeasureTheory
+
+namespace Seminorm
+
+open MeasureTheory Set
+
+variable {E : Type*} [MeasurableSpace E] [AddCommGroup E] [Module ℝ E] {μ : Measure E}
+
+/-- Chebyshev's inequality for a seminorm: for `q ∈ (0, ∞)` and `r > 0`, the mass outside the
+`p`-ball of radius `r` times the `L^q` norm of `p` is at most `r ^ (-q)`. -/
+theorem measure_compl_closedBall_mul_le (p : Seminorm ℝ E) {q : ℝ≥0∞} (hq : q ≠ 0)
+    (hq' : q ≠ ∞) (hσ0 : eLpNorm p q μ ≠ 0) (hσ : eLpNorm p q μ ≠ ∞) {r : ℝ} (hr : 0 < r) :
+    μ (p.closedBall 0 (r * (eLpNorm p q μ).toReal))ᶜ ≤ ENNReal.ofReal (r ^ (-q.toReal)) := by
+  set σ := eLpNorm p q μ
+  calc μ (p.closedBall 0 (r * σ.toReal))ᶜ ≤ μ {x | ENNReal.ofReal r * σ ≤ ‖p x‖ₑ} :=
+        measure_mono fun x hx ↦ by
+          simp only [mem_compl_iff, mem_closedBall_zero, not_le] at hx
+          rw [mem_ofPred_eq, Real.eNorm_eq_ofReal (apply_nonneg p x), ← ENNReal.ofReal_toReal hσ,
+            ← ENNReal.ofReal_mul hr.le]
+          exact ENNReal.ofReal_le_ofReal hx.le
+    _ ≤ (ENNReal.ofReal r)⁻¹ ^ q.toReal :=
+        meas_ge_mul_eLpNorm_le_inv_rpow μ hq hq' hσ0 hσ (ENNReal.ofReal r)
+    _ = ENNReal.ofReal (r ^ (-q.toReal)) := by
+        rw [ENNReal.inv_rpow, ← ENNReal.rpow_neg, ENNReal.ofReal_rpow_of_pos hr]
+
+end Seminorm

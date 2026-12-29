@@ -126,23 +126,6 @@ private theorem rpow_le_exp {u : ℝ} (hu : 1 ≤ u) :
   rw [Real.rpow_def_of_pos (by norm_num), Real.log_inv, Real.exp_le_exp]
   nlinarith
 
-/-- Chebyshev's inequality for a seminorm: for `q ∈ (0, ∞)` and `r > 0`, the mass outside the
-`p`-ball of radius `r` times the `L^q` norm of `p` is at most `r ^ (-q)`. -/
-private theorem measure_compl_closedBall_mul_le (p : Seminorm ℝ E) {q : ℝ≥0∞} (hq : q ≠ 0)
-    (hq' : q ≠ ∞) (hσ0 : eLpNorm p q μ ≠ 0) (hσ : eLpNorm p q μ ≠ ∞) {r : ℝ} (hr : 0 < r) :
-    μ (p.closedBall 0 (r * (eLpNorm p q μ).toReal))ᶜ ≤ ENNReal.ofReal (r ^ (-q.toReal)) := by
-  set σ := eLpNorm p q μ
-  calc μ (p.closedBall 0 (r * σ.toReal))ᶜ ≤ μ {x | ENNReal.ofReal r * σ ≤ ‖p x‖ₑ} :=
-        measure_mono fun x hx ↦ by
-          simp only [mem_compl_iff, mem_closedBall_zero, not_le] at hx
-          rw [mem_ofPred_eq, Real.eNorm_eq_ofReal (apply_nonneg p x), ← ENNReal.ofReal_toReal hσ,
-            ← ENNReal.ofReal_mul hr.le]
-          exact ENNReal.ofReal_le_ofReal hx.le
-    _ ≤ (ENNReal.ofReal r)⁻¹ ^ q.toReal :=
-        meas_ge_mul_eLpNorm_le_inv_rpow μ hq hq' hσ0 hσ (ENNReal.ofReal r)
-    _ = ENNReal.ofReal (r ^ (-q.toReal)) := by
-        rw [ENNReal.inv_rpow, ← ENNReal.rpow_neg, ENNReal.ofReal_rpow_of_pos hr]
-
 /-- Chebyshev's inequality for a seminorm: the mass outside the `p`-ball of radius `9 ^ (1 / q)`
 times the `L^q` norm of `p` is at most `1 / 9`. For `q = ∞` the radius is the `L^∞` norm itself. -/
 private theorem measure_compl_closedBall_le (p : Seminorm ℝ E) {q : ℝ≥0∞}
