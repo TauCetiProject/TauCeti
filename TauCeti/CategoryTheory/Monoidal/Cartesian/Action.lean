@@ -209,6 +209,12 @@ theorem lift_smul_diff {T : C} (x : T ⟶ X) (m : T ⟶ G) : lift x (m • x) �
 theorem lift_self_diff {T : C} (x : T ⟶ X) : lift x x ≫ diff G X = 1 :=
   ((eq_lift_diff_iff G x x 1).2 (one_smul _ x)).symm
 
+/-- Differences compose: `diff (y, z) * diff (x, y) = diff (x, z)`. -/
+@[simp]
+theorem lift_diff_mul_lift_diff {T : C} (x y z : T ⟶ X) :
+    (lift y z ≫ diff G X) * (lift x y ≫ diff G X) = lift x z ≫ diff G X := by
+  rw [eq_lift_diff_iff, SemigroupAction.mul_smul, lift_diff_smul, lift_diff_smul]
+
 /-- **A change of origin is a translation.** A point `β : T ⟶ X` of a pseudo-torsor identifies
 the points of `X` over `T` with those of `G`, by `x ↦ diff (β, x)`, with inverse `m ↦ m • β`.
 These bijections are compatible with base change along `g : T' ⟶ T` when `β` is replaced by
@@ -502,6 +508,17 @@ theorem translation_inv (g : 𝟙_ C ⟶ G) :
 theorem translation_hom_comp (g : 𝟙_ C ⟶ G) (f : X ⟶ Y) [IsModHom G f] :
     (translation X g).hom ≫ f = f ≫ (translation Y g).hom := by
   simp [translation, IsModHom.map_smul, comp_smul]
+
+/-- For the action restricted along a homomorphism `f : K ⟶ G` of group objects, translation by a
+global point `g` of `K` is translation by its image `g ≫ f`. -/
+@[simp low]
+theorem translation_scalarRestriction {K : C} [GrpObj K] (f : K ⟶ G) [IsMonHom f]
+    (g : 𝟙_ C ⟶ K) :
+    letI := Mod.scalarRestriction f X
+    translation X g = translation X (g ≫ f) := by
+  let := Mod.scalarRestriction f X
+  apply Iso.ext
+  simp [translation, Hom.smul_def, Mod.scalarRestriction_smul, lift_whiskerRight_assoc]
 
 /-- The orbit morphism intertwines left translation with the action on its target. -/
 @[reassoc]

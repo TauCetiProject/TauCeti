@@ -39,6 +39,7 @@ extracts the corresponding coefficient multiplied by the group order.
   every such `Γ` lies in `r⁻¹ • span R e`.
 * `TauCeti.IntegralOrder.IsOrder.wellFoundedGT_overorder`: over a noetherian integrally closed `R`,
   the orders containing a given order satisfy the ascending chain condition.
+* `TauCeti.IntegralOrder.wellFoundedGT_isOrder`: in the same setting, so do all the orders.
 * `TauCeti.IntegralOrder.IsOrder.isOrder_iff_le_integralClosure`: over a noetherian `R` whose
   integral closure in `E` is a finite `R`-module, a subalgebra containing an order is an order
   exactly when it lies in the integral closure.
@@ -92,7 +93,7 @@ end Commutative
 
 variable {R F E : Type*} [CommRing R] [Field F] [Ring E]
   [Algebra R F] [IsFractionRing R F] [Algebra F E] [Algebra R E] [IsScalarTower R F E]
-  [FiniteDimensional F E] [IsIntegrallyClosed R]
+  [IsIntegrallyClosed R]
 
 /-- **Cramer's bound for subalgebras of integral elements.** Let `e` be an `F`-basis of `E` lying in
 an `R`-subalgebra `Γ` all of whose elements are integral over the integrally closed domain `R`, and
@@ -103,6 +104,7 @@ theorem det_smul_mem_span {ι : Type*} [Fintype ι] [DecidableEq ι] (e : Basis 
     (hx : x ∈ Γ) :
     (LinearMap.BilinForm.toMatrix e (Algebra.regularTraceForm F E)).det • x ∈
       span R (Set.range e) := by
+  have : FiniteDimensional F E := Module.Finite.of_basis e
   have hΓ := toSubmodule_le_dualSubmodule_regularTraceForm (F := F) hint
   refine (Algebra.regularTraceForm F E).det_toMatrix_smul_mem_span e
     (fun i j => hΓ (he i) _ (he j)) ?_
@@ -127,11 +129,13 @@ theorem toSubmodule_le_inv_det_smul_span (hB : (Algebra.regularTraceForm F E).No
 /-- **Ascending chain condition for overorders.** Let `R` be an integrally closed noetherian domain
 and let the regular trace form of `E` be nondegenerate. For an `R`-order `Λ` in `E`, the `R`-orders
 in `E` containing `Λ` satisfy the ascending chain condition: they all lie in one finitely generated
-`R`-module, the trace-dual lattice of an `F`-basis of `E` inside `Λ`. -/
+`R`-module, the trace-dual lattice of an `F`-basis of `E` inside `Λ`. The algebra `E` is
+finite-dimensional because it is spanned by `Λ`. -/
 theorem IsOrder.wellFoundedGT_overorder [IsNoetherianRing R]
     (hB : (Algebra.regularTraceForm F E).Nondegenerate) {Λ : Subalgebra R E}
     (hΛ : IsOrder F Λ) : WellFoundedGT {Γ : Subalgebra R E // Λ ≤ Γ ∧ IsOrder F Γ} := by
   classical
+  have := hΛ.finiteDimensional
   -- every overorder lies in the trace-dual lattice `M` of a basis `e ⊆ Λ`, which is noetherian
   let e := Basis.ofSpan hΛ.span_eq_top.ge
   have he : ∀ i, e i ∈ Λ := fun i => Basis.ofSpan_subset _ ⟨i, rfl⟩
@@ -150,6 +154,20 @@ theorem IsOrder.wellFoundedGT_overorder [IsNoetherianRing R]
     simp only [f, map_comap_subtype, inf_eq_right.2 (hle Γ₁), inf_eq_right.2 (hle Γ₂)] at h'
     exact Subtype.ext (Subalgebra.toSubmodule_injective h')
   exact hf.wellFoundedGT
+
+/-- **Ascending chain condition for orders.** Let `R` be an integrally closed noetherian domain and
+let the regular trace form of `E` be nondegenerate. The `R`-orders in `E` satisfy the ascending
+chain condition: a chain of orders starting at `Λ` consists of overorders of `Λ`. -/
+theorem wellFoundedGT_isOrder [IsNoetherianRing R]
+    (hB : (Algebra.regularTraceForm F E).Nondegenerate) :
+    WellFoundedGT {Γ : Subalgebra R E // IsOrder F Γ} := by
+  refine ⟨fun Λ => ?_⟩
+  have h := Λ.property.wellFoundedGT_overorder hB
+  -- forgetting the lower bound is a fibration: an order above an overorder of `Λ` contains `Λ`
+  let f (Γ : {Γ : Subalgebra R E // Λ.val ≤ Γ ∧ IsOrder F Γ}) :
+      {Γ : Subalgebra R E // IsOrder F Γ} := ⟨Γ.val, Γ.property.2⟩
+  exact (h.apply ⟨Λ.val, le_rfl, Λ.property⟩).of_fibration f fun Γ Γ' hlt =>
+    ⟨⟨Γ'.val, Γ.property.1.trans (le_of_lt hlt), Γ'.property⟩, hlt, rfl⟩
 
 /-- Multiplication by `Nat.card G` takes every integral overorder of `R[G]` into `R[G]`,
 where `R` is integrally closed in its fraction field. For infinite `G` this scalar is zero. -/

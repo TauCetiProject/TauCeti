@@ -50,7 +50,8 @@ characterization of Mathlib's binomial measure.  The native law remains
 * `TauCeti.Probability.map_cast_binomial_one_eq_bernoulliMeasure` identifies the single-trial cast
   binomial law `Bin(R, 1, p)` with `Ber((1 : R), 0, p)`;
 * `TauCeti.Probability.binomial_singleton_eq_one_iff`: `Bin(n, p)` is the point mass at `k`
-  exactly when `k = 0` and `n = 0` or `p = 0`, or `k = n` and `p = 1`;
+  exactly when `k = 0` and `n = 0` or `p = 0`, or `k = n` and `p = 1`, and
+  `TauCeti.Probability.binomial_singleton_eq_one_iff_of_ne_zero` is its case `k ≠ 0`;
 * `TauCeti.Probability.binomial_half_real_singleton`: the fair binomial law `Bin(n, 1/2)` gives
   mass `C(n, k) / 2ⁿ` to `k`;
 * `TauCeti.Probability.binomial_conv_binomial` proves additivity of the native binomial laws;
@@ -232,6 +233,12 @@ theorem binomial_singleton_eq_one_iff {n k : ℕ} {p : unitInterval} :
     exact ⟨h0.symm, hn.trans h0.symm⟩
   · rintro ⟨rfl, rfl⟩
     simp [binomial_zero]
+
+/-- For `k ≠ 0`, the binomial law `Bin(n, p)` is the point mass at `k` exactly when `n = k` and
+`p = 1`. -/
+theorem binomial_singleton_eq_one_iff_of_ne_zero {n k : ℕ} {p : unitInterval} (hk : k ≠ 0) :
+    Bin(n, p) {k} = 1 ↔ n = k ∧ p = 1 := by
+  simp [hk, eq_comm (a := k)]
 
 /-- The convolution of two native binomial laws with the same success probability is binomial,
 with the numbers of trials added. -/

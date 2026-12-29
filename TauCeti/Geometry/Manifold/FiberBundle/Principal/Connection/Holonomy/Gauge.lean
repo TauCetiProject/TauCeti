@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.FlatModuli
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.Holonomy
 public import TauCeti.GroupTheory.GroupAction.ConjAct
 public import TauCeti.Topology.Homotopy.Monodromy.Functoriality
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.UniversalCover
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Holonomy
 
 /-!
@@ -18,9 +19,11 @@ import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Holonomy
 Let `P → B` be a smooth principal `G`-bundle with gauge group `𝒢`
 (`TauCeti.PrincipalBundle.gaugeGroup`), acting on the total space by `Φ_u(x) = x · u(x)` and on
 forms by `u • A = (Φ_{u⁻¹})^* A`. This file proves that the holonomy representation
-`hol_(x₀) : π₁(B, b) →* G` of a flat connection, defined on homotopy classes of continuous loops
+`hol_(x₀) : π₁(B, b) →* G` of a flat connection, defined on based homotopy classes of loops
 (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy`), is gauge covariant, and descends
-it to the moduli spaces of flat connections.
+it to the moduli spaces of flat connections. We use the holonomy representation when the
+projection from the total space with its horizontal leaf topology is a quotient covering map
+for the right action of `G`.
 
 **The leaf topologies.** A gauge transformation `Φ_u` sends the horizontal local sections of `A`
 to those of `u • A` (`TauCeti.PrincipalBundle.IsHorizontalSectionOn.gaugeMap_comp`). Hence it is a
@@ -38,7 +41,10 @@ at `x₀` (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_gaugeMap
 
 (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_smul`). For `C²` loops this is the
 gauge covariance `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_mpullback_gaugeMap` of the
-holonomy of horizontal lifts; here it holds for all homotopy classes of continuous loops.
+holonomy of horizontal lifts; here it holds for all based homotopy classes of continuous loops.
+
+For the moduli maps and their injectivity we assume finite-dimensional boundaryless base and
+group models, so flatness gives this covering.
 
 **The moduli spaces.** Fix a point `x₀` over `b`. The holonomy of flat connection forms at `x₀`
 (`TauCeti.PrincipalBundle.flatHolonomy`) is invariant under the based gauge group of the gauge
@@ -68,18 +74,19 @@ point exactly when they are conjugate
 (`TauCeti.PrincipalBundle.framedFlatModuli_mk_eq_mk_iff_flatHolonomy`,
 `TauCeti.PrincipalBundle.flatModuli_mk_eq_mk_iff_conjugacyClass_flatHolonomy_eq`). Connections are
 determined up to gauge by their holonomies along `C²` loops
-(`TauCeti.PrincipalBundle.flatModuli_mk_eq_mk_iff`), and the holonomy of a `C²` loop is the value of
-the holonomy representation of every connection at one loop class, that of its affine
+(`TauCeti.PrincipalBundle.flatModuli_mk_eq_mk_iff`). For a flat connection, the holonomy of a
+differentiable loop is the value of its holonomy representation at the class of the affine
 reparametrization (`TauCeti.PrincipalBundle.flatHolonomy_ofCurve`), so equal or conjugate
-representations give equal or conjugate `C²` holonomies.
+representations give equal or conjugate holonomies on differentiable loops.
 
-**Stabilizers.** The holonomies along `C²` loops and the holonomy representation have the same
+**Stabilizers.** Assume the leaf projection is a quotient covering for the right action of `G`,
+the group model is complete and the base is a connected Banach manifold without boundary.
+The holonomies along `C²` loops and the holonomy representation have the same
 centralizer in `G`
 (`TauCeti.PrincipalBundle.IsConnectionForm.centralizer_holonomySet_eq_centralizer_range_holonomy`):
 an element commuting with the `C²` holonomies is the value at `x₀` of a gauge transformation fixing
 `A`, and the representation is gauge covariant. So evaluation at `x₀` identifies the stabilizer of
-a flat connection in the gauge group with the centralizer of the image of its holonomy
-representation
+`A` in the gauge group with the centralizer of the image of its holonomy representation
 (`TauCeti.PrincipalBundle.IsConnectionForm.gaugeStabilizerEquivCentralizerRangeHolonomy`), the
 stabilizer of that representation under conjugation. The holonomy maps thus match the stabilizers
 of the two sides, including those of the reducible connections. If the flat bundle of a
@@ -101,7 +108,7 @@ holonomy maps is proved in
 * `TauCeti.PrincipalBundle.flatModuliHolonomy`: the holonomy map of the unbased moduli space, to
   conjugacy classes of representations.
 * `TauCeti.PrincipalBundle.IsConnectionForm.gaugeStabilizerEquivCentralizerRangeHolonomy`: the
-  stabilizer of a flat connection as the centralizer of its holonomy representation.
+  stabilizer identification under the completeness and base hypotheses above.
 
 ## Main results
 
@@ -113,10 +120,10 @@ holonomy maps is proved in
   residual action with conjugation.
 * `TauCeti.PrincipalBundle.framedFlatModuliHolonomy_injective`,
   `TauCeti.PrincipalBundle.flatModuliHolonomy_injective`: the holonomy maps of the framed and of
-  the unbased moduli space are injective.
+  the unbased moduli space are injective over a connected base.
 * `IsConnectionForm.range_evalGaugeStabilizer_eq_centralizer_range_holonomy`, in the namespace
-  `TauCeti.PrincipalBundle`: the stabilizer of a flat connection evaluates onto the centralizer of
-  its holonomy representation.
+  `TauCeti.PrincipalBundle`: under the stabilizer hypotheses above, evaluation maps the stabilizer
+  onto the centralizer of the holonomy representation.
 
 ## References
 
@@ -250,7 +257,8 @@ theorem gaugeHomeomorph_smul (u : gaugeGroup G P IB IG) (g : Gᵐᵒᵖ)
 
 /-- **The holonomy of a gauge transform, at the transformed point.** The holonomy representation of
 `u • A` based at `Φ_u(x₀) = x₀ · u(x₀)` is the holonomy representation of `A` based at `x₀`:
-the gauge homeomorphism carries lifts of loops for `A` to lifts of loops for `u • A`. -/
+the gauge homeomorphism carries lifts of loops for `A` to lifts of loops for `u • A`. Both leaf
+projections are assumed to be quotient covering maps for the right action of `G`. -/
 theorem holonomy_gaugeMap
     (hp : IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ)
     (u : gaugeGroup G P IB IG)
@@ -277,7 +285,8 @@ theorem holonomy_gaugeMap
 
 /-- **Gauge covariance of the holonomy representation.** For a gauge function `u`, the holonomy
 representation of the gauge transform `u • A` based at `x₀` is the conjugate of that of `A` by
-`u(x₀)`: `hol^{u • A}_(x₀)(γ) = u(x₀) hol^A_(x₀)(γ) u(x₀)⁻¹`. -/
+`u(x₀)`: `hol^{u • A}_(x₀)(γ) = u(x₀) hol^A_(x₀)(γ) u(x₀)⁻¹`. Both leaf projections are assumed
+to be quotient covering maps for the right action of `G`. -/
 theorem holonomy_smul
     (hp : IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ)
     (u : gaugeGroup G P IB IG)
@@ -427,22 +436,20 @@ theorem flatModuliHolonomy_op_smul (hβ : ∀ a b : GroupLieAlgebra IG G, β a b
 
 section Injective
 
-variable [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G]
-
-/-- **The holonomy representation of a flat connection at the loop class of a `C²` curve.** For a
-`C²` curve `γ` with `γ s = b` and `γ t = b`, the holonomy representation of a flat connection form
-`A` based at `x₀` sends the loop class of `γ` from time `s` to time `t` to the holonomy of `γ` from
-time `s` to time `t`. -/
+/-- **The holonomy representation of a flat connection on differentiable loops.** For a
+differentiable curve `γ` with `γ s = b` and `γ t = b`, the representation of a flat connection
+form `A` based at `x₀` sends the loop class of `γ` from time `s` to time `t` to the holonomy of `γ`
+from time `s` to time `t`. -/
 theorem flatHolonomy_ofCurve (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {b : B}
     {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b)
-    (A : flatConnectionForms G P IB IG hβ) {γ : ℝ → B} (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {s t : ℝ}
+    (A : flatConnectionForms G P IB IG hβ) {γ : ℝ → B} (hγ : MDifferentiable 𝓘(ℝ, ℝ) IB γ) {s t : ℝ}
     (hs : γ s = b) (ht : γ t = b) :
     flatHolonomy hβ x₀ hx₀ A (FundamentalGroup.ofCurve hγ.continuous hs ht) =
       holonomy (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) γ s t x₀ := by
   have hA := (mem_flatConnectionForms_iff hβ).1 A.property
-  have hp := WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA.1 hA.2
-  rw [flatHolonomy_eq_holonomy hβ hx₀ A hp]
-  exact WithHorizontalLeafTopology.holonomy_ofCurve hA.1 hp hx₀ hγ hs ht
+  rw [flatHolonomy_eq_holonomy hβ hx₀ A
+    (WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA.1 hA.2)]
+  exact hA.1.holonomy_ofCurve_of_gaugeCurvature_eq_zero hA.2 hx₀ hγ hs ht
 
 variable [PreconnectedSpace B]
 
@@ -458,8 +465,9 @@ theorem framedFlatModuli_mk_eq_mk_iff_flatHolonomy
   refine ⟨fun h ↦ by simpa using congrArg (framedFlatModuliHolonomy IB IG hβ x₀ hx₀) h,
     fun h ↦ (framedFlatModuli_mk_eq_mk_iff hβ x₀ A A').2 fun γ s t hγ hs hts ↦ ?_⟩
   have hs' := hs.trans hx₀
-  rw [← flatHolonomy_ofCurve hβ hx₀ A hγ hs' (hts.trans hs'),
-    ← flatHolonomy_ofCurve hβ hx₀ A' hγ hs' (hts.trans hs'), h]
+  have hd := hγ.mdifferentiable two_ne_zero
+  rw [← flatHolonomy_ofCurve hβ hx₀ A hd hs' (hts.trans hs'),
+    ← flatHolonomy_ofCurve hβ hx₀ A' hd hs' (hts.trans hs'), h]
 
 /-- **The holonomy map of the framed moduli space is injective**: a point of the framed moduli
 space of flat connections at `x₀` is determined by its holonomy representation `π₁(B, b) →* G`. -/
@@ -486,8 +494,9 @@ theorem flatModuli_mk_eq_mk_iff_conjugacyClass_flatHolonomy_eq
   obtain ⟨k, hk⟩ := MonoidHom.conjugacyClass_eq_iff.1 h
   refine (flatModuli_mk_eq_mk_iff hβ x₀ A A').2 ⟨k, fun γ s t hγ hs hts ↦ ?_⟩
   have hs' := hs.trans hx₀
-  rw [← flatHolonomy_ofCurve hβ hx₀ A hγ hs' (hts.trans hs'),
-    ← flatHolonomy_ofCurve hβ hx₀ A' hγ hs' (hts.trans hs'), hk]
+  have hd := hγ.mdifferentiable two_ne_zero
+  rw [← flatHolonomy_ofCurve hβ hx₀ A hd hs' (hts.trans hs'),
+    ← flatHolonomy_ofCurve hβ hx₀ A' hd hs' (hts.trans hs'), hk]
   simp [mul_assoc]
 
 /-- **The holonomy map of the moduli space is injective**: a point of the moduli space of flat
@@ -510,14 +519,16 @@ end Moduli
 
 namespace IsConnectionForm
 
-variable [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] [PreconnectedSpace B]
-  [FiniteDimensional ℝ EB] [IB.Boundaryless]
+variable [CompleteSpace EG] [PreconnectedSpace B]
+  [BoundarylessManifold IB B] [CompleteSpace EB]
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 
 /-- **The holonomies of `C²` loops and the holonomy representation have the same centralizer.**
-Over a connected finite-dimensional base without boundary, an element of `G` commutes with every
-holonomy of a flat connection form `A` along a `C²` loop based at `x₀` exactly when it commutes with
-every value of the holonomy representation `π₁(B, b) →* G` based at `x₀`. -/
+Let `B` be a connected Banach manifold without boundary and let the group model be complete.
+Suppose the projection with the horizontal leaf topology of `A` is a quotient covering map for
+the right action of `G`. Then an element of `G` commutes with the holonomy of `A` along every `C²`
+loop at `b`, computed from `x₀`, exactly when it commutes with every value of the holonomy
+representation `π₁(B, b) →* G` based at `x₀`. -/
 theorem centralizer_holonomySet_eq_centralizer_range_holonomy (hA : IsConnectionForm A)
     (hp : IsQuotientCoveringMap
       (WithHorizontalLeafTopology.proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ)
@@ -537,10 +548,11 @@ theorem centralizer_holonomySet_eq_centralizer_range_holonomy (hA : IsConnection
   rw [evalGaugeStabilizer_apply]
   exact eq_mul_inv_iff_mul_eq.1 h
 
-/-- **The stabilizer of a flat connection is the centralizer of its holonomy representation.**
-Over a connected finite-dimensional base without boundary, the values at `x₀` of the gauge
-transformations fixing a flat connection form `A` are exactly the elements of `G` commuting with
-the image of the holonomy representation `π₁(B, b) →* G` based at `x₀`. -/
+/-- **The stabilizer evaluates onto the centralizer of the holonomy representation.**
+Let `B` be a connected Banach manifold without boundary and let the group model be complete.
+Suppose the projection with the horizontal leaf topology of `A` is a quotient covering map for the
+right action of `G`. Then the values at `x₀` of gauge transformations fixing `A` are exactly the
+elements of `G` commuting with the image of the holonomy representation `π₁(B, b) →* G` at `x₀`. -/
 theorem range_evalGaugeStabilizer_eq_centralizer_range_holonomy (hA : IsConnectionForm A)
     (hp : IsQuotientCoveringMap
       (WithHorizontalLeafTopology.proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ)
@@ -550,9 +562,10 @@ theorem range_evalGaugeStabilizer_eq_centralizer_range_holonomy (hA : IsConnecti
   rw [hA.range_evalGaugeStabilizer x₀,
     hA.centralizer_holonomySet_eq_centralizer_range_holonomy hp hx₀]
 
-/-- **Evaluation identifies the stabilizer of a flat connection with the centralizer of its
-holonomy representation**: the isomorphism `gaugeStabilizer A ≃* Z_G(hol_(x₀)(π₁(B, b)))` given by
-evaluation at `x₀`. -/
+/-- **Evaluation at `x₀` identifies the stabilizer of `A` with the centralizer of its holonomy
+representation.** The base is a connected Banach manifold without boundary, the group model is
+complete and the projection with the horizontal leaf topology of `A` is a quotient covering map for
+the right action of `G`. -/
 def gaugeStabilizerEquivCentralizerRangeHolonomy (hA : IsConnectionForm A)
     (hp : IsQuotientCoveringMap
       (WithHorizontalLeafTopology.proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ)

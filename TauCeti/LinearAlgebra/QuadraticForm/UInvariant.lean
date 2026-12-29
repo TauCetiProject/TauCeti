@@ -22,10 +22,12 @@ import TauCeti.LinearAlgebra.QuadraticForm.PosDef
 
 The *`u`-invariant* `u(K) ∈ ℕ∞` of a field `K` is the supremum of the dimensions of anisotropic
 quadratic spaces over `K` (Kaplansky 1953; Lam, *Introduction to Quadratic Forms over Fields*,
-Chapter XI, §6; Elman–Karpenko–Merkurjev, §36). Because every finite-dimensional `K`-vector space of
-dimension `n` is `K`-linearly isomorphic to `Fin n → K`, taking the supremum over coordinate forms
-`Q : QuadraticForm K (Fin n → K)` avoids any universe parameter while bounding the dimension of
-every anisotropic quadratic space over `K` in any universe
+Chapter XI, §6). Elman–Karpenko–Merkurjev, §36, reserve the name `u` for the invariant of
+nondegenerate forms, and write `ū` for the one of all forms; for a field that is not formally real,
+`TauCeti.uInvariant` is their `ū`. The two agree when the characteristic is not two. Because every
+finite-dimensional `K`-vector space of dimension `n` is `K`-linearly isomorphic to `Fin n → K`,
+taking the supremum over coordinate forms `Q : QuadraticForm K (Fin n → K)` avoids any universe
+parameter while bounding the dimension of every anisotropic quadratic space over `K` in any universe
 (`QuadraticMap.Anisotropic.finrank_le_uInvariant`).
 
 Defining `uInvariant K` directly via `QuadraticForm K (Fin n → K)` rather than diagonal
@@ -83,7 +85,9 @@ namespace TauCeti
 universe u v
 
 /-- The *`u`-invariant* `u(K) ∈ ℕ∞` of a field `K`: the supremum of `n : ℕ` for which there exists
-an anisotropic quadratic form on `Fin n → K`. Valid in arbitrary characteristic. -/
+an anisotropic quadratic form on `Fin n → K`. This is defined in arbitrary characteristic. In
+characteristic two the forms are not required to be nondegenerate, so this is the invariant `ū` of
+Elman–Karpenko–Merkurjev, §36, which can be larger than their `u`. -/
 noncomputable def uInvariant (K : Type u) [Field K] : ℕ∞ :=
   ⨆ (n : ℕ) (_ : ∃ Q : QuadraticForm K (Fin n → K), Q.Anisotropic), (n : ℕ∞)
 

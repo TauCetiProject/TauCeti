@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Basic
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Subrepresentation
-import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.NormalForm.SymplecticSlice
-import TauCeti.Geometry.Lie.Subgroup.Embedded
-import TauCeti.Geometry.Lie.Subgroup.Stabilizer
+import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.LocalImage
 
 /-!
 # Curves realizing an affine line of moment values
@@ -23,12 +21,11 @@ and, in addition, on a `G_p`-invariant complement `𝔮` of the coadjoint stabil
 is a curve `s`, continuous at `0`, with `s 0 = p` and `μ (s t) = μ p + t η` for `t` near `0`
 (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.exists_continuousAt_apply_eq_add_smul`).
 
-**Proof.** In the Marle–Guillemin–Sternberg normal form
-(`exists_partialDiffeomorph_balancedProductInducedMomentMap_eq_symplecticSlice`, in the namespace
-`TauCeti.CotangentBundle`) a neighbourhood of `p` is an open subset of `G ×_{G_p} (𝔪* × V)`, where
-`𝔤_{μ(p)} = 𝔤_p ⊕ 𝔪` and `V` is the symplectic slice, with moment value `μ(p) + a ∘ P` at
-`[1, a, 0]`. Here `P` is the projection of `𝔤` onto `𝔪` along `𝔤_p ⊕ 𝔮`. As `η` vanishes on
-`𝔤_p ⊕ 𝔮`, it is `a ∘ P` for its restriction `a` to `𝔪`, and the curve is `t ↦ [1, t a, 0]`.
+**Proof.** The Marle–Guillemin–Sternberg normal form gives a slice `s` through `p`, parametrised
+by covectors `l` and vectors `v` of the symplectic slice, at which `μ (s (l, v)) = μ p + l` whenever
+`l` vanishes on `𝔮` and restricts on `𝔤_p` to the value at `v` of the quadratic moment map
+(`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.exists_continuousAt_slice`). The curve is
+`t ↦ s (t η, 0)`.
 
 For a commutative group `𝔤_{μ(p)} = 𝔤` and `𝔮 = 0`, so the condition is only that `η` vanishes on
 `𝔤_p`. The curves are used in `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.Polytope`
@@ -57,8 +54,6 @@ namespace TauCeti.SmoothTwoForm.IsEquivariantMomentMap
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 open IsNondegenerate (SymplecticSliceModule)
-open Lie (modelSubmodule modelSubmoduleEquiv)
-open CotangentBundle
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
@@ -84,55 +79,26 @@ theorem exists_continuousAt_apply_eq_add_smul
     (hη : ∀ ξ ∈ (InfinitesimalAction.fundamental I G IM M).isotropy p, η ξ = 0)
     (hη𝔮 : ∀ ξ ∈ 𝔮.toSubmodule, η ξ = 0) :
     ∃ s : ℝ → M, ContinuousAt s 0 ∧ s 0 = p ∧ ∀ᶠ t in 𝓝 (0 : ℝ), μ (s t) = μ p + t • η := by
-  -- The stabilizer is compact and closed, hence a Lie group by the closed-subgroup theorem.
   have : T2Space G := I.t2Space_of_lieGroup ∞
   have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
-  have hcl : IsClosed ((stabilizer G p : Subgroup G) : Set G) := isClosed_stabilizer
-    (ContMDiffSMul.contMDiff_smul_const (I := I) (I' := IM) (n := ∞) p).continuous
-  let d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hcl
-  let _ := d.chartedSpace
-  have := d.lieGroup
-  have := d.finiteDimensional
-  have := d.contMDiffSMul (I'' := I) (M := G)
-  have hι := d.injective_groupLieAlgebraMap_subtype
-  have hrange := Lie.range_groupLieAlgebraMap_subtype_stabilizer (I' := IM) (M := M) d
-  -- An `Ad(G_p)`-invariant complement `𝔤_p ⊕ 𝔪 = 𝔤_{μ(p)}`, and the local normal form at `p`.
-  obtain ⟨𝔪, -, h𝔪, h𝔪', -⟩ := hσ.isNondegenerate.exists_subrepresentation_complements
-    (fun g _ ↦ hσG g) (h.momentCocycle_eq_zero p) (ProperSMul.isCompact_stabilizer p)
-  have := SymplecticSliceModule.fact_mpullback_smul_stabilizer (I := I) (x := p) hσG
-  let := Lie.strongDualCoadjointAction 𝔪
-  have := Lie.contMDiffSMul_strongDualCoadjointAction
-    (J := 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) (stabilizer G p)).toSubmodule)) (𝔪 := 𝔪)
-  let := BalancedProduct.rightTranslationChartedSpace (stabilizer G p)
-    (SymplecticSliceFiber 𝔪 hσ.isNondegenerate) I
-    𝓘(ℝ, SymplecticSliceFiber 𝔪 hσ.isNondegenerate)
-    (Lie.lieSubalgebraOfSubgroup (I := I) (stabilizer G p)).toSubmodule
-  obtain ⟨Φ, hp, hΦp, -, -, hΦμ⟩ :=
-    exists_partialDiffeomorph_balancedProductInducedMomentMap_eq_symplecticSlice
-      h𝔪 h𝔪' h𝔮 hι hrange hσ.isNondegenerate hσG h hσ.isClosed
-  -- `η` factors through the projection onto `𝔪` along `𝔤_p ⊕ 𝔮`, as `a ∘ P` for `a = η|_𝔪`.
-  let a : StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule) := LinearMap.toContinuousLinearMap
-    (η ∘ₗ 𝔪.toSubmodule.subtype ∘ₗ (modelSubmoduleEquiv 𝔪.toSubmodule).toLinearMap)
-  -- The curve `t ↦ [1, t a, 0]` in the fibre of the local model over the identity coset.
-  let c (t : ℝ) : BalancedProduct (stabilizer G p) (stabilizer G p).RightTranslation
-      (SymplecticSliceFiber 𝔪 hσ.isNondegenerate) :=
-    BalancedProduct.mk (stabilizer G p) ((stabilizer G p).toRightTranslation 1) (t • a, 0)
-  have hc : Continuous c := BalancedProduct.continuous_mk.comp <|
-    continuous_const.prodMk ((continuous_id.smul continuous_const).prodMk continuous_const)
-  have hc0 : c 0 = Φ p := by rw [hΦp]; simp only [c, zero_smul, Prod.mk_zero_zero]
-  let Ψ := Φ.toOpenPartialHomeomorph
-  have hct : ∀ᶠ t in 𝓝 (0 : ℝ), c t ∈ Ψ.target :=
-    hc.continuousAt.preimage_mem_nhds (Ψ.open_target.mem_nhds (hc0 ▸ Ψ.map_source hp))
-  refine ⟨fun t ↦ Ψ.symm (c t), ?_, ?_, ?_⟩
-  · exact ContinuousAt.comp (g := Ψ.symm) (Ψ.continuousAt_symm hct.self_of_nhds) hc.continuousAt
-  · exact (congrArg Ψ.symm hc0).trans (Ψ.left_inv hp)
-  filter_upwards [hct] with t ht
-  rw [← hΦμ _ (Ψ.map_target ht)]
-  have hr : Φ (Ψ.symm (c t)) = c t := Ψ.right_inv ht
-  rw [hr, balancedProductInducedMomentMap_mk_one, localModelMap_prodMk_zero]
-  -- `(μ p + (t • a) ∘ P) ξ = μ p ξ + t * η (P ξ)` only by defeq, unfolding `a`: `rw` cannot, as
-  -- `μ p` is made continuous on the model space `E` of `𝔤`. Then `η (P ξ) = η ξ`.
-  exact LinearMap.ext fun ξ ↦ congrArg (μ p ξ + t * ·)
-    (apply_modelSubmoduleEquiv_sliceComplementProjection h𝔪 h𝔪' h𝔮 hη hη𝔮 ξ)
+  obtain ⟨s, hs, hs0, hμs, -⟩ := h.exists_continuousAt_slice hσ hσG h𝔮
+  -- The curve `t ↦ s (t η, 0)`.
+  let c (t : ℝ) : StrongDual ℝ E × SymplecticSliceModule I G hσ.isNondegenerate p :=
+    (t • (LinearMap.toContinuousLinearMap η : StrongDual ℝ E), 0)
+  have hc : Continuous c := (continuous_id.smul continuous_const).prodMk continuous_const
+  have hc0 : c 0 = 0 := by simp [c]
+  refine ⟨s ∘ c, ContinuousAt.comp (hc0.symm ▸ hs) hc.continuousAt, (congrArg s hc0).trans hs0,
+    ?_⟩
+  filter_upwards [(hc.tendsto' 0 0 hc0).eventually hμs] with t ⟨_, _, ht⟩
+  -- `(c t).1 ξ` is `t * η ξ` by unfolding the pointwise scalar multiplication of `c t`: `rw` cannot
+  -- do it, as `η` is made continuous on the model space `E` of `𝔤`.
+  have hct (ξ : GroupLieAlgebra I G) : (c t).1 ξ = t * η ξ :=
+    congrArg (t * ·) (Lie.toContinuousLinearMap_dual_apply η ξ)
+  -- `t η` vanishes on `𝔮` and on `𝔤_p`, where the quadratic moment map at `0` vanishes too.
+  refine LinearMap.ext fun ξ ↦ (ht (fun ξ hξ ↦ ?_) (fun ξ ↦ ?_) ξ).trans ?_
+  · rw [hct, hη𝔮 ξ hξ, mul_zero]
+  · rw [hct, hη ξ ξ.property, mul_zero]
+    simp [c, IsNondegenerate.symplecticSliceMomentMap_apply]
+  · rw [hct, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul]
 
 end TauCeti.SmoothTwoForm.IsEquivariantMomentMap

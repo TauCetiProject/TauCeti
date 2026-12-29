@@ -28,6 +28,8 @@ central subalgebra provides. Transport of the center along an algebra equivalenc
   the whole algebra.
 * `Subalgebra.map_center_val` identifies the center of a subalgebra with its intersection
   with its centralizer in the ambient algebra.
+* `AlgHom.map_center_of_injective` gives the same description for the image of the center
+  under an injective algebra homomorphism.
 * `Subalgebra.comp_centerCongr_symm_of_forall_apply_eq`: an automorphism fixing the center pointwise
   preserves every algebra homomorphism out of the center.
 * `TauCeti.bijective_algebraMap_center_of_bijective`: an algebra whose structure map is bijective
@@ -46,6 +48,8 @@ central subalgebra provides. Transport of the center along an algebra equivalenc
 * `TauCeti.isCentral_iff_surjective_algebraMap` records that a commutative algebra is central
   exactly when its structure map is surjective, the precise sense in which centrality is a strong
   condition on a field extension.
+* `Algebra.IsCentral.of_surjective_algebraMap` descends centrality along a surjection of the base
+  rings.
 * `Subalgebra.centerAlgebra` gives the whole center its canonical scalar action by inclusion,
   and `Subalgebra.centerAlgebraIsCentral` records that the resulting algebra is central.
   `Subalgebra.finite_centerAlgebra_of_finite` transfers module finiteness from the original base
@@ -96,6 +100,15 @@ theorem map_center_val (B : Subalgebra R A) :
     (center R B).map B.val = B ⊓ centralizer R (B : Set A) := by
   ext x
   simp [mem_center_iff, mem_centralizer_iff, Subtype.ext_iff, and_comm]
+
+/-- An injective algebra homomorphism maps the center onto the elements of its range
+that commute with the entire range. -/
+theorem _root_.AlgHom.map_center_of_injective {B : Type*} [Semiring B] [Algebra R B]
+    (f : A →ₐ[R] B) (hf : Function.Injective f) :
+    (center R A).map f = f.range ⊓ centralizer R (f.range : Set B) := by
+  have hcomp : f.range.val.comp (AlgEquiv.ofInjective f hf).toAlgHom = f :=
+    AlgHom.ext (AlgEquiv.ofInjective_apply f hf)
+  rw [← map_center_val, ← map_center_eq (AlgEquiv.ofInjective f hf), map_map, hcomp]
 
 /-- An algebra automorphism which fixes the center pointwise preserves every algebra homomorphism
 out of the center, in particular every central character. -/
@@ -325,6 +338,17 @@ theorem _root_.Algebra.IsCentral.of_algEquiv' (K : Type*) {D D' : Type*} [CommSe
     have ⟨k, hk⟩ := Algebra.IsCentral.out (K := K)
       ((MulEquivClass.apply_mem_center_iff e.symm).mpr hx)
     ⟨k, by simpa [Algebra.ofId] using congr(e $hk)⟩
+
+/-- **Centrality descends along a surjection of the base rings.** If `R → S` is surjective, then an
+`S`-algebra that is central over `S` is central over `R`. -/
+theorem _root_.Algebra.IsCentral.of_surjective_algebraMap {R S A : Type*} [CommSemiring R]
+    [CommSemiring S] [Semiring A] [Algebra R S] [Algebra S A] [Algebra R A] [IsScalarTower R S A]
+    [Algebra.IsCentral S A] (h : Function.Surjective (algebraMap R S)) : Algebra.IsCentral R A where
+  out x hx := by
+    obtain ⟨s, hs⟩ := (Algebra.IsCentral.mem_center_iff S).1
+      (Subalgebra.mem_center_iff.2 (Subalgebra.mem_center_iff.1 hx))
+    obtain ⟨r, rfl⟩ := h s
+    exact Algebra.mem_bot.2 ⟨r, (IsScalarTower.algebraMap_apply R S A r).trans hs.symm⟩
 
 /-- A central algebra `B` over `Z` with faithful scalar action has centre `Z`: for any `k` below
 `Z`, the centre of `B` over `k` has the dimension of `Z` over `k`. -/

@@ -18,6 +18,7 @@ public import TauCeti.Topology.VectorBundle.Associated.Metric
 public import TauCeti.Topology.VectorBundle.Associated.Pullback
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Lift.VectorBilinearMap
 public import TauCeti.Topology.VectorBundle.SpinStructure.Basic
+import Mathlib.Analysis.Normed.Affine.MazurUlam
 import Mathlib.Topology.Algebra.Module.Star
 import TauCeti.Algebra.Lie.ExteriorPower
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
@@ -138,6 +139,7 @@ pullback, as for a product `S¹ × Y` with a `Spinᶜ` structure pulled back fro
   `conj (det (χ g) w) = det g (conj w)`.
 * `Orientation.HalfSpinModel.conjEquiv_smul`, `Orientation.HalfSpinModel.cliffordMul_conjEquiv`:
   `j (g • ψ) = χ(g) • j ψ` and `c(v) (j ψ) = j (c(v) ψ)` on the model half-spinors.
+* `Orientation.HalfSpinModel.contDiff_conjEquiv`: `ψ ↦ j ψ` is smooth on the model half-spinors.
 * `Orientation.HalfSpinModel.conjEquiv_conjEquiv`: if `j' ∘ j = -1` (for instance `j² = -1`), so
   is the composite of their restrictions.
 * `TauCeti.SpinCStructure.finrank_determinantLine`: `L` is a line bundle.
@@ -497,6 +499,23 @@ theorem conjEquiv_conjEquiv (j : W ≃ₗᵢ⋆[ℂ] W') (hj : ∀ v w, j (ρ (�
     (hjj : ∀ w, j' (j w) = -w) (ψ : HalfSpinModel o hQ b ρ hρ ε) :
     conjEquiv hρ' hρ j' hj' hε' (conjEquiv hρ hρ' j hj hε ψ) = -ψ :=
   toEigenspace.injective <| Subtype.ext <| by simp [hjj]
+
+/-- Charge conjugation of the model half-spinors is `C^n` over the reals for every `n`. -/
+theorem contDiff_conjEquiv (j : W ≃ₗᵢ⋆[ℂ] W')
+    (hj : ∀ v w, j (ρ (ι Q v) w) = ρ' (ι Q v) (j w)) (hε : starRingEnd ℂ ε = ε') {n : WithTop ℕ∞} :
+    ContDiff ℝ n (conjEquiv (o := o) (hQ := hQ) (b := b) hρ hρ' j hj hε) := by
+  -- By Mazur–Ulam, the isometry `j` is real-linear, with the same underlying function.
+  exact ((conjEquiv hρ hρ' j hj hε).toIsometryEquiv.toRealLinearIsometryEquivOfMapZero
+    (map_zero (conjEquiv hρ hρ' j hj hε))).contDiff
+
+/-- The inverse of charge conjugation of the model half-spinors is `C^n` over the reals for every
+`n`. -/
+theorem contDiff_conjEquiv_symm (j : W ≃ₗᵢ⋆[ℂ] W')
+    (hj : ∀ v w, j (ρ (ι Q v) w) = ρ' (ι Q v) (j w)) (hε : starRingEnd ℂ ε = ε') {n : WithTop ℕ∞} :
+    ContDiff ℝ n (conjEquiv (o := o) (hQ := hQ) (b := b) hρ hρ' j hj hε).symm := by
+  -- By Mazur–Ulam, the isometry `j` is real-linear, with the same underlying function.
+  exact ((conjEquiv hρ hρ' j hj hε).toIsometryEquiv.toRealLinearIsometryEquivOfMapZero
+    (map_zero (conjEquiv hρ hρ' j hj hε))).symm.contDiff
 
 end ChargeConjugation
 

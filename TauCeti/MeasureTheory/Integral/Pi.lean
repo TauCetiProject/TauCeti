@@ -52,6 +52,8 @@ summing these bounds controls the difference of the product integrals.
   types preserves lower integrals.
 * `MeasureTheory.Measure.lintegral_pi_ofFn_rotate`: for a product of `n` copies of a measure,
   rotating the word of the coordinates preserves lower integrals.
+* `MeasureTheory.Measure.setLIntegral_univ_pi_comp_eval`: the integral over a box of a function of
+  one coordinate.
 * `TauCeti.sum_mul_lintegral_pi_iSup_le`: for a product of copies of a measure, replacing the
   weights of a maximum over the coordinates by their mean does not increase the lower integral.
 * `TauCeti.lintegral_eval_removeNth`: singling out one coordinate of a `Fin (n + 1)`-indexed
@@ -381,6 +383,31 @@ theorem _root_.MeasureTheory.Measure.lintegral_pi_ofFn_rotate {β : Type*} [Meas
       ∫⁻ x, f (List.ofFn x) ∂Measure.pi fun _ : Fin n ↦ μ := by
   simp only [← List.ofFn_comp_finRotate_pow]
   exact lintegral_pi_comp_equiv (fun _ ↦ μ) (finRotate n ^ i) fun x ↦ f (List.ofFn x)
+
+/-- The integral over the box `Set.univ.pi s` of a function of the coordinate `i` is its integral
+over `s i` times the product of the masses of the other sides. Neither the function nor the sides
+need be measurable. -/
+theorem _root_.MeasureTheory.Measure.setLIntegral_univ_pi_comp_eval (μ : ∀ i, Measure (α i))
+    [∀ i, SigmaFinite (μ i)] (s : ∀ i, Set (α i)) (i : ι) (f : α i → ℝ≥0∞) :
+    ∫⁻ x in Set.univ.pi s, f (x i) ∂Measure.pi μ =
+      (∏ j ∈ Finset.univ.erase i, μ j (s j)) * ∫⁻ y in s i, f y ∂μ i := by
+  have hmap := pi_map_eval (μ := fun j ↦ (μ j).restrict (s j)) i
+  simp only [restrict_apply_univ] at hmap
+  rw [restrict_pi_pi, ← smul_eq_mul, ← lintegral_smul_measure, ← hmap]
+  refine le_antisymm ?_ (lintegral_map_le _ (measurable_pi_apply i).aemeasurable)
+  -- Measurable functions below `f` and below `x ↦ f (x i)` with the same integrals. They are
+  -- compared by integrating with respect to the coordinate `i` first.
+  obtain ⟨h, hh, hhf, hhi⟩ := exists_measurable_le_lintegral_eq ((μ i).restrict (s i)) f
+  obtain ⟨g, hg, hgf, hgi⟩ := exists_measurable_le_lintegral_eq
+    (Measure.pi fun j ↦ (μ j).restrict (s j)) fun x ↦ f (x i)
+  calc _ = ∫⁻ x, g x ∂Measure.pi fun j ↦ (μ j).restrict (s j) := hgi
+    _ ≤ ∫⁻ x, h (x i) ∂Measure.pi fun j ↦ (μ j).restrict (s j) := by
+      refine lintegral_le_of_lmarginal_le {i} hg (hh.comp (measurable_pi_apply i)) fun x ↦ ?_
+      simp only [lmarginal_singleton, Function.update_self, ← hhi]
+      exact lintegral_mono fun y ↦ (hgf _).trans_eq (congrArg f (Function.update_self i y x))
+    _ = ∫⁻ y, h y ∂(Measure.pi fun j ↦ (μ j).restrict (s j)).map (Function.eval i) :=
+      (lintegral_map hh (measurable_pi_apply i)).symm
+    _ ≤ _ := lintegral_mono hhf
 
 /-- **Averaging the weights of a maximum.** For independent coordinates `x i` with a common law `μ`,
 the integral of `⨆ i, f (x i) * b i` does not change when the weights `b` are permuted. Averaging

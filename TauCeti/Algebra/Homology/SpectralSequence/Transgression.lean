@@ -124,12 +124,12 @@ degree `n`, the graded piece `gr^p H^n` vanishes when `0 < n - p < m`: it is the
 lemma WeakConvergence.isZero_gr_of_vanishingRows
     (V : E.WeakConvergence (TauCeti.BidegreeAssignment.cohomological 2) I H) {n : ℤ} (hn : n ∈ I)
     (p : ℤ) (hp₀ : p < n) (hpm : n - p < m) :
-    IsZero ((FilteredObject.gr p).obj (H n)) :=
-  letI := V.hasLimitPageAt (p, n - p) (by simpa using hn)
-  (E.isZero_limitPage_of_isZero_page_X (p, n - p) 2 le_rfl
-    (hm (p, n - p) (by simp only; lia) (by simp only; lia))).of_iso
-    ((FilteredObject.gr p).mapIso (eqToIso (by simp)) ≪≫
-      (V.comparison (p, n - p) (by simpa using hn)).symm)
+    IsZero ((FilteredObject.gr p).obj (H n)) := by
+  apply V.isZero_gr_of_isZero_page hn (r := 2) le_rfl
+  intro pq hfil hdeg
+  simp only [TauCeti.BidegreeAssignment.cohomological_fil,
+    TauCeti.BidegreeAssignment.cohomological_deg] at hfil hdeg
+  exact hm pq (by lia) (by lia)
 
 namespace Convergence
 
