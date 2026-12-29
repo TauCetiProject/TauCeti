@@ -13,6 +13,7 @@ import Mathlib.Topology.Order.DenselyOrdered
 import TauCeti.Combinatorics.NonintersectingPaths.Binomial.Basic
 import TauCeti.Data.Fin.StrictMono
 import TauCeti.LinearAlgebra.Matrix.Determinant.DesnanotJacobi
+import TauCeti.LinearAlgebra.Matrix.Determinant.RankOne
 import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyNonneg.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyNonneg.Cryer
 import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyNonneg.Fekete
@@ -30,6 +31,8 @@ initial columns are nonnegative and its leading principal minors are positive.
 
 ## Main results
 
+* `Matrix.eq_of_forall_initialMinor_eq`: a rectangular matrix whose initial minors are nonzero is
+  determined by them.
 * `Matrix.forall_minor_pos_iff_forall_initialMinor_pos`: all minors of a rectangular matrix are
   positive if and only if its initial minors are.
 * `Matrix.isTotallyPos_iff_forall_initialMinor_pos`: a square matrix is totally positive if and
@@ -53,6 +56,9 @@ Cauchy–Binet the initial minors of `P t * A * (P t)ᵀ` are positive for `t > 
 all its minors are positive, and they tend to those of `A` as `t → 0`. The limit is taken in the
 order topology of the field, so no topology appears in the statements.
 
+A matrix is determined by its initial minors because the initial minor ending at an entry is, as a
+function of this entry, affine with slope the initial minor of the previous order.
+
 ## References
 
 * M. Gasca and J. M. Peña, *Total positivity and Neville elimination*, Linear Algebra Appl. **165**
@@ -60,7 +66,7 @@ order topology of the field, so no topology appears in the statements.
 * C. W. Cryer, *Some properties of totally positive matrices*, Linear Algebra Appl. **15** (1976),
   1–25.
 * S. Fomin and A. Zelevinsky, *Total positivity: tests and parametrizations*, Math. Intelligencer
-  **22** (2000), 23–33, Theorems 9 and 29.
+  **22** (2000), 23–33, Lemma 7 and Theorems 9 and 29.
 -/
 
 public section
@@ -70,6 +76,60 @@ open Filter Topology
 namespace Matrix
 
 variable {p q : ℕ}
+
+section Rigidity
+
+variable {R : Type*} [CommRing R] [NoZeroDivisors R]
+
+/-- If two square matrices agree except possibly in the last entry of the last row, have the same
+determinant and the minor complementary to that entry is nonzero, then they agree there too. -/
+private theorem apply_last_eq_of_det_eq {m : ℕ} {M N : Matrix (Fin (m + 1)) (Fin (m + 1)) R}
+    (h : ∀ i j, ¬(i = Fin.last m ∧ j = Fin.last m) → M i j = N i j) (hdet : M.det = N.det)
+    (h0 : (M.submatrix Fin.castSucc Fin.castSucc).det ≠ 0) :
+    M (Fin.last m) (Fin.last m) = N (Fin.last m) (Fin.last m) := by
+  set c := N (Fin.last m) (Fin.last m) - M (Fin.last m) (Fin.last m) with hc
+  have hN : N = M + single (Fin.last m) (Fin.last m) c := by
+    ext i j
+    by_cases hij : i = Fin.last m ∧ j = Fin.last m
+    · simp [hij.1, hij.2, hc]
+    · rw [Matrix.add_apply, Matrix.single_apply_of_ne _ _ _ _ _ (by tauto), add_zero, h i j hij]
+  have hd := det_submatrix_add_single M c Function.injective_id Function.injective_id
+    (a := Fin.last m) (b := Fin.last m) rfl rfl
+  rw [submatrix_id_id, submatrix_id_id, ← hN, ← hdet, left_eq_add] at hd
+  have := (mul_eq_zero.1 hd).resolve_right h0
+  exact (sub_eq_zero.1 this).symm
+
+/-- **A matrix is determined by its initial minors** if these do not vanish: two rectangular
+matrices with the same initial minors, all of them nonzero, are equal. -/
+theorem eq_of_forall_initialMinor_eq {A B : Matrix (Fin p) (Fin q) R}
+    (h : ∀ ⦃m : ℕ⦄ (i₀ j₀ : ℕ) (hi : i₀ + m ≤ p) (hj : j₀ + m ≤ q), i₀ = 0 ∨ j₀ = 0 →
+      (A.submatrix (fun r ↦ Fin.castLE hi (Fin.natAdd i₀ r))
+        (fun r ↦ Fin.castLE hj (Fin.natAdd j₀ r))).det =
+      (B.submatrix (fun r ↦ Fin.castLE hi (Fin.natAdd i₀ r))
+        (fun r ↦ Fin.castLE hj (Fin.natAdd j₀ r))).det)
+    (h0 : ∀ ⦃m : ℕ⦄ (i₀ j₀ : ℕ) (hi : i₀ + m ≤ p) (hj : j₀ + m ≤ q), i₀ = 0 ∨ j₀ = 0 →
+      (A.submatrix (fun r ↦ Fin.castLE hi (Fin.natAdd i₀ r))
+        (fun r ↦ Fin.castLE hj (Fin.natAdd j₀ r))).det ≠ 0) : A = B := by
+  -- By induction on `k + l`, the entries at `(k, l)` agree: that entry is the last one of the
+  -- initial minor ending at `(k, l)`, whose other entries agree by induction.
+  have key (N k l : ℕ) (hN : k + l = N) (hk : k < p) (hl : l < q) :
+      A ⟨k, hk⟩ ⟨l, hl⟩ = B ⟨k, hk⟩ ⟨l, hl⟩ := by
+    induction N using Nat.strong_induction_on generalizing k l with
+    | _ N ih =>
+      obtain ⟨m, i₀, j₀, rfl, rfl, hij⟩ : ∃ m i₀ j₀, k = i₀ + m ∧ l = j₀ + m ∧
+          (i₀ = 0 ∨ j₀ = 0) := ⟨min k l, k - min k l, l - min k l, by omega, by omega, by omega⟩
+      refine apply_last_eq_of_det_eq (fun i j hne ↦ ?_)
+        (h (m := m + 1) i₀ j₀ (by omega) (by omega) hij)
+        (h0 (m := m) i₀ j₀ (by omega) (by omega) hij)
+      have hi := i.isLt
+      have hj := j.isLt
+      have hne' : (i : ℕ) ≠ m ∨ (j : ℕ) ≠ m := by
+        simpa [Fin.ext_iff, imp_iff_not_or] using hne
+      exact ih (i₀ + i + (j₀ + j)) (by omega) _ _ rfl _ _
+  ext i j
+  exact key _ i j rfl i.isLt j.isLt
+
+end Rigidity
 
 section Positive
 
