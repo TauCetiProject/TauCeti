@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.TensorProduct.Basic
 
+import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.AdicCompletion.Surjective
 
 /-!
@@ -37,7 +38,9 @@ Finally, `Ideal.map_comap_of_quotientMap_surjective` generalises Mathlib's
 every ideal of `S` containing `J S` is extended from its contraction. As a consequence, for an
 algebra `A → B` that is surjective modulo `I B`, at a prime `Q` of `B` containing `I B`, lying over
 `p`, the maximal ideal of `A_p` generates that of `B_Q`
-(`Ideal.map_maximalIdeal_localization_eq_of_quotientMap_surjective`).
+(`Ideal.map_maximalIdeal_localization_eq_of_quotientMap_surjective`), and `A_p` maps onto
+`B_Q ⧸ 𝔪_p B_Q`, the residue field of `B_Q`
+(`Ideal.quotientMk_map_maximalIdeal_comp_algebraMap_surjective_of_quotientMap_surjective`).
 
 Separately, surjectivity modulo an ideal survives base change: if `R ⧸ J → R' ⧸ J R'` is
 surjective, then so is `A ⧸ J A → (A ⊗[R] R') ⧸ J (A ⊗[R] R')` for every `R`-algebra `A`
@@ -190,6 +193,63 @@ theorem map_maximalIdeal_localization_eq_of_quotientMap_surjective {A B : Type*}
   rw [← Localization.AtPrime.map_eq_maximalIdeal, ← Localization.AtPrime.map_eq_maximalIdeal,
     map_map, ← IsScalarTower.algebraMap_eq, IsScalarTower.algebraMap_eq A B, ← map_map,
     over_def Q p, under_def, map_comap_of_quotientMap_surjective hI hQ]
+
+/-- If `A ⧸ I → B ⧸ IB` is surjective, then at a prime `Q` of `B` containing `IB`, lying over
+`p`, every element of `B_Q` is congruent modulo `𝔪_p B_Q` to an element of the image of `A_p`.
+Since `𝔪_p B_Q` is the maximal ideal of `B_Q`
+(`Ideal.map_maximalIdeal_localization_eq_of_quotientMap_surjective`), this says that `B_Q` has
+the residue field of `A_p`. -/
+theorem quotientMk_map_maximalIdeal_comp_algebraMap_surjective_of_quotientMap_surjective
+    {A B : Type*} [CommRing A] [CommRing B] [Algebra A B] {I : Ideal A}
+    (hI : Function.Surjective
+      (quotientMap (I.map (algebraMap A B)) (algebraMap A B) le_comap_map))
+    (p : Ideal A) [p.IsPrime] (Q : Ideal B) [Q.IsPrime] [Q.LiesOver p]
+    [Algebra (Localization.AtPrime p) (Localization.AtPrime Q)]
+    [IsScalarTower A (Localization.AtPrime p) (Localization.AtPrime Q)]
+    (hQ : I.map (algebraMap A B) ≤ Q) :
+    Function.Surjective ((Quotient.mk ((IsLocalRing.maximalIdeal (Localization.AtPrime p)).map
+      (algebraMap (Localization.AtPrime p) (Localization.AtPrime Q)))).comp
+        (algebraMap (Localization.AtPrime p) (Localization.AtPrime Q))) := by
+  -- Every element of `B` is congruent modulo `Q` to an element of the image of `A`.
+  have hlift (b : B) : ∃ a : A, algebraMap A B a - b ∈ Q := by
+    obtain ⟨y, hy⟩ := hI (Quotient.mk _ b)
+    obtain ⟨a, rfl⟩ := Quotient.mk_surjective y
+    rw [quotientMap_mk, Quotient.eq] at hy
+    exact ⟨a, hQ hy⟩
+  intro z
+  obtain ⟨w, rfl⟩ := Quotient.mk_surjective z
+  obtain ⟨b, s, rfl⟩ := IsLocalization.exists_mk'_eq Q.primeCompl w
+  -- Approximate `b / s` by `a / t` with `a ≡ b` and `t ≡ s` modulo `Q`; then `t ∉ p`.
+  obtain ⟨a, ha⟩ := hlift b
+  obtain ⟨t, ht⟩ := hlift s
+  have htp : t ∉ p := fun htp ↦ s.property (by
+    simpa using Q.sub_mem ((Q.mem_of_liesOver p t).mp htp) ht)
+  refine ⟨IsLocalization.mk' (Localization.AtPrime p) a (⟨t, htp⟩ : p.primeCompl), ?_⟩
+  rw [RingHom.comp_apply, Quotient.eq,
+    map_maximalIdeal_localization_eq_of_quotientMap_surjective hI p Q hQ]
+  -- After multiplying by the unit `s t`, the difference is the image of an element of `Q`.
+  set u : Localization.AtPrime Q := algebraMap B _ (s * algebraMap A B t)
+  have hu : IsUnit u := IsLocalization.map_units (M := Q.primeCompl) _
+    ⟨_, Q.primeCompl.mul_mem s.property fun h ↦ htp ((Q.mem_of_liesOver p t).mpr h)⟩
+  have h1 : algebraMap (Localization.AtPrime p) (Localization.AtPrime Q)
+      (IsLocalization.mk' (Localization.AtPrime p) a (⟨t, htp⟩ : p.primeCompl)) *
+        algebraMap B _ (algebraMap A B t) = algebraMap B _ (algebraMap A B a) := by
+    rw [← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply,
+      IsScalarTower.algebraMap_apply A (Localization.AtPrime p) (Localization.AtPrime Q) t,
+      IsScalarTower.algebraMap_apply A (Localization.AtPrime p) (Localization.AtPrime Q) a,
+      ← map_mul, IsLocalization.mk'_spec]
+  have h2 : IsLocalization.mk' (Localization.AtPrime Q) b s * algebraMap B _ s =
+      algebraMap B _ b := IsLocalization.mk'_spec _ _ _
+  rw [← Localization.AtPrime.map_eq_maximalIdeal, ← Ideal.mul_unit_mem_iff_mem _ hu]
+  have h3 : (algebraMap (Localization.AtPrime p) (Localization.AtPrime Q)
+      (IsLocalization.mk' (Localization.AtPrime p) a (⟨t, htp⟩ : p.primeCompl)) -
+        IsLocalization.mk' (Localization.AtPrime Q) b s) * u =
+      algebraMap B _ ((algebraMap A B a - b) * s - b * (algebraMap A B t - s)) := by
+    simp only [u, map_mul, map_sub]
+    linear_combination (algebraMap B (Localization.AtPrime Q) s) * h1 -
+      (algebraMap B (Localization.AtPrime Q) (algebraMap A B t)) * h2
+  rw [h3]
+  exact Ideal.mem_map_of_mem _ (Q.sub_mem (Q.mul_mem_right _ ha) (Q.mul_mem_left _ ht))
 
 section BaseChange
 

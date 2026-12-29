@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.AdicCompletion.AsTensorProduct
 public import Mathlib.RingTheory.AdicCompletion.LocalRing
 import TauCeti.RingTheory.Flat.Jacobson
 import TauCeti.RingTheory.AdicCompletion.AlgHom
+import TauCeti.RingTheory.AdicCompletion.Surjective
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 
 /-!
@@ -26,7 +27,12 @@ presentation is a separate input; no analytic-to-formal comparison is assumed he
 In particular, a local homomorphism `A → B` of Noetherian local rings inducing bijections
 `A ⧸ 𝔪_A ^ k → B ⧸ 𝔪_B ^ k` for every `k` is faithfully flat: the completion of `B` is that of
 `A`, which is flat over `A`. This is how the algebraic local ring of a complex scheme at a closed
-point compares with the analytic one.
+point compares with the analytic one. Conversely, a flat local homomorphism `A → B` of local
+rings, not necessarily Noetherian, induces such bijections as soon as every element of `B` is
+congruent modulo `𝔪_A B` to an element of the image of `A`: then `𝔪_A B = 𝔪_B`, the jets are
+onto by successive approximation, and they are injective because `B` is faithfully flat over `A`.
+This is how a base change along a flat map that is onto modulo an ideal keeps the completed local
+rings above that ideal (Stacks, Lemma 54.11.1 (0BG5)).
 
 More generally, an adic completion of a ring along an ideal in its Jacobson radical
 is faithfully flat as soon as it is flat, which Mathlib supplies for Noetherian rings.
@@ -47,12 +53,17 @@ Noetherian.
 * `Module.FaithfullyFlat.of_bijective_quotientMap_maximalIdeal_pow`: a local homomorphism of
   Noetherian local rings which is bijective modulo every power of the maximal ideals is faithfully
   flat, since both rings then have the same completion.
+* `Ideal.quotientMap_maximalIdeal_pow_bijective_of_flat`: conversely, a flat local homomorphism
+  `A → B` such that `A` maps onto `B ⧸ 𝔪_A B` is bijective modulo every power of the maximal
+  ideals.
 
 ## References
 
 * Stacks Project, Lemma 10.39.10, Tag 039V (flatness in a faithfully flat tower).
 * Atiyah and Macdonald, *Introduction to Commutative Algebra*, Chapter 10
   (completion of Noetherian local rings).
+* [Stacks Project, Lemma 54.11.1 (0BG5)](https://stacks.math.columbia.edu/tag/0BG5), whose proof
+  compares the jets of a local ring and of its base change to a completion.
 -/
 
 public section
@@ -99,3 +110,42 @@ theorem Module.FaithfullyFlat.of_bijective_quotientMap_maximalIdeal_pow {A B : T
   have : Module.Flat A B := (AdicCompletion.flat_iff_of_isLocalRing A B).mp
     (Module.Flat.of_linearEquiv e.symm.toLinearEquiv)
   exact .of_flat_of_isLocalHom
+
+open IsLocalRing in
+/-- **Agreement of jets along a flat local homomorphism.** Let `A → B` be a flat local
+homomorphism of local rings such that every element of `B` is congruent modulo `𝔪_A B` to an
+element of the image of `A`. Then `A ⧸ 𝔪_A ^ k → B ⧸ 𝔪_B ^ k` is bijective for every `k`. For
+Noetherian rings, `Module.FaithfullyFlat.of_bijective_quotientMap_maximalIdeal_pow` is a converse.
+-/
+theorem Ideal.quotientMap_maximalIdeal_pow_bijective_of_flat {A B : Type*}
+    [CommRing A] [CommRing B] [Algebra A B] [IsLocalRing A] [IsLocalRing B]
+    [IsLocalHom (algebraMap A B)] [Module.Flat A B]
+    (h : Function.Surjective ((Ideal.Quotient.mk ((maximalIdeal A).map (algebraMap A B))).comp
+      (algebraMap A B))) (k : ℕ) :
+    Function.Bijective (Ideal.quotientMap (maximalIdeal B ^ k) (algebraMap A B)
+      ((Ideal.pow_right_mono (maximalIdeal_comap (algebraMap A B)).ge k).trans
+        (Ideal.le_comap_pow _ k))) := by
+  -- The maximal ideal of `A` generates that of `B`: if `a ≡ b` modulo `𝔪_A B` with `b ∈ 𝔪_B`,
+  -- then `a ∈ 𝔪_A` since the homomorphism is local.
+  have hmax : (maximalIdeal A).map (algebraMap A B) = maximalIdeal B := by
+    have hJ : (maximalIdeal A).map (algebraMap A B) ≤ maximalIdeal B :=
+      Ideal.map_le_iff_le_comap.mpr (maximalIdeal_comap _).ge
+    refine le_antisymm hJ fun y hy ↦ ?_
+    obtain ⟨x, hx⟩ := h (Ideal.Quotient.mk _ y)
+    rw [RingHom.comp_apply, Ideal.Quotient.eq] at hx
+    have hx' : x ∈ maximalIdeal A := by
+      rw [← maximalIdeal_comap (algebraMap A B), Ideal.mem_comap,
+        ← sub_add_cancel (algebraMap A B x) y]
+      exact add_mem (hJ hx) hy
+    simpa using Ideal.sub_mem _ (Ideal.mem_map_of_mem _ hx') hx
+  have : Module.FaithfullyFlat A B := .of_flat_of_isLocalHom
+  refine ⟨Ideal.quotientMap_injective' ?_, fun q ↦ ?_⟩
+  · -- Faithful flatness: `𝔪_A ^ k B ∩ A = 𝔪_A ^ k`.
+    rw [← hmax, ← Ideal.map_pow, Ideal.comap_map_eq_self_of_faithfullyFlat]
+  · -- Successive approximation: `A` maps onto `B ⧸ (𝔪_A B) ^ k`.
+    obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective q
+    obtain ⟨x, hx⟩ := Ideal.mk_map_pow_comp_surjective h k (Ideal.Quotient.mk _ y)
+    refine ⟨Ideal.Quotient.mk _ x, ?_⟩
+    rw [hmax] at hx
+    rw [Ideal.quotientMap_mk]
+    exact hx
