@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Matrix
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Differential
 import Mathlib.Algebra.CharP.Two
-import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Finite
 
 /-!
 # The continuation map and the Floer differentials
