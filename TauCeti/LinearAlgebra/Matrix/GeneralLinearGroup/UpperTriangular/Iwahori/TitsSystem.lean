@@ -488,9 +488,10 @@ theorem mk_mem_glAffineTitsSystem_simple_iff {g : (v.glAffineTitsSystem hv n).su
   exact Iff.rfl -- this is the definition of the simple reflections
 
 /-- The lift of an element of `ℤ^(n+1) ⋊ S_(n+1)` whose translation part has sum zero, as an element
-of the `N` subgroup of the affine Tits system. It depends on the choice of a unit `u` of `K`. If `u`
-is a uniformizer, that is, has order one, then the lift has the given coordinates, and its class in
-the Weyl group does not depend on `u`. -/
+of the `N` subgroup of the affine Tits system. It depends on the choice of a unit `u` of `K`.
+If `u` is a uniformizer, that is, has order one, then its class in the Weyl group is the element
+with the given coordinates
+(`Valuation.coe_glAffineTitsSystemWeylGroupMulEquiv_mk_glAffineTitsSystemLift`). -/
 def glAffineTitsSystemLift (u : Kˣ)
     (w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1)))
     (hw : ∑ i, (w.left i).toAdd = 0) : (v.glAffineTitsSystem hv n).subgroupN :=
@@ -506,6 +507,18 @@ theorem coe_glAffineTitsSystemLift (u : Kˣ)
     (hw : ∑ i, (w.left i).toAdd = 0) :
     ((v.glAffineTitsSystemLift hv u w hw).val.val : GL (Fin (n + 1)) K) = iwahoriWeylLift u w :=
   (rfl)
+
+/-- **The class of the lift of `w`** for a uniformizer `u` is the element of the affine Weyl group
+with coordinates `w`. In particular it does not depend on `u`. -/
+theorem coe_glAffineTitsSystemWeylGroupMulEquiv_mk_glAffineTitsSystemLift {u : Kˣ}
+    (hu : v.ord (u : K) = 1)
+    (w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1)))
+    (hw : ∑ i, (w.left i).toAdd = 0) :
+    (v.glAffineTitsSystemWeylGroupMulEquiv.{u} hv n
+        (QuotientGroup.mk (v.glAffineTitsSystemLift hv u w hw))).val =
+      (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ w).val := by
+  rw [coe_glAffineTitsSystemWeylGroupMulEquiv_mk]
+  simp only [coe_glAffineTitsSystemLift, monomialToIwahoriWeyl_iwahoriWeylLift v u hu]
 
 /-- The class of the lift of `w` is a simple reflection if and only if `n ≥ 1` and `w` is one of the
 simple reflections `TauCeti.GeneralLinear.affineSimpleReflection`. -/
@@ -563,8 +576,10 @@ theorem wordLength_glAffineTitsSystem_mk_glAffineTitsSystemLift {u : Kˣ} (hu : 
         (QuotientGroup.mk (v.glAffineTitsSystemLift hv u w hw)) =
       (diagonalRootBase n).iwahoriWeylLength
         (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ w) := by
-  rw [wordLength_glAffineTitsSystem_mk.{u}]
-  simp only [coe_glAffineTitsSystemLift, monomialToIwahoriWeyl_iwahoriWeylLift v u hu]
+  rw [← length_glAffineTitsSystemWeylGroupMulEquiv.{u},
+    ← RootPairing.Base.iwahoriWeylLength_inclusion_affineWeylGroup]
+  exact congrArg _ (Subtype.ext
+    (v.coe_glAffineTitsSystemWeylGroupMulEquiv_mk_glAffineTitsSystemLift hv hu w hw))
 
 end Length
 
