@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.Galois.Basic
+public import Mathlib.FieldTheory.Galois.IsGaloisGroup
 public import TauCeti.RingTheory.TensorProduct.AlgEquiv
 import TauCeti.Algebra.TensorProduct.BaseChange
-import TauCeti.RepresentationTheory.GaloisDescent.Discrete
+import TauCeti.RepresentationTheory.GaloisDescent.Injective
 import TauCeti.RepresentationTheory.GaloisDescent.Span
 import TauCeti.RepresentationTheory.OfAlgEquiv
 
@@ -19,10 +19,10 @@ Let `k` be a commutative ring, let `L` be a field that is a `k`-algebra, let `A`
 not necessarily commutative, and let `act` be an action of `L ≃ₐ[k] L` on `A` by `k`-algebra
 automorphisms that is semilinear over `L`: `act σ (a • x) = σ a • act σ x`. Let `S` be a
 `k`-subalgebra of `A`. The scalar extension `L ⊗[k] S → A` of the inclusion sends `a ⊗ x` to
-`a • x`. It is surjective when `S` contains the fixed points and the automorphism group of `L/k`
-is finite (`span_invariants_eq_top`). It is injective when `act` fixes `S` pointwise, `k` is a
-field and `L/k` is Galois, also for an infinite extension
-(`liftBaseChange_injective_of_invariant_of_isGalois`). So over a finite Galois extension the fixed
+`a • x`. It is surjective when `S` contains the fixed points and the automorphism group of `L/k` is
+finite (`span_invariants_eq_top`). It is injective when `act` fixes `S` pointwise, `k` is a field
+and `k` is the fixed field of `L ≃ₐ[k] L`, for instance when `L/k` is a finite or infinite Galois
+extension (`liftBaseChange_injective_of_invariant`). So over a finite Galois extension the fixed
 subalgebra `S` exhibits `A` as its base change, and the map is an equivalence of `L`-algebras.
 
 ## Main definitions
@@ -78,17 +78,18 @@ variable [Algebra L A] [IsScalarTower k L A]
 
 /-- Let `A` be an `L`-algebra and let `act` be an action of `L ≃ₐ[k] L` on `A` by `k`-algebra
 automorphisms that is semilinear over `L`, and let `S` be a `k`-subalgebra whose elements `act`
-fixes. For a Galois extension `L/k`, possibly infinite, the scalar extension `L ⊗[k] S → A` of
-the inclusion is injective. -/
-theorem _root_.MonoidHom.liftEquiv_fixedSubalgebra_injective [IsGalois k L]
+fixes. If `k` is the fixed field of `L ≃ₐ[k] L`, for instance if `L/k` is a Galois extension,
+possibly infinite, then the scalar extension `L ⊗[k] S → A` of the inclusion is injective. -/
+theorem _root_.MonoidHom.liftEquiv_fixedSubalgebra_injective
+    [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
     (act : (L ≃ₐ[k] L) →* (A ≃ₐ[k] A))
     (hact : ∀ σ (a : L) x, act σ (a • x) = σ a • act σ x)
     (S : Subalgebra k A) (hS : ∀ x ∈ S, ∀ σ, act σ x = x) :
     Function.Injective (AlgHom.liftEquiv k L S A S.val) := by
-  have h := liftBaseChange_injective_of_invariant_of_isGalois (ρ := act.toRepresentation)
+  have h := liftBaseChange_injective_of_invariant (ρ := act.toRepresentation)
     (f := S.val.toLinearMap) Subtype.val_injective fun σ a x ↦ by
       rw [MonoidHom.toRepresentation_apply, AlgHom.toLinearMap_apply, Subalgebra.coe_val, hact,
-        hS x x.property σ]
+        hS x x.property σ, AlgEquiv.smul_def]
   rwa [← AlgHom.liftEquiv_toLinearMap] at h
 
 variable [FiniteDimensional k L] [IsGalois k L]
