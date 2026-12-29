@@ -103,14 +103,14 @@ theorem MeasureTheory.Martingale.setLIntegral_doleansMeasureOfMono
     (hM : Martingale M 𝓕 P) (hMA : Martingale (fun t ω ↦ ‖M t ω‖ ^ 2 - A t ω) 𝓕 P)
     (hA_mono : ∀ ω, Monotone (A · ω)) (hA_rc : ∀ ω, IsRightContinuous (A · ω)) {s : Set ι}
     {S : Set Ω} (hs : MeasurableSet s) (hS : MeasurableSet S) {f : ι × Ω → ℝ≥0∞}
-    (hf : Measurable f) :
+    (hf : AEMeasurable f ((P.doleansMeasureOfMono A).restrict (s ×ˢ S))) :
     ∫⁻ p in s ×ˢ S, f p ∂P.doleansMeasureOfMono A
       = ∫⁻ ω in S, ∫⁻ t in s, f (t, ω) ∂stieltjesMeasureOfMono (A · ω) ∂P := by
   have hP : SigmaFinite P := .of_trim (𝓕.le ⊥)
   have hA (t : ι) : Measurable (A t) := (hMA.stronglyMeasurable_of_sub
     (fun t ↦ ((hM.stronglyMeasurable t).norm.pow 2).mono (𝓕.le t)) t).measurable
   exact Measure.setLIntegral_doleansMeasureOfMono
-    (measurable_stieltjesMeasureOfMono hA hA_mono hA_rc) hs hS hf.aemeasurable
+    (measurable_stieltjesMeasureOfMono hA hA_mono hA_rc) hs hS hf
 
 /-- Let `M` be a Hilbert-valued square-integrable martingale, and let `A` have nondecreasing
 right-continuous paths and be such that `‖M‖² - A` is a martingale. Then the Doléans measure of `A`

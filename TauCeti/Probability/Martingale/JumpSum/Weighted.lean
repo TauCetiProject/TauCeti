@@ -306,7 +306,7 @@ theorem lintegral_tsum_eNorm_sq_mul_eNorm_sub_sq_le_stieltjesMeasureOfMono (hM :
       ∫⁻ ω, ∫⁻ s in Ioc ⊥ t, ‖V s ω‖ₑ ^ 2 ∂stieltjesMeasureOfMono (A · ω) ∂P := by
   refine le_of_le_of_eq ?_ ((hM.setLIntegral_doleansMeasureOfMono hMA hA_mono hA_rc
     measurableSet_Ioc .univ ((hV.stronglyMeasurable_uncurry.mono
-      𝓕.predictable_le_prod).eNorm.pow_const 2)).trans (setLIntegral_univ _))
+      𝓕.predictable_le_prod).eNorm.pow_const 2).aemeasurable).trans (setLIntegral_univ _))
   exact hM.lintegral_tsum_eNorm_sq_mul_eNorm_sub_sq_le ℝ
     (fun u v huv S hS ↦ (hM.doleansMeasureOfMono_Ioc_prod_eq_setLIntegral hMA hA_mono hA_rc huv
       (hM₂ v) hS).ge)
@@ -332,8 +332,8 @@ theorem ae_forall_tsum_eNorm_sq_mul_eNorm_sub_sq_lt_top_of_stieltjesMeasureOfMon
     (fun s ↦ hM.doleansMeasureOfMono_Ioc_prod_univ_ne_top hMA hA_mono hA_rc (hM₂ s)) hcont hM' hV
     fun t ↦ ne_of_eq_of_ne ?_ (hV_fin t)
   exact (hM.setLIntegral_doleansMeasureOfMono hMA hA_mono hA_rc measurableSet_Ioc .univ
-    ((hV.stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod).eNorm.pow_const 2)).trans
-      (setLIntegral_univ _)
+    ((hV.stronglyMeasurable_uncurry.mono
+      𝓕.predictable_le_prod).eNorm.pow_const 2).aemeasurable).trans (setLIntegral_univ _)
 
 end Doleans
 
