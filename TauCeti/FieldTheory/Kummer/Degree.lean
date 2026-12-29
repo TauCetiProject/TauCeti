@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 import Mathlib.Algebra.Ring.Hom.InjSurj
 import Mathlib.FieldTheory.KummerExtension
 import TauCeti.FieldTheory.Kummer.Character
+import TauCeti.RingTheory.RootsOfUnity.Basic
 import TauCeti.RingTheory.RootsOfUnity.PowFiber
 import TauCeti.Algebra.Polynomial.XPow.SubC
 import TauCeti.LinearAlgebra.LinearIndependent.MonoidHom
@@ -42,14 +43,16 @@ the choice of `α`, and it is bimultiplicative. It embeds the Galois group in th
 Dedekind's bound on the number of characters of a finite group (`TauCeti.natCard_monoidHom_le`)
 turns these two embeddings into the equality of orders.
 
-The Kummer character `MonoidHom.kummerCharacter` of `TauCeti.FieldTheory.Kummer.Character` takes
-its values in the roots of unity of a base field that is algebraically closed in the extension; the
-base field here need not be, so the pairing below takes its values in the top field.
+The pairing transports the values of `TauCeti.kummerCharacterOfPowEq` from the extension to
+`μₙ(K)` using the primitive roots in `K`. The pairing and its injectivity are adapted from
+`POLY.kummerPairingHom` and `POLY.kummerPairingHom_injective` in `POLY/Galois/Kummer.lean` of
+B. Braams, `lean-POLY` (<https://github.com/bjbraams/lean-POLY>).
 
 ## Main definitions
 
 * `TauCeti.kummerCharacterOfPowEq`: the character `σ ↦ σ y / y` for a nonzero radical `y`.
 * `TauCeti.kummerField`: the subfield `K(Δ^{1/n})` of `E`.
+* `TauCeti.kummerPairing`: the pairing of the Galois group with the power classes of `Δ`.
 
 ## Main results
 
@@ -291,6 +294,15 @@ instance finiteDimensional_kummerField
 
 end Finite
 
+/-- A chosen `n`-th root in `K(Δ^{1/n})` of an element of `Δ`. -/
+private noncomputable def kummerRoot (hroots : ∀ a ∈ Δ, ∃ x : E, x ^ n = algebraMap K E a)
+    (b : Δ) : kummerField E n Δ :=
+  (exists_pow_eq_kummerField hroots b b.property).choose
+
+private theorem kummerRoot_pow (hroots : ∀ a ∈ Δ, ∃ x : E, x ^ n = algebraMap K E a) (b : Δ) :
+    kummerRoot hroots b ^ n = algebraMap K _ ((b : Kˣ) : K) :=
+  (exists_pow_eq_kummerField hroots b b.property).choose_spec
+
 section Galois
 
 variable [NeZero n] [HasEnoughRootsOfUnity K n]
@@ -371,66 +383,120 @@ private theorem algEquiv_ext_of_apply_div_self_eq {r : Δ → kummerField E n Δ
   rw [h, ← hτ, div_left_inj₀ (ne_zero_of_pow_eq_algebraMap hy)] at hσ
   exact hσ
 
+/-- The character `τ ↦ τ β / β` of the Galois group, with values in `μₙ(K)`, for the chosen
+`n`-th root `β` of `b ∈ Δ`. -/
+private noncomputable def kummerPairingAux (hroots : ∀ a ∈ Δ, ∃ x : E, x ^ n = algebraMap K E a)
+    (b : Δ) : (kummerField E n Δ ≃ₐ[K] kummerField E n Δ) →* rootsOfUnity n K :=
+  (rootsOfUnityEquivOfPrimitiveRoots (algebraMap K (kummerField E n Δ)).injective
+      (HasEnoughRootsOfUnity.primitiveRoots_nonempty K n)).symm.toMonoidHom.comp
+    (kummerCharacterOfPowEq (ne_zero_of_pow_eq_algebraMap (kummerRoot_pow hroots b))
+      (kummerRoot_pow hroots b))
+
+private theorem algebraMap_kummerPairingAux
+    (hroots : ∀ a ∈ Δ, ∃ x : E, x ^ n = algebraMap K E a) (b : Δ)
+    (τ : kummerField E n Δ ≃ₐ[K] kummerField E n Δ) {β : kummerField E n Δ}
+    (hβ : β ^ n = algebraMap K _ ((b : Kˣ) : K)) :
+    algebraMap K _ ((kummerPairingAux hroots b τ : Kˣ) : K) = τ β / β := by
+  rw [kummerPairingAux, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    rootsOfUnityEquivOfPrimitiveRoots_symm_apply, coe_kummerCharacterOfPowEq_apply]
+  exact (τ.apply_div_self_eq_of_pow_eq (hβ.trans (kummerRoot_pow hroots b).symm)).symm
+
+/-- The Kummer pairing is trivial at the `n`-th powers of units of `K`. -/
+private theorem kummerPairingAux_eq_one (hroots : ∀ a ∈ Δ, ∃ x : E, x ^ n = algebraMap K E a)
+    {b : Δ} (hb : b ∈ (powMonoidHom n : Kˣ →* Kˣ).range.subgroupOf Δ) :
+    kummerPairingAux hroots b = 1 := by
+  obtain ⟨c, hc⟩ := Subgroup.mem_subgroupOf.1 hb
+  refine MonoidHom.ext fun τ ↦ Subtype.ext <| Units.ext <|
+    (algebraMap K (kummerField E n Δ)).injective ?_
+  rw [algebraMap_kummerPairingAux hroots b τ (kummerRoot_pow hroots b)]
+  simp only [one_apply, OneMemClass.coe_one, Units.val_one, map_one]
+  exact τ.apply_div_self_eq_one_of_pow_eq (n := n) (c := c) (by simp [kummerRoot_pow, ← hc])
+
+/-- The Kummer pairing is multiplicative in the element of `Δ`. -/
+private theorem kummerPairingAux_mul (hroots : ∀ a ∈ Δ, ∃ x : E, x ^ n = algebraMap K E a)
+    (a b : Δ) :
+    kummerPairingAux hroots (a * b) = kummerPairingAux hroots a * kummerPairingAux hroots b := by
+  refine MonoidHom.ext fun τ ↦ Subtype.ext <| Units.ext <|
+    (algebraMap K (kummerField E n Δ)).injective ?_
+  simp only [mul_apply, Subgroup.coe_mul, Units.val_mul, map_mul,
+    algebraMap_kummerPairingAux hroots _ τ (kummerRoot_pow hroots _)]
+  exact τ.apply_div_self_eq_mul_of_pow_eq (n := n) (by simp [mul_pow, kummerRoot_pow])
+
+/-- **The Kummer pairing.** For an automorphism `τ` of `K(Δ^{1/n})` over `K`, the character
+`b ↦ τ β / β` of `Δ / (Δ ∩ (Kˣ)ⁿ)` with values in the `n`-th roots of unity of `K`, where `β` is
+any `n`-th root of `b` (`TauCeti.algebraMap_kummerPairing_apply`). -/
+noncomputable def kummerPairing (hroots : ∀ a ∈ Δ, ∃ x : E, x ^ n = algebraMap K E a) :
+    (kummerField E n Δ ≃ₐ[K] kummerField E n Δ) →*
+      (Δ ⧸ (powMonoidHom n : Kˣ →* Kˣ).range.subgroupOf Δ →* rootsOfUnity n K) :=
+  MonoidHom.flip <| QuotientGroup.lift _
+    { toFun := kummerPairingAux hroots
+      map_one' := kummerPairingAux_eq_one hroots (one_mem _)
+      map_mul' := kummerPairingAux_mul hroots }
+    fun _ hb ↦ kummerPairingAux_eq_one hroots hb
+
+/-- **The Kummer pairing formula.** `⟨τ, b⟩ = τ β / β` for every `n`-th root `β` of `b ∈ Δ` in
+`K(Δ^{1/n})`. -/
+theorem algebraMap_kummerPairing_apply (hroots : ∀ a ∈ Δ, ∃ x : E, x ^ n = algebraMap K E a)
+    (τ : kummerField E n Δ ≃ₐ[K] kummerField E n Δ) (b : Δ) {β : kummerField E n Δ}
+    (hβ : β ^ n = algebraMap K _ ((b : Kˣ) : K)) :
+    algebraMap K _ ((kummerPairing hroots τ (QuotientGroup.mk b) : Kˣ) : K) = τ β / β := by
+  rw [kummerPairing, MonoidHom.flip_apply]
+  erw [QuotientGroup.lift_mk' (N := (powMonoidHom n : Kˣ →* Kˣ).range.subgroupOf Δ)]
+  exact algebraMap_kummerPairingAux hroots b τ hβ
+
+/-- An automorphism `τ` of `K(Δ^{1/n})` multiplies every `n`-th root `β` of `b ∈ Δ` by the
+Kummer pairing `⟨τ, b⟩`. -/
+theorem kummerPairing_apply_mul (hroots : ∀ a ∈ Δ, ∃ x : E, x ^ n = algebraMap K E a)
+    (τ : kummerField E n Δ ≃ₐ[K] kummerField E n Δ) (b : Δ) {β : kummerField E n Δ}
+    (hβ : β ^ n = algebraMap K _ ((b : Kˣ) : K)) :
+    τ β = algebraMap K _ ((kummerPairing hroots τ (QuotientGroup.mk b) : Kˣ) : K) * β := by
+  rw [algebraMap_kummerPairing_apply hroots τ b hβ,
+    div_mul_cancel₀ _ (ne_zero_of_pow_eq_algebraMap hβ)]
+
+/-- An automorphism of `K(Δ^{1/n})` over `K` is determined by its Kummer pairing. -/
+theorem kummerPairing_injective (hroots : ∀ a ∈ Δ, ∃ x : E, x ^ n = algebraMap K E a) :
+    Function.Injective (kummerPairing hroots) := by
+  intro σ τ h
+  refine algEquiv_ext_of_apply_div_self_eq (kummerRoot_pow hroots) fun a ↦ ?_
+  rw [← algebraMap_kummerPairing_apply hroots σ a (kummerRoot_pow hroots a), h,
+    algebraMap_kummerPairing_apply hroots τ a (kummerRoot_pow hroots a)]
+
 /-- **The Galois group of `K(Δ^{1/n})/K` embeds in the characters of `Δ` modulo `n`-th powers**,
 by the Kummer pairing; so its order is at most `[Δ : Δ ∩ (Kˣ)ⁿ]`. -/
 private theorem natCard_algEquiv_kummerField_le
-    [(powMonoidHom n : Kˣ →* Kˣ).range.IsFiniteRelIndex Δ] {r : Δ → kummerField E n Δ}
-    (hr : ∀ a, r a ^ n = algebraMap K _ ((a : Kˣ) : K)) :
+    [(powMonoidHom n : Kˣ →* Kˣ).range.IsFiniteRelIndex Δ]
+    (hroots : ∀ a ∈ Δ, ∃ x : E, x ^ n = algebraMap K E a) :
     Nat.card (kummerField E n Δ ≃ₐ[K] kummerField E n Δ) ≤
       (powMonoidHom n : Kˣ →* Kˣ).range.relIndex Δ := by
-  set P := (powMonoidHom n : Kˣ →* Kˣ).range
-  have : (P.subgroupOf Δ).FiniteIndex := ⟨Subgroup.relIndex_ne_zero⟩
-  let χ (σ : kummerField E n Δ ≃ₐ[K] _) : Δ ⧸ P.subgroupOf Δ →* kummerField E n Δ :=
-    QuotientGroup.lift _
-      { toFun a := σ (r a) / r a
-        map_one' := σ.apply_div_self_eq_one_of_pow_eq (n := n) (c := 1) (by simp [hr])
-        map_mul' a b := σ.apply_div_self_eq_mul_of_pow_eq (n := n) (by simp [mul_pow, hr]) }
-      fun a ha ↦ by
-        obtain ⟨c, hc⟩ := Subgroup.mem_subgroupOf.1 ha
-        exact σ.apply_div_self_eq_one_of_pow_eq (n := n) (c := c) (by simp [hr, ← hc])
-  have hχ : Function.Injective χ := fun σ τ h ↦ algEquiv_ext_of_apply_div_self_eq hr
-    fun a ↦ DFunLike.congr_fun h (QuotientGroup.mk a)
+  let χ := (kummerPairing hroots).compr₂ ((Units.coeHom K).comp (rootsOfUnity n K).subtype)
+  have hχ : Function.Injective χ := fun _ _ h ↦ kummerPairing_injective hroots <|
+    MonoidHom.ext fun a ↦ rootsOfUnity.coe_injective (DFunLike.congr_fun h a)
   exact (Nat.card_le_card_of_injective χ hχ).trans (natCard_monoidHom_le _ _)
 
 /-- **`Δ` modulo `n`-th powers embeds in the characters of the Galois group of `K(Δ^{1/n})/K`**,
 by the Kummer pairing; so `[Δ : Δ ∩ (Kˣ)ⁿ]` is at most the order of the Galois group. -/
 private theorem relIndex_le_natCard_algEquiv_kummerField
-    [(powMonoidHom n : Kˣ →* Kˣ).range.IsFiniteRelIndex Δ] {r : Δ → kummerField E n Δ}
-    (hr : ∀ a, r a ^ n = algebraMap K _ ((a : Kˣ) : K)) :
+    [(powMonoidHom n : Kˣ →* Kˣ).range.IsFiniteRelIndex Δ]
+    (hroots : ∀ a ∈ Δ, ∃ x : E, x ^ n = algebraMap K E a) :
     (powMonoidHom n : Kˣ →* Kˣ).range.relIndex Δ ≤
       Nat.card (kummerField E n Δ ≃ₐ[K] kummerField E n Δ) := by
-  set P := (powMonoidHom n : Kˣ →* Kˣ).range
-  have hr0 (a : Δ) : r a ≠ 0 := ne_zero_of_pow_eq_algebraMap (hr a)
-  have hmul (σ : kummerField E n Δ ≃ₐ[K] _) (a b : Δ) :
-      σ (r (a * b)) / r (a * b) = σ (r a) / r a * (σ (r b) / r b) :=
-    σ.apply_div_self_eq_mul_of_pow_eq (n := n) (by simp [mul_pow, hr])
-  let ψ : Δ ⧸ P.subgroupOf Δ →* ((kummerField E n Δ ≃ₐ[K] _) →* kummerField E n Δ) :=
-    QuotientGroup.lift _
-      { toFun a :=
-          { toFun σ := σ (r a) / r a
-            map_one' := by simp [hr0 a]
-            map_mul' σ τ := σ.mul_apply_div_self_of_pow_eq τ (hr a) }
-        map_one' := MonoidHom.ext fun σ ↦
-          σ.apply_div_self_eq_one_of_pow_eq (n := n) (c := 1) (by simp [hr])
-        map_mul' a b := MonoidHom.ext fun σ ↦ hmul σ a b }
-      fun a ha ↦ MonoidHom.ext fun σ ↦ by
-        obtain ⟨c, hc⟩ := Subgroup.mem_subgroupOf.1 ha
-        exact σ.apply_div_self_eq_one_of_pow_eq (n := n) (c := c) (by simp [hr, ← hc])
-  -- If `a ∈ Δ` pairs trivially with every automorphism, its root `r a` is fixed by the Galois
-  -- group, hence lies in `K`, and `a` is an `n`-th power.
+  let ψ := (kummerPairing hroots).flip.compr₂ ((Units.coeHom K).comp (rootsOfUnity n K).subtype)
+  -- A radical pairing trivially with every automorphism lies in the base field.
   have hψ : Function.Injective ψ := by
-    intro d₁ d₂ h
-    induction d₁ using QuotientGroup.induction_on with | H a => ?_
-    induction d₂ using QuotientGroup.induction_on with | H b => ?_
-    refine QuotientGroup.eq.2 (Subgroup.mem_subgroupOf.2 ?_)
-    have hfix (σ : kummerField E n Δ ≃ₐ[K] _) : σ (r (a⁻¹ * b)) = r (a⁻¹ * b) := by
-      have h' : σ (r a) / r a = σ (r b) / r b := DFunLike.congr_fun h σ
-      rw [← div_eq_one_iff_eq (hr0 _), hmul, ← h', ← hmul, inv_mul_cancel,
-        σ.apply_div_self_eq_one_of_pow_eq (n := n) (c := 1) (by simp [hr])]
+    refine (injective_iff_map_eq_one _).2 fun d h ↦ ?_
+    induction d using QuotientGroup.induction_on with | H a => ?_
+    refine (QuotientGroup.eq_one_iff _).2 (Subgroup.mem_subgroupOf.2 ?_)
+    obtain ⟨y, hy⟩ := exists_pow_eq_kummerField hroots a a.property
+    have hfix (σ : kummerField E n Δ ≃ₐ[K] _) : σ y = y := by
+      have hσ : ((kummerPairing hroots σ (QuotientGroup.mk a) : Kˣ) : K) = 1 :=
+        DFunLike.congr_fun h σ
+      rw [kummerPairing_apply_mul hroots σ a hy, hσ, map_one, one_mul]
     obtain ⟨c, hc⟩ := (IsGalois.mem_range_algebraMap_iff_fixed _).2 hfix
-    have hc0 : c ≠ 0 := by rintro rfl; exact hr0 _ (by rw [← hc, map_zero])
+    have hc0 : c ≠ 0 := by
+      rintro rfl
+      exact ne_zero_of_pow_eq_algebraMap hy (by rw [← hc, map_zero])
     refine ⟨Units.mk0 c hc0, Units.ext ((algebraMap K (kummerField E n Δ)).injective ?_)⟩
-    rw [powMonoidHom_apply, Units.val_pow_eq_pow_val, Units.val_mk0, map_pow, hc, hr]
+    rw [powMonoidHom_apply, Units.val_pow_eq_pow_val, Units.val_mk0, map_pow, hc, hy]
   exact (Nat.card_le_card_of_injective ψ hψ).trans (natCard_monoidHom_le _ _)
 
 /-- **The degree of a Kummer extension.** If `K` contains the `n`-th roots of unity and every
@@ -439,10 +505,9 @@ the image of `Δ` in `Kˣ ⧸ (Kˣ)ⁿ`, as soon as this index is finite. -/
 theorem finrank_kummerField [(powMonoidHom n : Kˣ →* Kˣ).range.IsFiniteRelIndex Δ]
     (hroots : ∀ a ∈ Δ, ∃ x : E, x ^ n = algebraMap K E a) :
     finrank K (kummerField E n Δ) = (powMonoidHom n : Kˣ →* Kˣ).range.relIndex Δ := by
-  choose r hr using fun a : Δ ↦ exists_pow_eq_kummerField hroots a a.property
   rw [← IsGalois.card_aut_eq_finrank]
-  exact le_antisymm (natCard_algEquiv_kummerField_le hr)
-    (relIndex_le_natCard_algEquiv_kummerField hr)
+  exact le_antisymm (natCard_algEquiv_kummerField_le hroots)
+    (relIndex_le_natCard_algEquiv_kummerField hroots)
 
 /-- **The elements of `Δ` that become `n`-th powers in a subfield `L`.** If every element of `Δ`
 has an `n`-th root in `E` and `L` is a finite subextension of `E`, then
