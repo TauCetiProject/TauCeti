@@ -23,6 +23,8 @@ and the operators commute, so `N` is one-dimensional, that is, of order `p`.
 * `Subgroup.IsMinimalNormal.natCard_eq_prime_of_le_centralizer`: if all commutators and all
   `(p - 1)`-st powers of `G` centralize the minimal normal `p`-subgroup `N`, then `N` has order
   `p`.
+* `Subgroup.IsMinimalNormal.natCard_eq_prime_of_centralizer_sup_eq_top`: it suffices to ask this
+  of the elements of a subgroup that generates `G` together with the centralizer of `N`.
 -/
 
 public section
@@ -102,5 +104,31 @@ theorem natCard_eq_prime_of_le_centralizer (hN : N.IsMinimalNormal) [Finite N]
   have hNx := (hN.eq_bot_or_eq hnormal (zpowers_le.mpr hx)).resolve_left (zpowers_ne_bot.mpr hx1')
   rw [← hNx, Nat.card_zpowers]
   exact orderOf_eq_prime (by simpa using congr(($(hexp ⟨x, hx⟩) : G))) hx1'
+
+/-- Let `N` be a finite minimal normal subgroup that is a `p`-group, and let `K` be a subgroup that
+generates `G` together with the centralizer of `N`. If the commutators and the `(p - 1)`-st powers
+of elements of `K` centralize `N`, then `N` has order `p`. -/
+theorem natCard_eq_prime_of_centralizer_sup_eq_top (hN : N.IsMinimalNormal) [Finite N]
+    {p : ℕ} [Fact p.Prime] (hNp : IsPGroup p N) {K : Subgroup G}
+    (hK : centralizer (N : Set G) ⊔ K = ⊤) (hcomm : ⁅K, K⁆ ≤ centralizer (N : Set G))
+    (hpow : ∀ a ∈ K, a ^ (p - 1) ∈ centralizer (N : Set G)) : Nat.card N = p := by
+  have := hN.normal
+  -- Modulo the centralizer of `N`, every element of `G` is represented by one of `K`.
+  let q := QuotientGroup.mk' (centralizer (N : Set G))
+  have hq {x : G} : q x = 1 ↔ x ∈ centralizer (N : Set G) := by
+    rw [← MonoidHom.mem_ker, QuotientGroup.ker_mk']
+  have hrep (g : G) : ∃ k ∈ K, q g = q k := by
+    obtain ⟨x, hx, k, hk, rfl⟩ := mem_sup_of_normal_left.mp (hK ▸ mem_top g)
+    exact ⟨k, hk, by rw [map_mul, hq.mpr hx, one_mul]⟩
+  refine hN.natCard_eq_prime_of_le_centralizer hNp ?_ fun g ↦ ?_
+  · rw [_root_.commutator_def, commutator_le]
+    intro g _ h _
+    obtain ⟨a, ha, hga⟩ := hrep g
+    obtain ⟨b, hb, hhb⟩ := hrep h
+    rw [← hq, map_commutatorElement, hga, hhb, ← map_commutatorElement, hq]
+    exact hcomm (commutator_mem_commutator ha hb)
+  · obtain ⟨a, ha, hga⟩ := hrep g
+    rw [← hq, map_pow, hga, ← map_pow, hq]
+    exact hpow a ha
 
 end Subgroup.IsMinimalNormal

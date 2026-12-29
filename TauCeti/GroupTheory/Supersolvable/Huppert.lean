@@ -13,6 +13,7 @@ import TauCeti.GroupTheory.NormalSubgroup.FinitePower
 import TauCeti.GroupTheory.NormalSubgroup.PrimeOrder
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Normal
 import TauCeti.GroupTheory.Subgroup.CyclicExtension
+import TauCeti.GroupTheory.Sylow.Basic
 import Mathlib.GroupTheory.SchurZassenhaus
 
 /-!
@@ -89,38 +90,13 @@ theorem IsSupersolvable.index_prime_of_isCoatom [IsSupersolvable G] {M : Subgrou
 
 /-! ### The Sylow subgroup for the largest prime -/
 
-/-- If all maximal subgroups of a finite group have prime index, then the Sylow subgroup for the
-largest prime divisor of the order is normal. -/
-private theorem normal_sylow_of_forall_isCoatom [Finite G]
-    (h : ∀ M : Subgroup G, IsCoatom M → M.index.Prime) {p : ℕ} [Fact p.Prime]
-    (hp : ∀ q, q.Prime → q ∣ Nat.card G → q ≤ p) (P : Sylow p G) : (P : Subgroup G).Normal := by
-  by_contra hP
-  obtain ⟨M, hM, hle⟩ := (eq_top_or_exists_le_coatom (normalizer (P : Set G))).resolve_left
-    (mt normalizer_eq_top_iff.mp hP)
-  have hPM : (P : Subgroup G) ≤ M := le_normalizer.trans hle
-  -- The numbers of Sylow subgroups of `G` and of `M` are `1` modulo `p`, hence so is `M.index`.
-  have hG : (normalizer (P : Set G)).index ≡ 1 [MOD p] :=
-    P.card_eq_index_normalizer ▸ card_sylow_modEq_one p G
-  have hM' : (normalizer (P : Set G)).relIndex M ≡ 1 [MOD p] := by
-    have := (P.subtype hPM).card_eq_index_normalizer ▸ card_sylow_modEq_one p M
-    rwa [← Sylow.coe_coe, P.coe_subtype, ← subgroupOf_normalizer_eq hPM, ← relIndex] at this
-  have hq := h M hM
-  have hq1 : M.index ≡ 1 [MOD p] := by
-    rw [← relIndex_mul_index hle] at hG
-    simpa using (hM'.symm.mul_right M.index).trans hG
-  have hqp := hp _ hq M.index_dvd_card
-  obtain hlt | heq := hqp.lt_or_eq
-  · exact hq.ne_one (hq1.eq_of_lt_of_lt hlt (Fact.out : p.Prime).one_lt)
-  · rw [heq] at hq1
-    exact (Fact.out : p.Prime).one_lt.ne' (Nat.dvd_one.mp
-      ((Nat.modEq_zero_iff_dvd.mp (hq1.symm.trans (Nat.modEq_zero_iff_dvd.mpr dvd_rfl)))))
-
 /-- The Sylow subgroup of a finite supersolvable group for the largest prime divisor of the order
 is normal. -/
 theorem IsSupersolvable.normal_sylow_of_forall_prime_dvd_card_le [Finite G] [IsSupersolvable G]
     {p : ℕ} [Fact p.Prime] (hp : ∀ q, q.Prime → q ∣ Nat.card G → q ≤ p) (P : Sylow p G) :
     (P : Subgroup G).Normal :=
-  normal_sylow_of_forall_isCoatom (fun _ hM ↦ index_prime_of_isCoatom hM) hp P
+  P.normal_of_forall_isCoatom_index_le fun M hM ↦
+    hp _ (index_prime_of_isCoatom hM) M.index_dvd_card
 
 /-! ### Huppert's criterion -/
 
@@ -225,33 +201,6 @@ private theorem le_centralizer_of_forall_commutator_mem [Finite G] {p : ℕ} [Fa
     exact hM.1 (top_le_iff.mp (hPK.sup_eq_top ▸ sup_le (hPN'.trans (hmax M hM)) hKM))
   exact le_centralizer_iff.mp ((hmin D hDn hD).trans inf_le_right)
 
-/-- Let `G = P K` with `P` normal, and let `N` be a finite minimal normal `p`-subgroup centralized
-by `P`. If the commutators and the `(p - 1)`-st powers of elements of `K` centralize `N`, then `N`
-has order `p`. -/
-private theorem natCard_eq_of_sup_eq_top {p : ℕ} [Fact p.Prime] {P K N : Subgroup G} [P.Normal]
-    [Finite N] (hN : N.IsMinimalNormal) (hNp : IsPGroup p N) (hPK : P ⊔ K = ⊤)
-    (hPN : P ≤ centralizer (N : Set G))
-    (hcomm : ∀ a ∈ K, ∀ b ∈ K, ⁅a, b⁆ ∈ centralizer (N : Set G))
-    (hpow : ∀ a ∈ K, a ^ (p - 1) ∈ centralizer (N : Set G)) : Nat.card N = p := by
-  have := hN.normal
-  -- Modulo the centralizer of `N`, every element of `G` is represented by one of `K`.
-  let q := QuotientGroup.mk' (centralizer (N : Set G))
-  have hq {x : G} : q x = 1 ↔ x ∈ centralizer (N : Set G) := by
-    rw [← MonoidHom.mem_ker, QuotientGroup.ker_mk']
-  have hrep (g : G) : ∃ k ∈ K, q g = q k := by
-    obtain ⟨x, hx, k, hk, rfl⟩ := mem_sup_of_normal_left.mp (hPK ▸ mem_top g)
-    exact ⟨k, hk, by rw [map_mul, hq.mpr (hPN hx), one_mul]⟩
-  refine hN.natCard_eq_prime_of_le_centralizer hNp ?_ fun g ↦ ?_
-  · rw [_root_.commutator_def, commutator_le]
-    intro g _ h _
-    obtain ⟨a, ha, hga⟩ := hrep g
-    obtain ⟨b, hb, hhb⟩ := hrep h
-    rw [← hq, map_commutatorElement, hga, hhb, ← map_commutatorElement, hq]
-    exact hcomm a ha b hb
-  · obtain ⟨a, ha, hga⟩ := hrep g
-    rw [← hq, map_pow, hga, ← map_pow, hq]
-    exact hpow a ha
-
 /-- A step of Huppert's theorem. If the finite group `G` has a normal Sylow `p`-subgroup `P`, and a
 minimal normal subgroup `N ≤ P` that lies in all maximal subgroups and in all nontrivial normal
 subgroups of `G`, and for which `G ⧸ N` is supersolvable, then `N` has order `p`. -/
@@ -285,17 +234,14 @@ private theorem natCard_eq_of_forall_isCoatom_le [Finite G] {p : ℕ} [hp : Fact
     refine hK₀ (mem_inf.mpr ⟨hk, mem_comap.mpr (mem_centralizer_iff.mpr fun y hy ↦ ?_)⟩)
     refine (commute_of_coprime_orderOf hp.out (P.isPGroup.map π) ?_ hk' hy).symm.eq
     exact hcop.coprime_dvd_left ((orderOf_map_dvd π k).trans (orderOf_dvd_natCard K hk))
-  refine natCard_eq_of_sup_eq_top hN (P.isPGroup.to_le hNP) hK.sup_eq_top hPN
-    (fun a ha b hb ↦ ?_) fun a ha ↦ hmem (pow_mem ha _) (.inr ⟨π a, map_pow π a _⟩)
+  have hsup : centralizer (N : Set G) ⊔ K = ⊤ :=
+    top_le_iff.mp (hK.sup_eq_top ▸ sup_le_sup_right hPN K)
+  refine hN.natCard_eq_prime_of_centralizer_sup_eq_top (P.isPGroup.to_le hNP) hsup
+    (commutator_le.mpr fun a ha b hb ↦ ?_)
+    fun a ha ↦ hmem (pow_mem ha _) (.inr ⟨π a, map_pow π a _⟩)
   refine hmem (commutator_le_self K (commutator_mem_commutator ha hb)) (.inl ?_)
   rw [map_commutatorElement]
   exact commutator_mem_commutator (mem_top _) (mem_top _)
-
-/-- The prime index condition on maximal subgroups passes to quotients. -/
-private theorem index_prime_quotient (h : ∀ M : Subgroup G, IsCoatom M → M.index.Prime)
-    (N : Subgroup G) [N.Normal] (M : Subgroup (G ⧸ N)) (hM : IsCoatom M) : M.index.Prime := by
-  have hπ := QuotientGroup.mk'_surjective N
-  exact index_comap_of_surjective M hπ ▸ h _ (isCoatom_comap_of_surjective hπ hM)
 
 /-- **Huppert's theorem**: a finite group whose maximal subgroups all have prime index is
 supersolvable. -/
@@ -305,16 +251,19 @@ private theorem isSupersolvable_of_forall_isCoatom [Finite G]
   | _ n ih =>
   obtain _ | _ := subsingleton_or_nontrivial G
   · infer_instance
-  have hquot (N : Subgroup G) [N.Normal] (hN : N ≠ ⊥) : IsSupersolvable (G ⧸ N) :=
-    ih _ (hcard ▸ card_quotient_lt_card_of_ne_bot N hN) (index_prime_quotient h N) rfl
+  -- The prime index condition passes to quotients.
+  have hquot (N : Subgroup G) [N.Normal] (hN : N ≠ ⊥) : IsSupersolvable (G ⧸ N) := by
+    have hπ := QuotientGroup.mk'_surjective N
+    exact ih _ (hcard ▸ card_quotient_lt_card_of_ne_bot N hN) (fun M hM ↦
+      index_comap_of_surjective M hπ ▸ h _ (isCoatom_comap_of_surjective hπ hM)) rfl
   -- The Sylow subgroup `P` for the largest prime divisor `p` is normal.
   obtain ⟨p, hp, hpmax⟩ := (Nat.card G).primeFactors.exists_max_image id
     (Nat.nonempty_primeFactors.mpr Finite.one_lt_card)
   simp only [id_eq] at hpmax
   have : Fact p.Prime := ⟨Nat.prime_of_mem_primeFactors hp⟩
   obtain ⟨P⟩ := (inferInstance : Nonempty (Sylow p G))
-  have hPn : (P : Subgroup G).Normal := normal_sylow_of_forall_isCoatom (p := p) h (fun q hq hqd ↦
-    hpmax q (Nat.mem_primeFactors.mpr ⟨hq, hqd, Nat.card_pos.ne'⟩)) P
+  have hPn : (P : Subgroup G).Normal := P.normal_of_forall_isCoatom_index_le fun M hM ↦
+    hpmax _ (Nat.mem_primeFactors.mpr ⟨h M hM, M.index_dvd_card, Nat.card_pos.ne'⟩)
   have hP : (P : Subgroup G) ≠ ⊥ := P.ne_bot_of_dvd_card (Nat.dvd_of_mem_primeFactors hp)
   obtain ⟨N, hN, hNP⟩ := exists_isMinimalNormal_le hP
   have := hN.normal
