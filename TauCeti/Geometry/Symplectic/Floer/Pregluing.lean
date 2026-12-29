@@ -279,11 +279,6 @@ theorem preglue_mem {F : Submodule ℝ V} (hx : x z.2 ∈ F) (hu : u (z + (R, 0)
     (hv : v (z - (R, 0)) ∈ F) : preglue x u v R z ∈ F :=
   F.add_mem (F.add_mem hx (F.smul_mem _ (F.sub_mem hu hx))) (F.smul_mem _ (F.sub_mem hv hx))
 
-/-- The pre-glued map at `z` reads `u` only at the translate `z + (R, 0)`. -/
-theorem preglue_apply_eq_of_apply_eq {u' : ℝ × ℝ → V} (h : u (z + (R, 0)) = u' (z + (R, 0))) :
-    preglue x u v R z = preglue x u' v R z := by
-  rw [preglue, preglue, h]
-
 /-- For `s ≤ -1` the pre-glued map is the translate `u(s + R, t)`. -/
 theorem preglue_of_le_neg_one (hz : z.1 ≤ -1) : preglue x u v R z = u (z + (R, 0)) := by
   rw [preglue, pregluingCutoff_of_le_neg_one hz, pregluingCutoff_of_one_le (by linarith)]
@@ -332,16 +327,27 @@ theorem fderiv_preglue_of_one_lt (hz : 1 < z.1) :
     fderiv ℝ (preglue x u v R) z = fderiv ℝ v (z - (R, 0)) := by
   rw [(preglue_eventuallyEq_of_one_lt hz).fderiv_eq, fderiv_comp_sub]
 
+/-- The pre-glued map is `Cⁿ` in the gluing parameter `R` and the point `z = (s, t)` together, when
+`x` is `Cⁿ` at `t`, `u` at `z + (R, 0)` and `v` at `z - (R, 0)`. -/
+theorem contDiffAt_uncurry_preglue {n : ℕ∞} {p : ℝ × (ℝ × ℝ)} (hx : ContDiffAt ℝ n x p.2.2)
+    (hu : ContDiffAt ℝ n u (p.2 + (p.1, 0))) (hv : ContDiffAt ℝ n v (p.2 - (p.1, 0))) :
+    ContDiffAt ℝ n (uncurry (preglue x u v)) p := by
+  have hs : ContDiff ℝ n fun p : ℝ × (ℝ × ℝ) ↦ p.2.1 := contDiff_fst.comp contDiff_snd
+  have hR : ContDiff ℝ n fun p : ℝ × (ℝ × ℝ) ↦ (p.1, (0 : ℝ)) := contDiff_fst.prodMk contDiff_const
+  have hx' : ContDiffAt ℝ n (fun p : ℝ × (ℝ × ℝ) ↦ x p.2.2) p :=
+    hx.comp p (contDiff_snd.comp contDiff_snd).contDiffAt
+  exact (hx'.add ((contDiff_pregluingCutoff.comp hs).contDiffAt.smul
+    ((hu.comp p (contDiff_snd.add hR).contDiffAt).sub hx'))).add
+    ((contDiff_pregluingCutoff.comp hs.neg).contDiffAt.smul
+      ((hv.comp p (contDiff_snd.sub hR).contDiffAt).sub hx'))
+
 /-- The pre-glued map is `Cⁿ` at `z = (s, t)` when `x` is `Cⁿ` at `t`, `u` at `z + (R, 0)` and
 `v` at `z - (R, 0)`. -/
 theorem contDiffAt_preglue {n : ℕ∞} (hx : ContDiffAt ℝ n x z.2)
     (hu : ContDiffAt ℝ n u (z + (R, 0))) (hv : ContDiffAt ℝ n v (z - (R, 0))) :
-    ContDiffAt ℝ n (preglue x u v R) z := by
-  have hx' : ContDiffAt ℝ n (fun p : ℝ × ℝ ↦ x p.2) z := hx.comp z contDiffAt_snd
-  exact (hx'.add ((contDiff_pregluingCutoff.comp contDiff_fst).contDiffAt.smul
-    ((hu.comp z (contDiffAt_id.add contDiffAt_const)).sub hx'))).add
-    ((contDiff_pregluingCutoff.comp contDiff_fst.neg).contDiffAt.smul
-      ((hv.comp z (contDiffAt_id.sub contDiffAt_const)).sub hx'))
+    ContDiffAt ℝ n (preglue x u v R) z :=
+  (contDiffAt_uncurry_preglue (p := (R, z)) hx hu hv).comp z
+    (contDiffAt_const.prodMk contDiffAt_id)
 
 /-- The pre-glued map of `Cⁿ` maps is `Cⁿ`. -/
 theorem contDiff_preglue {n : ℕ∞} (hx : ContDiff ℝ n x) (hu : ContDiff ℝ n u)

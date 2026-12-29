@@ -54,6 +54,8 @@ This file records elementary facts about the iterated logarithm `log ∘ log` an
   `m n = o(√(b n / log (log (b n))))`, then for every `ε > 0` and every large `t`, each `m n`
   with `b n ≤ t` is at most `ε * √(t / log (log t))`. This is the form in which Kolmogorov's
   condition on the bounds of the summands enters the law of the iterated logarithm;
+* `TauCeti.tendsto_div_sqrt_of_tendsto_div_sqrt_div_log_log`: if `b n → ∞` and
+  `m n = o(√(b n / log (log (b n))))`, then `m n = o(√(b n))`;
 * `TauCeti.eventually_inv_sqrt_mul_log_log_le`: eventually, `(√((k + 1) * log (log (k + 1))))⁻¹`
   is at most four times the increment of the level `√(k / log (log k))` from `k` to `k + 1`.
   These are the truncation levels of the Hartman–Wintner law.
@@ -323,6 +325,23 @@ theorem eventually_forall_le_mul_sqrt_div_log_log {m b : ℕ → ℝ} (hb : Tend
   rw [div_lt_iff₀ (by positivity)] at hmn
   exact hmn.le.trans (mul_le_mul_of_nonneg_left (sqrt_le_sqrt
     (monotoneOn_div_log_log hbn (hbn.trans hnt) hnt)) hε.le)
+
+/-- **Kolmogorov's condition implies negligibility against `√b`.** If `b → ∞` and
+`m / √(b / log (log b)) → 0`, then `m / √b → 0`, since eventually `log (log b) ≥ 1`. -/
+theorem tendsto_div_sqrt_of_tendsto_div_sqrt_div_log_log {α : Type*} {l : Filter α}
+    {m b : α → ℝ} (hb : Tendsto b l atTop)
+    (hm : Tendsto (fun x ↦ m x / √(b x / log (log (b x)))) l (𝓝 0)) :
+    Tendsto (fun x ↦ m x / √(b x)) l (𝓝 0) := by
+  refine squeeze_zero_norm' ?_ (by simpa only [norm_zero] using hm.norm)
+  filter_upwards [hb.eventually_ge_atTop (exp (exp 1))] with x hx
+  have hb1 : 0 < b x := (exp_pos _).trans_le hx
+  have hL : 1 ≤ log (log (b x)) := by
+    rw [← log_exp 1]
+    exact log_le_log (exp_pos 1) ((le_log_iff_exp_le hb1).2 hx)
+  rw [norm_div, norm_div, Real.norm_of_nonneg (sqrt_nonneg _),
+    Real.norm_of_nonneg (sqrt_nonneg _)]
+  exact div_le_div_of_nonneg_left (norm_nonneg _) (sqrt_pos.2 (div_pos hb1 (by linarith)))
+    (sqrt_le_sqrt (div_le_self hb1.le hL))
 
 /-- The reciprocal of `√((x + 1) * L')` is at most four times the increment of
 `√(x / L)` to `√((x + 1) / L')`, provided `0 < L ≤ L'` and `2 * x * (L' - L) ≤ L`. -/

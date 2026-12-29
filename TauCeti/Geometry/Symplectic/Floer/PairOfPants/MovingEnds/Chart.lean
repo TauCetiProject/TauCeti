@@ -52,6 +52,7 @@ In the namespace `TauCeti.Floer`:
 * `measurable_movingEndCoord`: the coordinate of every end is measurable.
 * `contDiff_movingEndChart`, `isComplexLinearMap_fderiv_movingEndChart` and
   `movingEndChart_add_one`: the end charts are smooth, holomorphic and `1`-periodic in `t`;
+  `det_fderiv_movingEndChart_nonneg` says that they preserve the orientation,
   `injOn_movingEndChart` makes them injective on every band `P × [0, 1)`, and
   `exists_mem_Ico_movingEndChart_eq` recovers a point of positive height in such a band.
 * `movingEndCutoff c a e s₀ s₁` is the cutoff `ψ((s_e - s₀) / (s₁ - s₀))` of the end `e` along the
@@ -417,6 +418,15 @@ theorem isComplexLinearMap_fderiv_movingEndChart (c a : ι → ℂ) (e : Option 
   | some i =>
     rw [movingEndChart_some]
     exact isComplexLinearMap_fderiv_realChart (hasDerivAt_add_mul_cylindricalEndLift _ _ _)
+
+/-- The end charts of a sphere with moving input ends preserve the orientation. -/
+theorem det_fderiv_movingEndChart_nonneg (c a : ι → ℂ) (e : Option ι) (ζ : ℝ × ℝ) :
+    0 ≤ (fderiv ℝ (movingEndChart c a e) ζ).det := by
+  cases e with
+  | none => rw [movingEndChart_none]; exact (det_fderiv_positiveEndChart_pos inf ζ).le
+  | some i =>
+    rw [movingEndChart_some]
+    exact TauCeti.Complex.det_fderiv_realChart_nonneg (hasDerivAt_add_mul_cylindricalEndLift _ _ _)
 
 /-- An end chart of a sphere with moving input ends, of nonzero scale for an input end, is injective
 on every band `P × [0, 1)`. -/

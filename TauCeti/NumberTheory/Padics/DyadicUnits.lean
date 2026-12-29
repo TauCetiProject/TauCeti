@@ -317,7 +317,7 @@ theorem exists_eq_topologicalClosure_zpowers_of_inf_unitsPrincipal_two_eq {A : S
     exact (unitsPrincipal 2 2).pow_mem hneg 2
   have hfg : f ≤ g + 1 := by
     by_contra hlt
-    have := pow_pow_notMem_unitsPrincipal (p := 2) (by omega) (fun _ ↦ hg2) hg hg' 1
+    have := pow_pow_notMem_unitsPrincipal (p := 2) (fun _ ↦ hneg) hg' 1
     rw [pow_one, neg_sq] at this
     exact this (unitsPrincipal_antitone 2 (by omega) hsq)
   -- `-a ∉ U^(f)`, since otherwise `-1 = (-a) * a⁻¹ ∈ A`; so `g < f`

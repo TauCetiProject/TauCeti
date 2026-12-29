@@ -27,6 +27,8 @@ polynomial `p` that is nonnegative on `K`.
 ## Main statements
 
 * `TauCeti.haviland`: **Haviland's theorem**.
+* `IsClosed.stochel`: a functional has a representing measure on a closed set if and only if
+  each even-degree truncation has one.
 * `TauCeti.isAdapted_range_toContinuousMapOnAlgHom`: the restrictions of polynomials to a closed
   set `K ⊆ ℝ^ι`, for finite `ι`, form an adapted subspace of `C(K, ℝ)`.
 * `TauCeti.IsMomentFunctional.mono`, `TauCeti.IsMomentFunctional.nonneg`: a `K`-moment functional
@@ -48,7 +50,7 @@ space `K`.
 * E. K. Haviland, *On the momentum problem for distribution functions in more than one dimension.
   II*, Amer. J. Math. 58 (1936), 164–168.
 * K. Schmüdgen, *The Moment Problem*, Graduate Texts in Mathematics 277, Springer, 2017,
-  Definition 1.2 (p. 14) and Theorem 1.12 (p. 17).
+  Definition 1.2 (p. 14), Theorem 1.12 (p. 17) and Theorem 17.7 (p. 419).
 -/
 
 public section
@@ -171,5 +173,18 @@ theorem haviland [Finite ι] (hK : IsClosed K) (L : MvPolynomial ι ℝ →ₗ[�
   · have hRp : ⇑(R p : C(K, ℝ)) = fun x : K ↦ eval x.val p := funext (hR p)
     rw [hemb.integrable_map_iff, hemb.integral_map, Function.comp_def, ← hL']
     simpa only [hRp] using hμ (R p)
+
+/-- **Stochel's theorem.** A functional on polynomials has a representing measure on a
+closed set if and only if each even-degree truncation does. The measures need not be
+compatible across degrees. -/
+theorem _root_.IsClosed.stochel [Finite ι] (hK : IsClosed K) :
+    IsMomentFunctional K L ↔ ∀ n : ℕ, ∃ μ : Measure (ι → ℝ), μ Kᶜ = 0 ∧
+      ∀ p : MvPolynomial ι ℝ, p.totalDegree ≤ 2 * n →
+        Integrable (fun x ↦ eval x p) μ ∧ ∫ x, eval x p ∂μ = L p := by
+  refine ⟨fun ⟨μ, hμ, hL⟩ _ ↦ ⟨μ, hμ, fun p _ ↦ hL p⟩, fun h ↦ (haviland hK L).mp ?_⟩
+  intro p hp
+  obtain ⟨μ, hμ, hL⟩ := h p.totalDegree
+  rw [← (hL p (by omega)).2]
+  exact integral_nonneg_of_ae (ae_iff.mpr hμ |>.mono hp)
 
 end TauCeti

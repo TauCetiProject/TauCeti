@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
+public import TauCeti.GroupTheory.Coxeter.DiagramAutomorphism
 public import TauCeti.LinearAlgebra.AffineSpace.BaseChange
 public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Hom
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Length
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.Parity
 import Mathlib.Data.ZMod.Basic
+import TauCeti.GroupTheory.Coxeter.DiagramAutomorphism.Length
 
 /-!
 # The shift of the fundamental alcove along a root
@@ -47,12 +49,16 @@ then the codimension.
 
 * `RootPairing.Base.root'_baseChange_apply_mem_Ioo`: the values of a positive root on `f(A)`.
 * `RootPairing.Base.alcoveShift_mul`: the cocycle relation.
+* `RootPairing.Base.alcoveShift_weylGroupToExtendedAffine_eq_zero_iff`: the roots along which an
+  element of the finite Weyl group does not shift the alcove.
 * `RootPairing.Base.alcoveShift_reflectionPerm_self`: the shifts along opposite roots are opposite.
 * `RootPairing.Base.iwahoriWeylLength_eq_sum_toNat_alcoveShift` and
   `RootPairing.Base.iwahoriWeylLength_eq_sum_natAbs_alcoveShift`: the length as a sum of shifts.
 * `RootPairing.Base.natCast_iwahoriWeylLength`: the parity of the length.
 * `RootPairing.Base.iwahoriWeylLength_conjExtendedAffineWeylGroup`: an automorphism of `P`
   preserving the base preserves the length.
+* `RootPairing.Base.exists_diagramAut_eq_conj`: for a based automorphism `σ` and an element `ω` of
+  length zero, `Ad(ω) ∘ σ` acts on the affine Weyl group as a diagram automorphism.
 * `RootPairing.Base.alcoveShift_twistedNorm`: the shift of a twisted norm.
 
 ## References
@@ -124,6 +130,17 @@ theorem alcoveShift_cocharacterTranslation (x : Multiplicative N) (j : ι) :
     b.alcoveShift (P.cocharacterTranslation x) j = P.root' j x.toAdd := by
   classical
   simp [alcoveShift_def]
+
+/-- **An element `v` of the finite Weyl group does not shift the alcove along `v αᵢ`** exactly when
+`αᵢ` and `v αᵢ` have the same sign. -/
+theorem alcoveShift_weylGroupToExtendedAffine_eq_zero_iff (v : P.weylGroup) (i : ι) :
+    b.alcoveShift (P.weylGroupToExtendedAffine v) (P.weylGroupToPerm v i) = 0 ↔
+      (b.IsPos (P.weylGroupToPerm v i) ↔ b.IsPos i) := by
+  classical
+  have h0 : (P.weylGroupToExtendedAffine v).val 0 = 0 := by simp
+  rw [alcoveShift_def, extendedAffineWeylGroupToWeylGroup_weylGroupToExtendedAffine,
+    _root_.Equiv.symm_apply_apply, h0, map_zero]
+  split_ifs <;> simp_all
 
 /-- A based automorphism `δ` carries the shift of `f` along `αⱼ` to the shift of `δ f δ⁻¹` along
 `α_{δ j}`. -/
@@ -262,6 +279,37 @@ theorem iwahoriWeylLength_conjExtendedAffineWeylGroup {δ : P.Aut} (hδ : δ ∈
   simp only [iwahoriWeylLength_eq_sum_toNat_alcoveShift,
     b.alcoveShift_conjExtendedAffineWeylGroup hδ]
   exact Equiv.sum_comp δ.indexEquiv.symm fun j ↦ (b.alcoveShift f j).toNat
+
+variable {b} in
+/-- **`Ad(ω) ∘ σ` is a diagram automorphism of the affine Weyl group**, for a based automorphism `σ`
+and an element `ω` of the length-zero subgroup `Ω`. -/
+theorem exists_diagramAut_eq_conj (σ : b.basedAut) (ω : P.componentAlcoveStabilizer b) :
+    ∃ e he, ∀ x : P.affineWeylGroup,
+      Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+          (b.componentAffineWeylCoxeterSystem.diagramAut e he x) =
+        Subgroup.inclusion (P.componentAlcoveStabilizer_le_extendedAffineWeylGroup b) ω *
+          P.conjExtendedAffineWeylGroup σ
+            (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup x) *
+          (Subgroup.inclusion (P.componentAlcoveStabilizer_le_extendedAffineWeylGroup b) ω)⁻¹ := by
+  let ψ : P.affineWeylGroup ≃* P.affineWeylGroup := P.affineWeylGroup.normalizerMonoidHom
+    ⟨ω * P.coweightAffineHom σ, mul_mem
+      (componentAlcoveStabilizer_le_normalizer_affineWeylGroup b ω.property)
+      (P.range_coweightAffineHom_le_normalizer_affineWeylGroup ⟨_, rfl⟩)⟩
+  have hψ (x : P.affineWeylGroup) :
+      Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup (ψ x) =
+        Subgroup.inclusion (P.componentAlcoveStabilizer_le_extendedAffineWeylGroup b) ω *
+          P.conjExtendedAffineWeylGroup σ
+            (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup x) *
+          (Subgroup.inclusion (P.componentAlcoveStabilizer_le_extendedAffineWeylGroup b) ω)⁻¹ :=
+    Subtype.ext (by simp [ψ, mul_assoc])
+  obtain ⟨e, he, h⟩ := b.componentAffineWeylCoxeterSystem.exists_eq_diagramAut_of_forall_length_eq
+    ψ fun x ↦ by
+      rw [← iwahoriWeylLength_inclusion_affineWeylGroup, hψ, ← map_inv,
+        iwahoriWeylLength_mul_inclusion_componentAlcoveStabilizer,
+        iwahoriWeylLength_inclusion_componentAlcoveStabilizer_mul,
+        b.iwahoriWeylLength_conjExtendedAffineWeylGroup σ.property,
+        iwahoriWeylLength_inclusion_affineWeylGroup]
+  exact ⟨e, he, fun x ↦ by rw [← h, hψ]⟩
 
 end Length
 

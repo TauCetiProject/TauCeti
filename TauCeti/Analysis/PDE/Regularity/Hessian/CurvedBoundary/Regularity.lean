@@ -16,6 +16,7 @@ import TauCeti.Analysis.Sobolev.LipschitzDomain.ContDiff
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.Embedding
 import TauCeti.Analysis.Sobolev.Wkp.Chain
 import TauCeti.Analysis.Sobolev.Wkp.Gluing
+import TauCeti.Data.ENNReal.Induction
 
 /-!
 # `W^{2,q}` regularity up to a `C^{1,1}` boundary for continuous principal coefficients
@@ -84,8 +85,9 @@ Theorem 9.15), whose a priori estimate is
 * **Bootstrap.** A bounded domain with `C¹` boundary is a Lipschitz domain, on which
   `W^{2,r₀}(Ω)` embeds into `W^{1,r}(Ω)` for `1/r₀ - 1/n ≤ 1/r ≤ 1/r₀`, `n = dim (ℝ × E)`
   (`TauCeti.Wkp.exists_w1pEmbeddingL_of_isLipschitzDomain`). So `u ∈ W^{2,r₀}(Ω)` puts `u` and
-  `∇u` in `L^r(Ω)`, and then `u ∈ W^{2,r}(Ω)` whenever `r ≤ q`. Starting from `r₀ = p`, at most
-  `n` steps, each lowering the reciprocal exponent by at most `1/n`, reach `r = q`.
+  `∇u` in `L^r(Ω)`, and then `u ∈ W^{2,r}(Ω)` whenever `r ≤ q`. Starting from `r₀ = p`,
+  finitely many steps, each lowering the reciprocal exponent by at most `1/n`, reach `r = q`
+  (`ENNReal.induction_of_inv_le_inv_add`).
 
 ## References
 
@@ -723,82 +725,6 @@ private theorem exists_wkp_value_ae_eq_of_value_ae_eq_of_inv_le (hp : 1 < p) (hp
     hp_top hr hr_top hΩ hbdry hcont hell hb hbβ hc hcγ u hu (hf.mono_exponent hrq) huq hgq heq
   exact ⟨v, hv⟩
 
-omit [Fact (1 ≤ q)] in
-/-- The bootstrap ladder behind
-`exists_wkp_value_ae_eq_of_traceCLM_comp_add_inner_add_mul_eq_of_locallyLipschitz_fderiv_graph`
-(in the `TauCeti` namespace):
-`u ∈ W^{2,r}(Ω)` for every `1 < r ≤ q` with `1/p ≤ 1/r + k/n`, `n = dim (ℝ × E)`, by induction on
-`k`. Each step lowers the reciprocal exponent by at most `1/n`, through
-`exists_wkp_value_ae_eq_of_value_ae_eq_of_inv_le`. -/
-private theorem exists_wkp_value_ae_eq_of_inv_le_add_mul (hp : 1 < p) (hp_top : p ≠ ⊤)
-    (hq_top : q ≠ ⊤)
-    {Omega : Opens (WithLp 2 (ℝ × E))}
-    (hΩ : Bornology.IsBounded (Omega : Set (WithLp 2 (ℝ × E))))
-    (hbdry : ∀ x ∈ frontier (Omega : Set (WithLp 2 (ℝ × E))),
-      ∃ (e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ) (h₀ r₀ : ℝ),
-        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ Differentiable ℝ φ ∧
-          LocallyLipschitz (fderiv ℝ φ) ∧
-          ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ φ z.snd < z.fst))
-    {A : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E) →L[ℝ] WithLp 2 (ℝ × E)}
-    (hcont : ∀ x ∈ closure (Omega : Set (WithLp 2 (ℝ × E))), ContinuousWithinAt A Omega x)
-    (hell : ∀ x ∈ closure (Omega : Set (WithLp 2 (ℝ × E))),
-      ∃ lam : ℝ, 0 < lam ∧ ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ)
-    {b : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E)} {β : ℝ}
-    (hb : AEStronglyMeasurable b (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))))
-    (hbβ : ∀ᵐ x ∂volume.restrict (Omega : Set (WithLp 2 (ℝ × E))), ‖b x‖ ≤ β)
-    {c : WithLp 2 (ℝ × E) → ℝ} {γ : ℝ}
-    (hc : AEStronglyMeasurable c (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))))
-    (hcγ : ∀ᵐ x ∂volume.restrict (Omega : Set (WithLp 2 (ℝ × E))), |c x| ≤ γ)
-    (u : Wkp (volume : Measure (WithLp 2 (ℝ × E))) Omega p 2)
-    (hu : firstOrder 1 u ∈ w1p0Submodule volume Omega p) {f : WithLp 2 (ℝ × E) → ℝ}
-    (hf : MemLp f q (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))))
-    (heq : ∀ᵐ x ∂volume.restrict (Omega : Set (WithLp 2 (ℝ × E))),
-      traceCLM ℝ (WithLp 2 (ℝ × E)) (A x ∘L Wkp.iteratedGradient 1 u x) +
-        ⟪b x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x⟫_ℝ + c x * Wkp.value 2 u x = f x) :
-    ∀ (k : ℕ) (r : ℝ≥0∞) [Fact (1 ≤ r)], 1 < r → r ≤ q →
-      p⁻¹ ≤ r⁻¹ + k * (Module.finrank ℝ (WithLp 2 (ℝ × E)) : ℝ≥0∞)⁻¹ →
-      ∃ v : Wkp (volume : Measure (WithLp 2 (ℝ × E))) Omega r 2,
-        (Wkp.value 2 v : WithLp 2 (ℝ × E) → ℝ)
-          =ᵐ[volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))] Wkp.value 2 u := by
-  set n : ℝ≥0∞ := (Module.finrank ℝ (WithLp 2 (ℝ × E)) : ℝ≥0∞)
-  intro k
-  induction k with
-  | zero =>
-    intro r _ hr hrq hk
-    refine exists_wkp_value_ae_eq_of_value_ae_eq_of_inv_le hp hp_top hq_top hΩ hbdry hcont hell
-      hb hbβ hc hcγ u hu hf heq hr hrq ?_ u ae_eq_rfl
-    simp only [CharP.cast_eq_zero, zero_mul, add_zero] at hk
-    exact hk.trans le_self_add
-  | succ k ih =>
-    intro r _ hr hrq hk
-    rcases le_or_gt r p with hrp | hpr
-    · -- For `r ≤ p` the start `r₀ = p` suffices.
-      exact exists_wkp_value_ae_eq_of_value_ae_eq_of_inv_le hp hp_top hq_top hΩ hbdry hcont hell
-        hb hbβ hc hcγ u hu hf heq hr hrq ((ENNReal.inv_le_inv.2 hrp).trans le_self_add) u
-        ae_eq_rfl
-    · -- Otherwise go through `r₀` with `1/r₀ = min (1/p) (1/r + 1/n)`.
-      set r₀ : ℝ≥0∞ := (min p⁻¹ (r⁻¹ + n⁻¹))⁻¹
-      have hr₀ : r₀⁻¹ = min p⁻¹ (r⁻¹ + n⁻¹) := inv_inv _
-      have h₁ : 1 < r₀ :=
-        ENNReal.one_lt_inv.2 ((min_le_left _ _).trans_lt (ENNReal.inv_lt_one.2 hp))
-      have : Fact (1 ≤ r₀) := ⟨h₁.le⟩
-      have hr₀q : r₀ ≤ q := by
-        rw [← ENNReal.inv_le_inv, hr₀]
-        exact le_min (ENNReal.inv_le_inv.2 (hpr.trans_le hrq).le)
-          ((ENNReal.inv_le_inv.2 hrq).trans le_self_add)
-      have hk₀ : p⁻¹ ≤ r₀⁻¹ + k * n⁻¹ := by
-        rw [hr₀]
-        rcases le_total p⁻¹ (r⁻¹ + n⁻¹) with h | h
-        · rw [min_eq_left h]
-          exact le_self_add
-        · rw [min_eq_right h]
-          convert hk using 1
-          push_cast
-          ring
-      obtain ⟨v₀, hv₀⟩ := ih r₀ h₁ hr₀q hk₀
-      exact exists_wkp_value_ae_eq_of_value_ae_eq_of_inv_le hp hp_top hq_top hΩ hbdry hcont hell
-        hb hbβ hc hcγ u hu hf heq hr hrq (hr₀ ▸ min_le_right _ _) v₀ hv₀
-
 /-- **Global `W^{2,q}` regularity on a bounded `C^{1,1}` domain for continuous principal
 coefficients** (Gilbarg–Trudinger, Lemma 9.16). Let `1 < p, q < ∞` and let `Ω ⊆ ℝ × E` be a bounded
 open set with `C^{1,1}` boundary: at every boundary point `x`, in rigid coordinates `e` with
@@ -843,11 +769,22 @@ theorem
           =ᵐ[volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))] Wkp.value 2 u ∧
         (Wkp.iteratedGradient 1 v : WithLp 2 (ℝ × E) → IteratedGradient (WithLp 2 (ℝ × E)) 1)
           =ᵐ[volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))] Wkp.iteratedGradient 1 u := by
-  -- `k = n` steps reach `r = q`, since `1/p ≤ 1 = n · 1/n`.
-  obtain ⟨v, hv⟩ := exists_wkp_value_ae_eq_of_inv_le_add_mul hp hp_top hq_top hΩ hbdry hcont hell
-    hb hbβ hc hcγ u hu hf heq (Module.finrank ℝ (WithLp 2 (ℝ × E))) q hq le_rfl (by
-      rw [ENNReal.mul_inv_cancel (by simp [Module.finrank_pos.ne']) (ENNReal.natCast_ne_top _)]
-      exact (ENNReal.inv_le_one.2 Fact.out).trans le_add_self)
+  -- Induction on the exponent, from `min p q` to `q`.
+  have hlt : 1 < min p q := lt_min hp hq
+  obtain ⟨v, hv⟩ := ENNReal.induction_of_inv_le_inv_add
+    (P := fun r => ∀ [Fact (1 ≤ r)], ∃ v : Wkp volume Omega r 2,
+      Wkp.value 2 v =ᵐ[volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))] Wkp.value 2 u)
+    (zero_lt_one.trans hlt).ne' (ENNReal.inv_ne_zero.2 (ENNReal.natCast_ne_top _))
+    (min_le_right p q)
+    (exists_wkp_value_ae_eq_of_value_ae_eq_of_inv_le hp hp_top hq_top hΩ hbdry hcont hell hb hbβ
+      hc hcγ u hu hf heq hlt (min_le_right p q)
+      ((ENNReal.inv_le_inv.2 (min_le_left p q)).trans le_self_add) u ae_eq_rfl)
+    (fun s t hps hst htq hinv h _ => by
+      have hs : 1 < s := hlt.trans_le hps
+      have : Fact (1 ≤ s) := ⟨hs.le⟩
+      obtain ⟨v₀, hv₀⟩ := h
+      exact exists_wkp_value_ae_eq_of_value_ae_eq_of_inv_le hp hp_top hq_top hΩ hbdry hcont hell
+        hb hbβ hc hcγ u hu hf heq (hs.trans_le hst) htq hinv v₀ hv₀)
   exact ⟨v, hv, iteratedGradient_ae_eq_of_value_ae_eq 1 hv⟩
 
 end TauCeti

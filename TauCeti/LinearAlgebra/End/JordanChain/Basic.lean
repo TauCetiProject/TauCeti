@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.Dimension.Submodule
+import TauCeti.LinearAlgebra.LinearIndependent.Iterate
 
 /-!
 # Jordan chains of nilpotent endomorphisms
@@ -298,31 +299,6 @@ section Field
 
 variable [Field K] [AddCommGroup V] [AddCommGroup W] [Module K V] [Module K W] {f : End K V}
   {g : End K W}
-
-/-- If `f ^ m` kills `v` and the linear form `φ` does not vanish at `f ^ (m - 1) v`, then the
-vectors `j ↦ φ (f ^ j (f ^ i v))` of `Fin m → K`, for `i < m`, are linearly independent: they form
-an anti-triangular system with nonzero antidiagonal. -/
-private theorem linearIndependent_dual_pow_apply {m : ℕ} {v : V} (φ : Dual K V)
-    (hv : (f ^ m) v = 0) (hφ : φ ((f ^ (m - 1)) v) ≠ 0) :
-    LinearIndependent K fun i : Fin m => fun j : Fin m => φ ((f ^ (j : ℕ)) ((f ^ (i : ℕ)) v)) := by
-  rw [Fintype.linearIndependent_iff]
-  intro a ha
-  suffices ∀ n, ∀ i : Fin m, (i : ℕ) = n → a i = 0 from fun i => this i i rfl
-  intro n
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    rintro i rfl
-    have hsum := congrFun ha ⟨m - 1 - i, by omega⟩
-    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hsum
-    rw [Finset.sum_eq_single i] at hsum
-    · rw [← _root_.mul_apply_eq_comp, ← pow_add, show m - 1 - i + i = m - 1 by omega] at hsum
-      exact (mul_eq_zero.1 hsum).resolve_right hφ
-    · intro i' _ hi'
-      rcases lt_or_gt_of_ne (Fin.val_injective.ne hi') with h | h
-      · rw [ih i' h i' rfl, zero_mul]
-      · rw [← _root_.mul_apply_eq_comp, ← pow_add, pow_map_zero_of_le (by omega) hv, map_zero,
-        mul_zero]
-    · simp
 
 /-- Jordan chains for `f`, indexed by `ι`, whose vectors are linearly independent and span the
 subspace `Z`. For `Z = ⊤` these are the data of a `JordanChainBasis`. -/

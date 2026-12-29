@@ -129,7 +129,9 @@ include h0 in
 /-- **The addition morphism commutes with base change.** Let `g : E' ⟶ E` be a morphism of
 elliptic curves lying over `f : S' ⟶ S`, such that the square formed by `g`, `f` and the structure
 morphisms is a pullback square, and carrying the zero section of `E'` to that of `E`. Then `g`
-carries the addition morphism of `E'` to that of `E`. -/
+carries the addition morphism of `E'` to that of `E`. By definition of the group law (`mul_left`),
+`E.addition` is the multiplication of `Over.mk E.structureMap`, so this is also the compatibility
+that the general results on monoid objects over a base ask for. -/
 @[reassoc]
 theorem addition_comp_of_isPullback :
     E'.addition ≫ g = pullback.map _ _ _ _ g g f hg.w.symm hg.w.symm ≫ E.addition := by
@@ -149,10 +151,9 @@ elliptic curves lying over `f : S' ⟶ S`, such that the square formed by `g`, `
 morphisms is a pullback square, and carrying the zero section of `E'` to that of `E`. Then `g`
 carries the negation morphism of `E'` to that of `E`. -/
 @[reassoc]
-theorem neg_comp_of_isPullback : E'.neg ≫ g = g ≫ E.neg := by
-  apply Over.inv_left_comp_of_mul_left_comp (G := Over.mk E.structureMap)
-    (G' := Over.mk E'.structureMap) hg.w
-  simpa only [mul_left, Over.mk_hom] using addition_comp_of_isPullback hg h0
+theorem neg_comp_of_isPullback : E'.neg ≫ g = g ≫ E.neg :=
+  Over.inv_left_comp_of_mul_left_comp (G := Over.mk E.structureMap)
+    (G' := Over.mk E'.structureMap) hg.w (addition_comp_of_isPullback hg h0)
 
 /-! ### The base change of an elliptic curve -/
 

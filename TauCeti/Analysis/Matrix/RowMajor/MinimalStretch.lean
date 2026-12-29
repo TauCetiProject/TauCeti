@@ -20,6 +20,8 @@ the matrix `EuclideanSpace.toMatrix x` is its smallest singular value.
   singular value, the Euclidean length of that column. So the minimal stretch of
   `EuclideanSpace.toMatrix x` is `‖x‖` when `n` has exactly one element. This also holds for empty
   `n`, where both sides are `0`.
+* `EuclideanSpace.lipschitzWith_minimalStretch_toMatrix`: the smallest singular value of
+  `EuclideanSpace.toMatrix x` is `1`-Lipschitz in `x`.
 * `MeasureTheory.Integrable.minimalStretch_toMatrix`: the smallest singular value of a random
   matrix with integrable entries is integrable.
 -/
@@ -44,16 +46,24 @@ theorem minimalStretch_toMatrix_of_subsingleton {𝕜 m n : Type*} [RCLike 𝕜]
     simp [EuclideanSpace.norm_eq, Fintype.sum_prod_type]
 
 open scoped Matrix.Norms.L2Operator in
+/-- The smallest singular value of the matrix `EuclideanSpace.toMatrix x` is a `1`-Lipschitz
+function of `x`. -/
+theorem lipschitzWith_minimalStretch_toMatrix {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [Fintype n]
+    [DecidableEq n] :
+    LipschitzWith 1 fun x : EuclideanSpace 𝕜 (m × n) ↦
+      (toMatrix x).toEuclideanLin.minimalStretch := by
+  have hiso := Matrix.isometry_toEuclideanLin_trans_toContinuousLinearMap (𝕜 := 𝕜) (m := m) (n := n)
+  simpa only [Function.comp_def, LinearEquiv.trans_apply, LinearMap.coe_toContinuousLinearMap,
+    mul_one] using (LinearMap.lipschitzWith_minimalStretch.comp hiso.lipschitzWith).comp
+      lipschitzWith_toMatrix_l2_opNorm
+
 /-- The smallest singular value of a random real or complex matrix with integrable entries is
 integrable. -/
 theorem _root_.MeasureTheory.Integrable.minimalStretch_toMatrix {𝕜 m n Ω : Type*} [RCLike 𝕜]
     [Fintype m] [Fintype n] [DecidableEq n] [MeasurableSpace Ω] {P : Measure Ω}
     {X : Ω → EuclideanSpace 𝕜 (m × n)} (hX : Integrable X P) :
-    Integrable (fun ω ↦ (toMatrix (X ω)).toEuclideanLin.minimalStretch) P := by
-  have hiso := Matrix.isometry_toEuclideanLin_trans_toContinuousLinearMap (𝕜 := 𝕜) (m := m) (n := n)
-  simpa only [Function.comp_def, LinearEquiv.trans_apply, LinearMap.coe_toContinuousLinearMap] using
-    memLp_one_iff_integrable.1 (((LinearMap.lipschitzWith_minimalStretch.comp
-      hiso.lipschitzWith).comp lipschitzWith_toMatrix_l2_opNorm).comp_memLp (by simp)
-        (memLp_one_iff_integrable.2 hX))
+    Integrable (fun ω ↦ (toMatrix (X ω)).toEuclideanLin.minimalStretch) P :=
+  memLp_one_iff_integrable.1 <| (lipschitzWith_minimalStretch_toMatrix (𝕜 := 𝕜) (m := m)
+    (n := n)).comp_memLp (by simp) (memLp_one_iff_integrable.2 hX)
 
 end EuclideanSpace

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.NumberTheory.NumberField.CMField.IntegralAdeleNorm
 
@@ -126,6 +126,30 @@ theorem val_frame_snd_signed (ν : 𝔸ᶠ[E]) (hν : star ν * ν = -1) (s : ι
       diagonal fun i ↦ if s i = 1 then 1 else ν := by
   simp only [signed, signedFrame, GeneralLinearGroup.coe_diagonal_apply, Units.val_mkOfMulEqOne,
       signedEntry]
+
+/-- The frame of `signed E ν hν (Sum.elim s s')` is that of the orthogonal sum of
+`signed E ν hν s` and `signed E ν hν s'`. -/
+theorem frame_signed_sumElim {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (ν : 𝔸ᶠ[E]) (hν : star ν * ν = -1) (s : ι → ℤˣ) (s' : κ → ℤˣ) :
+    (signed E ν hν (Sum.elim s s')).frame =
+      ((signed E ν hν s).sum (signed E ν hν s')).frame := by
+  apply Prod.ext <;> apply Units.ext
+  · simp [frame_sum, coe_fromBlocksGL]
+  · simp only [val_frame_snd_signed, frame_sum, coe_fromBlocksGL, fromBlocks_diagonal]
+    congr 1
+    funext i
+    cases i <;> rfl
+
+/-- The frame of `signed E ν hν t` is that of `(signed E ν hν s).reindex e` whenever
+`s ∘ e.symm = t`. -/
+theorem frame_signed_reindex {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (ν : 𝔸ᶠ[E]) (hν : star ν * ν = -1) {s : ι → ℤˣ} {t : κ → ℤˣ}
+    (e : ι ≃ κ) (h : s ∘ e.symm = t) :
+    (signed E ν hν t).frame = ((signed E ν hν s).reindex e).frame := by
+  subst h
+  apply Prod.ext <;> apply Units.ext
+  · simp [frame_reindex]
+  · simp [val_frame_snd_signed, frame_reindex, Equiv.coe_reindexGL, submatrix_diagonal_equiv]
 
 /-- **There is a hermitian space with an adelic frame of every sign vector** over a CM field
 containing a primitive fourth and a primitive seventh root of unity, for instance a primitive

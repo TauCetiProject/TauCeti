@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.KrullDimension.Basic
 public import Mathlib.RingTheory.Nullstellensatz
 public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.HilbertFunction
 import Mathlib.FieldTheory.Separable
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import TauCeti.Algebra.Squarefree
+import TauCeti.RingTheory.KrullDimension.FiniteType
 
 /-!
 # The coset ideals are vanishing ideals
@@ -56,12 +58,21 @@ component `U × {1}`.
 The hypotheses cannot be dropped: for `N ≥ 2` the ideal `(Y^N)` is not radical, and in
 characteristic `p` neither is `(Y^p - a^p) = ((Y - a)^p)`.
 
+As the ring map of this change of coordinates is onto, the quotient by the coset ideal is
+`K[x₁, …, xₑ, Y] ⧸ (Y^N - a^N)`, over any field. It has the dimension of `U × μ_N`
+(`Submodule.ringKrullDim_quotient_waldschmidtCosetIdeal`): `e + 1` for `N = 0`, where
+`Y^0 - a^0 = 0`, and `e` for `N ≥ 1`, where `Y^N - a^N` is nonzero and lowers the dimension, while
+setting `Y = a` maps the quotient onto `K[x₁, …, xₑ]`
+(`MvPolynomial.ringKrullDim_quotient_span_X_none_pow_sub_C`).
+
 ## Main results
 
 * `Submodule.zeroLocus_waldschmidtCosetIdeal`: the zero locus of a coset ideal.
 * `Submodule.isPrime_waldschmidtCosetIdeal`: for `N ≤ 1` the coset ideal is prime.
 * `Submodule.isRadical_waldschmidtCosetIdeal`: for `N ≤ 1`, or `N` invertible and `a ≠ 0`, the
   coset ideal is radical.
+* `Submodule.ringKrullDim_quotient_waldschmidtCosetIdeal`: the quotient by the coset ideal of
+  `U × μ_N` has dimension `dim U + 1` if `N = 0` and `dim U` otherwise.
 * `Submodule.vanishingIdeal_zeroLocus_waldschmidtCosetIdeal`: over an algebraically closed field,
   for `N ≤ 1`, or `N` invertible and `a ≠ 0`, the coset ideal is the vanishing ideal of its zero
   locus.
@@ -130,11 +141,35 @@ theorem isRadical_waldschmidtCosetIdeal (h : N ≤ 1 ∨ (N : K) ≠ 0 ∧ a ≠
   have hN' : IsUnit (N : R) := by simpa using (isUnit_iff_ne_zero.2 hN).map (C : K →+* R)
   have hsep := Polynomial.separable_X_pow_sub_C_unit hc.unit hN'
   rw [IsUnit.unit_spec] at hsep
-  have he : optionEquivLeft K _ (X none ^ N - C (a ^ N)) =
-      Polynomial.X ^ N - Polynomial.C (C (a ^ N) : R) := by
-    simp [optionEquivLeft_X_none, optionEquivLeft_C]
-  rw [← TauCeti.squarefree_map_iff (optionEquivLeft K (Fin (finrank K U))), he]
+  rw [← TauCeti.squarefree_map_iff (optionEquivLeft K (Fin (finrank K U))),
+    optionEquivLeft_X_none_pow_sub_C]
   exact hsep.squarefree
+
+/-- **The dimension of a coset.** The quotient by the coset ideal of `U × μ_N` has the dimension
+of `U × μ_N`: `dim U + 1` if `N = 0`, and `dim U` otherwise. -/
+theorem ringKrullDim_quotient_waldschmidtCosetIdeal (U : Submodule K (Fin (n + 1) → K))
+    (N : ℕ) (u : Fin (n + 1) → K) (a : K) :
+    ringKrullDim (MvPolynomial (Option (Fin (n + 1))) K ⧸ U.waldschmidtCosetIdeal N u a) =
+      ((Module.finrank K U + if N = 0 then 1 else 0 : ℕ) : WithBot ℕ∞) := by
+  obtain ⟨Ψ, hΨ, hJ⟩ := TauCeti.exists_waldschmidtCosetIdeal_eq_comap U N u a
+  set S := MvPolynomial (Option (Fin (Module.finrank K U))) K
+  -- The ring map `Ψ` of the change of coordinates is onto, so the quotient is
+  -- `K[x₁, …, xₑ, Y] ⧸ (Y^N - a^N)`.
+  have hsurj : Function.Surjective Ψ := fun f ↦ by
+    obtain ⟨D, hD⟩ := f.exists_mem_multiWeightFiltration (TauCeti.waldschmidtWeight _)
+    rw [← hΨ D] at hD
+    obtain ⟨g, -, hg⟩ := hD
+    exact ⟨g, hg⟩
+  set I : Ideal S := Ideal.span {X none ^ N - C (a ^ N)}
+  have hsurj' : Function.Surjective
+      ((Ideal.Quotient.mk I).comp (Ψ : MvPolynomial (Option (Fin (n + 1))) K →+* S)) :=
+    Ideal.Quotient.mk_surjective.comp hsurj
+  have hker : RingHom.ker
+      ((Ideal.Quotient.mk I).comp (Ψ : MvPolynomial (Option (Fin (n + 1))) K →+* S)) =
+      U.waldschmidtCosetIdeal N u a := by
+    rw [hJ, ← RingHom.comap_ker, Ideal.mk_ker]
+  rw [← hker, ringKrullDim_eq_of_ringEquiv (RingHom.quotientKerEquivOfSurjective hsurj'),
+    MvPolynomial.ringKrullDim_quotient_span_X_none_pow_sub_C, Nat.card_fin]
 
 variable [IsAlgClosed K]
 

@@ -29,8 +29,13 @@ This file proves the resulting **zero-derivative principle**: if this derivative
 used for multilinear invariants evaluated along polynomial families, such as the pairing of cyclic
 cocycles with polynomial paths of idempotents.
 
+Along a linear path `x + e y` whose parameter `e` has square zero only the first-order term of the
+expansion remains, over any commutative semiring.
+
 ## Main results
 
+* `MultilinearMap.map_add_smul_of_mul_self_eq_zero`: `f (x + e y) = f x + e f.linearDeriv x y` if
+  `e * e = 0`.
 * `MultilinearMap.apply_eval_algebraMap_eq_of_linearDeriv_eq_zero`: a multilinear map is constant
   along polynomial paths whose Leibniz derivative vanishes identically.
 -/
@@ -40,6 +45,30 @@ public section
 open Polynomial
 
 namespace MultilinearMap
+
+/-- **First-order expansion of a multilinear map.** If `e * e = 0`, then
+`f (x + e y) = f x + e ∑ᵢ f (x₁, …, yᵢ, …, xₙ)`, where the sum is `MultilinearMap.linearDeriv`. -/
+theorem map_add_smul_of_mul_self_eq_zero {ι R N : Type*} {M : ι → Type*}
+    [CommSemiring R] [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)] [AddCommMonoid N] [Module R N]
+    [Fintype ι] [DecidableEq ι] (f : (Π i, M i) →ₘₗ[R] N) {e : R} (he : e * e = 0)
+    (x y : ∀ i, M i) : f (x + e • y) = f x + e • f.linearDeriv x y := by
+  have h (s : Finset ι) : f (s.piecewise (e • y) x) = e ^ s.card • f (s.piecewise y x) := by
+    have hp : s.piecewise (e • y) x = s.piecewise (fun i ↦ e • s.piecewise y x i)
+        (s.piecewise y x) := by
+      ext1 i
+      by_cases hi : i ∈ s <;> simp [hi]
+    rw [hp, f.map_piecewise_smul (fun _ ↦ e), Finset.prod_const, RingHom.id_apply]
+  -- Only the empty set and the singletons contribute to the expansion.
+  rw [add_comm x, f.map_add_univ, ← Finset.sum_subset (Finset.subset_univ
+    (insert ∅ (Finset.univ.map ⟨singleton, Finset.singleton_injective⟩))) fun s _ hs ↦ ?_]
+  · simp [h, Finset.sum_insert, linearDeriv_apply, Finset.smul_sum, Finset.piecewise_singleton]
+  · have hs' : 2 ≤ s.card := by
+      by_contra! hlt
+      obtain hs0 | hs1 : s.card = 0 ∨ s.card = 1 := by omega
+      · simp [Finset.card_eq_zero.mp hs0] at hs
+      · obtain ⟨i, rfl⟩ := Finset.card_eq_one.mp hs1
+        simp at hs
+    rw [h, pow_eq_zero_of_le hs' (by rwa [sq]), zero_smul]
 
 variable {R A M ι : Type*} [Fintype ι] [DecidableEq ι] [Field R] [CharZero R]
   [Semiring A] [Algebra R A] [AddCommGroup M] [Module R M]
