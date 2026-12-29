@@ -80,14 +80,6 @@ namespace PowerSeries
 variable {A B : Type*} [CommRing A] [CommRing B] [Algebra A B] {p : ℕ}
   {σA : A →+* A} {σB : B →+* B} {g : A⟦X⟧}
 
-/-- Applying `σ` and substituting commute with extending the coefficients from `A` to `B`. -/
-private theorem subst_map_map (hσ : σB.comp (algebraMap A B) = (algebraMap A B).comp σA)
-    (hgs : HasSubst g) (F : A⟦X⟧) :
-    (map σB (map (algebraMap A B) F)).subst (map (algebraMap A B) g) =
-      map (algebraMap A B) ((map σA F).subst g) := by
-  rw [map_subst' _ hgs, ← RingHom.comp_apply (map σB),
-    ← map_comp, hσ, map_comp, RingHom.comp_apply]
-
 /-- The constant coefficient of the quotient `h` in Dwork's criterion is `σ(a) / a ^ p`, where the
 unit `a` is the constant coefficient of `f`. So `a ^ (p - 1) h(0)` is inverse to `a σ(a⁻¹)`. -/
 private theorem algebraMap_mul_map_inv_mul_eq_one (hp₀ : p ≠ 0)
@@ -126,7 +118,7 @@ theorem exists_natCast_dvd_sub_one_and_subst_map_eq_pow_mul [Fact p.Prime]
   obtain ⟨v, hv⟩ : IsUnit (F ^ p) := (isUnit_iff_constantCoeff.2 (hF₀ ▸ a.isUnit)).pow p
   obtain ⟨r, hr⟩ := natCast_dvd_pow_sub_subst_map p hσA hgs hg F
   refine ⟨1 - p * r * ↑v⁻¹, ⟨-(r * ↑v⁻¹), by ring⟩, ?_⟩
-  rw [← hFF₀, subst_map_map hσ hgs, ← map_pow, ← map_mul]
+  rw [← hFF₀, ← map_subst_map_of_comp_eq hσ hgs, ← map_pow, ← map_mul]
   congr 1
   have : F ^ p * ↑v⁻¹ = 1 := by rw [← hv, Units.mul_inv]
   linear_combination -hr + (p * r) * this
@@ -140,11 +132,9 @@ private theorem coeff_subst_map_add_X_pow_mul
       algebraMap A B (coeff n ((map σA F).subst g)) +
         algebraMap A B (coeff 1 g) ^ n * σB (constantCoeff u) := by
   have hG₀ : constantCoeff (map (algebraMap A B) g) = 0 := by simp [hg₀]
-  have hord : n ≤ (map σB (X ^ n * u)).order :=
-    nat_le_order _ n fun i hi ↦ by simp [coeff_X_pow_mul', hi.not_ge]
-  rw [map_add, subst_add (.of_constantCoeff_zero' hG₀), map_add,
-    subst_map_map hσ (.of_constantCoeff_zero' hg₀), coeff_map, coeff_subst_eq_mul_pow hG₀ hord]
-  simp [coeff_X_pow_mul', mul_comm]
+  rw [map_add, map_mul, map_pow, map_X, coeff_add_X_pow_mul_subst _ _ hG₀,
+    ← map_subst_map_of_comp_eq hσ (.of_constantCoeff_zero' hg₀)]
+  simp [mul_comm]
 
 /-- The inductive step of Dwork's criterion: for `n ≥ 1` with `p ^ 2 ∣ (coeff 1 g) ^ n`, the
 `n`-th coefficient `b` of `f` lies in `A` once all earlier ones do. If `coeff 1 g = 0`, this needs
