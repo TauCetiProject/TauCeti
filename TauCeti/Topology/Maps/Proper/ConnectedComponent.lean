@@ -27,23 +27,32 @@ namespace Topology.IsClosedEmbedding
 subspace of `s`. The induced map is proper by `IsClosedEmbedding.isProperMap`. -/
 theorem connectedComponentIn_restrictPreimage {X Y : Type*}
     [TopologicalSpace X] [TopologicalSpace Y] {f : X → Y} (hf : IsClosedEmbedding f)
-    {s : Set Y} {x : X} (hx : f x ∈ s) :
+    {s : Set Y} (x : X) :
     IsClosedEmbedding (fun y : connectedComponentIn (f ⁻¹' s) x ↦
       (⟨f y.val, connectedComponentIn_subset (f ⁻¹' s) x y.property⟩ : s)) := by
   let j : connectedComponentIn (f ⁻¹' s) x → f ⁻¹' s := fun y ↦
     ⟨y.val, connectedComponentIn_subset (f ⁻¹' s) x y.property⟩
   have hj : IsEmbedding j := IsEmbedding.subtypeVal.codRestrict _ (fun y ↦
     connectedComponentIn_subset (f ⁻¹' s) x y.property)
-  have hcomponent := connectedComponentIn_eq_image (F := f ⁻¹' s) (x := x) hx
-  have hrange : range j = connectedComponent (⟨x, hx⟩ : f ⁻¹' s) := by
-    ext y
-    constructor
-    · rintro ⟨z, rfl⟩
-      obtain ⟨w, hw, hwz⟩ := hcomponent.subset z.property
-      have hwj : w = j z := Subtype.ext hwz
-      exact hwj ▸ hw
-    · intro hy
-      exact ⟨⟨y.val, hcomponent.symm.subset ⟨y, hy, rfl⟩⟩, rfl⟩
-  exact (hf.restrictPreimage s).comp ⟨hj, hrange.symm ▸ isClosed_connectedComponent⟩
+  refine (hf.restrictPreimage s).comp ⟨hj, ?_⟩
+  by_cases hx : x ∈ f ⁻¹' s
+  · have hcomponent := connectedComponentIn_eq_image hx
+    have hrange : range j = connectedComponent (⟨x, hx⟩ : f ⁻¹' s) := by
+      ext y
+      constructor
+      · rintro ⟨z, rfl⟩
+        obtain ⟨w, hw, hwz⟩ := hcomponent.subset z.property
+        have hwj : w = j z := Subtype.ext hwz
+        exact hwj ▸ hw
+      · intro hy
+        exact ⟨⟨y.val, hcomponent.symm.subset ⟨y, hy, rfl⟩⟩, rfl⟩
+    rw [hrange]
+    exact isClosed_connectedComponent
+  · have hrange : range j = ∅ := by
+      rw [eq_empty_iff_forall_notMem]
+      rintro _ ⟨y, rfl⟩
+      exact (connectedComponentIn_eq_empty hx).subset y.property
+    rw [hrange]
+    exact isClosed_empty
 
 end Topology.IsClosedEmbedding
