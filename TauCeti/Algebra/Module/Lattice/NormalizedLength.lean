@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import TauCeti.Algebra.Module.Lattice
 public import TauCeti.Analysis.Normed.Ring.Ultra
+import TauCeti.Analysis.Normed.Ring.IntegralScalars
 
 /-!
 # The normalized length of two lattices at a place
@@ -44,6 +45,10 @@ attains the bound.
   for a multiplicative norm,
   multiplicativity of the norm and additivity of the length along three lattices, with no
   inclusion among them.
+* `Submodule.latticeDetNorm_eq_one_iff_of_le`: determinant norm one detects equality of nested
+  lattices.
+* `Submodule.normalizedLength_eq_normalizedLength_iff_of_le`: for `ℓ > 1`, the lengths of nested
+  lattices measured against the same lattice agree exactly when the nested lattices coincide.
 * `Submodule.latticeDetNorm_anti_left`, `Submodule.normalizedLength_mono_left`: for `N ≤ P`,
   `latticeDetNorm place P M ≤ latticeDetNorm place N M` and `len(N/M) ≤ len(P/M)`; with
   `Submodule.normalizedLength_nonneg`, `len(N/M) ≥ 0` for `M ≤ N`.
@@ -239,6 +244,37 @@ theorem exists_exp_neg_le_norm_det_iff {ℓ : ℕ} (hℓ : 1 < ℓ) {t : ℝ} :
 
 variable [NormMulClass F]
 
+/-- For nested free full lattices, the determinant norm is one exactly when they coincide. -/
+theorem latticeDetNorm_eq_one_iff_of_le (hMN : M ≤ N) :
+    latticeDetNorm place N M = 1 ↔ M = N := by
+  refine ⟨fun h ↦ le_antisymm hMN ?_, ?_⟩
+  swap
+  · rintro rfl
+    exact latticeDetNorm_self
+  let e := (nonempty_linearEquiv_of_isFullLattice K N M).some
+  let a := (inclusion hMN).comp e.toLinearMap
+  let d : place.integralScalarSubring := LinearMap.det a
+  let u := LinearEquiv.det (e.extendOfIsFullLattice (K := K))
+  have hu : (u : K) = (d : K) := calc
+    (u : K) = LinearMap.det (e.extendOfIsFullLattice (K := K)).toLinearMap :=
+      LinearEquiv.coe_det _
+    _ = algebraMap place.integralScalarSubring K d :=
+      LinearMap.det_eq_algebraMap_det_of_isFullLattice _ a fun x ↦ by
+        dsimp only [a]
+        rw [LinearEquiv.coe_toLinearMap, e.extendOfIsFullLattice_apply, LinearMap.comp_apply,
+          coe_inclusion, LinearEquiv.coe_toLinearMap]
+    _ = (d : K) := rfl
+  have hn : ‖place (u : K)‖ = 1 := by
+    simpa only [latticeDetNorm_eq e, u, LinearEquiv.coe_det] using h
+  have hunit : IsUnit d :=
+    (place.isUnit_integralScalarSubring_iff_isUnit_and_norm_eq_one).mpr
+      ⟨hu ▸ u.isUnit, hu ▸ hn⟩
+  have := IsLattice.finite K N
+  have ha : Function.Surjective (inclusion hMN ∘ e) :=
+    ((Module.End.isUnit_iff a).mp ((LinearMap.isUnit_iff_isUnit_det a).mpr hunit)).surjective
+  rw [← comap_subtype_eq_top, ← range_inclusion M N hMN, LinearMap.range_eq_top]
+  exact ha.of_comp
+
 /-- **Multiplicativity.** For a multiplicative norm and free full lattices `N`, `M`, `P`, with no
 inclusion among them,
 `latticeDetNorm place N M * latticeDetNorm place M P = latticeDetNorm place N P`. -/
@@ -257,5 +293,19 @@ theorem normalizedLength_add_normalizedLength (ℓ : ℕ) :
   simp only [normalizedLength_def]
   rw [← latticeDetNorm_mul_latticeDetNorm (N := N) (M := M) (P := P),
     Real.logb_mul latticeDetNorm_pos.ne' latticeDetNorm_pos.ne', neg_add]
+
+/-- For `ℓ > 1`, the lengths of two nested free full lattices measured against the same reference
+lattice agree exactly when the nested lattices coincide. -/
+theorem normalizedLength_eq_normalizedLength_iff_of_le {ℓ : ℕ} (hℓ : 1 < ℓ) (hNP : N ≤ P) :
+    normalizedLength place N M ℓ = normalizedLength place P M ℓ ↔ N = P := by
+  rw [← normalizedLength_add_normalizedLength (N := P) (M := N) (P := M) (place := place) ℓ,
+    right_eq_add]
+  constructor
+  · intro h
+    rw [normalizedLength_def, neg_eq_zero] at h
+    exact (latticeDetNorm_eq_one_iff_of_le hNP).mp
+      (Real.eq_one_of_pos_of_logb_eq_zero (by exact_mod_cast hℓ) latticeDetNorm_pos h)
+  · rintro rfl
+    exact normalizedLength_self ℓ
 
 end Submodule
