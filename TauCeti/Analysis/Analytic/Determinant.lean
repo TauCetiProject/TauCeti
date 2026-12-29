@@ -53,8 +53,8 @@ theorem AnalyticAt.apply_eq_zero_of_analyticOrderAt_det_lt {𝕜 ι : Type*}
   by_contra hi
   -- Cramer's rule: `det A * c i` is a combination of the entries of `A *ᵥ c`.
   have hcramer (z : 𝕜) : (A z).det * c z i = ∑ j, (A z).adjugate i j * (A z).mulVec (c z) j := by
-    rw [← smul_eq_mul, ← Pi.smul_apply, ← Matrix.one_mulVec (c z), ← Matrix.smul_mulVec,
-      ← Matrix.adjugate_mul, ← Matrix.mulVec_mulVec, Matrix.one_mulVec, Matrix.mulVec, dotProduct]
+    rw [← Matrix.mulVec_apply_eq_sum]
+    simp [Matrix.mulVec_mulVec, Matrix.adjugate_mul, Matrix.smul_mulVec]
   have hO : (fun z ↦ (A z).det * c z i) =O[nhds z₀] fun z ↦ (z - z₀) ^ n := by
     simp_rw [hcramer]
     refine Asymptotics.IsBigO.fun_sum fun j _ ↦ ?_

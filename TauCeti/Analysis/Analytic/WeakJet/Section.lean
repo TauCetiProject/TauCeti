@@ -155,31 +155,6 @@ theorem apply_mem_weakJetFamilies {s : P → V} (hE : ∀ v, (fun x ↦ E x v) �
     (hs : s ∈ analyticSections 𝕜 V a) : (fun x ↦ E x (s x)) ∈ L.weakJetFamilies a :=
   apply_mem_of_mem_analyticSections (fun _ hf _ hφ ↦ smul_mem_weakJetFamilies hf hφ) hE hs
 
-omit [CompleteSpace 𝕜] in
-/-- A function that is analytic on a preconnected set `S` and does not vanish at some point of `S`
-has finite order at `a ∈ S` along some line through `a`. If `𝕜` does not have characteristic zero,
-then it is totally disconnected, the function is constant on `S`, and the order is `0`. -/
-private theorem exists_eq_analyticOrderAt_line {g : P → 𝕜} {S : Set P} (hg : AnalyticOnNhd 𝕜 g S)
-    (hS : IsPreconnected S) (ha : a ∈ S) {b : P} (hb : b ∈ S) (hgb : g b ≠ 0) :
-    ∃ (y : P) (m : ℕ), (m : ℕ∞) = analyticOrderAt (fun t : 𝕜 ↦ g (a + t • y)) 0 ∧
-      (CharZero 𝕜 ∨ m = 0) := by
-  by_cases hchar : CharZero 𝕜
-  · have hne : ¬ g =ᶠ[𝓝 a] 0 := fun h0 ↦
-      hgb (hg.eqOn_zero_of_preconnected_of_eventuallyEq_zero hS ha h0 hb)
-    rw [(hg a ha).eventuallyEq_zero_iff_forall_eventuallyEq_zero_comp_add_smul] at hne
-    push Not at hne
-    obtain ⟨y, hy⟩ := hne
-    obtain ⟨m, hm⟩ := ENat.ne_top_iff_exists.1 fun h ↦ hy (analyticOrderAt_eq_top.1 h)
-    exact ⟨y, m, hm, .inl hchar⟩
-  · have : IsUltrametricDist 𝕜 := IsUltrametricDist.isUltrametricDist_of_isNonarchimedean_norm <|
-      by_contra fun h ↦ hchar <|
-        (NormedField.toAbsoluteValue 𝕜).charZero_of_not_isNonarchimedean h
-    have hab : g a = g b := (hS.image g hg.continuousOn).subsingleton
-      (Set.mem_image_of_mem g ha) (Set.mem_image_of_mem g hb)
-    refine ⟨0, 0, ?_, .inr rfl⟩
-    rw [Nat.cast_zero, eq_comm, analyticOrderAt_eq_zero]
-    exact .inr (by simpa [hab] using hgb)
-
 /-- **Finitely many jets detect the value of a section.** Let `E x : V → W` be a family of linear
 maps on a finite-dimensional space `V` that is analytic on a preconnected set `S` when tested on a
 separating space `L` of functionals, and suppose that `E b` is injective for one `b ∈ S`. Then for
@@ -203,9 +178,20 @@ theorem exists_forall_weakJet_eq_zero_imp_apply_eq_zero [FiniteDimensional 𝕜 
     ext i j
     simpa [A, Matrix.one_apply, Finsupp.single_apply, eq_comm] using
       LinearMap.congr_fun (hℓ i) (v j)
-  -- Its determinant has finite order `m` along some line through `a`.
-  obtain ⟨y, m, hm, hchar⟩ := exists_eq_analyticOrderAt_line (g := fun x ↦ (A x).det)
-    (fun x hx ↦ AnalyticAt.matrix_det fun i j ↦ hA i j x hx) hS ha hb (by simp [hAb])
+  have hdet : AnalyticOnNhd 𝕜 (fun x ↦ (A x).det) S := fun x hx ↦
+    AnalyticAt.matrix_det fun i j ↦ hA i j x hx
+  -- The determinant has finite order `m` along some line through `a`. If `𝕜` does not have
+  -- characteristic zero, then it is totally disconnected, and the determinant is constant on `S`.
+  obtain ⟨y, m, hm, hchar⟩ : ∃ (y : P) (m : ℕ),
+      (m : ℕ∞) = analyticOrderAt (fun t : 𝕜 ↦ (A (a + t • y)).det) 0 ∧ (CharZero 𝕜 ∨ m = 0) := by
+    by_cases hchar : CharZero 𝕜
+    · obtain ⟨y, hy⟩ := hdet.exists_analyticOrderAt_comp_add_smul_ne_top hS ha hb (by simp [hAb])
+      exact ⟨y, _, ENat.natCast_toNat hy, .inl hchar⟩
+    · have : IsUltrametricDist 𝕜 := IsUltrametricDist.isUltrametricDist_of_isNonarchimedean_norm <|
+        by_contra (hchar <| (NormedField.toAbsoluteValue 𝕜).charZero_of_not_isNonarchimedean ·)
+      have hab : (A a).det = (A b).det := (hS.image _ hdet.continuousOn).subsingleton
+        (Set.mem_image_of_mem _ ha) (Set.mem_image_of_mem _ hb)
+      exact ⟨0, 0, (analyticOrderAt_eq_zero.2 (.inr (by simp [hab, hAb]))).symm, .inr rfl⟩
   have hAy (i j) : AnalyticAt 𝕜 (fun t : 𝕜 ↦ A (a + t • y) i j) 0 := (hA i j a ha).comp_add_smul y
   refine ⟨y, m + 1, fun s hs hjet ↦ v.ext_elem fun j ↦ ?_⟩
   have hc (j) : AnalyticAt 𝕜 (fun t : 𝕜 ↦ v.repr (s (a + t • y)) j) 0 :=
@@ -221,10 +207,10 @@ theorem exists_forall_weakJet_eq_zero_imp_apply_eq_zero [FiniteDimensional 𝕜 
       · exact (forall_weakJet_eq_zero_iff hL y (m + 1) _).1 hjet _ (hℓL i)
       -- For `m = 0` the only condition is that `E a (s a)` vanishes.
       have h0 : E a (s a) = 0 := (weakJet_zero hL y _).symm.trans (hjet 0 one_pos)
-      rw [zero_add, Nat.cast_one, Order.one_le_iff_pos, pos_iff_ne_zero,
-        analyticOrderAt_ne_zero]
-      exact ⟨(Submodule.analyticAt_of_mem_weakJetFamilies
-        (apply_mem_weakJetFamilies hEa hs) (hℓL i)).comp_add_smul y, by simp [h0]⟩
+      rw [zero_add]
+      exact_mod_cast Order.one_le_iff_pos.2 (pos_iff_ne_zero.2 (analyticOrderAt_ne_zero.2
+        ⟨(Submodule.analyticAt_of_mem_weakJetFamilies (apply_mem_weakJetFamilies hEa hs)
+          (hℓL i)).comp_add_smul y, by simp [h0]⟩))
   simpa using congrFun hc0 j
 
 end Detection

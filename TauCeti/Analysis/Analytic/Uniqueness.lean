@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Analytic.Basic
+public import Mathlib.Analysis.Analytic.Order
 public import Mathlib.Analysis.Calculus.ContDiff.FTaylorSeries
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Topology.Baire.Lemmas
@@ -40,7 +41,9 @@ connectedness: this is the local step of the identity principle.
 Over any nontrivially normed field, a function analytic at `p` vanishes on a neighbourhood of `p`
 exactly when its restriction `t ↦ f (p + t • v)` to every line through `p` vanishes on a
 neighbourhood of `0`: the coefficients of the restrictions are the diagonal values `q n (v, …, v)`
-of the power series `q` of `f` at `p`, and these determine the sum of `q`.
+of the power series `q` of `f` at `p`, and these determine the sum of `q`. So a function that is
+analytic on a preconnected set and not identically zero there has finite order along some line
+through each point of the set (`AnalyticOnNhd.exists_analyticOrderAt_comp_add_smul_ne_top`).
 
 Over a characteristic-zero normed field and into a complete codomain,
 `HasFPowerSeriesOnBall.hasSum_iteratedFDeriv` expresses a germ analytic at `p` on a ball around `p`
@@ -252,6 +255,16 @@ theorem AnalyticAt.eventuallyEq_zero_iff_forall_eventuallyEq_zero_comp_add_smul 
   have := hq.hasSum_sub hy
   simp only [hqv] at this
   exact this.unique hasSum_zero
+
+/-- A function that is analytic on a preconnected set `U` and does not vanish at some point of `U`
+has finite order at each `x ∈ U` along some line through `x`. -/
+theorem AnalyticOnNhd.exists_analyticOrderAt_comp_add_smul_ne_top {f : E → F} {U : Set E}
+    (hf : AnalyticOnNhd 𝕜 f U) (hU : IsPreconnected U) {x y : E} (hx : x ∈ U) (hy : y ∈ U)
+    (hfy : f y ≠ 0) : ∃ v : E, analyticOrderAt (fun t : 𝕜 ↦ f (x + t • v)) 0 ≠ ⊤ := by
+  by_contra! h
+  have h0 := (hf x hx).eventuallyEq_zero_iff_forall_eventuallyEq_zero_comp_add_smul.2
+    fun v ↦ analyticOrderAt_eq_top.1 (h v)
+  exact hfy (hf.eqOn_zero_of_preconnected_of_eventuallyEq_zero hU hx h0 hy)
 
 end NontriviallyNormedField
 
