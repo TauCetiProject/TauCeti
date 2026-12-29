@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.FilteredAlgebra
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology
 import TauCeti.Analysis.LocallyConvex.Barrelled
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Analysis.Pseudodifferential.Manifold.Topology.Compact
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology.Localization
 import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
@@ -55,13 +57,15 @@ All declarations are in the namespace `TauCeti.sectionClassicalPseudodifferentia
 * `instFirstCountableTopology` and `instCompleteSpace`: the operators of order `m` form a Fréchet
   space. They are Hausdorff over every manifold modelled on `ℝⁿ`, `n ≠ 0` (`instT2Space`, in
   `TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology`).
-* `continuous_coe_apply`: the values `(P u)(x)` depend continuously on `P`.
 * `continuous_sectionChartSobolevExtension`: the extension to Sobolev spaces is continuous for the
   operator norm.
 * `continuous_of_forall_continuous_toSectionChartSobolevSpace` and
   `continuous_of_continuous_sectionChartSobolevExtension`: automatic continuity of linear maps from
   Fréchet spaces, tested on smooth sections in one Sobolev space, or in one Sobolev operator norm.
 * `continuous_comp`: composition is jointly continuous.
+* `instContinuousMul` and `continuous_pow_of_continuous`: multiplication of operators of order `0`
+  is jointly continuous, and the powers `P ^ k`, of order `k m`, of a continuous family are
+  continuous.
 
 ## References
 
@@ -119,40 +123,11 @@ theorem exists_forall_eq_sum_comp_entry_comp :
           (entry (trivializationAt V E (x a)) (θ a) (hθ a) (v a) (trivializationAt W F (y a)) (χ a)
             (hχ a) (ℓ' a) P).val ∘ₗ
           (trivializationAt V E (x a)).cutoffFrameCoeff (ρ a) (hρ a) (ℓ a) := by
-  let b := finBasis ℂ V
-  let b' := finBasis ℂ W
-  obtain ⟨κ, _, x, ρ, θ, hρ, hθ, hE⟩ :=
-    isCompact_univ.exists_sum_sum_cutoffFrameCoeff_smul_cutoffFrameSection_apply
-      (I := 𝓘(ℝ, CoordinateSpace n)) (F := E) b
-  obtain ⟨κ', _, y, χ, θ', hχ, hθ', hF⟩ :=
-    isCompact_univ.exists_sum_sum_cutoffFrameCoeff_smul_cutoffFrameSection_apply
-      (I := 𝓘(ℝ, CoordinateSpace n)) (F := F) b'
-  refine ⟨(κ' × κ) × (Fin (finrank ℂ W) × Fin (finrank ℂ V)), inferInstance, fun a ↦ x a.1.2,
-    fun a ↦ y a.1.1, fun a ↦ ρ a.1.2, fun a ↦ θ a.1.2, fun a ↦ χ a.1.1, fun a ↦ hρ _,
-    fun a ↦ hθ _, fun a ↦ hχ _, fun a ↦ b a.2.2,
-    fun a ↦ (b.coord a.2.2).toContinuousLinearMap, fun a ↦ (b'.coord a.2.1).toContinuousLinearMap,
-    fun a ↦ (trivializationAt W F (y a.1.1)).cutoffFrameSection (θ' a.1.1) (hθ' _) (b' a.2.1),
-    fun P ↦ LinearMap.ext fun u ↦ ?_⟩
-  -- Expand `u` and `P u` in the cut-off frames; the coefficients of `P u` are sums of entries.
-  have hu := ContMDiffSection.ext fun z ↦ hE u z (mem_univ z)
-  have hP := ContMDiffSection.ext fun z ↦ hF (P.val u) z (mem_univ z)
-  have hcoeff (i : κ') (l : Fin (finrank ℂ W)) :
-      ∑ j, ∑ k, sectionEntry (trivializationAt V E (x j)) (θ j) (hθ j) (b k)
-          (trivializationAt W F (y i)) (χ i) (hχ i) (b'.coord l).toContinuousLinearMap P.val
-          ((trivializationAt V E (x j)).cutoffFrameCoeff (ρ j) (hρ j)
-            (b.coord k).toContinuousLinearMap u) =
-        (trivializationAt W F (y i)).cutoffFrameCoeff (χ i) (hχ i)
-          (b'.coord l).toContinuousLinearMap (P.val u) := by
-    conv_rhs => rw [← hu]
-    simp only [map_sum, sectionEntry_apply_eq_cutoffFrameCoeff]
-  refine hP.symm.trans ?_
-  simp only [Fintype.sum_prod_type, LinearMap.sum_apply, LinearMap.comp_apply, coe_entry_apply,
-    LinearMap.coe_restrictScalars, LinearMap.toSpanSingleton_apply]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun l _ ↦ ?_
-  rw [← hcoeff i l]
-  simp only [Finset.sum_smul]
+  obtain ⟨α, _, x, y, ρ, θ, χ, hρ, hθ, hχ, v, ℓ, ℓ', σ, h⟩ :=
+    exists_forall_apply_eq_sum_entry_apply_smul n V E W F (M := M) isCompact_univ isCompact_univ
+  exact ⟨α, inferInstance, x, y, ρ, θ, χ, hρ, hθ, hχ, v, ℓ, ℓ', σ, fun P ↦ LinearMap.ext fun u ↦
+    ContMDiffSection.ext fun z ↦ by
+      simpa [LinearMap.sum_apply] using h P u (fun z hz ↦ (hz (mem_univ z)).elim) z (mem_univ z)⟩
 
 variable [NeZero n]
 
@@ -197,29 +172,6 @@ instance instCompleteSpace :
   let ⟨_, _, _, hS⟩ := exists_isClosedEmbedding n V E W F m
   (completeSpace_iff_isComplete_range (AddMonoidHom.isUniformInducing_of_isInducing
     hS.isInducing)).2 hS.isClosed_range.isComplete
-
-/-- **The values of an operator between bundles depend continuously on it.** Over a compact manifold
-modelled on `ℝⁿ`, `n ≠ 0`, for a smooth section `u` of `E` and a point `x`, the value `(P u)(x)` in
-the fibre of `F` is a continuous function of the classical pseudodifferential operator `P` of order
-`m`. -/
-theorem continuous_coe_apply (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (x : M) :
-    Continuous fun P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E)
-        (W := W) (F := F) m ↦ P.val u x := by
-  obtain ⟨α, _, a, b, ρ, θ, χ, hρ, hθ, hχ, v, ℓ, ℓ', σ, h⟩ :=
-    exists_forall_eq_sum_comp_entry_comp n V E W F
-  -- Finitely many matrix entries, operators on functions, determine `P`.
-  have := VectorBundle.continuousSMul ℂ W F x
-  have := VectorBundle.isTopologicalAddGroup ℂ W F x
-  have hP (P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W)
-      (F := F) m) : P.val u x = ∑ i, (entry (trivializationAt V E (a i)) (θ i) (hθ i) (v i)
-        (trivializationAt W F (b i)) (χ i) (hχ i) (ℓ' i) P).val
-          ((trivializationAt V E (a i)).cutoffFrameCoeff (ρ i) (hρ i) (ℓ i) u) x • σ i x := by
-    conv_lhs => rw [h P]
-    simp [LinearMap.sum_apply]
-  simp only [hP]
-  exact continuous_finsetSum _ fun i _ ↦
-    ((classicalPseudodifferentialOperators.continuous_apply_of_hasCompactSupport
-      (.of_compactSpace _) x).comp (continuous_entry _ _ _ _ _ _ _ _)).smul continuous_const
 
 /-! ### Sobolev operator norms -/
 
@@ -386,5 +338,30 @@ theorem continuous_comp {U : Type*} [NormedAddCommGroup U] [NormedSpace ℂ U]
           (F := F) m' ↦
         sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem P.property hφ hχφ
           (sub_self m).ge (Q.val u)
+
+/-- The classical pseudodifferential operators on the sections of `E`, by their order. -/
+local notation "Ψ" => sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E)
+  (W := V) (F := E)
+
+/-- Composition of classical pseudodifferential operators of order `0` is jointly continuous. -/
+instance instContinuousMul : ContinuousMul (Ψ 0) where
+  continuous_mul := (continuous_mk_congr (add_zero 0) continuous_comp).congr fun _ ↦
+    Subtype.ext (coe_mul_eq_comp _ _)
+
+/-- The powers `P x ^ k`, `k : ℕ`, of a continuous family of classical pseudodifferential operators
+of order `m` form a continuous family of operators of order `k m`, on a compact manifold. -/
+theorem continuous_pow_of_continuous {X : Type*} [TopologicalSpace X]
+    {P : X → Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hP : ∀ x, P x ∈ Ψ m) (hc : Continuous fun x ↦ (⟨P x, hP x⟩ : Ψ m)) (k : ℕ) :
+    Continuous fun x ↦ (⟨P x ^ k, pow_mem_sectionClassicalPseudodifferentialOperators (hP x) k⟩ :
+      Ψ (k * m)) := by
+  induction k with
+  | zero =>
+    simp only [pow_zero]
+    exact continuous_of_const fun _ _ ↦ rfl
+  | succ k ih =>
+    simp only [pow_succ, Module.End.mul_eq_comp]
+    exact continuous_mk_congr (m := k * m + m) (by push_cast; ring)
+      (continuous_comp.comp (ih.prodMk hc))
 
 end TauCeti.sectionClassicalPseudodifferentialOperators

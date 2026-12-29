@@ -69,6 +69,9 @@ vector bundle.
 * `Bundle.Trivialization.norm_symmL_comp_continuousLinearMapAt_le`: the identification of two
   fibres with the same coordinates has operator norm at most `r` if it stretches norms by at most
   the factor `r`.
+* `TauCeti.IsContinuousFiberNorm.eventually_norm_symmL_comp_continuousLinearMapAt_le`: for a
+  continuous fibre norm, the identifications of the fibres over `x₀` and over a nearby point with
+  the same coordinates have operator norm at most `r`, for any prescribed `r > 1`.
 * `Bundle.Trivialization.exists_norm_mul_norm_continuousLinearMapAt_le`: over a linear
   trivialization, a continuous linear map of the coordinates, cut off by a continuous compactly
   supported function, is bounded by a constant times the fibre norm.
@@ -379,6 +382,20 @@ theorem norm_symmL_comp_continuousLinearMapAt_le [NormedSpace ℝ F] [∀ x, Nor
   · simp [e.linearMapAt_def_of_notMem hb', mul_nonneg hr (norm_nonneg v)]
 
 end Bundle.Trivialization
+
+/-- Near a point `x₀` of the base set of a trivialization `e` of the atlas, the identifications of
+the fibres over `x` and over `x₀` with the same coordinates in `e` have operator norm at most `r`,
+in both directions, for any prescribed `r > 1`. -/
+theorem TauCeti.IsContinuousFiberNorm.eventually_norm_symmL_comp_continuousLinearMapAt_le
+    [NormedSpace ℝ F] [∀ x, NormedSpace ℝ (E x)] [FiberBundle F E] [VectorBundle ℝ F E]
+    (h : IsContinuousFiberNorm F E fun b ↦ normSeminorm ℝ (E b)) (e : Trivialization F (π F E))
+    [MemTrivializationAtlas e] {x₀ : B} (hx₀ : x₀ ∈ e.baseSet) {r : ℝ} (hr : 1 < r) :
+    ∀ᶠ x in 𝓝 x₀, x ∈ e.baseSet ∧ ‖e.symmL ℝ x ∘L e.continuousLinearMapAt ℝ x₀‖ ≤ r ∧
+      ‖e.symmL ℝ x₀ ∘L e.continuousLinearMapAt ℝ x‖ ≤ r := by
+  have hr0 : 0 ≤ r := zero_le_one.trans hr.le
+  filter_upwards [e.open_baseSet.mem_nhds hx₀, h.eventually_le_mul_of_mem e hx₀ hr] with x hx hle
+  exact ⟨hx, e.norm_symmL_comp_continuousLinearMapAt_le hr0 fun v ↦ (hle v).1,
+    e.norm_symmL_comp_continuousLinearMapAt_le hr0 fun v ↦ (hle v).2⟩
 
 section FiniteDimensional
 

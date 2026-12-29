@@ -70,7 +70,14 @@ variable {K L : SSet.{u}}
 
 /-- A map `f : K ⟶ L` of simplicial sets is *final* if, for every vertex `y` of `L`, the fibre
 product `K ×_L L_{y/}` of `f` with the projection from the coslice under `y` is weakly
-contractible. -/
+contractible.
+
+This is a characterization used as the definition. Lurie calls `f` cofinal when, for every right
+fibration `X ⟶ L`, restriction along `f` is a homotopy equivalence `Map_L(L, X) ⟶ Map_L(K, X)`
+(HTT Definition 4.1.1.1). When `L` is a quasicategory the two notions agree (HTT Theorem 4.1.3.1),
+which is not proved here. For other targets they can differ: the inclusion of the vertex `2` into
+the horn `Λ[2, 1]` is cofinal in the sense of Lurie, but it is not final in the present sense, since
+the horn has no edge from `0` to `2`. -/
 def IsFinal (f : K ⟶ L) : Prop :=
   ∀ y : L _⦋0⦌, IsWeaklyContractible (comma f y)
 

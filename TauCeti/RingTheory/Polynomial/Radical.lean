@@ -37,6 +37,8 @@ occurring once; for `f = 0`, `radical 0 = 1`.
   fraction field `K`, if `f` splits in a field extension `L` of `K`, then `f` has exactly
   `deg(radical f)` distinct roots in `L`. The image of `radical f` is separable and splits, so its
   roots are distinct and number its degree, and they are the distinct roots of `f`.
+* `Polynomial.natDegree_radical_eq_zero_iff`: over such a ring `R`, `radical f` is constant exactly
+  when `f` is, since `radical f ∣ f ∣ radical f ^ n` for `f ≠ 0`.
 
 Over a field `k`, the prime factors in `radical f` are normalized, that is monic, so `radical f` is
 monic (`Polynomial.monic_radical`), and a polynomial is its own radical exactly when it is monic
@@ -123,6 +125,21 @@ theorem card_roots_toFinset_map_eq_natDegree_radical {R : Type*} [CommRing R]
   rw [← roots_toFinset_map_radical f (algebraMap R L),
     Multiset.toFinset_card_of_nodup (nodup_roots (separable_map_radical f K L)),
     ← hsplit.natDegree_eq_card_roots, natDegree_map_eq_of_injective hinj]
+
+/-- Let `R` be a commutative ring equipped with normalization and unique factorization. The radical
+of `f : R[X]` is constant exactly when `f` is: `radical f ∣ f ∣ radical f ^ n` for `f ≠ 0`, and
+`radical 0 = 1`. -/
+theorem natDegree_radical_eq_zero_iff {R : Type*} [CommRing R] [NormalizationMonoid R]
+    [UniqueFactorizationMonoid R] {f : R[X]} :
+    (radical f).natDegree = 0 ↔ f.natDegree = 0 := by
+  rcases eq_or_ne f 0 with rfl | hf
+  · simp
+  have : Nontrivial R[X] := nontrivial_of_ne f 0 hf
+  obtain ⟨n, hn⟩ := exists_dvd_radical_self_pow hf
+  refine ⟨fun h ↦ Nat.eq_zero_of_le_zero ?_, fun h ↦ Nat.eq_zero_of_le_zero ?_⟩
+  · exact (natDegree_le_of_dvd hn (pow_ne_zero n radical_ne_zero)).trans
+      (natDegree_pow_le.trans (by rw [h, mul_zero]))
+  · exact h ▸ natDegree_le_of_dvd radical_dvd_self hf
 
 section Field
 

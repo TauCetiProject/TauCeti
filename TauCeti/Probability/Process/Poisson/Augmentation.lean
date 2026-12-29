@@ -33,7 +33,8 @@ See also the analogous Brownian results in `TauCeti.Probability.BrownianMotion.U
 (`TauCeti.Probability.IsFilteredPreBrownianReal.rightCont`, `nullAugment`) and
 `TauCeti.Probability.BrownianMotion.RightContinuity`
 (`ProbabilityTheory.IsBrownianReal.indep_shift_rightCont_natural`,
-`rightCont_natural_le_nullAugment`, `isRightContinuous_nullAugment_natural`).
+`ProbabilityTheory.IsPreBrownianReal.rightCont_natural_le_nullAugment` and
+`ProbabilityTheory.IsPreBrownianReal.isRightContinuous_nullAugment_natural`).
 
 ## References
 

@@ -375,6 +375,18 @@ theorem conjWirtingerDeriv_const_smul {g : V → W} {x : V} (c : ℂ) :
   simp only [conjWirtingerDeriv_apply, fderiv_const_smul_field c, Pi.smul_apply, smul_apply]
   module
 
+/-- The conjugate Wirtinger derivative commutes with pointwise multiplication by a complex
+constant. -/
+theorem conjWirtingerDeriv_fun_const_smul {g : V → W} {x : V} (c : ℂ) :
+    conjWirtingerDeriv (fun y ↦ c • g y) x = c • conjWirtingerDeriv g x :=
+  conjWirtingerDeriv_const_smul c
+
+/-- The conjugate Wirtinger derivative of a complex-valued function commutes with pointwise
+multiplication by a complex constant. -/
+theorem conjWirtingerDeriv_const_mul {g : V → ℂ} {x : V} (c : ℂ) :
+    conjWirtingerDeriv (fun y ↦ c * g y) x = c • conjWirtingerDeriv g x :=
+  conjWirtingerDeriv_fun_const_smul c
+
 /-- The Wirtinger derivative commutes with multiplication by a complex constant. -/
 theorem wirtingerDeriv_const_smul {g : V → W} {x : V} (c : ℂ) :
     wirtingerDeriv (c • g) x = c • wirtingerDeriv g x := by

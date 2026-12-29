@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.LinearAlgebra.LinearIndependent.Basic
 import Mathlib.MeasureTheory.Integral.CircleIntegral
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 public import TauCeti.Analysis.SpecialFunctions.Complex.Exp.NegOfRealMulI
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arccos
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoMulIntMulPi
@@ -26,8 +27,9 @@ strict triangle inequalities hold (`TauCeti.IsLiquidWeights`); liquid weights ar
 `G_w(d) = (4π²)⁻¹ ∫∫_{[0,2π]²} e^{i(d₁θ + d₂φ)} / P_w(θ, φ) dθ dφ` (`TauCeti.lozengeKernel`),
 the formula by which the references define the infinite inverse Kasteleyn kernel. It is a Bochner
 integral, so it is defined for all `w` and equals `0` when `1 / P_w` is not integrable on the
-torus. This file does not prove the identities making `G_w` an inverse of the Kasteleyn matrix,
-nor the integrability of `1 / P_w` for liquid weights, where `P_w` has zeros.
+torus. Its values are real (`TauCeti.lozengeKernel_im`). This file does not prove the identities
+making `G_w` an inverse of the Kasteleyn matrix, nor the integrability of `1 / P_w` for liquid
+weights, where `P_w` has zeros.
 
 The main result locates the zeros of `P_w` for liquid `w`
 (`TauCeti.lozengeCharFun_eq_zero_iff`): modulo `2π` in each variable they are exactly
@@ -159,6 +161,68 @@ theorem lozengeCharFun_im (w₁ w₂ w₃ θ φ : ℝ) :
     exp_ofReal_mul_I_im, exp_neg_ofReal_mul_I_im]
   ring
 
+open scoped ComplexConjugate in
+/-- Reflecting both angles in `π` conjugates `P_w`, since the weights are real. -/
+theorem lozengeCharFun_two_pi_sub (w₁ w₂ w₃ θ φ : ℝ) :
+    lozengeCharFun w₁ w₂ w₃ (2 * Real.pi - θ) (2 * Real.pi - φ) =
+      conj (lozengeCharFun w₁ w₂ w₃ θ φ) := by
+  apply Complex.ext
+  · simp [Real.cos_two_pi_sub]
+  · simp [Real.sin_two_pi_sub]
+    ring
+
+open scoped ComplexConjugate in
+/-- **The kernel `G_w` is real**: `G_w(d)` is its own complex conjugate, for all real weights,
+because the reflection `(θ, φ) ↦ (2π − θ, 2π − φ)` of the torus conjugates the integrand. -/
+@[simp]
+theorem conj_lozengeKernel (w₁ w₂ w₃ : ℝ) (d : ℤ × ℤ) :
+    conj (lozengeKernel w₁ w₂ w₃ d) = lozengeKernel w₁ w₂ w₃ d := by
+  let F : ℝ × ℝ → ℂ := fun p =>
+    exp ((d.1 * p.1 + d.2 * p.2 : ℝ) * I) / lozengeCharFun w₁ w₂ w₃ p.1 p.2
+  let r : ℝ × ℝ → ℝ × ℝ := Prod.map (2 * Real.pi - ·) (2 * Real.pi - ·)
+  have hF (p : ℝ × ℝ) : F (r p) = conj (F p) := by
+    simp only [F, r, Prod.map_fst, Prod.map_snd, lozengeCharFun_two_pi_sub, map_div₀]
+    congr 1
+    have h : (d.1 * (2 * Real.pi - p.1) + d.2 * (2 * Real.pi - p.2) : ℝ) =
+        ((d.1 + d.2 : ℤ) : ℝ) * (2 * Real.pi) - (d.1 * p.1 + d.2 * p.2) := by
+      push_cast
+      ring
+    rw [h]
+    apply Complex.ext
+    · rw [exp_ofReal_mul_I_re, Real.cos_int_mul_two_pi_sub, conj_re, exp_ofReal_mul_I_re]
+    · rw [exp_ofReal_mul_I_im, Real.sin_int_mul_two_pi_sub, conj_im, exp_ofReal_mul_I_im]
+  have hr : MeasurePreserving r :=
+    (Measure.measurePreserving_sub_left volume _).prod (Measure.measurePreserving_sub_left volume _)
+  have hr' : MeasurableEmbedding r :=
+    ((MeasurableEquiv.subLeft (2 * Real.pi)).prodCongr
+      (MeasurableEquiv.subLeft (2 * Real.pi))).measurableEmbedding
+  -- The reflection exchanges the half-open squares `(0, 2π]²` and `[0, 2π)²`.
+  have hpre : r ⁻¹' (Ioc 0 (2 * Real.pi) ×ˢ Ioc 0 (2 * Real.pi)) =
+      Ico 0 (2 * Real.pi) ×ˢ Ico 0 (2 * Real.pi) := by
+    ext p
+    simp only [r, mem_preimage, mem_prod, Prod.map_fst, Prod.map_snd, mem_Ioc, mem_Ico, sub_pos,
+      sub_le_self_iff]
+    tauto
+  have hset : (Ico 0 (2 * Real.pi) ×ˢ Ico 0 (2 * Real.pi) : Set (ℝ × ℝ)) =ᵐ[volume]
+      Ioc 0 (2 * Real.pi) ×ˢ Ioc 0 (2 * Real.pi) :=
+    Measure.set_prod_ae_eq Ico_ae_eq_Ioc Ico_ae_eq_Ioc
+  have hint := hr.setIntegral_preimage_emb hr' F (Ioc 0 (2 * Real.pi) ×ˢ Ioc 0 (2 * Real.pi))
+  rw [hpre, setIntegral_congr_set hset] at hint
+  simp only [hF, integral_conj] at hint
+  simp only [lozengeKernel_def, real_smul, map_mul, conj_ofReal]
+  exact congrArg _ hint
+
+/-- The values of the kernel `G_w` are real numbers. -/
+@[simp]
+theorem lozengeKernel_im (w₁ w₂ w₃ : ℝ) (d : ℤ × ℤ) : (lozengeKernel w₁ w₂ w₃ d).im = 0 :=
+  conj_eq_iff_im.1 (conj_lozengeKernel w₁ w₂ w₃ d)
+
+/-- The kernel `G_w` is the coercion of its real part. -/
+@[simp]
+theorem ofReal_re_lozengeKernel (w₁ w₂ w₃ : ℝ) (d : ℤ × ℤ) :
+    ((lozengeKernel w₁ w₂ w₃ d).re : ℂ) = lozengeKernel w₁ w₂ w₃ d :=
+  conj_eq_iff_re.1 (conj_lozengeKernel w₁ w₂ w₃ d)
+
 /-- `|P_w| ≤ |w₁| + |w₂| + |w₃|`. -/
 theorem norm_lozengeCharFun_le (w₁ w₂ w₃ θ φ : ℝ) :
     ‖lozengeCharFun w₁ w₂ w₃ θ φ‖ ≤ |w₁| + |w₂| + |w₃| := by
@@ -247,6 +311,11 @@ theorem pos_snd (h : IsLiquidWeights w₁ w₂ w₃) : 0 < w₂ := by
 theorem pos_thd (h : IsLiquidWeights w₁ w₂ w₃) : 0 < w₃ := by
   obtain ⟨_, _, _⟩ := h; linarith
 
+/-- Liquid weights are positive, for weights indexed by the direction of an edge. -/
+theorem pos {w : Fin 3 → ℝ} (h : IsLiquidWeights (w 0) (w 1) (w 2)) (j : Fin 3) : 0 < w j := by
+  fin_cases j
+  exacts [h.pos_fst, h.pos_snd, h.pos_thd]
+
 /-- Liquidity is symmetric in the first two weights. -/
 theorem swap (h : IsLiquidWeights w₁ w₂ w₃) : IsLiquidWeights w₂ w₁ w₃ := by
   obtain ⟨h₁, h₂, h₃⟩ := h
@@ -269,6 +338,12 @@ theorem div_mem_Ioo (h : IsLiquidWeights w₁ w₂ w₃) :
 theorem lozengeZeroAngleFst_mem_Ioo (h : IsLiquidWeights w₁ w₂ w₃) :
     lozengeZeroAngleFst w₁ w₂ w₃ ∈ Ioo 0 Real.pi :=
   ⟨Real.arccos_pos.2 h.div_mem_Ioo.2, Real.arccos_lt_pi.2 h.div_mem_Ioo.1⟩
+
+/-- For liquid weights `θ₀ ∉ πℤ`. -/
+theorem lozengeZeroAngleFst_ne_pi_mul (h : IsLiquidWeights w₁ w₂ w₃) (k : ℤ) :
+    lozengeZeroAngleFst w₁ w₂ w₃ ≠ Real.pi * k := by
+  rw [mul_comm]
+  exact (Real.sin_ne_zero_iff.1 (Real.sin_pos_of_mem_Ioo h.lozengeZeroAngleFst_mem_Ioo).ne' k).symm
 
 /-- For liquid weights `φ₀ ∈ (0, π)`. -/
 theorem lozengeZeroAngleSnd_mem_Ioo (h : IsLiquidWeights w₁ w₂ w₃) :

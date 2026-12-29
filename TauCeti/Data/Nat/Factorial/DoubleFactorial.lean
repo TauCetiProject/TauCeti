@@ -10,6 +10,7 @@ public import Mathlib.Data.Nat.Factorial.DoubleFactorial
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Order.Ring.Pow
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
@@ -17,7 +18,7 @@ import Mathlib.Tactic.Ring
 # Odd double factorials
 
 The odd double factorial `(2n - 1)‼ = 1 · 3 ⋯ (2n - 1)` is the `2n`-th moment of a standard
-Gaussian. This file records seven elementary facts about it:
+Gaussian. This file records eight elementary facts about it:
 
 * `Nat.factorial_two_mul_eq_mul_doubleFactorial`: `(2n)! = 2 ^ n n! (2n - 1)‼`;
 * `Nat.choose_two_mul_mul_doubleFactorial_le`: `C(2m, 2l) (2(m - l) - 1)‼ ≤ (2m - 1)‼ C(m, l)`;
@@ -26,6 +27,8 @@ Gaussian. This file records seven elementary facts about it:
 * `Nat.three_pow_mul_factorial_le_two_pow_mul_doubleFactorial`: `3 ^ n n! ≤ 2 ^ n (2n - 1)‼` for
   `n ≥ 5`;
 * `Nat.doubleFactorial_two_mul_sub_one_mul_prod` splits off the largest `m` odd factors;
+* `Nat.choose_mul_doubleFactorial_succ` is the recurrence for the numbers `C(n, 2j) (2j - 1)‼` of
+  involutions of `n` letters with `j` transpositions;
 * `Nat.three_pow_sub_one_le_doubleFactorial_two_mul_sub_one`: `3 ^ (n - 1) ≤ (2n - 1)‼`.
 
 The second compares the binomial expansion of `(x + y) ^ (2m)` with that of
@@ -129,6 +132,19 @@ theorem doubleFactorial_two_mul_sub_one_mul_prod {m n : ℕ} (hmn : m ≤ n) :
         Nat.doubleFactorial_add_one, show 2 * (n - (m + 1)) + 1 = 2 * n - 2 * m - 1 by omega]
     rw [Finset.prod_range_succ, ← ih (by omega), step]
     ac_rfl
+
+/-- The numbers `C(n, 2j) (2j - 1)‼` of involutions of `n` letters with `j` transpositions satisfy
+the recurrence obtained by removing the last letter, together with its partner if it has one. -/
+theorem choose_mul_doubleFactorial_succ (n j : ℕ) :
+    (n + 2).choose (2 * (j + 1)) * (2 * (j + 1) - 1)‼ =
+      (n + 1).choose (2 * (j + 1)) * (2 * (j + 1) - 1)‼ +
+        (n + 1) * (n.choose (2 * j) * (2 * j - 1)‼) := by
+  have h₁ : (n + 1).choose (2 * j + 1) * (2 * j + 1) = (n + 1) * n.choose (2 * j) :=
+    (add_one_mul_choose_eq n (2 * j)).symm
+  have h₂ : (2 * j + 1)‼ = (2 * j + 1) * (2 * j - 1)‼ := doubleFactorial_add_one _
+  rw [show 2 * (j + 1) - 1 = 2 * j + 1 by omega, show 2 * (j + 1) = 2 * j + 1 + 1 by ring,
+    choose_succ_succ' (n + 1), h₂]
+  linear_combination (2 * j - 1)‼ * h₁
 
 /-- `3 ^ (n - 1) ≤ (2n - 1)‼`. For `n ≥ 1` this compares the `2n`-th moment of the sparse sign law
 with that of the standard Gaussian law. -/

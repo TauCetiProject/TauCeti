@@ -26,6 +26,9 @@ as their rapid decay, then apply to the real terms along the line.
 * `TauCeti.IsotropicSplitting.realLineModel_slice_eq_realLineTerm`,
   `TauCeti.IsotropicSplitting.realDualLineModel_slice_eq_realDualLineTerm`: `λ^ℝ₊(α)` and `λ^ℝ₋(α)`
   are the values at the real coordinates of `x_{T′}⁻¹ k_X α` and of `α lCoord_A x_{S′}`.
+* `TauCeti.IsotropicSplitting.realLineModel_congr`,
+  `TauCeti.IsotropicSplitting.realDualLineModel_congr`: the two models do not depend on the
+  families with the mixed laws.
 
 ## References
 
@@ -133,6 +136,46 @@ theorem realDualLineModel_slice_eq_realDualLineTerm (α : Matrix q p (InfiniteAd
   rw [realDualLineModel_def, realDualLineTerm_def, IsAdapted.realSliceZeroTerm_eq_trans_slice]
 
 end Negative
+
+section Congr
+
+variable
+  {T₁ T₁' : ((m' × p → InfiniteAdeleRing E) × (m' × p → 𝔸ᶠ[E])) →
+    W.spaceOfData (pairSigns t' s') →L[ℂ] W.spaceOfData (pairSigns t' s)}
+  {T₂ T₂' : ((q × n → InfiniteAdeleRing E) × (q × n → 𝔸ᶠ[E])) →
+    W.spaceOfData (pairSigns t' s) →L[ℂ] W.spaceOfData (pairSigns t s)}
+  {T₃ T₃' : ((q × n' → InfiniteAdeleRing E) × (q × n' → 𝔸ᶠ[E])) →
+    W.spaceOfData (pairSigns t' s') →L[ℂ] W.spaceOfData (pairSigns t s')}
+  {T₄ T₄' : ((m × p → InfiniteAdeleRing E) × (m × p → 𝔸ᶠ[E])) →
+    W.spaceOfData (pairSigns t s') →L[ℂ] W.spaceOfData (pairSigns t s)}
+
+/-- The mixed model of the real terms along the line does not depend on the families with the
+mixed laws. -/
+theorem realLineModel_congr
+    (hT₁ : (A.homSource T').IsMixedLaw W T₁) (hT₁0 : T₁ 0 ≠ 0)
+    (hT₂ : (X.homTarget S).IsMixedLaw W T₂) (hT₂0 : T₂ 0 ≠ 0)
+    (hT₁' : (A.homSource T').IsMixedLaw W T₁') (hT₁0' : T₁' 0 ≠ 0)
+    (hT₂' : (X.homTarget S).IsMixedLaw W T₂') (hT₂0' : T₂' 0 ≠ 0) :
+    A.realLineModel X W h₄ h₇ hA hX hT₁' hT₁0' hT₂' hT₂0' =
+      A.realLineModel X W h₄ h₇ hA hX hT₁ hT₁0 hT₂ hT₂0 := by
+  rw [realLineModel_def, realLineModel_def,
+    IsAdapted.mixedModel_congr W h₄ h₇ hT₁ hT₁' _ hT₁0 hT₁0',
+    IsAdapted.mixedModel_congr W h₄ h₇ hT₂ hT₂' _ hT₂0 hT₂0']
+
+/-- The mixed model of the real dual terms along the line does not depend on the families with the
+mixed laws. -/
+theorem realDualLineModel_congr
+    (hT₃ : (X.homTarget S').IsMixedLaw W T₃) (hT₃0 : T₃ 0 ≠ 0)
+    (hT₄ : (A.homSource T).IsMixedLaw W T₄) (hT₄0 : T₄ 0 ≠ 0)
+    (hT₃' : (X.homTarget S').IsMixedLaw W T₃') (hT₃0' : T₃' 0 ≠ 0)
+    (hT₄' : (A.homSource T).IsMixedLaw W T₄') (hT₄0' : T₄' 0 ≠ 0) :
+    A.realDualLineModel X W h₄ h₇ hA hX hT₃' hT₃0' hT₄' hT₄0' =
+      A.realDualLineModel X W h₄ h₇ hA hX hT₃ hT₃0 hT₄ hT₄0 := by
+  rw [realDualLineModel_def, realDualLineModel_def,
+    IsAdapted.mixedModel_congr W h₄ h₇ hT₃ hT₃' _ hT₃0 hT₃0',
+    IsAdapted.mixedModel_congr W h₄ h₇ hT₄ hT₄' _ hT₄0 hT₄0']
+
+end Congr
 
 end IsotropicSplitting
 

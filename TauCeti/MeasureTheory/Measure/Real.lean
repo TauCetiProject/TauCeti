@@ -77,6 +77,13 @@ at most the total mass divided by the size of the family.
   undoes squaring.
 * `MeasureTheory.Measure.map_sq_map_sqrt` — on the nonnegative half-line, squaring undoes
   taking square roots.
+* `MeasureTheory.Measure.sqrtSymmetrization_univ` — symmetrization preserves total mass.
+* `MeasureTheory.Measure.sqrtSymmetrization_map_sq` — symmetrization undoes squaring for a
+  reflection-invariant measure.
+* `MeasureTheory.Measure.sqrtSymmetrization`, `MeasureTheory.Measure.map_neg_sqrtSymmetrization`,
+  `MeasureTheory.Measure.map_sq_sqrtSymmetrization` — the image of a measure under `x ↦ ±√x`
+  with equal weights is reflection invariant, and squaring maps it back to the measure when that
+  is carried by the nonnegative half-line.
 -/
 
 public section
@@ -281,6 +288,65 @@ theorem map_sq_map_sqrt (μ : Measure ℝ) (hμ : ∀ᵐ t ∂μ, 0 ≤ t) :
   refine (Measure.map_congr ?_).trans Measure.map_id
   filter_upwards [hμ] with t ht
   exact Real.sq_sqrt ht
+
+/-- The **square-root symmetrization** of a measure `μ` on `ℝ`: the image of `μ` under
+`x ↦ ±√x`, with equal weights `1 / 2`. For `μ` carried by `[0, ∞)` it is the reflection-invariant
+measure whose image under squaring is `μ` (`map_sq_sqrtSymmetrization`), and its moments of
+order `2 n` are the moments of order `n` of `μ`. -/
+noncomputable def sqrtSymmetrization (μ : Measure ℝ) : Measure ℝ :=
+  (2 : ℝ≥0∞)⁻¹ • (μ.map Real.sqrt + μ.map fun x ↦ -√x)
+
+/-- The defining equation of the square-root symmetrization. -/
+theorem sqrtSymmetrization_def (μ : Measure ℝ) :
+    μ.sqrtSymmetrization = (2 : ℝ≥0∞)⁻¹ • (μ.map Real.sqrt + μ.map fun x ↦ -√x) := (rfl)
+
+/-- Square-root symmetrization preserves total mass. -/
+@[simp]
+theorem sqrtSymmetrization_univ (μ : Measure ℝ) : μ.sqrtSymmetrization univ = μ univ := by
+  rw [sqrtSymmetrization_def, _root_.smul_apply, _root_.add_apply,
+    Measure.map_apply (by fun_prop) MeasurableSet.univ,
+    Measure.map_apply (by fun_prop) MeasurableSet.univ, preimage_univ, preimage_univ,
+    smul_eq_mul, ← two_mul, ← mul_assoc, ENNReal.inv_mul_cancel two_ne_zero (by finiteness),
+    one_mul]
+
+instance (μ : Measure ℝ) [IsFiniteMeasure μ] : IsFiniteMeasure μ.sqrtSymmetrization :=
+  ⟨by rw [sqrtSymmetrization_univ]; exact measure_lt_top μ univ⟩
+
+instance (μ : Measure ℝ) [IsProbabilityMeasure μ] : IsProbabilityMeasure μ.sqrtSymmetrization :=
+  ⟨by rw [sqrtSymmetrization_univ, measure_univ]⟩
+
+/-- The square-root symmetrization is invariant under the reflection `x ↦ -x`. -/
+theorem map_neg_sqrtSymmetrization (μ : Measure ℝ) :
+    μ.sqrtSymmetrization.map (fun x ↦ -x) = μ.sqrtSymmetrization := by
+  rw [sqrtSymmetrization_def, Measure.map_smul _ (by fun_prop), Measure.map_add _ _ (by fun_prop),
+    Measure.map_map (by fun_prop) (by fun_prop), Measure.map_map (by fun_prop) (by fun_prop),
+    add_comm]
+  simp [Function.comp_def]
+
+instance (μ : Measure ℝ) : IsNegInvariant μ.sqrtSymmetrization :=
+  ⟨map_neg_sqrtSymmetrization μ⟩
+
+/-- A measure carried by `[0, ∞)` is the image of its square-root symmetrization under
+`x ↦ x ^ 2`. -/
+@[simp]
+theorem map_sq_sqrtSymmetrization (μ : Measure ℝ) (hμ : ∀ᵐ t ∂μ, 0 ≤ t) :
+    μ.sqrtSymmetrization.map (fun x ↦ x ^ 2) = μ := by
+  have hneg : (μ.map fun x ↦ -√x).map (fun x : ℝ ↦ x ^ 2) = μ := by
+    rw [Measure.map_map (by fun_prop) (by fun_prop)]
+    refine (Measure.map_congr ?_).trans Measure.map_id
+    filter_upwards [hμ] with t ht
+    simp [Real.sq_sqrt ht]
+  rw [sqrtSymmetrization_def, Measure.map_smul _ (by fun_prop), Measure.map_add _ _ (by fun_prop),
+    map_sq_map_sqrt μ hμ, hneg]
+  simp [← two_smul ℝ≥0∞ μ, smul_smul, ENNReal.inv_mul_cancel]
+
+/-- Square-root symmetrization recovers a reflection-invariant measure from its squared image. -/
+@[simp]
+theorem sqrtSymmetrization_map_sq (μ : Measure ℝ) (hμ : μ.map (fun x ↦ -x) = μ) :
+    (μ.map fun x ↦ x ^ 2).sqrtSymmetrization = μ := by
+  refine eq_of_map_sq_eq_of_map_neg_eq_self _ _ (map_neg_sqrtSymmetrization _) hμ
+    (map_sq_sqrtSymmetrization _ ?_)
+  exact (ae_map_iff (by fun_prop) measurableSet_Ici).2 (.of_forall fun x ↦ sq_nonneg x)
 
 end MeasureTheory.Measure
 

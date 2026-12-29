@@ -30,7 +30,8 @@ provides the `R`-module structure on horizontal sections and horizontal maps:
 * `TauCeti.ModuleConnection.isHorizontal_zero`, `TauCeti.ModuleConnection.IsHorizontal.add`,
   `.neg`, `.sub`, `.smul`: `R`-module closure of horizontal maps.
 * `TauCeti.ModuleConnection.IsHorizontal.map_mem_horizontalSections`: horizontal maps preserve
-  horizontal sections.
+  horizontal sections. `TauCeti.ModuleConnection.IsSemilinearHorizontal.apply_eq_zero` is the
+  statement for semilinear maps.
 * `TauCeti.ModuleConnection.IsHorizontal.of_comp_injective`, `.of_comp_surjective`: cancellation
   criteria for horizontality.
 
@@ -85,13 +86,21 @@ theorem mem_horizontalSections [Module R M] [IsScalarTower R A M] (c : ModuleCon
     {m : M} : m ∈ c.horizontalSections ↔ c m = 0 := by
   rw [horizontalSections, LinearMap.mem_ker, toLinearMap_apply]
 
+/-- A semilinear horizontal map sends each `m` with `∇ m = 0` to an element with `∇' (f m) = 0`. -/
+theorem IsSemilinearHorizontal.apply_eq_zero {S B Ω' Q : Type*} [CommSemiring S] [CommSemiring B]
+    [Algebra S B] [AddCommMonoid Ω'] [Module B Ω'] [Module S Ω'] {d' : Derivation S B Ω'}
+    {g : A →+* B} [AddCommMonoid Q] [Module B Q] {c : ModuleConnection d M}
+    {c' : ModuleConnection d' Q} {φ : Ω →ₛₗ[g] Ω'} {f : M →ₛₗ[g] Q}
+    (hf : c.IsSemilinearHorizontal c' φ f) {m : M} (hm : c m = 0) : c' (f m) = 0 := by
+  rw [(isSemilinearHorizontal_iff c c' φ f).mp hf m, hm, map_zero]
+
 /-- A horizontal map sends horizontal sections to horizontal sections. -/
 theorem IsHorizontal.map_mem_horizontalSections [Module R M] [IsScalarTower R A M]
     [Module R N] [IsScalarTower R A N] {c : ModuleConnection d M} {c' : ModuleConnection d N}
     {f : M →ₗ[A] N} (hf : c.IsHorizontal c' f) {m : M} (hm : m ∈ c.horizontalSections) :
     f m ∈ c'.horizontalSections := by
   rw [mem_horizontalSections] at hm ⊢
-  rw [(isHorizontal_iff ..).mp hf m, hm, map_zero]
+  exact ((isSemilinearHorizontal_id_iff c c' f).mpr hf).apply_eq_zero hm
 
 /-- The `R`-submodule of horizontal `A`-linear maps between two modules with connection. -/
 def horizontalHom [Module R N] [IsScalarTower R A N] (c : ModuleConnection d M)

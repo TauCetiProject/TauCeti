@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.ERealExp
 
 /-!
-# Extended-real exponential of a finite sum
+# Extended-real exponentials of finite sums and real multiples
 
 `TauCeti.EReal.exp_sum` expresses the exponential of a finite sum of extended reals
 as the product of their exponentials, including infinite summands.
@@ -25,5 +25,11 @@ theorem EReal.exp_sum {ι : Type*} (s : Finset ι) (f : ι → EReal) :
   induction s using Finset.induction_on with
   | empty => simp
   | @insert i s hi ih => simp [hi, EReal.exp_add, ih]
+
+/-- The exponential `e^{z n}` in `[0, ∞]` of a real multiple of a natural number is the real
+exponential `e^{n z}`. -/
+theorem EReal.exp_coe_mul_natCast (z : ℝ) (n : ℕ) :
+    EReal.exp ((z : EReal) * n) = ENNReal.ofReal (Real.exp (n * z)) := by
+  rw [← EReal.coe_natCast, ← EReal.coe_mul, EReal.exp_coe, mul_comm]
 
 end TauCeti
