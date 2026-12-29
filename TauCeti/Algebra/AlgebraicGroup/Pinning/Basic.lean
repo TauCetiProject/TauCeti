@@ -70,6 +70,19 @@ theorem isPositiveRoot_iff (T : SplitMaximalTorus R H r) (B : HopfIdeal R H)
         ∀ x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd α),
           Derivation.cotangentLinearEquiv (B := R) x ∈ B.lieSubalgebra := Iff.rfl
 
+/-- A positive root is nonzero. -/
+theorem IsPositiveRoot.ne_zero {T : SplitMaximalTorus R H r} {B : HopfIdeal R H}
+    {α : ULift.{u} (Fin r) →₀ ℤ} (hα : T.IsPositiveRoot B α) : α ≠ 0 := fun h ↦
+  (Derivation.mem_nontrivialAdjointWeights.mp ((T.isPositiveRoot_iff B α).mp hα).1).1
+    (ofAdd_eq_one.mpr h)
+
+/-- The root space of a positive root contains a nonzero vector. -/
+theorem IsPositiveRoot.exists_mem_ne_zero {T : SplitMaximalTorus R H r} {B : HopfIdeal R H}
+    {α : ULift.{u} (Fin r) →₀ ℤ} (hα : T.IsPositiveRoot B α) :
+    ∃ x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd α), x ≠ 0 :=
+  Submodule.exists_mem_ne_zero_of_ne_bot
+    (Derivation.mem_nontrivialAdjointWeights.mp ((T.isPositiveRoot_iff B α).mp hα).1).2
+
 /-- A simple root is a positive root which is not the sum of two positive roots. -/
 def IsSimpleRoot (T : SplitMaximalTorus R H r) (B : HopfIdeal R H)
     (α : ULift.{u} (Fin r) →₀ ℤ) : Prop :=

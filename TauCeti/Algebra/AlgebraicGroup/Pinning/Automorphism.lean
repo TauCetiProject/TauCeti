@@ -59,25 +59,6 @@ universe u
 variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H]
   [Algebra.Smooth R H] [ConnectedSpace (PrimeSpectrum R)] {r : ℕ} (P : Pinning R H r)
 
-variable {P} in
-/-- If `σ` and `τ` are pinned with lattice actions `φ` and `ψ`, then `τ ≪≫ σ` is pinned with lattice
-action `ψ.trans φ`. This is `comapOfIso_trans_eq_rescale_reindex` without multipliers. -/
-theorem comapOfIso_trans_eq_reindex {σ τ : H ≅ H}
-    {φ ψ : (ULift.{u} (Fin r) →₀ ℤ) ≃+ (ULift.{u} (Fin r) →₀ ℤ)}
-    (hσ : P.comapOfIso σ = P.reindex φ) (hτ : P.comapOfIso τ = P.reindex ψ) :
-    P.comapOfIso (τ ≪≫ σ) = P.reindex (ψ.trans φ) := by
-  rw [← comapOfIso_comapOfIso, hσ, comapOfIso_reindex, hτ, reindex_reindex]
-
-variable {P} in
-/-- If `σ` is pinned with lattice action `φ`, then its inverse is pinned with lattice action
-`φ.symm`. -/
-theorem comapOfIso_symm_eq_reindex {σ : H ≅ H}
-    {φ : (ULift.{u} (Fin r) →₀ ℤ) ≃+ (ULift.{u} (Fin r) →₀ ℤ)}
-    (hσ : P.comapOfIso σ = P.reindex φ) : P.comapOfIso σ.symm = P.reindex φ.symm := by
-  have h := congrArg (fun Q : Pinning R H r ↦ (Q.comapOfIso σ.symm).reindex φ.symm) hσ
-  simpa only [comapOfIso_comapOfIso, comapOfIso_reindex, reindex_reindex, Iso.symm_self_id,
-    comapOfIso_refl, AddEquiv.self_trans_symm, reindex_refl] using h.symm
-
 /-- **The group of pinned automorphisms** of a pinned group, as a subgroup of the automorphism group
 of the coordinate Hopf algebra: the automorphisms which transport the pinning to one of its
 reindexings by an automorphism of the character lattice. -/
@@ -99,13 +80,11 @@ private theorem exists_reindex_eq (σ : P.pinnedAut) :
 The lattice automorphism of `σ` is the unique `φ` with `P.comapOfIso σ = P.reindex φ`
 (`TauCeti.Pinning.toAdd_characterAction_eq_iff`). -/
 noncomputable def characterAction :
-    P.pinnedAut →* Multiplicative (AddAut (ULift.{u} (Fin r) →₀ ℤ)) where
-  toFun σ := .ofAdd (P.exists_reindex_eq σ).choose
-  map_one' := congrArg Multiplicative.ofAdd <| P.reindex_injective <|
-    (P.exists_reindex_eq 1).choose_spec.symm.trans <| P.comapOfIso_refl.trans P.reindex_refl.symm
-  map_mul' σ τ := congrArg Multiplicative.ofAdd <| P.reindex_injective <|
-    (P.exists_reindex_eq (σ * τ)).choose_spec.symm.trans <| comapOfIso_trans_eq_reindex
-      (P.exists_reindex_eq σ).choose_spec (P.exists_reindex_eq τ).choose_spec
+    P.pinnedAut →* Multiplicative (AddAut (ULift.{u} (Fin r) →₀ ℤ)) :=
+  MonoidHom.mk' (fun σ ↦ .ofAdd (P.exists_reindex_eq σ).choose) fun σ τ ↦
+    congrArg Multiplicative.ofAdd <| P.reindex_injective <|
+      (P.exists_reindex_eq (σ * τ)).choose_spec.symm.trans <| comapOfIso_trans_eq_reindex
+        (P.exists_reindex_eq σ).choose_spec (P.exists_reindex_eq τ).choose_spec
 
 /-- A pinned automorphism transports the pinning to its reindexing by the action on characters. -/
 theorem comapOfIso_eq_reindex_characterAction (σ : P.pinnedAut) :
@@ -141,6 +120,7 @@ theorem isSimpleRoot_characterAction_iff (σ : P.pinnedAut) (α : ULift.{u} (Fin
 /-- **The differential of a pinned automorphism permutes the simple root vectors**: if the
 action on characters carries a simple root `α` to `β`, then the differential of the coordinate map
 sends the root vector of `β` to the root vector of `α`. -/
+@[simp↓]
 theorem dualCotangentMap_rootVector (σ : P.pinnedAut)
     (α : {α // P.torus.IsSimpleRoot P.borel α}) :
     Derivation.dualCotangentMap (σ : Aut H).asIso.hom.hom

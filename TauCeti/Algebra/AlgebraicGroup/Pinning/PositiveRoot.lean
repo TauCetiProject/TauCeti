@@ -30,8 +30,9 @@ by adding positive roots.
 
 ## Main declarations
 
-* `TauCeti.SplitMaximalTorus.exists_isPositiveRoot_iff_pos`: an additive function on the characters,
-  nonzero at every root, is positive exactly at the positive roots.
+* `TauCeti.SplitMaximalTorus.exists_isPositiveRoot_iff_pos`: some additive function on the
+  characters is nonzero at every root, and a root is positive exactly when the function is positive
+  at it.
 * `TauCeti.SplitMaximalTorus.isPositiveRoot_neg_iff`: of two opposite roots exactly one is positive.
 * `TauCeti.SplitMaximalTorus.IsPositiveRoot.induction`: induction on positive roots, starting from
   the simple roots.
@@ -77,8 +78,8 @@ variable {R : Type u} [CommRing R] [IsDomain R] [CharZero R] {H : CommHopfAlgCat
 
 /-- **Positive roots are the roots on one side of a hyperplane.** For a Borel subgroup `B`
 containing a split maximal torus of a reductive group over a domain of characteristic zero, there is
-an additive function on the character lattice which vanishes at no root and is positive exactly at
-the positive roots. -/
+an additive function on the character lattice which vanishes at no root, and a root is positive
+exactly when the function takes a positive value at it. -/
 theorem exists_isPositiveRoot_iff_pos
     (hH : reductiveCommHopfAlgPropertyOver R (FiniteTypeCommHopfAlgCat.of R H))
     (T : SplitMaximalTorus R H r) {B : HopfIdeal R H} (hB : B.IsBorelOver R H)
@@ -97,20 +98,6 @@ theorem exists_isPositiveRoot_iff_pos
   refine ⟨ht, fun α hα ↦ ?_⟩
   have h' := h α (by rwa [nontrivialAdjointWeights_baseChange])
   rwa [isPositiveRoot_baseChange_iff] at h'
-
-/-- The negative of a root is a root, for a split maximal torus of a reductive group over a domain
-of characteristic zero. Over a field this is `ofAdd_neg_mem_nontrivialAdjointWeights_iff`. -/
-theorem ofAdd_neg_mem_nontrivialAdjointWeights_iff_of_isDomain
-    (hH : reductiveCommHopfAlgPropertyOver R (FiniteTypeCommHopfAlgCat.of R H))
-    (T : SplitMaximalTorus R H r) {α : ULift.{u} (Fin r) →₀ ℤ} :
-    Multiplicative.ofAdd (-α) ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom ↔
-      Multiplicative.ofAdd α ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom := by
-  have : Algebra.Smooth R H := hH.smooth
-  let K := FractionRing R
-  have : CharZero K := charZero_of_injective_algebraMap (FaithfulSMul.algebraMap_injective R K)
-  rw [← nontrivialAdjointWeights_baseChange K T]
-  exact (T.baseChange K).ofAdd_neg_mem_nontrivialAdjointWeights_iff
-    (hH.baseChange K).reductiveCommHopfAlgProperty
 
 /-- **Of two opposite roots exactly one is positive**, for a Borel subgroup containing a split
 maximal torus of a reductive group over a domain of characteristic zero. -/

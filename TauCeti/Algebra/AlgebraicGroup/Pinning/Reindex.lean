@@ -34,6 +34,9 @@ simple root vector to the simple root vector with the index prescribed by `φ`.
 * `TauCeti.Pinning.comapOfIso_reindex`, `TauCeti.Pinning.reindex_rescale` and
   `TauCeti.Pinning.baseChange_reindex`: compatibility with transport along isomorphisms, with
   rescaling of the root vectors and with base change.
+* `TauCeti.Pinning.comapOfIso_trans_eq_reindex` and
+  `TauCeti.Pinning.comapOfIso_symm_eq_reindex`: composites and inverses of isomorphisms which
+  match pinnings up to reindexing.
 * `TauCeti.Pinning.comapOfIso_trans_eq_rescale_reindex`: the lattice action and the multipliers of
   a composite automorphism.
 
@@ -193,6 +196,25 @@ theorem comapOfIso_reindex {L : CommHopfAlgCat.{u} R} [Algebra.FiniteType R L]
       SplitMaximalTorus.comapOfIso_reindex])
     (by simp only [comapOfIso_borel, reindex_borel]) fun α _ _ ↦ by
       rw [comapOfIso_rootVector, reindex_rootVector, reindex_rootVector, comapOfIso_rootVector]
+
+/-- **Composition of isomorphisms of pinned groups up to reindexing.** If `σ` transports `P` to the
+reindexing of `Q` by `φ`, and `τ` transports `Q` to the reindexing of `S` by `ψ`, then the composite
+`τ ≪≫ σ` transports `P` to the reindexing of `S` by `ψ.trans φ`. -/
+theorem comapOfIso_trans_eq_reindex {K L : CommHopfAlgCat.{u} R} [Algebra.FiniteType R K]
+    [Algebra.Smooth R K] [Algebra.FiniteType R L] [Algebra.Smooth R L] {P : Pinning R L r}
+    {Q : Pinning R H r} {S : Pinning R K r} {φ ψ} {σ : H ≅ L} {τ : K ≅ H}
+    (hσ : P.comapOfIso σ = Q.reindex φ) (hτ : Q.comapOfIso τ = S.reindex ψ) :
+    P.comapOfIso (τ ≪≫ σ) = S.reindex (ψ.trans φ) := by
+  rw [← comapOfIso_comapOfIso, hσ, comapOfIso_reindex, hτ, reindex_reindex]
+
+/-- If `σ` transports `P` to the reindexing of `Q` by `φ`, then its inverse transports `Q` to the
+reindexing of `P` by `φ.symm`. -/
+theorem comapOfIso_symm_eq_reindex {L : CommHopfAlgCat.{u} R} [Algebra.FiniteType R L]
+    [Algebra.Smooth R L] {P : Pinning R L r} {Q : Pinning R H r} {φ} {σ : H ≅ L}
+    (hσ : P.comapOfIso σ = Q.reindex φ) : Q.comapOfIso σ.symm = P.reindex φ.symm := by
+  have h := congrArg (fun S : Pinning R H r ↦ (S.comapOfIso σ.symm).reindex φ.symm) hσ
+  simpa only [comapOfIso_comapOfIso, comapOfIso_reindex, reindex_reindex, Iso.symm_self_id,
+    comapOfIso_refl, AddEquiv.self_trans_symm, reindex_refl] using h.symm
 
 /-- Reindexing a rescaled pinning reindexes the family of units. -/
 theorem reindex_rescale (c : (ULift.{u} (Fin r) →₀ ℤ) → Rˣ) :

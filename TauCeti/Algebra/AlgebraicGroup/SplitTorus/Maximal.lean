@@ -45,8 +45,8 @@ every closed subgroup containing the torus.
   lattice.
 * `TauCeti.SplitMaximalTorus.definingIdeal_reindex`: reparametrization does not change the closed
   subgroup.
-* `TauCeti.SplitMaximalTorus.reindex_injective`: distinct lattice automorphisms give distinct
-  reparametrizations.
+* `TauCeti.SplitMaximalTorus.reindex_injective`: over a nontrivial ring, distinct lattice
+  automorphisms give distinct reparametrizations.
 * `TauCeti.SplitMaximalTorus.comapOfIso_refl` and `comapOfIso_comapOfIso`: transport of tori is
   contravariantly functorial.
 * `TauCeti.SplitMaximalTorus.reindex_refl`, `reindex_reindex` and `comapOfIso_reindex`:

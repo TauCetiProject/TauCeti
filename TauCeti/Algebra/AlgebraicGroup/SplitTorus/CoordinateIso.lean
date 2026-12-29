@@ -22,7 +22,7 @@ coordinate tuple at the lifted indices. This is the adapter used by chosen split
 ## Main definitions
 
 * `TauCeti.SplitTorus.characterCoordinateRingIso`: the isomorphism of coordinate Hopf algebras given
-  by an isomorphism of character lattices, determining it
+  by an isomorphism of character lattices. Over a nontrivial ring it determines that isomorphism
   (`TauCeti.SplitTorus.characterCoordinateRingIso_injective`).
 * `TauCeti.SplitTorus.uliftCoordinateRingIso`: the universe lift of the coordinate indices.
 

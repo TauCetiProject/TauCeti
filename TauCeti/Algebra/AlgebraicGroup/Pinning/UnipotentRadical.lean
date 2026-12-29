@@ -174,10 +174,8 @@ theorem IsPositiveRoot.not_neg
       (FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.of k H) B →ₐ[k] k))]
     {α : ULift.{u} (Fin r) →₀ ℤ} (hα : T.IsPositiveRoot B α) : ¬ T.IsPositiveRoot B (-α) := by
   intro hα'
-  have hw := (Derivation.mem_nontrivialAdjointWeights ..).mp ((T.isPositiveRoot_iff B α).mp hα).1
-  obtain ⟨x, hx, hx₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hw.2
-  obtain ⟨y, hy, hxy⟩ := T.exists_mem_adjointWeightSpace_neg_lie_ne_zero hH
-    (fun h ↦ hw.1 (ofAdd_eq_one.mpr h)) hx hx₀
+  obtain ⟨x, hx, hx₀⟩ := hα.exists_mem_ne_zero
+  obtain ⟨y, hy, hxy⟩ := T.exists_mem_adjointWeightSpace_neg_lie_ne_zero hH hα.ne_zero hx hx₀
   have h₁ : ⁅x, y⁆ ∈ Derivation.adjointWeightSpace T.coordinateMap.hom 1 :=
     Derivation.lie_mem_adjointWeightSpace_ofAdd (add_neg_cancel α) hx hy
   have hU := LieSubalgebra.lie_mem _

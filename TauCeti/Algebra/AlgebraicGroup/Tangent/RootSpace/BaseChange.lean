@@ -53,8 +53,9 @@ For a chosen split maximal torus `T` (`TauCeti.SplitMaximalTorus`) and its base 
   `TauCeti.SplitMaximalTorus.finrank_adjointWeightSpace_baseChange` and
   `TauCeti.SplitMaximalTorus.nontrivialAdjointWeights_baseChange`: the root spaces, their
   dimensions and the roots of a chosen split maximal torus commute with base change.
-* `TauCeti.SplitMaximalTorus.cotangentDualBaseChangeEquiv_tmul_mem_adjointWeightSpace`: the scalar
-  extension of a root vector is a root vector.
+* `TauCeti.SplitMaximalTorus.cotangentDualBaseChangeEquiv_tmul_mem_adjointWeightSpace`: scalar
+  extension carries vectors of a weight space into the weight space of the same character for the
+  base-changed torus.
 
 ## References
 

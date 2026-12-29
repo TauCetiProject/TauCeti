@@ -71,15 +71,6 @@ section Field
 variable {k : Type u} [Field k] [CharZero k] {H : CommHopfAlgCat.{u} k}
   [Algebra.FiniteType k H] {r : ℕ}
 
-omit [CharZero k] in
-/-- A positive root is nonzero and has a nonzero root vector. -/
-private theorem IsPositiveRoot.exists_mem_ne_zero {T : SplitMaximalTorus k H r}
-    {B : HopfIdeal k H} {α : ULift.{u} (Fin r) →₀ ℤ} (hα : T.IsPositiveRoot B α) :
-    α ≠ 0 ∧ ∃ x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd α),
-      x ≠ 0 := by
-  have hw := (Derivation.mem_nontrivialAdjointWeights ..).mp ((T.isPositiveRoot_iff B α).mp hα).1
-  exact ⟨fun h ↦ hw.1 (ofAdd_eq_one.mpr h), Submodule.exists_mem_ne_zero_of_ne_bot hw.2⟩
-
 variable {M : Type*} [LieRing M] [LieAlgebra k M]
   {φ ψ : Dual k (Bialgebra.CotangentSpace k H) →ₗ⁅k⁆ M}
 
@@ -109,12 +100,12 @@ private theorem IsPositiveRoot.eq_on_adjointWeightSpace
   refine hα.induction (reductiveCommHopfAlgPropertyOver_iff_reductiveCommHopfAlgProperty.mpr hH)
     hB hBT (p := fun α _ ↦ ∀ x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom
       (Multiplicative.ofAdd α), φ x = ψ x) hsimple fun β γ hβ hγ hβγ h₁ h₂ ↦ ?_
-  obtain ⟨hβ₀, u, hu, hu₀⟩ := hβ.exists_mem_ne_zero
-  obtain ⟨hγ₀, v, hv, hv₀⟩ := hγ.exists_mem_ne_zero
-  refine T.eq_on_adjointWeightSpace_of_mem hH hβγ.exists_mem_ne_zero.1
+  obtain ⟨u, hu, hu₀⟩ := hβ.exists_mem_ne_zero
+  obtain ⟨v, hv, hv₀⟩ := hγ.exists_mem_ne_zero
+  refine T.eq_on_adjointWeightSpace_of_mem hH hβγ.ne_zero
     (Derivation.lie_mem_adjointWeightSpace_ofAdd (A := ULift.{u} (Fin r) →₀ ℤ) rfl hu hv)
-    (T.lie_ne_zero_of_mem_adjointWeightSpace hH hβ₀ hγ₀ ?_ hu hu₀ hv hv₀) ?_
-  · exact (Submodule.ne_bot_iff _).mpr hβγ.exists_mem_ne_zero.2
+    (T.lie_ne_zero_of_mem_adjointWeightSpace hH hβ.ne_zero hγ.ne_zero ?_ hu hu₀ hv hv₀) ?_
+  · exact (Submodule.ne_bot_iff _).mpr hβγ.exists_mem_ne_zero
   · rw [LieHom.map_lie, LieHom.map_lie, h₁ u hu, h₂ v hv]
 
 /-- **Homomorphisms from the Lie algebra of a reductive group are determined on the torus and the
@@ -135,35 +126,21 @@ theorem lieHom_ext [IsNoetherian k M]
   have hneg {α : ULift.{u} (Fin r) →₀ ℤ} (hα : T.IsPositiveRoot B α) :
       ∀ x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd (-α)),
         φ x = ψ x := by
-    obtain ⟨hα₀, x, hx, hx₀⟩ := hα.exists_mem_ne_zero
-    obtain ⟨h, hh, y, hy, t⟩ := T.exists_isSl2Triple_of_mem_adjointWeightSpace hH hα₀ hx hx₀
-    refine T.eq_on_adjointWeightSpace_of_mem hH (neg_ne_zero.mpr hα₀) hy t.f_ne_zero
+    obtain ⟨x, hx, hx₀⟩ := hα.exists_mem_ne_zero
+    obtain ⟨h, hh, y, hy, t⟩ :=
+      T.exists_isSl2Triple_of_mem_adjointWeightSpace hH hα.ne_zero hx hx₀
+    refine T.eq_on_adjointWeightSpace_of_mem hH (neg_ne_zero.mpr hα.ne_zero) hy t.f_ne_zero
       (IsSl2TripleOrZero.f_eq_of_isSl2TripleOrZero k (t.isSl2TripleOrZero.map φ) ?_)
     rw [htorus h hh, hα.eq_on_adjointWeightSpace hH hB hBT hsimple x hx]
     exact t.isSl2TripleOrZero.map ψ
-  have hall (χ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) :
-      Derivation.adjointWeightSpace T.coordinateMap.hom χ ≤
-        LinearMap.eqLocus (φ : _ →ₗ[k] M) (ψ : _ →ₗ[k] M) := by
-    obtain ⟨α, rfl⟩ := Multiplicative.ofAdd.surjective χ
-    intro x hx
-    rw [LinearMap.mem_eqLocus]
-    by_cases hχ : Multiplicative.ofAdd α ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom
-    · by_cases hB' : T.IsPositiveRoot B α
-      · exact hB'.eq_on_adjointWeightSpace hH hB hBT hsimple x hx
-      · refine hneg ((T.isPositiveRoot_neg_iff hH' hB hBT hχ).mpr hB') x ?_
-        rwa [neg_neg α]
-    · by_cases h1 : Multiplicative.ofAdd α = 1
-      · exact htorus x (h1 ▸ hx)
-      · rw [Derivation.adjointWeightSpace_eq_bot_of_notMem_nontrivialAdjointWeights h1 hχ,
-          Submodule.mem_bot] at hx
-        rw [hx, map_zero, map_zero]
-  ext1 x
-  have hx : x ∈ ⨆ χ, Derivation.adjointWeightSpace T.coordinateMap.hom χ := by
-    -- `isInternal_adjointWeightSpace` is stated with classical decidable equality of characters.
-    let _ := Classical.decEq (SplitTorus.characterGroup (ULift.{u} (Fin r)))
-    rw [(Derivation.isInternal_adjointWeightSpace T.coordinateMap.hom).submodule_iSup_eq_top]
-    exact Submodule.mem_top
-  exact iSup_le hall hx
+  suffices h : LinearMap.eqLocus (φ : _ →ₗ[k] M) (ψ : _ →ₗ[k] M) = ⊤ from
+    LieHom.ext fun x ↦ LinearMap.mem_eqLocus.mp (h.ge (Submodule.mem_top (x := x)))
+  rw [eq_top_iff, ← Derivation.sup_iSup_adjointWeightSpace_eq_top T.coordinateMap.hom]
+  refine sup_le htorus (iSup₂_le fun χ hχ x hx ↦ ?_)
+  obtain ⟨(α : ULift.{u} (Fin r) →₀ ℤ), rfl⟩ := Multiplicative.ofAdd.surjective χ
+  by_cases hα : T.IsPositiveRoot B α
+  · exact hα.eq_on_adjointWeightSpace hH hB hBT hsimple x hx
+  · exact hneg ((T.isPositiveRoot_neg_iff hH' hB hBT hχ).mpr hα) x (by rwa [neg_neg α])
 
 /-- `hom_ext_of_isBorelOver` over a field, for a target of finite type. -/
 private theorem hom_ext_of_finiteType {L : CommHopfAlgCat.{u} k} [Algebra.FiniteType k L]
@@ -184,10 +161,10 @@ private theorem hom_ext_of_finiteType {L : CommHopfAlgCat.{u} k} [Algebra.Finite
   refine T.lieHom_ext hH hB hBT (fun x hx ↦ ?_) fun α hα x hx ↦ ?_
   · rw [T.mem_adjointWeightSpace_one_iff hH, lieSubalgebra_definingIdeal, LieHom.mem_range] at hx
     obtain ⟨d, hd⟩ := hx
-    simp only [LieHom.comp_apply, LieEquiv.coe_toLieHom, e, Derivation.cotangentDualLieEquiv_apply,
-      ← hd]
-    rw [← LieHom.comp_apply, ← LieHom.comp_apply, ← derivationCompLieHom_comp,
-      ← derivationCompLieHom_comp, ← CommHopfAlgCat.hom_comp, ← CommHopfAlgCat.hom_comp, htorus]
+    have h := LieHom.congr_fun
+      (congrArg (fun q : L ⟶ _ ↦ derivationCompLieHom (B := k) q.hom) htorus) d
+    simpa only [CommHopfAlgCat.hom_comp, derivationCompLieHom_comp, LieHom.comp_apply, hd, e,
+      LieEquiv.coe_toLieHom, Derivation.cotangentDualLieEquiv_apply] using h
   · simp only [LieHom.comp_apply, LieEquiv.coe_toLieHom, e, Derivation.cotangentDualLieEquiv_apply,
       derivationCompLieHom_apply, ← Derivation.cotangentLinearEquiv_dualCotangentMap,
       hsimple α hα x hx]
@@ -207,8 +184,7 @@ private theorem hom_ext_of_field {L : CommHopfAlgCat.{u} k}
   obtain ⟨y, rfl⟩ := hx rfl
   have h : i ≫ f = i ≫ g := T.hom_ext_of_finiteType hH hB hBT
     (by rw [Category.assoc, htorus, Category.assoc]) fun α hα x hx ↦ by
-      rw [CommHopfAlgCat.hom_comp, CommHopfAlgCat.hom_comp, Derivation.dualCotangentMap_comp,
-        Derivation.dualCotangentMap_comp, LinearMap.comp_apply, LinearMap.comp_apply,
+      simp only [CommHopfAlgCat.hom_comp, Derivation.dualCotangentMap_comp, LinearMap.comp_apply,
         hsimple α hα x hx]
   exact congr($(h).hom y)
 
@@ -240,24 +216,21 @@ theorem hom_ext_of_isBorelOver {L : CommHopfAlgCat.{u} R}
     (hB.baseChange K) ?_ ?_ fun α hα x hx ↦ ?_
   · rw [definingIdeal_baseChange]
     exact CommHopfAlgCat.baseChangeHopfIdeal_mono hBT
-  · rw [baseChange_coordinateMap, ← Category.assoc, ← Category.assoc,
-      ← CommHopfAlgCat.baseChangeFunctor_map, ← CommHopfAlgCat.baseChangeFunctor_map,
-      ← CommHopfAlgCat.baseChangeFunctor_map, ← Functor.map_comp, ← Functor.map_comp, htorus]
+  · have h := congrArg (CommHopfAlgCat.baseChangeFunctor (K := K)).map htorus
+    rw [Functor.map_comp, Functor.map_comp] at h
+    simpa only [baseChange_coordinateMap, CommHopfAlgCat.baseChangeFunctor_map] using
+      (reassoc_of% h) _
   · rw [isSimpleRoot_baseChange_iff] at hα
     obtain ⟨z, hz, rfl⟩ := Submodule.mem_map.mp
       ((T.adjointWeightSpace_baseChange K (Multiplicative.ofAdd α)).le hx)
-    clear hx
     rw [Submodule.baseChange_eq_span] at hz
-    induction hz using Submodule.span_induction with
-    | mem z hz =>
-      obtain ⟨x, hx, rfl⟩ := hz
-      simpa only [CommHopfAlgCat.hom_baseChangeMap, LinearEquiv.coe_toLinearMap,
-        TensorProduct.mk_apply] using
-        Derivation.dualCotangentMap_map_cotangentDualBaseChangeEquiv_tmul_congr
-          (hsimple α hα x hx) 1
-    | zero => simp only [map_zero]
-    | add z w _ _ hz hw => simp only [map_add, hz, hw]
-    | smul c z _ hz => simp only [map_smul, hz]
+    let e := (Derivation.cotangentDualBaseChangeEquiv R K H).toLinearMap
+    refine LinearMap.eqOn_span
+      (f := Derivation.dualCotangentMap (CommHopfAlgCat.baseChangeMap (K := K) f).hom ∘ₗ e)
+      (g := Derivation.dualCotangentMap (CommHopfAlgCat.baseChangeMap (K := K) g).hom ∘ₗ e) ?_ hz
+    rintro _ ⟨x, hx, rfl⟩
+    exact Derivation.dualCotangentMap_map_cotangentDualBaseChangeEquiv_tmul_congr
+      (hsimple α hα x hx) 1
 
 end SplitMaximalTorus
 
