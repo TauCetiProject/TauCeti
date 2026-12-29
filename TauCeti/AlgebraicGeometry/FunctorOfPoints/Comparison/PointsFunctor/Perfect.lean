@@ -33,7 +33,6 @@ another functor `F` gives compatible elements of `F(Γ(X, U))`, the images of th
   perfect `R`-algebras.
 * `TauCeti.CommAlgCat.perfectPointsFunctorFromPerfectionIso p X hX`: the functors of points of the
   perfection of `X` and of `X` are isomorphic.
-* `CategoryTheory.Over.sectionsAlgebra X U`: the `R`-algebra structure on `Γ(X, U)`.
 * `CategoryTheory.Over.perfectSectionsAlg X U`: the ring `Γ(X, U)` as a perfect `R`-algebra.
 * `CategoryTheory.Over.perfectSectionsAlgMap X h`: restriction of functions for `V ≤ U`, as a
   map of perfect `R`-algebras.
@@ -41,15 +40,20 @@ another functor `F` gives compatible elements of `F(Γ(X, U))`, the images of th
 ## Main results
 
 * `TauCeti.CommAlgCat.isSheaf_perfectPointsFunctor_obj`: the functor of points is a Zariski sheaf.
-* `CategoryTheory.Over.map_fromSpecOver_left`,
-  `CategoryTheory.Over.map_perfectSectionsAlgMap_fromSpecOver`: the inclusions
-  `AlgebraicGeometry.IsAffineOpen.fromSpecOver` of the affine opens, as points of `X` with values in
-  their rings of functions, are compatible with restriction.
+* `TauCeti.CommAlgCat.perfectPointsFunctor_obj_map_apply_left`,
+  `TauCeti.CommAlgCat.perfectPointsFunctor_map_app_apply_left`: maps of algebras act on points by
+  precomposition, and morphisms of schemes by postcomposition.
+* `CategoryTheory.Over.map_fromSpecOver_left`: a map `φ : Γ(X, U) ⟶ A` sends the inclusion
+  `AlgebraicGeometry.IsAffineOpen.fromSpecOver` of an affine open `U`, as a point of `X` with values
+  in `Γ(X, U)`, to the morphism `Spec A ⟶ Spec Γ(X, U) ⟶ X`.
+* `CategoryTheory.Over.map_perfectSectionsAlgMap_fromSpecOver`: these points are compatible with
+  restriction to smaller affine opens.
 * `AlgebraicGeometry.IsAffineOpen.isOpenChart_fromSpecOver`: these points are open charts.
 * `AlgebraicGeometry.IsAffineOpen.exists_map_fromSpecOver_eq_iff`: a point factors through the chart
   of `U` exactly when its image is contained in `U`.
-* `CategoryTheory.Over.exists_map_fromSpecOver_eq`: a point with values in a field factors through
-  one of the affine opens which cover its image.
+* `AlgebraicGeometry.IsAffineOpen.exists_map_fromSpecOver_eq_iff_closedPoint_mem`: a point with
+  values in a local ring factors through the chart of `U` exactly when it sends the closed point
+  into `U`.
 
 ## References
 
@@ -72,6 +76,25 @@ characteristic `p`. -/
 noncomputable abbrev perfectPointsFunctor :
     Over (Spec (CommRingCat.of R)) ⥤ PerfectFpAlgCat.{u} p R ⥤ Type u :=
   algebraPointsFunctor R ⋙ (Functor.whiskeringLeft _ _ _).obj (isPerfectFpAlgebra p).ι
+
+variable {p R} in
+/-- A map of perfect `R`-algebras acts on the points of a scheme by precomposition with the map of
+spectra. -/
+theorem perfectPointsFunctor_obj_map_apply_left {X : Over (Spec (CommRingCat.of R))}
+    {A B : PerfectFpAlgCat.{u} p R} (φ : A ⟶ B) (y : ((perfectPointsFunctor p R).obj X).obj A) :
+    Over.Hom.left (((perfectPointsFunctor p R).obj X).map φ y) =
+      Spec.map (CommRingCat.ofHom φ.hom.hom.toRingHom) ≫ Over.Hom.left y :=
+  -- By definition `φ` acts by composition with `(algSpec _).map φ.hom.op`, a morphism over `Spec R`
+  -- with underlying morphism `Spec.map φ`.
+  Over.comp_left ..
+
+variable {p R} in
+/-- A morphism of schemes over `R` acts on points by postcomposition. -/
+theorem perfectPointsFunctor_map_app_apply_left {X Y : Over (Spec (CommRingCat.of R))} (f : X ⟶ Y)
+    {A : PerfectFpAlgCat.{u} p R} (y : ((perfectPointsFunctor p R).obj X).obj A) :
+    Over.Hom.left (((perfectPointsFunctor p R).map f).app A y) = Over.Hom.left y ≫ f.left :=
+  -- By definition `f` acts by composition of morphisms over `Spec R`.
+  Over.comp_left ..
 
 variable {R} [Fact p.Prime] (X : Over (Spec (CommRingCat.of R)))
 
@@ -97,10 +120,13 @@ theorem isIso_perfectPointsFunctor_map_fromPerfection :
   have : Scheme.IsPerfect (Spec (.of A.obj)) p :=
     (Scheme.isPerfect_Spec_iff _).2 (isPerfectFpAlgebra_iff.1 A.property).symm
   have h := Scheme.bijective_comp_fromPerfection (T := Spec (.of A.obj)) (hX := hX)
-  refine ⟨fun a b hab ↦ Over.OverMorphism.ext <| h.1 congr(Over.Hom.left $hab), fun g ↦ ?_⟩
+  refine ⟨fun a b hab ↦ Over.OverMorphism.ext <| h.1 <|
+    (perfectPointsFunctor_map_app_apply_left _ a).symm.trans <|
+      congr(Over.Hom.left $hab).trans (perfectPointsFunctor_map_app_apply_left _ b), fun g ↦ ?_⟩
   obtain ⟨f, hf⟩ := h.2 (Over.Hom.left g)
   exact ⟨Over.homMk f ((Category.assoc _ _ _).symm.trans <|
-    (congrArg (· ≫ X.hom) hf).trans (Over.w g)), Over.OverMorphism.ext hf⟩
+    (congrArg (· ≫ X.hom) hf).trans (Over.w g)),
+      Over.OverMorphism.ext ((perfectPointsFunctor_map_app_apply_left _ _).trans hf)⟩
 
 /-- A scheme over `R` in which `p = 0` and its perfection have the same points over perfect
 `R`-algebras. -/
@@ -125,14 +151,6 @@ namespace CategoryTheory.Over
 
 variable {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R] (X : Over (Spec (CommRingCat.of R)))
   [Scheme.IsPerfect X.left p]
-
-omit [Fact p.Prime] [Scheme.IsPerfect X.left p] in
-/-- The ring of functions on an open of a scheme `X` over `R`, as an `R`-algebra. This is
-`AlgebraicGeometry.Scheme.Hom.sectionsAlgebra` for an object `X` of the category of schemes over
-`Spec R`, which unlike a morphism to `Spec R` is determined by the type `Γ(X, U)`. So it can be used
-as a local instance. -/
-noncomputable abbrev sectionsAlgebra (U : X.left.Opens) : Algebra R Γ(X.left, U) :=
-  X.hom.sectionsAlgebra U
 
 /-- The ring of functions on an open of a perfect scheme over `R`, as a perfect `R`-algebra. -/
 noncomputable abbrev perfectSectionsAlg (U : X.left.Opens) : PerfectFpAlgCat.{u} p R :=
@@ -162,8 +180,7 @@ theorem map_fromSpecOver_left {U : X.left.Opens} (hU : IsAffineOpen U)
     letI := X.hom.sectionsAlgebra U
     Over.Hom.left (((perfectPointsFunctor p R).obj X).map φ (hU.fromSpecOver (R := R))) =
       Spec.map (CommRingCat.ofHom φ.hom.hom.toRingHom) ≫ hU.fromSpec :=
-  -- By definition the functor of points acts by precomposition with maps of spectra.
-  (Over.comp_left ..).trans (congrArg (_ ≫ ·) hU.fromSpecOver_left)
+  (perfectPointsFunctor_obj_map_apply_left ..).trans (congrArg (_ ≫ ·) hU.fromSpecOver_left)
 
 /-- The inclusion of an affine open `U` is a point of `X` with values in `Γ(X, U)`. Restriction to
 `V ≤ U` sends it to the inclusion of `V`. -/
@@ -215,6 +232,18 @@ theorem exists_map_fromSpecOver_eq_iff {A : PerfectFpAlgCat.{u} p R}
     let φ' : X.perfectSectionsAlg U ⟶ A := ObjectProperty.homMk (ofHom φ)
     exact ⟨φ', Over.OverMorphism.ext ((X.map_fromSpecOver_left hU φ').trans hφ)⟩
 
+/-- A point of `X` with values in a local ring `A` factors through the chart of an affine open `U`
+exactly when it sends the closed point of `Spec A` into `U`. -/
+theorem exists_map_fromSpecOver_eq_iff_closedPoint_mem {A : PerfectFpAlgCat.{u} p R}
+    [IsLocalRing A.obj] {y : ((perfectPointsFunctor p R).obj X).obj A} :
+    (∃ φ : X.perfectSectionsAlg U ⟶ A,
+      ((perfectPointsFunctor p R).obj X).map φ (hU.fromSpecOver (R := R)) = y) ↔
+        Over.Hom.left y (IsLocalRing.closedPoint A.obj) ∈ U := by
+  let f : Spec (.of A.obj) ⟶ X.left := Over.Hom.left y
+  refine hU.exists_map_fromSpecOver_eq_iff.trans ⟨fun h ↦ h ⟨_, rfl⟩, fun h ↦ ?_⟩
+  exact (Scheme.range_subset_range_of_closedPoint_mem f hU.fromSpec
+    (hU.range_fromSpec.superset h)).trans hU.range_fromSpec.subset
+
 /-- The inclusion of an affine open is an open chart of the functor of points. -/
 theorem isOpenChart_fromSpecOver :
     TauCeti.FunctorOfPoints.Perfect.IsOpenChart (F := (perfectPointsFunctor p R).obj X)
@@ -230,19 +259,3 @@ theorem isOpenChart_fromSpecOver :
       hU.exists_map_fromSpecOver_eq_iff.trans <| (mem_openPoints_iff U _).symm.trans (hI _ φ.hom)
 
 end AlgebraicGeometry.IsAffineOpen
-
-/-- A point with values in a field factors through one of a family of affine opens which cover its
-image. -/
-theorem CategoryTheory.Over.exists_map_fromSpecOver_eq {p : ℕ} [Fact p.Prime] {R : Type u}
-    [CommRing R] {X : Over (Spec (CommRingCat.of R))} [Scheme.IsPerfect X.left p] {ι : Type*}
-    {U : ι → X.left.Opens} (hU : ∀ i, IsAffineOpen (U i)) {K : PerfectFpAlgCat.{u} p R}
-    (hK : IsField K.obj) (y : ((perfectPointsFunctor p R).obj X).obj K)
-    (hy : ∀ x ∈ Set.range (Over.Hom.left y), ∃ i, x ∈ U i) :
-    ∃ (i : ι) (φ : X.perfectSectionsAlg (U i) ⟶ K),
-      ((perfectPointsFunctor p R).obj X).map φ ((hU i).fromSpecOver (R := R)) = y := by
-  let := hK.toField
-  let f : Spec (.of K.obj) ⟶ X.left := Over.Hom.left y
-  obtain ⟨i, hi⟩ := hy _ ⟨IsLocalRing.closedPoint K.obj, rfl⟩
-  refine ⟨i, (hU i).exists_map_fromSpecOver_eq_iff.2 ?_⟩
-  exact (Scheme.range_subset_range_of_closedPoint_mem f (hU i).fromSpec
-    ((hU i).range_fromSpec.superset hi)).trans (hU i).range_fromSpec.subset

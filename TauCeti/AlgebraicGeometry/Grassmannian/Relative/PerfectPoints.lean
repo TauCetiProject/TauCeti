@@ -8,9 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Perfect
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Fibration
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Basic
-public import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
 public import TauCeti.RingTheory.Grassmannian.Perfect
-public import TauCeti.RingTheory.Grassmannian.RestrictScalars
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.FiberComparison
 
 /-!
@@ -21,12 +19,11 @@ Grassmannian `G(d, E)` over `X` has a functor of points on perfect `R`-algebras,
 the inclusion of an affine open `U` of `X` is the functor of rank `d` quotients of the module
 `Γ(E, U)`. Conversely, let `F → X` be a map from a Zariski sheaf on perfect `R`-algebras, whose
 fibre over every affine open `U` is the functor of rank `d` quotients of `Γ(E, U)`, compatibly with
-restriction. Then `F` is the functor of points of `G(d, E)`.
+restriction. Then `F` is the functor of points of `G(d, E)`. The relative Grassmannian as a scheme
+over `R` is `AlgebraicGeometry.Scheme.Modules.grassmannianOver X E d`.
 
 ## Main definitions
 
-* `AlgebraicGeometry.Scheme.Modules.grassmannianOver X E d`: the relative Grassmannian as a scheme
-  over `R`.
 * `AlgebraicGeometry.Scheme.Modules.grassmannianFiberMap X E d U`: the map from the Grassmannian
   functor of `Γ(E, U)` to the functor of points of `G(d, E)`.
 
@@ -35,7 +32,8 @@ restriction. Then `F` is the functor of points of `G(d, E)`.
 * `AlgebraicGeometry.Scheme.Modules.isFiber_grassmannianFiberMap`: the fibre of `G(d, E)` over `U`
   is the Grassmannian functor of `Γ(E, U)`.
 * `AlgebraicGeometry.Scheme.Modules.exists_iso_perfectPointsFunctor_grassmannianOver`: a sheaf over
-  `X` whose fibres are these Grassmannian functors is the functor of points of `G(d, E)`.
+  `X` whose fibres are these Grassmannian functors, compatibly with restriction, is the functor of
+  points of `G(d, E)`, compatibly with the identifications of the fibres.
 
 ## References
 
@@ -56,22 +54,6 @@ variable {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R] (X : Over (Spec (Com
 
 attribute [local instance] Over.sectionsAlgebra
 
-omit [Fact p.Prime] [Scheme.IsPerfect X.left p] in
-/-- The relative Grassmannian `G(d, E)` of a quasi-coherent module `E` on `X`, as a scheme over `R`.
--/
-noncomputable abbrev grassmannianOver : Over (Spec (CommRingCat.of R)) :=
-  Over.mk (grassmannianToBase E d ≫ X.hom)
-
-/-- The projection of the relative Grassmannian `G(d, E)` to `X`, as a morphism over `R`. -/
-noncomputable abbrev grassmannianOverToBase : grassmannianOver X E d ⟶ X :=
-  Over.homMk (grassmannianToBase E d)
-
-private theorem toSchemeHom_grassmannianι_toBase (U : X.left.affineOpens) {T : Type u} [CommRing T]
-    [Algebra Γ(X.left, U.val) T] (N : G(d, T ⊗[Γ(X.left, U.val)] Γ(E, U.val); T)) :
-    (Module.Grassmannian.toSchemeHom N ≫ grassmannianι E d U) ≫ grassmannianToBase E d =
-      Spec.map (CommRingCat.ofHom (algebraMap Γ(X.left, U.val) T)) ≫ U.property.fromSpec := by
-  rw [Category.assoc, grassmannianι_toBase, Module.Grassmannian.toSchemeHom_toSpec_assoc]
-
 /-- For an affine open `U` of `X`, the map from the functor of rank `d` quotients of `Γ(E, U)` to
 the points of the relative Grassmannian `G(d, E)`. -/
 noncomputable def grassmannianFiberMap (U : X.left.affineOpens) :
@@ -82,13 +64,16 @@ noncomputable def grassmannianFiberMap (U : X.left.affineOpens) :
     Over.homMk (Module.Grassmannian.toSchemeHom N ≫ grassmannianι E d U :
         Spec (.of T.obj) ⟶ grassmannian E d) <| by
       refine ((Category.assoc _ _ _).symm.trans
-        (congrArg (· ≫ X.hom) (toSchemeHom_grassmannianι_toBase X E d U N))).trans ?_
+        (congrArg (· ≫ X.hom) (toSchemeHom_comp_grassmannianι_toBase E d U N))).trans ?_
       exact (congrArg (· ≫ X.hom)
         (X.map_perfectStructureMap_fromSpecOver_left U.property T)).symm.trans (Over.w _)
   naturality T T' χ := by
     apply ConcreteCategory.hom_ext
     intro (N : G(d, T.obj ⊗[Γ(X.left, U.val)] Γ(E, U.val); T.obj))
     refine Over.OverMorphism.ext ?_
+    refine Eq.trans ?_ (perfectPointsFunctor_obj_map_apply_left (X := grassmannianOver X E d)
+      ((perfectRestrictScalars (algebraMap R (X.perfectSectionsAlg (p := p) U.val).obj)).map χ)
+        _).symm
     exact (congrArg (· ≫ grassmannianι E d U)
       (Module.Grassmannian.toSchemeHom_map χ.hom.hom N)).trans (Category.assoc _ _ _)
 
@@ -114,54 +99,24 @@ theorem isFiber_grassmannianFiberMap (U : X.left.affineOpens) :
   mem_range_iff {T y} := by
     constructor
     · rintro ⟨N, rfl⟩
-      exact Over.OverMorphism.ext <| (congrArg (· ≫ grassmannianToBase E d)
+      refine Over.OverMorphism.ext <| (perfectPointsFunctor_map_app_apply_left _ _).trans ?_
+      exact (congrArg (· ≫ grassmannianToBase E d)
         (grassmannianFiberMap_app_left X E d U T N)).trans <|
-          (toSchemeHom_grassmannianι_toBase X E d U N).trans
+          (toSchemeHom_comp_grassmannianι_toBase E d U (T := T.obj) N).trans
             (X.map_perfectStructureMap_fromSpecOver_left U.property T).symm
     · intro h
       let f : Spec (.of T.obj) ⟶ grassmannian E d := Over.Hom.left y
       have hf : Spec.map (CommRingCat.ofHom (algebraMap Γ(X.left, U.val) T.obj)) ≫
           U.property.fromSpec = f ≫ grassmannianToBase E d :=
         (X.map_perfectStructureMap_fromSpecOver_left U.property T).symm.trans
-          (congrArg (fun z ↦ Over.Hom.left z) h).symm
+          ((congrArg (fun z ↦ Over.Hom.left z) h).symm.trans
+            (perfectPointsFunctor_map_app_apply_left _ y))
       have H := isPullback_grassmannianι_fromSpec E d U
       obtain ⟨N, hN⟩ := Module.Grassmannian.exists_toSchemeHom_eq (H.lift _ _ hf) (H.lift_fst _ _ _)
       exact ⟨N, Over.OverMorphism.ext <| (grassmannianFiberMap_app_left X E d U T N).trans <|
         (congrArg (· ≫ _) hN).trans (H.lift_snd _ _ _)⟩
 
 variable {X d}
-
-/-- Let `V ≤ U` be affine opens. A quotient `N` of `T ⊗ Γ(E, V)` gives a quotient `N'` of
-`T ⊗ Γ(E, U)`, whose kernel is the preimage of the kernel of `N`, and the chart `G(d, Γ(E, V)) ⟶
-G(d, Γ(E, U))` of the relative Grassmannian sends `N` to `N'`. -/
-private theorem exists_toSchemeHom_comp_grassmannianChartMap_eq {X : Scheme.{u}} {E : X.Modules}
-    [E.IsQuasicoherent] {d : ℕ} {U V : X.affineOpens} (h : V.val ≤ U.val)
-    (T : CommAlgCat.{u} Γ(X, V.val)) (N : G(d, T ⊗[Γ(X, V.val)] Γ(E, V.val); T)) :
-    letI := ((CommAlgCat.restrictScalars (X.presheaf.map (homOfLE h).op).hom).obj T).algebra
-    ∃ N' : G(d, T ⊗[Γ(X, U.val)] Γ(E, U.val); T),
-      (∀ z, z ∈ N'.toSubmodule ↔
-        LinearMap.restrictScalarsTensorMap (σ := (X.presheaf.map (homOfLE h).op).hom)
-          (E.val.restrictₛₗ (homOfLE h).op) T z ∈ N.toSubmodule) ∧
-      Module.Grassmannian.toSchemeHom N ≫ grassmannianChartMap E d h =
-        Module.Grassmannian.toSchemeHom N' := by
-  let := Scheme.restrictionAlgebra h
-  let := E.restrictionModule h
-  have := E.isScalarTower_restriction h
-  let := ((CommAlgCat.restrictScalars (X.presheaf.map (homOfLE h).op).hom).obj T).algebra
-  have : IsScalarTower Γ(X, U.val) Γ(X, V.val) T := .of_algebraMap_eq' rfl
-  have hf := E.isBaseChange_sectionsRestrictionLinearMap U.property V.property h fun _ ↦ rfl
-  have hs : (E.sectionsRestrictionLinearMap h fun _ ↦ rfl).toSemilinearMapOfCompHom
-      (fun a m ↦ (algebraMap_smul Γ(X, V.val) a m).symm) =
-        E.val.restrictₛₗ (homOfLE h).op :=
-    LinearMap.ext fun s ↦ (congrFun (LinearMap.coe_toSemilinearMapOfCompHom _ _) s).trans <|
-      (sectionsRestrictionLinearMap_apply ..).trans <|
-        (E.val.presheaf_map_apply_coe (homOfLE h).op s).trans
-          (E.val.restrictₛₗ_apply (homOfLE h).op s).symm
-  refine ⟨(hf.grassmannianFunctorIso d).inv.app T N,
-    fun _ ↦ hs ▸ hf.mem_grassmannianFunctorIso_inv_iff, ?_⟩
-  rw [grassmannianChartMap_eq]
-  exact (IsBaseChange.toSchemeHom_comp_grassmannianSchemeHom hf N).trans
-    (congrArg _ (hf.grassmannianFunctorIso_inv_app_apply N).symm)
 
 /-- Let `V ≤ U` be affine opens. If the chart `G(d, Γ(E, V)) ⟶ G(d, Γ(E, U))` sends `N` to `N'`,
 then `N` and `N'` define the same point of `G(d, E)`. -/
@@ -182,9 +137,9 @@ private theorem map_grassmannianFiberMap_app {U V : X.left.affineOpens} (h : V.v
     (congrArg (fun g : T.obj →+* T.obj ↦ Spec.map (CommRingCat.ofHom g))
       (RingHom.ext hψ : _ = RingHom.id T.obj)).trans (Spec.map_id _)
   -- Both points are the morphism `Spec T ⟶ G(d, Γ(E, V)) ⟶ G(d, E)` defined by `N`.
-  refine Over.OverMorphism.ext <| (congrArg₂ (· ≫ ·) hψ' (grassmannianFiberMap_app_left X E d U
-    _ N')).trans <| (Category.id_comp _).trans <| Eq.trans ?_
-      (grassmannianFiberMap_app_left X E d V T N).symm
+  refine Over.OverMorphism.ext <| (perfectPointsFunctor_obj_map_apply_left ψ _).trans <|
+    (congrArg₂ (· ≫ ·) hψ' (grassmannianFiberMap_app_left X E d U _ N')).trans <|
+      (Category.id_comp _).trans <| Eq.trans ?_ (grassmannianFiberMap_app_left X E d V T N).symm
   refine (congrArg (· ≫ grassmannianι E d U) hN.symm).trans ?_
   rw [Category.assoc, grassmannianChartMap_grassmannianι]
 
@@ -196,7 +151,9 @@ to `V ≤ U`: if the kernel of a quotient `N'` of `T ⊗ Γ(E, U)` is the preima
 quotient `N` of `T ⊗ Γ(E, V)`, then `N'` and `N` define the same point of `F(T)`. The identity `ψ`
 of `T` is written out because the `R`-algebra structures of `T` through `Γ(X, U)` and through
 `Γ(X, V)` agree only propositionally. Then `F` is isomorphic over `X` to the functor of points of
-the relative Grassmannian `G(d, E)`. -/
+the relative Grassmannian `G(d, E)`, and the isomorphism takes `j U` to `grassmannianFiberMap`: the
+point `j U` of `F` defined by a quotient of `T ⊗ Γ(E, U)` corresponds to the point of `G(d, E)`
+defined by this quotient. -/
 theorem exists_iso_perfectPointsFunctor_grassmannianOver {F : PerfectFpAlgCat.{u} p R ⥤ Type u}
     (hF : Presieve.IsSheaf (perfectZariskiTopology p R) (unopUnop _ ⋙ F))
     (π : F ⟶ (perfectPointsFunctor p R).obj X)
@@ -218,25 +175,24 @@ theorem exists_iso_perfectPointsFunctor_grassmannianOver {F : PerfectFpAlgCat.{u
           (E.val.restrictₛₗ (homOfLE h).op) T.obj z ∈ N.toSubmodule),
       F.map ψ ((j U).app _ N') = (j V).app T N) :
     ∃ e : F ≅ (perfectPointsFunctor p R).obj (grassmannianOver X E d),
-      e.hom ≫ (perfectPointsFunctor p R).map (grassmannianOverToBase X E d) = π := by
-  refine (exists_iso_of_isFiber (S := fun U : X.left.affineOpens ↦ X.perfectSectionsAlg U.val)
+      e.hom ≫ (perfectPointsFunctor p R).map (grassmannianOverToBase X E d) = π ∧
+        ∀ U, j U ≫ Functor.whiskerLeft _ e.hom = grassmannianFiberMap X E d U := by
+  refine exists_iso_of_isFiber (S := fun U : X.left.affineOpens ↦ X.perfectSectionsAlg U.val)
     (j := j) (j' := grassmannianFiberMap X E d) hF (isSheaf_perfectPointsFunctor_obj p _)
     (isSheaf_perfectPointsFunctor_obj p _).isSeparated hj (isFiber_grassmannianFiberMap X E d)
     (fun U ↦ U.property.isOpenChart_fromSpecOver) (fun K hK y ↦ ?_) (fun K hK U V θ θ' h ↦ ?_)
-    ?_).imp fun _ h ↦ h.1
-  · refine Over.exists_map_fromSpecOver_eq (fun U : X.left.affineOpens ↦ U.property) hK y
-      fun x _ ↦ ?_
-    obtain ⟨U, hU, hxU, -⟩ := exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top x)
-    exact ⟨⟨U, hU⟩, hxU⟩
-  · have hxU := U.property.exists_map_fromSpecOver_eq_iff.1 ⟨θ, rfl⟩
-    have hxV := V.property.exists_map_fromSpecOver_eq_iff.1 ⟨θ', h.symm⟩
-    obtain ⟨⟨W, hW⟩, χ, hχ⟩ := Over.exists_map_fromSpecOver_eq
-      (fun W : {W : X.left.affineOpens // W.val ≤ U.val ⊓ V.val} ↦ W.val.property) hK _
-        fun x hx ↦ by
-          obtain ⟨W, hW, hxW, hWUV⟩ :=
-            exists_isAffineOpen_mem_and_subset (U := U.val ⊓ V.val) ⟨hxU hx, hxV hx⟩
-          exact ⟨⟨⟨W, hW⟩, hWUV⟩, hxW⟩
-    exact ⟨W, hW.trans inf_le_left, hW.trans inf_le_right, χ, hχ⟩
+    ?_
+  · let := hK.toField
+    obtain ⟨U, hU, hxU, -⟩ := exists_isAffineOpen_mem_and_subset
+      (TopologicalSpace.Opens.mem_top (Over.Hom.left y (IsLocalRing.closedPoint K.obj)))
+    exact ⟨⟨U, hU⟩, hU.exists_map_fromSpecOver_eq_iff_closedPoint_mem.2 hxU⟩
+  · let := hK.toField
+    have hxU := U.property.exists_map_fromSpecOver_eq_iff_closedPoint_mem.1 ⟨θ, rfl⟩
+    have hxV := V.property.exists_map_fromSpecOver_eq_iff_closedPoint_mem.1 ⟨θ', h.symm⟩
+    obtain ⟨W, hW, hxW, hWUV⟩ :=
+      exists_isAffineOpen_mem_and_subset (U := U.val ⊓ V.val) ⟨hxU, hxV⟩
+    exact ⟨⟨W, hW⟩, hWUV.trans inf_le_left, hWUV.trans inf_le_right,
+      hW.exists_map_fromSpecOver_eq_iff_closedPoint_mem.2 hxW⟩
   · intro U V h T N
     let ρ : Γ(X.left, U.val) →+* Γ(X.left, V.val) := (X.left.presheaf.map (homOfLE h).op).hom
     obtain ⟨N', hN', hNN'⟩ := exists_toSchemeHom_comp_grassmannianChartMap_eq h T.obj N

@@ -196,6 +196,7 @@ theorem ker_affineOpenLatticeToBundle (U : X.left.affineOpens) :
     ← reducedLatticeBundleSectionsEquiv_affineOpenLatticeToBundle, LinearEquiv.map_eq_zero_iff]
 
 /-- The reduction maps are compatible with restriction to affine opens `V ⊆ U`. -/
+@[simp]
 theorem map_affineOpenLatticeToBundle {U V : X.left.affineOpens} (h : V.val ≤ U.val)
     (v : (affineOpenLattice x U).toSubmodule) :
     (reducedLatticeBundle x).obj.presheaf.map (homOfLE h).op (affineOpenLatticeToBundle x U v) =

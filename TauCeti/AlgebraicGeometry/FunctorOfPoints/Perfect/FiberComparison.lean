@@ -15,10 +15,12 @@ import TauCeti.CategoryTheory.Sites.LocallyBijective
 
 Let `F → G` and `H → G` be maps from Zariski sheaves of sets on perfect `R`-algebras of
 characteristic `p` to a separated presheaf, and suppose that `G` is covered by a family of open
-charts `g i`. If the fibres of `F` and `H` over each `g i` are identified with the same functor,
-compatibly with a refinement relation on the charts, then `F` and `H` are isomorphic over `G`. For
-example, a sheaf whose fibres over the affine opens of a perfect scheme are the Grassmannians of the
-sections of a vector bundle is the relative Grassmannian of this bundle.
+charts `g i`, indexed by a preorder, such that every point over a perfect field which lies in two
+charts `g i` and `g l` lies in a common smaller chart `g r`, with `r ≤ i` and `r ≤ l`. If the fibres
+of `F` and `H` over each `g i` are identified with the same functor, and these identifications are
+compatible for `r ≤ i`, then `F` and `H` are isomorphic over `G`. For example, a sheaf whose fibres
+over the affine opens of a perfect scheme are the Grassmannians of the sections of a vector bundle,
+compatibly with restriction, is the relative Grassmannian of this bundle.
 
 The isomorphism is constructed from the subfunctor of `F × H` of the pairs of points which
 correspond to each other in some fibre. Its projections to `F` and to `H` are locally bijective, so
@@ -26,8 +28,9 @@ that `F` and `H` are both its sheafification.
 
 ## Main results
 
-* `TauCeti.FunctorOfPoints.Perfect.exists_iso_of_isFiber`: two sheaves over `G` with the same fibres
-  over a cover of `G` by open charts are isomorphic over `G`.
+* `TauCeti.FunctorOfPoints.Perfect.exists_iso_of_isFiber`: two sheaves over `G` with compatibly
+  identified fibres over a cover of `G` by open charts with common refinements are isomorphic over
+  `G`.
 
 ## References
 

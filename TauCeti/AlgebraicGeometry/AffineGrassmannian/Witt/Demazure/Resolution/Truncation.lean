@@ -334,21 +334,6 @@ private theorem restrictScalarsTensorMap_rTensor_tmul (T : PerfectFpAlgCat.{u} p
   rw [LinearMap.rTensor_tmul, LinearMap.baseChangeₛₗ_tmul]
   exact congrArg (· ⊗ₜ[S.obj] ψ v) (wittVectorConstantCoeff_app_hom_apply p T.obj w)
 
-/-- If a map `χ : S ⟶ S'` with underlying ring map `ρ` sends the point `y` of the Demazure
-resolution to `y'`, then the lattice of `y'` is the base change of the lattice of `y` along `W(ρ)`.
--/
-theorem lattice_awayNatCastBaseChange_eq_of_map_eq {μ : Fin n → ℕ} {S' : PerfectFpAlgCat.{u} p k}
-    {χ : S ⟶ S'} {ρ : S.obj →+* S'.obj} (hρ : (χ.hom.hom : S.obj →+* S'.obj) = ρ)
-    {y : DemazureSublattice (Ideal.span {(p : 𝕎 S.obj)}) μ
-      (standard (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj)) (Fin n))}
-    {y' : DemazureSublattice (Ideal.span {(p : 𝕎 S'.obj)}) μ
-      (standard (𝕎 S'.obj) (Localization.Away (p : 𝕎 S'.obj)) (Fin n))}
-    (h : (perfectAlgebraWittDemazureResolution p n μ k).map χ y = y') :
-    y.lattice.awayNatCastBaseChange (WittVector.map ρ) = y'.lattice := by
-  subst hρ
-  exact (y.lattice_awayNatCastBaseChange (WittVector.map (χ.hom.hom : S.obj →+* S'.obj))
-    (awayNatCastBaseChange_standard _)).symm.trans (congrArg DemazureSublattice.lattice h)
-
 variable {S' : PerfectFpAlgCat.{u} p k} {χ : S ⟶ S'} {ρ : S.obj →+* S'.obj}
   (hρ : (χ.hom.hom : S.obj →+* S'.obj) = ρ) {y}
   {y' : DemazureSublattice (Ideal.span {(p : WittVector p S'.obj)}) (fun j ↦ min (μ j) m)
