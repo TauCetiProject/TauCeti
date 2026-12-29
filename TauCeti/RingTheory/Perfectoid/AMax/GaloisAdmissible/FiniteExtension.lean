@@ -68,8 +68,6 @@ theorem isPotentiallyMaxAdmissible_iff_exists_finiteDimensional [Module.Finite R
   rw [IsMaxAdmissible, Perfectoid.maxAdmissible_iff_maxAdmissibleAlong_top,
     Perfectoid.maxAdmissibleAlong_comp_iff, Filter.map_top, Subgroup.coe_subtype,
     Subtype.range_coe]
-  exact (Perfectoid.maxAdmissibleAlong_iff_periodComparisonFilter_surjective _
-    (PadicComplexInt.isUnit_algebraMap_mapMonoidHom_period
-      (isPrimitiveRootSystem_periodRootSystem ℓ)) j).symm
+  exact (Perfectoid.maxAdmissibleAlong_iff_periodComparisonFilter_surjective 𝓞_ℂ_[ℓ] j).symm
 
 end TauCeti.GaloisRep

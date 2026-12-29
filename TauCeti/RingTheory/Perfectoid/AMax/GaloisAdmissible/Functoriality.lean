@@ -79,8 +79,8 @@ that is equivariant for the `g` with `j g` near `1`. -/
 theorem IsPotentiallyMaxAdmissible.of_surjective (h : IsPotentiallyMaxAdmissible j ρ)
     (f : V →ₗ[ℤ_[ℓ]] W) (hf : ∀ᶠ g in (𝓝 1).comap j, ∀ v, f (ρ g v) = ρ' g (f v))
     (hsurj : Function.Surjective f) : IsPotentiallyMaxAdmissible j ρ' :=
-  (Perfectoid.potentiallyMaxAdmissible_iff_maxAdmissibleAlong _ _ j).2 <|
-    ((Perfectoid.potentiallyMaxAdmissible_iff_maxAdmissibleAlong _ _ j).1 h).of_surjective f hf
+  (Perfectoid.potentiallyMaxAdmissible_iff_maxAdmissibleAlong 𝓞_ℂ_[ℓ] j).2 <|
+    ((Perfectoid.potentiallyMaxAdmissible_iff_maxAdmissibleAlong 𝓞_ℂ_[ℓ] j).1 h).of_surjective f hf
       hsurj
 
 /-- `B_max`-admissibility passes to quotients: it is carried along an equivariant surjective linear
@@ -88,8 +88,8 @@ map. -/
 theorem IsMaxAdmissible.of_surjective (h : IsMaxAdmissible j ρ) (f : V →ₗ[ℤ_[ℓ]] W)
     (hf : ∀ g v, f (ρ g v) = ρ' g (f v)) (hsurj : Function.Surjective f) :
     IsMaxAdmissible j ρ' :=
-  (Perfectoid.maxAdmissible_iff_maxAdmissibleAlong_top _ _ j).2 <|
-    ((Perfectoid.maxAdmissible_iff_maxAdmissibleAlong_top _ _ j).1 h).of_surjective f
+  (Perfectoid.maxAdmissible_iff_maxAdmissibleAlong_top 𝓞_ℂ_[ℓ] j).2 <|
+    ((Perfectoid.maxAdmissible_iff_maxAdmissibleAlong_top 𝓞_ℂ_[ℓ] j).1 h).of_surjective f
       (.of_forall hf) hsurj
 
 section Equiv
