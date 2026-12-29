@@ -27,10 +27,9 @@ group inside a Schur algebra, for instance.
 * Every simple `B`-module `U` is `F V` for a simple `A`-module `V`, which is unique up to
   isomorphism.
 
-It also proves that `eM` is finitely generated over `eAe` when `M` is finitely generated over `A`
-and `A` is a finite algebra over a commutative ring, so that `F` restricts to finitely generated
-modules. Some finiteness of `A` is needed: over an arbitrary ring, `eA` need not be finitely
-generated as a left module over `eAe`.
+It also proves that `F M` is finitely generated over `B` when `M` is finitely generated over `A`
+and `A` is a finite algebra over a commutative semiring, so that `F` restricts to finitely generated
+modules. The corresponding fact for `eM` over `eAe` is `IsIdempotentElem.finite_corner_smul_top`.
 
 ## Main results
 
@@ -41,8 +40,7 @@ generated as a left module over `eAe`.
   determined by `F V`.
 * `IsIdempotentElem.exists_isSimpleModule_restrictScalars_corner_iso`: every simple `B`-module is
   `F V` for a simple `V`.
-* `IsIdempotentElem.finite_corner_smul_top` and `IsIdempotentElem.finite_restrictScalars_corner`:
-  finite generation of `eM` and of `F M`.
+* `IsIdempotentElem.finite_restrictScalars_corner`: finite generation of `F M`.
 
 ## References
 
@@ -68,7 +66,7 @@ section Linear
 open scoped ModuleCat.Algebra
 
 /-- Over an `R`-algebra identified with the corner algebra, the functor `M ↦ eM` is `R`-linear. -/
-theorem linear_restrictScalars_corner {R : Type*} [CommRing R] [Algebra R A] [Algebra R B]
+theorem linear_restrictScalars_corner {R : Type*} [CommSemiring R] [Algebra R A] [Algebra R B]
     (φ : B ≃ₐ[R] he.Corner) :
     (he.cornerFunctor.{v} ⋙ ModuleCat.restrictScalars φ.toRingEquiv.toRingHom).Linear R :=
   have : (ModuleCat.restrictScalars.{v} φ.toRingEquiv.toRingHom).Linear R :=
@@ -122,31 +120,12 @@ theorem exists_isSimpleModule_restrictScalars_corner_iso (U : ModuleCat.{max u v
 
 /-! ### Finite generation -/
 
-/-- **The corner of a finitely generated module over a finite algebra is finitely generated** over
-the corner ring. -/
-theorem finite_corner_smul_top (R : Type*) [CommRing R] [Algebra R A] [Module.Finite R A]
-    (M : Type*) [AddCommGroup M] [Module A M] [Module.Finite A M] :
-    Module.Finite he.Corner ↥(e • (⊤ : Submodule ℤ M)) := by
-  let : Module R M := Module.compHom M (algebraMap R A)
-  have : IsScalarTower R A M := .of_compHom R A M
-  have : Module.Finite R M := .trans A M
-  have : Module.Finite R ↥(e • (⊤ : Submodule R M)) := Submodule.finite_smul_top e
-  have : Module.Finite he.Corner ↥(e • (⊤ : Submodule R M)) := .of_restrictScalars_finite R _ _
-  -- the pieces formed with `R`-submodules and with additive subgroups agree
-  let f : ↥(e • (⊤ : Submodule R M)) →ₗ[he.Corner] ↥(e • (⊤ : Submodule ℤ M)) :=
-    { toFun := fun x ↦ ⟨x.val, he.mem_smul_top_iff_smul_eq_self.2
-        (he.smul_eq_self_of_mem_smul_top x.property)⟩
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl }
-  exact .of_surjective f fun x ↦ ⟨⟨x.val, he.mem_smul_top_iff_smul_eq_self.2
-    (he.smul_eq_self_of_mem_smul_top x.property)⟩, rfl⟩
-
 /-- The corner of a finitely generated module over a finite algebra is finitely generated over a
 ring `B` identified with the corner ring. -/
-theorem finite_restrictScalars_corner (R : Type*) [CommRing R] [Algebra R A] [Module.Finite R A]
+theorem finite_restrictScalars_corner (R : Type*) [CommSemiring R] [Algebra R A] [Module.Finite R A]
     (M : ModuleCat.{v} A) [Module.Finite A M] :
     Module.Finite B ((he.cornerFunctor ⋙ ModuleCat.restrictScalars φ.toRingHom).obj M) :=
   (φ.toRingHom.finite_restrictScalars_iff φ.surjective (he.cornerFunctor.obj M)).2
-    (he.finite_corner_smul_top R M)
+    (he.finite_corner_smul_top R)
 
 end IsIdempotentElem

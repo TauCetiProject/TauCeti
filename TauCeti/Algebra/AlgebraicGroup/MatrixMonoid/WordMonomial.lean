@@ -92,8 +92,8 @@ theorem wordPairCount_eq_wordPairCount_iff {I J I' J' : Fin n → ι} :
     wordPairCount I J = wordPairCount I' J' ↔
       ∃ σ : Equiv.Perm (Fin n), I ∘ σ = I' ∧ J ∘ σ = J' := by
   rw [wordPairCount, wordPairCount,
-    Sym.sum_single_eq_sum_single_iff (f := fun t ↦ (I t, J t)) (g := fun t ↦ (I' t, J' t)),
-    Sym.ofFn_eq_ofFn_iff]
+    Sym.sum_single_eq_sum_single_iff_exists_perm (f := fun t ↦ (I t, J t))
+      (g := fun t ↦ (I' t, J' t))]
   simp only [funext_iff, Function.comp_apply, Prod.ext_iff, forall_and]
 
 end WordPairCount

@@ -78,15 +78,6 @@ section Words
 
 omit [Fintype ι] [DecidableEq ι]
 
-private theorem comp_perm_inj {σ τ : Equiv.Perm (Fin n)} : w ∘ σ = w ∘ τ ↔ σ = τ :=
-  w.injective.comp_left.eq_iff.trans DFunLike.coe_injective.eq_iff
-
-/-- The words with the content of `w` are its rearrangements. -/
-private theorem sum_single_eq_sum_single_iff {I : Fin n → ι} :
-    (∑ t, Finsupp.single (I t) 1 : ι →₀ ℕ) = ∑ t, Finsupp.single (w t) 1 ↔
-      ∃ σ : Equiv.Perm (Fin n), w ∘ σ = I := by
-  rw [eq_comm, Sym.sum_single_eq_sum_single_iff, Sym.ofFn_eq_ofFn_iff]
-
 private theorem wordPairCount_eq_wordPairCount_comp_iff {π : Equiv.Perm (Fin n)}
     {I J : Fin n → ι} :
     wordPairCount I J = wordPairCount (w ∘ π) w ↔
@@ -115,19 +106,22 @@ theorem isIdempotentElem_multilinearIdempotent : IsIdempotentElem (multilinearId
 variable {R w} in
 /-- An element of the corner of the multilinear idempotent vanishes on the word monomial `x_{I,J}`
 unless `I` and `J` are both rearrangements of `w`. -/
-theorem corner_apply_eq_zero (f : (isIdempotentElem_multilinearIdempotent R w).Corner)
-    {I J : Fin n → ι} (h : ¬((∃ σ : Equiv.Perm (Fin n), w ∘ σ = I) ∧
+theorem corner_val_apply_homogeneousWordMonomial_eq_zero
+    (f : (isIdempotentElem_multilinearIdempotent R w).Corner) {I J : Fin n → ι}
+    (h : ¬((∃ σ : Equiv.Perm (Fin n), w ∘ σ = I) ∧
       ∃ σ : Equiv.Perm (Fin n), w ∘ σ = J)) :
     f.val (homogeneousWordMonomial R ι I J) = 0 := by
   have he := isIdempotentElem_multilinearIdempotent R w
-  simp only [← sum_single_eq_sum_single_iff] at h
+  simp only [← Sym.sum_single_eq_sum_single_iff_exists_perm] at h
   rcases not_and_or.1 h with h | h
   · exact (congrArg (fun g : SchurAlgebra R ι n ↦ g (homogeneousWordMonomial R ι I J))
       (he.mul_corner_val f)).symm.trans
-        ((weightIdempotent_mul_apply_homogeneousWordMonomial _ _ I J).trans (ite_eq_right h))
+        ((weightIdempotent_mul_apply_homogeneousWordMonomial _ _ I J).trans
+          (ite_eq_right (Ne.symm h)))
   · exact (congrArg (fun g : SchurAlgebra R ι n ↦ g (homogeneousWordMonomial R ι I J))
       (he.corner_val_mul f)).symm.trans
-        ((mul_weightIdempotent_apply_homogeneousWordMonomial _ _ I J).trans (ite_eq_right h))
+        ((mul_weightIdempotent_apply_homogeneousWordMonomial _ _ I J).trans
+          (ite_eq_right (Ne.symm h)))
 
 variable {R w} in
 /-- The value of a Schur-algebra element on `x_{w ∘ π, w ∘ σ}` only depends on `π σ⁻¹`. -/
@@ -168,8 +162,9 @@ theorem multilinearIdempotent_mul_letterPerm (π : Equiv.Perm (Fin n)) :
   classical
   refine ext_homogeneousWordMonomial fun I J ↦ ?_
   rw [multilinearIdempotent_def, weightIdempotent_mul_apply_homogeneousWordMonomial,
-    ite_eq_left_iff, sum_single_eq_sum_single_iff, letterPerm_apply_homogeneousWordMonomial]
-  exact fun h ↦ (ite_eq_right fun ⟨σ, hI, _⟩ ↦ h ⟨_, hI⟩).symm
+    ite_eq_left_iff, letterPerm_apply_homogeneousWordMonomial]
+  exact fun h ↦ (ite_eq_right fun ⟨σ, hI, _⟩ ↦
+    h (Sym.sum_single_eq_sum_single_iff_exists_perm.2 ⟨_, hI⟩).symm).symm
 
 /-- The multilinear idempotent is a right unit for the elements `ξ_π`. -/
 @[simp]
@@ -178,8 +173,9 @@ theorem letterPerm_mul_multilinearIdempotent (π : Equiv.Perm (Fin n)) :
   classical
   refine ext_homogeneousWordMonomial fun I J ↦ ?_
   rw [multilinearIdempotent_def, mul_weightIdempotent_apply_homogeneousWordMonomial,
-    ite_eq_left_iff, sum_single_eq_sum_single_iff, letterPerm_apply_homogeneousWordMonomial]
-  exact fun h ↦ (ite_eq_right fun ⟨σ, _, hJ⟩ ↦ h ⟨_, hJ⟩).symm
+    ite_eq_left_iff, letterPerm_apply_homogeneousWordMonomial]
+  exact fun h ↦ (ite_eq_right fun ⟨σ, _, hJ⟩ ↦
+    h (Sym.sum_single_eq_sum_single_iff_exists_perm.2 ⟨_, hJ⟩).symm).symm
 
 /-- The compression of `ξ_π` to the corner is `ξ_π` itself. -/
 private theorem val_compress_letterPerm (π : Equiv.Perm (Fin n)) :
@@ -214,8 +210,9 @@ private theorem cornerCoeff_letterPerm (π : Equiv.Perm (Fin n)) :
     MonoidAlgebra.coeff_single, Finsupp.single_apply]
   refine if_congr ⟨?_, fun h ↦ ⟨1, by simp [h]⟩⟩ rfl rfl
   rintro ⟨τ, h, hτ⟩
-  obtain rfl : τ = 1 := (comp_perm_inj w).1 (hτ.trans (Function.comp_id _).symm)
-  simpa [eq_comm] using (comp_perm_inj w).1 h
+  obtain rfl : τ = 1 :=
+    DFunLike.coe_injective (w.injective.comp_left (hτ.trans (Function.comp_id _).symm))
+  simpa [eq_comm] using DFunLike.coe_injective (w.injective.comp_left h)
 
 private theorem cornerCoeff_mul (f g : (isIdempotentElem_multilinearIdempotent R w).Corner) :
     cornerCoeff R w (f * g) = cornerCoeff R w f * cornerCoeff R w g := by
@@ -224,8 +221,10 @@ private theorem cornerCoeff_mul (f g : (isIdempotentElem_multilinearIdempotent R
     MonoidAlgebra.coeff_mul_apply_right, Finsupp.sum_fintype _ _ fun _ ↦ mul_zero _]
   -- only the rearrangements `w ∘ σ` contribute to the sum over all words
   refine (Finset.sum_of_injOn (fun σ : Equiv.Perm (Fin n) ↦ w ∘ σ)
-    (fun σ _ τ _ h ↦ (comp_perm_inj w).1 h) (by simp) (fun K _ hK ↦ ?_) fun σ _ ↦ ?_).symm
-  · rw [corner_apply_eq_zero g fun h ↦ hK (by simpa using h.1), mul_zero]
+    (fun σ _ τ _ h ↦ DFunLike.coe_injective (w.injective.comp_left h)) (by simp)
+    (fun K _ hK ↦ ?_) fun σ _ ↦ ?_).symm
+  · rw [corner_val_apply_homogeneousWordMonomial_eq_zero g fun h ↦ hK (by simpa using h.1),
+      mul_zero]
   · rw [coeff_cornerCoeff, coeff_cornerCoeff, apply_homogeneousWordMonomial_comp_comp f.val π σ]
 
 private theorem cornerCoeff_bijective : Function.Bijective (cornerCoeff R w) := by
@@ -236,7 +235,7 @@ private theorem cornerCoeff_bijective : Function.Bijective (cornerCoeff R w) := 
     · obtain ⟨⟨π, rfl⟩, σ, rfl⟩ := h
       rw [apply_homogeneousWordMonomial_comp_comp, ← coeff_cornerCoeff, hf]
       simp
-    · exact corner_apply_eq_zero f h
+    · exact corner_val_apply_homogeneousWordMonomial_eq_zero f h
   · refine eq_top_iff.2 fun a _ ↦ ?_
     induction a using MonoidAlgebra.induction_linear with
     | zero => exact zero_mem _
@@ -315,7 +314,7 @@ theorem equivTensorCentralizer_letterPerm_apply (π σ : Equiv.Perm (Fin n)) :
     Module.Basis.repr_self, Finsupp.single_apply]
   refine if_congr ⟨?_, fun h ↦ ⟨σ, h.symm, rfl⟩⟩ rfl rfl
   rintro ⟨τ, h, hτ⟩
-  rwa [(comp_perm_inj w).1 hτ, eq_comm] at h
+  rwa [DFunLike.coe_injective (w.injective.comp_left hτ), eq_comm] at h
 
 /-- The element `ξ_π` annihilates the basis tensors of the words which are not rearrangements of
 `w`. -/
