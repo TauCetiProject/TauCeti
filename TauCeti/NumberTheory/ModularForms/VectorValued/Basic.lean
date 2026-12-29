@@ -176,10 +176,7 @@ def coordinateCuspForm {ι : Type*} [Fintype ι] [DecidableEq ι]
     exact hF.mdifferentiable j
   zero_at_cusps' := by
     intro c hc
-    replace hc : IsCusp c 𝒮ℒ := hc.mono (fun x hx ↦ by
-      obtain ⟨y, -, rfl⟩ := hx
-      exact ⟨y, rfl⟩)
-    rw [OnePoint.isZeroAt_iff_forall_SL2Z hc]
+    rw [OnePoint.isZeroAt_iff_forall_SL2Z (hc.mono (Subgroup.map_le_range _ _))]
     intro gamma _
     exact hF.isZeroAtImInfty_slash hzero gamma j
 
