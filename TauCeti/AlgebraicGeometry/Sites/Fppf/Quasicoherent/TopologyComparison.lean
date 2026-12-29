@@ -17,11 +17,10 @@ defines on the small étale site (`AlgebraicGeometry.Scheme.Modules.etaleSheaf F
 fppf site (`AlgebraicGeometry.Scheme.Modules.fppfSheaf F`). This file proves Stacks,
 Proposition 35.9.3 (03DW) for the Zariski, étale and fppf topologies:
 
-`Hⁿ(S_Zar, F) ≃+ Hⁿ(S_ét, F^a) ≃+ Hⁿ(S_fppf, F^a)`
+`Hⁿ(S_Zar, F) ≃+ Hⁿ(S_ét, F^a) ≃+ Hⁿ(S_fppf, F^a)`,
 
-(`AlgebraicGeometry.Scheme.Modules.quasiCoherent_topology_comparison`), where the Zariski term is
-`TauCeti.AlgebraicGeometry.Scheme.Modules.Cohomology F n`, the étale term is the cohomology of the
-étale sheaf `F^a` with coefficients in `AddCommGrpCat.{u}`, and the fppf term is
+where the Zariski term is `TauCeti.AlgebraicGeometry.Scheme.Modules.Cohomology F n`, the étale term
+is the cohomology of the étale sheaf `F^a` with coefficients in `AddCommGrpCat.{u}`, and the fppf term is
 `AlgebraicGeometry.Scheme.fppfCohomology` of `S` over itself, with coefficients in
 `AddCommGrpCat.{u + 1}`.
 
@@ -31,13 +30,15 @@ does not depend on the coefficient universe (`CategoryTheory.Sheaf.H.uliftEquiv`
 because lifting abelian étale sheaves to `AddCommGrpCat.{u + 1}` preserves injective objects), and
 the cohomology of the universe lift of `F^a` is the fppf cohomology of `F^a`, by the Leray edge map
 of `a_S : (Sch/S)_fppf → S_ét` (`AlgebraicGeometry.Scheme.Modules.etaleLiftCohomologyEquivFppf`).
+The theorem `AlgebraicGeometry.Scheme.Modules.quasiCoherent_topology_comparison` states that the two
+comparison homomorphisms, written out through the Leray edge maps, are bijective.
 
 ## Main declarations
 
 * `AlgebraicGeometry.Scheme.Modules.etaleCohomologyEquivFppf`: `Hⁿ(S_ét, F^a) ≃+ Hⁿ(S_fppf, F^a)`.
 * `AlgebraicGeometry.Scheme.Modules.cohomologyEquivFppf`: `Hⁿ(S_Zar, F) ≃+ Hⁿ(S_fppf, F^a)`.
 * `AlgebraicGeometry.Scheme.Modules.quasiCoherent_topology_comparison`: the canonical comparison
-  maps `Hⁿ(S_Zar, F) → Hⁿ(S_ét, F^a) → Hⁿ(S_fppf, F^a)` are bijective.
+  homomorphisms `Hⁿ(S_Zar, F) → Hⁿ(S_ét, F^a) → Hⁿ(S_fppf, F^a)` are bijective.
 
 ## References
 
@@ -89,7 +90,7 @@ lemma cohomologyEquivFppf_apply (F : S.Modules) [F.IsQuasicoherent] (n : ℕ)
 
 /-- **Quasi-coherent cohomology for the Zariski, étale and fppf topologies** (Stacks,
 Proposition 35.9.3 (03DW)). For a quasi-coherent `𝒪_S`-module `F` and every `n`, the canonical
-comparison maps `Hⁿ(S_Zar, F) → Hⁿ(S_ét, F^a) → Hⁿ(S_fppf, F^a)` are bijective.
+comparison homomorphisms `Hⁿ(S_Zar, F) → Hⁿ(S_ét, F^a) → Hⁿ(S_fppf, F^a)` are bijective.
 
 * The first map identifies `F` with the restriction of `F^a` to the Zariski site and applies the
   Leray edge map of `π : S_ét → S_Zar`. It is
@@ -99,24 +100,28 @@ comparison maps `Hⁿ(S_Zar, F) → Hⁿ(S_ét, F^a) → Hⁿ(S_fppf, F^a)` are 
   `a_S : (Sch/S)_fppf → S_ét`. It is
   `AlgebraicGeometry.Scheme.Modules.etaleCohomologyEquivFppf`. -/
 theorem quasiCoherent_topology_comparison (F : S.Modules) [F.IsQuasicoherent] (n : ℕ) :
-    Function.Bijective (fun x : TauCeti.AlgebraicGeometry.Scheme.Modules.Cohomology F n ↦
-      Sheaf.H.lerayEdge
+    Function.Bijective
+      ((Sheaf.H.lerayEdge
         ((opensToEtale S).sheafAdjunctionContinuous AddCommGrpCat.{u}
           (Opens.grothendieckTopology S) (smallEtaleTopology S))
         ((opensToEtale S).sheafPullbackConstantSheafIso AddCommGrpCat.{u}
           (Opens.grothendieckTopology S) (smallEtaleTopology S)
-          (AddCommGrpCat.of (ULift ℤ))).inv (etaleSheaf F) n
-        (Sheaf.H.map (etaleToZariskiPushforwardObjEtaleSheafIso F).inv n x)) ∧
-    Function.Bijective (fun x : (etaleSheaf F).H.{u} n ↦
-      (fppfCohomology.equivH (fppfSheaf F) n).symm
-        (Sheaf.H.lerayEdge (aXAdjunction S AddCommGrpCat.{u + 1})
+          (AddCommGrpCat.of (ULift ℤ))).inv (etaleSheaf F) n).comp
+        (Sheaf.H.map (etaleToZariskiPushforwardObjEtaleSheafIso F).inv n) :
+          TauCeti.AlgebraicGeometry.Scheme.Modules.Cohomology F n →+ (etaleSheaf F).H.{u} n) ∧
+    Function.Bijective
+      ((fppfCohomology.equivH (fppfSheaf F) n).symm.toAddMonoidHom.comp
+        ((Sheaf.H.lerayEdge (aXAdjunction S AddCommGrpCat.{u + 1})
           (aXPullbackConstantSheafIso S AddCommGrpCat.{u + 1}
-            (AddCommGrpCat.of (ULift ℤ))).inv (fppfSheaf F) n
-          (Sheaf.H.map (aXPushforwardObjFppfSheafIso F).inv n
-            (Sheaf.H.uliftEquiv.{u, u + 1, u + 1} (etaleSheaf F) n x)))) := by
+            (AddCommGrpCat.of (ULift ℤ))).inv (fppfSheaf F) n).comp
+          ((Sheaf.H.map (aXPushforwardObjFppfSheafIso F).inv n).comp
+            (Sheaf.H.uliftEquiv.{u, u + 1, u + 1} (etaleSheaf F) n).toAddMonoidHom)) :
+          (etaleSheaf F).H.{u} n →+ fppfCohomology (fppfSheaf F) (Over.mk (𝟙 S)) n) := by
   refine ⟨(congrArg Function.Bijective (funext (cohomologyEquivEtale_apply F n))).mp
     (cohomologyEquivEtale F n).bijective,
     (congrArg Function.Bijective (funext fun x ↦ ?_)).mp (etaleCohomologyEquivFppf F n).bijective⟩
-  rw [AddEquiv.eq_symm_apply, etaleCohomologyEquivFppf_apply, equivH_etaleLiftCohomologyEquivFppf]
+  refine (AddEquiv.eq_symm_apply _).2 ?_
+  rw [etaleCohomologyEquivFppf_apply, equivH_etaleLiftCohomologyEquivFppf]
+  rfl
 
 end AlgebraicGeometry.Scheme.Modules
