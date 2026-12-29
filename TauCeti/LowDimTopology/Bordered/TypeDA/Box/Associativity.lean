@@ -217,17 +217,10 @@ theorem sum_pathCoeff_blockMatrix (hdA : IsUngradedDGAlgebra dA)
                 (fun l : Fin ((x' : ℕ) - x) => d ⟨x + l, by have := x'.isLt; omega⟩)
                 (u t.castSucc) (u t.succ) (v t.castSucc) (v t.succ)) z z' else 0
         else 0) else 0 := by
-    rw [pathCoeff_apply, Matrix.sum_apply, Finset.sum_filter,
-      ← (Equiv.arrowProdEquivProdArrow _ (fun _ => W) (fun _ => Fin (n + 1))).symm.sum_comp,
-      Fintype.sum_prod_type]
+    rw [pathCoeff_apply, Matrix.sum_apply, Fintype.sum_arrow_prod_filter, Finset.sum_filter]
     refine Finset.sum_congr rfl fun v _ => ?_
-    rw [← Q.sum_coeff_blockMatrix U d v x x' z z']
-    split_ifs with hv
-    · refine Finset.sum_congr rfl fun u _ => if_congr ?_ rfl rfl
-      simp [Equiv.arrowProdEquivProdArrow, Prod.ext_iff, hv.1, hv.2]
-    · refine Finset.sum_eq_zero fun u _ => ite_eq_right fun hr => absurd ?_ hv
-      simp only [Equiv.arrowProdEquivProdArrow, Equiv.coe_fn_symm_mk, Prod.ext_iff] at hr
-      exact ⟨hr.1.1, hr.2.1⟩
+    rw [← Q.sum_coeff_blockMatrix U d v x x' z z', ← Finset.sum_filter]
+    simp only [Matrix.of_apply]
   -- The sum formula for `Q ⊠ U` holds for every large number of blocks, and the range of the sum
   -- over the lengths can be extended to such a number.
   obtain ⟨K₀, hK₀⟩ := Q.exists_forall_ge_boxTypeDACoeff_eq_sum U hdA hQU ((x' : ℕ) - x)

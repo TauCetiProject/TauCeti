@@ -505,21 +505,14 @@ theorem IsLeftBounded.rTensor [DecidableEq Y] [DecidableEq U] (hP : P.IsLeftBoun
   obtain ⟨n, hn⟩ := hP
   refine ⟨n, Matrix.ext fun p q => ?_⟩
   -- Split a path of generators `yₜ ⊗ uₜ` into the paths `yₜ` and `uₜ`, and fix the latter.
-  rw [Matrix.map_ι_pow_apply, Matrix.zero_apply, Finset.sum_filter,
-    ← (Equiv.arrowProdEquivProdArrow _ (fun _ => Y) (fun _ => U)).symm.sum_comp,
-    Fintype.sum_prod_type_right]
+  rw [Matrix.map_ι_pow_apply, Matrix.zero_apply, Fintype.sum_arrow_prod_filter, Finset.sum_comm]
   refine Finset.sum_eq_zero fun v _ => ?_
-  by_cases hv : v 0 = p.2 ∧ v (Fin.last n) = q.2
-  · have h := Matrix.sum_path_multilinearMap_eq_zero_of_map_ι_pow_eq_zero hn
+  refine (Finset.sum_congr rfl fun r _ => ?_).trans
+    (Matrix.sum_path_multilinearMap_eq_zero_of_map_ι_pow_eq_zero hn
       ((TensorAlgebra.tprod R (B ⊗[R] C) n).compLinearMap fun t =>
-        (TensorProduct.mk R B C).flip (ιC (v t.castSucc) * ιC (v t.succ))) p.1 q.1
-    rw [Finset.sum_filter] at h
-    refine (Finset.sum_congr rfl fun r _ => ?_).trans h
-    simp [Equiv.arrowProdEquivProdArrow, Prod.ext_iff, hv.1, hv.2, rTensor_coeff_zero_apply,
-      Subsingleton.elim (0 : Fin 0 → A) Fin.elim0, MultilinearMap.compLinearMap_apply]
-  · refine Finset.sum_eq_zero fun r _ => ite_eq_right fun hr => hv ?_
-    simp only [Equiv.arrowProdEquivProdArrow, Equiv.coe_fn_symm_mk, Prod.ext_iff] at hr
-    exact ⟨hr.1.2, hr.2.2⟩
+        (TensorProduct.mk R B C).flip (ιC (v t.castSucc) * ιC (v t.succ))) p.1 q.1)
+  simp only [MultilinearMap.compLinearMap_apply, LinearMap.flip_apply, TensorProduct.mk_apply,
+    toTypeD_coeff, rTensor_coeff_zero_apply, Subsingleton.elim (0 : Fin 0 → A) Fin.elim0]
 
 variable {P} in
 /-- **Right idempotents of `P ⊗ [I_C]`.** If `P` is compatible with right idempotents `idemA` and
