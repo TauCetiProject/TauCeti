@@ -72,6 +72,17 @@ private theorem abs_deriv_phase_le (c : ℂ) (z : ℝ) : |deriv (phase c) z| ≤
   refine (Complex.abs_re_le_norm _).trans_eq ?_
   simp [abs_of_pos pi_pos]
 
+private theorem continuous_deriv_phase (c : ℂ) : Continuous (deriv (phase c)) := by
+  rw [funext fun z ↦ (hasDerivAt_phase c z).deriv]
+  fun_prop
+
+private theorem integral_norm_deriv_phase_le (c : ℂ) {R : ℝ} (hR : 0 ≤ R) :
+    ∫ t in (-R)..R, ‖deriv (phase c) t‖ ≤ 2 * R * (2 * π * ‖c‖) := by
+  refine (le_abs_self _).trans ((intervalIntegral.norm_integral_le_of_norm_le_const
+    fun t _ ↦ (norm_norm _).trans_le (abs_deriv_phase_le c t)).trans_eq ?_)
+  rw [sub_neg_eq_add, abs_of_nonneg (by positivity)]
+  ring
+
 private theorem abs_phase_le (c : ℂ) (z : ℝ) : |phase c z| ≤ ‖c‖ := by
   rw [phase_apply]
   exact (Complex.abs_re_le_norm _).trans_eq (by simp)
@@ -132,12 +143,15 @@ theorem abs_integral_mul_sub_apply_zero_le_mul_barronNorm_mul [SFinite μ] (hf :
       filter_upwards [compl_mem_ae_iff.2 hμ] with x hx
       rw [compl_compl, mem_closedBall_zero_iff] at hx
       exact (abs_real_inner_le_norm ξ x).trans (by gcongr)
-    refine (abs_integral_mul_comp_sub_apply_zero_le hh (by fun_prop) (by positivity) hball
+    refine (norm_integral_smul_comp_sub_apply_zero_le hh (by fun_prop) (by positivity) hball
       (HasDerivAt.continuousOn fun t _ ↦ hasDerivAt_phase _ t)
-      (fun t _ ↦ (hasDerivAt_phase _ t).differentiableAt) (fun t _ ↦ abs_deriv_phase_le _ t)
-      (S := S) (fun t ↦ ?_) (fun t ↦ ?_)).trans_eq (by ring)
+      (fun t _ ↦ (hasDerivAt_phase _ t).differentiableAt.hasDerivAt)
+      ((continuous_deriv_phase _).intervalIntegrable _ _) (S := S)
+      (fun t _ ↦ ?_) (fun t _ ↦ ?_)).trans ?_
     · simpa [← sub_eq_add_neg] using hS ξ (-t)
     · simpa [neg_add_eq_sub] using hS (-ξ) t
+    · exact (mul_le_mul_of_nonneg_right (integral_norm_deriv_phase_le _ (by positivity))
+        ((abs_nonneg _).trans (hS 0 0))).trans_eq (by ring)
   rw [hswap, barronNorm_def]
   refine (norm_integral_le_of_norm_le ((hB.const_mul (2 * π)).const_mul (2 * r * S))
     (.of_forall fun ξ ↦ (hξ ξ).trans_eq (by ring))).trans_eq ?_

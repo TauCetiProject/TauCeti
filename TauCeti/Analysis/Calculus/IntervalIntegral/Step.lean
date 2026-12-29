@@ -8,7 +8,6 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Basic
-import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Indicator
@@ -22,18 +21,18 @@ superposition of steps with thresholds in `[-R, R]`: for `|z| ≤ R`,
 For `z ≥ 0` only the first step contributes, and it cuts the integral at `z`; for `z ≤ 0` only the
 second one does.
 
-Integrating this identity against an integrable function `h` on a measure space, along a real
-function `Z` with `|Z| ≤ R`, bounds the integral of `h x * (φ (Z x) - φ 0)` by the integrals of `h`
-over the superlevel and sublevel sets of `Z`. If all of these are at most `S` in absolute value, and
-`|φ'| ≤ L` on `[-R, R]`, then `|∫ x, h x * (φ (Z x) - φ 0)| ≤ 2 * R * L * S`: the superposition has
-total mass at most `2 * R * L`.
+Integrating this identity against an integrable real function `h` on a measure space, along a real
+function `Z` with `|Z| ≤ R`, bounds the integral of `h x • (φ (Z x) - φ 0)` by the integrals of `h`
+over the superlevel and sublevel sets of `Z`. If these are at most `S` in absolute value, then
+`‖∫ x, h x • (φ (Z x) - φ 0)‖ ≤ (∫ t in -R..R, ‖φ' t‖) * S`, where the integral on the right is the
+total mass of the superposition.
 
 ## Main results
 
 * `TauCeti.intervalIntegral.integral_indicator_sub_indicator_neg_eq_sub`: the superposition of
   steps.
-* `TauCeti.abs_integral_mul_comp_sub_apply_zero_le`: the bound of `∫ x, h x * (φ (Z x) - φ 0)` by
-  the integrals of `h` over superlevel and sublevel sets of `Z`.
+* `TauCeti.norm_integral_smul_comp_sub_apply_zero_le`: the bound of
+  `∫ x, h x • (φ (Z x) - φ 0)` by the integrals of `h` over superlevel and sublevel sets of `Z`.
 -/
 
 public section
@@ -42,10 +41,23 @@ open MeasureTheory Set
 
 namespace TauCeti
 
-namespace intervalIntegral
-
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
   {φ φ' : ℝ → F} {R z : ℝ}
+
+namespace intervalIntegral
+
+omit [NormedSpace ℝ F] [CompleteSpace F] in
+/-- A function integrable on `[-R, R]` is integrable on `[0, R]`, and so is its reflection. -/
+private theorem intervalIntegrable_and_comp_neg (hR : 0 ≤ R)
+    (hφ' : IntervalIntegrable φ' volume (-R) R) :
+    IntervalIntegrable φ' volume 0 R ∧ IntervalIntegrable (fun s ↦ φ' (-s)) volume 0 R := by
+  refine ⟨hφ'.mono_set ?_, ?_⟩
+  · rw [uIcc_of_le hR, uIcc_of_le (by linarith)]
+    exact Icc_subset_Icc_left (by linarith)
+  · have h : IntervalIntegrable φ' volume (-0) (-R) := hφ'.mono_set (by
+      rw [neg_zero, uIcc_of_ge (by linarith), uIcc_of_le (by linarith)]
+      exact Icc_subset_Icc_right hR)
+    simpa using (IntervalIntegrable.iff_comp_neg (by simp)).1 h
 
 /-- Cutting off the integral of the derivative of `φ` over `[0, R]` at a point `z` of `[0, R]`. -/
 private theorem integral_indicator_Iic_eq_sub (hz₀ : 0 ≤ z) (hzR : z ≤ R)
@@ -78,14 +90,7 @@ theorem integral_indicator_sub_indicator_neg_eq_sub (hz : |z| ≤ R)
   have hR : 0 ≤ R := (abs_nonneg z).trans hz
   have hneg (t : ℝ) : (Ici z).indicator φ' (-t) = (Iic (-z)).indicator (fun s ↦ φ' (-s)) t := by
     simp only [indicator_apply, mem_Ici, mem_Iic, le_neg]
-  have hpos : IntervalIntegrable φ' volume 0 R := hφ'.mono_set (by
-    rw [uIcc_of_le hR, uIcc_of_le (by linarith)]
-    exact Icc_subset_Icc_left (by linarith))
-  have hneg' : IntervalIntegrable (fun s ↦ φ' (-s)) volume 0 R := by
-    have h : IntervalIntegrable φ' volume (-0) (-R) := hφ'.mono_set (by
-      rw [neg_zero, uIcc_of_ge (by linarith), uIcc_of_le (by linarith)]
-      exact Icc_subset_Icc_right hR)
-    simpa using (IntervalIntegrable.iff_comp_neg (by simp)).1 h
+  obtain ⟨hpos, hneg'⟩ := intervalIntegrable_and_comp_neg hR hφ'
   simp_rw [hneg]
   rw [intervalIntegral.integral_sub
     (hpos.indicator measurableSet_Iic.nullMeasurableSet)
@@ -108,79 +113,79 @@ theorem integral_indicator_sub_indicator_neg_eq_sub (hz : |z| ≤ R)
 
 end intervalIntegral
 
+variable {X : Type*} [MeasurableSpace X] {μ : Measure X} {h Z : X → ℝ}
+
 /-- Integrating the pair of steps with threshold `t` against `h`, along `Z`, gives a combination of
 the integrals of `h` over a superlevel set and a sublevel set of `Z`. -/
-private theorem integral_mul_step_sub_step {X : Type*} [MeasurableSpace X] {μ : Measure X}
-    {h Z : X → ℝ} (hh : Integrable h μ) (hZ : AEMeasurable Z μ) (ψ : ℝ → ℝ) (t : ℝ) :
-    ∫ x, h x * ((Iic (Z x)).indicator ψ t - (Ici (Z x)).indicator ψ (-t)) ∂μ =
-      ψ t * ∫ x in {x | t ≤ Z x}, h x ∂μ - ψ (-t) * ∫ x in {x | Z x ≤ -t}, h x ∂μ := by
+private theorem integral_smul_step_sub_step (hh : Integrable h μ) (hZ : AEMeasurable Z μ)
+    (ψ : ℝ → F) (t : ℝ) :
+    ∫ x, h x • ((Iic (Z x)).indicator ψ t - (Ici (Z x)).indicator ψ (-t)) ∂μ =
+      (∫ x in {x | t ≤ Z x}, h x ∂μ) • ψ t - (∫ x in {x | Z x ≤ -t}, h x ∂μ) • ψ (-t) := by
   have h₁ : NullMeasurableSet {x | t ≤ Z x} μ := nullMeasurableSet_le aemeasurable_const hZ
   have h₂ : NullMeasurableSet {x | Z x ≤ -t} μ := nullMeasurableSet_le hZ aemeasurable_const
-  rw [← integral_const_mul, ← integral_const_mul, ← integral_indicator₀ h₁,
-    ← integral_indicator₀ h₂, ← integral_sub ((hh.const_mul _).indicator₀ h₁)
-      ((hh.const_mul _).indicator₀ h₂)]
+  rw [← integral_smul_const, ← integral_smul_const, ← integral_indicator₀ h₁,
+    ← integral_indicator₀ h₂, ← integral_sub ((hh.smul_const _).indicator₀ h₁)
+      ((hh.smul_const _).indicator₀ h₂)]
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
   simp only [indicator_apply, mem_Iic, mem_Ici, mem_ofPred_eq]
-  split_ifs <;> ring
+  split_ifs <;> simp [smul_sub]
 
-/-- Let `φ` be continuous on `[-R, R]` and differentiable in the interior, with `|φ'| ≤ L`, let
-`Z` be a real function with `|Z| ≤ R` almost everywhere, and let `h` be an integrable function whose
-integrals over the superlevel sets `{t ≤ Z}` and the sublevel sets `{Z ≤ t}` are all at most `S` in
-absolute value. Then the integral of `h x * (φ (Z x) - φ 0)` is at most `2 * R * L * S` in absolute
-value. -/
-theorem abs_integral_mul_comp_sub_apply_zero_le {X : Type*} [MeasurableSpace X] {μ : Measure X}
-    [SFinite μ] {h Z : X → ℝ} {φ : ℝ → ℝ} {R L S : ℝ} (hh : Integrable h μ) (hZ : AEMeasurable Z μ)
-    (hR : 0 ≤ R) (hZR : ∀ᵐ x ∂μ, |Z x| ≤ R) (hc : ContinuousOn φ (Icc (-R) R))
-    (hφ : ∀ t ∈ Ioo (-R) R, DifferentiableAt ℝ φ t)
-    (hL : ∀ t ∈ Icc (-R) R, |deriv φ t| ≤ L) (hS : ∀ t, |∫ x in {x | t ≤ Z x}, h x ∂μ| ≤ S)
-    (hS' : ∀ t, |∫ x in {x | Z x ≤ t}, h x ∂μ| ≤ S) :
-    |∫ x, h x * (φ (Z x) - φ 0) ∂μ| ≤ 2 * R * L * S := by
-  have hL₀ : 0 ≤ L := (abs_nonneg _).trans (hL 0 ⟨by linarith, hR⟩)
-  have hInt : IntervalIntegrable (deriv φ) volume (-R) R := by
-    rw [intervalIntegrable_iff_integrableOn_Icc_of_le (by linarith)]
-    exact Measure.integrableOn_of_bounded (M := L) measure_Icc_lt_top.ne
-      (measurable_deriv φ).aestronglyMeasurable
-      ((ae_restrict_iff' measurableSet_Icc).2 (.of_forall hL))
-  -- The superposition of steps, as a function of the threshold `t` and the point `x`.
-  let K (t : ℝ) (x : X) : ℝ :=
-    (Iic (Z x)).indicator (deriv φ) t - (Ici (Z x)).indicator (deriv φ) (-t)
-  have hK : ∫ x, h x * (φ (Z x) - φ 0) ∂μ = ∫ x, (∫ t in (0 : ℝ)..R, h x * K t x) ∂μ := by
-    refine integral_congr_ae (hZR.mono fun x hx ↦ ?_)
-    simp only [K, intervalIntegral.integral_const_mul]
-    rw [intervalIntegral.integral_indicator_sub_indicator_neg_eq_sub hx hc
-      (fun t ht ↦ (hφ t ht).hasDerivAt) hInt]
-  have : IsFiniteMeasure (volume.restrict (uIoc 0 R)) := by
-    rw [uIoc_of_le hR]
-    infer_instance
-  -- The integrand is integrable on the product, being `h` times a bounded function.
-  have hprod : Integrable (Function.uncurry fun t x ↦ h x * K t x)
+omit [CompleteSpace F] in
+/-- The superposition of steps, multiplied by `h`, is integrable in the threshold and the point. -/
+private theorem integrable_uncurry_smul_step_sub_step [SFinite μ] (hh : Integrable h μ)
+    (hZ : AEMeasurable Z μ) (hR : 0 ≤ R) (hφ' : IntervalIntegrable φ' volume (-R) R) :
+    Integrable (Function.uncurry fun t x ↦
+      h x • ((Iic (Z x)).indicator φ' t - (Ici (Z x)).indicator φ' (-t)))
       ((volume.restrict (uIoc 0 R)).prod μ) := by
-    have hZ' : AEMeasurable (fun p : ℝ × X ↦ Z p.2) ((volume.restrict (uIoc 0 R)).prod μ) :=
-      hZ.comp_snd
-    refine (hh.comp_snd (volume.restrict (uIoc 0 R))).mul_bdd (c := L + L) ?_ ?_
-    · refine .sub (((measurable_deriv φ).comp measurable_fst).aestronglyMeasurable.indicator₀
-        (nullMeasurableSet_le measurable_fst.aemeasurable hZ')) (((measurable_deriv φ).comp
-        measurable_fst.neg).aestronglyMeasurable.indicator₀
-        (nullMeasurableSet_le hZ' measurable_fst.neg.aemeasurable))
-    · have hmem : ∀ᵐ p ∂((volume.restrict (uIoc 0 R)).prod μ), p.1 ∈ uIoc 0 R :=
-        Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem measurableSet_uIoc)
-      filter_upwards [hmem] with p hp
-      rw [uIoc_of_le hR] at hp
-      refine (norm_sub_le _ _).trans (add_le_add ?_ ?_) <;>
-        refine (norm_indicator_le_norm_self _ _).trans (hL _ ?_)
-      · exact ⟨by linarith [hp.1], hp.2⟩
-      · exact ⟨by linarith [hp.2], by linarith [hp.1]⟩
-  rw [hK, ← intervalIntegral_integral_swap hprod]
-  have hbound : ∀ t ∈ uIoc 0 R, ‖∫ x, h x * K t x ∂μ‖ ≤ L * S + L * S := by
-    intro t ht
-    rw [uIoc_of_le hR] at ht
-    rw [integral_mul_step_sub_step hh hZ]
-    refine (norm_sub_le _ _).trans (add_le_add ?_ ?_) <;> rw [norm_mul]
-    · exact mul_le_mul (hL t ⟨by linarith [ht.1], ht.2⟩) (hS t) (abs_nonneg _) hL₀
-    · exact mul_le_mul (hL (-t) ⟨by linarith [ht.2], by linarith [ht.1]⟩) (hS' (-t))
-        (abs_nonneg _) hL₀
-  refine (intervalIntegral.norm_integral_le_of_norm_le_const hbound).trans_eq ?_
-  rw [sub_zero, abs_of_nonneg hR]
-  ring
+  obtain ⟨hpos, hneg⟩ := intervalIntegral.intervalIntegrable_and_comp_neg hR hφ'
+  have hZ' : AEMeasurable (fun p : ℝ × X ↦ Z p.2) ((volume.restrict (uIoc 0 R)).prod μ) :=
+    hZ.comp_snd
+  -- Each of the two terms is a product of integrable functions, cut off at a measurable set.
+  have hprod {ψ : ℝ → F} (hψ : IntervalIntegrable ψ volume 0 R) :
+      Integrable (fun p : ℝ × X ↦ h p.2 • ψ p.1) ((volume.restrict (uIoc 0 R)).prod μ) :=
+    (hh.smul_prod hψ.def').swap
+  refine (((hprod hpos).indicator₀ (nullMeasurableSet_le measurable_fst.aemeasurable hZ')).sub
+    ((hprod hneg).indicator₀ (nullMeasurableSet_le hZ' measurable_fst.neg.aemeasurable))).congr
+    (.of_forall fun p ↦ ?_)
+  simp only [Pi.sub_apply, Pi.neg_apply, Function.uncurry, indicator_apply, mem_Iic, mem_Ici,
+    mem_ofPred_eq]
+  split_ifs <;> simp [smul_sub]
+
+/-- Let `φ` be continuous on `[-R, R]` with an integrable derivative `φ'` in the interior, let `Z`
+be a real function with `|Z| ≤ R` almost everywhere, and let `h` be an integrable real function
+whose integrals over the superlevel sets `{t ≤ Z}` with `0 < t ≤ R` and the sublevel sets `{Z ≤ t}`
+with `-R ≤ t < 0` are at most `S` in absolute value. Then the integral of `h x • (φ (Z x) - φ 0)`
+has norm at most `(∫ t in -R..R, ‖φ' t‖) * S`. -/
+theorem norm_integral_smul_comp_sub_apply_zero_le [SFinite μ] {S : ℝ} (hh : Integrable h μ)
+    (hZ : AEMeasurable Z μ) (hR : 0 ≤ R) (hZR : ∀ᵐ x ∂μ, |Z x| ≤ R)
+    (hc : ContinuousOn φ (Icc (-R) R)) (hφ : ∀ t ∈ Ioo (-R) R, HasDerivAt φ (φ' t) t)
+    (hφ' : IntervalIntegrable φ' volume (-R) R)
+    (hS : ∀ t ∈ Ioc 0 R, |∫ x in {x | t ≤ Z x}, h x ∂μ| ≤ S)
+    (hS' : ∀ t ∈ Ico (-R) 0, |∫ x in {x | Z x ≤ t}, h x ∂μ| ≤ S) :
+    ‖∫ x, h x • (φ (Z x) - φ 0) ∂μ‖ ≤ (∫ t in (-R)..R, ‖φ' t‖) * S := by
+  obtain ⟨hpos, hneg⟩ := intervalIntegral.intervalIntegrable_and_comp_neg hR hφ'
+  have hK : ∫ x, h x • (φ (Z x) - φ 0) ∂μ = ∫ x, (∫ t in (0 : ℝ)..R,
+      h x • ((Iic (Z x)).indicator φ' t - (Ici (Z x)).indicator φ' (-t))) ∂μ := by
+    refine integral_congr_ae (hZR.mono fun x hx ↦ ?_)
+    simp only [intervalIntegral.integral_smul]
+    rw [intervalIntegral.integral_indicator_sub_indicator_neg_eq_sub hx hc hφ hφ']
+  -- The two halves of the total mass.
+  have hmass : ∫ t in (0 : ℝ)..R, (‖φ' t‖ * S + ‖φ' (-t)‖ * S) =
+      (∫ t in (-R)..R, ‖φ' t‖) * S := by
+    have hleft : IntervalIntegrable φ' volume (-R) 0 := by
+      simpa using (IntervalIntegrable.iff_comp_neg (by simp)).1 hneg.symm
+    rw [intervalIntegral.integral_add (hpos.norm.mul_const S) (hneg.norm.mul_const S),
+      intervalIntegral.integral_mul_const, intervalIntegral.integral_mul_const,
+      intervalIntegral.integral_comp_neg (fun t ↦ ‖φ' t‖), neg_zero, ← add_mul, add_comm,
+      intervalIntegral.integral_add_adjacent_intervals hleft.norm hpos.norm]
+  rw [hK, ← intervalIntegral_integral_swap
+    (integrable_uncurry_smul_step_sub_step hh hZ hR hφ'), ← hmass]
+  refine intervalIntegral.norm_integral_le_of_norm_le hR (.of_forall fun t ht ↦ ?_)
+    ((hpos.norm.mul_const S).add (hneg.norm.mul_const S))
+  rw [integral_smul_step_sub_step hh hZ]
+  refine (norm_sub_le _ _).trans (add_le_add ?_ ?_) <;> rw [norm_smul, mul_comm]
+  · exact mul_le_mul_of_nonneg_left (hS t ht) (norm_nonneg _)
+  · exact mul_le_mul_of_nonneg_left (hS' (-t) ⟨neg_le_neg ht.2, neg_neg_of_pos ht.1⟩)
+      (norm_nonneg _)
 
 end TauCeti

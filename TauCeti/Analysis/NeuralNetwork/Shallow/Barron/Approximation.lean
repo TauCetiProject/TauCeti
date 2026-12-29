@@ -124,7 +124,7 @@ theorem exists_shallowNet_lintegral_sq_le (hf : Continuous f) (hfi : Integrable 
     refine lintegral_eq_zero_of_ae_eq_zero (hne.mono fun x hx ↦ ?_)
     simp [ShallowNet.eval_apply, hx]
   obtain ⟨N, hN⟩ := exists_eLpNorm_sub_eval_step_lt hf hfi hB hr hμ hne hm
-  obtain ⟨M, hM⟩ := hσ.exists_eLpNorm_eval_sub_eval_step_lt (μ := μ) N one_le_two
+  obtain ⟨M, hM⟩ := hσ.exists_eLpNorm_eval_sub_eval_step_lt (μ := μ) (p := 2) N
     ENNReal.ofNat_ne_top (tsub_pos_of_lt hN).ne'
   refine ⟨M, ?_⟩
   have hsm : AEStronglyMeasurable (fun x ↦ f x - M.eval σ x) μ :=

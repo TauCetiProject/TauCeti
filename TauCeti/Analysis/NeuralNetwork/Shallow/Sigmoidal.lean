@@ -12,6 +12,7 @@ public import TauCeti.Analysis.NeuralNetwork.Shallow.Basic
 import Mathlib.Analysis.InnerProductSpace.Continuous
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
@@ -214,11 +215,11 @@ section Network
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
   [OpensMeasurableSpace E] {μ : Measure E} [IsFiniteMeasure μ] {m : ℕ} {p : ℝ≥0∞}
 
-/-- For a sigmoidal activation `σ`, a finite measure `μ` and an exponent `1 ≤ p < ∞`, every network
-with the Heaviside activation is approximated in `L^p(μ)` by networks of the same width with
-activation `σ`. -/
+/-- For a sigmoidal activation `σ`, a finite measure `μ` and an exponent `p ≠ ∞`, every network
+with the Heaviside activation is approximated in the `L^p(μ)` seminorm by networks of the same width
+with activation `σ`. -/
 theorem exists_eLpNorm_eval_sub_eval_step_lt (hσ : IsSigmoidal σ)
-    (N : ShallowNet E m) (hp₁ : 1 ≤ p) (hp : p ≠ ∞) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
+    (N : ShallowNet E m) (hp : p ≠ ∞) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
     ∃ M : ShallowNet E m,
       eLpNorm (fun x ↦ M.eval σ x - N.eval ((Ici (0 : ℝ)).indicator 1) x) p μ < ε := by
   -- Sharpen and shift every hidden unit of `N`.
@@ -233,13 +234,29 @@ theorem exists_eLpNorm_eval_sub_eval_step_lt (hσ : IsSigmoidal σ)
     simp only [ShallowNet.eval_apply, M, D, add_sub_add_right_eq_sub, ← Finset.sum_sub_distrib,
       Finset.sum_apply, Pi.smul_apply, smul_eq_mul, mul_sub, real_inner_smul_left, mul_add,
       add_assoc]
-  have hlim : Tendsto (fun l ↦ ∑ i, ‖N.coeff i‖ₑ * eLpNorm (D l i) p μ) atTop (𝓝 0) := by
-    simpa using tendsto_finsetSum Finset.univ fun i _ ↦ ENNReal.Tendsto.const_mul
-      (hσ.tendsto_eLpNorm_unit_sub_step μ (N.weight i) (N.bias i) hp) (.inr eNorm_ne_top)
+  rcases eq_or_ne μ 0 with rfl | hμ
+  · exact ⟨N, by simpa using hε.bot_lt⟩
+  -- The triangle inequality needs an exponent `q ≥ 1`; on a finite measure space the seminorm for
+  -- `p ≤ q` is at most a constant times the one for `q`.
+  set q := max p 1
+  set C := μ univ ^ (1 / p.toReal - 1 / q.toReal)
+  have hC : C ≠ ∞ :=
+    ENNReal.rpow_ne_top_of_ne_zero (Measure.measure_univ_ne_zero.2 hμ) (measure_ne_top μ univ)
+  have hlim : Tendsto (fun l ↦ (∑ i, ‖N.coeff i‖ₑ * eLpNorm (D l i) q μ) * C) atTop (𝓝 0) := by
+    simpa using ENNReal.Tendsto.mul_const (tendsto_finsetSum Finset.univ fun i _ ↦
+      ENNReal.Tendsto.const_mul (hσ.tendsto_eLpNorm_unit_sub_step μ (N.weight i) (N.bias i)
+        (max_ne_top hp ENNReal.one_ne_top)) (.inr eNorm_ne_top)) (.inr hC)
   obtain ⟨l, hl⟩ := (hlim.eventually (gt_mem_nhds hε.bot_lt)).exists
   refine ⟨M l, lt_of_le_of_lt ?_ hl⟩
+  have hmeas : AEStronglyMeasurable
+      (fun x ↦ (M l).eval σ x - N.eval ((Ici (0 : ℝ)).indicator 1) x) μ :=
+    ((M l).memLp_eval (p := p) hσ.measurable hσ.exists_abs_le).aestronglyMeasurable.sub
+      (N.memLp_eval (p := p) isSigmoidal_indicator_Ici.measurable
+        isSigmoidal_indicator_Ici.exists_abs_le).aestronglyMeasurable
+  refine (eLpNorm_le_eLpNorm_mul_rpow_measure_univ (le_max_left p 1) hmeas).trans ?_
   rw [hM]
-  exact (eLpNorm_sum_le hp₁).trans
+  gcongr
+  exact (eLpNorm_sum_le (le_max_right p 1)).trans
     (Finset.sum_le_sum fun i _ ↦ (eLpNorm_const_smul _ _ _ _).le)
 
 end Network
