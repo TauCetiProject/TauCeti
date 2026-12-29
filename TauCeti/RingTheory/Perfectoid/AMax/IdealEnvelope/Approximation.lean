@@ -167,8 +167,7 @@ theorem exists_eq_algebraMap_add_divP_sub_mul (b : A) (y : Completion p I) :
   have : IsAdicComplete (span {(p : A)}) (Completion p I) :=
     (IsAdicComplete.span_natCast_iff (S := Completion p I) p).mpr inferInstance
   have hM : IsDerivedComplete (span {(p : A)}) (A × Completion p I) :=
-    .of_exact LinearMap.inl_injective Function.Exact.inl_snd LinearMap.snd_surjective
-      .of_isAdicComplete .of_isAdicComplete
+    .prod .of_isAdicComplete .of_isAdicComplete
   -- modulo `p`, `x` is a polynomial `P` in `ξ / p`; divide `P` by `X - b`
   have happrox (x : Completion p I) :
       ∃ (m : A × Completion p I) (y : Completion p I), x = u m + (p : A) • y := by
