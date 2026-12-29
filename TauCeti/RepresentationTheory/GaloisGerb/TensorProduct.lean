@@ -16,7 +16,9 @@ public import Mathlib.RingTheory.TensorProduct.Finite
 For two representations of the same extension with the same action on weights,
 `GroupExtension.GerbRep.tensorProduct` combines the diagonal semilinear action with the
 total grading. Its `tmul_mem_tensorProduct` lemma places a pure tensor of homogeneous
-vectors in the sum of their weights.
+vectors in the sum of their weights. The lemma `tensorProduct_smul_tmul` computes the
+action and `tensorProduct_induction_on` reduces additive predicates on a weight space
+to homogeneous pure tensors and zero.
 
 ## References
 
@@ -35,28 +37,6 @@ variable {F K X E : Type*} [Field F] [Field K] [Algebra F K] [AddCommGroup X] [G
     [DecidableEq X] {ρ : Representation ℤ (K ≃ₐ[F] K) X}
     (V : GerbRep S ρ) (W : GerbRep S ρ)
 
-/-- A predicate closed under zero, addition and scalar multiplication holds on the transported
-weight space if it holds on each homogeneous pure tensor of that total weight. -/
-theorem tensorProduct_induction {n : X}
-    {P : SemilinearTensor K V.toEquivariant W.toEquivariant → Prop}
-    {z} (hz : z ∈ ((V.grading.tensorProduct W.grading).map
-      (equiv K _ _ K).symm).piece n)
-    (pure : ∀ p q, p + q = n → ∀ v ∈ V.grading.piece p, ∀ w ∈ W.grading.piece q,
-      P (tmul K v w))
-    (zero : P 0) (add : ∀ a b, P a → P b → P (a + b))
-    (smul : ∀ (c : K) a, P a → P (c • a)) : P z := by
-  let C : Submodule K (SemilinearTensor K V.toEquivariant W.toEquivariant) :=
-    { carrier := {u | P u}
-      zero_mem' := zero
-      add_mem' := fun {a b} ↦ add a b
-      smul_mem' := smul }
-  suffices ((V.grading.tensorProduct W.grading).map (equiv K _ _ K).symm).piece n ≤ C from
-    this hz
-  rw [InternalGrading.map_piece, Submodule.map_le_iff_le_comap]
-  refine V.grading.tensorProduct_piece_le_of_add_eq W.grading fun p q h v hv w hw ↦ ?_
-  rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, equiv_symm_tmul]
-  exact pure p q h v hv w hw
-
 -- Expose the carrier so that downstream pure tensors have the diagonal action.
 /-- The diagonal semilinear representation with weights added on pure tensors. -/
 @[expose] noncomputable def tensorProduct : GerbRep S ρ := by
@@ -65,33 +45,28 @@ theorem tensorProduct_induction {n : X}
     Module.Finite.equiv (equiv K V.toEquivariant W.toEquivariant K).symm,
     (V.grading.tensorProduct W.grading).map (equiv K _ _ K).symm, ?_, ?_⟩
   · intro n d z hz
-    apply tensorProduct_induction V W (P := fun a ↦ S.inl d • a = (d (.ofAdd n) : K) • a) hz
+    apply V.grading.map_tensorProduct_induction_on W.grading (equiv K _ _ K).symm
+      (motive := fun a ↦ S.inl d • a = (d (.ofAdd n) : K) • a) hz
     · rintro p q rfl v hv w hw
-      rw [smul_tmul, V.inl_smul p d v hv, W.inl_smul q d w hw, smul_tmul_left, tmul_smul]
-      rw [smul_smul, ofAdd_add, map_mul, Units.val_mul]
+      rw [equiv_symm_tmul, smul_tmul, V.inl_smul p d v hv, W.inl_smul q d w hw]
+      rw [smul_tmul_left, tmul_smul, smul_smul]
+      rw [ofAdd_add, map_mul, Units.val_mul]
     · simp
     · intro a b ha hb
       rw [smul_add, ha, hb, smul_add]
-    · intro c a ha
-      rw [smul_distrib_smul, MulAction.compHom_smul_def S.rightHom, S.rightHom_inl]
-      rw [one_smul, ha, smul_comm]
   · intro e n z hz
     let G := (V.grading.tensorProduct W.grading).map (equiv K _ _ K).symm
-    apply tensorProduct_induction V W (P := fun a ↦
-      e • a ∈ G.piece (ρ (S.rightHom e) n)) hz
-    · rintro p q rfl v hv w hw
-      dsimp only [G]
-      rw [smul_tmul, map_add, InternalGrading.mem_map_piece_iff, LinearEquiv.symm_symm,
-        equiv_tmul]
-      exact V.grading.tmul_mem_tensorProduct W.grading (V.smul_mem e p v hv)
-        (W.smul_mem e q w hw)
-    · simp
-    · intro a b ha hb
-      rw [smul_add]
-      exact add_mem ha hb
-    · intro c a ha
-      rw [smul_distrib_smul]
-      exact Submodule.smul_mem _ _ ha
+    let f := TauCeti.DistribMulAction.toSemilinearMap K
+      (SemilinearTensor K V.toEquivariant W.toEquivariant) e
+    have h : G.piece n ≤ (G.piece (ρ (S.rightHom e) n)).comap f := by
+      refine V.grading.map_tensorProduct_piece_le_of_add_eq W.grading (equiv K _ _ K).symm ?_
+      rintro p q rfl v hv w hw
+      rw [Submodule.mem_comap, equiv_symm_tmul, map_add]
+      simp only [f, TauCeti.DistribMulAction.toSemilinearMap_apply, smul_tmul]
+      simpa only [equiv_symm_tmul] using
+        V.grading.apply_tmul_mem_map_tensorProduct_piece W.grading (equiv K _ _ K).symm
+          (V.smul_mem e p v hv) (W.smul_mem e q w hw)
+    simpa only [Submodule.mem_comap, f, TauCeti.DistribMulAction.toSemilinearMap_apply] using h hz
 
 /-- Each weight space is the transport of the total-degree piece to the diagonal action. -/
 @[simp] theorem tensorProduct_grading :
@@ -99,14 +74,35 @@ theorem tensorProduct_induction {n : X}
       (V.grading.tensorProduct W.grading).map (equiv K _ _ K).symm :=
   (rfl)
 
+/-- An extension element acts on both factors of a pure tensor. -/
+@[simp] theorem tensorProduct_smul_tmul (e : E) (v : V.toEquivariant) (w : W.toEquivariant) :
+    @HSMul.hSMul E (V.tensorProduct W).toEquivariant (V.tensorProduct W).toEquivariant
+      _ e (tmul K v w) = tmul K (e • v) (e • w) := by
+  let := MulSemiringAction.compHom K S.rightHom
+  exact SemilinearTensor.smul_tmul K e v w
+
 /-- A tensor of vectors of weights `p` and `q` has weight `p + q`. -/
 theorem tmul_mem_tensorProduct {p q : X} {v : V.toEquivariant} {w : W.toEquivariant}
     (hv : v ∈ V.grading.piece p) (hw : w ∈ W.grading.piece q) :
     tmul K v w ∈ (V.tensorProduct W).grading.piece (p + q) := by
-  have h := (V.grading.tensorProduct W.grading).mem_map_piece_iff
-    (equiv K _ _ K).symm (p + q) (tmul K v w)
-  rw [LinearEquiv.symm_symm, equiv_tmul] at h
+  have h := V.grading.apply_tmul_mem_map_tensorProduct_piece W.grading (equiv K _ _ K).symm hv hw
+  rw [equiv_symm_tmul] at h
   rw [tensorProduct_grading]
-  exact h.mpr (V.grading.tmul_mem_tensorProduct W.grading hv hw)
+  exact h
+
+/-- Induction on a weight space of the tensor product using homogeneous pure tensors,
+zero and addition. -/
+@[elab_as_elim]
+theorem tensorProduct_induction_on {n : X} {motive : (V.tensorProduct W).toEquivariant → Prop}
+    {z : (V.tensorProduct W).toEquivariant} (hz : z ∈ (V.tensorProduct W).grading.piece n)
+    (pure : ∀ p q, p + q = n → ∀ v ∈ V.grading.piece p, ∀ w ∈ W.grading.piece q,
+      motive (tmul K v w))
+    (zero : motive 0) (add : ∀ a b, motive a → motive b → motive (a + b)) : motive z := by
+  rw [tensorProduct_grading] at hz
+  refine V.grading.map_tensorProduct_induction_on W.grading (equiv K _ _ K).symm
+    (motive := motive) hz ?_ zero add
+  intro p q hpq v hv w hw
+  rw [equiv_symm_tmul]
+  exact pure p q hpq v hv w hw
 
 end GroupExtension.GerbRep
