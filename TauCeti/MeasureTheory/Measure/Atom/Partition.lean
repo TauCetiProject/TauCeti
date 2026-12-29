@@ -92,8 +92,7 @@ theorem isAtom_trim_iff_exists_ae_eq_preimage_singleton (ha : a ≤ m)
     obtain ⟨i, hiS, hi⟩ : ∃ i ∈ S, μ (X ⁻¹' {i}) ≠ 0 := by
       by_contra! h
       refine hpos.ne' ?_
-      rw [measure_congr hS, ← biUnion_preimage_singleton]
-      exact (measure_biUnion_null_iff S.to_countable).2 h
+      rwa [measure_congr hS, measure_preimage_eq_zero_iff_of_countable S.to_countable]
     -- The part of `A` in this fibre is not null, so it is almost everywhere all of `A`.
     obtain ⟨t, ht, hit⟩ := h₂ i
     have hAt : (A ∩ t : Set Ω) =ᵐ[μ] X ⁻¹' {i} := (hS.inter hit.symm).trans <| .of_eq <|
