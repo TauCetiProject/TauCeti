@@ -139,10 +139,11 @@ theorem range_teichmullerUnits (j : F →+* ResidueField R) :
   refine ⟨?_, fun hv ↦ ?_⟩
   · rintro ⟨u, rfl⟩
     exact j.teichmullerUnits_pow_card_sub_one u
-  · let reduction := rootsOfUnityEquivResidueField j.isUnit_natCast_card_sub_one
-    let e := (j : F →* ResidueField R).unitsEquivRootsOfUnity j.injective
-    obtain ⟨u, hu⟩ := e.surjective (reduction ⟨v, hv⟩)
-    exact ⟨u, congrArg Subtype.val (reduction.symm_apply_eq.mpr hu)⟩
+  · have hpow : residue R (v : R) ^ (Nat.card F - 1) = 1 := by
+      rw [← map_pow, ← Units.val_pow_eq_pow_val, hv, Units.val_one, map_one]
+    obtain ⟨u, hu⟩ := ((j : F →* ResidueField R).pow_natCard_sub_one_eq_one_iff_exists
+      j.injective (residue R (v : R))).mp hpow
+    exact ⟨u, j.teichmullerUnits_eq_iff.mpr ⟨hv, hu.symm⟩⟩
 
 /-- Mapping a Teichmüller unit along a local homomorphism gives the lift along the induced
 composite residue embedding. -/

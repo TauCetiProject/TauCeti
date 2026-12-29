@@ -146,6 +146,7 @@ theorem fundamentalCharacter_surjective (ι : F →+* 𝓀[Unramified K]) :
   have hproj := (proj_inertiaTameCharacter_surjective K (fundamentalCharacterLevel ι))
   have hsurj : Function.Surjective (PrimeToPTateModule.proj
       (E := AlgebraicClosure K) (fundamentalCharacterLevel ι)) := hproj.of_comp
+  rw [funext (fundamentalCharacter_apply ι)]
   exact ((ι : F →* 𝓀[Unramified K]).unitsEquivRootsOfUnity ι.injective).symm.surjective.comp <|
     (rootsOfUnityReduction (coprime_fundamentalCharacterLevel ι)).surjective.comp <|
       hsurj.comp (quotientWildInertiaSubgroupEquiv K).surjective
@@ -153,6 +154,7 @@ theorem fundamentalCharacter_surjective (ι : F →+* 𝓀[Unramified K]) :
 /-- A fundamental character is locally constant. -/
 theorem isLocallyConstant_fundamentalCharacter (ι : F →+* 𝓀[Unramified K]) :
     IsLocallyConstant (fundamentalCharacter ι) := by
+  rw [funext (fundamentalCharacter_apply ι)]
   exact ((PrimeToPTateModule.isLocallyConstant_proj (fundamentalCharacterLevel ι)).comp_continuous
     (quotientWildInertiaSubgroupEquiv K).continuous).comp <|
       ((ι : F →* 𝓀[Unramified K]).unitsEquivRootsOfUnity ι.injective).symm ∘
@@ -235,7 +237,7 @@ residue embedding. -/
     (x : inertiaSubgroup K ⧸ (wildInertiaSubgroup K).subgroupOf (inertiaSubgroup K)) :
     Units.map (residue R : R →* ResidueField R) (fundamentalCharacterTeichmuller ι j x) =
       Units.map j (fundamentalCharacter ι x) := by
-  exact j.unitsMap_residue_teichmullerUnits _
+  rw [fundamentalCharacterTeichmuller_apply, unitsMap_residue_teichmullerUnits]
 
 /-- A local homomorphism of coefficient rings carries the Teichmüller character to the one
 for the induced coefficient residue embedding. -/
@@ -290,14 +292,15 @@ theorem fundamentalCharacterTeichmuller_comp (ι : F →+* 𝓀[Unramified K])
 theorem fundamentalCharacterTeichmuller_pow_card_sub_one
     (ι : F →+* 𝓀[Unramified K]) (j : F →+* ResidueField R)
     (x : inertiaSubgroup K ⧸ (wildInertiaSubgroup K).subgroupOf (inertiaSubgroup K)) :
-    fundamentalCharacterTeichmuller ι j x ^ (Nat.card F - 1) = 1 :=
-  j.teichmullerUnits_pow_card_sub_one (fundamentalCharacter ι x)
+    fundamentalCharacterTeichmuller ι j x ^ (Nat.card F - 1) = 1 := by
+  rw [fundamentalCharacterTeichmuller_apply, j.teichmullerUnits_pow_card_sub_one]
 
 /-- The Teichmüller lift of a fundamental character is locally constant. -/
 theorem isLocallyConstant_fundamentalCharacterTeichmuller
     (ι : F →+* 𝓀[Unramified K]) (j : F →+* ResidueField R) :
-    IsLocallyConstant (fundamentalCharacterTeichmuller ι j) :=
-  (isLocallyConstant_fundamentalCharacter ι).comp j.teichmullerUnits
+    IsLocallyConstant (fundamentalCharacterTeichmuller ι j) := by
+  rw [funext (fundamentalCharacterTeichmuller_apply ι j)]
+  exact (isLocallyConstant_fundamentalCharacter ι).comp j.teichmullerUnits
 
 /-- Arithmetic Frobenius acts by the residue-field cardinality power on the Teichmüller lift
 of the fundamental character. -/
