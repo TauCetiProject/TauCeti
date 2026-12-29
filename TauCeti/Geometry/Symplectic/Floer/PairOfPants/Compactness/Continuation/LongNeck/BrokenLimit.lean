@@ -55,9 +55,9 @@ end `q` to an orbit `x₁ q` of the outer end Hamiltonian `H'_q`, where `|G_q|, 
 * **The chains.** Between the pair of pants and each neck, the readings `uₖ ∘ φ'_q` converge to a
   chain of Floer cylinders of the inner data `G'_q`, `J₁ q (±t)`; beyond each neck, the readings at
   the neck position converge to a chain of Floer cylinders of the outer data `H'_q`, `J₂ q (±t)`,
-  sphere bubbles being allowed at their bubbling points, with no energy concentrating elsewhere.
-  Every bubbling point `(s, t)` of every level carries a mass and a bubble tree of that mass for
-  the end structure `J₁ q (±t)` or `J₂ q (±t)` frozen there
+  `C³` solutions on the whole plane, sphere bubbles being allowed at their bubbling points, with no
+  energy concentrating elsewhere. Every bubbling point `(s, t)` of every level carries a mass and a
+  bubble tree of that mass for the end structure `J₁ q (±t)` or `J₂ q (±t)` frozen there
   (`exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_pantsContinuation_neck`).
 * **The matching.** The loops of `v` along the end `q` converge to an orbit `y_q` of `G'_q`, and
   those of `c_q` to an orbit `y'_q` of `G'_q` as `s → -∞`. The inner chain runs from `y_q` to
@@ -221,13 +221,11 @@ private def IsEndsLimit (σ : SmoothTwoForm I M) (G H : Puncture → ℝ → M �
           (fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian G q t)) 1) ∧
         (∀ i, (Zl i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧
           (Zl i).card * κ q ≤ E₀ ∧
-          ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (wl i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zl i} ∧
-          (∀ s t, wl i (s, t + 1) = wl i (s, t)) ∧
+          ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (wl i) ∧ (∀ s t, wl i (s, t + 1) = wl i (s, t)) ∧
           TendstoLocallyUniformlyOn
             (fun n ↦ e ∘ fun z ↦ u (φ n) (positiveEndChart q (z + (τ i n, 0))))
             (e ∘ wl i) atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zl i} ∧
-          (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zl i},
-            IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+          (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
               ((J₁ q (q.endSign * y.2)).almostComplexStructureAt (wl i y))
               (σ.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian G q w.2)
                 (wl i) y).toLinearMap) ∧
@@ -237,7 +235,7 @@ private def IsEndsLimit (σ : SmoothTwoForm I M) (G H : Puncture → ℝ → M �
           (∀ z ∈ Zl i, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε,
               σ.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian G q w.2)
                 (fun w ↦ u (φ n) (positiveEndChart q (w + (τ i n, 0)))) y) atTop
-            (𝓝 (μl i z + ∫ y in ball z ε \ {z}, σ.floerEnergyDensity (fun _ _ ↦ 0)
+            (𝓝 (μl i z + ∫ y in ball z ε, σ.floerEnergyDensity (fun _ _ ↦ 0)
               (fun w ↦ positiveEndHamiltonian G q w.2) (wl i) y))) ∧
           (∫ y in univ ×ˢ Ico 0 1, σ.floerEnergyDensity (fun _ _ ↦ 0)
             (fun w ↦ positiveEndHamiltonian G q w.2) (wl i) y) + ∑ z ∈ Zl i, μl i z ≤
@@ -272,14 +270,12 @@ private def IsEndsLimit (σ : SmoothTwoForm I M) (G H : Puncture → ℝ → M �
           (fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1) ∧
         ∀ i, (Zl i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧
           (Zl i).card * κ' q ≤ E₀ ∧
-          ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (wl i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zl i} ∧
-          (∀ s t, wl i (s, t + 1) = wl i (s, t)) ∧
+          ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (wl i) ∧ (∀ s t, wl i (s, t + 1) = wl i (s, t)) ∧
           TendstoLocallyUniformlyOn
             (fun n ↦ e ∘ fun z ↦
               u (φ n) (positiveEndChart q (z + (τ i n, 0) + (L (φ n) q, 0))))
             (e ∘ wl i) atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zl i} ∧
-          (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zl i},
-            IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+          (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
               ((J₂ q (q.endSign * y.2)).almostComplexStructureAt (wl i y))
               (σ.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
                 (wl i) y).toLinearMap) ∧
@@ -290,7 +286,7 @@ private def IsEndsLimit (σ : SmoothTwoForm I M) (G H : Puncture → ℝ → M �
               σ.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
                 (fun w ↦ u (φ n) (positiveEndChart q (w + (τ i n, 0) + (L (φ n) q, 0))))
                 y) atTop
-            (𝓝 (μl i z + ∫ y in ball z ε \ {z}, σ.floerEnergyDensity (fun _ _ ↦ 0)
+            (𝓝 (μl i z + ∫ y in ball z ε, σ.floerEnergyDensity (fun _ _ ↦ 0)
               (fun w ↦ positiveEndHamiltonian H q w.2) (wl i) y))) ∧
           (∫ y in univ ×ˢ Ico 0 1, σ.floerEnergyDensity (fun _ _ ↦ 0)
             (fun w ↦ positiveEndHamiltonian H q w.2) (wl i) y) + ∑ z ∈ Zl i, μl i z ≤
@@ -1072,11 +1068,11 @@ Let `E₀ = A + ∑ q, (B_q + Δ_q)`. Then along a subsequence `φ`:
   orbits `γ 0, …, γ m` are orbits of `H'_q` with `γ m = x₁ q`, and the loops `t ↦ c_q(s, t)`
   converge to its first orbit `γ 0` as `s → ∞`, pointwise in `M` and uniformly after applying `e`;
 * every bubbling point `z = (s, t)` of every level of these chains carries a mass `μ z` at least
-  `κ q` (inner) or `κ' q` (outer): for small `ε > 0` the energies of the readings at its height
-  over `B_ε(z)` converge to `μ z` plus the energy of the level over the punctured disc, the energy
-  of the level plus all its masses is at most `E₀`, and `z` carries a bubble tree of mass `μ z`
-  along these readings (`TauCeti.SmoothTwoForm.IsBubbleTree`), for the structure `J₁ q (±t)`
-  (inner) or `J₂ q (±t)` (outer) frozen at `z`.
+  `κ q` (inner) or `κ' q` (outer): for small `ε > 0` the energies of the readings at its height over
+  `B_ε(z)` converge to `μ z` plus the energy of the level over the disc, the energy of the level
+  plus all its masses is at most `E₀`, and `z` carries a bubble tree of mass `μ z` along these
+  readings (`TauCeti.SmoothTwoForm.IsBubbleTree`), for the structure `J₁ q (±t)` (inner) or
+  `J₂ q (±t)` (outer) frozen at `z`.
 -/
 theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_pantsContinuation_longNeck :
     ∃ δ > 0, ∃ δc δ' ℓ κ δ'' ℓ' κ' : Puncture → ℝ,
@@ -1194,13 +1190,11 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_pantsContinu
                 (fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian G q t)) 1) ∧
               (∀ i, (Zl i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧
                 (Zl i).card * κ q ≤ A + ∑ q, (B q + Δ q) ∧
-                ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (wl i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zl i} ∧
-                (∀ s t, wl i (s, t + 1) = wl i (s, t)) ∧
+                ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (wl i) ∧ (∀ s t, wl i (s, t + 1) = wl i (s, t)) ∧
                 TendstoLocallyUniformlyOn
                   (fun n ↦ e ∘ fun z ↦ u (φ n) (positiveEndChart q (z + (τ i n, 0))))
                   (e ∘ wl i) atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zl i} ∧
-                (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zl i},
-                  IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+                (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
                     ((J₁ q (q.endSign * y.2)).almostComplexStructureAt (wl i y))
                     (σ.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian G q w.2)
                       (wl i) y).toLinearMap) ∧
@@ -1210,7 +1204,7 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_pantsContinu
                 (∀ z ∈ Zl i, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε,
                     σ.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian G q w.2)
                       (fun w ↦ u (φ n) (positiveEndChart q (w + (τ i n, 0)))) y) atTop
-                  (𝓝 (μl i z + ∫ y in ball z ε \ {z}, σ.floerEnergyDensity (fun _ _ ↦ 0)
+                  (𝓝 (μl i z + ∫ y in ball z ε, σ.floerEnergyDensity (fun _ _ ↦ 0)
                     (fun w ↦ positiveEndHamiltonian G q w.2) (wl i) y))) ∧
                 (∫ y in univ ×ˢ Ico 0 1, σ.floerEnergyDensity (fun _ _ ↦ 0)
                   (fun w ↦ positiveEndHamiltonian G q w.2) (wl i) y) + ∑ z ∈ Zl i, μl i z ≤
@@ -1245,14 +1239,12 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_pantsContinu
                 (fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1) ∧
               ∀ i, (Zl i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧
                 (Zl i).card * κ' q ≤ A + ∑ q, (B q + Δ q) ∧
-                ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (wl i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zl i} ∧
-                (∀ s t, wl i (s, t + 1) = wl i (s, t)) ∧
+                ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (wl i) ∧ (∀ s t, wl i (s, t + 1) = wl i (s, t)) ∧
                 TendstoLocallyUniformlyOn
                   (fun n ↦ e ∘ fun z ↦
                     u (φ n) (positiveEndChart q (z + (τ i n, 0) + (L (φ n) q, 0))))
                   (e ∘ wl i) atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zl i} ∧
-                (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zl i},
-                  IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+                (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
                     ((J₂ q (q.endSign * y.2)).almostComplexStructureAt (wl i y))
                     (σ.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
                       (wl i) y).toLinearMap) ∧
@@ -1263,7 +1255,7 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_pantsContinu
                     σ.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
                       (fun w ↦ u (φ n) (positiveEndChart q (w + (τ i n, 0) + (L (φ n) q, 0))))
                       y) atTop
-                  (𝓝 (μl i z + ∫ y in ball z ε \ {z}, σ.floerEnergyDensity (fun _ _ ↦ 0)
+                  (𝓝 (μl i z + ∫ y in ball z ε, σ.floerEnergyDensity (fun _ _ ↦ 0)
                     (fun w ↦ positiveEndHamiltonian H q w.2) (wl i) y))) ∧
                 (∫ y in univ ×ˢ Ico 0 1, σ.floerEnergyDensity (fun _ _ ↦ 0)
                   (fun w ↦ positiveEndHamiltonian H q w.2) (wl i) y) + ∑ z ∈ Zl i, μl i z ≤

@@ -10,7 +10,7 @@ public import TauCeti.LinearAlgebra.End.JordanChain.Partition
 public import Mathlib.Data.Multiset.Fintype
 import TauCeti.Algebra.Order.BigOperators.Sum.Min
 import TauCeti.Algebra.Polynomial.Module.AEval
-import TauCeti.Data.Multiset.CountLE
+import TauCeti.Data.Multiset.Count.LE
 import TauCeti.LinearAlgebra.End.Prod
 
 /-!

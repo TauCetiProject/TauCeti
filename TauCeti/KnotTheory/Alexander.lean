@@ -23,8 +23,8 @@ S-equivalence of Seifert matrices (congruence `V ↦ P * V * Pᵀ` by a matrix `
 squares to `1` — over `ℤ` this is precisely a change of basis of the homology — and the
 enlargements that change the Seifert surface without changing the knot).
 
-Half-integer powers are avoided by pulling `t^(-1/2)` out of every row: for a matrix of size
-`2 * g` — the size of every Seifert matrix, `g` the genus of the surface — the determinant of
+Half-integer powers are avoided by pulling `t^(-1/2)` out of every row: for a matrix of size `2 * g`
+— the size of every Seifert matrix of a knot, `g` the genus of the surface — the determinant of
 `t^(1/2) V - t^(-1/2) Vᵀ` is `T ^ (-g)` times the determinant of `alexanderMatrix V = T • V - Vᵀ`,
 which lives in the Laurent polynomial ring `R[T;T⁻¹]` on the nose. That is the definition of
 `alexander` below, with the genus read off the index type as `Fintype.card ι / 2`.
@@ -409,9 +409,11 @@ theorem det_alexanderMatrix_congruence (P V : Matrix ι ι R) :
 `t^(1/2) V - t^(-1/2) Vᵀ`, written without half-integer powers as `T ^ (-g) * det (T • V - Vᵀ)`
 for `V` of size `2 * g`.
 
-A Seifert matrix always has even size, so `Fintype.card ι / 2` is the genus `g` of the underlying
-Seifert surface; the results below that depend on the size being even take `Fintype.card ι = 2 * g`
-as an explicit hypothesis. -/
+A Seifert matrix of a knot always has even size, so `Fintype.card ι / 2` is the genus `g` of the
+underlying Seifert surface. For a matrix of odd size, such as a Seifert matrix of a two-component
+link, the exponent is rounded down and the result is not the determinant of
+`t^(1/2) V - t^(-1/2) Vᵀ`, but `t^(1/2)` times it; the results below that depend on the size being
+even take `Fintype.card ι = 2 * g` as an explicit hypothesis. -/
 noncomputable def alexander (V : Matrix ι ι R) : R[T;T⁻¹] :=
   T (-((Fintype.card ι / 2 : ℕ) : ℤ)) * (alexanderMatrix V).det
 

@@ -23,7 +23,8 @@ this lift still satisfies `(ρ(τ) - 1) ^ 2 = 0`, the condition defining
 `TauCeti.Deformation.unipotentInertiaProblem` on the Iwasawa group. Thus the tangent
 line `L_v` of this condition, read on `G_K`, is `H¹_ur(K, ad⁰ ρ)`. Under local Tate duality over a
 finite extension of `ℚ_ℓ`, for `ad⁰ ρ` finite of order prime to `ℓ` and killed by `n ≠ 0`, the
-annihilator of `L_v` in `H¹(K, Hom(ad⁰ ρ, μₙ))` is therefore the unramified subgroup.
+annihilator of `L_v` in `H¹(K, Hom(ad⁰ ρ, μₙ))` is therefore the unramified subgroup, and under
+any equivariant identification `M ≅ Hom(M, μₙ)` the line `L_v` is its own annihilator.
 
 The proof that `L_v = H¹_ur` conjugates `ρ(τ)` to `U` and evaluates at the tame generator: a
 cocycle that is trivial on wild inertia is determined on inertia by its value at `τ`
@@ -35,11 +36,15 @@ in continuous cohomology left open by the discrete form in
 
 ## Main results
 
+* `TauCeti.absoluteGaloisGroupRestrictEquiv_smul_eq_self_of_mem_ker`: the kernel of `ρ` acts
+  trivially on `M ≅ ad⁰ ρ`.
 * `TauCeti.mem_unramifiedH1_iff_apply_one_zero_eq_zero`: if `ρ(τ) = U`, a class is unramified
   exactly when the lower left entry of its cocycle at `τ` vanishes.
 * `TauCeti.mem_unramifiedH1_iff_firstOrderMatrix_sub_one_sq_eq_zero`: `L_v = H¹_ur(K, ad⁰ ρ)`.
 * `TauCeti.mem_unramifiedH1_internalHom_iff_forall_dualityMap1_eq_zero_of_sub_one_sq_eq_zero`:
   the annihilator of `L_v` under local Tate duality is the unramified subgroup.
+* `TauCeti.firstOrderMatrix_sub_one_sq_eq_zero_iff_forall_dualityMap1_eq_zero`: under an
+  equivariant bijection `M ≅ Hom(M, μₙ)`, the line `L_v` is its own annihilator.
 
 ## References
 
@@ -71,6 +76,18 @@ variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   (h2 : IsUnit (2 : k)) {τ : inertiaSubgroup K}
   (hτ : (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤)
 
+omit [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] [TopologicalSpace M]
+  [IsTopologicalAddGroup M] [DiscreteTopology M] [ContinuousSMul (AbsoluteGaloisGroup K) M] in
+include hψ in
+/-- The kernel of `ρ` acts trivially on `M ≅ ad⁰ ρ`, for the action of `Gal(Kˢ/K)` read through
+`TauCeti.absoluteGaloisGroupRestrictEquiv`. -/
+theorem absoluteGaloisGroupRestrictEquiv_smul_eq_self_of_mem_ker
+    {g : Field.absoluteGaloisGroup K} (hg : g ∈ ρ.ker) (m : M) :
+    absoluteGaloisGroupRestrictEquiv K g • m = m :=
+  -- `hψ` is equivariance for this action of `Field.absoluteGaloisGroup K` by definition.
+  let : SMul (Field.absoluteGaloisGroup K) M := .comp M (absoluteGaloisGroupRestrictEquiv K)
+  smul_eq_self_of_mem_ker_of_adZeroRepresentation ψ.injective hψ hg m
+
 include hψ hw hM h2 hτ
 
 /-- **Unramified classes of `ad⁰ ρ` at a transvection.** If `ρ` is trivial on wild inertia and
@@ -83,12 +100,8 @@ theorem mem_unramifiedH1_iff_apply_one_zero_eq_zero (hρτ : ρ τ = upperRightH
       (ψ ((c : AbsoluteGaloisGroup K → M)
         (absoluteGaloisGroupRestrictEquiv K (τ : Field.absoluteGaloisGroup K))) :
           Matrix (Fin 2) (Fin 2) k) 1 0 = 0 := by
-  have hP (g : Field.absoluteGaloisGroup K) (hg : g ∈ wildInertiaSubgroup K) (m : M) :
-      absoluteGaloisGroupRestrictEquiv K g • m = m :=
-    -- `hψ` is equivariance for this action of `Field.absoluteGaloisGroup K` by definition.
-    let : SMul (Field.absoluteGaloisGroup K) M := .comp M (absoluteGaloisGroupRestrictEquiv K)
-    smul_eq_self_of_mem_ker_of_adZeroRepresentation ψ.injective hψ (hw hg) m
-  rw [TameCohomology.mem_unramifiedH1_iff_evalCoinvariants_eq_zero hP hM τ hτ,
+  rw [TameCohomology.mem_unramifiedH1_iff_evalCoinvariants_eq_zero
+      (fun _ hg ↦ absoluteGaloisGroupRestrictEquiv_smul_eq_self_of_mem_ker hψ (hw hg)) hM τ hτ,
     H1.evalCoinvariants_mk_eq_zero_iff,
     ← mem_range_adZeroRepresentation_sub_one_iff_of_upperRightHom ρ hρτ h2]
   constructor
@@ -138,6 +151,17 @@ variable {K : Type} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchim
   [DistribMulAction (AbsoluteGaloisGroup K) M] [ContinuousSMul (AbsoluteGaloisGroup K) M]
   [Finite M] {ψ : M ≃+ LinearMap.ker (traceLinearMap (Fin 2) k k)}
 
+omit [TopologicalSpace M] [DiscreteTopology M] [DistribMulAction (AbsoluteGaloisGroup K) M]
+  [ContinuousSMul (AbsoluteGaloisGroup K) M] [Finite M] in
+/-- A module of order prime to `ℓ` has no residue characteristic torsion, since multiplication by
+`ℓ` is then bijective. -/
+private theorem eq_zero_of_ringChar_nsmul_eq_zero (hℓM : ¬ ℓ ∣ Nat.card M) (m : M)
+    (hm : ringChar 𝓀[K] • m = 0) : m = 0 := by
+  have := charP_residueField K ℓ
+  rw [ringChar.eq 𝓀[K] ℓ, ← nsmul_zero ℓ] at hm
+  exact (Nat.Coprime.nsmul_right_bijective
+    ((Fact.out : ℓ.Prime).coprime_iff_not_dvd.2 hℓM).symm).injective hm
+
 /-- **The annihilator of the tangent line.** Over a finite extension `K` of `ℚ_ℓ`, let `ρ` be
 trivial on wild inertia and send a tame generator `τ` to a conjugate of `U = [[1, 1], [0, 1]]`, let
 `2` be a unit in `k`, and let `M ≅ ad⁰ ρ` be finite of order prime to `ℓ` and killed by `n ≠ 0`. A
@@ -156,12 +180,7 @@ theorem mem_unramifiedH1_internalHom_iff_forall_dualityMap1_eq_zero_of_sub_one_s
           (absoluteGaloisGroupRestrictEquiv K (τ : Field.absoluteGaloisGroup K)))) :
             Matrix (Fin 2) (Fin 2) k[ε]) - 1) ^ 2 = 0 →
           dualityMap1 (AbsoluteGaloisGroup K) M (KummerCoeff K n) c y = 0 := by
-  have := charP_residueField K ℓ
-  -- An element killed by `ℓ` has order dividing `ℓ`, which is prime to `#M`.
-  have hM (m : M) (hm : ringChar 𝓀[K] • m = 0) : m = 0 := by
-    rw [ringChar.eq 𝓀[K] ℓ] at hm
-    by_contra hne
-    exact hℓM (addOrderOf_eq_prime hm hne ▸ addOrderOf_dvd_natCard m)
+  have hM := eq_zero_of_ringChar_nsmul_eq_zero (K := K) ℓ hℓM
   rw [ClassFieldTheory.mem_unramifiedH1_internalHom_iff_forall_dualityMap1_eq_zero ℓ hℓM hnM]
   refine ⟨fun h c hc ↦ h _
     ((mem_unramifiedH1_iff_firstOrderMatrix_sub_one_sq_eq_zero hψ hw hM h2 hτ hρτ c).2 hc),
@@ -169,6 +188,36 @@ theorem mem_unramifiedH1_internalHom_iff_forall_dualityMap1_eq_zero_of_sub_one_s
   induction x using QuotientAddGroup.induction_on with
   | H c => exact h c ((mem_unramifiedH1_iff_firstOrderMatrix_sub_one_sq_eq_zero hψ hw hM h2 hτ
       hρτ c).1 hx)
+
+/-- **The tangent line is its own annihilator** under a Kummer self-duality of `ad⁰ ρ`. Over a
+finite extension `K` of `ℚ_ℓ`, let `ρ` be trivial on wild inertia and send a tame generator `τ` to a
+conjugate of `U = [[1, 1], [0, 1]]`, let `2` be a unit in `k`, and let `M ≅ ad⁰ ρ` be finite of
+order prime to `ℓ` and killed by `n ≠ 0`. For an equivariant bijection `d : M → Hom(M, μₙ)`, a
+cocycle `c` lies in the tangent line `L_v`, that is the first-order lift `(1 + ε c(τ)) ρ(τ)`
+satisfies `(ρ(τ) - 1) ^ 2 = 0`, exactly when its image under `d` pairs to zero under local Tate
+duality with every cocycle in `L_v`. -/
+theorem firstOrderMatrix_sub_one_sq_eq_zero_iff_forall_dualityMap1_eq_zero
+    (hψ : ∀ (σ : Field.absoluteGaloisGroup K) (m : M),
+      ψ (absoluteGaloisGroupRestrictEquiv K σ • m) = adZeroRepresentation ρ σ (ψ m))
+    (hw : wildInertiaSubgroup K ≤ ρ.ker) (h2 : IsUnit (2 : k)) {τ : inertiaSubgroup K}
+    (hτ : (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤)
+    (hρτ : IsConj (ρ τ) (upperRightHom 1)) (hℓM : ¬ ℓ ∣ Nat.card M) (hnM : ∀ m : M, n • m = 0)
+    (d : M →+[AbsoluteGaloisGroup K] InternalHom (AbsoluteGaloisGroup K) M (KummerCoeff K n))
+    (hd : Function.Bijective d) (c : Z1 (AbsoluteGaloisGroup K) M) :
+    ((firstOrderMatrix (ρ τ) (ψ ((c : AbsoluteGaloisGroup K → M)
+        (absoluteGaloisGroupRestrictEquiv K (τ : Field.absoluteGaloisGroup K)))) :
+          Matrix (Fin 2) (Fin 2) k[ε]) - 1) ^ 2 = 0 ↔
+      ∀ c' : Z1 (AbsoluteGaloisGroup K) M,
+        ((firstOrderMatrix (ρ τ) (ψ ((c' : AbsoluteGaloisGroup K → M)
+          (absoluteGaloisGroupRestrictEquiv K (τ : Field.absoluteGaloisGroup K)))) :
+            Matrix (Fin 2) (Fin 2) k[ε]) - 1) ^ 2 = 0 →
+          dualityMap1 (AbsoluteGaloisGroup K) M (KummerCoeff K n) c'
+            (explicitCoeff1 (AbsoluteGaloisGroup K) M d continuous_of_discreteTopology c) = 0 := by
+  rw [← mem_unramifiedH1_iff_firstOrderMatrix_sub_one_sq_eq_zero hψ hw
+      (eq_zero_of_ringChar_nsmul_eq_zero (K := K) ℓ hℓM) h2 hτ hρτ c,
+    ← d.explicitCoeff1_mem_unramifiedH1_iff hd,
+    mem_unramifiedH1_internalHom_iff_forall_dualityMap1_eq_zero_of_sub_one_sq_eq_zero ℓ hψ hw h2 hτ
+      hρτ hℓM hnM]
 
 end Duality
 

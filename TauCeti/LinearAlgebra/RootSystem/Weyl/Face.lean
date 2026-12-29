@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.Levi
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Levi.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ParabolicQuotient
 import TauCeti.LinearAlgebra.RootSystem.Base.CorootBasis
 
@@ -155,6 +155,18 @@ theorem root'_eq_zero_iff_mem_leviRoots [PartialOrder R] [IsOrderedAddMonoid R]
   rw [hw] at h
   rw [mem_leviRoots, image_image]
   exact h
+
+/-- An automorphism fixing the dominant coweight `y` permutes the roots which vanish on
+`y`. -/
+theorem indexEquiv_mem_leviRoots_iff_of_coweightEquiv_symm_eq [PartialOrder R]
+    [IsOrderedAddMonoid R] {δ : P.Aut} {y : N} (hy : y ∈ dominantChamber P.flip b.flip)
+    (hδy : δ.coweightEquiv.symm y = y) (i : ι) :
+    δ.indexEquiv i ∈ leviRoots P b {j | P.root' j y = 0} ↔
+      i ∈ leviRoots P b {j | P.root' j y = 0} := by
+  rw [← root'_eq_zero_iff_mem_leviRoots hy, ← root'_eq_zero_iff_mem_leviRoots hy]
+  have h := δ.root'_coweightEquiv i y
+  rw [hδy] at h
+  rw [h]
 
 /-- **The walls through a dominant weight determine the roots vanishing there.** For dominant `x`
 and any weight `y`, every coroot vanishing on `x` vanishes on `y` exactly when every simple wall

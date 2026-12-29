@@ -13,6 +13,7 @@ public import Mathlib.Topology.Connected.LocallyPathConnected
 public import Mathlib.Topology.Metrizable.CompletelyMetrizable
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Algebra.BigOperators.Group.List
+import TauCeti.Topology.Algebra.Group.Units
 
 /-!
 # Rings with open units: the inverse and embeddings
@@ -45,6 +46,8 @@ governs the limit of a stationary iteration `x ↦ G x + c`.
   with open units.
 * `IsOpenUnits.continuous_ringInverse_of_isOpen_nonunits`: `Ring.inverse` is continuous when
   moreover the nonunits form an open set.
+* `IsOpenUnits.of_nhds_one`: a monoid with separately continuous multiplication has open units if,
+  for each neighbourhood `U` of `1`, all elements close to `1` are units with inverse in `U`.
 * `IsOpenUnits.of_isEmbedding`: a monoid embedding into a monoid with open units whose units
   form an open subset has open units.
 * `IsOpenUnits.of_isUnit_mem_nhds_one`: a completely metrizable monoid whose units form a
@@ -73,6 +76,26 @@ infinite product argument here is written for monoids and uses neither addition 
 public section
 
 open Filter Finset Topology TopologicalSpace
+
+/-- A monoid with separately continuous multiplication has open units if, for each neighbourhood `U`
+of `1`, all elements of some neighbourhood of `1` are units with inverse in `U`. This is the
+neighbourhood argument in the proof of Mathlib's `IsOpenUnits.of_isAdic`. -/
+theorem IsOpenUnits.of_nhds_one {M : Type*} [Monoid M] [TopologicalSpace M]
+    [SeparatelyContinuousMul M]
+    (h : ∀ U ∈ 𝓝 (1 : M), ∀ᶠ x in 𝓝 (1 : M), ∃ u : Mˣ, ↑u = x ∧ ↑u⁻¹ ∈ U) : IsOpenUnits M where
+  isOpenEmbedding_unitsVal := by
+    refine .of_continuous_injective_isOpenMap Units.continuous_val Units.val_injective ?_
+    refine IsOpenMap.of_nhds_le fun u s hs ↦ ?_
+    rw [Filter.mem_map, Units.mem_nhds_iff] at hs
+    obtain ⟨V, hV, W, hW, hVW⟩ := hs
+    -- translate by `u⁻¹` on the left near `u`, and on the right for the inverses
+    have hl : Tendsto (fun x : M ↦ ↑u⁻¹ * x) (𝓝 ↑u) (𝓝 1) := by
+      simpa using (continuous_const_mul (↑u⁻¹ : M)).tendsto ↑u
+    have hr : Tendsto (fun x : M ↦ x * ↑u⁻¹) (𝓝 1) (𝓝 ↑u⁻¹) := by
+      simpa using (continuous_mul_const (↑u⁻¹ : M)).tendsto (1 : M)
+    filter_upwards [hV, hl.eventually (h _ (hr hW))] with x hx ⟨v, hv, hv'⟩
+    obtain rfl : ↑(u * v) = x := by simp [hv]
+    exact hVW (u * v) hx (by simpa using hv')
 
 /-- A topological monoid `M` has open units if it embeds, by a monoid homomorphism that is a
 topological embedding, into a monoid with open units, and its units form an open subset of `M`.

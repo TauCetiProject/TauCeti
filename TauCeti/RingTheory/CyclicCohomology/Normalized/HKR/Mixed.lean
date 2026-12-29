@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.CyclicCohomology.Normalized.HKR.Connes
+public import TauCeti.RingTheory.CyclicCohomology.Normalized.HKR.Naturality
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.Homology.ModuleCat.Basic
 
@@ -40,6 +41,9 @@ chains; on homology it satisfies `B ∘ ε_n = ε_{n+1} ∘ d`
   `μ_n ∘ ε_n = id` on homology.
 * `TauCeti.normalizedHochschildChains.hkrHomologyScaledProjection_homologyB`:
   `μ_{n+1} ∘ B = d ∘ μ_n` on homology.
+* `TauCeti.normalizedHochschildChains.hkrHomologyScaledProjection_bijective_iff`: `μ_n` is bijective
+  on homology exactly when `ε_n` is.
+* `TauCeti.normalizedHochschildChains.hkrScaledProjection_map`: naturality on chains.
 
 ## References
 
@@ -183,6 +187,15 @@ theorem hkrHomologyScaledProjection_surjective (n : ℕ) :
     Surjective (hkrHomologyScaledProjection R A n) :=
   (leftInverse_hkrHomologyScaledProjection R A n).surjective
 
+/-- `μ_n` is bijective on Hochschild homology exactly when the antisymmetrization map `ε_n` is,
+since it is a retraction of `ε_n`. -/
+theorem hkrHomologyScaledProjection_bijective_iff (n : ℕ) :
+    Bijective (hkrHomologyScaledProjection R A n) ↔ Bijective (hkrAntisymmetrization R A n) := by
+  have h : Bijective (hkrHomologyScaledProjection R A n ∘ hkrAntisymmetrization R A n) := by
+    rw [(leftInverse_hkrHomologyScaledProjection R A n).comp_eq_id]
+    exact bijective_id
+  exact ⟨fun hμ ↦ (Bijective.of_comp_iff' hμ _).1 h, fun hε ↦ (Bijective.of_comp_iff _ hε).1 h⟩
+
 /-- **`μ` intertwines Connes' operator with the de Rham differential on homology**:
 `μ_{n+1} ∘ B = d ∘ μ_n` on normalized Hochschild homology. -/
 @[simp]
@@ -194,5 +207,15 @@ theorem hkrHomologyScaledProjection_homologyB (n : ℕ) (x : (chainComplex R A).
     hkrHomologyScaledProjection_homologyπ, iCycles_cyclesB, hkrScaledProjection_B]
 
 end Homology
+
+variable {R} in
+/-- **Naturality of the scaled HKR projection** on chains: `μ_n (f x) = f^* (μ_n x)`. -/
+@[simp]
+theorem hkrScaledProjection_map {A A' : Type*} [CommRing A] [CommRing A'] [Algebra R A]
+    [Algebra R A'] (f : A →ₐ[R] A') (n : ℕ) (x : normalizedHochschildChains R A n) :
+    hkrScaledProjection R A' n (map f n x) =
+      TauCeti.DeRham.pullback f n (hkrScaledProjection R A n x) := by
+  rw [hkrScaledProjection_apply, hkrProjection_map, hkrScaledProjection_apply,
+    TauCeti.DeRham.pullback_base_smul]
 
 end TauCeti.normalizedHochschildChains

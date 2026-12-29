@@ -192,30 +192,31 @@ theorem toSubmodule_equalizer_id (f : A →ₐ[R] A) (a : R) :
     (equalizer f (AlgHom.id R A)).toSubmodule = f.powEigenspace a 0 := by
   ext; simp
 
-/-- Eigenspaces form a multiplicatively graded family indexed by the scalars. -/
-instance gradedMul_eigenspace (f : A →ₐ[R] A) :
-    SetLike.GradedMul (fun r : Additive R ↦ Module.End.eigenspace f.toLinearMap r.toMul) where
-  mul_mem _ _ _ _ hx hy := by
-    rw [Module.End.mem_eigenspace_iff, toLinearMap_apply, map_mul]
-    rw [Module.End.mem_eigenspace_iff, toLinearMap_apply] at hx hy
-    rw [hx, hy, smul_mul_smul_comm]
-    rfl
+/-- The product of eigenvectors has the product eigenvalue. -/
+theorem mul_mem_eigenspace (f : A →ₐ[R] A) {a b : R} {x y : A}
+    (hx : x ∈ Module.End.eigenspace f.toLinearMap a)
+    (hy : y ∈ Module.End.eigenspace f.toLinearMap b) :
+    x * y ∈ Module.End.eigenspace f.toLinearMap (a * b) := by
+  rw [Module.End.mem_eigenspace_iff, toLinearMap_apply, map_mul]
+  rw [Module.End.mem_eigenspace_iff, toLinearMap_apply] at hx hy
+  rw [hx, hy, smul_mul_smul_comm]
 
-/-- Restrict the eigenspace grading to unit scalars. -/
-instance gradedMul_unitEigenspace (f : A →ₐ[R] A) :
-    SetLike.GradedMul
-      (fun r : Additive Rˣ ↦ Module.End.eigenspace f.toLinearMap (r.toMul : R)) where
-  mul_mem m n _ _ hx hy :=
-    (gradedMul_eigenspace f).mul_mem (i := .ofMul (m.toMul : R)) (j := .ofMul (n.toMul : R)) hx hy
+/-- Eigenspaces form a multiplicatively graded family indexed by the scalars. -/
+instance gradedMonoid_eigenspace (f : A →ₐ[R] A) :
+    SetLike.GradedMonoid (fun r : Additive R ↦ Module.End.eigenspace f.toLinearMap r.toMul) where
+  one_mem := by
+    rw [Module.End.mem_eigenspace_iff, toLinearMap_apply, map_one, toMul_zero, one_smul]
+  mul_mem m n _ _ hx hy := by
+    rw [toMul_add]
+    exact f.mul_mem_eigenspace hx hy
 
 /-- `A^{f = aᵐ} · A^{f = aⁿ} ⊆ A^{f = aᵐ⁺ⁿ}`, and `1 ∈ A^{f = 1}`. -/
 instance gradedMonoid_powEigenspace (f : A →ₐ[R] A) (a : R) :
     SetLike.GradedMonoid (f.powEigenspace a) where
   one_mem := by simp
   mul_mem m n _ _ hx hy := by
-    change _ ∈ Module.End.eigenspace f.toLinearMap (a ^ (m + n))
-    rw [pow_add]
-    exact (gradedMul_eigenspace f).mul_mem (i := .ofMul (a ^ m)) (j := .ofMul (a ^ n)) hx hy
+    rw [powEigenspace, pow_add]
+    exact f.mul_mem_eigenspace hx hy
 
 /-- If an algebra endomorphism scales the unit `u` by the unit scalar `a`, then it scales `u ^ d`
 by `a ^ d` for every integer `d`. -/
