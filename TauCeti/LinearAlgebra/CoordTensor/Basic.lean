@@ -90,6 +90,10 @@ parties, even with no party, where a tensor is a scalar.
   coordinate of the Kronecker power `npowRec n t`.
 * `TauCeti.CoordTensor.coeff_npowRec_mem`: the coordinates of `npowRec n t` lie in every
   submonoid containing those of `t`.
+* `TauCeti.CoordTensor.map_mul`, `TauCeti.CoordTensor.map_add`,
+  `TauCeti.CoordTensor.map_npowRec`, `TauCeti.CoordTensor.map_unaryCast`: applying a homomorphism to
+  the coordinates commutes with Kronecker products, direct sums and Kronecker powers, and preserves
+  `Nat.unaryCast n`.
 * `TauCeti.CoordTensor.restrictLE_of_coeff_eq`: reading the coordinates of `t` through maps of
   indices gives a restriction of `t`.
 * `TauCeti.CoordTensor.antisymmRel_restrictLE_of_coeff_eq`: relabelling the indices by bijections
@@ -363,11 +367,13 @@ protected theorem map_one {G : Type*} [One F] [One G] {f : F → G} (hf : f 1 = 
   ext rfl fun _ => hf
 
 /-- Applying a multiplicative map to the coordinates commutes with the Kronecker product. -/
+@[simp]
 protected theorem map_mul {G Φ : Type*} [Mul F] [Mul G] [FunLike Φ F G] [MulHomClass Φ F G]
     (f : Φ) (s t : CoordTensor F ι) : (s * t).map f = s.map f * t.map f :=
   ext rfl fun _ => map_mul f _ _
 
 /-- Applying an additive map that fixes `0` to the coordinates commutes with the direct sum. -/
+@[simp]
 protected theorem map_add {G Φ : Type*} [AddZeroClass F] [AddZeroClass G] [Fintype ι]
     [FunLike Φ F G] [AddMonoidHomClass Φ F G] (f : Φ) (s t : CoordTensor F ι) :
     (s + t).map f = s.map f + t.map f :=
@@ -376,6 +382,27 @@ protected theorem map_add {G Φ : Type*} [AddZeroClass F] [AddZeroClass G] [Fint
     -- read in `s.map f` and `t.map f`, whose formats are those of `s` and `t` by definition
     rw [coeff_add, coeff_map]
     exact (map_add f _ _).trans (by rw [apply_dite f, apply_dite f, map_zero]; rfl)
+
+/-- Applying a multiplicative map that fixes `1` to the coordinates commutes with Kronecker
+powers. -/
+@[simp]
+protected theorem map_npowRec {G Φ : Type*} [MulOneClass F] [MulOneClass G] [FunLike Φ F G]
+    [MonoidHomClass Φ F G] (f : Φ) (t : CoordTensor F ι) (n : ℕ) :
+    (npowRec n t).map f = npowRec n (t.map f) := by
+  induction n with
+  | zero => rw [npowRec, npowRec, CoordTensor.map_one (map_one f)]
+  | succ n ih => rw [npowRec, npowRec, CoordTensor.map_mul, ih]
+
+/-- Applying an additive map that fixes `0` and `1` to the coordinates of `Nat.unaryCast n` gives
+`Nat.unaryCast n`. -/
+@[simp]
+protected theorem map_unaryCast {G Φ : Type*} [AddZeroClass F] [One F] [AddZeroClass G] [One G]
+    [Fintype ι] [FunLike Φ F G] [AddMonoidHomClass Φ F G] [OneHomClass Φ F G] (f : Φ) (n : ℕ) :
+    (Nat.unaryCast n : CoordTensor F ι).map f = Nat.unaryCast n := by
+  induction n with
+  | zero => rw [Nat.unaryCast, Nat.unaryCast, CoordTensor.map_zero (map_zero f)]
+  | succ n ih =>
+    rw [Nat.unaryCast, Nat.unaryCast, CoordTensor.map_add, ih, CoordTensor.map_one (map_one f)]
 
 end Operations
 
