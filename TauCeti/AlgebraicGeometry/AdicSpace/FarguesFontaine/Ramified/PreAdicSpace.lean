@@ -381,7 +381,8 @@ instance : Epi (ramifiedQuotientPresheafedHom P hI hπ hR) :=
 theorem isOpenQuotientMap_ramifiedQuotientPresheafedHom_base :
     IsOpenQuotientMap (ramifiedQuotientPresheafedHom P hI hπ hR).base :=
   PresheafedSpace.isOpenQuotientMap_base_of_isColimit_cyclicQuotient
-    (isColimitRamifiedQuotientPresheafedCofork P hI hπ hR)
+    (isColimitCoforkMapOfIsColimit (PresheafedSpace.forget _) _
+      (isColimitRamifiedQuotientPresheafedCofork P hI hπ hR))
     (ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR)
 
 /-- **The points of `X` are the Frobenius orbits of `𝒴`**: two points of `𝒴` have the same image in
@@ -391,7 +392,8 @@ theorem ramifiedQuotientPresheafedHom_base_eq_iff {y z : ramifiedSpaY π ϖ} :
         (ramifiedQuotientPresheafedHom P hI hπ hR).base z ↔
       ∃ n : ℤ, (ramifiedFrobeniusHomeomorph hI hπ hR ^ n) z = y :=
   PresheafedSpace.base_eq_base_iff_of_isColimit_cyclicQuotient
-    (isColimitRamifiedQuotientPresheafedCofork P hI hπ hR)
+    (isColimitCoforkMapOfIsColimit (PresheafedSpace.forget _) _
+      (isColimitRamifiedQuotientPresheafedCofork P hI hπ hR))
     (ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR)
 
 /-- **The sections of `𝒪_X` are the Frobenius-invariant sections of `𝒪_𝒴`**: over an open `U` of

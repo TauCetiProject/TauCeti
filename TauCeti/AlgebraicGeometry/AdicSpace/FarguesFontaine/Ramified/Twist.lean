@@ -210,7 +210,8 @@ theorem hasLocalEigenunits_ramifiedSpaXUniformizer :
       (ramifiedSpaXUniformizer P hI hπ hR h).val :=
   hasLocalEigenunits_pushforwardSheafι
     (φ := (ramifiedSpaYFrobeniusRingIso P hI hπ hR h).hom)
-    (isColimitRamifiedQuotientRingCofork P hI hπ hR h)
+    (isColimitCoforkMapOfIsColimit (PresheafedSpace.forget _) _
+      (isColimitRamifiedQuotientRingCofork P hI hπ hR h))
     (nonwanderingSet_ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR) (Units.isUnit _)
 
 /-- **`𝒪(n)` is an invertible sheaf** of `𝒪_X`-modules. -/

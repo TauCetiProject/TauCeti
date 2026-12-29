@@ -30,7 +30,8 @@ If moreover every point of `X` lies in a wandering open, there are local eigenun
 of a wandering open `V` there is an invertible function `u` with `φ u = c * u`, equal to `c⁻ᵏ` on
 `φ⁻ᵏ V`. So under this hypothesis the eigensheaf is invertible, the descent to `Z` of the free
 module of rank one on `X` with the semilinear automorphism `c⁻¹ φ`, and over the image of `V` its
-sections are the functions on `V`, by restriction.
+sections are the functions on `V`, by restriction. For the local eigenunits alone it suffices that
+`φ` is a homeomorphism on points, that `q ∘ φ = q` and that `q` is the quotient on points.
 
 As in `TauCeti.Geometry.RingedSpace.PresheafedSpace.CyclicQuotient`, the colimit property of `q` is
 a hypothesis, so the results apply to every construction of the quotient.
@@ -45,7 +46,8 @@ a hypothesis, so the results apply to every construction of the quotient.
 * `TauCeti.SheafOfModules.isFixedSubsheaf_pushforwardSheafι`: `𝒪_Z` is the subsheaf of
   `φ`-invariant sections of `q_* 𝒪_X`.
 * `TauCeti.SheafOfModules.hasLocalEigenunits_pushforwardSheafι`: there are local eigenunits for
-  every invertible global function on `Z`, when `φ` has no non-wandering points.
+  every invertible global function on `Z`, when `φ` has no non-wandering points and `q` is the
+  quotient on points.
 * `TauCeti.SheafOfModules.bijective_eigensheafRestrict`: restriction to a wandering open `V` is
   bijective on the eigensections over the image of `V`.
 
@@ -102,12 +104,21 @@ theorem isFixedSubsheaf_pushforwardSheafι :
   exact ⟨fun U r r' hr ↦ (h U _ (hinv U r').symm).unique hr rfl, fun U ↦ Set.ext fun s ↦
     ⟨fun ⟨r, hr⟩ ↦ hr ▸ hinv U r, fun hs ↦ (h U s hs.symm).exists⟩⟩
 
+end Quotient
+
 /-! ### Local eigenunits -/
 
+section Eigenunits
+
+variable (hq : IsColimit (Cofork.ofπ (f := 𝟙 _) (g := φ.hom.base) q.hom.base
+  (congrArg PresheafedSpace.Hom.base w)))
+include hq
+
+variable (w) in
 /-- **Eigenunits over the image of a wandering open**, where `φ` need only be a homeomorphism on
-points. If `V` is a wandering open of `X` and `U = q(V)` is its image, then for every global
-function `c` on `Z` that is invertible on `U` there is an invertible function `u` on `q⁻¹ U` with
-`φ u = c * u` that restricts to `1` on `V`. -/
+points and `q` the quotient by `φ` on points. If `V` is a wandering open of `X` and `U = q(V)` is
+its image, then for every global function `c` on `Z` that is invertible on `U` there is an
+invertible function `u` on `q⁻¹ U` with `φ u = c * u` that restricts to `1` on `V`. -/
 theorem exists_isUnit_isEigensection_of_isWanderingOpen [IsIso φ.hom.base] {V : Opens X}
     (hV : IsWanderingOpen φ.hom.base V) {U : Opens Z} (hVU : V ≤ (Opens.map q.hom.base).obj U)
     (hU : (U : Set Z) ⊆ q.hom.base '' V) {c : Z.sheaf.obj.obj (op ⊤)}
@@ -116,16 +127,16 @@ theorem exists_isUnit_isEigensection_of_isWanderingOpen [IsIso φ.hom.base] {V :
       IsEigensection (pushforwardSheafι q) (pushforwardSheafEnd w) isTerminalTop c u ∧
         pushforwardSheafRestrict q hVU u = 1 := by
   let e : X ≃ₜ X := TopCat.homeoOfIso (asIso φ.hom.base)
-  obtain ⟨u, hu, hφ, hu1⟩ := PresheafedSpace.exists_isUnit_appLE_eq_mul_of_isWanderingOpen hq
+  obtain ⟨u, hu, hφ, hu1⟩ := PresheafedSpace.exists_isUnit_appLE_eq_mul_of_isWanderingOpen w hq
     X.IsSheaf (e := e) rfl hV hVU hU hc
   rw [PresheafedSpace.Hom.appLE_eq_app] at hφ
   exact ⟨u, hu, isEigensection_iff.mpr <| by
     rwa [pushforwardSheafEnd_hom_app, pushforwardSheafι_hom_app],
     (pushforwardSheafRestrict_apply ..).trans hu1⟩
 
-/-- **Local eigenunits.** If every point of `X` lies in a wandering open, then for every invertible
-global function `c` on the quotient `Z` there are, locally on `Z`, invertible functions `u` on `X`
-with `φ u = c * u`. -/
+/-- **Local eigenunits.** If `q` is the quotient by `φ` on points and every point of `X` lies in a
+wandering open, then for every invertible global function `c` on `Z` there are, locally on `Z`,
+invertible functions `u` on `X` with `φ u = c * u`. -/
 theorem hasLocalEigenunits_pushforwardSheafι [IsIso φ.hom.base]
     (hφ : nonwanderingSet φ.hom.base = ∅) {c : Z.sheaf.obj.obj (op ⊤)} (hc : IsUnit c) :
     HasLocalEigenunits (pushforwardSheafι q) (pushforwardSheafEnd w) isTerminalTop c := by
@@ -140,12 +151,12 @@ theorem hasLocalEigenunits_pushforwardSheafι [IsIso φ.hom.base]
     obtain ⟨x, rfl⟩ := hopen.surjective z
     exact Opens.mem_iSup.mpr ⟨x, x, hx x, rfl⟩
   refine .of_coversTop hU fun x ↦ ?_
-  obtain ⟨u, hu, hφ, -⟩ := exists_isUnit_isEigensection_of_isWanderingOpen hq
+  obtain ⟨u, hu, hφ, -⟩ := exists_isUnit_isEigensection_of_isWanderingOpen w hq
     (V := ⟨V x, (hV x).isOpen⟩) (hV x) (U := U x) (fun y hy ↦ ⟨y, hy, rfl⟩) subset_rfl
     (hc.map (Z.sheaf.obj.map _).hom)
   exact ⟨u, hu, hφ⟩
 
-end Quotient
+end Eigenunits
 
 /-! ### Restriction to opens of the covering space -/
 
@@ -196,7 +207,8 @@ theorem bijective_eigensheafRestrict [IsIso φ] (hq : IsColimit (Cofork.ofπ q.h
     (hc : IsUnit (Z.sheaf.obj.map (isTerminalTop.from U).op c)) :
     Function.Bijective (eigensheafRestrict w c hVU) := by
   -- the eigensections over `U` are the multiples of `u`, and `u` restricts to `1`
-  obtain ⟨u, hu, hφ, hu1⟩ := exists_isUnit_isEigensection_of_isWanderingOpen hq hV hVU hU hc
+  obtain ⟨u, hu, hφ, hu1⟩ := exists_isUnit_isEigensection_of_isWanderingOpen w
+    (isColimitCoforkMapOfIsColimit (PresheafedSpace.forget _) w hq) hV hVU hU hc
   refine (Function.Bijective.of_comp_iff _ (bijective_smul_eigensheaf_mk.{v}
     (hφ := pushforwardSheafι_comp_pushforwardSheafEnd w)
     (isFixedSubsheaf_pushforwardSheafι hq) hu hφ)).mp ?_

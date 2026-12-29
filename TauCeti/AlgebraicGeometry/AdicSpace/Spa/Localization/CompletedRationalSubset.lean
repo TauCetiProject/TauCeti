@@ -191,12 +191,12 @@ theorem exists_mem_spaRationalFamily_spaCompletedLocalizationHomeomorph_preimage
 `Spa (A, A⁺)` of a member of the rational family of `Spa (A⟨T/s⟩, A_U⁺)` is a member of the
 rational family of `Spa (A, A⁺)`.
 
-The image is automatically contained in `R(T/s)`, and it is the openness of the numerator ideal
-of `R(T/s)` that keeps the intersection with `R(T/s)` inside the rational family. -/
+The image is automatically contained in `R(T/s)`. The numerator ideal of `R(T/s)` need not be open:
+the denominator power condition already makes `R(T/s)`, and so its intersections with rational
+subsets, members of the rational family. -/
 theorem spaCompletedLocalizationHomeomorph_image_mem_spaRationalFamily (P : PairOfDefinition A)
-    (Aplus : Subring A) (hP : P.ringOfDefinition ≤ Aplus) (T : Finset A) (s : A)
-    (hT : IsOpen (Ideal.span (T : Set A) : Set A)) (S : Type*) [CommRing S] [Algebra A S]
-    [IsLocalization.Away s S] (hden : HasDenominatorPower P T s S) :
+    (Aplus : Subring A) (hP : P.ringOfDefinition ≤ Aplus) (T : Finset A) (s : A) (S : Type*)
+    [CommRing S] [Algebra A S] [IsLocalization.Away s S] (hden : HasDenominatorPower P T s S) :
     letI := locUniformSpace P T s S hden
     letI := isUniformAddGroup_locUniformSpace P T s S hden
     letI := isTopologicalRing_locUniformSpace P T s S hden
@@ -216,7 +216,8 @@ theorem spaCompletedLocalizationHomeomorph_image_mem_spaRationalFamily (P : Pair
       (spaCompletedLocalizationHomeomorph P Aplus hP T s S hden).surjective,
     Subtype.image_preimage_coe]
   exact inter_mem_spaRationalFamily_of_pairOfDefinition P
-    (mem_spaRationalFamily_iff.mpr ⟨T, s, hT, rfl⟩) hW
+    (P.val_preimage_rationalSubset_mem_spaRationalFamily_of_hasDenominatorPower Aplus hP T s S hden)
+    hW
 
 /-- **Wedhorn, *Adic Spaces*, Proposition 8.2 (2), second assertion.** Pullback along the
 structure map `ρ : A → A⟨T/s⟩` is a bijection between the rational subsets of `Spa (A, A⁺)`
