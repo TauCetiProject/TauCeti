@@ -58,6 +58,9 @@ a map with one edge less, a dart `a` and a number `k` between `0` and the degree
   `TauCeti.CombinatorialMap.faceDegree_insertChord_inr_true`,
   `TauCeti.CombinatorialMap.faceDegree_insertChord_inl`: the degrees of the two parts of the face,
   and of the other faces.
+* `TauCeti.CombinatorialMap.faceOf_insertChord_inl_eq_iff`,
+  `TauCeti.CombinatorialMap.faceOf_insertChord_inl_ne_inr`: the faces other than that of `a` keep
+  their darts, and they are different from the two faces of the chord.
 * `TauCeti.CombinatorialMap.eulerChar_insertChord`,
   `TauCeti.CombinatorialMap.isConnected_insertChord_iff`,
   `TauCeti.CombinatorialMap.isPlanar_insertChord_iff`: a chord changes neither the Euler
@@ -258,6 +261,14 @@ theorem vertexOf_insertEdge_inl_eq_iff {d d' : D} :
     (M.insertEdge a b).vertexOf (inl d) = (M.insertEdge a b).vertexOf (inl d') ↔
       M.vertexOf d = M.vertexOf d' :=
   (M.isSubmapOn_insertEdge a b).vertexOf_eq_iff.symm
+
+variable (a b) in
+/-- Two old darts lie on the same edge after inserting an edge iff they did before. -/
+@[simp]
+theorem edgeOf_insertEdge_inl_eq_iff {d d' : D} :
+    (M.insertEdge a b).edgeOf (inl d) = (M.insertEdge a b).edgeOf (inl d') ↔
+      M.edgeOf d = M.edgeOf d' :=
+  (M.isSubmapOn_insertEdge a b).edgeOf_eq_iff.symm
 
 variable (a b) in
 /-- Deleting the inserted edge gives back `M`, with its darts renamed by `d ↦ inl d`. -/
@@ -529,6 +540,33 @@ theorem faceDegree_insertChord_inl {d : D} (hd : M.faceOf d ≠ M.faceOf a) :
   rw [IsPeriodicPt, IsFixedPt, M.iterate_facePerm_insertChord_inl hd, inl_injective.eq_iff,
     IsPeriodicPt, IsFixedPt]
 
+/-- The integer powers of the face permutation do not change on the faces other than that of `a`. -/
+private theorem zpow_facePerm_insertChord_inl {d : D} (hd : M.faceOf d ≠ M.faceOf a) (n : ℤ) :
+    ((M.insertChord a k).facePerm ^ n) (inl d) = inl ((M.facePerm ^ n) d) := by
+  obtain ⟨n, rfl | rfl⟩ := n.eq_nat_or_neg
+  · simpa only [zpow_natCast, Perm.coe_pow] using M.iterate_facePerm_insertChord_inl hd n
+  · obtain ⟨e, rfl⟩ := (M.facePerm ^ n).surjective d
+    rw [Perm.coe_pow, faceOf_iterate_facePerm] at hd
+    have h := M.iterate_facePerm_insertChord_inl (k := k) hd n
+    rw [← Perm.coe_pow, ← Perm.coe_pow] at h
+    rw [zpow_neg, zpow_neg, zpow_natCast, zpow_natCast, Perm.inv_eq_iff_eq, ← Perm.mul_apply _ _ e,
+      inv_mul_cancel, Perm.one_apply, h]
+
+/-- The faces other than that of `a` keep their darts: if `d` is not in the face of `a`, then an old
+dart is in the face of `d` after inserting the chord iff it was before. -/
+theorem faceOf_insertChord_inl_eq_iff {d d' : D} (hd : M.faceOf d ≠ M.faceOf a) :
+    (M.insertChord a k).faceOf (inl d) = (M.insertChord a k).faceOf (inl d') ↔
+      M.faceOf d = M.faceOf d' := by
+  simp only [faceOf_eq_faceOf_iff, Perm.SameCycle, M.zpow_facePerm_insertChord_inl hd,
+    inl_injective.eq_iff]
+
+/-- The faces other than that of `a` are different from the faces on the two sides of the chord. -/
+theorem faceOf_insertChord_inl_ne_inr {d : D} (hd : M.faceOf d ≠ M.faceOf a) (i : Bool) :
+    (M.insertChord a k).faceOf (inl d) ≠ (M.insertChord a k).faceOf (inr i) := by
+  rw [Ne, faceOf_eq_faceOf_iff]
+  rintro ⟨n, hn⟩
+  exact inl_ne_inr ((M.zpow_facePerm_insertChord_inl hd n).symm.trans hn)
+
 /-- For `k ≤ M.faceDegree a`, the first `k` darts of the face of `a` lie in the face of
 `inr false`. -/
 theorem faceOf_insertChord_inl_iterate_of_lt {i : ℕ} (hi : i < k) (hk : k ≤ M.faceDegree a) :
@@ -550,6 +588,14 @@ theorem vertexOf_insertChord_inl_eq_iff {d d' : D} :
     (M.insertChord a k).vertexOf (inl d) = (M.insertChord a k).vertexOf (inl d') ↔
       M.vertexOf d = M.vertexOf d' := by
   rw [insertChord_def, vertexOf_insertEdge_inl_eq_iff]
+
+variable (a k) in
+/-- Two old darts lie on the same edge after inserting a chord iff they did before. -/
+@[simp]
+theorem edgeOf_insertChord_inl_eq_iff {d d' : D} :
+    (M.insertChord a k).edgeOf (inl d) = (M.insertChord a k).edgeOf (inl d') ↔
+      M.edgeOf d = M.edgeOf d' := by
+  rw [insertChord_def, edgeOf_insertEdge_inl_eq_iff]
 
 variable (a k) in
 /-- The dart `inr true` starts at the vertex of `a`. -/
@@ -740,7 +786,7 @@ theorem exists_insertChord_eq [Finite D] {N : CombinatorialMap (D ⊕ Bool)}
       -- The rotation exchanges the two new darts, which is excluded by `hv`.
       obtain ⟨d, hd⟩ := hv
       exact absurd ⟨by simpa using hσr, by simpa using hσs⟩
-        (not_σ_exchange ⟨⟨inl d, by simp⟩, hd⟩)
+        (not_σ_eq_α_and_σ_α_eq ⟨⟨inl d, by simp⟩, hd⟩)
     · rw [ite_eq_right hb] at hs
       exact absurd hs hN
 

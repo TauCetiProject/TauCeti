@@ -38,8 +38,9 @@ planar maps with one edge more, and their root faces have the degrees `n + 1, n,
   at the root vertex, comes from exactly one rooted class and one number `k` at most the degree of
   its root face, for a property of maps that passes to the map without the chord.
 * `TauCeti.CombinatorialMap.RootedClass.insertChord_isPlanar_bijective`: the same for planar maps.
-* `TauCeti.CombinatorialMap.natCard_rootedClass_rootFaceDegree_eq_add_one`: the number of rooted
-  planar maps whose root edge lies between two different faces, by the degree of the root face.
+* `TauCeti.CombinatorialMap.natCard_rootedClass_faceOf_ne_rootFaceDegree_eq_add_one`: the number of
+  rooted planar maps whose root edge lies between two different faces, by the degree of the root
+  face.
 
 ## References
 
@@ -218,7 +219,7 @@ with darts `D'` whose root edge lies between two different faces, and whose root
 `j + 1`, are as many as the rooted planar maps with one edge less whose root face has degree at
 least `j`. Since the darts `D` contain the root `r`, this is a statement about maps with at least
 two edges. -/
-theorem natCard_rootedClass_rootFaceDegree_eq_add_one {D' : Type*} [Finite D] [Finite D']
+theorem natCard_rootedClass_faceOf_ne_rootFaceDegree_eq_add_one {D' : Type*} [Finite D] [Finite D']
     (hD : Nat.card D' = Nat.card D + 2) (r : D) (r' : D') (j : ℕ) :
     Nat.card {c : RootedClass (fun N : CombinatorialMap D' ↦
         N.IsPlanar ∧ N.faceOf r' ≠ N.faceOf (N.α r')) r' // c.rootFaceDegree = j + 1} =
