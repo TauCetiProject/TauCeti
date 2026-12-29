@@ -19,6 +19,7 @@ import TauCeti.RingTheory.LocalRing.ResidueField.Map
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.MvPowerSeries.Cotangent
 import TauCeti.RingTheory.MvPowerSeries.Derivative
+import TauCeti.RingTheory.MvPowerSeries.Equiv
 import TauCeti.RingTheory.MvPowerSeries.Order
 import TauCeti.RingTheory.MvPowerSeries.Substitution
 import TauCeti.RingTheory.PowerSeries.Basic
@@ -435,8 +436,7 @@ private theorem map_residue_defect (hφ : ∀ x, residue O (φ x) = residue O x 
   have hHs' : HasSubst (MvPowerSeries.map (residue O) H) := .of_constantCoeff_zero (by simp [hH])
   have hG (i : σ) : MvPowerSeries.map (residue O) (g.toMvPowerSeries i) =
       MvPowerSeries.X i ^ p ^ n := by
-    rw [toMvPowerSeries_eq_subst, PowerSeries.map_subst (.X i), hg.map_residue,
-      MvPowerSeries.map_X, subst_pow (.X i), subst_X (.X i)]
+    rw [map_toMvPowerSeries, hg.map_residue, map_pow, toMvPowerSeries_X]
   have hHφ : (H.map φ).map (residue O) =
       (H.map (residue O)).map (iterateFrobenius (ResidueField O) p n) := by
     ext e
@@ -635,8 +635,7 @@ theorem map {S : Type*} [CommRing S] {ψ : S →+* S} (ρ : O →+* S) (hρ : ρ
     rw [PowerSeries.map_subst (.of_constantCoeff_zero hH.constantCoeff_eq_zero),
       MvPowerSeries.map_subst (.toMvPowerSeries hg₀), MvPowerSeries.map_map, hρ,
       ← MvPowerSeries.map_map] at h
-    simpa only [toMvPowerSeries_eq_subst, PowerSeries.map_subst (.X _), MvPowerSeries.map_X]
-      using h
+    simpa only [map_toMvPowerSeries] using h
 
 end IsSemilinearLubinTateInterpolant
 
