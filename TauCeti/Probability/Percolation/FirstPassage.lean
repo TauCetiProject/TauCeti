@@ -299,6 +299,17 @@ theorem length_pathEdges (x : ι → ℤ) (p : List (ι × Bool)) : (pathEdges x
   | nil => rfl
   | cons s p ih => rw [pathEdges_cons, List.length_cons, List.length_cons, ih]
 
+/-- The reverse of a path, with every step reversed, crosses the same edges in the opposite
+order. -/
+@[simp]
+theorem pathEdges_reverse (x : ι → ℤ) (p : List (ι × Bool)) :
+    pathEdges (pathEnd x p) (p.map fun s ↦ (s.1, !s.2)).reverse = (pathEdges x p).reverse := by
+  induction p generalizing x with
+  | nil => simp
+  | cons s p ih =>
+    obtain ⟨i, b⟩ := s
+    cases b <;> simp [ih, sub_eq_add_neg]
+
 /-- The travel time of the lattice path from `x` with the given steps, for edge weights `τ`: the
 sum of the weights of the edges crossed. The edge `(i, z)` joins `z` and `z + eᵢ`. -/
 def pathWeight (τ : ι × (ι → ℤ) → ℝ≥0) : (ι → ℤ) → List (ι × Bool) → ℝ≥0
@@ -359,11 +370,7 @@ theorem pathWeight_translate (z x : ι → ℤ) (p : List (ι × Bool)) :
 @[simp]
 theorem pathWeight_reverse (x : ι → ℤ) (p : List (ι × Bool)) :
     pathWeight τ (pathEnd x p) (p.map fun s ↦ (s.1, !s.2)).reverse = pathWeight τ x p := by
-  induction p generalizing x with
-  | nil => simp
-  | cons s p ih =>
-    obtain ⟨i, b⟩ := s
-    cases b <;> simp [ih, add_comm, sub_eq_add_neg]
+  simp [pathWeight_eq_sum_pathEdges]
 
 /-- For constant weights `c` the travel time of a path is `c` times its number of steps. -/
 @[simp]

@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Integral.Layercake
 public import Mathlib.Probability.Independence.InfinitePi
 public import TauCeti.Probability.Independence.Growth
 public import TauCeti.Probability.Percolation.TimeConstant
+import TauCeti.MeasureTheory.Integral.LayerCake.Threshold
 import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.ProductMeasure
 
@@ -271,49 +271,21 @@ theorem meanPassageTime_single_le_mul_lintegral_iInf [Fintype ι] [Nontrivial ι
     meanPassageTime ν (Pi.single i 1) ≤
       9 ^ (2 * Fintype.card ι + 1) *
         ∫⁻ ω, ⨅ s, (ω s : ℝ≥0∞) ∂(Measure.pi fun _ : ι × Bool ↦ ν) := by
-  set μ := Measure.infinitePi fun _ : ι × (ι → ℤ) ↦ ν
-  set P := Measure.pi fun _ : ι × Bool ↦ ν
-  have hT : Measurable fun τ : ι × (ι → ℤ) → ℝ≥0 ↦ passageTime τ 0 (Pi.single i 1) :=
-    measurable_passageTime 0 _
-  -- The layer cake formula for `T(0, eᵢ) / 9` and for the minimum of the copies.
-  set f : (ι × (ι → ℤ) → ℝ≥0) → ℝ := fun τ ↦ (passageTime τ 0 (Pi.single i 1) : ℝ) / 9
-  set g : (ι × Bool → ℝ≥0) → ℝ := fun ω ↦ ((⨅ s, ω s : ℝ≥0) : ℝ)
-  have hf : ∫⁻ τ, ENNReal.ofReal (f τ) ∂μ = ∫⁻ t in Set.Ioi 0, μ {τ | t < f τ} :=
-    lintegral_eq_lintegral_meas_lt μ (.of_forall fun _ ↦ by positivity)
-      (hT.coe_nnreal_real.div_const 9).aemeasurable
-  have hg : ∫⁻ ω, ENNReal.ofReal (g ω) ∂P = ∫⁻ t in Set.Ioi 0, P {ω | t < g ω} :=
-    lintegral_eq_lintegral_meas_lt P (.of_forall fun _ ↦ by positivity)
-      (Measurable.coe_nnreal_real (Measurable.iInf fun s ↦ measurable_pi_apply s)).aemeasurable
-  have hg' : ∫⁻ ω, ENNReal.ofReal (g ω) ∂P = ∫⁻ ω, ⨅ s, (ω s : ℝ≥0∞) ∂P := by
-    refine lintegral_congr fun ω ↦ ?_
-    rw [ENNReal.ofReal_coe_nnreal, ENNReal.coe_iInf]
-  have htail : ∀ t ∈ Set.Ioi (0 : ℝ),
-      μ {τ | t < f τ} ≤ 9 ^ (2 * Fintype.card ι) * P {ω | t < g ω} := by
-    intro t ht
-    have h1 : {τ | t < f τ} = {τ | 9 * t.toNNReal < passageTime τ 0 (Pi.single i 1)} := by
-      ext τ
-      simp only [Set.mem_ofPred_eq, f, lt_div_iff₀ (by norm_num : (0 : ℝ) < 9), ← NNReal.coe_lt_coe,
-        NNReal.coe_mul, Real.coe_toNNReal _ (le_of_lt ht)]
-      push_cast
-      rw [mul_comm]
-    have h2 : {ω | t < g ω} = {ω : ι × Bool → ℝ≥0 | ∀ s, t.toNNReal < ω s} := by
-      ext ω
-      simp only [Set.mem_ofPred_eq, g, ← Finite.lt_ciInf_iff]
-      rw [← NNReal.coe_lt_coe, Real.coe_toNNReal _ (le_of_lt ht)]
-    rw [h1, h2]
-    exact measure_lt_passageTime_single_le ν i _
-  calc meanPassageTime ν (Pi.single i 1) = ∫⁻ τ, 9 * ENNReal.ofReal (f τ) ∂μ := by
-        rw [meanPassageTime_def]
-        refine lintegral_congr fun τ ↦ ?_
-        rw [ENNReal.ofReal_div_of_pos (by norm_num), ENNReal.ofReal_coe_nnreal,
-          ENNReal.ofReal_ofNat, ENNReal.mul_div_cancel (by norm_num) (by norm_num)]
-    _ = 9 * ∫⁻ t in Set.Ioi 0, μ {τ | t < f τ} := by
-        rw [lintegral_const_mul' _ _ (by norm_num), hf]
-    _ ≤ 9 * ∫⁻ t in Set.Ioi 0, 9 ^ (2 * Fintype.card ι) * P {ω | t < g ω} := by
-        gcongr 9 * ?_
-        exact lintegral_mono_ae ((ae_restrict_iff' measurableSet_Ioi).2 (.of_forall htail))
-    _ = _ := by
-        rw [lintegral_const_mul' _ _ (by simp), ← hg, hg', pow_succ, mul_comm _ 9, mul_assoc]
+  have htail (t : ℝ≥0) :
+      Measure.infinitePi (fun _ ↦ ν) {τ | (t : ℝ≥0∞) < passageTime τ 0 (Pi.single i 1)} ≤
+        9 ^ (2 * Fintype.card ι) * (t : ℝ≥0∞) ^ (0 : ℝ) *
+          Measure.pi (fun _ : ι × Bool ↦ ν) {ω | 9⁻¹ * (t : ℝ≥0∞) < ⨅ s, (ω s : ℝ≥0∞)} := by
+    have h9 : (9⁻¹ : ℝ≥0∞) * t = ((9⁻¹ * t : ℝ≥0) : ℝ≥0∞) := by
+      rw [ENNReal.coe_mul, ENNReal.coe_inv (by norm_num), ENNReal.coe_ofNat]
+    have h := measure_lt_passageTime_single_le ν i (9⁻¹ * t)
+    rw [mul_inv_cancel_left₀ (by norm_num)] at h
+    simpa only [h9, ← ENNReal.coe_iInf, ENNReal.coe_lt_coe, Finite.lt_ciInf_iff, ENNReal.rpow_zero,
+      mul_one] using h
+  -- The layer cake formula integrates the tail bound.
+  have h := lintegral_rpow_le_add_of_measure_lt_le_rpow_mul (t₀ := 0) (δ := 1)
+    measurable_iInf_coe.aemeasurable zero_le_one (by norm_num) fun t _ _ ↦ htail t
+  simpa [meanPassageTime_def, div_eq_mul_inv, lintegral_mul_const' _ _ ENNReal.ofNat_ne_top,
+    pow_succ, mul_assoc, mul_comm (9 : ℝ≥0∞)] using h
 
 /-- **The moment condition.** On a lattice with at least two axes, the mean passage time across an
 edge is finite if and only if the minimum of `2 |ι|` independent copies of a weight has finite
