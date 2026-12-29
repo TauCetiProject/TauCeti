@@ -321,13 +321,13 @@ theorem isComplexLinearMap_perturbedFDeriv_comp_const_sub_iff (ω : SymplecticFo
 
 /-- **The point reflection `w ↦ c - w` preserves the energy.** Let `σ(z) = c - z` be the point
 reflection at `c ∈ ℂ` in the real coordinates `ℝ × ℝ ≃ ℂ`, and let data `P` and `P'` on `ℂ` satisfy
-`P' w = -P (c - w)`. Then the energy of `u ∘ σ` for `P'` over a set `U` with `σ⁻¹(U) = U` is the
-energy of `u` for `P` over `U`. This is the energy partner of
+`P' w = -P (c - w)`. Then the energy of `u ∘ σ` for `P'` over the preimage `σ⁻¹(U)` of a set `U`
+is the energy of `u` for `P` over `U`. This is the energy partner of
 `TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_const_sub_iff`. -/
 theorem setLIntegral_floerEnergyDensity_comp_const_sub (ω : SymplecticForm V)
     {P P' : ℂ → V → ℂ →L[ℝ] ℝ} {c : ℂ} (hP : ∀ w x, P' w x = -P (c - w) x) (u : ℝ × ℝ → V)
-    {U : Set (ℝ × ℝ)} (hU : (fun w ↦ Complex.equivRealProdCLM c - w) ⁻¹' U = U) :
-    ∫⁻ z in U, ENNReal.ofReal (ω.floerEnergyDensity
+    (U : Set (ℝ × ℝ)) :
+    ∫⁻ z in (fun w ↦ Complex.equivRealProdCLM c - w) ⁻¹' U, ENNReal.ofReal (ω.floerEnergyDensity
         (fun z x ↦ P' (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ P' (Complex.equivRealProdCLM.symm z) x Complex.I)
         (fun w ↦ u (Complex.equivRealProdCLM c - w)) z) =
@@ -341,10 +341,7 @@ theorem setLIntegral_floerEnergyDensity_comp_const_sub (ω : SymplecticForm V)
     funext z x
     rw [hP, ← sub_eq_neg_add, map_sub, ContinuousLinearEquiv.symm_apply_apply, Pi.neg_apply,
       neg_apply]
-  have hpre : (fun w : ℝ × ℝ ↦ -w) ⁻¹' ((· + e) ⁻¹' U) = U := by
-    refine Eq.trans ?_ hU
-    ext z
-    simp only [mem_preimage, sub_eq_neg_add]
+  have hpre : (fun w : ℝ × ℝ ↦ -w) ⁻¹' ((· + e) ⁻¹' U) = (fun w ↦ -w + e) ⁻¹' U := rfl
   have h₁ := ω.constSmooth.lintegral_floerEnergyDensity_comp_neg
     (Ks' := fun z ↦ -fun x ↦ P (Complex.equivRealProdCLM.symm (-z + e)) x 1)
     (Kt' := fun z ↦ -fun x ↦ P (Complex.equivRealProdCLM.symm (-z + e)) x Complex.I)

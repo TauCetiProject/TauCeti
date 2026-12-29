@@ -272,13 +272,15 @@ theorem comp_one_sub_mem_floerPairsOfPantsWithEnds_recenteredEndChart_one_iff
   have hσd : ContDiff ℝ 1 fun w : ℝ × ℝ ↦ (1, 0) - w := contDiff_const.sub contDiff_id
   -- The reflection at `1` is `σ`, since `Complex.equivRealProdCLM 1` is `(1, 0)`.
   have hc : Complex.equivRealProdCLM 1 = ((1, 0) : ℝ × ℝ) := by simp
-  have hE := ω.setLIntegral_floerEnergyDensity_comp_const_sub hK u
-    (U := thricePuncturedSphereReal) (by
-      ext w
-      rw [hc, mem_preimage, const_sub_mem_thricePuncturedSphereReal_iff])
+  have hU : (fun w : ℝ × ℝ ↦ (1, 0) - w) ⁻¹' thricePuncturedSphereReal =
+      thricePuncturedSphereReal := by
+    ext w
+    rw [mem_preimage, const_sub_mem_thricePuncturedSphereReal_iff]
+  have hE := ω.setLIntegral_floerEnergyDensity_comp_const_sub hK u thricePuncturedSphereReal
   have hiff (z : ℝ × ℝ) (J₀ : AlmostComplexStructure V) :=
     ω.isComplexLinearMap_perturbedFDeriv_comp_const_sub_iff hK u z J₀
   simp only [hc] at hE hiff
+  rw [hU] at hE
   rw [mem_floerPairsOfPantsWithEnds, mem_floerPairsOfPantsWithEnds, hE]
   refine and_congr ⟨fun h ↦ ?_, fun h ↦ h.comp hσd.contDiffOn hσ⟩ (and_congr
     ⟨fun h w hw ↦ ?_, fun h ↦ h.comp hσ⟩ (and_congr ⟨fun h w hw ↦ ?_, fun h w hw ↦ ?_⟩

@@ -350,9 +350,13 @@ theorem isComplexLinearMap_perturbedFDeriv_cappedExchange_one (h₀ : ω.Compati
     apply Complex.ext <;> simp [e]
   -- The structure at `z` is the exchanged capping structure at `σ(z)`.
   rw [cappedExchangeAlmostComplex_one h₀ hJp hJ', ← hσ]
-  -- At `c = 1` the reflection is `σ`: `Complex.equivRealProdCLM 1` is `(1, 0)` by definition.
-  exact (ω.isComplexLinearMap_perturbedFDeriv_comp_const_sub_iff
-    (cappedExchangePerturbation_one hH hL) u z _).2 h
+  -- At `c = 1` the reflection is `σ`, since `Complex.equivRealProdCLM 1` is `(1, 0)`.
+  have hc : Complex.equivRealProdCLM 1 = ((1, 0) : ℝ × ℝ) := by simp
+  have hiff := ω.isComplexLinearMap_perturbedFDeriv_comp_const_sub_iff
+    (cappedExchangePerturbation_one hH hL) u z
+  rw [hc] at hiff
+  rw [comp_def]
+  exact (hiff _).2 h
 
 end Solutions
 
