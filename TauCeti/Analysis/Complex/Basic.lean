@@ -10,7 +10,11 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
 public import TauCeti.Analysis.RCLike.Basic
+import Mathlib.Analysis.InnerProductSpace.Basic
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Order.BigOperators.Group.Multiset
+import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Topology.Order.Interval.Basic
 
 /-!
@@ -578,6 +582,32 @@ theorem eq_one_of_re_sum_eq_card_of_norm_le_one (s : Multiset ℂ)
 end Multiset
 
 namespace Complex
+
+/-- On the closed unit disc, the power map of degree at least two expands the
+distance between distinct points by strictly less than its degree. -/
+theorem norm_pow_sub_pow_lt {x y : ℂ} (hx : ‖x‖ ≤ 1) (hy : ‖y‖ ≤ 1)
+    (hne : x ≠ y) {m : ℕ} (hm : 2 ≤ m) :
+    ‖x ^ m - y ^ m‖ < m * ‖x - y‖ := by
+  have hs : ‖x ^ 2 - y ^ 2‖ < 2 * ‖x - y‖ := by
+    have hp := norm_sub_pos_iff.mpr hne
+    have h : ‖x + y‖ < 2 := by
+      nlinarith [parallelogram_law_with_norm ℝ x y, norm_nonneg x, norm_nonneg y]
+    rw [sq_sub_sq, norm_mul]
+    exact mul_lt_mul_of_pos_right h hp
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hm
+  have hk : ‖x ^ k - y ^ k‖ ≤ k * ‖x - y‖ := by
+    simpa only [one_pow, mul_one] using TauCeti.norm_pow_sub_pow_le hx hy k
+  calc
+    _ = ‖(x ^ 2 - y ^ 2) * x ^ k + (x ^ k - y ^ k) * y ^ 2‖ := by
+      rw [pow_add, pow_add]
+      congr 1
+      ring
+    _ ≤ ‖x ^ 2 - y ^ 2‖ + ‖x ^ k - y ^ k‖ :=
+      norm_add_le_of_le (TauCeti.norm_mul_pow_le_of_norm_le_one _ hx k)
+        (TauCeti.norm_mul_pow_le_of_norm_le_one _ hy 2)
+    _ < _ := by
+      rw [Nat.cast_add, Nat.cast_ofNat, add_mul]
+      exact add_lt_add_of_lt_of_le hs hk
 
 /-- Real arguments approaching `a` from above approach its complex image through a punctured
 neighborhood. -/
