@@ -20,7 +20,8 @@ manifold, a compact trap with finitely many critical points forces convergence t
 in that trap. In particular this applies to Morse functions, without compactness of the ambient
 manifold, and to proper bounded-below Morse functions without a separately supplied trap.
 
-If a forward curve has a cluster point `p` satisfying the local square-gradient inequality
+For the distance bound, assume continuity on `[0, ∞)` and require the gradient equation only
+on `(0, ∞)`. If the curve has a cluster point `p` satisfying the local square-gradient inequality
 `λ * (f y - f p) ≤ ‖grad f y‖²` whenever `f p ≤ f y`, for some `λ > 0`, then its extended distance
 `Manifold.riemannianEDist I` to that point is bounded by `C * exp (-c * t)` for some `C, c > 0`
 and every `t ≥ 0`. This intrinsic distance induces the topology of the manifold
@@ -39,8 +40,8 @@ since the gradient is nonzero.
 gives the resulting distance bound.
 
 The comparison with the maximal curve moves the time origin to time `1`, which lies in the
-interior of the prescribed curve's domain. It therefore does not require a two-sided derivative
-of the prescribed curve at its initial endpoint.
+interior of the prescribed curve's domain. The eventual bound therefore needs no
+hypothesis on the curve at zero.
 
 ## References
 
@@ -132,13 +133,12 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 
 /-- Transfer the eventual maximal-flow estimate to a prescribed forward curve. -/
 private theorem eventually_riemannianEDist_neg_mgradient
-    (hγ : IsMIntegralCurveOn γ (-mgradient I f) (Ici 0)) (hf : ContMDiff I 𝓘(ℝ) 2 f)
+    (hγ : IsMIntegralCurveOn γ (-mgradient I f) (Ioi 0)) (hf : ContMDiff I 𝓘(ℝ) 2 f)
     (hloj : ∃ lam > 0, ∀ᶠ y in 𝓝 p, f p ≤ f y → lam * (f y - f p) ≤ ‖mgradient I f y‖ ^ 2)
     (hp : MapClusterPt p atTop γ) :
     ∃ c > 0, ∃ C > 0, ∀ᶠ t in atTop,
       Manifold.riemannianEDist I (γ t) p ≤ ENNReal.ofReal (C * Real.exp (-(c * t))) := by
-  have hγ' := hγ.mono Ioi_subset_Ici_self
-  have heq := hγ'.eqOn_maximalIntegralCurve_Ici_zero
+  have heq := hγ.eqOn_maximalIntegralCurve_Ici_zero
     (fun _ _ ↦ hf.contMDiffAt.neg_mgradient_one) one_pos
   have hcl : MapClusterPt p atTop (maximalIntegralCurve (-mgradient I f) (γ 1)) := by
     rwa [(heq.eventuallyEq_of_mem (Ici_mem_atTop 0)).mapClusterPt_iff,
@@ -154,13 +154,14 @@ private theorem eventually_riemannianEDist_neg_mgradient
       heq (x := t - 1) (sub_nonneg.mpr ht1)
   rwa [← sub_eq_add_neg, hpoint, exp_neg_mul_sub, mul_one, ← mul_assoc] at ht
 
-/-- If a cluster point of a prescribed forward negative-gradient curve satisfies a local
-square-gradient inequality where the energy is at least its value at that point, the Riemannian
-extended distance to it decays exponentially.
+/-- If a cluster point of a negative-gradient solution on `(0, ∞)` satisfies a local square-gradient
+inequality where the energy is at least its value at that point, and the curve extends continuously
+to zero, the Riemannian extended distance to that point decays exponentially.
 The bound holds for every nonnegative time. The point may be a saddle or belong to a
 Morse–Bott critical submanifold. -/
 theorem IsMIntegralCurveOn.exists_riemannianEDist_le_mul_exp_of_mapClusterPt_neg_mgradient
-    (hγ : IsMIntegralCurveOn γ (-mgradient I f) (Ici 0)) (hf : ContMDiff I 𝓘(ℝ) 2 f)
+    (hγ : IsMIntegralCurveOn γ (-mgradient I f) (Ioi 0)) (hγc : ContinuousOn γ (Ici 0))
+    (hf : ContMDiff I 𝓘(ℝ) 2 f)
     (hloj : ∃ lam > 0, ∀ᶠ y in 𝓝 p, f p ≤ f y → lam * (f y - f p) ≤ ‖mgradient I f y‖ ^ 2)
     (hp : MapClusterPt p atTop γ) :
     ∃ C > 0, ∃ c > 0, ∀ t ≥ 0,
@@ -174,7 +175,7 @@ theorem IsMIntegralCurveOn.exists_riemannianEDist_le_mul_exp_of_mapClusterPt_neg
   let : PseudoEMetricSpace M := .ofRiemannianMetric I M
   -- The whole trajectory and its limit lie in one connected set. Distances to the limit are
   -- finite even when the extended distance takes infinite values between components.
-  have hconn := (isPreconnected_Ici.image γ hγ.continuousOn).closure
+  have hconn := (isPreconnected_Ici.image γ hγc).closure
   have hpcl := mapClusterPt_atTop_iff_forall_mem_closure.mp hp 0
   have hfin (t : ℝ) (ht : 0 ≤ t) : Manifold.riemannianEDist I (γ t) p ≠ ⊤ :=
     (riemannianEDist_lt_top_of_isPreconnected I hconn
@@ -182,7 +183,7 @@ theorem IsMIntegralCurveOn.exists_riemannianEDist_le_mul_exp_of_mapClusterPt_neg
   have hcont : ContinuousOn (fun t ↦ (Manifold.riemannianEDist I (γ t) p).toReal) (Ici 0) := by
     simp_rw [← IsRiemannianManifold.out (I := I)]
     exact ENNReal.continuousOn_toReal.comp
-      (continuous_edist.comp_continuousOn (hγ.continuousOn.prodMk continuousOn_const))
+      (continuous_edist.comp_continuousOn (hγc.prodMk continuousOn_const))
       fun t ht ↦ by rw [IsRiemannianManifold.out (I := I)]; exact hfin t ht
   obtain ⟨c, hc, C, _, hbound⟩ := eventually_riemannianEDist_neg_mgradient hγ hf hloj hp
   have hbound' : ∀ᶠ t in atTop,
@@ -195,17 +196,18 @@ theorem IsMIntegralCurveOn.exists_riemannianEDist_le_mul_exp_of_mapClusterPt_neg
 
 namespace TauCeti
 
-/-- A prescribed forward trajectory of a Morse function converges exponentially to any
-cluster point. The bound holds for every nonnegative time without a compact trap. -/
+/-- A negative-gradient trajectory of a Morse function on `(0, ∞)` that extends continuously
+to zero converges exponentially to any cluster point. The bound holds for every nonnegative
+time without a compact trap. -/
 theorem IsMorse.exists_riemannianEDist_le_mul_exp_of_mapClusterPt_neg_mgradient
-    (hf : IsMorse I f) (hγ : IsMIntegralCurveOn γ (-mgradient I f) (Ici 0))
-    (hp : MapClusterPt p atTop γ) :
+    (hf : IsMorse I f) (hγ : IsMIntegralCurveOn γ (-mgradient I f) (Ioi 0))
+    (hγc : ContinuousOn γ (Ici 0)) (hp : MapClusterPt p atTop γ) :
     ∃ C > 0, ∃ c > 0, ∀ t ≥ 0,
       Manifold.riemannianEDist I (γ t) p ≤ ENNReal.ofReal (C * Real.exp (-(c * t))) := by
   have : IsManifold I 1 M := IsManifold.of_le one_le_two
   have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1)
-  exact hγ.exists_riemannianEDist_le_mul_exp_of_mapClusterPt_neg_mgradient
+  exact hγ.exists_riemannianEDist_le_mul_exp_of_mapClusterPt_neg_mgradient hγc
     (hf.contMDiff.of_le (by norm_cast))
     (exists_mul_sub_le_norm_mgradient_sq_of_abs (hf.exists_mul_abs_sub_le_norm_mgradient_sq p)) hp
 
