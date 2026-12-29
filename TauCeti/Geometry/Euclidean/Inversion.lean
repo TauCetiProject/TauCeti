@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import Mathlib.Analysis.Normed.Affine.Isometry
 public import Mathlib.Geometry.Euclidean.Inversion.Calculus
 import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Inversion: the punctured space, analyticity, isometries, and orientation
@@ -160,10 +161,8 @@ theorem norm_sub_rpow_eq_norm_rpow_mul_inversion_zero_one {V : Type*} [NormedAdd
     field_simp
   have h0 : 0 ≤ 1 - 2 * ⟪inversion 0 1 x, a⟫ + ‖a‖ ^ 2 * ‖inversion 0 1 x‖ ^ 2 :=
     nonneg_of_mul_nonneg_right (h ▸ sq_nonneg _) (by positivity)
-  have hsq (r : ℝ) (hr : 0 ≤ r) : r ^ p = (r ^ 2) ^ (p / 2) := by
-    rw [← Real.rpow_natCast, ← Real.rpow_mul hr]
-    ring_nf
-  rw [hsq _ (norm_nonneg _), h, Real.mul_rpow (sq_nonneg _) h0, ← hsq _ hx'.le]
+  rw [← Real.sq_rpow_div_two (norm_nonneg (x - a)) p, h, Real.mul_rpow (sq_nonneg _) h0,
+    Real.sq_rpow_div_two hx'.le]
 
 /-- Inversion about the origin turns scalar multiplication into multiplication by the reciprocal. -/
 theorem inversion_zero_smul {V : Type*} [NormedAddCommGroup V]
