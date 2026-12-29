@@ -34,10 +34,9 @@ theorem IsMDissipative.maximal_isDissipativeRel_graph {A : X →ₗ.[ℝ] X}
     (hA : IsMDissipative A) : Maximal IsDissipativeRel A.graph := by
   refine ⟨isDissipativeRel_graph_iff.mpr hA.isDissipative, fun B hB hAB => ?_⟩
   obtain ⟨lambda, hlambda, hrange⟩ := hA.exists_smul_sub_surjective
-  have hsurj : Function.Surjective fun p : A.graph => lambda • p.val.1 - p.val.2 := by
-    intro y
-    obtain ⟨x, hx⟩ := hrange y
-    exact ⟨⟨((x : X), A x), A.mem_graph x⟩, hx⟩
+  have hsurj : Function.Surjective (A.graphSmulSub lambda) := by
+    rwa [← Set.range_eq_univ, A.range_graphSmulSub, Set.range_eq_univ]
+  simp only [Function.Surjective, LinearPMap.graphSmulSub_apply] at hsurj
   exact (hB.eq_of_le_of_surjective hAB hlambda hsurj).le
 
 /-- The generator of a strongly continuous contraction semigroup on a real Banach space is

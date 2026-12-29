@@ -73,10 +73,8 @@ theorem eq_of_smul_sub_eq (hA : IsDissipativeRel A) {p q : X × X}
   have hbound := hA (p - q) (A.sub_mem hp hq) lambda hlambda
   rw [hzero, norm_zero] at hbound
   simp only [Prod.fst_sub] at hbound
-  have hfst : p.1 = q.1 := by
-    have : ‖p.1 - q.1‖ = 0 := by
-      nlinarith [norm_nonneg (p.1 - q.1)]
-    exact sub_eq_zero.mp (norm_eq_zero.mp this)
+  have hfst : p.1 = q.1 :=
+    eq_of_norm_sub_le_zero (nonpos_of_mul_nonpos_right hbound hlambda)
   exact Prod.ext hfst (by simpa only [hfst, sub_right_inj] using hpq)
 
 /-- A dissipative relation with a surjective positive scalar shift has no proper
