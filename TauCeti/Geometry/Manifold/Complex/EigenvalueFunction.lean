@@ -235,15 +235,6 @@ theorem Compatible.relEigenvalueFunction_smul_smul
     ← coe_twoFormSesqForm (hκ.invariant.apply_I_smul_I_smul x), ← coe_ddbarSesqForm hα]
   exact relEigenvalueVector_smul_right hs
 
-/-- The Hermitian form of a compatible two-form admits an orthonormal family indexed by the
-complex dimension at each point. -/
-theorem Compatible.exists_orthonormal_family (x : X) :
-    ∃ b : Fin (finrank ℂ E) → E,
-      ∀ i j, twoFormHermitianForm E κ.val x (b i) (b j) = if i = j then 1 else 0 := by
-  obtain ⟨b, hb⟩ :=
-    (isRelEigenvalueVector_def _ _ _).1 ((hκ.isRelEigenvalueVector_self_iff x).2 rfl)
-  exact ⟨b, fun i j ↦ (hb i j).1⟩
-
 /-- **The sum of the eigenvalues is the trace**: where `α` has type (1,1) and `φ` is `C²`,
 `Σ_j λ_j[α + i ∂∂bar φ](x) = Σ_j Re H_{α + i ∂∂bar φ}(x)(b_j, b_j)` for any family `b`
 orthonormal for `h_x`. -/
