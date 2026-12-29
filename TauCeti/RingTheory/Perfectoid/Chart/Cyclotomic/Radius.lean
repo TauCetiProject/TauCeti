@@ -114,7 +114,7 @@ structure IsRadiusFactorization (c : Chart p A f) (ε : PreTilt A p) {d : Type*}
           (WittVector.map (frobeniusFixedSubring (PreTilt A p) p f).subtype w)) →
     D.map σ = D
   /-- After `l` Frobenius steps, `Z` is `φ ^ l (E) ^ b • (D * V)`. -/
-  map_frobenius_iterate : Z.map (BMaxPlus.frobenius p ε)^[l] =
+  map_iterate_frobenius : Z.map (BMaxPlus.frobenius p ε)^[l] =
     (BMaxPlus.frobenius p ε)^[l] (algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) c.E) ^ b •
       (D * V.val.map (algebraMap (AMax p ε) (BMaxPlus p ε)))
   /-- For `e N ≤ p ^ l δ`, the `y` with `V y` natural modulo `E ^ N` span at least
