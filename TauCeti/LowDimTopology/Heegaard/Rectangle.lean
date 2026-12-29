@@ -72,8 +72,8 @@ The counted domains moving one point, which are the empty embedded bigons, are n
   is an empty embedded rectangle.
 * `TauCeti.HeegaardRegionSystem.IsNice.mem_hatDomains_iff_exists_isEmptyRectangle`: the resulting
   description of the counted domains moving two points.
-* `TauCeti.HeegaardRegionSystem.IsNice.le_one_of_mem_hatDomains`: these domains have
-  multiplicities zero and one.
+* `TauCeti.HeegaardRegionSystem.IsNice.le_one_of_mem_hatDomains_of_hammingDist_eq_two`: these
+  domains have multiplicities zero and one.
 
 ## References
 
@@ -1113,8 +1113,8 @@ theorem IsNice.mem_hatDomains_iff_exists_isEmptyRectangle [DecidableEq Point] (h
 
 /-- In a nice diagram in which the regions without basepoints have connected boundary, a counted
 domain moving two points has multiplicities zero and one. -/
-theorem IsNice.le_one_of_mem_hatDomains [DecidableEq Point] (hN : H.IsNice χ)
-    (hσ : H.IsConnectedCrossingSign σ) (hD : D ∈ H.hatDomains χ x y)
+theorem IsNice.le_one_of_mem_hatDomains_of_hammingDist_eq_two [DecidableEq Point]
+    (hN : H.IsNice χ) (hσ : H.IsConnectedCrossingSign σ) (hD : D ∈ H.hatDomains χ x y)
     (hm : hammingDist (H.point x) (H.point y) = 2) : D ≤ 1 := by
   obtain ⟨c, k, l, hR, rfl⟩ := hN.exists_isEmptyRectangle hσ hD hm
   exact hR.gridDomain_le_one hσ.isCrossingSign

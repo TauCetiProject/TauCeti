@@ -83,6 +83,11 @@ connected sum is weakly admissible exactly when the original diagram is
   `TauCeti.HeegaardRegionSystem.hatDomains_sumCircleTimesSphere_zero_one` and
   `TauCeti.HeegaardRegionSystem.hatDomains_sumCircleTimesSphere_one_zero`: the domains counted by
   the hat differential between the generators `(x, i)` and `(y, j)`.
+* `TauCeti.HeegaardRegionSystem.WeaklyAdmissibleAt.hatDomains_sumCircleTimesSphere_zero_one_self`:
+  when the diagram is weakly admissible at `x`, the counted domains from `(x, p)` to `(x, q)` are
+  the two bigons, whichever region the sum is taken in; and
+  `TauCeti.HeegaardRegionSystem.IsNice.hatDomains_sumCircleTimesSphere_zero_one_of_ne`: in a nice
+  diagram none runs from `(x, p)` to `(y, q)` for `x ≠ y`.
 
 ## References
 
@@ -624,6 +629,67 @@ theorem hatDomains_sumCircleTimesSphere_one_zero (hr₀ : r₀ ∈ Set.range H.b
   rw [← Set.image_eq_empty (f := (· ∘ sumCircleTimesSphereRegion r₀)),
     ← H.hatDomains_addBasepoint_eq_image_hatDomains_sumCircleTimesSphere r₀ hr₀,
     H.hatDomains_addBasepoint_one_zero r₀ hr₀]
+
+/-- In any region, a domain counted by the hat differential of the connected sum with `S¹ × S²`
+from `(x, p)` to `(y, q)` restricts on the old regions to a nonnegative domain of Maslov index zero
+from `x` to `y` avoiding the basepoints, and its multiplicities on the two bigons add up to one
+more than twice that on `r₀`. -/
+private theorem comp_inl_mem_of_mem_hatDomains_sumCircleTimesSphere_zero_one {x y : H.Generator}
+    {D : Region ⊕ Fin 2 → ℤ}
+    (hD : D ∈ (H.sumCircleTimesSphere r₀).hatDomains (sumCircleTimesSphereEuler χ r₀)
+      (H.addBasepointGenerator r₀ x 0) (H.addBasepointGenerator r₀ y 1)) :
+    D ∘ Sum.inl ∈ {E | H.IsDomainBetween x y E ∧ (∀ z, E (H.basepoint z) = 0) ∧ 0 ≤ E ∧
+      H.maslovIndex χ x y E = 0} ∧ D (Sum.inr 0) + D (Sum.inr 1) - 2 * D (Sum.inl r₀) = 1 := by
+  obtain ⟨⟨hDx, hDB⟩, hz, hD0, hμ⟩ :=
+    (mem_hatDomains_iff.trans (by rw [isDomainBetween_sumCircleTimesSphere_iff])).mp hD
+  rw [maslovIndex_sumCircleTimesSphere] at hμ
+  simp only [Fin.isValue, Fin.val_one, Fin.val_zero, Nat.cast_one, Nat.cast_zero,
+    sub_zero] at hDB
+  refine ⟨⟨hDx, fun z => hz z, fun r => hD0 (Sum.inl r), ?_⟩, hDB⟩
+  have hDB' : (D (Sum.inr 0) : ℚ) + D (Sum.inr 1) - 2 * D (Sum.inl r₀) = 1 := by
+    exact_mod_cast hDB
+  linarith
+
+variable {H} in
+/-- In a diagram weakly admissible at `x`, the domains counted by the hat differential of the
+connected sum with `S¹ × S²` in any region, from `(x, p)` to `(x, q)`, are the two bigons: the
+restriction of such a domain to the old regions is a nonnegative domain of Maslov index zero from
+`x` to itself avoiding the basepoints, hence zero. -/
+theorem WeaklyAdmissibleAt.hatDomains_sumCircleTimesSphere_zero_one_self {x : H.Generator}
+    (hW : H.WeaklyAdmissibleAt χ x) :
+    (H.sumCircleTimesSphere r₀).hatDomains (sumCircleTimesSphereEuler χ r₀)
+        (H.addBasepointGenerator r₀ x 0) (H.addBasepointGenerator r₀ x 1) =
+      Set.range fun k : Fin 2 => (Sum.elim 0 (Pi.single k 1) : Region ⊕ Fin 2 → ℤ) := by
+  ext D
+  constructor
+  · intro hD
+    obtain ⟨hE, hDB⟩ := H.comp_inl_mem_of_mem_hatDomains_sumCircleTimesSphere_zero_one r₀ hD
+    rw [hW.setOf_maslovIndex_eq_zero_self, Set.mem_singleton_iff] at hE
+    have h₀ : 0 ≤ D (Sum.inr 0) := (mem_hatDomains_iff.mp hD).2.2.1 (Sum.inr 0)
+    have h₁ : 0 ≤ D (Sum.inr 1) := (mem_hatDomains_iff.mp hD).2.2.1 (Sum.inr 1)
+    have hr : D (Sum.inl r₀) = 0 := congrFun hE r₀
+    refine ⟨if D (Sum.inr 0) = 1 then 0 else 1, funext fun s => ?_⟩
+    rcases s with s | m
+    · exact (congrFun hE s).symm
+    · fin_cases m <;> split_ifs <;> simp <;> omega
+  · rintro ⟨k, rfl⟩
+    convert H.single_mem_hatDomains_sumCircleTimesSphere r₀ x k using 1
+    funext s
+    rcases s with s | m
+    · simp
+    · simp [Pi.single_apply]
+
+variable {H} in
+/-- In a nice diagram, no domain counted by the hat differential of the connected sum with
+`S¹ × S²` in any region runs from `(x, p)` to `(y, q)` for `x ≠ y`: its restriction to the old
+regions would be a nonzero nonnegative domain of Maslov index zero avoiding the basepoints. -/
+theorem IsNice.hatDomains_sumCircleTimesSphere_zero_one_of_ne (hN : H.IsNice χ)
+    {x y : H.Generator} (hxy : x ≠ y) :
+    (H.sumCircleTimesSphere r₀).hatDomains (sumCircleTimesSphereEuler χ r₀)
+        (H.addBasepointGenerator r₀ x 0) (H.addBasepointGenerator r₀ y 1) = ∅ :=
+  Set.eq_empty_of_forall_notMem fun _ hD => by
+    have hE := (H.comp_inl_mem_of_mem_hatDomains_sumCircleTimesSphere_zero_one r₀ hD).1
+    rwa [hN.setOf_maslovIndex_eq_zero_of_ne hxy] at hE
 
 end Hat
 
