@@ -38,7 +38,9 @@ a cone.
   This is a sufficient form of the equivalence criterion of Behrend and Fantechi for presentations
   of cone stacks, with the cartesian condition on the whole square and the action morphism assumed
   fppf rather than only surjective
-  (`TauCeti.CategoryTheory.AddModObj.actionGroupoid.isEquivalence_map_hom_app_iff`).
+  (`TauCeti.CategoryTheory.AddModObj.actionGroupoid.isEquivalence_map_hom_app_iff`). Surjectivity
+  alone does not suffice: for `E = E' = 0` over a field `k`, the closed immersion of `Spec k[t]`
+  into `Spec k[t, u]/(u², tu)` is surjective with cartesian square, but not an isomorphism.
 
 ## References
 
@@ -132,7 +134,10 @@ the square of `τ ⊗ₘ f : E ⊗ C ⟶ E' ⊗ C'` over `f ⊗ₘ f : C ⊗ C �
 `(g, x) ↦ g +ᵥ f x`, is flat, surjective and locally of finite presentation. Then the morphism
 `[C/E] ⟶ [C'/E']` induced by `(τ, f)` is an equivalence on every fibre. This is a sufficient form
 of Behrend and Fantechi, Proposition 1.7, with the cartesian condition on the whole square and the
-action morphism assumed fppf rather than only surjective. -/
+action morphism assumed fppf rather than only surjective. Surjectivity alone does not suffice: for
+`E = E' = 0` over a field `k`, the closed immersion of the cone `Spec k[t]` into the cone
+`Spec k[t, u]/(u², tu)` is a surjective monomorphism, so its square is cartesian, but it is not an
+isomorphism. -/
 theorem isEquivalence_map_app_of_isPullback (τ : E ⟶ E') [IsAddMonHom τ] (f : C ⟶ C')
     (h : δ[E,C] ≫ f = (τ ⊗ₘ f) ≫ δ[E',C'])
     (hf : IsPullback (τ ⊗ₘ f) (lift (snd E C) δ[E,C]) (lift (snd E' C') δ[E',C']) (f ⊗ₘ f))

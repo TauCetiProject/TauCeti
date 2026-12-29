@@ -144,11 +144,9 @@ theorem _root_.CategoryTheory.IsPullback.iff_existsUnique {P X Y Z : C} {fst : P
     {snd : P ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z} (w : fst ≫ f = snd ≫ g) :
     IsPullback fst snd f g ↔ ∀ ⦃T : C⦄ (a : T ⟶ X) (b : T ⟶ Y), a ≫ f = b ≫ g →
       ∃! p : T ⟶ P, p ≫ fst = a ∧ p ≫ snd = b := by
-  refine ⟨fun h T a b hab ↦ ⟨h.lift a b hab, ⟨h.lift_fst a b hab, h.lift_snd a b hab⟩,
-    fun p ⟨h₁, h₂⟩ ↦ h.hom_ext (by rw [h₁, h.lift_fst]) (by rw [h₂, h.lift_snd])⟩, fun h ↦ ?_⟩
-  choose L hL using fun ⦃T : C⦄ (a : T ⟶ X) (b : T ⟶ Y) (hab : a ≫ f = b ≫ g) ↦ (h a b hab).exists
-  exact .of_isLimit' ⟨w⟩ (PullbackCone.IsLimit.mk w (fun s ↦ L s.fst s.snd s.condition)
-    (fun s ↦ (hL _ _ s.condition).1) (fun s ↦ (hL _ _ s.condition).2)
-    fun s p h₁ h₂ ↦ (h _ _ s.condition).unique ⟨h₁, h₂⟩ (hL _ _ s.condition))
+  refine ⟨fun h T a b hab ↦ existsUnique_of_exists_of_unique (h.exists_lift a b hab)
+    fun p q hp hq ↦ h.hom_ext (hp.1.trans hq.1.symm) (hp.2.trans hq.2.symm), fun h ↦ ?_⟩
+  exact .mk' w (fun T φ φ' h₁ h₂ ↦ (h (φ' ≫ fst) (φ' ≫ snd) (by simp [w])).unique ⟨h₁, h₂⟩
+    ⟨rfl, rfl⟩) fun T a b hab ↦ (h a b hab).exists
 
 end CategoryTheory.Limits

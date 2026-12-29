@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Monoidal.Cartesian.SMulVAddDistrib
 public import TauCeti.CategoryTheory.Sites.GroupoidObject.MonoidAction
 public import TauCeti.CategoryTheory.Sites.GroupoidObject.Restriction
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Basic
 
 /-!
 # The action groupoid of an additive group object
@@ -216,21 +217,6 @@ private lemma isRestriction_hom_iff_existsUnique :
   rw [GroupoidObject.Hom.isRestriction_iff]
   exact ⟨fun H T ↦ H (U := op T), fun H U ↦ H (T := unop U)⟩
 
-/-- The morphisms `r : T ⟶ Y ⊗ Z` with `r ≫ snd Y Z = z` are the morphisms `lift y z`. -/
-private lemma existsUnique_lift_iff {T Y Z : C} (z : T ⟶ Z) (P Q : (T ⟶ Y ⊗ Z) → Prop) :
-    (∃! r : T ⟶ Y ⊗ Z, P r ∧ r ≫ snd Y Z = z ∧ Q r) ↔
-      ∃! y : T ⟶ Y, P (lift y z) ∧ Q (lift y z) := by
-  have hr {r : T ⟶ Y ⊗ Z} (hr : r ≫ snd Y Z = z) : lift (r ≫ fst Y Z) z = r := by
-    rw [← hr, lift_comp_fst_snd]
-  have hPQ {r : T ⟶ Y ⊗ Z} (hz : r ≫ snd Y Z = z) (hP : P r) (hQ : Q r) :
-      P (lift (r ≫ fst Y Z) z) ∧ Q (lift (r ≫ fst Y Z) z) := by
-    rw [hr hz]
-    exact ⟨hP, hQ⟩
-  refine ⟨fun ⟨r, ⟨hP, hz, hQ⟩, hu⟩ ↦ ⟨r ≫ fst Y Z, hPQ hz hP hQ, fun y hy ↦ ?_⟩,
-    fun ⟨y, hy, hu⟩ ↦ ⟨lift y z, ⟨hy.1, lift_snd _ _, hy.2⟩, fun r ⟨hP, hz, hQ⟩ ↦ ?_⟩⟩
-  · rw [← hu _ ⟨hy.1, lift_snd _ _, hy.2⟩, lift_fst]
-  · rw [← hr hz, hu (r ≫ fst Y Z) (hPQ hz hP hQ)]
-
 /-- The morphism of action groupoids given by `(τ, f)` exhibits the action groupoid of `E` on `X` as
 a restriction if and only if every point `g` of `E'` which moves `f x` to `f x'` is `τ e` for a
 unique point `e` of `E` which moves `x` to `x'`. -/
@@ -239,11 +225,13 @@ theorem isRestriction_hom_iff :
       g +ᵥ x ≫ f = x' ≫ f → ∃! e : T ⟶ E, e ≫ τ = g ∧ e +ᵥ x = x' := by
   rw [isRestriction_hom_iff_existsUnique]
   refine forall_congr' fun T ↦ forall₂_congr fun x x' ↦ ⟨fun H g hg ↦ ?_, fun H r' hs ht ↦ ?_⟩
-  · refine existsUnique_congr (fun e ↦ ?_) |>.1 <| (existsUnique_lift_iff x _ _).1 <|
-      H (lift g (x ≫ f)) (lift_snd _ _) (by rw [comp_vadd_eq_fst_vadd_snd, lift_fst, lift_snd, hg])
+  · refine existsUnique_congr (fun e ↦ ?_) |>.1 <| (existsUnique_comp_snd_eq_and_iff x _).1 <|
+      (existsUnique_congr fun _ ↦ and_left_comm).1 <| H (lift g (x ≫ f)) (lift_snd _ _)
+        (by rw [comp_vadd_eq_fst_vadd_snd, lift_fst, lift_snd, hg])
     simp [CartesianMonoidalCategory.hom_ext_iff, comp_vadd_eq_fst_vadd_snd (lift e x)]
-  · refine (existsUnique_lift_iff x _ _).2 <| existsUnique_congr (fun e ↦ ?_) |>.1 <|
-      H (r' ≫ fst E' X') (by rw [← hs, ← comp_vadd_eq_fst_vadd_snd, ht])
+  · refine (existsUnique_congr fun _ ↦ and_left_comm).1 <|
+      (existsUnique_comp_snd_eq_and_iff x _).2 <| existsUnique_congr (fun e ↦ ?_) |>.1 <|
+        H (r' ≫ fst E' X') (by rw [← hs, ← comp_vadd_eq_fst_vadd_snd, ht])
     simp [CartesianMonoidalCategory.hom_ext_iff, comp_vadd_eq_fst_vadd_snd (lift e x), hs]
 
 /-- **The equivalence criterion, cartesian part.** The morphism of action groupoids given by
