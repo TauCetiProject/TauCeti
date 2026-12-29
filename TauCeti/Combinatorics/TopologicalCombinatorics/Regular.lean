@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Convex.SimplicialComplex.Regular
 public import TauCeti.Combinatorics.TopologicalCombinatorics.Triangulation
+import Mathlib.Algebra.BigOperators.Field
 import TauCeti.Analysis.Convex.SimplicialComplex.Basic
 
 /-!
@@ -16,7 +17,8 @@ The Kuhn triangulation `kuhnComplex 𝕜 n N` of the scaled simplex `{x | 0 ≤ 
 regular: for some heights of its vertices all its faces are lower faces.
 
 With the partial sums `zⱼ = x₀ + ⋯ + xⱼ` for `j < n`, the heights are
-`∑ j, a j * zⱼ ^ 2 + ∑ i, ∑ j, b i j * (zᵢ - zⱼ) ^ 2`, for any positive weights `a` and `b`. Up to
+`∑ j, a j * zⱼ ^ 2 + ∑ i, ∑ j, b i j * (zᵢ - zⱼ) ^ 2`, for any weights with `a j > 0` and
+`b i j + b j i > 0` for `i ≠ j`. In particular `b` may be supported on the pairs `i < j`. Up to
 an affine function on the hyperplane `∑ i, x i = N`, this is a positive combination of the squares
 of the sums of consecutive coordinates. The simplex of a cell is cut out by slabs `m ≤ zⱼ ≤ m + 1`
 and `m ≤ zᵢ - zⱼ ≤ m + 1` with integers `m`, and at grid points the functions `zⱼ` and `zᵢ - zⱼ`
@@ -24,6 +26,8 @@ have integer values, so `Set.isLowerFace_sum_mul_sq` applies.
 
 ## Main results
 
+* `TauCeti.TopologicalCombinatorics.mem_convexHull_kuhnSimplex_iff_mem_Icc`: the slabs that cut out
+  the simplex of a cell.
 * `TauCeti.TopologicalCombinatorics.isLowerFace_of_mem_faces_kuhnComplex`: the faces of the Kuhn
   triangulation are lower faces of its vertices for these heights.
 * `TauCeti.TopologicalCombinatorics.isRegular_kuhnComplex`: the Kuhn triangulation is regular.
@@ -66,30 +70,47 @@ private def slabStart (v : Fin (n + 1) → ℤ) (σ : Equiv.Perm (Fin n)) :
 
 variable [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
 
-/-- A staircase simplex is the part of the hyperplane of its coordinate sum in finitely many
-slabs. -/
+/-- **The slabs of a staircase simplex.** A point lies in the simplex with base vector `v` and step
+order `σ` exactly when it has the coordinate sum of `v` and lies in the following slabs of width `1`
+between integer levels: its partial sums `zⱼ = x₀ + ⋯ + xⱼ` exceed the partial sums `bⱼ` of `v` by
+at least `0` and at most `1`, and the excess of `zᵢ - zⱼ` over `bᵢ - bⱼ` lies in `[0, 1]` if the step
+`i` is taken no later than the step `j`, and in `[-1, 0]` otherwise. -/
+theorem mem_convexHull_kuhnSimplex_iff_mem_Icc {v : Fin (n + 1) → ℤ} {σ : Equiv.Perm (Fin n)}
+    {x : Fin (n + 1) → 𝕜} :
+    x ∈ convexHull 𝕜 (kuhnSimplex 𝕜 (v, σ) : Set (Fin (n + 1) → 𝕜)) ↔
+      ∑ i, x i = ∑ i, (v i : 𝕜) ∧
+      (∀ j : Fin n, prefixSum (j.val + 1) x ∈
+        Set.Icc ((prefixSum (j.val + 1) v : ℤ) : 𝕜) ((prefixSum (j.val + 1) v : ℤ) + 1)) ∧
+      ∀ i j : Fin n, prefixSum (i.val + 1) x - prefixSum (j.val + 1) x ∈
+        Set.Icc ((prefixSum (i.val + 1) v - prefixSum (j.val + 1) v -
+            if σ.symm i ≤ σ.symm j then 0 else 1 : ℤ) : 𝕜)
+          ((prefixSum (i.val + 1) v - prefixSum (j.val + 1) v -
+            if σ.symm i ≤ σ.symm j then 0 else 1 : ℤ) + 1) := by
+  rw [mem_convexHull_kuhnSimplex_iff]
+  refine and_congr_right fun _ ↦ and_congr_right fun hb ↦ ⟨fun h i j ↦ ?_, fun h k l hkl ↦ ?_⟩
+  · have hi := hb i
+    have hj := hb j
+    rw [Set.mem_Icc]
+    split_ifs with hij
+    · have := h hij
+      simp only [Equiv.apply_symm_apply, Int.cast_sub, Int.cast_zero] at this ⊢
+      constructor <;> linarith
+    · have := h (not_le.1 hij).le
+      simp only [Equiv.apply_symm_apply, Int.cast_sub, Int.cast_one] at this ⊢
+      constructor <;> linarith
+  · have := (h (σ k) (σ l)).1
+    simp only [Equiv.symm_apply_apply, hkl, ite_true, Int.cast_sub, Int.cast_zero] at this
+    linarith
+
+/-- The slabs of a staircase simplex, in terms of `partialSumFunction` and `slabStart`. -/
 private lemma mem_convexHull_kuhnSimplex_iff_forall_mem_Icc {v : Fin (n + 1) → ℤ}
     {σ : Equiv.Perm (Fin n)} {x : Fin (n + 1) → 𝕜} :
     x ∈ convexHull 𝕜 (kuhnSimplex 𝕜 (v, σ) : Set (Fin (n + 1) → 𝕜)) ↔
       ∑ i, x i = ∑ i, (v i : 𝕜) ∧
         ∀ a, partialSumFunction 𝕜 a x ∈ Set.Icc (slabStart v σ a : 𝕜) (slabStart v σ a + 1) := by
-  rw [mem_convexHull_kuhnSimplex_iff]
-  refine and_congr_right fun _ ↦ ?_
+  rw [mem_convexHull_kuhnSimplex_iff_mem_Icc]
   simp only [Sum.forall, Prod.forall, partialSumFunction_inl, partialSumFunction_inr, slabStart,
-    Sum.elim_inl, Sum.elim_inr, Set.mem_Icc, Int.cast_sub]
-  refine and_congr_right fun hb ↦ ⟨fun h i j ↦ ?_, fun h k l hkl ↦ ?_⟩
-  · have hi := hb i
-    have hj := hb j
-    split_ifs with hij
-    · have := h hij
-      simp only [Equiv.apply_symm_apply, Int.cast_zero] at this ⊢
-      constructor <;> linarith
-    · have := h (not_le.1 hij).le
-      simp only [Equiv.apply_symm_apply, Int.cast_one] at this ⊢
-      constructor <;> linarith
-  · have := (h (σ k) (σ l)).1
-    simp only [Equiv.symm_apply_apply, hkl, ite_true, Int.cast_zero] at this
-    linarith
+    Sum.elim_inl, Sum.elim_inr]
 
 /-- The simplex of a cell is a lower face of the vertex set, for heights that do not depend on the
 cell. -/
@@ -128,25 +149,45 @@ private lemma isLowerFace_kuhnSimplex {w : Fin n ⊕ Fin n × Fin n → 𝕜} (h
 
 /-- **Heights for the Kuhn triangulation.** Every face of the Kuhn triangulation is a lower face of
 its vertices for the heights `∑ j, a j * zⱼ ^ 2 + ∑ i, ∑ j, b i j * (zᵢ - zⱼ) ^ 2` in the partial
-sums `zⱼ = x₀ + ⋯ + xⱼ`, for any positive weights `a` and `b`. -/
+sums `zⱼ = x₀ + ⋯ + xⱼ`, for any weights `a` and `b` with `a j > 0`, and `b i j + b j i > 0` for
+`i ≠ j`. So `b` may count each pair once, with `b i j = 0` for `j ≤ i`. -/
 theorem isLowerFace_of_mem_faces_kuhnComplex {a : Fin n → 𝕜} {b : Fin n → Fin n → 𝕜}
-    (ha : ∀ j, 0 < a j) (hb : ∀ i j, 0 < b i j) {s : Finset (Fin (n + 1) → 𝕜)}
-    (hs : s ∈ (kuhnComplex 𝕜 n N).faces) :
+    (ha : ∀ j, 0 < a j) (hb : ∀ i j, i ≠ j → 0 < b i j + b j i)
+    {s : Finset (Fin (n + 1) → 𝕜)} (hs : s ∈ (kuhnComplex 𝕜 n N).faces) :
     (kuhnComplex 𝕜 n N).vertices.IsLowerFace
       (fun x ↦ ∑ j, a j * prefixSum (j.val + 1) x ^ 2 +
         ∑ i, ∑ j, b i j * (prefixSum (i.val + 1) x - prefixSum (j.val + 1) x) ^ 2) s := by
   obtain ⟨-, c, hc, hsc⟩ := mem_kuhnComplex_faces.1 hs
-  have h := (isLowerFace_kuhnSimplex (𝕜 := 𝕜) (w := Sum.elim a fun p ↦ b p.1 p.2)
-    (Sum.forall.2 ⟨ha, fun p ↦ hb p.1 p.2⟩) hc).of_subset
+  -- The squares are symmetric in `i` and `j` and vanish for `i = j`, so the weights `b` can be
+  -- replaced by positive ones.
+  let b' (i j : Fin n) : 𝕜 := if i = j then 1 else (b i j + b j i) / 2
+  have hb' (i j : Fin n) : 0 < b' i j := by
+    by_cases hij : i = j
+    · simp [b', hij]
+    · simpa [b', hij] using hb i j hij
+  have hsymm (z : Fin n → 𝕜) :
+      ∑ i, ∑ j, b' i j * (z i - z j) ^ 2 = ∑ i, ∑ j, b i j * (z i - z j) ^ 2 := by
+    have hterm (i j : Fin n) : b' i j * (z i - z j) ^ 2 =
+        b i j * (z i - z j) ^ 2 / 2 + b j i * (z j - z i) ^ 2 / 2 := by
+      by_cases hij : i = j
+      · simp [hij]
+      · simp only [b', hij, ite_false]
+        ring
+    simp only [hterm, sum_add_distrib]
+    rw [sum_comm (f := fun i j ↦ b j i * (z j - z i) ^ 2 / 2)]
+    simp only [← sum_div, add_halves]
+  have h := (isLowerFace_kuhnSimplex (𝕜 := 𝕜) (w := Sum.elim a fun p ↦ b' p.1 p.2)
+    (Sum.forall.2 ⟨ha, fun p ↦ hb' p.1 p.2⟩) hc).of_subset
       (SimplicialComplex.finite_vertices finite_faces_kuhnComplex)
       (affineIndependent_kuhnSimplex c) hsc
   simpa only [Fintype.sum_sum_type, Fintype.sum_prod_type, Sum.elim_inl, Sum.elim_inr,
-    partialSumFunction_inl, partialSumFunction_inr] using h
+    partialSumFunction_inl, partialSumFunction_inr, hsymm] using h
 
 variable (𝕜 n N) in
 /-- **The Kuhn triangulation is regular.** -/
 theorem isRegular_kuhnComplex : (kuhnComplex 𝕜 n N).IsRegular :=
   SimplicialComplex.isRegular_iff.2 ⟨_, fun _ hs ↦ isLowerFace_of_mem_faces_kuhnComplex
-    (a := fun _ ↦ 1) (b := fun _ _ ↦ 1) (fun _ ↦ one_pos) (fun _ _ ↦ one_pos) hs⟩
+    (a := fun _ ↦ 1) (b := fun _ _ ↦ 1) (fun _ ↦ one_pos) (fun _ _ _ ↦ two_pos.trans_eq one_add_one_eq_two.symm)
+    hs⟩
 
 end TauCeti.TopologicalCombinatorics

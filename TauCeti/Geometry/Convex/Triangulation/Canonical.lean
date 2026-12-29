@@ -109,8 +109,6 @@ occurring once. -/
 @[simp] theorem vectorSpan_canonicalCell (R : Type*) [Ring R] [Module R E] (v : Fin (k + 1) → E)
     (c : (Fin (k + 1) → ℤ) × Equiv.Perm (Fin k)) :
     vectorSpan R (canonicalCell v c : Set E) = vectorSpan R (Set.range v) := by
-  have hstep (j : Fin k) : ∑ i, kuhnStep j i • v i = v j.castSucc - v j.succ := by
-    simp [kuhnStep_apply, sub_smul, sum_sub_distrib, ite_smul]
   rw [coe_canonicalCell, ← span_range_succ_vsub_castSucc_eq_vectorSpan,
     ← span_range_succ_vsub_castSucc_eq_vectorSpan, ← Submodule.span_neg (Set.range _)]
   congr 1
@@ -118,7 +116,7 @@ occurring once. -/
     ← c.2.surjective.range_comp fun j : Fin k ↦ v j.succ -ᵥ v j.castSucc]
   congr 1
   ext j
-  simp [add_smul, sum_add_distrib, hstep]
+  simp only [Function.comp_apply, vsub_eq_sub, sum_kuhnVertex_succ_smul_sub, neg_sub]
 
 end TauCeti
 
@@ -128,21 +126,29 @@ open TauCeti
 
 section Ring
 
-variable {𝕜 E : Type*} [Ring 𝕜] [CharZero 𝕜] [AddCommGroup E] [Module 𝕜 E] [DecidableEq E]
+variable {𝕜 E : Type*} [Ring 𝕜] [AddCommGroup E] [Module 𝕜 E] [DecidableEq E]
   {v : Fin (k + 1) → E}
 
-/-- A canonical cell of affinely independent points `v 0, …, v k` has `k + 1` points. -/
-theorem card_canonicalCell (hv : AffineIndependent 𝕜 v)
+/-- A canonical cell of affinely independent points `v 0, …, v k` has `k + 1` points. The ring may
+have positive characteristic. -/
+theorem card_canonicalCell [Nontrivial 𝕜] (hv : AffineIndependent 𝕜 v)
     (c : (Fin (k + 1) → ℤ) × Equiv.Perm (Fin k)) : #(canonicalCell v c) = k + 1 := by
-  classical
-  rw [canonicalCell_eq_image 𝕜, card_image_of_injOn, card_kuhnSimplex]
-  refine (hv.injOn_linearCombination (∑ i, (c.1 i : 𝕜))).mono fun x hx ↦ ?_
-  obtain ⟨t, rfl⟩ := (coe_kuhnSimplex (𝕜 := 𝕜) c).subset hx
-  simp [← Int.cast_sum]
+  have hinj : Function.Injective fun t ↦ ∑ i, kuhnVertex c.1 c.2 t i • v i := by
+    refine Function.Injective.of_lt_imp_ne fun s t hst h ↦ ?_
+    have hcast : (fun i ↦ (kuhnVertex c.1 c.2 s i : 𝕜)) = fun i ↦ (kuhnVertex c.1 c.2 t i : 𝕜) :=
+      hv.injOn_linearCombination (∑ i, (c.1 i : 𝕜)) (by simp [← Int.cast_sum])
+        (by simp [← Int.cast_sum])
+        (by simpa [Fintype.linearCombination_apply, Int.cast_smul_eq_zsmul] using h)
+    -- The step taken at `s` raises one partial sum by `1`.
+    let j : Fin k := s.castPred (Fin.ne_last_of_lt hst)
+    have hsum := congrArg (prefixSum ((c.2 j).val + 1)) hcast
+    simp only [← Int.cast_prefixSum, prefixSum_kuhnVertex, Equiv.symm_apply_apply] at hsum
+    simp [j, hst] at hsum
+  rw [← Set.ncard_coe_finset, coe_canonicalCell, Set.ncard_range_of_injective hinj, Nat.card_fin]
 
 /-- Different cells of the grid have different canonical cells, for affinely independent points
 `v 0, …, v k`. -/
-theorem injOn_canonicalCell (hv : AffineIndependent 𝕜 v) (N : ℕ) :
+theorem injOn_canonicalCell [CharZero 𝕜] (hv : AffineIndependent 𝕜 v) (N : ℕ) :
     Set.InjOn (canonicalCell v) (kuhnCells k N : Set _) := by
   classical
   have hsub {c} (hc : c ∈ kuhnCells k N) :

@@ -32,6 +32,8 @@ degrees.
 
 ## Main results
 
+* `TauCeti.IsAdmissibleSequence.filter_ne_zero_of_isChain`: a sequence with `iⱼ ≥ p iⱼ₊₁` for
+  all `j` becomes admissible when its zeros are removed.
 * `TauCeti.IsAdmissibleSequence.weight_pow_admissibleExponent`: `∑ rⱼ p ^ (j - 1) = i₁` for
   admissible sequences.
 * `TauCeti.IsAdmissibleSequence.weight_pow_sub_one_admissibleExponent`:
@@ -71,6 +73,16 @@ theorem isAdmissibleSequence_cons {i : ℕ} {l : List ℕ} :
     IsAdmissibleSequence p (i :: l) ↔
       i ≠ 0 ∧ p * l.headD 0 ≤ i ∧ IsAdmissibleSequence p l := by
   cases l <;> simp only [isAdmissibleSequence_iff] <;> grind
+
+/-- Removing the zeros from a sequence `i₁, …, iₖ` with `iⱼ ≥ p iⱼ₊₁` gives an admissible
+sequence. -/
+theorem IsAdmissibleSequence.filter_ne_zero_of_isChain {l : List ℕ}
+    (hl : l.IsChain fun i j ↦ p * j ≤ i) : IsAdmissibleSequence p (l.filter (· ≠ 0)) := by
+  have : IsTrans ℕ fun i j ↦ p * j ≤ i := ⟨fun a b c hab hbc ↦ by
+    rcases p.eq_zero_or_pos with rfl | hp
+    · simp
+    · exact hbc.trans ((Nat.le_mul_of_pos_left b hp).trans hab)⟩
+  exact isAdmissibleSequence_iff.2 ⟨hl.sublist List.filter_sublist, by simp⟩
 
 /-- The exponents `rⱼ = iⱼ - p iⱼ₊₁` of a sequence `i₁, i₂, …`, extended by zero. The value at `s`
 is `r` with index `s + 1`. -/

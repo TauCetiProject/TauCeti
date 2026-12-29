@@ -66,10 +66,8 @@ theorem AffineIndependent.injOn_linearCombination [Fintype ι] {p : ι → V}
     (hp : AffineIndependent k p) (a : k) :
     Set.InjOn (Fintype.linearCombination k p) {w | ∑ i, w i = a} := by
   intro x hx y hy hxy
-  refine Finsupp.equivFunOnFinite.symm.injective (hp.eq_of_linearCombination_eq ?_ ?_)
-  · simpa [Finsupp.sum_fintype] using hx.trans hy.symm
-  · simpa [Finsupp.linearCombination_apply, Finsupp.sum_fintype,
-      Fintype.linearCombination_apply] using hxy
+  exact funext fun i ↦ hp.eq_of_sum_eq_sum (s := Finset.univ) (hx.trans hy.symm) hxy i
+    (Finset.mem_univ i)
 
 end LinearCombination
 

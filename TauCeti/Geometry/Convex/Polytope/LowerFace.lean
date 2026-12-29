@@ -127,11 +127,10 @@ theorem isLowerFace_sum_mul_sq {𝕜 E ι : Type*} [CommRing 𝕜] [LinearOrder 
     A.IsLowerFace (fun x => ∑ a, w a * f a x ^ 2) s := by
   -- The parabola `t ^ 2` is at least its secant `(l a + u a) * t - l a * u a` at the values `t` of
   -- `f a` on `A`, with equality on the slab.
-  have hmul (x : E) (hx : x ∈ A) (a : ι) : 0 ≤ w a * ((f a x - l a) * (f a x - u a)) := by
-    refine mul_nonneg (hw a).le ?_
-    obtain h | h := hA x hx a
-    · exact mul_nonneg_of_nonpos_of_nonpos (by linarith) (by linarith [hlu a])
-    · exact mul_nonneg (by linarith [hlu a]) (by linarith)
+  have hsec (x : E) (hx : x ∈ A) (a : ι) : 0 ≤ (f a x - l a) * (f a x - u a) :=
+    (sub_mul_sub_nonneg_iff _ (hlu a)).2 (hA x hx a)
+  have hmul (x : E) (hx : x ∈ A) (a : ι) : 0 ≤ w a * ((f a x - l a) * (f a x - u a)) :=
+    mul_nonneg (hw a).le (hsec x hx a)
   refine isLowerFace_iff_le.2 ⟨hsA,
     ∑ a, w a • ((l a + u a) • f a - AffineMap.const 𝕜 E (l a * u a)), fun x hx => ?_⟩
   have hg : ∑ a, w a * f a x ^ 2 - (∑ a, w a • ((l a + u a) • f a -
@@ -141,13 +140,9 @@ theorem isLowerFace_sum_mul_sq {𝕜 E ι : Type*} [CommRing 𝕜] [LinearOrder 
     exact Finset.sum_congr rfl fun a _ => by ring
   refine ⟨sub_nonneg.1 (hg ▸ Finset.sum_nonneg fun a _ => hmul x hx a), ?_⟩
   rw [eq_comm, ← sub_eq_zero, hg, Finset.sum_eq_zero_iff_of_nonneg fun a _ => hmul x hx a, hs x hx]
-  refine ⟨fun h a => ?_, fun h a _ => ?_⟩
-  · obtain h | h := mul_eq_zero.1 ((mul_eq_zero_iff_left (hw a).ne').1 (h a (Finset.mem_univ a)))
-    · exact ⟨by linarith, by linarith [hlu a]⟩
-    · exact ⟨by linarith [hlu a], by linarith⟩
-  · obtain h' | h' := hA x hx a
-    · rw [h'.antisymm (h a).1, sub_self, zero_mul, mul_zero]
-    · rw [(h a).2.antisymm h', sub_self, mul_zero, mul_zero]
+  simp only [Finset.mem_univ, true_imp_iff, mul_eq_zero_iff_left (hw _).ne']
+  exact forall_congr' fun a =>
+    (hsec x hx a).ge_iff_eq'.symm.trans (sub_mul_sub_nonpos_iff _ (hlu a))
 
 section Field
 

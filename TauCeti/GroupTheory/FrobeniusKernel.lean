@@ -21,13 +21,13 @@ That union of conjugates is Mathlib's `Group.conjugatesOfSet (H : Set G)`, the s
 conjugate to an element of `H`.
 
 Frobenius's theorem says that when `G` is finite and `H` is a Frobenius complement — proper,
-nontrivial, and meeting each of its distinct conjugates trivially
-(`TauCeti.IsFrobeniusComplement`) — this set is a normal subgroup, and that is not elementary: the
-known proofs go through the character theory of `G`. What *is* elementary, and is what this file
-proves, is everything about the kernel except its closure under multiplication: it contains the
-identity, it is closed under inversion and under conjugation, it meets every conjugate of `H` only
-in the identity, and — the counting statement the divisibility results below rest on — for a
-finite `G` it has exactly `|G : H|` elements.
+nontrivial, and meeting `g H g⁻¹` trivially for every `g ∉ H` (`TauCeti.IsFrobeniusComplement`) —
+this set is a normal subgroup, and that is not elementary: the known proofs go through the character
+theory of `G`. What *is* elementary, and is what this file proves, is everything about the kernel
+except its closure under multiplication: it contains the identity, it is closed under inversion and
+under conjugation, it meets every conjugate of `H` only in the identity, and — the counting
+statement the divisibility results below rest on — for a finite `G` it has exactly `|G : H|`
+elements.
 
 The count is the inclusion-exclusion that gives Frobenius's theorem its shape, and it is really a
 statement about a trivial-intersection *set* `S` for `H` (`TauCeti.IsTISet`): the conjugates
