@@ -103,8 +103,8 @@ private theorem map_comp_eq_of_comp_π {y : F ⊡ G} (hb₁ : b₁.IsBilimit) (f
     (f₂ : y.snd ⟶ b₂.pt) (h : ∀ k, F.map (f₁ ≫ b₁.π k) ≫ (x k).iso.hom =
       y.iso.hom ≫ G.map (f₂ ≫ b₂.π k)) :
     F.map f₁ ≫ w.hom = y.iso.hom ≫ G.map f₂ := by
-  -- The summands of `F.mapBicone b₁` are the objects `F.obj (x k).fst` only by unfolding a composite
-  -- of functions, so the type of the goal is given.
+  -- The summands of `F.mapBicone b₁` are the objects `F.obj (x k).fst` only by unfolding a
+  -- composite of functions, so the type of the goal is given.
   refine (Iso.eq_comp_inv w).1 <| (isBilimitOfPreserves F hb₁).isLimit.hom_ext fun ⟨k⟩ ↦
     (?_ : F.map f₁ ≫ F.map (b₁.π k) = _ ≫ F.map (b₁.π k))
   rw [← cancel_mono (x k).iso.hom, ← F.map_comp, h, Category.assoc, hπ, Category.assoc,
