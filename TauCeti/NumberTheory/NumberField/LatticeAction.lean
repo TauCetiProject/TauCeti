@@ -12,7 +12,8 @@ public import Mathlib.RingTheory.TensorProduct.Basic
 import Mathlib.LinearAlgebra.Dimension.Domain
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.NumberTheory.NumberField.FractionalIdeal
-import Mathlib.RingTheory.Ideal.Norm.AbsNorm
+import Mathlib.RingTheory.Algebraic.Integral
+import TauCeti.Algebra.Module.Torsion.GenericRankOne
 import TauCeti.RingTheory.FractionalIdeal.Section
 
 /-!
@@ -22,17 +23,24 @@ Let `L` be a number field. An `𝓞 L`-module `M` whose rank over `ℤ` is `[L :
 `𝓞 L`. Hence `ℚ ⊗ M` is one-dimensional over `L`, and if `M` is finitely generated and torsion-free,
 it is isomorphic to a nonzero fractional ideal of `L`.
 
-Let `𝓞 L` act on a complex vector space `V`. A nonzero algebraic integer acts without kernel. If the
-action preserves a subgroup `Λ` of `V` of rank `[L : ℚ]`, then the orbit of any nonzero vector of
-`Λ` has the same rank as `Λ`, so it spans `V` over `ℝ` as soon as `Λ` does. For this, `Λ` need not
-be finitely generated.
+Let `𝓞 L` act on a vector space `V` over a field of characteristic zero. A nonzero algebraic integer
+acts without kernel. If the action preserves a subgroup `Λ` of `V` of rank `[L : ℚ]`, then the orbit
+of any nonzero vector of `Λ` has the same rank as `Λ`. If `V` is a complex vector space, the orbit
+therefore spans `V` over `ℝ` as soon as `Λ` does. For this, `Λ` need not be finitely generated.
 
 ## Main results
 
+* `TauCeti.NumberField.finrank_tensorProduct_eq_one`: an `𝓞 L`-module of rank `[L : ℚ]` over `ℤ`
+  has rank one over `𝓞 L`.
 * `TauCeti.NumberField.exists_fractionalIdeal_linearEquiv`: a finitely generated torsion-free
   `𝓞 L`-module of rank `[L : ℚ]` over `ℤ` is isomorphic to a nonzero fractional ideal.
-* `TauCeti.NumberField.exists_rational_linearEquiv`: `ℚ ⊗ M` is one-dimensional over `L`.
-* `RingHom.action_injective`: an action of `𝓞 L` on a nonzero complex vector space is faithful.
+* `TauCeti.NumberField.exists_tensorRat_linearEquiv`: `ℚ ⊗ M` is one-dimensional over `L`.
+* `TauCeti.NumberField.exists_tensorRat_linearEquiv_of_action`: the same for a subgroup that is
+  stable under an action of `𝓞 L`.
+* `RingHom.eq_zero_of_action_apply_eq_zero`: a nonzero algebraic integer acts without kernel.
+* `RingHom.action_injective`: an action of `𝓞 L` on a nonzero vector space is faithful.
+* `TauCeti.NumberField.exists_zsmul_eq_action`: every vector of `Λ` has a nonzero integer multiple
+  in the orbit of a given nonzero vector of `Λ`.
 * `TauCeti.NumberField.span_range_action_eq_top`: the orbit of a nonzero vector of `Λ` spans `V`
   over `ℝ`.
 -/
@@ -52,8 +60,9 @@ section Module
 
 variable {M : Type*} [AddCommGroup M] [Module (𝓞 L) M]
 
-/-- If `M` has rank `[L : ℚ]` over `ℤ`, then `L ⊗ M` is one-dimensional over `L`. -/
-private theorem finrank_tensorProduct_eq_one (h : finrank ℤ M = finrank ℚ L) :
+/-- **An `𝓞 L`-module `M` of rank `[L : ℚ]` over `ℤ` has rank one over `𝓞 L`**: the vector space
+`L ⊗ M` is one-dimensional over `L`. -/
+theorem finrank_tensorProduct_eq_one (h : finrank ℤ M = finrank ℚ L) :
     finrank L (L ⊗[𝓞 L] M) = 1 := by
   have hM := finrank_mul_finrank_of_isFractionRing_isLocalization ℤ (𝓞 L) L M
   rw [RingOfIntegers.rank, h] at hM
@@ -74,7 +83,7 @@ theorem exists_fractionalIdeal_linearEquiv [Module.Finite (𝓞 L) M] [IsTorsion
 
 /-- **`ℚ ⊗ M` is one-dimensional over `L`**, for an `𝓞 L`-module `M` of rank `[L : ℚ]` over `ℤ`:
 there is an isomorphism `ℚ ⊗ M ≃ L` that takes the action of `a : 𝓞 L` to multiplication by `a`. -/
-theorem exists_rational_linearEquiv (h : finrank ℤ M = finrank ℚ L) :
+theorem exists_tensorRat_linearEquiv (h : finrank ℤ M = finrank ℚ L) :
     ∃ J : ℚ ⊗[ℤ] M ≃ₗ[ℚ] L, ∀ (a : 𝓞 L) (x : M), J (1 ⊗ₜ (a • x)) = a * J (1 ⊗ₜ x) := by
   obtain ⟨e⟩ : Nonempty (L ≃ₗ[L] L ⊗[𝓞 L] M) :=
     nonempty_linearEquiv_of_finrank_eq_one (finrank_tensorProduct_eq_one h)
@@ -95,33 +104,55 @@ end Module
 
 end TauCeti.NumberField
 
-/-! ### Actions on complex vector spaces -/
+/-! ### Actions on vector spaces in characteristic zero -/
 
-variable {V : Type*} [AddCommGroup V] [Module ℂ V]
+section CharZero
 
-/-- An algebraic integer `a ≠ 0` acts without kernel, as it divides its norm. -/
-private theorem eq_zero_of_action_eq_zero {ρ : 𝓞 L →+* Module.End ℂ V} {a : 𝓞 L} {v : V}
+variable {K V : Type*} [Field K] [CharZero K] [AddCommGroup V] [Module K V]
+
+omit [NumberField L] in
+/-- **A nonzero algebraic integer acts without kernel** on a vector space over a field of
+characteristic zero, as it divides a nonzero integer. -/
+theorem RingHom.eq_zero_of_action_apply_eq_zero {ρ : 𝓞 L →+* Module.End K V} {a : 𝓞 L} {v : V}
     (hv : v ≠ 0) (ha : ρ a v = 0) : a = 0 := by
   by_contra h0
-  obtain ⟨b, hb⟩ := Ideal.mem_span_singleton'.1 (Ideal.absNorm_mem (Ideal.span {a}))
-  have hN : Ideal.absNorm (Ideal.span {a}) ≠ 0 := by
-    rwa [Ne, Ideal.absNorm_eq_zero_iff, Ideal.span_singleton_eq_bot]
-  have h := congrArg (fun x ↦ ρ x v) hb
-  simp only [map_mul, mul_apply_eq_comp, ha, map_zero, map_natCast,
-    natCast_apply_eq_smul] at h
-  rw [← Nat.cast_smul_eq_nsmul ℂ] at h
-  exact (smul_eq_zero.1 h.symm).elim (Nat.cast_ne_zero.2 hN) hv
+  obtain ⟨r, hr, b, hb⟩ := (RingOfIntegers.isIntegral a).isAlgebraic.exists_ne_zero_dvd
+    (mem_nonZeroDivisors_of_ne_zero h0)
+  have h : ρ (algebraMap ℤ (𝓞 L) r) v = 0 := by
+    rw [hb, mul_comm, map_mul, mul_apply_eq_comp, ha, map_zero]
+  rw [eq_intCast, map_intCast, intCast_apply_eq_smul, ← Int.cast_smul_eq_zsmul K] at h
+  exact (smul_eq_zero.1 h).elim (Int.cast_ne_zero.2 hr) hv
 
-/-- An action of `𝓞 L` on a nonzero complex vector space is faithful. -/
-theorem RingHom.action_injective [Nontrivial V] (ρ : 𝓞 L →+* Module.End ℂ V) :
+omit [NumberField L] in
+/-- An action of `𝓞 L` on a nonzero vector space over a field of characteristic zero is
+faithful. -/
+theorem RingHom.action_injective [Nontrivial V] (ρ : 𝓞 L →+* Module.End K V) :
     Function.Injective ρ := by
   obtain ⟨v, hv⟩ := exists_ne (0 : V)
   exact (injective_iff_map_eq_zero ρ).2 fun a ha ↦
-    eq_zero_of_action_eq_zero hv (by rw [ha, LinearMap.zero_apply])
+    RingHom.eq_zero_of_action_apply_eq_zero hv (by rw [ha, LinearMap.zero_apply])
 
 namespace TauCeti.NumberField
 
-variable {ρ : 𝓞 L →+* Module.End ℂ V} {Λ : Submodule ℤ V}
+variable {ρ : 𝓞 L →+* Module.End K V} {Λ : Submodule ℤ V}
+
+omit [NumberField L] [CharZero K] in
+/-- The `𝓞 L`-module structure on a subgroup that is stable under an action of `𝓞 L`. -/
+private abbrev moduleOfAction (hΛ : ∀ a, ∀ v ∈ Λ, ρ a v ∈ Λ) : Module (𝓞 L) Λ :=
+  letI := Module.compHom V ρ
+  letI : SMul (𝓞 L) Λ := ⟨fun a x ↦ ⟨ρ a x, hΛ a x x.property⟩⟩
+  Function.Injective.module (𝓞 L) Λ.subtype.toAddMonoidHom Subtype.val_injective fun _ _ ↦ rfl
+
+omit [CharZero K] in
+/-- **`ℚ ⊗ Λ` is one-dimensional over `L`**, for a subgroup `Λ` of rank `[L : ℚ]` that is stable
+under an action `ρ` of `𝓞 L`: there is an isomorphism `ℚ ⊗ Λ ≃ L` that takes `ρ a` to multiplication
+by `a`. -/
+theorem exists_tensorRat_linearEquiv_of_action (hΛ : ∀ a, ∀ v ∈ Λ, ρ a v ∈ Λ)
+    (hrank : finrank ℤ Λ = finrank ℚ L) :
+    ∃ J : ℚ ⊗[ℤ] Λ ≃ₗ[ℚ] L, ∀ (a : 𝓞 L) (x : Λ),
+      J (1 ⊗ₜ ⟨ρ a x, hΛ a x x.property⟩) = a * J (1 ⊗ₜ x) :=
+  letI := moduleOfAction hΛ
+  exists_tensorRat_linearEquiv hrank
 
 /-- **The orbit of a nonzero vector `v₀` of `Λ` has the same rank as `Λ`**: for a subgroup `Λ` of
 rank `[L : ℚ]` that is stable under an action of `𝓞 L`, every vector of `Λ` has a nonzero integer
@@ -129,26 +160,27 @@ multiple of the form `ρ a v₀`. -/
 theorem exists_zsmul_eq_action (hΛ : ∀ a, ∀ v ∈ Λ, ρ a v ∈ Λ)
     (hrank : finrank ℤ Λ = finrank ℚ L) {v₀ : V} (hv₀ : v₀ ∈ Λ) (h0 : v₀ ≠ 0) {v : V}
     (hv : v ∈ Λ) : ∃ n : ℤ, n ≠ 0 ∧ ∃ a : 𝓞 L, n • v = ρ a v₀ := by
-  let f : 𝓞 L →ₗ[ℤ] Λ := AddMonoidHom.toIntLinearMap
-    { toFun a := ⟨ρ a v₀, hΛ a v₀ hv₀⟩
-      map_zero' := Subtype.ext (by simp)
-      map_add' a b := Subtype.ext (by simp) }
-  have hf : Function.Injective f := (injective_iff_map_eq_zero f).2 fun a ha ↦
-    eq_zero_of_action_eq_zero h0 (congrArg Subtype.val ha)
-  have hfin : Module.rank ℤ Λ < Cardinal.aleph0 :=
-    (Cardinal.toNat_pos.1 (hrank ▸ finrank_pos : 0 < finrank ℤ Λ)).2
-  -- The range of `f` has the same finite rank as `Λ`, so the quotient is a torsion group.
-  have hrange : Module.rank ℤ (LinearMap.range f) = Module.rank ℤ Λ :=
-    Cardinal.toNat_injOn ((Submodule.rank_le _).trans_lt hfin) hfin <|
-      (LinearMap.finrank_range_of_inj hf).trans ((RingOfIntegers.rank L).trans hrank.symm)
-  have hquot : Module.rank ℤ (Λ ⧸ LinearMap.range f) = 0 :=
-    Cardinal.eq_of_add_eq_add_right
-      ((rank_quotient_add_rank_of_isDomain _).trans (hrange.symm.trans (zero_add _).symm))
-      (hrange ▸ hfin)
-  obtain ⟨n, hn, h⟩ := rank_eq_zero_iff.1 hquot (Submodule.Quotient.mk ⟨v, hv⟩)
-  rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero] at h
-  obtain ⟨a, ha⟩ := h
-  exact ⟨n, hn, a, (congrArg Subtype.val ha).symm⟩
+  let _ := moduleOfAction hΛ
+  have : IsTorsionFree (𝓞 L) Λ := .of_smul_eq_zero fun a x h ↦ or_iff_not_imp_right.2 fun hx ↦
+    RingHom.eq_zero_of_action_apply_eq_zero (Subtype.coe_ne_coe.2 hx) (congrArg Subtype.val h)
+  -- `Λ` has rank one over `𝓞 L`, so `a • v = b • v₀` with `a ≠ 0`; then clear the denominator `a`.
+  obtain ⟨a, b, ha, hab⟩ := exists_smul_eq_smul_of_finrank_eq_one
+    (finrank_tensorProduct_eq_one hrank) (s := (⟨v₀, hv₀⟩ : Λ)) (Subtype.coe_ne_coe.1 h0) ⟨v, hv⟩
+  obtain ⟨c, n, hn, hc⟩ := Algebra.IsAlgebraic.exists_smul_eq_mul ℤ b ha
+  have h : n • (⟨v, hv⟩ : Λ) = c • ⟨v₀, hv₀⟩ := smul_right_injective Λ ha <| by
+    simp only
+    rw [smul_comm, hab, ← mul_smul, ← hc, smul_assoc]
+  exact ⟨n, hn, c, congrArg Subtype.val h⟩
+
+end TauCeti.NumberField
+
+end CharZero
+
+/-! ### Actions on complex vector spaces -/
+
+namespace TauCeti.NumberField
+
+variable {V : Type*} [AddCommGroup V] [Module ℂ V] {ρ : 𝓞 L →+* Module.End ℂ V} {Λ : Submodule ℤ V}
 
 /-- **The orbit of a nonzero vector spans over the real numbers.** Let `Λ` be a subgroup of `V` of
 rank `[L : ℚ]` that spans `V` over `ℝ` and is stable under an action of `𝓞 L`. For `v₀ ≠ 0` in `Λ`,

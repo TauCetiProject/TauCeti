@@ -87,15 +87,22 @@ theorem tangentEnd_injective : Function.Injective A.tangentEnd := fun e e' h ↦
 variable {A} {O : Type*} [NonAssocSemiring O]
 
 /-- The action on the tangent space at zero of a ring that acts on a complex abelian scheme. -/
-noncomputable abbrev tangentAction (ρ : O →+* CategoryTheory.End (CommGrp.mk A.toOver)) :
+noncomputable def tangentAction (ρ : O →+* CategoryTheory.End (CommGrp.mk A.toOver)) :
     O →+* Module.End ℂ A.toAbelianVariety.TangentSpace :=
   A.tangentEnd.comp ρ
+
+/-- An element of `O` acts on the tangent space through the endomorphism of `A` that it gives. -/
+@[simp]
+theorem tangentAction_apply (ρ : O →+* CategoryTheory.End (CommGrp.mk A.toOver)) (a : O) :
+    tangentAction ρ a = A.tangentEnd (ρ a) :=
+  (rfl)
 
 /-- The period lattice is stable under a ring action. -/
 theorem tangentAction_mem_tangentPeriodLattice
     (ρ : O →+* CategoryTheory.End (CommGrp.mk A.toOver)) (a : O)
     {v : A.toAbelianVariety.TangentSpace} (hv : v ∈ A.tangentPeriodLattice) :
-    tangentAction ρ a v ∈ A.tangentPeriodLattice :=
-  A.tangentEnd_mem_tangentPeriodLattice (ρ a) hv
+    tangentAction ρ a v ∈ A.tangentPeriodLattice := by
+  rw [tangentAction_apply]
+  exact A.tangentEnd_mem_tangentPeriodLattice (ρ a) hv
 
 end TauCeti.AlgebraicGeometry.AbelianScheme

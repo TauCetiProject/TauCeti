@@ -56,6 +56,8 @@ factor `M`, `(M ⊗[R] N)(σ)` is the image of `M(σ) ⊗[R] N`.
 * `TauCeti.NumberField.mul_embeddingIdempotent`: `t * e_σ = σ(t) • e_σ` for the idempotent `e_σ`
   at `σ` and `t` in `R ⊗[ℤ] 𝓞 L`.
 * `RingHom.actionEigenspace_toModuleEnd`: the two definitions of the eigenspace agree.
+* `RingHom.actionEigenspace_le_comap`, `RingHom.map_actionEigenspace`: a linear map that commutes
+  with two actions sends `V(σ)` into `W(σ)`, and an isomorphism sends it onto `W(σ)`.
 * `TauCeti.NumberField.isInternal_embeddingEigenspace`: `M = ⨁_σ M(σ)`.
 * `TauCeti.NumberField.embeddingEigenspace_le_comap`: an `R`-linear map commuting with the
   `𝓞 L`-actions sends `M(σ)` into `N(σ)`.
@@ -178,6 +180,27 @@ theorem actionEigenspace_toModuleEnd [Module (𝓞 L) V] [SMulCommClass (𝓞 L)
   ext v
   simp only [mem_actionEigenspace, mem_embeddingEigenspace, embeddingRingHom_self_apply,
     Module.toModuleEnd_apply, DistribSMul.toLinearMap_apply]
+
+variable {W : Type*} [AddCommGroup W] [Module K W] {ρ : 𝓞 L →+* Module.End K V}
+  {ρ' : 𝓞 L →+* Module.End K W}
+
+/-- **Functoriality**: a linear map that commutes with the actions sends `V(σ)` into `W(σ)`. -/
+theorem actionEigenspace_le_comap (f : V →ₗ[K] W) (hf : ∀ a v, f (ρ a v) = ρ' a (f v))
+    (σ : L →+* K) : ρ.actionEigenspace σ ≤ (ρ'.actionEigenspace σ).comap f := fun v hv ↦
+  mem_actionEigenspace.2 fun a ↦ by rw [← hf, mem_actionEigenspace.1 hv a, map_smul]
+
+/-- An isomorphism that commutes with the actions sends `V(σ)` onto `W(σ)`. -/
+theorem map_actionEigenspace (e : V ≃ₗ[K] W) (he : ∀ a v, e (ρ a v) = ρ' a (e v))
+    (σ : L →+* K) : (ρ.actionEigenspace σ).map (e : V →ₗ[K] W) = ρ'.actionEigenspace σ := by
+  refine le_antisymm (Submodule.map_le_iff_le_comap.2 (actionEigenspace_le_comap _ he σ)) ?_
+  rw [Submodule.map_equiv_eq_comap_symm]
+  exact actionEigenspace_le_comap _ (fun a w ↦ e.injective (by simp [he])) σ
+
+/-- The same embeddings occur in isomorphic actions. -/
+theorem actionEigenspace_ne_bot_iff_of_linearEquiv (e : V ≃ₗ[K] W)
+    (he : ∀ a v, e (ρ a v) = ρ' a (e v)) (σ : L →+* K) :
+    ρ.actionEigenspace σ ≠ ⊥ ↔ ρ'.actionEigenspace σ ≠ ⊥ := by
+  rw [← map_actionEigenspace e he, Ne, Ne, Submodule.map_eq_bot_iff]
 
 end RingHom
 
