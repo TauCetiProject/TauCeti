@@ -8,6 +8,8 @@ module
 public import TauCeti.RingTheory.DividedPowers.TruncatedPolynomial.Basic
 import Mathlib.Algebra.GroupWithZero.Action.Regular
 import TauCeti.Algebra.Regular.NatCast
+import TauCeti.LinearAlgebra.LinearMap.Range
+import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.RingTheory.Ideal.Quotient.Regular
 
 /-!
@@ -82,29 +84,30 @@ variable (W : Type*) [CommRing W] (n p : ℕ)
 For `n ≥ 1` this is the degree `j` part of step `i`. For `n = 0` the degree `j` part is in
 general larger. -/
 noncomputable def filtrationPart (i j : ℕ) : Submodule W (truncatedPDPreEnvelope W n) :=
-  (filtration W n p i).restrictScalars W ⊓ W ∙ divMonomial W n j
+  ((filtration W n p).ideal i).restrictScalars W ⊓ W ∙ dividedMonomial W n j
 
 variable {W n p}
 
 theorem mem_filtrationPart_iff {i j : ℕ} {x : truncatedPDPreEnvelope W n} :
-    x ∈ filtrationPart W n p i j ↔ x ∈ filtration W n p i ∧ x ∈ W ∙ divMonomial W n j := by
+    x ∈ filtrationPart W n p i j ↔
+      x ∈ (filtration W n p).ideal i ∧ x ∈ W ∙ dividedMonomial W n j := by
   rw [filtrationPart, mem_inf, restrictScalars_mem]
 
 /-- The degree `j` parts of the filtration are decreasing. -/
 theorem filtrationPart_antitone (j : ℕ) : Antitone (filtrationPart W n p · j) := fun i i' h x ↦ by
   rw [mem_filtrationPart_iff, mem_filtrationPart_iff]
-  exact And.imp_left fun hx ↦ filtration_antitone p h hx
+  exact And.imp_left fun hx ↦ (filtration W n p).antitone h hx
 
 /-- For `j ≥ i n`, step `i` contains the whole `W`-span of `z ^ j / ⌊j / n⌋!`. -/
 theorem filtrationPart_eq_span_of_mul_le {i j : ℕ} (h : i * n ≤ j) :
-    filtrationPart W n p i j = W ∙ divMonomial W n j :=
-  inf_eq_right.2 <| (span_singleton_le_iff_mem _ _).2 (divMonomial_mem_filtration h)
+    filtrationPart W n p i j = W ∙ dividedMonomial W n j :=
+  inf_eq_right.2 <| (span_singleton_le_iff_mem _ _).2 (dividedMonomial_mem_filtration h)
 
 /-- The degree `j` part of step `i` is spanned by `p ^ (i - ⌊j / n⌋) z ^ j / ⌊j / n⌋!`. -/
 theorem filtrationPart_eq_span [NeZero n] (i j : ℕ) :
-    filtrationPart W n p i j = W ∙ ((p : W) ^ (i - j / n) • divMonomial W n j) := by
+    filtrationPart W n p i j = W ∙ ((p : W) ^ (i - j / n) • dividedMonomial W n j) := by
   refine le_antisymm (fun x hx ↦ ?_) <| (span_singleton_le_iff_mem _ _).2 <|
-    mem_filtrationPart_iff.2 ⟨pow_smul_divMonomial_mem_filtration p i j,
+    mem_filtrationPart_iff.2 ⟨pow_smul_dividedMonomial_mem_filtration p i j,
       mem_span_singleton.2 ⟨_, rfl⟩⟩
   rw [mem_filtrationPart_iff, ← restrictScalars_mem W, restrictScalars_filtration,
     mem_span_singleton] at hx
@@ -112,8 +115,9 @@ theorem filtrationPart_eq_span [NeZero n] (i j : ℕ) :
   -- the projection of `W[z] ⊗ ℚ` to its degree `j` part
   let π : W[X] ⊗[ℤ] ℚ →ₗ[W] W[X] ⊗[ℤ] ℚ :=
     TensorProduct.AlgebraTensorModule.map ((monomial j).comp (lcoeff W j)) LinearMap.id
-  have hπ (l : ℕ) : π (divMonomial W n l).val = if l = j then (divMonomial W n j).val else 0 := by
-    rw [val_divMonomial, val_divMonomial, TensorProduct.AlgebraTensorModule.map_tmul]
+  have hπ (l : ℕ) : π (dividedMonomial W n l).val =
+      if l = j then (dividedMonomial W n j).val else 0 := by
+    rw [val_dividedMonomial, val_dividedMonomial, TensorProduct.AlgebraTensorModule.map_tmul]
     split_ifs with hl
     · simp [hl, X_pow_eq_monomial]
     · simp [coeff_X_pow, Ne.symm hl]
@@ -121,12 +125,12 @@ theorem filtrationPart_eq_span [NeZero n] (i j : ℕ) :
     ((truncatedPDPreEnvelope W n).val.restrictScalars W).toLinearMap
   -- `v` is the inclusion by definition; the proof below uses it only through this equation
   have hv (x : truncatedPDPreEnvelope W n) : v x = x.val := rfl
-  have hle : (span W (Set.range fun l ↦ (p : W) ^ (i - l / n) • divMonomial W n l)).map
-      (π.comp v) ≤ (W ∙ ((p : W) ^ (i - j / n) • divMonomial W n j)).map v := by
+  have hle : (span W (Set.range fun l ↦ (p : W) ^ (i - l / n) • dividedMonomial W n l)).map
+      (π.comp v) ≤ (W ∙ ((p : W) ^ (i - j / n) • dividedMonomial W n j)).map v := by
     refine (map_span_le _ _ _).2 ?_
     rintro _ ⟨l, rfl⟩
-    have hl : π.comp v ((p : W) ^ (i - l / n) • divMonomial W n l) =
-        (p : W) ^ (i - l / n) • if l = j then (divMonomial W n j).val else 0 := by
+    have hl : π.comp v ((p : W) ^ (i - l / n) • dividedMonomial W n l) =
+        (p : W) ^ (i - l / n) • if l = j then (dividedMonomial W n j).val else 0 := by
       rw [LinearMap.map_smul, LinearMap.comp_apply, hv, hπ l]
     rw [hl]
     split_ifs with h
@@ -134,20 +138,20 @@ theorem filtrationPart_eq_span [NeZero n] (i j : ℕ) :
     · rw [smul_zero]
       exact zero_mem _
   obtain ⟨y, hy, hyx⟩ := hle (mem_map_of_mem hx)
-  have hc : π.comp v (c • divMonomial W n j) = v (c • divMonomial W n j) := by
+  have hc : π.comp v (c • dividedMonomial W n j) = v (c • dividedMonomial W n j) := by
     rw [LinearMap.map_smul, v.map_smul, LinearMap.comp_apply, hv, hπ j, ite_eq_left rfl]
-  have hy' : y = c • divMonomial W n j := Subtype.ext <| by
+  have hy' : y = c • dividedMonomial W n j := Subtype.ext <| by
     rw [← hv, ← hv, hyx, hc]
   exact hy' ▸ hy
 
 /-- An element lies in a step of the product filtration if and only if all its homogeneous
 components do: the filtration is the direct sum of its homogeneous parts. -/
 theorem mem_filtration_iff_forall_mem_filtrationPart [Module.IsTorsionFree ℤ W] [NeZero n] {i : ℕ}
-    {x : truncatedPDPreEnvelope W n} : x ∈ filtration W n p i ↔
-      ∀ j, (basis W n).repr x j • divMonomial W n j ∈ filtrationPart W n p i j := by
+    {x : truncatedPDPreEnvelope W n} : x ∈ (filtration W n p).ideal i ↔
+      ∀ j, (basis W n).repr x j • dividedMonomial W n j ∈ filtrationPart W n p i j := by
   refine mem_filtration_iff.trans (forall_congr' fun j ↦ ?_)
   rw [mem_filtrationPart_iff, and_iff_left (mem_span_singleton.2 ⟨_, rfl⟩), mem_filtration_iff]
-  simp only [LinearEquiv.map_smul, basis_repr_divMonomial, Finsupp.smul_single, smul_eq_mul,
+  simp only [LinearEquiv.map_smul, basis_repr_dividedMonomial, Finsupp.smul_single, smul_eq_mul,
     mul_one, Finsupp.single_apply]
   refine ⟨fun h l ↦ ?_, fun h ↦ by simpa using h j⟩
   split_ifs with hl
@@ -161,7 +165,7 @@ theorem derivation_mem_filtrationPart {i j : ℕ} {x : truncatedPDPreEnvelope W 
   rw [mem_filtrationPart_iff] at hx ⊢
   refine ⟨derivation_mem_filtration hx.1, ?_⟩
   obtain ⟨c, rfl⟩ := mem_span_singleton.1 hx.2
-  rw [Derivation.map_smul, derivation_divMonomial_succ]
+  rw [Derivation.map_smul, derivation_dividedMonomial_succ]
   exact smul_mem _ _ (nsmul_mem (mem_span_singleton_self _) _)
 
 variable (W n p) in
@@ -184,21 +188,21 @@ theorem gradedDifferential_injective (i j : ℕ) :
   rintro ⟨x, hx⟩ h
   obtain ⟨c, rfl⟩ := mem_span_singleton.1 (mem_filtrationPart_iff.1 hx).2
   rw [← Submodule.coe_eq_zero, coe_gradedDifferential, Submodule.coe_mk, Derivation.map_smul,
-    derivation_divMonomial_succ, smul_comm,
+    derivation_dividedMonomial_succ, smul_comm,
     ← Nat.cast_smul_eq_nsmul (truncatedPDPreEnvelope W n)] at h
   -- the envelope has no `ℤ`-torsion, so `c z ^ j = 0` and hence `c z ^ (j + 1) = 0`
-  have h₀ : c • divMonomial W n j = 0 :=
+  have h₀ : c • dividedMonomial W n j = 0 :=
     IsSMulRegular.right_eq_zero_of_smul
       (isSMulRegular_natCast (m := weightDivisor n (j + 1)) (by simp)) h
   rw [Submodule.mk_eq_zero]
   refine IsSMulRegular.right_eq_zero_of_smul
     (isSMulRegular_natCast ((j + 1) / n).factorial_ne_zero) ?_
-  calc (((j + 1) / n)! : truncatedPDPreEnvelope W n) • c • divMonomial W n (j + 1)
+  calc (((j + 1) / n)! : truncatedPDPreEnvelope W n) • c • dividedMonomial W n (j + 1)
       = c • algebraMap W[X] _ (X ^ (j + 1)) := by
-        rw [smul_eq_mul, mul_smul_comm, factorial_mul_divMonomial]
+        rw [smul_eq_mul, mul_smul_comm, factorial_mul_dividedMonomial]
     _ = c • (algebraMap W[X] _ (X ^ j) * algebraMap W[X] _ X) := by rw [pow_succ, map_mul]
-    _ = ((j / n)! * c • divMonomial W n j) * algebraMap W[X] _ X := by
-      rw [← factorial_mul_divMonomial, mul_smul_comm, smul_mul_assoc]
+    _ = ((j / n)! * c • dividedMonomial W n j) * algebraMap W[X] _ X := by
+      rw [← factorial_mul_dividedMonomial, mul_smul_comm, smul_mul_assoc]
     _ = 0 := by rw [h₀, mul_zero, zero_mul]
 
 variable (W n p) in
@@ -264,12 +268,12 @@ section TorsionFree
 variable [Module.IsTorsionFree ℤ W] [NeZero n] [NeZero p]
 
 variable (W n p) in
-private theorem toSpanSingleton_pow_smul_divMonomial_injective (i j : ℕ) : Function.Injective
-    (LinearMap.toSpanSingleton W _ ((p : W) ^ (i - j / n) • divMonomial W n j)) := by
+private theorem smul_pow_smul_dividedMonomial_injective (i j : ℕ) :
+    Function.Injective fun c : W ↦ c • (p : W) ^ (i - j / n) • dividedMonomial W n j := by
   intro a b h
   have h' := congrArg (fun y ↦ (basis W n).repr y j) h
-  simp only [LinearMap.toSpanSingleton_apply, LinearEquiv.map_smul, basis_repr_divMonomial,
-    Finsupp.smul_single, Finsupp.single_eq_same, smul_eq_mul, mul_one] at h'
+  simp only [LinearEquiv.map_smul, basis_repr_dividedMonomial, Finsupp.smul_single,
+    Finsupp.single_eq_same, smul_eq_mul, mul_one] at h'
   have : HasUniqueDiv W := .of_isTorsionFree ℤ W
   exact ((isRegular_natCast_of_ne_zero (NeZero.ne p)).pow _).right h'
 
@@ -277,15 +281,16 @@ variable (W n p) in
 /-- The generator `p ^ (i - ⌊j / n⌋) z ^ j / ⌊j / n⌋!` identifies the degree `j` part of step `i`
 of the filtration with `W`. -/
 noncomputable def filtrationPartEquiv (i j : ℕ) : W ≃ₗ[W] filtrationPart W n p i j :=
-  (LinearEquiv.ofInjective _ (toSpanSingleton_pow_smul_divMonomial_injective W n p i j)).trans <|
-    LinearEquiv.ofEq _ _ <| by rw [LinearMap.range_toSpanSingleton, filtrationPart_eq_span]
+  (LinearEquiv.toSpanSingletonOfInjective _
+    (smul_pow_smul_dividedMonomial_injective W n p i j)).trans
+    (LinearEquiv.ofEq _ _ (filtrationPart_eq_span i j).symm)
 
 @[simp]
 theorem coe_filtrationPartEquiv (i j : ℕ) (c : W) :
     (filtrationPartEquiv W n p i j c : truncatedPDPreEnvelope W n) =
-      c • (p : W) ^ (i - j / n) • divMonomial W n j := by
+      c • (p : W) ^ (i - j / n) • dividedMonomial W n j := by
   rw [filtrationPartEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
-    LinearEquiv.ofInjective_apply, LinearMap.toSpanSingleton_apply]
+    LinearEquiv.coe_toSpanSingletonOfInjective_apply]
 
 /-- In terms of the generators, the inclusion of step `i` in step `i' ≤ i` is multiplication by the
 quotient of the powers of `p`. This is not a `simp` lemma, because its left hand side does not
@@ -306,7 +311,7 @@ theorem gradedDifferential_filtrationPartEquiv (i j : ℕ) (c : W) :
         ((p : W) ^ epsilon n i (j + 1) * weightDivisor n (j + 1) * c) := by
   ext1
   rw [coe_gradedDifferential, coe_filtrationPartEquiv, coe_filtrationPartEquiv, Derivation.map_smul,
-    Derivation.map_smul, derivation_divMonomial_succ, ← epsilon_succ_add (NeZero.pos n) i j,
+    Derivation.map_smul, derivation_dividedMonomial_succ, ← epsilon_succ_add (NeZero.pos n) i j,
     pow_add, ← Nat.cast_smul_eq_nsmul W]
   simp only [smul_smul]
   congr 1
@@ -317,15 +322,12 @@ private theorem map_filtrationPartEquiv_span (i j : ℕ) :
     Submodule.map (filtrationPartEquiv W n p (i - 1) j : W →ₗ[W] filtrationPart W n p (i - 1) j)
         (Ideal.span {(p : W) ^ epsilon n i (j + 1) * weightDivisor n (j + 1)}) =
       LinearMap.range (gradedDifferential W n p i j) := by
-  ext x
-  simp only [mem_map, Ideal.mem_span_singleton', LinearEquiv.coe_toLinearMap, LinearMap.mem_range]
-  constructor
-  · rintro ⟨_, ⟨c, rfl⟩, rfl⟩
-    exact ⟨filtrationPartEquiv W n p i (j + 1) c, by
-      rw [gradedDifferential_filtrationPartEquiv, mul_comm]⟩
-  · rintro ⟨y, rfl⟩
-    obtain ⟨c, rfl⟩ := (filtrationPartEquiv W n p i (j + 1)).surjective y
-    exact ⟨_, ⟨c, rfl⟩, by rw [gradedDifferential_filtrationPartEquiv, mul_comm]⟩
+  rw [← Ideal.submodule_span_eq, ← LinearMap.range_toSpanSingleton]
+  refine LinearMap.map_range_eq_range_of_comp_eq _
+    (e₁ := (filtrationPartEquiv W n p i (j + 1)).toLinearMap)
+    (filtrationPartEquiv W n p i (j + 1)).surjective (LinearMap.ext fun c ↦ ?_)
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.toSpanSingleton_apply,
+    gradedDifferential_filtrationPartEquiv, smul_eq_mul, mul_comm]
 
 variable (W n p) in
 /-- **The graded pieces of the filtered divided power de Rham complex.** The first cohomology in

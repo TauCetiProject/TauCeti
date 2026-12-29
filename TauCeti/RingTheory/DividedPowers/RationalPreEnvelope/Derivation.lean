@@ -42,7 +42,7 @@ open TauCeti TauCeti.rationalPDPreEnvelope
 
 namespace TauCeti.rationalPDPreEnvelope
 
-variable {R T M : Type*} [CommRing R] [CommRing T] [Algebra R T] {J : Set T}
+variable {R T M : Type*} [CommSemiring R] [CommRing T] [Algebra R T] {J : Set T}
 
 /-- A derivation of the pre-envelope with values in a module without `ℤ`-torsion is determined by
 its restriction to `T`. -/

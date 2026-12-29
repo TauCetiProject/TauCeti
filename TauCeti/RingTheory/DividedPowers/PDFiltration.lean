@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.GradedMonoid
 public import Mathlib.RingTheory.DividedPowers.RatAlgebra
 public import Mathlib.RingTheory.DividedPowers.SubDPIdeal
+public import TauCeti.RingTheory.DividedPowers.Derivation
 public import TauCeti.RingTheory.FilteredAlgebra.Adjoin
 import Mathlib.Algebra.Ring.GeomSum
 import TauCeti.Algebra.Regular.NatCast
@@ -81,6 +82,8 @@ filtration coincides with the ordinary power filtration `I ^ n`.
 * `DividedPowers.pdFiltration_eq_pow_of_dpow_mem_pow` and `DividedPowers.pdFiltration_eq_pow_iff`:
   general criterion for `hI.pdFiltration n = I ^ n` and characterization of
   `∀ n, hI.pdFiltration n = I ^ n`.
+* `DividedPowers.IsDPDerivation.apply_mem_pdFiltration_smul_top`: a divided power derivation lowers
+  the filtration by at most one step (Griffiths transversality).
 * `DividedPowers.pdFiltration_eq_pow`: over a `ℚ`-algebra, `hI.pdFiltration n = I ^ n`.
 
 ## References
@@ -90,7 +93,8 @@ filtration coincides with the ordinary power filtration `I ^ n`.
   paragraph between Lemma 60.6.2 (Tag 07HS) and Lemma 60.6.3 (Tag 07HT).
 * P. Berthelot, *Cohomologie cristalline des schémas de caractéristique $p > 0$*,
   Lecture Notes in Math. 407, Springer, 1974, Chapter I, §§1.3–1.4.
-* P. Berthelot and A. Ogus, *Notes on crystalline cohomology*, Princeton Univ. Press, 1978, §3.
+* P. Berthelot and A. Ogus, *Notes on crystalline cohomology*, Princeton Univ. Press, 1978,
+  §§3 and 6.
 -/
 
 public section
@@ -583,6 +587,55 @@ theorem pdFiltration_ofRingEquiv {e : R ≃+* S} (h : I.map e = J) (hI : Divided
   exact (hf.map_pdFiltration_eq h n).symm
 
 end Functoriality
+
+section Derivation
+
+variable {A B M : Type*} [CommSemiring A] [CommSemiring B] [Algebra A B] {I : Ideal B}
+  {hI : DividedPowers I} [AddCommMonoid M] [Module A M] [Module B M] {θ : Derivation A B M}
+
+private theorem IsDPDerivation.apply_list_prod_mem (hθ : hI.IsDPDerivation θ)
+    (l : List (ℕ × B)) (hl : ∀ q ∈ l, q.2 ∈ I) :
+    θ (l.map fun q ↦ hI.dpow q.1 q.2).prod ∈
+      hI.pdFiltration ((l.map Prod.fst).sum - 1) • (⊤ : Submodule B M) := by
+  induction l with
+  | nil => simp
+  | cons q l ih =>
+    have hl' : ∀ r ∈ l, r.2 ∈ I := fun r hr ↦ hl r (List.mem_cons_of_mem _ hr)
+    have hq : q.2 ∈ I := hl q List.mem_cons_self
+    simp only [List.map_cons, List.prod_cons, List.sum_cons, Derivation.leibniz]
+    refine add_mem ?_ ?_
+    · refine Submodule.smul_mono_left ((hI.pdFiltration_mul_le q.1
+        ((l.map Prod.fst).sum - 1)).trans (hI.pdFiltration_antitone (by omega))) ?_
+      rw [Submodule.mul_smul]
+      exact Submodule.smul_mem_smul (hI.dpow_mem_pdFiltration hq) (ih hl')
+    · obtain ⟨_ | e, x⟩ := q
+      · simp [hI.dpow_zero hq]
+      · rw [hθ.map_dpow_succ x e, smul_smul]
+        exact Submodule.smul_mem_smul (hI.pdFiltration_antitone (by simp; omega)
+          (hI.pdFiltration_mul_le _ _ (Ideal.mul_mem_mul
+            (hI.list_prod_dpow_mem_pdFiltration l hl' le_rfl)
+            (hI.dpow_mem_pdFiltration hq)))) trivial
+
+/-- **Griffiths transversality** for the divided power filtration: a divided power derivation maps
+`I^[k + 1]` to `I^[k] • M`. -/
+theorem IsDPDerivation.apply_mem_pdFiltration_smul_top (hθ : hI.IsDPDerivation θ) {k : ℕ} {x : B}
+    (hx : x ∈ hI.pdFiltration (k + 1)) :
+    θ x ∈ hI.pdFiltration k • (⊤ : Submodule B M) := by
+  rw [pdFiltration_def, Ideal.span] at hx
+  induction hx using Submodule.span_induction with
+  | zero => simp
+  | add x y _ _ hx hy => exact map_add θ x y ▸ add_mem hx hy
+  | mem x hx =>
+    obtain ⟨l, hl, hk, rfl⟩ := hx
+    exact Submodule.smul_mono_left (hI.pdFiltration_antitone (by omega))
+      (hθ.apply_list_prod_mem l hl)
+  | smul b x hx ih =>
+    rw [smul_eq_mul, Derivation.leibniz]
+    refine add_mem (Submodule.smul_mem _ b ih) (Submodule.smul_mem_smul ?_ trivial)
+    rw [← Ideal.span, ← pdFiltration_def] at hx
+    exact hI.pdFiltration_antitone k.le_succ hx
+
+end Derivation
 
 section SpecialCases
 
