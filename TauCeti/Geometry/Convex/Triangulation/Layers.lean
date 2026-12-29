@@ -5,13 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.BigOperators.Fin.Compression
-public import Mathlib.Algebra.GroupWithZero.Action.Defs
-public import Mathlib.Data.Int.Cast.Basic
+public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 public import Mathlib.Algebra.Ring.Int.Defs
-public import Mathlib.Data.Finset.Union
 import Mathlib.Data.Nat.Cast.Basic
-import Mathlib.Data.Set.Finite.Basic
+import Mathlib.Data.Finset.Preimage
 
 /-!
 # Restricting staircase layers to an ordered face
@@ -23,7 +20,7 @@ form a staircase, meaning that the prefix sums of one exceed those of the other 
 or one, in one of the two orders.
 
 To compute the index one needs this description in the induced ordering of a single face.
-`TauCeti.exists_biUnion_image_sum_smul_of_layers` gives the integer offsets in these local
+`OrderEmbedding.exists_biUnion_image_sum_smul_of_layers` gives the integer offsets in these local
 coordinates, preserving the staircase comparisons, the total weights and the set of points.
 Only the weights need to vanish outside the face. The translations themselves may be nonzero
 there, since they cancel in comparisons on one layer.
@@ -60,16 +57,9 @@ private theorem prefixSum_intCast_comp_eq_or_eq_add_one (e : Fin m ↪o Fin n)
     rw [← cast, ← cast, Set.mem_insert_iff, Set.mem_singleton_iff]
     have hj := h j
     omega
-  have hk := prefixSum_comp_orderEmbedding_sub_mem e heq hd k
+  have hk := e.prefixSum_comp_sub_mem heq hd k
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Function.comp_def] at hk
   omega
-
-private theorem finite_layer_offsets (a : Fin n → 𝕜) (S : Finset (Fin n → 𝕜)) (q : Fin n) :
-    {z : Fin n → ℕ | z q = 0 ∧ a + Nat.cast ∘ z ∈ S}.Finite := by
-  have hinj : Function.Injective (fun z : Fin n → ℕ ↦ a + Nat.cast ∘ z) := by
-    intro z w h
-    exact funext fun i ↦ Nat.cast_injective (R := 𝕜) (congrFun (add_left_cancel h) i)
-  exact (S.finite_toSet.preimage hinj.injOn).subset fun _ h ↦ h.2
 
 variable {E κ : Type*} [AddCommMonoid E] [SMulWithZero 𝕜 E] [DecidableEq E]
 
@@ -77,7 +67,8 @@ variable {E κ : Type*} [AddCommMonoid E] [SMulWithZero 𝕜 E] [DecidableEq E]
 in `S` are supported on the face, their combinations of the vertices `v` are exactly the union
 of the indicated layers in face coordinates. Each local offset vanishes at `p`, and the local
 weights retain their common sum `t`. The layers may be empty. -/
-theorem exists_biUnion_image_sum_smul_of_layers (e : Fin m ↪o Fin n) (p : Fin m)
+theorem _root_.OrderEmbedding.exists_biUnion_image_sum_smul_of_layers
+    (e : Fin m ↪o Fin n) (p : Fin m)
     (v : Fin n → E) {S : Finset (Fin n → 𝕜)} {D : Finset κ} {a : κ → Fin n → 𝕜} {t : 𝕜}
     (hs : ∀ x ∈ S, ∀ i ∉ Set.range e, x i = 0) (ht : ∀ x ∈ S, ∑ i, x i = t)
     (hl : ∀ x ∈ S, ∃ l ∈ D, ∃ z : Fin n → ℕ, z (e p) = 0 ∧ x = a l + Nat.cast ∘ z)
@@ -92,12 +83,14 @@ theorem exists_biUnion_image_sum_smul_of_layers (e : Fin m ↪o Fin n) (p : Fin 
         ∀ z ∈ Z l, ∀ w ∈ Z l,
           (∀ k, prefixSum k w = prefixSum k z ∨ prefixSum k w = prefixSum k z + 1) ∨
             ∀ k, prefixSum k z = prefixSum k w ∨ prefixSum k z = prefixSum k w + 1 := by
-  let Z (l : κ) := (finite_layer_offsets (a l) S (e p)).toFinset.image
-    fun z i ↦ (z (e i) : ℤ)
+  let Z (l : κ) :=
+    let offsets := S.preimage (fun z : Fin n → ℕ ↦ a l + Nat.cast ∘ z)
+      ((add_right_injective (a l)).comp Nat.cast_injective.comp_left).injOn
+    (offsets.filter fun z ↦ z (e p) = 0).image fun z i ↦ (z (e i) : ℤ)
   have mem {l : κ} {u : Fin m → ℤ} : u ∈ Z l ↔
-      ∃ z : Fin n → ℕ, (z (e p) = 0 ∧ a l + Nat.cast ∘ z ∈ S) ∧
+      ∃ z : Fin n → ℕ, (a l + Nat.cast ∘ z ∈ S ∧ z (e p) = 0) ∧
         (fun i ↦ (z (e i) : ℤ)) = u := by
-    simp only [Z, mem_image, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
+    simp only [Z, mem_image, mem_filter, mem_preimage]
   have point {l : κ} {z : Fin n → ℕ} (hz : a l + Nat.cast ∘ z ∈ S) :
       ∑ i, (a l (e i) + ((z (e i) : ℤ) : 𝕜)) • v (e i) =
         ∑ i, (a l i + z i) • v i := by
@@ -110,21 +103,21 @@ theorem exists_biUnion_image_sum_smul_of_layers (e : Fin m ↪o Fin n) (p : Fin 
     · intro hy
       obtain ⟨x, hx, rfl⟩ := mem_image.mp hy
       obtain ⟨l, hl, z, hz, rfl⟩ := hl x hx
-      exact mem_biUnion.mpr ⟨l, hl, mem_image.mpr ⟨_, mem.mpr ⟨z, ⟨hz, hx⟩, rfl⟩, point hx⟩⟩
+      exact mem_biUnion.mpr ⟨l, hl, mem_image.mpr ⟨_, mem.mpr ⟨z, ⟨hx, hz⟩, rfl⟩, point hx⟩⟩
     · intro hy
       obtain ⟨l, _, hy⟩ := mem_biUnion.mp hy
       obtain ⟨u, hu, rfl⟩ := mem_image.mp hy
-      obtain ⟨z, ⟨_, hz⟩, rfl⟩ := mem.mp hu
+      obtain ⟨z, ⟨hz, _⟩, rfl⟩ := mem.mp hu
       exact mem_image.mpr ⟨_, hz, (point hz).symm⟩
   · intro u hu
-    obtain ⟨z, ⟨hz, _⟩, rfl⟩ := mem.mp hu
+    obtain ⟨z, ⟨_, hz⟩, rfl⟩ := mem.mp hu
     simp [hz]
   · intro u hu
-    obtain ⟨z, ⟨_, hz⟩, rfl⟩ := mem.mp hu
+    obtain ⟨z, ⟨hz, _⟩, rfl⟩ := mem.mp hu
     exact (Fintype.sum_of_injective e e.injective _ _ (hs _ hz) (fun i ↦ by simp)).trans (ht _ hz)
   · intro u hu w hw
-    obtain ⟨z, ⟨hz, hzs⟩, rfl⟩ := mem.mp hu
-    obtain ⟨y, ⟨hy, hys⟩, rfl⟩ := mem.mp hw
+    obtain ⟨z, ⟨hzs, hz⟩, rfl⟩ := mem.mp hu
+    obtain ⟨y, ⟨hys, hy⟩, rfl⟩ := mem.mp hw
     exact (hc l hl z y hz hy hzs hys).imp
       (prefixSum_intCast_comp_eq_or_eq_add_one e (a := a l) (hs _ hzs) (hs _ hys))
       (prefixSum_intCast_comp_eq_or_eq_add_one e (a := a l) (hs _ hys) (hs _ hzs))
