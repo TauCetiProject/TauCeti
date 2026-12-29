@@ -7,13 +7,14 @@ module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Support
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Support
+import Mathlib.CategoryTheory.Abelian.Exact
 
 /-!
 # Comparing proper and ordinary costandards
 
-The inclusion into the ordinary costandard gives weak lower support for the proper
-costandard. The comparison is an isomorphism precisely when every map from the ordinary
-costandard to an excluded envelope that kills the marked image is zero. It suffices to
+The strict support of the quotient by the marked image gives weak lower support
+for the proper costandard. The comparison is an isomorphism precisely when every map from the
+ordinary costandard to an excluded envelope that kills the marked image is zero. It suffices to
 test maps to ordinary costandards within the stratum.
 
 This dualizes the comparison of ordinary and proper standards
@@ -61,13 +62,26 @@ section
 variable {R : Type u} [Ring R] {I : Type w} {D : LabelledCovers.{u, v} R I}
   {E : I → ModuleCat.{v} R} {ι : ∀ i, D.L i ⟶ E i}
 
+/-- The weak support bound only needs injectives containing the labelled simples at
+excluded labels. The marked image at `j` is supported at `j`, and its cokernel has strict
+lower support when tested at each excluded label. -/
+theorem supportedOn_properCostandard_of_mono [Preorder I] (j : I)
+    (hu : ∀ i, ¬ i ≤ j → ∃ u : D.L i ⟶ E i, Mono u)
+    (hE : ∀ i, ¬ i ≤ j → Injective (E i)) :
+    D.supportedOn {i | i ≤ j} (properCostandard ι j) := by
+  refine (D.supportedOn _).prop_X₂_of_exact (ShortComplex.exact_cokernel
+    (properCostandardSocle ι j)) ((D.supportedOn_simple_iff _ j).mpr le_rfl) ?_
+  refine (D.supportedOn_iff _ _).mpr fun i hi ↦ ?_
+  obtain ⟨u, hmono⟩ := hu i hi
+  have := hE i hi
+  exact hom_cokernel_properCostandardSocle_eq_zero_of_mono u (fun h ↦ hi h.le)
+
 /-- A proper costandard is supported on the weak lower set of its label. -/
 theorem supportedOn_properCostandard [Preorder I] [∀ k, Injective (E k)]
     (hι : ∀ k, IsEssentialMono (ι k)) (j : I) :
     D.supportedOn {k | k ≤ j} (properCostandard ι j) :=
-  (D.supportedOn _).prop_of_mono
-    (properCostandardToCostandard (socle_comp_eq_zero_of_not_le hι j))
-    (supportedOn_costandard hι j)
+  supportedOn_properCostandard_of_mono j (fun i _ ↦ ⟨ι i, (hι i).mono⟩)
+    (fun _ _ ↦ inferInstance)
 
 end
 

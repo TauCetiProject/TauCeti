@@ -151,16 +151,25 @@ variable {R : Type u} [Ring R] {I : Type w} {D : LabelledCovers.{u, v} R I}
   {E : I → ModuleCat.{v} R} {ι : ∀ i, D.L i ⟶ E i} {i j : I}
 
 /-- The cokernel of the socle inclusion in a proper costandard has strict lower
+support, tested on an individual projective cover. Any embedding of the excluded
+simple into its ambient injective suffices. -/
+theorem hom_cokernel_properCostandardSocle_eq_zero_of_mono [LT I] [Injective (E i)]
+    (u : D.L i ⟶ E i) [Mono u] (hij : ¬ i < j)
+    (f : D.P i ⟶ cokernel (properCostandardSocle ι j)) : f = 0 := by
+  by_contra hf
+  obtain ⟨g, hg⟩ :=
+    (D.cover i).isEssentialEpi.exists_ne_zero_of_mono u ⟨f, hf⟩
+  apply hg
+  apply (comp_eq_zero_iff_of_epi (cokernel.π (properCostandardSocle ι j))).mp
+  exact properCostandard_hom_eq_zero ι j hij _ ((cokernel.condition_assoc _ _).trans zero_comp)
+
+/-- The cokernel of the socle inclusion in a proper costandard has strict lower
 support, tested on an individual projective cover. -/
 theorem hom_cokernel_properCostandardSocle_eq_zero [LT I] [Injective (E i)]
     (hi : IsEssentialMono (ι i)) (hij : ¬ i < j)
     (f : D.P i ⟶ cokernel (properCostandardSocle ι j)) : f = 0 := by
-  by_contra hf
-  obtain ⟨g, hg⟩ :=
-    ((D.cover i).isEssentialEpi.exists_ne_zero_iff_of_isEssentialMono hi).mp ⟨f, hf⟩
-  apply hg
-  apply (comp_eq_zero_iff_of_epi (cokernel.π (properCostandardSocle ι j))).mp
-  exact properCostandard_hom_eq_zero ι j hij _ ((cokernel.condition_assoc _ _).trans zero_comp)
+  have := hi.mono
+  exact hom_cokernel_properCostandardSocle_eq_zero_of_mono (ι i) hij f
 
 /-- Every map from a quotient of the covering projective at a label outside
 the strict lower set factors through the marked simple of the target. -/

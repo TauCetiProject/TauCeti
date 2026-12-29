@@ -6,15 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.FGModuleCat.Basic
-public import Mathlib.Algebra.Category.ModuleCat.Biproducts
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.Algebra.Category.ModuleCat.Simple
-public import Mathlib.CategoryTheory.ObjectProperty.Extensions
 public import Mathlib.RingTheory.FiniteLength
 public import Mathlib.RingTheory.Length
 public import TauCeti.Algebra.Category.ModuleCat.Algebra
 public import TauCeti.Algebra.Category.ModuleCat.Quotient
-public import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
+public import TauCeti.CategoryTheory.ObjectProperty.Extensions
 public import TauCeti.CategoryTheory.ObjectProperty.Retract
 import TauCeti.RingTheory.Artinian.FiniteLength
 
@@ -97,17 +95,6 @@ instance : (isFiniteLength.{u} R).IsClosedUnderExtensions where
     exact isFiniteLength_iff_isNoetherian_isArtinian.mpr
       ⟨isNoetherian_of_range_eq_ker S.f.hom S.g.hom he,
         isArtinian_of_range_eq_ker S.f.hom S.g.hom he⟩
-
-instance : (isFiniteLength.{u} R).IsClosedUnderBinaryProducts :=
-  ObjectProperty.isClosedUnderBinaryProducts_of_prop_biprod _ fun M N hM hN ↦ by
-    obtain ⟨_, _⟩ := isFiniteLength_iff_isNoetherian_isArtinian.1 hM
-    obtain ⟨_, _⟩ := isFiniteLength_iff_isNoetherian_isArtinian.1 hN
-    let e := (ModuleCat.biprodIsoProd M N).toLinearEquiv.symm
-    exact isFiniteLength_iff_isNoetherian_isArtinian.2
-      ⟨isNoetherian_of_linearEquiv e, isArtinian_of_linearEquiv e⟩
-
-instance : (isFiniteLength.{u} R).IsClosedUnderFiniteProducts :=
-  ObjectProperty.IsClosedUnderFiniteProducts.mk'
 
 open TauCeti in
 /-- Over a left Artinian ring, a module is finitely generated exactly when it has finite length. -/

@@ -82,19 +82,8 @@ theorem stratumEssentialLE_le_iff (s : Preorder Λ) :
     stratumEssentialLE D ι ρ ≤ s.le ↔
       (∀ j, D.supportedOn {i | s.le (ρ i) (ρ j)} (standardQuotient D.P j)) ∧
       ∀ j, D.supportedOn {i | s.le (ρ i) (ρ j)} (properCostandard ι j) := by
-  constructor
-  · intro h
-    constructor
-    · exact fun j ↦ (D.supportedOn_iff _ _).mpr fun i hi f ↦
-        Classical.byContradiction fun hf ↦ hi (h _ _ (stratumEssentialLE_of_standardQuotient f hf))
-    · exact fun j ↦ (D.supportedOn_iff _ _).mpr fun i hi f ↦
-        Classical.byContradiction fun hf ↦ hi (h _ _ (stratumEssentialLE_of_properCostandard f hf))
-  · rintro ⟨hΔ, hC⟩
-    refine reflTransGen_le_of_le (r := s.le) ?_
-    rintro _ _ ⟨i, j, h, rfl, rfl⟩
-    rcases h with ⟨f, hf⟩ | ⟨f, hf⟩
-    · exact D.mem_of_supportedOn_of_ne_zero (hΔ j) f hf
-    · exact D.mem_of_supportedOn_of_ne_zero (hC j) f hf
+  rw [stratumEssentialLE]
+  exact D.reflTransGen_map_le_iff_supportedOn (standardQuotient D.P) (properCostandard ι) ρ s.le
 
 end Steps
 
@@ -104,23 +93,24 @@ variable [Preorder I] [∀ i, Injective (E i)] {ρ : I → Λ}
 
 /-- Every monotone labelling of the strata bounds the projected relation. -/
 theorem stratumEssentialLE_le [Preorder Λ] (hρ : Monotone ρ)
-    (hι : ∀ i, IsEssentialMono (ι i)) : stratumEssentialLE D ι ρ ≤ (· ≤ ·) := by
+    (hι : ∀ i, Mono (ι i)) : stratumEssentialLE D ι ρ ≤ (· ≤ ·) := by
   apply (stratumEssentialLE_le_iff (inferInstance : Preorder Λ)).mpr
   have hsub (j : I) : Set.Iic j ⊆ {i | ρ i ≤ ρ j} := fun _ h ↦ hρ h
   exact ⟨fun j ↦ (D.supportedOn_le_supportedOn_iff _ _).mpr (hsub j) _
       (supportedOn_standardQuotient D j),
     fun j ↦ (D.supportedOn_le_supportedOn_iff _ _).mpr (hsub j) _
-      (supportedOn_properCostandard hι j)⟩
+      (supportedOn_properCostandard_of_mono j (fun i _ ↦ ⟨ι i, hι i⟩)
+        (fun _ _ ↦ inferInstance))⟩
 
 /-- Antisymmetry on strata follows even if the labels themselves form only a preorder. -/
 theorem stratumEssentialLE_antisymm [PartialOrder Λ] (hρ : Monotone ρ)
-    (hι : ∀ i, IsEssentialMono (ι i)) {a b : Λ}
+    (hι : ∀ i, Mono (ι i)) {a b : Λ}
     (hab : stratumEssentialLE D ι ρ a b) (hba : stratumEssentialLE D ι ρ b a) : a = b :=
   le_antisymm (stratumEssentialLE_le hρ hι _ _ hab) (stratumEssentialLE_le hρ hι _ _ hba)
 
 /-- The essential partial order on the fixed strata. -/
 @[instance_reducible] def stratumEssentialOrder [PartialOrder Λ] (hρ : Monotone ρ)
-    (hι : ∀ i, IsEssentialMono (ι i)) : PartialOrder Λ where
+    (hι : ∀ i, Mono (ι i)) : PartialOrder Λ where
   le := stratumEssentialLE D ι ρ
   lt i j := stratumEssentialLE D ι ρ i j ∧ ¬ stratumEssentialLE D ι ρ j i
   le_refl := stratumEssentialLE_refl
@@ -130,7 +120,7 @@ theorem stratumEssentialLE_antisymm [PartialOrder Λ] (hρ : Monotone ρ)
 /-- The underlying relation of the essential order on strata. -/
 @[simp]
 theorem stratumEssentialOrder_le [PartialOrder Λ] (hρ : Monotone ρ)
-    (hι : ∀ i, IsEssentialMono (ι i)) :
+    (hι : ∀ i, Mono (ι i)) :
     (stratumEssentialOrder hρ hι).le = stratumEssentialLE D ι ρ :=
   (rfl)
 

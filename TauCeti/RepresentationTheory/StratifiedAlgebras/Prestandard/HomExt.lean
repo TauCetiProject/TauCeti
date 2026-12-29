@@ -103,7 +103,7 @@ theorem IsPrestandardlyStratified.stratumEssentialLE_le_of_iso_standardQuotient
     letI := r; stratumEssentialLE D ι ρ ≤ (· ≤ ·) := by
   let := s
   have hΔ := ((stratumEssentialLE_le_iff (inferInstance : Preorder Λ)).mp
-    (stratumEssentialLE_le hρ hι)).1
+    (stratumEssentialLE_le hρ (fun i ↦ (hι i).mono))).1
   let := r
   apply (stratumEssentialLE_le_iff (inferInstance : Preorder Λ)).mpr
   refine ⟨fun j ↦ (D.supportedOn _).prop_of_iso (e j).some.symm (hΔ j), fun j ↦ ?_⟩
@@ -131,7 +131,7 @@ theorem IsPrestandardlyStratified.stratumEssentialLE_le_of_iso_properCostandard
     letI := r; stratumEssentialLE D ι ρ ≤ (· ≤ ·) := by
   let := s
   obtain ⟨hΔ, hC⟩ := (stratumEssentialLE_le_iff (inferInstance : Preorder Λ)).mp
-    (stratumEssentialLE_le hρ hι)
+    (stratumEssentialLE_le hρ (fun i ↦ (hι i).mono))
   let := r
   apply (stratumEssentialLE_le_iff (inferInstance : Preorder Λ)).mpr
   refine ⟨fun j ↦ ?_, fun j ↦ (D.supportedOn _).prop_of_iso (e j).some.symm (hC j)⟩
