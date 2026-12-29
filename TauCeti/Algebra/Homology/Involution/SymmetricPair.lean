@@ -69,6 +69,8 @@ for even complexes to have a cobordism relation of their own.
 * `TauCeti.ModuleWithInvolution.relativeWuClass_eq_zero_iff_wuClass_homologyδ_eq_zero`: if
   `Hⁿ⁺¹(C') → Hⁿ⁺¹(C)` is injective, then the relative Wu class of a relative structure vanishes if
   and only if the Wu class of its boundary does.
+* `TauCeti.ModuleWithInvolution.quasiIso_relativeSymmetricPairingComplexMap`: homotopy invariance of
+  the relative complex.
 * `TauCeti.ModuleWithInvolution.homologyMap_relativeSymmetricPairingComplexMap_comp_homologyδ`,
   `TauCeti.ModuleWithInvolution.relativeWuClass_homologyMap_relativeSymmetricPairingComplexMap`:
   naturality of the boundary and of the relative Wu class in the pair.
@@ -537,6 +539,19 @@ theorem homologyMap_relativeSymmetricPairingComplexMap_comp_homologyδ {l m : �
   homotopyCofiber.homologyMap_mapArrowHom_comp_homologyδ _ _ _ _ _ _ _
 
 end
+
+/-- **Homotopy invariance of the relative complex.** A map of pairs whose components are homotopy
+equivalences induces a quasi-isomorphism of relative complexes of symmetric structures. -/
+theorem quasiIso_relativeSymmetricPairingComplexMap (α : Arrow.mk f ⟶ Arrow.mk f₁)
+    (hl : homotopyEquivalences _ _ α.left) (hr : homotopyEquivalences _ _ α.right) :
+    QuasiIso (J.relativeSymmetricPairingComplexMap α) := by
+  obtain ⟨e, he⟩ := hl
+  obtain ⟨e', he'⟩ := hr
+  have h₁ := J.quasiIso_symmetricPairingComplexMap_formDualComplexMap e
+  have h₂ := J.quasiIso_symmetricPairingComplexMap_formDualComplexMap e'
+  rw [he] at h₁
+  rw [he'] at h₂
+  exact @homotopyCofiber.quasiIso_mapArrowHom _ _ _ _ _ _ _ _ _ _ _ _ _ _ h₁ h₂
 
 variable (f) in
 /-- The identity of a pair induces the identity of its relative complex. -/

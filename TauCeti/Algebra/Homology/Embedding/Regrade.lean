@@ -12,6 +12,7 @@ public import Mathlib.Tactic.Ring
 public import TauCeti.Algebra.Homology.Embedding.Neg
 public import TauCeti.Algebra.Homology.Embedding.Restriction.Basic
 import TauCeti.Algebra.Homology.Embedding.Restriction.Homology
+import TauCeti.Algebra.Homology.Embedding.Restriction.Homotopy
 import TauCeti.Algebra.Homology.Embedding.Restriction.Surjective
 
 /-!
@@ -57,6 +58,8 @@ of `K` in degree `n - k`.
 * `ChainComplex.regradeHomologyIso`: the homology of the regraded complex in degree `k` is the
   homology of `K` in degree `n - k`, naturally in `K` (`regradeHomologyIso_hom_naturality`), and
   compatibly with the cycles and opcycles of both complexes.
+* `ChainComplex.homotopyEquivalences_restrictionMap_iff`: a morphism of chain complexes is a
+  homotopy equivalence if and only if its regrading is.
 * `ChainComplex.regradeIsoShift`: the regrading is isomorphic to the composite of Mathlib's
   `cochainComplexEquivalence` with the shift by `-n`, through the signs `(-1)^(n k)`
   (`regradeIsoShift_hom_app_f`, `regradeIsoShift_inv_app_f`).
@@ -436,6 +439,22 @@ theorem regradeIsoShift_inv_app_f (K : ChainComplex C ℤ) (k : ℤ) :
       (k * n).negOnePow • (K.XIsoOfEq (show n - k = -(k + -n) by omega)).inv := by
   rw [← Int.units_inv_eq_self (k * n).negOnePow]
   rfl
+
+variable {C} in
+/-- **Homotopy equivalences are detected after regrading**: a morphism of chain complexes is a
+homotopy equivalence if and only if the morphism of cochain complexes with the same components is.
+-/ theorem homotopyEquivalences_restrictionMap_iff {K L : ChainComplex C ℤ} (f : K ⟶ L) :
+    homotopyEquivalences _ _ (restrictionMap f (embeddingUpIntDownIntSub n)) ↔
+      homotopyEquivalences _ _ f := by
+  refine ⟨fun ⟨e, he⟩ ↦ ?_, fun ⟨e, he⟩ ↦ ⟨e.restriction _, by simp [he]⟩⟩
+  -- Regrading back gives `f`, up to the unit of the equivalence of categories.
+  have h : IsIso ((HomotopyCategory.quotient _ _).map (restrictionMap (restrictionMap f
+      (embeddingUpIntDownIntSub n)) (embeddingDownUpSub ℤ n))) := by
+    rw [← he, ← HomotopyEquiv.restriction_hom, isIso_quotient_map_iff_homotopyEquivalences]
+    exact ⟨_, rfl⟩
+  rw [← isIso_quotient_map_iff_homotopyEquivalences]
+  exact (NatIso.isIso_map_iff (Functor.isoWhiskerRight (regradeEquivalence C n).unitIso
+    (HomotopyCategory.quotient _ _)) f).2 h
 
 end Preadditive
 

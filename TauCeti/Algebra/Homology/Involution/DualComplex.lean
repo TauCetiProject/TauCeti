@@ -57,6 +57,7 @@ chosen projective model of a complex.
   functor.
 * `TauCeti.ModuleWithInvolution.formDualArrowFunctor`: dualizing morphisms of complexes, as a
   contravariant additive functor.
+* `TauCeti.ModuleWithInvolution.formDualComplexSplitting`: the dual of a degreewise split sequence.
 * `TauCeti.ModuleWithInvolution.formDualComplexEval`: the bidual map `C ⟶ DDC`.
 * `Homotopy.formDualComplexMap`: the dual of a chain homotopy.
 * `HomotopyEquiv.formDualComplex`: the dual of a homotopy equivalence.
@@ -286,6 +287,37 @@ instance : J.formDualArrowFunctor.Additive where
 /-- The dual of a zero complex is zero. -/
 theorem isZero_formDualComplex (hK : IsZero K) : IsZero (J.formDualComplex K) := by
   simpa using J.formDualComplexFunctor.map_isZero hK.op
+
+variable (J) in
+/-- **The dual of a degreewise split sequence** `X₁ ⟶ X₂ ⟶ X₃` of chain complexes is the degreewise
+split sequence `DX₃ ⟶ DX₂ ⟶ DX₁`: in degree `i` its retraction is the dual of the section, and its
+section the dual of the retraction, of the given splitting in degree `-i`. -/
+def formDualComplexSplitting {S : ShortComplex (ChainComplex (ModuleCat.{v} R) ℤ)}
+    (σ : ∀ i, (S.map (eval _ _ i)).Splitting) (i : ℤ) :
+    ((S.op.map J.formDualComplexFunctor).map (eval _ _ i)).Splitting where
+  r := ModuleCat.ofHom (J.formDualMap (σ (-i)).s.hom)
+  s := ModuleCat.ofHom (J.formDualMap (σ (-i)).r.hom)
+  f_r := by
+    have h : (σ (-i)).s ≫ S.g.f (-i) = 𝟙 _ := (σ (-i)).s_g
+    change (J.formDualComplexMap S.g).f i ≫ _ = 𝟙 _
+    rw [formDualComplexMap_f, ← ModuleCat.ofHom_comp, ← formDualMap_comp, ← ModuleCat.hom_comp, h]
+    simp
+  s_g := by
+    have h : S.f.f (-i) ≫ (σ (-i)).r = 𝟙 _ := (σ (-i)).f_r
+    change _ ≫ (J.formDualComplexMap S.f).f i = 𝟙 _
+    rw [formDualComplexMap_f, ← ModuleCat.ofHom_comp, ← formDualMap_comp, ← ModuleCat.hom_comp, h]
+    simp
+  id := by
+    have h : ((σ (-i)).r ≫ S.f.f (-i) : S.X₂.X (-i) ⟶ S.X₂.X (-i)) +
+      (S.g.f (-i) ≫ (σ (-i)).s : S.X₂.X (-i) ⟶ S.X₂.X (-i)) = 𝟙 _ := (σ (-i)).id
+    change (ModuleCat.ofHom _ ≫ (J.formDualComplexMap S.g).f i :
+        (J.formDualComplex S.X₂).X i ⟶ (J.formDualComplex S.X₂).X i) +
+      ((J.formDualComplexMap S.f).f i ≫ ModuleCat.ofHom _ :
+        (J.formDualComplex S.X₂).X i ⟶ (J.formDualComplex S.X₂).X i) = 𝟙 _
+    rw [formDualComplexMap_f, formDualComplexMap_f, ← ModuleCat.ofHom_comp, ← ModuleCat.ofHom_comp,
+      ← formDualMap_comp, ← formDualMap_comp, ← ModuleCat.ofHom_add, ← formDualMap_add, add_comm,
+      ← ModuleCat.hom_comp, ← ModuleCat.hom_comp, ← ModuleCat.hom_add, h]
+    simp
 
 variable (J) in
 /-- The **dual of a binary bicone** `K ⇄ P ⇄ L` of chain complexes is the binary bicone
