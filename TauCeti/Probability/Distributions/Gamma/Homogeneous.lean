@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.Gamma.Basic
 public import TauCeti.Probability.Moments.Determinacy
-public import TauCeti.MeasureTheory.Integral.Homogeneous
+public import TauCeti.MeasureTheory.Integral.Dilation.Homogeneous
 public import TauCeti.MeasureTheory.Measure.Weighted
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.LinearAlgebra.Dimension.Pi
@@ -39,31 +39,27 @@ namespace MeasureTheory.Measure
 
 private lemma mgf_homogeneousWeight {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-    (μ₀ : Measure E) [μ₀.IsAddHaarMeasure] {n : ℕ} {S H : (Fin n → E) → ℝ} {a B : ℝ} (ha : 0 < a)
-    (hS : ∀ (q : ℝ) (x : Fin n → E), 0 < q → S (q • x) = q ^ a * S x)
-    (hH : ∀ (q : ℝ) (x : Fin n → E), 0 < q → H (q • x) = q ^ B * H x)
+    (μ : Measure E) [μ.IsAddHaarMeasure] {S H : E → ℝ} {a B : ℝ} (ha : 0 < a)
+    (hS : ∀ (q : ℝ) (x : E), 0 < q → S (q • x) = q ^ a * S x)
+    (hH : ∀ (q : ℝ) (x : E), 0 < q → H (q • x) = q ^ B * H x)
     {t : ℝ} (ht : t < 1) :
-    let μ : Measure (Fin n → E) := Measure.pi fun _ ↦ μ₀
-    let D : (Fin n → E) → ℝ := fun x ↦ Real.exp (-S x) * H x
+    let D : E → ℝ := fun x ↦ Real.exp (-S x) * H x
     let Z : ℝ≥0∞ := ∫⁻ x, ENNReal.ofReal (D x) ∂μ
-    let P : Measure (Fin n → E) := μ.weighted (fun x ↦ (D x).toNNReal)
-    let A : ℝ := (n : ℝ) * Module.finrank ℝ E + B
-    Measurable D → (∀ x, 0 ≤ D x) → 0 < (∫ x, D x ∂μ) →
-      Z.toReal = (∫ x, D x ∂μ) → mgf S P t = (1 - t) ^ (-A / a) := by
-  intro μ D Z P A hDm hD0 hZreal hZtoReal
+    let P : Measure E := μ.weighted (fun x ↦ (D x).toNNReal)
+    let A : ℝ := Module.finrank ℝ E + B
+    AEMeasurable D μ → (0 ≤ᵐ[μ] D) → Z ≠ 0 → Z ≠ ∞ →
+      mgf S P t = (1 - t) ^ (-A / a) := by
+  intro D Z P A hDm hD0 hZ0 hZ
+  have hZtoReal : Z.toReal = ∫ x, D x ∂μ :=
+    (integral_eq_lintegral_of_nonneg_ae hD0 hDm.aestronglyMeasurable).symm
+  have hZreal : 0 < ∫ x, D x ∂μ := hZtoReal ▸ ENNReal.toReal_pos hZ0 hZ
   have h1 : 0 < 1 - t := by linarith
   let q : ℝ := (1 - t) ^ (1 / a)
   have hq : 0 < q := Real.rpow_pos_of_pos h1 _
   have hqa : q ^ a = 1 - t := by
-    dsimp [q]
-    rw [← Real.rpow_mul h1.le]
-    field_simp
-    exact Real.rpow_one _
-  have hdim : Module.finrank ℝ (Fin n → E) = n * Module.finrank ℝ E := by
-    simpa [Nat.card_eq_fintype_card] using Module.finrank_fun_eq_nat_card_mul ℝ (Fin n) E
+    simpa only [q, one_div] using Real.rpow_inv_rpow h1.le ha.ne'
   have hJ := μ.integral_homogeneousWeight_scale hS hH hq
-  rw [hqa, hdim] at hJ
-  push_cast at hJ
+  rw [hqa] at hJ
   have htilde (x) : D x * Real.exp (t * S x) = Real.exp (-(1 - t) * S x) * H x := by
     calc
       _ = Real.exp (-S x) * Real.exp (t * S x) * H x := by
@@ -75,9 +71,10 @@ private lemma mgf_homogeneousWeight {E : Type*} [NormedAddCommGroup E] [NormedSp
         ring_nf
   have hrepr : mgf S P t = Z.toReal⁻¹ * ∫ x, D x * Real.exp (t * S x) ∂μ := by
     simp only [P, mgf]
-    rw [Measure.integral_weighted hDm.real_toNNReal.aemeasurable]
-    simp only [ENNReal.ofNNReal_toNNReal, Real.coe_toNNReal _ (hD0 _), NNReal.smul_def,
-      smul_eq_mul, Z]
+    rw [Measure.integral_weighted hDm.real_toNNReal]
+    simp only [ENNReal.ofNNReal_toNNReal, NNReal.smul_def, smul_eq_mul, Z]
+    congr 1
+    exact integral_congr_ae (hD0.mono fun x hx ↦ by simp only [Real.coe_toNNReal _ hx])
   calc
     mgf S P t = Z.toReal⁻¹ * ∫ x, Real.exp (-(1 - t) * S x) * H x ∂μ := by
       rw [hrepr]
@@ -93,40 +90,29 @@ private lemma mgf_homogeneousWeight {E : Type*} [NormedAddCommGroup E] [NormedSp
       congr 1
       field_simp
 
-/-- A measurable homogeneous potential with a nonnegative homogeneous weight has a Gamma total
-potential under its normalized exponential density. The shape is the configuration dimension plus
-the weight degree, divided by the positive potential degree. -/
+/-- An almost everywhere measurable homogeneous potential with an almost everywhere nonnegative
+homogeneous weight has a Gamma total potential under its normalized exponential density.
+The shape is the ambient dimension plus the weight degree, divided by the positive potential
+degree. -/
 theorem map_homogeneousWeight_eq_gammaMeasure {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-    (μ₀ : Measure E) [μ₀.IsAddHaarMeasure] {n : ℕ} {S H : (Fin n → E) → ℝ}
-    (hSm : Measurable S) (hHm : Measurable H) (hH0 : ∀ x, 0 ≤ H x)
-    {a B : ℝ} (ha : 0 < a) (hA : 0 < (n : ℝ) * Module.finrank ℝ E + B)
-    (hS : ∀ (q : ℝ) (x : Fin n → E), 0 < q → S (q • x) = q ^ a * S x)
-    (hH : ∀ (q : ℝ) (x : Fin n → E), 0 < q → H (q • x) = q ^ B * H x)
-    (hZ0 : ∫⁻ x, ENNReal.ofReal (Real.exp (-S x) * H x)
-      ∂(Measure.pi fun _ : Fin n ↦ μ₀) ≠ 0)
-    (hZ : ∫⁻ x, ENNReal.ofReal (Real.exp (-S x) * H x)
-      ∂(Measure.pi fun _ : Fin n ↦ μ₀) ≠ ∞) :
-    ((∫⁻ x, ENNReal.ofReal (Real.exp (-S x) * H x)
-      ∂(Measure.pi fun _ : Fin n ↦ μ₀))⁻¹ •
-      (Measure.pi fun _ : Fin n ↦ μ₀).withDensity
-        (fun x ↦ ENNReal.ofReal (Real.exp (-S x) * H x))).map S =
-      gammaMeasure (((n : ℝ) * Module.finrank ℝ E + B) / a) 1 := by
-  let μ : Measure (Fin n → E) := Measure.pi fun _ ↦ μ₀
-  let D : (Fin n → E) → ℝ := fun x ↦ Real.exp (-S x) * H x
+    (μ : Measure E) [μ.IsAddHaarMeasure] {S H : E → ℝ}
+    (hSm : AEMeasurable S μ) (hHm : AEMeasurable H μ) (hH0 : 0 ≤ᵐ[μ] H)
+    {a B : ℝ} (ha : 0 < a) (hA : 0 < (Module.finrank ℝ E : ℝ) + B)
+    (hS : ∀ (q : ℝ) (x : E), 0 < q → S (q • x) = q ^ a * S x)
+    (hH : ∀ (q : ℝ) (x : E), 0 < q → H (q • x) = q ^ B * H x)
+    (hZ0 : ∫⁻ x, ENNReal.ofReal (Real.exp (-S x) * H x) ∂μ ≠ 0)
+    (hZ : ∫⁻ x, ENNReal.ofReal (Real.exp (-S x) * H x) ∂μ ≠ ∞) :
+    ((∫⁻ x, ENNReal.ofReal (Real.exp (-S x) * H x) ∂μ)⁻¹ •
+      μ.withDensity (fun x ↦ ENNReal.ofReal (Real.exp (-S x) * H x))).map S =
+      gammaMeasure (((Module.finrank ℝ E : ℝ) + B) / a) 1 := by
+  let D : E → ℝ := fun x ↦ Real.exp (-S x) * H x
   let Z : ℝ≥0∞ := ∫⁻ x, ENNReal.ofReal (D x) ∂μ
-  let P : Measure (Fin n → E) := μ.weighted (fun x ↦ (D x).toNNReal)
-  let A : ℝ := (n : ℝ) * Module.finrank ℝ E + B
+  let P : Measure E := μ.weighted (fun x ↦ (D x).toNNReal)
+  let A : ℝ := Module.finrank ℝ E + B
   have hA : 0 < A / a := div_pos hA ha
-  have hDm : Measurable D := hSm.neg.exp.mul hHm
-  have hD0 (x) : 0 ≤ D x := by
-    exact mul_nonneg (Real.exp_pos _).le (hH0 _)
-  let _ : μ.IsAddHaarMeasure := by
-    dsimp [μ]
-    infer_instance
-  have hZtoReal : Z.toReal = ∫ x, D x ∂μ :=
-    (integral_eq_lintegral_of_nonneg_ae (ae_of_all _ hD0) hDm.aestronglyMeasurable).symm
-  have hZreal : 0 < ∫ x, D x ∂μ := hZtoReal ▸ ENNReal.toReal_pos hZ0 hZ
+  have hDm : AEMeasurable D μ := hSm.neg.exp.mul hHm
+  have hD0 : 0 ≤ᵐ[μ] D := hH0.mono fun x hx ↦ mul_nonneg (Real.exp_pos _).le hx
   let _ : IsProbabilityMeasure P := Measure.isProbabilityMeasure_weighted_iff.2 (by
     simpa only [ENNReal.ofNNReal_toNNReal] using And.intro (pos_iff_ne_zero.2 hZ0) hZ)
   have hP : P = Z⁻¹ • μ.withDensity (fun x ↦ ENNReal.ofReal (D x)) := by
@@ -134,14 +120,14 @@ theorem map_homogeneousWeight_eq_gammaMeasure {E : Type*} [NormedAddCommGroup E]
   -- Fold the locally named density and normalizer to use the weighted-measure identity.
   change (Z⁻¹ • μ.withDensity (fun x ↦ ENNReal.ofReal (D x))).map S = _
   rw [← hP]
-  have hmgf {t : ℝ} (ht : t < 1) : mgf S P t = (1 - t) ^ (-A / a) := by
-    exact mgf_homogeneousWeight μ₀ ha hS hH ht hDm hD0 hZreal hZtoReal
+  have hmgf {t : ℝ} (ht : t < 1) : mgf S P t = (1 - t) ^ (-A / a) :=
+    mgf_homogeneousWeight μ ha hS hH ht hDm hD0 hZ0 hZ
   symm
   apply TauCeti.Measure.ext_of_mgf
   · rw [TauCeti.Probability.integrableExpSet_id_gammaMeasure hA one_pos]
     simp
   · filter_upwards [Iio_mem_nhds (show (0 : ℝ) < 1 by norm_num)] with t ht
-    rw [mgf_id_map hSm.aemeasurable, hmgf ht,
+    rw [mgf_id_map (hSm.mono_ac Measure.weighted_absolutelyContinuous), hmgf ht,
       TauCeti.Probability.mgf_id_gammaMeasure hA one_pos ht]
     simp only [div_one, neg_div]
 
@@ -157,12 +143,12 @@ private lemma homogeneousPair_scale {E : Type*} [NormedAddCommGroup E] [NormedSp
   simp only [Pi.smul_apply, ← smul_sub, hV q _ hq, hW q _ hq, Finset.mul_sum]
   refine ⟨trivial, ?_⟩
   rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, TauCeti.card_finStrictUpper,
-    ← ENNReal.ofReal_pow (Real.rpow_nonneg hq.le _), ← Real.rpow_natCast,
-    ← Real.rpow_mul hq.le]
+    ← ENNReal.ofReal_pow (Real.rpow_nonneg hq.le _), ← Real.rpow_mul_natCast hq.le]
   congr 3
   ring
 
-/-- **Gamma law of a homogeneous exponential pair weight.** Under the normalized density
+/-- **Gamma law of a homogeneous exponential pair weight.** Under the probability density
+proportional to
 `exp (-∑ i, V (x i)) ∏_{i<j} W (x i - x j)`, the total potential has Gamma law of rate one.
 The potential `V` is homogeneous of degree `a > 0` and the pair weight `W` of degree `b`;
 the combined dimension and interaction degree is positive (in particular allowing `b ≥ 0`).
@@ -218,10 +204,14 @@ theorem map_sum_eq_gammaMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace 
     filter_upwards [ae_lt_top hDm hZ] with x hx
     rw [← hD, ENNReal.ofReal_toReal hx.ne]
   have hZeq := lintegral_congr_ae hDeq
-  have h := map_homogeneousWeight_eq_gammaMeasure μ₀ hSm.ennreal_toReal hHm
-    (fun x ↦ by dsimp [H]; split_ifs <;> positivity) ha hA hS hH
+  have hdim : (Module.finrank ℝ (Fin n → E) : ℝ) = (n : ℝ) * Module.finrank ℝ E := by
+    rw [Module.finrank_fun_eq_nat_card_mul ℝ (Fin n) E]
+    simp [Nat.card_eq_fintype_card]
+  have h := map_homogeneousWeight_eq_gammaMeasure μ hSm.ennreal_toReal.aemeasurable
+    hHm.aemeasurable (ae_of_all _ fun x ↦ by dsimp [H]; split_ifs <;> positivity) ha
+    (by simpa only [hdim] using hA) hS hH
     (hZeq.trans_ne hZ0) (hZeq.trans_ne hZ)
   rw [hZeq, withDensity_congr_ae hDeq] at h
-  exact h
+  simpa only [hdim] using h
 
 end MeasureTheory.Measure

@@ -110,9 +110,8 @@ theorem Measure.normalized_withDensity_prod_right {X Y : Type*} [MeasurableSpace
     {w : Y → ℝ≥0∞} (hw : AEMeasurable w ν) :
     (∫⁻ p, w p.2 ∂(μ.prod ν))⁻¹ • (μ.prod ν).withDensity (fun p ↦ w p.2) =
       μ.prod ((∫⁻ y, w y ∂ν)⁻¹ • ν.withDensity w) := by
-  have hZ : ∫⁻ p, w p.2 ∂(μ.prod ν) = ∫⁻ y, w y ∂ν := by
-    rw [lintegral_prod (fun p ↦ w p.2) hw.comp_snd]
-    simp
+  have hZ : ∫⁻ p, w p.2 ∂(μ.prod ν) = ∫⁻ y, w y ∂ν :=
+    measurePreserving_snd.lintegral_comp' hw
   rw [← prod_withDensity_right₀ hw, Measure.prod_smul_right, hZ]
 
 end MeasureTheory

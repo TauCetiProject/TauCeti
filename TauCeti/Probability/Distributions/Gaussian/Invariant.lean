@@ -74,65 +74,6 @@ private lemma gaussian_smul_decomposition {F : Type*} [NormedAddCommGroup F]
     simp [hT, smul_add, smul_smul]
   exact ⟨hG, hG₁, hT⟩
 
-private lemma normalized_gaussianWeight {F : Type*} [NormedAddCommGroup F]
-    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F]
-    {ρ : ℝ} (hρ : 0 < ρ) {Φ : F → ℝ≥0∞} (hΦm : Measurable Φ) :
-    let σ : ℝ := Real.sqrt ρ⁻¹
-    let G : Measure F := (stdGaussian F).map (σ • ·)
-    let C : ℝ := (2 * Real.pi * σ ^ 2) ^ (-(Module.finrank ℝ F : ℝ) / 2)
-    let P : Measure F := (∫⁻ x, ENNReal.ofReal (Real.exp (-(ρ * ‖x‖ ^ 2 / 2))) * Φ x
-      ∂volume)⁻¹ • volume.withDensity
-        (fun x ↦ ENNReal.ofReal (Real.exp (-(ρ * ‖x‖ ^ 2 / 2))) * Φ x)
-    P = (∫⁻ x, Φ x ∂G)⁻¹ • G.withDensity Φ ∧
-      G.withDensity Φ = ENNReal.ofReal C • volume.withDensity
-        (fun x ↦ ENNReal.ofReal (Real.exp (-(ρ * ‖x‖ ^ 2 / 2))) * Φ x) := by
-  let σ : ℝ := Real.sqrt ρ⁻¹
-  have hσ : 0 < σ := Real.sqrt_pos.2 (inv_pos.2 hρ)
-  have hσsq : σ ^ 2 = ρ⁻¹ := Real.sq_sqrt (inv_nonneg.2 hρ.le)
-  let G : Measure F := (stdGaussian F).map (σ • ·)
-  let C : ℝ := (2 * Real.pi * σ ^ 2) ^ (-(Module.finrank ℝ F : ℝ) / 2)
-  have hC : 0 < C := by positivity
-  have hexp (x : F) : -‖x‖ ^ 2 / (2 * σ ^ 2) = -(ρ * ‖x‖ ^ 2 / 2) := by
-    rw [hσsq]
-    field_simp
-  have hGdens : G = volume.withDensity
-      (fun x ↦ ENNReal.ofReal (C * Real.exp (-(ρ * ‖x‖ ^ 2 / 2)))) := by
-    simp only [G, C]
-    rw [TauCeti.Probability.map_smul_stdGaussian_eq_withDensity_norm F hσ.ne']
-    apply withDensity_congr_ae (μ := (volume : Measure F))
-    filter_upwards with x
-    rw [hexp]
-  have hGwith : G.withDensity Φ = ENNReal.ofReal C • volume.withDensity
-      (fun x ↦ ENNReal.ofReal (Real.exp (-(ρ * ‖x‖ ^ 2 / 2))) * Φ x) := by
-    rw [hGdens, ← withDensity_mul volume (by fun_prop) hΦm]
-    calc
-      volume.withDensity (fun x ↦ ENNReal.ofReal (C * Real.exp (-(ρ * ‖x‖ ^ 2 / 2))) * Φ x) =
-          volume.withDensity (fun x ↦ ENNReal.ofReal C *
-            (ENNReal.ofReal (Real.exp (-(ρ * ‖x‖ ^ 2 / 2))) * Φ x)) := by
-              congr 1
-              funext x
-              rw [← mul_assoc, ENNReal.ofReal_mul hC.le]
-      _ = volume.withDensity (ENNReal.ofReal C •
-          (fun x ↦ ENNReal.ofReal (Real.exp (-(ρ * ‖x‖ ^ 2 / 2))) * Φ x)) := by
-        congr 1
-      _ = _ := withDensity_smul _ (by fun_prop)
-  have hP : (∫⁻ x, ENNReal.ofReal (Real.exp (-(ρ * ‖x‖ ^ 2 / 2))) * Φ x
-      ∂volume)⁻¹ • volume.withDensity
-        (fun x ↦ ENNReal.ofReal (Real.exp (-(ρ * ‖x‖ ^ 2 / 2))) * Φ x) =
-      (∫⁻ x, Φ x ∂G)⁻¹ • G.withDensity Φ := by
-    have hGwith' : G.withDensity Φ = (ENNReal.ofReal C • volume).withDensity
-        (fun x ↦ ENNReal.ofReal (Real.exp (-(ρ * ‖x‖ ^ 2 / 2))) * Φ x) :=
-      hGwith.trans (withDensity_smul_measure _ _).symm
-    have hnorm : ∫⁻ x, Φ x ∂G = ∫⁻ x,
-        ENNReal.ofReal (Real.exp (-(ρ * ‖x‖ ^ 2 / 2))) * Φ x
-        ∂(ENNReal.ofReal C • volume) := by
-      have h := congrArg (fun μ : Measure F ↦ μ Set.univ) hGwith'
-      simpa only [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ] using h
-    rw [hGwith', hnorm]
-    exact (Measure.normalized_withDensity_smul_measure volume _
-      (ENNReal.ofReal_pos.2 hC).ne' ENNReal.ofReal_ne_top).symm
-  exact ⟨hP, hGwith⟩
-
 private lemma normalized_gaussianWeight_prod {F : Type*} [NormedAddCommGroup F]
     [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F]
     {ρ : ℝ} (hρ : 0 < ρ) {u : F} (hu : ‖u‖ = 1) {Φ : F → ℝ≥0∞}
@@ -155,29 +96,27 @@ private lemma normalized_gaussianWeight_prod {F : Type*} [NormedAddCommGroup F]
   let G : Measure F := (stdGaussian F).map (σ • ·)
   let G₂ : Measure K := (stdGaussian K).map (σ • ·)
   obtain ⟨hG, -, hT⟩ := gaussian_smul_decomposition hρ hu
-  obtain ⟨hP, hGwith⟩ := normalized_gaussianWeight hρ hΦm
+  have hP := TauCeti.Probability.normalized_withDensity_map_sqrt_inv_smul_stdGaussian hρ hΦm
+  have hnorm := TauCeti.Probability.lintegral_map_sqrt_inv_smul_stdGaussian hρ hΦm
   let C : ℝ := (2 * Real.pi * σ ^ 2) ^ (-(Module.finrank ℝ F : ℝ) / 2)
   -- Keep the named decomposition folded; the helper conclusions are definitionally equal.
   change G = (G₁.prod G₂).map T at hG
   change ∀ p, T p = p.1 • u + (p.2 : F) at hT
   change P = (∫⁻ x, Φ x ∂G)⁻¹ • G.withDensity Φ at hP
-  change G.withDensity Φ = ENNReal.ofReal C • volume.withDensity (fun x ↦
-    ENNReal.ofReal (Real.exp (-(ρ * ‖x‖ ^ 2 / 2))) * Φ x) at hGwith
+  change (∫⁻ x, Φ x ∂G) = ENNReal.ofReal C * ∫⁻ x,
+    ENNReal.ofReal (Real.exp (-(ρ * ‖x‖ ^ 2 / 2))) * Φ x ∂volume at hnorm
   have hweight (p : ℝ × K) : Φ (T p) = Φ (p.2 : F) := by
     simpa [hT, add_comm] using hΦ (p.2 : F) p.1
   have hZG' : ∫⁻ x, Φ x ∂G = ∫⁻ p, Φ (T p) ∂(G₁.prod G₂) := by
     rw [hG, lintegral_map hΦm T.continuous.measurable]
   have hZG : ∫⁻ x, Φ x ∂G = ∫⁻ y, Φ (y : F) ∂G₂ := by
     rw [hZG']; simp_rw [hweight]
-    rw [lintegral_prod (fun p : ℝ × K ↦ Φ (p.2 : F)) (by fun_prop)]
-    simp
+    exact measurePreserving_snd.lintegral_comp (hΦm.comp measurable_subtypeVal)
   have hZG0 : ∫⁻ x, Φ x ∂G ≠ 0 := by
-    rw [← setLIntegral_univ, ← withDensity_apply Φ MeasurableSet.univ, hGwith, smul_apply,
-      withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ, smul_eq_mul]
+    rw [hnorm]
     exact mul_ne_zero (ENNReal.ofReal_pos.2 (by positivity)).ne' hZ0
   have hZGtop : ∫⁻ x, Φ x ∂G ≠ ∞ := by
-    rw [← setLIntegral_univ, ← withDensity_apply Φ MeasurableSet.univ, hGwith, smul_apply,
-      withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ, smul_eq_mul]
+    rw [hnorm]
     exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top hZ
   let R : Measure K := (∫⁻ y, Φ (y : F) ∂G₂)⁻¹ •
     G₂.withDensity (fun y ↦ Φ (y : F))
@@ -195,7 +134,8 @@ private lemma normalized_gaussianWeight_prod {F : Type*} [NormedAddCommGroup F]
       Measure.map_smul _ T.continuous.aemeasurable]
     simp_rw [← hweight]
     rw [hmapdensity, hZG']
-  have hQ : Q = R := (normalized_gaussianWeight hρ (hΦm.comp measurable_subtypeVal)).1
+  have hQ : Q = R := TauCeti.Probability.normalized_withDensity_map_sqrt_inv_smul_stdGaussian hρ
+    (hΦm.comp measurable_subtypeVal)
   constructor
   · rw [hQ]; infer_instance
   · simpa only [hQ] using hPmap
@@ -223,7 +163,7 @@ namespace MeasureTheory.Measure
 open TauCeti
 
 /-- **Product law of a translation-invariant Gaussian weight.** The transverse law has the
-explicit normalized density `exp (-ρ ‖y‖² / 2) Φ(y)` on the orthogonal complement of `u`.
+density proportional to `exp (-ρ ‖y‖² / 2) Φ(y)` on the orthogonal complement of `u`.
 The original law is the image of its product with `N(0, ρ⁻¹)` under orthogonal addition. -/
 theorem gaussianFactor_prod_of_invariant {F : Type*} [NormedAddCommGroup F]
     [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F]
