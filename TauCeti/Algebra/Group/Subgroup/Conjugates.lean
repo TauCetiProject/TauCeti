@@ -10,6 +10,7 @@ public import Mathlib.Data.SetLike.Fintype
 public import Mathlib.GroupTheory.Index
 public import TauCeti.Algebra.Group.Subgroup.Map
 import Mathlib.Order.Atoms
+import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
 
@@ -34,6 +35,7 @@ that multiplicity.
 * `TauCeti.mem_orbit_conjAct_iff`: orbit membership is subgroup conjugation.
 * `Subgroup.toConjAct_smul_eq_mulAut_conj_smul`: the two ways to write a conjugate of a subgroup,
   through `ConjAct` and through `MulAut.conj`, agree.
+* `Subgroup.map_conj_smul`: a group homomorphism sends conjugates to conjugates.
 * `Subgroup.smul_conj_smul`: an action by endomorphisms carries the conjugate of `H` by `g` to the
   conjugate of `a • H` by `a • g`.
 * `Subgroup.smul_conj_smul_eq_of_mem_fixedPoints_subgroup`: for such an action, the conjugate of an
@@ -86,6 +88,11 @@ theorem toConjAct_smul_eq_mulAut_conj_smul {G : Type*} [Group G] (g : G) (H : Su
     ConjAct.toConjAct g • H = MulAut.conj g • H := by
   ext x
   simp [mem_pointwise_smul_iff_inv_smul_mem, ConjAct.smul_def, MulAut.inv_def]
+
+/-- The image of the conjugate of `H` by `g` is the conjugate of the image of `H` by `f g`. -/
+theorem map_conj_smul {G K : Type*} [Group G] [Group K] (H : Subgroup G) (f : G →* K) (g : G) :
+    (MulAut.conj g • H).map f = MulAut.conj (f g) • H.map f := by
+  simpa only [MulEquiv.toMonoidHom_eq_coe, TauCeti.map_conj_eq_conj_smul] using H.map_map_conj f g
 
 section MulDistribMulAction
 

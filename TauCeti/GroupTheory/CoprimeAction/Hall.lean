@@ -8,7 +8,6 @@ module
 public import TauCeti.GroupTheory.Hall
 public import Mathlib.GroupTheory.GroupAction.Quotient
 import TauCeti.Algebra.Group.Subgroup.Conjugates
-import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.GroupTheory.Complement.Conjugacy
 import TauCeti.GroupTheory.Complement.Local
@@ -128,10 +127,8 @@ private theorem IsHallFor.exists_mem_fixedPoints_subgroup_le_conj_smul_of_coprim
       (fun a => by rw [← QuotientGroup.map_mk'_pointwise_smul, hUA])
     rw [← QuotientGroup.map_mk'_fixedPoints_subgroup_of_coprime N hcopN (.inr inferInstance)] at hc'
     obtain ⟨c, hc, rfl⟩ := hc'
-    have hmap := Subgroup.map_map_conj H (QuotientGroup.mk' N) c
-    rw [MulEquiv.toMonoidHom_eq_coe, MulEquiv.toMonoidHom_eq_coe, map_conj_eq_conj_smul,
-      map_conj_eq_conj_smul] at hmap
-    rw [← hmap, Subgroup.map_le_map_iff, QuotientGroup.ker_mk'] at hle
+    rw [← H.map_conj_smul (QuotientGroup.mk' N) c, Subgroup.map_le_map_iff,
+      QuotientGroup.ker_mk'] at hle
     have hHc : IsHallFor π (MulAut.conj c • H) := hH.smul (MulAut.conj c)
     by_cases hpπ : p ∈ π
     · -- `N` is a `π`-group, so it lies in the conjugate of `H`.
