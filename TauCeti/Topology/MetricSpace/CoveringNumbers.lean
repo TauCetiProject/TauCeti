@@ -502,38 +502,29 @@ private theorem encard_gridIndex_image_closedBall_le [Fintype ι] (ε : ℝ≥0)
     norm_num
   simp [hcard]
 
-/-- For `ε > 0`, each closed sup-norm ball of radius `ε` in `ι → ℝ` meets at most `3 ^ card ι`
-grid cubes of side length `ε`; at `ε = 0` the inequality holds by the zero-scale convention
-`gridCubeCount 0 A = 1` for nonempty `A`. Hence `gridCubeCount ε A` is at most `3 ^ card ι` times
-the external covering number for every `ε`. -/
+/-- Each closed sup-norm ball of radius `ε` in `ι → ℝ` meets at most `3 ^ card ι` grid cubes of
+side length `ε`, so `gridCubeCount ε A` is at most `3 ^ card ι` times the external covering
+number. -/
 theorem gridCubeCount_le_three_pow_mul_externalCoveringNumber [Fintype ι] (ε : ℝ≥0)
     (A : Set (ι → ℝ)) :
     gridCubeCount ε A ≤ 3 ^ Fintype.card ι * externalCoveringNumber ε A := by
-  rcases eq_zero_or_pos ε with rfl | hε
-  · rcases A.eq_empty_or_nonempty with rfl | hne
-    · simp
-    · have hpos : (1 : ℕ∞) ≤ externalCoveringNumber 0 A :=
-        Order.one_le_iff_pos.2 (externalCoveringNumber_pos_iff.2 hne)
-      rw [hne.gridCubeCount_zero]
-      exact (one_mul (1 : ℕ∞)).symm.le.trans
-        (mul_le_mul' (one_le_pow₀ (by norm_num : (1 : ℕ∞) ≤ 3)) hpos)
-  · rcases eq_top_or_lt_top (externalCoveringNumber ε A) with htop | hlt
-    · have h3 : (3 ^ Fintype.card ι : ℕ∞) ≠ 0 := pow_ne_zero _ (by norm_num)
-      rw [htop, ENat.mul_top h3]
-      exact le_top
-    obtain ⟨k, hk⟩ := ENat.ne_top_iff_exists.1 hlt.ne
-    obtain ⟨N, hNcard, hNcov⟩ := externalCoveringNumber_le_natCast_iff.1 hk.ge
-    let g : (ι → ℝ) → (ι → ℤ) := fun x i ↦ ⌊x i / (ε : ℝ)⌋
-    have hsub : g '' A ⊆ ⋃ c ∈ N, g '' closedBall c ε := by
-      rw [← Set.image_iUnion₂]
-      exact Set.image_mono (isCover_iff_subset_iUnion_closedBall.1 hNcov)
-    calc gridCubeCount ε A ≤ (⋃ c ∈ N, g '' closedBall c ε).encard := encard_le_encard hsub
-      _ ≤ (k * 3 ^ Fintype.card ι : ℕ) :=
-          Finset.set_encard_biUnion_le_mul hNcard fun c _ ↦ by
-            simpa using encard_gridIndex_image_closedBall_le ε c
-      _ = 3 ^ Fintype.card ι * externalCoveringNumber ε A := by
-          rw [← hk, Nat.cast_mul, mul_comm]
-          norm_cast
+  rcases eq_top_or_lt_top (externalCoveringNumber ε A) with htop | hlt
+  · have h3 : (3 ^ Fintype.card ι : ℕ∞) ≠ 0 := pow_ne_zero _ (by norm_num)
+    rw [htop, ENat.mul_top h3]
+    exact le_top
+  obtain ⟨k, hk⟩ := ENat.ne_top_iff_exists.1 hlt.ne
+  obtain ⟨N, hNcard, hNcov⟩ := externalCoveringNumber_le_natCast_iff.1 hk.ge
+  let g : (ι → ℝ) → (ι → ℤ) := fun x i ↦ ⌊x i / (ε : ℝ)⌋
+  have hsub : g '' A ⊆ ⋃ c ∈ N, g '' closedBall c ε := by
+    rw [← Set.image_iUnion₂]
+    exact Set.image_mono (isCover_iff_subset_iUnion_closedBall.1 hNcov)
+  calc gridCubeCount ε A ≤ (⋃ c ∈ N, g '' closedBall c ε).encard := encard_le_encard hsub
+    _ ≤ (k * 3 ^ Fintype.card ι : ℕ) :=
+        Finset.set_encard_biUnion_le_mul hNcard fun c _ ↦ by
+          simpa using encard_gridIndex_image_closedBall_le ε c
+    _ = 3 ^ Fintype.card ι * externalCoveringNumber ε A := by
+        rw [← hk, Nat.cast_mul, mul_comm]
+        norm_cast
 
 /-- For finite `ι`, a totally bounded subset of `ι → ℝ` has finite `TauCeti.gridCubeCount` at
 every scale `ε` (for `ε > 0`, it meets only finitely many grid cubes of side length `ε`; at

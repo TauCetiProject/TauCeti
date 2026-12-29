@@ -263,7 +263,7 @@ theorem _root_.Set.lowerBoxDim_eq_iInf_geometric (A : Set X) {c ρ : ℝ≥0} (h
   have hfreq := (frequently_coveringNumber_le_of_lowerBoxDim_lt hAd₀).and_eventually
     (Ioo_mem_nhdsGT (mul_pos hc (pow_pos hρ₀ M')))
   obtain ⟨ε, hεN, hε₀, hε⟩ := hfreq.exists
-  obtain ⟨k, hM'k, hk₁, hk₂⟩ := exists_ge_mul_pow_succ_lt_and_le hρ₀ hρ₁ hε₀ hε.le
+  obtain ⟨k, hM'k, hk₁, hk₂⟩ := exists_ge_mul_pow_succ_lt_and_le hρ₁ hε₀ hε.le
   refine ⟨k, (le_max_left M K₀).trans hM'k, ?_⟩
   calc (coveringNumber (c * ρ ^ k) A : ℝ≥0∞)
       ≤ coveringNumber ε A := ENat.toENNReal_le.2 (coveringNumber_anti hk₂)
