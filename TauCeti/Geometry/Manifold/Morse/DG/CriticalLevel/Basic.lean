@@ -65,7 +65,9 @@ fibration across the level. It is a hypothesis of the theorems here, and does no
 levels used to isolate the critical one
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseCriticalLevelQuasiIso.isMorseSublevelQuasiIso`). It holds
 when the chains of the Latour cells represent their fundamental classes
-(`TauCeti.Geometry.Manifold.Morse.DG.CriticalLevel.Representing`).
+(`TauCeti.Geometry.Manifold.Morse.DG.CriticalLevel.Representing`). For such chains the fibration
+theorem holds with no condition on `Y` or `p`
+(`TauCeti.Geometry.Manifold.Morse.DG.Fibration.Representing`).
 
 ## Main definitions
 
@@ -526,11 +528,11 @@ theorem exists_rowFiniteTwistedDifferential_eq_and_morsePathPullbackComparison_a
   have hQ : hX.IsMorseSublevelQuasiIso h hf hc hdense hθ K Γ (-(|C| + 1)) (|C| + 1) :=
     .of_forall_criticalPoints (neg_le_self (by positivity)) (fun x _ ↦ (hC' x).1.ne')
       (fun x _ ↦ (hC' x).2.ne) fun x _ _ ↦ hlevel x
-  rw [isMorseSublevelQuasiIso_iff, hbot, htop, hbot', htop'] at hQ
-  simp only [cubicalChainModuleSupportedIn_empty, cubicalChainModuleSupportedIn_univ,
-    Finsupp.supported_empty, Finsupp.supported_univ, Submodule.mem_top, Submodule.mem_bot,
-    true_and, forall_const, sub_eq_zero] at hQ
-  exact hQ u w hu hw
+  rw [IsMorseSublevelQuasiIso, hbot, htop, hbot', htop', cubicalChainModuleSupportedIn_empty,
+    cubicalChainModuleSupportedIn_univ, Finsupp.supported_empty, Finsupp.supported_univ,
+    isRelativeQuasiIso_bot_iff] at hQ
+  obtain ⟨u', -, w', -, h'⟩ := hQ u trivial w trivial hu hw
+  exact ⟨u', w', h'⟩
 
 end IsAdaptedPseudoGradient
 

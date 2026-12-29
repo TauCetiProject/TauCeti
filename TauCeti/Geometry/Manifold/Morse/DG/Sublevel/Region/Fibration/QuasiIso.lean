@@ -35,9 +35,9 @@ coefficients in the DG local system of `p` is the homology of the homotopy pullb
 Nothing more is asked of `θ`, and nothing of `p`: the statement is about the homotopy pullback over
 `W`, not about `Z`. Over a closed manifold and for a weak homotopy equivalence `θ`, this homotopy
 pullback is `Z` up to weak equivalence, which gives the fibration theorem of Barraud, Damian,
-Humilière and Oancea
-(`TauCeti.Geometry.Manifold.Morse.DG.Fibration.Homology`). In the DG Morse homology of a free loop
-space, `W` is a finite-dimensional approximation and `θ` is far from an equivalence.
+Humilière and Oancea (`TauCeti.Geometry.Manifold.Morse.DG.Fibration.Representing`). In the DG Morse
+homology of a free loop space, `W` is a finite-dimensional approximation and `θ` is far from an
+equivalence.
 
 ## The proof
 
@@ -512,10 +512,10 @@ theorem exists_coefficientDifferential_eq_and_regionFibrationComparison_add_eq_o
     eq_empty_of_forall_notMem fun y hy ↦ (ha _).not_ge hy
   have hbot' : {x : criticalPointsIn 𝓘(ℝ, E) f W | f x ≤ a} = ∅ :=
     eq_empty_of_forall_notMem fun x hx ↦ (ha _).not_ge hx
-  replace hQ := isRelativeQuasiIso_iff.1 (hQ hsb) u hus w hws
-  simp only [hbot, hbot', cubicalChainModuleSupportedIn_empty, Finsupp.supported_empty,
-    Submodule.mem_bot, sub_eq_zero] at hQ
-  obtain ⟨u', -, w', -, hu', hw'⟩ := hQ hu hw
+  replace hQ := hQ hsb
+  rw [IsRegionSublevelQuasiIso, hbot, hbot', cubicalChainModuleSupportedIn_empty,
+    Finsupp.supported_empty, isRelativeQuasiIso_bot_iff] at hQ
+  obtain ⟨u', -, w', -, hu', hw'⟩ := hQ u hus w hws hu hw
   exact ⟨u', w', hu', hw'⟩
 
 /-! ### The fibration theorem for a region -/

@@ -54,7 +54,7 @@ This file puts the two together.
   over every compact boundaryless manifold, the torus included, with no hypothesis on cell chains,
   for every twisting chain system representing the fundamental classes of the trajectory spaces
   (`IsMorseSmale.exists_cellChainSystem_forall_exists_coefficientDifferential_eq`, in
-  `TauCeti.Geometry.Manifold.Morse.DG.CriticalLevel.Representing`); such a system exists by
+  `TauCeti.Geometry.Manifold.Morse.DG.Fibration.Representing`); such a system exists by
   `IsMorseSmale.exists_representsFundamentalClasses`.
 
 Over the integers the twisting chain systems with the signs exist on the torus as well

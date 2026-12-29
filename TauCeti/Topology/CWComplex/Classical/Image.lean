@@ -35,13 +35,13 @@ Let `C` be a CW complex relative to `D` in `X`, and let `f : X → Y` be a map.
   and the same finiteness properties (`Topology.IsClosedEmbedding.finite_relCWComplex` and its
   siblings). For an absolute CW complex, the base is `f '' ∅ = ∅`, and
   `Topology.RelCWComplex.toCWComplex` turns the result into an absolute CW complex.
-* When `C` is finite-dimensional, `X` is Hausdorff and `C ⊆ A` with `A` nonempty, the preimages of
-  `C` and `D` in the subspace `A` form a finite-dimensional relative CW complex with the same cells
-  and characteristic maps
-  (`Topology.RelCWComplex.exists_relCWComplex_preimage_subtypeVal`).
-
 In both cases the two spaces lie in a common universe, since the cells of a CW complex are indexed
 by types in the universe of its ambient space.
+
+In the other direction, a complex can be read in a subspace containing it. When `C` is
+finite-dimensional, `X` is Hausdorff and `C ⊆ A` with `A` nonempty, the preimages of `C` and `D` in
+the subspace `A` form a finite-dimensional relative CW complex with the same cells and
+characteristic maps (`Topology.RelCWComplex.exists_relCWComplex_preimage_subtypeVal`).
 
 ## References
 

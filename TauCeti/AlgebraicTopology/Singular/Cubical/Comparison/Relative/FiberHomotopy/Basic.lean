@@ -106,18 +106,13 @@ theorem isIso_homologyMap_cubicalChainComplexMap_of_fst_eq {q : TopCat.of T ⟶ 
       TopPair.ofSubset (q ⁻¹' S))
     (hΦ : ∀ z : F × D, TopPair.Hom.fst Φ z = φ.toFun z) (k : Type u) [Ring k] (n : ℕ) :
     IsIso (HomologicalComplex.homologyMap (TopPair.cubicalChainComplexMap k Φ) n) := by
-  let i : (TopPair.ofSubset (X := TopCat.of D) S).prodLeft (TopCat.of F) ≅
-      TopPair.ofSubset (X := TopCat.of (F × D)) (ContinuousMap.snd ⁻¹' S) :=
-    TopPair.isoOfHomeo (Homeomorph.refl (F × D)) fun z ↦ by
-      refine TopPair.mem_range_prodLeft_map.trans ?_
-      rw [TopPair.range_ofSubset_map, TopPair.range_ofSubset_map]
-      -- the identity homeomorphism sends `z` to `z` by definition
-      exact Set.mem_preimage.symm
-  have h : Φ = i.hom ≫ φ.preimagePairMap S :=
+  have h : Φ = (TopPair.ofSubsetProdLeftIso (Y := TopCat.of D) S (TopCat.of F)).hom ≫
+      φ.preimagePairMap S :=
     TopPair.hom_ext_of_fst _ <| by
       ext1 z
       rw [TopPair.Hom.fst_comp, FiberHomotopyEquiv.preimagePairMap_fst]
-      exact (hΦ z).trans (congrArg φ.toFun (TopPair.isoOfHomeo_hom_fst_apply _ _ z)).symm
+      exact (hΦ z).trans (congrArg φ.toFun
+        (TopPair.ofSubsetProdLeftIso_hom_fst_apply (Y := TopCat.of D) S (TopCat.of F) z)).symm
   rw [h, TopPair.cubicalChainComplexMap_comp, HomologicalComplex.homologyMap_comp]
   have : IsIso (HomologicalComplex.homologyMap
       (TopPair.cubicalChainComplexMap k (φ.preimagePairMap S)) n) := by

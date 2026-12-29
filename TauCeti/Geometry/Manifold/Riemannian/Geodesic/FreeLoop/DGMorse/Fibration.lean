@@ -11,12 +11,14 @@ public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.DGMorse.Bas
 /-!
 # The fibration theorem on the finite approximations of the free loop space
 
-Let `M` be a closed Riemannian manifold. The finite-dimensional approximations of the free loop
-space `𝓛M` are the energy carriers `{E < c} ⊆ Mⁿ⁺¹`, which map to `𝓛M` by the closed broken geodesic
-through a tuple. When `c` is a regular value of the energy, and over a ring whose only unit is `1`,
-the part of the carrier over the path component of a loop `γ₀`, such as the contractible loops when
-`M` is connected, has a DG Morse datum whose Morse function has the carrier as strict sublevel at
-`c` (`TauCeti.Manifold.exists_dgMorseRegionDatum_freeLoopRegion`).
+Let `M` be a closed Riemannian manifold, `r` a radius at which every tangent ball of `M` is a normal
+domain, and `c` a cut-off with `√(2c) < r`. The finite-dimensional approximations of the free loop
+space `𝓛M` are the energy carriers `{E < c} ⊆ Mⁿ⁺¹`. The bound on `c` makes each tuple in the
+carrier the tuple of vertices of a closed broken geodesic, which maps the carrier to `𝓛M`. When `c`
+is moreover a regular value of the energy, and over a ring whose only unit is `1`, the part of the
+carrier over the path component of a loop `γ₀`, such as the contractible loops when `M` is
+connected, has a DG Morse datum whose Morse function has the carrier as strict sublevel at `c`
+(`TauCeti.Manifold.exists_dgMorseRegionDatum_freeLoopRegion`).
 
 This file takes as input a DG Morse datum `D` on the part of the carrier over any union `S` of path
 components of `𝓛M`, whose Morse function has the carrier as a strict sublevel. The evaluation of `D`
@@ -30,10 +32,11 @@ fibration theorem at each of its stages whose Morse function has the carrier as 
 
 ## Main results
 
-* `TauCeti.Manifold.nonempty_homology_complexFunctor_fibrationLocalSystem_iso_freeLoopRegion`: over
-  a ring whose only unit is `1`, the DG Morse homology of a finite approximation of `𝓛M`, for a DG
-  Morse datum whose Morse function has the energy carrier as a strict sublevel, with coefficients in
-  the DG local system of a map over `𝓛M`, is the homology of the homotopy pullback.
+* `TauCeti.Manifold.nonempty_homology_complexFunctor_fibrationLocalSystem_iso_freeLoopRegion`: for a
+  cut-off `c` with `√(2c) < r`, and over a ring whose only unit is `1`, the DG Morse homology of a
+  finite approximation of `𝓛M`, for a DG Morse datum whose Morse function has the energy carrier
+  `{E < c}` as a strict sublevel, with coefficients in the DG local system of a map over `𝓛M`, is
+  the homology of the homotopy pullback.
 
 ## References
 
@@ -61,12 +64,13 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   (hr : ∀ q : M, IsNormalDomain I M q (ball 0 r)) {k : Type} [CommRing k] [Subsingleton kˣ]
 
 open Classical in
-/-- **The fibration theorem on a finite approximation of the free loop space.** Let `S` be a union
-of path components of `𝓛M`, and `D` a DG Morse datum on the part of the energy carrier `{E < c}`
-over `S`, whose Morse function has the energy carrier as strict sublevel at some level. Over a ring
-whose only unit is `1`, the DG Morse homology of `D` with coefficients in the DG local system of a
-map `p : Z → 𝓛M` is the homology of the homotopy pullback of `p` and the evaluation map of `D`,
-which is homotopic to the closed broken geodesic map. -/
+/-- **The fibration theorem on a finite approximation of the free loop space.** Let `c` be a
+cut-off with `√(2c) < r`, where every tangent ball of radius `r` is a normal domain. Let `S` be a
+union of path components of `𝓛M`, and `D` a DG Morse datum on the part of the energy carrier
+`{E < c}` over `S`, whose Morse function has the energy carrier as strict sublevel at some level.
+Over a ring whose only unit is `1`, the DG Morse homology of `D` with coefficients in the DG local
+system of a map `p : Z → 𝓛M` is the homology of the homotopy pullback of `p` and the evaluation map
+of `D`, which is homotopic to the closed broken geodesic map. -/
 theorem nonempty_homology_complexFunctor_fibrationLocalSystem_iso_freeLoopRegion {c : ℝ}
     (hc : √(2 * c) < r) {n : ℕ} {S : Set (MooreFreeLoopSpace M)}
     (hS : ∀ γ ∈ S, pathComponent γ ⊆ S) {γ₀ : MooreFreeLoopSpace M}

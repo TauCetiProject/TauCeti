@@ -39,7 +39,8 @@ a quasi-isomorphism on the graded pieces, between filtrations that are exhaustiv
 stage on which it is a quasi-isomorphism, is a quasi-isomorphism.
 
 That `f` is a quasi-isomorphism from `M₁ / M₀` to `N₁ / N₀` in this sense is the predicate
-`TauCeti.IsRelativeQuasiIso`. The same chase runs modulo a base stage
+`TauCeti.IsRelativeQuasiIso`; over the zero base it is the statement for the stages themselves
+(`TauCeti.isRelativeQuasiIso_bot_iff`). The same chase runs modulo a base stage
 (`TauCeti.IsRelativeQuasiIso.trans` and its iterates): a map that is a quasi-isomorphism on the
 graded pieces above the stage `q₀` is a quasi-isomorphism from `M / F q₀` to `N / G q₀`
 (`TauCeti.exists_differential_sub_mem_and_add_sub_mem_of_iSup_eq_top`), with nothing asked on the
@@ -78,8 +79,9 @@ skeleton at a time, as in the Serre spectral sequence.
   increasing filtrations.
 * `TauCeti.exists_differential_eq_and_add_eq_of_iSup_eq_top`: the comparison for exhaustive
   filtrations.
-* `TauCeti.IsRelativeQuasiIso.trans`,
-  `TauCeti.exists_differential_sub_mem_and_add_sub_mem_of_monotone`,
+* `TauCeti.isRelativeQuasiIso_bot_iff`: over the zero base, every relative cycle in the stages is a
+  relative boundary in them.
+* `TauCeti.IsRelativeQuasiIso.trans`, `TauCeti.IsRelativeQuasiIso.of_monotone`,
   `TauCeti.exists_differential_sub_mem_and_add_sub_mem_of_iSup_eq_top`: the same, modulo a base
   stage.
 * `TauCeti.IsRelativeQuasiIso.cancel_left`, `TauCeti.IsRelativeQuasiIso.cancel_right`:
@@ -120,6 +122,15 @@ theorem isRelativeQuasiIso_iff {M₀ M₁ : Submodule R M} {N₀ N₁ : Submodul
       ∀ u ∈ M₁, ∀ w ∈ N₁, dM u ∈ M₀ → f u - dN w ∈ N₀ →
         ∃ u' ∈ M₁, ∃ w' ∈ N₁, dM u' - u ∈ M₀ ∧ f u' + dN w' - w ∈ N₀ :=
   Iff.rfl
+
+/-- **The zero base.** `f` is a quasi-isomorphism from `M₁` to `N₁` modulo zero exactly when every
+relative cycle `(u, w)` of `f` from `M₁` to `N₁`, with `dM u = 0` and `f u = dN w`, is a relative
+boundary `(dM u', f u' + dN w')` with `u' ∈ M₁` and `w' ∈ N₁`. -/
+theorem isRelativeQuasiIso_bot_iff {M₁ : Submodule R M} {N₁ : Submodule R N} :
+    IsRelativeQuasiIso f dM dN ⊥ M₁ ⊥ N₁ ↔
+      ∀ u ∈ M₁, ∀ w ∈ N₁, dM u = 0 → f u = dN w →
+        ∃ u' ∈ M₁, ∃ w' ∈ N₁, dM u' = u ∧ f u' + dN w' = w := by
+  simp only [isRelativeQuasiIso_iff, Submodule.mem_bot, sub_eq_zero]
 
 namespace IsRelativeQuasiIso
 
@@ -224,6 +235,26 @@ theorem of_le_of_forall_exists {M₀ M₁ : Submodule R M} {N₀ N₁ : Submodul
   rw [map_zero, zero_add, ← neg_sub]
   exact neg_mem hwy
 
+/-- **The comparison of filtered complexes relative to a stage, stage by stage.** Let `f : M → N`
+commute with the square-zero differentials `dM` and `dN`, and let `F` and `G` be increasing
+filtrations of `M` and `N` indexed by `ℤ`. Suppose that for every `q ≥ q₀`, every relative cycle of
+`f` from `F (q + 1)` to `G (q + 1)` modulo `F q` and `G q` is a relative boundary there. Then for
+every `q ≥ q₀`, every relative cycle of `f` from `F q` to `G q` modulo `F q₀` and `G q₀` is a
+relative boundary there. Nothing is asked of `f` on the stage `q₀` itself. -/
+theorem of_monotone (hf : ∀ x, f (dM x) = dN (f x)) (hdM : ∀ x, dM (dM x) = 0)
+    (hdN : ∀ x, dN (dN x) = 0) {F : ℤ → Submodule R M} {G : ℤ → Submodule R N} (hF : Monotone F)
+    (hG : Monotone G) {q₀ : ℤ}
+    (hsucc : ∀ q, q₀ ≤ q → IsRelativeQuasiIso f dM dN (F q) (F (q + 1)) (G q) (G (q + 1)))
+    {q : ℤ} (hq : q₀ ≤ q) : IsRelativeQuasiIso f dM dN (F q₀) (F q) (G q₀) (G q) := by
+  induction q, hq using Int.leInduction with
+  | base =>
+    -- On the stage `q₀` itself, `(0, 0)` is a relative boundary modulo that stage.
+    exact fun u hu w hw _ _ ↦ ⟨0, zero_mem _, 0, zero_mem _, by simpa using neg_mem hu,
+      by simpa using neg_mem hw⟩
+  | succ q hq ih =>
+    exact ih.trans (hsucc q hq) hf hdM hdN (hF hq) (hG hq)
+      (hF (Int.le_add_one le_rfl)) (hG (Int.le_add_one le_rfl))
+
 end IsRelativeQuasiIso
 
 /-- **One step of the comparison of filtered complexes.** Let `f : M → N` commute with the
@@ -237,41 +268,12 @@ theorem exists_differential_eq_and_add_eq_of_le (hf : ∀ x, f (dM x) = dN (f x)
     {N₀ N₁ : Submodule R N} (hM : M₀ ≤ M₁) (hN : N₀ ≤ N₁)
     (h₀ : ∀ u ∈ M₀, ∀ w ∈ N₀, dM u = 0 → f u = dN w →
       ∃ u' ∈ M₀, ∃ w' ∈ N₀, dM u' = u ∧ f u' + dN w' = w)
-    (h₁ : ∀ u ∈ M₁, ∀ w ∈ N₁, dM u ∈ M₀ → f u - dN w ∈ N₀ →
-      ∃ u' ∈ M₁, ∃ w' ∈ N₁, dM u' - u ∈ M₀ ∧ f u' + dN w' - w ∈ N₀)
+    (h₁ : IsRelativeQuasiIso f dM dN M₀ M₁ N₀ N₁)
     {u : M} (hu : u ∈ M₁) {w : N} (hw : w ∈ N₁) (hdu : dM u = 0) (huw : f u = dN w) :
-    ∃ u' ∈ M₁, ∃ w' ∈ N₁, dM u' = u ∧ f u' + dN w' = w := by
+    ∃ u' ∈ M₁, ∃ w' ∈ N₁, dM u' = u ∧ f u' + dN w' = w :=
   -- This is the case of the zero base.
-  have hbot : IsRelativeQuasiIso f dM dN ⊥ M₀ ⊥ N₀ := fun u hu w hw hdu huw ↦ by
-    obtain ⟨u', hu', w', hw', h₁', h₂'⟩ := h₀ u hu w hw (by simpa using hdu)
-      (by simpa [sub_eq_zero] using huw)
-    exact ⟨u', hu', w', hw', by simp [h₁'], by simp [h₂']⟩
-  obtain ⟨u', hu', w', hw', h₁', h₂'⟩ := hbot.trans h₁ hf hdM hdN bot_le bot_le hM hN u hu w hw
-    (by simp [hdu]) (by simp [huw])
-  exact ⟨u', hu', w', hw', by simpa [sub_eq_zero] using h₁', by simpa [sub_eq_zero] using h₂'⟩
-
-/-- **The comparison of filtered complexes relative to a stage, stage by stage.** Let `f : M → N`
-commute with the square-zero differentials `dM` and `dN`, and let `F` and `G` be increasing
-filtrations of `M` and `N` indexed by `ℤ`. Suppose that for every `q ≥ q₀`, every relative cycle of
-`f` from `F (q + 1)` to `G (q + 1)` modulo `F q` and `G q` is a relative boundary there. Then for
-every `q ≥ q₀`, every relative cycle of `f` from `F q` to `G q` modulo `F q₀` and `G q₀` is a
-relative boundary there. Nothing is asked of `f` on the stage `q₀` itself. -/
-theorem exists_differential_sub_mem_and_add_sub_mem_of_monotone (hf : ∀ x, f (dM x) = dN (f x))
-    (hdM : ∀ x, dM (dM x) = 0) (hdN : ∀ x, dN (dN x) = 0) {F : ℤ → Submodule R M}
-    {G : ℤ → Submodule R N} (hF : Monotone F) (hG : Monotone G) {q₀ : ℤ}
-    (hsucc : ∀ q, q₀ ≤ q → ∀ u ∈ F (q + 1), ∀ w ∈ G (q + 1), dM u ∈ F q → f u - dN w ∈ G q →
-      ∃ u' ∈ F (q + 1), ∃ w' ∈ G (q + 1), dM u' - u ∈ F q ∧ f u' + dN w' - w ∈ G q)
-    {q : ℤ} (hq : q₀ ≤ q) :
-    ∀ u ∈ F q, ∀ w ∈ G q, dM u ∈ F q₀ → f u - dN w ∈ G q₀ →
-      ∃ u' ∈ F q, ∃ w' ∈ G q, dM u' - u ∈ F q₀ ∧ f u' + dN w' - w ∈ G q₀ := by
-  induction q, hq using Int.leInduction with
-  | base =>
-    -- On the stage `q₀` itself, `(0, 0)` is a relative boundary modulo that stage.
-    exact fun u hu w hw _ _ ↦ ⟨0, zero_mem _, 0, zero_mem _, by simpa using neg_mem hu,
-      by simpa using neg_mem hw⟩
-  | succ q hq ih =>
-    exact IsRelativeQuasiIso.trans ih (hsucc q hq) hf hdM hdN (hF hq) (hG hq)
-      (hF (Int.le_add_one le_rfl)) (hG (Int.le_add_one le_rfl))
+  isRelativeQuasiIso_bot_iff.1 ((isRelativeQuasiIso_bot_iff.2 h₀).trans h₁ hf hdM hdN bot_le bot_le
+    hM hN) u hu w hw hdu huw
 
 /-- **The comparison of filtered complexes, stage by stage.** Let `f : M → N` commute with the
 square-zero differentials `dM` and `dN`, and let `F` and `G` be increasing filtrations of `M` and
@@ -284,15 +286,13 @@ theorem exists_differential_eq_and_add_eq_of_monotone (hf : ∀ x, f (dM x) = dN
     {G : ℤ → Submodule R N} (hF : Monotone F) (hG : Monotone G) {q₀ : ℤ}
     (h₀ : ∀ u ∈ F q₀, ∀ w ∈ G q₀, dM u = 0 → f u = dN w →
       ∃ u' ∈ F q₀, ∃ w' ∈ G q₀, dM u' = u ∧ f u' + dN w' = w)
-    (hsucc : ∀ q, q₀ ≤ q → ∀ u ∈ F (q + 1), ∀ w ∈ G (q + 1), dM u ∈ F q → f u - dN w ∈ G q →
-      ∃ u' ∈ F (q + 1), ∃ w' ∈ G (q + 1), dM u' - u ∈ F q ∧ f u' + dN w' - w ∈ G q)
+    (hsucc : ∀ q, q₀ ≤ q → IsRelativeQuasiIso f dM dN (F q) (F (q + 1)) (G q) (G (q + 1)))
     {q : ℤ} (hq : q₀ ≤ q) :
     ∀ u ∈ F q, ∀ w ∈ G q, dM u = 0 → f u = dN w →
       ∃ u' ∈ F q, ∃ w' ∈ G q, dM u' = u ∧ f u' + dN w' = w :=
   -- One step from the stage `q₀` to the stage `q`, relative to `q₀`.
   fun _ hu _ hw hdu huw ↦ exists_differential_eq_and_add_eq_of_le hf hdM hdN (hF hq) (hG hq) h₀
-    (exists_differential_sub_mem_and_add_sub_mem_of_monotone hf hdM hdN hF hG hsucc hq) hu hw hdu
-    huw
+    (.of_monotone hf hdM hdN hF hG hsucc hq) hu hw hdu huw
 
 /-- **The comparison theorem for filtered complexes, relative to a stage.** Let `f : M → N` commute
 with the square-zero differentials `dM` and `dN`, and let `F` and `G` be exhaustive increasing
@@ -306,8 +306,7 @@ theorem exists_differential_sub_mem_and_add_sub_mem_of_iSup_eq_top
     (hf : ∀ x, f (dM x) = dN (f x)) (hdM : ∀ x, dM (dM x) = 0) (hdN : ∀ x, dN (dN x) = 0)
     {F : ℤ → Submodule R M} {G : ℤ → Submodule R N} (hF : Monotone F) (hG : Monotone G)
     (hFtop : ⨆ q, F q = ⊤) (hGtop : ⨆ q, G q = ⊤) {q₀ : ℤ}
-    (hsucc : ∀ q, q₀ ≤ q → ∀ u ∈ F (q + 1), ∀ w ∈ G (q + 1), dM u ∈ F q → f u - dN w ∈ G q →
-      ∃ u' ∈ F (q + 1), ∃ w' ∈ G (q + 1), dM u' - u ∈ F q ∧ f u' + dN w' - w ∈ G q)
+    (hsucc : ∀ q, q₀ ≤ q → IsRelativeQuasiIso f dM dN (F q) (F (q + 1)) (G q) (G (q + 1)))
     {u : M} {w : N} (hdu : dM u ∈ F q₀) (huw : f u - dN w ∈ G q₀) :
     ∃ u' w', dM u' - u ∈ F q₀ ∧ f u' + dN w' - w ∈ G q₀ := by
   -- Both `u` and `w` lie in a common stage of the filtrations, at or above `q₀`.
@@ -315,8 +314,8 @@ theorem exists_differential_sub_mem_and_add_sub_mem_of_iSup_eq_top
     (hFtop ▸ Submodule.mem_top (x := u))
   obtain ⟨q₂, hq₂⟩ := (Submodule.mem_iSup_of_directed G hG.directed_le).1
     (hGtop ▸ Submodule.mem_top (x := w))
-  obtain ⟨u', -, w', -, h⟩ := exists_differential_sub_mem_and_add_sub_mem_of_monotone hf hdM hdN
-    hF hG hsucc (q := max q₀ (max q₁ q₂)) (le_max_left _ _) u
+  obtain ⟨u', -, w', -, h⟩ := IsRelativeQuasiIso.of_monotone hf hdM hdN hF hG hsucc
+    (q := max q₀ (max q₁ q₂)) (le_max_left _ _) u
     (hF ((le_max_left _ _).trans (le_max_right _ _)) hq₁) w
     (hG ((le_max_right _ _).trans (le_max_right _ _)) hq₂) hdu huw
   exact ⟨u', w', h⟩
@@ -335,8 +334,7 @@ theorem exists_differential_eq_and_add_eq_of_iSup_eq_top (hf : ∀ x, f (dM x) =
     (hGtop : ⨆ q, G q = ⊤) {q₀ : ℤ}
     (h₀ : ∀ u ∈ F q₀, ∀ w ∈ G q₀, dM u = 0 → f u = dN w →
       ∃ u' ∈ F q₀, ∃ w' ∈ G q₀, dM u' = u ∧ f u' + dN w' = w)
-    (hsucc : ∀ q, q₀ ≤ q → ∀ u ∈ F (q + 1), ∀ w ∈ G (q + 1), dM u ∈ F q → f u - dN w ∈ G q →
-      ∃ u' ∈ F (q + 1), ∃ w' ∈ G (q + 1), dM u' - u ∈ F q ∧ f u' + dN w' - w ∈ G q)
+    (hsucc : ∀ q, q₀ ≤ q → IsRelativeQuasiIso f dM dN (F q) (F (q + 1)) (G q) (G (q + 1)))
     {u : M} {w : N} (hdu : dM u = 0) (huw : f u = dN w) :
     ∃ u' w', dM u' = u ∧ f u' + dN w' = w := by
   -- One step from the stage `q₀` to the whole complexes, relative to `q₀`.

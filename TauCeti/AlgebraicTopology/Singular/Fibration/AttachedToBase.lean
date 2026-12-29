@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicTopology.Singular.Fibration.CellFiber
 public import TauCeti.CategoryTheory.Limits.Shapes.Products
 public import TauCeti.Topology.CWComplex.Classical.Skeleton.Basic
 import TauCeti.Topology.CWComplex.Classical.Image
-import TauCeti.Topology.Homeomorph.SetCongr
+import TauCeti.Topology.Category.TopPair.Subspace
 
 /-!
 # Serre fibrations over relative CW complexes with all cells attached along the base
@@ -535,65 +535,35 @@ private abbrev restrictOver (A : Set B) : _root_.TopCat.of (p ⁻¹' A) ⟶ _roo
 
 /-- The corestriction to `A` of a map `g : U ⟶ B` with values in `A`. -/
 private abbrev corestrict {A : Set B} (hgA : ∀ y, g y ∈ A) : U ⟶ _root_.TopCat.of A :=
-  _root_.TopCat.ofHom ⟨fun y ↦ ⟨g y, hgA y⟩, by fun_prop⟩
+  _root_.TopCat.ofHom (g.hom.codRestrict A hgA)
 
 omit [T2Space B] [RelCWComplex C D] in
-variable (p) in
-/-- For `s ⊆ t ⊆ A`, the pair `(p⁻¹(t), p⁻¹(s))` is the same for `p` and for its restriction
-`p⁻¹(A) → A`. -/
-private def preimagePairIso {A s t : Set B} (hst : s ⊆ t) (htA : t ⊆ A) :
-    TopPair.ofInclusion (X := _root_.TopCat.of (p ⁻¹' A))
-        (preimage_mono (f := restrictOver p A) (preimage_mono (f := Subtype.val) hst)) ≅
-      TopPair.ofInclusion (X := E) (preimage_mono (f := p) hst) :=
-  TopPair.isoOfHomeo (Homeomorph.Set.preimageVal (preimage_mono (f := p) htA))
-    fun x ↦ by
-      rw [TopPair.range_ofInclusion_map, TopPair.range_ofInclusion_map]
-      -- Unfolding the preimages and `restrictOver`, the two sides say that `p x ∈ s` and that
-      -- `p y ∈ s`, where `y` is the image of `x`, which is the same point of `E`.
-      exact Iff.of_eq (congrArg (fun y : E ↦ p y ∈ s) (congrArg Subtype.val
-        (Homeomorph.Set.preimageVal_apply (preimage_mono (f := p) htA) x))).symm
-
-omit [T2Space B] [RelCWComplex C D] in
-variable (p) in
-/-- For `g : U ⟶ B` with values in `A`, the pullback of `p` along `g`, with its part over `S'`, is
-the pullback of the restriction `p⁻¹(A) → A` along the corestriction of `g`. -/
-private def pullbackPairIso {A : Set B} (hgA : ∀ y, g y ∈ A) (S' : Set U) :
-    TopPair.ofSubset (_root_.TopCat.pullbackFst g p ⁻¹' S') ≅
-      TopPair.ofSubset (_root_.TopCat.pullbackFst (corestrict g hgA) (restrictOver p A) ⁻¹' S') :=
-  TopPair.isoOfHomeo
-    { toFun x := ⟨(x.val.1, ⟨x.val.2, mem_preimage.2 (x.property ▸ hgA x.val.1)⟩),
-        Subtype.ext x.property⟩
-      invFun x := ⟨(x.val.1, x.val.2.val), congrArg Subtype.val x.property⟩
-      left_inv _ := rfl
-      right_inv _ := rfl
-      continuous_toFun := by fun_prop
-      continuous_invFun := ((continuous_fst.comp continuous_subtypeVal).prodMk
-        (continuous_subtypeVal.comp (continuous_snd.comp continuous_subtypeVal))).subtype_mk _ }
-    fun x ↦ by
-      rw [TopPair.range_ofSubset_map, TopPair.range_ofSubset_map]
-      -- Unfolding the preimages and `TopCat.pullbackFst`, both sides say that `x.val.1 ∈ S'`.
-      exact Iff.rfl
+private lemma corestrict_mem {A : Set B} (hgA : ∀ y, g y ∈ A) {T : Set B} {y : U} (hy : g y ∈ T) :
+    corestrict g hgA y ∈ (Subtype.val ⁻¹' T : Set A) :=
+  mem_preimage.2 (mem_of_eq_of_mem (g.hom.coe_codRestrict_apply A hgA y) hy)
 
 omit [T2Space B] [RelCWComplex C D] in
 /-- The projection `g^*E ⟶ E` as a map of pairs factors through the restriction of `p` over `A`. -/
-private theorem pullbackPairIso_hom_comp_pullbackPreimagePairMap {A : Set B} (hDA : D ⊆ A)
+private theorem pullbackFstPairIso_hom_comp_pullbackPreimagePairMap {A : Set B} (hDA : D ⊆ A)
     (hgA : ∀ y, g y ∈ A) {S' : Set U} (hgS : MapsTo g S' D) :
-    (pullbackPairIso p g hgA S').hom ≫ pullbackPreimagePairMap (restrictOver p A) (corestrict g hgA)
-        (preimage_mono (f := Subtype.val) hDA) (fun y ↦ hgA y) (fun _ hy ↦ hgS hy) ≫
-          (preimagePairIso p hDA subset_rfl).hom =
+    (_root_.TopCat.Hom.pullbackFstPairIso p g hgA S').hom ≫
+        pullbackPreimagePairMap (restrictOver p A) (corestrict g hgA)
+          (preimage_mono (f := Subtype.val) hDA) (fun y ↦ corestrict_mem g hgA (hgA y))
+            (fun _ hy ↦ corestrict_mem g hgA (hgS hy)) ≫
+          (_root_.TopCat.Hom.restrictPreimagePairIso p hDA subset_rfl).hom =
       pullbackPreimagePairMap p g hDA hgA hgS :=
   TopPair.hom_ext_of_fst _ <| by
     ext x
-    simp only [pullbackPairIso, preimagePairIso, TopPair.Hom.fst_comp, ConcreteCategory.comp_apply,
-      TopPair.isoOfHomeo_hom_fst_apply]
-    -- The outer isomorphism is on a pair equal to the source of `preimagePairIso` only after
-    -- unfolding, so it is computed by a term.
-    refine ((TopPair.isoOfHomeo_hom_fst_apply _ _ _).trans
-      (Homeomorph.Set.preimageVal_apply _ _)).trans (Subtype.ext (Eq.trans ?_
-        (coe_pullbackPreimagePairMap_fst_apply g hDA hgA hgS x).symm))
-    exact congrArg Subtype.val (coe_pullbackPreimagePairMap_fst_apply (p := restrictOver p A)
-      (corestrict g hgA) (preimage_mono (f := Subtype.val) hDA) (fun y ↦ hgA y)
-        (fun _ hy ↦ hgS hy) _)
+    simp only [TopPair.Hom.fst_comp, ConcreteCategory.comp_apply]
+    -- The outer isomorphism is on a pair equal to the source of
+    -- `TopCat.Hom.restrictPreimagePairIso` only after unfolding, so it is computed by a term.
+    refine (_root_.TopCat.Hom.restrictPreimagePairIso_hom_fst_apply p hDA subset_rfl _).trans
+      (Subtype.ext (Eq.trans ?_ (coe_pullbackPreimagePairMap_fst_apply g hDA hgA hgS x).symm))
+    exact (congrArg Subtype.val (coe_pullbackPreimagePairMap_fst_apply (p := restrictOver p A)
+      (corestrict g hgA) (preimage_mono (f := Subtype.val) hDA)
+        (fun y ↦ corestrict_mem g hgA (hgA y)) (fun _ hy ↦ corestrict_mem g hgA (hgS hy)) _)).trans
+      (congrArg (fun z : {z : U × (p ⁻¹' A) // corestrict g hgA z.1 = restrictOver p A z.2} ↦
+        z.val.2.val) (_root_.TopCat.Hom.pullbackFstPairIso_hom_fst_apply p g hgA S' x))
 
 /-- **The relative homology over a complex read on one-cell complexes over its cells.** Let `(C, D)`
 be a finite-dimensional relative CW complex in `B` with all cells attached along the base, let `A`
@@ -645,16 +615,21 @@ theorem nonempty_isColimit_cofan_singularHomologyMap_pullbackPreimagePairMap
       exact hD _ _ (mem_image_of_mem _ hz))
     (preimage_mono hCA) hp R
     (fun m ↦ (hA m).of_iso
-      (TopPair.singularHomologyMapIso _ (preimagePairIso p hCA subset_rfl) m))
+      (TopPair.singularHomologyMapIso _
+        (_root_.TopCat.Hom.restrictPreimagePairIso p hCA subset_rfl) m))
     (e.trans (Equiv.sigmaCongrRight fun m ↦ (ε m).symm)) (fun i ↦ corestrict (g i) (hgA i))
-    (S := S) (fun i y ↦ hgA i y) (fun i y hy ↦ hgS i hy) (fun i ↦ by
+    (S := S) (fun i y ↦ corestrict_mem (g i) (hgA i) (hgA i y))
+    (fun i y hy ↦ corestrict_mem (g i) (hgA i) (hgS i hy)) (fun i ↦ by
       obtain ⟨cw, j, hj, huniq, h⟩ := hU i
-      refine ⟨cw, j, hj, huniq, fun z hz ↦ Subtype.ext ((h z hz).trans ?_)⟩
+      refine ⟨cw, j, hj, huniq, fun z hz ↦ Subtype.ext
+        (((g i).hom.coe_codRestrict_apply A (hgA i) _).trans ((h z hz).trans ?_))⟩
       exact (hε _ ((ε _).symm (e i).snd) z hz).symm ▸ by rw [Equiv.apply_symm_apply]) k
   have hcofan' := Cofan.isColimitOfEquiv _ hcofan (Equiv.refl ι) fun i ↦
-    TopPair.singularHomologyMapIso (ModuleCat.of R R) (pullbackPairIso p (g i) (hgA i) (S i)) k
+    TopPair.singularHomologyMapIso (ModuleCat.of R R)
+      (_root_.TopCat.Hom.pullbackFstPairIso p (g i) (hgA i) (S i)) k
   refine ⟨hcofan'.ofIsoColimit (Cofan.ext
-    (TopPair.singularHomologyMapIso (ModuleCat.of R R) (preimagePairIso p hDA subset_rfl) k)
+    (TopPair.singularHomologyMapIso (ModuleCat.of R R)
+      (_root_.TopCat.Hom.restrictPreimagePairIso p hDA subset_rfl) k)
       fun i ↦ ?_)⟩
   -- The composites pass through pairs over `A` which agree only after unfolding, so they are pasted
   -- as terms.
@@ -662,7 +637,7 @@ theorem nonempty_isColimit_cofan_singularHomologyMap_pullbackPreimagePairMap
     (whisker_eq _ (TopPair.singularHomologyMap_comp _ _ _ _).symm).trans <|
       (TopPair.singularHomologyMap_comp _ _ _ _).symm.trans <|
         congrArg (TopPair.singularHomologyMap · (ModuleCat.of R R) k)
-          (pullbackPairIso_hom_comp_pullbackPreimagePairMap (g i) hDA (hgA i) (hgS i))
+          (pullbackFstPairIso_hom_comp_pullbackPreimagePairMap (g i) hDA (hgA i) (hgS i))
 
 end BaseChange
 
