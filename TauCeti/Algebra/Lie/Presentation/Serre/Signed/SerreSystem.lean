@@ -14,12 +14,16 @@ import TauCeti.Algebra.Lie.Presentation.Serre.Noetherian
 /-!
 # Removing the signs from an action of the Chevalley generators
 
-Let `V` be a finite-dimensional vector space over a field of characteristic zero, graded by an
-abelian group `Q`, with operators `Eᵢ` and `Fᵢ` that satisfy the relations between the Chevalley
-generators `eᵢ` and `fⱼ` up to signs `σᵢ` (`TauCeti.IsSignedChevalleyAction`). Change the signs of
-`Eᵢ` and `Fᵢ` on each graded piece. If the signs `σᵢ` cancel, the new operators form a Serre system:
-together with their commutators `Hᵢ` they satisfy all the relations of the Lie algebra of the Cartan
-matrix. The Serre relations need not be assumed, because `V` is finite-dimensional.
+Let `V` be a torsion-free Noetherian module over a domain of characteristic zero, for instance a
+finite-dimensional vector space or a finite free `ℤ`-module. Let `V` be graded by an abelian group
+`Q`, with operators `Eᵢ` and `Fᵢ` that satisfy the relations between the Chevalley generators `eᵢ`
+and `fⱼ` up to signs `σᵢ` (`TauCeti.IsSignedChevalleyAction`), for degrees `αᵢ` and additive maps
+`pᵢ : Q → ℤ`. Let `pᵢ(αⱼ) = Cᵢⱼ` for an integer matrix `C` with diagonal entries `2`.
+
+Change the signs of `Eᵢ` and `Fᵢ` on each graded piece. If this cancels the signs `σᵢ` and the new
+`Eᵢ` and `Fⱼ` commute for `i ≠ j`, the new operators form a Serre system for `C` together with their
+commutators `Hᵢ`. The higher Serre relations need not be assumed: they hold because the Lie algebra
+of all operators on `V` is torsion-free and Noetherian (`TauCeti.IsSerreSystem.of_isNoetherian`).
 
 ## Main results
 
@@ -40,17 +44,19 @@ namespace TauCeti
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-variable {ι K Q V : Type*} [Field K] [CharZero K] [AddCommGroup Q] [DecidableEq Q]
-  [AddCommGroup V] [Module K V] [FiniteDimensional K V] {C : Matrix ι ι ℤ} {α : ι → Q}
-  {p : ι → Q →+ ℤ} {σ : ι → ℤˣ} {G : InternalGrading K V Q} {E F : ι → End K V}
+variable {ι K Q V : Type*} [CommRing K] [IsDomain K] [CharZero K] [AddCommGroup Q]
+  [DecidableEq Q] [AddCommGroup V] [Module K V] [Module.IsTorsionFree K V] [IsNoetherian K V]
+  {C : Matrix ι ι ℤ} {α : ι → Q} {p : ι → Q →+ ℤ} {σ : ι → ℤˣ} {G : InternalGrading K V Q}
+  {E F : ι → End K V}
 
 /-- **Removing the signs.** Let `Eᵢ` and `Fᵢ` satisfy the relations between the Chevalley generators
-up to the signs `σᵢ` on a finite-dimensional graded space in characteristic zero, with
-`pᵢ(αⱼ) = Cᵢⱼ` and `Cᵢᵢ = 2`. Let `eᵢ` and `hᵢ` be sign-valued functions of the degree with
-`hⱼ(μ) eᵢ(μ - αⱼ) = eᵢ(μ) hⱼ(μ + αᵢ)` for `i ≠ j` and `hᵢ(μ) eᵢ(μ - αᵢ) = σᵢ^(pᵢ(μ) - 1)`. Then the
-operators `eᵢ(μ) Eᵢ` and `hᵢ(μ) Fᵢ`, on the piece of degree `μ`, are part of a Serre system for `C`
-in which `Hᵢ` is multiplication by `pᵢ(μ)` on the piece of degree `μ`. For linearly independent `αᵢ`
-such functions are given by `LinearIndependent.exists_signs_mul_eq_zpow`. -/
+up to the signs `σᵢ` on a torsion-free Noetherian graded module over a domain of characteristic
+zero, with `pᵢ(αⱼ) = Cᵢⱼ` and `Cᵢᵢ = 2`. Let `eᵢ` and `hᵢ` be sign-valued functions of the degree
+with `hⱼ(μ) eᵢ(μ - αⱼ) = eᵢ(μ) hⱼ(μ + αᵢ)` for `i ≠ j` and `hᵢ(μ) eᵢ(μ - αᵢ) = σᵢ^(pᵢ(μ) - 1)`. Then
+the operators `eᵢ(μ) Eᵢ` and `hᵢ(μ) Fᵢ`, on the piece of degree `μ`, are part of a Serre system for
+`C` in which `Hᵢ` is multiplication by `pᵢ(μ)` on the piece of degree `μ`. If the `αᵢ` are linearly
+independent and the signs satisfy `σᵢ^(Cᵢⱼ) = σⱼ^(Cⱼᵢ)` for all `i` and `j`, such functions are
+given by `LinearIndependent.exists_signs_mul_eq_zpow`. -/
 theorem IsSignedChevalleyAction.exists_isSerreSystem (hEF : IsSignedChevalleyAction α p σ G E F)
     (hC : ∀ i, C i i = 2) (hp : ∀ i j, p i (α j) = C i j) {e h : ι → Q → ℤˣ}
     (hne : ∀ i j μ, i ≠ j → h j μ * e i (μ - α j) = e i μ * h j (μ + α i))

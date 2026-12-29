@@ -22,8 +22,9 @@ for the signs given by a bilinear pairing, which act on `M` alone, see
 Let `Tᵢ` be homogeneous operators on `M`, and change the sign of each on every graded piece. On a
 homogeneous element, a word in the operators with signs is the same word in the `Tᵢ` up to a sign,
 which depends only on the word, on the degrees and on the signs. So every noncommutative polynomial
-in the `Tᵢ` acts on the element as some polynomial in the operators with signs, and the same
-polynomial serves for all modules with operators of these degrees.
+in the `Tᵢ` acts on the element as some polynomial in the operators with signs. For any two given
+modules with operators of these degrees, one polynomial serves for an element of each module, if the
+two elements have the same degree.
 
 ## Main definitions
 

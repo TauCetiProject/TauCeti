@@ -30,7 +30,7 @@ vectors of the same weight holds as for `σᵢ = 1`.
 
 * `TauCeti.IsSignedChevalleyAction.lift_apply_eq_zero_iff`: a linear relation between the vectors
   `F_(i₁) ⋯ F_(iᵣ) m` that holds for one nonzero highest-weight vector `m` of degree `λ` holds for
-  every other.
+  every other one of the same degree, in any two such spaces with the same signs `σᵢ`.
 
 ## References
 

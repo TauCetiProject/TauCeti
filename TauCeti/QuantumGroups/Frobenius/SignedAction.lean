@@ -21,15 +21,16 @@ Let `k` be a field with a parameter `ζ`, and `D` a Cartan datum. If `ζ²` has 
 generators `eᵢ` and `fⱼ` of the modified datum `D*` up to the signs `ζᵢ*`, in the sense of
 `TauCeti.IsSignedChevalleyAction`.
 
-If `L` is odd and `ζ` itself has order `L`, all these signs are `1`. In characteristic zero, for a
-finite-dimensional module, the operators and their commutators are then a Serre system for the
-Cartan matrix of `D*`, so that the Lie algebra of this matrix acts on the contraction.
+If `L` is odd and `ζ` itself has order `L`, all these signs are `1`. In characteristic zero, if the
+contraction is finite-dimensional, the operators and their commutators are then a Serre system for
+the Cartan matrix of `D*`, so that the Lie algebra of this matrix acts on the contraction. The
+module itself may be infinite-dimensional.
 
 ## Main results
 
 * `TauCeti.QuantizedEnvelopingAlgebra.isSignedChevalleyAction_contraction`: these relations.
 * `TauCeti.QuantizedEnvelopingAlgebra.exists_isSerreSystem_contraction`: the Serre system for
-  odd `L`.
+  odd `L`, in characteristic zero and for a finite-dimensional contraction.
 
 ## References
 
@@ -74,32 +75,31 @@ theorem isSignedChevalleyAction_contraction {L : ℕ} (hL : 0 < L)
 attribute [local instance 100] LieRing.ofAssociativeRing
 
 /-- **The contraction as a module over a classical Lie algebra.** Let `k` have characteristic zero,
-let `ζ` have odd order `L`, and let the type-1 module `M` be finite-dimensional. Then the operators
-`Eᵢ^(ℓᵢ)` and `Fᵢ^(ℓᵢ)` on the contraction are part of a Serre system for the Cartan matrix of the
-modified datum `D*`, in which `Hᵢ` is multiplication by `⟨ν, hᵢ*⟩` on the piece of weight `ν`. -/
-theorem exists_isSerreSystem_contraction [CharZero k] [FiniteDimensional k M] {L : ℕ} (hL : Odd L)
+let `ζ` have odd order `L`, and let the contraction of the type-1 module `M` be finite-dimensional.
+Then the operators `Eᵢ^(ℓᵢ)` and `Fᵢ^(ℓᵢ)` on the contraction are part of a Serre system for the
+Cartan matrix of the modified datum `D*`, in which `Hᵢ` is multiplication by `⟨ν, hᵢ*⟩` on the piece
+of weight `ν`. -/
+theorem exists_isSerreSystem_contraction [CharZero k] {L : ℕ}
+    [FiniteDimensional k (contraction D L G)] (hL : Odd L)
     (h : SatisfiesWeightLaws D M G.piece) (hζ : IsPrimitiveRoot (laurentParameter k) L) :
     ∃ H : ι → Module.End k (contraction D L G),
       IsSerreSystem k (D.modifiedDatum L hL.pos).cartan H (fun i => contractionE L h i 1)
         (fun i => contractionF L h i 1) ∧
       ∀ i ν, ∀ x ∈ (contractionGrading D L G).piece ν, H i x =
         (D.modifiedDatum L hL.pos).pairing ν ((D.modifiedDatum L hL.pos).coroot i) • x := by
-  have hζ' : laurentParameter k ^ (2 * L) = 1 := by rw [mul_comm, pow_mul, hζ.pow_eq_one, one_pow]
-  obtain ⟨σ, hσ⟩ := D.exists_pow_modifiedDatum_symmetrizer_eq hL.pos hζ'
-  -- A sign whose power with the odd exponent `L` is `1` is `1`.
-  have hσ₁ (i : ι) : σ i = 1 := by
-    have h₀ : ((σ i ^ L : ℤˣ) : ℤ) = ((1 : ℤ) : k) := by
-      push_cast
-      rw [← hσ i, ← pow_mul, mul_comm, pow_mul, hζ.pow_eq_one, one_pow]
-    refine (Int.units_eq_one_or (σ i)).resolve_right fun h₁ => ?_
-    rw [Int.cast_inj, h₁, hL.neg_one_pow] at h₀
-    exact absurd h₀ (by decide)
+  -- The signs `ζᵢ*` are `1`.
+  have hσ (i : ι) : laurentParameter k ^ (D.modifiedDatum L hL.pos).symmetrizer i =
+      (((1 : ℤˣ) : ℤ) : k) := by
+    simpa only [D.toSymmetrizableDatum.frobeniusTarget_eq_pow_modifiedDatum_symmetrizer _ L hL.pos,
+      ← D.toSymmetrizableDatum_modifiedDatum, CartanDatum.toSymmetrizableDatum_symmetrizer,
+      Units.val_one, Int.cast_one] using
+      D.toSymmetrizableDatum.frobeniusTarget_eq_one_of_pow_eq_one hζ.pow_eq_one i
   obtain ⟨H, hS, hH⟩ := (isSignedChevalleyAction_contraction hL.pos h
     (hζ.pow_of_coprime 2 (Nat.coprime_two_left.2 hL)) hσ).exists_isSerreSystem
       (C := (D.modifiedDatum L hL.pos).cartan) (e := fun _ _ => 1) (h := fun _ _ => 1)
       (fun i => CartanDatum.cartan_apply_self _ i)
       (fun i j => (D.modifiedDatum L hL.pos).pairing_root_coroot i j) (by simp)
-      (fun i μ => by simp [hσ₁])
+      (fun i μ => by simp)
   have h1 (T : Module.End k (contraction D L G)) :
       (contractionGrading D L G).signTwist (fun _ => 1) T = T := InternalGrading.signTwist_one _ T
   simp only [h1] at hS
