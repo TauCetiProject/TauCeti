@@ -24,10 +24,12 @@ The Kronecker product gives the homomorphism from a product of general linear gr
 one indexed by pairs (`Matrix.GeneralLinearGroup.kroneckerHom`), together with the induced
 coordinate action on `m × n → R` (`Matrix.GeneralLinearGroup.kroneckerDistribMulAction`), where
 `(g, h)` acts as `y ↦ g y hᵀ` on `m × n` matrices
-(`Matrix.GeneralLinearGroup.of_curry_kroneckerHom_smul`); read along an equivalence of the rows or
-of the columns, a factor acts through its reindexing
-(`Matrix.GeneralLinearGroup.kroneckerHom_smul_rows_equiv`,
-`Matrix.GeneralLinearGroup.kroneckerHom_smul_cols_equiv`).
+(`Matrix.GeneralLinearGroup.of_curry_kroneckerHom_smul`); read along equivalences of the rows and
+of the columns, the factors act through their reindexings
+(`Matrix.GeneralLinearGroup.kroneckerHom_smul_equiv`, with the one-sided forms
+`Matrix.GeneralLinearGroup.kroneckerHom_smul_rows_equiv` and
+`Matrix.GeneralLinearGroup.kroneckerHom_smul_cols_equiv`), whose matrices are given by
+`Matrix.GeneralLinearGroup.coe_reindex`.
 It expresses the action on a tensor product in product-basis coordinates: under
 `Matrix.GeneralLinearGroup.toLin`, `kroneckerHom` is the tensor product of automorphisms
 (`Matrix.GeneralLinearGroup.toLin_kroneckerHom`).
@@ -224,19 +226,39 @@ namespace Matrix.GeneralLinearGroup
 variable {R S m n : Type*} [CommRing R] [CommRing S] [Fintype m] [Fintype n]
   [DecidableEq m] [DecidableEq n]
 
+/-- The matrix of a reindexed invertible matrix is the reindexed matrix. -/
+theorem coe_reindex (e : m ≃ n) (g : GL m R) :
+    (GeneralLinearGroup.reindex R e g).val = Matrix.reindex e e g.val := by
+  simp
+
+/-- With the rows read along `e : l ≃ m` and the columns along `e' : l' ≃ n`, the action of `(g, h)`
+on `m × n` vectors is `y ↦ g y hᵀ` on `l × l'` matrices, for `g` and `h` reindexed by `e` and
+`e'`. -/
+theorem kroneckerHom_smul_equiv {l l' : Type*} [Fintype l] [DecidableEq l] [Fintype l']
+    [DecidableEq l'] (e : l ≃ m) (e' : l' ≃ n) (g : GL m R) (h : GL n R) (y : Matrix l l' R) :
+    kroneckerHom (g, h) • (fun p ↦ y (e.symm p.1) (e'.symm p.2) : m × n → R) =
+      fun p ↦ ((GeneralLinearGroup.reindex R e.symm g).val * y *
+        (GeneralLinearGroup.reindex R e'.symm h).valᵀ) (e.symm p.1) (e'.symm p.2) := by
+  have key := of_curry_kroneckerHom_smul g h fun p : m × n ↦ y (e.symm p.1) (e'.symm p.2)
+  have hy : of (Function.curry fun p : m × n ↦ y (e.symm p.1) (e'.symm p.2)) =
+      y.submatrix e.symm e'.symm := by
+    ext
+    simp
+  have hg : g.val = (GeneralLinearGroup.reindex R e.symm g).val.submatrix e.symm e.symm := by
+    simp
+  have hh : h.valᵀ = (GeneralLinearGroup.reindex R e'.symm h).valᵀ.submatrix e'.symm e'.symm := by
+    simp
+  rw [hy, hg, hh, submatrix_mul_equiv, submatrix_mul_equiv] at key
+  funext p
+  simpa using congrFun₂ key p.1 p.2
+
 /-- With the rows read along `e : l ≃ m`, the action of `(g, 1)` on `m × n` vectors is left
 multiplication of `l × n` matrices by `g` reindexed by `e`. -/
 theorem kroneckerHom_smul_rows_equiv {l : Type*} [Fintype l] [DecidableEq l] (e : l ≃ m)
     (g : GL m R) (y : Matrix l n R) :
     kroneckerHom (g, (1 : GL n R)) • (fun p ↦ y (e.symm p.1) p.2 : m × n → R) =
       fun p ↦ ((GeneralLinearGroup.reindex R e.symm g).val * y) (e.symm p.1) p.2 := by
-  funext p
-  have h := congrFun₂ (of_curry_kroneckerHom_smul g (1 : GL n R)
-    fun p : m × n ↦ y (e.symm p.1) p.2) p.1 p.2
-  rw [Units.val_one, transpose_one, Matrix.mul_one] at h
-  refine h.trans ?_
-  rw [Matrix.mul_apply, Matrix.mul_apply, ← e.sum_comp]
-  simp [GeneralLinearGroup.reindex_apply]
+  simpa using kroneckerHom_smul_equiv e (.refl n) g 1 y
 
 /-- With the columns read along `e : l ≃ n`, the action of `(1, h)` on `m × n` vectors is right
 multiplication of `m × l` matrices by the transpose of `h` reindexed by `e`. -/
@@ -244,13 +266,7 @@ theorem kroneckerHom_smul_cols_equiv {l : Type*} [Fintype l] [DecidableEq l] (e 
     (h : GL n R) (x : Matrix m l R) :
     kroneckerHom ((1 : GL m R), h) • (fun p ↦ x p.1 (e.symm p.2) : m × n → R) =
       fun p ↦ (x * (GeneralLinearGroup.reindex R e.symm h).valᵀ) p.1 (e.symm p.2) := by
-  funext p
-  have h' := congrFun₂ (of_curry_kroneckerHom_smul (1 : GL m R) h
-    fun p : m × n ↦ x p.1 (e.symm p.2)) p.1 p.2
-  rw [Units.val_one, Matrix.one_mul] at h'
-  refine h'.trans ?_
-  rw [Matrix.mul_apply, Matrix.mul_apply, ← e.sum_comp]
-  simp [GeneralLinearGroup.reindex_apply]
+  simpa using kroneckerHom_smul_equiv (.refl m) e 1 h x
 
 /-- The general linear group map takes a Kronecker product to the Kronecker product of the
 mapped factors. -/

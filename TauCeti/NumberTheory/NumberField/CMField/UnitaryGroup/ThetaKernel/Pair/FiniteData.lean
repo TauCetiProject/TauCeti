@@ -66,10 +66,11 @@ rational vectors of `Hom(X, V)`, for instance a theta functional.
   row rank when `v` has finite moments and the measure on `[U(V)]` is finite.
 * `TauCeti.WeilData.isAutomorphicFunction_thetaLarge`,
   `TauCeti.WeilData.isAutomorphicFunction_thetaSmall`: on functions supported on matrices of full
-  rank, for `S` nonempty and a Fock vector of finite moments, the theta integrals are automorphic.
+  rank, for `S` nonempty, a Fock vector of finite moments and a finite measure on `[U(V)]`,
+  respectively `[U(U)]`, the theta integrals are automorphic.
 * `TauCeti.WeilData.exists_linearMap_eq_thetaLarge`,
-  `TauCeti.WeilData.exists_linearMap_eq_thetaSmall`: on such functions they are the values of a
-  linear map.
+  `TauCeti.WeilData.exists_linearMap_eq_thetaSmall`: on such functions, under the same hypotheses,
+  they are the values of a linear map.
 
 ## References
 

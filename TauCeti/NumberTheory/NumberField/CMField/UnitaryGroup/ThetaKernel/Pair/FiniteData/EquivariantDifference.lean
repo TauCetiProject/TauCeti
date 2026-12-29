@@ -16,10 +16,12 @@ import TauCeti.LinearAlgebra.Matrix.MatchedFunctions.SameSection
 import TauCeti.LinearAlgebra.Matrix.MatchedFunctions.Topology
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ProjectPlaces
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant.Splitting
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Discrete
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.SplitSet
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.TameModulus
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.SemilocalCharacter.TamePart
 import TauCeti.RepresentationTheory.Smooth.CompactSupport.ColumnReading
+import TauCeti.RepresentationTheory.Smooth.CompactSupport.RowReading
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegers
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegers.MaximalSpectrum
 
@@ -33,11 +35,13 @@ pair `(X, V)` takes functions `f` of the `a × n` matrices over `E_S = ∏_{w �
 theta integral `I_small(y, ·)` of a pair `(X, U)` with `U` of rank `#b` takes functions `f'` of the
 `n × b` matrices. Through `σ` these read as functions `Φ` of the `a × (b ⊕ a)` matrices and `Ψ`
 of the `(b ⊕ a) × b` matrices, and `f` and `f'` are *matched* when `Φ` and `Ψ` are matched functions
-for the semilocal integer character of `ν` (`TauCeti.Subring.AreMatrixPartners`).
+for the semilocal integer character of `ν` (`Subring.AreMatrixPartners`).
 
 This file shows that, for every `c ∈ ℂ`, the difference `f' ↦ I_large(v, f) - c · I_small(y, f')`
 extends to an equivariant lift (`TauCeti.FramedHermitianSpace.IsEquivariantLift`) for the character
 `(υ |·|^{1/2})^{#b}`, on a translation-stable space of functions containing every matched `f'`.
+Throughout, the Fock vectors `v` and `y` have finite moments, and the measures on `[U(V)]` and
+`[U(U)]` are finite.
 
 The large integral is a linear function of `f'` there for the following reason. Matched functions
 form a same-section pair (`TauCeti.sameSectionPairs`) for a character `χ` of `E_S` that extends the
@@ -77,112 +81,7 @@ open ReproducingModel
 
 section Reading
 
-variable {R a b n : Type*} [TopologicalSpace R]
-
-/-- The reading `x ↦ ((i, j) ↦ x i (σ⁻¹ j))` of `a × (b ⊕ a)` matrices as functions on `a × n`,
-along `σ : b ⊕ a ≃ n`. -/
-private def rowReading (σ : b ⊕ a ≃ n) : Matrix a (b ⊕ a) R ≃ₜ (a × n → R) :=
-  (Homeomorph.piCurry.symm : Matrix a (b ⊕ a) R ≃ₜ (a × (b ⊕ a) → R)).trans
-    (Homeomorph.piCongrLeft (Y := fun _ ↦ R) ((Equiv.refl a).prodCongr σ))
-
-private theorem rowReading_symm_apply (σ : b ⊕ a ≃ n) (x : a × n → R) :
-    (rowReading σ).symm x = Matrix.of fun i c ↦ x (i, σ c) :=
-  (rfl)
-
-private theorem rowReading_apply (σ : b ⊕ a ≃ n) (x : Matrix a (b ⊕ a) R) :
-    rowReading σ x = fun p ↦ x p.1 (σ.symm p.2) := by
-  refine (rowReading σ).symm.injective ?_
-  rw [Homeomorph.symm_apply_apply, rowReading_symm_apply]
-  ext i c
-  simp
-
-variable [CommRing R]
-
-/-- Read along `σ`, the action of `(g, 1)` through `kroneckerHom` is left multiplication by `g`. -/
-private theorem rowReading_symm_kroneckerHom_smul_left [Fintype a] [DecidableEq a] [Fintype n]
-    [DecidableEq n] (σ : b ⊕ a ≃ n) (g : GL a R) (x : a × n → R) :
-    (rowReading σ).symm (kroneckerHom (g, (1 : GL n R)) • x) =
-      (g : Matrix a a R) * (rowReading σ).symm x := by
-  have h := congrArg (fun Z : Matrix a n R ↦ Z.submatrix id σ)
-    (of_curry_kroneckerHom_smul g (1 : GL n R) x)
-  simp only [Units.val_one, transpose_one, Matrix.mul_one] at h
-  rw [rowReading_symm_apply, rowReading_symm_apply]
-  ext i c
-  simpa [Matrix.mul_apply] using congrFun (congrFun h i) c
-
-/-- If the transpose of the reading of `x` has a left inverse, then so has `xᵀ`. -/
-private theorem exists_mul_transpose_eq_one_of_rowReading [Fintype a] [DecidableEq a] [Fintype b]
-    [Fintype n] (σ : b ⊕ a ≃ n) {x : a × n → R}
-    (hx : ((rowReading σ).symm x)ᵀ ∈ unimodularFrames R (b ⊕ a) a) :
-    ∃ L : Matrix a n R, L * (Matrix.of (Function.curry x))ᵀ = 1 := by
-  have h : ((rowReading σ).symm x)ᵀ = (Matrix.of (Function.curry x))ᵀ.submatrix σ id := by
-    ext i j
-    simp [rowReading_symm_apply]
-  rw [h, submatrix_equiv_id_mem_unimodularFrames_iff] at hx
-  exact mem_unimodularFrames_iff.mp hx
-
-/-- A column datum whose reading along `σ` vanishes off the matrices with a left inverse vanishes
-off the matrices with a left inverse. -/
-private theorem mem_unimodularFrames_of_colReading [Fintype a] [Fintype b] [DecidableEq b]
-    [Fintype n] (σ : b ⊕ a ≃ n) {Ψ : LocallyConstant.compactlySupported ℂ (n × b → R) ℂ}
-    (hΨ : ∀ Y, colReading ℂ ℂ σ Ψ Y ≠ 0 → Y ∈ unimodularFrames R (b ⊕ a) b) {y : n × b → R}
-    (hy : Ψ.val y ≠ 0) : Matrix.of (Function.curry y) ∈ unimodularFrames R n b :=
-  (submatrix_equiv_id_mem_unimodularFrames_iff σ).mp (hΨ _ (by simpa [colReading_apply] using hy))
-
-omit [TopologicalSpace R] in
-/-- The matrix of a reindexed invertible matrix is the reindexed matrix. -/
-private theorem coe_reindex {m : Type*} [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
-    (e : n ≃ m) (k : GL n R) :
-    (GeneralLinearGroup.reindex R e k).val = Matrix.reindex e e k.val := by
-  simp [GeneralLinearGroup.reindex_apply]
-
-omit [CommRing R] in
-/-- A locally constant function with compact support on `a × (b ⊕ a)` matrices is read along `σ`
-from one on `a × n`. -/
-private theorem exists_eq_comp_rowReading (σ : b ⊕ a ≃ n) {Φ : Matrix a (b ⊕ a) R → ℂ}
-    (hl : IsLocallyConstant Φ) (hc : HasCompactSupport Φ) :
-    ∃ f : LocallyConstant.compactlySupported ℂ (a × n → R) ℂ, Φ = fun x ↦ f.val (rowReading σ x) :=
-  ⟨LocallyConstant.compactlySupported.congrLeftₗ ℂ ℂ (rowReading σ)
-      ⟨⟨Φ, hl⟩, LocallyConstant.mem_compactlySupported.2 hc⟩,
-    funext fun x ↦ by
-      rw [LocallyConstant.compactlySupported.congrLeftₗ_apply, Homeomorph.symm_apply_apply]
-      rfl⟩
-
-/-- Read along `σ`, the action of `(1, k⁻ᵀ)⁻¹` through `kroneckerHom` is right multiplication by
-`k` reindexed by `σ`. -/
-private theorem kroneckerHom_inv_smul_rowReading [Fintype a] [DecidableEq a] [Fintype b]
-    [DecidableEq b] [Fintype n] [DecidableEq n] (σ : b ⊕ a ≃ n) (k : GL n R)
-    (x : Matrix a (b ⊕ a) R) :
-    (kroneckerHom ((1 : GL a R), inverseTranspose k))⁻¹ • rowReading σ x =
-      rowReading σ (x * (GeneralLinearGroup.reindex R σ.symm k).val) := by
-  rw [← map_inv, Prod.inv_mk, inv_one, rowReading_apply, rowReading_apply,
-    kroneckerHom_smul_cols_equiv, coe_reindex, coe_reindex, ← map_inv, coe_inverseTranspose,
-    inv_inv, transpose_reindex, transpose_transpose]
-
-/-- Read along `σ`, the translate of a row datum `f` by `(g⁻¹, 1)` is `x ↦ f(g x)`. -/
-private theorem compactlySupportedRep_comp_rowReading_left [IsTopologicalRing R] [Fintype a]
-    [DecidableEq a] [Fintype n] [DecidableEq n] (σ : b ⊕ a ≃ n) (g : GL a R)
-    (f : LocallyConstant.compactlySupported ℂ (a × n → R) ℂ) :
-    (fun x : Matrix a (b ⊕ a) R ↦ f.val (rowReading σ (g.val * x))) =
-      fun x ↦ (compactlySupportedRep ℂ (GL (a × n) R) _ ℂ
-        (kroneckerHom (g⁻¹, 1)) f).val (rowReading σ x) := by
-  funext x
-  rw [compactlySupportedRep_apply_coe, ← map_inv, Prod.inv_mk, inv_inv, inv_one]
-  congr 1
-  refine (rowReading σ).symm.injective ?_
-  rw [rowReading_symm_kroneckerHom_smul_left, Homeomorph.symm_apply_apply,
-    Homeomorph.symm_apply_apply]
-
-/-- Read along `σ`, the translate of a row datum `f` by `(1, k⁻ᵀ)` is `x ↦ f(x k)`, with `k`
-reindexed by `σ`. -/
-private theorem compactlySupportedRep_comp_rowReading [IsTopologicalRing R] [Fintype a]
-    [DecidableEq a] [Fintype b] [DecidableEq b] [Fintype n] [DecidableEq n] (σ : b ⊕ a ≃ n)
-    (k : GL n R) (f : LocallyConstant.compactlySupported ℂ (a × n → R) ℂ) :
-    (fun x ↦ f.val (rowReading σ (x * (GeneralLinearGroup.reindex R σ.symm k).val))) =
-      fun x ↦ (compactlySupportedRep ℂ (GL (a × n) R) _ ℂ
-        (kroneckerHom (1, inverseTranspose k)) f).val (rowReading σ x) := by
-  funext x
-  rw [compactlySupportedRep_apply_coe, kroneckerHom_inv_smul_rowReading]
+variable {R a b n : Type*} [TopologicalSpace R] [CommRing R]
 
 /-- Translating a column datum by `(k, 1)` translates its reading by `k` reindexed by `σ`, so that
 same-section pairs read along `σ` are stable under these translations. -/
@@ -372,7 +271,7 @@ variable [DecidableEq (InfinitePlace E)] {X : FramedHermitianSpace E s}
   {V : FramedHermitianSpace E t} {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
   [MeasurableSpace (adelicUnitaryGroup E t)] [OpensMeasurableSpace (adelicUnitaryGroup E t)]
   [MeasurableMul₂ (adelicUnitaryGroup E t)] {μ : Measure (adelicUnitaryGroup E t)}
-  [Countable V.rationalPoints] [SFinite μ] [μ.IsMulRightInvariant]
+  [SFinite μ] [μ.IsMulRightInvariant]
   [SMulInvariantMeasure V.rationalPoints (adelicUnitaryGroup E t) μ]
   [HasOrbitCutoff (Measure.count : Measure V.rationalPoints) (adelicUnitaryGroup E t)]
   {θ : W.spaceOfData (pairSigns t s) →L[ℂ] ℂ} (hθ : IsLatticeInvariant (X.hom V).rationalVectors θ)
@@ -455,8 +354,8 @@ private theorem exists_linearMap_rowCharacter_smul (h : Φ.HasWeightTamePart e �
           Λ Φ) ∧
       ∀ f : LocallyConstant.compactlySupported ℂ
           (a × n → ∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) ℂ,
-        (∀ x, f.val (rowReading σ x) ≠ 0 → xᵀ ∈ unimodularFrames _ (b ⊕ a) a) →
-        Λ (fun x ↦ f.val (rowReading σ x)) =
+        (∀ x, f.val (rowReadingHomeomorph σ x) ≠ 0 → xᵀ ∈ unimodularFrames _ (b ⊕ a) a) →
+        Λ (fun x ↦ f.val (rowReadingHomeomorph σ x)) =
           W.thetaLarge h₄ h₇ (circleNormOneAutomorphicCharacter ν hν) S.finite_toSet
             (indicatorOne_mul_star_eq_zero_iff.2 hS) hθ μ v f := by
   obtain ⟨ΛL, hΛL⟩ := W.exists_linearMap_eq_thetaLarge h₄ h₇
@@ -468,39 +367,39 @@ private theorem exists_linearMap_rowCharacter_smul (h : Φ.HasWeightTamePart e �
     (LocallyConstant.compactlySupported ℂ _ ℂ).subtype
   obtain ⟨J', hJ'⟩ := J.exists_leftInverse_of_injective
     (LinearMap.ker_eq_bot.mpr LocallyConstant.compactlySupported.coeFn_injective)
-  let F := (LocallyConstant.compactlySupported.congrLeftₗ ℂ ℂ
-    (rowReading (R := ∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E)
-      σ)).toLinearMap
+  let F := (LocallyConstant.compactlySupported.congrLeftₗ ℂ ℂ (rowReadingHomeomorph (k := a)
+    (A := ∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) σ)).toLinearMap
   -- On row data vanishing unless `xᵀ` has a left inverse, `ΛL ∘ F ∘ J'` is the theta integral.
   have hΛ (f : LocallyConstant.compactlySupported ℂ
       (a × n → ∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) ℂ)
-      (hf : ∀ x, f.val (rowReading σ x) ≠ 0 → xᵀ ∈ unimodularFrames _ (b ⊕ a) a) :
-      (ΛL ∘ₗ F ∘ₗ J') (fun x ↦ f.val (rowReading σ x)) = W.thetaLarge h₄ h₇
+      (hf : ∀ x, f.val (rowReadingHomeomorph σ x) ≠ 0 → xᵀ ∈ unimodularFrames _ (b ⊕ a) a) :
+      (ΛL ∘ₗ F ∘ₗ J') (fun x ↦ f.val (rowReadingHomeomorph σ x)) = W.thetaLarge h₄ h₇
         (circleNormOneAutomorphicCharacter ν hν) S.finite_toSet
         (indicatorOne_mul_star_eq_zero_iff.2 hS) hθ μ v f := by
-    have hJf : J ((LocallyConstant.compactlySupported.congrLeftₗ ℂ ℂ (rowReading σ)).symm f) =
-        fun x ↦ f.val (rowReading σ x) := by
+    have hJf : J ((LocallyConstant.compactlySupported.congrLeftₗ ℂ ℂ
+        (rowReadingHomeomorph σ)).symm f) = fun x ↦ f.val (rowReadingHomeomorph σ x) := by
       funext x
       rw [LinearMap.comp_apply, FunLike.coeLinearMap_apply, Submodule.subtype_apply,
         LocallyConstant.compactlySupported.congrLeftₗ_symm,
         LocallyConstant.compactlySupported.congrLeftₗ_apply, Homeomorph.symm_symm]
     rw [← hJf, LinearMap.comp_apply, LinearMap.comp_apply, ← LinearMap.comp_apply J' J, hJ',
       LinearMap.id_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
-    refine hΛL _ fun x hx ↦ exists_mul_transpose_eq_one_of_rowReading σ (hf _ ?_)
+    refine hΛL _ fun x hx ↦ mem_unimodularFrames_iff.mp
+      ((transpose_rowReadingHomeomorph_symm_mem_unimodularFrames_iff σ).mp (hf _ ?_))
     rwa [Homeomorph.apply_symm_apply]
   refine ⟨ΛL ∘ₗ F ∘ₗ J', fun g Φ hl hc hs ↦ ?_, hΛ⟩
-  obtain ⟨f, rfl⟩ := exists_eq_comp_rowReading σ hl hc
+  obtain ⟨f, rfl⟩ := exists_eq_comp_rowReadingHomeomorph ℂ σ hl hc
   -- `x ↦ f(g x)` is the translate of `f` by `(g⁻¹, 1)`, which vanishes unless `xᵀ` has a left
   -- inverse.
   have hsg (x) (hx : (compactlySupportedRep ℂ
       (GL (a × n) (∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E)) _ ℂ
-        (kroneckerHom (g⁻¹, 1)) f).val (rowReading σ x) ≠ 0) :
+        (kroneckerHom (g⁻¹, 1)) f).val (rowReadingHomeomorph σ x) ≠ 0) :
       xᵀ ∈ unimodularFrames _ (b ⊕ a) a := by
-    rw [← congrFun (compactlySupportedRep_comp_rowReading_left σ g f) x] at hx
+    rw [← congrFun (comp_rowReadingHomeomorph_mul_left σ g f) x] at hx
     have := mul_units_mem_unimodularFrames (hs _ hx) (inverseTranspose g)
     rwa [coe_inverseTranspose, ← transpose_mul, ← Matrix.mul_assoc, ← Units.val_mul,
       inv_mul_cancel, Units.val_one, Matrix.one_mul] at this
-  rw [compactlySupportedRep_comp_rowReading_left, hΛ _ hsg, hΛ f hs,
+  rw [comp_rowReadingHomeomorph_mul_left, hΛ _ hsg, hΛ f hs,
     W.thetaLarge_eq_rowCharacter_smul h₄ h₇ hθ v h hν hS f g, GeneralLinearGroup.val_det_apply]
 
 /-- **Translating same-section pairs on the side of `X`.** Let `T Ψ = Λ Φ` on the same-section
@@ -524,15 +423,15 @@ private theorem apply_colReading_compactlySupportedRep [DecidableEq b]
       (W.rowCharacter S ν (Fintype.card n / 2) (Fintype.card n)) r r' → T Ψ = Λ Φ)
     (hΛ : ∀ f : LocallyConstant.compactlySupported ℂ
         (a × n → ∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) ℂ,
-      (∀ x, f.val (rowReading σ x) ≠ 0 → xᵀ ∈ unimodularFrames _ (b ⊕ a) a) →
-      Λ (fun x ↦ f.val (rowReading σ x)) = W.thetaLarge h₄ h₇
+      (∀ x, f.val (rowReadingHomeomorph σ x) ≠ 0 → xᵀ ∈ unimodularFrames _ (b ⊕ a) a) →
+      Λ (fun x ↦ f.val (rowReadingHomeomorph σ x)) = W.thetaLarge h₄ h₇
         (circleNormOneAutomorphicCharacter ν hν) S.finite_toSet
         (indicatorOne_mul_star_eq_zero_iff.2 hS) hθ μ v f)
     {f : LocallyConstant.compactlySupported ℂ
       (a × n → ∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) ℂ}
     {Ψ : LocallyConstant.compactlySupported ℂ
       (n × b → ∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) ℂ}
-    (hp : (fun x ↦ f.val (rowReading σ x), colReading ℂ ℂ σ Ψ) ∈ sameSectionPairs
+    (hp : (fun x ↦ f.val (rowReadingHomeomorph σ x), colReading ℂ ℂ σ Ψ) ∈ sameSectionPairs
       (W.rowCharacter S ν (Fintype.card n / 2) (Fintype.card n)) r r')
     {g : finiteAdelicUnitaryGroup E n}
     (hg : g ∈ finiteAdelicUnitaryGroup.integralOn E n
@@ -549,7 +448,7 @@ private theorem apply_colReading_compactlySupportedRep [DecidableEq b]
   have hs := (mem_sameSectionPairs_iff.mp hp).2.2.1
   have hp' := translate_mem_sameSectionPairs σ hp
     (GeneralLinearGroup.map (restrictAt E (S : Set _)) (g : GL n 𝔸ᶠ[E]))
-  rw [compactlySupportedRep_comp_rowReading] at hp'
+  rw [comp_rowReadingHomeomorph_mul_right] at hp'
   have hdet : (GeneralLinearGroup.reindex _ σ.symm (GeneralLinearGroup.map
       (restrictAt E (S : Set _)) (g : GL n 𝔸ᶠ[E]))).val.det = GeneralLinearGroup.det
         (GeneralLinearGroup.map (restrictAt E (S : Set _)) (g : GL n 𝔸ᶠ[E])) := by
@@ -558,7 +457,7 @@ private theorem apply_colReading_compactlySupportedRep [DecidableEq b]
     W.rowCharacter_mul_thetaLarge h₄ h₇ hθ v h hν hS σ f hg x, hT _ _ hp, hΛ f hs]
   -- the translate vanishes unless `xᵀ` has a left inverse
   intro y hy
-  rw [← congrFun (compactlySupportedRep_comp_rowReading σ _ f) y] at hy
+  rw [← congrFun (comp_rowReadingHomeomorph_mul_right σ _ f) y] at hy
   obtain ⟨B, hB⟩ := hs _ hy
   exact ⟨B * _ᵀ, by rwa [transpose_mul, ← Matrix.mul_assoc] at hB⟩
 
@@ -599,11 +498,11 @@ private theorem exists_isEquivariantLift_eq_thetaLarge [DecidableEq b] (h : Φ.I
     exact ⟨fun ⟨Φ, _, hp, hΨ⟩ ↦ ⟨Φ, hΨ ▸ hp⟩, fun ⟨Φ, hp⟩ ↦ ⟨Φ, _, hp, rfl⟩⟩
   have hpair {Φ Ψ} (hp : (Φ, Ψ) ∈ sameSectionPairs
       (W.rowCharacter S ν (Fintype.card n / 2) (Fintype.card n)) r r') :
-      ∃ f, Φ = (fun x ↦ f.val (rowReading σ x)) ∧ T Ψ = W.thetaLarge h₄ h₇
+      ∃ f, Φ = (fun x ↦ f.val (rowReadingHomeomorph σ x)) ∧ T Ψ = W.thetaLarge h₄ h₇
         (circleNormOneAutomorphicCharacter ν h.apply_principal) S.finite_toSet
         (indicatorOne_mul_star_eq_zero_iff.2 h.conjPlace_notMem) hθ μ v f := by
     obtain ⟨hl, hc, hs, -⟩ := mem_sameSectionPairs_iff.mp hp
-    obtain ⟨f, rfl⟩ := exists_eq_comp_rowReading σ hl hc
+    obtain ⟨f, rfl⟩ := exists_eq_comp_rowReadingHomeomorph ℂ σ hl hc
     exact ⟨f, rfl, (hT _ _ hp).trans (hΛf f hs)⟩
   refine ⟨M, T ∘ₗ colReading ℂ ℂ σ, ⟨fun hΨ y hy ↦ ?_, fun hΨ ↦ ?_, fun hΨ _ _ ↦ ?_,
     fun hΨ g hg x ↦ ?_⟩, fun f f' hm ↦ ?_⟩
@@ -613,7 +512,9 @@ private theorem exists_isEquivariantLift_eq_thetaLarge [DecidableEq b] (h : Φ.I
     obtain ⟨f, rfl, hf⟩ := hpair hp
     rw [LinearMap.comp_apply, hf]
     refine W.isAutomorphicFunction_thetaLarge h₄ h₇ _ _ _ hθ μ h.nonempty hv fun x hx ↦
-      exists_mul_transpose_eq_one_of_rowReading σ ((mem_sameSectionPairs_iff.mp hp).2.2.1 _ ?_)
+      mem_unimodularFrames_iff.mp <|
+        (transpose_rowReadingHomeomorph_symm_mem_unimodularFrames_iff σ).mp
+          ((mem_sameSectionPairs_iff.mp hp).2.2.1 _ ?_)
     rwa [Homeomorph.apply_symm_apply]
   · obtain ⟨Φ, hp⟩ := hM.1 hΨ
     exact hM.2 ⟨_, translate_mem_sameSectionPairs σ hp _⟩
@@ -626,9 +527,7 @@ private theorem exists_isEquivariantLift_eq_thetaLarge [DecidableEq b] (h : Φ.I
     rw [← funext (colReading_apply σ f')] at hm
     have hp := hm.mem_sameSectionPairs (readsAt_restrictAt S.finite_toSet).isOpen
       (readsAt_restrictAt S.finite_toSet).isCompact hχ (isLocallyConstant_colReading σ f') hr hr'
-    have hf : (fun x ↦ f.val fun p ↦ x p.1 (σ.symm p.2)) = fun x ↦ f.val (rowReading σ x) :=
-      funext fun x ↦ by rw [rowReading_apply]
-    rw [hf] at hp
+    simp only [← rowReadingHomeomorph_apply] at hp
     exact ⟨hM.2 ⟨_, hp⟩, (hT _ _ hp).trans (hΛf f (mem_sameSectionPairs_iff.mp hp).2.2.1)⟩
 
 end Translate
@@ -648,7 +547,7 @@ theorem exists_isEquivariantLift_eq_thetaSmall [DecidableEq (InfinitePlace E)] [
     (hθ : IsLatticeInvariant (X.hom U).rationalVectors θ)
     [MeasurableSpace (adelicUnitaryGroup E u)] [OpensMeasurableSpace (adelicUnitaryGroup E u)]
     [MeasurableMul₂ (adelicUnitaryGroup E u)] (μ : Measure (adelicUnitaryGroup E u))
-    [Countable U.rationalPoints] [SFinite μ] [μ.IsMulRightInvariant]
+    [SFinite μ] [μ.IsMulRightInvariant]
     [SMulInvariantMeasure U.rationalPoints (adelicUnitaryGroup E u) μ]
     [HasOrbitCutoff (Measure.count : Measure U.rationalPoints) (adelicUnitaryGroup E u)]
     [IsFiniteMeasure (U.rationalPoints.cutoffMeasure μ)]
@@ -689,7 +588,7 @@ theorem exists_isEquivariantLift_eq_thetaLarge_sub_smul [DecidableEq (InfinitePl
     (hθV : IsLatticeInvariant (X.hom V).rationalVectors θV)
     [MeasurableSpace (adelicUnitaryGroup E t)] [OpensMeasurableSpace (adelicUnitaryGroup E t)]
     [MeasurableMul₂ (adelicUnitaryGroup E t)] (μV : Measure (adelicUnitaryGroup E t))
-    [Countable V.rationalPoints] [SFinite μV] [μV.IsMulRightInvariant]
+    [SFinite μV] [μV.IsMulRightInvariant]
     [SMulInvariantMeasure V.rationalPoints (adelicUnitaryGroup E t) μV]
     [HasOrbitCutoff (Measure.count : Measure V.rationalPoints) (adelicUnitaryGroup E t)]
     [IsFiniteMeasure (V.rationalPoints.cutoffMeasure μV)]
@@ -697,7 +596,7 @@ theorem exists_isEquivariantLift_eq_thetaLarge_sub_smul [DecidableEq (InfinitePl
     (hθU : IsLatticeInvariant (X.hom U).rationalVectors θU)
     [MeasurableSpace (adelicUnitaryGroup E u)] [OpensMeasurableSpace (adelicUnitaryGroup E u)]
     [MeasurableMul₂ (adelicUnitaryGroup E u)] (μU : Measure (adelicUnitaryGroup E u))
-    [Countable U.rationalPoints] [SFinite μU] [μU.IsMulRightInvariant]
+    [SFinite μU] [μU.IsMulRightInvariant]
     [SMulInvariantMeasure U.rationalPoints (adelicUnitaryGroup E u) μU]
     [HasOrbitCutoff (Measure.count : Measure U.rationalPoints) (adelicUnitaryGroup E u)]
     [IsFiniteMeasure (U.rationalPoints.cutoffMeasure μU)]

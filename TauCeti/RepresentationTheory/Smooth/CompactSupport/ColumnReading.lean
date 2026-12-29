@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Kronecker
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Basic
 public import TauCeti.RepresentationTheory.Smooth.CompactSupport
 public import TauCeti.Topology.Instances.Matrix
 
@@ -16,13 +17,14 @@ public import TauCeti.Topology.Instances.Matrix
 Let `A` be a commutative topological ring and `e : m ≃ n` an equivalence of finite index sets. A
 locally constant function `Ψ` with compact support on `Aⁿˣᵏ`, written as functions on `n × k`, reads
 along `e` as the function `y ↦ Ψ((i, j) ↦ y (e⁻¹ i) j)` of the `m × k` matrices `y` over `A`. This
-is an injective linear map with locally constant values (`TauCeti.colReading`). It carries the
-translation by `(g, 1)`, for `g ∈ GL_n(A)`, to the translation by `g` reindexed by `e`
-(`TauCeti.colReading_compactlySupportedRep`).
+is an injective linear map (`TauCeti.colReading`), and the reading of `Ψ` is again locally constant
+with compact support. It carries the translation by `(g, 1)`, for `g ∈ GL_n(A)`, to the translation
+by `g` reindexed by `e` (`TauCeti.colReading_compactlySupportedRep`).
 
 The case `e : b ⊕ a ≃ n` with `k = b` turns functions of `n × b` matrices into functions of the
 first columns of `(b ⊕ a) × (b ⊕ a)` matrices, as matched functions (`Subring.AreMatrixPartners`)
-require.
+require. The other member of a matched pair, a function of the last rows, is read along the columns
+by `TauCeti.rowReadingHomeomorph`.
 
 ## Main definitions
 
@@ -31,7 +33,10 @@ require.
 ## Main results
 
 * `TauCeti.colReading_injective`: the reading is injective.
-* `TauCeti.isLocallyConstant_colReading`: its values are locally constant.
+* `TauCeti.isLocallyConstant_colReading`, `TauCeti.hasCompactSupport_colReading`: its values are
+  locally constant with compact support.
+* `TauCeti.mem_unimodularFrames_of_colReading`: if the reading vanishes off the matrices with a left
+  inverse, then so does the function.
 * `TauCeti.colReading_compactlySupportedRep`: it is equivariant for left multiplication by
   invertible matrices.
 -/
@@ -72,6 +77,28 @@ theorem isLocallyConstant_colReading (e : m ≃ n)
     IsLocallyConstant (colReading R M e Ψ) := by
   rw [funext (colReading_apply e Ψ)]
   exact Ψ.val.isLocallyConstant.comp_continuous (by fun_prop)
+
+/-- The reading of a function with compact support has compact support. -/
+theorem hasCompactSupport_colReading (e : m ≃ n)
+    (Ψ : LocallyConstant.compactlySupported R (n × k → A) M) :
+    HasCompactSupport (colReading R M e Ψ) := by
+  let h : Matrix m k A ≃ₜ (n × k → A) :=
+    { toFun y p := y (e.symm p.1) p.2
+      invFun v := Matrix.of fun i j ↦ v (e i, j)
+      left_inv y := by ext; simp
+      right_inv v := by ext; simp
+      continuous_toFun := by fun_prop
+      continuous_invFun := by fun_prop }
+  rw [funext (colReading_apply e Ψ)]
+  exact (LocallyConstant.mem_compactlySupported.1 Ψ.property).comp_homeomorph h
+
+/-- If the reading of `Ψ` along `e` vanishes off the matrices with a left inverse, then so does
+`Ψ`. -/
+theorem mem_unimodularFrames_of_colReading {A : Type*} [Ring A] [TopologicalSpace A] [Fintype m]
+    [Fintype n] [DecidableEq k] (e : m ≃ n) {Ψ : LocallyConstant.compactlySupported R (n × k → A) M}
+    (hΨ : ∀ Y, colReading R M e Ψ Y ≠ 0 → Y ∈ unimodularFrames A m k) {y : n × k → A}
+    (hy : Ψ.val y ≠ 0) : Matrix.of (Function.curry y) ∈ unimodularFrames A n k :=
+  (submatrix_equiv_id_mem_unimodularFrames_iff e).mp (hΨ _ (by simpa using hy))
 
 /-- **The reading is equivariant.** Translating `Ψ` by `(g, 1)` translates its reading along `e` by
 `g` reindexed by `e`. -/
