@@ -240,7 +240,7 @@ theorem substSystem_mem_supported {s : Set ι} {r : κ → WordSeries ι R}
     (hp : ∀ u, (basisFreeMonoid R (ι ⊕ κ)).repr p u ≠ 0 → ∀ i, .inl i ∈ u.toList → i ∈ s) :
     substSystem r p ∈ supported R s := by
   rw [substSystem_def]
-  refine FreeAlgebra.lift_mem fun u hu => ?_
+  refine p.lift_mem fun u hu => ?_
   rintro (i | j) ha
   · exact X_mem_supported_of_mem (hp u hu i ha)
   · exact hr j

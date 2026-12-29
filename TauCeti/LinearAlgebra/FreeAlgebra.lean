@@ -98,8 +98,8 @@ theorem basisFreeMonoid_repr_lift_ι {S : Type*} [CommSemiring S] [Algebra R S]
 
 /-- The value of a noncommutative polynomial at a family `F` lies in every subalgebra that contains
 `F x` for all letters `x` of the words with nonzero coefficient. -/
-theorem lift_mem {A : Type*} [Semiring A] [Algebra R A] {S : Subalgebra R A} {F : X → A}
-    {f : FreeAlgebra R X}
+theorem lift_mem {A : Type*} [Semiring A] [Algebra R A] (f : FreeAlgebra R X)
+    {S : Subalgebra R A} {F : X → A}
     (h : ∀ w, (basisFreeMonoid R X).repr f w ≠ 0 → ∀ x ∈ w.toList, F x ∈ S) :
     lift R F f ∈ S := by
   rw [← (basisFreeMonoid R X).linearCombination_repr f, Finsupp.linearCombination_apply,

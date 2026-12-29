@@ -285,7 +285,7 @@ end IsAlgebraicSeries
 theorem isAlgebraicSeries_freeAlgebra_lift {F : κ → WordSeries ι R}
     (hF : ∀ k, IsAlgebraicSeries (F k)) (q : FreeAlgebra R κ) :
     IsAlgebraicSeries (FreeAlgebra.lift R F q) :=
-  FreeAlgebra.lift_mem (S := algebraicSubalgebra R ι) fun _ _ k _ => hF k
+  q.lift_mem (S := algebraicSubalgebra R ι) fun _ _ k _ => hF k
 
 /-- Substituting algebraic series for the unknowns of a polynomial gives an algebraic series. -/
 theorem isAlgebraicSeries_substSystem {r : κ → WordSeries ι R} (hr : ∀ k, IsAlgebraicSeries (r k))
