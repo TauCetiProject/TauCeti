@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.LocalField.Haar.BlockScalarModulus
 public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.RepresentationTheory.Smooth.Jacquet.BlockExponent
 import TauCeti.Analysis.Normed.Ring.CompactMonoid
-import TauCeti.GroupTheory.Perm.AdjacentSwap.Sort
 import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
 import TauCeti.NumberTheory.LocalField.Uniformizer
 import TauCeti.RepresentationTheory.Smooth.Character
@@ -54,9 +53,14 @@ and the condition is a consequence of the unitarity of the central character.
   `1` on the elements which are compact modulo the centre.
 * `Representation.SatisfiesStrictCasselmanCriterion.isTempered`: the strict criterion implies
   temperedness.
-* `Representation.isTempered_iff_forall_monotone`: standard parabolic subgroups suffice.
+* `Representation.isTempered_iff_forall_monotone`,
+  `Representation.satisfiesStrictCasselmanCriterion_iff_forall_monotone`: standard parabolic
+  subgroups suffice.
 * `Representation.isTempered_iff_of_subsingleton`,
-  `Representation.isTempered_ofLinearCharacter_iff`: for `GL₁` only the central character matters.
+  `Representation.satisfiesStrictCasselmanCriterion_iff_of_subsingleton`,
+  `Representation.isTempered_ofLinearCharacter_iff`,
+  `Representation.satisfiesStrictCasselmanCriterion_ofLinearCharacter_iff`: for `GL₁` only the
+  central character matters.
 * `Representation.not_isTempered_of_isTrivial`: a nonzero trivial representation of `GL_n` is not
   tempered if `n ≥ 2`.
 
@@ -184,6 +188,18 @@ theorem IsTempered.norm_div_sqrt_le_one (h : ρ.IsTempered) {r : ℕ} {b : m →
     (ha : a ∈ blockNegativeCone F b) : ‖(χ a : ℂ)‖ / √(blockScalarModulus F b a : ℝ) ≤ 1 :=
   div_le_one_of_le₀ (Real.le_sqrt_of_sq_le (h.norm_sq_le b χ hχ a ha)) (Real.sqrt_nonneg _)
 
+/-- The normalised form of Casselman's strict criterion: an exponent divided by the square root of
+the modulus character has absolute value less than `1` on the negative cone, away from the elements
+which are compact modulo the centre. -/
+theorem SatisfiesStrictCasselmanCriterion.norm_div_sqrt_lt_one
+    (h : ρ.SatisfiesStrictCasselmanCriterion) {r : ℕ} {b : m → Fin r} {χ : (Fin r → Fˣ) →* ℂˣ}
+    (hχ : IsBlockExponent ρ b χ) {a : Fin r → Fˣ} (ha : a ∈ blockNegativeCone F b)
+    (ha' : ∃ i j, normalizedAbsoluteValue F (a (b i) : F) ≠
+      normalizedAbsoluteValue F (a (b j) : F)) :
+    ‖(χ a : ℂ)‖ / √(blockScalarModulus F b a : ℝ) < 1 :=
+  (div_lt_one (Real.sqrt_pos.2 (by exact_mod_cast blockScalarModulus_pos a))).2
+    (Real.lt_sqrt_of_sq_lt (h.norm_sq_lt b χ hχ a ha ha'))
+
 /-- **Exponents are unitary on the elements which are compact modulo the centre.** Let `χ` be an
 exponent of a smooth representation with unitary central character. If the values of `a` at the
 ranks which occur have equal absolute values, then `|χ a| = 1`. -/
@@ -225,19 +241,29 @@ theorem HasUnitaryCentralCharacter.norm_exponent_eq_one [IsSmooth ρ]
       (⟨χ.comp U.subtype, hχc.comp continuous_subtypeVal⟩ : U →ₜ* ℂˣ) ⟨u, huU⟩
     rw [hau, Units.val_mul, norm_mul, hu1, hχ.apply_const (hω c), hω1, mul_one]
 
-/-- **Standard parabolic subgroups suffice**: for a linear order on the indices, temperedness can be
-checked on the monotone rankings, whose block upper triangular subgroups contain the upper
-triangular subgroup. -/
-theorem isTempered_iff_forall_monotone [LinearOrder m] : ρ.IsTempered ↔
+/-- **Standard parabolic subgroups suffice**: for a partial order on the indices, temperedness can
+be checked on the monotone rankings. For a linear order, these are the rankings whose block upper
+triangular subgroups contain the upper triangular subgroup. -/
+theorem isTempered_iff_forall_monotone [PartialOrder m] : ρ.IsTempered ↔
     ρ.IsAdmissible ∧ ρ.HasUnitaryCentralCharacter ∧ ∀ ⦃r : ℕ⦄ (b : m → Fin r), Monotone b →
       ∀ χ : (Fin r → Fˣ) →* ℂˣ, IsBlockExponent ρ b χ → ∀ a ∈ blockNegativeCone F b,
-        ‖(χ a : ℂ)‖ ^ 2 ≤ blockScalarModulus F b a := by
-  refine ⟨fun h ↦ ⟨h.toIsAdmissible, h.hasUnitaryCentralCharacter, fun r b _ ↦ h.norm_sq_le b⟩,
-    fun ⟨h, hω, hb⟩ ↦ ⟨h, hω, fun r b χ hχ a ha ↦ ?_⟩⟩
-  obtain ⟨e, he⟩ : ∃ e : Equiv.Perm m, Monotone (b ∘ e.symm) :=
-    (exists_monotone_of_covBy_swap b (fun _ ↦ True) ⟨1, True.intro⟩ (by simp)).elim
-      fun σ hσ ↦ ⟨σ.symm, hσ.2⟩
-  simpa using hb _ he χ (by simpa using hχ) a (by simpa using ha)
+        ‖(χ a : ℂ)‖ ^ 2 ≤ blockScalarModulus F b a :=
+  (isTempered_iff ρ).trans <| and_congr_right' <| and_congr_right' <| forall_congr' fun _ ↦
+    forall_isBlockExponent_iff_forall_monotone fun e b χ ↦ by simp
+
+/-- **Standard parabolic subgroups suffice for Casselman's strict criterion**: for a partial order
+on the indices, it can be checked on the monotone rankings. -/
+theorem satisfiesStrictCasselmanCriterion_iff_forall_monotone [PartialOrder m] :
+    ρ.SatisfiesStrictCasselmanCriterion ↔
+    ρ.IsAdmissible ∧ ρ.HasUnitaryCentralCharacter ∧ ∀ ⦃r : ℕ⦄ (b : m → Fin r), Monotone b →
+      ∀ χ : (Fin r → Fˣ) →* ℂˣ, IsBlockExponent ρ b χ → ∀ a ∈ blockNegativeCone F b,
+        (∃ i j, normalizedAbsoluteValue F (a (b i) : F) ≠
+          normalizedAbsoluteValue F (a (b j) : F)) →
+            ‖(χ a : ℂ)‖ ^ 2 < blockScalarModulus F b a :=
+  (satisfiesStrictCasselmanCriterion_iff ρ).trans <| and_congr_right' <| and_congr_right' <|
+    forall_congr' fun _ ↦ forall_isBlockExponent_iff_forall_monotone
+      fun e b χ h a ha ⟨i, j, hij⟩ ↦ by
+        simpa using h a (by simpa using ha) ⟨e i, e j, by simpa using hij⟩
 
 /-- **Casselman's strict criterion implies temperedness.** -/
 theorem SatisfiesStrictCasselmanCriterion.isTempered (h : ρ.SatisfiesStrictCasselmanCriterion) :
@@ -253,21 +279,38 @@ theorem SatisfiesStrictCasselmanCriterion.isTempered (h : ρ.SatisfiesStrictCass
       rw [h.hasUnitaryCentralCharacter.norm_exponent_eq_one hχ ha', blockScalarModulus_eq_one ha']
       simp
 
+/-- **A representation of `GL₁`** satisfies Casselman's strict criterion exactly when it is
+admissible with unitary central character: there are no proper parabolic subgroups. -/
+theorem satisfiesStrictCasselmanCriterion_iff_of_subsingleton [Subsingleton m] :
+    ρ.SatisfiesStrictCasselmanCriterion ↔ ρ.IsAdmissible ∧ ρ.HasUnitaryCentralCharacter :=
+  ⟨fun h ↦ ⟨h.toIsAdmissible, h.hasUnitaryCentralCharacter⟩, fun ⟨h, hω⟩ ↦
+    ⟨h, hω, fun _ _ _ _ _ _ ⟨i, j, hij⟩ ↦ absurd (by rw [Subsingleton.elim i j]) hij⟩⟩
+
 /-- **A representation of `GL₁`** is tempered exactly when it is admissible with unitary central
 character: there are no proper parabolic subgroups. -/
 theorem isTempered_iff_of_subsingleton [Subsingleton m] :
-    ρ.IsTempered ↔ ρ.IsAdmissible ∧ ρ.HasUnitaryCentralCharacter := by
-  refine ⟨fun h ↦ ⟨h.toIsAdmissible, h.hasUnitaryCentralCharacter⟩, fun ⟨h, hω⟩ ↦
-    SatisfiesStrictCasselmanCriterion.isTempered ⟨h, hω, fun r b χ _ a _ ⟨i, j, hij⟩ ↦ ?_⟩⟩
-  exact absurd (by rw [Subsingleton.elim i j]) hij
+    ρ.IsTempered ↔ ρ.IsAdmissible ∧ ρ.HasUnitaryCentralCharacter :=
+  ⟨fun h ↦ ⟨h.toIsAdmissible, h.hasUnitaryCentralCharacter⟩, fun h ↦
+    (satisfiesStrictCasselmanCriterion_iff_of_subsingleton.2 h).isTempered⟩
 
 /-- **A character of `GL₁`** is tempered exactly when it is smooth and unitary. -/
+@[simp]
 theorem isTempered_ofLinearCharacter_iff [Subsingleton m] {χ : GL m F →* ℂˣ} :
     (ofLinearCharacter χ).IsTempered ↔ IsSmoothCharacter χ ∧
       ∀ z, ‖(χ (GeneralLinearGroup.scalar m z) : ℂ)‖ = 1 := by
   rw [isTempered_iff_of_subsingleton, hasUnitaryCentralCharacter_ofLinearCharacter_iff,
     ← isSmooth_ofLinearCharacter_iff]
   exact and_congr_left' ⟨fun _ ↦ inferInstance, fun _ ↦ inferInstance⟩
+
+/-- **A character of `GL₁`** satisfies Casselman's strict criterion exactly when it is smooth and
+unitary. -/
+@[simp]
+theorem satisfiesStrictCasselmanCriterion_ofLinearCharacter_iff [Subsingleton m]
+    {χ : GL m F →* ℂˣ} :
+    (ofLinearCharacter χ).SatisfiesStrictCasselmanCriterion ↔ IsSmoothCharacter χ ∧
+      ∀ z, ‖(χ (GeneralLinearGroup.scalar m z) : ℂ)‖ = 1 := by
+  rw [satisfiesStrictCasselmanCriterion_iff_of_subsingleton, ← isTempered_iff_of_subsingleton,
+    isTempered_ofLinearCharacter_iff]
 
 /-- **The trivial representation of `GL_n` is not tempered** if `n ≥ 2`. -/
 theorem not_isTempered_of_isTrivial [Nontrivial m] [Nontrivial V] [ρ.IsTrivial] :

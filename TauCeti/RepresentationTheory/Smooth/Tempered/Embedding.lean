@@ -48,12 +48,17 @@ The same statements are proved for Casselman's strict criterion.
 * `Representation.isIotaTempered_iff`,
   `Representation.satisfiesIotaStrictCasselmanCriterion_iff`: the criteria in terms of the
   central character and the exponents of `ρ` itself.
+* `Representation.isIotaTempered_iff_forall_monotone`,
+  `Representation.satisfiesIotaStrictCasselmanCriterion_iff_forall_monotone`,
+  `Representation.hasWeilExponents_iff_forall_monotone`: standard parabolic subgroups suffice.
 * `Representation.HasWeilExponents.isIotaTempered_iff`,
   `Representation.HasWeilExponents.satisfiesIotaStrictCasselmanCriterion_iff`: independence of the
   embedding for representations with Weil exponents over an algebraically closed field.
 * `Representation.HasWeilExponents.isAbsolutelyTempered_iff`: such a representation is absolutely
   tempered as soon as it is `ι`-tempered for one `ι`.
-* `Representation.isIotaTempered_ofLinearCharacter_iff`: the case of characters of `GL₁`.
+* `Representation.isIotaTempered_ofLinearCharacter_iff`,
+  `Representation.satisfiesIotaStrictCasselmanCriterion_ofLinearCharacter_iff`: the case of
+  characters of `GL₁`.
 
 ## References
 
@@ -96,6 +101,14 @@ variable {ρ q}
 theorem Equiv.hasWeilExponents_iff {σ : Representation E (GL m F) W} (e : ρ.Equiv σ) :
     HasWeilExponents ρ q ↔ HasWeilExponents σ q := by
   simp only [hasWeilExponents_def, e.isBlockExponent_iff]
+
+/-- **Standard parabolic subgroups suffice**: for a partial order on the indices, the Weil condition
+on the exponents can be checked on the monotone rankings. -/
+theorem hasWeilExponents_iff_forall_monotone [PartialOrder m] : HasWeilExponents ρ q ↔
+    ∀ ⦃r : ℕ⦄ (b : m → Fin r), Monotone b → ∀ χ : (Fin r → Fˣ) →* Eˣ, IsBlockExponent ρ b χ →
+      ∀ a, ∃ n : ℤ, IsWeilNumber q n (χ a : E) :=
+  (hasWeilExponents_def ρ q).trans <| forall_congr' fun _ ↦
+    forall_isBlockExponent_iff_forall_monotone fun _ _ _ ↦ id
 
 /-- The values of Weil exponents have the same absolute value at any two embeddings. -/
 theorem HasWeilExponents.norm_apply_eq (h : HasWeilExponents ρ q) (ι ι' : E →+* ℂ) {r : ℕ}
@@ -241,8 +254,20 @@ theorem isIotaTempered_id_iff [Module ℂ V] {ρ : Representation ℂ (GL m F) V
   rw [isIotaTempered_def, ← Algebra.algebraMap_self]
   exact ρ.baseChangeAlgebraMapEquiv.isTempered_iff.symm.trans ρ.baseChangeSelfEquiv.isTempered_iff
 
+/-- For a complex representation, Casselman's strict criterion is the criterion at the identity
+embedding. -/
+@[simp]
+theorem satisfiesIotaStrictCasselmanCriterion_id_iff [Module ℂ V]
+    {ρ : Representation ℂ (GL m F) V} :
+    SatisfiesIotaStrictCasselmanCriterion (RingHom.id ℂ) ρ ↔
+      ρ.SatisfiesStrictCasselmanCriterion := by
+  rw [satisfiesIotaStrictCasselmanCriterion_def, ← Algebra.algebraMap_self]
+  exact ρ.baseChangeAlgebraMapEquiv.satisfiesStrictCasselmanCriterion_iff.symm.trans
+    ρ.baseChangeSelfEquiv.satisfiesStrictCasselmanCriterion_iff
+
 /-- **A character of `GL₁`** over `E` is `ι`-tempered exactly when it is smooth and its values have
 absolute value `1` at `ι`. -/
+@[simp]
 theorem isIotaTempered_ofLinearCharacter_iff [Subsingleton m] {χ : GL m F →* Eˣ} :
     IsIotaTempered ι (ofLinearCharacter χ) ↔ IsSmoothCharacter χ ∧
       ∀ z, ‖ι (χ (GeneralLinearGroup.scalar m z))‖ = 1 := by
@@ -256,6 +281,17 @@ theorem isIotaTempered_ofLinearCharacter_iff [Subsingleton m] {χ : GL m F →* 
   rw [e.isTempered_iff, isTempered_ofLinearCharacter_iff, isSmoothCharacter_iff, hker,
     ← isSmoothCharacter_iff]
   simp [hι]
+
+/-- **A character of `GL₁`** over `E` satisfies Casselman's strict criterion at `ι` exactly when it
+is smooth and its values have absolute value `1` at `ι`. -/
+@[simp]
+theorem satisfiesIotaStrictCasselmanCriterion_ofLinearCharacter_iff [Subsingleton m]
+    {χ : GL m F →* Eˣ} :
+    SatisfiesIotaStrictCasselmanCriterion ι (ofLinearCharacter χ) ↔ IsSmoothCharacter χ ∧
+      ∀ z, ‖ι (χ (GeneralLinearGroup.scalar m z))‖ = 1 := by
+  rw [satisfiesIotaStrictCasselmanCriterion_def,
+    satisfiesStrictCasselmanCriterion_iff_of_subsingleton, ← isTempered_iff_of_subsingleton,
+    ← isIotaTempered_def, isIotaTempered_ofLinearCharacter_iff]
 
 section Criterion
 
@@ -287,6 +323,32 @@ theorem satisfiesIotaStrictCasselmanCriterion_iff : SatisfiesIotaStrictCasselman
     isAdmissible_baseChangeAlong_iff, hasUnitaryCentralCharacter_baseChangeAlong_iff,
     forall_isBlockExponent_baseChangeAlong_iff, MonoidHom.comp_apply, Units.coe_map,
     MonoidHom.coe_ofClass]
+
+/-- **Standard parabolic subgroups suffice**: for a partial order on the indices, the criterion for
+`ι`-temperedness over an algebraically closed field `E` can be checked on the monotone rankings. -/
+theorem isIotaTempered_iff_forall_monotone [PartialOrder m] : IsIotaTempered ι ρ ↔
+    IsAdmissible ρ ∧
+    (∃ ω : Fˣ →* Eˣ, (∀ z v, ρ (GeneralLinearGroup.scalar m z) v = (ω z : E) • v) ∧
+      ∀ z, ‖ι (ω z)‖ = 1) ∧
+    ∀ ⦃r : ℕ⦄ (b : m → Fin r), Monotone b → ∀ χ : (Fin r → Fˣ) →* Eˣ, IsBlockExponent ρ b χ →
+      ∀ a ∈ blockNegativeCone F b, ‖ι (χ a)‖ ^ 2 ≤ blockScalarModulus F b a :=
+  isIotaTempered_iff.trans <| and_congr_right' <| and_congr_right' <| forall_congr' fun _ ↦
+    forall_isBlockExponent_iff_forall_monotone fun e b χ ↦ by simp
+
+/-- **Standard parabolic subgroups suffice for Casselman's strict criterion at `ι`**, over an
+algebraically closed field `E` and for a partial order on the indices. -/
+theorem satisfiesIotaStrictCasselmanCriterion_iff_forall_monotone [PartialOrder m] :
+    SatisfiesIotaStrictCasselmanCriterion ι ρ ↔ IsAdmissible ρ ∧
+    (∃ ω : Fˣ →* Eˣ, (∀ z v, ρ (GeneralLinearGroup.scalar m z) v = (ω z : E) • v) ∧
+      ∀ z, ‖ι (ω z)‖ = 1) ∧
+    ∀ ⦃r : ℕ⦄ (b : m → Fin r), Monotone b → ∀ χ : (Fin r → Fˣ) →* Eˣ, IsBlockExponent ρ b χ →
+      ∀ a ∈ blockNegativeCone F b, (∃ i j, normalizedAbsoluteValue F (a (b i) : F) ≠
+        normalizedAbsoluteValue F (a (b j) : F)) →
+          ‖ι (χ a)‖ ^ 2 < blockScalarModulus F b a :=
+  satisfiesIotaStrictCasselmanCriterion_iff.trans <| and_congr_right' <| and_congr_right' <|
+    forall_congr' fun _ ↦ forall_isBlockExponent_iff_forall_monotone
+      fun e b χ h a ha ⟨i, j, hij⟩ ↦ by
+        simpa using h a (by simpa using ha) ⟨e i, e j, by simpa using hij⟩
 
 variable [CharZero E] {q : ℝ}
 

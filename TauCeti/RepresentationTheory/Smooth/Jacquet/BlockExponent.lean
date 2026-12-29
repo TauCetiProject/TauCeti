@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.CentralTorus
 public import TauCeti.RepresentationTheory.BaseChange.Along
 public import TauCeti.RepresentationTheory.Smooth.Jacquet.Exponent
+import TauCeti.GroupTheory.Perm.AdjacentSwap.Sort
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal
 
 /-!
@@ -28,7 +29,9 @@ monotone rankings, whose parabolic subgroups are the standard ones, already give
 
 ## Main results
 
-* `Representation.isBlockExponent_comp_symm_iff`: exponents are unchanged by relabelling.
+* `Representation.isBlockExponent_comp_symm_iff`: exponents are unchanged by relabelling;
+  `Representation.forall_isBlockExponent_iff_forall_monotone` reduces a condition on all exponents
+  to the monotone rankings.
 * `Representation.IsBlockExponent.apply_const`: on scalar matrices every exponent is the central
   character; `Representation.isBlockExponent_const` identifies the central character with the
   exponent along a constant ranking.
@@ -93,6 +96,19 @@ theorem isBlockExponent_comp_symm_iff (e : Equiv.Perm m) :
   have hT (v : V) : T v = ρ (permutationGL e) v := by simp [T, asGroupHom_apply]
   simp only [hT, MonoidHom.comp_apply, Subgroup.subtype_apply, coe_reindex, ← mul_apply_eq_comp,
     ← map_mul, h]
+
+/-- **Standard parabolic subgroups suffice**: for a partial order on the indices, a condition on the
+exponents along all rankings which is unchanged by relabelling can be checked on the monotone
+rankings. For a linear order, these are the rankings whose block upper triangular subgroups contain
+the upper triangular subgroup. -/
+theorem forall_isBlockExponent_iff_forall_monotone [PartialOrder m]
+    {P : (m → α) → ((α → Fˣ) →* kˣ) → Prop}
+    (hP : ∀ (e : Equiv.Perm m) b χ, P (b ∘ e.symm) χ → P b χ) :
+    (∀ b χ, IsBlockExponent ρ b χ → P b χ) ↔
+      ∀ b, Monotone b → ∀ χ, IsBlockExponent ρ b χ → P b χ := by
+  refine ⟨fun h b _ ↦ h b, fun h b χ hχ ↦ ?_⟩
+  obtain ⟨σ, -, hσ⟩ := exists_monotone_of_covBy_swap b (fun _ ↦ True) ⟨1, True.intro⟩ (by simp)
+  exact hP σ.symm b χ (h _ hσ χ ((isBlockExponent_comp_symm_iff σ.symm).2 hχ))
 
 /-- The trivial character is an exponent of every nonzero representation with trivial action, along
 every ranking. -/
