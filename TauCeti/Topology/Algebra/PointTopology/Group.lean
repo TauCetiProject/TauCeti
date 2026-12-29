@@ -49,6 +49,8 @@ its adelic points.
 
 * `TauCeti.PointTopology.instContinuousMulWithConv`: the convolution product on the points of a
   bialgebra is continuous.
+* `TauCeti.PointTopology.instSeparatelyContinuousMulWithConv`: on points with values in the base
+  ring it is separately continuous for every topology on that ring.
 * `TauCeti.PointTopology.instContinuousInvWithConv`: the convolution inverse on the points of a
   Hopf algebra is continuous.
 * `TauCeti.PointTopology.isTopologicalGroup`: the points of a Hopf algebra form a topological
@@ -109,6 +111,28 @@ instance instContinuousMulWithConv : ContinuousMul (WithConv (H →ₐ[k] R)) wh
     · exact (continuous_eval_ofConv _).comp continuous_snd
 
 end Bialgebra
+
+section BaseRing
+
+variable [Bialgebra k H] [TopologicalSpace k]
+
+/-- The convolution product on the points of a bialgebra with values in the base ring `k` is
+separately continuous, for every topology on `k`: for fixed `g`, the values of `f * g` and `g * f`
+at `h` are values of `f` at elements of `H`. -/
+instance instSeparatelyContinuousMulWithConv :
+    SeparatelyContinuousMul (WithConv (H →ₐ[k] k)) where
+  continuous_const_mul {g} := continuous_withConv_iff.2 fun h ↦ by
+    refine (continuous_eval_ofConv
+      (∑ i ∈ (ℛ k h).index, g.ofConv ((ℛ k h).left i) • (ℛ k h).right i)).congr fun f ↦ ?_
+    rw [AlgHom.convMul_apply, ← (ℛ k h).eq]
+    simp
+  continuous_mul_const {g} := continuous_withConv_iff.2 fun h ↦ by
+    refine (continuous_eval_ofConv
+      (∑ i ∈ (ℛ k h).index, g.ofConv ((ℛ k h).right i) • (ℛ k h).left i)).congr fun f ↦ ?_
+    rw [AlgHom.convMul_apply, ← (ℛ k h).eq]
+    simp [mul_comm]
+
+end BaseRing
 
 section HopfAlgebra
 

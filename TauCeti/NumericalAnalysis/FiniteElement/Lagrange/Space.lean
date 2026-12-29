@@ -9,6 +9,8 @@ public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Element
 public import TauCeti.NumericalAnalysis.FiniteElement.Mesh
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Topology
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.NumericalAnalysis.FiniteElement.BoundaryFacet
 
 /-!
 # Global Lagrange finite element spaces
@@ -54,7 +56,8 @@ public section
 
 noncomputable section
 
-open Set Module
+open MeasureTheory Set Module
+open scoped ENNReal
 
 namespace TauCeti
 
@@ -117,6 +120,15 @@ theorem continuousOn_of_mem_lagrangeSpace {f : EuclideanSpace ℝ (Fin d) → �
   intro i
   obtain ⟨q, hq, heq⟩ := ((M.mem_lagrangeSpace_iff).mp hf).2 i
   exact (contDiff_of_mem_polynomialsDegLE (n := 0) hq).continuous.continuousOn.congr heq
+
+/-- A Lagrange function is in every `Lᵖ` of each closed cell. -/
+theorem memLp_closedInterior_of_mem_lagrangeSpace {f : EuclideanSpace ℝ (Fin d) → ℝ}
+    (hf : f ∈ M.lagrangeSpace k) (i : Fin M.numCells) (p : ℝ≥0∞) :
+    MemLp f p (volume.restrict (M.cell i).closedInterior) :=
+  ((M.continuousOn_of_mem_lagrangeSpace k hf).mono
+    (M.closedInterior_subset_domain i)).memLp_restrict_of_subset_isCompact
+      (M.cell i).isCompact_closedInterior (M.cell i).isClosed_closedInterior.measurableSet
+      Subset.rfl p
 
 /-- Every cell of a Lagrange function has a unique polynomial extension of degree at most
 `k` to the ambient space. -/
@@ -260,6 +272,21 @@ theorem globalNodes_subset_domain (hk : 0 < k) : M.globalNodes k ⊆ M.domain :=
   intro x hx
   obtain ⟨i, α, rfl⟩ := (M.mem_globalNodes k).mp hx
   exact M.closedInterior_subset_domain i ((M.cell i).node_mem_closedInterior hk α)
+
+variable {k} in
+/-- On a mesh with at most one cell, all nodes of degrees one through the dimension
+lie on the boundary. An interior node needs a positive weight at every vertex. -/
+theorem globalNodes_subset_frontier_of_subsingleton [Subsingleton (Fin M.numCells)]
+    (hk : 0 < k) (hkd : k ≤ d) : M.globalNodes k ⊆ frontier M.domain := by
+  have : NeZero d := ⟨by omega⟩
+  intro x hx
+  obtain ⟨i, α, rfl⟩ := (M.mem_globalNodes k).mp hx
+  obtain ⟨j, -, hj⟩ := Finset.exists_lt_of_sum_lt (s := Finset.univ)
+    (f := α.val) (g := fun _ ↦ 1) (by simpa [α.sum_eq] using Nat.lt_succ_of_le hkd)
+  have hb : M.IsBoundaryFacet i j :=
+    M.isBoundaryFacet_iff.mpr fun i' hne ↦ (hne (Subsingleton.elim i' i)).elim
+  exact hb.closedInterior_subset_frontier
+    (((M.cell i).node_mem_closedInterior_faceOpposite_iff hk α j).mpr (Nat.lt_one_iff.mp hj))
 
 /-- At positive degree, the local node sets of two cells coincide on their common closed-cell
 intersection. -/

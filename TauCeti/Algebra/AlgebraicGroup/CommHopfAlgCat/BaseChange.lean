@@ -9,6 +9,7 @@ import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.Algebra.Bialgebra.TensorProduct
 import TauCeti.RingTheory.Flat.Descent
+public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 
@@ -46,6 +47,8 @@ evaluated on `K`-algebras.
 * `CommHopfAlgCat.Hom.faithfullyFlat_of_faithfullyFlat_baseChangeMap`: faithful flatness of a
   morphism descends along a faithfully flat extension of the base ring.
 * `CommHopfAlgCat.baseChangeFunctor`: functorial base change on commutative Hopf algebras.
+* `CommHopfAlgCat.baseChangeAction`: the action of a monoid on the base change that extends an
+  action on the Hopf algebra.
 * `CommHopfAlgCat.baseChangeTowerIso` and `CommHopfAlgCat.baseChangeSelfIso`: base change
   composes in stages and is trivial along the identity. The tower comparison is natural by
   `CommHopfAlgCat.Hom.baseChangeTowerIso_hom_naturality`.
@@ -206,6 +209,30 @@ lemma baseChangeFunctor_obj (H : _root_.CommHopfAlgCat.{v} k) :
 lemma baseChangeFunctor_map {H L : _root_.CommHopfAlgCat.{v} k} (φ : H ⟶ L) :
     (baseChangeFunctor (K := K)).map φ = baseChangeMap (K := K) φ :=
   (rfl)
+
+section Action
+
+variable {H : _root_.CommHopfAlgCat.{v} k} {Θ : Type*} [Monoid Θ]
+
+variable (K) in
+/-- The action of `Θ` on the base change of `H` to `K` that extends an action on `H`. -/
+noncomputable def baseChangeAction (ρ : Θ →* Aut H) : Θ →* Aut (baseChange (K := K) H) :=
+  ((baseChangeFunctor (K := K)).mapAut H).comp ρ
+
+/-- An element `θ` acts on the base change by the scalar extension of its action on `H`. -/
+@[simp]
+theorem baseChangeAction_asIso_hom (ρ : Θ →* Aut H) (θ : Θ) :
+    (baseChangeAction K ρ θ).asIso.hom = baseChangeMap (ρ θ).asIso.hom :=
+  (rfl)
+
+/-- The inverse of the automorphism by which `θ` acts on the base change is the scalar extension of
+the inverse of `ρ θ`. -/
+@[simp]
+theorem baseChangeAction_asIso_inv (ρ : Θ →* Aut H) (θ : Θ) :
+    (baseChangeAction K ρ θ).asIso.inv = baseChangeMap (ρ θ).asIso.inv :=
+  (rfl)
+
+end Action
 
 /-- If a surjective coordinate map and its composite with a lift commute with base-change
 identifications, then the lift itself commutes with those identifications. -/

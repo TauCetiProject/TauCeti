@@ -38,6 +38,8 @@ integral generator that separates conjugates at primes above `2`.
 * `TauCeti.sq_one_add_div_two_sub_self`: the quadratic relation for the half-generator.
 * `TauCeti.isIntegral_one_add_div_two_of_sq_eq`: the half-generator is integral when
   `d ≡ 1 (mod 4)`.
+* `TauCeti.isIntegral_one_sub_div_four_of_sq_eq`: for integers `A`, `B` with `A ≡ 1 + B mod 4` and
+  `B` even, `(1 - (A + B x)) / 4` is integral when `d ≡ 1 (mod 4)` or `4 ∣ B`.
 * `NumberField.integralSqrt`: the packaging in `𝓞 K`, with
   `NumberField.algebraMap_integralSqrt` and `NumberField.integralSqrt_sq`.
 * `NumberField.minpoly_integralSqrt`: its minimal polynomial over `ℤ` is `X² - d`,
@@ -150,6 +152,24 @@ theorem isIntegral_one_add_div_two_of_sq_eq {K : Type*} [Field K] [CharZero K]
   · monicity!
   · simpa only [eval₂_sub, eval₂_pow, eval₂_X, eval₂_C, sub_eq_zero] using
       sq_one_add_div_two_sub_self hx hd
+
+/-- If `s² = a` and `A`, `B` are integers with `A ≡ 1 + B mod 4` and `B` even, then
+`(1 - (A + B s)) / 4` is an algebraic integer as soon as `a ≡ 1 mod 4` or `4 ∣ B`. -/
+theorem isIntegral_one_sub_div_four_of_sq_eq {F : Type*} [Field F] [CharZero F] {a A B : ℤ} {s : F}
+    (hs : s ^ 2 = algebraMap ℤ F a) (hAB : (A - 1 - B) % 4 = 0) (hB : B % 2 = 0)
+    (haB : a % 4 = 1 ∨ B % 4 = 0) : IsIntegral ℤ ((1 - (A + B * s)) / 4) := by
+  have hint (n : ℤ) : IsIntegral ℤ (n : F) := isIntegral_algebraMap
+  rcases haB with ha | hB4
+  · obtain ⟨m, rfl⟩ : ∃ m, B = 2 * m := ⟨B / 2, by omega⟩
+    obtain ⟨n, rfl⟩ : ∃ n, A = 4 * n + 1 + 2 * m := ⟨(A - 1 - 2 * m) / 4, by omega⟩
+    convert (hint (-n)).sub ((hint m).mul (isIntegral_one_add_div_two_of_sq_eq hs ha)) using 1
+    push_cast
+    ring
+  · obtain ⟨m, rfl⟩ : ∃ m, B = 4 * m := ⟨B / 4, by omega⟩
+    obtain ⟨n, rfl⟩ : ∃ n, A = 4 * n + 1 := ⟨(A - 1) / 4, by omega⟩
+    convert (hint (-n)).sub ((hint m).mul (.of_pow two_pos (hs ▸ isIntegral_algebraMap))) using 1
+    push_cast
+    ring
 
 end TauCeti
 
