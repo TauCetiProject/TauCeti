@@ -55,6 +55,8 @@ subgroup is proper (`QuotientGroup.isProperMap_mk_of_isCompact`).
   compact Hausdorff target, a continuous homomorphism is strict if and only if its range is closed.
 * `MonoidHom.isProperMap_iff_isStrictMap_and_isCompact_ker`: proper homomorphisms are the strict
   homomorphisms with compact kernel.
+* `MonoidHom.isProperMap_iff_isCompact_ker`: an open quotient homomorphism is proper if and
+  only if its kernel is compact, with no local compactness.
 * `TopologicalGroup.isSES_iff`: strict short exact sequences in terms of strict homomorphisms.
 
 ## References
@@ -137,6 +139,23 @@ theorem isProperMap_iff_isStrictMap_and_isCompact_ker [WeaklyLocallyCompactSpace
     rw [← TauCeti.QuotientGroup.kerLift_comp_mk f]
     exact (isStrictMap_iff_isClosedEmbedding_kerLift.mp hf).isProperMap.comp
       (QuotientGroup.isProperMap_mk_of_isCompact hk)
+
+omit [IsTopologicalGroup H] in
+/-- An open quotient homomorphism of topological groups is a proper map if and only if its kernel is
+compact. Neither group has to be locally compact or Hausdorff. -/
+@[to_additive /-- An open quotient homomorphism of topological additive groups is a proper map if
+and only if its kernel is compact. Neither group has to be locally compact or Hausdorff. -/]
+theorem isProperMap_iff_isCompact_ker (hf : IsOpenQuotientMap f) :
+    IsProperMap f ↔ IsCompact (f.ker : Set G) := by
+  refine ⟨fun h ↦ ?_, fun hk ↦ ?_⟩
+  · rw [coe_ker]
+    exact h.isCompact_preimage isCompact_singleton
+  · have h := MonoidHom.isStrictMap_iff_isEmbedding_kerLift.mp hf.isQuotientMap.isStrictMap
+    rw [← TauCeti.QuotientGroup.kerLift_comp_mk f]
+    refine (IsClosedEmbedding.isProperMap ⟨h, ?_⟩).comp
+      (QuotientGroup.isProperMap_mk_of_isCompact hk)
+    rw [TauCeti.QuotientGroup.range_kerLift, hf.surjective.range_eq]
+    exact isClosed_univ
 
 end MonoidHom
 
