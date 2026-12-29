@@ -348,37 +348,12 @@ end FiniteDeletion
 
 end Nat
 
-namespace TauCeti
-
-open Nat
-
-/-- A uniform bound on consecutive gaps of an infinite subset of the natural
-numbers gives a point in each of `(x-M,x]` and `(x,x+M]`. Only gaps starting in
-`[b,x]` are needed, provided that this interval contains a point of the set. -/
-theorem exists_mem_Ioc_of_nth_gap_le {P : ℕ → Prop} (hP : (Set.ofPred P).Infinite)
-    {b x M : ℝ} (hstart : ∃ r : ℕ, P r ∧ b ≤ r ∧ (r : ℝ) ≤ x)
-    (hgap : ∀ n : ℕ, b ≤ (nth P n : ℝ) → (nth P n : ℝ) ≤ x →
-      (nth P (n + 1) : ℝ) - nth P n ≤ M) :
-    (∃ p : ℕ, P p ∧ x - M < p ∧ (p : ℝ) ≤ x) ∧
-    (∃ q : ℕ, P q ∧ x < q ∧ (q : ℝ) ≤ x + M) := by
-  classical
-  obtain ⟨r, hr, hbr, hrx⟩ := hstart
-  obtain ⟨n, hn, hp', hq'⟩ := (nth_strictMono hP).tendsto_atTop.exists_le_lt_succ
-    (a := count P r) (x := ⌊x⌋₊) (by rw [nth_count hr]; exact le_floor hrx)
-  have hpx := (le_floor_iff ((cast_nonneg r).trans hrx)).mp hp'
-  have hxq : x < (nth P (n + 1) : ℝ) :=
-    (lt_floor_add_one x).trans_le (by exact_mod_cast hq')
-  have hp : b ≤ (nth P n : ℝ) :=
-    hbr.trans (cast_le.mpr ((nth_count hr).ge.trans (nth_monotone hP hn)))
-  have h := hgap n hp hpx
-  exact ⟨⟨_, nth_mem_of_infinite hP n, by linarith, hpx⟩,
-    ⟨_, nth_mem_of_infinite hP (n + 1), hxq, by linarith⟩⟩
-
+open Nat in
 /-- If an interval of length `K g(x)` contains more than `f(x)` primes for
 all sufficiently large `x`, a single larger constant works for all `x ≥ 2`,
 provided that `f` is increasing and `g` is bounded below by a positive constant
 there. Use the interval at the threshold to cover smaller starting points. -/
-theorem extend_primeCounting_lower {f g : ℝ → ℝ} {K c : ℝ}
+theorem MonotoneOn.extend_primeCounting_lower {f g : ℝ → ℝ} {K c : ℝ}
     (hf : MonotoneOn f (Set.Ici 2)) (hc : 0 < c) (hg : ∀ x : ℝ, 2 ≤ x → c ≤ g x)
     (hK : 0 < K)
     (h : ∀ᶠ x : ℝ in atTop, f x <
@@ -402,5 +377,3 @@ theorem extend_primeCounting_lower {f g : ℝ → ℝ} {K c : ℝ}
     refine (hf hx (hx.trans h₁) h₁).trans_lt ((hX X le_rfl).trans_le ?_)
     exact sub_le_sub (cast_le.mpr (monotone_primeCounting (floor_mono hB)))
       (cast_le.mpr (monotone_primeCounting (floor_mono h₁)))
-
-end TauCeti
