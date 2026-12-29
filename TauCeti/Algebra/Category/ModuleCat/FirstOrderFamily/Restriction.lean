@@ -74,8 +74,8 @@ variable {k : Type w} [CommRing k] {Λ : Type v} [Ring Λ] [Algebra k Λ] {R : C
 
 /-- Restriction of modules over `R ⊗[k] Λ` along the automorphism `1 + e D`, for a derivation `D` of
 `Λ` and an element `e` of `R` with `e * e = 0`. -/
--- The body is exposed because `toFirstOrderRestriction` and the comparison of maps with those of
--- `derivationLieAlgebra.firstOrderTransport` are only type-correct once the functor unfolds.
+-- The body is exposed because the comparison of maps with those of
+-- `derivationLieAlgebra.firstOrderTransport` is only type-correct once the functor unfolds.
 @[expose] noncomputable def firstOrderRestriction :
     ModuleCat.{u} (R ⊗[k] Λ) ⥤ ModuleCat.{u} (R ⊗[k] Λ) :=
   ModuleCat.restrictScalars (derivationLieAlgebra.firstOrderAlgEquiv e he
@@ -90,7 +90,7 @@ theorem firstOrderRestriction_def :
   rfl
 
 /-- The identity map from `Y` to its restriction along `1 + e D`, as an additive equivalence. -/
-@[expose] def toFirstOrderRestriction {Y : ModuleCat.{u} (R ⊗[k] Λ)} :
+def toFirstOrderRestriction {Y : ModuleCat.{u} (R ⊗[k] Λ)} :
     Y ≃+ (firstOrderRestriction he D).obj Y := AddEquiv.refl Y
 
 variable {he D}
@@ -196,6 +196,8 @@ variable {k : Type w} [CommRing k] {Λ : Type v} [Ring Λ] [Algebra k Λ] [Topol
 
 /-- `CommAlgCat.firstOrderRestriction` for families which are discrete over `Λ` and a continuous
 derivation `D`. -/
+-- The body is exposed because `discreteFirstOrderRestriction_map_hom` and the lemmas on
+-- `discreteReductionRestrictionIso` are only type-correct once the functor unfolds.
 @[expose] noncomputable def discreteFirstOrderRestriction {R : CommAlgCat.{u} k}
     {e : R} (he : e * e = 0) (hD : Continuous (D : Module.End k Λ)) :
     (relativeDiscreteModules.{u} k Λ R).FullSubcategory ⥤

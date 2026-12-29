@@ -235,6 +235,7 @@ variable {f : R ⟶ S} {e : R} (h : IsFirstOrderThickening f e)
 
 variable (Y) in
 /-- `CommAlgCat.IsFirstOrderThickening.shortComplex` in the category of discrete `Λ`-modules. -/
+-- The body is exposed for the same reason as that of `shortComplex`.
 @[expose, simps] noncomputable def discreteShortComplex :
     ShortComplex (discreteModules.{u} Λ).FullSubcategory where
   X₁ := (discreteReduction Λ f).obj Y
@@ -282,8 +283,9 @@ theorem discreteShortComplexMap_τ₃ (φ : Y ⟶ Z) :
 the category of discrete `Λ`-modules. -/
 theorem shortExact_discreteShortComplex (hY : IsFlatToFirstOrder h.mul_self Y.obj) :
     (h.discreteShortComplex Y).ShortExact :=
-  ShortExact.reflects_shortExact_of_faithful (discreteModules.{u} Λ).ι
-    ((h.shortExact_shortComplex_iff Y.obj).2 hY)
+  ShortExact.reflects_shortExact_of_faithful (discreteModules.{u} Λ).ι (by
+    rw [discreteShortComplex_map_ι]
+    exact (h.shortExact_shortComplex_iff Y.obj).2 hY)
 
 variable [HasExt.{w'} (discreteModules.{u} Λ).FullSubcategory]
 
@@ -304,9 +306,11 @@ theorem extClass_naturality (hY : IsFlatToFirstOrder h.mul_self Y.obj)
     (hZ : IsFlatToFirstOrder h.mul_self Z.obj) (φ : Y ⟶ Z) :
     (h.extClass hY).comp (Ext.mk₀ ((discreteReduction Λ f).map φ)) (add_zero 1) =
       (Ext.mk₀ ((discreteReduction Λ f).map φ)).comp (h.extClass hZ) (zero_add 1) := by
-  rw [extClass_def, extClass_def, ← h.discreteShortComplexMap_τ₁ φ]
-  exact (h.shortExact_discreteShortComplex hY).extClass_naturality
+  have hφ := (h.shortExact_discreteShortComplex hY).extClass_naturality
     (h.shortExact_discreteShortComplex hZ) (h.discreteShortComplexMap φ)
+  rw [discreteShortComplexMap_τ₁, discreteShortComplexMap_τ₃] at hφ
+  rw [extClass_def, extClass_def]
+  exact hφ
 
 /-- The extension class vanishes exactly when the reduction map `y ↦ 1 ⊗ y` has a `Λ`-linear
 section. -/
