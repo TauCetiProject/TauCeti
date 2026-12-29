@@ -77,7 +77,7 @@ The property `P` of the maps has to give the property `Q` of the maps with the c
 noncomputable def insertChord (c : RootedClass P r) (k : ℕ) (hk : k ≤ c.rootFaceDegree)
     (hPQ : ∀ M, P M → k ≤ M.faceDegree r → Q (M.insertChord r k)) : RootedClass Q (inr true) :=
   mk (inr true) ⟨c.out.val.insertChord r k,
-    hPQ _ c.out.property (by rwa [← rootFaceDegree_mk, mk_out])⟩
+    hPQ _ c.out.property (by rwa [faceDegree_out])⟩
 
 /-- Inserting a chord into the class of a map gives the class of the map with the chord. -/
 @[simp]
@@ -171,9 +171,9 @@ theorem exists_insertChord_eq [Finite D] {K : ℕ → Prop}
   rw [insertChord_mk]
   exact (mk_eq_mk_iff.2 ⟨_, by simp [hτ], hMρ.symm⟩).symm
 
-/-- **Inserting a root edge between two faces.** A rooted planar map with root edge between two
-different faces is the same as a rooted planar map with one edge less, on a nonempty type of darts,
-together with a number between `0` and the degree of the root face. -/
+/-- **Inserting a root edge between two faces.** For finitely many darts, a rooted planar map with
+root edge between two different faces is the same as a rooted planar map with one edge less, on a
+nonempty type of darts, together with a number between `0` and the degree of the root face. -/
 theorem insertChord_isPlanar_bijective [Finite D] (r : D) :
     Bijective fun x : Σ c : RootedClass (fun M : CombinatorialMap D ↦ M.IsPlanar) r,
         Fin (c.rootFaceDegree + 1) ↦
@@ -194,10 +194,10 @@ theorem insertChord_isPlanar_bijective [Finite D] (r : D) :
       (fun M k τ _ _ h ↦ by simpa using h.1) c
     exact ⟨⟨c', k, by omega⟩, h⟩
 
-/-- The equivalence between the rooted planar maps with a number `k` from `0` to the degree of the
-root face, and the rooted planar maps with one edge more whose root edge lies between two different
-faces. It inserts a chord at the corner of the root that cuts off the first `k` darts of the root
-face. -/
+/-- For finitely many darts, the equivalence between the rooted planar maps with a number `k` from
+`0` to the degree of the root face, and the rooted planar maps with one edge more whose root edge
+lies between two different faces. It inserts a chord at the corner of the root that cuts off the
+first `k` darts of the root face. -/
 noncomputable def insertChordEquiv [Finite D] (r : D) :
     (Σ c : RootedClass (fun M : CombinatorialMap D ↦ M.IsPlanar) r, Fin (c.rootFaceDegree + 1)) ≃
       RootedClass (fun N : CombinatorialMap (D ⊕ Bool) ↦
@@ -212,13 +212,25 @@ theorem insertChordEquiv_apply [Finite D]
     insertChordEquiv r x =
       x.1.insertChord x.2 x.2.is_le (fun M hM _ ↦ by simpa using hM) := (rfl)
 
+/-- The inverse of `insertChordEquiv` gives back the rooted class and the number `k` from which a
+rooted class with a chord was obtained. -/
+@[simp]
+theorem insertChordEquiv_symm_insertChord [Finite D]
+    (c : RootedClass (fun M : CombinatorialMap D ↦ M.IsPlanar) r) (k : ℕ)
+    (hk : k ≤ c.rootFaceDegree)
+    (hPQ : ∀ M : CombinatorialMap D, M.IsPlanar → k ≤ M.faceDegree r →
+      (M.insertChord r k).IsPlanar ∧ (M.insertChord r k).faceOf (inr true) ≠
+        (M.insertChord r k).faceOf ((M.insertChord r k).α (inr true))) :
+    (insertChordEquiv r).symm (c.insertChord k hk hPQ) = ⟨c, k, Nat.lt_succ_of_le hk⟩ := by
+  rw [Equiv.symm_apply_eq, insertChordEquiv_apply]
+
 end RootedClass
 
-/-- **The number of rooted planar maps with root edge between two faces.** The rooted planar maps
-with darts `D'` whose root edge lies between two different faces, and whose root face has degree
-`j + 1`, are as many as the rooted planar maps with one edge less whose root face has degree at
-least `j`. Since the darts `D` contain the root `r`, this is a statement about maps with at least
-two edges. -/
+/-- **The number of rooted planar maps with root edge between two faces.** Let `D` and `D'` be
+finite. The rooted planar maps with darts `D'` whose root edge lies between two different faces, and
+whose root face has degree `j + 1`, are as many as the rooted planar maps with one edge less whose
+root face has degree at least `j`. Since the darts `D` contain the root `r`, this is a statement
+about maps with at least two edges. -/
 theorem natCard_rootedClass_faceOf_ne_rootFaceDegree_eq_add_one {D' : Type*} [Finite D] [Finite D']
     (hD : Nat.card D' = Nat.card D + 2) (r : D) (r' : D') (j : ℕ) :
     Nat.card {c : RootedClass (fun N : CombinatorialMap D' ↦

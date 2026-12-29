@@ -186,6 +186,12 @@ noncomputable def rootFaceDegree : RootedClass P r → ℕ :=
 theorem rootFaceDegree_mk (M : {M // P M}) : (mk r M).rootFaceDegree = M.val.faceDegree r := by
   rw [rootFaceDegree, lift_mk]
 
+/-- The degree of the face of the root in the chosen map of a rooted class is the degree of the root
+face of the class. -/
+@[simp]
+theorem faceDegree_out (c : RootedClass P r) : c.out.val.faceDegree r = c.rootFaceDegree := by
+  rw [← rootFaceDegree_mk, mk_out]
+
 /-- For a property of connected maps that is invariant under the relabellings fixing the root, a
 map with this property is a rooted class together with a relabelling fixing the root, applied to
 the chosen map of the class. -/

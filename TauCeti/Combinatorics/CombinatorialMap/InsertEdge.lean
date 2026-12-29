@@ -63,8 +63,9 @@ a map with one edge less, a dart `a` and a number `k` between `0` and the degree
   their darts, and they are different from the two faces of the chord.
 * `TauCeti.CombinatorialMap.eulerChar_insertChord`,
   `TauCeti.CombinatorialMap.isConnected_insertChord_iff`,
-  `TauCeti.CombinatorialMap.isPlanar_insertChord_iff`: a chord changes neither the Euler
-  characteristic, nor whether the map is connected or planar.
+  `TauCeti.CombinatorialMap.isPlanar_insertChord_iff`: a chord does not change whether the map is
+  connected. For finitely many darts it changes neither the Euler characteristic, nor whether the
+  map is planar.
 * `TauCeti.CombinatorialMap.isBipartite_insertChord_iff`: the map with the chord is bipartite iff
   the original map is and `k` is odd, for `k` at most the degree of the face.
 * `TauCeti.CombinatorialMap.exists_insertChord_eq`, `TauCeti.CombinatorialMap.insertChord_inj`:
@@ -99,11 +100,14 @@ variable [DecidableEq D] [DecidableEq D'] (a b : D ⊕ Bool)
 /-- Insert an edge into a map at two corners. The new darts are `inr true` and `inr false`,
 exchanged by the edge involution, and the darts of `M` become `inl d`.
 
-The dart `inr true` is inserted into the rotation just before `a`, and then `inr false` is inserted
-just before `b`. If `a = inr true`, then `inr true` starts at a new vertex, which `inr false` joins
-if also `b = inr true`. If `b = inr false`, then `inr false` is alone at a new vertex. Since
-`inr true` is inserted first, it cannot be inserted before `inr false`; the lemmas exclude
-`a = inr false` where it matters. -/
+Suppose that `a ≠ inr false`. Then the dart `inr true` is inserted into the rotation just before
+`a`, and then `inr false` is inserted just before `b`. If `a = inr true`, then `inr true` starts at
+a new vertex, which `inr false` joins if also `b = inr true`. If `b = inr false`, then `inr false`
+is alone at a new vertex.
+
+Since `inr true` is inserted first, it cannot be inserted before `inr false`. For `a = inr false`
+the definition still gives a map, but the description above does not apply to it; the lemmas exclude
+this value where it matters. -/
 def insertEdge : CombinatorialMap (D ⊕ Bool) where
   σ := swap (inr false) b * swap (inr true) a * Perm.sumCongr M.σ 1
   α := Perm.sumCongr M.α boolNot
@@ -271,7 +275,8 @@ theorem edgeOf_insertEdge_inl_eq_iff {d d' : D} :
   (M.isSubmapOn_insertEdge a b).edgeOf_eq_iff.symm
 
 variable (a b) in
-/-- Deleting the inserted edge gives back `M`, with its darts renamed by `d ↦ inl d`. -/
+/-- For finitely many darts, deleting the inserted edge gives back `M`, with its darts renamed by
+`d ↦ inl d`. -/
 theorem exists_transport_eq_deleteEdge_insertEdge [Finite D] :
     ∃ e : D ≃ ({inr true, (M.insertEdge a b).α (inr true)}ᶜ : Set (D ⊕ Bool)),
       (∀ d, (e d : D ⊕ Bool) = inl d) ∧
@@ -441,7 +446,7 @@ theorem iterate_facePerm_insertChord_inr_false_self (ha : M.faceDegree a ≠ 0)
   · simp [hk]
 
 /-- If the face of `a` is finite, then the walk along the face of `inr true` goes through the darts
-of the face of `a` from the `k`-th on. -/
+`M.facePerm^[j] a` of the face of `a` with `k ≤ j < M.faceDegree a`. -/
 theorem iterate_facePerm_insertChord_inr_true {i : ℕ} (hi : k + i < M.faceDegree a) :
     (M.insertChord a k).facePerm^[i + 1] (inr true) = inl (M.facePerm^[k + i] a) := by
   induction i with
@@ -574,7 +579,9 @@ theorem faceOf_insertChord_inl_iterate_of_lt {i : ℕ} (hi : i < k) (hk : k ≤ 
       (M.insertChord a k).faceOf (inr false) := by
   rw [← M.iterate_facePerm_insertChord_inr_false hi hk, faceOf_iterate_facePerm]
 
-/-- The darts of the face of `a` from the `k`-th on lie in the face of `inr true`. -/
+/-- If the face of `a` is finite, then its darts `M.facePerm^[i] a` with `k ≤ i < M.faceDegree a`
+lie in the face of `inr true`. If the face of `a` is infinite, then its degree is `0` and there is
+no such `i`. -/
 theorem faceOf_insertChord_inl_iterate_of_le {i : ℕ} (hki : k ≤ i) (hi : i < M.faceDegree a) :
     (M.insertChord a k).faceOf (inl (M.facePerm^[i] a)) =
       (M.insertChord a k).faceOf (inr true) := by
@@ -658,7 +665,8 @@ section Finite
 
 variable [Finite D] (a k)
 
-/-- Deleting the chord gives back `M`, with its darts renamed by `d ↦ inl d`. -/
+/-- For finitely many darts, deleting the chord gives back `M`, with its darts renamed by
+`d ↦ inl d`. -/
 theorem exists_transport_eq_deleteEdge_insertChord :
     ∃ e : D ≃ ({inr true, (M.insertChord a k).α (inr true)}ᶜ : Set (D ⊕ Bool)),
       (∀ d, (e d : D ⊕ Bool) = inl d) ∧
@@ -671,7 +679,7 @@ theorem exists_transport_eq_deleteEdge_insertChord :
 theorem edgeCount_insertChord : (M.insertChord a k).edgeCount = M.edgeCount + 1 := by
   rw [insertChord_def, edgeCount_insertEdge]
 
-/-- Inserting a chord does not change the Euler characteristic. -/
+/-- For finitely many darts, inserting a chord does not change the Euler characteristic. -/
 @[simp]
 theorem eulerChar_insertChord : (M.insertChord a k).eulerChar = M.eulerChar := by
   obtain ⟨e, he, h⟩ := M.exists_transport_eq_deleteEdge_insertChord a k
@@ -687,12 +695,12 @@ theorem faceCount_insertChord : (M.insertChord a k).faceCount = M.faceCount + 1 
     edgeCount_insertChord] at h
   omega
 
-/-- Inserting a chord does not change the genus. -/
+/-- For finitely many darts, inserting a chord does not change the genus. -/
 @[simp]
 theorem genus_insertChord : (M.insertChord a k).genus = M.genus := by
   rw [genus_eq_toNat, genus_eq_toNat, eulerChar_insertChord]
 
-/-- A map with a chord inserted is planar iff the original map is. -/
+/-- For finitely many darts, a map with a chord inserted is planar iff the original map is. -/
 @[simp]
 theorem isPlanar_insertChord_iff : (M.insertChord a k).IsPlanar ↔ M.IsPlanar := by
   rw [isPlanar_iff, isPlanar_iff, isConnected_insertChord_iff, eulerChar_insertChord]
