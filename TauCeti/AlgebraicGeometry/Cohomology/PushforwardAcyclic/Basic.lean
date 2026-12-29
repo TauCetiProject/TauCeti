@@ -60,8 +60,11 @@ private def pushforwardResolutionCohomologyIso (P : InjectiveResolution M)
       ((SheafOfModules.toSheaf Y.ringCatSheaf).obj
         ((Scheme.Modules.pushforward f).obj M)).cohomologyPresheaf n := by
   let G := Scheme.Modules.pushforward f ⋙ toSheaf Y
-  haveI : Mono (G.map (P.ι.f 0)) := Functor.map_mono _ _
+  have : Mono
+      (X := (SheafOfModules.toSheaf Y.ringCatSheaf).obj ((Scheme.Modules.pushforward f).obj M))
+      (G.map (P.ι.f 0)) := Functor.map_mono G (P.ι.f 0)
   exact Sheaf.H'.homologyIsoCohomologyPresheaf
+    (F := (SheafOfModules.toSheaf Y.ringCatSheaf).obj ((Scheme.Modules.pushforward f).obj M))
     (K := (G.mapHomologicalComplex _).obj P.cocomplex)
     (G.map (P.ι.f 0)) (CochainComplex.map_augmentation_comp_d G P.ι_f_zero_comp_complex_d)
     (P.exact₀.map_of_mono_of_preservesKernel G inferInstance inferInstance)
@@ -83,11 +86,17 @@ private lemma pushforwardResolutionCohomologyIso_naturality {N : X.Modules}
       (Sheaf.cohomologyPresheafFunctor _ n).map
         ((SheafOfModules.toSheaf Y.ringCatSheaf).map ((Scheme.Modules.pushforward f).map φ)) := by
   let G := Scheme.Modules.pushforward f ⋙ toSheaf Y
-  have : Mono (G.map (P.ι.f 0)) := Functor.map_mono _ _
-  have : Mono (G.map (Q.ι.f 0)) := Functor.map_mono _ _
+  have : Mono
+      (X := (SheafOfModules.toSheaf Y.ringCatSheaf).obj ((Scheme.Modules.pushforward f).obj M))
+      (G.map (P.ι.f 0)) := Functor.map_mono G (P.ι.f 0)
+  have : Mono
+      (X := (SheafOfModules.toSheaf Y.ringCatSheaf).obj ((Scheme.Modules.pushforward f).obj N))
+      (G.map (Q.ι.f 0)) := Functor.map_mono G (Q.ι.f 0)
   dsimp only [pushforwardResolutionCohomologyIso]
   exact Sheaf.H'.homologyMap_comp_homologyIsoCohomologyPresheaf_hom
+    (F := (SheafOfModules.toSheaf Y.ringCatSheaf).obj ((Scheme.Modules.pushforward f).obj M))
     (K := (G.mapHomologicalComplex _).obj P.cocomplex)
+    (F' := (SheafOfModules.toSheaf Y.ringCatSheaf).obj ((Scheme.Modules.pushforward f).obj N))
     (K' := (G.mapHomologicalComplex _).obj Q.cocomplex)
     (G.map (P.ι.f 0)) (CochainComplex.map_augmentation_comp_d G P.ι_f_zero_comp_complex_d)
     (P.exact₀.map_of_mono_of_preservesKernel G inferInstance inferInstance)
@@ -122,6 +131,55 @@ def cohomologyPresheafPushforwardIsoOfIsZeroHigherDirectImage (M : X.Modules)
       (((sheafToPresheaf _ AddCommGrpCat.{u}).mapHomologicalComplex _).obj
         (((toSheaf X).mapHomologicalComplex _).obj P.cocomplex)) ≪≫
     W.mapIso (P.cohomologyPresheafIso n)
+
+/-- **The comparison on classes of sections.** Let `P` be the chosen injective resolution of `M`,
+where all positive higher direct images of `M` vanish, so that `f_* P` is a resolution of `f_* M`.
+The comparison `Hⁿ(U, f_* M) ≅ Hⁿ(f⁻¹ U, M)` sends the class of a section `s` of `f_* Pⁿ` over `U`
+killed by the differential to the class of `s` as a section of `Pⁿ` over `f⁻¹ U`. -/
+lemma cohomologyPresheafPushforwardIsoOfIsZeroHigherDirectImage_hom_app_resolutionClass
+    (M : X.Modules) (hM : ∀ q, IsZero ((f.higherDirectImage (q + 1)).obj M)) {n : ℕ}
+    (U : Y.Opens) (s : Γ((injectiveResolution M).cocomplex.X n, f ⁻¹ᵁ U))
+    (hs : ((injectiveResolution M).cocomplex.d n (n + 1)).app (f ⁻¹ᵁ U) s = 0) :
+    let P := injectiveResolution M
+    let G := Scheme.Modules.pushforward f ⋙ toSheaf Y
+    (cohomologyPresheafPushforwardIsoOfIsZeroHigherDirectImage f M hM n).hom.app (.op U)
+        (Sheaf.H'.resolutionClass (K := (G.mapHomologicalComplex _).obj P.cocomplex)
+          (G.map (P.ι.f 0)) (CochainComplex.map_augmentation_comp_d G P.ι_f_zero_comp_complex_d)
+          (P.exact₀.map_of_mono_of_preservesKernel G inferInstance inferInstance)
+          (fun q ↦ (P.exactAt_map_of_rightAcyclic (Scheme.Modules.pushforward f)
+            ((Functor.rightAcyclic_iff _ _).2 hM) q).map (toSheaf Y)) U s hs) =
+      Sheaf.H'.resolutionClass (K := ((toSheaf X).mapHomologicalComplex _).obj P.cocomplex)
+        ((toSheaf X).map (P.ι.f 0))
+        (CochainComplex.map_augmentation_comp_d _ P.ι_f_zero_comp_complex_d)
+        (CochainComplex.map_augmentation_exact _ P.exact₀)
+        (CochainComplex.map_exactAt_succ _ P.cocomplex_exactAt_succ) (f ⁻¹ᵁ U) s hs := by
+  intro P G
+  let W := (whiskeringLeft Y.Opensᵒᵖ X.Opensᵒᵖ AddCommGrpCat.{u}).obj (Opens.map f.base).op
+  let K := ((sheafToPresheaf _ AddCommGrpCat.{u}).mapHomologicalComplex _).obj
+    ((G.mapHomologicalComplex _).obj P.cocomplex)
+  let L := ((sheafToPresheaf _ AddCommGrpCat.{u}).mapHomologicalComplex _).obj
+    (((toSheaf X).mapHomologicalComplex _).obj P.cocomplex)
+  let e : K ⟶ (W.mapHomologicalComplex _).obj L := f.pushforwardSectionsComplexIso.hom.app _
+  obtain ⟨z, rfl⟩ := K.exists_iCycles_app_eq (n + 1) (by simp) s hs
+  -- `c` keeps the underlying section. Over `U`, `W.map` is by definition the map over `f⁻¹ U`.
+  let c := HomologicalComplex.cyclesMap e n ≫ ((L.sc n).mapCyclesIso W).hom
+  have hi : c ≫ W.map (L.iCycles n) = K.iCycles n := by
+    rw [Category.assoc, mapCyclesIso_hom_comp_map_iCycles, HomologicalComplex.cyclesMap_i]
+    exact (_ ≫= f.pushforwardSectionsComplexIso_hom_app_f P.cocomplex n).trans (Category.comp_id _)
+  have hπ : K.homologyπ n ≫ HomologicalComplex.homologyMap e n ≫
+      (W.mapHomologicalComplexCompHomologyFunctorIso _ n).hom.app L ≫
+        W.map (P.cohomologyPresheafIso n).hom =
+      c ≫ W.map (L.homologyπ n ≫ (P.cohomologyPresheafIso n).hom) := by
+    rw [mapHomologicalComplexCompHomologyFunctorIso_hom_app, W.map_comp, Category.assoc]
+    exact W.homologyπ_comp_homologyMap_comp_mapHomologyIso_hom_assoc _ n e _
+  refine (congrArg _ (Sheaf.H'.homologyIsoCohomologyPresheaf_hom_app_homologyπ_apply
+    _ _ _ _ (fun V j k ↦ Scheme.Modules.subsingleton_cohomologyOn_succ_of_isFlasque
+      ((Scheme.Modules.pushforward f).obj (P.cocomplex.X j)) k V) n (.op U) z).symm).trans ?_
+  -- By definition the comparison starts with the inverse of `pushforwardResolutionCohomologyIso`.
+  exact (ConcreteCategory.congr_hom (NatTrans.congr_app ((congrArg (K.homologyπ n ≫ ·)
+    ((pushforwardResolutionCohomologyIso f P hM n).hom_inv_id_assoc _)).trans hπ) (.op U)) z).trans
+      ((P.cohomologyPresheafIso_hom_app_homologyπ_apply n (.op (f ⁻¹ᵁ U)) _).trans
+        (by congr 1; exact (ConcreteCategory.comp_apply _ _ z).symm.trans congr($(hi).app _ z)))
 
 /-- The acyclic direct-image comparison of cohomology presheaves is natural in coefficients. -/
 @[reassoc]
@@ -204,11 +262,11 @@ lemma cohomologyPushforwardIsoOfIsZeroHigherDirectImage_naturality {M N : X.Modu
     (cohomologyPushforwardIsoOfIsZeroHigherDirectImage f M hM n).hom ≫
       (cohomologyFunctor X n).map φ := by
   have h₁ := (Sheaf.cohomologyPresheafEvaluationIsoFunctorH _ n isTerminalTop).inv.naturality
-    ((toSheaf Y).map ((Scheme.Modules.pushforward f).map φ))
+    ((SheafOfModules.toSheaf Y.ringCatSheaf).map ((Scheme.Modules.pushforward f).map φ))
   have h₂ := NatTrans.congr_app
     (cohomologyPresheafPushforwardIsoOfIsZeroHigherDirectImage_naturality f φ hM hN n) (.op ⊤)
   have h₃ := (Sheaf.cohomologyPresheafEvaluationIsoFunctorH _ n isTerminalTop).hom.naturality
-    ((toSheaf X).map φ)
+    ((SheafOfModules.toSheaf X.ringCatSheaf).map φ)
   simp only [NatTrans.comp_app] at h₂
   exact ((CommSq.mk h₁).vert_comp ((CommSq.mk h₂).vert_comp (CommSq.mk h₃))).w
 

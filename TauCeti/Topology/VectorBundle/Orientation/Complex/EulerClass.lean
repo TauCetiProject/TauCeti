@@ -21,10 +21,12 @@ this oriented real bundle is the class `e(E_ℝ) ∈ H²ʳ⁺²(B; ℤ)`
 indexed by `Fin (n + 1)`, so the definition reindexes along `2 (r + 1) = (2r + 1) + 1`
 (`TauCeti.VectorBundleOrientation.reindex`).
 
-This is the class that the top Chern class `c_{r+1}(E)` is to be compared with (`c_r = e(E_ℝ)` in
-rank `r`); for a complex line bundle it is the class `e(L_ℝ) ∈ H²(B; ℤ)` that `c₁(L)` is compared
-with. Since the canonical orientation is natural and constant on trivial bundles, the class
-inherits the laws of the Euler class of an oriented bundle:
+The top Chern class `c_{r+1}(E)` equals this class (`c_r = e(E_ℝ)` in rank `r`):
+`TauCeti.chernClass_eq_uliftIntegralCohomologyEquiv_complexEulerClass`, in
+`TauCeti.Topology.VectorBundle.Projectivization.Chern.EulerClass`. For a complex line bundle `L`,
+the class `e(L_ℝ) ∈ H²(B; ℤ)` is the first Chern class `c₁(L)`
+(`TauCeti.lineFirstChernClass_def`). Since the canonical orientation is natural and constant on
+trivial bundles, the class inherits the laws of the Euler class of an oriented bundle:
 
 * it is natural under pullback (`TauCeti.complexEulerClass_pullback`);
 * it vanishes when the bundle has a nowhere-zero continuous section

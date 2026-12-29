@@ -38,6 +38,8 @@ This file computes the elementary moments and transforms of the real-valued Bern
   values of the finitely supported function `single x p + single y (1 - p)`;
 * `Bool.bernoulliMeasure_half_singleton`: the fair Boolean Bernoulli law gives each outcome the mass
   `1 / 2`;
+* `bernoulliMeasure_half_singleton_mul_singleton`: for `x ≠ y`, the masses of `x` and `y` under the
+  fair law on them have product `1 / 4`;
 * `covariance_bernoulliMeasure`: on a space with measurable singletons, the covariance of any real
   functions `f` and `g` under `Ber(x, y, p)` is `p (1 - p) (f x - f y) (g x - g y)`;
 * `variance_bernoulliMeasure`: on a space with measurable singletons, the variance of any real
@@ -45,6 +47,8 @@ This file computes the elementary moments and transforms of the real-valued Bern
 * `lintegral_bernoulliMeasure`: on a space with measurable singletons, the lower integral of any
   function `f` against `Ber(x, y, p)` is `p f x + (1 - p) f y`;
 * `integral_id_bernoulliMeasure` and `variance_id_bernoulliMeasure` give the mean and variance;
+* `integral_abs_sub_pow_succ_bernoulliMeasure` and `integral_sub_pow_succ_bernoulliMeasure` give
+  the absolute central moments and the central moments of every positive order;
 * `lintegral_coe_bernoulliMeasure` gives the mean of a two-point law on `ℝ≥0` as an extended
   nonnegative integral;
 * `integral_of_hasLaw_bernoulliMeasure` and `variance_of_hasLaw_bernoulliMeasure` give the
@@ -183,6 +187,16 @@ theorem measureReal_bernoulliMeasure_singleton {α : Type*} [MeasurableSpace α]
 theorem _root_.Bool.bernoulliMeasure_half_singleton (b : Bool) :
     bernoulliMeasure true false unitInterval.half {b} = 2⁻¹ := by
   cases b <;> simp
+
+/-- For `x ≠ y`, the masses of `x` and `y` under the fair law `Ber(x, y, 1/2)` have product
+`1 / 4`. -/
+theorem bernoulliMeasure_half_singleton_mul_singleton {α : Type*} [MeasurableSpace α]
+    [MeasurableSingletonClass α] {x y : α} (h : x ≠ y) :
+    bernoulliMeasure x y unitInterval.half {x} * bernoulliMeasure x y unitInterval.half {y} =
+      4⁻¹ := by
+  rw [bernoulliMeasure_apply_singleton_left _ h, bernoulliMeasure_apply_singleton_right _ h,
+    unitInterval.symm_half, ← ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)]
+  norm_num
 
 /-- The probability-generating function of a Bernoulli distribution. -/
 @[simp]
@@ -475,6 +489,25 @@ theorem variance_bernoulliMeasure {α : Type*} [MeasurableSpace α] [MeasurableS
 theorem variance_id_bernoulliMeasure (p : I) :
     Var[id; Ber((1 : ℝ), 0, p)] = (p : ℝ) * (1 - p) := by
   simp [variance_bernoulliMeasure]
+
+/-- The absolute central moment of order `k + 1` of the real-valued Bernoulli law with success
+probability `p` is `p (1 - p) ((1 - p) ^ k + p ^ k)`. -/
+@[simp]
+theorem integral_abs_sub_pow_succ_bernoulliMeasure (p : I) (k : ℕ) :
+    ∫ x, |x - (p : ℝ)| ^ (k + 1) ∂Ber((1 : ℝ), 0, p) =
+      p * (1 - p) * ((1 - p : ℝ) ^ k + (p : ℝ) ^ k) := by
+  rw [integral_bernoulliMeasure, zero_sub, abs_neg, abs_of_nonneg (unitInterval.nonneg p),
+    abs_of_nonneg (unitInterval.one_sub_nonneg p), smul_eq_mul, smul_eq_mul]
+  ring
+
+/-- The central moment of order `k + 1` of the real-valued Bernoulli law with success probability
+`p` is `p (1 - p) ((1 - p) ^ k - (-p) ^ k)`. -/
+@[simp]
+theorem integral_sub_pow_succ_bernoulliMeasure (p : I) (k : ℕ) :
+    ∫ x, (x - (p : ℝ)) ^ (k + 1) ∂Ber((1 : ℝ), 0, p) =
+      p * (1 - p) * ((1 - p : ℝ) ^ k - (-p : ℝ) ^ k) := by
+  rw [integral_bernoulliMeasure, zero_sub, smul_eq_mul, smul_eq_mul]
+  ring
 
 /-- A real-valued Bernoulli random variable with success probability `p` has mean `p`. -/
 -- This cannot be a simp lemma because `p` does not occur on the left-hand side.

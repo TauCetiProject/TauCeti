@@ -56,7 +56,9 @@ inner product, as `ℝⁿ` has, transposition is dual on supports in three ways:
 
 * for open `O₁ ⊆ M` and `O₂ ⊆ N`, `B φ` vanishes on `O₂` for all `φ` supported in `O₁` exactly when
   `A t` vanishes on `O₁` for all `t` supported in `O₂`
-  (`ContinuousLinearMap.IsDensityTranspose.forall_apply_eq_zero_iff`);
+  (`ContinuousLinearMap.IsDensityTranspose.forall_apply_eq_zero_iff`); in particular, if `A t`
+  vanishes for all `t` supported off a closed set `K ⊆ N`, then every `B φ` is supported in `K`
+  (`ContinuousLinearMap.IsDensityTranspose.tsupport_apply_subset`);
 * `B` sends the dual-density tests supported in each compact set into a fixed compact set exactly
   when `A` has finite propagation: for each compact `K ⊆ M`, `A t` vanishes on `K` whenever `t`
   vanishes near a fixed compact set
@@ -80,6 +82,8 @@ so the action `T ↦ T ∘ B` of `A` on distributional sections preserves compac
   of the support of the kernel of the operator.
 * `ContinuousLinearMap.IsDensityTranspose.forall_apply_eq_zero_iff`: restriction to open sets is
   dual under density transposition.
+* `ContinuousLinearMap.IsDensityTranspose.tsupport_apply_subset`: a density transpose is supported
+  in every closed set off which the operator vanishes.
 * `ContinuousLinearMap.IsDensityTranspose.forall_exists_tsupport_subset_iff`,
   `ContinuousLinearMap.IsDensityTranspose.forall_exists_apply_eq_zero_iff`: density transposition
   exchanges the two halves of proper support.
@@ -287,6 +291,18 @@ theorem forall_apply_eq_zero_iff (hAB : A.IsDensityTranspose B) {O₁ : Set M} {
     ← A.disjoint_prod_dsupport_sectionSchwartzKernel_iff hO₁ hO₂,
     hAB.dsupport_sectionSchwartzKernel, ← Set.preimage_swap_prod,
     Set.disjoint_preimage_iff Prod.swap_surjective]
+
+/-- **A density transpose is supported where the operator reads its input.** Let `B` be a density
+transpose of `A`, and let `K ⊆ N` be closed. If `A t = 0` for every test `t` supported off `K`,
+then every `B φ` is supported in `K`. -/
+theorem tsupport_apply_subset (hAB : A.IsDensityTranspose B) {K : Set N} (hK : IsClosed K)
+    (h : ∀ t : BundleTest J F' W, closure {y | t y ≠ 0} ⊆ Kᶜ → A t = 0)
+    (φ : DualDensityTest I M F V) : closure {y | B φ y ≠ 0} ⊆ K := by
+  refine closure_minimal (fun y hy ↦ ?_) hK
+  by_contra hyK
+  refine hy ((hAB.forall_apply_eq_zero_iff isOpen_univ hK.isOpen_compl).2
+    (fun t ht x _ ↦ ?_) φ (Set.subset_univ _) y hyK)
+  rw [h t ht, BundleTest.zero_apply]
 
 /-- **A density transpose has compactly supported outputs exactly when the operator has finite
 propagation.** Let `B` be a density transpose of `A`. For every compact `K ⊆ M` there is a compact

@@ -25,7 +25,10 @@ open subgroup.
 Without a topology on the coefficient group, a crossed cocycle on a topological group is locally
 constant if and only if its kernel is open
 (`TauCeti.CrossedCocycle.isLocallyConstant_iff_isOpen_ker`). If the action has open kernel, gauge
-preserves and reflects local constancy (`TauCeti.CrossedCocycle.isLocallyConstant_smul_iff`).
+preserves and reflects local constancy (`TauCeti.CrossedCocycle.isLocallyConstant_smul_iff`). If the
+action factors through a homomorphism `η : Γ →* Q`, then the homomorphism `γ ↦ (c γ, η γ)` to the
+semidirect product is locally constant if and only if `c` and `η` are
+(`TauCeti.CrossedCocycle.isLocallyConstant_toSemidirectHom_iff`).
 -/
 
 public section
@@ -134,5 +137,17 @@ theorem isLocallyConstant_smul_iff (hβ : IsOpen (β.ker : Set Θ)) (h : N) :
     fun hc ↦ isLocallyConstant_smul hc hβ h⟩
 
 end LocallyConstant
+
+/-- The homomorphism `γ ↦ (c γ, η γ)` to the semidirect product is locally constant if and only if
+the crossed cocycle `c` and the homomorphism `η` are locally constant. -/
+theorem isLocallyConstant_toSemidirectHom_iff {Γ H Q : Type*} [Monoid Γ] [TopologicalSpace Γ]
+    [Group H] [Group Q] {β : Q →* MulAut H} {η : Γ →* Q} (c : CrossedCocycle (β.comp η)) :
+    IsLocallyConstant c.toSemidirectHom ↔ IsLocallyConstant c ∧ IsLocallyConstant η := by
+  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun h ↦ ?_⟩
+  · simpa [Function.comp_def] using h.comp SemidirectProduct.left
+  · simpa [Function.comp_def] using h.comp SemidirectProduct.right
+  · convert (h.1.prodMk h.2).comp (SemidirectProduct.equivProd (φ := β)).symm using 1
+    exact funext fun γ ↦
+      SemidirectProduct.ext (c.left_toSemidirectHom γ) (c.right_toSemidirectHom γ)
 
 end TauCeti.CrossedCocycle

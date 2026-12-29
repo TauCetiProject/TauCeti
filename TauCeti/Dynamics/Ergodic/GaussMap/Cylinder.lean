@@ -34,6 +34,8 @@ fraction digits.
 
 ## Main statements
 
+* `TauCeti.mem_gaussCylinder_iff_map_range_gaussDigit`: an irrational point of `(0, 1)` lies in
+  the cylinder of `w` exactly when the word of its first `w.length` digits is `w`.
 * `TauCeti.gaussCylinder_nil`: the cylinder of the empty word is the set of irrational points of
   `(0, 1)`.
 * `TauCeti.gaussCylinder_cons`: the cylinder of `a :: w` is the set of irrational points of
@@ -86,6 +88,13 @@ theorem mem_gaussCylinder {w : List ℕ} {x : ℝ} :
     x ∈ gaussCylinder w ↔
       x ∈ Ioo 0 1 ∧ Irrational x ∧ ∀ i (hi : i < w.length), gaussDigit x i = w[i] := by
   rw [gaussCylinder, mem_ofPred_eq]
+
+/-- A point lies in the cylinder of `w` if and only if it is an irrational point of `(0, 1)` and
+the word of its first `w.length` digits is `w`. -/
+theorem mem_gaussCylinder_iff_map_range_gaussDigit {w : List ℕ} {x : ℝ} :
+    x ∈ gaussCylinder w ↔
+      x ∈ gaussCylinder [] ∧ (List.range w.length).map (gaussDigit x) = w := by
+  simp [List.ext_getElem_iff, and_assoc]
 
 /-- The cylinder of the empty word is the set of irrational points of `(0, 1)`. -/
 theorem gaussCylinder_nil : gaussCylinder [] = Ioo 0 1 ∩ {x | Irrational x} := by

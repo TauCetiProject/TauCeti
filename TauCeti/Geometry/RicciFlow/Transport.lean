@@ -85,14 +85,11 @@ theorem continuousOn_ricciEndomorphism_of_ricciFlow
   have hcoeff : (fun t ↦ (cov t).ricciEndomorphism (g t).toNondegenerateMetric x) =
       fun t ↦ (G t).inverse ∘L R t := by
     funext t
-    rw [CovariantDerivative.ricciEndomorphism_def]
-    have heq : (g t).toNondegenerateMetric x = G t := by ext v w; simp [G]
-    rw [heq]
+    rw [CovariantDerivative.ricciEndomorphism_def, (g t).toNondegenerateMetric_eq_inner]
   rw [hcoeff]
   intro t ht
-  have heq : (g t).toNondegenerateMetric x = G t := by ext v w; simp [G]
   have hinv := (g t).toNondegenerateMetric.isStrong.isInvertible x
-  rw [heq] at hinv
+  rw [(g t).toNondegenerateMetric_eq_inner] at hinv
   have hi : ContinuousAt (ContinuousLinearMap.inverse :
       (TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) →
         (TangentSpace I x →L[ℝ] ℝ) →L[ℝ] TangentSpace I x) (G t) :=
@@ -131,7 +128,7 @@ theorem exists_ricciTransport_Icc (ht₀ : t₀ ∈ Icc a b)
     continuousOn_ricciEndomorphism_of_ricciFlow x hg hflow
   by_cases hab : a < b
   swap
-  · obtain ⟨P, hi, hd, hinv⟩ := exists_isInvertible_hasDerivAt_clm_Icc ht₀ A hA
+  · obtain ⟨P, hi, hd, hinv⟩ := Real.exists_isInvertible_hasDerivAt_clm_Icc t₀ A hA
     refine ⟨P, hi, hd, hinv, ?_⟩
     intro t ht v w
     have heq : t = t₀ := Set.subsingleton_Icc_of_ge (not_lt.mp hab) ht ht₀

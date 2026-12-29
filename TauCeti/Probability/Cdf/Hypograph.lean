@@ -7,15 +7,16 @@ module
 
 public import Mathlib.Probability.CDF
 public import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Probability.Cdf
 
 /-!
 # Product masses of hypographs
 
 For a measure `μ` and a real probability law `ν`, the real-valued product mass below a
 profile `f` over a measurable domain `s` is the integral of `cdf ν ∘ f` over `s` against
-`μ`. In particular this computes hypograph probabilities for independent coordinates. The
-profile only needs to be a.e.-measurable on `s`; no continuity or boundedness assumption
-is needed.
+`μ`. In particular this computes hypograph probabilities for independent coordinates. Only
+the composite `cdf ν ∘ f` needs to be a.e.-measurable on `s`, so the profile can vary
+arbitrarily within a plateau of the cdf.
 -/
 
 public section
@@ -25,28 +26,28 @@ open MeasureTheory ProbabilityTheory Set
 namespace MeasureTheory.Measure
 
 /-- The real-valued product mass below a profile over a measurable domain is the integral of
-the second law's cdf against the first measure. The profile only needs to be a.e.-measurable
-on the domain. -/
+the second law's cdf against the first measure. Only the cdf of the profile needs to be
+a.e.-measurable on the domain. -/
 theorem real_prod_hypograph {α : Type*} [MeasurableSpace α] (μ : Measure α)
     (ν : Measure ℝ) [IsProbabilityMeasure ν]
-    {s : Set α} (hs : MeasurableSet s) {f : α → ℝ} (hf : AEMeasurable f (μ.restrict s)) :
+    {s : Set α} (hs : MeasurableSet s) {f : α → ℝ}
+    (hf : AEMeasurable (fun x ↦ cdf ν (f x)) (μ.restrict s)) :
     (μ.prod ν).real {z : α × ℝ | z.1 ∈ s ∧ z.2 ≤ f z.1} =
       ∫ x in s, cdf ν (f x) ∂μ := by
-  have hfg : ∀ᵐ x ∂μ, x ∈ s → f x = hf.mk f x := (ae_restrict_iff' hs).1 hf.ae_eq_mk
-  have hA : MeasurableSet {z : α × ℝ | z.1 ∈ s ∧ z.2 ≤ hf.mk f z.1} :=
-    (hs.preimage measurable_fst).inter
-      (measurableSet_le measurable_snd (hf.measurable_mk.comp measurable_fst))
-  have hset : {z : α × ℝ | z.1 ∈ s ∧ z.2 ≤ f z.1} =ᵐ[μ.prod ν]
-      {z : α × ℝ | z.1 ∈ s ∧ z.2 ≤ hf.mk f z.1} := by
-    refine Filter.eventuallyEqSet_iff.2 ?_
-    filter_upwards [quasiMeasurePreserving_fst.ae hfg] with z hz
-    exact and_congr_right fun h ↦ by rw [hz h]
-  rw [measureReal_congr hset, measureReal_def, prod_apply hA,
-    ← integral_toReal (measurable_measure_prodMk_left hA).aemeasurable
-      (ae_of_all _ fun _ ↦ measure_lt_top _ _), ← integral_indicator hs]
-  refine integral_congr_ae (hfg.mono fun x hx ↦ ?_)
-  by_cases hxs : x ∈ s
-  · simpa [hxs, hx hxs, ← measureReal_def, Iic] using (cdf_eq_real ν (hf.mk f x)).symm
-  · simp [hxs]
+  let g := hf.mk (fun x ↦ cdf ν (f x))
+  have hfg : ∀ᵐ x ∂μ, x ∈ s → cdf ν (f x) = g x := (ae_restrict_iff' hs).1 hf.ae_eq_mk
+  have hA : NullMeasurableSet {z : α × ℝ | z.1 ∈ s ∧ z.2 ≤ f z.1} (μ.prod ν) := by
+    refine ⟨{z | z.1 ∈ s ∧ cdf ν z.2 ≤ g z.1}, (hs.preimage measurable_fst).inter
+      (measurableSet_le ((monotone_cdf ν).measurable.comp measurable_snd)
+        (hf.measurable_mk.comp measurable_fst)), Filter.eventuallyEqSet_iff.2 ?_⟩
+    filter_upwards [quasiMeasurePreserving_fst.ae hfg,
+      quasiMeasurePreserving_snd.ae ν.ae_cdf_le_cdf_iff] with z hz hy
+    exact and_congr_right fun h ↦ by rw [← hz h, hy]
+  rw [measureReal_def, prod_apply₀ hA, integral_eq_lintegral_of_nonneg_ae
+    (ae_of_all _ fun _ ↦ cdf_nonneg ν _) hf.aestronglyMeasurable, ← lintegral_indicator hs]
+  congr 1
+  apply lintegral_congr
+  intro x
+  by_cases hx : x ∈ s <;> simp [hx, ofReal_cdf, Iic]
 
 end MeasureTheory.Measure
