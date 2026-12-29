@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Cylinder
-import TauCeti.Analysis.Sobolev.Strip.LocalSobolev
+import Mathlib.Analysis.Complex.ReImTopology
+import TauCeti.Analysis.Complex.RealChart
+import TauCeti.Analysis.RCLike.OperatorNorm
+import TauCeti.Analysis.Sobolev.Local.FirstOrder.SobolevEmbedding
 import TauCeti.MeasureTheory.Integral.Lebesgue.ReProdIm
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 import TauCeti.MeasureTheory.Function.Lp.Complete
@@ -28,12 +31,11 @@ The second condition on the exponents holds for all `p ≥ 2`, so `W^{1,2}` lies
 `p > 2` elements of `W^{1,p}` are bounded, which is Morrey's inequality
 (`TauCeti.Analysis.Sobolev.Cylinder.Morrey`).
 
-The Sobolev inequality on balls of the plane,
-`TauCeti.StripSobolev.exists_eLpNorm_restrict_ball_le`, a consequence of the
-Gagliardo–Nirenberg–Sobolev inequality of Mathlib, bounds the `L^q` norm of `ξ` on a window
-`(c - 1, c + 1) × [0, 1]` by the `Lᵖ` norm of its jet on a larger window, with a constant that does
-not depend on `c`. Integrating the `q`-th powers over `c` gives the inequality on the cylinder,
-since `q / p ≥ 1`.
+The local Sobolev inequality `TauCeti.exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm`, applied on a
+fixed rectangle of `ℂ` to the translates of `ξ`, bounds the `L^q` norm of `ξ` on a window
+`(c - 1, c + 1) × [0, 1]` by the `Lᵖ` norm of its jet on `(c - 2, c + 2) × [0, 1]`, with a constant
+that does not depend on `c`. Integrating the `q`-th powers over `c` gives the inequality on the
+cylinder, since `q / p ≥ 1`.
 
 ## References
 
@@ -45,7 +47,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory Set Filter Topology Metric Module
+open MeasureTheory Set Filter Topology TopologicalSpace Module Complex
 open scoped ENNReal NNReal
 
 namespace TauCeti.CylinderSobolev
@@ -54,53 +56,88 @@ open StripSobolev
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
 
-/-- **The Sobolev inequality on windows of the cylinder.** For `1 ≤ p` and
+/-- **The Sobolev inequality on a rectangle, for the translates of a map.** For `1 ≤ p ≤ q` and
+`1 / p ≤ 1 / q + 1 / 2`, the `L^q` norm over `[-1, 1] × [0, 1]` of a `C¹` map `ξ` translated by `c`
+in the first coordinate is at most a constant, independent of `c`, times the `Lᵖ` norm over
+`(-2, 2) × (-1, 2)` of its translated jet. -/
+private theorem exists_eLpNorm_comp_translateChart_le {p q : ℝ≥0} (hp : 1 ≤ p) (hle : p ≤ q)
+    (hpq : p⁻¹ ≤ q⁻¹ + 2⁻¹) :
+    ∃ C : ℝ≥0, ∀ ξ : ℝ × ℝ → V, ContDiff ℝ 1 ξ → ∀ c : ℝ,
+      eLpNorm (ξ ∘ translateChart c) q (volume.restrict (Icc (-1) 1 ×ℂ Icc 0 1)) ≤
+        C * eLpNorm (jet ξ ∘ translateChart c) p (volume.restrict (Ioo (-2) 2 ×ℂ Ioo (-1) 2)) := by
+  let Ω : Opens ℂ := ⟨Ioo (-2) 2 ×ℂ Ioo (-1) 2, IsOpen.reProdIm isOpen_Ioo isOpen_Ioo⟩
+  have hPc : IsCompact (Icc (-1) 1 ×ℂ Icc 0 1) := IsCompact.reProdIm isCompact_Icc isCompact_Icc
+  have hPΩ : Icc (-1) 1 ×ℂ Icc 0 1 ⊆ (Ω : Set ℂ) := reProdIm_subset_iff.2 (prod_mono
+    (Icc_subset_Ioo (by norm_num) (by norm_num)) (Icc_subset_Ioo (by norm_num) (by norm_num)))
+  have hgap : (p : ℝ)⁻¹ - (q : ℝ)⁻¹ ≤ (finrank ℝ ℂ : ℝ)⁻¹ := by
+    rw [Complex.finrank_real_complex, sub_le_iff_le_add']
+    exact_mod_cast hpq
+  obtain ⟨C, hC⟩ := exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm (F := V) (μ := volume) (Ω := Ω)
+    hp hle hgap (hPc.isClosed.closure_eq.symm ▸ hPc) (hPc.isClosed.closure_eq.symm ▸ hPΩ)
+  refine ⟨C * 3, fun ξ hξ c ↦ ?_⟩
+  set u : ℂ → V := ξ ∘ translateChart c
+  set j : ℂ → V × V × V := jet ξ ∘ translateChart c
+  have hu : ContDiff ℝ 1 u := hξ.comp (contDiff_translateChart c)
+  have hDu : Continuous (fderiv ℝ u) := hu.continuous_fderiv one_ne_zero
+  have hD : HasWeakFDerivOn volume Ω u (fderiv ℝ u) := hasWeakFDerivOn_of_differentiableOn
+    (hDu.locallyIntegrable.locallyIntegrableOn _) fun w _ ↦ hu.differentiable one_ne_zero w
+  have hDj (w : ℂ) : ‖fderiv ℝ u w‖ ≤ 2 * ‖j w‖ := by
+    refine ((fderiv ℝ u w).opNorm_le_bound (by positivity)
+      (fderiv ℝ u w).norm_apply_le_norm_one_add_norm_I).trans ?_
+    rw [RCLike.I_to_complex, fderiv_comp_translateChart_one, fderiv_comp_translateChart_I, two_mul]
+    exact add_le_add (norm_fderiv_one_zero_le_norm_jet ξ _) (norm_fderiv_zero_one_le_norm_jet ξ _)
+  calc eLpNorm u q (volume.restrict (Icc (-1) 1 ×ℂ Icc 0 1))
+      ≤ C * (eLpNorm u p (volume.restrict Ω) + eLpNorm (fderiv ℝ u) p (volume.restrict Ω)) := hC hD
+    _ ≤ C * (eLpNorm j p (volume.restrict Ω) + (2 : ℝ≥0) • eLpNorm j p (volume.restrict Ω)) := by
+        gcongr
+        · exact eLpNorm_mono hu.continuous.aestronglyMeasurable fun w ↦ norm_le_norm_jet ξ _
+        · exact eLpNorm_le_nnreal_smul_eLpNorm_of_ae_le_mul hDu.aestronglyMeasurable
+            (.of_forall hDj) p
+    _ = (C * 3 : ℝ≥0) * eLpNorm j p (volume.restrict Ω) := by
+        rw [ENNReal.smul_def, smul_eq_mul]
+        push_cast
+        ring
+
+/-- **The Sobolev inequality on windows of the cylinder.** For `1 ≤ p ≤ q` and
 `1 / p ≤ 1 / q + 1 / 2`, the integral of `‖ξ‖^q` over the window `(c - 1, c + 1) × [0, 1]` is at
 most a constant times the power `q / p` of the integral of `‖jet ξ‖ᵖ` over
 `(c - 2, c + 2) × [0, 1]`, for `C¹` maps `ξ` of period one in `t`. -/
-private theorem exists_setLIntegral_window_le {p q : ℝ≥0} (hp : 1 ≤ p) (hq : q ≠ 0)
+private theorem exists_setLIntegral_window_le {p q : ℝ≥0} (hp : 1 ≤ p) (hle : p ≤ q)
     (hpq : p⁻¹ ≤ q⁻¹ + 2⁻¹) :
     ∃ C : ℝ≥0, ∀ ξ : ℝ × ℝ → V, ContDiff ℝ 1 ξ → (∀ s t, ξ (s, t + 1) = ξ (s, t)) → ∀ c : ℝ,
       ∫⁻ z in Ioo (c - 1) (c + 1) ×ˢ Icc 0 1, ‖ξ z‖ₑ ^ (q : ℝ) ≤
         C * (∫⁻ z in Ioo (c - 2) (c + 2) ×ˢ Icc 0 1, ‖jet ξ z‖ₑ ^ (p : ℝ)) ^ ((q : ℝ) / p) := by
-  obtain ⟨C, hC⟩ := exists_eLpNorm_restrict_ball_le (V := V) hp hpq
   have hp₀ : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
-  refine ⟨C ^ (q : ℝ) * 5 ^ ((q : ℝ) / p), fun ξ hξ hper c ↦ ?_⟩
-  have hsub : Ioo (c - 1) (c + 1) ×ˢ Icc 0 1 ⊆ ball (c, (1 / 2 : ℝ)) 1 := fun z hz ↦ by
-    simp only [mem_prod, mem_Ioo, mem_Icc] at hz
-    simp only [mem_ball, Prod.dist_eq, max_lt_iff, Real.dist_eq, abs_lt]
-    exact ⟨⟨by linarith, by linarith⟩, by linarith, by linarith⟩
-  have hsub' : ball (c, (1 / 2 : ℝ)) 2 ⊆ Ioo (c - 2) (c + 2) ×ˢ Ioo (-2) 3 := fun z hz ↦ by
-    simp only [mem_ball, Prod.dist_eq, max_lt_iff, Real.dist_eq, abs_lt] at hz
-    exact ⟨⟨by linarith, by linarith⟩, by linarith, by linarith⟩
-  have hjp : Function.Periodic (fun z ↦ ‖jet ξ z‖ₑ ^ (p : ℝ)) ((0 : ℝ), (1 : ℝ)) := fun ⟨s, t⟩ ↦ by
-    simp [jet_add_one_of_periodic hper]
-  have hIoo : Ioo (-2 : ℝ) 3 ⊆ Ico ((-2 : ℤ) : ℝ) ((-2 : ℤ) + (5 : ℕ)) := fun t ht ↦ by
-    push_cast
-    exact ⟨ht.1.le, by linarith [ht.2]⟩
+  have hq₀ : q ≠ 0 := ((pos_iff_ne_zero.2 hp₀).trans_le hle).ne'
+  obtain ⟨C, hC⟩ := exists_eLpNorm_comp_translateChart_le (V := V) hp hle hpq
+  refine ⟨C ^ (q : ℝ) * 3 ^ ((q : ℝ) / p), fun ξ hξ hper c ↦ ?_⟩
+  have hu := hξ.continuous.comp (translateChart c).continuous
+  have hj := (continuous_jet hξ).comp (translateChart c).continuous
   calc ∫⁻ z in Ioo (c - 1) (c + 1) ×ˢ Icc 0 1, ‖ξ z‖ₑ ^ (q : ℝ)
-      ≤ ∫⁻ z in ball (c, (1 / 2 : ℝ)) 1, ‖ξ z‖ₑ ^ (q : ℝ) := lintegral_mono_set hsub
-    _ = eLpNorm ξ q (volume.restrict (ball (c, (1 / 2 : ℝ)) 1)) ^ (q : ℝ) :=
-        (eLpNorm_nnreal_pow_eq_lintegral hq hξ.continuous.aestronglyMeasurable).symm
-    _ ≤ (C * eLpNorm (jet ξ) p (volume.restrict (ball (c, (1 / 2 : ℝ)) 2))) ^ (q : ℝ) := by
+      ≤ ∫⁻ z in Icc (c - 1) (c + 1) ×ˢ Icc 0 1, ‖ξ z‖ₑ ^ (q : ℝ) :=
+        lintegral_mono_set (prod_mono Ioo_subset_Icc_self le_rfl)
+    _ = eLpNorm (ξ ∘ translateChart c) q (volume.restrict (Icc (-1) 1 ×ℂ Icc 0 1)) ^ (q : ℝ) := by
+        rw [eLpNorm_nnreal_pow_eq_lintegral hq₀ hu.aestronglyMeasurable,
+          ← setLIntegral_reProdIm_Icc_comp_add]
+        simp
+    _ ≤ (C * eLpNorm (jet ξ ∘ translateChart c) p
+          (volume.restrict (Ioo (-2) 2 ×ℂ Ioo (-1) 2))) ^ (q : ℝ) := by
         gcongr
-        exact hC ξ hξ _
-    _ = C ^ (q : ℝ) *
-          (∫⁻ z in ball (c, (1 / 2 : ℝ)) 2, ‖jet ξ z‖ₑ ^ (p : ℝ)) ^ ((q : ℝ) / p) := by
+        exact hC ξ hξ c
+    _ = C ^ (q : ℝ) * (∫⁻ w in Ioo (-2) 2 ×ℂ Ioo (-1) 2,
+          ‖jet ξ (w.re + c, w.im)‖ₑ ^ (p : ℝ)) ^ ((q : ℝ) / p) := by
         rw [ENNReal.mul_rpow_of_nonneg _ _ q.coe_nonneg, eLpNorm_nnreal_eq_lintegral hp₀
-          (continuous_jet hξ).aestronglyMeasurable, ← ENNReal.rpow_mul]
-        congr 2
-        ring
-    _ ≤ C ^ (q : ℝ) * (5 * ∫⁻ z in Ioo (c - 2) (c + 2) ×ˢ Icc 0 1, ‖jet ξ z‖ₑ ^ (p : ℝ)) ^
+          hj.aestronglyMeasurable, ← ENNReal.rpow_mul, one_div_mul_eq_div]
+        simp
+    _ ≤ C ^ (q : ℝ) * (3 * ∫⁻ z in Ioo (c - 2) (c + 2) ×ˢ Icc 0 1, ‖jet ξ z‖ₑ ^ (p : ℝ)) ^
           ((q : ℝ) / p) := by
         gcongr
-        exact (lintegral_mono_set hsub').trans
-          (hjp.setLIntegral_prod_le_natCast_mul_of_subset_Ico measurableSet_Ioo hIoo)
+        exact setLIntegral_reProdIm_Ioo_comp_add_le (g := fun z ↦ ‖jet ξ z‖ₑ ^ (p : ℝ))
+          (fun s t ↦ by rw [jet_add_one_of_periodic hper]) c
     _ = _ := by
-        rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← mul_assoc]
-        push_cast
-        rw [ENNReal.coe_rpow_of_nonneg _ q.coe_nonneg, ENNReal.coe_rpow_of_nonneg _ (by positivity)]
-        norm_num
+        rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← mul_assoc, ENNReal.coe_mul,
+          ENNReal.coe_rpow_of_nonneg _ q.coe_nonneg, ENNReal.coe_rpow_of_nonneg _ (by positivity),
+          ENNReal.coe_ofNat]
 
 /-- **The Sobolev inequality on the cylinder.** For `1 ≤ p ≤ q < ∞` with
 `1 / p ≤ 1 / q + 1 / 2` there is a constant `C` such that every `C¹` section `ξ` of period one in
@@ -111,7 +148,7 @@ theorem exists_eLpNorm_le_mul_eLpNorm_jet {p q : ℝ≥0} (hp : 1 ≤ p) (hle : 
       eLpNorm ξ q stripMeasure ≤ C * eLpNorm (jet ξ) p stripMeasure := by
   have hp₀ : 0 < p := zero_lt_one.trans_le hp
   have hq₀ : 0 < q := hp₀.trans_le hle
-  obtain ⟨C, hC⟩ := exists_setLIntegral_window_le (V := V) hp hq₀.ne' hpq
+  obtain ⟨C, hC⟩ := exists_setLIntegral_window_le (V := V) hp hle hpq
   have hθ : 0 ≤ (q : ℝ) / p - 1 := by
     rw [sub_nonneg, one_le_div (by exact_mod_cast hp₀)]; exact_mod_cast hle
   refine ⟨(C * 4) ^ (1 / (q : ℝ)), fun {ξ} hξ hper ↦ ?_⟩
