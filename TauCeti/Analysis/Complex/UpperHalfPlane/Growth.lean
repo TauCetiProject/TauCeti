@@ -219,7 +219,7 @@ theorem isBigO_exp_of_periodic_of_strip_bound {E : Type*} [Norm E] {h : ℝ} {f 
 /-- **From a bound at `i∞` to a strip bound.** If `f` is continuous and
 `f = O(exp (B · Im τ))` at `i∞`, then `f` has an exponential bound
 `‖f τ‖ ≤ A exp (B' · Im τ)` on every half-strip `a ≤ Re τ ≤ b`, `Im τ ≥ C`, with `C > 0`. -/
-theorem exists_strip_bound_of_isBigO_exp {E : Type*} [SeminormedAddCommGroup E] {f : ℍ → E}
+theorem exists_strip_bound_of_isBigO_exp {E : Type*} [SeminormedAddGroup E] {f : ℍ → E}
     (hf : Continuous f) {B : ℝ} (hB : f =O[atImInfty] fun τ ↦ Real.exp (B * τ.im))
     (a b : ℝ) {C : ℝ} (hC : 0 < C) :
     ∃ A B' : ℝ, ∀ τ : ℍ, a ≤ τ.re → τ.re ≤ b → C ≤ τ.im →
