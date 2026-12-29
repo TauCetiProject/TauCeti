@@ -70,28 +70,6 @@ example (h6 : (6 : K) ≠ 0) {K' : Type u} [Field K'] [Algebra K K'] {k : ℤ}
 
 end Field
 
-/-- For `a` in a `K`-algebra `K'`, the weak form `a • Δ` of level one over `K'` comes from `K` if and
-only if `a` does. -/
-theorem weakArithmeticForms.smul_Δ_mem_range_extendScalars_iff {K K' : Type u} [CommRing K]
-    [CommRing K'] [Algebra K K'] (a : K') :
-    a • (⟨_, mem_weakArithmeticForms.mpr isWeakArithmeticForm_Δ⟩ : weakArithmeticForms K' 1 12) ∈
-      Set.range (weakArithmeticForms.extendScalars (K := K) K' 12) ↔
-        a ∈ Set.range (algebraMap K K') := by
-  constructor
-  · rintro ⟨f, hf⟩
-    have h1 := congrArg (fun g ↦ ((ofCurve (tateCurveLaurent K')).eval K' 12 g).coeff (1 : ℕ)) hf
-    rw [weakArithmeticForms.eval_extendScalars_ofCurve_tateCurveLaurent, HahnSeries.coeff_mapRingHom] at h1
-    refine ⟨_, h1.trans ?_⟩
-    rw [eval_apply, SetLike.val_smul, smul_apply_laurentSeries, HahnSeries.coeff_smul]
-    simp only [ofCurve_curve, tateCurveLaurent_Δ, HahnSeries.ofPowerSeries_apply_coeff,
-      PowerSeries.coeff_map, coeff_one_tateCurve_Δ, map_one, smul_eq_mul, mul_one]
-  · rintro ⟨b, rfl⟩
-    refine ⟨b • ⟨_, mem_weakArithmeticForms.mpr isWeakArithmeticForm_Δ⟩, ?_⟩
-    rw [map_smulₛₗ]
-    congr 1
-    ext A X
-    rw [weakArithmeticForms.coe_extendScalars, weakArithmeticForms.extendScalarsRule_apply]
-
 /-- The form `√2 • Δ` over `ℝ` does not come from `ℚ`. -/
 example : √2 • (⟨_, mem_weakArithmeticForms.mpr isWeakArithmeticForm_Δ⟩ :
     weakArithmeticForms ℝ 1 12) ∉
@@ -103,6 +81,6 @@ example : √2 • (⟨_, mem_weakArithmeticForms.mpr isWeakArithmeticForm_Δ⟩
 example : (1 / 11 : ℝ) • (⟨_, mem_weakArithmeticForms.mpr isWeakArithmeticForm_Δ⟩ :
     weakArithmeticForms ℝ 1 12) ∈
       Set.range (weakArithmeticForms.extendScalars (K := ℚ) ℝ 12) :=
-  (weakArithmeticForms.smul_Δ_mem_range_extendScalars_iff _).mpr ⟨1 / 11, by simp⟩
+  (weakArithmeticForms.smul_Δ_mem_range_extendScalars_iff _ _).mpr ⟨1 / 11, by simp⟩
 
 end TauCeti

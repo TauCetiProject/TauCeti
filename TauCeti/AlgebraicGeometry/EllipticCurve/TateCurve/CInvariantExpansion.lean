@@ -30,8 +30,9 @@ the weights `4` and `6` of `c₄` and `c₆`.
   for example any submodule if `6` is invertible in `R`. If the coefficients of the expansion of
   such a polynomial lie in `S`, so do those of the polynomial.
 * For `S = 0` this says that such a polynomial is determined by its expansion, if `6` is not a zero
-  divisor (`TauCeti.eq_zero_of_cInvariantExpansion_eq_zero`). If `S` is the image of `R`, it says that a
-  polynomial whose expansion has coefficients in `R` is itself defined over `R`
+  divisor (`TauCeti.eq_zero_of_cInvariantExpansion_eq_zero`). For the image `S` of `R` it says that
+  a polynomial whose expansion has coefficients in `S` is itself defined over `R`, if division by
+  `6` is possible in `S`, for example if `6` is invertible in `R`
   (`TauCeti.exists_map_eq_of_coeff_cInvariantExpansion_mem_range`).
 
 The condition on `6` cannot be dropped: `c₄³ - c₆²` has expansion `1728Δ(q)`, which vanishes in
@@ -39,7 +40,7 @@ characteristics `2` and `3`.
 
 The proof is by induction on the weight. Subtracting a multiple of a monomial of the same weight
 removes the constant term, and the difference is divisible by `c₄³ - c₆² = 1728Δ`, whose expansion
-is `q` times a unit.
+is `1728q` times a unit. The factor `1728` divides `6⁶`, so the condition on `S` removes it.
 
 ## References
 
@@ -258,10 +259,13 @@ theorem eq_zero_of_cInvariantExpansion_eq_zero (h6 : IsRegular (6 : A))
     simpa using mem_coeffsIn_of_coeff_cInvariantExpansion_mem (S := (⊥ : Submodule A A))
       (fun a ha ↦ by simpa [h6.left.mul_left_eq_zero_iff] using ha) hp (by simp [h]) d
 
-/-- **Descent of coefficients.** Let `6` be invertible in `R`. A weighted homogeneous polynomial in
-`c₄` and `c₆` over an `R`-algebra whose Tate expansion has coefficients in the image of `R` comes
+/-- **Descent of coefficients.** Let `A` be an `R`-algebra such that `a` is in the image of `R` if `6a`
+is, for example any `R`-algebra if `6` is invertible in `R`. A weighted homogeneous polynomial in
+`c₄` and `c₆` over `A` whose Tate expansion has coefficients in the image of `R` comes
 from a polynomial over `R` of the same weight. -/
-theorem exists_map_eq_of_coeff_cInvariantExpansion_mem_range (h6 : IsUnit (6 : R))
+theorem exists_map_eq_of_coeff_cInvariantExpansion_mem_range
+    (hR : ∀ a : A, (6 : R) • a ∈ LinearMap.range (Algebra.linearMap R A) →
+      a ∈ LinearMap.range (Algebra.linearMap R A))
     (hp : p.IsWeightedHomogeneous (![4, 6] : Fin 2 → ℤ) m)
     (h : ∀ i, coeff i (cInvariantExpansion A p) ∈ Set.range (algebraMap R A)) :
     ∃ q : MvPolynomial (Fin 2) R, q.IsWeightedHomogeneous (![4, 6] : Fin 2 → ℤ) m ∧
@@ -270,8 +274,7 @@ theorem exists_map_eq_of_coeff_cInvariantExpansion_mem_range (h6 : IsUnit (6 : R
   obtain ⟨q, hq⟩ : p ∈ Set.range (MvPolynomial.map (algebraMap R A)) := by
     rw [MvPolynomial.mem_range_map_iff_coeffs_subset]
     exact MvPolynomial.mem_coeffsIn_iff_coeffs_subset.mp
-      (mem_coeffsIn_of_coeff_cInvariantExpansion_mem (S := LinearMap.range (Algebra.linearMap R A))
-        (fun _ ha ↦ (Submodule.smul_mem_iff_of_isUnit _ h6).mp ha) hp h)
+      (mem_coeffsIn_of_coeff_cInvariantExpansion_mem hR hp h)
   refine ⟨MvPolynomial.weightedHomogeneousComponent _ m q,
     MvPolynomial.weightedHomogeneousComponent_isWeightedHomogeneous _ _, ?_⟩
   ext d

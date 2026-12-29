@@ -249,10 +249,33 @@ theorem isWeakArithmeticForm_Δ :
     IsWeakArithmeticForm (K := K) (N := N) 12 fun _ X ↦ X.curve.Δ := by
   simpa using isIntegralModularForm_Δ.isWeakArithmeticForm (K := K) (N := N)
 
-/-- Multiplication by `Δ` is injective on rules, as `Δ` is invertible at every curve. -/
-theorem Δ_mul_right_injective : Function.Injective
-    fun f : ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A N → A ↦
-      (fun _ X ↦ X.curve.Δ) * f :=
-  fun _ _ h ↦ funext₂ fun A X ↦ X.curve.isUnit_Δ.mul_left_cancel (congrFun₂ h A X)
+variable (K N) in
+/-- The rule `Δ` is invertible, as `Δ` is invertible at every curve. -/
+theorem isUnit_fun_Δ :
+    IsUnit (fun _ X ↦ X.curve.Δ : ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A N → A) :=
+  Pi.isUnit_iff.mpr fun _ ↦ Pi.isUnit_iff.mpr fun X ↦ X.curve.isUnit_Δ
+
+/-- A rule is a weak arithmetic modular form of weight `k` if and only if its product with `Δ ^ n`
+is one of weight `k + 12n`. -/
+theorem isWeakArithmeticForm_Δ_pow_mul_iff {n : ℕ}
+    {f : ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A N → A} :
+    IsWeakArithmeticForm (k + 12 * n) ((fun _ X ↦ X.curve.Δ) ^ n * f) ↔
+      IsWeakArithmeticForm k f := by
+  refine ⟨fun h ↦ ⟨fun A ↦ hasWeight_iff.mpr fun C X ↦ ?_, fun {A B} φ X ↦ ?_⟩, fun hf ↦ ?_⟩
+  · refine ((C • X).curve.isUnit_Δ.pow n).mul_left_cancel ?_
+    have h1 := (h.hasWeight A).apply_smul C X
+    have hu : (↑C.u⁻¹ ^ 12 : A) ^ n * ↑(C.u ^ (-k)) = ↑(C.u ^ (-(k + 12 * n))) := by
+      have h2 : (C.u⁻¹ ^ 12) ^ n * C.u ^ (-k) = C.u ^ (-(k + 12 * n)) := by group
+      simpa using congrArg Units.val h2
+    simp only [Pi.mul_apply, Pi.pow_apply] at h1
+    rw [h1, MuMarkedWeierstrassCurve.smul_curve, variableChange_Δ, ← hu]
+    ring
+  · refine ((X.map (φ : A →+* B)).curve.isUnit_Δ.pow n).mul_left_cancel ?_
+    have h1 := h.apply_map φ X
+    simp only [Pi.mul_apply, Pi.pow_apply] at h1
+    rw [h1, MuMarkedWeierstrassCurve.map_curve, map_Δ, map_mul, map_pow, RingHom.coe_coe]
+  · have h := SetLike.pow_mem_graded n
+      (mem_weakArithmeticForms.mpr (isWeakArithmeticForm_Δ (K := K) (N := N)))
+    simpa [add_comm, mul_comm] using (mem_weakArithmeticForms.mp h).mul hf
 
 end TauCeti
