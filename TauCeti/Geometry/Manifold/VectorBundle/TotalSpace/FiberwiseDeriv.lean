@@ -38,6 +38,8 @@ smooth vector fields along `(Φ ·).2`. It uses no connection on `V`.
   the curve `r ↦ (Φ (w + r • b)).2`.
 * `TauCeti.Manifold.curveVelocity_snd_smul_eq_fiberwiseDeriv`: at a zero vector, `L_w b` is the
   velocity at `0` of the curve `t ↦ (Φ (π w, t • b)).2`.
+* `TauCeti.Manifold.contMDiffAt_snd_totalSpaceMk_smul`: for a `C^n` section `ξ`, the family of maps
+  `(t, y) ↦ (Φ (y, t • ξ y)).2` is jointly `C^n`.
 * `TauCeti.Manifold.contMDiffAt_fiberwiseDeriv_apply`: `L_w` sends smooth fields to smooth fields.
 -/
 
@@ -120,6 +122,17 @@ private theorem mk_fiberwiseDeriv_eq {Φ : TotalSpace F V → M × N} {w : Total
           (1 : ℝ)⟩ :=
   Bundle.TotalSpace.ext (congrArg (fun z ↦ (Φ z).2) (by simp))
     (heq_of_eq (mfderiv_snd_totalSpaceMk_add_smul_apply_one hΦ b).symm)
+
+/-- For a section `ξ` which is `C^n` at `x` and a map `Φ` which is `C^n` at `(x, t₀ • ξ x)`, the
+family of maps `(t, y) ↦ (Φ (y, t • ξ y)).2` is jointly `C^n` at `(t₀, x)`. -/
+theorem contMDiffAt_snd_totalSpaceMk_smul {n : ℕ∞ω} {Φ : TotalSpace F V → M × N} {ξ : ∀ y, V y}
+    {t₀ : ℝ} {x : M}
+    (hΦ : ContMDiffAt (I.prod 𝓘(ℝ, F)) (I.prod I') n Φ (TotalSpace.mk' F x (t₀ • ξ x)))
+    (hξ : ContMDiffAt I (I.prod 𝓘(ℝ, F)) n (fun y ↦ TotalSpace.mk' F y (ξ y)) x) :
+    ContMDiffAt (𝓘(ℝ).prod I) I' n
+      (Function.uncurry fun (t : ℝ) y ↦ (Φ (TotalSpace.mk' F y (t • ξ y))).2) (t₀, x) :=
+  contMDiffAt_snd.comp (t₀, x) (hΦ.comp (t₀, x)
+    (contMDiffAt_fst.smul_totalSpace (hξ.comp (t₀, x) contMDiffAt_snd)))
 
 section Smooth
 

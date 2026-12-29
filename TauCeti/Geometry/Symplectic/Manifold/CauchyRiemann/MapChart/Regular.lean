@@ -111,6 +111,11 @@ private def expGraphTube : PartialDiffeomorph (IX.prod 𝓘(ℝ, E)) (IX.prod I)
     (TotalSpace E ((u : X → N) *ᵖ (TangentSpace I : N → Type _))) (X × N) ∞ :=
   riemannianExpGraphTube (u := ⟨u, u.contMDiff.continuous⟩) u.contMDiff hU hr
 
+private theorem expGraphTube_symm_apply (y : X × N) :
+    (expGraphTube u hU hr).toPartialEquiv.symm y =
+      ⟨y.1, riemannianLog I N (u y.1) (Metric.ball 0 r) y.2⟩ :=
+  riemannianExpGraphTube_symm_apply hr (u := ⟨u, u.contMDiff.continuous⟩) u.contMDiff hU y
+
 /-- **The exponential map along `u` on the complex bundle `u^*(TN, J)`.** This is
 `TauCeti.Manifold.riemannianExpGraphTube`, `(x, v) ↦ (x, exp_{u x} v)`, on the vectors of norm less
 than `r` at the points `x` with `u x ∈ U`, read on the total space of `u^*TN` with the complex
@@ -152,15 +157,7 @@ theorem pullbackExpGraphTube_symm_apply (y : X × N) :
     (J.pullbackExpGraphTube G u hU hr).toPartialEquiv.symm y = ⟨y.1,
       ((J.pullbackComplexStructure u).fiberEquiv y.1).symm
         (riemannianLog I N (u y.1) (Metric.ball 0 r) y.2)⟩ := by
-  rw [← PartialDiffeomorph.symm_toPartialEquiv, pullbackExpGraphTube,
-    PartialDiffeomorph.coe_trans_symm, Function.comp_apply,
-    PartialDiffeomorph.symm_toPartialEquiv, Diffeomorph.toPartialDiffeomorph_toPartialEquiv,
-    Equiv.toPartialEquiv_symm_apply, Diffeomorph.toEquiv_coe_symm,
-    Bundle.ContinuousComplexStructure.totalSpaceDiffeomorph_symm_apply]
-  have h : (expGraphTube u hU hr).symm y =
-      ⟨y.1, riemannianLog I N (u y.1) (Metric.ball 0 r) y.2⟩ :=
-    riemannianExpGraphTube_symm_apply hr (u := ⟨u, u.contMDiff.continuous⟩) u.contMDiff hU y
-  rw [h]
+  simp [pullbackExpGraphTube, PartialDiffeomorph.trans_toPartialEquiv, expGraphTube_symm_apply]
 
 /-- The target of the exponential map along `u` consists of the pairs `(x, y)` such that `u x ∈ U`
 and `y` lies in the image of the ball of radius `r` under `exp_{u x}`. -/
@@ -278,10 +275,11 @@ theorem exists_isSliceChart_isPseudoholomorphic_mapChart
 on a closed Riemann surface whose linearized operator
 `D_u : W^{1,p}(S, u^*TN) → L^p(S, Λ^{0,1} ⊗ u^*TN)` is surjective, `2 < p < ∞`. Choose a Riemannian
 metric on `N` for which the tangent balls of radius `r` are normal domains at all points of an open
-set `U` containing `u(S)`. Then a chart of `W^{1,p}(S, u^*TN)` around `0`, smooth together with its
-inverse and defined on sections of pointwise norm less than `r`, flattens the set of the `ξ` for
-which `x ↦ exp_{u x} (ξ x)` is a smooth pseudoholomorphic curve onto the finite-dimensional subspace
-`ker D_u`.
+set `U` containing `u(S)`. Then a chart of `W^{1,p}(S, u^*TN)`, smooth together with its
+inverse, flattens the set of the `ξ` for which `x ↦ exp_{u x} (ξ x)` is a smooth pseudoholomorphic
+curve onto the finite-dimensional subspace `ker D_u`. Its source is a `W^{1,p}` neighbourhood of `0`
+contained in the set of the sections of pointwise norm less than `r`; it need not be all of that
+set.
 
 Such `U` and `r` exist by
 `IsCompact.exists_pos_exists_isOpen_superset_forall_isNormalDomain_ball`. -/

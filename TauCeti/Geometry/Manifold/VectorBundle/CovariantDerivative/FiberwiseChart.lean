@@ -13,6 +13,7 @@ import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Connector
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.AlongMap
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Submersion
 import TauCeti.Geometry.Manifold.VectorBundle.TotalSpace.MFDeriv
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
@@ -364,13 +365,10 @@ theorem continuousAt_fiberwiseChartVertical_comp_symmL [FiniteDimensional ℝ E'
     have hS := (T.contMDiffOn_section_symmL (IB := I') (n := ∞) (𝕜 := ℝ) subset_rfl
       (u := fun _ ↦ a) contMDiffOn_const).contMDiffAt (T.open_baseSet.mem_nhds hT)
     exact hS.comp w₀ hΦ
-  have h := (contMDiffAt_totalSpace_iff.1
-    (cov.contMDiffAt_fiberwiseChartVertical_apply hproj hw₀ hb)).2.continuousAt
-  refine h.congr ?_
-  filter_upwards [(FiberBundle.continuous_proj F V).continuousAt.preimage_mem_nhds
-    ((trivializationAt F V w₀.proj).open_baseSet.mem_nhds
-      (FiberBundle.mem_baseSet_trivializationAt F V w₀.proj))] with z hz
-  exact ((trivializationAt F V w₀.proj).continuousLinearMapAt_apply_of_mem (R := ℝ) hz _).symm
+  exact (continuousAt_sectionCoord ℝ (fun z : TotalSpace F V ↦ z.proj) _
+    (cov.contMDiffAt_fiberwiseChartVertical_apply hproj hw₀ hb).continuousAt
+    (FiberBundle.mem_baseSet_trivializationAt F V w₀.proj)).congr
+      (.of_forall fun z ↦ sectionCoord_apply _ _ _ z)
 
 /-- For a smooth field `B` of endomorphisms of `TN`, the endomorphism `P_w ∘ B ∘ L_w` of the fibre
 of `V` through `w` depends smoothly on `w`. Here `P_w` is the vertical part of the connection in the

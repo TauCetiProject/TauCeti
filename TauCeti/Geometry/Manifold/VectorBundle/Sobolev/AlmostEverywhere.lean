@@ -25,8 +25,8 @@ atlas or to a measure.
 * `TauCeti.SobolevSection.Represents.eq_iff_ae_eq`, `TauCeti.SobolevSection.Represents.eq_zero_iff`:
   two elements are equal exactly when their representatives agree almost everywhere, and an element
   is zero exactly when its representative vanishes almost everywhere.
-* `TauCeti.SobolevSection.Represents.of_tendsto`: the pointwise limit of sections representing a
-  convergent family of elements represents the limit.
+* `TauCeti.SobolevSection.Represents.of_tendsto`: along a nontrivial countably generated filter,
+  the pointwise limit of sections representing a convergent family of elements represents the limit.
 * `TauCeti.FiniteBundleAtlas.ae_iff_forall_ae_restrict_image`: a property holds almost everywhere
   on the manifold exactly when it holds almost everywhere in every chart of the atlas.
 -/
@@ -41,9 +41,9 @@ namespace TauCeti
 /-- A property of the points of a closed manifold holds almost everywhere exactly when, in every
 chart of a finite bundle atlas, it holds at almost every point of the chart image. -/
 theorem FiniteBundleAtlas.ae_iff_forall_ae_restrict_image {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
     (μ : Measure E) [μ.IsAddHaarMeasure] {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
-    [IsManifold 𝓘(ℝ, E) 1 M] {F : Type*} [NormedAddCommGroup F] {V : M → Type*}
+    [IsManifold 𝓘(ℝ, E) 1 M] {F : Type*} [TopologicalSpace F] {V : M → Type*}
     [TopologicalSpace (TotalSpace F V)] [∀ x, TopologicalSpace (V x)] [FiberBundle F V]
     (A : FiniteBundleAtlas E M F V) {P : M → Prop} :
     (∀ᶠ x in Manifold.ae 𝓘(ℝ, E) M, P x) ↔
@@ -100,9 +100,9 @@ theorem eq_zero_iff (hs : w.Represents s) :
   hs.eq_iff_ae_eq fun i ↦ (A.sectionChartData.chartValueL_zero_ae_coord i).trans
     (A.sectionChartData_coord_ae_eq μ i 0)
 
-/-- **Limits of representatives.** Let `W i` be elements of `W^{k,p}(V)` converging to `w` and
-eventually represented by sections `σ i`. If `σ i x` converges to `s x` for almost every `x`, then
-`s` represents `w`. -/
+/-- **Limits of representatives.** Let `W i` be elements of `W^{k,p}(V)` converging to `w` along a
+nontrivial countably generated filter and eventually represented by sections `σ i`. If `σ i x`
+converges to `s x` along this filter for almost every `x`, then `s` represents `w`. -/
 theorem of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated]
     {W : ι → SobolevSection A μ p k} {σ : ι → ∀ x, V x} (hσ : ∀ᶠ i in l, (W i).Represents (σ i))
     (hW : Tendsto W l (𝓝 w))
@@ -113,17 +113,13 @@ theorem of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot] [l.IsCountablyGenerate
       (𝓝 (A.sectionChartData.chartValueL μ p k i w)) :=
     ((ContinuousLinearMap.continuous _).tendsto _).comp
       ((continuous_subtypeVal.tendsto _).comp hW)
-  obtain ⟨ns, hns, hae⟩ := (tendstoInMeasure_of_tendsto_Lp hL).exists_seq_tendsto_ae'
+  obtain ⟨ns, hns, hae⟩ := ((tendstoInMeasure_of_tendsto_Lp hL).congr'
+    (hσ.mono fun _ h ↦ h i) .rfl).exists_seq_tendsto_ae'
   have hs' := (A.ae_iff_forall_ae_restrict_image μ).1 hs i
-  filter_upwards [hae, ae_all_iff.2 fun m ↦
-    Filter.eventually_imp_distrib_left.2 fun h : (W (ns m)).Represents (σ (ns m)) ↦ h i, hs',
-    ae_restrict_mem (A.image i).isOpen.measurableSet] with y h₁ h₂ h₃ hy
-  rw [A.coord_eq_continuousLinearMapAt (A.dom_subset_baseSet i (A.symm_mem_dom hy))]
-  refine tendsto_nhds_unique h₁ (((((A.triv i).continuousLinearMapAt ℝ _).continuous.tendsto
-    _).comp (h₃.comp hns)).congr' ?_)
-  filter_upwards [hns.eventually hσ] with m hm
-  rw [h₂ m hm, A.coord_eq_continuousLinearMapAt (A.dom_subset_baseSet i (A.symm_mem_dom hy))]
-  rfl
+  filter_upwards [hae, hs', ae_restrict_mem (A.image i).isOpen.measurableSet] with y h₁ h₂ hy
+  simp only [A.coord_eq_continuousLinearMapAt (A.dom_subset_baseSet i (A.symm_mem_dom hy))] at h₁ ⊢
+  exact tendsto_nhds_unique h₁
+    ((((A.triv i).continuousLinearMapAt ℝ _).continuous.tendsto _).comp (h₂.comp hns))
 
 end SobolevSection.Represents
 

@@ -66,6 +66,38 @@ namespace TauCeti
 
 open TauCeti.Manifold SmoothAlmostComplexStructure
 
+section Coefficient
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I ∞ M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
+  [∀ x, Module ℝ (V x)] [∀ x, Module ℂ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)]
+  [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+  [∀ x, ContinuousSMul ℂ (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
+  [ContMDiffVectorBundle ∞ F V I]
+  {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold I' ∞ N]
+
+/-- If the fibre derivative of the chart at `w` is complex linear, then the coefficient of the
+Cauchy–Riemann operator in the chart at `w` is the `(0,1)`-projection. Here `(M, j)` is any almost
+complex manifold and the chart is `C^n` with `n ≠ 0`. -/
+theorem cauchyRiemannMapChartCoeff_eq_zeroOnePart (j : SmoothAlmostComplexStructure I M)
+    (J : SmoothAlmostComplexStructure I' N) (cov : CovariantDerivative I F V) {n : ℕ∞ω} (hn : n ≠ 0)
+    {Φ : PartialDiffeomorph (I.prod 𝓘(ℝ, F)) (I.prod I') (TotalSpace F V) (M × N) n}
+    (hproj : ∀ z ∈ Φ.source, (Φ z).1 = z.proj) {w : TotalSpace F V} (hw : w ∈ Φ.source)
+    (hL : ∀ v : V w.proj, fiberwiseDeriv I I' Φ w (Complex.I • v) =
+      J.toEndomorphism (Φ w).2 (fiberwiseDeriv I I' Φ w v))
+    (α : TangentSpace I w.proj →L[ℝ] V w.proj) :
+    cauchyRiemannMapChartCoeff j J cov Φ w α = j.zeroOnePart α := by
+  ext v
+  rw [cauchyRiemannMapChartCoeff_apply, zeroOnePart_apply]
+  simp only [ContinuousLinearMap.comp_apply, smul_apply, add_apply]
+  rw [← hL, cov.fiberwiseChartVertical_fiberwiseDeriv hn hproj hw]
+
+end Coefficient
+
 variable {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(ℂ) ∞ M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F]
   [FiniteDimensional ℝ F]
@@ -85,20 +117,6 @@ local instance instVectorBundleRealCauchyRiemannZeroOneMapChart : VectorBundle �
 variable [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)]
   (cov : CovariantDerivative 𝓘(ℝ, ℂ) F V)
   {Φ : PartialDiffeomorph (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) (𝓘(ℝ, ℂ).prod I') (TotalSpace F V) (M × N) ∞}
-
-/-- If the fibre derivative of the chart at `w` is complex linear, then the coefficient of the
-Cauchy–Riemann operator in the chart at `w` is the `(0,1)`-projection. -/
-theorem cauchyRiemannMapChartCoeff_eq_zeroOnePart [∀ x, ContinuousSMul ℂ (V x)]
-    (hproj : ∀ z ∈ Φ.source, (Φ z).1 = z.proj) {w : TotalSpace F V} (hw : w ∈ Φ.source)
-    (hL : ∀ v : V w.proj, fiberwiseDeriv 𝓘(ℝ, ℂ) I' Φ w (Complex.I • v) =
-      J.toEndomorphism (Φ w).2 (fiberwiseDeriv 𝓘(ℝ, ℂ) I' Φ w v))
-    (α : TangentSpace 𝓘(ℝ, ℂ) w.proj →L[ℝ] V w.proj) :
-    cauchyRiemannMapChartCoeff (ofComplexManifold ℂ M) J cov Φ w α =
-      (ofComplexManifold ℂ M).zeroOnePart α := by
-  ext v
-  rw [cauchyRiemannMapChartCoeff_apply, zeroOnePart_apply]
-  simp only [ContinuousLinearMap.comp_apply, smul_apply, add_apply]
-  rw [← hL, cov.fiberwiseChartVertical_fiberwiseDeriv (by simp) hproj hw]
 
 namespace SobolevSection
 
@@ -162,7 +180,8 @@ theorem cauchyRiemannMapChartCoeffL_zero
       ⟨x, toSection (0 : SobolevSection A μ p 1) x⟩ (η.representative x)) =
       fun x ↦ (ofComplexManifold ℂ M).zeroOnePart (η.representative x) := by
     rw [toSection_zero (.of_finrank_lt hp)]
-    exact funext fun x ↦ cauchyRiemannMapChartCoeff_eq_zeroOnePart J cov hproj (h0 x) (hL x) _
+    exact funext fun x ↦ cauchyRiemannMapChartCoeff_eq_zeroOnePart _ J cov (by simp) hproj (h0 x)
+      (hL x) _
   rw [hfun] at h₁
   exact SobolevSection.eq_of_ae_eq_coord h₁ fun i ↦
     chartValueL_zeroOnePartSobolevL_ae_coord (A := A) (i := i) (η.represents_representative i)

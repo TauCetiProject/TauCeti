@@ -39,10 +39,14 @@ chart `Φ` (`CovariantDerivative.fiberwiseChartVertical`) is an isomorphism from
 The values of this map lie in the image under `P` of the `(j, J(f))`-antilinear maps, a subbundle
 of half the rank of `Hom(TM, V)` which depends on `ξ`. So this map is not the map `F_u` of McDuff
 and Salamon, Section 3.1, which uses a `J`-preserving trivialization and takes values in the
-`(0, 1)`-forms, and at a zero its derivative is not onto `L^p(Hom(TM, V))`. To get a Fredholm
-map at a zero, one composes it with the projection onto the `(0, 1)`-forms along the fixed map, as
-in the module `TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.MapChart.ZeroOne`, or replaces `P`
-by a trivialization that intertwines the almost complex structures.
+`(0, 1)`-forms, and at a zero its derivative is not onto `L^p(Hom(TM, V))`.
+
+On a closed Riemann surface and for `2 < p < ∞`, let `V = u^*(TN, J)` for a pseudoholomorphic curve
+`u`, and let `Φ` be a chart with `(Φ (x, 0)).2 = u x` whose fibre derivative along the zero section
+is the identity. Then the composition with the projection onto the `(0, 1)`-forms
+(`TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.MapChart.ZeroOne`) has a Fredholm derivative at
+`0`, the linearized operator `D_u`
+(`TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.MapChart.Linearization`).
 
 The definition of this map uses no weak differential of `f`. It is the product of a coefficient,
 which is a superposition operator in `ξ` with values in `L^∞`, and the transported derivative
@@ -53,7 +57,7 @@ which is a superposition operator in `ξ` with values in `L^∞`, and the transp
 * `TauCeti.cauchyRiemannMapChartCoeff`: the coefficient `α ↦ ½ (α + P J L ∘ α ∘ j)`, where `L` is
   the fibre derivative of `Φ`, inverse to `P`.
 * `TauCeti.SobolevSection.cauchyRiemannMapChartCoeffL`: the coefficient along a Sobolev section, as
-  an operator on `L^p(Hom(TM, V))`.
+  an operator on `L^p(Hom(TM, V))` (`TauCeti.SobolevSection.cauchyRiemannMapChartCoeffL_def`).
 * `TauCeti.SobolevSection.cauchyRiemannMapChart`: the Cauchy–Riemann section in the chart `Φ`
   (`TauCeti.SobolevSection.cauchyRiemannMapChart_def`).
 
@@ -224,6 +228,19 @@ def cauchyRiemannMapChartCoeffL
     (toLinftyL (HasContinuousRepresentatives.of_finrank_lt hp)
       (superposition (A.tangentHom.hom (𝕜 := ℝ) A.tangentHom.closure_dom_subset_baseSet)
         (fun x v ↦ cauchyRiemannMapChartCoeff j J cov Φ ⟨x, v⟩) ξ))
+
+omit [cov.ContMDiffCovariantDerivative ∞] in
+/-- The coefficient operator along `ξ` is multiplication by the `L^∞` section obtained from the
+superposition of `cauchyRiemannMapChartCoeff` with `ξ`. -/
+theorem cauchyRiemannMapChartCoeffL_def
+    (Φ : PartialDiffeomorph (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (𝓘(ℝ, E).prod I') (TotalSpace F V) (M × N) ∞)
+    (ξ : SobolevSection A μ p 1) :
+    cauchyRiemannMapChartCoeffL j J cov hp Φ ξ =
+      homMulTopL A.tangentHom A.tangentHom.closure_dom_subset_baseSet
+        (toLinftyL (HasContinuousRepresentatives.of_finrank_lt hp)
+          (superposition (A.tangentHom.hom (𝕜 := ℝ) A.tangentHom.closure_dom_subset_baseSet)
+            (fun x v ↦ cauchyRiemannMapChartCoeff j J cov Φ ⟨x, v⟩) ξ)) :=
+  (rfl)
 
 /-- **The Cauchy–Riemann section in a chart of the space of maps.** For `p` above the dimension of
 the closed manifold `M`, this is the map from `W^{1,p}(V)` to `L^p(Hom(TM, V))` which sends a

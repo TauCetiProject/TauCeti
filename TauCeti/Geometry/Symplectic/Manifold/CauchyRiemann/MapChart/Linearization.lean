@@ -12,7 +12,6 @@ import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.AlmostEverywhere
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density
 import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Coordinate.Chart
-import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
 /-!
 # The derivative of the Cauchy–Riemann section at a pseudoholomorphic curve
@@ -24,7 +23,7 @@ back to `V` by the vertical part `P` of the connection along the fibres of `Φ`,
 of `ξ` (`TauCeti.SobolevSection.cauchyRiemannMapChart`). This file computes its derivative at
 `ξ = 0`.
 
-Let `L_x : V_x → T_{u x} N` be the derivative of `φ_x` at `0`. For a smooth section `ξ`, the
+Let `L_x : V_x → T_{u x} N` be the derivative of `φ_x` at `0`. For a `C²` section `ξ`, the
 derivative at `0` in the direction `ξ` is `P (D (L ξ))`, where `D` is the linearization of the
 Cauchy–Riemann operator at `u` written with any torsion-free connection on `N`. The section vanishes
 at `u`, so only the value of `P` at the zero section enters.
@@ -38,9 +37,9 @@ enough to compare them on smooth sections, which are dense for `p < ∞`.
 ## Main results
 
 * `TauCeti.tendsto_inv_smul_fiberwiseChartVertical_cauchyRiemannSection`: the pointwise derivative
-  along a smooth section.
+  along a `C²` section.
 * `TauCeti.SobolevSection.represents_fderiv_cauchyRiemannMapChart_zero`: the derivative at `0` of
-  the Cauchy–Riemann section in the direction of a smooth section.
+  the Cauchy–Riemann section in the direction of a `C²` section.
 * `TauCeti.SobolevSection.hasFDerivAt_cauchyRiemannZeroOneMapChart_zero`: along `u^*(TN, J)`, the
   derivative at `0` of the Cauchy–Riemann section with values in the `(0,1)`-forms is `D_u`.
 
@@ -101,22 +100,8 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimension
   (cov : CovariantDerivative I F V)
   {Φ : PartialDiffeomorph (I.prod 𝓘(ℝ, F)) (I.prod I') (TotalSpace F V) (M × N) ∞}
 
-omit [IsManifold I ∞ M] [IsManifold I' ∞ N] [FiniteDimensional ℝ F]
-  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] [ContMDiffVectorBundle ∞ F V I]
-  [FiniteDimensional ℝ E'] in
-private theorem contMDiffAt_smul_family {ξ : ∀ y, V y} {x : M}
-    (h0 : TotalSpace.mk' F x (0 : V x) ∈ Φ.source)
-    (hξ : ContMDiffAt I (I.prod 𝓘(ℝ, F)) ∞ (fun y ↦ TotalSpace.mk' F y (ξ y)) x) :
-    ContMDiffAt (𝓘(ℝ).prod I) I' ∞
-      (uncurry fun (t : ℝ) y ↦ (Φ (TotalSpace.mk' F y (t • ξ y))).2) (0, x) := by
-  have h1 : ContMDiffAt (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, F)) ∞
-      (fun q : ℝ × M ↦ TotalSpace.mk' F q.2 (q.1 • ξ q.2)) (0, x) :=
-    contMDiffAt_fst.smul_totalSpace (hξ.comp ((0 : ℝ), x) contMDiffAt_snd)
-  exact contMDiffAt_snd.comp ((0 : ℝ), x) (ContMDiffAt.comp_of_eq
-    (Φ.contMDiffOn.contMDiffAt (Φ.open_source.mem_nhds h0)) h1 (by simp))
-
 /-- **The pointwise derivative of the Cauchy–Riemann section.** Let `u x = (Φ (x, 0)).2` be
-pseudoholomorphic at `x`, let `ξ` be a section of `V` which is smooth at `x`, and let
+pseudoholomorphic at `x`, let `ξ` be a section of `V` which is `C²` at `x`, and let
 `f_t y = (Φ (y, t • ξ y)).2`. The Cauchy–Riemann section of `f_t` at `x`, carried back to `V_x` by
 the vertical part of the connection along the fibres of `Φ`, has derivative
 `P (D (L ξ))` at `t = 0`: here `L` is the fibre derivative of `Φ` along the zero section, `D` is the
@@ -127,7 +112,7 @@ theorem tendsto_inv_smul_fiberwiseChartVertical_cauchyRiemannSection [FiniteDime
     {cov' : CovariantDerivative I' E' (TangentSpace I' : N → Type _)} (ht : cov'.IsTorsionFree)
     (hproj : ∀ z ∈ Φ.source, (Φ z).1 = z.proj)
     (h0 : ∀ x, TotalSpace.mk' F x (0 : V x) ∈ Φ.source) {ξ : ∀ y, V y} {x : M}
-    (hξ : ContMDiffAt I (I.prod 𝓘(ℝ, F)) ∞ (fun y ↦ TotalSpace.mk' F y (ξ y)) x)
+    (hξ : ContMDiffAt I (I.prod 𝓘(ℝ, F)) 2 (fun y ↦ TotalSpace.mk' F y (ξ y)) x)
     (hx : I.IsInteriorPoint x)
     (hu : IsPseudoholomorphicAt j J (fun y ↦ (Φ (TotalSpace.mk' F y (0 : V y))).2) x)
     (v : TangentSpace I x) :
@@ -149,7 +134,9 @@ theorem tendsto_inv_smul_fiberwiseChartVertical_cauchyRiemannSection [FiniteDime
   have hR_apply (b : V x) (a : E') : e.symmL ℝ x (R ⟨x, b⟩ a) = cov.fiberwiseChartVertical I' Φ
       ⟨x, b⟩ (T.symmL ℝ (Φ ⟨x, b⟩).2 a) := e.symmL_continuousLinearMapAt hxe _
   have hfu : f 0 = u := funext fun y ↦ by simp only [f, u, zero_smul]
-  have hf : ContMDiffAt (𝓘(ℝ).prod I) I' ∞ (uncurry f) (0, x) := contMDiffAt_smul_family (h0 x) hξ
+  have hf : ContMDiffAt (𝓘(ℝ).prod I) I' 2 (uncurry f) (0, x) :=
+    contMDiffAt_snd_totalSpaceMk_smul ((Φ.contMDiffOn.contMDiffAt
+      (Φ.open_source.mem_nhds (by simpa only [zero_smul] using h0 x))).of_le (by simp)) hξ
   -- The vertical part of the connection is continuous at the zero section.
   have hR : ContinuousAt R (TotalSpace.mk' F x 0) :=
     cov.continuousAt_fiberwiseChartVertical_comp_symmL hproj (h0 x)
@@ -160,13 +147,12 @@ theorem tendsto_inv_smul_fiberwiseChartVertical_cauchyRiemannSection [FiniteDime
   -- The Cauchy–Riemann section, read in the tangent trivialization at `u x`.
   set c := sectionCoord ℝ (F := E') (fun t ↦ f t x)
     (fun t ↦ cauchyRiemannSection j J (f t) x v) (u x) with hc_def
-  have hc := hasDerivAt_sectionCoord_cauchyRiemannSection_of_eq j J ht (hf.of_le (by simp)) hx hfu
+  have hc := hasDerivAt_sectionCoord_cauchyRiemannSection_of_eq j J ht hf hx hfu
     (hu := hu) (v := v) fun y ↦ by
       rw [familyVariationField_apply]
       exact curveVelocity_snd_smul_eq_fiberwiseDeriv (Φ.mdifferentiableAt (by simp) (h0 y)) (ξ y)
   have hc0 : c 0 = 0 := by
-    have hu' : IsPseudoholomorphicAt j J (f 0) x := by rwa [hfu]
-    rw [hc_def, sectionCoord_apply, hu'.cauchyRiemannSection_eq_zero, zero_apply, map_zero]
+    rw [hc_def, sectionCoord_apply, hfu, hu.cauchyRiemannSection_eq_zero, zero_apply, map_zero]
   have hlim := ((e.symmL ℝ x).continuous.tendsto _).comp
     ((isBoundedBilinearMap_apply (𝕜 := ℝ) (E := E') (F := F)).continuous.tendsto
       (R (TotalSpace.mk' F x 0), _) |>.comp ((hR.tendsto.comp hw).prodMk_nhds hc.tendsto_slope))
@@ -180,10 +166,9 @@ theorem tendsto_inv_smul_fiberwiseChartVertical_cauchyRiemannSection [FiniteDime
     exact (congrArg (cov.fiberwiseChartVertical I' Φ (TotalSpace.mk' F x 0))
       (symmL_trivializationAt_self (u x) _).symm).trans (hR_apply 0 _).symm
   · filter_upwards [hbase] with t ht
-    have hs : slope c 0 t = t⁻¹ • c t := by rw [slope_def_module, hc0, sub_zero, sub_zero]
     -- `w t` is `(x, t • ξ x)` and `(Φ (w t)).2` is `f t x`, by definition.
     refine (hR_apply (t • ξ x) (slope c 0 t)).trans ?_
-    rw [hs, map_smul, map_smul]
+    rw [slope_def_module, hc0, sub_zero, sub_zero, map_smul, map_smul]
     exact congrArg (fun z ↦ t⁻¹ • cov.fiberwiseChartVertical I' Φ (w t) z)
       (symmL_sectionCoord (𝕜 := ℝ) (F := E') (fun t ↦ f t x)
         (fun t ↦ cauchyRiemannSection j J (f t) x v) (u x) t ht)
@@ -217,7 +202,7 @@ include hproj h0 in
 /-- **The derivative of the Cauchy–Riemann section at a pseudoholomorphic curve.** If
 `u x = (Φ (x, 0)).2` is pseudoholomorphic, then the derivative at `0` of
 `TauCeti.SobolevSection.cauchyRiemannMapChart`, in the direction of the `W^{1,p}` section given by a
-smooth section `s` of `V`, is represented by `P (D (L s))`, where `L` is the fibre derivative of `Φ`
+`C²` section `s` of `V`, is represented by `P (D (L s))`, where `L` is the fibre derivative of `Φ`
 along the zero section, `D` is the linearization of the Cauchy–Riemann operator at `u` written with
 a torsion-free connection on `N`, and `P` is the vertical part of the connection along the zero
 section. -/
@@ -225,7 +210,7 @@ theorem represents_fderiv_cauchyRiemannMapChart_zero
     {cov' : CovariantDerivative I' E' (TangentSpace I' : N → Type _)} (ht : cov'.IsTorsionFree)
     (hu : IsPseudoholomorphic j J fun y ↦ (Φ (TotalSpace.mk' F y (0 : V y))).2)
     {s : Cₛ^((1 : ℕ) : ℕ∞ω)⟮𝓘(ℝ, E); F, V⟯}
-    (hs : ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) ∞ fun x ↦ TotalSpace.mk' F x (s x)) :
+    (hs : ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) 2 fun x ↦ TotalSpace.mk' F x (s x)) :
     (fderiv ℝ (cauchyRiemannMapChart j J cov hp Φ) 0
       (ofContMDiffSection A volume p 1 s)).Represents fun x ↦
         (cov.fiberwiseChartVertical I' Φ (TotalSpace.mk' F x 0)).comp
@@ -247,11 +232,9 @@ theorem represents_fderiv_cauchyRiemannMapChart_zero
       (mem_of_mem_nhds hO) ?_).2 ?_
     all_goals rw [toSection_zero h]
     · intro x
-      have hx := contMDiffAt_smul_family (ξ := fun y ↦ (0 : V y)) (h0 x)
-        (Bundle.contMDiff_zeroSection ℝ V x)
-      have hx' := (hx.of_le (m := 1) (by simp)).comp (f := fun y ↦ ((0 : ℝ), y)) x
-        (contMDiffAt_const.prodMk contMDiffAt_id)
-      simpa only [Function.comp_def, uncurry, smul_zero, Pi.zero_apply] using hx'
+      exact (contMDiffAt_snd.comp x ((Φ.contMDiffOn.contMDiffAt
+        (Φ.open_source.mem_nhds (h0 x))).comp x (Bundle.contMDiff_zeroSection ℝ V x))).of_le
+          (by simp)
     · exact hu
   have hline : Tendsto (fun t : ℝ ↦ t⁻¹ • G (t • w)) (𝓝[≠] 0) (𝓝 (fderiv ℝ G 0 w)) := by
     have hd : DifferentiableAt ℝ G 0 := ((contDiffOn_cauchyRiemannMapChart j J cov hp
@@ -270,9 +253,9 @@ theorem represents_fderiv_cauchyRiemannMapChart_zero
     have hf : ContMDiff 𝓘(ℝ, E) I' 1
         fun x ↦ (Φ (TotalSpace.mk' F x (toSection (t • w) x))).2 := fun x ↦ by
       simp only [hw, Pi.smul_apply]
-      exact contMDiffAt_snd.comp x ((Φ.contMDiffOn.contMDiffAt
-        (Φ.open_source.mem_nhds (by simpa only [hw, Pi.smul_apply] using ht x))).comp x
-          ((contMDiff_const (c := t)).smul_totalSpace hs x)) |>.of_le (by simp)
+      exact contMDiffAt_snd.comp x (((Φ.contMDiffOn.contMDiffAt
+        (Φ.open_source.mem_nhds (by simpa only [hw, Pi.smul_apply] using ht x))).of_le
+          (by simp)).comp x ((contMDiff_const (c := t)).smul_totalSpace (hs.of_le (by simp)) x))
     have hr := (represents_cauchyRiemannMapChart_cauchyRiemannSection j J cov hp hproj ht hf).smul
       t⁻¹
     rwa [hw] at hr
@@ -385,7 +368,7 @@ theorem hasFDerivAt_cauchyRiemannZeroOneMapChart_zero (hp_top : p ≠ ⊤) :
       (fderiv ℝ K 0).continuous (continuous_subtypeVal.comp D.continuous) ?_) w
     rintro _ ⟨s, hs, rfl⟩
     have h₁ := represents_fderiv_cauchyRiemannMapChart_zero (ofComplexManifold ℂ S) J cov hp hproj
-      h0 (A := A) ht hu' hs
+      h0 (A := A) ht hu' (hs.of_le (by simp))
     simp only [fiberwiseChartVertical_comp_covariantCauchyRiemannLinearization hu cov hproj h0 hΦu
       hΦL ht] at h₁
     exact SobolevSection.eq_of_ae_eq_coord h₁ fun i ↦

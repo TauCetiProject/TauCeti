@@ -270,20 +270,6 @@ variable {cov : CovariantDerivative I' E' (TangentSpace I' : M' → Type _)}
 
 omit [FiniteDimensional ℝ E'] in
 /-- For a family of maps that is `C²` at `(t₀, x)`, with `x` an interior point, the field
-`t ↦ dΦ_t w` along `t ↦ Φ t x` is differentiable at `t₀`, as a curve in `TM'`. -/
-private theorem mdifferentiableAt_mfderiv_family
-    (hΦ : ContMDiffAt (𝓘(ℝ).prod I) I' 2 (uncurry Φ) (t₀, x)) (hx : I.IsInteriorPoint x)
-    (w : TangentSpace I x) :
-    MDifferentiableAt 𝓘(ℝ, ℝ) I'.tangent
-      (fun t ↦ (⟨Φ t x, mfderiv I I' (Φ t) x w⟩ : TangentBundle I' M')) t₀ := by
-  have hbase := FiberBundle.mem_baseSet_trivializationAt E' (TangentSpace I') (Φ t₀ x)
-  exact (mdifferentiableAt_sectionCoord_iff (F := E') (fun t ↦ Φ t x)
-    (fun t ↦ mfderiv I I' (Φ t) x w)
-    ((hΦ.comp t₀ (contMDiffAt_id.prodMk contMDiffAt_const)).mdifferentiableAt two_ne_zero)
-    hbase).1 (differentiableAt_sectionCoord_mfderiv_family hΦ hx w (Φ t₀ x) hbase).mdifferentiableAt
-
-omit [FiniteDimensional ℝ E'] in
-/-- For a family of maps that is `C²` at `(t₀, x)`, with `x` an interior point, the field
 `t ↦ J (dΦ_t w)` along `t ↦ Φ t x`, read in the tangent trivialization at `Φ t₀ x`, is
 differentiable at `t₀`. -/
 private theorem differentiableAt_sectionCoord_toEndomorphism_mfderiv_family
