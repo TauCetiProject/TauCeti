@@ -197,10 +197,10 @@ private theorem exists_nhds_forall_exists_comp_add_eq (hq : 2 < q) (hqt : q ≠ 
       comap (fun p ↦ translationFlow ((1, 0) : ℝ × ℝ) p.2 p.1.val) (𝓝 v) ⊓ comap Prod.snd atTop
   have hR : Tendsto Prod.snd l atTop := tendsto_comap.mono_left inf_le_right
   obtain ⟨hwu, hdwu⟩ := tendstoLocallyUniformly_of_tendsto_translationFlow hH2 hHper hJ
-    hJper hK hJt hx₀ hx₁ (l := l) (w := Prod.fst) (c := fun p ↦ -p.2) (hu.contDiff_nat 1)
+    hK hJt hx₀ hx₁ (l := l) (w := Prod.fst) (c := fun p ↦ -p.2)
     (tendsto_comap.mono_left (inf_le_left.trans inf_le_left))
   obtain ⟨hwv, hdwv⟩ := tendstoLocallyUniformly_of_tendsto_translationFlow hH2 hHper hJ
-    hJper hK hJt hx₀ hx₁ (l := l) (w := Prod.fst) (c := Prod.snd) (hv.contDiff_nat 1)
+    hK hJt hx₀ hx₁ (l := l) (w := Prod.fst) (c := Prod.snd)
     (tendsto_comap.mono_left (inf_le_left.trans inf_le_right))
   have hsub (z : ℝ × ℝ) (R : ℝ) : z + (-R, 0) = z - (R, 0) := by
     ext <;> simp [sub_eq_add_neg]
@@ -398,7 +398,7 @@ theorem exists_isOpenEmbedding_connectingModuliSpace (hq : 2 < q) (hqt : q ≠ �
       hKv hx₀ hx hx₁ (hR _ hRr) ((h _ h0 hrR).2 rfl)
   obtain ⟨R₂, hR₂⟩ := eventually_atTop.1 hG
   obtain ⟨R₃, hR₃⟩ := exists_forall_eq_of_preglue_add_continuousValue_comp_add_eq hH2 hHper hJ2
-    hJper hK hJt hx₀ hx₁ hKu hKv h₀ h₁ hlu hlv hξ0
+    hK hJt hx₀ hx₁ hKu hKv h₀ h₁ hlu hlv hξ0
     ((eventually_gt_atTop R₁).mono fun R hR ↦ (hξ R hR).1) hG
   have := t2Space_connectingModuliSpace hH3 hHper hJ2 hJper hK hJt hL hnd hx₀ hx₁ h₀₁
   refine exists_isOpenEmbedding_of_continuousOn

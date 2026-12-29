@@ -164,7 +164,7 @@ theorem exists_isCompact_compl_iUnion_range_connectingModuliSpace (hq : 2 < q) (
       p.1 ≠ p.2}) : ∃ A : ℝ, ∀ R : Ioi (r p.val.1), A < R → ∀ R' : Ioi (r p.val.2), A < R' →
         (Quotient.mk _ (G _ R) : ω.ConnectingModuliSpace H J K x₀ x₁) ≠ Quotient.mk _ (G _ R') := by
     obtain ⟨a, a', h⟩ := disjoint_map_atTop_iff.1 <|
-      (disjoint_breakingFilter hH2 hHper hJ2 hJper hK hJt hx₀ hx₁ p.property).mono
+      (disjoint_breakingFilter hH2 hHper hJ2 hK hJt hx₀ hx₁ p.property).mono
         (hlim p.val.1) (hlim p.val.2)
     exact ⟨max a a', fun R hR R' hR' ↦ h R (Subtype.coe_le_coe.1 ((le_max_left _ _).trans hR.le))
       R' (Subtype.coe_le_coe.1 ((le_max_right _ _).trans hR'.le))⟩
