@@ -312,8 +312,9 @@ theorem exists_cochain_splittingModule {u : groupCohomology A 2} (c : groupCohom
   refine ⟨fun g ↦ splittingModuleCochain A u g + splittingModuleIncl A u (b g), fun g ↦ ?_,
     fun g h ↦ ?_⟩
   · simp [splittingModuleCochain]
-  · have hb' : A.ρ g (b h) - b (g * h) + b g = c (g, h) - h2Representative A u (g, h) :=
-      congrFun hb (g, h)
+  · have hb' : A.ρ g (b h) - b (g * h) + b g = c (g, h) - h2Representative A u (g, h) := by
+      have := congrFun hb (g, h)
+      rwa [groupCohomology.d₁₂_hom_apply, Pi.sub_apply] at this
     have hcomm : splittingModuleIncl A u (A.ρ g (b h)) =
         (splittingModule A u).ρ g (splittingModuleIncl A u (b h)) := hom_comm_apply _ g _
     have hsum : splittingModuleIncl A u (c (g, h)) =
@@ -373,7 +374,7 @@ theorem exists_linearMap_splittingModule (hψ₁ : ψ 1 = 0) {N : Type*} [AddCom
   refine ⟨θ, fun a ↦ ?_, fun g ↦ ?_⟩
   · simp [θ]
   · have h1 : (splittingModuleEquiv A u (ψ g)).1 = TauCeti.AugmentationIdeal.singleSub k G 1 g :=
-      hψ g
+      (splittingModuleProj_apply A u (ψ g)).symm.trans (hψ g)
     have hθ : θ (ψ g) = Finsupp.linearCombination k (fun g ↦ w g - f (t g))
         ((augmentationι k G).hom (TauCeti.AugmentationIdeal.singleSub k G 1 g)).coeff +
           f (t g) := by

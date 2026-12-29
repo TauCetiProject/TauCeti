@@ -59,10 +59,6 @@ hypotheses the module `B` is cohomologically trivial
 * `GroupExtension.Section.norm_toSplittingModule`: the norm of `φ e` is the transfer of `e`.
 * `GroupExtension.InducesAction.bijective_abelianizationTransfer`: under Tate's hypotheses the
   transfer identifies the abelianization of `E` with `Mᴳ`.
-* `GroupExtension.InducesAction.ker_transfer_eq_commutator`,
-  `GroupExtension.InducesAction.exists_transfer_eq_prod_smul_iff`: if the induced map is injective,
-  the kernel of the transfer is the commutator subgroup, and the transfer of `e` is a norm from `M`
-  exactly when the image of `e` in `G` is a product of commutators.
 
 ## Implementation notes
 
@@ -84,8 +80,6 @@ open CategoryTheory Limits TauCeti.GroupExtension
 
 namespace GroupExtension
 
-section SplittingModule
-
 variable {M G : Type} {E : Type*} [CommGroup M] [Group E] [Group G] [MulDistribMulAction G M]
   {S : GroupExtension M E G}
 
@@ -104,14 +98,18 @@ abbrev splittingModuleIncl (m : M) : σ.splittingModule hσ hS :=
   Rep.splittingModuleIncl (Rep.ofMulDistribMulAction G M) (factorSet σ hσ hS).cohomologyClass
     (Additive.ofMul m)
 
+-- The carrier of `Rep.ofMulDistribMulAction G M` is `Additive M` by definition, and Mathlib has no
+-- lemma for this. So below the additivity of the inclusion is applied to `Additive.ofMul`, with
+-- `ofMul_mul`, `ofMul_one` and `ofMul_prod` as terms, since they do not rewrite in that carrier.
+
 /-- The inclusion of the kernel in the splitting module turns products into sums. -/
 theorem splittingModuleIncl_mul (m n : M) : σ.splittingModuleIncl hσ hS (m * n) =
     σ.splittingModuleIncl hσ hS m + σ.splittingModuleIncl hσ hS n :=
-  map_add _ _ _
+  (congrArg _ (ofMul_mul m n)).trans (map_add _ _ _)
 
 /-- The inclusion of the kernel in the splitting module takes `1` to `0`. -/
 theorem splittingModuleIncl_one : σ.splittingModuleIncl hσ hS 1 = 0 :=
-  map_zero _
+  (congrArg _ ofMul_one).trans (map_zero _)
 
 /-- The inclusion of the kernel in the splitting module is equivariant. -/
 theorem splittingModuleIncl_smul (g : G) (m : M) : σ.splittingModuleIncl hσ hS (g • m) =
@@ -194,8 +192,9 @@ theorem toSplittingModule_mul (e e' : E) :
     rw [map_mul, map_mul, σ.inl_smul hS, inl_factorSetFun]
     group
   have hr : S.rightHom (S.inl m * σ g) = g := by simp
-  rw [hmul, hr, toSplittingModule_inl_mul, toSplittingModule_inl_mul, toSplittingModule_inl_mul,
-    splittingModuleIncl_mul, splittingModuleIncl_mul, splittingModuleIncl_smul, map_add, ρ_cochain]
+  rw [hmul, hr]
+  simp only [toSplittingModule_inl_mul, splittingModuleIncl_mul, splittingModuleIncl_smul, map_add,
+    ρ_cochain]
   abel
 
 /-- The map from a group extension to its splitting module lifts the map `e ↦ [ē] - [1]` to the
@@ -203,8 +202,9 @@ augmentation ideal, for `ē` the image of `e` in `G`. -/
 theorem splittingModuleProj_toSplittingModule (e : E) :
     Rep.splittingModuleProj _ _ (σ.toSplittingModule hσ hS e) =
       TauCeti.AugmentationIdeal.singleSub ℤ G 1 (S.rightHom e) := by
-  have h (m : M) : Rep.splittingModuleProj _ _ (σ.splittingModuleIncl hσ hS m) = 0 :=
-    ConcreteCategory.congr_hom (Rep.splittingModuleIncl_comp_splittingModuleProj _ _) _
+  have h (m : M) : Rep.splittingModuleProj _ _ (σ.splittingModuleIncl hσ hS m) = 0 := by
+    rw [Rep.splittingModuleProj_apply]
+    exact congrArg Prod.fst (Rep.splittingModuleEquiv_incl_apply _ _ _)
   rw [toSplittingModule, map_add, proj_cochain, h, zero_add]
 
 /-- **The norm of the splitting module computes the transfer** of a group extension of a finite
@@ -222,8 +222,7 @@ theorem norm_toSplittingModule [Fintype G] (e : E) :
     rw [hm, toSplittingModule_inl_mul, toSplittingModule_section, σ.rightHom_section] at this
     rw [this, add_sub_cancel_left]
   have hsum : σ.splittingModuleIncl hσ hS (∏ g, m g) = ∑ g, σ.splittingModuleIncl hσ hS (m g) :=
-    map_sum (Rep.splittingModuleIncl (Rep.ofMulDistribMulAction G M)
-      (factorSet σ hσ hS).cohomologyClass).hom (fun g ↦ Additive.ofMul (m g)) Finset.univ
+    (congrArg _ (ofMul_prod Finset.univ m)).trans (map_sum _ _ _)
   rw [σ.transfer_eq_prod hm, hsum, Representation.norm, LinearMap.sum_apply]
   simp only [h, Finset.sum_sub_distrib, Finset.sum_add_distrib]
   -- The cochain terms cancel, because `g ↦ g * ē` permutes `G`.
@@ -267,17 +266,22 @@ private theorem exists_linearMap_abelianization :
     (Rep.span_range_splittingModuleIncl_union_eq_top (σ.proj_cochain hσ hS)) ?_⟩
   rintro _ (⟨m, rfl⟩ | ⟨h, rfl⟩)
   · exact hinl g m.toMul
-  · rw [LinearMap.comp_apply, ρ_cochain, map_sub, map_add, hθi, hθ', hθ', hθ',
-      ← ofMul_mul, ← map_mul, ← section_mul, map_mul, ofMul_mul, add_sub_cancel_left]
+  · -- The values of `θ` satisfy the relation `σ g * σ h = f (g, h) * σ (g * h)` of the factor set.
+    have hsec := congrArg (fun e ↦ Additive.ofMul (Group.Abelianization.of e)) (section_mul σ g h)
+    simp only [map_mul, ofMul_mul] at hsec
+    simp only [LinearMap.comp_apply, ρ_cochain, map_sub, map_add, hθi, hθ', ← hsec,
+      add_sub_cancel_left]
 
 private theorem bijective_toCoinvariants : Function.Bijective (σ.toCoinvariants hσ hS) := by
   obtain ⟨θ, hθi, hθ', hinv⟩ := σ.exists_linearMap_abelianization hσ hS
   have hleft (x : Additive (Group.Abelianization E)) :
       Representation.Coinvariants.lift _ θ hinv (σ.toCoinvariants hσ hS x) = x := by
-    induction x using Additive.rec with | ofMul x => ?_
-    obtain ⟨e, rfl⟩ : ∃ e, Group.Abelianization.of e = x := QuotientGroup.mk_surjective x
-    rw [toCoinvariants_of, Representation.Coinvariants.lift_mk, toSplittingModule, map_add, hθi,
-      hθ', ← ofMul_mul, ← map_mul, inl_factorSetToGroupExtensionEquiv_symm_left_mul]
+    obtain ⟨e, rfl⟩ := Group.Abelianization.exists_eq_ofMul_of x
+    have he := congrArg (fun e ↦ Additive.ofMul (Group.Abelianization.of e))
+      (inl_factorSetToGroupExtensionEquiv_symm_left_mul σ hσ hS e)
+    simp only [map_mul, ofMul_mul] at he
+    simp only [toCoinvariants_of, Representation.Coinvariants.lift_mk, toSplittingModule, map_add,
+      hθi, hθ', he]
   have hinl (m : M) : σ.toCoinvariants hσ hS (θ (σ.splittingModuleIncl hσ hS m)) =
       Representation.Coinvariants.mk _ (σ.splittingModuleIncl hσ hS m) := by
     rw [hθi, toCoinvariants_of, toSplittingModule_inl]
@@ -311,8 +315,8 @@ def abelianizationEquivCoinvariants : Additive (Group.Abelianization E) ≃+
 @[simp]
 theorem abelianizationEquivCoinvariants_of (e : E) :
     σ.abelianizationEquivCoinvariants hσ hS (.ofMul (Group.Abelianization.of e)) =
-      Representation.Coinvariants.mk _ (σ.toSplittingModule hσ hS e) :=
-  σ.toCoinvariants_of hσ hS e
+      Representation.Coinvariants.mk _ (σ.toSplittingModule hσ hS e) := by
+  rw [abelianizationEquivCoinvariants, AddEquiv.ofBijective_apply, toCoinvariants_of]
 
 end Section
 
@@ -324,7 +328,7 @@ theorem InducesAction.injective_abelianizationTransfer_of_isZero [Fintype G]
     Function.Injective hS.abelianizationTransfer := by
   have := ModuleCat.subsingleton_of_isZero h
   refine (injective_iff_map_eq_one _).2 fun x hx ↦ ?_
-  obtain ⟨e, rfl⟩ : ∃ e, Group.Abelianization.of e = x := QuotientGroup.mk_surjective x
+  obtain ⟨e, rfl⟩ := Group.Abelianization.surjective_of E x
   have he : S.transfer e = 1 := by
     rw [← hS.coe_abelianizationTransfer_of, hx, OneMemClass.coe_one]
   have hn : σ.toSplittingModule hσ hS e ∈ LinearMap.ker (σ.splittingModule hσ hS).ρ.norm := by
@@ -348,8 +352,7 @@ theorem InducesAction.surjective_abelianizationTransfer_of_isZero [Fintype G]
   -- `b` has the class of some `φ e` in the coinvariants, so the two have the same norm.
   obtain ⟨x, hx⟩ := (σ.abelianizationEquivCoinvariants hσ hS).surjective
     (Representation.Coinvariants.mk _ b)
-  obtain ⟨e, he⟩ : ∃ e, Group.Abelianization.of e = x.toMul := QuotientGroup.mk_surjective x.toMul
-  obtain rfl : Additive.ofMul (Group.Abelianization.of e) = x := congrArg Additive.ofMul he
+  obtain ⟨e, rfl⟩ := Group.Abelianization.exists_eq_ofMul_of x
   refine ⟨Group.Abelianization.of e, Subtype.ext (σ.splittingModuleIncl_injective hσ hS ?_)⟩
   rw [hS.coe_abelianizationTransfer_of, ← σ.norm_toSplittingModule, ← sub_eq_zero]
   refine Eq.trans ?_ (LinearMap.mem_ker.1 (Representation.Coinvariants.ker_le_ker_norm _
@@ -388,38 +391,5 @@ theorem InducesAction.bijective_abelianizationTransfer [Finite G] (hS : S.Induce
     exact ⟨m, (int_smul_eq_zsmul _ m _).trans hm⟩
   exact ⟨hS.injective_abelianizationTransfer_of_isZero σ hσ (hB _),
     hS.surjective_abelianizationTransfer_of_isZero σ hσ (hB _)⟩
-
-end SplittingModule
-
-/-! ### Consequences of the injectivity of the induced map -/
-
-section Injective
-
-variable {M E G : Type*} [CommGroup M] [Group E] [Group G] [MulDistribMulAction G M]
-  {S : GroupExtension M E G}
-
-/-- If the transfer is injective on the abelianization, its kernel is the commutator subgroup. -/
-theorem InducesAction.ker_transfer_eq_commutator [Finite G] (hS : S.InducesAction)
-    (h : Function.Injective hS.abelianizationTransfer) : S.transfer.ker = commutator E := by
-  ext e
-  rw [MonoidHom.mem_ker, ← hS.coe_abelianizationTransfer_of, OneMemClass.coe_eq_one,
-    map_eq_one_iff _ h, Group.Abelianization.of_eq_one_iff]
-
-/-- If the transfer is injective on the abelianization, the transfer of `e` is a norm from the
-kernel exactly when the image of `e` in the quotient lies in the commutator subgroup. So the
-transfer identifies the abelianization of `G` with the quotient of its image by the norms. -/
-theorem InducesAction.exists_transfer_eq_prod_smul_iff [Fintype G] (hS : S.InducesAction)
-    (h : Function.Injective hS.abelianizationTransfer) (e : E) :
-    (∃ m : M, S.transfer e = ∏ g : G, g • m) ↔ S.rightHom e ∈ commutator G := by
-  rw [← map_commutator_of_surjective S.rightHom_surjective, ← hS.ker_transfer_eq_commutator h]
-  constructor
-  · rintro ⟨m, hm⟩
-    refine ⟨(S.inl m)⁻¹ * e, ?_, by simp⟩
-    rw [SetLike.mem_coe, MonoidHom.mem_ker, map_mul, map_inv, hS.transfer_inl, hm, inv_mul_cancel]
-  · rintro ⟨k, hk, hke⟩
-    obtain ⟨m, hm⟩ := hS.exists_transfer_eq_prod_smul_mul hke.symm
-    exact ⟨m, by rw [hm, MonoidHom.mem_ker.1 hk, mul_one]⟩
-
-end Injective
 
 end GroupExtension

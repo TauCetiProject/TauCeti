@@ -21,8 +21,8 @@ be the relative Weil extension. This file proves that the transfer `W_{L/K} → 
 isomorphism from the abelianization of `W_{L/K}` to the group of Galois-invariant idele classes of
 `L`. On `C_L` the isomorphism is the norm `c ↦ ∏ σ, σ • c`. The commutator subgroup of `W_{L/K}` is
 the kernel of the transfer, and the transfer of `w` is a norm from `C_L` exactly when the image of
-`w` in `Gal(L/K)` is a product of commutators. This is the reciprocity law of `L/K`, read in the
-Weil group.
+`w` in `Gal(L/K)` is a product of commutators. Together with the values of the transfer, this is
+the reciprocity law of `L/K`, read in the Weil group.
 
 The input from class field theory is Tate's: on each subgroup `S` of `Gal(L/K)`, `H¹(S, C_L)`
 vanishes and `H²(S, C_L)` has `#S` elements, and the fundamental class has order `[L : K]`.
@@ -46,7 +46,7 @@ here.
 * `TauCeti.ClassFieldTheory.range_transfer_relativeGlobalWeilExtension`: the values of the transfer
   are the Galois-invariant idele classes.
 * `TauCeti.ClassFieldTheory.exists_transfer_relativeGlobalWeilExtension_eq_prod_smul_iff`: the
-  reciprocity law in terms of the transfer.
+  transfer of `w` is a norm exactly when the image of `w` in `Gal(L/K)` is a product of commutators.
 
 ## References
 
@@ -94,8 +94,9 @@ theorem coe_relativeGlobalWeilAbelianizationEquiv_of (w : RelativeGlobalWeilGrou
     (relativeGlobalWeilAbelianizationEquiv K L (Group.Abelianization.of w) :
       IdeleClassGroup (𝓞 L) L) =
         (relativeGlobalWeilExtension K L).transfer (M := IdeleClassGroup (𝓞 L) L) w :=
-  GroupExtension.InducesAction.coe_abelianizationTransfer_of (M := IdeleClassGroup (𝓞 L) L)
-    (inducesAction_relativeGlobalWeilExtension K L) w
+  (congrArg Subtype.val (MulEquiv.ofBijective_apply _ _ _)).trans <|
+    GroupExtension.InducesAction.coe_abelianizationTransfer_of (M := IdeleClassGroup (𝓞 L) L)
+      (inducesAction_relativeGlobalWeilExtension K L) w
 
 /-- On the idele class group of `L`, the isomorphism from the abelianization of the relative Weil
 group is the norm. -/
@@ -120,20 +121,15 @@ theorem ker_transfer_relativeGlobalWeilExtension :
 /-- The values of the transfer `W_{L/K} → C_L` are the Galois-invariant idele classes of `L`. -/
 theorem range_transfer_relativeGlobalWeilExtension :
     ((relativeGlobalWeilExtension K L).transfer (M := IdeleClassGroup (𝓞 L) L)).range =
-      FixedPoints.subgroup Gal(L/K) (IdeleClassGroup (𝓞 L) L) := by
-  refine le_antisymm ?_ fun c hc ↦ ?_
-  · rintro _ ⟨w, rfl⟩ σ
-    exact GroupExtension.InducesAction.smul_transfer (M := IdeleClassGroup (𝓞 L) L)
-      (inducesAction_relativeGlobalWeilExtension K L) σ w
-  · obtain ⟨x, hx⟩ := (relativeGlobalWeilAbelianizationEquiv K L).surjective ⟨c, hc⟩
-    obtain ⟨w, rfl⟩ : ∃ w, Group.Abelianization.of w = x := QuotientGroup.mk_surjective x
-    exact ⟨w, by rw [← coe_relativeGlobalWeilAbelianizationEquiv_of, hx]⟩
+      FixedPoints.subgroup Gal(L/K) (IdeleClassGroup (𝓞 L) L) :=
+  GroupExtension.InducesAction.range_transfer_eq_fixedPoints (M := IdeleClassGroup (𝓞 L) L)
+    (inducesAction_relativeGlobalWeilExtension K L)
+    (bijective_abelianizationTransfer K L).surjective
 
 variable {K L}
 
-/-- **The reciprocity law in the relative Weil group.** The transfer of `w ∈ W_{L/K}` is a norm
-from the idele class group of `L` exactly when the image of `w` in `Gal(L/K)` lies in the commutator
-subgroup. -/
+/-- The transfer of `w ∈ W_{L/K}` is a norm from the idele class group of `L` exactly when the image
+of `w` in `Gal(L/K)` lies in the commutator subgroup. -/
 theorem exists_transfer_relativeGlobalWeilExtension_eq_prod_smul_iff
     (w : RelativeGlobalWeilGroup K L) :
     (∃ c : IdeleClassGroup (𝓞 L) L,

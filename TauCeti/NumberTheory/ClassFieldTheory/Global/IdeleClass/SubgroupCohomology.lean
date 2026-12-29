@@ -13,13 +13,9 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Global.ClassFormation
 Let `L/K` be an extension of number fields, with automorphism group `G`, and let `S` be a subgroup
 of `G`. By Artin's theorem `S` is the Galois group of `L` over the fixed field `Lˢ`, so the
 cohomology of `S` with values in the idele class group `C_L` is the cohomology of the idele classes
-of `L/Lˢ`. This file records the identification, and reads off the two fundamental results on every
-subgroup of `G`: `H¹(S, C_L) = 0`, and `H²(S, C_L)` has `#S` elements. These are the hypotheses on
-the coefficient module in Tate's theorem on cup products with a fundamental class.
-
-## Main definitions
-
-* `TauCeti.ClassFieldTheory.ideleClassSubgroupCohomologyIso`: `Hⁿ(S, C_L) ≅ Hⁿ(Gal(L/Lˢ), C_L)`.
+of `L/Lˢ`. This file reads off the two fundamental results on every subgroup of `G`:
+`H¹(S, C_L) = 0`, and `H²(S, C_L)` has `#S` elements. These are the hypotheses on the coefficient
+module in Tate's theorem on cup products with a fundamental class.
 
 ## Main results
 
@@ -47,7 +43,7 @@ variable {K L : Type} [Field K] [Field L] [NumberField L] [Algebra K L]
 /-- For a subgroup `S` of the automorphism group of an extension `L/K` of number fields, the
 cohomology of `S` with values in the idele class group of `L` is the cohomology of the idele
 classes of `L` over the fixed field of `S`. -/
-def ideleClassSubgroupCohomologyIso (S : Subgroup Gal(L/K)) (n : ℕ) :
+private def ideleClassSubgroupCohomologyIso (S : Subgroup Gal(L/K)) (n : ℕ) :
     groupCohomology (Rep.res S.subtype (ideleClassRep K L)) n ≅
       groupCohomology (ideleClassRep (fixedField S) L) n :=
   have : CharZero K := RingHom.charZero (algebraMap K L)
