@@ -42,6 +42,10 @@ front set of a real functional is symmetric under `ξ ↦ -ξ`, and that of `u_�
   and `TauCeti.BundleDistribution.extendComplexCLM_constSMulCLM`: `(c u)_ℂ = c u_ℂ`.
 * `TauCeti.BundleDistribution.mapCLM_fiberSMulCLM_extendComplexCLM`: the bundle map `v ↦ c v` acts
   on `u_ℂ` as multiplication of its values by `c`.
+* `TauCeti.BundleDistribution.mem_range_extendComplexCLM_iff`: the functionals `u_ℂ` are those on
+  which this action of `i` is multiplication of the values by `i`.
+* `TauCeti.BundleDistribution.extendComplexCLM_mapCLM`: `(A u)_ℂ = A u_ℂ` for complex-linear bundle
+  maps `A`.
 * `TauCeti.BundleTest.mapCLM_I_smul_eq_neg`: a conjugate-linear bundle map from a bundle to its
   dual-density bundle turns multiplication of tests by `i` into minus the complex structure of
   dual-density tests.
@@ -256,6 +260,38 @@ theorem mapCLM_fiberSMulCLM_extendComplexCLM (c : ℂ) (u : BundleDistribution I
     BundleTest.ext fun x ↦ ContinuousLinearMap.ext fun v ↦ by simp [smul_smul, mul_comm]
   rw [mapCLM_apply, extendComplexCLM_apply, extendComplexCLM_apply, constSMulCLM_apply,
     constSMulCLM_apply, h]
+
+/-- **The complex-linear functionals are the `u_ℂ`.** A complex-valued distributional section `S` of
+a complex bundle is the complex-linear extension `u_ℂ` of some distributional section `u` exactly
+when multiplication by `i` on the fibres acts on it as multiplication of its values by `i`. -/
+theorem mem_range_extendComplexCLM_iff {S : BundleDistribution I M F V ℂ} :
+    S ∈ Set.range (extendComplexCLM : BundleDistribution I M F V →L[ℝ] _) ↔
+      mapCLM (contMDiff_fiberSMulCLM F V Complex.I) S = Complex.I • S := by
+  refine ⟨?_, fun h ↦ ⟨_, (eq_extendComplexCLM fun τ ↦ ?_).symm⟩⟩
+  · rintro ⟨u, rfl⟩
+    exact mapCLM_fiberSMulCLM_extendComplexCLM Complex.I u
+  · have hτ := DFunLike.congr_fun h τ
+    rwa [mapCLM_apply, _root_.smul_apply, smul_eq_mul] at hτ
+
+omit [FiniteDimensional ℂ F] in
+/-- **Complex-linear bundle maps and complex-linear extensions**: a smooth bundle map `A : V → W`
+with `A (i v) = i A v` satisfies `(A u)_ℂ = A u_ℂ`. -/
+theorem extendComplexCLM_mapCLM {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G]
+    [FiniteDimensional ℂ G] {W : M → Type*} [TopologicalSpace (TotalSpace G W)]
+    [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)] [∀ x, Module ℂ (W x)]
+    [∀ x, IsScalarTower ℝ ℂ (W x)] [∀ x, TopologicalSpace (W x)]
+    [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)]
+    [FiberBundle G W] [VectorBundle ℝ G W] [VectorBundle ℂ G W] [ContMDiffVectorBundle ∞ G W I]
+    {A : ∀ x, V x →L[ℝ] W x}
+    (hA : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G)) ∞
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) x (A x)))
+    (hAI : ∀ x v, A x (Complex.I • v) = Complex.I • A x v) (u : BundleDistribution I M F V) :
+    extendComplexCLM (mapCLM hA u) = mapCLM hA (extendComplexCLM u) := by
+  ext τ
+  have h : precompCLM hA (precompCLM (contMDiff_fiberSMulCLM G W Complex.I) τ) =
+      precompCLM (contMDiff_fiberSMulCLM F V Complex.I) (precompCLM hA τ) :=
+    BundleTest.ext fun x ↦ ContinuousLinearMap.ext fun v ↦ by simp [hAI]
+  rw [mapCLM_apply, extendComplexCLM_apply, extendComplexCLM_apply, mapCLM_apply, mapCLM_apply, h]
 
 /-- **The complex-linear extension through the bundle map `v ↦ i v`**: `u_ℂ = u - i (i u)`, where
 `u` is read with complex values, the inner `i` acts on the fibres and the outer one on the
