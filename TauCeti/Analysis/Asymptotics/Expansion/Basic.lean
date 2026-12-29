@@ -50,6 +50,9 @@ elimination lemmas `IsAsymptoticScale.isLittleO`, `HasAsymptoticExpansion.isBigO
 * `Asymptotics.HasAsymptoticExpansion.comp_tendsto`: composition with `Tendsto g l' l`, and
   `comp_inv_atTop`: the substitution `t ↦ t⁻¹` turns an expansion at `+∞` in the powers
   `t ^ (-w k)` into one at `0+` in the powers `t ^ w k`.
+* `Asymptotics.HasAsymptoticExpansion.sup`, `of_forall_abs_add_le`: expansions along two filters
+  give one along their supremum, and expansions in the sectors around a family of rays give one in
+  the sector that they cover.
 * `Asymptotics.HasAsymptoticExpansion.of_succ`: shift of the index of the scale.
 * `Asymptotics.HasAsymptoticExpansion.isLittleO`: the remainder after `N + 1` terms is `o(φ N)`.
 * `Asymptotics.HasAsymptoticExpansion.tendsto_coeff_zero_of_pow`: an expansion in the powers of a
@@ -189,6 +192,42 @@ theorem congr_coeff (hf : HasAsymptoticExpansion l φ a f) (hab : ∀ n, a n = b
 /-- An expansion along `l` is one along every finer filter. -/
 theorem mono (hf : HasAsymptoticExpansion l φ a f) {l' : Filter α} (hl : l' ≤ l) :
     HasAsymptoticExpansion l' φ a f := fun N => (hf N).mono hl
+
+/-- Expansions along `l` and `l'` with the same scale and coefficients give one along `l ⊔ l'`. -/
+theorem sup {l' : Filter α} (hf : HasAsymptoticExpansion l φ a f)
+    (hf' : HasAsymptoticExpansion l' φ a f) : HasAsymptoticExpansion (l ⊔ l') φ a f := fun N =>
+  (hf N).sup (hf' N)
+
+/-- **Gluing expansions over a family of rays.** Let `g` be a real function, such as a multiple of
+the argument. If for all `|θ| < Θ` and `η > 0` the function `f` has an expansion along `l` in
+`|g + θ| ≤ r - η`, with the same scale and coefficients, then it has this expansion in
+`|g| ≤ Θ + r - δ` for every `δ > 0`. -/
+theorem of_forall_abs_add_le {g : α → ℝ} {Θ r δ : ℝ} (hΘ : 0 < Θ) (hr : 0 < r) (hδ : 0 < δ)
+    (h : ∀ θ, |θ| < Θ → ∀ η > 0, HasAsymptoticExpansion (l ⊓ 𝓟 {x | |g x + θ| ≤ r - η}) φ a f) :
+    HasAsymptoticExpansion (l ⊓ 𝓟 {x | |g x| ≤ Θ + r - δ}) φ a f := by
+  -- the values of `g` lie in a compact interval, which finitely many of the sectors cover
+  suffices H : HasAsymptoticExpansion (l ⊓ 𝓟 (g ⁻¹' Set.Icc (-(Θ + r - δ)) (Θ + r - δ))) φ a f by
+    simpa only [Set.preimage, Set.mem_Icc, ← abs_le] using H
+  refine isCompact_Icc.induction_on (p := fun s => HasAsymptoticExpansion (l ⊓ 𝓟 (g ⁻¹' s)) φ a f)
+    (by simp) (fun s t hst ht => ht.mono (inf_le_inf_left _ (principal_mono.2
+      (Set.preimage_mono hst)))) (fun s t hs ht => ?_) fun t ht => ?_
+  · rw [Set.preimage_union, ← sup_principal, inf_sup_left]
+    exact hs.sup ht
+  · -- the ray `θ = -t Θ / (Θ + r)` has `|θ| < Θ` and `|t + θ| < r`
+    have hs : 0 < Θ + r := add_pos hΘ hr
+    have ht' : |t| / (Θ + r) < 1 := (div_lt_one hs).2 ((abs_le.2 ht).trans_lt (by linarith))
+    have hθ : |-(t / (Θ + r) * Θ)| < Θ := by
+      rw [abs_neg, abs_mul, abs_div, abs_of_pos hs, abs_of_pos hΘ]
+      exact mul_lt_of_lt_one_left hΘ ht'
+    have htr : |t + -(t / (Θ + r) * Θ)| < r := by
+      rw [show t + -(t / (Θ + r) * Θ) = t / (Θ + r) * r by field_simp; ring, abs_mul, abs_div,
+        abs_of_pos hs, abs_of_pos hr]
+      exact mul_lt_of_lt_one_left hr ht'
+    obtain ⟨c, hc, hcr⟩ := exists_between htr
+    refine ⟨{y | |y + -(t / (Θ + r) * Θ)| ≤ c}, mem_nhdsWithin_of_mem_nhds ?_, ?_⟩
+    · exact (continuous_add_const _).abs.continuousAt.eventually_le_const hc
+    · simpa only [sub_sub_cancel, Set.preimage, Set.mem_ofPred_eq] using
+        h _ hθ (r - c) (sub_pos.2 hcr)
 
 /-- An expansion passes, with the same coefficients, to a scale that agrees termwise eventually
 along `l`. -/

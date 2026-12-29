@@ -41,10 +41,9 @@ positive axis. So a solution that is `o(e^x x^{Re (a − b)})` there is a multip
 `U` is the recessive solution at `+∞`.
 
 For `Re a > 0`, `U(a, b, e^w)` is a Laplace integral along a ray `arg t = θ`, `|θ| < π`, and
-Watson's lemma gives the expansion in `|Im w + θ| ≤ π/2 − η` for every `η > 0`. With the smaller
-margin `η = min(δ, π)/4`, three rays cover the strip `|Im w| ≤ 3π/2 − δ`. The contiguous relation
-DLMF 13.3.10, `U(a − 1, b, z) = z U(a, b + 1, z) − (b − a) U(a, b, z)`, carries the expansion to
-every `a`.
+Watson's lemma gives the expansion in `|Im w + θ| ≤ π/2 − η` for every `η > 0`. Finitely many
+of these strips cover `|Im w| ≤ 3π/2 − δ`. The contiguous relation DLMF 13.3.10,
+`U(a − 1, b, z) = z U(a, b + 1, z) − (b − a) U(a, b, z)`, carries the expansion to every `a`.
 
 ## Main results
 
@@ -149,25 +148,10 @@ theorem hasAsymptoticExpansion_kummerULog (a b : ℂ) {δ : ℝ} (hδ : 0 < δ) 
   induction n generalizing a b with
   | zero =>
     have ha : 0 < a.re := by simpa using hn
-    have hπ := Real.pi_pos
-    -- the rays `0` and `±(π - 3ε/4)` cover the strip
-    obtain ⟨ε, hε, hεδ, hεπ⟩ : ∃ ε > 0, ε ≤ δ ∧ ε ≤ π :=
-      ⟨min δ π, lt_min hδ hπ, min_le_left _ _, min_le_right _ _⟩
-    have hray {θ : ℝ} (hθ : |θ| < π) :=
-      hasAsymptoticExpansion_kummerULog_ray ha b hθ (δ := ε / 4) (by linarith)
-    have hθ : |π - 3 * ε / 4| < π := abs_lt.2 ⟨by linarith, by linarith⟩
-    have h₀ := hray (θ := 0) (by simpa using hπ)
-    have h₁ := hray hθ
-    have h₂ := hray (θ := -(π - 3 * ε / 4)) (by rwa [abs_neg])
-    refine .of_isBigO fun N => (((h₀.isBigO N).sup (h₁.isBigO N)).sup (h₂.isBigO N)).mono ?_
-    rw [← inf_sup_left, ← inf_sup_left, sup_principal, sup_principal]
-    refine inf_le_inf_left _ (principal_mono.2 fun w hw => ?_)
-    simp only [mem_union, mem_ofPred_eq, abs_le] at hw ⊢
-    rcases le_total w.im (-(π / 2 - ε / 4)) with h | h
-    · exact .inl (.inr ⟨by linarith, by linarith⟩)
-    · rcases le_total w.im (π / 2 - ε / 4) with h' | h'
-      · exact .inl (.inl ⟨by linarith, by linarith⟩)
-      · exact .inr ⟨by linarith, by linarith⟩
+    -- the strips around the rays `|θ| < π` cover the strip
+    rw [show 3 * π / 2 - δ = π + π / 2 - δ by ring]
+    exact .of_forall_abs_add_le Real.pi_pos (half_pos Real.pi_pos) hδ fun θ hθ η hη =>
+      hasAsymptoticExpansion_kummerULog_ray ha b hθ hη
   | succ n ih =>
     have h := hasAsymptoticExpansion_kummerULog_sub_one (a := a + 1) (b := b) inf_le_left
       fun c => ih (a + 1) c (by push_cast at hn; rw [add_re, one_re]; linarith)
