@@ -125,7 +125,7 @@ end Algebra
 
 section ContinuousLifts
 
-variable {Y Λ E : Type*} [TopologicalSpace Y] [PreconnectedSpace Y] [Nonempty Y]
+variable {Y Λ E : Type*} [TopologicalSpace Y] [PreconnectedSpace Y]
   [AddCommGroup Λ] [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   (P : Y → Λ →ₗ[ℤ] E) [∀ y, DiscreteTopology (LinearMap.range (P y))]
   (hcont : ∀ l, Continuous fun y ↦ P y l) (hinj : ∀ y, Function.Injective (P y))
@@ -135,7 +135,7 @@ include hcont hinj hP
 
 /-- Any two continuous lifts of the same torus-valued translation give orbit-sum lattice
 vectors differing by `mΛ`. In particular their classes modulo `mΛ` agree. -/
-theorem exists_eq_add_period_and_eq_add_nsmul_of_mk_eq_mk
+theorem exists_eq_add_period_and_eq_add_nsmul_of_mk_eq_mk [Nonempty Y]
     {β β' : Y → E} (hβ : Continuous β) (hβ' : Continuous β')
     (heq : ∀ y, letI := periodAddAction P
       Quotient.mk (AddAction.orbitRel Λ (Y × E)) (y, β' y) = Quotient.mk _ (y, β y))
@@ -160,6 +160,8 @@ theorem cyclicCorrection_sub_period_eq_of_mk_eq_mk
     (hsum' : ∀ y, birkhoffSum r β' m y = P y l') :
     cyclicCorrection 𝕜 r (fun y ↦ β' y - (m : 𝕜)⁻¹ • P y l') m =
       cyclicCorrection 𝕜 r (fun y ↦ β y - (m : 𝕜)⁻¹ • P y l) m := by
+  funext y
+  have : Nonempty Y := ⟨y⟩
   obtain ⟨μ, hμ, hl⟩ := exists_eq_add_period_and_eq_add_nsmul_of_mk_eq_mk
     P hcont hinj r hP hβ hβ' heq hsum hsum'
   rw [funext hμ, hl, sub_inv_natCast_smul_period_add_nsmul P hm]

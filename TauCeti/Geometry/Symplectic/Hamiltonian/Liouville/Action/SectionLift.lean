@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Action.Gauge
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.TorusFamily
 import Mathlib.Analysis.Convex.Contractible
 import TauCeti.Algebra.Module.ZLattice.Family.Lift
+import TauCeti.Geometry.Manifold.RegularValue.Section
 
 /-!
 # Lifting a second section through the Hamiltonian flows
@@ -34,7 +35,7 @@ preconnected `U` two continuous such maps differ by a single lattice vector,
 
 The sweep `[c, v] ↦ v • s c` is a homeomorphism from the family of tori `(U × ℝ^ι)/Λ` onto an open
 subset of `M` (`TauCeti.SmoothTwoForm.IsSymplectic.isOpenEmbedding_torusFamilyMap`), so `s'` is a
-continuous map into the family of tori. Its orbit projection `U × ℝ^ι → (U × ℝ^ι)/Λ` is a covering
+continuous map into this quotient, whose fibres are tori when the lattices have full rank. Its orbit projection `U × ℝ^ι → (U × ℝ^ι)/Λ` is a covering
 map, so `s'` lifts continuously over the simply connected `U`
 (`TauCeti.exists_continuous_lift_torusFamily`), and the lift is `Cⁿ` because the sweep
 `(v, c) ↦ v • s c` is a local diffeomorphism
@@ -129,9 +130,7 @@ theorem exists_contDiffOn_hamiltonianFlowAction_section_eq
   -- `s c` is a regular point of `F`, so its group of periods is discrete.
   have (c : U) : DiscreteTopology (LinearMap.range (P c)) := by
     have hreg : IsRegularPoint I 𝓘(ℝ, ι → ℝ) F (s c) :=
-      isRegularPoint_of_comp_eventuallyEq_id ((hF (s c)).mdifferentiableAt (by simp))
-        ((hs.contMDiffAt (U.isOpen.mem_nhds c.property)).mdifferentiableAt (by simp))
-        (eventually_of_mem (U.isOpen.mem_nhds c.property) hFs)
+      isRegularPoint_of_contMDiffOn_section (by simp) U.isOpen hs hFs c.property (hF (s c))
     have h := hσ.discreteTopology_hamiltonianFlowStabilizer hF hcomm hc hreg
     exact h.of_subset (range_subset_iff.2 (hper c))
   have : SimplyConnectedSpace U := hU
@@ -171,13 +170,24 @@ theorem exists_contDiffOn_hamiltonianFlowAction_section_eq
     (hhc.prodMk continuousOn_id)).1 (hs'.congr fun c hcU ↦ (hhs c hcU).symm)
   exact contMDiffOn_iff_contDiffOn.1 (contMDiff_fst.comp_contMDiffOn hg)
 
-/-- **The move between two sections is unique up to a period.** Let `U` be a preconnected open set
+end Lift
+
+section Unique
+
+variable {U : Set (ι → ℝ)} {Λ : Type*} [AddCommGroup Λ] {P : U → Λ →ₗ[ℤ] (ι → ℝ)}
+  [∀ c, DiscreteTopology (LinearMap.range (P c))]
+  (hstab : ∀ (c : U) (v : ι → ℝ), v ∈ hσ.hamiltonianFlowStabilizer hF hcomm hc (s c) →
+    v ∈ LinearMap.range (P c))
+  (hcont : ∀ l, Continuous fun c : U ↦ P c l) (hinj : ∀ c, Injective (P c))
+
+include hσ hF hcomm hc hstab hcont hinj
+
+/-- **The move between two sections is unique up to a period.** Let `U` be a preconnected set
 of values, `s` a map from `U` to `M`, and `P` a continuous family of discrete lattices over `U`
 whose lattice at `c` contains every period of `s c`. If two continuous maps `h` and `h'` on `U` move
 `s` to the same map, `h'(c) • s c = h(c) • s c`, then they differ by a single lattice vector:
 `h' c = h c + P c l` for one `l : Λ` and every `c ∈ U`. -/
 theorem exists_eq_add_of_hamiltonianFlowAction_section_eq
-    [∀ c, DiscreteTopology (LinearMap.range (P c))]
     (hU : IsPreconnected (U : Set (ι → ℝ))) {h h' : (ι → ℝ) → ι → ℝ} (hh : ContinuousOn h U)
     (hh' : ContinuousOn h' U)
     (hhh' : ∀ c ∈ U, (hσ.hamiltonianFlowAction hF hcomm hc (h' c)).toMul (s c) =
@@ -191,7 +201,7 @@ theorem exists_eq_add_of_hamiltonianFlowAction_section_eq
       exact (hσ.hamiltonianFlowAction_apply_eq_iff hF hcomm hc).1 (hhh' c c.property).symm
   exact ⟨l, fun c ↦ eq_add_of_sub_eq' (hl c)⟩
 
-end Lift
+end Unique
 
 /-! ### Uniqueness of action-angle data along two sections -/
 

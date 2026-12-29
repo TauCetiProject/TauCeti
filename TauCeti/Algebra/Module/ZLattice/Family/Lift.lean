@@ -13,8 +13,10 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 /-!
 # Lifting maps into a family of tori
 
-Let `P : Y → (Λ →ₗ[ℤ] E)` be a continuous family of full lattices, with total space the orbit
-space `X = (Y × E)/Λ` of the period translation action. The orbit map `Y × E → X` is a covering
+Let `P : Y → (Λ →ₗ[ℤ] E)` be a continuous family of discrete lattices, with total space the orbit
+space `X = (Y × E)/Λ` of the period translation action; it is a family of tori when the lattices
+have full rank. The continuous lifting results need only discreteness; the regularity results
+assume full lattices. The orbit map `Y × E → X` is a covering
 map (`TauCeti.isAddQuotientCoveringMap_torusFamily_mk`), and this file applies the lifting
 theory of covering maps to it.
 
@@ -72,8 +74,8 @@ omit [∀ y, IsZLattice ℝ (LinearMap.range (P y))]
 variable (hcont : ∀ l, Continuous fun y ↦ P y l) (hinj : ∀ y, Injective (P y))
 include hcont hinj
 
-/-- **Lifting maps into a family of tori.** A continuous map `σ` from a simply connected,
-locally path-connected space `Z` into the family of tori has a continuous vector lift: a
+/-- **Lifting maps into a period quotient.** A continuous map `σ` from a simply connected,
+locally path-connected space `Z` into the orbit space `(Y × E)/Λ` has a continuous vector lift: a
 continuous `β : Z → E` with `σ z = [p (σ z), β z]`, where `p` is the projection to `Y`. -/
 theorem exists_continuous_lift_torusFamily [SimplyConnectedSpace Z] [LocallyPathConnectedSpace Z]
     {σ : Z → letI := periodAddAction P; AddAction.orbitRel.Quotient Λ (Y × E)}
@@ -90,7 +92,7 @@ theorem exists_continuous_lift_torusFamily [SimplyConnectedSpace Z] [LocallyPath
   rw [← hz, torusFamilyProjection_mk]
 
 /-- **Uniqueness of lifts up to a period.** Over a preconnected space `Z`, two continuous vector
-lifts `β`, `β'` of the same map into the family of tori, lying over `f`, differ by a single
+lifts `β`, `β'` of the same map into the orbit space `(Y × E)/Λ`, lying over `f`, differ by a single
 period: `β' z = β z + P (f z) l` for one `l : Λ`. -/
 theorem exists_eq_add_period_of_mk_eq_mk [PreconnectedSpace Z] {f : Z → Y} (hf : Continuous f)
     {β β' : Z → E} (hβ : Continuous β) (hβ' : Continuous β')

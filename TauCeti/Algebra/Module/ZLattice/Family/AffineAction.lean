@@ -400,7 +400,7 @@ end Monoid
 section ConstantOrbitSum
 
 variable [TopologicalSpace Y] [PreconnectedSpace Y] [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [FiniteDimensional ℝ E] {Γ : Type*} [Monoid Γ] [MulAction Γ Y] [ContinuousConstSMul Γ Y]
+  [FiniteDimensional ℝ E] {Γ : Type*} [Monoid Γ] [MulAction Γ Y]
   (R : Γ → Y → E →+ E)
   (P : Y → Λ →ₗ[ℤ] E) [∀ y, DiscreteTopology (LinearMap.range (P y))]
   (ρ : Representation ℤ Γ Λ)
@@ -413,15 +413,16 @@ include hbmul in
 /-- **The orbit sum of a translation is a constant period.** Over a preconnected base, let `g`
 act on a continuous family of discrete lattices by an affine map with trivial linear part, with
 translation section lifting to a continuous `β`, `b g y = [g • y, β y]`, and `b (g * h) y` the
-image of `b h y` under the affine map of `g`. If `g ^ m = 1`, there
-is one `l : Λ` with `∑ j < m, β (g ^ j • y) = P y l` for every `y`. -/
+image of `b h y` under the affine map of `g`. If `g` acts continuously on the base and
+`g ^ m = 1`, there is one `l : Λ` with `∑ j < m, β (g ^ j • y) = P y l` for every `y`. -/
 theorem exists_birkhoffSum_translation_eq_period (hcont : ∀ l, Continuous fun y ↦ P y l)
-    (hinj : ∀ y, Function.Injective (P y)) {g : Γ} (hR : ∀ y v, R g y v = v) {β : Y → E}
+    (hinj : ∀ y, Function.Injective (P y)) {g : Γ} (hgc : Continuous fun y : Y ↦ g • y)
+    (hR : ∀ y v, R g y v = v) {β : Y → E}
     (hβ : ∀ y, b g y = Quotient.mk _ (g • y, β y)) (hβc : Continuous β) {m : ℕ}
     (hg : g ^ m = 1) :
     ∃ l : Λ, ∀ y, birkhoffSum (g • ·) β m y = P y l :=
   exists_eq_period_of_mem_range P hcont hinj continuous_id
-    (continuous_finsetSum _ fun j _ ↦ hβc.comp ((continuous_const_smul g).iterate j))
+    (continuous_finsetSum _ fun j _ ↦ hβc.comp (hgc.iterate j))
     (birkhoffSum_translation_mem_range_of_pow_eq_one R P ρ hP b hb hbmul hR hβ hg)
 
 end ConstantOrbitSum
