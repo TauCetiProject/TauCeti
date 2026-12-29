@@ -305,8 +305,7 @@ private theorem re_exp_mul_ofReal_phase (l : ℝ) (α : ℂ) (x : ℝ) :
     (cexp α * (x - cexp x - (Real.log l - l))).re =
       (cexp α).re * (x - Real.exp x - (Real.log l - l)) := by
   rw [← re_mul_ofReal]
-  push_cast
-  rfl
+  simp only [ofReal_sub, ofReal_exp]
 
 /-- The increment of the remainder along a real segment on one side of `v = 0`. -/
 private theorem norm_remainder_ofReal_sub_le {s t ε M : ℝ} (hst : s ≤ t)
