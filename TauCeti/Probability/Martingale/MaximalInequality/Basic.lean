@@ -498,18 +498,20 @@ section FirstCrossing
 variable {Ω β : Type*} {mΩ : MeasurableSpace Ω}
 
 /-- **Submartingale inequality on disjoint adapted events** for a submartingale indexed by `ℕ`: if
-`C_j` is `ℱ j`-measurable for each `j`, the `C_j` are pairwise almost everywhere disjoint and
-`f_n ≥ 0` almost everywhere, then `∑_{j ≤ n} E[f_j 1_{C_j}] ≤ E[f_n]`. The first-crossing events
-`firstCrossingSet` are the main example. The measure need not be finite. -/
+`C_j` is `ℱ j`-measurable for each `j ≤ n`, the `C_j` with `j ≤ n` are pairwise almost everywhere
+disjoint and `f_n ≥ 0` almost everywhere, then `∑_{j ≤ n} E[f_j 1_{C_j}] ≤ E[f_n]`. The
+first-crossing events `firstCrossingSet` are the main example. The measure need not be finite. -/
 theorem Submartingale.sum_setIntegral_le_integral {μ : Measure Ω} {ℱ : Filtration ℕ mΩ}
     [SigmaFiniteFiltration μ ℱ] {f : ℕ → Ω → ℝ} (hf : Submartingale f ℱ μ) {n : ℕ}
-    (hnonneg : 0 ≤ᵐ[μ] f n) {C : ℕ → Set Ω} (hC : ∀ j, MeasurableSet[ℱ j] (C j))
-    (hdisj : Pairwise (Function.onFun (AEDisjoint μ) C)) :
+    (hnonneg : 0 ≤ᵐ[μ] f n) {C : ℕ → Set Ω} (hC : ∀ j ≤ n, MeasurableSet[ℱ j] (C j))
+    (hdisj : (Set.Iic n).Pairwise (Function.onFun (AEDisjoint μ) C)) :
     ∑ j ∈ Finset.range (n + 1), ∫ ω in C j, f j ω ∂μ ≤ ∫ ω, f n ω ∂μ := by
   -- Bound each set integral by that of the positive part, and apply the countable bound to the
   -- events indexed by `range (n + 1)`.
   have hfin (j : ℕ) : ∫⁻ ω in C j, ENNReal.ofReal (f j ω) ∂μ ≠ ∞ :=
     (hf.integrable j).integrableOn.lintegral_lt_top.ne
+  have hle (j : Finset.range (n + 1)) : j.val ≤ n :=
+    Nat.lt_succ_iff.1 (Finset.mem_range.1 j.property)
   calc ∑ j ∈ Finset.range (n + 1), ∫ ω in C j, f j ω ∂μ
       ≤ ∑ j ∈ Finset.range (n + 1), (∫⁻ ω in C j, ENNReal.ofReal (f j ω) ∂μ).toReal :=
         Finset.sum_le_sum fun j _ ↦ by
@@ -521,9 +523,9 @@ theorem Submartingale.sum_setIntegral_le_integral {μ : Measure Ω} {ℱ : Filtr
     _ ≤ (∫⁻ ω, ENNReal.ofReal (f n ω) ∂μ).toReal :=
         ENNReal.toReal_mono (hf.integrable n).lintegral_lt_top.ne <|
           hf.submartingaleOnCover.tsum_setLIntegral_ofReal_le
-            (C := fun j : Finset.range (n + 1) ↦ C j) (fun j ↦ j.val)
-            (fun j ↦ Nat.lt_succ_iff.1 (Finset.mem_range.1 j.property)) (fun j ↦ hC j)
-            fun i j hij ↦ hdisj (Subtype.coe_injective.ne hij)
+            (C := fun j : Finset.range (n + 1) ↦ C j) (fun j ↦ j.val) hle (fun j ↦ hC j (hle j))
+            fun i j hij ↦ hdisj (Set.mem_Iic.2 (hle i)) (Set.mem_Iic.2 (hle j))
+              (Subtype.coe_injective.ne hij)
     _ = ∫ ω, f n ω ∂μ :=
         (integral_eq_lintegral_of_nonneg_ae hnonneg (hf.integrable n).aestronglyMeasurable).symm
 
@@ -558,8 +560,8 @@ theorem Submartingale.mul_measure_exists_le_le_le {μ : Measure Ω} {ℱ : Filtr
         (ENNReal.ofReal_sum_of_nonneg fun j _ ↦ setIntegral_nonneg_ae (ℱ.le j _ (hC j))
           (ae_of_all _ fun _ hω ↦ ε.coe_nonneg.trans (mem_firstCrossingSet.1 hω).1)).symm
     _ ≤ ENNReal.ofReal (∫ ω, f n ω ∂μ) :=
-        ENNReal.ofReal_le_ofReal <| hf.sum_setIntegral_le_integral hnonneg hC
-          (pairwise_disjoint_firstCrossingSet f ε).aedisjoint
+        ENNReal.ofReal_le_ofReal <| hf.sum_setIntegral_le_integral hnonneg (fun j _ ↦ hC j)
+          ((pairwise_disjoint_firstCrossingSet f ε).aedisjoint.set_pairwise _)
 
 end FirstCrossing
 
@@ -596,8 +598,8 @@ theorem sum_setIntegral_firstCrossingSet_norm_le {ℱ : Filtration ℕ mΩ}
     ∑ j ∈ Finset.range (n + 1), ∫ ω in firstCrossingSet (fun j ω ↦ ‖M j ω‖) ε j, ‖M j ω‖ ∂μ ≤
       ∫ ω, ‖M n ω‖ ∂μ :=
   hM.submartingale_norm.sum_setIntegral_le_integral (ae_of_all _ fun _ ↦ norm_nonneg _)
-    (hM.stronglyAdapted.norm.adapted.measurableSet_firstCrossingSet ε)
-    (Pairwise.aedisjoint (pairwise_disjoint_firstCrossingSet _ ε))
+    (fun j _ ↦ hM.stronglyAdapted.norm.adapted.measurableSet_firstCrossingSet ε j)
+    ((pairwise_disjoint_firstCrossingSet _ ε).aedisjoint.set_pairwise _)
 
 /-- **Doob's weak maximal inequality for the norm of a martingale indexed by `ℕ`** on a filtration
 with σ-finite levels: `ε μ(∃ j ≤ n, ε ≤ ‖M_j‖) ≤ E[‖M_n‖]`. The measure need not be finite. -/

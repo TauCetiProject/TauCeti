@@ -227,7 +227,7 @@ theorem eLpNorm_ofCoeffs_iSup_norm_Iic_le_of_submartingaleOnCover (hq : 1 < q) (
         eLpNorm (f n) (ENNReal.ofReal p) μ :=
   eLpNorm_ofCoeffs_iSup_norm_Iic_le hq hq_top hf
     (fun t j _ ↦ measurable_eNorm.comp ((hu t).stronglyAdapted j).measurable)
-    (fun t j hj _ hs ↦ (hu t).setLIntegral_eNorm_le hj (hnn t j hj) hs) hp
+    (fun t j hj _ hs ↦ (hu t).setLIntegral_eNorm_le hj (ae_restrict_of_ae (hnn t j hj)) hs) hp
 
 /-- In the setting of `TauCeti.eLpNorm_ofCoeffs_iSup_norm_Iic_le_of_submartingaleOnCover`, let
 `f n ∈ Lᵖ(Ω; ℓ^q(T))` for some `1 < p < ∞`. Then on almost every path every coordinate `t` of the
@@ -242,7 +242,8 @@ theorem ae_isLUB_ofCoeffs_iSup_norm_Iic_of_submartingaleOnCover (hq : 1 < q) (hq
       (lp.ofCoeffs (E := fun _ ↦ ℝ) q (fun t ↦ ⨆ j : Iic n, ‖f j ω t‖) t) :=
   ae_isLUB_ofCoeffs_iSup_norm_Iic hq hq_top hf
     (fun t j _ ↦ measurable_eNorm.comp ((hu t).stronglyAdapted j).measurable)
-    (fun t j hj _ hs ↦ (hu t).setLIntegral_eNorm_le hj (hnn t j hj) hs) hp hp_top hfn
+    (fun t j hj _ hs ↦ (hu t).setLIntegral_eNorm_le hj (ae_restrict_of_ae (hnn t j hj)) hs)
+    hp hp_top hfn
 
 /-- **The coordinatewise running maximum lies in `Lᵖ(Ω; ℓ^q)` for submartingale coordinates.** In
 the setting of `TauCeti.eLpNorm_ofCoeffs_iSup_norm_Iic_le_of_submartingaleOnCover`, if `f n` lies in
@@ -256,7 +257,8 @@ theorem memLp_ofCoeffs_iSup_norm_Iic_of_submartingaleOnCover (hq : 1 < q) (hq_to
     MemLp (fun ω ↦ lp.ofCoeffs (E := fun _ ↦ ℝ) q fun t ↦ ⨆ j : Iic n, ‖f j ω t‖) p μ :=
   memLp_ofCoeffs_iSup_norm_Iic hq hq_top hf
     (fun t j _ ↦ measurable_eNorm.comp ((hu t).stronglyAdapted j).measurable)
-    (fun t j hj _ hs ↦ (hu t).setLIntegral_eNorm_le hj (hnn t j hj) hs) hp hp_top hfn
+    (fun t j hj _ hs ↦ (hu t).setLIntegral_eNorm_le hj (ae_restrict_of_ae (hnn t j hj)) hs)
+    hp hp_top hfn
 
 end Submartingale
 

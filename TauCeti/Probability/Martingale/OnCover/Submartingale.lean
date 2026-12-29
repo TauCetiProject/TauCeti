@@ -266,13 +266,13 @@ theorem tsum_setLIntegral_ofReal_le {κ : Type*} (hu : SubmartingaleOnCover u �
     _ ≤ ∫⁻ ω, ENNReal.ofReal (u n ω) ∂μ := setLIntegral_le_lintegral _ _
 
 /-- **Norms of a nonnegative submartingale in set integrals.** If a real submartingale on a cover is
-almost everywhere nonnegative at time `i`, then the nonnegative integral of its norm over an
-`ℱ i`-measurable set does not decrease from time `i` to a later time `j`. -/
+nonnegative at time `i` almost everywhere on an `ℱ i`-measurable set, then the nonnegative integral
+of its norm over this set does not decrease from time `i` to a later time `j`. -/
 theorem setLIntegral_eNorm_le (hu : SubmartingaleOnCover u ℱ μ) {i j : ι} (hij : i ≤ j)
-    (h0 : 0 ≤ᵐ[μ] u i) {s : Set Ω} (hs : MeasurableSet[ℱ i] s) :
+    {s : Set Ω} (h0 : 0 ≤ᵐ[μ.restrict s] u i) (hs : MeasurableSet[ℱ i] s) :
     ∫⁻ ω in s, ‖u i ω‖ₑ ∂μ ≤ ∫⁻ ω in s, ‖u j ω‖ₑ ∂μ := by
   calc ∫⁻ ω in s, ‖u i ω‖ₑ ∂μ = ∫⁻ ω in s, ENNReal.ofReal (u i ω) ∂μ :=
-        lintegral_congr_ae <| ae_restrict_of_ae <| h0.mono fun _ h ↦ Real.eNorm_of_nonneg h
+        lintegral_congr_ae <| h0.mono fun _ h ↦ Real.eNorm_of_nonneg h
     _ ≤ ∫⁻ ω in s, ENNReal.ofReal (u j ω) ∂μ := hu.setLIntegral_ofReal_le hij hs
     _ ≤ ∫⁻ ω in s, ‖u j ω‖ₑ ∂μ := lintegral_mono fun _ ↦ Real.ofReal_le_eNorm _
 
