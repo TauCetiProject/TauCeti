@@ -330,6 +330,7 @@ extension of scalars of `e` along the composite `S → R → S'`. -/
 theorem baseChange_ofPoint (g : S →ₐ[R] R) (e : (P.baseChange S).Iso (Q.baseChange S)) :
     (ofPoint g e).baseChange S' = e.mapAlgHom ((Algebra.ofId R S').comp g) :=
   toHom_injective <| Hom.ext_toBaseChange fun Λ m ↦ by
+    -- both sides are images of `e (1 ⊗ m)`, along `S → R` and `R → S'` and along the composite
     simpa [toBaseChange_baseChangeSelfIso_equiv] using
       Q.baseChangeMap_baseChangeMap g (Algebra.ofId R S') Λ (e.equiv Λ (P.toBaseChange S Λ m))
 
@@ -401,6 +402,11 @@ theorem Iso.mapAlgHom_autCongr_baseChangeTowerIso_symm (g : T →ₐ[S] T')
     EquivLike.injective ((P.baseChangeTowerIso S T').equiv Λ) ?_
   have h := baseChangeTowerIso_equiv_baseChangeMap g Λ ((P.baseChange S).toBaseChange T Λ m)
   rw [baseChangeMap_toBaseChange] at h
+  -- Let `y` be the image of `1 ⊗ m` in `T ⊗ M_Λ`. By `h` and the naturality of the tower
+  -- isomorphism the goal is that the extension of scalars of `e` along `g` maps the image of `y` in
+  -- `T' ⊗ M_Λ` to the image of `e y`.
+  -- The lemma `baseChangeTowerIso_equiv` is excluded because it would replace the components of the
+  -- tower isomorphism by equivalences of representations, to which these equations do not apply.
   simpa [-baseChangeTowerIso_equiv, baseChangeTowerIso_equiv_baseChangeMap, h] using
     (e.toHom.mapAlgHom_hom_baseChangeMap (g.restrictScalars R) Λ
       ((P.baseChangeTowerIso S T).equiv Λ ((P.baseChange S).toBaseChange T Λ m))).symm

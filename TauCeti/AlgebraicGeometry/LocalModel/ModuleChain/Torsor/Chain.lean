@@ -109,7 +109,9 @@ standard chain, for a topology `J` coarser than the fpqc topology. -/
 def autPointsSheaf (hJ : J ≤ CommAlgCat.fpqcTopology R) : Sheaf J GrpCat.{u} :=
   ⟨(CommAlgCat.restrictScalars.{u} (algebraMap O R)).op.op ⋙
       HopfAlgebra.pointsGroupPresheaf D.autHopfAlgebra, by
-    -- the sections are the points in the sheaf of algebras `A ↦ A`, regarded as algebras over `O`
+    -- The points of any Hopf algebra in a sheaf of algebras form a sheaf, by
+    -- `Presieve.IsSheaf.comp_pointsFunctor`. Here the sheaf is `A ↦ A`, with values regarded as
+    -- algebras over `O`.
     refine Presheaf.isSheaf_of_isSheaf_comp J _ (forget GrpCat.{u}) <|
       (isSheaf_iff_isSheaf_of_type _ _).mpr <| Presieve.IsSheaf.comp_pointsFunctor
         (P := unopUnop _ ⋙ CommAlgCat.restrictScalars.{u} (algebraMap O R)) ?_ D.autHopfAlgebra
