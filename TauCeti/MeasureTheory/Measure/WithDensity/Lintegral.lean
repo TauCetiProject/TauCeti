@@ -40,8 +40,8 @@ theorem lintegral_withDensity_le_lintegral_mul₀ (hf : AEMeasurable f μ) (g : 
   refine (lintegral_withDensity_le_lintegral_mul μ hf.measurable_mk g).trans_eq ?_
   exact lintegral_congr_ae (hf.ae_eq_mk.symm.mul .rfl)
 
-/-- The integral of `g` with respect to the measure with density `f⁻¹` is at most the integral of
-`g / f`. The function `g` need not be measurable. -/
+/-- For an almost everywhere measurable `f`, the integral of `g` with respect to the measure with
+density `f⁻¹` is at most the integral of `g / f`. The function `g` need not be measurable. -/
 theorem lintegral_withDensity_inv_le_lintegral_div (hf : AEMeasurable f μ) (g : α → ℝ≥0∞) :
     ∫⁻ x, g x ∂μ.withDensity (fun x ↦ (f x)⁻¹) ≤ ∫⁻ x, g x / f x ∂μ := by
   simpa [ENNReal.div_eq_inv_mul] using
