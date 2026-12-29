@@ -74,7 +74,7 @@ theorem adjoinRootEquiv_symm_of (a : TruncatedPolynomialMonoid e) :
       AdjoinRoot.root _ ^ a.exponent := by
   rw [AlgEquiv.symm_apply_eq, map_pow, adjoinRootEquiv_root, ← map_pow, X_pow_exponent]
 
-/-- **The rank of `k[x]/(x^e)`.** Over a nontrivial ring the pointed monoid algebra of `Π_e` is free
+/-- **The rank of `k(Π_e)`.** Over a nontrivial ring the pointed monoid algebra of `Π_e` is free
 of rank `e`, with basis the nonzero elements `1, x, …, x^(e-1)` of `Π_e`. -/
 theorem finrank_pointedMonoidAlgebra [Nontrivial k] :
     Module.finrank k (PointedMonoidAlgebra k (TruncatedPolynomialMonoid e)) = e := by

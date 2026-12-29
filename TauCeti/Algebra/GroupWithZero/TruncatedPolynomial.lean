@@ -134,7 +134,7 @@ def exponentEquiv : TruncatedPolynomialMonoid e ≃ Fin (e + 1) where
 theorem exponentEquiv_apply (a : TruncatedPolynomialMonoid e) :
     (exponentEquiv a : ℕ) = a.exponent := (rfl)
 
-/-- The element of `Π_e` with exponent `i`. -/
+/-- The exponent of `exponentEquiv.symm i` is `i`. -/
 @[simp]
 theorem exponent_exponentEquiv_symm (i : Fin (e + 1)) : (exponentEquiv.symm i).exponent = i :=
   (rfl)
@@ -212,27 +212,26 @@ theorem hom_ext {f g : TruncatedPolynomialMonoid e →*₀ M₀} (h : f X = g X)
   ext a
   rw [← X_pow_exponent a, map_pow, map_pow, h]
 
+/-- If `m ^ e = 0`, truncating an exponent at `e` does not change the power of `m`. -/
+private theorem pow_min_eq_pow {m : M₀} (hm : m ^ e = 0) (n : ℕ) : m ^ min n e = m ^ n := by
+  rcases le_total n e with h | h
+  · rw [min_eq_left h]
+  · rw [min_eq_right h, hm, pow_eq_zero_of_le h hm]
+
 /-- The homomorphism of monoids with zero `Π_e → M₀` sending `x` to an element `m` with
 `m ^ e = 0`. -/
 private def liftHom (m : {m : M₀ // m ^ e = 0}) : TruncatedPolynomialMonoid e →*₀ M₀ where
   toFun a := (m : M₀) ^ a.exponent
   map_zero' := m.property
   map_one' := pow_zero _
-  map_mul' a b := by
-    rw [exponent_mul, ← pow_add]
-    rcases le_total (a.exponent + b.exponent) e with h | h
-    · rw [min_eq_left h]
-    · rw [min_eq_right h, m.property, ← Nat.sub_add_cancel h, pow_add, m.property, mul_zero]
+  map_mul' a b := by rw [exponent_mul, pow_min_eq_pow m.property, pow_add]
 
 private theorem liftHom_apply (m : {m : M₀ // m ^ e = 0}) (a : TruncatedPolynomialMonoid e) :
     liftHom m a = (m : M₀) ^ a.exponent := (rfl)
 
 private theorem liftHom_X_pow (m : {m : M₀ // m ^ e = 0}) (n : ℕ) :
     liftHom m (X ^ n) = (m : M₀) ^ n := by
-  rw [liftHom_apply, exponent_X_pow]
-  rcases le_total n e with h | h
-  · rw [min_eq_left h]
-  · rw [min_eq_right h, m.property, ← Nat.sub_add_cancel h, pow_add, m.property, mul_zero]
+  rw [liftHom_apply, exponent_X_pow, pow_min_eq_pow m.property]
 
 /-- **The universal property of `Π_e`.** The homomorphisms of monoids with zero `Π_e → M₀`
 correspond to the elements `m` of `M₀` with `m ^ e = 0`, through their values at the generator. -/
@@ -286,6 +285,11 @@ theorem degree_of_ne_zero {a : TruncatedPolynomialMonoid e} (ha : a ≠ 0) :
 @[simp]
 theorem degree_X_pow {n : ℕ} (hn : n < e) : degree (X ^ n : TruncatedPolynomialMonoid e) = n := by
   rw [degree_of_ne_zero (by rw [Ne, X_pow_eq_zero_iff]; omega), exponent_X_pow, min_eq_left hn.le]
+
+/-- The degree of the generator is `1`, for `1 < e`. -/
+@[simp]
+theorem degree_X (he : 1 < e) : degree (X : TruncatedPolynomialMonoid e) = 1 := by
+  rw [← pow_one (X : TruncatedPolynomialMonoid e), degree_X_pow he]
 
 /-- The degree of a nonzero element is less than `e`. -/
 theorem degree_lt {a : TruncatedPolynomialMonoid e} (ha : a ≠ 0) : degree a < e := by
