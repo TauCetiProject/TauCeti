@@ -19,8 +19,11 @@ curves maps to `H₁(Σ; ℤ) ⧸ ⟨[αᵢ], [βⱼ]⟩` when the boundary of e
 `Σ`. The map is injective if moreover every `α`- and `β`-curve carries an intersection point and
 every cycle of `α ∪ β` that is null-homologous in `Σ` is the boundary of a domain
 (`TauCeti.HeegaardRegionSystem.Drawing.curveHomologyMap_injective`). This file proves the last of
-these conditions for a drawing with regions. That the boundaries of domains are null-homologous is
-not proved here: it remains a hypothesis of the injectivity statement below.
+these conditions for a drawing with regions. That the boundaries of domains are null-homologous
+remains a hypothesis of the injectivity statement below; it holds when `Σ` is compact, the
+regions are the components of the complement of the curves, and every curve carries an intersection
+point
+(`TauCeti.LowDimTopology.Heegaard.CurveSystem.RegionDecomposition`).
 
 The regions are given by a family of subsets `R r` of `Σ`, one for each region of `H`. We ask that
 `d.IsRegionDrawing o R`: every `R r` is preconnected and disjoint from the curves, and every arc
@@ -47,6 +50,9 @@ multiplicity `κ deg b` in each region has boundary `c`.
 
 ## Main results
 
+* `TauCeti.HeegaardRegionSystem.Drawing.IsRegionDrawing.exists_domainBoundary_eq_of_d_eq`: the
+  degrees of a singular `2`-chain bounded by arcs form, up to a common sign,
+  a domain with the same boundary.
 * `TauCeti.HeegaardRegionSystem.Drawing.IsRegionDrawing.mem_range_domainBoundary`: a cycle of
   `α ∪ β` that is null-homologous in the surface is the boundary of a domain.
 * `TauCeti.HeegaardRegionSystem.Drawing.IsRegionDrawing.curveHomologyMap_injective`: if the
@@ -115,17 +121,26 @@ private theorem disjoint_range_curveArc (hR : d.IsRegionDrawing o R) (r : Region
     exact (hR.disjoint_beta r).mono_right
       (range_subset_iff.2 fun t ↦ CircleSystem.arc_mem_support ..)
 
-/-- A chain bounded by the arcs has a locally constant degree on the regions, which jumps by the
-coefficients of the arcs, up to a common sign. -/
-private theorem exists_domain (hR : d.IsRegionDrawing o R) (hE : finrank ℝ E = 2)
-    [Fintype Point] (c : Point ⊕ Point → ℤ)
-    {b : ((singularChains ℤ).obj (TopCat.of X)).X 2}
-    (hb : ((singularChains ℤ).obj (TopCat.of X)).d 2 1 b =
-      ∑ a, c a • pathChain ℤ (X := TopCat.of X) (d.curveArc a)) :
-    ∃ D : Region → ℤ, ∀ a r r' j, IsArcChart o (d.curveArc a) (R r) (R r') j →
-      D r - D r' = c a := by
+/-- **The domain of a chain bounded by arcs.** Let a region system be drawn on an oriented surface
+with its regions. There is one sign `κ` for the given drawing and regions, independent of `b` and
+`c`, such that every singular `2`-chain `b` whose boundary is the chain drawn by a `1`-chain `c` of
+`α ∪ β` has a domain with boundary `c`: its multiplicity in a region is `κ` times the degree of `b`
+at the points of the region. -/
+theorem exists_domainBoundary_eq_of_d_eq (hR : d.IsRegionDrawing o R)
+    (hE : finrank ℝ E = 2) :
+    ∃ κ : ℤˣ, ∀ (c : (Point → ℤ) × (Point → ℤ)) (b : ((singularChains ℤ).obj (TopCat.of X)).X 2),
+      ((singularChains ℤ).obj (TopCat.of X)).d 2 1 b = d.arcChain c →
+        ∃ D : Region → ℤ, H.domainBoundary D = c ∧
+          ∀ r, ∀ x ∈ R r, ∃ hb : b ∈ singularRelativeCycles ℤ ({x}ᶜ : Set X) 2,
+            o.chainDegree (n := 1) hE x ⟨b, hb⟩ = κ * D r := by
   classical
+  have : Finite Point := .of_equiv _ d.pointEquiv.symm
+  let := Fintype.ofFinite Point
   obtain ⟨κ, hκ⟩ := o.exists_units_chainDegree_sub_eq_of_isArcChart hE
+  refine ⟨κ, fun c b hb ↦ ?_⟩
+  rw [d.arcChain_eq_sum_curveArc] at hb
+  have hκκ (m : ℤ) : (κ * (κ * m) : ℤ) = m := by
+    rw [← mul_assoc, ← Units.val_mul, Int.units_mul_self, Units.val_one, one_mul]
   have hA : IsClosed (⋃ a, range (d.curveArc a)) :=
     isClosed_iUnion_of_finite fun a ↦ (isCompact_range (d.curveArc a).continuous).isClosed
   have hRA (r : Region) : Disjoint (R r) (⋃ a, range (d.curveArc a)) :=
@@ -138,39 +153,41 @@ private theorem exists_domain (hR : d.IsRegionDrawing o R) (hE : finrank ℝ E =
   let D (r : Region) : ℤ := if h : (R r).Nonempty then
     κ * o.chainDegree (n := 1) hE h.some ⟨b, hoff h.some_mem⟩ else 0
   have hD {r : Region} {x : X} (hx : x ∈ R r) :
-      D r = κ * o.chainDegree (n := 1) hE x ⟨b, hoff hx⟩ := by
+      o.chainDegree (n := 1) hE x ⟨b, hoff hx⟩ = κ * D r := by
     have h : (R r).Nonempty := ⟨x, hx⟩
-    simp only [D, h, ↓reduceDIte]
-    rw [o.chainDegree_eq_of_isPreconnected (n := 1) hE hA (hR.isPreconnected r) (hRA r) hbA
-      h.some_mem hx]
-  refine ⟨D, fun a r r' j hj ↦ ?_⟩
-  have hl : j (Complex.I / 2) ∈ R r := hj.apply_mem_left (by norm_num)
-  have hr : j (-(Complex.I / 2)) ∈ R r' := hj.apply_mem_right (by norm_num)
-  obtain ⟨t₀, ht₀, ht₁, hjt⟩ := hj.exists_apply_zero_eq
-  have hsimple (a' t t') (ht : d.curveArc a t = j 0) (ht' : d.curveArc a' t' = j 0) :
-      a' = a ∧ t' = t := by
-    obtain ⟨-, rfl⟩ := (d.curveArc_eq_curveArc_iff ht₀ ht₁).1 (ht.trans hjt)
-    exact (d.curveArc_eq_curveArc_iff ht₀ ht₁).1 (ht'.trans hjt)
-  have h := hκ d.curveArc c b hb a _ _ j hj (hR.disjoint_range_curveArc r)
-    (hR.disjoint_range_curveArc r') hsimple (hoff hl) (hoff hr)
-  rw [hD hl, hD hr, ← mul_sub, h, ← mul_assoc, ← Units.val_mul, Int.units_mul_self, Units.val_one,
-    one_mul]
+    simp only [D, h, ↓reduceDIte, hκκ]
+    exact o.chainDegree_eq_of_isPreconnected (n := 1) hE hA (hR.isPreconnected r) (hRA r) hbA hx
+      h.some_mem
+  -- The degree jumps by the coefficient of an arc, up to the sign `κ`, across the arc.
+  have hjump {a r r' j} (hj : IsArcChart o (d.curveArc a) (R r) (R r') j) :
+      D r - D r' = Sum.elim c.1 c.2 a := by
+    have hl : j (Complex.I / 2) ∈ R r := hj.apply_mem_left (by norm_num)
+    have hr : j (-(Complex.I / 2)) ∈ R r' := hj.apply_mem_right (by norm_num)
+    obtain ⟨t₀, ht₀, ht₁, hjt⟩ := hj.exists_apply_zero_eq
+    have hsimple (a' t t') (ht : d.curveArc a t = j 0) (ht' : d.curveArc a' t' = j 0) :
+        a' = a ∧ t' = t := by
+      obtain ⟨-, rfl⟩ := (d.curveArc_eq_curveArc_iff ht₀ ht₁).1 (ht.trans hjt)
+      exact (d.curveArc_eq_curveArc_iff ht₀ ht₁).1 (ht'.trans hjt)
+    have h := hκ d.curveArc _ b hb a _ _ j hj (hR.disjoint_range_curveArc r)
+      (hR.disjoint_range_curveArc r') hsimple (hoff hl) (hoff hr)
+    rw [hD hl, hD hr, ← mul_sub] at h
+    rw [← hκκ (D r - D r'), h, hκκ]
+  refine ⟨D, Prod.ext (funext fun q ↦ ?_) (funext fun q ↦ ?_), fun r x hx ↦ ⟨hoff hx, hD hx⟩⟩
+  · obtain ⟨j, hj⟩ := hR.exists_isArcChart_alphaArc q
+    simpa using hjump (a := .inl q) (j := j) (by simpa using hj)
+  · obtain ⟨j, hj⟩ := hR.exists_isArcChart_betaArc q
+    simpa using hjump (a := .inr q) (j := j) (by simpa using hj)
 
 /-- **Null-homologous cycles bound domains.** Let a region system be drawn on an oriented surface
 with its regions. If a `1`-cycle of `α ∪ β` is null-homologous in the surface, then it is the
 boundary of a domain. -/
 theorem mem_range_domainBoundary (hR : d.IsRegionDrawing o R) (hE : finrank ℝ E = 2)
     {c : H.arcCycles} (hc : d.arcClass c = 0) : c.val ∈ H.domainBoundary.range := by
-  have : Finite Point := .of_equiv _ d.pointEquiv.symm
-  let := Fintype.ofFinite Point
   rw [arcClass_apply, EmbeddingLike.map_eq_zero_iff, H₁.mk_eq_zero_iff] at hc
   obtain ⟨b, hb⟩ := hc
-  obtain ⟨D, hD⟩ := hR.exists_domain hE _ (hb.trans (d.arcChain_eq_sum_curveArc c.val))
-  refine ⟨D, Prod.ext (funext fun q ↦ ?_) (funext fun q ↦ ?_)⟩
-  · obtain ⟨j, hj⟩ := hR.exists_isArcChart_alphaArc q
-    simpa using hD (.inl q) _ _ j (by simpa using hj)
-  · obtain ⟨j, hj⟩ := hR.exists_isArcChart_betaArc q
-    simpa using hD (.inr q) _ _ j (by simpa using hj)
+  obtain ⟨κ, hκ⟩ := hR.exists_domainBoundary_eq_of_d_eq hE
+  obtain ⟨D, hD, -⟩ := hκ c.val b hb
+  exact ⟨D, hD⟩
 
 /-- **Curve homology embeds in the first homology of the surface modulo the attaching circles.** Let
 a region system be drawn on an oriented surface with its regions. If the boundaries of domains are
