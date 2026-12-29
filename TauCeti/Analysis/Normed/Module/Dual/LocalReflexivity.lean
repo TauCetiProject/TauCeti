@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.LinearMap.FiniteRange
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import TauCeti.Analysis.Normed.Module.FinitelyRepresentable.Basic
 import Mathlib.Analysis.Normed.Module.FiniteDimension
@@ -36,6 +37,8 @@ Goldstine's theorem. In particular `E**` is finitely representable in `E`.
   reflexivity, with the two-sided bounds `(1 - ε) ‖v‖ ≤ ‖T v‖ ≤ (1 + ε) ‖v‖`.
 * `LinearIsometry.exists_continuousLinearMap_of_doubleDual_norm_le_mul`: the same with the
   bounds `‖T v‖ ≤ (1 + ε) ‖v‖` and `‖v‖ ≤ (1 + ε) ‖T v‖`.
+* `ContinuousLinearMap.exists_hasFiniteRange_norm_le_and_forall_mem_apply_eq`:
+  finite-rank maps into the bidual can be realized in the space on finitely many dual tests.
 * `TauCeti.finitelyRepresentable_doubleDual`: the bidual of a normed space is finitely
   representable in the space.
 * `TauCeti.exists_forall_mem_apply_eq_and_norm_sum_smul_le`: local reflexivity for a finite
@@ -388,6 +391,30 @@ theorem exists_continuousLinearMap_of_doubleDual_norm_le_mul
       _ ≤ (1 + ε) * ‖T v‖ := by gcongr; exact (hT v).1
 
 end LinearIsometry
+
+/-- A finite-rank map into the bidual of `E` can be matched on a finite-dimensional subspace
+of the dual by a finite-rank map into `E`, with norm increased by a factor at most `1 + ε`. -/
+theorem ContinuousLinearMap.exists_hasFiniteRange_norm_le_and_forall_mem_apply_eq
+    [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜] [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] {X : Type*} [SeminormedAddCommGroup X] [NormedSpace 𝕜 X]
+    (T : X →L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)) (hT : T.toLinearMap.HasFiniteRange)
+    (G : Submodule 𝕜 (StrongDual 𝕜 E)) [FiniteDimensional 𝕜 G] {ε : ℝ} (hε : 0 < ε) :
+    ∃ S : X →L[𝕜] E, S.toLinearMap.HasFiniteRange ∧
+      ‖S‖ ≤ (1 + ε) *
+        ContinuousLinearMap.opNorm (𝕜 := 𝕜) (𝕜₂ := 𝕜) (F := StrongDual 𝕜 (StrongDual 𝕜 E)) T ∧
+      ∀ x g, g ∈ G → g (S x) = T x g := by
+  let : NormedAddCommGroup (StrongDual 𝕜 (StrongDual 𝕜 E)) := inferInstance
+  let : NormedSpace 𝕜 (StrongDual 𝕜 (StrongDual 𝕜 E)) := inferInstance
+  have : FiniteDimensional 𝕜 T.range := Module.Finite.of_fg hT.fg_range
+  obtain ⟨R, hR, hRG, -⟩ := T.range.subtypeₗᵢ.exists_continuousLinearMap_of_doubleDual G hε
+  refine ⟨R ∘L T.rangeRestrict, ?_, ?_, fun x g hg ↦ hRG (T.rangeRestrict x) g hg⟩
+  · have hRfin : R.toLinearMap.HasFiniteRange := .of_finite_dom
+    exact hRfin.comp_right T.rangeRestrict.toLinearMap
+  · exact ContinuousLinearMap.opNorm_le_bound _
+      (mul_nonneg (by positivity) (norm_nonneg T)) fun x ↦
+      ((hR (T.rangeRestrict x)).2).trans <| by
+        rw [mul_assoc]
+        exact mul_le_mul_of_nonneg_left (T.le_opNorm x) (by positivity)
 
 namespace TauCeti
 

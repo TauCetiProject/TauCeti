@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Normed.Module.TensorProduct.Approximable
 public import TauCeti.Analysis.Normed.Module.TensorProduct.IntegralBilinearForm
 import Mathlib.Analysis.LocallyConvex.Separation
 import TauCeti.Analysis.Normed.Module.ApproximationProperty.TensorProduct
-import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
+import TauCeti.Analysis.Normed.Module.Dual.LocalReflexivity
 import TauCeti.Analysis.Normed.Module.TensorProduct.Series
 import TauCeti.Analysis.Normed.Operator.Completion
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Dual
@@ -27,9 +27,10 @@ Thus `‖Θ_E u‖` is the supremum of `|tr ((1 ⊗ T) u)|` over the finite-rank
 
 This file proves Grothendieck's metric criterion for the metric approximation property (MAP):
 `E` has the MAP iff `|tr u| ≤ ‖Θ_E u‖` for every `u ∈ E* ⊗̂π E`. In particular, if `Θ_E` is an
-isometry, then `E` has the MAP. Conversely, when `E` is reflexive, the MAP makes `Θ_E` an
-isometry: the dual of `E* ⊗̂π E` consists of the bounded bilinear forms on `E* × E`, which for
-reflexive `E` are all of the form `(f, x) ↦ f (T x)` with `‖T‖` equal to the norm of the form.
+isometry, then `E` has the MAP. Conversely, the MAP makes `Θ_E` an isometry. The dual of
+`E* ⊗̂π E` identifies with operators `T : E → E**`. For a finite tensor, first approximate its
+second factors by a finite-rank contraction `P`. Local reflexivity realizes `T ∘ P` in `E` on
+the finitely many dual tests given by its first factors, with arbitrarily small norm loss.
 
 The forward implication approximates `u = ∑ n, f n ⊗ x n`, with `∑ n, ‖f n‖ < ∞` and `x n → 0`,
 by `(1 ⊗ R) u` for a finite-rank contraction `R` close to the identity on `{x n}`. For the
@@ -54,9 +55,9 @@ then Hahn–Banach separation in `C₀(ℕ, E)`, whose dual is `ℓ¹(ℕ, E*)`,
   `‖tr u‖ ≤ ‖Θ_E u‖` for every `u`.
 * `TauCeti.hasMetricApproximationProperty_of_norm_le_norm_tracePairing`: if `Θ_E` is isometric,
   then `E` has the MAP.
-* `TauCeti.HasMetricApproximationProperty.norm_tracePairing_eq`: for reflexive `E`, the MAP makes
+* `TauCeti.HasMetricApproximationProperty.norm_tracePairing_eq`: the MAP makes
   `Θ_E` isometric.
-* `TauCeti.hasMetricApproximationProperty_iff_norm_tracePairing_eq`: for reflexive `E`, the MAP
+* `TauCeti.hasMetricApproximationProperty_iff_norm_tracePairing_eq`: the MAP
   holds iff `Θ_E` is isometric.
 
 ## References
@@ -64,6 +65,7 @@ then Hahn–Banach separation in `C₀(ℕ, E)`, whose dual is `ℓ¹(ℕ, E*)`,
 * A. Grothendieck, *Produits tensoriels topologiques et espaces nucléaires*, Mem. Amer. Math.
   Soc. **16** (1955), Chap. I, §5.
 * R. A. Ryan, *Introduction to Tensor Products of Banach Spaces*, Springer, 2002, Chapter 4.
+* M. Daws, [thesis](https://matthewdaws.github.io/files/thesis.pdf), Theorem 2.3.14 (pp. 43–44).
 -/
 
 public section
@@ -345,36 +347,92 @@ theorem hasMetricApproximationProperty_of_norm_le_norm_tracePairing
   hasMetricApproximationProperty_iff_norm_trace_le.2 fun u ↦
     ((trace 𝕜 E).le_of_opNorm_le norm_trace_le u).trans (by rw [one_mul]; exact h u)
 
-/-- For a reflexive space `E`, the metric approximation property makes the trace pairing
+/-- The norm of the trace pairing bounds every dual unit-ball test on a finite tensor
+when the space has the metric approximation property. -/
+private theorem norm_dual_apply_sum_tmul_le
+    (hE : HasMetricApproximationProperty 𝕜 E)
+    {n : ℕ} (f : Fin n → StrongDual 𝕜 E) (x : Fin n → E)
+    (φ : StrongDual 𝕜 (CompletedProjectiveTensor 𝕜 (StrongDual 𝕜 E) E)) (hφ : ‖φ‖ ≤ 1) :
+    let u : CompletedProjectiveTensor 𝕜 (StrongDual 𝕜 E) E :=
+      ∑ i, (⟨f i ⊗ₜ x i⟩ : ProjectiveTensor 𝕜 (StrongDual 𝕜 E) E)
+    ‖φ u‖ ≤ ‖tracePairing 𝕜 E u‖ := by
+  intro u
+  -- Name the bidual instances for synthesis of the operator norm on maps into it.
+  let : NormedAddCommGroup (StrongDual 𝕜 (StrongDual 𝕜 E)) := inferInstance
+  let : NormedSpace 𝕜 (StrongDual 𝕜 (StrongDual 𝕜 E)) := inferInstance
+  let B := (liftIsometry 𝕜 (StrongDual 𝕜 E) E 𝕜).symm φ
+  let T : E →L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E) := B.flip
+  have hT : ‖T‖ ≤ 1 := by
+    simpa only [T, B, ContinuousLinearMap.opNorm_flip, LinearIsometryEquiv.norm_map] using hφ
+  set C := ‖tracePairing 𝕜 E u‖
+  set A := ∑ i, ‖f i‖
+  have hA : 0 ≤ A := Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
+  refine le_of_forall_pos_lt_add fun ε hε ↦ ?_
+  let δ := ε / (1 + A + C)
+  have hδeq : δ * (1 + A + C) = ε := div_mul_cancel₀ _ (by positivity)
+  have hδ : 0 < δ := by positivity
+  obtain ⟨P, hP, hP1, hPx⟩ :=
+    hasBoundedApproximationPropertyWith_iff.1 (hasMetricApproximationProperty_iff.1 hE)
+      (Set.range x) (Set.finite_range x).isCompact δ hδ
+  let G := Submodule.span 𝕜 (Set.range f)
+  have : FiniteDimensional 𝕜 G := FiniteDimensional.span_of_finite 𝕜 (Set.finite_range f)
+  have hPnorm : ‖P‖ ≤ 1 := by simpa only [NNReal.coe_one] using hP1
+  have hTP : ‖T ∘L P‖ ≤ 1 := (T.opNorm_comp_le P).trans <|
+    (mul_le_mul_of_nonneg_right hT (norm_nonneg _)).trans (by simpa only [one_mul] using hPnorm)
+  obtain ⟨S, hS, hSn, hSG⟩ :=
+    (T ∘L P).exists_hasFiniteRange_norm_le_and_forall_mem_apply_eq (hP.comp_left T.toLinearMap) G hδ
+  have hS1 : ‖S‖ ≤ 1 + δ := hSn.trans (mul_le_of_le_one_right (by positivity) hTP)
+  let z := trace 𝕜 E (mapL (.id 𝕜 _) S u)
+  have hdiff : φ u - z = ∑ i, T (x i - P (x i)) (f i) := by
+    dsimp only [u, z]
+    simp only [map_sum, mapL_coe, ProjectiveTensor.mapL_tmul, ContinuousLinearMap.id_apply,
+      trace_coe_tmul, ← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [hSG (x i) (f i) (Submodule.subset_span (Set.mem_range_self i))]
+    simp [T, B]
+  have herr : ‖φ u - z‖ ≤ δ * A := by
+    rw [hdiff, Finset.mul_sum]
+    refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
+    have h := T.le_of_opNorm_le hT (x i - P (x i))
+    rw [one_mul, norm_sub_rev] at h
+    exact ((T _).le_opNorm _).trans
+      (mul_le_mul_of_nonneg_right (h.trans (hPx _ (Set.mem_range_self i)).le) (norm_nonneg _))
+  have hz : ‖z‖ ≤ C * (1 + δ) := (norm_trace_mapL_le_of_hasFiniteRange u hS).trans
+    (mul_le_mul_of_nonneg_left hS1 (norm_nonneg _))
+  exact (norm_le_insert' _ _).trans_lt (by nlinarith)
+
+/-- The metric approximation property makes the trace pairing
 `Θ_E : E* ⊗̂π E → (E ⊗̂ε E*)*` isometric. -/
 theorem HasMetricApproximationProperty.norm_tracePairing_eq
-    (hJ : Function.Surjective (NormedSpace.inclusionInDoubleDual 𝕜 E))
     (hE : HasMetricApproximationProperty 𝕜 E)
     (u : CompletedProjectiveTensor 𝕜 (StrongDual 𝕜 E) E) :
     ‖tracePairing 𝕜 E u‖ = ‖u‖ := by
-  refine le_antisymm (((tracePairing 𝕜 E).le_of_opNorm_le norm_tracePairing_le u).trans_eq
-    (one_mul _)) ?_
-  -- A norming functional on `E* ⊗̂π E` is a bilinear form `B` of norm at most one, and
-  -- reflexivity writes it as `(f, x) ↦ f (T x)` with `‖T‖ ≤ 1`.
-  obtain ⟨φ, hφ1, hφu⟩ := exists_dual_vector'' 𝕜 u
-  set B := (liftIsometry 𝕜 (StrongDual 𝕜 E) E 𝕜).symm φ
-  have hB : ‖B‖ ≤ 1 := by rwa [LinearIsometryEquiv.norm_map]
-  obtain ⟨T, hTx, hTB⟩ := exists_apply_eq_and_norm_le_of_surjective_inclusionInDoubleDual hJ B
-  have hT : ‖T‖ ≤ 1 := hTB.trans hB
-  have hφ : φ = trace 𝕜 E ∘L mapL (.id 𝕜 _) T :=
-    continuousLinearMap_ext fun f x ↦ by simp [hTx, B, liftIsometry_symm_apply_apply]
-  have h := (hE.norm_trace_mapL_le u T).trans (mul_le_of_le_one_right (norm_nonneg _) hT)
-  rwa [← ContinuousLinearMap.comp_apply, ← hφ, hφu, RCLike.norm_ofReal,
-    abs_of_nonneg (norm_nonneg u)] at h
+  refine le_antisymm (by simpa using (tracePairing 𝕜 E).le_of_opNorm_le norm_tracePairing_le u) ?_
+  induction u using UniformSpace.Completion.induction_on with
+  | hp => exact isClosed_le (by fun_prop) (by fun_prop)
+  | ih u =>
+    obtain ⟨n, f, x, hu⟩ := TensorProduct.exists_sum_tmul_eq u.toTensorProduct
+    have hsum : u = ∑ i, (⟨f i ⊗ₜ x i⟩ : ProjectiveTensor 𝕜 (StrongDual 𝕜 E) E) :=
+      (ProjectiveTensor.linearEquiv 𝕜 _ _).injective (by simpa using hu)
+    let v : CompletedProjectiveTensor 𝕜 (StrongDual 𝕜 E) E :=
+      ∑ i, (⟨f i ⊗ₜ x i⟩ : ProjectiveTensor 𝕜 (StrongDual 𝕜 E) E)
+    have hv : (u : CompletedProjectiveTensor 𝕜 (StrongDual 𝕜 E) E) = v := by
+      rw [hsum]
+      simpa only [UniformSpace.Completion.coe_toComplₗᵢ] using
+        map_sum (UniformSpace.Completion.toComplₗᵢ (𝕜 := 𝕜))
+          (fun i ↦ (⟨f i ⊗ₜ x i⟩ : ProjectiveTensor 𝕜 (StrongDual 𝕜 E) E)) Finset.univ
+    rw [hv]
+    obtain ⟨φ, hφ, hφv⟩ := exists_dual_vector'' 𝕜 v
+    have h : ‖φ v‖ ≤ ‖tracePairing 𝕜 E v‖ := norm_dual_apply_sum_tmul_le hE f x φ hφ
+    rwa [hφv, RCLike.norm_ofReal, abs_of_nonneg (norm_nonneg _)] at h
 
-/-- **Grothendieck's metric criterion for reflexive spaces.** A reflexive normed space `E` over
+/-- **Grothendieck's metric criterion.** A normed space `E` over
 `ℝ` or `ℂ` has the metric approximation property iff the trace pairing
 `Θ_E : E* ⊗̂π E → (E ⊗̂ε E*)*` is isometric. -/
-theorem hasMetricApproximationProperty_iff_norm_tracePairing_eq
-    (hJ : Function.Surjective (NormedSpace.inclusionInDoubleDual 𝕜 E)) :
+theorem hasMetricApproximationProperty_iff_norm_tracePairing_eq :
     HasMetricApproximationProperty 𝕜 E ↔
       ∀ u : CompletedProjectiveTensor 𝕜 (StrongDual 𝕜 E) E, ‖tracePairing 𝕜 E u‖ = ‖u‖ :=
-  ⟨fun hE ↦ hE.norm_tracePairing_eq hJ,
+  ⟨fun hE ↦ hE.norm_tracePairing_eq,
     fun h ↦ hasMetricApproximationProperty_of_norm_le_norm_tracePairing fun u ↦ (h u).ge⟩
 
 end TauCeti
