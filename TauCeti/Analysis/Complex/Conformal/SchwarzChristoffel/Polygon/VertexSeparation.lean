@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Polygon.BoundedArcInjective
-public import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Polygon.Nonconvex.Separation
+public import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Polygon.ShortTurn
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
+import TauCeti.Analysis.Complex.PlaneSeparation.Segment
 
 /-!
 # A vertex separation criterion for a Schwarz--Christoffel boundary arc

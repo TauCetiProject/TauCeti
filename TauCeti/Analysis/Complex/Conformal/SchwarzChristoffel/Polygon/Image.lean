@@ -67,10 +67,10 @@ theorem schwarzChristoffelPolygon_boundary_subset_halfSpace
       (im_schwarzChristoffelVertex_zero_le a e z₀ ha he hsum i.succ) hi
   · exact (convex_halfSpace_im_ge _).segment_subset
       (im_schwarzChristoffelVertex_zero_le a e z₀ ha he hsum (Fin.last n))
-      (im_schwarzChristoffelVertexAtInfinity_eq_im_zero a e z₀ ha.monotone (hfinite _) (hfinite _)
+      (im_schwarzChristoffelVertexAtInfinity_eq_im_zero a e z₀ ha.monotone (hfinite _)
         hsum).ge hz
   · have hinfty :=
-      (im_schwarzChristoffelVertexAtInfinity_eq_im_zero a e z₀ ha.monotone (hfinite _) (hfinite _)
+      (im_schwarzChristoffelVertexAtInfinity_eq_im_zero a e z₀ ha.monotone (hfinite _)
         hsum).ge
     have hzero : (schwarzChristoffelVertex a e z₀ 0).im ≤
       (schwarzChristoffelVertex a e z₀ 0).im := le_rfl
@@ -110,7 +110,7 @@ theorem disjoint_interior_closedConvexHull_schwarzChristoffelPolygon_closingSide
       a e z₀ ha he hsum hw
   have hfinite := lt_sum_filter_eq_apply_of_injective ha.injective fun k ↦ (he k).1
   have hinfty := im_schwarzChristoffelVertexAtInfinity_eq_im_zero a e z₀ ha.monotone (hfinite _)
-    (hfinite _) hsum
+    hsum
   have hlast := im_schwarzChristoffelVertex_last_eq_im_zero a e z₀ ha.monotone (hfinite _)
     (hfinite _) hsum
   rcases hside with hside | hside
