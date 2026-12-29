@@ -127,15 +127,26 @@ theorem coe_traceDualBasis_invariantsBasis (hδ : P.coroot s δ = 1) :
     ⇑((P.demazureTrace s hs).traceDualBasis (P.invariantsBasis hs hδ)) =
       ![ι k X (P.root s - δ), 1] := by
   have := isPerfPair_demazureTrace (hs := hs) hδ
-  ext i : 1
-  rw [← Basis.repr_symm_single_one, LinearEquiv.symm_apply_eq]
-  ext j
-  rw [LinearMap.traceDualBasis_repr, coe_demazureTrace_apply]
+  let p := (LinearMap.mul (P.invariants s) (SymmetricAlgebra k X)).compr₂ (P.demazureTrace s hs)
   have h1 := demazureOperator_ι_root_sub (hs := hs) hδ
   have hδ' : P.demazureOperator s hs (ι k X δ) = 1 := by simp [hδ]
   have h2 := demazureOperator_eq_zero_iff (hs := hs).2 (ι_mul_ι_root_sub_mem_invariants hδ)
   rw [mul_comm] at h2
-  fin_cases i <;> fin_cases j <;> simp [h1, h2, hδ', -demazureOperator_ι, -map_sub]
+  -- Both families satisfy the equations that characterize the left dual basis.
+  refine ((p.eq_leftDualBasis_iff (P.invariantsBasis hs hδ)).2 fun i j ↦ ?_).trans
+    ((p.eq_leftDualBasis_iff (P.invariantsBasis hs hδ)).2 fun i j ↦ ?_).symm
+  · simp [p, Finsupp.single_apply, eq_comm]
+  · refine Subtype.ext ?_
+    fin_cases i <;> fin_cases j <;> simp [p, h1, h2, hδ', -demazureOperator_ι, -map_sub]
+
+/-- For `α_s^∨(δ) = 1`, every `f` is `∂_s(f) (α_s - δ) + ∂_s(f δ)`. This is the expansion of `f`
+over `R^s` in the basis `{α_s - δ, 1}` dual to `{1, δ}`. -/
+theorem demazureOperator_mul_ι_root_sub_add (hδ : P.coroot s δ = 1) (p : SymmetricAlgebra k X) :
+    P.demazureOperator s hs p * ι k X (P.root s - δ) + P.demazureOperator s hs (p * ι k X δ) =
+      p := by
+  have := isPerfPair_demazureTrace (hs := hs) hδ
+  simpa [Fin.sum_univ_two, Subalgebra.smul_def, -map_sub] using
+    (P.demazureTrace s hs).sum_apply_mul_smul_traceDualBasis (P.invariantsBasis hs hδ) p
 
 /-! ### The isomorphism `R ≃ Hom_{R^s}(R, R^s)` -/
 
@@ -152,9 +163,8 @@ def demazureDualEquiv (h : ∃ x, P.coroot s x = 1) :
 
 /-- The isomorphism from `R` to `Hom_{R^s}(R, R^s)` sends `f` to `g ↦ ∂_s(f g)`. -/
 @[simp]
-theorem coe_demazureDualEquiv_apply_apply (h : ∃ x, P.coroot s x = 1)
-    (p q : SymmetricAlgebra k X) :
-    (P.demazureDualEquiv hs h p q : SymmetricAlgebra k X) = P.demazureOperator s hs (p * q) := by
+theorem demazureDualEquiv_apply_apply (h : ∃ x, P.coroot s x = 1) (p q : SymmetricAlgebra k X) :
+    P.demazureDualEquiv hs h p q = P.demazureTrace s hs (p * q) := by
   simp [demazureDualEquiv]
 
 /-- For `α_s^∨(δ) = 1`, a functional `φ : R → R^s` is `∂_s(f ·)` for
@@ -164,8 +174,9 @@ theorem demazureDualEquiv_symm_apply (h : ∃ x, P.coroot s x = 1) (hδ : P.coro
     (P.demazureDualEquiv hs h).symm φ =
       (φ 1 : SymmetricAlgebra k X) * ι k X (P.root s - δ) + φ (ι k X δ) := by
   obtain ⟨p, rfl⟩ := (P.demazureDualEquiv hs h).surjective φ
-  rw [LinearEquiv.symm_apply_apply, coe_demazureDualEquiv_apply_apply,
-    coe_demazureDualEquiv_apply_apply, mul_one, demazureOperator_mul_ι_root_sub_add hδ]
+  rw [LinearEquiv.symm_apply_apply, demazureDualEquiv_apply_apply, demazureDualEquiv_apply_apply,
+    coe_demazureTrace_apply, coe_demazureTrace_apply, mul_one,
+    demazureOperator_mul_ι_root_sub_add hδ]
 
 open TauCeti.SymmetricAlgebra in
 /-- **The isomorphism `R ≃ Hom_{R^s}(R, R^s)` lowers degrees by one.** For `α_s^∨(δ) = 1`, an

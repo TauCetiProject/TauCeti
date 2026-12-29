@@ -285,16 +285,6 @@ theorem demazureOperator_ι_root_sub (hδ : P.coroot s δ = 1) :
   rw [demazureOperator_ι, map_sub, P.coroot_root, hδ]
   norm_num
 
-/-- For `α_s^∨(δ) = 1`, every `f` is `∂_s(f) (α_s - δ) + ∂_s(f δ)`. This is the expansion of `f`
-over `R^s` in terms of `α_s - δ` and `1`. -/
-theorem demazureOperator_mul_ι_root_sub_add (hδ : P.coroot s δ = 1) (p : SymmetricAlgebra k X) :
-    P.demazureOperator s hs p * ι k X (P.root s - δ) + P.demazureOperator s hs (p * ι k X δ) =
-      p := by
-  rw [mul_comm p, demazureOperator_mul, demazureOperator_ι, hδ, map_apply_ι,
-    P.reflection_apply_of_coroot_eq_one hδ, map_one, one_mul]
-  simp only [map_sub]
-  ring
-
 /-- For `α_s^∨(δ) = 1`, the Demazure operator `∂_s` maps onto the invariants `R^s`. -/
 theorem range_demazureOperator (hδ : P.coroot s δ = 1) :
     LinearMap.range (P.demazureOperator s hs) = Subalgebra.toSubmodule (P.invariants s) := by
