@@ -100,14 +100,12 @@ theorem isSemisimpleRing_of_jacobson_eq_bot (hB : Ring.jacobson B = ⊥) {d : �
 theorem finite_of_isSemisimpleRing [IsAlgClosed K] [IsSemisimpleRing B] : Module.Finite K B := by
   obtain ⟨n, D, m, _, _, _, ⟨e⟩⟩ := IsSemisimpleRing.exists_algEquiv_pi_matrix_divisionRing K B
   have (i : Fin n) : Module.Finite K (D i) := by
-    have : Algebra.IsIntegral K (D i) := ⟨fun x ↦ by
-      -- The element `x` is the image of an element of `B` in a matrix algebra over `D i`.
-      have hx := (Algebra.IsAlgebraic.isAlgebraic (R := K)
-        (e.symm (Pi.single i (Matrix.scalar _ x)))).isIntegral.map
-          ((Pi.evalAlgHom K _ i).comp e.toAlgHom)
-      refine (isIntegral_algHom_iff (Matrix.scalarAlgHom (Fin (m i)) K)
-        fun _ _ ↦ Matrix.scalar_inj.mp).mp ?_
-      simpa using hx⟩
+    -- The matrix algebra over `D i` is a quotient of `B`, and `D i` embeds into it.
+    have : Algebra.IsIntegral K (Matrix (Fin (m i)) (Fin (m i)) (D i)) :=
+      .of_surjective ((Pi.evalAlgHom K _ i).comp e.toAlgHom)
+        ((Function.surjective_eval i).comp e.surjective)
+    have : Algebra.IsIntegral K (D i) :=
+      .of_injective (Matrix.scalarAlgHom (Fin (m i)) K) fun _ _ ↦ Matrix.scalar_inj.mp
     exact Module.Finite.of_surjective (Algebra.linearMap K (D i))
       IsAlgClosed.algebraMap_bijective_of_isIntegral.2
   exact Module.Finite.equiv e.symm.toLinearEquiv

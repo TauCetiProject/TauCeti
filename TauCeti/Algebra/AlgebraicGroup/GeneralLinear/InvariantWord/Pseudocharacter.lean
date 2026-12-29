@@ -9,7 +9,9 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InvariantWord.Trace
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Pseudocharacter
 public import TauCeti.RingTheory.PolynomialLaw.Determinant.OfPseudocharacter
 public import Mathlib.LinearAlgebra.Matrix.Trace
+import Mathlib.Data.Nat.Factorial.NatCast
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.MonoidAlgebra.CyclicLinearForm
 import TauCeti.RepresentationTheory.Character.TraceIdentities
 import TauCeti.RingTheory.PolynomialLaw.Determinant.Pseudocharacter
@@ -267,19 +269,13 @@ theorem exists_excursionTrace_eq {T : B[Γ] →ₗ[B] B} (hT : IsPseudocharacter
   have hρ' (γ : Γ) : evalInvariantWord k q ρ
       (ι _ _ (map_one_apply _) q (fun _ ↦ γ) traceInvariant) = f (τ γ) := by
     simpa [-evalInvariantWord_ι] using LinearMap.congr_fun hρ (single γ 1)
-  -- The values of `ρ` at the generators are in `B`, so all values are.
-  have hrange (x) : evalInvariantWord k q ρ x ∈ f.range := by
-    have h : (⊤ : Subalgebra k _) ≤ f.range.comap (evalInvariantWord k q ρ) := by
-      rw [← adjoin_range_ι_traceInvariant q, Algebra.adjoin_le_iff]
-      rintro _ ⟨γ, rfl⟩
-      exact ⟨τ γ, (hρ' γ).symm⟩
-    exact h Algebra.mem_top
-  let χ := (AlgEquiv.ofInjective f hf).symm.toAlgHom.comp
-    ((evalInvariantWord k q ρ).codRestrict f.range hrange)
-  have hχ (x) : f (χ x) = evalInvariantWord k q ρ x :=
-    congrArg Subtype.val ((AlgEquiv.ofInjective f hf).apply_symm_apply ⟨_, hrange x⟩)
+  -- The values of `ρ` at the generators are in `B`, so `ρ` has values in `B`.
+  obtain ⟨χ, hχ⟩ : evalInvariantWord k q ρ ∈ Set.range fun χ ↦ f.comp χ := by
+    rw [AlgHom.range_comp_left_eq_of_adjoin_eq_top f hf (adjoin_range_ι_traceInvariant q)]
+    exact fun γ ↦ ⟨τ γ, (hρ' γ).symm⟩
   refine ⟨χ, (basis Γ B).ext fun γ ↦ hf ?_⟩
-  simp [hχ, hρ', -evalInvariantWord_ι]
+  simpa [-evalInvariantWord_ι, hρ'] using
+    DFunLike.congr_fun hχ (ι _ _ (map_one_apply _) q (fun _ ↦ γ) traceInvariant)
 
 /-- **Excursion characters are pseudocharacters.** Let `k` be a commutative `ℚ`-algebra and `B` an
 integral domain over `k`, for example an algebraically closed field. The trace function is a
@@ -309,9 +305,8 @@ def excursionDeterminantEquiv :
     (InvariantWordAlgebra (pointsFunctor (H := coordinateHopfAlgebra k d) :
       CommAlgCat.{a} k ⥤ _) (fun _ ↦ (1 : Q →* MulAut _)) (map_one_apply _) q →ₐ[k] B) ≃
     Determinant B B[Γ] d :=
-  excursionTraceEquiv.trans (Determinant.traceEquiv (by
-    have h : IsUnit (d.factorial : ℚ) := (Nat.cast_ne_zero.mpr d.factorial_ne_zero).isUnit
-    simpa using h.map ((algebraMap k B).comp (algebraMap ℚ k)))).symm
+  letI : Algebra ℚ B := Algebra.compHom B (algebraMap ℚ k)
+  excursionTraceEquiv.trans (Determinant.traceEquiv (.natCast_factorial_of_algebra ℚ d)).symm
 
 /-- The trace of the determinant of an excursion character is its trace function. -/
 @[simp]

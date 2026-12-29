@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Pseudocharacter.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.PowerSum.IntegralNewton
 public import Mathlib.RingTheory.Nilpotent.Defs
+import Mathlib.Data.Fin.VecNotation
 import TauCeti.RingTheory.TraceFunctional.Newton
 
 /-!
@@ -60,12 +61,6 @@ section Monoid
 
 variable {A R : Type*} [CommRing A] [Monoid R] {T : R → A}
 
-omit [Monoid R] in
-/-- A constant tuple is obtained from a shorter constant tuple by adding a first entry. -/
-private theorem const_eq_cons (n : ℕ) (x : R) :
-    (fun _ : Fin (n + 1) ↦ x) = Fin.cons x fun _ : Fin n ↦ x :=
-  (Fin.cons_self_tail fun _ : Fin (n + 1) ↦ x).symm
-
 /-- The recursion for the cycle sums at the tuples `(y, x, …, x)`. -/
 theorem cycleSum_cons_const_succ (hT : ∀ a b, T (a * b) = T (b * a)) (n : ℕ) (x y : R) :
     cycleSum T (Fin.cons y fun _ : Fin (n + 1) ↦ x) =
@@ -74,13 +69,9 @@ theorem cycleSum_cons_const_succ (hT : ∀ a b, T (a * b) = T (b * a)) (n : ℕ)
   have h (k : Fin (n + 1)) : cycleSum T (Function.update (fun _ ↦ x) k (y * x)) =
       cycleSum T (Fin.cons (y * x) fun _ : Fin n ↦ x) := by
     -- The transposition of `0` and `k` moves the entry `y * x` to the front.
-    rw [← cycleSum_comp_perm hT _ (Equiv.swap 0 k)]
-    congr 1
-    ext i
-    refine Fin.cases (by simp) (fun i ↦ ?_) i
-    rw [Function.comp_apply, Function.update_apply, ite_eq_right, Fin.cons_succ]
-    rw [Equiv.swap_apply_eq_iff, Equiv.swap_apply_right]
-    exact Fin.succ_ne_zero i
+    rw [← cycleSum_comp_perm hT _ (Equiv.swap 0 k), Function.update_comp_equiv, Equiv.symm_swap,
+      Equiv.swap_apply_right, Function.comp_def, ← Matrix.vecCons_const x, Matrix.vecCons,
+      Fin.update_cons_zero]
   rw [cycleSum_cons hT]
   simp [h]
 
@@ -114,12 +105,12 @@ theorem cycleSum_const_eq_eval_integralNewtonPolynomial (hT : ∀ a b, T (a * b)
     | zero => simp [cycleSum_cons hT, integralNewtonPolynomial_succ]
     | succ n ih =>
       have hx := ih 1
-      rw [pow_one, ← const_eq_cons] at hx
+      rw [pow_one, ← Matrix.vecCons, Matrix.vecCons_const] at hx
       rw [cycleSum_cons_const_succ hT, ← pow_succ, ih, hx, integralNewtonPolynomial_succ (n + 1)]
       simp
   cases n with
   | zero => simp
-  | succ n => rw [← h, pow_one, ← const_eq_cons]
+  | succ n => rw [← h, pow_one, ← Matrix.vecCons, Matrix.vecCons_const]
 
 end Monoid
 
@@ -149,8 +140,8 @@ theorem map_eq_zero_of_isNilpotent [IsReduced A] {x : R} (hx : IsNilpotent x) : 
     induction n with
     | zero => simp
     | succ n ihn =>
-      rw [const_eq_cons, cycleSum_cons_const hT.map_mul_comm, sum_range_succ',
-        sum_eq_zero fun j _ ↦ by rw [← pow_succ', hpow, mul_zero]]
+      rw [← Matrix.vecCons_const, Matrix.vecCons, cycleSum_cons_const hT.map_mul_comm,
+        sum_range_succ', sum_eq_zero fun j _ ↦ by rw [← pow_succ', hpow, mul_zero]]
       simp [ihn, pow_succ]
   exact pow_eq_zero_iff (Nat.succ_ne_zero d) |>.mp ((hsum _).symm.trans (hT.cycleSum_eq_zero _))
 
@@ -198,9 +189,8 @@ theorem mem_traceRadical_of_isIdempotentElem (hd : IsUnit (d.factorial : A)) {e 
     have h1 : cycleSum T (fun _ : Fin (d - d) ↦ e) = 1 := by rw [Nat.sub_self, cycleSum_fin_zero]
     rw [h1, mul_one]
     exact (isUnit_one.neg.pow d).mul hd
-  have hed : e ^ d ∈ T.traceRadical hT.map_mul_comm := by
-    simpa [smul_smul] using
-      ((T.traceRadical hT.map_mul_comm).restrictScalars A).smul_mem (hu.unit⁻¹ : Aˣ).val h
+  have hed : e ^ d ∈ T.traceRadical hT.map_mul_comm :=
+    (((T.traceRadical hT.map_mul_comm).restrictScalars A).smul_mem_iff_of_isUnit hu).mp h
   rcases d with _ | d
   · simpa using (T.traceRadical hT.map_mul_comm).mul_mem_left e hed
   · rwa [he.pow_succ_eq] at hed
