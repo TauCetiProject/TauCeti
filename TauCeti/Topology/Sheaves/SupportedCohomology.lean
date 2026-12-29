@@ -356,6 +356,13 @@ noncomputable def supportedHMap (hZS : Z ≤ S) (W : Opens X) (n : ℕ) :
   RelativeExt.map (freeYonedaSheafFunctor _) F (Z.complInclusion W) (S.complInclusion W)
     (homOfLE (inf_le_inf_left W ((Closeds.complOrderIso X).monotone hZS))) (𝟙 W) rfl n
 
+/-- The map enlarging support is induced by the inclusion of the corresponding pairs. -/
+lemma supportedHMap_apply (hZS : Z ≤ S) (W : Opens X) {n : ℕ} (x : F.supportedH Z W n) :
+    F.supportedHMap hZS W n x =
+      RelativeExt.map (freeYonedaSheafFunctor _) F (Z.complInclusion W) (S.complInclusion W)
+        (homOfLE (inf_le_inf_left W ((Closeds.complOrderIso X).monotone hZS))) (𝟙 W) rfl n x :=
+  (rfl)
+
 @[simp]
 lemma supportedHMap_self (Z : Closeds X) (W : Opens X) {n : ℕ} (x : F.supportedH Z W n) :
     F.supportedHMap (le_refl Z) W n x = x :=
