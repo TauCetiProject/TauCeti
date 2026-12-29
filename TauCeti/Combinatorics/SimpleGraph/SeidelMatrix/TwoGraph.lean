@@ -13,6 +13,7 @@ import Mathlib.Algebra.Module.Torsion.Pi
 import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Eigenspace.Quadratic
+import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Regular two-graphs and the Seidel matrix
@@ -205,8 +206,8 @@ theorem hasEigenvalue_mulVecLin_seidelMatrix_iff [IsDomain R] (hn : 1 < Fintype.
   have hne (ρ : R) : (G.seidelMatrix R).mulVecLin ≠ ρ • 1 := fun h' ↦
     G.seidelMatrix_ne_smul_one hn ρ <| mulVecLin_injective <| by
       simpa [Module.End.one_eq_id] using h'
-  refine Module.End.hasEigenvalue_iff_of_sub_smul_one_mul_eq_zero ?_ (hne ρ₁) (hne ρ₂)
-  simpa [Module.End.one_eq_id, Module.End.mul_eq_comp] using congr(mulVecLin $h)
+  exact Module.End.hasEigenvalue_iff_of_sub_smul_one_mul_eq_zero
+    (mulVecLin_sub_smul_one_mul_eq_zero h) (hne ρ₁) (hne ρ₂)
 
 /-- Over an ordered ring, a Seidel matrix on at least two vertices annihilated by
 `(S - ρ₁ I) (S - ρ₂ I)` has `ρ₁ ≠ ρ₂`, since `ρ₁ ρ₂ = 1 - n < 0`. Together with
