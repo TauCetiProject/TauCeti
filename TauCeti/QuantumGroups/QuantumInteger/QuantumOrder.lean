@@ -183,11 +183,6 @@ theorem quantumOrder_neg (δ : R) : quantumOrder (-δ) = quantumOrder δ := by
   rw [quantumOrder_def, quantumOrder_def]
   exact (Equiv.subtypeEquivRight fun n => by rw [qInt_neg_eq_zero_iff]).iInf_congr fun _ => rfl
 
-/-- At loop parameter negative two no positive-index quantum integer vanishes in
-characteristic zero. -/
-theorem quantumOrder_neg_two [CharZero R] : quantumOrder (-2 : R) = ⊤ := by
-  rw [quantumOrder_neg, quantumOrder_two]
-
 end TauCeti
 
 namespace RingHom
