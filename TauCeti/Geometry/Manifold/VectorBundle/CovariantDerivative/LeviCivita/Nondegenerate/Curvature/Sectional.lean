@@ -424,7 +424,8 @@ curvature `0` exactly when it is flat. -/
 theorem IsMetricCompatible.hasConstantSectionalCurvature_zero_iff
     (hcov : g.IsMetricCompatible cov) (hk : 2 ≤ k) (ht : cov.torsion = 0) :
     g.HasConstantSectionalCurvature cov 0 ↔ ∀ x, cov.curvatureTensor x = 0 :=
-  forall_congr' fun _ ↦ hcov.hasSectionalCurvatureAt_zero_iff hk ht
+  (g.hasConstantSectionalCurvature_def cov 0).trans <|
+    forall_congr' fun _ ↦ hcov.hasSectionalCurvatureAt_zero_iff hk ht
 
 /-- At a point of constant sectional curvature `κ`, the Ricci tensor is `(d - 1) κ g`, for a
 torsion-free connection compatible with the metric. -/
@@ -450,7 +451,7 @@ theorem HasSectionalCurvatureAt.scalarCurvature_eq {x : M} {κ : ℝ}
   have htr (A : TangentSpace I x →ₗ[ℝ] TangentSpace I x) :
       LinearMap.trace ℝ (TangentSpace I x) A = ∑ j, g x (A (b j)) (b j) / g x (b j) (b j) := by
     rw [← (g x).toBilinForm.traceOf_eq_trace (g.nondegenerate x)
-      (C := (g x).toBilinForm ∘ₗ A) fun _ _ ↦ rfl,
+      (C := (g x).toBilinForm ∘ₗ A) fun _ _ ↦ by rw [LinearMap.comp_apply],
       LinearMap.BilinForm.traceOf_eq_sum_inv_smul _ _ _ b hb]
     simp [inv_mul_eq_div]
   have hterm (i j) : g x (cov.curvatureTensor x (b j) (b i) (b i)) (b j) / g x (b j) (b j) /

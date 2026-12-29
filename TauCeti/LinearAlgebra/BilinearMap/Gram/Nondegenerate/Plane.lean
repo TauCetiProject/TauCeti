@@ -100,12 +100,6 @@ theorem LinearMap.eq_of_apply_self_eq_of_gramDet_pair_ne_zero [Module.IsTorsionF
   -- The two polynomials agree at infinitely many points, so they have the same coefficients.
   have hinf := LinearMap.BilinForm.infinite_setOfPred_gramDet_pair_add_smul_ne_zero
     (B := B) (u := u) (v := v) (u' := u') (v' := v') (by simpa [u', v'] using hab)
-  let x (i : Fin 5) : R := hinf.natEmbedding _ i
-  have hx : Function.Injective x :=
-    Subtype.val_injective.comp ((hinf.natEmbedding _).injective.comp Fin.val_injective)
-  have hx' (i : Fin 5) : B.gramDet ![u + x i • u', v + x i • v'] ≠ 0 :=
-    (hinf.natEmbedding _ i).property
-  refine smul_right_injective N (Matrix.det_vandermonde_ne_zero_iff.2 hx) ?_
-  have h0 (T) := TauCeti.det_vandermonde_smul_eq_sum_adjugate_smul x (c T) 0
-  simp only [hc] at h0
-  exact (h0 T₁).trans (.trans (by simp only [hT _ _ (hx' _)]) (h0 T₂).symm)
+  refine TauCeti.eq_of_forall_mem_sum_range_pow_smul_eq hinf (u := c T₁) (v := c T₂) (fun t ht ↦ ?_)
+    (show 0 < 5 by norm_num)
+  rw [hc, hc, hT _ _ ht]
