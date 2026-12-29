@@ -32,6 +32,7 @@ are `0`, `1`, `-1` and `-N`, so it is defined over any ring containing `N`. It i
 
 ## Main results
 
+* `TauCeti.gradedGluedBasis_eq_diagonal_of_even`: the explicit diagonal entries of the even basis.
 * `TauCeti.isUnit_gradedGluedBasis`: the glued basis is invertible.
 * `TauCeti.conjTranspose_gradedGluedBasis_mul_gradedGram_mul`: if `N = π * star π`, the
   graded Gram matrix in the glued basis is `gradedGluedGram X s N`.
@@ -142,6 +143,19 @@ theorem gradedGluedBasis_of_even [Fintype X] [Semiring R] [StarMul R] (hs : Even
       (gradedGluedEvenEquiv X s hs) (gradedGluedEvenEquiv X s hs) :=
   by simp only [gradedGluedBasis, hs, ↓reduceDIte]
 
+/-- At even string length, the glued basis is diagonal. Its definite entries are `1`, and the
+string entries are `u * a⁻¹` in the first half and `u * star a` in the second half. -/
+@[simp]
+theorem gradedGluedBasis_eq_diagonal_of_even [Fintype X] [Semiring R] [StarMul R]
+    (hs : Even s) (u : unitary R) (a π : Rˣ) :
+    gradedGluedBasis X s u a π = diagonal (fun
+      | .inl _ => 1
+      | .inr b => (u : R) * (if b.val < s / 2 then ↑a⁻¹ else star (a : R))) := by
+  rw [gradedGluedBasis_of_even hs, evenGluedBasis_val, submatrix_diagonal_equiv]
+  congr 1
+  funext i
+  rcases i with i | b <;> simp [gradedGluedEvenEquiv_apply]
+
 /-- For odd `s` the glued basis is the odd glued basis. -/
 theorem gradedGluedBasis_of_not_even [Fintype X] [Semiring R] [StarMul R] (hs : ¬ Even s)
     (u : unitary R) (a π : Rˣ) :
@@ -220,8 +234,7 @@ the identity matrix. -/
 theorem gradedGluedBasis_apply_inl_of_even [Fintype X] [Semiring R] [StarMul R] (hs : Even s)
     (u : unitary R) (a π : Rˣ) (i : X ⊕ Unit) (j : (X ⊕ Unit) ⊕ Fin s) :
     gradedGluedBasis X s u a π (.inl i) j = if (.inl i : (X ⊕ Unit) ⊕ Fin s) = j then 1 else 0 := by
-  rw [gradedGluedBasis_of_even hs, submatrix_apply, evenGluedBasis_val, diagonal_apply]
-  rcases j with j | b <;> simp
+  simp [hs, diagonal_apply]
 
 /-- The glued basis acts as the identity on the ordinary definite coordinates `X`, for any string
 length `s`. -/
