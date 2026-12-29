@@ -406,9 +406,14 @@ instance isPerfect_loopNormalClosure_subgroupLoops [P.Normal] [h : Group.IsPerfe
 variable (x) in
 /-- **For the trivial subgroup, the plus construction changes nothing**: no cells are attached, and
 the inclusion of `X` is a homeomorphism. -/
-abbrev inclHomeomorphBot :
+def inclHomeomorphBot :
     X ≃ₜ PlusConstruction (subgroupLoops (⊥ : Subgroup (FundamentalGroup X x))) :=
   inclHomeomorphOfIsEmpty _
+
+@[simp]
+theorem inclHomeomorphBot_apply (y : X) :
+    inclHomeomorphBot x y = incl (subgroupLoops (⊥ : Subgroup (FundamentalGroup X x))) y :=
+  inclHomeomorphOfIsEmpty_apply _ y
 
 /-- **Every perfect normal subgroup is the kernel for some attachment of 2-cells and 3-cells.** For
 a perfect normal subgroup `P` of the fundamental group of a path-connected Hausdorff space `X` of CW
