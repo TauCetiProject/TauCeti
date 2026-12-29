@@ -127,13 +127,17 @@ lemma nerveMapMax_app_objEquiv_symm (F : E ⥤ D) {n : ℕ} (s : ComposableArrow
 /-- The map of nerves of `F` sends the vertex of an object to the vertex of its image. -/
 @[simp]
 lemma nerveMapMax_app_nerveEquiv_symm (F : E ⥤ D) (a : E) :
-    F.nerveMapMax.app (op ⦋0⦌) (nerveEquiv.symm a) = nerveEquiv.symm (F.obj a) :=
-  F.mapComposableArrows_obj_mk₀ a
+    F.nerveMapMax.app (op ⦋0⦌) (nerveEquiv.symm a) = nerveEquiv.symm (F.obj a) := by
+  -- Unfold degree zero of the nerve to match the simplex type in nerveMapMax_app.
+  erw [nerveMapMax_app]
+  exact F.mapComposableArrows_obj_nerveEquiv_symm a
 
 /-- The map of nerves of `F` sends the edge of a morphism to the edge of its image. -/
 lemma edgeMk_map_nerveMapMax_edge (F : E ⥤ D) {a b : E} (f : a ⟶ b) :
-    ((nerve.edgeMk f).map F.nerveMapMax).edge = (nerve.edgeMk (F.map f)).edge :=
-  F.mapComposableArrows_obj_mk₁ f
+    ((nerve.edgeMk f).map F.nerveMapMax).edge = (nerve.edgeMk (F.map f)).edge := by
+  -- Unfold the nerve in degrees zero and one to match the endpoints and the edge simplex.
+  erw [SSet.Edge.map_edge, nerve.edgeMk_edge, nerve.edgeMk_edge, nerveMapMax_app]
+  exact F.mapComposableArrows_obj_mk₁ f
 
 /-- Precomposition by a functor between categories with the source universes. -/
 @[reassoc (attr := simp)]
