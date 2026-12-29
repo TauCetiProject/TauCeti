@@ -7,8 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.Deriv.Inv
-import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Analysis.Asymptotics.Integration
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 
@@ -297,58 +297,41 @@ theorem tendsto_average_of_tendsto {E : Type*} [NormedAddCommGroup E] [NormedSpa
     intervalIntegral.integral_const, sub_zero, smul_eq_mul, mul_one, smul_sub, smul_smul,
     inv_mul_cancel₀ hT.ne', one_smul, sub_add_cancel]
 
-/-- For `0 < a`, some `C¹` function on the line agrees with `t ↦ t⁻¹` on `[a, ∞)`. -/
-private theorem exists_contDiff_eqOn_inv {a : ℝ} (ha : 0 < a) :
-    ∃ g : ℝ → ℝ, ContDiff ℝ 1 g ∧ Set.EqOn g (fun t => t⁻¹) (Set.Ici a) := by
-  refine ⟨fun t => Real.smoothTransition (2 * t / a - 1) * t⁻¹,
-    contDiff_iff_contDiffAt.2 fun t => ?_, fun t ht => ?_⟩
-  · rcases lt_or_ge 0 t with ht | ht
-    · exact (Real.smoothTransition.contDiffAt.comp t (by fun_prop)).mul
-        (contDiffAt_inv ℝ ht.ne')
-    · -- the cutoff vanishes on `(-∞, a / 2]`
-      refine (contDiffAt_const (c := (0 : ℝ))).congr_of_eventuallyEq ?_
-      filter_upwards [Iio_mem_nhds (ht.trans_lt (half_pos ha))] with u (hu : u < a / 2)
-      rw [Real.smoothTransition.zero_of_nonpos, zero_mul]
-      rw [sub_nonpos, div_le_one ha]
-      linarith
-  · have h : 1 ≤ 2 * t / a - 1 := by
-      rw [le_sub_iff_add_le, le_div_iff₀ ha]
-      linarith [Set.mem_Ici.1 ht]
-    simp only [Real.smoothTransition.one_of_one_le h, one_mul]
-
-/-- **The increments of the Cesàro means.** Let `φ` be locally integrable on `[0, ∞)`, with Cesàro
-means `m(t) = t⁻¹ ∫₀ᵗ φ`. Then `∫ₐᵇ t⁻¹ (φ(t) - m(t)) dt = m(b) - m(a)` for `0 < a ≤ b`. -/
+/-- **The increments of the Cesàro means.** Let `φ` be integrable on `[0, b]`, with Cesàro means
+`m(t) = t⁻¹ ∫₀ᵗ φ`. Then `∫ₐᵇ t⁻¹ (φ(t) - m(t)) dt = m(b) - m(a)` for `0 < a ≤ b`. -/
 theorem integral_inv_smul_sub_average {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {φ : ℝ → E} (hφ : LocallyIntegrableOn φ (Set.Ici 0)) {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
+    {φ : ℝ → E} {a b : ℝ} (hφ : IntervalIntegrable φ volume 0 b) (ha : 0 < a) (hab : a ≤ b) :
     ∫ t in a..b, t⁻¹ • (φ t - t⁻¹ • ∫ u in (0 : ℝ)..t, φ u) =
       b⁻¹ • (∫ u in (0 : ℝ)..b, φ u) - a⁻¹ • ∫ u in (0 : ℝ)..a, φ u := by
-  -- Integrate by parts on `[0, a]` and on `[0, b]` against a `C¹` extension `g` of `t⁻¹`.
-  obtain ⟨g, hg, hgi⟩ := exists_contDiff_eqOn_inv ha
+  -- Integrate by parts on `[0, a]` and on `[0, b]` against a `C¹` cutoff `g` of `t⁻¹`.
+  set g : ℝ → ℝ := positiveCutoff a fun t => t⁻¹
+  have hg : ContDiff ℝ 1 g := contDiff_positiveCutoff ha fun t ht => contDiffAt_inv ℝ ht.ne'
+  have hgi {t : ℝ} (ht : a ≤ t) : g t = t⁻¹ := positiveCutoff_of_ge ha _ (by linarith)
   set ψ : ℝ → E := fun t => ∫ u in (0 : ℝ)..t, φ u
   have hb : 0 < b := ha.trans_le hab
-  have hsub {c : ℝ} (hc : 0 ≤ c) : Set.uIcc 0 c ⊆ Set.Ici 0 := by
-    rw [Set.uIcc_of_le hc]
-    exact Set.Icc_subset_Ici_self
-  have hint {c : ℝ} (hc : 0 ≤ c) : IntervalIntegrable φ volume 0 c :=
-    hφ.intervalIntegrable (hsub hc)
-  have hψ : ContinuousOn ψ (Set.Ici 0) :=
-    hφ.continuousOn_primitive_of_ordConnected Set.ordConnected_Ici 0
-  have h1 {c : ℝ} (hc : 0 ≤ c) : IntervalIntegrable (fun t => g t • φ t) volume 0 c :=
-    (hint hc).continuousOn_smul hg.continuous.continuousOn
-  have h2 {c : ℝ} (hc : 0 ≤ c) : IntervalIntegrable (fun t => deriv g t • ψ t) volume 0 c :=
-    ((hg.continuous_deriv le_rfl).continuousOn.smul (hψ.mono (hsub hc))).intervalIntegrable
-  have hparts {c : ℝ} (hc : a ≤ c) :
+  have hsub {c : ℝ} (hc : 0 ≤ c) (hcb : c ≤ b) : Set.uIcc 0 c ⊆ Set.uIcc 0 b := by
+    rw [Set.uIcc_of_le hc, Set.uIcc_of_le hb.le]
+    exact Set.Icc_subset_Icc_right hcb
+  have hψ : ContinuousOn ψ (Set.uIcc 0 b) :=
+    intervalIntegral.continuousOn_primitive_interval' hφ Set.left_mem_uIcc
+  have h1 {c : ℝ} (hc : 0 ≤ c) (hcb : c ≤ b) :
+      IntervalIntegrable (fun t => g t • φ t) volume 0 c :=
+    (hφ.mono_set (hsub hc hcb)).continuousOn_smul hg.continuous.continuousOn
+  have h2 {c : ℝ} (hc : 0 ≤ c) (hcb : c ≤ b) :
+      IntervalIntegrable (fun t => deriv g t • ψ t) volume 0 c :=
+    ((hg.continuous_deriv le_rfl).continuousOn.smul (hψ.mono (hsub hc hcb))).intervalIntegrable
+  have hparts {c : ℝ} (hc : a ≤ c) (hcb : c ≤ b) :
       ∫ t in (0 : ℝ)..c, (g t • φ t + deriv g t • ψ t) = c⁻¹ • ψ c := by
     have hc0 : 0 ≤ c := ha.le.trans hc
-    rw [intervalIntegral.integral_add (h1 hc0) (h2 hc0),
-      intervalIntegral.integral_deriv_smul_primitive_eq_sub_of_le hc0 hg (hint hc0), hgi hc,
-      add_sub_cancel]
-  rw [← hparts hab, ← hparts le_rfl, intervalIntegral.integral_interval_sub_left
-    ((h1 hb.le).add (h2 hb.le)) ((h1 ha.le).add (h2 ha.le))]
+    rw [intervalIntegral.integral_add (h1 hc0 hcb) (h2 hc0 hcb),
+      intervalIntegral.integral_deriv_smul_primitive_eq_sub_of_le hc0 hg
+        (hφ.mono_set (hsub hc0 hcb)), hgi hc, add_sub_cancel]
+  rw [← hparts hab le_rfl, ← hparts le_rfl hab, intervalIntegral.integral_interval_sub_left
+    ((h1 hb.le le_rfl).add (h2 hb.le le_rfl)) ((h1 ha.le hab).add (h2 ha.le hab))]
   refine intervalIntegral.integral_congr_ae (.of_forall fun t ht => ?_)
   rw [Set.uIoc_of_le hab] at ht
   have hd : deriv g t = -(t ^ 2)⁻¹ := by
-    rw [(hgi.eventuallyEq_of_mem (Ici_mem_nhds ht.1)).deriv_eq, deriv_inv]
+    rw [deriv_positiveCutoff ha _ (by linarith [ht.1]), deriv_inv]
   rw [hd, hgi ht.1.le, smul_sub, smul_smul, neg_smul, ← sub_eq_add_neg, ← mul_inv, ← pow_two]
 
 /-- If `φ` is locally integrable on `[0, ∞)` and `φ(t) - t⁻¹ ∫₀ᵗ φ → 0` as `t → ∞`, then
@@ -365,17 +348,21 @@ theorem isLittleO_log_of_tendsto_sub_average {E : Type*} [NormedAddCommGroup E] 
     ((h2.intervalIntegral_inv (a := 1)).add
       (Real.isLittleO_const_log_atTop (c := ‖∫ u in (0 : ℝ)..1, φ u‖)).of_norm_left)).congr' ?_ .rfl
   filter_upwards [eventually_ge_atTop 1] with t ht
-  rw [integral_inv_smul_sub_average hφ one_pos ht, inv_one, one_smul]
+  have hφt : IntervalIntegrable φ volume 0 t := hφ.intervalIntegrable
+    (by rw [Set.uIcc_of_le (zero_le_one.trans ht)]; exact Set.Icc_subset_Ici_self)
+  rw [integral_inv_smul_sub_average hφt one_pos ht, inv_one, one_smul]
   abel
 
-/-- For `f` locally integrable on `[0, ∞)` with primitive `Φ(t) = ∫₀ᵗ f`, the mean
-`T⁻¹ ∫₀ᵀ t f(t) dt` is `Φ(T) - T⁻¹ ∫₀ᵀ Φ`. -/
+/-- For `f` integrable on `[0, T]` with primitive `Φ(t) = ∫₀ᵗ f`, the mean `T⁻¹ ∫₀ᵀ t f(t) dt` is
+`Φ(T) - T⁻¹ ∫₀ᵀ Φ`. -/
 theorem inv_smul_integral_smul_eq_integral_sub_average {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {f : ℝ → E} (hf : LocallyIntegrableOn f (Set.Ici 0)) {T : ℝ} (hT : 0 < T) :
+    [NormedSpace ℝ E] {f : ℝ → E} {T : ℝ} (hf : IntervalIntegrable f volume 0 T) (hT : 0 ≤ T) :
     T⁻¹ • ∫ t in (0 : ℝ)..T, t • f t =
       (∫ t in (0 : ℝ)..T, f t) - T⁻¹ • ∫ t in (0 : ℝ)..T, ∫ u in (0 : ℝ)..t, f u := by
+  rcases hT.eq_or_lt with rfl | hT
+  · simp
   have h := intervalIntegral.integral_deriv_smul_primitive_eq_sub_of_le (𝕜 := ℝ) hT.le contDiff_id
-    (hf.intervalIntegrable (by rw [Set.uIcc_of_le hT.le]; exact Set.Icc_subset_Ici_self))
+    hf
   simp only [deriv_id, one_smul, id] at h
   rw [h, smul_sub, inv_smul_smul₀ hT.ne', sub_sub_cancel]
 
