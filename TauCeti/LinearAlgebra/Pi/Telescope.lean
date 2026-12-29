@@ -45,8 +45,8 @@ bijective on `M` are closed under multiples `r * f` and sums `f + g`.
 ## Main results
 
 * `TauCeti.weightedShift_pow_apply`: the powers of a weighted shift.
-* `TauCeti.seqTelescope_symm_compLeft`: when both telescope maps are bijective, their inverses
-  commute with a termwise linear map.
+* `Function.Bijective.seqTelescope_symm_compLeft`: when both telescope maps are bijective,
+  their inverses commute with a termwise linear map.
 * `TauCeti.bijective_seqTelescope_iff_of_linearEquiv`: bijectivity of the telescope map is
   invariant under linear equivalences.
 * `TauCeti.subsingleton_of_injective_seqTelescope`: a module with injective telescope map on which
@@ -148,8 +148,9 @@ theorem compLeft_comp_seqTelescope (a : ℕ → R) (g : M →ₗ[R] N) :
 
 /-- When both sequence telescope maps are bijective, their inverses commute with a linear map
 applied termwise. -/
-theorem seqTelescope_symm_compLeft {a : ℕ → R} (hM : Bijective (seqTelescope M a))
-    (hN : Bijective (seqTelescope N a)) (g : M →ₗ[R] N) (x : ℕ → M) :
+theorem _root_.Function.Bijective.seqTelescope_symm_compLeft {a : ℕ → R}
+    (hM : Bijective (seqTelescope M a)) (hN : Bijective (seqTelescope N a))
+    (g : M →ₗ[R] N) (x : ℕ → M) :
     (LinearEquiv.ofBijective (seqTelescope N a) hN).symm (fun j ↦ g (x j)) =
       fun j ↦ g ((LinearEquiv.ofBijective (seqTelescope M a) hM).symm x j) := by
   have h : Function.Semiconj (g.compLeft ℕ) (seqTelescope M a) (seqTelescope N a) :=

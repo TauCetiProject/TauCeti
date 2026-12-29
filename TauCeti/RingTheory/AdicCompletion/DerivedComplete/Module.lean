@@ -191,7 +191,7 @@ theorem telescope_symm_compLeft {f : R} (hM : Function.Bijective (telescope M f)
   have hM' : Bijective (seqTelescope M fun _ ↦ f) := by rwa [seqTelescope_const]
   have hN' : Bijective (seqTelescope N fun _ ↦ f) := by rwa [seqTelescope_const]
   simpa only [seqTelescope_const] using
-    seqTelescope_symm_compLeft hM' hN' u s
+    hM'.seqTelescope_symm_compLeft hN' u s
 
 /-- The telescope map of `f` is bijective on `M` if and only if it is bijective on a module
 linearly equivalent to `M`. -/

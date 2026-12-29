@@ -54,9 +54,12 @@ theorem _root_.CategoryTheory.Limits.IsLimit.moduleCat_ext {J : Type*} [Category
     apply ModuleCat.hom_ext
     rw [ModuleCat.hom_comp, ModuleCat.hom_ofHom, ModuleCat.hom_zero]
     exact LinearMap.le_ker_iff_comp_subtype_eq_zero.1 (hN j)
-  have e := LinearMap.congr_fun (congrArg ModuleCat.Hom.hom h0)
+  have e := ConcreteCategory.congr_hom h0
     (⟨x - y, Submodule.mem_span_singleton_self _⟩ : N)
-  rw [ModuleCat.hom_ofHom, ModuleCat.hom_zero, Submodule.subtype_apply, LinearMap.zero_apply] at e
+  rw [ModuleCat.ofHom_apply, Submodule.subtype_apply] at e
+  -- The zero morphism acts by the zero linear map by definition.
+  change x - y = (0 : N →ₗ[R] c.pt) _ at e
+  rw [LinearMap.zero_apply] at e
   exact sub_eq_zero.mp e
 
 /-- If two ring elements act in the same way on every module of a diagram, they act in the same way
@@ -97,7 +100,7 @@ private noncomputable def inverseTelescopeCone {c : Cone F} {a : ℕ → R}
             have hn : p j x = fun k ↦ (F.map g).hom (p i x k) :=
               funext fun k ↦ by simpa [p] using c.π.naturality_apply g (x k)
             rw [hn]
-            exact congrFun (seqTelescope_symm_compLeft (b i) (b j) (F.map g).hom (p i x)) n } }
+            exact congrFun ((b i).seqTelescope_symm_compLeft (b j) (F.map g).hom (p i x)) n } }
 
 /-- The projection of the coordinate cone evaluates the inverse telescope at `n`. -/
 private lemma inverseTelescopeCone_π_app_apply {c : Cone F} {a : ℕ → R}
@@ -118,10 +121,10 @@ theorem CategoryTheory.Limits.IsLimit.bijective_seqTelescope {c : Cone F} (hc : 
   let y (x : ℕ → c.pt) (n : ℕ) := lift n x
   have hp (j : J) (x : ℕ → c.pt) (n : ℕ) :
       (c.π.app j).hom (y x n) = inv j ((c.π.app j).hom.compLeft ℕ x) n := by
-    have e := congrArg ModuleCat.Hom.hom (hc.fac (d n) j)
-    rw [ModuleCat.hom_comp] at e
-    exact (LinearMap.comp_apply (c.π.app j).hom (lift n) x).symm.trans
-      ((LinearMap.congr_fun e x).trans (inverseTelescopeCone_π_app_apply (c := c) b n j x))
+    have e := ConcreteCategory.congr_hom (hc.fac (d n) j) x
+    -- The concrete action of composition is definitionally evaluation of the two maps.
+    change (c.π.app j).hom (lift n x) = ((d n).π.app j).hom x at e
+    exact e.trans (inverseTelescopeCone_π_app_apply (c := c) b n j x)
   have ht (j : J) (x : ℕ → c.pt) :
       (c.π.app j).hom.compLeft ℕ (seqTelescope c.pt a x) =
         seqTelescope (F.obj j) a ((c.π.app j).hom.compLeft ℕ x) :=
