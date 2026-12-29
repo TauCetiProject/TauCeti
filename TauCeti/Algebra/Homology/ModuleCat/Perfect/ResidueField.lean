@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import TauCeti.Algebra.Homology.ModuleCat.PseudoCoherent
 public import TauCeti.Algebra.Homology.ModuleCat.TorAmplitude
 import Mathlib.RingTheory.Flat.CategoryTheory
+import TauCeti.Algebra.Homology.Embedding.TruncLE
 import TauCeti.Algebra.Homology.ModuleCat.FiberVanishing
 import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
 
@@ -39,10 +40,10 @@ namespace CochainComplex
 
 variable {R : Type u} [CommRing R] (P : CochainComplex (ModuleCat.{u} R) ℤ)
 
-/-- A K-flat complex of finite projectives with maximal residue fibre cohomology in
-`[a, b]` has a finite projective model supported in `[a, b]`. -/
+/-- A complex of finite projectives whose termwise reductions to all maximal residue fields
+have cohomology in `[a, b]` has a finite projective model supported in `[a, b]`. -/
 theorem exists_finite_projective_model_of_fiber_vanishing
-    [HasDerivedCategory.{w} (ModuleCat.{u} R)] {a b : ℤ} [P.IsKFlat]
+    [HasDerivedCategory.{w} (ModuleCat.{u} R)] {a b : ℤ}
     [∀ i, Module.Finite R (P.X i)] [∀ i, Module.Projective R (P.X i)]
     (h : ∀ (m : Ideal R) [m.IsMaximal] (i : ℤ), i < a ∨ b < i → Subsingleton
       (((complexBaseChange (algebraMap R m.ResidueField)).obj P).homology i)) :
@@ -65,20 +66,39 @@ theorem exists_finite_projective_model_of_fiber_vanishing
   have : QuasiIso (P.ιTruncLE b) := inferInstance
   let e : Q.obj U ≅ Q.obj P := asIso (Q.map (P.ιTruncLE b))
   have : U.IsGE a := (isGE_Q_obj_iff U a).1 (TStructure.t.isGE_of_iso e.symm a)
-  have : U.IsKFlat :=
-    CochainComplex.isKFlat_of_boundedAbove_flat_moduleCat U b fun _ ↦ inferInstance
+  refine ⟨U.truncGE a, inferInstance, inferInstance, ?_,
+    ⟨(asIso (Q.map (U.πTruncGE a))).symm ≪≫ e⟩⟩
+  by_cases hab : b < a
+  · intro i
+    have hz : IsZero ((U.truncGE a).X i) := by
+      by_cases hi : i < a
+      · exact (U.truncGE a).isZero_of_isStrictlyGE a i hi
+      · exact (U.truncGE a).isZero_of_isStrictlyLE b i (by lia)
+    have := ModuleCat.subsingleton_of_isZero hz
+    exact ⟨inferInstance, inferInstance⟩
   have hU (m : Ideal R) [m.IsMaximal] : Subsingleton
       (((complexBaseChange (algebraMap R m.ResidueField)).obj U).homology (a - 1)) := by
-    let F := complexBaseChange (algebraMap R m.ResidueField)
-    have : QuasiIso (F.map (P.ιTruncLE b)) :=
-      TauCeti.quasiIso_complexBaseChange_map_of_isKFlat _ _
+    let F := ModuleCat.extendScalars (algebraMap R m.ResidueField)
+    let φ := (F.mapHomologicalComplex (ComplexShape.up ℤ)).map (P.ιTruncLE b)
+    have hIso (i : ℤ) (hi : i < b) : IsIso (φ.f i) := by
+      have : IsIso ((P.ιTruncLE b).f i) :=
+        P.isIso_ιTruncLE_f (ComplexShape.embeddingUpIntLE b) (i := (b - i).toNat) (by simp; lia)
+          (by rw [ComplexShape.boundaryLE_embeddingUpIntLE_iff]; lia)
+      change IsIso (F.map ((P.ιTruncLE b).f i))
+      infer_instance
+    -- The two incoming terms suffice for the map on opcycles to be an isomorphism.
+    let ψ := (HomologicalComplex.shortComplexFunctor _ _ (a - 1)).map φ
+    have : IsIso ψ.τ₁ := by
+      change IsIso (φ.f ((ComplexShape.up ℤ).prev (a - 1)))
+      exact hIso _ (by simp; lia)
+    have : IsIso ψ.τ₂ := hIso (a - 1) (by lia)
+    have hmono : Mono (HomologicalComplex.homologyMap φ (a - 1)) :=
+      ShortComplex.mono_homologyMap_of_mono_opcyclesMap' ψ
+        (inferInstance : Mono (ShortComplex.opcyclesMap ψ))
     have := h m (a - 1) (Or.inl (by lia))
-    let eH := (asIso (HomologicalComplex.homologyMap (F.map (P.ιTruncLE b)) (a - 1))).toLinearEquiv
-    exact eH.toEquiv.subsingleton
-  exact ⟨U.truncGE a, inferInstance, inferInstance,
-    U.finite_projective_truncGE_of_fiber_vanishing a
-      (fun _ _ ↦ inferInstance) (fun _ _ ↦ inferInstance) hU,
-    ⟨(asIso (Q.map (U.πTruncGE a))).symm ≪≫ e⟩⟩
+    exact ((ModuleCat.mono_iff_injective _).1 hmono).subsingleton
+  exact U.finite_projective_truncGE_of_fiber_vanishing a
+    (fun _ _ ↦ inferInstance) (fun _ _ ↦ inferInstance) hU
 
 end CochainComplex
 
