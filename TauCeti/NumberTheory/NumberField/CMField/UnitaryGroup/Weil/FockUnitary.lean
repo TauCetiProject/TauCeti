@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
 public import TauCeti.Analysis.HeisenbergModel.Fock.Tensor
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
+import TauCeti.Topology.Algebra.Group.Equiv.Pi
 
 /-!
 # The archimedean components of `G_∞(s)` in the unitary groups of the Fock model
@@ -114,12 +115,7 @@ theorem fockUnitaryAt_ofPlaces (Φ : CMType E) (w : InfinitePlace E) (s : ι →
 isomorphism `G_∞(s) ≃ₜ* ∏_w U(s)` whose `w`-th component is `TauCeti.fockUnitaryAt Φ w s`. -/
 def fockUnitaryEquiv (Φ : CMType E) (s : ι → ℤˣ) :
     infiniteAdelicUnitaryGroup E s ≃ₜ* (InfinitePlace E → Fock.unitaryGroup s) :=
-  (Φ.placeEquiv s).trans
-    { MulEquiv.piCongrRight fun _ ↦ (Fock.signMatrixEquiv s).toMulEquiv with
-      continuous_toFun := continuous_pi fun w ↦
-        (Fock.signMatrixEquiv s).continuous.comp (continuous_apply w)
-      continuous_invFun := continuous_pi fun w ↦
-        (Fock.signMatrixEquiv s).symm.continuous.comp (continuous_apply w) }
+  (Φ.placeEquiv s).trans (ContinuousMulEquiv.piCongrRight fun _ ↦ Fock.signMatrixEquiv s)
 
 /-- Evaluating `fockUnitaryEquiv Φ s` at an infinite place `w` gives `fockUnitaryAt Φ w s`. -/
 @[simp]

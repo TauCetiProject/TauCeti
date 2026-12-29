@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import Mathlib.CategoryTheory.Filtered.Basic
+import Mathlib.CategoryTheory.Filtered.Final
 
 /-!
-# Properties holding eventually in a cofiltered category
+# Common refinements and eventual properties in filtered and cofiltered categories
+
+A finite family of cospans with fixed endpoints in a filtered category admits a common
+refinement by filteredness of the category of such cospans.
 
 In a cofiltered category, a property of morphisms into a fixed object `i` which is stable under
 precomposition holds *eventually* once it holds for some morphism into `i`. Two such properties
@@ -91,3 +95,23 @@ theorem exists_common_equalities (x y : ∀ t, P.obj (op ((D t).obj (op i))))
   exact ⟨k.unop, b.unop, hb⟩
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory.IsFiltered
+
+/-- A finite family of cospans with the same two endpoints admits one common refinement. -/
+theorem exists_common_refinement {J : Type*} [Category* J] [IsFilteredOrEmpty J]
+    {I : Type*} [Finite I] {i j : J} {k : I → J}
+    (a : ∀ t, i ⟶ k t) (b : ∀ t, j ⟶ k t) :
+    ∃ (l : J) (x : i ⟶ l) (y : j ⟶ l) (c : ∀ t, k t ⟶ l),
+      (∀ t, a t ≫ c t = x) ∧ (∀ t, b t ≫ c t = y) := by
+  cases nonempty_fintype I
+  let T (t : I) : StructuredArrow (i, j) (Functor.diag J) :=
+    StructuredArrow.mk (Y := k t) (a t, b t)
+  let s := IsFiltered.cocone (Discrete.functor T)
+  let c (t : I) := (s.ι.app ⟨t⟩).right
+  have h (t : I) : (a t ≫ c t, b t ≫ c t) = (s.pt.hom.1, s.pt.hom.2) :=
+    StructuredArrow.w (s.ι.app ⟨t⟩)
+  exact ⟨s.pt.right, s.pt.hom.1, s.pt.hom.2, c,
+    fun t ↦ congrArg _root_.Prod.fst (h t), fun t ↦ congrArg _root_.Prod.snd (h t)⟩
+
+end CategoryTheory.IsFiltered

@@ -9,7 +9,7 @@ public import TauCeti.Analysis.PDE.Regularity.Hessian.Interior
 public import TauCeti.Topology.Instances.Matrix
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
-import TauCeti.MeasureTheory.Function.LpSeminorm.Ball
+import TauCeti.MeasureTheory.Function.LpSeminorm.Ball.Basic
 
 /-!
 # The Calderón–Zygmund estimate in `W^{2,p}(ℝⁿ)` for uniformly continuous coefficients

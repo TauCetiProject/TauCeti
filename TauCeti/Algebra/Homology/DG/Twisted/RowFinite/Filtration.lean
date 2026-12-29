@@ -27,9 +27,7 @@ The same holds for the differential with coefficients in a DG right module
 (`TauCeti.RowFiniteTwistingCocycle.coefficientDifferential_sub_mem_indexFiltration`).
 
 Coefficients pushed forward along a map into the generators of index at most `p` lie in the stage
-`p` (`TauCeti.mapDomain_mem_rowFiniteIndexFiltration`), and a vector of the stage `p` agrees,
-modulo the stage `p - 1`, with the push-forward of its restriction to the generators of index `p`
-(`TauCeti.sub_mapDomain_comapDomain_mem_rowFiniteIndexFiltration`).
+`p` (`TauCeti.mapDomain_mem_rowFiniteIndexFiltration`).
 
 The degree-`n` part of each stage, `rowFiniteIndexGrading`, is its intersection with the
 total-degree grading; for cohomologically nonpositive coefficients, total degree `n` forces
@@ -172,29 +170,6 @@ theorem rowFiniteIndexProjection_mem_grading (𝒜 : ℤ → Submodule R A) {p n
     (mem_rowFiniteTotalGrading_iff 𝒜 ind).mp hf x.val
 
 end Filtration
-
-section FiltrationGroup
-
-variable {R : Type uR} {A : Type uA} {P : Type uP} [Semiring R] [AddCommGroup A] [Module R A]
-  (ind : P → ℤ)
-
-/-- A vector in the stage `p` agrees, modulo the stage `p - 1`, with the push-forward of its
-restriction along an injective map `ι` whose range contains every generator of index `p`. -/
-theorem sub_mapDomain_comapDomain_mem_rowFiniteIndexFiltration {Q : Type*} {ι : Q → P}
-    (hι : Function.Injective ι) {p : ℤ} (hp : ∀ x, ind x = p → x ∈ Set.range ι) {f : P →₀ A}
-    (hf : f ∈ rowFiniteIndexFiltration (R := R) ind p) :
-    f - Finsupp.mapDomain ι (Finsupp.comapDomain ι f hι.injOn) ∈
-      rowFiniteIndexFiltration (R := R) ind (p - 1) := by
-  rw [mem_rowFiniteIndexFiltration_iff] at hf ⊢
-  intro x hx
-  rw [_root_.sub_apply, sub_eq_zero]
-  by_cases hx' : x ∈ Set.range ι
-  · obtain ⟨j, rfl⟩ := hx'
-    rw [Finsupp.mapDomain_apply_of_injective hι, Finsupp.comapDomain_apply]
-  · rw [Finsupp.mapDomain_of_notMem_range _ _ hx',
-      hf x (lt_of_le_of_ne (by omega) fun h ↦ hx' (hp x h.symm))]
-
-end FiltrationGroup
 
 section IndexGrading
 
