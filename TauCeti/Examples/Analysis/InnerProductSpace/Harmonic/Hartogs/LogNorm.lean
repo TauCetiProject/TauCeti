@@ -49,7 +49,7 @@ The index `k = 0` gives the constant `0` in both families, since `0 * (-∞) = 0
 
 On the unit disc of `ℂ` with the pole at `0`, the superharmonic negatives `-(c * log ‖y‖ₑ)` of
 these functions illustrate the Hartogs dichotomy for superharmonic functions bounded below in
-`TauCeti/Analysis/PDE/FundamentalSolution/Planar/LogMultiples.lean`, whose bounds and first
+`TauCeti/Analysis/PDE/FundamentalSolution/Planar/Log/Multiples.lean`, whose bounds and first
 alternative are the cases `a = 0` of the general statements used here.
 
 ## References

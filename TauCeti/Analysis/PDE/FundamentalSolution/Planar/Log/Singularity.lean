@@ -15,6 +15,7 @@ import TauCeti.Analysis.InnerProductSpace.Harmonic.LogNorm
 import TauCeti.Analysis.InnerProductSpace.Laplacian.RemovablePoint
 import TauCeti.Analysis.PDE.FundamentalSolution.Planar.DistributionalLaplacian
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
+import TauCeti.LinearAlgebra.Complex.Module
 
 /-!
 # Isolated logarithmic singularities in the plane and the distributional Laplacian
@@ -32,8 +33,8 @@ continuous potential `V`: off the pole `Δu = -V u`, which is at most logarithmi
 
 ## Main results
 
-* `TauCeti.locallyIntegrableOn_of_tendsto_sub_log`: a function that is continuous off `p` with a
-  logarithmic singularity at `p` is locally integrable.
+* `ContinuousOn.locallyIntegrableOn_of_tendsto_sub_log`: a function that is continuous off `p` with
+  a logarithmic singularity at `p` is locally integrable.
 * `ContDiffOn.integral_laplacian_smul_eq_add_of_tendsto_sub_log`: the distributional Laplacian of a
   function with a logarithmic singularity, with
   `ContDiffOn.integral_laplacian_smul_eq_add_of_tendsto_sub_log_complex` for complex-valued test
@@ -71,7 +72,7 @@ private theorem continuousOn_update_sub_log (hu : ContinuousOn u (Ω \ {p}))
 
 /-- A function on an open set `Ω ⊆ ℂ` that is continuous off a point `p` and has a logarithmic
 singularity at `p` is locally integrable on `Ω`. -/
-theorem locallyIntegrableOn_of_tendsto_sub_log (hu : ContinuousOn u (Ω \ {p}))
+theorem _root_.ContinuousOn.locallyIntegrableOn_of_tendsto_sub_log (hu : ContinuousOn u (Ω \ {p}))
     (hlog : Tendsto (fun z ↦ u z - Real.log ‖z - p‖ • c) (𝓝[≠] p) (𝓝 b)) :
     LocallyIntegrableOn u Ω := by
   have hv := (continuousOn_update_sub_log hu hlog).locallyIntegrableOn (μ := volume)
@@ -156,14 +157,15 @@ theorem _root_.ContDiffOn.integral_laplacian_smul_eq_add_of_tendsto_sub_log_comp
   let φ₁ : 𝓓(Ω, ℝ) := TestFunction.postcompCLM (𝕜 := ℝ) Complex.reCLM φ
   let φ₂ : 𝓓(Ω, ℝ) := TestFunction.postcompCLM (𝕜 := ℝ) Complex.imCLM φ
   have hφ (z : ℂ) : ContDiffAt ℝ 2 (φ : ℂ → ℂ) z := (φ.contDiff.of_le (by simp)).contDiffAt
-  have hΔ₁ (z : ℂ) : Δ (φ₁ : ℂ → ℝ) z = (Δ (φ : ℂ → ℂ) z).re :=
-    (hφ z).laplacian_CLM_comp_left (l := Complex.reCLM)
-  have hΔ₂ (z : ℂ) : Δ (φ₂ : ℂ → ℝ) z = (Δ (φ : ℂ → ℂ) z).im :=
-    (hφ z).laplacian_CLM_comp_left (l := Complex.imCLM)
+  have hΔ₁ (z : ℂ) : Δ (φ₁ : ℂ → ℝ) z = (Δ (φ : ℂ → ℂ) z).re := by
+    rw [TestFunction.postcompCLM_apply, (hφ z).laplacian_CLM_comp_left, Function.comp_apply,
+      Complex.reCLM_apply]
+  have hΔ₂ (z : ℂ) : Δ (φ₂ : ℂ → ℝ) z = (Δ (φ : ℂ → ℂ) z).im := by
+    rw [TestFunction.postcompCLM_apply, (hφ z).laplacian_CLM_comp_left, Function.comp_apply,
+      Complex.imCLM_apply]
   have hsplit (w : ℂ) (x : F) : w • x = w.re • x + Complex.I • (w.im • x) := by
-    conv_lhs => rw [← Complex.re_add_im w, add_smul, mul_comm, mul_smul]
-    rfl
-  have hloc := locallyIntegrableOn_of_tendsto_sub_log hu.continuousOn hlog
+    rw [smul_comm Complex.I w.im, Complex.re_smul_add_im_smul]
+  have hloc := hu.continuousOn.locallyIntegrableOn_of_tendsto_sub_log hlog
   have h₁ := hu.integral_laplacian_smul_eq_add_of_tendsto_sub_log hlog hΔ φ₁
   have h₂ := hu.integral_laplacian_smul_eq_add_of_tendsto_sub_log hlog hΔ φ₂
   have hi₁ := φ₁.integrable_laplacian_smul (by simp) hloc

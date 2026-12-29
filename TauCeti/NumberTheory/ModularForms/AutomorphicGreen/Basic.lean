@@ -64,6 +64,8 @@ eigenfunction with eigenvalue `s (1 - s)`
 ## Main definitions
 
 * `TauCeti.UpperHalfPlane.automorphicGreen`: the automorphic Green function `G_{N,s}(z, w)`.
+* `TauCeti.UpperHalfPlane.automorphicGreenQuotient`: `G_{N,s}(z, ·)` as a function on
+  `Γ₀(N) \ ℍ`.
 
 ## Main results
 
@@ -77,6 +79,8 @@ eigenfunction with eigenvalue `s (1 - s)`
 * `TauCeti.UpperHalfPlane.summable_norm_pointPairInvariant_smul` and
   `TauCeti.UpperHalfPlane.hasSum_automorphicGreen`: absolute convergence of the defining series
   for `1 < re s`.
+* `TauCeti.UpperHalfPlane.exists_summable_forall_norm_pointPairInvariant_smul_le`: uniform
+  convergence of the Green series for `z` and `w` in compact sets, up to finitely many terms.
 * `TauCeti.UpperHalfPlane.automorphicGreen_smul_left`,
   `TauCeti.UpperHalfPlane.automorphicGreen_smul_right`: `Γ₀(N)`-invariance in each variable.
 * `TauCeti.UpperHalfPlane.automorphicGreen_comm`: `G_{N,s}(z, w) = G_{N,s}(w, z)`.
@@ -97,7 +101,7 @@ public section
 
 noncomputable section
 
-open Complex Filter Asymptotics Laplacian
+open Complex Filter Asymptotics Laplacian MulAction
 open UpperHalfPlane hiding I
 open scoped MatrixGroups
 
@@ -315,6 +319,56 @@ theorem hasSum_automorphicGreen (N : ℕ) (hs : 1 < s.re) (z w : ℍ) :
       (automorphicGreen N s z w) :=
   (summable_norm_pointPairInvariant_smul N hs z w).of_norm.hasSum
 
+/-- **Uniform convergence of the Green series on compact sets.** For `1 < re s` and compact sets
+`K₁, K₂ ⊆ ℍ`, all but finitely many terms `g_s(z, γ w)` of the Green series are bounded, uniformly
+in `z ∈ K₁` and `w ∈ K₂`, by the terms of a convergent series. The exceptions are needed because
+`g_s(z, γ w)` is unbounded near `γ w = z`. -/
+theorem exists_summable_forall_norm_pointPairInvariant_smul_le (N : ℕ) (hs : 1 < s.re)
+    {K₁ K₂ : Set ℍ} (hK₁ : IsCompact K₁) (hK₂ : IsCompact K₂) :
+    ∃ a : Gamma0Projective N → ℝ, Summable a ∧
+      ∀ᶠ γ : Gamma0Projective N in cofinite, ∀ z ∈ K₁, ∀ w ∈ K₂,
+        ‖pointPairInvariant s z ((γ : PSL(2, ℤ)) • w)‖ ≤ a γ := by
+  have hν : -1 < (s - 1).re := by simp; linarith
+  obtain ⟨R₁, hR₁⟩ := hK₁.isBounded.subset_closedBall UpperHalfPlane.I
+  obtain ⟨R₂, hR₂⟩ := hK₂.isBounded.subset_closedBall UpperHalfPlane.I
+  obtain ⟨C, hC0, hC⟩ := (isBigO_legendreQ_rpow_Ici hν (Real.one_lt_cosh.2 one_ne_zero)
+    ).exists_pos
+  rw [isBigOWith_principal] at hC
+  -- The majorant is a multiple of the lattice-point series at `z = w = i`.
+  set o : ℍ := UpperHalfPlane.I
+  refine ⟨fun γ ↦ 2 * (C * (Real.exp (s.re * R₂) * (Real.exp (s.re * R₁) *
+    Real.cosh (dist o ((γ : PSL(2, ℤ)) • o)) ^ (-s.re)))),
+    ((((summable_cosh_dist_smul_rpow_neg N o o hs).mul_left _).mul_left _).mul_left _).mul_left _,
+    ?_⟩
+  -- Off the finite set where `d(o, γ o) ≤ R₁ + R₂ + 1`, the points `z` and `γ w` are at distance
+  -- at least `1`.
+  filter_upwards [(finite_setOf_dist_smul_le N o o (R₁ + R₂ + 1)).compl_mem_cofinite]
+    with γ hγ z hz w hw
+  have hγ' : R₁ + R₂ + 1 < dist o ((γ : PSL(2, ℤ)) • o) := not_le.1 hγ
+  have hz' : dist z o ≤ R₁ := hR₁ hz
+  have hw' : dist ((γ : PSL(2, ℤ)) • w) ((γ : PSL(2, ℤ)) • o) ≤ R₂ := by
+    rw [dist_smul]
+    exact hR₂ hw
+  have hone : 1 ≤ dist z ((γ : PSL(2, ℤ)) • w) := by
+    linarith [dist_triangle4 o z ((γ : PSL(2, ℤ)) • w) ((γ : PSL(2, ℤ)) • o), dist_comm o z]
+  have hQ := hC (Real.cosh (dist z ((γ : PSL(2, ℤ)) • w))) <| Set.mem_Ici.2 <| by
+    rwa [Real.cosh_le_cosh, abs_one, abs_of_nonneg dist_nonneg]
+  rw [Real.norm_of_nonneg (by positivity), sub_re, one_re, sub_add_cancel] at hQ
+  -- Move `γ w` to `γ o`, and then `z` to `o`.
+  have hexp₂ := Real.cosh_dist_rpow_le_exp_mul_cosh_dist_rpow ((γ : PSL(2, ℤ)) • w)
+    ((γ : PSL(2, ℤ)) • o) z (-s.re)
+  have hexp₁ := Real.cosh_dist_rpow_le_exp_mul_cosh_dist_rpow z o ((γ : PSL(2, ℤ)) • o) (-s.re)
+  rw [abs_neg, abs_of_pos (by linarith)] at hexp₁ hexp₂
+  rw [dist_comm _ z, dist_comm _ z] at hexp₂
+  rw [pointPairInvariant_def, norm_mul, norm_neg, Complex.norm_two]
+  gcongr
+  refine hQ.trans ?_
+  gcongr
+  refine hexp₂.trans ?_
+  gcongr
+  refine hexp₁.trans ?_
+  gcongr
+
 /-- **`Γ₀(N)`-invariance in the first variable**: `G_{N,s}(γ z, w) = G_{N,s}(z, w)` for
 `γ ∈ Γ₀(N)`. -/
 theorem automorphicGreen_smul_left {N : ℕ} {γ : SL(2, ℤ)} (hγ : γ ∈ CongruenceSubgroup.Gamma0 N)
@@ -335,6 +389,20 @@ theorem automorphicGreen_smul_right {N : ℕ} {γ : SL(2, ℤ)} (hγ : γ ∈ Co
     (fun δ : Gamma0Projective N ↦ pointPairInvariant s z ((δ : PSL(2, ℤ)) • w))]
   refine tsum_congr fun δ ↦ ?_
   simp only [Equiv.coe_mulRight, Subgroup.coe_mul, mul_smul, g, UpperHalfPlane.pslMk_smul]
+
+/-- **The automorphic Green function on the quotient**: for `z : ℍ`, the function
+`Γ₀(N) w ↦ G_{N,s}(z, w)` on `Γ₀(N) \ ℍ`, well defined since `G_{N,s}(z, ·)` is invariant under
+`Γ₀(N)` (`TauCeti.UpperHalfPlane.automorphicGreen_smul_right`). -/
+def automorphicGreenQuotient (N : ℕ) (s : ℂ) (z : ℍ) :
+    orbitRel.Quotient (CongruenceSubgroup.Gamma0 N) ℍ → ℂ :=
+  Quotient.lift (automorphicGreen N s z) <| by
+    rintro _ w ⟨γ, rfl⟩
+    exact automorphicGreen_smul_right γ.property s z w
+
+@[simp]
+theorem automorphicGreenQuotient_mk (N : ℕ) (s : ℂ) (z w : ℍ) :
+    automorphicGreenQuotient N s z (Quotient.mk _ w) = automorphicGreen N s z w :=
+  (rfl)
 
 /-- **Symmetry of the automorphic Green function**: `G_{N,s}(z, w) = G_{N,s}(w, z)`. -/
 theorem automorphicGreen_comm (N : ℕ) (s : ℂ) (z w : ℍ) :

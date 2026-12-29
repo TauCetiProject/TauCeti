@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.Periodiz
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Laplacian.TestFunction
 public import TauCeti.NumberTheory.ModularForms.AutomorphicGreen.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Laplacian.PointPair.FundamentalSolution
-import TauCeti.Analysis.SpecialFunctions.Hyperbolic.Pow
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 
 /-!
@@ -36,7 +35,7 @@ The point `z` may be elliptic; the orders of the stabilizers are accounted for b
 ## The argument
 
 The orbit series converges uniformly on compact subsets of `ℍ` after finitely many terms are
-removed, with majorant a multiple of the convergent series `∑_γ (cosh d(z, γ w₀)) ^ (-re s)`. The
+removed (`TauCeti.UpperHalfPlane.exists_summable_forall_norm_pointPairInvariant_smul_le`). The
 finitely many remaining terms are locally integrable, their singularities being logarithmic. So
 `G_{N,s}(z, ·)` is locally integrable and may be integrated term by term against a continuous
 function with compact support. Each term contributes `-4π φ(γ⁻¹ z)` by the source of a single
@@ -44,15 +43,8 @@ point-pair invariant
 (`TauCeti.UpperHalfPlane.integral_pointPairInvariant_mul_hyperbolicLaplacian_sub`). Unfolding
 (`Subgroup.integral_mul_periodize`) passes from `ℍ` to the quotient.
 
-## Main definitions
-
-* `TauCeti.UpperHalfPlane.automorphicGreenQuotient`: `G_{N,s}(z, ·)` as a function on
-  `Γ₀(N) \ ℍ`.
-
 ## Main results
 
-* `TauCeti.UpperHalfPlane.exists_summable_forall_norm_pointPairInvariant_smul_le`: uniform
-  convergence of the Green series on compact sets, up to finitely many terms.
 * `TauCeti.UpperHalfPlane.locallyIntegrable_automorphicGreen_right`,
   `TauCeti.UpperHalfPlane.locallyIntegrable_automorphicGreenQuotient`: local integrability of
   `G_{N,s}(z, ·)` on `ℍ` and on `Γ₀(N) \ ℍ`.
@@ -75,7 +67,7 @@ public section
 
 noncomputable section
 
-open Asymptotics Filter MeasureTheory MulAction Set Topology
+open Filter MeasureTheory MulAction Set Topology
 open UpperHalfPlane hiding I
 open scoped CompactlySupported Distributions MatrixGroups Real
 
@@ -85,45 +77,7 @@ namespace TauCeti.UpperHalfPlane
 
 variable {N : ℕ} {s : ℂ}
 
-/-! ### Convergence on compact sets -/
-
-/-- **Uniform convergence of the Green series on compact sets.** For `1 < re s` and a compact set
-`K ⊆ ℍ`, all but finitely many terms `g_s(z, γ w)` of the Green series are bounded, uniformly in
-`w ∈ K`, by the terms of a convergent series. The exceptions are needed because `g_s(z, γ ·)` is
-unbounded near `γ⁻¹ z`. -/
-theorem exists_summable_forall_norm_pointPairInvariant_smul_le (N : ℕ) (hs : 1 < s.re) (z : ℍ)
-    {K : Set ℍ} (hK : IsCompact K) :
-    ∃ a : Gamma0Projective N → ℝ, Summable a ∧
-      ∀ᶠ γ : Gamma0Projective N in cofinite, ∀ w ∈ K,
-        ‖pointPairInvariant s z ((γ : PSL(2, ℤ)) • w)‖ ≤ a γ := by
-  have hν : -1 < (s - 1).re := by simp; linarith
-  obtain ⟨R, hR⟩ := hK.isBounded.subset_closedBall z
-  obtain ⟨C, hC0, hC⟩ := (Complex.isBigO_legendreQ_rpow_Ici hν (Real.one_lt_cosh.2 one_ne_zero)
-    ).exists_pos
-  rw [isBigOWith_principal] at hC
-  refine ⟨fun γ ↦ 2 * (C * (Real.exp (s.re * R) *
-    Real.cosh (dist z ((γ : PSL(2, ℤ)) • z)) ^ (-s.re))),
-    (((summable_cosh_dist_smul_rpow_neg N z z hs).mul_left _).mul_left _).mul_left _, ?_⟩
-  -- Off the finite set where `d(z, γ z) ≤ R + 1`, the points `γ w` are at distance `≥ 1` from `z`.
-  filter_upwards [(finite_setOf_dist_smul_le N z z (R + 1)).compl_mem_cofinite] with γ hγ w hw
-  have hγ' : R + 1 < dist z ((γ : PSL(2, ℤ)) • z) := not_le.1 hγ
-  have hw' : dist ((γ : PSL(2, ℤ)) • w) ((γ : PSL(2, ℤ)) • z) ≤ R := by
-    rw [dist_smul]
-    exact hR hw
-  have hone : 1 ≤ dist z ((γ : PSL(2, ℤ)) • w) := by
-    linarith [dist_triangle z ((γ : PSL(2, ℤ)) • w) ((γ : PSL(2, ℤ)) • z)]
-  have hQ := hC (Real.cosh (dist z ((γ : PSL(2, ℤ)) • w))) <| mem_Ici.2 <| by
-    rwa [Real.cosh_le_cosh, abs_one, abs_of_nonneg dist_nonneg]
-  rw [Real.norm_of_nonneg (by positivity), Complex.sub_re, Complex.one_re, sub_add_cancel] at hQ
-  have hexp := Real.cosh_dist_rpow_le_exp_mul_cosh_dist_rpow ((γ : PSL(2, ℤ)) • w)
-    ((γ : PSL(2, ℤ)) • z) z (-s.re)
-  rw [abs_neg, abs_of_pos (by linarith), dist_comm _ z, dist_comm _ z] at hexp
-  rw [pointPairInvariant_def, norm_mul, norm_neg, Complex.norm_two]
-  gcongr
-  refine hQ.trans ?_
-  gcongr
-  refine hexp.trans ?_
-  gcongr
+/-! ### Local integrability -/
 
 /-- The terms of the Green series are locally integrable. -/
 private theorem locallyIntegrable_pointPairInvariant_smul (hs : 0 < s.re) (z : ℍ)
@@ -137,10 +91,11 @@ private theorem summable_setIntegral_norm_pointPairInvariant_smul (N : ℕ) (hs 
     {K : Set ℍ} (hK : IsCompact K) :
     Summable fun γ : Gamma0Projective N ↦
       ∫ w in K, ‖pointPairInvariant s z ((γ : PSL(2, ℤ)) • w)‖ := by
-  obtain ⟨a, ha, hle⟩ := exists_summable_forall_norm_pointPairInvariant_smul_le N hs z hK
+  obtain ⟨a, ha, hle⟩ :=
+    exists_summable_forall_norm_pointPairInvariant_smul_le N hs isCompact_singleton hK
   refine (ha.mul_right (volume.real K)).of_norm_bounded_eventually (hle.mono fun γ hγ ↦ ?_)
   exact norm_setIntegral_le_of_norm_le_const hK.measure_lt_top fun w hw ↦ by
-    simpa only [norm_norm] using hγ w hw
+    simpa only [norm_norm] using hγ z rfl w hw
 
 /-- **The automorphic Green function is locally integrable** in its second variable, for
 `1 < re s`. -/
@@ -212,27 +167,13 @@ theorem integral_automorphicGreen_mul_hyperbolicLaplacian_sub (N : ℕ) (hs : 1 
 
 /-! ### The point source on `Γ₀(N) \ ℍ` -/
 
-/-- **The automorphic Green function on the quotient**: for `z : ℍ`, the function
-`Γ₀(N) w ↦ G_{N,s}(z, w)` on `Γ₀(N) \ ℍ`, well defined since `G_{N,s}(z, ·)` is invariant under
-`Γ₀(N)` (`TauCeti.UpperHalfPlane.automorphicGreen_smul_right`). -/
-def automorphicGreenQuotient (N : ℕ) (s : ℂ) (z : ℍ) :
-    orbitRel.Quotient (CongruenceSubgroup.Gamma0 N) ℍ → ℂ :=
-  Quotient.lift (automorphicGreen N s z) <| by
-    rintro _ w ⟨γ, rfl⟩
-    exact automorphicGreen_smul_right γ.property s z w
-
-@[simp]
-theorem automorphicGreenQuotient_mk (N : ℕ) (s : ℂ) (z w : ℍ) :
-    automorphicGreenQuotient N s z (Quotient.mk _ w) = automorphicGreen N s z w :=
-  (rfl)
-
 /-- **The automorphic Green function is locally integrable on `Γ₀(N) \ ℍ`** for the hyperbolic
 measure, for `1 < re s`. -/
 theorem locallyIntegrable_automorphicGreenQuotient (N : ℕ) (hs : 1 < s.re) (z : ℍ) :
     LocallyIntegrable (automorphicGreenQuotient N s z)
       (CongruenceSubgroup.Gamma0 N).quotientVolume :=
-  Subgroup.locallyIntegrable_of_comp_quotientMk _
-    (locallyIntegrable_automorphicGreen_right N hs z)
+  Subgroup.locallyIntegrable_of_comp_quotientMk _ <| by
+    simpa only [automorphicGreenQuotient_mk] using locallyIntegrable_automorphicGreen_right N hs z
 
 /-- **The point source of the automorphic Green function on `Γ₀(N) \ ℍ`.** Let `1 < re s`, let `φ`
 be a smooth function with compact support in `ℍ`, and let `u` be its periodization to `Γ₀(N) \ ℍ`,
@@ -249,8 +190,9 @@ theorem integral_automorphicGreenQuotient_mul_periodize_hyperbolicLaplacian_sub 
       -4 * π * (CongruenceSubgroup.Gamma0 N).periodize (restrictTestFunction φ)
         (Quotient.mk _ z) := by
   have hφ := (restrictTestFunction φ).hasCompactSupport
-  have hsmul : HasCompactSupport ((-(s * (1 - s))) • ⇑(restrictTestFunction φ)) :=
-    ((-(s * (1 - s))) • restrictTestFunction φ).hasCompactSupport
+  have hsmul : HasCompactSupport ((-(s * (1 - s))) • ⇑(restrictTestFunction φ)) := by
+    simpa only [CompactlySupportedContinuousMap.coe_smul] using
+      ((-(s * (1 - s))) • restrictTestFunction φ).hasCompactSupport
   have hψ : ⇑(shiftedLaplacian s φ) = hyperbolicLaplacian (restrictTestFunction φ) +
       (-(s * (1 - s))) • ⇑(restrictTestFunction φ) := by
     ext w
@@ -264,7 +206,7 @@ theorem integral_automorphicGreenQuotient_mul_periodize_hyperbolicLaplacian_sub 
   simp_rw [← hper]
   rw [Subgroup.integral_mul_periodize _ (locallyIntegrable_automorphicGreenQuotient N hs z)
     (shiftedLaplacian s φ).hasCompactSupport (shiftedLaplacian s φ).continuous,
-    periodize_Gamma0_mk]
+    Subgroup.periodize_mk_eq_tsum_map_mk', ← Gamma0Projective_def]
   simp only [automorphicGreenQuotient_mk, restrictTestFunction_apply, shiftedLaplacian_apply,
     integral_automorphicGreen_mul_hyperbolicLaplacian_sub N hs z φ]
 

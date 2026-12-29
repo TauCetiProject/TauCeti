@@ -41,9 +41,9 @@ follows from the radial formula and Legendre's equation (`Complex.legendreQ_ode`
 the logarithm `g_1(z, w) = log (|z - w|² / |z - conj w|²)`, by
 `Q₀(t) = ½ log ((t + 1) / (t - 1))`.
 
-Summed over a congruence subgroup `Γ₀(N)` for `1 < re s`, the point-pair invariant gives the
-automorphic Green function of level `N`, the resolvent kernel of the hyperbolic Laplacian on
-`Γ₀(N) \ ℍ`. The point source of `g_s` on the diagonal is computed in
+Summed over `Γ₀(N) / {±1}` for `1 < re s`, the point-pair invariant gives the automorphic Green
+function of level `N`, which off the orbit diagonal is `-4π` times the resolvent kernel of the
+hyperbolic Laplacian on `Γ₀(N) \ ℍ`. The point source of `g_s` on the diagonal is computed in
 `TauCeti.Analysis.Complex.UpperHalfPlane.Laplacian.PointPair.FundamentalSolution`.
 
 ## Main results

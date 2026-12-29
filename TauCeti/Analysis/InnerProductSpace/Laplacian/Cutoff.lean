@@ -34,9 +34,11 @@ which, with its derivative, grows at most like `‖x‖ᵏ`, against every `f` w
 identities tested against `χ_R h` pass to `R → ∞`, giving the moments of a distribution against
 harmonic polynomials.
 
-At the other end, cutoffs at a point `p` at scale `r → 0` have Laplacians of size `O(1/r²)` on a
-ball whose volume is `O(r²)` in dimension at least two, so their integrals against a function
-tending to zero at `p` tend to zero (`TauCeti.tendsto_integral_smul_of_norm_le_div_sq`).
+At the other end, cutoffs at a point `p` at scale `r → 0` have Laplacians of size `O(1/r²)`, also
+after multiplication by a fixed `C²` function of compact support
+(`ContDiff.exists_cutoff_norm_laplacian_mul_le`). They live on a ball whose volume is `O(r²)` in
+dimension at least two, so their integrals against a function tending to zero at `p` tend to zero
+(`MeasureTheory.Measure.tendsto_integral_smul_of_norm_le_div_sq`).
 -/
 
 public section
@@ -91,6 +93,54 @@ theorem exists_forall_contDiff_cutoff_ball_norm_laplacian_le :
   · rw [laplacian_comp_smul_right, norm_smul, Real.norm_eq_abs, div_eq_mul_inv, ← inv_pow,
       abs_pow, abs_inv, abs_of_pos hR, mul_comm]
     exact mul_le_mul_of_nonneg_right ((hC₂ _).trans (le_max_right _ _)) (by positivity)
+
+/-- **Cutoffs of a compactly supported function at a point.** For a `C²` function `φ` with compact
+support and a point `p`, there are a constant `K` and, for every radius `0 < r ≤ 1`, a smooth `ρ`
+with values in `[0, 1]`, equal to `1` near `p` and to `0` off the ball of radius `2r` about `p`,
+such that `Δ (ρ φ)` is bounded by `K / r²` and vanishes off that ball. -/
+theorem _root_.ContDiff.exists_cutoff_norm_laplacian_mul_le {φ : E → ℝ} (hφ : ContDiff ℝ 2 φ)
+    (hφc : HasCompactSupport φ) (p : E) :
+    ∃ K : ℝ, ∀ r : ℝ, 0 < r → r ≤ 1 → ∃ ρ : E → ℝ, ContDiff ℝ ∞ ρ ∧
+      (∀ x, 0 ≤ ρ x ∧ ρ x ≤ 1) ∧ ρ =ᶠ[𝓝 p] (fun _ ↦ 1) ∧
+      (∀ x, 2 * r < dist x p → ρ x = 0) ∧
+      (∀ x, 2 * r < dist x p → Δ (fun y ↦ ρ y * φ y) x = 0) ∧
+      ∀ x, ‖Δ (fun y ↦ ρ y * φ y) x‖ ≤ K / r ^ 2 := by
+  obtain ⟨C, hC⟩ := exists_forall_contDiff_cutoff_ball_norm_laplacian_le (E := E)
+  obtain ⟨M₀, hM₀⟩ := hφ.continuous.bounded_above_of_compact_support hφc
+  obtain ⟨M₁, hM₁⟩ := (hφ.continuous_fderiv two_ne_zero).bounded_above_of_compact_support
+    (hφc.fderiv (𝕜 := ℝ))
+  obtain ⟨M₂, hM₂⟩ := hφ.continuous_laplacian.bounded_above_of_compact_support hφc.laplacian
+  have h₀ : 0 ≤ M₀ := (norm_nonneg _).trans (hM₀ p)
+  have hC0 : 0 ≤ C := by
+    obtain ⟨χ, -, -, -, -, hd, -⟩ := hC 1 one_pos
+    simpa using (norm_nonneg _).trans (hd 0)
+  refine ⟨M₂ + 2 * (C * M₁) + M₀ * C, fun r hr hr1 ↦ ?_⟩
+  obtain ⟨χ, hχ, -, hχ1, hχ0, hχd, hχΔ, hχI⟩ := hC r hr
+  have hzero (x : E) (hx : 2 * r < dist x p) : (fun y ↦ χ (y - p)) =ᶠ[𝓝 x] fun _ ↦ 0 :=
+    (continuous_sub_right p).continuousAt.eventually (hχ0 _ (by rwa [← dist_eq_norm]))
+  have hρ : ContDiff ℝ ∞ fun x ↦ χ (x - p) := hχ.comp (contDiff_id.sub contDiff_const)
+  refine ⟨fun x ↦ χ (x - p), hρ, fun x ↦ hχI _,
+    (continuous_sub_right p).continuousAt.eventually (hχ1 _ (by simpa using hr)),
+    fun x hx ↦ (hzero x hx).self_of_nhds, fun x hx ↦ ?_, fun x ↦ ?_⟩
+  · have h : (fun y ↦ χ (y - p) * φ y) =ᶠ[𝓝 x] fun _ ↦ 0 :=
+      (hzero x hx).mono fun y hy ↦ by simp only [hy, zero_mul]
+    rw [(InnerProductSpace.laplacian_congr_nhds h).self_of_nhds,
+      InnerProductSpace.laplacian_const, Pi.zero_apply]
+  · have hΔ : Δ (fun y ↦ χ (y - p)) x = Δ χ (x - p) := by
+      simpa only [sub_eq_add_neg] using congrFun (laplacian_comp_add_right χ (-p)) x
+    have hr2 : r ^ 2 ≤ r := by nlinarith
+    have hχ1' : ‖χ (x - p)‖ ≤ 1 / r ^ 2 := by
+      rw [Real.norm_of_nonneg (hχI _).1]
+      exact (hχI _).2.trans ((one_le_div (by positivity)).2 (hr2.trans hr1))
+    have hd : ‖fderiv ℝ (fun y ↦ χ (y - p)) x‖ ≤ C / r ^ 2 := by
+      rw [fderiv_comp_sub]
+      exact (hχd _).trans (div_le_div_of_nonneg_left hC0 (by positivity) hr2)
+    refine ((hρ.of_le (by simp)).contDiffAt.norm_laplacian_fun_mul_le hφ.contDiffAt).trans ?_
+    rw [hΔ]
+    calc _ ≤ 1 / r ^ 2 * M₂ + 2 * (C / r ^ 2 * M₁) + M₀ * (C / r ^ 2) := by
+          gcongr
+          exacts [hM₂ x, hM₁ x, hM₀ x, hχΔ _]
+      _ = (M₂ + 2 * (C * M₁) + M₀ * C) / r ^ 2 := by ring
 
 omit [FiniteDimensional ℝ E] in
 open scoped Gradient in
@@ -183,7 +233,9 @@ theorem tendsto_integral_laplacian_smul_of_tendsto_cocompact (μ : Measure E)
 /-- **Cutoff errors at a point.** In dimension at least two, let `u` tend to zero at `p`, let
 `r → 0`, and let `f i` be bounded by `K / (r i)²` and vanish off the ball of radius `2 r i` about
 `p`, as the Laplacian of a cutoff at scale `r i` does. Then `∫ f i • u → 0`. -/
-theorem tendsto_integral_smul_of_norm_le_div_sq (μ : Measure E) [μ.IsAddHaarMeasure]
+theorem _root_.MeasureTheory.Measure.tendsto_integral_smul_of_norm_le_div_sq {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+    [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure]
     (hE : 2 ≤ Module.finrank ℝ E) {u : E → F} {p : E} (hu : Tendsto u (𝓝 p) (𝓝 0)) {r : ι → ℝ}
     (hr : ∀ i, 0 < r i) (hr0 : Tendsto r l (𝓝 0)) {f : ι → E → ℝ} {K : ℝ}
     (hf : ∀ i x, ‖f i x‖ ≤ K / r i ^ 2) (hf0 : ∀ i x, 2 * r i < dist x p → f i x = 0) :

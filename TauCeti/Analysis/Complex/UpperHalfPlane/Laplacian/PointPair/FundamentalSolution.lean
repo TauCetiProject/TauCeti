@@ -8,10 +8,12 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Digamma
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Laplacian.PointPair.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Laplacian.TestFunction
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Measure
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
+import TauCeti.Analysis.PDE.FundamentalSolution.Planar.Log.Singularity
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
-import TauCeti.Analysis.PDE.FundamentalSolution.Planar.LogSingularity
+import TauCeti.Topology.ContinuousOn.PuncturedNhds
 
 /-!
 # The point-pair invariant is a fundamental solution of `Δ - s (1 - s)`
@@ -98,12 +100,8 @@ theorem tendsto_pointPairInvariant_sub_log (hs : 0 < s.re) (z : ℍ) :
   have hzw : dist (z : ℂ) w ≠ 0 := by
     rw [dist_ne_zero]
     exact fun h ↦ hw (UpperHalfPlane.ext h.symm)
-  have hzw' : dist (z : ℂ) (conj (w : ℂ)) ≠ 0 := by
-    rw [dist_ne_zero]
-    intro h
-    have := congrArg Complex.im h
-    simp only [coe_im, conj_im] at this
-    linarith [z.im_pos, w.im_pos]
+  have hzw' : dist (z : ℂ) (conj (w : ℂ)) ≠ 0 :=
+    dist_ne_zero.2 (sub_ne_zero.1 (sub_conj_ne_zero_of_im_nonneg z.im_pos.le w.im_pos))
   have hone := pointPairInvariant_one z w
   rw [Real.log_div (pow_ne_zero 2 hzw) (pow_ne_zero 2 hzw'), pointPairInvariant_def, sub_self,
     ofReal_sub] at hone
@@ -115,16 +113,7 @@ singularity at `z`. -/
 private theorem tendsto_pointPairInvariant_comp_ofComplex_sub_log (hs : 0 < s.re) (z : ℍ) :
     Tendsto (fun w ↦ (pointPairInvariant s z ∘ ofComplex) w - Real.log ‖w - z‖ • (2 : ℂ))
       (𝓝[≠] (z : ℂ)) (𝓝 (2 * (digamma s - digamma 1) - Real.log ((2 * z.im) ^ 2))) := by
-  have hmap : map UpperHalfPlane.coe (𝓝[≠] z) = 𝓝[≠] (z : ℂ) := by
-    rw [isOpenEmbedding_coe.isEmbedding.map_nhdsWithin_eq]
-    refine nhdsWithin_eq_nhdsWithin (z.im_pos : (z : ℂ) ∈ upperHalfPlaneSet)
-      isOpen_upperHalfPlaneSet ?_
-    ext w
-    refine and_congr_left fun hw ↦ ⟨?_, fun hwz ↦
-      ⟨⟨w, hw⟩, fun h ↦ hwz (congrArg UpperHalfPlane.coe h), rfl⟩⟩
-    rintro ⟨τ, hτ, rfl⟩ h
-    exact hτ (UpperHalfPlane.ext h)
-  rw [← hmap, tendsto_map'_iff]
+  rw [← isOpenEmbedding_coe.map_nhdsNE_eq z, tendsto_map'_iff]
   refine (tendsto_pointPairInvariant_sub_log hs z).congr fun w ↦ ?_
   simp only [Function.comp_apply, ofComplex_apply, dist_comm (z : ℂ), dist_eq_norm, Real.log_pow,
     real_smul]
@@ -141,8 +130,8 @@ private theorem contDiffOn_pointPairInvariant_comp_ofComplex (hs : 0 < s.re) (z 
 
 private theorem locallyIntegrableOn_pointPairInvariant_comp_ofComplex (hs : 0 < s.re) (z : ℍ) :
     LocallyIntegrableOn (pointPairInvariant s z ∘ ofComplex) upperHalfPlaneOpens :=
-  locallyIntegrableOn_of_tendsto_sub_log
-    (contDiffOn_pointPairInvariant_comp_ofComplex hs z).continuousOn
+  (contDiffOn_pointPairInvariant_comp_ofComplex hs z).continuousOn
+    |>.locallyIntegrableOn_of_tendsto_sub_log
     (tendsto_pointPairInvariant_comp_ofComplex_sub_log hs z)
 
 /-- The point-pair invariant is locally integrable in its second variable, for `0 < re s`: its
@@ -215,8 +204,8 @@ theorem integral_pointPairInvariant_mul_hyperbolicLaplacian_sub (hs : 0 < s.re) 
         lift w to ℍ using mem_upperHalfPlaneOpens.1 hwΩ
         have hφ : Δ (restrictTestFunction φ ∘ ofComplex) w = Δ (φ : ℂ → ℂ) w := by
           refine (InnerProductSpace.laplacian_congr_nhds ?_).self_of_nhds
-          filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds w.im_pos] with v hv
-          simp [ofComplex_apply_of_im_pos (show 0 < v.im from hv)]
+          filter_upwards [upperHalfPlaneOpens.isOpen.mem_nhds hwΩ] with v hv
+          simp [ofComplex_apply_of_im_pos (mem_upperHalfPlaneOpens.1 hv)]
         have him : (w.im : ℂ) ≠ 0 := ofReal_ne_zero.2 w.im_pos.ne'
         rw [hw hwΩ, ofComplex_apply, hyperbolicLaplacian_apply, hφ]
         simp only [u, Function.comp_apply, ofComplex_apply, smul_eq_mul, real_smul, coe_im]
