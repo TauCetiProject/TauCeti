@@ -5,20 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.PowerBasis
 public import TauCeti.RingTheory.Kaehler.Logarithmic.DiscreteValuationRing
+import Mathlib.Algebra.Polynomial.Derivation
+import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.TotallyRamified
 import TauCeti.RingTheory.Kaehler.Hypersurface
+import TauCeti.RingTheory.LocalRing.Monogenic
+import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 
 /-!
 # Logarithmic differentials of a totally ramified extension
 
-Let `R` be a complete discrete valuation ring with uniformizer `ϖ`, and let `A` be a discrete
-valuation ring over `R` with the same residue field, for instance the valuation ring of a finite
-totally ramified extension. Let `π` be a uniformizer of `A`, let `φ` be its minimal polynomial over
-`R`, and let `e` be the ramification index. Give `A` its canonical prelog structure and `R` the
-trivial one. Then the logarithmic differentials `ω¹ = ω¹_{(A, A⁰)/R}` are cyclic on `dlog π`:
+Let `R` be a discrete valuation ring with uniformizer `ϖ`, and let `A` be a discrete valuation ring
+that is finite over `R` and has the same residue field, for instance the valuation ring of a finite
+totally ramified extension. If `R` is complete and `ϖ ≠ 0` in `A`, finiteness is automatic
+(`TauCeti.IsDiscreteValuationRing.finite_of_isPrecomplete`). Let `π` be a uniformizer of `A`, let
+`φ` be its minimal polynomial over `R`, and let `e` be the ramification index. Give `A` its
+canonical prelog structure and `R` the trivial one. Then the logarithmic differentials
+`ω¹ = ω¹_{(A, A⁰)/R}` are cyclic on `dlog π`:
 
 `ω¹ ≃ A / (π φ'(π))`, with `dlog π` corresponding to `1`.
 
@@ -26,7 +31,11 @@ Since `φ` is an Eisenstein polynomial `X ^ e + ϖ θ`, the element `π φ'(π)`
 `ϖ (π θ'(π) - e θ(π))`, with `θ(π)` a unit. So the annihilator of `ω¹` is contained in `ϖ A`, and
 it equals `ϖ A` exactly when `e` is a unit in `A`, that is, when `A` is tamely ramified over `R`.
 
-The case `R = W(k)` of the ring of Witt vectors of a perfect field is in
+The containment needs no finiteness, and `R` can be any local ring, with `ϖ A` replaced by the
+extension of the maximal ideal of `R`: if this extension is contained in `(π ^ n)`, then the ring
+`A / (π ^ n)` has a derivation over `R` that sends `π` to `π`.
+
+The case `R = W(k)` of the ring of Witt vectors of a field is in
 `TauCeti.RingTheory.WittVector.LogKaehlerDifferential`.
 
 ## Main definitions
@@ -42,6 +51,8 @@ The case `R = W(k)` of the ring of Witt vectors of a perfect field is in
   `(π φ'(π))`.
 * `TauCeti.IsDiscreteValuationRing.annihilator_logKaehlerDifferential`: the annihilator of `ω¹` is
   `(π φ'(π))`.
+* `TauCeti.IsDiscreteValuationRing.annihilator_logKaehlerDifferential_le`: it is contained in the
+  extension of the maximal ideal of `R`, for any local ring `R`.
 * `TauCeti.IsDiscreteValuationRing.annihilator_logKaehlerDifferential_eq_span_iff`: it is `ϖ A`
   exactly when `e` is a unit in `A`.
 
@@ -82,20 +93,80 @@ theorem torsionOf_dlog_of_powerBasis :
 
 end PowerBasis
 
-section Complete
+section Bound
+
+variable {R A : Type*} [CommRing R] [IsLocalRing R] [CommRing A] [IsDomain A]
+  [_root_.IsDiscreteValuationRing A] [Algebra R A] [IsLocalHom (algebraMap R A)]
+  (hres : Function.Surjective (algebraMap (ResidueField R) (ResidueField A)))
+include hres
+
+/-- Let `A` have the residue field of `R`, let `π` be a uniformizer of `A`, and let the maximal
+ideal of `R` map into `(π ^ n)`. If `c dπ = 0`, then `π ^ n` divides `π c`. -/
+private theorem pow_dvd_mul_of_smul_D_eq_zero {π : A} (hπ : Irreducible π) {n : ℕ}
+    (hn : (maximalIdeal R).map (algebraMap R A) ≤ Ideal.span {π ^ n}) {c : A}
+    (hc : c • KaehlerDifferential.D R A π = 0) : π ^ n ∣ π * c := by
+  -- Polynomials in `π` represent every class modulo `π ^ n`, so the derivation `X d/dX` of `R[X]`
+  -- induces a derivation `δ` of `A ⧸ (π ^ n)` over `R`, with `δ π = π`.
+  let f : R[X] →ₐ[R] A ⧸ Ideal.span {π ^ n} := (Ideal.Quotient.mkₐ R _).comp (aeval π)
+  have hfg (g : R[X]) : f g = Ideal.Quotient.mk _ (aeval π g) := by simp [f]
+  have hf0 (g : R[X]) : f g = 0 ↔ π ^ n ∣ aeval π g := by rw [hfg, Ideal.Quotient.eq_zero_iff_dvd]
+  have hf : Function.Surjective f := fun x ↦ by
+    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
+    obtain ⟨y, hy, hay⟩ := IsLocalRing.exists_mem_span_pow_sub_mem (I := ⊥)
+      (surjective_algebraMap_residueField_iff.1 hres) (by rw [bot_sup_eq, hπ.maximalIdeal_eq]) n a
+    obtain ⟨g, -, rfl⟩ := PowerBasis.mem_span_pow'.mp hy
+    rw [bot_sup_eq] at hay
+    exact ⟨g, (hfg g).trans (Ideal.Quotient.eq.mpr hay).symm⟩
+  have hd (g : R[X]) (hg : f g = 0) : f (mkDerivation R (X : R[X]) g) = 0 := by
+    rw [mkDerivation_apply, smul_eq_mul, mul_comm, hf0, map_mul, aeval_X]
+    exact IsLocalRing.pow_dvd_mul_aeval_derivative hn ((hf0 g).mp hg)
+  have hδ := Derivation.liftOfSurjective_apply hf hd X
+  rw [mkDerivation_X, hfg, aeval_X] at hδ
+  have h := congrArg
+    ((Derivation.liftOfSurjective hf hd).compAlgebraMap A).liftKaehlerDifferential hc
+  rw [map_smul, map_zero, Derivation.liftKaehlerDifferential_comp_D,
+    Derivation.compAlgebraMap_apply, Ideal.Quotient.algebraMap_eq, hδ, Algebra.smul_def,
+    Ideal.Quotient.algebraMap_eq, ← map_mul, Ideal.Quotient.eq_zero_iff_dvd, mul_comm] at h
+  exact h
+
+/-- Let `R` be a local ring and `A` a discrete valuation ring over `R` with the residue field of
+`R`. Then the annihilator of the logarithmic differentials of `A` over `R` is contained in the
+extension of the maximal ideal of `R`. -/
+theorem annihilator_logKaehlerDifferential_le :
+    Module.annihilator A (LogKaehlerDifferential R (nonZeroDivisors A).subtype ⊥) ≤
+      (maximalIdeal R).map (algebraMap R A) := by
+  obtain ⟨π, hπ⟩ := _root_.IsDiscreteValuationRing.exists_irreducible A
+  intro a ha
+  have ha' : a ∈ Ideal.torsionOf A _ (dlog R (nonZeroDivisors A).subtype ⊥
+      (.ofMul ⟨π, mem_nonZeroDivisors_of_ne_zero hπ.ne_zero⟩)) := Module.mem_annihilator.mp ha _
+  rw [torsionOf_dlog R hπ, Ideal.mem_span_singleton_mul] at ha'
+  obtain ⟨c, hc, rfl⟩ := ha'
+  -- It suffices that every power of `π` that divides the maximal ideal of `R` divides `π c`.
+  obtain ⟨r, hr⟩ := IsPrincipalIdealRing.principal ((maximalIdeal R).map (algebraMap R A))
+  rw [← Ideal.span] at hr
+  rw [hr, Ideal.mem_span_singleton, ← _root_.IsDiscreteValuationRing.addVal_le_iff_dvd,
+    ← ENat.forall_natCast_le_iff_le]
+  intro n hn
+  rw [← mem_maximalIdeal_pow_iff_le_addVal, ← hπ.span_pow_eq_maximalIdeal_pow] at hn ⊢
+  exact Ideal.mem_span_singleton.mpr <| pow_dvd_mul_of_smul_D_eq_zero hres hπ
+    (hr ▸ (Ideal.span_singleton_le_iff_mem _).mpr hn) hc
+
+end Bound
+
+section Finite
 
 variable {R A : Type*} [CommRing R] [IsDomain R] [_root_.IsDiscreteValuationRing R]
   [CommRing A] [IsDomain A] [_root_.IsDiscreteValuationRing A] [Algebra R A]
-  [IsLocalHom (algebraMap R A)] [FaithfulSMul R A] [IsPrecomplete (maximalIdeal R) R]
+  [IsLocalHom (algebraMap R A)] [Module.Finite R A]
   (hres : Function.Surjective (algebraMap (ResidueField R) (ResidueField A)))
 
 section Uniformizer
 
 variable {b : nonZeroDivisors A} (hb : Irreducible (b : A))
 
-/-- **The logarithmic differentials of a totally ramified extension.** If `R` is complete and `A`
-has the residue field of `R`, let `π` be a uniformizer of `A` with minimal polynomial `φ` over `R`.
-Then `ω¹ ≃ A / (π φ'(π))`, and `dlog π` corresponds to `1`. -/
+/-- **The logarithmic differentials of a totally ramified extension.** If `A` is finite over
+`R` and has the residue field of `R`, let `π` be a uniformizer of `A` with minimal polynomial `φ`
+over `R`. Then `ω¹ ≃ A / (π φ'(π))`, and `dlog π` corresponds to `1`. -/
 def logKaehlerDifferentialEquiv :
     LogKaehlerDifferential R (nonZeroDivisors A).subtype ⊥ ≃ₗ[A]
       A ⧸ Ideal.span {(b : A) * aeval (b : A) (derivative (minpoly R (b : A)))} :=
@@ -120,7 +191,7 @@ theorem logKaehlerDifferentialEquiv_dlog :
     logKaehlerDifferentialEquiv_symm_mk, one_smul]
 
 include hres hb in
-/-- If `R` is complete and `A` has the residue field of `R`, let `π` be a uniformizer of `A` with
+/-- If `A` is finite over `R` and has the residue field of `R`, let `π` be a uniformizer of `A` with
 minimal polynomial `φ` over `R`. Then the annihilator of the logarithmic differentials of `A` over
 `R` is generated by `π φ'(π)`. -/
 theorem annihilator_logKaehlerDifferential :
@@ -132,20 +203,9 @@ end Uniformizer
 
 include hres
 
-/-- If `R` is complete with uniformizer `ϖ` and `A` has the residue field of `R`, then the
-annihilator of the logarithmic differentials of `A` over `R` is contained in `ϖ A`. -/
-theorem annihilator_logKaehlerDifferential_le {ϖ : R} (hϖ : Irreducible ϖ) :
-    Module.annihilator A (LogKaehlerDifferential R (nonZeroDivisors A).subtype ⊥) ≤
-      Ideal.span {algebraMap R A ϖ} := by
-  obtain ⟨π, hπ⟩ := _root_.IsDiscreteValuationRing.exists_irreducible A
-  rw [annihilator_logKaehlerDifferential hres
-    (b := ⟨π, mem_nonZeroDivisors_of_ne_zero hπ.ne_zero⟩) hπ,
-    Ideal.span_singleton_le_span_singleton]
-  exact algebraMap_dvd_mul_aeval_derivative_minpoly hres hπ hϖ
-
-/-- **Tame ramification and logarithmic differentials.** If `R` is complete with uniformizer `ϖ` and
-`A` has the residue field of `R`, then the annihilator of the logarithmic differentials of `A` over
-`R` equals `ϖ A` exactly when the ramification index is a unit in `A`. -/
+/-- **Tame ramification and logarithmic differentials.** If `A` is finite over `R` and has
+the residue field of `R`, and `ϖ` is a uniformizer of `R`, then the annihilator of the logarithmic
+differentials of `A` over `R` equals `ϖ A` exactly when the ramification index is a unit in `A`. -/
 theorem annihilator_logKaehlerDifferential_eq_span_iff {ϖ : R} (hϖ : Irreducible ϖ) :
     Module.annihilator A (LogKaehlerDifferential R (nonZeroDivisors A).subtype ⊥) =
       Ideal.span {algebraMap R A ϖ} ↔ IsUnit ((maximalIdeal A).ramificationIdx R : A) := by
@@ -155,6 +215,6 @@ theorem annihilator_logKaehlerDifferential_eq_span_iff {ϖ : R} (hϖ : Irreducib
     Ideal.span_singleton_eq_span_singleton]
   exact associated_mul_aeval_derivative_minpoly_iff hres hπ hϖ
 
-end Complete
+end Finite
 
 end TauCeti.IsDiscreteValuationRing

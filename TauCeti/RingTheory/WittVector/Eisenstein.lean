@@ -10,8 +10,8 @@ public import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 public import TauCeti.RingTheory.WittVector.ResidueAlgebra
 
 import TauCeti.RingTheory.DiscreteValuationRing.TotallyRamified
-import TauCeti.RingTheory.WittVector.Complete
-import TauCeti.RingTheory.WittVector.Units
+import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
+import TauCeti.RingTheory.WittVector.TotallyRamified
 
 /-!
 # Discrete valuation rings of mixed characteristic over the Witt vectors
@@ -65,7 +65,8 @@ theorem exists_minpoly_eq_X_pow_add_C_natCast_mul :
       θ.degree < (maximalIdeal A).ramificationIdx (WittVector p k) ∧ IsUnit (θ.coeff 0) ∧
       IsUnit (aeval π θ) ∧
       π ^ (maximalIdeal A).ramificationIdx (WittVector p k) = -(p * aeval π θ) := by
-  have := _root_.WittVector.faithfulSMul_of_natCast_ne_zero (k := k) hp
+  have := moduleFinite_of_surjective_algebraMap_residueField hp
+    (surjective_algebraMap_residueField_iff.1 hres)
   simpa using IsDiscreteValuationRing.exists_minpoly_eq_X_pow_add_C_mul hres hπ
     (_root_.WittVector.irreducible p)
 
@@ -77,7 +78,8 @@ ramification index of `A` over `W(k)`. Then the classes of `1, π, …, π ^ (e 
 `A / p` over `k`, which acts through `TauCeti.WittVector.residueAlgebra`. -/
 def uniformizerResidueBasis :
     Basis (Fin ((maximalIdeal A).ramificationIdx (WittVector p k))) k (ModP A p) :=
-  haveI := _root_.WittVector.faithfulSMul_of_natCast_ne_zero (k := k) hp
+  haveI := moduleFinite_of_surjective_algebraMap_residueField hp
+    (surjective_algebraMap_residueField_iff.1 hres)
   ((IsDiscreteValuationRing.powerBasisOfIrreducible hres hπ).basis.reindex
     (finCongr (IsDiscreteValuationRing.powerBasisOfIrreducible_dim hres hπ))).residueWittVector
 
