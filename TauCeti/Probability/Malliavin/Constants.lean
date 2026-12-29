@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Malliavin.Chaos.Derivative
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Probability.Malliavin.ChainRule
 import TauCeti.Probability.Malliavin.Decomposition
 
@@ -95,31 +96,24 @@ theorem malliavinDeriv_eq_zero_of_ae_eq_zero_or_one [CompleteSpace H] (hW : IsIs
   by_cases hmem : F ∈ sobolev12 W P
   swap
   · exact malliavinDeriv_of_notMem hmem
-  -- The chain rule with `φ = (1 - cos (π x)) / 2`, which fixes `0` and `1`, where `φ' = 0`.
   set p : EuclideanSpace ℝ (Fin 1) →L[ℝ] ℝ := EuclideanSpace.proj 0
-  set g : ℝ → ℝ := fun x ↦ (1 - cos (π * x)) / 2
-  have hg (x : ℝ) : HasDerivAt g (π / 2 * sin (π * x)) x := by
-    refine ((((hasDerivAt_id x).const_mul π).cos.const_sub 1).div_const 2).congr_deriv ?_
-    simp only [id_eq]
-    ring
   have hfd (v : EuclideanSpace ℝ (Fin 1)) :
-      fderiv ℝ (g ∘ p) v = (π / 2 * sin (π * p v)) • p :=
-    ((hg (p v)).comp_hasFDerivAt v p.hasFDerivAt).fderiv
-  have hcd : ContDiff ℝ 1 (g ∘ p) := (by fun_prop : ContDiff ℝ 1 g).comp p.contDiff
-  have hC (v : EuclideanSpace ℝ (Fin 1)) : ‖fderiv ℝ (g ∘ p) v‖ ≤ π / 2 := by
-    have hp : ‖p‖ ≤ 1 := PiLp.norm_proj_le_one 0
-    have hs : ‖π / 2 * sin (π * p v)‖ ≤ π / 2 := by
-      rw [norm_mul, Real.norm_of_nonneg (by positivity)]
-      exact mul_le_of_le_one_right (by positivity) (by simpa using abs_sin_le_one (π * p v))
+      fderiv ℝ (smoothTransition ∘ p) v = deriv smoothTransition (p v) • p :=
+    p.hasFDerivAt.smoothTransition.fderiv
+  have hcd : ContDiff ℝ 1 (smoothTransition ∘ p) := smoothTransition.contDiff.comp p.contDiff
+  obtain ⟨C, hC⟩ := smoothTransition.exists_forall_norm_deriv_le
+  have hbound (v : EuclideanSpace ℝ (Fin 1)) : ‖fderiv ℝ (smoothTransition ∘ p) v‖ ≤ C := by
     rw [hfd]
-    simpa using (norm_smul_le _ _).trans (mul_le_mul hs hp (norm_nonneg _) (by positivity))
-  have hD := hW.malliavinDeriv_comp (F := fun _ ↦ F) (fun _ ↦ hmem) hcd hC (G := F) <| by
+    exact (norm_smul_le _ _).trans ((mul_le_of_le_one_right (norm_nonneg _)
+      (PiLp.norm_proj_le_one 0 : ‖p‖ ≤ 1)).trans (hC _))
+  have hD := hW.malliavinDeriv_comp (F := fun _ ↦ F) (fun _ ↦ hmem) hcd hbound (G := F) <| by
     filter_upwards [hF] with ω hω
-    rcases hω with hω | hω <;> simp [hω, g, p]
+    rcases hω with hω | hω <;> simp [hω, p]
   refine Lp.eq_zero_iff_ae_eq_zero.2 ?_
   filter_upwards [hD, hF] with ω hω h01
   rw [hω, Fin.sum_univ_one, hfd]
-  rcases h01 with h | h <;> simp [h, p]
+  rcases h01 with h | h <;> simp [h, p, smoothTransition.deriv_of_nonpos,
+    smoothTransition.deriv_of_one_le]
 
 /-- **Indicators.** For an isonormal process on a complete `H` and a null-measurable event `A`,
 the indicator of `A` lies in `𝔻^{1,2}` exactly when `P A = 0` or `P A = 1`. -/
@@ -128,6 +122,11 @@ theorem indicator_mem_sobolev12_iff [CompleteSpace H] (hW : IsIsonormal W P) {A 
     toL2 P (A.indicator fun _ ↦ (1 : ℝ)) ∈ sobolev12 W P ↔ P A = 0 ∨ P A = 1 := by
   have := hW.isProbabilityMeasure
   have hL := (memLp_indicator_const 2 hA (1 : ℝ) (.inr (measure_ne_top P A))).coeFn_toL2
+  have hconst : Filter.EventuallyConst (A.indicator fun _ ↦ (1 : ℝ)) (ae P) ↔
+      P A = 0 ∨ P A = 1 := by
+    rw [Filter.EventuallyEmptyOrUniv.indicator_const_iff_of_ne one_ne_zero,
+      Filter.eventuallyEmptyOrUniv_iff', ae_eq_empty, ae_eq_univ_iff_measure_eq hA, measure_univ]
+  rw [← hconst, Filter.eventuallyConst_iff_exists_eventuallyEq]
   constructor
   · intro hmem
     have h := hW.eq_toL2_integral_of_malliavinDeriv_eq_zero hmem
@@ -135,23 +134,13 @@ theorem indicator_mem_sobolev12_iff [CompleteSpace H] (hW : IsIsonormal W P) {A 
         filter_upwards [hL] with ω hω
         rw [hω]
         exact Set.indicator_eq_zero_or_self _ _ _))
-    rw [integral_congr_ae hL, integral_indicator₀ hA, setIntegral_one_eq_measureReal] at h
-    -- The indicator of `A` is almost surely the constant `P.real A`, a value it takes.
-    have hae : A.indicator (fun _ ↦ (1 : ℝ)) =ᵐ[P] fun _ ↦ P.real A :=
-      hL.symm.trans (by rw [h]; exact (memLp_const _).coeFn_toL2)
-    obtain ⟨ω, hω⟩ := hae.exists
-    have h01 := Set.indicator_eq_zero_or_self A (fun _ ↦ (1 : ℝ)) ω
-    rw [hω] at h01
-    exact h01.imp (measureReal_eq_zero_iff (measure_ne_top P A)).1 (ENNReal.toReal_eq_one_iff _).1
-  · rintro (h | h)
-    · rw [toL2_congr_ae (indicator_meas_zero h), toL2_zero]
-      exact zero_mem _
-    · have hAu : A =ᵐ[P] (Set.univ : Set Ω) :=
-        (ae_eq_univ_iff_measure_eq hA).2 (h.trans measure_univ.symm)
-      rw [toL2_congr_ae (indicator_ae_eq_of_ae_eq_set hAu), Set.indicator_univ]
-      refine hW.wienerChaos_le_sobolev12 0 ?_
-      rw [wienerChaos_zero, toL2_const]
-      exact LinearMap.mem_range_self _ _
+    rw [h] at hL
+    exact ⟨_, hL.symm.trans (memLp_const _).coeFn_toL2⟩
+  · rintro ⟨c, hc⟩
+    rw [toL2_congr_ae hc]
+    refine hW.wienerChaos_le_sobolev12 0 ?_
+    rw [wienerChaos_zero, toL2_const]
+    exact LinearMap.mem_range_self _ _
 
 end IsIsonormal
 
