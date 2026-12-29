@@ -116,13 +116,12 @@ private lemma exact_map_d {n q : ℕ}
       (groupHomology.map (MonoidHom.id H) ((configurationComplex k H X).d (n + 1) n) q).hom := by
   let e (r : ℕ) : groupHomology (Rep.ofMulAction k H (Fin (r + 1) ↪ X)) q ≅
       groupHomology ((configurationComplex k H X).X r) q :=
-    (groupHomology.functor k H q).mapIso (eqToIso (configurationComplex_X k H X r).symm)
+    eqToIso (congrArg (groupHomology · q) (configurationComplex_X k H X r).symm)
   have hd (r : ℕ) : (e (r + 1)).hom ≫
       groupHomology.map (MonoidHom.id H) ((configurationComplex k H X).d (r + 1) r) q =
         homologyDifferential k H X (r + 1) q ≫ (e r).hom := by
-    simp only [e, Functor.mapIso_hom, eqToIso.hom, groupHomology.functor_map,
-      ← groupHomology.map_id_comp, configurationComplex_d]
-    simp
+    rw [map_configurationComplex_d]
+    simp [e]
   exact (Function.Exact.iff_of_ladder_linearEquiv (e₁ := (e (n + 2)).toLinearEquiv)
     (e₂ := (e (n + 1)).toLinearEquiv) (e₃ := (e n).toLinearEquiv)
     (congrArg ModuleCat.Hom.hom (hd (n + 1))) (congrArg ModuleCat.Hom.hom (hd n))).2 h
@@ -130,22 +129,6 @@ private lemma exact_map_d {n q : ℕ}
 end Exact
 
 variable {P X : Type u} [MulAction G P] [MulAction H X] {φ : G →* H}
-
-/-- The map induced on homology by a term of the chain map of an equivariant injection `i` is the
-map induced by `i` on words, up to the identifications of the terms. -/
-private lemma map_configurationComplex_map_f (i : P →ₑ[φ] X) (hi : Function.Injective i) (p n : ℕ) :
-    groupHomology.map φ ((configurationComplex.map k i hi).f p) n =
-      eqToHom (congrArg (groupHomology · n) (configurationComplex_X k G P p)) ≫
-        groupHomology.map φ (configurationMap k (p + 1) i hi) n ≫
-          eqToHom (congrArg (groupHomology · n) (configurationComplex_X k H X p).symm) := by
-  have h {A A' : Rep k G} {B B' : Rep k H} (hA : A = A') (hB : B' = B) (F : A' ⟶ Rep.res φ B') :
-      groupHomology.map φ (eqToHom hA ≫ F ≫ eqToHom (congrArg (Rep.res φ) hB)) n =
-        eqToHom (congrArg (groupHomology · n) hA) ≫ groupHomology.map φ F n ≫
-          eqToHom (congrArg (groupHomology · n) hB) := by
-    subst hA hB
-    simp
-  rw [map_f]
-  exact h _ (configurationComplex_X k H X p).symm _
 
 /-- **Classes of group homology which come from a map of groups.** Let `H` act on an infinite set
 `X`, let `φ : G →* H` be a homomorphism and `i : P → X` an injection equivariant along `φ`. A class

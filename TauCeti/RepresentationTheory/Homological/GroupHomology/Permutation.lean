@@ -297,23 +297,24 @@ theorem isIso_fixedPointMap_iff [IsPretransitive G X] (f : H →* G) (x : X)
   exact isIso_comp_right_iff _ _
 
 /-- **Naturality in the group and the permutation representation.** Let `F : k[X] ⟶ k[Y]` be a
-morphism of permutation representations along a homomorphism `g : G →* K`, sending `[x]` to `[y]`.
-Then `F` carries the map of the point `x` along `f` to the map of the point `y` along `g ∘ f`. -/
+morphism of permutation representations along a homomorphism `g : G →* K`, sending `[x]` to
+`[c • y]`. If `f` fixes `x`, and the conjugate `f' = c⁻¹ (g ∘ f) c` fixes `y`, then `F` carries the
+map of the point `x` along `f` to the map of the point `y` along `f'`. In particular `f' = g ∘ f`
+when `c` commutes with the image of `g ∘ f`. -/
 @[reassoc]
 theorem fixedPointMap_comp_map_res {Y : Type u} [MulAction K Y] (g : G →* K)
-    (F : Rep.ofMulAction k G X ⟶ Rep.res g (Rep.ofMulAction k K Y)) (f : H →* G) {x : X} {y : Y}
-    (hx : f.range ≤ stabilizer G x) (hy : (g.comp f).range ≤ stabilizer K y)
-    (hF : F.hom (MonoidAlgebra.single x 1) = MonoidAlgebra.single y 1) (n : ℕ) :
-    fixedPointMap k f x hx n ≫ map g F n = fixedPointMap k (g.comp f) y hy n := by
+    (F : Rep.ofMulAction k G X ⟶ Rep.res g (Rep.ofMulAction k K Y)) (f : H →* G) (f' : H →* K)
+    {x : X} {y : Y} (hx : f.range ≤ stabilizer G x) (hy : f'.range ≤ stabilizer K y) (c : K)
+    (hF : F.hom (MonoidAlgebra.single x 1) = MonoidAlgebra.single (c • y) 1)
+    (hc : ∀ h, f' h = c⁻¹ * g (f h) * c) (n : ℕ) :
+    fixedPointMap k f x hx n ≫ map g F n = fixedPointMap k f' y hy n := by
+  -- The two sides are induced by compatible pairs conjugate by `c`, whose action carries `[y]` to
+  -- `[c • y]`.
   rw [fixedPointMap_def, fixedPointMap_def, ← map_comp, ← map_comp, ← map_comp]
-  refine map_congr (MonoidHom.ext fun _ ↦ rfl) ?_ n
+  refine map_eq_of_conj c _ _ (fun h ↦ by simp [hc]) ?_ n
   simp only [Rep.hom_comp_toLinearMap, resMap_hom_toLinearMap]
   apply LinearMap.ext_ring
-  refine (Eq.trans (by simp) hF).trans (Eq.symm ?_)
-  -- restricting the source of `stabilizerSingleHom` does not change its underlying map
-  exact (congrArg (stabilizerSingleHom k K y).hom
-    ((isIntertwiningMap_trivial k _).toRes_hom_apply 1)).trans
-      (stabilizerSingleHom_hom_apply k K y 1)
+  simp [hF]
 
 /-- **Naturality in the permutation representation.** Let `F : k[X] ⟶ k[Y]` be a morphism of
 permutation representations sending `[x]` to `[g • y]`. If `f` fixes `x`, and its conjugate
@@ -325,14 +326,8 @@ theorem fixedPointMap_comp_map {Y : Type u} [MulAction G Y]
     (hx : f.range ≤ stabilizer G x) (hy : f'.range ≤ stabilizer G y) (g : G)
     (hF : F.hom (MonoidAlgebra.single x 1) = MonoidAlgebra.single (g • y) 1)
     (hg : ∀ h, f' h = g⁻¹ * f h * g) (n : ℕ) :
-    fixedPointMap k f x hx n ≫ map (MonoidHom.id G) F n = fixedPointMap k f' y hy n := by
-  -- The two sides are induced by compatible pairs conjugate by `g`, whose action carries `[y]` to
-  -- `[g • y]`.
-  rw [fixedPointMap_def, fixedPointMap_def, ← map_comp, ← map_comp, ← map_comp]
-  refine map_eq_of_conj g _ _ (fun h ↦ by simp [hg]) ?_ n
-  simp only [Rep.hom_comp_toLinearMap, resMap_hom_toLinearMap]
-  apply LinearMap.ext_ring
-  simp [hF]
+    fixedPointMap k f x hx n ≫ map (MonoidHom.id G) F n = fixedPointMap k f' y hy n :=
+  fixedPointMap_comp_map_res (MonoidHom.id G) F f f' hx hy g hF hg n
 
 end FixedPoint
 

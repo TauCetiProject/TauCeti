@@ -25,7 +25,6 @@ of distinct points, and the stabilizer of every nonempty word is the diagonal to
   monomial matrices.
 * `TauCeti.Projectivization.coordinatePointsHom K`: the inclusion of `{∞, 0}` in the projective
   line, equivariant along the inclusion of the monomial matrices in `GL₂(K)`.
-* `TauCeti.Projectivization.torusMonomialGL K`: the diagonal torus `Kˣ × Kˣ → monomialGL K 2`.
 
 ## Main results
 
@@ -50,17 +49,20 @@ theorem permutationGL_smul_inftyZeroEmbedding (σ : Equiv.Perm (Fin 2)) (c : Fin
     (permutationGL σ : GL (Fin 2) K) • inftyZeroEmbedding K c = inftyZeroEmbedding K (σ c) := by
   rcases σ.eq_one_or_swap_fin_two with rfl | rfl <;> fin_cases c <;> simp [smul_mk]
 
+/-- A matrix is diagonal if and only if it fixes the two coordinate points `∞` and `0`. -/
+theorem mem_diagonalTorus_iff_forall_smul_inftyZeroEmbedding_eq {g : GL (Fin 2) K} :
+    g ∈ diagonalTorus K 2 ↔ ∀ c, g • inftyZeroEmbedding K c = inftyZeroEmbedding K c := by
+  rw [← stabilizer_inftyZeroEmbedding, mem_stabilizer_iff, Embedding.ext_iff]
+  simp only [smul_apply]
+
 /-- A monomial matrix permutes the two coordinate points `∞` and `0`. -/
 theorem exists_perm_smul_inftyZeroEmbedding_eq {g : GL (Fin 2) K} (hg : g ∈ monomialGL K 2) :
     ∃ σ : Equiv.Perm (Fin 2), ∀ c, g • inftyZeroEmbedding K c = inftyZeroEmbedding K (σ c) := by
   obtain ⟨d, σ, rfl⟩ := mem_monomialGL_iff.1 hg
   refine ⟨σ, fun c ↦ ?_⟩
-  have h : Matrix.GeneralLinearGroup.diagonal d ∈
-      stabilizer (GL (Fin 2) K) (inftyZeroEmbedding K) := by
-    rw [stabilizer_inftyZeroEmbedding]
-    exact mem_diagonalTorus_iff_exists_diagGL.2 ⟨d, rfl⟩
   rw [mul_smul, permutationGL_smul_inftyZeroEmbedding]
-  exact DFunLike.congr_fun h (σ c)
+  exact mem_diagonalTorus_iff_forall_smul_inftyZeroEmbedding_eq.1
+    (mem_diagonalTorus_iff_exists_diagGL.2 ⟨d, rfl⟩) (σ c)
 
 /-- A monomial matrix which fixes one of the two coordinate points is diagonal. -/
 theorem mem_diagonalTorus_of_smul_inftyZeroEmbedding_eq {g : GL (Fin 2) K}
@@ -68,8 +70,7 @@ theorem mem_diagonalTorus_of_smul_inftyZeroEmbedding_eq {g : GL (Fin 2) K}
     (h : g • inftyZeroEmbedding K c = inftyZeroEmbedding K c) : g ∈ diagonalTorus K 2 := by
   obtain ⟨σ, hσ⟩ := exists_perm_smul_inftyZeroEmbedding_eq hg
   have hc : σ c = c := (inftyZeroEmbedding K).injective ((hσ c).symm.trans h)
-  rw [← stabilizer_inftyZeroEmbedding]
-  refine Embedding.ext fun a ↦ (hσ a).trans ?_
+  refine mem_diagonalTorus_iff_forall_smul_inftyZeroEmbedding_eq.2 fun a ↦ (hσ a).trans ?_
   rcases σ.eq_one_or_swap_fin_two with rfl | rfl
   · simp
   · fin_cases c <;> simp at hc
@@ -148,50 +149,20 @@ instance instIsMultiplyPretransitiveMonomialGLOne :
     IsMultiplyPretransitive (monomialGL K 2) (coordinatePoints K) 1 :=
   is_one_pretransitive_iff.2 isPretransitive_of_is_two_pretransitive
 
-variable (K) in
-/-- The diagonal torus `(a, d) ↦ diag(a, d)`, with values in the monomial matrices. -/
-def torusMonomialGL : Kˣ × Kˣ →* monomialGL K 2 :=
-  ((GL2Borel K).subtype.comp GL2Borel.torusHom).codRestrict _ fun t ↦
-    diagonalTorus_le_monomialGL <| stabilizer_inftyZeroEmbedding K ▸
-      torusHom_smul_inftyZeroEmbedding t
-
-/-- The underlying matrix is that of the split torus `TauCeti.GL2Borel.torusHom`. -/
-@[simp]
-theorem coe_torusMonomialGL (t : Kˣ × Kˣ) :
-    (torusMonomialGL K t : GL (Fin 2) K) = (GL2Borel.torusHom t : GL2Borel K) :=
-  (rfl)
-
-/-- The diagonal torus embeds in the monomial matrices. -/
-theorem torusMonomialGL_injective : Injective (torusMonomialGL K) := fun s t h ↦
-  LeftInverse.injective GL2Borel.diag_torusHom <| Subtype.ext <| by
-    rw [← coe_torusMonomialGL, h, coe_torusMonomialGL]
-
-/-- The image of `Kˣ × Kˣ` in the monomial matrices is the subgroup of diagonal matrices. -/
-theorem range_torusMonomialGL :
-    (torusMonomialGL K).range = (diagonalTorus K 2).subgroupOf (monomialGL K 2) := by
-  ext g
-  rw [Subgroup.mem_subgroupOf, ← stabilizer_inftyZeroEmbedding]
-  refine ⟨?_, fun hg ↦ ⟨stabilizerInftyZeroEquiv K ⟨g, hg⟩, Subtype.ext ?_⟩⟩
-  · rintro ⟨t, rfl⟩
-    exact torusHom_smul_inftyZeroEmbedding t
-  · rw [coe_torusMonomialGL, ← coe_stabilizerInftyZeroEquiv_symm_apply_eq_torusHom,
-      MulEquiv.symm_apply_apply]
-
 /-- **The stabilizer of a nonempty word in the coordinate points is the diagonal torus.** -/
 theorem stabilizer_eq_range_torusMonomialGL {n : ℕ} [NeZero n] (w : Fin n ↪ coordinatePoints K) :
     stabilizer (monomialGL K 2) w = (torusMonomialGL K).range := by
-  rw [range_torusMonomialGL]
+  have hw (g : monomialGL K 2) (a : Fin n) :
+      (g • w) a = w a ↔ (g : GL (Fin 2) K) • (w a : ℙ K (Fin 2 → K)) = w a := by
+    rw [smul_apply, Subtype.ext_iff, SubMulAction.val_smul, Subgroup.smul_def]
   ext g
-  rw [Subgroup.mem_subgroupOf]
-  refine ⟨fun h ↦ ?_, fun h ↦ Embedding.ext fun a ↦ Subtype.ext ?_⟩
-  · obtain ⟨c, hc⟩ := (w 0).property
+  rw [range_torusMonomialGL, Subgroup.mem_subgroupOf, mem_stabilizer_iff, Embedding.ext_iff]
+  simp only [hw]
+  refine ⟨fun h ↦ ?_, fun h a ↦ ?_⟩
+  · obtain ⟨c, hc⟩ := mem_coordinatePoints_iff.1 (w 0).property
     refine mem_diagonalTorus_of_smul_inftyZeroEmbedding_eq g.property (c := c) ?_
-    rw [hc]
-    exact congrArg Subtype.val (DFunLike.congr_fun h 0)
-  · rw [← stabilizer_inftyZeroEmbedding] at h
-    obtain ⟨c, hc⟩ := (w a).property
-    have hc' : (g : GL (Fin 2) K) • inftyZeroEmbedding K c = inftyZeroEmbedding K c :=
-      DFunLike.congr_fun h c
-    rwa [hc] at hc'
+    rw [hc, h 0]
+  · obtain ⟨c, hc⟩ := mem_coordinatePoints_iff.1 (w a).property
+    rw [← hc, mem_diagonalTorus_iff_forall_smul_inftyZeroEmbedding_eq.1 h c]
 
 end TauCeti.Projectivization

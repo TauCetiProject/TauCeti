@@ -71,19 +71,14 @@ private lemma component_d {n p q : ℕ} (h : p + q = n) (x : (K.total (down ℕ)
   K.total_d_totalToTotalProduct_f_πTotalProduct_down_apply n p q h x
 
 private lemma component_ext {n : ℕ} {x y : (K.total (down ℕ)).X n}
-    (h : ∀ p q (hpq : p + q = n), K.component p q hpq x = K.component p q hpq y) : x = y := by
-  rw [← K.sum_ιTotal_πTotalProduct_totalToTotalProduct_apply n x,
-    ← K.sum_ιTotal_πTotalProduct_totalToTotalProduct_apply n y]
-  exact Finset.sum_congr rfl fun i _ ↦ congrArg _ (h _ _ (Finset.mem_antidiagonal.1 i.property))
+    (h : ∀ p q (hpq : p + q = n), K.component p q hpq x = K.component p q hpq y) : x = y :=
+  total_ext_components h
 
 private lemma component_map {L : HomologicalComplex₂ (ModuleCat.{v} R) (down ℕ) (down ℕ)}
     (φ : L ⟶ K) {n p q : ℕ} (h : p + q = n) (x : (L.total (down ℕ)).X n) :
     K.component p q h (((total.map φ (down ℕ)).f n).hom x) =
-      ((φ.f p).f q).hom (L.component p q h x) := by
-  have h' := congrArg (·.f n ≫ K.πTotalProduct (down ℕ) p q n h)
-    (totalToTotalProduct_naturality (c := down ℕ) φ)
-  simp only [HomologicalComplex.comp_f, Category.assoc, totalProduct.map_f_πTotalProduct] at h'
-  exact ConcreteCategory.congr_hom h' x
+      ((φ.f p).f q).hom (L.component p q h x) :=
+  total_map_totalToTotalProduct_f_πTotalProduct_apply φ h x
 
 /-- One step down the columns: a chain without components in the columns beyond `j + 1`, whose
 component in the column `j + 1` is `d_h u ± d_v v` with `d_v u = 0`, differs by a boundary from a
@@ -250,8 +245,12 @@ private lemma exists_components_of_isRepresentedIn_one {n : ℕ} {z : (K.total (
       ((φ.f 0).f n).hom (((L.X 0).d (n + 1) n).hom x) :=
     ConcreteCategory.congr_hom ((φ.f 0).comm (n + 1) n) x
   -- the horizontal differential of `φ a` is a boundary in the column `0`, so that of `a` is one
-  have hz₀ := d_f_component_eq (j := 0) (add_comm 1 n) hd
-  rw [pow_zero, one_smul, hv, map_add, hφ, hK, ← eq_sub_iff_add_eq, ← neg_add', ← map_add] at hz₀
+  have hz₀ : ((K.X 0).d (n + 1) n).hom (K.component 0 (n + 1) (zero_add _) z +
+      ((K.d 1 0).f (n + 1)).hom v) = -((φ.f 0).f n).hom (((L.d 1 0).f n).hom a) := by
+    have h := d_f_component_eq (j := 0) (add_comm 1 n) hd
+    rw [hv, map_add, hφ, hK, pow_zero, one_smul, ← sub_eq_zero] at h
+    rw [map_add, ← sub_eq_zero, ← h]
+    abel
   obtain ⟨e, he⟩ : ∃ e, ((L.X 0).d (n + 1) n).hom e = ((L.d 1 0).f n).hom a := by
     refine ((L.X 0).moduleCatKerHomologyClass_eq_zero_iff rfl (ChainComplex.prev ℕ n)
       ⟨((L.d 1 0).f n).hom a, (L.d 1 0).d_apply_eq_zero_of_d_apply_eq_zero _ _ _ a.property⟩).1
@@ -259,12 +258,14 @@ private lemma exists_components_of_isRepresentedIn_one {n : ℕ} {z : (K.total (
     rw [map_zero]
     refine (HomologicalComplex.homologyMap_moduleCatKerHomologyClass rfl _ _).trans
       (((K.X 0).moduleCatKerHomologyClass_eq_zero_iff _ (ChainComplex.prev ℕ n) _).2
-        ⟨_, (map_neg _ _).trans hz₀.symm⟩)
+        ⟨-(K.component 0 (n + 1) (zero_add _) z + ((K.d 1 0).f (n + 1)).hom v), ?_⟩)
+    rw [map_neg]
+    exact neg_eq_iff_eq_neg.2 hz₀
   -- the remaining cycle in the column `0` comes from `L` up to a boundary
   obtain ⟨c, hc⟩ := h₀' (HomologicalComplex.moduleCatKerHomologyClass _
     (ChainComplex.next_nat_succ n) ⟨K.component 0 (n + 1) (zero_add _) z +
       ((K.d 1 0).f (n + 1)).hom v + ((φ.f 0).f (n + 1)).hom e, by
-        rw [LinearMap.mem_ker, map_add, hL, he, hz₀, add_neg_cancel]⟩)
+        rw [LinearMap.mem_ker, map_add, hL, he, hz₀, neg_add_cancel]⟩)
   obtain ⟨b, rfl⟩ := HomologicalComplex.moduleCatKerHomologyClass_surjective _
     (ChainComplex.next_nat_succ n) c
   replace hc := hc.symm.trans (HomologicalComplex.homologyMap_moduleCatKerHomologyClass _ _ b)

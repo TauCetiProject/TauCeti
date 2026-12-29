@@ -32,6 +32,9 @@ components.
   complex is the sum of its components.
 * `HomologicalComplex₂.sum_ιTotal_totalToTotalProduct_f_πTotalProduct_apply`: the components of a
   sum of elements of the summands are these elements.
+* `HomologicalComplex₂.total_ext_components`: an element is determined by its components.
+* `HomologicalComplex₂.total_map_totalToTotalProduct_f_πTotalProduct_apply`: the components of the
+  image of an element under a map of bicomplexes.
 * `HomologicalComplex₂.total_d_totalToTotalProduct_f_πTotalProduct_down_apply`: the components of
   the differential of an element, for homological differentials and degrees in `ℕ`.
 -/
@@ -98,6 +101,31 @@ theorem sum_ιTotal_totalToTotalProduct_f_πTotalProduct_apply (n : I) (t : ∀ 
       (Finset.mem_antidiagonal.1 h') _ fun he ↦ hne (Subtype.ext he)]
     simp only [ModuleCat.hom_zero, LinearMap.zero_apply]
   · simp
+
+variable {K} in
+/-- Two elements of the total complex with the same components are equal. -/
+theorem total_ext_components {n : I} {x y : (K.total c).X n}
+    (h : ∀ p q (hpq : p + q = n), (K.πTotalProduct c p q n hpq).hom
+        ((K.totalToTotalProduct.f n).hom x) =
+      (K.πTotalProduct c p q n hpq).hom ((K.totalToTotalProduct.f n).hom y)) : x = y := by
+  rw [← K.sum_ιTotal_πTotalProduct_totalToTotalProduct_apply n x,
+    ← K.sum_ιTotal_πTotalProduct_totalToTotalProduct_apply n y]
+  exact Finset.sum_congr rfl fun i _ ↦ congrArg _ (h _ _ (Finset.mem_antidiagonal.1 i.property))
+
+omit [Finset.HasAntidiagonal I] in
+variable {K} in
+/-- A map of bicomplexes acts on the component of bidegree `(p, q)` of an element of the total
+complex through its own component of bidegree `(p, q)`. -/
+theorem total_map_totalToTotalProduct_f_πTotalProduct_apply
+    {L : HomologicalComplex₂ (ModuleCat.{v} R) c c} [L.HasTotal c] [L.HasTotalProduct c]
+    (φ : L ⟶ K) {n p q : I} (h : p + q = n) (x : (L.total c).X n) :
+    (K.πTotalProduct c p q n h).hom
+        ((K.totalToTotalProduct.f n).hom (((total.map φ c).f n).hom x)) =
+      ((φ.f p).f q).hom
+        ((L.πTotalProduct c p q n h).hom ((L.totalToTotalProduct.f n).hom x)) := by
+  have h' := congrArg (·.f n ≫ K.πTotalProduct c p q n h) (totalToTotalProduct_naturality φ)
+  simp only [HomologicalComplex.comp_f, Category.assoc, totalProduct.map_f_πTotalProduct] at h'
+  exact ConcreteCategory.congr_hom h' x
 
 end Components
 

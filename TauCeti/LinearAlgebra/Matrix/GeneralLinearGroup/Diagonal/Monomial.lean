@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Perm.WreathProduct.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
@@ -53,6 +54,7 @@ and the determinant is surjective on both (`TauCeti.map_det_diagonalTorus`,
 * `TauCeti.permutationMonomialGL`, `TauCeti.monomialGLQuotientMulEquivPerm`: permutation matrices
   as elements of the monomial subgroup, and the identification of the monomial subgroup modulo the
   diagonal torus with the symmetric group over a nontrivial semiring.
+* `TauCeti.torusMonomialGL`: in rank two, the diagonal torus `kˣ × kˣ` in the monomial subgroup.
 * `TauCeti.wreathProductMulEquivMonomialGL`: wreath-product coordinates for the monomial subgroup.
 * `TauCeti.natCard_monomialGL`, `TauCeti.relIndex_diagonalTorus_monomialGL`.
 * `TauCeti.index_diagonalTorus_two`, `TauCeti.two_mul_index_monomialGL_two`,
@@ -450,6 +452,39 @@ theorem map_mem_monomialGL_iff {S : Type*} [CommRing S] {f : k →+* S}
     Matrix.GeneralLinearGroup.map f g ∈ monomialGL S n ↔ g ∈ monomialGL k n := by
   simp only [mem_monomialGL_iff_exists_perm, Matrix.GeneralLinearGroup.map_apply,
     map_eq_zero_iff f hf]
+
+variable (k) in
+/-- The diagonal torus `(a, d) ↦ diag(a, d)` of `GL₂(k)`, with values in the monomial matrices. -/
+def torusMonomialGL : kˣ × kˣ →* monomialGL k 2 :=
+  ((GL2Borel k).subtype.comp GL2Borel.torusHom).codRestrict _ fun t ↦ by
+    rw [MonoidHom.comp_apply, Subgroup.subtype_apply, GL2Borel.coe_torusHom_eq_diagonal]
+    exact diagGL_mem_monomialGL _
+
+/-- The underlying matrix is that of the split torus `TauCeti.GL2Borel.torusHom`. -/
+@[simp]
+theorem coe_torusMonomialGL (t : kˣ × kˣ) :
+    (torusMonomialGL k t : GL (Fin 2) k) = (GL2Borel.torusHom t : GL2Borel k) :=
+  (rfl)
+
+/-- The diagonal torus embeds in the monomial matrices. -/
+theorem torusMonomialGL_injective : Function.Injective (torusMonomialGL k) := fun s t h ↦
+  Function.LeftInverse.injective GL2Borel.diag_torusHom <| Subtype.ext <| by
+    rw [← coe_torusMonomialGL, h, coe_torusMonomialGL]
+
+/-- The image of `kˣ × kˣ` in the monomial matrices is the subgroup of diagonal matrices. -/
+theorem range_torusMonomialGL :
+    (torusMonomialGL k).range = (diagonalTorus k 2).subgroupOf (monomialGL k 2) := by
+  ext g
+  rw [Subgroup.mem_subgroupOf, mem_diagonalTorus_iff_exists_diagGL, MonoidHom.mem_range]
+  constructor
+  · rintro ⟨t, rfl⟩
+    exact ⟨![t.1, t.2], by rw [coe_torusMonomialGL, GL2Borel.coe_torusHom_eq_diagonal]⟩
+  · rintro ⟨d, hd⟩
+    refine ⟨(d 0, d 1), Subtype.ext ?_⟩
+    rw [coe_torusMonomialGL, GL2Borel.coe_torusHom_eq_diagonal, ← hd]
+    congr 1
+    ext i
+    fin_cases i <;> simp
 
 /-- **The determinant is surjective on the monomial subgroup** of `GLₙ` for `n ≥ 1`. -/
 theorem map_det_monomialGL [NeZero n] :

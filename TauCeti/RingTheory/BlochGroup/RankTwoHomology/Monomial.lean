@@ -26,8 +26,10 @@ the terms of the complex of `{∞, 0}` have the homology of the terms of that of
 degrees `0` and `1`. Indeed, by Shapiro's lemma both are the homology of stabilizers. That of the
 pair `(∞, 0)` is the diagonal torus `Fˣ × Fˣ` for both groups. That of the point `0` is the torus in
 the monomial matrices and the group of upper triangular matrices in `GL₂(F)`, which has the homology
-of the torus as `F` is infinite. This is the hypothesis of the criterion
-`TauCeti.configurationComplex.mem_range_map_of_groupHomologyToCoinvariants_eq_zero`.
+of the torus as `F` is infinite. This gives the conditions on the degrees `0` and `1` in the
+criterion `TauCeti.configurationComplex.mem_range_map_of_groupHomologyToCoinvariants_eq_zero`. The
+remaining condition, that `H₁(GL₂(F), C₃) → H₁(GL₂(F), C₂) → H₁(GL₂(F), C₁)` is exact, is
+`TauCeti.exact_homologyDifferential_three_two_projectiveLine`.
 
 ## Main results
 
@@ -85,8 +87,8 @@ private theorem isIso_map_configurationMap {n : ℕ} [NeZero n]
   have := isIso_fixedPointMap_torusMonomialGL k F w q
   refine IsIso.of_isIso_fac_left (fixedPointMap_comp_map_res (monomialGL F 2).subtype
     (configurationMap k n (coordinatePointsHom F) coordinatePointsHom_injective)
-      (torusMonomialGL F) (stabilizer_eq_range_torusMonomialGL w).ge hx ?_ q)
-  rw [configurationMap_single]
+      (torusMonomialGL F) _ (stabilizer_eq_range_torusMonomialGL w).ge hx 1 ?_ (by simp) q)
+  rw [configurationMap_single, one_smul]
   congr 1
   exact Function.Embedding.ext fun c ↦ by
     rw [Function.Embedding.trans_apply, Function.Embedding.coeFn_mk, coordinatePointsHom_apply, hw]
@@ -124,8 +126,8 @@ private theorem isIso_map_configurationMap_two (q : ℕ) :
   have hx : ((monomialGL F 2).subtype.comp (torusMonomialGL F)).range ≤
       stabilizer (GL (Fin 2) F) (inftyZeroEmbedding F) := by
     rintro _ ⟨t, rfl⟩
-    exact (congrArg (· • inftyZeroEmbedding F) (coe_torusMonomialGL t)).trans
-      (torusHom_smul_inftyZeroEmbedding t)
+    rw [mem_stabilizer_iff, MonoidHom.comp_apply, Subgroup.subtype_apply, coe_torusMonomialGL]
+    exact torusHom_smul_inftyZeroEmbedding t
   have : IsIso (fixedPointMap k _ _ hx q) := by
     rw [isIso_fixedPointMap_iff]
     have h : ((stabilizerInftyZeroEquiv F).symm : Fˣ × Fˣ →* _) =
