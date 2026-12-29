@@ -20,7 +20,8 @@ numbers keeps the generic case separate from index zero, where `[0]` always vani
 
 `quantumOrder_eq_natCast_iff` characterizes a finite quantum order by vanishing at that index
 and nonvanishing below it. `lt_quantumOrder_iff` converts the finite nonvanishing conditions
-used in Jones–Wenzl recursions and semisimplicity criteria into an order bound. The definition
+used in Jones–Wenzl recursions and semisimplicity criteria into an order bound. Over a field,
+`isUnit_qInt_of_lt_quantumOrder` gives the unit hypotheses of these recursions. The definition
 works over every commutative ring, including positive characteristic, and is preserved by
 injective ring homomorphisms.
 
@@ -110,6 +111,11 @@ theorem lt_quantumOrder_iff (δ : R) (n : ℕ) :
     exact (by omega : ¬n + 1 ≤ k) (h k ⟨hk, hz⟩)
   · intro h k ⟨hk, hz⟩
     exact Nat.succ_le_of_lt (lt_of_not_ge (fun hkn => h k hk hkn hz))
+
+/-- Over a field, the quantum integers `[1], …, [a]` are units if `a` is below the quantum order. -/
+theorem isUnit_qInt_of_lt_quantumOrder {K : Type*} [Field K] {δ : K} {a : ℕ}
+    (h : (a : ℕ∞) < quantumOrder δ) : ∀ k ∈ Finset.Icc 1 a, IsUnit (qInt K δ k) := fun k hk ↦
+  ((lt_quantumOrder_iff δ a).1 h k (Finset.mem_Icc.1 hk).1 (Finset.mem_Icc.1 hk).2).isUnit
 
 /-- Every quantum order is positive, including the infinite one. -/
 theorem quantumOrder_pos (δ : R) : 0 < quantumOrder δ := by
