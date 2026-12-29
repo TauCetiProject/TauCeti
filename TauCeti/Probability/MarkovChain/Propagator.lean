@@ -55,6 +55,8 @@ matrix.
 * `TauCeti.Probability.eq_vecMul_propagator`: for rates continuous on `[a, b]`, a row vector
   solving `p' = p ᵥ* Q` within `[a, b]` is `p t = p a ᵥ* P(a, t)` on `[a, b]`;
   `TauCeti.Probability.eq_mul_propagator` is the same for matrix solutions of `M' = M Q`.
+* `TauCeti.Probability.propagator_mulVec_one`: if the rows of the rates sum to zero between `s`
+  and `t`, the rows of `P(s, t)` sum to one, in either order of the times.
 * `TauCeti.Probability.propagator_mem_rowStochastic`: if `s ≤ t`, `Q` is continuous on `[s, t]`
   and `Q r` is a Q-matrix for every `r ∈ [s, t]`, then `P(s, t)` is a stochastic matrix.
 * `TauCeti.Probability.propagator_smul_const`: rates `a r • A` with `a` continuous between `s`
@@ -80,7 +82,8 @@ extension (`Set.IccExtend`), which leaves the propagator unchanged by locality.
 For stochasticity, `c` is chosen with `Q r + c • 1` entrywise nonnegative on `[s, t]`. The
 propagator of `Q + c • 1` is `exp (c (t - s))` times that of `Q`, and its Dyson terms, iterated
 integrals over `[0, t - s]` of products of nonnegative matrices, are entrywise nonnegative. The
-row sums of `P(s, ·)` have derivative zero on `[s, t]` because the rows of `Q r` sum to zero.
+row sums of `P(s, ·)` have derivative zero between `s` and `t` because the rows of `Q r` sum to
+zero.
 
 ## References
 
@@ -396,6 +399,30 @@ theorem eq_mul_propagator {R : Type*} {a b : ℝ} (hQ : ContinuousOn Q (Icc a b)
   rw [← mul_apply_eq_vecMul]
   exact hasDerivWithinAt_pi.2 fun j ↦ hM t ht i j
 
+/-- **Row sums.** If `Q` is continuous on the interval between `s` and `t` and the rows of
+every `Q r` there sum to zero, then the rows of the propagator `P(s, t)` sum to one, in either
+order of the times. -/
+theorem propagator_mulVec_one {s t : ℝ} (hQ : ContinuousOn Q (uIcc s t))
+    (hq : ∀ r ∈ uIcc s t, Q r *ᵥ 1 = 0) : propagator Q s t *ᵥ 1 = 1 := by
+  obtain ⟨Q', hQ', hQQ'⟩ := exists_continuous_eqOn inf_le_sup hQ
+  rw [propagator_congr (hQQ'.mono (uIcc_subset_uIcc left_mem_uIcc right_mem_uIcc))]
+  funext i
+  -- `u ↦ (P(s, u) *ᵥ 1) i` has derivative `(P(s, u) *ᵥ (Q u *ᵥ 1)) i`, which vanishes between
+  -- `s` and `t`, so it is constant there.
+  have hderiv (u : ℝ) : HasDerivAt (fun u ↦ (propagator Q' s u *ᵥ 1) i)
+      (((propagator Q' s u * Q' u) *ᵥ 1) i) u := by
+    simp only [mulVec_apply_eq_sum, Pi.one_apply, mul_one]
+    exact HasDerivAt.fun_sum fun j _ ↦ hasDerivAt_propagator_right_apply hQ' s u i j
+  have hzero (u : ℝ) (hu : u ∈ uIcc s t) : ((propagator Q' s u * Q' u) *ᵥ 1) i = 0 := by
+    rw [← mulVec_mulVec, ← hQQ' hu, hq u hu, mulVec_zero, Pi.zero_apply]
+  have hconst := constant_of_has_deriv_right_zero (f := fun u ↦ (propagator Q' s u *ᵥ 1) i)
+    (a := s ⊓ t) (b := s ⊔ t) (fun u _ ↦ (hderiv u).continuousAt.continuousWithinAt)
+    (fun u hu ↦ by simpa only [hzero u (Ico_subset_Icc_self hu)] using
+      (hderiv u).hasDerivWithinAt)
+  have hs := hconst s left_mem_uIcc
+  simp only [propagator_self, one_mulVec] at hs
+  exact (hconst t right_mem_uIcc).trans hs.symm
+
 /-- `propagator_mem_rowStochastic` for rates continuous on the whole line. -/
 private theorem propagator_mem_rowStochastic_of_continuous (hQ : Continuous Q) {s t : ℝ}
     (hst : s ≤ t) (hq : ∀ r ∈ Icc s t, (Q r).IsQMatrix) :
@@ -422,21 +449,9 @@ private theorem propagator_mem_rowStochastic_of_continuous (hQ : Continuous Q) {
       (hQ.add continuous_const) hst hpos i j
     rw [propagator_add_smul_one hQ, Matrix.smul_apply, smul_eq_mul] at h
     exact (mul_nonneg_iff_of_pos_left (Real.exp_pos _)).1 h
-  · -- The row sums have derivative `((P(s, u) Q(u)) *ᵥ 1) i = (P(s, u) *ᵥ (Q(u) *ᵥ 1)) i = 0`
-    -- on `[s, t]`.
-    have hderiv (u : ℝ) : HasDerivAt (fun u ↦ ∑ j, propagator Q s u i j)
-        (∑ j, (propagator Q s u * Q u) i j) u :=
-      HasDerivAt.fun_sum fun j _ ↦ hasDerivAt_propagator_right_apply hQ s u i j
-    have hzero (u : ℝ) (hu : u ∈ Icc s t) : ∑ j, (propagator Q s u * Q u) i j = 0 := by
-      have h := congrFun (mulVec_mulVec 1 (propagator Q s u) (Q u)) i
-      rw [(hq u hu).mulVec_one_eq_zero, mulVec_zero, mulVec_apply_eq_sum] at h
-      simpa only [Pi.one_apply, mul_one, Pi.zero_apply] using h.symm
-    have hconst := constant_of_has_deriv_right_zero (f := fun u ↦ ∑ j, propagator Q s u i j)
-      (a := s) (b := t)
-      (fun u _ ↦ (hderiv u).continuousAt.continuousWithinAt)
-      (fun u hu ↦ by simpa only [hzero u (Ico_subset_Icc_self hu)] using
-        (hderiv u).hasDerivWithinAt)
-    simpa [Matrix.one_apply] using hconst t ⟨hst, le_rfl⟩
+  · simpa only [mulVec_apply_eq_sum, Pi.one_apply, mul_one] using
+      congrFun (propagator_mulVec_one hQ.continuousOn
+        fun r hr ↦ (hq r (uIcc_of_le hst ▸ hr)).mulVec_one_eq_zero) i
 
 /-- **Stochasticity.** For rates `Q` continuous on `[s, t]`, `s ≤ t`, with `Q r` a Q-matrix for
 every `r ∈ [s, t]`, the propagator `P(s, t)` is a stochastic matrix. For constant rates this is

@@ -33,8 +33,12 @@ The transition function of the reversed chain from reversed time `u` to reversed
 entry is `p (T - v) j * P(T - v, T - u) j i / p (T - u) i`. It solves the forward equation of the
 reversed rates entry by entry (`hasDerivWithinAt_reversedTransition_apply`); since it is the
 identity at `v = u`, it is the propagator of the reversed rates on `[u, T]`
-(`reversedTransition_eq_propagator`). When the rates are Q-matrices and the masses solve the
-forward equation of `Q`, are nonnegative and do not vanish at the starting time, it is a
+(`reversedTransition_eq_propagator`). Multiplying its `(i, j)` entry by the mass `p (T - u) i`
+gives `p (T - v) j * P(T - v, T - u) j i` (`mul_reversedTransition_apply`): both are the
+probability that the forward chain is in `j` at `T - v` and in `i` at `T - u`. Summing over `i`,
+when the rows of `Q` sum to zero, the reversed transition function carries the masses at `T - u`
+to those at `T - v` (`vecMul_reversedTransition`). When the rates are Q-matrices and the masses
+solve the forward equation of `Q`, are nonnegative and do not vanish at the starting time, it is a
 stochastic matrix for `u ≤ v` (`reversedTransition_mem_rowStochastic`). So the reversed chain is
 a chain driven by the reversed rates (`reversedTransition_forward_and_mem_rowStochastic`).
 
@@ -147,6 +151,32 @@ theorem reversedTransition_self (Q : ℝ → Matrix S S ℝ) {p : ℝ → S → 
   rcases eq_or_ne i j with rfl | hij
   · rw [one_apply_eq, mul_one, div_self (hp i)]
   · rw [one_apply_ne hij.symm, one_apply_ne hij, mul_zero, zero_div]
+
+/-- **Bayes' formula with the denominator cleared.** If the mass `p (T - u) i` does not vanish,
+then `p (T - u) i * reversedTransition Q p T u v i j = p (T - v) j * P(T - v, T - u) j i`, where
+`P` is the propagator of `Q`. For the marginal law `p` of a chain with transition function
+`propagator Q` and `u ≤ v`, both sides are the probability that the forward chain is in `j` at
+time `T - v` and in `i` at time `T - u`. -/
+theorem mul_reversedTransition_apply (Q : ℝ → Matrix S S ℝ) {p : ℝ → S → ℝ} {T u : ℝ} (v : ℝ)
+    {i : S} (hp : p (T - u) i ≠ 0) (j : S) :
+    p (T - u) i * reversedTransition Q p T u v i j =
+      p (T - v) j * propagator Q (T - v) (T - u) j i := by
+  rw [reversedTransition_apply, mul_div_cancel₀ _ hp]
+
+/-- **The reversed transition function carries the reversed marginals.** If `Q` is continuous on
+the interval between `T - v` and `T - u` with rows summing to zero there, and the masses at
+`T - u` do not vanish, then `p (T - u) ᵥ* reversedTransition Q p T u v = p (T - v)`: started from
+the masses at forward time `T - u`, the reversed chain has at reversed time `v` the masses at
+forward time `T - v`. No forward equation for `p` and no order of `u` and `v` is needed. -/
+theorem vecMul_reversedTransition {Q : ℝ → Matrix S S ℝ} {p : ℝ → S → ℝ} {T u v : ℝ}
+    (hQ : ContinuousOn Q (uIcc (T - v) (T - u))) (hq : ∀ r ∈ uIcc (T - v) (T - u), Q r *ᵥ 1 = 0)
+    (hp : ∀ i, p (T - u) i ≠ 0) :
+    p (T - u) ᵥ* reversedTransition Q p T u v = p (T - v) := by
+  funext j
+  have h := congrFun (propagator_mulVec_one hQ hq) j
+  simp only [mulVec_apply_eq_sum, Pi.one_apply, mul_one] at h
+  simp only [vecMul_apply_eq_sum, mul_reversedTransition_apply Q v (hp _)]
+  rw [← Finset.mul_sum, h, mul_one]
 
 /-- **The forward equation of the reversed transition function.** If `Q` is continuous on
 `[0, T]`, `u, v ∈ [0, T]`, and `p` has derivative `p ᵥ* Q` within `[0, T]` at `T - v` with
