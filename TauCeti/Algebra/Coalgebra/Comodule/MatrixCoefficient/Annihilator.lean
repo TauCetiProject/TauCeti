@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Adjoin
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.LinearAlgebra.TensorProduct.Basis
 
 /-!
 # The functionals acting trivially on a comodule
@@ -24,8 +25,13 @@ In particular it has the dimension of the coefficient space
 This is what turns a computation of the image of `C*` in the endomorphisms of `M`, such as the
 double commutant theorem, into a computation of the coefficient space.
 
+The coefficient space also contains the second factors of the coaction of `M`, if `M` is projective
+over the base ring (`TauCeti.Comodule.coact_mem_range_lTensor_matrixCoefficientSubmodule`).
+
 ## Main declarations
 
+* `TauCeti.Comodule.coact_mem_range_lTensor_matrixCoefficientSubmodule`: the coaction of `M` takes
+  values in the tensor product of `M` with its coefficient space.
 * `TauCeti.Comodule.convolutionAction_eq_zero_iff`: a functional acts as zero on a comodule,
   projective over the base ring, exactly when it vanishes on the coefficient space.
 * `TauCeti.Comodule.finrank_range_convolutionAction`: over a field, the image of the convolution
@@ -39,6 +45,33 @@ double commutant theorem, into a computation of the coefficient space.
 public section
 
 namespace TauCeti.Comodule
+
+section CommSemiring
+
+variable {R C M : Type*} [CommSemiring R] [AddCommMonoid C] [Module R C] [Coalgebra R C]
+  [AddCommMonoid M] [Module R M] [Comodule R C M]
+
+/-- The coaction of a comodule `M`, projective over the base ring, takes values in the tensor
+product of `M` with the coefficient space of `M`. -/
+theorem coact_mem_range_lTensor_matrixCoefficientSubmodule [Module.Projective R M] (m : M) :
+    coact (R := R) (C := C) m ∈ LinearMap.range
+      ((matrixCoefficientSubmodule (R := R) (C := C) (M := M)).subtype.lTensor M) := by
+  classical
+  -- In the free module `M →₀ R`, of which `M` is a retract, the coordinates of the coaction are
+  -- matrix coefficients.
+  obtain ⟨s, hs⟩ := Module.projective_def'.mp ‹Module.Projective R M›
+  obtain ⟨z, hz⟩ := (Finsupp.basisSingleOne.mem_range_lTensor_subtype_iff
+    (matrixCoefficientSubmodule (R := R) (C := C) (M := M)) (s.rTensor C (coact m))).mpr
+      fun i ↦ by
+    convert matrixCoefficient_mem_submodule (R := R) (C := C)
+      (Finsupp.basisSingleOne.coord i ∘ₗ s) m
+    rw [TensorProduct.equivFinsuppOfBasisLeft_apply, matrixCoefficient_def,
+      ← LinearMap.rTensor_comp_apply, LinearMap.rTensor_def]
+  refine ⟨(Finsupp.linearCombination R id).rTensor _ z, ?_⟩
+  rw [LinearMap.lTensor_rTensor_comm, hz, ← LinearMap.rTensor_comp_apply, hs,
+    LinearMap.rTensor_id_apply]
+
+end CommSemiring
 
 section CommRing
 
