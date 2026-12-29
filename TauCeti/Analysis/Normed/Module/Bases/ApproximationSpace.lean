@@ -49,9 +49,9 @@ bound on the coefficients uses the lower half and a uniform bound on the coordin
   `GeneralSchauderBasis.exists_eLpNorm_decreasingRearrangement_le`: the two estimates between the
   approximation quasi-norm and the Lorentz quasi-norm.
 * `TauCeti.exists_approxNormDyadic_nTermScheme_le_rpow_tsum` and
-  `GeneralSchauderBasis.exists_rpow_tsum_coord_le`: the case `q = τ`.
-* `UnconditionalSchauderBasis.exists_rpow_tsum_coord_le_and_le`: the equivalence for `q = τ` in a
-  Banach space.
+  `GeneralSchauderBasis.exists_coeffNorm_le_approxNormDyadic`: the case `q = τ`.
+* `UnconditionalSchauderBasis.exists_coeffNorm_le_and_approxNormDyadic_le`: the equivalence for
+  `q = τ` in a Banach space.
 
 ## Implementation notes
 
@@ -407,7 +407,7 @@ at least `M` have norm at least `C * M * #S ^ (1 / p)`, where `0 < C`. For `0 < 
 quasi-norm of the coefficients of `f` is at most a constant times the dyadic approximation
 quasi-norm of order `1/τ - 1/p` and fine index `τ` of `f`, for approximation by linear combinations
 of at most `N` basis vectors. -/
-theorem exists_rpow_tsum_coord_le {τ : ℝ} (hτ : 0 < τ)
+theorem exists_coeffNorm_le_approxNormDyadic {τ : ℝ} (hτ : 0 < τ)
     (hK : ∀ A : Finset ι, ‖b.proj A‖ ≤ K)
     (hT : HasLowerTemlyakovBound 𝕜 b p) :
     ∃ C' : ℝ≥0, ∀ f : X, b.coeffNorm τ f ≤
@@ -441,7 +441,7 @@ set `S` is at most `C₂ * M * #S ^ (1 / p)` if its coefficients have norm at mo
 `ℓ_τ` quasi-norm of the coefficients of `f` is equivalent to the dyadic approximation quasi-norm of
 order `1/τ - 1/p` and fine index `τ` of `f`, for approximation by linear combinations of at most `N`
 basis vectors. -/
-theorem exists_rpow_tsum_coord_le_and_le {p τ : ℝ} (hT : IsTemlyakov 𝕜 b p)
+theorem exists_coeffNorm_le_and_approxNormDyadic_le {p τ : ℝ} (hT : IsTemlyakov 𝕜 b p)
     (hτ : 0 < τ) (hτp : τ < p) :
     ∃ C : ℝ≥0, ∀ f : X,
       b.coeffNorm τ f ≤
@@ -449,7 +449,8 @@ theorem exists_rpow_tsum_coord_le_and_le {p τ : ℝ} (hT : IsTemlyakov 𝕜 b p
       (nTermScheme 𝕜 b).approxNormDyadic (1 / τ - 1 / p) (ENNReal.ofReal τ) f ≤
         C * b.coeffNorm τ f := by
   have hp : 0 < p := hτ.trans hτp
-  obtain ⟨C, hC⟩ := b.exists_rpow_tsum_coord_le hτ b.norm_proj_le_nnNormProjBound hT.lower
+  obtain ⟨C, hC⟩ := b.exists_coeffNorm_le_approxNormDyadic hτ
+    b.norm_proj_le_nnNormProjBound hT.lower
   obtain ⟨C₂, _, hup⟩ := hasUpperTemlyakovBound_iff.1 hT.upper
   obtain ⟨C', hC'⟩ := exists_approxNormDyadic_nTermScheme_le_rpow_tsum (ι := ι) (𝕜 := 𝕜) (X := X)
     hτ hτp C₂.toNNReal
