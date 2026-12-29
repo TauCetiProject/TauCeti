@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Data.Finsupp.MonomialOrder.Homogenization
+public import TauCeti.Data.Finsupp.MonomialOrder.InsertNth
+public import TauCeti.Data.Finsupp.MonomialOrder.Reindex
 public import TauCeti.RingTheory.MvPolynomial.Groebner.Comprehensive.Stratum
 public import TauCeti.RingTheory.MvPolynomial.Homogenization
 import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.RingTheory.MvPolynomial.Groebner.Dehomogenization
-import TauCeti.RingTheory.MvPolynomial.Groebner.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Groebner.Elimination
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.CoefficientMap
 
 /-!
@@ -49,8 +50,11 @@ dehomogenizes the reduced bases found on the strata of `Iʰ`.
 
 ## Main statements
 
-* `MonomialOrder.dehomogenizeExponent_mem_truncatedLeadingExponents_iff`: the truncated leading
-  exponents of `I` are the leading exponents of the fibres of the homogenization of `I`.
+* `MonomialOrder.comp_succAbove_mem_truncatedLeadingExponents_iff`: the truncated leading
+  exponents of `I` are the leading exponents of the fibres of the homogenization of `I`, for the
+  order `MonomialOrder.insertNth`.
+* `MonomialOrder.truncatedLeadingExponentsStratum_reindex_map_rename`: relabelling the variables
+  does not change the strata.
 * `MonomialOrder.standardMonomials_fiberIdeal_eq_compl_iUnion`: the standard monomials of a fibre
   are determined by the truncated leading exponents, so each stratum
   `MonomialOrder.truncatedLeadingExponentsStratum` lies in one stratum
@@ -172,95 +176,131 @@ theorem truncatedLeadingExponentsStratum_eq_standardMonomialsStratum_of_isHomoge
   rw [mem_truncatedLeadingExponentsStratum, ← mem_truncatedLeadingExponentsStratum.1 hq,
     mem_standardMonomialsStratum, truncatedLeadingExponents_eq_iff_of_isHomogeneous hI]
 
+/-! ### Relabelling the variables -/
+
+section Reindex
+
+variable (m I) {τ : Type*} (e : σ ≃ τ)
+
+/-- Relabelling the variables along `e : σ ≃ τ` relabels the truncated leading exponents. -/
+theorem truncatedLeadingExponents_reindex_map_rename :
+    (m.reindex e).truncatedLeadingExponents
+        (I.map (RingHomClass.toRingHom (rename (R := A) e))) p d =
+      Finsupp.mapDomain e '' m.truncatedLeadingExponents I p d := by
+  set φ := algebraMap A p.asIdeal.ResidueField
+  have hdeg (f : MvPolynomial σ A) :
+      (m.reindex e).degree (map φ (rename e f)) = (m.degree (map φ f)).mapDomain e := by
+    rw [map_rename, degree_rename (m.le_iff_mapDomain_le_reindex e)]
+  have hne (f : MvPolynomial σ A) : map φ (rename e f) ≠ 0 ↔ map φ f ≠ 0 := by
+    rw [map_rename, map_ne_zero_iff _ (rename_injective _ e.injective)]
+  ext b
+  constructor
+  · rintro ⟨_, hg, hgd, hg0, rfl⟩
+    obtain ⟨f, hf, rfl⟩ :=
+      (Ideal.mem_map_iff_of_surjective _ (rename_surjective e e.surjective)).1 hg
+    exact ⟨_, ⟨f, hf, (totalDegree_renameEquiv e f).symm.trans_le hgd, (hne f).1 hg0, rfl⟩,
+      (hdeg f).symm⟩
+  · rintro ⟨_, ⟨f, hf, hfd, hf0, rfl⟩, rfl⟩
+    exact ⟨rename e f, Ideal.mem_map_of_mem _ hf, (totalDegree_rename_le _ _).trans hfd,
+      (hne f).2 hf0, hdeg f⟩
+
+/-- Relabelling the variables along `e : σ ≃ τ` does not change the strata. -/
+theorem truncatedLeadingExponentsStratum_reindex_map_rename :
+    (m.reindex e).truncatedLeadingExponentsStratum
+        (I.map (RingHomClass.toRingHom (rename (R := A) e))) (fun d ↦ Finsupp.mapDomain e '' L d) =
+      m.truncatedLeadingExponentsStratum I L := by
+  ext p
+  simp only [mem_truncatedLeadingExponentsStratum, funext_iff,
+    truncatedLeadingExponents_reindex_map_rename,
+    (Set.image_injective.2 (Finsupp.mapDomain_injective e.injective)).eq_iff]
+
+end Reindex
+
 /-! ### Comparison with the homogenization -/
 
 section Homogenization
 
-variable (m I) (e : σ ≃ Fin n) (i : Fin (n + 1))
+variable (m : MonomialOrder (Fin n)) (J : Ideal (MvPolynomial (Fin n) A)) (i : Fin (n + 1))
+  {L : ℕ → Set (Fin n →₀ ℕ)}
 
-/-- **Leading exponents of the homogenization.** Number the variables by `e : σ ≃ Fin n` and
-homogenize `I` with the new variable `Xᵢ`. An exponent `a` leads an element of the fibre at `p` of
-the homogenization exactly when the exponent of the original variables in `a` leads the nonzero
-specialization of an element of `I` of total degree at most `|a|`. -/
-theorem dehomogenizeExponent_mem_truncatedLeadingExponents_iff {a : Fin (n + 1) →₀ ℕ} :
-    dehomogenizeExponent e i a ∈ m.truncatedLeadingExponents I p a.degree ↔
-      a ∉ (m.homogenization e i).standardMonomials
-        (((I.map (RingHomClass.toRingHom (rename (R := A) e))).homogenization
-          i).toIdeal.fiberIdeal p) := by
+/-- An exponent in `n + 1` variables is determined by its total degree and its entries other than
+the `i`-th one. -/
+private theorem eq_of_comp_succAbove_eq {a b : Fin (n + 1) →₀ ℕ}
+    (h : equivFunOnFinite.symm (a ∘ i.succAbove) = equivFunOnFinite.symm (b ∘ i.succAbove))
+    (hd : a.degree = b.degree) : a = b :=
+  monomial_left_injective (one_ne_zero (α := ℕ)) <|
+    dehomogenize_injOn i b.degree (isHomogeneous_monomial 1 hd) (isHomogeneous_monomial 1 rfl) <| by
+      rw [dehomogenize_monomial, dehomogenize_monomial, h]
+
+/-- Every exponent `b` in `n` variables is completed, by an `i`-th entry, to an exponent of any
+given total degree at least `|b|`. -/
+private theorem exists_comp_succAbove_eq (b : Fin n →₀ ℕ) (hd : b.degree ≤ d) :
+    ∃ a : Fin (n + 1) →₀ ℕ,
+      equivFunOnFinite.symm (a ∘ i.succAbove) = b ∧ a.degree = d := by
+  have h : equivFunOnFinite.symm
+      (equivFunOnFinite.symm (i.insertNth (d - b.degree) b) ∘ i.succAbove) = b := by
+    ext j
+    simp
+  refine ⟨_, h, ?_⟩
+  rw [degree_eq_sum, Fin.sum_univ_succAbove _ i]
+  simp [← degree_eq_sum, hd]
+
+/-- **Leading exponents of the homogenization.** Homogenize the ideal `J` with the new variable
+`Xᵢ`. An exponent `a` leads an element of the fibre at `p` of the homogenization exactly when `a`
+with its `i`-th entry dropped leads the nonzero specialization of an element of `J` of total degree
+at most `|a|`. -/
+theorem comp_succAbove_mem_truncatedLeadingExponents_iff {a : Fin (n + 1) →₀ ℕ} :
+    equivFunOnFinite.symm (a ∘ i.succAbove) ∈ m.truncatedLeadingExponents J p a.degree ↔
+      a ∉ (m.insertNth i).standardMonomials ((J.homogenization i).toIdeal.fiberIdeal p) := by
   set φ := algebraMap A p.asIdeal.ResidueField
-  -- Specialization commutes with dehomogenization.
-  have hmap (F : MvPolynomial (Fin (n + 1)) A) :
-      map φ (rename e.symm (dehomogenize i F)) = rename e.symm (dehomogenize i (map φ F)) := by
-    rw [map_rename, map_dehomogenize]
   rw [notMem_standardMonomials_fiberIdeal_iff_of_isHomogeneous (HomogeneousIdeal.isHomogeneous _),
     mem_truncatedLeadingExponents]
   constructor
   · rintro ⟨f, hf, hfd, hf0, hfa⟩
-    obtain ⟨F, hF, hFf⟩ := exists_isHomogeneous_dehomogenize_eq i
-      ((totalDegree_rename_le e f).trans hfd)
-    obtain rfl : rename e.symm (dehomogenize i F) = f := by
-      rw [hFf, rename_rename, e.symm_comp_self, rename_id_apply]
-    rw [hmap] at hf0 hfa
-    have hF0 : map φ F ≠ 0 := by
-      intro h
-      simp [h] at hf0
-    refine ⟨F, (Ideal.mem_homogenization_iff_of_isHomogeneous hF).2 ?_, hF, hF0, ?_⟩
-    · rw [hFf]
-      exact Ideal.mem_map_of_mem _ hf
-    · rw [degree_dehomogenize m e i (hF.map φ)] at hfa
-      exact eq_of_dehomogenizeExponent_eq_of_degree_eq hfa <|
-        ((hF.map φ).degree_eq_sum_deg_support
-          ((m.homogenization e i).degree_mem_support hF0)).symm
-  · rintro ⟨F, hFI, hF, hF0, hFa⟩
-    refine ⟨rename e.symm (dehomogenize i F), ?_, ?_, ?_, ?_⟩
-    · obtain ⟨f, hf, hfF⟩ := (Ideal.mem_map_iff_of_surjective _
-        (rename_surjective e e.surjective)).1 (Ideal.dehomogenize_mem_of_mem_homogenization hFI)
-      rw [← hfF]
-      simpa [rename_rename] using hf
-    · exact (totalDegree_rename_le _ _).trans
-        ((totalDegree_dehomogenize_le i F).trans hF.totalDegree_le)
-    · rw [hmap]
-      exact (map_ne_zero_iff _ (rename_injective _ e.symm.injective)).2
-        (dehomogenize_ne_zero_of_isHomogeneous i (hF.map φ) hF0)
-    · rw [hmap, degree_dehomogenize m e i (hF.map φ), hFa]
+    obtain ⟨F, hF, rfl⟩ := exists_isHomogeneous_dehomogenize_eq i hfd
+    rw [map_dehomogenize] at hf0 hfa
+    have hF0 : map φ F ≠ 0 := fun h ↦ hf0 (by rw [h, map_zero])
+    refine ⟨F, (Ideal.mem_homogenization_iff_of_isHomogeneous hF).2 hf, hF, hF0, ?_⟩
+    rw [degree_dehomogenize_of_isHomogeneous (hF.map φ)] at hfa
+    exact eq_of_comp_succAbove_eq i hfa <|
+      ((hF.map φ).degree_eq_sum_deg_support ((m.insertNth i).degree_mem_support hF0)).symm
+  · rintro ⟨F, hFJ, hF, hF0, hFa⟩
+    refine ⟨dehomogenize i F, Ideal.dehomogenize_mem_of_mem_homogenization hFJ,
+      (totalDegree_dehomogenize_le i F).trans hF.totalDegree_le, ?_, ?_⟩
+    · rw [map_dehomogenize]
+      exact dehomogenize_ne_zero_of_isHomogeneous i (hF.map φ) hF0
+    · rw [map_dehomogenize, degree_dehomogenize_of_isHomogeneous (hF.map φ), hFa]
 
 /-- Two primes have the same truncated leading exponents exactly when the fibres at these primes of
-the homogenization of `I` have the same standard monomials. -/
+the homogenization of the ideal have the same standard monomials. -/
 theorem truncatedLeadingExponents_eq_iff_standardMonomials_homogenization :
-    m.truncatedLeadingExponents I p = m.truncatedLeadingExponents I q ↔
-      (m.homogenization e i).standardMonomials
-          (((I.map (RingHomClass.toRingHom (rename (R := A) e))).homogenization
-            i).toIdeal.fiberIdeal p) =
-        (m.homogenization e i).standardMonomials
-          (((I.map (RingHomClass.toRingHom (rename (R := A) e))).homogenization
-            i).toIdeal.fiberIdeal q) := by
+    m.truncatedLeadingExponents J p = m.truncatedLeadingExponents J q ↔
+      (m.insertNth i).standardMonomials ((J.homogenization i).toIdeal.fiberIdeal p) =
+        (m.insertNth i).standardMonomials ((J.homogenization i).toIdeal.fiberIdeal q) := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · ext a
-    rw [← not_iff_not, ← dehomogenizeExponent_mem_truncatedLeadingExponents_iff, h,
-      dehomogenizeExponent_mem_truncatedLeadingExponents_iff]
+    rw [← not_iff_not, ← comp_succAbove_mem_truncatedLeadingExponents_iff, h,
+      comp_succAbove_mem_truncatedLeadingExponents_iff]
   · ext d b
     by_cases hbd : b.degree ≤ d
-    · obtain ⟨a, rfl, rfl⟩ := exists_dehomogenizeExponent_eq e i b hbd
-      rw [dehomogenizeExponent_mem_truncatedLeadingExponents_iff, h,
-        dehomogenizeExponent_mem_truncatedLeadingExponents_iff]
+    · obtain ⟨a, rfl, rfl⟩ := exists_comp_succAbove_eq i b hbd
+      rw [comp_succAbove_mem_truncatedLeadingExponents_iff, h,
+        comp_succAbove_mem_truncatedLeadingExponents_iff]
     · exact iff_of_false (fun hb ↦ hbd (degree_le_of_mem_truncatedLeadingExponents hb))
         fun hb ↦ hbd (degree_le_of_mem_truncatedLeadingExponents hb)
 
-variable {m I}
+variable {m J}
 
-/-- The stratum of `I` through `q` is the stratum through `q` of the homogenization of `I`. -/
+/-- The stratum of an ideal through `q` is the stratum through `q` of its homogenization. -/
 theorem truncatedLeadingExponentsStratum_eq_standardMonomialsStratum_homogenization
-    (hq : q ∈ m.truncatedLeadingExponentsStratum I L) :
-    m.truncatedLeadingExponentsStratum I L =
-      (m.homogenization e i).standardMonomialsStratum
-        ((I.map (RingHomClass.toRingHom (rename (R := A) e))).homogenization i).toIdeal
-        ((m.homogenization e i).standardMonomials
-          (((I.map (RingHomClass.toRingHom (rename (R := A) e))).homogenization
-            i).toIdeal.fiberIdeal q)) := by
+    (hq : q ∈ m.truncatedLeadingExponentsStratum J L) :
+    m.truncatedLeadingExponentsStratum J L =
+      (m.insertNth i).standardMonomialsStratum (J.homogenization i).toIdeal
+        ((m.insertNth i).standardMonomials ((J.homogenization i).toIdeal.fiberIdeal q)) := by
   ext p
   rw [mem_truncatedLeadingExponentsStratum, ← mem_truncatedLeadingExponentsStratum.1 hq,
     mem_standardMonomialsStratum,
-    truncatedLeadingExponents_eq_iff_standardMonomials_homogenization m I e i]
+    truncatedLeadingExponents_eq_iff_standardMonomials_homogenization m J i]
 
 end Homogenization
 
@@ -272,48 +312,59 @@ strata. -/
 theorem finite_range_truncatedLeadingExponents [IsNoetherianRing A] [Finite σ] :
     (Set.range (m.truncatedLeadingExponents I)).Finite := by
   obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin σ
-  have h := finite_range_standardMonomials_fiberIdeal (m.homogenization e 0)
-    ((I.map (RingHomClass.toRingHom (rename (R := A) e))).homogenization 0).toIdeal
+  set J := I.map (RingHomClass.toRingHom (rename (R := A) e))
+  have h := finite_range_standardMonomials_fiberIdeal ((m.reindex e).insertNth 0)
+    (J.homogenization 0).toIdeal
   -- By the comparison with the homogenization, `L` is a function of its standard monomials.
-  have hf : Function.FactorsThrough (m.truncatedLeadingExponents I) _ :=
-    fun p q ↦ (truncatedLeadingExponents_eq_iff_standardMonomials_homogenization m I e 0).2
+  have hf : Function.FactorsThrough (m.truncatedLeadingExponents I) fun p ↦
+      ((m.reindex e).insertNth 0).standardMonomials
+        ((J.homogenization 0).toIdeal.fiberIdeal p) := fun p q hpq ↦ by
+    have := (truncatedLeadingExponents_eq_iff_standardMonomials_homogenization
+      (m.reindex e) J 0).2 hpq
+    simpa only [J, funext_iff, truncatedLeadingExponents_reindex_map_rename,
+      (Set.image_injective.2 (Finsupp.mapDomain_injective e.injective)).eq_iff] using this
   exact (h.image (Function.extend _ (m.truncatedLeadingExponents I) fun _ _ ↦ ∅)).subset <|
     Set.range_subset_iff.2 fun p ↦ ⟨_, Set.mem_range_self p, hf.extend_apply _ p⟩
+
+/-- The stratum of `I` through `q` is a stratum of the homogenization of `I`, after numbering the
+variables by `e : σ ≃ Fin n`. -/
+private theorem truncatedLeadingExponentsStratum_eq_standardMonomialsStratum_reindex
+    (e : σ ≃ Fin n) (i : Fin (n + 1)) (hq : q ∈ m.truncatedLeadingExponentsStratum I L) :
+    m.truncatedLeadingExponentsStratum I L =
+      ((m.reindex e).insertNth i).standardMonomialsStratum
+        ((I.map (RingHomClass.toRingHom (rename (R := A) e))).homogenization i).toIdeal
+        (((m.reindex e).insertNth i).standardMonomials
+          (((I.map (RingHomClass.toRingHom (rename (R := A) e))).homogenization
+            i).toIdeal.fiberIdeal q)) := by
+  rw [← truncatedLeadingExponentsStratum_reindex_map_rename m I e] at hq ⊢
+  exact truncatedLeadingExponentsStratum_eq_standardMonomialsStratum_homogenization i hq
 
 /-- Let `c` carry numerators of a reduced Gröbner basis of the homogenization of `I`. Then the
 extension of `I` to the coordinate ring of `c` has a reduced Gröbner basis. -/
 private theorem exists_isReducedGroebnerBasis_of_homogenization (e : σ ≃ Fin n) (i : Fin (n + 1))
     {c : BasicCondition A} {G : Set (MvPolynomial (Fin (n + 1)) A)}
-    (hG : c.IsChartNumerators (m.homogenization e i)
+    (hG : c.IsChartNumerators ((m.reindex e).insertNth i)
       ((I.map (RingHomClass.toRingHom (rename (R := A) e))).homogenization i).toIdeal G) :
     ∃ H, m.IsReducedGroebnerBasis H (I.map (map c.coefficientMap)) := by
   obtain ⟨H, hH, -⟩ := BasicCondition.isChartNumerators_iff.1 hG
-  set J := (I.map (RingHomClass.toRingHom (rename (R := A) e))).homogenization i
-  have hJ : (J.toIdeal.map (map c.coefficientMap)).IsHomogeneous (homogeneousSubmodule _ _) := by
-    rw [← c.algebraMap_eq_coefficientMap]
-    exact Ideal.isHomogeneous_map_map_algebraMap _ J.isHomogeneous
-  have hHhom (q) (hq : q ∈ H) : ∃ d, q.IsHomogeneous d :=
-    ⟨_, hH.isWeightedHomogeneous (w := 1) hJ hq⟩
-  have hdeh := hH.isGroebnerBasis.dehomogenize hHhom
-    fun q hq _ ↦ (hH.monic q hq).isUnit_leadingCoeff
-  -- Dehomogenizing the extension of the homogenization gives the extension of `I`.
-  have hJI : ((J.toIdeal.map (map c.coefficientMap)).map
-      (RingHomClass.toRingHom (dehomogenize i))).map (RingHomClass.toRingHom (rename e.symm)) =
-        I.map (map c.coefficientMap) := by
-    have h₁ : (RingHomClass.toRingHom (dehomogenize i)).comp (map c.coefficientMap) =
-        (map c.coefficientMap).comp (RingHomClass.toRingHom (dehomogenize (R := A) i)) :=
-      RingHom.ext fun f ↦ (map_dehomogenize c.coefficientMap i f).symm
-    have h₂ : ((RingHomClass.toRingHom (rename e.symm)).comp (map c.coefficientMap)).comp
-        (RingHomClass.toRingHom (rename (R := A) e)) = map c.coefficientMap :=
-      RingHom.ext fun f ↦ by simp [map_rename, rename_rename]
-    rw [Ideal.map_map (I := J.toIdeal), h₁, ← Ideal.map_map, Ideal.map_dehomogenize_homogenization,
-      Ideal.map_map, Ideal.map_map, h₂]
-  rw [hJI] at hdeh
-  refine hdeh.exists_isReducedGroebnerBasis ?_
-  rintro _ ⟨q, hq, rfl⟩ _
-  obtain ⟨d, hd⟩ := hHhom q hq
-  rw [leadingCoeff_dehomogenize m e i hd]
-  exact (hH.monic q hq).isUnit_leadingCoeff
+  have hm := m.le_iff_mapDomain_le_reindex e
+  -- Dehomogenize the basis, and rename the variables back along `e`.
+  have hdeh := (hH.isGroebnerBasis.image_dehomogenize_of_homogenization
+    c.coefficientMap).comap_rename hm fun _ _ _ _ ↦ by simp [e.surjective.range_eq]
+  have hI : ((I.map (RingHomClass.toRingHom (rename (R := A) e))).map (map c.coefficientMap)).comap
+      (rename (R := c.coordinateRing) e) = I.map (map c.coefficientMap) := by
+    have h : (map c.coefficientMap).comp (RingHomClass.toRingHom (rename (R := A) e)) =
+        (RingHomClass.toRingHom (rename (R := c.coordinateRing) e)).comp (map c.coefficientMap) :=
+      RingHom.ext fun f ↦ map_rename c.coefficientMap e f
+    rw [Ideal.map_map, h, ← Ideal.map_map]
+    exact Ideal.comap_map_of_bijective _
+      ⟨rename_injective _ e.injective, rename_surjective _ e.surjective⟩
+  rw [hI] at hdeh
+  refine hdeh.exists_isReducedGroebnerBasis fun g hg _ ↦ ?_
+  obtain ⟨h, hh, hhg⟩ := hg
+  rw [← leadingCoeff_rename hm, ← hhg]
+  exact (hH.monic_dehomogenize ((HomogeneousIdeal.isHomogeneous _).map_mvPolynomialMap _)
+    hh).isUnit_leadingCoeff
 
 /-- **Reduced Gröbner bases on the strata.** Let `I` be an ideal of `A[σ]`, with `σ` finite, and let
 `S` be one of its strata. Every `q ∈ S` lies on a basic condition `c = (a, s)` contained in `S`,
@@ -328,7 +379,7 @@ theorem exists_isChartNumerators_truncatedLeadingExponentsStratum [Finite σ]
       ∃ G : Finset (MvPolynomial σ A), (G : Set (MvPolynomial σ A)) ⊆ I ∧
         c.IsChartNumerators m I G := by
   obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin σ
-  rw [truncatedLeadingExponentsStratum_eq_standardMonomialsStratum_homogenization e 0 hq]
+  rw [truncatedLeadingExponentsStratum_eq_standardMonomialsStratum_reindex e 0 hq]
   set K := (I.map (RingHomClass.toRingHom (rename (R := A) e))).homogenization 0
   obtain ⟨c, hc, hqc, hcS, G, -, hG⟩ := exists_isChartNumerators_standardMonomialsStratum
     K.isHomogeneous (mem_standardMonomialsStratum.2 rfl)
@@ -346,7 +397,7 @@ theorem isLocallyClosed_truncatedLeadingExponentsStratum [Finite σ] :
   · rw [h]
     exact isOpen_empty.isLocallyClosed
   obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin σ
-  rw [truncatedLeadingExponentsStratum_eq_standardMonomialsStratum_homogenization e 0 hq]
+  rw [truncatedLeadingExponentsStratum_eq_standardMonomialsStratum_reindex e 0 hq]
   exact isLocallyClosed_standardMonomialsStratum (HomogeneousIdeal.isHomogeneous _)
 
 end MonomialOrder

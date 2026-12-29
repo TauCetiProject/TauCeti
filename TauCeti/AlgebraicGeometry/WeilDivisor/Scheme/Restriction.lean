@@ -43,6 +43,10 @@ point `w` is the tame symbol of `y` and `x` at `w`, in the convention of `Valuat
   a discrete valuation ring.
 * `AlgebraicGeometry.Scheme.Hom.restrictFunction_inv`: the restriction along `i` commutes with
   inversion.
+* `AlgebraicGeometry.Scheme.Hom.restrictFunction_zpow_of_isUnit` and
+  `AlgebraicGeometry.Scheme.Hom.restrictFunction_zpow`: the restriction along `i` commutes with
+  integral powers of functions that are units at the image of the generic point of `V`, and of all
+  functions when the local ring there is a discrete valuation ring.
 * `TauCeti.AlgebraicGeometry.Scheme.exists_eq_div_of_ord_eq_zero`: if the local ring at
   `v` is a discrete valuation ring, a rational function of order zero at `v` is, at a specialization
   `z` of `v`, a fraction of germs which are units at `v`.
@@ -188,6 +192,45 @@ theorem restrictFunction_inv (f : X.functionFieldˣ) :
     rw [restrictFunction_of_not_isUnit (fun a haf ha ↦ h ⟨a, ha, haf⟩),
       restrictFunction_of_not_isUnit fun b hbf hb ↦ h ⟨_, (hb.unit⁻¹).isUnit, ?_⟩, inv_one]
     rw [map_units_inv, IsUnit.unit_spec, hbf, Units.val_inv_eq_inv_val, inv_inv]
+
+variable {i} in
+/-- **Restriction commutes with integral powers** of a function that is a unit at the image of the
+generic point of `V`. -/
+theorem restrictFunction_zpow_of_isUnit {f : X.functionFieldˣ}
+    {a : X.presheaf.stalk (i (genericPoint V))} (ha : IsUnit a)
+    (haf : algebraMap _ X.functionField a = f) (n : ℤ) :
+    i.restrictFunction (f ^ n) = i.restrictFunction f ^ n := by
+  have h : Units.map (algebraMap _ X.functionField).toMonoidHom ha.unit = f :=
+    Units.ext (by simpa using haf)
+  rw [restrictFunction_eq ha haf, restrictFunction_eq (ha.unit ^ n).isUnit
+    (by rw [← h, ← map_zpow]; exact (Units.coe_map _ _).symm), ← map_zpow]
+  congr 1
+  ext
+  simp
+
+/-- **Restriction commutes with integral powers** when the local ring at the image of the generic
+point of `V` is a discrete valuation ring. If `f` has nonzero order there, both sides are the junk
+value `1`. -/
+@[simp]
+theorem restrictFunction_zpow [IsLocallyNoetherian X]
+    [IsDiscreteValuationRing (X.presheaf.stalk (i (genericPoint V)))] (f : X.functionFieldˣ)
+    (n : ℤ) : i.restrictFunction (f ^ n) = i.restrictFunction f ^ n := by
+  by_cases hf : X.ord (f : X.functionField) (i (genericPoint V)) = 0
+  · obtain ⟨a, ha, haf⟩ :=
+      TauCeti.AlgebraicGeometry.Scheme.exists_isUnit_algebraMap_eq_of_ord_eq_zero hf
+    exact restrictFunction_zpow_of_isUnit ha haf n
+  obtain rfl | hn := eq_or_ne n 0
+  · simp
+  -- Functions of nonzero order are not units, so both restrictions are the junk value `1`.
+  have hunit {g : X.functionFieldˣ} (hg : X.ord (g : X.functionField) (i (genericPoint V)) ≠ 0)
+      (a : X.presheaf.stalk (i (genericPoint V))) (hag : algebraMap _ X.functionField a = g) :
+      ¬IsUnit a := fun ha ↦ hg <| hag ▸
+    (TauCeti.AlgebraicGeometry.Scheme.ord_algebraMap_eq_zero_iff_isUnit
+      coheight_eq_one_of_isDiscreteValuationRing ha.ne_zero).mpr ha
+  rw [restrictFunction_of_not_isUnit (hunit ?_), restrictFunction_of_not_isUnit (hunit hf),
+    one_zpow]
+  rw [Units.val_zpow_eq_zpow_val, ord_zpow]
+  exact mul_ne_zero hn hf
 
 end AlgebraicGeometry.Scheme.Hom
 

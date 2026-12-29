@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.Enumerative.ExponentialFormula.BellPolynomial
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.MultiplicativeSequence
 public import TauCeti.Combinatorics.Enumerative.RiordanArray.Exponential.Basic
 public import TauCeti.Combinatorics.Enumerative.Stirling.Basic
@@ -30,8 +31,10 @@ partitions coarser than `τ` are the partitions of the set of parts of `τ`, so 
 
 If `F` is multiplicative with `f`, then `L(F)_{n,k}` is the sum of `∏_{B ∈ π} f(#B)` over the
 partitions `π` of `Fin n` into `k` parts, which is the value of the partial Bell polynomial
-`B_{n,k}` at `f(1), f(2), …`. Over a `ℚ`-algebra this is the entry at `(n, k)` of the Bell matrix
-`[1, E]`, for `E = ∑_{n ≥ 1} f(n) Xⁿ / n!`.
+`B_{n,k}` at `f(1), f(2), …`. If `G` is multiplicative with `g`, then column `1` of the product rule
+is `(F * G)_n(⊥, ⊤) = ∑_k L(F)_{n,k} g(k)` for `n ≠ 0`, which is the composition law in Bell form,
+`(F * G)_n(⊥, ⊤) = ∑_k g(k) B_{n,k}(f(1), f(2), …)`. Over a `ℚ`-algebra, `L(F)_{n,k}` is the entry
+at `(n, k)` of the Bell matrix `[1, E]`, for `E = ∑_{n ≥ 1} f(n) Xⁿ / n!`.
 
 For the zeta functions the lower-interval sums are the Stirling numbers of the second kind, and for
 the Möbius functions they are the signed Stirling numbers of the first kind. The second statement
@@ -49,6 +52,12 @@ partitions along `Finpartition.equivSetoid`.
   multiplicative `G`.
 * `TauCeti.PartitionIncidence.IsMultiplicativeWith.lowerIntervalSum_eq_sum`: the lower-interval sums
   of a multiplicative sequence as sums of products over the parts.
+* `TauCeti.PartitionIncidence.IsMultiplicativeWith.lowerIntervalSum_eq_eval_partialBell`: the
+  lower-interval sums of a multiplicative sequence are values of partial Bell polynomials.
+* `TauCeti.PartitionIncidence.mul_apply_bot_top_eq_sum_lowerIntervalSum`: the values of `F * G` at
+  `(⊥, ⊤)`, for multiplicative `G`, in terms of the lower-interval sums of `F`.
+* `TauCeti.PartitionIncidence.IsMultiplicativeWith.mul_apply_bot_top`: the composition law for
+  multiplicative sequences in terms of partial Bell polynomials.
 * `TauCeti.PartitionIncidence.IsMultiplicativeWith.lowerIntervalSum_eq_expRiordanArray`: the
   lower-interval sums of a multiplicative sequence are the entries of a Bell matrix.
 * `TauCeti.PartitionIncidence.lowerIntervalSum_one`,
@@ -58,9 +67,10 @@ partitions along `Finpartition.equivSetoid`.
 
 ## References
 
-* L. Comtet, *Advanced Combinatorics*, Reidel, 1974, [3a'], p. 133, and Theorem 3.3A, p. 134.
+* L. Comtet, *Advanced Combinatorics*, Reidel, 1974, [3a'], p. 133, Theorem 3.3A, p. 134, and
+  Theorem 3.4A, [4c], p. 137.
 * J. Pitman, *Combinatorial Stochastic Processes*, Lecture Notes in Mathematics 1875, Springer,
-  2006, (1.7), p. 16, and Exercise 1.2.4, p. 19.
+  2006, (1.7), p. 16, (1.11), p. 17, and Exercise 1.2.4, p. 19.
 * R. P. Stanley, *Enumerative Combinatorics, Volume 2*, Section 5.1.
 -/
 
@@ -162,11 +172,17 @@ namespace IsMultiplicativeWith
 
 /-- The lower-interval sums of a sequence that is multiplicative with `f` are the sums, over the
 partitions of `Fin n` into `k` parts, of the products of the values of `f` at the sizes of the
-parts. This is the value of the partial Bell polynomial `B_{n,k}` at `f`. -/
+parts. -/
 theorem lowerIntervalSum_eq_sum (hF : F.IsMultiplicativeWith f) (n k : ℕ) :
     F.lowerIntervalSum n k =
       ∑ π : Finpartition (univ : Finset (Fin n)) with #π.parts = k, ∏ B ∈ π.parts, f #B := by
   simp_rw [lowerIntervalSum_def, hF.apply_bot]
+
+/-- **Bell polynomials.** The lower-interval sums of a sequence that is multiplicative with `f` are
+the values of the partial Bell polynomials: `L(F)_{n,k} = B_{n,k}(f(1), f(2), …)`. -/
+theorem lowerIntervalSum_eq_eval_partialBell (hF : F.IsMultiplicativeWith f) (n k : ℕ) :
+    F.lowerIntervalSum n k = MvPolynomial.eval f (MvPolynomial.partialBell R n k) := by
+  rw [hF.lowerIntervalSum_eq_sum, MvPolynomial.eval_partialBell]
 
 /-- For a sequence that is multiplicative with `f`, the sum of the products of the values of `f` at
 the sizes of the parts, over the partitions of any finite set `s` into `k` parts, is the
@@ -211,6 +227,27 @@ theorem lowerIntervalSum_mul (F : PartitionIncidence R) {G : PartitionIncidence 
         refine sum_congr rfl fun j _ ↦ ?_
         rw [lowerIntervalSum_def F, sum_mul]
         exact sum_congr rfl fun τ hτ ↦ by rw [(mem_filter.1 hτ).2]
+
+/-- If `G` is multiplicative with `g`, then `(F * G)_n(⊥, ⊤) = ∑_k L(F)_{n,k} g(k)` for `n ≠ 0`.
+This is column `1` of the product rule for lower-interval sums. There is no hypothesis on `F`. -/
+theorem mul_apply_bot_top_eq_sum_lowerIntervalSum (F : PartitionIncidence R) {g : ℕ → R}
+    (hG : G.IsMultiplicativeWith g) (hn : n ≠ 0) :
+    (F * G) n ⊥ ⊤ = ∑ k ∈ range (n + 1), F.lowerIntervalSum n k * g k := by
+  rw [← lowerIntervalSum_one_right _ hn, lowerIntervalSum_mul F hG.isMultiplicative]
+  refine sum_congr rfl fun k _ ↦ ?_
+  obtain rfl | hk := eq_or_ne k 0
+  · rw [F.lowerIntervalSum_zero_right hn, zero_mul, zero_mul]
+  · rw [G.lowerIntervalSum_one_right hk, hG.apply_bot_top hk]
+
+/-- **The composition law in Bell form.** If `F` is multiplicative with `f` and `G` with `g`, then
+`(F * G)_n(⊥, ⊤) = ∑_k g(k) B_{n,k}(f(1), f(2), …)` for `n ≠ 0`, with the partial Bell polynomials
+`B_{n,k}`. -/
+theorem IsMultiplicativeWith.mul_apply_bot_top {g : ℕ → R} (hF : F.IsMultiplicativeWith f)
+    (hG : G.IsMultiplicativeWith g) (hn : n ≠ 0) :
+    (F * G) n ⊥ ⊤ =
+      ∑ k ∈ range (n + 1), g k * MvPolynomial.eval f (MvPolynomial.partialBell R n k) := by
+  rw [mul_apply_bot_top_eq_sum_lowerIntervalSum F hG hn]
+  exact sum_congr rfl fun k _ ↦ by rw [hF.lowerIntervalSum_eq_eval_partialBell, mul_comm]
 
 /-- **Lower-interval sums are the entries of Bell matrices.** Over a `ℚ`-algebra, the lower-interval
 sums of a sequence that is multiplicative with `f` are the entries of the exponential Riordan array
