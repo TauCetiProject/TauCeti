@@ -145,6 +145,25 @@ theorem mk_mem_toGrassmannian_iff (h : IsMinusculeModification ϖ k Λ Λ') {v :
   rw [← Grassmannian.mem_comapMkQ, comapMkQ_toGrassmannian, Submodule.mem_comap,
     Submodule.subtype_apply, mem_toSubmodule]
 
+/-- A minuscule modification `Λ'` of `Λ` is the lattice attached to its point of the
+Grassmannian. -/
+@[simp]
+theorem ofGrassmannian_toGrassmannian (h : IsMinusculeModification ϖ k Λ Λ')
+    (hϖ : ϖ ∈ nonZeroDivisors B) (hK : IsUnit (algebraMap B K ϖ)) :
+    ofGrassmannian hϖ hK Λ h.toGrassmannian = Λ' :=
+  toSubmodule_injective <| by simpa using h.le
+
+/-- The point of the Grassmannian attached to the lattice of a point `x` is `x`. -/
+@[simp]
+theorem toGrassmannian_ofGrassmannian (hϖ : ϖ ∈ nonZeroDivisors B)
+    (hK : IsUnit (algebraMap B K ϖ)) (Λ : ProjectiveLattice B K V)
+    (x : G(k, Λ.toSubmodule ⧸ Ideal.span {ϖ} • (⊤ : Submodule B Λ.toSubmodule);
+      B ⧸ Ideal.span {ϖ})) :
+    (isMinusculeModification_ofGrassmannian hϖ hK Λ x).toGrassmannian = x :=
+  Grassmannian.comapMkQ_injective <| by
+    rw [comapMkQ_toGrassmannian, toSubmodule_ofGrassmannian,
+      Submodule.comap_map_eq_of_injective (Submodule.injective_subtype _)]
+
 /-- A linear equivalence carries minuscule modifications to minuscule modifications. -/
 theorem map {W : Type*} [AddCommGroup W] [Module B W] [Module K W] [IsScalarTower B K W]
     (h : IsMinusculeModification ϖ k Λ Λ') (e : V ≃ₗ[K] W) :
@@ -191,10 +210,8 @@ noncomputable def minusculeModificationEquiv :
         B ⧸ Ideal.span {ϖ}) where
   toFun Λ' := Λ'.property.toGrassmannian
   invFun x := ⟨ofGrassmannian hϖ hK Λ x, isMinusculeModification_ofGrassmannian hϖ hK Λ x⟩
-  left_inv Λ' := Subtype.ext <| toSubmodule_injective <| by simpa using Λ'.property.le
-  right_inv x := Grassmannian.comapMkQ_injective <| by
-    rw [IsMinusculeModification.comapMkQ_toGrassmannian, toSubmodule_ofGrassmannian,
-      Submodule.comap_map_eq_of_injective (Submodule.injective_subtype _)]
+  left_inv Λ' := Subtype.ext (Λ'.property.ofGrassmannian_toGrassmannian hϖ hK)
+  right_inv x := IsMinusculeModification.toGrassmannian_ofGrassmannian hϖ hK Λ x
 
 /-- The point of the Grassmannian attached to `Λ'` is the quotient `Λ ⧸ Λ'`. -/
 @[simp]

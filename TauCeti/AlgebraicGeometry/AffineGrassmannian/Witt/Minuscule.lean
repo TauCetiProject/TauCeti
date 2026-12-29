@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Perfect
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.SchubertBound
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Minuscule
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.LocallyCorepresentable
+public import TauCeti.RingTheory.Grassmannian.Perfect
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Grassmannian
 import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 import TauCeti.RingTheory.Grassmannian.WittVector
@@ -185,8 +186,7 @@ one. A lattice `Λ` over `S` goes to its reduction `Λ ⧸ p W(S)ⁿ ⊆ Sⁿ`
 (`mem_schubertCellIsoGrassmannian_hom_app_iff`). -/
 noncomputable def schubertCellIsoGrassmannian :
     perfectAlgebraSchubertCellWittLattice p n μ k ≅
-      (CommAlgCat.isPerfectFpAlgebra.{u} (R := k) p).ι ⋙
-        Grassmannian.functor (R := k) (M := Fin n → k) #{i | 0 < μ i} :=
+      Grassmannian.perfectFunctor p (Fin n → k) #{i | 0 < μ i} :=
   -- The Grassmannian functor acts on morphisms by `Grassmannian.map`, by definition.
   NatIso.ofComponents (fun S ↦ (cellEquiv S hμ).toIso) fun f ↦
     ConcreteCategory.hom_ext _ _ fun Λ ↦ (map_cellEquiv hμ f Λ).symm
