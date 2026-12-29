@@ -8,6 +8,8 @@ module
 public import TauCeti.Computability.Priority.Initialization
 public import TauCeti.Computability.Priority.Injury.Basic
 public import Mathlib.Order.Bounds.Basic
+import Mathlib.Algebra.Order.Interval.Set.Monoid
+import Mathlib.Algebra.Order.Interval.Set.SuccPred
 import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Order.Interval.Set.Infinite
 import Mathlib.Order.SuccPred.Archimedean
@@ -71,14 +73,8 @@ theorem mem_epoch_iff :
 theorem mem_epoch_iff_forall_action_ne :
     t ∈ epoch action e s ↔ s ∈ insert 0 (initializationStages action e) ∧ s ≤ t ∧
       ∀ u ∈ Ico s t, ∀ i < e, action u ≠ some i := by
-  rw [mem_epoch_iff]
-  refine and_congr_right' (and_congr_right' ⟨?_, ?_⟩)
-  · intro h u hu i hi ha
-    exact h (u + 1) ⟨Nat.lt_succ_of_le hu.1, hu.2⟩
-      (succ_mem_initializationStages.mpr ⟨i, hi, ha⟩)
-  · intro h v hv hin
-    obtain ⟨u, i, rfl, ha, hi⟩ := mem_initializationStages.mp hin
-    exact h u ⟨Nat.le_of_lt_succ hv.1, hv.2⟩ i hi ha
+  rw [mem_epoch_iff, ← Ico_add_one_add_one_eq_Ioc, ← image_add_const_Ico, forall_mem_image]
+  simp only [succ_mem_initializationStages, not_exists, not_and]
 
 /-- A stage starts its own epoch exactly at zero and at resets. -/
 @[simp] theorem self_mem_epoch_iff :
@@ -162,14 +158,13 @@ theorem exists_mem_epoch_and_mem_epoch_iff (hst : s ≤ t) :
   constructor
   · rintro ⟨a, hs, ht⟩ u hu
     exact (mem_epoch_iff_forall_action_ne.mp ht).2.2 u
-      ⟨(mem_epoch_iff.mp hs).2.1.trans hu.1, hu.2⟩
+      (Ico_subset_Ico_left (mem_epoch_iff.mp hs).2.1 hu)
   · intro h
     obtain ⟨a, ha, -⟩ := existsUnique_mem_epoch action e s
     obtain ⟨hstart, has, hno⟩ := mem_epoch_iff_forall_action_ne.mp ha
-    refine ⟨a, ha, mem_epoch_iff_forall_action_ne.mpr ⟨hstart, has.trans hst, fun u hu => ?_⟩⟩
-    rcases lt_or_ge u s with hus | hsu
-    · exact hno u ⟨hu.1, hus⟩
-    · exact h u ⟨hsu, hu.2⟩
+    refine ⟨a, ha, mem_epoch_iff_forall_action_ne.mpr ⟨hstart, has.trans hst, ?_⟩⟩
+    rw [← Ico_union_Ico_eq_Ico has hst, forall_mem_union]
+    exact ⟨hno, h⟩
 
 /-- The separation hypothesis of the exponential attention bound is exactly the rule that
 each epoch contains at most one attention stage of the requirement. -/
@@ -189,61 +184,32 @@ theorem subsingleton_epoch_inter_attentionStages_iff :
     exact (Nat.succ_lt_succ hst).ne (h a ⟨ha, mem_attentionStages.mpr ⟨s, rfl, hs⟩⟩
       ⟨hb, mem_attentionStages.mpr ⟨t, rfl, ht⟩⟩)
   · intro h a
-    have hle : ∀ s t, s + 1 ∈ epoch action e a → t + 1 ∈ epoch action e a →
-        action s = some e → action t = some e → t ≤ s := by
-      intro s t ha hb hs ht
-      apply le_of_not_gt
-      intro hst
-      obtain ⟨u, hsu, hut, i, hi, hu⟩ := h s t hst hs ht
-      exact (exists_mem_epoch_and_mem_epoch_iff (Nat.succ_le_succ hst.le)).mp
-        ⟨a, ha, hb⟩ u ⟨hsu, Nat.lt_succ_of_lt hut⟩ i hi hu
-    rintro _ ⟨ha, h₁⟩ _ ⟨hb, h₂⟩
+    apply Set.not_nontrivial_iff.mp
+    intro hn
+    obtain ⟨_, ⟨ha, h₁⟩, _, ⟨hb, h₂⟩, hst⟩ := hn.exists_lt
     obtain ⟨s, rfl, hs⟩ := mem_attentionStages.mp h₁
     obtain ⟨t, rfl, ht⟩ := mem_attentionStages.mp h₂
-    exact congrArg Nat.succ (le_antisymm (hle t s hb ha ht hs) (hle s t ha hb hs ht))
+    obtain ⟨u, hsu, hut, i, hi, hu⟩ := h s t (Nat.lt_of_succ_lt_succ hst) hs ht
+    exact (exists_mem_epoch_and_mem_epoch_iff hst.le).mp
+      ⟨a, ha, hb⟩ u ⟨hsu, Nat.lt_succ_of_lt hut⟩ i hi hu
 
 /-! ### Records under blanket reset -/
 
 variable {α : Type*} {sched : ℕ → Option (Update α)} {init : List α}
-
-/-- Every initialization clears the record at `e`, even if the scheduled update falls beyond
-the end of the list. There is no such conclusion at the start of the initial epoch. -/
-theorem getElem?_run_eq_none_of_mem_initializationStages
-    (hs : s ∈ initializationStages (fun u => (sched u).map Update.prio) e) :
-    (run sched init s)[e]? = none := by
-  obtain ⟨u, i, rfl, hi, hie⟩ := mem_initializationStages.mp hs
-  obtain ⟨v, hv, rfl⟩ := Option.map_eq_some_iff.mp hi
-  rw [run_succ_of_eq_some hv, Update.getElem?_apply_of_gt hie]
 
 /-- Throughout an epoch of `e`, the prefix of records of priorities strictly above `e` is fixed.
 Updates of `e` itself are allowed. -/
 theorem take_run_eq_of_mem_epoch
     (ht : t ∈ epoch (fun u => (sched u).map Update.prio) e s) :
     (run sched init t).take e = (run sched init s).take e := by
-  rw [mem_epoch_iff_forall_action_ne] at ht
-  obtain ⟨-, hst, hno⟩ := ht
-  induction t, hst using Nat.le_induction with
-  | base => rfl
-  | succ t hst ih =>
-    have hprev := ih fun u hu => hno u ⟨hu.1, Nat.lt_succ_of_lt hu.2⟩
-    rcases hu : sched t with _ | v
-    · rw [run_succ_of_eq_none hu, hprev]
-    · have hev : e ≤ v.prio := le_of_not_gt fun h =>
-        hno t ⟨hst, Nat.lt_succ_self t⟩ v.prio h (by simp [hu])
-      rw [run_succ_of_eq_some hu, v.take_apply_of_le _ hev, hprev]
+  obtain ⟨-, hst, hno⟩ := mem_epoch_iff_forall_action_ne.mp ht
+  exact take_run_eq_of_forall_action_ne hst hno
 
 /-! ### Locality of injuries -/
 
 open TauCeti.Enumeration
 
-variable {A : ℕ → Finset ℕ} {r : ℕ → ℕ → Option ℕ} {x : ℕ}
-
-/-- A fresh entry respects every higher-priority restraint exactly when it injures none of
-those priorities. At an active restraint equality still counts as an injury. -/
-theorem forall_notMem_injuriesAt_iff (hx : x ∈ fresh A s) :
-    (∀ i < e, x ∉ injuriesAt A r i s) ↔ ∀ i < e, ∀ b, r i s = some b → b < x := by
-  obtain ⟨h₁, h₂⟩ := mem_fresh.mp hx
-  simp [h₁, h₂]
+variable {A : ℕ → Finset ℕ} {r : ℕ → ℕ → Option ℕ}
 
 /-- Suppose every fresh entry is made by the scheduled priority and respects all strictly
 higher priorities. An injury to `e` is then either a reset or an action of `e` itself. -/

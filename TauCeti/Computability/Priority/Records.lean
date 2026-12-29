@@ -172,6 +172,22 @@ theorem run_succ_of_eq_some {sched : ℕ → Option (Update α)} {init : List α
     run sched init (n + 1) = u.apply (run sched init n) := by
   rw [run, h]
 
+/-- If no priority strictly above `e` acts in `[s,t)`, the first `e` records are unchanged
+between run indices `s` and `t`. -/
+theorem take_run_eq_of_forall_action_ne {sched : ℕ → Option (Update α)} {init : List α}
+    {e s t : ℕ} (hst : s ≤ t)
+    (hno : ∀ u ∈ Set.Ico s t, ∀ i < e, (sched u).map Update.prio ≠ some i) :
+    (run sched init t).take e = (run sched init s).take e := by
+  induction t, hst using Nat.le_induction with
+  | base => rfl
+  | succ t hst ih =>
+    have hprev := ih fun u hu => hno u (Set.Ico_subset_Ico_right (Nat.le_succ t) hu)
+    rcases hu : sched t with _ | v
+    · rw [run_succ_of_eq_none hu, hprev]
+    · have hev : e ≤ v.prio := le_of_not_gt fun h =>
+        hno t ⟨hst, Nat.lt_succ_self t⟩ v.prio h (by simp [hu])
+      rw [run_succ_of_eq_some hu, v.take_apply_of_le _ hev, hprev]
+
 /-! ### Attention and stabilization
 
 A priority schedule `action : ℕ → Option ℕ` records which requirement, if any, receives attention

@@ -137,6 +137,13 @@ theorem mem_injuriesAt {s x : ℕ} :
 theorem injuriesAt_subset_fresh {s : ℕ} : injuriesAt A r e s ⊆ fresh A s :=
   Finset.filter_subset _ _
 
+/-- A fresh entry respects every higher-priority restraint exactly when it injures none of
+those priorities. At an active restraint equality still counts as an injury. -/
+theorem forall_notMem_injuriesAt_iff {s x : ℕ} (hx : x ∈ fresh A s) :
+    (∀ i < e, x ∉ injuriesAt A r i s) ↔ ∀ i < e, ∀ b, r i s = some b → b < x := by
+  obtain ⟨h₁, h₂⟩ := mem_fresh.mp hx
+  simp [h₁, h₂]
+
 /-- With no active restraint there is no injury. -/
 theorem injuriesAt_eq_empty_of_eq_none {s : ℕ} (h : r e s = none) : injuriesAt A r e s = ∅ := by
   ext x
