@@ -360,7 +360,7 @@ theorem ModuleDatum.pullback_descendMap_mk_eq_mk {L : InvertibleSheaf X.left}
   exact ⟨eqToIso (InvertibleSheaf.pullback_obj_obj _ L') ≪≫
     eqToIso (qcohPseudofunctor_map_toFunctor_obj_obj (h.descendMap g₁ g).left.op.toLoc
       ((InvertibleSheaf.toQuasicoherent Y.left).obj L')).symm ≪≫
-    (ObjectProperty.ι (SheafOfModules.isQuasicoherent Y₁.left.ringCatSheaf)).mapIso
+    (QuasicoherentSheaf.toModules Y₁.left).mapIso
       (φ.descendMapPullbackIso h g g₁ φ₁ e e₁ ψ)⟩
 
 end Morphism
