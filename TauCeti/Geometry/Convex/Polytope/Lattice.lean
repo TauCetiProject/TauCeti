@@ -32,6 +32,8 @@ points. When `𝕜` is an Archimedean linearly ordered field, such as `ℚ` or `
   finitely many lattice points.
 * `Submodule.IsLatticePolytope.image`: an affine map that sends `L` into a lattice `M` sends
   lattice polytopes for `L` to lattice polytopes for `M`.
+* `Submodule.IsLatticePolytope.natCast_smul`: the dilates of a lattice polytope by natural numbers
+  are lattice polytopes.
 * `Submodule.IsLatticePolytope.convexHull_inter_eq`: a lattice polytope is the convex hull of its
   lattice points.
 
@@ -42,6 +44,8 @@ points. When `𝕜` is an Archimedean linearly ordered field, such as `ℚ` or `
 -/
 
 public section
+
+open scoped Pointwise
 
 variable {𝕜 E : Type*} [AddCommGroup E] {L : Submodule ℤ E} {P S : Set E}
 
@@ -88,6 +92,14 @@ theorem IsLatticePolytope.image {F : Type*} [Ring 𝕜] [PartialOrder 𝕜] [Mod
   refine ⟨S.image f, ?_, by rw [Finset.coe_image, f.image_convexHull]⟩
   rw [Finset.coe_image]
   exact (hf.mono_left hSL).image_subset
+
+/-- The dilates of a lattice polytope by natural numbers are lattice polytopes. -/
+theorem IsLatticePolytope.natCast_smul [Ring 𝕜] [PartialOrder 𝕜] [Module 𝕜 E]
+    (hP : L.IsLatticePolytope 𝕜 P) (c : ℕ) : L.IsLatticePolytope 𝕜 ((c : 𝕜) • P) := by
+  convert hP.image (c • LinearMap.id : E →ₗ[𝕜] E).toAffineMap (M := L)
+    fun x hx ↦ by simpa using L.smul_mem c hx using 1
+  ext x
+  simp [Set.mem_smul_set, Nat.cast_smul_eq_nsmul]
 
 end Submodule
 
