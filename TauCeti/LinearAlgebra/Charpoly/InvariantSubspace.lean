@@ -84,10 +84,11 @@ monic and divides the characteristic polynomial of `T`. -/
 theorem exists_invariant_charpoly_restrict_eq_iff (T : E →ₗ[K] E) {p : K[X]} :
     (∃ (W : Submodule K E) (hW : ∀ x ∈ W, T x ∈ W), (T.restrict hW).charpoly = p) ↔
       p.Monic ∧ p ∣ T.charpoly := by
-  refine ⟨?_, fun ⟨hpm, hdvd⟩ ↦ ?_⟩
+  constructor
   · rintro ⟨W, hW, rfl⟩
     exact ⟨charpoly_monic _, charpoly_dvd_of_injective_of_comp_eq_comp _ T W.subtype
       W.injective_subtype rfl⟩
+  rintro ⟨hpm, hdvd⟩
   induction hn : p.natDegree using Nat.strong_induction_on generalizing p E with
   | _ n ih =>
   by_cases hu : IsUnit p
@@ -103,7 +104,7 @@ theorem exists_invariant_charpoly_restrict_eq_iff (T : E →ₗ[K] E) {p : K[X]}
     rw [charpoly_eq_charpoly_restrict_mul_charpoly_mapQ W₁ T hW₁, hq₁] at hdvd
     exact (mul_dvd_mul_iff_left hqm.ne_zero).1 hdvd
   obtain ⟨W₂, hW₂, hr₂⟩ := ih r.natDegree
-    (by rw [← hn, hqm.natDegree_mul hrm]; have := hq.natDegree_pos; omega) S ⟨hrm, hS⟩ hrm hS rfl
+    (by rw [← hn, hqm.natDegree_mul hrm]; have := hq.natDegree_pos; omega) S hrm hS rfl
   let W := W₂.comap W₁.mkQ
   have hW : ∀ x ∈ W, T x ∈ W := fun x hx ↦ hW₂ _ hx
   have hle : W₁ ≤ W := fun x hx ↦ by simp [W, (Submodule.Quotient.mk_eq_zero W₁).2 hx]

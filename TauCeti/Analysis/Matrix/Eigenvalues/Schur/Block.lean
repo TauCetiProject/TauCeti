@@ -8,9 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
-import Mathlib.Analysis.InnerProductSpace.ProdL2
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
-import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
 import TauCeti.LinearAlgebra.Charpoly.InvariantSubspace
 import TauCeti.LinearAlgebra.Charpoly.OrthogonalCompression
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
@@ -49,29 +47,6 @@ open Module Polynomial
 namespace LinearMap
 
 variable {𝕜 : Type*} [RCLike 𝕜]
-
-/-- Orthonormal bases of an invariant subspace `W` and of `Wᗮ`, indexed by the two halves of `ι`,
-glue to an orthonormal basis in which the matrix of `T` is block triangular, with diagonal blocks
-the matrices of the restriction of `T` to `W` and of the compression of `T` to `Wᗮ`. -/
-private theorem exists_orthonormalBasis_toMatrix_of_invariant {E ι : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace 𝕜 E] [FiniteDimensional 𝕜 E] [Fintype ι] [DecidableEq ι] (T : E →ₗ[𝕜] E)
-    {W : Submodule 𝕜 E} (hW : ∀ x ∈ W, T x ∈ W) (q : ι → Prop) [DecidablePred q]
-    (e₁ : OrthonormalBasis {i // q i} 𝕜 W) (e₂ : OrthonormalBasis {i // ¬ q i} 𝕜 Wᗮ) :
-    ∃ e : OrthonormalBasis ι 𝕜 E,
-      (∀ i j : {i // q i}, toMatrix e.toBasis e.toBasis T i j =
-        toMatrix e₁.toBasis e₁.toBasis (T.restrict hW) i j) ∧
-      (∀ (i : {i // ¬ q i}) (j : {i // q i}), toMatrix e.toBasis e.toBasis T i j = 0) ∧
-      ∀ i j : {i // ¬ q i}, toMatrix e.toBasis e.toBasis T i j =
-        toMatrix e₂.toBasis e₂.toBasis (Wᗮ.orthogonalCompression T) i j := by
-  let e : OrthonormalBasis ι 𝕜 E :=
-    ((e₁.prod e₂).map W.orthogonalDecomposition.symm).reindex (Equiv.sumCompl q)
-  have h₁ (i : {i // q i}) : e i = e₁ i := by simp [e]
-  have h₂ (i : {i // ¬ q i}) : e i = e₂ i := by simp [e]
-  refine ⟨e, fun i j ↦ ?_, fun i j ↦ ?_, fun i j ↦ ?_⟩
-  · simp [toMatrix_orthonormalBasis_apply, h₁]
-  · rw [toMatrix_orthonormalBasis_apply, h₁, h₂]
-    exact Submodule.inner_left_of_mem_orthogonal (hW _ (e₁ j).property) (e₂ i).property
-  · simp only [toMatrix_orthonormalBasis_apply, h₂, Submodule.inner_orthogonalCompression_apply]
 
 /-- Block triangularization for blocks labelled by `Fin k`, by induction on `k`: an invariant
 subspace `W` on which `T` has characteristic polynomial `p 0` carries the first block, and the

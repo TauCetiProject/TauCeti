@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.Analysis.Complex.Basic
-import Mathlib.Algebra.Polynomial.SpecificDegree
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.FieldTheory.IsRealClosed.Real
 import TauCeti.Algebra.Polynomial.RealClosed.Quadratic
@@ -16,15 +15,14 @@ import TauCeti.Analysis.Polynomial.RealRoots.Quadratic
 /-!
 # The complex roots of an irreducible real polynomial
 
-The irreducible real polynomials have degree one or two. In terms of complex roots, the monic ones
-are the polynomials `X - r` with a single real root, and the quadratics
-`X² - 2 Re z · X + ‖z‖²` whose roots are the two conjugate nonreal numbers `z` and `conj z`. This
-file states this classification and the resulting description of the root multisets.
+The irreducible real polynomials have degree one or two, see
+`Polynomial.irreducible_iff_natDegree_eq_one_or_natDegree_eq_two_and_forall_eval_ne_zero`. In terms
+of complex roots, the monic ones are the polynomials `X - r` with a single real root, and the
+quadratics `X² - 2 Re z · X + ‖z‖²` whose roots are the two conjugate nonreal numbers `z` and
+`conj z`. This file states the resulting description of the root multisets.
 
-## Main results
+## Main result
 
-* `Polynomial.irreducible_iff_natDegree_eq_one_or_natDegree_eq_two`: a real polynomial is
-  irreducible exactly when it has degree one, or degree two and no real root.
 * `Polynomial.exists_monic_irreducible_aroots_eq_iff`: a multiset of complex numbers is the root
   multiset of a monic irreducible real polynomial exactly when it is a single real number or a
   pair of conjugate nonreal numbers.
@@ -35,26 +33,6 @@ public section
 open ComplexConjugate
 
 namespace Polynomial
-
-/-- A real polynomial is irreducible exactly when it has degree one, or degree two and no real
-root. -/
-theorem irreducible_iff_natDegree_eq_one_or_natDegree_eq_two {p : ℝ[X]} :
-    Irreducible p ↔ p.natDegree = 1 ∨ p.natDegree = 2 ∧ ∀ x, p.eval x ≠ 0 := by
-  have key (h2 : p.natDegree = 2) : Irreducible p ↔ ∀ x, p.eval x ≠ 0 := by
-    have hp0 : p ≠ 0 := by rintro rfl; simp at h2
-    rw [irreducible_iff_roots_eq_zero_of_degree_le_three h2.ge (by omega),
-      Multiset.eq_zero_iff_forall_notMem]
-    simp [mem_roots hp0, IsRoot]
-  constructor
-  · intro h
-    have := h.natDegree_pos
-    have := h.natDegree_le_two
-    obtain h1 | h2 : p.natDegree = 1 ∨ p.natDegree = 2 := by omega
-    · exact .inl h1
-    · exact .inr ⟨h2, (key h2).1 h⟩
-  · rintro (h1 | ⟨h2, h⟩)
-    · exact irreducible_of_degree_eq_one ((degree_eq_iff_natDegree_eq_of_pos one_pos).2 h1)
-    · exact (key h2).2 h
 
 /-- The complex roots of a monic irreducible real polynomial are a single real number or a pair of
 conjugate nonreal numbers, and every such multiset occurs. -/

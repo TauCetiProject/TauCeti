@@ -11,11 +11,13 @@ public import Mathlib.LinearAlgebra.Matrix.Hessenberg.Defs
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.RingTheory.Polynomial.RootEnumeration
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.FieldTheory.IsRealClosed.Real
 import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.Analysis.Matrix.Eigenvalues.Schur.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Schur.Block
 import TauCeti.Analysis.Polynomial.RealRoots.Irreducible
 import TauCeti.Data.Fintype.Fiber.Basic
+import TauCeti.FieldTheory.RealClosure.AlgebraicClosed
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Discriminant
 import TauCeti.Order.Monotone.FiberCard
@@ -187,8 +189,11 @@ triangular for `b`, and the characteristic polynomials of its diagonal blocks ar
 theorem isRealSchurForm_iff_irreducible [Preorder ι] {T : Matrix ι ι ℝ} {b : ι → α} :
     IsRealSchurForm T b ↔ Monotone b ∧ T.BlockTriangular b ∧
       ∀ a, Irreducible (T.toSquareBlock b a).charpoly := by
-  have key (a : α) := (T.toSquareBlock b a).charpoly_natDegree_eq_dim ▸
-    irreducible_iff_natDegree_eq_one_or_natDegree_eq_two (p := (T.toSquareBlock b a).charpoly)
+  have key (a : α) : Irreducible (T.toSquareBlock b a).charpoly ↔
+      Fintype.card {i // b i = a} = 1 ∨
+        Fintype.card {i // b i = a} = 2 ∧ ∀ x, (T.toSquareBlock b a).charpoly.eval x ≠ 0 := by
+    rw [irreducible_iff_natDegree_eq_one_or_natDegree_eq_two_and_forall_eval_ne_zero,
+      charpoly_natDegree_eq_dim]
   exact ⟨fun h ↦ ⟨h.monotone, h.blockTriangular, fun a ↦ (key a).2 (h.card_eq_one_or a)⟩,
     fun h ↦ ⟨h.1, h.2.1, fun a ↦ (key a).1 (h.2.2 a)⟩⟩
 
@@ -224,19 +229,26 @@ theorem exists_orthogonal_isRealSchurForm_charpoly_iff (A : Matrix ι ι ℝ) (p
     (∃ Q ∈ orthogonalGroup ι ℝ, ∃ b : ι → α, IsRealSchurForm (Qᵀ * A * Q) b ∧
       ∀ a, ((Qᵀ * A * Q).toSquareBlock b a).charpoly = p a) ↔
     (∀ a, (p a).Monic ∧ Irreducible (p a)) ∧ A.charpoly = ∏ a, p a := by
+  -- over `ℝ` the unitary group is the orthogonal group and `star Q` is `Qᵀ`
+  have key (b : ι → α) :
+      (∃ Q ∈ orthogonalGroup ι ℝ, (Qᵀ * A * Q).BlockTriangular b ∧
+        ∀ a, ((Qᵀ * A * Q).toSquareBlock b a).charpoly = p a) ↔
+      (∀ a, (p a).Monic ∧ (p a).natDegree = Fintype.card {i // b i = a}) ∧
+        A.charpoly = ∏ a, p a := by
+    simpa only [Subtype.exists, star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial,
+      exists_prop] using exists_unitary_blockTriangular_charpoly_iff A b p
   constructor
   · rintro ⟨Q, hQ, b, hS, hp⟩
     refine ⟨fun a ↦ hp a ▸ ⟨charpoly_monic _, (isRealSchurForm_iff_irreducible.1 hS).2.2 a⟩, ?_⟩
-    exact ((exists_unitary_blockTriangular_charpoly_iff A b p).1
-      ⟨⟨Q, hQ⟩, hS.blockTriangular, hp⟩).2
+    exact ((key b).1 ⟨Q, hQ, hS.blockTriangular, hp⟩).2
   · rintro ⟨hp, hA⟩
     have hsum : ∑ a, (p a).natDegree = Fintype.card ι := by
       rw [← A.charpoly_natDegree_eq_dim, hA, natDegree_prod_of_monic _ _ fun a _ ↦ (hp a).1]
     obtain ⟨b, ⟨hb, hcard⟩, -⟩ := TauCeti.existsUnique_monotone_card_fiber hsum
-    obtain ⟨Q, hQ, hQp⟩ := (exists_unitary_blockTriangular_charpoly_iff A b p).2
+    obtain ⟨Q, hQ, hQT, hQp⟩ := (key b).2
       ⟨fun a ↦ ⟨(hp a).1, by rw [Fintype.card_subtype, hcard]⟩, hA⟩
-    exact ⟨Q, Q.property, b, isRealSchurForm_iff_irreducible.2
-      ⟨hb, hQ, fun a ↦ (congrArg Irreducible (hQp a)).mpr (hp a).2⟩, hQp⟩
+    exact ⟨Q, hQ, b, isRealSchurForm_iff_irreducible.2
+      ⟨hb, hQT, fun a ↦ hQp a ▸ (hp a).2⟩, hQp⟩
 
 /-- **Real Schur form with prescribed block order.** A real matrix `A` is orthogonally similar to a
 real Schur form whose diagonal block at `a` has spectrum `s a` for every `a`, exactly when every
