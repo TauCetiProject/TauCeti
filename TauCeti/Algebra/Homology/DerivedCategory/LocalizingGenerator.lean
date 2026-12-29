@@ -87,10 +87,8 @@ private theorem exists_epi_homologyFunctor_map_localizingClosure
   let E := HomologicalComplex.graded (.up ℤ) fun n ↦ ∐ G n
   have : L.IsClosedUnderColimitsOfShape (Discrete ℤ) :=
     .of_equivalence (Discrete.equivalence Equiv.ulift.{w})
-  have : HasCoproductsOfShape ℤ A :=
-    hasColimitsOfShape_of_equivalence (Discrete.equivalence Equiv.ulift.{w})
-  have : HasExactColimitsOfShape (Discrete ℤ) A :=
-    HasExactColimitsOfShape.of_domain_equivalence A (Discrete.equivalence Equiv.ulift.{w})
+  have := hasCoproducts_shrink.{0, w} (C := A)
+  have := AB4OfSize_shrink.{0, w} A
   refine ⟨Q.obj E, Q.map (K.fromGraded π) ≫ (Q.objObjPreimageIso Y).hom, ?_, fun n ↦ ?_⟩
   · exact L.prop_of_isColimit (isColimitOfPreserves Q
       (HomologicalComplex.isColimitCofanSingleOfDEqZero E fun _ _ ↦ rfl))
@@ -127,10 +125,8 @@ theorem localizingClosure_map_singleFunctor_eq_top
   let D : ℕ ⥤ DerivedCategory A := Functor.ofSequence (X := Nat.rec X fun _ ↦ N) fun n ↦ f _
   have : L.IsClosedUnderColimitsOfShape (Discrete ℕ) :=
     .of_equivalence (Discrete.equivalence Equiv.ulift.{w})
-  have : HasCoproductsOfShape ℕ A :=
-    hasColimitsOfShape_of_equivalence (Discrete.equivalence Equiv.ulift.{w})
-  have : HasExactColimitsOfShape (Discrete ℕ) A :=
-    HasExactColimitsOfShape.of_domain_equivalence A (Discrete.equivalence Equiv.ulift.{w})
+  have := hasCoproducts_shrink.{0, w} (C := A)
+  have := AB4OfSize_shrink.{0, w} A
   -- The telescope map of the sequence is the identity on homology.
   have hD (n : ℤ) : (homologyFunctor A n).map D.telescopeMap = 𝟙 _ := by
     refine (isColimitOfPreserves (homologyFunctor A n) (coproductIsCoproduct D.obj)).hom_ext

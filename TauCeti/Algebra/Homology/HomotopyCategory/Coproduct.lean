@@ -7,7 +7,14 @@ module
 
 public import Mathlib.Algebra.Homology.HomologicalComplexLimits
 public import Mathlib.Algebra.Homology.HomotopyCategory
+public import Mathlib.Algebra.Homology.Localization
 public import TauCeti.Algebra.Homology.Homotopy
+
+public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
+public import Mathlib.CategoryTheory.MorphismProperty.Limits
+public import TauCeti.Algebra.Homology.ShortComplex.Colimit
+import TauCeti.CategoryTheory.Limits.Preserves.NatTrans
+import TauCeti.CategoryTheory.MorphismProperty.Colimits
 
 /-!
 # Coproducts in the homotopy category
@@ -18,6 +25,9 @@ and homotopies between maps out of a coproduct can be chosen on each summand and
 complexes to the homotopy category preserves coproducts, and the homotopy category has all
 coproducts that `C` has (`HomotopyCategory.quotient` preserves colimits of every discrete shape
 `Discrete J` for which `C` has colimits).
+
+If coproducts in an abelian category are exact, homology preserves these coproducts for
+any complex shape. In particular, coproducts of quasi-isomorphisms are quasi-isomorphisms.
 
 A finite biproduct of contractible complexes is contractible
 (`HomologicalComplex.nonempty_homotopy_id_zero_biproduct`), since its image in the homotopy
@@ -79,11 +89,36 @@ instance : HasColimitsOfShape (Discrete J) (HomotopyCategory C c) where
       ⟨⟨⟨_, isColimitOfPreserves (quotient C c) (colimit.isColimit K)⟩⟩⟩
     exact hasColimit_of_iso (Discrete.natIso fun j ↦ Iso.refl _ : G ≅ K ⋙ quotient C c)
 
+section
+
+open MorphismProperty
+
+variable {A : Type u} [Category.{v} A] [Abelian A] [HasColimitsOfShape (Discrete J) A]
+  [HasExactColimitsOfShape (Discrete J) A]
+
+/-- Homology on the homotopy category preserves exact coproducts. -/
+instance (n : ι) : PreservesColimitsOfShape (Discrete J) (homologyFunctor A c n) := by
+  have : PreservesColimitsOfShape (Discrete J) (quotient A c ⋙ homologyFunctor A c n) :=
+    preservesColimitsOfShape_of_natIso (homologyFunctorFactors A c n).symm
+  exact TauCeti.preservesColimitsOfShape_discrete_of_essSurj (quotient A c) _
+
+/-- Exact coproducts preserve quasi-isomorphisms in the homotopy category. -/
+instance : (quasiIso A c).IsStableUnderCoproductsOfShape J := by
+  refine MorphismProperty.IsStableUnderCoproductsOfShape.mk _ J ?_
+  intro X Y _ _ f hf n
+  let H := homologyFunctor A c n
+  exact ((isomorphisms A).inverseImage H).sigmaMap_mem (f := f) fun j ↦ hf j n
+
+end
+
 end HomotopyCategory
 
 namespace HomologicalComplex
 
-/-- **A finite biproduct of contractible complexes is contractible.** -/
+/-- **If coproducts in an abelian category are exact, homology preserves these coproducts for
+any complex shape. In particular, coproducts of quasi-isomorphisms are quasi-isomorphisms.
+
+A finite biproduct of contractible complexes is contractible.** -/
 theorem nonempty_homotopy_id_zero_biproduct {J : Type*} [Finite J]
     (F : J → HomologicalComplex C c) [HasBiproduct F]
     (h : ∀ j, Nonempty (Homotopy (𝟙 (F j)) 0)) : Nonempty (Homotopy (𝟙 (⨁ F)) 0) := by

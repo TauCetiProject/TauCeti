@@ -92,7 +92,7 @@ theorem prop_obj_zero_of_trW_telescopeMap [HasCoproductsOfShape ℕ C] (P : Obje
     {D : ℕ ⥤ C} (hD : ∀ n : ℕ, P.trW (D.map (homOfLE (n.le_add_right 1))))
     (hTel : P.trW D.telescopeMap) :
     P (D.obj 0) := by
-  have := P.isClosedUnderIsomorphisms_of_isClosedUnderCoproducts_nat
+  have := P.isClosedUnderIsomorphisms_of_isClosedUnderCoproducts ℕ
   let K : ℕ ⥤ C := (Functor.const ℕ).obj (D.obj 0)
   -- The morphism from the constant sequence `K` to `D` has its cone in `P`.
   let a : ∐ K.obj ⟶ ∐ D.obj := Limits.Sigma.map fun n ↦ D.map (homOfLE n.zero_le)

@@ -67,20 +67,21 @@ variable [TauCeti.HasKInjectiveResolutions C] {J : Type w'} [HasColimitsOfShape 
 
 /-- The derived category of an abelian category with K-injective resolutions has the coproducts
 which exist in the abelian category: it is a reflective subcategory of the homotopy category. -/
-local instance hasKInjectiveCoproducts : HasColimitsOfShape (Discrete J) (DerivedCategory C) :=
+private local instance hasKInjectiveCoproducts :
+    HasColimitsOfShape (Discrete J) (DerivedCategory C) :=
   have : Reflective (TauCeti.kInjectiveReplacement C) :=
     { L := Qh, adj := TauCeti.kInjectiveReplacementAdjunction C }
   hasColimitsOfShape_of_reflective (TauCeti.kInjectiveReplacement C)
 
 /-- A coproduct in the derived category is represented by the degreewise coproduct of
 complexes. -/
-local instance preservesKInjectiveCoproducts :
+private local instance preservesKInjectiveCoproducts :
     PreservesColimitsOfShape (Discrete J) (Q : CochainComplex C ℤ ⥤ DerivedCategory C) :=
   have := (TauCeti.kInjectiveReplacementAdjunction C).leftAdjoint_preservesColimits
   preservesColimitsOfShape_of_natIso (quotientCompQhIso C)
 
 /-- Placing objects in degree `n` preserves coproducts. -/
-local instance preservesKInjectiveSingle (n : ℤ) :
+private local instance preservesKInjectiveSingle (n : ℤ) :
     PreservesColimitsOfShape (Discrete J) (singleFunctor C n) :=
   preservesColimitsOfShape_of_natIso (singleFunctorIsoCompQ C n).symm
 
@@ -132,30 +133,6 @@ section
 variable {J : Type w'} [HasColimitsOfShape (Discrete J) C]
   [HasExactColimitsOfShape (Discrete J) C]
 
-/-- Homology on the homotopy category preserves exact coproducts. -/
-instance (n : ℤ) : PreservesColimitsOfShape (Discrete J)
-    (HomotopyCategory.homologyFunctor C (.up ℤ) n) where
-  preservesColimit {G} := by
-    let H := HomotopyCategory.quotient C (.up ℤ)
-    let K : Discrete J ⥤ CochainComplex C ℤ := Discrete.functor fun j ↦ H.objPreimage (G.obj ⟨j⟩)
-    let e : K ⋙ H ≅ G := Discrete.natIso fun j ↦ H.objObjPreimageIso (G.obj j)
-    have : PreservesColimitsOfShape (Discrete J)
-        (H ⋙ HomotopyCategory.homologyFunctor C (.up ℤ) n) :=
-      preservesColimitsOfShape_of_natIso (HomotopyCategory.homologyFunctorFactors C (.up ℤ) n).symm
-    have : PreservesColimit (K ⋙ H) (HomotopyCategory.homologyFunctor C (.up ℤ) n) :=
-      TauCeti.preservesColimit_comp_of_preservesColimit H _
-    exact preservesColimit_of_iso_diagram _ e
-
-/-- Exact coproducts preserve quasi-isomorphisms in the homotopy category. -/
-instance : (HomotopyCategory.quasiIso C (.up ℤ)).IsStableUnderCoproductsOfShape J := by
-  refine MorphismProperty.IsStableUnderCoproductsOfShape.mk _ J ?_
-  intro X Y _ _ f hf n
-  let H := HomotopyCategory.homologyFunctor C (.up ℤ) n
-  have (j : J) : IsIso (H.map (f j)) := hf j n
-  have h := TauCeti.sigmaComparison_map_sigmaMap H f
-  rw [← (IsIso.inv_comp_eq _).2 h.symm]
-  infer_instance
-
 /-- The derived category has the exact coproducts of the abelian category. -/
 instance : HasColimitsOfShape (Discrete J) (DerivedCategory C) :=
   Localization.hasCoproductsOfShape_of_hasRightCalculusOfFractions
@@ -177,16 +154,10 @@ instance (n : ℤ) : PreservesColimitsOfShape (Discrete J) (singleFunctor C n) :
 
 /-- The homology functors of the derived category preserve exact coproducts. -/
 instance (n : ℤ) :
-    PreservesColimitsOfShape (Discrete J) (homologyFunctor C n) where
-  preservesColimit {G} := by
-    -- represent the diagram by complexes, and compute its coproduct degreewise
-    let K : Discrete J ⥤ CochainComplex C ℤ := Discrete.functor fun j ↦ Q.objPreimage (G.obj ⟨j⟩)
-    let e : K ⋙ Q ≅ G := Discrete.natIso fun j ↦ Q.objObjPreimageIso (G.obj j)
-    have : PreservesColimitsOfShape (Discrete J) (Q ⋙ homologyFunctor C n) :=
-      preservesColimitsOfShape_of_natIso (homologyFunctorFactors C n).symm
-    have : PreservesColimit (K ⋙ Q) (homologyFunctor C n) :=
-      TauCeti.preservesColimit_comp_of_preservesColimit Q _
-    exact preservesColimit_of_iso_diagram _ e
+    PreservesColimitsOfShape (Discrete J) (homologyFunctor C n) := by
+  have : PreservesColimitsOfShape (Discrete J) (Q ⋙ homologyFunctor C n) :=
+    preservesColimitsOfShape_of_natIso (homologyFunctorFactors C n).symm
+  exact TauCeti.preservesColimitsOfShape_discrete_of_essSurj Q _
 
 end
 
