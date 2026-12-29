@@ -160,34 +160,20 @@ private theorem sum_mul_inner_eq_zero {ι : Type*} [Fintype ι] {e : Orthonormal
   linarith
 
 omit [FiniteDimensional ℝ V] [CompleteSpace V] in
-/-- The norm of an operator with an orthonormal eigenbasis is at most the largest absolute value of
-an eigenvalue. -/
-private theorem exists_norm_le_abs {ι : Type*} [Fintype ι] [Nonempty ι] {e : OrthonormalBasis ι ℝ V}
-    {μ : ι → ℝ} (he : ∀ i, A (e i) = μ i • e i) : ∃ i, ‖A‖ ≤ |μ i| ∧ ∀ j, |μ j| ≤ |μ i| := by
-  obtain ⟨i, hi⟩ := Finite.exists_max fun i ↦ |μ i|
-  exact ⟨i, e.opNorm_le_of_eigenbasis he (abs_nonneg _) hi, hi⟩
-
-omit [FiniteDimensional ℝ V] [CompleteSpace V] in
-/-- A nonzero operator lives on a nonzero space. -/
-private theorem nonempty_of_ne_zero {ι : Type*} [Fintype ι] (e : OrthonormalBasis ι ℝ V)
-    (hA : A ≠ 0) : Nonempty ι := by
-  by_contra h
-  rw [not_nonempty_iff] at h
-  exact hA (ContinuousLinearMap.coe_injective (e.toBasis.ext fun i ↦ h.elim i))
-
-omit [FiniteDimensional ℝ V] [CompleteSpace V] in
 /-- If `B` is close to `A / ‖A‖`, the sum in the first order condition is positive. -/
 private theorem sum_mul_inner_pos {ι : Type*} [Fintype ι] {e : OrthonormalBasis ι ℝ V}
     {μ : ι → ℝ} (he : ∀ i, A (e i) = μ i • e i) (hA0 : A ≠ 0)
     (hB : Fintype.card ι * ‖B - ‖A‖⁻¹ • A‖ < 1) :
     0 < ∑ i, Real.sinh (2 * μ i) * ⟪e i, B (e i)⟫_ℝ := by
-  have : Nonempty ι := nonempty_of_ne_zero e hA0
-  obtain ⟨j, hj, hmax⟩ := exists_norm_le_abs he
+  obtain ⟨x, hx⟩ := ContinuousLinearMap.exists_ne_zero hA0
+  have : Nontrivial V := nontrivial_of_ne _ _ hx
+  obtain ⟨j, hj, hmax⟩ := e.exists_opNorm_eq_of_eigenbasis he
+  simp only [Real.norm_eq_abs] at hj hmax
   have hn : 0 < ‖A‖ := norm_pos_iff.2 hA0
   set D := B - ‖A‖⁻¹ • A with hD
   set s : ι → ℝ := fun i ↦ Real.sinh (2 * μ i)
   have hsj : 0 < |s j| := abs_pos.2 <| Real.sinh_ne_zero.2 <|
-    mul_ne_zero two_ne_zero (abs_pos.1 (hn.trans_le hj))
+    mul_ne_zero two_ne_zero (abs_pos.1 (hj ▸ hn))
   have hs (i) : |s i| ≤ |s j| := by
     simpa only [s, Real.abs_sinh, abs_mul, Real.sinh_le_sinh] using
       mul_le_mul_of_nonneg_left (hmax i) (abs_nonneg 2)
@@ -214,7 +200,7 @@ private theorem sum_mul_inner_pos {ι : Type*} [Fintype ι] {e : OrthonormalBasi
     _ ≤ |s j| * (‖A‖⁻¹ * |μ j|) - Fintype.card ι * (|s j| * ‖D‖) := by
       have : 1 ≤ ‖A‖⁻¹ * |μ j| := by
         rw [← inv_mul_cancel₀ hn.ne']
-        exact mul_le_mul_of_nonneg_left hj (inv_nonneg.2 hn.le)
+        exact mul_le_mul_of_nonneg_left hj.le (inv_nonneg.2 hn.le)
       nlinarith
     _ ≤ ∑ i, |s i| * (‖A‖⁻¹ * |μ i|) - Fintype.card ι * (|s j| * ‖D‖) :=
       sub_le_sub_right (Finset.single_le_sum (f := fun i ↦ |s i| * (‖A‖⁻¹ * |μ i|))
@@ -240,8 +226,10 @@ private theorem norm_le_size {k : (V →L[ℝ] V)ˣ} (hk : k ∈ unitarySubgroup
   rcases eq_or_ne A 0 with rfl | hA0
   · rw [hsize, norm_zero]
     positivity
-  have := nonempty_of_ne_zero e hA0
-  obtain ⟨j, hj, -⟩ := exists_norm_le_abs he
+  obtain ⟨x, hx⟩ := ContinuousLinearMap.exists_ne_zero hA0
+  have : Nontrivial V := nontrivial_of_ne _ _ hx
+  obtain ⟨j, hj, -⟩ := e.exists_opNorm_eq_of_eigenbasis he
+  rw [Real.norm_eq_abs] at hj
   have hexp (C : V →L[ℝ] V) {c : ℝ} (hc : C (e j) = c • e j) :
       1 + 2 * c ≤ ‖exp C (e j)‖ ^ 2 := by
     have h : ‖exp C (e j)‖ = Real.exp c := by

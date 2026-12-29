@@ -24,6 +24,7 @@ at level `α` keeps the coordinates of index `i` with `α ≤ ‖d i‖` and kil
 * `OrthonormalBasis.repr_pow_apply_of_eigenbasis`: in an orthonormal eigenbasis, the coordinates
   of `(T ^ k) x` are those of `x` scaled by `d i ^ k`.
 * `OrthonormalBasis.opNorm_le_of_eigenbasis`: `‖T‖` is at most any bound for the `‖d i‖`.
+* `OrthonormalBasis.exists_opNorm_eq_of_eigenbasis`: `‖T‖` is the largest of the `‖d i‖`.
 * `OrthonormalBasis.repr_starProjection_eigenspace_apply_of_eigenbasis`: in an orthonormal
   eigenbasis, the projection onto the eigenspace of `λ` keeps the coordinates of index `i` with
   `d i = λ` and kills the others.
@@ -79,6 +80,15 @@ theorem opNorm_le_of_eigenbasis (b : OrthonormalBasis ι 𝕜 E) {T : E →L[�
   rw [← T.coe_coe, b.repr_apply_of_eigenbasis (T : E →ₗ[𝕜] E) hbd, norm_mul, mul_pow]
   gcongr
   exact hC i
+
+/-- The norm of an operator with an orthonormal eigenbasis is the largest modulus of an
+eigenvalue. -/
+theorem exists_opNorm_eq_of_eigenbasis [Nontrivial E] (b : OrthonormalBasis ι 𝕜 E) {T : E →L[𝕜] E}
+    {d : ι → 𝕜} (hbd : ∀ i, T (b i) = d i • b i) : ∃ i, ‖T‖ = ‖d i‖ ∧ ∀ j, ‖d j‖ ≤ ‖d i‖ := by
+  have : Nonempty ι := b.toBasis.index_nonempty
+  obtain ⟨i, hi⟩ := Finite.exists_max fun i ↦ ‖d i‖
+  refine ⟨i, (b.opNorm_le_of_eigenbasis hbd (norm_nonneg _) hi).antisymm ?_, hi⟩
+  simpa [hbd, norm_smul] using T.unit_le_opNorm (b i) (b.norm_eq_one i).le
 
 /-- In an orthonormal eigenbasis `b` of `T`, with `T (b i) = d i • b i`, the orthogonal projection
 onto the eigenspace of `λ` keeps the coordinates of index `i` with `d i = λ` and kills the

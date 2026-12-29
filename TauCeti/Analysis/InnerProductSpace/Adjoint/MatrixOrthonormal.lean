@@ -93,6 +93,7 @@ theorem toMatrixOrthonormal_mem_unitary_iff {A : E →L[𝕜] E} :
   simp only [Unitary.mem_iff, ← map_star, ← map_mul, EmbeddingLike.map_eq_one_iff]
 
 /-- An operator is self-adjoint exactly when its matrix in an orthonormal basis is Hermitian. -/
+@[simp]
 theorem isHermitian_toMatrixOrthonormal_iff {A : E →L[𝕜] E} :
     (toMatrixOrthonormal b A).IsHermitian ↔ IsSelfAdjoint A := by
   rw [Matrix.isHermitian_iff_isSelfAdjoint, isSelfAdjoint_iff, isSelfAdjoint_iff, ← map_star,
@@ -100,6 +101,7 @@ theorem isHermitian_toMatrixOrthonormal_iff {A : E →L[𝕜] E} :
 
 /-- An operator on a real space is self-adjoint exactly when its matrix in an orthonormal basis is
 symmetric. -/
+@[simp]
 theorem isSymm_toMatrixOrthonormal_iff {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
     [FiniteDimensional ℝ V] [CompleteSpace V] (b : OrthonormalBasis ι ℝ V) {A : V →L[ℝ] V} :
     (toMatrixOrthonormal b A).IsSymm ↔ IsSelfAdjoint A := by
