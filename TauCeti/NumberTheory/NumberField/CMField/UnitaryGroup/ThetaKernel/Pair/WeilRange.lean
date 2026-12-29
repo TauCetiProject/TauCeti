@@ -20,6 +20,20 @@ any source point, the theta kernel is integrable for the quotient measure induce
 left-invariant measure on the target group that is finite on compact sets. Its integral is a
 continuous linear form of the datum. In Weil’s range, this gives the integral side of the
 Siegel–Weil formula comparing it with the sum of Lagrangian zero terms.
+
+## Attribution
+
+The integrability argument follows `New.SiegelWeil.integrable_theta_splitWeil` in
+`grh/src/Lib/SiegelWeil/Formula/WeilRange.lean`
+(https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207,
+Apache 2.0, Copyright 2026 Anthropic, PBC). Here the theta functional can be any continuous
+linear form invariant under the rational vectors, the Weil characters `a` and `b` are arbitrary,
+and the source point `g` can be any adelic source point.
+
+## References
+
+* A. Weil, *Sur la formule de Siegel dans la théorie des groupes classiques*,
+  Acta Math. 113 (1965), 1–87.
 -/
 
 public section
