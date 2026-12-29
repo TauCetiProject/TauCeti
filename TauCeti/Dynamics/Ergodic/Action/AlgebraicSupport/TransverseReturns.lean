@@ -84,7 +84,7 @@ theorem exists_transverse_returns_tendsto_one_notMem
   have hμ (u) : MeasurePreserving (f u • ·) μ μ := measurePreserving_smul (f u) μ
   obtain ⟨r, hr, hcorr⟩ := h.exists_transverse_correction hρ
   have hcont : Continuous f :=
-    (continuous_linearExp hρ.isInducing B.continuous h.mem).subtype_mk hmem
+    (hρ.isInducing.continuous_linearExp B.continuous h.mem).subtype_mk hmem
   obtain ⟨ε, hε, hpair⟩ :=
     exists_pos_measure_set_simultaneous_visits (R := 1)
       ((hcont.measurable.comp measurable_fst).smul measurable_snd) hμ 2 hr
@@ -102,7 +102,7 @@ theorem exists_transverse_returns_tendsto_one_notMem
   intro V hv
   obtain ⟨a, haH, ⟨θ, ht, hi, hc⟩, hnot, haz⟩ := hret _ (hcorr V hv) S hS hproper
   obtain ⟨u, hu, hgood, hx, hy⟩ := hA _ haz _ hz θ ht hi _
-    (TauCeti.ae_linearExp_mul_notMem_of_isAlgebraicSet hρ.injective h.mem hS hnot)
+    (TauCeti.ae_linearExp_mul_notMem_of_isAlgebraicSet h.mem hS hnot)
   simp only [f, Subgroup.mk_smul] at hx hy
   obtain ⟨hv', he⟩ := hc u hu
   refine ⟨_, hv', ?_, ?_, (hp _).mp he, _, hsub hy, ?_⟩

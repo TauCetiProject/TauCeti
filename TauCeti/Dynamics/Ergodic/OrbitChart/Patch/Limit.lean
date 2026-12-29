@@ -10,19 +10,20 @@ public import TauCeti.Dynamics.Ergodic.OrbitChart.Patch.Volume
 import TauCeti.Dynamics.Ergodic.Action.Map
 public import TauCeti.Geometry.Lie.Subgroup.OrbitPatch.Convergence
 public import TauCeti.MeasureTheory.Measure.Vague.Symmetries
-import TauCeti.MeasureTheory.Group.Action
 import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
-import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 
 /-!
 # Tangent spaces from vague limits of orbit measures
 
-Suppose tangent frames and base points converge in a closed linear embedding.
-Let the measures have a regular vague limit on a locally compact Hausdorff space.
+Suppose the representation induces the topology of the group.
+Let the measures have a regular vague limit on a locally compact space.
 If each limiting direction comes from symmetries along a frequent set of indices,
 it is tangent to the connected stabilizer of the limit measure.
+
+For the orbit and rank conclusions, suppose the action space is Hausdorff,
+the representation is a closed embedding, and the frames and base points converge.
 In addition to these translation symmetries, suppose that for each positive radius
 the corresponding patches have a strictly positive lower mass bound on a frequent
 set of indices. The bound can depend on the radius and is uniform over that set.
@@ -53,11 +54,11 @@ namespace MeasureTheory.HasVagueLimit
 variable [MeasurableSpace X] [BorelSpace X] [LocallyCompactSpace X]
   {μ : ι → Measure X} {ν : Measure X} [ν.Regular] [IsTopologicalGroup G]
 
-/-- The connected stabilizer of the vague limit contains the exponential line
-in each limiting direction when the corresponding translations frequently
-preserve the measures. -/
+/-- Suppose the representation induces the topology of the group. If the corresponding
+translations frequently preserve the measures, each limiting direction is tangent to
+the connected stabilizer of the vague limit. -/
 theorem mem_linearTangent {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
-    {F : ι → E →L[ℝ] R} {B : E →L[ℝ] R} (hv : HasVagueLimit μ l ν) (hρ : IsEmbedding ρ)
+    {F : ι → E →L[ℝ] R} {B : E →L[ℝ] R} (hv : HasVagueLimit μ l ν) (hρ : IsInducing ρ)
     (ht : ∀ w, Tendsto (fun i ↦ F i w) l (𝓝 (B w)))
     (hm : ∀ z, ∀ᶠ i in l, F i z ∈ linearTangent ρ ⊤)
     (hp : ∀ z, ∃ᶠ i in l, MeasurePreserving (linearExp ρ (F i z) • ·) (μ i) (μ i))
@@ -67,15 +68,23 @@ theorem mem_linearTangent {E : Type*} [SeminormedAddCommGroup E] [NormedSpace �
     (linearTangent ρ ⊤).isClosed_of_finiteDimensional.mem_of_tendsto
       (ht w) (hm w)
   let f (w) := linearExp ρ (B w)
-  have hf : Continuous f := TauCeti.continuous_linearExp hρ.isInducing B.continuous hb
+  have hf : Continuous f := hρ.continuous_linearExp B.continuous hb
   have hfH (w) : f w ∈ ν.smulStabilizer G :=
     Measure.mem_smulStabilizer.mpr
-      (hv.measurePreserving_smul (hρ.isInducing.tendsto_linearExp (ht w) (hm w)) (hp w))
+      (hv.measurePreserving_smul (hρ.tendsto_linearExp (ht w) (hm w)) (hp w))
+  -- The lift at zero can be a nontrivial element of the kernel.
+  let u (w : E) := f w * (f 0)⁻¹
+  have hu : Continuous u := hf.mul continuous_const
+  have huH (w) : u w ∈ ν.smulStabilizer G :=
+    (ν.smulStabilizer G).mul_mem (hfH w) ((ν.smulStabilizer G).inv_mem (hfH 0))
   apply mem_linearTangent_iff.mpr
   intro t
   rw [← map_smul, Measure.connectedSMulStabilizer_def]
-  exact ⟨f (t • z), Subgroup.mem_ambientConnectedComponentOfOne_of_continuous hf hfH
-    (x₀ := 0) (by simp [f, linearExp_zero hρ.injective]) (t • z), map_linearExp (hb (t • z))⟩
+  refine ⟨u (t • z), Subgroup.mem_ambientConnectedComponentOfOne_of_continuous hu huH
+    (x₀ := 0) (mul_inv_cancel _) (t • z), ?_⟩
+  dsimp only [u, f]
+  rw [map_mul, map_inv, map_linearExp (hb (t • z)), map_linearExp (hb 0),
+    map_zero, TauCeti.expUnit_zero, inv_one, mul_one]
 
 /-- Assume the translations in each direction frequently preserve the measures.
 Assume also that for each positive radius, the patch masses have a strictly positive
@@ -97,37 +106,26 @@ theorem measure_orbit_pos_and_range_eq_linearTangent [T2Space X]
   let H := ν.connectedSMulStabilizer G
   have hH : IsClosed (H : Set G) := ν.isClosed_connectedSMulStabilizer_of_regular G
   have hb (z) : B z ∈ linearTangent ρ H :=
-    hv.mem_linearTangent hρ.isEmbedding (fun w ↦ ht.eval_const w)
+    hv.mem_linearTangent hρ.isInducing (fun w ↦ ht.eval_const w)
       (fun w ↦ hm.mono fun _ hi ↦ hi w) hp z
   have hpos (r : ℝ) (hr : 0 < r) : 0 < ν (ρ.expPatch B x (closedBall 0 r)) := by
-    have hc : Continuous (fun z ↦ linearExp ρ (B z) • x) :=
-      (TauCeti.continuous_linearExp hρ.isInducing B.continuous hb).smul continuous_const
     obtain ⟨c, hc', hc''⟩ := hl r hr
-    have hcmp : IsCompact (ρ.expPatch B x (closedBall 0 r)) := by
-      rw [MonoidHom.expPatch_def]
-      exact (isCompact_closedBall _ _).image hc
+    have hcmp : IsCompact (ρ.expPatch B x (closedBall 0 r)) :=
+      hρ.isInducing.isCompact_expPatch B.continuous hb (isCompact_closedBall _ _)
     refine hc'.trans_le ((le_limsup_of_frequently_le hc'').trans
       (hv.limsup_measure_le_of_eventually_subset hcmp ?_))
     exact fun _ ho hs ↦
       hρ.isInducing.eventually_expPatch_subset ht hy hm (isCompact_closedBall _ _) ho hs
-  have hsub (r : ℝ) : ρ.expPatch B x (closedBall 0 r) ⊆ orbit H x := by
-    rw [MonoidHom.expPatch_def]
-    rintro _ ⟨z, _, rfl⟩
-    exact ⟨⟨_, linearExp_mem hρ.injective (hb z)⟩, rfl⟩
-  have h₁ := (hpos 1 one_pos).trans_le (measure_mono (hsub 1))
+  have hsub : ρ.expPatch B x (closedBall 0 1) ⊆ orbit H x :=
+    hρ.injective.expPatch_subset_orbit (fun z _ ↦ hb z)
   have := hρ.isEmbedding.secondCountableTopology
   have := hρ.locallyCompactSpace
   have : SigmaCompactSpace H := hH.sigmaCompactSpace
   have horb : IsSigmaCompact (orbit H x) :=
     (continuous_id.smul continuous_const).isSigmaCompact_orbit
-  have := SMulInvariantMeasure.restrict (G := H) (μ := ν) horb.measurableSet
-    (fun g ↦ by rw [preimage_smul, smul_orbit])
   have : SigmaFinite (ν.restrict (orbit H x)) := horb.sigmaFinite_restrict
-  refine ⟨h₁, hρ.range_eq_linearTangent_of_expPatch_pos (μ := ν.restrict (orbit H x))
-    (x := x) hH hb ?_⟩
-  intro r hr
-  rw [Measure.restrict_apply' horb.measurableSet, inter_eq_self_of_subset_left (hsub r)]
-  exact hpos r hr
+  exact ⟨(hpos 1 one_pos).trans_le (measure_mono hsub),
+    hρ.range_eq_linearTangent_of_expPatch_pos (μ := ν) (x := x) hH hb hpos⟩
 
 /-- Consider translates of an invariant measure on an orbit of positive mass.
 Suppose the base points and frames converge and the orbit map at the limiting
@@ -144,14 +142,14 @@ theorem measure_orbit_pos_and_range_eq_linearTangent_of_bounded_frameChange_det 
     (hy : Tendsto (fun i ↦ g i • x₀) l (𝓝 x)) (ht : Tendsto F l (𝓝 B))
     {Q : ι → R →L[ℝ] (Fin k → ℝ)} {N : ℝ≥0}
     (hN : ∃ᶠ i in l, IsTangentFrame ρ (H.map (MulAut.conj (g i)).toMonoidHom) (F i) (Q i) ∧
-      ‖Q i‖ ≤ N ∧ |(ρ.frameChange D (g i) (Q i)).det| ≤ N) :
+      ‖Q i‖ ≤ N ∧ |(ρ.frameChange D.toLinearMap (g i) (Q i).toLinearMap).det| ≤ N) :
     0 < ν (orbit (ν.connectedSMulStabilizer G) x) ∧
       LinearMap.range B.toLinearMap = linearTangent ρ (ν.connectedSMulStabilizer G) := by
   have : DiscreteTopology (stabilizer (ν.connectedSMulStabilizer G) x) := by
     rw [← stabilizer_subgroupOf]
     infer_instance
   let S := {i | IsTangentFrame ρ (H.map (MulAut.conj (g i)).toMonoidHom) (F i) (Q i) ∧
-    ‖Q i‖ ≤ N ∧ |(ρ.frameChange D (g i) (Q i)).det| ≤ N}
+    ‖Q i‖ ≤ N ∧ |(ρ.frameChange D.toLinearMap (g i) (Q i).toLinearMap).det| ≤ N}
   have : (l ⊓ 𝓟 S).NeBot := hN.neBot'
   have hs : ∀ᶠ i in l ⊓ 𝓟 S, i ∈ S := mem_inf_of_right (mem_principal_self _)
   refine (hv.mono (inf_le_left (a := l) (b := 𝓟 S))).measure_orbit_pos_and_range_eq_linearTangent

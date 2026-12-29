@@ -172,17 +172,17 @@ theorem map_linearExp (hv : v ∈ linearTangent ρ H) :
     ρ (linearExp ρ v) = TauCeti.expUnit v := by
   rw [linearExp_def]
   apply Function.invFun_eq
-  obtain ⟨g, _, he⟩ := mem_linearTangent_iff.mp hv 1
-  rw [one_smul] at he
-  exact ⟨g, he⟩
+  exact MonoidHom.mem_range.mp (Subgroup.map_le_range ρ H
+    (Subgroup.expUnit_mem_of_mem_linearLieAlgebra
+      (mem_linearLieAlgebra_iff.mpr (mem_linearTangent_iff.mp hv))))
 
 include hρ in
 /-- For an injective representation, a tangent vector exponentiates to an element of the
 subgroup. -/
 theorem linearExp_mem (hv : v ∈ linearTangent ρ H) :
     linearExp ρ v ∈ H := by
-  obtain ⟨g, hg, he⟩ := mem_linearTangent_iff.mp hv 1
-  rw [one_smul] at he
+  obtain ⟨g, hg, he⟩ := Subgroup.expUnit_mem_of_mem_linearLieAlgebra (G := H.map ρ) (x := v)
+    (mem_linearLieAlgebra_iff.mpr (mem_linearTangent_iff.mp hv))
   rwa [linearExp_eq_of_map_eq_expUnit hρ he]
 
 include hρ in
@@ -209,7 +209,7 @@ theorem _root_.Topology.IsInducing.tendsto_linearExp [TopologicalSpace G] (hρ :
 
 /-- The lifted exponential is continuous on any continuous family of tangent vectors
 of a subgroup if the representation induces the topology. -/
-theorem continuous_linearExp [TopologicalSpace G] (he : IsInducing ρ)
+theorem _root_.Topology.IsInducing.continuous_linearExp [TopologicalSpace G] (he : IsInducing ρ)
     {Z : Type*} [TopologicalSpace Z]
     {f : Z → R} (hf : Continuous f) (hm : ∀ z, f z ∈ linearTangent ρ H) :
     Continuous (fun z ↦ linearExp ρ (f z)) :=

@@ -11,8 +11,9 @@ public import TauCeti.Geometry.Lie.Subgroup.TangentFrame.FrameChange
 /-!
 # Translation of exponential patches
 
-For an injective representation, changing coordinates between conjugate tangent
-frames takes every exponential patch to its translate.
+Suppose that conjugation by `g` maps `H` into `K` and the representation is injective.
+In the target coordinates, the image of each parameter set defines the translate
+by `g` of the original exponential patch.
 -/
 
 public section
@@ -27,19 +28,20 @@ variable {G R X : Type*}
 namespace Subgroup.IsTangentFrame
 
 variable [Group G] {k m : ℕ} [NormedRing R] [NormedAlgebra ℝ R] [FiniteDimensional ℝ R]
-  [TopologicalSpace G] {ρ : G →* Rˣ} {H : Subgroup G}
+  [TopologicalSpace G] {ρ : G →* Rˣ} {H K : Subgroup G}
   {B : (Fin k → ℝ) →L[ℝ] R} {P : R →L[ℝ] (Fin k → ℝ)}
   {D : (Fin m → ℝ) →L[ℝ] R} {Q : R →L[ℝ] (Fin m → ℝ)}
   (h : IsTangentFrame ρ H B P) {g : G}
-  (h' : IsTangentFrame ρ (H.map (MulAut.conj g).toMonoidHom) D Q)
+  (h' : IsTangentFrame ρ K D Q) (hle : H.map (MulAut.conj g).toMonoidHom ≤ K)
 
-include h h'
+include h h' hle
 
 /-- A change of coordinates sends each exponential patch to its translate. -/
 theorem expPatch_frameChange [MulAction G X] (hρ : Function.Injective ρ)
     (x : X) (A : Set (Fin k → ℝ)) :
-    ρ.expPatch D (g • x) (ρ.frameChange B g Q '' A) = (g • ·) '' ρ.expPatch B x A := by
+    ρ.expPatch D (g • x) (ρ.frameChange B.toLinearMap g Q.toLinearMap '' A) =
+      (g • ·) '' ρ.expPatch B x A := by
   rw [MonoidHom.expPatch_def, MonoidHom.expPatch_def, image_image, image_image]
-  simp only [h.linearExp_frameChange h' hρ, mul_smul, inv_smul_smul]
+  simp only [h.linearExp_frameChange h' hle hρ, mul_smul, inv_smul_smul]
 
 end Subgroup.IsTangentFrame

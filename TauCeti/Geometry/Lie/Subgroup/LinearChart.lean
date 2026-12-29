@@ -131,7 +131,7 @@ variable [TopologicalSpace G]
 /-- For a topological embedding `ρ`, the subgroup exponential is continuous. -/
 theorem continuous_tangentExp (H : Subgroup G) (hρ : Topology.IsEmbedding ρ) :
     Continuous (H.tangentExp hρ.injective) :=
-  (TauCeti.continuous_linearExp hρ.isInducing continuous_subtypeVal
+  (hρ.isInducing.continuous_linearExp continuous_subtypeVal
     (fun v : linearTangent ρ H ↦ v.property)).subtype_mk _
 
 /-- For a closed embedding and a closed subgroup, the subgroup exponential maps

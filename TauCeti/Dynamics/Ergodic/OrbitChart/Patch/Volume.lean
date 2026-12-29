@@ -34,7 +34,7 @@ Otherwise all patches of positive radius have infinite mass.
 
 public section
 
-open TopologicalSpace Set Filter Topology NormedSpace Metric MeasureTheory MulAction TauCeti
+open Set Filter Topology NormedSpace Metric MeasureTheory MulAction TauCeti
 open scoped NNReal ENNReal
 
 attribute [local instance] TauCeti.normedAlgebraRatOfReal
@@ -48,26 +48,6 @@ variable {k : ℕ} {G R X : Type*} [Group G] [NormedRing R] [NormedAlgebra ℝ R
   (h : IsTangentFrame ρ H B P) {g : G}
   (h' : IsTangentFrame ρ (H.map (MulAut.conj g).toMonoidHom) D Q)
   [MeasurableSpace X] {x : X} {μ : Measure X}
-
-omit [MeasurableSpace X] in
-include h in
-private theorem IsTangentFrame.exists_expPatch_cover (hρ : IsClosedEmbedding ρ) (x : X)
-    {A : Set (Fin k → ℝ)} (ha : A ∈ 𝓝 0) :
-    ∃ f : ℕ → H, orbit H x ⊆ ⋃ n, (f n • ·) ⁻¹' ρ.expPatch B x A := by
-  have := hρ.isInducing.isTopologicalGroup ρ
-  have := hρ.isEmbedding.secondCountableTopology
-  have : SecondCountableTopology H := inferInstanceAs (SecondCountableTopology (H : Set G))
-  obtain ⟨r, hr, hsub⟩ := nhds_basis_closedBall.mem_iff.mp ha
-  refine ⟨denseSeq H, ?_⟩
-  rintro _ ⟨a, rfl⟩
-  have ht : Tendsto (· * a) (𝓝 a⁻¹) (𝓝 1) := by
-    simpa using (continuous_mul_const a).tendsto a⁻¹
-  obtain ⟨n, z, hz, he⟩ := (denseRange_denseSeq H).mem_nhds (ht (h.image_mem_nhds_one hρ hr))
-  refine mem_iUnion.mpr ⟨n, ?_⟩
-  rw [mem_preimage]
-  dsimp only at he
-  rw [← mul_smul, ← he]
-  exact MonoidHom.mem_expPatch_iff.mpr ⟨z, hsub hz, rfl⟩
 
 include h in
 /-- For an invariant measure, each coordinate neighborhood of zero gives a patch
@@ -103,9 +83,9 @@ private theorem frameChange_estimate (hρ : IsEmbedding ρ) {K : ℝ≥0} {r : �
     (μ : Measure X) [SFinite μ] [SMulInvariantMeasure H X μ] :
     (μ (ρ.expPatch B x (closedBall 0 r)) * volume (closedBall (0 : Fin k → ℝ) r)) /
       ((K : ℝ≥0∞) ^ k * (K : ℝ≥0∞) ^ k * volume (closedBall (0 : Fin k → ℝ) (K * r))) ≤
-        ENNReal.ofReal |(ρ.frameChange B g Q).det| *
+        ENNReal.ofReal |(ρ.frameChange B.toLinearMap g Q.toLinearMap).det| *
           μ.map (g • ·) (ρ.expPatch D (g • x) (closedBall 0 (K * r))) := by
-  let T := ρ.frameChange B g Q
+  let T := ρ.frameChange B.toLinearMap g Q.toLinearMap
   have ht : T ⁻¹' closedBall 0 r ∈ 𝓝 0 :=
     T.continuous_of_finiteDimensional.continuousAt
       (by rw [map_zero]; exact closedBall_mem_nhds _ hr)
@@ -119,8 +99,8 @@ private theorem frameChange_estimate (hρ : IsEmbedding ρ) {K : ℝ≥0} {r : �
   have hp' (z) : MeasurePreserving (linearExp ρ (D z) • ·) (μ.map (g • ·)) (μ.map (g • ·)) :=
     measurePreserving_smul
       (⟨_, h'.linearExp_mem hρ.injective z⟩ : H.map (MulAut.conj g).toMonoidHom) _
-  have hcont := TauCeti.continuous_linearExp hρ.isInducing B.continuous h.mem
-  have hcont' := TauCeti.continuous_linearExp hρ.isInducing D.continuous h'.mem
+  have hcont := hρ.isInducing.continuous_linearExp B.continuous h.mem
+  have hcont' := hρ.isInducing.continuous_linearExp D.continuous h'.mem
   have hl := hc.volume_mul_measure_image_closedBall_le (y := x)
     ((hcont.comp continuous_fst).smul continuous_snd) hp
     hi ha.measurableSet.nullMeasurableSet
@@ -129,7 +109,7 @@ private theorem frameChange_estimate (hρ : IsEmbedding ρ) {K : ℝ≥0} {r : �
     ((hcont'.comp continuous_fst).smul continuous_snd) hp' hi'
     (image_subset_iff.mpr (fun _ hz ↦ (hs' hz).2))
   rw [← MonoidHom.expPatch_def ρ D (g • x) (T '' A)] at hu
-  rw [h.expPatch_frameChange h' hρ.injective, Measure.addHaar_image_linearMap] at hu
+  rw [h.expPatch_frameChange h' le_rfl hρ.injective, Measure.addHaar_image_linearMap] at hu
   rw [(measurableEmbedding_const_smul g).map_apply_image] at hu
   simp only [Fintype.card_fin] at hl hu
   simp only [MonoidHom.expPatch_def] at hu ⊢
@@ -146,7 +126,7 @@ private theorem IsTangentFrame.exists_local_expPatch_bound_of_sFinite
       ∀ {D : (Fin k → ℝ) →L[ℝ] R} {Q : R →L[ℝ] (Fin k → ℝ)},
         IsTangentFrame ρ (H.map (MulAut.conj g).toMonoidHom) D Q →
         ‖D‖ ≤ N → ‖Q‖ ≤ N →
-        c ≤ ENNReal.ofReal |(ρ.frameChange B g Q).det| *
+        c ≤ ENNReal.ofReal |(ρ.frameChange B.toLinearMap g Q.toLinearMap).det| *
           μ.map (g • ·) (ρ.expPatch D z (closedBall 0 δ)) := by
   have := hρ.isInducing.isTopologicalGroup ρ
   obtain ⟨U, hu, W, hw, hj⟩ := ho.exists_uniform_injOn_smul_const
@@ -191,7 +171,7 @@ theorem IsTangentFrame.exists_local_expPatch_bound (hρ : IsClosedEmbedding ρ)
       ∀ {D : (Fin k → ℝ) →L[ℝ] R} {Q : R →L[ℝ] (Fin k → ℝ)},
         IsTangentFrame ρ (H.map (MulAut.conj g).toMonoidHom) D Q →
         ‖D‖ ≤ N → ‖Q‖ ≤ N →
-        c ≤ ENNReal.ofReal |(ρ.frameChange B g Q).det| *
+        c ≤ ENNReal.ofReal |(ρ.frameChange B.toLinearMap g Q.toLinearMap).det| *
           μ.map (g • ·) (ρ.expPatch D z (closedBall 0 δ)) := by
   have := hρ.isInducing.isTopologicalGroup ρ
   have := hρ.isEmbedding.secondCountableTopology
@@ -212,7 +192,7 @@ theorem IsTangentFrame.exists_local_expPatch_bound (hρ : IsClosedEmbedding ρ)
     exact (hz g hg hd hd' hq).trans (mul_le_mul_right (hle _) _)
   refine ⟨1, one_pos, Eventually.of_forall ?_⟩
   rintro _ g rfl D Q hd _ _
-  let T := ρ.frameChange B g Q
+  let T := ρ.frameChange B.toLinearMap g Q.toLinearMap
   let A := T ⁻¹' closedBall 0 δ
   have ha : A ∈ 𝓝 0 := T.continuous_of_finiteDimensional.continuousAt
     (by rw [map_zero]; exact closedBall_mem_nhds _ hδ)
@@ -221,9 +201,9 @@ theorem IsTangentFrame.exists_local_expPatch_bound (hρ : IsClosedEmbedding ρ)
     rw [← h.measure_expPatch_eq_top hρ hσ ha]
     refine (Measure.le_map_apply_image (measurable_const_smul g).aemeasurable _).trans
       (measure_mono ?_)
-    rw [← h.expPatch_frameChange hd hρ.injective]
+    rw [← h.expPatch_frameChange hd le_rfl hρ.injective]
     exact MonoidHom.expPatch_mono (image_preimage_subset _ _)
-  have ht := h.frameChange_injective hd
+  have ht := h.frameChange_injective hd le_rfl
   have hdet : T.det ≠ 0 := (T.isUnit_det ((Module.End.isUnit_iff _).mpr
     ⟨ht, LinearMap.injective_iff_surjective.mp ht⟩)).ne_zero
   rw [he, ENNReal.mul_top (ENNReal.ofReal_ne_zero_iff.mpr (abs_pos.mpr hdet))]
