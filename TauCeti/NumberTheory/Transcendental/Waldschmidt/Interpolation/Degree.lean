@@ -48,10 +48,13 @@ where `ℓ = 1` if the invariant direction `(e₀, 1)` is transverse to `p` (som
 `TauCeti.mul_waldschmidtMultidegree_le_factorial_mul_coeff_waldschmidtDifferentialTranslateIdeal`
 and
 `TauCeti.ncard_mul_waldschmidtMultidegree_le_factorial_mul_coeff_waldschmidtDifferentialTranslateIdeal`
-give this normalized inequality. This combines the Hilbert-function inequality of
-`TauCeti.exists_mul_multiWeightHilbertFunction_iInf_waldschmidtCosetIdeal_le_differentialTranslateIdeal`
-with the normalized Hilbert–Samuel coefficient of a finite union of cosets, counted without
-repetitions
+give this normalized inequality. They specialize the same inequality for any ideal whose first
+`S₀ + 1` derivatives vanish on finitely many cosets
+(`TauCeti.add_one_mul_ncard_mul_waldschmidtMultidegree_le_factorial_mul_coeff_of_prolongation_le`
+and `TauCeti.ncard_mul_waldschmidtMultidegree_le_factorial_mul_coeff_of_le`), which combines
+Wüstholz's Hilbert-function inequality
+(`TauCeti.exists_add_one_mul_multiWeightHilbertFunction_iInf_waldschmidtCosetIdeal_le`) with the
+normalized Hilbert–Samuel coefficient of a finite union of cosets, counted without repetitions
 (`Submodule.factorial_mul_coeff_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal`).
 
 **The upper bound (Philippon).** Translations and the invariant derivation do not raise the
@@ -160,9 +163,11 @@ section Stabilizer
 variable {K : Type*} [Field K] [CharZero K] [IsAlgClosed K]
 
 omit [CharZero K] [IsAlgClosed K] in
-/-- The coset ideals through the translates `x · γ(s)` of a point `x` in the torus identify the
-same indices `s` as the classes `(π_U(s · y), (α^s)^N)`. -/
-private theorem ncard_range_waldschmidtCosetIdeal (α : Fin (n + 1) → Kˣ) (b : Fin (n + 1) → K)
+/-- **Counting the cosets through the grid translates of a point.** For `a ≠ 0`, the ideals of
+the cosets `(u + s · y, α^s a) · (U × μ_N)`, `s ∈ A`, are as many as the classes
+`(π_U(s · y), (α^s)^N)`, `s ∈ A`: two indices give the same coset exactly when they give the same
+class. -/
+theorem ncard_range_waldschmidtCosetIdeal (α : Fin (n + 1) → Kˣ) (b : Fin (n + 1) → K)
     (A : Set (Fin (n + 1) → ℤ)) (U : Submodule K (Fin (n + 1) → K)) (N : ℕ)
     (u : Fin (n + 1) → K) {a : K} (ha : a ≠ 0) :
     (range fun s : A ↦ U.waldschmidtCosetIdeal N (u + waldschmidtPoint b s)
@@ -175,6 +180,69 @@ private theorem ncard_range_waldschmidtCosetIdeal (α : Fin (n + 1) → Kˣ) (b 
       simp only [add_sub_add_left_eq_sub, mul_pow, mul_left_inj' (pow_ne_zero N ha),
         Submodule.mkQ_apply, Submodule.Quotient.eq, Units.ext_iff, Units.val_pow_eq_pow_val]
   rw [ncard_def, ncard_def, ← h, image_eq_range]
+
+omit [IsAlgClosed K] in
+/-- **Wüstholz's lower bound on finitely many cosets, transverse case** (W00, Theorem 8.18). Let
+`K` have characteristic zero, let `(u i, a i) · (U × μ_N)`, `i ∈ ι`, be finitely many cosets with
+`a i ≠ 0` to which `(e₀, 1)` is not tangent (`e₀ ∉ U` or `N ≠ 0`), and let the first `S₀ + 1`
+derivatives along `D` of the members of an ideal `I` vanish on them. Let `c` be the number of
+distinct coset ideals among them and `e = dim U + 1` if `N = 0`, `e = dim U` otherwise. For a
+bidegree `T` with positive entries, if the Hilbert–Samuel polynomial `f` of `I` along `t • T` has
+degree at most `e`, then `(S₀ + 1) c 𝓗(U × μ_N; T) ≤ e! f_e`. -/
+theorem add_one_mul_ncard_mul_waldschmidtMultidegree_le_factorial_mul_coeff_of_prolongation_le
+    {ι : Type*} [Finite ι] {U : Submodule K (Fin (n + 1) → K)} {N : ℕ}
+    {u : ι → Fin (n + 1) → K} {a : ι → K} (ha : ∀ i, a i ≠ 0) (hUN : Pi.single 0 1 ∉ U ∨ N ≠ 0)
+    {I : Ideal (MvPolynomial (Option (Fin (n + 1))) K)} {S₀ : ℕ}
+    (hI : waldschmidtDerivation.prolongation I S₀ ≤ ⨅ i, U.waldschmidtCosetIdeal N (u i) (a i))
+    {T : Fin 2 → ℕ} (hT : ∀ k, T k ≠ 0)
+    (hdeg : (MvPolynomial.multiWeightHilbertPolynomial (waldschmidtWeight (Fin (n + 1))) I
+      T).natDegree ≤ finrank K U + if N = 0 then 1 else 0) :
+    ((S₀ + 1) * (range fun i ↦ U.waldschmidtCosetIdeal N (u i) (a i)).ncard *
+        U.waldschmidtMultidegree N T : ℚ) ≤
+      ((finrank K U + if N = 0 then 1 else 0).factorial : ℚ) *
+        (MvPolynomial.multiWeightHilbertPolynomial (waldschmidtWeight (Fin (n + 1))) I T).coeff
+          (finrank K U + if N = 0 then 1 else 0) := by
+  obtain ⟨C, hC⟩ := exists_add_one_mul_multiWeightHilbertFunction_iInf_waldschmidtCosetIdeal_le
+    exists_waldschmidtWeight_ne_zero ha hUN
+  have hP := hC I S₀ ((waldschmidtDerivation.prolongation_le_iff _ _ S₀).mp hI)
+  -- the shift `S₀ • C` is at most `c • T` for `c = S₀ ∑ₖ Cₖ`, as `T` has positive entries
+  have hCT : S₀ • C ≤ (S₀ * ∑ k, C k) • T := fun k ↦ by
+    simp only [Pi.smul_apply, smul_eq_mul, mul_assoc]
+    exact Nat.mul_le_mul_left _ ((Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _)
+      (Finset.mem_univ k)).trans (Nat.le_mul_of_pos_right _ (Nat.pos_of_ne_zero (hT k))))
+  have h := MvPolynomial.mul_coeff_multiWeightHilbertPolynomial_le_of_mul_le
+    waldschmidtWeight_le_one exists_forall_ne_waldschmidtWeight_eq_zero (fun T' ↦ (hP T').trans
+      (MvPolynomial.multiWeightHilbertFunction_mono exists_waldschmidtWeight_ne_zero _
+        (add_le_add_right hCT T'))) hdeg
+  have h' := mul_le_mul_of_nonneg_left h
+    (Nat.cast_nonneg (α := ℚ) (finrank K U + if N = 0 then 1 else 0).factorial)
+  rw [mul_left_comm,
+    factorial_mul_coeff_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal _ _ _ _ hT] at h'
+  push_cast at h' ⊢
+  linear_combination h'
+
+omit [CharZero K] [IsAlgClosed K] in
+/-- **The lower bound on finitely many cosets, general case.** Let `I` be an ideal contained in
+the ideals of finitely many cosets `(u i, a i) · (U × μ_N)`, let `c` be the number of distinct
+coset ideals among them, and `e = dim U + 1` if `N = 0`, `e = dim U` otherwise. For a bidegree `T`
+with positive entries, if the Hilbert–Samuel polynomial `f` of `I` along `t • T` has degree at most
+`e`, then `c 𝓗(U × μ_N; T) ≤ e! f_e`. -/
+theorem ncard_mul_waldschmidtMultidegree_le_factorial_mul_coeff_of_le {ι : Type*} [Finite ι]
+    {U : Submodule K (Fin (n + 1) → K)} {N : ℕ} {u : ι → Fin (n + 1) → K} {a : ι → K}
+    {I : Ideal (MvPolynomial (Option (Fin (n + 1))) K)}
+    (hI : I ≤ ⨅ i, U.waldschmidtCosetIdeal N (u i) (a i)) {T : Fin 2 → ℕ} (hT : ∀ k, T k ≠ 0)
+    (hdeg : (MvPolynomial.multiWeightHilbertPolynomial (waldschmidtWeight (Fin (n + 1))) I
+      T).natDegree ≤ finrank K U + if N = 0 then 1 else 0) :
+    ((range fun i ↦ U.waldschmidtCosetIdeal N (u i) (a i)).ncard *
+        U.waldschmidtMultidegree N T : ℚ) ≤
+      ((finrank K U + if N = 0 then 1 else 0).factorial : ℚ) *
+        (MvPolynomial.multiWeightHilbertPolynomial (waldschmidtWeight (Fin (n + 1))) I T).coeff
+          (finrank K U + if N = 0 then 1 else 0) := by
+  have h := MvPolynomial.coeff_multiWeightHilbertPolynomial_le_of_le waldschmidtWeight_le_one
+    exists_forall_ne_waldschmidtWeight_eq_zero exists_waldschmidtWeight_ne_zero hI hdeg
+  have h' := mul_le_mul_of_nonneg_left h
+    (Nat.cast_nonneg (α := ℚ) (finrank K U + if N = 0 then 1 else 0).factorial)
+  rwa [factorial_mul_coeff_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal _ _ _ _ hT] at h'
 
 variable (α : Fin (n + 1) → Kˣ) (b : Fin (n + 1) → K) (F : MvPolynomial (Option (Fin (n + 1))) K)
   {A : Set (Fin (n + 1) → ℤ)} (r S₀ : ℕ) (p : Ideal (MvPolynomial (Option (Fin (n + 1))) K))
@@ -208,26 +276,18 @@ theorem mul_waldschmidtMultidegree_le_factorial_mul_coeff_waldschmidtDifferentia
           (finrank K p.waldschmidtStabilizerDirections +
             if Nat.card p.waldschmidtTorusStabilizer = 0 then 1 else 0) := by
   have := hA.to_subtype
-  obtain ⟨C, hC⟩ :=
-    exists_mul_multiWeightHilbertFunction_iInf_waldschmidtCosetIdeal_le_differentialTranslateIdeal
-      α b F hA r S₀ p hx ha hD hnext exists_waldschmidtWeight_ne_zero
-  -- the shift `S₀ • C` is at most `c • T` for `c = S₀ ∑ₖ Cₖ`, as `T` has positive entries
-  have hCT : S₀ • C ≤ (S₀ * ∑ k, C k) • T := fun k ↦ by
-    simp only [Pi.smul_apply, smul_eq_mul, mul_assoc]
-    exact Nat.mul_le_mul_left _ ((Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _)
-      (Finset.mem_univ k)).trans (Nat.le_mul_of_pos_right _ (Nat.pos_of_ne_zero (hT k))))
-  have h := MvPolynomial.mul_coeff_multiWeightHilbertPolynomial_le_of_mul_le
-    waldschmidtWeight_le_one exists_forall_ne_waldschmidtWeight_eq_zero (fun T' ↦ (hC T').trans
-      (MvPolynomial.multiWeightHilbertFunction_mono exists_waldschmidtWeight_ne_zero _
-        (add_le_add_right hCT T'))) hdeg
-  have h' := mul_le_mul_of_nonneg_left h
-    (Nat.cast_nonneg (α := ℚ) (finrank K p.waldschmidtStabilizerDirections +
-      if Nat.card p.waldschmidtTorusStabilizer = 0 then 1 else 0).factorial)
-  rw [mul_left_comm,
-    factorial_mul_coeff_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal _ _ _ _ hT,
-    ncard_range_waldschmidtCosetIdeal α b A _ _ _ ha] at h'
-  push_cast at h' ⊢
-  linear_combination h'
+  -- Transversality: `(e₀, 1)` is not tangent to the stabilizer.
+  have hUN : Pi.single 0 1 ∉ p.waldschmidtStabilizerDirections ∨
+      Nat.card p.waldschmidtTorusStabilizer ≠ 0 := by
+    by_contra! h
+    obtain ⟨Q, hQ, hDQ⟩ := hD
+    exact hDQ (Derivation.mem_logarithmic_iff.mp
+      (waldschmidtDerivation_mem_logarithmic_iff.mpr h) Q hQ)
+  have h := add_one_mul_ncard_mul_waldschmidtMultidegree_le_factorial_mul_coeff_of_prolongation_le
+    (fun s : A ↦ mul_ne_zero (Units.ne_zero _) ha) hUN
+    (prolongation_waldschmidtDifferentialTranslateIdeal_nsmul_le_iInf_waldschmidtCosetIdeal
+      α b F A r S₀ p hnext hx ha) hT hdeg
+  rwa [ncard_range_waldschmidtCosetIdeal α b A _ _ _ ha] at h
 
 /-- **Wüstholz's lower bound at a stabilizer, general case.** Let `K` be algebraically closed of
 characteristic zero, let `A` be finite, and let `p` contain
@@ -257,17 +317,11 @@ theorem
           (finrank K p.waldschmidtStabilizerDirections +
             if Nat.card p.waldschmidtTorusStabilizer = 0 then 1 else 0) := by
   have := hA.to_subtype
-  have hle := (waldschmidtDerivation.le_prolongation _ S₀).trans
-    (prolongation_waldschmidtDifferentialTranslateIdeal_nsmul_le_iInf_waldschmidtCosetIdeal
-      α b F A r S₀ p hnext hx ha)
-  have h := MvPolynomial.coeff_multiWeightHilbertPolynomial_le_of_le waldschmidtWeight_le_one
-    exists_forall_ne_waldschmidtWeight_eq_zero exists_waldschmidtWeight_ne_zero hle hdeg
-  have h' := mul_le_mul_of_nonneg_left h
-    (Nat.cast_nonneg (α := ℚ) (finrank K p.waldschmidtStabilizerDirections +
-      if Nat.card p.waldschmidtTorusStabilizer = 0 then 1 else 0).factorial)
-  rw [factorial_mul_coeff_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal _ _ _ _ hT,
-    ncard_range_waldschmidtCosetIdeal α b A _ _ _ ha] at h'
-  exact h'
+  have h := ncard_mul_waldschmidtMultidegree_le_factorial_mul_coeff_of_le
+    ((waldschmidtDerivation.le_prolongation _ S₀).trans
+      (prolongation_waldschmidtDifferentialTranslateIdeal_nsmul_le_iInf_waldschmidtCosetIdeal
+        α b F A r S₀ p hnext hx ha)) hT hdeg
+  rwa [ncard_range_waldschmidtCosetIdeal α b A _ _ _ ha] at h
 
 /-- **Philippon's inequality for the stabilizer, transverse case** (W00, Theorem 8.1, for the
 subgroup `G* = U × μ_N`). Let `K` be algebraically closed of characteristic zero, let `A` be

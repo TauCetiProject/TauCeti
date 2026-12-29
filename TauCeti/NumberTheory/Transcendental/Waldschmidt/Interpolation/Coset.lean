@@ -100,6 +100,19 @@ namespace AffineMap
 
 variable {n : ℕ} {R : Type*} [CommRing R]
 
+/-- Pullback by translation by `(u, a)` adds the constant `ℓ.linear u` to the polynomial of an
+affine functional `ℓ` in the additive coordinates. -/
+@[simp]
+theorem waldschmidtGroupTranslate_rename_toMvPolynomial (u : Fin (n + 1) → R) (a : R)
+    (ℓ : (Fin (n + 1) → R) →ᵃ[R] R) :
+    waldschmidtGroupTranslate u a (rename some ℓ.toMvPolynomial) =
+      rename some ℓ.toMvPolynomial + C (ℓ.linear u) := by
+  classical
+  conv_rhs => rw [pi_eq_sum_univ' u]
+  simp [toMvPolynomial_eq_sum, mul_comm]
+  simp only [add_mul, Finset.sum_add_distrib]
+  ring
+
 /-- Pullback by translation by `(s · y, α^s)` adds the constant `ℓ.linear (s · y)` to the
 polynomial of an affine functional `ℓ` in the additive coordinates. -/
 @[simp]
@@ -108,11 +121,8 @@ theorem waldschmidtTranslate_rename_toMvPolynomial
     (ℓ : (Fin (n + 1) → R) →ᵃ[R] R) :
     waldschmidtTranslate α b s (rename some ℓ.toMvPolynomial) =
       rename some ℓ.toMvPolynomial + C (ℓ.linear (waldschmidtPoint b s)) := by
-  classical
-  conv_rhs => rw [pi_eq_sum_univ' (waldschmidtPoint b s)]
-  simp [toMvPolynomial_eq_sum, mul_comm]
-  simp only [add_mul, Finset.sum_add_distrib]
-  ring
+  rw [waldschmidtTranslate_eq_waldschmidtGroupTranslate,
+    waldschmidtGroupTranslate_rename_toMvPolynomial]
 
 end AffineMap
 
@@ -250,6 +260,24 @@ theorem comap_waldschmidtTranslate_waldschmidtCosetIdeal (α : Fin (n + 1) → R
     rw [← waldschmidtPoint_add, neg_add_cancel, waldschmidtPoint_zero]
   rw [heq, AlgHom.toRingHom_eq_coe, map_waldschmidtTranslate_waldschmidtCosetIdeal]
   simp [hneg, zpow_neg, ← Finset.prod_inv_distrib]
+
+/-- Pullback by translation by `(u', a')` sends the ideal of the coset
+`(u + u', a' a) · (U × μ_N)` into the ideal of `(u, a) · (U × μ_N)`: if `F` vanishes on the
+translate, `F(z + u', a' Y)` vanishes on the coset. -/
+theorem waldschmidtCosetIdeal_le_comap_waldschmidtGroupTranslate (u' : Fin (n + 1) → R)
+    (a' : R) :
+    U.waldschmidtCosetIdeal N (u + u') (a' * a) ≤
+      (U.waldschmidtCosetIdeal N u a).comap (waldschmidtGroupTranslate u' a') := by
+  refine waldschmidtCosetIdeal_le_iff.mpr ⟨fun L hL ↦ ?_, ?_⟩
+  · -- the image of `L(z) - L(u + u')` is `L(z) - L(u)`
+    rw [Ideal.mem_comap, RingHom.coe_coe, map_sub,
+      AffineMap.waldschmidtGroupTranslate_rename_toMvPolynomial, algHom_C, algebraMap_eq,
+      LinearMap.toAffineMap_linear, map_add, C_add, add_sub_add_right_eq_sub]
+    exact rename_toMvPolynomial_sub_C_mem_waldschmidtCosetIdeal hL
+  · -- the image of `Y^N - (a' a)^N` is `a'^N (Y^N - a^N)`
+    rw [Ideal.mem_comap, RingHom.coe_coe, map_sub, map_pow, waldschmidtGroupTranslate_X_none,
+      algHom_C, algebraMap_eq, mul_pow, mul_pow, C_mul, ← C_pow, ← mul_sub]
+    exact Ideal.mul_mem_left _ _ X_none_pow_sub_C_mem_waldschmidtCosetIdeal
 
 /-- If `(e₀, 1)` is tangent to `U × 𝔾ₘ`, that is `e₀ ∈ U`, the invariant direction maps the
 ideal of every coset of `U × 𝔾ₘ` into itself. -/

@@ -78,9 +78,11 @@ applies: if every prime `q ⊇ J` with `Y ∉ q` has `dim K[z, Y] ⧸ q ≤ e` (
 of degree at most `e` with `e! g_e ≤ 𝓗(G; T₀, 2T₁) = (n + 2) T₀^(n+1) (2T₁)`
 (`TauCeti.factorial_mul_coeff_multiWeightHilbertPolynomial_le_of_waldschmidtTranslateSup_le`).
 
-The lower bound for such an ideal `L` (Wüstholz's bound of `Degree.lean` for `J` in place of
-`Iᵣ`), which completes the degree comparison of Philippon's Lemma 5.1, and the final full-rank
-assertion, are not proved here.
+The lower bound for the saturation of `J` (Wüstholz's bound of `Degree.lean` for `J` in place of
+`Iᵣ`), which completes the degree comparison of Philippon's Lemma 5.1, is proved in
+`TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.ZeroEstimate`, using the
+prolongations of `J` along the invariant derivation
+(`TauCeti.prolongation_waldschmidtTranslateSup`).
 
 ## Main definitions
 
@@ -100,6 +102,11 @@ Over a commutative ring, or a field:
   and of the component `p`.
 * `TauCeti.exists_le_multiWeightFiltration_waldschmidtTranslateSup_eq_span`: the ideal of
   translates `(τ_v I(A, N) : v ∈ V)` is generated in bidegree at most `T` when `F` is.
+
+Over a field `K`:
+
+* `TauCeti.prolongation_waldschmidtTranslateSup`: prolonging `(τ_v I : v ∈ V)` along the invariant
+  derivation is translating the prolongation of `I`.
 
 Over an infinite field `K`:
 
@@ -156,6 +163,14 @@ noncomputable def _root_.Ideal.waldschmidtTranslateSup
     (I : Ideal (MvPolynomial (Option (Fin (n + 1))) R)) (V : Set (Option (Fin (n + 1)) → R)) :
     Ideal (MvPolynomial (Option (Fin (n + 1))) R) :=
   ⨆ v ∈ V, I.map (waldschmidtGroupTranslate (fun j ↦ v (some j)) (v none))
+
+/-- The ideal of translates `(τ_v I : v ∈ V)` is the supremum of the translates `τ_v I`,
+`v ∈ V`. -/
+theorem _root_.Ideal.waldschmidtTranslateSup_def
+    (I : Ideal (MvPolynomial (Option (Fin (n + 1))) R)) (V : Set (Option (Fin (n + 1)) → R)) :
+    I.waldschmidtTranslateSup V =
+      ⨆ v ∈ V, I.map (waldschmidtGroupTranslate (fun j ↦ v (some j)) (v none)) :=
+  (rfl)
 
 /-- **The universal property of the ideal of translates.** The ideal `(τ_v I : v ∈ V)` lies in `L`
 exactly when every translate `τ_v I`, `v ∈ V`, does. -/
@@ -255,6 +270,19 @@ end Translates
 variable {K : Type*} [Field K]
 
 local notation "𝔸" => MvPolynomial (Option (Fin (n + 1))) K
+
+/-- **Prolongations of the ideal of translates.** The invariant direction `D = ∂/∂z₀ + Y ∂/∂Y`
+commutes with translations, so the `N`-th prolongation of `(τ_v I : v ∈ V)` along `D` is the ideal
+of translates of the `N`-th prolongation of `I`. -/
+theorem prolongation_waldschmidtTranslateSup (I : Ideal 𝔸) (V : Set (Option (Fin (n + 1)) → K))
+    (N : ℕ) :
+    waldschmidtDerivation.prolongation (I.waldschmidtTranslateSup V) N =
+      (waldschmidtDerivation.prolongation I N).waldschmidtTranslateSup V := by
+  simp only [Ideal.waldschmidtTranslateSup_def, Derivation.prolongation_iSup]
+  refine iSup_congr fun v ↦ iSup_congr fun _ ↦ ?_
+  exact waldschmidtDerivation.prolongation_map waldschmidtDerivation
+    (waldschmidtGroupTranslate (fun j ↦ v (some j)) (v none) : 𝔸 →+* 𝔸)
+    (fun F ↦ (waldschmidtDerivation_waldschmidtGroupTranslate _ _ F).symm) I N
 
 /-- **The zero locus of the ideal of translates.** A point `g` lies in the zero locus of
 `(τ_v I : v ∈ V)` exactly when the product `g · v = (g_z + v_z, v_Y g_Y)` lies in the zero locus of
