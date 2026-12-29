@@ -224,7 +224,8 @@ private theorem exists_extension_sections [Module.Flat R S] (D : FormalGlueData.
   · have hr : LinearMap.range (i ∘ₗ eK.symm.toLinearMap) = LinearMap.range i :=
       LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.mpr eK.symm.surjective)
     rw [← hG, ← hr] at hE
-    refine Ideal.bijective_localizedMap_of_primaryComponent_span_eq_top ?_ hE (by simp [G])
+    refine Ideal.bijective_localizedMap_of_primaryComponent_eq_top ?_ hE
+      (Ideal.subset_span (by simp [G]))
     exact hi.comp eK.symm.injective
   · rw [← LinearMap.comp_assoc, hφi]
     ext p

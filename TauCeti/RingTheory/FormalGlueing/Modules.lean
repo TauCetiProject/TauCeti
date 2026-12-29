@@ -251,7 +251,7 @@ theorem exists_formalGlueing_module
   let b := (LinearMap.fst R M N).domRestrict K
   let c := (LinearMap.snd R M N).domRestrict K
   have hi_bij (r : R) (hr : r ∈ G) : Bijective (LocalizedModule.map (.powers r) i) :=
-    Ideal.bijective_localizedMap_of_primaryComponent_span_eq_top hi_inj hE_tors hr
+    Ideal.bijective_localizedMap_of_primaryComponent_eq_top hi_inj hE_tors (Ideal.subset_span hr)
   have hb_bij (r : R) (hr : r ∈ G) : Bijective (LocalizedModule.map (.powers r) b) :=
     bijective_localizedMap_fst_ker_coprod f g (.powers r)
       (by rw [Algebra.algebraMapSubmonoid_powers]; exact hg r hr)
