@@ -33,10 +33,11 @@ In both cases the jets read in `Φ` tend to zero in `Lᵖ` of the strip
 (`TauCeti.Floer.tendsto_eLpNorm_indicator_jet_sub`,
 `TauCeti.Floer.tendsto_eLpNorm_indicator_jet_sub_preglue`), and when the conformal factor `r √ρ`
 read in `Φ` lies between `1` and `M` beyond `T₀`, the `Lᵖ(U)` norm on `E` of an orthonormal jet is
-at most `M (M + 2)` times the `Lᵖ` norm on the strip of the jet read in `Φ`
-(`TauCeti.ConformalBandChart.eLpNorm_indicator_orthonormalJet_le`). The end steps of the
-statements for the pair of pants, the input-exchange family and the PSS planes are the cases of the
-positive end chart, the recentred output end chart and the end lift, for instance
+at most `M (M + 2)` times the `Lᵖ` norm on the strip of the jet read in `Φ`, so the orthonormal jets
+tend to zero as well
+(`TauCeti.ConformalBandChart.tendsto_eLpNorm_indicator_orthonormalJet_of_tendsto_jet`). The end
+steps of the statements for the pair of pants, the input-exchange family and the PSS planes are the
+cases of the positive end chart, the recentred output end chart and the end lift, for instance
 `TauCeti.Floer.tendsto_eLpNorm_indicator_orthonormalJet_sub_of_eventuallyEq_positiveEndChart`.
 
 ## References
@@ -60,28 +61,6 @@ namespace TauCeti.ConformalBandChart
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {U : Set (ℝ × ℝ)}
   (Φ : ConformalBandChart U) {ρ : ℝ × ℝ → ℝ} {E : Set (ℝ × ℝ)} {T₀ M : ℝ} {p : ℝ≥0∞}
   [Fact (1 ≤ p)] {ι : Type*} {l : Filter ι} {u : ℝ × ℝ → V} {w g : ι → ℝ × ℝ → V}
-
-/-- Beyond the height `T₀`, the part of `U` read in the chart has orthonormal jets bounded by the
-jets read in the chart: the form of `TauCeti.ConformalBandChart.eLpNorm_indicator_orthonormalJet_le`
-used for the differences `w_k - g_k`, as soon as they are `C¹` on `U` and their jets read in the
-chart tend to zero. -/
-private theorem tendsto_eLpNorm_indicator_orthonormalJet_of_tendsto_jet (hρ : IsWeight U ρ)
-    (hp : p ≠ ∞) (hEm : MeasurableSet E) (hE : ∀ ζ, Φ.chart ζ ∈ E ↔ T₀ < ζ.1)
-    (hΦU : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → Φ.chart ζ ∈ U)
-    (hc : ∀ ζ : ℝ × ℝ, T₀ < ζ.1 →
-      1 ≤ Φ.scale ζ * √(ρ (Φ.chart ζ)) ∧ Φ.scale ζ * √(ρ (Φ.chart ζ)) ≤ M)
-    {f : ι → ℝ × ℝ → V} (hfc : ∀ᶠ k in l, ContDiffOn ℝ 1 (f k) U)
-    (hlim : Tendsto (fun k ↦ eLpNorm ({ζ : ℝ × ℝ | T₀ < ζ.1}.indicator (jet (f k ∘ Φ.chart))) p
-      stripMeasure) l (𝓝 0)) :
-    Tendsto (fun k ↦ eLpNorm (E.indicator (orthonormalJet ρ (f k))) p (areaMeasure U ρ)) l
-      (𝓝 0) := by
-  have hM := ENNReal.Tendsto.const_mul hlim (Or.inr (ENNReal.ofReal_ne_top (r := M * (M + 2))))
-  rw [mul_zero] at hM
-  refine tendsto_nhds_bot_mono hM ?_
-  filter_upwards [hfc] with k hk
-  exact Φ.eLpNorm_indicator_orthonormalJet_le hρ hp hEm hE hc
-    (ConformalSobolev.aestronglyMeasurable_orthonormalJet hρ hk) fun ζ hζ ↦
-      (hk.contDiffAt (hρ.isOpen.mem_nhds (hΦU ζ hζ.le))).differentiableAt one_ne_zero
 
 /-- Maps `C¹` on `U` read in the chart are differentiable beyond the height `T₀`. -/
 private theorem differentiableAt_comp_chart (hρ : IsWeight U ρ)
@@ -153,7 +132,8 @@ theorem tendsto_eLpNorm_indicator_orthonormalJet_sub_of_eventuallyEq (hρ : IsWe
       (hfφ.congr (he.mono fun k hk ↦ by rw [hk]))
       (fun T ε hε ↦ Φ.eventually_forall_norm_comp_chart_sub_le hρ hΦU hu hw hwu hdwu T ε hε)
       huy hwy).congr' (he.mono fun k hk ↦ by simp only [hk])
-  exact Φ.tendsto_eLpNorm_indicator_orthonormalJet_of_tendsto_jet hρ hp hEm hE hΦU hc hfc hlim
+  exact Φ.tendsto_eLpNorm_indicator_orthonormalJet_of_tendsto_jet hρ hp hEm hE
+    (fun ζ hζ ↦ hΦU ζ hζ.le) hc hfc hlim
 
 /-- **On the glued end, the orthonormal jets of `w_k - g_k` tend to zero.** Let `Φ` be a conformal
 band chart of `U` for the weight `ρ`, and `E` a measurable set whose points read in `Φ` are those
@@ -221,6 +201,7 @@ theorem tendsto_eLpNorm_indicator_orthonormalJet_sub_of_comp_chart_eq_preglue (h
       (hfφ.congr (he.mono fun k hk ↦ by rw [hk]))
       (fun T ε hε ↦ Φ.eventually_forall_norm_comp_chart_sub_le hρ hΦU hu hw hwu hdwu T ε hε)
       hwv hdwv hux hvx hvxp hwx hwxp).congr' (he.mono fun k hk ↦ by simp only [hk])
-  exact Φ.tendsto_eLpNorm_indicator_orthonormalJet_of_tendsto_jet hρ hp hEm hE hΦU hc hfc hlim
+  exact Φ.tendsto_eLpNorm_indicator_orthonormalJet_of_tendsto_jet hρ hp hEm hE
+    (fun ζ hζ ↦ hΦU ζ hζ.le) hc hfc hlim
 
 end TauCeti.ConformalBandChart

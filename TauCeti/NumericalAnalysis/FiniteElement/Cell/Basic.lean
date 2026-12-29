@@ -12,6 +12,8 @@ public import TauCeti.Geometry.Convex.FullSimplex
 public import TauCeti.Geometry.Euclidean.Incenter
 public import Mathlib.MeasureTheory.Measure.Hausdorff
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+import Mathlib.Geometry.Euclidean.Volume.Basic
+import Mathlib.Geometry.Euclidean.Volume.MeasureSimplex
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.MeasureTheory.Measure.Hausdorff
@@ -19,8 +21,10 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 import TauCeti.Analysis.Convex.Topology
+import TauCeti.Geometry.Euclidean.Altitude
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
-import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
+public import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
+import TauCeti.LinearAlgebra.AffineSpace.Basis
 
 /-!
 # Simplicial cells
@@ -35,8 +39,10 @@ quantities attached to a single cell in finite element analysis:
   when the cell spans the space (`Affine.Simplex.cellMap_bijective`).
 * `TauCeti.refSimplex n`, the reference simplex `K̂` with vertices `0, e₀, …, eₙ₋₁`, whose closed
   interior is `TauCeti.fullSimplex n`. The cell map of `K` carries `K̂` onto `K`
-  (`Affine.Simplex.refSimplex_map_cellMap`), hence every closed face of `K̂` onto the closed face
-  of `K` with the same vertex indices (`Affine.Simplex.cellMap_image_closedInterior_face`,
+  (`Affine.Simplex.refSimplex_map_cellMap`), preserving vertices and barycentric coordinates
+  (`Affine.Simplex.cellMap_refSimplex_points`, `Affine.Simplex.coord_cellMap`), hence every
+  closed face of `K̂` onto the closed face of `K` with the same vertex indices
+  (`Affine.Simplex.cellMap_image_closedInterior_face`,
   `Affine.Simplex.cellMap_image_closedInterior_faceOpposite`). Integrals over a face of `K`
   against Hausdorff measure are thereby compared with integrals over a fixed face of `K̂`, through
   the Lipschitz and inverse-Lipschitz bounds
@@ -286,6 +292,20 @@ theorem refSimplex_map_cellMap : (refSimplex n).map K.cellMap K.cellMap_injectiv
   ext i
   cases i using Fin.cases <;> simp
 
+/-- The cell map carries the vertices of the reference simplex to those of the cell. -/
+@[simp]
+theorem cellMap_refSimplex_points (i : Fin (n + 1)) :
+    K.cellMap ((refSimplex n).points i) = K.points i := by
+  cases i using Fin.cases <;> simp
+
+/-- The cell map transports the barycentric coordinates of the reference simplex to those of the
+cell. -/
+theorem coord_cellMap (hK : affineSpan ℝ (range K.points) = ⊤) (i : Fin (n + 1))
+    (x : EuclideanSpace ℝ (Fin n)) :
+    (K.affineBasis hK).coord i (K.cellMap x) = ((refSimplex n).affineBasis
+      ((refSimplex n).affineSpan_eq_top finrank_euclideanSpace_fin)).coord i x :=
+  AffineBasis.coord_apply_of_forall_apply_eq _ _ (by simp) i x
+
 /-- The cell map of a simplex `K` carries the closed face of the reference simplex with vertex
 set `fs` onto the closed face of `K` with the same vertex set. -/
 @[simp]
@@ -524,6 +544,28 @@ theorem memLp_euclideanHausdorffMeasure_of_continuousOn_closedInterior {V P F : 
     MemLp f p (μHE[n].restrict K.closedInterior) := by
   rw [euclideanHausdorffMeasure_def, restrict_smul]
   exact (K.memLp_hausdorffMeasure_of_continuousOn_closedInterior hf p).smul_measure_nnreal
+
+/-- A closed `n`-simplex in a real normed affine space has finite normalized `n`-dimensional
+Euclidean Hausdorff measure. -/
+theorem euclideanHausdorffMeasure_closedInterior_lt_top [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [MetricSpace P] [NormedAddTorsor V P] [MeasurableSpace P] [BorelSpace P]
+    (K : Simplex ℝ P n) : μHE[n] K.closedInterior < ∞ :=
+  euclideanHausdorffMeasure_lt_top_iff.2 (K.hausdorffMeasure_closedInterior_lt_top le_rfl)
+
+/-- The `n`-dimensional measure of a closed `n`-simplex is at most its diameter times the
+`(n - 1)`-dimensional measure of any of its facets. -/
+theorem euclideanHausdorffMeasure_real_closedInterior_le_cellDiam_mul [NormedAddCommGroup V]
+    [InnerProductSpace ℝ V] [MetricSpace P] [NormedAddTorsor V P] [MeasurableSpace P]
+    [BorelSpace P] [NeZero n] (K : Simplex ℝ P n) (i : Fin (n + 1)) :
+    μHE[n].real K.closedInterior ≤
+      K.cellDiam * μHE[n - 1].real (K.faceOpposite i).closedInterior := by
+  obtain ⟨j, hj⟩ := exists_ne i
+  have hh : K.height i ≤ K.cellDiam := (K.height_le_dist hj.symm).trans
+    (K.dist_le_cellDiam (K.point_mem_closedInterior _) (K.point_mem_closedInterior _))
+  rw [← K.volume_eq_euclideanHausdorffMeasure_real_closedInterior, K.volume_eq i,
+    volume_eq_euclideanHausdorffMeasure_real_closedInterior]
+  exact mul_le_mul_of_nonneg_right ((mul_le_of_le_one_left (K.height_pos i).le
+    n.cast_inv_le_one).trans hh) measureReal_nonneg
 
 /-- A function continuous on a closed simplex is integrable on it for normalized Euclidean
 Hausdorff measure in the dimension of the simplex. -/

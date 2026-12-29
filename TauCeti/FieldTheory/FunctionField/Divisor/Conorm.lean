@@ -8,10 +8,12 @@ module
 public import TauCeti.AlgebraicGeometry.WeilDivisor.FiniteSum
 public import TauCeti.FieldTheory.FunctionField.Divisor.Principal
 public import TauCeti.FieldTheory.FunctionField.GeometricDegree
+public import TauCeti.FieldTheory.FunctionField.Place.Extension.Equiv
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Existence
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Fundamental
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Tower
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
+import TauCeti.LinearAlgebra.Finsupp.WeightedPullback
 
 /-!
 # The conorm of a divisor along an extension of function fields
@@ -23,8 +25,7 @@ finite extensions and algebraic constant field extensions, even infinite ones. T
 `Con(P) = ∑_{P' ∣ P} e(P' ∣ P) · P'`
 
 therefore extends by additivity to a homomorphism `Con : Divisor k F →+ Divisor k' F'` of divisor
-groups.  Equivalently — and this is the definition used here, because it makes the coefficient
-formula definitional — the coefficient of `Con D` at `P'` is `e(P' ∣ P) · D(P)` for the place
+groups.  Equivalently, the coefficient of `Con D` at `P'` is `e(P' ∣ P) · D(P)` for the place
 `P = P'.restrict k F` below `P'`.
 
 The conorm carries the divisor of a function `z` to the divisor of its image in `F'`, because on
@@ -52,6 +53,8 @@ extension.
 * `TauCeti.Divisor.coeff_conorm`: the defining coefficient formula.
 * `TauCeti.Divisor.conorm_ofPoint`: the conorm of a place is `∑_{P' ∣ P} e(P' ∣ P) · P'`, the form
   in which Stichtenoth defines it.
+* `TauCeti.Divisor.domCongr_equivOfRingEquiv_conorm`: an isomorphism of upper fields over `F`
+  carries conorms to conorms.
 * `TauCeti.Divisor.conorm_conorm`: the conorm is transitive in a tower of extensions
   (Stichtenoth, Definition 3.1.8).
 * `TauCeti.Divisor.conorm_principal`: the conorm of `div z` is the divisor of the image of `z`
@@ -85,10 +88,9 @@ these are supplied by `TauCeti.Place.finite_restrict_eq`. For an algebraic const
 `TauCeti.Place.finite_setOf_restrict_eq_of_constantCompositum_eq_top` supplies them locally.
 The degree identities below assume finite field extensions.
 
-The conorm is built from its coefficients through `Finsupp.ofSupportFinite` rather than as the
-formal sum `∑_P D(P) · Con(P)`.  The coefficient formula is then definitional and additivity is
-immediate, whereas the sum form needs the fibres to be disjoint before either can be read off;
-`TauCeti.Divisor.conorm_ofPoint` recovers the sum form at a single place.
+The conorm uses `Filter.TendstoCofinite.weightedPullback` along restriction of places,
+with ramification indices as weights. Its evaluation lemma gives the coefficient formula.
+`TauCeti.Divisor.conorm_ofPoint` recovers the sum over a fibre.
 
 ## References
 
@@ -122,40 +124,30 @@ section FiniteFibres
 variable [Algebra.IsIntegral F F']
   [hfinite : ∀ P : Place k F, Finite {P' : Place k' F' // P'.restrict k F = P}]
 
-/-- The candidate coefficient family of the conorm is finitely supported: a place contributing to
-it lies over a place in the support of `D`, and each of those has only finitely many places above
-it. -/
-private theorem finite_support_conormCoeff (D : Divisor k F) :
-    (Function.support fun P' : Place k' F' ↦
-      (Place.ramificationIdx F P' : ℤ) * D.coeff (P'.restrict k F)).Finite := by
-  refine Set.Finite.subset (D.support.finite_toSet.biUnion
-    fun P _ ↦ @Set.toFinite _ {P' : Place k' F' | P'.restrict k F = P} (hfinite P)) fun P' hP' ↦ ?_
-  simp only [Function.mem_support, ne_eq, mul_eq_zero, not_or] at hP'
-  exact Set.mem_biUnion (Finset.mem_coe.mpr (WeilDivisor.mem_support_iff.mpr hP'.2)) rfl
+include hfinite in
+private theorem tendstoCofinite_restrict :
+    Filter.TendstoCofinite (fun P' : Place k' F' ↦ P'.restrict k F) :=
+  (Filter.tendstoCofinite_iff_finite_preimage_singleton _).mpr fun P ↦
+    @Set.toFinite _ {P' : Place k' F' | P'.restrict k F = P} (hfinite P)
 
 /-- **The conorm of a divisor** along an algebraic extension with finite restriction fibres
 (Stichtenoth, Definition 3.1.8): the divisor whose coefficient at a place `P'` is `e(P' ∣ P)` times
 the coefficient of `D` at the place `P` that `P'` lies over.  On a single place it is the formal
 sum `∑_{P' ∣ P} e(P' ∣ P) · P'`; see `TauCeti.Divisor.conorm_ofPoint`. -/
-noncomputable def conorm : Divisor k F →+ Divisor k' F' where
-  toFun D := Finsupp.ofSupportFinite
-    (fun P' : Place k' F' ↦ (Place.ramificationIdx F P' : ℤ) * D.coeff (P'.restrict k F))
-    (finite_support_conormCoeff k' F' D)
-  map_zero' := by
-    refine Finsupp.ext fun P' ↦ ?_
-    rw [Finsupp.ofSupportFinite_coe]
-    simp
-  map_add' D E := by
-    refine Finsupp.ext fun P' ↦ ?_
-    rw [add_apply, Finsupp.ofSupportFinite_coe, Finsupp.ofSupportFinite_coe,
-      Finsupp.ofSupportFinite_coe]
-    simp [mul_add]
+noncomputable def conorm : Divisor k F →+ Divisor k' F' :=
+  letI := tendstoCofinite_restrict (k := k) (F := F) k' F'
+  (Filter.TendstoCofinite.weightedPullback ℤ (fun P' : Place k' F' ↦ P'.restrict k F)
+    (Place.ramificationIdx F)).toAddMonoidHom
 
 /-- **The defining coefficient formula of the conorm**: the coefficient of `Con D` at a place `P'`
 of `F' / k'` is `e(P' ∣ P)` times the coefficient of `D` at the place `P` below it. -/
 @[simp]
 theorem coeff_conorm (D : Divisor k F) (P' : Place k' F') :
-    (conorm k' F' D).coeff P' = Place.ramificationIdx F P' * D.coeff (P'.restrict k F) := (rfl)
+    (conorm k' F' D).coeff P' = Place.ramificationIdx F P' * D.coeff (P'.restrict k F) := by
+  have := tendstoCofinite_restrict (k := k) (F := F) k' F'
+  simpa only [WeilDivisor.coeff_eq_apply, conorm, LinearMap.toAddMonoidHom_coe] using
+    Filter.TendstoCofinite.weightedPullback_apply ℤ
+      (fun Q : Place k' F' ↦ Q.restrict k F) (Place.ramificationIdx F) D P'
 
 /-- A place of `F' / k'` lies in the support of `Con D` exactly when the place below it lies in
 the support of `D`: the ramification indices are positive, so nothing cancels. -/
@@ -190,6 +182,30 @@ theorem conorm_self {k F : Type*} [Field k] [Field F] [Algebra k F] (D : Divisor
   refine WeilDivisor.ext fun P ↦ ?_
   rw [coeff_conorm, Place.ramificationIdx_self, Place.restrict_self, Nat.cast_one, one_mul]
 
+/-- **The conorm does not depend on the presentation of the upper field**: a ring isomorphism
+`τ : F' ≃+* F''` over `F` that carries the constants `k'` onto `k''` carries `Con D` for `F' / k'`
+to `Con D` for `F'' / k''`. -/
+theorem domCongr_equivOfRingEquiv_conorm {k'' F'' : Type*} [Field k''] [Field F''] [Algebra k k'']
+    [Algebra k F''] [Algebra k'' F''] [Algebra F F''] [IsScalarTower k k'' F'']
+    [IsScalarTower k F F''] [Algebra.IsIntegral F F'']
+    [∀ P : Place k F, Finite {P' : Place k'' F'' // P'.restrict k F = P}]
+    (σ : k' ≃+* k'') (τ : F' ≃+* F'')
+    (h : ∀ c, τ (algebraMap k' F' c) = algebraMap k'' F'' (σ c))
+    (hτ : ∀ x, τ (algebraMap F F' x) = algebraMap F F'' x) (D : Divisor k F) :
+    Finsupp.domCongr (Place.equivOfRingEquiv σ τ h) (conorm k' F' D) = conorm k'' F'' D := by
+  refine WeilDivisor.ext fun Q ↦ ?_
+  obtain ⟨P, rfl⟩ := (Place.equivOfRingEquiv σ τ h).surjective Q
+  have hP : (Place.equivOfRingEquiv σ τ h P).restrict k F = P.restrict k F := by
+    have hk (c : k) :
+        RingEquiv.refl F (algebraMap k F c) = algebraMap k F (RingEquiv.refl k c) := by
+      rw [RingEquiv.refl_apply, RingEquiv.refl_apply]
+    rw [Place.restrict_equivOfRingEquiv σ τ h (RingEquiv.refl F) hτ hk]
+    exact Place.ext (Valuation.ext fun x ↦ by simp)
+  rw [coeff_conorm, Place.ramificationIdx_equivOfRingEquiv_of_comm σ τ h (RingEquiv.refl F) hτ, hP,
+    ← coeff_conorm k' F' D P]
+  simp only [WeilDivisor.coeff, Finsupp.domCongr_apply, Finsupp.equivMapDomain_apply,
+    Equiv.symm_apply_apply]
+
 /-- The conorm is monotone: it multiplies coefficients by positive ramification indices. -/
 theorem conorm_mono : Monotone (conorm k' F' : Divisor k F → Divisor k' F') := by
   intro D E h
@@ -200,6 +216,14 @@ theorem conorm_mono : Monotone (conorm k' F' : Divisor k F → Divisor k' F') :=
 /-- The conorm of an effective divisor is effective. -/
 theorem conorm_nonneg {D : Divisor k F} (hD : 0 ≤ D) : 0 ≤ conorm k' F' D := by
   simpa using conorm_mono k' F' hD
+
+/-- A place `P'` of `F' / k'` is contained in the conorm of the place below it. -/
+theorem ofPoint_le_conorm_ofPoint_restrict (P' : Place k' F') :
+    WeilDivisor.ofPoint P' ≤ conorm k' F' (WeilDivisor.ofPoint (P'.restrict k F)) := by
+  rw [← zero_add (WeilDivisor.ofPoint P')]
+  refine WeilDivisor.add_ofPoint_le_of_coeff_lt
+    (conorm_nonneg k' F' (WeilDivisor.ofPoint_nonneg _)) ?_
+  simpa using Place.ramificationIdx_pos F P'
 
 /-- **Every divisor of `F' / k'` is bounded above by a conorm**: for every divisor `D'` of
 `F' / k'` there is a divisor `D` of `F / k` with `D' ≤ Con D`.  This transports estimates on the
@@ -213,20 +237,10 @@ theorem exists_le_conorm (D' : Divisor k' F') : ∃ D : Divisor k F, D' ≤ cono
     obtain ⟨A₂, hA₂⟩ := h₂
     exact ⟨A₁ + A₂, by rw [map_add]; exact add_le_add hA₁ hA₂⟩
   | single P' n =>
-    refine ⟨(n ⊔ 0) • WeilDivisor.ofPoint (P'.restrict k F), WeilDivisor.le_iff.mpr fun Q' ↦ ?_⟩
-    have he : (1 : ℤ) ≤ Place.ramificationIdx F Q' := by
-      exact_mod_cast Place.ramificationIdx_pos F Q'
-    rw [coeff_conorm, WeilDivisor.single_eq_zsmul_ofPoint, WeilDivisor.coeff_zsmul,
-      WeilDivisor.coeff_zsmul]
-    rcases eq_or_ne Q' P' with rfl | hne
-    · rw [WeilDivisor.coeff_ofPoint_self, WeilDivisor.coeff_ofPoint_self, mul_one, mul_one]
-      calc n ≤ n ⊔ 0 := le_sup_left
-        _ ≤ Place.ramificationIdx F Q' * (n ⊔ 0) := le_mul_of_one_le_left le_sup_right he
-    · rw [WeilDivisor.coeff_ofPoint_of_ne hne, mul_zero]
-      rcases eq_or_ne (Q'.restrict k F) (P'.restrict k F) with hQ | hQ
-      · rw [hQ, WeilDivisor.coeff_ofPoint_self, mul_one]
-        exact mul_nonneg (by positivity) le_sup_right
-      · rw [WeilDivisor.coeff_ofPoint_of_ne hQ, mul_zero, mul_zero]
+    refine ⟨(n ⊔ 0) • WeilDivisor.ofPoint (P'.restrict k F), ?_⟩
+    rw [WeilDivisor.single_eq_zsmul_ofPoint, map_zsmul]
+    exact (zsmul_le_zsmul_left (WeilDivisor.ofPoint_nonneg P') le_sup_left).trans
+      (zsmul_le_zsmul_right le_sup_right (ofPoint_le_conorm_ofPoint_restrict k' F' P'))
 
 /-- **The conorm is injective**: every place of `F / k` is the restriction of a place of `F' / k'`,
 and the ramification indices are nonzero. -/

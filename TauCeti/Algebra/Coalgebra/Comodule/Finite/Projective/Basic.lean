@@ -47,6 +47,9 @@ excursion data.
   and a tensor product of comodules with projective underlying modules has the same property.
 * `TauCeti.FGComoduleCat.projective_tensorPow`: the tensor powers of a comodule with projective
   underlying module have the same property.
+* `TauCeti.FGComoduleCat.isProjective_hom_ext`: a morphism is determined by its linear map.
+* `BialgHom.corestrictProjective_ε_apply`, and the same for `η`, `μ`, `δ`: the structure maps of the
+  corestriction are the identity on elements.
 * `BialgHom.monoidalCorestrictProjective`: corestriction of finite projective comodules along a
   homomorphism of bialgebras is a monoidal functor.
 
@@ -59,6 +62,7 @@ excursion data.
 public section
 
 open CategoryTheory MonoidalCategory TauCeti TauCeti.FGComoduleCat
+open scoped TensorProduct
 
 universe u v w x
 
@@ -84,6 +88,11 @@ theorem isProjective_iff (M : FGComoduleCat.{u, v, w} R C) :
 instance projective_fullSubcategory_obj (M : (isProjective.{u, v, w} R C).FullSubcategory) :
     Module.Projective R M.obj :=
   (isProjective_iff _).mp M.property
+
+/-- Two morphisms of finite projective comodules with the same linear map are equal. -/
+theorem isProjective_hom_ext {M N : (isProjective.{u, v, w} R C).FullSubcategory} {f g : M ⟶ N}
+    (h : f.hom.hom.toLinearMap = g.hom.hom.toLinearMap) : f = g :=
+  ObjectProperty.hom_ext _ (hom_ext_toLinearMap h)
 
 instance isClosedUnderIsomorphisms_isProjective :
     (isProjective.{u, v, w} R C).IsClosedUnderIsomorphisms where
@@ -220,5 +229,32 @@ theorem corestrictProjective_μ_hom (M N : (isProjective.{u, v, u} R C).FullSubc
 theorem corestrictProjective_δ_hom (M N : (isProjective.{u, v, u} R C).FullSubcategory) :
     (δ (corestrictProjective f.toCoalgHom) M N).hom = δ (corestrict f.toCoalgHom) M.obj N.obj :=
   ((isProjective R D).lift_δ_hom _ _ M N).trans (by simp)
+
+/-- The unit comparison of `corestrictProjective` is the identity on `R`. -/
+-- Not `simp`, like the next three: `simp` first applies `corestrictProjective_ε_hom`.
+theorem corestrictProjective_ε_apply (r : R) :
+    (ε (corestrictProjective.{u, v, w, u} f.toCoalgHom)).hom.hom.toLinearMap r = r :=
+  LinearMap.congr_fun ((congrArg (·.hom.toLinearMap) (corestrictProjective_ε_hom f)).trans
+    (corestrict_ε_toLinearMap f)) r
+
+/-- The inverse unit comparison of `corestrictProjective` is the identity on `R`. -/
+theorem corestrictProjective_η_apply (r : R) :
+    (η (corestrictProjective.{u, v, w, u} f.toCoalgHom)).hom.hom.toLinearMap r = r :=
+  LinearMap.congr_fun ((congrArg (·.hom.toLinearMap) (corestrictProjective_η_hom f)).trans
+    (corestrict_η_toLinearMap f)) r
+
+variable (M N : (FGComoduleCat.isProjective.{u, v, u} R C).FullSubcategory) (x : M.obj ⊗[R] N.obj)
+
+/-- The tensor comparison of `corestrictProjective` is the identity on the tensor product. -/
+theorem corestrictProjective_μ_apply :
+    (μ (corestrictProjective f.toCoalgHom) M N).hom.hom.toLinearMap x = x :=
+  LinearMap.congr_fun ((congrArg (·.hom.toLinearMap) (corestrictProjective_μ_hom f M N)).trans
+    (corestrict_μ_toLinearMap f _ _)) x
+
+/-- The inverse tensor comparison of `corestrictProjective` is the identity. -/
+theorem corestrictProjective_δ_apply :
+    (δ (corestrictProjective f.toCoalgHom) M N).hom.hom.toLinearMap x = x :=
+  LinearMap.congr_fun ((congrArg (·.hom.toLinearMap) (corestrictProjective_δ_hom f M N)).trans
+    (corestrict_δ_toLinearMap f _ _)) x
 
 end BialgHom

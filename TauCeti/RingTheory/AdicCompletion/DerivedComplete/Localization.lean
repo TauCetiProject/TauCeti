@@ -124,7 +124,7 @@ this are:
 
 * F. Wagner, *q-Hodge complexes over the Habiro ring*, arXiv:2510.04782v2, Appendix B, Paragraph
   B.1, for Habiro-complete objects and the Habiro completion.
-* [Stacks Project, Section 15.93](https://stacks.math.columbia.edu/tag/091N), Lemma 15.93.10
+* [Stacks Project, Section 15.94](https://stacks.math.columbia.edu/tag/091N), Lemma 15.94.10
   (Tag 091V), for the corresponding construction of derived completion along a finitely
   generated ideal.
 -/
@@ -554,13 +554,11 @@ theorem derivedCompleteAt.bijective_kInjectiveReplacement_comp
             Q.map (mappingCone.inr (localizationEvalComplex S
               ((kInjectiveReplacement (ModuleCat.{u} A)).obj M).as))) ≫ f := by
   -- The first two maps form an isomorphism `M ≅ Q.obj J`.
-  let e : M ≅ Q.obj ((kInjectiveReplacement (ModuleCat.{u} A)).obj M).as :=
-    asIso (inv ((kInjectiveReplacementAdjunction (ModuleCat.{u} A)).counit.app M) ≫
-      (quotientCompQhIso (ModuleCat.{u} A)).hom.app _)
+  let e := M.QObjKInjectiveReplacementIso.symm
   have hcomp := e.symm.homFromEquiv.bijective.comp (hN.bijective_Q_map_mappingCone_inr_comp
     ((kInjectiveReplacement (ModuleCat.{u} A)).obj M).as)
-  simp only [Function.comp_def, Iso.homFromEquiv_apply, Iso.symm_inv, e, asIso_hom,
-    Category.assoc] at hcomp
+  simp only [Function.comp_def, Iso.homFromEquiv_apply, Iso.symm_inv, e, Iso.symm_hom,
+    QObjKInjectiveReplacementIso_inv, Category.assoc] at hcomp
   simp only [Category.assoc]
   exact hcomp
 
@@ -633,8 +631,7 @@ theorem derivedCompleteAt_derivedCompletionAt_obj_of_derivedCompleteAt (T : Subm
   -- The K-injective model `J` of `M` is derived complete at `T`, so `Hom_A(T⁻¹A, J)` is an
   -- acyclic K-injective complex, hence contractible.
   have hJ : derivedCompleteAt T (Q.obj J) := (derivedCompleteAt T).prop_of_iso
-    (asIso (inv ((kInjectiveReplacementAdjunction (ModuleCat.{u} A)).counit.app M) ≫
-      (quotientCompQhIso (ModuleCat.{u} A)).hom.app _)) hM
+    M.QObjKInjectiveReplacementIso.symm hM
   have h₀ := IsKInjective.homotopyZero (𝟙 _) ((derivedCompleteAt_Q_obj_iff_acyclic T J).1 hJ)
   -- Exchanging the two internal Homs, `Hom_A(T⁻¹A, Hom_A(S⁻¹A, J))` is the image of this
   -- contractible complex under `Hom_A(S⁻¹A, -)`, hence acyclic, so `Hom_A(S⁻¹A, J)` is derived

@@ -44,10 +44,8 @@ theorem isFiberwiseEquiv_fst_of_mem_range_pointSetMap (hf : f.IsMonomorphism)
     (hp : FieldValuedObject.toPoint ⟨K, (yonedaEquiv (Spec (.of K)) Y).functor.obj p⟩ ∈
       Set.range (pointSetMap f)) :
     IsFiberwiseEquiv (X := twoFiberProduct p f) (Stack.twoFiberProduct.fst.{u + 1, u} p f) := by
-  obtain ⟨q, hq⟩ := hp
-  obtain ⟨x, rfl⟩ := FieldValuedObject.toPoint_surjective _ q
-  rw [pointSetMap_toPoint, FieldValuedObject.toPoint_eq_iff, FieldValuedObject.related_iff] at hq
-  obtain ⟨L, _, i, j, ⟨e⟩⟩ := hq
+  obtain ⟨L, _, j, x, ⟨e⟩⟩ :=
+    (toPoint_mem_range_pointSetMap_iff_exists_essImage f _).mp hp
   -- Restricting the identity of Spec K along Spec j gives the first component of the
   -- pullback object. Naturality compares its image under p with the restriction in e.
   let T := Spec (CommRingCat.of K)
@@ -55,9 +53,8 @@ theorem isFiberwiseEquiv_fst_of_mem_range_pointSetMap (hf : f.IsMonomorphism)
     (P := CategoryTheory.yoneda.obj T) (op T)).symm (𝟙 T)
   let g := (Spec.map (CommRingCat.ofHom j)).op.toLoc
   exact hf.isFiberwiseEquiv_fst p (T := Spec (.of L))
-    ⟨((ofScheme T).toSchPseudofunctor.map g).toFunctor.obj a, x.restrict i,
-      p.naturalityObjIso g a ≪≫ e.symm ≪≫
-      (f.naturalityObjIso (Spec.map (CommRingCat.ofHom i)).op.toLoc x.obj).symm⟩
+    ⟨((ofScheme T).toSchPseudofunctor.map g).toFunctor.obj a, x,
+      p.naturalityObjIso g a ≪≫ e.symm⟩
 
 /-- A field-valued object represents a point in the image of a monomorphism exactly when
 it lifts up to isomorphism over its original field (Stacks Project, Lemma 100.11.11 for

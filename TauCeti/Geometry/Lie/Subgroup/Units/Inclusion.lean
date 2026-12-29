@@ -24,7 +24,8 @@ so it identifies the intrinsic Lie algebra of `G` with this Lie algebra of eleme
 `Subgroup.lieInclusion` is the case of the inclusion in `ContinuousMonoidHom.unitsLieMap`, the
 differential of a continuous homomorphism from a Lie group to `Rˣ`. The smooth structure of `G` is
 not assumed to be compatible with that of `Rˣ`, since continuous homomorphisms of Lie groups are
-smooth.
+smooth; in particular, the inclusion `G → R` itself is smooth
+(`Subgroup.contMDiff_unitsVal_subtypeVal`).
 -/
 
 public section
@@ -45,11 +46,20 @@ open TauCeti TauCeti.Lie
 
 variable {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] [FiniteDimensional ℝ R]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H)
-  (G : Subgroup Rˣ) [ChartedSpace H G] [LieGroup I ∞ G]
+  {H : Type*} [TopologicalSpace H]
 
 local instance finiteDimensionalCompleteSpaceInclusion : CompleteSpace R :=
   FiniteDimensional.completeSpace ℝ R
+
+/-- The inclusion in `R` of a subgroup of `Rˣ` is smooth, for every Lie group structure on the
+subgroup with its subspace topology. -/
+theorem contMDiff_unitsVal_subtypeVal (G : Subgroup Rˣ) (I : ModelWithCorners ℝ E H)
+    [ChartedSpace H G] [LieGroup I ∞ G] :
+    ContMDiff I 𝓘(ℝ, R) ∞ fun g : G ↦ ((g : Rˣ) : R) :=
+  (Units.contMDiff_val (𝕜 := ℝ)).comp
+    (contMDiff_of_continuous_monoidHom G.subtype continuous_subtypeVal)
+
+variable (I : ModelWithCorners ℝ E H) (G : Subgroup Rˣ) [ChartedSpace H G] [LieGroup I ∞ G]
 
 /-- The differential of the inclusion of `G` in the units of `R`, as a homomorphism from the Lie
 algebra of `G` to `R`. -/

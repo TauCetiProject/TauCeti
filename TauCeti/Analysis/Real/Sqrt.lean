@@ -55,7 +55,9 @@ Whenever `0 ≤ a + b`, the inequality `√(ab) ≤ (a + b) / 2` holds (reducing
 inequality for nonnegative `a` and `b`, extending `NNReal.sqrt_mul_le_half_add` to `ℝ`). For
 `p, q ≥ 0`, `2 √(p q - (r / 2)²) = p + q` exactly when `p = q` and `r = 0`, provided `r` vanishes
 with `p`: the equality case of area at most energy for a Gram determinant. For
-nonnegative `a` and `b`, the square of `√a - √b` expands to `a + b - 2√(ab)`. An eventually
+nonnegative `a` and `b`, the square of `√a - √b` expands to `a + b - 2√(ab)`. For `a > 0` and
+`b ≥ 0`, `(b + a) / (b - a)` is the mean of `(√(b / a) + 1) / (√(b / a) - 1)` and its inverse, which
+relates Chebyshev polynomials outside `[-1, 1]` to rates in the condition number. An eventually
 nonnegative function tends to `0` along a filter exactly when its square root does, and any real
 function exactly when its square does (`Real.tendsto_sq_nhds_zero_iff`).
 
@@ -95,6 +97,7 @@ original number; this builds unit parameters from positive reals.
   `T - s²` for `s ∈ (0, √τ)`.
 * `Real.inv_sqrt_mul_sq`, `Real.div_sqrt_sq`: `((√a)⁻¹ * x) ^ 2 = x ^ 2 / a` and
   `(x / √a) ^ 2 = x ^ 2 / a` for `0 ≤ a`.
+* `Real.abs_inv_sqrt_mul_le_sqrt_div`: `|t| / √s ≤ √(B / s)` for `t² ≤ B`.
 * `Real.div_sqrt_abs`: `x / √|x| = sign(x) * √|x|`, including at zero.
 * `Real.div_sqrt_abs_sq`, `Real.div_sqrt_abs_mul_inv_sqrt_abs`:
   `(x / √|x|)² = |x|` and `(x / √|x|) * (√|x|)⁻¹ = sign(x)`.
@@ -178,6 +181,9 @@ original number; this builds unit parameters from positive reals.
 * `Real.tendsto_sqrt_mul_sqrt_add_one_sub_sqrt`, `Real.tendsto_sqrt_add_one_sub_sqrt`:
   `√x (√(x + 1) - √x) → 1/2` and `√(x + 1) - √x → 0` as `x → ∞`.
 * `Real.sq_sqrt_sub_sqrt`: `(√a - √b)² = a + b - 2√(ab)` for `0 ≤ a` and `0 ≤ b`.
+* `Real.one_lt_sqrt_add_one_div_sqrt_sub_one`: `1 < (√x + 1) / (√x - 1)` for `1 < x`.
+* `Real.add_div_sub_eq_add_inv_div_two`: `(b + a) / (b - a) = (ρ + ρ⁻¹) / 2` for
+  `ρ = (√(b / a) + 1) / (√(b / a) - 1)`, `0 < a` and `0 ≤ b`.
 * `Real.sqrt_bounds_of_abs_sub_le`: `√y / r ≤ √x ≤ r √y` when `|x - y| ≤ (1 - r⁻²) y`
   and `1 ≤ r`.
 * `Real.sqrt_le_quadratic_add_cubic`, `Real.exists_forall_sqrt_le_quadratic_add_cubic`: explicit
@@ -188,6 +194,8 @@ original number; this builds unit parameters from positive reals.
 * `Real.nat_sqrt_floor_le_real_sqrt`, `Real.real_sqrt_lt_nat_sqrt_floor_add_one`,
   `Real.nat_floor_real_sqrt_eq_nat_sqrt_floor`: for every real `x`, the natural square root of
   `⌊x⌋₊` satisfies `Nat.sqrt ⌊x⌋₊ ≤ √x < Nat.sqrt ⌊x⌋₊ + 1`, so `⌊√x⌋₊ = Nat.sqrt ⌊x⌋₊`.
+* `Real.nat_sqrt_floor_add_div_le_two_mul_sqrt_add`: for every real `x` and `T = Nat.sqrt ⌊x⌋₊`,
+  `T + x / (T + 1/2) ≤ 2√x + 5/3`.
 * `Real.floor_sqrt_two`, `Real.fract_sqrt_two`: the integer part `1` and the fractional part
   `√2 - 1` of `√2`.
 * `ENNReal.ofReal_sqrt_sq`: `ENNReal.ofReal (√t) ^ 2 = ENNReal.ofReal t` for every real `t`.
@@ -310,6 +318,17 @@ theorem max_sqrt_mul_sq_lt_abs_sq_sub {a r t : ℝ} (ha : 0 ≤ a) (ht : 0 ≤ t
 theorem inv_sqrt_mul_sq {a : ℝ} (ha : 0 ≤ a) (x : ℝ) : ((√a)⁻¹ * x) ^ 2 = x ^ 2 / a := by
   rw [mul_pow, inv_pow, sq_sqrt ha, inv_mul_eq_div]
 
+/-- A real number whose square is at most `B` is at most `√(B / s)` in absolute value after
+division by `√s`. For `s ≤ 0` the left side is `0`. -/
+theorem abs_inv_sqrt_mul_le_sqrt_div {s t B : ℝ} (h : t ^ 2 ≤ B) :
+    |(√s)⁻¹ * t| ≤ √(B / s) := by
+  rcases le_or_gt s 0 with hs | hs
+  · simp [Real.sqrt_eq_zero'.2 hs]
+  replace hs := hs.le
+  refine Real.abs_le_sqrt ?_
+  rw [Real.inv_sqrt_mul_sq hs]
+  exact div_le_div_of_nonneg_right h hs
+
 /-- Dividing by `√a` and squaring divides the square by `a`. -/
 theorem div_sqrt_sq {a : ℝ} (ha : 0 ≤ a) (x : ℝ) : (x / √a) ^ 2 = x ^ 2 / a := by
   rw [div_pow, sq_sqrt ha]
@@ -348,6 +367,12 @@ theorem inv_sqrt_le_of_inv_sq_le {ρ d : ℝ} (hd : 0 < d) (h : (d ^ 2)⁻¹ ≤
 /-- A square factor comes out of a square root as its absolute value. -/
 theorem sqrt_sq_mul (x y : ℝ) : √(x ^ 2 * y) = |x| * √y := by
   rw [sqrt_mul (sq_nonneg _), sqrt_sq_eq_abs]
+
+/-- Factor `|x|` out of `√(x² + y)` for nonzero `x`. -/
+theorem sqrt_sq_add_eq_mul_sqrt {x : ℝ} (hx : x ≠ 0) (y : ℝ) :
+    √(x ^ 2 + y) = |x| * √(1 + y / x ^ 2) := by
+  have hfac : x ^ 2 + y = x ^ 2 * (1 + y / x ^ 2) := by field_simp
+  rw [hfac, sqrt_sq_mul]
 
 /-- A square factor comes out of a square root as its absolute value, on the right:
 `√(x * y ^ 2) = √x * |y|`. -/
@@ -950,10 +975,7 @@ theorem tendsto_div_mul_add_sqrt_sq_add_atTop (α : ℝ) {β : ℝ} (hβ : β �
   rw [zero_div] at h
   refine h.congr' ?_
   filter_upwards [eventually_gt_atTop 0] with y hy
-  have hs : √(y ^ 2 + c) = y * √(1 + c / y ^ 2) := by
-    have hfac : y ^ 2 + c = y ^ 2 * (1 + c / y ^ 2) := by field_simp
-    rw [hfac, sqrt_sq_mul, abs_of_pos hy]
-  simp only [Pi.div_apply, hs, div_div]
+  simp only [Pi.div_apply, sqrt_sq_add_eq_mul_sqrt hy.ne', abs_of_pos hy, div_div]
   ring
 
 /-- The forward difference of the square root is asymptotic to its derivative:
@@ -1007,6 +1029,34 @@ end Limits
 theorem sq_sqrt_sub_sqrt {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
     (√a - √b) ^ 2 = a + b - 2 * √(a * b) := by
   rw [sub_sq, sq_sqrt ha, sq_sqrt hb, sqrt_mul ha]
+  ring
+
+/-- For `1 < x`, the ratio `(√x + 1) / (√x - 1)` is greater than `1`. For the condition number `x`
+of a positive definite matrix, the inverse of this ratio is the factor per step in the Chebyshev
+convergence bound for conjugate gradients (`Matrix.IsCGIterate.energyNorm_sub_le`). -/
+theorem one_lt_sqrt_add_one_div_sqrt_sub_one {x : ℝ} (hx : 1 < x) :
+    1 < (√x + 1) / (√x - 1) := by
+  have h : 1 < √x := lt_sqrt_of_sq_lt (by simpa using hx)
+  exact (one_lt_div (by linarith)).2 (by linarith)
+
+/-- For `0 < a`, `0 ≤ b` and `ρ = (√(b / a) + 1) / (√(b / a) - 1)`, the ratio `(b + a) / (b - a)` is
+`(ρ + ρ⁻¹) / 2`. For `a = b` both sides are `0`, by the convention `x / 0 = 0`. -/
+theorem add_div_sub_eq_add_inv_div_two {a b : ℝ} (ha : 0 < a) (hb : 0 ≤ b) :
+    (b + a) / (b - a) = ((√(b / a) + 1) / (√(b / a) - 1) +
+      ((√(b / a) + 1) / (√(b / a) - 1))⁻¹) / 2 := by
+  set r := √(b / a) with hr
+  have hr₀ : 0 ≤ r := sqrt_nonneg _
+  have hb' : b = a * r ^ 2 := by
+    rw [hr, sq_sqrt (div_nonneg hb ha.le), mul_div_cancel₀ _ ha.ne']
+  rcases eq_or_ne r 1 with h | h
+  · simp [hb', h]
+  have h₁ : r - 1 ≠ 0 := sub_ne_zero.2 h
+  have h₂ : r + 1 ≠ 0 := (add_pos_of_nonneg_of_pos hr₀ one_pos).ne'
+  have h₃ : r ^ 2 - 1 ≠ 0 := by
+    rw [show r ^ 2 - 1 = (r + 1) * (r - 1) by ring]
+    exact mul_ne_zero h₂ h₁
+  rw [hb']
+  field_simp
   ring
 
 /-- A relative error at most `1 - r⁻²` bounds square roots within the factor `r ≥ 1`.
@@ -1245,6 +1295,33 @@ Mathlib's `Real.nat_floor_real_sqrt_eq_nat_sqrt` from natural to real `x`. -/
 theorem nat_floor_real_sqrt_eq_nat_sqrt_floor (x : ℝ) : ⌊√x⌋₊ = ⌊x⌋₊.sqrt :=
   (Nat.floor_eq_iff (sqrt_nonneg x)).2
     ⟨nat_sqrt_floor_le_real_sqrt x, real_sqrt_lt_nat_sqrt_floor_add_one x⟩
+
+/-- For every real `x` and `T = Nat.sqrt ⌊x⌋₊`, `T + x / (T + 1/2) ≤ 2√x + 5/3`. This is the
+final numeric step of square-root error bounds that pay `T` for `T` rounding errors and
+`x / (T + 1/2)` for the tail of `∑ 1 / n²` beyond `T`. For `x < 0` the left side is `2x < 0`. -/
+theorem nat_sqrt_floor_add_div_le_two_mul_sqrt_add (x : ℝ) :
+    (⌊x⌋₊.sqrt : ℝ) + x / ((⌊x⌋₊.sqrt : ℝ) + 1 / 2) ≤ 2 * √x + 5 / 3 := by
+  rcases lt_or_ge x 0 with hx | hx
+  · rw [Nat.floor_of_nonpos hx.le, Nat.sqrt_zero, Nat.cast_zero, zero_add, zero_add]
+    have : x / (1 / 2) = 2 * x := by ring
+    linarith [sqrt_nonneg x]
+  set T := ⌊x⌋₊.sqrt
+  have hTle : (T : ℝ) ≤ √x := nat_sqrt_floor_le_real_sqrt x
+  have hTlt : √x < T + 1 := real_sqrt_lt_nat_sqrt_floor_add_one x
+  have hxlt : x < ((T : ℝ) + 1) ^ 2 := by
+    rw [← sq_sqrt hx]
+    gcongr
+  have hsx := sq_sqrt hx
+  rcases Nat.eq_zero_or_pos T with hT | hT
+  · -- For `x < 1` the bound is `2x ≤ 2√x`.
+    rw [hT, Nat.cast_zero, zero_add, zero_add]
+    rw [hT, Nat.cast_zero, zero_add] at hTlt
+    nlinarith [sqrt_nonneg x]
+  · have hT1 : (1 : ℝ) ≤ T := by exact_mod_cast hT
+    have hxT : x / ((T : ℝ) + 1 / 2) ≤ T + 5 / 3 := by
+      rw [div_le_iff₀ (by positivity)]
+      nlinarith
+    linarith
 
 /-- The integer part of `√2` is `1`. -/
 @[simp]

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.Free
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.Free.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Integral
 public import TauCeti.Algebra.HopfAlgebra.Integral.Sweedler
 
@@ -149,17 +149,8 @@ theorem _root_.LinearMap.hopfAverage_restrictScalars (f : N →ₗ[A] P) (φ : H
 theorem coact_hopfAverage (hφ : φ.IsLeftInvariantIntegral) (f : N →ₗ[A] P) (n : N) :
     coact (R := R) (C := H) (f.hopfAverage φ n) =
       ((f.hopfAverage φ).restrictScalars R).rTensor H (coact n) := by
-  let := Comodule.cofree R H P
-  let F := Hom.cofreeLift (C := H) (f.restrictScalars R)
-  rw [LinearMap.hopfAverage_apply, coact_integralRetraction hφ,
-    LinearMap.hopfAverage_restrictScalars]
-  have hF := F.map_coact_apply n
-  dsimp only [F] at hF
-  rw [Hom.cofreeLift_apply, Comodule.cofree_coact, ← Comodule.cofreeCoact_def,
-    Hom.cofreeLift_toLinearMap] at hF
-  refine (congrArg ((integralRetraction P φ).rTensor H) hF.symm).trans ?_
-  exact (LinearMap.rTensor_comp_apply H (integralRetraction P φ)
-    ((f.restrictScalars R).rTensor H ∘ₗ coact (R := R) (C := H) (M := N)) (coact n)).symm
+  rw [LinearMap.hopfAverage_apply, LinearMap.hopfAverage_restrictScalars]
+  exact coact_integralRetraction_rTensor_coact hφ (f.restrictScalars R) n
 
 /-- Averaging does not change an equivariant map when `φ 1 = 1`. -/
 theorem hopfAverage_eq_self (h1 : φ 1 = 1) {f : N →ₗ[A] P}
@@ -228,9 +219,7 @@ section Free
 -- The diagonal coaction on a tensor product is not a global instance; see `Comodule.tensor`.
 attribute [local instance] Comodule.tensor IsRelativeHopfModule.tensor
 
-variable {A N : Type*} [CommSemiring A] [Algebra R A] [ComoduleAlgebra R H A]
-  [AddCommMonoid N] [Module R N] [Module A N] [IsScalarTower R A N] [Comodule R H N]
-  [IsRelativeHopfModule R H A N]
+variable [IsRelativeHopfModule R H A N]
 
 /-- **Relative Hopf modules are retracts of induced modules.** Let `H` be flat over `R` with a left
 invariant integral `φ` such that `φ 1 = 1`. Let `N` be a relative Hopf module that is finitely
@@ -286,7 +275,7 @@ an equivariant module `N` that is finitely generated and projective over `A` is 
 retract of `A ⊗[k] V`, where `V` is a finite-dimensional subcomodule of `N`. -/
 theorem Coalgebra.IsLinearlyReductive.exists_finite_subcomodule_equivariant_rightInverse
     {k : Type u} {H : Type v} {A N : Type*} [Field k] [CommRing H] [HopfAlgebra k H]
-    (hH : IsLinearlyReductive.{u, v, u} k H) [CommSemiring A] [Algebra k A] [ComoduleAlgebra k H A]
+    (hH : IsLinearlyReductive.{u, v, u} k H) [Semiring A] [Algebra k A] [ComoduleAlgebra k H A]
     [AddCommMonoid N] [Module k N] [Module A N] [IsScalarTower k A N] [Comodule k H N]
     [IsRelativeHopfModule k H A N] [Module.Finite A N] [Module.Projective A N] :
     ∃ V : Subcomodule k H N, Module.Finite k V.toSubmodule ∧ ∃ t : N →ₗ[A] A ⊗[k] V,

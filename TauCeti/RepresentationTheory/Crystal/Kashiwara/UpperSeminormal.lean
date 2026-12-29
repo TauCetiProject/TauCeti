@@ -31,8 +31,12 @@ operators `eᵢ` and `fᵢ` that are partial inverses, such that `eᵢ` adds `α
 ## Main results
 
 * `TauCeti.KashiwaraCrystal.isUpperSeminormal_iff`: the local characterization.
+* `TauCeti.KashiwaraCrystal.IsUpperSeminormal.φ_eq_pairing_of_e_eq_none`: if `eᵢ b = 0`, then
+  `φᵢ b = ⟨wt b, hᵢ⟩`.
 * `TauCeti.KashiwaraCrystal.IsUpperSeminormal.ext`: an upper seminormal crystal is determined by
   its weights and raising operators.
+* `TauCeti.KashiwaraCrystal.IsUpperSeminormal.transport`: upper seminormal crystals are preserved by
+  transport along a bijection.
 * `TauCeti.KashiwaraCrystal.isUpperSeminormal_ofLocallyNilpotent`,
   `TauCeti.KashiwaraCrystal.IsUpperSeminormal.eq_ofLocallyNilpotent`: the crystals
   `ofLocallyNilpotent` are upper seminormal, and every upper seminormal crystal is of this form.
@@ -79,6 +83,11 @@ theorem e_eq_none_iff (hc : c.IsUpperSeminormal) (i : ι) (x : B) :
     c.e i x = none ↔ c.ε i x = 0 :=
   (isUpperSeminormal_iff.1 hc i x).2
 
+/-- In an upper seminormal crystal, if `eᵢ b = 0`, then `φᵢ b = ⟨wt b, hᵢ⟩`. -/
+theorem φ_eq_pairing_of_e_eq_none (hc : c.IsUpperSeminormal) {i : ι} {x : B}
+    (hx : c.e i x = none) : c.φ i x = (D.pairing (c.wt x) (D.coroot i) : WithBot ℤ) := by
+  rw [c.φ_eq_ε_add, (hc.e_eq_none_iff i x).1 hx, zero_add]
+
 /-- In an upper seminormal crystal the values of `εᵢ` are natural numbers. -/
 theorem exists_natCast_eq_ε (hc : c.IsUpperSeminormal) (i : ι) (x : B) :
     ∃ n : ℕ, (n : WithBot ℤ) = c.ε i x :=
@@ -98,6 +107,11 @@ theorem ext (hc : c.IsUpperSeminormal) (hd : d.IsUpperSeminormal) (hwt : c.wt = 
   obtain ⟨m, hm⟩ := hc.exists_natCast_eq_ε i x
   obtain ⟨n, hn⟩ := hd.exists_natCast_eq_ε i x
   exact le_antisymm (hm ▸ (key m).1 hm.le) (hn ▸ (key n).2 hn.le)
+
+/-- The transport of an upper seminormal crystal along a bijection is upper seminormal. -/
+theorem transport {B' : Type*} (hc : c.IsUpperSeminormal) (σ : B ≃ B') :
+    (c.transport σ).IsUpperSeminormal :=
+  isUpperSeminormal_iff.2 fun i x => by simpa using isUpperSeminormal_iff.1 hc i (σ.symm x)
 
 /-- **Generation by lowering operators**, in terms of the string functions: if the raising operators
 of an upper seminormal crystal lower a function `r` with values in the natural numbers, and `u` is

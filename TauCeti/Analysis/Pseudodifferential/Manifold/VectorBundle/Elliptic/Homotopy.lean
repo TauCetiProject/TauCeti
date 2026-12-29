@@ -550,7 +550,7 @@ theorem exists_contDiffOn_sectionClassicalPrincipalSymbol_path (L : ℕ) {B : �
       Submodule.coe_smul, Pi.add_apply, Finset.sum_apply, Pi.smul_apply,
       sectionClassicalPrincipalSymbol_add (hB 0) (Submodule.sum_mem _ fun i _ ↦ hsmul i),
       sectionClassicalPrincipalSymbol_sum _ fun i _ ↦ hsmul i,
-      sectionClassicalPrincipalSymbol_smul (hBs _)]
+      sectionClassicalPrincipalSymbol_smul]
   · simp only [Q, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ, Complex.ofReal_one, one_smul,
       Finset.sum_range]
 

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.Independence.Basic
-public import TauCeti.MeasureTheory.Group.Convolution.Power
+public import TauCeti.Probability.InfinitelyDivisible.Basic
 import TauCeti.Probability.Independence.ConvolutionPower
 import TauCeti.Probability.Independence.Pi
 import TauCeti.Probability.Distributions.Gaussian.Transforms
@@ -25,7 +25,7 @@ independent variables `X i ∼ N(μ i, v i)` is Gaussian with mean `∑ i ∈ s,
 ## Main results
 
 * `TauCeti.Probability.gaussianReal_convolutionPower`: the convolution powers of a real Gaussian
-  law.
+  law, and `TauCeti.Probability.iidSumLaw_gaussianReal`: the law of a sum of independent draws.
 * `ProbabilityTheory.iIndepFun.hasLaw_finset_sum_div_card_gaussianReal`: the law of the sample
   mean of independent random variables with a common real Gaussian law.
 * `ProbabilityTheory.iIndepFun.hasLaw_sum_mul_gaussianReal`: the law of a linear combination of
@@ -48,6 +48,13 @@ theorem gaussianReal_convolutionPower (m : ℝ) (v : ℝ≥0) (n : ℕ) :
   | succ n ih =>
     rw [Measure.convolutionPower_succ, ih, gaussianReal_conv_gaussianReal]
     congr 1 <;> push_cast <;> ring
+
+/-- The law of the sum of `n` independent draws from `gaussianReal m v` is
+`gaussianReal (n * m) (n * v)`. For `n = 0` this is the Dirac mass at `0`. -/
+@[simp]
+theorem iidSumLaw_gaussianReal (m : ℝ) (v : ℝ≥0) (n : ℕ) :
+    iidSumLaw (gaussianReal m v) n = gaussianReal (n * m) (n * v) := by
+  rw [iidSumLaw_eq_convolutionPower, gaussianReal_convolutionPower]
 
 end TauCeti.Probability
 

@@ -54,6 +54,9 @@ Lévy–Prokhorov edistance of the two measures, in the disjoint union `X ⊕ Y`
   away from its root, the distance is at least `d + min (d / 2) 1`, where `d` is the distance from
   the root to the atom, when the singletons of the second space are measurable
   (`TauCeti.edist_add_min_le_rootedGHPEDist_dirac_dirac_of_subsingleton`).
+* On a space with measurable singletons and one root, the point mass at `p` and the measure that
+  moves a mass `t ≤ 1 / 2` from `p` to a point at distance at least `2 * t` are at distance exactly
+  `t` (`TauCeti.rootedGHPEDist_dirac_smul_dirac_add_smul_dirac`), as without roots.
 * It depends only on the classes of the two spaces under measure-preserving isometries of the whole
   carriers that send root to root, when the open sets of the targets of these isometries are
   measurable (`TauCeti.rootedGHPEDist_congr`).
@@ -362,6 +365,19 @@ theorem edist_add_min_le_rootedGHPEDist_dirac_dirac_of_subsingleton [Subsingleto
         (mul_two H).symm)
     rw [min_eq_left h, add_comm H, ← add_assoc]
     exact add_le_add hd ((min_le_left _ _).trans hH)
+
+/-- **Moving a small mass far away.** On a space with measurable singletons, if `s + t = 1` with
+`t ≤ s`, and `q` is at distance at least `2 * t` from `p`, then the point mass at `p` and the
+measure with masses `s` at `p` and `t` at `q`, with the same root `x₀`, are at rooted distance
+exactly `t`. The value depends neither on the root nor on the distance of `p` and `q`. -/
+theorem rootedGHPEDist_dirac_smul_dirac_add_smul_dirac [MeasurableSingletonClass X] {p q : X}
+    {s t : ℝ≥0∞} (hst : s + t = 1) (hts : t ≤ s) (hpq : 2 * t ≤ edist p q) (x₀ : X) :
+    rootedGHPEDist (Measure.dirac p) (s • Measure.dirac p + t • Measure.dirac q) x₀ x₀ = t := by
+  refine le_antisymm ((rootedGHPEDist_le_edist_add_levyProkhorovEDist _ _ _ _).trans ?_)
+    ((ghpEDist_dirac_smul_dirac_add_smul_dirac hst hts hpq).symm.trans_le
+      (ghpEDist_le_rootedGHPEDist _ _ _ _))
+  rw [edist_self, zero_add, levyProkhorovEDist_comm]
+  exact Measure.levyProkhorovEDist_smul_add_smul_le (by simp) (by simp) hst
 
 end PseudoEMetric
 

@@ -35,6 +35,8 @@ which the ends of two different arms `i` and `j` are at distance `ℓ i + ℓ j`
 * `TauCeti.StarTree.dist_arm_arm` and `TauCeti.StarTree.dist_arm_arm_of_ne`: the distances. With
   `TauCeti.StarTree.exists_arm_eq`, which says that every point lies on an arm if there is one, they
   describe the metric space completely.
+* `TauCeti.StarTree.center_mem_treeSegment_arm_arm`: the centre lies between any two points of
+  different arms.
 * `TauCeti.isRealTree_starTree`: a star tree is a real tree.
 * `TauCeti.StarTree.instCompleteSpace`, and `TauCeti.StarTree.instCompactSpace` for finitely many
   arms.
@@ -189,6 +191,17 @@ theorem leaf_eq_center_iff {i : ι} : leaf ℓ i = center ℓ ↔ ℓ i = 0 := b
 theorem dist_leaf_leaf {i j : ι} (h : i ≠ j) : dist (leaf ℓ i) (leaf ℓ j) = ℓ i + ℓ j := by
   rw [leaf_def, leaf_def, dist_arm_arm_of_ne h]
 
+/-- The centre of a star tree lies between any two points of different arms. -/
+theorem center_mem_treeSegment_arm_arm {i j : ι} (h : i ≠ j) (s : Icc (0 : ℝ) (ℓ i))
+    (t : Icc (0 : ℝ) (ℓ j)) : center ℓ ∈ treeSegment (arm i s) (arm j t) := by
+  rw [mem_treeSegment, dist_arm_center, dist_center_arm, dist_arm_arm_of_ne h]
+
+/-- The centre of a star tree lies between the ends of two different arms. -/
+theorem center_mem_treeSegment_leaf_leaf {i j : ι} (h : i ≠ j) :
+    center ℓ ∈ treeSegment (leaf ℓ i) (leaf ℓ j) := by
+  rw [leaf_def, leaf_def]
+  exact center_mem_treeSegment_arm_arm h _ _
+
 /-- A star tree satisfies the four-point condition. -/
 theorem fourPointCondition (ℓ : ι → ℝ≥0) : FourPointCondition (StarTree ℓ) where
   dist_add_dist_le_max x y z w := by
@@ -259,6 +272,6 @@ end StarTree
 
 /-- **Star trees are real trees**, whatever the number and the lengths of the arms. -/
 theorem isRealTree_starTree (ℓ : ι → ℝ≥0) : IsRealTree (StarTree ℓ) :=
-  (StarTree.fourPointCondition ℓ).isRealTree
+  isRealTree_iff_fourPointCondition.2 (StarTree.fourPointCondition ℓ)
 
 end TauCeti

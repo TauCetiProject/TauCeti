@@ -13,18 +13,21 @@ import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 /-!
 # Relative Fisher information
 
-For a measure `μ` on a real inner product space `F` and a function `h : F → ℝ`, the *relative
-Fisher information* is
+For a measure `μ` on a real Hilbert space `F` and a function `h : F → ℝ`, the *relative Fisher
+information* is
 
 `I(h μ ‖ μ) = ∫⁻ x, ‖∇h(x)‖² / h(x) ∂μ`,
 
-valued in `[0, ∞]`. For a positive differentiable probability density `h` against `μ`, it is the
-Fisher information of the law `h μ` relative to `μ`, the second moment `∫ ‖∇ log h‖² d(h μ)` of
-the relative score (`MeasureTheory.Measure.relativeFisherInformation_eq_lintegral_gradient_log`).
-For a probability measure `μ`, it is the right side of the logarithmic Sobolev inequality written
-in divergence form, `KL(h μ ‖ μ) ≤ (C/2) I(h μ ‖ μ)`. For `μ = e^{-V} dx` it is also, under
-suitable regularity assumptions, the rate at which the relative entropy with respect to `μ` decays
-along the Langevin diffusion `dX = -∇V(X) dt + √2 dB` with unit diffusion coefficient.
+valued in `[0, ∞]`. For a positive differentiable probability density `h` against a measure `μ` that
+is positive on nonempty open sets, it is the Fisher information of the law `h μ` relative to `μ`,
+the second moment `∫ ‖∇ log h‖² d(h μ)` of the relative score
+(`MeasureTheory.Measure.relativeFisherInformation_eq_lintegral_gradient_log`). In general the value
+depends on `h`, not only on `h μ`: for `μ = δ₀` on `ℝ`, the densities `1` and `exp` give the same
+law, with values `0` and `1`. For a probability measure `μ`, it is the right side of the logarithmic
+Sobolev inequality written in divergence form, `KL(h μ ‖ μ) ≤ (C/2) I(h μ ‖ μ)`. For `μ = e^{-V} dx`
+it is also, under suitable regularity assumptions, the rate at which the relative entropy with
+respect to `μ` decays along the Langevin diffusion `dX = -∇V(X) dt + √2 dB` with unit diffusion
+coefficient.
 
 With `μ = volume` the definition is the location Fisher information of a Lebesgue density
 (`MeasureTheory.Measure.relativeFisherInformation_volume`), but for a probability reference it is

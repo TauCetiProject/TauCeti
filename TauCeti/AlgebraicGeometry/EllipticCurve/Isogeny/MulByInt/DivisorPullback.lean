@@ -43,6 +43,8 @@ from a function with this divisor.
   `[n]^* (T) = ∑_{n • R = T} (R)`.
 * `TauCeti.Isogeny.weilPairingDivisor_eq_sum`: with `n • R₀ = T`, the divisor
   `[n]^* (T) - [n]^* (O)` is `∑_{n • S = O} ((R₀ + S) - (S))`.
+* `TauCeti.Isogeny.weilPairingDivisor_map_eq_sum`: the same divisor at the image `ρ T` of `T` under
+  a homomorphism `ρ` of point groups that is bijective on `n`-torsion, as the image of that sum.
 * `TauCeti.Isogeny.translation_smul_weilPairingDivisor`: the translate by `X` of
   `[n]^* (T) - [n]^* (O)` is `([n]^* (T - n X) - [n]^* (O)) - ([n]^* (-n X) - [n]^* (O))`.
 * `TauCeti.Isogeny.exists_principal_eq_weilPairingDivisor_sub`: at any point `T`,
@@ -205,6 +207,35 @@ theorem weilPairingDivisor_eq_sum {n : ℤ} (hchar : (n : F) ≠ 0) {T R₀ : W.
   rw [hfib, Finset.sum_map, ← Finset.sum_sub_distrib]
   simp only [Function.Embedding.coeFn_mk]
 
+omit [IsSepClosed F] in
+/-- **`[n]^* (ρ T) - [n]^* (O)` is the image of `∑_{n • S = O} ((R₀ + S) - (S))`**, for `n • R₀ = T`
+and a homomorphism `ρ` from the points of `W` to those of an elliptic curve `V` that restricts to a
+bijection `τ` on `n`-torsion. Here `V` is over a separably closed field, and `n` is invertible in
+both base fields. -/
+theorem weilPairingDivisor_map_eq_sum {K : Type*} [Field K] [DecidableEq K] [IsSepClosed K]
+    (V : WeierstrassCurve K) [V.IsElliptic] {n : ℤ} (hchar : (n : F) ≠ 0) (hcharK : (n : K) ≠ 0)
+    (ρ : W.toAffine.Point →+ V.toAffine.Point)
+    {τ : Submodule.torsionBy ℤ W.toAffine.Point n → Submodule.torsionBy ℤ V.toAffine.Point n}
+    (hτ : Function.Bijective τ) (hτρ : ∀ S, (τ S : V.toAffine.Point) = ρ S)
+    {T R₀ : W.toAffine.Point} (hR₀ : n • R₀ = T) :
+    weilPairingDivisor V (psiFunctionField_ne_zero V hcharK) (ρ T) =
+      ∑ S ∈ (finite_setOf_zsmul_eq W (psiFunctionField_ne_zero W hchar) 0).toFinset,
+        (WeilDivisor.ofPoint (pointEquivDegreeOnePlace V.toAffine (ρ (R₀ + S))).val -
+          WeilDivisor.ofPoint (pointEquivDegreeOnePlace V.toAffine (ρ S)).val) := by
+  rw [weilPairingDivisor_eq_sum V hcharK (R₀ := ρ R₀) (by rw [← map_zsmul, hR₀])]
+  refine (Finset.sum_nbij ρ (fun S hS ↦ ?_) (fun S hS S' hS' h ↦ ?_) (fun Q hQ ↦ ?_)
+    fun S _ ↦ by rw [map_add]).symm
+  · rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hS ⊢
+    rw [← map_zsmul, hS, map_zero]
+  · rw [Set.Finite.coe_toFinset, Set.mem_ofPred_eq, ← Submodule.mem_torsionBy_iff] at hS hS'
+    exact congrArg Subtype.val (hτ.injective (a₁ := ⟨S, hS⟩) (a₂ := ⟨S', hS'⟩)
+      (Subtype.ext (by rw [hτρ, hτρ, h])))
+  · rw [Set.Finite.coe_toFinset, Set.mem_ofPred_eq, ← Submodule.mem_torsionBy_iff] at hQ
+    obtain ⟨S, hS⟩ := hτ.surjective ⟨Q, hQ⟩
+    refine ⟨S, ?_, by rw [← hτρ, hS]⟩
+    rw [Set.Finite.coe_toFinset, Set.mem_ofPred_eq, ← Submodule.mem_torsionBy_iff]
+    exact S.property
+
 /-- **The translate of `[n]^* (T) - [n]^* (O)`**: translation by `X` carries it to
 `([n]^* (T - n X) - [n]^* (O)) - ([n]^* (-n X) - [n]^* (O))`, over a separably closed field in
 which `n` is invertible. -/
@@ -244,8 +275,8 @@ theorem exists_principal_eq_weilPairingDivisor_sub {n : ℤ} (hchar : (n : F) �
   have hσ : W.toAffine.divisorSum D = 0 := by
     simp only [D, map_sub, map_sum, divisorSum_ofPoint_sub_ofPoint, add_sub_cancel_right,
       Finset.sum_const, sub_zero]
-    rw [hs₀, ← Nat.card_eq_card_finite_toFinset, W.toAffine.natCard_setOf_zsmul_eq_zero hchar,
-      ← natCast_zsmul, Nat.cast_pow, Int.natAbs_sq, sq, mul_smul, hR₀, sub_self]
+    rw [hs₀, ← Nat.card_eq_card_finite_toFinset,
+      W.toAffine.natCard_setOf_zsmul_eq_zero_nsmul hchar, hR₀, sub_self]
   obtain ⟨z, hz⟩ := W.toAffine.divisorSum_eq_zero_iff.mp hσ
   exact ⟨z, hz.trans (by simp [D])⟩
 

@@ -21,6 +21,7 @@ import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 import Mathlib.Topology.Instances.Real.Lemmas
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Topology.Instances.Real.Periodic
 
 /-!
 # Periodicity of the derivative and the logarithmic derivative
@@ -67,16 +68,25 @@ protected so that opening `Function.Periodic` does not shadow `deriv` and `logDe
 * `Function.Periodic.exists_lipschitzWith_of_isCompact`: a continuously differentiable periodic
   map whose support lies in the translates of a compact set by the multiples of its period is
   Lipschitz.
-* `Function.Periodic.exists_forall_norm_le_comp_snd`: such a function, read on `E × ℝ` through
-  the second coordinate, is bounded together with its Fréchet derivative.
+* `Function.Periodic.exists_forall_norm_le_and_norm_fderiv_uncurry_le_of_isCompact`: a `C¹` family
+  `f_t` of maps, periodic in `t`, is bounded over a compact set, uniformly in `t`, with bounded
+  derivative in `(t, y)`.
+* `Function.Periodic.exists_forall_norm_le_comp_snd`: a `C¹` periodic function of a real
+  variable, read on `E × ℝ` through the second coordinate, is bounded together with its Fréchet
+  derivative.
 * `TauCeti.fderiv_add_eq_smul`: a scalar twist `f (x + c) = a • f x` under translation, by a
   scalar from any division semiring acting on the codomain, passes to the Fréchet derivative.
 * `TauCeti.fderiv_apply_eq_zero_of_forall_periodic_smul`: a function invariant under all
   translations along a vector `v` has derivative vanishing on `v`.
-* `TauCeti.fderiv_add_snd_of_periodic_snd`: a map on a product of period `c` in the second
-  coordinate has a Fréchet derivative of period `c` in it.
+* `TauCeti.fderiv_add_snd_of_eventually_periodic_snd`: a map on a product which has period `c` in
+  the second coordinate, for first coordinates near `x`, has a Fréchet derivative of period `c` in
+  it at the points over `x`.
+* `TauCeti.fderiv_add_snd_of_periodic_snd`: its global form.
 * `TauCeti.exists_mem_Ico_fderiv_comp_add_right_eq`: for such a map on `E × ℝ`, translation in
   the first coordinate moves every point to `{0} × [0, c)` without changing the derivative.
+* `TauCeti.exists_eventually_forall_norm_fderiv_le`: the derivative of a map on `E × ℝ` of period
+  `c` in the second coordinate, converging uniformly on one period to a continuous family of
+  linear maps, is eventually bounded.
 * `TauCeti.hasDerivAt_of_periodic_of_hasDerivWithinAt`: a periodic function solving `x' = Y` for a
   periodic `Y` within a single closed period interval `[a, a + T]` solves it everywhere.
 -/
@@ -224,6 +234,24 @@ theorem Periodic.exists_lipschitzWith_of_isCompact {E F : Type*} [NormedAddCommG
   · rw [fderiv_of_notMem_tsupport ℝ hx, norm_zero]
     exact NNReal.coe_nonneg _
 
+/-- **Periodic families are uniformly bounded in `C¹` over compact sets.** Let `f_t` be a family of
+maps `E → F` that is `C¹` jointly in `(t, y)`, of period `c ≠ 0` in `t`. Then over a compact set of
+`y` the values `f_t(y)` and the derivatives of `(t, y) ↦ f_t(y)` are bounded, uniformly in `t`. -/
+theorem Periodic.exists_forall_norm_le_and_norm_fderiv_uncurry_le_of_isCompact {E F : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {f : ℝ → E → F} {c : ℝ} (hper : Periodic f c) (hc : c ≠ 0) (hf : ContDiff ℝ 1 (uncurry f))
+    {S : Set E} (hS : IsCompact S) :
+    ∃ C, ∀ t, ∀ y ∈ S, ‖f t y‖ ≤ C ∧ ‖fderiv ℝ (uncurry f) (t, y)‖ ≤ C := by
+  have : CompactSpace S := isCompact_iff_compactSpace.1 hS
+  have hp : Periodic (uncurry f) ((c, 0) : ℝ × E) := fun p ↦ by simp [uncurry_def, hper p.1]
+  have hp' : Periodic (fun t (y : S) ↦ (f t y, fderiv ℝ (uncurry f) (t, y))) c := fun t ↦
+    funext fun y ↦ Prod.ext (congrFun (hper t) y) (by simpa using hp.fderiv (𝕜 := ℝ) (t, (y : E)))
+  have hι : Continuous fun p : ℝ × S ↦ (p.1, (p.2 : E)) := by fun_prop
+  obtain ⟨C, hC⟩ := hp'.exists_bound_of_continuous_uncurry hc
+    ((hf.continuous.comp hι).prodMk ((hf.continuous_fderiv one_ne_zero).comp hι))
+  exact ⟨C, fun t y hy ↦
+    ⟨(norm_fst_le _).trans (hC t ⟨y, hy⟩), (norm_snd_le _).trans (hC t ⟨y, hy⟩)⟩⟩
+
 /-- A continuously differentiable periodic function `f` of a real variable with nonzero period,
 read on a product `E × ℝ` through the second coordinate, is bounded together with its Fréchet
 derivative there. -/
@@ -268,15 +296,27 @@ theorem fderiv_apply_eq_zero_of_forall_periodic_smul {𝕜 E F : Type*} [Nontriv
     exact (hd.hasFDerivAt.hasLineDerivAt v).unique hline
   · simp [fderiv_zero_of_not_differentiableAt hd]
 
+/-- **The derivative of a map on a product which is locally periodic in the second coordinate.** If
+`f (x', ·)` has period `c` for all `x'` near `x`, the Fréchet derivative of `f` at the points
+`(x, y)` has period `c` in `y`. -/
+theorem fderiv_add_snd_of_eventually_periodic_snd {𝕜 E F G : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [NormedAddCommGroup G] [NormedSpace 𝕜 G] {f : E × F → G} {c : F} {x : E}
+    (hf : ∀ᶠ x' in nhds x, Function.Periodic (fun y ↦ f (x', y)) c) (y : F) :
+    fderiv 𝕜 f (x, y + c) = fderiv 𝕜 f (x, y) := by
+  have h : ∀ᶠ z in nhds (x, y), f (z + (0, c)) = f z + 0 :=
+    (continuousAt_fst.eventually hf).mono fun ⟨x', y'⟩ hz ↦ by simpa using hz y'
+  simpa using fderiv_add_eq_of_eventually_apply_add_eq_add (𝕜 := 𝕜) h
+
 /-- A map on a product of period `c` in the second coordinate has a Fréchet derivative of period
-`c` in it. This is `Function.Periodic.fderiv` for the period `(0, c)`. -/
+`c` in it. This is `Function.Periodic.fderiv` for the period `(0, c)`, and the global form of
+`TauCeti.fderiv_add_snd_of_eventually_periodic_snd`. -/
 theorem fderiv_add_snd_of_periodic_snd {𝕜 E F G : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
     [NormedAddCommGroup G] [NormedSpace 𝕜 G] {f : E × F → G} {c : F}
     (hf : ∀ x y, f (x, y + c) = f (x, y)) (x : E) (y : F) :
-    fderiv 𝕜 f (x, y + c) = fderiv 𝕜 f (x, y) := by
-  have hp : Function.Periodic f (0, c) := fun ⟨p, q⟩ ↦ by simpa using hf p q
-  simpa using hp.fderiv (x, y)
+    fderiv 𝕜 f (x, y + c) = fderiv 𝕜 f (x, y) :=
+  fderiv_add_snd_of_eventually_periodic_snd (.of_forall hf) y
 
 /-- **Moving a point of a periodic map into one period.** For a map `u` on `E × ℝ` of period
 `c > 0` in the second coordinate, every point `z` is moved, by translation in the first coordinate
@@ -292,6 +332,25 @@ theorem exists_mem_Ico_fderiv_comp_add_right_eq {E F : Type*} [NormedAddCommGrou
   refine ⟨t, ht, ?_⟩
   rw [fderiv_comp_add_right, Prod.mk_add_mk, zero_add, add_zero]
   exact heq.symm
+
+/-- **A derivative converging uniformly on one period is bounded.** If a map `f` on `E × ℝ` of
+period `c > 0` in the second coordinate has derivative within `g s` of `A t` at `(s, t)`, for
+`t ∈ [0, c]`, where `A` is continuous on `[0, c]` and `g s → 0` along `l`, then its derivative is
+eventually bounded along `l`, uniformly for all `t ∈ ℝ`. -/
+theorem exists_eventually_forall_norm_fderiv_le {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] {f : E × ℝ → F} {c : ℝ}
+    (hc : 0 < c) (hf : ∀ x t, f (x, t + c) = f (x, t)) {A : ℝ → E × ℝ →L[ℝ] F}
+    (hA : ContinuousOn A (Set.Icc 0 c)) {g : E → ℝ} {l : Filter E}
+    (hg : Filter.Tendsto g l (nhds 0))
+    (h : ∀ᶠ s in l, ∀ t ∈ Set.Icc 0 c, ‖fderiv ℝ f (s, t) - A t‖ ≤ g s) :
+    ∃ C, ∀ᶠ s in l, ∀ t, ‖fderiv ℝ f (s, t)‖ ≤ C := by
+  obtain ⟨D, hD⟩ := isCompact_Icc.exists_bound_of_continuousOn hA
+  refine ⟨1 + D, (h.and (hg.eventually (ge_mem_nhds one_pos))).mono fun s hs t ↦ ?_⟩
+  have hper : Function.Periodic (fun t ↦ fderiv ℝ f (s, t)) c := fderiv_add_snd_of_periodic_snd hf s
+  obtain ⟨t', ht', heq⟩ := hper.exists_mem_Ico₀ hc t
+  have ht'c : t' ∈ Set.Icc 0 c := Set.Ico_subset_Icc_self ht'
+  rw [heq]
+  exact (norm_le_norm_sub_add _ (A t')).trans (add_le_add ((hs.1 _ ht'c).trans hs.2) (hD _ ht'c))
 
 open Set in
 /-- **Periodic solutions of a differential equation on one period.** Let `x` and `Y` be

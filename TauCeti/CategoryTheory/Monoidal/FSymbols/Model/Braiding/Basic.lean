@@ -32,7 +32,11 @@ built from pre-R-symbols is a braiding only if they are R-symbols.
 * `TauCeti.PreRSymbols.braiding_inv_entry`: the entry of `(β_ V W).inv` in the row of `(w, v, j)`
   and the column of `(v, w, i)` is `R^{ab}_c[i,j]`; `TauCeti.PreRSymbols.braiding_hom_entry` is the
   same for `(β_ V W).hom` and the inverse R-matrix.
-* `TauCeti.PreRSymbols.braiding_naturality`: naturality in both variables, without any hexagon.
+* `TauCeti.PreRSymbols.simpleTensorBasis_eq_sum_braiding`: over a commutative ring, the R-matrices
+  expand a standard fusion vector in the braided ones, without any hexagon.
+* `TauCeti.PreRSymbols.braiding_naturality`: naturality in both variables, without any hexagon;
+  `TauCeti.PreRSymbols.braiding_naturality_right` and
+  `TauCeti.PreRSymbols.braiding_naturality_left` are the cases of one variable.
 * `TauCeti.PreRSymbols.braiding_hexagon_forward_iff` and
   `TauCeti.PreRSymbols.braiding_hexagon_reverse_iff`: the hexagons of the model in terms of the
   hexagon equations.
@@ -156,6 +160,29 @@ theorem braiding_hom_entry_of_grade_ne (V W : Model P.toPreFSymbols) {a b a' b' 
   · simp [swapEquiv, blockDiagonal'_apply_ne _ _ _ (h.resolve_left (· rfl))]
   · simp [swapEquiv, blockDiagonal'_apply_ne _ _ _ ha]
 
+section FusionVectors
+
+variable {R : Type v} [CommRing R] {P : FSymbols R N} (X : PreRSymbols P)
+
+/-- In the model, the standard fusion vector `i` of `a ⊗ b → c` is the combination of the braided
+standard fusion vectors of `b ⊗ a → c` with coefficients the row `i` of `R^{ab}_c`. -/
+theorem simpleTensorBasis_eq_sum_braiding (a b c : ι) (i : Fin (N.N a b c)) :
+    Model.simpleTensorBasis (P := P.toPreFSymbols) a b c i =
+      ∑ j, X.R a b c i j •
+        ((X.braiding (Model.simple _ a) (Model.simple _ b)).hom ≫
+          Model.simpleTensorBasis b a c j) := by
+  simp only [← Linear.comp_smul, ← Preadditive.comp_sum]
+  rw [← Iso.inv_comp_eq]
+  apply (Model.homSimpleEquiv _ c).injective
+  rw [Model.homSimpleEquiv_comp, Model.homSimpleEquiv_simpleTensorBasis, map_sum]
+  ext w
+  obtain ⟨j, rfl⟩ := (Model.simpleTensorIndexEquiv (P := P.toPreFSymbols) b a c).surjective w
+  rw [Matrix.mulVec_single_one, Matrix.col_apply, Model.simpleTensorIndexEquiv_apply,
+    Model.simpleTensorIndexEquiv_apply, braiding_inv_entry, Finset.sum_apply]
+  simp
+
+end FusionVectors
+
 /-- The isomorphism given by pre-R-symbols is natural in both variables. -/
 theorem braiding_naturality {V V' W W' : Model P.toPreFSymbols} (f : V ⟶ V') (g : W ⟶ W') :
     (f ⊗ₘ g) ≫ (X.braiding V' W').hom = (X.braiding V W).hom ≫ (g ⊗ₘ f) := by
@@ -174,6 +201,19 @@ theorem braiding_naturality {V V' W W' : Model P.toPreFSymbols} (f : V ⟶ V') (
     submatrix_mul_equiv, Model.tensorHom_apply, Equiv.coe_refl, Equiv.coe_refl,
     mul_submatrix_id_left]
   simp only [← blockDiagonal'_mul, ← mul_kronecker_mul, Matrix.mul_one, Matrix.one_mul]
+
+/-- The isomorphism given by pre-R-symbols is natural in the second variable. -/
+theorem braiding_naturality_right (V : Model P.toPreFSymbols) {W W' : Model P.toPreFSymbols}
+    (g : W ⟶ W') : V ◁ g ≫ (X.braiding V W').hom = (X.braiding V W).hom ≫ g ▷ V := by
+  simpa only [MonoidalCategory.id_tensorHom, MonoidalCategory.tensorHom_id] using
+    X.braiding_naturality (𝟙 V) g
+
+/-- The isomorphism given by pre-R-symbols is natural in the first variable. -/
+theorem braiding_naturality_left {V V' : Model P.toPreFSymbols} (f : V ⟶ V')
+    (W : Model P.toPreFSymbols) :
+    f ▷ W ≫ (X.braiding V' W).hom = (X.braiding V W).hom ≫ W ◁ f := by
+  simpa only [MonoidalCategory.id_tensorHom, MonoidalCategory.tensorHom_id] using
+    X.braiding_naturality f (𝟙 W)
 
 /-! ### The hexagons
 
@@ -501,12 +541,8 @@ several systems of R-symbols. -/
 @[instance_reducible]
 def braidedCategory (Q : RSymbols P) : BraidedCategory (Model P.toPreFSymbols) where
   braiding := Q.toPreRSymbols.braiding
-  braiding_naturality_right V _ _ g := by
-    simpa only [MonoidalCategory.id_tensorHom, MonoidalCategory.tensorHom_id] using
-      Q.toPreRSymbols.braiding_naturality (𝟙 V) g
-  braiding_naturality_left f W := by
-    simpa only [MonoidalCategory.id_tensorHom, MonoidalCategory.tensorHom_id] using
-      Q.toPreRSymbols.braiding_naturality f (𝟙 W)
+  braiding_naturality_right V _ _ g := Q.toPreRSymbols.braiding_naturality_right V g
+  braiding_naturality_left f W := Q.toPreRSymbols.braiding_naturality_left f W
   hexagon_forward U V W := (Q.toPreRSymbols.braiding_hexagon_forward_iff U V W).mpr
     fun a b c _ _ _ ↦ Q.hexagon_forward a b c
   hexagon_reverse U V W := (Q.toPreRSymbols.braiding_hexagon_reverse_iff U V W).mpr
