@@ -8,6 +8,7 @@ module
 public import TauCeti.QuantumGroups.TwoSidedBoson.System.LatticeFlip
 import Mathlib.Data.Finsupp.WellFounded
 import TauCeti.Data.Finsupp.AddSingle
+import TauCeti.RingTheory.LocalRing.Module
 
 /-!
 # The classes of a two-sided boson system are linearly independent
@@ -62,11 +63,8 @@ private theorem coeff_mem_of_sum_mem_zero (hu : S.u ≠ 0) {ι : Type*} (t : Fin
   have h1 := sub_mem hsum (Submodule.smul_mem _ (a i) (hbu i hi))
   rw [← smul_sub, sub_sub_cancel, lattice, contentWordLattice_zero] at h1
   obtain ⟨e, he, h1⟩ := Submodule.mem_smul_span_singleton.1 h1
-  by_contra hai
-  have hunit : IsUnit (a i - e) :=
-    notMem_maximalIdeal.1 fun h => hai (by simpa using add_mem h he)
-  refine hu (hunit.smul_eq_zero.1 ?_)
-  rw [sub_smul, h1, sub_self]
+  exact (Submodule.sub_mem_iff_left _ he).1
+    (TauCeti.IsLocalRing.mem_maximalIdeal_of_smul_eq_zero hu (by rw [sub_smul, h1, sub_self]))
 
 variable (hpA : ∀ i, S.param i ∈ IsLocalization.coeSubmodule K (maximalIdeal A))
 include hpA
@@ -122,7 +120,7 @@ theorem coeff_mem_of_sum_mem (hu : S.u ≠ 0) {ι : Type*} {β : I →₀ ℕ} (
     have h2 := ih γ hγ {i} (fun _ => y) (fun _ => 1) (fun _ _ => hy.mem_contentWordClasses)
       (fun k hk l hl _ => (mem_singleton.1 hk).trans (mem_singleton.1 hl).symm)
       (by simpa using sub_mem h h1) (mem_singleton_self i)
-    exact notMem_maximalIdeal.2 isUnit_one h2
+    exact (maximalIdeal A).one_notMem h2
 
 /-- Let every parameter be the image of an element of the maximal ideal `𝔪` of the local ring `A`.
 If `Eⱼ` maps `∑ aᵢ bᵢ` to zero modulo `𝔪`, for pairwise incongruent members `bᵢ` of the classes,
@@ -144,7 +142,7 @@ theorem coeff_mem_of_E_sum_mem {ι : Type*} {γ : I →₀ ℕ} {j : I} (t : Fin
 and let `u ≠ 0`. Then no class is zero modulo `𝔪`. -/
 theorem notMem_smul_lattice_of_mem_classes (hu : S.u ≠ 0) {β : I →₀ ℕ} {x : V}
     (hx : x ∈ S.classes A β) : x ∉ maximalIdeal A • S.lattice A β := fun h =>
-  notMem_maximalIdeal.2 isUnit_one <|
+  (maximalIdeal A).one_notMem <|
     coeff_mem_of_sum_mem hpA hu {()} (fun _ => x) (fun _ => 1) (fun _ _ => hx)
       (fun _ _ _ _ _ => rfl) (by simpa using h) (mem_singleton_self ())
 
