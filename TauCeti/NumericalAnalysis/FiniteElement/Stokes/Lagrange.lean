@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.BoundaryValues
 public import TauCeti.NumericalAnalysis.FiniteElement.Stokes.Stability
+import TauCeti.NumericalAnalysis.FiniteElement.Bubble.Stokes
 
 /-!
 # A nodal obstruction to Stokes stability
@@ -55,18 +56,14 @@ theorem not_isUniformStokesStable_of_numCells_eq_one (hk : 0 < k) (hkd : k ≤ d
     (hm : 0 < m) (n : I) (hn : (T n).domainOpens = Ω) (hc : (T n).numCells = 1) :
     ¬ Ω.IsUniformStokesStable (fun j ↦ (T j).lagrangeSubmoduleW1p0 k Ω 2)
       (fun j ↦ (T j).lagrangeSubmoduleW1p m Ω 2) := by
+  subst Ω
+  have : NeZero d := ⟨(hk.trans_le hkd).ne'⟩
   intro h
-  have : Subsingleton (Fin (T n).numCells) := Fin.subsingleton_iff_le_one.mpr hc.le
-  have hle := card_globalNodes_le_of_isUniformStokesStable hk hm h n hn
-  have hb := (T n).globalNodes_subset_frontier_of_subsingleton hk hkd
-  simp only [sdiff_eq_empty.mpr hb, Nat.card_of_isEmpty, mul_zero, add_zero] at hle
-  have hdim := Submodule.finrank_mono ((T n).lagrangeSpace_mono (Nat.succ_le_iff.mpr hm))
-  rw [(T n).finrank_lagrangeSpace 1 one_pos, (T n).finrank_lagrangeSpace m hm] at hdim
-  let i : Fin (T n).numCells := ⟨0, by omega⟩
-  have hs := (T n).range_node_subset_globalNodes 1 i
-  rw [Affine.Simplex.range_node_one] at hs
-  have hv := Nat.card_le_card_of_injective (Set.inclusion hs) (Set.inclusion_injective hs)
-  rw [Nat.card_range_of_injective ((T n).cell i).independent.injective, Nat.card_fin] at hv
-  omega
+  obtain ⟨β, hβ, htest⟩ := Opens.isUniformStokesStable_iff.mp h
+  apply hkd.not_gt
+  apply ((T n).exists_stokes_infSup_iff_of_numCells_eq_one hc k).mp
+  refine ⟨β, hβ, fun q hq ↦ htest n q ?_⟩
+  exact (T n).lagrangeSubmoduleW1p_le_of_lagrangeSpace_le
+    ((T n).lagrangeSpace_mono (Nat.succ_le_iff.mpr hm)) hq
 
 end TauCeti.SimplicialMesh
