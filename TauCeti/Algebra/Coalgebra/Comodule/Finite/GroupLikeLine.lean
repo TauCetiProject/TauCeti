@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Bialgebra.GroupLike
+public import Mathlib.RingTheory.HopfAlgebra.GroupLike
 public import TauCeti.Algebra.Bialgebra.GroupLike.CoalgHom
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Dual
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Monoidal
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Trivial
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Space
@@ -26,6 +27,7 @@ A group-like element `g` of a coalgebra `C` over `R` gives the comodule `R` with
 comodule isomorphic to the line of `f g`. Over a bialgebra these comodules multiply as the
 group-like elements do, up to isomorphism, and the line of `1` is isomorphic to the unit object.
 The tensor product of a comodule with the line of `g` is its corestriction along `x ↦ x * g`.
+Over a Hopf algebra the dual of the line of `g` is isomorphic to the line of `g⁻¹`.
 
 For the coordinate algebra of `GLₙ` and the powers of the determinant these are the powers of the
 determinant character.
@@ -45,6 +47,7 @@ determinant character.
   elements, of a product and of `1`.
 * `GroupLike.tensorLineIso`, `GroupLike.corestrictTensorLineIso`: the tensor product of a comodule
   with a line, as a corestriction.
+* `GroupLike.dualLineIso`: the dual of the line of `g` is the line of `g⁻¹`.
 * `CoalgHom.corestrictLineIso`: the corestriction of a line.
 -/
 
@@ -86,6 +89,10 @@ theorem lineEquiv_apply (g : GroupLike R C) (r : R) : g.lineEquiv r = r :=
 /-- The identification of `R` with the line of `g` is the identity. -/
 theorem lineEquiv_symm_apply (g : GroupLike R C) (r : R) : g.lineEquiv.symm r = r :=
   LinearEquiv.refl_apply r
+
+/-- The line of `g` is a projective module, since it is `R`. -/
+instance projective_line (g : GroupLike R C) : Module.Projective R g.line :=
+  .of_equiv g.lineEquiv.symm
 
 /-- The line of `g` is nonzero over a nontrivial ring. -/
 instance [Nontrivial R] (g : GroupLike R C) : Nontrivial g.line :=
@@ -311,6 +318,42 @@ theorem lineOneIso_inv_apply (r : R) : (lineOneIso (C := C)).inv r = r :=
     (N := 𝟙_ (FGComoduleCat.{u, v, u} R C)) (LinearEquiv.refl R R) _ r
 
 end Bialgebra
+
+section HopfAlgebra
+
+variable {R : Type u} [CommSemiring R] {H : Type v} [Semiring H] [HopfAlgebra R H]
+
+/-- The coaction of the dual of the line of `g` is `φ ↦ φ ⊗ g⁻¹`. -/
+theorem dualCoact_line_apply (g : GroupLike R H) (φ : Module.Dual R g.line) :
+    Comodule.dualCoact (R := R) (H := H) (M := g.line) φ =
+      φ ⊗ₜ[R] ((g⁻¹ : GroupLike R H) : H) := by
+  refine (dualTensorHom_bijective (R := R) (M := g.line) (N := H)).1 (LinearMap.ext fun m ↦ ?_)
+  rw [Comodule.dualTensorHom_dualCoact_apply, Comodule.matrixCoefficient_def, line_coact_apply]
+  simp
+
+/-- The dual of the line of `g` is isomorphic to the line of `g⁻¹`, by evaluation at the generator
+`1` of the line of `g`. -/
+noncomputable def dualLineIso (g : GroupLike R H) : dual R H g.line ≅ g⁻¹.line :=
+  isoOfLinearEquiv (M := dual R H g.line) (N := g⁻¹.line)
+    (g.lineEquiv.symm.dualMap ≪≫ₗ LinearMap.ringLmapEquivSelf R R R ≪≫ₗ g⁻¹.lineEquiv.symm) <|
+      LinearMap.ext fun φ ↦ by
+        simp [dualCoact_line_apply]
+
+/-- `dualLineIso` sends a functional on the line of `g` to its value at the generator `1`. -/
+@[simp]
+theorem dualLineIso_hom_apply (g : GroupLike R H) (φ : Module.Dual R g.line) :
+    g.dualLineIso.hom φ = g⁻¹.lineEquiv.symm (φ (g.lineEquiv.symm 1)) :=
+  (isoOfLinearEquiv_hom_apply (M := dual R H g.line) (N := g⁻¹.line) _ _ φ).trans (by simp)
+
+/-- The inverse of `dualLineIso` sends `r` to the functional on the line of `g` with value `r` at
+the generator `1`. -/
+@[simp]
+theorem dualLineIso_inv_apply (g : GroupLike R H) (r : g⁻¹.line) :
+    g.dualLineIso.inv r = g⁻¹.lineEquiv r • g.lineEquiv.toLinearMap :=
+  (isoOfLinearEquiv_inv_apply (M := dual R H g.line) (N := g⁻¹.line) _ _ r).trans <|
+    LinearMap.ext fun x ↦ by simp [mul_comm]
+
+end HopfAlgebra
 
 end GroupLike
 

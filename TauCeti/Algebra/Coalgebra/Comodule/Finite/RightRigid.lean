@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Dual
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Monoidal
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.Coevaluation
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.Contraction
+import TauCeti.LinearAlgebra.Coevaluation
 
 /-!
 # Right rigidity of finite projective comodules
@@ -20,7 +21,8 @@ Let `H` be a Hopf algebra over a commutative semiring `k`. In the monoidal categ
 its antipode-twisted linear dual (`TauCeti.FGComoduleCat.instExactPairingDual`). Evaluation and
 coevaluation are the linear ones, `TauCeti.Comodule.Hom.contractLeft` and
 `TauCeti.Comodule.Hom.coevaluation`. If `k` is a field, this applies to every finite-dimensional
-comodule, so the category is right rigid.
+comodule, so the category is right rigid. Conversely, every comodule with a right dual is projective
+over `k`, since a coevaluation is a finite dual basis.
 
 No commutativity or finiteness hypothesis is imposed on `H`, and the
 antipode need not be bijective.
@@ -34,6 +36,7 @@ antipode need not be bijective.
 * `TauCeti.FGComoduleCat.instHasRightDual`: a finite projective comodule has a right dual.
 * `TauCeti.FGComoduleCat.instRightRigidCategory`: finite-dimensional comodules form a
   right rigid monoidal category.
+* `TauCeti.FGComoduleCat.projective_of_exactPairing`: a comodule with a right dual is projective.
 
 ## References
 
@@ -55,6 +58,20 @@ namespace TauCeti.FGComoduleCat
 universe u v
 
 attribute [local instance] Comodule.dual Comodule.tensor
+
+/-- A comodule which has a right dual, for any exact pairing, is projective over the coefficient
+ring: the coevaluation is a finite dual basis. -/
+theorem projective_of_exactPairing {k : Type u} [CommSemiring k] {C : Type v} [Semiring C]
+    [Bialgebra k C] {X Y : FGComoduleCat.{u, v, u} k C} (p : ExactPairing X Y) :
+    Module.Projective k X := by
+  refine .of_zigzag (N := Y) (t := (η_ X Y) (1 : k)) (e := (ε_ X Y).hom.toLinearMap) fun x ↦ ?_
+  have h := congrArg (fun f ↦ f.hom.toLinearMap) (ExactPairing.evaluation_coevaluation X Y)
+  rw [← tensorHom_id, ← id_tensorHom] at h
+  simp only [toLinearMap_comp, tensorHom_toLinearMap, toLinearMap_id, associator_hom_toLinearMap,
+    leftUnitor_hom_toLinearMap, rightUnitor_inv_toLinearMap] at h
+  exact (congrArg (TensorProduct.rid k X) (LinearMap.congr_fun h ((1 : k) ⊗ₜ[k] x))).trans <|
+    ((TensorProduct.rid k X).apply_symm_apply _).trans <|
+      (TensorProduct.lid_tmul x (1 : k)).trans (one_smul k x)
 
 section Projective
 

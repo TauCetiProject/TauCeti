@@ -46,12 +46,13 @@ symmetric and exterior powers of a comodule in the Koszul complex.
 * `TauCeti.FGComoduleCat.isLinearlySplitThick_isProjective`: finite projective comodules form a
   thick class.
 * `TauCeti.FGComoduleCat.IsLinearlySplitExact.map`: a criterion for a functor to preserve linearly
-  split exact sequences. Base change and tensor products satisfy it.
+  split exact sequences. Base change, corestriction and tensor products satisfy it.
 * `CategoryTheory.ObjectProperty.IsLinearlySplitThick.prop_of_exact_diagonals`: membership from long
   exact sequences of finite projective comodules.
 * `TauCeti.FGComoduleCat.linearlySplitThickClosure_tensor`: thick closures and tensor products. In
   particular the thick tensor hull is closed under tensor products.
 * `TauCeti.FGComoduleCat.tensorThickHull_le_iff`: the universal property of the thick tensor hull.
+* `TauCeti.FGComoduleCat.tensorThickHull_map`: thick tensor hulls and strong monoidal functors.
 * `TauCeti.FGComoduleCat.tensorThickHull_baseChange`: change of the coefficient ring carries the
   thick tensor hull of `U` into the thick tensor hull of `A ⊗ U`.
 
@@ -348,6 +349,14 @@ theorem IsLinearlySplitExact.map {A : Type x} [CommRing A] {D : Type v'} [AddCom
   refine ⟨?_, ⟨T r, by rw [hF, ← comp, hr, id]⟩, ⟨T s, by rw [hF, ← comp, hs, id]⟩⟩
   rwa [← exact_toLinearMap_iff, hF, hF]
 
+/-- Corestriction along a morphism of coalgebras preserves linearly split exact sequences. -/
+theorem IsLinearlySplitExact.corestrict {D : Type x} [AddCommMonoid D] [Module R D] [Coalgebra R D]
+    {X Y Z : FGComoduleCat.{u, v, w} R C} {f : X ⟶ Y} {g : Y ⟶ Z} (h : IsLinearlySplitExact f g)
+    (φ : C →ₗc[R] D) : IsLinearlySplitExact ((FGComoduleCat.corestrict φ).map f)
+      ((FGComoduleCat.corestrict φ).map g) :=
+  h.map (FGComoduleCat.corestrict φ) id (corestrict_map_toLinearMap φ) (fun _ _ ↦ rfl)
+    (exact_toLinearMap_iff.mpr h.exact)
+
 /-- Base change along a map of coefficient rings preserves linearly split exact sequences. -/
 theorem IsLinearlySplitExact.baseChange {X Y Z : FGComoduleCat.{u, v, w} R C} {f : X ⟶ Y}
     {g : Y ⟶ Z} (h : IsLinearlySplitExact f g) (A : Type x) [CommRing A] [Algebra R A] :
@@ -463,16 +472,24 @@ theorem tensorPowRetractHull_le_tensorThickHull (U : FGComoduleCat.{u, v, u} R C
     tensorPowRetractHull U ≤ tensorThickHull U :=
   tensorPowRetractHull_le_of_tensorPow (tensorThickHull_tensorPow U)
 
+/-- A strong monoidal functor which preserves linearly split exact sequences carries the thick
+tensor hull of `U` into the thick tensor hull of the image of `U`. -/
+theorem tensorThickHull_map {A : Type w} [CommRing A] {D : Type x} [Semiring D] [Bialgebra A D]
+    (F : FGComoduleCat.{u, v, u} R C ⥤ FGComoduleCat.{w, x, w} A D) [F.Monoidal]
+    (hF : ∀ {X Y Z : FGComoduleCat.{u, v, u} R C} {f : X ⟶ Y} {g : Y ⟶ Z},
+      IsLinearlySplitExact f g → IsLinearlySplitExact (F.map f) (F.map g))
+    (hX : tensorThickHull U X) : tensorThickHull (F.obj U) (F.obj X) := by
+  let T := tensorThickHull (F.obj U)
+  have : (T.inverseImage F).IsLinearlySplitThick := .inverseImage F hF
+  exact (tensorThickHull_le_iff_forall_tensorPow (P := T.inverseImage F)).mpr
+    (fun n ↦ T.prop_of_iso (F.mapTensorPowIso U n).symm (tensorThickHull_tensorPow _ n)) X hX
+
 /-- **Change of coefficients.** If `X` lies in the thick tensor hull of `U`, then `A ⊗ X` lies in
 the thick tensor hull of `A ⊗ U`. -/
 theorem tensorThickHull_baseChange (A : Type u) [CommRing A] [Algebra R A]
     (hX : tensorThickHull U X) : tensorThickHull ((FGComoduleCat.baseChange R C A).obj U)
-      ((FGComoduleCat.baseChange R C A).obj X) := by
-  let F := FGComoduleCat.baseChange R C A
-  let T := tensorThickHull (F.obj U)
-  have : (T.inverseImage F).IsLinearlySplitThick := .inverseImage F (·.baseChange A)
-  exact (tensorThickHull_le_iff_forall_tensorPow (P := T.inverseImage F)).mpr
-    (fun n ↦ T.prop_of_iso (F.mapTensorPowIso U n).symm (tensorThickHull_tensorPow _ n)) X hX
+      ((FGComoduleCat.baseChange R C A).obj X) :=
+  tensorThickHull_map (FGComoduleCat.baseChange R C A) (·.baseChange A) hX
 
 end Hull
 
