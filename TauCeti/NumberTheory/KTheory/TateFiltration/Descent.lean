@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import TauCeti.NumberTheory.KTheory.TateFiltration.Graded
-import TauCeti.Order.Northcott.Enumeration
 
 /-!
 # Tate's descent of the tame kernel
@@ -23,8 +21,10 @@ kernel, the subgroup of the classes with trivial tame symbol at every prime, is 
 symbols of units of `R`.
 
 An enumeration by nondecreasing norm exists if `R` has finite quotients and infinitely many primes,
-as for the ring of integers of a number field. For such an enumeration `S m` contains the primes of
-norm less than that of `e m`, as `TauCeti.AlgebraicK2.smallNorm_unitCongruence` requires.
+as for the ring of integers of a number field
+(`IsDedekindDomain.HeightOneSpectrum.exists_equiv_monotone_absNorm`). For such an enumeration `S m`
+contains the primes of norm less than that of `e m`, as
+`TauCeti.AlgebraicK2.smallNorm_unitCongruence` requires.
 
 ## Main results
 
@@ -32,7 +32,6 @@ norm less than that of `e m`, as `TauCeti.AlgebraicK2.smallNorm_unitCongruence` 
 * `TauCeti.AlgebraicK2.tateFiltration_image_Iio_eq_iInf_ker`: the step at `S m₀` is the subgroup of
   the classes with trivial tame symbols outside `S m₀`.
 * `TauCeti.AlgebraicK2.map_symbolSubgroup_eq_iInf_ker`: the case `m₀ = 0`.
-* `TauCeti.AlgebraicK2.exists_equiv_monotone_absNorm`: the enumeration by nondecreasing norm.
 
 ## References
 
@@ -90,17 +89,5 @@ theorem map_symbolSubgroup_eq_iInf_ker (he : Function.Surjective e)
       ⨅ v : HeightOneSpectrum R, (v.valuation F).algebraicK2TameSymbolHom.ker := by
   simpa [← tateFiltration_empty] using
     tateFiltration_image_Iio_eq_iInf_ker (F := F) he (m₀ := 0) fun m _ ↦ h m
-
-variable (R) in
-/-- **Enumeration by nondecreasing norm.** If `R` has finite quotients and infinitely many primes,
-then its primes can be enumerated by nondecreasing norm. The primes of norm less than that of `e m`
-are among `e 0, …, e (m - 1)`. -/
-theorem exists_equiv_monotone_absNorm [Ring.HasFiniteQuotients R] [Infinite (HeightOneSpectrum R)] :
-    ∃ e : ℕ ≃ HeightOneSpectrum R, Monotone (fun m ↦ Ideal.absNorm (e m).asIdeal) ∧
-      ∀ m w, Ideal.absNorm w.asIdeal < Ideal.absNorm (e m).asIdeal → w ∈ e '' Set.Iio m := by
-  obtain ⟨e, he⟩ := exists_equiv_monotone_comp_of_finite_setOf_le
-    (fun v : HeightOneSpectrum R ↦ Ideal.absNorm v.asIdeal)
-    Ring.HasFiniteQuotients.finite_absNorm_heightOneSpectrum_le
-  exact ⟨e, he, fun m w hw ↦ ⟨e.symm w, he.reflect_lt (by simpa using hw), by simp⟩⟩
 
 end TauCeti.AlgebraicK2

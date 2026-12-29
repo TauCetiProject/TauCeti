@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.KTheory.TateFiltration.Basic
 public import TauCeti.RingTheory.DedekindDomain.SInteger.Unit.Insert
+public import TauCeti.RingTheory.DedekindDomain.SInteger.Unit.Residue
 
 /-!
 # The graded steps of Tate's filtration
@@ -38,6 +39,9 @@ The tame symbol is normalised by `∂_v{u, π} = u mod v`, as in Bass–Tate.
   `w` is an `S`-unit.
 
 ## Main results
+
+Here `π` is a unit away from `S ∪ {v}` of order one at `v`, as above; some of the theorems need
+less.
 
 * `TauCeti.AlgebraicK2.tateAlpha_surjective`: `u ↦ {u, π}` is onto the graded step.
 * `TauCeti.AlgebraicK2.tateGradedResidue_comp_tateAlpha`: the graded residue of `{u, π}` is the
@@ -135,8 +139,8 @@ theorem tateAlpha_surjective (hπ : π ∈ (insert v S).unit F)
   rw [tateAlpha_apply, QuotientGroup.eq, Subgroup.mem_subgroupOf, mem_tateFiltration_iff]
   simpa [sub_eq_neg_add] using hxu
 
-/-- **The triangle.** The composite of `u ↦ {u, π}` with the graded residue is the reduction of the
-`S`-units at `v`. -/
+/-- **The triangle.** If `π` is a unit away from `S ∪ {v}` of order one at `v`, then the composite
+of `u ↦ {u, π}` with the graded residue is the reduction of the `S`-units at `v`. -/
 theorem tateGradedResidue_comp_tateAlpha (hv : v ∉ S) (hπ : π ∈ (insert v S).unit F)
     (hπv : (v.valuation F).ord (π : F) = 1) :
     (tateGradedResidue F hv).comp (tateAlpha hπ) = Set.unitResidue hv := by
@@ -144,14 +148,15 @@ theorem tateGradedResidue_comp_tateAlpha (hv : v ∉ S) (hπ : π ∈ (insert v 
   rw [MonoidHom.comp_apply, tateAlpha_apply, tateGradedResidue_mk, Set.unitResidue_apply]
   exact (v.valuation F).algebraicK2TameSymbolHom_steinbergSymbol_coe_of_ord_eq_one ⟨u, _⟩ hπv _
 
-/-- The graded residue of the class of `{u, π}` is the residue of `u`. -/
+/-- If `π` is a unit away from `S ∪ {v}` of order one at `v`, then the graded residue of the class
+of `{u, π}` is the residue of `u`. -/
 theorem tateGradedResidue_tateAlpha (hv : v ∉ S) (hπ : π ∈ (insert v S).unit F)
     (hπv : (v.valuation F).ord (π : F) = 1) (u : S.unit F) :
     tateGradedResidue F hv (tateAlpha hπ u) = Set.unitResidue hv u :=
   DFunLike.congr_fun (tateGradedResidue_comp_tateAlpha hv hπ hπv) u
 
-/-- The graded residue is onto exactly when every unit of the residue field is the residue of an
-`S`-unit. -/
+/-- Suppose that some unit `π` away from `S ∪ {v}` has order one at `v`. Then the graded residue is
+onto exactly when every unit of the residue field is the residue of an `S`-unit. -/
 theorem tateGradedResidue_surjective_iff (hv : v ∉ S) (hπ : π ∈ (insert v S).unit F)
     (hπv : (v.valuation F).ord (π : F) = 1) :
     Function.Surjective (tateGradedResidue F hv) ↔
@@ -184,12 +189,14 @@ theorem tateUnitSubgroup_le_iff {H : Subgroup (S.unit F)} :
   rw [tateUnitSubgroup, Subgroup.closure_le]
   exact ⟨fun h u w huw ↦ h ⟨w, huw⟩, fun h u ⟨w, huw⟩ ↦ h u w huw⟩
 
-/-- **The Steinberg relation kills `U₁`.** If `u = 1 + π w` with `u` and `w` two `S`-units, then
-`{u, -π w} = 1`, so `{u, π}` is the inverse of the symbol `{u, -w}` of two `S`-units. -/
+/-- **The Steinberg relation kills `U₁`.** The map `tateAlpha`, `u ↦ {u, π}`, is trivial on `U₁`:
+for `u ∈ U₁` the symbol `{u, π}` lies in the step of Tate's filtration at `S`. -/
 theorem tateUnitSubgroup_le_ker_tateAlpha (hπ : π ∈ (insert v S).unit F) :
     tateUnitSubgroup S π ≤ (tateAlpha hπ).ker := by
   refine tateUnitSubgroup_le_iff.2 fun u w huw ↦ ?_
   rw [MonoidHom.mem_ker, tateAlpha_eq_one_iff]
+  -- as `u - π w = 1`, the Steinberg relation gives `{u, -π w} = 1`, so `{u, π}` is the inverse of
+  -- the symbol `{u, -w}` of two `S`-units
   have h := steinbergSymbol_of_add_eq_one (u := (u : Fˣ)) (v := π * -(w : Fˣ))
     (by push_cast; rw [huw]; ring)
   rw [steinbergSymbol_mul_right (mul_comm' _ _) (mul_comm' _ _) (mul_comm' _ _)] at h
@@ -202,14 +209,14 @@ theorem tateUnitSubgroup_le_ker_unitResidue (hv : v ∉ S)
     (hπv : 0 < (v.valuation F).ord (π : F)) :
     tateUnitSubgroup S π ≤ (Set.unitResidue hv : S.unit F →* _).ker := by
   refine tateUnitSubgroup_le_iff.2 fun u w huw ↦ ?_
-  rw [MonoidHom.mem_ker, Set.unitResidue_eq_one_iff, huw, add_sub_cancel_left, map_mul,
-    w.property v hv, mul_one,
-    (v.valuation F).valuation_eq_exp_neg_ord ((v.valuation F).ne_zero_iff.2 π.ne_zero),
-    ← WithZero.exp_zero, WithZero.exp_lt_exp]
-  lia
+  rw [MonoidHom.mem_ker, Set.unitResidue_apply]
+  refine (v.valuation F).unitGroupToResidueFieldUnits_eq_one_of_ord_sub_one_pos _ ?_
+  rwa [huw, add_sub_cancel_left, (v.valuation F).ord_mul_coe_unitGroup _
+    ⟨w, (Valuation.mem_unitGroup_iff ..).2 (w.property v hv)⟩]
 
-/-- **Injectivity of the graded residue.** If every `S`-unit with residue one at `v` lies in `U₁`,
-then the graded residue at `v` is injective. -/
+/-- **Injectivity of the graded residue.** Let `π` be a unit away from `S ∪ {v}` of order one at
+`v`. If every `S`-unit with residue one at `v` lies in `U₁`, then the graded residue at `v` is
+injective. -/
 theorem tateGradedResidue_injective (hv : v ∉ S) (hπ : π ∈ (insert v S).unit F)
     (hπv : (v.valuation F).ord (π : F) = 1)
     (h : (Set.unitResidue hv : S.unit F →* _).ker ≤ tateUnitSubgroup S π) :
@@ -218,9 +225,9 @@ theorem tateGradedResidue_injective (hv : v ∉ S) (hπ : π ∈ (insert v S).un
   rw [tateGradedResidue_tateAlpha hv hπ hπv] at hu
   exact tateUnitSubgroup_le_ker_tateAlpha hπ (h hu)
 
-/-- **The graded residue as an isomorphism.** If every `S`-unit with residue one at `v` lies in `U₁`
-and every unit of the residue field is the residue of an `S`-unit, then the graded residue at `v` is
-an isomorphism. -/
+/-- **The graded residue as an isomorphism.** Let `π` be a unit away from `S ∪ {v}` of order one at
+`v`. If every `S`-unit with residue one at `v` lies in `U₁` and every unit of the residue field is
+the residue of an `S`-unit, then the graded residue at `v` is an isomorphism. -/
 theorem tateGradedResidue_bijective (hv : v ∉ S) (hπ : π ∈ (insert v S).unit F)
     (hπv : (v.valuation F).ord (π : F) = 1)
     (h : (Set.unitResidue hv : S.unit F →* _).ker ≤ tateUnitSubgroup S π)

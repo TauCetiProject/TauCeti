@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Matsumoto.TameSymbol
 public import TauCeti.RingTheory.DedekindDomain.SInteger.Unit
 public import TauCeti.RingTheory.MilnorK.SymbolSubgroup
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.DivisionRing
 import TauCeti.RingTheory.DedekindDomain.SInteger.Unit.FiniteSupport
 
 /-!
@@ -122,21 +121,19 @@ theorem exists_finset_mem_tateFiltration (R : Type*) [CommRing R] [IsDedekindDom
     [IsFractionRing R F] (x : AlgebraicK2 F) :
     ∃ S : Finset (HeightOneSpectrum R), x ∈ tateFiltration F (S : Set (HeightOneSpectrum R)) := by
   classical
-  have hx : x ∈ symbolSubgroup F := symbolSubgroup_eq_top F ▸ Subgroup.mem_top x
-  rw [symbolSubgroup_def] at hx
-  induction hx using Subgroup.closure_induction with
-  | mem x hx =>
-    obtain ⟨a, b, h, rfl⟩ := hx
-    obtain ⟨S, hS⟩ := Subgroup.FG.exists_finset_le_unit (R := R)
-      ((Subgroup.fg_iff _).2 ⟨{a, b}, rfl, Set.toFinite _⟩)
-    exact ⟨S, steinbergSymbol_mem_tateFiltration (hS (Subgroup.subset_closure (by simp)))
-      (hS (Subgroup.subset_closure (by simp))) h⟩
-  | one => exact ⟨∅, one_mem _⟩
-  | mul x y _ _ hx hy =>
-    obtain ⟨S, hx⟩ := hx
-    obtain ⟨T, hy⟩ := hy
-    exact ⟨S ∪ T, mul_mem (tateFiltration_mono F (by simp) hx) (tateFiltration_mono F (by simp) hy)⟩
-  | inv x _ hx => exact hx.imp fun _ ↦ inv_mem
+  have hmono : Monotone fun S : Finset (HeightOneSpectrum R) ↦
+      (S : Set (HeightOneSpectrum R)).unit F := fun _ _ h ↦ Set.unit_mono F (Finset.coe_subset.2 h)
+  have hU : ⨆ S : Finset (HeightOneSpectrum R), (S : Set (HeightOneSpectrum R)).unit F = ⊤ :=
+    eq_top_iff.2 fun u _ ↦
+      let ⟨S, hS⟩ := Subgroup.FG.exists_finset_le_unit R
+        (inferInstance : (Subgroup.zpowers u).FG)
+      Subgroup.mem_iSup_of_mem S (hS (Subgroup.mem_zpowers u))
+  have hx : (SymbolGroup.equivAlgebraicK2 F).symm (.ofMul x) ∈ SymbolGroup.symbolSubgroup
+      (⨆ S : Finset (HeightOneSpectrum R), (S : Set (HeightOneSpectrum R)).unit F) := by simp [hU]
+  rw [SymbolGroup.symbolSubgroup_iSup_of_directed hmono.directed_le,
+    AddSubgroup.mem_iSup_of_directed
+      (Monotone.directed_le fun _ _ h ↦ SymbolGroup.symbolSubgroup_mono (hmono h))] at hx
+  exact hx.imp fun _ ↦ mem_tateFiltration_iff.2
 
 /-- **Exhaustion along an enumeration.** If `e` enumerates the primes of `R`, then every class of
 `K₂(F)` lies in the step of Tate's filtration at `{e 0, …, e (n - 1)}` for some `n`, which may be
