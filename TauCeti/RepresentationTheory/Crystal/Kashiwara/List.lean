@@ -498,9 +498,8 @@ theorem list_wt_reverse : c.list.wt l.reverse = c.list.wt l := by
 
 omit hc in
 private theorem dual_list_wt : c.dual.list.wt l = -c.list.wt l := by
-  induction l with
-  | nil => simp
-  | cons x l ih => simp [ih, add_comm]
+  rw [list_wt, list_wt, List.sum_neg, List.map_map]
+  exact congrArg List.sum (List.map_congr_left fun x _ => dual_wt c x)
 
 private theorem dual_list_ε_reverse : c.dual.list.ε i l.reverse = c.list.φ i l := by
   induction l with

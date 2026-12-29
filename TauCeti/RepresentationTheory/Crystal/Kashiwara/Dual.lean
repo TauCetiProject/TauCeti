@@ -49,6 +49,8 @@ ordinary ones are read through `TauCeti.KashiwaraCrystal.StrictIso.dualTensor`.
   the exchange of factors.
 * `TauCeti.KashiwaraCrystal.dual_ofWeight`: `T_λ^∨ = T_(−λ)`.
 * `TauCeti.KashiwaraCrystal.isSeminormal_dual_iff`: `B^∨` is seminormal exactly when `B` is.
+* `TauCeti.KashiwaraCrystal.IsSeminormal.exists_natCast_eq_φ`: in a seminormal crystal the values of
+  `φᵢ` are natural numbers.
 
 ## References
 
@@ -297,6 +299,11 @@ end StrictIso
 theorem IsSeminormal.dual {c : KashiwaraCrystal D B} (hc : c.IsSeminormal) :
     c.dual.IsSeminormal :=
   ⟨hc.isSome_iterate_f_iff, hc.isSome_iterate_e_iff⟩
+
+/-- In a seminormal crystal the values of `φᵢ` are natural numbers. -/
+theorem IsSeminormal.exists_natCast_eq_φ {c : KashiwaraCrystal D B} (hc : c.IsSeminormal) (i : ι)
+    (x : B) : ∃ n : ℕ, (n : WithBot ℤ) = c.φ i x := by
+  simpa using hc.dual.isUpperSeminormal.exists_natCast_eq_ε i x
 
 @[simp]
 theorem isSeminormal_dual_iff {c : KashiwaraCrystal D B} : c.dual.IsSeminormal ↔ c.IsSeminormal :=

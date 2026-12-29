@@ -22,9 +22,9 @@ the elements with weight in the Weyl orbit of `λ`, in a seminormal crystal with
 This file describes the powers of `fᵢ` between lists with entries in `E`, in the crystal of lists
 (`TauCeti.KashiwaraCrystal.list`).
 
-* If `fᵢⁿ l = l'` for two such lists, then `fᵢⁿ` leaves each entry of `l` unchanged or moves it to
-  the lower end of its string. So a map that preserves weights, `εᵢ` and lower ends of strings on
-  `E` is compatible with `fᵢⁿ` on such lists.
+* Let `0 ≤ εᵢ` on `E`, as in a seminormal crystal. If `fᵢⁿ l = l'` for two such lists, then `fᵢⁿ`
+  leaves each entry of `l` unchanged or moves it to the lower end of its string. So a map that
+  preserves weights, `εᵢ` and lower ends of strings on `E` is compatible with `fᵢⁿ` on such lists.
 * Let `B` be seminormal and let `E` contain the lower ends of the `i`-strings through its elements.
   If `k` is a multiple of the lengths of the strings through the entries of `l`, then `fᵢ^(nk)`
   carries the list `l` with every entry repeated `k` times to a list with entries in `E`, when it is
@@ -63,10 +63,6 @@ namespace KashiwaraCrystal
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {D : CartanDatum ι X Y}
   {B B' : Type*} {c : KashiwaraCrystal D B} {d : KashiwaraCrystal D B'} {i : ι}
-
-/-- Multiples of a natural number in `ℤ ∪ {−∞}`. -/
-private theorem nsmul_natCast (k e : ℕ) : k • (e : WithBot ℤ) = ((k * e : ℕ) : WithBot ℤ) := by
-  rw [← nsmul_one e, ← nsmul_one (k * e), mul_comm, mul_nsmul]
 
 /-! ### Maps compatible with whole strings -/
 
@@ -172,15 +168,7 @@ theorem list_ε_replicate {u : B} (hε : 0 ≤ c.ε i u) (hφ : 0 ≤ c.φ i u)
     rcases hu with hu | hu
     · rw [tensor_ε_of_le (by rwa [ih, hu, smul_zero]), hu, smul_zero]
     · have hwt : ((-D.pairing (c.wt u) (D.coroot i) : ℤ) : WithBot ℤ) = c.ε i u := by
-        have h := c.φ_eq_ε_add i u
-        rw [hu] at h
-        revert h
-        induction c.ε i u using WithBot.recBotCoe with
-        | bot => simp
-        | coe e =>
-          intro h
-          have h : 0 = e + D.pairing (c.wt u) (D.coroot i) := by exact_mod_cast h
-          exact congrArg _ (by omega)
+        simpa [hu] using (c.dual.φ_eq_ε_add i u).symm
       rw [tensor_ε_of_ge (by rw [hu, ih]; exact nsmul_nonneg hε k), ih, hwt, succ_nsmul]
 
 /-- `φᵢ` of `k` copies of an element at an end of its `i`-string, with `0 ≤ εᵢ` and `0 ≤ φᵢ`, is `k`
@@ -196,15 +184,8 @@ theorem iterate_list_f_replicate {u v : B} {p : ℕ} (hu : c.ε i u = 0) (hp : c
     (h : Option.iterate (c.f i) p u = some v) {j k : ℕ} (hjk : j ≤ k) :
     Option.iterate (c.list.f i) (p * j) (List.replicate k u) =
       some (List.replicate j v ++ List.replicate (k - j) u) := by
-  have hv : c.φ i v = 0 := by
-    have := c.φ_of_iterate_f_eq_some h
-    rw [hp] at this
-    revert this
-    induction c.φ i v using WithBot.recBotCoe with
-    | bot => simp
-    | coe q =>
-      norm_cast
-      omega
+  have hv : c.φ i v = 0 := WithBot.add_right_cancel (WithBot.natCast_ne_bot p) (by
+    rw [c.φ_of_iterate_f_eq_some h, hp, zero_add])
   have hε (m : ℕ) : c.list.ε i (List.replicate m u) = 0 := by
     rw [list_ε_replicate hu.ge (by rw [hp]; exact Nat.cast_nonneg' p) (Or.inl hu), hu, smul_zero]
   induction j generalizing k with
@@ -217,6 +198,7 @@ theorem iterate_list_f_replicate {u v : B} {p : ℕ} (hu : c.ε i u = 0) (hp : c
         Or.inr (by rw [hε, zero_add, hp]), Or.inr (by rw [hε, hv])⟩, by simp [List.replicate_succ]⟩
 
 /-- Repeating every entry of a list `k` times multiplies the weight by `k`. -/
+@[simp]
 theorem list_wt_flatMap_replicate (l : List B) (k : ℕ) :
     c.list.wt (l.flatMap (List.replicate k)) = k • c.list.wt l := by
   induction l with
@@ -259,11 +241,6 @@ namespace IsSeminormal
 variable (hc : c.IsSeminormal)
 include hc
 
-/-- In a seminormal crystal the values of `φᵢ` are natural numbers. -/
-private theorem exists_natCast_eq_φ (i : ι) (u : B) : ∃ p : ℕ, c.φ i u = p := by
-  obtain ⟨p, hp⟩ := hc.dual.isUpperSeminormal.exists_natCast_eq_ε i u
-  exact ⟨p, by simpa using hp.symm⟩
-
 section Subdivision
 
 variable {E : Set B} (hE : ∀ u ∈ E, c.ε i u = 0 ∨ c.φ i u = 0)
@@ -278,18 +255,18 @@ private theorem mem_of_iterate_list_f_replicate
   obtain ⟨p, hp⟩ := hc.exists_natCast_eq_φ i u
   obtain ⟨q, hq⟩ := hc.list.exists_natCast_eq_φ i l'
   have hle := c.list.φ_of_iterate_f_eq_some h
-  rw [list_φ_replicate (hc.zero_le_ε i u) (hc.zero_le_φ i u) (hE u hu), hp, hq,
-    nsmul_natCast] at hle
+  rw [list_φ_replicate (hc.zero_le_ε i u) (hc.zero_le_φ i u) (hE u hu), ← hp, ← hq,
+    ← Nat.cast_mul_eq_nsmul] at hle
   have hle : q + n * k = k * p := by exact_mod_cast hle
   rcases eq_or_ne p 0 with rfl | hp0
   · obtain h0 : n * k = 0 := by omega
     rw [h0, Option.iterate_zero, Option.some.injEq] at h
     subst h
     exact fun v hv => List.eq_of_mem_replicate hv ▸ hu
-  obtain ⟨r, rfl⟩ := hk p hp hp0
-  obtain ⟨v, hv⟩ := Option.isSome_iff_exists.1 ((hc.isSome_iterate_f_iff i p u).2 hp.ge)
+  obtain ⟨r, rfl⟩ := hk p hp.symm hp0
+  obtain ⟨v, hv⟩ := Option.isSome_iff_exists.1 ((hc.isSome_iterate_f_iff i p u).2 hp.le)
   have hε := (hE u hu).resolve_right fun h0 => hp0 (by
-    rw [hp] at h0
+    rw [← hp] at h0
     exact_mod_cast h0)
   have hj : n * r ≤ p * r := by
     refine Nat.le_of_mul_le_mul_left ?_ (Nat.pos_of_ne_zero hp0)
@@ -297,11 +274,11 @@ private theorem mem_of_iterate_list_f_replicate
       _ ≤ p * r * p := by omega
       _ = p * (p * r) := by ring
   rw [show n * (p * r) = p * (n * r) by ring,
-    iterate_list_f_replicate hε hp hv hj, Option.some.injEq] at h
+    iterate_list_f_replicate hε hp.symm hv hj, Option.some.injEq] at h
   subst h
   intro x hx
   rcases List.mem_append.1 hx with hx | hx
-  · exact List.eq_of_mem_replicate hx ▸ hEf u hu v p hp hv
+  · exact List.eq_of_mem_replicate hx ▸ hEf u hu v p hp.symm hv
   · exact List.eq_of_mem_replicate hx ▸ hu
 
 /-- If `fᵢ^(nk)` acts on `u^k ⊗ t^(k)`, where `t^(k)` is `t` with every entry repeated `k` times, by
@@ -323,10 +300,10 @@ private theorem dvd_of_iterate_tensor_f {k n a b : ℕ} {u : B} {t v : List B} (
   have h₂ := hac.resolve_left ha0.ne'
   have h₃ := hbc.resolve_left hb0.ne'
   rw [list_ε_flatMap_replicate (fun u _ => hc.zero_le_ε i u) (fun u _ => hc.zero_le_φ i u)
-    fun u hu => hE u (ht u hu), ← he, nsmul_natCast] at h₂ h₃
-  rw [list_φ_replicate (hc.zero_le_ε i u) (hc.zero_le_φ i u) (hE u hu), hp, nsmul_natCast]
-    at h₁ h₂
-  rw [hq] at h₁ h₃
+    fun u hu => hE u (ht u hu), ← he, ← Nat.cast_mul_eq_nsmul] at h₂ h₃
+  rw [list_φ_replicate (hc.zero_le_ε i u) (hc.zero_le_φ i u) (hE u hu), ← hp,
+    ← Nat.cast_mul_eq_nsmul] at h₁ h₂
+  rw [← hq] at h₁ h₃
   have h₁ : q + a = k * p := by exact_mod_cast h₁
   have h₂ : k * e + a ≤ k * p := by exact_mod_cast h₂
   have h₃ : q ≤ k * e := by exact_mod_cast h₃
