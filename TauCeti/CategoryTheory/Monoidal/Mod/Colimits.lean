@@ -146,6 +146,7 @@ theorem actionMap_ι (j : J) :
   (isColimitOfPreserves (actionLeft D A) hc).fac (actionCocone F c) j
 
 /-- The induced action map is unital, without iterated preservation. -/
+@[reassoc (attr := simp)]
 theorem one_actionMap :
     η ⊵ₗ c.pt ≫ actionMap F c hc = (λₗ c.pt).hom := by
   rw [← cancel_epi (λₗ c.pt).inv]
@@ -195,6 +196,7 @@ noncomputable def action : ModObj A c.pt where
 theorem action_smul : (action F c hc).smul = actionMap F c hc := (rfl)
 
 /-- The induced action map respects multiplication, by the induced module structure. -/
+@[reassoc (attr := simp)]
 theorem actionMap_mul_smul :
     μ ⊵ₗ c.pt ≫ actionMap F c hc =
       (αₗ A A c.pt).hom ≫ A ⊴ₗ actionMap F c hc ≫ actionMap F c hc :=
@@ -420,6 +422,23 @@ Contributed by Jin-Cheng Guu (jcguu95@gmail.com), aided by Muse Spark, Codex, Cl
 
 noncomputable section
 open CategoryTheory MonoidalCategory MonoidalOpposite Limits
+
+namespace CategoryTheory.MonoidalOpposite
+
+variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C] {J : Type u₃} [Category.{v₃} J]
+
+/-- If tensoring on the right with `X` preserves the colimit of `F`, then tensoring on the left
+with `mop X` in the monoidal opposite preserves the colimit of `F ⋙ mopFunctor C`: the two
+functors agree through `tensorLeftMopIso X`. -/
+instance preservesColimit_tensorLeft_mop (X : C) (F : J ⥤ C)
+    [PreservesColimit F (tensorRight X)] :
+    PreservesColimit (F ⋙ mopFunctor C) (tensorLeft (mop X)) := by
+  have : PreservesColimit ((F ⋙ mopFunctor C) ⋙ unmopFunctor C) (tensorRight X) :=
+    inferInstanceAs (PreservesColimit F (tensorRight X))
+  exact preservesColimit_of_natIso (F ⋙ mopFunctor C) (tensorLeftMopIso X).symm
+
+end CategoryTheory.MonoidalOpposite
+
 namespace CategoryTheory.Mod
 variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
   {J : Type u₃} [Category.{v₃} J]
