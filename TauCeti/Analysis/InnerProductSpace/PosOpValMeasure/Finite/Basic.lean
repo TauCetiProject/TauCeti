@@ -110,8 +110,7 @@ variable [MeasurableSpace Ω] [DiscreteMeasurableSpace Ω]
 noncomputable def toPosOpValMeasure (M : FinitePOVM ι Ω) :
     PosOpValMeasure Ω (EuclideanSpace ℂ ι) where
   effect B _ :=
-    letI : DecidablePred (· ∈ B) := Classical.decPred _
-    (∑ i ∈ Finset.univ.filter (· ∈ B), M.effect i).toEuclideanLin.toContinuousLinearMap
+    (∑ i : Ω, B.indicator M.effect i).toEuclideanLin.toContinuousLinearMap
   diag ξ := Measure.sum fun i : Ω =>
     ENNReal.ofReal (⟪ξ, (M.effect i).toEuclideanLin ξ⟫_ℂ).re • Measure.dirac i
   diag_finite ξ := ⟨by
@@ -126,8 +125,7 @@ noncomputable def toPosOpValMeasure (M : FinitePOVM ι Ω) :
       Set.indicator_apply, Pi.one_apply, mul_ite, mul_one, mul_zero]
     rw [ENNReal.toReal_sum fun i _ => by split_ifs <;> simp]
     push_cast
-    rw [LinearMap.coe_toContinuousLinearMap', map_sum, LinearMap.sum_apply, inner_sum,
-      Finset.sum_filter]
+    rw [LinearMap.coe_toContinuousLinearMap', map_sum, LinearMap.sum_apply, inner_sum]
     refine Finset.sum_congr rfl fun i _ => ?_
     by_cases hi : i ∈ B
     · simp only [hi, ↓reduceIte]
@@ -136,9 +134,15 @@ noncomputable def toPosOpValMeasure (M : FinitePOVM ι Ω) :
       exact Complex.ext rfl him.symm
     · simp [hi]
   effect_univ := by
-    classical
     ext ξ i
     simp [M.complete]
+
+omit [DiscreteMeasurableSpace Ω] in
+private lemma toPosOpValMeasure_effect_eq_sum_indicator (M : FinitePOVM ι Ω) (B : Set Ω)
+    (hB : MeasurableSet B) :
+    M.toPosOpValMeasure.effect B hB =
+      (∑ i : Ω, B.indicator M.effect i).toEuclideanLin.toContinuousLinearMap :=
+  (rfl)
 
 omit [DiscreteMeasurableSpace Ω] in
 /-- The effect of `M.toPosOpValMeasure` on a finite set of outcomes `s` is the operator of
@@ -147,12 +151,11 @@ theorem toPosOpValMeasure_effect (M : FinitePOVM ι Ω) (s : Finset Ω)
     (h : MeasurableSet (s : Set Ω)) :
     M.toPosOpValMeasure.effect s h =
       (∑ i ∈ s, M.effect i).toEuclideanLin.toContinuousLinearMap := by
-  let _ : DecidablePred (· ∈ (s : Set Ω)) := Classical.decPred _
-  unfold toPosOpValMeasure
-  dsimp only
-  congr 2
-  refine Finset.sum_congr ?_ fun _ _ => rfl
-  ext i; simp
+  classical
+  rw [M.toPosOpValMeasure_effect_eq_sum_indicator]
+  have hsum : ∑ i : Ω, (s : Set Ω).indicator M.effect i = ∑ i ∈ s, M.effect i := by
+    simp [Set.indicator_apply, Finset.sum_ite_mem]
+  rw [hsum]
 
 /-- The effect of `M.toPosOpValMeasure` on a singleton `{i}` is the operator of `M.effect i`. -/
 @[simp]
@@ -252,5 +255,20 @@ noncomputable def FinitePOVM.equivPosOpValMeasure (ι Ω : Type*) [Fintype ι] [
   invFun := PosOpValMeasure.toFinitePOVM
   left_inv := PosOpValMeasure.toFinitePOVM_toPosOpValMeasure
   right_inv := PosOpValMeasure.toPosOpValMeasure_toFinitePOVM
+
+/-- Applying `FinitePOVM.equivPosOpValMeasure` converts a `FinitePOVM` to a `PosOpValMeasure`. -/
+@[simp]
+theorem FinitePOVM.equivPosOpValMeasure_apply {ι Ω : Type*} [Fintype ι] [DecidableEq ι]
+    [Fintype Ω] [MeasurableSpace Ω] [DiscreteMeasurableSpace Ω] (M : FinitePOVM ι Ω) :
+    FinitePOVM.equivPosOpValMeasure ι Ω M = M.toPosOpValMeasure :=
+  (rfl)
+
+/-- Applying `(FinitePOVM.equivPosOpValMeasure).symm` recovers a `FinitePOVM`. -/
+@[simp]
+theorem FinitePOVM.equivPosOpValMeasure_symm_apply {ι Ω : Type*} [Fintype ι] [DecidableEq ι]
+    [Fintype Ω] [MeasurableSpace Ω] [DiscreteMeasurableSpace Ω]
+    (E : PosOpValMeasure Ω (EuclideanSpace ℂ ι)) :
+    (FinitePOVM.equivPosOpValMeasure ι Ω).symm E = E.toFinitePOVM :=
+  (rfl)
 
 end TauCeti

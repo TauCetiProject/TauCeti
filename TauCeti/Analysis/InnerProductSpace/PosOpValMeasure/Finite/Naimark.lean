@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.PosOpValMeasure.Finite.Basic
 import TauCeti.Analysis.Matrix.GramFactorization
+import TauCeti.LinearAlgebra.Matrix.Block.Congruence
 import TauCeti.LinearAlgebra.Matrix.StarProjection.Basic
 import TauCeti.LinearAlgebra.Trace.Idempotent
 
@@ -80,37 +81,31 @@ theorem sum_rank_le_card_of_dilation (M : FinitePOVM ι Ω)
     exact_mod_cast hc
   exact (Finset.sum_le_sum fun i _ => hrank_le i).trans_eq hsum_Q
 
-omit [DecidableEq ι] in
-private lemma mulVec_surjective_of_rank_eq_card {r : ℕ} (B : Matrix (Fin r) ι ℂ)
-    (hB : B.rank = r) : Function.Surjective B.mulVec := by
-  rw [Matrix.mulVec_surjective_iff_rank_eq_card, Fintype.card_fin]
-  exact hB
-
 /-- **Minimal-rank finite Naimark dilation**: every `M : FinitePOVM ι Ω` is the compression
 `M.effect i = Vᴴ * Q i * V` of a pairwise orthogonal finite PVM `Q` on `ℂᵐ` with
 `m = ∑ i, (M.effect i).rank` by an isometry `V : Matrix (Fin m) ι ℂ`, and the ranges of
 `Q i * V` span `ℂᵐ`. -/
 theorem exists_minimal_dilation (M : FinitePOVM ι Ω) :
-    let m := ∑ i, (M.effect i).rank
-    ∃ (V : Matrix (Fin m) ι ℂ) (Q : Ω → Matrix (Fin m) (Fin m) ℂ),
+    ∃ (V : Matrix (Fin (∑ i, (M.effect i).rank)) ι ℂ)
+      (Q : Ω → Matrix (Fin (∑ i, (M.effect i).rank)) (Fin (∑ i, (M.effect i).rank)) ℂ),
       Vᴴ * V = 1 ∧ (∀ i, IsStarProjection (Q i)) ∧
       (∀ i j, i ≠ j → Q i * Q j = 0) ∧ ∑ i, Q i = 1 ∧
       (∀ i, M.effect i = Vᴴ * Q i * V) ∧
-      Submodule.span ℂ {v : Fin m → ℂ | ∃ (i : Ω) (ξ : ι → ℂ),
+      Submodule.span ℂ {v : Fin (∑ i, (M.effect i).rank) → ℂ | ∃ (i : Ω) (ξ : ι → ℂ),
         v = (Q i * V).mulVec ξ} = ⊤ := by
   classical
-  intro m
   choose B hB using fun i =>
     (M.positive i).exists_eq_conjTranspose_mul_self_of_rank_le
       (m := Fin (M.effect i).rank) (by simp)
-  have hcard : Fintype.card (Σ i : Ω, Fin (M.effect i).rank) = m := by
-    simp [Fintype.card_sigma, m]
+  have hcard : Fintype.card (Σ i : Ω, Fin (M.effect i).rank) = ∑ i, (M.effect i).rank := by
+    simp [Fintype.card_sigma]
   let e := Fintype.equivFinOfCardEq hcard
-  let V : Matrix (Fin m) ι ℂ := Matrix.of fun r k => B (e.symm r).fst (e.symm r).snd k
-  let Q : Ω → Matrix (Fin m) (Fin m) ℂ :=
+  let V := Matrix.sigmaStack B e
+  let Q : Ω → Matrix (Fin (∑ i, (M.effect i).rank)) (Fin (∑ i, (M.effect i).rank)) ℂ :=
     fun i => Matrix.diagonal (((fun r => (e.symm r).fst) ⁻¹' {i}).indicator 1)
   have hcomp (i : Ω) : Vᴴ * Q i * V = M.effect i :=
-    (Matrix.conjTranspose_mul_diagonal_indicator_one_mul_of_equiv B e i).trans (hB i).symm
+    (Matrix.conjTranspose_sigmaStack_mul_diagonal_indicator_one_mul_sigmaStack B e i).trans
+      (hB i).symm
   have hQsum : ∑ i, Q i = 1 :=
     Matrix.sum_diagonal_indicator_one_preimage_singleton fun r => (e.symm r).fst
   have hViso : Vᴴ * V = 1 := by
@@ -119,19 +114,20 @@ theorem exists_minimal_dilation (M : FinitePOVM ι Ω) :
       _ = ∑ i, M.effect i := Finset.sum_congr rfl fun i _ => hcomp i
       _ = 1 := M.complete
   have hsurj (i : Ω) : Function.Surjective (B i).mulVec :=
-    mulVec_surjective_of_rank_eq_card (B i) <| by
-      rw [← Matrix.rank_conjTranspose_mul_self (B i), ← hB i]
-  have hspan : Submodule.span ℂ {v : Fin m → ℂ | ∃ (i : Ω) (ξ : ι → ℂ),
+    Matrix.mulVec_surjective_iff_rank_eq_card.mpr
+      (by rw [Fintype.card_fin, ← Matrix.rank_conjTranspose_mul_self (B i), ← hB i])
+  have hspan : Submodule.span ℂ {v : Fin (∑ i, (M.effect i).rank) → ℂ | ∃ (i : Ω) (ξ : ι → ℂ),
       v = (Q i * V).mulVec ξ} = ⊤ := by
     rw [eq_top_iff]
     intro v _
-    rw [← LinearMap.sum_single_apply (fun _ : Fin m => ℂ) v]
+    rw [← LinearMap.sum_single_apply (fun _ : Fin (∑ i, (M.effect i).rank) => ℂ) v]
     refine Submodule.sum_mem _ fun r _ => ?_
-    rw [show (Pi.single r (v r) : Fin m → ℂ) = v r • Pi.single r (1 : ℂ) by
+    rw [show (Pi.single r (v r) : Fin (∑ i, (M.effect i).rank) → ℂ) = v r • Pi.single r (1 : ℂ) by
       ext s; simp [Pi.single_apply]]
     refine Submodule.smul_mem _ _ ?_
     obtain ⟨i, ξ, hξ⟩ :=
-      Matrix.exists_diagonal_indicator_one_mul_mulVec_eq_single_of_surjective B hsurj e r
+      Matrix.exists_diagonal_indicator_one_mul_sigmaStack_mulVec_eq_single_of_surjective
+        B hsurj e r
     exact Submodule.subset_span ⟨i, ξ, hξ.symm⟩
   exact ⟨V, Q, hViso, fun _ => Matrix.isStarProjection_diagonal_indicator_one _,
     fun _ _ hij => Matrix.diagonal_indicator_one_mul_eq_zero_of_disjoint

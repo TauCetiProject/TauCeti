@@ -501,7 +501,7 @@ theorem tendsto_sum_proj_of_pairwise_disjoint {P : ProjValMeasure X H} {f : ℕ 
       P.proj (f k) (hf k) * P.proj (⋃ j, f j) (MeasurableSet.iUnion hf) = P.proj (f k) (hf k) :=
     fun k _ => P.proj_mul_eq_left_of_subset (Set.subset_iUnion f k) (hf k) _
   rw [Nat.Iio_eq_range, norm_sub_rev, ← sub_apply,
-    ContinuousLinearMap.norm_sub_sum_sq_of_isStarProjection
+    ContinuousLinearMap.norm_sub_sum_apply_sq_of_isStarProjection
       (fun k _ => P.isStarProjection_proj (f k) (hf k)) hPo hPQ ξ,
     P.norm_sq_proj_apply]
   simp_rw [P.norm_sq_proj_apply]

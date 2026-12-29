@@ -139,7 +139,7 @@ def integral (P : ProjValMeasure X H) : BoundedBorelFunction X →⋆ₐ[ℂ] (H
 
 /-- Integrating against `P.toPosOpValMeasure` agrees with `ProjValMeasure.integral`. -/
 @[simp]
-theorem _root_.TauCeti.PosOpValMeasure.integral_toPosOpValMeasure (P : ProjValMeasure X H)
+theorem toPosOpValMeasure_integral (P : ProjValMeasure X H)
     (f : BoundedBorelFunction X) :
     P.toPosOpValMeasure.integral f = P.integral f :=
   (rfl)
@@ -163,7 +163,7 @@ of `s`. -/
 theorem integral_ofSimpleFunc (P : ProjValMeasure X H) (s : SimpleFunc X ℂ) :
     P.integral (BoundedBorelFunction.ofSimpleFunc s) =
       ∑ c ∈ s.range, c • P.proj (s ⁻¹' {c}) (s.measurableSet_fiber c) := by
-  simpa only [PosOpValMeasure.integral_toPosOpValMeasure, toPosOpValMeasure_effect] using
+  simpa only [toPosOpValMeasure_integral, toPosOpValMeasure_effect] using
     P.toPosOpValMeasure.integral_ofSimpleFunc s
 
 /-- Integrating a constant scalar symbol gives the corresponding scalar multiple of the identity. -/
@@ -176,7 +176,7 @@ theorem integral_algebraMap (P : ProjValMeasure X H) (c : ℂ) :
 @[simp]
 theorem integral_indicator (P : ProjValMeasure X H) {B : Set X} (hB : MeasurableSet B) :
     P.integral (BoundedBorelFunction.indicator B hB 1) = P.proj B hB := by
-  simpa only [PosOpValMeasure.integral_toPosOpValMeasure, toPosOpValMeasure_effect] using
+  simpa only [toPosOpValMeasure_integral, toPosOpValMeasure_effect] using
     P.toPosOpValMeasure.integral_indicator hB
 
 /-- The integral of the symbol `g ∘ s`, for a simple function `s` with values in any type, is the
@@ -185,7 +185,7 @@ theorem integral_ofSimpleFunc_map {β : Type*} (P : ProjValMeasure X H) (s : Sim
     (g : β → ℂ) :
     P.integral (BoundedBorelFunction.ofSimpleFunc (s.map g)) =
       ∑ c ∈ s.range, g c • P.proj (s ⁻¹' {c}) (s.measurableSet_fiber c) := by
-  simpa only [PosOpValMeasure.integral_toPosOpValMeasure, toPosOpValMeasure_effect] using
+  simpa only [toPosOpValMeasure_integral, toPosOpValMeasure_effect] using
     P.toPosOpValMeasure.integral_ofSimpleFunc_map s g
 
 /-- The projections `P(s ⁻¹' {c})` of the fibres of a simple function `s` sum to the identity:
@@ -259,7 +259,7 @@ theorem integral_mem_closure_span_proj (P : ProjValMeasure X H) (f : BoundedBore
 `∫ f d(P.diag ξ) = ⟪ξ, (∫ f dP) ξ⟫`. -/
 theorem integral_diag_eq_inner_integral (P : ProjValMeasure X H) (f : BoundedBorelFunction X)
     (ξ : H) : ∫ x, f x ∂(P.diag ξ) = ⟪ξ, P.integral f ξ⟫_ℂ := by
-  simpa only [PosOpValMeasure.integral_toPosOpValMeasure, toPosOpValMeasure_diag] using
+  simpa only [toPosOpValMeasure_integral, toPosOpValMeasure_diag] using
     P.toPosOpValMeasure.integral_diag_eq_inner_integral f ξ
 
 /-- Moving `P.integral` with conjugated symbol across the inner product. -/

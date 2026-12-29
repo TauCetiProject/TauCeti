@@ -297,6 +297,16 @@ theorem exists_star_mul_self_ofRealFunction {g : X → ℝ} (hg : Measurable g) 
   · ext x
     simp [← Complex.ofReal_mul, Real.mul_self_sqrt (h0 x)]
 
+open scoped ComplexOrder in
+/-- A pointwise nonnegative bounded Borel symbol equals `ofRealFunction` of its real part. -/
+theorem eq_ofRealFunction_re_of_nonneg (f : BoundedBorelFunction X) (hf : ∀ x, 0 ≤ f x) :
+    f = ofRealFunction (fun x ↦ (f x).re) (Complex.continuous_re.measurable.comp f.measurable)
+      ⟨‖f‖, norm_nonneg f, fun x ↦
+        (Complex.abs_re_le_norm (f x)).trans (norm_coe_le_norm f x)⟩ := by
+  ext x
+  simpa only [ofRealFunction_apply] using
+    Complex.eq_re_of_ofReal_le (r := 0) (by simpa using hf x)
+
 variable {Y Z : Type*} [MeasurableSpace Y] [MeasurableSpace Z]
 
 /-- Pullback of symbols along a measurable map, as a star algebra homomorphism. -/
@@ -543,11 +553,8 @@ theorem _root_.MeasureTheory.SimpleFunc.ofSimpleFunc_eq_sum_indicator
     (s : MeasureTheory.SimpleFunc X ℂ) :
     ofSimpleFunc s =
       ∑ c ∈ s.range, c • indicator (s ⁻¹' {c}) (s.measurableSet_fiber c) 1 := by
-  conv_lhs => rw [s.eq_sum_restrict_const]
-  rw [map_sum]
-  refine Finset.sum_congr rfl fun c _ => ?_
-  rw [MeasureTheory.SimpleFunc.restrict_eq_piecewise _ (s.measurableSet_fiber c),
-    ofSimpleFunc_piecewise_const_zero]
+  have hs : s.map id = s := by ext x; rfl
+  simpa only [hs, id_eq] using s.ofSimpleFunc_map_eq_sum_indicator id
 
 /-- **Uniform approximation by simple symbols.** Every bounded Borel symbol is the limit, in the
 supremum norm, of simple symbols whose values are bounded by its norm. -/

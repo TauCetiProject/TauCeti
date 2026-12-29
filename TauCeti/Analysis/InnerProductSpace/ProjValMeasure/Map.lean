@@ -117,7 +117,7 @@ pullback `f ∘ κ` against `P`. -/
 theorem integral_map (P : ProjValMeasure X H) (κ : X → Y) (hκ : Measurable κ)
     (f : BoundedBorelFunction Y) :
     (P.map κ hκ).integral f = P.integral (BoundedBorelFunction.compStarAlgHom' κ hκ f) := by
-  rw [← PosOpValMeasure.integral_toPosOpValMeasure, P.toPosOpValMeasure_map,
-    P.toPosOpValMeasure.integral_map κ hκ f, PosOpValMeasure.integral_toPosOpValMeasure]
+  rw [← toPosOpValMeasure_integral, P.toPosOpValMeasure_map,
+    P.toPosOpValMeasure.integral_map κ hκ f, toPosOpValMeasure_integral]
 
 end TauCeti.ProjValMeasure

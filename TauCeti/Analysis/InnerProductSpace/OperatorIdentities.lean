@@ -22,6 +22,8 @@ This module collects operator identities independent of projection-valued measur
   distance between `S x` and `T x` when `S` is a symmetric idempotent absorbed by `T`.
 * `ContinuousLinearMap.eq_of_diagonal` uses complex polarization to identify operators from
   their diagonal inner products.
+* `ContinuousLinearMap.opNorm_le_two_mul_of_norm_inner_self_le` bounds the operator norm by
+  twice a bound on the numerical radius (via polarization and the parallelogram law).
 * `ContinuousLinearMap.adjoint_ofReal_smul`: the adjoint commutes with real scalars.
 * `ContinuousLinearMap.adjoint_apply_one`: the adjoint of an operator on the scalars takes the
   conjugate value at `1`.
@@ -129,6 +131,34 @@ theorem eq_of_diagonal {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ
     (S T : H →L[ℂ] H) (h : ∀ x : H, ⟪x, S x⟫_ℂ = ⟪x, T x⟫_ℂ) : S = T :=
   coe_injective <| (ext_inner_map _ _).mp fun x => by
     simpa only [coe_coe, inner_conj_symm] using congrArg (starRingEnd ℂ) (h x)
+
+/-- An operator on a complex inner product space whose diagonal quadratic form satisfies
+`‖⟪v, T v⟫‖ ≤ C ‖v‖²` has operator norm at most `2 C`, by complex polarization and the
+parallelogram law. -/
+theorem opNorm_le_two_mul_of_norm_inner_self_le {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℂ H] {T : H →L[ℂ] H} {C : ℝ} (hC : 0 ≤ C)
+    (h : ∀ v : H, ‖⟪v, T v⟫_ℂ‖ ≤ C * ‖v‖ ^ 2) : ‖T‖ ≤ 2 * C := by
+  refine opNorm_le_of_re_inner_le (by positivity) fun x y hx hy => ?_
+  have hpol : ‖⟪y, T x⟫_ℂ‖ ≤
+      (‖⟪x + y, T (x + y)⟫_ℂ‖ + ‖⟪x - y, T (x - y)⟫_ℂ‖ +
+        ‖⟪x + Complex.I • y, T (x + Complex.I • y)⟫_ℂ‖ +
+        ‖⟪x - Complex.I • y, T (x - Complex.I • y)⟫_ℂ‖) / 4 :=
+    T.toLinearMap.norm_inner_le_add y x
+  have hpar₁ : ‖x + y‖ ^ 2 + ‖x - y‖ ^ 2 = 4 := by
+    have hp := parallelogram_law_with_norm ℂ x y; rw [hx, hy] at hp; linarith
+  have hpar₂ : ‖x + Complex.I • y‖ ^ 2 + ‖x - Complex.I • y‖ ^ 2 = 4 := by
+    have hp := parallelogram_law_with_norm ℂ x (Complex.I • y)
+    rw [norm_smul, Complex.norm_I, one_mul, hx, hy] at hp; linarith
+  have hre : RCLike.re ⟪T x, y⟫_ℂ ≤ ‖⟪y, T x⟫_ℂ‖ := by
+    rw [← inner_conj_symm, RCLike.conj_re]; exact RCLike.re_le_norm _
+  have hsum : ‖⟪x + y, T (x + y)⟫_ℂ‖ + ‖⟪x - y, T (x - y)⟫_ℂ‖ +
+      ‖⟪x + Complex.I • y, T (x + Complex.I • y)⟫_ℂ‖ +
+      ‖⟪x - Complex.I • y, T (x - Complex.I • y)⟫_ℂ‖ ≤ 8 * C := by
+    calc _ ≤ C * (‖x + y‖ ^ 2 + ‖x - y‖ ^ 2 +
+            (‖x + Complex.I • y‖ ^ 2 + ‖x - Complex.I • y‖ ^ 2)) := by
+          linarith [h (x + y), h (x - y), h (x + Complex.I • y), h (x - Complex.I • y)]
+      _ = 8 * C := by rw [hpar₁, hpar₂]; ring
+  linarith
 
 /-- The real part of the quadratic form of `G (c T + b)` for real scalars `c` and `b`:
 `re ⟪G (c T + b) v, v⟫ = c re ⟪G T v, v⟫ + b re ⟪G v, v⟫`. -/

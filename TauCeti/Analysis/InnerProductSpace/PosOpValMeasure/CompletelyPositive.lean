@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Commutative
-public import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 public import TauCeti.Analysis.InnerProductSpace.PosOpValMeasure.Integral
-import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
+public import TauCeti.MeasureTheory.Function.BoundedBorel.Order
 
 /-!
 # Complete positivity and sharp contraction bound for POVM integration
@@ -27,10 +26,6 @@ inside theorem statements and definitions) so no global `PartialOrder` instance 
 
 ## Main declarations
 
-* `BoundedBorelFunction.spectralNonneg_iff`: in the spectral order on `BoundedBorelFunction X`,
-  nonnegativity is pointwise nonnegativity.
-* `BoundedBorelFunction.cstarMatrix_nonneg_iff_forall_posSemidef`: in the spectral order on
-  `CStarMatrix n n (BoundedBorelFunction X)`, positivity is pointwise positive semidefiniteness.
 * `PosOpValMeasure.integralCP` and `PosOpValMeasure.integralCP_apply`: complete positivity of
   `E.integral`.
 * `PosOpValMeasure.map_integral_nonneg_of_posSemidef`: order-free complete positivity criterion on
@@ -51,62 +46,6 @@ open scoped ComplexOrder CStarAlgebra MatrixOrder
 
 namespace TauCeti
 
-namespace BoundedBorelFunction
-
-variable {X : Type*} [MeasurableSpace X]
-
-/-- In the spectral order on `BoundedBorelFunction X`, a symbol is nonnegative if and only if it is
-pointwise nonnegative. -/
-theorem spectralNonneg_iff (f : BoundedBorelFunction X) :
-    letI : PartialOrder (BoundedBorelFunction X) := CStarAlgebra.spectralOrder _
-    letI : StarOrderedRing (BoundedBorelFunction X) := CStarAlgebra.spectralOrderedRing _
-    0 ≤ f ↔ ∀ x, 0 ≤ f x := by
-  let _ : PartialOrder (BoundedBorelFunction X) := CStarAlgebra.spectralOrder _
-  let _ : StarOrderedRing (BoundedBorelFunction X) := CStarAlgebra.spectralOrderedRing _
-  refine ⟨fun hf x => ?_, fun hf => ?_⟩
-  · obtain ⟨s, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hf
-    rw [FunLike.coe_mul, Pi.mul_apply, coe_star, Pi.star_apply]
-    exact star_mul_self_nonneg (s x)
-  · have hfeq : f = ofRealFunction (fun x => (f x).re)
-        (Complex.continuous_re.measurable.comp f.measurable)
-        ⟨‖f‖, norm_nonneg f, fun x =>
-          (Complex.abs_re_le_norm (f x)).trans (norm_coe_le_norm f x)⟩ := by
-      ext x
-      obtain ⟨_, him⟩ := Complex.nonneg_iff.mp (hf x)
-      exact Complex.ext (by simp) (by simp [← him])
-    rw [hfeq]
-    obtain ⟨s, hs⟩ := exists_star_mul_self_ofRealFunction
-      (Complex.continuous_re.measurable.comp f.measurable)
-      ⟨‖f‖, norm_nonneg f, fun x =>
-        (Complex.abs_re_le_norm (f x)).trans (norm_coe_le_norm f x)⟩
-      fun x => (Complex.nonneg_iff.mp (hf x)).1
-    exact CStarAlgebra.nonneg_iff_eq_star_mul_self.mpr ⟨s, hs⟩
-
-/-- In the spectral order on `CStarMatrix n n (BoundedBorelFunction X)`, a matrix of bounded Borel
-symbols is positive if and only if it is pointwise positive semidefinite. -/
-theorem cstarMatrix_nonneg_iff_forall_posSemidef {n : Type*} [Fintype n]
-    (M : CStarMatrix n n (BoundedBorelFunction X)) :
-    letI : PartialOrder (BoundedBorelFunction X) := CStarAlgebra.spectralOrder _
-    letI : StarOrderedRing (BoundedBorelFunction X) := CStarAlgebra.spectralOrderedRing _
-    0 ≤ M ↔ ∀ x, (Matrix.of fun i j => M i j x).PosSemidef := by
-  let _ : PartialOrder (BoundedBorelFunction X) := CStarAlgebra.spectralOrder _
-  let _ : StarOrderedRing (BoundedBorelFunction X) := CStarAlgebra.spectralOrderedRing _
-  refine ⟨fun hM x => ?_, fun hM => ?_⟩
-  · refine CStarMatrix.nonneg_iff_posSemidef.mp <|
-      CStarMatrix.nonneg_iff_forall_sum_nonneg.mpr fun w => ?_
-    have hq := (spectralNonneg_iff _).mp
-      (CStarMatrix.nonneg_iff_forall_sum_nonneg.mp hM fun i => algebraMap ℂ _ (w i)) x
-    simpa [CStarMatrix.ofMatrix_apply, sum_apply, mul_apply, star_apply] using hq
-  · refine CStarMatrix.nonneg_iff_forall_sum_nonneg.mpr fun v => ?_
-    rw [spectralNonneg_iff]
-    intro x
-    have hx : 0 ≤ CStarMatrix.ofMatrix (Matrix.of fun i j => M i j x) :=
-      CStarMatrix.nonneg_iff_posSemidef.mpr (hM x)
-    have hq := CStarMatrix.nonneg_iff_forall_sum_nonneg.mp hx fun i => v i x
-    simpa [CStarMatrix.ofMatrix_apply, sum_apply, mul_apply, star_apply] using hq
-
-end BoundedBorelFunction
-
 namespace PosOpValMeasure
 
 variable {X : Type*} [MeasurableSpace X]
@@ -122,7 +61,8 @@ noncomputable def integralCP (E : PosOpValMeasure X H) :
   letI : StarOrderedRing (BoundedBorelFunction X) := CStarAlgebra.spectralOrderedRing _
   let φ : BoundedBorelFunction X →ₚ[ℂ] (H →L[ℂ] H) :=
     PositiveLinearMap.mk₀ E.integral.toLinearMap fun f hf =>
-      E.integral_nonneg_of_nonneg ((BoundedBorelFunction.spectralNonneg_iff f).mp hf)
+      E.integral_nonneg_of_nonneg
+        ((BoundedBorelFunction.spectralOrder_nonneg_iff_forall_nonneg f).mp hf)
   φ.toCompletelyPositiveMapOfCommDomain
 
 /-- Applying `E.integralCP` agrees with `E.integral`. -/

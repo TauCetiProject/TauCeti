@@ -38,7 +38,9 @@ against the diagonal measure `E.diag ξ`, which by complex polarization and the 
 gives the operator-norm bound `‖∫ s dE‖ ≤ 2 ‖s‖`. Simple symbols are dense in
 `BoundedBorelFunction X`, so the integral extends uniquely by continuity. It is unital,
 star-preserving, and positive (sending pointwise nonnegative symbols to positive operators). The
-sharp contraction bound `‖E.integral f‖ ≤ ‖f‖` follows from Naimark dilation.
+sharp contraction bound `‖E.integral f‖ ≤ ‖f‖` is proved in
+`TauCeti.Analysis.InnerProductSpace.PosOpValMeasure.CompletelyPositive`
+(`PosOpValMeasure.norm_integral_le`) from unitality and complete positivity.
 
 ## Main declarations
 
@@ -148,43 +150,13 @@ private theorem integral_diag_eq_inner_simpleIntegral (E : PosOpValMeasure X H)
 parallelogram law. -/
 private theorem norm_simpleIntegral_le (E : PosOpValMeasure X H) (s : SimpleFunc X ℂ) :
     ‖E.simpleIntegral s‖ ≤ 2 * ‖BoundedBorelFunction.ofSimpleFunc s‖ := by
-  refine ContinuousLinearMap.opNorm_le_of_re_inner_le (by positivity) fun x y hx hy => ?_
-  have hdiag (v : H) :
-      ‖⟪v, E.simpleIntegral s v⟫_ℂ‖ ≤ ‖BoundedBorelFunction.ofSimpleFunc s‖ * ‖v‖ ^ 2 := by
-    rw [← E.integral_diag_eq_inner_simpleIntegral s v]
-    have hbound (t : X) : ‖s t‖ ≤ ‖BoundedBorelFunction.ofSimpleFunc s‖ := by
-      simpa [BoundedBorelFunction.ofSimpleFunc_apply] using
-        BoundedBorelFunction.norm_coe_le_norm (BoundedBorelFunction.ofSimpleFunc s) t
-    simpa [E.diag_real_univ v] using
-      norm_integral_le_of_norm_le_const (μ := E.diag v) (Eventually.of_forall hbound)
-  have hpol : ‖⟪y, E.simpleIntegral s x⟫_ℂ‖ ≤
-      (‖⟪x + y, E.simpleIntegral s (x + y)⟫_ℂ‖ +
-        ‖⟪x - y, E.simpleIntegral s (x - y)⟫_ℂ‖ +
-        ‖⟪x + Complex.I • y, E.simpleIntegral s (x + Complex.I • y)⟫_ℂ‖ +
-        ‖⟪x - Complex.I • y, E.simpleIntegral s (x - Complex.I • y)⟫_ℂ‖) / 4 :=
-    LinearMap.norm_inner_le_add (E.simpleIntegral s).toLinearMap y x
-  have hpar₁ : ‖x + y‖ ^ 2 + ‖x - y‖ ^ 2 = 4 := by
-    have h := parallelogram_law_with_norm ℂ x y
-    rw [hx, hy] at h
-    linarith
-  have hpar₂ : ‖x + Complex.I • y‖ ^ 2 + ‖x - Complex.I • y‖ ^ 2 = 4 := by
-    have h := parallelogram_law_with_norm ℂ x (Complex.I • y)
-    rw [norm_smul, Complex.norm_I, one_mul, hx, hy] at h
-    linarith
-  have hre : RCLike.re ⟪E.simpleIntegral s x, y⟫_ℂ ≤ ‖⟪y, E.simpleIntegral s x⟫_ℂ‖ := by
-    rw [← inner_conj_symm]
-    exact (Complex.re_le_norm (star ⟪y, E.simpleIntegral s x⟫_ℂ)).trans_eq (norm_star _)
-  have hsum : ‖⟪x + y, E.simpleIntegral s (x + y)⟫_ℂ‖ +
-      ‖⟪x - y, E.simpleIntegral s (x - y)⟫_ℂ‖ +
-      ‖⟪x + Complex.I • y, E.simpleIntegral s (x + Complex.I • y)⟫_ℂ‖ +
-      ‖⟪x - Complex.I • y, E.simpleIntegral s (x - Complex.I • y)⟫_ℂ‖ ≤
-      8 * ‖BoundedBorelFunction.ofSimpleFunc s‖ := by
-    calc _ ≤ ‖BoundedBorelFunction.ofSimpleFunc s‖ * (‖x + y‖ ^ 2 + ‖x - y‖ ^ 2 +
-            (‖x + Complex.I • y‖ ^ 2 + ‖x - Complex.I • y‖ ^ 2)) := by
-          linarith [hdiag (x + y), hdiag (x - y), hdiag (x + Complex.I • y),
-            hdiag (x - Complex.I • y)]
-      _ = 8 * ‖BoundedBorelFunction.ofSimpleFunc s‖ := by rw [hpar₁, hpar₂]; ring
-  linarith [hre, hpol, hsum]
+  refine ContinuousLinearMap.opNorm_le_two_mul_of_norm_inner_self_le (norm_nonneg _) fun v => ?_
+  rw [← E.integral_diag_eq_inner_simpleIntegral s v]
+  have hbound (t : X) : ‖s t‖ ≤ ‖BoundedBorelFunction.ofSimpleFunc s‖ := by
+    simpa [BoundedBorelFunction.ofSimpleFunc_apply] using
+      BoundedBorelFunction.norm_coe_le_norm (BoundedBorelFunction.ofSimpleFunc s) t
+  simpa [E.diag_real_univ v] using
+    norm_integral_le_of_norm_le_const (μ := E.diag v) (Eventually.of_forall hbound)
 
 /-! ## The integral of a bounded Borel symbol -/
 
@@ -233,22 +205,19 @@ theorem integral_ofSimpleFunc_map {β : Type*} (E : PosOpValMeasure X H) (s : Si
       ∑ c ∈ s.range, g c • E.effect (s ⁻¹' {c}) (s.measurableSet_fiber c) := by
   simp [s.ofSimpleFunc_map_eq_sum_indicator g, map_sum]
 
+/-- Integrating the constant symbol `1` yields the identity operator. -/
+@[simp]
+theorem integral_one (E : PosOpValMeasure X H) : E.integral 1 = 1 := by
+  rw [← BoundedBorelFunction.indicator_univ (1 : BoundedBorelFunction X),
+    E.integral_indicator MeasurableSet.univ, E.effect_univ, ContinuousLinearMap.one_def]
+
 /-- The effects `E(s ⁻¹' {c})` of the fibres of a simple function `s` sum to the identity:
 the fibres partition `X`. -/
 theorem sum_effect_preimage_singleton {β : Type*} (E : PosOpValMeasure X H) (s : SimpleFunc X β) :
     ∑ c ∈ s.range, E.effect (s ⁻¹' {c}) (s.measurableSet_fiber c) = 1 := by
   have h : BoundedBorelFunction.ofSimpleFunc (s.map fun _ ↦ (1 : ℂ)) = 1 := by
     ext x; simp
-  have hone : E.integral 1 = 1 := by
-    rw [← BoundedBorelFunction.indicator_univ (1 : BoundedBorelFunction X),
-      E.integral_indicator MeasurableSet.univ, E.effect_univ, ContinuousLinearMap.one_def]
-  simpa [h, hone] using (E.integral_ofSimpleFunc_map s fun _ ↦ 1).symm
-
-/-- Integrating the constant symbol `1` yields the identity operator. -/
-@[simp]
-theorem integral_one (E : PosOpValMeasure X H) : E.integral 1 = 1 := by
-  rw [← BoundedBorelFunction.indicator_univ (1 : BoundedBorelFunction X),
-    E.integral_indicator MeasurableSet.univ, E.effect_univ, ContinuousLinearMap.one_def]
+  simpa [h, E.integral_one] using (E.integral_ofSimpleFunc_map s fun _ ↦ 1).symm
 
 /-- Integrating a constant scalar symbol gives the corresponding scalar multiple of the identity. -/
 @[simp]
@@ -287,18 +256,15 @@ theorem integral_star (E : PosOpValMeasure X H) (f : BoundedBorelFunction X) :
 /-- The integral of a pointwise nonnegative bounded Borel symbol is a positive operator. -/
 theorem isPositive_integral_of_nonneg (E : PosOpValMeasure X H) {f : BoundedBorelFunction X}
     (hf : ∀ x, 0 ≤ f x) : (E.integral f).IsPositive := by
+  have hfeq := f.eq_ofRealFunction_re_of_nonneg hf
   have hstar : star f = f := by
-    ext x
-    obtain ⟨_, him⟩ := Complex.nonneg_iff.mp (hf x)
-    exact Complex.ext (by simp) (by simp [← him])
+    rw [hfeq]
+    exact BoundedBorelFunction.isSelfAdjoint_ofRealFunction _ _ _
   have hsa : IsSelfAdjoint (E.integral f) := by
     rw [IsSelfAdjoint, ← E.integral_star, hstar]
   refine (ContinuousLinearMap.isPositive_iff' _).mpr ⟨hsa, fun ξ => ?_⟩
-  rw [← inner_conj_symm, ← E.integral_diag_eq_inner_integral f ξ]
-  have hfeq : (fun x => f x) = fun x => ((f x).re : ℂ) := funext fun x => by
-    obtain ⟨_, him⟩ := Complex.nonneg_iff.mp (hf x)
-    exact Complex.ext rfl (by simp [← him])
-  rw [hfeq]
+  rw [← inner_conj_symm, ← E.integral_diag_eq_inner_integral f ξ, hfeq,
+    BoundedBorelFunction.coe_ofRealFunction]
   have hofReal : (∫ x, ((f x).re : ℂ) ∂(E.diag ξ)) = ((∫ x, (f x).re ∂(E.diag ξ) : ℝ) : ℂ) :=
     integral_ofReal
   rw [hofReal]

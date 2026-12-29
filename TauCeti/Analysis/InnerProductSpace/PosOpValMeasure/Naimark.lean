@@ -52,7 +52,8 @@ norm bound on projection tails.
 ## Main declarations
 
 * `PosOpValMeasure.naimark`: existential statement of minimal Naimark dilation.
-* `PosOpValMeasure.Naimark`, `naimarkOp`, `naimarkPVM`: a chosen minimal Naimark dilation of `E`.
+* `PosOpValMeasure.Naimark`, `naimarkOp`, `naimarkPVM`, `naimarkPVM_proj`: a chosen minimal
+  Naimark dilation of `E` and the formula for its projections.
 * `PosOpValMeasure.isometry_naimarkOp`, `naimark_effect`, `integral_eq_of_naimark_effect`,
   `naimark_integral`, `topologicalClosure_span_naimark`: isometry, compression identities (on sets
   and bounded Borel symbols), and minimality.
@@ -60,8 +61,8 @@ norm bound on projection tails.
 * `PosOpValMeasure.existsUnique_unitary_of_minimal`, `naimarkEquiv`, `naimarkEquiv_unique`,
   `existsUnique_naimarkEquiv`: unitary uniqueness of minimal Naimark dilations.
 * `PosOpValMeasure.subsingleton_naimark`: zero dilation when `H` is trivial.
-* `ProjValMeasure.toPosOpValMeasure_dilation_eq`,
-  `ProjValMeasure.toPosOpValMeasure_dilation_minimal`, and
+* `ProjValMeasure.toPosOpValMeasure_effect_eq_compression_id`,
+  `ProjValMeasure.topologicalClosure_span_proj_id_eq_top`, and
   `ProjValMeasure.existsUnique_unitary_of_minimal_toPosOpValMeasure`: a PVM is its own minimal
   Naimark dilation.
 
@@ -87,20 +88,31 @@ namespace TauCeti
 section Helpers
 
 variable {X : Type*} [MeasurableSpace X]
-variable {H K : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-  [NormedAddCommGroup K] [InnerProductSpace ℂ K] [CompleteSpace K]
+variable {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℂ K] [CompleteSpace K]
+
+section ProjFamily
+
+variable (q : ∀ B : Set X, MeasurableSet B → (K →L[ℂ] K))
 
 omit [CompleteSpace K] in
-private lemma proj_congr_of_eq (q : ∀ B : Set X, MeasurableSet B → (K →L[ℂ] K))
-    {B₁ B₂ : Set X} (hB₁ : MeasurableSet B₁) (hB₂ : MeasurableSet B₂) (h : B₁ = B₂) :
-    q B₁ hB₁ = q B₂ hB₂ := by
+private lemma proj_congr_of_eq {B₁ B₂ : Set X} (hB₁ : MeasurableSet B₁) (hB₂ : MeasurableSet B₂)
+    (h : B₁ = B₂) : q B₁ hB₁ = q B₂ hB₂ := by
   subst h; rfl
 
+variable (hinter : ∀ B₁ B₂ hB₁ hB₂, q B₁ hB₁ * q B₂ hB₂ = q (B₁ ∩ B₂) (hB₁.inter hB₂))
+
+omit [CompleteSpace K] in
+include hinter in
+private lemma proj_mul_iUnion_eq {f : ℕ → Set X} (hf : ∀ n, MeasurableSet (f n)) (k : ℕ) :
+    q (f k) (hf k) * q (⋃ n, f n) (MeasurableSet.iUnion hf) = q (f k) (hf k) := by
+  rw [hinter]
+  exact proj_congr_of_eq q _ _ (Set.inter_eq_left.mpr (Set.subset_iUnion f k))
+
+variable (hstar : ∀ B hB, IsStarProjection (q B hB))
+variable (hempty : q ∅ MeasurableSet.empty = 0)
+
+include hinter hstar hempty in
 private lemma pairwise_starOrtho_of_disjoint
-    (q : ∀ B : Set X, MeasurableSet B → (K →L[ℂ] K))
-    (hstar : ∀ B hB, IsStarProjection (q B hB))
-    (hinter : ∀ B₁ B₂ hB₁ hB₂, q B₁ hB₁ * q B₂ hB₂ = q (B₁ ∩ B₂) (hB₁.inter hB₂))
-    (hempty : q ∅ MeasurableSet.empty = 0)
     {f : ℕ → Set X} (hf : ∀ n, MeasurableSet (f n)) (hdisj : Pairwise (Disjoint on f)) :
     Pairwise (fun i j => IsStarOrtho (q (f i) (hf i)) (q (f j) (hf j))) := by
   intro i j hij
@@ -108,12 +120,14 @@ private lemma pairwise_starOrtho_of_disjoint
   · rw [hinter, proj_congr_of_eq q _ MeasurableSet.empty (hdisj hij).inter_eq, hempty]
   · rw [hinter, proj_congr_of_eq q _ MeasurableSet.empty (hdisj hij.symm).inter_eq, hempty]
 
+section WithPOVM
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+variable (E : PosOpValMeasure X H) (V : H →L[ℂ] K)
+variable (heff : ∀ B hB, (q B hB).compression V = E.effect B hB)
+
+include hinter hstar heff in
 private lemma norm_sq_proj_apply_of_inter
-    (E : PosOpValMeasure X H) (V : H →L[ℂ] K)
-    (q : ∀ B : Set X, MeasurableSet B → (K →L[ℂ] K))
-    (hstar : ∀ B hB, IsStarProjection (q B hB))
-    (hinter : ∀ B₁ B₂ hB₁ hB₂, q B₁ hB₁ * q B₂ hB₂ = q (B₁ ∩ B₂) (hB₁.inter hB₂))
-    (heff : ∀ B hB, (q B hB).compression V = E.effect B hB)
     {B C : Set X} (hB : MeasurableSet B) (hC : MeasurableSet C) (ξ : H) :
     ‖q C hC (q B hB (V ξ))‖ ^ 2 = ((E.diag ξ).restrict B C).toReal := by
   have hinner : ((‖q C hC (q B hB (V ξ))‖ ^ 2 : ℝ) : ℂ) =
@@ -127,38 +141,26 @@ private lemma norm_sq_proj_apply_of_inter
       Measure.restrict_apply hC]
   exact_mod_cast hinner
 
+include hinter hstar hempty heff in
 private lemma tendsto_norm_tail_on_gen
-    (E : PosOpValMeasure X H) (V : H →L[ℂ] K)
-    (q : ∀ B : Set X, MeasurableSet B → (K →L[ℂ] K))
-    (hstar : ∀ B hB, IsStarProjection (q B hB))
-    (hinter : ∀ B₁ B₂ hB₁ hB₂, q B₁ hB₁ * q B₂ hB₂ = q (B₁ ∩ B₂) (hB₁.inter hB₂))
-    (hempty : q ∅ MeasurableSet.empty = 0)
-    (heff : ∀ B hB, (q B hB).compression V = E.effect B hB)
     {f : ℕ → Set X} (hf : ∀ n, MeasurableSet (f n)) (hdisj : Pairwise (Disjoint on f))
     (B : Set X) (hB : MeasurableSet B) (ξ : H) :
     Tendsto
       (fun N => ‖(q (⋃ n, f n) (MeasurableSet.iUnion hf) -
         ∑ k ∈ Finset.range N, q (f k) (hf k)) (q B hB (V ξ))‖)
       atTop (𝓝 0) := by
-  have hPo := pairwise_starOrtho_of_disjoint q hstar hinter hempty hf hdisj
-  have hPQ (k : ℕ) : q (f k) (hf k) * q (⋃ n, f n) (MeasurableSet.iUnion hf) = q (f k) (hf k) := by
-    rw [hinter]
-    exact proj_congr_of_eq q _ _ (Set.inter_eq_left.mpr (Set.subset_iUnion f k))
+  have hPo := pairwise_starOrtho_of_disjoint q hinter hstar hempty hf hdisj
+  have hPQ := proj_mul_iUnion_eq q hinter hf
   refine tendsto_zero_of_sq_eq_measure_iUnion_sub_sum_range (μ := (E.diag ξ).restrict B)
     (fun k => (hf k).nullMeasurableSet) hdisj.aedisjoint (measure_ne_top _ _)
     (fun _ => norm_nonneg _) fun N => ?_
-  rw [ContinuousLinearMap.norm_sub_sum_sq_of_isStarProjection
+  rw [ContinuousLinearMap.norm_sub_sum_apply_sq_of_isStarProjection
       (fun k _ => hstar _ _) (hPo.set_pairwise _) (fun k _ => hPQ k),
-    norm_sq_proj_apply_of_inter E V q hstar hinter heff hB (MeasurableSet.iUnion hf)]
-  simp_rw [norm_sq_proj_apply_of_inter E V q hstar hinter heff hB (hf _)]
+    norm_sq_proj_apply_of_inter q hinter hstar E V heff hB (MeasurableSet.iUnion hf)]
+  simp_rw [norm_sq_proj_apply_of_inter q hinter hstar E V heff hB (hf _)]
 
+include hinter hstar hempty heff in
 private lemma tendsto_norm_tail_of_dense
-    (E : PosOpValMeasure X H) (V : H →L[ℂ] K)
-    (q : ∀ B : Set X, MeasurableSet B → (K →L[ℂ] K))
-    (hstar : ∀ B hB, IsStarProjection (q B hB))
-    (hinter : ∀ B₁ B₂ hB₁ hB₂, q B₁ hB₁ * q B₂ hB₂ = q (B₁ ∩ B₂) (hB₁.inter hB₂))
-    (hempty : q ∅ MeasurableSet.empty = 0)
-    (heff : ∀ B hB, (q B hB).compression V = E.effect B hB)
     (hmin : (Submodule.span ℂ
       {x : K | ∃ (B : Set X) (hB : MeasurableSet B) (ξ : H),
         x = q B hB (V ξ)}).topologicalClosure = ⊤)
@@ -167,10 +169,8 @@ private lemma tendsto_norm_tail_of_dense
       (fun N => (∑ k ∈ Finset.range N, q (f k) (hf k)) x)
       atTop (𝓝 (q (⋃ n, f n) (MeasurableSet.iUnion hf) x)) := by
   let R (N : ℕ) := q (⋃ n, f n) (MeasurableSet.iUnion hf) - ∑ k ∈ Finset.range N, q (f k) (hf k)
-  have hPo := pairwise_starOrtho_of_disjoint q hstar hinter hempty hf hdisj
-  have hPQ (k : ℕ) : q (f k) (hf k) * q (⋃ n, f n) (MeasurableSet.iUnion hf) = q (f k) (hf k) := by
-    rw [hinter]
-    exact proj_congr_of_eq q _ _ (Set.inter_eq_left.mpr (Set.subset_iUnion f k))
+  have hPo := pairwise_starOrtho_of_disjoint q hinter hstar hempty hf hdisj
+  have hPQ := proj_mul_iUnion_eq q hinter hf
   have hR_star (N : ℕ) : IsStarProjection (R N) :=
     ContinuousLinearMap.isStarProjection_sub_sum_of_isStarProjection
       (hstar _ _) (fun k _ => hstar _ _) (hPo.set_pairwise _) (fun k _ => hPQ k)
@@ -180,7 +180,7 @@ private lemma tendsto_norm_tail_of_dense
     refine Submodule.span_induction ?_ ?_ ?_ ?_ hy
     · rintro _ ⟨B, hB, ξ, rfl⟩
       exact tendsto_zero_iff_norm_tendsto_zero.mpr
-        (tendsto_norm_tail_on_gen E V q hstar hinter hempty heff hf hdisj B hB ξ)
+        (tendsto_norm_tail_on_gen q hinter hstar hempty E V heff hf hdisj B hB ξ)
     · simp
     · intro u v _ _ hu hv; simpa only [map_add, add_zero] using hu.add hv
     · intro c u _ hu; simpa only [map_smul, smul_zero] using hu.const_smul c
@@ -192,20 +192,15 @@ private lemma tendsto_norm_tail_of_dense
     (tendsto_zero_iff_norm_tendsto_zero.mp hR0).congr fun N => by
       simp [R, norm_sub_rev]
 
+include hinter hstar hempty heff in
 private lemma tsum_eNorm_sq_proj
-    (E : PosOpValMeasure X H) (V : H →L[ℂ] K)
-    (q : ∀ B : Set X, MeasurableSet B → (K →L[ℂ] K))
-    (hstar : ∀ B hB, IsStarProjection (q B hB))
-    (hinter : ∀ B₁ B₂ hB₁ hB₂, q B₁ hB₁ * q B₂ hB₂ = q (B₁ ∩ B₂) (hB₁.inter hB₂))
-    (hempty : q ∅ MeasurableSet.empty = 0)
-    (heff : ∀ B hB, (q B hB).compression V = E.effect B hB)
     (hmin : (Submodule.span ℂ
       {x : K | ∃ (B : Set X) (hB : MeasurableSet B) (ξ : H),
         x = q B hB (V ξ)}).topologicalClosure = ⊤)
     (x : K) {f : ℕ → Set X} (hf : ∀ n, MeasurableSet (f n)) (hdisj : Pairwise (Disjoint on f)) :
     ‖q (⋃ n, f n) (MeasurableSet.iUnion hf) x‖ₑ ^ 2 = ∑' n, ‖q (f n) (hf n) x‖ₑ ^ 2 := by
-  have hPo := pairwise_starOrtho_of_disjoint q hstar hinter hempty hf hdisj
-  have htend := tendsto_norm_tail_of_dense E V q hstar hinter hempty heff hmin hf hdisj x
+  have hPo := pairwise_starOrtho_of_disjoint q hinter hstar hempty hf hdisj
+  have htend := tendsto_norm_tail_of_dense q hinter hstar hempty E V heff hmin hf hdisj x
   have hsum_v : HasSum (fun n => q (f n) (hf n) x)
       (q (⋃ n, f n) (MeasurableSet.iUnion hf) x) :=
     (ContinuousLinearMap.summable_apply_of_isStarProjection
@@ -221,67 +216,98 @@ private lemma tsum_eNorm_sq_proj
     ENNReal.ofReal_tsum_of_nonneg (fun _ => sq_nonneg _) hsum_sq.summable]
   simp_rw [hconv]
 
+end WithPOVM
+
+end ProjFamily
+
+section StarAlgHomHelpers
+
+variable (π : BoundedBorelFunction X →⋆ₐ[ℂ] (K →L[ℂ] K))
+
+private lemma starAlgHom_indicator_univ :
+    π (BoundedBorelFunction.indicator Set.univ MeasurableSet.univ 1) =
+      ContinuousLinearMap.id ℂ K := by
+  simp [BoundedBorelFunction.indicator_univ, ContinuousLinearMap.one_def]
+
+private lemma starAlgHom_indicator_empty :
+    π (BoundedBorelFunction.indicator ∅ MeasurableSet.empty 1) = 0 := by
+  simp [BoundedBorelFunction.indicator_empty]
+
+private lemma starAlgHom_indicator_mul (B₁ B₂ : Set X) (hB₁ : MeasurableSet B₁)
+    (hB₂ : MeasurableSet B₂) :
+    π (BoundedBorelFunction.indicator B₁ hB₁ 1) * π (BoundedBorelFunction.indicator B₂ hB₂ 1) =
+      π (BoundedBorelFunction.indicator (B₁ ∩ B₂) (hB₁.inter hB₂) 1) := by
+  rw [← map_mul, BoundedBorelFunction.indicator_mul_indicator, mul_one]
+
+private lemma isStarProjection_starAlgHom_indicator (B : Set X) (hB : MeasurableSet B) :
+    IsStarProjection (π (BoundedBorelFunction.indicator B hB 1)) :=
+  (isStarProjection_iff' (p := π (BoundedBorelFunction.indicator B hB 1))).mpr
+    ⟨(starAlgHom_indicator_mul π B B hB hB).trans
+        (proj_congr_of_eq (fun B hB => π (BoundedBorelFunction.indicator B hB 1)) _ _
+          (Set.inter_self B)),
+     by rw [← map_star, BoundedBorelFunction.star_indicator_one]⟩
+
+private lemma topologicalClosure_span_starAlgHom_indicator
+    {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] (V : H →L[ℂ] K)
+    (hmin : (Submodule.span ℂ
+      {x : K | ∃ (f : BoundedBorelFunction X) (ξ : H), x = π f (V ξ)}).topologicalClosure = ⊤) :
+    (Submodule.span ℂ
+      {x : K | ∃ (B : Set X) (hB : MeasurableSet B) (ξ : H),
+        x = π (BoundedBorelFunction.indicator B hB 1) (V ξ)}).topologicalClosure = ⊤ := by
+  have hmin' : (Submodule.span ℂ
+      {x : K | ∃ (ξ : H) (f : BoundedBorelFunction X),
+        x = ((ContinuousLinearMap.apply ℂ K (V ξ)).toLinearMap.comp
+          π.toLinearMap) f}).topologicalClosure = ⊤ := by
+    convert hmin using 3
+    ext x
+    exact exists_comm
+  have h := BoundedBorelFunction.topologicalClosure_span_indicator_apply_eq_top
+    (fun ξ : H => (ContinuousLinearMap.apply ℂ K (V ξ)).toLinearMap.comp π.toLinearMap)
+    (fun ξ => (ContinuousLinearMap.apply ℂ K (V ξ)).continuous.comp (map_continuous π))
+    hmin'
+  convert h using 3
+  ext x
+  exact ⟨fun ⟨B, hB, ξ, hx⟩ => ⟨ξ, B, hB, hx⟩, fun ⟨ξ, B, hB, hx⟩ => ⟨B, hB, ξ, hx⟩⟩
+
+/-- Restrict a `⋆`-representation `π : BoundedBorelFunction X →⋆ₐ[ℂ] (K →L[ℂ] K)` dilating a
+POVM `E` minimally along `V : H →L[ℂ] K` to a `ProjValMeasure X K`. -/
 private noncomputable def pvmOfStarAlgHom
-    (E : PosOpValMeasure X H) (π : BoundedBorelFunction X →⋆ₐ[ℂ] (K →L[ℂ] K))
-    (V : H →L[ℂ] K)
+    {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+    (E : PosOpValMeasure X H) (V : H →L[ℂ] K)
     (hdil : ∀ f, E.integral f = (π f).compression V)
     (hmin : (Submodule.span ℂ
       {x : K | ∃ (f : BoundedBorelFunction X) (ξ : H), x = π f (V ξ)}).topologicalClosure = ⊤) :
-    { Q : ProjValMeasure X K //
-      (∀ B hB, Q.proj B hB = π (BoundedBorelFunction.indicator B hB 1)) ∧
-      (Submodule.span ℂ
-        {x : K | ∃ (B : Set X) (hB : MeasurableSet B) (ξ : H),
-          x = Q.proj B hB (V ξ)}).topologicalClosure = ⊤ } := by
-  let q (B : Set X) (hB : MeasurableSet B) : K →L[ℂ] K :=
-    π (BoundedBorelFunction.indicator B hB 1)
-  have huniv : q Set.univ MeasurableSet.univ = ContinuousLinearMap.id ℂ K := by
-    simp [q, BoundedBorelFunction.indicator_univ, ContinuousLinearMap.one_def]
-  have hempty : q ∅ MeasurableSet.empty = 0 := by
-    simp [q, BoundedBorelFunction.indicator_empty]
-  have hinter (B₁ B₂ : Set X) (hB₁ : MeasurableSet B₁) (hB₂ : MeasurableSet B₂) :
-      q B₁ hB₁ * q B₂ hB₂ = q (B₁ ∩ B₂) (hB₁.inter hB₂) := by
-    dsimp only [q]; rw [← map_mul, BoundedBorelFunction.indicator_mul_indicator, mul_one]
-  have hstar (B : Set X) (hB : MeasurableSet B) : IsStarProjection (q B hB) :=
-    (isStarProjection_iff' (p := q B hB)).mpr
-      ⟨(hinter B B hB hB).trans (proj_congr_of_eq q _ _ (Set.inter_self B)),
-       by dsimp only [q]; rw [← map_star, BoundedBorelFunction.star_indicator_one]⟩
-  have heff (B : Set X) (hB : MeasurableSet B) : (q B hB).compression V = E.effect B hB := by
-    simpa [q, E.integral_indicator hB] using (hdil (BoundedBorelFunction.indicator B hB 1)).symm
-  have hmin_q : (Submodule.span ℂ
-      {x : K | ∃ (B : Set X) (hB : MeasurableSet B) (ξ : H),
-        x = q B hB (V ξ)}).topologicalClosure = ⊤ := by
-    have hmin' : (Submodule.span ℂ
-        {x : K | ∃ (ξ : H) (f : BoundedBorelFunction X),
-          x = ((ContinuousLinearMap.apply ℂ K (V ξ)).toLinearMap.comp
-            π.toLinearMap) f}).topologicalClosure = ⊤ := by
-      convert hmin using 3
-      ext x
-      exact exists_comm
-    have h := BoundedBorelFunction.topologicalClosure_span_indicator_apply_eq_top
-      (fun ξ : H => (ContinuousLinearMap.apply ℂ K (V ξ)).toLinearMap.comp π.toLinearMap)
-      (fun ξ => (ContinuousLinearMap.apply ℂ K (V ξ)).continuous.comp (map_continuous π))
-      hmin'
-    convert h using 3
-    ext x
-    exact ⟨fun ⟨B, hB, ξ, hx⟩ => ⟨ξ, B, hB, hx⟩, fun ⟨ξ, B, hB, hx⟩ => ⟨B, hB, ξ, hx⟩⟩
-  refine ⟨{
-    proj := q
-    diag := fun x => Measure.ofMeasurable (fun B hB => ‖q B hB x‖ₑ ^ 2) (by simp [hempty])
-      (fun _ hf hdisj => tsum_eNorm_sq_proj E V q hstar hinter hempty heff hmin_q x hf hdisj)
-    diag_finite := fun x => ⟨by
-      rw [Measure.ofMeasurable_apply Set.univ MeasurableSet.univ, huniv,
-        ContinuousLinearMap.id_apply]
-      exact ENNReal.pow_lt_top eNorm_lt_top⟩
-    inner_proj := fun B hB x => by
-      rw [Measure.ofMeasurable_apply B hB, ENNReal.toReal_pow, toReal_eNorm]
-      simpa using (ContinuousLinearMap.isStarProjection_iff_isSymmetricProjection.mp
-        (hstar B hB)).inner_self_apply_eq_norm_sq x
-    proj_univ := huniv
-    proj_inter := hinter }, fun _ _ => rfl, hmin_q⟩
+    ProjValMeasure X K where
+  proj B hB := π (BoundedBorelFunction.indicator B hB 1)
+  diag x := Measure.ofMeasurable
+    (fun B hB => ‖π (BoundedBorelFunction.indicator B hB 1) x‖ₑ ^ 2)
+    (by simp)
+    (fun _ hf hdisj =>
+      tsum_eNorm_sq_proj
+        (fun B hB => π (BoundedBorelFunction.indicator B hB 1))
+        (starAlgHom_indicator_mul π)
+        (isStarProjection_starAlgHom_indicator π)
+        (starAlgHom_indicator_empty π)
+        E V
+        (fun B hB => by
+          simpa [E.integral_indicator hB] using (hdil (BoundedBorelFunction.indicator B hB 1)).symm)
+        (topologicalClosure_span_starAlgHom_indicator π V hmin)
+        x hf hdisj)
+  diag_finite x := ⟨by
+    rw [Measure.ofMeasurable_apply Set.univ MeasurableSet.univ,
+      starAlgHom_indicator_univ π, ContinuousLinearMap.id_apply]
+    exact ENNReal.pow_lt_top eNorm_lt_top⟩
+  inner_proj B hB x := by
+    rw [Measure.ofMeasurable_apply B hB, ENNReal.toReal_pow, toReal_eNorm]
+    simpa using (ContinuousLinearMap.isStarProjection_iff_isSymmetricProjection.mp
+      (isStarProjection_starAlgHom_indicator π B hB)).inner_self_apply_eq_norm_sq x
+  proj_univ := starAlgHom_indicator_univ π
+  proj_inter := starAlgHom_indicator_mul π
+
+end StarAlgHomHelpers
 
 private theorem stinespring_minimal_of_naimark_minimal
-    {H K : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-    [NormedAddCommGroup K] [InnerProductSpace ℂ K] [CompleteSpace K]
+    {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
     (V : H →L[ℂ] K) (Q : ProjValMeasure X K)
     (hmin : (Submodule.span ℂ
       {x : K | ∃ (B : Set X) (hB : MeasurableSet B) (ξ : H),
@@ -385,30 +411,35 @@ noncomputable def naimarkOp (E : PosOpValMeasure X H) : H →L[ℂ] E.Naimark :=
   letI : StarOrderedRing (BoundedBorelFunction X) := CStarAlgebra.spectralOrderedRing _
   E.integralCP.stinespringOp
 
-private noncomputable def naimarkPVMSubtype (E : PosOpValMeasure X H) :
-    { Q : ProjValMeasure X E.Naimark //
-      (∀ B hB, (Q.proj B hB).compression E.naimarkOp = E.effect B hB) ∧
-      (Submodule.span ℂ
-        {x : E.Naimark | ∃ (B : Set X) (hB : MeasurableSet B) (ξ : H),
-          x = Q.proj B hB (E.naimarkOp ξ)}).topologicalClosure = ⊤ } := by
+private theorem integral_eq_compression_stinespringStarAlgHom (E : PosOpValMeasure X H)
+    (f : BoundedBorelFunction X) :
+    letI : PartialOrder (BoundedBorelFunction X) := CStarAlgebra.spectralOrder _
+    letI : StarOrderedRing (BoundedBorelFunction X) := CStarAlgebra.spectralOrderedRing _
+    E.integral f = (E.integralCP.stinespringStarAlgHom f).compression E.naimarkOp := by
   let _ : PartialOrder (BoundedBorelFunction X) := CStarAlgebra.spectralOrder _
   let _ : StarOrderedRing (BoundedBorelFunction X) := CStarAlgebra.spectralOrderedRing _
-  have hdil (f : BoundedBorelFunction X) :
-      E.integral f = (E.integralCP.stinespringStarAlgHom f).compression E.naimarkOp := by
-    rw [ContinuousLinearMap.compression_def, ← E.integralCP_apply f, naimarkOp]
-    simpa only [CompletelyPositiveMap.coe_stinespringStarAlgHom] using
-      (E.integralCP.stinespring_eq f).symm
-  obtain ⟨Q, hQ, hminQ⟩ := pvmOfStarAlgHom E E.integralCP.stinespringStarAlgHom E.naimarkOp
-    hdil (by
-      simpa only [naimarkOp, CompletelyPositiveMap.coe_stinespringStarAlgHom] using
-        E.integralCP.topologicalClosure_span_stinespring)
-  exact ⟨Q, fun B hB => by
-    simpa [hQ B hB, E.integral_indicator hB] using
-      (hdil (BoundedBorelFunction.indicator B hB 1)).symm, hminQ⟩
+  rw [ContinuousLinearMap.compression_def, ← E.integralCP_apply f, naimarkOp]
+  simpa only [CompletelyPositiveMap.coe_stinespringStarAlgHom] using
+    (E.integralCP.stinespring_eq f).symm
 
 /-- The projection-valued measure on `E.Naimark` of the canonical minimal Naimark dilation. -/
 noncomputable def naimarkPVM (E : PosOpValMeasure X H) : ProjValMeasure X E.Naimark :=
-  (E.naimarkPVMSubtype).val
+  letI : PartialOrder (BoundedBorelFunction X) := CStarAlgebra.spectralOrder _
+  letI : StarOrderedRing (BoundedBorelFunction X) := CStarAlgebra.spectralOrderedRing _
+  pvmOfStarAlgHom E.integralCP.stinespringStarAlgHom E E.naimarkOp
+    E.integral_eq_compression_stinespringStarAlgHom
+    (by
+      simpa only [naimarkOp, CompletelyPositiveMap.coe_stinespringStarAlgHom] using
+        E.integralCP.topologicalClosure_span_stinespring)
+
+/-- Each projection of `E.naimarkPVM` is the Stinespring representation evaluated on the
+corresponding measurable indicator. -/
+theorem naimarkPVM_proj (E : PosOpValMeasure X H) (B : Set X) (hB : MeasurableSet B) :
+    letI : PartialOrder (BoundedBorelFunction X) := CStarAlgebra.spectralOrder _
+    letI : StarOrderedRing (BoundedBorelFunction X) := CStarAlgebra.spectralOrderedRing _
+    E.naimarkPVM.proj B hB =
+      E.integralCP.stinespringStarAlgHom (BoundedBorelFunction.indicator B hB 1) :=
+  (rfl)
 
 /-- The canonical dilation operator `E.naimarkOp` is an isometry. -/
 theorem isometry_naimarkOp (E : PosOpValMeasure X H) : Isometry E.naimarkOp := by
@@ -420,8 +451,12 @@ theorem isometry_naimarkOp (E : PosOpValMeasure X H) : Isometry E.naimarkOp := b
 dilation. -/
 @[simp]
 theorem naimark_effect (E : PosOpValMeasure X H) (B : Set X) (hB : MeasurableSet B) :
-    (E.naimarkPVM.proj B hB).compression E.naimarkOp = E.effect B hB :=
-  (E.naimarkPVMSubtype).property.1 B hB
+    (E.naimarkPVM.proj B hB).compression E.naimarkOp = E.effect B hB := by
+  let _ : PartialOrder (BoundedBorelFunction X) := CStarAlgebra.spectralOrder _
+  let _ : StarOrderedRing (BoundedBorelFunction X) := CStarAlgebra.spectralOrderedRing _
+  simpa [E.naimarkPVM_proj B hB, E.integral_indicator hB] using
+    (E.integral_eq_compression_stinespringStarAlgHom
+      (BoundedBorelFunction.indicator B hB 1)).symm
 
 /-- The integral compression identity `(Q.integral f).compression V = E.integral f` for the
 canonical minimal Naimark dilation. -/
@@ -436,8 +471,13 @@ theorem naimark_integral (E : PosOpValMeasure X H) (f : BoundedBorelFunction X) 
 theorem topologicalClosure_span_naimark (E : PosOpValMeasure X H) :
     (Submodule.span ℂ
       {x : E.Naimark | ∃ (B : Set X) (hB : MeasurableSet B) (ξ : H),
-        x = E.naimarkPVM.proj B hB (E.naimarkOp ξ)}).topologicalClosure = ⊤ :=
-  (E.naimarkPVMSubtype).property.2
+        x = E.naimarkPVM.proj B hB (E.naimarkOp ξ)}).topologicalClosure = ⊤ := by
+  let _ : PartialOrder (BoundedBorelFunction X) := CStarAlgebra.spectralOrder _
+  let _ : StarOrderedRing (BoundedBorelFunction X) := CStarAlgebra.spectralOrderedRing _
+  exact topologicalClosure_span_starAlgHom_indicator E.integralCP.stinespringStarAlgHom
+    E.naimarkOp (by
+      simpa only [naimarkOp, CompletelyPositiveMap.coe_stinespringStarAlgHom] using
+        E.integralCP.topologicalClosure_span_stinespring)
 
 /-- **Naimark's dilation theorem** on an arbitrary measurable space: every POVM `E` on `X` acting
 on `H` is the compression of a PVM `Q` on a Hilbert space `K` by an isometry `V : H →L[ℂ] K`,
@@ -584,12 +624,13 @@ variable {H : Type v} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Complete
 
 /-- A projection-valued measure `P` satisfies the Naimark compression identity for itself with
 `V = id`. -/
-theorem toPosOpValMeasure_dilation_eq (P : ProjValMeasure X H) (B : Set X) (hB : MeasurableSet B) :
+theorem toPosOpValMeasure_effect_eq_compression_id (P : ProjValMeasure X H) (B : Set X)
+    (hB : MeasurableSet B) :
     P.toPosOpValMeasure.effect B hB = (P.proj B hB).compression (ContinuousLinearMap.id ℂ H) := by
   rw [toPosOpValMeasure_effect, ContinuousLinearMap.compression_id]
 
 /-- A projection-valued measure `P` is minimal as a Naimark dilation of itself with `V = id`. -/
-theorem toPosOpValMeasure_dilation_minimal (P : ProjValMeasure X H) :
+theorem topologicalClosure_span_proj_id_eq_top (P : ProjValMeasure X H) :
     (Submodule.span ℂ
       {x : H | ∃ (B : Set X) (hB : MeasurableSet B) (ξ : H),
         x = P.proj B hB (ContinuousLinearMap.id ℂ H ξ)}).topologicalClosure = ⊤ :=
@@ -610,7 +651,7 @@ theorem existsUnique_unitary_of_minimal_toPosOpValMeasure (P : ProjValMeasure X 
       ∀ (B : Set X) (hB : MeasurableSet B) (x : H), U (P.proj B hB x) = Q.proj B hB (U x) :=
   P.toPosOpValMeasure.existsUnique_unitary_of_minimal
     (ContinuousLinearMap.id ℂ H) P V Q
-    P.toPosOpValMeasure_dilation_eq P.toPosOpValMeasure_dilation_minimal hE hmin
+    P.toPosOpValMeasure_effect_eq_compression_id P.topologicalClosure_span_proj_id_eq_top hE hmin
 
 end ProjValMeasure
 

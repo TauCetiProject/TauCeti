@@ -34,6 +34,8 @@ at most the total mass divided by the size of the family.
 * `MeasureTheory.Measure.exists_measureReal_le_div_card_of_pairwise_disjoint` bounds the real
   measure of one member of a finite disjoint family by the average mass.
 
+* `MeasureTheory.Measure.ext_iff_measureReal`, `MeasureTheory.Measure.ext_of_measureReal` —
+  two finite measures are equal iff they agree on the real measure of every measurable set.
 * `MeasureTheory.Measure.bddAbove_abs_measureReal_sub` — the absolute differences of two finite
   measures on any family of sets are bounded above;
 * `MeasureTheory.Measure.measureReal_le_sum_div_of_le` — a bound by a finite sum divided by a
@@ -112,6 +114,20 @@ open MeasureTheory Set
 open scoped Pointwise ENNReal
 
 namespace MeasureTheory.Measure
+
+/-- Two finite measures are equal if and only if they assign the same real measure to every
+measurable set. -/
+theorem ext_iff_measureReal {α : Type*} [MeasurableSpace α] {μ ν : Measure α}
+    [IsFiniteMeasure μ] [IsFiniteMeasure ν] :
+    μ = ν ↔ ∀ s : Set α, MeasurableSet s → μ.real s = ν.real s :=
+  ⟨fun h _ _ ↦ h ▸ rfl, fun h ↦ Measure.ext fun s hs ↦
+    (ENNReal.toReal_eq_toReal_iff' (measure_ne_top μ s) (measure_ne_top ν s)).mp (h s hs)⟩
+
+/-- Two finite measures that assign the same real measure to every measurable set are equal. -/
+theorem ext_of_measureReal {α : Type*} [MeasurableSpace α] {μ ν : Measure α}
+    [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+    (h : ∀ s : Set α, MeasurableSet s → μ.real s = ν.real s) : μ = ν :=
+  ext_iff_measureReal.mpr h
 
 /-- The absolute differences of two finite measures on any family of sets are bounded above. -/
 theorem bddAbove_abs_measureReal_sub {α ι : Type*} [MeasurableSpace α] (μ ν : Measure α)

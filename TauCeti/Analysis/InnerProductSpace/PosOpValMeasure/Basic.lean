@@ -31,8 +31,8 @@ public import Mathlib.Analysis.InnerProductSpace.StarOrder
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
-import Mathlib.MeasureTheory.Measure.Real
 import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
+import TauCeti.MeasureTheory.Measure.Real
 
 /-!
 # Positive operator-valued measures
@@ -270,18 +270,12 @@ private lemma diag_real_eq_re_inner_effect (E : PosOpValMeasure X H) (B : Set X)
     (E.diag ξ).real B = (⟪ξ, E.effect B hB ξ⟫_ℂ).re := by
   rw [measureReal_def, E.inner_effect B hB ξ, Complex.ofReal_re]
 
-private lemma measure_eq_of_real_eq {μ ν : Measure X} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
-    (h : ∀ (B : Set X), MeasurableSet B → μ.real B = ν.real B) : μ = ν :=
-  Measure.ext fun B hB =>
-    (ENNReal.toReal_eq_toReal_iff' (measure_ne_top μ B) (measure_ne_top ν B)).mp (h B hB)
-
 /-- Scaling a vector by `c` scales its diagonal scalar measure by `‖c‖ₑ ^ 2`. -/
 theorem diag_smul (E : PosOpValMeasure X H) (c : ℂ) (ξ : H) :
     E.diag (c • ξ) = (‖c‖ₑ ^ 2) • E.diag ξ := by
   have : IsFiniteMeasure ((‖c‖ₑ ^ 2) • E.diag ξ) :=
-    ⟨by rw [smul_apply, smul_eq_mul]
-        exact ENNReal.mul_lt_top (ENNReal.pow_lt_top eNorm_lt_top) (measure_lt_top _ _)⟩
-  refine measure_eq_of_real_eq fun B hB => ?_
+    (E.diag ξ).smul_finite (ENNReal.pow_lt_top eNorm_lt_top).ne
+  refine Measure.ext_of_measureReal fun B hB => ?_
   rw [measureReal_ennreal_smul_apply, ENNReal.toReal_pow, toReal_eNorm,
     E.diag_real_eq_re_inner_effect B hB, E.diag_real_eq_re_inner_effect B hB,
     map_smul, inner_smul_left, inner_smul_right, ← mul_assoc, RCLike.conj_mul]
@@ -296,13 +290,9 @@ theorem diag_neg (E : PosOpValMeasure X H) (ξ : H) : E.diag (-ξ) = E.diag ξ :
 `ξ - η` equals twice the sum of the diagonal measures of `ξ` and `η`. -/
 theorem diag_add_add_diag_sub (E : PosOpValMeasure X H) (ξ η : H) :
     E.diag (ξ + η) + E.diag (ξ - η) = (2 : ℝ≥0∞) • E.diag ξ + (2 : ℝ≥0∞) • E.diag η := by
-  have : IsFiniteMeasure ((2 : ℝ≥0∞) • E.diag ξ) :=
-    ⟨by rw [smul_apply, smul_eq_mul]
-        exact ENNReal.mul_lt_top (by norm_num) (measure_lt_top _ _)⟩
-  have : IsFiniteMeasure ((2 : ℝ≥0∞) • E.diag η) :=
-    ⟨by rw [smul_apply, smul_eq_mul]
-        exact ENNReal.mul_lt_top (by norm_num) (measure_lt_top _ _)⟩
-  refine measure_eq_of_real_eq fun B hB => ?_
+  have : IsFiniteMeasure ((2 : ℝ≥0∞) • E.diag ξ) := (E.diag ξ).smul_finite (by simp)
+  have : IsFiniteMeasure ((2 : ℝ≥0∞) • E.diag η) := (E.diag η).smul_finite (by simp)
+  refine Measure.ext_of_measureReal fun B hB => ?_
   rw [measureReal_add_apply, measureReal_add_apply, measureReal_ennreal_smul_apply,
     measureReal_ennreal_smul_apply, ENNReal.toReal_ofNat]
   simp only [E.diag_real_eq_re_inner_effect B hB, map_add, map_sub, inner_add_left, inner_add_right,

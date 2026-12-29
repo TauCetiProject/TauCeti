@@ -165,7 +165,7 @@ theorem isStarProjection_sub_sum_of_isStarProjection {s : Finset ι} {Q : H →L
 
 /-- If the `P i` (`i ∈ s`) are pairwise star-orthogonal star projections absorbed on the right by
 `Q` (`P i * Q = P i`), then `‖(Q - ∑ i ∈ s, P i) x‖ ^ 2 = ‖Q x‖ ^ 2 - ∑ i ∈ s, ‖P i x‖ ^ 2`. -/
-theorem norm_sub_sum_sq_of_isStarProjection {s : Finset ι} {Q : H →L[𝕜] H}
+theorem norm_sub_sum_apply_sq_of_isStarProjection {s : Finset ι} {Q : H →L[𝕜] H}
     {P : ι → H →L[𝕜] H} (hP : ∀ i ∈ s, IsStarProjection (P i))
     (hPo : (s : Set ι).Pairwise ((· ⋆⟂ ·) on P)) (hPQ : ∀ i ∈ s, P i * Q = P i) (x : H) :
     ‖(Q - ∑ i ∈ s, P i) x‖ ^ 2 = ‖Q x‖ ^ 2 - ∑ i ∈ s, ‖P i x‖ ^ 2 := by

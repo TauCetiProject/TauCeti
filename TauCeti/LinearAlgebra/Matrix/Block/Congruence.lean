@@ -15,8 +15,9 @@ import TauCeti.LinearAlgebra.Matrix.Block
 Multiplying a block diagonal matrix by a stack of row blocks multiplies each row block
 separately. The form of the block diagonal matrix on two stacks, and in particular the congruence
 by one stack, then sums the forms of the individual blocks.
-The results cover both a pair assembled with `Matrix.fromRows` and an indexed family
-assembled with `Matrix.rowStack`.
+The results cover a pair assembled with `Matrix.fromRows`, an indexed family of matching-size
+blocks assembled with `Matrix.rowStack`, and an indexed family of arbitrary-size blocks assembled
+along an equivalence `e : (Σ i, S i) ≃ κ` with `Matrix.sigmaStack`.
 
 Congruence by a block diagonal matrix `diag(x, 1)` acts on the first block of a block diagonal
 Gram matrix only: if the columns `F` have the Gram matrix `diag(J, B₀)` and `xᴴ J x = S`, then
@@ -119,5 +120,86 @@ theorem conjTranspose_rowStack_mul_blockDiagonal_mul_rowStack [NonUnitalSemiring
     [Fintype m] [Fintype ι] [DecidableEq ι] (K : ι → Matrix m n R) (A : ι → Matrix m m R) :
     (rowStack K)ᴴ * blockDiagonal A * rowStack K = ∑ j, (K j)ᴴ * A j * K j := by
   simp only [Matrix.mul_assoc, blockDiagonal_mul_rowStack, conjTranspose_rowStack_mul_rowStack]
+
+/-- Stack a family of matrices `B i : Matrix (S i) ι R` with a common column type along an
+equivalence `e : (Σ i, S i) ≃ κ`. -/
+def sigmaStack {Ω κ ι R : Type*} {S : Ω → Type*}
+    (B : ∀ i : Ω, Matrix (S i) ι R) (e : (Σ i, S i) ≃ κ) : Matrix κ ι R :=
+  of fun r k ↦ B (e.symm r).1 (e.symm r).2 k
+
+/-- An entry of a sigma stack is the corresponding entry of the block selected by `e.symm`. -/
+@[simp]
+theorem sigmaStack_apply {Ω κ ι R : Type*} {S : Ω → Type*}
+    (B : ∀ i : Ω, Matrix (S i) ι R) (e : (Σ i, S i) ≃ κ) (r : κ) (k : ι) :
+    sigmaStack B e r k = B (e.symm r).1 (e.symm r).2 k :=
+  (rfl)
+
+/-- Evaluating a sigma stack at `e ⟨i, j⟩` recovers the `(j, k)` entry of block `B i`. -/
+theorem sigmaStack_apply_equiv {Ω κ ι R : Type*} {S : Ω → Type*}
+    (B : ∀ i : Ω, Matrix (S i) ι R) (e : (Σ i, S i) ≃ κ) (i : Ω) (j : S i) (k : ι) :
+    sigmaStack B e (e ⟨i, j⟩) k = B i j k := by
+  rw [sigmaStack_apply, e.symm_apply_apply]
+
+/-- Compressing the coordinate projector onto the `i`-th block of `Matrix.sigmaStack B e`
+recovers `(B i)ᴴ * B i`. -/
+theorem conjTranspose_sigmaStack_mul_diagonal_indicator_one_mul_sigmaStack
+    {R Ω κ ι : Type*} [Semiring R] [StarRing R] [Fintype κ] [DecidableEq κ]
+    {S : Ω → Type*} [∀ i, Fintype (S i)]
+    (B : ∀ i : Ω, Matrix (S i) ι R) (e : (Σ i, S i) ≃ κ) (i : Ω) :
+    (sigmaStack B e)ᴴ *
+      (diagonal (((fun r => (e.symm r).fst) ⁻¹' {i}).indicator 1) : Matrix κ κ R) *
+      sigmaStack B e = (B i)ᴴ * B i := by
+  classical
+  ext a b
+  rw [Matrix.mul_apply, Matrix.mul_apply]
+  have hVQ (r : κ) :
+      ((sigmaStack B e)ᴴ *
+        (diagonal (((fun r => (e.symm r).fst) ⁻¹' {i}).indicator 1) : Matrix κ κ R)) a r =
+        if (e.symm r).fst = i then star (sigmaStack B e r a) else 0 := by
+    simp [Matrix.mul_diagonal, Matrix.conjTranspose_apply, Set.indicator_apply]
+  simp_rw [hVQ, ite_mul, zero_mul, ← Finset.sum_filter]
+  refine (Finset.sum_nbij (fun j : S i => e ⟨i, j⟩) ?_ ?_ ?_ ?_).symm
+  · intro j _
+    simp
+  · intro j₁ _ j₂ _ h
+    exact eq_of_heq (Sigma.mk.inj_iff.mp (e.injective h)).2
+  · intro r hr
+    have hri : (e.symm r).fst = i := (Finset.mem_filter.mp hr).2
+    rcases hsym : e.symm r with ⟨i', j'⟩
+    simp only [hsym] at hri
+    subst hri
+    exact ⟨j', Finset.mem_coe.mpr (Finset.mem_univ j'), by simpa [hsym] using e.apply_symm_apply r⟩
+  · intro j _
+    simp only [sigmaStack_apply_equiv, Matrix.conjTranspose_apply]
+
+/-- If each block `B i : Matrix (S i) ι R` of `Matrix.sigmaStack B e` has surjective `mulVec`,
+then the images of the coordinate-projected blocks hit every standard basis vector
+`Pi.single r 1`. -/
+theorem exists_diagonal_indicator_one_mul_sigmaStack_mulVec_eq_single_of_surjective
+    {R Ω κ ι : Type*} [Semiring R] [Fintype κ] [DecidableEq κ] [Fintype ι]
+    {S : Ω → Type*} (B : ∀ i : Ω, Matrix (S i) ι R)
+    (hsurj : ∀ i, Function.Surjective (B i).mulVec) (e : (Σ i, S i) ≃ κ) (r : κ) :
+    ∃ (i : Ω) (ξ : ι → R),
+      (diagonal (((fun t => (e.symm t).fst) ⁻¹' {i}).indicator 1) * sigmaStack B e).mulVec ξ =
+        Pi.single r 1 := by
+  classical
+  obtain ⟨⟨i, j⟩, rfl⟩ : ∃ p, e p = r := ⟨e.symm r, e.apply_symm_apply r⟩
+  obtain ⟨ξ, hξ⟩ := hsurj i (Pi.single j 1)
+  refine ⟨i, ξ, ?_⟩
+  ext s
+  obtain ⟨⟨i', j'⟩, rfl⟩ : ∃ p, e p = s := ⟨e.symm s, e.apply_symm_apply s⟩
+  have hQV :
+      ((diagonal (((fun t => (e.symm t).fst) ⁻¹' {i}).indicator 1) * sigmaStack B e).mulVec ξ)
+        (e ⟨i', j'⟩) = if i' = i then (B i').mulVec ξ j' else 0 := by
+    simp only [Matrix.mulVec, dotProduct, Matrix.diagonal_mul, Set.indicator_apply,
+      Set.mem_preimage, Set.mem_singleton_iff, e.symm_apply_apply, Pi.one_apply, ite_mul, one_mul,
+      zero_mul, sigmaStack_apply_equiv]
+    by_cases hi : i' = i <;> simp [hi]
+  rw [hQV, Pi.single_apply]
+  by_cases hi : i' = i
+  · subst hi
+    simp only [↓reduceIte, congrFun hξ j', Pi.single_apply, e.injective.eq_iff, Sigma.mk.inj_iff,
+      heq_eq_eq, true_and]
+  · simp [hi, e.injective.eq_iff]
 
 end Matrix
