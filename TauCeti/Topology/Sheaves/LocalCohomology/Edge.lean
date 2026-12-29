@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Sheaves.LocalCohomology.LongExactSequence
 import TauCeti.Topology.Sheaves.SupportedCohomology.Composition
+import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 
 /-!
 # Support truncation and the edge comparison for module coefficients
@@ -753,5 +754,57 @@ theorem isZero_supportedModuleHSheaf_of_isZero_supportedModuleHSheaf_of_isFlasqu
 end higherEdge
 
 end
+
+section gluing
+
+open TopologicalSpace.Opens
+
+variable {S} {Z : Closeds X} {n : ℕ}
+
+/-- Degree-`n` classes with support in `Z` glue uniquely when the local
+cohomology with support in `S` vanishes below `n`. -/
+theorem existsUnique_supportedModuleH_gluing
+    (h : ∀ q < n, IsZero (F.supportedModuleHSheaf S q)) (hZS : Z ≤ S)
+    {ι : Type*} (U : ι → Opens X)
+    (s : ∀ i, (F.supportedModuleHPresheaf Z n).obj (op (U i)))
+    (hs : TopCat.Presheaf.IsCompatible (F.supportedModuleHPresheaf Z n) U s) :
+    ∃! t : (F.supportedModuleHPresheaf Z n).obj (op (iSup U)),
+      TopCat.Presheaf.IsGluing (F.supportedModuleHPresheaf Z n) U s t :=
+  TopCat.Presheaf.IsSheaf.isSheafUniqueGluing
+    (F.isSheaf_supportedModuleHPresheaf_of_isZero_supportedModuleHSheaf_of_le h hZS) U s hs
+
+/-- Two supported classes in the first possible degree are equal if their restrictions to
+an open cover are equal. -/
+theorem supportedModuleH_ext_of_locally_eq
+    (h : ∀ q < n, IsZero (F.supportedModuleHSheaf S q)) (hZS : Z ≤ S)
+    {ι : Type*} (U : ι → Opens X)
+    (s t : (F.supportedModuleHPresheaf Z n).obj (op (iSup U)))
+    (hst : ∀ i, (F.supportedModuleHPresheaf Z n).map (Opens.leISup U i).op s =
+      (F.supportedModuleHPresheaf Z n).map (Opens.leISup U i).op t) : s = t := by
+  have hsh : (F.supportedModuleHPresheaf Z n).IsSheaf :=
+    F.isSheaf_supportedModuleHPresheaf_of_isZero_supportedModuleHSheaf_of_le h hZS
+  exact TopCat.Sheaf.eq_of_locally_eq
+    ⟨F.supportedModuleHPresheaf Z n, hsh⟩ U s t hst
+
+/-- Enlarging the support of a gluing gives the gluing of the enlarged local classes. -/
+theorem supportedModuleH_map_gluing
+    (h : ∀ q < n, IsZero (F.supportedModuleHSheaf S q))
+    {Z' : Closeds X} (hZZ' : Z ≤ Z') (hZ'S : Z' ≤ S)
+    {ι : Type*} (U : ι → Opens X)
+    (s : ∀ i, (F.supportedModuleHPresheaf Z n).obj (op (U i)))
+    (t : (F.supportedModuleHPresheaf Z n).obj (op (iSup U)))
+    (t' : (F.supportedModuleHPresheaf Z' n).obj (op (iSup U)))
+    (ht : TopCat.Presheaf.IsGluing (F.supportedModuleHPresheaf Z n) U s t)
+    (ht' : ∀ i, (F.supportedModuleHPresheaf Z' n).map (Opens.leISup U i).op t' =
+      (F.supportedModuleHPresheafMap hZZ' n).app (op (U i)) (s i)) :
+    (F.supportedModuleHPresheafMap hZZ' n).app (op (iSup U)) t = t' := by
+  apply F.supportedModuleH_ext_of_locally_eq h hZ'S U
+  intro i
+  rw [ht' i]
+  exact congr($((F.supportedModuleHPresheafMap hZZ' n).naturality
+    (Opens.leISup U i).op) t) |>.symm.trans
+      (congrArg ((F.supportedModuleHPresheafMap hZZ' n).app (op (U i))) (ht i))
+
+end gluing
 
 end CategoryTheory.Sheaf
