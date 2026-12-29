@@ -31,8 +31,6 @@ is compact, so the Arzelà–Ascoli theorem applies. The equation passes to the 
 
 * `TauCeti.PrincipalBundle.eventually_forall_mul_inv_mem_of_tendsto`: over a compact base, locally
   uniform convergence of gauge functions is uniform on the whole total space.
-* `TauCeti.PrincipalBundle.IsAdTensorialForm.mpullback_gaugeMap_apply`: gauge transformations act on
-  tensorial forms by the adjoint action.
 * `TauCeti.PrincipalBundle.IsConnectionForm.exists_strictMono_tendsto_gaugeGroup`: compactness of
   the gauge transformations between convergent connections.
 
@@ -69,12 +67,13 @@ private theorem continuous_mulInvariantVectorField_sub_adjoint :
       (HSub.hSub (α := GroupLieAlgebra IG G) (β := GroupLieAlgebra IG G) q.1
         (Lie.adjointContinuousLinearMap (I := IG) q.2.2⁻¹ q.2.1)) q.2.2⟩ : TangentBundle IG G) := by
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup IG ∞
+  -- `GroupLieAlgebra IG G` is `EG` by definition. The ascription reads `Ad` as an operator on `EG`,
+  -- to use the continuity API of the normed space `EG →L[ℝ] EG`, and the two sides below differ
+  -- only in reading the values in `EG` or in `GroupLieAlgebra IG G`.
   have hAd : Continuous fun q : EG × EG × G ↦
       show EG →L[ℝ] EG from Lie.adjointContinuousLinearMap (I := IG) q.2.2⁻¹ :=
     (Lie.contMDiff_adjointContinuousLinearMap (I := IG) (G := G)).continuous.comp
       continuous_snd.snd.inv
-  -- The two sides differ only in reading the values in `EG` or in `GroupLieAlgebra IG G`, which is
-  -- `EG` by definition.
   exact ((contMDiff_mulInvariantVectorField_modelSpace (I := IG) (G := G) (m := ∞) (n := ∞)
     (by simp)).continuous.comp ((continuous_fst.sub (hAd.clm_apply continuous_snd.fst)).prodMk
       continuous_snd.snd)).congr fun q ↦ rfl
@@ -109,18 +108,6 @@ theorem eventually_forall_mul_inv_mem_of_tendsto [CompactSpace B] {ι : Type*} {
   have h := isCompact_univ.mem_prod_nhdsSet_of_forall fun b _ ↦ key b
   rw [nhdsSet_univ, ← principal_univ, ← eventually_iff, eventually_prod_principal_iff] at h
   exact h.mono fun i hi x ↦ hi _ (mem_univ _) x rfl
-
-/-- **Gauge transformations act on tensorial forms by the adjoint action.** For a tensorial form
-`η` of type `Ad` and a smooth gauge function `u`, `(Φ_u^* η)_x (v) = Ad(u(x)⁻¹) (η_x (v))`. -/
-theorem IsAdTensorialForm.mpullback_gaugeMap_apply {k : ℕ}
-    {η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k} (hη : IsAdTensorialForm η)
-    {u : ManifoldTotalSpace G P → G} (hu : ContMDiff (IB.prod IG) IG ∞ u)
-    (x : ManifoldTotalSpace G P) (v : Fin k → TangentSpace (IB.prod IG) x) :
-    (SmoothForm.mpullback (gaugeMap u) (contMDiff_gaugeMap hu) η).val x v =
-      Lie.adjointContinuousLinearMap (I := IG) (u x)⁻¹ (η.val x v) := by
-  rw [SmoothForm.mpullback_apply]
-  exact hη.apply_eq_adjointContinuousLinearMap_apply (u x) (gaugeMap_apply u x).symm v _ fun i ↦
-    mfderiv_proj_mfderiv_gaugeMap ((contMDiff_gaugeMap hu).mdifferentiableAt (by simp)) (v i)
 
 namespace IsConnectionForm
 
@@ -177,6 +164,8 @@ theorem exists_strictMono_tendsto_gaugeGroup (hA : IsConnectionForm A)
       have hproj : Tendsto (fun p : ℕ × TangentBundle (IB.prod IG) (ManifoldTotalSpace G P) ↦
           (u (φ p.1) p.2.proj)⁻¹) (atTop ×ˢ 𝓝 v) (𝓝 (w v.proj)⁻¹) :=
         ((hw v.proj).comp (tendsto_id.prodMap ((FiberBundle.continuous_proj _ _).tendsto v))).inv
+      -- As above, the ascription reads `Ad` as an operator on `EG`, which is
+      -- `GroupLieAlgebra IG G` by definition, to use the normed space `EG →L[ℝ] EG`.
       have hAd : Tendsto (fun p : ℕ × TangentBundle (IB.prod IG) (ManifoldTotalSpace G P) ↦
           show EG →L[ℝ] EG from Lie.adjointContinuousLinearMap (I := IG) (u (φ p.1) p.2.proj)⁻¹)
           (atTop ×ˢ 𝓝 v) (𝓝 (Lie.adjointContinuousLinearMap (I := IG) (w v.proj)⁻¹)) :=

@@ -48,6 +48,8 @@ satisfies `log (h g h⁻¹) = Ad_h (log g)`. -/
 theorem exists_isOpen_forall_mulInvariantLog_conj [IsIsometricSMul G (AdjointModule I G)] {r : ℝ}
     (hr : 0 < r) :
     ∃ W : Set G, IsOpen W ∧ 1 ∈ W ∧ ∀ g ∈ W,
+      -- `GroupLieAlgebra I G` is `E` by definition; the ascription states smoothness of the
+      -- logarithm as a map to the normed space `E`.
       ContMDiffAt I 𝓘(ℝ, E) ∞ (fun g : G ↦ (show E from mulInvariantLog (I := I) (G := G) g)) g ∧
       ‖AdjointModule.of (mulInvariantLog (I := I) (G := G) g)‖ < r ∧
       mulInvariantExp (I := I) (G := G) (mulInvariantLog (I := I) (G := G) g) = g ∧

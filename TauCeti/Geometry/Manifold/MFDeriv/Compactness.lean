@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.MFDeriv.Tangent
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
+import TauCeti.Analysis.Calculus.Equicontinuity
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Euclidean
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.ExtChartAt
 import TauCeti.Topology.ContinuousMap.Ascoli
@@ -25,6 +26,13 @@ convergence as a joint limit in the index and the point.
 
 This is the Arzelà–Ascoli theorem, applied to the maps `f ∘ u n` for a smooth injective map `f` of
 `N` into a Euclidean space.
+
+## Main results
+
+* `TauCeti.equicontinuous_of_eventually_norm_mvfderiv_le`: maps into a normed space whose tangent
+  maps are locally bounded, uniformly for large indices, are equicontinuous.
+* `TauCeti.exists_strictMono_tendsto_of_tangentMap_mem_isCompact`: compactness of maps into a
+  compact manifold with bounded tangent maps.
 
 ## References
 
@@ -85,9 +93,10 @@ private theorem exists_eventually_norm_fderiv_comp_extChartAt_symm_le [I.Boundar
     hop (by positivity) fun j ↦ (hp j).trans <| (le_abs_self _).trans
       (Finset.single_le_sum (f := fun j ↦ |B j|) (fun _ _ ↦ abs_nonneg _) (Finset.mem_univ j))⟩
 
-/-- Maps into a normed space whose tangent maps are bounded near every vector, uniformly in the
-index, are equicontinuous. -/
-private theorem equicontinuous_of_eventually_norm_mvfderiv_le [I.Boundaryless] {F : Type*}
+/-- **Equicontinuity from bounded tangent maps.** Maps from a manifold without boundary into a
+normed space whose tangent maps are bounded near every tangent vector, uniformly for large indices,
+are equicontinuous. -/
+theorem equicontinuous_of_eventually_norm_mvfderiv_le [I.Boundaryless] {F : Type*}
     [NormedAddCommGroup F] [NormedSpace ℝ F] {h : ℕ → M → F}
     (hd : ∀ n, MDifferentiable I 𝓘(ℝ, F) (h n))
     (hb : ∀ v : TangentBundle I M, ∃ B : ℝ, ∀ᶠ p : ℕ × TangentBundle I M in atTop ×ˢ 𝓝 v,
@@ -98,24 +107,21 @@ private theorem equicontinuous_of_eventually_norm_mvfderiv_le [I.Boundaryless] {
   obtain ⟨S, hS, T, hT, hST⟩ := eventually_prod_iff.1 hbound
   obtain ⟨n₀, hn₀⟩ := eventually_atTop.1 hS
   obtain ⟨ρ, hρ, hρT⟩ := Metric.eventually_nhds_iff_ball.1 hT
-  -- So a tail of the sequence is uniformly Lipschitz in the chart.
-  have hlip (n : ℕ) {y : E} (hy : y ∈ Metric.ball (φ x) ρ) :
-      ‖h (n + n₀) (φ.symm y) - h (n + n₀) x‖ ≤ D * ‖y - φ x‖ := by
-    have hn : S (n + n₀) := hn₀ _ (Nat.le_add_left n₀ n)
-    have h₁ := (convex_ball (φ x) ρ).norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℝ)
-      (f := h (n + n₀) ∘ φ.symm) (fun z hz ↦ (hST hn (hρT z hz)).1)
-      (fun z hz ↦ (hST hn (hρT z hz)).2) (Metric.mem_ball_self hρ) hy
-    simpa [φ] using h₁
-  refine equicontinuousAt_of_equicontinuousAt_add n₀ ?_ fun n _ ↦ (hd n).continuous.continuousAt
-  have hcont : Tendsto (fun y ↦ D * ‖φ y - φ x‖) (𝓝 x) (𝓝 0) := by
-    have := ((continuousAt_extChartAt (I := I) x).tendsto.sub_const (φ x)).norm.const_mul D
-    simpa [φ] using this
-  refine Metric.equicontinuousAt_of_continuity_modulus _ hcont _ ?_
+  -- So a tail of the sequence, read in the chart, has derivatives bounded by `D` on a ball.
+  have hball : EquicontinuousOn (fun n ↦ h (n + n₀) ∘ φ.symm) (Metric.ball (φ x) ρ) :=
+    equicontinuousOn_of_forall_isCompact_norm_fderiv_le Metric.isOpen_ball
+      (fun n z hz ↦ (hST (hn₀ _ (Nat.le_add_left n₀ n)) (hρT z hz)).1.differentiableWithinAt)
+      fun _ _ hC ↦ ⟨D, fun n z hz ↦ (hST (hn₀ _ (Nat.le_add_left n₀ n)) (hρT z (hC hz))).2⟩
+  have hφx := (hball (φ x) (Metric.mem_ball_self hρ)).equicontinuousAt
+    (Metric.ball_mem_nhds _ hρ)
+  refine equicontinuousAt_of_equicontinuousAt_add n₀ (fun U hU ↦ ?_)
+    fun n _ ↦ (hd n).continuous.continuousAt
   filter_upwards [extChartAt_source_mem_nhds (I := I) x,
-    (continuousAt_extChartAt (I := I) x) (Metric.ball_mem_nhds (φ x) hρ)] with y hy hyρ n
-  have h₁ := hlip n hyρ
-  rw [show φ.symm (φ y) = y from φ.left_inv hy] at h₁
-  rwa [dist_comm, dist_eq_norm]
+    (continuousAt_extChartAt (I := I) x) (hφx U hU)] with y hy hyU n
+  have h₁ := hyU n
+  rw [comp_apply, comp_apply, show φ.symm (φ y) = y from φ.left_inv hy,
+    show φ.symm (φ x) = x from φ.left_inv (mem_extChartAt_source x)] at h₁
+  exact h₁
 
 /-- **Compactness of maps with bounded tangent maps.** Let `u n : M → N` be differentiable maps from
 a σ-compact manifold without boundary to a compact Hausdorff manifold. If for every tangent vector

@@ -49,6 +49,8 @@ normed algebra, the same statements are `TauCeti.mgaugeAction_eq_self_iff` and
 * `forall_mulInvariantExp_smul_mem_gaugeStabilizer_iff_mem_ker_adCovariantDeriv`, in the namespace
   `TauCeti.PrincipalBundle.IsConnectionForm`: the same, with `H⁰_A(ad P)` the kernel of the
   covariant derivative on sections of the adjoint bundle.
+* `TauCeti.PrincipalBundle.IsConnectionForm.mulInvariantExp_mem_gaugeStabilizer`: in particular
+  `exp ρ` fixes `A` for every parallel section `ρ`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.ker_adCovariantDeriv_eq_bot_of_finite_gaugeStabilizer`:
   if the stabilizer of `A` is finite, then `H⁰_A(ad P) = 0`.
 * `hasDerivAt_mpullback_gaugeMap_inv_mulInvariantExp_smul_of_mem_ker_adCovariantDeriv`, in the
@@ -139,6 +141,19 @@ theorem forall_mulInvariantExp_smul_mem_gaugeStabilizer_iff_mem_ker_adCovariantD
       ξ ∈ LinearMap.ker (adCovariantDeriv hβ hA) := by
   rw [forall_mulInvariantExp_smul_mem_gaugeStabilizer_iff hβ hA
     (mem_adTensorialForms.1 ξ.property), mem_ker_adCovariantDeriv_iff hβ hA]
+
+omit [IB.Boundaryless] in
+/-- **The exponential of a parallel section fixes the connection**: if `d_A ρ = 0` for a section
+`ρ` of the adjoint bundle, the gauge function `exp ρ` lies in the stabilizer of `A`. -/
+theorem mulInvariantExp_mem_gaugeStabilizer
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
+    {ρ : adTensorialForms G P IB IG 0} (hρ : adCovariantDeriv hβ hA ρ = 0) :
+    (⟨_, mulInvariantExp_mem_gaugeGroup (mem_adTensorialForms.1 ρ.property)⟩ :
+      gaugeGroup G P IB IG) ∈ gaugeStabilizer A := by
+  have h := (forall_mulInvariantExp_smul_mem_gaugeStabilizer_iff_mem_ker_adCovariantDeriv hβ hA
+    ρ).2 hρ 1
+  simp only [one_smul] at h
+  exact h
 
 omit [IB.Boundaryless] in
 /-- **A connection with finite stabilizer has no parallel sections**: if only finitely many gauge

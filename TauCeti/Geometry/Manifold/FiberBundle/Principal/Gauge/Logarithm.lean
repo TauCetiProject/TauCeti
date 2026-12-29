@@ -62,6 +62,8 @@ theorem exists_isOpen_forall_exists_eq_mulInvariantExp [FiniteDimensional ℝ EG
   obtain ⟨W, hWo, hW1, hW⟩ := Lie.exists_isOpen_forall_mulInvariantLog_conj (I := IG) (G := G) hr
   refine ⟨W, hWo, hW1, fun g hg h ↦ ((hW g hg).2.2.2 h).1, fun u hu huW ↦ ?_⟩
   obtain ⟨hud, hue⟩ := mem_gaugeGroup_iff.1 hu
+  -- `GroupLieAlgebra IG G` is `EG` by definition; the ascription reads the logarithm as a smooth
+  -- function with values in the normed space `EG`.
   let ζ : C^∞⟮IB.prod IG, ManifoldTotalSpace G P; 𝓘(ℝ, EG), EG⟯ :=
     ⟨fun y ↦ (show EG from mulInvariantLog (I := IG) (G := G) (u y)),
       fun y ↦ (hW _ (huW y)).1.comp y (hud y)⟩

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.CoordinateDeriv
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.FormalAdjoint.DifferentialOperator
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SobolevH1
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Cutoff
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.Spectrum
@@ -28,8 +29,9 @@ trivial line bundle over a connected manifold the parallel sections are the cons
 the `L²` Poincaré–Wirtinger inequality.
 
 The `eᵢ` are the members of an `L²`-orthonormal eigenbasis of the rough Laplacian `∇*∇` with
-eigenvalue zero, and `C⁻¹` is a lower bound for the positive eigenvalues, which exists because only
-finitely many eigenvalues lie below any bound.
+eigenvalue zero, and `C⁻¹` is a lower bound for the positive eigenvalues, which exists because `∇*∇`
+has compact resolvent
+(`LinearPMap.HasCompactResolvent.exists_pos_mul_norm_sq_le_re_inner`).
 
 ## Main results
 
@@ -79,55 +81,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 
-/-- Nonnegative numbers, of which only finitely many are at most one, are bounded below by a
-positive number, apart from those which vanish. -/
-private theorem exists_pos_forall_le_of_ne_zero {ι : Type*} {μ : ι → ℝ} (h₀ : ∀ i, 0 ≤ μ i)
-    (hfin : {i | μ i ≤ 1}.Finite) : ∃ c > 0, ∀ i, μ i ≠ 0 → c ≤ μ i := by
-  classical
-  let T := hfin.toFinset.filter (μ · ≠ 0)
-  by_cases hT : T.Nonempty
-  · obtain ⟨j, hj, hmin⟩ := T.exists_min_image μ hT
-    refine ⟨min 1 (μ j), lt_min one_pos ((h₀ j).lt_of_ne' (Finset.mem_filter.1 hj).2),
-      fun i hi ↦ ?_⟩
-    by_cases h1 : μ i ≤ 1
-    · exact (min_le_right _ _).trans (hmin i (by simp [T, h1, hi]))
-    · exact (min_le_left _ _).trans (not_le.1 h1).le
-  · refine ⟨1, one_pos, fun i hi ↦ ?_⟩
-    by_contra h1
-    exact hT ⟨i, by simp [T, (not_le.1 h1).le, hi]⟩
-
-omit [T2Space M] [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
-    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)] [FiniteDimensional ℝ F]
-  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, CoordinateSpace n)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ F V] [IsContinuousRiemannianBundle F V]
-  [CompactSpace M] [MeasurableSpace M] [BorelSpace M] in
-/-- A linear combination of parallel sections is parallel. -/
-private theorem apply_sum_smul_eq_zero {ι : Type*} {S : Finset ι} {e : ι → Cₛ^∞⟮I₀; F, V⟯}
-    (he : ∀ i ∈ S, cov (e i) = 0) (a : ι → ℝ) :
-    cov (∑ i ∈ S, a i • e i : Cₛ^∞⟮I₀; F, V⟯) = 0 := by
-  have h : cov.smoothCovariantDerivative (∑ i ∈ S, a i • e i) = 0 := by
-    rw [map_sum]
-    refine Finset.sum_eq_zero fun i hi ↦ ?_
-    have h₀ : cov.smoothCovariantDerivative (e i) = 0 :=
-      DFunLike.coe_injective (by simpa using he i hi)
-    rw [map_smul, h₀]
-    exact ContMDiffSection.ext fun x ↦ smul_zero (a i)
-  exact funext fun x ↦ by rw [← smoothCovariantDerivative_apply, h]; rfl
-
-omit [T2Space M] [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
-    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)] [FiniteDimensional ℝ F]
-  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, CoordinateSpace n)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ F V] [IsContinuousRiemannianBundle F V]
-  [CompactSpace M] [MeasurableSpace M] [BorelSpace M] in
-/-- Subtracting a parallel section does not change the covariant derivative. -/
-private theorem apply_sub_of_apply_eq_zero (σ : Cₛ^∞⟮I₀; F, V⟯) {ρ : Cₛ^∞⟮I₀; F, V⟯}
-    (hρ : cov ρ = 0) (x : M) : cov (σ - ρ : Cₛ^∞⟮I₀; F, V⟯) x = cov σ x := by
-  rw [← smoothCovariantDerivative_apply, map_sub, ContMDiffSection.coe_sub, Pi.sub_apply,
-    smoothCovariantDerivative_apply, smoothCovariantDerivative_apply, hρ, Pi.zero_apply]
-  exact sub_zero _
-
 /-- **The Poincaré inequality modulo parallel sections.** For a smooth metric connection `∇` on a
 bundle over a closed manifold there are finitely many smooth parallel sections `eᵢ` and a constant
 `C` such that `∫ |σ - ∑ᵢ (∫ ⟪eᵢ, σ⟫ dV) eᵢ|² dV ≤ C ∫ |∇σ|² dV` for every smooth section `σ`. -/
@@ -154,7 +107,12 @@ theorem IsMetricCompatible.exists_forall_integral_norm_sub_sum_sq_le
   have hpar i (hi : i ∈ S) : cov (s i) = 0 := by
     refine (hcov.roughLaplacian_eq_zero_iff_apply_eq_zero (s i).contMDiff).1 (funext fun x ↦ ?_)
     simp [← smoothRoughLaplacian_apply, hμ i, (hS i).1 hi]
-  obtain ⟨c, hc, hgap⟩ := exists_pos_forall_le_of_ne_zero hnn (hfin 1)
+  -- The spectral gap of `∇*∇`: `c ∫ |τ|² dV ≤ ∫ |∇τ|² dV` for the `τ` orthogonal to the parallel
+  -- eigensections.
+  obtain ⟨c, hc, hgap⟩ :=
+    (hasCompactResolvent_roughLaplacian hcov).exists_pos_mul_norm_sq_le_re_inner b
+      isSelfAdjoint_roughLaplacian.isFormalAdjoint (lam := μ) fun i ↦
+        exists_roughLaplacian_apply_eq_smul_iff.2 ⟨ofSmooth cov (s i), hs i, hw i⟩
   refine ⟨S.card, fun k ↦ s (S.equivFin.symm k), c⁻¹, by positivity,
     fun k ↦ hpar _ (S.equivFin.symm k).property, fun σ ↦ ?_⟩
   let J : Cₛ^∞⟮I₀; F, V⟯ →ₗ[ℝ] LpSection ℝ F V 2 (riemannianVolume I₀ M) :=
@@ -168,25 +126,17 @@ theorem IsMetricCompatible.exists_forall_integral_norm_sub_sum_sq_le
   set ρ := ∑ i ∈ S, ⟪b i, J σ⟫_ℝ • s i with hρ
   -- Hence `σ - ρ` has the same energy as `σ`.
   have hsub : ∀ x, cov (σ - ρ : Cₛ^∞⟮I₀; F, V⟯) x = cov σ x :=
-    apply_sub_of_apply_eq_zero σ (apply_sum_smul_eq_zero hpar fun i ↦ ⟪b i, J σ⟫_ℝ)
+    cov.apply_sub_of_apply_eq_zero σ (cov.apply_sum_smul_eq_zero hpar fun i ↦ ⟪b i, J σ⟫_ℝ)
   -- The coordinates of `σ - ρ` along the parallel eigensections vanish.
   have hcoord i (hi : i ∈ S) : ⟪b i, J (σ - ρ)⟫_ℝ = 0 := by
     have hJρ : J ρ = ∑ i ∈ S, ⟪b i, J σ⟫_ℝ • b i := by simp only [hρ, map_sum, map_smul, hJ, hs]
     rw [map_sub, hJρ, inner_sub_right, b.orthonormal.inner_right_sum _ hi, sub_self]
-  have h₁ := hasSum_norm_sq hcov hs hw (ofSmooth cov (σ - ρ))
-  have h₂ : HasSum (fun i ↦ ⟪b i, J (σ - ρ)⟫_ℝ ^ 2) (‖J (σ - ρ)‖ ^ 2) := by
-    simpa only [Real.norm_eq_abs, sq_abs] using b.hasSum_norm_inner_sq (J (σ - ρ))
-  have hle : c * ‖J (σ - ρ)‖ ^ 2 ≤ ‖ofSmooth cov (σ - ρ)‖ ^ 2 - ‖J (σ - ρ)‖ ^ 2 :=
-    hasSum_le (fun i ↦ by
-      rw [← hJ]
-      by_cases hi : i ∈ S
-      · rw [hcoord i hi]; simp
-      · nlinarith [mul_le_mul_of_nonneg_right (hgap i ((hS i).not.1 hi))
-          (sq_nonneg ⟪b i, J (σ - ρ)⟫_ℝ)])
-      (h₂.mul_left c) (h₁.sub h₂)
-  rw [norm_ofSmooth_sq, hJ, ← real_inner_self_eq_norm_sq (toLp cov _), inner_toLp_ofSmooth] at hle
-  simp only [real_inner_self_eq_norm_sq, add_sub_cancel_left, innerCovariantDerivative_def,
-    hsub] at hle
+  have hle := hgap ⟨toLp cov (ofSmooth cov (σ - ρ)), toLp_ofSmooth_mem_domain_roughLaplacian hcov _⟩
+    fun i hi ↦ hcoord i ((hS i).2 (le_antisymm hi (hnn i)))
+  rw [RCLike.re_to_real, roughLaplacian_toLp_ofSmooth hcov, real_inner_comm,
+    ← energyForm_ofSmooth_right hcov, energyForm_ofSmooth, ← real_inner_self_eq_norm_sq,
+    inner_toLp_ofSmooth] at hle
+  simp only [real_inner_self_eq_norm_sq, innerCovariantDerivative_def, hsub] at hle
   simpa only [le_inv_mul_iff₀ hc, innerCovariantDerivative_def] using hle
 
 /-- **The parallel part of a section.** For a smooth metric connection `∇` on a bundle over a
@@ -218,7 +168,7 @@ theorem IsMetricCompatible.exists_linearMap_parallel_integral_norm_sub_sq_le
   refine ⟨Q, max C (N * (v * B * B)), hC.trans (le_max_left _ _), fun σ ↦ ?_,
     fun σ r hr x ↦ ?_, fun σ ↦ ?_⟩
   · rw [hQ]
-    exact apply_sum_smul_eq_zero (fun i _ ↦ he i) _
+    exact cov.apply_sum_smul_eq_zero (fun i _ ↦ he i) _
   · have hr₀ : 0 ≤ r := (norm_nonneg _).trans (hr x)
     have hint i : |∫ y, ⟪e i y, σ y⟫_ℝ ∂riemannianVolume I₀ M| ≤ v * (B * r) := by
       rw [← Real.norm_eq_abs, mul_comm v]
@@ -287,7 +237,7 @@ theorem IsMetricCompatible.apply_eq_zero_of_forall_norm_sub_le (hcov : cov.IsMet
   have hint := hcov.integral_inner_formalAdjoint α.contMDiff σ.contMDiff
     isClosed_closure.isCompact
   have hα₀ x : cov.formalAdjoint (leviCivitaConnection I₀ M) α x = 0 := by
-    rw [← smoothFormalAdjoint_apply, hα]; rfl
+    rw [← smoothFormalAdjoint_apply, hα, ContMDiffSection.coe_zero, Pi.zero_apply]
   simp only [hα₀, inner_zero_left, integral_zero] at hint
   have hEc := (cov.contMDiff_innerCovariantDerivative σ.contMDiff σ.contMDiff).continuous
   have hEi : Integrable (cov.innerCovariantDerivative σ σ) (riemannianVolume I₀ M) :=

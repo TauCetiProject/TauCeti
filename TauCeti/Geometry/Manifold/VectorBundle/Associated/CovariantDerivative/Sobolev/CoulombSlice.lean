@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Normed.Operator.AffineExponential
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Action
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.AdjointSection
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Metric
@@ -58,6 +59,8 @@ the slice `Θ + a₀ + ker d_{Θ + a₀}*` by `exp ξ` for a unique small `ξ �
   data, the Sobolev exponential is the action of gauge transformations on connections.
 * `TauCeti.AssociatedBundle.add_coe_expGaugeTransform_eq_inv_smul`: the transform by `exp ξ` is the
   gauge-group action of `(exp ξ)⁻¹`.
+* `TauCeti.AssociatedBundle.expGaugeTransform_apply`: the transform by `exp ξ` in closed form, as
+  the time-one flow of an affine vector field.
 * `TauCeti.AssociatedBundle.exists_openPartialHomeomorph_sobolevGaugeExp`: the slice.
 * `TauCeti.AssociatedBundle.exists_contDiffAt_sobolevGaugeExp_sub_mem_ker`: Coulomb gauge.
 
@@ -169,6 +172,31 @@ theorem add_coe_expGaugeTransform_eq_inv_smul (hΘ : IsConnectionForm Θ)
         gaugeGroup G P IB IG)⁻¹ • (Θ + η.val) := by
   rw [inv_smul_eq_mpullback]
   exact add_coe_expGaugeTransform hΘ ξ η
+
+/-- **The transform by `exp ζ` relative to `Θ`, in closed form.** On the total space,
+`Φ_{exp ζ}^* (Θ + η) - Θ` is at every vector `v` the image of `η(v)` under the time-one flow of the
+affine vector field `a ↦ d_Θ ζ(v) + [a, ζ]`. -/
+theorem expGaugeTransform_apply {β : EG →L[ℝ] EG →L[ℝ] EG}
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hΘ : IsConnectionForm Θ)
+    (ζ : adTensorialForms G P IB IG 0) (η : adTensorialForms G P IB IG 1)
+    (y : ManifoldTotalSpace G P) (v : TangentSpace (IB.prod IG) y) :
+    (expGaugeTransform hΘ ζ η).val.val y ![v] =
+      ContinuousLinearMap.affineExp (β.flip (ζ.val.val y 0))
+        ((adCovariantDeriv hβ hΘ ζ).val.val y ![v]) (η.val.val y ![v]) := by
+  have : T2Space G := IG.t2Space_of_lieGroup ∞
+  have := FiniteDimensional.completeSpace ℝ EG
+  have h := (hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η.property)
+    ).mpullback_gaugeMap_mulInvariantExp_apply hβ (mem_adTensorialForms.1 ζ.property) y v
+  have h' : (expGaugeTransform hΘ ζ η).val.val y ![v] =
+      ContinuousLinearMap.affineExp (β.flip (ζ.val.val y 0)) (mextDeriv ζ.val.val y ![v])
+        ((Θ + η.val).val y ![v]) - Θ.val y ![v] := by
+    rw [coe_expGaugeTransform, ← h, Submodule.coe_sub, Pi.sub_apply,
+      sub_apply]
+  rw [h', ContinuousLinearMap.affineExp_eq_add, ContinuousLinearMap.affineExp_eq_add,
+    coe_adCovariantDeriv, gaugeCovariantDeriv_val]
+  simp only [Submodule.coe_add, Pi.add_apply, add_apply, map_add,
+    ContinuousLinearMap.flip_apply]
+  abel
 
 end GaugeTransform
 

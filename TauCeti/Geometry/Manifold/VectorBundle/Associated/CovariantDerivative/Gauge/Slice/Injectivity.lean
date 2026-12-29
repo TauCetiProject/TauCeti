@@ -37,8 +37,6 @@ for `ζ - ρ` gives `d_Θ ζ = 0`. Hence `exp ζ`, and so `uᵢ`, fixes `Θ`.
 
 ## Main results
 
-* `TauCeti.AssociatedBundle.smoothFormalAdjoint_gaugePullback_eq_zero_iff_of_mem_gaugeStabilizer`:
-  the stabilizer of `Θ` acts on the slice.
 * `TauCeti.AssociatedBundle.exists_forall_mem_gaugeStabilizer_of_smul_add_eq`: gauge
   transformations between small elements of the slice are in the stabilizer.
 
@@ -64,42 +62,6 @@ namespace TauCeti.AssociatedBundle
 open PrincipalBundle PrincipalBundle.IsConnectionForm
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
-
-section Stabilizer
-
-variable {B G : Type*}
-  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimensional ℝ EB]
-  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
-  [TopologicalSpace B] [ChartedSpace HB B] [T2Space B]
-  {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [FiniteDimensional ℝ EG]
-  {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
-  [Group G] [TopologicalSpace G] [ChartedSpace HG G]
-  {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
-  [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
-  [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
-  [ContMDiffVectorBundle ∞ (AdjointModule IG G) (AdjointBundle IG G P) IB]
-  [RiemannianBundle (fun x : B ↦ TangentSpace IB x)]
-  [IsContMDiffRiemannianBundle IB ∞ EB (fun x : B ↦ TangentSpace IB x)]
-  (covT : _root_.CovariantDerivative IB EB (TangentSpace IB : B → Type _))
-  [covT.ContMDiffCovariantDerivative ∞]
-  {Θ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} (hΘ : IsConnectionForm Θ)
-
-/-- **The stabilizer preserves the Coulomb condition**: if `Φ_u^* Θ = Θ`, then `d_Θ^* (Φ_u^* η) = 0`
-if and only if `d_Θ^* η = 0`. -/
-theorem smoothFormalAdjoint_gaugePullback_eq_zero_iff_of_mem_gaugeStabilizer
-    {u : gaugeGroup G P IB IG} (hu : u ∈ gaugeStabilizer Θ) (η : adTensorialForms G P IB IG 1) :
-    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-    (covariantDerivative (F := AdjointModule IG G) Θ).smoothFormalAdjoint covT
-        (adTensorialOneFormsEquivSection (gaugePullback u η)) = 0 ↔
-      (covariantDerivative (F := AdjointModule IG G) Θ).smoothFormalAdjoint covT
-        (adTensorialOneFormsEquivSection η) = 0 := by
-  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-  have h := smoothFormalAdjoint_gaugePullback_apply covT hΘ u η
-  simp only [mem_gaugeStabilizer_iff.1 hu] at h
-  simp only [ContMDiffSection.ext_iff, h, ContMDiffSection.coe_zero, Pi.zero_apply,
-    EmbeddingLike.map_eq_zero_iff]
-
-end Stabilizer
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
@@ -140,23 +102,6 @@ omit [T2Space M] [CompactSpace M] [IsIsometricSMul G (AdjointModule IG G)]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
     (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
   [ContMDiffVectorBundle ∞ (AdjointModule IG G) (AdjointBundle IG G P) 𝓘(ℝ, CoordinateSpace n)] in
-/-- For a parallel section `ρ`, the gauge function `exp ρ` fixes `Θ`. -/
-private theorem mulInvariantExp_mem_gaugeStabilizer (ρ : adTensorialForms G P I₀ IG 0)
-    (hρ : adCovariantDeriv (GroupLieAlgebra.bracketCLM_apply IG G) hΘ ρ = 0) :
-    haveI : T2Space G := IG.t2Space_of_lieGroup ∞
-    (⟨_, mulInvariantExp_mem_gaugeGroup (mem_adTensorialForms.1 ρ.property)⟩ :
-      gaugeGroup G P I₀ IG) ∈ gaugeStabilizer Θ := by
-  have : T2Space G := IG.t2Space_of_lieGroup ∞
-  have h := (forall_mulInvariantExp_smul_mem_gaugeStabilizer_iff_mem_ker_adCovariantDeriv
-    (GroupLieAlgebra.bracketCLM_apply IG G) hΘ ρ).2 hρ 1
-  simp only [one_smul] at h
-  exact h
-
-omit [T2Space M] [CompactSpace M] [IsIsometricSMul G (AdjointModule IG G)]
-  [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
-    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  [ContMDiffVectorBundle ∞ (AdjointModule IG G) (AdjointBundle IG G P) 𝓘(ℝ, CoordinateSpace n)] in
 /-- For a parallel section `ρ`, the transform by `exp ρ` relative to `Θ` is linear. -/
 private theorem expGaugeTransform_eq_gaugePullback (ρ : adTensorialForms G P I₀ IG 0)
     (hρ : adCovariantDeriv (GroupLieAlgebra.bracketCLM_apply IG G) hΘ ρ = 0)
@@ -164,7 +109,9 @@ private theorem expGaugeTransform_eq_gaugePullback (ρ : adTensorialForms G P I�
     haveI : T2Space G := IG.t2Space_of_lieGroup ∞
     expGaugeTransform hΘ ρ η =
       gaugePullback ⟨_, mulInvariantExp_mem_gaugeGroup (mem_adTensorialForms.1 ρ.property)⟩ η := by
-  have h := mem_gaugeStabilizer_iff.1 (mulInvariantExp_mem_gaugeStabilizer hΘ ρ hρ)
+  have : T2Space G := IG.t2Space_of_lieGroup ∞
+  have h := mem_gaugeStabilizer_iff.1 (hΘ.mulInvariantExp_mem_gaugeStabilizer
+    (GroupLieAlgebra.bracketCLM_apply IG G) hρ)
   refine Subtype.ext ?_
   rw [coe_expGaugeTransform, coe_gaugePullback, map_add, h, add_sub_cancel_left]
 
@@ -180,9 +127,10 @@ private theorem smoothFormalAdjoint_expGaugeTransform_eq_zero (ρ : adTensorialF
       (covariantDerivative (F := AdjointModule IG G) Θ).smoothFormalAdjoint
         (leviCivitaConnection I₀ M)
         (adTensorialOneFormsEquivSection (expGaugeTransform hΘ ρ η)) = 0 := by
+  have : T2Space G := IG.t2Space_of_lieGroup ∞
   rw [expGaugeTransform_eq_gaugePullback hΘ ρ hρ]
   exact (smoothFormalAdjoint_gaugePullback_eq_zero_iff_of_mem_gaugeStabilizer _ hΘ
-    (mulInvariantExp_mem_gaugeStabilizer hΘ ρ hρ) η).2
+    (hΘ.mulInvariantExp_mem_gaugeStabilizer (GroupLieAlgebra.bracketCLM_apply IG G) hρ) η).2
 
 omit [T2Space M] [CompactSpace M] [IG.Boundaryless] [IsIsometricSMul G (AdjointModule IG G)]
   [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
@@ -196,37 +144,6 @@ private theorem adTensorialOneFormsEquivSection_sub (a b : adTensorialForms G P 
       adTensorialOneFormsEquivSection a - adTensorialOneFormsEquivSection b :=
   LinearMap.map_sub (adTensorialOneFormsEquivSection (G := G) (P := P) (IB := I₀)
     (IG := IG)).toLinearMap a b
-
-omit [T2Space M] [CompactSpace M] [IsIsometricSMul G (AdjointModule IG G)]
-  [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
-    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  [ContMDiffVectorBundle ∞ (AdjointModule IG G) (AdjointBundle IG G P) 𝓘(ℝ, CoordinateSpace n)] in
-/-- The covariant derivative of the section of a tensorial zero-form `ξ` is the section of
-`d_Θ ξ`. -/
-private theorem covariantDerivative_adTensorialZeroFormsEquivSection_apply
-    {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
-    (ξ : adTensorialForms G P I₀ IG 0) (x : M) :
-    covariantDerivative (F := AdjointModule IG G) Θ (adTensorialZeroFormsEquivSection ξ) x =
-      adTensorialOneFormsEquivSection (adCovariantDeriv hβ hΘ ξ) x := by
-  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-  rw [← smoothCovariantDerivative_adTensorialZeroFormsEquivSection hβ hΘ,
-    CovariantDerivative.smoothCovariantDerivative_apply]
-
-omit [T2Space M] [CompactSpace M] [IsIsometricSMul G (AdjointModule IG G)]
-  [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
-    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  [ContMDiffVectorBundle ∞ (AdjointModule IG G) (AdjointBundle IG G P) 𝓘(ℝ, CoordinateSpace n)] in
-/-- The parallel sections of the adjoint bundle are the sections killed by `d_Θ`. -/
-private theorem covariantDerivative_adTensorialZeroFormsEquivSection_eq_zero_iff
-    {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
-    (ξ : adTensorialForms G P I₀ IG 0) :
-    covariantDerivative (F := AdjointModule IG G) Θ (adTensorialZeroFormsEquivSection ξ) = 0 ↔
-      adCovariantDeriv hβ hΘ ξ = 0 := by
-  rw [← adTensorialOneFormsEquivSection.map_eq_zero_iff, ContMDiffSection.ext_iff, funext_iff]
-  simp only [covariantDerivative_adTensorialZeroFormsEquivSection_apply hΘ hβ]
-  rfl
 
 /-- **Rigidity of small gauge transformations in the slice.** If `η` is a small one-form in Coulomb
 gauge relative to `Θ` and the transform of `Θ + η` by `exp ζ`, for a small section `ζ`, is again in
@@ -252,7 +169,7 @@ private theorem exists_forall_adCovariantDeriv_eq_zero :
   have hβ := GroupLieAlgebra.bracketCLM_apply IG G
   obtain ⟨Q, C', hC', hQp, hQb, hQ⟩ := hcov.exists_linearMap_parallel_integral_norm_sub_sq_le
   obtain ⟨C, r, hC, hr, hest⟩ := exists_forall_norm_expGaugeTransform_sub_sub_le (P := P) hβ hΘ
-  have hpar := covariantDerivative_adTensorialZeroFormsEquivSection_eq_zero_iff (P := P) hΘ hβ
+  have hpar := covariantDerivative_adTensorialZeroFormsEquivSection_eq_zero_iff (P := P) hβ hΘ
   let ε : ℝ := 1 / ((n + 1) * (C' + 3))
   have hε : 0 < ε := by positivity
   refine ⟨min (r / (C' + 1)) (ε / (C + 1)), ε / (C + 1), by positivity, by positivity,
@@ -273,12 +190,11 @@ private theorem exists_forall_adCovariantDeriv_eq_zero :
   refine hcov.apply_eq_zero_of_forall_norm_sub_le (ρ := Q (adTensorialZeroFormsEquivSection ζ))
     (α := adTensorialOneFormsEquivSection (expGaugeTransform hΘ ζ η - expGaugeTransform hΘ ρ η))
     (hQ _) ?_ hε.le ?_ fun x ↦ ?_
-  · rw [adTensorialOneFormsEquivSection_sub, LinearMap.map_sub, hcζ, hcρ]
-    exact sub_self _
+  · rw [adTensorialOneFormsEquivSection_sub, LinearMap.map_sub, hcζ, hcρ, sub_self]
   · rw [show n * ε * (C' + 3) = n / (n + 1) by simp only [ε]; field_simp,
       div_lt_iff₀ (by positivity)]
     linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
-  rw [covariantDerivative_adTensorialZeroFormsEquivSection_apply hΘ hβ]
+  rw [covariantDerivative_adTensorialZeroFormsEquivSection_apply hβ hΘ]
   refine norm_sub_le_of_forall_norm_apply_le _ _ hC (k := ε / (C + 1)) (by positivity)
     (by positivity) (by rw [mul_div_assoc', div_le_iff₀ (by positivity)]; nlinarith) fun w ↦ ?_
   have h := hest ζ ρ η x w hρp (hζr x) (hρr x)
@@ -373,7 +289,7 @@ theorem exists_forall_mem_gaugeStabilizer_of_smul_add_eq [CompactSpace G] :
       rw [hT]
       exact (smoothFormalAdjoint_gaugePullback_eq_zero_iff_of_mem_gaugeStabilizer _ hΘ
         (inv_mem hwΘ) _).2 (hcη' _))
-  · have h := mulInvariantExp_mem_gaugeStabilizer hΘ ζ hd
+  · have h := hΘ.mulInvariantExp_mem_gaugeStabilizer (GroupLieAlgebra.bracketCLM_apply IG G) hd
     rw [hz] at h
     exact huΘ (φ i) (inv_mem_iff.1 ((Subgroup.mul_mem_cancel_right _ (inv_mem hwΘ)).1 h))
   · obtain ⟨p⟩ := nonempty_fiber_of_nonempty G P x
