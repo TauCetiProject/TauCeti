@@ -61,7 +61,7 @@ part lies in `[-2, 2]` for `x ≥ 1`, the substitution `u = x / t` gives the ine
 * O. Ramaré, *Explicit estimates on several summatory functions involving the Moebius function*,
   Math. Comp. 84 (2015), 1359–1387, Lemmas 3.1–3.2 and Theorem 1.4.
 * O. Ramaré, *Corrigendum to "Explicit estimates on several summatory functions involving the
-  Moebius function"*, Math. Comp. 85 (2016), 2383–2384: the corrected Lemma 3.2, with the sign of
+  Moebius function"*, Math. Comp. 88 (2019), 2383–2388: the corrected Lemma 3.2, with the sign of
   `h'` and the coefficient `5 - 4γ` used here.
 * M. Balazard, *Elementary remarks on Möbius' function*, Proc. Steklov Inst. Math. 276 (2012),
   33–39.
@@ -163,7 +163,7 @@ theorem ramareGDeriv_def (t : ℝ) : ramareGDeriv t =
 /-- At every `t > 0`, Ramaré's function `g` has derivative `g'(t)`; in particular it is
 differentiable at the integers, where the harmonic remainder jumps. -/
 theorem hasDerivAt_ramareG {t : ℝ} (ht : 0 < t) : HasDerivAt ramareG (ramareGDeriv t) t := by
-  have hI := hasDerivAt_integral_Ioi_bernoulliFun_two_fract_div_pow ht
+  have hI := hasDerivAt_integral_Ioi_bernoulliFun_fract_div_pow le_rfl ht
   have hd := ((hasDerivAt_const t (-1 : ℝ)).div ((hasDerivAt_id t).const_mul 12)
     (mul_ne_zero (by norm_num) ht.ne')).add ((hasDerivAt_id t).mul hI)
   refine hd.congr_deriv ?_
@@ -174,7 +174,7 @@ theorem hasDerivAt_ramareG {t : ℝ} (ht : 0 < t) : HasDerivAt ramareG (ramareGD
 /-- The derivative `g'` of Ramaré's function is continuous at every `t > 0`. -/
 theorem continuousAt_ramareGDeriv {t : ℝ} (ht : 0 < t) : ContinuousAt ramareGDeriv t := by
   have hB := continuous_bernoulliFun_fract (k := 2) (by norm_num)
-  exact ((hasDerivAt_integral_Ioi_bernoulliFun_two_fract_div_pow ht).continuousAt.sub
+  exact ((hasDerivAt_integral_Ioi_bernoulliFun_fract_div_pow le_rfl ht).continuousAt.sub
     (hB.continuousAt.div (continuous_pow 2).continuousAt (pow_ne_zero 2 ht.ne'))).add
     (continuousAt_const.div (continuous_const.mul (continuous_pow 2)).continuousAt
       (by positivity))
