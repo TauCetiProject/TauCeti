@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Function.L1Space.OrderIso
 public import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.MeasureAlgebraHom
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # Representing densities under an isometric order isomorphism
@@ -75,12 +76,10 @@ private theorem mem_image_representableOperatorMap_of_comp_transportL1Equiv
     rw [memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero, e.eLpNorm_top_transportL1Equiv he,
       eLpNorm_congr_ae hg.coeFn_toL1]
     exact Lp.eLpNorm_lt_top g
-  refine ⟨hf.toLp f, (L1.integrable_coeFn f).congr hf.coeFn_toLp.symm,
-    ContinuousLinearMap.ext fun φ ↦ ?_⟩
-  obtain ⟨ψ, rfl⟩ := (e.transportL1Equiv he 𝕜).surjective φ
+  refine ⟨hf.toLp f, (L1.integrable_coeFn f).congr hf.coeFn_toLp.symm, ?_⟩
   have h := (e.representableOperatorMap_comp_transportL1Equiv_eq_iff he hg.coeFn_toL1
     hf.coeFn_toLp.symm).2 rfl
-  simpa using DFunLike.congr_fun (h.trans hgA) ψ
+  exact (ContinuousLinearMap.cancel_right (e.transportL1Equiv he 𝕜).surjective).mp (h.trans hgA)
 
 /-- Having a bounded integrable representing density is invariant under scalar L¹ transport. -/
 theorem comp_transportL1Equiv_mem_image_representableOperatorMap_iff {A : Lp 𝕜 1 ν →L[𝕜] X} :
