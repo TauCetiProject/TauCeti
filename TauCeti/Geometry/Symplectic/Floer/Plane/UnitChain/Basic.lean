@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.PrescribedActi
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.Plane.Action
+import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Lift
 import TauCeti.Topology.UniformSpace.UniformConvergence.Rate
 
@@ -37,7 +38,9 @@ chain is meant to represent the unit of Hamiltonian Floer homology.
 
 Finiteness for regular data, and the boundary of the unit chain, are treated in
 `TauCeti/Geometry/Symplectic/Floer/Plane/UnitChain/Cycle.lean`. The unit chain at a maximum of `H`
-is computed in `TauCeti/Geometry/Symplectic/Floer/Plane/UnitChain/Maximum.lean`.
+is computed in `TauCeti/Geometry/Symplectic/Floer/Plane/UnitChain/Maximum.lean`. The chain for an
+arbitrary perturbation which is `H(t) dt` far out on the end is in
+`TauCeti/Geometry/Symplectic/Floer/Plane/UnitChain/Perturbation.lean`.
 
 ## Main definitions
 
