@@ -8,6 +8,7 @@ module
 public import TauCeti.Computability.Problem.Reducibility
 import Mathlib.Data.List.GetD
 import TauCeti.Computability.Primrec.List
+import TauCeti.Computability.SingleOracle.Staged.Search
 import TauCeti.Computability.SingleOracle.Universal
 import TauCeti.Data.List.Range
 
@@ -304,19 +305,21 @@ private theorem exists_code_eval_compProd :
       ComputesCharFun ((encodeCompProdInst Z U e).join Y).oracle c W := by
   classical
   obtain ⟨cL, hcL⟩ := exists_code_computesCharFun_join_left
-  obtain ⟨cR, hcR⟩ := exists_code_computesCharFun_join_right
   obtain ⟨m, hm⟩ := exists_code_computesCharFun_join_map
-  obtain ⟨cs, hcs⟩ := Code.exists_code_eval_singleton
+  obtain ⟨cs, hcs⟩ := Code.exists_code_rfindOpt_answers
+    (g := fun q : ℕ × ℕ × List ℕ => findCompProdInstCode q.2.2)
+    (primrec_findCompProdInstCode.comp (Primrec.snd.comp Primrec.snd)).to_comp
   let cSim : Code := m cL .oracle
-  let cCode : Code := cs.subst (cR.subst cL)
+  let cCode : Code := cs.subst cL
   refine ⟨.comp (Code.universal.subst cSim) (.pair cCode (.pair .left .right)),
     fun Z U Y W e he => computesCharFun_iff.2 (funext fun n => ?_)⟩
   have hcode : e.encodeCode ∈ Code.eval ((encodeCompProdInst Z U e).join Y).oracle cCode n := by
-    rw [Code.eval_subst,
-      computesCharFun_iff.1 ((hcL (encodeCompProdInst Z U e) Y).subst
-        (by rw [encodeCompProdInst_def]; exact hcR (Z.join U) {e.encodeCode})),
-      hcs]
-    exact Part.mem_some _
+    rw [Code.eval_subst, computesCharFun_iff.1 (hcL (encodeCompProdInst Z U e) Y),
+      Set.oracle_eq_indicator, hcs]
+    refine (Nat.rfindOpt_mono fun {a m k} hmk hm => ?_).2
+      ⟨2 * e.encodeCode + 2, findCompProdInstCode_range_map_indicator_eq_some_iff.2 ⟨rfl, by omega⟩⟩
+    obtain ⟨rfl, hlt⟩ := findCompProdInstCode_range_map_indicator_eq_some_iff.1 hm
+    exact findCompProdInstCode_range_map_indicator_eq_some_iff.2 ⟨rfl, by omega⟩
   have hsim : Code.eval ((encodeCompProdInst Z U e).join Y).oracle cSim =
       (((Z.join U).join Y).indicator 1 : ℕ → ℕ) := by
     rw [← Set.oracle_eq_indicator]

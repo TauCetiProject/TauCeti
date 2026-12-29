@@ -21,11 +21,10 @@ This file provides reusable, oracle-independent combinators and helper programs 
   `0`/`1`-valued programs (`encode false = 0`, `encode true = 1`). Their semantic equations hold
   relative to every partial oracle whenever the operand programs halt with Boolean outputs on the
   given input.
-* `TauCeti.Oracle.Single.Code.exists_boolGuardCode`,
-  `TauCeti.Oracle.Single.Code.exists_listHeadCode`, and
-  `TauCeti.Oracle.Single.Code.exists_code_eval_singleton`: existence of query-free programs for
+* `TauCeti.Oracle.Single.Code.exists_boolGuardCode` and
+  `TauCeti.Oracle.Single.Code.exists_listHeadCode`: existence of query-free programs for
   checking whether an input is Boolean (`< 2`) and for extracting the head of an encoded list of
-  naturals, and a single oracle program extracting the unique element of a singleton set oracle.
+  naturals.
 * `TauCeti.Oracle.Single.Code.exists_code_eval_eq_oracle_inter` and
   `TauCeti.Oracle.Single.Code.exists_code_eval_eq_oracle_sdiff`: for a computable set `S`, one
   program computes `X ∩ S`, and one computes `X \ S`, from every set oracle `X`.
@@ -123,34 +122,6 @@ theorem exists_listHeadCode :
     Nat.Partrec.of_primrec (Primrec.nat_iff.1 (Primrec.list_headI.comp (Primrec.ofNat (List ℕ))))
   obtain ⟨c, hc⟩ := exists_forall_eval_eq_of_partrec hpart
   exact ⟨c, fun O n => by simpa using congrFun (hc O) n⟩
-
-/-- There is a single oracle program extracting the unique element `v` from any singleton set
-oracle `{v}`, ignoring its input. -/
-theorem exists_code_eval_singleton :
-    ∃ c : Code, ∀ (v n : ℕ), eval ({v} : Set ℕ).oracle c n = Part.some v := by
-  refine ⟨.comp (.rfind' (.comp (.boolNot .oracle) .right)) (.pair .zero .zero), fun v n => ?_⟩
-  have hstep : ∀ k : ℕ,
-      (fun m => decide (m = 0)) <$> eval ({v} : Set ℕ).oracle
-        (.comp (.boolNot .oracle) .right) (Nat.pair 0 k) =
-      Part.some (decide (k = v)) := fun k => by
-    have hmem : encode (decide (k = v)) ∈ eval ({v} : Set ℕ).oracle .oracle k := by
-      rw [eval_oracle, Set.oracle_apply]
-      by_cases hk : k = v <;> simp [hk]
-    rw [eval_comp, eval_right, Nat.unpair_pair, PFun.some_bind,
-      eval_boolNot _ _ _ (decide (k = v)) hmem]
-    by_cases hk : k = v <;> simp [hk]
-  rw [eval_comp_pair (a := 0) (b := 0) (by simp) (by simp), eval_rfind']
-  ext y
-  have hmap : (Nat.rfind fun k => (fun m => m = 0) <$> eval ({v} : Set ℕ).oracle
-      (.comp (.boolNot .oracle) .right) (Nat.pair 0 (k + 0))) =
-      Nat.rfind fun k => (Part.some (decide (k = v)) : Part Bool) := by
-    congr 1; funext k; simpa only [Nat.add_zero] using hstep k
-  rw [hmap, Part.mem_map_iff, Part.mem_some_iff]
-  simp only [Nat.add_zero, exists_eq_right,
-    Nat.mem_rfind (p := fun k => (Part.some (decide (k = v)) : Part Bool)),
-    Part.mem_some_iff, eq_comm (a := true), eq_comm (a := false), decide_eq_true_eq,
-    decide_eq_false_iff_not]
-  exact ⟨fun ⟨hy, _⟩ => hy, fun hy => hy ▸ ⟨rfl, fun h => Nat.ne_of_lt h⟩⟩
 
 /-! ### Restricting a set oracle to a computable set -/
 
