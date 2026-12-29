@@ -34,10 +34,11 @@ Outside the initial fibre the lift is constant, and away from loops the holonomy
 For matching fibres fix a `C²` lift `σ` through `p₀`, say the lift for one of the connections. The
 horizontal lift for `A x` is `σ t · E_x t`, where `E_x` is the right evolution of the curve
 `t ↦ -A x (σ' t)` in the Lie algebra
-(`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_op_smul_eq_op_rightEvolution_smul`). This
-curve depends continuously on `x`, uniformly on compact intervals, and hence so does its right
-evolution (`Filter.Eventually.tendsto_rightEvolution`). The path is assumed `C³` so that `σ` can be
-chosen `C²`, which makes these curves `C¹`.
+(`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_op_smul_eq_op_rightEvolution_smul`). As
+`x` tends to `x₀`, these coefficient curves converge uniformly on each compact interval to the curve
+for `x₀`. For each fixed time `t`, this gives continuity of `x ↦ E_x t` at `x₀`
+(`Filter.Eventually.tendsto_rightEvolution`). The path is assumed `C³` so that `σ` can be chosen
+`C²`, which makes the coefficient curves `C¹`.
 
 ## Main results
 
