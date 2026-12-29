@@ -228,6 +228,6 @@ theorem geometricallyConnected_iff_forall_isIso_app_pullback_snd {X S : Scheme.{
       (V : S'.Opens), IsIso ((pullback.snd f g).app V) :=
   ⟨fun _ _ _ g V ↦
     (pullback.snd f g).isIso_app_of_flat_of_geometricallyReduced_of_geometricallyConnected V,
-    fun H ↦ .of_forall_isIso_appTop_pullback_snd fun _ _ y ↦ H y ⊤⟩
+    fun H ↦ .of_forall_isIso_appTop_pullback_snd fun _ _ _ y ↦ H y ⊤⟩
 
 end AlgebraicGeometry.Scheme.Hom

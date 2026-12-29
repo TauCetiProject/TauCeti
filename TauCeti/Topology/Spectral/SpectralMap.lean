@@ -52,6 +52,7 @@ but no criterion that tests spectrality on a basis; this supplies the missing en
 * `Topology.IsOpenEmbedding.isSpectralMap` : an open embedding from a compact space into a
   quasiseparated space is spectral.
 * `TauCeti.spectralSpace_univ` : the full subspace of a spectral space is spectral.
+* `IsSpectralMap.quasiSeparatedSpace`: quasiseparatedness descends along surjective spectral maps.
 * `IsSpectralMap.isConstructible_preimage` : constructible sets pull back along spectral maps
   from quasiseparated spaces to compact spaces.
 
@@ -68,6 +69,15 @@ namespace TauCeti
 open Set Topology TopologicalSpace
 
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+
+/-- The target of a surjective spectral map from a quasiseparated space is quasiseparated. -/
+theorem _root_.IsSpectralMap.quasiSeparatedSpace [QuasiSeparatedSpace X] {f : X → Y}
+    (hf : IsSpectralMap f) (hsurj : Function.Surjective f) : QuasiSeparatedSpace Y := by
+  refine ⟨fun U V hUo hUc hVo hVc ↦ ?_⟩
+  rw [← image_preimage_eq (U ∩ V) hsurj, preimage_inter]
+  exact (QuasiSeparatedSpace.inter_isCompact _ _ (hUo.preimage hf.continuous)
+    (hUc.preimage_of_isOpen hf hUo) (hVo.preimage hf.continuous)
+    (hVc.preimage_of_isOpen hf hVo)).image hf.continuous
 
 /-- A spectral map from a quasiseparated space to a compact space pulls constructible sets
 back to constructible sets. In particular this applies to maps between spectral spaces. -/

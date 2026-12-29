@@ -422,12 +422,9 @@ theorem isoModSerre_singularHomologyMap_of_commSq {B' : _root_.TopCat.{u}} {p' :
     P.isoModSerre (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) k).obj
       (ModuleCat.of R R)).map f) := by
   -- `f` factors through the base change `B ×_{B'} E'` of `p'` along `g`, by a map over `B`.
-  let l : E ⟶ _root_.TopCat.of { x : B × E' // g x.1 = p' x.2 } :=
-    PullbackCone.IsLimit.lift (_root_.TopCat.pullbackConeIsLimit g p') p f sq.w.symm
-  have hl₁ : l ≫ _root_.TopCat.pullbackFst g p' = p :=
-    PullbackCone.IsLimit.lift_fst _ _ _ _
-  have hl₂ : l ≫ _root_.TopCat.pullbackSnd g p' = f :=
-    PullbackCone.IsLimit.lift_snd _ _ _ _
+  let l := sq.pullbackLift
+  have hl₁ := sq.pullbackLift_comp_pullbackFst
+  have hl₂ := sq.pullbackLift_comp_pullbackSnd
   let sqL : CommSq l p (_root_.TopCat.pullbackFst g p') (𝟙 B) :=
     ⟨hl₁.trans (Category.comp_id p).symm⟩
   have hL := isoModSerre_singularHomologyMap_of_commSq_id hp
@@ -442,13 +439,8 @@ theorem isoModSerre_singularHomologyMap_of_commSq {B' : _root_.TopCat.{u}} {p' :
     -- base change with those of `p'`.
     let H := (AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)
     have hcomm : sqL.fiberMap b ≫ (p'.fiberPullbackFstIso g b).hom = 𝟙 _ ≫ sq.fiberMap b := by
-      ext x
-      rw [Category.id_comp]
-      -- The composite is typed over `(𝟙 B) b` rather than `b`, so `rw` cannot match it.
-      erw [ConcreteCategory.comp_apply, TopCat.Hom.fiberPullbackFstIso_hom_apply_coe]
-      rw [sq.fiberMap_apply_coe]
-      exact (congrArg (fun y : _root_.TopCat.of { x : B × E' // g x.1 = p' x.2 } ↦ y.val.2)
-        (sqL.fiberMap_apply_coe b x)).trans (ConcreteCategory.congr_hom hl₂ x.val)
+      rw [Category.id_comp, sqL.fiberMap_eq_preimageMap hl₁]
+      exact sq.preimageMap_pullbackLift_comp_fiberPullbackFstIso_hom b
     -- The fibre map of `sqL` lands over `(𝟙 B) b` rather than `b`, so compare the two maps as
     -- isomorphic arrows, as in `isoModSerre_singularHomologyMap_of_commSq_id`.
     have hc := (CommSq.mk hcomm).map H

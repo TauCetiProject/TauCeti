@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
+public import Mathlib.Topology.Algebra.Support
+import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 
 /-!
@@ -29,6 +31,9 @@ centre `x` are those of the function itself:
 chart in the semiclassical Sobolev norms. A function placed at a larger scale `ρ ≥ h`, such as a
 cutoff to a ball of radius comparable to `ρ`, therefore satisfies the semiclassical bounds at scale
 `h` of the function itself (`TauCeti.pow_mul_norm_iteratedFDeriv_comp_inv_smul_sub_le`).
+For a compactly supported `C^r` function `χ`, the derivatives of `χ (ε⁻¹ • (· - y))` of order
+`l ≤ r` are therefore bounded by `ε⁻ˡ` times a constant independent of `ε` and `y`
+(`TauCeti.exists_norm_iteratedFDeriv_comp_inv_smul_sub_le`).
 -/
 
 public section
@@ -95,5 +100,16 @@ theorem pow_mul_norm_iteratedFDeriv_comp_inv_smul_sub_le (χ : E → F) {h ρ B 
     _ = ‖iteratedFDeriv ℝ i χ (ρ⁻¹ • (y - x))‖ :=
         pow_mul_norm_iteratedFDeriv_comp_inv_smul_sub χ (hh.trans_le hρ) x i y
     _ ≤ B := hB _
+
+/-- Each derivative of order `l ≤ r` of a rescaled compactly supported `C^r` function costs a factor
+`ε⁻ˡ`, uniformly in the centre and the scale. -/
+theorem exists_norm_iteratedFDeriv_comp_inv_smul_sub_le {χ : E → F} {r : ℕ}
+    (hχ : ContDiff ℝ r χ) (hχc : HasCompactSupport χ) :
+    ∃ c, 0 ≤ c ∧ ∀ (y : E) (ε : ℝ), 0 < ε → ∀ l ≤ r, ∀ z,
+      ‖iteratedFDeriv ℝ l (fun z ↦ χ (ε⁻¹ • (z - y))) z‖ ≤ ε⁻¹ ^ l * c := by
+  obtain ⟨c, hc0, hc⟩ := hχc.exists_bound_iteratedFDeriv_of_contDiff hχ
+  refine ⟨c, hc0, fun y ε hε l hl z ↦ ?_⟩
+  rw [inv_pow, le_inv_mul_iff₀ (pow_pos hε l)]
+  exact pow_mul_norm_iteratedFDeriv_comp_inv_smul_sub_le χ hε le_rfl y (hc l hl) z
 
 end TauCeti

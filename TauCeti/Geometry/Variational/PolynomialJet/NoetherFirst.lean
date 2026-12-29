@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Derivation.Lie
 public import TauCeti.Geometry.Variational.PolynomialJet.Bicomplex
 public import TauCeti.Geometry.Variational.PolynomialJet.Euler
-import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
+import TauCeti.Algebra.BigOperators.Finset.Alternating
 import TauCeti.Data.Finsupp.Multiset
 
 /-!
@@ -168,9 +168,9 @@ theorem superpotentialCurrent_apply (U : ι → ι → PolynomialJet R ι α) (i
 theorem totalDivergence_superpotentialCurrent {U : ι → ι → PolynomialJet R ι α}
     (hU : ∀ i j, U i j + U j i = 0) (hdiag : ∀ i, U i i = 0) :
     totalDivergence R ι α (superpotentialCurrent U) = 0 := by
-  simp only [totalDivergence_eq_sum, superpotentialCurrent_apply, map_sum]
-  refine Finset.sum_sum_eq_zero_of_diag _ (fun i _ ↦ by simp [hdiag]) fun i _ j _ _ ↦ ?_
-  rw [totalDeriv_comm i j, ← map_add, ← map_add, hU, map_zero, map_zero]
+  simp only [totalDivergence_eq_sum, superpotentialCurrent_apply]
+  exact Finset.sum_map_sum_map_eq_zero_of_alternating Finset.univ totalDeriv
+    (fun i _ j _ _ ↦ totalDeriv_comm i j) (U := U) (fun i _ j _ _ ↦ hU i j) (fun i _ ↦ hdiag i)
 
 /-- **The improvement law**: adding a superpotential current to a current does not change its
 total divergence. -/

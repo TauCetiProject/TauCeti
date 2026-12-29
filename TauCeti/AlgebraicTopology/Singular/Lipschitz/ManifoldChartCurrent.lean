@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Lipschitz.FullSimplex
-public import TauCeti.Analysis.Distribution.Flat.LipschitzPushforward
+public import TauCeti.Analysis.Distribution.Flat.Lipschitz.Pushforward
 public import TauCeti.Analysis.Distribution.TestFunction.SimplexCurrent
 public import TauCeti.Geometry.Manifold.Current.ChartPullback
 import TauCeti.Analysis.Distribution.Flat.Simplex.Pushforward

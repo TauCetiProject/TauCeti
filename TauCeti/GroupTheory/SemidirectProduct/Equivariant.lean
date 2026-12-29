@@ -51,7 +51,8 @@ def semidirectProductAction (φ : M →*[G] (V ≃ₗ[L] V)) :
     (MulDistribMulAction.toMulAut G (Multiplicative V)) (MulDistribMulAction.toMulAut G M)
     fun g x v ↦ by
       apply toAdd.injective
-      change g • (φ x (toAdd v)) = φ (g • x) (g • toAdd v)
+      simp only [MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply,
+        toMulAut_apply, Multiplicative.toAdd_smul, toAdd_ofAdd]
       rw [map_smulₛₗ φ g x, MonoidHom.id_apply, LinearEquiv.conj_smul_apply, inv_smul_smul]
 
 /-- The group `G` acts on `V ⋊ M` through its actions on `V` and on `M`. -/
@@ -66,8 +67,8 @@ variable (φ : M →*[G] (V ≃ₗ[L] V))
 theorem smul_left (g : G) (x : Multiplicative V ⋊[φ.toMulAut] M) : (g • x).left = g • x.left := by
   -- Expose the action through the homomorphism used by compHom.
   change (φ.semidirectProductAction g x).left = _
-  rw [semidirectProductAction, SemidirectProduct.congrHom_apply]
-  rfl
+  simp only [semidirectProductAction, SemidirectProduct.congrHom_apply,
+    MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply]
 
 /-- The coordinate in `M` of `g • x`. -/
 @[simp]
@@ -75,7 +76,7 @@ theorem smul_right (g : G) (x : Multiplicative V ⋊[φ.toMulAut] M) :
     (g • x).right = g • x.right := by
   -- Expose the action through the homomorphism used by compHom.
   change (φ.semidirectProductAction g x).right = _
-  rw [semidirectProductAction, SemidirectProduct.congrHom_apply]
-  rfl
+  simp only [semidirectProductAction, SemidirectProduct.congrHom_apply,
+    MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply]
 
 end MulDistribMulActionHom

@@ -35,7 +35,8 @@ finiteness of class sets or stabilizers: everything follows from the covariance 
   (`Representation.mem_levelForms_iff_levelAction`).
 * `Representation.levelFormsEquivPi`: **evaluation at representatives**. For representatives
   `c q` of the double cosets `q ∈ Γ \ G / J`, `f ↦ (f (c q))_q` is a linear equivalence from
-  `S_Γ(J, M)` onto the product of the invariants `M ^ (J ∩ (c q)⁻¹ Γ (c q))`, where the stabilizer
+  `S_Γ(J, M)` onto the product `Representation.levelFormsPi ρ Γ c` of the invariants
+  `M ^ (J ∩ (c q)⁻¹ Γ (c q))`, where the stabilizer
   `J ∩ (c q)⁻¹ Γ (c q)` of the coset `Γ * c q` is the Mackey subgroup
   `TauCeti.mackeySubgroup (c q)⁻¹ Γ J` read inside `J`. Its inverse sends
   `m` to the form with value `m q ∣ u` at `γ * c q * u`, which is independent of the
@@ -207,19 +208,24 @@ private theorem apply_eq_of_mul_mul_eq {c : G} {m : M}
 variable (c : DoubleCoset.Quotient (Γ : Set G) J → G)
   (hc : ∀ q, DoubleCoset.mk Γ J (c q) = q)
 
+variable (ρ Γ) in
+/-- The product over the double cosets `q ∈ Γ \ G / J` of the vectors of `M` fixed by the
+stabilizer `J ∩ (c q)⁻¹ Γ (c q)` of the representative `c q`, acting through the level. Evaluation
+at the representatives identifies it with the level forms (`levelFormsEquivPi`). -/
+abbrev levelFormsPi :=
+  (q : DoubleCoset.Quotient (Γ : Set G) J) →
+    invariants (ρ.comp (MonoidHom.op ((mackeySubgroup (c q)⁻¹ Γ J).subgroupOf J).subtype))
+
 /-- The function reconstructed from its values `m q` at the representatives `c q`: its value at
 `g = γ * c q * u` is `m q ∣ u`, for one chosen factorization. -/
 private noncomputable def ofPi
-    (m : (q : DoubleCoset.Quotient (Γ : Set G) J) →
-      invariants (ρ.comp (MonoidHom.op ((mackeySubgroup (c q)⁻¹ Γ J).subgroupOf J).subtype)))
-    (g : G) : M :=
+    (m : levelFormsPi ρ Γ c) (g : G) : M :=
   ρ (op (Γ.exists_eq_mul_doubleCosetRep_mul hc g).choose.2) (m (DoubleCoset.mk Γ J g))
 
 include hc in
 private theorem ofPi_eq
-    (m : (q : DoubleCoset.Quotient (Γ : Set G) J) →
-      invariants (ρ.comp (MonoidHom.op ((mackeySubgroup (c q)⁻¹ Γ J).subgroupOf J).subtype)))
-    {g : G} {q : DoubleCoset.Quotient (Γ : Set G) J} {γ : G} (hγ : γ ∈ Γ) (u : J)
+    (m : levelFormsPi ρ Γ c) {g : G} {q : DoubleCoset.Quotient (Γ : Set G) J} {γ : G} (hγ : γ ∈ Γ)
+    (u : J)
     (hg : g = γ * c q * u) :
     ofPi c hc m g = ρ (op u) (m q) := by
   have hq : DoubleCoset.mk Γ J g = q :=
@@ -249,10 +255,7 @@ over `q` of the invariants of the stabilizer `J ∩ (c q)⁻¹ Γ (c q)`, acting
 level. The inverse sends `m` to the form with value `m q ∣ u` at `γ * c q * u`
 (`levelFormsEquivPi_symm_apply`). No finiteness of the double coset space or of the stabilizers
 is needed. -/
-noncomputable def levelFormsEquivPi :
-    ρ.levelForms Γ ≃ₗ[R] ((q : DoubleCoset.Quotient (Γ : Set G) J) →
-      invariants (ρ.comp (MonoidHom.op ((mackeySubgroup (c q)⁻¹ Γ J).subgroupOf J).subtype)))
-    where
+noncomputable def levelFormsEquivPi : ρ.levelForms Γ ≃ₗ[R] levelFormsPi ρ Γ c where
   toFun := evalPi c
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
@@ -282,9 +285,7 @@ theorem coe_levelFormsEquivPi_apply (f : ρ.levelForms Γ)
 /-- The level form with prescribed values `m q` at the representatives `c q` takes the value
 `m q ∣ u` at `γ * c q * u`, whatever the factorization. -/
 theorem levelFormsEquivPi_symm_apply
-    (m : (q : DoubleCoset.Quotient (Γ : Set G) J) →
-      invariants (ρ.comp (MonoidHom.op ((mackeySubgroup (c q)⁻¹ Γ J).subgroupOf J).subtype)))
-    (q : DoubleCoset.Quotient (Γ : Set G) J) {γ : G} (hγ : γ ∈ Γ) (u : J) :
+    (m : levelFormsPi ρ Γ c) (q : DoubleCoset.Quotient (Γ : Set G) J) {γ : G} (hγ : γ ∈ Γ) (u : J) :
     ((levelFormsEquivPi ρ Γ c hc).symm m : G → M) (γ * c q * u) = ρ (op u) (m q) :=
   ofPi_eq c hc m hγ u rfl
 

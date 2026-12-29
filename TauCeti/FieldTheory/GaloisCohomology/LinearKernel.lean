@@ -81,12 +81,12 @@ theorem subsingleton_nonabelianH1_twistKer [Finite G] [FaithfulSMul G L]
     simp only [smul_mul', smul_inv', hi_smul, smul_inv_smul]
   let : TopologicalSpace (V ≃ₗ[L] V) := ⊤
   let φc : A →ₜ* (V ≃ₗ[L] V) := ⟨φ, continuous_top⟩
+  have hφc (a : A) : φc a = φ a := rfl
   have hsmulc (g : G) (a : A) : φc ((ContinuousMonoidHom.id G) g • a) = g • φc a := by
-    change φ (g • a) = g • φ a
-    exact hsmul g a
+    simp only [ContinuousMonoidHom.id_toFun, hφc, hsmul]
   let f := c.map (ContinuousMonoidHom.id G) φc hsmulc
   have hf (g : G) : f g = φ (c g) :=
-    Cocycle.map_apply (ContinuousMonoidHom.id G) φc hsmulc c g
+    (Cocycle.map_apply (ContinuousMonoidHom.id G) φc hsmulc c g).trans (hφc (c g))
   let e := hE.twistKerEquiv c
   -- The twisted kernel is the space `V` with the action twisted by `f`.
   have he (g : G) (x : Twist.ker c p hE.compatible_right) :
@@ -135,7 +135,7 @@ def nonabelianH1SemidirectProductEquiv [Finite G] [FaithfulSMul G L]
   (isGroupExtension_semidirectProduct φ).equivOfRightInverse
     (s := ⟨inr, continuous_inr⟩) (fun g m ↦ SemidirectProduct.ext
       ((smul_left φ g (inr m)).trans (smul_one g)).symm (smul_right φ g (inr m)).symm)
-    (fun _ ↦ rfl) fun _ ↦
+    (fun m ↦ SemidirectProduct.rightHom_inr m) fun _ ↦
       (isGroupExtension_semidirectProduct φ).subsingleton_nonabelianH1_twistKer
         (φ.toMonoidHom.comp rightHom)
         (fun a v ↦ (SemidirectProduct.mul_inl_mul_inv_of_comm a (ofAdd v)).trans

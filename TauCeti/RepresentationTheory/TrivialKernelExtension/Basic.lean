@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Limits.MorphismProperty
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 public import Mathlib.RepresentationTheory.Rep.Basic
+public import Mathlib.RingTheory.Ideal.Operations
 
 /-!
 # Extensions of a representation by a module with trivial action
@@ -179,6 +180,13 @@ lemma kerMap_id (E : TrivialKernelExtension k M) : kerMap (𝟙 E) = LinearMap.i
 lemma kerMap_comp (f : E ⟶ E') (g : E' ⟶ E'') : kerMap (f ≫ g) = kerMap g ∘ₗ kerMap f := by
   ext t
   simp
+
+/-- The kernel map of an isomorphism of extensions is bijective. -/
+lemma kerMap_bijective (f : E ⟶ E') [IsIso f] : Function.Bijective (kerMap f) :=
+  ⟨LinearMap.injective_of_comp_eq_id _ (kerMap (inv f))
+      (by rw [← kerMap_comp, IsIso.hom_inv_id, kerMap_id]),
+    LinearMap.surjective_of_comp_eq_id (kerMap (inv f)) _
+      (by rw [← kerMap_comp, IsIso.inv_hom_id, kerMap_id])⟩
 
 section Split
 
@@ -379,6 +387,16 @@ lemma ρ_apply_eq (g : G) (v : E.left) :
   obtain ⟨x, rfl⟩ := E.prodEquiv.surjective v
   rw [ρ_prodEquiv, toKer_prodEquiv]
   simp
+
+/-- If `g` acts trivially on `V ⧸ J V`, the values of the cocycle at `g` lie in `J T`. -/
+lemma cocycle_mem_smul_top (J : Ideal k) {g : G}
+    (hg : ∀ v, E.left.ρ g v - v ∈ (J • ⊤ : Submodule k E.left.V)) (m : M.V) :
+    E.cocycle g m ∈ (J • ⊤ : Submodule k (ker E.toTrivialKernelExtension)) := by
+  have h : E.toKer (E.left.ρ g (E.s m) - E.s m) = E.cocycle g m := by
+    ext
+    simp [Rep.hom_comm_apply]
+  rw [← h]
+  exact Submodule.smul_top_le_comap_smul_top J E.toKer (hg (E.s m))
 
 end Cocycle
 

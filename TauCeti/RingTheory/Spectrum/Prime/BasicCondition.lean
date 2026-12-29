@@ -78,9 +78,11 @@ open PrimeSpectrum Topology
 
 namespace TauCeti
 
-/-- A condition given by vanishing on an ideal and nonvanishing of one coefficient. -/
+/-- A condition on the primes of `A` given by the vanishing of the elements of an ideal and the
+nonvanishing of one element. -/
 structure BasicCondition (A : Type*) [CommRing A] where
-  /-- The ideal of the elements that vanish on the condition. -/
+  /-- An ideal of elements required to vanish on the condition. It may be smaller than the ideal of
+  all elements that vanish on the carrier. -/
   equations : Ideal A
   /-- The element that does not vanish on the condition. -/
   inequation : A

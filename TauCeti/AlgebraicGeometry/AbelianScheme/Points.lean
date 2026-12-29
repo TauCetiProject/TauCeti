@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Product
 public import Mathlib.Algebra.Category.Grp.EquivalenceGroupAddGroup
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 
 /-!
 # Abelian schemes as presheaves of groups of points
@@ -30,6 +31,8 @@ goes to the tuple of its projections (`powPointsIso`).
   points.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.powPointsIso`: the points of the fibre power `Aⁿ` are
   the `n`-tuples of points of `A`.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.powLift`: the point of `Aⁿ` with given projections, which
+  determine it by `TauCeti.AlgebraicGeometry.AbelianScheme.pow_hom_ext`.
 
 ## Main results
 
@@ -196,6 +199,45 @@ theorem toMul_powPointsIso_hom_app_apply (A : AbelianScheme S) {n : ℕ} (T : (O
           ((ih (.ofMul (Additive.toMul x ≫ snd A.toOver (A.pow n).toOver)) j).trans
             ((Category.assoc _ _ _).trans
               (congrArg (Additive.toMul x ≫ ·) (toOverHom_powProj_succ A j).symm)))
+
+section PowLift
+
+variable {A : AbelianScheme S} {n : ℕ}
+
+/-- Points of `Aⁿ` are determined by their projections. -/
+theorem pow_hom_ext {T : Over S} {x y : T ⟶ (A.pow n).toOver}
+    (h : ∀ i, x ≫ toOverHom (A.powProj i) = y ≫ toOverHom (A.powProj i)) : x = y := by
+  refine Additive.ofMul.injective (((powPointsIso A n).app (op T)).addGroupIsoToAddEquiv.injective
+    (funext fun i ↦ Additive.toMul.injective ?_))
+  exact (toMul_powPointsIso_hom_app_apply A (op T) (.ofMul x) i).trans
+    ((h i).trans (toMul_powPointsIso_hom_app_apply A (op T) (.ofMul y) i).symm)
+
+/-- The point of `Aⁿ` with the given `n` projections. -/
+noncomputable def powLift {T : Over S} (x : Fin n → (T ⟶ A.toOver)) : T ⟶ (A.pow n).toOver :=
+  Additive.toMul (((powPointsIso A n).app (op T)).addGroupIsoToAddEquiv.symm
+    fun i ↦ Additive.ofMul (x i))
+
+@[reassoc (attr := simp)]
+theorem powLift_powProj {T : Over S} (x : Fin n → (T ⟶ A.toOver)) (i : Fin n) :
+    powLift x ≫ toOverHom (A.powProj i) = x i :=
+  (toMul_powPointsIso_hom_app_apply A (op T) (.ofMul (powLift x)) i).symm.trans
+    (congrArg Additive.toMul (congrFun
+      (((powPointsIso A n).app (op T)).addGroupIsoToAddEquiv.apply_symm_apply
+        fun i ↦ Additive.ofMul (x i)) i))
+
+/-- A tuple of homomorphisms from a monoid scheme gives a homomorphism to `Aⁿ`. -/
+instance isMonHom_powLift {G : Over S} [MonObj G] (x : Fin n → (G ⟶ A.toOver))
+    [∀ i, IsMonHom (x i)] : IsMonHom (powLift x) :=
+  (isMonHom_iff_forall_one_comp_mul_comp _).2 fun T ↦
+    ⟨pow_hom_ext fun i ↦ by simp [MonObj.one_comp],
+      fun y z ↦ pow_hom_ext fun i ↦ by simp [MonObj.mul_comp]⟩
+
+/-- The powers of a commutative abelian scheme are commutative. -/
+instance isCommMonObj_pow [IsCommMonObj A.toOver] : IsCommMonObj (A.pow n).toOver :=
+  (isCommMonObj_iff_isMulCommutative _).2 fun T ↦ ⟨⟨fun x y ↦ pow_hom_ext fun i ↦ by
+    simp [MonObj.mul_comp, mul_comm]⟩⟩
+
+end PowLift
 
 /-- **The `n`-tuples of points of an abelian scheme are represented by an abelian scheme**, the
 `n`-fold fibre power. -/

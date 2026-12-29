@@ -49,6 +49,9 @@ supported symplectic isotopy.
 
 * `TauCeti.finiteDimensional_compactlySupportedDeRhamCohomology_of_orientation`: on an oriented
   manifold, `H^l_c(M)` is finite-dimensional when `H^k_dR(M)` is, for `k + l = dim M`.
+* `TauCeti.compactlySupportedDeRhamCohomology.exists_monotone_opens_finiteDimensional`: an oriented
+  `σ`-compact manifold is exhausted by an increasing sequence of relatively compact open subsets
+  with finite-dimensional compactly supported cohomology.
 * `TauCeti.compactlySupportedDeRhamCohomology.spanSupportedIn`: the span of the classes of the
   compactly supported closed forms supported in a set `K`, the smallest subspace containing them
   (`TauCeti.compactlySupportedDeRhamCohomology.spanSupportedIn_le_iff`).
@@ -94,6 +97,34 @@ namespace compactlySupportedDeRhamCohomology
 
 variable [I.Boundaryless]
 
+/-- **An exhaustion with finite-dimensional compactly supported cohomology.** An oriented
+boundaryless Hausdorff `σ`-compact manifold is the union of an increasing sequence of relatively
+compact open subsets whose compactly supported cohomology is finite-dimensional in every degree.
+With `TauCeti.compactlySupportedDeRhamCohomology.directLimitEquiv`, this presents `H^l_c(M)`, which
+need not be finite-dimensional, as the direct limit of a sequence of finite-dimensional spaces. -/
+theorem exists_monotone_opens_finiteDimensional [SigmaCompactSpace M] {n : ℕ}
+    (o : Manifold.Orientation I M (Fin n)) :
+    ∃ W : ℕ → Opens M, Monotone W ∧ (∀ i, IsCompact (closure (W i : Set M))) ∧
+      ⨆ i, W i = ⊤ ∧
+      ∀ i l, FiniteDimensional ℝ (compactlySupportedDeRhamCohomology I (W i) l) := by
+  obtain ⟨W, hmono, hcompact, hW, hfin⟩ :=
+    exists_monotone_opens_finiteDimensional_deRhamCohomology (I := I) (M := M)
+  refine ⟨W, hmono, hcompact, eq_top_iff.2 fun x _ ↦ ?_, fun i l ↦ ?_⟩
+  · obtain ⟨i, hi⟩ := hW {x} isCompact_singleton
+    exact Opens.mem_iSup.2 ⟨i, hi rfl⟩
+  have hn : n = Module.finrank ℝ E := (Fintype.card_fin n).symm.trans o.card_eq
+  rcases le_or_gt l n with hl | hl
+  · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hl
+    have : SecondCountableTopology H := I.secondCountableTopology
+    have : SecondCountableTopology M := ChartedSpace.secondCountable_of_sigmaCompact H M
+    have : LocallyCompactSpace H := I.locallyCompactSpace
+    have : LocallyCompactSpace (W i) := ChartedSpace.locallyCompactSpace H (W i)
+    have := hfin i m
+    exact finiteDimensional_compactlySupportedDeRhamCohomology_of_orientation (o.restrict (W i))
+  · have := subsingleton_compactlySupportedDeRhamCohomology_of_finrank_lt (I := I) (W i)
+      (hn ▸ hl)
+    infer_instance
+
 /-- On an oriented boundaryless Hausdorff manifold of dimension `k + l`, the classes of the
 compactly supported closed `l`-forms supported in a compact set `K` lie in the image of `H^l_c(W)`
 for an open neighbourhood `W` of `K` with finite-dimensional de Rham cohomology, which is
@@ -103,7 +134,8 @@ private theorem exists_finiteDimensional_mk_mem_of_orientation
     ∃ V : Submodule ℝ (compactlySupportedDeRhamCohomology I M l), FiniteDimensional ℝ V ∧
       ∀ φ : compactlySupportedClosedForms I M l,
         _root_.tsupport (α := E [⋀^Fin l]→L[ℝ] ℝ) φ.val.val ⊆ K → mk I l φ ∈ V := by
-  obtain ⟨W, hKW, hW, hWfin⟩ := exists_opens_finiteDimensional_deRhamCohomology (I := I) hK
+  obtain ⟨W, hKW, -, hW, hWfin⟩ := exists_opens_finiteDimensional_deRhamCohomology (I := I) hK
+    (V := ⊤) (subset_univ K)
   have : LocallyCompactSpace H := I.locallyCompactSpace
   have : LocallyCompactSpace W := ChartedSpace.locallyCompactSpace H W
   have := hWfin k

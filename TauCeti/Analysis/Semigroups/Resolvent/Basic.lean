@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Analysis.Semigroups.Generator.Basic
 public import TauCeti.Analysis.Semigroups.ExponentialShift
+import TauCeti.Analysis.LaplaceTransform.Real
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.MeasureTheory.Integral.Exp.Decay
-import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 public import Mathlib.MeasureTheory.Integral.ExpDecay
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
@@ -177,35 +177,15 @@ private theorem StronglyContinuousSemigroup.resolvent_shift_identity
       (Real.exp (lambda * h) - 1) • S.resolvent hb lambda hlam x -
       Real.exp (lambda * h) •
         ∫ u in Set.Ioc 0 h, Real.exp (-(lambda * u)) • S.realOperator u x := by
-  set Rlx := S.resolvent hb lambda hlam x
-  set f := fun t ↦ Real.exp (-(lambda * t)) • S.realOperator t x
-  have hRlx : Rlx = ∫ t in Set.Ioi 0, f t := S.resolvent_apply hb lambda hlam x
-  have h_push : S.realOperator h Rlx = Real.exp (lambda * h) • ∫ u in Set.Ioi h, f u := by
-    rw [hRlx, ← ContinuousLinearMap.integral_comp_comm _
-      (S.integrableOn_resolvent_integrand hb lambda hlam x).integrable]
-    have h_eq : ∀ t ∈ Set.Ioi (0 : ℝ),
-        (S.realOperator h) (f t) = Real.exp (lambda * h) • f (t + h) := by
-      intro t ht
-      simp only [f, ContinuousLinearMap.map_smul]
-      rw [← S.realOperator_add_apply h t hh (Set.mem_Ioi.mp ht).le, add_comm]
-      symm
-      rw [← mul_smul, ← Real.exp_add]
-      congr 1
-      ring_nf
-    rw [MeasureTheory.setIntegral_congr_fun measurableSet_Ioi h_eq]
-    rw [integral_smul (μ := volume.restrict (Set.Ioi (0 : ℝ)))]
-    congr 1
-    rw [integral_comp_add_right_Ioi, zero_add]
-  -- Step 2: split `∫_{Ioi h} = Rlx - ∫_{Ioc 0 h} f`
-  have h_split : ∫ u in Set.Ioi h, f u = Rlx - ∫ u in Set.Ioc 0 h, f u := by
-    have hint : IntegrableOn f (Set.Ioi 0) := S.integrableOn_resolvent_integrand hb lambda hlam x
-    have hsplit := intervalIntegral.integral_interval_add_Ioi hint
-      (hint.mono_set (Set.Ioi_subset_Ioi hh))
-    rw [intervalIntegral.integral_of_le hh] at hsplit
-    rw [hRlx, ← hsplit]
-    abel
-  -- Step 3: combine into the key identity
-  rw [h_push, h_split]
+  have hint := S.integrableOn_resolvent_integrand hb lambda hlam x
+  -- Push `S(h)` inside the integral, then apply the advance rule to `t ↦ S(t) x`.
+  have h_push : S.realOperator h (S.resolvent hb lambda hlam x) =
+      ∫ t in Set.Ioi 0, Real.exp (-(lambda * t)) • S.realOperator (t + h) x := by
+    rw [S.resolvent_apply, ← ContinuousLinearMap.integral_comp_comm _ hint.integrable]
+    refine MeasureTheory.setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
+    rw [ContinuousLinearMap.map_smul, ← S.realOperator_add_apply h t hh ht.le, add_comm h t]
+  rw [h_push, integral_exp_neg_mul_smul_comp_add_right (f := fun t ↦ S.realOperator t x) hh hint,
+    intervalIntegral.integral_of_le hh, ← S.resolvent_apply hb lambda hlam x]
   simp only [smul_sub, sub_smul, one_smul]
   abel
 

@@ -519,7 +519,7 @@ where `A` and `G` are `C¹` and `A(·, w)` does not vanish there, then the expre
 `(-(f + F') A(·, w) - G (∂ₜA + ∂ᵤA w')(·, w)) / A(·, w)²`, which is the derivative of
 `G / A(·, w)` when `G' = -(f + F')`, is `α`-Hölder on `[x₀, x₁]`, provided `f`, `F'` and the
 derivative of `A` near the graph of `w` are. -/
-private theorem exists_holderOnWith_div_sq (hx : x₀ ≤ x₁) (hα₀ : 0 < α) (hα₁ : α ≤ 1)
+private theorem exists_holderOnWith_div_sq (hx : x₀ ≤ x₁) (hα₁ : α ≤ 1)
     (hA : ContDiff ℝ 1 (Function.uncurry A))
     (hDA : ∀ R, ∃ C, HolderOnWith C α (fderiv ℝ (Function.uncurry A)) (Icc x₀ x₁ ×ˢ Icc (-R) R))
     {w G : ℝ → ℝ} (hw : ContDiff ℝ 1 w) (hG : ContDiff ℝ 1 G)
@@ -539,8 +539,8 @@ private theorem exists_holderOnWith_div_sq (hx : x₀ ≤ x₁) (hα₀ : 0 < α
   obtain ⟨t₀, ht₀, hmin⟩ := hs.exists_isMinOn (nonempty_Icc.2 hx) hb.continuous.norm.continuousOn
   have hHinv := hHb.inv₀ (m := ‖A t₀ (w t₀)‖₊) (nnNorm_pos.2 (hb0 t₀ ht₀)) fun t ht => hmin ht
   -- `w' = G / A(·, w)` is Hölder.
-  obtain ⟨Cw, hHw⟩ := (ContinuousLinearMap.mul ℝ ℝ).exists_holderOnWith_comp₂_of_isCompact hs hα₀
-    hHG hHinv
+  obtain ⟨Cw, hHw⟩ := (ContinuousLinearMap.mul ℝ ℝ).exists_holderOnWith_comp₂_of_isBounded
+    hs.isBounded hHG hHinv
   have hHw' : HolderOnWith Cw α (deriv w) s :=
     hHw.congr fun t ht => by simp [hwG t ht, div_eq_mul_inv]
   -- The derivative `(∂ₜA + ∂ᵤA w')(·, w)` of `A(·, w)` is Hölder.
@@ -554,17 +554,17 @@ private theorem exists_holderOnWith_div_sq (hx : x₀ ≤ x₁) (hα₀ : 0 < α
       rw [Prod.dist_eq, dist_self, max_eq_right dist_nonneg]
       exact hHw'.dist_le hx hy
   obtain ⟨Cd, hHd⟩ :=
-    (ContinuousLinearMap.id ℝ ((ℝ × ℝ) →L[ℝ] ℝ)).exists_holderOnWith_comp₂_of_isCompact hs hα₀
-      hHDA hHv
+    (ContinuousLinearMap.id ℝ ((ℝ × ℝ) →L[ℝ] ℝ)).exists_holderOnWith_comp₂_of_isBounded
+      hs.isBounded hHDA hHv
   -- Assemble the numerator and divide by `A(·, w)²`.
-  obtain ⟨C₁, hH₁⟩ := (-ContinuousLinearMap.mul ℝ ℝ).exists_holderOnWith_comp₂_of_isCompact hs hα₀
-    (hf.add hDF) hHb
-  obtain ⟨C₂, hH₂⟩ := (ContinuousLinearMap.mul ℝ ℝ).exists_holderOnWith_comp₂_of_isCompact hs hα₀
-    hHG hHd
-  obtain ⟨C₃, hH₃⟩ := (ContinuousLinearMap.mul ℝ ℝ).exists_holderOnWith_comp₂_of_isCompact hs hα₀
-    hHinv hHinv
-  obtain ⟨C, hH⟩ := (ContinuousLinearMap.mul ℝ ℝ).exists_holderOnWith_comp₂_of_isCompact hs hα₀
-    (hH₁.sub hH₂) hH₃
+  obtain ⟨C₁, hH₁⟩ := (-ContinuousLinearMap.mul ℝ ℝ).exists_holderOnWith_comp₂_of_isBounded
+    hs.isBounded (hf.add hDF) hHb
+  obtain ⟨C₂, hH₂⟩ := (ContinuousLinearMap.mul ℝ ℝ).exists_holderOnWith_comp₂_of_isBounded
+    hs.isBounded hHG hHd
+  obtain ⟨C₃, hH₃⟩ := (ContinuousLinearMap.mul ℝ ℝ).exists_holderOnWith_comp₂_of_isBounded
+    hs.isBounded hHinv hHinv
+  obtain ⟨C, hH⟩ := (ContinuousLinearMap.mul ℝ ℝ).exists_holderOnWith_comp₂_of_isBounded
+    hs.isBounded (hH₁.sub hH₂) hH₃
   refine ⟨C, hH.congr fun t _ => ?_⟩
   simp only [neg_apply, ContinuousLinearMap.mul_apply', Pi.add_apply,
     Pi.sub_apply, ContinuousLinearMap.id_apply, Function.comp_apply]
@@ -651,7 +651,7 @@ theorem exists_contDiff_eq_intervalRepresentativeL_and_holderWith_deriv_deriv (h
   -- On `(x₀, x₁)`, `w₁' = G / A(·, w₁)` has the derivative `h`, which is Hölder on `[x₀, x₁]`.
   set h : ℝ → ℝ := fun t => (-(f t + deriv F t) * A t (w₁ t) -
     G t * fderiv ℝ (Function.uncurry A) (t, w₁ t) (1, deriv w₁ t)) / A t (w₁ t) ^ 2
-  obtain ⟨C, hH⟩ := exists_holderOnWith_div_sq hx.le hα₀ hα₁ hA hDA hw₁ hGc hb0 hw₁G hf hDF
+  obtain ⟨C, hH⟩ := exists_holderOnWith_div_sq hx.le hα₁ hA hDA hw₁ hGc hb0 hw₁G hf hDF
   have hderiv : ∀ t ∈ Ioo x₀ x₁, HasDerivAt (deriv w₁) (h t) t := fun t ht => by
     have hb : HasDerivAt (fun s => A s (w₁ s))
         (fderiv ℝ (Function.uncurry A) (t, w₁ t) (1, deriv w₁ t)) t :=

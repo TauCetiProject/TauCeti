@@ -30,17 +30,10 @@ instance [TopologicalSpace G] [TopologicalSpace V] [TopologicalSpace M] [Continu
     [ContinuousSMul G M] : ContinuousSMul G (Multiplicative V ⋊[φ.toMulAut] M) where
   continuous_smul := by
     refine continuous_iff.2 ⟨?_, ?_⟩
-    · have h : Continuous (fun x : G × (Multiplicative V ⋊[φ.toMulAut] M) ↦
-          Multiplicative.ofAdd (x.1 • x.2.left.toAdd)) :=
-        continuous_ofAdd.comp (continuous_smul.comp
-          (continuous_fst.prodMk (continuous_toAdd.comp (continuous_left.comp continuous_snd))))
-      exact h.congr fun x ↦ by
-        rw [smul_left]
-        apply Multiplicative.toAdd.injective
-        rw [toAdd_ofAdd, Multiplicative.toAdd_smul]
-    · have h : Continuous (fun x : G × (Multiplicative V ⋊[φ.toMulAut] M) ↦
-          x.1 • x.2.right) :=
-        continuous_smul.comp (continuous_fst.prodMk (continuous_right.comp continuous_snd))
-      exact h.congr fun x ↦ (smul_right φ x.1 x.2).symm
+    · simp only [smul_left]
+      exact (Multiplicative.continuousSMul (M := G) (A := V)).continuous_smul.comp
+        (continuous_fst.prodMk (continuous_left.comp continuous_snd))
+    · simp only [smul_right]
+      exact continuous_fst.smul (continuous_right.comp continuous_snd)
 
 end MulDistribMulActionHom

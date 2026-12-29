@@ -6,13 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Crystal.Basis.Crystal
+public import TauCeti.RepresentationTheory.Crystal.Kashiwara.String.Basic
 
 /-!
 # Strict isomorphisms between the crystals of crystal bases
 
 A crystal basis gives a crystal (`TauCeti.IsCrystalBasis.crystal`). This file constructs strict
 isomorphisms between such crystals. The two crystal bases may belong to different vector spaces,
-operators and local rings.
+operators and local rings. For a Cartan datum with one simple root, it also identifies the crystal
+of a crystal basis that is a single string `v 0, …, v n` with the crystal `B(n)`, if the weight of
+`v 0` has pairing `n` with the simple coroot `h`: `⟨wt (v 0), h⟩ = n`.
 
 ## Main definitions
 
@@ -20,6 +23,8 @@ operators and local rings.
   and the relation `Fᵢ b ≡ b'` is a strict isomorphism of the crystals.
 * `TauCeti.IsCrystalBasis.strictIsoOfCongr`: two crystal bases of the same lattice with the same
   classes have strictly isomorphic crystals.
+* `TauCeti.IsCrystalBasis.strictIsoOfString`: the crystal of a crystal basis `{v 0, …, v n}` that is
+  a string with `⟨wt (v 0), h⟩ = n` is `TauCeti.KashiwaraCrystal.string`.
 
 ## Main results
 
@@ -164,5 +169,42 @@ theorem sub_strictIsoOfCongr_mem (b : B) :
     (b : V) - h.strictIsoOfCongr hP hE hnil h₁ hB b ∈ maximalIdeal O • L := by
   rw [strictIsoOfCongr, strictIso_apply]
   exact h.sub_equivOfCongr_mem h₁ hB b
+
+/-! ### A crystal basis that is a string -/
+
+section String
+
+variable {μ : X} {n : ℕ} {v : ℕ → V}
+  (hs : IsCrystalBasis F E P L (Set.range fun k : Fin (n + 1) => v k))
+
+variable [Unique ι] (hv : IsOperatorString (F default) (E default) v n) (h₀ : v 0 ∈ P μ)
+
+/-- **The crystal of a string.** Let `{v 0, …, v n}` be a crystal basis that is a string, for a
+Cartan datum with one simple root, and let `v 0` have weight `μ` with `⟨μ, h⟩ = n`. Then `k ↦ v k`
+is a strict isomorphism from the crystal `B(n)`, with highest weight `μ`, to the crystal of the
+basis. -/
+def strictIsoOfString (hμ : D.pairing μ (D.coroot default) = n) :
+    KashiwaraCrystal.StrictIso (KashiwaraCrystal.string D μ hμ)
+      (hs.crystal hP hE fun i _ hb => exists_pow_E_mem_of_isOperatorString
+        (Subsingleton.elim default i ▸ hv) (Set.range_comp_subset_range _ v hb)) :=
+  (KashiwaraCrystal.isSeminormal_string D μ hμ).isUpperSeminormal.strictIso
+    (hs.isUpperSeminormal_crystal hP hE _)
+    (.ofInjective _ (hv.injective fun h0 => hs.notMem_smul ⟨0, rfl⟩ (by simp [h0])))
+    (fun k => by
+      rw [KashiwaraCrystal.string_wt]
+      exact hs.crystal_wt_eq hP hE _ <| hs.mem_of_isOperatorString hP hv
+        (fun m hm => ⟨⟨m, Nat.lt_succ_of_le hm⟩, rfl⟩) (hE default) h₀ k)
+    fun i k => by
+      obtain rfl := Subsingleton.elim i default
+      induction k using Fin.cases with
+      | zero => simp [hv.right_apply_zero]
+      | succ k => simp [hv.right_apply_succ k k.isLt]
+
+@[simp]
+theorem coe_strictIsoOfString_apply (hμ : D.pairing μ (D.coroot default) = n) (k : Fin (n + 1)) :
+    (hs.strictIsoOfString hP hE hv h₀ hμ k : V) = v k := by
+  simp [strictIsoOfString]
+
+end String
 
 end TauCeti.IsCrystalBasis

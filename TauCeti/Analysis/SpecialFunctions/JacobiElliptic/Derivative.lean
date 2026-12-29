@@ -26,17 +26,27 @@ and hence (DLMF 22.13.1–22.13.3, 22.13.13)
 The second-order equation holds at every `u`: at a zero of `θ_n` both sides take Lean's junk
 value `0`, since `sn'` is not differentiable there.
 
-The derivatives are quotient-rule consequences of three identities between Neville's theta
-functions that hold at every `u`, zeros included:
+The other nine Glaisher functions `pq = θ_p/θ_q` are differentiated where their own denominator
+does not vanish (DLMF Table 22.13.1):
+
+* where `θ_s(u|τ) ≠ 0`: `ns' = -cs ds`, `ds' = -cs ns`, `cs' = -ns ds`;
+* where `θ_c(u|τ) ≠ 0`: `nc' = sc dc`, `sc' = dc nc`, `dc' = k'² sc nc`;
+* where `θ_d(u|τ) ≠ 0`: `nd' = k² sd cd`, `sd' = cd nd`, `cd' = -k'² sd nd`.
+
+The derivatives are quotient-rule consequences of six identities between Neville's theta
+functions, one for each pair of letters, that hold at every `u`, zeros included:
 
   `θ_c' θ_n - θ_c θ_n' = -θ_s θ_d`,  `θ_s' θ_n - θ_s θ_n' = θ_c θ_d`,
-  `θ_d' θ_n - θ_d θ_n' = -k² θ_s θ_c`.
+  `θ_d' θ_n - θ_d θ_n' = -k² θ_s θ_c`,  `θ_s' θ_d - θ_s θ_d' = θ_c θ_n`,
+  `θ_d' θ_c - θ_d θ_c' = k'² θ_s θ_n`,  `θ_s' θ_c - θ_s θ_c' = θ_d θ_n`.
 
 The first is `TauCeti.deriv_jacobiThetaTwo_mul_jacobiThetaFour_sub` at `ζ = u/θ₃²(0|τ)`. Its
-translate by the quarter period `K` is `θ_s' θ_d - θ_s θ_d' = θ_c θ_n`. The other two follow from
-these and the derivatives of the quadratic relations `θ_s² + θ_c² = θ_n²` and
-`θ_d² + k² θ_s² = θ_n²`: these determine the second identity after multiplication by `θ_s` and
-the third after multiplication by `θ_d`, and `θ_s` and `θ_d` have no common zero.
+translate by the quarter period `K` is the fourth. The second and third follow from these and the
+derivatives of the quadratic relations `θ_s² + θ_c² = θ_n²` and `θ_d² + k² θ_s² = θ_n²`: these
+determine the second identity after multiplication by `θ_s` and the third after multiplication by
+`θ_d`, and `θ_s` and `θ_d` have no common zero. The fifth is the translate of the second by `K`.
+The sixth follows from the other identities and `θ_s² + θ_c² = θ_n²` after multiplication by `θ_n`
+and, at a zero of `θ_n`, after multiplication by `θ_d`.
 
 ## Main results
 
@@ -47,8 +57,13 @@ the third after multiplication by `θ_d`, and `θ_s` and `θ_d` have no common z
 * `TauCeti.deriv_deriv_jacobiSnTau`: the second-order differential equation of `sn`.
 * `TauCeti.deriv_nevilleTheta_s_mul_nevilleTheta_n_sub`,
   `TauCeti.deriv_nevilleTheta_c_mul_nevilleTheta_n_sub`,
-  `TauCeti.deriv_nevilleTheta_d_mul_nevilleTheta_n_sub`: the three identities between Neville's
-  theta functions.
+  `TauCeti.deriv_nevilleTheta_d_mul_nevilleTheta_n_sub`,
+  `TauCeti.deriv_nevilleTheta_s_mul_nevilleTheta_d_sub`,
+  `TauCeti.deriv_nevilleTheta_s_mul_nevilleTheta_c_sub`,
+  `TauCeti.deriv_nevilleTheta_d_mul_nevilleTheta_c_sub`: the six identities between
+  Neville's theta functions and their derivatives.
+* `TauCeti.hasDerivAt_jacobiGlaisherTau_n_s`, …, `TauCeti.hasDerivAt_jacobiGlaisherTau_c_s`:
+  the derivatives of the other nine Glaisher functions, `pq'` being given where `θ_q(u|τ) ≠ 0`.
 
 ## References
 
@@ -186,6 +201,62 @@ theorem deriv_nevilleTheta_d_mul_nevilleTheta_n_sub (τ u : ℂ) :
     linear_combination nevilleTheta .d τ u * f₃ - nevilleTheta .n τ u * f₂ +
       nevilleTheta .c τ u * r
 
+/-- For all `u` and `τ`, with `k' = thetaComplModulus τ`,
+`θ_d'(u|τ) θ_c(u|τ) - θ_d(u|τ) θ_c'(u|τ) = k'² θ_s(u|τ) θ_n(u|τ)`, the primes being derivatives
+in `u`: the translate of `TauCeti.deriv_nevilleTheta_s_mul_nevilleTheta_n_sub` by the quarter
+period `K`. For `τ.im ≤ 0` both sides are `0`. -/
+theorem deriv_nevilleTheta_d_mul_nevilleTheta_c_sub (τ u : ℂ) :
+    deriv (nevilleTheta .d τ) u * nevilleTheta .c τ u -
+        nevilleTheta .d τ u * deriv (nevilleTheta .c τ) u =
+      thetaComplModulus τ ^ 2 * nevilleTheta .s τ u * nevilleTheta .n τ u := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · have h0 : ∀ p, nevilleTheta p τ = fun _ ↦ 0 := fun p ↦ funext (nevilleTheta_undef p hτ)
+    simp [h0]
+  have h3 := jacobiThetaThree_zero_ne_zero hτ
+  have h4 := jacobiThetaFour_zero_ne_zero hτ
+  have key := deriv_nevilleTheta_s_mul_nevilleTheta_n_sub τ (u + jacobiK τ)
+  rw [← deriv_comp_add_const, ← deriv_comp_add_const, funext (nevilleTheta_s_add_jacobiK τ),
+    funext (nevilleTheta_n_add_jacobiK τ), deriv_const_mul_field, deriv_const_mul_field,
+    nevilleTheta_c_add_jacobiK, nevilleTheta_n_add_jacobiK, nevilleTheta_s_add_jacobiK,
+    nevilleTheta_d_add_jacobiK] at key
+  rw [thetaComplModulus_def]
+  field_simp at key ⊢
+  linear_combination -key
+
+/-- For all `u` and `τ`, `θ_s'(u|τ) θ_c(u|τ) - θ_s(u|τ) θ_c'(u|τ) = θ_d(u|τ) θ_n(u|τ)`, the
+primes being derivatives in `u`. For `τ.im ≤ 0` both sides are `0`. -/
+theorem deriv_nevilleTheta_s_mul_nevilleTheta_c_sub (τ u : ℂ) :
+    deriv (nevilleTheta .s τ) u * nevilleTheta .c τ u -
+        nevilleTheta .s τ u * deriv (nevilleTheta .c τ) u =
+      nevilleTheta .d τ u * nevilleTheta .n τ u := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · have h0 : ∀ p, nevilleTheta p τ = fun _ ↦ 0 := fun p ↦ funext (nevilleTheta_undef p hτ)
+    simp [h0]
+  have r := nevilleTheta_sq_add_sq τ u
+  rw [← sub_eq_zero]
+  -- the difference vanishes after multiplication by `θ_n`, and by `θ_d` at a zero of `θ_n`
+  rcases eq_or_ne (nevilleTheta .n τ u) 0 with h | h
+  · refine (mul_eq_zero.1 ?_).resolve_left
+      (nevilleTheta_ne_zero_of_eq_zero hτ (q := .d) (by decide) h)
+    linear_combination
+      nevilleTheta .c τ u * deriv_nevilleTheta_s_mul_nevilleTheta_d_sub τ u +
+      nevilleTheta .s τ u * deriv_nevilleTheta_d_mul_nevilleTheta_c_sub τ u +
+      (nevilleTheta .c τ u ^ 2 + thetaComplModulus τ ^ 2 * nevilleTheta .s τ u ^ 2 -
+        nevilleTheta .d τ u ^ 2) * h
+  · refine (mul_eq_zero.1 ?_).resolve_left h
+    linear_combination
+      nevilleTheta .c τ u * deriv_nevilleTheta_s_mul_nevilleTheta_n_sub τ u -
+      nevilleTheta .s τ u * deriv_nevilleTheta_c_mul_nevilleTheta_n_sub τ u +
+      nevilleTheta .d τ u * r.1
+
+/-- Exchanging the two letters changes the sign of `θ_p' θ_q - θ_p θ_q'`. -/
+private theorem deriv_nevilleTheta_mul_sub_swap (p q : JacobiLetter) (τ u : ℂ) :
+    deriv (nevilleTheta q τ) u * nevilleTheta p τ u -
+        nevilleTheta q τ u * deriv (nevilleTheta p τ) u =
+      -(deriv (nevilleTheta p τ) u * nevilleTheta q τ u -
+        nevilleTheta p τ u * deriv (nevilleTheta q τ) u) := by
+  ring
+
 /-! ### The derivatives of `sn`, `cn`, `dn` -/
 
 /-- `sn' = cn dn` where `θ_n(u|τ) ≠ 0` (DLMF Table 22.13.1). -/
@@ -210,6 +281,93 @@ theorem hasDerivAt_jacobiDnTau {τ u : ℂ} (hu : nevilleTheta .n τ u ≠ 0) :
       (-(thetaModulus τ ^ 2 * jacobiSnTau τ u * jacobiCnTau τ u)) u := by
   refine (hasDerivAt_jacobiGlaisherTau .d .n hu).congr_deriv ?_
   rw [deriv_nevilleTheta_d_mul_nevilleTheta_n_sub]
+  simp only [jacobiGlaisherTau_def]
+  field_simp
+
+/-- `ns' = -cs ds` where `θ_s(u|τ) ≠ 0` (DLMF Table 22.13.1). -/
+theorem hasDerivAt_jacobiGlaisherTau_n_s {τ u : ℂ} (hu : nevilleTheta .s τ u ≠ 0) :
+    HasDerivAt (jacobiGlaisherTau .n .s τ)
+      (-(jacobiGlaisherTau .c .s τ u * jacobiGlaisherTau .d .s τ u)) u := by
+  refine (hasDerivAt_jacobiGlaisherTau .n .s hu).congr_deriv ?_
+  rw [deriv_nevilleTheta_mul_sub_swap .s .n, deriv_nevilleTheta_s_mul_nevilleTheta_n_sub]
+  simp only [jacobiGlaisherTau_def]
+  field_simp
+
+/-- `nc' = sc dc` where `θ_c(u|τ) ≠ 0` (DLMF Table 22.13.1). -/
+theorem hasDerivAt_jacobiGlaisherTau_n_c {τ u : ℂ} (hu : nevilleTheta .c τ u ≠ 0) :
+    HasDerivAt (jacobiGlaisherTau .n .c τ)
+      (jacobiGlaisherTau .s .c τ u * jacobiGlaisherTau .d .c τ u) u := by
+  refine (hasDerivAt_jacobiGlaisherTau .n .c hu).congr_deriv ?_
+  rw [deriv_nevilleTheta_mul_sub_swap .c .n, deriv_nevilleTheta_c_mul_nevilleTheta_n_sub,
+    neg_neg]
+  simp only [jacobiGlaisherTau_def]
+  field_simp
+
+/-- `nd' = k² sd cd` where `θ_d(u|τ) ≠ 0`, with `k = thetaModulus τ` (DLMF Table 22.13.1). -/
+theorem hasDerivAt_jacobiGlaisherTau_n_d {τ u : ℂ} (hu : nevilleTheta .d τ u ≠ 0) :
+    HasDerivAt (jacobiGlaisherTau .n .d τ)
+      (thetaModulus τ ^ 2 * jacobiGlaisherTau .s .d τ u * jacobiGlaisherTau .c .d τ u) u := by
+  refine (hasDerivAt_jacobiGlaisherTau .n .d hu).congr_deriv ?_
+  rw [deriv_nevilleTheta_mul_sub_swap .d .n, deriv_nevilleTheta_d_mul_nevilleTheta_n_sub,
+    neg_neg]
+  simp only [jacobiGlaisherTau_def]
+  field_simp
+
+/-- `cd' = -k'² sd nd` where `θ_d(u|τ) ≠ 0`, with `k' = thetaComplModulus τ`
+(DLMF Table 22.13.1). -/
+theorem hasDerivAt_jacobiGlaisherTau_c_d {τ u : ℂ} (hu : nevilleTheta .d τ u ≠ 0) :
+    HasDerivAt (jacobiGlaisherTau .c .d τ)
+      (-(thetaComplModulus τ ^ 2 * jacobiGlaisherTau .s .d τ u *
+        jacobiGlaisherTau .n .d τ u)) u := by
+  refine (hasDerivAt_jacobiGlaisherTau .c .d hu).congr_deriv ?_
+  rw [deriv_nevilleTheta_mul_sub_swap .d .c, deriv_nevilleTheta_d_mul_nevilleTheta_c_sub]
+  simp only [jacobiGlaisherTau_def]
+  field_simp
+
+/-- `sd' = cd nd` where `θ_d(u|τ) ≠ 0` (DLMF Table 22.13.1). -/
+theorem hasDerivAt_jacobiGlaisherTau_s_d {τ u : ℂ} (hu : nevilleTheta .d τ u ≠ 0) :
+    HasDerivAt (jacobiGlaisherTau .s .d τ)
+      (jacobiGlaisherTau .c .d τ u * jacobiGlaisherTau .n .d τ u) u := by
+  refine (hasDerivAt_jacobiGlaisherTau .s .d hu).congr_deriv ?_
+  rw [deriv_nevilleTheta_s_mul_nevilleTheta_d_sub]
+  simp only [jacobiGlaisherTau_def]
+  field_simp
+
+/-- `sc' = dc nc` where `θ_c(u|τ) ≠ 0` (DLMF Table 22.13.1). -/
+theorem hasDerivAt_jacobiGlaisherTau_s_c {τ u : ℂ} (hu : nevilleTheta .c τ u ≠ 0) :
+    HasDerivAt (jacobiGlaisherTau .s .c τ)
+      (jacobiGlaisherTau .d .c τ u * jacobiGlaisherTau .n .c τ u) u := by
+  refine (hasDerivAt_jacobiGlaisherTau .s .c hu).congr_deriv ?_
+  rw [deriv_nevilleTheta_s_mul_nevilleTheta_c_sub]
+  simp only [jacobiGlaisherTau_def]
+  field_simp
+
+/-- `dc' = k'² sc nc` where `θ_c(u|τ) ≠ 0`, with `k' = thetaComplModulus τ`
+(DLMF Table 22.13.1). -/
+theorem hasDerivAt_jacobiGlaisherTau_d_c {τ u : ℂ} (hu : nevilleTheta .c τ u ≠ 0) :
+    HasDerivAt (jacobiGlaisherTau .d .c τ)
+      (thetaComplModulus τ ^ 2 * jacobiGlaisherTau .s .c τ u *
+        jacobiGlaisherTau .n .c τ u) u := by
+  refine (hasDerivAt_jacobiGlaisherTau .d .c hu).congr_deriv ?_
+  rw [deriv_nevilleTheta_d_mul_nevilleTheta_c_sub]
+  simp only [jacobiGlaisherTau_def]
+  field_simp
+
+/-- `ds' = -cs ns` where `θ_s(u|τ) ≠ 0` (DLMF Table 22.13.1). -/
+theorem hasDerivAt_jacobiGlaisherTau_d_s {τ u : ℂ} (hu : nevilleTheta .s τ u ≠ 0) :
+    HasDerivAt (jacobiGlaisherTau .d .s τ)
+      (-(jacobiGlaisherTau .c .s τ u * jacobiGlaisherTau .n .s τ u)) u := by
+  refine (hasDerivAt_jacobiGlaisherTau .d .s hu).congr_deriv ?_
+  rw [deriv_nevilleTheta_mul_sub_swap .s .d, deriv_nevilleTheta_s_mul_nevilleTheta_d_sub]
+  simp only [jacobiGlaisherTau_def]
+  field_simp
+
+/-- `cs' = -ns ds` where `θ_s(u|τ) ≠ 0` (DLMF Table 22.13.1). -/
+theorem hasDerivAt_jacobiGlaisherTau_c_s {τ u : ℂ} (hu : nevilleTheta .s τ u ≠ 0) :
+    HasDerivAt (jacobiGlaisherTau .c .s τ)
+      (-(jacobiGlaisherTau .n .s τ u * jacobiGlaisherTau .d .s τ u)) u := by
+  refine (hasDerivAt_jacobiGlaisherTau .c .s hu).congr_deriv ?_
+  rw [deriv_nevilleTheta_mul_sub_swap .s .c, deriv_nevilleTheta_s_mul_nevilleTheta_c_sub]
   simp only [jacobiGlaisherTau_def]
   field_simp
 
