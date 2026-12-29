@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Morphism
 import TauCeti.Algebra.BigOperators.Finprod
-import TauCeti.Data.Matrix.Block
 
 /-!
 # Composites of morphisms on box tensor products with a type `DA` bimodule
@@ -21,9 +20,8 @@ feeds them in two separate operations.
 
 Let `B` be a differential algebra over a ring of characteristic two. Suppose `F` and `G` are
 cycles of the morphism differential. Then `(P ⊠ F) * (P ⊠ G)` and `P ⊠ (F * G)` are homotopic
-if the operations of `P` vanish from some arity on or if the generators of `N`, `N'` and
-`N''` admit heights that strictly increase along nonzero coefficients. There is no support
-condition on `F` or `G`.
+if each of `N`, `N'` and `N''` is bounded or the operations of `P` vanish from some arity on.
+There is no support condition on `F` or `G`.
 
 The homotopy `P ⊠ (F, G)` (`TauCeti.TypeDAStructure.boxCompHomotopy`) has coefficient from
 `(y, x)` to `(y', x'')` the sum, over the paths `x = x₀ → ⋯ → xᵢ` in `X`, `x'₀ → ⋯ → x'ⱼ` in `X'`
@@ -42,26 +40,23 @@ morphism `P ⊠ fromCols F 0` into the box tensor product of `P` with that cone
 **Composites up to homotopy.** Over a ring of characteristic two, if `F` and `G` are
 cycles of the morphism differential, then
 
-`∂(P ⊠ (F, G)) = (P ⊠ F) * (P ⊠ G) + P ⊠ (F * G)`,
+`∂(P ⊠ (F, G)) = (P ⊠ F) * (P ⊠ G) + P ⊠ (F * G)`
 
-when the operations of `P` vanish from some arity on
-(`TauCeti.TypeDAStructure.morphismDifferential_boxCompHomotopy_of_coeff_eq_zero`) or heights on
-the generators of `N`, `N'` and `N''` strictly increase along their nonzero coefficients
-(`TauCeti.TypeDAStructure.morphismDifferential_boxCompHomotopy_of_lt`). The proof reads the
-corresponding identity for the type `A` module `B ⊠ P`,
-`T_G ∘ T_F + T_{F G} = ∂'' ∘ K + K ∘ ∂`
+(`TauCeti.TypeDAStructure.morphismDifferential_boxCompHomotopy`), when each of `N`, `N'` and `N''`
+is bounded or the operations of `P` vanish from some arity on. These are the conditions under which
+the box tensor products of `P` with `N`, `N'` and `N''` are defined. The proof reads the
+corresponding identity for the type `A` module `B ⊠ P`, `T_G ∘ T_F + T_{F G} = ∂'' ∘ K + K ∘ ∂`
 (`TauCeti.TypeDStructure.typeABoxMap_typeABoxMap_add_typeABoxMap_mul_of_act_eq_zero` and
-`TauCeti.TypeDStructure.typeABoxMap_typeABoxMap_add_typeABoxMap_mul_of_lt`), on the generators
-`1 ⊗ (y, x)`, through the associativity `(B ⊠ P) ⊠ F = B ⊠ (P ⊠ F)`
-(`TauCeti.TypeDAStructure.typeABoxMap_boxModule_apply_of_coeff_eq_zero`,
-`TauCeti.TypeDAStructure.typeABoxMap_boxModule_apply_of_lt`) applied to `F`, `G`, `F * G` and to
-the matrix `fromCols F 0` into an auxiliary cone of `G`. Assigning unit idempotents to the
-generators (`TauCeti.TypeDStructure.withUnitIdem`) allows this cone for any cycle `G` and
-leaves both composite homotopies unchanged.
+`TauCeti.TypeDStructure.typeABoxMap_typeABoxMap_add_typeABoxMap_mul_of_isBounded`), on the
+generators `1 ⊗ (y, x)`, through the associativity `(B ⊠ P) ⊠ F = B ⊠ (P ⊠ F)`
+(`TauCeti.TypeDAStructure.typeABoxMap_boxModule_apply`) applied to `F`, `G`, `F * G` and to the
+matrix `fromCols F 0` into an auxiliary cone of `G`. Assigning unit idempotents to the generators
+(`TauCeti.TypeDStructure.withUnitIdem`) allows this cone for any cycle `G` and leaves both composite
+homotopies unchanged.
 
 Together with the action of `P ⊠ –` on homomorphisms and homotopies
-(`TauCeti.TypeDAStructure.morphismDifferential_boxMorphism_eq_add_of_coeff_eq_zero` and its
-`_of_lt` form), this shows that `P ⊠ –` respects composition of homomorphisms up to homotopy.
+(`TauCeti.TypeDAStructure.morphismDifferential_boxMorphism_eq_add`), this shows that `P ⊠ –`
+respects composition of homomorphisms up to homotopy.
 
 ## Main definitions
 
@@ -74,10 +69,10 @@ Together with the action of `P ⊠ –` on homomorphisms and homotopies
   of `G`.
 * `TauCeti.TypeDAStructure.boxCompHomotopy_mem_morphisms`: `P ⊠ (F, G)` is compatible with the
   idempotents of `P ⊠ N` and `P ⊠ N''`.
-* `TauCeti.TypeDAStructure.morphismDifferential_boxCompHomotopy_of_coeff_eq_zero` and
-  `TauCeti.TypeDAStructure.morphismDifferential_boxCompHomotopy_of_lt`:
-  `∂(P ⊠ (F, G)) = (P ⊠ F) * (P ⊠ G) + P ⊠ (F * G)` for cycles `F` and `G` under the
-  arity and height bounds, respectively.
+* `TauCeti.TypeDAStructure.typeABoxCompHomotopy_boxModule_apply`: the composite homotopies of the
+  type `A` module `M ⊠ P` are the actions of `P ⊠ (F, G)`.
+* `TauCeti.TypeDAStructure.morphismDifferential_boxCompHomotopy`:
+  `∂(P ⊠ (F, G)) = (P ⊠ F) * (P ⊠ G) + P ⊠ (F * G)` for cycles `F` and `G`.
 
 ## References
 
@@ -112,8 +107,8 @@ variable {R A B : Type*} [CommRing R] [Ring A] [Algebra R A] [Ring B] [Algebra R
 and `fromBlocks δ' G 0 δ''`, with the entry of the block `fromCols F 0` at step `l`. Such a path
 stays in `X` up to step `l`, then steps through `F` into `X'` and later through `G` into `X''`.
 As for `TauCeti.TypeDAStructure.boxMorphism`, the sum over `n` is finite when the operations of
-`P` vanish from some arity on or heights increase along the coefficients of `N`, `N'` and `N''`;
-otherwise this `finsum` is `0` by convention. -/
+`P` vanish from some arity on or `N`, `N'` and `N''` are bounded; this `finsum` is `0` by convention
+when infinitely many of its terms are nonzero. -/
 noncomputable def boxCompHomotopy (F : Matrix X X' A) (G : Matrix X' X'' A) :
     Matrix (Y × X) (Y × X'') B :=
   fun p q => ∑ᶠ n, ∑ l : Fin n, ∑ r : Fin (n + 1) → X ⊕ (X' ⊕ X''),
@@ -189,71 +184,82 @@ section Composite
 
 variable [CharP R 2]
 
-/-- The core of `TauCeti.TypeDAStructure.morphismDifferential_boxCompHomotopy_of_coeff_eq_zero`
-and `TauCeti.TypeDAStructure.morphismDifferential_boxCompHomotopy_of_lt`: the identity
+/-- **Associativity of the box tensor product with the composite homotopy.** Let each of `N`, `N'`
+and `N''` be bounded or the operations of `P` vanish from some arity on, and let `G` from `N'` to
+`N''` be a cycle of the morphism differential. The homotopy of the type `A` module `M ⊠ P` between
+the composite of the maps induced by `F` and `G` and the map induced by `F * G` is the action of
+`P ⊠ (F, G)`, under the identification of the row vectors `X → Y → M` with the row vectors
+`Y × X → M`. -/
+theorem typeABoxCompHomotopy_boxModule_apply {M : Type*} [AddCommGroup M] [Module R M]
+    [Module Bᵐᵒᵖ M] [SMulCommClass R Bᵐᵒᵖ M] [IsScalarTower R Bᵐᵒᵖ M] {dM : M →ₗ[R] M}
+    (hM : IsUngradedDGRightModule dB dM)
+    (hN : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    (hN' : N'.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    (hN'' : N''.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    (F : Matrix X X' A) {G : Matrix X' X'' A}
+    (hG : TypeDStructure.morphismDifferential N' N'' G = 0) (φ : X → Y → M) (z : X'') (y' : Y) :
+    TypeDStructure.typeABoxCompHomotopy N N' N'' (P.boxModule hM) F G φ z y' =
+      continuationMap R M (P.boxCompHomotopy N N' N'' F G) (fun p => φ p.2 p.1) (y', z) := by
+  -- With unit idempotents we can use the cone of any cycle, keeping both homotopies unchanged.
+  have hmem := TypeDStructure.mem_morphisms_withUnitIdem N' N'' G
+  rw [← TypeDStructure.morphismDifferential_withUnitIdem] at hG
+  have hC : (TypeDStructure.cone _ _ G hmem hG).IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0 :=
+    (and_or_right.mpr ⟨hN', hN''⟩).imp_left fun h =>
+      TypeDStructure.isBounded_cone_withUnitIdem h.1 h.2 hG
+  rw [← TypeDStructure.typeABoxCompHomotopy_withUnitIdem, ← P.boxCompHomotopy_withUnitIdem,
+    TypeDStructure.typeABoxCompHomotopy_apply_eq_typeABoxMap _ _ F hmem hG,
+    P.typeABoxMap_boxModule_apply _ _ hM (by rwa [TypeDStructure.isBounded_withUnitIdem_iff]) hC]
+  rw [continuationMap_apply (R := R) (M := M)
+    (P.boxMorphism N.withUnitIdem (TypeDStructure.cone _ _ G hmem hG) (Matrix.fromCols F 0)),
+    continuationMap_apply (R := R) (M := M) (P.boxCompHomotopy _ _ _ F G)]
+  simp only [P.boxCompHomotopy_eq_boxMorphism _ F hmem hG]
+
+/-- **`P ⊠ –` respects composites of cycles up to homotopy.** Over a ring of characteristic two, let
+each of `N`, `N'` and `N''` be bounded or the operations of `P` vanish from some arity on, and let
+`F` from `N` to `N'` and `G` from `N'` to `N''` be cycles of the morphism differential. Then the
+composite `(P ⊠ F) * (P ⊠ G)` and `P ⊠ (F * G)` are homotopic, with homotopy `P ⊠ (F, G)`:
+`∂(P ⊠ (F, G)) = (P ⊠ F) * (P ⊠ G) + P ⊠ (F * G)`. This is the identity
 `T_G ∘ T_F + T_{F G} = ∂'' ∘ K + K ∘ ∂` for the type `A` module `B ⊠ P`, read on the generators
 `1 ⊗ p` through associativity for `F`, `G`, `F * G` and `fromCols F 0`. -/
-private theorem morphismDifferential_boxCompHomotopy_of_assoc (hdB : IsUngradedDGAlgebra dB)
+theorem morphismDifferential_boxCompHomotopy (hdB : IsUngradedDGAlgebra dB)
     (hN : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
-    (hN'' : N''.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) {F : Matrix X X' A}
-    {G : Matrix X' X'' A}
-    (hG : TypeDStructure.morphismDifferential N'.withUnitIdem N''.withUnitIdem G = 0)
-    (hF₁ : ∀ (φ : X → Y → B) (z : X') (y' : Y),
-      TypeDStructure.typeABoxMap N N' (P.boxModule hdB.isUngradedDGRightModule) F φ z y' =
-        continuationMap R B (P.boxMorphism N N' F) (fun p => φ p.2 p.1) (y', z))
-    (hG₁ : ∀ (φ : X' → Y → B) (z : X'') (y' : Y),
-      TypeDStructure.typeABoxMap N' N'' (P.boxModule hdB.isUngradedDGRightModule) G φ z y' =
-        continuationMap R B (P.boxMorphism N' N'' G) (fun p => φ p.2 p.1) (y', z))
-    (hFG₁ : ∀ (φ : X → Y → B) (z : X'') (y' : Y),
-      TypeDStructure.typeABoxMap N N'' (P.boxModule hdB.isUngradedDGRightModule) (F * G) φ z y' =
-        continuationMap R B (P.boxMorphism N N'' (F * G)) (fun p => φ p.2 p.1) (y', z))
-    (hcone :
-      let C := TypeDStructure.cone _ _ G (TypeDStructure.mem_morphisms_withUnitIdem N' N'' G) hG
-      ∀ (φ : X → Y → B) (z : X' ⊕ X'') (y' : Y),
-        TypeDStructure.typeABoxMap N.withUnitIdem C
-            (P.boxModule hdB.isUngradedDGRightModule) (Matrix.fromCols F 0) φ z y' =
-          continuationMap R B (P.boxMorphism N.withUnitIdem C (Matrix.fromCols F 0))
-            (fun p => φ p.2 p.1) (y', z))
-    (htypeA : ∀ φ : X → Y → B,
-      TypeDStructure.typeABoxMap N' N'' (P.boxModule hdB.isUngradedDGRightModule) G
-          (TypeDStructure.typeABoxMap N N' (P.boxModule hdB.isUngradedDGRightModule) F φ) +
-        TypeDStructure.typeABoxMap N N'' (P.boxModule hdB.isUngradedDGRightModule) (F * G) φ =
-      N''.typeABoxDifferential (P.boxModule hdB.isUngradedDGRightModule)
-          (TypeDStructure.typeABoxCompHomotopy N N' N''
-            (P.boxModule hdB.isUngradedDGRightModule) F G φ) +
-        TypeDStructure.typeABoxCompHomotopy N N' N'' (P.boxModule hdB.isUngradedDGRightModule)
-          F G (N.typeABoxDifferential (P.boxModule hdB.isUngradedDGRightModule) φ)) :
+    (hN' : N'.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    (hN'' : N''.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    {F : Matrix X X' A} {G : Matrix X' X'' A} (hF : TypeDStructure.morphismDifferential N N' F = 0)
+    (hG : TypeDStructure.morphismDifferential N' N'' G = 0) :
     TypeDStructure.morphismDifferential (P.boxTypeD N hdB hN) (P.boxTypeD N'' hdB hN'')
         (P.boxCompHomotopy N N' N'' F G) =
       P.boxMorphism N N' F * P.boxMorphism N' N'' G + P.boxMorphism N N'' (F * G) := by
   classical
   have hB := hdB.isUngradedDGRightModule
+  have htypeA (φ : X → Y → B) :
+      TypeDStructure.typeABoxMap N' N'' (P.boxModule hB) G
+          (TypeDStructure.typeABoxMap N N' (P.boxModule hB) F φ) +
+        TypeDStructure.typeABoxMap N N'' (P.boxModule hB) (F * G) φ =
+      N''.typeABoxDifferential (P.boxModule hB)
+          (TypeDStructure.typeABoxCompHomotopy N N' N'' (P.boxModule hB) F G φ) +
+        TypeDStructure.typeABoxCompHomotopy N N' N'' (P.boxModule hB) F G
+          (N.typeABoxDifferential (P.boxModule hB) φ) := by
+    rcases and_or_right.mpr ⟨hN, and_or_right.mpr ⟨hN', hN''⟩⟩ with ⟨hN, hN', hN''⟩ | hP
+    · exact TypeDStructure.typeABoxMap_typeABoxMap_add_typeABoxMap_mul_of_isBounded _ hN hN' hN''
+        hF hG φ
+    · obtain ⟨K, hK⟩ := P.exists_forall_ge_boxModule_act_eq_zero hB hP
+      exact TypeDStructure.typeABoxMap_typeABoxMap_add_typeABoxMap_mul_of_act_eq_zero N N' N'' _ hK
+        hF hG φ
   ext p q
   -- The generator `1 ⊗ p` of `B ⊠ (P ⊠ N)`, as a row vector of `B ⊠ P` over `N`.
   set e : X → Y → B := fun x y => Pi.single (M := fun _ : Y × X => B) p 1 (y, x)
   -- The maps induced by `F` and `F * G` send `e` to the rows of `P ⊠ F` and `P ⊠ (F * G)` at `p`.
   have hmapF : TypeDStructure.typeABoxMap N N' (P.boxModule hB) F e =
       fun z y' => P.boxMorphism N N' F p (y', z) :=
-    P.typeABoxMap_boxModule_single N N' hdB F hF₁ p
+    P.typeABoxMap_boxModule_single N N' hdB hN hN' F p
   have hmapFG : TypeDStructure.typeABoxMap N N'' (P.boxModule hB) (F * G) e =
       fun z y' => P.boxMorphism N N'' (F * G) p (y', z) :=
-    P.typeABoxMap_boxModule_single N N'' hdB (F * G) hFG₁ p
-  -- With unit idempotents we can use the cone of any cycle, keeping both homotopies unchanged.
-  have hK (φ : X → Y → B) (z : X'') (y' : Y) :
-      TypeDStructure.typeABoxCompHomotopy N N' N'' (P.boxModule hB) F G φ z y' =
-        continuationMap R B (P.boxCompHomotopy N N' N'' F G) (fun p => φ p.2 p.1) (y', z) := by
-    have hmem := TypeDStructure.mem_morphisms_withUnitIdem N' N'' G
-    rw [← TypeDStructure.typeABoxCompHomotopy_withUnitIdem,
-      ← P.boxCompHomotopy_withUnitIdem,
-      TypeDStructure.typeABoxCompHomotopy_apply_eq_typeABoxMap _ _ F hmem hG, hcone]
-    rw [continuationMap_apply (R := R) (M := B)
-      (P.boxMorphism N.withUnitIdem (TypeDStructure.cone _ _ G hmem hG) (Matrix.fromCols F 0)),
-      continuationMap_apply (R := R) (M := B) (P.boxCompHomotopy _ _ _ F G)]
-    simp only [P.boxCompHomotopy_eq_boxMorphism _ F hmem hG]
+    P.typeABoxMap_boxModule_single N N'' hdB hN hN'' (F * G) p
   have hKe : TypeDStructure.typeABoxCompHomotopy N N' N'' (P.boxModule hB) F G e =
       fun z y' => P.boxCompHomotopy N N' N'' F G p (y', z) := by
     funext z y'
-    rw [hK]
+    rw [P.typeABoxCompHomotopy_boxModule_apply N N' N'' hB hN hN' hN'' F hG]
     simp only [e, Prod.mk.eta]
     rw [continuationMap_single_apply (R := R) (M := B) (P.boxCompHomotopy N N' N'' F G),
       op_smul_eq_mul, one_mul]
@@ -261,8 +267,10 @@ private theorem morphismDifferential_boxCompHomotopy_of_assoc (hdB : IsUngradedD
   have hrow : N.typeABoxDifferential (P.boxModule hB) e = fun x y => P.boxCoeff N p (y, x) :=
     P.typeABoxDifferential_boxModule_single N hdB hN p
   have h₀ := congrFun (congrFun (htypeA e) q.2) q.1
-  rw [hmapF, hmapFG, hKe, hrow, Pi.add_apply, Pi.add_apply, Pi.add_apply, Pi.add_apply, hG₁,
-    P.typeABoxDifferential_boxModule_apply N'' hB hN'', hK,
+  rw [hmapF, hmapFG, hKe, hrow, Pi.add_apply, Pi.add_apply, Pi.add_apply, Pi.add_apply,
+    P.typeABoxMap_boxModule_apply N' N'' hB hN' hN'',
+    P.typeABoxDifferential_boxModule_apply N'' hB hN'',
+    P.typeABoxCompHomotopy_boxModule_apply N N' N'' hB hN hN' hN'' F hG,
     continuationMap_apply (R := R) (M := B) (P.boxCompHomotopy N N' N'' F G),
     continuationMap_apply (R := R) (M := B) (P.boxMorphism N' N'' G),
     continuationMap_apply (R := R) (M := B) (P.boxCoeff N'')] at h₀
@@ -270,57 +278,6 @@ private theorem morphismDifferential_boxCompHomotopy_of_assoc (hdB : IsUngradedD
   rw [TypeDStructure.morphismDifferential_apply, boxTypeD_coeff, boxTypeD_coeff]
   simp only [Matrix.add_apply, Matrix.map_apply, Matrix.mul_apply]
   rw [h₀]
-
-/-- **`P ⊠ –` respects composites of cycles up to homotopy, for a bounded bimodule.** Over a
-ring of characteristic two, let the operations `δ¹_{k+1}` of `P` vanish for `k ≥ K`, and let `F`
-from `N` to `N'` and `G` from `N'` to `N''` be cycles of the morphism differential. Then the
-composite `(P ⊠ F) * (P ⊠ G)` and `P ⊠ (F * G)` are homotopic, with homotopy `P ⊠ (F, G)`:
-`∂(P ⊠ (F, G)) = (P ⊠ F) * (P ⊠ G) + P ⊠ (F * G)`. -/
-theorem morphismDifferential_boxCompHomotopy_of_coeff_eq_zero (hdB : IsUngradedDGAlgebra dB)
-    {K : ℕ} (hP : ∀ k, K ≤ k → P.coeff k = 0) {F : Matrix X X' A} {G : Matrix X' X'' A}
-    (hF : TypeDStructure.morphismDifferential N N' F = 0)
-    (hG : TypeDStructure.morphismDifferential N' N'' G = 0) :
-    TypeDStructure.morphismDifferential (P.boxTypeD N hdB (Or.inr ⟨K, hP⟩))
-        (P.boxTypeD N'' hdB (Or.inr ⟨K, hP⟩))
-        (P.boxCompHomotopy N N' N'' F G) =
-      P.boxMorphism N N' F * P.boxMorphism N' N'' G + P.boxMorphism N N'' (F * G) :=
-  P.morphismDifferential_boxCompHomotopy_of_assoc N N' N'' hdB _ _
-    (by rwa [TypeDStructure.morphismDifferential_withUnitIdem])
-    (P.typeABoxMap_boxModule_apply_of_coeff_eq_zero N N' _ hP F)
-    (P.typeABoxMap_boxModule_apply_of_coeff_eq_zero N' N'' _ hP G)
-    (P.typeABoxMap_boxModule_apply_of_coeff_eq_zero N N'' _ hP (F * G))
-    (P.typeABoxMap_boxModule_apply_of_coeff_eq_zero N.withUnitIdem _ _ hP (Matrix.fromCols F 0))
-    (TypeDStructure.typeABoxMap_typeABoxMap_add_typeABoxMap_mul_of_act_eq_zero N N' N'' _
-      (K := K + 1) (P.boxModule_act_eq_zero_of_le _ hP) hF hG)
-
-/-- **`P ⊠ –` respects composites of cycles up to homotopy for bounded type `D` structures.**
-Over a ring of characteristic two, let heights on the generators of `N`, `N'` and
-`N''` strictly increase along their nonzero coefficients, and let `F` from `N` to `N'` and `G`
-from `N'` to `N''` be cycles of the morphism differential. Then, whatever the operations of `P`,
-`∂(P ⊠ (F, G)) = (P ⊠ F) * (P ⊠ G) + P ⊠ (F * G)`. -/
-theorem morphismDifferential_boxCompHomotopy_of_lt (hdB : IsUngradedDGAlgebra dB)
-    (h : X → ℕ) (hh : ∀ x y, N.coeff x y ≠ 0 → h x < h y) (h' : X' → ℕ)
-    (hh' : ∀ x y, N'.coeff x y ≠ 0 → h' x < h' y) (h'' : X'' → ℕ)
-    (hh'' : ∀ x y, N''.coeff x y ≠ 0 → h'' x < h'' y) {F : Matrix X X' A} {G : Matrix X' X'' A}
-    (hF : TypeDStructure.morphismDifferential N N' F = 0)
-    (hG : TypeDStructure.morphismDifferential N' N'' G = 0) :
-    TypeDStructure.morphismDifferential (P.boxTypeD N hdB (Or.inl (N.isBounded_of_lt h hh)))
-        (P.boxTypeD N'' hdB (Or.inl (N''.isBounded_of_lt h'' hh'')))
-        (P.boxCompHomotopy N N' N'' F G) =
-      P.boxMorphism N N' F * P.boxMorphism N' N'' G + P.boxMorphism N N'' (F * G) :=
-  P.morphismDifferential_boxCompHomotopy_of_assoc N N' N'' hdB _ _
-    (by rwa [TypeDStructure.morphismDifferential_withUnitIdem])
-    (P.typeABoxMap_boxModule_apply_of_lt N N' _ h hh h' hh' F)
-    (P.typeABoxMap_boxModule_apply_of_lt N' N'' _ h' hh' h'' hh'' G)
-    (P.typeABoxMap_boxModule_apply_of_lt N N'' _ h hh h'' hh'' (F * G))
-    -- The coefficients of the mapping cone of `G` increase the height of `X''` shifted above `X'`.
-    (P.typeABoxMap_boxModule_apply_of_lt N.withUnitIdem _ _ h
-      (by rwa [TypeDStructure.withUnitIdem_coeff]) (sumHeight h' h'')
-      (fun _ _ hab => sumHeight_lt_of_fromBlocks h' hh' h'' hh'' G
-        (by simpa only [TypeDStructure.cone_coeff, TypeDStructure.withUnitIdem_coeff] using hab))
-      (Matrix.fromCols F 0))
-    (TypeDStructure.typeABoxMap_typeABoxMap_add_typeABoxMap_mul_of_lt N N' N'' _ h hh h' hh' h''
-      hh'' hF hG)
 
 end Composite
 
