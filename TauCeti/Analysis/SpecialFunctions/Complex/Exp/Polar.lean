@@ -19,6 +19,8 @@ this is the form in which a continuous logarithm `L` of a function gives a conti
 ## Main results
 
 * `Complex.norm_exp_mul_exp_im_mul_I`: `‖exp w‖ * exp (Im w * I) = exp w`.
+* `Complex.mul_exp_neg_ofReal_mul_eq`: `exp (-r ζ)` is the positive real `exp (-r re ζ)` times the
+  unimodular `exp (-i r im ζ)`.
 -/
 
 public section
@@ -28,5 +30,15 @@ namespace Complex
 /-- **Polar form of `exp w` with angle `Im w`.** `‖exp w‖ e^{i Im w} = exp w`. -/
 theorem norm_exp_mul_exp_im_mul_I (w : ℂ) : ‖exp w‖ * exp (w.im * I) = exp w := by
   rw [norm_exp, ofReal_exp, ← exp_add, re_add_im]
+
+/-- For real `r`, `exp (-r ζ)` is the positive real `exp (-r re ζ)` times the unimodular
+`exp (-i r im ζ)`: `a exp (-r ζ) = exp (-r re ζ) (a exp (-i r im ζ))`. -/
+theorem mul_exp_neg_ofReal_mul_eq (r : ℝ) (a ζ : ℂ) :
+    a * exp (-(r * ζ)) = (Real.exp (-(r * ζ.re)) : ℂ) * (a * exp (-(r * ζ.im * I))) := by
+  rw [mul_left_comm, ofReal_exp, ← exp_add]
+  congr 2
+  conv_lhs => rw [← re_add_im ζ]
+  push_cast
+  ring
 
 end Complex

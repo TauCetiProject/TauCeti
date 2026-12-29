@@ -87,6 +87,12 @@ theorem irregularExponent_zero_left (p : B[X]) (ζ : ℂ) :
     irregularExponent 0 p ζ = ζ • p.coeff 0 := by
   simp [irregularExponent_def]
 
+/-- The exponent of the zero polynomial is zero. -/
+@[simp]
+theorem irregularExponent_zero_right (r : ℕ) (ζ : ℂ) :
+    irregularExponent r (0 : B[X]) ζ = 0 := by
+  simp [irregularExponent_def]
+
 /-- The exponent is additive in the polynomial. -/
 @[simp]
 theorem irregularExponent_add (r : ℕ) (p q : B[X]) (ζ : ℂ) :
@@ -107,6 +113,14 @@ exponent of the quotient `Eᵢᵢ / Eⱼⱼ` of two diagonal entries of `z^L exp
 theorem irregularExponent_sub (r : ℕ) (p q : B[X]) (ζ : ℂ) :
     irregularExponent r (p - q) ζ = irregularExponent r p ζ - irregularExponent r q ζ := by
   simp only [sub_eq_add_neg, irregularExponent_add, irregularExponent_neg]
+
+/-- An algebra homomorphism `φ` carries the exponent of `p` to the exponent of its image `φ p`. For
+a character of `B` this is the scalar part of the exponent. -/
+@[simp]
+theorem irregularExponent_map {B' : Type*} [Ring B'] [Algebra ℂ B'] (φ : B →ₐ[ℂ] B') (r : ℕ)
+    (p : B[X]) (ζ : ℂ) :
+    irregularExponent r (p.map (φ : B →+* B')) ζ = φ (irregularExponent r p ζ) := by
+  simp [irregularExponent_def]
 
 /-- Turning `n` times around the origin, `ζ ↦ ζ + 2πi n`, adds `2πi n p_r` to the exponent: the
 term `q` is single-valued and only `p_r log z` changes. -/
