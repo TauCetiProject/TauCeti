@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.UnipotentRadical
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Discrete
-public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Height
 public import TauCeti.RepresentationTheory.Automorphic.ConstantTerm.Basic
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
@@ -25,8 +24,10 @@ along `P` of a left `G(K)`-invariant function `f` on `G(𝔸_K)` is
 for the invariant measure of total mass one. This is `Subgroup.constantTerm` for the diagonal
 `Γ = G(K)` and the adelic points of `N`.
 
-The growth estimate uses that `N(K) \ N(𝔸_K)` is compact. This always holds for unipotent `N`; it is
-a hypothesis here, stated as an instance argument. The invariance properties do not need it.
+The definition has this meaning only when `N(K) \ N(𝔸_K)` has finite volume: for infinite volume the
+average in `Subgroup.constantTerm` is zero by convention. The quotient is in fact compact, because
+`N` is unipotent and `K` is a number field, but this is not proved here. The invariance properties
+below hold in either case, so they do not show that the constant term is nonzero.
 
 ## Main declarations
 
@@ -35,7 +36,6 @@ a hypothesis here, stated as an instance argument. The invariance properties do 
 * `TauCeti.AdelicPoints.constantTerm_conjugate`: `f_{γPγ⁻¹}(γ g) = f_P(g)` for `γ ∈ G(K)`.
 * `TauCeti.AdelicPoints.constantTerm_diagonal_mul`: `f_P` is left invariant under `P(K)`.
 * `TauCeti.AdelicPoints.constantTerm_unipotentRadical_mul`: `f_P` is left invariant under `N(𝔸_K)`.
-* `TauCeti.HasModerateGrowth.adelicConstantTerm`: `f_P` has moderate growth if `f` does.
 
 ## References
 
@@ -87,7 +87,9 @@ theorem map_conj_unipotentRadicalPoints (P : HopfIdeal K G) (γ : WithConv (G �
   rfl
 
 /-- The **constant term** `f_P(g) = ∫ f(n g) dn` along a closed subgroup `P` of `G`, over
-`N(K) \ N(𝔸_K)` for the unipotent radical `N` of `P`. -/
+`N(K) \ N(𝔸_K)` for the unipotent radical `N` of `P`. It has this meaning when that quotient has
+finite volume, in particular when it is compact, and `f` is continuous and left invariant under
+`G(K)`. If the quotient had infinite volume, it would be zero. -/
 def constantTerm (P : HopfIdeal K G) (f : AdelicPoints (𝓞 K) K G → V) :
     AdelicPoints (𝓞 K) K G → V :=
   (diagonal (𝓞 K) K G).range.constantTerm (unipotentRadicalPoints P) f
@@ -122,18 +124,6 @@ theorem constantTerm_unipotentRadical_mul (P : HopfIdeal K G) (hf : Continuous f
     (hn : n ∈ unipotentRadicalPoints P) (g : AdelicPoints (𝓞 K) K G) :
     constantTerm P f (n * g) = constantTerm P f g :=
   Subgroup.constantTerm_mul_left _ _ hn hf (by rintro _ ⟨γ, rfl⟩ x; exact hinv γ x) g
-
-/-- The constant term along `P` has moderate growth for the height of a representation of `G` if `f`
-does. -/
-theorem _root_.TauCeti.HasModerateGrowth.adelicConstantTerm (P : HopfIdeal K G)
-    [CompactSpace (unipotentRadicalPoints P ⧸
-      (diagonal (𝓞 K) K G).range.subgroupOf (unipotentRadicalPoints P))] {n : ℕ}
-    (φ : GeneralLinear.coordinateHopfAlgebra K n →ₐc[K] G) (hg : HasModerateGrowth (height φ) f)
-    (hf : Continuous f) (hinv : ∀ γ x, f (diagonal (𝓞 K) K G γ * x) = f x) :
-    HasModerateGrowth (height φ) (constantTerm P f) :=
-  hg.constantTerm (fun x ↦ (height_pos φ x).le)
-    (fun _ hC ↦ (exists_forall_mem_height_mul_le φ hC).imp fun _ hc k hk x ↦ (hc.2 k hk x).1.1)
-    hf (by rintro _ ⟨γ, rfl⟩ x; exact hinv γ x)
 
 end AdelicPoints
 
