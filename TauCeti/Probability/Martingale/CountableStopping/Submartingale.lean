@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.Process.StopIndicator
 import TauCeti.Basic.ENNReal.Real
+import TauCeti.Data.Set.Finite
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Indicator
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.UniformIntegrable
 import TauCeti.MeasureTheory.Function.UniformIntegrable
@@ -65,6 +66,10 @@ Real values:
   almost surely, then `X_τ` is integrable and `E|X_τ| ≤ 2 E[X_T⁺] - E[X_r]`.
 * `MeasureTheory.Submartingale.lintegral_ofReal_stoppedValue_le_of_countable_range`:
   `E[X_τ⁺] ≤ E[X_T⁺]`, with a version over the events known at `τ`.
+* `MeasureTheory.Submartingale.tendsto_eLpNorm_stoppedValue_of_countable_range`: for a finite
+  measure and `X` bounded below by an integrable function, if the values of `X` converge almost
+  surely along a sequence of countable-range stopping times bounded by `T`, then they converge in
+  `L¹`.
 * `MeasureTheory.Submartingale.stoppedProcess_of_countable_range` and
   `MeasureTheory.Submartingale.stopIndicator_of_countable_range`: on an index with a least element,
   the stopped process is a submartingale, also with the indicator of `{⊥ < τ}`
@@ -92,7 +97,7 @@ lemma. The general case is obtained by restricting to the level sets of `σ`.
 public section
 
 open Filter Set
-open scoped ENNReal
+open scoped ENNReal Topology
 
 namespace MeasureTheory
 
@@ -139,18 +144,15 @@ private theorem Submartingale.stoppedProcess_ae_le_condExp_of_mem_finset
     (hs : ∀ ω, τ ω ∈ WithTop.some '' (s : Set ι)) (i : ι) :
     stoppedProcess X τ i ≤ᵐ[μ] μ[stoppedValue X τ | ℱ i] := by
   classical
-  have hcount {ρ : Ω → WithTop ι} {t : Finset ι} (ht : ∀ ω, ρ ω ∈ WithTop.some '' (t : Set ι)) :
-      (range ρ).Countable :=
-    (t.finite_toSet.image _).countable.mono (range_subset_iff.2 ht)
   induction s using Finset.induction_on_max generalizing τ i with
   | empty => exact ae_of_all _ fun ω ↦ by simpa using hs ω
   | insert a s has ih =>
     have hint := integrable_stoppedValue_of_mem_finset hτ hX.integrable hs
+    have hc := (Finset.countable_toSet _).range_of_forall_mem_image hs
     -- if no value of `τ` before `a` is after `i`, then `τ` can only be equal to `a` after `i`
     by_cases hi : ∃ j ∈ s, i < j
     swap
-    · refine hX.stoppedProcess_ae_le_condExp_of_eq hτ (hcount hs) hint (le_max_left i a)
-        fun ω hω ↦ ?_
+    · refine hX.stoppedProcess_ae_le_condExp_of_eq hτ hc hint (le_max_left i a) fun ω hω ↦ ?_
       obtain ⟨k, hk, hkω⟩ := hs ω
       have hik : i < k := WithTop.coe_lt_coe.1 (hkω ▸ hω)
       rcases Finset.mem_insert.1 (Finset.mem_coe.1 hk) with rfl | hk
@@ -167,7 +169,7 @@ private theorem Submartingale.stoppedProcess_ae_le_condExp_of_mem_finset
       · exact ⟨j, s.max'_mem _, by rw [← hkω, min_eq_right (WithTop.coe_le_coe.2 hja.le)]⟩
       · exact ⟨k, hk, by rw [← hkω, min_eq_left (WithTop.coe_le_coe.2 (s.le_max' k hk))]⟩
     have hstep : stoppedValue X (fun ω ↦ min (τ ω) j) ≤ᵐ[μ] μ[stoppedValue X τ | ℱ j] := by
-      have h := hX.stoppedProcess_ae_le_condExp_of_eq hτ (hcount hs) hint hja.le fun ω hω ↦ by
+      have h := hX.stoppedProcess_ae_le_condExp_of_eq hτ hc hint hja.le fun ω hω ↦ by
         obtain ⟨k, hk, hkω⟩ := hs ω
         rcases Finset.mem_insert.1 (Finset.mem_coe.1 hk) with rfl | hk
         · exact hkω.symm
@@ -346,12 +348,10 @@ theorem Submartingale.integral_bot_le_integral_stoppedValue_of_mem_finset
     (hX : Submartingale X ℱ μ) (hτ : IsStoppingTime ℱ τ) {s : Finset ι}
     (hs : ∀ ω, τ ω ∈ WithTop.some '' (s : Set ι)) :
     ∫ ω, X ⊥ ω ∂μ ≤ ∫ ω, stoppedValue X τ ω ∂μ := by
-  have hb (ω : Ω) : τ ω ≤ (s.sup id : ι) := by
-    obtain ⟨k, hk, hkω⟩ := hs ω
-    exact hkω ▸ WithTop.coe_le_coe.2 (s.le_sup (f := id) hk)
+  obtain ⟨_, hb⟩ := s.finite_toSet.exists_forall_le_of_forall_mem_image WithTop.coe_mono hs
   simpa only [stoppedValue_const] using hX.expected_stoppedValue_mono_of_countable_range
     (isStoppingTime_const ℱ ⊥) hτ ((countable_singleton _).mono range_const_subset)
-    ((s.finite_toSet.image _).countable.mono (range_subset_iff.2 hs)) (ae_of_all _ hb)
+    (s.countable_toSet.range_of_forall_mem_image hs) (ae_of_all _ hb)
     (by simpa only [stoppedValue_const] using hX.integrable ⊥)
     (integrable_stoppedValue_of_mem_finset hτ hX.integrable hs) (ae_of_all _ fun _ ↦ bot_le)
 
@@ -520,7 +520,7 @@ theorem Submartingale.integrable_stoppedValue_of_countable_range (hX : Submartin
       (.of_forall fun n ↦ ?_)
     · exact tendsto_const_nhds.congr' <| (hρτ ω).mono fun n hn ↦ by simp only [stoppedValue, hn]
     · refine hX.integral_abs_stoppedValue_le_of_integrable (hρ n)
-        (((s n).finite_toSet.image _).countable.mono (range_subset_iff.2 (hρs n)))
+        ((s n).countable_toSet.range_of_forall_mem_image (hρs n))
         (hr.mono fun ω hω ↦ ?_) (ae_of_all _ fun ω ↦ ?_) (hint n)
       · rcases hρT n ω with h | h <;> rw [h]
         exacts [le_min hω hrT, hrT]
@@ -540,6 +540,24 @@ theorem Submartingale.integral_abs_stoppedValue_le_of_countable_range (hX : Subm
     ∫ ω, |stoppedValue X τ ω| ∂μ ≤ 2 * ∫ ω, (X T ω)⁺ ∂μ - ∫ ω, X r ω ∂μ :=
   hX.integral_abs_stoppedValue_le_of_integrable hτ hc hr hb
     (hX.integrable_stoppedValue_of_countable_range hτ hc hr hb)
+
+omit [SigmaFiniteFiltration μ ℱ] in
+/-- Let `X` be a real submartingale for a finite measure which up to time `T` is bounded below by an
+integrable function `Z`. If the values of `X` along a sequence of countable-range stopping times
+almost surely bounded by `T` converge almost surely, then they converge in `L¹` to the same limit.
+The limit is integrable, by `uniformIntegrable_stoppedValue_of_countable_range` and
+`MeasureTheory.UniformIntegrable.memLp_of_ae_tendsto`. -/
+theorem Submartingale.tendsto_eLpNorm_stoppedValue_of_countable_range [IsFiniteMeasure μ]
+    (hX : Submartingale X ℱ μ) {τ : ℕ → Ω → WithTop ι} (hτ : ∀ n, IsStoppingTime ℱ (τ n))
+    (hc : ∀ n, (range (τ n)).Countable) {T : ι} (hb : ∀ n, ∀ᵐ ω ∂μ, τ n ω ≤ T) {Z : Ω → ℝ}
+    (hZ : Integrable Z μ) (hZX : ∀ i ≤ T, Z ≤ᵐ[μ] X i) {g : Ω → ℝ}
+    (hlim : ∀ᵐ ω ∂μ, Tendsto (fun n ↦ stoppedValue X (τ n) ω) atTop (𝓝 (g ω))) :
+    Tendsto (fun n ↦ eLpNorm (stoppedValue X (τ n) - g) 1 μ) atTop (𝓝 0) := by
+  have hui := hX.uniformIntegrable_stoppedValue_of_countable_range hτ hc hb le_rfl
+    ENNReal.one_ne_top (uniformIntegrable_const le_rfl ENNReal.one_ne_top
+      (memLp_one_iff_integrable.2 (hX.integrable T))) (memLp_one_iff_integrable.2 hZ) fun _ ↦ hZX
+  exact tendsto_Lp_finite_of_tendsto_ae le_rfl ENNReal.one_ne_top hui.aestronglyMeasurable
+    (hui.memLp_of_ae_tendsto hlim one_ne_zero) hui.unifIntegrable hlim
 
 section OrderBot
 

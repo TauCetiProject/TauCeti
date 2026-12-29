@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Order.Monotone.Monovary
 public import TauCeti.Algebra.Order.BigOperators.Majorization
+import Mathlib.Order.Monotone.MonovaryOrder
 
 /-!
 # Majorization of increasing tuples
@@ -13,6 +15,10 @@ public import TauCeti.Algebra.Order.BigOperators.Majorization
 For increasing tuples the dominance criterion compares the partial sums of the smallest
 coordinates in the reverse direction. This form is useful when invariant factors are
 ordered by increasing divisibility.
+
+Majorizations add when the upper bounds are ordered the same way: for monotone tuples this is
+`TauCeti.Majorizes.add_of_monotone`, and for vectors on any finite type it is
+`TauCeti.Majorizes.add_of_monovary`.
 -/
 
 public section
@@ -70,5 +76,15 @@ theorem Majorizes.add_of_monotone [IsOrderedAddMonoid M] {x y z w : Fin n → M}
         ← maxSubsetSum_comp_perm Fin.revPerm i (y + w), hy'.maxSubsetSum_eq_prefixSum,
         hw'.maxSubsetSum_eq_prefixSum, hyw'.maxSubsetSum_eq_prefixSum]
       exact (prefixSum_add i (y ∘ Fin.revPerm) (w ∘ Fin.revPerm)).symm
+
+/-- Adding two majorizations preserves majorization when the two upper bounds are ordered the same
+way. -/
+theorem Majorizes.add_of_monovary {ι : Type*} [Fintype ι] [IsOrderedAddMonoid M] {x y z w : ι → M}
+    (hxy : Majorizes x y) (hzw : Majorizes z w) (hyw : Monovary y w) :
+    Majorizes (x + z) (y + w) := by
+  obtain ⟨_, hy, hw⟩ := hyw.exists_monotone
+  let e := Fintype.orderIsoFinOfCardEq ι rfl
+  rw [← majorizes_comp_equiv_iff e.toEquiv] at hxy hzw ⊢
+  exact hxy.add_of_monotone hzw (hy.comp e.monotone) (hw.comp e.monotone)
 
 end TauCeti

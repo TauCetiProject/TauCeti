@@ -191,6 +191,16 @@ theorem inner_apply_left_eq_neg_swap
           hJ x a b) u v)
 
 omit [FiniteDimensional ℝ E] in
+variable (J) in
+/-- An orthogonal smooth almost complex structure is skew-adjoint on each fibre:
+`⟪J u, v⟫ = -⟪u, J v⟫`. -/
+theorem inner_apply_left_eq_neg
+    (hJ : ∀ (x : M) (u v : TangentSpace I x), inner ℝ (J x u) (J x v) = inner ℝ u v)
+    (x : M) (u v : TangentSpace I x) :
+    inner ℝ (J x u) v = -inner ℝ u (J x v) := by
+  rw [J.inner_apply_left_eq_neg_swap hJ, real_inner_comm u]
+
+omit [FiniteDimensional ℝ E] in
 /-- A smooth almost complex structure with `g(u, v) = σ(u, J v)` is orthogonal. -/
 theorem inner_apply_apply_of_inner_eq
     (hJ : ∀ x u v, ⟪u, v⟫ = σ.eval₂ x u (J x v)) (x : M) (u v : TangentSpace I x) :

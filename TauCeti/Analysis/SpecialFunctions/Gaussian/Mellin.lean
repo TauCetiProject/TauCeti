@@ -30,11 +30,15 @@ Gaussian–Laplace integral, with the weight `v^{−s}`.
 * `TauCeti.integral_cpow_mul_integral_cexp_neg_mul_sq_sub_mul_Ioi`:
   `∫₀^∞ r^{s−1} ∫₀^∞ e^{−b v² − (z + w r) v} dv dr = Γ(s) w^{−s} ∫₀^∞ v^{−s} e^{−b v² − z v} dv`
   for `0 < Re b`, `0 < Re w` and `0 < Re s < 1`.
+* `TauCeti.hasMellin_cexp_neg_mul_log_sq`: `𝓜[e^{−a (log y)²}](s) = (π/a)^{1/2} e^{s²/(4a)}` for
+  `0 < Re a` and every `s ∈ ℂ`.
+* `TauCeti.verticalIntegrable_cexp_sq`: `s ↦ e^{s²}` is integrable on every vertical line.
 -/
 
 public section
 
 open Complex MeasureTheory Set
+open scoped Real
 
 namespace TauCeti
 
@@ -100,5 +104,35 @@ theorem integral_cpow_mul_integral_cexp_neg_mul_sq_sub_mul_Ioi {b s w : ℂ} (hb
   congr! 6 with r v
   push_cast
   ring
+
+/-- **The Mellin transform of a log-normal profile.** For `0 < Re a` and every `s ∈ ℂ`, the function
+`y ↦ e^{−a (log y)²}` is Mellin convergent at `s`, with Mellin transform
+`(π/a)^{1/2} e^{s²/(4a)}`. -/
+theorem hasMellin_cexp_neg_mul_log_sq {a : ℂ} (ha : 0 < a.re) (s : ℂ) :
+    HasMellin (fun y : ℝ ↦ cexp (-a * Real.log y ^ 2)) s
+      ((π / a) ^ (1 / 2 : ℂ) * cexp (s ^ 2 / (4 * a))) := by
+  -- After `y = e^u` the Mellin integrand is the Gaussian `e^{−a u² + s u}` on `ℝ`.
+  have he (u : ℝ) : Real.exp u • (((Real.exp u : ℝ) : ℂ) ^ (s - 1) •
+      cexp (-a * (Real.log (Real.exp u) : ℂ) ^ 2)) = cexp (-a * u ^ 2 + s * u + 0) := by
+    rw [cpow_def_of_ne_zero (by exact_mod_cast (Real.exp_pos u).ne'),
+      ← ofReal_log (Real.exp_pos u).le, Real.log_exp, real_smul, smul_eq_mul, ofReal_exp,
+      ← Complex.exp_add, ← Complex.exp_add]
+    congr 1
+    ring
+  refine ⟨?_, ?_⟩
+  · rw [MellinConvergent, ← integrable_comp_exp]
+    simpa only [he] using integrable_cexp_quadratic ha s 0
+  · rw [mellin, ← integral_comp_exp]
+    simp only [he]
+    rw [integral_cexp_quadratic (by simpa using ha), neg_neg, zero_sub, mul_neg, div_neg, neg_neg]
+
+/-- The Gaussian `s ↦ e^{s²}` is integrable on every vertical line `Re s = σ`: there it is
+`e^{σ² − t² + 2iσt}`. -/
+theorem verticalIntegrable_cexp_sq (σ : ℝ) : VerticalIntegrable (fun s : ℂ ↦ cexp (s ^ 2)) σ := by
+  refine (integrable_cexp_quadratic (b := 1) (by simp) (2 * σ * I) ((σ : ℂ) ^ 2)).congr
+    (.of_forall fun t ↦ ?_)
+  dsimp only
+  congr 1
+  linear_combination -(t : ℂ) ^ 2 * I_sq
 
 end TauCeti

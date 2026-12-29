@@ -34,6 +34,8 @@ Postcomposition with a closed embedding `g` is a closed embedding
 closed range of `g`, a condition closed under pointwise limits. Dually, when `X` is compact,
 postcomposition with an open embedding is an open embedding
 (`ContinuousMap.isOpenEmbedding_postcomp`): having values in an open set is an open condition.
+Postcomposition with `f`, as a bundled continuous map, is `ContinuousMap.compLeftContinuousMap`,
+the counterpart of Mathlib's `ContinuousMap.compRightContinuousMap` for precomposition.
 
 Convergence in the compact-open topology is tested pointwise on neighbourhoods: if every
 neighbourhood of each value `g y` eventually contains the values of the maps `f a` on a
@@ -105,6 +107,28 @@ theorem isEmbedding_const [Nonempty X] : Topology.IsEmbedding (const X : Y → C
     (fun _ ↦ rfl) (continuous_eval_const _) continuous_const'
 
 variable {Z : Type*} [TopologicalSpace Z]
+
+variable (X) in
+/-- Postcomposition with a continuous map, as a continuous map between spaces of continuous maps. -/
+def compLeftContinuousMap (g : C(Y, Z)) : C(C(X, Y), C(X, Z)) where
+  toFun f := g.comp f
+  continuous_toFun := g.continuous_postcomp
+
+@[simp]
+theorem compLeftContinuousMap_apply (g : C(Y, Z)) (f : C(X, Y)) :
+    g.compLeftContinuousMap X f = g.comp f :=
+  (rfl)
+
+/-- Postcomposition with the identity is the identity. -/
+@[simp]
+theorem compLeftContinuousMap_id : (ContinuousMap.id Y).compLeftContinuousMap X = .id C(X, Y) :=
+  ext fun f ↦ id_comp f
+
+/-- Postcomposition with a composite is the composite of the postcompositions. -/
+theorem compLeftContinuousMap_comp {W : Type*} [TopologicalSpace W] (h : C(Z, W)) (g : C(Y, Z)) :
+    (h.comp g).compLeftContinuousMap X =
+      (h.compLeftContinuousMap X).comp (g.compLeftContinuousMap X) :=
+  ext fun f ↦ comp_assoc h g f
 
 /-- The maps obtained by postcomposition with a topology inducing map `g` are exactly the maps
 with values in the range of `g`. -/

@@ -188,6 +188,25 @@ theorem exists_norm_le_of_continuousWithinAt_of_locallyLipschitz_fderiv_graph (h
       hΩ 1) C₀
   exact ⟨D, fun u f hu0 heq => hD u ‖f‖ (norm_nonneg f) (hC₀ u f hu0 heq)⟩
 
+/-- On a set `Ω` of finite measure, lowering the exponent of `u ∈ W^{2,q}(Ω)` to `p ≤ q` keeps
+the equation `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f` almost everywhere on `Ω`, for any function `f`. -/
+theorem ae_traceCLM_comp_ofExponentLEL_add_inner_add_mul_eq {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F]
+    {μ : Measure F} [μ.IsAddHaarMeasure] {Omega : Opens F}
+    [IsFiniteMeasure (μ.restrict (Omega : Set F))] {q : ℝ≥0∞} [Fact (1 ≤ q)] (hpq : p ≤ q)
+    {A : F → F →L[ℝ] F} {b : F → F} {c : F → ℝ} {u : Wkp μ Omega q 2} {f : F → ℝ}
+    (heq : ∀ᵐ x ∂μ.restrict (Omega : Set F),
+      traceCLM ℝ F (A x ∘L iteratedGradient 1 u x) +
+        ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c x * value 2 u x = f x) :
+    ∀ᵐ x ∂μ.restrict (Omega : Set F),
+      traceCLM ℝ F (A x ∘L iteratedGradient 1 (ofExponentLEL hpq 2 u) x) +
+        ⟪b x, iteratedGradient 0 (lowerOrder 1 (ofExponentLEL hpq 2 u)) x⟫_ℝ +
+          c x * value 2 (ofExponentLEL hpq 2 u) x = f x := by
+  filter_upwards [heq, iteratedGradient_ofExponentLEL_ae hpq 1 u,
+    iteratedGradient_lowerOrder_ofExponentLEL_ae hpq 0 u, value_ofExponentLEL_ae hpq 2 u]
+    with x h₁ h₂ h₃ h₄
+  rw [h₂, h₃, h₄, h₁]
+
 section Uniqueness
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
@@ -694,9 +713,9 @@ private theorem abs_le_mul_eLpNorm_of_traceCLM_comp_iteratedGradient_add_inner_a
   -- The Aleksandrov–Bakelman–Pucci estimate with a drift for `v` and for `-v`.
   refine abs_le_mul_eLpNorm_of_le_mul_eLpNorm_negPart hf hK (fun hfneg => ?_) (fun hfpos => ?_)
   · exact (PDE.le_add_mul_eLpNorm_negPart_of_le_traceCLM_comp_iteratedGradient_add_inner_add_mul
-      hb rfl v hcont (hv.trans huū) hlam hA hbβ hc hfneg (by
-        filter_upwards [heq, hv, hD, hG] with y hy hvy hDy hGy
-        rw [hvy, hDy, hGy, hy]) le_rfl (fun z hz => (hfr hz).le) hx).trans_eq (zero_add _)
+      hb rfl v hcont (hv.trans huū) hlam hA hbβ hc hfneg
+      ((ae_traceCLM_comp_ofExponentLEL_add_inner_add_mul_eq hpn heq).mono fun _ hy => hy.ge)
+      le_rfl (fun z hz => (hfr hz).le) hx).trans_eq (zero_add _)
   · exact (PDE.le_add_mul_eLpNorm_negPart_of_le_traceCLM_comp_iteratedGradient_add_inner_add_mul
       hb rfl (-v) hcont.neg ((value_neg_ae 2 v).trans (hv.trans huū).neg) hlam hA hbβ hc
       (f := -f) hfpos (by
@@ -1062,10 +1081,8 @@ private theorem exists_norm_le_mul_norm_hessianTraceL (hp : 1 < p) (hp_top : p �
     have : ProperSpace (WithLp 2 (ℝ × E) →L[ℝ] WithLp 2 (ℝ × E)) := by
       simpa +instances using
         FiniteDimensional.proper ℝ (WithLp 2 (ℝ × E) →L[ℝ] WithLp 2 (ℝ × E))
-    refine (isCompact_closedBall 0 Λ).inter_left ?_
-    simp only [ofPred_forall]
-    exact isClosed_iInter fun ξ => isClosed_le continuous_const
-      ((continuous_id.clm_apply continuous_const).inner continuous_const)
+    exact (isCompact_closedBall 0 Λ).inter_left
+      (PDE.isClosed_setOf_forall_mul_norm_sq_le_inner _ lam)
   -- The Banach space `M = W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` and the family `A ↦ tr (A ∘ D²·)` on it.
   set M := firstOrderW1p0Submodule (volume : Measure (WithLp 2 (ℝ × E))) Omega p 1
   have hLc : Continuous fun A : WithLp 2 (ℝ × E) →L[ℝ] WithLp 2 (ℝ × E) =>

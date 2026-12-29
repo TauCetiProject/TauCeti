@@ -8,13 +8,11 @@ module
 public import TauCeti.MeasureTheory.Integral.MaximalFunction
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
-public import Mathlib.Basic.ENNReal.Holder
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Calculus.BumpFunction.Normed
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 import Mathlib.Analysis.Normed.Module.HahnBanach
-import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Calculus.BumpFunction.Rescale
 import TauCeti.Analysis.MeanInequalities
@@ -33,15 +31,11 @@ proves the pointwise interpolation inequality
 for every `C²` map `U` from `E` to a real normed space, at every point `x` where the two maximal
 functions are finite (everywhere if `U` and `D²U` are bounded), with a constant `C` depending only
 on `μ` and the target space (`TauCeti.exists_enorm_fderiv_sq_le_maximalFunction`). Since `M` is
-bounded on `Lᵖ` for `1 < p ≤ ∞`, Hölder's inequality turns it into the one-step interpolation
-inequality
-
-`‖DU‖_q ^ 2 ≤ C ‖U‖_a ‖D²U‖_b`, `2 / q = 1 / a + 1 / b`, `1 < a, b ≤ ∞`,
-
-for compactly supported `C²` maps (`TauCeti.exists_eLpNorm_fderiv_sq_le`). Unlike an integration
-by parts against `|DU| ^ (q - 2) DU`, which needs `q ≥ 2`, this allows every `q > 1`. It is the
-step of the Gagliardo–Nirenberg inequality with an `L^∞` endpoint
-(`TauCeti.exists_eLpNorm_iteratedFDeriv_le`) for every `1 < p < ∞`.
+bounded on `Lᵖ` only for `1 < p ≤ ∞`, Hölder's inequality turns it into
+`‖DU‖_q ^ 2 ≤ C ‖U‖_a ‖D²U‖_b`, `2 / q = 1 / a + 1 / b`, for compactly supported `C²` maps `U` and
+`1 < a, b ≤ ∞`. For compactly supported `C²` maps the integrated inequality holds for all
+`1 ≤ a, b ≤ ∞`; see `TauCeti.exists_eLpNorm_fderiv_sq_le`, whose proof does not use maximal
+functions.
 
 ## The argument
 
@@ -412,91 +406,5 @@ theorem exists_enorm_fderiv_sq_le_maximalFunction (μ : Measure E) [μ.IsAddHaar
   exact hreal.trans_eq (by push_cast; ring)
 
 end Pointwise
-
-/-! ### The one-step interpolation inequality -/
-
-section OneStep
-
-variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
-
-/-- Hölder's inequality applied to the pointwise bound `‖DU‖ ^ 2 ≤ C₀ M U M (D²U)` where both
-maximal functions are finite, as they are everywhere for a compactly supported `C²` map `U`:
-`‖DU‖_{2 s} ^ 2 ≤ C₀ ‖M U‖_a ‖M (D²U)‖_b` for `1 / s = 1 / a + 1 / b`. -/
-private theorem eLpNorm_fderiv_sq_le_of_forall_enorm_fderiv_sq_le {a b s : ℝ≥0∞}
-    [ENNReal.HolderTriple a b s] {C₀ : ℝ≥0} {U : E → G} (hU : ContDiff ℝ 2 U)
-    (hc : HasCompactSupport U)
-    (hC₀ : ∀ x, maximalFunction μ U x ≠ ∞ → maximalFunction μ (iteratedFDeriv ℝ 2 U) x ≠ ∞ →
-      ‖fderiv ℝ U x‖ₑ ^ 2 ≤
-        C₀ * maximalFunction μ U x * maximalFunction μ (iteratedFDeriv ℝ 2 U) x) :
-    eLpNorm (fderiv ℝ U) (s * 2) μ ^ 2 ≤
-      C₀ * eLpNorm (maximalFunction μ U) a μ *
-        eLpNorm (maximalFunction μ (iteratedFDeriv ℝ 2 U)) b μ := by
-  have hD : Continuous (fderiv ℝ U) := hU.continuous_fderiv two_ne_zero
-  have hD2 : Continuous (iteratedFDeriv ℝ 2 U) := hU.continuous_iteratedFDeriv le_rfl
-  have hUfin (x : E) : maximalFunction μ U x ≠ ∞ := (maximalFunction_lt_top_of_eLpNorm_top_ne_top μ
-    (hU.continuous.memLp_of_hasCompactSupport hc).eLpNorm_ne_top x).ne
-  have hD2fin (x : E) : maximalFunction μ (iteratedFDeriv ℝ 2 U) x ≠ ∞ :=
-    (maximalFunction_lt_top_of_eLpNorm_top_ne_top μ
-      (hD2.memLp_of_hasCompactSupport (hc.iteratedFDeriv 2)).eLpNorm_ne_top x).ne
-  have hpt (x : E) : ‖‖fderiv ℝ U x‖ ^ (2 : ℝ)‖ ≤ ‖(C₀ : ℝ) • ((maximalFunction μ U x).toReal *
-      (maximalFunction μ (iteratedFDeriv ℝ 2 U) x).toReal)‖ := by
-    have h' := ENNReal.toReal_mono (ENNReal.mul_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top
-      (hUfin x)) (hD2fin x)) (hC₀ x (hUfin x) (hD2fin x))
-    rw [ENNReal.toReal_pow, toReal_eNorm, ENNReal.toReal_mul, ENNReal.toReal_mul,
-      ENNReal.coe_toReal] at h'
-    rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity), smul_eq_mul,
-      Real.rpow_two, ← mul_assoc]
-    exact h'
-  calc eLpNorm (fderiv ℝ U) (s * 2) μ ^ 2
-      = eLpNorm (fun x ↦ ‖fderiv ℝ U x‖ ^ (2 : ℝ)) s μ := by
-        rw [eLpNorm_norm_rpow _ hD.aestronglyMeasurable two_pos, ENNReal.ofReal_ofNat,
-          ENNReal.rpow_two]
-    _ ≤ eLpNorm (fun x ↦ (C₀ : ℝ) • ((maximalFunction μ U x).toReal *
-          (maximalFunction μ (iteratedFDeriv ℝ 2 U) x).toReal)) s μ :=
-        eLpNorm_mono_ae (hD.norm.measurable.pow_const _).aestronglyMeasurable (ae_of_all _ hpt)
-    _ = C₀ * eLpNorm (fun x ↦ (maximalFunction μ U x).toReal *
-          (maximalFunction μ (iteratedFDeriv ℝ 2 U) x).toReal) s μ := by
-        refine (eLpNorm_const_smul (C₀ : ℝ) _ s μ).trans ?_
-        rw [Real.eNorm_of_nonneg C₀.coe_nonneg, ENNReal.ofReal_coe_nnreal]
-    _ ≤ C₀ * (eLpNorm (fun x ↦ (maximalFunction μ U x).toReal) a μ *
-          eLpNorm (fun x ↦ (maximalFunction μ (iteratedFDeriv ℝ 2 U) x).toReal) b μ) := by
-        gcongr
-        exact eLpNorm_smul_le_mul_eLpNorm
-          (measurable_maximalFunction μ U).ennreal_toReal.aestronglyMeasurable
-          (measurable_maximalFunction μ _).ennreal_toReal.aestronglyMeasurable
-    _ = _ := by
-        rw [eLpNorm_toReal_maximalFunction_of_ae_lt_top μ (.of_forall fun x ↦ (hUfin x).lt_top),
-          eLpNorm_toReal_maximalFunction_of_ae_lt_top μ (.of_forall fun x ↦ (hD2fin x).lt_top),
-          mul_assoc]
-
-/-- **The one-step interpolation inequality.** Let `1 < a, b ≤ ∞` and `1 / s = 1 / a + 1 / b`.
-There is a constant `C`, depending only on `μ`, `a`, `b` and the target space `G`, such that every
-compactly supported `C²` map `U` from `E` to `G` satisfies
-
-`‖DU‖_{2 s} ^ 2 ≤ C ‖U‖_a ‖D²U‖_b`.
-
-The exponent `2 s` may be smaller than `2`. -/
-theorem exists_eLpNorm_fderiv_sq_le (μ : Measure E) [μ.IsAddHaarMeasure] {a b s : ℝ≥0∞}
-    (ha : 1 < a) (hb : 1 < b) [ENNReal.HolderTriple a b s] :
-    ∃ C : ℝ≥0, ∀ U : E → G, ContDiff ℝ 2 U → HasCompactSupport U →
-      eLpNorm (fderiv ℝ U) (s * 2) μ ^ 2 ≤
-        C * eLpNorm U a μ * eLpNorm (iteratedFDeriv ℝ 2 U) b μ := by
-  obtain ⟨C₀, hC₀⟩ := exists_enorm_fderiv_sq_le_maximalFunction (G := G) μ
-  obtain ⟨ca, hca⟩ := exists_eLpNorm_maximalFunction_le (F := G) μ ha
-  obtain ⟨cb, hcb⟩ :=
-    exists_eLpNorm_maximalFunction_le (F := ContinuousMultilinearMap ℝ (fun _ : Fin 2 ↦ E) G) μ hb
-  refine ⟨C₀ * ca * cb, fun U hU hc ↦ ?_⟩
-  have hD2 : Continuous (iteratedFDeriv ℝ 2 U) := hU.continuous_iteratedFDeriv le_rfl
-  refine (eLpNorm_fderiv_sq_le_of_forall_enorm_fderiv_sq_le (a := a) (b := b) hU hc
-    (hC₀ U hU)).trans ?_
-  calc (C₀ : ℝ≥0∞) * eLpNorm (maximalFunction μ U) a μ *
-        eLpNorm (maximalFunction μ (iteratedFDeriv ℝ 2 U)) b μ
-      ≤ C₀ * (ca * eLpNorm U a μ) * (cb * eLpNorm (iteratedFDeriv ℝ 2 U) b μ) := by
-        gcongr
-        · exact hca U hU.continuous.eNorm.measurable.aemeasurable
-        · exact hcb _ hD2.eNorm.measurable.aemeasurable
-    _ = _ := by push_cast; ring
-
-end OneStep
 
 end TauCeti

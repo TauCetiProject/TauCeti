@@ -129,6 +129,10 @@ theorem isPrimitiveRoot_zetaThree : IsPrimitiveRoot zetaThree 3 := by
     rw [h] at hrel
     norm_num at hrel
 
+/-- `2ζ₃ + 1` is a square root of `-3`. -/
+theorem two_mul_zetaThree_add_one_mul_self : (2 * zetaThree + 1) * (2 * zetaThree + 1) = -3 := by
+  linear_combination 4 * zetaThree_sq_add_zetaThree_add_one
+
 /-- The distinguished root generates `ℚ₂(ζ₃)` over `ℚ₂`. -/
 theorem adjoin_zetaThree_eq_top : IntermediateField.adjoin ℚ_[2] {zetaThree} = ⊤ :=
   IntermediateField.adjoin_root_eq_top _
@@ -164,8 +168,7 @@ instance : IsUnramified ℚ_[2] UnramifiedQuadratic := by
       apply Subtype.ext
       -- Extensionality reduces the equality in the valuation ring to one in the field.
       change (u : UnramifiedQuadratic) * u = (-3 : UnramifiedQuadratic)
-      rw [hu]
-      linear_combination 4 * zetaThree_sq_add_zetaThree_add_one
+      rw [hu, two_mul_zetaThree_add_one_mul_self]
     have h3K : IsUnit (3 : 𝒪[ℚ_[2]]) := by
       simpa using (natCastValuation_eq_zero_iff (K := ℚ_[2]) 3 (by norm_num)).1 (by
         rw [Padic.natCastValuation_eq_padicValNat, Nat.padicValNat_def]

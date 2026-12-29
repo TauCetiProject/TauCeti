@@ -6,7 +6,9 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+public import Mathlib.Analysis.RCLike.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
+import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
@@ -20,6 +22,8 @@ import Mathlib.Tactic.Module
 
 This file collects general results about `iteratedDeriv`:
 
+* `Convex.eqOn_zero_of_hasDerivWithinAt_of_eqOn_zero` propagates vanishing down a derivative tower
+  on a convex set when all its members vanish at a common point.
 * `TauCeti.iteratedDeriv_iteratedDeriv`: iterated derivatives compose additively.
 * `TauCeti.iteratedDeriv_eqOn_of_derivative_tower`: in a finite sequence of functions linked by
   ordinary derivatives on an open set, the iterated derivatives of the initial function agree
@@ -45,10 +49,6 @@ This file collects general results about `iteratedDeriv`:
   `m + i ≤ n`.
 * `ContDiffOn.differentiableOn_iteratedDeriv`: on an open set, every iterated derivative of order
   `< n` of a `C^n` function is differentiable.
-* `TauCeti.iterate_smul_deriv_smul_eqOn_of_tower`: the same tower principle for the operator
-  `g ↦ (x ↦ x • (d/dx)(x • g(x)))` in place of `d/dx`.
-* `Set.EqOn.iterate_smul_deriv_smul_of_isOpen`: the iterates of that operator respect agreement on
-  an open set.
 * `TauCeti.iterate_smul_deriv_smul_eqOn_pow_smul_iteratedDeriv`: the operator identity
   `(x d/dx x)ⁿ = xⁿ (d/dx)ⁿ xⁿ` on `Cⁿ` functions (DLMF 13.3.29), which converts the derivative
   formulas of the confluent hypergeometric functions stated with `(x d/dx x)ⁿ` into ordinary
@@ -65,6 +65,22 @@ This file collects general results about `iteratedDeriv`:
 public section
 
 open scoped ContDiff Topology
+
+/-- If one of the functions in a chain of derivatives on a convex set vanishes identically and all
+earlier members vanish at one point, then the first one vanishes identically. -/
+theorem Convex.eqOn_zero_of_hasDerivWithinAt_of_eqOn_zero {𝕜 E : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {F : ℕ → 𝕜 → E} {s : Set 𝕜} (hs : Convex ℝ s)
+    {n : ℕ} (hF : ∀ k < n, ∀ t ∈ s, HasDerivWithinAt (F k) (F (k + 1) t) s t)
+    {a : 𝕜} (ha : a ∈ s) (h0 : ∀ k < n, F k a = 0)
+    (hn : Set.EqOn (F n) 0 s) : Set.EqOn (F 0) 0 s := by
+  induction n with
+  | zero => exact hn
+  | succ n ih =>
+    refine ih (fun k hk ↦ hF k (Nat.lt_succ_of_lt hk))
+      (fun k hk ↦ h0 k (Nat.lt_succ_of_lt hk)) fun t ht ↦ ?_
+    have h := hs.norm_image_sub_le_of_norm_hasDerivWithin_le (C := 0) (hF n n.lt_succ_self)
+      (fun u hu ↦ by simp [hn hu]) ha ht
+    simpa [h0 n n.lt_succ_self] using h
 
 namespace TauCeti
 
@@ -274,43 +290,6 @@ theorem ContDiffOn.differentiableOn_iteratedDeriv {𝕜 E : Type*} [Nontrivially
     DifferentiableOn 𝕜 (iteratedDeriv m f) s :=
   (hf.differentiableOn_iteratedDerivWithin hmn hs.uniqueDiffOn).congr
     fun _ hz ↦ (iteratedDerivWithin_of_isOpen hs hz).symm
-
-/-- In a tower of functions linked on an open set `U` by the operator
-`g ↦ (x ↦ x • (d/dx)(x • g(x)))`, so that it sends each of the first `n` members to the next one
-on `U`, the `n`-th iterate of the operator applied to the zeroth function agrees with the `n`-th
-function on `U`. -/
-theorem TauCeti.iterate_smul_deriv_smul_eqOn_of_tower {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {F : ℕ → 𝕜 → E} {U : Set 𝕜} (hU : IsOpen U)
-    {n : ℕ} (hF : ∀ k < n, ∀ x ∈ U, x • deriv (fun t ↦ t • F k t) x = F (k + 1) x) :
-    Set.EqOn ((fun g x ↦ x • deriv (fun t ↦ t • g t) x)^[n] (F 0)) (F n) U := by
-  induction n with
-  | zero => exact fun x _ ↦ rfl
-  | succ n ih =>
-    intro x hx
-    have h : (fun t ↦ t • ((fun g x ↦ x • deriv (fun t ↦ t • g t) x)^[n] (F 0)) t) =ᶠ[𝓝 x]
-        fun t ↦ t • F n t :=
-      Filter.eventually_of_mem (hU.mem_nhds hx) fun t ht ↦
-        congrArg (t • ·) (ih (fun k hk ↦ hF k (Nat.lt_succ_of_lt hk)) ht)
-    rw [Function.iterate_succ_apply', h.deriv_eq]
-    exact hF n n.lt_succ_self x hx
-
-/-- The iterates of the operator `g ↦ (x ↦ x • (d/dx)(x • g(x)))` applied to two functions that
-agree on an open set `U` agree on `U`. -/
-theorem Set.EqOn.iterate_smul_deriv_smul_of_isOpen {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {f g : 𝕜 → E} {U : Set 𝕜} (hfg : Set.EqOn f g U)
-    (hU : IsOpen U) (n : ℕ) :
-    -- `_root_.deriv`: inside this declaration `deriv` would resolve to `Set.EqOn.deriv`.
-    Set.EqOn ((fun g x ↦ x • _root_.deriv (fun t ↦ t • g t) x)^[n] f)
-      ((fun g x ↦ x • _root_.deriv (fun t ↦ t • g t) x)^[n] g) U := by
-  induction n with
-  | zero => exact hfg
-  | succ n ih =>
-    intro x hx
-    rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
-    congr 1
-    refine Filter.EventuallyEq.deriv_eq ?_
-    filter_upwards [hU.mem_nhds hx] with t ht
-    rw [ih ht]
 
 /-- **The operator identity** `(x d/dx x)ⁿ = xⁿ (d/dx)ⁿ xⁿ` (DLMF 13.3.29): on an open set `U`
 where `f` is `Cⁿ`, the `n`-th iterate of `g ↦ (x ↦ x • (d/dx)(x • g(x)))` applied to `f` is

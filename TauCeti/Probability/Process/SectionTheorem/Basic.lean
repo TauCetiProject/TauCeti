@@ -280,11 +280,8 @@ theorem exists_section (hV : IsPreSectionClass V) (P : Measure Ω) [IsFiniteMeas
     .iInter fun n ↦ measurableSet_generateFrom_of_mem_supClosure (hC n)
   obtain ⟨T, hTV, hTB, hT⟩ := hV.exists_le_debut_ae_mem P hC
   refine ⟨_, hpiecewise T hTV _ hBm hT, ?_, ?_⟩
-  · rw [stochGraph_piecewise_top]
-    rintro ⟨t, ω⟩ ⟨ht, -, ⟨s, ω'⟩, ⟨hs, hsB⟩, rfl⟩
-    obtain rfl : t = s :=
-      WithTop.coe_injective ((mem_stochGraph.1 ht).trans (mem_stochGraph.1 hs).symm)
-    exact hBA hsB
+  · rw [stochGraph_piecewise_top_snd_image_inter]
+    exact inter_subset_right.trans hBA
   rw [Measure.map_apply hg hA, Measure.map_apply hg hBm] at hAB
   calc P (Prod.snd '' A) ≤ P ((fun ω ↦ (f ω, ω)) ⁻¹' A) := by
         refine measure_mono_ae ?_

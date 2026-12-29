@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.IsPerfect
 public import TauCeti.Algebra.Colimit.Abelianization
+public import TauCeti.Algebra.Colimit.CommonStage
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
 
@@ -333,21 +334,14 @@ elementary subgroups of `GL (Fin n) A`. -/
 def elementarySubgroup : Subgroup (StableGeneralLinearGroup A) :=
   ⨆ n, (TauCeti.elementarySubgroup (Fin n) A).map (of A n)
 
-/-- The images of the elementary subgroups increase with the size. -/
-private theorem monotone_map_elementarySubgroup :
-    Monotone fun n ↦ (TauCeti.elementarySubgroup (Fin n) A).map (of A n) := by
-  intro m n h
-  dsimp only
-  rw [← of_comp_stabilizeGL h, ← Subgroup.map_map]
-  exact Subgroup.map_mono (map_stabilizeGL_elementarySubgroup_le h)
-
 /-- An element of `GL_∞(A)` is stably elementary exactly when it comes from an elementary matrix
 of some size. -/
 theorem mem_elementarySubgroup_iff {x : StableGeneralLinearGroup A} :
     x ∈ elementarySubgroup A ↔
       ∃ n, ∃ u ∈ TauCeti.elementarySubgroup (Fin n) A, of A n u = x := by
-  rw [elementarySubgroup, Subgroup.mem_iSup_of_directed monotone_map_elementarySubgroup.directed_le]
-  simp only [Subgroup.mem_map]
+  rw [elementarySubgroup]
+  exact DirectLimit.mem_iSup_map_iff (fun _ _ ↦ of_comp_stabilizeGL) fun _ _ ↦
+    map_stabilizeGL_elementarySubgroup_le
 
 /-- Elementary matrices are stably elementary. -/
 theorem of_mem_elementarySubgroup {n : ℕ} {u : GL (Fin n) A}
@@ -359,11 +353,10 @@ elementary. -/
 theorem of_mem_elementarySubgroup_iff {n : ℕ} {u : GL (Fin n) A} :
     of A n u ∈ elementarySubgroup A ↔
       ∃ k, ∃ h : n ≤ k, stabilizeGL A h u ∈ TauCeti.elementarySubgroup (Fin k) A := by
-  refine ⟨fun hu ↦ ?_, fun ⟨k, h, hu⟩ ↦ of_stabilizeGL h u ▸ of_mem_elementarySubgroup hu⟩
-  obtain ⟨m, v, hv, hvu⟩ := mem_elementarySubgroup_iff.1 hu
-  obtain ⟨k, hmk, hnk⟩ := exists_ge_ge m n
-  rw [← of_stabilizeGL hmk, ← of_stabilizeGL hnk] at hvu
-  exact ⟨k, hnk, of_injective k hvu ▸ map_stabilizeGL_elementarySubgroup_le hmk ⟨v, hv, rfl⟩⟩
+  rw [elementarySubgroup]
+  exact DirectLimit.map_mem_iSup_map_iff (fun _ _ ↦ of_comp_stabilizeGL)
+    (fun n _ _ h ↦ ⟨n, le_rfl, congrArg _ (of_injective n h)⟩) fun _ _ ↦
+    map_stabilizeGL_elementarySubgroup_le
 
 /-- An invertible matrix `u` whose block diagonal stabilization `u ⊕ 1` of size `n + n` is
 elementary is stably elementary. -/
