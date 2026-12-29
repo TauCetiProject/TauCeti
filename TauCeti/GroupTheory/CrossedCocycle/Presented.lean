@@ -28,6 +28,8 @@ The case of the discrete tame group is in `TauCeti.GroupTheory.CrossedCocycle.Ta
 ## Main declarations
 
 * `TauCeti.CrossedCocycle.presentedGroupEquiv`: crossed cocycles on a presented group.
+* `TauCeti.CrossedCocycle.smul_eq_iff_forall_presentedGroup_of`: gauge equivalence on the values at
+  the generators.
 
 ## References
 
@@ -71,5 +73,12 @@ theorem presentedGroupEquiv_symm_apply_of {α : PresentedGroup rels →* MulAut 
       (ofFreeGroup x : CrossedCocycle (α.comp (PresentedGroup.mk rels))) r = 1}) (i : I) :
     (presentedGroupEquiv (α := α)).symm x (.of i) = x.val i := by
   rw [← coe_presentedGroupEquiv_apply, Equiv.apply_symm_apply]
+
+/-- **Gauge equivalence on a presented group.** An element `h` carries the crossed cocycle `c` to
+`c'` if and only if it does so for the values at the generators. -/
+theorem smul_eq_iff_forall_presentedGroup_of {α : PresentedGroup rels →* MulAut H} (h : H)
+    (c c' : CrossedCocycle α) :
+    h • c = c' ↔ ∀ i, h * c (.of i) * (α (.of i) h)⁻¹ = c' (.of i) := by
+  rw [smul_eq_iff_of_closure_eq_top (PresentedGroup.closure_range_of rels), Set.forall_mem_range]
 
 end TauCeti.CrossedCocycle

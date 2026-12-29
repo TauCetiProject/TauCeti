@@ -50,6 +50,8 @@ norm limits of pseudodifferential operators and continuous symbols
 * `TauCeti.continuousSymbolExtension_toRangeClosure`: the extended symbol of `R u` is `σ u`.
 * `TauCeti.eq_continuousSymbolExtension`: the extended symbol map is the only one with continuous
   readings which extends `σ`.
+* `TauCeti.continuous_apply_continuousSymbolExtension`: the values of the extended symbol at a
+  covector depend continuously on the element of the closure.
 * `TauCeti.norm_chartFrameReading_continuousSymbolExtension_le`: estimates of readings of symbols
   pass to the closure.
 * `TauCeti.mem_of_continuousSymbolExtension_eq_zero`: elements with vanishing extended symbol lie in
@@ -281,6 +283,16 @@ theorem continuous_chartFrameReading_continuousSymbolExtension
     (z : CoordinateSpace n × CoordinateSpace n) :
     Continuous fun T ↦ chartFrameReading t t' c (continuousSymbolExtension h T).val z :=
   continuous_chartFrameReading_limitSymbol c t t' z
+
+/-- The values of the extended symbol at a covector depend continuously on the element of the
+closure: so does their image under every linear map from `Hom(E_x, F_x)` to a topological vector
+space, such as the evaluation at a vector followed by a linear functional on `F_x`. -/
+theorem continuous_apply_continuousSymbolExtension {X : Type*} [AddCommGroup X] [Module ℂ X]
+    [TopologicalSpace X] [IsTopologicalAddGroup X] [ContinuousSMul ℂ X] (x : M)
+    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) (ℓ : (E x →ₗ[ℂ] F x) →ₗ[ℂ] X) :
+    Continuous fun T ↦ ℓ ((continuousSymbolExtension h T).val x ξ) :=
+  (ℓ ∘ₗ (preferredReading (V := V) (W := W) (E := E) (F := F)
+    x).symm.toLinearMap).continuous_of_finiteDimensional.comp (limitReading R σ x ξ).continuous
 
 /-- **Uniqueness of the extended symbol map.** A linear map from the closure of the range of `R` to
 the continuous homogeneous symbols whose readings at positions over the base sets and nonzero

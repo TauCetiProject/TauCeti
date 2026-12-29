@@ -136,16 +136,13 @@ theorem ringKrullDim_quotient_le_supportDim_of_mem_support {p : PrimeSpectrum R}
 with `dim (R ⧸ p) = d` is minimal over the annihilator. -/
 theorem mem_minimalPrimes_annihilator_of_ringKrullDim_quotient_eq [Module.Finite R M]
     {d : ℕ} (hM : supportDim R M ≤ d) {p : PrimeSpectrum R} (hp : p ∈ support R M)
-    (hd : ringKrullDim (R ⧸ p.asIdeal) = d) : p.asIdeal ∈ (annihilator R M).minimalPrimes := by
-  refine ⟨⟨p.isPrime, annihilator_le_of_mem_support hp⟩, fun q ⟨hq, haq⟩ hqp ↦ ?_⟩
-  by_contra hn
-  have hlt := TauCeti.ringKrullDim_quotient_add_one_le_of_lt (lt_of_le_not_ge hqp hn)
-  have hle := ringKrullDim_quotient_le_supportDim_of_mem_support (p := ⟨q, hq⟩)
-    ((mem_support_iff_of_finite (M := M)).2 haq)
-  rw [hd] at hlt
-  have := hlt.trans (hle.trans hM)
-  norm_cast at this
-  omega
+    (hd : ringKrullDim (R ⧸ p.asIdeal) = d) : p.asIdeal ∈ (annihilator R M).minimalPrimes :=
+  Ideal.mem_minimalPrimes_of_forall_ringKrullDim_quotient_le (annihilator_le_of_mem_support hp)
+    (by
+      rw [hd, ← WithBot.coe_natCast, ← WithBot.coe_top]
+      exact WithBot.coe_injective.ne (ENat.natCast_ne_top d))
+    fun q hq haq _ ↦ hd ▸ (ringKrullDim_quotient_le_supportDim_of_mem_support (p := ⟨q, hq⟩)
+      ((mem_support_iff_of_finite (M := M)).2 haq)).trans hM
 
 /-- A module whose support has at most one point has support of dimension at most zero. -/
 theorem supportDim_nonpos_of_support_subsingleton (h : (support R M).Subsingleton) :
