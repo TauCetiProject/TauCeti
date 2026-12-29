@@ -39,12 +39,17 @@ substitution rescales the parameter, and multiplying the kernel by a complex pow
 * `HasMellin.comp_rpow`, `HasMellin.cpow_smul`: power substitutions and power weights transport
   both convergence and the value of the transform; `HasMellin.comp_sq` is the substitution
   `t ↦ t ^ 2`.
+* `MellinConvergent.integrable_smul_cpow_smul`: joint integrability of `g(x) t^{w(x) - 1} φ(t)`
+  for integrable `g` and `w` with values on a vertical line of absolute convergence, the
+  hypothesis of Fubini's theorem for a vertical integral of a Mellin transform.
 * `TauCeti.hasMellin_congr_ae`, `TauCeti.hasMellin_congr`: functions agreeing almost everywhere
   or pointwise on `(0, ∞)` have the same Mellin transform and convergence.
 * `TauCeti.mellinConvergent_indicator_Ioi_iff`: convergence of the Mellin transform of an
   upper-tail indicator is integrability of the upper Mellin integrand.
 * `TauCeti.mellin_indicator_Ioi`, `TauCeti.mellin_indicator_Ici`: the Mellin transform of an
   open or closed upper-tail indicator is the upper Mellin integral.
+* `Complex.hasMellin_cpow_Ioi`: the Mellin transform of `t ^ a` restricted to `(1, ∞)` is
+  `-1 / (s + a)` for `Re s + Re a < 0`.
 * `TauCeti.norm_mellin_indicator_Ioi_le_integral_rpow_mul_norm`: the norm of the upper Mellin
   integral is bounded by the absolute moment at `Re s`.
 * `TauCeti.mellinConvergent_indicator_iff_of_subset_Ioi`,
@@ -57,6 +62,8 @@ substitution rescales the parameter, and multiplying the kernel by a complex pow
   exchanges the Mellin integrals over `(0, 1]` and `(1, ∞)`, with their absolute convergence.
 * `TauCeti.integrableOn_Ioc_cpow_smul_cpow_smul`, `TauCeti.integral_Ioc_cpow_smul_cpow_smul`: for
   `0 < Re (z + w)`, `∫₀¹ t^{z-1} t^w c dt = c / (z + w)`, with absolute convergence.
+* `TauCeti.integrableOn_Ioi_cpow_smul_cpow_smul`, `TauCeti.integral_Ioi_cpow_smul_cpow_smul`: for
+  `Re (z + w) < 0`, `∫₁^∞ t^{z-1} t^w c dt = -c / (z + w)`, with absolute convergence.
 * `MeasureTheory.IntegrableOn.pow_smul_Ioc`, `TauCeti.integrableOn_Ioc_pow_smul_cpow_smul`: on
   `(0, 1]`, `t ^ m f(t)` is integrable for `f` integrable on `(0, 1]`, and so is
   `t ^ m t ^ (-k-α) c` for `k + α < m + 1`.
@@ -161,6 +168,27 @@ theorem HasMellin.cpow_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ 
     HasMellin (fun t ↦ (t : ℂ) ^ a • f t) s m :=
   ⟨MellinConvergent.cpow_smul.mpr h.1, (mellin_cpow_smul f s a).trans h.2⟩
 
+/-- **Fubini criterion on a vertical line.** If the Mellin transform of `φ` converges absolutely at
+`s`, `g` is integrable and `w` is a measurable function with values on the vertical line through
+`s`, then `(x, t) ↦ g(x) t^{w(x) - 1} φ(t)` is integrable on the product with `(0, ∞)`. -/
+theorem MellinConvergent.integrable_smul_cpow_smul {E X : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] [MeasurableSpace X] {μ : Measure X} {φ : ℝ → E} {s : ℂ}
+    (hφ : MellinConvergent φ s) {g : X → ℂ} (hg : Integrable g μ) {w : X → ℂ}
+    (hw : Measurable w) (hre : ∀ x, (w x).re = s.re) :
+    Integrable (fun p : X × ℝ ↦ g p.1 • (p.2 : ℂ) ^ (w p.1 - 1) • φ p.2)
+      (μ.prod (volume.restrict (Ioi 0))) := by
+  have hpos : ∀ᵐ p : X × ℝ ∂μ.prod (volume.restrict (Ioi 0)), 0 < p.2 :=
+    Measure.quasiMeasurePreserving_snd.ae (ae_restrict_mem measurableSet_Ioi)
+  -- the integrand is an integrable product times `t^{w(x) - s}`, which has norm `1`
+  refine ((hg.smul_prod hφ).bdd_smul 1 (φ := fun p : X × ℝ ↦ (p.2 : ℂ) ^ (w p.1 - s))
+    (by fun_prop : Measurable fun p : X × ℝ ↦ (p.2 : ℂ) ^ (w p.1 - s)).aestronglyMeasurable
+    ?_).congr ?_
+  · filter_upwards [hpos] with p hp
+    simp [norm_cpow_eq_rpow_re_of_pos hp, hre]
+  · filter_upwards [hpos] with p hp
+    rw [Pi.smul_apply', smul_comm, ← sub_add_sub_cancel (w p.1) s 1,
+      cpow_add _ _ (ofReal_ne_zero.2 hp.ne'), mul_smul]
+
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
@@ -210,6 +238,24 @@ theorem mellinConvergent_indicator_Ioi_iff {f : ℝ → E} {a : ℝ} (ha : 0 ≤
 theorem mellin_indicator_Ioi (f : ℝ → E) {a : ℝ} (ha : 0 ≤ a) (s : ℂ) :
     mellin ((Ioi a).indicator f) s = ∫ (u : ℝ) in Ioi a, (u : ℂ) ^ (s - 1) • f u :=
   mellin_indicator_of_subset_Ioi f measurableSet_Ioi (Ioi_subset_Ioi ha) s
+
+/-- The Mellin transform of a power `t ^ a` restricted to `(1, ∞)`: for `Re s + Re a < 0` it
+converges at `s`, with value `-1 / (s + a)`. The restriction to `(0, 1]` is Mathlib's
+`hasMellin_cpow_Ioc`. -/
+theorem _root_.Complex.hasMellin_cpow_Ioi (a : ℂ) {s : ℂ} (hs : s.re + a.re < 0) :
+    HasMellin ((Ioi 1).indicator (fun t ↦ (t : ℂ) ^ a : ℝ → ℂ)) s (-1 / (s + a)) := by
+  have hp : (s - 1 + a).re < -1 := by
+    simp only [add_re, sub_re, one_re]
+    linarith
+  have heq : EqOn (fun t : ℝ ↦ (t : ℂ) ^ (s - 1 + a))
+      (fun t ↦ (t : ℂ) ^ (s - 1) • (t : ℂ) ^ a) (Ioi 1) := fun t (ht : 1 < t) ↦
+    cpow_add _ _ (ofReal_ne_zero.2 (one_pos.trans ht).ne')
+  refine ⟨(mellinConvergent_indicator_Ioi_iff zero_le_one).2
+    ((integrableOn_Ioi_cpow_of_lt hp one_pos).congr_fun heq measurableSet_Ioi), ?_⟩
+  rw [mellin_indicator_Ioi _ zero_le_one, ← setIntegral_congr_fun measurableSet_Ioi heq,
+    integral_Ioi_cpow_of_lt hp one_pos, ofReal_one, one_cpow]
+  congr 1
+  ring
 
 /-- On a measurable subset of the positive half-line the absolute moment at `Re s`
 bounds the norm of the corresponding Mellin integral. -/
@@ -287,6 +333,33 @@ theorem integral_Ioc_cpow_smul_cpow_smul [CompleteSpace E] {z w : ℂ}
   rw [mellin_indicator_of_subset_Ioi _ measurableSet_Ioc Ioc_subset_Ioi_self] at h
   simp_rw [← smul_assoc]
   rw [integral_smul_const, h, one_div]
+
+/-- On `(1, ∞)`, the product `t^{z-1} t^w c` is `t^{z-1+w} c`. -/
+private theorem eqOn_Ioi_cpow_smul_cpow_smul (z w : ℂ) (c : E) :
+    EqOn (fun t : ℝ ↦ (t : ℂ) ^ (z - 1) • ((t : ℂ) ^ w • c))
+      (fun t : ℝ ↦ (t : ℂ) ^ (z - 1 + w) • c) (Ioi 1) := fun t (ht : 1 < t) ↦ by
+  simp only [smul_smul, cpow_add _ _ (ofReal_ne_zero.mpr (zero_lt_one.trans ht).ne')]
+
+/-- For `Re (z + w) < 0`, the function `t ↦ t^{z-1} t^w c` is integrable on `(1, ∞)`. -/
+theorem integrableOn_Ioi_cpow_smul_cpow_smul {z w : ℂ} (hzw : (z + w).re < 0) (c : E) :
+    IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (z - 1) • ((t : ℂ) ^ w • c)) (Ioi 1) := by
+  have hre : (z - 1 + w).re < -1 := by
+    simp only [add_re, sub_re, one_re] at hzw ⊢
+    linarith
+  exact IntegrableOn.congr_fun ((integrableOn_Ioi_cpow_of_lt hre one_pos).smul_const c)
+    (eqOn_Ioi_cpow_smul_cpow_smul z w c).symm measurableSet_Ioi
+
+/-- For `Re (z + w) < 0`, `∫₁^∞ t^{z-1} t^w c dt = -c / (z + w)`. -/
+theorem integral_Ioi_cpow_smul_cpow_smul [CompleteSpace E] {z w : ℂ}
+    (hzw : (z + w).re < 0) (c : E) :
+    ∫ t : ℝ in Ioi 1, (t : ℂ) ^ (z - 1) • ((t : ℂ) ^ w • c) = -((z + w)⁻¹ • c) := by
+  have hre : (z - 1 + w).re < -1 := by
+    simp only [add_re, sub_re, one_re] at hzw ⊢
+    linarith
+  rw [setIntegral_congr_fun measurableSet_Ioi (eqOn_Ioi_cpow_smul_cpow_smul z w c),
+    integral_smul_const, integral_Ioi_cpow_of_lt hre one_pos, ← neg_smul]
+  congr 1
+  simp [show z - 1 + w + 1 = z + w by ring, neg_div]
 
 /-- If `f` is integrable on `(0, 1]`, then so is `t ^ m f(t)`. -/
 theorem _root_.MeasureTheory.IntegrableOn.pow_smul_Ioc {f : ℝ → E} (hf : IntegrableOn f (Ioc 0 1))

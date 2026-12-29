@@ -29,8 +29,9 @@ through the tame quotient `toTameQuotient K`. Consequently:
   is injective on `Z1 G_K M` (`apply_prod_injective_of_isArithFrobeniusLift`), and in particular
   vanishing at `σ` and `τ` forces `c = 0`
   (`eq_zero_of_isArithFrobeniusLift_of_apply_tameGenerator_eq_zero`).
-* When `I_K` acts trivially on `M`, the Iwasawa relation `σ τ σ⁻¹ = τ ^ q` in the tame quotient
-  forces `σ • c τ = q • c τ`, where `q = Nat.card 𝓀[K]`
+* The Iwasawa relation `σ τ σ⁻¹ = τ ^ q` in the tame quotient gives `c (σ τ) = c (τ ^ q σ)`, where
+  `q = Nat.card 𝓀[K]` (`apply_mul_eq_apply_pow_mul_of_isArithFrobeniusLift`). When `I_K` acts
+  trivially on `M`, it forces `σ • c τ = q • c τ`
   (`smul_apply_eq_natCard_smul_of_isArithFrobeniusLift_of_mem_inertiaSubgroup`).
 
 ## Main results
@@ -45,9 +46,14 @@ through the tame quotient `toTameQuotient K`. Consequently:
   `TauCeti.TameCohomology.eq_zero_of_isArithFrobeniusLift_of_apply_tameGenerator_eq_zero`: a
   continuous 1-cocycle with discrete `p`-torsion-free coefficients and trivial `P_K`-action is
   determined by its values at an arithmetic Frobenius lift and a tame generator.
+* `TauCeti.TameCohomology.apply_mul_eq_apply_pow_mul_of_isArithFrobeniusLift`: the Iwasawa
+  relation on cocycles, `c (σ τ) = c (τ ^ q σ)` for `τ ∈ I_K`.
 * `TauCeti.TameCohomology.smul_apply_eq_natCard_smul_of_isArithFrobeniusLift_of_mem_inertiaSubgroup`
   : when `I_K` acts trivially on `M`, `σ • c τ = Nat.card 𝓀[K] • c τ` for any arithmetic Frobenius
   lift `σ` and `τ ∈ I_K`.
+* `apply_absoluteGaloisGroupRestrictEquiv_mul_eq_apply_pow_mul_of_isArithFrobeniusLift` and
+  `eq_zero_of_isArithFrobeniusLift_of_apply_absoluteGaloisGroupRestrictEquiv_tameGenerator_eq_zero`:
+  the Iwasawa relation and detection at `σ` and `τ` for cocycles of `Gal(Kˢ/K)`.
 * `TauCeti.TameCohomology.mem_unramifiedH1_iff_evalCoinvariants_eq_zero`: for a discrete
   `p`-torsion-free module of `Gal(Kˢ/K)` with trivial `P_K`-action, a class of `H¹` is unramified
   exactly when its value at a tame generator `τ` vanishes in the coinvariants `M ⧸ (τ - 1) M`.
@@ -160,6 +166,22 @@ theorem eq_zero_of_isArithFrobeniusLift_of_apply_tameGenerator_eq_zero
     c = 0 :=
   apply_prod_injective_of_isArithFrobeniusLift hP hM hσ τ hτ (Prod.ext hcσ hcτ)
 
+/-- **The Iwasawa relation on cocycles.** Under the tame hypotheses, every continuous 1-cocycle
+`c : Z1 G_K M` takes the same value at `σ τ` and at `τ ^ q σ`, for every arithmetic Frobenius lift
+`σ` and every `τ ∈ I_K`, where `q = Nat.card 𝓀[K]`: the two elements have the same image in the
+tame quotient. -/
+theorem apply_mul_eq_apply_pow_mul_of_isArithFrobeniusLift
+    (hP : ∀ g ∈ wildInertiaSubgroup K, ∀ m : M, g • m = m)
+    (hM : ∀ m : M, ringChar 𝓀[K] • m = 0 → m = 0)
+    (c : Z1 (Field.absoluteGaloisGroup K) M) {σ : Field.absoluteGaloisGroup K}
+    (hσ : IsArithFrobeniusLift K σ) {τ : Field.absoluteGaloisGroup K}
+    (hτ : τ ∈ inertiaSubgroup K) :
+    (c : Field.absoluteGaloisGroup K → M) (σ * τ) =
+      (c : Field.absoluteGaloisGroup K → M) (τ ^ Nat.card 𝓀[K] * σ) := by
+  refine apply_eq_of_toTameQuotient_eq hP hM c ?_
+  have h1 := congrArg (· * toTameQuotient K σ) (hσ.toTameQuotient_mul_toTameQuotient_mul_inv hτ)
+  simpa [mul_assoc, map_mul, map_pow] using h1
+
 /-- **The Iwasawa relation on cocycles with unramified action.** When `I_K` acts trivially on the
 discrete `p`-torsion-free module `M`, every continuous 1-cocycle `c : Z1 G_K M` satisfies
 `σ • c τ = q • c τ` for every arithmetic Frobenius lift `σ` and every `τ ∈ I_K`, where
@@ -173,13 +195,8 @@ theorem smul_apply_eq_natCard_smul_of_isArithFrobeniusLift_of_mem_inertiaSubgrou
     σ • (c : Field.absoluteGaloisGroup K → M) τ =
       Nat.card 𝓀[K] • (c : Field.absoluteGaloisGroup K → M) τ := by
   have hc := mem_Z1_iff.1 c.property
-  have hP : ∀ g ∈ wildInertiaSubgroup K, ∀ m : M, g • m = m :=
-    fun g hg ↦ hI g (wildInertiaSubgroup_le_inertiaSubgroup K hg)
-  have htame : toTameQuotient K (σ * τ) = toTameQuotient K (τ ^ Nat.card 𝓀[K] * σ) := by
-    have hrel := hσ.toTameQuotient_mul_toTameQuotient_mul_inv hτ
-    have h1 := congrArg (· * toTameQuotient K σ) hrel
-    simpa [mul_assoc, map_mul, map_pow] using h1
-  have heq := apply_eq_of_toTameQuotient_eq hP hM c htame
+  have heq := apply_mul_eq_apply_pow_mul_of_isArithFrobeniusLift
+    (fun g hg ↦ hI g (wildInertiaSubgroup_le_inertiaSubgroup K hg)) hM c hσ hτ
   rw [hc.2 σ τ, hc.2 (τ ^ Nat.card 𝓀[K]) σ, hI _ (pow_mem hτ _),
     map_pow_of_smul_eq_self_of_mem_Z1 c.property (hI τ hτ),
     add_comm ((c : Field.absoluteGaloisGroup K → M) σ)] at heq
@@ -190,6 +207,71 @@ section Unramified
 variable {N : Type*} [AddCommGroup N] [TopologicalSpace N] [IsTopologicalAddGroup N]
   [DiscreteTopology N] [DistribMulAction (AbsoluteGaloisGroup K) N]
   [ContinuousSMul (AbsoluteGaloisGroup K) N]
+
+omit [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] [DiscreteTopology N]
+  [ContinuousSMul (AbsoluteGaloisGroup K) N] in
+/-- A continuous cocycle of `Gal(Kˢ/K)` is a continuous cocycle of `Field.absoluteGaloisGroup K`
+acting through `TauCeti.absoluteGaloisGroupRestrictEquiv`. -/
+private theorem exists_Z1_apply_eq_apply_absoluteGaloisGroupRestrictEquiv
+    [DistribMulAction (Field.absoluteGaloisGroup K) N]
+    (hs : ∀ (σ : Field.absoluteGaloisGroup K) (m : N),
+      σ • m = absoluteGaloisGroupRestrictEquiv K σ • m)
+    (c : Z1 (AbsoluteGaloisGroup K) N) :
+    ∃ z : Z1 (Field.absoluteGaloisGroup K) N, ∀ σ : Field.absoluteGaloisGroup K,
+      (z : Field.absoluteGaloisGroup K → N) σ =
+        (c : AbsoluteGaloisGroup K → N) (absoluteGaloisGroupRestrictEquiv K σ) :=
+  ⟨cocyclesMap1 _ N _ N (absoluteGaloisGroupRestrictEquiv K).toContinuousMonoidHom
+      (AddMonoidHom.id N) continuous_id (fun σ m ↦ (hs σ m).symm) c,
+    cocyclesMap1_apply _ _ _ _ _ _ _ _ c⟩
+
+omit [ContinuousSMul (AbsoluteGaloisGroup K) N] in
+/-- **The Iwasawa relation on cocycles of `Gal(Kˢ/K)`.** Let `N` be a discrete `Gal(Kˢ/K)`-module
+without `p`-torsion (`p = ringChar 𝓀[K]`) on which wild inertia acts trivially. Every continuous
+1-cocycle `c` takes the same value at `σ τ` and at `τ ^ q σ`, for every arithmetic Frobenius lift
+`σ` and every `τ ∈ I_K`, where `q = Nat.card 𝓀[K]`. The group elements are read in `Gal(Kˢ/K)`
+through `TauCeti.absoluteGaloisGroupRestrictEquiv`. -/
+theorem apply_absoluteGaloisGroupRestrictEquiv_mul_eq_apply_pow_mul_of_isArithFrobeniusLift
+    (hP : ∀ g ∈ wildInertiaSubgroup K, ∀ m : N, absoluteGaloisGroupRestrictEquiv K g • m = m)
+    (hM : ∀ m : N, ringChar 𝓀[K] • m = 0 → m = 0) (c : Z1 (AbsoluteGaloisGroup K) N)
+    {σ : Field.absoluteGaloisGroup K} (hσ : IsArithFrobeniusLift K σ)
+    {τ : Field.absoluteGaloisGroup K} (hτ : τ ∈ inertiaSubgroup K) :
+    (c : AbsoluteGaloisGroup K → N) (absoluteGaloisGroupRestrictEquiv K (σ * τ)) =
+      (c : AbsoluteGaloisGroup K → N)
+        (absoluteGaloisGroupRestrictEquiv K (τ ^ Nat.card 𝓀[K] * σ)) := by
+  let : DistribMulAction (Field.absoluteGaloisGroup K) N :=
+    DistribMulAction.compHom N (absoluteGaloisGroupRestrictEquiv K).toMonoidHom
+  obtain ⟨z, hz⟩ := exists_Z1_apply_eq_apply_absoluteGaloisGroupRestrictEquiv
+    (fun _ _ ↦ MulAction.compHom_smul_def _ _ _) c
+  rw [← hz, ← hz]
+  exact apply_mul_eq_apply_pow_mul_of_isArithFrobeniusLift
+    (fun g hg m ↦ (MulAction.compHom_smul_def _ g m).trans (hP g hg m)) hM z hσ hτ
+
+omit [ContinuousSMul (AbsoluteGaloisGroup K) N] in
+/-- **Frobenius and tame generator detection on `Gal(Kˢ/K)`.** Let `N` be a discrete
+`Gal(Kˢ/K)`-module without `p`-torsion (`p = ringChar 𝓀[K]`) on which wild inertia acts
+trivially. A continuous 1-cocycle vanishing at an arithmetic Frobenius lift `σ` and at a tame
+generator `τ` is zero. The group elements are read in `Gal(Kˢ/K)` through
+`TauCeti.absoluteGaloisGroupRestrictEquiv`. -/
+theorem
+    eq_zero_of_isArithFrobeniusLift_of_apply_absoluteGaloisGroupRestrictEquiv_tameGenerator_eq_zero
+    (hP : ∀ g ∈ wildInertiaSubgroup K, ∀ m : N, absoluteGaloisGroupRestrictEquiv K g • m = m)
+    (hM : ∀ m : N, ringChar 𝓀[K] • m = 0 → m = 0) (c : Z1 (AbsoluteGaloisGroup K) N)
+    {σ : Field.absoluteGaloisGroup K} (hσ : IsArithFrobeniusLift K σ) (τ : inertiaSubgroup K)
+    (hτ : (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤)
+    (hcσ : (c : AbsoluteGaloisGroup K → N) (absoluteGaloisGroupRestrictEquiv K σ) = 0)
+    (hcτ : (c : AbsoluteGaloisGroup K → N)
+      (absoluteGaloisGroupRestrictEquiv K (τ : Field.absoluteGaloisGroup K)) = 0) :
+    c = 0 := by
+  let : DistribMulAction (Field.absoluteGaloisGroup K) N :=
+    DistribMulAction.compHom N (absoluteGaloisGroupRestrictEquiv K).toMonoidHom
+  obtain ⟨z, hz⟩ := exists_Z1_apply_eq_apply_absoluteGaloisGroupRestrictEquiv
+    (fun _ _ ↦ MulAction.compHom_smul_def _ _ _) c
+  have h0 := eq_zero_of_isArithFrobeniusLift_of_apply_tameGenerator_eq_zero
+    (fun g hg m ↦ (MulAction.compHom_smul_def _ g m).trans (hP g hg m)) hM z hσ τ hτ
+    ((hz σ).trans hcσ) ((hz τ).trans hcτ)
+  ext g
+  obtain ⟨σ', rfl⟩ := (absoluteGaloisGroupRestrictEquiv K).surjective g
+  rw [← hz, h0, ZeroMemClass.coe_zero, ZeroMemClass.coe_zero, Pi.zero_apply, Pi.zero_apply]
 
 /-- **Unramified classes are detected at a tame generator.** Let `N` be a discrete
 `Gal(Kˢ/K)`-module without `p`-torsion (`p = ringChar 𝓀[K]`) on which wild inertia acts trivially,
@@ -209,20 +291,16 @@ theorem mem_unramifiedH1_iff_evalCoinvariants_eq_zero
   refine (separableClosureInertiaSubgroup K).explicitRes1_eq_zero_iff_evalCoinvariants_eq_zero
     (absoluteGaloisGroupRestrictEquiv_mem_separableClosureInertiaSubgroup_iff.2 τ.property)
     fun z _ hz g hg ↦ ?_
-  -- Read `N` as a module of `Field.absoluteGaloisGroup K` and `z` as a cocycle of that group.
+  -- Read `z` as a cocycle of `Field.absoluteGaloisGroup K`.
   let : DistribMulAction (Field.absoluteGaloisGroup K) N :=
     DistribMulAction.compHom N (absoluteGaloisGroupRestrictEquiv K).toMonoidHom
-  let z' : Z1 (Field.absoluteGaloisGroup K) N :=
-    cocyclesMap1 _ N _ N (absoluteGaloisGroupRestrictEquiv K).toContinuousMonoidHom
-      -- The action through `compHom` is the restricted action by definition.
-      (AddMonoidHom.id N) continuous_id (fun _ _ ↦ rfl) z
-  have hz' (σ : Field.absoluteGaloisGroup K) :
-      (z' : Field.absoluteGaloisGroup K → N) σ =
-        (z : AbsoluteGaloisGroup K → N) (absoluteGaloisGroupRestrictEquiv K σ) :=
-    cocyclesMap1_apply _ _ _ _ _ _ _ _ z σ
+  obtain ⟨z', hz'⟩ := exists_Z1_apply_eq_apply_absoluteGaloisGroupRestrictEquiv
+    (fun _ _ ↦ MulAction.compHom_smul_def _ _ _) z
   obtain ⟨σ, rfl⟩ := (absoluteGaloisGroupRestrictEquiv K).surjective g
   rw [← hz']
-  exact apply_eq_zero_of_mem_inertiaSubgroup_of_tameGenerator hP hM z' τ hτ ((hz' _).trans hz)
+  exact apply_eq_zero_of_mem_inertiaSubgroup_of_tameGenerator
+    (fun g hg m ↦ (MulAction.compHom_smul_def _ g m).trans (hP g hg m)) hM z' τ hτ
+    ((hz' _).trans hz)
     (absoluteGaloisGroupRestrictEquiv_mem_separableClosureInertiaSubgroup_iff.1 hg)
 
 end Unramified

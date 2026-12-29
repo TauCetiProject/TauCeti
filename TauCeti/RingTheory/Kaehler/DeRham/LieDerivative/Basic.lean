@@ -38,7 +38,10 @@ Whenever `δ` satisfies the Kähler lift condition `∀ r : R, D R S (δ (algebr
   (`Derivation.extDeriv_deRhamLieDeriv`) and is uniquely determined as a `k`-linear derivation of
   `ExteriorAlgebra S Ω[S⁄R]` by its action on `S` and commutation with `extDeriv R S` on `S`
   (`Derivation.deRhamLieDeriv_unique`);
-* `Derivation.existsUnique_cartanHomotopy_iff` detects agreement on base scalars by contraction;
+* `Derivation.deRhamLieDeriv_commutator_sub_eq_extDeriv_contractLeft_add` gives a homotopy
+  between the commutator of two Lie derivatives and the action of a lift of the bracket.
+  If the bracket vanishes on base scalars, the commutator takes closed forms to exact forms
+  (`Derivation.deRhamLieDeriv_commutator_mem_range_extDeriv`);
 * `deRhamLieDeriv` respects linearity in the derivation, naturality along `R`-algebra homomorphisms
   (`Derivation.map_deRhamLieDeriv`), and commutators (`Derivation.deRhamLieDeriv_commutator`), so
   commuting derivations of `S` lift to commuting derivations of `ExteriorAlgebra S Ω[S⁄R]`
@@ -700,34 +703,37 @@ theorem deRhamLieDeriv_sub_deRhamLieDeriv_eq_extDeriv_contractLeft_add
           (subRelative δ₁ δ₂ h).deRhamLieDeriv_eq_extDeriv_contractLeft_add
             (subRelative δ₁ δ₂ h).D_apply_algebraMap_eq_zero x
 
-/-- A unique relative derivation giving the Cartan homotopy exists exactly when
-`P` and `Q` agree on base scalars. -/
-theorem existsUnique_cartanHomotopy_iff (P Q : Derivation k S S)
+/-- If `T` agrees with the bracket of `P` and `Q` on base scalars, contraction with their
+vertical difference `⁅P, Q⁆ - T` gives a homotopy from the commutator of Lie derivatives
+to the Lie derivative along `T`. -/
+theorem deRhamLieDeriv_commutator_sub_eq_extDeriv_contractLeft_add
+    {P Q T : Derivation k S S}
     (hP : ∀ r : R, KaehlerDifferential.D R S (P (algebraMap R S r)) = 0)
-    (hQ : ∀ r : R, KaehlerDifferential.D R S (Q (algebraMap R S r)) = 0) :
-    (∃! ε : Derivation R S S, ∀ x : ExteriorAlgebra S Ω[S⁄R],
-      let I := contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R])) ε.liftKaehlerDifferential
-      P.deRhamLieDeriv hP x - Q.deRhamLieDeriv hQ x = extDeriv R S (I x) + I (extDeriv R S x)) ↔
-      ∀ r : R, P (algebraMap R S r) = Q (algebraMap R S r) := by
-  have recover (ε : Derivation R S S) (s : S)
-      (h : let x := algebraMap S (ExteriorAlgebra S Ω[S⁄R]) s
-           P.deRhamLieDeriv hP x - Q.deRhamLieDeriv hQ x =
-             ε.deRhamLieDeriv (fun _ ↦ by simp) x) : P s - Q s = ε s := by
-    simpa [deRhamLieDeriv_algebraMap] using congrArg ExteriorAlgebra.algebraMapInv h
-  have cartan (ε : Derivation R S S) :=
-    deRhamLieDeriv_eq_extDeriv_contractLeft_add ε (fun _ ↦ by simp)
-  simp only [← cartan]
-  constructor
-  · rintro ⟨ε, h, -⟩ r
-    exact sub_eq_zero.mp ((recover ε _ (h _)).trans (ε.map_algebraMap r))
-  · intro h
-    refine ⟨subRelative P Q h, ?_, ?_⟩
-    · intro x
-      rw [cartan]
-      exact deRhamLieDeriv_sub_deRhamLieDeriv_eq_extDeriv_contractLeft_add hP h x
-    · intro ε he
-      ext s
-      exact (recover ε s (he _)).symm.trans (subRelative_apply P Q h s).symm
+    (hQ : ∀ r : R, KaehlerDifferential.D R S (Q (algebraMap R S r)) = 0)
+    (h : ∀ r : R, ⁅P, Q⁆ (algebraMap R S r) = T (algebraMap R S r))
+    (x : ExteriorAlgebra S Ω[S⁄R]) :
+    P.deRhamLieDeriv hP (Q.deRhamLieDeriv hQ x) - Q.deRhamLieDeriv hQ (P.deRhamLieDeriv hP x) -
+        T.deRhamLieDeriv (fun r ↦ h r ▸ D_commutator_algebraMap_eq_zero hP hQ r) x =
+      extDeriv R S (contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R]))
+        (subRelative ⁅P, Q⁆ T h).liftKaehlerDifferential x) +
+        contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R]))
+          (subRelative ⁅P, Q⁆ T h).liftKaehlerDifferential (extDeriv R S x) := by
+  simpa only [deRhamLieDeriv_commutator hP hQ, LinearMap.sub_apply, LinearMap.comp_apply] using
+    deRhamLieDeriv_sub_deRhamLieDeriv_eq_extDeriv_contractLeft_add
+      (D_commutator_algebraMap_eq_zero hP hQ) h x
+
+/-- Lifts of commuting base derivations need not commute. Their Lie derivatives commute
+modulo exact forms on every closed relative form. -/
+theorem deRhamLieDeriv_commutator_mem_range_extDeriv {P Q : Derivation k S S}
+    (hP : ∀ r : R, KaehlerDifferential.D R S (P (algebraMap R S r)) = 0)
+    (hQ : ∀ r : R, KaehlerDifferential.D R S (Q (algebraMap R S r)) = 0)
+    (h : ∀ r : R, ⁅P, Q⁆ (algebraMap R S r) = 0)
+    {x : ExteriorAlgebra S Ω[S⁄R]} (hx : extDeriv R S x = 0) :
+    P.deRhamLieDeriv hP (Q.deRhamLieDeriv hQ x) - Q.deRhamLieDeriv hQ (P.deRhamLieDeriv hP x) ∈
+      LinearMap.range (extDeriv R S) := by
+  have he := deRhamLieDeriv_commutator_sub_eq_extDeriv_contractLeft_add (T := 0) hP hQ h x
+  rw [deRhamLieDeriv_zero, LinearMap.zero_apply, sub_zero, hx, map_zero, add_zero] at he
+  exact ⟨_, he.symm⟩
 
 /-- On a closed relative form (`extDeriv R S x = 0`), two derivations agreeing on
 `algebraMap R S`, one and hence both satisfying the Kähler lift condition, have Lie derivatives

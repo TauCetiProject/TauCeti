@@ -20,7 +20,8 @@ onto the strips whose endpoints undergo the corresponding real affine map. These
 maps rescale logarithmic strip coordinates to arbitrary boundary heights.
 
 The symmetric strip `|Im z| < a` is open and convex (`TauCeti.isOpen_setOf_abs_im_lt`,
-`TauCeti.convex_setOf_abs_im_lt`), hence preconnected.
+`TauCeti.convex_setOf_abs_im_lt`), hence preconnected. More generally `|r Im z + c| < a` defines a
+convex set for all real `r` and `c` (`TauCeti.convex_setOf_abs_mul_im_add_lt`).
 
 A map recovered up to integer multiples of `i`, such as an exponential end lift of a
 cylindrical end, is injective on every set whose imaginary parts vary by less than one, such as a
@@ -57,11 +58,17 @@ theorem bijOn_ofReal_mul_add_horizontalStrip {s : ℝ} (hs : 0 < s) (c : ℂ) (l
 theorem isOpen_setOf_abs_im_lt (a : ℝ) : IsOpen {z : ℂ | |z.im| < a} :=
   isOpen_lt (continuous_abs.comp continuous_im) continuous_const
 
+/-- The set `|r Im z + c| < a` is convex: a horizontal strip for `r ≠ 0`, and empty or the whole
+plane for `r = 0`. -/
+theorem convex_setOf_abs_mul_im_add_lt {r c a : ℝ} : Convex ℝ {z : ℂ | |r * z.im + c| < a} := by
+  have hS : {z : ℂ | |r * z.im + c| < a} = (r • imLm) ⁻¹' Ioo (-a - c) (a - c) := by
+    ext z
+    simp [abs_lt, sub_lt_iff_lt_add, lt_sub_iff_add_lt]
+  exact hS ▸ (convex_Ioo _ _).linear_preimage _
+
 /-- The horizontal strip `|Im z| < a` is convex. -/
 theorem convex_setOf_abs_im_lt (a : ℝ) : Convex ℝ {z : ℂ | |z.im| < a} := by
-  have hS : {z : ℂ | |z.im| < a} = {z | -a < z.im} ∩ {z | z.im < a} := by
-    ext; simp [abs_lt]
-  exact hS ▸ (convex_halfSpace_im_gt _).inter (convex_halfSpace_im_lt _)
+  simpa using convex_setOf_abs_mul_im_add_lt (r := 1) (c := 0) (a := a)
 
 section StripEnds
 
