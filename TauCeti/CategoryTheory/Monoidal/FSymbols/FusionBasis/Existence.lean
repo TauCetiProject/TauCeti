@@ -184,6 +184,20 @@ variable (e : 𝟙_ C ≅ S i₀) (hS : ∀ a, Function.Bijective (algebraMap R 
   (hS' : HomOrthogonal S) [∀ a b c, Module.Free R (S a ⊗ S b ⟶ S c)]
   [∀ a b c, Module.Finite R (S a ⊗ S b ⟶ S c)]
 
+omit [∀ a b c, Module.Free R (S a ⊗ S b ⟶ S c)] [∀ a b c, Module.Finite R (S a ⊗ S b ⟶ S c)] in
+/-- The chosen basis vectors of `S i₀ ⊗ S a ⟶ S a` are the left unitor. -/
+private theorem exists_basis_choose_left (a : ι) [Module.Free R (S i₀ ⊗ S a ⟶ S a)]
+    [Module.Finite R (S i₀ ⊗ S a ⟶ S a)] (i) :
+    (exists_basis e hS i₀ a a).choose i = (e.inv ▷ S a) ≫ (λ_ (S a)).hom := by
+  simpa using (exists_basis e hS i₀ a a).choose_spec.1 rfl rfl i
+
+omit [∀ a b c, Module.Free R (S a ⊗ S b ⟶ S c)] [∀ a b c, Module.Finite R (S a ⊗ S b ⟶ S c)] in
+/-- The chosen basis vectors of `S a ⊗ S i₀ ⟶ S a` are the right unitor. -/
+private theorem exists_basis_choose_right (a : ι) [Module.Free R (S a ⊗ S i₀ ⟶ S a)]
+    [Module.Finite R (S a ⊗ S i₀ ⟶ S a)] (i) :
+    (exists_basis e hS a i₀ a).choose i = (S a ◁ e.inv) ≫ (ρ_ (S a)).hom := by
+  simpa using (exists_basis e hS a i₀ a).choose_spec.2 rfl rfl i
+
 variable (R) in
 /-- **Existence of a normalized fusion basis.** Let `e` be an isomorphism of the tensor unit with
 `S i₀`, let the endomorphisms of every `S a` be the scalars, let there be no nonzero morphisms
@@ -193,10 +207,9 @@ basis vectors that the normalization does not fix are chosen arbitrarily. -/
 def ofHomFinrank : FusionBasis R S (FusionRules.ofHomFinrank R e hS hS') where
   unitIso := e
   basis a b c := (exists_basis e hS a b c).choose
-  basis_unitLeft a :=
-    ((exists_basis e hS i₀ a a).choose_spec.1 rfl rfl _).trans (by simp; rfl)
-  basis_unitRight a :=
-    ((exists_basis e hS a i₀ a).choose_spec.2 rfl rfl _).trans (by simp; rfl)
+  -- The unit label of these fusion rules is `i₀` by definition (`FusionRules.ofHomFinrank_unit`).
+  basis_unitLeft a := exists_basis_choose_left e hS a _
+  basis_unitRight a := exists_basis_choose_right e hS a _
 
 @[simp]
 theorem ofHomFinrank_unitIso : (ofHomFinrank R e hS hS').unitIso = e := (rfl)
