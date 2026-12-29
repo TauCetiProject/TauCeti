@@ -164,9 +164,13 @@ theorem range_eq_range_of_mk_mem_bidegreeMarkedSphereModuli (hmn : m * n = 0)
     ContinuousMap.ext fun x ↦ congrFun D.coe_toContinuousMap x
   rw [EmbeddedPseudoholomorphicCurve.homologyClass_def,
     EmbeddedPseudoholomorphicCurve.homologyClass_def, hCu, hDv]
-  exact ContMDiff.intersectionForm_mapFundamentalClass_eq_zero_of_degree_eq
-    (u := u.toContinuousMap) (v := v.toContinuousMap) (hus.of_le (by simp)) (hvs.of_le (by simp))
-    (hvm.trans hum.symm) (hvn.trans hun.symm) ((congrArg₂ _ hum hun).trans hmn) _
+  rcases mul_eq_zero.1 hmn with h | h
+  · exact ContMDiff.intersectionForm_mapFundamentalClass_eq_zero_of_degree_fst_eq_zero
+      (u := u.toContinuousMap) (v := v.toContinuousMap) (hus.of_le (by simp))
+      (hvs.of_le (by simp)) (hum.trans h) (hvm.trans h) _
+  · exact ContMDiff.intersectionForm_mapFundamentalClass_eq_zero_of_degree_snd_eq_zero
+      (u := u.toContinuousMap) (v := v.toContinuousMap) (hus.of_le (by simp))
+      (hvs.of_le (by simp)) (hun.trans h) (hvn.trans h) _
 
 /-- **An embedded sphere of a ruling class is determined by a point on it.** For any almost complex
 structure `J` on `S² × S²` and `m n = 0`, two embedded `J`-holomorphic marked spheres of bidegree

@@ -106,8 +106,8 @@ incidence sign (`TauCeti.IsRealCauchyRiemannOperator.incidenceSign_eq_one_of_le_
   `finrank_ker_sobolevL_tangentSpace_eq_six_of_eulerChar_eq_two`:
   on the tangent bundle of the sphere, `ind D = 6`, the cokernel vanishes and the kernel has
   dimension `6`.
-* `TauCeti.exists_dbarSmoothL_tangentSpace_eq_zero_apply_eq`: on the sphere, the smooth vector
-  fields `a` with `∂bar a = 0` take every value at every point.
+* `TauCeti.exists_dbarSmoothL_tangentSpace_eq_zero_apply_eq_of_eulerChar_eq_two`: on the sphere,
+  the smooth vector fields `a` with `∂bar a = 0` take every value at every point.
 
 ## References
 
@@ -619,8 +619,8 @@ theorem _root_.TauCeti.dbarSmoothL_tangentSpace_surjective_of_eulerChar_pos
 /-- **Holomorphic vector fields on the sphere with a prescribed value.** On a compact connected
 Riemann surface `M` with `χ(M) = 2`, every tangent vector `v` at a point `y` is the value at `y` of
 a smooth vector field `a` with `∂bar a = 0`. -/
-theorem _root_.TauCeti.exists_dbarSmoothL_tangentSpace_eq_zero_apply_eq (hχ : eulerChar M = 2)
-    (y : M) (v : TangentSpace 𝓘(ℂ, ℂ) y) :
+theorem _root_.TauCeti.exists_dbarSmoothL_tangentSpace_eq_zero_apply_eq_of_eulerChar_eq_two
+    (hχ : eulerChar M = 2) (y : M) (v : TangentSpace 𝓘(ℂ, ℂ) y) :
     ∃ a : Cₛ^∞⟮𝓘(ℝ, ℂ); ℂ, (TangentSpace 𝓘(ℂ, ℂ) : M → Type)⟯,
       dbarSmoothL ℂ (TangentSpace 𝓘(ℂ, ℂ) : M → Type) a = 0 ∧ a y = v := by
   have : ContMDiffVectorBundle ∞ ℂ (TangentSpace 𝓘(ℂ, ℂ) : M → Type) 𝓘(ℝ, ℂ) :=

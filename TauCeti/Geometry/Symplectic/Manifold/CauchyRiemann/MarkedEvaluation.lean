@@ -173,7 +173,8 @@ theorem exists_mem_ker_linearizedCauchyRiemannSmoothL_apply_eq_of_eulerChar_eq_t
     (w : (J.pullbackComplexStructure f).Fiber y) :
     ∃ ξ ∈ LinearMap.ker (linearizedCauchyRiemannSmoothL G hf), ξ y = w := by
   obtain ⟨p, rfl⟩ := hy w
-  obtain ⟨a, ha, hay⟩ := exists_dbarSmoothL_tangentSpace_eq_zero_apply_eq hχ y p.2
+  obtain ⟨a, ha, hay⟩ :=
+    exists_dbarSmoothL_tangentSpace_eq_zero_apply_eq_of_eulerChar_eq_two hχ y p.2
   let q := p + markedInfinitesimalReparametrization G hf y ⟨a, ha⟩
   have hq2 : q.2 = 0 := by
     rw [Prod.snd_add, markedInfinitesimalReparametrization_apply_snd, hay, add_neg_cancel]

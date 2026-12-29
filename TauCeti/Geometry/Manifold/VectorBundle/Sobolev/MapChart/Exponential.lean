@@ -240,37 +240,16 @@ theorem exists_bijOn_riemannianExp_toSection :
 
 /-- **The exponential chart is continuous at `0` for uniform convergence**: if `ξ i → 0` in
 `W^{1,p}(u^* TN)`, then the maps `x ↦ exp_{u x} (ξ i x)` converge to `u` in the compact-open
-topology. -/
+topology. The case of the exponential chart at the zero section of
+`TauCeti.SobolevSection.tendsto_nhds_of_eventually_coe_eq_mapChart`. -/
 theorem tendsto_nhds_of_eventually_coe_eq_expChart [T2Space M] (huU : ∀ x, u x ∈ U)
     {ι : Type*} {l : Filter ι} {ξ : ι → SobolevSection A volume p 1}
     (hξ : Tendsto ξ l (𝓝 0)) {v : ι → C(M, N)}
     (hv : ∀ᶠ i in l, ⇑(v i) = expChart hu h hU hr (ξ i)) : Tendsto v l (𝓝 u) := by
-  have : ContMDiffVectorBundle 1 E' ((u : M → N) *ᵖ (TangentSpace J : N → Type _)) 𝓘(ℝ, E) :=
-    Bundle.Pullback.contMDiffVectorBundle (hu.of_le (by simp))
-  rw [ContinuousMap.tendsto_nhds_compactOpen]
-  intro K hK O hO hKO
-  let Φ := Manifold.riemannianExpGraphTube hu hU hr
-  -- The vectors `(x, w)` in the tube with `exp_{u x} w ∈ O` if `x ∈ K` form an open set.
-  have hopen := Φ.contMDiffOn.continuousOn.isOpen_inter_preimage Φ.open_source
-    ((hK.isClosed.isOpen_compl.prod isOpen_univ).union (isOpen_univ.prod hO))
-  have h0 (x : M) : TotalSpace.mk' E' x (toSection (0 : SobolevSection A volume p 1) x) ∈
-      Φ.source ∩ Φ ⁻¹' (Kᶜ ×ˢ univ ∪ univ ×ˢ O) := by
-    have hx := zero_mem_expChart_source (A := A) hu h hU hr huU
-    rw [expChart_source] at hx
-    refine ⟨(Manifold.mem_riemannianExpGraphTube_source hr hu hU).2 (hx x), ?_⟩
-    rw [mem_preimage, Manifold.riemannianExpGraphTube_apply]
-    by_cases hxK : x ∈ K
-    · refine Or.inr ⟨mem_univ _, ?_⟩
-      have := expChart_apply (A := A) hu h hU hr 0 x
-      rw [expChart_zero] at this
-      exact this ▸ hKO hxK
-    · exact Or.inl ⟨hxK, mem_univ _⟩
-  filter_upwards [hv, hξ.eventually
-    ((isOpen_setOfPred_forall_mk_toSection_mem h hopen).mem_nhds h0)] with i hi hmem x hx
-  have hx' := (hmem x).2
-  rw [mem_preimage, Manifold.riemannianExpGraphTube_apply] at hx'
-  rw [hi, expChart_apply]
-  exact (hx'.resolve_left fun h' ↦ h'.1 hx).2
+  have := contMDiffVectorBundle_one_pullback hu
+  have : IsManifold J 1 N := .of_le (n := ∞) (by simp)
+  exact tendsto_nhds_of_eventually_coe_eq_mapChart h _ _ (zero_mem_expChart_source hu h hU hr huU)
+    hξ (expChart_zero hu h hU hr).symm hv
 
 /-- **Evaluating maps in the exponential chart is open.** Let `φ` be a map from a Banach space `K`
 to `W^{1,p}(u^* TN)`, strictly differentiable at `0` with `φ 0 = 0`. If the derivative of `φ` at `0`
