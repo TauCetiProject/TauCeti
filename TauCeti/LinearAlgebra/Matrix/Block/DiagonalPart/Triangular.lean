@@ -23,6 +23,8 @@ subgroup.
 * `Matrix.blockDiagonalPart_blockDiagonalPart`: the block diagonal part in two steps.
 * `Matrix.BlockTriangular.blockDiagonalPart_mul`: on block triangular matrices, taking the block
   diagonal part is multiplicative.
+* `Matrix.BlockTriangular.isIdempotentElem_blockDiagonalPart`: the block diagonal part of a block
+  triangular idempotent matrix is idempotent.
 -/
 
 public section
@@ -64,5 +66,26 @@ theorem BlockTriangular.blockDiagonalPart_mul [Fintype m] [NonUnitalNonAssocSemi
     by_cases h : b i = b k
     · simp [← h, hij]
     · simp [h]
+
+/-- The block diagonal part of a matrix is block triangular. -/
+theorem blockTriangular_blockDiagonalPart [Zero S] [LinearOrder α] {b : m → α} (M : Matrix m m S) :
+    (M.blockDiagonalPart b).BlockTriangular b :=
+  fun _ _ h ↦ by simp [h.ne']
+
+/-- For a block triangular matrix, the difference from its block-diagonal part vanishes wherever
+the ranking does not strictly increase from row to column. -/
+theorem BlockTriangular.sub_blockDiagonalPart_apply_eq_zero_of_le [AddGroup S] [LinearOrder α]
+    {b : m → α} {M : Matrix m m S} (hM : M.BlockTriangular b) ⦃i j : m⦄ (hij : b j ≤ b i) :
+    (M - M.blockDiagonalPart b) i j = 0 := by
+  rcases hij.lt_or_eq with h | h
+  · simp [hM h, h.ne']
+  · simp [h]
+
+/-- The block-diagonal part of a block triangular idempotent matrix is idempotent. -/
+theorem BlockTriangular.isIdempotentElem_blockDiagonalPart [Fintype m]
+    [NonUnitalNonAssocSemiring S] [LinearOrder α] {b : m → α} {M : Matrix m m S}
+    (hM : M.BlockTriangular b) (hMM : IsIdempotentElem M) :
+    IsIdempotentElem (M.blockDiagonalPart b) := by
+  rw [IsIdempotentElem, ← hM.blockDiagonalPart_mul hM, hMM.eq]
 
 end Matrix

@@ -114,9 +114,9 @@ variable (f : G →ₜ* H) (s : H → G) (hs : Continuous s) (hfs : Function.Rig
 /-- **The first isomorphism theorem for a homomorphism with a continuous right inverse**: if
 `f : G →ₜ* H` has kernel `N` and a continuous right inverse `s`, then `G ⧸ N ≃ₜ* H`, with inverse
 `y ↦ [s y]`. -/
-@[expose, to_additive /-- **The first isomorphism theorem for a homomorphism with a
-continuous right inverse**: if `f : G →ₜ+ H` has kernel `N` and a continuous right inverse `s`, then
-`G ⧸ N ≃ₜ+ H`, with inverse `y ↦ [s y]`. -/]
+@[to_additive /-- **The first isomorphism theorem for a homomorphism with a continuous right
+inverse**: if `f : G →ₜ+ H` has kernel `N` and a continuous right inverse `s`, then `G ⧸ N ≃ₜ+ H`,
+with inverse `y ↦ [s y]`. -/]
 def quotientKerEquivOfRightInverse : G ⧸ N ≃ₜ* H where
   __ := (QuotientGroup.quotientMulEquivOfEq hN).trans
     (QuotientGroup.quotientKerEquivOfRightInverse (f : G →* H) s hfs)

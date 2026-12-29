@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.LinearAlgebra.Matrix.LDU
 public import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
+public import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart
 public import TauCeti.LinearAlgebra.Matrix.Triangular
 public import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.LinearAlgebra.Matrix.Diagonal
@@ -363,9 +364,8 @@ theorem blockTriangularGroup_subgroupOf_leviSubgroup_le_normalizer {β : Type*} 
     (R : Type*) [CommRing R] (τ : n → α) (b : n → β) :
     (blockTriangularGroup R b).subgroupOf (leviSubgroup τ R) ≤ Subgroup.normalizer
       ((unitriangularSubgroup b R).subgroupOf (leviSubgroup τ R) : Set (leviSubgroup τ R)) :=
-  Subgroup.le_normalizer_iff.2 fun p hp u hu ↦
-    Subgroup.le_normalizer_iff.1 (blockTriangularGroup_le_normalizer_unitriangularSubgroup R b)
-      p hp u hu
+  (Subgroup.comap_mono (blockTriangularGroup_le_normalizer_unitriangularSubgroup R b)).trans
+    (Subgroup.le_normalizer_comap (leviSubgroup τ R).subtype)
 
 /-- The block upper unitriangular matrices for `b` in the Levi subgroup of `τ` form a normal
 subgroup of the block upper triangular ones. -/

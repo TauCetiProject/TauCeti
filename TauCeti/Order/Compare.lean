@@ -36,8 +36,8 @@ theorem cmp_eq_cmp_of_le_iff_le {x y : α} {x' y' : β} (h₁ : x ≤ y ↔ x' �
 
 /-- If `g` is strictly increasing along `f`, then `f` takes the same value at two points where `g`
 does. -/
-theorem eq_imp_eq_of_lt_imp_lt {ι : Type*} {f : ι → α} {g : ι → β}
-    (h : ∀ i j, f i < f j → g i < g j) (i j : ι) (hij : g i = g j) : f i = f j :=
+theorem eq_imp_eq_of_lt_imp_lt {α β ι : Type*} [LinearOrder α] [Preorder β] {f : ι → α}
+    {g : ι → β} (h : ∀ i j, f i < f j → g i < g j) (i j : ι) (hij : g i = g j) : f i = f j :=
   le_antisymm (le_imp_le_of_lt_imp_lt (h j i) hij.le) (le_imp_le_of_lt_imp_lt (h i j) hij.ge)
 
 /-- The comparison of `x` with `z` when `x` and `z` compare with a third point `w` as `s₀` and

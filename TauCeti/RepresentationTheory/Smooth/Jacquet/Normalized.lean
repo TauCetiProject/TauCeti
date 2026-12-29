@@ -76,6 +76,15 @@ variable {G : Type v} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
   {M : Type v'} [Group M] [TopologicalSpace M] [SeparatelyContinuousMul M] {N : Subgroup P}
   [N.Normal]
 
+omit [SeparatelyContinuousMul G] [SeparatelyContinuousMul M] [N.Normal] in
+/-- A character `δ` of `P` that is trivial on the kernel `N` of `φ` is the pullback along `φ` of its
+restriction along the section `ι`. -/
+private theorem apply_eq_comp_section_apply (φ : P →ₜ* M) (ι : M →ₜ* P) (hι : ∀ m, φ (ι m) = m)
+    (hN : N = (φ : P →* M).ker) {δ : P →* Aˣ} (hδN : ∀ n ∈ N, δ n = 1) (p : P) :
+    δ p = δ.comp (ι : M →* P) (φ p) :=
+  -- Mathlib's lift of `δ` along `φ` is by definition `m ↦ δ (ι m)`.
+  ((φ : P →* M).liftOfRightInverse_comp_apply ι hι ⟨δ, fun p hp ↦ hδN p (hN.ge hp)⟩ p).symm
+
 variable (A) in
 /-- **Twisted Frobenius reciprocity.** Let `φ : P →ₜ* M` have kernel `N` and a continuous section
 `ι`, and let `δ` be a smooth character of `P` that is trivial on `N`. Then `V ↦ V_N ⊗ (δ ∘ ι)⁻¹` is
@@ -89,8 +98,7 @@ noncomputable def twistedJacquetAdjunction (φ : P →ₜ* M) (ι : M →ₜ* P)
   ((jacquetParabolicIndAdjunction.{u, v, v', w} A φ ι hι hN).comp
     (twistEquiv (δ.comp (ι : M →* P)) (hδ.comp ι.continuous)).symm.toAdjunction).ofNatIsoRight
       (twistCompParabolicIndIso.{u, v, v', w} φ hδ (hδ.comp ι.continuous)
-        (MonoidHom.apply_eq_apply_section_of_ker_le (f := (φ : P →* M)) hι
-          fun p hp ↦ hδN p (hN.ge hp)))
+        (apply_eq_comp_section_apply φ ι hι hN hδN))
 
 private theorem twistedJacquetAdjunction_homEquiv (φ : P →ₜ* M) (ι : M →ₜ* P)
     (hι : ∀ m, φ (ι m) = m) (hN : N = (φ : P →* M).ker) {δ : P →* Aˣ} (hδ : IsSmoothCharacter δ)
@@ -102,13 +110,11 @@ private theorem twistedJacquetAdjunction_homEquiv (φ : P →ₜ* M) (ι : M →
           ((twistEquiv (δ.comp (ι : M →* P)) (hδ.comp ι.continuous)).symm.toAdjunction.homEquiv _ W
             f) ≫
         (twistCompParabolicIndIso.{u, v, v', w} φ hδ (hδ.comp ι.continuous)
-          (MonoidHom.apply_eq_apply_section_of_ker_le (f := (φ : P →* M)) hι
-            fun p hp ↦ hδN p (hN.ge hp))).hom.app W := by
+          (apply_eq_comp_section_apply φ ι hι hN hδN)).hom.app W := by
   let a₁ := jacquetParabolicIndAdjunction.{u, v, v', w} A φ ι hι hN
   let a₂ := (twistEquiv (δ.comp (ι : M →* P)) (hδ.comp ι.continuous)).symm.toAdjunction
   let i := twistCompParabolicIndIso.{u, v, v', w} φ hδ (hδ.comp ι.continuous)
-    (MonoidHom.apply_eq_apply_section_of_ker_le (f := (φ : P →* M)) hι
-      fun p hp ↦ hδN p (hN.ge hp))
+    (apply_eq_comp_section_apply φ ι hι hN hδN)
   have h₁ := Adjunction.homEquiv_ofNatIsoRight_apply (X := V) (Y := W) (a₁.comp a₂) i f
   have h₂ : (a₁.comp a₂).homEquiv V W f = a₁.homEquiv V _ (a₂.homEquiv _ W f) :=
     congrArg (fun k ↦ k V W f) (Adjunction.comp_homEquiv a₁ a₂)
@@ -132,8 +138,7 @@ theorem twistedJacquetAdjunction_homEquiv_apply_hom_hom_apply_val_val (φ : P �
     (twistEquiv (δ.comp (ι : M →* P)) hχ).symm.toAdjunction.homEquiv X W f
   let F := (jacquetParabolicIndAdjunction.{u, v, v', w} A φ ι hι hN).homEquiv V _ f'
   have h : ∀ p, δ p = δ.comp (ι : M →* P) (φ p) :=
-    MonoidHom.apply_eq_apply_section_of_ker_le (f := (φ : P →* M)) hι
-      fun p hp ↦ hδN p (hN.ge hp)
+    apply_eq_comp_section_apply φ ι hι hN hδN
   have h₁ : (((twistedJacquetAdjunction.{u, v, v', w} A φ ι hι hN hδ hδN).homEquiv V W f).hom.hom
       v).val.val g = (F.hom.hom v).val.val g :=
     (congrArg (fun k : V ⟶ (twistedParabolicInd.{u, v, v', w} A P φ hδ).obj W ↦
@@ -376,13 +381,11 @@ private theorem map_inclusion_subgroupOf_eq_sup_map {G : Type*} [Group G] {M : T
     (hN : ∀ p : P, (p : G) ∈ N ↔ φ p = 1) (hN' : ∀ p : P, (p : G) ∈ N' ↔ φ p ∈ S) :
     (N'.subgroupOf Q).map (Subgroup.inclusion hQP) =
       N.subgroupOf P ⊔ (S.subgroupOf R).map (ι.comp R.subtype) := by
-  have hS : (S.map ι).map φ = S := by
-    rw [Subgroup.map_map, show φ.comp ι = MonoidHom.id M from MonoidHom.ext hι, Subgroup.map_id]
   -- Both sides are the preimage of `S` under `φ`.
   have hl : (N'.subgroupOf Q).map (Subgroup.inclusion hQP) = S.comap φ := Subgroup.ext fun p ↦
     ⟨fun ⟨n, hn, hnp⟩ ↦ hnp ▸ (hN' _).1 hn, fun hp ↦ ⟨⟨p, hN'Q ((hN' p).2 hp)⟩, (hN' p).2 hp, rfl⟩⟩
   rw [hl, ← Subgroup.map_map, Subgroup.map_subgroupOf_eq_of_le hSR,
-    show N.subgroupOf P = φ.ker from Subgroup.ext hN, sup_comm, ← Subgroup.comap_map_eq, hS]
+    show N.subgroupOf P = φ.ker from Subgroup.ext hN, S.comap_eq_ker_sup_map_of_rightInverse hι]
 
 variable (A : Type u) [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
   [IsTopologicalGroup G] {P Q N N' : Subgroup G} [NonarchimedeanGroup N]
