@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.TensorProduct.Pi
 public import Mathlib.RingTheory.TensorProduct.Quotient
 public import TauCeti.RingTheory.TensorProduct.Maps
 public import TauCeti.RingTheory.TensorProduct.MvPolynomial
+import TauCeti.Algebra.Regular.SMul
 
 /-!
 # Tensor products of quotient algebras
@@ -40,6 +41,8 @@ tensor products involving quotient algebras:
   (`TauCeti.Algebra.TensorProduct.tensorPiQuotEquiv`): base change of a finite product of quotient
   rings is the product of the quotients by the extended ideals. This comparison is used for base
   change and descent of totally split algebras.
+* **Regularity modulo an extended ideal** (`Ideal.isSMulRegular_quotient_mk_iff_one_tmul`): the
+  class of `g` is a nonzerodivisor on `B ⧸ I B` exactly when `1 ⊗ g` is one on `(R ⧸ I) ⊗[R] B`.
 * **Normal forms and annihilation in `M ⊗[R] (R ⧸ I)`** (`Ideal.exists_tmul_one_eq`,
   `TensorProduct.smul_eq_zero_of_mem_of_quotient`): every element of `M ⊗[R] (R ⧸ I)` has the form
   `x ⊗ 1`, and every element of `I` annihilates `M ⊗[R] (R ⧸ I)`.
@@ -62,6 +65,19 @@ theorem Ideal.tmul_one_eq_zero_iff_mem_map {R B : Type*} [CommRing R] [CommRing 
   let e := Algebra.TensorProduct.quotIdealMapEquivTensorQuot B I
   rw [← Algebra.TensorProduct.quotIdealMapEquivTensorQuot_mk B I, map_eq_zero_iff e e.injective,
     Ideal.Quotient.eq_zero_iff_mem]
+
+/-- Let `I` be an ideal of `R` and `g ∈ B`. The class of `g` is a nonzerodivisor on `B ⧸ I B`
+exactly when `1 ⊗ g` is a nonzerodivisor on `(R ⧸ I) ⊗[R] B`, as `B ⧸ I B ≃ (R ⧸ I) ⊗[R] B`
+sends the class of `g` to `1 ⊗ g`. -/
+theorem Ideal.isSMulRegular_quotient_mk_iff_one_tmul {R B : Type*} [CommRing R] [CommRing B]
+    [Algebra R B] (I : Ideal R) (g : B) :
+    IsSMulRegular (B ⧸ I.map (algebraMap R B)) (Ideal.Quotient.mk (I.map (algebraMap R B)) g) ↔
+      IsSMulRegular ((R ⧸ I) ⊗[R] B) ((1 : R ⧸ I) ⊗ₜ[R] g) := by
+  let e := ((Algebra.TensorProduct.quotIdealMapEquivTensorQuot B I).restrictScalars R).trans
+    (Algebra.TensorProduct.comm R B (R ⧸ I))
+  have he : e (Ideal.Quotient.mk (I.map (algebraMap R B)) g) = (1 : R ⧸ I) ⊗ₜ[R] g := by
+    simp [e, Algebra.TensorProduct.quotIdealMapEquivTensorQuot_mk]
+  rw [← he, TauCeti.isSMulRegular_map_iff]
 
 /-- The quotient of `B` by the extension of `I` is the base change of `B` along `A → A ⧸ I`. -/
 theorem TauCeti.quotient_map_isPushout {A : Type*} (B : Type*)

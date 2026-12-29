@@ -41,6 +41,8 @@ identically distributed real random variables converge in distribution to a stab
   `(m / n) ^ σ a n ≤ C a m`, when `σ < ρ` and `C > 1`.
 * `TauCeti.IsRegularlyVarying.exists_pos_eventually_forall_mem_Icc_le_mul_of_natCeil`: for `b > 0`,
   some `C > 0` satisfies `a m ≤ C a n` for all large `n` and all `m` with `b ≤ m / n ≤ c`.
+  `TauCeti.IsRegularlyVarying.exists_pos_forall_mem_Icc_le_mul_of_natCeil` gives this for all `n`
+  when `a n > 0` for all `n ≠ 0`.
 * `TauCeti.IsRegularlyVarying.exists_forall_abs_div_le_of_natCeil`: Potter's bounds for
   `|a m / a n|` and all `m, n ≥ 1`, when `ε > 0`, with some constant `C > 0`.
 * `TauCeti.IsRegularlyVarying.eventually_rpow_le_and_le_rpow_of_natCeil`: `a n` lies between
@@ -248,6 +250,32 @@ theorem IsRegularlyVarying.exists_pos_eventually_forall_mem_Icc_le_mul_of_natCei
   filter_upwards [tendsto_natCast_atTop_atTop.eventually hC, eventually_ne_atTop 0]
     with n hn hn0 m hm
   simpa [mul_div_cancel₀ _ (Nat.cast_ne_zero.2 hn0 : (n : ℝ) ≠ 0)] using hn _ hm
+
+/-- **A positive regularly varying sequence is comparable to itself on bounded ratios.** If `a` is
+regularly varying and `a n > 0` for `n ≠ 0`, then for `b > 0` there is `C > 0` such that
+`a m ≤ C a n` for all `m` and `n` with `b ≤ m / n ≤ c`. -/
+theorem IsRegularlyVarying.exists_pos_forall_mem_Icc_le_mul_of_natCeil
+    (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊) (ha : ∀ n, n ≠ 0 → 0 < a n) {b c : ℝ}
+    (hb : 0 < b) : ∃ C > 0, ∀ m n : ℕ, (m : ℝ) / n ∈ Set.Icc b c → a m ≤ C * a n := by
+  obtain ⟨C, hC0, hC⟩ := h.exists_forall_abs_div_le_of_natCeil one_pos
+  have hne (r : ℝ) (hr : r ∈ Set.Icc b c) : r ≠ 0 ∨ 0 ≤ ρ + 1 := .inl (hb.trans_le hr.1).ne'
+  have hne' (r : ℝ) (hr : r ∈ Set.Icc b c) : r ≠ 0 ∨ 0 ≤ ρ - 1 := .inl (hb.trans_le hr.1).ne'
+  obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn
+    (f := fun r : ℝ ↦ max (r ^ (ρ + 1)) (r ^ (ρ - 1)))
+    (ContinuousOn.sup (continuousOn_id.rpow_const hne) (continuousOn_id.rpow_const hne'))
+  refine ⟨max (C * M) 1, lt_max_of_lt_right one_pos, fun m n hmn ↦ ?_⟩
+  have hn : n ≠ 0 := by
+    rintro rfl
+    exact hb.not_ge (by simpa using hmn.1)
+  have hm : m ≠ 0 := by
+    rintro rfl
+    exact hb.not_ge (by simpa using hmn.1)
+  have hle := (hC m n hm hn).trans (mul_le_mul_of_nonneg_left
+    ((le_abs_self _).trans (by simpa [Real.norm_eq_abs] using hM _ hmn)) hC0.le)
+  have han : 0 < a n := ha n hn
+  calc a m = a m / a n * a n := (div_mul_cancel₀ _ han.ne').symm
+    _ ≤ |a m / a n| * a n := mul_le_mul_of_nonneg_right (le_abs_self _) han.le
+    _ ≤ max (C * M) 1 * a n := mul_le_mul_of_nonneg_right (hle.trans (le_max_left _ _)) han.le
 
 /-- If `n * a n * p n ≥ L > 0` for the large `n` in a residue class, where `a` is regularly varying,
 then `p k ≥ c / (n * a n)` for some `c > 0`, for all large `n` and all `k` in the class with

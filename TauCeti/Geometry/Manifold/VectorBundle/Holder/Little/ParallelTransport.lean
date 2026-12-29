@@ -105,7 +105,8 @@ theorem mem_littleHolder_zero_iff_forall_exists_hasParallelIncrementLE
     obtain ⟨C, hC⟩ := A.exists_forall_isParallelAlong_norm_sub_le_of_norm_coord_sub_le cov
     choose δ hδ h using fun i ↦ hw i (ε / (2 * (C + 1))) (by positivity)
     obtain ⟨⟨r, hr⟩, hrδ⟩ := Finite.exists_ge fun i ↦ (⟨δ i, hδ i⟩ : Ioi (0 : ℝ))
-    obtain ⟨δ', hδ', h'⟩ := hC α hα.le (toSection w) ‖w‖ (ε / (2 * (C + 1))) r (by positivity) hr
+    obtain ⟨δ', hδ', hC'⟩ := hC r hr
+    have h' := hC' α hα.le (toSection w) ‖w‖ (ε / (2 * (C + 1))) (by positivity)
       (fun i y hy ↦ norm_coord_toSection_le w i ⟨y, hy⟩)
       fun i y hy z hz hyz ↦ h i y hy z hz (hyz.trans (hrδ i))
     obtain ⟨δ'', hδ'', hs⟩ := Real.exists_forall_mul_le_mul_rpow (NNReal.coe_lt_one.2 hα) (C * ‖w‖)
@@ -121,7 +122,8 @@ theorem mem_littleHolder_zero_iff_forall_exists_hasParallelIncrementLE
   · intro hw i ε hε
     obtain ⟨C, hC⟩ := A.exists_forall_norm_coord_sub_le_of_hasParallelIncrementLE cov
     obtain ⟨δ, hδ, h⟩ := hw (ε / (2 * (C + 1))) (by positivity)
-    obtain ⟨δ', hδ', h'⟩ := hC α hα.le _ _ δ (by positivity) hδ h
+    obtain ⟨δ', hδ', hC'⟩ := hC δ hδ
+    have h' := hC' α hα.le _ _ (by positivity) h
     obtain ⟨δ'', hδ'', hs⟩ := Real.exists_forall_mul_le_mul_rpow (NNReal.coe_lt_one.2 hα) (C * ‖w‖)
       (half_pos hε)
     refine ⟨min δ' δ'', lt_min hδ' hδ'', fun y hy z hz hyz ↦ ?_⟩
