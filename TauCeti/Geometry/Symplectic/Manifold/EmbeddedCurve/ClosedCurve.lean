@@ -31,7 +31,9 @@ singular or multiply covered, and then with a cycle `∑ m i • [u i]` of such 
   inside `C`, constant or not, has class `coveringDegree • [C]`
   (`TauCeti.EmbeddedPseudoholomorphicCurve.mapFundamentalClass_eq_coveringDegree_nsmul`). An
   embedded parametrization of the image of `C` has covering degree one
-  (`TauCeti.EmbeddedPseudoholomorphicCurve.coveringDegree_toFun_eq_one`).
+  (`TauCeti.EmbeddedPseudoholomorphicCurve.coveringDegree_toFun_eq_one`), and the covering degree
+  over `C` depends only on the image of `C`
+  (`TauCeti.EmbeddedPseudoholomorphicCurve.coveringDegree_eq_of_range_eq`).
 * **Curves not inside `C`** meet it nonnegatively, by positivity of intersections
   (`TauCeti.EmbeddedPseudoholomorphicCurve.`
   `ncard_preimage_range_le_intersectionForm_mapFundamentalClass`).
@@ -108,7 +110,51 @@ theorem coveringDegree_eq_zero_of_not {g : S → X}
     (h : ¬∃ φ : FiniteHolomorphicMap S C.carrier, C.toFun ∘ φ = g) : C.coveringDegree g = 0 :=
   dite_eq_right h
 
-variable [IsManifold 𝓘(ℂ) ∞ S] [CompactSpace S] {g : S → X}
+variable [IsManifold 𝓘(ℂ) ∞ S]
+
+/-- One direction of `coveringDegree_eq_of_range_eq`: a finite holomorphic map to `C`, followed by
+the biholomorphism from `C` to `D`, is a finite holomorphic map of the same degree. -/
+private theorem coveringDegree_comp_of_range_eq [T2Space X] {C D : EmbeddedPseudoholomorphicCurve J}
+    (h : range C.toFun = range D.toFun) (φ : FiniteHolomorphicMap S C.carrier) :
+    D.coveringDegree (C.toFun ∘ φ) = RiemannSurface.degree φ := by
+  have : IsManifold 𝓘(ℂ) 1 S := .of_le (n := ∞) (by simp)
+  have : IsManifold 𝓘(ℂ) 1 C.carrier := .of_le (n := ∞) (by simp)
+  have : IsManifold 𝓘(ℂ) 1 D.carrier := .of_le (n := ∞) (by simp)
+  let e := C.reparam D h
+  have he : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) e := e.contMDiff.mdifferentiable (by simp)
+  have hpre (y : C.carrier) : (e ∘ φ) ⁻¹' {e y} = φ ⁻¹' {y} := by
+    ext x
+    simp
+  let ψ : FiniteHolomorphicMap S D.carrier :=
+    { toFun := e ∘ φ
+      holomorphic := he.comp φ.holomorphic
+      nonconstant := φ.nonconstant.imp fun _ ↦ .imp fun _ ↦ e.injective.ne
+      finite_fiber := e.surjective.forall.2 fun y ↦ hpre y ▸ φ.finite_fiber y }
+  have hψ : D.toFun ∘ ψ = C.toFun ∘ φ := funext fun x ↦ C.toFun_reparam D h (φ x)
+  rw [← hψ, coveringDegree_comp, RiemannSurface.degree_def, RiemannSurface.degree_def,
+    ← e.surjective.iSup_comp]
+  refine iSup_congr fun y ↦ ?_
+  rw [RiemannSurface.fiberMultiplicitySum_def, RiemannSurface.fiberMultiplicitySum_def]
+  change ∑ᶠ x ∈ (e ∘ φ) ⁻¹' {e y}, RiemannSurface.localMultiplicity (e ∘ φ) x = _
+  rw [hpre]
+  refine finsum_mem_congr rfl fun x _ ↦ ?_
+  rw [RiemannSurface.localMultiplicity_comp_of_eventually_mdifferentiableAt (.of_forall he)
+    (.of_forall φ.holomorphic), e.localMultiplicity_eq_one (by simp), one_mul]
+
+/-- **The covering degree depends only on the image of the embedded curve**: two embedded
+pseudoholomorphic curves with the same image differ by a biholomorphism, which preserves degrees. -/
+theorem coveringDegree_eq_of_range_eq [T2Space X] {C D : EmbeddedPseudoholomorphicCurve J}
+    (h : range C.toFun = range D.toFun) (g : S → X) :
+    C.coveringDegree g = D.coveringDegree g := by
+  by_cases hC : ∃ φ : FiniteHolomorphicMap S C.carrier, C.toFun ∘ φ = g
+  · obtain ⟨φ, rfl⟩ := hC
+    rw [coveringDegree_comp, coveringDegree_comp_of_range_eq h]
+  by_cases hD : ∃ φ : FiniteHolomorphicMap S D.carrier, D.toFun ∘ φ = g
+  · obtain ⟨φ, rfl⟩ := hD
+    rw [coveringDegree_comp, coveringDegree_comp_of_range_eq h.symm]
+  rw [C.coveringDegree_eq_zero_of_not hC, D.coveringDegree_eq_zero_of_not hD]
+
+variable [CompactSpace S] {g : S → X}
 
 /-- **Closed curves inside an embedded curve are branched covers of it.** A nonconstant
 pseudoholomorphic map from a compact connected Riemann surface with values in the image of an
