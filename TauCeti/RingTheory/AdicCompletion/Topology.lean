@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.AdicCompletion.Topology
 public import TauCeti.RingTheory.AdicCompletion.Pow
 public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 public import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
-import TauCeti.RingTheory.AdicCompletion.Basic
 
 /-!
 # Adic topology and adic completeness
@@ -66,7 +65,3 @@ theorem isAdicComplete_iff_completeSpace_and_t2Space {R S : Type*} [CommRing R] 
   (IsAdicComplete.map_algebraMap_iff I S).symm.trans hS.isAdicComplete_iff
 
 end IsAdic
-
-/-- The topology which `WithIdeal` puts on a ring is the adic topology of the registered ideal. -/
-theorem WithIdeal.isAdic (R : Type*) [CommRing R] [WithIdeal R] : IsAdic (WithIdeal.i : Ideal R) :=
-  rfl

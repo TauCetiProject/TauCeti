@@ -14,6 +14,7 @@ import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.CanonicalSubmonoid.PowerSeries
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Weierstrass.Charpoly
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # The kernel of an isogeny of formal group laws
@@ -152,12 +153,11 @@ private theorem comul_coassoc [IsAdicComplete I (A ⊗[R] (A ⊗[R] A))] :
     simp only [AlgHom.comp_assoc, map_comp_includeLeft]
   have h₂ : (α.comp (Algebra.TensorProduct.map Δ (AlgHom.id R A))).comp includeRight =
       includeRight.comp includeRight := by
-    simp only [AlgHom.comp_assoc, map_comp_includeRight, AlgHom.comp_id]
-    ext; simp [α, one_def]
-  have h₃ : (α.comp includeLeft).comp includeLeft = includeLeft := by
-    ext; simp [α, one_def]
-  have h₄ : (α.comp includeLeft).comp includeRight = includeRight.comp includeLeft := by
-    ext; simp [α]
+    rw [AlgHom.comp_assoc, map_comp_includeRight, AlgHom.comp_id, assoc_comp_includeRight]
+  have h₃ : (α.comp includeLeft).comp includeLeft = includeLeft :=
+    assoc_comp_includeLeft_comp_includeLeft
+  have h₄ : (α.comp includeLeft).comp includeRight = includeRight.comp includeLeft :=
+    assoc_comp_includeLeft_comp_includeRight
   have hl : AdicPoint.map F I
       ((α.comp (Algebra.TensorProduct.map Δ (AlgHom.id R A))).comp Δ) P = x + y + z := by
     simp only [map_comp_comul hΔ, h₁, h₂, h₃, h₄, x, y, z]
@@ -284,6 +284,56 @@ theorem lift_mk (x : F.AdicPoint I S) (hx : f.toAdicPointHom S I x = 0) (g : R�
 
 end Lift
 
+section Point
+
+variable [IsLocalRing R] [f.IsIsogeny]
+
+/-- The class of `X` in the coordinate ring of the kernel of an isogeny `f` is nilpotent modulo the
+maximal ideal `𝔪` of `R`: its `n`-th power lies in `𝔪 (R⟦X⟧ ⧸ (f))`, where `n` is the order of
+vanishing of the reduction of `f`. The local ring `R` need not be complete. If it is, `n` is also
+the rank of the kernel (`TauCeti.FormalGroupHom.KernelAlgebra.finrank_eq_toNat_order_map`). -/
+theorem mk_X_pow_mem_map_maximalIdeal :
+    (Ideal.Quotient.mk _ X : f.KernelAlgebra) ^ (f.toPowerSeries.map (residue R)).order.toNat ∈
+      (maximalIdeal R).map (algebraMap R f.KernelAlgebra) := by
+  set n := (f.toPowerSeries.map (residue R)).order.toNat
+  let q := Ideal.Quotient.mk (Ideal.span {f.toPowerSeries})
+  -- Write `f = X ^ n * g + p` with `g` a unit and `p` a polynomial with coefficients in `𝔪`.
+  let g : R⟦X⟧ := PowerSeries.mk fun i : ℕ ↦ coeff (i + n) f.toPowerSeries
+  have hg : IsUnit g := by
+    rw [isUnit_iff_constantCoeff, ← residue_ne_zero_iff_isUnit,
+      ← coeff_zero_eq_constantCoeff_apply, coeff_mk, Nat.zero_add, ← coeff_map]
+    exact coeff_order f.map_residue_ne_zero
+  have hp : trunc n f.toPowerSeries ∈ (maximalIdeal R).map Polynomial.C := by
+    refine Ideal.mem_map_C_iff.mpr fun i ↦ ?_
+    rw [coeff_trunc]
+    split_ifs with hi
+    · rw [← residue_eq_zero_iff, ← coeff_map]
+      exact coeff_of_lt_order_toNat i hi
+    · exact zero_mem _
+  have hq : (q.comp Polynomial.coeToPowerSeries.ringHom).comp Polynomial.C =
+      algebraMap R f.KernelAlgebra := by
+    ext r
+    simp [q, ← Ideal.Quotient.mk_algebraMap]
+  have hp' : q (trunc n f.toPowerSeries : R⟦X⟧) ∈
+      (maximalIdeal R).map (algebraMap R f.KernelAlgebra) := by
+    simpa [Ideal.map_map, hq] using
+      Ideal.mem_map_of_mem (q.comp Polynomial.coeToPowerSeries.ringHom) hp
+  have hf : q X ^ n * q g + q (trunc n f.toPowerSeries : R⟦X⟧) = 0 := by
+    rw [← map_pow, ← map_mul, ← map_add, ← eq_X_pow_mul_shift_add_trunc]
+    exact Ideal.Quotient.mk_singleton_self _
+  refine (Ideal.mul_unit_mem_iff_mem _ (hg.map q)).mp ?_
+  rw [eq_neg_of_add_eq_zero_left hf]
+  exact neg_mem hp'
+
+/-- The tautological point of the kernel of `f`: the class of `X` in `R⟦X⟧ ⧸ (f)`. -/
+def point : F.AdicPoint (maximalIdeal R) f.KernelAlgebra :=
+  ⟨Ideal.Quotient.mk _ X, _, mk_X_pow_mem_map_maximalIdeal f⟩
+
+@[simp]
+theorem val_point : (point f).val = Ideal.Quotient.mk _ X := (rfl)
+
+end Point
+
 variable [IsLocalRing R] [IsAdicComplete (maximalIdeal R) R]
 
 /-- Over a complete local ring, a homomorphism of formal group laws is an isogeny exactly when the
@@ -329,27 +379,6 @@ instance : IsAdicComplete (maximalIdeal R) (f.KernelAlgebra ⊗[R] f.KernelAlgeb
 instance : IsAdicComplete (maximalIdeal R)
     (f.KernelAlgebra ⊗[R] (f.KernelAlgebra ⊗[R] f.KernelAlgebra)) :=
   .of_finite_projective _ _
-
-/-- The class of `X` in the coordinate ring of the kernel of an isogeny `f` is nilpotent modulo the
-maximal ideal `𝔪` of `R`: its `n`-th power lies in `𝔪 (R⟦X⟧ ⧸ (f))`, where `n` is the order of
-vanishing of the reduction of `f`, which is also the rank of the kernel
-(`TauCeti.FormalGroupHom.KernelAlgebra.finrank_eq_toNat_order_map`). -/
-theorem mk_X_pow_mem_map_maximalIdeal :
-    (Ideal.Quotient.mk _ X : f.KernelAlgebra) ^ (f.toPowerSeries.map (residue R)).order.toNat ∈
-      (maximalIdeal R).map (algebraMap R f.KernelAlgebra) := by
-  have H := isWeierstrassFactorization f
-  refine H.isDistinguishedAt.toIsWeaklyEisensteinAt
-    |>.pow_natDegree_le_of_aeval_zero_of_monic_mem_map ?_ H.isDistinguishedAt.monic _
-      (Polynomial.natDegree_map_le.trans H.natDegree_eq_toNat_order_map.le)
-  rw [← H.minpoly_mk_X]
-  exact minpoly.aeval ..
-
-/-- The tautological point of the kernel of `f`: the class of `X` in `R⟦X⟧ ⧸ (f)`. -/
-def point : F.AdicPoint (maximalIdeal R) f.KernelAlgebra :=
-  ⟨Ideal.Quotient.mk _ X, _, mk_X_pow_mem_map_maximalIdeal f⟩
-
-@[simp]
-theorem val_point : (point f).val = Ideal.Quotient.mk _ X := (rfl)
 
 @[simp]
 theorem eval_point (g : R⟦X⟧) : (point f).eval g = Ideal.Quotient.mk _ g :=
@@ -403,15 +432,35 @@ instance : HopfAlgebra R f.KernelAlgebra :=
   hopfAlgebraOfPoint (P := point f) (by rw [val_point, adjoin_mk_X_eq_top])
     (map_comulAlgHom_point f) (map_counit_point f) (map_antipodeAlgHom_point f)
 
-@[simp]
+/-- The native comultiplication is `comulAlgHom`. This is not a `simp` lemma, so that the general
+identities for the operations of a Hopf algebra apply to `f.KernelAlgebra`. -/
 theorem comul_apply (x : f.KernelAlgebra) : Coalgebra.comul (R := R) x = comulAlgHom f x := (rfl)
 
-@[simp]
+/-- The native counit is `counit`. This is not a `simp` lemma, for the same reason as
+`TauCeti.FormalGroupHom.KernelAlgebra.comul_apply`. -/
 theorem counit_apply (x : f.KernelAlgebra) : Coalgebra.counit (R := R) x = counit f x := (rfl)
 
-@[simp]
+/-- The native antipode is `antipodeAlgHom`. This is not a `simp` lemma, for the same reason as
+`TauCeti.FormalGroupHom.KernelAlgebra.comul_apply`. -/
 theorem antipode_apply (x : f.KernelAlgebra) :
     HopfAlgebra.antipode R x = antipodeAlgHom f x := (rfl)
+
+open Algebra.TensorProduct in
+/-- The comultiplication sends the class of a series `g` to the value of `g` at the sum of the
+points `X ⊗ 1` and `1 ⊗ X`. -/
+@[simp]
+theorem comul_mk (g : R⟦X⟧) :
+    Coalgebra.comul (R := R) (Ideal.Quotient.mk _ g : f.KernelAlgebra) =
+      (AdicPoint.map F (maximalIdeal R) (T := f.KernelAlgebra ⊗[R] f.KernelAlgebra)
+          includeLeft (point f) +
+        AdicPoint.map F (maximalIdeal R) includeRight (point f)).eval g := by
+  rw [comul_apply, comulAlgHom, lift_mk]
+
+/-- The counit sends the class of a series to its constant coefficient. -/
+@[simp]
+theorem coalgebraCounit_mk (g : R⟦X⟧) :
+    Coalgebra.counit (R := R) (Ideal.Quotient.mk _ g : f.KernelAlgebra) = constantCoeff g := by
+  rw [counit_apply, counit_mk]
 
 /-- **The comultiplication is given by the formal group law**: `X ↦ ∑ aᵢⱼ Xⁱ ⊗ Xʲ`, where
 `F(X, Y) = ∑ aᵢⱼ Xⁱ Yʲ` and the sum converges for the topology defined by the maximal ideal
@@ -436,6 +485,13 @@ theorem hasSum_comulAlgHom_mk_X :
 theorem antipodeAlgHom_mk_X :
     antipodeAlgHom f (Ideal.Quotient.mk _ X) = Ideal.Quotient.mk _ F.addInvX := by
   rw [antipodeAlgHom, lift_mk, AdicPoint.eval_X, AdicPoint.val_neg, eval_point]
+
+/-- The native antipode sends the class of `X` to that of the formal inverse of `F`. -/
+@[simp]
+theorem antipode_mk_X :
+    HopfAlgebra.antipode R (Ideal.Quotient.mk _ X : f.KernelAlgebra) =
+      Ideal.Quotient.mk _ F.addInvX := by
+  rw [antipode_apply, antipodeAlgHom_mk_X]
 
 /-- The kernel of an isogeny out of a commutative formal group law is commutative. -/
 instance [F.IsComm] : Coalgebra.IsCocomm R f.KernelAlgebra where
@@ -503,6 +559,11 @@ def bialgHom (φ : f'.KernelAlgebra →ₐ[R] f.KernelAlgebra) (k : FormalGroupH
 theorem coe_bialgHom (φ : f'.KernelAlgebra →ₐ[R] f.KernelAlgebra) (k : FormalGroupHom F F')
     (h : φ (Ideal.Quotient.mk _ X) = Ideal.Quotient.mk _ k.toPowerSeries) :
     (bialgHom φ k h : f'.KernelAlgebra →ₐ[R] f.KernelAlgebra) = φ := (rfl)
+
+@[simp]
+theorem bialgHom_apply (φ : f'.KernelAlgebra →ₐ[R] f.KernelAlgebra) (k : FormalGroupHom F F')
+    (h : φ (Ideal.Quotient.mk _ X) = Ideal.Quotient.mk _ k.toPowerSeries) (x : f'.KernelAlgebra) :
+    bialgHom φ k h x = φ x := (rfl)
 
 end Hom
 

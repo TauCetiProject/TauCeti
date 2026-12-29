@@ -13,8 +13,8 @@ public import TauCeti.RingTheory.FormalGroup.Hom.Basic
 
 A homomorphism `f : F → G` of formal group laws over a local ring `R` is an *isogeny* if it is
 nonzero modulo the maximal ideal of `R`. Isogenies contain the identities and are closed under
-composition, because substitution of a nonzero power series into a nonzero power series over a
-field is nonzero.
+composition, because over a field the substitution of a nonzero power series with zero constant
+coefficient into a nonzero power series is nonzero.
 
 Over a complete local ring, `f` is an isogeny exactly when `R⟦X⟧ ⧸ (f)` is a finite `R`-module
 (`TauCeti.FormalGroupHom.isIsogeny_iff_finite_kernelAlgebra`).

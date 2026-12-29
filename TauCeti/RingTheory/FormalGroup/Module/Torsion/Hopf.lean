@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.FormalGroup.Module.Torsion.Basic
+import TauCeti.Algebra.Bialgebra.Hom.Convolution
 
 /-!
 # The Hopf algebras of torsion of a formal module
@@ -19,7 +20,9 @@ and `ρ` has finite height, every nonzero `a` acts by an isogeny
 
 This file shows that the maps between torsion algebras are homomorphisms of Hopf algebras: the
 quotient maps for `F[a] ⊆ F[b]`, the maps for multiplication by `b` from `F[a b]` to `F[a]`, and the
-maps induced by homomorphisms of formal modules. The scalars `O` act on `F[a]` through `O ⧸ (a)`.
+maps `F[a] → G[a]` induced by homomorphisms of formal modules. In each case the scalars of both
+torsion levels are required to act by isogenies on their formal modules, since the other torsion
+algebras have no Hopf algebra structure here. The scalars `O` act on `F[a]` through `O ⧸ (a)`.
 
 ## Main definitions
 
@@ -67,6 +70,11 @@ theorem coe_factorBialgHom {a b : O} [(ρ.act a).IsIsogeny] [(ρ.act b).IsIsogen
     (factorBialgHom ρ h : ρ.TorsionAlgebra b →ₐ[R] ρ.TorsionAlgebra a) = factor ρ h :=
   FormalGroupHom.KernelAlgebra.coe_bialgHom ..
 
+@[simp]
+theorem factorBialgHom_apply {a b : O} [(ρ.act a).IsIsogeny] [(ρ.act b).IsIsogeny] (h : a ∣ b)
+    (x : ρ.TorsionAlgebra b) : factorBialgHom ρ h x = factor ρ h x :=
+  FormalGroupHom.KernelAlgebra.bialgHom_apply ..
+
 /-- The map `R⟦X⟧ ⧸ ([a]) → R⟦X⟧ ⧸ ([a b])`, `X ↦ [b](X)`, as a homomorphism of Hopf algebras:
 multiplication by `b` is a homomorphism of group schemes `F[a b] → F[a]`. -/
 def actMapBialgHom (a b : O) [(ρ.act a).IsIsogeny] [(ρ.act (a * b)).IsIsogeny] :
@@ -78,6 +86,11 @@ def actMapBialgHom (a b : O) [(ρ.act a).IsIsogeny] [(ρ.act (a * b)).IsIsogeny]
 theorem coe_actMapBialgHom (a b : O) [(ρ.act a).IsIsogeny] [(ρ.act (a * b)).IsIsogeny] :
     (actMapBialgHom ρ a b : ρ.TorsionAlgebra a →ₐ[R] ρ.TorsionAlgebra (a * b)) = actMap ρ a b :=
   FormalGroupHom.KernelAlgebra.coe_bialgHom ..
+
+@[simp]
+theorem actMapBialgHom_apply (a b : O) [(ρ.act a).IsIsogeny] [(ρ.act (a * b)).IsIsogeny]
+    (x : ρ.TorsionAlgebra a) : actMapBialgHom ρ a b x = actMap ρ a b x :=
+  FormalGroupHom.KernelAlgebra.bialgHom_apply ..
 
 end TorsionAlgebra
 
@@ -97,6 +110,11 @@ def torsionBialgHom (f : ρ.Hom τ) (a : O) [(ρ.act a).IsIsogeny] [(τ.act a).I
 theorem coe_torsionBialgHom (f : ρ.Hom τ) (a : O) [(ρ.act a).IsIsogeny] [(τ.act a).IsIsogeny] :
     (f.torsionBialgHom a : τ.TorsionAlgebra a →ₐ[R] ρ.TorsionAlgebra a) = f.torsionAlgebraMap a :=
   FormalGroupHom.KernelAlgebra.coe_bialgHom ..
+
+@[simp]
+theorem torsionBialgHom_apply (f : ρ.Hom τ) (a : O) [(ρ.act a).IsIsogeny] [(τ.act a).IsIsogeny]
+    (x : τ.TorsionAlgebra a) : f.torsionBialgHom a x = f.torsionAlgebraMap a x :=
+  FormalGroupHom.KernelAlgebra.bialgHom_apply ..
 
 @[simp]
 theorem torsionBialgHom_id (a : O) [(ρ.act a).IsIsogeny] :
@@ -156,14 +174,12 @@ trivial endomorphism. -/
 theorem toConv_torsionAction_zero :
     letI := ρ.isComm
     toConv (ρ.torsionAction a 0) = 1 := by
-  refine WithConv.ext <| BialgHom.coe_toAlgHom_injective <|
-    FormalGroupHom.KernelAlgebra.algHom_ext ?_
-  have h : ρ.torsionAction a 0 = (ρ.actHom 0).torsionBialgHom a := by
-    rw [← torsionAction_mk, (Ideal.Quotient.mk _).map_zero]
-  rw [ofConv_toConv, h, Hom.coe_torsionBialgHom, Hom.torsionAlgebraMap_mk,
-    actHom_toFormalGroupHom, subst_X (ρ.act 0).hasSubst, act_zero, map_zero]
-  exact (by simp : (1 : WithConv (ρ.TorsionAlgebra a →ₐc[R] ρ.TorsionAlgebra a))
-    (Ideal.Quotient.mk _ X) = 0).symm
+  let _ := ρ.isComm
+  refine BialgHom.convToAlgHom_injective ?_
+  rw [map_one, BialgHom.convToAlgHom_apply, ofConv_toConv,
+    ← (Ideal.Quotient.mk (Ideal.span {a})).map_zero, torsionAction_mk]
+  refine WithConv.ext <| FormalGroupHom.KernelAlgebra.algHom_ext ?_
+  simp
 
 /-- The action of scalars on the `a`-torsion is additive for the group structure of the torsion: the
 sum of two scalars acts by the convolution product of their actions. -/
@@ -187,9 +203,9 @@ theorem toConv_torsionAction_add (x y : O ⧸ Ideal.span {a}) :
     rw [toAdd_mul, AddSubgroup.coe_add, h, h, h, FormalGroupHom.val_toAdicPointHom,
       FormalGroupHom.val_toAdicPointHom_add_toAdicPointHom, ρ.act_add]
   rw [← map_mul] at key
-  refine WithConv.ext <| BialgHom.coe_toAlgHom_injective <| toConv_injective ?_
-  rw [← map_add, torsionAction_mk, torsionAction_mk, torsionAction_mk, ofConv_toConv]
-  exact (e.injective key).trans (BialgHom.toAlgHom_convMul _ _).symm
+  refine BialgHom.convToAlgHom_injective ?_
+  rw [map_mul, ← map_add, torsionAction_mk, torsionAction_mk, torsionAction_mk]
+  simpa only [BialgHom.convToAlgHom_apply, ofConv_toConv] using e.injective key
 
 end Action
 

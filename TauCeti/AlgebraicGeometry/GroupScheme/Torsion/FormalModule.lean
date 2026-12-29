@@ -14,11 +14,16 @@ public import TauCeti.RingTheory.FormalGroup.Module.Torsion.Hopf
 Let `ρ` be a formal `O`-module on a formal group law `F` over a complete local `O`-algebra `R`, and
 let `a ∈ O` act by an isogeny. The `a`-torsion of `ρ` is the kernel of the action series `[a]`, a
 finite locally free commutative group scheme `F[a] = Spec (R⟦X⟧ ⧸ ([a]))` over `Spec R`
-(`TauCeti.FormalModule.torsionGroupScheme`). It is functorial in the formal module, it is included
-in `F[b]` for `a ∣ b`, multiplication by `b` maps `F[a b]` to `F[a]`, and the monoid `O ⧸ (a)` acts
-on it. On the coordinate Hopf algebras this action is additive, and zero acts trivially
+(`TauCeti.FormalModule.torsionGroupScheme`). The monoid `O ⧸ (a)` acts on it. On the coordinate
+Hopf algebras this action is additive, and zero acts trivially
 (`TauCeti.FormalModule.toConv_torsionAction_add`,
 `TauCeti.FormalModule.toConv_torsionAction_zero`).
+
+There are homomorphisms between these group schemes whenever the scalars of both torsion levels act
+by isogenies on their formal modules: the inclusion `F[a] → F[b]` for `a ∣ b`, if `b` also acts by
+an isogeny; multiplication by `b` from `F[a b]` to `F[a]`, if `a b` also acts by an isogeny; and the
+restriction `F[a] → G[a]` of a homomorphism of formal modules, if `a` also acts by an isogeny
+on `G`.
 
 If `O` is a discrete valuation ring with uniformizer `π` and residue field of cardinality
 `q`, and `ρ` has height `h`, then `F[π ^ m]` has rank `q ^ (h m)`
