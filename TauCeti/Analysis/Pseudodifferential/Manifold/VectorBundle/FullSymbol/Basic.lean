@@ -786,9 +786,9 @@ theorem hasSectionChartFullSymbol_sectionPatchedQuantization
         (sectionPatchedQuantization_mem_sectionClassicalPseudodifferentialOperators he t t' hE hF φ
           ψ a hS) T) R
   have hprop : IsSectionProperlySupported (ContMDiffSection.locallyFiniteSum D hDf) := by
-    rw [← key, sub_eq_add_neg, ← neg_one_smul ℂ C]
-    exact (mem_sectionClassicalPseudodifferentialOperators_iff.1 hRQT).1.add
-      ((mem_sectionClassicalPseudodifferentialOperators_iff.1 hC).1.smul (-1))
+    rw [← key]
+    exact (mem_sectionClassicalPseudodifferentialOperators_iff.1 hRQT).1.sub
+      (mem_sectionClassicalPseudodifferentialOperators_iff.1 hC).1
   rw [key]
   exact mem_sectionSmoothingPseudodifferentialOperators_iff.2 fun m'' ↦
     locallyFiniteSum_mem_sectionClassicalPseudodifferentialOperators_of_isSectionProperlySupported

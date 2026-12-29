@@ -701,39 +701,14 @@ theorem adjSpectrum_pointGraph [DecidableEq V] (hP : G.IsGeneralizedPolygon 4)
         (Multiset.replicate (s * t * (s + 1) * (t + 1) / (s + t)) ((s : ℝ) - 1) +
           Multiset.replicate (s ^ 2 * (s * t + 1) / (s + t)) (-(t : ℝ) - 1)) := by
   obtain ⟨hs, ht⟩ := one_le_order hP hc
-  obtain ⟨hk1, hfN, hgN⟩ := adjEigenMultiplicity_pointGraph hP hc
+  obtain ⟨-, hfN, hgN⟩ := adjEigenMultiplicity_pointGraph hP hc
   have hpos : 0 < s + t := by omega
   refine ⟨Dvd.intro_left _ hfN, Dvd.intro_left _ hgN, ?_⟩
   rw [← hfN, ← hgN, Nat.mul_div_cancel _ hpos, Nat.mul_div_cancel _ hpos]
-  -- Compare the multiplicities of each real number, using that the spectrum is
-  -- `{s (t + 1), s - 1, -t - 1}`.
   have h := isSRGWith_pointGraph hP hc
-  have htop := pointGraph_ne_top hP hc
-  have hbot := h.ne_bot (by omega) htop
   obtain ⟨-, hr, hS⟩ := srgEigenvalues_quadrangle (t := t) hs
-  have hs1 : (1 : ℝ) ≤ s := by exact_mod_cast hs
-  have ht1 : (1 : ℝ) ≤ t := by exact_mod_cast ht
-  have h12 : (s : ℝ) * (t + 1) ≠ s - 1 := by nlinarith [hs1, ht1]
-  have h13 : (s : ℝ) * (t + 1) ≠ -t - 1 := by nlinarith [hs1, ht1]
-  have h23 : (s : ℝ) - 1 ≠ -t - 1 := by linarith [hs1, ht1]
-  ext a
-  rw [← adjEigenMultiplicity_eq_count_adjSpectrum, Multiset.count_cons, Multiset.count_add,
-    Multiset.count_replicate, Multiset.count_replicate]
-  by_cases ha1 : a = (s : ℝ) * (t + 1)
-  · subst ha1
-    simp [hk1, h12.symm, h13.symm]
-  by_cases ha2 : a = (s : ℝ) - 1
-  · subst ha2
-    simp [ha1, h23.symm]
-  by_cases ha3 : a = -(t : ℝ) - 1
-  · subst ha3
-    simp [ha1, h23]
-  have hnot : ¬0 < (G.pointGraph c false).adjEigenMultiplicity a := by
-    rw [adjEigenMultiplicity_pos_iff, h.spectrum_adjMatrix htop hbot, hr, hS]
-    push_cast
-    simp [ha1, ha2, ha3]
-  simp [ha1, Ne.symm ha2, Ne.symm ha3]
-  omega
+  rw [h.adjSpectrum_eq (by omega) (pointGraph_ne_top hP hc), hr, hS, Nat.cast_mul,
+    Nat.cast_succ]
 
 /-- The arithmetic of Cameron's count: the Cauchy–Schwarz inequality between its two moments
 reads `t (t + 1) (t - 1) (s - 1) (s² - t) ≥ 0`. -/

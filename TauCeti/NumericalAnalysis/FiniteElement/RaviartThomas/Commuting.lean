@@ -68,7 +68,8 @@ theorem setIntegral_polyDivergence_raviartThomasInterpolant_mul
     (hu : ∀ x ∈ K.closedInterior, ContDiffAt ℝ 1 u x) {q : MvPolynomial ι ℝ}
     (hq : q.totalDegree ≤ k) :
     ∫ x in K.closedInterior,
-        polynomialEvalₗ ι (polyDivergence (K.raviartThomasInterpolant volume hK k u).val) x *
+        polynomialEvalₗ ι
+          (polyDivergence (K.raviartThomasInterpolant MeasureTheory.volume hK k u).val) x *
           polynomialEvalₗ ι q x =
       ∫ x in K.closedInterior,
         LinearMap.trace ℝ (EuclideanSpace ℝ ι)
@@ -78,7 +79,7 @@ theorem setIntegral_polyDivergence_raviartThomasInterpolant_mul
     have h := (K.affineBasis hK).card_eq_finrank_add_one
     rw [Fintype.card_fin] at h
     omega
-  set v := K.raviartThomasInterpolant volume hK k u
+  set v := K.raviartThomasInterpolant MeasureTheory.volume hK k u
   have hφ : ∀ x ∈ K.closedInterior, ContDiffAt ℝ 1 (polynomialEvalₗ ι q) x :=
     fun x _ ↦ q.contDiff_polynomialEvalₗ.contDiffAt
   have hv : ∀ x ∈ K.closedInterior,
@@ -91,16 +92,17 @@ theorem setIntegral_polyDivergence_raviartThomasInterpolant_mul
   rw [hgv, hgu]
   congr 1
   -- The facet terms are normal moments of degree at most `k`.
-  · exact Finset.sum_congr rfl fun i _ ↦ K.integral_normalComp_raviartThomasInterpolant volume hK
-      k u i q ((mem_restrictTotalDegree _ _ _).mpr hq)
+  · exact Finset.sum_congr rfl fun i _ ↦
+      K.integral_normalComp_raviartThomasInterpolant MeasureTheory.volume hK k u i q
+        ((mem_restrictTotalDegree _ _ _).mpr hq)
   -- The cell terms are moments against the gradient of `q`, of degree below `k`.
   · simp only [fderiv_polynomialEvalₗ_apply]
     simp_rw [mul_comm (polynomialEvalₗ ι (pderiv _ q) _)]
     rcases Nat.eq_zero_or_pos k with rfl | hk
     · rw [totalDegree_eq_zero_iff_eq_C.mp (Nat.le_zero.mp hq)]
       simp
-    · exact K.integral_raviartThomasInterpolant_mul volume hK k u (fun l ↦ pderiv l q)
-        fun l ↦ (totalDegree_pderiv_le l q).trans_lt (by omega)
+    · exact K.integral_raviartThomasInterpolant_mul MeasureTheory.volume hK k u
+        (fun l ↦ pderiv l q) fun l ↦ (totalDegree_pderiv_le l q).trans_lt (by omega)
 
 end Affine.Simplex
 

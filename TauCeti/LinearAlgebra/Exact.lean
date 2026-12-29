@@ -83,7 +83,8 @@ For four consecutive maps, `LinearMap.finrank_sub_finrank_sub_finrank_of_exact` 
 alternating rank difference with endpoint kernel corrections.
 
 A short exact sequence `0 → K → X → Y → 0` with `Y` projective splits as `X ≃ K × Y`
-(`Function.Exact.exists_linearEquiv_prod_of_projective`).
+(`Function.Exact.exists_linearEquiv_prod_of_projective`). So an extension of projective modules is
+projective (`Module.Projective.of_exact`).
 
 For an exact augmented sequence with one family of modules over such a ring,
 `TauCeti.sum_range_neg_one_pow_finrank_eq_add_of_exact` records the finite alternating sum
@@ -447,6 +448,14 @@ theorem exists_linearEquiv_prod_of_projective (hfg : Exact f g) (hf : Function.I
 end Projective
 
 end Function.Exact
+
+/-- An extension of projective modules is projective. -/
+theorem Module.Projective.of_exact {R N M P : Type*} [Semiring R] [AddCommGroup N] [Module R N]
+    [AddCommGroup M] [Module R M] [AddCommGroup P] [Module R P] [Module.Projective R N]
+    [Module.Projective R P] {f : N →ₗ[R] M} {g : M →ₗ[R] P} (hf : Function.Injective f)
+    (hg : Function.Surjective g) (h : Function.Exact f g) : Module.Projective R M :=
+  have ⟨e, _⟩ := h.exists_linearEquiv_prod_of_projective hf hg
+  .of_equiv e.symm
 
 namespace Submodule
 

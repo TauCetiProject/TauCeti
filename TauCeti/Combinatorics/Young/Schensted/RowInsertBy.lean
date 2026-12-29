@@ -32,6 +32,7 @@ proved here for every `r`.
 
 * `List.IsRowAboveBy`: the lower row is no longer than the upper one, and in each of its columns
   the upper entry is `r`-related to the lower one.
+* `List.IsTableauRowsBy`: the rows of a tableau for the comparison `r`.
 * `TauCeti.rowInsertBy`: insertion of a letter into a list of rows, bumping by the relation `r`.
 * `TauCeti.rowInsertIndexBy`: the row in which this insertion adds its new cell.
 
@@ -47,8 +48,11 @@ proved here for every `r`.
 * `TauCeti.flatten_rowInsertBy_perm`: insertion conserves the letters.
 * `TauCeti.length_getD_rowInsertBy`, `TauCeti.length_getD_succ_rowInsertIndexBy_lt`: insertion adds
   one cell, at a corner of the new shape.
+* `TauCeti.pairwise_rowInsertBy`: insertion preserves a relation from the entries of lower rows to
+  those of higher rows.
 * `List.IsChain.rowInsertBy`: insertion into rows each of which sits on top of the next one gives
   rows with the same property.
+* `List.IsTableauRowsBy.rowInsertBy`: insertion preserves tableaux for the comparison `r`.
 
 ## References
 
@@ -130,6 +134,13 @@ theorem IsRowAboveBy.append_singleton {upper lower : List α} (h : upper.IsRowAb
     exact h.getElem_rel j hu hl
   · simpa using ha
 
+/-- Removing the last entry of the upper row keeps it on top of a strictly shorter lower row. -/
+theorem IsRowAboveBy.dropLast {upper lower : List α} (h : upper.IsRowAboveBy r lower)
+    (hlen : lower.length < upper.length) : upper.dropLast.IsRowAboveBy r lower := by
+  refine ⟨by rw [length_dropLast]; omega, fun j hu hl => ?_⟩
+  rw [getElem_dropLast]
+  exact h.getElem_rel j _ hl
+
 /-- For a reflexive relation, every row can sit on top of itself. -/
 @[refl, simp]
 theorem IsRowAboveBy.refl [Std.Refl r] (row : List α) : row.IsRowAboveBy r row :=
@@ -155,6 +166,33 @@ theorem isChain_isRowAboveBy_cons {row : List α} {rows : List (List α)} :
     (row :: rows).IsChain (IsRowAboveBy r) ↔
       row.IsRowAboveBy r (rows.headD []) ∧ rows.IsChain (IsRowAboveBy r) := by
   cases rows <;> simp
+
+/-- The rows, listed from top to bottom, of a tableau for the comparison `r`: no row is empty, no
+entry of a row is `r`-related to an earlier entry of that row, and every row sits on top of the next
+one in the sense of `List.IsRowAboveBy r`. In a linear order these are the semistandard tableaux for
+`r = (· < ·)` and the dual tableaux for `r = (· ≤ ·)`. -/
+@[mk_iff]
+structure IsTableauRowsBy (r : α → α → Prop) (rows : List (List α)) : Prop where
+  /-- No row is empty. -/
+  nil_notMem : [] ∉ rows
+  /-- No entry of a row is `r`-related to an earlier entry. -/
+  pairwise : ∀ row ∈ rows, row.Pairwise fun a b => ¬ r b a
+  /-- Every row sits on top of the next one. -/
+  isChain : rows.IsChain (IsRowAboveBy r)
+
+/-- The empty tableau. -/
+@[simp]
+theorem isTableauRowsBy_nil : IsTableauRowsBy r ([] : List (List α)) :=
+  ⟨by simp, by simp, .nil⟩
+
+/-- A tableau for the comparison `r` is a nonempty first row, in which no entry is `r`-related to an
+earlier one, on top of such a tableau. -/
+theorem isTableauRowsBy_cons {row : List α} {rows : List (List α)} :
+    IsTableauRowsBy r (row :: rows) ↔ row ≠ [] ∧ (row.Pairwise fun a b => ¬ r b a) ∧
+      row.IsRowAboveBy r (rows.headD []) ∧ IsTableauRowsBy r rows := by
+  rw [isTableauRowsBy_iff, isTableauRowsBy_iff, mem_cons, not_or, eq_comm, forall_mem_cons,
+    isChain_isRowAboveBy_cons]
+  tauto
 
 /-- If every row sits on top of the next one, the row lengths form a weakly decreasing list. -/
 theorem IsChain.sortedGE_map_length_of_isRowAboveBy {rows : List (List α)}
@@ -375,6 +413,45 @@ theorem nil_notMem_rowInsertBy (x : α) {rows : List (List α)} (h : [] ∉ rows
     (fun x row _ => bumpFirst_fst_ne_nil (r x) x row) x
     (fun _ hrow hrow' => h (hrow' ▸ hrow)) [] hnil rfl
 
+/-- **Row insertion preserves a relation `R` from the entries of lower rows to those of higher
+rows.** Besides this relation, it is assumed that every entry of a row is `R`-related to the later
+entries of that row and to the inserted letter `x`, and that `R y x` implies `R y z` whenever `y` is
+an entry that `x` can bump, that is `r x y`, and `z` is one that `x` passes, that is `¬ r x z`. -/
+theorem pairwise_rowInsertBy {R : α → α → Prop} (hR : ∀ x y z, R y x → r x y → ¬ r x z → R y z)
+    {x : α} {rows : List (List α)} (hrows : ∀ row ∈ rows, row.Pairwise R)
+    (hpw : rows.Pairwise fun upper lower => ∀ a ∈ lower, ∀ b ∈ upper, R a b)
+    (hx : ∀ row ∈ rows, ∀ a ∈ row, R a x) :
+    (rowInsertBy r x rows).Pairwise fun upper lower => ∀ a ∈ lower, ∀ b ∈ upper, R a b := by
+  induction rows generalizing x with
+  | nil => simp
+  | cons row rows ih =>
+    obtain ⟨hrow, hrows'⟩ := forall_mem_cons.mp hrows
+    obtain ⟨hxrow, hxrows⟩ := forall_mem_cons.mp hx
+    obtain ⟨hlower, hpw'⟩ := pairwise_cons.mp hpw
+    cases hb : (bumpFirst (r x) x row).2 with
+    | none =>
+      rw [rowInsertBy_cons_of_eq_none _ hb,
+        bumpFirst_of_forall_not x row ((bumpFirst_snd_eq_none_iff _ x row).mp hb)]
+      refine pairwise_cons.mpr ⟨fun lower hl a ha => ?_, hpw'⟩
+      exact forall_mem_append.mpr ⟨hlower lower hl a ha, by simpa using hxrows lower hl a ha⟩
+    | some y =>
+      have hy := mem_of_bumpFirst_snd_eq_some hb
+      obtain ⟨before, after, rfl, hout, hbefore, hxy⟩ :=
+        (bumpFirst_eq_some_iff x y row (bumpFirst (r x) x row).1).mp (Prod.ext rfl hb)
+      rw [rowInsertBy_cons_of_eq_some _ hb, hout]
+      refine pairwise_cons.mpr
+        ⟨fun lower hl a ha => ?_, ih hrows' hpw' fun lower hl a ha => hlower lower hl a ha y hy⟩
+      -- An entry of the lower rows is the bumped letter `y` or was in a lower row before.
+      rcases mem_cons.mp ((flatten_rowInsertBy_perm r y rows).subset (mem_flatten_of_mem hl ha))
+        with rfl | ha
+      · have hyx := hxrow a hy
+        exact forall_mem_append.mpr ⟨fun z hz => hR x a z hyx hxy (hbefore z hz),
+          forall_mem_cons.mpr ⟨hyx, (pairwise_cons.mp (pairwise_append.mp hrow).2.1).1⟩⟩
+      · obtain ⟨lower, hl, ha⟩ := mem_flatten.mp ha
+        have hold := forall_mem_append.mp (hlower lower hl a ha)
+        exact forall_mem_append.mpr
+          ⟨hold.1, forall_mem_cons.mpr ⟨hxrows lower hl a ha, (forall_mem_cons.mp hold.2).2⟩⟩
+
 /-- Inserting a letter into the upper of two rows keeps it on top of the lower one. -/
 theorem _root_.List.IsRowAboveBy.bumpFirst_left [IsTrans α r] {upper lower : List α}
     (h : upper.IsRowAboveBy r lower) (x : α) :
@@ -435,5 +512,16 @@ theorem _root_.List.IsChain.rowInsertBy [IsTrans α r] (hr : ∀ a b c, r a c �
     | some y =>
       rw [rowInsertBy_cons_of_eq_some _ hb, isChain_isRowAboveBy_cons, headD_rowInsertBy]
       exact ⟨habove.bumpFirst hr hb, ih hrows y⟩
+
+/-- **Row insertion preserves tableaux** for the comparison `r`, if `r` is transitive and `r a c`
+implies `r a b` or `r b c`. -/
+theorem _root_.List.IsTableauRowsBy.rowInsertBy [IsTrans α r]
+    (hr : ∀ a b c, r a c → r a b ∨ r b c) {rows : List (List α)} (h : rows.IsTableauRowsBy r)
+    (x : α) : (rowInsertBy r x rows).IsTableauRowsBy r :=
+  ⟨nil_notMem_rowInsertBy x h.nil_notMem,
+    forall_mem_rowInsertBy (fun x => pairwise_singleton _ x) (fun x _ hrow =>
+      pairwise_bumpFirst x hrow (fun _ _ => id) fun _ _ _ _ hxy hzy hzx =>
+        hzy (_root_.trans hzx hxy)) x h.pairwise,
+    h.isChain.rowInsertBy hr x⟩
 
 end TauCeti

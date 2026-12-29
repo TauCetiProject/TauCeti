@@ -49,22 +49,18 @@ theorem normAbs_inl_det_le_pow_of_rank_le {ι : Type*} [Fintype ι] [DecidableEq
   have hε0 : 0 ≤ ε := (normAbs_nonneg _ _).trans (hBZ i₀ i₀)
   -- Work with the `v`-adic absolute value, the `[K : ℚ]`-th power of `|·|_v`.
   have hna := HeightOneSpectrum.isNonarchimedean_adicAbv K v
-  have hpow {x : K} {t : ℝ} (h : normAbs (.inl v) x ≤ t) :
-      HeightOneSpectrum.adicAbv K v x ≤ t ^ Module.finrank ℚ K := by
-    rw [← normalizedAbsValue_inl, ← normAbs_pow_finrank]
-    exact pow_le_pow_left₀ (normAbs_nonneg _ _) h _
-  have hB1 (i j : ι) : HeightOneSpectrum.adicAbv K v (B i j) ≤ 1 := by simpa using hpow (hB i j)
-  refine (pow_le_pow_iff_left₀ (normAbs_nonneg _ _) (pow_nonneg hε0 _)
-    (Module.finrank_pos (R := ℚ) (M := K)).ne').1 ?_
-  rw [normAbs_pow_finrank, normalizedAbsValue_inl, pow_right_comm]
+  have hB1 (i j : ι) : HeightOneSpectrum.adicAbv K v (B i j) ≤ 1 := by
+    simpa using (normAbs_inl_le_iff v zero_le_one).1 (hB i j)
+  have hBZ' (i j : ι) := (normAbs_inl_le_iff v hε0).1 (hBZ i j)
+  rw [normAbs_inl_le_iff v (pow_nonneg hε0 _), pow_right_comm]
   rcases le_total ε 1 with hε1 | hε1
   · have hZ1 (i j : ι) : HeightOneSpectrum.adicAbv K v (Z i j) ≤ 1 := by
       have h := hna (B i j) (-((B - Z) i j))
       rw [AbsoluteValue.map_neg, Matrix.sub_apply, neg_sub, add_sub_cancel] at h
-      exact h.trans (max_le (hB1 i j) ((hpow (hBZ i j)).trans (pow_le_one₀ hε0 hε1)))
+      exact h.trans (max_le (hB1 i j) ((hBZ' i j).trans (pow_le_one₀ hε0 hε1)))
     simpa using Matrix.abv_det_add_le_pow_of_rank_map_le hna (f := RingHom.id K)
       Function.injective_id (r := r) (by simpa using hZ) hZ1 (pow_le_one₀ hε0 hε1)
-      fun i j ↦ hpow (hBZ i j)
+      hBZ'
   · -- For `ε ≥ 1` the bound follows from `|det B|_v ≤ 1`.
     exact (Matrix.abv_det_le_one_of_isNonarchimedean hna hB1).trans
       (one_le_pow₀ (one_le_pow₀ hε1))

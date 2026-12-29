@@ -9,10 +9,16 @@ public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import Mathlib.Data.Int.Order.Units
 public import Mathlib.Data.Rat.Cast.Order
+public import Mathlib.Algebra.Module.Torsion.Free
+public import Mathlib.LinearAlgebra.Matrix.DotProduct
+public import Mathlib.LinearAlgebra.Quotient.Defs
 
+import Mathlib.Data.Rat.Floor
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.Data.Int.Sign
 import TauCeti.LinearAlgebra.Matrix.Determinant.SeparatingRows
+import TauCeti.LinearAlgebra.Matrix.DotProduct.Rounding
 
 /-!
 # Sign types and the integer vectors representing them
@@ -43,9 +49,20 @@ types on which some coordinate vanishes
 The proof is that a nonzero vector `y` orthogonal to `A` forces every representative of a type
 agreeing with the signs of `y` on the support of `y` to vanish there. Consequently a minimal set
 representing all types contains a linearly independent family indexed by the coordinates its
-vectors use (`Minimal.exists_linearIndependent_of_representsAllTypes`). These are the
-algebraic inputs, together with Parry's theorem that all types implies torsion, from which a set
-of faces representing all types produces a summand with finite nonzero first homology.
+vectors use (`Minimal.exists_linearIndependent_of_representsAllTypes`).
+
+The other main result is Parry's theorem, **all types implies torsion**: if `A` represents all
+types, some finite `A₀ ⊆ A` spans a sublattice of `ℤ^ι` whose quotient has a nonzero torsion
+element (`Set.RepresentsAllTypes.exists_finite_not_isTorsionFree`). The proof is not Parry's. A
+representative `a` of the type of signs of an integer vector `y` with no zero coordinate has
+`|y ⬝ᵥ a| ≥ 2` (`TauCeti.RepresentsType.two_le_abs_dotProduct`). If every finite subset of `A`
+spanned a sublattice with torsion-free quotient, simultaneous rounding
+(`TauCeti.exists_forall_abs_intCast_dotProduct_sub_lt_one`) of `a ↦ -(Σ aᵢ) / 2` on a finite
+subset representing all types would give an integer vector `y` with `|(2y + 1) ⬝ᵥ a| ≤ 1` for all
+of its vectors `a`; the vector `2y + 1` has odd, hence nonzero, coordinates.
+
+These are the algebraic inputs from which a set of faces representing all types produces a summand
+with finite nonzero first homology.
 
 ## Main definitions
 
@@ -57,12 +74,19 @@ of faces representing all types produces a summand with finite nonzero first hom
 * `TauCeti.representsType_iff_sign`: the formulation through the signs of the coordinates.
 * `TauCeti.representsType_neg_right`, `TauCeti.representsType_neg_left`: `a` represents `τ`
   exactly when it represents `-τ`, and exactly when `-a` represents `τ`.
+* `Set.representsAllTypes_iff_forall_exists_mem_union_neg`: Parry's formulation through closed
+  orthants.
 * `Function.Injective.representsAllTypes_comp_iff`: representing all types depends only on the
   coordinates used.
 * `TauCeti.representsAllTypes_singleton_single`: `{k eᵢ}` represents all types when `|k| ≥ 2`.
 * `Set.RepresentsAllTypes.linearIndependent_or_exists_coord_eq_zero`: the basis lemma.
 * `Minimal.exists_linearIndependent_of_representsAllTypes`: a minimal set representing all
   types contains a linearly independent family indexed by the coordinates it uses.
+* `TauCeti.RepresentsType.two_le_abs_dotProduct`: a representative of `τ` pairs to at least `2`
+  in absolute value with every integer vector having the signs of `τ`.
+* `Set.RepresentsAllTypes.exists_two_le_abs_dotProduct`: a set representing all types pairs to
+  at least `2` in absolute value with every integer vector with no zero coordinate.
+* `Set.RepresentsAllTypes.exists_finite_not_isTorsionFree`: all types implies torsion.
 
 ## References
 
@@ -70,7 +94,8 @@ of faces representing all types produces a summand with finite nonzero first hom
   385–409, Lemma 4.4.
 * C. McA. Gordon, *Combinatorial methods in Dehn surgery*, in *Lectures at KNOTS '96*, World
   Scientific (1997), §3 (the definitions, and Lemma 3.2).
-* W. Parry, *All types implies torsion*, Proc. Amer. Math. Soc. 110 (1990), 871–875.
+* W. Parry, *All types implies torsion*, Proc. Amer. Math. Soc. 110 (1990), 871–875, the
+  theorem `Set.RepresentsAllTypes.exists_finite_not_isTorsionFree`.
 -/
 
 public section
@@ -149,6 +174,21 @@ the set. -/
 theorem representsAllTypes_def {A : Set (ι → ℤ)} :
     A.RepresentsAllTypes ↔ ∀ τ : ι → ℤˣ, ∃ a ∈ A, RepresentsType a τ :=
   Iff.rfl
+
+open scoped Pointwise in
+/-- **Parry's orthant form**: `A` represents all types exactly when every closed orthant of `ℤ^ι`
+meets `A' ∪ -A'`, where `A'` is the set of vectors of `A` with `Σ |aᵢ| ≥ 2`. -/
+theorem representsAllTypes_iff_forall_exists_mem_union_neg {A : Set (ι → ℤ)} :
+    A.RepresentsAllTypes ↔ ∀ τ : ι → ℤˣ, ∃ b ∈ {a ∈ A | 2 ≤ ∑ i, |a i|} ∪
+      -{a ∈ A | 2 ≤ ∑ i, |a i|}, ∀ i, 0 ≤ (τ i : ℤ) * b i := by
+  refine forall_congr' fun τ ↦ ⟨?_, ?_⟩
+  · rintro ⟨a, ha, h2, η, hη⟩
+    rcases Int.units_eq_one_or η with rfl | rfl
+    · exact ⟨a, .inl ⟨ha, h2⟩, by simpa using hη⟩
+    · exact ⟨-a, .inr (by simpa using And.intro ha h2), by simpa using hη⟩
+  · rintro ⟨b, (⟨hb, h2⟩ | ⟨hb, h2⟩), hτ⟩
+    · exact ⟨b, hb, h2, 1, by simpa using hτ⟩
+    · exact ⟨-b, hb, by simpa using h2, -1, by simpa using hτ⟩
 
 /-- A superset of a set representing all types represents all types. -/
 theorem RepresentsAllTypes.mono {A B : Set (ι → ℤ)} (hA : A.RepresentsAllTypes) (hAB : A ⊆ B) :
@@ -332,3 +372,76 @@ theorem exists_linearIndependent_of_representsAllTypes {A : Set (ι → ℤ)}
     exact absurd (hk _ (hB ▸ haB)) hak
 
 end Minimal
+
+/-! ### All types implies torsion -/
+
+namespace TauCeti
+
+/-- If `a` represents `τ` and `y` is an integer vector with the signs of `τ` (`τᵢ yᵢ > 0` for every
+`i`), then `|y ⬝ᵥ a| ≥ 2`. -/
+theorem RepresentsType.two_le_abs_dotProduct {a : ι → ℤ} {τ : ι → ℤˣ} (h : RepresentsType a τ)
+    {y : ι → ℤ} (hy : ∀ i, 0 < (τ i : ℤ) * y i) : 2 ≤ |y ⬝ᵥ a| := by
+  obtain ⟨h2, η, hη⟩ := h
+  -- With `η` the global sign, each term `η yᵢ aᵢ = (τᵢ yᵢ) (η τᵢ aᵢ)` is at least `|aᵢ|`.
+  have hterm (i : ι) : |a i| ≤ (η : ℤ) * (y i * a i) := by
+    calc |a i| = ((η * τ i : ℤˣ) : ℤ) * a i := by
+          rw [← Int.abs_units_mul (η * τ i), abs_of_nonneg (hη i)]
+      _ ≤ ((τ i : ℤ) * y i) * (((η * τ i : ℤˣ) : ℤ) * a i) :=
+          le_mul_of_one_le_left (hη i) (by linarith [hy i])
+      _ = (η : ℤ) * (y i * a i) := by
+          rw [Units.val_mul]
+          linear_combination ((η : ℤ) * y i * a i) * Int.units_coe_mul_self (τ i)
+  calc 2 ≤ ∑ i, |a i| := h2
+    _ ≤ ∑ i, (η : ℤ) * (y i * a i) := sum_le_sum fun i _ ↦ hterm i
+    _ = (η : ℤ) * (y ⬝ᵥ a) := by rw [dotProduct, mul_sum]
+    _ ≤ |(η : ℤ) * (y ⬝ᵥ a)| := le_abs_self _
+    _ = |y ⬝ᵥ a| := Int.abs_units_mul η _
+
+end TauCeti
+
+namespace Set.RepresentsAllTypes
+
+open TauCeti
+
+/-- If `A` represents all types, then for every integer vector `y` with no zero coordinate some
+`a ∈ A` has `|y ⬝ᵥ a| ≥ 2`. -/
+theorem exists_two_le_abs_dotProduct {A : Set (ι → ℤ)} (hA : A.RepresentsAllTypes) {y : ι → ℤ}
+    (hy : ∀ i, y i ≠ 0) : ∃ a ∈ A, 2 ≤ |y ⬝ᵥ a| := by
+  obtain ⟨a, ha, hrep⟩ := hA fun i ↦ if 0 < y i then 1 else -1
+  refine ⟨a, ha, hrep.two_le_abs_dotProduct fun i ↦ ?_⟩
+  split_ifs with h
+  · simpa using h
+  · simpa using lt_of_le_of_ne (not_lt.mp h) (hy i)
+
+/-- **All types implies torsion** (Parry; Gordon, *Combinatorial methods in Dehn surgery*,
+Theorem 3.1): if `A ⊆ ℤ^ι` represents all types, then some finite `A₀ ⊆ A` spans a sublattice
+whose quotient `ℤ^ι ⧸ ⟨A₀⟩` has a nonzero torsion element. -/
+theorem exists_finite_not_isTorsionFree {A : Set (ι → ℤ)} (hA : A.RepresentsAllTypes) :
+    ∃ A₀ ⊆ A, A₀.Finite ∧ ¬ Module.IsTorsionFree ℤ ((ι → ℤ) ⧸ Submodule.span ℤ A₀) := by
+  classical
+  -- A finite subset `A₁` of `A` still represents all types.
+  choose g hgA hg using hA
+  set A₁ : Finset (ι → ℤ) := Finset.univ.image g
+  have hA₁ : (A₁ : Set (ι → ℤ)) ⊆ A := by
+    simpa [A₁, Set.range_subset_iff] using hgA
+  have hrep : (A₁ : Set (ι → ℤ)).RepresentsAllTypes := fun τ ↦ ⟨g τ, by simp [A₁], hg τ⟩
+  -- Otherwise every subset of `A₁` spans a sublattice with torsion-free quotient. Rounding
+  -- `a ↦ -(Σ aᵢ) / 2` simultaneously on `A₁` gives `y` with `|(2y + 1) ⬝ᵥ a| ≤ 1` on `A₁`,
+  -- although `2y + 1` has no zero coordinate.
+  by_contra! h
+  obtain ⟨y, hy⟩ := exists_forall_abs_intCast_dotProduct_sub_lt_one (K := ℚ) (A := A₁)
+    (fun B hB ↦ h B ((Finset.coe_subset.mpr hB).trans hA₁) B.finite_toSet) fun _ ↦ -1 / 2
+  obtain ⟨a, ha, h2⟩ := hrep.exists_two_le_abs_dotProduct (y := fun i ↦ 2 * y i + 1)
+    fun i ↦ by omega
+  -- `(2y + 1) ⬝ᵥ a` is twice `y ⬝ᵥ a - w ⬝ᵥ a` for `w = -1/2`, so it has absolute value `< 2`.
+  have heq : (((fun i ↦ 2 * y i + 1) ⬝ᵥ a : ℤ) : ℚ) =
+      2 * (((y ⬝ᵥ a : ℤ) : ℚ) - (fun _ ↦ (-1 / 2 : ℚ)) ⬝ᵥ (Int.cast ∘ a)) := by
+    simp only [dotProduct, Function.comp_apply]
+    push_cast
+    rw [mul_sub, mul_sum, mul_sum, ← sum_sub_distrib]
+    exact sum_congr rfl fun i _ ↦ by ring
+  have h2' : (2 : ℚ) ≤ |(((fun i ↦ 2 * y i + 1) ⬝ᵥ a : ℤ) : ℚ)| := by exact_mod_cast h2
+  rw [heq, abs_mul, abs_two] at h2'
+  linarith [hy a ha]
+
+end Set.RepresentsAllTypes
