@@ -28,7 +28,7 @@ property for the underlying category of sheaves of modules, whose category struc
 search does not identify with that of `X.Modules`. They show that the complexes with
 quasi-coherent cohomology sheaves form a triangulated subcategory of the derived category of
 `𝒪_X`-modules, closed under coproducts. In particular a fibre product of quasi-coherent sheaves is
-quasi-coherent (`AlgebraicGeometry.Scheme.Modules.isQuasicoherent_limits_pullback`).
+quasi-coherent (`AlgebraicGeometry.Scheme.Modules.isQuasicoherent_limitsPullback`).
 
 ## Implementation notes
 
@@ -149,7 +149,7 @@ instance (J : Type w) [Category.{w'} J] [EssentiallySmall.{u} J] :
 variable {X}
 
 /-- Fibre products of quasi-coherent `𝒪_X`-modules are quasi-coherent. -/
-instance isQuasicoherent_limits_pullback {M N P : X.Modules} [hM : M.IsQuasicoherent]
+instance isQuasicoherent_limitsPullback {M N P : X.Modules} [hM : M.IsQuasicoherent]
     [hN : N.IsQuasicoherent] [hP : P.IsQuasicoherent] (f : M ⟶ P) (g : N ⟶ P) :
     (Limits.pullback f g : X.Modules).IsQuasicoherent :=
   (isQuasicoherent X).prop_of_isLimit_kernelFork

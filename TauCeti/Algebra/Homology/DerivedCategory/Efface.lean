@@ -104,7 +104,7 @@ theorem exists_epi_singleFunctor_map_comp_eq_zero (h : P.EffacesExt T) {K : Deri
       ((Category.assoc _ _ _).trans h₁)
     let e := isoSingleFunctorHomology ((TStructure.t.truncLT (a + 1)).obj K) a
     obtain ⟨Z, f, hZ, _, h₂⟩ := h.exists_epi_singleFunctor_map_comp_eq_zero_of_single hZ₁
-      ((homologyIn_iff _).1 (homologyIn_truncLE_obj hK a) a) (show a < m by lia) (y ≫ e.hom)
+      ((homologyIn_iff _).1 (homologyIn_truncLT_obj hK _) a) (show a < m by lia) (y ≫ e.hom)
     refine ⟨Z, f ≫ f₁, hZ, epi_comp _ _, ?_⟩
     rw [Functor.map_comp, Category.assoc, hy, ← Category.assoc,
       (cancel_mono e.hom).1 ((Category.assoc _ _ _).trans (h₂.trans zero_comp.symm)), zero_comp]
@@ -125,7 +125,7 @@ theorem exists_epi_homologyFunctor_map (h : P.EffacesExt T) {K : DerivedCategory
     p ≫ H.map ((TStructure.t.truncGEπ (l + 1)).app K)
   -- The obstruction to lifting `q` to `K` is a morphism to `(τ_{≤ l} K)⟦1⟧`.
   let L := (TStructure.t.truncLT (l + 1)).obj K
-  have hL : homologyIn T L := homologyIn_truncLE_obj hK l
+  have hL : homologyIn T L := homologyIn_truncLT_obj hK _
   have := TStructure.t.isLE_shift L l 1 (l - 1)
   have := TStructure.t.isGE_shift L a 1 (a - 1)
   obtain ⟨Z, f, hZ, _, hf⟩ := h.exists_epi_singleFunctor_map_comp_eq_zero

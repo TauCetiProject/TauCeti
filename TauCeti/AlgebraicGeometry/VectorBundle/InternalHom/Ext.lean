@@ -6,13 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Linear
+public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import TauCeti.AlgebraicGeometry.Cohomology.LongExactSequence
 public import TauCeti.AlgebraicGeometry.Modules.Linear
 public import TauCeti.AlgebraicGeometry.VectorBundle.InternalHom.ShortExact
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HasExt
-import TauCeti.Algebra.Category.ModuleCat.Sheaf.Dualizable
 import TauCeti.AlgebraicGeometry.Cohomology.Flasque
 import TauCeti.AlgebraicGeometry.Cohomology.PushforwardAcyclic.Affine
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Colimits
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.QuasiSeparated
 import TauCeti.AlgebraicGeometry.VectorBundle.ProjectionFormula
 import TauCeti.Algebra.Homology.Ext.Basic
 
@@ -50,6 +52,12 @@ from an affine scheme.
 * `AlgebraicGeometry.Scheme.Modules.subsingleton_ext_succ_of_isAffine` and
   `AlgebraicGeometry.Scheme.Modules.subsingleton_ext_pushforward_succ_of_isAffine`: the vanishing of
   higher extension groups on an affine scheme, and into direct images from an affine scheme.
+* `AlgebraicGeometry.Scheme.Modules.exists_mono_isQuasicoherent_subsingleton_ext`: on a
+  quasi-compact scheme with affine diagonal, every quasi-coherent sheaf embeds into a quasi-coherent
+  sheaf `J` with `Extⁿ⁺¹(V, J) = 0` for all finite locally free `V`. In particular `J` has no
+  cohomology in positive degrees
+  (`AlgebraicGeometry.Scheme.Modules.exists_mono_isQuasicoherent_subsingleton_cohomology`), the step
+  of a dimension-shifting argument.
 
 ## References
 
@@ -112,11 +120,8 @@ omit [HasExt.{w} X.Modules] in
 variable (S) in
 private theorem isFlasque_map_ihom_X₂ [Injective S.X₂] :
     (S.map (ihom E)).X₂.presheaf.IsFlasque := by
-  -- `E` is flat, so `E ⊗ -` preserves monomorphisms and its right adjoint `𝓗om(E, -)` injectives
-  have : PreservesLimits (tensorLeft E) :=
-    SheafOfModules.preservesLimits_tensorLeft_of_isLocallyFree E
-  have : Injective ((ihom E).obj S.X₂) := (ihom.adjunction E).map_injective S.X₂ inferInstance
-  exact inferInstanceAs ((ihom E).obj S.X₂).presheaf.IsFlasque
+  rw [ShortComplex.map_X₂]
+  infer_instance
 
 omit [HasExt.{w} X.Modules] in
 private theorem ihomδ_surjective [Injective S.X₂] : Function.Surjective (ihomδ E hS) := by
@@ -271,6 +276,49 @@ theorem subsingleton_ext_pushforward_succ_of_isAffine {U : Scheme.{u}} (f : U �
   exact (f.cohomologyPushforwardIsoOfIsAffineHom _
     (n + 1)).addCommGroupIsoToAddEquiv.toEquiv.subsingleton_congr.2
       (subsingleton_cohomology_succ_of_isAffine _ n)
+
+/-- On a quasi-compact scheme with affine diagonal, every quasi-coherent sheaf `F` embeds into a
+quasi-coherent sheaf `J` such that `Extⁿ⁺¹(V, J) = 0` for every finite locally free sheaf `V`,
+namely the direct sum of the direct images of the restrictions of `F` to the members of a finite
+affine open cover. -/
+theorem exists_mono_isQuasicoherent_subsingleton_ext [CompactSpace X]
+    [IsAffineHom (pullback.diagonal (terminal.from X))] (F : X.Modules) [F.IsQuasicoherent] :
+    ∃ (J : X.Modules) (i : F ⟶ J), J.IsQuasicoherent ∧ Mono i ∧
+      ∀ V, isFiniteLocallyFree X V → ∀ n, Subsingleton (Ext.{w} V J (n + 1)) := by
+  let 𝒰 := X.affineCover.finiteSubcover
+  let U (i : 𝒰.I₀) : X.Opens := (𝒰.f i).opensRange
+  have hU (i : 𝒰.I₀) : IsAffineOpen (U i) := isAffineOpen_opensRange (𝒰.f i)
+  have (i : 𝒰.I₀) : IsAffineHom (U i).ι := (hU i).isAffineHom_ι
+  have (i : 𝒰.I₀) : IsAffine (U i).toScheme := hU i
+  have (i : 𝒰.I₀) := isQuasicoherent_restrictFunctor (U i).ι F
+  let G (i : 𝒰.I₀) : X.Modules := (pushforward (U i).ι).obj ((restrictFunctor (U i).ι).obj F)
+  have hG (i : 𝒰.I₀) : (G i).IsQuasicoherent := inferInstance
+  refine ⟨⨁ G, _, isQuasicoherent_of_isColimit (K := Discrete.functor G) (fun j ↦ hG j.as)
+    (biproduct.isColimit G),
+    mono_biproduct_lift_restrictAdjunction_unit U 𝒰.iSup_opensRange F, fun V hV n ↦ ?_⟩
+  obtain ⟨_, _⟩ := V.isFiniteLocallyFree_iff_isLocallyFree_and_isFiniteType.1 hV
+  have (i : 𝒰.I₀) : Subsingleton (Ext.{w} V (G i) (n + 1)) :=
+    subsingleton_ext_pushforward_succ_of_isAffine V (U i).ι _ n
+  have := Fintype.ofFinite 𝒰.I₀
+  exact (Ext.addEquivBiproduct V (biproduct.isBilimit G) (n + 1)).toEquiv.subsingleton
+
+omit [HasExt.{w} X.Modules] in
+/-- Every quasi-coherent sheaf `M` on a quasi-compact scheme with affine diagonal embeds into a
+quasi-coherent sheaf with no cohomology in positive degrees. This is the case `V = 𝒪_X` of
+`exists_mono_isQuasicoherent_subsingleton_ext`. -/
+lemma exists_mono_isQuasicoherent_subsingleton_cohomology [CompactSpace X]
+    [IsAffineHom (pullback.diagonal (terminal.from X))] (M : X.Modules) [M.IsQuasicoherent] :
+    ∃ (I : X.Modules) (i : M ⟶ I), I.IsQuasicoherent ∧ Mono i ∧
+      ∀ k, Subsingleton (Cohomology I (k + 1)) := by
+  let := HasExt.standard X.Modules
+  obtain ⟨I, i, hI, hi, h⟩ := exists_mono_isQuasicoherent_subsingleton_ext M
+  refine ⟨I, i, hI, hi, fun k ↦ ?_⟩
+  have h𝒪 : isFiniteLocallyFree X (𝟙_ X.Modules) :=
+    isInvertible_le_isFiniteLocallyFree X _ (SheafOfModules.isInvertible_tensorUnit X)
+  obtain ⟨_, _⟩ := (𝟙_ X.Modules).isFiniteLocallyFree_iff_isLocallyFree_and_isFiniteType.1 h𝒪
+  let e : I ≅ (ihom (𝟙_ X.Modules)).obj I := unitNatIso.app I
+  exact (subsingleton_cohomology_congr e _).2
+    ((subsingleton_ext_iff_subsingleton_cohomology_ihom (𝟙_ X.Modules) I _).1 (h _ h𝒪 k))
 
 section Linear
 

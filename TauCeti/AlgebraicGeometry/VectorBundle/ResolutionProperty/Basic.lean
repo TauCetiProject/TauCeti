@@ -146,8 +146,9 @@ private theorem isAffineOpen_inf_of_app_eq_one {I : X.IdealSheafData} {U V : X.O
     exact hU.basicOpen _
 
 /-- On a quasi-compact quasi-separated scheme with the resolution property, the intersection of two
-affine opens is affine. -/
-theorem isAffineOpen_inf {U V : X.Opens} (hU : IsAffineOpen U) (hV : IsAffineOpen V) :
+affine opens is affine. This is superseded by `IsAffineOpen.inf` once `isAffineHom_diagonal` is
+available. -/
+private theorem isAffineOpen_inf {U V : X.Opens} (hU : IsAffineOpen U) (hV : IsAffineOpen V) :
     IsAffineOpen (U ⊓ V) := by
   -- `I` is the ideal of functions vanishing outside `V`, and `1` is a section of `I` over `V`.
   let I := IdealSheafData.vanishingIdeal ⟨(V : Set X)ᶜ, V.isOpen.isClosed_compl⟩
@@ -158,7 +159,7 @@ theorem isAffineOpen_inf {U V : X.Opens} (hU : IsAffineOpen U) (hV : IsAffineOpe
     ⟨_, I.sheafι_app_sectionMk 1 ((I.one_mem_sections_iff_le_support_compl V).2 hI.ge)⟩
   -- A morphism from a finite locally free sheaf to `I` reaches this section.
   obtain ⟨G, _, ψ, hψ⟩ := exists_isFinitePresentation_forall_exists_app_eq I.sheaf
-    (fun _ : Unit ↦ ⟨V, hV⟩) fun _ ↦ t
+    (fun _ : Unit ↦ V) (fun _ ↦ hV.isCompact) fun _ ↦ t
   obtain ⟨w, rfl⟩ : ∃ w : Γ(G, V), ψ.app V w = t := hψ ()
   have : G.IsQuasicoherent := SheafOfModules.instIsQuasicoherentOfIsFinitePresentation G
   obtain ⟨E, p, hE, _⟩ := exists_epi_of_isFinitePresentation G

@@ -69,7 +69,7 @@ truncation functors act on cohomology and identifies the objects of the heart wi
   degree `q` (`DerivedCategory.isoSingleFunctorHomology`), by an isomorphism which induces the
   canonical one on `Hᵠ` (`DerivedCategory.homologyFunctor_map_isoSingleFunctorHomology_hom`).
   This determines it, since morphisms from an object `≤ q` to an object `≥ q` are determined on
-  `Hᵠ` (`DerivedCategory.hom_ext_of_isLE`), and it is natural in `Y`
+  `Hᵠ` (`DerivedCategory.hom_ext_of_isLE_of_isGE`), and it is natural in `Y`
   (`DerivedCategory.isoSingleFunctorHomology_hom_naturality`).
 * Combining the two, `Hᵠ(τ_{≥q} τ_{<q+1} X) ≅ Hᵠ(X)` (`DerivedCategory.homologyTruncGETruncLTIso`),
   and the truncation `τ_{≥q} τ_{<q+1} X` is `Hᵠ(X)` placed in degree `q`
@@ -364,7 +364,7 @@ variable (Y q) [Y.IsGE q] [Y.IsLE q]
 /-- An object `Y` of the derived category which is both `≥ q` and `≤ q` is isomorphic to its
 cohomology `Hᵠ(Y)` placed in degree `q`. The isomorphism induces the inverse of the canonical
 isomorphism `Hᵠ(Hᵠ(Y)[-q]) ≅ Hᵠ(Y)` on `Hᵠ` (`homologyFunctor_map_isoSingleFunctorHomology_hom`),
-which determines it (`hom_ext_of_isLE`). -/
+which determines it (`hom_ext_of_isLE_of_isGE`). -/
 noncomputable def isoSingleFunctorHomology :
     Y ≅ (singleFunctor C q).obj ((homologyFunctor C q).obj Y) :=
   isoSingleFunctorHomologyOfIso (Y.exists_iso_singleFunctor_obj_of_isGE_of_isLE q).choose_spec.some
@@ -380,9 +380,9 @@ lemma homologyFunctor_map_isoSingleFunctorHomology_hom :
 variable {Y q}
 
 /-- Two morphisms from an object `Y` which is `≥ q` and `≤ q` to an object placed in degree `q`
-agree when they agree on `Hᵠ`; see `hom_ext_of_isLE` for objects that are only `≤ q`, and for
-targets that are only `≥ q`. -/
-private lemma hom_ext_of_isGE_of_isLE {B : C} {f g : Y ⟶ (singleFunctor C q).obj B}
+agree when they agree on `Hᵠ`; see `hom_ext_of_isLE_of_isGE` for objects that are only `≤ q`, and
+for targets that are only `≥ q`. -/
+private lemma hom_ext_singleFunctor_of_isGE_of_isLE {B : C} {f g : Y ⟶ (singleFunctor C q).obj B}
     (h : (homologyFunctor C q).map f = (homologyFunctor C q).map g) : f = g := by
   rw [← cancel_epi (isoSingleFunctorHomology Y q).inv]
   obtain ⟨f', hf'⟩ := (singleFunctor C q).map_surjective ((isoSingleFunctorHomology Y q).inv ≫ f)
@@ -412,7 +412,7 @@ lemma isoSingleFunctorHomology_hom_naturality {Y' : DerivedCategory C} [Y'.IsGE 
     f ≫ (isoSingleFunctorHomology Y' q).hom =
       (isoSingleFunctorHomology Y q).hom ≫
         (singleFunctor C q).map ((homologyFunctor C q).map f) := by
-  apply hom_ext_of_isGE_of_isLE
+  apply hom_ext_singleFunctor_of_isGE_of_isLE
   rw [← cancel_mono ((singleFunctorCompHomologyFunctorIso C q).hom.app _),
     homologyFunctor_map_isoSingleFunctorHomology_hom_comp, Functor.map_comp, Category.assoc,
     homologyFunctor_map_isoSingleFunctorHomology_hom, Category.comp_id]
@@ -440,7 +440,7 @@ lemma exists_iso_singleFunctor_iff (P : ObjectProperty C) [P.IsClosedUnderIsomor
 object placed in degree `q`, agree when they agree on `Hᵠ`: both factor through `Y ⟶ τ_{≥q} Y` and
 `τ_{≤q} X ⟶ X`, which induce isomorphisms on `Hᵠ`, and `τ_{≥q} Y` and `τ_{≤q} X` are both `≥ q`
 and `≤ q`. -/
-lemma hom_ext_of_isLE {Y X : DerivedCategory C} {q : ℤ} [Y.IsLE q] [X.IsGE q] {f g : Y ⟶ X}
+lemma hom_ext_of_isLE_of_isGE {Y X : DerivedCategory C} {q : ℤ} [Y.IsLE q] [X.IsGE q] {f g : Y ⟶ X}
     (h : (homologyFunctor C q).map f = (homologyFunctor C q).map g) : f = g := by
   have := isIso_homologyFunctor_map_truncGEπ_app Y (le_refl q)
   have := isIso_homologyFunctor_map_truncLTι_app X (lt_add_one q)
@@ -449,7 +449,7 @@ lemma hom_ext_of_isLE {Y X : DerivedCategory C} {q : ℤ} [Y.IsLE q] [X.IsGE q] 
     rw [t.liftTruncLT_ι, t.π_descTruncGE]
   suffices φ f = φ g by rw [← hφ f, ← hφ g, this]
   rw [← cancel_mono (isoSingleFunctorHomology _ q).hom]
-  apply hom_ext_of_isGE_of_isLE
+  apply hom_ext_singleFunctor_of_isGE_of_isLE
   rw [Functor.map_comp, Functor.map_comp]
   congr 1
   rw [← cancel_epi ((homologyFunctor C q).map ((t.truncGEπ q).app Y)),
@@ -471,7 +471,7 @@ noncomputable def homAddEquivOfIsLE (B : C) :
       (singleFunctor C q).map (inv ((homologyFunctor C q).map ((t.truncGEπ q).app Y)) ≫ φ)
   left_inv f := by
     have := isIso_homologyFunctor_map_truncGEπ_app Y (le_refl q)
-    apply hom_ext_of_isLE (q := q)
+    apply hom_ext_of_isLE_of_isGE (q := q)
     rw [← cancel_mono ((singleFunctorCompHomologyFunctorIso C q).hom.app B), Functor.map_comp,
       Category.assoc, homologyFunctor_map_isoSingleFunctorHomology_hom_comp, IsIso.hom_inv_id_assoc]
   right_inv φ := by

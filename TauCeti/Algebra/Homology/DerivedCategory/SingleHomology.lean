@@ -76,7 +76,7 @@ theorem exists_singleFunctorIsoCompQ_hom_app_comp_Q_map_eq (K : CochainComplex C
   obtain ⟨c, hc⟩ := CochainComplex.exists_homologyMap_eq_comp_homologyπ (L := K) (n := n)
     ((HomologicalComplex.singleObjHomologySelfIso _ n A).inv ≫ η.inv.app _ ≫
       (homologyFunctor C n).map (inv e ≫ f) ≫ η.hom.app K ≫ inv (K.homologyπ n))
-  refine ⟨c, hom_ext_of_isLE (q := n) ?_⟩
+  refine ⟨c, hom_ext_of_isLE_of_isGE (q := n) ?_⟩
   suffices (homologyFunctor C n).map (Q.map c) = (homologyFunctor C n).map (inv e ≫ f) by
     rw [Functor.map_comp, this, ← Functor.map_comp, IsIso.hom_inv_id_assoc]
   rw [← cancel_mono (η.hom.app K)]

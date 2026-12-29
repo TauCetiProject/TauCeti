@@ -38,7 +38,7 @@ morphism from a finitely presented `𝒪_Y`-module as above; the direct sum of t
 affine open cover works.
 
 The same extension argument shows that finitely many sections of a quasi-coherent sheaf `H` over
-affine opens all lie in the image of one morphism from a finitely presented module
+quasi-compact opens all lie in the image of one morphism from a finitely presented module
 (`Scheme.Modules.exists_isFinitePresentation_forall_exists_app_eq`), and that an epimorphism
 `G ⟶ E` of quasi-coherent sheaves with `E` of finite type stays an epimorphism after composition
 with some morphism `P ⟶ G` from a finitely presented module
@@ -208,15 +208,15 @@ section Sections
 
 open Limits
 
-/-- The one-section case of `exists_isFinitePresentation_forall_exists_app_eq`. The affine open is
+/-- The one-section case of `exists_isFinitePresentation_forall_exists_app_eq`. The open `U` is
 written as the image of the top open of `U`, which is how sections of a restriction to `U` are
 sections over an open of `X`. -/
 private theorem exists_isFinitePresentation_exists_app_eq [CompactSpace X] [QuasiSeparatedSpace X]
-    (H : X.Modules) [H.IsQuasicoherent] {U : X.Opens} (hU : IsAffineOpen U)
+    (H : X.Modules) [H.IsQuasicoherent] {U : X.Opens} (hU : IsCompact (U : Set X))
     (s : Γ(H, U.ι ''ᵁ ⊤)) :
     ∃ (G : X.Modules) (_ : G.IsFinitePresentation) (ψ : G ⟶ H) (w : Γ(G, U.ι ''ᵁ ⊤)),
       ψ.app (U.ι ''ᵁ ⊤) w = s := by
-  have : IsAffine U.toScheme := hU
+  have : CompactSpace U.toScheme := isCompact_iff_compactSpace.1 hU
   let F : U.toScheme.Modules := SheafOfModules.free PUnit.{u + 1}
   let t (_ : PUnit.{u + 1}) : Γ(H.restrict U.ι, ⊤) := (H.restrictAppIso U.ι ⊤).inv s
   let φ : F ⟶ H.restrict U.ι :=
@@ -237,15 +237,16 @@ private theorem exists_isFinitePresentation_exists_app_eq [CompactSpace X] [Quas
     ConcreteCategory.id_apply]
 
 /-- On a quasi-compact quasi-separated scheme, finitely many sections of a quasi-coherent module
-`H`, each over some affine open, come from one morphism to `H` from a finitely presented module. -/
+`H`, each over some quasi-compact open, come from one morphism to `H` from a finitely presented
+module. -/
 theorem exists_isFinitePresentation_forall_exists_app_eq [CompactSpace X] [QuasiSeparatedSpace X]
-    (H : X.Modules) [H.IsQuasicoherent] {κ : Type*} [Finite κ] (U : κ → X.affineOpens)
-    (s : ∀ k, Γ(H, U k)) :
+    (H : X.Modules) [H.IsQuasicoherent] {κ : Type*} [Finite κ] (U : κ → X.Opens)
+    (hU : ∀ k, IsCompact (U k : Set X)) (s : ∀ k, Γ(H, U k)) :
     ∃ (G : X.Modules) (_ : G.IsFinitePresentation) (ψ : G ⟶ H),
       ∀ k, ∃ w : Γ(G, U k), ψ.app (U k) w = s k := by
   have key (k : κ) : ∃ (G : X.Modules) (_ : G.IsFinitePresentation) (ψ : G ⟶ H)
       (w : Γ(G, U k)), ψ.app (U k) w = s k := by
-    have h := exists_isFinitePresentation_exists_app_eq H (U k).property
+    have h := exists_isFinitePresentation_exists_app_eq H (hU k)
     rw [Scheme.Opens.ι_image_top] at h
     exact h (s k)
   choose G hG ψ w hw using key
@@ -283,7 +284,7 @@ theorem exists_isFinitePresentation_epi_comp [CompactSpace X] [QuasiSeparatedSpa
   choose t ht using fun k ↦
     p.app_surjective_of_epi_of_isAffineOpen _ k.1.val.property (s k)
   obtain ⟨P, hP, q, hq⟩ := exists_isFinitePresentation_forall_exists_app_eq G
-    (fun k : Σ U : c, Fin (n U) ↦ k.1.val) t
+    (fun k : Σ U : c, Fin (n U) ↦ k.1.val.val) (fun k ↦ k.1.val.property.isCompact) t
   refine ⟨P, hP, q, hs _ fun k ↦ ?_⟩
   obtain ⟨w, hw⟩ := hq k
   exact ⟨w, by rw [Hom.comp_app, ConcreteCategory.comp_apply, hw]; exact ht k⟩
@@ -311,7 +312,7 @@ theorem exists_isFinitePresentation_epi_pullback (f : X ⟶ Y) [IsAffineHom f] [
   -- The sections of `f_* E` over an open are those of `E` over its preimage, by
   -- `pushforward_obj_obj`.
   obtain ⟨G, hG, ψ, hψ⟩ := exists_isFinitePresentation_forall_exists_app_eq ((pushforward f).obj E)
-    (fun k : Σ U : c, Fin (n U) ↦ k.1.val) s
+    (fun k : Σ U : c, Fin (n U) ↦ k.1.val.val) (fun k ↦ k.1.val.property.isCompact) s
   refine ⟨G, hG, ((pullbackPushforwardAdjunction f).homEquiv G E).symm ψ, hs _ fun k ↦ ?_⟩
   obtain ⟨w, hw⟩ := hψ k
   refine ⟨f.pullbackSections G k.1.val w, ?_⟩
