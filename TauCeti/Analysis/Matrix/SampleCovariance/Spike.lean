@@ -124,26 +124,7 @@ theorem sampleCovariance_spikedData [Fintype n] (i₀ : p) (ℓ : ℝ) (X : Matr
 
 end SpikedData
 
-/-- **The companion of a spiked data matrix.** Let `ℓ ≥ 0`. The unnormalized companion of the data
-matrix `X` with the row `0` spiked by `ℓ` is that of the other rows of `X`, plus the rank-one matrix
-`ℓ x xᴴ`, where `xᴴ` is the row `0` of `X`. -/
-theorem conjTranspose_mul_self_spikedData_zero {m : ℕ} (X : Matrix (Fin (m + 1)) n 𝕜) {ℓ : ℝ}
-    (hℓ : 0 ≤ ℓ) :
-    (spikedData 0 ℓ X)ᴴ * spikedData 0 ℓ X =
-      (X.submatrix Fin.succ id)ᴴ * X.submatrix Fin.succ id +
-        (ℓ : 𝕜) • vecMulVec (star (X 0)) (X 0) := by
-  have hsq : ((√ℓ : ℝ) : 𝕜) * ((√ℓ : ℝ) : 𝕜) = ℓ := by
-    rw [← RCLike.ofReal_mul, Real.mul_self_sqrt hℓ]
-  have hsucc (i : Fin m) (j : n) : spikedData 0 ℓ X i.succ j = X i.succ j :=
-    spikedData_apply_of_ne (Fin.succ_ne_zero i) ℓ X j
-  ext a b
-  simp only [Matrix.add_apply, Matrix.mul_apply, Matrix.smul_apply, Fin.sum_univ_succ,
-    conjTranspose_apply, submatrix_apply, vecMulVec_apply, id_eq, smul_eq_mul, hsucc,
-    spikedData_apply_self, Pi.star_apply, RCLike.star_def, map_mul, RCLike.conj_ofReal,
-    ← hsq]
-  ring
-
-/-! ### Several spikes -/
+/-! ### Companions and spectral projectors -/
 
 /-- **The companion of a data matrix with several spiked rows.** Let the rows of `X` be split into
 those indexed by `r` and those indexed by `s`, and let `τ = 1` on the latter. Then the unnormalized
@@ -167,6 +148,24 @@ theorem conjTranspose_mul_self_diagonal_sqrt_mul [Fintype p] [DecidableEq p] {r 
     id_eq, hentry]
   rw [← e.sum_comp, Fintype.sum_sum_type, add_comm]
   simp [hτ]
+
+/-- **The companion of a spiked data matrix.** Let `ℓ ≥ 0`. The unnormalized companion of the data
+matrix `X` with the row `0` spiked by `ℓ` is that of the other rows of `X`, plus the rank-one matrix
+`ℓ x xᴴ`, where `xᴴ` is the row `0` of `X`. -/
+theorem conjTranspose_mul_self_spikedData_zero {m : ℕ} (X : Matrix (Fin (m + 1)) n 𝕜) {ℓ : ℝ}
+    (hℓ : 0 ≤ ℓ) :
+    (spikedData 0 ℓ X)ᴴ * spikedData 0 ℓ X =
+      (X.submatrix Fin.succ id)ᴴ * X.submatrix Fin.succ id +
+        (ℓ : 𝕜) • vecMulVec (star (X 0)) (X 0) := by
+  let e : Unit ⊕ Fin m ≃ Fin (m + 1) :=
+    ((Equiv.sumComm _ _).trans (Equiv.optionEquivSumPUnit _).symm).trans (finSuccEquiv m).symm
+  have he (k : Fin m) : e (.inr k) = k.succ := by simp [e]
+  rw [spikedData_eq_diagonal_mul, conjTranspose_mul_self_diagonal_sqrt_mul e fun k ↦ by simp [he],
+    show e ∘ Sum.inr = Fin.succ from funext he]
+  congr 1
+  ext a b
+  simp [e, Matrix.mul_apply, vecMulVec_apply, hℓ]
+  ring
 
 /-- **The spectral projectors of a sample covariance with several spiked rows.** If `0 ∉ Ω`, then
 the entries of the spectral projector on `Ω` of the sample covariance of `T^{1/2} X`,

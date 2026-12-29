@@ -41,9 +41,10 @@ empty matrices; an entrywise corollary follows from the operator-norm estimate.
 * `Matrix.IsHermitian.norm_inv_sub_smul_one_sub_inv_sub_smul_one_le_div`: the Lipschitz bound
   `‖R_A(z) - R_A(w)‖ ≤ ‖z - w‖ / (δ δ')` for `z` and `w` at distances at least `δ` and `δ'` from
   the eigenvalues, also at real parameters.
-* `Matrix.tendsto_conjTranspose_mul_inv_sub_smul_one_mul_self_mul`: if the compressed resolvents
-  `Uᴴ R_A(x) U` of Hermitian matrices tend to `L x` at every real `x` above their spectra, then
-  `Uᴴ R_A(x)² U` tends to the derivative `L' x`.
+* `Matrix.tendsto_conjTranspose_mul_inv_sub_smul_one_mul_self_mul`: for Hermitian matrices whose
+  eigenvalues eventually lie below every `y > b` and bounded `U`, if the compressed resolvents
+  `Uᴴ R_A(x) U` tend to `L x` at every real `x > b` and `L` is differentiable at `ρ > b`, then
+  `Uᴴ R_A(ρ)² U` tends to the derivative of `L` at `ρ`.
 
 ## References
 

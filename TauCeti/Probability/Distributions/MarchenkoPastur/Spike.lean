@@ -99,16 +99,13 @@ theorem _root_.NNReal.strictMonoOn_mul_one_add_div_sub_one (y : ℝ≥0) :
   have hu := sub_one_pos_of_one_add_sqrt_lt hℓ
   have hu' := sub_one_pos_of_one_add_sqrt_lt hℓ'
   rw [Set.mem_Ioi] at hℓ hℓ'
-  have hprod : (y : ℝ) < (ℓ - 1) * (ℓ' - 1) := by
-    nlinarith [Real.sqrt_nonneg (y : ℝ)]
+  have hprod : (y : ℝ) < (ℓ - 1) * (ℓ' - 1) := by nlinarith [Real.sqrt_nonneg (y : ℝ)]
   have key : ℓ' * (1 + y / (ℓ' - 1)) - ℓ * (1 + y / (ℓ - 1)) =
       (ℓ' - ℓ) * ((ℓ - 1) * (ℓ' - 1) - y) / ((ℓ - 1) * (ℓ' - 1)) := by
     field_simp
     ring
-  have : 0 < (ℓ' - ℓ) * ((ℓ - 1) * (ℓ' - 1) - y) / ((ℓ - 1) * (ℓ' - 1)) :=
-    div_pos (mul_pos (sub_pos.2 h) (sub_pos.2 hprod)) (mul_pos hu hu')
-  dsimp only
-  linarith
+  exact sub_pos.1 ((div_pos (mul_pos (sub_pos.2 h) (sub_pos.2 hprod)) (mul_pos hu hu')).trans_eq
+    key.symm)
 
 /-- At the threshold `ℓ = 1 + √y`, the outlier location `ℓ (1 + y / (ℓ - 1))` is `(1 + √y)²`, which
 is the upper edge of `MP_y` for `y ≥ 0`. -/

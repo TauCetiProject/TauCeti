@@ -50,16 +50,35 @@ namespace ProbabilityTheory.iIndepFun
 
 variable {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι] {P : Measure Ω}
 
+/-- For independent real or complex sub-Gaussian variables `Z i` with proxies `K i`, the linear form
+`∑ i, star (Z i) * a i` in their conjugates is sub-Gaussian with proxy `∑ i, ‖a i‖₊ ^ 2 * K i`. -/
+theorem isSubgaussianVector_sum_star_mul {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜]
+    [OpensMeasurableSpace 𝕜] {Z : ι → Ω → 𝕜} (hindep : iIndepFun Z P) {K : ι → ℝ≥0}
+    (hZ : ∀ i, TauCeti.IsSubgaussianVector (Z i) (K i) P) (a : ι → 𝕜) :
+    TauCeti.IsSubgaussianVector (fun ω ↦ ∑ i, star (Z i ω) * a i) (∑ i, ‖a i‖₊ ^ 2 * K i) P := by
+  refine TauCeti.isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.2 fun u ↦ ?_
+  have h := HasSubgaussianMGF.sum_of_iIndepFun (s := Finset.univ)
+    (hindep.comp (fun i z ↦ RCLike.re (star (star u * a i) * z)) fun i ↦
+      Continuous.measurable (by fun_prop)) fun i _ ↦
+        TauCeti.isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.1 (hZ i) (star u * a i)
+  convert h using 1
+  · funext ω
+    rw [Finset.mul_sum, map_sum]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [← RCLike.conj_re]
+    congr 1
+    simp only [map_mul, star_mul, RCLike.star_def, RCLike.conj_conj]
+    ring
+  · simp only [Finset.mul_sum, nnNorm_mul, nnNorm_star, mul_pow, mul_assoc]
+
 /-- The dot product of independent sub-Gaussian random variables with a deterministic vector `w`
 is sub-Gaussian with variance proxy `∑ i, ‖w i‖₊ ^ 2 * K i`. -/
 theorem hasSubgaussianMGF_dotProduct {X : ι → Ω → ℝ} (hindep : iIndepFun X P) {K : ι → ℝ≥0}
     (hX : ∀ i, HasSubgaussianMGF (X i) (K i) P) (w : ι → ℝ) :
     HasSubgaussianMGF (fun ω ↦ (fun i ↦ X i ω) ⬝ᵥ w) (∑ i, ‖w i‖₊ ^ 2 * K i) P := by
-  have hsum : HasSubgaussianMGF (fun ω ↦ ∑ i, w i * X i ω) (∑ i, ‖w i‖₊ ^ 2 * K i) P :=
-    HasSubgaussianMGF.sum_of_iIndepFun
-      (hindep.comp (fun i x ↦ w i * x) fun i ↦ measurable_const_mul (w i))
-      fun i _ ↦ Real.nnNorm_sq (w i) ▸ (hX i).const_mul (w i)
-  simpa only [dotProduct, mul_comm] using hsum
+  simpa only [dotProduct, star_trivial] using TauCeti.isSubgaussianVector_iff_hasSubgaussianMGF.1
+    (hindep.isSubgaussianVector_sum_star_mul
+      (fun i ↦ TauCeti.isSubgaussianVector_iff_hasSubgaussianMGF.2 (hX i)) w)
 
 /-- A random vector of `EuclideanSpace ℝ ι` with independent coordinates, each with variance
 proxy `c`, is a sub-Gaussian vector (`TauCeti.IsSubgaussianVector`) with proxy `c`: the form
@@ -97,43 +116,17 @@ theorem integral_exp_mul_sum_elim_re_im_dotProduct_le {Z : ι → Ω → ℂ} (h
       ∫ ω, exp (r * (Sum.elim (fun i ↦ (Z i ω).re) (fun i ↦ (Z i ω).im) ⬝ᵥ w)) ∂P ≤
         exp ((K : ℝ) * r ^ 2 / 2 * ∑ q, w q ^ 2) := by
   let u : ι → ℂ := fun i ↦ ⟨w (.inl i), w (.inr i)⟩
-  have hsum : HasSubgaussianMGF (fun ω ↦ ∑ i, (star (u i) * Z i ω).re)
-      (∑ i, ‖u i‖₊ ^ 2 * K) P :=
-    HasSubgaussianMGF.sum_of_iIndepFun
-      (hindep.comp (fun i z ↦ (star (u i) * z).re) fun _ ↦ by fun_prop) fun i _ ↦ hZ i (u i)
   have hdot (ω : Ω) : Sum.elim (fun i ↦ (Z i ω).re) (fun i ↦ (Z i ω).im) ⬝ᵥ w =
-      ∑ i, (star (u i) * Z i ω).re := by
-    simp only [dotProduct, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr,
-      ← Finset.sum_add_distrib, u, Complex.mul_re, Complex.star_def, Complex.conj_re,
-      Complex.conj_im]
-    exact Finset.sum_congr rfl fun _ _ ↦ by ring
-  have hsub : HasSubgaussianMGF
-      (fun ω ↦ Sum.elim (fun i ↦ (Z i ω).re) (fun i ↦ (Z i ω).im) ⬝ᵥ w)
-      (∑ i, ‖u i‖₊ ^ 2 * K) P := by simpa only [hdot] using hsum
+      RCLike.re (star (1 : ℂ) * ∑ i, star (Z i ω) * u i) := by
+    simp [dotProduct, u, Finset.sum_add_distrib]
+  have hsub := TauCeti.isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.1
+    (hindep.isSubgaussianVector_sum_star_mul
+      (fun i ↦ TauCeti.isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.2 (hZ i)) u) 1
+  simp only [← hdot, nnNorm_one, one_pow, one_mul] at hsub
   refine ⟨hsub.integrable_exp_mul r, ?_⟩; rw [← mgf]; refine (hsub.mgf_le r).trans_eq ?_
   congr 1; push_cast
   simp only [Complex.sq_norm, Complex.normSq_apply, u, Fintype.sum_sum_type, ← sq,
     Finset.sum_add_distrib, ← Finset.sum_mul]; ring
-
-/-- For independent real or complex sub-Gaussian variables `Z i` with proxies `K i`, the linear form
-`∑ i, star (Z i) * a i` in their conjugates is sub-Gaussian with proxy `∑ i, ‖a i‖₊ ^ 2 * K i`. -/
-theorem isSubgaussianVector_sum_star_mul {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜]
-    {Z : ι → Ω → 𝕜} (hindep : iIndepFun Z P) {K : ι → ℝ≥0}
-    (hZ : ∀ i, TauCeti.IsSubgaussianVector (Z i) (K i) P) (a : ι → 𝕜) :
-    TauCeti.IsSubgaussianVector (fun ω ↦ ∑ i, star (Z i ω) * a i) (∑ i, ‖a i‖₊ ^ 2 * K i) P := by
-  refine TauCeti.isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.2 fun u ↦ ?_
-  have h := HasSubgaussianMGF.sum_of_iIndepFun (s := Finset.univ)
-    (hindep.comp (fun i z ↦ RCLike.re (star (star u * a i) * z)) fun i ↦ by fun_prop) fun i _ ↦
-      TauCeti.isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.1 (hZ i) (star u * a i)
-  convert h using 1
-  · funext ω
-    rw [Finset.mul_sum, map_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [← RCLike.conj_re]
-    congr 1
-    simp only [map_mul, star_mul, RCLike.star_def, RCLike.conj_conj]
-    ring
-  · simp only [Finset.mul_sum, nnNorm_mul, nnNorm_star, mul_pow, mul_assoc]
 
 /-- If the entries of a random matrix are independent and those of row `i` have variance proxy
 `c`, then every unit linear form of row `i` has variance proxy `c`. -/

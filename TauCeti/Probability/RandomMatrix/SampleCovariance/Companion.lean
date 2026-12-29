@@ -9,15 +9,12 @@ public import Mathlib.Analysis.Matrix.MeasurableSpace
 public import TauCeti.Analysis.Matrix.Resolvent.NormalizedTrace
 public import TauCeti.Probability.Distributions.MarchenkoPastur.Companion
 public import TauCeti.Probability.Moments.SubGaussian.Vector
-import TauCeti.Analysis.Complex.Sqrt
-import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.Matrix.Polarization
 import TauCeti.Analysis.Matrix.Resolvent.Companion
 import TauCeti.Analysis.Matrix.Resolvent.Outlier
 import TauCeti.Analysis.Matrix.SampleCovariance.OperatorNorm
 import TauCeti.Analysis.SpecificLimits.NatSub
 import TauCeti.LinearAlgebra.Matrix.DotProduct
-import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.Independence.Matrix
 import TauCeti.Probability.Moments.Sample.Mean
 import TauCeti.Probability.Moments.SubGaussian.LinearForms
@@ -50,7 +47,6 @@ sesquilinear forms is `m(t) • 1`.
   isotropic law in an independent direction, at every real point above the edge.
 * `TauCeti.Probability.ae_forall_tendsto_conjTranspose_mul_inv_companion_sub_smul_one_mul`: the
   isotropic law in the directions of finitely many further rows, at every real point above the edge.
-* `TauCeti.Probability.ae_forall_tendsto_sum_norm_sq_row`: norms of normalized rows tend to `1`.
 
 ## References
 
@@ -69,50 +65,13 @@ open scoped NNReal
 
 namespace TauCeti.Probability
 
-/-! ### Companions and normalized directions -/
-
 /-- The companion `Xᴴ X / n` of the top-left `r × n` corner `X` of the array `a`. -/
 private abbrev companion (a : ℕ × ℕ → ℂ) (r n : ℕ) : Matrix (Fin n) (Fin n) ℂ :=
   (1 / (Fintype.card (Fin n) : ℝ)) • ((Matrix.of fun (i : Fin r) (j : Fin n) ↦ a (i, j))ᴴ *
     Matrix.of fun (i : Fin r) (j : Fin n) ↦ a (i, j))
 
-/-- The first `n` terms of the sequence `v`, divided by `√n`. -/
-private abbrev direction (v : ℕ → ℂ) (n : ℕ) : Fin n → ℂ := fun j ↦ (((√n)⁻¹ : ℝ) : ℂ) * v j
-
 private lemma isHermitian_companion (a : ℕ × ℕ → ℂ) (r n : ℕ) : (companion a r n).IsHermitian :=
   (isHermitian_conjTranspose_mul_self _).smul (by simp [IsSelfAdjoint])
-
-/-- The resolvent quadratic form in a direction, minus the multiple `κ` of the normalized trace, is
-`n⁻¹` times the quadratic form in the unnormalized vector minus `κ` times the trace. -/
-private lemma quadraticForm_sub_mul_normalizedResolventTrace_eq (a : ℕ × ℕ → ℂ) (v : ℕ → ℂ)
-    (r n : ℕ) (κ : ℝ) (z : ℂ) :
-    star (direction v n) ⬝ᵥ (companion a r n - z • 1)⁻¹ *ᵥ direction v n -
-        κ * (companion a r n).normalizedResolventTrace z =
-      ((1 / n : ℝ) : ℂ) * (star (fun j : Fin n ↦ v j) ⬝ᵥ
-        (companion a r n - z • 1)⁻¹ *ᵥ (fun j : Fin n ↦ v j) -
-          (κ : ℂ) * (companion a r n - z • 1)⁻¹.trace) := by
-  have hu : direction v n = (((√n)⁻¹ : ℝ) : ℂ) • fun j : Fin n ↦ v j :=
-    funext fun j ↦ by rw [Pi.smul_apply, smul_eq_mul]
-  rw [normalizedResolventTrace_def, Fintype.card_fin, hu]
-  simp only [star_smul, smul_dotProduct, mulVec_smul, dotProduct_smul, smul_eq_mul,
-    Complex.star_def, Complex.conj_ofReal, ← mul_assoc]
-  rw [Complex.ofReal_inv, Complex.inv_ofReal_sqrt_mul_self n.cast_nonneg]
-  push_cast
-  ring
-
-/-- The exponent in the concentration bound for the quadratic form is linear in the sample size. -/
-private lemma min_div_eq_natCast_mul (n : ℕ) (t L η : ℝ) :
-    min (t ^ 2 / (L ^ 2 * ((1 / n : ℝ) ^ 2 * n * η⁻¹ ^ 2))) (t / (L * (|(1 / n : ℝ)| * η⁻¹))) =
-      n * min (t ^ 2 * η ^ 2 / L ^ 2) (t * η / L) := by
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp
-  have hn : (0 : ℝ) < n := by exact_mod_cast hn
-  rw [mul_min_of_nonneg _ _ hn.le, abs_of_pos (by positivity)]
-  rcases eq_or_ne L 0 with rfl | hL
-  · simp
-  rcases eq_or_ne η 0 with rfl | hη
-  · simp
-  congr 1 <;> field_simp
 
 /-! ### Almost-sure limits -/
 
@@ -177,81 +136,6 @@ theorem ae_tendsto_normalizedResolventTrace_companion
 
 variable {v : ℕ → Ω → ℂ} {ν₀ : Measure ℂ}
 
-/-- The quadratic form of the resolvent of the companion in an independent direction deviates from
-the multiple `κ` of the normalized trace by more than `t` with probability at most `2 exp (-c n)`,
-where `κ` is the second absolute moment of the coordinates of the direction and `c` depends on `z`,
-`t` and `K`. For fixed non-real `z`, positive `t` and positive `K`, one has `c > 0`, and the
-bound decays exponentially in `n`. -/
-private lemma measureReal_quadraticForm_sub_mul_normalizedResolventTrace_gt_le
-    (hx : ∀ ij, AEMeasurable (x ij) P) (hv : ∀ j, HasLaw (v j) ν₀ P) (hvind : iIndepFun v P)
-    (hvsub : ∀ j, IsSubgaussianVector (v j) K P) {r n : ℕ}
-    (hxv : IndepFun (fun ω ↦ Matrix.of fun (i : Fin r) (j : Fin n) ↦ x (i, j) ω)
-      (fun ω (j : Fin n) ↦ v j ω) P) (z : ℂ) (t : ℝ) :
-    P.real {ω | t < ‖star (direction (fun j ↦ v j ω) n) ⬝ᵥ
-        (companion (fun ij ↦ x ij ω) r n - z • 1)⁻¹ *ᵥ direction (fun j ↦ v j ω) n -
-      ((∫ z, ‖z‖ ^ 2 ∂ν₀ : ℝ) : ℂ) *
-        (companion (fun ij ↦ x ij ω) r n).normalizedResolventTrace z‖} ≤
-      2 * Real.exp (n * -(1 / 150528 *
-        min (t ^ 2 * |z.im| ^ 2 / (K : ℝ) ^ 2) (t * |z.im| / K))) := by
-  have hX : AEMeasurable (fun ω ↦ Matrix.of fun (i : Fin r) (j : Fin n) ↦ x (i, j) ω) P :=
-    aemeasurable_pi_iff.2 fun i ↦ aemeasurable_pi_iff.2 fun j ↦ hx (i, j)
-  have hvv (j : Fin n) : ∫ ω, ‖v j ω‖ ^ 2 ∂P = ∫ z, ‖z‖ ^ 2 ∂ν₀ :=
-    (hv j).integral_comp (f := fun z ↦ ‖z‖ ^ 2) (by fun_prop)
-  have hm : Measurable fun X : Matrix (Fin r) (Fin n) ℂ ↦ (1 / (Fintype.card (Fin n) : ℝ)) •
-      (Xᴴ * X) := Continuous.measurable (by fun_prop)
-  have h := (hvind.precomp Fin.val_injective)
-    |>.measureReal_norm_star_dotProduct_inv_sub_smul_one_mulVec_sub_smul_trace_gt_le
-      (fun j ↦ isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.1 (hvsub j)) hvv
-      (hm.comp_aemeasurable hX) (.of_forall fun ω ↦ isHermitian_companion (fun ij ↦ x ij ω) r n)
-      (hxv.comp hm measurable_id) z (1 / n : ℝ) (d := n) (by simp) (t := t)
-  rw [min_div_eq_natCast_mul] at h
-  simp only [quadraticForm_sub_mul_normalizedResolventTrace_eq]
-  refine h.trans_eq ?_
-  congr 2
-  ring
-
-/-- The quadratic form of the resolvent of the companion in an independent direction concentrates,
-almost surely, about a multiple of the normalized trace. -/
-private lemma ae_tendsto_quadraticForm_sub_mul_normalizedResolventTrace
-    (hx : ∀ ij, AEMeasurable (x ij) P) (hv : ∀ j, HasLaw (v j) ν₀ P) (hvind : iIndepFun v P)
-    (hvsub : ∀ j, IsSubgaussianVector (v j) K P)
-    (hxv : ∀ n, IndepFun (fun ω ↦ Matrix.of fun (i : Fin (q n)) (j : Fin n) ↦ x (i, j) ω)
-      (fun ω (j : Fin n) ↦ v j ω) P) {z : ℂ} (hz : z.im ≠ 0) :
-    ∀ᵐ ω ∂P, Tendsto (fun n ↦ star (direction (fun j ↦ v j ω) n) ⬝ᵥ
-        (companion (fun ij ↦ x ij ω) (q n) n - z • 1)⁻¹ *ᵥ direction (fun j ↦ v j ω) n -
-      ((∫ z, ‖z‖ ^ 2 ∂ν₀ : ℝ) : ℂ) *
-        (companion (fun ij ↦ x ij ω) (q n) n).normalizedResolventTrace z) atTop (𝓝 0) := by
-  have : IsProbabilityMeasure P := hvind.isProbabilityMeasure
-  let L : ℝ≥0 := max K 1
-  have : 0 < (L : ℝ) := by exact_mod_cast one_pos.trans_le (le_max_right K 1)
-  have : 0 < |z.im| := abs_pos.2 hz
-  refine TauCeti.MeasureTheory.ae_tendsto_of_tsum_dist_ge_ne_top fun ε hε ↦ ?_
-  -- The exceptional probabilities are at most `2 exp (-c n)` with `c > 0`.
-  set c : ℝ := 1 / 150528 * min ((ε / 2) ^ 2 * |z.im| ^ 2 / (L : ℝ) ^ 2) (ε / 2 * |z.im| / L)
-  have hc : 0 < c := by positivity
-  refine ne_top_of_le_ne_top (Summable.tsum_ofReal_ne_top
-    ((Real.summable_exp_nat_mul_iff.2 (neg_neg_of_pos hc)).mul_left 2))
-    (tsum_le_tsum fun n ↦ ?_)
-  rw [← ofReal_measureReal]
-  refine ENNReal.ofReal_le_ofReal ((measureReal_mono fun ω hω ↦ ?_).trans
-    (measureReal_quadraticForm_sub_mul_normalizedResolventTrace_gt_le hx hv hvind
-      (fun j ↦ (hvsub j).mono (le_max_left K 1)) (hxv n) z (ε / 2)))
-  rw [Set.mem_ofPred_eq, dist_zero_right] at hω
-  exact (half_lt_self hε).trans_le hω
-
-/-- **The rows of the data matrix have norm asymptotic to `√n`.** Let the entries of an array
-indexed by `ℕ × ℕ` be complex variables with a common law of unit second absolute moment, pairwise
-independent within each row. Then almost surely, for every row, the vector of the conjugates of its
-first `n` entries divided by `√n` has squared norm tending to `1`. -/
-theorem ae_forall_tendsto_sum_norm_sq_row (hx : ∀ ij, HasLaw (x ij) ν P)
-    (hindep : ∀ i, Pairwise fun j k ↦ x (i, j) ⟂ᵢ[P] x (i, k)) (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1) :
-    ∀ᵐ ω ∂P, ∀ i : ℕ, Tendsto (fun n ↦
-      ∑ j : Fin n, ‖(((√n)⁻¹ : ℝ) : ℂ) * star (x (i, j) ω)‖ ^ 2) atTop (𝓝 1) := by
-  refine ae_all_iff.2 fun i ↦ ?_
-  filter_upwards [ae_tendsto_sum_norm_inv_sqrt_smul_sq (fun j ↦ hx (i, j)) (hindep i)
-    (integrable_of_integral_eq_one hvar)] with ω hω
-  simpa only [hvar, norm_mul, norm_smul, norm_star, Complex.norm_real] using hω
-
 /-- **The isotropic law for the companion in an independent direction.** Let the entries of an array
 indexed by `ℕ × ℕ` be independent complex variables with a common centred law `ν` of unit second
 absolute moment and finite fourth moment. Let `q(n) / n → y > 0`, and let `Xₙ` be the top-left
@@ -281,18 +165,24 @@ theorem ae_forall_tendsto_star_dotProduct_inv_companion_sub_smul_one_mulVec
   -- The law holds simultaneously at the non-real points of a countable dense set `D`.
   obtain ⟨D, hDc, hDd⟩ := TopologicalSpace.exists_countable_dense ℂ
   have hD : ∀ᵐ ω ∂P, ∀ z ∈ D, z.im ≠ 0 → Tendsto (fun n ↦
-      star (direction (fun j ↦ v j ω) n) ⬝ᵥ (companion (fun ij ↦ x ij ω) (q n) n - z • 1)⁻¹ *ᵥ
-        direction (fun j ↦ v j ω) n - ((∫ z, ‖z‖ ^ 2 ∂ν₀ : ℝ) : ℂ) *
-          (companion (fun ij ↦ x ij ω) (q n) n).normalizedResolventTrace z) atTop (𝓝 0) := by
-    refine (ae_ball_iff hDc).2 fun z _ ↦ ?_
-    by_cases hz : z.im = 0
-    · exact .of_forall fun _ h ↦ absurd hz h
-    · filter_upwards [ae_tendsto_quadraticForm_sub_mul_normalizedResolventTrace
-        (fun ij ↦ (hx ij).aemeasurable) hv hvind hvsub hxv hz] with ω hω _ using hω
+      star (fun j : Fin n ↦ (((√n)⁻¹ : ℝ) : ℂ) * v j ω) ⬝ᵥ
+        (companion (fun ij ↦ x ij ω) (q n) n - z • 1)⁻¹ *ᵥ
+          (fun j : Fin n ↦ (((√n)⁻¹ : ℝ) : ℂ) * v j ω) - ((∫ z, ‖z‖ ^ 2 ∂ν₀ : ℝ) : ℂ) *
+            (companion (fun ij ↦ x ij ω) (q n) n).normalizedResolventTrace z) atTop (𝓝 0) := by
+    have hm (n : ℕ) : Measurable fun X : Matrix (Fin (q n)) (Fin n) ℂ ↦
+        (1 / (Fintype.card (Fin n) : ℝ)) • (Xᴴ * X) := Continuous.measurable (by fun_prop)
+    refine (ae_ball_iff hDc).2 fun z _ ↦ eventually_imp_distrib_left.2 fun hz ↦ ?_
+    exact hvind.ae_tendsto_star_dotProduct_inv_sub_smul_one_mulVec_sub_normalizedResolventTrace
+      hvsub (fun j ↦ (hv j).integral_comp (f := fun z ↦ ‖z‖ ^ 2) (by fun_prop))
+      (fun n ↦ (hm n).comp_aemeasurable (aemeasurable_pi_iff.2 fun i ↦ aemeasurable_pi_iff.2
+        fun j ↦ (hx (i, j)).aemeasurable))
+      (fun n ↦ .of_forall fun ω ↦ isHermitian_companion (fun ij ↦ x ij ω) (q n) n)
+      (fun n ↦ (hxv n).comp (hm n) measurable_id) hz
   filter_upwards [hD, ae_tendsto_iSup_eigenvalues_companion hx hindep hmean hvar h4 hy hq,
     ae_tendsto_normalizedResolventTrace_companion hx hindep hmean hvar hy hq,
     ae_tendsto_sum_norm_inv_sqrt_smul_sq hv (fun _ _ h ↦ hvind.indepFun h) hint]
     with ω hωD hedge htrace hnorm t ht
+  simp only [Complex.real_smul] at hnorm
   -- Pass from the upper half-plane to the real axis above the edge.
   let U : Set ℂ := {z | 0 < z.im}
   have hU : IsOpen U := isOpen_lt continuous_const Complex.continuous_im

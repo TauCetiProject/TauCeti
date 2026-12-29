@@ -68,10 +68,8 @@ private abbrev spikeLimit (θ : ℝ) : ℝ := if 1 < θ then θ + θ⁻¹ else 2
 private lemma two_lt_spikeLimit_iff {θ : ℝ} : 2 < spikeLimit θ ↔ 1 < θ := by
   unfold spikeLimit
   split_ifs with h
-  · refine iff_of_true ?_ h
-    have := strictMonoOn_add_inv (Set.mem_Ici.2 le_rfl) (Set.mem_Ici.2 h.le) h
-    norm_num at this
-    exact this
+  · exact iff_of_true ((by norm_num : (2 : ℝ) = 1 + 1⁻¹).trans_lt
+      (strictMonoOn_add_inv (Set.mem_Ici.2 le_rfl) (Set.mem_Ici.2 h.le) h)) h
   · exact iff_of_false (lt_irrefl _) h
 
 private lemma two_le_spikeLimit (θ : ℝ) : 2 ≤ spikeLimit θ := by
@@ -176,9 +174,8 @@ private lemma eventually_forall_sum_norm_sq_col_le_one
     ∀ᶠ n in atTop, ∀ i, ∑ a, ‖U n a i‖ ^ 2 ≤ 1 := by
   refine hU.mono fun n hn i ↦ ?_
   have h := conjTranspose_mul_self_apply_self (U n) i
-  rw [hn, one_apply_eq] at h
-  exact ((EuclideanSpace.norm_sq_eq (WithLp.toLp 2 ((U n).col i))).symm.trans
-    (Complex.ofReal_injective (by push_cast; exact h.symm))).le
+  rw [hn, one_apply_eq, ← RCLike.ofReal_pow, ← RCLike.ofReal_one, RCLike.ofReal_inj] at h
+  simpa only [EuclideanSpace.norm_sq_eq, col_apply] using h.ge
 
 /-- **The spectral projectors of the GOE and GUE with finitely many spikes** (Benaych-Georges–
 Nadakuditi, Theorem 2.2). Under the hypotheses of

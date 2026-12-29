@@ -41,14 +41,6 @@ namespace Matrix
 
 variable {m n 𝕜 : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n] [RCLike 𝕜]
 
-omit [Fintype m] [DecidableEq m] [DecidableEq n] in
-/-- The companion is the other Gram matrix of the data matrix divided by the square root of the
-sample size. -/
-private theorem companion_eq_conjTranspose_mul_self [Fintype m] (X : Matrix m n 𝕜) :
-    (1 / (Fintype.card n : ℝ)) • (Xᴴ * X) =
-      ((√(Fintype.card n : ℝ))⁻¹ • X)ᴴ * ((√(Fintype.card n : ℝ))⁻¹ • X) := by
-  simp [conjTranspose_smul, smul_mul, Matrix.mul_smul, smul_smul, ← sq, inv_pow, Real.sq_sqrt]
-
 /-- The `i`-th largest eigenvalue of the sample covariance `X Xᴴ / N` is the `i`-th largest
 eigenvalue of its companion `Xᴴ X / N` if `i` is less than the sample size `N`, and `0`
 otherwise. -/
@@ -59,7 +51,8 @@ theorem eigenvalues₀_sampleCovariance_eq_dite (X : Matrix m n 𝕜)
   rw [congrFun (IsHermitian.eigenvalues₀_congr
     (sampleCovariance_eq_mul_conjTranspose_self_inv_sqrt_smul X) (isHermitian_sampleCovariance X)
     (isHermitian_mul_conjTranspose_self _)) i, eigenvalues₀_mul_conjTranspose_self_eq_dite,
-    IsHermitian.eigenvalues₀_congr (companion_eq_conjTranspose_mul_self X) hC
+    IsHermitian.eigenvalues₀_congr
+      (smul_conjTranspose_mul_self_eq_conjTranspose_mul_self_inv_sqrt_smul X) hC
       (isHermitian_conjTranspose_mul_self _)]
 
 /-- The sample covariance has at most as many eigenvalues above a nonnegative level as its
@@ -91,9 +84,7 @@ theorem cfc_indicator_sampleCovariance (X : Matrix m n 𝕜) {Ω : Set ℝ} (hΩ
     by_cases hx : x ∈ Ω
     · simp [hx, ne_of_mem_of_not_mem hx hΩ]
     · simp [hx]
-  have hcont (f : ℝ → ℝ) : ContinuousOn f (spectrum ℝ (sampleCovariance X)) :=
-    Matrix.finite_real_spectrum.continuousOn f
-  rw [hf, cfc_mul _ _ _ (hcont _) (hcont _), cfc_id' ℝ (sampleCovariance X) hS.isSelfAdjoint,
-    ← hS.cfc_mul_eq_mul_cfc hC hSX, sampleCovariance_def X, Matrix.mul_smul, Matrix.mul_assoc]
+  rw [hf, ← hS.cfc_mul, ← hS.cfc_mul_eq_mul_cfc hC hSX, sampleCovariance_def X, Matrix.mul_smul,
+    Matrix.mul_assoc]
 
 end Matrix

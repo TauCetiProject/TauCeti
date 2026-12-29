@@ -21,6 +21,7 @@ import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 import TauCeti.Topology.Instances.Matrix
@@ -208,10 +209,7 @@ homomorphism** `φ : 𝕜 →⋆ₐ[ℝ] 𝕜'`, for instance the embedding of `
 theorem IsHermitian.cfc_map_starAlgHom {𝕜' : Type*} [RCLike 𝕜'] (hA : A.IsHermitian)
     (φ : 𝕜 →⋆ₐ[ℝ] 𝕜') (f : ℝ → ℝ) : cfc f (A.map φ) = (cfc f A).map φ := by
   let Φ : Matrix n n 𝕜 →⋆ₐ[ℝ] Matrix n n 𝕜' :=
-    { φ.toAlgHom.mapMatrix with
-      map_star' := fun M ↦ by
-        ext i j
-        simpa [star_apply] using map_star φ (M j i) }
+    { φ.toAlgHom.mapMatrix with map_star' := star_map φ }
   have hΦ : Continuous Φ := LinearMap.continuous_of_finiteDimensional Φ.toAlgHom.toLinearMap
   exact (Φ.map_cfc f A (A.finite_real_spectrum.continuousOn f) hΦ hA.isSelfAdjoint
     (hA.isSelfAdjoint.map Φ)).symm

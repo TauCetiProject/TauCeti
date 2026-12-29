@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Matrix.Resolvent.Integrable
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Concentration
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.Matrix.Polarization
+import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.Matrix.Resolvent.Secular
 import TauCeti.Analysis.Matrix.Resolvent.Stability
 import TauCeti.LinearAlgebra.Matrix.DotProduct
@@ -395,10 +396,7 @@ private lemma ae_forall_tendsto_quadraticForm_gaussianEnsemble
   · simp
   set t : ℝ := ∑ i, ‖a i‖ ^ 2
   have hta : star a ⬝ᵥ a = (t : ℂ) := (ofReal_sum_norm_sq_eq_dotProduct_star_self a).symm
-  have ht : 0 < t := by
-    obtain ⟨i, hi⟩ := Function.ne_iff.1 ha
-    exact Finset.sum_pos' (fun i _ ↦ by positivity)
-      ⟨i, Finset.mem_univ i, pow_pos (norm_pos_iff.2 hi) 2⟩
+  have ht : 0 < t := sum_norm_sq_pos ha
   -- Normalize the direction, and use any unit vector while the columns are not orthonormal.
   let u (n : ℕ) : Fin (n + 1) → ℂ :=
     if (U n)ᴴ * U n = 1 then (((√t)⁻¹ : ℝ) : ℂ) • (U n *ᵥ a) else Pi.single 0 1

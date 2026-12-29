@@ -21,6 +21,7 @@ import TauCeti.Probability.Distributions.MarchenkoPastur.Spike
 import TauCeti.Probability.Moments.SubGaussian.ToComplex
 import TauCeti.Probability.RandomMatrix.SampleCovariance.Companion
 import TauCeti.Probability.RandomMatrix.SampleCovariance.MarchenkoPastur
+import TauCeti.Probability.StrongLaw
 import TauCeti.Topology.Order.Lattice
 
 /-!
@@ -86,15 +87,13 @@ private abbrev spikeLimit (y : ℝ≥0) (ℓ : ℝ) : ℝ :=
 private lemma edge_le_spikeLimit (y : ℝ≥0) (ℓ : ℝ) : (1 + √(y : ℝ)) ^ 2 ≤ spikeLimit y ℓ := by
   unfold spikeLimit
   split_ifs with h
-  · exact (one_add_sqrt_sq_lt_mul_one_add_div_sub_one h).le
-  · exact le_rfl
+  exacts [(one_add_sqrt_sq_lt_mul_one_add_div_sub_one h).le, le_rfl]
 
 private lemma edge_lt_spikeLimit_iff {ℓ : ℝ} :
     (1 + √(y : ℝ)) ^ 2 < spikeLimit y ℓ ↔ 1 + √(y : ℝ) < ℓ := by
   unfold spikeLimit
   split_ifs with h
-  · exact iff_of_true (one_add_sqrt_sq_lt_mul_one_add_div_sub_one h) h
-  · exact iff_of_false (lt_irrefl _) h
+  exacts [iff_of_true (one_add_sqrt_sq_lt_mul_one_add_div_sub_one h) h, iff_of_false (by simp) h]
 
 private lemma monotone_spikeLimit (y : ℝ≥0) : Monotone (spikeLimit y) := by
   intro ℓ ℓ' h
@@ -142,10 +141,6 @@ root of the population variance `max (τ i) 0`. -/
 private abbrev spikedCorner {𝕜 : Type*} [RCLike 𝕜] (τ : ℕ → ℝ) (a : ℕ × ℕ → 𝕜) (p n : ℕ) :
     Matrix (Fin p) (Fin n) 𝕜 :=
   diagonal (fun i : Fin p ↦ ((√(τ i) : ℝ) : 𝕜)) * Matrix.of fun (i : Fin p) (j : Fin n) ↦ a (i, j)
-
-private lemma spikedCorner_apply {𝕜 : Type*} [RCLike 𝕜] (τ : ℕ → ℝ) (a : ℕ × ℕ → 𝕜) {p n : ℕ}
-    (i : Fin p) (j : Fin n) : spikedCorner τ a p n i j = ((√(τ i) : ℝ) : 𝕜) * a (i, j) := by
-  rw [spikedCorner, diagonal_mul, of_apply]
 
 /-- The companion `Xᴴ X / n` of the `s × n` array formed by the rows `r, …, r + s - 1` of `a`. -/
 private abbrev bulkCompanion (a : ℕ × ℕ → ℂ) (r s n : ℕ) : Matrix (Fin n) (Fin n) ℂ :=
@@ -209,13 +204,11 @@ private lemma companion_spikedCorner (hτ : ∀ i, r ≤ i → τ i = 1) (a : �
     (fun k ↦ hτ _ (by rw [hr]; exact Nat.le_add_left r k))
     (Matrix.of fun (i : Fin p) (j : Fin n) ↦ a (i, j))
   have hXl : (Matrix.of fun (i : Fin p) (j : Fin n) ↦ a (i, j)).submatrix (e ∘ Sum.inl) id =
-      Matrix.of fun (i : Fin r) (j : Fin n) ↦ a (i, j) := by
-    ext i j
-    simp only [submatrix_apply, Function.comp_apply, of_apply, hl, id_eq]
+      Matrix.of fun (i : Fin r) (j : Fin n) ↦ a (i, j) :=
+    Matrix.ext fun i j ↦ by simp only [submatrix_apply, Function.comp_apply, of_apply, hl, id_eq]
   have hXr : (Matrix.of fun (i : Fin p) (j : Fin n) ↦ a (i, j)).submatrix (e ∘ Sum.inr) id =
-      Matrix.of fun (i : Fin s) (j : Fin n) ↦ a (i + r, j) := by
-    ext i j
-    simp only [submatrix_apply, Function.comp_apply, of_apply, hr, id_eq]
+      Matrix.of fun (i : Fin s) (j : Fin n) ↦ a (i + r, j) :=
+    Matrix.ext fun i j ↦ by simp only [submatrix_apply, Function.comp_apply, of_apply, hr, id_eq]
   simp only [hXl, hXr, hl] at h
   rw [spikedCorner, h, smul_add, spikedCompanion, spikeRows_mul_mul_conjTranspose]
   simp only [RCLike.ofReal_eq_complex_ofReal]
@@ -293,8 +286,8 @@ private lemma sqrt_mul_self_mul_inv_div_eq {ℓ : ℝ} (hℓ : 1 + √(y : ℝ) 
         (1 - y / (ℓ - 1) ^ 2) / (1 + y / (ℓ - 1)) := by
   have hℓ0 : 0 < ℓ := by linarith [Real.sqrt_nonneg (y : ℝ)]
   rw [← inv_mul_mul_deriv_marchenkoPasturCompanion_mul_one_add_div_sub_one hℓ,
-    Real.mul_self_sqrt hℓ0.le, max_eq_left hℓ0.le, mul_inv (ℓ * _), mul_inv ℓ, div_eq_mul_inv,
-    mul_inv, sq, mul_inv]
+    Real.mul_self_sqrt hℓ0.le, max_eq_left hℓ0.le]
+  simp only [div_eq_mul_inv, mul_inv, sq]
   field_simp
 
 /-- The entries of the spectral projectors of the spiked sample covariances converge. -/
@@ -369,12 +362,14 @@ private lemma ae_isGoodArray {x : ℕ × ℕ → Ω → ℂ} {ν : Measure ℂ}
       (hindep.precomp (hinj r)) hν.integral_eq_zero hvar hy (hq r),
     ae_all_iff.2 fun r ↦ ae_forall_tendsto_conjTranspose_mul_inv_companion_sub_smul_one_mul
       (r := r) hx hindep hvar hsub hy (hq r),
-    ae_forall_tendsto_sum_norm_sq_row hx (fun _ _ _ h ↦ hindep.indepFun (by simpa using h)) hvar]
+    ae_forall_tendsto_sum_norm_inv_sqrt_smul_sq (fun i j ↦ hx (i, j))
+      (fun _ _ _ h ↦ hindep.indepFun (by simpa using h))
+      fun _ ↦ integrable_of_integral_eq_one hvar]
     with ω hedge hbulk hiso hnorm
   have hptop (r : ℕ) : Tendsto (fun n ↦ Fintype.card (Fin (max (p n - r) 1))) atTop atTop := by
     simpa only [Fintype.card_fin] using (hq r).atTop_of_natCast_div hy' tendsto_id
   refine ⟨hp.eventually_max_sub_one_add_eq_of_natCast_div hy', fun r t ht ↦ ?_, fun r t ht ↦ ?_,
-    hiso, fun r ↦ eventually_all.2 fun i ↦ (hnorm i).eventually (ge_mem_nhds one_lt_two)⟩
+    hiso, fun r ↦ eventually_all.2 fun i ↦ ?_⟩
   · exact eventually_forall_lt_of_tendsto_ciSup
       (hedge r fun n ↦ isHermitian_bulkCompanion (fun ij ↦ x ij ω) r _ n) ht
   · -- Count at a nonnegative level, where the companion has at least as many eigenvalues.
@@ -386,6 +381,8 @@ private lemma ae_isGoodArray {x : ℕ × ℕ → Ω → ℂ} {ν : Measure ℂ}
       (Matrix.of fun (i : Fin (max (p n - r) 1)) (j : Fin n) ↦ x (i + r, j) ω)
       (isHermitian_bulkCompanion (fun ij ↦ x ij ω) r _ n) (le_max_right t 0)).trans
         (Finset.card_le_card (monotone_filter_right _ fun _ _ h ↦ (le_max_left t 0).trans_lt h))
+  · simpa only [of_apply, Complex.real_smul, norm_mul, norm_star] using
+      (hnorm i).eventually (ge_mem_nhds (hvar.trans_lt one_lt_two))
 
 end Complex
 
@@ -404,7 +401,7 @@ private lemma sampleCovariance_spikedCorner_toComplexStarAlgHom (τ : ℕ → �
   rw [← sampleCovariance_map]
   congr 1
   ext i j
-  rw [map_apply, spikedCorner_apply, spikedCorner_apply, map_mul]
+  simp only [map_apply, spikedCorner, diagonal_mul, of_apply, map_mul]
   exact congrArg (· * _) ((toComplexStarAlgHom 𝕜).toAlgHom.commutes √(τ i)).symm
 
 /-- The images of the sample arrays in `ℂ` are almost surely good. -/

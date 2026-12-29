@@ -39,6 +39,14 @@ theorem sampleCovariance_eq_mul_conjTranspose_self_inv_sqrt_smul (X : Matrix m n
   simp [sampleCovariance_def, conjTranspose_smul, smul_mul, Matrix.mul_smul, smul_smul,
     ← sq, inv_pow, Real.sq_sqrt, one_div]
 
+/-- The companion `Xᴴ X / N` of the sample covariance is the column Gram matrix of the data scaled
+by the reciprocal square root of the sample size `N`. Both sides are zero for an empty sample. -/
+theorem smul_conjTranspose_mul_self_eq_conjTranspose_mul_self_inv_sqrt_smul [Fintype m]
+    (X : Matrix m n 𝕜) :
+    (1 / (Fintype.card n : ℝ)) • (Xᴴ * X) =
+      ((√(Fintype.card n : ℝ))⁻¹ • X)ᴴ * ((√(Fintype.card n : ℝ))⁻¹ • X) := by
+  simp [conjTranspose_smul, smul_mul, Matrix.mul_smul, smul_smul, ← sq, inv_pow, Real.sq_sqrt]
+
 variable [Fintype m] [DecidableEq m] [DecidableEq n]
 
 /-- The ordered eigenvalues of a sample covariance matrix are the squared singular values of
