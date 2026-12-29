@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.LevelTransport
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
+import TauCeti.LinearAlgebra.Dual.Basis
 import TauCeti.Topology.Maps.Proper.Basic
 
 /-!
@@ -35,6 +36,8 @@ structures for which their inclusions are smooth embeddings, such as the regular
 
 ## Main results
 
+* `Module.Basis.compactSpace_of_isInducing_of_range_eq`: a level of a map to a dual that is proper
+  when read in a basis is compact.
 * `TauCeti.compactSpace_level_of_isProperMap`: the levels of a moment map that is proper in `𝔤*`
   are compact.
 * `TauCeti.SmoothTwoForm.IsMomentMap.exists_equivariant_diffeomorph_levels`: the levels over the
@@ -48,6 +51,17 @@ noncomputable section
 
 open Set
 open scoped ContDiff Manifold
+
+/-- **A level of a proper map to a dual is compact.** Let `μ : X → V*` be proper when read in a
+basis of `V`, and let an inducing map `i : Z → X` present the level `μ⁻¹(c)`. Then `Z` is
+compact. -/
+theorem Module.Basis.compactSpace_of_isInducing_of_range_eq {κ R V X Z : Type*} [CommSemiring R]
+    [TopologicalSpace R] [AddCommMonoid V] [Module R V] [TopologicalSpace X] [TopologicalSpace Z]
+    (b : Module.Basis κ R V) {μ : X → Module.Dual R V} (hμ : IsProperMap fun x j ↦ μ x (b j))
+    {i : Z → X} (hi : Topology.IsInducing i) {c : Module.Dual R V} (hiμ : range i = μ ⁻¹' {c}) :
+    CompactSpace Z :=
+  hμ.compactSpace_of_isInducing_of_range_eq hi
+    (hiμ.trans (b.preimage_singleton_eq_preimage_apply μ c))
 
 namespace TauCeti
 

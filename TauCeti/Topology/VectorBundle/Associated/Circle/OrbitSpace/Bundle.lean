@@ -40,8 +40,9 @@ circle on which `G` acts through `χ`, and its fibres are those of its projectio
 ## Main definitions and results
 
 * `TauCeti.CharacterCircle`: the unit circle with `G` acting through `χ`.
-* `TauCeti.OrbitCircle`: the space `X ×_χ U(1)`, with its points `TauCeti.OrbitCircle.mk`, the
-  universal property `TauCeti.OrbitCircle.lift` and the projection `TauCeti.OrbitCircle.proj`.
+* `TauCeti.OrbitCircle`: the space `X ×_χ U(1)`, with its points `TauCeti.OrbitCircle.mk`, which
+  agree as described by `TauCeti.OrbitCircle.mk_eq_mk_iff`, the universal property
+  `TauCeti.OrbitCircle.lift` and the projection `TauCeti.OrbitCircle.proj`.
 * `TauCeti.OrbitCircle.Fiber`: its fibres over `X ⧸ G`, with points `TauCeti.OrbitCircle.fiberMk`.
 * `TauCeti.OrbitCircle.fiberBundle`, `TauCeti.OrbitCircle.principalBundle`: for `χ` trivial on the
   stabilizers, the fibres form a principal circle bundle over `X ⧸ G`.
@@ -79,11 +80,9 @@ instance instTopologicalSpace : TopologicalSpace (CharacterCircle χ) :=
 /-- The circle of `χ` as the unit circle. -/
 def toCircle : CharacterCircle χ ≃ₜ Circle := Homeomorph.refl Circle
 
-/-- `G` acts on the circle of `χ` through `χ`. -/
-instance instMulAction : MulAction G (CharacterCircle χ) where
+/-- `g ∈ G` acts on the circle of `χ` by multiplication by `χ g`. -/
+instance instSMul : SMul G (CharacterCircle χ) where
   smul g w := (toCircle χ).symm (χ g * toCircle χ w)
-  one_smul w := (toCircle χ).injective (by simp [HSMul.hSMul])
-  mul_smul g h w := (toCircle χ).injective (by simp [HSMul.hSMul, mul_assoc])
 
 variable {χ} in
 /-- `g` acts on the circle of `χ` by multiplication by `χ g`. -/
@@ -91,6 +90,11 @@ variable {χ} in
 theorem toCircle_smul (g : G) (w : CharacterCircle χ) :
     toCircle χ (g • w) = χ g * toCircle χ w :=
   (toCircle χ).apply_symm_apply _
+
+/-- `G` acts on the circle of `χ` through `χ`. -/
+instance instMulAction : MulAction G (CharacterCircle χ) where
+  one_smul w := (toCircle χ).injective (by simp)
+  mul_smul g h w := (toCircle χ).injective (by simp [mul_assoc])
 
 instance instContinuousConstSMul : ContinuousConstSMul G (CharacterCircle χ) where
   continuous_const_smul g := (toCircle χ).isInducing.continuous_iff.2 <| by
@@ -115,6 +119,20 @@ variable (χ) in
 /-- The point `[x, w]` of `X ×_χ U(1)`. -/
 def mk (x : X) (w : Circle) : OrbitCircle X χ :=
   Quotient.mk _ (x, (CharacterCircle.toCircle χ).symm w)
+
+/-- The point `[x, w]` is the class of `(x, w)` in the balanced product `X ×_G U(1)`. -/
+theorem mk_def (x : X) (w : Circle) :
+    mk χ x w = BalancedProduct.mk G x ((CharacterCircle.toCircle χ).symm w) :=
+  (rfl)
+
+/-- Two points `[x, w]` and `[y, v]` of `X ×_χ U(1)` agree exactly when
+`(x, w) = (g • y, χ(g) v)` for some `g ∈ G`. -/
+theorem mk_eq_mk_iff {x y : X} {w v : Circle} :
+    mk χ x w = mk χ y v ↔ ∃ g : G, g • y = x ∧ χ g * v = w := by
+  rw [mk_def, mk_def, BalancedProduct.mk_eq_mk_iff]
+  refine exists_congr fun g ↦ and_congr_right' ?_
+  rw [← (CharacterCircle.toCircle χ).injective.eq_iff, CharacterCircle.toCircle_smul,
+    Homeomorph.apply_symm_apply, Homeomorph.apply_symm_apply]
 
 /-- The defining relation `[g • x, χ(g) w] = [x, w]`. -/
 theorem mk_smul (g : G) (x : X) (w : Circle) : mk χ (g • x) (χ g * w) = mk χ x w := by

@@ -32,8 +32,10 @@ character has a rational first Chern class.
 
 ## Main results
 
-* `ProperSMul.singularCohomologyMap_rationalFirstChernClass_eq`: the pullback to `M ⧸ G`.
-* `ProperSMul.integralKronecker_rationalFirstChernClass`: the values on classes from `M ⧸ G`.
+* `TauCeti.ProperSMul.singularCohomologyMap_rationalFirstChernClass_eq_characterFirstChernClass`:
+  the pullback to `M ⧸ G`.
+* `TauCeti.ProperSMul.integralKronecker_rationalFirstChernClass`: the values on classes from
+  `M ⧸ G`.
 
 ## References
 
@@ -46,7 +48,7 @@ public section
 
 noncomputable section
 
-open Bundle MulAction MulOpposite TauCeti
+open Bundle MulAction MulOpposite ProperSMul TauCeti
 open scoped ContDiff Manifold
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
@@ -59,7 +61,7 @@ variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensiona
   {M : Type} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [MulAction G M]
   [ContMDiffSMul I I' ∞ G M]
 
-namespace ProperSMul
+namespace TauCeti.ProperSMul
 
 variable [I'.Boundaryless] [ProperSMul G M] [IsCancelSMul G M] {X : Type} [TopologicalSpace X]
   [NormalSpace X] [T2Space X] [MulAction G X] [ContinuousSMul G X] {χ : G →ₜ* Circle}
@@ -69,8 +71,8 @@ variable (I I') in
 let `a : M → X` be continuous and equivariant. The map `M ⧸ G → X ⧸ G` pulls the rational first
 Chern class of a character `χ`, torsion on the stabilizers of `X`, back to the rational image of the
 integral first Chern class of the line bundle `M ×_χ ℂ` over `M ⧸ G`. -/
-theorem singularCohomologyMap_rationalFirstChernClass_eq (a : M →[G] X) (ha : Continuous a)
-    (hχ : IsTorsionOnStabilizers X χ) :
+theorem singularCohomologyMap_rationalFirstChernClass_eq_characterFirstChernClass (a : M →[G] X)
+    (ha : Continuous a) (hχ : IsTorsionOnStabilizers X χ) :
     haveI : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
     letI := orbitRelFiberBundle I G I' M
     haveI := principalBundle_orbitRelFiber (I := I) (G := G) (I' := I') (M := M)
@@ -115,7 +117,7 @@ theorem integralKronecker_rationalFirstChernClass (a : M →[G] X) (ha : Continu
         (PrincipalBundle.characterFirstChernClass (orbitRelFiber G M) χ)).hom z).down : ℚ) := by
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   rw [← TopCat.integralKronecker_naturality,
-    singularCohomologyMap_rationalFirstChernClass_eq I I' a ha,
+    singularCohomologyMap_rationalFirstChernClass_eq_characterFirstChernClass I I' a ha,
     TopCat.integralKronecker_singularCohomologyRingCoefficientMap]
 
-end ProperSMul
+end TauCeti.ProperSMul

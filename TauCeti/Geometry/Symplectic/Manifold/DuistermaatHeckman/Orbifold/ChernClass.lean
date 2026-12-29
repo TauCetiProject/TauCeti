@@ -8,7 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.GroupAction.BasicCohomology.Borel
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.BasicCohomology
 import TauCeti.Geometry.Manifold.GroupAction.LocallyFree.Connection
-import TauCeti.LinearAlgebra.Dual.Basis
+import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree.Connection
+import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Level.Transport
 
 /-!
 # The Duistermaat–Heckman variation of orbifold reduced spaces through first Chern classes
@@ -67,52 +68,9 @@ noncomputable section
 open Set Function ProperSMul
 open scoped ContDiff Manifold Real
 
-/-! ### Regular levels of proper moment maps -/
-
-/-- **A level of a proper map to a dual is compact.** Let `μ : X → V*` be proper when read in a
-basis of `V`, and let an inducing map `i : Z → X` present the level `μ⁻¹(c)`. Then `Z` is
-compact. -/
-theorem Module.Basis.compactSpace_of_isInducing_of_range_eq {κ R V X Z : Type*} [CommSemiring R]
-    [TopologicalSpace R] [AddCommMonoid V] [Module R V] [TopologicalSpace X] [TopologicalSpace Z]
-    (b : Module.Basis κ R V) {μ : X → Module.Dual R V} (hμ : IsProperMap fun x j ↦ μ x (b j))
-    {i : Z → X} (hi : Topology.IsInducing i) {c : Module.Dual R V} (hiμ : range i = μ ⁻¹' {c}) :
-    CompactSpace Z :=
-  hμ.compactSpace_of_isInducing_of_range_eq hi
-    (hiμ.trans (b.preimage_singleton_eq_preimage_apply μ c))
-
 namespace TauCeti.SmoothTwoForm.IsMomentMap
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
-
-section LocallyFree
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
-  {K : Type*} [TopologicalSpace K] {J : ModelWithCorners ℝ F K}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace K M] [IsManifold J ∞ M]
-  [MulAction G M] [ContMDiffSMul I J ∞ G M]
-  {σ : SmoothTwoForm J M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
-  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteSpace E']
-  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
-  {P : Type*} [TopologicalSpace P] [ChartedSpace H' P] [IsManifold I' ∞ P] [MulAction G P]
-  [ContMDiffSMul I I' ∞ G P]
-
-/-- **The action is locally free over regular points of a moment map.** Let `i : P → M` be an
-equivariant differentiable map, for instance the inclusion of a level, such that the differential of
-the moment map is surjective at every point `i p`. Then the isotropy algebras of `P` are trivial. -/
-theorem isotropy_fundamental_eq_bot_of_forall_differential_surjective
-    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G J M) μ) {i : P → M}
-    (hi : MDifferentiable I' J i) (hiG : ∀ (g : G) p, i (g • p) = g • i p)
-    (hreg : ∀ p, Surjective (h.differential (i p))) (p : P) :
-    (InfinitesimalAction.fundamental I G I' P).isotropy p = ⊥ :=
-  le_bot_iff.1 <| (isotropy_fundamental_le_of_map_smul (hi p) (hiG · p)).trans
-    (h.isotropy_eq_bot_of_differential_surjective (hreg p)).le
-
-end LocallyFree
-
-/-! ### The variation formula -/
 
 variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
@@ -202,11 +160,12 @@ theorem borelAreaHom_gaussManinTransport_basicClass (hσ : σ.IsClosed)
     b.compactSpace_of_isInducing_of_range_eq hμp hi₀.isEmbedding.isInducing hi₀μ
   -- The action on the level over the regular value `c₀` is locally free, so it has a connection.
   obtain ⟨A, hAinv, hA⟩ :=
-    exists_mpullback_smul_eq_mapCoeff_and_apply_fundamentalVectorField_eq_neg (I := I) (G := G)
-      (I' := I') (M := P₀) <| h.isotropy_fundamental_eq_bot_of_forall_differential_surjective
-        (hi₀.contMDiff.mdifferentiable (by simp)) hi₀G fun p ↦ hreg _ <| by
-          rw [mem_singleton_iff.1 (hi₀μ.subset (mem_range_self p))]
-          exact left_mem_segment ℝ c₀ c₁
+    TauCeti.exists_mpullback_smul_eq_mapCoeff_and_apply_fundamentalVectorField_eq_neg (I := I)
+      (G := G) (I' := I') (M := P₀) <|
+        h.isotropy_fundamental_eq_bot_of_forall_differential_surjective
+          (hi₀.contMDiff.mdifferentiable (by simp)) hi₀G fun p ↦ hreg _ <| by
+            rw [mem_singleton_iff.1 (hi₀μ.subset (mem_range_self p))]
+            exact left_mem_segment ℝ c₀ c₁
   rw [h.gaussManinTransport_basicClass_of_connection hμG b hμp hreg hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ hσ
     hσinv hcG hAinv hA, map_add, add_apply,
     basicCohomology.borelAreaHom_curvaturePairing J' N hAinv hA s χ t hc z, sub_eq_add_neg]

@@ -85,8 +85,9 @@ theorem natCast_smul_rationalFirstChernClass (hχ : IsTorsionOnStabilizers X χ)
         (Int.castRingHom ℚ) 2 (TopCat.uliftIntegralCohomologyEquiv _ 2 (firstChernClass h)) := by
   rw [rationalFirstChernClass, smul_comm,
     inv_smul_eq_iff₀ (Nat.cast_ne_zero.2 hχ.exists_pow.choose_spec.1), Nat.cast_smul_eq_nsmul,
-    Nat.cast_smul_eq_nsmul, ← map_nsmul, ← map_nsmul, ← map_nsmul, ← map_nsmul,
-    nsmul_firstChernClass_pow_comm hχ.exists_pow.choose_spec.2 h]
+    Nat.cast_smul_eq_nsmul]
+  simp only [← map_nsmul]
+  rw [nsmul_firstChernClass_pow_comm hχ.exists_pow.choose_spec.2 h]
 
 /-- For a character trivial on the stabilizers, the rational first Chern class is the image of the
 integral one. -/
@@ -105,12 +106,10 @@ theorem rationalFirstChernClass_mul (hχ : IsTorsionOnStabilizers X χ)
     rationalFirstChernClass hχψ = rationalFirstChernClass hχ + rationalFirstChernClass hψ := by
   obtain ⟨m, hm, hmχ⟩ := hχ.exists_pow
   obtain ⟨n, hn, hnψ⟩ := hψ.exists_pow
-  have h₁ (x : X) (s : G) (hs : s ∈ stabilizer G x) : (χ ^ (m * n)) s = 1 := by
-    rw [pow_mul, pow_apply, hmχ x s hs, one_pow]
-  have h₂ (x : X) (s : G) (hs : s ∈ stabilizer G x) : (ψ ^ (m * n)) s = 1 := by
-    rw [mul_comm, pow_mul, pow_apply, hnψ x s hs, one_pow]
-  have h₃ (x : X) (s : G) (hs : s ∈ stabilizer G x) : ((χ * ψ) ^ (m * n)) s = 1 := by
-    rw [mul_pow, mul_apply, h₁ x s hs, h₂ x s hs, one_mul]
+  have h₁ := forall_mem_stabilizer_pow_apply_eq_one_of_dvd hmχ (dvd_mul_right m n)
+  have h₂ := forall_mem_stabilizer_pow_apply_eq_one_of_dvd hnψ (dvd_mul_left n m)
+  have h₃ : ∀ x : X, ∀ s ∈ stabilizer G x, ((χ * ψ) ^ (m * n)) s = 1 := by
+    simpa only [mul_pow] using forall_mem_stabilizer_mul_apply_eq_one h₁ h₂
   refine smul_right_injective _ (Nat.cast_ne_zero (R := ℚ).2 (mul_ne_zero hm hn)) ?_
   simp only [smul_add]
   rw [natCast_smul_rationalFirstChernClass hχψ h₃, natCast_smul_rationalFirstChernClass hχ h₁,
@@ -150,12 +149,11 @@ theorem singularCohomologyMap_rationalFirstChernClass {Y : Type} [TopologicalSpa
     TopCat.singularCohomologyMap (TopCat.ofHom ⟨_, a.continuous_orbitRelQuotientMap ha⟩) 2
       (rationalFirstChernClass hχ) = rationalFirstChernClass hχY := by
   obtain ⟨n, hn, h⟩ := hχ.exists_pow
-  have hY (y : Y) (s : G) (hs : s ∈ stabilizer G y) : (χ ^ n) s = 1 := h (a y) s <| by
-    rw [mem_stabilizer_iff, ← map_smul, mem_stabilizer_iff.1 hs]
   refine smul_right_injective _ (Nat.cast_ne_zero (R := ℚ).2 hn) ?_
   simp only
   rw [← map_smul, natCast_smul_rationalFirstChernClass hχ h,
-    natCast_smul_rationalFirstChernClass hχY hY,
+    natCast_smul_rationalFirstChernClass hχY
+      (forall_mem_stabilizer_apply_eq_one_of_mulActionHom a h),
     ← TopCat.singularCohomologyRingCoefficientMap_naturality,
     ← TopCat.uliftIntegralCohomologyEquiv_naturality, singularCohomologyMap_firstChernClass a ha]
 

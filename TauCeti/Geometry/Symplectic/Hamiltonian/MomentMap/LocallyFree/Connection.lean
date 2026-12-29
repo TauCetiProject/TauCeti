@@ -27,8 +27,10 @@ Duistermaat–Heckman variation for locally free reduction.
 
 ## Main results
 
-The result is in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
+The results are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
 
+* `isotropy_fundamental_eq_bot_of_forall_differential_surjective`: the action is locally free on a
+  manifold mapped equivariantly to regular points of a moment map.
 * `exists_mpullback_smul_eq_mapCoeff_and_apply_fundamentalVectorField_eq_neg`: a level of regular
   values on which `σ` is nondegenerate carries a connection form for the locally free action.
 -/
@@ -46,6 +48,34 @@ namespace SmoothTwoForm
 namespace IsMomentMap
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+section LocallyFree
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+  {K : Type*} [TopologicalSpace K] {J : ModelWithCorners ℝ F K}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace K M] [IsManifold J ∞ M]
+  [MulAction G M] [ContMDiffSMul I J ∞ G M]
+  {σ : SmoothTwoForm J M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteSpace E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  {P : Type*} [TopologicalSpace P] [ChartedSpace H' P] [IsManifold I' ∞ P] [MulAction G P]
+  [ContMDiffSMul I I' ∞ G P]
+
+/-- **The action is locally free over regular points of a moment map.** Let `i : P → M` be an
+equivariant differentiable map, for instance the inclusion of a level, such that the differential of
+the moment map is surjective at every point `i p`. Then the isotropy algebras of `P` are trivial. -/
+theorem isotropy_fundamental_eq_bot_of_forall_differential_surjective
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G J M) μ) {i : P → M}
+    (hi : MDifferentiable I' J i) (hiG : ∀ (g : G) p, i (g • p) = g • i p)
+    (hreg : ∀ p, Function.Surjective (h.differential (i p))) (p : P) :
+    (InfinitesimalAction.fundamental I G I' P).isotropy p = ⊥ :=
+  le_bot_iff.1 <| (isotropy_fundamental_le_of_map_smul (hi p) (hiG · p)).trans
+    (h.isotropy_eq_bot_of_differential_surjective (hreg p)).le
+
+end LocallyFree
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -84,11 +114,11 @@ theorem exists_mpullback_smul_eq_mapCoeff_and_apply_fundamentalVectorField_eq_ne
   -- The level is closed, hence σ-compact.
   have : SigmaCompactSpace {x : M // μ x = c} := (h.isClosed_preimage_singleton c).sigmaCompactSpace
   -- The isotropy algebras of the level lie in those of `M`, which vanish at regular points.
-  refine TauCeti.exists_mpullback_smul_eq_mapCoeff_and_apply_fundamentalVectorField_eq_neg
-    fun z ↦ eq_bot_iff.2 ?_
-  rw [← (h.surjective_mfderiv_toContinuousLinearMap_iff (hσ z)).1 (isRegularPoint_iff.1 (hreg z))]
-  exact isotropy_fundamental_le_of_map_smul
-    (hL.contMDiff.mdifferentiableAt (by simp)) fun g ↦ hG g z
+  exact TauCeti.exists_mpullback_smul_eq_mapCoeff_and_apply_fundamentalVectorField_eq_neg <|
+    h.isotropy_fundamental_eq_bot_of_forall_differential_surjective
+      (hL.contMDiff.mdifferentiable (by simp)) hG fun z ↦
+        (h.differential_surjective_iff (hσ z)).2 <|
+          (h.surjective_mfderiv_toContinuousLinearMap_iff (hσ z)).1 (isRegularPoint_iff.1 (hreg z))
 
 end IsMomentMap
 

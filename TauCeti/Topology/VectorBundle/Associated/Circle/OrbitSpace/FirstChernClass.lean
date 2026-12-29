@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.Algebra.GroupAction.Quotient
 public import TauCeti.Topology.VectorBundle.Associated.Circle.Character
 public import TauCeti.Topology.VectorBundle.Associated.Circle.OrbitSpace.Bundle
+import TauCeti.Topology.Algebra.GroupAction.TorsionOnStabilizers
 import TauCeti.Topology.FiberBundle.Principal.Prod
 
 /-!
@@ -245,8 +246,7 @@ theorem firstChernClass_pow (hχ : ∀ x : X, ∀ s ∈ stabilizer G x, χ s = 1
   induction n with
   | zero => simp only [pow_zero, firstChernClass_one, zero_smul]
   | succ n ih =>
-    have h (x : X) (s : G) (hs : s ∈ stabilizer G x) : (χ ^ n) s = 1 := by
-      rw [pow_apply, hχ x s hs, one_pow]
+    have h := forall_mem_stabilizer_pow_apply_eq_one hχ n
     simp only [pow_succ, succ_nsmul, firstChernClass_mul h hχ, ih h]
 
 /-- If `χᵐ` and `χⁿ` are trivial on the stabilizers, then `m c₁(X, χⁿ) = n c₁(X, χᵐ)`: both are the
@@ -255,10 +255,8 @@ theorem nsmul_firstChernClass_pow_comm {m n : ℕ}
     (hm : ∀ x : X, ∀ s ∈ stabilizer G x, (χ ^ m) s = 1)
     (hn : ∀ x : X, ∀ s ∈ stabilizer G x, (χ ^ n) s = 1) :
     m • firstChernClass hn = n • firstChernClass hm := by
-  have hnm (x : X) (s : G) (hs : s ∈ stabilizer G x) : ((χ ^ n) ^ m) s = 1 := by
-    rw [pow_apply, hn x s hs, one_pow]
-  have hmn (x : X) (s : G) (hs : s ∈ stabilizer G x) : ((χ ^ m) ^ n) s = 1 := by
-    rw [pow_apply, hm x s hs, one_pow]
+  have hnm := forall_mem_stabilizer_pow_apply_eq_one hn m
+  have hmn := forall_mem_stabilizer_pow_apply_eq_one hm n
   rw [← firstChernClass_pow hn m hnm, firstChernClass_congr (pow_right_comm χ n m) hnm hmn,
     firstChernClass_pow hm n hmn]
 

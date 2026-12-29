@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Geometry.Lie.Subgroup.Stabilizer.Torsion
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Quotient.RationalChernClass
+public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Level.Transport
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Orbifold.ChernClass
+import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree.Connection
 
 /-!
 # The Duistermaat–Heckman variation through rational orbifold Chern classes
@@ -180,7 +182,7 @@ theorem borelAreaHom_gaussManinTransport_basicClass_eq_sub_rationalFirstChernCla
   rw [h.borelAreaHom_gaussManinTransport_basicClass J' N hμG b hμp hreg hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ
     hσ hσinv s χ t hc z]
   congr! 4 with i
-  rw [integralKronecker_rationalFirstChernClass I (J'.prod I') (MulActionHom.snd G N P₀)
+  rw [ProperSMul.integralKronecker_rationalFirstChernClass I (J'.prod I') (MulActionHom.snd G N P₀)
     continuous_snd, Rat.cast_intCast]
 
 end TauCeti.SmoothTwoForm.IsMomentMap
