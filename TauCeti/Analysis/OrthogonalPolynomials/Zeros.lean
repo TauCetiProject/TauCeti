@@ -47,6 +47,8 @@ more than `n` points. Hence `q` cannot have degree less than `n`, and `monic μ 
   `monic_eq_prod_zeros_of_le_encard`, `mem_roots_monic_iff_of_le_encard` and
   `neg_one_pow_mul_eval_derivative_monic_zeros_pos_of_le_encard`: the separate statements about
   the zeros under the same hypotheses, including the alternating sign of the derivative.
+* `aeval_monic_eq_zero_iff_of_le_encard`: under the same hypotheses, the zeros of `monic μ n` in an
+  extension of `ℝ`, such as `ℂ`, are the `zeros μ n i`.
 * `monic_divByMonic_eq_nodal_erase_of_le_encard`: with `p_n = monic μ n` and `x_i = zeros μ n i`,
   the quotient `p_n /ₘ (X − x_i)` is the nodal polynomial of the other zeros.
 * `exists_lt_and_exists_gt_of_mem_roots_monic_of_lt_encard`, `zeros_mem_Ioo_of_lt_encard`: if
@@ -304,6 +306,15 @@ theorem mem_roots_monic_iff_of_le_encard {n : ℕ} (hn : (n : ℕ∞) ≤ μ.sup
   rw [mem_roots (monic_ne_zero μ n), IsRoot.def, monic_eq_prod_zeros_of_le_encard hint hn]
   simp only [eval_prod, eval_sub, eval_X, eval_C, Finset.prod_eq_zero_iff,
     Finset.mem_univ, true_and, sub_eq_zero]
+  exact exists_congr fun _ => eq_comm
+
+/-- If `μ` has finite moments and its support has at least `n` points, `monic μ n` has no zeros in
+an extension domain of `ℝ`, such as `ℂ`, other than the real zeros `zeros μ n i`. -/
+theorem aeval_monic_eq_zero_iff_of_le_encard {K : Type*} [CommRing K] [IsDomain K] [Algebra ℝ K]
+    {n : ℕ} (hn : (n : ℕ∞) ≤ μ.support.encard) {z : K} :
+    aeval z (monic μ n) = 0 ↔ ∃ i, algebraMap ℝ K (zeros μ n i) = z := by
+  rw [monic_eq_prod_zeros_of_le_encard hint hn, map_prod, Finset.prod_eq_zero_iff]
+  simp only [Finset.mem_univ, true_and, map_sub, aeval_X, aeval_C, sub_eq_zero]
   exact exists_congr fun _ => eq_comm
 
 /-- If `μ` has finite moments and its support has at least `n` points, `p_n /ₘ (X − x_i)` is the
