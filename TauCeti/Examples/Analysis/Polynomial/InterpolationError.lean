@@ -220,8 +220,9 @@ example :
     norm_num [Nat.factorial] at this
     linarith
 
-/-- For three Chebyshev points the largest error of interpolating `exp` on `[-1, 1]` lies between
-`0.0153` and `0.1133`. -/
+/-- The constants `e⁻¹ / 24` and `e / 24` of the previous example lie above `0.0153` and below
+`0.1133`. With that example, the largest error of interpolating `exp` at the three Chebyshev
+points on `[-1, 1]` therefore lies between `0.0153` and `0.1133`. -/
 example : 0.0153 < exp (-1) / 24 ∧ exp 1 / 24 < 0.1133 := by
   rw [exp_neg]
   constructor
