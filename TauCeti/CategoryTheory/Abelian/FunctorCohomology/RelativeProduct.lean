@@ -54,6 +54,11 @@ cohomology classes of the pairs `(V, U)` and `(X, W)`.
   Copyright 2026 Anthropic, PBC.
 * https://github.com/TauCetiProject/TauCeti/pull/50061 (weiwensangsang): the statements and
   proofs here are adapted from it.
+* The Ext-lift theorem adapts the support step in
+  `New.Variety.IdealFamily.exists_move_kernel_of_eq_imp_eq`
+  (`src/Lib/PadicComparison/Duality/LineIntegration.lean`) in
+  [riemann-hypothesis](https://github.com/leanprover-community/riemann-hypothesis/tree/bc0e48a9c6),
+  Apache 2.0, Copyright 2026 Anthropic, PBC.
 -/
 
 public section

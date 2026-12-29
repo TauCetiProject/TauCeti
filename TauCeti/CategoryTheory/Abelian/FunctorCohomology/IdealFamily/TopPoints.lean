@@ -20,7 +20,7 @@ the Zariski-locality comparison criterion
 `IdealFamily.isZariskiLocallyTop_preimage_topLocus_inf_sup`
 (and its specialization `isZariskiLocallyTop_preimage_topLocus_pullbackSection_inf_sup`).
 
-`IdealFamily.exists_relativeProduct_supported_of_eq_on_botLocus` uses this criterion to transport
+`IdealFamily.exists_ext_lift_relFreeToTensor_of_eq_on_botLocus` uses this criterion to transport
 the support of a relative cup product. For coefficients with Zariski descent and a diagram
 realizing maximal ideals as kernels, if `L` and `L'` agree on the zero locus of `J`, the diagonal
 pullback of a class relative to the unit loci of `L` and `J` lifts to the relative quotient for
@@ -167,7 +167,7 @@ of the relative quotients for `L.topLocus` and `J.topLocus` has a lift to the re
 for `L'.topLocus`. This requires Zariski descent for `F` and a morphism realizing each maximal ideal
 of `ι.obj c` as the kernel of its ring map. The two sides are compared after forgetting
 supports. -/
-theorem exists_relativeProduct_supported_of_eq_on_botLocus
+theorem exists_ext_lift_relFreeToTensor_of_eq_on_botLocus
     {F : C ⥤ AddCommGrpCat.{max u v w}} (hF : HasZariskiDescent.{t} ι F)
     (hmax : ∀ (c : C) (m : Ideal (ι.obj c)), m.IsMaximal →
       ∃ (d : C) (f : c ⟶ d), RingHom.ker (ι.map f).hom = m)
