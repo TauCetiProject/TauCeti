@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.InfiniteSum.Basic
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.RingTheory.RootsOfUnity.Orthogonality
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
 /-!
 # Filtering a series by roots of unity
@@ -41,11 +42,7 @@ theorem hasSum_natCast_mul_apply_mul {ζ : R} {m : ℕ} (hζ : IsPrimitiveRoot �
   have hsum : HasSum (fun k ↦ if m ∣ k then (m : R) * f k else 0) (∑ i ∈ range m, a i) := by
     convert hasSum_sum h using 1
     ext k
-    simp_rw [← pow_mul, mul_comm _ k, pow_mul, ← sum_mul, hζ.sum_range_pow_pow_eq, ite_mul,
-      zero_mul]
-  have hrange (k : ℕ) (hk : k ∉ Set.range (m * ·)) : (if m ∣ k then (m : R) * f k else 0) = 0 :=
-    ite_eq_right_iff.2 fun ⟨j, hj⟩ ↦ absurd ⟨j, hj.symm⟩ hk
-  rw [← (mul_right_injective₀ hm).hasSum_iff hrange] at hsum
-  simpa [Function.comp_def] using hsum
+    simp_rw [pow_right_comm ζ _ k, ← sum_mul, hζ.sum_range_pow_pow_eq, ite_mul, zero_mul]
+  exact (TauCeti.hasSum_ite_dvd_iff hm (fun k ↦ (m : R) * f k) _).mpr hsum
 
 end IsPrimitiveRoot

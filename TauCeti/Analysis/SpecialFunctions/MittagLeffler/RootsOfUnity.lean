@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.RootsOfUnity.Complex
 public import TauCeti.Analysis.SpecialFunctions.MittagLeffler.Basic
-import Mathlib.Analysis.SpecificLimits.Normed
+import TauCeti.RingTheory.RootsOfUnity.Complex.Exp
 import TauCeti.Topology.Algebra.InfiniteSum.RootsOfUnity
 
 /-!
@@ -41,17 +41,6 @@ noncomputable section
 open Complex Finset
 
 namespace TauCeti
-
-/-- For `α = 0` the series of `E_{0,β}(w)` converges exactly when `‖w‖ < 1` or `Γ(β) = 0`; the
-latter happens at the poles of `Γ`, where Mathlib's `Complex.Gamma` takes the value `0`. -/
-private theorem summable_pow_div_Gamma_zero_mul_add_iff (β w : ℂ) :
-    (Summable fun k : ℕ ↦ w ^ k / Complex.Gamma ((0 : ℝ) * k + β)) ↔
-      Complex.Gamma β = 0 ∨ ‖w‖ < 1 := by
-  simp only [ofReal_zero, zero_mul, zero_add]
-  rcases eq_or_ne (Complex.Gamma β) 0 with hΓ | hΓ
-  · simp [hΓ, summable_zero]
-  · rw [summable_div_const_iff hΓ, summable_geometric_iff_norm_lt_one]
-    simp [hΓ]
 
 /-- **The Mittag-Leffler function summed over roots of unity.** For `α ≥ 0` and a primitive
 `m`-th root of unity `ζ`, `∑_{h < m} E_{α,β}(ζ ^ h z) = m E_{mα,β}(z ^ m)`. -/
@@ -106,8 +95,6 @@ theorem sum_range_mittagLeffler_mul_exp {α : ℝ} (hα : 0 ≤ α) (β z : ℂ)
   · simp
   rw [← sum_range_mittagLeffler_pow_mul hα β z (isPrimitiveRoot_exp m hm)]
   refine sum_congr rfl fun h _ ↦ ?_
-  rw [mul_comm z, ← exp_natCast_mul]
-  congr 3
-  ring
+  rw [mul_comm z, exp_two_pi_I_div_pow, ← mul_div_assoc]
 
 end TauCeti
