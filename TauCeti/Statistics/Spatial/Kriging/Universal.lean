@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Statistics.Spatial.Kriging.Simple
 import TauCeti.Analysis.Matrix.PosSemidef.EqualityConstrained
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.MeasureTheory.Function.AEEqOfLIntegral.Mul
 
 /-!
@@ -259,10 +260,10 @@ theorem isUnbiasedPredictor_iff_of_integrable [IsFiniteMeasure P] [NeZero P]
   · intro h
     have hc := h 0
     simp only [dotProduct_zero, zero_sub, mul_neg, neg_add_eq_zero] at hc
-    refine ⟨funext fun j ↦ ?_, hc⟩
-    have hj := h (Pi.single j 1)
-    rw [dotProduct_single_one, Pi.sub_apply, mul_sub, ← hc, sub_add_cancel] at hj
-    exact (sub_eq_zero.mp ((mul_eq_zero.mp hj).resolve_left measureReal_univ_ne_zero)).symm
+    refine ⟨(sub_eq_zero.mp (dotProduct_eq_zero _ fun β ↦ ?_)).symm, hc⟩
+    have hβ := h β
+    rw [mul_sub, ← hc, sub_add_cancel] at hβ
+    exact (mul_eq_zero.mp hβ).resolve_left measureReal_univ_ne_zero
   · rintro ⟨hw, hc⟩ β
     simp [hw, ← hc]
 
@@ -282,7 +283,7 @@ theorem isUnbiasedPredictor_one_iff [IsFiniteMeasure P] [NeZero P]
   rw [isUnbiasedPredictor_iff_of_integrable x x₀ hε,
     transpose_designMatrix_one_mulVec_eq_one_iff, @and_comm (c = 0) _]
   refine and_congr_right fun hw ↦ ?_
-  simp [dotProduct, hm _ x₀, ← Finset.sum_mul, hw, measureReal_univ_ne_zero]
+  simp [hm _ x₀, hw, measureReal_univ_ne_zero]
 
 /-- **Unbiasedness** for an integrable centred residual field: `c + ∑ wᵢ Z_β(xᵢ)` is an
 unbiased predictor of `Z_β(x₀)` if and only if `c = 0` and `𝐅ᵀw = f(x₀)`. -/

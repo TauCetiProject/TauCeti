@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Statistics.Spatial.Kriging.Universal
 public import TauCeti.Statistics.Spatial.Kriging.Variogram.Basic
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Variogram kriging agrees with ordinary kriging
@@ -66,13 +67,12 @@ theorem isMinOn_variogramMSE_iff_isBLUP_of_isIntrinsicallyStationary
         variogramMSE (semivariogram Z P) x x₀ w := by
     have hF : (designMatrix (fun (_ : G) (_ : Fin 1) ↦ (1 : ℝ)) x)ᵀ *ᵥ w = fun _ ↦ 1 :=
       (transpose_designMatrix_one_mulVec_eq_one_iff x w).2 hw
-    have hmean : ∑ i, w i * P[Z (x i)] = P[Z x₀] := by
-      simp only [heq _ x₀, ← sum_mul, hw, one_mul]
     rw [ukMSE_eq_affineMSE_of_transpose_designMatrix_mulVec_eq P ε hF β, affineMSE_def,
       ← integral_sq_sub_eq_variogramMSE hZ x x₀ hw]
     refine integral_congr_ae (Filter.Eventually.of_forall fun ω ↦ ?_)
-    simp only [ε, mul_sub, sum_sub_distrib, hmean]
-    ring
+    simp only [ε, heq _ x₀, sub_zero]
+    rw [sum_mul_sub_eq_dotProduct_sub hw (fun i ↦ Z (x i) ω), sub_sub_sub_cancel_right]
+    rfl
   rw [isBLUP_iff_isMinOn_of_ukMSE_eq x x₀ (isUnbiasedPredictor_one_iff x x₀ hε hm) hmse,
     and_comm]
 
