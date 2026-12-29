@@ -159,6 +159,35 @@ open LinearMap (BilinForm)
 variable {R M M' : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid M']
   [Module R M'] {C : BilinForm R M} {C' : BilinForm R M'} {a : R}
 
+section Transport
+
+open scoped LinearEquiv
+
+/-- Transport of bilinear forms by linear automorphisms. Use
+`attribute [local instance] LinearMap.BilinForm.transportAction` to enable this action. -/
+@[instance_reducible]
+def transportAction : MulAction (M ≃ₗ[R] M) (BilinForm R M) where
+  smul e C := congr e C
+  one_smul _ := LinearMap.ext₂ fun _ _ ↦ rfl
+  mul_smul _ _ _ := LinearMap.ext₂ fun _ _ ↦ rfl
+
+attribute [local instance] transportAction
+
+/-- Transport by a linear automorphism is congruence of bilinear forms. -/
+@[simp]
+theorem transportAction_smul (e : M ≃ₗ[R] M) (B : BilinForm R M) : e • B = congr e B :=
+  (rfl)
+
+end Transport
+
+/-- Transport gives the second form exactly when the equivalence preserves pairings. -/
+theorem congr_eq_iff {e : M ≃ₗ[R] M'} :
+    congr e C = C' ↔ ∀ x y, C' (e x) (e y) = C x y := by
+  refine ⟨?_, fun h ↦ LinearMap.ext₂ fun x y ↦ ?_⟩
+  · rintro rfl x y
+    rw [congr_apply, e.symm_apply_apply, e.symm_apply_apply]
+  · rw [congr_apply, ← h, e.apply_symm_apply, e.apply_symm_apply]
+
 /-- Scaling two bilinear forms by the same regular scalar `a` neither creates nor destroys an
 isometry between them. In particular the constituents `a • C` and `a • C'` of two Jordan splittings
 are isometric exactly when their unimodular rescalings `C` and `C'` are. -/
