@@ -330,15 +330,6 @@ section Lintegral
 
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : ℕ → Ω → ℝ≥0∞}
 
-/-- The average of nonnegative reals, computed in `[0, ∞]`. -/
-private theorem ofReal_sum_range_div {x : ℕ → ℝ} (hx : ∀ i, 0 ≤ x i) (n : ℕ) :
-    ENNReal.ofReal ((∑ i ∈ Finset.range n, x i) / n) =
-      (n : ℝ≥0∞)⁻¹ * ∑ i ∈ Finset.range n, ENNReal.ofReal (x i) := by
-  rcases n.eq_zero_or_pos with rfl | hn
-  · simp
-  rw [ENNReal.ofReal_div_of_pos (Nat.cast_pos.2 hn), ENNReal.ofReal_natCast,
-    ENNReal.ofReal_sum_of_nonneg fun i _ ↦ hx i, div_eq_mul_inv, mul_comm]
-
 /-- The strong law for variables with values in `[0, ∞]` and a finite lower integral. -/
 private theorem strong_law_ae_lintegral_of_ne_top
     (hindep : Pairwise fun i j ↦ IndepFun (X i) (X j) μ)
@@ -356,7 +347,8 @@ private theorem strong_law_ae_lintegral_of_ne_top
   have h := ENNReal.tendsto_ofReal hω
   rw [ENNReal.ofReal_toReal hfin] at h
   refine h.congr fun n ↦ ?_
-  simp only [ofReal_sum_range_div fun _ ↦ ENNReal.toReal_nonneg, ENNReal.ofReal_toReal (hωlt _).ne]
+  simp only [ENNReal.ofReal_sum_range_div fun _ _ ↦ ENNReal.toReal_nonneg,
+    ENNReal.ofReal_toReal (hωlt _).ne]
 
 /-- **The strong law of large numbers for `[0, ∞]`-valued variables.** On a finite measure space,
 the averages of pairwise independent, identically distributed variables converge almost surely to
@@ -416,13 +408,13 @@ theorem strong_law_ae_real_of_lintegral_eq_top (X : ℕ → Ω → ℝ)
   rw [hmean] at hωP
   have hP : Tendsto (fun n : ℕ ↦ (∑ i ∈ Finset.range n, (X i ω)⁺) / n) atTop atTop := by
     refine ENNReal.tendsto_ofReal_nhds_top.1 (hωP.congr fun n ↦ ?_)
-    simp only [ofReal_sum_range_div fun _ ↦ posPart_nonneg _, ENNReal.ofReal_posPart]
+    simp only [ENNReal.ofReal_sum_range_div fun _ _ ↦ posPart_nonneg _, ENNReal.ofReal_posPart]
   have hN : Tendsto (fun n : ℕ ↦ (∑ i ∈ Finset.range n, (X i ω)⁻) / n) atTop
       (𝓝 (∫⁻ ω, ENNReal.ofReal (-X 0 ω) ∂μ).toReal) := by
     refine ((ENNReal.tendsto_toReal hneg).comp hωN).congr fun n ↦ ?_
     have h0 : 0 ≤ (∑ i ∈ Finset.range n, (X i ω)⁻) / (n : ℝ) :=
       div_nonneg (Finset.sum_nonneg fun _ _ ↦ negPart_nonneg _) (Nat.cast_nonneg n)
-    rw [← ENNReal.toReal_ofReal h0, ofReal_sum_range_div fun _ ↦ negPart_nonneg _]
+    rw [← ENNReal.toReal_ofReal h0, ENNReal.ofReal_sum_range_div fun _ _ ↦ negPart_nonneg _]
     simp only [Function.comp_apply, ← posPart_neg, ENNReal.ofReal_posPart]
   refine (hP.atTop_add hN.neg).congr fun n ↦ ?_
   simp only [← sub_eq_add_neg, ← sub_div, ← Finset.sum_sub_distrib, posPart_sub_negPart]

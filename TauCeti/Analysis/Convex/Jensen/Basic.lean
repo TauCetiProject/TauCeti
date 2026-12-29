@@ -38,6 +38,6 @@ theorem ConvexOn.map_sum_le_of_divisionSemiring [AddCommMonoid β] [PartialOrder
     [IsOrderedAddMonoid β] [Module 𝕜 β] [PosSMulMono 𝕜 β] {f : E → β} (hf : ConvexOn 𝕜 s f)
     (h₀ : ∀ i ∈ t, 0 ≤ w i) (h₁ : ∑ i ∈ t, w i = 1) (hp : ∀ i ∈ t, p i ∈ s) :
     f (∑ i ∈ t, w i • p i) ≤ ∑ i ∈ t, w i • f (p i) := by
-  have h := (hf.convex_epigraph.sum_mem_of_divisionSemiring h₀ h₁
-    (p := fun i ↦ (p i, f (p i))) fun i hi ↦ ⟨hp i hi, le_rfl⟩).2
+  have h := (hf.convex_epigraph.sum_mem_of_ne_zero h₀ h₁
+    (z := fun i ↦ (p i, f (p i))) fun i hi _ ↦ ⟨hp i hi, le_rfl⟩).2
   simpa only [Prod.smul_mk, Prod.fst_sum, Prod.snd_sum] using h

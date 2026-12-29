@@ -61,10 +61,10 @@ independent set under any map injective on its convex hull and affine there
 hull of a set carries that hull onto the convex hull of the image (`Set.EqOn.image_convexHull`).
 These are what make the image of a simplex under a map affine on it, and injective on it, again a
 simplex. A convex set contains every convex combination whose points of nonzero weight lie in the
-set (`Convex.sum_mem_of_ne_zero`), and the average of finitely many of its points
-(`Convex.inv_card_smul_sum_mem`; `Convex.inv_smul_sum_range_mem` for points indexed by `t < T`).
-Mathlib's `Convex.sum_mem` needs a field; `Convex.sum_mem_of_divisionSemiring` holds over a linearly
-ordered division semiring, such as `ℝ≥0`, for modules that need not have subtraction.
+set (`Convex.sum_mem_of_ne_zero`), over any linearly ordered division semiring, such as `ℝ≥0`, and
+for modules that need not have subtraction. Over a field it also contains the average of finitely
+many of its points (`Convex.inv_card_smul_sum_mem`; `Convex.inv_smul_sum_range_mem` for points
+indexed by `t < T`).
 
 The closed interior of a simplex is the convex hull of its vertices
 (`Affine.Simplex.convexHull_eq_closedInterior`), so it is convex
@@ -152,39 +152,30 @@ theorem Affine.Simplex.convex_closedInterior {𝕜 V : Type*} [Field 𝕜] [Line
 variable {𝕜 E ι : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup E]
   [Module 𝕜 E]
 
-/-- A convex set over a linearly ordered division semiring contains every finite convex combination
-of its points. Over a field this is Mathlib's `Convex.sum_mem`. For weights given as a point of the
-standard simplex, see `Convex.sum_weights_smul_mem`. -/
-theorem Convex.sum_mem_of_divisionSemiring {𝕜 E ι : Type*} [DivisionSemiring 𝕜] [LinearOrder 𝕜]
+/-- A convex set over a linearly ordered division semiring contains every convex combination whose
+points of nonzero weight lie in the set. Mathlib's `Convex.sum_mem` asks for a field and for all the
+points to lie in the set. For weights given as a point of the standard simplex, see
+`Convex.sum_weights_smul_mem`. -/
+theorem Convex.sum_mem_of_ne_zero {𝕜 E ι : Type*} [DivisionSemiring 𝕜] [LinearOrder 𝕜]
     [IsStrictOrderedRing 𝕜] [AddCommMonoid E] [Module 𝕜 E] {s : Set E} (hs : Convex 𝕜 s)
-    {t : Finset ι} {w : ι → 𝕜} {p : ι → E} (h₀ : ∀ i ∈ t, 0 ≤ w i) (h₁ : ∑ i ∈ t, w i = 1)
-    (hp : ∀ i ∈ t, p i ∈ s) : ∑ i ∈ t, w i • p i ∈ s := by
+    {t : Finset ι} {w : ι → 𝕜} {z : ι → E} (hw₀ : ∀ i ∈ t, 0 ≤ w i) (hw₁ : ∑ i ∈ t, w i = 1)
+    (hz : ∀ i ∈ t, w i ≠ 0 → z i ∈ s) : ∑ i ∈ t, w i • z i ∈ s := by
   -- Restrict the weights to `t`.
   let W : Convexity.StdSimplex 𝕜 t :=
     { weights := Finsupp.equivFunOnFinite.symm fun i ↦ w i
-      nonneg := fun i ↦ h₀ i i.property
+      nonneg := fun i ↦ hw₀ i i.property
       total := by
         rw [Finsupp.sum_fintype _ _ fun _ ↦ rfl]
-        exact (t.sum_coe_sort w).trans h₁ }
-  have h := hs.sum_weights_smul_mem (w := W) (x := fun i : t ↦ p i) fun i _ ↦ hp i i.property
-  rw [Finsupp.sum_fintype _ (fun (i : t) c ↦ c • p i) fun _ ↦ zero_smul _ _] at h
+        exact (t.sum_coe_sort w).trans hw₁ }
+  have h := hs.sum_weights_smul_mem (w := W) (x := fun i : t ↦ z i) fun i hi ↦
+    hz i i.property hi
+  rw [Finsupp.sum_fintype _ (fun (i : t) c ↦ c • z i) fun _ ↦ zero_smul _ _] at h
   rw [← t.sum_coe_sort]
   exact h
 
 namespace Convex
 
 variable {s : Set E}
-
-/-- A convex set contains every convex combination whose points of nonzero weight lie in the set.
-Mathlib's `Convex.sum_mem` asks for all the points to lie in the set. -/
-theorem sum_mem_of_ne_zero (hs : Convex 𝕜 s) {t : Finset ι} {w : ι → 𝕜} {z : ι → E}
-    (hw₀ : ∀ i ∈ t, 0 ≤ w i) (hw₁ : ∑ i ∈ t, w i = 1) (hz : ∀ i ∈ t, w i ≠ 0 → z i ∈ s) :
-    ∑ i ∈ t, w i • z i ∈ s := by
-  classical
-  rw [← Finset.sum_filter_of_ne (p := (w · ≠ 0)) fun i _ hi h => hi (by rw [h, zero_smul])]
-  refine hs.sum_mem (fun i hi => hw₀ i (Finset.mem_filter.1 hi).1)
-    (by rw [Finset.sum_filter_ne_zero, hw₁]) fun i hi => ?_
-  exact hz i (Finset.mem_filter.1 hi).1 (Finset.mem_filter.1 hi).2
 
 /-- A convex set contains the average `(#t)⁻¹ • ∑ i ∈ t, z i` of finitely many of its points. -/
 theorem inv_card_smul_sum_mem (hs : Convex 𝕜 s) {t : Finset ι} {z : ι → E} (ht : t.Nonempty)
