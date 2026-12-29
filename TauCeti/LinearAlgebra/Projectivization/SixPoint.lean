@@ -90,6 +90,13 @@ theorem sixPointRatio_rotate {x : Fin 6 → ℙ F (Fin 2 → F)} (hx : Injective
   simp only [neg_mul, neg_div, div_neg, Fin.reduceAdd]
   ac_rfl
 
+/-- At any cyclic offset, advancing one step inverts the six-point function. -/
+theorem sixPointRatio_shift {x : Fin 6 → ℙ F (Fin 2 → F)} (hx : Injective x)
+    (k : Fin 6) :
+    sixPointRatio (fun i ↦ x (i + (1 + k))) = (sixPointRatio fun i ↦ x (i + k))⁻¹ := by
+  rw [← sixPointRatio_rotate (x := fun i ↦ x (i + k)) (hx.comp (Equiv.addRight k).injective)]
+  simp only [add_assoc]
+
 /-- Every nonzero scalar over an infinite field occurs as the six-point function of
 a configuration of distinct points. -/
 theorem exists_sixPointRatio_eq [Infinite F] {z : F} (hz : z ≠ 0) :

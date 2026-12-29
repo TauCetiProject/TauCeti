@@ -111,13 +111,6 @@ private def quad (x : Fin 7 → ℙ F (Fin 2 → F)) (a b c d : Fin 7) : RawPoly
 
 private def rotate (x : Fin 7 → ℙ F (Fin 2 → F)) (k : Fin 7) := fun i ↦ x (i + k)
 
--- The six-point terms of a hexagon alternate between just two arguments.
-private theorem sixPointRatio_shift {x : Fin 6 → ℙ F (Fin 2 → F)} (hx : Injective x)
-    (k : Fin 6) :
-    sixPointRatio (fun i ↦ x (i + (1 + k))) = (sixPointRatio fun i ↦ x (i + k))⁻¹ := by
-  rw [← sixPointRatio_rotate (x := fun i ↦ x (i + k)) (hx.comp (Equiv.addRight k).injective)]
-  simp only [add_assoc]
-
 -- Of the six single cross-ratio terms, four form consecutive differences.
 -- The remaining two are s₃₅₀₁ = s₀₁₃₅ and s₂₄₅₀ = 1/s₄₅₀₂.
 private theorem hexagon_facet {x : Fin 7 → ℙ F (Fin 2 → F)} (hx : Injective x) :
@@ -128,7 +121,6 @@ private theorem hexagon_facet {x : Fin 7 → ℙ F (Fin 2 → F)} (hx : Injectiv
       quad x 0 1 3 5 - weightFourReversal (quad (rotate x 4) 0 1 3 5) +
       (3 : ℚ) • (single₀ (sixPointRatio (x ∘ Fin.castSucc))⁻¹ -
         single₀ (sixPointRatio (x ∘ Fin.castSucc))) := by
-  classical
   have h := sixPointRatio_shift (hx.comp (Fin.castSucc_injective 6))
   have h₁ := h 0
   have h₂ := h 1
@@ -137,10 +129,12 @@ private theorem hexagon_facet {x : Fin 7 → ℙ F (Fin 2 → F)} (hx : Injectiv
   have h₅ := h 4
   simp only [Fin.reduceAdd, add_zero] at h₁ h₂ h₃ h₄ h₅
   have h₃₅ : quad x 3 5 0 1 = quad x 0 1 3 5 := by
-    simp only [quad, Projectivization.crossRatio_def, OnePoint.crossRatioSphere_swap_within_pairs]
+    unfold quad
+    rw [Projectivization.crossRatio_swap_within_pairs]
   have h₂₄ : quad x 2 4 5 0 = weightFourReversal (quad x 4 5 0 2) := by
-    simp only [quad, weightFourReversal_single₀, Projectivization.crossRatio_def]
-    rw [OnePoint.crossRatioSphere_swap_pairs, OnePoint.crossRatioSphere_swap_first_second]
+    unfold quad
+    rw [weightFourReversal_single₀, Projectivization.crossRatio_swap_pairs,
+      Projectivization.crossRatio_swap_first_second]
   simp only [quad] at h₃₅ h₂₄
   simp only [weightFourReversal_single₀] at h₂₄
   rw [hexagon_expand]
