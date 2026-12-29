@@ -70,10 +70,7 @@ theorem piece_eq_span_basis (p : ι) :
 at a basis vector of degree `p`. -/
 theorem mem_piece_iff_repr {p : ι} {x : M} :
     x ∈ G.piece p ↔ ∀ a, b.repr x a ≠ 0 → d a = p := by
-  have hr : (Set.range fun a : {a // d a = p} ↦ b a.val) = b '' {a | d a = p} := by
-    ext x
-    simp
-  rw [G.piece_eq_span_basis b d hb, hr, b.mem_span_image]
+  rw [b.eq_span_image_fiber_of_mem hb p, b.mem_span_image]
   simp [Set.subset_def]
 
 /-- The basis vectors of a given degree form a basis of that homogeneous piece. -/

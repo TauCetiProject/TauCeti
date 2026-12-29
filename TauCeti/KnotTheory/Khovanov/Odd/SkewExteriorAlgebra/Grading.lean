@@ -10,9 +10,11 @@ public import TauCeti.KnotTheory.Khovanov.Odd.SkewExteriorAlgebra.Basis
 public import TauCeti.RingTheory.GradedAlgebra.Generators
 
 import Mathlib.Data.Set.PowersetCard
+import Mathlib.Dynamics.PeriodicPts.Defs
 import Mathlib.LinearAlgebra.Matrix.Nonsingular
 import Mathlib.SetTheory.Cardinal.Order
 import TauCeti.Algebra.Module.GradedModule.Basis
+import TauCeti.RingTheory.GradedAlgebra.Supercommutativity.Generators
 
 /-!
 # The gradings of the skew exterior algebra
@@ -63,7 +65,7 @@ public section
 
 open DirectSum Finset
 open TauCeti.GradedAlgebra (isInternal_wordSpan_of_algHom map_mem_of_mem_wordSpan mem_wordSpan_self
-  prod_mem_wordSpan_of_eq wordSpan wordSpan_induction)
+  mul_eq_smul_mul_of_mem_wordSpan orderedProd_mem_wordSpan wordSpan)
 
 namespace TauCeti.Khovanov.SkewExteriorAlgebra
 
@@ -95,7 +97,8 @@ theorem isInternal_wordSpan [DecidableEq Γ] (deg : S → Γ) :
     rw [SetLike.coe_gMul, gen_mul_self, ZeroMemClass.coe_zero]
   have hcomm (i j : S) : e i * e j = p • (e j * e i) := by
     rw [DirectSum.of_mul_of, DirectSum.of_mul_of, ← DirectSum.of_smul]
-    exact DirectSum.of_eq_of_gradedMonoid_eq (Sigma.subtype_ext (add_comm _ _) (gen_mul_gen i j))
+    refine DirectSum.of_eq_of_gradedMonoid_eq (Sigma.subtype_ext (add_comm _ _) ?_)
+    simpa only [GradedMonoid.mk, SetLike.coe_gMul, SetLike.val_smul] using gen_mul_gen i j
   refine isInternal_wordSpan_of_algHom (gen R p) deg (lift e hsq fun i j _ ↦ hcomm i j) ?_ ?_
   · ext i
     simp only [AlgHom.comp_apply, lift_gen, AlgHom.id_apply]
@@ -112,12 +115,6 @@ noncomputable instance instGradedAlgebraWordSpan [DecidableEq Γ] (deg : S → �
 
 variable [LinearOrder S]
 
-/-- The degree of an ordered monomial is the sum of the degrees of its generators. -/
-theorem orderedProd_mem_wordSpan (deg : S → Γ) (A : Finset S) :
-    orderedProd (gen R p) A ∈ wordSpan R (gen R p) deg (∑ i ∈ A, deg i) := by
-  rw [orderedProd_def]
-  exact prod_mem_wordSpan_of_eq (by rw [← orderedSum_def, orderedSum_eq_sum])
-
 /-- **The graded pieces in coordinates.** For `p ^ 2 = 1` an element is homogeneous of degree `n`
 exactly when only ordered monomials of degree `n` occur in it. -/
 theorem mem_wordSpan_iff (hp : p ^ 2 = 1) {deg : S → Γ} {n : Γ} {x : SkewExteriorAlgebra R p S} :
@@ -126,7 +123,7 @@ theorem mem_wordSpan_iff (hp : p ^ 2 = 1) {deg : S → Γ} {n : Γ} {x : SkewExt
   classical
   simpa only [InternalGrading.ofDecomposition_piece] using
     (InternalGrading.ofDecomposition (wordSpan R (gen R p) deg)).mem_piece_iff_repr (basis hp)
-      (fun A ↦ ∑ i ∈ A, deg i) (fun A ↦ by simpa using orderedProd_mem_wordSpan deg A)
+      (fun A ↦ ∑ i ∈ A, deg i) (fun A ↦ by simpa using orderedProd_mem_wordSpan (gen R p) deg A)
 
 end WordSpan
 
@@ -148,25 +145,6 @@ theorem mem_superGrading_of_mem_lengthGrading {n : ℕ} {x : SkewExteriorAlgebra
   simpa using map_mem_of_mem_wordSpan (AlgHom.id R _) (Nat.castAddMonoidHom (ZMod 2))
     (fun i ↦ by simpa using mem_wordSpan_self (R := R) (gen R p) (fun _ ↦ (1 : ZMod 2)) i) hx
 
-/-- If all monomials of degrees `a` and `b` commute up to the action of the same scalar `c`, then so
-do all homogeneous elements of these degrees. -/
-private theorem mul_eq_smul_mul_of_mem_wordSpan {Γ : Type*} [AddMonoid Γ] {deg : S → Γ}
-    {a b : Γ} {c : R} (h : ∀ l m : List S, (l.map deg).sum = a → (m.map deg).sum = b →
-      (l.map (gen R p)).prod * (m.map (gen R p)).prod =
-        c • ((m.map (gen R p)).prod * (l.map (gen R p)).prod))
-    {x y : SkewExteriorAlgebra R p S} (hx : x ∈ wordSpan R (gen R p) deg a)
-    (hy : y ∈ wordSpan R (gen R p) deg b) : x * y = c • (y * x) := by
-  induction hx using wordSpan_induction with
-  | word l hl =>
-    induction hy using wordSpan_induction with
-    | word m hm => exact h l m hl hm
-    | zero => simp
-    | add y z _ _ hy hz => simp only [mul_add, add_mul, smul_add, hy, hz]
-    | smul r y _ hy => rw [mul_smul_comm, smul_mul_assoc, hy, smul_comm]
-  | zero => simp
-  | add x z _ _ hx hz => simp only [mul_add, add_mul, smul_add, hx, hz]
-  | smul r x _ hx => rw [mul_smul_comm, smul_mul_assoc, hx, smul_comm]
-
 /-- The scalar `p ^ (k * l)` for commuting monomials of lengths `k` and `l` only depends on `k * l`
 modulo two. -/
 private theorem prod_mul_prod_eq_pow_mod_two (l m : List S) :
@@ -186,18 +164,19 @@ private theorem prod_mul_prod_eq_pow_mod_two (l m : List S) :
       rw [List.length_append]
       omega
     simpa using sq_smul_prod (R := R) (p := p) hlen
-  have hpow (k : ℕ) := MulAction.mem_stabilizerSubmonoid_iff.1
-    (pow_mem (MulAction.mem_stabilizerSubmonoid_iff.2 h) k)
-  conv_lhs => rw [← Nat.mod_add_div (l.length * m.length) 2, pow_add, pow_mul, mul_smul, hpow]
+  have hper : Function.IsPeriodicPt (p • ·) 2
+      ((m.map (gen R p)).prod * (l.map (gen R p)).prod) := by
+    rwa [Function.IsPeriodicPt, Function.IsFixedPt, smul_iterate_apply]
+  simpa only [smul_iterate_apply] using (hper.iterate_mod_apply (l.length * m.length)).symm
 
 /-- Homogeneous elements of lengths `m` and `n` commute up to `p ^ (m * n)`. -/
 theorem mul_eq_pow_smul_mul_of_mem_lengthGrading {m n : ℕ} {x y : SkewExteriorAlgebra R p S}
     (hx : x ∈ lengthGrading R p S m) (hy : y ∈ lengthGrading R p S n) :
     x * y = p ^ (m * n) • (y * x) :=
-  mul_eq_smul_mul_of_mem_wordSpan (fun l l' hl hl' ↦ by
-    obtain rfl : l.length = m := by simpa using hl
-    obtain rfl : l'.length = n := by simpa using hl'
-    exact prod_mul_prod l l') hx hy
+  mul_eq_smul_mul_of_adjoin_range_eq_top (𝒜 := lengthGrading R p S) (s := fun i j ↦ p ^ (i * j))
+    (by simp) (by simp [mul_add, pow_add]) (by simp)
+    (fun _ _ _ ↦ by rw [add_mul, pow_add, mul_comm]) (gen R p) (fun _ ↦ 1) adjoin_range_gen
+    (mem_wordSpan_self (gen R p) _) (by simpa using gen_mul_gen) hx hy
 
 /-- **Skew commutativity.** Homogeneous elements of superdegrees `a` and `b` commute up to
 `p ^ (a * b)`: they commute unless both are odd, and then they commute up to `p`. -/
@@ -218,7 +197,7 @@ variable [LinearOrder S]
 theorem orderedProd_mem_lengthGrading (A : Finset S) :
     orderedProd (gen R p) A ∈ lengthGrading R p S #A := by
   rw [card_eq_sum_ones]
-  exact orderedProd_mem_wordSpan _ A
+  exact orderedProd_mem_wordSpan _ _ A
 
 /-- For `p ^ 2 = 1` an element has length `n` exactly when only ordered monomials of `n` generators
 occur in it. -/
@@ -241,7 +220,8 @@ theorem finrank_lengthGrading [Nontrivial R] (hp : p ^ 2 = 1) (n : ℕ) :
   obtain ⟨_, _⟩ := exists_wellFoundedLT S
   rw [Module.finrank_eq_nat_card_basis ((basis hp).decompositionPiece (fun A : Finset S ↦ #A)
     (lengthGrading R p S) (fun A ↦ by simpa using orderedProd_mem_lengthGrading A) n)]
-  exact Set.powersetCard.card S n
+  exact (Nat.card_congr (Equiv.subtypeEquivRight fun _ ↦ Set.powersetCard.mem_iff.symm)).trans
+    (Set.powersetCard.card S n)
 
 /-! ### The quantum grading -/
 

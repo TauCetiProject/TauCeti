@@ -12,6 +12,7 @@ public import TauCeti.KnotTheory.Khovanov.Odd.SkewExteriorAlgebra.Basic
 import Mathlib.Data.Fintype.Powerset
 import Mathlib.LinearAlgebra.Matrix.Nonsingular
 import Mathlib.SetTheory.Cardinal.Order
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Data.Finset.Card
 
 /-!
@@ -115,25 +116,24 @@ theorem orderedProd_mul_orderedProd (T U : Finset S) :
 /-- **The ordered monomials span** the skew exterior algebra, for every `p`. -/
 theorem span_range_orderedProd :
     Submodule.span R (Set.range (orderedProd (gen R p : S → SkewExteriorAlgebra R p S))) = ⊤ := by
-  let N := Submodule.span R (Set.range (orderedProd (gen R p : S → SkewExteriorAlgebra R p S)))
-  -- The span contains `1`, so it is enough that it is stable under left multiplication.
-  suffices h : ∀ x, ∀ y ∈ N, x * y ∈ N from
-    top_unique fun x _ ↦ by simpa using h x 1 (Submodule.subset_span ⟨∅, by simp⟩)
-  intro x
-  induction x using induction with
-  | algebraMap r => exact fun y hy ↦ by simpa [← Algebra.smul_def] using N.smul_mem r hy
-  | gen i =>
-    refine fun y hy ↦ Submodule.span_induction ?_ (by simp) (fun y z _ _ hy hz ↦ ?_)
-      (fun r y _ hy ↦ ?_) hy
-    · rintro _ ⟨T, rfl⟩
-      rw [gen_mul_orderedProd]
-      split_ifs
-      · exact N.zero_mem
-      · exact N.smul_mem _ (Submodule.subset_span ⟨insert i T, rfl⟩)
-    · simpa only [mul_add] using N.add_mem hy hz
-    · simpa only [mul_smul_comm] using N.smul_mem r hy
-  | mul x y hx hy => exact fun z hz ↦ by simpa only [mul_assoc] using hx _ (hy z hz)
-  | add x y hx hy => exact fun z hz ↦ by simpa only [add_mul] using N.add_mem (hx z hz) (hy z hz)
+  -- The span contains `1`, so it is enough that it is stable under left multiplication by the
+  -- generators.
+  refine top_unique fun x _ ↦ ?_
+  rw [← mul_one x, ← smul_eq_mul]
+  refine Submodule.smul_mem_of_mem_adjoin _ ?_
+    (adjoin_range_gen (R := R) (p := p) ▸ Algebra.mem_top)
+    (Submodule.subset_span ⟨∅, orderedProd_empty _⟩)
+  rintro _ ⟨i, rfl⟩ y hy
+  induction hy using Submodule.span_induction with
+  | mem _ h =>
+    obtain ⟨T, rfl⟩ := h
+    rw [smul_eq_mul, gen_mul_orderedProd]
+    split_ifs
+    · exact Submodule.zero_mem _
+    · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨insert i T, rfl⟩)
+  | zero => simp
+  | add y z _ _ hy hz => simpa only [smul_add] using Submodule.add_mem _ hy hz
+  | smul r y _ hy => simpa only [smul_comm _ r] using Submodule.smul_mem _ r hy
 
 /-! ### The action on the free module on the finite subsets -/
 

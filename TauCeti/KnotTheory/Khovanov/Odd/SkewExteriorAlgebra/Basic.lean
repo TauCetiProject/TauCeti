@@ -10,6 +10,7 @@ public import Mathlib.Algebra.RingQuot
 public import Mathlib.RingTheory.TensorProduct.Maps
 
 import Mathlib.Algebra.DualNumber
+import TauCeti.Algebra.Group.Action.SemiconjBy
 
 /-!
 # The skew exterior algebra
@@ -266,14 +267,7 @@ theorem gen_mul_prod (i : S) (l : List S) :
     gen R p i * (l.map (gen R p)).prod = p ^ l.length • ((l.map (gen R p)).prod * gen R p i) := by
   induction l with
   | nil => simp
-  | cons j l ih =>
-    -- Move `i` past `j`, and then past the monomial of `l`.
-    calc gen R p i * ((j :: l).map (gen R p)).prod
-        = gen R p i * gen R p j * (l.map (gen R p)).prod := by simp [mul_assoc]
-      _ = p • (gen R p j * (gen R p i * (l.map (gen R p)).prod)) := by
-        rw [gen_mul_gen, smul_mul_assoc, mul_assoc]
-      _ = p ^ (j :: l).length • (((j :: l).map (gen R p)).prod * gen R p i) := by
-        simp [ih, smul_smul, pow_succ', mul_assoc]
+  | cons j l ih => simpa [pow_succ'] using mul_mul_eq_smul_of_mul_eq_smul_right (gen_mul_gen i j) ih
 
 /-- Monomials of lengths `k` and `l` commute up to `p ^ (k * l)`. -/
 theorem prod_mul_prod (l m : List S) :
@@ -282,16 +276,7 @@ theorem prod_mul_prod (l m : List S) :
   induction l with
   | nil => simp
   | cons i l ih =>
-    -- Move the monomial of `l` past that of `m`, and then `i`.
-    calc ((i :: l).map (gen R p)).prod * (m.map (gen R p)).prod
-        = gen R p i * ((l.map (gen R p)).prod * (m.map (gen R p)).prod) := by simp [mul_assoc]
-      _ = p ^ (l.length * m.length) •
-          (gen R p i * (m.map (gen R p)).prod * (l.map (gen R p)).prod) := by
-        rw [ih, mul_smul_comm, mul_assoc]
-      _ = p ^ ((i :: l).length * m.length) •
-          ((m.map (gen R p)).prod * ((i :: l).map (gen R p)).prod) := by
-        rw [gen_mul_prod, smul_mul_assoc, smul_smul, ← pow_add]
-        simp [add_one_mul, mul_assoc]
+    simpa [add_one_mul, pow_add] using mul_mul_eq_smul_of_mul_eq_smul_left (gen_mul_prod i m) ih
 
 /-- `p ^ 2` acts as `1` on monomials of length at least two. -/
 theorem sq_smul_prod {l : List S} (hl : 2 ≤ l.length) :
