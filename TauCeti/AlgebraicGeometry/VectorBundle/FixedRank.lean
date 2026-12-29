@@ -54,7 +54,9 @@ morphisms; it only changes which equivalent rank-one condition is bundled with t
 * `AlgebraicGeometry.Scheme.Modules.isVectorBundleOfRank`: the property that a module is finite
   locally free of constant rank `n`. It is stable under pullback
   (`AlgebraicGeometry.Scheme.Modules.isVectorBundleOfRank_pullback`), and in rank one it is
-  invertibility (`AlgebraicGeometry.Scheme.Modules.isVectorBundleOfRank_one`).
+  invertibility (`AlgebraicGeometry.Scheme.Modules.isVectorBundleOfRank_one`);
+* `FiniteLocallyFreeSheaf.FixedRank.ofIsVectorBundleOfRank`: such a module as a sheaf of fixed
+  rank `n`.
 -/
 
 public section
@@ -766,6 +768,22 @@ lemma FiniteLocallyFreeSheaf.FixedRank.isVectorBundleOfRank_obj_obj
     (E : FiniteLocallyFreeSheaf.FixedRank X n) :
     Scheme.Modules.isVectorBundleOfRank X n E.obj.obj :=
   Scheme.Modules.isVectorBundleOfRank_iff.2 ⟨E.obj.property, E.property⟩
+
+-- Exposed, so that morphisms of the underlying modules can be used as morphisms of the bundled
+-- sheaves.
+/-- A vector bundle of rank `n`, as a finite locally free sheaf of fixed rank `n`. -/
+@[expose]
+def FiniteLocallyFreeSheaf.FixedRank.ofIsVectorBundleOfRank {M : X.Modules}
+    (h : Scheme.Modules.isVectorBundleOfRank X n M) : FiniteLocallyFreeSheaf.FixedRank X n :=
+  have h := Scheme.Modules.isVectorBundleOfRank_iff.1 h
+  ⟨⟨M, h.choose⟩, h.choose_spec⟩
+
+/-- The module underlying `FixedRank.ofIsVectorBundleOfRank h` is the given one. -/
+@[simp]
+lemma FiniteLocallyFreeSheaf.FixedRank.ofIsVectorBundleOfRank_obj_obj {M : X.Modules}
+    (h : Scheme.Modules.isVectorBundleOfRank X n M) :
+    (FiniteLocallyFreeSheaf.FixedRank.ofIsVectorBundleOfRank h).obj.obj = M :=
+  rfl
 
 instance (X : Scheme.{u}) (n : ℕ) :
     (Scheme.Modules.isVectorBundleOfRank X n).IsClosedUnderIsomorphisms where
