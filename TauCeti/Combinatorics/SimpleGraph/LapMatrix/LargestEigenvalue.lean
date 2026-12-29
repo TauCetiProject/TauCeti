@@ -392,8 +392,8 @@ theorem Connected.isBipartiteSemiregular_of_largestLapEigenvalue_eq [Nonempty V]
     G.IsBipartiteSemiregular := by
   by_cases hbot : G = ⊥
   · subst G
-    exact (show (⊥ : SimpleGraph V).IsRegularOfDegree 0 from fun v ↦ by simp).isBipartiteSemiregular
-      (IsBipartite.bot V)
+    cases Subsingleton.elim (Bot.adjDecidable V) ‹DecidableRel (⊥ : SimpleGraph V).Adj›
+    exact IsRegularOfDegree.bot.isBipartiteSemiregular (IsBipartite.bot V)
   obtain ⟨u, hu0, hu⟩ := G.exists_lapMatrix_mulVec_eq_lapEigenvalues_smul ⟨0, Fintype.card_pos⟩
   rw [← largestLapEigenvalue_def] at hu
   -- Choose an edge `x₀ y₀` maximizing the edge difference `M = u x₀ - u y₀`.

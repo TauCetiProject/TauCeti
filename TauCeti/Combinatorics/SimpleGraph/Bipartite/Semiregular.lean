@@ -90,11 +90,10 @@ theorem Preconnected.isBipartiteSemiregular_iff_exists_degree_sum (hG : G.Precon
       ∃ k, ∀ x y, G.Adj x y → G.degree x + G.degree y = k := by
   constructor
   · intro h
-    refine ⟨h.isBipartite, ?_⟩
-    by_cases he : ∃ u v, G.Adj u v
-    · obtain ⟨u, v, huv⟩ := he
-      exact ⟨_, fun _ _ hxy ↦ h.degree_add_degree_eq hxy huv⟩
-    · exact ⟨0, fun x y hxy ↦ (he ⟨x, y, hxy⟩).elim⟩
+    obtain ⟨k, hk⟩ := (Function.isConst_iff_exists_forall_eq
+      (f := fun e : G.Dart ↦ G.degree e.fst + G.degree e.snd)).mp
+        fun e e' ↦ h.degree_add_degree_eq e.adj e'.adj
+    exact ⟨h.isBipartite, k, fun x y hxy ↦ hk ⟨(x, y), hxy⟩⟩
   · rintro ⟨hb, k, hsum⟩
     let c : G.Coloring Bool := hb.toColoring (by simp)
     refine SimpleGraph.isBipartiteSemiregular_iff.mpr ⟨c, fun x y hxy ↦ ?_⟩
