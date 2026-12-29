@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Enumerative.Eulerian
-public import TauCeti.Data.Tree.Basic
+public import TauCeti.Data.Tree.Parent
 import TauCeti.Combinatorics.Enumerative.ListStatistics
 import TauCeti.Data.List.InductionOnMin
 import TauCeti.GroupTheory.Perm.List
@@ -38,6 +38,8 @@ number.
 
 ## Main results
 
+* `BinaryTree.isIncreasing_iff_forall_isParent`: a tree is increasing exactly when every parent is
+  smaller than its children.
 * `List.increasingTree_append_cons`: the recursion for `T(l)`.
 * `List.inorder_increasingTree`, `BinaryTree.IsIncreasing.increasingTree_inorder`: the symmetric
   order of `T(l)` is `l`, and an increasing tree is the tree of its symmetric order.
@@ -62,7 +64,9 @@ number.
   AxiomMath/EnumerativeCombinatorics by Colin Defant (Apache-2.0), commit
   21382f1a5df31de0b713e59fd2bd0f8318cd6bfa. There the letters are natural numbers, and the
   vertices with a left child are counted by describing the children of each vertex; here the count
-  is an induction on the word, which also allows repeated letters.
+  is an induction on the word, which also allows repeated letters. `IsIncreasing.lt_of_isParent`
+  follows `lt_of_mem_treeEdges` in
+  `EnumerativeCombinatorics/Permutation/UnorderedBinaryTree.lean` there.
 -/
 
 public section
@@ -94,6 +98,13 @@ theorem isIncreasing_node {a : α} {l r : BinaryTree α} :
     (node a l r).IsIncreasing ↔ (∀ x ∈ l.inorder, a < x) ∧ (∀ x ∈ r.inorder, a < x) ∧
       l.IsIncreasing ∧ r.IsIncreasing := Iff.rfl
 
+/-- In an increasing tree, the label of a parent is smaller than the label of its child. -/
+theorem IsIncreasing.lt_of_isParent {t : BinaryTree α} (ht : t.IsIncreasing) {a b : α}
+    (h : t.IsParent a b) : a < b := by
+  induction t with
+  | nil => exact absurd h (not_isParent_nil a b)
+  | node c l r hl hr => grind [isParent_node, isIncreasing_node]
+
 end LT
 
 /-- Over a preorder, `node a l r` is increasing exactly when `a` is smaller than the labels of the
@@ -109,6 +120,15 @@ theorem isIncreasing_node_iff_forall_child [Preorder α] {a : α} {l r : BinaryT
       grind [inorder_node]
   rw [isIncreasing_node]
   grind
+
+/-- Over a preorder, a tree is increasing exactly when the label of every parent is smaller than the
+labels of its children. -/
+theorem isIncreasing_iff_forall_isParent [Preorder α] {t : BinaryTree α} :
+    t.IsIncreasing ↔ ∀ a b, t.IsParent a b → a < b := by
+  refine ⟨fun ht _ _ ↦ ht.lt_of_isParent, fun h ↦ ?_⟩
+  induction t with
+  | nil => exact isIncreasing_nil
+  | node c l r hl hr => grind [isParent_node, isIncreasing_node_iff_forall_child, root?_node]
 
 /-- Relabeling an increasing tree along a strictly monotone map gives an increasing tree. -/
 theorem IsIncreasing.map [Preorder α] [Preorder β] {f : α → β} (hf : StrictMono f)

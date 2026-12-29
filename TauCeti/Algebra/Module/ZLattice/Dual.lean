@@ -36,6 +36,11 @@ self-duality of `ℤⁿ ⊆ ℝⁿ`. A discrete lattice that does not span is fu
 every vector orthogonal to `K` lies in `L^∨` (`ZLattice.mem_dual_of_mem_orthogonal_span`) together
 with all its real multiples, so no vector outside `K` lies in the dual of `L^∨`.
 
+For an arbitrary `ℤ`-submodule `L`, discrete or not, `L^∨` is closed (`ZLattice.isClosed_dual`)
+and only sees the closure of `L` (`ZLattice.dual_topologicalClosure`), since each condition
+`⟪x, y⟫ ∈ ℤ` is closed in `x` and in `y`. The dual of a real subspace is its orthogonal complement
+(`ZLattice.dual_restrictScalars`), so a dense `L` has dual `0` (`ZLattice.dual_eq_bot_of_dense`).
+
 The dual is antitone, and it commutes with pulling a lattice back along a linear isometry
 equivalence (`ZLattice.dual_comap`), so every notion defined from it is an isometry invariant.
 Along a general continuous linear equivalence `e` of complete spaces the dual is pulled back along
@@ -82,6 +87,11 @@ defined from it.
 * `ZLattice.inf_dual_span_singleton_eq_bot_of_irrational_sq`: when `c²` is irrational, `c ℤ ⊆ ℝ`
   meets its dual `c⁻¹ ℤ` only at `0`.
 * `ZLattice.mem_dual_of_mem_orthogonal_span`: a vector orthogonal to `L` lies in `L^∨`.
+* `ZLattice.dual_restrictScalars`, `ZLattice.dual_top`: the dual of a real subspace is its
+  orthogonal complement; in particular the dual of the whole space is zero.
+* `ZLattice.isClosed_dual`, `ZLattice.dual_topologicalClosure`: the dual of any `ℤ`-submodule is
+  closed, and it does not change when the submodule is replaced by its closure.
+* `ZLattice.dual_eq_bot_of_dense`: the dual of a dense `ℤ`-submodule is zero.
 * `ZLattice.dual_dual`: the dual of the dual of a discrete lattice in a finite-dimensional space is
   the lattice itself.
 * `ZLattice.exists_mem_dual_inner_ne_zero`: the dual of a discrete lattice in a finite-dimensional
@@ -196,6 +206,48 @@ theorem span_eq_top_of_forall_mem_dual_le_norm {L : Submodule ℤ E}
   have hle := h x (mem_dual_of_mem_orthogonal_span x.property) hx₀
   rw [Submodule.norm_coe, hx] at hle
   exact (half_lt_self hr).not_ge hle
+
+/-- The dual of a real subspace `K`, viewed as a `ℤ`-submodule, is its orthogonal complement. -/
+@[simp]
+theorem dual_restrictScalars (K : Submodule ℝ E) :
+    dual (K.restrictScalars ℤ) = Kᗮ.restrictScalars ℤ := by
+  ext x
+  rw [restrictScalars_mem]
+  refine ⟨fun hx ↦ (mem_orthogonal' K x).mpr fun y hy ↦ ?_, fun hx ↦
+    mem_dual_of_mem_orthogonal_span (by rwa [coe_restrictScalars, span_eq])⟩
+  by_contra h
+  -- The multiple of `y` pairing with `x` to `1 / 2` would give an integer equal to `1 / 2`.
+  obtain ⟨m, hm⟩ := mem_dual.mp hx ((2 * ⟪x, y⟫)⁻¹ • y) (K.smul_mem _ hy)
+  have h2 : ((2 * m : ℤ) : ℝ) = 1 := by
+    rw [Int.cast_mul, Int.cast_two, ← hm, inner_smul_right]
+    field_simp
+  exact absurd (Int.cast_eq_one.mp h2) (by omega)
+
+/-- The dual of the whole space is zero. -/
+@[simp]
+theorem dual_top : dual (⊤ : Submodule ℤ E) = ⊥ := by
+  simpa using dual_restrictScalars (⊤ : Submodule ℝ E)
+
+/-- The dual lattice is closed, being cut out by the conditions `⟪x, y⟫ ∈ ℤ`, one for each `y`
+in the lattice. This holds for every `ℤ`-submodule, discrete or not. -/
+theorem isClosed_dual (L : Submodule ℤ E) : IsClosed (dual L : Set E) := by
+  have h : (dual L : Set E) = ⋂ y ∈ L, (⟪·, y⟫) ⁻¹' Set.range ((↑) : ℤ → ℝ) := by
+    ext x
+    simp [mem_dual, eq_comm]
+  rw [h]
+  exact isClosed_biInter fun y _ ↦
+    Real.isClosed_range_intCast.preimage (continuous_id.inner continuous_const)
+
+/-- A `ℤ`-submodule and its closure have the same dual lattice. -/
+@[simp]
+theorem dual_topologicalClosure (L : Submodule ℤ E) : dual L.topologicalClosure = dual L :=
+  (dual_anti L.le_topologicalClosure).antisymm <| le_dual_comm.mp <|
+    L.topologicalClosure_minimal (le_dual_dual L) (isClosed_dual _)
+
+/-- The dual of a dense `ℤ`-submodule is zero. In a finite-dimensional space the converse holds
+too, `ZLattice.dense_iff_dual_eq_bot`. -/
+theorem dual_eq_bot_of_dense {L : Submodule ℤ E} (hL : Dense (L : Set E)) : dual L = ⊥ := by
+  rw [← dual_topologicalClosure, Submodule.dense_iff_topologicalClosure_eq_top.mp hL, dual_top]
 
 /-- The dual of the `ℤ`-span of an `ℝ`-basis is the `ℤ`-span of the dual basis for the inner
 product. -/

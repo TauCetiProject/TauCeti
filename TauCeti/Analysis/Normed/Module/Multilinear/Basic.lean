@@ -24,7 +24,9 @@ at most one, and if the value has norm one, every vector is a unit vector. These
 equality-case inputs for calibrations.
 
 Postcomposition with a continuous linear map `g` is Lipschitz on continuous multilinear maps,
-with constant `‖g‖`, and as a continuous linear map it has operator norm at most `‖g‖`.
+with constant `‖g‖`, and as a continuous linear map it has operator norm at most `‖g‖`. Composing a
+continuous multilinear map in `n` variables on both sides with continuous linear maps of norm at
+most `r` multiplies its operator norm by at most `r ^ (n + 1)`.
 
 Flipping the arguments of a continuous linear map `f` with values in continuous multilinear maps,
 to a continuous multilinear map with values in continuous linear maps, preserves the operator norm.
@@ -49,6 +51,8 @@ In any seminormed `𝕜`-algebra `A`, the operator norm of the `n`-fold multipli
   postcomposition with a continuous linear map.
 * `ContinuousLinearMap.norm_compContinuousMultilinearMapL_le`: the operator-norm bound for
   postcomposition with a continuous linear map.
+* `ContinuousLinearMap.norm_compContinuousMultilinearMap_compContinuousLinearMap_le`: the bound for
+  simultaneous postcomposition and precomposition with continuous linear maps of norm at most `r`.
 * `ContinuousLinearMap.norm_flipMultilinear`: `‖f.flipMultilinear‖ = ‖f‖`.
 -/
 
@@ -162,6 +166,26 @@ operator norm at most `‖g‖`. -/
 theorem norm_compContinuousMultilinearMapL_le (g : G →L[𝕜] G') :
     ‖compContinuousMultilinearMapL 𝕜 E G G' g‖ ≤ ‖g‖ :=
   opNorm_le_bound _ (norm_nonneg g) g.norm_compContinuousMultilinearMap_le
+
+/-- Composing a continuous multilinear map on both sides with continuous linear maps of norm at most
+`r` multiplies its operator norm by at most `r ^ (card ι + 1)`. -/
+theorem norm_compContinuousMultilinearMap_compContinuousLinearMap_le {E' : ι → Type*}
+    [∀ i, SeminormedAddCommGroup (E' i)] [∀ i, NormedSpace 𝕜 (E' i)] {r : ℝ} (g : G →L[𝕜] G')
+    (f : ContinuousMultilinearMap 𝕜 E G) (u : ∀ i, E' i →L[𝕜] E i) (hg : ‖g‖ ≤ r)
+    (hu : ∀ i, ‖u i‖ ≤ r) :
+    ‖(g.compContinuousMultilinearMap f).compContinuousLinearMap u‖ ≤
+      r ^ (Fintype.card ι + 1) * ‖f‖ := by
+  have hr : 0 ≤ r := (norm_nonneg g).trans hg
+  calc ‖(g.compContinuousMultilinearMap f).compContinuousLinearMap u‖
+      ≤ ‖g.compContinuousMultilinearMap f‖ * ∏ i, ‖u i‖ :=
+        ContinuousMultilinearMap.norm_compContinuousLinearMap_le _ _
+    _ ≤ (r * ‖f‖) * ∏ _i : ι, r := by
+        gcongr with i
+        · exact (g.norm_compContinuousMultilinearMap_le f).trans (by gcongr)
+        · exact hu i
+    _ = r ^ (Fintype.card ι + 1) * ‖f‖ := by
+        rw [Finset.prod_const, Finset.card_univ]
+        ring
 
 /-- Flipping the arguments of `f : G →L[𝕜] ContinuousMultilinearMap 𝕜 E G'` preserves the operator
 norm. -/
