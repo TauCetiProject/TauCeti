@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Basic
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Integral.Lebesgue.Norm
 import TauCeti.Probability.BrownianMotion.Integral.Energy.Bound
 
@@ -20,7 +22,11 @@ pathwise energy `∫_(0,t] H²` is at least `δ / 4`
 
 Consequently, if the energies of a family of integrands tend to zero in probability, then so do
 their Itô integrals at time `t`
-(`TauCeti.Probability.IsFilteredPreBrownianReal.tendstoInMeasure_isItoIntegral_of_energy`).
+(`TauCeti.Probability.IsFilteredPreBrownianReal.tendstoInMeasure_isItoIntegral_of_energy`). This
+gives a dominated convergence theorem: if the integrands converge almost everywhere on almost every
+path and are bounded by a function which is square integrable on this path, then their Itô integrals
+converge in probability
+(`TauCeti.Probability.IsFilteredPreBrownianReal.tendstoInMeasure_isItoIntegral_of_dominated`).
 
 For simple integrands these are
 `TauCeti.Probability.IsFilteredPreBrownianReal.measure_abs_simpleGains_ge_le` and
@@ -114,5 +120,39 @@ theorem IsFilteredPreBrownianReal.tendstoInMeasure_isItoIntegral_of_energy
     fun δ _ k ↦ ?_
   simpa only [mul_div_cancel₀ δ (four_ne_zero' ℝ)] using
     (hI k).measure_abs_ge_le hW t hε (δ / 4)
+
+/-- **Dominated convergence for Itô integrals.** Let the integrands `H k` converge to `H₀` at almost
+every time in `(0, t]`, on almost every path, and let them be bounded on this path, from some index
+on, by a function which is square integrable on `(0, t]`. Then their Itô integrals at time `t`
+converge in probability to the Itô integral of `H₀`. No moment of the integrands is needed. -/
+theorem IsFilteredPreBrownianReal.tendstoInMeasure_isItoIntegral_of_dominated
+    (hW : IsFilteredPreBrownianReal ℱ W P)
+    {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated] {H I : ι → ℝ≥0 → Ω → ℝ}
+    {H₀ I₀ : ℝ≥0 → Ω → ℝ} (hI : ∀ k, IsItoIntegral ℱ P W (H k) (I k))
+    (hI₀ : IsItoIntegral ℱ P W H₀ I₀) {t : ℝ≥0} {G : ℝ≥0 → Ω → ℝ}
+    (hG : ∀ᵐ ω ∂P, MemLp (G · ω) 2 (timeMeasure t))
+    (hle : ∀ᵐ ω ∂P, ∀ᶠ k in l, ∀ᵐ s ∂timeMeasure t, ‖H k s ω‖ ≤ G s ω)
+    (hlim : ∀ᵐ ω ∂P, ∀ᵐ s ∂timeMeasure t, Tendsto (H · s ω) l (𝓝 (H₀ s ω))) :
+    TendstoInMeasure P (I · t) l (I₀ t) := by
+  have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
+  have hm (k : ι) : Measurable (Function.uncurry (H k)) :=
+    ((hI k).isStronglyPredictable.mono ℱ.predictable_le_prod).measurable
+  have hm₀ : Measurable (Function.uncurry H₀) :=
+    (hI₀.isStronglyPredictable.mono ℱ.predictable_le_prod).measurable
+  -- the pathwise energies of the differences tend to zero
+  have henergy : ∀ᵐ ω ∂P,
+      Tendsto (fun k ↦ ∫⁻ s, ‖(H k - H₀) s ω‖ₑ ^ 2 ∂timeMeasure t) l (𝓝 0) := by
+    filter_upwards [hG, hle, hlim] with ω hG hle hlim
+    have hmω (k : ι) : Measurable (H k · ω) := (hm k).comp measurable_prodMk_right
+    have h := tendsto_eLpNorm_sub_of_ae_tendsto_of_eNorm_le (q := 2) (f := fun k s ↦ H k s ω)
+      (by simp) (.of_forall fun k ↦ (hmω k).aestronglyMeasurable) hG.eNorm
+      (hle.mono fun k hk ↦ hk.mono fun s hs ↦
+        eNorm_le_iff_norm_le.2 (hs.trans (Real.le_norm_self _))) hlim
+    simpa using (ENNReal.Tendsto.pow (n := 2) h).congr fun k ↦ eLpNorm_two_sq_eq_lintegral
+      ((hmω k).sub (hm₀.comp measurable_prodMk_right)).aestronglyMeasurable
+  have h := hW.tendstoInMeasure_isItoIntegral_of_energy (l := l) (fun k ↦ (hI k).sub hI₀) t
+    fun δ hδ ↦ tendsto_measure_ge_of_ae_tendsto_zero (.of_forall fun k ↦
+      (((hm k).sub hm₀).eNorm.pow_const 2).lintegral_prod_left'.aemeasurable) henergy hδ.ne'
+  simpa using h.add (tendstoInMeasure_const (I₀ t))
 
 end TauCeti.Probability
