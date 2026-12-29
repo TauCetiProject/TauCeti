@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Distinguished
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Map
 
 import TauCeti.Algebra.Algebra.Hom
+import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Normed.Unbundled.RingSeminorm.UnitClosedBall
 import TauCeti.RingTheory.AdicCompletion.Basic
@@ -318,9 +319,11 @@ theorem exists_sub_toIntervalRing_mem_span
       exact ⟨l, dist_eq_norm b (l : B) ▸ hl.le, fun h ↦ absurd h hn.ne'⟩
   choose l hl hl0 using happrox
   have hdiff (n : ℕ) : ‖l (n + 1) - l n‖ ≤ c ^ (n + 1) := by
-    rw [← Completion.norm_coe, Completion.coe_sub, ← sub_sub_sub_cancel_left _ _ b]
-    exact (IsUltrametricDist.norm_sub_le_max _ _).trans
-      (max_le (hl n) ((hl (n + 1)).trans (pow_le_pow_of_le_one hc.1.le hc.2.le (by omega))))
+    rw [← Completion.norm_coe, Completion.coe_sub]
+    refine (IsUltrametricDist.norm_sub_le_max_norm_sub _ b _).trans (max_le ?_ ?_) <;>
+      rw [norm_sub_rev]
+    · exact (hl (n + 1)).trans (pow_le_pow_of_le_one hc.1.le hc.2.le (n + 1).le_succ)
+    · exact hl n
   obtain ⟨v, m, hvm⟩ := h.exists_limit (hA' := hA') hA'' hq hρ (hl0 0 rfl) hdiff
   refine ⟨v, (h.isDistinguished.isClosed_span_toIntervalRing hpow hπ hc hr hs hA').closure_subset
     (Metric.mem_closure_iff.2 fun ε hε ↦ ?_)⟩
@@ -437,12 +440,10 @@ private theorem exists_pow_mul_eq_quotientToIntervalRingQuotient
     ∃ (n : ℕ) (w : W A' ⧸ span {ξ}),
       algebraMap O _ π ^ n * b = quotientToIntervalRingQuotient hpow hπ hc hr hs hA' ξ w := by
   obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective b
-  have hlim := (tendsto_pow_atTop_nhds_zero_of_lt_one hc.1.le hc.2).mul_const ‖b‖
-  rw [zero_mul] at hlim
-  obtain ⟨n, hn⟩ := (hlim.eventually_le_const hc.1).exists
+  obtain ⟨n, hn⟩ := exists_mul_pow_lt ‖b‖ hc.2 hc.1
   obtain ⟨w, hw⟩ := h.exists_quotientToIntervalRingQuotient_eq hA' hA'' hq
     (b := algebraMap O B π ^ n * b) (n := 0)
-    (by rwa [norm_algebraMap_self_pow_mul_intervalRing, zero_add, pow_one])
+    (by rw [norm_algebraMap_self_pow_mul_intervalRing, mul_comm, zero_add, pow_one]; exact hn.le)
   exact ⟨n, _, by rw [hw, map_mul, map_pow, Ideal.Quotient.mk_algebraMap]⟩
 
 variable (hpow hπ hc hr hs hA') in

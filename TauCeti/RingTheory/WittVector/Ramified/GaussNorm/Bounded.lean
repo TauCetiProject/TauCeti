@@ -8,6 +8,8 @@ module
 public import TauCeti.RingTheory.WittVector.Ramified.GaussNorm.PowMul
 public import Mathlib.RingTheory.Localization.Away.Basic
 
+import TauCeti.Algebra.Order.Archimedean.Basic
+
 /-!
 # Bounded ramified Witt vectors
 
@@ -479,17 +481,14 @@ theorem exists_boundedTeichmuller_pow_mul_eq_mapBounded (hB' : ∀ a, f a < 1 �
   obtain ⟨M, hM⟩ := (mem_boundedSubalgebra_iff_exists ..).1 x.property
   have h1 : f 1 ≤ 1 := by simpa using hO 1
   have hM0 : 0 ≤ M := by simpa using (apply_nonneg f _).trans (hM 0)
-  -- choose `k` with `f(ϖ) ^ k M < 1`; then all coordinates of `[ϖ] ^ k x` lie in `A⁺`
-  obtain ⟨k, hk⟩ := exists_pow_lt_of_lt_one (inv_pos.2 (by positivity : 0 < M + 1)) hϖ
-  have hlt : f ϖ ^ k * M < 1 := by
-    rw [← one_div, lt_div_iff₀ (by positivity)] at hk
-    exact (mul_le_mul_of_nonneg_left (by linarith) (by positivity)).trans_lt hk
+  -- choose `k` with `M f(ϖ) ^ k < 1`; then all coordinates of `[ϖ] ^ k x` lie in `A⁺`
+  obtain ⟨k, hk⟩ := exists_mul_pow_lt M hϖ zero_lt_one
   have hcoeff (n : ℕ) : f ((ϖ ^ k) ^ q ^ n * (x : W A).coeff n) < 1 := by
     calc _ ≤ (f ϖ ^ k) ^ q ^ n * M ^ q ^ n := by
           grw [map_mul_le_mul, map_pow_le_pow' h1, map_pow_le_pow' h1, hM n]
       _ < 1 := by
-          rw [← mul_pow]
-          exact pow_lt_one₀ (by positivity) hlt (pow_ne_zero n Nat.card_pos.ne')
+          rw [← mul_pow, mul_comm]
+          exact pow_lt_one₀ (by positivity) hk (pow_ne_zero n Nat.card_pos.ne')
   refine ⟨k, mk fun n ↦ ⟨_, hB' _ (hcoeff n)⟩, Subtype.ext ?_⟩
   ext n
   simp [← map_pow, coeff_teichmuller_mul]
