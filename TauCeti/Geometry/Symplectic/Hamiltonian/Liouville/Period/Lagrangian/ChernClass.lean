@@ -12,7 +12,7 @@ import TauCeti.Topology.Sets.OpenCover
 /-!
 # The Chern class of a regular Lagrangian torus fibration
 
-Let `σ` be a symplectic form on a boundaryless manifold `M`, let `π : M → B` be a regular
+Let `σ` be a symplectic form on `M` with boundaryless model `I`, let `π : M → B` be a regular
 Lagrangian torus fibration (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`)
 with period lattice `Λ_b ⊆ T*_b B`, and let `Ω¹/Λ` be the sheaf of smooth one-forms on `B` modulo
 `Λ`, the sheaf of smooth sections of the torus bundle `T*B/Λ`
@@ -151,7 +151,7 @@ variable {E H M H' : Type*} {F : Type v} {B : Type u}
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H']
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
   {σ : SmoothTwoForm I M} {hσ : σ.IsNondegenerate} {π : M → B}
-  [T2Space M] [BoundarylessManifold I M] [I.Boundaryless] [T2Space B] [BoundarylessManifold J B]
+  [T2Space M] [I.Boundaryless] [T2Space B]
   (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed)
 
 /-! ### The torsor cocycle of smooth local sections -/
@@ -452,7 +452,7 @@ variable {E H M H' : Type*} {F : Type} {B : Type}
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H']
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
   {σ : SmoothTwoForm I M} {hσ : σ.IsNondegenerate} {π : M → B}
-  [T2Space M] [BoundarylessManifold I M] [I.Boundaryless] [T2Space B] [BoundarylessManifold J B]
+  [T2Space M] [I.Boundaryless] [T2Space B]
   [ParacompactSpace B] (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed)
 
 /-- **The Chern class** of a regular Lagrangian torus fibration `π` over a paracompact base, in

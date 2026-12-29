@@ -12,7 +12,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 /-!
 # Sections of a regular Lagrangian torus fibration and one-forms on its base
 
-Let `σ` be a symplectic form on a boundaryless manifold `M` and let `π : M → B` be a regular
+Let `σ` be a symplectic form on `M` with boundaryless model `I` and let `π : M → B` be a regular
 Lagrangian torus fibration (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`)
 with period lattice `Λ_b ⊆ T*_b B`. Fix a smooth section `s` of `π` and its section map
 `Φ_s : T*B → M`, `Φ_s(ξ) = (-ξ) • s(b)` (`IsLagrangianTorusFibration.sectionMap`). This file
@@ -110,7 +110,7 @@ variable {E H M F H' B : Type*}
 
 namespace IsLagrangianTorusFibration
 
-variable [T2Space M] [BoundarylessManifold I M] [I.Boundaryless] [T2Space B]
+variable [T2Space M] [I.Boundaryless] [T2Space B]
   (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed) {s : B → M}
   (hs : ∀ b, π (s b) = b)
 
@@ -167,8 +167,6 @@ theorem sectionMapGraph_sectionMapGraph (α β : SmoothForm J B ℝ 1) :
       h.sectionMapGraph hσc hs (β + α) :=
   funext fun b ↦ (h.sectionMap_sectionMapGraph hσc hs α b _).trans <| by
     rw [sectionMapGraph_apply, map_add, ContMDiffSection.coe_add, Pi.add_apply]
-
-variable [BoundarylessManifold J B]
 
 /-- **The section moved by a smooth one-form is smooth** when `s` is. -/
 theorem contMDiff_sectionMapGraph (hsm : ContMDiff J I ∞ s) (α : SmoothForm J B ℝ 1) :

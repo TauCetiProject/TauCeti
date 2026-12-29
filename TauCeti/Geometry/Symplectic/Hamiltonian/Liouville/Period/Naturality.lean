@@ -70,13 +70,13 @@ namespace TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration
 variable {E H M F H' B E₂ H₂ M₂ : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  [T2Space M] [BoundarylessManifold I M] [I.Boundaryless]
+  [T2Space M] [I.Boundaryless]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H']
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
   [T2Space B]
   [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [FiniteDimensional ℝ E₂] [TopologicalSpace H₂]
   {I₂ : ModelWithCorners ℝ E₂ H₂} [TopologicalSpace M₂] [ChartedSpace H₂ M₂] [IsManifold I₂ ∞ M₂]
-  [T2Space M₂] [BoundarylessManifold I₂ M₂] [I₂.Boundaryless]
+  [T2Space M₂] [I₂.Boundaryless]
   {σ : SmoothTwoForm I M} {hσ : σ.IsNondegenerate} {π : M → B}
   {σ₂ : SmoothTwoForm I₂ M₂} {hσ₂ : σ₂.IsNondegenerate}
   (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed) (hσ₂c : σ₂.IsClosed)

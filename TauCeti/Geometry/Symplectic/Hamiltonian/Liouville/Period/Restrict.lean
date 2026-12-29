@@ -19,7 +19,7 @@ import TauCeti.Topology.Connected.Basic
 /-!
 # Restricting a regular Lagrangian torus fibration to an open subset of the base
 
-Let `σ` be a nondegenerate two-form on a boundaryless manifold `M` and let `π : M → B` be a regular
+Let `σ` be a nondegenerate two-form on `M` with boundaryless model `I` and `π : M → B` be a regular
 Lagrangian torus fibration (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`).
 Over an open subset `V` of the base, the restriction `π⁻¹(V) → V` of `π`, with the restriction of
 `σ` to the open set `π⁻¹(V)`, is again a regular Lagrangian torus fibration
@@ -155,7 +155,7 @@ theorem contMDiff_restrictSection (hsm : ContMDiffOn J I ∞ s V) (hs : ∀ b �
 
 end RestrictSection
 
-variable [T2Space M] [BoundarylessManifold I M] [T2Space B] (hσc : σ.IsClosed) (V : Opens B)
+variable [T2Space M] [T2Space B] (hσc : σ.IsClosed) (V : Opens B)
 
 /-- **The fibre action of the restriction.** Over an open set `V` of the base, the action of a
 covector `α` at `b ∈ V` on the fibre of the restriction `π⁻¹(V) → V` is the action of `α` on the
@@ -190,7 +190,7 @@ include h hσc in
 /-- **Local Lagrangian sections exist.** Every point `b₀` of the base of a regular Lagrangian torus
 fibration `π` has an open neighbourhood `W` over which `π` has a smooth section `s` pulling `σ` back
 to zero. No global section of `π` is needed. -/
-theorem exists_isOpen_contMDiffOn_section_eval₂_mfderiv_eq_zero [BoundarylessManifold J B]
+theorem exists_isOpen_contMDiffOn_section_eval₂_mfderiv_eq_zero
     (b₀ : B) :
     ∃ W : Set B, IsOpen W ∧ b₀ ∈ W ∧ ∃ s : B → M, ContMDiffOn J I ∞ s W ∧
       (∀ b ∈ W, π (s b) = b) ∧ ∀ b ∈ W, ∀ v w : TangentSpace J b,

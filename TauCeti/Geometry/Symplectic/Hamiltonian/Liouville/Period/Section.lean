@@ -13,9 +13,9 @@ import TauCeti.Geometry.Manifold.MFDeriv.Prod
 /-!
 # The section map of a regular Lagrangian torus fibration
 
-Let `σ` be a symplectic form on a boundaryless manifold `M` and let `π : M → B` be a regular
+Let `σ` be a symplectic form on `M` with boundaryless model `I` and let `π : M → B` be a regular
 Lagrangian torus fibration (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`)
-onto a boundaryless Hausdorff manifold `B` of dimension `n`. Every cotangent space `T*_b B` acts on
+onto a Hausdorff manifold `B` of dimension `n`. Every cotangent space `T*_b B` acts on
 the fibre `π⁻¹(b)` (`IsLagrangianTorusFibration.fiberAction`): a covector `dg_b` acts by the
 time-one map of the Hamiltonian flow of `g ∘ π`. Given a section `s` of `π`, this file studies the
 **section map**
@@ -99,7 +99,7 @@ namespace TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration
 variable {E H M F H' B : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  [T2Space M] [BoundarylessManifold I M] [I.Boundaryless]
+  [T2Space M] [I.Boundaryless]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H']
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
   [T2Space B]
@@ -221,7 +221,7 @@ variable (s) in
 private def coverSection (q : (ι → ℝ) × B) : M :=
   h.hamiltonianFlowActionComp hσc hκ (-q.1) (s q.2)
 
-omit [BoundarylessManifold I M] [FiniteDimensional ℝ F] [IsManifold J ∞ B] [T2Space B] in
+omit [FiniteDimensional ℝ F] [IsManifold J ∞ B] [T2Space B] in
 include hs in
 /-- **The pullback along `(c, x) ↦ (-c) • s x`.** It pulls `σ` back to `s^* σ` plus the form
 `(w, u), (w', u') ↦ w' ⬝ᵥ dκ u - w ⬝ᵥ dκ u'`. -/
@@ -269,14 +269,12 @@ private theorem eval₂_mfderiv_coverSection (hsm : ContMDiff J I ∞ s) (q : (�
     ring
   exact congrArg₂ (· + ·) rfl (e _ _ _ _)
 
-omit [BoundarylessManifold I M] [FiniteDimensional ℝ F] [IsManifold J ∞ B] [T2Space B] in
+omit [FiniteDimensional ℝ F] [IsManifold J ∞ B] [T2Space B] in
 /-- The map `(c, x) ↦ (-c) • s x` is smooth. -/
 private theorem contMDiff_coverSection (hsm : ContMDiff J I ∞ s) :
     ContMDiff (𝓘(ℝ, ι → ℝ).prod J) I ∞ (h.coverSection hσc s hκ) :=
   (h.contMDiff_hamiltonianFlowActionComp_uncurry hσc hκ).comp
     ((contDiff_neg.contMDiff.comp contMDiff_fst).prodMk (hsm.comp contMDiff_snd))
-
-variable [BoundarylessManifold J B]
 
 include hs hκ in
 /-- **The section map is a local diffeomorphism** at the image `∑ j, c_j dκ_j` of every point
@@ -286,6 +284,8 @@ private theorem isLocalDiffeomorphAt_sectionMap_coordinateCover (hsm : ContMDiff
     (hι : Fintype.card ι = finrank ℝ F) :
     IsLocalDiffeomorphAt (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) I ∞ (h.sectionMap hσc hs)
       (coordinateCover J κ q) := by
+  have : BoundarylessManifold J B :=
+    h.isSubmersion.boundarylessManifold_of_surjective (by simp) h.surjective
   have : Nonempty M := ⟨s q.2⟩
   have hΨ := isLocalDiffeomorphAt_coordinateCover hκ hq hι
   have hCS := h.contMDiff_coverSection hσc hκ hsm
@@ -345,6 +345,8 @@ private theorem eval₂_mfderiv_sectionMap_coordinateCover (hsm : ContMDiff J I 
             (mfderiv (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) J TotalSpace.proj (coordinateCover J κ q) V))
           (mfderiv J I s (coordinateCover J κ q).proj
             (mfderiv (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) J TotalSpace.proj (coordinateCover J κ q) W)) := by
+  have : BoundarylessManifold J B :=
+    h.isSubmersion.boundarylessManifold_of_surjective (by simp) h.surjective
   have hΨ := isLocalDiffeomorphAt_coordinateCover hκ hq hι
   have hΦ := h.isLocalDiffeomorphAt_sectionMap_coordinateCover hσc hs hκ hsm hq hι
   -- Every tangent vector at `coordinateCover J κ q` is the image of one at `q`.
@@ -385,7 +387,7 @@ end Coordinates
 
 /-! ### Smoothness and the pullback of the symplectic form -/
 
-omit [FiniteDimensional ℝ E] [T2Space M] [BoundarylessManifold I M] [I.Boundaryless] in
+omit [FiniteDimensional ℝ E] [T2Space M] [I.Boundaryless] in
 include h in
 /-- Every covector `ξ` is `∑ j, c_j dκ_j` at its base point, for smooth coordinates
 `κ : B → ℝⁿ`, `n = dim B`, with bijective differential at the base point of `ξ`. -/
@@ -399,8 +401,6 @@ private theorem exists_coordinateCover_eq_self (ξ : CotangentBundle J B) :
   obtain ⟨c, hc⟩ := CotangentBundle.exists_coordinateCover_eq
     ((hκ ξ.proj).mdifferentiableAt (by simp)) hb ξ.snd
   exact ⟨κ, c, hκ, hb, hc.trans (TotalSpace.eta ξ)⟩
-
-variable [BoundarylessManifold J B]
 
 /-- **The section map of a smooth section is a local diffeomorphism** `T*B → M`. -/
 theorem isLocalDiffeomorph_sectionMap (hsm : ContMDiff J I ∞ s) :

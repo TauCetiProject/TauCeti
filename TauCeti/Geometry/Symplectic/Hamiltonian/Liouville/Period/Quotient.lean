@@ -15,9 +15,9 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Compact
 /-!
 # The period torus bundle `T*B/Λ` of a regular Lagrangian torus fibration
 
-Let `σ` be a symplectic form on a boundaryless manifold `M` and let `π : M → B` be a regular
+Let `σ` be a symplectic form on `M` with boundaryless model `I` and let `π : M → B` be a regular
 Lagrangian torus fibration (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`)
-onto a boundaryless Hausdorff manifold `B` of dimension `n`, with period lattices
+onto a Hausdorff manifold `B` of dimension `n`, with period lattices
 `Λ_b ⊆ T*_b B` (`IsLagrangianTorusFibration.periodLattice`). This file constructs the torus bundle
 `T*B/Λ` of the fibration and identifies `M` with it as soon as `π` has a Lagrangian section. No
 global frame of `Λ` is assumed: the linear monodromy of the fibration may be nontrivial, as it is
@@ -109,7 +109,7 @@ open CotangentBundle
 variable {E H M F H' B : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  [T2Space M] [BoundarylessManifold I M] [I.Boundaryless]
+  [T2Space M] [I.Boundaryless]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H']
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
   [T2Space B]
@@ -129,7 +129,6 @@ declared with the cotangent spaces. -/
 abbrev periodLatticeFamily (b : B) : AddSubgroup (TangentSpace J b →L[ℝ] ℝ) :=
   h.periodLattice hσc b
 
-variable [BoundarylessManifold J B] in
 /-- **The period lattice is a closed lattice family.** Every point of the base of a regular
 Lagrangian torus fibration has an open neighbourhood on which the period lattice is spanned over
 `ℤ` by a frame of one-forms on `B` which are closed there. The forms are `2π dGᵢ`, for a smooth map
@@ -168,14 +167,12 @@ theorem isClosedLatticeFamily_periodLatticeFamily :
   rw [(SmoothForm.isClosed_iff_mextDerivₗ_eq_zero _).1 (isClosed_developingForm _ G i)]
   simp
 
-variable [BoundarylessManifold J B] in
 /-- The period lattice is a smooth lattice family: it is locally spanned by smooth frames of
 one-forms. -/
 theorem isSmoothLatticeFamily_periodLatticeFamily :
     IsSmoothLatticeFamily (Fin (finrank ℝ F)) (h.periodLatticeFamily hσc) :=
   (h.isClosedLatticeFamily_periodLatticeFamily hσc).isSmoothLatticeFamily
 
-variable [BoundarylessManifold J B] in
 /-- **The period torus bundle** `T*B/Λ` of a regular Lagrangian torus fibration: the quotient of
 the cotangent bundle of the base identifying two covectors over the same point that differ by a
 period. It is a symplectic manifold, with the form `TorusBundle.symplecticForm` descended from the
@@ -252,7 +249,7 @@ theorem bijective_torusBundleSectionMap : Bijective (h.torusBundleSectionMap hσ
   ⟨h.injective_torusBundleSectionMap hσc hΛ hΛπ hs,
     h.surjective_torusBundleSectionMap hσc hΛ hΛπ hs⟩
 
-variable [Finite ι] [BoundarylessManifold J B]
+variable [Finite ι]
 
 /-- **For a smooth section, the induced map is a local diffeomorphism** `T*B/Λ → M`: its composite
 with the quotient map, a local diffeomorphism, is the section map, which is one. -/

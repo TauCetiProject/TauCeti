@@ -15,7 +15,7 @@ import TauCeti.Geometry.Manifold.DifferentialForm.Cutoff
 /-!
 # The torsor cocycle and the Lagrangian class of a regular Lagrangian torus fibration
 
-Let `σ` be a symplectic form on a boundaryless manifold `M` and let `π : M → B` be a regular
+Let `σ` be a symplectic form on `M` with boundaryless model `I` and let `π : M → B` be a regular
 Lagrangian torus fibration (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`)
 with period lattice `Λ_b ⊆ T*_b B`. The cotangent space `T*_b B` acts transitively on the fibre
 over `b`, with stabilizer `Λ_b` (`IsLagrangianTorusFibration.fiberAction`), so the fibre is a torsor
@@ -117,7 +117,7 @@ variable {E H M H' : Type*} {F : Type v} {B : Type u}
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H']
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
   {σ : SmoothTwoForm I M} {hσ : σ.IsNondegenerate} {π : M → B}
-  [T2Space M] [BoundarylessManifold I M] [I.Boundaryless] [T2Space B]
+  [T2Space M] [I.Boundaryless] [T2Space B]
   (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed)
 
 /-! ### The difference of two points of a fibre -/
@@ -255,9 +255,9 @@ end FiberVSub
 
 section Local
 
-variable [BoundarylessManifold J B] {V : Opens B} {s : B → M}
+variable {V : Opens B} {s : B → M}
 
-omit [FiniteDimensional ℝ F] [T2Space B] [BoundarylessManifold J B] in
+omit [FiniteDimensional ℝ F] [T2Space B] in
 /-- The zero form on `V` has at `y ∈ V` the value at `y` of the zero form on `B`: it is
 the restriction of the zero form to `V`. -/
 private theorem val_zero_opens {k : ℕ} (y : V) :
@@ -266,7 +266,7 @@ private theorem val_zero_opens {k : ℕ} (y : V) :
     SmoothForm.coe_mpullback_subtype_val_apply]
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [IsManifold J ∞ B] [T2Space M]
-  [BoundarylessManifold I M] [I.Boundaryless] [T2Space B] [BoundarylessManifold J B] in
+  [I.Boundaryless] [T2Space B] in
 /-- The restricted section pulls the restriction of `σ` back as `s` pulls back `σ`. -/
 private theorem eval₂_mfderiv_restrictSection (hs : ∀ b ∈ V, π (s b) = b) (b : V)
     (v w : TangentSpace J b) :
@@ -281,8 +281,8 @@ private theorem eval₂_mfderiv_restrictSection (hs : ∀ b ∈ V, π (s b) = b)
     Manifold.mfderiv_apply_of_subtype_val_comp_eq hcomp,
     Manifold.mfderiv_apply_of_subtype_val_comp_eq hcomp, coe_restrictSection]
 
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [T2Space M] [BoundarylessManifold I M]
-  [I.Boundaryless] [T2Space B] [BoundarylessManifold J B] in
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [T2Space M]
+  [I.Boundaryless] [T2Space B] in
 /-- If `s` pulls `σ` back to zero on `V`, the restricted section pulls the restriction of `σ` back
 to zero. -/
 private theorem mpullback_restrictSection_apply_eq_zero (hsm : ContMDiffOn J I ∞ s V)
@@ -296,8 +296,8 @@ private theorem mpullback_restrictSection_apply_eq_zero (hsm : ContMDiffOn J I �
   rw [SmoothForm.eval₂_mpullback, h.eval₂_mfderiv_restrictSection hs]
   exact (hL b b.property v w).trans (by simp)
 
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [T2Space M] [BoundarylessManifold I M]
-  [I.Boundaryless] [T2Space B] [BoundarylessManifold J B] in
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [T2Space M]
+  [I.Boundaryless] [T2Space B] in
 /-- If `s` pulls `σ` back to zero on `V`, then at a point `b` of `V` the form `sV^* σ - dγV`, for
 the restricted section `sV` and the restriction `γV` of a one-form `γ` on `B`, evaluates as
 `-dγ`. -/
@@ -417,7 +417,6 @@ private theorem exists_eventually_fiberVSub_eq_mk {s' : B → M} (hsm : ContMDif
     h.mpullback_restrictSection_apply_eq_zero hs'm hs' hL', sub_zero]
   exact val_zero_opens (k := 1 + 1) ⟨y, hyV⟩
 
-omit [BoundarylessManifold J B] in
 /-- Over `V`, moving the restricted section by the restriction of a one-form `γ` on `B` is moving
 `s` by `γ`: if `g y = (-γ_y) • s y` on `V`, the section map of the restricted fibration, read in
 `M`, is `g` on `V`. -/
@@ -464,7 +463,6 @@ private theorem contMDiffAt_of_eq_fiberAction (hsm : ContMDiffOn J I ∞ s V)
   rw [h.comp_sectionMapGraph_restrictPreimage_eq hσc hs γ hg] at h1
   exact contMDiffAt_subtype_iff.1 h1
 
-omit [BoundarylessManifold J B] in
 /-- A section at difference `[γ_y]` from `s` near `b` agrees near `b` with `s` moved by `γ`. -/
 private theorem eventuallyEq_of_eventually_fiberVSub_eq_mk (hs : ∀ b ∈ V, π (s b) = b)
     {s' : B → M} (hs' : ∀ b ∈ V, π (s' b) = b) (γ : SmoothForm J B ℝ 1) {b : B} (hb : b ∈ V)
@@ -477,7 +475,6 @@ private theorem eventuallyEq_of_eventually_fiberVSub_eq_mk (hs : ∀ b ∈ V, π
   rw [hg y hyV]
   exact (congrArg Subtype.val ((h.fiberVSub_eq_mk_iff hσc).1 (hy hyV))).symm
 
-omit [BoundarylessManifold J B] in
 /-- The section `s` moved by a one-form `γ` on `B` over `V`: `(-γ_y) • s y` at the points `y` of
 `V`, and `s y` elsewhere. -/
 private def movedSection (hs : ∀ b ∈ V, π (s b) = b) (γ : SmoothForm J B ℝ 1) (y : B) : M :=
@@ -485,7 +482,6 @@ private def movedSection (hs : ∀ b ∈ V, π (s b) = b) (γ : SmoothForm J B �
   if hy : y ∈ V then (h.fiberAction hσc y (-SmoothForm.degreeOneEquiv γ y) ⟨s y, hs y hy⟩ : M)
   else s y
 
-omit [BoundarylessManifold J B] in
 /-- At a point `y` of `V`, the moved section is `(-γ_y) • s y`. -/
 private theorem movedSection_of_mem (hs : ∀ b ∈ V, π (s b) = b) (γ : SmoothForm J B ℝ 1) (y : B)
     (hy : y ∈ V) :
@@ -549,8 +545,6 @@ end Local
 /-! ### The torsor cocycle -/
 
 section Torsor
-
-variable [BoundarylessManifold J B]
 
 include hσc in
 /-- **Two local Lagrangian sections differ by a section of `Z¹/Λ`.** If `s` and `s'` are smooth
@@ -630,7 +624,6 @@ private theorem contMDiffAt_and_eval₂_mfderiv_eq_neg_of_fiberVSub
     mem_closedAtForms_iff_mextDerivₗ.1 hγ.self_of_nhds]
   simp
 
-omit [BoundarylessManifold J B] in
 /-- **Gluing points at prescribed differences.** Let `s i` be sections of `π` over the members of
 a cover `(U i)` of `B`, and `c i y` classes at the points `y` of `U i` whose differences on overlaps
 are those of the sections: `c i y - c k y = s k y -ᵥ s i y`. Then there is a section `s'` of `π`
@@ -825,7 +818,7 @@ end Torsor
 
 section Cohomology
 
-variable [BoundarylessManifold J B] {ι : Type u} {U : ι → Opens (TopCat.of B)} {s : ι → B → M}
+variable {ι : Type u} {U : ι → Opens (TopCat.of B)} {s : ι → B → M}
   (hsm : ∀ i, ContMDiffOn J I ∞ (s i) (U i)) (hs : ∀ i, ∀ b ∈ U i, π (s i b) = b)
   (hL : ∀ i, ∀ b ∈ U i, ∀ v w : TangentSpace J b,
     SmoothBundleForm.eval₂ σ (s i b) (mfderiv J I (s i) b v) (mfderiv J I (s i) b w) = 0)
@@ -877,7 +870,7 @@ end Cohomology
 
 section PrimitiveCocycle
 
-variable [BoundarylessManifold J B] {s : B → M} (hs : ∀ b, π (s b) = b) (hsm : ContMDiff J I ∞ s)
+variable {s : B → M} (hs : ∀ b, π (s b) = b) (hsm : ContMDiff J I ∞ s)
 
 include hs in
 /-- **The Lagrangian class is the obstruction to a Lagrangian section.** Let `s` be a smooth section

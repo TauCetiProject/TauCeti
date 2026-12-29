@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.ShortExact
 /-!
 # The Lagrangian class under the connecting map `H¹(B; Z¹/Λ) → H²(B; Λ)`
 
-Let `σ` be a symplectic form on a boundaryless manifold `M`, let `π : M → B` be a regular
+Let `σ` be a symplectic form on `M` with boundaryless model `I`, let `π : M → B` be a regular
 Lagrangian torus fibration (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`)
 over a paracompact base, with period lattice `Λ_b ⊆ T*_b B`, and let `[t] ∈ H¹(B; Z¹/Λ)` be its
 Lagrangian class (`IsLagrangianTorusFibration.lagrangianClass`), the class of the torsor cocycle
@@ -77,7 +77,7 @@ variable {E H M H' : Type*} {F : Type} {B : Type}
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H']
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
   {σ : SmoothTwoForm I M} {hσ : σ.IsNondegenerate} {π : M → B}
-  [T2Space M] [BoundarylessManifold I M] [I.Boundaryless] [T2Space B] [BoundarylessManifold J B]
+  [T2Space M] [I.Boundaryless] [T2Space B]
   [ParacompactSpace B] (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed)
 
 /-- **The connecting map kills the Lagrangian class of a fibration with a section.** If a regular

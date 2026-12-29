@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Monodromy
 /-!
 # Duistermaat's criterion with the monodromy and the Lagrangian class
 
-Let `σ` be a closed symplectic form on a boundaryless manifold `M`, let `π : M → B` be a regular
+Let `σ` be a closed symplectic form on `M` with boundaryless model `I`, let `π : M → B` be a regular
 Lagrangian torus fibration (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`)
 with period lattice `Λ ⊆ T*B`, and let `p > 0` be the period of the angles. Duistermaat identified
 the obstructions to action–angle coordinates on `M`: the **linear monodromy**
@@ -86,10 +86,10 @@ open CotangentBundle
 variable {E H M F H' B : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  [T2Space M] [BoundarylessManifold I M] [I.Boundaryless]
+  [T2Space M] [I.Boundaryless]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H']
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
-  [T2Space B] [BoundarylessManifold J B]
+  [T2Space B]
   {σ : SmoothTwoForm I M} {hσ : σ.IsNondegenerate} {π : M → B}
   (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed)
   {ι : Type*} [Fintype ι] [DecidableEq ι] (p : ℝ) [Fact (0 < p)]

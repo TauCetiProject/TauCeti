@@ -14,7 +14,7 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.LiouvilleArnold.Torus
 /-!
 # The period lattice of a regular Lagrangian torus fibration
 
-Let `σ` be a symplectic form on a boundaryless manifold `M` and let `π : M → B` be a regular
+Let `σ` be a symplectic form on `M` with boundaryless model `I` and let `π : M → B` be a regular
 Lagrangian torus fibration (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`)
 onto a Hausdorff manifold `B` of dimension `n`. This file constructs the action of the cotangent
 space `T*_b B` on the fibre `π⁻¹(b)` and its stabilizer, the **period lattice** `Λ_b ⊆ T*_b B`.
@@ -51,6 +51,10 @@ subgroup (`IsLagrangianTorusFibration.discreteTopology_periodLattice`) spanning 
 (`IsLagrangianTorusFibration.finrank_periodLattice`), and the orbit map through any point of the
 fibre descends to a homeomorphism `T*_b B / Λ_b ≃ₜ π⁻¹(b)`
 (`IsLagrangianTorusFibration.quotientPeriodLatticeHomeomorph`).
+
+The Hamiltonian flow action uses a boundaryless model `I`, which makes every point of `M`
+interior. The base `B` is also boundaryless because `π` is a surjective submersion. Its model
+`J` need not be boundaryless.
 
 The proofs transport the corresponding facts for the Hamiltonian flow action of coordinates
 `κ ∘ π` near the fibre (`IsLagrangianTorusFibration.exists_coordinates`), in which the vector `v`
@@ -281,7 +285,7 @@ end Coordinates
 
 section FiberAction
 
-variable [FiniteDimensional ℝ E] [T2Space M] [BoundarylessManifold I M] [I.Boundaryless]
+variable [FiniteDimensional ℝ E] [T2Space M] [I.Boundaryless]
   [FiniteDimensional ℝ F] [IsManifold J ∞ B] [T2Space B]
   (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed) (b : B)
 

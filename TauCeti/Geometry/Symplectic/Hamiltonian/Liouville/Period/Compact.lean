@@ -13,7 +13,7 @@ import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 /-!
 # No global action coordinates over a compact base
 
-Let `σ` be a symplectic form on a boundaryless manifold `M` and let `π : M → B` be a regular
+Let `σ` be a symplectic form on `M` with boundaryless model `I` and let `π : M → B` be a regular
 Lagrangian torus fibration (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`)
 onto a Hausdorff manifold `B` of dimension `n`, with period lattice `Λ_b ⊆ T*_b B`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration.periodLattice`).
@@ -27,14 +27,13 @@ covectors whose integer span contains `Λ_b` are linearly independent
 (`IsLagrangianTorusFibration.linearIndependent_of_periodLattice_le_closure`). In particular none
 of them vanishes, so an action coordinate has no critical point
 (`IsLagrangianTorusFibration.mvfderiv_ne_zero_of_periodLattice_le_closure`), and no local maximum
-or minimum on a boundaryless base
-(`IsLagrangianTorusFibration.not_isLocalExtr_of_periodLattice_le_closure`).
+or minimum (`IsLagrangianTorusFibration.not_isLocalExtr_of_periodLattice_le_closure`). All
+points of the base are interior because the projection is a surjective submersion from a
+boundaryless manifold.
 
-Every function on a nonempty compact boundaryless manifold has a critical point in the sense of
-`TauCeti.criticalPoints` (`TauCeti.criticalPoints_nonempty`): a point where it attains its
-minimum if it is continuous, and otherwise a point where it is not differentiable, at which its
-`mfderiv` is zero by convention. Hence **a regular Lagrangian torus fibration over a nonempty
-compact boundaryless base of positive dimension has no global action coordinates**
+An action coordinate is continuous since its differential never vanishes. On a nonempty compact
+base it would attain a minimum. Hence **a regular Lagrangian torus fibration over a nonempty
+compact base of positive dimension has no global action coordinates**
 (`IsLagrangianTorusFibration.not_forall_periodLattice_le_closure_of_compactSpace`): its
 period lattice is never spanned over `ℤ` by the differentials of at most `dim B` functions,
 although it is spanned locally by the differentials of local action coordinates.
@@ -75,7 +74,7 @@ namespace TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration
 variable {E H M F H' B : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  [T2Space M] [BoundarylessManifold I M] [I.Boundaryless]
+  [T2Space M] [I.Boundaryless]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H']
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
   [T2Space B]
@@ -111,31 +110,37 @@ theorem mvfderiv_ne_zero_of_periodLattice_le_closure {b : B}
     mvfderiv J (fun y ↦ a y i) b ≠ 0 :=
   (h.linearIndependent_of_periodLattice_le_closure hσc hcard ha).ne_zero i
 
-/-- **Action coordinates have no local extrema.** On a boundaryless base, if the period lattice
+/-- **Action coordinates have no local extrema.** If the period lattice
 `Λ_b` lies in the integer span of the differentials at `b` of at most `dim B` functions `a i`, then
 no `a i` has a local maximum or minimum at `b`. -/
-theorem not_isLocalExtr_of_periodLattice_le_closure [J.Boundaryless] {b : B}
+theorem not_isLocalExtr_of_periodLattice_le_closure {b : B}
     (hcard : Fintype.card ι ≤ finrank ℝ F)
     (ha : h.periodLattice hσc b ≤
       AddSubgroup.closure (range fun i ↦ mvfderiv J (fun y ↦ a y i) b)) (i : ι) :
-    ¬ IsLocalExtr (fun y ↦ a y i) b := fun hextr ↦
-  h.mvfderiv_ne_zero_of_periodLattice_le_closure hσc hcard ha i
-    (mem_criticalPoints.1
-      (hextr.mem_criticalPoints (I := J) BoundarylessManifold.isInteriorPoint))
+    ¬ IsLocalExtr (fun y ↦ a y i) b := by
+  have : BoundarylessManifold J B :=
+    h.isSubmersion.boundarylessManifold_of_surjective (by simp) h.surjective
+  exact (isRegularPoint_iff_mvfderiv_ne_zero.2
+    (h.mvfderiv_ne_zero_of_periodLattice_le_closure hσc hcard ha i)).not_isLocalExtr
+      BoundarylessManifold.isInteriorPoint
 
 /-- **No global action coordinates over a compact base.** Let `π : M → B` be a regular Lagrangian
-torus fibration over a nonempty compact boundaryless manifold `B`. Then no functions `a i`, at least
+torus fibration over a nonempty compact manifold `B`. Then no functions `a i`, at least
 one and at most `dim B` of them, have differentials whose integer span contains the period lattice
 at every point of `B`. So the period lattice of such a fibration is never spanned over `ℤ` by the
 differentials of at most `dim B` functions. -/
-theorem not_forall_periodLattice_le_closure_of_compactSpace [J.Boundaryless] [CompactSpace B]
+theorem not_forall_periodLattice_le_closure_of_compactSpace [CompactSpace B]
     [Nonempty B] [Nonempty ι] (hcard : Fintype.card ι ≤ finrank ℝ F) :
     ¬ ∀ b, h.periodLattice hσc b ≤
       AddSubgroup.closure (range fun i ↦ mvfderiv J (fun y ↦ a y i) b) := fun hall ↦ by
   obtain ⟨i⟩ := ‹Nonempty ι›
-  obtain ⟨b, hb⟩ := criticalPoints_nonempty (I := J) (f := fun y ↦ a y i)
-  exact h.mvfderiv_ne_zero_of_periodLattice_le_closure hσc hcard (hall b) i
-    (mem_criticalPoints.1 hb)
+  have hc : Continuous fun b ↦ a b i := continuous_iff_continuousAt.2 fun b ↦
+    (isRegularPoint_iff_mvfderiv_ne_zero.2
+      (h.mvfderiv_ne_zero_of_periodLattice_le_closure hσc hcard (hall b) i)).mdifferentiableAt
+      |>.continuousAt
+  obtain ⟨b, -, hb⟩ := isCompact_univ.exists_isMinOn univ_nonempty hc.continuousOn
+  exact h.not_isLocalExtr_of_periodLattice_le_closure hσc hcard (hall b) i
+    (.inl (hb.isLocalMin Filter.univ_mem))
 
 end TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration
 

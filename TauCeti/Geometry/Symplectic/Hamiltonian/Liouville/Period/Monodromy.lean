@@ -17,9 +17,9 @@ import TauCeti.Geometry.Manifold.VectorBundle.FrameTrivialization
 /-!
 # The linear monodromy of the period lattice
 
-Let `σ` be a symplectic form on a boundaryless manifold `M` and let `π : M → B` be a regular
+Let `σ` be a symplectic form on `M` with boundaryless model `I` and let `π : M → B` be a regular
 Lagrangian torus fibration (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`)
-onto a boundaryless Hausdorff manifold `B` of dimension `n`, with period lattices
+onto a Hausdorff manifold `B` of dimension `n`, with period lattices
 `Λ_b ⊆ T*_b B` (`IsLagrangianTorusFibration.periodLattice`). The covectors lying in the period
 lattices form the **period lattice bundle** `Λ ⊆ T*B`, the domain of `TauCeti.latticeProj` for
 the family `b ↦ Λ_b`; its fibrewise quotient `T*B/Λ` is the torus bundle associated with the
@@ -80,7 +80,7 @@ namespace TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration
 variable {E H M F H' B : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  [T2Space M] [BoundarylessManifold I M] [I.Boundaryless]
+  [T2Space M] [I.Boundaryless]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H']
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
   [T2Space B]
@@ -92,7 +92,7 @@ variable (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed)
 in the period lattices of a regular Lagrangian torus fibration form a covering space of `B`:
 near every point, the integer coordinates in the frame `2π da₁, …, 2π daₙ` of local action
 coordinates `a` identify it with the product of a neighbourhood and `ℤⁿ`. -/
-theorem isCoveringMap_latticeProj_periodLattice [BoundarylessManifold J B] :
+theorem isCoveringMap_latticeProj_periodLattice :
     IsCoveringMap (latticeProj (F →L[ℝ] ℝ) (E := fun b : B ↦ TangentSpace J b →L[ℝ] ℝ)
       (h.periodLattice hσc)) := by
   refine isCoveringMap_latticeProj _ (ι := Fin (finrank ℝ F))
@@ -161,7 +161,7 @@ theorem latticeMonodromyHom_fromPath_eq_one_of_periodLattice_eq_closure_mvfderiv
 /-- **Continuous sections of periods are locally exact.** A continuous covector field `s` on the
 base of a regular Lagrangian torus fibration whose values are periods is, near every point, the
 differential of a smooth function. -/
-theorem exists_contMDiffOn_eq_mvfderiv_of_continuous [BoundarylessManifold J B]
+theorem exists_contMDiffOn_eq_mvfderiv_of_continuous
     {s : ∀ b, TangentSpace J b →L[ℝ] ℝ}
     (hs : Continuous fun b ↦ TotalSpace.mk' (F →L[ℝ] ℝ)
       (E := fun b : B ↦ TangentSpace J b →L[ℝ] ℝ) b (s b))
@@ -213,7 +213,7 @@ regular Lagrangian torus fibration be connected, and let its linear monodromy at
 trivial. Then there are closed one-forms `α_1, …, α_n` on `B`, `n = dim B`, forming a smooth frame
 of `T*B`, which span the period lattice over `ℤ` at every point:
 `Λ_b = ℤ α_1(b) + ⋯ + ℤ α_n(b)`. -/
-theorem exists_periodLattice_eq_closure_of_latticeMonodromyHom_eq_one [BoundarylessManifold J B]
+theorem exists_periodLattice_eq_closure_of_latticeMonodromyHom_eq_one
     [PreconnectedSpace B]
     (hL : IsCoveringMap (latticeProj (F →L[ℝ] ℝ) (E := fun b : B ↦ TangentSpace J b →L[ℝ] ℝ)
       (h.periodLattice hσc))) {x : B} (hx : latticeMonodromyHom hL x = 1) :
@@ -268,7 +268,7 @@ theorem exists_periodLattice_eq_closure_of_latticeMonodromyHom_eq_one [Boundaryl
 connected base, the linear monodromy of a regular Lagrangian torus fibration at a point is trivial
 if and only if there are closed one-forms `α_1, …, α_n`, `n = dim B`, forming a smooth frame of
 `T*B` and spanning the period lattice over `ℤ` at every point. -/
-theorem latticeMonodromyHom_eq_one_iff_exists_periodLattice_eq_closure [BoundarylessManifold J B]
+theorem latticeMonodromyHom_eq_one_iff_exists_periodLattice_eq_closure
     [PreconnectedSpace B]
     (hL : IsCoveringMap (latticeProj (F →L[ℝ] ℝ) (E := fun b : B ↦ TangentSpace J b →L[ℝ] ℝ)
       (h.periodLattice hσc))) (x : B) :

@@ -24,7 +24,7 @@ import TauCeti.Topology.Algebra.Module.Matrix
 /-!
 # Action–angle coordinates: Duistermaat's criterion and uniqueness
 
-Let `σ` be a symplectic form on a boundaryless manifold `M`, let `π : M → B` be a regular
+Let `σ` be a symplectic form on `M` with boundaryless model `I`, let `π : M → B` be a regular
 Lagrangian torus fibration (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`)
 and let `p > 0`. **Global action–angle coordinates** are an injective local diffeomorphism
 
@@ -148,7 +148,7 @@ open CotangentBundle
 variable {E H M F H' B : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  [T2Space M] [BoundarylessManifold I M] [I.Boundaryless]
+  [T2Space M] [I.Boundaryless]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H']
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
   [T2Space B]
@@ -168,7 +168,7 @@ namespace IsLagrangianTorusFibration
 
 /-! ### The fibre action in action–angle coordinates -/
 
-omit [FiniteDimensional ℝ E] [T2Space M] [BoundarylessManifold I M] [I.Boundaryless]
+omit [FiniteDimensional ℝ E] [T2Space M] [I.Boundaryless]
   [FiniteDimensional ℝ F] [IsManifold J ∞ B] [T2Space B] [DecidableEq ι] in
 include hΦσ in
 /-- The pullback of the closed canonical form is closed. -/
@@ -337,8 +337,6 @@ private theorem exists_actionAngle_of_periodLattice_eq (hσc : σ.IsClosed)
             (CotangentBundle.symplecticForm (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
               (ι → AddCircle p)) = σ ∧
         ∀ y, torusActions p (Φ y) = a (π y) := by
-  have : BoundarylessManifold J B :=
-    h.isSubmersion.boundarylessManifold_of_surjective (by simp) h.surjective
   -- The exact frame `α_j = p • da_j` of the developing map spans the period lattice.
   set a' : C^∞⟮J, B; 𝓘(ℝ, ι → ℝ), ι → ℝ⟯ := ⟨a, ha.contMDiff⟩
   have hα := isLocalFrameOn_developingForm (Fact.out : 0 < p).ne' (a := a') fun b ↦
@@ -419,8 +417,6 @@ theorem exists_injective_actionAngle_iff (hι : Fintype.card ι = Module.finrank
       fun b ↦ h.periodLattice_eq_closure_of_actionAngle p hσc hΦ hΦσ hΦa b hΦi.injOn, s, hsm,
       fun b ↦ (hs b).1, hsσ⟩
   · rintro ⟨ha, hinj, hΛ, s, hsm, hs, hsσ⟩
-    have : BoundarylessManifold J B :=
-      h.isSubmersion.boundarylessManifold_of_surjective (by simp) h.surjective
     -- The exact frame `α_j = p • da_j` spans the period lattice.
     let α : ι → SmoothForm J B ℝ 1 := CotangentBundle.developingForm p ⟨a, ha⟩
     have hα (j : ι) (b : B) (v : TangentSpace J b) :
@@ -456,7 +452,7 @@ variable {a' : B → ι → ℝ}
 
 include hΦ'σ hΦ'a
 
-omit [FiniteDimensional ℝ E] [T2Space M] [BoundarylessManifold I M] [I.Boundaryless]
+omit [FiniteDimensional ℝ E] [T2Space M] [I.Boundaryless]
   [FiniteDimensional ℝ F] [T2Space B] in
 /-- Along a Lagrangian section `s` of `π`, the angles `θ` of `Φ' ∘ s` and the actions `a'` satisfy
 `dθ(v) ⬝ᵥ da'(w) = dθ(w) ⬝ᵥ da'(v)`, since `(Φ' ∘ s)^* ω = s^* σ = 0`. -/
@@ -493,7 +489,7 @@ private theorem mfderiv_proj_dotProduct_comm_of_lagrangian {s : B → M}
       u).symm.trans (congrArg (fun f ↦ mfderiv J 𝓘(ℝ, ι → ℝ) f b u) hIΨ)
   rwa [Function.comp_apply, hproj, hproj, hI, hI] at h0
 
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [BoundarylessManifold I M]
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
 include h hΦσ hΦa
 
 /-- **The actions of two charts differ by `GL(ι, ℤ)` to first order.** If both symplectic local

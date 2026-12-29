@@ -14,9 +14,9 @@ import TauCeti.Geometry.Manifold.RegularValue.Section
 /-!
 # Action coordinates on the base of a regular Lagrangian torus fibration
 
-Let `σ` be a symplectic form on a boundaryless manifold `M` and let `π : M → B` be a regular
+Let `σ` be a symplectic form on `M` with boundaryless model `I` and let `π : M → B` be a regular
 Lagrangian torus fibration (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`)
-onto a boundaryless Hausdorff manifold `B` of dimension `n`, with period lattices
+onto a Hausdorff manifold `B` of dimension `n`, with period lattices
 `Λ_b ⊆ T*_b B` (`IsLagrangianTorusFibration.periodLattice`). This file proves that every point
 `b₀` of `B` has an open neighbourhood `V` and
 **action coordinates** `a = (a₁, …, aₙ) : B → ℝⁿ`, injective on `V` and a local diffeomorphism at
@@ -63,7 +63,7 @@ namespace TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration
 variable {E H M F H' B : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  [T2Space M] [BoundarylessManifold I M] [I.Boundaryless]
+  [T2Space M] [I.Boundaryless]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H']
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
   [T2Space B]
@@ -124,8 +124,6 @@ private theorem periodLattice_eq_closure_mvfderiv_comp {ι : Type*} [Fintype ι]
     (AddSubgroup.mem_closure_range_iff_of_fintype (f := fun i ↦ L (p i))).symm
   simp_rw [L.symm_apply_eq, map_sum, map_zsmul]
 
-variable [BoundarylessManifold J B]
-
 /-- **Local action coordinates on the base of a regular Lagrangian torus fibration.** Every point
 `b₀` of the base has an open neighbourhood `V` and a map `a : B → ℝⁿ`, `n = dim B`, injective on
 `V` and a local diffeomorphism at every point of `V`, such that at every `b ∈ V` the period lattice
@@ -141,6 +139,8 @@ theorem exists_periodLattice_eq_closure_mvfderiv (b₀ : B) :
       ∀ b ∈ V, h.periodLattice hσc b =
         AddSubgroup.closure
           (range fun i ↦ ((2 * Real.pi) • mvfderiv J (fun c ↦ a c i) b : F →L[ℝ] ℝ)) := by
+  have : BoundarylessManifold J B :=
+    h.isSubmersion.boundarylessManifold_of_surjective (by simp) h.surjective
   obtain ⟨x₀, hx₀⟩ := (h.isConnected_preimage_singleton b₀).nonempty
   have : Nonempty M := ⟨x₀⟩
   have hπx₀ : π x₀ = b₀ := by simpa only [mem_preimage, mem_singleton_iff] using hx₀

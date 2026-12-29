@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LatticeQuotient.Actio
 /-!
 # A regular Lagrangian torus fibration with a Lagrangian section is its model `T*B/Λ`
 
-Let `σ` be a symplectic form on a boundaryless manifold `M` and let `π : M → B` be a regular
+Let `σ` be a symplectic form on `M` with boundaryless model `I` and let `π : M → B` be a regular
 Lagrangian torus fibration (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`)
 with period lattice `Λ_b ⊆ T*_b B` (`IsLagrangianTorusFibration.periodLattice`). Suppose that the
 period lattice is spanned at every point by a global frame `α_1, …, α_n` of one-forms on `B`:
@@ -103,7 +103,7 @@ open CotangentBundle CotangentBundle.LatticeQuotient
 variable {E H M F H' B : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  [T2Space M] [BoundarylessManifold I M] [I.Boundaryless]
+  [T2Space M] [I.Boundaryless]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H']
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
   [T2Space B]
@@ -125,8 +125,6 @@ theorem degreeOneEquiv_mem_periodLattice (i : ι) (b : B) :
     (SmoothForm.degreeOneEquiv (α i) b : F →L[ℝ] ℝ) ∈ h.periodLattice hσc b := by
   rw [hΛ]
   exact AddSubgroup.subset_closure ⟨i, rfl⟩
-
-variable [BoundarylessManifold J B]
 
 include hΛ in
 /-- **The diffeomorphism `T*B/Λ ≃ M` defined by a smooth section** `s` of a regular Lagrangian
@@ -259,6 +257,8 @@ theorem exists_actionAngle_of_lagrangian_section (hsm : ContMDiff J I ∞ s)
               (ι → AddCircle p)) = σ ∧
         (∀ y, torusActions p (Φ y) = a (π y)) ∧
         range Φ = {z | torusActions p z ∈ range a} := by
+  have : BoundarylessManifold J B :=
+    h.isSubmersion.boundarylessManifold_of_surjective (by simp) h.surjective
   set Ψ := h.sectionDiffeomorph hσc hs hα hΛ hsm
   have hΦ : IsLocalDiffeomorph I ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod
       𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) ∞ (actionAngleChart hα p a ∘ Ψ.symm) := fun y ↦
