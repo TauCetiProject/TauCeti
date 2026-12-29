@@ -14,6 +14,8 @@ import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.LaplaceTransform.OneAddSqKernel
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Basic
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
 import TauCeti.Analysis.SpecialFunctions.Erf.Fresnel.Relations
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Erfc
@@ -146,7 +148,12 @@ private theorem rayLaplace_half_add_angle {s : ℝ} (hs : s = 1 ∨ s = -1) {θ 
   generalize cexp (-(s * π / 4 * I)) = c
   linear_combination (-c * (rayLaplace G θ ζ + s * I * rayLaplace F θ ζ)) * hj
 
-/-- `z √(π/2)` is the exponential of `log (πz²/2) / 2`. -/
+/-- The logarithm `L = log (π/2) + 2 log z` of `πz²/2` has imaginary part `2 ph z`. -/
+private theorem im_log_add_two_mul_log (z : ℂ) :
+    (Real.log (π / 2) + 2 * log z : ℂ).im = 2 * arg z := by
+  rw [add_im, ofReal_im, zero_add, ← ofReal_ofNat, im_ofReal_mul, log_im]
+
+/-- For the logarithm `L = log (π/2) + 2 log z` of `πz²/2`, `e^{L/2} = (√π/√2) z`. -/
 private theorem cexp_half_mul_log {z : ℂ} (hz : z ≠ 0) :
     cexp (1 / 2 * (Real.log (π / 2) + 2 * log z)) = √π / √2 * z := by
   have hreal : Real.exp (Real.log (π / 2) / 2) = √π / √2 := by
@@ -155,7 +162,8 @@ private theorem cexp_half_mul_log {z : ℂ} (hz : z ≠ 0) :
   rw [show (1 / 2 * (Real.log (π / 2) + 2 * log z) : ℂ) = Real.log (π / 2) / 2 + log z by ring,
     exp_add, hcomplex, exp_log hz]
 
-/-- For `s = ±1`, `ζ = (√π/2)(1 − si) z` is the exponential of `log (π z² / 2) / 2 − sπi/4`. -/
+/-- For `s = ±1` and the logarithm `L = log (π/2) + 2 log z` of `πz²/2`,
+`e^{L/2 − sπi/4} = (√π/2)(1 − si) z`. -/
 private theorem cexp_half_log_sub {s : ℝ} (hs : s = 1 ∨ s = -1) {z : ℂ} (hz : z ≠ 0) :
     cexp ((Real.log (π / 2) + 2 * log z) / 2 - s * π / 4 * I) = √π * (1 - s * I) / 2 * z := by
   have h2 : (√2 : ℂ) ≠ 0 := ofReal_sqrt_ne_zero two_pos
@@ -182,9 +190,8 @@ private theorem fresnelAuxG_add_mul_fresnelAuxF {s : ℝ} (hs : s = 1 ∨ s = -1
     simpa [mul_div_assoc, sub_eq_add_neg] using
       exp_sign_mul_pi_div_four_mul_I (s := -s) (by simpa [neg_eq_iff_eq_neg, or_comm] using hs)
   have hj : (s * I : ℂ) ^ 2 = -1 := by rcases hs with rfl | rfl <;> simp
-  set L : ℂ := Real.log (π / 2) + 2 * log z with hL
-  have hLim : L.im = 2 * arg z := by
-    rw [hL, add_im, ofReal_im, zero_add, ← ofReal_ofNat, im_ofReal_mul, log_im]
+  set L : ℂ := Real.log (π / 2) + 2 * log z
+  have hLim : L.im = 2 * arg z := im_log_add_two_mul_log z
   -- DLMF 7.5.10
   have hrel : fresnelAuxG z + s * I * fresnelAuxF z =
       (1 + s * I) / 2 * cexp ((√π * (1 - s * I) / 2 * z) ^ 2) *
@@ -209,7 +216,7 @@ private theorem fresnelAuxG_add_mul_fresnelAuxF {s : ℝ} (hs : s = 1 ∨ s = -1
   generalize √π * (1 - s * I) / 2 * z = Z at hΓ ⊢
   generalize rayLaplace (fun t => t ^ ((3 / 2 : ℂ) - 1) / (1 + t ^ 2)) θ L +
     s * I * rayLaplace (fun t => t ^ ((1 / 2 : ℂ) - 1) / (1 + t ^ 2)) θ L = S at hΓ ⊢
-  have hE : cexp (Z ^ 2) * cexp (-Z ^ 2) = 1 := by rw [← exp_add, add_neg_cancel, exp_zero]
+  have hE : cexp (Z ^ 2) * cexp (-Z ^ 2) = 1 := by rw [mul_comm, exp_neg_mul_exp]
   have hc : Complex.erfc Z = cexp (-Z ^ 2) * (1 - s * I) / (π * √2) * S := by
     rw [← mul_right_inj' hπ, ← hΓ, ← hπsq]
     field_simp
@@ -252,7 +259,7 @@ theorem fresnelAuxG_eq_rayLaplace {z : ℂ} (hz : z ≠ 0) {θ : ℝ} (hθ : |θ
 /-- `log (π/2) + 2 log z` is a logarithm of `πz²/2`. -/
 private theorem cexp_log_add_two_mul_log {z : ℂ} (hz : z ≠ 0) :
     cexp (Real.log (π / 2) + 2 * log z) = π * z ^ 2 / 2 := by
-  rw [exp_add, ← ofReal_exp, Real.exp_log (by positivity), two_mul, exp_add, exp_log hz]
+  rw [exp_add, exp_ofReal_log (by positivity), two_mul, exp_add, exp_log hz]
   push_cast
   ring
 
@@ -284,9 +291,7 @@ private theorem eq_mul_integral_of_abs_im_le_re {H : ℂ → ℂ} (hH : Continuo
       (fun w _ => Measurable.aestronglyMeasurable (by fun_prop))
       (fun w (hw : |w.im| ≤ w.re) => ?_) hint (.of_forall fun t => by fun_prop))
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
-    have hre : 0 ≤ (w ^ 2).re := by
-      rw [sq, mul_re]
-      nlinarith [abs_le.1 hw]
+    have hre : 0 ≤ (w ^ 2).re := (sq_re_nonneg_iff ((abs_nonneg _).trans hw)).2 hw
     have hexp : ‖cexp (-(π * w ^ 2 * t / 2))‖ ≤ 1 := by
       rw [norm_exp, Real.exp_le_one_iff, show (-(π * w ^ 2 * t / 2) : ℂ) =
         ((-(π * t / 2) : ℝ) : ℂ) * w ^ 2 by push_cast; ring, re_ofReal_mul]
@@ -358,11 +363,8 @@ private theorem fresnelAuxG_eq_auxLaplace {z : ℂ} (hz : z ≠ 0) {θ : ℝ} (h
   rw [fresnelAuxG_eq_rayLaplace hz hθ h, auxLaplace, Nat.cast_one,
     show (1 / 2 + 1 : ℂ) = 3 / 2 by norm_num]
 
-private theorem im_log_add_two_mul_log (z : ℂ) :
-    (Real.log (π / 2) + 2 * log z : ℂ).im = 2 * arg z := by
-  rw [add_im, ofReal_im, zero_add, ← ofReal_ofNat, im_ofReal_mul, log_im]
-
-/-- The terms of the expansion: `(π√2)⁻¹ Γ(½ + k) (πz²/2)^{−1/2−k} = (πz)⁻¹ (½)_k (πz²/2)^{−k}`. -/
+/-- The terms of the expansion: for the logarithm `L = log (π/2) + 2 log z` of `πz²/2`,
+`(π√2)⁻¹ Γ(½ + k) e^{−(½ + k)L} = (πz)⁻¹ (½)_k (πz²/2)^{−k}`. -/
 private theorem mul_Gamma_mul_cexp_eq {z : ℂ} (hz : z ≠ 0) (k : ℕ) :
     (π * √2 : ℂ)⁻¹ * (Gamma (1 / 2 + k) *
         cexp (-((1 / 2 + k) * (Real.log (π / 2) + 2 * log z)))) =

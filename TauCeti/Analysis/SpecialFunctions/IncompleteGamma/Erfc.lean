@@ -93,28 +93,11 @@ left side is the continuation of `Γ(½, ·)` at the logarithm `2v` of `z²`. -/
 theorem upperIncompleteGammaLog_half_two_mul_eq_erfc (v : ℂ) :
     upperIncompleteGammaLog (1 / 2) (2 * v) =
       (Real.sqrt Real.pi : ℂ) * TauCeti.Complex.erfc (cexp v) := by
-  have hπ : (Real.sqrt Real.pi : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 Real.pi_pos)
-  -- both sides are entire in `v` with the same derivative, and they agree at `v = 0`
-  have hd (u : ℂ) : HasDerivAt (fun u => upperIncompleteGammaLog (1 / 2) (2 * u) -
-      (Real.sqrt Real.pi : ℂ) * TauCeti.Complex.erfc (cexp u)) 0 u := by
-    have h₁ := (hasDerivAt_upperIncompleteGammaLog (1 / 2) (2 * u)).comp u
-      ((hasDerivAt_id u).const_mul 2)
-    have h₂ := ((TauCeti.Complex.hasDerivAt_erfc (cexp u)).comp u (hasDerivAt_exp u)).const_mul
-      (Real.sqrt Real.pi : ℂ)
-    refine (h₁.sub h₂).congr_deriv ?_
-    have he : cexp (1 / 2 * (2 * u) - cexp (2 * u)) = cexp (-cexp u ^ 2) * cexp u := by
-      rw [← exp_add, ← exp_natCast_mul]
-      push_cast
-      ring_nf
-    rw [he]
-    field_simp
-    ring
-  have h := is_const_of_deriv_eq_zero (fun u => (hd u).differentiableAt) (fun u => (hd u).deriv) v 0
-  have h₀ := upperIncompleteGamma_half_sq_eq_erfc (z := 1) (by simp)
-  have h₁ := upperIncompleteGammaLog_ofReal (1 / 2) 0
-  simp only [ofReal_zero, exp_zero] at h₁
-  simp only [mul_zero, exp_zero, h₁, ← h₀, one_pow, sub_self] at h
-  exact sub_eq_zero.1 h
+  have hexp : cexp (1 / 2 * (2 * v)) = cexp v := by ring_nf
+  rw [upperIncompleteGammaLog_eq_Gamma_sub (ne_neg_natCast_of_re_pos (by norm_num)),
+    Gamma_one_half_eq_sqrt, TauCeti.Complex.erfc_def,
+    TauCeti.Complex.erf_eq_mul_tricomiIncompleteGamma, hexp, two_mul v, exp_add, ← sq]
+  ring
 
 /-- The regularized lower Gamma function at shape `½` is `erf(z^{1/2})`, with the principal
 square root, for every complex `z` (DLMF 8.4.1). -/

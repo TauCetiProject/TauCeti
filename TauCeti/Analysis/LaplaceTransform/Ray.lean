@@ -69,7 +69,7 @@ from a function `q` that continues along a ray (the level-one Laplace transform 
   `rayLaplace q θ ζ ∼ ∑ Γ(α_s) c_s exp (-α_s ζ)` as `Re ζ → ∞` in each closed substrip
   `|Im ζ + θ| ≤ π / 2 - δ`.
 * `TauCeti.integrableOn_cexp_neg_mul_smul_ray_cpow`: for `q (t) = t^{α - 1}` with `0 < Re α` the
-  integral converges along every ray.
+  integral converges along the ray of every direction `θ` with `0 < Re (exp (ζ + iθ))`.
 * `TauCeti.rayLaplace_cpow_sub_one`: for `q (t) = t^{α - 1}`, `rayLaplace q θ ζ = Γ(α) e^{-αζ}`
   on the strip of every direction `θ ∈ (-π, π]`.
 
