@@ -162,11 +162,9 @@ include hq
 
 /-- A section over the image of `V` in the quotient is determined by its restriction to `V`. -/
 private theorem mono_appLE [IsIso φ] (hX : X.presheaf.IsSheaf) (he : ⇑φ.base = e) {U : Opens Z}
-    (hVU : V ≤ (Opens.map q.base).obj U) (hU : (U : Set Z) ⊆ q.base '' V) :
+    (hVU : V ≤ (Opens.map q.base).obj U)
+    (hW : ((Opens.map q.base).obj U : Set X) = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V) :
     Mono (q.appLE U V hVU) := by
-  have hW : ((Opens.map q.base).obj U : Set X) = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V :=
-    TopCat.preimage_eq_iUnion_preimage_zpow (isColimitCoforkMapOfIsColimit (forget C) w hq) he hVU
-      hU
   have hres (k : ℤ) : q.c.app (op U) ≫ X.presheaf.map (homOfLE (translate_le hW k)).op =
       q.appLE U V hVU ≫ (aut φ ^ k).asIso.hom.appLE V _ (translate_le_map_aut_zpow he k) := by
     rw [← Hom.appLE_def, Hom.appLE_comp_appLE]
@@ -183,10 +181,8 @@ private theorem mono_appLE [IsIso φ] (hX : X.presheaf.IsSheaf) (he : ⇑φ.base
 quotient: its transports to the translates of `V` glue to an invariant section. -/
 private theorem exists_comp_appLE_eq_id [IsIso φ] (hX : X.presheaf.IsSheaf) (he : ⇑φ.base = e)
     (hV : IsWanderingOpen e V) {U : Opens Z} (hVU : V ≤ (Opens.map q.base).obj U)
-    (hU : (U : Set Z) ⊆ q.base '' V) : ∃ t, t ≫ q.appLE U V hVU = 𝟙 _ := by
-  have hW : ((Opens.map q.base).obj U : Set X) = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V :=
-    TopCat.preimage_eq_iUnion_preimage_zpow (isColimitCoforkMapOfIsColimit (forget C) w hq) he hVU
-      hU
+    (hW : ((Opens.map q.base).obj U : Set X) = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V) :
+    ∃ t, t ≫ q.appLE U V hVU = 𝟙 _ := by
   have hcover := ofArrows_translate_mem hW
   let s := hX.amalgamateOfArrows _ hcover _ fun _ _ _ a b _ ↦
     appLE_aut_zpow_comp_map_eq hX he hV a b
@@ -225,8 +221,12 @@ the nontrivial powers of `φ`, then restriction identifies the sections of `𝒪
 theorem isIso_appLE_of_isWanderingOpen [IsIso φ] (hX : X.presheaf.IsSheaf)
     (he : ⇑φ.base = e) (hV : IsWanderingOpen e V) {U : Opens Z} (hVU : V ≤ (Opens.map q.base).obj U)
     (hU : (U : Set Z) ⊆ q.base '' V) : IsIso (q.appLE U V hVU) := by
-  have := mono_appLE hq hX he hVU hU
-  obtain ⟨t, ht⟩ := exists_comp_appLE_eq_id hq hX he hV hVU hU
+  have hW : ((Opens.map q.base).obj U : Set X) = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V :=
+    e.preimage_eq_iUnion_preimage_zpow
+      (fun _ _ ↦ TopCat.apply_eq_apply_iff_of_isColimit_cyclicQuotient
+        (isColimitCoforkMapOfIsColimit (forget C) w hq) he) hVU hU
+  have := mono_appLE hq hX he hVU hW
+  obtain ⟨t, ht⟩ := exists_comp_appLE_eq_id hq hX he hV hVU hW
   have : IsSplitEpi (q.appLE U V hVU) := .mk' ⟨t, ht⟩
   exact isIso_of_mono_of_isSplitEpi _
 
@@ -236,7 +236,8 @@ private theorem isOpenEmbedding_ofRestrict_comp_base (he : ⇑φ.base = e) (hV :
   have hb := isColimitCoforkMapOfIsColimit (forget C) w hq
   have ho := TopCat.isOpenQuotientMap_of_isColimit_cyclicQuotient hb he
   ho.isOpenMap.isOpenEmbedding_domRestrict ho.continuous.continuousOn V.isOpen
-    (TopCat.injOn_of_disjoint_preimage_zpow hb he
+    (e.injOn_of_disjoint_preimage_zpow
+      (fun _ _ ↦ (TopCat.apply_eq_apply_iff_of_isColimit_cyclicQuotient hb he).mp)
       (e.isWanderingOpen_iff_forall_disjoint_preimage_zpow.mp hV).2)
 
 /-- **Wandering opens are charts of the quotient.** Let `q : X ⟶ Z` be the quotient of `X` by an
@@ -313,7 +314,7 @@ unit of `𝒪_X(W)` with `φ a = a`. Then there is a unit `u` of `𝒪_X(W)` wit
 restricts to `1` on `V`: on the translate `φ⁻ᵏ V` it is `a⁻ᵏ`.
 
 If `q : X ⟶ Z` is a quotient by `φ`, then `W` is the preimage of the image `U` of `V`, by
-`TopCat.preimage_eq_iUnion_preimage_zpow`, and `a` can be the pullback of a function on `U`. -/
+`Homeomorph.preimage_eq_iUnion_preimage_zpow`, and `a` can be the pullback of a function on `U`. -/
 theorem exists_isUnit_appLE_eq_mul_of_isWanderingOpen (hX : X.presheaf.IsSheaf)
     (he : ⇑φ.base = e) (hV : IsWanderingOpen e V) (hW : (W : Set X) = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V)
     (hVW : V ≤ W) (hφW : W ≤ (Opens.map φ.base).obj W) {a : X.presheaf.obj (op W)} (ha : IsUnit a)
@@ -376,7 +377,9 @@ theorem existsUnique_appLE_eq_and_map_eq_of_isWanderingOpen
     (TopCat.isOpenQuotientMap_of_isColimit_cyclicQuotient hb he).isOpenMap _ V.isOpen⟩
   have hVU : V ≤ (Opens.map q.base).obj U := fun x hx ↦ ⟨x, hx, rfl⟩
   obtain rfl : (Opens.map q.base).obj U = W :=
-    Opens.ext ((TopCat.preimage_eq_iUnion_preimage_zpow hb he hVU subset_rfl).trans hW.symm)
+    Opens.ext ((e.preimage_eq_iUnion_preimage_zpow
+      (fun _ _ ↦ TopCat.apply_eq_apply_iff_of_isColimit_cyclicQuotient hb he) hVU subset_rfl).trans
+        hW.symm)
   have := isIso_appLE_of_isWanderingOpen hq hX he hV hVU subset_rfl
   have hbij := ConcreteCategory.bijective_of_isIso (q.appLE U V hVU)
   have hres (t) : X.presheaf.map (homOfLE hVW).op (q.c.app (op U) t) = q.appLE U V hVU t :=

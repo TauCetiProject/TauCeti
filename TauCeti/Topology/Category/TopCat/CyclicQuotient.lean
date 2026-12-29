@@ -24,14 +24,14 @@ quotient. Conversely, it recognizes `q` as such a coequalizer from its topology 
 The homeomorphism is an argument `e : X ≃ₜ X` with `⇑φ = e`, so that the integer powers can be taken
 in the form in which they are known in an application.
 
+The description of the fibres is what `Homeomorph.injOn_of_disjoint_preimage_zpow` and
+`Homeomorph.preimage_eq_iUnion_preimage_zpow` ask for: `q` is injective on wandering opens, and
+the preimage of the image of a set is the union of its translates.
+
 ## Main results
 
 * `TopCat.apply_eq_apply_iff_of_isColimit_cyclicQuotient`: the fibres of `q` are the orbits of `φ`.
 * `TopCat.isOpenQuotientMap_of_isColimit_cyclicQuotient`: `q` is an open quotient map.
-* `TopCat.injOn_of_disjoint_preimage_zpow`: `q` is injective on a set disjoint from its translates
-  by the nonzero powers of `φ`, for instance a wandering open.
-* `TopCat.preimage_eq_iUnion_preimage_zpow`: the preimage of the image of a set is the union of the
-  translates of the set.
 * `TopCat.isColimitCyclicQuotientCoforkOfIsQuotientMap`: conversely, a quotient map
   whose fibres are the orbits of `φ` is a coequalizer of `𝟙 X` and `φ`.
 -/
@@ -76,28 +76,6 @@ theorem isOpenQuotientMap_of_isColimit_cyclicQuotient : IsOpenQuotientMap q := b
   refine hquot.isOpenQuotientMap_of_fibers_eq_orbits (G := Subgroup.zpowers e) fun x y ↦ ?_
   simp only [apply_eq_apply_iff_of_isColimit_cyclicQuotient hq he, MulAction.mem_orbit_zpowers_iff,
     Homeomorph.smul_def]
-
-/-- The projection to the quotient is injective on a set, open or not, that is disjoint from its
-translates by the nonzero powers of `φ`. -/
-theorem injOn_of_disjoint_preimage_zpow {V : Set X}
-    (hV : ∀ k : ℤ, k ≠ 0 → Disjoint (⇑(e ^ k) ⁻¹' V) V) : Set.InjOn q V := by
-  intro x hx y hy hxy
-  obtain ⟨n, rfl⟩ := (apply_eq_apply_iff_of_isColimit_cyclicQuotient hq he).mp hxy
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp
-  · exact (Set.disjoint_left.mp (hV n hn) hx hy).elim
-
-/-- If `U` is the image of `V` in the quotient, the preimage of `U` is the union of the translates
-of `V` by the integer powers of `φ`. -/
-theorem preimage_eq_iUnion_preimage_zpow {V : Set X} {U : Set Z} (hVU : V ⊆ q ⁻¹' U)
-    (hU : U ⊆ q '' V) : q ⁻¹' U = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V := by
-  ext x
-  simp only [Set.mem_iUnion, Set.mem_preimage]
-  refine ⟨fun hx ↦ ?_, fun ⟨k, hk⟩ ↦ ?_⟩
-  · obtain ⟨y, hy, hxy⟩ := hU hx
-    obtain ⟨k, hk⟩ := (apply_eq_apply_iff_of_isColimit_cyclicQuotient hq he).mp hxy
-    exact ⟨k, hk ▸ hy⟩
-  · exact (apply_eq_apply_iff_of_isColimit_cyclicQuotient hq he).mpr ⟨k, rfl⟩ ▸ hVU hk
 
 end OfIsColimit
 

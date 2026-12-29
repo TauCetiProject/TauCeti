@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.Window
 public import TauCeti.Topology.Algebra.ConstMulAction
 
 import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
+import TauCeti.Dynamics.WanderingSet
 import TauCeti.Topology.Maps.IsOpenMap
 
 /-!
@@ -142,29 +143,19 @@ theorem disjoint_preimage_zpow_windowV
     (disjoint_windowV hI hnk).notMem_of_mem_left
       ((frobeniusHomeomorph_zpow_mem_windowV_iff hI k (n - k) v).mp (by simpa using hv)) hv'
 
-/-- **The orbit projection is injective on a wandering set**: on a set meeting none of its
-nontrivial integer Frobenius translates, no two points lie in one orbit. -/
-theorem injOn_quotientMap_of_disjoint_preimage_zpow
-    (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ})) {V : Set (spaY p ϖ)}
-    (hV : ∀ k : ℤ, k ≠ 0 → Disjoint (⇑(frobeniusHomeomorph hI ^ k) ⁻¹' V) V) :
-    Set.InjOn (quotientMap hI) V := by
-  intro v hv w hw hvw
-  obtain ⟨n, hn⟩ := (quotientMap_eq_iff hI v w).mp hvw
-  rcases eq_or_ne n 0 with rfl | hn0
-  · simpa using hn.symm
-  · exact ((hV n hn0).notMem_of_mem_left (by simpa [Set.mem_preimage, hn] using hv) hw).elim
-
 /-- The orbit projection is injective on every `U` window. -/
 theorem injOn_quotientMap_windowU
     (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ})) (n : ℤ) :
     Set.InjOn (quotientMap hI) (Subtype.val ⁻¹' windowU p ϖ n) :=
-  injOn_quotientMap_of_disjoint_preimage_zpow hI fun _ hk ↦ disjoint_preimage_zpow_windowU hI n hk
+  (frobeniusHomeomorph hI).injOn_of_disjoint_preimage_zpow
+    (fun v w ↦ (quotientMap_eq_iff hI v w).mp) fun _ hk ↦ disjoint_preimage_zpow_windowU hI n hk
 
 /-- The orbit projection is injective on every `V` window. -/
 theorem injOn_quotientMap_windowV
     (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ})) (n : ℤ) :
     Set.InjOn (quotientMap hI) (Subtype.val ⁻¹' windowV p ϖ n) :=
-  injOn_quotientMap_of_disjoint_preimage_zpow hI fun _ hk ↦ disjoint_preimage_zpow_windowV hI n hk
+  (frobeniusHomeomorph hI).injOn_of_disjoint_preimage_zpow
+    (fun v w ↦ (quotientMap_eq_iff hI v w).mp) fun _ hk ↦ disjoint_preimage_zpow_windowV hI n hk
 
 /-- The restriction of the orbit projection to a `U` window is an open embedding. -/
 theorem isOpenEmbedding_quotientMap_windowU

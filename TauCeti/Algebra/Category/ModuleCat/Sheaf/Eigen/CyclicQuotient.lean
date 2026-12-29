@@ -138,7 +138,8 @@ theorem exists_isUnit_isEigensection_of_isWanderingOpen [IsIso φ.hom.base] {V :
         pushforwardSheafRestrict q hVU u = 1 := by
   rw [pushforwardSheafι_hom_app] at hc
   obtain ⟨u, hu, hφ, hu1⟩ := PresheafedSpace.exists_isUnit_appLE_eq_mul_of_isWanderingOpen
-    X.IsSheaf (e := homeo φ) rfl hV (TopCat.preimage_eq_iUnion_preimage_zpow hq rfl hVU hU) hVU
+    X.IsSheaf (e := homeo φ) rfl hV ((homeo φ).preimage_eq_iUnion_preimage_zpow
+      (fun _ _ ↦ TopCat.apply_eq_apply_iff_of_isColimit_cyclicQuotient hq rfl) hVU hU) hVU
     (PresheafedSpace.map_base_obj_le_of_comp_eq w U) hc
     congr($(PresheafedSpace.c_app_comp_appLE_of_comp_eq w U) _)
   exact ⟨u, hu, isEigensection_iff.mpr <| by
@@ -231,7 +232,8 @@ theorem bijective_eigensheafRestrict [IsIso φ]
           pushforwardSheafRestrict q hVU s = r := by
     simp only [isEigensection_one_iff, pushforwardSheafEnd_hom_app, pushforwardSheafRestrict_apply]
     exact PresheafedSpace.existsUnique_appLE_eq_and_map_eq_of_isWanderingOpen X.IsSheaf
-      (e := homeo φ) rfl hV (TopCat.preimage_eq_iUnion_preimage_zpow hq rfl hVU hU) hVU _ r
+      (e := homeo φ) rfl hV ((homeo φ).preimage_eq_iUnion_preimage_zpow
+        (fun _ _ ↦ TopCat.apply_eq_apply_iff_of_isColimit_cyclicQuotient hq rfl) hVU hU) hVU _ r
   have hmul (s) : pushforwardSheafRestrict q hVU (u * s) = pushforwardSheafRestrict q hVU s := by
     rw [map_mul, hu1, one_mul]
   refine ⟨fun s s' h ↦ eigensheaf.ext.{v} ?_, fun r ↦ ?_⟩
