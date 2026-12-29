@@ -10,7 +10,9 @@ public import Mathlib.RingTheory.DedekindDomain.SInteger
 public import Mathlib.RingTheory.DedekindDomain.SelmerGroup
 
 import TauCeti.RingTheory.DedekindDomain.SelmerGroup
+import TauCeti.RingTheory.DedekindDomain.SInteger.Basic
 import TauCeti.RingTheory.DedekindDomain.SInteger.FiniteSupport
+import TauCeti.RingTheory.Polynomial.Gauss.Valuation.Basic
 
 /-!
 # Selmer classes from the values of a polynomial
@@ -43,16 +45,6 @@ namespace IsDedekindDomain
 variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type*} [Field K] [Algebra R K]
   [IsFractionRing R K]
 
-/-- The value at a `v`-integral point of a polynomial with `v`-integral coefficients is
-`v`-integral. -/
-private theorem valuation_eval_le_one {v : HeightOneSpectrum R} {p : K[X]} {x : K}
-    (hp : ∀ i, v.valuation K (p.coeff i) ≤ 1) (hx : v.valuation K x ≤ 1) :
-    v.valuation K (p.eval x) ≤ 1 := by
-  rw [eval_eq_sum_range]
-  refine Valuation.map_sum_le _ fun i _ ↦ ?_
-  rw [map_mul, map_pow]
-  exact mul_le_one (hp i) (pow_le_one hx i)
-
 /-- The local step: if `b y ^ n = (x - a) ^ m * (c + (x - a) * s(x))` with `m` prime to `n`, where
 `x`, `a` and the coefficients of `s` are integral at `v`, and `c` and `b` (if nonzero) are units at
 `v`, then the order of `x - a` at `v` is divisible by `n`. -/
@@ -68,7 +60,8 @@ private theorem dvd_log_valuation_sub {v : HeightOneSpectrum R} {s : K[X]} {a b 
   have hq : v.valuation K (c + (x - a) * s.eval x) = 1 := by
     rw [Valuation.map_add_eq_of_lt_left, hc]
     rw [hc, map_mul]
-    exact mul_lt_one_of_lt_of_le hlt (valuation_eval_le_one hs hx)
+    refine mul_lt_one_of_lt_of_le hlt ((valuation_eval_le_gaussValuation _ 1 s hx).trans ?_)
+    exact (gaussValuation_le_iff _ 1).mpr fun i ↦ by simpa using hs i
   have hb0 : b ≠ 0 := by
     rintro rfl
     have hq0 : c + (x - a) * s.eval x ≠ 0 := fun h0 ↦ by simp [h0] at hq
@@ -119,10 +112,11 @@ theorem exists_finset_forall_mk_mem_selmerGroup (S : Finset (HeightOneSpectrum R
   obtain ⟨⟨⟨hvS, hvT⟩, hvb⟩, hvq⟩ := hv
   have hint := hT₀ T₀ subset_rfl
   rw [hu]
-  refine dvd_log_valuation_sub hn (hu ▸ u.ne_zero) (hxy.trans (hfs x)) (hx v hvS)
-    (hint (Finset.mem_insert_self _ _) v hvT) (fun i ↦ ?_) hvb hvq
+  refine dvd_log_valuation_sub hn (hu ▸ u.ne_zero) (hxy.trans (hfs x))
+    ((Set.mem_integer_iff K _).1 hx v hvS)
+    ((Set.mem_integer_iff K _).1 (hint (Finset.mem_insert_self _ _)) v hvT) (fun i ↦ ?_) hvb hvq
   by_cases hi : s.coeff i = 0
   · simp [hi]
-  · exact hint (Finset.mem_insert_of_mem (coeff_mem_coeffs hi)) v hvT
+  · exact (Set.mem_integer_iff K _).1 (hint (Finset.mem_insert_of_mem (coeff_mem_coeffs hi))) v hvT
 
 end IsDedekindDomain

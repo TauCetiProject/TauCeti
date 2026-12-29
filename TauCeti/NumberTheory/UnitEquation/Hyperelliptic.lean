@@ -120,9 +120,11 @@ theorem finite_setOf_forall_isSquare_sub (S : Finset (HeightOneSpectrum (𝓞 K)
     α 0 + (Q p.1 + 2 * (α 2 - α 0) + (α 2 - α 0) ^ 2 / Q p.1) / 2 ^ 2).subset ?_
   rintro x ⟨hx, hsq⟩
   choose δ hδ using fun i ↦ (isSquare_iff_exists_sq _).mp (hsq i)
-  have hδT (i : Fin 3) : δ i ∈ T.integer K := fun v hv ↦ by
+  have hδT (i : Fin 3) : δ i ∈ T.integer K := (Set.mem_integer_iff K T).2 fun v hv ↦ by
     have h : δ i ^ 2 ∈ T.integer K := hδ i ▸ sub_mem (Set.integer_mono K hST hx) (hαT i)
-    exact (pow_le_one_iff two_ne_zero).mp (map_pow (v.valuation K) (δ i) 2 ▸ h v hv)
+    have h2 := (Set.mem_integer_iff K T).1 h v hv
+    rw [map_pow] at h2
+    exact (pow_le_one_iff two_ne_zero).mp h2
   have hmul (i j : Fin 3) : (δ i - δ j) * (δ i + δ j) = α j - α i := by
     linear_combination hδ j - hδ i
   have hne {i j : Fin 3} (hij : i ≠ j) : (δ i - δ j) * (δ i + δ j) ≠ 0 := by
