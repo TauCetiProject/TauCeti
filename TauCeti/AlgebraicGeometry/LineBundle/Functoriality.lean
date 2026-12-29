@@ -62,7 +62,7 @@ and composition comparisons (`InvertibleSheaf.pullbackTensorProductIso_id` and
 Pullback of line bundles is moreover a strong symmetric monoidal functor
 (`InvertibleSheaf.pullbackBraided`) for the symmetric monoidal structure of `InvertibleSheaf X`
 inherited from `X.Modules`. Its structure is that of the strong symmetric monoidal pullback of
-quasicoherent sheaves to all modules (`Scheme.Modules.pullbackToModulesBraided`), along the
+quasicoherent sheaves to all modules, along the
 inclusion `InvertibleSheaf.toQuasicoherent` of line bundles into quasicoherent sheaves. Its tensor
 comparison is `pullbackTensorProductIso`, read through `tensorProductIsoTensor`
 (`InvertibleSheaf.pullback_μIso`), and on underlying sheaves its comparisons are those of module
@@ -523,12 +523,11 @@ section Monoidal
 
 /-- **Pullback of line bundles is strong symmetric monoidal.** The structure is transported from
 the lift to line bundles of the strong symmetric monoidal pullback of quasicoherent sheaves to all
-modules, `Scheme.Modules.pullbackToModulesBraided`, along the identifications
+modules, along the identifications
 `pullback_obj_obj` of underlying sheaves. -/
 instance pullbackBraided (f : X ⟶ Y) : (pullback f).Braided :=
   let i : (SheafOfModules.isInvertible X).lift
-      (toQuasicoherent Y ⋙ (ObjectProperty.ι _ : QuasicoherentSheaf Y ⥤ Y.Modules) ⋙
-        Scheme.Modules.pullback f)
+      (toQuasicoherent Y ⋙ QuasicoherentSheaf.toModules Y ⋙ Scheme.Modules.pullback f)
       (fun L ↦ SheafOfModules.isInvertible_pullback f L.obj) ≅ pullback f :=
     NatIso.ofComponents (fun L ↦ ObjectProperty.isoMk _ (eqToIso (pullback_obj_obj f L).symm))
       fun φ ↦ ObjectProperty.hom_ext _ (by
@@ -544,8 +543,8 @@ instance pullbackBraided (f : X ⟶ Y) : (pullback f).Braided :=
 /-- The inverse tensor comparison of the composite of the inclusion into quasicoherent sheaves
 with module pullback is that of module pullback. -/
 private lemma toQuasicoherent_comp_pullback_δ (f : X ⟶ Y) (L K : InvertibleSheaf Y) :
-    δ (toQuasicoherent Y ⋙ (ObjectProperty.ι _ : QuasicoherentSheaf Y ⥤ Y.Modules) ⋙
-        Scheme.Modules.pullback f) L K = δ (Scheme.Modules.pullback f) L.obj K.obj := by
+    δ (toQuasicoherent Y ⋙ QuasicoherentSheaf.toModules Y ⋙ Scheme.Modules.pullback f) L K =
+      δ (Scheme.Modules.pullback f) L.obj K.obj := by
   rw [Functor.OplaxMonoidal.comp_δ]
   -- The inclusion `toQuasicoherent Y` has identity comparisons.
   exact (congrArg (· ≫ _) ((Scheme.Modules.pullback f).map_id _)).trans
@@ -560,7 +559,7 @@ lemma pullback_δ_hom (f : X ⟶ Y) (L K : InvertibleSheaf Y) :
         (eqToHom (pullback_obj_obj f L).symm ⊗ₘ eqToHom (pullback_obj_obj f K).symm) := by
   -- Unfold the transported comparison; the canonical pullback functor stays opaque.
   change (eqToHom (pullback_obj_obj f (L ⊗ K)) ≫ δ (toQuasicoherent Y ⋙
-    (ObjectProperty.ι _ : QuasicoherentSheaf Y ⥤ Y.Modules) ⋙ Scheme.Modules.pullback f) L K) ≫
+    QuasicoherentSheaf.toModules Y ⋙ Scheme.Modules.pullback f) L K) ≫
       (eqToHom (pullback_obj_obj f L).symm ⊗ₘ eqToHom (pullback_obj_obj f K).symm) = _
   rw [toQuasicoherent_comp_pullback_δ, Category.assoc]
 
@@ -584,7 +583,7 @@ lemma pullback_η_hom (f : X ⟶ Y) :
         (Scheme.Modules.pullbackObjUnitIso f).hom := by
   -- Unfold the transported comparison; the canonical pullback functor stays opaque.
   change eqToHom (pullback_obj_obj f (𝟙_ (InvertibleSheaf Y))) ≫ η (toQuasicoherent Y ⋙
-    (ObjectProperty.ι _ : QuasicoherentSheaf Y ⥤ Y.Modules) ⋙ Scheme.Modules.pullback f) = _
+    QuasicoherentSheaf.toModules Y ⋙ Scheme.Modules.pullback f) = _
   rw [Functor.OplaxMonoidal.comp_η]
   -- The inclusion `toQuasicoherent Y` has identity comparisons.
   exact congrArg (_ ≫ ·) ((congrArg (· ≫ _) ((Scheme.Modules.pullback f).map_id _)).trans
