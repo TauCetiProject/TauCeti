@@ -15,7 +15,7 @@ import TauCeti.NumberTheory.HeckeRing.Normalizer
 /-!
 # The Hecke ring of the Levi part of the positive parahoric monoid
 
-Let `O` be a commutative ring embedded in a commutative ring `L`, `ϖ` the image of an element `π`
+Let `O` be a commutative ring, `L` a commutative `O`-algebra, `ϖ` the image of an element `π`
 of `O`, `b : I → β` a ranking of the indices into blocks and `K` an ideal of `O` in its Jacobson
 radical. Write `𝒬 ⊆ GL_I(L)` for the image of the parahoric `TauCeti.blockCongruenceSubgroup b ⊤ K`
 and `Δ = TauCeti.positiveParahoricMonoid b K ϖ` for the monoid of the double cosets `𝒬 ν_a(ϖ) 𝒬` of
@@ -37,7 +37,11 @@ cocharacters, with nothing to count (`TauCeti.positiveParahoricLeviHeckeElem_mul
 When `O` is a discrete valuation ring with fraction field `L` and `π` a uniformizer, sending
 `(M ∩ 𝒬) g (M ∩ 𝒬)` to `𝒬 g 𝒬` is a bijection between the double cosets: every double coset of `Δ`
 contains some `ν_a(ϖ)`, and `ν_a(ϖ) ∈ 𝒬 ν_{a'}(ϖ) 𝒬` forces `a ∘ b = a' ∘ b` by the exponent map
-`TauCeti.positiveParahoricExponent`. Extending it linearly gives the **Levi Hecke isomorphism**
+`TauCeti.positiveParahoricExponent`. Suppose moreover that `(Δ, 𝒬)` is a Hecke pair, as
+`TauCeti.isHeckeTriple_positiveParahoricMonoid` shows when `K ≠ ⊥` and the quotients of `O` by
+nonzero ideals are finite; the Hecke pair `(M ∩ Δ, M ∩ 𝒬)` is supplied by
+`TauCeti.isHeckeTriple_comap_leviSubgroup_positiveParahoricMonoid`. Extending the bijection linearly
+gives the **Levi Hecke isomorphism**
 
 `𝕋(M ∩ Δ, M ∩ 𝒬) ≃ₐ[R] 𝕋(Δ, 𝒬)`, `T^M_a ↦ T_a`
 (`TauCeti.positiveParahoricLeviHeckeAlgEquiv`),
@@ -110,68 +114,68 @@ abbrev leviBlockCocharacter (ha : Antitone a) :
   ⟨⟨blockCocharacter b ϖ a, blockCocharacter_mem_leviSubgroup ϖ a⟩,
     blockCocharacter_mem_positiveParahoricMonoid ϖ ha⟩
 
-/-- **The elements of `M ∩ Δ` normalize `M ∩ 𝒬`.** If `K` lies in the Jacobson radical, `O` embeds
-in `L` and `ϖ` is the image of `π ∈ O`, an element of the Levi part `M ∩ Δ` of the positive
-parahoric monoid is `ν_a(ϖ) d` with `ν_a(ϖ)` central in `M` and `d ∈ M ∩ 𝒬`, so it normalizes
-`M ∩ 𝒬`. -/
+/-- An element of the Levi part `M ∩ Δ` of the positive parahoric monoid is `ν_a(ϖ) q` in `M`,
+for an antitone `a` and `q ∈ M ∩ 𝒬`. -/
+private theorem exists_eq_leviBlockCocharacter_mul (hK : K ≤ Ring.jacobson O)
+    (hπ : algebraMap O L π = ϖ) {g : leviSubgroup b L}
+    (hg : g ∈ (positiveParahoricMonoid b K ϖ).comap (leviSubgroup b L).subtype) :
+    ∃ a : β → ℤ, ∃ ha : Antitone a, ∃ q ∈
+      ((blockCongruenceSubgroup b ⊤ K).map (GeneralLinearGroup.map (algebraMap O L))).subgroupOf
+        (leviSubgroup b L), g = (leviBlockCocharacter (K := K) b ϖ ha : leviSubgroup b L) * q := by
+  obtain ⟨a, ha, d, hd, hgd⟩ :=
+    (mem_positiveParahoricMonoid_and_mem_leviSubgroup_iff hK hπ).mp ⟨hg, g.property⟩
+  exact ⟨a, ha, ⟨_, map_mem_leviSubgroup _ hd⟩, Subgroup.mem_subgroupOf.mpr
+    (Subgroup.mem_map_of_mem _ (blockTriangularGroup_le_blockCongruenceSubgroup
+      (leviSubgroup_le_blockTriangularGroup hd))), Subtype.ext hgd.symm⟩
+
+/-- **The elements of `M ∩ Δ` normalize `M ∩ 𝒬`.** If `K` lies in the Jacobson radical and `ϖ` is
+the image of `π ∈ O`, an element of the Levi part `M ∩ Δ` of the positive parahoric monoid is
+`ν_a(ϖ) q` with `ν_a(ϖ)` central in `M` and `q ∈ M ∩ 𝒬`, so it normalizes `M ∩ 𝒬`. -/
 theorem mem_normalizer_of_mem_comap_positiveParahoricMonoid (hK : K ≤ Ring.jacobson O)
-    (hO : Function.Injective (algebraMap O L)) (hπ : algebraMap O L π = ϖ)
-    {g : leviSubgroup b L}
+    (hπ : algebraMap O L π = ϖ) {g : leviSubgroup b L}
     (hg : g ∈ (positiveParahoricMonoid b K ϖ).comap (leviSubgroup b L).subtype) :
     g ∈ Subgroup.normalizer
       ((((blockCongruenceSubgroup b ⊤ K).map (GeneralLinearGroup.map (algebraMap O L))).subgroupOf
         (leviSubgroup b L) : Subgroup (leviSubgroup b L)) : Set (leviSubgroup b L)) := by
-  obtain ⟨a, -, d, hd, hgd⟩ :=
-    (mem_positiveParahoricMonoid_and_mem_leviSubgroup_iff hK hO hπ).mp ⟨hg, g.property⟩
-  have hν : (⟨blockCocharacter b ϖ a, blockCocharacter_mem_leviSubgroup ϖ a⟩ : leviSubgroup b L) ∈
+  obtain ⟨a, ha, q, hq, rfl⟩ := exists_eq_leviBlockCocharacter_mul hK hπ hg
+  have hν : (leviBlockCocharacter (K := K) b ϖ ha : leviSubgroup b L) ∈
       Subgroup.center (leviSubgroup b L) :=
     Subgroup.mem_center_iff.mpr fun h ↦
       Subtype.ext (commute_blockCocharacter h.property ϖ a).eq.symm
-  have hdQ : (⟨GeneralLinearGroup.map (algebraMap O L) d, map_mem_leviSubgroup _ hd⟩ :
-      leviSubgroup b L) ∈
-        ((blockCongruenceSubgroup b ⊤ K).map (GeneralLinearGroup.map (algebraMap O L))).subgroupOf
-          (leviSubgroup b L) :=
-    Subgroup.mem_map_of_mem _
-      (blockTriangularGroup_le_blockCongruenceSubgroup (leviSubgroup_le_blockTriangularGroup hd))
-  have hgd' : g = ⟨blockCocharacter b ϖ a, blockCocharacter_mem_leviSubgroup ϖ a⟩ *
-      ⟨GeneralLinearGroup.map (algebraMap O L) d, map_mem_leviSubgroup _ hd⟩ := Subtype.ext hgd.symm
-  rw [hgd']
-  exact mul_mem (Subgroup.center_le_normalizer _ hν) (Subgroup.le_normalizer hdQ)
+  exact mul_mem (Subgroup.center_le_normalizer _ hν) (Subgroup.le_normalizer hq)
 
 /-- **`(M ∩ Δ, M ∩ 𝒬)` is a Hecke pair** in the Levi subgroup `M`, if `K` lies in the Jacobson
-radical, `O` embeds in `L` and `ϖ` is the image of `π ∈ O`: every element of `M ∩ Δ` normalizes
-`M ∩ 𝒬` (`IsHeckeTriple.of_le_normalizer`). -/
+radical and `ϖ` is the image of `π ∈ O`: every element of `M ∩ Δ` normalizes `M ∩ 𝒬`
+(`IsHeckeTriple.of_le_normalizer`). -/
 theorem isHeckeTriple_comap_leviSubgroup_positiveParahoricMonoid (hK : K ≤ Ring.jacobson O)
-    (hO : Function.Injective (algebraMap O L)) (hπ : algebraMap O L π = ϖ) :
+    (hπ : algebraMap O L π = ϖ) :
     IsHeckeTriple ((positiveParahoricMonoid b K ϖ).comap (leviSubgroup b L).subtype)
       (((blockCongruenceSubgroup b ⊤ K).map (GeneralLinearGroup.map (algebraMap O L))).subgroupOf
         (leviSubgroup b L))
       (((blockCongruenceSubgroup b ⊤ K).map (GeneralLinearGroup.map (algebraMap O L))).subgroupOf
         (leviSubgroup b L)) :=
-  .of_le_normalizer (fun _ ⟨_, hq, hqg⟩ ↦ Submonoid.mem_comap.mpr
-      (hqg ▸ map_mem_positiveParahoricMonoid hq ϖ)) fun _ hg ↦
-    mem_normalizer_of_mem_comap_positiveParahoricMonoid hK hO hπ hg
+  .of_le_normalizer (fun _ hg ↦ by
+      obtain ⟨_, hq, hqg⟩ := Subgroup.mem_map.mp (Subgroup.mem_subgroupOf.mp hg)
+      rw [Submonoid.mem_comap, Subgroup.coe_subtype, ← hqg]
+      exact map_mem_positiveParahoricMonoid hq ϖ) fun _ hg ↦
+    mem_normalizer_of_mem_comap_positiveParahoricMonoid hK hπ hg
 
-/-- **Representatives of the double cosets of `M ∩ Δ`.** If `K` lies in the Jacobson radical, `O`
-embeds in `L` and `ϖ` is the image of `π ∈ O`, every double coset of `M ∩ Δ` under `M ∩ 𝒬` is that
-of `ν_a(ϖ)` for some antitone `a`. -/
+/-- **Representatives of the double cosets of `M ∩ Δ`.** If `K` lies in the Jacobson radical and
+`ϖ` is the image of `π ∈ O`, every double coset of `M ∩ Δ` under `M ∩ 𝒬` is that of `ν_a(ϖ)` for
+some antitone `a`. -/
 theorem exists_antitone_eq_mk_leviBlockCocharacter (hK : K ≤ Ring.jacobson O)
-    (hO : Function.Injective (algebraMap O L)) (hπ : algebraMap O L π = ϖ)
+    (hπ : algebraMap O L π = ϖ)
     (D : HeckeCoset ((positiveParahoricMonoid b K ϖ).comap (leviSubgroup b L).subtype)
       (((blockCongruenceSubgroup b ⊤ K).map (GeneralLinearGroup.map (algebraMap O L))).subgroupOf
         (leviSubgroup b L))
       (((blockCongruenceSubgroup b ⊤ K).map (GeneralLinearGroup.map (algebraMap O L))).subgroupOf
         (leviSubgroup b L))) :
     ∃ a : β → ℤ, ∃ ha : Antitone a, D = HeckeCoset.mk _ _ (leviBlockCocharacter b ϖ ha) := by
-  obtain ⟨a, ha, d, hd, hgd⟩ := (mem_positiveParahoricMonoid_and_mem_leviSubgroup_iff hK hO hπ).mp
-    ⟨D.rep.property, (D.rep : leviSubgroup b L).property⟩
+  obtain ⟨a, ha, q, hq, hgq⟩ := exists_eq_leviBlockCocharacter_mul hK hπ D.rep.property
   refine ⟨a, ha, (HeckeCoset.mk_rep D).symm.trans (HeckeCoset.mk_eq_mk_of_mem ?_)⟩
-  refine mem_doubleCoset.mpr ⟨1, one_mem _, ⟨_, map_mem_leviSubgroup _ hd⟩,
-    Subgroup.mem_map_of_mem _
-      (blockTriangularGroup_le_blockCongruenceSubgroup (leviSubgroup_le_blockTriangularGroup hd)),
-    Subtype.ext ?_⟩
-  rw [_root_.one_mul, Subgroup.coe_mul]
-  exact hgd.symm
+  refine mem_doubleCoset.mpr ⟨1, one_mem _, q, hq, ?_⟩
+  rw [_root_.one_mul]
+  exact hgq
 
 variable (b K ϖ) in
 /-- The basis element `T^M_a = [(M ∩ 𝒬) ν_a(ϖ) (M ∩ 𝒬)]` of the Hecke ring of the Levi part
@@ -205,21 +209,20 @@ theorem positiveParahoricLeviHeckeElem_zero :
   exact congrArg (single R · 1) (HeckeCoset.mk_congr_val (Subtype.ext (by simp)))
 
 /-- **The Levi Hecke ring is multiplicative in the cocharacter.** If `K` lies in the Jacobson
-radical, `O` embeds in `L` and `ϖ` is the image of `π ∈ O`, then `T^M_a * T^M_{a'} = T^M_{a + a'}`
-for antitone `a` and `a'`: the double coset of `ν_a(ϖ)` is the single coset `ν_a(ϖ) (M ∩ 𝒬)`. -/
+radical and `ϖ` is the image of `π ∈ O`, then `T^M_a * T^M_{a'} = T^M_{a + a'}` for antitone `a`
+and `a'`: the double coset of `ν_a(ϖ)` is the single coset `ν_a(ϖ) (M ∩ 𝒬)`. -/
 theorem positiveParahoricLeviHeckeElem_mul
     [IsHeckeTriple ((positiveParahoricMonoid b K ϖ).comap (leviSubgroup b L).subtype)
       (((blockCongruenceSubgroup b ⊤ K).map (GeneralLinearGroup.map (algebraMap O L))).subgroupOf
         (leviSubgroup b L))
       (((blockCongruenceSubgroup b ⊤ K).map (GeneralLinearGroup.map (algebraMap O L))).subgroupOf
         (leviSubgroup b L))]
-    (hK : K ≤ Ring.jacobson O) (hO : Function.Injective (algebraMap O L))
-    (hπ : algebraMap O L π = ϖ) (ha : Antitone a) (ha' : Antitone a') :
+    (hK : K ≤ Ring.jacobson O) (hπ : algebraMap O L π = ϖ) (ha : Antitone a) (ha' : Antitone a') :
     positiveParahoricLeviHeckeElem b K R ϖ ha * positiveParahoricLeviHeckeElem b K R ϖ ha' =
       positiveParahoricLeviHeckeElem b K R ϖ (a := a + a') (ha.add ha') := by
   rw [positiveParahoricLeviHeckeElem_def, positiveParahoricLeviHeckeElem_def,
     positiveParahoricLeviHeckeElem_def, single_mul_single_of_mem_normalizer R
-      (mem_normalizer_of_mem_comap_positiveParahoricMonoid hK hO hπ
+      (mem_normalizer_of_mem_comap_positiveParahoricMonoid hK hπ
         (leviBlockCocharacter b ϖ ha).property)]
   refine congrArg (single R · 1) (HeckeCoset.mk_congr_val ?_)
   exact Subtype.ext (blockCocharacter_add ϖ a a').symm
@@ -265,10 +268,9 @@ include hK hπ hϖ in
 separates the double cosets of the `ν_a(ϖ)` in `Δ`, and surjective because every double coset of
 `Δ` contains some `ν_a(ϖ)`. -/
 private theorem leviHeckeCosetMap_bijective : Function.Bijective (leviHeckeCosetMap b K ϖ) := by
-  have hO := IsFractionRing.injective O L
   refine ⟨fun D D' h ↦ ?_, fun D ↦ ?_⟩
-  · obtain ⟨a, ha, rfl⟩ := exists_antitone_eq_mk_leviBlockCocharacter hK hO hϖ D
-    obtain ⟨a', ha', rfl⟩ := exists_antitone_eq_mk_leviBlockCocharacter hK hO hϖ D'
+  · obtain ⟨a, ha, rfl⟩ := exists_antitone_eq_mk_leviBlockCocharacter hK hϖ D
+    obtain ⟨a', ha', rfl⟩ := exists_antitone_eq_mk_leviBlockCocharacter hK hϖ D'
     rw [leviHeckeCosetMap_mk, leviHeckeCosetMap_mk, HeckeCoset.eq_iff] at h
     have hmem := h ▸ mem_doubleCoset_self (H := ((blockCongruenceSubgroup b ⊤ K).map
       (GeneralLinearGroup.map (algebraMap O L)))) (K := ((blockCongruenceSubgroup b ⊤ K).map
@@ -320,11 +322,15 @@ variable [IsHeckeTriple (positiveParahoricMonoid b K ϖ)
 
 variable (b K) in
 /-- The **Levi Hecke isomorphism**: when `O` is a discrete valuation ring with fraction field `L`,
-`ϖ` the image of a uniformizer and `K` an ideal in the maximal ideal, sending the double coset
-`(M ∩ 𝒬) g (M ∩ 𝒬)` of the Levi part `M ∩ Δ` of the positive parahoric monoid to the double coset
-`𝒬 g 𝒬` of `Δ` extends to an isomorphism of `R`-algebras `𝕋(M ∩ Δ, M ∩ 𝒬) ≃ₐ[R] 𝕋(Δ, 𝒬)`,
-sending `T^M_a` to `T_a` (`TauCeti.positiveParahoricLeviHeckeAlgEquiv_single_mk`,
-`TauCeti.positiveParahoricLeviHeckeAlgEquiv_positiveParahoricLeviHeckeElem`). -/
+`ϖ` the image of a uniformizer, `K` an ideal in the maximal ideal and `(Δ, 𝒬)` a Hecke pair (as
+`TauCeti.isHeckeTriple_positiveParahoricMonoid` shows when `K ≠ ⊥` and the quotients of `O` by
+nonzero ideals are finite), sending the double coset `(M ∩ 𝒬) g (M ∩ 𝒬)` of the Levi part `M ∩ Δ`
+of the positive parahoric monoid to the double coset `𝒬 g 𝒬` of `Δ` extends to an isomorphism of
+`R`-algebras `𝕋(M ∩ Δ, M ∩ 𝒬) ≃ₐ[R] 𝕋(Δ, 𝒬)`, sending `T^M_a` to `T_a`
+(`TauCeti.positiveParahoricLeviHeckeAlgEquiv_single_mk`,
+`TauCeti.positiveParahoricLeviHeckeAlgEquiv_positiveParahoricLeviHeckeElem`). The Hecke pair
+instance for `(M ∩ Δ, M ∩ 𝒬)` is always available from
+`TauCeti.isHeckeTriple_comap_leviSubgroup_positiveParahoricMonoid`. -/
 noncomputable def positiveParahoricLeviHeckeAlgEquiv :
     HeckeRing ((positiveParahoricMonoid b K ϖ).comap (leviSubgroup b L).subtype)
         (((blockCongruenceSubgroup b ⊤ K).map (GeneralLinearGroup.map (algebraMap O L))).subgroupOf
@@ -334,16 +340,15 @@ noncomputable def positiveParahoricLeviHeckeAlgEquiv :
   AlgEquiv.ofLinearEquiv (leviHeckeLinearEquiv b K hK hπ hϖ R)
     (LinearMap.map_mul_of_basis (leviHeckeLinearEquiv b K hK hπ hϖ R).toLinearMap
       fun D₁ D₂ ↦ by
-        have hO := IsFractionRing.injective O L
-        obtain ⟨a₁, ha₁, rfl⟩ := exists_antitone_eq_mk_leviBlockCocharacter hK hO hϖ D₁
-        obtain ⟨a₂, ha₂, rfl⟩ := exists_antitone_eq_mk_leviBlockCocharacter hK hO hϖ D₂
+        obtain ⟨a₁, ha₁, rfl⟩ := exists_antitone_eq_mk_leviBlockCocharacter hK hϖ D₁
+        obtain ⟨a₂, ha₂, rfl⟩ := exists_antitone_eq_mk_leviBlockCocharacter hK hϖ D₂
         simp only [LinearEquiv.coe_toLinearMap]
         rw [← positiveParahoricLeviHeckeElem_def R ha₁, ← positiveParahoricLeviHeckeElem_def R ha₂,
-          positiveParahoricLeviHeckeElem_mul R hK hO hϖ ha₁ ha₂,
+          positiveParahoricLeviHeckeElem_mul R hK hϖ ha₁ ha₂,
           leviHeckeLinearEquiv_positiveParahoricLeviHeckeElem,
           leviHeckeLinearEquiv_positiveParahoricLeviHeckeElem,
           leviHeckeLinearEquiv_positiveParahoricLeviHeckeElem,
-          positiveParahoricHeckeElem_mul R ϖ hK hO hϖ ha₁ ha₂])
+          positiveParahoricHeckeElem_mul R ϖ hK (IsFractionRing.injective O L) hϖ ha₁ ha₂])
 
 /-- The Levi Hecke isomorphism sends `c [(M ∩ 𝒬) g (M ∩ 𝒬)]` to `c [𝒬 g 𝒬]`. -/
 @[simp]

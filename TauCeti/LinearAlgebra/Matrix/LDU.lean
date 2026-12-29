@@ -146,6 +146,15 @@ theorem BlockUnitriangular.toSquareBlock_eq_one (h : M.BlockUnitriangular b) (a 
   rw [← Matrix.toSquareBlock_one b a]
   exact Matrix.ext fun i j ↦ h.apply_of_eq (i.property.trans j.property.symm)
 
+/-- The block diagonal part of a block unitriangular matrix is the identity matrix. -/
+theorem BlockUnitriangular.blockDiagonalPart_eq_one [DecidableEq α]
+    (h : M.BlockUnitriangular b) : M.blockDiagonalPart b = 1 := by
+  ext i j
+  rw [blockDiagonalPart_apply]
+  split_ifs with hij
+  · exact h.apply_of_eq hij
+  · rw [one_apply_ne fun h ↦ hij (congrArg b h)]
+
 @[simp]
 theorem blockUnitriangular_one {α : Type*} [Preorder α] {b : m → α} :
     (1 : Matrix m m R).BlockUnitriangular b :=
