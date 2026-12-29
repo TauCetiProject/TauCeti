@@ -73,7 +73,8 @@ def connectingCylinderSpaceEquiv {ω : SymplecticForm V}
   toFun u := ⟨u.val, mem_connectingCylinderSpace.1 u.property⟩
   invFun u := ⟨⟨u.val, by
     obtain ⟨E, hu⟩ := (mem_connectingCylinderSet.1 u.property).1
-    exact (contDiff_of_mem_floerCylinderSet (n := 1) hu).continuous⟩, u.property⟩
+    exact (contDiff_of_mem_floerCylinderSet (n := 1) hu).continuous⟩,
+    mem_connectingCylinderSpace.2 u.property⟩
 
 @[simp]
 theorem coe_connectingCylinderSpaceEquiv {ω : SymplecticForm V}

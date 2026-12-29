@@ -38,7 +38,9 @@ happens, and describes each kind of breaking by a filter on the space of cylinde
   once-broken cylinder has one of these two forms
   (`TauCeti.SymplecticForm.BrokenCylinderSpace.induction`), so these lemmas and the descriptions
   of the filter in terms of any representative (`TauCeti.SymplecticForm.cylinderBreakingFilter_inl`
-  and `TauCeti.SymplecticForm.cylinderBreakingFilter_inr`) apply to every once-broken cylinder.
+  and `TauCeti.SymplecticForm.cylinderBreakingFilter_inr`) and of its sets
+  (`TauCeti.SymplecticForm.mem_cylinderBreakingFilter_inl_iff` and
+  `TauCeti.SymplecticForm.mem_cylinderBreakingFilter_inr_iff`) apply to every once-broken cylinder.
 * **Compactness.** Every sequence of cylinders from `x` to `z` has a subsequence that converges in
   the space of cylinders or breaks into a once-broken cylinder
   (`TauCeti.SymplecticForm.exists_subseq_tendsto_nhds_or_cylinderBreakingFilter`).
@@ -120,6 +122,56 @@ theorem cylinderBreakingFilter_inr (y : {y : ω.periodicOrbitsIn Hp B // y ≠ z
     (Quotient.out_eq (Quotient.mk _ g : ω.ConnectingModuliSpace Hp Jp B y.val z))
   rw [cylinderBreakingFilter, Equiv.symm_apply_apply, ← hc,
     Flow.passingFilter_apply fun e ↦ tendsto_atTop_add_const_left _ e tendsto_id]
+
+/-- The sets of a breaking filter, in terms of a basis `s` of the filter `l` of times. -/
+private theorem mem_comap_nhds_inf_passingFilter_iff {xm xp : ℝ → V} {v g : C(ℝ × ℝ, V)}
+    {l : Filter ℝ} {s : ℝ → Set ℝ} (hl : l.HasBasis (fun _ ↦ True) s)
+    {S : Set (ω.connectingCylinderSpace J Ks Kt B xm xp)} :
+    S ∈ comap Subtype.val (𝓝 v ⊓ (translationFlow ((1, 0) : ℝ × ℝ)).passingFilter l g) ↔
+      ∃ U ∈ 𝓝 v, ∃ W ∈ 𝓝 g, ∃ ρ, ∀ w : ω.connectingCylinderSpace J Ks Kt B xm xp, w.val ∈ U →
+        ∀ σ ∈ s ρ, translationFlow ((1, 0) : ℝ × ℝ) σ w.val ∈ W → w ∈ S := by
+  constructor
+  · rintro ⟨T, hT, hTS⟩
+    obtain ⟨U, hU, W', hW', rfl⟩ := mem_inf_iff.1 hT
+    obtain ⟨W, hW, A, hA, h⟩ := Flow.mem_passingFilter_iff.1 hW'
+    obtain ⟨ρ, -, hρ⟩ := hl.mem_iff.1 hA
+    exact ⟨U, hU, W, hW, ρ, fun w hw σ hσ hσw ↦ hTS ⟨hw, h _ σ (hρ hσ) hσw⟩⟩
+  · rintro ⟨U, hU, W, hW, ρ, h⟩
+    refine ⟨_, inter_mem_inf hU (Flow.mem_passingFilter_iff.2
+      ⟨W, hW, s ρ, hl.mem_of_mem trivial, fun u σ hσ hσu ↦ ⟨σ, hσ, hσu⟩⟩ :
+        {u | ∃ σ ∈ s ρ, translationFlow ((1, 0) : ℝ × ℝ) σ u ∈ W} ∈ _), ?_⟩
+    rintro w ⟨hw, σ, hσ, hσw⟩
+    exact h w hw σ hσ hσw
+
+/-- **The cylinders close to breaking at `-∞`.** A set of Floer cylinders from `x` to `z` belongs to
+the filter of the cylinder broken into the trajectory `g` of `(H₋, J₋)` and the cylinder `v` if and
+only if, for some neighbourhoods `U` of `v` and `W` of `g` in the compact-open topology and some
+`ρ`, it contains every cylinder in `U` that has a translate in `W` by a shift `σ ≤ ρ`. -/
+theorem mem_cylinderBreakingFilter_inl_iff {y : {y : ω.periodicOrbitsIn Hm B // y ≠ x}}
+    {g : ω.connectingTrajectorySpace Hm Jm B x y.val}
+    {v : ω.connectingCylinderSpace J Ks Kt B y.val z}
+    {S : Set (ω.connectingCylinderSpace J Ks Kt B x z)} :
+    S ∈ cylinderBreakingFilter (Jp := Jp)
+        (.inl ⟨y, Quotient.mk _ g, connectingCylinderSpaceEquiv v⟩) ↔
+      ∃ U ∈ 𝓝 v.val, ∃ W ∈ 𝓝 g.val, ∃ ρ, ∀ w : ω.connectingCylinderSpace J Ks Kt B x z,
+        w.val ∈ U → ∀ σ ≤ ρ, translationFlow ((1, 0) : ℝ × ℝ) σ w.val ∈ W → w ∈ S := by
+  rw [cylinderBreakingFilter_inl, mem_comap_nhds_inf_passingFilter_iff atBot_basis]
+  simp only [mem_Iic]
+
+/-- **The cylinders close to breaking at `+∞`.** A set of Floer cylinders from `x` to `z` belongs to
+the filter of the cylinder broken into the cylinder `v` and the trajectory `g` of `(H₊, J₊)` if and
+only if, for some neighbourhoods `U` of `v` and `W` of `g` in the compact-open topology and some
+`ρ`, it contains every cylinder in `U` that has a translate in `W` by a shift `σ ≥ ρ`. -/
+theorem mem_cylinderBreakingFilter_inr_iff {y : {y : ω.periodicOrbitsIn Hp B // y ≠ z}}
+    {v : ω.connectingCylinderSpace J Ks Kt B x y.val}
+    {g : ω.connectingTrajectorySpace Hp Jp B y.val z}
+    {S : Set (ω.connectingCylinderSpace J Ks Kt B x z)} :
+    S ∈ cylinderBreakingFilter (Jm := Jm)
+        (.inr ⟨y, connectingCylinderSpaceEquiv v, Quotient.mk _ g⟩) ↔
+      ∃ U ∈ 𝓝 v.val, ∃ W ∈ 𝓝 g.val, ∃ ρ, ∀ w : ω.connectingCylinderSpace J Ks Kt B x z,
+        w.val ∈ U → ∀ σ ≥ ρ, translationFlow ((1, 0) : ℝ × ℝ) σ w.val ∈ W → w ∈ S := by
+  rw [cylinderBreakingFilter_inr, mem_comap_nhds_inf_passingFilter_iff atTop_basis]
+  simp only [mem_Ici, ge_iff_le]
 
 /-- **Convergence to a cylinder broken at `-∞`.** Let `y ≠ x` be an orbit of `H₋`, let `g` be a
 connecting trajectory of `(H₋, J₋)` from `x` to `y` and `v` a Floer cylinder from `y` to `z`. If
@@ -270,8 +322,8 @@ private theorem mk_eq_mk_of_tendsto_passingFilter_atBot {y : ω.periodicOrbitsIn
   have hmem (u : ω.connectingCylinderSpace J (fun _ _ ↦ 0) H B x z) :=
     mem_connectingCylinderSpace.1 u.property
   refine ConnectingModuliSpace.mk_eq_mk_iff.2 ((exists_eq_comp_add_of_mem_floerCylinderSet_atBot
-    hcyl hH hJ (fun _ _ ↦ rfl) hHper hB hJt (fun p ↦ hE (hmem p.1.1))
-    (fun p ↦ (mem_connectingCylinderSet.1 (hmem p.1.1)).2.1) hσ hτ
+    hcyl hH hJ (fun _ _ ↦ rfl) hHper hB hJt (.of_forall fun p ↦ hE (hmem p.1.1))
+    (.of_forall fun p ↦ (mem_connectingCylinderSet.1 (hmem p.1.1)).2.1) hσ hτ
     (periodicOrbitsIn.hasDerivAt x) (periodicOrbitsIn.hasDerivAt y) (Subtype.coe_ne_coe.2 hy.symm)
     (isConnectingTrajectory_val g) (isConnectingTrajectory_val g') hug hug').imp fun e he z ↦
       (he z).symm)
@@ -292,8 +344,8 @@ private theorem mk_eq_mk_of_tendsto_passingFilter_atTop {y : ω.periodicOrbitsIn
   have hmem (u : ω.connectingCylinderSpace J (fun _ _ ↦ 0) H B x z) :=
     mem_connectingCylinderSpace.1 u.property
   refine ConnectingModuliSpace.mk_eq_mk_iff.2 ((exists_eq_comp_add_of_mem_floerCylinderSet_atTop
-    hcyl hH hJ hHper hB hJt (fun p ↦ hE (hmem p.1.1))
-    (fun p ↦ (mem_connectingCylinderSet.1 (hmem p.1.1)).2.2) hσ hτ
+    hcyl hH hJ hHper hB hJt (.of_forall fun p ↦ hE (hmem p.1.1))
+    (.of_forall fun p ↦ (mem_connectingCylinderSet.1 (hmem p.1.1)).2.2) hσ hτ
     (periodicOrbitsIn.hasDerivAt y) (periodicOrbitsIn.hasDerivAt z) (Subtype.coe_ne_coe.2 hy)
     (isConnectingTrajectory_val g) (isConnectingTrajectory_val g') hug hug').imp fun e he z ↦
       (he z).symm)
