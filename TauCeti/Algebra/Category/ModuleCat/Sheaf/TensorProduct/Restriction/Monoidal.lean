@@ -28,9 +28,9 @@ and `CategoryTheory.Localization.Monoidal.functorBraidedOfComp`.
 * `SheafOfModules.overFunctorBraided`: restriction preserves the symmetric braiding;
 * `SheafOfModules.overTensorIso`: the resulting tensor comparison;
 * `SheafOfModules.overUnitIso`: the resulting unit comparison;
-* `SheafOfModules.overFunctor_comp_forget_μ`: restriction commutes with forgetting the sheaf
-  condition as a lax monoidal functor, where the forgetful functors carry the lax monoidal
-  structures of right adjoints of sheafification.
+* `SheafOfModules.overFunctor_comp_forget_μ` and `SheafOfModules.overFunctor_comp_forget_ε`:
+  restriction commutes with forgetting the sheaf condition as a lax monoidal functor, where the
+  forgetful functors carry the lax monoidal structures of right adjoints of sheafification.
 -/
 
 public section
@@ -533,10 +533,25 @@ private theorem sheafification_map_μ_forget_comp_pushforward_comp_counit
       (Over.forget X) (ringCatSheaf R) (Functor.LaxMonoidal.μ sourceForget M N))).trans ?_)
   rw [Adjunction.rightAdjointLaxMonoidal_μ, Equiv.symm_apply_apply]
 
-/-- The lax monoidal structure maps of restriction followed by forgetting the sheaf condition
-agree with those of forgetting the sheaf condition followed by restriction of presheaves. The
-forgetful functors carry the lax monoidal structures of right adjoints of the monoidal
-sheafification functors. -/
+omit [HasWeakSheafify J AddCommGrpCat.{u}] [J.WEqualsLocallyBijective AddCommGrpCat.{u}] in
+/-- Two maps into the presheaf underlying the restriction of `B` agree when their adjoint maps out
+of the sheafification do. -/
+private theorem hom_overFunctor_forget_ext
+    {A : PresheafOfModules.{u} (Sheaf.over (ringCatSheaf R) X).obj}
+    {B : SheafOfModules.{u} (ringCatSheaf R)}
+    (f : A ⟶ (_root_.SheafOfModules.overFunctor (ringCatSheaf R) X ⋙ targetForget).obj B)
+    (g : A ⟶ ((sourceForget) ⋙ presheafRestriction).obj B)
+    (h : (targetSheafification).map f ≫ (targetAdjunction).counit.app
+        ((_root_.SheafOfModules.overFunctor (ringCatSheaf R) X).obj B) =
+      (targetSheafification).map g ≫ (targetAdjunction).counit.app
+        ((_root_.SheafOfModules.overFunctor (ringCatSheaf R) X).obj B)) : f = g :=
+  -- The inverse hom-equivalence of an adjunction is `homEquiv_counit` by definition.
+  ((targetAdjunction).homEquiv A _).symm.injective h
+
+/-- The tensorators of restriction followed by forgetting the sheaf condition agree with those of
+forgetting the sheaf condition followed by restriction of presheaves. The forgetful functors carry
+the lax monoidal structures of right adjoints of the monoidal sheafification functors. The units
+agree by `SheafOfModules.overFunctor_comp_forget_ε`. -/
 theorem _root_.SheafOfModules.overFunctor_comp_forget_μ
     (M N : SheafOfModules.{u} (ringCatSheaf R)) :
     letI := (sourceAdjunction).rightAdjointLaxMonoidal
@@ -548,18 +563,57 @@ theorem _root_.SheafOfModules.overFunctor_comp_forget_μ
   -- adjoint maps out of the sheafification.
   let := (sourceAdjunction).rightAdjointLaxMonoidal
   let := (targetAdjunction).rightAdjointLaxMonoidal
-  have key {A : PresheafOfModules.{u} (Sheaf.over (ringCatSheaf R) X).obj}
-      {B : SheafOfModules.{u} (ringCatSheaf R)}
-      (f : A ⟶ (_root_.SheafOfModules.overFunctor (ringCatSheaf R) X ⋙ targetForget).obj B)
-      (g : A ⟶ ((sourceForget) ⋙ presheafRestriction).obj B)
-      (h : (targetSheafification).map f ≫ (targetAdjunction).counit.app
-          ((_root_.SheafOfModules.overFunctor (ringCatSheaf R) X).obj B) =
-        (targetSheafification).map g ≫ (targetAdjunction).counit.app
-          ((_root_.SheafOfModules.overFunctor (ringCatSheaf R) X).obj B)) : f = g :=
-    -- The inverse hom-equivalence of an adjunction is `homEquiv_counit` by definition.
-    ((targetAdjunction).homEquiv A _).symm.injective h
-  exact key _ _ ((sheafification_map_μ_overFunctor_comp_forget_comp_counit X M N).trans
-    (sheafification_map_μ_forget_comp_pushforward_comp_counit X M N).symm)
+  exact hom_overFunctor_forget_ext X _ _
+    ((sheafification_map_μ_overFunctor_comp_forget_comp_counit X M N).trans
+      (sheafification_map_μ_forget_comp_pushforward_comp_counit X M N).symm)
+
+/-- The lax monoidal unit of restriction followed by forgetting the sheaf condition agrees with
+that of forgetting the sheaf condition followed by restriction of presheaves. The forgetful
+functors carry the lax monoidal structures of right adjoints of the monoidal sheafification
+functors. -/
+theorem _root_.SheafOfModules.overFunctor_comp_forget_ε :
+    letI := (sourceAdjunction).rightAdjointLaxMonoidal
+    letI := (targetAdjunction).rightAdjointLaxMonoidal
+    Functor.LaxMonoidal.ε (_root_.SheafOfModules.overFunctor (ringCatSheaf R) X ⋙ targetForget) =
+      Functor.LaxMonoidal.ε ((sourceForget) ⋙ presheafRestriction) := by
+  let := (sourceAdjunction).rightAdjointLaxMonoidal
+  let := (targetAdjunction).rightAdjointLaxMonoidal
+  -- Both adjoint maps are the sheafified unit of restriction of presheaves, followed by the
+  -- sheafification--restriction comparison and the restricted unit of sheafification.
+  have hsrc : (targetSheafification).map
+        (Functor.LaxMonoidal.ε ((sourceForget) ⋙ presheafRestriction)) ≫
+        (targetAdjunction).counit.app ((_root_.SheafOfModules.overFunctor (ringCatSheaf R) X).obj
+          (𝟙_ _)) =
+      (targetSheafification).map (Functor.LaxMonoidal.ε presheafRestriction) ≫
+        (pushforwardSheafificationIso (J := J.over X) (K := J) (Over.forget X)
+          (ringCatSheaf R) (𝟙_ (PresheafOfModules (ringCatSheaf R).obj))).inv ≫
+        (sheafRestriction).map (Functor.OplaxMonoidal.η sourceSheafification) := by
+    rw [Functor.LaxMonoidal.comp_ε, Functor.map_comp]
+    refine (Category.assoc _ _ _).trans ((congrArg
+      ((targetSheafification).map (Functor.LaxMonoidal.ε presheafRestriction) ≫ ·)
+      (sheafification_map_pushforward_map_comp_counit (J := J.over X) (K := J)
+        (Over.forget X) (ringCatSheaf R) (Functor.LaxMonoidal.ε sourceForget))).trans ?_)
+    rw [Adjunction.rightAdjointLaxMonoidal_ε, Equiv.symm_apply_apply]
+  have htgt : (targetSheafification).map (Functor.LaxMonoidal.ε
+          (_root_.SheafOfModules.overFunctor (ringCatSheaf R) X ⋙ targetForget)) ≫
+        (targetAdjunction).counit.app ((_root_.SheafOfModules.overFunctor (ringCatSheaf R) X).obj
+          (𝟙_ _)) =
+      (targetSheafification).map (Functor.LaxMonoidal.ε presheafRestriction) ≫
+        (pushforwardSheafificationIso (J := J.over X) (K := J) (Over.forget X)
+          (ringCatSheaf R) (𝟙_ (PresheafOfModules (ringCatSheaf R).obj))).inv ≫
+        (sheafRestriction).map (Functor.OplaxMonoidal.η sourceSheafification) := by
+    rw [Functor.LaxMonoidal.comp_ε, Functor.map_comp]
+    refine (Category.assoc _ _ _).trans ((congrArg ((targetSheafification).map
+      (Functor.LaxMonoidal.ε targetForget) ≫ ·)
+      ((targetAdjunction).counit_naturality
+        (Functor.LaxMonoidal.ε (_root_.SheafOfModules.overFunctor (ringCatSheaf R) X)))).trans ?_)
+    rw [← Category.assoc, Adjunction.map_ε_comp_counit_app_unit (adj := targetAdjunction),
+      ← SheafOfModules.overUnitIso_inv, SheafOfModules.overUnitIso_inv_eq,
+      Functor.LaxMonoidal.comp_ε]
+    refine (congrArg (Functor.OplaxMonoidal.η targetSheafification ≫ ·)
+      (Category.assoc _ _ _)).trans ?_
+    exact Functor.Monoidal.η_ε_assoc targetSheafification _
+  exact hom_overFunctor_forget_ext X _ _ (htgt.trans hsrc.symm)
 
 end SheafOfModules
 
