@@ -11,51 +11,54 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.WeightCocharacter.Re
 public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.FixedWeylGroup
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Faithful
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
+import TauCeti.LinearAlgebra.RootSystem.Inversions.Functional
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.FixedWeylGroup
 
 /-!
 # The dominant real part of a Satake class
 
-Let `N` be a connected affine group of finite type over an algebraically closed field `k` with an
-embedding `ι : k → ℂ`, let `T = D(M)` be a maximal torus of `N`, and let `P` be a root datum with a
-base `b`, whose roots are the nontrivial adjoint weights of `T` and whose reflections are induced by
-points of `N` normalizing `T`. The case to keep in mind is that of the dual group `N` in an L-group
-`J`. Let `γ` be a point of `J`, such as a representative of the Satake parameter of an unramified
-representation.
+Let `J` be an affine group over an algebraically closed field `k` with an embedding `ι : k → ℂ`, and
+let `N` be a connected closed subgroup of `J` of finite type, with coordinate map `f`. Let
+`T = D(M)` be a maximal torus of `N`, and let `P` be a root datum with a base `b`, whose roots are
+the nontrivial adjoint weights of `T` and whose reflections are induced by points of `N` normalizing
+`T`. The case to keep in mind is that of the dual group `N` in an L-group `J`. Let `γ` be a point of
+`J`, such as a representative of the Satake parameter of an unramified representation.
 
-The real parts of the conjugacy class of `γ` along `T` form one orbit of the Weyl group
-(`TauCeti.DiagonalizableGroup.HasConjRealPart`). This file defines the *dominant real part* of `γ`,
-the element of this orbit that is nonnegative on the simple roots
-(`TauCeti.DiagonalizableGroup.dominantRealPart`). It depends only on the conjugacy class of `γ`
-under `N`, and it does not change when `(q, γ)` is replaced by `(q ^ d, γ ^ d)` or when `γ` is
-multiplied by a central point of finite order.
+If the conjugacy class of `γ` has a real part along `T`
+(`TauCeti.DiagonalizableGroup.HasConjRealPart`), then its real parts form one orbit of the Weyl
+group. This file defines the *dominant real part* of `γ`, the element of this orbit that is
+nonnegative on the simple roots (`TauCeti.DiagonalizableGroup.dominantRealPart`). If there is no
+real part, then it is `0` by convention, and this value says nothing about `γ`. The dominant real
+part depends only on the conjugacy class of `γ` under `N`, and it does not change when `(q, γ)` is
+replaced by `(q ^ d, γ ^ d)` or when `γ` is multiplied by a central point of finite order.
 
 Let `γ` lie in the coset `N F` of a point `F` normalizing `N` and `T`, such as Frobenius, and let
 `F` act on the characters through an automorphism `g` of `P` preserving the base. Then the dominant
 real part is fixed by `g`. Every real part fixed by `g` is conjugate to it under the relative Weyl
-group `W^g = RootPairing.fixedWeylGroup P g`. So the class of `γ` has a well-defined real part in
-the quotient by `W^g` of the space of real cocharacters fixed by `g`.
+group `W^g = RootPairing.fixedWeylGroup P g`. So a class with a real part has a well-defined real
+part in the quotient by `W^g` of the space of real cocharacters fixed by `g`.
 
-The dominant real part vanishes exactly when `γ` is tempered: all its eigenvalues on a faithful
-representation of `J` are `ι`-pure of weight `0`.
+If the conjugacy class of `γ` has a real part, then the dominant real part vanishes exactly when `γ`
+is tempered: all its eigenvalues on a faithful representation of `J` are `ι`-pure of weight `0`.
 
 ## Main definitions
 
-* `TauCeti.dominantRealPart ι q f π b γ`: the dominant real part of the class of
+* `TauCeti.DiagonalizableGroup.dominantRealPart ι q f π b γ`: the dominant real part of the class of
   `γ`, with the value `0` if this class has no real part.
 
 ## Main results
 
 * `TauCeti.DiagonalizableGroup.hasConjRealPart_dominantRealPart` and
-  `TauCeti.DiagonalizableGroup.HasConjRealPart.eq_dominantRealPart`: the dominant real part is the
-  unique real part that is nonnegative on the simple roots.
+  `TauCeti.DiagonalizableGroup.HasConjRealPart.eq_dominantRealPart`: if there is a real part, then
+  the dominant real part is the unique one that is nonnegative on the simple roots.
 * `TauCeti.DiagonalizableGroup.dominantRealPart_smul`: it is fixed by the action of Frobenius.
 * `TauCeti.DiagonalizableGroup.HasConjRealPart.exists_mem_fixedWeylGroup_dominantRealPart_smul`: it
   is conjugate under the relative Weyl group to every real part fixed by Frobenius.
-* `TauCeti.DiagonalizableGroup.dominantRealPart_eq_zero_iff`: it vanishes exactly for tempered
-  classes.
+* `TauCeti.DiagonalizableGroup.dominantRealPart_eq_zero_iff`: for a class with a real part, it
+  vanishes exactly if the class is tempered.
 * `TauCeti.DiagonalizableGroup.dominantRealPart_eq_of_isGradedPure`: it agrees for points at two
-  places that are pure of the same weight on the graded pieces of one filtration.
+  places whose classes have real parts and that are pure of the same weight on the graded pieces of
+  one filtration.
 
 ## References
 
@@ -97,6 +100,11 @@ theorem dominantRealPart_root_nonneg (γ : WithConv (H →ₐ[k] k)) {i : I} (hi
   · rfl
 
 variable {ι q f π}
+
+/-- If the conjugacy class of `γ` has no real part, then its dominant real part is `0`. -/
+theorem dominantRealPart_eq_zero_of_forall_not {γ : WithConv (H →ₐ[k] k)}
+    (h : ∀ ν, ¬ HasConjRealPart ι q f π γ ν) : dominantRealPart ι q f π b γ = 0 := by
+  simp [dominantRealPart, h]
 
 /-- The dominant real part depends only on the set of real parts of the conjugacy class. -/
 theorem dominantRealPart_congr {ι' : k →+* ℂ} {q' : ℝ} {γ γ' : WithConv (H →ₐ[k] k)}
@@ -144,16 +152,20 @@ theorem hasConjRealPart_dominantRealPart [Finite I] (h : HasConjRealPart ι q f 
       (RootPairing.Equiv.reflection P i) ∈ weylGroup π hπ) :
     HasConjRealPart ι q f π γ (dominantRealPart ι q f π b γ) := by
   obtain ⟨w, -, hw⟩ := exists_forall_commute_and_map_smul_root_nonneg b
-    (ν.comp (AddEquiv.additiveMultiplicative M).symm.toAddMonoidHom)
+    ν.characterFunctional.toAddMonoidHom
   have hmem := map_weylGroup_le_weylGroup hrefl (Subgroup.mem_map_of_mem _ w.property)
   have hex : ∃ ν, HasConjRealPart ι q f π γ ν ∧
       ∀ i ∈ b.support, 0 ≤ ν (.ofMul (.ofAdd (P.root i))) :=
-    ⟨_, h.comp_of_mem_weylGroup hmem, fun i hi ↦ hw i hi⟩
+    ⟨_, h.comp_of_mem_weylGroup hmem, fun i hi ↦ by
+      simpa only [AddMonoidHom.comp_toMulAut_apply_ofMul_ofAdd, LinearMap.toAddMonoidHom_coe,
+        AddMonoidHom.characterFunctional_apply, Subgroup.smul_def] using hw i hi⟩
   rw [dominantRealPart, dite_eq_left hex]
   exact hex.choose_spec.1
 
-/-- **Temperedness.** On a faithful representation of `J`, all eigenvalues of `γ` are `ι`-pure of
-weight `0` exactly when the dominant real part of `γ` is `0`. -/
+/-- **Temperedness.** Suppose that the conjugacy class of `γ` has a real part. On a faithful
+representation of `J`, all eigenvalues of `γ` are `ι`-pure of weight `0` exactly when the dominant
+real part of `γ` is `0`. For a class without a real part, the default value `0` carries no
+information about the eigenvalues. -/
 theorem dominantRealPart_eq_zero_iff [IsAlgClosed k] [Finite I] {V : Type u} [AddCommGroup V]
     [Module k V] [Comodule k H V] (hV : Comodule.IsFaithful (k := k) (H := H) (V := V))
     (hf : Function.Surjective f) (h : HasConjRealPart ι q f π γ ν)
@@ -167,17 +179,6 @@ theorem dominantRealPart_eq_zero_iff [IsAlgClosed k] [Finite I] {V : Type u} [Ad
     (hV.closure_setOf_weightSpace_ne_bot_eq_top (by simpa using hπ.comp hf))).symm
 
 end Definition
-
-/-- Two real cocharacters that are nonnegative on the simple roots and conjugate under the Weyl
-group are equal. -/
-private theorem eq_of_forall_nonneg_of_forall_smul_eq {I M N : Type*} [Finite I] [AddCommGroup M]
-    [AddCommGroup N] {P : RootDatum I M N} {b : P.Base} {ν ν' : Additive (Multiplicative M) →+ ℝ}
-    (hν : ∀ i ∈ b.support, 0 ≤ ν (.ofMul (.ofAdd (P.root i))))
-    (hν' : ∀ i ∈ b.support, 0 ≤ ν' (.ofMul (.ofAdd (P.root i)))) (w : P.weylGroup)
-    (hw : ∀ m, ν' (.ofMul (.ofAdd (w • m))) = ν (.ofMul (.ofAdd m))) : ν = ν' :=
-  AddMonoidHom.ext fun χ ↦ (hw χ.toMul.toAdd).symm.trans <| map_smul_eq_of_forall_nonneg
-    (f := (ν'.comp (AddEquiv.additiveMultiplicative M).symm.toAddMonoidHom).toIntLinearMap)
-    hν' w (fun i hi ↦ (hν i hi).trans_eq (hw _).symm) χ.toMul.toAdd
 
 section MaximalTorus
 
@@ -215,8 +216,10 @@ theorem HasConjRealPart.eq_dominantRealPart (h : HasConjRealPart ι q f π γ ν
     ν = dominantRealPart ι q f π b γ := by
   have : Finite I := finite_index_of_range_root_subset_nontrivialAdjointWeights hroots.ge
   obtain ⟨w, hw⟩ := h.exists_weylGroup_dominantRealPart_smul hT hf b hroots hrefl
-  exact eq_of_forall_nonneg_of_forall_smul_eq hν
-    (fun _ ↦ dominantRealPart_root_nonneg ι q f π b γ) w hw
+  refine AddMonoidHom.characterFunctional.injective
+    (eq_of_forall_nonneg_of_forall_map_smul_eq (b := b) (w := w) ?_ ?_ ?_) <;>
+    simp only [AddMonoidHom.characterFunctional_apply]
+  exacts [hν, fun _ ↦ dominantRealPart_root_nonneg ι q f π b γ, hw]
 
 /-- **The dominant real part is fixed by Frobenius.** Let `γ` lie in the coset under `N` of a point
 `F` of `J` normalizing `N` and `T`. If `F` acts on the characters of `T` through an automorphism `g`
@@ -232,15 +235,15 @@ theorem dominantRealPart_smul {hπf : Function.Surjective (π.comp f)}
   have : Finite I := finite_index_of_range_root_subset_nontrivialAdjointWeights hroots.ge
   by_cases! h : ∃ ν, HasConjRealPart ι q f π γ ν
   swap
-  · simp [dominantRealPart, h]
+  · simp [dominantRealPart_eq_zero_of_forall_not b h]
   obtain ⟨ν, h⟩ := h
   have key := (hasConjRealPart_dominantRealPart b h hrefl).comp_normalizerCharacterHom F hF hγ
   rw [hgF] at key
-  refine DFunLike.congr_fun (key.eq_dominantRealPart hT hf b hroots hrefl fun i hi ↦ ?_)
-    (.ofMul (.ofAdd m))
-  have := dominantRealPart_root_nonneg ι q f π b γ
+  rw [← AddMonoidHom.comp_toMulAut_apply_ofMul_ofAdd,
+    key.eq_dominantRealPart hT hf b hroots hrefl fun i hi ↦ ?_]
+  rw [AddMonoidHom.comp_toMulAut_apply_ofMul_ofAdd, ← RootPairing.Equiv.root_indexEquiv_eq_smul]
+  exact dominantRealPart_root_nonneg ι q f π b γ
     (Base.mem_basedAut_iff_forall_mem_support.mp hg i hi)
-  rwa [RootPairing.Equiv.root_indexEquiv_eq_smul] at this
 
 /-- **The real part is well defined up to the relative Weyl group.** Let the automorphism `g` of the
 root datum preserve the base, as the action of Frobenius does. Then every real part of the class of
@@ -254,20 +257,22 @@ theorem HasConjRealPart.exists_mem_fixedWeylGroup_dominantRealPart_smul
   have : Finite I := finite_index_of_range_root_subset_nontrivialAdjointWeights hroots.ge
   -- An element `u` of `W^g` makes `ν` dominant.
   obtain ⟨u, hu, hνu⟩ := exists_forall_commute_and_map_smul_root_nonneg b
-    (ν.comp (AddEquiv.additiveMultiplicative M).symm.toAddMonoidHom)
+    ν.characterFunctional.toAddMonoidHom
+  simp only [LinearMap.toAddMonoidHom_coe, AddMonoidHom.characterFunctional_apply] at hu hνu
   have hmem := map_weylGroup_le_weylGroup hrefl (Subgroup.mem_map_of_mem _ u.property)
   rw [← (h.comp_of_mem_weylGroup hmem).eq_dominantRealPart hT hf b hroots hrefl
-    fun i hi ↦ hνu i hi]
+    fun i hi ↦ by
+      simpa only [AddMonoidHom.comp_toMulAut_apply_ofMul_ofAdd, Subgroup.smul_def] using hνu i hi]
   refine ⟨u⁻¹, mem_fixedWeylGroup_iff.mpr ?_, fun m ↦ ?_⟩
   · rw [Subgroup.coe_inv]
     exact (hu g hg hνg).inv_left
-  · -- By definition, `u` acts on `Multiplicative M` through its action on `M`.
-    exact congrArg (fun m ↦ ν (.ofMul (.ofAdd m))) (smul_inv_smul u m)
+  · rw [AddMonoidHom.comp_toMulAut_apply_ofMul_ofAdd, ← Subgroup.smul_def, smul_inv_smul]
 
 /-- **Dominant real parts at two places are equal.** Let the points `γ` and `γ'` of `J` be pure of
 the same weight, relative to `q` and `q'`, on the graded pieces of one finite increasing filtration
-of a faithful representation of `J`. Then they have the same dominant real part, also for two
-different embeddings of `k` in `ℂ`. -/
+of a faithful representation of `J`, and suppose that the conjugacy classes of `γ` and `γ'` both
+have a real part. Then they have the same dominant real part, also for two different embeddings of
+`k` in `ℂ`. -/
 theorem dominantRealPart_eq_of_isGradedPure [Algebra ℚ k] {V : Type u} [AddCommGroup V] [Module k V]
     [Comodule k H V] [FiniteDimensional k V] {w a₀ b₀ : ℤ} {F : ℤ → Submodule k V} {ι' : k →+* ℂ}
     {q' : ℝ} {γ' : WithConv (H →ₐ[k] k)} {ν' : Additive (Multiplicative M) →+ ℝ}
@@ -284,8 +289,11 @@ theorem dominantRealPart_eq_of_isGradedPure [Algebra ℚ k] {V : Type u} [AddCom
   obtain ⟨x', hx'⟩ := (hasConjRealPart_iff ..).mp (hasConjRealPart_dominantRealPart b hν' hrefl)
   obtain ⟨w, hw⟩ := (exists_mem_weylGroup_comp_eq_iff b hroots hrefl).mp
     (exists_mem_weylGroup_comp_eq_of_isGradedPure hV hF ha₀ hb₀ h h' hf hT hx hx')
-  exact eq_of_forall_nonneg_of_forall_smul_eq (fun _ ↦ dominantRealPart_root_nonneg ι q f π b γ)
-    (fun _ ↦ dominantRealPart_root_nonneg ι' q' f π b γ') w hw
+  refine AddMonoidHom.characterFunctional.injective
+    (eq_of_forall_nonneg_of_forall_map_smul_eq (b := b) (w := w) ?_ ?_ ?_) <;>
+    simp only [AddMonoidHom.characterFunctional_apply]
+  exacts [fun _ ↦ dominantRealPart_root_nonneg ι q f π b γ,
+    fun _ ↦ dominantRealPart_root_nonneg ι' q' f π b γ', hw]
 
 end MaximalTorus
 

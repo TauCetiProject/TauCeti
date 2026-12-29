@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.FixedWeylGroup
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
+import TauCeti.LinearAlgebra.RootSystem.Inversions.Functional
 import TauCeti.LinearAlgebra.RootSystem.Weyl.DotAction
 import TauCeti.LinearAlgebra.RootSystem.Weyl.MinimalCosetRep
 
@@ -35,19 +36,18 @@ on `P` is needed, because a root pairing with a base is reduced.
 
 The same argument applies to linear functionals on the weights with values in a linearly ordered
 module, with the positive roots on which the functional is negative
-(`RootPairing.exists_inversions_eq_setOf_isPos_and_map_root_neg`). For a root datum over `ℤ` this
-covers the real coweights, which are the additive maps `M → ℝ`; the coweights themselves are the
-functionals with values in the coefficient ring.
+(`RootPairing.existsUnique_inversions_eq_setOf_isPos_and_map_root_neg`). For a root datum over `ℤ`
+this covers the real coweights, which are the additive maps `M → ℝ`; the coweights themselves are
+the functionals with values in the coefficient ring.
 
 ## Main results
 
 * `RootPairing.commute_of_inversions_eq_setOf_isPos_and`: an element whose set of inversions is cut
   out by a property invariant under a based automorphism commutes with it. In particular the
   preferred element for a weight or a coweight commutes with the based automorphisms fixing it.
-* `RootPairing.exists_forall_commute_and_map_smul_root_nonneg` and
-  `RootPairing.map_smul_eq_of_forall_nonneg`: a functional on the weights with values in a linearly
-  ordered group has a unique dominant conjugate, and it is reached by an element of the Weyl group
-  commuting with the based automorphisms that preserve the functional.
+* `RootPairing.exists_forall_commute_and_map_smul_root_nonneg`: a functional on the weights with
+  values in a linearly ordered group is made dominant by an element of the Weyl group commuting with
+  the based automorphisms that preserve the functional.
 * `RootPairing.exists_forall_commute_and_smul_eq`: two weights in one Weyl orbit are conjugate by
   an element of the Weyl group commuting with every based automorphism fixing both.
 * `RootPairing.mem_orbit_fixedWeylGroup_iff`: weights fixed by a based automorphism `g` are
@@ -123,80 +123,13 @@ section Functional
 variable [CharZero R] [IsDomain R] {A : Type*} [AddCommGroup A] [LinearOrder A]
   [IsOrderedAddMonoid A]
 
-/-- **The positive roots negative for an additive map `f` are the inversions of a Weyl-group
-element.** The values of `f` lie in any linearly ordered group. -/
-theorem exists_inversions_eq_setOf_isPos_and_map_root_neg (b : P.Base) (f : M →+ A) :
-    ∃ w : P.weylGroup, inversions P b w = {i | b.IsPos i ∧ f (P.root i) < 0} := by
-  have := b.isReduced
-  induction h : {i | b.IsPos i ∧ f (P.root i) < 0}.ncard generalizing f with
-  | zero => exact ⟨1, by rw [inversions_one, (Set.ncard_eq_zero (Set.toFinite _)).mp h]⟩
-  | succ n ih =>
-    -- Some simple root `αⱼ` is negative for `f`.
-    obtain ⟨j, hj, hfj⟩ : ∃ j ∈ b.support, f (P.root j) < 0 := by
-      by_contra! hb
-      obtain ⟨i, hi, hfi⟩ := Set.nonempty_of_ncard_ne_zero (h.trans_ne n.succ_ne_zero)
-      exact (map_nonneg_of_mem_posRootCone f hb
-        (root_mem_posRootCone_of_mem_posRoots P b ((mem_posRoots P b i).mpr hi))).not_gt hfi
-    have hjpos := b.isPos_of_mem_support hj
-    -- The reflection `sⱼ` permutes the positive roots other than `αⱼ`, so one positive root fewer
-    -- is negative for `g = f ∘ sⱼ`.
-    have hperm (i : ι) := reflectionPerm_mem_posRoots_diff_singleton_iff P b hj i
-    simp only [Set.mem_sdiff, mem_posRoots, Set.mem_singleton_iff] at hperm
-    have hneg : ¬ f (P.root (P.reflectionPerm j j)) < 0 := by
-      rw [root_reflectionPerm_self, map_neg, neg_neg_iff_pos]
-      exact hfj.not_gt
-    let g : M →+ A := f.comp (P.reflection j).toLinearMap.toAddMonoidHom
-    have hg (i : ι) : g (P.root i) = f (P.root (P.reflectionPerm j i)) := by
-      simp [g, root_reflectionPerm]
-    have hset : {i | b.IsPos i ∧ g (P.root i) < 0} =
-        P.reflectionPerm j ⁻¹' ({i | b.IsPos i ∧ f (P.root i) < 0} \ {j}) := by
-      ext i
-      simp only [Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_sdiff, Set.mem_singleton_iff, hg]
-      have hij : i = j → ¬ f (P.root (P.reflectionPerm j i)) < 0 := by rintro rfl; exact hneg
-      grind
-    obtain ⟨w, hw⟩ := ih g <| by
-      rw [hset, Set.ncard_preimage_of_injective_subset_range (P.reflectionPerm j).injective
-        (by simp), Set.ncard_sdiff_singleton_of_mem (Set.mem_ofPred_eq ▸ ⟨hjpos, hfj⟩), h,
-        Nat.add_sub_cancel]
-    -- By induction `sⱼ` carries the inversions of `w` to those of `w sⱼ` other than `αⱼ`.
-    refine ⟨w * weylGroup.ofIdx P j, Set.ext fun i ↦ ?_⟩
-    obtain rfl | hij := eq_or_ne i j
-    · rw [mem_inversions_mul_ofIdx_iff_not_mem P w b hjpos, hw, Set.mem_ofPred_eq,
-        Set.mem_ofPred_eq, hg]
-      grind
-    · have hwi := Set.ext_iff.mp hw (P.reflectionPerm j i)
-      rw [mem_inversions, Set.mem_ofPred_eq, hg, P.reflectionPerm_self] at hwi
-      rw [mem_inversions, weylGroupToPerm_mul_ofIdx_apply, Set.mem_ofPred_eq]
-      grind
-
-omit [Finite ι] [P.IsCrystallographic] [IsDomain R] in
-/-- If the inversions of `w` are the positive roots negative for `f`, then `f ∘ w⁻¹` is nonnegative
-on the positive roots. -/
-theorem map_inv_smul_root_nonneg_of_inversions_eq {b : P.Base} {f : M →+ A} {w : P.weylGroup}
-    (hw : inversions P b w = {i | b.IsPos i ∧ f (P.root i) < 0}) {i : ι} (hi : b.IsPos i) :
-    0 ≤ f (w⁻¹ • P.root i) := by
-  let := P.indexNeg
-  obtain ⟨j, rfl⟩ := (P.weylGroupToPerm w).surjective i
-  rw [← weylGroup_apply_root, inv_smul_smul]
-  by_contra! hj
-  by_cases hj' : b.IsPos j
-  · exact ((mem_inversions P b w j).mp (hw.ge ⟨hj', hj⟩)).2 hi
-  · -- The root `-αⱼ` is an inversion of `w`.
-    have hmem : -j ∈ inversions P b w := by
-      rw [mem_inversions, P.weylGroupToPerm_neg, Base.IsPos.neg_iff_not, Base.IsPos.neg_iff_not,
-        not_not]
-      exact ⟨hj', hi⟩
-    have hneg := (hw.le hmem).2
-    rw [P.indexNeg_neg, root_reflectionPerm_self, map_neg, neg_neg_iff_pos] at hneg
-    exact hneg.not_gt hj
-
 /-- **Every additive map with values in a linearly ordered group is made dominant by an element of
 the Weyl group commuting with all based automorphisms that preserve the map.** Dominant means
 nonnegative on the simple roots. -/
 theorem exists_forall_commute_and_map_smul_root_nonneg (b : P.Base) (f : M →+ A) :
     ∃ w : P.weylGroup, (∀ g ∈ b.basedAut, (∀ x, f (g • x) = f x) → Commute (w : P.Aut) g) ∧
       ∀ i ∈ b.support, 0 ≤ f (w • P.root i) := by
-  obtain ⟨w, hw⟩ := exists_inversions_eq_setOf_isPos_and_map_root_neg b f
+  obtain ⟨w, hw⟩ := (existsUnique_inversions_eq_setOf_isPos_and_map_root_neg b f).exists
   refine ⟨w⁻¹, fun g hg hgf ↦ ?_, fun i hi ↦
     map_inv_smul_root_nonneg_of_inversions_eq hw (b.isPos_of_mem_support hi)⟩
   rw [Subgroup.coe_inv]
@@ -204,29 +137,6 @@ theorem exists_forall_commute_and_map_smul_root_nonneg (b : P.Base) (f : M →+ 
   rw [Equiv.root_indexEquiv_eq_smul, hgf]
 
 variable [Module R A]
-
-/-- **A dominant functional is the only dominant functional in its Weyl orbit.** If `f` and `f ∘ w`
-are nonnegative on the simple roots, then they are equal. -/
-theorem map_smul_eq_of_forall_nonneg {b : P.Base} {f : M →ₗ[R] A}
-    (hf : ∀ i ∈ b.support, 0 ≤ f (P.root i)) (w : P.weylGroup)
-    (hw : ∀ i ∈ b.support, 0 ≤ f (w • P.root i)) (x : M) : f (w • x) = f x := by
-  have := b.isReduced
-  induction w using P.weylGroup_induction_on_mul_ofIdx b generalizing x with
-  | one => rw [one_smul]
-  | mul_ofIdx v i hi hvpos ih =>
-    -- The root `v αᵢ` is positive and `v sᵢ αᵢ` is its negative, so `f` vanishes on it.
-    have h0 : f (v • P.root i) = 0 := by
-      refine le_antisymm ?_ ?_
-      · have := hw i hi
-        rwa [mul_smul, weylGroup.ofIdx_smul, Equiv.reflection_smul, P.reflection_apply_self,
-          smul_neg, map_neg, neg_nonneg] at this
-      · rw [weylGroup_apply_root]
-        exact map_nonneg_of_mem_posRootCone f.toAddMonoidHom hf
-          (root_mem_posRootCone_of_mem_posRoots P b ((mem_posRoots P b _).mpr hvpos))
-    have hfv (y : M) : f ((v * weylGroup.ofIdx P i) • y) = f (v • y) := by
-      rw [mul_smul, weylGroup.ofIdx_smul, Equiv.reflection_smul, P.reflection_apply, smul_sub,
-        smul_comm v (P.coroot' i y), map_sub, LinearMap.map_smul, h0, smul_zero, sub_zero]
-    rw [hfv, ih fun j hj ↦ hfv (P.root j) ▸ hw j hj]
 
 /-- **Functionals invariant under a based automorphism `g` are conjugate under the fixed Weyl group
 exactly when they are conjugate under the Weyl group.** The values lie in any linearly ordered
@@ -241,11 +151,14 @@ theorem exists_mem_fixedWeylGroup_forall_map_smul_eq_iff {b : P.Base} {g : P.Aut
   obtain ⟨v, hv, hfv⟩ := exists_forall_commute_and_map_smul_root_nonneg b f'.toAddMonoidHom
   simp only [LinearMap.toAddMonoidHom_coe] at hu hfu hv hfv
   -- Both `f ∘ u` and `f' ∘ v` are the dominant functional of the common orbit.
-  have key (x : M) : f' (v • x) = f (u • x) := by
-    have := map_smul_eq_of_forall_nonneg (f := f' ∘ₗ DistribSMul.toLinearMap R M v) hfv
-      (v⁻¹ * w * u) (fun i hi ↦ by simpa [mul_smul, h] using hfu i hi) x
-    simpa [mul_smul, h] using this.symm
-  refine ⟨v * u⁻¹, mem_fixedWeylGroup_iff.mpr ?_, fun x ↦ by rw [mul_smul, key, smul_inv_smul]⟩
+  have key : f ∘ₗ DistribSMul.toLinearMap R M u = f' ∘ₗ DistribSMul.toLinearMap R M v :=
+    eq_of_forall_nonneg_of_forall_map_smul_eq hfu hfv (w := v⁻¹ * w * u)
+      fun x ↦ by simp [mul_smul, h]
+  refine ⟨v * u⁻¹, mem_fixedWeylGroup_iff.mpr ?_, fun x ↦ ?_⟩
+  swap
+  · have := LinearMap.congr_fun key (u⁻¹ • x)
+    simp only [LinearMap.comp_apply, DistribSMul.toLinearMap_apply, smul_inv_smul] at this
+    rw [mul_smul, this]
   rw [Subgroup.coe_mul, Subgroup.coe_inv]
   exact (hv g hg hf').mul_left (hu g hg hf).inv_left
 

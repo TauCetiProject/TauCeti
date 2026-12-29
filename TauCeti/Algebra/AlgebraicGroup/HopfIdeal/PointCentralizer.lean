@@ -50,6 +50,8 @@ type.
   points of the centralizer in `G_K` of an element of `G(K)`, described in `G`.
 * `TauCeti.HopfIdeal.quotientPointsSubgroup_sup_pointCentralizer`: the `R`-points of the centralizer
   of `S` in a closed subgroup `N` are the elements of `N(R)` that centralize `S`.
+* `TauCeti.HopfIdeal.pointCentralizer_le_of_subset`: the centralizer of a set of points of a
+  commutative closed subgroup contains this subgroup.
 * `TauCeti.HopfIdeal.mem_lieSubalgebra_pointCentralizer_iff`: its Lie algebra is the space of the
   vectors fixed by the adjoint action of `S`.
 * `BialgHom.pointCentralizer_image_mapDomain`: over a field `k`, the centralizer of `L → G` is the
@@ -137,6 +139,21 @@ theorem quotientPointsSubgroup_sup_pointCentralizer {H : _root_.CommHopfAlgCat.{
   rw [CommHopfAlgCat.quotientPointsSubgroup_sup]
   -- The lemma is about `CommHopfAlgCat.of R H`, which is `H` by eta for structures.
   exact congrArg (_ ⊓ ·) (quotientPointsSubgroup_pointCentralizer S)
+
+/-- **The centralizer of points of a commutative subgroup contains the subgroup.** Let `I` cut out a
+commutative closed subgroup, such as a torus, and let `S` be a set of its base-valued points. In
+Hopf ideal order, the ideal of the centralizer of `S` is contained in `I`. -/
+theorem pointCentralizer_le_of_subset {H : _root_.CommHopfAlgCat.{v} R} {I : HopfIdeal R H}
+    [Coalgebra.IsCocomm R (CommHopfAlgCat.quotient H I)] {S : Set (WithConv (H →ₐ[R] R))}
+    (hS : S ⊆ CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of R R)) :
+    pointCentralizer S ≤ I := by
+  refine (le_iff_forall_quotientPointsSubgroup_le _ I).mpr fun A x hx ↦
+    (mem_quotientPointsSubgroup_pointCentralizer_iff S A x).mpr fun s hs ↦ ?_
+  have := CommHopfAlgCat.instIsMulCommutativeQuotientPointsSubgroup H I A
+  refine setLike_mul_comm ((CommHopfAlgCat.mem_quotientPointsSubgroup_iff H I A _).mpr
+    fun h hh ↦ ?_) hx
+  rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply,
+    (CommHopfAlgCat.mem_quotientPointsSubgroup_iff H I _ s).mp (hS hs) h hh, map_zero]
 
 /-- **The Lie algebra of the centralizer.** It consists of the tangent vectors that the adjoint
 action of each element of `S` fixes. -/

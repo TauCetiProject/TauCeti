@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.PointCentralizer
 public import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Borel.Torus
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Separation
 import TauCeti.Algebra.AlgebraicGroup.Representation.NeatPoint.CyclicClosure
 import TauCeti.Algebra.AlgebraicGroup.Solvable.MaximalTorus
 import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
@@ -186,20 +185,6 @@ theorem IsMaximalTorus.exists_mem_stabilizer_smul_mk_eq
   · rw [MulAction.Quotient.smul_mk, smul_eq_mul, inv_mul_cancel_right,
       QuotientGroup.mk_mul_of_mem _ hb]
 
-/-- The centralizer of a set of points of a maximal torus `T` contains `T`. In Hopf ideal order, the
-ideal of the centralizer is contained in the ideal `I` that cuts out `T`. -/
-theorem IsMaximalTorus.pointCentralizer_le (hI : IsMaximalTorus k H.obj I)
-    {S : Set (WithConv (H →ₐ[k] k))}
-    (hS : S ⊆ CommHopfAlgCat.quotientPointsSubgroup H.obj I (CommAlgCat.of k k)) :
-    pointCentralizer S ≤ I := by
-  have : IsReduced (CommHopfAlgCat.quotient H.obj I) := hI.torus.geometricallyReduced.isReduced
-  have : Coalgebra.IsCocomm k (CommHopfAlgCat.quotient H.obj I) := hI.torus.isCocomm k _
-  have := CommHopfAlgCat.instIsMulCommutativeQuotientPointsSubgroup H.obj I (CommAlgCat.of k k)
-  refine le_of_quotientPointsSubgroup_le (K := k) (H := H.obj) fun x hx ↦ ?_
-  refine (mem_quotientPointsSubgroup_pointCentralizer_iff S _ x).mpr fun s hs ↦ ?_
-  rw [Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply]
-  exact setLike_mul_comm (hS hs) hx
-
 /-- **The normalizer of a maximal torus controls the conjugacy of its points.** Let `T` be a maximal
 torus over an algebraically closed field and let `S` be a set of points of `T`. If `g S g⁻¹` is also
 contained in `T`, then conjugation by `g` agrees on `S` with conjugation by a rational point of the
@@ -211,12 +196,15 @@ theorem IsMaximalTorus.exists_mem_stabilizer_forall_mul_mul_inv_eq
       g * s * g⁻¹ ∈ CommHopfAlgCat.quotientPointsSubgroup H.obj I (CommAlgCat.of k k)) :
     ∃ n ∈ MulAction.stabilizer (WithConv (H →ₐ[k] k)) I, ∀ s ∈ S,
       n * s * n⁻¹ = g * s * g⁻¹ := by
+  have : Coalgebra.IsCocomm k (CommHopfAlgCat.quotient H.obj I) := hI.torus.isCocomm k _
+  have : Coalgebra.IsCocomm k (CommHopfAlgCat.quotient H.obj (I.conjugate g)) :=
+    (hI.conjugate g).torus.isCocomm k _
   -- `g T g⁻¹` and `T` are maximal tori of the centralizer of `g S g⁻¹`, conjugate by a point `c`.
   obtain ⟨c, hc, hcI⟩ := (hI.conjugate g).exists_mem_quotientPointsSubgroup_conjugate_eq hI
     (B := pointCentralizer ((fun s ↦ g * s * g⁻¹) '' S))
-    ((hI.conjugate g).pointCentralizer_le (Set.image_subset_iff.mpr fun s hs ↦
+    (pointCentralizer_le_of_subset (Set.image_subset_iff.mpr fun s hs ↦
       (CommHopfAlgCat.mul_mul_inv_mem_conjugate_iff I g s).mpr (hS hs)))
-    (hI.pointCentralizer_le (Set.image_subset_iff.mpr hgS))
+    (pointCentralizer_le_of_subset (Set.image_subset_iff.mpr hgS))
   refine ⟨c * g, ?_, fun s hs ↦ ?_⟩
   · rw [MulAction.mem_stabilizer_iff, smul_eq_conjugate, conjugate_mul, hcI]
   · have hcs := Subgroup.mem_centralizer_iff.mp

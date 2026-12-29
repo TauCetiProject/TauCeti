@@ -43,6 +43,8 @@ trivial.
   `T` fixing `2ρ^∨` is trivial.
 * `BialgHom.map_weylGroup_le_weylGroup`: the Weyl group of `T` contains the Weyl group of `P`.
 * `BialgHom.weylGroup_eq_map_weylGroup`: the Weyl group of `T` is the Weyl group of `P`.
+* `AddMonoidHom.characterFunctional`: additive maps on the characters `Multiplicative M` of `T` are
+  the integral functionals on `M`.
 * `BialgHom.exists_mem_weylGroup_comp_eq_iff`: additive maps on the characters are conjugate under
   the Weyl group of `T` exactly when they are conjugate under that of `P`.
 
@@ -54,6 +56,37 @@ trivial.
 public section
 
 open RootPairing TauCeti TauCeti.Cocharacter
+
+namespace AddMonoidHom
+
+variable {M A : Type*} [AddCommGroup M] [AddCommGroup A]
+
+/-- Additive maps on the characters `Multiplicative M` of the split torus `D(M)`, such as integral
+or real cocharacters, are the integral functionals on the character lattice `M`. -/
+def characterFunctional : (Additive (Multiplicative M) →+ A) ≃+ (M →ₗ[ℤ] A) :=
+  (AddEquiv.additiveMultiplicative M).addMonoidHomCongrLeft.trans
+    (addMonoidHomLequivInt ℤ).toAddEquiv
+
+/-- The functional attached to `ν` takes at `m` the value of `ν` at the character `m`. -/
+@[simp]
+theorem characterFunctional_apply (ν : Additive (Multiplicative M) →+ A) (m : M) :
+    characterFunctional ν m = ν (.ofMul (.ofAdd m)) :=
+  (rfl)
+
+/-- The additive map on the characters attached to a functional `f` is given by `f`. -/
+@[simp]
+theorem characterFunctional_symm_apply (f : M →ₗ[ℤ] A) (χ : Additive (Multiplicative M)) :
+    characterFunctional.symm f χ = f χ.toMul.toAdd :=
+  (rfl)
+
+/-- A group acting on `M` acts on the characters `Multiplicative M` through its action on `M`. -/
+theorem comp_toMulAut_apply_ofMul_ofAdd {G : Type*} [Group G] [DistribMulAction G M]
+    (ν : Additive (Multiplicative M) →+ A) (g : G) (m : M) :
+    ν.comp (MulDistribMulAction.toMulAut G (Multiplicative M) g).toMonoidHom.toAdditive
+      (.ofMul (.ofAdd m)) = ν (.ofMul (.ofAdd (g • m))) := by
+  simp
+
+end AddMonoidHom
 
 namespace BialgHom
 
@@ -186,11 +219,9 @@ theorem exists_mem_weylGroup_comp_eq_iff (b : P.Base)
     (∃ w ∈ weylGroup π hπ, ν'.comp (MonoidHom.toAdditive w.toMonoidHom) = ν) ↔
       ∃ w : P.weylGroup, ∀ m, ν' (.ofMul (.ofAdd (w • m))) = ν (.ofMul (.ofAdd m)) := by
   rw [weylGroup_eq_map_weylGroup b hroots hrefl]
-  -- By definition, `w` acts on `Multiplicative M` through its action on `M`.
-  constructor
-  · rintro ⟨_, ⟨w, hw, rfl⟩, h⟩
-    exact ⟨⟨w, hw⟩, fun m ↦ DFunLike.congr_fun h (.ofMul (.ofAdd m))⟩
-  · rintro ⟨w, h⟩
-    exact ⟨_, Subgroup.mem_map_of_mem _ w.property, AddMonoidHom.ext fun χ ↦ h χ.toMul.toAdd⟩
+  simp only [Subgroup.mem_map, exists_exists_and_eq_and, Subtype.exists, exists_prop,
+    ← AddMonoidHom.characterFunctional.injective.eq_iff (a := AddMonoidHom.comp ..),
+    LinearMap.ext_iff, AddMonoidHom.characterFunctional_apply,
+    AddMonoidHom.comp_toMulAut_apply_ofMul_ofAdd, Subgroup.mk_smul]
 
 end BialgHom

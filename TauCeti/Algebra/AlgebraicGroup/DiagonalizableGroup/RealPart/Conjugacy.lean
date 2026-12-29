@@ -32,10 +32,10 @@ to a point of `T`. So some conjugate `φ(x) γ_ss φ(x)⁻¹` has a real part al
 `TauCeti.DiagonalizableGroup.HasRealPart`. We say that `ν` is a *real part of the conjugacy class*
 of `γ` if it arises in this way (`TauCeti.DiagonalizableGroup.HasConjRealPart`).
 
-If `φ` is a closed immersion, then the real parts of the class of `γ` form one orbit of the Weyl
-group of `T` in `N`. If `F` is a point of `J` normalizing both `N` and `T`, such as Frobenius, and
-`γ` lies in the coset `N F`, then this orbit is stable under the action of `F` on the characters of
-`T`.
+If `φ` is a closed immersion and the class of `γ` has a real part, then its real parts form one
+orbit of the Weyl group of `T` in `N`. If `F` is a point of `J` normalizing both `N` and `T`, such
+as Frobenius, and `γ` lies in the coset `N F`, then this orbit is stable under the action of `F` on
+the characters of `T`.
 
 ## Main definitions
 
@@ -47,7 +47,7 @@ group of `T` in `N`. If `F` is a point of `J` normalizing both `N` and `T`, such
 * `TauCeti.DiagonalizableGroup.exists_hasConjRealPart`: a real part exists if a nonzero power of `γ`
   comes from `N`.
 * `TauCeti.DiagonalizableGroup.HasConjRealPart.hasConjRealPart_iff_exists_mem_weylGroup`: the real
-  parts form one orbit of the Weyl group.
+  parts, if there are any, form one orbit of the Weyl group.
 * `TauCeti.DiagonalizableGroup.hasConjRealPart_conj_iff`: invariance under conjugation by `N`.
 * `TauCeti.DiagonalizableGroup.hasConjRealPart_pow_pow_iff`: compatibility with replacing `(q, γ)`
   by `(q ^ d, γ ^ d)`.

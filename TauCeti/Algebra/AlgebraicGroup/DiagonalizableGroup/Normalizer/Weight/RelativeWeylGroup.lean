@@ -95,9 +95,10 @@ theorem forall_realWeightMultiplicity_eq_iff_exists_mem_fixedWeylGroup {g : P.Au
         ν' (.ofMul (.ofAdd (w • m))) = ν (.ofMul (.ofAdd m)) := by
   have : Finite ι := finite_index_of_range_root_subset_nontrivialAdjointWeights hroots.ge
   rw [forall_realWeightMultiplicity_eq_iff_exists_weylGroup_smul_eq hT b hroots hrefl hν hν']
-  exact (RootPairing.exists_mem_fixedWeylGroup_forall_map_smul_eq_iff hg
-    (f := (ν.comp (AddEquiv.additiveMultiplicative M).symm.toAddMonoidHom).toIntLinearMap)
-    (f' := (ν'.comp (AddEquiv.additiveMultiplicative M).symm.toAddMonoidHom).toIntLinearMap)
-    hνg hνg').symm
+  simpa only [AddMonoidHom.characterFunctional_apply] using
+    (RootPairing.exists_mem_fixedWeylGroup_forall_map_smul_eq_iff hg
+      (f := ν.characterFunctional) (f' := ν'.characterFunctional)
+      (by simpa only [AddMonoidHom.characterFunctional_apply] using hνg)
+      (by simpa only [AddMonoidHom.characterFunctional_apply] using hνg')).symm
 
 end BialgHom

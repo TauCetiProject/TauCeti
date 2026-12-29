@@ -437,11 +437,11 @@ variable {k H : Type u} {K : Type x}
 variable [Field k] [CommRing H] [_root_.HopfAlgebra k H] [Algebra.FiniteType k H]
 variable [Field K] [Algebra k K]
 
-/-- **Every point of an affine group of finite type has a neat nonzero power.** The exponent is the
-order of the torsion subgroup of the finitely generated group of eigenvalues, in an algebraic
-closure, of the point on a faithful representation. -/
+/-- **Every point of an affine group of finite type has a neat nonzero power.** -/
 theorem exists_isNeatPoint_pow (g : WithConv (H →ₐ[k] K)) :
     ∃ n : ℕ, n ≠ 0 ∧ IsNeatPoint (g ^ n) := by
+  -- Take for `n` the order of the torsion subgroup of the finitely generated group of eigenvalues,
+  -- in an algebraic closure, of `g` on a faithful representation.
   let i : K →ₐ[k] AlgebraicClosure K := IsScalarTower.toAlgHom k K _
   obtain ⟨M, hM⟩ := Comodule.exists_isFaithful (k := k) (H := H)
   let A := GeneralLinearGroup.eigenvalueSubgroup
