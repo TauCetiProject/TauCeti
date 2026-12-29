@@ -51,6 +51,8 @@ column `t` (an elementary transvection, undone on `U`) gives a second factorizat
   leading minor vanishes, over an integral domain.
 * `Matrix.existsUnique_isLU_iff`: over a field, a square matrix has exactly one LU factorization
   if and only if its proper leading principal minors are nonzero.
+* `Matrix.IsLU.right_eq_diagonal_mul_transpose`: for symmetric `A = L * U` with `D` the diagonal
+  of `U`, `U = D * Lᵀ`, so `A = L * D * Lᵀ`.
 * `Matrix.IsLU.conjTranspose`: for nonsingular `A = L * U` with `D` the diagonal of `U`,
   `Aᴴ = (D⁻¹ * U)ᴴ * (Dᴴ * Lᴴ)` is an LU factorization of `Aᴴ`.
 
@@ -59,7 +61,7 @@ column `t` (an elementary transvection, undone on `U`) gives a second factorizat
 * N. J. Higham, *Accuracy and Stability of Numerical Algorithms*, SIAM, 1996, Theorem 9.1 and
   (9.1), pp. 171–172.
 * G. H. Golub and C. F. Van Loan, *Matrix Computations*, 3rd ed., Johns Hopkins University Press,
-  1996, Theorem 3.2.1, p. 97.
+  1996, Theorem 3.2.1, p. 97, and §4.1 for the symmetric case `A = L * D * Lᵀ`.
 -/
 
 public section
@@ -364,6 +366,38 @@ theorem IsLU.exists_ne_of_det_leadingBlock_eq_zero [IsDomain R] (h : IsLU A L U)
   exact h.exists_ne_of_right_apply_self_eq_zero (by simp only [Fin.val_castLE]; omega) ht
 
 end CommRing
+
+/-- **The LU factorization of a symmetric matrix.** If `A = L * U` is an LU factorization of a
+symmetric matrix over a commutative ring, then `U = D * Lᵀ` for the diagonal matrix `D` with the
+diagonal of `U`, so that `A = L * D * Lᵀ`. No leading minor needs to be nonzero. -/
+theorem IsLU.right_eq_diagonal_mul_transpose {m : Type*} [Fintype m] [DecidableEq m]
+    [LinearOrder m] [CommRing R] {A L U : Matrix m m R} (h : IsLU A L U) (hA : A.IsSymm) :
+    U = diagonal U.diag * Lᵀ := by
+  have hL := h.blockUnitriangular
+  have hLt : IsUnit Lᵀ.det := by
+    rw [det_transpose]
+    exact hL.isUnit_det
+  -- `Y = L⁻¹ * Uᵀ` is lower triangular, and `Y = U * (Lᵀ)⁻¹ = Yᵀ` by the symmetry of `L * U`.
+  have hY : L⁻¹ * Uᵀ = U * Lᵀ⁻¹ := by
+    calc L⁻¹ * Uᵀ = L⁻¹ * (Uᵀ * Lᵀ) * Lᵀ⁻¹ := by
+          rw [Matrix.mul_assoc, mul_nonsing_inv_cancel_right _ _ hLt]
+      _ = U * Lᵀ⁻¹ := by
+          rw [← transpose_mul, h.mul_eq, hA.eq, ← h.mul_eq,
+            nonsing_inv_mul_cancel_left _ _ hL.isUnit_det]
+  have hYt : (L⁻¹ * Uᵀ)ᵀ = L⁻¹ * Uᵀ := by
+    rw [transpose_mul, transpose_transpose, transpose_nonsing_inv, hY]
+  have hlower : (L⁻¹ * Uᵀ).BlockTriangular toDual :=
+    hL.inv.blockTriangular.mul h.isUpperTriangular.transpose
+  -- So `Y` is diagonal, with the diagonal of `Uᵀ`.
+  have hdiag : L⁻¹ * Uᵀ = diagonal U.diag := by
+    ext i j
+    rcases lt_trichotomy i j with hij | rfl | hij
+    · rw [hlower (toDual_lt_toDual.mpr hij), diagonal_apply_ne _ hij.ne]
+    · rw [hL.inv.mul_apply_of_eq h.isUpperTriangular.transpose rfl, transpose_apply,
+        diagonal_apply_eq, diag_apply]
+    · rw [← hYt, transpose_apply, hlower (toDual_lt_toDual.mpr hij),
+        diagonal_apply_ne _ hij.ne']
+  rw [← hdiag, hY, nonsing_inv_mul_cancel_right _ _ hLt]
 
 section Field
 
