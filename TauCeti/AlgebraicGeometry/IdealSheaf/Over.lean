@@ -39,6 +39,8 @@ scheme over `S` through its inclusion `V(I) ⟶ X ⟶ S`, and the inclusion is t
 * `AlgebraicGeometry.Scheme.IdealSheafData.isFinite_subschemeι_comp_of_finite_support`: a closed
   subscheme with finitely many points of a scheme locally of finite type over a field is finite
   over the field.
+* `AlgebraicGeometry.Scheme.IdealSheafData.discreteTopology_subscheme`: a closed subscheme locally
+  quasi-finite over a locally Artinian base has a discrete underlying space.
 -/
 
 public section
@@ -94,6 +96,14 @@ theorem isFinite_subschemeι_comp_of_finite_support (k : Type u) [Field k] {X : 
     fun _ ↦ Set.toFinite _
   -- `V(I)` is finite, hence compact, so its morphism to the affine `Spec k` is quasi-compact.
   exact IsFinite.of_locallyQuasiFinite _
+
+variable (S) in
+/-- A closed subscheme locally quasi-finite over a locally Artinian base, for example finite over a
+field, is locally Artinian, so its underlying space is discrete. -/
+theorem discreteTopology_subscheme [IsLocallyArtinian S]
+    [LocallyQuasiFinite (I.subschemeι ≫ X ↘ S)] : DiscreteTopology I.subscheme :=
+  have : IsLocallyArtinian I.subscheme := .of_locallyQuasiFinite (I.subschemeι ≫ X ↘ S)
+  inferInstance
 
 end AlgebraicGeometry.Scheme.IdealSheafData
 

@@ -44,6 +44,8 @@ law `μ`.
   more letter, term by term. When `v` is not a suffix of `w` and every letter of `v` has
   positive probability, averaging the first over the law of the new letter gives the second,
   which is the fair-game step of the gamblers.
+* `TauCeti.Probability.PatternRace.correlation_uniformOn_univ`: under the uniform law on a finite
+  alphabet, the correlation is a natural number, given by a finite sum that can be evaluated.
 * `TauCeti.Probability.PatternRace.correlation_uniformOn_bool_add_two_le`: for a fair coin,
   `correlation u v + 2 ≤ 2 ^ (v.length + 1)`.
 
@@ -140,6 +142,20 @@ theorem correlation_eq_sum_drop (μ : Measure α) (u v : List α) :
     correlation μ u v = ∑ k ∈ Finset.Icc 1 (min u.length v.length),
       if u.drop (u.length - k) = v.take k then chainPayoff μ (v.take k) else 0 := by
   simp only [correlation_def, List.rtake_eq_drop]
+
+/-- Under the uniform law on a finite alphabet `α`, the correlation of `u` with `v` is the natural
+number `∑ (Fintype.card α) ^ k`, over the lengths `1 ≤ k ≤ min u.length v.length` for which the
+last `k` letters of `u` are the first `k` letters of `v`. For a fair coin this is twice Conway's
+leading number. -/
+theorem correlation_uniformOn_univ [Fintype α] [MeasurableSingletonClass α] (u v : List α) :
+    correlation (uniformOn (Set.univ : Set α)) u v =
+      ((∑ k ∈ Finset.Icc 1 (min u.length v.length),
+        if u.rtake k = v.take k then Fintype.card α ^ k else 0 : ℕ) : ℝ) := by
+  rw [correlation_def, Nat.cast_sum]
+  refine Finset.sum_congr rfl fun k hk ↦ ?_
+  rw [Finset.mem_Icc] at hk
+  rw [chainPayoff_uniformOn_univ, List.length_take, min_eq_left (by omega), Nat.cast_ite,
+    Nat.cast_pow, Nat.cast_zero]
 
 /-- The correlation of the empty word with any word is `0`. -/
 @[simp]

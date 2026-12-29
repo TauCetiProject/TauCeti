@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Covering.OneDim
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
@@ -30,8 +31,14 @@ bounded intervals vanish is zero almost everywhere. The same holds on every orde
 bounded or not, for the integrals between two points of `I`, and in particular on a half-line for
 integrals from its endpoint.
 
+It also records the pointwise form: at a Lebesgue point of an interval-integrable function the
+primitive is differentiable.
+
 ## Main results
 
+* `TauCeti.hasDerivAt_integral_of_tendsto_inv_mul_integral_norm_sub`: if the averages of `‖f - y‖`
+  over the intervals between `t` and `t + h` tend to zero, then `x ↦ ∫ u in a..x, f u` has
+  derivative `y` at `t`.
 * `TauCeti.ae_tendsto_setLIntegral_uIoc_div`: the one-dimensional Lebesgue differentiation theorem
   for an extended nonnegative density which is almost everywhere measurable with finite lower
   integral on an interval.
@@ -40,6 +47,11 @@ integrals from its endpoint.
   `ρ (t, t + δ] / δ` tending to zero at almost every `t`.
 * `MeasureTheory.LocallyIntegrable.ae_eq_zero_of_forall_intervalIntegral_eq_zero`: a locally
   integrable function with vanishing interval integrals is zero almost everywhere.
+* `Set.OrdConnected.ae_hasDerivAt_integral`: if `f` is interval integrable between any two points of
+  an order-connected set `I`, then at almost every `t ∈ I` every primitive `x ↦ ∫ u in c..x, f u`
+  with `c ∈ I` has derivative `f t`.
+* `MeasureTheory.ae_hasDerivAt_integral_Ioi`: if `f` is interval integrable on `[a, T]` for every
+  `T ≥ a`, then `x ↦ ∫ u in a..x, f u` has derivative `f t` at almost every `t > a`.
 * `Set.OrdConnected.ae_eq_zero_of_forall_intervalIntegral_eq_zero`: a function whose integrals
   between any two points of an order-connected set `I` exist and vanish is zero almost everywhere
   on `I`.
@@ -91,6 +103,29 @@ theorem ae_tendsto_setLIntegral_uIoc_div {f : ℝ → ℝ≥0∞} {a b : ℝ}
     rw [Function.comp_apply, hg_eq hmem.1.le hs.2.le, Real.volume_Icc, uIoc_of_le hs.1.le,
       edist_dist, Real.dist_eq, abs_of_pos (sub_pos.2 hs.1)]
 
+/-- **The primitive is differentiable at a Lebesgue point.** If `f` is integrable between `a` and
+every point near `t`, and the averages of `‖f - y‖` over the intervals between `t` and `t + h` tend
+to `0` as `h → 0`, then `x ↦ ∫ u in a..x, f u` has derivative `y` at `t`. -/
+theorem hasDerivAt_integral_of_tendsto_inv_mul_integral_norm_sub {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E} {a t : ℝ} {y : E}
+    (hf : ∀ᶠ u in 𝓝 t, IntervalIntegrable f volume a u)
+    (h : Tendsto (fun h : ℝ ↦ h⁻¹ * ∫ u in t..t + h, ‖f u - y‖) (𝓝[≠] 0) (𝓝 0)) :
+    HasDerivAt (fun x ↦ ∫ u in a..x, f u) y t := by
+  rw [hasDerivAt_iff_tendsto_slope_zero, tendsto_iff_norm_sub_tendsto_zero]
+  have h' := h.norm
+  rw [norm_zero] at h'
+  refine squeeze_zero' (.of_forall fun _ ↦ norm_nonneg _) ?_ h'
+  have hshift : Tendsto (fun h : ℝ ↦ t + h) (𝓝[≠] 0) (𝓝 t) := by
+    simpa using ((continuous_const_add t).tendsto 0).mono_left nhdsWithin_le_nhds
+  filter_upwards [hshift.eventually hf, self_mem_nhdsWithin] with h hh h0
+  have hint : IntervalIntegrable f volume t (t + h) := hf.self_of_nhds.symm.trans hh
+  have hy : h⁻¹ • (∫ u in t..t + h, f u) - y = h⁻¹ • ∫ u in t..t + h, (f u - y) := by
+    rw [intervalIntegral.integral_sub hint intervalIntegrable_const,
+      intervalIntegral.integral_const, add_sub_cancel_left, smul_sub, inv_smul_smul₀ h0]
+  rw [intervalIntegral.integral_interval_sub_left hh hf.self_of_nhds, hy, norm_smul, norm_mul]
+  gcongr
+  exact intervalIntegral.norm_integral_le_abs_integral_norm
+
 /-- A locally finite measure on `ℝ` that is singular with respect to Lebesgue measure has right
 difference quotients `ρ (t, t + δ] / δ` tending to zero at almost every `t`. -/
 theorem ae_tendsto_inv_mul_measureReal_Ioc_of_mutuallySingular {ρ : Measure ℝ}
@@ -120,6 +155,34 @@ theorem _root_.MeasureTheory.LocallyIntegrable.ae_eq_zero_of_forall_intervalInte
   simp only [h] at h0
   exact h0.unique (hasDerivAt_const t 0)
 
+/-- **Lebesgue differentiation on an order-connected set.** Let `I ⊆ ℝ` be order-connected and let
+`f : ℝ → E` be interval integrable between any two points of `I`. Then at almost every `t ∈ I`, for
+every `c ∈ I`, the primitive `x ↦ ∫ u in c..x, f u` has derivative `f t` at `t`. -/
+theorem _root_.Set.OrdConnected.ae_hasDerivAt_integral
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {I : Set ℝ}
+    (hI : I.OrdConnected) {f : ℝ → E} (hf : ∀ u ∈ I, ∀ t ∈ I, IntervalIntegrable f volume u t) :
+    ∀ᵐ t ∂volume.restrict I, ∀ c ∈ I, HasDerivAt (fun x ↦ ∫ u in c..x, f u) (f t) t := by
+  refine ae_restrict_of_ae_restrict_inter_Ioo fun a b ha hb _ ↦ ?_
+  rw [ae_restrict_iff' (hI.measurableSet.inter measurableSet_Ioo)]
+  filter_upwards [(hf a ha b hb).ae_hasDerivAt_integral] with t ht hat c hc
+  -- Near `t` the primitives based at `c` and at `a` differ by the constant `∫ u in c..a, f u`.
+  refine ((ht (Icc_subset_uIcc (Ioo_subset_Icc_self hat.2)) a left_mem_uIcc).const_add
+    (∫ u in c..a, f u)).congr_of_eventuallyEq ?_
+  filter_upwards [Ioo_mem_nhds hat.2.1 hat.2.2] with s hs
+  exact (intervalIntegral.integral_add_adjacent_intervals (hf c hc a ha)
+    (hf a ha s (hI.out ha hb (Ioo_subset_Icc_self hs)))).symm
+
+/-- **Lebesgue differentiation on a half-line.** If `f : ℝ → E` is interval integrable on `[a, T]`
+for every `T ≥ a`, then the primitive `x ↦ ∫ u in a..x, f u` has derivative `f t` at almost every
+`t > a`. -/
+theorem _root_.MeasureTheory.ae_hasDerivAt_integral_Ioi
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E} {a : ℝ}
+    (hf : ∀ T, a ≤ T → IntervalIntegrable f volume a T) :
+    ∀ᵐ t ∂volume.restrict (Ioi a), HasDerivAt (fun x ↦ ∫ u in a..x, f u) (f t) t := by
+  filter_upwards [ae_restrict_of_ae_restrict_of_subset Ioi_subset_Ici_self
+    (ordConnected_Ici.ae_hasDerivAt_integral fun u hu t ht ↦ (hf u hu).symm.trans (hf t ht))]
+    with t ht using ht a self_mem_Ici
+
 /-- Let `I ⊆ ℝ` be order-connected and let `f : ℝ → E` be interval integrable between any two points
 of `I`. If `∫ s in u..t, f s = 0` for all `u, t ∈ I`, then `f` is zero almost everywhere on `I`. -/
 theorem _root_.Set.OrdConnected.ae_eq_zero_of_forall_intervalIntegral_eq_zero
@@ -127,10 +190,10 @@ theorem _root_.Set.OrdConnected.ae_eq_zero_of_forall_intervalIntegral_eq_zero
     (hI : I.OrdConnected) {f : ℝ → E} (hf : ∀ u ∈ I, ∀ t ∈ I, IntervalIntegrable f volume u t)
     (h : ∀ u ∈ I, ∀ t ∈ I, ∫ s in u..t, f s = 0) : ∀ᵐ t ∂volume.restrict I, f t = 0 := by
   refine ae_restrict_of_ae_restrict_inter_Ioo fun a b ha hb _ ↦ ?_
-  rw [ae_restrict_iff' (hI.measurableSet.inter measurableSet_Ioo)]
-  filter_upwards [(hf a ha b hb).ae_hasDerivAt_integral] with t ht hat
-  refine (ht (Icc_subset_uIcc (Ioo_subset_Icc_self hat.2)) a left_mem_uIcc).unique
-    ((hasDerivAt_const t (0 : E)).congr_of_eventuallyEq ?_)
+  filter_upwards [ae_restrict_of_ae_restrict_of_subset inter_subset_left
+    (hI.ae_hasDerivAt_integral hf), ae_restrict_mem (hI.measurableSet.inter measurableSet_Ioo)]
+    with t ht hat
+  refine (ht a ha).unique ((hasDerivAt_const t (0 : E)).congr_of_eventuallyEq ?_)
   filter_upwards [Ioo_mem_nhds hat.2.1 hat.2.2] with s hs
     using h a ha s (hI.out ha hb (Ioo_subset_Icc_self hs))
 

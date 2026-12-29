@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Unitriangular
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
 
 /-!
@@ -75,6 +76,8 @@ Linear isometries commute with the Gram-Schmidt process, normalized or not.
   smoothness statements, with at-point, on-set and global versions for the normalized process.
 * `LinearIsometry.map_gramSchmidt`, `LinearIsometry.map_gramSchmidtNormed` — a linear isometry
   maps the (normalized) Gram-Schmidt frame of a family to that of its image.
+* `InitialSeg.gramSchmidt_comp` — restricting a family to an initial segment
+  restricts its Gram–Schmidt residuals.
 * `InnerProductSpace.span_gramSchmidtNormed_ne_zero_eq_span` — the nonzero normalized Gram-Schmidt
   vectors, which are orthonormal, span the same subspace as the input family.
 * `InnerProductSpace.gramSchmidt_comp_orderIso` — reindexing a family along an order isomorphism
@@ -185,19 +188,22 @@ namespace InnerProductSpace
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
 variable {ι : Type*} [LinearOrder ι] [LocallyFiniteOrderBot ι]
 
-attribute [local instance] IsWellOrder.toHasWellFounded
+/-- Gram–Schmidt commutes with restriction to an initial segment: the residuals of `f ∘ e` are those
+of `f` at the indices in the range of `e`. -/
+@[simp]
+theorem _root_.InitialSeg.gramSchmidt_comp {ι' : Type*} [LinearOrder ι'] [LocallyFiniteOrderBot ι']
+    (e : ι ≤i ι') (f : ι' → E) (i : ι) :
+    gramSchmidt 𝕜 (f ∘ e) i = gramSchmidt 𝕜 f (e i) := by
+  rw [eq_comm, eq_gramSchmidt_iff, Function.comp_apply, Set.image_comp, e.image_Iio,
+    ← eq_gramSchmidt_iff]
 
 /-- Reindexing a family along an order isomorphism commutes with Gram–Schmidt. -/
 @[simp]
 theorem gramSchmidt_comp_orderIso {ι' : Type*} [LinearOrder ι'] [LocallyFiniteOrderBot ι']
     (e : ι ≃o ι') (f : ι' → E) (i : ι) :
     gramSchmidt 𝕜 (f ∘ e) i = gramSchmidt 𝕜 f (e i) := by
-  induction i using WellFoundedLT.induction with
-  | ind i ih =>
-    simp only [gramSchmidt_def 𝕜 _ i, gramSchmidt_def 𝕜 _ (e i), Function.comp_apply]
-    congr 1
-    exact Finset.sum_equiv e.toEquiv (fun _ ↦ by simp) fun j hj ↦ by
-      rw [ih j (Finset.mem_Iio.mp hj), OrderIso.coe_toEquiv]
+  have he : ⇑e.toInitialSeg = e := rfl
+  simpa only [he] using e.toInitialSeg.gramSchmidt_comp (𝕜 := 𝕜) f i
 
 /-- The Gram–Schmidt residual paired with its original input has squared norm. -/
 @[simp]
