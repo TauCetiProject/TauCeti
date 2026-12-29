@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 
 /-!
 # The adjoint representation of the group of points
@@ -25,7 +26,10 @@ the Lie algebra over `R`.
 * `Derivation.adjointRepresentation R A B`: the adjoint representation of the `B`-points on the
   `B`-valued Lie algebra.
 * `Derivation.adjointRepresentation_eq_trivial_of_isCocomm`: it is trivial for a commutative group.
+* `Derivation.adDerivation_pointsMulEquiv_symm`: the same action for a point transported along
+  `TauCeti.Bialgebra.CounitAlgebra.pointsMulEquiv`.
 * `Derivation.mapValue_adjointRepresentation`: it is natural in the coefficient algebra `B`.
+* `Derivation.derivationComp_adjointRepresentation`: it is natural in the affine group.
 -/
 
 public section
@@ -56,6 +60,14 @@ theorem adjointRepresentation_apply (g : WithConv (A →ₐ[R] B))
     adjointRepresentation R A B g d = adDerivation B (pointInCounitAlgebra B g) d := by
   rw [adjointRepresentation_def, MonoidHom.comp_apply, adRepresentation_apply]
 
+/-- `Derivation.adjointRepresentation_apply` for a point transported to the counit algebra along
+`TauCeti.Bialgebra.CounitAlgebra.pointsMulEquiv`. -/
+theorem adDerivation_pointsMulEquiv_symm (g : WithConv (A →ₐ[R] B))
+    (d : Derivation R A (Bialgebra.CounitAlgebra R A B)) :
+    adDerivation B ((Bialgebra.CounitAlgebra.pointsMulEquiv R A B).symm g) d =
+      adjointRepresentation R A B g d := by
+  rw [adjointRepresentation_apply, pointInCounitAlgebra_eq_pointsMulEquiv_symm]
+
 /-- The adjoint representation of a commutative affine group is trivial. -/
 theorem adjointRepresentation_eq_trivial_of_isCocomm [Coalgebra.IsCocomm R A] :
     adjointRepresentation R A B = Representation.trivial B _ _ := by
@@ -70,5 +82,16 @@ theorem mapValue_adjointRepresentation {C : Type*} [CommRing C] [Algebra R C] (�
       adjointRepresentation R A C (AlgHom.mapValue φ g) (mapValue φ d) := by
   rw [adjointRepresentation_apply, adjointRepresentation_apply, mapValue_adDerivation,
     pointInCounitAlgebra_mapValue]
+
+/-- **The adjoint representation is natural in the affine group**: the differential of a
+homomorphism of affine groups, given by `f` on coordinates, intertwines the adjoint actions of a
+point and of its image. -/
+theorem derivationComp_adjointRepresentation {A' : Type*} [CommRing A'] [HopfAlgebra R A']
+    (f : A' →ₐc[R] A) (g : WithConv (A →ₐ[R] B))
+    (d : Derivation R A (Bialgebra.CounitAlgebra R A B)) :
+    derivationComp (B := B) f (adjointRepresentation R A B g d) =
+      adjointRepresentation R A' B (BialgHom.mapDomain f g) (derivationComp (B := B) f d) := by
+  rw [← adDerivation_pointsMulEquiv_symm, ← adDerivation_pointsMulEquiv_symm,
+    derivationComp_adDerivation, Bialgebra.CounitAlgebra.mapDomain_pointsMulEquiv_symm_apply]
 
 end Derivation

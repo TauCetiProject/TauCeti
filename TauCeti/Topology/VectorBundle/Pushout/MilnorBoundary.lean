@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.CommRing
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Map
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.MilnorBoundary
+public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Naturality
+public import TauCeti.Topology.VectorBundle.ContinuousSection.Pullback
 public import TauCeti.Topology.VectorBundle.Pushout.Section
 
 /-!
@@ -21,12 +23,18 @@ boundary `δ : K₁(C(S, 𝕜)) → K₀(D)` is `RingHom.milnorBoundary`. For a 
 `K₀(C(M, 𝕜))`, with `[Γ(E)] - n [C(M, 𝕜)]`, where `Γ(E)` is the module of continuous sections of
 `E` (`TauCeti.ClutchingFrames.map_milnorBoundary_mk`).
 
+The same holds on any space `M` with a homeomorphism `pushout i j ≃ₜ M`, for a bundle on `M` whose
+pullback to `pushout i j` is clutched along `u`
+(`TauCeti.ClutchingFrames.map_milnorBoundary_mk_of_homeomorph`).
+
 Here `[Γ(E)]` is a class in the algebraic `K₀` of the ring `C(M, 𝕜)`; no comparison with the
 topological K-theory of `M` is made.
 
 ## Main results
 
 * `TauCeti.ClutchingFrames.map_milnorBoundary_mk`: `δ [u] = [Γ(E)] - n [C(M, 𝕜)]`.
+* `TauCeti.ClutchingFrames.map_milnorBoundary_mk_of_homeomorph`: the same for a bundle on a space
+  homeomorphic to the pushout.
 
 ## References
 
@@ -88,5 +96,46 @@ theorem map_milnorBoundary_mk (a : ClutchingFrames i j u E)
   rw [he]
   exact BalancedExtension.equivOfSemilinearEquiv <| a.sectionsEquiv.symm.trans
     (o.restrictScalarsSemilinearEquiv (.of _ (ContinuousSection 𝕜 (Fin k → 𝕜) E))).symm
+
+section Homeomorph
+
+variable {M : Type v₁} [TopologicalSpace M] {F : M → Type v₂} [∀ m, NormedAddCommGroup (F m)]
+  [∀ m, NormedSpace 𝕜 (F m)] [TopologicalSpace (TotalSpace (Fin k → 𝕜) F)]
+  [FiberBundle (Fin k → 𝕜) F] [VectorBundle 𝕜 (Fin k → 𝕜) F]
+  {e : (pushout i j : CompHaus) ≃ₜ M}
+
+attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
+
+/-- **The Milnor boundary of a clutching function**, for a bundle `F` on a space `M` homeomorphic to
+`pushout i j`: if the pullback of `F` to `pushout i j` is clutched along `u ∈ GLₙ(C(S, 𝕜))`, then
+`δ [u]`, read in `K₀(C(M, 𝕜))`, is `[Γ(F)] - n [C(M, 𝕜)]`. -/
+theorem map_milnorBoundary_mk_of_homeomorph
+    (a : ClutchingFrames i j u (e.toContinuousMap *ᵖ F))
+    (h : Function.Surjective (compRightRingHom 𝕜 i) ∨ Function.Surjective (compRightRingHom 𝕜 j)) :
+    letI := a.finite_continuousSection_of_homeomorph h
+    letI := a.projective_continuousSection_of_homeomorph h
+    KZero.map (pullbackRingEquivOfHomeomorph 𝕜 e : _ →+* C(M, 𝕜))
+        (RingHom.milnorBoundary _ _ h (.ofMul (AlgebraicK1.mk C(S, 𝕜) k u))) =
+      (KZero.splitK0Equiv C(M, 𝕜)).symm
+        (FiniteProjectiveModules.classOf C(M, 𝕜) (ContinuousSection 𝕜 (Fin k → 𝕜) F) k) := by
+  have := a.finite_continuousSection h
+  have := a.projective_continuousSection h
+  have := a.finite_continuousSection_of_homeomorph h
+  have := a.projective_continuousSection_of_homeomorph h
+  let r := (e.compRightAlgEquiv 𝕜 𝕜).toRingEquiv.symm
+  have hr : (pullbackRingEquivOfHomeomorph 𝕜 e : _ →+* C(M, 𝕜)) =
+      (r : C(↥(pushout i j), 𝕜) →+* C(M, 𝕜)).comp
+        ((continuousMapPushoutRingEquiv i j 𝕜).symm : ↥((compRightRingHom 𝕜 i).pullback
+          (compRightRingHom 𝕜 j)) →+* C(↥(pushout i j), 𝕜)) := by
+    ext p m
+    obtain ⟨m, rfl⟩ := e.surjective m
+    simp [r]
+  rw [hr, ← KZero.map_map, a.map_milnorBoundary_mk h, KZero.map_splitK0Equiv_symm,
+    FiniteProjectiveModules.map_extendScalars_classOf]
+  congr 1
+  exact FiniteProjectiveModules.classOf_congr
+    (BalancedExtension.equivOfSemilinearEquiv (ContinuousSection.pullbackEquiv e).symm) k
+
+end Homeomorph
 
 end TauCeti.ClutchingFrames

@@ -94,7 +94,7 @@ bump function `φ`, lies in the space `𝓢'_h` of every bump function `φ'`. -/
 theorem toDistr_mem_vanishingAtLowFrequencies_of_lt (hs : s < finrank ℝ E * p.toReal⁻¹)
     (φ' : ContDiffBump (0 : E)) (u : HomogeneousSobolevSpace F φ s p) :
     u.toDistr ∈ vanishingAtLowFrequencies F φ' :=
-  u.memHomogeneousBesov_toDistr.mem_vanishingAtLowFrequencies_of_lt hs
+  u.memHomogeneousBesov_toDistr.mem_vanishingAtLowFrequencies_of_bump (.inl hs)
     u.mem_vanishingAtLowFrequencies_toDistr φ'
 
 /-- **For `p < ∞`, the Riesz derivative vanishes at low frequencies for every bump function.** On a

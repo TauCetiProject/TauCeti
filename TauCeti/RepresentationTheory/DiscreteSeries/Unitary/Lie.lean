@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Lie.OnRange
 public import TauCeti.Analysis.Matrix.Exponential.Unitary.GroupOf
 public import TauCeti.Analysis.Calculus.RightLineDeriv.Basic
 
-import TauCeti.LinearAlgebra.Complex.Module
+import TauCeti.Algebra.Lie.Unitary.Complexification
 
 /-!
 # Right derivatives along the unitary Lie algebra of a Hermitian form
@@ -20,10 +20,12 @@ for the holomorphic discrete series of the unitary group `U(J)`:
 
 * `TauCeti.smoothMatrixFunctions` and `Matrix.smoothUnitaryFunctions`: the smooth
   `V`-valued functions on the matrix space, and their restrictions to `U(J)`.
+* `TauCeti.smoothMatrixFunctions.mulRightDerivLieHom`: right derivatives along all complex
+  matrices, as a homomorphism of real Lie algebras `Matrix n n ℂ →ₗ⁅ℝ⁆ Module.End ℂ _`.
 * `TauCeti.rightDerivMatrix` and `TauCeti.rightDeriv`: for a Hermitian involution `J`, the
   action of `𝔤𝔩_n(ℂ)` on these function spaces by right derivatives along `𝔲(J)`, extended
   complex-linearly along the splitting `𝔤𝔩_n(ℂ) = 𝔲(J) ⊕ i • 𝔲(J)`
-  (`TauCeti.eq_unitaryLiePart_add_I_smul`), as a Lie homomorphism
+  (`TauCeti.eq_unitaryLiePart_add_I_smul`) by `LieHom.unitaryComplexify`, as a Lie homomorphism
   `Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ _`. The action on `U(J)` descends from the action on
   matrices through `LieHom.onRange`.
 
@@ -132,58 +134,41 @@ theorem smoothMatrixFunctions.mulRightDeriv_apply_commutator (P Q : Matrix n n �
   simp only [smoothMatrixFunctions.coe_mulRightDeriv]
   exact eq_add_of_sub_eq' h
 
-/-- Right derivatives on smooth functions of a matrix, as a bare Lie homomorphism. For
-`X = Y₁ + i • Y₂` with `Y₁ = unitaryLiePart hJ hJJ X` and
-`Y₂ = unitaryLiePart hJ hJJ (-i • X)` in the real Lie algebra `𝔲(J)`, `X` sends `f` to
-`x ↦ df_x (x * Y₁) + i • df_x (x * Y₂)`. -/
-noncomputable def rightDerivMatrix (hJ : Jᴴ = J) (hJJ : J * J = 1) :
-    Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ (smoothMatrixFunctions n V) where
-  toFun X :=
-    smoothMatrixFunctions.mulRightDeriv (V := V) (unitaryLiePart hJ hJJ X) +
-      Complex.I • smoothMatrixFunctions.mulRightDeriv (V := V)
-        (unitaryLiePart hJ hJJ (-Complex.I • X))
+/-- Right derivatives on smooth functions of a matrix, as a homomorphism of real Lie algebras
+from `𝔤𝔩_n(ℂ)`: a complex matrix `Y` acts by `smoothMatrixFunctions.mulRightDeriv Y`, sending `f`
+to `x ↦ df_x (x * Y)`. -/
+noncomputable def smoothMatrixFunctions.mulRightDerivLieHom :
+    Matrix n n ℂ →ₗ⁅ℝ⁆ Module.End ℂ (smoothMatrixFunctions n V) where
+  toFun := smoothMatrixFunctions.mulRightDeriv
   map_add' X Y := by
     ext f x
-    simp only [LinearMap.add_apply, LinearMap.smul_apply, Submodule.coe_add, Submodule.coe_smul,
-      Pi.add_apply, Pi.smul_apply, smoothMatrixFunctions.mulRightDeriv_apply, smul_add,
-      coe_unitaryLiePart_add, Matrix.mul_add, map_add]
-    abel
-  map_smul' := fun ⟨a, b⟩ X ↦ by
+    simp [Matrix.mul_add]
+  map_smul' c X := by
     ext f x
-    simp only [LinearMap.add_apply, LinearMap.smul_apply, Submodule.coe_add, Submodule.coe_smul,
-      Pi.add_apply, Pi.smul_apply, smoothMatrixFunctions.mulRightDeriv_apply, RingHom.id_apply]
-    simp only [Complex.mk_eq_add_mul_I, add_smul, Complex.coe_smul, mul_smul,
-      coe_unitaryLiePart, conjTranspose_add, conjTranspose_smul, star_trivial, RCLike.star_def,
-      Complex.conj_I, neg_smul, smul_neg, mul_add, Algebra.mul_smul_comm, mul_neg, add_mul,
-      Algebra.smul_mul_assoc, mul_assoc, neg_mul, smul_sub, smul_add, conjTranspose_neg, neg_neg,
-      Complex.I_smul_I_smul]
-    simp only [Matrix.mul_add, Matrix.mul_sub, Matrix.mul_smul, Matrix.mul_neg, map_add,
-      map_sub, map_neg, ContinuousLinearMap.map_smul, smul_comm Complex.I a,
-      smul_comm Complex.I b, Complex.I_smul_I_smul, smul_neg,
-      RCLike.real_smul_eq_coe_smul (K := ℂ) (E := V)]
-    module
-  map_lie' := by
-    intro X Y
-    conv_rhs => rw [Ring.lie_def]
-    rw [coe_unitaryLiePart_lie, coe_unitaryLiePart_neg_I_smul_lie]
+    simp
+  map_lie' {X Y} := by
     ext f x
-    simp only [LinearMap.add_apply, LinearMap.smul_apply, LinearMap.sub_apply,
-      mul_apply_eq_comp, map_add, map_smul, Submodule.coe_add, Submodule.coe_smul,
-      Submodule.coe_sub, Pi.add_apply, Pi.smul_apply, Pi.sub_apply]
-    rw [smoothMatrixFunctions.mulRightDeriv_apply_commutator
-        (unitaryLiePart hJ hJJ X : Matrix n n ℂ) (unitaryLiePart hJ hJJ Y : Matrix n n ℂ) f x,
-      smoothMatrixFunctions.mulRightDeriv_apply_commutator
-        (unitaryLiePart hJ hJJ X : Matrix n n ℂ)
-        (unitaryLiePart hJ hJJ (-Complex.I • Y) : Matrix n n ℂ) f x,
-      smoothMatrixFunctions.mulRightDeriv_apply_commutator
-        (unitaryLiePart hJ hJJ (-Complex.I • X) : Matrix n n ℂ)
-        (unitaryLiePart hJ hJJ Y : Matrix n n ℂ) f x,
-      smoothMatrixFunctions.mulRightDeriv_apply_commutator
-        (unitaryLiePart hJ hJJ (-Complex.I • X) : Matrix n n ℂ)
-        (unitaryLiePart hJ hJJ (-Complex.I • Y) : Matrix n n ℂ) f x]
-    simp only [smoothMatrixFunctions.mulRightDeriv_apply, Ring.lie_def, Matrix.mul_sub, map_sub,
-      Matrix.mul_add, map_add, smul_add, smul_sub, Complex.I_smul_I_smul]
-    module
+    simp only [Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp, Submodule.coe_sub,
+      Pi.sub_apply]
+    rw [smoothMatrixFunctions.mulRightDeriv_apply_commutator]
+    simp
+
+/-- The homomorphism of real Lie algebras of right derivatives sends `Y` to the right derivative
+`smoothMatrixFunctions.mulRightDeriv Y`. -/
+@[simp]
+theorem smoothMatrixFunctions.mulRightDerivLieHom_apply (Y : Matrix n n ℂ) :
+    smoothMatrixFunctions.mulRightDerivLieHom (V := V) Y = smoothMatrixFunctions.mulRightDeriv Y :=
+  (rfl)
+
+/-- Right derivatives on smooth functions of a matrix, as a bare Lie homomorphism: the
+complex-linear extension `LieHom.unitaryComplexify` of the right derivatives
+`smoothMatrixFunctions.mulRightDerivLieHom` along `𝔲(J)`. For `X = Y₁ + i • Y₂` with
+`Y₁ = unitaryLiePart hJ hJJ X` and `Y₂ = unitaryLiePart hJ hJJ (-i • X)` in the real Lie algebra
+`𝔲(J)`, `X` sends `f` to `x ↦ df_x (x * Y₁) + i • df_x (x * Y₂)`. -/
+noncomputable def rightDerivMatrix (hJ : Jᴴ = J) (hJJ : J * J = 1) :
+    Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ (smoothMatrixFunctions n V) :=
+  LieHom.unitaryComplexify
+    (smoothMatrixFunctions.mulRightDerivLieHom.comp (unitaryLieAlgebraOf J).incl) hJ hJJ
 
 /-- The right derivative on matrices of a smooth function `f` along `X = Y₁ + i • Y₂`,
 with `Y₁ = unitaryLiePart hJ hJJ X` and `Y₂ = unitaryLiePart hJ hJJ (-i • X)`, is
@@ -194,17 +179,18 @@ theorem rightDerivMatrix_apply_apply (hJ : Jᴴ = J) (hJJ : J * J = 1) (X : Matr
     (rightDerivMatrix hJ hJJ X f).val x =
       fderiv ℝ f.val x (x * unitaryLiePart hJ hJJ X) +
         Complex.I • fderiv ℝ f.val x (x * unitaryLiePart hJ hJJ (-Complex.I • X)) := by
-  simp [rightDerivMatrix]
+  rw [rightDerivMatrix, LieHom.unitaryComplexify_apply]
+  simp
 
 /-- On an element `X` of `𝔲(J)`, the right derivative `rightDerivMatrix hJ hJJ X` is the plain
 right derivative along `X`, sending `f` to `x ↦ df_x (x * X)`. -/
 theorem rightDerivMatrix_of_mem (hJ : Jᴴ = J) (hJJ : J * J = 1) {X : Matrix n n ℂ}
     (hX : X ∈ unitaryLieAlgebraOf J) :
     rightDerivMatrix (V := V) hJ hJJ X = smoothMatrixFunctions.mulRightDeriv X := by
-  ext f x
-  rw [rightDerivMatrix_apply_apply, unitaryLiePart_neg_I_smul_of_mem hJ hJJ hX,
-    coe_unitaryLiePart_of_mem hJ hJJ hX]
-  simp
+  rw [rightDerivMatrix]
+  simpa using LieHom.unitaryComplexify_coe
+    ((smoothMatrixFunctions.mulRightDerivLieHom (V := V)).comp (unitaryLieAlgebraOf J).incl) hJ hJJ
+    ⟨X, hX⟩
 
 /-- The restriction to the group `U(J)` of a smooth function on all matrices. -/
 noncomputable def smoothMatrixFunctions.restrictUnitary :

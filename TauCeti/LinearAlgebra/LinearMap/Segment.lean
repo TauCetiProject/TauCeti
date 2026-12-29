@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.RCLike.Basic
+import Mathlib.Analysis.Convex.Basic
 
 /-!
 # Nonnegative combinations of two linear maps joined by a segment of bijections
@@ -16,7 +17,9 @@ bijective, then so is every combination `r f + s g` with real `r, s ≥ 0` not b
 `τ = s / (r + s)` of the segment. So a straight-line homotopy of invertible maps stays one after its
 ends are rescaled by positive numbers. More generally, for weights `k, l ≥ 0` and `τ ∈ [0, 1]`, the
 point `(1 - τ) k f + τ l g` is bijective whenever `(1 - τ) k + τ l > 0`
-(`LinearMap.bijective_smul_smul_add_smul_smul_of_forall_mem_Icc`).
+(`LinearMap.bijective_smul_smul_add_smul_smul_of_forall_mem_Icc`). In particular, the segment
+between two positive multiples of one bijective map consists of bijections
+(`LinearMap.bijective_smul_smul_add_smul_smul`).
 -/
 
 public section
@@ -55,5 +58,16 @@ theorem bijective_smul_smul_add_smul_smul_of_forall_mem_Icc {𝕜 X Y : Type*} [
     (mul_nonneg hτ.1 hl) hkl
   rwa [RCLike.ofReal_mul, RCLike.ofReal_mul, RCLike.ofReal_sub, RCLike.ofReal_one, ← smul_smul,
     ← smul_smul] at this
+
+/-- The segment between two positive multiples `r f` and `s f` of a bijective linear map `f`
+consists of bijective maps. -/
+theorem bijective_smul_smul_add_smul_smul {𝕜 X Y : Type*} [RCLike 𝕜]
+    [AddCommGroup X] [Module 𝕜 X] [AddCommGroup Y] [Module 𝕜 Y] {f : X →ₗ[𝕜] Y}
+    (hf : Bijective f) {τ r s : ℝ} (hτ : τ ∈ Icc (0 : ℝ) 1) (hr : 0 < r) (hs : 0 < s) :
+    Bijective ((1 - τ : 𝕜) • (r : 𝕜) • f + (τ : 𝕜) • (s : 𝕜) • f) :=
+  bijective_smul_smul_add_smul_smul_of_forall_mem_Icc
+    (fun σ _ ↦ by rwa [← add_smul, sub_add_cancel, one_smul]) hτ hr.le hs.le
+    (mem_Ioi.1 (convex_Ioi (0 : ℝ) (mem_Ioi.2 hr) (mem_Ioi.2 hs) (sub_nonneg.2 hτ.2) hτ.1
+      (sub_add_cancel 1 τ)))
 
 end LinearMap

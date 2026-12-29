@@ -14,6 +14,7 @@ import Mathlib.Tactic.ENatToNat
 import TauCeti.Combinatorics.SimpleGraph.Coloring.Compl
 import TauCeti.Combinatorics.SimpleGraph.Maps
 import TauCeti.Combinatorics.SimpleGraph.Perfect.Complement
+import TauCeti.Combinatorics.SimpleGraph.Perfect.MinimalImperfect
 
 /-!
 # Basic graphs in the decomposition theorem for Berge graphs
@@ -26,6 +27,10 @@ graphs form the fifth class, closed under complementation on its own.
 The definition and theorem also apply to infinite graphs, with the same finite witnesses
 for line graphs and double split graphs. The classes overlap. Deleting any vertex from
 the line graph of `K₃,₃` gives an eight-vertex double split graph.
+
+Every graph on at most four vertices is basic. Since a triangle-free minimal imperfect graph is an
+odd cycle, `SimpleGraph.not_isPerfect_iff_nonempty_iso_cycleGraph_five` follows: the pentagon is
+the only imperfect graph on five vertices.
 
 ## References
 
@@ -115,6 +120,32 @@ theorem isBasic_cycleGraph_iff {n : ℕ} : (cycleGraph n).IsBasic ↔ Even n ∨
   · exact (IsBipartite.cycleGraph_of_even h).isBasic
   · rw [cycleGraph_eq_top_iff.mpr h]
     exact isBasic_top
+
+/-! ### Graphs on five vertices -/
+
+/-- A graph on five vertices is imperfect exactly when it is a pentagon. -/
+theorem not_isPerfect_iff_nonempty_iso_cycleGraph_five (hV : Nat.card V = 5) :
+    ¬G.IsPerfect ↔ Nonempty (G ≃g cycleGraph 5) := by
+  have : Finite V := Nat.finite_of_card_ne_zero (by omega)
+  refine ⟨fun hG ↦ ?_, fun ⟨e⟩ ↦ e.isPerfect_iff.not.2
+    (not_isPerfect_cycleGraph_of_odd le_rfl (by decide))⟩
+  -- every proper induced subgraph has at most four vertices, so `G` is minimal imperfect
+  have hmin : G.IsMinimalImperfect := ⟨hG, fun s hs ↦ (isBasic_of_natCard_le_four (by
+    rw [Nat.card_coe_set_eq]
+    have := Set.ncard_lt_card hs
+    omega)).isPerfect⟩
+  -- then `ω(G) + α(G) < 5` with both at least two, so `G` has no triangle
+  have := hmin.two_le_cliqueNum
+  have h₂ := hmin.compl.two_le_cliqueNum
+  have := hmin.cliqueNum_add_indepNum_lt_natCard
+  rw [cliqueNum_compl] at h₂
+  have htri : G.CliqueFree 3 := fun t ht ↦ by
+    have := ht.isClique.card_le_cliqueNum
+    rw [ht.card_eq] at this
+    omega
+  obtain ⟨n, -, -, ⟨e⟩⟩ := hmin.exists_iso_cycleGraph_of_cliqueFree_three htri
+  obtain rfl : n = 5 := by rw [← hV, Nat.card_congr e.toEquiv, Nat.card_fin]
+  exact ⟨e⟩
 
 open TauCeti
 

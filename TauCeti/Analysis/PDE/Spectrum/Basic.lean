@@ -69,20 +69,21 @@ weak solution for every `f ∈ L²(Ω)`, with mass coefficient written explicitl
 
 ## The variational characterization
 
-The first Dirichlet eigenvalue is not only the least one: it is the minimum of the Rayleigh
-quotient `a(u, u) / ‖u‖²_{L²(Ω)}` over `H¹₀(Ω)`, equivalently the largest constant `C` for which
-the Poincaré-type inequality `C‖u‖²_{L²(Ω)} ≤ a(u, u)` holds.  The inequality itself needs
-neither boundedness nor nonemptiness of `Ω`; boundedness together with nonemptiness makes the
-minimum *attained*, through compactness of the solution operator and nonvanishing of the value
-map.
+For a symmetric energy form the first Dirichlet eigenvalue is not only the least one: it is the
+minimum of the Rayleigh quotient `a(u, u) / ‖u‖²_{L²(Ω)}` over `H¹₀(Ω)`, equivalently the largest
+constant `C` for which the Poincaré-type inequality `C‖u‖²_{L²(Ω)} ≤ a(u, u)` holds. The inequality
+itself needs neither boundedness nor nonemptiness of `Ω`; boundedness together with nonemptiness
+makes the minimum *attained*, through compactness of the solution operator and nonvanishing of the
+value map.
 
 ## Main declarations
 
 * `TauCeti.PDE.dirichletSolutionOperator`: the solution operator on `L²(Ω)`, with
   `TauCeti.PDE.dirichletSolutionOperator_apply` identifying it as the value of the weak
-  solution, and `TauCeti.PDE.isCompactOperator_dirichletSolutionOperator`,
-  `TauCeti.PDE.isSymmetric_dirichletSolutionOperator` and
-  `TauCeti.PDE.inner_dirichletSolutionOperator_self_nonneg`; on the empty domain it is zero
+  solution; it is compact on a bounded domain
+  (`TauCeti.PDE.isCompactOperator_dirichletSolutionOperator`), symmetric for a symmetric energy
+  form (`TauCeti.PDE.isSymmetric_dirichletSolutionOperator`) and positive semidefinite
+  (`TauCeti.PDE.inner_dirichletSolutionOperator_self_nonneg`); on the empty domain it is zero
   (`TauCeti.PDE.dirichletSolutionOperator_eq_zero_of_eq_empty`).
 * `TauCeti.PDE.IsDirichletEigenvalue`: the Dirichlet eigenvalue problem, with
   `TauCeti.PDE.isDirichletEigenvalue_iff_setIntegral` writing it as an integral identity and
@@ -91,24 +92,27 @@ map.
 * `TauCeti.PDE.inner_value_eq_zero_of_energyFormH1_eq_of_ne`: for a symmetric form,
   eigenfunctions of distinct eigenvalues are orthogonal in `L²(Ω)`, with
   `TauCeti.PDE.W1p.inner_value_eq_zero_of_energyFormH1_eq_of_ne` for any test space.
-* `TauCeti.PDE.firstDirichletEigenvalue` and `TauCeti.PDE.isDirichletEigenvalue_first`: the least
-  Dirichlet eigenvalue and its attainment on a nonempty bounded domain; on the empty domain it is
-  `0` (`TauCeti.PDE.firstDirichletEigenvalue_eq_zero_of_eq_empty`).
+* `TauCeti.PDE.firstDirichletEigenvalue`: the reciprocal of the norm of the solution operator; on
+  the empty domain it is `0` (`TauCeti.PDE.firstDirichletEigenvalue_eq_zero_of_eq_empty`).
+* `TauCeti.PDE.isDirichletEigenvalue_first`: for a symmetric energy form on a nonempty bounded
+  domain that number is a Dirichlet eigenvalue, hence the least one.
 * `TauCeti.PDE.pos_of_isDirichletEigenvalue` and `TauCeti.PDE.le_of_isDirichletEigenvalue`:
   every Dirichlet eigenvalue of a coercive form is positive, and every Dirichlet eigenvalue is
   at least any `C` with `C‖w‖²_{L²} ≤ a(w, w)` on `H¹₀(Ω)`.
 * `TauCeti.PDE.isLeast_rayleighQuotient_firstDirichletEigenvalue`: the Rayleigh principle, that
-  the first Dirichlet eigenvalue is the minimum of `a(u, u) / ‖u‖²_{L²(Ω)}`, with its inequality
-  half `TauCeti.PDE.firstDirichletEigenvalue_mul_norm_value_sq_le` and its reading as the optimal
+  for a symmetric energy form the first Dirichlet eigenvalue is the minimum of
+  `a(u, u) / ‖u‖²_{L²(Ω)}`, with its inequality half
+  `TauCeti.PDE.firstDirichletEigenvalue_mul_norm_value_sq_le` and its reading as the optimal
   Poincaré constant `TauCeti.PDE.isGreatest_firstDirichletEigenvalue`.
 * `TauCeti.PDE.isDirichletEigenvalue_iff_hasEigenvalue`: the reciprocal correspondence with the
   nonzero eigenvalues of the solution operator.
 * `TauCeti.PDE.finiteDimensional_eigenspace_dirichletSolutionOperator` and
-  `TauCeti.PDE.orthogonalComplement_iSup_eigenspaces_dirichletSolutionOperator_eq_bot`: the
-  eigenspaces are finite dimensional and the eigenfunctions span a dense subspace of `L²(Ω)`.
-* `TauCeti.PDE.exists_hilbertBasis_forall_isDirichletEigenvalue`: the Dirichlet eigenfunctions
-  form an orthonormal basis of `L²(Ω)`, and the Dirichlet problem is solved in it by the
-  eigenfunction expansion.
+  `TauCeti.PDE.orthogonalComplement_iSup_eigenspaces_dirichletSolutionOperator_eq_bot`: on a
+  bounded domain the eigenspaces at nonzero eigenvalues are finite dimensional and, for a
+  symmetric energy form, the eigenfunctions span a dense subspace of `L²(Ω)`.
+* `TauCeti.PDE.exists_hilbertBasis_forall_isDirichletEigenvalue`: for a symmetric energy form on a
+  bounded domain, the Dirichlet eigenfunctions form an orthonormal basis of `L²(Ω)`, and the
+  Dirichlet problem is solved in it by the eigenfunction expansion.
 * `TauCeti.PDE.UniformlyEllipticOn.le_of_isDirichletEigenvalue_of_subset_ball` and
   `TauCeti.PDE.le_of_isDirichletEigenvalue_laplacian_of_subset_ball`: the explicit lower bound
   on the Dirichlet spectrum of a domain inside a ball, and its `-Δ` case
@@ -367,9 +371,10 @@ theorem le_of_isDirichletEigenvalue
   exact hlower u
 
 /-- The **first Dirichlet eigenvalue** is the reciprocal of the norm of the Dirichlet solution
-operator.  On a nonempty bounded domain with symmetric energy form this value is attained and is
-the least Dirichlet eigenvalue; see `TauCeti.PDE.isDirichletEigenvalue_first` and
-`TauCeti.PDE.firstDirichletEigenvalue_le`. -/
+operator. On a nonempty bounded domain with symmetric energy form this value is attained and is the
+least Dirichlet eigenvalue; see `TauCeti.PDE.isDirichletEigenvalue_first` and
+`TauCeti.PDE.firstDirichletEigenvalue_le`. When the energy form is not symmetric, for instance with
+a drift term, this number is still defined but need not be a Dirichlet eigenvalue. -/
 def firstDirichletEigenvalue
     (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
     (hcoercive : IsCoercive (energyFormH1L0 hcoeff)) : ℝ :=

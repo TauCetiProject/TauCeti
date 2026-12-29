@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.Perfect
 public import TauCeti.Algebra.AlgebraicGroup.Connected.GroupScheme
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IdentityComponent
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Construction
 import TauCeti.Algebra.AlgebraicGroup.Connected.Normal
@@ -31,6 +32,9 @@ geometric unipotent radical is trivial too.
 * `reductive_identityComponent_of_unipotentRadicalDefiningIdeal_eq_augmentation`, in the namespace
   `TauCeti.FiniteTypeCommHopfAlgCat`: the identity component of a reduced finite-type group with
   trivial unipotent radical over a perfect field is reductive.
+* `TauCeti.HopfIdeal.reductive_quotient_identityComponent_iff`: the identity component of a closed
+  subgroup `N` of `G` is reductive as a closed subgroup of `G` exactly when it is reductive as the
+  identity component of the group `N`.
 
 ## References
 
@@ -41,9 +45,9 @@ public section
 
 open scoped TensorProduct
 
-namespace TauCeti.FiniteTypeCommHopfAlgCat
-
 universe u
+
+namespace TauCeti.FiniteTypeCommHopfAlgCat
 
 /-- Over a perfect field, the identity component of a reduced finite-type affine group with trivial
 unipotent radical is reductive, in every characteristic. -/
@@ -62,3 +66,13 @@ theorem reductive_identityComponent_of_unipotentRadicalDefiningIdeal_eq_augmenta
       ((unipotentRadicalDefiningIdeal_baseChange_eq_augmentation_iff H).mpr h)⟩
 
 end TauCeti.FiniteTypeCommHopfAlgCat
+
+/-- The identity component of a closed subgroup `N` is reductive as a closed subgroup of the ambient
+group exactly when the identity component of the group `N` is reductive. -/
+theorem TauCeti.HopfIdeal.reductive_quotient_identityComponent_iff {k : Type u} [Field k]
+    {H : FiniteTypeCommHopfAlgCat.{u, u} k} {I : HopfIdeal k H} :
+    reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H I.identityComponent) ↔
+      reductiveCommHopfAlgProperty k
+        (FiniteTypeCommHopfAlgCat.identityComponent (FiniteTypeCommHopfAlgCat.quotient H I)) :=
+  (reductiveCommHopfAlgProperty k).prop_iff_of_iso
+    (CategoryTheory.InducedCategory.isoMk I.identityComponentQuotientIso)

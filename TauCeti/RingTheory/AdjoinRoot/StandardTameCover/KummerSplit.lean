@@ -59,7 +59,7 @@ away from `f` of a finite product of standard tame covers extends across `f` to 
    radical ideal `(f)` is the intersection of its minimal primes, so there is a minimal prime `𝔭` of
    `(f)` not containing `e`. Localizing `A` at `𝔭` gives a discrete valuation ring `A_𝔭` with
    uniformizer `f` (`TauCeti.isDiscreteValuationRing_of_mem_minimalPrimes`) in whose residue field
-   `e` is invertible, and Stacks, Lemma 15.116.2 (6)
+   `e` is invertible, and Stacks, Lemma 15.117.2 (6)
    (`TauCeti.IsDiscreteValuationRing.eq_adjoin_pow_finrank_of_pow_eq_of_irreducible`) shows that
    every subextension `L` of a fraction field `K'` of `A[x]/(x^e − f)` is generated over `K` by an
    `[L : K]`-th root of `f` mapping to `x^{e / [L : K]}` in `K'`. (The foundational reduced-divisor
@@ -120,7 +120,7 @@ away from `f` of a finite product of standard tame covers extends across `f` to 
 
 * [Stacks Project, Example 58.31.4](https://stacks.math.columbia.edu/tag/0EYF).
 * [Stacks Project, Lemma 58.31.5](https://stacks.math.columbia.edu/tag/0EYG).
-* [Stacks Project, Lemma 15.116.2](https://stacks.math.columbia.edu/tag/09EV).
+* [Stacks Project, Lemma 15.117.2](https://stacks.math.columbia.edu/tag/09EV).
 * [Stacks Project, Lemma 10.106.7](https://stacks.math.columbia.edu/tag/00NU).
 * [Stacks Project, Lemma 10.157.5](https://stacks.math.columbia.edu/tag/0567).
 -/

@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.Topology.CWComplex.Classical.Finite
 public import TauCeti.Topology.CWComplex.Classical.Skeleton.Basic
 public import TauCeti.Topology.WedgeSum
+import TauCeti.Topology.CWComplex.Classical.Finite
 import TauCeti.Topology.MetricSpace.Pseudo.Pi
 import TauCeti.Topology.Separation.InvFunOn
 
@@ -58,6 +59,7 @@ characteristic map is continuous on its open cell because the closed interval is
   `TauCeti.WedgeSum.map_one_circleCWComplex_eq_circleBase`: both end points of every `1`-cell are
   the wedge point.
 * The structure is finite dimensional, and finite when `S` is finite (instances).
+* `TauCeti.WedgeSum.compactSpace_circle_iff`: the wedge is compact exactly when `S` is finite.
 
 ## References
 
@@ -372,6 +374,14 @@ instance [Finite S] : RelCWComplex.Finite (univ : Set (WedgeSum fun _ : S ↦ (1
     | 0 => inferInstanceAs (Finite PUnit)
     | 1 => inferInstanceAs (Finite S)
     | _ + 2 => inferInstanceAs (Finite PEmpty)
+
+/-- A wedge of circles is compact exactly when there are finitely many circles. -/
+theorem compactSpace_circle_iff :
+    CompactSpace (WedgeSum fun _ : S ↦ (1 : Circle)) ↔ Finite S := by
+  rw [← isCompact_univ_iff, CWComplex.isCompact_iff_finite]
+  refine ⟨fun h ↦ ?_, fun _ ↦ inferInstance⟩
+  have := h.finite_cell 1
+  exact .of_equiv _ circleCellOneEquiv
 
 /-- The `0`-skeleton of the wedge of circles, `skeletonLT _ 1`, is the wedge point. -/
 theorem skeletonLT_one_circleCWComplex :

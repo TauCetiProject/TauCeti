@@ -79,6 +79,8 @@ functions enter the Fourier–Whittaker expansion of a Maass form.
 * `TauCeti.MaassForms.IsAutomorphic.fourierModeAt_one_reflection`,
   `TauCeti.MaassForms.IsAutomorphic.fourierModeAt_one_comp_scaleGL_smul`: the modes at `∞` of the
   reflection and of a dilate.
+* `TauCeti.MaassForms.norm_fourierModeAt_le`: a mode is at most any bound for `|f|` on the
+  horizontal line of its height.
 * `MeasureTheory.AEStronglyMeasurable.fourierModeAt`: the modes of an almost everywhere strongly
   measurable function are almost everywhere strongly measurable in `y > 0`.
 * `TauCeti.MaassForms.eNorm_fourierModeAt_sq_le`: the square of a mode is at most the mean of `|f|²`
@@ -153,6 +155,22 @@ theorem fourierModeAt_add (hf : Continuous f) (hg : Continuous g) :
   exact intervalIntegral.integral_add
     ((intervalIntegrable_smul_pt hf σ y _ _).continuousOn_mul hc.continuousOn)
     ((intervalIntegrable_smul_pt hg σ y _ _).continuousOn_mul hc.continuousOn)
+
+/-- A Fourier mode is at most any bound for `|f|` on the horizontal line of its height. -/
+theorem norm_fourierModeAt_le {C : ℝ} (h : ∀ x : ℝ, ‖f (σ • pt x y)‖ ≤ C) :
+    ‖fourierModeAt N σ f ν y‖ ≤ C := by
+  rcases (cuspWidthGamma0 N σ).eq_zero_or_pos with hw | hw
+  · simpa [fourierModeAt_def, hw] using (norm_nonneg _).trans (h 0)
+  have hint := intervalIntegral.norm_integral_le_of_norm_le_const (a := 0)
+    (b := (cuspWidthGamma0 N σ : ℝ)) (C := C)
+    (f := fun x : ℝ ↦ cexp (-(2 * π * I * ν * x / cuspWidthGamma0 N σ)) * f (σ • pt x y))
+    fun x _ ↦ by
+      rw [norm_mul, show -(2 * π * I * ν * x / cuspWidthGamma0 N σ) =
+        ((-(2 * π * ν * x / cuspWidthGamma0 N σ) : ℝ) : ℂ) * I by push_cast; ring,
+        norm_exp_ofReal_mul_I, one_mul]
+      exact h x
+  rw [fourierModeAt_def, norm_mul, norm_inv, norm_natCast, inv_mul_le_iff₀ (Nat.cast_pos.mpr hw)]
+  simpa [mul_comm C] using hint
 
 /-! ### Reflection and dilation at the cusp `∞` -/
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.Degree
+public import TauCeti.AlgebraicGeometry.GroupScheme.Lang.Etale
 public import TauCeti.AlgebraicGeometry.GroupScheme.Lang.Surjective
 import TauCeti.AlgebraicGeometry.Descent.MorphismProperty
 import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Affine

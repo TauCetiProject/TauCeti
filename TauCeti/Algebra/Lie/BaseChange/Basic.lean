@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Lie.BaseChange
 public import Mathlib.RingTheory.Flat.Basic
+import TauCeti.Algebra.DirectSum.BaseChange
+import TauCeti.LinearAlgebra.End.DiagonalAction
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
@@ -32,6 +34,12 @@ submodules that need not be Lie submodules also pass to the base change.
   base change, the submodule counterpart of `LieSubmodule.lie_baseChange`.
 * `Submodule.exists_mem_baseChange_add_lie_mem`: transversality of a submodule to the vectors
   `⁅x, m⁆` survives base change.
+* `Submodule.eq_zero_of_mem_baseChange_of_lie_mem`: injectivity of `x ↦ ⁅x, m⁆` modulo a submodule
+  survives flat base change.
+* `DirectSum.IsInternal.exists_linearEquiv_lie_sum_tmul`: for a decomposition `L = ⨁ W μ`, which
+  need not be a Lie grading, the bracket with a sum of homogeneous elements `gⱼ` is conjugate over
+  `A` to the bracket with `∑ⱼ ψⱼ gⱼ` for suitable `ψⱼ ∈ A`, by an automorphism that preserves the
+  decomposition.
 
 ## References
 
@@ -159,4 +167,65 @@ theorem exists_mem_baseChange_add_lie_mem {m : M} {p r : Submodule R M} {q : Sub
     rw [smul_lie (L := A ⊗[R] L) a x ((1 : A) ⊗ₜ[R] m), ← smul_add]
     exact smul_mem _ a hxv
 
+/-- If `x ↦ ⁅x, m⁆` is injective from `q` to `M ⧸ r`, then `x ↦ ⁅x, 1 ⊗ₜ m⁆` is injective from
+`q.baseChange A` to the quotient by `r.baseChange A`, for a flat algebra `A`. -/
+theorem eq_zero_of_mem_baseChange_of_lie_mem [Module.Flat R A] {m : M} {r : Submodule R M}
+    {q : Submodule R L} (h : ∀ x ∈ q, ⁅x, m⁆ ∈ r → x = 0) {x : A ⊗[R] L}
+    (hx : x ∈ q.baseChange A) (hxr : ⁅x, (1 : A) ⊗ₜ[R] m⁆ ∈ r.baseChange A) : x = 0 := by
+  let g : L →ₗ[R] M := (LieModule.toEnd R L M : L →ₗ[R] Module.End R M).flip m
+  have hg (z : A ⊗[R] L) : g.baseChange A z = ⁅z, (1 : A) ⊗ₜ[R] m⁆ := by
+    induction z with
+    | tmul a z => simp [g]
+    | add y z hy hz => rw [map_add, hy, hz, add_lie (L := A ⊗[R] L) y z ((1 : A) ⊗ₜ[R] m)]
+  have hbot : q ⊓ r.comap g = ⊥ := (Submodule.eq_bot_iff _).2 fun z hz ↦ h z hz.1 hz.2
+  rw [← mem_bot A, ← baseChange_bot, ← hbot, baseChange_inf_of_flat, baseChange_comap_of_flat,
+    mem_inf, mem_comap, hg]
+  exact ⟨hx, hxr⟩
+
 end Submodule
+
+open scoped TensorProduct in
+/-- **Rescaling a sum of homogeneous elements.** Let `L = ⨁ W μ`, and let `g j` be homogeneous: the
+bracket with `g j` maps `W μ` to `W (τ j μ)`. If there are units `s μ` of `A` with
+`s (τ j μ) = s μ * ψ j`, then some `A`-linear automorphism of `A ⊗ L` preserves the extensions of
+all sums of the `W μ` and carries the bracket with `∑ⱼ gⱼ` to the bracket with `∑ⱼ ψⱼ gⱼ`. -/
+theorem DirectSum.IsInternal.exists_linearEquiv_lie_sum_tmul {R A L Λ J : Type*} [CommRing R]
+    [CommRing A] [Algebra R A] [LieRing L] [LieAlgebra R L] [DecidableEq Λ] [Fintype J]
+    {W : Λ → Submodule R L} (hW : DirectSum.IsInternal W) {g : J → L} {τ : J → Λ → Λ}
+    (hg : ∀ j μ, ∀ y ∈ W μ, ⁅y, g j⁆ ∈ W (τ j μ)) {ψ : J → A} {s : Λ → Aˣ}
+    (hs : ∀ j μ, (s (τ j μ) : A) = s μ * ψ j) :
+    ∃ σ : (A ⊗[R] L) ≃ₗ[A] A ⊗[R] L,
+      (∀ (V : Set Λ) (x : A ⊗[R] L),
+        σ x ∈ (⨆ μ ∈ V, W μ).baseChange A ↔ x ∈ (⨆ μ ∈ V, W μ).baseChange A) ∧
+      ∀ y : A ⊗[R] L, σ ⁅y, 1 ⊗ₜ[R] ∑ j, g j⁆ = ⁅σ y, ∑ j, ψ j ⊗ₜ[R] g j⁆ := by
+  -- `δ u` multiplies the extension of `W μ` by `u μ`.
+  let δ := (hW.baseChange (S := A)).diagonalAlgHom
+  have hδ (u : Λ → A) {μ} {z} (hz : z ∈ (W μ).baseChange A) : δ u z = u μ • z :=
+    (hW.baseChange (S := A)).diagonalAlgHom_apply_of_mem u hz
+  have hmem (u : Λ → A) (V : Set Λ) {z} (hz : z ∈ (⨆ μ ∈ V, W μ).baseChange A) :
+      δ u z ∈ (⨆ μ ∈ V, W μ).baseChange A := by
+    suffices (⨆ μ ∈ V, W μ).baseChange A ≤ ((⨆ μ ∈ V, W μ).baseChange A).comap (δ u) from this hz
+    simp only [Submodule.baseChange_iSup]
+    refine iSup₂_le fun μ hμ z hz ↦ ?_
+    rw [Submodule.mem_comap, hδ u hz]
+    exact Submodule.smul_mem _ _ (Submodule.mem_iSup_of_mem μ (Submodule.mem_iSup_of_mem hμ hz))
+  have hinv {u v : Λ → A} (huv : u * v = 1) : δ u ∘ₗ δ v = LinearMap.id := by
+    rw [← Module.End.mul_eq_comp, ← map_mul, huv, map_one, Module.End.one_eq_id]
+  let σ : (A ⊗[R] L) ≃ₗ[A] A ⊗[R] L := .ofLinearMap (δ fun μ ↦ s μ) (δ fun μ ↦ ↑(s μ)⁻¹)
+    (hinv (funext fun μ ↦ (s μ).mul_inv)) (hinv (funext fun μ ↦ (s μ).inv_mul))
+  refine ⟨σ, fun V x ↦ ⟨fun h ↦ ?_, hmem _ V⟩, fun y ↦ ?_⟩
+  · rw [← σ.symm_apply_apply x]
+    exact hmem _ V h
+  simp only [σ, LinearEquiv.coe_ofLinearMap]
+  induction y with
+  | add y z hy hz => rw [add_lie, map_add, map_add, add_lie, hy, hz]
+  | tmul c y =>
+    induction y using hW.induction with
+    | zero => simp
+    | add y z hy hz => rw [TensorProduct.tmul_add, add_lie, map_add, map_add, add_lie, hy, hz]
+    | mem μ y hy =>
+      simp only [hδ _ (Submodule.tmul_mem_baseChange_of_mem c hy), TensorProduct.tmul_sum,
+        lie_sum, map_sum, LieAlgebra.ExtendScalars.bracket_tmul, mul_one,
+        hδ _ (Submodule.tmul_mem_baseChange_of_mem c (hg _ μ y hy)), hs,
+        TensorProduct.smul_tmul', smul_eq_mul]
+      exact Finset.sum_congr rfl fun j _ ↦ by rw [mul_right_comm, mul_assoc _ c]

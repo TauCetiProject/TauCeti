@@ -24,7 +24,8 @@ For `a ≥ 1/2`, a path is determined by the path stopped at `a` and by the reve
 embedding, `TauCeti.isClosedEmbedding_stopAt_prodMk_stopAt_comp_symm`.
 
 The linear interpolation `TauCeti.interpolate n f` stopped at `a` depends only on the values
-`f k`, `k ≤ ⌈n a⌉` (`TauCeti.stopAt_interpolate_congr`).
+`f k`, `k ≤ ⌈n a⌉` (`TauCeti.stopAt_interpolate_congr`), and it moves by at most `M` in the uniform
+distance when these values move by at most `M` (`TauCeti.dist_stopAt_interpolate_le`).
 -/
 
 public section
@@ -121,16 +122,28 @@ theorem dist_stopAt_le_of_dist_symm_le {E F : Type*} [PseudoMetricSpace E]
         simp [symm_le_symm.2 hat]
       _ ≤ _ := ContinuousMap.dist_apply_le_dist _
 
+/-- The interpolations at speed `n` of two sequences, both stopped at time `a`, are at uniform
+distance at most `M` if the terms at the grid points `k ≤ ⌈n a⌉` differ by at most `M`. -/
+theorem dist_stopAt_interpolate_le {n : ℕ} {f g : ℕ → ℝ} {a : I} {M : ℝ}
+    (h : ∀ k ≤ ⌈(n : ℝ) * a⌉₊, |f k - g k| ≤ M) :
+    dist (stopAt a (interpolate n f)) (stopAt a (interpolate n g)) ≤ M := by
+  refine (ContinuousMap.dist_le ((abs_nonneg _).trans (h 0 (Nat.zero_le _)))).2 fun t ↦ ?_
+  rw [stopAt_apply, stopAt_apply, Real.dist_eq]
+  refine abs_interpolate_apply_sub_interpolate_apply_le fun k _ hk ↦ h k ?_
+  have hta : (n : ℝ) * (min t a : I) ≤ n * a :=
+    mul_le_mul_of_nonneg_left (Subtype.coe_le_coe.2 (min_le_right t a)) n.cast_nonneg
+  have hka : (k : ℝ) < (⌈(n : ℝ) * a⌉₊ + 1 : ℕ) := by
+    push_cast
+    linarith [(abs_lt.1 hk).1, Nat.le_ceil ((n : ℝ) * a)]
+  exact Nat.lt_succ_iff.1 (Nat.cast_lt.1 hka)
+
 /-- The interpolation at speed `n` stopped at time `a` depends only on the values at the grid points
 `k ≤ ⌈n a⌉`. When `n a` is not an integer, the values at the grid points `k ≤ ⌊n a⌋` do not
 suffice. -/
 theorem stopAt_interpolate_congr {n : ℕ} {f g : ℕ → ℝ} {a : I}
     (h : ∀ k ≤ ⌈(n : ℝ) * a⌉₊, f k = g k) :
-    stopAt a (interpolate n f) = stopAt a (interpolate n g) := by
-  ext t
-  rw [stopAt_apply, stopAt_apply]
-  refine interpolate_apply_congr fun k hk ↦ h k (hk.trans (Nat.ceil_le_ceil ?_))
-  exact mul_le_mul_of_nonneg_left (Subtype.coe_le_coe.2 (min_le_right t a)) n.cast_nonneg
+    stopAt a (interpolate n f) = stopAt a (interpolate n g) :=
+  dist_le_zero.1 (dist_stopAt_interpolate_le fun k hk ↦ by simp [h k hk])
 
 /-- **Two overlapping windows determine a path.** For `a ≥ 1/2`, the map that sends a path in a
 Hausdorff space to the pair formed by the path stopped at `a` and the reversed path stopped at `a`

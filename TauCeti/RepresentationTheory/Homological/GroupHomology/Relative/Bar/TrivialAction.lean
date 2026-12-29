@@ -80,20 +80,12 @@ lemma toTensor_mk (hH : H ≤ π.ker) (g : G) (m : M.V) :
     toTensor M π hH (mk H M g m) = m ⊗ₜ .ofMul (π g) :=
   lift_mk ..
 
-variable (H) in
-/-- For a trivial action, `g ↦ ([g] ⊗ ·)` is a homomorphism. -/
-private def mkHom : G →* Multiplicative (M.V →ₗ[k] RelativeBarH1 H M) where
-  toFun g := .ofAdd (mk H M g)
-  map_one' := by rw [mk_one, ofAdd_zero]
-  map_mul' g g' := by
-    rw [← ofAdd_add]
-    exact congrArg _ (LinearMap.ext fun m ↦ by simp [mk_mul_apply, isTrivial_apply M.ρ])
-
 variable {π}
 
-private lemma ker_le_ker_mkHom (hker : π.ker = commutator G ⊔ H) : π.ker ≤ (mkHom H M).ker :=
+private lemma ker_le_ker_mkHom (hker : π.ker = commutator G ⊔ H) :
+    π.ker ≤ (mkHom H (.id G) (isTrivial_def M.ρ)).ker :=
   hker ▸ sup_le (Group.Abelianization.commutator_le_ker _) fun _ hh ↦
-    by simp [MonoidHom.mem_ker, mkHom, mk_eq_zero_of_mem hh]
+    by simp [MonoidHom.mem_ker, mk_eq_zero_of_mem hh]
 
 /-- **Relative `H₁` for a trivial action**: if `G` acts trivially on `M` and `π : G →* A` is a
 surjection onto an abelian group with kernel `[G, G] H`, then `[g] ⊗ m ↦ m ⊗ π(g)` is an isomorphism
@@ -102,12 +94,12 @@ def tensorEquiv (hπ : Function.Surjective π) (hker : π.ker = commutator G ⊔
     RelativeBarH1 H M ≃ₗ[k] M.V ⊗[ℤ] Additive A :=
   .ofLinearMap (toTensor M π (hker ▸ le_sup_right))
     (AlgebraTensorModule.lift (LinearMap.flip (AddMonoidHom.toIntLinearMap
-      (π.liftOfSurjective hπ ⟨mkHom H M, ker_le_ker_mkHom M hker⟩).toAdditiveLeft)))
+      (π.liftOfSurjective hπ ⟨_, ker_le_ker_mkHom M hker⟩).toAdditiveLeft)))
     (AlgebraTensorModule.ext fun m a ↦ by
       obtain ⟨g, hg⟩ := hπ a.toMul
       obtain rfl : .ofMul (π g) = a := by rw [hg, ofMul_toMul]
-      simp [mkHom])
-    (hom_ext fun g ↦ LinearMap.ext fun m ↦ by simp [mkHom])
+      simp)
+    (hom_ext fun g ↦ LinearMap.ext fun m ↦ by simp)
 
 @[simp]
 lemma tensorEquiv_mk (hπ : Function.Surjective π) (hker : π.ker = commutator G ⊔ H) (g : G)
