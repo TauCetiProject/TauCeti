@@ -10,8 +10,8 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Grading
 /-!
 # Independence of the graded pieces of the half algebra
 
-The multidegree components of Lusztig's half algebra are the pieces of a grading, so they form an
-independent family of submodules.
+The multidegree components of Lusztig's half algebra, for a symmetric bicharacter with values in a
+commutative ring, are the pieces of a grading, so they form an independent family of submodules.
 
 ## Main results
 
@@ -22,7 +22,8 @@ public section
 
 namespace TauCeti
 
-/-- The multidegree components of the half algebra form an independent family. -/
+/-- The multidegree components of the half algebra of a symmetric `χ` over a commutative ring form
+an independent family. -/
 theorem iSupIndep_halfGradedPiece {I R : Type*} [CommRing R] [DecidableEq I] (χ : I → I → R)
     (hχ : ∀ i j, χ i j = χ j i) : iSupIndep (halfGradedPiece χ hχ) :=
   (DirectSum.Decomposition.isInternal (halfGradedPiece χ hχ)).submodule_iSupIndep

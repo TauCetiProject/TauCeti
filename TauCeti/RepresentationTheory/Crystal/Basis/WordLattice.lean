@@ -26,14 +26,15 @@ every `Fₖ`, and when `O → K → V` is a scalar tower it is itself such a sub
 lattices `L(λ) ⊆ V(λ)` and `L(∞) ⊆ f` are of this form, for his lowering operators, the ring `O` of
 rational functions regular at `q = 0` and the vectors `u_λ` and `1`.
 
-If `v` lies in one of a family of subspaces `P_μ` and each `Fₖ` maps every `P_μ` into some `P_μ'`,
-then the lattice is the sum of its intersections with the `P_μ`, one of the conditions in
-`TauCeti.IsCrystalBasis`. Suppose in addition that the `P_μ` are independent, and that `Fₖ` maps
-`P_μ` into `P_(μ + αₖ)`, where the `αₖ` are linearly independent over a semiring of characteristic
-zero, for example `ℕ` or `ℤ`. Then the intersection with `P_μ` is spanned by finitely many of the
-vectors `F_(k₁) ⋯ F_(kₗ) v`. If moreover `O` is a valuation ring and `V` is torsion-free over `O`,
-then the lattice is free. This applies to `L(λ)`, where `αₖ` is the negative of a simple root, and
-to `L(∞)`, where the weights are the multidegrees.
+Let `O → K → V` be a scalar tower. If `v` lies in one of a family of subspaces `P_μ` and each `Fₖ`
+maps every `P_μ` into some `P_μ'`, then the lattice is the sum of its intersections with the `P_μ`,
+one of the conditions in `TauCeti.IsCrystalBasis`. Suppose in addition that `O` is a ring and `V` an
+additive group, that the weights `μ` form a cancellative commutative additive monoid, that the `P_μ`
+are independent, and that `Fₖ` maps `P_μ` into `P_(μ + αₖ)`, where the `αₖ` are linearly independent
+over a semiring of characteristic zero, for example `ℕ` or `ℤ`. Then the intersection with `P_μ` is
+spanned by finitely many of the vectors `F_(k₁) ⋯ F_(kₗ) v`. If moreover `O` is a valuation ring and
+`V` is torsion-free over `O`, then the lattice is free. This applies to `L(λ)`, where `αₖ` is the
+negative of a simple root, and to `L(∞)`, where the weights are the multidegrees.
 
 ## Main definitions
 
@@ -44,12 +45,18 @@ to `L(∞)`, where the weights are the multidegrees.
 * `TauCeti.mem_wordLattice_self`, `TauCeti.apply_mem_wordLattice`: the lattice contains `v`, and
   it is stable under the operators when `O → K → V` is a scalar tower.
 * `TauCeti.wordLattice_le`: it is contained in every `O`-submodule with these two properties.
-* `TauCeti.wordLattice_le_iSup_inf`: it is the sum of its intersections with the `P_μ`.
-* `TauCeti.wordLattice_inf_eq_span`, `TauCeti.fg_wordLattice_inf`: the intersections with the `P_μ`,
-  if the operators are homogeneous.
-* `TauCeti.free_wordLattice`: the lattice is free over a valuation ring.
-* `TauCeti.map_wordLattice`: a linear map intertwining two families of operators carries one lattice
-  to the other.
+* `TauCeti.wordLattice_le_iSup_inf`: it is the sum of its intersections with the `P_μ`, if `v` lies
+  in one of them, each `Fₖ` maps every `P_μ` into some `P_μ'`, and `O → K → V` is a scalar tower.
+* `TauCeti.wordLattice_inf_eq_span`: the intersection with `P_μ` is spanned by the words of weight
+  `μ`, if in addition `O` is a ring, `V` is an additive group, the `P_μ` are independent, and the
+  operators are homogeneous for weights in a commutative additive monoid.
+* `TauCeti.fg_wordLattice_inf`: this intersection is finitely generated, if in addition the weight
+  monoid is cancellative and the degrees of the operators are linearly independent over a semiring
+  of characteristic zero.
+* `TauCeti.free_wordLattice`: under all these hypotheses the lattice is free, if `O` is a valuation
+  ring and `V` is torsion-free over `O`.
+* `TauCeti.map_wordLattice`: a `K`-linear map `V → V'` intertwining two families of operators
+  carries one lattice to the other, if `O → K → V` and `O → K → V'` are scalar towers.
 
 ## References
 
@@ -117,8 +124,8 @@ section Tower
 
 variable [SMul O K] [IsScalarTower O K V]
 
-/-- If `v ∈ P μ` and every `Fₖ` maps each `P μ` into some `P μ'`, then `wordLattice O F v` is the
-sum of its intersections with the `P μ`. -/
+/-- Let `O → K → V` be a scalar tower. If `v ∈ P μ` and every `Fₖ` maps each `P μ` into some
+`P μ'`, then `wordLattice O F v` is the sum of its intersections with the `P μ`. -/
 theorem wordLattice_le_iSup_inf {X : Type*} {P : X → Submodule K V} {μ : X} (hv : v ∈ P μ)
     (hF : ∀ k μ, ∃ μ', ∀ x ∈ P μ, F k x ∈ P μ') :
     wordLattice O F v ≤ ⨆ μ, wordLattice O F v ⊓ (P μ).restrictScalars O := by
@@ -126,7 +133,7 @@ theorem wordLattice_le_iSup_inf {X : Type*} {P : X → Submodule K V} {μ : X} (
   obtain ⟨μ', hμ'⟩ := exists_list_prod_apply_mem hv hF w
   exact Submodule.mem_iSup_of_mem μ' ⟨list_prod_apply_mem_wordLattice w, hμ'⟩
 
-/-- The lattice is stable under every `Fₖ`. -/
+/-- The lattice is stable under every `Fₖ` when `O → K → V` is a scalar tower. -/
 theorem apply_mem_wordLattice (k : κ) {x : V} (hx : x ∈ wordLattice O F v) :
     F k x ∈ wordLattice O F v := by
   induction hx using Submodule.span_induction with
@@ -137,8 +144,8 @@ theorem apply_mem_wordLattice (k : κ) {x : V} (hx : x ∈ wordLattice O F v) :
   | add x y _ _ hx hy => rw [map_add]; exact add_mem hx hy
   | smul a x _ hx => rw [LinearMap.map_smul_of_tower]; exact Submodule.smul_mem _ a hx
 
-/-- A `K`-linear map `g` with `g ∘ Fₖ = F'ₖ ∘ g` for every `k` carries `wordLattice O F v` onto
-`wordLattice O F' (g v)`. -/
+/-- Let `O → K → V` and `O → K → V'` be scalar towers. A `K`-linear map `g : V → V'` with
+`g ∘ Fₖ = F'ₖ ∘ g` for every `k` carries `wordLattice O F v` onto `wordLattice O F' (g v)`. -/
 theorem map_wordLattice {V' : Type*} [AddCommMonoid V'] [Module K V'] [Module O V']
     [IsScalarTower O K V'] {F' : κ → End K V'} (g : V →ₗ[K] V')
     (hg : ∀ k x, g (F k x) = F' k (g x)) :
@@ -161,9 +168,11 @@ section Pieces
 
 variable [Ring O] [Module O V] [SMul O K] [IsScalarTower O K V]
 
-/-- **The weight pieces of the lattice.** Let the `P μ` be independent, let `v ∈ P μ₀`, and let `Fₖ`
-map `P μ` into `P (μ + αₖ)` for all `k` and `μ`. Then the intersection of `wordLattice O F v` with
-`P μ` is spanned by the `F_(k₁) ⋯ F_(kₗ) v` with `μ₀ + α_(k₁) + ⋯ + α_(kₗ) = μ`. -/
+/-- **The weight pieces of the lattice.** Let `O` be a ring, `V` an additive group and `O → K → V` a
+scalar tower. Let the weights `μ` form a commutative additive monoid, let the `P μ` be independent,
+let `v ∈ P μ₀`, and let `Fₖ` map `P μ` into `P (μ + αₖ)` for all `k` and `μ`. Then the intersection
+of `wordLattice O F v` with `P μ` is spanned by the `F_(k₁) ⋯ F_(kₗ) v` with
+`μ₀ + α_(k₁) + ⋯ + α_(kₗ) = μ`. -/
 theorem wordLattice_inf_eq_span [AddCommMonoid X] (hP : iSupIndep P)
     (hF : ∀ k, (F k).IsHomogeneous P P (α k)) (hv : v ∈ P μ₀) (μ : X) :
     wordLattice O F v ⊓ (P μ).restrictScalars O =
@@ -177,8 +186,9 @@ variable {S : Type*} [Semiring S] [CharZero S] [AddCommMonoid X] [IsLeftCancelAd
   (hF : ∀ k, (F k).IsHomogeneous P P (α k)) (hv : v ∈ P μ₀)
 include hP hα hF hv
 
-/-- In the situation of `TauCeti.wordLattice_inf_eq_span`, if the `αₖ` are linearly independent over
-a semiring of characteristic zero, then the weight pieces of the lattice are finitely generated. -/
+/-- In the situation of `TauCeti.wordLattice_inf_eq_span`, if the weights form a cancellative
+commutative additive monoid and the `αₖ` are linearly independent over a semiring of characteristic
+zero, then the weight pieces of the lattice are finitely generated. -/
 theorem fg_wordLattice_inf (μ : X) : (wordLattice O F v ⊓ (P μ).restrictScalars O).FG := by
   rw [wordLattice_inf_eq_span hP hF hv]
   have := AddCommMagma.IsLeftCancelAdd.toIsCancelAdd X
@@ -186,9 +196,9 @@ theorem fg_wordLattice_inf (μ : X) : (wordLattice O F v ⊓ (P μ).restrictScal
   simpa only [Set.mem_singleton_iff] using
     hα.finite_setOf_add_sum_map_mem (Set.finite_singleton μ) μ₀
 
-/-- In the situation of `TauCeti.wordLattice_inf_eq_span`, if the `αₖ` are linearly independent over
-a semiring of characteristic zero, then the piece of the lattice in the weight of `v` is spanned by
-`v`. -/
+/-- In the situation of `TauCeti.wordLattice_inf_eq_span`, if the weights form a cancellative
+commutative additive monoid and the `αₖ` are linearly independent over a semiring of characteristic
+zero, then the piece of the lattice in the weight of `v` is spanned by `v`. -/
 theorem wordLattice_inf_eq_span_singleton :
     wordLattice O F v ⊓ (P μ₀).restrictScalars O = Submodule.span O {v} := by
   have hw : {w : List κ | μ₀ + (w.map α).sum = μ₀} = {[]} := by
@@ -199,10 +209,11 @@ theorem wordLattice_inf_eq_span_singleton :
 
 end Pieces
 
-/-- **The lattice is free.** Let `O` be a valuation ring over which `V` is torsion-free. Let the
-`P μ` be independent, let `v ∈ P μ₀`, and let `Fₖ` map `P μ` into `P (μ + αₖ)` for all `k` and `μ`,
-where the `αₖ` are linearly independent over a semiring of characteristic zero. Then
-`wordLattice O F v` is free over `O`. -/
+/-- **The lattice is free.** Let `O` be a valuation ring over which the additive group `V` is
+torsion-free, and let `O → K → V` be a scalar tower. Let the weights `μ` form a cancellative
+commutative additive monoid, let the `P μ` be independent, let `v ∈ P μ₀`, and let `Fₖ` map `P μ`
+into `P (μ + αₖ)` for all `k` and `μ`, where the `αₖ` are linearly independent over a semiring of
+characteristic zero. Then `wordLattice O F v` is free over `O`. -/
 theorem free_wordLattice [CommRing O] [IsDomain O] [ValuationRing O] [Module O V] [SMul O K]
     [IsScalarTower O K V] [Module.IsTorsionFree O V] {S : Type*} [Semiring S] [CharZero S]
     [AddCommMonoid X] [IsLeftCancelAdd X] [Module S X] (hP : iSupIndep P)

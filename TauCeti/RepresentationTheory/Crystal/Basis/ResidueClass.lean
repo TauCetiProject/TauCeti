@@ -16,17 +16,18 @@ import TauCeti.RingTheory.LocalRing.Module
 /-!
 # The classes of the words in a family of operators modulo the maximal ideal
 
-Let `V` be a module over `K` with a family of `K`-linear operators `Fₖ`, let `v ∈ V`, and let `L` be
-a submodule of `V` over a local ring `O` with maximal ideal `𝔪`. This file studies the set of the
-nonzero classes in `L / 𝔪 L` of the vectors `F_(k₁) ⋯ F_(kₗ) v` that lie in `L`. If `L` is
-Kashiwara's lattice `L(λ)` or `L(∞)`, the `Fₖ` are his lowering operators and `v` is `u_λ` or `1`,
-then this is his set `B(λ)` or `B(∞)`.
+Let `V` be an additive group that is a module over `K` and over a commutative local ring `O` with
+maximal ideal `𝔪`. Let `Fₖ` be a family of `K`-linear operators on `V`, let `v ∈ V`, and let `L` be
+an `O`-submodule of `V`. This file studies the set of the nonzero classes in `L / 𝔪 L` of the
+vectors `F_(k₁) ⋯ F_(kₗ) v` that lie in `L`. If `L` is Kashiwara's lattice `L(λ)` or `L(∞)`, the
+`Fₖ` are his lowering operators and `v` is `u_λ` or `1`, then this is his set `B(λ)` or `B(∞)`.
 
-If `L` is stable under the `Fₖ`, then `Fₖ` maps each of these classes to zero or to another one. For
-`L = wordLattice O F v` the classes span `L / 𝔪 L`. That they are linearly independent, and that
-they are permuted up to zero by the raising operators, is a deep theorem for `L(λ)` and `L(∞)`,
-which is not proved here. If `L = wordLattice O F v` has a crystal basis that contains `v`, then
-these classes are the classes of its members.
+Suppose that `K`-linear endomorphisms of `V` respect the scalars in `O`, which is the case if
+`O → K → V` is a scalar tower. If `L` is stable under the `Fₖ`, then each `Fₖ` maps each of these
+classes to zero or to one of them. For `L = wordLattice O F v` the classes span `L / 𝔪 L`. That they
+are linearly independent, and that they are permuted up to zero by the raising operators, is a deep
+theorem for `L(λ)` and `L(∞)`, which is not proved here. If `L = wordLattice O F v` has a crystal
+basis that contains `v`, then these classes are the classes of its members.
 
 ## Main definitions
 
@@ -34,10 +35,14 @@ these classes are the classes of its members.
 
 ## Main results
 
-* `TauCeti.mk_apply_mem_wordResidueClasses`: the operators `Fₖ` map the set to itself, up to zero.
+* `TauCeti.mk_apply_mem_wordResidueClasses`: the operators `Fₖ` map the set to itself, up to zero,
+  if `L` is stable under them and `K`-linear endomorphisms of `V` respect the scalars in `O`.
 * `TauCeti.span_wordResidueClasses`: the classes span `L / 𝔪 L` for `L = wordLattice O F v`.
-* `TauCeti.mk_self_mem_wordResidueClasses`: the class of `v` is one of them, if the operators are
-  homogeneous with linearly independent degrees and `v ≠ 0`.
+* `TauCeti.mk_self_mem_wordResidueClasses`: for `L = wordLattice O F v`, the class of `v` is one of
+  them, if `O → K → V` is a scalar tower, `v ≠ 0` lies in a member of an independent family of
+  submodules indexed by a cancellative commutative additive monoid of weights, and the operators are
+  homogeneous for this family, with degrees linearly independent over a semiring of characteristic
+  zero.
 * `TauCeti.IsCrystalBasis.wordResidueClasses_eq_range_residueBasis`: for `L = wordLattice O F v`,
   the comparison with a crystal basis that contains `v`.
 
@@ -82,8 +87,9 @@ theorem mk_mem_wordResidueClasses {x : V} (hx : x ∈ L) :
   simp [mem_wordResidueClasses, Submodule.Quotient.mk_eq_zero, Submodule.Quotient.eq,
     Submodule.mem_smul_top_iff]
 
-/-- Let `L` be stable under the `Fₖ`. If the class of `x ∈ L` is one of the `wordResidueClasses`,
-then so is that of `Fₖ x`, unless `Fₖ x ∈ 𝔪 L`. -/
+/-- Let `K`-linear endomorphisms of `V` respect the scalars in `O`, which is the case if `O → K → V`
+is a scalar tower, and let `L` be stable under the `Fₖ`. If the class of `x ∈ L` is one of the
+`wordResidueClasses`, then so is that of `Fₖ x`, unless `Fₖ x ∈ 𝔪 L`. -/
 theorem mk_apply_mem_wordResidueClasses [LinearMap.CompatibleSMul V V O K]
     (hL : ∀ k, ∀ x ∈ L, F k x ∈ L) (k : κ) {x : V} (hx : x ∈ L)
     (h : (Submodule.Quotient.mk ⟨x, hx⟩ : L ⧸ (maximalIdeal O • ⊤ : Submodule O L)) ∈
@@ -109,8 +115,9 @@ theorem span_wordResidueClasses (hL : L = wordLattice O F v) :
     Submodule.top_le_span_mk_smul_top_iff list_prod_apply_mem_wordLattice, ← wordLattice_def]
   exact le_sup_left
 
-/-- Let the `P μ` be independent, let `v ∈ P μ₀` be nonzero, and let `Fₖ` map `P μ` into
-`P (μ + αₖ)` for all `k` and `μ`, where the `αₖ` are linearly independent over a semiring of
+/-- Let `O → K → V` be a scalar tower, and let the weights `μ` form a cancellative commutative
+additive monoid. Let the `P μ` be independent, let `v ∈ P μ₀` be nonzero, and let `Fₖ` map `P μ`
+into `P (μ + αₖ)` for all `k` and `μ`, where the `αₖ` are linearly independent over a semiring of
 characteristic zero. Then the class of `v` is one of the `wordResidueClasses` of
 `L = wordLattice O F v`. -/
 theorem mk_self_mem_wordResidueClasses {S X : Type*} [Semiring S] [CharZero S]

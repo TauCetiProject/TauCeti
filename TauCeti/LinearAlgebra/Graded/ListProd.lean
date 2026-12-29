@@ -11,7 +11,8 @@ public import TauCeti.LinearAlgebra.Graded.LinearMap
 # Products of homogeneous endomorphisms along a list
 
 If the endomorphisms `Fₖ` of a module are homogeneous of degree `αₖ` with respect to a family of
-pieces, then the product `F_(k₁) ⋯ F_(kₗ)` is homogeneous of degree `α_(k₁) + ⋯ + α_(kₗ)`.
+pieces indexed by a commutative additive monoid, then the product `F_(k₁) ⋯ F_(kₗ)` is homogeneous
+of degree `α_(k₁) + ⋯ + α_(kₗ)`.
 
 ## Main results
 
@@ -24,8 +25,9 @@ public section
 
 namespace LinearMap
 
-/-- If `Fₖ` is homogeneous of degree `αₖ` for every `k` in the list `w = [k₁, …, kₗ]`, then
-`F_(k₁) ⋯ F_(kₗ)` is homogeneous of degree `α_(k₁) + ⋯ + α_(kₗ)`. -/
+/-- Let the degrees lie in a commutative additive monoid. If `Fₖ` is homogeneous of degree `αₖ` for
+every `k` in the list `w = [k₁, …, kₗ]`, then `F_(k₁) ⋯ F_(kₗ)` is homogeneous of degree
+`α_(k₁) + ⋯ + α_(kₗ)`. -/
 theorem IsHomogeneous.list_prod_map {κ R M ι σ : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
     [AddCommMonoid ι] [SetLike σ M] {F : κ → Module.End R M} {𝒜 : ι → σ} {α : κ → ι} {w : List κ}
     (hF : ∀ k ∈ w, (F k).IsHomogeneous 𝒜 𝒜 (α k)) :

@@ -14,9 +14,9 @@ import TauCeti.QuantumGroups.HalfAlgebra.PieceIndependence
 
 Let `f` be the half algebra over a field `K` of a symmetric bicharacter `χ`, with generators `θᵢ`,
 and suppose that `χ i i = tᵢ²` with all quantum factorials `[n]_(tᵢ)!` nonzero, so that Kashiwara's
-lowering operators `𝐟ᵢ` (`halfKashiwaraF`, usually written as `fᵢ` with a tilde) are defined. For
-a ring `O` with a map to `K`, the lattice `L(∞)` (`halfCrystalLattice`) is the `O`-span of the
-elements `𝐟_(i₁) ⋯ 𝐟_(iₗ) 1`. It is the smallest `O`-submodule of `f` that contains `1` and is
+lowering operators `𝐟ᵢ` (`halfKashiwaraF`, usually written as `fᵢ` with a tilde) are defined. For a
+commutative ring `O` with a map to `K`, the lattice `L(∞)` (`halfCrystalLattice`) is the `O`-span of
+the elements `𝐟_(i₁) ⋯ 𝐟_(iₗ) 1`. It is the smallest `O`-submodule of `f` that contains `1` and is
 stable under every `𝐟ᵢ`, and it contains the divided powers `θᵢ^(n) = 𝐟ᵢⁿ 1`. It is the sum of its
 intersections with the graded pieces `f_ν`, which are finitely generated. If `O` is a valuation ring
 contained in `K`, then `L(∞)` is a free `O`-module.
@@ -46,7 +46,7 @@ statements are not proved here.
 * `TauCeti.fg_halfCrystalLattice_inf_halfGradedPiece`,
   `TauCeti.halfCrystalLattice_inf_halfGradedPiece_zero`: the `L(∞) ∩ f_ν` are finitely generated,
   and `L(∞) ∩ f_0 = O 1`.
-* `TauCeti.free_halfCrystalLattice`: `L(∞)` is free over a valuation ring.
+* `TauCeti.free_halfCrystalLattice`: `L(∞)` is free over a valuation ring that embeds into `K`.
 * `TauCeti.span_halfCrystalClasses`, `TauCeti.mk_one_mem_halfCrystalClasses`,
   `TauCeti.mk_halfKashiwaraF_mem_halfCrystalClasses`: `B(∞)` spans `L(∞) / 𝔪 L(∞)`, contains the
   class of `1`, and is stable under the `𝐟ᵢ` up to zero.
@@ -117,8 +117,8 @@ section Ring
 
 variable {O : Type*} [CommRing O] [Algebra O K]
 
-/-- The intersection of `L(∞)` with a graded piece of the half algebra is a finitely generated
-`O`-module. -/
+/-- For a commutative ring `O`, the intersection of `L(∞)` with a graded piece of the half algebra
+is a finitely generated `O`-module. -/
 theorem fg_halfCrystalLattice_inf_halfGradedPiece (ν : I →₀ ℕ) :
     (halfCrystalLattice χ hχ ht hgen O ⊓ (halfGradedPiece χ hχ ν).restrictScalars O).FG := by
   rw [halfCrystalLattice_def]
@@ -127,7 +127,7 @@ theorem fg_halfCrystalLattice_inf_halfGradedPiece (ν : I →₀ ℕ) :
     (fun i => isHomogeneous_halfKashiwaraF (ht i) (hgen i))
     (SetLike.one_mem_graded (halfGradedPiece χ hχ)) ν
 
-/-- The part of `L(∞)` in degree zero is `O 1`. -/
+/-- For a commutative ring `O`, the part of `L(∞)` in degree zero is `O 1`. -/
 theorem halfCrystalLattice_inf_halfGradedPiece_zero :
     halfCrystalLattice χ hχ ht hgen O ⊓ (halfGradedPiece χ hχ 0).restrictScalars O =
       Submodule.span O {1} := by

@@ -12,14 +12,14 @@ public import TauCeti.RepresentationTheory.Crystal.Basis.ResidueClass
 /-!
 # Kashiwara's lattice `L(λ)` of `V(λ)` and the set `B(λ)`
 
-Let `q` be generic in a field `K`, and let `O` be a ring with a map to `K`; in the theory of crystal
-bases, `K` is the field of rational functions in `q` and `O` is the ring of those regular at
-`q = 0`. Kashiwara's lattice `L(λ)` (`crystalLattice`) is the `O`-span of the vectors
-`𝐟_(i₁) ⋯ 𝐟_(iₗ) u_λ` of `V(λ)`, where the `𝐟ᵢ` are Kashiwara's lowering operators
-(`kashiwaraF`, usually written as `fᵢ` with a tilde). It is the smallest `O`-submodule of `V(λ)`
-that contains the highest vector `u_λ` and is stable under every `𝐟ᵢ`, and it is the sum of its
-intersections with the weight spaces, which are finitely generated. If `O` is a valuation ring
-contained in `K`, then `L(λ)` is a free `O`-module.
+Let `q` be generic in a field `K`, and let `O` be a commutative ring with a map to `K`; in the
+theory of crystal bases, `K` is the field of rational functions in `q` and `O` is the ring of those
+regular at `q = 0`. Kashiwara's lattice `L(λ)` (`crystalLattice`) is the `O`-span of the vectors
+`𝐟_(i₁) ⋯ 𝐟_(iₗ) u_λ` of `V(λ)`, where the `𝐟ᵢ` are Kashiwara's lowering operators (`kashiwaraF`,
+usually written as `fᵢ` with a tilde). It is the smallest `O`-submodule of `V(λ)` that contains the
+highest vector `u_λ` and is stable under every `𝐟ᵢ`, and it is the sum of its intersections with the
+weight spaces, which are finitely generated. If `O` is a valuation ring contained in `K`, then
+`L(λ)` is a free `O`-module.
 
 If `O` is a local ring with maximal ideal `𝔪`, then `B(λ)` (`crystalClasses`) is the set of the
 nonzero classes of the vectors `𝐟_(i₁) ⋯ 𝐟_(iₗ) u_λ` in `L(λ) / 𝔪 L(λ)`. It spans this quotient, and
@@ -48,7 +48,8 @@ are not proved here.
 * `TauCeti.QuantizedEnvelopingAlgebra.fg_crystalLattice_inf_weightSpace`,
   `TauCeti.QuantizedEnvelopingAlgebra.crystalLattice_inf_weightSpace_self`: the `L(λ) ∩ V(λ)_μ` are
   finitely generated, and `L(λ) ∩ V(λ)_λ = O u_λ`.
-* `TauCeti.QuantizedEnvelopingAlgebra.free_crystalLattice`: `L(λ)` is free over a valuation ring.
+* `TauCeti.QuantizedEnvelopingAlgebra.free_crystalLattice`: `L(λ)` is free over a valuation ring
+  that embeds into `K`.
 * `TauCeti.QuantizedEnvelopingAlgebra.span_crystalClasses`,
   `TauCeti.QuantizedEnvelopingAlgebra.mk_highestVector_mem_crystalClasses`,
   `TauCeti.QuantizedEnvelopingAlgebra.mk_kashiwaraF_mem_crystalClasses`: `B(λ)` spans
@@ -131,7 +132,8 @@ section Ring
 
 variable {O : Type*} [CommRing O] [Algebra O K]
 
-/-- The intersection of `L(λ)` with a weight space of `V(λ)` is a finitely generated `O`-module. -/
+/-- For a commutative ring `O`, the intersection of `L(λ)` with a weight space of `V(λ)` is a
+finitely generated `O`-module. -/
 theorem fg_crystalLattice_inf_weightSpace (μ : X) : (crystalLattice D hq O lam ⊓
     (weightSpace D q (IrreducibleIntegrable D q lam) μ).restrictScalars O).FG := by
   rw [crystalLattice_def]
@@ -139,7 +141,7 @@ theorem fg_crystalLattice_inf_weightSpace (μ : X) : (crystalLattice D hq O lam 
     D.linearIndependent_root.neg (fun _ => isHomogeneous_kashiwaraF _ _)
     highestVector_mem_weightSpace μ
 
-/-- `L(λ) ∩ V(λ)_λ = O u_λ`. -/
+/-- For a commutative ring `O`, `L(λ) ∩ V(λ)_λ = O u_λ`. -/
 theorem crystalLattice_inf_weightSpace_self : crystalLattice D hq O lam ⊓
     (weightSpace D q (IrreducibleIntegrable D q lam) lam).restrictScalars O =
       Submodule.span O {highestVector D q lam} := by

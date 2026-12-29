@@ -13,9 +13,9 @@ import TauCeti.Order.SupIndep
 /-!
 # Spans and sums in an independent family of submodules
 
-If every vector of a family lies in a member of an independent family of submodules, then the span
-of the vectors meets each of these submodules in the span of the vectors assigned to it. The sum of
-an independent family of free submodules is free.
+Let `M` be a module over a ring. If every vector of a family in `M` lies in a member of an
+independent family of submodules, then the span of the vectors meets each of these submodules in the
+span of the vectors assigned to it. The sum of an independent family of free submodules is free.
 
 ## Main results
 
@@ -29,8 +29,8 @@ namespace iSupIndep
 
 variable {R M ι : Type*} [Ring R] [AddCommGroup M] [Module R M] {P : ι → Submodule R M}
 
-/-- Let the submodules `P i` be independent, and let `x k ∈ P (d k)` for every `k`. Then the span of
-all `x k` meets `P i` in the span of the `x k` with `d k = i`. -/
+/-- Let the submodules `P i` of a module over a ring be independent, and let `x k ∈ P (d k)` for
+every `k`. Then the span of all `x k` meets `P i` in the span of the `x k` with `d k = i`. -/
 theorem span_range_inf_eq (hP : iSupIndep P) {κ : Type*} {x : κ → M} {d : κ → ι}
     (hx : ∀ k, x k ∈ P (d k)) (i : ι) :
     Submodule.span R (Set.range x) ⊓ P i = Submodule.span R (x '' {k | d k = i}) := by
@@ -39,7 +39,7 @@ theorem span_range_inf_eq (hP : iSupIndep P) {κ : Type*} {x : κ → M} {d : κ
   have hun : ⋃ j, x '' {k | d k = j} = Set.range x := by ext; simp
   rw [← hP.iSup_inf_eq_of_le hle i, ← Submodule.span_iUnion, hun]
 
-/-- The sum of an independent family of free submodules is free. -/
+/-- The sum of an independent family of free submodules of a module over a ring is free. -/
 theorem free_iSup (hP : iSupIndep P) [∀ i, Module.Free R (P i)] : Module.Free R ↥(⨆ i, P i) := by
   classical
   rw [Submodule.iSup_eq_range_dfinsupp_lsum]

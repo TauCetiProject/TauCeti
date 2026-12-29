@@ -180,7 +180,8 @@ theorem halfKashiwaraF_mem_halfGradedPiece (hP : P ∈ 𝒜 ν) :
   rw [halfKashiwaraF_quantumDividedPower_mul ht hgen hc, add_assoc, ← Finsupp.single_add]
   exact quantumDividedPower_halfGenerator_mul_mem_halfGradedPiece hμ i t (n + 1)
 
-/-- `halfKashiwaraF` is a homogeneous linear map of degree `αᵢ`. -/
+/-- If `χ i i = t²` and all `[n]_t!` are nonzero, then `halfKashiwaraF` is a homogeneous linear map
+of degree `αᵢ`. -/
 theorem isHomogeneous_halfKashiwaraF :
     (halfKashiwaraF χ hχ i ht hgen).IsHomogeneous 𝒜 𝒜 (single i 1) :=
   LinearMap.isHomogeneous_def.2 fun _ _ hP => halfKashiwaraF_mem_halfGradedPiece ht hgen hP

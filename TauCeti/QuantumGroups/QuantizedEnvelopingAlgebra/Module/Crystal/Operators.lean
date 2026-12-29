@@ -405,26 +405,30 @@ theorem kashiwaraE_mem_weightSpace :
 
 end Weight
 
-/-- `lusztigF` is a homogeneous linear map of degree `-αᵢ` for the family of weight spaces. -/
+/-- On a module integrable along `i`, for generic `qᵢ`, `lusztigF` is a homogeneous linear map of
+degree `-αᵢ` for the family of weight spaces. -/
 theorem isHomogeneous_lusztigF : (lusztigF D q M i hM hgen).IsHomogeneous
     (weightSpace D q M) (weightSpace D q M) (-D.root i) :=
   LinearMap.isHomogeneous_def.2 fun _ _ hu => by
     rw [← sub_eq_add_neg]
     exact lusztigF_mem_weightSpace hM hgen hu
 
-/-- `lusztigE` is a homogeneous linear map of degree `αᵢ` for the family of weight spaces. -/
+/-- On a module integrable along `i`, for generic `qᵢ`, `lusztigE` is a homogeneous linear map of
+degree `αᵢ` for the family of weight spaces. -/
 theorem isHomogeneous_lusztigE : (lusztigE D q M i hM hgen).IsHomogeneous
     (weightSpace D q M) (weightSpace D q M) (D.root i) :=
   LinearMap.isHomogeneous_def.2 fun _ _ hu => lusztigE_mem_weightSpace hM hgen hu
 
-/-- `kashiwaraF` is a homogeneous linear map of degree `-αᵢ` for the family of weight spaces. -/
+/-- On a module integrable along `i`, for generic `qᵢ`, `kashiwaraF` is a homogeneous linear map of
+degree `-αᵢ` for the family of weight spaces. -/
 theorem isHomogeneous_kashiwaraF : (kashiwaraF D q M i hM hgen).IsHomogeneous
     (weightSpace D q M) (weightSpace D q M) (-D.root i) :=
   LinearMap.isHomogeneous_def.2 fun _ _ hu => by
     rw [← sub_eq_add_neg]
     exact kashiwaraF_mem_weightSpace hM hgen hu
 
-/-- `kashiwaraE` is a homogeneous linear map of degree `αᵢ` for the family of weight spaces. -/
+/-- On a module integrable along `i`, for generic `qᵢ`, `kashiwaraE` is a homogeneous linear map of
+degree `αᵢ` for the family of weight spaces. -/
 theorem isHomogeneous_kashiwaraE : (kashiwaraE D q M i hM hgen).IsHomogeneous
     (weightSpace D q M) (weightSpace D q M) (D.root i) :=
   LinearMap.isHomogeneous_def.2 fun _ _ hu => kashiwaraE_mem_weightSpace hM hgen hu
