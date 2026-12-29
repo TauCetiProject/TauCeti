@@ -246,7 +246,7 @@ theorem flagF_singleton (k : ℕ) : flagF P {k} = Nat.card {x : P // grade ℕ x
     simp [Subsingleton.monotone x, Fin.forall_fin_one])
 
 /-- The boolean algebra of subsets of `α` has `(#α).choose k` elements of grade `k`. -/
-theorem flagF_finset_singleton {α : Type*} [Fintype α] (k : ℕ) :
+theorem _root_.Nat.flagF_finset_singleton {α : Type*} [Fintype α] (k : ℕ) :
     flagF (Finset α) {k} = (Fintype.card α).choose k := by
   simp [flagF_singleton, Nat.card_eq_fintype_card]
 

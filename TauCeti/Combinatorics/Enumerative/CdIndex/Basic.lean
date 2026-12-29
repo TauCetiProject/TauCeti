@@ -13,8 +13,9 @@ import TauCeti.Combinatorics.Enumerative.CdIndex.Existence
 /-!
 # The cd-index of an Eulerian poset
 
-The ab-index `Ψ_P(a, b)` of a finite bounded Eulerian poset `P` can be written in exactly one way as
-a noncommutative polynomial in `c = a + b` and `d = ab + ba`. That polynomial is the **cd-index**
+Let `P` be a finite bounded Eulerian poset, graded so that its least element has grade `0`
+(`GradeMinOrder ℕ P`). Its ab-index `Ψ_P(a, b)` can be written in exactly one way as a
+noncommutative polynomial in `c = a + b` and `d = ab + ba`. That polynomial is the **cd-index**
 `Φ_P(c, d)` of `P`: it is characterized by `Φ_P(a + b, ab + ba) = Ψ_P(a, b)`. It encodes the flag
 h-vector of `P` without the redundancy forced by the Eulerian condition.
 
@@ -62,10 +63,16 @@ variable (P R : Type*) [PartialOrder P] [GradeOrder ℕ P] [OrderTop P] [CommRin
 
 /-- The **cd-index** of a graded poset `P` with a greatest element, with coefficients in `R`: the
 noncommutative polynomial `Φ` in the letters `c = ι 0` and `d = ι 1` whose image under the
-substitution `c ↦ a + b`, `d ↦ ab + ba` is the ab-index of `P`. It exists when `P` is Eulerian, and
-there is at most one. If there is none, the value is `0`. -/
+substitution `c ↦ a + b`, `d ↦ ab + ba` is the ab-index of `P`. There is at most one. It exists
+when `P` is a finite bounded Eulerian poset with `grade ℕ ⊥ = 0`
+(`TauCeti.IsEulerian.cdSubst_cdIndex`). If there is none, the value is `0`. -/
 noncomputable def cdIndex : FreeAlgebra R (Fin 2) :=
   Function.extend (cdSubst R) id 0 (abIndex P R)
+
+/-- The cd-index is the preimage of the ab-index under the substitution `c ↦ a + b`, `d ↦ ab + ba`,
+extended by `0` to the polynomials that have no preimage. -/
+theorem cdIndex_def : cdIndex P R = Function.extend (cdSubst R) id 0 (abIndex P R) := by
+  rw [cdIndex]
 
 variable {P R}
 
@@ -106,16 +113,17 @@ namespace IsEulerian
 variable {P : Type*} [PartialOrder P] [LocallyFiniteOrder P] [DecidableEq P] [BoundedOrder P]
   [GradeMinOrder ℕ P]
 
-/-- **The defining property of the cd-index** of an Eulerian poset: substituting `a + b` for `c` and
-`ab + ba` for `d` gives the ab-index. -/
+/-- **The defining property of the cd-index** of a finite bounded Eulerian poset whose least element
+has grade `0`: substituting `a + b` for `c` and `ab + ba` for `d` gives the ab-index. -/
 @[simp]
 theorem cdSubst_cdIndex (hP : IsEulerian P) (R : Type*) [CommRing R] :
     cdSubst R (cdIndex P R) = abIndex P R := by
   obtain ⟨Φ, hΦ⟩ := hP.exists_cdSubst_eq_abIndex R
   rw [cdIndex_eq_of_cdSubst_eq hΦ, hΦ]
 
-/-- **Uniqueness of the cd-index**: for an Eulerian poset, `Φ` is the cd-index exactly when its
-image under `c ↦ a + b`, `d ↦ ab + ba` is the ab-index. -/
+/-- **Uniqueness of the cd-index**: for a finite bounded Eulerian poset whose least element has
+grade `0`, `Φ` is the cd-index exactly when its image under `c ↦ a + b`, `d ↦ ab + ba` is the
+ab-index. -/
 theorem cdIndex_eq_iff (hP : IsEulerian P) {R : Type*} [CommRing R] {Φ : FreeAlgebra R (Fin 2)} :
     cdIndex P R = Φ ↔ cdSubst R Φ = abIndex P R :=
   ⟨fun h => h ▸ hP.cdSubst_cdIndex R, cdIndex_eq_of_cdSubst_eq⟩

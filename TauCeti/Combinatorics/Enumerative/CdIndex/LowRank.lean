@@ -6,13 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Enumerative.CdIndex.Basic
+import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Tactic.NoncommRing
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.FlagSymmetry
 
 /-!
 # The cd-index of an Eulerian poset of rank at most four
 
-For an Eulerian poset `P` of rank `n ≤ 4`, the numbers `W_i` of elements of grade `i` determine the
+Let `P` be a finite bounded Eulerian poset, graded so that its least element has grade `0`
+(`GradeMinOrder ℕ P`), of rank `n ≤ 4`. The numbers `W_i` of elements of grade `i` determine the
 cd-index `Φ_P`:
 
 * `Φ_P = 1` for `n ≤ 1`, and `Φ_P = c` for `n = 2`;
@@ -62,7 +64,7 @@ namespace IsEulerian
 variable {P : Type*} [PartialOrder P] [LocallyFiniteOrder P] [DecidableEq P] [BoundedOrder P]
   [GradeMinOrder ℕ P]
 
-/-- The cd-index of an Eulerian poset of rank `2` is `c`. -/
+/-- The cd-index of a finite bounded Eulerian poset of rank `2`, with `grade ℕ ⊥ = 0`, is `c`. -/
 theorem cdIndex_of_grade_top_eq_two (hP : IsEulerian P) (hn : grade ℕ (⊤ : P) = 2) (R : Type*)
     [CommRing R] : cdIndex P R = ι R 0 := by
   have h₁ := hP.flagH_compl (S := ∅) (empty_subset _)
@@ -71,28 +73,27 @@ theorem cdIndex_of_grade_top_eq_two (hP : IsEulerian P) (hn : grade ℕ (⊤ : P
   rw [abIndex_def, hn, show (Ioo 0 2).powerset = {∅, {1}} by decide, sum_pair (by decide)]
   simp [abWord_def, h₁]
 
-/-- The cd-index of an Eulerian poset of rank `3` with `W₁` elements of grade `1` is
-`c² + (W₁ - 2) d`. -/
+/-- The cd-index of a finite bounded Eulerian poset of rank `3`, with `grade ℕ ⊥ = 0` and with `W₁`
+elements of grade `1`, is `c² + (W₁ - 2) d`. -/
 theorem cdIndex_of_grade_top_eq_three (hP : IsEulerian P) (hn : grade ℕ (⊤ : P) = 3) (R : Type*)
     [CommRing R] : cdIndex P R = ι R 0 ^ 2 + ((flagF P {1} : R) - 2) • ι R 1 := by
   have h₁₂ := hP.flagH_compl (S := ∅) (empty_subset _)
   have h₂ := hP.flagH_compl (S := {1}) (by rw [hn]; decide)
   rw [hn, show Ioo 0 3 \ ∅ = {1, 2} by decide, flagH_empty] at h₁₂
   rw [hn, show Ioo 0 3 \ {1} = {2} by decide, flagH_singleton P 1] at h₂
+  have hab : abIndex P R = ι R 0 * ι R 0 +
+      ((flagF P {1} : R) - 1) • (ι R 0 * ι R 1 + ι R 1 * ι R 0) + ι R 1 * ι R 1 := by
+    rw [abIndex_def, hn, show Ioo 0 3 = {1, 2} by decide]
+    simp [sum_powerset_insert, show ({2} : Finset ℕ).powerset = {∅, {2}} by decide, abWord_def,
+      show List.Ico 1 3 = [1, 2] by decide, h₁₂, h₂, flagH_singleton, Algebra.smul_def, mul_add]
+    abel
   refine cdIndex_eq_of_cdSubst_eq ?_
-  rw [abIndex_def, hn, show (Ioo 0 3).powerset = {∅, {1}, {2}, {1, 2}} by decide,
-    sum_insert (by decide), sum_insert (by decide), sum_pair (by decide), h₁₂, h₂, flagH_empty,
-    flagH_singleton]
-  simp only [Algebra.smul_def, map_sub, map_natCast, map_ofNat, map_add, map_pow, cdSubst_ι_zero,
-    map_mul, cdSubst_ι_one, abWord_def, notMem_empty, ↓reduceIte,
-    show List.Ico 1 3 = [1, 2] by decide, List.map_cons, List.map_nil, List.prod_cons,
-    List.prod_nil, mul_one, one_smul, mem_singleton, OfNat.ofNat_ne_one, zsmul_eq_mul,
-    Int.cast_sub, Int.cast_natCast, Int.cast_one, OfNat.one_ne_ofNat, mem_insert, or_false,
-    or_true]
+  simp only [hab, map_add, map_pow, map_mul, cdSubst_ι_zero, cdSubst_ι_one, Algebra.smul_def,
+    map_sub, map_natCast, map_ofNat, map_one]
   noncomm_ring
 
-/-- The cd-index of an Eulerian poset of rank `4` with `W₁` elements of grade `1` and `W₃` elements
-of grade `3` is `c³ + (W₃ - 2) cd + (W₁ - 2) dc`. -/
+/-- The cd-index of a finite bounded Eulerian poset of rank `4`, with `grade ℕ ⊥ = 0` and with `W₁`
+elements of grade `1` and `W₃` elements of grade `3`, is `c³ + (W₃ - 2) cd + (W₁ - 2) dc`. -/
 theorem cdIndex_of_grade_top_eq_four (hP : IsEulerian P) (hn : grade ℕ (⊤ : P) = 4) (R : Type*)
     [CommRing R] :
     cdIndex P R = ι R 0 ^ 3 + ((flagF P {3} : R) - 2) • (ι R 0 * ι R 1) +
@@ -118,17 +119,19 @@ theorem cdIndex_of_grade_top_eq_four (hP : IsEulerian P) (hn : grade ℕ (⊤ : 
     rw [flagH_singleton]
     linarith
   rw [h₂, hn, show Ioo 0 4 \ {2} = {1, 3} by decide] at h₁₃
+  have hab : abIndex P R = ι R 0 * ι R 0 * ι R 0 +
+      ((flagF P {1} : R) - 1) • (ι R 1 * ι R 0 * ι R 0 + ι R 0 * ι R 1 * ι R 1) +
+      ((flagF P {1} : R) + flagF P {3} - 3) • (ι R 0 * ι R 1 * ι R 0 + ι R 1 * ι R 0 * ι R 1) +
+      ((flagF P {3} : R) - 1) • (ι R 0 * ι R 0 * ι R 1 + ι R 1 * ι R 1 * ι R 0) +
+      ι R 1 * ι R 1 * ι R 1 := by
+    rw [abIndex_def, hn, show Ioo 0 4 = {1, 2, 3} by decide]
+    simp [sum_powerset_insert, show ({3} : Finset ℕ).powerset = {∅, {3}} by decide, abWord_def,
+      show List.Ico 1 4 = [1, 2, 3] by decide, h₁₂₃, h₂₃, h₁₃, h₁₂, h₂, flagH_singleton,
+      Algebra.smul_def, map_ofNat, mul_add, mul_assoc]
+    abel
   refine cdIndex_eq_of_cdSubst_eq ?_
-  rw [abIndex_def, hn, show (Ioo 0 4).powerset =
-      {∅, {1}, {2}, {3}, {1, 2}, {1, 3}, {2, 3}, {1, 2, 3}} by decide]
-  iterate 6 rw [sum_insert (by decide)]
-  rw [sum_pair (by decide), h₁₂₃, h₂₃, h₁₃, h₁₂, h₂, flagH_empty, flagH_singleton, flagH_singleton]
-  simp only [Algebra.smul_def, map_sub, map_natCast, map_ofNat, map_add, map_pow, cdSubst_ι_zero,
-    map_mul, cdSubst_ι_one, abWord_def, notMem_empty, ↓reduceIte,
-    show List.Ico 1 4 = [1, 2, 3] by decide, List.map_cons, List.map_nil, List.prod_cons,
-    List.prod_nil, mul_one, one_smul, mem_singleton, OfNat.ofNat_ne_one, zsmul_eq_mul,
-    Int.cast_sub, Int.cast_natCast, Int.cast_one, OfNat.one_ne_ofNat, Nat.succ_ne_self,
-    Int.cast_add, Int.cast_ofNat, Nat.reduceEqDiff, mem_insert, or_false, or_true, or_self]
+  simp only [hab, map_add, map_pow, map_mul, cdSubst_ι_zero, cdSubst_ι_one,
+    Algebra.smul_def, map_sub, map_natCast, map_ofNat, map_one]
   noncomm_ring
 
 end IsEulerian
@@ -146,14 +149,14 @@ theorem cdIndex_finset_of_card_eq_two (hα : Fintype.card α = 2) (R : Type*) [C
 theorem cdIndex_finset_of_card_eq_three (hα : Fintype.card α = 3) (R : Type*) [CommRing R] :
     cdIndex (Finset α) R = ι R 0 ^ 2 + ι R 1 := by
   rw [(isEulerian_finset α).cdIndex_of_grade_top_eq_three (by simpa using hα),
-    flagF_finset_singleton, hα]
+    Nat.flagF_finset_singleton, hα]
   norm_num
 
 /-- The cd-index of the boolean algebra of subsets of a four-element set is `c³ + 2cd + 2dc`. -/
 theorem cdIndex_finset_of_card_eq_four (hα : Fintype.card α = 4) (R : Type*) [CommRing R] :
     cdIndex (Finset α) R = ι R 0 ^ 3 + 2 * (ι R 0 * ι R 1) + 2 * (ι R 1 * ι R 0) := by
   rw [(isEulerian_finset α).cdIndex_of_grade_top_eq_four (by simpa using hα),
-    flagF_finset_singleton, flagF_finset_singleton, hα]
+    Nat.flagF_finset_singleton, Nat.flagF_finset_singleton, hα]
   norm_num [Nat.choose, two_smul, two_mul]
 
 end Finset

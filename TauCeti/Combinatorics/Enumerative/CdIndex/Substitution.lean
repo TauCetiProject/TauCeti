@@ -35,8 +35,8 @@ words of weight `n` in `c` and `d`, so over a nontrivial commutative ring the po
 * `TauCeti.basisFreeMonoid_repr_mem_of_cdSubst`: an additive subgroup containing the coefficients
   of the image of `f` on the words of length `n` contains the coefficients of `f` on the words of
   weight `n`.
-* `TauCeti.lift_ι_mem_range_cdSubst_iff`: whether a polynomial in `a` and `b` is a polynomial in
-  `a + b` and `ab + ba` does not change when the ring of coefficients is enlarged.
+* `Function.Injective.lift_ι_mem_range_cdSubst_iff`: whether a polynomial in `a` and `b` is a
+  polynomial in `a + b` and `ab + ba` does not change when the ring of coefficients is enlarged.
 * `TauCeti.cdSubst_injective`: over a commutative ring, the substitution is injective.
 * `TauCeti.cdSubst_mem_wordSpan_iff`: over a commutative ring, the substitution preserves and
   reflects homogeneity.
@@ -105,7 +105,8 @@ theorem lift_cdSubst {A : Type*} [Semiring A] [Algebra R A] (a b : A) (f : FreeA
   fin_cases i <;> simp
 
 /-- The substitution `c ↦ a + b`, `d ↦ ab + ba` commutes with extension of scalars. -/
-theorem lift_ι_cdSubst {S : Type*} [CommSemiring S] [Algebra R S] (f : FreeAlgebra R (Fin 2)) :
+theorem _root_.FreeAlgebra.lift_ι_cdSubst {S : Type*} [CommSemiring S] [Algebra R S]
+    (f : FreeAlgebra R (Fin 2)) :
     lift R (ι S) (cdSubst R f) = cdSubst S (lift R (ι S) f) := by
   have h : (lift R (ι S)).comp (cdSubst R) =
       ((cdSubst S).restrictScalars R).comp (lift R (ι S)) := by
@@ -186,28 +187,26 @@ theorem cdSubst_injective : Function.Injective (cdSubst R) := by
 /-- **Descent of scalars.** Let `S` be an `R`-algebra with `R → S` injective. A polynomial in `a`
 and `b` with coefficients in `R` can be written as a polynomial in `a + b` and `ab + ba` with
 coefficients in `S` exactly when it can be written as one with coefficients in `R`. -/
-theorem lift_ι_mem_range_cdSubst_iff {S : Type*} [CommRing S] [Algebra R S]
-    (hRS : Function.Injective (algebraMap R S)) {f : FreeAlgebra R (Fin 2)} :
+theorem _root_.Function.Injective.lift_ι_mem_range_cdSubst_iff {S : Type*} [CommRing S]
+    [Algebra R S] (hRS : Function.Injective (algebraMap R S)) {f : FreeAlgebra R (Fin 2)} :
     lift R (ι S) f ∈ (cdSubst S).range ↔ f ∈ (cdSubst R).range := by
   simp only [AlgHom.mem_range]
   refine ⟨?_, fun ⟨g, hg⟩ => ⟨lift R (ι S) g, by rw [← lift_ι_cdSubst, hg]⟩⟩
   rintro ⟨g, hg⟩
   -- The coefficients of `g` are in the image of `R`, so `g` comes from a polynomial over `R`.
   have hcoeff (w : FreeMonoid (Fin 2)) :
-      ∃ r, algebraMap R S r = (basisFreeMonoid S (Fin 2)).repr g w := by
+      (basisFreeMonoid S (Fin 2)).repr g w ∈ Set.range (algebraMap R S) := by
     refine basisFreeMonoid_repr_mem_of_cdSubst (S := (algebraMap R S).toAddMonoidHom.range)
       fun v _ => ?_
     rw [hg, basisFreeMonoid_repr_lift_ι]
     exact ⟨_, rfl⟩
-  choose r hr using hcoeff
-  have hr₀ (w : FreeMonoid (Fin 2)) (hw : r w ≠ 0) :
-      w ∈ ((basisFreeMonoid S (Fin 2)).repr g).support := by
-    rw [Finsupp.mem_support_iff, ← hr]
-    exact (map_ne_zero_iff _ hRS).2 hw
-  let g₀ := (basisFreeMonoid R (Fin 2)).repr.symm (Finsupp.onFinset _ r hr₀)
+  obtain ⟨c, hc⟩ : (basisFreeMonoid S (Fin 2)).repr g ∈
+      Set.range (Finsupp.mapRange (algebraMap R S) (map_zero _)) := by
+    rwa [Finsupp.range_mapRange]
+  let g₀ := (basisFreeMonoid R (Fin 2)).repr.symm c
   have hg₀ : lift R (ι S) g₀ = g := by
     refine (basisFreeMonoid S (Fin 2)).ext_elem fun w => ?_
-    simp [g₀, hr]
+    simp [g₀, ← hc]
   refine ⟨g₀, (basisFreeMonoid R (Fin 2)).ext_elem fun w => hRS ?_⟩
   rw [← basisFreeMonoid_repr_lift_ι, ← basisFreeMonoid_repr_lift_ι, ← hg, ← hg₀,
     ← lift_ι_cdSubst]

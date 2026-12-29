@@ -280,9 +280,14 @@ theorem IsEulerian.flagH_compl (hP : IsEulerian P) {S : Finset ℕ}
         ext V
         simp [and_comm]
 
-/-- **The Euler relation.** In an Eulerian poset of rank `n = grade ℕ ⊤` with more than one element,
-the alternating sum over `k ≤ n` of the number `flagF P {k}` of elements of grade `k` is `0`. -/
-theorem IsEulerian.sum_range_neg_one_pow_mul_flagF_singleton [Nontrivial P] (hP : IsEulerian P) :
+end Eulerian
+
+/-- **The Euler relation.** In a bounded Eulerian poset with more than one element, the alternating
+sum over `k ≤ grade ℕ ⊤` of the number `flagF P {k}` of elements of grade `k` is `0`. The grade of
+`⊥` can be any natural number. -/
+theorem IsEulerian.sum_range_neg_one_pow_mul_flagF_singleton {P : Type*} [PartialOrder P]
+    [BoundedOrder P] [DecidableEq P] [LocallyFiniteOrder P] [GradeOrder ℕ P] [Nontrivial P]
+    (hP : IsEulerian P) :
     ∑ k ∈ range (grade ℕ (⊤ : P) + 1), (-1 : ℤ) ^ k * flagF P {k} = 0 := by
   rw [← (forall_mu_eq_neg_one_pow_iff (R := ℤ) grade_mono).1 (fun _ _ h => hP.mu_eq ℤ h) (⊥ : P) ⊤
     bot_lt_top, ← sum_fiberwise_of_maps_to (g := grade ℕ) (t := range (grade ℕ (⊤ : P) + 1))
@@ -290,7 +295,5 @@ theorem IsEulerian.sum_range_neg_one_pow_mul_flagF_singleton [Nontrivial P] (hP 
   refine sum_congr rfl fun k _ => ?_
   rw [sum_congr rfl fun x hx => by rw [(mem_filter.1 hx).2], sum_const, nsmul_eq_mul, mul_comm,
     flagF_singleton, Nat.subtype_card {x ∈ Icc (⊥ : P) ⊤ | grade ℕ x = k} (by simp)]
-
-end Eulerian
 
 end TauCeti
