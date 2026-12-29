@@ -188,8 +188,8 @@ variable [Semiring R] {φ : LaurentRing R K} {σ : Set (K → ℝ)}
 /-- A linear functional bounded above by `c` on the Newton polytope exposes the face where it takes
 the value `c`. The functional need not be continuous, which matters for infinitely many variables:
 on `Δ(φ)` it agrees with one depending only on the finitely many variables occurring in `φ`. -/
-theorem isExposed_newtonPolytope_setOf_apply_eq (l : Module.Dual ℝ (K → ℝ)) {c : ℝ}
-    (hl : ∀ x ∈ newtonPolytope φ, l x ≤ c) :
+theorem _root_.Module.Dual.isExposed_newtonPolytope_setOf_apply_eq (l : Module.Dual ℝ (K → ℝ))
+    {c : ℝ} (hl : ∀ x ∈ newtonPolytope φ, l x ≤ c) :
     IsExposed ℝ (newtonPolytope φ) {x | x ∈ newtonPolytope φ ∧ l x = c} := by
   classical
   let J : Finset K := φ.coeff.support.biUnion Finsupp.support

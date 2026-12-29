@@ -32,15 +32,15 @@ dimensional, and it holds for any number of variables, since only finitely many 
 
 ## Proof
 
-By `TauCeti.LaurentRing.NewtonGraded.exists_eq_faceEval`, a point of `gr` is the evaluation at a
-point `z` of the torus along a face `σ` of `Δ` not containing the origin, and there `F_i` has the
-value `(θ_i φ_σ)(z)`. The empty face gives the point at which all `x^m` with `m ≠ 0` vanish, the
-vertex of `Spec gr`. So nondegeneracy says that the `F_i` have no common zero other than the vertex
+By `AlgHom.exists_eq_faceEval`, a point of `gr` is the evaluation at a point `z` of the torus along
+a face `σ` of `Δ` not containing the origin, and there `F_i` has the value `(θ_i φ_σ)(z)`. The empty
+face gives the point at which all `x^m` with `m ≠ 0` vanish, the vertex of `Spec gr`. So
+nondegeneracy says that the `F_i` have no common zero other than the vertex
 (`TauCeti.LaurentRing.isNewtonNondegenerate_iff_forall_algHom`). If this holds, then by the
-Nullstellensatz the monomials `x^m` with `m ≠ 0` are nilpotent modulo the `F_i`, and the quotient,
-a finitely generated algebra, is finite dimensional. Conversely, if the quotient is finite, then
-only finitely many of its homogeneous parts are nonzero, so for each `m ≠ 0` some `x^{nm}` lies in
-the ideal `(F_1, …, F_n)`, and `x^m` vanishes at all of its zeros. This direction holds over every
+Nullstellensatz the monomials `x^m` with `m ≠ 0` are nilpotent modulo the `F_i`, and the quotient, a
+finitely generated algebra, is finite dimensional. Conversely, if the quotient is finite, then only
+finitely many of its homogeneous parts are nonzero, so for each `m ≠ 0` some `x^{nm}` lies in the
+ideal `(F_1, …, F_n)`, and `x^m` vanishes at all of its zeros. This direction holds over every
 commutative ring. The other one needs the field to be algebraically closed: `(x² + y²)²` is
 nondegenerate over `ℝ`, where nondegeneracy only tests real points, but not over `ℂ`.
 
@@ -66,14 +66,15 @@ variable [CommRing R] {φ : LaurentRing R K}
 
 namespace NewtonGraded
 
-/-- At a point `z` of the face `σ = {x ∈ Δ(φ) | l x = 1}`, the leading form of `θ_i φ` takes the
-value at `z` of the Euler derivative `θ_i φ_σ` of the face polynomial. -/
-theorem faceEval_newtonEulerForm {A : Type*} [CommRing A] [Algebra R A]
+/-- Evaluation at a torus point `z` along the face `σ = {x ∈ Δ(φ) | l x = 1}` takes the leading form
+of `θ_i φ` to the value at `z` of the Euler derivative `θ_i φ_σ` of the face polynomial. -/
+@[simp]
+theorem _root_.Module.Dual.faceEval_newtonEulerForm {A : Type*} [CommSemiring A] [Algebra R A]
     (l : Module.Dual ℝ (K → ℝ)) (hl : ∀ t ∈ φ.coeff.support, l (latticePoint t) ≤ 1)
     (z : K → Aˣ) (i : K) :
-    faceEval l hl z (newtonEulerForm φ i) =
+    l.faceEval hl z (newtonEulerForm φ i) =
       aeval z (eulerDerivation i (facePolynomial φ {x | x ∈ newtonPolytope φ ∧ l x = 1})) := by
-  rw [newtonEulerForm_def, faceEval_newtonSymbol_one, eulerDerivation_facePolynomial]
+  rw [newtonEulerForm_def, Module.Dual.faceEval_newtonSymbol_one, eulerDerivation_facePolynomial]
 
 end NewtonGraded
 
@@ -92,13 +93,13 @@ theorem isNewtonNondegenerate_iff_forall_faceEval [CommRing R]
     {φ : LaurentRing R K} :
     IsNewtonNondegenerate φ ↔ ∀ (l : Module.Dual ℝ (K → ℝ))
       (hl : ∀ t ∈ φ.coeff.support, l (latticePoint t) ≤ 1) (z : K → Rˣ),
-      (∀ i, faceEval l hl z (newtonEulerForm φ i) = 0) →
-        ∀ m, m ≠ 0 → faceEval l hl z (basis φ m) = 0 := by
+      (∀ i, l.faceEval hl z (newtonEulerForm φ i) = 0) →
+        ∀ m, m ≠ 0 → l.faceEval hl z (basis φ m) = 0 := by
   nontriviality R using Subsingleton.elim φ 0, isNewtonNondegenerate_zero
   rw [isNewtonNondegenerate_iff]
   refine ⟨fun hnd l hl z hz m hm ↦ ?_, fun h σ hσ hne h0 z ↦ ?_⟩
   · by_contra hm0
-    rw [← ne_eq, faceEval_basis_ne_zero_iff] at hm0
+    rw [← ne_eq, Module.Dual.faceEval_basis_ne_zero_iff] at hm0
     have hmC := mem_newtonConeMonoid.1 m.property
     set g := gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ)) with hg
     have hpos : 0 < g := by
@@ -107,13 +108,13 @@ theorem isNewtonNondegenerate_iff_forall_faceEval [CommRing R]
         (eq_zero_of_mem_hull_newtonPolytope_of_gauge_le_zero hmC hg0)))
     -- `σ = {x ∈ Δ | l x = 1}` is a nonempty exposed face, containing `m / h(m)`
     obtain ⟨i, hi⟩ := hnd {x | x ∈ newtonPolytope φ ∧ l x = 1}
-      (isExposed_newtonPolytope_setOf_apply_eq l
+      (l.isExposed_newtonPolytope_setOf_apply_eq
         (newtonPolytope_subset_of_convex (convex_halfSpace_le l.isLinear 1) (by simp) hl))
       ⟨g⁻¹ • latticePoint (m : K →₀ ℤ), (Set.mem_smul_set_iff_inv_smul_mem₀ hpos.ne' _ _).1
           ((mem_hull_newtonPolytope_and_gauge_le_iff φ).1 ⟨hmC, hg.ge⟩).2,
         by rw [map_smul, hm0, smul_eq_mul, inv_mul_cancel₀ hpos.ne']⟩
       (fun h ↦ by simpa using h.2) z
-    exact hi ((faceEval_newtonEulerForm l hl z i).symm.trans (hz i))
+    exact hi ((l.faceEval_newtonEulerForm hl z i).symm.trans (hz i))
   · by_contra! hz
     obtain ⟨t, ht, htσ⟩ := exists_mem_support_latticePoint_mem_of_isExposed hσ hne h0
     obtain ⟨l, c, hc, hle, rfl⟩ :=
@@ -126,13 +127,15 @@ theorem isNewtonNondegenerate_iff_forall_faceEval [CommRing R]
       simpa [l', inv_mul_le_one₀ hc] using hle _ (latticePoint_mem_newtonPolytope ht)
     have htC := mem_newtonConeMonoid_of_mem_support ht
     have ht1 : l' (latticePoint t) = 1 := (hl' _).2 htσ.2
-    refine (faceEval_basis_ne_zero_iff l' hl z (m := ⟨t, htC⟩)).2 ?_
+    refine (l'.faceEval_basis_ne_zero_iff hl z (m := ⟨t, htC⟩)).2 ?_
       (h l' hl z (fun i ↦ ?_) ⟨t, htC⟩ fun h0 ↦ ?_)
     · refine (apply_latticePoint_le_gauge_newtonPolytope hl ⟨t, htC⟩).antisymm ?_
       rw [ht1]
       exact gauge_le_one_of_mem htσ.1
-    · simpa only [faceEval_newtonEulerForm, hl'] using hz i
-    · rw [show t = 0 from congrArg Subtype.val h0] at ht1
+    · simpa only [Module.Dual.faceEval_newtonEulerForm, hl'] using hz i
+    · have ht0 : t = 0 := by
+        simpa only [Subtype.coe_mk, AddSubmonoid.coe_zero] using congrArg Subtype.val h0
+      rw [ht0] at ht1
       simp at ht1
 
 /-- Over a field `k`, `φ` is Newton nondegenerate exactly when the leading forms of its Euler
@@ -144,7 +147,7 @@ theorem isNewtonNondegenerate_iff_forall_algHom {k : Type*} [Field k]
       (∀ i, χ (newtonEulerForm φ i) = 0) → ∀ m, m ≠ 0 → χ (basis φ m) = 0 := by
   rw [isNewtonNondegenerate_iff_forall_faceEval]
   refine ⟨fun h χ ↦ ?_, fun h l hl z ↦ h _⟩
-  obtain ⟨l, hl, z, rfl⟩ := exists_eq_faceEval χ
+  obtain ⟨l, hl, z, rfl⟩ := χ.exists_eq_faceEval
   exact h l hl z
 
 end Points
@@ -166,11 +169,11 @@ theorem isNewtonNondegenerate_of_finite_quotient [CommRing R] {φ : LaurentRing 
   have hIhom : I.IsHomogeneous (newtonGradedPiece φ) := Ideal.homogeneous_span _ _ <| by
     rintro _ ⟨i, rfl⟩
     exact ⟨1, newtonEulerForm_mem_newtonGradedPiece i⟩
-  have hker : I ≤ RingHom.ker (faceEval l hl z) := Ideal.span_le.2 <| by
+  have hker : I ≤ RingHom.ker (l.faceEval hl z) := Ideal.span_le.2 <| by
     rintro _ ⟨i, rfl⟩
     exact hz i
   by_contra hm0
-  rw [← ne_eq, faceEval_basis_ne_zero_iff] at hm0
+  rw [← ne_eq, Module.Dual.faceEval_basis_ne_zero_iff] at hm0
   set g := gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ))
   have hg0 : g ≠ 0 := fun h ↦ hm (Subtype.ext (latticePoint_eq_zero_iff.1
     (eq_zero_of_mem_hull_newtonPolytope_of_gauge_le_zero (mem_newtonConeMonoid.1 m.property) h.le)))
@@ -181,11 +184,10 @@ theorem isNewtonNondegenerate_of_finite_quotient [CommRing R] {φ : LaurentRing 
     fun a _ b _ h ↦ Nat.cast_injective (mul_right_cancel₀ hg0 h)).infinite_compl.nonempty
   have hgn : gauge (newtonPolytope φ) (latticePoint ((n • m : newtonConeMonoid φ) : K →₀ ℤ)) =
       n * g := by
-    rw [AddSubmonoidClass.coe_nsmul, map_nsmul, ← Nat.cast_smul_eq_nsmul ℝ,
-      gauge_smul_of_nonneg n.cast_nonneg, smul_eq_mul]
+    rw [AddSubmonoidClass.coe_nsmul, gauge_newtonPolytope_nsmul, nsmul_eq_mul]
   have hmem : basis φ (n • m) ∈ I := (GradedAlgebra.quotientPiece_eq_bot_iff _ _).1
     (not_not.1 hn) _ (by simpa only [hgn] using basis_mem_newtonGradedPiece (n • m))
-  refine (faceEval_basis_ne_zero_iff l hl z (m := n • m)).2 ?_ (hker hmem)
+  refine (l.faceEval_basis_ne_zero_iff hl z (m := n • m)).2 ?_ (hker hmem)
   rw [hgn, AddSubmonoidClass.coe_nsmul, map_nsmul, map_nsmul, hm0, nsmul_eq_mul]
 
 variable {k : Type*} [Field k] [IsAlgClosed k] {φ : LaurentRing k K}

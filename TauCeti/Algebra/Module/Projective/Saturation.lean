@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.DedekindDomain.Basic
 public import TauCeti.Algebra.Module.Submodule.Saturation
-import Mathlib.GroupTheory.MonoidLocalization.GrothendieckGroup
 import Mathlib.RingTheory.Flat.EquationalCriterion
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.Module.Projective.Complement
@@ -81,10 +80,10 @@ theorem FG.exists_leftInverse_subtype_saturation [IsDedekindDomain R] (hP : P.FG
 end Submodule
 
 open Algebra GrothendieckAddGroup Submodule in
-/-- **Extension of additive maps from a saturated submonoid.** Let `f : M →+ V` be an injective
-additive map from a commutative monoid to a projective `ℤ`-module, such that the span of its range
-is finitely generated and has torsion-free quotient. Then every additive map from `M` to an abelian
-group extends along `f`. For divisible targets no hypothesis on the span is needed, see
+/-- **Extension of additive maps from a submonoid with saturated span.** Let `f : M →+ V` be an
+injective additive map from a commutative monoid to a projective `ℤ`-module, such that the span of
+its range is finitely generated and has torsion-free quotient. Then every additive map from `M` to
+an abelian group extends along `f`. For divisible targets no hypothesis on the span is needed, see
 `AddMonoidHom.exists_comp_eq_of_injective_of_isDivisibleBy`. -/
 theorem AddMonoidHom.exists_comp_eq_of_injective_of_isTorsionFree {M V A : Type*} [AddCommMonoid M]
     [AddCommGroup V] [Module.Projective ℤ V] [AddCommGroup A] {f : M →+ V}

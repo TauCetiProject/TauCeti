@@ -41,30 +41,6 @@ namespace TauCeti.LaurentRing
 
 variable {R K : Type*}
 
-/-- **Duality for the Newton height.** For a point `p` of the cone over the Newton polytope there
-are a linear functional `l`, at most `1` on the exponents of `φ`, whose value at `p` is the Newton
-height of `p`, and a nonnegative combination `p = ∑ b_t t` of exponents of `φ` with `∑ b_t` the
-Newton height of `p`, such that `b_t > 0` for every exponent `t` with `l t = 1`. -/
-theorem exists_dual_apply_eq_gauge_newtonPolytope [Semiring R] {φ : LaurentRing R K} {p : K → ℝ}
-    (hp : p ∈ ConvexCone.hull ℝ (newtonPolytope φ)) :
-    ∃ (l : Module.Dual ℝ (K → ℝ)) (b : (K →₀ ℤ) → ℝ),
-      (∀ t ∈ φ.coeff.support, l (latticePoint t) ≤ 1) ∧ l p = gauge (newtonPolytope φ) p ∧
-      (∀ t ∈ φ.coeff.support, 0 ≤ b t) ∧ ∑ t ∈ φ.coeff.support, b t • latticePoint t = p ∧
-      ∑ t ∈ φ.coeff.support, b t = gauge (newtonPolytope φ) p ∧
-      ∀ t ∈ φ.coeff.support, l (latticePoint t) = 1 → 0 < b t := by
-  rw [newtonPolytope_def] at hp ⊢
-  exact exists_dual_apply_eq_gauge_and_sum_smul_eq hp
-
-/-- A linear functional which is at most `1` on the exponents of `φ` is at most the Newton height
-on the lattice points of the Newton cone. -/
-theorem apply_latticePoint_le_gauge_newtonPolytope [Semiring R] {φ : LaurentRing R K}
-    {l : Module.Dual ℝ (K → ℝ)} (hl : ∀ t ∈ φ.coeff.support, l (latticePoint t) ≤ 1)
-    (m : newtonConeMonoid φ) :
-    l (latticePoint (m : K →₀ ℤ)) ≤ gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ)) := by
-  have hm := mem_newtonConeMonoid.1 m.property
-  rw [newtonPolytope_def] at hm ⊢
-  simpa using apply_le_mul_gauge_convexHull_insert_zero l hl hm
-
 namespace NewtonGraded
 
 variable [CommRing R] {φ : LaurentRing R K}

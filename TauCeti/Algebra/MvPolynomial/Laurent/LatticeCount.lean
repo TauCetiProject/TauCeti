@@ -17,11 +17,13 @@ import TauCeti.NumberTheory.GeometryOfNumbers.ResidueClassCount
 /-!
 # Counting the monomials of the Newton filtration
 
-Let `φ` be a Laurent polynomial in finitely many variables `K`, with Newton polytope
+Let `φ` be a Laurent polynomial in a set `K` of variables, possibly infinite, with Newton polytope
 `Δ = Δ(φ) ⊆ K → ℝ` (`TauCeti.LaurentRing.newtonPolytope`). The step `F_a` of the Newton
 filtration (`TauCeti.LaurentRing.newtonFiltration`) is spanned by the monomials `x^m` whose
 exponent lies in the cone over `Δ` with Newton height at most `a`, that is, for `a ≥ 0`, by the
-monomials whose exponent lies in the dilate `a • Δ`. This file counts them.
+monomials whose exponent lies in the dilate `a • Δ`; for `a < 0` it is zero. This file counts these
+monomials. The finiteness, rank and induction statements hold for every `K`, because only finitely
+many variables occur in `φ`; the volume and asymptotic statements are for finite `K`.
 
 * `F_a` is a free module on these monomials, of finite rank
   (`TauCeti.LaurentRing.finrank_newtonFiltration`): its rank is the number of lattice points in the
@@ -29,8 +31,8 @@ monomials whose exponent lies in the dilate `a • Δ`. This file counts them.
   (`TauCeti.LaurentRing.finrank_newtonFiltration_of_nonneg`).
 * As only finitely many exponents have height at most `a`, statements about the `F_a` can be
   proved by induction on the Newton height (`TauCeti.LaurentRing.newtonFiltration_induction`).
-* The number of lattice points of `a • Δ` is asymptotic to `vol(Δ) a^n`, with `n` the number of
-  variables and the volume normalised so that `ℤ^n` has covolume one
+* For finite `K`, the number of lattice points of `a • Δ` is asymptotic to `vol(Δ) a^n`, with `n`
+  the number of variables and the volume normalised so that `ℤ^n` has covolume one
   (`TauCeti.LaurentRing.tendsto_card_latticePoint_mem_smul_newtonPolytope_div_pow`). Hence the
   Hilbert function of the Newton filtration has leading coefficient `vol(Δ)`:
   `rank F_a / a^n → vol(Δ)` as `a → ∞`
@@ -126,9 +128,10 @@ theorem finite_setOf_newtonConeMonoid_gauge_le (φ : LaurentRing R K) (a : ℝ) 
 
 /-- **Induction on the Newton height.** A property of submodules that holds for `0`, and holds for
 `F_b` as soon as it holds for every `F_c` with `c < b`, holds for every `F_b`. This is well-founded
-because only finitely many exponents have height at most `b`: `F_b` equals `F_{b₀}` for the largest
-height `b₀ ≤ b` of an exponent in the cone, and every `F_c` with `c < b₀` misses the monomials of
-height `b₀`. There may be infinitely many variables. -/
+because only finitely many exponents have height at most `b`. If `b < 0`, there are none, and
+`F_b = 0`. If `b ≥ 0`, then `F_b` equals `F_{b₀}` for the largest height `b₀ ≤ b` of an exponent in
+the cone, and every `F_c` with `c < b₀` misses the monomials of height `b₀`. There may be infinitely
+many variables. -/
 theorem newtonFiltration_induction {φ : LaurentRing R K}
     {P : Submodule R (LaurentRing R K) → Prop} (hbot : P ⊥)
     (hstep : ∀ b, (∀ c < b, P (newtonFiltration φ c)) → P (newtonFiltration φ b)) (b : ℝ) :
@@ -223,8 +226,8 @@ instance newtonFiltration.free (φ : LaurentRing R K) (a : ℝ) :
   .of_equiv ((LinearEquiv.ofEq _ _ (newtonFiltration_def φ a)).trans
     (supportedEquivFinsupp (R := R) _)).symm
 
-/-- `F_a` is a finitely generated module: it is spanned by the finitely many monomials whose
-exponents are lattice points of `a • Δ(φ)`. -/
+/-- `F_a` is a finitely generated module: for `a ≥ 0` it is spanned by the finitely many monomials
+whose exponents are lattice points of `a • Δ(φ)`, and for `a < 0` it is zero. -/
 instance newtonFiltration.finite (φ : LaurentRing R K) (a : ℝ) :
     Module.Finite R (newtonFiltration φ a) := by
   have := (finite_setOf_mem_hull_newtonPolytope_and_gauge_le φ a).to_subtype

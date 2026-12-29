@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.MvPolynomial.Laurent.Newton.Graded
 public import TauCeti.Algebra.MvPolynomial.Laurent.Nondegenerate
-import TauCeti.Algebra.Group.FreeAbelianCharacter
+import TauCeti.Algebra.Group.Submonoid.GroupCompletion
 import TauCeti.Algebra.Module.Projective.Saturation
 import TauCeti.Algebra.MvPolynomial.Laurent.Newton.FiniteType
 
@@ -25,14 +25,12 @@ Let `l` be a linear functional which is at most `1` on the exponents of `φ`. It
 `σ = {x ∈ Δ | l x = 1}` of `Δ`, which does not contain the origin and may be empty, and `l ≤ h` on
 the cone over `Δ`, with equality exactly on the cone over `σ`. For a point `z` of the torus, the
 linear map with `x^m ↦ z^m` if `l(m) = h(m)` and `x^m ↦ 0` otherwise is multiplicative
-(`TauCeti.LaurentRing.NewtonGraded.faceEval`). On the symbol in degree one of a Laurent polynomial
-`f` it is the value at `z` of the face polynomial `f_σ`
-(`TauCeti.LaurentRing.NewtonGraded.faceEval_newtonSymbol_one`).
+(`Module.Dual.faceEval`). On the symbol in degree one of a Laurent polynomial `f` it is the value at
+`z` of the face polynomial `f_σ` (`Module.Dual.faceEval_newtonSymbol_one`).
 
-Every point of `gr` with values in a field arises in this way
-(`TauCeti.LaurentRing.NewtonGraded.exists_eq_faceEval`). Geometrically, `Spec gr` is the
-union over the faces of `Δ` not containing the origin of the affine toric varieties of the cones
-over them.
+Every point of `gr` with values in a field arises in this way (`AlgHom.exists_eq_faceEval`).
+Geometrically, `Spec gr` is the union over the faces of `Δ` not containing the origin of the affine
+toric varieties of the cones over them.
 
 ## Proof of the classification
 
@@ -64,11 +62,11 @@ variable {R K : Type*} [CommRing R] {φ : LaurentRing R K}
 
 namespace NewtonGraded
 
-/-! ### Evaluation at a point of a face -/
+/-! ### Evaluation at a torus point along a face -/
 
 section FaceEval
 
-variable {A : Type*} [CommRing A] [Algebra R A] (l : Module.Dual ℝ (K → ℝ))
+variable {A : Type*} [CommSemiring A] [Algebra R A] (l : Module.Dual ℝ (K → ℝ))
   (hl : ∀ t ∈ φ.coeff.support, l (latticePoint t) ≤ 1) (z : K → Aˣ)
 
 /-- The linear map underlying `faceEval`. -/
@@ -103,32 +101,36 @@ private theorem faceEvalLinear_mul (x y : NewtonGraded φ) :
   rw [← ite_and, ite_zero_mul_ite_zero, hz]
   exact if_congr ⟨fun h ↦ ⟨by linarith, by linarith⟩, fun h ↦ ⟨by linarith, by linarith⟩⟩ rfl rfl
 
-/-- **Evaluation of the Newton graded ring at a point of a face.** Let `l` be a linear functional
-which is at most `1` on the exponents of `φ`, so that `l = 1` cuts out a face `σ` of `Δ(φ)` not
-containing the origin, possibly empty, and let `z` be a point of the torus. The algebra map sends
-the monomial `x^m` to `z^m` if `l(m) = h(m)`, that is, if `m` lies in the cone over `σ`, and to `0`
-otherwise. -/
-noncomputable def faceEval : NewtonGraded φ →ₐ[R] A :=
+/-- **Evaluation of the Newton graded ring at a torus point along a face.** Let `l` be a linear
+functional which is at most `1` on the exponents of `φ`, so that `l = 1` cuts out a face `σ` of
+`Δ(φ)` not containing the origin, possibly empty, and let `z` be a point of the torus. The algebra
+map sends the monomial `x^m` to `z^m` if `l(m) = h(m)`, that is, if `m` lies in the cone over `σ`,
+and to `0` otherwise. -/
+noncomputable def _root_.Module.Dual.faceEval : NewtonGraded φ →ₐ[R] A :=
   AlgHom.ofLinearMap (faceEvalLinear l z)
     (by rw [← basis_zero, faceEvalLinear_basis]; simp) (faceEvalLinear_mul l hl z)
 
-theorem faceEval_basis (m : newtonConeMonoid φ) :
-    faceEval l hl z (basis φ m) =
+@[simp]
+theorem _root_.Module.Dual.faceEval_basis (m : newtonConeMonoid φ) :
+    l.faceEval hl z (basis φ m) =
       if l (latticePoint (m : K →₀ ℤ)) = gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ)) then
         aeval z (single (m : K →₀ ℤ) 1 : LaurentRing R K) else 0 := by
-  rw [faceEval, AlgHom.ofLinearMap_apply, faceEvalLinear_basis]
+  rw [Module.Dual.faceEval, AlgHom.ofLinearMap_apply, faceEvalLinear_basis]
 
-/-- The monomial `x^m` does not vanish at a point of the face `l = 1` exactly when `l(m) = h(m)`. -/
-theorem faceEval_basis_ne_zero_iff [Nontrivial A] {m : newtonConeMonoid φ} :
-    faceEval l hl z (basis φ m) ≠ 0 ↔
+/-- The monomial `x^m` does not vanish under evaluation at a torus point along the face `l = 1`
+exactly when `l(m) = h(m)`. -/
+theorem _root_.Module.Dual.faceEval_basis_ne_zero_iff [Nontrivial A] {m : newtonConeMonoid φ} :
+    l.faceEval hl z (basis φ m) ≠ 0 ↔
       l (latticePoint (m : K →₀ ℤ)) = gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ)) := by
-  rw [faceEval_basis]
+  rw [Module.Dual.faceEval_basis]
   split_ifs with h <;> simp [h]
 
-/-- **Evaluation of symbols of degree one.** At a point `z` of the face `σ = {x ∈ Δ(φ) | l x = 1}`,
-the symbol in degree one of `f` takes the value `f_σ(z)` of the face polynomial. -/
-theorem faceEval_newtonSymbol_one (f : newtonFiltration φ 1) :
-    faceEval l hl z (newtonSymbol φ 1 f) =
+/-- **Evaluation of symbols of degree one.** Evaluation at a torus point `z` along the face
+`σ = {x ∈ Δ(φ) | l x = 1}` takes the symbol in degree one of `f` to the value `f_σ(z)` of the face
+polynomial. -/
+@[simp]
+theorem _root_.Module.Dual.faceEval_newtonSymbol_one (f : newtonFiltration φ 1) :
+    l.faceEval hl z (newtonSymbol φ 1 f) =
       aeval z (facePolynomial (f : LaurentRing R K) {x | x ∈ newtonPolytope φ ∧ l x = 1}) := by
   classical
   obtain ⟨f, hf⟩ := f
@@ -158,8 +160,9 @@ theorem faceEval_newtonSymbol_one (f : newtonFiltration φ 1) :
       ((hf' m hm).2.antisymm (h.2 ▸ hle)).symm⟩, fun h ↦ ⟨hmem, h.2.trans h.1⟩⟩
   rw [newtonSymbol_single hmC (hf' m hm).2, facePolynomial_single, if_congr hiff rfl rfl, ite_and]
   split_ifs with h₁ h₂
-  · rw [map_smul, faceEval_basis, ite_eq_left h₂, ← map_smul, smul_single, smul_eq_mul, mul_one]
-  · rw [map_smul, faceEval_basis, ite_eq_right h₂, smul_zero, map_zero]
+  · rw [map_smul, Module.Dual.faceEval_basis, ite_eq_left h₂, ← map_smul, smul_single,
+      smul_eq_mul, mul_one]
+  · rw [map_smul, Module.Dual.faceEval_basis, ite_eq_right h₂, smul_zero, map_zero]
   · rw [map_zero, map_zero]
 
 end FaceEval
@@ -208,12 +211,6 @@ private theorem gauge_sum_of_mem_nonvanishing {ι : Type*} (s : Finset ι)
       (sum_mem fun j hj ↦ hm j (mem_insert_of_mem hj))).1,
       ih fun j hj ↦ hm j (mem_insert_of_mem hj)]
 
-private theorem gauge_nsmul_of_mem_nonvanishing {m : newtonConeMonoid φ} (hm : m ∈ nonvanishing χ)
-    (n : ℕ) :
-    gauge (newtonPolytope φ) (latticePoint ((n • m : newtonConeMonoid φ) : K →₀ ℤ)) =
-      n • gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ)) := by
-  simpa using gauge_sum_of_mem_nonvanishing χ (range n) (m := fun _ ↦ m) fun _ _ ↦ hm
-
 /-- An exponent of `φ` occurring in a combination which realizes the height of a point `m` of
 `S` is itself in `S`, and has height `1`. -/
 private theorem mem_nonvanishing_of_pos {m t : newtonConeMonoid φ} (hm : m ∈ nonvanishing χ)
@@ -227,7 +224,7 @@ private theorem mem_nonvanishing_of_pos {m t : newtonConeMonoid φ} (hm : m ∈ 
   obtain ⟨h1, m', -, h⟩ := exists_basis_eq_basis_mul_basis_of_one_le (m := n • m) (t := t)
     (b := fun i ↦ n • b i) (fun i hi ↦ nsmul_nonneg (hb i hi) n)
     (by simp only [smul_assoc, ← smul_sum, hbm, AddSubmonoidClass.coe_nsmul, map_nsmul])
-    (by rw [← smul_sum, hbg, gauge_nsmul_of_mem_nonvanishing χ hm]) ht hn
+    (by rw [← smul_sum, hbg, AddSubmonoidClass.coe_nsmul, gauge_newtonPolytope_nsmul]) ht hn
   rw [mem_nonvanishing, h, map_mul] at hnm
   exact ⟨left_ne_zero_of_mul hnm, h1⟩
 
@@ -306,7 +303,7 @@ private theorem mem_nonvanishing_of_apply_eq_gauge {l : Module.Dual ℝ (K → �
     simp only [Nat.cast_smul_eq_nsmul, E]
   have hcg : ∑ t ∈ φ.coeff.support, c t = gauge (newtonPolytope φ)
       (latticePoint ((n • ∑ t ∈ E, t : newtonConeMonoid φ) : K →₀ ℤ)) := by
-    rw [gauge_nsmul_of_mem_nonvanishing χ hS,
+    rw [AddSubmonoidClass.coe_nsmul, gauge_newtonPolytope_nsmul,
       gauge_sum_of_mem_nonvanishing χ E fun t ht ↦ (hE ht).1,
       sum_congr rfl fun t ht ↦ (hE ht).2,
       ← sum_subtype_of_mem c fun t ht ↦ mem_newtonConeMonoid_of_mem_support ht]
@@ -368,14 +365,10 @@ private theorem isTorsionFree_quotient_span_range_nonvanishingHom :
   -- the elements of the span are the differences of two elements of `S`
   have hdiff (x : K →₀ ℤ) (hx : x ∈ Submodule.span ℤ (Set.range f)) :
       ∃ a b, x = f a - f b := by
-    rw [← Submodule.mem_toAddSubgroup, Submodule.span_int_eq_addSubgroupClosure] at hx
-    induction hx using AddSubgroup.closure_induction with
-    | mem x hx => obtain ⟨a, rfl⟩ := hx; exact ⟨a, 0, by simp⟩
-    | zero => exact ⟨0, 0, by simp⟩
-    | add x y _ _ hx hy =>
-      obtain ⟨⟨a, b, rfl⟩, c, d, rfl⟩ := hx, hy
-      exact ⟨a + c, b + d, by rw [map_add, map_add]; abel⟩
-    | neg x _ hx => obtain ⟨a, b, rfl⟩ := hx; exact ⟨b, a, by abel⟩
+    rw [← Submodule.mem_toAddSubgroup, Submodule.span_int_eq_addSubgroupClosure,
+      ← AddMonoidHom.coe_mrange, AddSubmonoid.mem_groupClosure_iff] at hx
+    obtain ⟨⟨_, a, rfl⟩, ⟨_, b, rfl⟩, rfl⟩ := hx
+    exact ⟨a, b, rfl⟩
   refine Submodule.isClosed_saturation_nonZeroDivisors_iff.1
     (Submodule.isClosed_saturation_iff.2 fun r hr x hx ↦ ?_)
   obtain ⟨n, hn⟩ : ∃ n, r.natAbs = n + 1 :=
@@ -409,9 +402,9 @@ private theorem isTorsionFree_quotient_span_range_nonvanishingHom :
 /-- **Classification of the points of the Newton graded ring.** Every point of `gr` with values in a
 field is the evaluation at a point `z` of the torus along the face of `Δ(φ)` cut out by `l = 1`, for
 some linear functional `l` which is at most `1` on the exponents of `φ`. -/
-theorem exists_eq_faceEval :
+theorem _root_.AlgHom.exists_eq_faceEval :
     ∃ (l : Module.Dual ℝ (K → ℝ)) (hl : ∀ t ∈ φ.coeff.support, l (latticePoint t) ≤ 1)
-      (z : K → Ωˣ), χ = faceEval l hl z := by
+      (z : K → Ωˣ), χ = l.faceEval hl z := by
   obtain ⟨l, hl, h⟩ := exists_dual_eq_one_iff χ
   have hS := mem_nonvanishing_iff_apply_eq_gauge χ hl h
   have hf : Function.Injective (nonvanishingHom χ) :=
@@ -427,7 +420,7 @@ theorem exists_eq_faceEval :
   let ψ' : Multiplicative (K →₀ ℤ) →* Ωˣ := AddMonoidHom.toMultiplicativeLeft ψ
   refine ⟨l, hl, freeAbelianCharEquiv ψ',
     AlgHom.toLinearMap_injective <| (basis φ).ext fun m ↦ ?_⟩
-  rw [AlgHom.toLinearMap_apply, AlgHom.toLinearMap_apply, faceEval_basis]
+  rw [AlgHom.toLinearMap_apply, AlgHom.toLinearMap_apply, Module.Dual.faceEval_basis]
   split_ifs with hm
   · have hu := congrArg (fun a ↦ (a.toMul : Ω)) (DFunLike.congr_fun hψ ⟨m, (hS m).2 hm⟩)
     rw [aeval_single, one_smul, ← freeAbelianCharEquiv_symm_apply_ofAdd,

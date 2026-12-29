@@ -10,7 +10,7 @@ import Mathlib.Analysis.Convex.Combination
 import TauCeti.Geometry.Convex.Cone.Alternative
 
 /-!
-# The gauge of a polytope with a vertex at the origin
+# The gauge of a polytope containing the origin
 
 Let `v_i`, for `i` in a finite set `s`, be points of a real vector space, and let
 `Δ = conv({0} ∪ {v_i})`. On the cone over `Δ`, the gauge of `Δ` is the value of a linear program:
@@ -48,12 +48,9 @@ theorem sum_smul_mem_smul_convexHull_insert_zero (hb : ∀ i ∈ s, 0 ≤ b i) :
   · rw [← h, sum_eq_zero fun i hi ↦ by
       rw [(sum_eq_zero_iff_of_nonneg hb).1 h.symm i hi, zero_smul]]
     exact ⟨0, subset_convexHull ℝ _ (Set.mem_insert _ _), smul_zero _⟩
-  · rw [Set.mem_smul_set_iff_inv_smul_mem₀ h.ne', smul_sum]
-    simp only [smul_smul]
-    refine Convex.sum_mem (convex_convexHull ℝ _)
-      (fun i hi ↦ mul_nonneg (inv_nonneg.2 h.le) (hb i hi))
-      (by rw [← mul_sum, inv_mul_cancel₀ h.ne']) fun i hi ↦
-        subset_convexHull ℝ _ (Set.mem_insert_of_mem _ (Set.mem_image_of_mem _ hi))
+  · rw [Set.mem_smul_set_iff_inv_smul_mem₀ h.ne']
+    exact s.centerMass_mem_convexHull hb h fun i hi ↦
+      Set.mem_insert_of_mem _ (Set.mem_image_of_mem _ hi)
 
 /-- A nonnegative combination of the `v_i` lies in the cone over `conv({0} ∪ {v_i})`. -/
 theorem sum_smul_mem_hull_convexHull_insert_zero (hb : ∀ i ∈ s, 0 ≤ b i) :
@@ -89,7 +86,8 @@ theorem gauge_convexHull_insert_zero_sum_smul_eq_of_le (hb' : ∀ i ∈ s, 0 ≤
   simp only [Pi.sub_apply, sum_sub_distrib] at h₂
   linarith
 
-/-- The case `0 ≤ c` of `apply_le_mul_gauge_convexHull_insert_zero`, used to prove duality. -/
+/-- The case `0 ≤ c` of `Module.Dual.apply_le_mul_gauge_convexHull_insert_zero`, used to prove
+duality. -/
 private theorem apply_le_mul_gauge_of_nonneg (l : Module.Dual ℝ E) {c : ℝ} (hc : 0 ≤ c)
     (hl : ∀ i ∈ s, l (v i) ≤ c) {p : E}
     (hp : p ∈ ConvexCone.hull ℝ (convexHull ℝ (insert 0 (v '' s)))) :
@@ -125,10 +123,11 @@ private theorem exists_dual_and_relation (s : Finset ι) (v : ι → E) (p : E) 
     rw [mul_comm, ← smul_eq_mul, ← map_smul, ← map_add]
     simp
   have hp : y (a (some none)) = y (p, 0) - y (0, 1) * g := by
-    rw [show a (some none) = (p, -g) from rfl, hya, mul_neg, sub_eq_add_neg]
+    simp only [a, Option.elim_none, Option.elim_some]
+    rw [hya, mul_neg, sub_eq_add_neg]
   have hv (i : s) : y (a (some (some i))) = y (0, 1) - y (v i, 0) := by
-    rw [show a (some (some i)) = (-v i, 1) from rfl, hya, mul_one,
-      show ((-v i, 0) : E × ℝ) = -(v i, 0) by simp, map_neg]
+    simp only [a, Option.elim_some]
+    rw [hya, mul_one, show ((-v i, 0) : E × ℝ) = -(v i, 0) by simp, map_neg]
     ring
   obtain ⟨x', hx'⟩ : ∃ x' : ι → ℝ, ∀ i : s, x' i = x (some (some i)) :=
     ⟨fun i ↦ if h : i ∈ s then x (some (some ⟨i, h⟩)) else 0, fun i ↦ dite_eq_left i.property⟩
@@ -187,8 +186,8 @@ theorem exists_dual_apply_eq_gauge_and_sum_smul_eq {p : E}
 
 /-- A linear functional which is at most `c` at every `v_i` is at most `c * gauge Δ p` at every
 point `p` of the cone over `Δ = conv({0} ∪ {v_i})`. -/
-theorem apply_le_mul_gauge_convexHull_insert_zero (l : Module.Dual ℝ E) {c : ℝ}
-    (hl : ∀ i ∈ s, l (v i) ≤ c) {p : E}
+theorem _root_.Module.Dual.apply_le_mul_gauge_convexHull_insert_zero (l : Module.Dual ℝ E)
+    {c : ℝ} (hl : ∀ i ∈ s, l (v i) ≤ c) {p : E}
     (hp : p ∈ ConvexCone.hull ℝ (convexHull ℝ (insert 0 (v '' s)))) :
     l p ≤ c * gauge (convexHull ℝ (insert 0 (v '' s))) p := by
   obtain ⟨-, b, -, -, hb, hbp, hbg, -⟩ := exists_dual_apply_eq_gauge_and_sum_smul_eq hp

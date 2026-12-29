@@ -15,6 +15,7 @@ import Mathlib.Algebra.MonoidAlgebra.Support
 import Mathlib.Analysis.Convex.Topology
 import Mathlib.Analysis.LocallyConvex.Bounded
 import Mathlib.Analysis.Normed.Affine.AddTorsorBases
+import TauCeti.Analysis.Convex.Gauge.Polytope
 
 /-!
 # The Newton polytope and the Newton filtration of a Laurent polynomial
@@ -80,6 +81,11 @@ filtration by the ℓ¹ degree (`TauCeti.LaurentRing.mem_newtonFiltration_sum_X_
 
 * `TauCeti.LaurentRing.mem_hull_newtonPolytope_and_gauge_le_iff`: the sublevel sets of the
   Newton height on the cone are the dilates of the Newton polytope.
+* `TauCeti.LaurentRing.gauge_newtonPolytope_nsmul`: the Newton height is homogeneous.
+* `TauCeti.LaurentRing.exists_dual_apply_eq_gauge_newtonPolytope`: the Newton height of a point of
+  the cone is the value there of a linear functional which is at most `1` on the exponents of `φ`.
+* `TauCeti.LaurentRing.apply_latticePoint_le_gauge_newtonPolytope`: such functionals are at most the
+  Newton height on the lattice points of the cone.
 * `TauCeti.LaurentRing.mem_newtonFiltration_iff` and
   `TauCeti.LaurentRing.mem_newtonFiltration_iff_mem_smul`: membership in the Newton filtration,
   through the height and through the dilates of the polytope.
@@ -222,6 +228,27 @@ theorem apply_eq_zero_of_mem_hull_newtonPolytope {φ : LaurentRing R K} {i : K}
     (fun m hm ↦ by simp [h m hm]) hy
   rw [← hyx]
   simp [hy0]
+
+/-- The Newton height is homogeneous on the exponent lattice: `h(n m) = n h(m)` for `n : ℕ`. -/
+theorem gauge_newtonPolytope_nsmul (φ : LaurentRing R K) (m : K →₀ ℤ) (n : ℕ) :
+    gauge (newtonPolytope φ) (latticePoint (n • m)) =
+      n • gauge (newtonPolytope φ) (latticePoint m) := by
+  rw [map_nsmul, ← Nat.cast_smul_eq_nsmul ℝ, gauge_smul_of_nonneg n.cast_nonneg,
+    Nat.cast_smul_eq_nsmul]
+
+/-- **Duality for the Newton height.** For a point `p` of the cone over the Newton polytope there
+are a linear functional `l`, at most `1` on the exponents of `φ`, whose value at `p` is the Newton
+height of `p`, and a nonnegative combination `p = ∑ b_t t` of exponents of `φ` with `∑ b_t` the
+Newton height of `p`, such that `b_t > 0` for every exponent `t` with `l t = 1`. -/
+theorem exists_dual_apply_eq_gauge_newtonPolytope {φ : LaurentRing R K} {p : K → ℝ}
+    (hp : p ∈ ConvexCone.hull ℝ (newtonPolytope φ)) :
+    ∃ (l : Module.Dual ℝ (K → ℝ)) (b : (K →₀ ℤ) → ℝ),
+      (∀ t ∈ φ.coeff.support, l (latticePoint t) ≤ 1) ∧ l p = gauge (newtonPolytope φ) p ∧
+      (∀ t ∈ φ.coeff.support, 0 ≤ b t) ∧ ∑ t ∈ φ.coeff.support, b t • latticePoint t = p ∧
+      ∑ t ∈ φ.coeff.support, b t = gauge (newtonPolytope φ) p ∧
+      ∀ t ∈ φ.coeff.support, l (latticePoint t) = 1 → 0 < b t := by
+  rw [newtonPolytope_def] at hp ⊢
+  exact exists_dual_apply_eq_gauge_and_sum_smul_eq hp
 
 end Polytope
 
@@ -499,6 +526,17 @@ theorem mem_newtonReesMonoid {p : (K →₀ ℤ) × ℝ} :
     p ∈ newtonReesMonoid φ ↔
       p.1 ∈ newtonConeMonoid φ ∧ gauge (newtonPolytope φ) (latticePoint p.1) ≤ p.2 :=
   Iff.rfl
+
+variable {φ} in
+/-- A linear functional which is at most `1` on the exponents of `φ` is at most the Newton height
+on the lattice points of the Newton cone. -/
+theorem apply_latticePoint_le_gauge_newtonPolytope
+    {l : Module.Dual ℝ (K → ℝ)} (hl : ∀ t ∈ φ.coeff.support, l (latticePoint t) ≤ 1)
+    (m : newtonConeMonoid φ) :
+    l (latticePoint (m : K →₀ ℤ)) ≤ gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ)) := by
+  have hm := mem_newtonConeMonoid.1 m.property
+  rw [newtonPolytope_def] at hm ⊢
+  simpa using l.apply_le_mul_gauge_convexHull_insert_zero hl hm
 
 end Monoids
 
