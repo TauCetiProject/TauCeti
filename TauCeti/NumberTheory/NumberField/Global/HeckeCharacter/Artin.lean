@@ -67,7 +67,7 @@ theorem GlobalNumberFields.HeckeCharacter.isFiniteOrder_ofArtin (χ : Gal(L/K) �
     (HeckeCharacter.ofArtin χ).IsFiniteOrder :=
   HeckeCharacter.ofArtin.isOfFinOrder (isOfFinOrder_of_finite χ)
 
-/-- Surjectivity of reciprocity gives uniqueness of the Galois character. -/
+/-- The Artin pullback determines the original circle-valued Galois character. -/
 theorem GlobalNumberFields.HeckeCharacter.ofArtin_injective :
     Function.Injective (HeckeCharacter.ofArtin (K := K) (L := L)) := by
   intro χ ψ h
@@ -119,8 +119,9 @@ theorem GlobalNumberFields.HeckeCharacter.ofArtin_primeIdeleClass
     (ideleClassArtinMap_isArithFrobAt L v Q) hσ
   rw [HeckeCharacter.ofArtin_apply, he]
 
-/-- Every finite family of finite-order Hecke characters factors through a single
-ray class field. The intersection of the kernels is open and contains a ray subgroup. -/
+/-- For any finite family of finite-order Hecke characters, there is a single modulus
+`𝔪` such that every member is the Artin pullback of a character of the Galois group
+of the ray class field of `𝔪` over `K`. -/
 theorem GlobalNumberFields.HeckeCharacter.exists_forall_mem_range_ofArtin
     {ι : Type*} [Finite ι] (χ : ι → HeckeCharacter K) (hχ : ∀ i, (χ i).IsFiniteOrder) :
     ∃ 𝔪 : Modulus K, ∀ i, χ i ∈ Set.range (HeckeCharacter.ofArtin (K := K)

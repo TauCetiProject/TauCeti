@@ -149,8 +149,9 @@ theorem eq_of_eventually_heckeSatake_eq_of_mem_range {s t : Multiset (HeckeChara
   exact congrArg (Multiset.map (Prod.map f id))
     (eq_of_eventually_heckeSatake_map_ofArtin_eq h)
 
-/-- Strong multiplicity one for finite-order Hecke blocks. Global existence
-supplies a common abelian extension from the kernels of the constituents. -/
+/-- Strong multiplicity one for finite-order Hecke blocks. If the Satake spectra of
+`s` and `t` agree at all but finitely many finite places, then the two multisets of blocks
+agree, including multiplicities. The characters need not be presented on a common extension. -/
 theorem eq_of_eventually_heckeSatake_eq {s t : Multiset (HeckeCharacter K × ℕ)}
     (hs : ∀ p ∈ s, p.1.IsFiniteOrder) (ht : ∀ p ∈ t, p.1.IsFiniteOrder)
     (h : ∀ᶠ v : HeightOneSpectrum (𝓞 K) in cofinite, heckeSatake v s = heckeSatake v t) :

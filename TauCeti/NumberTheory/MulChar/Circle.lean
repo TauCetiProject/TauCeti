@@ -31,8 +31,7 @@ def mulEquivToCircleValuedHom (h : IsMulTorsion Rˣ) : MulChar R ℂ ≃* (Rˣ �
 @[simp] theorem coe_mulEquivToCircleValuedHom_apply (h : IsMulTorsion Rˣ)
     (χ : MulChar R ℂ) (u : Rˣ) : (mulEquivToCircleValuedHom h χ u : ℂ) = χ u := by
   rw [mulEquivToCircleValuedHom, MulEquiv.trans_apply, MonoidHom.restrictToCircleMulEquiv_apply,
-    MonoidHom.coe_restrictToCircle_apply]
-  rfl
+    MonoidHom.coe_restrictToCircle_apply, mulEquivToUnitHom_apply, coe_equivToUnitHom]
 
 /-- The extension by zero agrees with the original circle-valued homomorphism on units. -/
 @[simp] theorem mulEquivToCircleValuedHom_symm_apply_coe (h : IsMulTorsion Rˣ)
