@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Torus.Basic
 import TauCeti.Analysis.Fourier.Torus.Uniqueness
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
 /-!
 # The periodic Bessel-potential space as a Banach space
@@ -117,11 +118,17 @@ theorem ext {u v : BesselPotentialSpace d s p} (h : u.coeff = v.coeff) : u = v :
 theorem coeff_injective : Function.Injective (coeff : BesselPotentialSpace d s p → _) :=
   fun _ _ ↦ ext
 
+/-- Multiplying a coefficient by the Bessel weights of orders `s` and `-s` leaves it unchanged. -/
+private theorem rpow_neg_mul_rpow_mul (s : ℝ) (n : d → ℤ) (z : ℂ) :
+    (((1 + ‖latticePoint n‖ ^ 2) ^ (-s / 2) : ℝ) : ℂ) *
+      ((((1 + ‖latticePoint n‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) * z) = z := by
+  rw [← mul_assoc, ← Complex.ofReal_mul, one_add_norm_sq_rpow_neg_mul_rpow, Complex.ofReal_one,
+    one_mul]
+
 /-- The Fourier coefficients of an element of `H^{s,p}(𝕋ᵈ)` recovered from its Bessel potential. -/
 theorem coeff_eq (u : BesselPotentialSpace d s p) (n : d → ℤ) :
     u.coeff n = (((1 + ‖latticePoint n‖ ^ 2) ^ (-s / 2) : ℝ) : ℂ) * mFourierCoeff u.toLp n := by
-  rw [mFourierCoeff_toLp, ← mul_assoc, ← Complex.ofReal_mul, ← Real.rpow_add (by positivity),
-    neg_div, neg_add_cancel, Real.rpow_zero, Complex.ofReal_one, one_mul]
+  rw [mFourierCoeff_toLp, rpow_neg_mul_rpow_mul]
 
 /-- An element of `H^{s,p}(𝕋ᵈ)` is determined by its Bessel potential in `Lᵖ(𝕋ᵈ)`. -/
 theorem toLp_injective : Function.Injective (toLp : BesselPotentialSpace d s p → _) :=
@@ -132,9 +139,7 @@ variable (s) in
 def ofLp (f : Lp ℂ p (volume : Measure (UnitAddTorus d))) : BesselPotentialSpace d s p where
   coeff n := (((1 + ‖latticePoint n‖ ^ 2) ^ (-s / 2) : ℝ) : ℂ) * mFourierCoeff f n
   toLp := f
-  mFourierCoeff_toLp n := by
-    rw [← mul_assoc, ← Complex.ofReal_mul, ← Real.rpow_add (by positivity), neg_div,
-      add_neg_cancel, Real.rpow_zero, Complex.ofReal_one, one_mul]
+  mFourierCoeff_toLp n := by rw [mul_left_comm, rpow_neg_mul_rpow_mul]
 
 @[simp]
 theorem toLp_ofLp (f : Lp ℂ p (volume : Measure (UnitAddTorus d))) : (ofLp s f).toLp = f := (rfl)

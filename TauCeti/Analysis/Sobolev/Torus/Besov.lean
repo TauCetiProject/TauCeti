@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Torus
 public import TauCeti.Analysis.Sobolev.Torus.BesselPotentialSpace
 import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicSymbol
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
 /-!
 # Periodic Bessel-potential spaces between periodic Besov spaces
@@ -149,8 +150,7 @@ theorem exists_rpow_mul_norm_littlewoodPaleyBlockLp_le_of_mFourierCoeff_eq (s : 
       -- The Bessel weights of orders `-s` and `s` are inverse to each other.
       have hw : (((1 + ‖latticePoint n‖ ^ 2) ^ (-s / 2) : ℝ) : ℂ) *
           (((1 + ‖latticePoint n‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) = 1 := by
-        rw [← Complex.ofReal_mul, ← Real.rpow_add (by positivity), neg_div, neg_add_cancel,
-          Real.rpow_zero, Complex.ofReal_one]
+        rw [← Complex.ofReal_mul, one_add_norm_sq_rpow_neg_mul_rpow, Complex.ofReal_one]
       rw [mFourierCoeff_littlewoodPaleyBlockLp, hf n, ← mul_assoc, hσ j]
       linear_combination (-(φ.inhomogeneousLittlewoodPaley j (latticePoint n) : ℂ) * c n) * hw
   -- `2^{js} 2^{-js} = 1`.
