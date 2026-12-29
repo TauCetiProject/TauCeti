@@ -9,8 +9,12 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import TauCeti.AlgebraicGeometry.LineBundle.Degree
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
+public import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
+import TauCeti.AlgebraicGeometry.Cohomology.Fiber.DimensionOne
+import TauCeti.AlgebraicGeometry.Cohomology.Fiber.Semicontinuity
 import TauCeti.AlgebraicGeometry.Curves.Cohomology.Fiber.EulerCharacteristic
 import TauCeti.AlgebraicGeometry.LineBundle.Stalk
+import TauCeti.AlgebraicGeometry.Modules.BaseStalk
 
 /-!
 # Local constancy of the degree in a family of curves
@@ -19,7 +23,11 @@ Let `R` be a Noetherian ring and `X` a proper smooth scheme of relative dimensio
 `Spec R`, a family of curves. For a prime `p` of `R`, write `X_p = X ×_R κ(p)` for the fibre and
 `L_p` for the pullback to it of a line bundle `L` on `X`. Then the degree
 `p ↦ deg_{κ(p)} L_p = χ(X_p, L_p) - χ(X_p, 𝒪_{X_p})` is a locally constant function on `Spec R`
-(`TauCeti.AlgebraicGeometry.LineBundleClass.isLocallyConstant_eulerDegree_fiber`).
+(`TauCeti.AlgebraicGeometry.LineBundleClass.isLocallyConstant_eulerDegree_fiber`). More
+generally, for a proper flat morphism `f : X ⟶ S` of relative dimension at most one to a locally
+Noetherian scheme and a line bundle `L` on `X`, the degree `s ↦ deg_{κ(s)} L_s` on the fibres
+`f.fiber s` is locally constant on `S`
+(`TauCeti.AlgebraicGeometry.InvertibleSheaf.isLocallyConstant_eulerDegree_fiber`).
 
 Both `L` and `𝒪_X` are flat over `R`, since `X` is, and they have finitely generated cohomology
 because `X` is proper. Their restrictions to the fibres, which are curves, have no cohomology in
@@ -70,3 +78,30 @@ theorem isLocallyConstant_eulerDegree_fiber (a : LineBundleClass X) :
     (key a).sub (key 1)
 
 end TauCeti.AlgebraicGeometry.LineBundleClass
+
+namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
+
+open Scheme.Modules
+
+variable {X S : Scheme.{u}} (f : X ⟶ S) [IsProper f] [Flat f] [RelativeDimensionLE 1 f]
+  [IsLocallyNoetherian S]
+
+/-- **The degree on the fibres of a family of curves is locally constant.** For a proper flat
+morphism `f : X ⟶ S` of relative dimension at most one to a locally Noetherian scheme and a line
+bundle `L` on `X`, the degree of the pullback of `L` to the fibre `f.fiber s` over the residue
+field of `s` is a locally constant function of `s ∈ S`. The fibres need not be smooth, connected
+or reduced. -/
+theorem isLocallyConstant_eulerDegree_fiber (L : InvertibleSheaf X) :
+    IsLocallyConstant fun s : S ↦
+      letI := f.fiberOverSpecResidueField s
+      ((pullback (f.fiberι s)).obj L).eulerDegree (S.residueField s) := by
+  -- The fibres are curves, so the coefficient cohomology vanishes in degrees `≥ 2`.
+  have key (M : InvertibleSheaf X) := f.isLocallyConstant_eulerCharBelow_fiber M.obj
+    (fun x ↦ M.obj.flat_stalk_over_target f x) 2 fun s m hm ↦
+      f.subsingleton_cohomology_fiber_of_two_le_of_relativeDimensionLE_one s _ m hm
+  convert (key L).sub (key (trivial X)) using 2 with s
+  let := f.fiberOverSpecResidueField s
+  rw [eulerDegree_def, pullback_obj_obj,
+    eulerCharBelow_congr _ (pullbackTrivialObjIso (f.fiberι s)).symm, Pi.sub_apply]
+
+end TauCeti.AlgebraicGeometry.InvertibleSheaf
