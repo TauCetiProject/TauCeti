@@ -9,6 +9,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Probability.StationaryProcess.Spectral.Measure
 import TauCeti.Analysis.Complex.IteratedDeriv
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.StationaryProcess.Spectral.Moment
@@ -19,7 +20,7 @@ import TauCeti.Probability.StationaryProcess.Spectral.Moment
 A stationary family with the autocovariance `C(τ) = exp (-πτ²)` has the spectral density
 `ξ ↦ exp (-πξ²)`, the density of the centred Gaussian law of variance `1 / (2π)`. Its second
 spectral moment is finite, and `4π² ∫ ξ² exp (-πξ²) dξ = 2π = -C''(0)`: the left side is `4π²` times
-the second moment `1 / (2π)` of the Gaussian law (`TauCeti.integral_sq_mul_exp_neg_pi_mul_sq` is the
+the second moment `1 / (2π)` of the Gaussian law (`integral_sq_mul_exp_neg_pi_mul_sq` is the
 integral against the density) and the right side is obtained by differentiating `C`. Such families
 exist: the exponentials in `L²` of this Gaussian law form one.
 -/
@@ -79,6 +80,15 @@ theorem integral_sq_spectralMeasure_of_autocov_eq_exp_sq
     4 * π ^ 2 * ∫ ξ, ξ ^ 2 ∂(spectralMeasure X) = 2 * π := by
   rw [spectralMeasure_of_autocov_eq_exp_sq hX, Probability.integral_sq_gaussianReal]
   push_cast [NNReal.coe_real_pi]
+  field_simp
+  norm_num
+
+/-- The second moment of the spectral density `exp (-πξ²)`, as a Lebesgue integral:
+`4π² ∫ ξ² exp (-πξ²) dξ = 2π`. -/
+theorem integral_sq_mul_exp_neg_pi_mul_sq :
+    4 * π ^ 2 * ∫ ξ : ℝ, ξ ^ 2 * Real.exp (-(π * ξ ^ 2)) = 2 * π := by
+  simp_rw [← neg_mul]
+  rw [integral_sq_mul_exp_neg_mul_sq, div_self Real.pi_ne_zero, Real.sqrt_one]
   field_simp
   norm_num
 

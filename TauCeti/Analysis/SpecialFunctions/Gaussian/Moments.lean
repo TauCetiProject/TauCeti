@@ -45,8 +45,8 @@ The whole-line absolute real-power moments are also characterized and evaluated.
   valid for all `b : ℝ`.
 * `TauCeti.integral_pow_two_mul_mul_exp_neg_sq_div_two`: the even moments of the standard
   Gaussian weight, `∫ x ^ (2 * m) * exp (-x ^ 2 / 2) dx = √(2π) (2m - 1)‼`.
-* `TauCeti.integral_sq_mul_exp_neg_pi_mul_sq`: the second moment
-  `∫ x ^ 2 * exp (-π * x ^ 2) dx = (2π)⁻¹`.
+* `TauCeti.integral_sq_mul_exp_neg_mul_sq`: the second moment
+  `∫ x ^ 2 * exp (-b * x ^ 2) dx = √(π / b) / (2 * b)`, valid for all `b : ℝ`.
 * `Polynomial.integrable_eval_mul_exp_neg_mul_sq`: for `0 < b`, every real or complex polynomial
   evaluated on the real line, times `exp (-b * x ^ 2)`, is integrable over the whole line.
 * `Real.integrable_exp_neg_sub_sq_div_iff`: the translated Gaussian `y ↦ exp (-(x - y) ^ 2 / b)` is
@@ -185,15 +185,16 @@ theorem integral_pow_two_mul_mul_exp_neg_mul_sq (b : ℝ) (m : ℕ) :
   rw [h, integral_Ioi_pow_two_mul_mul_exp_neg_mul_sq, pow_succ]
   ring
 
-/-- The second moment of the Gaussian weight `exp (-π * x ^ 2)` of total mass `1` is `(2π)⁻¹`, the
-variance of the centred Gaussian law with this density. -/
-theorem integral_sq_mul_exp_neg_pi_mul_sq :
-    ∫ x : ℝ, x ^ 2 * Real.exp (-Real.pi * x ^ 2) = (2 * Real.pi)⁻¹ := by
-  have h := integral_pow_two_mul_mul_exp_neg_mul_sq Real.pi 1
-  norm_num [Real.pi_ne_zero, Nat.factorial] at h ⊢
+/-- The second moment of the Gaussian weight `exp (-b * x ^ 2)` over the whole real line, for every
+`b : ℝ`: the case `m = 1` of `TauCeti.integral_pow_two_mul_mul_exp_neg_mul_sq`. For `b ≤ 0` both
+sides vanish. -/
+theorem integral_sq_mul_exp_neg_mul_sq (b : ℝ) :
+    ∫ x : ℝ, x ^ 2 * Real.exp (-b * x ^ 2) = Real.sqrt (Real.pi / b) / (2 * b) := by
+  have h := integral_pow_two_mul_mul_exp_neg_mul_sq b 1
+  simp only [mul_one, Nat.factorial_two, Nat.factorial_one, Nat.cast_ofNat, Nat.cast_one,
+    pow_one] at h
   rw [h]
-  field_simp
-  norm_num
+  ring
 
 /-- The even moments of the standard Gaussian weight:
 `∫ x ^ (2 * m) * exp (-x ^ 2 / 2) dx = √(2π) (2m - 1)‼`, so that `(2m - 1)‼` is the `2m`-th moment

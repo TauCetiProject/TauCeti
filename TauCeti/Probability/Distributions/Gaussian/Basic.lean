@@ -124,11 +124,13 @@ theorem gaussianReal_zero_inv_two_pi_eq_withDensity :
       volume.withDensity fun ξ ↦ ENNReal.ofReal (Real.exp (-(π * ξ ^ 2))) := by
   rw [gaussianReal_of_var_ne_zero 0 (inv_ne_zero (mul_ne_zero two_ne_zero NNReal.pi_ne_zero))]
   congr 1 with ξ
-  rw [gaussianPDF, gaussianPDFReal]
-  push_cast [NNReal.coe_real_pi]
-  rw [mul_inv_cancel₀ Real.two_pi_pos.ne', Real.sqrt_one, inv_one, one_mul, sub_zero]
+  have hv : (2 * NNReal.pi)⁻¹ = ((2 * π)⁻¹).toNNReal := by
+    rw [Real.toNNReal_inv, Real.toNNReal_mul zero_le_two, Real.toNNReal_ofNat, ← NNReal.coe_real_pi,
+      Real.toNNReal_coe]
+  rw [gaussianPDF, hv, gaussianPDFReal_toNNReal_inv 0 (2 * π) ξ,
+    inv_mul_cancel₀ (Real.sqrt_ne_zero'.2 Real.two_pi_pos), one_mul, sub_zero]
   congr 2
-  field_simp
+  ring
 
 /-- The standard Gaussian weight `e^{-x²/2}` is `√(2π)` times the standard normal density. -/
 theorem exp_neg_sq_div_two_eq_mul_gaussianPDFReal (x : ℝ) :

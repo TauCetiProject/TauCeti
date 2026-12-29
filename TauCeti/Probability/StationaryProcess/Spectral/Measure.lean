@@ -288,7 +288,9 @@ theorem IsInnerStationary.charFun_spectralMeasure (hX : IsInnerStationary ℂ X)
 end Seminormed
 
 /-- A stationary family with values in a normed space is the zero family if and only if its
-autocovariance vanishes at lag `0`. -/
+autocovariance vanishes at lag `0`. It is a `simp↓` lemma so that it applies before
+`TauCeti.autocov_zero` rewrites the left side. -/
+@[simp↓]
 theorem IsInnerStationary.autocov_zero_eq_zero_iff {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℂ E] {X : ℝ → E} (hX : IsInnerStationary ℂ X) :
     autocov X 0 = 0 ↔ X = 0 := by

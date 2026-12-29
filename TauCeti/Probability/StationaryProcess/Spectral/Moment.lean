@@ -103,10 +103,9 @@ theorem integral_sq_spectralMeasure (hX : IsInnerStationary ℂ X) (hc : Continu
     ((4 * π ^ 2 * ∫ ξ, ξ ^ 2 ∂(spectralMeasure X) : ℝ) : ℂ) = -iteratedDeriv 2 (autocov X) 0 := by
   have h2 : MemLp id 2 (spectralMeasure X) :=
     (memLp_two_iff_integrable_sq aestronglyMeasurable_id).2 h
-  rw [hX.iteratedDeriv_autocov hc (n := 2) h2, ← integral_neg, ← integral_const_mul,
-    ← integral_complex_ofReal]
-  refine integral_congr_ae (.of_forall fun ξ ↦ ?_)
-  simp only [ofReal_zero, mul_zero, zero_mul, Complex.exp_zero, mul_one, mul_pow, I_sq]
+  rw [funext (hX.autocov_eq_charFun_spectralMeasure hc),
+    iteratedDeriv_comp_const_smul (contDiff_charFun (n := 2) h2)]
+  simp only [mul_zero, iteratedDeriv_charFun_zero (n := 2) h2, I_sq, Complex.real_smul]
   push_cast
   ring
 
@@ -123,20 +122,17 @@ theorem integrable_sq_spectralMeasure_iff_isBigO_sub (hX : IsInnerStationary ℂ
   have hsq (s : ℝ) : ‖X s - X t‖ ^ 2 = 2 * ((spectralMeasure X).real Set.univ -
       (charFun (spectralMeasure X) (2 * π * (s - t))).re) := by
     rw [hX.norm_sub_sq_eq_autocov, hX.charFun_spectralMeasure hc, hX.spectralMeasure_real_univ hc]
-  have hto : Tendsto (fun s ↦ 2 * π * (s - t)) (𝓝 t) (𝓝 0) :=
-    Continuous.tendsto' (by fun_prop) _ _ (by simp)
-  have hfrom : Tendsto (fun u ↦ (2 * π)⁻¹ * u + t) (𝓝 0) (𝓝 t) :=
-    Continuous.tendsto' (by fun_prop) _ _ (by simp)
-  constructor <;> intro h
-  · refine IsBigO.of_norm_left (IsBigO.of_pow two_ne_zero ?_)
-    simp only [Pi.pow_def, hsq]
-    refine ((h.comp_tendsto hto).const_mul_left 2).trans ?_
-    simp only [Function.comp_def, mul_pow]
-    exact (isBigO_refl _ _).const_mul_left _
-  · have h2 := (h.norm_left.pow 2).comp_tendsto hfrom
-    simp only [Function.comp_def, hsq, add_sub_cancel_right,
-      mul_inv_cancel_left₀ Real.two_pi_pos.ne', mul_pow] at h2
-    exact ((isBigO_const_mul_left_iff two_ne_zero).1 h2).trans
-      ((isBigO_refl _ _).const_mul_left _)
+  let e : ℝ ≃ₜ ℝ := affineHomeomorph (2 * π) (-(2 * π * t)) Real.two_pi_pos.ne'
+  have he (s : ℝ) : e s = 2 * π * (s - t) := by
+    rw [affineHomeomorph_apply]
+    ring
+  have he0 : e.symm 0 = t := e.symm_apply_eq.2 (by simp [he])
+  have hpow : (fun s ↦ X s - X t) =O[𝓝 t] (fun s ↦ s - t) ↔
+      (fun s ↦ ‖X s - X t‖ ^ 2) =O[𝓝 t] fun s ↦ (s - t) ^ 2 :=
+    ⟨fun h ↦ h.norm_left.pow 2, fun h ↦ .of_norm_left (.of_pow two_ne_zero h)⟩
+  rw [e.isBigO_congr, he0, hpow]
+  simp only [Function.comp_def, he, hsq, mul_pow _ (_ - _)]
+  rw [isBigO_const_mul_left_iff two_ne_zero,
+    isBigO_const_mul_right_iff (pow_ne_zero 2 Real.two_pi_pos.ne')]
 
 end TauCeti.IsInnerStationary

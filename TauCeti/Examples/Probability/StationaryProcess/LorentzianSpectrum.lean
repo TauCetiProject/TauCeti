@@ -47,19 +47,45 @@ theorem autocov_expLp_cauchyMeasure (α : ℝ≥0) :
   push_cast [NNReal.coe_real_pi]
   field_simp
 
+/-- For `α ≥ 0`, the spectral measure of a family with autocovariance `σ² exp (-α|τ|)` is `σ²` times
+the Cauchy law of scale `α / (2π)`. -/
+theorem spectralMeasure_eq_smul_cauchyMeasure_of_autocov_eq_exp {E : Type*}
+    [SeminormedAddCommGroup E] [InnerProductSpace ℂ E] {X : ℝ → E} {α : ℝ≥0} {σ : ℝ}
+    (hX : autocov X = fun τ ↦ ((σ ^ 2 * Real.exp (-(α * |τ|)) : ℝ) : ℂ)) :
+    spectralMeasure X = ENNReal.ofReal (σ ^ 2) • cauchyMeasure 0 (α / (2 * NNReal.pi)) := by
+  simp_rw [spectralMeasure_def, hX, ofReal_mul]
+  rw [bochnerMeasure_const_mul _ (sq_nonneg σ),
+    ← (cauchyMeasure 0 (α / (2 * NNReal.pi))).spectralMeasure_expLp, spectralMeasure_def,
+    autocov_expLp_cauchyMeasure]
+
+/-- The exponential autocovariance `σ² exp (-α|τ|)`, `α > 0`, has the Lorentzian spectral density
+`2ασ² / (α² + (2πξ)²)`. -/
+theorem spectralMeasure_of_autocov_eq_exp {E : Type*} [SeminormedAddCommGroup E]
+    [InnerProductSpace ℂ E] {X : ℝ → E} {α σ : ℝ} (hα : 0 < α)
+    (hX : autocov X = fun τ ↦ ((σ ^ 2 * Real.exp (-(α * |τ|)) : ℝ) : ℂ)) :
+    spectralMeasure X = volume.withDensity fun ξ ↦
+      ENNReal.ofReal (2 * α * σ ^ 2 / (α ^ 2 + (2 * π * ξ) ^ 2)) := by
+  lift α to ℝ≥0 using hα.le
+  rw [spectralMeasure_eq_smul_cauchyMeasure_of_autocov_eq_exp hX,
+    cauchyMeasure_of_scale_ne_zero 0
+      (div_ne_zero (NNReal.coe_pos.1 hα).ne' (mul_ne_zero two_ne_zero NNReal.pi_ne_zero)),
+    ← withDensity_smul _ (measurable_cauchyPDF _ _)]
+  congr 1 with ξ
+  rw [Pi.smul_apply, smul_eq_mul, cauchyPDF_def, ← ENNReal.ofReal_mul (sq_nonneg σ),
+    cauchyPDFReal_def]
+  congr 1
+  push_cast [NNReal.coe_real_pi]
+  field_simp
+  ring
+
 /-- For `α > 0`, the spectral measure of a family with autocovariance `σ² exp (-α|τ|)` has a finite
-second moment if and only if `σ = 0`: it is `σ²` times the Cauchy law of scale `α / (2π)`. -/
+second moment if and only if `σ = 0`. -/
 theorem integrable_sq_spectralMeasure_iff_of_autocov_eq_exp {E : Type*} [SeminormedAddCommGroup E]
     [InnerProductSpace ℂ E] {X : ℝ → E} {α σ : ℝ} (hα : 0 < α)
     (hX : autocov X = fun τ ↦ ((σ ^ 2 * Real.exp (-(α * |τ|)) : ℝ) : ℂ)) :
     Integrable (fun ξ : ℝ ↦ ξ ^ 2) (spectralMeasure X) ↔ σ = 0 := by
   lift α to ℝ≥0 using hα.le
-  have hμ : spectralMeasure X =
-      ENNReal.ofReal (σ ^ 2) • cauchyMeasure 0 (α / (2 * NNReal.pi)) := by
-    simp_rw [spectralMeasure_def, hX, ofReal_mul]
-    rw [bochnerMeasure_const_mul _ (sq_nonneg σ),
-      ← (cauchyMeasure 0 (α / (2 * NNReal.pi))).spectralMeasure_expLp, spectralMeasure_def,
-      autocov_expLp_cauchyMeasure]
+  have hμ := spectralMeasure_eq_smul_cauchyMeasure_of_autocov_eq_exp hX
   refine ⟨fun h ↦ ?_, fun h ↦ by simp [hμ, h]⟩
   by_contra hσ
   rw [hμ, integrable_smul_measure (by simpa using hσ) ENNReal.ofReal_ne_top] at h
@@ -92,16 +118,6 @@ private theorem continuousAt_of_autocov_eq_exp (hs : IsInnerStationary ℂ X)
     (hX : autocov X = fun τ ↦ ((σ ^ 2 * Real.exp (-(α * |τ|)) : ℝ) : ℂ)) : ContinuousAt X 0 := by
   rw [← hs.continuousAt_autocov_zero_iff, hX]
   fun_prop
-
-/-- The exponential autocovariance `σ² exp (-α|τ|)` has the Lorentzian spectral density
-`2ασ² / (α² + (2πξ)²)`. -/
-theorem spectralMeasure_of_autocov_eq_exp (hα : 0 < α) (hs : IsInnerStationary ℂ X)
-    (hX : autocov X = fun τ ↦ ((σ ^ 2 * Real.exp (-(α * |τ|)) : ℝ) : ℂ)) :
-    spectralMeasure X = volume.withDensity fun ξ ↦
-      ENNReal.ofReal (2 * α * σ ^ 2 / (α ^ 2 + (2 * π * ξ) ^ 2)) := by
-  simp_rw [hs.spectralMeasure_eq_withDensity_fourier (continuousAt_of_autocov_eq_exp hs hX)
-      (integrable_autocov_of_exp hα hX),
-    fourier_autocov_of_exp hα hX, ofReal_re]
 
 /-- The periodogram of a family with autocovariance `σ² exp (-α|τ|)` converges to the Lorentzian
 density at every frequency. -/
