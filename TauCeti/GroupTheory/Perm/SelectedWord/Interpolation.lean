@@ -13,6 +13,7 @@ import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FreeModule.Basic
 import TauCeti.Algebra.BigOperators.Finset.ProductWeight
+import TauCeti.LinearAlgebra.Lagrange
 
 /-!
 # Decoders by interpolation along lines
@@ -78,8 +79,7 @@ private theorem sum_basis_mul_vertexWeight [Field K] {t : Fin (m + 1) → K}
       simp [Finset.card_add_card_compl]
     rw [Finset.card_fin]
     exact degree_le_natDegree.trans_lt (by exact_mod_cast Nat.lt_succ_of_le hle)
-  have h := congr(($(Lagrange.eq_interpolate ht.injOn hdeg)).eval 0)
-  simpa [Lagrange.interpolate_apply, eval_finsetSum, hP, mul_comm] using h.symm
+  simpa [hP] using Lagrange.sum_aeval_basis_mul_algebraMap_eval ht.injOn hdeg (0 : K)
 
 namespace Decoder
 
