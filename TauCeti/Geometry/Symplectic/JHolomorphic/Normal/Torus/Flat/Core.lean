@@ -8,11 +8,13 @@ module
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Cover.Nondegenerate
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Flat.Neighborhood
 public import TauCeti.Geometry.Symplectic.JHolomorphic.SomewhereInjective
+import TauCeti.Algebra.Group.AddChar.Order
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.SmoothEmbedding.LeftInverse
 import TauCeti.Geometry.Manifold.SmoothEmbedding.PartialDiffeomorph
 import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.QuasiPeriodicFrame
 import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.HolomorphicFamily
+import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Regularity
 
 /-!
 # The label of the core of a flat tube
@@ -34,10 +36,10 @@ the holonomy `ψ` alone.
   (`TauCeti.IsFlatTube.twistSign_zero_ne_zero_iff`).
 * **The label** of the core is `(+, 0)` as soon as `ψ` is nontrivial
   (`TauCeti.IsFlatTube.label_eq_one_zero`), since its normal operator is complex linear.
-* **Injective points outside the tube.** If `ψ` has infinite order, a somewhere injective closed
-  curve which is not the core has an injective point outside any closed subset of the tube
-  (`TauCeti.IsFlatTube.exists_isInjectivePoint_apply_notMem`). This is the hypothesis under which
-  transversality for that curve can be achieved by perturbing `J` outside the subset.
+* **Injective points outside closed subsets of the tube.** If `ψ` has infinite order, a somewhere
+  injective closed curve which is not the core has an injective point outside any closed subset of
+  the tube (`TauCeti.IsFlatTube.exists_isInjectivePoint_apply_notMem`). This is the hypothesis
+  under which transversality for that curve can be achieved by perturbing `J` outside the subset.
 
 The statements about nondegeneracy and the label hold for every framed torus whose image is the
 core, for any parametrization, any normal frame and any metric on `X`.
@@ -92,15 +94,6 @@ variable {W H' X : Type*}
   {L : Submodule ℤ ℂ} [DiscreteTopology L] {ψ : AddChar L Circle}
   {Φ : PartialDiffeomorph 𝓘(ℝ, ℂ × ℂ) I' (FlatLine ψ) X ∞}
 
-/-- The inverse of a character, read through an isomorphism of its source, has the same powers equal
-to `1`. -/
-private theorem inv_compAddMonoidHom_pow_eq_one_iff {A B : Type*} [AddCommGroup A] [AddCommGroup B]
-    (ψ : AddChar B Circle) (e : A ≃+ B) (n : ℕ) :
-    ψ⁻¹.compAddMonoidHom e.toAddMonoidHom ^ n = 1 ↔ ψ ^ n = 1 := by
-  simp only [DFunLike.ext_iff, e.surjective.forall, pow_apply, one_apply,
-    AddChar.compAddMonoidHom_apply, AddChar.inv_apply', inv_pow, inv_eq_one,
-    AddEquiv.coe_toAddMonoidHom]
-
 /-- The complex line `ℂ` is the model fibre of the normal line of a curve. -/
 local instance instFactFinrankComplexFlatCore : Fact (finrank ℝ ℂ = 2 * finrank ℂ ℂ) :=
   ⟨by simp⟩
@@ -121,35 +114,6 @@ private theorem isSmoothEmbedding_core [I'.Boundaryless]
   · exact (D.contMDiff.of_le (by simp)).comp
       (by simpa using (contMDiff_proj (ψ := ψ) 1).restrictScalars ℝ)
   · exact (congrArg D (proj_zeroSection ψ _)).trans (D.apply_symm_apply q)
-
-/-- **Framing by a transverse field.** A pseudoholomorphic embedding `f` of `ℂ ⧸ Λ` with a smooth
-vector field `v` along `f` that is nowhere tangent to `f`, framed by the class of `v` in the normal
-line. -/
-private def framedTorusOfField (hW : finrank ℝ W = 4) {Λ : AddSubgroup ℂ} [DiscreteTopology Λ]
-    [IsZLattice ℝ Λ.toIntSubmodule] (f : SmoothEmbedding 𝓘(ℝ, ℂ) I' ∞ (ℂ ⧸ Λ) X)
-    (hf : IsPseudoholomorphic (ofComplexManifold ℂ (ℂ ⧸ Λ)) J f)
-    (v : ∀ x, TangentSpace I' (f x))
-    (hv : ContMDiff 𝓘(ℝ, ℂ) I'.tangent ∞ fun x ↦ (⟨f x, v x⟩ : TangentBundle I' X))
-    (hv₀ : ∀ x, v x ∉ f.isImmersion.tangentRange x (by simp)) : NormallyFramedTorus J hW where
-  lattice := Λ
-  toSmoothEmbedding := f
-  isPseudoholomorphic := hf
-  frame x :=
-    letI := f.normalSpaceFiberBundle (n := ∞) (P := ℂ) _ _
-    letI := f.normalSpaceVectorBundle (n := ∞) (P := ℂ) _ _
-    ((f.normalComplexStructure (P := ℂ) _ J _ fun x ↦
-      SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt (by simp)
-        (hf.isPseudoholomorphicAt x)).fiberEquiv x).symm
-          (f.isImmersion.normalClass x (by simp) (v x))
-  frame_ne_zero x := by
-    refine (map_eq_zero_iff _ (ContinuousLinearEquiv.injective _)).not.2 fun h ↦ hv₀ x ?_
-    exact (f.isImmersion.normalClass_eq_zero_iff x (by simp) _).1 h
-  contMDiff_frame := by
-    let := f.normalSpaceFiberBundle (n := ∞) (P := ℂ) (by simp) (by simp [hW])
-    let := f.normalSpaceVectorBundle (n := ∞) (P := ℂ) (by simp) (by simp [hW])
-    exact Bundle.ContinuousComplexStructure.contMDiff_section_fiberEquiv_symm ℂ _
-      (f.contMDiff_normalComplexStructure (m := ∞) _ J (by simp) _ _)
-      (f.contMDiff_normalClass_section (by simp) (m := ∞) (by simp) (by simp [hW]) v hv)
 
 namespace IsFlatTube
 
@@ -183,7 +147,7 @@ theorem exists_normallyFramedTorus (h : IsFlatTube σ J Φ) :
       ← L.coe_orbitRelQuotientDiffeomorphQuotient_symm (𝕜 := ℂ) ∞]
     exact (L.orbitRelQuotientDiffeomorphQuotient (𝕜 := ℂ) ∞).symm.contMDiff.mdifferentiable
       (by simp)
-  refine ⟨framedTorusOfField hW f (h.isPseudoholomorphic_comp_zeroSection.comp hD) v (fun x ↦ ?_)
+  refine ⟨.ofField f (h.isPseudoholomorphic_comp_zeroSection.comp hD) v (fun x ↦ ?_)
     fun x hx ↦ ?_, rfl, fun z ↦ congrArg Φ
       ((congrArg (zeroSection ψ) (L.orbitRelQuotientDiffeomorphQuotient_symm_mk ∞ z)).trans
         (zeroSection_mk ψ z)), D.surjective.range_comp (Φ ∘ zeroSection ψ)⟩
@@ -193,13 +157,15 @@ theorem exists_normallyFramedTorus (h : IsFlatTube σ J Φ) :
         (by simp)).comp x ((he.contMDiff 0).comp D.contMDiff x)
   · -- The field is transverse to the zero section, since it pairs to `1` with `e 1`.
     obtain ⟨u, hu⟩ := (Manifold.IsImmersion.mem_tangentRange_iff _ _ _ _).1 hx
-    have hu' := (Φ.isInvertible_mfderiv (by simp) (hζΦ x)).injective
-      ((mfderiv_comp_apply x (Φ.mdifferentiableAt (by simp) (hζΦ x))
-        (hζ.mdifferentiableAt (by simp)) u).symm.trans hu)
+    -- Here `ζ` unfolds to `zeroSection ψ ∘ D` and `v x` to `dΦ (e 0 (D x))`.
+    have hu' : mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ × ℂ) (zeroSection ψ ∘ D) x u = e 0 (D x) :=
+      (Φ.isInvertible_mfderiv (by simp) (hζΦ x)).injective
+        ((mfderiv_comp_apply x (Φ.mdifferentiableAt (by simp) (hζΦ x))
+          (hζ.mdifferentiableAt (by simp)) u).symm.trans hu)
     have he' := he.comp ((contMDiff_real_zeroSection ψ ∞).mdifferentiable (by simp)) D.contMDiff
     have h₁ := he'.eval₂_eq 0 1 x
     have h₂ := he'.eval₂_mfderiv 1 x u
-    rw [show mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ × ℂ) (zeroSection ψ ∘ D) x u = e 0 (D x) from hu', h₁] at h₂
+    rw [hu', h₁] at h₂
     simp at h₂
 
 variable [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
@@ -254,7 +220,8 @@ theorem isNondegenerateOnCovers_iff (h : IsFlatTube σ J Φ)
   simp only [hμ]
   refine (forall_signTwisted_inf_contDiffCauchyRiemannKernel_eq_bot_iff_of_quasiPeriodic
     (ha.of_le (by simp)) ha₀ haν haψ).trans (not_congr ?_)
-  simp only [isOfFinOrder_iff_pow_eq_one, inv_compAddMonoidHom_pow_eq_one_iff]
+  rw [← orderOf_pos_iff, ← orderOf_pos_iff, AddChar.orderOf_compAddMonoidHom _ e.surjective,
+    orderOf_inv]
 
 /-- **The untwisted sign of the core of a flat tube.** Let `T` be a framed torus whose image is the
 core of a flat tube of holonomy `ψ`. Its untwisted normal operator has trivial kernel, that is, its
@@ -270,7 +237,8 @@ theorem twistSign_zero_ne_zero_iff (h : IsFlatTube σ J Φ)
     (ha.of_le (by simp)) ha₀ haν haψ 0).trans (not_congr ?_)
   have h₁ : ZMod.toCircle.compAddMonoidHom (0 : T₀.lattice →+ ZMod 2) = 1 :=
     DFunLike.ext _ _ fun _ ↦ by simp
-  simpa [h₁] using inv_compAddMonoidHom_pow_eq_one_iff ψ e 1
+  rw [h₁, ← orderOf_eq_one_iff, AddChar.orderOf_compAddMonoidHom _ e.surjective,
+    orderOf_inv, orderOf_eq_one_iff]
 
 /-- **The core of a flat tube has label `(+, 0)`.** Let `T` be a framed torus whose image is the
 core of a flat tube of nontrivial holonomy `ψ`. Then the label `(σ, i)` of `T` is `(+, 0)`. -/
@@ -287,27 +255,19 @@ section InjectivePoint
 variable {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S]
   [CompactSpace S] [ConnectedSpace S] [T2Space S]
 
-/-- **Curves other than the core have injective points outside the tube.** Let `Φ` be a flat tube
-whose holonomy has infinite order and let `K` be a closed subset of `X` contained in the tube. A
-somewhere injective `C²` pseudoholomorphic map from a compact connected Riemann surface whose image
-is not the core has an injective point mapped outside `K`. -/
+/-- **Curves other than the core have injective points outside any closed subset of the tube.** Let
+`Φ` be a flat tube whose holonomy has infinite order and let `K` be a closed subset of `X` contained
+in the tube. A somewhere injective `C¹` pseudoholomorphic map from a compact connected Riemann
+surface whose image is not the core has an injective point mapped outside `K`. -/
 theorem exists_isInjectivePoint_apply_notMem [I'.Boundaryless] [IsZLattice ℝ L] [T2Space X]
     (h : IsFlatTube σ J Φ) (hψ : ¬IsOfFinOrder ψ) {K : Set X} (hK : IsClosed K)
     (hKΦ : K ⊆ Φ.target) {u : S → X}
-    (hu : ContMDiff 𝓘(ℝ, ℂ) I' 2 u) (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
+    (hu : ContMDiff 𝓘(ℝ, ℂ) I' 1 u) (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
     (hi : IsSomewhereInjective 𝓘(ℝ, ℂ) I' u) (hr : range u ≠ range (Φ ∘ zeroSection ψ)) :
     ∃ z, IsInjectivePoint 𝓘(ℝ, ℂ) I' u z ∧ u z ∉ K := by
-  -- A map with an injective point is not constant.
-  have hne : ∃ x x', u x ≠ u x' := by
-    by_contra! hc
-    obtain ⟨z, hz⟩ := isSomewhereInjective_iff.1 hi
-    have hd := hz.injective_mfderiv
-    rw [show u = fun _ ↦ u z from funext fun x ↦ hc x z, mfderiv_const] at hd
-    have h₁ : (1 : ℂ) = 0 := hd (a₁ := (1 : ℂ)) (a₂ := (0 : ℂ)) rfl
-    exact one_ne_zero h₁
   obtain ⟨_, ⟨z, rfl⟩, hz⟩ := not_subset.1 fun hKu : range u ⊆ K ↦
-    hr (h.range_eq_of_isPseudoholomorphic hψ hJu hne (hKu.trans hKΦ))
-  exact hi.exists_isInjectivePoint_apply_mem hu hJu hK.isOpen_compl hz
+    hr (h.range_eq_of_isPseudoholomorphic hψ hJu hi.exists_apply_ne (hKu.trans hKΦ))
+  exact hi.exists_isInjectivePoint_apply_mem (hJu.contMDiff_two hu) hJu hK.isOpen_compl hz
 
 end InjectivePoint
 

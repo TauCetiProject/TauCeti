@@ -57,14 +57,6 @@ namespace TauCeti
 
 variable {Λ : AddSubgroup ℂ} {ν a : ℂ → ℂ} {ψ : AddChar Λ Circle}
 
-/-- Multiplication by the sign `(-1) ^ s` is multiplication by the value at `s` of the nontrivial
-character of `ZMod 2`. -/
-private theorem neg_one_uzpow_smul_eq_toCircle_mul (s : ZMod 2) (w : ℂ) :
-    (-1 : ℤˣ) ^ s • w = (ZMod.toCircle s : ℂ) * w := by
-  obtain rfl | rfl : s = 0 ∨ s = 1 := by decide +revert
-  · simp
-  · simp [ZMod.toCircle_one_zmod_two, Units.smul_def]
-
 /-- **Twisted solutions in a quasi-periodic frame.** Let `a` be a nowhere vanishing `C¹` solution of
 `∂bar a + ν a = 0` on `ℂ` with unitary multiplier `ψ` for a full lattice `Λ`. For a sign character
 `χ` of `Λ`, the equation `∂bar v + ν v = 0` has no nonzero `C¹` solution twisted by `χ` if and only
@@ -78,7 +70,7 @@ theorem signTwisted_inf_contDiffCauchyRiemannKernel_eq_bot_iff_of_quasiPeriodic
       ψ ≠ ZMod.toCircle.compAddMonoidHom χ := by
   refine ⟨fun h hψ ↦ ha₀ 0 (congrFun ((Submodule.eq_bot_iff _).1 h a ⟨?_, ?_⟩) 0), fun hψ ↦ ?_⟩
   · refine mem_signTwisted.2 fun γ z ↦ ?_
-    rw [neg_one_uzpow_smul_eq_toCircle_mul, AddSubgroup.coe_subtype, haψ, hψ,
+    rw [ZMod.neg_one_uzpow_smul_eq_toCircle_mul, AddSubgroup.coe_subtype, haψ, hψ,
       AddChar.compAddMonoidHom_apply]
   · exact mem_contDiffCauchyRiemannKernel.2 ⟨mem_cauchyRiemannKernel.2
       ⟨ha.differentiable one_ne_zero, fun z ↦ by simpa using haν z⟩, ha⟩
@@ -99,7 +91,7 @@ theorem signTwisted_inf_contDiffCauchyRiemannKernel_eq_bot_iff_of_quasiPeriodic
   have hwψ (γ : Λ) (z : ℂ) : (a⁻¹ * v) (z + γ) =
       ((ZMod.toCircle.compAddMonoidHom χ * ψ⁻¹) γ : Circle) • (a⁻¹ * v) z := by
     have h := mem_signTwisted.1 hvχ γ z
-    rw [neg_one_uzpow_smul_eq_toCircle_mul, AddSubgroup.coe_subtype] at h
+    rw [ZMod.neg_one_uzpow_smul_eq_toCircle_mul, AddSubgroup.coe_subtype] at h
     rw [mul_apply, AddChar.inv_apply', AddChar.compAddMonoidHom_apply, Circle.smul_def,
       smul_eq_mul, Circle.coe_mul, Circle.coe_inv, Pi.mul_apply, Pi.mul_apply, Pi.inv_apply,
       Pi.inv_apply, h, haψ, mul_inv]
@@ -143,15 +135,22 @@ theorem forall_signTwisted_inf_contDiffCauchyRiemannKernel_eq_bot_iff_of_quasiPe
         AddSubgroup.comap_map_eq_self_of_injective Λ.subtype_injective, AddSubgroup.index_ker]
       have hr : ((ψ.toAddMonoidHom.range : AddSubgroup (Additive Circle)) :
           Set (Additive Circle)).Finite := by
-        refine (Circle.finite_setOf_pow_eq_one hn.ne').subset ?_
+        refine ((Circle.finite_setOf_pow_eq_one hn.ne').preimage
+          Additive.toMul.injective.injOn).subset ?_
         rintro _ ⟨γ, rfl⟩
-        exact DFunLike.congr_fun hψn γ
+        rw [Set.mem_preimage, Set.mem_ofPred_eq, AddChar.toAddMonoidHom_apply, toMul_ofMul,
+          ← pow_apply, hψn, one_apply]
       have : Finite ψ.toAddMonoidHom.range := hr.to_subtype
       exact Nat.card_pos.ne'
     refine (key K hK hK₀ 0).1 (hN K hK hK₀ 0) ?_
     refine DFunLike.ext _ _ ?_
     rintro ⟨_, γ, hγ, rfl⟩
-    exact (show ψ γ = 1 from hγ).trans (by simp)
+    have hγ' : ψ γ = 1 := by
+      simpa only [SetLike.mem_coe, AddMonoidHom.mem_ker, AddChar.toAddMonoidHom_apply,
+        ofMul_eq_zero] using hγ
+    simp only [AddChar.compAddMonoidHom_apply, zero_apply, AddChar.map_zero_eq_one]
+    refine (congrArg ψ (Subtype.ext ?_)).trans hγ'
+    simp
   · refine isOfFinOrder_iff_pow_eq_one.2 ⟨Λ'.relIndex Λ * 2, by positivity, ?_⟩
     ext γ
     have hγ : Λ'.relIndex Λ • γ ∈ Λ'.addSubgroupOf Λ := AddSubgroup.nsmul_index_mem _ γ

@@ -28,9 +28,9 @@ curve of the count lies in the tube.
 
 ## Main results
 
-* `TauCeti.IsFlatTube.embeddedTorusLabel_range_zeroSection`: the core of a flat tube of nontrivial
-  holonomy has label `(+, 0)`.
-* `TauCeti.IsFlatTube.embeddedTorusWeight_range_zeroSection`: it has weight `1` in every
+* `TauCeti.IsFlatTube.embeddedTorusLabel_range_comp_zeroSection`: the core of a flat tube of
+  nontrivial holonomy has label `(+, 0)`.
+* `TauCeti.IsFlatTube.embeddedTorusWeight_range_comp_zeroSection`: it has weight `1` in every
   multiplicity.
 * `TauCeti.NormallyFramedTorus.exists_compatible_forall_embeddedTorusWeight_eq_one`:
   every square-zero torus has these properties after a change of `J` near it.
@@ -64,15 +64,16 @@ variable {L : Submodule ℤ ℂ} [DiscreteTopology L] [IsZLattice ℝ L] {ψ : A
   {Φ : PartialDiffeomorph 𝓘(ℝ, ℂ × ℂ) I' (FlatLine ψ) X ∞}
 
 /-- **The core of a flat tube of nontrivial holonomy has label `(+, 0)`.** -/
-theorem embeddedTorusLabel_range_zeroSection (h : IsFlatTube σ J Φ) (hψ : ψ ≠ 1) :
+theorem embeddedTorusLabel_range_comp_zeroSection (h : IsFlatTube σ J Φ) (hψ : ψ ≠ 1) :
     embeddedTorusLabel J hW (range (Φ ∘ zeroSection ψ)) = (1, 0) := by
   obtain ⟨T, -, -, hr⟩ := h.exists_normallyFramedTorus hW
   rw [← hr, embeddedTorusLabel_range, h.label_eq_one_zero hψ hr]
 
 /-- **The core of a flat tube of nontrivial holonomy has weight `1` in every multiplicity.** -/
-theorem embeddedTorusWeight_range_zeroSection (h : IsFlatTube σ J Φ) (hψ : ψ ≠ 1) (m : ℕ) :
+theorem embeddedTorusWeight_range_comp_zeroSection (h : IsFlatTube σ J Φ) (hψ : ψ ≠ 1)
+    (m : ℕ) :
     embeddedTorusWeight J hW (range (Φ ∘ zeroSection ψ)) m = 1 := by
-  rw [embeddedTorusWeight_def, h.embeddedTorusLabel_range_zeroSection hψ]
+  rw [embeddedTorusWeight_def, h.embeddedTorusLabel_range_comp_zeroSection hψ]
   simp
 
 end IsFlatTube
@@ -106,8 +107,8 @@ theorem NormallyFramedTorus.exists_compatible_forall_embeddedTorusWeight_eq_one
   have hψ₁ : ψ ≠ 1 := fun h ↦ hψ (h ▸ .one)
   obtain ⟨T', -, -, hT'⟩ := hΦ.exists_normallyFramedTorus hW
   refine ⟨J', hJ', hJJ', ⟨T', hT'.trans hr, (hΦ.isNondegenerateOnCovers_iff hT').2 hψ⟩,
-    hr ▸ hΦ.embeddedTorusLabel_range_zeroSection hψ₁,
-    hr ▸ hΦ.embeddedTorusWeight_range_zeroSection hψ₁, Φ.target, Φ.open_target, ?_, hΦV,
+    hr ▸ hΦ.embeddedTorusLabel_range_comp_zeroSection hψ₁,
+    hr ▸ hΦ.embeddedTorusWeight_range_comp_zeroSection hψ₁, Φ.target, Φ.open_target, ?_, hΦV,
     fun S _ _ _ _ _ _ u hu hne hU ↦ (hΦ.range_eq_of_isPseudoholomorphic hψ hu hne hU).trans hr⟩
   rw [← hr]
   rintro _ ⟨q, rfl⟩

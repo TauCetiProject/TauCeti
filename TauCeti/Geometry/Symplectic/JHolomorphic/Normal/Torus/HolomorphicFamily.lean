@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Label
+import Mathlib.Analysis.Complex.Conformal
 import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Trivial.Pullback
 import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.NormalCoordinate
 
@@ -96,31 +97,21 @@ private theorem conjWirtingerDeriv_fderiv_inr_add_add_eq_zero {G : ℂ × ℂ �
   simp [hsymm (0, s)] at h ⊢
   linear_combination -h
 
-/-- If the derivative of `G` in the second variable along `w = 0` is complex linear, it is
-multiplication by its value at `1`. -/
-private theorem fderiv_inr_eq_mul {G : ℂ × ℂ → ℂ} {z : ℂ}
-    (hI : ∀ s, fderiv ℝ G (z, 0) (0, I * s) = I * fderiv ℝ G (z, 0) (0, s)) (c : ℂ) :
-    fderiv ℝ G (z, 0) (0, c) = c * fderiv ℝ G (z, 0) (0, 1) := by
-  have h : ((0, c) : ℂ × ℂ) = c.re • (0, 1) + c.im • (0, I * 1) := by
-    ext <;> simp
-  rw [h, map_add, map_smul, map_smul, hI, real_smul, real_smul, ← mul_assoc, ← add_mul,
-    re_add_im]
-
 /-- When the derivative of `G` in the second variable is moreover complex linear and nonzero, the
 antilinear coefficient vanishes: the equation holds for `s = 1` and for `s = I`. -/
 private theorem eq_zero_of_isLittleO_of_fderiv_inr {G : ℂ × ℂ → ℂ} {ν μ : ℂ → ℂ}
     (hG : ∀ z, ContDiffAt ℝ ∞ G (z, 0)) (hG₀ : ∀ z, G (z, 0) = 0)
     (ho : ∀ z, (fun p : ℂ × ℂ ↦ conjWirtingerDeriv G p (1, 0) + (ν z * G p + μ z * conj (G p)))
       =o[𝓝 (z, 0)] G)
-    (hI : ∀ z s, fderiv ℝ G (z, 0) (0, I * s) = I * fderiv ℝ G (z, 0) (0, s))
+    (hc : ∀ z c, fderiv ℝ G (z, 0) (0, c) = c * fderiv ℝ G (z, 0) (0, 1))
     (h₀ : ∀ z, fderiv ℝ G (z, 0) (0, 1) ≠ 0) (z : ℂ) : μ z = 0 := by
   set a : ℂ → ℂ := fun w ↦ fderiv ℝ G (w, 0) (0, 1)
   have h₁ : conjWirtingerDeriv a z 1 + ν z * a z + μ z * conj (a z) = 0 :=
     conjWirtingerDeriv_fderiv_inr_add_add_eq_zero (hG z) (hG₀ z) (ho z)
   have h₂ := conjWirtingerDeriv_fderiv_inr_add_add_eq_zero (s := I) (hG z) (hG₀ z) (ho z)
   have ha : (fun w ↦ fderiv ℝ G (w, 0) (0, I)) = fun w ↦ I * a w :=
-    funext fun w ↦ fderiv_inr_eq_mul (hI w) I
-  rw [ha, conjWirtingerDeriv_const_mul, fderiv_inr_eq_mul (hI z) I, map_mul, conj_I,
+    funext fun w ↦ hc w I
+  rw [ha, conjWirtingerDeriv_const_mul, hc z I, map_mul, conj_I,
     smul_apply, smul_eq_mul] at h₂
   have h₃ : μ z * conj (a z) = 0 := by
     linear_combination (1 / 2 : ℂ) * h₁ + (I / 2) * h₂ +
@@ -131,7 +122,7 @@ private theorem eq_zero_of_isLittleO_of_fderiv_inr {G : ℂ × ℂ → ℂ} {ν 
 /-- An identity `G (z + γ, s) = G (z, c s)` multiplies the derivative in `s` at `0` by `c`. -/
 private theorem fderiv_inr_add_eq_mul {G : ℂ × ℂ → ℂ} {γ c : ℂ}
     (hG : ∀ z, DifferentiableAt ℝ G (z, 0))
-    (hI : ∀ z s, fderiv ℝ G (z, 0) (0, I * s) = I * fderiv ℝ G (z, 0) (0, s))
+    (hl : ∀ z c, fderiv ℝ G (z, 0) (0, c) = c * fderiv ℝ G (z, 0) (0, 1))
     (hc : ∀ z s, G (z + γ, s) = G (z, c * s)) (z : ℂ) :
     fderiv ℝ G (z + γ, 0) (0, 1) = c * fderiv ℝ G (z, 0) (0, 1) := by
   have hline (w b : ℂ) : HasFDerivAt (fun s ↦ G (w, b * s))
@@ -146,7 +137,7 @@ private theorem fderiv_inr_add_eq_mul {G : ℂ × ℂ → ℂ} {γ c : ℂ}
   have h' := DFunLike.congr_fun h 1
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply, zero_apply,
     ContinuousLinearMap.mul_apply', mul_one] at h'
-  exact h'.trans (fderiv_inr_eq_mul (hI z) c)
+  exact h'.trans (hl z c)
 
 variable {W H' X : Type*}
   [NormedAddCommGroup W] [NormedSpace ℝ W] [FiniteDimensional ℝ W]
@@ -185,12 +176,11 @@ private theorem mvfderiv_apply_of_normalClass_eq {N : X → ℂ} {x : ℂ ⧸ T.
       (mvfderiv I' N p v = 0 →
         ∃ u : ℂ, (mfderiv 𝓘(ℝ, ℂ) I' T.toSmoothEmbedding x u : W) = v) := by
   subst hp
-  refine ⟨(T.normalFraming x).injective ?_, fun h ↦ ?_⟩
-  · rw [normalFraming_I_mul, ← hNc, ← hNc, SmoothEmbedding.normalComplexStructureAt_normalClass]
-  · have h' := hNc v
-    rw [h, map_zero, Manifold.IsImmersion.normalClass_eq_zero_iff,
-      Manifold.IsImmersion.mem_tangentRange_iff] at h'
-    exact h'
+  refine ⟨mvfderiv_J_apply_of_normalClass_eq hNc v, fun h ↦ ?_⟩
+  have h' := hNc v
+  rw [h, map_zero, Manifold.IsImmersion.normalClass_eq_zero_iff,
+    Manifold.IsImmersion.mem_tangentRange_iff] at h'
+  exact h'
 
 /-- The derivative of the family along its zero slice is the derivative of the torus. -/
 private theorem mfderiv_apply_inl (hO : IsOpen O) (hO₀ : ∀ z, (z, 0) ∈ O)
@@ -260,8 +250,7 @@ theorem exists_quasiPeriodic_frame_of_holomorphic_family (T : NormallyFramedToru
       mvfderiv I' N (F (z, 0)) (mfderiv 𝓘(ℝ, ℂ × ℂ) I' F (z, 0) v) := by
     refine Eq.trans ?_ (mvfderiv_comp_apply _ (hNd (hFU z))
       ((hFs z).mdifferentiableAt (by simp)) _)
-    rw [mvfderiv_eq_fderiv]
-    rfl
+    exact (mvfderiv_eq_fderiv_apply _ _ _).symm
   -- The curves of the family solve the equation of the normal operator to first order.
   have hoG (z : ℂ) : (fun p : ℂ × ℂ ↦ conjWirtingerDeriv G p (1, 0) +
       (torusLinearCoeff T.normalOperator z * G p + torusConjCoeff T.normalOperator z * conj (G p)))
@@ -272,18 +261,22 @@ theorem exists_quasiPeriodic_frame_of_holomorphic_family (T : NormallyFramedToru
     simp only [Function.comp_apply, hGdef]
     rw [← dbarFunction_ofComplexManifold_self_apply, dbarFunction_comp_of_isPseudoholomorphicAt
       (hFJ p hpO) (hNd hp)]
-    rfl
+    exact congrArg (· + _) (ContinuousLinearMap.comp_apply _ _ _).symm
   have hI (z s : ℂ) : fderiv ℝ G (z, 0) (0, I * s) = I * fderiv ℝ G (z, 0) (0, s) := by
     rw [hdG, hdG, ← (mvfderiv_apply_of_normalClass_eq (hNc z) (hFT z) _).1]
     exact congrArg (mvfderiv I' N (F (z, 0))) (mfderiv_apply_inr_I_mul (hFJ _ (hO₀ z)) s)
+  -- So the derivative of `G` in `s` is complex linear.
+  have hl (z c : ℂ) : fderiv ℝ G (z, 0) (0, c) = c * fderiv ℝ G (z, 0) (0, 1) := by
+    simpa using real_linearMap_map_smul_complex
+      (ℓ := (fderiv ℝ G (z, 0)).toLinearMap ∘ₗ LinearMap.inr ℝ ℂ ℂ) (by simpa using hI z 1) c 1
   -- A tangent vector of the torus is not the image of the vertical vector `(0, 1)`.
   have h₀ (z : ℂ) : fderiv ℝ G (z, 0) (0, 1) ≠ 0 := fun h ↦ by
     obtain ⟨u, hu⟩ := (mvfderiv_apply_of_normalClass_eq (hNc z) (hFT z) _).2
       ((hdG z (0, 1)).symm.trans h)
     simpa using congrArg Prod.snd (hFi z ((mfderiv_apply_inl hO hO₀ hF hFT z u).trans hu))
-  have hμ := eq_zero_of_isLittleO_of_fderiv_inr hG hG₀ hoG hI h₀
+  have hμ := eq_zero_of_isLittleO_of_fderiv_inr hG hG₀ hoG hl h₀
   refine ⟨fun x ↦ ?_, fun z ↦ fderiv ℝ G (z, 0) (0, 1), contDiff_iff_contDiffAt.2 fun z ↦ ?_, h₀,
-    fun z ↦ ?_, fun γ c hc ↦ fderiv_inr_add_eq_mul (fun z ↦ (hG z).differentiableAt (by simp)) hI
+    fun z ↦ ?_, fun γ c hc ↦ fderiv_inr_add_eq_mul (fun z ↦ (hG z).differentiableAt (by simp)) hl
       fun z s ↦ congrArg N (hc z s)⟩
   · obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective x
     exact hμ z

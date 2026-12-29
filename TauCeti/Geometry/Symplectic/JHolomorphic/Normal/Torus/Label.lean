@@ -42,6 +42,8 @@ label must not depend on these choices. This file proves that it depends only on
 
 * `TauCeti.NormallyFramedTorus J hW`: an embedded `J`-holomorphic torus `ℂ ⧸ Λ → X` with a smooth
   frame of its normal line, in a four-manifold.
+* `TauCeti.NormallyFramedTorus.ofField`: the framed torus of a `J`-holomorphic embedding with a
+  nowhere tangent smooth vector field along it.
 * `TauCeti.NormallyFramedTorus.twistSign`: its twisted determinant signs.
 * `TauCeti.NormallyFramedTorus.label`: its label `(σ, i)`.
 
@@ -127,6 +129,71 @@ theorem mapsTo_tangentRange (T : NormallyFramedTorus J hW) (x : ℂ ⧸ T.lattic
       (T.toSmoothEmbedding.isImmersion.tangentRange x (by simp)) :=
   SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt (by simp)
     (T.isPseudoholomorphic.isPseudoholomorphicAt x)
+
+section OfField
+
+variable {Λ : AddSubgroup ℂ} [DiscreteTopology Λ] [IsZLattice ℝ Λ.toIntSubmodule]
+  (f : SmoothEmbedding 𝓘(ℝ, ℂ) I' ∞ (ℂ ⧸ Λ) X)
+  (hf : IsPseudoholomorphic (ofComplexManifold ℂ (ℂ ⧸ Λ)) J f)
+  (v : ∀ x, TangentSpace I' (f x))
+  (hv : ContMDiff 𝓘(ℝ, ℂ) I'.tangent ∞ fun x ↦ (⟨f x, v x⟩ : TangentBundle I' X))
+  (hv₀ : ∀ x, v x ∉ f.isImmersion.tangentRange x (by simp))
+
+/-- **Framing by a transverse field.** A `J`-holomorphic embedding `f` of `ℂ ⧸ Λ`, with a smooth
+vector field `v` along `f` that is nowhere tangent to `f`, is a framed torus, framed by the class of
+`v` in the normal line. The definition is exposed because the type of the frame of a framed torus
+depends on its lattice and its embedding, so that statements about the frame of `ofField` need
+these two fields to unfold. -/
+@[expose] def ofField : NormallyFramedTorus J hW where
+  lattice := Λ
+  toSmoothEmbedding := f
+  isPseudoholomorphic := hf
+  frame x :=
+    letI := f.normalSpaceFiberBundle (n := ∞) (P := ℂ) _ _
+    letI := f.normalSpaceVectorBundle (n := ∞) (P := ℂ) _ _
+    ((f.normalComplexStructure (P := ℂ) _ J _ fun x ↦
+      SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt (by simp)
+        (hf.isPseudoholomorphicAt x)).fiberEquiv x).symm
+          (f.isImmersion.normalClass x (by simp) (v x))
+  frame_ne_zero x := by
+    refine (map_eq_zero_iff _ (ContinuousLinearEquiv.injective _)).not.2 fun h ↦ hv₀ x ?_
+    exact (f.isImmersion.normalClass_eq_zero_iff x (by simp) _).1 h
+  contMDiff_frame := by
+    let := f.normalSpaceFiberBundle (n := ∞) (P := ℂ) (by simp) (by simp [hW])
+    let := f.normalSpaceVectorBundle (n := ∞) (P := ℂ) (by simp) (by simp [hW])
+    exact Bundle.ContinuousComplexStructure.contMDiff_section_fiberEquiv_symm ℂ _
+      (f.contMDiff_normalComplexStructure (m := ∞) _ J (by simp) _ _)
+      (f.contMDiff_normalClass_section (by simp) (m := ∞) (by simp) (by simp [hW]) v hv)
+
+/-- The framed torus `ofField f hf v hv hv₀` is uniformized by the lattice of `f`. -/
+@[simp]
+theorem ofField_lattice : (ofField (hW := hW) f hf v hv hv₀).lattice = Λ :=
+  (rfl)
+
+/-- The framed torus `ofField f hf v hv hv₀` is parametrized by `f`. -/
+@[simp]
+theorem ofField_toSmoothEmbedding_mk (z : ℂ) :
+    (ofField (hW := hW) f hf v hv hv₀).toSmoothEmbedding z = f z :=
+  (rfl)
+
+/-- The image of the framed torus `ofField f hf v hv hv₀` is that of `f`. -/
+@[simp]
+theorem range_ofField_toSmoothEmbedding :
+    range (ofField (hW := hW) f hf v hv hv₀).toSmoothEmbedding = range f :=
+  (rfl)
+
+/-- The frame of `ofField f hf v hv hv₀` at `x` is the class of `v x` in the normal line. -/
+theorem ofField_frame (x : ℂ ⧸ Λ) :
+    letI := f.normalSpaceFiberBundle (n := ∞) (P := ℂ) (by simp) (by simp [hW])
+    letI := f.normalSpaceVectorBundle (n := ∞) (P := ℂ) (by simp) (by simp [hW])
+    (ofField (hW := hW) f hf v hv hv₀).frame x =
+      ((f.normalComplexStructure (P := ℂ) (by simp) J (by simp [hW]) fun x ↦
+        SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt (by simp)
+          (hf.isPseudoholomorphicAt x)).fiberEquiv x).symm
+            (f.isImmersion.normalClass x (by simp) (v x)) :=
+  (rfl)
+
+end OfField
 
 variable [I'.Boundaryless] [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
   (T : NormallyFramedTorus J hW)
