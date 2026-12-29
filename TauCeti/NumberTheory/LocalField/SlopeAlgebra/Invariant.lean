@@ -136,9 +136,8 @@ division algebra over `K` is isomorphic to `D_q` for exactly one `q` with `0 ≤
 theorem existsUnique_nonempty_algEquiv {ϖ : Kˣ} (hϖ : IsUniformizer K ϖ) (D : Type)
     [DivisionRing D] [Algebra K D] [Algebra.IsCentral K D] [FiniteDimensional K D] :
     ∃! q : ℚ, q ∈ Set.Ico 0 1 ∧ Nonempty (D ≃ₐ[K] SlopeAlgebra ϖ q) := by
-  obtain ⟨q, hq, hqD⟩ := AddCircle.coe_image_Ico_eq (1 : ℚ) 0 ▸
-    Set.mem_univ (invMap K (brauerGroupEquivBr K (.ofMul (BrauerGroup.mk (CSA.of K D)))))
-  rw [zero_add] at hq
+  obtain ⟨q, hq, hqD⟩ :=
+    AddCircle.eq_coe_Ico (invMap K (brauerGroupEquivBr K (.ofMul (BrauerGroup.mk (CSA.of K D)))))
   have e : Nonempty (D ≃ₐ[K] SlopeAlgebra ϖ q) := by
     refine (CSA.nonempty_algEquiv_iff_deg_eq_and_invMap_eq
       (A := CSA.of K D) (B := CSA.of K (SlopeAlgebra ϖ q))).2
@@ -153,7 +152,7 @@ theorem existsUnique_nonempty_algEquiv {ϖ : Kˣ} (hϖ : IsUniformizer K ϖ) (D 
 section BaseChange
 
 variable (L : Type) [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
-  [Algebra K L] [ValuativeExtension K L] [Algebra.IsSeparable K L]
+  [Algebra K L] [Algebra.IsSeparable K L]
 
 /-- **The invariant of `L ⊗ D_q` is `[L : K] q`** mod `ℤ`, for a finite separable extension `L/K` of
 nonarchimedean local fields and a uniformizer `ϖ` of `K`. -/

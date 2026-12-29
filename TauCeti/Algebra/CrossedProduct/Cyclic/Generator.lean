@@ -239,12 +239,9 @@ generator of `(L/K, g, b⁻¹)`. -/
 theorem cyclicOpEquiv_symm_op_cyclicGenerator :
     (cyclicOpEquiv hg b).symm (.op (cyclicGenerator hg b)) =
       ↑(isUnit_cyclicGenerator hg b⁻¹).unit⁻¹ := by
-  by_cases h : g = 1
-  · have hu : (isUnit_cyclicGenerator hg b⁻¹).unit = Units.map (algebraMap K _).toMonoidHom b⁻¹ :=
-      Units.ext (cyclicGenerator_of_eq_one hg b⁻¹ h)
-    rw [cyclicGenerator_of_eq_one hg b h, hu, AlgEquiv.symm_apply_eq]
-    simp
-  · simp [cyclicGenerator_of_ne_one hg _ h, cyclicOpEquiv]
+  apply Units.eq_inv_of_mul_eq_one_left
+  apply (cyclicOpEquiv hg b).injective
+  simp [← MulOpposite.op_mul]
 
 end Op
 
