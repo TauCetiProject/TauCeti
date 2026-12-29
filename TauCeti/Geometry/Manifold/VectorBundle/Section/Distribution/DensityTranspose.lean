@@ -312,8 +312,8 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
   [ChartedSpace H M] [IsManifold I ∞ M]
   {E' H' : Type*} [NormedAddCommGroup E'] [InnerProductSpace ℝ E'] [FiniteDimensional ℝ E']
-  [MeasurableSpace E'] [BorelSpace E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
-  [J.Boundaryless] {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J ∞ N]
+  [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [J.Boundaryless] {N : Type*}
+  [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J ∞ N]
   [T2Space N] [SigmaCompactSpace N]
   {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
   {W : N → Type*} [∀ y, AddCommGroup (W y)] [∀ y, Module ℝ (W y)] [∀ y, TopologicalSpace (W y)]
@@ -332,11 +332,8 @@ the dual-density test `φ` does not vanish, for every test `t`, then `B₁ φ = 
 theorem IsDensityTranspose.apply_congr {A₁ A₂ : BundleTest J F' W →L[ℝ] BundleTest I F V}
     (h₁ : A₁.IsDensityTranspose B₁) (h₂ : A₂.IsDensityTranspose B₂) {φ : DualDensityTest I M F V}
     (h : ∀ t x, φ x ≠ 0 → A₁ t x = A₂ t x) : B₁ φ = B₂ φ := by
-  refine BundleTest.ofSectionApplyCLM_injective (ext fun t ↦ ?_)
-  rw [BundleTest.ofSectionApplyCLM_apply, BundleTest.ofSectionApplyCLM_apply,
-    BundleDistribution.ofSection_apply (t.contMDiff.continuous.locallyIntegrableSection _),
-    BundleDistribution.ofSection_apply (t.contMDiff.continuous.locallyIntegrableSection _),
-    h₁, h₂]
+  refine BundleTest.ext_integralDensity fun t ↦ ?_
+  rw [h₁, h₂]
   congr 1
   funext x
   by_cases hx : φ x = 0
@@ -385,17 +382,14 @@ theorem extendBundleDistributionCLM_id :
 
 section AddSub
 
-omit [MeasurableSpace E'] [BorelSpace E']
-
 variable {A' : BundleTest J F' W →L[ℝ] BundleTest I F V}
 
 /-- **The density transpose of a difference** of operators with density transposes is the
 difference of their density transposes. -/
 theorem densityTranspose_sub (hA : ∃ B, A.IsDensityTranspose B)
     (hA' : ∃ B, A'.IsDensityTranspose B) :
-    (A - A').densityTranspose = A.densityTranspose - A'.densityTranspose := by
-  borelize E'
-  exact (hA.choose_spec.isDensityTranspose_densityTranspose.sub
+    (A - A').densityTranspose = A.densityTranspose - A'.densityTranspose :=
+  (hA.choose_spec.isDensityTranspose_densityTranspose.sub
     hA'.choose_spec.isDensityTranspose_densityTranspose).densityTranspose_eq
 
 /-- **The action on distributional sections of a difference** is the difference of the actions,
@@ -411,9 +405,8 @@ theorem extendBundleDistributionCLM_sub (hA : ∃ B, A.IsDensityTranspose B)
 density transposes. -/
 theorem densityTranspose_add (hA : ∃ B, A.IsDensityTranspose B)
     (hA' : ∃ B, A'.IsDensityTranspose B) :
-    (A + A').densityTranspose = A.densityTranspose + A'.densityTranspose := by
-  borelize E'
-  exact (hA.choose_spec.isDensityTranspose_densityTranspose.add
+    (A + A').densityTranspose = A.densityTranspose + A'.densityTranspose :=
+  (hA.choose_spec.isDensityTranspose_densityTranspose.add
     hA'.choose_spec.isDensityTranspose_densityTranspose).densityTranspose_eq
 
 /-- **The action on distributional sections of a sum** is the sum of the actions, when both

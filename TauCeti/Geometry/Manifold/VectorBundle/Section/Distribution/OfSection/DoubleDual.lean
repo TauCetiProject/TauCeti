@@ -33,7 +33,8 @@ On continuous sections `ofSection` is injective
 (`TauCeti.BundleDistribution.ofSection_injective_of_continuous`). Applied to the dual-density
 bundle, this says that a dual-density test `φ` is determined by its pairings `u ↦ ∫ φ (u)` with the
 bundle tests (`TauCeti.BundleTest.ofSectionApplyCLM_injective`), that is by the integrals
-`∫ φ (u)` (`TauCeti.BundleTest.ext_integralDensity`).
+`∫ φ (u)` (`TauCeti.BundleTest.ext_integralDensity`). The map that sends `φ` to all its pairings is
+the injective continuous linear map `TauCeti.BundleTest.ofSectionPairingCLM`.
 
 The same holds for smooth sections `σ` of `Hom(V, |Λ|)` without compact support: the integrals
 `∫ σ (u)` with the bundle tests `u` supported in an open set determine `σ` there
@@ -90,6 +91,24 @@ theorem BundleTest.ofSectionApplyCLM_apply (φ : DualDensityTest I M F V) (u : B
     BundleTest.ofSectionApplyCLM φ u = BundleDistribution.ofSection I F (⇑u) φ :=
   (BundleDistribution.ofSection_apply_eq_ofSection_doubleDualEquiv_symm u φ).symm
 
+/-- **The pairings of a dual-density test with all bundle tests**, as a continuous linear map: it
+sends `φ` to the function `u ↦ ∫ φ (u)`, for the topology of pointwise convergence. It is injective
+(`TauCeti.BundleTest.ofSectionPairingCLM_injective`), so it separates the dual-density tests, as the
+closed graph theorem for maps into them asks. -/
+def BundleTest.ofSectionPairingCLM : DualDensityTest I M F V →L[ℝ] (BundleTest I F V → ℝ) where
+  toFun φ u := BundleDistribution.ofSection I F (⇑u) φ
+  map_add' φ ψ := funext fun _ ↦ map_add _ φ ψ
+  map_smul' c φ := funext fun _ ↦ map_smul _ c φ
+  cont := continuous_pi fun u ↦ (BundleDistribution.ofSection I F (⇑u)).continuous
+
+omit [FiniteDimensional ℝ F] in
+/-- The value of `TauCeti.BundleTest.ofSectionPairingCLM φ` at a bundle test `u` is the
+distributional section of `u` evaluated on `φ`. -/
+@[simp]
+theorem BundleTest.ofSectionPairingCLM_apply (φ : DualDensityTest I M F V) (u : BundleTest I F V) :
+    BundleTest.ofSectionPairingCLM φ u = BundleDistribution.ofSection I F (⇑u) φ :=
+  (rfl)
+
 end
 
 variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -122,6 +141,13 @@ theorem BundleTest.ofSectionApplyCLM_injective :
     rwa [key, key, ContinuousLinearEquiv.symm_apply_apply] at hχ
   exact BundleTest.ext fun x ↦ congrFun (BundleDistribution.ofSection_injective_of_continuous
     φ.contMDiff.continuous ψ.contMDiff.continuous h') x
+
+/-- A dual-density test is determined by the function `u ↦ ∫ φ (u)` on the bundle tests. -/
+theorem BundleTest.ofSectionPairingCLM_injective :
+    Function.Injective (BundleTest.ofSectionPairingCLM (I := I) (F := F) (V := V)) := fun φ ψ h ↦
+  BundleTest.ofSectionApplyCLM_injective <| ContinuousLinearMap.ext fun u ↦ by
+    rw [BundleTest.ofSectionApplyCLM_apply, BundleTest.ofSectionApplyCLM_apply,
+      ← BundleTest.ofSectionPairingCLM_apply, ← BundleTest.ofSectionPairingCLM_apply, h]
 
 /-! ### Smooth sections of `Hom(V, |Λ|)` determined by their pairings -/
 

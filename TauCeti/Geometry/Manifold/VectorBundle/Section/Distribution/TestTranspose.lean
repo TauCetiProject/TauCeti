@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.CompactSupport
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.DensityTranspose
+import TauCeti.Geometry.Manifold.DifferentialOperator.Transpose.Density.Basic
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Frechet
 
@@ -146,12 +147,13 @@ theorem _root_.ContinuousLinearMap.IsDensityTranspose.exists_isTestDensityTransp
     {S : DualDensityTest I M F V →L[ℝ] DualDensityTest J N F' W} (h : R.IsDensityTranspose S)
     (hA : ∀ t x, A t x = R t x) :
     ∃ B, A.IsTestDensityTranspose B ∧ ∀ φ y, B φ y = S φ y :=
-  ⟨(ContMDiffSection.compactlySupported J (F' →L[ℝ] ℝ) ∞
-      fun y ↦ W y →L[ℝ] DensityBundle J N y).subtype ∘ₗ
-      (BundleTest.ofCompactlySupported J (F' →L[ℝ] ℝ) _).symm.toLinearMap ∘ₗ S.toLinearMap,
+  ⟨{ toFun φ := BundleTest.toSection ℝ J (F' →L[ℝ] ℝ) (fun y ↦ W y →L[ℝ] DensityBundle J N y) (S φ)
+     map_add' φ ψ := by rw [map_add, map_add]
+     map_smul' c φ := ContMDiffSection.ext fun y ↦ by simp },
     fun φ t ↦ by
-      simp only [hA]
-      exact ContinuousLinearMap.isDensityTranspose_iff.1 h φ t, fun _ _ ↦ rfl⟩
+      simp only [LinearMap.coe_mk, AddHom.coe_mk, BundleTest.toSection_apply, hA]
+      exact ContinuousLinearMap.isDensityTranspose_iff.1 h φ t,
+    fun φ y ↦ BundleTest.toSection_apply (S φ) y⟩
 
 section Comp
 
@@ -175,6 +177,71 @@ theorem IsTestDensityTranspose.comp_left (hA : A.IsTestDensityTranspose B)
 
 end Comp
 
+/-! ### Linearity -/
+
+/-- Pairing the smooth sections of `Hom(W, |Λ|)` with a fixed test, as a linear map. -/
+private def integralDensityPairing (t : BundleTest J F' W) :
+    Cₛ^∞⟮J; F' →L[ℝ] ℝ, fun y ↦ W y →L[ℝ] DensityBundle J N y⟯ →ₗ[ℝ] ℝ where
+  toFun σ := integralDensity fun y ↦ σ y (t y)
+  map_add' σ τ := by
+    have h (σ : Cₛ^∞⟮J; F' →L[ℝ] ℝ, fun y ↦ W y →L[ℝ] DensityBundle J N y⟯) :
+        IntegrableDensity fun y ↦ σ y (t y) := by
+      simpa only [BundleTest.toSection_apply] using
+        (BundleTest.toSection ℝ J F' W t).integrableDensity_apply_apply σ
+          (.inl (BundleTest.mem_range_toSection.1 (LinearMap.mem_range_self _ t)))
+    rw [← integralDensity_add (h σ) (h τ)]
+    exact congrArg integralDensity (funext fun y ↦ by simp)
+  map_smul' c σ := by
+    rw [RingHom.id_apply, smul_eq_mul, ← integralDensity_smul]
+    exact congrArg integralDensity (funext fun y ↦ by simp)
+
+private theorem integralDensityPairing_apply (t : BundleTest J F' W)
+    (σ : Cₛ^∞⟮J; F' →L[ℝ] ℝ, fun y ↦ W y →L[ℝ] DensityBundle J N y⟯) :
+    integralDensityPairing t σ = integralDensity fun y ↦ σ y (t y) :=
+  rfl
+
+/-- A real multiple `c • B` of a density transpose `B` of `A` is a density transpose of `c • A`. -/
+theorem IsTestDensityTranspose.smul (h : A.IsTestDensityTranspose B) (c : ℝ) :
+    (c • A).IsTestDensityTranspose (c • B) := fun φ t ↦ by
+  have hl : (fun y ↦ (c • B) φ y (t y)) = c • fun y ↦ B φ y (t y) := by
+    ext1 y; simp
+  have hr : (fun x ↦ φ x ((c • A) t x)) = c • fun x ↦ φ x (A t x) := by
+    ext1 x; simp
+  rw [hl, hr, integralDensity_smul, integralDensity_smul, h φ t]
+
+/-- **Density transposition is compatible with sums.** If `B` is a density transpose of `A` and `B'`
+one of `A'`, then `B + B'` is a density transpose of `A + A'`. -/
+theorem IsTestDensityTranspose.add {A' : BundleTest J F' W →ₗ[ℝ] Cₛ^∞⟮I; F, V⟯}
+    {B' : DualDensityTest I M F V →ₗ[ℝ]
+      Cₛ^∞⟮J; F' →L[ℝ] ℝ, fun y ↦ W y →L[ℝ] DensityBundle J N y⟯}
+    (h : A.IsTestDensityTranspose B) (h' : A'.IsTestDensityTranspose B') :
+    (A + A').IsTestDensityTranspose (B + B') := fun φ t ↦ by
+  have hφ (s : Cₛ^∞⟮I; F, V⟯) : IntegrableDensity fun x ↦ φ x (s x) := by
+    simpa only [BundleTest.toSection_apply] using s.integrableDensity_apply_apply
+      (BundleTest.toSection ℝ I (F →L[ℝ] ℝ) (fun x ↦ V x →L[ℝ] DensityBundle I M x) φ)
+      (.inr (BundleTest.mem_range_toSection.1 (LinearMap.mem_range_self _ φ)))
+  have hr : (fun x ↦ φ x ((A + A') t x)) = (fun x ↦ φ x (A t x)) + fun x ↦ φ x (A' t x) := by
+    ext1 x; simp
+  rw [← integralDensityPairing_apply, LinearMap.add_apply, map_add, integralDensityPairing_apply,
+    integralDensityPairing_apply, h φ t, h' φ t, hr, integralDensity_add (hφ _) (hφ _)]
+
+/-! ### The cut off transpose -/
+
+variable (A) in
+/-- The linear map `φ ↦ g Aᵗ φ` between the dual-density tests. -/
+private def cutoffAux (g : C^∞⟮J, N; 𝓘(ℝ, ℝ), ℝ⟯) (hg : HasCompactSupport g) :
+    DualDensityTest I M F V →ₗ[ℝ] DualDensityTest J N F' W where
+  toFun φ := BundleTest.cutoff (F' →L[ℝ] ℝ) (fun y ↦ W y →L[ℝ] DensityBundle J N y) g hg
+    (A.testDensityTranspose φ)
+  map_add' φ ψ := BundleTest.ext fun y ↦ by simp
+  map_smul' c φ := BundleTest.ext fun y ↦ by simp [smul_comm c (g y)]
+
+private theorem cutoffAux_apply (g : C^∞⟮J, N; 𝓘(ℝ, ℝ), ℝ⟯) (hg : HasCompactSupport g)
+    (φ : DualDensityTest I M F V) :
+    cutoffAux A g hg φ = BundleTest.cutoff (F' →L[ℝ] ℝ) (fun y ↦ W y →L[ℝ] DensityBundle J N y) g hg
+      (A.testDensityTranspose φ) :=
+  rfl
+
 end Defs
 
 /-! ### Uniqueness -/
@@ -194,26 +261,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
   [FiberBundle F V] [VectorBundle ℝ F V]
 
-/-- Pairing the smooth sections of `Hom(W, |Λ|)` with a fixed test is linear. -/
-private theorem exists_linearMap_eq_integralDensity [J.Boundaryless] [T2Space N]
-    [SigmaCompactSpace N] (t : BundleTest J F' W) :
-    ∃ ℓ : Cₛ^∞⟮J; F' →L[ℝ] ℝ, fun y ↦ W y →L[ℝ] DensityBundle J N y⟯ →ₗ[ℝ] ℝ,
-      ∀ σ, ℓ σ = integralDensity fun y ↦ σ y (t y) := by
-  borelize E'
-  -- Only the values of the section on the support of `t` matter, so it may be cut off.
-  obtain ⟨g, hg, hg1⟩ := t.isCompact_tsupport.exists_contMDiffMap_one_nhds_hasCompactSupport J
-  have ht : BundleTest.smulLeftCLM g t = t := BundleTest.smulLeftCLM_eq_self_of_forall_ne_zero
-    fun y hy ↦ hg1.self_of_nhdsSet y (subset_closure hy)
-  refine ⟨⟨⟨fun σ ↦ BundleDistribution.ofSection J F' (⇑t) (BundleTest.cutoff (F' →L[ℝ] ℝ)
-    (fun y ↦ W y →L[ℝ] DensityBundle J N y) g hg σ), fun σ τ ↦ ?_⟩, fun c σ ↦ ?_⟩, fun σ ↦ ?_⟩
-  · rw [← map_add]
-    exact congrArg _ (BundleTest.ext fun y ↦ by simp)
-  · rw [← map_smul]
-    exact congrArg _ (BundleTest.ext fun y ↦ by simp [smul_comm c (g y)])
-  · refine (BundleDistribution.ofSection_apply
-      (t.contMDiff.continuous.locallyIntegrableSection J) _).trans ?_
-    rw [BundleTest.integralDensity_cutoff_apply, ht]
-
 variable [J.Boundaryless] [T2Space N] [SigmaCompactSpace N] [FiniteDimensional ℝ F']
 
 variable {A : BundleTest J F' W →ₗ[ℝ] Cₛ^∞⟮I; F, V⟯}
@@ -230,31 +277,6 @@ theorem IsTestDensityTranspose.unique (h₁ : A.IsTestDensityTranspose B₁)
 theorem IsTestDensityTranspose.testDensityTranspose_eq (h : A.IsTestDensityTranspose B) :
     A.testDensityTranspose = B :=
   h.isTestDensityTranspose_testDensityTranspose.unique h
-
-omit [FiniteDimensional ℝ F'] in
-/-- A real multiple `c • B` of a density transpose `B` of `A` is a density transpose of `c • A`. -/
-theorem IsTestDensityTranspose.smul (h : A.IsTestDensityTranspose B) (c : ℝ) :
-    (c • A).IsTestDensityTranspose (c • B) := fun φ t ↦ by
-  obtain ⟨ℓ, hℓ⟩ := exists_linearMap_eq_integralDensity t
-  rw [← hℓ, LinearMap.smul_apply, map_smul ℓ, hℓ, h φ t, smul_eq_mul, ← integralDensity_smul]
-  refine congrArg integralDensity (funext fun x ↦ ?_)
-  simp
-
-omit [FiniteDimensional ℝ F'] in
-/-- **Density transposition is compatible with sums.** If `B` is a density transpose of `A` and `B'`
-one of `A'`, then `B + B'` is a density transpose of `A + A'`. -/
-theorem IsTestDensityTranspose.add {A' : BundleTest J F' W →ₗ[ℝ] Cₛ^∞⟮I; F, V⟯}
-    {B' : DualDensityTest I M F V →ₗ[ℝ]
-      Cₛ^∞⟮J; F' →L[ℝ] ℝ, fun y ↦ W y →L[ℝ] DensityBundle J N y⟯}
-    (h : A.IsTestDensityTranspose B) (h' : A'.IsTestDensityTranspose B') :
-    (A + A').IsTestDensityTranspose (B + B') := fun φ t ↦ by
-  borelize E
-  obtain ⟨ℓ, hℓ⟩ := exists_linearMap_eq_integralDensity t
-  rw [← hℓ, LinearMap.add_apply, map_add ℓ, hℓ, hℓ, h φ t, h' φ t, ← integralDensity_add
-    ((A t).contMDiff.continuous.locallyIntegrableSection I |>.integrableDensity φ)
-    ((A' t).contMDiff.continuous.locallyIntegrableSection I |>.integrableDensity φ)]
-  refine congrArg integralDensity (funext fun x ↦ ?_)
-  simp
 
 /-! ### Existence -/
 
@@ -304,33 +326,18 @@ theorem exists_isTestDensityTranspose
   borelize E
   choose B hB using fun φ ↦ exists_forall_integralDensity_apply_eq
     (fun t ↦ integralDensity fun x ↦ φ x (A t x)) (h φ)
-  -- Linearity in `φ` follows from uniqueness: for each test `t`, a linear functional `ℓ` pairs
-  -- the smooth sections with `t`, and `ℓ (B φ)` is the distributional section of `A t` at `φ`.
-  have key (t : BundleTest J F' W) :
-      ∃ ℓ : Cₛ^∞⟮J; F' →L[ℝ] ℝ, fun y ↦ W y →L[ℝ] DensityBundle J N y⟯ →ₗ[ℝ] ℝ,
-        (∀ σ, integralDensity (fun y ↦ σ y (t y)) = ℓ σ) ∧
-          ∀ φ, ℓ (B φ) = BundleDistribution.ofSection I F (⇑(A t)) φ := by
-    obtain ⟨ℓ, hℓ⟩ := exists_linearMap_eq_integralDensity t
-    exact ⟨ℓ, fun σ ↦ (hℓ σ).symm, fun φ ↦ ((hℓ _).trans (hB φ t)).trans
-      (BundleDistribution.ofSection_apply
-        ((A t).contMDiff.continuous.locallyIntegrableSection I) φ).symm⟩
+  -- Linearity in `φ` follows from uniqueness, since both the pairing with a test `t` and the
+  -- distributional section of `A t` are linear.
+  have key (φ : DualDensityTest I M F V) (t : BundleTest J F' W) :
+      integralDensityPairing t (B φ) = BundleDistribution.ofSection I F (⇑(A t)) φ := by
+    rw [integralDensityPairing_apply, hB, BundleDistribution.ofSection_apply
+      ((A t).contMDiff.continuous.locallyIntegrableSection I)]
   refine ⟨⟨⟨B, fun φ ψ ↦ eq_of_forall_integralDensity_apply_eq fun t ↦ ?_⟩,
     fun c φ ↦ eq_of_forall_integralDensity_apply_eq fun t ↦ ?_⟩, hB⟩
-  · obtain ⟨ℓ, hℓ, hℓB⟩ := key t
-    simp only [hℓ, hℓB, map_add]
-  · obtain ⟨ℓ, hℓ, hℓB⟩ := key t
-    simp only [hℓ, hℓB, map_smul, RingHom.id_apply]
+  · simp only [← integralDensityPairing_apply, key, map_add]
+  · simp only [← integralDensityPairing_apply, key, map_smul, RingHom.id_apply]
 
 /-! ### Continuity of the cut off transpose -/
-
-variable (A) in
-/-- The linear map `φ ↦ g Aᵗ φ` between the dual-density tests. -/
-private def cutoffAux (g : C^∞⟮J, N; 𝓘(ℝ, ℝ), ℝ⟯) (hg : HasCompactSupport g) :
-    DualDensityTest I M F V →ₗ[ℝ] DualDensityTest J N F' W where
-  toFun φ := BundleTest.cutoff (F' →L[ℝ] ℝ) (fun y ↦ W y →L[ℝ] DensityBundle J N y) g hg
-    (A.testDensityTranspose φ)
-  map_add' φ ψ := BundleTest.ext fun y ↦ by simp
-  map_smul' c φ := BundleTest.ext fun y ↦ by simp [smul_comm c (g y)]
 
 /-- The map `φ ↦ g Aᵗ φ` is continuous, by the closed graph theorem: its values are supported in
 the support of `g`, and for each test `t` the pairing `∫ (g Aᵗ φ) (t) = ∫ φ (A (g t))` is
@@ -341,30 +348,25 @@ private theorem continuous_cutoffAux (g : C^∞⟮J, N; 𝓘(ℝ, ℝ), ℝ⟯) 
   borelize E'
   by_cases h : ∃ B, A.IsTestDensityTranspose B
   · -- A dual-density test is determined by its pairings with the tests, which are continuous.
-    let G : DualDensityTest J N F' W →+ (BundleTest J F' W → ℝ) :=
-      AddMonoidHom.mk' (fun ψ t ↦ BundleDistribution.ofSection J F' (⇑t) ψ) fun ψ ψ' ↦
-        funext fun t ↦ map_add _ ψ ψ'
-    have hG (ψ : DualDensityTest J N F' W) (t : BundleTest J F' W) :
-        BundleDistribution.ofSection J F' (⇑t) ψ = integralDensity fun y ↦ ψ y (t y) :=
-      BundleDistribution.ofSection_apply (t.contMDiff.continuous.locallyIntegrableSection J) ψ
     refine BundleTest.continuous_linearMap_of_injective_comp_of_forall_tsupport_subset
-      (cutoffAux A g hg) hg.isCompact (fun φ ↦ closure_mono fun y hy ↦ ?_) G
-      (continuous_pi fun t ↦ (BundleDistribution.ofSection J F' (⇑t)).continuous)
-      (fun ψ ψ' hψ ↦ ?_) (continuous_pi fun t ↦ ?_)
+      (cutoffAux A g hg) hg.isCompact (fun φ ↦ closure_mono fun y hy ↦ ?_)
+      (BundleTest.ofSectionPairingCLM (I := J) (F := F') (V := W)).toLinearMap.toAddMonoidHom
+      BundleTest.ofSectionPairingCLM.continuous BundleTest.ofSectionPairingCLM_injective
+      (continuous_pi fun t ↦ ?_)
     · contrapose! hy
-      simp [cutoffAux, Function.notMem_support.1 hy]
-    · exact BundleTest.ext_integralDensity fun t ↦
-        (hG ψ t).symm.trans ((congrFun hψ t).trans (hG ψ' t))
+      simp [cutoffAux_apply, Function.notMem_support.1 hy]
     · refine (BundleDistribution.ofSection I F
         (⇑(A (BundleTest.smulLeftCLM g t)))).continuous.congr fun φ ↦ ?_
       refine (BundleDistribution.ofSection_apply
-        ((A _).contMDiff.continuous.locallyIntegrableSection I) φ).trans (Eq.trans ?_ (hG _ t).symm)
-      exact (h.choose_spec.isTestDensityTranspose_testDensityTranspose φ _).symm.trans
-        (BundleTest.integralDensity_cutoff_apply hg _ t).symm
+        ((A _).contMDiff.continuous.locallyIntegrableSection I) φ).trans (Eq.trans ?_
+          ((BundleTest.ofSectionPairingCLM_apply _ t).trans (BundleDistribution.ofSection_apply
+            (t.contMDiff.continuous.locallyIntegrableSection J) _)).symm)
+      rw [cutoffAux_apply, BundleTest.integralDensity_cutoff_apply]
+      exact (h.choose_spec.isTestDensityTranspose_testDensityTranspose φ _).symm
   · have h0 : Continuous fun _ : DualDensityTest I M F V ↦ (0 : DualDensityTest J N F' W) :=
       continuous_const
     refine h0.congr fun φ ↦ BundleTest.ext fun y ↦ ?_
-    simp [cutoffAux, testDensityTranspose_eq_zero_of_not_exists h]
+    simp [cutoffAux_apply, testDensityTranspose_eq_zero_of_not_exists h]
 
 variable (A) in
 /-- **The density transpose is automatically continuous after a cutoff.** For a linear map
@@ -377,11 +379,17 @@ def cutoffTestDensityTranspose (g : C^∞⟮J, N; 𝓘(ℝ, ℝ), ℝ⟯) (hg : 
     DualDensityTest I M F V →L[ℝ] DualDensityTest J N F' W :=
   ⟨cutoffAux A g hg, continuous_cutoffAux g hg⟩
 
+private theorem cutoffTestDensityTranspose_eq_cutoff {g : C^∞⟮J, N; 𝓘(ℝ, ℝ), ℝ⟯}
+    (hg : HasCompactSupport g) (φ : DualDensityTest I M F V) :
+    A.cutoffTestDensityTranspose g hg φ = BundleTest.cutoff (F' →L[ℝ] ℝ)
+      (fun y ↦ W y →L[ℝ] DensityBundle J N y) g hg (A.testDensityTranspose φ) :=
+  rfl
+
 @[simp]
 theorem cutoffTestDensityTranspose_apply {g : C^∞⟮J, N; 𝓘(ℝ, ℝ), ℝ⟯} (hg : HasCompactSupport g)
     (φ : DualDensityTest I M F V) (y : N) :
-    A.cutoffTestDensityTranspose g hg φ y = g y • A.testDensityTranspose φ y :=
-  BundleTest.cutoff_apply hg _ y
+    A.cutoffTestDensityTranspose g hg φ y = g y • A.testDensityTranspose φ y := by
+  rw [cutoffTestDensityTranspose_eq_cutoff, BundleTest.cutoff_apply]
 
 /-- **The defining identity of the cut off density transpose**: if `A` has a density transpose, then
 `∫ (g Aᵗ φ) (t) = ∫ φ (A (g t))` for every dual-density test `φ` of `V` and every test `t` of
@@ -390,9 +398,9 @@ theorem integralDensity_cutoffTestDensityTranspose_apply (hA : ∃ B, A.IsTestDe
     {g : C^∞⟮J, N; 𝓘(ℝ, ℝ), ℝ⟯} (hg : HasCompactSupport g) (φ : DualDensityTest I M F V)
     (t : BundleTest J F' W) :
     integralDensity (fun y ↦ A.cutoffTestDensityTranspose g hg φ y (t y)) =
-      integralDensity fun x ↦ φ x (A (BundleTest.smulLeftCLM g t) x) :=
-  (BundleTest.integralDensity_cutoff_apply hg _ t).trans
-    (hA.choose_spec.isTestDensityTranspose_testDensityTranspose φ _)
+      integralDensity fun x ↦ φ x (A (BundleTest.smulLeftCLM g t) x) := by
+  rw [cutoffTestDensityTranspose_eq_cutoff, BundleTest.integralDensity_cutoff_apply]
+  exact hA.choose_spec.isTestDensityTranspose_testDensityTranspose φ _
 
 /-! ### The action on compactly supported distributional sections -/
 
@@ -411,8 +419,9 @@ private theorem extendAux_apply (T : BundleDistribution.compactlySupported J N F
     extendAux A T φ = T.val (A.cutoffTestDensityTranspose g hg φ) := by
   have hT := BundleTest.mem_compactlySupportedDual.1 T.property
   have h := (hT.exists_contMDiffMap_one_nhds_hasCompactSupport J).choose_spec
-  exact (ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply _ _ _).trans
-    (BundleTest.map_cutoff_eq_map_cutoff T.val h.1 hg h.2 hg1 _)
+  rw [extendAux, ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply,
+    cutoffTestDensityTranspose_eq_cutoff, cutoffTestDensityTranspose_eq_cutoff]
+  exact BundleTest.map_cutoff_eq_map_cutoff T.val h.1 hg h.2 hg1 _
 
 variable (A) in
 /-- **The action of an operator without proper support on compactly supported distributional
@@ -547,7 +556,6 @@ theorem smulLeftDualCLM_extendCompactlySupportedBundleDistribution
     (hg1 : ∀ᶠ y in 𝓝ˢ (BundleTest.dsupport T.val), g y = 1) :
     BundleTest.smulLeftDualCLM f (A.extendCompactlySupportedBundleDistribution T) =
       R.extendBundleDistributionCLM T.val := by
-  borelize E'
   refine DFunLike.ext _ _ fun φ ↦ ?_
   rw [BundleTest.smulLeftDualCLM_apply, extendCompactlySupportedBundleDistribution_apply T hg hg1,
     ContinuousLinearMap.extendBundleDistributionCLM_apply]
