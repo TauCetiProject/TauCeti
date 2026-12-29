@@ -78,6 +78,13 @@ private def correspondence : Subfunctor (FunctorToTypes.prod F H) where
   obj A := {x | ∃ i, Corresponds j j' i A x.1 x.2}
   map φ := fun _ ⟨i, h⟩ ↦ ⟨i, h.map φ⟩
 
+/-- The projection of the correspondence to `F` sends a pair of points to its first entry. -/
+private theorem whiskerLeft_correspondence_fst_app_apply {A : (PerfectFpAlgCat.{u} p R)ᵒᵖᵒᵖ}
+    (x : (correspondence j j').obj A.unop.unop) :
+    (Functor.whiskerLeft (unopUnop _)
+      ((correspondence j j').ι ≫ FunctorToTypes.prod.fst)).app A x = x.val.1 :=
+  rfl
+
 /-- A point of `F` corresponds to at most one point of `H` over a given chart. -/
 private theorem Corresponds.unique (hj : ∀ i, IsFiber π (g i) (j i))
     (hg : ∀ i, IsOpenChart (g i))
@@ -123,7 +130,8 @@ private theorem isLocallyBijective_fst [Preorder ι] [Fact p.Prime]
         (Functor.whiskerLeft (unopUnop _) ((correspondence j j').ι ≫ FunctorToTypes.prod.fst)) := by
   refine ⟨⟨?_⟩, ⟨?_⟩⟩
   · rintro ⟨⟨A⟩⟩ ⟨⟨y, z⟩, i, h⟩ ⟨⟨y', z'⟩, l, h'⟩ hyy
-    obtain rfl : y = y' := hyy
+    obtain rfl : y = y' := (whiskerLeft_correspondence_fst_app_apply _).symm.trans <|
+      hyy.trans (whiskerLeft_correspondence_fst_app_apply _)
     obtain ⟨θ, hθ⟩ := h.exists_app_eq hj
     obtain ⟨θ', hθ'⟩ := h'.exists_app_eq hj
     refine IsOpenChart.sieve_mem_perfectZariskiTopology
@@ -145,7 +153,7 @@ private theorem isLocallyBijective_fst [Preorder ι] [Fact p.Prime]
       (fun K hK φ ↦ hcov K hK _) fun B φ i θ hθ ↦ ?_
     obtain ⟨w, hw⟩ := Corresponds.exists_of_map_eq (j' := j') hj
       (y := F.map φ y) (θ := θ) (by rw [NatTrans.naturality_apply, hθ])
-    exact ⟨⟨⟨_, w⟩, i, hw⟩, rfl⟩
+    exact ⟨⟨⟨_, w⟩, i, hw⟩, whiskerLeft_correspondence_fst_app_apply _⟩
 
 variable (j j') in
 /-- Exchanging `F` and `H` exchanges the entries of the corresponding pairs. -/
@@ -197,6 +205,7 @@ theorem exists_iso_of_isFiber [Preorder ι] [Fact p.Prime]
     have h : a ≫ f.hom ≫ Functor.whiskerLeft _ π' = a ≫ Functor.whiskerLeft _ π := by
       refine (reassoc_of% hf) _ |>.trans ?_
       ext A ⟨⟨y, z⟩, i, T, ψ, t, hy, hz⟩
+      -- By definition `b` sends the pair `(y, z)` to `z`, and `a` sends it to `y`.
       exact (congrArg (π'.app _) hz).symm.trans <| ((hj' i).app_map_app t ψ).trans <|
         ((hj i).app_map_app t ψ).symm.trans (congrArg (π.app _) hy)
     ext A y
@@ -204,11 +213,15 @@ theorem exists_iso_of_isFiber [Preorder ι] [Fact p.Prime]
     refine (NatTrans.naturality_apply _ _ _).symm.trans <|
       .trans ?_ (NatTrans.naturality_apply (Functor.whiskerLeft _ π) _ _)
     rw [← hx]
+    -- The equality `h` at the pair `x`.
     exact congr($(h).app (op B) x)
+  -- By definition the component of `isoWhiskerLeft (opOp _) f` at `A` is the component of `f` at
+  -- `op (op A)`.
   refine ⟨Functor.isoWhiskerLeft (opOp _) f, ?_, fun i ↦ ?_⟩
   · ext A y
     exact congr($(hfπ).app (op (op A)) y)
   · ext T t
+    -- The points `j i t` and `j' i t` correspond to each other.
     exact congr($(hf).app (op (op _)) ⟨((j i).app T t, (j' i).app T t), i, T, 𝟙 _, t,
       Functor.map_id_apply .., Functor.map_id_apply ..⟩)
 

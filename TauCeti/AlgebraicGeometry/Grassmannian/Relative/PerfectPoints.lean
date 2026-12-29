@@ -60,6 +60,8 @@ noncomputable def grassmannianFiberMap (U : X.left.affineOpens) :
     Grassmannian.perfectFunctor p Γ(E, U.val) d ⟶
       perfectRestrictScalars (algebraMap R (X.perfectSectionsAlg (p := p) U.val).obj) ⋙
         (perfectPointsFunctor p R).obj (grassmannianOver X E d) where
+  -- By definition a point over `T` of the first functor is a quotient `N` of `T ⊗ Γ(E, U)`, and one
+  -- of the second is a morphism `Spec T ⟶ G(d, E)` over `Spec R`.
   app T := ↾fun (N : G(d, T.obj ⊗[Γ(X.left, U.val)] Γ(E, U.val); T.obj)) ↦
     Over.homMk (Module.Grassmannian.toSchemeHom N ≫ grassmannianι E d U :
         Spec (.of T.obj) ⟶ grassmannian E d) <| by

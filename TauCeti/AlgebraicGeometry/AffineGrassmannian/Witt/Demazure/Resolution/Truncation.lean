@@ -332,6 +332,7 @@ private theorem restrictScalarsTensorMap_rTensor_tmul (T : PerfectFpAlgCat.{u} p
           (w ⊗ₜ[𝕎 S.obj] v)) =
       (WittVector.constantCoeff (R := T.obj) w) ⊗ₜ[S.obj] ψ v := by
   rw [LinearMap.rTensor_tmul, LinearMap.baseChangeₛₗ_tmul]
+  -- By definition `(wittVector p S.obj).obj T.obj` is the ring `W(T)`.
   exact congrArg (· ⊗ₜ[S.obj] ψ v) (wittVectorConstantCoeff_app_hom_apply p T.obj w)
 
 variable {S' : PerfectFpAlgCat.{u} p k} {χ : S ⟶ S'} {ρ : S.obj →+* S'.obj}
@@ -392,6 +393,7 @@ private theorem perfectAlgebraWittDemazureResolution_map_eq_self (T : PerfectFpA
     (x : DemazureSublattice (Ideal.span {(p : 𝕎 T.obj)}) μ
       (standard (𝕎 T.obj) (Localization.Away (p : 𝕎 T.obj)) (Fin n))) :
     (perfectAlgebraWittDemazureResolution p n μ k).map φ x = x := by
+  -- By definition restriction of scalars does not change the underlying ring `T`.
   have hφ' : (φ.hom.hom.toRingHom : T.obj →+* T.obj) = RingHom.id _ := RingHom.ext hφ
   refine (perfectAlgebraWittDemazureResolution_map_apply φ x).trans <| Eq.trans ?_
     x.awayNatCastBaseChange_id
@@ -454,6 +456,9 @@ theorem map_wittDemazureResolutionReductionFiberMap_app
   refine (mem_step_wittDemazureResolutionReductionFiberMap_iff hμ y hψ hker (T := T₀) hi).trans
     (Iff.trans ?_
       (mem_step_wittDemazureResolutionReductionFiberMap_iff hμ y' hψ' hker' (T := T) hi).symm)
+  -- By definition `(wittVector p S.obj).obj T₀.obj` and `(wittVector p S'.obj).obj T.obj` are both
+  -- the ring `W(T)`. The rings `W(S)` and `W(S')` act on it through `WittVector.map`. For `W(S)`
+  -- this is the composite `W(S) → W(S') → W(T)` in `L`, since `S` acts on `T₀` through `S'`.
   refine L.toEquiv.exists_congr fun z ↦ and_congr ((hg _).trans (iff_of_eq
     (congrArg (· ∈ g.toSubmodule)
       (restrictScalarsTensorMap_awayNatCastBaseChangeTrans hl' l hl T z).symm)))

@@ -70,6 +70,7 @@ noncomputable def affineOpenDemazureSublattice (U : X.left.affineOpens) :
     DemazureSublattice (Ideal.span {(p : WittVector p Γ(X.left, U.val))}) μ
       (standard (WittVector p Γ(X.left, U.val))
         (Localization.Away (p : WittVector p Γ(X.left, U.val))) (Fin n)) :=
+  -- By definition the points of `D_μ` are these chains, and `X.perfectSectionsAlg U` is `Γ(X, U)`.
   x.app (X.perfectSectionsAlg U.val) (U.property.fromSpecOver (R := k))
 
 /-- The chain over an affine open `U` is the value of `x` at the point of `X` given by the inclusion
@@ -204,6 +205,7 @@ theorem exists_iso_grassmannianOver_reducedLatticeBundle :
     fun {U V} h T φ hφ _ _ hN ↦ ?_
   let E := (reducedLatticeBundle
     (e₀.inv ≫ perfectAlgebraWittDemazureResolutionToLattice p n _ k)).obj
+  -- By definition `X.perfectSectionsAlg U` is the ring `Γ(X, U)`.
   exact map_wittDemazureResolutionReductionFiberMap_app hμ (S := X.perfectSectionsAlg U.val)
     (S' := X.perfectSectionsAlg V.val) (y := affineOpenDemazureSublattice e₀.inv U)
     (y' := affineOpenDemazureSublattice e₀.inv V) _ _ (X.perfectSectionsAlgMap_hom_hom h) _ _

@@ -102,13 +102,19 @@ variable {R} [Fact p.Prime] (X : Over (Spec (CommRingCat.of R)))
 theorem isSheaf_perfectPointsFunctor_obj :
     Presieve.IsSheaf (perfectZariskiTopology p R)
       (unopUnop _ ⋙ (perfectPointsFunctor p R).obj X) := by
-  have := Functor.op_comp_isSheaf_of_isSheaf_type
+  -- The inclusion of the perfect algebras is known to be continuous as a composite with restriction
+  -- of scalars along a ring map, which here is the identity of `R`.
+  have h := Functor.op_comp_isSheaf_of_isSheaf_type
     ((isPerfectFpAlgebra.{u} (R := R) p).ι ⋙ restrictScalars (RingHom.id R)).op
     (perfectZariskiTopology p R)
     ((isSheaf_iff_isSheaf_of_type _ _).1 (Over.isSheaf_pointsFunctor_obj_zariskiTopology X))
-  exact Presieve.isSheaf_iso _ (Functor.isoWhiskerLeft (unopUnop _) (Functor.isoWhiskerLeft _
-    (Functor.isoWhiskerRight (RingHom.commAlgCatRestrictScalarsId (RingHom.id R) rfl)
-      ((algebraPointsFunctor R).obj X)))) this
+  let e : unopUnop _ ⋙ (isPerfectFpAlgebra.{u} (R := R) p).ι ⋙ restrictScalars (RingHom.id R) ⋙
+      (algebraPointsFunctor R).obj X ≅ unopUnop _ ⋙ (perfectPointsFunctor p R).obj X :=
+    Functor.isoWhiskerLeft _ (Functor.isoWhiskerLeft _ (Functor.isoWhiskerRight
+      (RingHom.commAlgCatRestrictScalarsId (RingHom.id R) rfl) ((algebraPointsFunctor R).obj X)))
+  -- By definition the presheaf in `h`, which is composed with an opposite functor, has the same
+  -- values and the same maps as the domain of `e`.
+  exact Presieve.isSheaf_iso _ e h
 
 variable (hX : (p : Γ(X.left, ⊤)) = 0)
 
@@ -254,6 +260,8 @@ theorem isOpenChart_fromSpecOver :
       (congrArg (fun z ↦ Over.Hom.left z) h).trans (X.map_fromSpecOver_left hU ψ)
     exact ObjectProperty.hom_ext _ <| CommAlgCat.hom_ext <| AlgHom.ext fun a ↦
       congr($(Spec.map_injective ((cancel_mono _).1 h')) a)
+  -- By definition a point of `X` over a perfect algebra is a point over the underlying algebra, on
+  -- which a map `φ` of perfect algebras acts through `φ.hom`.
   exists_ideal y := ((TauCeti.FunctorOfPoints.isOpenSubfunctor_iff _).1
     (isOpenSubfunctor_openPoints U) _ y).imp fun _ hI _ φ ↦
       hU.exists_map_fromSpecOver_eq_iff.trans <| (mem_openPoints_iff U _).symm.trans (hI _ φ.hom)

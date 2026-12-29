@@ -46,8 +46,8 @@ over arbitrary `X`-schemes are not treated here.
   morphism `G(k, Γ(E, V)) ⟶ G(k, Γ(E, U))` over the restriction `Spec Γ(X, V) ⟶ Spec Γ(X, U)`.
 * `AlgebraicGeometry.Scheme.Modules.grassmannian E k`: the relative Grassmannian.
 * `AlgebraicGeometry.Scheme.Modules.grassmannianToBase E k`: its structure morphism to `X`.
-* `AlgebraicGeometry.Scheme.Modules.grassmannianOver X E k`: for `X` over `Spec R`, the relative
-  Grassmannian as a scheme over `Spec R`, with projection
+* `AlgebraicGeometry.Scheme.Modules.grassmannianOver X E k`: for `X` over a scheme `S`, the
+  relative Grassmannian as a scheme over `S`, with projection
   `AlgebraicGeometry.Scheme.Modules.grassmannianOverToBase X E k` to `X`.
 * `AlgebraicGeometry.Scheme.Modules.grassmannianι E k U`: the inclusion of `G(k, Γ(E, U))` as the
   part over the affine open `U`.
@@ -318,15 +318,14 @@ noncomputable def grassmannianToBase : grassmannian E k ⟶ X :=
 
 section Over
 
-variable {R : Type u} [CommRing R] (X : Over (Spec (.of R))) (E : X.left.Modules)
-  [E.IsQuasicoherent] (k : ℕ)
+variable {S : Scheme.{u}} (X : Over S) (E : X.left.Modules) [E.IsQuasicoherent] (k : ℕ)
 
-/-- The relative Grassmannian `G(k, E)` of a quasi-coherent module `E` on a scheme `X` over `R`, as
-a scheme over `R`. -/
-noncomputable abbrev grassmannianOver : Over (Spec (.of R)) :=
+/-- The relative Grassmannian `G(k, E)` of a quasi-coherent module `E` on a scheme `X` over `S`, as
+a scheme over `S`. -/
+noncomputable abbrev grassmannianOver : Over S :=
   Over.mk (grassmannianToBase E k ≫ X.hom)
 
-/-- The projection of the relative Grassmannian `G(k, E)` to `X`, as a morphism over `R`. -/
+/-- The projection of the relative Grassmannian `G(k, E)` to `X`, as a morphism over `S`. -/
 noncomputable abbrev grassmannianOverToBase : grassmannianOver X E k ⟶ X :=
   Over.homMk (grassmannianToBase E k)
 
