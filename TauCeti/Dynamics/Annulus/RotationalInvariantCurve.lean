@@ -40,6 +40,9 @@ The definition asks only `f '' C = C` of an arbitrary self-map `f`. We record:
 * for a contractible fibre `Y`, a rotational invariant curve stays one when the fibre is enlarged,
   for example from the open annulus to the closed one
   (`TauCeti.IsRotationalInvariantCurve.image_prodMap`);
+* conversely, a set that an embedding of annuli carries to a rotational invariant curve is one
+  itself, for a map that the embedding intertwines on this set
+  (`TauCeti.IsRotationalInvariantCurve.of_image`);
 * a rotational invariant curve is a Jordan curve
   (`TauCeti.IsRotationalInvariantCurve.isJordanCurve`), hence nonempty and compact, so if it lies
   in an open band `a < φ y < b`, for `φ : Y → ℝ` with `φ ∘ Prod.snd` continuous on the curve, it
@@ -54,7 +57,7 @@ The definition asks only `f '' C = C` of an arbitrary self-map `f`. We record:
 
 public section
 
-open Set
+open Set Topology
 
 namespace TauCeti
 
@@ -149,6 +152,23 @@ theorem image_prodMap [ContractibleSpace Y] {Z : Type*} [TopologicalSpace Z] [T2
       ((contractible_iff_id_nullhomotopic Y).1 inferInstance).comp_left
         ((⟨Prod.snd, continuous_snd⟩ : C(AddCircle ℓ × Y, Y)).comp c)
     exact ⟨(θ, y), ⟨hθ.prodMk hy⟩⟩
+
+/-- **Restricting a rotational invariant curve to a smaller annulus.** Let `φ` be an embedding of
+annuli that carries `C` to a rotational invariant curve of `g` and intertwines `f` with `g` on `C`.
+Then `C` is a rotational invariant curve of `f`. -/
+theorem of_image {ℓ' : ℝ} {Z : Type*} [TopologicalSpace Z]
+    {g : AddCircle ℓ' × Z → AddCircle ℓ' × Z} {φ : AddCircle ℓ × Y → AddCircle ℓ' × Z}
+    (hφ : IsEmbedding φ) (h : ∀ z ∈ C, φ (f z) = g (φ z))
+    (hC : IsRotationalInvariantCurve g (φ '' C)) : IsRotationalInvariantCurve f C := by
+  obtain ⟨e, he⟩ := hC.exists_not_nullhomotopic
+  refine ⟨hφ.injective.image_injective ?_, (hφ.homeomorphImage C).trans e, fun hnull ↦ he ?_⟩
+  · rw [← image_comp, ← hC.image_eq, ← image_comp]
+    exact image_congr h
+  · convert hnull.comp_right ⟨φ, hφ.continuous⟩ using 1
+    ext1 u
+    simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk, jordanParam_apply,
+      Homeomorph.symm_trans_apply]
+    exact (congrArg Subtype.val ((hφ.homeomorphImage C).apply_symm_apply (e.symm u))).symm
 
 /-- A rotational invariant curve is nonempty. -/
 theorem nonempty (hC : IsRotationalInvariantCurve f C) : C.Nonempty :=

@@ -43,7 +43,9 @@ of non-wandering points and proves its basic properties.
 * `Function.Semiconj.mapsTo_nonwanderingSet`: a continuous semiconjugacy from `g` to `f` sends
   non-wandering points of `g` to non-wandering points of `f`; with dense range, it transfers
   `nonwanderingSet g = univ` to `nonwanderingSet f = univ`
-  (`Function.Semiconj.nonwanderingSet_eq_univ`).
+  (`Function.Semiconj.nonwanderingSet_eq_univ`). An open embedding also reflects non-wandering
+  points (`Function.Semiconj.preimage_nonwanderingSet`): they can be tested in an open invariant
+  subspace.
 
 ## References
 
@@ -131,6 +133,18 @@ theorem Function.Semiconj.mapsTo_nonwanderingSet {Y : Type*} [TopologicalSpace Y
   intro U hU
   obtain ⟨n, hn, y, hy, hny⟩ := hx _ (hφ.continuousAt hU)
   exact ⟨n, hn, φ y, hy, by rwa [← (h.iterate_right n).eq]⟩
+
+/-- If an open embedding `φ` semiconjugates `g` to `f`, the non-wandering points of `g` are exactly
+the points that `φ` sends to non-wandering points of `f`. In particular, the non-wandering set of
+the restriction of a map to an open invariant subspace is the trace of its non-wandering set. -/
+theorem Function.Semiconj.preimage_nonwanderingSet {Y : Type*} [TopologicalSpace Y] {φ : Y → X}
+    {g : Y → Y} (h : Semiconj φ g f) (hφ : Topology.IsOpenEmbedding φ) :
+    φ ⁻¹' nonwanderingSet f = nonwanderingSet g := by
+  refine Subset.antisymm (fun x hx ↦ ?_) (h.mapsTo_nonwanderingSet hφ.continuous)
+  rw [mem_preimage, mem_nonwanderingSet_iff_exists_iterate_mem] at hx
+  refine mem_nonwanderingSet_iff_exists_iterate_mem.2 fun U hU ↦ ?_
+  obtain ⟨n, hn, _, ⟨y, hy, rfl⟩, hny⟩ := hx _ (hφ.isOpenMap.image_mem_nhds hU)
+  exact ⟨n, hn, y, hy, by rwa [← (h.iterate_right n).eq, hφ.injective.mem_set_image] at hny⟩
 
 /-- If a continuous map `φ` with dense range semiconjugates `g` to `f` and every point is
 non-wandering for `g`, then every point is non-wandering for `f`. -/

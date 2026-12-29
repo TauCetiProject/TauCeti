@@ -19,6 +19,9 @@ For a set `s`, the homeomorphism `Topology.IsEmbedding.homeomorphImage` from `s`
 sends `x` to `f x` (`Topology.IsEmbedding.homeomorphImage_apply_coe`), as Mathlib's
 `Topology.IsEmbedding.homeomorphOfSubsetRange_apply_coe` does for preimages.
 
+A homeomorphism of the target of an embedding `f` that maps the range of `f` onto itself is, along
+`f`, a homeomorphism of the source (`Topology.IsEmbedding.exists_homeomorph_semiconj`).
+
 Through these homeomorphisms onto images, a homeomorphism from an open subset of a space onto a set
 `A` restricts, over an open set `O`, to one from an open subset of the same space onto `A ∩ O`
 (`TauCeti.exists_homeomorph_inter_of_isOpen`).
@@ -40,6 +43,14 @@ theorem apply_toHomeomorph_symm {f : X → Y} (hf : IsEmbedding f) (y : Set.rang
 theorem homeomorphImage_apply_coe {f : X → Y} (hf : IsEmbedding f) (s : Set X) (x : s) :
     (hf.homeomorphImage s x : Y) = f x :=
   rfl
+
+/-- A homeomorphism `F` of the target of an embedding `f` that maps the range of `f` onto itself
+restricts to the source: there is a homeomorphism `G` of the source with `f ∘ G = F ∘ f`. -/
+theorem exists_homeomorph_semiconj {f : X → Y} (hf : IsEmbedding f) (F : Y ≃ₜ Y)
+    (hF : ∀ y, F y ∈ Set.range f ↔ y ∈ Set.range f) :
+    ∃ G : X ≃ₜ X, Function.Semiconj f G F :=
+  ⟨hf.toHomeomorph.trans ((F.subtype fun y ↦ (hF y).symm).trans hf.toHomeomorph.symm),
+    fun _ ↦ hf.apply_toHomeomorph_symm _⟩
 
 end Topology.IsEmbedding
 

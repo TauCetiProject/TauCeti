@@ -30,6 +30,8 @@ whose distance is at most half the seminorm of every element of `S` of positive 
 (`QuotientGroup.dist_mk_eq_dist`); for a lattice in a normed space this says that the projection to
 the torus is an isometry on small sets.
 
+The projection `M → M ⧸ S` is `1`-Lipschitz (`QuotientGroup.lipschitzWith_mk`).
+
 For any subgroup of a seminormed group, a lower bound `2 * r` on the norms of nonidentity
 elements gives injectivity of the projection to left cosets on every open ball of radius `r`
 (`QuotientGroup.injOn_mk_ball`).
@@ -73,6 +75,15 @@ public section
 open scoped NNReal
 
 namespace QuotientGroup
+
+/-- The projection of a seminormed commutative group onto a quotient is `1`-Lipschitz. -/
+@[to_additive
+/-- The projection of a seminormed commutative additive group onto a quotient is `1`-Lipschitz. -/]
+theorem lipschitzWith_mk {M : Type*} [SeminormedCommGroup M] {S : Subgroup M} :
+    LipschitzWith 1 ((↑) : M → M ⧸ S) :=
+  LipschitzWith.mk_one fun x y ↦ by
+    rw [dist_eq_norm_div, dist_eq_norm_div, ← mk_div]
+    exact norm_mk_le_norm
 
 section LeastNorm
 
