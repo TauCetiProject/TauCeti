@@ -13,6 +13,8 @@ public import TauCeti.RingTheory.RootsOfUnity.ZMod
 
 import Mathlib.AlgebraicGeometry.Morphisms.Flat
 import TauCeti.Algebra.AlgebraicGroup.RootsOfUnity.Primitive
+import TauCeti.AlgebraicGeometry.Frobenius.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.AlgebraicGeometry.Sites.Small
 import TauCeti.CategoryTheory.Sites.LocallyBijective
@@ -47,6 +49,11 @@ value `ℤ/n` (`AlgebraicGeometry.Scheme.isLocallyConstantIn_muEtale`).
 
 ## Main declarations
 
+* `AlgebraicGeometry.Scheme.isZero_muEtale_prime_pow_of_natCast_eq_zero` and
+  `AlgebraicGeometry.Scheme.subsingleton_H_muEtale_prime_pow_of_natCast_eq_zero` give vanishing of
+  `μ_{p^j}` and its cohomology in every degree on a reduced scheme where the prime `p` vanishes.
+  The cohomology result accepts any `HasExt` instance. For the default instance, import
+  `Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HasExt`.
 * `CommRingCat.exists_etale_specMap_isRoot_cyclotomic`: when `n` is invertible in `R`, some étale
   surjection `Spec B ⟶ Spec R` has `Φ_n` acquiring a root in `B`.
 * `AlgebraicGeometry.Scheme.Hom.smallEtalePullbackMuEtaleIso`: `μ_n` is stable under inverse
@@ -107,6 +114,35 @@ theorem exists_etale_specMap_isRoot_cyclotomic (R : CommRingCat.{u}) {n : ℕ}
 end CommRingCat
 
 namespace AlgebraicGeometry.Scheme
+
+section Vanishing
+
+universe w
+
+variable (X : Scheme.{u})
+
+/-- On a reduced scheme where the prime `p` vanishes,
+the small étale sheaf of `pʲ`-th roots of unity is zero. -/
+theorem isZero_muEtale_prime_pow_of_natCast_eq_zero [IsReduced X] (p j : ℕ) [Fact p.Prime]
+    (hp : (p : Γ(X, ⊤)) = 0) : Limits.IsZero (muEtale X (p ^ j)) := by
+  apply Limits.IsZero.of_full_of_faithful_of_isZero (sheafToPresheaf _ _)
+  refine Functor.isZero (muEtale X (p ^ j)).obj fun ⟨U⟩ ↦ ?_
+  rw [muEtale_obj X (p ^ j) U]
+  refine @AddCommGrpCat.isZero_of_subsingleton _ ?_
+  rcases subsingleton_or_charP (X := U.left) (natCast_eq_zero_of_hom U.hom hp) ⊤ with h | h
+  · infer_instance
+  · have : IsReduced U.left := Scheme.Hom.isReduced_of_smooth (Y := X) U.hom
+    have := TauCeti.subsingleton_rootsOfUnity_prime_pow (R := Γ(U.left, ⊤)) p j
+    infer_instance
+
+/-- On a reduced scheme where the prime `p` vanishes, small étale cohomology of `μ_{p^j}`
+vanishes in every degree. -/
+theorem subsingleton_H_muEtale_prime_pow_of_natCast_eq_zero [IsReduced X]
+    [HasExt.{w} (Sheaf (smallEtaleTopology X) AddCommGrpCat.{u})] (p j : ℕ) [Fact p.Prime]
+    (hp : (p : Γ(X, ⊤)) = 0) (q : ℕ) : Subsingleton ((muEtale X (p ^ j)).H q) :=
+  Sheaf.subsingleton_H_of_isZero (isZero_muEtale_prime_pow_of_natCast_eq_zero X p j hp) q
+
+end Vanishing
 
 section Pullback
 

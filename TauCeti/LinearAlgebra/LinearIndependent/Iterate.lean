@@ -8,6 +8,10 @@ module
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
+import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.Basis.LinearMap
+import TauCeti.LinearAlgebra.LinearMap.Semiconj
 
 /-!
 # Independent initial segments of an orbit
@@ -19,6 +23,9 @@ of `V` guarantees the required dependence. For these results no linearity of `F`
 For a linear endomorphism `f` with `f ^ m v = 0` and `f ^ (m - 1) v ≠ 0`, the segment
 `v, …, f ^ (m - 1) v` is linearly independent.
 
+If `F` is semilinear and some positive iterate multiplies the vector by a nonzero scalar, then every
+shift of this segment along the orbit is independent as well, and its span is stable under `F`.
+
 ## Main results
 
 * `Function.exists_linearIndependent_iterate_mem_span_of_not_linearIndependent`: extract
@@ -27,6 +34,11 @@ For a linear endomorphism `f` with `f ^ m v = 0` and `f ^ (m - 1) v ≠ 0`, the 
   orbit is linearly independent and spans `Fⁿ⁺¹ v`.
 * `Module.End.linearIndependent_pow_apply_of_pow_apply_eq_zero`: if `f ^ m v = 0` and
   `f ^ (m - 1) v ≠ 0`, then `v, …, f ^ (m - 1) v` are linearly independent.
+* `LinearMap.map_mem_span_range_iterate`: for a semilinear `φ`, the span of `x, …, φⁿ⁻¹ x` is
+  `φ`-stable if it contains `φⁿ x`.
+* `LinearMap.exists_linearIndependent_iterate_add`: for a semilinear `φ` and a nonzero vector `x`
+  with `φˢ x = c • x`, where `s > 0` and `c ≠ 0`, all shifts `φʲ x, …, φʲ⁺ⁿ x` of an initial segment
+  are linearly independent with `φ`-stable span.
 -/
 
 public section
@@ -114,3 +126,52 @@ theorem linearIndependent_pow_apply_of_pow_apply_eq_zero {f : Module.End K V} {v
   · simp
 
 end Module.End
+
+/-- Let `φ` be a semilinear endomorphism. If the span of the first `n` iterates `x, φ x, …, φⁿ⁻¹ x`
+contains the next iterate `φⁿ x`, then this span is stable under `φ`. -/
+theorem LinearMap.map_mem_span_range_iterate {R M : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] {σ : R →+* R} (φ : M →ₛₗ[σ] M) {n : ℕ} {x : M}
+    (h : φ^[n] x ∈ span R (Set.range fun i : Fin n ↦ φ^[i] x)) {y : M}
+    (hy : y ∈ span R (Set.range fun i : Fin n ↦ φ^[i] x)) :
+    φ y ∈ span R (Set.range fun i : Fin n ↦ φ^[i] x) := by
+  refine span_le (p := (span R (Set.range fun i : Fin n ↦ φ^[i] x)).comap φ).2 ?_ hy
+  rintro _ ⟨i, rfl⟩
+  rw [SetLike.mem_coe, mem_comap, ← iterate_succ_apply' φ]
+  obtain hi | hi := (Nat.succ_le_of_lt i.isLt).lt_or_eq
+  · exact subset_span ⟨⟨i + 1, hi⟩, rfl⟩
+  · rwa [hi]
+
+/-- **Shifts of a cyclic basis.** Let `φ` be a semilinear endomorphism with `φ ^ s x = c • x` for a
+nonzero vector `x`, a nonzero scalar `c` and `s > 0`. Then for some `n` all the families
+`φʲ x, …, φʲ⁺ⁿ x` are linearly independent and have `φ`-stable span. The ambient space may be
+infinite-dimensional. -/
+theorem LinearMap.exists_linearIndependent_iterate_add {K V : Type*} [DivisionRing K]
+    [AddCommGroup V] [Module K V] {σ : K →+* K} (φ : V →ₛₗ[σ] V) {s : ℕ} (hs : 0 < s) {c : K}
+    (hc : c ≠ 0) {x : V} (hx : x ≠ 0) (hφ : φ^[s] x = c • x) :
+    ∃ n : ℕ, ∀ j : ℕ, LinearIndependent K (fun t : Fin (n + 1) ↦ φ^[t + j] x) ∧
+      ∀ y ∈ span K (Set.range fun t : Fin (n + 1) ↦ φ^[t + j] x),
+        φ y ∈ span K (Set.range fun t : Fin (n + 1) ↦ φ^[t + j] x) := by
+  obtain ⟨n, hli, hmem⟩ :=
+    exists_linearIndependent_iterate_mem_span_of_not_linearIndependent (K := K) φ hx fun h ↦
+      h.notMem_span_image (s := {0}) (x := s) (by simpa using hs.ne') <| by
+        simpa [hφ] using smul_mem _ c (mem_span_singleton_self x)
+  refine ⟨n, fun j ↦ ?_⟩
+  let W := span K (Set.range fun t : Fin (n + 1) ↦ φ^[t] x)
+  have hW : ∀ y ∈ W, φ y ∈ W := fun _ ↦ φ.map_mem_span_range_iterate hmem
+  let b : Basis (Fin (n + 1)) K W := Basis.span hli
+  have hb (t) : (b t : V) = φ^[t] x := Basis.coe_span_apply hli t
+  have hiter (m : ℕ) (y : W) : ((φ.restrict hW)^[m] y : V) = φ^[m] y :=
+    (semiconj_subtype_restrict hW).iterate_right m y
+  -- `φ ^ s` acts on the basis `x, …, φⁿ x` of `W` by nonzero scalars, so `φ ^ j` carries this basis
+  -- to a basis.
+  obtain ⟨b', hb'⟩ := exists_basis_iterate_apply_eq_of_iterate_eq_smul (Φ := φ.restrict hW) b
+    hs.ne' (c := fun t ↦ σ^[t] c)
+    (fun t ↦ by rw [← RingHom.coe_pow]; exact (map_ne_zero _).2 hc)
+    (fun t ↦ Subtype.ext <| by
+      rw [hiter, Submodule.coe_smul, hb, ← iterate_add_apply, add_comm, iterate_add_apply, hφ,
+        TauCeti.iterate_map_smulₛₗ]) j
+  have hcoe : (fun t : Fin (n + 1) ↦ φ^[t + j] x) = fun t ↦ (b' t : V) := by
+    funext t
+    rw [hb', hiter, hb, ← iterate_add_apply, add_comm]
+  rw [hcoe, b'.span_range_coe]
+  exact ⟨b'.linearIndependent_coe_basis, hW⟩
