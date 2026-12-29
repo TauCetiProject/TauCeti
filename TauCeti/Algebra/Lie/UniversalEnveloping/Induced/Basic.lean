@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.Character
-public import TauCeti.Algebra.Algebra.Tower
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
+import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.Lie.UniversalEnveloping.Module
 import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Character
 
@@ -67,23 +67,23 @@ variable {R : Type u} {L' : Type v} [CommRing R] [LieRing L'] [LieAlgebra R L']
 
 /-- The **`U(L')`-module `R` of a character `χ'`** of a Lie algebra `L'`: an element `r` of `U(L')`
 acts on `R` by multiplication by the value at `r` of the algebra map `U(L') → R` extending `χ'`.
-This is `AlgHom.moduleOfCharacter` for that algebra map. -/
+This is `RingHom.toModule` for that algebra map. -/
 @[instance_reducible]
 noncomputable def envelopingModule : Module (UniversalEnvelopingAlgebra R L') R :=
-  (UniversalEnvelopingAlgebra.lift R χ').moduleOfCharacter
+  (UniversalEnvelopingAlgebra.lift R χ').toRingHom.toModule
 
 /-- The action of `U(L')` on `R` through `χ'` is multiplication by the value of the character. -/
 @[simp]
 theorem smul_eq_lift_mul (r : UniversalEnvelopingAlgebra R L') (a : R) :
     letI := χ'.envelopingModule
     r • a = UniversalEnvelopingAlgebra.lift R χ' r * a :=
-  AlgHom.moduleOfCharacter_smul _ r a
+  RingHom.toModule_smul (UniversalEnvelopingAlgebra.lift R χ').toRingHom r a
 
 /-- The action of `U(L')` on `R` through `χ'` is compatible with the ground ring. -/
 theorem isScalarTower_envelopingModule :
     letI := χ'.envelopingModule
     IsScalarTower R (UniversalEnvelopingAlgebra R L') R :=
-  AlgHom.isScalarTower_moduleOfCharacter _
+  (UniversalEnvelopingAlgebra.lift R χ').isScalarTower_compHom (M := R)
 
 section ToSpanSingleton
 
