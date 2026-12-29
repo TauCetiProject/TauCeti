@@ -124,6 +124,8 @@ theorem almostReduction_tmul (l : Λ) (i : ideal p I) (x : WittVector p A) :
       x.coeff 0 ⊗ₜ[B] ((1 ⊗ₜ[WittVector p B] l) ⊗ₜ[B] idealConstantCoeff p I i) := by
   let : Algebra (WittVector p B) A := Algebra.compHom A (algebraMap (WittVector p B) B)
   have : IsScalarTower (WittVector p B) B A := .of_algebraMap_eq' rfl
+  -- `almostReduction` is `idealTensorConstantCoeff` followed by `rearrangeOfSurjective`, by
+  -- definition.
   exact (congrArg (rearrangeOfSurjective (hB ▸ constantCoeff_surjective p) Λ I A)
     ((idealTensorConstantCoeff_tmul (Λ := Λ) I hB _ _ _).trans <| by
       rw [LinearMap.baseChange_tmul, idealConstantCoeffLinearMap_apply])).trans
@@ -167,6 +169,7 @@ theorem isSMulReductionMod_almostReduction [CharP B p]
       (fun a ↦ (hfrobA a).imp fun x hx ↦ (_root_.frobenius_def p x).trans hx) I hI hB
       (coeff_zero_smul_of_algebraMap_eq_map p hA
         (congrArg ((algebraMap B A).comp ·) hB))
+  -- `almostReduction` is `idealTensorConstantCoeff` followed by `e`, by definition.
   exact (isSMulReductionMod_iff _ _).2 ⟨e.surjective.comp hsurj,
     fun x ↦ (e.map_eq_zero_iff).trans (hexact x)⟩
 

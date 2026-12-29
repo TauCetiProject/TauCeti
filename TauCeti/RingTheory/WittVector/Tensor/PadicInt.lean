@@ -124,6 +124,7 @@ theorem isSMulReductionMod_comp_padicIntBaseChange (hfrobB : Function.Surjective
   have : IsScalarTower ℤ_[p] (𝕎 B) B :=
     .of_algebraMap_eq fun w ↦
       (TauCeti.WittVector.coeff_algebraMap_padicInt p B w 0).symm.trans (hB _).symm
+  -- `padicIntBaseChange` is the linear map underlying `tensorBaseChange`, by definition.
   exact (isSMulReductionMod_iff _ _).2 <|
     surjective_and_exact_comp_tensorBaseChange (k := ZMod p) p
       (map_includeRight_algebraMap_padicInt p hW)

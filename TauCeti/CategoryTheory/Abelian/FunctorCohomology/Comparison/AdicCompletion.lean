@@ -89,6 +89,7 @@ theorem IsExtComparisonBijective.adicCompletion
       fun A ↦ (hq' A).liftAdicCompletion (hzero' A))
     ?_ (fun n _ ↦ isDerivedComplete_extWithAction (fun A ↦ hdc (F.obj A)) N n)
     (isDerivedComplete_extWithAction (fun A ↦ hdc (F'.obj A)) N') hγ
+  -- The components of `adicCompletionReduction` are the maps `liftAdicCompletion`, by definition.
   exact NatTrans.ext <| funext fun A ↦ AddCommGrpCat.hom_ext <| AddMonoidHom.ext <|
     AddMonoidHom.liftAdicCompletion_map (hzero (φ.obj A)) (hzero' A) (β.app A).hom (γ.app A).hom
       (ConcreteCategory.congr_hom (NatTrans.congr_app hcomm A))

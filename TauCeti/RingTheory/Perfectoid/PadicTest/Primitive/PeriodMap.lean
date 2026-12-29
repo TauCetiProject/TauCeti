@@ -144,6 +144,7 @@ private theorem ellAdicBaseChangeApp_tmul (A : TestRingCat.{0}) (l : Λ)
           _root_.WittVector.map (Algebra.TensorProduct.includeRight (R := ZMod p)
             (A := PreTilt R p) (B := LocallyConstant (PrimeSpectrum A.obj) (ZMod p))).toRingHom
               w) :=
+  -- `ellAdicBaseChangeApp Λ A` is `padicIntBaseChange` for this algebra structure, by definition.
   letI := wittTiltAlgebra (p := p) (R := R) A
   _root_.WittVector.padicIntBaseChange_tmul p (algebraMap_wittTilt A) Λ l w
 
@@ -182,6 +183,7 @@ private noncomputable def ellAdicToCompletion :
       refine (ModuleCat.extendScalarsAlgebraMapIso_hom_naturality_assoc
         ((ellAdicCoeff p).map f) _).trans ?_
       rw [Category.assoc]
+      -- What remains is the naturality of `ellAdicBaseChangeApp`, as an equality of morphisms.
       exact congrArg (_ ≫ ·) (ModuleCat.hom_ext (LinearMap.ext
         (ellAdicBaseChangeApp_naturality Λ f))) } ≫
     (wittTiltLocallyConstant (p := p) (R := R) Λ).whiskerLeft
@@ -194,6 +196,8 @@ private theorem ellAdicToCompletion_app_tmul (A : TestRingCat.{0}) (l : Λ)
       AdicCompletion.of (Ideal.span {(p : Λ)})
         ((wittTiltLocallyConstant (p := p) (R := R) Λ).obj A)
         (ellAdicBaseChangeApp (R := R) Λ A (l ⊗ₜ w)) :=
+  -- By definition, the component is `extendScalarsAlgebraMapIso`, then `ellAdicBaseChangeApp`, then
+  -- `adicCompletionOf`. The two steps give the values of the last and of the first of these maps.
   (LinearMap.congr_fun (ModuleCat.adicCompletionOf_app_hom (Ideal.span {(p : Λ)})
       ((wittTiltLocallyConstant (p := p) (R := R) Λ).obj A)) _).trans <|
     congrArg (fun x ↦ AdicCompletion.of (Ideal.span {(p : Λ)})
@@ -217,11 +221,23 @@ private noncomputable def ellAdicToCompletionPadicInt :
         rw [← algebraMap_smul Λ r x, map_smul, map_smul]
         -- `ℤ_p` acts on the restriction of scalars through `ℤ_p → Λ`, by definition.
         rfl }
+  -- Both composites are evaluated at `x`, where the components are the maps `toFun` above.
   naturality A A' f := ModuleCat.hom_ext <| LinearMap.ext fun x ↦
     (congrArg (AdicCompletion.of (Ideal.span {(p : Λ)})
       ((wittTiltLocallyConstant (p := p) (R := R) Λ).obj A'))
         (ellAdicBaseChangeApp_naturality Λ f x)).trans
       (AdicCompletion.map_of _ ((wittTiltLocallyConstant (p := p) (R := R) Λ).map f).hom _).symm
+
+/-- The values of `ellAdicToCompletionPadicInt`: it sends `x` to the class of its image in
+`Λ ⊗ W(R♭ ⊗ LC(A))`. -/
+private theorem ellAdicToCompletionPadicInt_app_apply (A : TestRingCat.{0})
+    (x : Λ ⊗[ℤ_[p]] (ellAdicCoeff p).obj A) :
+    (ellAdicToCompletionPadicInt (p := p) (R := R) Λ).app A x =
+      AdicCompletion.of (Ideal.span {(p : Λ)})
+        ((wittTiltLocallyConstant (p := p) (R := R) Λ).obj A)
+        (ellAdicBaseChangeApp (R := R) Λ A x) :=
+  -- This is the `toFun` field in the definition of `ellAdicToCompletionPadicInt`.
+  rfl
 
 /-- The map `Λ ⊗ W(LC(A)) → (Λ ⊗ W(R♭ ⊗ LC(A)))^` is an isomorphism modulo `p`. -/
 private theorem isSMulReductionMod_comp_ellAdicToCompletionPadicInt (A : TestRingCat.{0}) :
@@ -233,6 +249,9 @@ private theorem isSMulReductionMod_comp_ellAdicToCompletionPadicInt (A : TestRin
   let M := (wittTiltLocallyConstant (p := p) (R := R) Λ).obj A
   let X := (ModuleCat.restrictScalars (algebraMap ℤ_[p] Λ)).obj
     ((ModuleCat.adicCompletion (Ideal.span {(p : Λ)})).obj M)
+  -- Restriction of scalars keeps the underlying additive group, by definition. So `X` and the
+  -- completion of `M` are the same additive group, and the natural number `p` acts on both in the
+  -- same way. This is used for `q`, and to read `hp` as a statement on `q` in `h₁`.
   let q : AdicCompletion (Ideal.span {(p : Λ)}) M →+ X ⧸ ((p : ℤ_[p]) • (⊤ : Submodule ℤ_[p] X)) :=
     (Submodule.mkQ ((p : ℤ_[p]) • (⊤ : Submodule ℤ_[p] X))).toAddMonoidHom
   have h : IsSMulReductionMod (p : ℤ_[p])
@@ -245,7 +264,10 @@ private theorem isSMulReductionMod_comp_ellAdicToCompletionPadicInt (A : TestRin
   have h₂ : IsSMulReductionMod p
       (q.comp (AdicCompletion.of (Ideal.span {(p : Λ)}) M).toAddMonoidHom) :=
     isSMulReductionMod_natCast_iff.1 h₁.comp_adicCompletionOf
+  refine (congrArg (IsSMulReductionMod (p : ℤ_[p])) (funext fun x ↦
+    congrArg q (ellAdicToCompletionPadicInt_app_apply (R := R) Λ A x))).mpr ?_
   let := wittTiltAlgebra (p := p) (R := R) A
+  -- `ellAdicBaseChangeApp Λ A` is `padicIntBaseChange` for this algebra structure, by definition.
   exact isSMulReductionMod_natCast_iff.2 <|
     _root_.WittVector.isSMulReductionMod_comp_padicIntBaseChange p (algebraMap_wittTilt A)
       PerfectRing.bijective_frobenius.2 PerfectRing.bijective_frobenius.2 h₂
@@ -271,14 +293,18 @@ private theorem isExtComparisonBijective_ellAdicToCompletion
     (fun n _ ↦ have := hfin n; Module.rank_lt_aleph0 _ _) fun A ↦ ?_
   · rw [map_natCast]
     exact .of_isAdicComplete
-  · exact _root_.WittVector.isDerivedComplete_span_natCast ℤ_[p]
+  · -- The module `(ellAdicCoeff p).obj A` is `W(LC(A))` by definition.
+    exact _root_.WittVector.isDerivedComplete_span_natCast ℤ_[p]
   · exact isDerivedComplete_restrictScalars_adicCompletion (Submodule.fg_span_singleton _)
       (Ideal.map_span_natCast _ p).le _
   · have h := WittVector.isSMulRegular_locallyConstant p (X := PrimeSpectrum A.obj) (R := ZMod p) 1
     rw [pow_one] at h
+    -- The module `(ellAdicCoeff p).obj A` is `W(LC(A))` by definition.
     exact h
   · have h := (isSMulRegular_wittTiltLocallyConstant (p := p) (R := R) Λ hreg A).adicCompletion
     rw [isSMulRegular_natCast_iff] at h ⊢
+    -- Restriction of scalars keeps the underlying additive group, by definition, so multiplication
+    -- by the natural number `p` is the same map on both sides.
     exact h
   · exact isSMulReductionMod_comp_ellAdicToCompletionPadicInt Λ A
 
@@ -317,14 +343,18 @@ private theorem isExtComparisonBijective_ellAdicToPeriod
   refine NatTrans.ext <| funext fun A ↦ AddCommGrpCat.hom_ext ?_
   refine TensorAlong.addHom_ext (f := algebraMap ℤ_[p] Λ) fun l w ↦ ?_
   rw [TensorAlong.tmul_def]
+  -- The goal evaluates composites of natural transformations at `l ⊗ w`. The steps below follow
+  -- `l ⊗ w` through the maps of the left composite, in which `periodAlgModuleIso` cancels, and the
+  -- last one through the maps of the right composite.
   refine (congrArg ((CommAlgCat.periodAlgModuleIso p (PreTilt R p) Λ).inv.app
     (tiltLocallyConstant.obj A)).hom (LinearMap.congr_fun (congrArg ModuleCat.Hom.hom
       (ellAdicToPeriod_app (R := R) Λ A)) _)).trans ?_
   refine (Iso.hom_inv_id_apply ((CommAlgCat.periodAlgModuleIso p (PreTilt R p) Λ).app
     (tiltLocallyConstant.obj A)) _).trans ?_
   refine (ellAdicToCompletion_app_tmul (R := R) Λ A l w).trans ?_
-  exact (congrArg ((ellAdicToCompletionPadicInt (p := p) (R := R) Λ).app A)
-    (Functor.scalarExtensionForgetIso_hom_app_tmul (ellAdicCoeff p) Λ A l w)).symm
+  exact ((congrArg ((ellAdicToCompletionPadicInt (p := p) (R := R) Λ).app A)
+    (Functor.scalarExtensionForgetIso_hom_app_tmul (ellAdicCoeff p) Λ A l w)).trans
+      (ellAdicToCompletionPadicInt_app_apply (R := R) Λ A (l ⊗ₜ w))).symm
 
 /-- The composite `Λ ⊗ W(LC(T)) → P_Λ(R♭ ⊗ LC(T)) → P_Λ(S♭)` sends `1 ⊗ w` to the class of
 `1 ⊗ W(LC(T) → S♭)(w)`. -/
@@ -342,6 +372,8 @@ private theorem periodAlg_map_primitiveAlgebraMap_ellAdicToPeriod (c : PadicTest
             _root_.WittVector.map c.locallyConstantToTiltRing w))) := by
   let A := genericTest.obj c
   rw [ellAdicToPeriod_app]
+  -- Naturality moves `periodAlgModuleIso` to the last place, where its value is known. The steps
+  -- after that follow `1 ⊗ w` through the other maps.
   refine (LinearMap.congr_fun (congrArg ModuleCat.Hom.hom
     ((CommAlgCat.periodAlgModuleIso p (PreTilt R p) Λ).hom.naturality
       (primitiveAlgebraMap.app c))) _).symm.trans <| .trans (congrArg
@@ -450,6 +482,7 @@ theorem whiskerLeft_tensorLeftMk_mul_comp_primitivePeriodMap (e : periodCoeff Λ
       genericTest.whiskerLeft (Functor.tensorLeftMk a (ellAdicCoeff p)) ≫
         primitivePeriodMap e ≫ (Functor.moduleScalarAction Ψ k).asHom := by
   refine NatTrans.ext <| funext fun c ↦ AddCommGrpCat.hom_ext <| AddMonoidHom.ext fun w ↦ ?_
+  -- The composites are evaluated at `w`, one map after the other.
   refine (congrArg ((primitivePeriodMap e).app c)
     (Functor.tensorLeftMk_app_apply (k * a) (ellAdicCoeff p) (genericTest.obj c) w)).trans ?_
   refine (primitivePeriodMap_app_tmul e c (k * a) w).trans ?_

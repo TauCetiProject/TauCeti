@@ -135,6 +135,8 @@ theorem AddMonoidHom.liftAdicCompletion_apply (f : M →+ G) (hf : ∀ x, f (r �
     {x : AdicCompletion (Ideal.span {r}) M} {m : M}
     (hm : AdicCompletion.eval (Ideal.span {r}) M 1 x = Submodule.Quotient.mk m) :
     f.liftAdicCompletion hf x = f m :=
+  -- By definition, `f.liftAdicCompletion hf x` is the value of the lift of `f` at `eval _ M 1 x`,
+  -- and the lift sends the class of `m` to `f m`.
   congrArg (QuotientAddGroup.lift _ f (toAddSubgroup_le_ker f hf)) hm
 
 /-- The extension to the completion restricts to `f` on `M`. -/

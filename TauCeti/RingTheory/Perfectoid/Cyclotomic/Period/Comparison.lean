@@ -96,6 +96,7 @@ private noncomputable def wittIdealMul :
   app b := ModuleCat.ofHom (AlgebraTensorModule.rTensor (WittVector p B) ((wittVector p B).obj b)
     (AlgebraTensorModule.idealMul (WittVector p B) Λ Λ (WittVector.ideal p I)))
   naturality b b' f := by
+    -- `(wittCoeff p Λ).map f` is `W(f)` tensored with the identity of `Λ`, by definition.
     exact ModuleCat.hom_ext (AlgebraTensorModule.rTensor_comp_lTensor_comm _ _)
 
 variable {I} in
@@ -112,6 +113,7 @@ private theorem wittIdealMul_comp_section {t : WittVector p B} (ht : t ∈ WittV
     (b : CommAlgCat.{w} B) :
     (wittIdealMul p Λ I).app b ≫ wittIdealSection p Λ ht b =
       algebraMap (WittVector p B) Λ t • 𝟙 ((wittIdealCoeff p Λ I).obj b) := by
+  -- Both maps are `rTensor` of maps on the left factor, by definition.
   exact ModuleCat.hom_ext (AlgebraTensorModule.rTensor_comp_rTensor_eq_smul_id _
     (AlgebraTensorModule.idealSection_comp_idealMul _ Λ Λ ht))
 
@@ -121,6 +123,7 @@ private theorem section_comp_wittIdealMul {t : WittVector p B} (ht : t ∈ WittV
     (b : CommAlgCat.{w} B) :
     wittIdealSection p Λ ht b ≫ (wittIdealMul p Λ I).app b =
       algebraMap (WittVector p B) Λ t • 𝟙 ((wittCoeff p Λ).obj b) := by
+  -- Both maps are `rTensor` of maps on the left factor, by definition.
   exact ModuleCat.hom_ext (AlgebraTensorModule.rTensor_comp_rTensor_eq_smul_id _
     (AlgebraTensorModule.idealMul_comp_idealSection _ Λ Λ ht))
 
@@ -139,6 +142,8 @@ private noncomputable def wittIdealReduction :
     let := WittVector.mapAlgebra p B b
     let := WittVector.mapAlgebra p B b'
     ext x
+    -- By definition, the source functor sends `f` to `lTensor` of `W(f)`, and the target functor
+    -- sends it to `rTensor` of `f`.
     exact WittVector.almostReduction_lTensor p Λ I hcc b (algebraMap_wittVector_obj p b)
       (algebraMap_wittVector_obj p b') f.hom.toLinearMap ((wittVector p B).map f).hom.toLinearMap
       (fun y ↦ congrArg (fun z ↦ WittVector.coeff z 0) (wittVector_map_hom_apply p f y)) x
@@ -202,6 +207,8 @@ private theorem IsExtComparisonBijective.adicCompletion_wittIdealCoeff
     (fun A ↦ hreg (ψ.obj A)) (fun A ↦ hreg (ψ'.obj A)) (fun A ↦ hred (ψ.obj A))
     (fun A ↦ hred (ψ'.obj A)) ?_ h
   ext A x
+  -- At `A`, the square is the naturality square of `wittIdealReduction` at `β.app A`: the
+  -- associators are identities, by definition.
   exact ConcreteCategory.congr_hom ((CommAlgCat.wittIdealReduction p Λ I hcc).naturality
     (β.app A)) x
 
@@ -247,6 +254,8 @@ theorem IsExtComparisonBijective.periodCoeff_of_ideal
     -- `(F ⋙ Q) ⋙ G` and `F ⋙ (Q ⋙ G)` are equal by definition.
     exact hten
   rw [moduleCoeffMap_associator_inv_comp_whiskerRight] at hext ⊢
+  -- The functors in `hext` and in the goal agree with those of the isomorphism up to the bracketing
+  -- of composites, by definition.
   exact (isExtComparisonBijective_whiskerRight_iff_of_iso
     (isoWhiskerRight (isoWhiskerRight (CommAlgCat.periodAlgModuleIso p B Λ)
       (ModuleCat.extendScalars (algebraMap Λ K)))

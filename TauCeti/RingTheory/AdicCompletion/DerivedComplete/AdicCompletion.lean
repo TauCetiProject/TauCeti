@@ -48,6 +48,7 @@ theorem isDerivedComplete_restrictScalars_adicCompletion {W : Type u} {S : Type 
   have : IsScalarTower W S ((ModuleCat.restrictScalars (algebraMap W S)).obj
       ((ModuleCat.adicCompletion J).obj M)) := .of_algebraMap_smul fun _ _ ↦ rfl
   rw [← isDerivedComplete_map_iff (S := S)]
+  -- With the `S`-module structure above, the restriction of scalars is `AdicCompletion J M`.
   exact (isDerivedComplete_adicCompletion hJ (M := M)).of_le hIJ
 
 end TauCeti
