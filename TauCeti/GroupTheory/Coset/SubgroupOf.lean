@@ -66,7 +66,9 @@ theorem quotientSubgroupOfToQuotient_injective (K H : Subgroup G) :
 theorem quotientSubgroupOfToQuotient_smul (K H : Subgroup G) (h : H) (q : H ⧸ K.subgroupOf H) :
     quotientSubgroupOfToQuotient K H (h • q) = (h : G) • quotientSubgroupOfToQuotient K H q := by
   induction q using QuotientGroup.induction_on with | _ a
-  rfl
+  rw [MulAction.Quotient.smul_coe, quotientSubgroupOfToQuotient_apply_mk,
+    quotientSubgroupOfToQuotient_apply_mk, MulAction.Quotient.smul_coe, smul_eq_mul, smul_eq_mul,
+    coe_mul]
 
 /-- If `G = H K`, the map `H ⧸ K.subgroupOf H → G ⧸ K` is surjective. -/
 theorem quotientSubgroupOfToQuotient_surjective {K H : Subgroup G}

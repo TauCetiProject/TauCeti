@@ -7,11 +7,11 @@ module
 
 public import TauCeti.Geometry.Lie.RealReductive.Iwasawa.MinimalParabolic
 public import TauCeti.Topology.Algebra.Group.Connected
-import TauCeti.Algebra.Group.Subgroup.Pointwise.Conj
+import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Equiv
 import TauCeti.Geometry.Lie.Adjoint.Normalizer
-import TauCeti.Geometry.Lie.RealReductive.Iwasawa.RestrictedWeylGroup
 import TauCeti.Geometry.Lie.RealReductive.MaximalAbelian
+import TauCeti.Geometry.Lie.RealReductive.RestrictedWeylGroup
 import TauCeti.Geometry.Lie.RealReductive.TraceForm
 
 /-!

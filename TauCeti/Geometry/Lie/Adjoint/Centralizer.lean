@@ -30,8 +30,6 @@ elements of `S` under the adjoint representation (`TauCeti.Lie.adjointCentralize
   centralizer of `S`.
 * `TauCeti.Lie.mem_lieSubalgebraOfSubgroup_inf_adjointCentralizer`: the Lie algebra of
   `K ∩ Z_G(S)`, for a closed subgroup `K`.
-* `TauCeti.Lie.Ad_mem_restrictedRootSpace`: the centralizer of a subspace `𝔞` preserves the
-  restricted root spaces of `𝔞`.
 * `TauCeti.Lie.toSubmodule_lieSubalgebraOfSubgroup_adjointCentralizer`: the Lie algebra of `Z_G(𝔞)`
   is the restricted root space of `0`.
 -/
@@ -106,19 +104,7 @@ theorem mem_lieSubalgebraOfSubgroup_inf_adjointCentralizer {K : Subgroup G}
   rw [lieSubalgebraOfSubgroup_inf hK (isClosed_adjointCentralizer S), LieSubalgebra.mem_inf,
     mem_lieSubalgebraOfSubgroup_adjointCentralizer]
 
-/-! ### The centralizer of a subspace and its restricted root spaces -/
-
-omit [T2Space G] in
-/-- **The centralizer of a subspace `𝔞` preserves each restricted root space of `𝔞`** under `Ad`. -/
-theorem Ad_mem_restrictedRootSpace {𝔞 : Submodule ℝ (LeftInvariantDerivation I G)} {g : G}
-    (hg : g ∈ adjointCentralizer (𝔞 : Set (LeftInvariantDerivation I G))) {μ : Module.Dual ℝ 𝔞}
-    {x : LeftInvariantDerivation I G} (hx : x ∈ 𝔞.restrictedRootSpace μ) :
-    Ad (I := I) g x ∈ 𝔞.restrictedRootSpace μ := by
-  refine Submodule.mem_restrictedRootSpace.2 fun Y ↦ ?_
-  have h := LieEquiv.map_lie (Ad (I := I) g) (Y : LeftInvariantDerivation I G) x
-  rw [mem_adjointCentralizer.1 hg Y Y.property, Submodule.mem_restrictedRootSpace.1 hx Y,
-    map_smul] at h
-  exact h.symm
+/-! ### The centralizer of a subspace -/
 
 /-- The Lie algebra of the centralizer of a subspace `𝔞` in `G` is the centralizer `𝔤₀` of `𝔞` in
 `𝔤`, the restricted root space of `0`. -/

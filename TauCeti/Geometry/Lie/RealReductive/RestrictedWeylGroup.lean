@@ -13,6 +13,7 @@ import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 import TauCeti.Geometry.Lie.RealReductive.Quotient
 import TauCeti.Geometry.Lie.RealReductive.TraceForm
 import TauCeti.Geometry.Lie.Subgroup.FiniteIndex
+import TauCeti.RepresentationTheory.ReflectingHyperplane.FundamentalDomain
 
 /-!
 # The restricted Weyl group of a real reductive group
@@ -52,6 +53,10 @@ The action of `W` on the closed positive chamber is in
   reflections of the restricted roots.
 * `TauCeti.Lie.CartanInvolution.exists_restrictedWeylGroupAction_eq_iff_exists_Ad_eq`: conjugacy
   under `K` in `𝔞` is conjugacy under `W`.
+* `TauCeti.Lie.ReductiveCartanDatum.exists_forall_restrictedRoots_mul_nonneg`: `N_{K⁰}(𝔞)`, for the
+  identity component `K⁰` of `K`, moves every element of `𝔞` into the closed chamber of any other.
+* `TauCeti.Lie.ReductiveCartanDatum.exists_forall_restrictedRoots_pos`: `N_{K⁰}(𝔞)` moves every
+  regular element of `𝔞` into the open chamber of any other.
 
 ## Proof of the conjugacy
 
@@ -309,3 +314,75 @@ theorem exists_restrictedWeylGroupAction_eq_iff_exists_Ad_eq
     rw [restrictedWeylGroupAction_mk, coe_normalizerKAction_apply, h', h]
 
 end TauCeti.Lie.CartanInvolution
+
+/-! ### Moving an element into a chamber by the identity component of `K` -/
+
+namespace TauCeti.Lie.ReductiveCartanDatum
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {G : Type*} [TopologicalSpace G]
+  [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G] [IsTopologicalGroup G]
+
+variable (D : ReductiveCartanDatum I G) {𝔞 : Submodule ℝ (LeftInvariantDerivation I G)}
+
+/-- **Every element of `𝔞` can be moved into any closed chamber by `N_{K⁰}(𝔞)`.** Let `X` and `H₀`
+be elements of a maximal abelian subspace `𝔞` of `𝔭`. Some `w` in the identity component of the
+fixed subgroup of the Cartan involution normalizes `𝔞`, and no restricted root takes values of
+opposite signs at `Ad w X` and at `H₀`. -/
+theorem exists_forall_restrictedRoots_mul_nonneg
+    (h𝔞 : D.differential.IsMaximalAbelianInP 𝔞) (X H₀ : 𝔞) :
+    ∃ w ∈ D.fixedSubgroup.ambientConnectedComponentOfOne ⊓ adjointNormalizer 𝔞,
+      ∃ X' : 𝔞, Ad (I := I) w X = X' ∧ ∀ μ ∈ 𝔞.restrictedRoots, 0 ≤ μ X' * μ H₀ := by
+  have := finiteDimensional_leftInvariantDerivation (I := I) (G := G)
+    BoundarylessManifold.isInteriorPoint
+  let θ := D.toCartanInvolution
+  let C := D.fixedSubgroup.ambientConnectedComponentOfOne ⊓ adjointNormalizer 𝔞
+  have hC : C ≤ θ.normalizerK 𝔞 := fun _ hx ↦ CartanInvolution.mem_normalizerK.2
+    ⟨Subgroup.ambientConnectedComponentOfOne_le _ hx.1,
+      mem_adjointNormalizer_iff_forall_mem.1 hx.2⟩
+  have : Finite (θ.restrictedWeylGroup 𝔞) :=
+    θ.finite_restrictedWeylGroup h𝔞.le_cartanP fun _ hX _ hY ↦ h𝔞.lie_eq_zero hX hY
+  -- The image of `N_{K⁰}(𝔞)` in the restricted Weyl group contains the reflections.
+  let W : Subgroup (θ.restrictedWeylGroup 𝔞) :=
+    (C.subgroupOf (θ.normalizerK 𝔞)).map (QuotientGroup.mk' _)
+  let ρ : Representation ℝ W 𝔞 :=
+    (LinearEquiv.automorphismGroup.toLinearMapMonoidHom.comp
+      (θ.restrictedWeylGroupAction 𝔞)).comp W.subtype
+  have hρ (n : θ.normalizerK 𝔞) (hn : QuotientGroup.mk' _ n ∈ W) :
+      ρ ⟨QuotientGroup.mk' _ n, hn⟩ = (θ.normalizerKAction 𝔞 n).toLinearMap :=
+    congrArg LinearEquiv.toLinearMap (θ.restrictedWeylGroupAction_mk 𝔞 n)
+  obtain ⟨⟨_, n, hn, rfl⟩, hw⟩ := ρ.exists_apply_mem_closedChamber (B := D.form.restrict 𝔞)
+    (α := fun μ : 𝔞.restrictedRoots ↦ (μ : Dual ℝ 𝔞))
+    (fun Y hY ↦ D.posDef_form_restrict h𝔞.le_cartanP Y hY)
+    (fun μ ↦ by
+      obtain ⟨k, hk, hact⟩ := D.exists_Ad_eq_reflection h𝔞 μ.property
+      exact ⟨_, _, fun Y hY ↦
+        LinearMap.BilinForm.apply_coroot_eq_zero_of_apply_eq_zero D.isSymm_form hY,
+        ⟨QuotientGroup.mk' _ ⟨k, hC hk⟩, ⟨k, hC hk⟩, hk, rfl⟩,
+        (hρ _ _).trans <| LinearMap.ext fun Y ↦ Subtype.ext <|
+          (θ.coe_normalizerKAction_apply 𝔞 _ Y).trans (hact Y)⟩) H₀ X
+  exact ⟨n, hn, θ.normalizerKAction 𝔞 n X, (θ.coe_normalizerKAction_apply 𝔞 n X).symm,
+    fun μ hμ ↦ (TauCeti.mem_closedChamber.1 hw ⟨μ, hμ⟩).trans_eq
+      (congrArg (fun T : 𝔞 →ₗ[ℝ] 𝔞 ↦ μ (T X) * μ H₀) (hρ n ⟨n, hn, rfl⟩))⟩
+
+/-- **Regular elements can be moved into any chamber by `N_{K⁰}(𝔞)`.** Let `X` be a regular element
+of a maximal abelian subspace `𝔞` of `𝔭`, and `H₀` an element of `𝔞`. Some `w` in the identity
+component of the fixed subgroup of the Cartan involution normalizes `𝔞` and has `μ (Ad w X) > 0` for
+every restricted root `μ` with `μ H₀ > 0`. -/
+theorem exists_forall_restrictedRoots_pos
+    (h𝔞 : D.differential.IsMaximalAbelianInP 𝔞) {X : 𝔞} (hX : ∀ μ ∈ 𝔞.restrictedRoots, μ X ≠ 0)
+    (H₀ : 𝔞) :
+    ∃ w ∈ D.fixedSubgroup.ambientConnectedComponentOfOne ⊓ adjointNormalizer 𝔞,
+      ∃ X' : 𝔞, Ad (I := I) w X = X' ∧ ∀ μ ∈ 𝔞.restrictedRoots, 0 < μ H₀ → 0 < μ X' := by
+  obtain ⟨w, hw, X', hX', h⟩ := D.exists_forall_restrictedRoots_mul_nonneg h𝔞 X H₀
+  refine ⟨w, hw, X', hX', fun μ hμ hμH ↦ (nonneg_of_mul_nonneg_left (h μ hμ) hμH).lt_of_ne' ?_⟩
+  -- `μ ∘ Ad w` is a restricted root, so it does not vanish at `X`.
+  let f : 𝔞 ≃ₗ[ℝ] 𝔞 := (Ad (I := I) w).toLinearEquiv.ofSubmodules 𝔞 𝔞
+    (mem_adjointNormalizer_iff_map_eq.1 hw.2)
+  have hf (Y : 𝔞) : (f Y : LeftInvariantDerivation I G) = Ad (I := I) w Y :=
+    LinearEquiv.ofSubmodules_apply (e := (Ad (I := I) w).toLinearEquiv) _ Y
+  have hfX : f X = X' := Subtype.ext ((hf X).trans hX')
+  rw [← hfX]
+  exact hX _ ((Submodule.comp_mem_restrictedRoots_iff hf).2 hμ)
+
+end TauCeti.Lie.ReductiveCartanDatum

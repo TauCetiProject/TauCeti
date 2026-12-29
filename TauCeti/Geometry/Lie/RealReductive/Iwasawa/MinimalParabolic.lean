@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Lie.Adjoint.Derivation
 public import TauCeti.Geometry.Lie.RealReductive.Iwasawa.Positive
 public import TauCeti.Geometry.Lie.RealReductive.RestrictedWeylGroup
 import Mathlib.Algebra.Group.Subgroup.Pointwise
+import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Equiv
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Regular
 import TauCeti.Geometry.Lie.Adjoint.CartanInvolution
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
@@ -250,10 +251,8 @@ theorem Ad_mem_lieSubalgebraOfSubgroup_Nplus {g : G}
     Ad (I := I) g Y ∈ lieSubalgebraOfSubgroup (I := I) D.Nplus := by
   obtain ⟨H₀, -, h⟩ := D.exists_regular_Nplus
   rw [← LieSubalgebra.mem_toSubmodule, h] at hY ⊢
-  exact Submodule.apply_mem_of_mem_positiveRestrictedRootSpace
-    (Ad (I := I) g).toLinearEquiv.toLinearMap (fun μ hμ z hz ↦
-      Submodule.restrictedRootSpace_le_positiveRestrictedRootSpace hμ
-        (Ad_mem_restrictedRootSpace hg hz)) hY
+  exact (Submodule.apply_mem_positiveRestrictedRootSpace_iff (f := .refl ℝ D.𝔞)
+    fun X ↦ (mem_adjointCentralizer.1 hg X X.property).symm).2 hY
 
 /-- **The centralizer `M A` of `𝔞` normalizes `N₊`.** -/
 theorem L_le_normalizer_Nplus :
@@ -274,20 +273,12 @@ theorem A_le_normalizer_Nplus : D.A ≤ Subgroup.normalizer (D.Nplus : Set G) :=
 theorem disjoint_L_Nplus :
     Disjoint D.L D.Nplus := by
   refine Subgroup.disjoint_def.2 fun {g} hg hgN ↦ ?_
-  obtain ⟨Y, hY, rfl⟩ := D.mem_Nplus_iff_exists_mem_lieSubalgebraOfSubgroup.1 hgN
-  have hinj : Set.InjOn (lieExp (I := I) (G := G))
-      (lieSubalgebraOfSubgroup (I := I) D.toPositive.N : Set (LeftInvariantDerivation I G)) :=
-    D.toPositive.injOn_lieExp_𝔫
-  rw [toPositive_N] at hinj
-  -- Conjugation by `a ∈ A` fixes `exp Y`, so `Ad a Y = Y` since `exp` is injective on `𝔫₊`.
-  have hfix (a : G) (ha : a ∈ D.A) : Ad (I := I) a Y = Y := by
-    refine hinj (D.Ad_mem_lieSubalgebraOfSubgroup_Nplus (D.A_le_L ha) hY) hY ?_
-    have hc : a * lieExp (I := I) Y * a⁻¹ = lieExp (Ad (I := I) a Y) := conj_lieExp a Y
-    rw [← hc, (D.commute_of_mem_L hg ha).symm.eq, mul_inv_cancel_right]
-  have h0 : Y ∈ D.𝔞.restrictedRootSpace 0 := Submodule.mem_restrictedRootSpace_zero.2 fun X ↦
-    Ad_lieExp_smul_apply_eq_self_iff.1 fun s ↦
-      hfix _ (D.lieExp_mem_A (D.𝔞.smul_mem s X.property))
-  rw [Submodule.disjoint_def.1 D.disjoint_restrictedRootSpace_zero_Nplus Y h0 hY, lieExp_zero]
+  -- Write `g = m a`; then `(m, a, 1)` and `(1, 1, g)` are Iwasawa factors of `g`.
+  obtain ⟨m, hm, a, ha, h⟩ := D.exists_mem_M_mul_mem_A_eq hg
+  have hp := (iwasawaDecomposition D.isIwasawaTriple_Nplus g).unique
+    (y₁ := (⟨m, D.M_le_K hm⟩, ⟨a, ha⟩, 1)) (y₂ := (1, 1, ⟨g, hgN⟩))
+    (by simpa using h.symm) (by simp)
+  exact (congrArg (fun p ↦ (p.2.2 : G)) hp).symm
 
 /-! ### The minimal parabolic subgroup -/
 
@@ -345,16 +336,12 @@ theorem mem_minimalParabolic {g : G} :
 theorem injective_mul_mul :
     Function.Injective fun p : D.M × D.A × D.Nplus ↦ (p.1 * p.2.1 * p.2.2 : G) := by
   rintro ⟨m, a, n⟩ ⟨m', a', n'⟩ h
-  have h1 := Subgroup.mul_injective_of_disjoint D.disjoint_L_Nplus
-    (a₁ := (⟨m * a,
-      mul_mem (D.M_le_L m.property) (D.A_le_L a.property)⟩, n))
-    (a₂ := (⟨m' * a',
-      mul_mem (D.M_le_L m'.property) (D.A_le_L a'.property)⟩, n')) h
-  obtain ⟨hma, hn⟩ := Prod.ext_iff.1 h1
-  have h2 := Subgroup.mul_injective_of_disjoint D.disjoint_M_A (a₁ := (m, a)) (a₂ := (m', a'))
-    (congrArg Subtype.val hma)
-  obtain ⟨hm, ha⟩ := Prod.ext_iff.1 h2
-  exact Prod.ext hm (Prod.ext ha hn)
+  -- These are Iwasawa factors for `(K, A, N₊)`, since `M ≤ K`.
+  have hp := (iwasawaDecomposition D.isIwasawaTriple_Nplus (m * a * n)).unique
+    (y₁ := (⟨m, D.M_le_K m.property⟩, a, n)) (y₂ := (⟨m', D.M_le_K m'.property⟩, a', n')) rfl h
+  simp only [Prod.mk.injEq, Subtype.mk.injEq, SetLike.coe_eq_coe] at hp
+  obtain ⟨rfl, rfl, rfl⟩ := hp
+  rfl
 
 /-- **The Langlands decomposition of `P`** as a set: every element of `P` is `m a n` for a unique
 triple in `M × A × N₊`. -/

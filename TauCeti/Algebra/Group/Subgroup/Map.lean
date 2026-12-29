@@ -78,6 +78,7 @@ uses it rather than repeating the composition of `MulEquiv.subgroupMap` with
   meets `n B n⁻¹` trivially.
 * `Subgroup.map_conj_map_conj`: successive conjugations of a subgroup compose to one
   conjugation.
+* `Subgroup.map_conj_eq_iff`: `k P k⁻¹ = Q` exactly when `k g k⁻¹ ∈ Q ↔ g ∈ P` for every `g`.
 * `Subgroup.le_map_conj_of_forall_coe_eq`: `V` lies in `gUg⁻¹` when a map `V → U` sends each `v`
   to `g⁻¹ v g`.
 * `Subgroup.map_map_conj`: the image of a conjugate subgroup is the conjugate of the image.
@@ -595,6 +596,18 @@ theorem _root_.Subgroup.map_conj_map_conj (R : Subgroup G) (g h : G) :
       R.map (MulAut.conj (h * g)).toMonoidHom := by
   simp only [Subgroup.map_map, MulEquiv.toMonoidHom_eq_coe,
     ← MulEquiv.toMonoidHom_trans, ← MulAut.mul_def, ← map_mul]
+
+/-- `k P k⁻¹ = Q` exactly when conjugation by `k` carries the elements of `P`, and no others,
+into `Q`. -/
+theorem _root_.Subgroup.map_conj_eq_iff {P Q : Subgroup G} {k : G} :
+    P.map (MulAut.conj k).toMonoidHom = Q ↔ ∀ g, k * g * k⁻¹ ∈ Q ↔ g ∈ P := by
+  constructor
+  · rintro rfl g
+    simp
+  · intro h
+    ext x
+    rw [Subgroup.mem_map_equiv, MulAut.conj_symm_apply, ← h]
+    simp [mul_assoc]
 
 /-- A subgroup `V` lies in the conjugate `gUg⁻¹` of `U` as soon as some map `κ : V → U` sends
 each `v` to `g⁻¹ v g`.
