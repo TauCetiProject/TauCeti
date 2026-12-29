@@ -165,6 +165,8 @@ namespace IsLagrangianTorusFibration
 
 section Necessity
 
+omit [FiniteDimensional ℝ E]
+
 include h hΦa
 
 /-- **The fibre action translates the angles.** Let `Φ` be a symplectic local diffeomorphism with
@@ -174,7 +176,9 @@ the action of `α` moves it to the point with coordinates `κ(θ + c, a(b))`. -/
 theorem apply_fiberAction_of_actionAngle (b : B) (c : ι → ℝ) {α : F →L[ℝ] ℝ}
     (hα : ∀ v, α v = c ⬝ᵥ mfderiv J 𝓘(ℝ, ι → ℝ) a b v) (x : π ⁻¹' {b}) (θ : ι → ℝ)
     (hx : Φ x = actionAngleCover p (θ, a b)) :
+    letI := ((h.isSubmersion.isSubmersionAt x).finiteDimensional_of_actionAngle p (hΦ x)).1
     Φ (h.fiberAction (isClosed_of_actionAngle p hΦσ) b α x) = actionAngleCover p (θ + c, a b) := by
+  have := ((h.isSubmersion.isSubmersionAt x).finiteDimensional_of_actionAngle p (hΦ x)).1
   have ha := h.isSubmersion.contMDiff_of_actionAngle p hΦa h.surjective hΦ.contMDiff
   -- The function `g = c ⬝ᵥ a` on the base has differential `α` at `b`.
   set L : (ι → ℝ) →L[ℝ] ℝ := dotProductCLM c
@@ -217,11 +221,15 @@ theorem apply_fiberAction_of_actionAngle (b : B) (c : ι → ℝ) {α : F →L[�
 period `p` and actions `a ∘ π`. If `Φ` is injective on the fibre over `b`, then the covectors
 `p • da_j(b)` span the period lattice at `b`. -/
 theorem periodLattice_eq_closure_of_actionAngle (b : B) (hΦi : InjOn Φ (π ⁻¹' {b})) :
+    letI :=
+      ((h.isSubmersion.isSubmersionAt (h.surjective b).choose).finiteDimensional_of_actionAngle
+        p (hΦ _)).1
     h.periodLattice (isClosed_of_actionAngle p hΦσ) b = AddSubgroup.closure (range fun j ↦
       p • ((ContinuousLinearMap.proj j : (ι → ℝ) →L[ℝ] ℝ).comp
         (mfderiv J 𝓘(ℝ, ι → ℝ) a b) : F →L[ℝ] ℝ)) := by
   obtain ⟨y, hy, hzero⟩ := h.exists_apply_eq_actionAngleCover_of_actionAngle p hΦ hΦa b
     (h.surjective b) (h.isCompact_preimage_singleton b) 0
+  have := ((h.isSubmersion.isSubmersionAt y).finiteDimensional_of_actionAngle p (hΦ y)).1
   let x : π ⁻¹' {b} := ⟨y, hy⟩
   have hx : Φ x = actionAngleCover p (0, a b) := hzero
   have hσc := isClosed_of_actionAngle p hΦσ

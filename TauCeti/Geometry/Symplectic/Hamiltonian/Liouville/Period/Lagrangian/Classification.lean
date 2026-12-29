@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.LocalDiffeomorph
+public import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LatticeQuotient.TorusBundle.PeriodLattice
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lagrangian.CechClass
 
@@ -75,9 +76,11 @@ variable {E H M F H' B : Type*}
   {ι : Type*} [Finite ι] {Λ : ∀ b : B, AddSubgroup (TangentSpace J b →L[ℝ] ℝ)}
   (hc : IsClosedLatticeFamily ι Λ)
 
+omit [FiniteDimensional ℝ E] in
 /-- **A torus bundle model of `π` is the torus bundle of its period lattice.** If a diffeomorphism
 `T*B/Λ ≃ M` over `B` pulls `σ` back to the symplectic form of `T*B/Λ`, then `Λ` is the period
-lattice of `π`. The pullback identity already implies that `σ` is closed. A fibrewise
+lattice of `π`. The inverse diffeomorphism supplies finite dimensionality of the model of `M`
+at any point over `b`; the pullback identity implies that `σ` is closed. A fibrewise
 symplectomorphism preserves period lattices, and the period lattice of `T*B/Λ` is `Λ`. -/
 theorem eq_periodLatticeFamily_of_torusBundle
     {Ψ : TorusBundle Λ hc.isSmoothLatticeFamily ≃ₘ⟮J.prod 𝓘(ℝ, F →L[ℝ] ℝ), I⟯ M}
@@ -85,11 +88,17 @@ theorem eq_periodLatticeFamily_of_torusBundle
     (hΨσ : SmoothForm.mpullback Ψ Ψ.contMDiff σ =
       TorusBundle.symplecticForm hc.isSmoothLatticeFamily hc) (b : B) :
     letI := h.t2Space_base
+    letI : FiniteDimensional ℝ E :=
+      ((Ψ.symm.isLocalDiffeomorph (h.surjective b).choose).finiteDimensional_iff (by simp)).2
+        inferInstance
     let hσc : σ.IsClosed := (Ψ.isLocalDiffeomorph.isClosed_mpullback_iff Ψ.surjective).1
       (hΨσ.symm ▸ (TorusBundle.isSymplectic_symplecticForm hc.isSmoothLatticeFamily hc).isClosed)
     Λ b = h.periodLatticeFamily hσc b := by
   intro hσc
   have := h.t2Space_base
+  have : FiniteDimensional ℝ E :=
+    ((Ψ.symm.isLocalDiffeomorph (h.surjective b).choose).finiteDimensional_iff (by simp)).2
+      inferInstance
   have hΛ := TorusBundle.isLagrangianTorusFibration_proj hc.isSmoothLatticeFamily hc
   exact (TorusBundle.periodLattice_eq hc.isSmoothLatticeFamily hc b).symm.trans
     (hΛ.periodLattice_eq_of_diffeomorph hσc Ψ hΨσ (funext hΨπ) h b).symm
@@ -106,7 +115,8 @@ theorem exists_torusBundle_iff_eq_periodLatticeFamily_and_lagrangianClass_eq_zer
       (∀ b, Λ b = h.periodLatticeFamily hσc b) ∧ h.lagrangianClass hσc = 0 := by
   rw [← h.exists_isLagrangianMap_iff_lagrangianClass_eq_zero hσc]
   refine ⟨fun ⟨Ψ, hΨπ, hΨσ⟩ ↦ ?_, fun ⟨hΛπ, s, hsm, hs, hL⟩ ↦ ?_⟩
-  · have hΛπ := h.eq_periodLatticeFamily_of_torusBundle hc hΨπ hΨσ
+  · have hΛπ (b : B) : Λ b = h.periodLatticeFamily hσc b :=
+      h.eq_periodLatticeFamily_of_torusBundle hc hΨπ hΨσ b
     obtain ⟨s, hsm, hs, hsσ⟩ :=
       (h.exists_lagrangian_section_iff_torusBundle hσc hc.isSmoothLatticeFamily hΛπ).2 ⟨Ψ, hΨπ, hΨσ⟩
     exact ⟨hΛπ, s, hsm, hs, (h.isLagrangianMap_iff_mpullback_eq_zero hs hsm).2 hsσ⟩

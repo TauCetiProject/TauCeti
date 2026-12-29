@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.MFDeriv.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lattice
+public import TauCeti.Geometry.Symplectic.Manifold.SymplecticMap
 import TauCeti.Geometry.Manifold.Flow.Related
-import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Localized
 import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
-import TauCeti.Geometry.Symplectic.Manifold.SymplecticMap
 
 /-!
 # Naturality of the period lattice
@@ -22,7 +22,9 @@ two-forms `σ` and `σ₂`. Let `Ψ : M → M₂` be a smooth map with surjectiv
 
 `π₂ ∘ Ψ = g ∘ π`.
 
-Closedness of `σ` follows from that of `σ₂` by pullback. This file
+At each point of a fibre, the differential of `Ψ` is injective by nondegeneracy of `σ`, so
+finite dimensionality of the target model implies that of the source. Closedness of `σ`
+follows from that of `σ₂` by pullback. This file
 shows that `Ψ` intertwines the actions of the cotangent spaces on the fibres
 (`IsLagrangianTorusFibration.fiberAction`): for a covector `α` at `g b` and a point `x` of the
 fibre over `b`,
@@ -74,7 +76,7 @@ open scoped ContDiff Manifold
 namespace TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration
 
 variable {E H M F H' B E₂ H₂ M₂ : Type*}
-  [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [T2Space M] [I.Boundaryless]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H']
@@ -104,8 +106,12 @@ covector `α` at `g b` and a point `x` of the fibre over `b`, the image under `�
 `α ∘ dg_b` on `x` is the action of `α` on `Ψ x`. -/
 theorem apply_fiberAction_comp_mfderiv (h₂ : hσ₂.IsLagrangianTorusFibration J₂ π₂) (b : B)
     (α : F₂ →L[ℝ] ℝ) (x : π ⁻¹' {b}) (y : π₂ ⁻¹' {g b}) (hxy : Ψ x = y) :
+    letI := finiteDimensional_of_injective_mfderiv
+      (((isSymplecticMap_iff_mpullback_eq hΨ).2 hΨσ).mfderiv_injective hσ x)
     Ψ (h.fiberAction (hΨσ ▸ hσ₂c.mpullback Ψ hΨ) b (α.comp (mfderiv J J₂ g b)) x) =
       h₂.fiberAction hσ₂c (g b) α y := by
+  have := finiteDimensional_of_injective_mfderiv
+    (((isSymplecticMap_iff_mpullback_eq hΨ).2 hΨσ).mfderiv_injective hσ x)
   -- The base map is smooth, since `g ∘ π = π₂ ∘ Ψ` and `π` is a surjective submersion.
   have hg : ContMDiff J J₂ ∞ g :=
     (h.isSubmersion.contMDiff_comp_iff h.surjective le_rfl).1 (hπ ▸ h₂.contMDiff.comp hΨ)
@@ -139,9 +145,14 @@ theorem apply_fiberAction_comp_mfderiv (h₂ : hσ₂.IsLagrangianTorusFibration
 the period lattice at `g b`. -/
 theorem mem_periodLattice_of_comp_mfderiv_mem (h₂ : hσ₂.IsLagrangianTorusFibration J₂ π₂)
     {b : B} {α : F₂ →L[ℝ] ℝ}
-    (hα : (α.comp (mfderiv J J₂ g b) : F →L[ℝ] ℝ) ∈ h.periodLattice (hΨσ ▸ hσ₂c.mpullback Ψ hΨ) b) :
+    (hα :
+      letI := finiteDimensional_of_injective_mfderiv
+        (((isSymplecticMap_iff_mpullback_eq hΨ).2 hΨσ).mfderiv_injective hσ (h.surjective b).choose)
+      (α.comp (mfderiv J J₂ g b) : F →L[ℝ] ℝ) ∈ h.periodLattice (hΨσ ▸ hσ₂c.mpullback Ψ hΨ) b) :
     α ∈ h₂.periodLattice hσ₂c (g b) := by
   obtain ⟨x⟩ := (h.isConnected_preimage_singleton b).nonempty.to_subtype
+  have := finiteDimensional_of_injective_mfderiv
+    (((isSymplecticMap_iff_mpullback_eq hΨ).2 hΨσ).mfderiv_injective hσ x)
   let y : π₂ ⁻¹' {g b} := ⟨Ψ x, (congrFun hπ x).trans (congrArg g x.property)⟩
   rw [h₂.mem_periodLattice_iff_fiberAction_eq hσ₂c (g b) y, Subtype.ext_iff,
     ← h.apply_fiberAction_comp_mfderiv hσ₂c hΨ hΨσ hΨs hπ h₂ b α x y rfl,
@@ -153,10 +164,14 @@ theorem mem_periodLattice_of_comp_mfderiv_mem (h₂ : hσ₂.IsLagrangianTorusFi
 `g b`. -/
 theorem comp_mfderiv_mem_periodLattice_iff (h₂ : hσ₂.IsLagrangianTorusFibration J₂ π₂) {b : B}
     (hΨb : InjOn Ψ (π ⁻¹' {b})) {α : F₂ →L[ℝ] ℝ} :
+    letI := finiteDimensional_of_injective_mfderiv
+      (((isSymplecticMap_iff_mpullback_eq hΨ).2 hΨσ).mfderiv_injective hσ (h.surjective b).choose)
     (α.comp (mfderiv J J₂ g b) : F →L[ℝ] ℝ) ∈ h.periodLattice (hΨσ ▸ hσ₂c.mpullback Ψ hΨ) b ↔
       α ∈ h₂.periodLattice hσ₂c (g b) := by
   refine ⟨h.mem_periodLattice_of_comp_mfderiv_mem hσ₂c hΨ hΨσ hΨs hπ h₂, fun hα ↦ ?_⟩
   obtain ⟨x⟩ := (h.isConnected_preimage_singleton b).nonempty.to_subtype
+  have := finiteDimensional_of_injective_mfderiv
+    (((isSymplecticMap_iff_mpullback_eq hΨ).2 hΨσ).mfderiv_injective hσ x)
   let y : π₂ ⁻¹' {g b} := ⟨Ψ x, (congrFun hπ x).trans (congrArg g x.property)⟩
   rw [h.mem_periodLattice_iff_fiberAction_eq (hΨσ ▸ hσ₂c.mpullback Ψ hΨ) b x, Subtype.ext_iff]
   -- Both points of the fibre over `b` have the image `Ψ x`.
@@ -169,6 +184,8 @@ moreover `Ψ` is injective on the fibre over `b`, then the period lattice at `g 
 the period lattice at `b` under precomposition with `dg_b`. -/
 theorem periodLattice_eq_comap (h₂ : hσ₂.IsLagrangianTorusFibration J₂ π₂) {b : B}
     (hΨb : InjOn Ψ (π ⁻¹' {b})) :
+    letI := finiteDimensional_of_injective_mfderiv
+      (((isSymplecticMap_iff_mpullback_eq hΨ).2 hΨσ).mfderiv_injective hσ (h.surjective b).choose)
     h₂.periodLattice hσ₂c (g b) =
       (h.periodLattice (hΨσ ▸ hσ₂c.mpullback Ψ hΨ) b).comap
         ((ContinuousLinearMap.precomp ℝ (mfderiv J J₂ g b) : (F₂ →L[ℝ] ℝ) →L[ℝ] F →L[ℝ] ℝ) :
@@ -189,6 +206,8 @@ back to `σ` and satisfying `π₂ ∘ Ψ = π` commutes with the actions of the
 fibres over `b`. -/
 theorem apply_fiberAction_of_comp_eq (h₂ : hσ₂.IsLagrangianTorusFibration J π₂) (b : B)
     (α : F →L[ℝ] ℝ) (x : π ⁻¹' {b}) (y : π₂ ⁻¹' {b}) (hxy : Ψ x = y) :
+    letI := finiteDimensional_of_injective_mfderiv
+      (((isSymplecticMap_iff_mpullback_eq hΨ).2 hΨσ).mfderiv_injective hσ x)
     Ψ (h.fiberAction (hΨσ ▸ hσ₂c.mpullback Ψ hΨ) b α x) = h₂.fiberAction hσ₂c b α y := by
   simpa only [α.comp_mfderiv_id, id_eq] using h.apply_fiberAction_comp_mfderiv hσ₂c hΨ hΨσ
     (fun z ↦ h.toIsLagrangianFibration.surjective_mfderiv_of_injective h₂.toIsLagrangianFibration
@@ -200,6 +219,8 @@ theorem apply_fiberAction_of_comp_eq (h₂ : hσ₂.IsLagrangianTorusFibration J
 second. The inclusion can be strict when `Ψ` is not injective on the fibre, as for a fibrewise
 double cover. -/
 theorem periodLattice_le_of_comp_eq (h₂ : hσ₂.IsLagrangianTorusFibration J π₂) (b : B) :
+    letI := finiteDimensional_of_injective_mfderiv
+      (((isSymplecticMap_iff_mpullback_eq hΨ).2 hΨσ).mfderiv_injective hσ (h.surjective b).choose)
     h.periodLattice (hΨσ ▸ hσ₂c.mpullback Ψ hΨ) b ≤ h₂.periodLattice hσ₂c b := fun α hα ↦
   h.mem_periodLattice_of_comp_mfderiv_mem hσ₂c hΨ hΨσ
     (fun z ↦ h.toIsLagrangianFibration.surjective_mfderiv_of_injective h₂.toIsLagrangianFibration
@@ -211,6 +232,8 @@ theorem periodLattice_le_of_comp_eq (h₂ : hσ₂.IsLagrangianTorusFibration J 
 the same period lattice at `b`. -/
 theorem periodLattice_eq_of_comp_eq (h₂ : hσ₂.IsLagrangianTorusFibration J π₂) {b : B}
     (hΨb : InjOn Ψ (π ⁻¹' {b})) :
+    letI := finiteDimensional_of_injective_mfderiv
+      (((isSymplecticMap_iff_mpullback_eq hΨ).2 hΨσ).mfderiv_injective hσ (h.surjective b).choose)
     h₂.periodLattice hσ₂c b = h.periodLattice (hΨσ ▸ hσ₂c.mpullback Ψ hΨ) b :=
   AddSubgroup.ext fun α ↦ by
     simpa only [α.comp_mfderiv_id, id_eq] using (h.comp_mfderiv_mem_periodLattice_iff
@@ -221,15 +244,21 @@ theorem periodLattice_eq_of_comp_eq (h₂ : hσ₂.IsLagrangianTorusFibration J 
 
 end SameBase
 
+omit [T2Space M] in
 /-- **Fibrewise symplectic diffeomorphisms preserve the period lattice.** A diffeomorphism `Φ`
 pulling `σ₂` back to `σ`, from one regular Lagrangian torus fibration to another over the same base,
-`π₂ ∘ Φ = π`, identifies their period lattices at every point. This is
-`periodLattice_eq_of_comp_eq` with the injectivity of `Φ` supplied by the diffeomorphism. -/
+`π₂ ∘ Φ = π`, identifies their period lattices at every point. Here `Φ` also
+transfers Hausdorffness from the target to the source and supplies the fibrewise injectivity
+required by `periodLattice_eq_of_comp_eq`. -/
 theorem periodLattice_eq_of_diffeomorph {π₂ : M₂ → B} (Φ : M ≃ₘ⟮I, I₂⟯ M₂)
     (hΦσ : SmoothForm.mpullback Φ Φ.contMDiff σ₂ = σ) (hπ : π₂ ∘ Φ = π)
     (h₂ : hσ₂.IsLagrangianTorusFibration J π₂) (b : B) :
+    letI := Φ.toHomeomorph.isEmbedding.t2Space
+    letI := finiteDimensional_of_injective_mfderiv
+      (((isSymplecticMap_iff_mpullback_eq Φ.contMDiff).2 hΦσ).mfderiv_injective hσ
+        (h.surjective b).choose)
     h₂.periodLattice hσ₂c b = h.periodLattice (hΦσ ▸ hσ₂c.mpullback Φ Φ.contMDiff) b :=
-  h.periodLattice_eq_of_comp_eq hσ₂c Φ.contMDiff hΦσ
-    hπ h₂ Φ.injective.injOn
+  have := Φ.toHomeomorph.isEmbedding.t2Space
+  h.periodLattice_eq_of_comp_eq hσ₂c Φ.contMDiff hΦσ hπ h₂ Φ.injective.injOn
 
 end TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration
