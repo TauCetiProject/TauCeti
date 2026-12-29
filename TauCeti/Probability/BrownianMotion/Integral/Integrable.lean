@@ -148,6 +148,16 @@ theorem BrownianIntegrable.memLp_predictableMeasure (h : BrownianIntegrable ℱ 
     MemLp (Function.uncurry H) 2 (ℱ.predictableMeasure P T) :=
   (ℱ.memLp_predictableMeasure_iff P h.isStronglyPredictable T 2).mpr (h.memLp_timeMeasure T)
 
+/-- An integrand is `BrownianIntegrable` exactly when it is predictable and square integrable for
+the trimmed predictable measure `ℱ.predictableMeasure P T` on every finite horizon `T`. -/
+theorem brownianIntegrable_iff_memLp_predictableMeasure :
+    BrownianIntegrable ℱ P H ↔ IsStronglyPredictable ℱ H ∧
+      ∀ T : ℝ≥0, MemLp (Function.uncurry H) 2 (ℱ.predictableMeasure P T) := by
+  refine ⟨fun h ↦ ⟨h.isStronglyPredictable, h.memLp_predictableMeasure⟩,
+    fun ⟨hp, h⟩ ↦ ⟨hp, fun T ↦ ?_⟩⟩
+  simpa only [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc,
+    Probability.timeMeasure_def] using (ℱ.memLp_predictableMeasure_iff P hp T 2).mp (h T)
+
 /-- For a Brownian-integrable integrand, integrating the elapsed square energy over `(s, t]`
 and an `ℱ s`-measurable event `A` equals the predictable-measure set integral over `Ioc s t ×ˢ A`
 at any horizon `T ≥ t`. -/

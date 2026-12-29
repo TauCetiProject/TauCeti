@@ -96,11 +96,11 @@ def toLazardDelineation : LazardDelineation F S where
       exact fun hx ↦ hk (D.eq_zero_of_map_eq_zero hnull hx)
   multiplicity := D.multiplicity
   rootMultiplicity_root k i x := by
-    rw [lazardEval_optionEquivRight_rename_finSuccEquivLast_eq_map_of_nullified
+    rw [lazardFiber, lazardEval_optionEquivRight_rename_finSuccEquivLast_eq_map_of_nullified
       (D.eq_zero_of_map_eq_zero hnull (x := x))]
     exact D.rootMultiplicity_root k i x
   exists_root_eq k x hk t ht := by
-    rw [lazardEval_optionEquivRight_rename_finSuccEquivLast_eq_map_of_nullified
+    rw [lazardFiber, lazardEval_optionEquivRight_rename_finSuccEquivLast_eq_map_of_nullified
       (D.eq_zero_of_map_eq_zero hnull (x := x))] at ht
     exact D.exists_root_eq k x (fun hx ↦ hk (D.eq_zero_of_map_eq_zero hnull hx)) t ht
   exists_multiplicity_pos := D.exists_multiplicity_pos

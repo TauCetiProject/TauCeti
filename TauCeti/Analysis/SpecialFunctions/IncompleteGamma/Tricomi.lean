@@ -46,7 +46,8 @@ the error function (`erf z = z γ*(1/2, z²)`) are built.
 * `Complex.tricomiIncompleteGamma_eq_integral` — the integral
   `γ*(a, z) = Γ(a)⁻¹ ∫₀¹ t^{a−1} e^{−zt} dt` (DLMF 8.2.7), for `0 < Re a`;
 * `Complex.tricomiIncompleteGamma_eq_mul_tricomiIncompleteGamma_add_one` — the
-  recurrence `γ*(a, z) = z γ*(a + 1, z) + e^{−z} / Γ(a + 1)` in the parameter (DLMF §8.8);
+  recurrence `γ*(a, z) = z γ*(a + 1, z) + e^{−z} / Γ(a + 1)` in the parameter (DLMF §8.8), iterated
+  in `Complex.tricomiIncompleteGamma_eq_pow_mul_tricomiIncompleteGamma_add_natCast`;
 * `Complex.tricomiIncompleteGamma_zero_right`, `tricomiIncompleteGamma_neg_natCast`,
   `tricomiIncompleteGamma_zero_left`, `tricomiIncompleteGamma_one_left` — the special values
   `γ*(a, 0) = 1 / Γ(a + 1)` (DLMF 8.4.2), `γ*(−n, z) = zⁿ` (DLMF 8.4.12), `γ*(0, z) = 1` and
@@ -142,6 +143,19 @@ theorem tricomiIncompleteGamma_eq_mul_tricomiIncompleteGamma_add_one (a z : ℂ)
   rw [tricomiIncompleteGamma_def, tricomiIncompleteGamma_def,
     regularizedHGFun_one_singleton_eq_inv_Gamma_add_mul (a + 1) z, div_eq_mul_inv]
   ring
+
+/-- The iterated recurrence of Tricomi's function in its parameter (DLMF §8.8):
+`γ*(a, z) = zⁿ γ*(a + n, z) + e^{−z} ∑_{k<n} zᵏ / Γ(a + k + 1)`. The first summand is the remainder
+after `n` terms of the series DLMF 8.7.1. -/
+theorem tricomiIncompleteGamma_eq_pow_mul_tricomiIncompleteGamma_add_natCast (a z : ℂ) (n : ℕ) :
+    tricomiIncompleteGamma a z = z ^ n * tricomiIncompleteGamma (a + n) z +
+      cexp (-z) * ∑ k ∈ range n, z ^ k / Gamma (a + k + 1) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [ih, tricomiIncompleteGamma_eq_mul_tricomiIncompleteGamma_add_one (a + n), sum_range_succ,
+      Nat.cast_succ, ← add_assoc]
+    ring
 
 /-- The value of Tricomi's function at `z = 0` (DLMF 8.4.2): `γ*(a, 0) = 1 / Γ(a + 1)`. This is
 `0` at `a ∈ {−1, −2, …}`. -/

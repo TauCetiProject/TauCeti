@@ -849,13 +849,12 @@ private def rigidAnchors (i : Fin 275) : List (Fin 275) :=
     |>.getD (i.val / 25) #[]
     |>.getD (i.val % 25) []
 
-private theorem rigidAnchors_rank : ∀ x, ∀ z ∈ rigidAnchors x, rigidRank z < rigidRank x := by
-  decide +kernel
-
--- Split the finite uniqueness check into blocks of 25 vertices to stay within the
+-- Split the finite rank and uniqueness checks into blocks of 25 vertices to stay within the
 -- default resource budget. Each block still compares its vertices with all 275 candidates.
-private def rigidCheck (i : ℕ) : Prop := ∀ x : Fin 275, x.val / 25 = i → 6 ≤ x.val → ∀ y,
-  (rigidAnchors x).map (related · y) = (rigidAnchors x).map (related · x) → y = x
+private def rigidCheck (i : ℕ) : Prop := ∀ x : Fin 275, x.val / 25 = i →
+  (∀ z ∈ rigidAnchors x, rigidRank z < rigidRank x) ∧
+    (6 ≤ x.val → ∀ y,
+      (rigidAnchors x).map (related · y) = (rigidAnchors x).map (related · x) → y = x)
 
 private theorem rigidCheck_zero : rigidCheck 0 := by
   unfold rigidCheck
@@ -901,15 +900,20 @@ private theorem rigidCheck_ten : rigidCheck 10 := by
   unfold rigidCheck
   decide +kernel
 
+private theorem rigidCheck_div (x : Fin 275) : rigidCheck (x.val / 25) := by
+  have hx : x.val / 25 < 11 := by omega
+  interval_cases x.val / 25
+  exacts [rigidCheck_zero, rigidCheck_one, rigidCheck_two, rigidCheck_three, rigidCheck_four,
+    rigidCheck_five, rigidCheck_six, rigidCheck_seven, rigidCheck_eight, rigidCheck_nine,
+    rigidCheck_ten]
+
+private theorem rigidAnchors_rank (x : Fin 275) :
+    ∀ z ∈ rigidAnchors x, rigidRank z < rigidRank x :=
+  (rigidCheck_div x x rfl).1
+
 private theorem rigidAnchors_unique (x : Fin 275) (hx : 6 ≤ x.val) : ∀ y,
-    (rigidAnchors x).map (related · y) = (rigidAnchors x).map (related · x) → y = x := by
-  have h : ∀ i < 11, rigidCheck i := by
-    intro i hi
-    interval_cases i
-    exacts [rigidCheck_zero, rigidCheck_one, rigidCheck_two, rigidCheck_three, rigidCheck_four,
-      rigidCheck_five, rigidCheck_six, rigidCheck_seven, rigidCheck_eight, rigidCheck_nine,
-      rigidCheck_ten]
-  exact h (x.val / 25) (by omega) x rfl hx
+    (rigidAnchors x).map (related · y) = (rigidAnchors x).map (related · x) → y = x :=
+  (rigidCheck_div x x rfl).2 hx
 
 private theorem fixed_of_rank {g : Equiv.Perm (Fin 275)} (hg : g ∈ McL) (n : ℕ)
     (hseed : ∀ x : Fin 275, rigidRank x < n → x.val < 6 → g x = x) :

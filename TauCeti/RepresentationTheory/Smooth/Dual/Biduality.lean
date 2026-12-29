@@ -26,6 +26,7 @@ bijective exactly for admissible representations
 (`Representation.smoothDualEval_bijective_iff_isAdmissible`). In the category of smooth
 representations, this says that the unit of the smooth duality adjunction is an isomorphism exactly
 at the admissible representations (`TauCeti.SmoothRep.isIso_smoothDualAdjunction_unit_app_iff`).
+The equivalence of representations is `Representation.smoothBidualEquiv`.
 
 Over a noetherian ring, and again when such subgroups form a neighbourhood basis of `1`, the smooth
 dual of an admissible representation is admissible (`Representation.IsAdmissible.smoothDual`), and a
@@ -213,6 +214,24 @@ theorem smoothDualEval_bijective_iff_isAdmissible (hG : TauCeti.HasCofinalUnitPr
 
 end Field
 
+section Bidual
+
+variable {k V : Type*} [Field k] [AddCommGroup V] [Module k V] (ρ : Representation k G V)
+  [IsAdmissible ρ]
+
+/-- **An admissible representation over a field is equivalent to its smooth bidual** by evaluation,
+if the compact open subgroups of invertible pro-order form a neighbourhood basis of `1`. -/
+noncomputable def smoothBidualEquiv (hG : TauCeti.HasCofinalUnitProOrder k G) :
+    ρ.Equiv ρ.smoothDual.smoothDual :=
+  ρ.smoothDualEval.ofBijective ((ρ.smoothDualEval_bijective_iff_isAdmissible hG).2 ‹_›)
+
+@[simp]
+theorem smoothBidualEquiv_apply (hG : TauCeti.HasCofinalUnitProOrder k G) (v : V) :
+    ρ.smoothBidualEquiv hG v = ρ.smoothDualEval v := by
+  rw [smoothBidualEquiv, IntertwiningMap.coe_ofBijective]
+
+end Bidual
+
 section Admissible
 
 variable [IsNoetherianRing A] {ρ}
@@ -261,5 +280,27 @@ theorem isIso_smoothDualAdjunction_unit_app_iff {k : Type u} [Field k] {G : Type
     (((mono_iff_injective _).and (epi_iff_surjective _)).trans ?_)
   rw [smoothDualAdjunction_unit_app_hom_hom]
   exact V.obj.ρ.smoothDualEval_bijective_iff_isAdmissible hG
+
+variable {k : Type u} [Field k] {G : Type v} [Group G] [TopologicalSpace G]
+  [SeparatelyContinuousMul G]
+
+/-- Over a field, an admissible representation is isomorphic to its smooth bidual by evaluation when
+compact open subgroups of invertible pro-order are cofinal. -/
+noncomputable def smoothBidualIso (hG : HasCofinalUnitProOrder k G) (W : SmoothRep.{max u w} k G)
+    [W.obj.ρ.IsAdmissible] : W ≅ smoothDualObj.{w} (smoothDualObj.{w} W) :=
+  ObjectProperty.isoMk _ (Rep.mkIso (W.obj.ρ.smoothBidualEquiv hG))
+
+/-- The isomorphism with the smooth bidual is the unit of the smooth duality adjunction. -/
+theorem smoothBidualIso_hom (hG : HasCofinalUnitProOrder k G) (W : SmoothRep.{max u w} k G)
+    [W.obj.ρ.IsAdmissible] :
+    (smoothBidualIso.{w} hG W).hom = (smoothDualAdjunction.{w} k G).unit.app W := by
+  ext v : 4
+  simp [smoothBidualIso]
+
+@[simp]
+theorem smoothBidualIso_hom_hom_hom_apply (hG : HasCofinalUnitProOrder k G)
+    (W : SmoothRep.{max u w} k G) [W.obj.ρ.IsAdmissible] (v : W.obj.V) :
+    (smoothBidualIso.{w} hG W).hom.hom.hom v = W.obj.ρ.smoothDualEval v := by
+  rw [smoothBidualIso_hom, smoothDualAdjunction_unit_app_hom_hom]
 
 end TauCeti.SmoothRep

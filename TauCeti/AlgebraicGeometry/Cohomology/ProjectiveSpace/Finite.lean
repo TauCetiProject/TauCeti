@@ -63,11 +63,11 @@ namespace Module.Basis
 
 variable {R M : Type u} [CommRing R] [AddCommMonoid M] [Module R M]
 
-/-- The cohomology of a quasi-coherent sheaf of finite type on projective space `Proj (Sym M)` of
-positive dimension over a Noetherian ring `R`, for `M` free with a finite basis, is finitely
-generated over `R`. This is the case of projective space in
+/-- The cohomology of a quasi-coherent sheaf of finite type on projective space `Proj (Sym M)` over
+a Noetherian ring `R`, for `M` free with a finite basis, is finitely generated over `R`. This is
+the case of projective space in
 `AlgebraicGeometry.Scheme.Modules.finite_cohomology_of_isProjectiveOver`. -/
-private theorem finite_cohomology_proj [IsNoetherianRing R] {κ : Type*} [Finite κ] [Nontrivial κ]
+private theorem finite_cohomology_proj [IsNoetherianRing R] {κ : Type*} [Finite κ]
     (b : Module.Basis κ R M) (F : (Proj (homogeneousSubmodule R M)).Modules)
     [F.IsQuasicoherent] [F.IsFiniteType] (q : ℕ) :
     Module.Finite R (Cohomology F q) := by

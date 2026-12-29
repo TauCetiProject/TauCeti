@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.Breaking
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
+import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -89,16 +90,7 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [NormedSpace ℝ F] [FiniteDimensional ℝ F] {ω : SmoothTwoForm I M} {H : ℝ → M → ℝ}
   {e : M → F} {Jend : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {T₀ : ℝ}
 
-/-! ### The end structures and the readings of the solutions -/
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] in
-/-- The end structures `J_∞(t)` of structures `J` with `J(ℓ(s, t), x) = J_∞(t, x)` for `s ≥ T₀`
-have period one in `t`, because the end lift `ℓ` does. -/
-private theorem periodic_of_forall_eq_comp_realChart_positive
-    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hJe : ∀ s t x, T₀ ≤ s → J (realChart positive.cylindricalEndLift (s, t)) x = Jend t x) :
-    Periodic Jend 1 := fun t ↦ funext fun x ↦ by
-  rw [← hJe T₀ (t + 1) x le_rfl, ← hJe T₀ t x le_rfl, realChart_cylindricalEndLift_add_one]
+/-! ### The readings of the solutions -/
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 /-- **The reading of a PSS plane along its end.** Let `u` be a `C³` solution on the plane of the
@@ -187,7 +179,7 @@ theorem tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_comp_realChart_positive
   have hHper := p.periodic_endSign_mul hH
   obtain ⟨hJ, hX, ⟨c, hc, hJc⟩, hiso⟩ :=
     hω.contDiffOn_and_exists_pos_and_eventually_eq_of_isNondegenerateFixedPt hH₃ hJend hJt
-      (periodic_of_forall_eq_comp_realChart_positive (hJe 0)) he he_inj hnd
+      (periodic_endStructure_of_eq fun ζ hζ ↦ funext fun x ↦ hJe 0 ζ.1 ζ.2 x hζ) he he_inj hnd
   have hr (k : ℕ) := reading p hH hHs (hJe k) (hu k) (hfl k)
   -- Beyond the height `T₁ = max T₀ 2` the readings are Floer cylinders of the end data.
   set T₁ := max T₀ 2
@@ -247,7 +239,7 @@ theorem tendstoUniformlyOn_comp_realChart_positive_of_tendstoUniformlyOn_atBot
   have hHper := p.periodic_endSign_mul hH
   obtain ⟨hJ, hX, ⟨c, hc, hJc⟩, hiso⟩ :=
     hω.contDiffOn_and_exists_pos_and_eventually_eq_of_isNondegenerateFixedPt hH₃ hJend hJt
-      (periodic_of_forall_eq_comp_realChart_positive (hJe 0)) he he_inj hnd
+      (periodic_endStructure_of_eq fun ζ hζ ↦ funext fun x ↦ hJe 0 ζ.1 ζ.2 x hζ) he he_inj hnd
   have hr (k : ℕ) := reading p hH hHs (hJe k) (hu k) (hfl k)
   -- Beyond the height `T₁ = max T₀ 2` the readings are Floer cylinders of the end data.
   set T₁ := max T₀ 2
@@ -313,7 +305,7 @@ theorem tendstoUniformlyOn_atTop_of_forall_tendstoUniformlyOn_comp_realChart_pos
   have hHper := p.periodic_endSign_mul hH
   obtain ⟨hJ, hX, ⟨c, hc, hJc⟩, hiso⟩ :=
     hω.contDiffOn_and_exists_pos_and_eventually_eq_of_isNondegenerateFixedPt hH₃ hJend hJt
-      (periodic_of_forall_eq_comp_realChart_positive (hJe 0)) he he_inj hnd
+      (periodic_endStructure_of_eq fun ζ hζ ↦ funext fun x ↦ hJe 0 ζ.1 ζ.2 x hζ) he he_inj hnd
   have hr (k : ℕ) := reading p hH hHs (hJe k) (hu k) (hfl k)
   -- Beyond the height `T₁ = max T₀ 2` the readings are Floer cylinders of the end data.
   set T₁ := max T₀ 2
@@ -372,7 +364,7 @@ theorem
   have hHper := p.periodic_endSign_mul hH
   obtain ⟨hJ, hX, ⟨c, hc, hJc⟩, hiso⟩ :=
     hω.contDiffOn_and_exists_pos_and_eventually_eq_of_isNondegenerateFixedPt hH₃ hJend hJt
-      (periodic_of_forall_eq_comp_realChart_positive (hJe 0)) he he_inj hnd
+      (periodic_endStructure_of_eq fun ζ hζ ↦ funext fun x ↦ hJe 0 ζ.1 ζ.2 x hζ) he he_inj hnd
   have hr (k : ℕ) := reading p hH hHs (hJe k) (hu k) (hfl k)
   -- Beyond the height `T₁ = max T₀ 2` the readings are Floer cylinders of the end data.
   set T₁ := max T₀ 2

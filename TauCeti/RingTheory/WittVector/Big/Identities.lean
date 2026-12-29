@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.WittVector.Big.Frobenius
 public import TauCeti.RingTheory.WittVector.Big.Verschiebung
+import TauCeti.RingTheory.WittVector.Big.Select
 
 /-!
 # Relations between Frobenius and Verschiebung on big Witt vectors
@@ -31,6 +32,8 @@ along the coordinatewise map induced by `MvPolynomial.counit`.
 * `TauCeti.BigWittVector.verschiebung_frobenius_eq_verschiebung_one_mul`: `V_n F_n` is
   multiplication by `V_n(1)`.
 * `TauCeti.BigWittVector.verschiebung_mul_verschiebung`: `V_n(x) V_n(y) = n V_n(x y)`.
+* `TauCeti.BigWittVector.coeff_frobenius_sub_coeff_frobenius`: the coordinate of `F_n x` at `k` is
+  `n * x_{nk}` plus a term depending only on the coordinates of `x` at the proper divisors of `n k`.
 
 The names follow the `p`-typical statements in `Mathlib.RingTheory.WittVector.Identities`.
 
@@ -58,6 +61,57 @@ theorem frobenius_verschiebung (n : ℕ) (x : BigWittVector (S / n) R) :
     simp
   simpa only [← verschiebung_map, ← frobenius_map, map_mul, map_natCast] using
     map_counit_eq_of_ghostMap_eq hghost
+
+/-- If the coordinates of `x` at the proper divisors of `n * k` vanish, the coordinate of `F_n x` at
+`k` is `n * x_{nk}`. -/
+theorem coeff_frobenius_of_forall_dvd {n k : ℕ} {x : BigWittVector S R}
+    (h : ∀ d, d ∣ n * k → d ≠ n * k → x.coeff d = 0) :
+    (frobenius n x).coeff k = n * x.coeff (n * k) := by
+  by_cases hk : k ∈ S / n
+  swap
+  · rw [coeff_eq_zero_of_notMem _ k hk, coeff_eq_zero_of_notMem _ _ (mt TruncationSet.mem_div.2 hk),
+      mul_zero]
+  have hn : n ≠ 0 := left_ne_zero_of_mul (S.ne_zero_of_mem (TruncationSet.mem_div.1 hk))
+  -- At the divisors of `n * k`, the vector `x` has the coordinates of `V_n y`.
+  let y : BigWittVector (S / n) R := mk' fun e ↦ x.coeff (n * e)
+  have hxy (d : ℕ) (hd : d ∣ n * k) : x.coeff d = (verschiebung n y).coeff d := by
+    by_cases hnd : n ∣ d
+    · obtain ⟨e, rfl⟩ := hnd
+      have he : e ∈ S / n := (S / n).mem_of_dvd hk (Nat.dvd_of_mul_dvd_mul_left
+        (Nat.pos_of_ne_zero hn) hd)
+      simp [y, he]
+    · rw [coeff_verschiebung_of_not_dvd n y hnd]
+      exact h d hd fun hd' ↦ hnd (hd' ▸ dvd_mul_right n k)
+  rw [coeff_frobenius_congr hxy, frobenius_verschiebung, coeff_natCast_mul_of_forall_dvd,
+    coeff_mk'_of_mem _ hk]
+  intro e he hne
+  rw [coeff_mk'_of_mem _ ((S / n).mem_of_dvd hk he)]
+  exact h _ (Nat.mul_dvd_mul_left n he) fun h' ↦ hne (Nat.eq_of_mul_eq_mul_left
+    (Nat.pos_of_ne_zero hn) h')
+
+/-- **The coordinates of Frobenius are triangular.** If `x` and `y` have the same coordinates at the
+proper divisors of `n * k`, the coordinates of `F_n x` and `F_n y` at `k` differ by
+`n * (x_{nk} - y_{nk})`. -/
+theorem coeff_frobenius_sub_coeff_frobenius {n k : ℕ} {x y : BigWittVector S R}
+    (h : ∀ d, d ∣ n * k → d ≠ n * k → x.coeff d = y.coeff d) :
+    (frobenius n x).coeff k - (frobenius n y).coeff k =
+      n * (x.coeff (n * k) - y.coeff (n * k)) := by
+  rcases eq_or_ne (n * k) 0 with hnk | hnk
+  · have hk : k ∉ S / n := fun hk ↦ S.zero_notMem (hnk ▸ TruncationSet.mem_div.1 hk)
+    simp [hnk, coeff_eq_zero_of_notMem _ 0 S.zero_notMem, coeff_eq_zero_of_notMem _ k hk]
+  have hsub (d : ℕ) (hd : d ∣ n * k) (hne : d ≠ n * k) : (x - y).coeff d = 0 :=
+    coeff_sub_eq_zero fun i hi ↦ h i (hi.trans hd) fun hi' ↦
+      hne (Nat.dvd_antisymm hd (hi' ▸ hi))
+  have hx : x.coeff (n * k) = (x - y).coeff (n * k) + y.coeff (n * k) := by
+    rw [← coeff_add_of_forall_dvd fun d hd hne ↦ Or.inl (hsub d hd hne), sub_add_cancel]
+  have hF (e : ℕ) (he : e ∣ k) (hne : e ≠ k) : (frobenius n (x - y)).coeff e = 0 := by
+    have hlt : n * e ≠ n * k := fun h' ↦ hne (Nat.eq_of_mul_eq_mul_left
+      (Nat.pos_of_ne_zero (left_ne_zero_of_mul hnk)) h')
+    have hdvd := Nat.mul_dvd_mul_left n he
+    rw [coeff_frobenius_of_forall_dvd fun d hd _ ↦ hsub d (hd.trans hdvd) fun hd' ↦
+      hlt (Nat.dvd_antisymm hdvd (hd' ▸ hd)), hsub _ hdvd hlt, mul_zero]
+  rw [hx, add_sub_cancel_right, ← coeff_frobenius_of_forall_dvd hsub, sub_eq_iff_eq_add,
+    ← coeff_add_of_forall_dvd fun d hd hne ↦ Or.inl (hF d hd hne), ← map_add, sub_add_cancel]
 
 -- The interchange formula for any factorisations `a = c a'`, `b = c b'` with `a'`, `b'` coprime.
 -- Keeping `a'` and `b'` as variables avoids rewriting inside the truncation sets.

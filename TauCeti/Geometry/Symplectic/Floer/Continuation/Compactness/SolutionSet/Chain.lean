@@ -1,0 +1,162 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet
+public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
+import TauCeti.Algebra.Ring.Periodic
+import TauCeti.Analysis.Calculus.ContDiff.Prod
+import TauCeti.Analysis.Calculus.FDeriv.Comp
+import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Ends
+import TauCeti.Geometry.Symplectic.Floer.Continuation.Reflection
+import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Chain
+import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Reflection
+
+/-!
+# Chains of Floer trajectories broken off continuation cylinders
+
+Let `(V, ω)` be a finite-dimensional symplectic vector space with smooth Floer data that are of
+period one in `t` and cylindrical near the ends, with end data `(J₋, H₋)` and `(J₊, H₊)`, and with
+`J` tamed by `ω` on a compact set `B`. Suppose that the suspended Hamiltonian vector fields of `H₋`
+and `H₊` (`TauCeti.SymplecticForm.timeDependentHamiltonianSuspension`) are globally Lipschitz, and
+that the one-periodic orbits of `H₋` and `H₊` in `B` are nondegenerate; the statement at each end
+needs this only for the Hamiltonian of that end. Let `w_n` be Floer cylinders with values in `B` and
+bounded energy, all from the orbit `x₋` of `H₋` to the orbit `x₊` of `H₊`, that converge in `C¹` on
+compact sets to a cylinder `v` from `y₋` to `y₊`. The ends of `v` need not be those of the `w_n`.
+This file proves that they are joined to them by finite chains of connecting trajectories in `B`,
+along each of which the action increases strictly:
+
+* from `y₊` to `x₊`, for the data `(J₊, H₊)`
+  (`reflTransGen_isActionIncreasingConnection_of_tendstoLocallyUniformly_atTop`, in the namespace
+  `TauCeti.SymplecticForm`);
+* from `x₋` to `y₋`, for the data `(J₋, H₋)`
+  (`reflTransGen_isActionIncreasingConnection_of_tendstoLocallyUniformly_atBot`, in the namespace
+  `TauCeti.SymplecticForm`).
+
+So the ends of `v` are joined to those of the `w_n` by a chain for `(J₋, H₋)` at `-∞` and a chain
+for `(J₊, H₊)` at `+∞`. At the positive end a cylinder is a Floer half-cylinder, and the statement
+is the one for half-cylinders (`TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Chain`). The
+reflection `z ↦ -z` exchanges the ends of the cylinder and gives the negative end.
+
+## References
+
+* D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
+  Math. Ser. 7 (1999), Lecture 3, on compactness up to breaking.
+* M. Audin, M. Damian, *Morse theory and Floer homology*, Universitext, Springer (2014),
+  Chapter 11, on the limits of continuation cylinders.
+-/
+
+public section
+
+open Filter Function Set
+open scoped Topology NNReal Manifold
+
+namespace TauCeti.SymplecticForm
+
+open Floer
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  {ω : SymplecticForm V} {J : ℝ × ℝ → V → AlmostComplexStructure V}
+  {Ks Kt : ℝ × ℝ → V → ℝ} {Jm Jp : ℝ → V → AlmostComplexStructure V} {Hm Hp : ℝ → V → ℝ} {R : ℝ}
+  {B : Set V} {E : ℝ} {u₀ : ℝ × ℝ → V} {w : ℕ → ℝ × ℝ → V} {v : ℝ × ℝ → V} {x y : ℝ → V} {L : ℝ≥0}
+
+/-- **Breaking of continuation cylinders at `+∞`.** Let the Floer data be smooth, of period one in
+`t` and cylindrical near the ends, with `J` tamed by `ω` on the compact set `B`. Let the suspended
+vector field of `H₊` be globally Lipschitz, and let the one-periodic orbits of `H₊` in `B` be
+nondegenerate. Let Floer cylinders `w_n` with values in `B` and energy at most `E`, all with the end
+`x` at `+∞`, converge in `C¹` on compact sets to a cylinder `v` with values in `B` and with the end
+`y` at `+∞`. Then `y` and `x` are joined by a finite, possibly empty, chain of connecting
+trajectories in `B` of `(H₊, J₊)`, along each of which the action increases strictly. -/
+theorem reflTransGen_isActionIncreasingConnection_of_tendstoLocallyUniformly_atTop
+    (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u₀)
+    (hKt : ContDiff ℝ (⊤ : ℕ∞) (uncurry Kt))
+    (hJ : ContDiff ℝ (⊤ : ℕ∞)
+      fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hKtper : ∀ s t, Kt (s, t + 1) = Kt (s, t)) (hJper : ∀ s t, J (s, t + 1) = J (s, t))
+    (hB : IsCompact B) (hJt : ∀ z, ∀ x ∈ B, ω.Tames (J z x))
+    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension Hp))
+    (hnd : ∀ y : ℝ → V, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (Hp t) (y t)) t) → (∀ t, y t ∈ B) →
+      IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow Hp hL 0 1) (y 0))
+    (hw : ∀ n, w n ∈ ω.floerCylinderSet J Ks Kt B E) (hv : v ∈ ω.floerCylinderSet J Ks Kt B E)
+    (hlim : TendstoLocallyUniformly w v atTop)
+    (hdlim : TendstoLocallyUniformly (fun n ↦ fderiv ℝ (w n)) (fderiv ℝ v) atTop)
+    (hwx : ∀ n, TendstoUniformly (fun s t ↦ w n (s, t)) x atTop)
+    (hvy : TendstoUniformly (fun s t ↦ v (s, t)) y atTop) :
+    Relation.ReflTransGen (ω.IsActionIncreasingConnection Hp Jp B) y x := by
+  obtain ⟨hJe, hH⟩ := hcyl.contDiff_endData_pos hJ hKt
+  have hHper := hcyl.periodic_hamiltonian_pos hKtper
+  have hJeper := hcyl.periodic_almostComplex_pos hJper
+  have hJet := hcyl.tames_almostComplex_pos hJt
+  -- Beyond `R` the cylinders are half-cylinders.
+  have hvc := isFloerHalfCylinder_of_mem_floerCylinderSet hcyl hv hvy
+  exact reflTransGen_isActionIncreasingConnection_of_tendsto hH hHper hJe hJeper hB hJet hL hnd
+    (fun n ↦ isFloerHalfCylinder_of_mem_floerCylinderSet hcyl (hw n) (hwx n)) hvc.end_periodic
+    (hvc.end_hasDerivAt (hH.of_le (by simp)) hHper hJe.continuous hB hJet hJeper)
+    (hvc.end_mem hB.isClosed)
+    (fun s _ ↦ (hlim.tendstoLocallyUniformlyOn (s := univ)).tendsto_at (mem_univ _))
+    (fun s _ ↦ ω.tendsto_hamiltonianAction_slice_of_tendstoLocallyUniformly hH.continuous
+      (.of_forall fun n ↦ contDiff_of_mem_floerCylinderSet (n := 1) (hw n))
+      (contDiff_of_mem_floerCylinderSet (n := 1) hv) hlim hdlim s) (hvy.tendsto_at 0)
+    (hvc.tendsto_hamiltonianAction (hH.of_le (by simp)) hHper hJe.continuous hB hJet hJeper)
+
+/-- **Breaking of continuation cylinders at `-∞`.** The counterpart of
+`TauCeti.SymplecticForm.reflTransGen_isActionIncreasingConnection_of_tendstoLocallyUniformly_atTop`
+for the data `(H₋, J₋)` of the negative end, where the suspended vector field of `H₋` is globally
+Lipschitz and its one-periodic orbits in `B` are nondegenerate. If the cylinders `w_n` all have the
+end `x` at `-∞`, and their limit `v` has the end `y`, then `x` and `y` are joined by a finite,
+possibly empty, chain of connecting trajectories in `B` of `(H₋, J₋)`, along each of which the
+action increases strictly. -/
+theorem reflTransGen_isActionIncreasingConnection_of_tendstoLocallyUniformly_atBot
+    (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u₀)
+    (hKt : ContDiff ℝ (⊤ : ℕ∞) (uncurry Kt))
+    (hJ : ContDiff ℝ (⊤ : ℕ∞)
+      fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hKsper : ∀ s t, Ks (s, t + 1) = Ks (s, t)) (hKtper : ∀ s t, Kt (s, t + 1) = Kt (s, t))
+    (hJper : ∀ s t, J (s, t + 1) = J (s, t))
+    (hB : IsCompact B) (hJt : ∀ z, ∀ x ∈ B, ω.Tames (J z x))
+    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension Hm))
+    (hnd : ∀ y : ℝ → V, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (Hm t) (y t)) t) → (∀ t, y t ∈ B) →
+      IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow Hm hL 0 1) (y 0))
+    (hw : ∀ n, w n ∈ ω.floerCylinderSet J Ks Kt B E) (hv : v ∈ ω.floerCylinderSet J Ks Kt B E)
+    (hlim : TendstoLocallyUniformly w v atTop)
+    (hdlim : TendstoLocallyUniformly (fun n ↦ fderiv ℝ (w n)) (fderiv ℝ v) atTop)
+    (hwx : ∀ n, TendstoUniformly (fun s t ↦ w n (s, t)) x atBot)
+    (hvy : TendstoUniformly (fun s t ↦ v (s, t)) y atBot) :
+    Relation.ReflTransGen (ω.IsActionIncreasingConnection Hm Jm B) x y := by
+  have hH := (hcyl.contDiff_endData_neg hJ hKt).2
+  have hHper := hcyl.periodic_hamiltonian_neg hKtper
+  have hKt' (s t : ℝ) : Kt (-(s, t + 1)) = Kt (-(s, t)) := by
+    simpa [neg_add_eq_sub] using (hKtper (-s) (-t - 1)).symm
+  have hJ' (s t : ℝ) : J (-(s, t + 1)) = J (-(s, t)) := by
+    simpa [neg_add_eq_sub] using (hJper (-s) (-t - 1)).symm
+  have hrev {f : ℝ × ℝ → V} {z : ℝ → V} (hf : TendstoUniformly (fun s t ↦ f (s, t)) z atBot) :
+      TendstoUniformly (fun s t ↦ f (-(s, t))) (fun t ↦ z (-t)) atTop := fun U hU ↦
+    (tendsto_neg_atTop_atBot.eventually (hf U hU)).mono fun _ hs t ↦ hs (-t)
+  -- The reflected cylinders converge to the reflected limit, and their positive ends are the
+  -- reversed negative ends.
+  refine (reflTransGen_isActionIncreasingConnection_comp_neg_iff hHper).1
+    (reflTransGen_isActionIncreasingConnection_of_tendstoLocallyUniformly_atTop hcyl.comp_neg
+      (w := fun n z ↦ w n (-z)) (v := fun z ↦ v (-z)) (E := E) (hKt.uncurry_neg_comp_neg)
+      (hJ.comp (g := fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+        (contDiff_fst.neg.prodMk contDiff_snd))
+      (fun s t ↦ by rw [hKt' s t]) hJ' hB (fun z ↦ hJt (-z))
+      (ω.lipschitzWith_timeDependentHamiltonianSuspension_reverse hL) (fun z hzper hz hzB ↦ ?_)
+      (fun n ↦ comp_neg_mem_floerCylinderSet hKsper hKtper (hw n))
+      (comp_neg_mem_floerCylinderSet hKsper hKtper hv)
+      (hlim.comp _ continuous_neg) ?_ (fun n ↦ hrev (hwx n)) (hrev hvy))
+  · -- The orbits of the reversed Hamiltonian are the reversed orbits, so they are nondegenerate.
+    refine ω.isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hL _ (hH.of_le (by simp))
+      hHper hzper hz ?_
+    simpa using hnd (fun t ↦ z (-t)) (Periodic.comp_neg hzper)
+      (ω.hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_reverse hz) fun t ↦ hzB (-t)
+  · have hd (f : ℝ × ℝ → V) : fderiv ℝ (fun z ↦ f (-z)) = fun z ↦ -fderiv ℝ f (-z) :=
+      funext (fderiv_comp_neg f)
+    simp only [hd]
+    exact (hdlim.comp _ continuous_neg).neg
+
+end TauCeti.SymplecticForm

@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Normed.Module.Multilinear.SecondCountable
 public import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 import TauCeti.Analysis.Calculus.BumpFunction.DerivativeApproximation
 import TauCeti.Analysis.Calculus.ContDiff.OperatorFamily
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Homothety
 import TauCeti.Analysis.Distribution.TestFunction.Convergence
 
@@ -64,6 +65,9 @@ Banach space in which the smooth perturbations are dense.
 * `TauCeti.NormedContDiffMapSupportedIn.instSecondCountableTopology`: the space is second
   countable, hence separable.
 * `TauCeti.NormedContDiffMapSupportedIn.dense_setOf_contDiff`: the smooth maps are dense.
+* `TauCeti.NormedContDiffMapSupportedIn.contDiff_eval`,
+  `TauCeti.NormedContDiffMapSupportedIn.fderiv_eval_apply`: evaluation `(f, x) ↦ f x` is jointly
+  `C^ℓ`, and for `ℓ ≠ 0` its derivative at `(f, x)` sends `(g, v)` to `g x + Df(x) v`.
 * `ContDiffMapSupportedIn.denseRange_monoCLM`: for convex `K`, a Banach space `F` and `n₂ ≤ n₁`,
   the inclusion `𝓓^{n₁}_{K}(E, F) → 𝓓^{n₂}_{K}(E, F)` has dense range.
 
@@ -340,6 +344,21 @@ theorem contDiff_eval :
       rw [hΦ, one_mul]
       exact norm_iteratedFDeriv_le_norm f hm z⟩
   rwa [univ_prod_univ, contDiffOn_univ] at h
+
+/-- **The derivative of evaluation.** For `ℓ ≠ 0`, the derivative of `(f, x) ↦ f x` at `(f, x)`
+in the direction `(g, v)` is `g x + Df(x) v`. -/
+theorem fderiv_eval_apply (hℓ : ℓ ≠ 0) (f g : NormedContDiffMapSupportedIn E F ℓ K) (x v : E) :
+    fderiv ℝ (fun p : NormedContDiffMapSupportedIn E F ℓ K × E ↦ p.1 p.2) (f, x) (g, v) =
+      g x + fderiv ℝ f x v := by
+  -- The slice in `f` is evaluation at `x`, a continuous linear map.
+  let L : NormedContDiffMapSupportedIn E F ℓ K →L[ℝ] F :=
+    (BoundedContinuousFunction.evalCLM ℝ x).comp
+      ((ContDiffMapSupportedIn.toBoundedContinuousFunctionCLM ℝ).comp
+        (continuousLinearEquiv ℝ E F ℓ K).toContinuousLinearMap)
+  have hL (h : NormedContDiffMapSupportedIn E F ℓ K) : h x = L h := by simp [L]
+  rw [fderiv_apply_eq_fderiv_slice_left_add_fderiv_slice_right
+    (contDiff_eval.differentiable (by exact_mod_cast hℓ) (f, x))]
+  simp only [hL, L.fderiv]
 
 section Jet
 
