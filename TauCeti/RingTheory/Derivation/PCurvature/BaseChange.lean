@@ -34,6 +34,12 @@ For compatible derivations `D_B : Derivation S B B`, `D_A : Derivation R A A`
   vanishing of the `p`-curvature along compatible derivations.
 * `TauCeti.ModuleConnection.pCurvature_baseChange_tensorProduct`: change of base ring along
   `R → S`.
+* `TauCeti.ModuleConnection.prod_pCurvature_baseChange_tmul`,
+  `TauCeti.ModuleConnection.prod_pCurvature_baseChange`: products of `p`-curvatures along
+  compatible lists of derivations commute with base change.
+* `TauCeti.ModuleConnection.prod_pCurvature_baseChange_eq_zero_iff_of_injective`,
+  `TauCeti.ModuleConnection.prod_pCurvature_baseChange_eq_zero_iff`: descent of vanishing of
+  products of `p`-curvatures along compatible derivations.
 
 ## References
 
@@ -127,6 +133,65 @@ theorem pCurvature_baseChange_eq_zero_iff (c : ModuleConnection (KaehlerDifferen
       ((KaehlerDifferential.map R S A B).liftBaseChange B)
       (fun a ↦ by simp)).pCurvature p D_B = 0 ↔ c.pCurvature p D_A = 0 :=
   pCurvature_baseChange_eq_zero_iff_of_injective c p D_A D_B hD
+    (Module.FaithfullyFlat.tensorProduct_mk_injective (A := A) (B := B) M)
+
+/-- On a pure tensor `b ⊗ₜ m`, a product of `p`-curvatures of a base-changed connection along
+compatible lists of derivations equals `b ⊗ₜ (product of p-curvatures) m`. -/
+theorem prod_pCurvature_baseChange_tmul (c : ModuleConnection (KaehlerDifferential.D R A) M)
+    (p : ℕ) [ExpChar A p] [ExpChar B p] (L : List (Derivation R A A × Derivation S B B))
+    (hL : ∀ pair ∈ L, ∀ a : A, pair.2 (algebraMap A B a) = algebraMap A B (pair.1 a))
+    (b : B) (m : M) :
+    (L.map fun pair ↦ (c.baseChange (KaehlerDifferential.D S B)
+      ((KaehlerDifferential.map R S A B).liftBaseChange B)
+      (fun a ↦ by simp)).pCurvature p pair.2).prod (b ⊗ₜ[A] m) =
+      b ⊗ₜ[A] ((L.map fun pair ↦ c.pCurvature p pair.1).prod m) := by
+  induction L generalizing m with
+  | nil => simp
+  | cons hd tl ih =>
+    simp only [List.map_cons, List.prod_cons, Module.End.mul_eq_comp, LinearMap.comp_apply]
+    rw [ih (fun pair hp ↦ hL pair (List.mem_cons_of_mem hd hp)) m,
+      pCurvature_baseChange_tmul c p hd.1 hd.2 (hL hd List.mem_cons_self)]
+
+/-- Base change commutes with products of `p`-curvatures along compatible derivations. -/
+theorem prod_pCurvature_baseChange (c : ModuleConnection (KaehlerDifferential.D R A) M)
+    (p : ℕ) [ExpChar A p] [ExpChar B p] (L : List (Derivation R A A × Derivation S B B))
+    (hL : ∀ pair ∈ L, ∀ a : A, pair.2 (algebraMap A B a) = algebraMap A B (pair.1 a)) :
+    (L.map fun pair ↦ (c.baseChange (KaehlerDifferential.D S B)
+      ((KaehlerDifferential.map R S A B).liftBaseChange B)
+      (fun a ↦ by simp)).pCurvature p pair.2).prod =
+      ((L.map fun pair ↦ c.pCurvature p pair.1).prod).baseChange B := by
+  ext m
+  simpa using prod_pCurvature_baseChange_tmul c p L hL 1 m
+
+/-- If `m ↦ 1 ⊗ₜ m` is injective on `M`, a product of `p`-curvatures of the base-changed
+connection vanishes iff the corresponding product on `M` vanishes. -/
+theorem prod_pCurvature_baseChange_eq_zero_iff_of_injective
+    (c : ModuleConnection (KaehlerDifferential.D R A) M)
+    (p : ℕ) [ExpChar A p] [ExpChar B p] (L : List (Derivation R A A × Derivation S B B))
+    (hL : ∀ pair ∈ L, ∀ a : A, pair.2 (algebraMap A B a) = algebraMap A B (pair.1 a))
+    (hinj : Function.Injective (TensorProduct.mk A B M 1)) :
+    (L.map fun pair ↦ (c.baseChange (KaehlerDifferential.D S B)
+      ((KaehlerDifferential.map R S A B).liftBaseChange B)
+      (fun a ↦ by simp)).pCurvature p pair.2).prod = 0 ↔
+      (L.map fun pair ↦ c.pCurvature p pair.1).prod = 0 := by
+  refine ⟨fun h ↦ LinearMap.ext fun m ↦ hinj ?_, fun h ↦ by
+    rw [prod_pCurvature_baseChange c p L hL, h, LinearMap.baseChange_zero]⟩
+  have hm := LinearMap.congr_fun h ((1 : B) ⊗ₜ[A] m)
+  rw [prod_pCurvature_baseChange_tmul c p L hL 1 m, LinearMap.zero_apply] at hm
+  simpa only [TensorProduct.mk_apply, LinearMap.zero_apply, tmul_zero] using hm
+
+/-- If `B` is faithfully flat over `A`, a product of `p`-curvatures of the base-changed connection
+vanishes iff the corresponding product on `M` vanishes. -/
+theorem prod_pCurvature_baseChange_eq_zero_iff
+    (c : ModuleConnection (KaehlerDifferential.D R A) M)
+    (p : ℕ) [ExpChar A p] [ExpChar B p] [Module.FaithfullyFlat A B]
+    (L : List (Derivation R A A × Derivation S B B))
+    (hL : ∀ pair ∈ L, ∀ a : A, pair.2 (algebraMap A B a) = algebraMap A B (pair.1 a)) :
+    (L.map fun pair ↦ (c.baseChange (KaehlerDifferential.D S B)
+      ((KaehlerDifferential.map R S A B).liftBaseChange B)
+      (fun a ↦ by simp)).pCurvature p pair.2).prod = 0 ↔
+      (L.map fun pair ↦ c.pCurvature p pair.1).prod = 0 :=
+  prod_pCurvature_baseChange_eq_zero_iff_of_injective c p L hL
     (Module.FaithfullyFlat.tensorProduct_mk_injective (A := A) (B := B) M)
 
 end PCurvatureBaseChange
