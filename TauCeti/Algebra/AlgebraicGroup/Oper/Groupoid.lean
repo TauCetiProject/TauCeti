@@ -283,10 +283,9 @@ theorem map_comp_inclusion :
 
 /-- The connection of an oper commutes with base change. -/
 theorem map_comp_toGaugeGroupoid :
-    map φ hφ ⋙ toGaugeGroupoid D' e = toGaugeGroupoid D e ⋙ GaugeGroupoid.map φ D' hφ :=
-  (congrArg (· ⋙ IsomonodromyGroupoid.toGaugeGroupoid D' Subtype.val)
-    (map_comp_inclusion φ hφ)).trans <| congrArg (wideSubcategoryInclusion (operGauge D e) ⋙ ·)
-      (IsomonodromyGroupoid.map_comp_toGaugeGroupoid _ _ _ _)
+    map φ hφ ⋙ toGaugeGroupoid D' e = toGaugeGroupoid D e ⋙ GaugeGroupoid.map φ D' hφ := by
+  rw [toGaugeGroupoid, toGaugeGroupoid, ← Functor.assoc, map_comp_inclusion, Functor.assoc,
+    IsomonodromyGroupoid.map_comp_toGaugeGroupoid, Functor.assoc]
 
 @[simp]
 theorem map_obj_objEquiv

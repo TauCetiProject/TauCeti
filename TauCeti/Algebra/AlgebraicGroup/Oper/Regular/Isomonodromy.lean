@@ -168,14 +168,14 @@ theorem regularToPuncturedOperIsomonodromyGroupoid_comp_toGaugeGroupoid :
         Derivation.IsomonodromyGroupoid.toGaugeGroupoid _ _ =
       Derivation.IsomonodromyGroupoid.toGaugeGroupoid _ _ ⋙
         regularToPuncturedGaugeGroupoid R H S := by
-  rw [regularToPuncturedGaugeGroupoid_eq_map]
+  rw [regularToPuncturedGaugeGroupoid_eq_map, regularToPuncturedOperIsomonodromyGroupoid_eq_map]
   exact Derivation.IsomonodromyGroupoid.map_comp_toGaugeGroupoid _ _ _ _
 
 /-- Restriction of opers lies over restriction of connections, for the groupoids of opers. -/
 theorem regularToPuncturedOperGroupoid_comp_toGaugeGroupoid :
     regularToPuncturedOperGroupoid e S ⋙ Derivation.OperGroupoid.toGaugeGroupoid _ e =
       Derivation.OperGroupoid.toGaugeGroupoid _ e ⋙ regularToPuncturedGaugeGroupoid R H S := by
-  rw [regularToPuncturedGaugeGroupoid_eq_map]
+  rw [regularToPuncturedGaugeGroupoid_eq_map, regularToPuncturedOperGroupoid_eq_map]
   exact Derivation.OperGroupoid.map_comp_toGaugeGroupoid _ _
 
 /-- Isomorphisms of connections of opers on the disc are determined by their restriction to the

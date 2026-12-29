@@ -27,7 +27,8 @@ For example, this applies to two maps from sets to the classifying groupoid of a
 
 * `CategoryTheory.Limits.CategoricalPullback.ofDiscrete`: the functor from the discrete category on
   `X × Y × W` to `F ⊡ G`.
-* `CategoryTheory.Limits.CategoricalPullback.discreteEquivalence`: it is an equivalence.
+* `CategoryTheory.Limits.CategoricalPullback.discreteEquivalence`: the equivalence given by it when
+  `A` and `C` are equivalent to the discrete categories on `X` and `Y`.
 -/
 
 public section
@@ -92,13 +93,17 @@ instance essSurj_ofDiscrete [P.EssSurj] [Q.EssSurj] : (ofDiscrete P Q F G Φ).Es
       simp [f, ← G.map_comp]
     exact ⟨⟨x, y, Φ x y f⟩, ⟨mkIso i j w⟩⟩
 
-/-- **The categorical pullback of discrete categories is discrete.** If `P` and `Q` are equivalences
+/-- The functor `ofDiscrete` is an equivalence when `P` and `Q` are. -/
+instance isEquivalence_ofDiscrete [P.IsEquivalence] [Q.IsEquivalence] :
+    (ofDiscrete P Q F G Φ).IsEquivalence where
+
+/-- **A categorical pullback of categories equivalent to discrete ones is equivalent to a discrete
+category.** If `P` and `Q` are equivalences
 from the discrete categories on `X` and `Y`, and `Φ` identifies all sets of isomorphisms between the
 images in `B` of `x : X` and `y : Y` with one type `W`, then the categorical pullback `F ⊡ G` is
 equivalent to the discrete category on `X × Y × W`. -/
 noncomputable def discreteEquivalence [P.IsEquivalence] [Q.IsEquivalence] :
     Discrete (X × Y × W) ≌ F ⊡ G :=
-  have : (ofDiscrete P Q F G Φ).IsEquivalence := {}
   (ofDiscrete P Q F G Φ).asEquivalence
 
 @[simp]

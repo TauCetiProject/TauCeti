@@ -642,8 +642,16 @@ theorem puncturedPullbackEquivalence_functor_obj_iso_hom [Algebra ℚ R]
     (x : (F ⋙ regularToPuncturedGaugeGroupoid k H R) ⊡
       (F' ⋙ regularToPuncturedGaugeGroupoid k H R)) :
     ((puncturedPullbackEquivalence F F').functor.obj x).iso.hom =
-      puncturedHomEquiv (F.obj x.fst) (F'.obj x.snd) x.iso.hom :=
-  (rfl)
+      puncturedHomEquiv (F.obj x.fst) (F'.obj x.snd) x.iso.hom := by
+  have := HasUniqueDiv.of_module_rat R
+  -- The equivalence is `liftBase` for the punctured disc followed by `mapBase` for the fibre.
+  have h := puncturedHomEquiv_map
+    ((regularToPuncturedGaugeGroupoid k H R).preimageIso (X := F.obj x.fst) (Y := F'.obj x.snd)
+      x.iso).hom
+  rw [← regularGaugeGroupoidFiber_map, Functor.preimageIso_hom, Functor.map_preimage] at h
+  exact (congrArg Iso.hom <| (CategoricalPullback.mapBase_obj_iso F F' _ _).trans <|
+    congrArg (regularGaugeGroupoidFiber k H R).mapIso
+      (CategoricalPullback.liftBase_obj_iso F F' _ x)).trans h.symm
 
 /-- The equivalence keeps the first component of a morphism. -/
 @[simp]
@@ -682,8 +690,17 @@ given by `TauCeti.HopfAlgebra.puncturedIsoEquiv`: its extension to the disc has 
 theorem puncturedPullbackEquivalence_inverse_obj_iso [Algebra ℚ R]
     (y : (F ⋙ regularGaugeGroupoidFiber k H R) ⊡ (F' ⋙ regularGaugeGroupoidFiber k H R)) :
     ((puncturedPullbackEquivalence F F').inverse.obj y).iso =
-      (puncturedIsoEquiv (F.obj y.fst) (F'.obj y.snd)).symm y.iso.hom :=
-  Iso.ext (rfl)
+      (puncturedIsoEquiv (F.obj y.fst) (F'.obj y.snd)).symm y.iso.hom := by
+  have := HasUniqueDiv.of_module_rat R
+  -- The inverse is `liftBase` for the fibre followed by `mapBase` for the punctured disc.
+  have h : puncturedIsoEquiv (F.obj y.fst) (F'.obj y.snd)
+      ((regularToPuncturedGaugeGroupoid k H R).mapIso
+        ((regularGaugeGroupoidFiber k H R).preimageIso y.iso)) = y.iso.hom := by
+    rw [puncturedIsoEquiv_apply, Functor.mapIso_hom, puncturedHomEquiv_map,
+      ← regularGaugeGroupoidFiber_map, Functor.preimageIso_hom, Functor.map_preimage]
+  exact ((CategoricalPullback.mapBase_obj_iso F F' _ _).trans <|
+    congrArg (regularToPuncturedGaugeGroupoid k H R).mapIso
+      (CategoricalPullback.liftBase_obj_iso F F' _ y)).trans ((Equiv.eq_symm_apply _).mpr h)
 
 /-- The inverse equivalence keeps the first component of a morphism. -/
 @[simp]

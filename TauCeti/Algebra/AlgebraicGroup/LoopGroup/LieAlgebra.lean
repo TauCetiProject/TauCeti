@@ -122,7 +122,7 @@ theorem mem_range_mapValue_ofPowerSeriesAlg_iff
       ∀ h : H, ∀ n < 0, (Bialgebra.CounitAlgebra.algEquivSelf k H R⸨X⸩ (x h)).coeff n = 0 := by
   constructor
   · rintro ⟨y, rfl⟩ h
-    rw [mapValue_apply, Bialgebra.CounitAlgebra.algEquivSelf_map]
+    rw [mapValue_apply, Bialgebra.CounitAlgebra.algEquivSelf_map, HahnSeries.coe_ofPowerSeriesAlg]
     exact TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff.mp ⟨_, rfl⟩
   · intro hx
     -- Taking the part of nonnegative degree is linear, so it acts on tangent vectors.
@@ -132,7 +132,8 @@ theorem mem_range_mapValue_ofPowerSeriesAlg_iff
         map_smul' _ _ := by ext; simp }
     refine ⟨mapValueLinear ρ x, ext fun h ↦
       (Bialgebra.CounitAlgebra.algEquivSelf k H R⸨X⸩).injective ?_⟩
-    rw [mapValue_apply, Bialgebra.CounitAlgebra.algEquivSelf_map, algEquivSelf_mapValueLinear_apply]
+    rw [mapValue_apply, Bialgebra.CounitAlgebra.algEquivSelf_map, algEquivSelf_mapValueLinear_apply,
+      HahnSeries.coe_ofPowerSeriesAlg]
     obtain ⟨p, hp⟩ := TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff.mpr (hx h)
     rw [← hp]
     refine congrArg (HahnSeries.ofPowerSeries ℤ R) (PowerSeries.ext fun n ↦ ?_)

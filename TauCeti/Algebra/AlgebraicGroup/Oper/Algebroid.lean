@@ -410,8 +410,11 @@ theorem HasOperSymbol.operAnchor_algebroidMap (h : HasOperSymbol e A ψ)
       h.deformationMap D hodd φ hφ (h.operAnchor D hodd y) := by
   obtain ⟨y, hy⟩ := y
   obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-  rw [h.operAnchor_mk, deformationMap_mk]
-  refine (operAnchor_mk D' hodd _ (h.algebroidMap D hodd φ hφ ⟨_, hy⟩).property).trans ?_
+  have hmk := h.coe_algebroidMap_mk D hodd φ hφ hy
+  have key : h.algebroidMap D hodd φ hφ ⟨Submodule.Quotient.mk x, hy⟩ =
+      ⟨Submodule.Quotient.mk (Derivation.mapValue φ x), hmk ▸ Subtype.property _⟩ :=
+    Subtype.ext hmk
+  rw [key, operAnchor_mk, operAnchor_mk, deformationMap_mk]
   refine congrArg _ (Subtype.ext ?_)
   simp [D.mapValue_adConnection φ D' hφ]
 
@@ -442,7 +445,8 @@ theorem HasOperSymbol.deformationMap_injective (h : HasOperSymbol e A ψ) :
   rintro ⟨n, hn⟩ ⟨v, hv⟩
   rw [Subtype.ext_iff, LinearMap.coe_restrict_apply, coe_unipotentAdConnection_apply] at hv
   obtain ⟨m, rfl⟩ := hreg n ⟨v, hv⟩
-  exact ⟨⟨m, (HopfIdeal.mapValue_mem_lieSubalgebra_iff _ hinj).mp hn⟩, rfl⟩
+  exact ⟨⟨m, (HopfIdeal.mapValue_mem_lieSubalgebra_iff _ hinj).mp hn⟩,
+    Subtype.ext (LinearMap.coe_restrict_apply _ _)⟩
 
 /-- **The algebroid fibre over `B` is a fibre product.** Let `φ : B → C` be injective, and suppose
 that a tangent vector `x` over `C` comes from `B` whenever `∇_ad x` does. Then an element of the
@@ -461,17 +465,20 @@ theorem HasOperSymbol.mem_range_algebroidMap_iff (h : HasOperSymbol e A ψ)
     obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ v
     rw [deformationMap_mk, operAnchor_mk, Submodule.Quotient.eq] at hv
     obtain ⟨⟨n, hn⟩, hnv⟩ := hv
-    rw [Subtype.ext_iff, coe_unipotentAdConnection_apply, Submodule.coe_sub, Submodule.coe_neg,
-      sub_neg_eq_add, ← sub_eq_iff_eq_add, ← map_sub] at hnv
     -- `n - x` has the same class as `-x`, and `∇_ad (n - x) = φ ∘ v`.
+    replace hnv : D'.adConnection (Derivation.mapValue φ A) (n - x) = Derivation.mapValue φ v := by
+      rw [map_sub, sub_eq_iff_eq_add]
+      simpa only [coe_unipotentAdConnection_apply, sub_neg_eq_add, Submodule.coe_add]
+        using congrArg Subtype.val hnv
     obtain ⟨m, hm⟩ := hreg (n - x) ⟨v, hnv.symm⟩
     have hm' : D.adConnection A m = v := mapValue_injective hinj <| by
       rw [D.mapValue_adConnection φ D' hφ, hm, hnv]
-    refine ⟨-⟨Submodule.Quotient.mk m, (h.mk_mem_ker_quotientAdConnection_iff D hodd).mpr
-      (hm' ▸ v.property)⟩, Subtype.ext ?_⟩
-    rw [map_neg, Submodule.coe_neg, coe_algebroidMap_mk, hm, neg_eq_iff_eq_neg,
-      ← Submodule.Quotient.mk_neg, Submodule.Quotient.eq]
-    simpa using hn
+    refine ⟨⟨Submodule.Quotient.mk (-m), (h.mk_mem_ker_quotientAdConnection_iff D hodd).mpr ?_⟩,
+      Subtype.ext ?_⟩
+    · rw [map_neg, hm']
+      exact neg_mem v.property
+    · rw [coe_algebroidMap_mk, Submodule.Quotient.eq, map_neg, hm]
+      simpa using hn
 
 end BaseChange
 
