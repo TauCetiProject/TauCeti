@@ -12,9 +12,20 @@ public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Monomial.Basic
 /-!
 # Removing zero vertices and arrows from a quiver presentation
 
-A relation of length zero or one can erase a vertex or an arrow. Keeping just the
-surviving generators gives a new path algebra mapping onto the original quotient.
-The inclusion of paths need not preserve the unit before passing to the quotient.
+A vertex or arrow survives when its generator lies outside the ideal of relations.
+An arrow can vanish even when both endpoints survive, so `SurvivingQuiver.inclusion`
+is a `QuiverEmbedding` whose image need not be full.
+
+The induced map `SurvivingQuiver.push` is injective and preserves path coefficients.
+Over a nontrivial commutative ring, deleting a vertex leaves its idempotent outside the
+image and changes the unit. For a two-sided ideal, every path with nonzero class lifts
+to the surviving quiver. Hence the composite `SurvivingQuiver.presentation` with the
+quotient map is surjective and preserves the unit.
+Its kernel gives the new relations, and `SurvivingQuiver.quotientEquiv` identifies the
+two presented algebras.
+
+Use `SurvivingQuiver.presentation_ofArrow` to compute the image of a surviving arrow and
+`SurvivingQuiver.quotientEquiv_symm_mk_ofArrow` to pull its class back to the smaller quiver.
 -/
 
 public section
