@@ -20,6 +20,7 @@ public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
 import Mathlib.CategoryTheory.Triangulated.Adjunction
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Basic
+import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedFunctor
 import TauCeti.Algebra.Homology.Monoidal.KFlat.ProjectionFormula
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.Symmetry
 
@@ -116,18 +117,6 @@ instance quasiIso_complexBaseChange_map_of_isKFlat
   exact (HomologicalComplex.quasiIso_map_iff_of_preservesHomology
     ((complexBaseChange f).map φ) (ModuleCat.restrictScalars.{u} f)).mp hRes
 
-/-- The K-flat localizer morphism on `CochainComplex (ModuleCat.{u} R) ℤ` derives degreewise scalar
-extension along `f : R →+* S` followed by `DerivedCategory.Q`. -/
-theorem localizerMorphism_derives_complexBaseChange
-    [HasDerivedCategory.{w} (ModuleCat.{u} S)] :
-    (CochainComplex.KFlat.localizerMorphism (ModuleCat.{u} R)).Derives
-      (complexBaseChange f ⋙ DerivedCategory.Q (C := ModuleCat.{u} S)) := by
-  rw [LocalizerMorphism.Derives, CochainComplex.KFlat.localizerMorphism_functor]
-  intro K L g hg
-  have : QuasiIso g.hom := (CochainComplex.KFlat.quasiIso_iff g).1 hg
-  simp only [Functor.comp_map, ObjectProperty.ι_map, ObjectProperty.ι_obj]
-  infer_instance
-
 /-- Degreewise extension of scalars along a homomorphism of commutative rings preserves K-flat
 complexes. -/
 instance isKFlat_complexBaseChange_obj (K : CochainComplex (ModuleCat.{u} R) ℤ) [K.IsKFlat] :
@@ -206,7 +195,9 @@ derived functor with respect to quasi-isomorphisms of complexes of `R`-modules. 
 theorem hasLeftDerivedFunctor_extendScalars [HasDerivedCategory.{w} (ModuleCat.{u} S)] :
     (complexBaseChange f ⋙ DerivedCategory.Q (C := ModuleCat.{u} S)).HasLeftDerivedFunctor
       (HomologicalComplex.quasiIso (ModuleCat.{u} R) (ComplexShape.up ℤ)) := by
-  have := (localizerMorphism_derives_complexBaseChange.{u, w} f).hasPointwiseLeftDerivedFunctor
+  have := ((ModuleCat.extendScalars f).derives_mapHomologicalComplex_comp_of_isKFlat
+    (fun _ ↦ inferInstance) (DerivedCategory.Q (C := ModuleCat.{u} S))
+    (Localization.inverts _ _)).hasPointwiseLeftDerivedFunctor
   infer_instance
 
 attribute [instance] hasLeftDerivedFunctor_extendScalars
@@ -243,7 +234,8 @@ instance isIso_app_of_isKFlat_of_isLeftDerivedFunctor_extendScalars
       (HomologicalComplex.quasiIso (ModuleCat.{u} R) (ComplexShape.up ℤ))]
     (P : CochainComplex (ModuleCat.{u} R) ℤ) [P.IsKFlat] :
     IsIso (α.app P) := by
-  have h := (localizerMorphism_derives_complexBaseChange f).isIso' α
+  have h := ((ModuleCat.extendScalars f).derives_mapHomologicalComplex_comp_of_isKFlat
+    (fun _ ↦ inferInstance) DerivedCategory.Q (Localization.inverts _ _)).isIso' α
     (CochainComplex.KFlat.mk P)
   have heq : (CochainComplex.KFlat.localizerMorphism (ModuleCat.{u} R)).functor.obj
       (CochainComplex.KFlat.mk P) = P := by
@@ -278,7 +270,9 @@ def derivedExtendRestrictScalarsAdj
       ((Functor.associator DerivedCategory.Q R' G).symm ≪≫ Functor.isoWhiskerRight eR G)
   have : (G ⋙ R').IsLeftDerivedFunctor
       ((Functor.associator _ _ _).inv ≫ Functor.whiskerRight α R') W_R :=
-    (localizerMorphism_derives_complexBaseChange f).isLeftDerivedFunctor_comp α R'
+    ((ModuleCat.extendScalars f).derives_mapHomologicalComplex_comp_of_isKFlat
+      (fun _ ↦ inferInstance) DerivedCategory.Q
+      (Localization.inverts _ _)).isLeftDerivedFunctor_comp α R'
   exact ((ModuleCat.extendRestrictScalarsAdj f).mapHomologicalComplex
     (ComplexShape.up ℤ)).derived W_R W_S α eR.inv
 
@@ -348,25 +342,13 @@ variable {R S : Type u} [CommRing R] [CommRing S] (f : R →+* S) {H : Type*} [C
   (hF : (quasiIso (ModuleCat.{u} S) (.up ℤ)).IsInvertedBy F)
 
 include hF in
-/-- The K-flat left derivability structure on `R`-module complexes derives the postcomposition of
-`TauCeti.complexBaseChange f` with any functor `F` that inverts quasi-isomorphisms of `S`-module
-complexes. -/
-theorem derives_extendScalars_of_inverts :
-    (CochainComplex.KFlat.localizerMorphism (ModuleCat.{u} R)).Derives
-      (complexBaseChange f ⋙ F) := by
-  rw [LocalizerMorphism.Derives, CochainComplex.KFlat.localizerMorphism_functor]
-  intro P Q g hg
-  have : QuasiIso g.hom := (CochainComplex.KFlat.quasiIso_iff g).1 hg
-  simp only [Functor.comp_map, ObjectProperty.ι_map]
-  exact hF _ ((mem_quasiIso_iff _).2 (quasiIso_complexBaseChange_map_of_isKFlat f g.hom))
-
-include hF in
 /-- Postcomposing `TauCeti.complexBaseChange f` with any functor `F` that inverts
 quasi-isomorphisms of `S`-module complexes yields a functor admitting a left derived functor with
 respect to quasi-isomorphisms of `R`-module complexes. -/
 theorem hasLeftDerivedFunctor_extendScalars_of_inverts :
     (complexBaseChange f ⋙ F).HasLeftDerivedFunctor (quasiIso (ModuleCat.{u} R) (.up ℤ)) := by
-  have := (derives_extendScalars_of_inverts f F hF).hasPointwiseLeftDerivedFunctor
+  have := ((ModuleCat.extendScalars f).derives_mapHomologicalComplex_comp_of_isKFlat
+    (fun _ ↦ inferInstance) F hF).hasPointwiseLeftDerivedFunctor
   infer_instance
 
 section Characterization
@@ -382,7 +364,8 @@ K-flat complex `P` of `R`-modules. -/
 theorem isLeftDerivedFunctor_extendScalars_iff_isIso :
     LF.IsLeftDerivedFunctor α (quasiIso (ModuleCat.{u} R) (.up ℤ)) ↔
       ∀ (P : CochainComplex (ModuleCat.{u} R) ℤ) [P.IsKFlat], IsIso (α.app P) := by
-  rw [(derives_extendScalars_of_inverts f F hF).isLeftDerivedFunctor_iff_isIso,
+  rw [((ModuleCat.extendScalars f).derives_mapHomologicalComplex_comp_of_isKFlat
+      (fun _ ↦ inferInstance) F hF).isLeftDerivedFunctor_iff_isIso,
     CochainComplex.KFlat.localizerMorphism_functor]
   exact ⟨fun h P hP ↦ h ⟨P, (CochainComplex.kFlat_iff P).2 hP⟩,
     fun h ⟨P, hP⟩ ↦ @h P ((CochainComplex.kFlat_iff P).1 hP)⟩
@@ -417,7 +400,8 @@ theorem isLeftDerivedFunctor_comp_of_isLeftDerivedFunctor_extendScalars
     [LF.IsLeftDerivedFunctor α (quasiIso (ModuleCat.{u} R) (.up ℤ))] :
     (LF ⋙ M).IsLeftDerivedFunctor ((Functor.associator L LF M).inv ≫ Functor.whiskerRight α M)
       (quasiIso (ModuleCat.{u} R) (.up ℤ)) :=
-  (derives_extendScalars_of_inverts f F hF).isLeftDerivedFunctor_comp α M
+  ((ModuleCat.extendScalars f).derives_mapHomologicalComplex_comp_of_isKFlat
+    (fun _ ↦ inferInstance) F hF).isLeftDerivedFunctor_comp α M
 
 end Characterization
 

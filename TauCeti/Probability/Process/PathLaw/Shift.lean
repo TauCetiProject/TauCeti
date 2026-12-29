@@ -9,8 +9,8 @@ public import TauCeti.Probability.Process.PathLaw.Basic
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.Process.HittingTime
 public import Mathlib.Dynamics.BirkhoffSum.Average
-import Mathlib.Dynamics.FixedPoints.Basic
 import TauCeti.Probability.Process.HittingTime.Basic
+import TauCeti.Probability.Process.HittingTime.Shift
 
 /-!
 # Path-space reindexing and iterates of the one-sided shift
@@ -300,22 +300,7 @@ by one step, delayed by one step. Both sides are `⊤` when the path never enter
 `m + 1`. -/
 theorem hittingAfter_coord_succ (s : Set α) (m : ℕ) (x : ℕ → α) :
     Function.hittingAfter x s (m + 1) = Function.hittingAfter (shift α x) s m + 1 := by
-  refine eq_of_forall_ge_iff fun c => ?_
-  induction c using WithTop.recTopCoe with
-  | top => simp
-  | coe i =>
-    rw [Function.hittingAfter_le_iff]
-    cases i with
-    | zero =>
-      simp only [Set.mem_Icc, nonpos_iff_eq_zero]
-      refine ⟨fun ⟨_, hj, _⟩ => absurd (hj.1.trans_eq hj.2) m.not_succ_le_zero,
-        fun h => absurd h (not_le.2 (lt_of_lt_of_le (by simp) le_add_self))⟩
-    | succ i =>
-      rw [WithTop.coe_add, WithTop.coe_one, WithTop.add_le_add_iff_right WithTop.one_ne_top,
-        Function.hittingAfter_le_iff]
-      refine ⟨fun ⟨j, hj, hjs⟩ => ⟨j - 1, ⟨by grind, by grind⟩, ?_⟩,
-        fun ⟨j, hj, hjs⟩ => ⟨j + 1, ⟨by grind, by grind⟩, hjs⟩⟩
-      rwa [shift_apply, Nat.sub_add_cancel (by grind)]
+  rw [funext (shift_apply x), ← WithTop.coe_one, Function.hittingAfter_add]
 
 omit [MeasurableSpace α] in
 /-- Entrance into `s` after time `m + n` by a path is entrance after time `m` by the path seen
@@ -323,11 +308,7 @@ from time `n`, delayed by `n` steps. Both sides are `⊤` when the path never en
 `m + n`. -/
 theorem hittingAfter_coord_add (s : Set α) (m n : ℕ) (x : ℕ → α) :
     Function.hittingAfter x s (m + n) = Function.hittingAfter ((shift α)^[n] x) s m + n := by
-  induction n generalizing x with
-  | zero => simp
-  | succ n ih =>
-    rw [← add_assoc, hittingAfter_coord_succ, ih, Function.iterate_succ_apply, Nat.cast_succ,
-      add_assoc]
+  rw [funext (shift_iterate_apply n · x), Nat.cast_withTop, Function.hittingAfter_add]
 
 omit [MeasurableSpace α] in
 /-- If a path does not enter `s` at a time in `[m, m + n)`, then its entrance time into `s` after
