@@ -214,7 +214,7 @@ theorem exists_forall_le_index_of_isFloerPlane (hτ : 0 < τ) :
   refine (Int.floor_le _).trans ((div_le_iff₀' (half_pos hτ)).2 ?_)
   have hE : 0 ≤ ∫ z, σ.floerEnergyDensity (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
       (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u z :=
-    integral_nonneg fun z ↦ hu.floerEnergyDensity_nonneg hσ.isNondegenerate hJt z
+    integral_nonneg fun z ↦ hu.floerEnergyDensity_nonneg hσ.isNondegenerate z (hJt z _)
   linarith [(abs_le.1 (hC T₁ J Jₑ hJ hJt hJe x u hu)).2]
 
 end TauCeti.SmoothTwoForm

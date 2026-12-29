@@ -110,12 +110,13 @@ theorem asymptotic_unique [T2Space M] (hu : IsFloerPlane ω p K J x u)
     (hu' : IsFloerPlane ω p K J y u) : x = y :=
   funext fun t ↦ tendsto_nhds_unique (hu.tendsto t) (hu'.tendsto t)
 
-/-- The energy density of a Floer plane is nonnegative. -/
+/-- The energy density of a Floer plane is nonnegative at every point `z` where the structure
+`J z (u z)` is tamed by the form. -/
 theorem floerEnergyDensity_nonneg (hu : IsFloerPlane ω p K J x u) (hω : ω.IsNondegenerate)
-    (hJt : ∀ z x, (hω.symplecticFormAt x).Tames (J z x)) (z : ℝ × ℝ) :
+    (z : ℝ × ℝ) (hJt : (hω.symplecticFormAt (u z)).Tames (J z (u z))) :
     0 ≤ ω.floerEnergyDensity (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
       (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u z :=
-  SmoothTwoForm.floerEnergyDensity_nonneg hω (hJt z _) (hu.isComplexLinearMap z)
+  SmoothTwoForm.floerEnergyDensity_nonneg hω hJt (hu.isComplexLinearMap z)
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless]
 

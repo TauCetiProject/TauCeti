@@ -94,13 +94,13 @@ def index : ℤ :=
     CappedOrbit.hamiltonianGrading hσ hc hHs ⟨x, hu.capClass a c⟩
 
 /-- The index of a Floer plane on the positive plane is `n + μ(x, κ_u)`. -/
-theorem index_positive (hu : IsFloerPlane σ .positive K J x.val u) :
+@[simp] theorem index_positive (hu : IsFloerPlane σ .positive K J x.val u) :
     hu.index a hσ hc hHs = (Module.finrank ℝ E / 2 : ℕ) +
       CappedOrbit.hamiltonianGrading hσ hc hHs ⟨x, hu.capClass a c⟩ := by
   simp only [index, one_mul]
 
 /-- The index of a Floer plane on the negative plane is `n - μ(x, κ_u)`. -/
-theorem index_negative (hu : IsFloerPlane σ .negative K J x.val u) :
+@[simp] theorem index_negative (hu : IsFloerPlane σ .negative K J x.val u) :
     hu.index a hσ hc hHs = (Module.finrank ℝ E / 2 : ℕ) -
       CappedOrbit.hamiltonianGrading hσ hc hHs ⟨x, hu.capClass a c⟩ := by
   simp only [index, neg_one_mul, sub_eq_add_neg]
