@@ -614,14 +614,11 @@ Adapted from `hasSum_regularized1F2_one` in the lean-DLMF project
 theorem hasSum_regularizedHGFun_one_pair (b₁ b₂ z : ℂ) :
     HasSum (fun k : ℕ => (-1) ^ k * (z / 2) ^ (2 * k) / (Gamma (k + b₁) * Gamma (k + b₂)))
       (regularizedHGFun {1} {b₁, b₂} (-z ^ 2 / 4)) := by
-  refine (hasSum_regularizedHGFun (by simp) (-z ^ 2 / 4)).congr_fun fun k => ?_
-  have hf : (k ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 k.factorial_ne_zero
+  refine (hasSum_regularizedHGFun_one_pair_inv_Gamma b₁ b₂ (-z ^ 2 / 4)).congr_fun fun k => ?_
   -- Writing the argument as `(-1) * (z/2)²` turns its `k`-th power into `(-1)ᵏ (z/2)^{2k}`.
   have harg : -z ^ 2 / 4 = -1 * (z / 2) ^ 2 := by ring
-  simp only [regularizedHGFunCoeff, Multiset.map_singleton, Multiset.prod_singleton,
-    Multiset.insert_eq_cons, Multiset.map_cons, Multiset.prod_cons, ascPochhammer_eval_one]
   rw [harg, mul_pow, ← pow_mul, add_comm b₁, add_comm b₂]
-  field_simp
+  ring
 
 /-- At regular lower parameters, none a pole of `Γ`, the series with upper parameter `1` in its
 unregularized form: `(∏ⱼ Γ(bⱼ)) 𝐅(1; 𝐛; z) = ∑ₙ zⁿ / ∏ⱼ (bⱼ)ₙ`, for every `z`, when there is at
