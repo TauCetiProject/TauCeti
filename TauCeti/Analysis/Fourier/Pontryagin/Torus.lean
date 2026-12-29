@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Fourier.AddCircle
 public import TauCeti.Topology.Algebra.PontryaginDual
 import Mathlib.Algebra.BigOperators.Pi
+import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.Algebra.Module.Submodule.Union
 
 /-!
 # Integer characters of finite-dimensional tori
@@ -23,6 +25,10 @@ The one-circle classification is transported from the Fourier character classifi
 product step uses `Finset.univ_prod_mulSingle`, so no lifting of a torus character to a chosen
 real-valued argument is needed. The integer weight lattice, including negative weights, is
 identified with the character group of the torus.
+
+Finitely many nontrivial characters of the torus are all nontrivial on some circle `z ↦ (z ^ c i)ᵢ`
+in it (`TauCeti.exists_continuousMonoidHom_forall_comp_ne_one`): the integral vector `c` has to
+avoid finitely many hyperplanes, which `AddMonoidHom.exists_forall_apply_ne_zero` provides.
 
 ## References
 
@@ -162,5 +168,36 @@ theorem _root_.PontryaginDual.apply_mulSingle_eq_zpow_finiteProductCircleCharact
   have h := DFunLike.congr_fun (circleProductCharacter_finiteProductCircleCharacters_symm χ)
     (Pi.mulSingle i z)
   exact h.symm.trans (circleProductCharacter_mulSingle _ i z)
+
+omit [Fintype ι] in
+/-- **A circle in general position in a torus.** Given finitely many nontrivial continuous
+characters of the torus `ι → Circle`, there is a homomorphism from the circle to the torus on which
+none of them is trivial. -/
+theorem exists_continuousMonoidHom_forall_comp_ne_one [Finite ι] {κ : Type*} [Finite κ]
+    (χ : κ → (ι → Circle) →ₜ* Circle) (hχ : ∀ j, χ j ≠ 1) :
+    ∃ ψ : Circle →ₜ* (ι → Circle), ∀ j, (χ j).comp ψ ≠ 1 := by
+  classical
+  have := Fintype.ofFinite ι
+  choose m hm using fun j ↦ circleProductCharacter_surjective (χ j)
+  -- `PontryaginDual (ι → Circle)` is by definition the type `(ι → Circle) →ₜ* Circle`, so `hm j`
+  -- evaluates `χ j` through its weight vector `m j`.
+  have hχm (j : κ) (z : ι → Circle) : χ j z = ∏ i, z i ^ m j i :=
+    (congrArg (fun φ : PontryaginDual (ι → Circle) ↦ φ z) (hm j)).symm.trans
+      (circleProductCharacter_apply (m j) z)
+  -- The weight vector `m j` of `χ j` is nonzero, so the linear form `c ↦ ∑ i, c i * m j i` is too.
+  have hf (j : κ) : (AddMonoidHom.mk' (fun c : ι → ℤ ↦ ∑ i, c i * m j i) fun c d ↦ by
+      simp only [Pi.add_apply, add_mul, Finset.sum_add_distrib]) ≠ 0 := fun h ↦ by
+    have hm₀ : m j = 0 := funext fun i ↦ by
+      simpa [Pi.single_apply] using DFunLike.congr_fun h (Pi.single i 1)
+    refine hχ j (ContinuousMonoidHom.ext fun z ↦ (hχm j z).trans ?_)
+    simp [hm₀]
+  obtain ⟨c, hc⟩ := AddMonoidHom.exists_forall_apply_ne_zero _ hf
+  refine ⟨⟨MonoidHom.mk' (fun z i ↦ z ^ c i) fun z w ↦ funext fun i ↦ mul_zpow z w (c i),
+    continuous_pi fun i ↦ continuous_zpow (c i)⟩, fun j h ↦ hc j ?_⟩
+  have h₁ (z : Circle) : (1 : Circle →ₜ* Circle) z = z ^ ∑ i, c i * m j i := by
+    rw [← h, ← Finset.prod_zpow_eq_zpow_sum]
+    refine (hχm j fun i ↦ z ^ c i).trans ?_
+    simp [zpow_mul]
+  exact (1 : Circle →ₜ* Circle).existsUnique_circle_eq_zpow.unique h₁ fun z ↦ (zpow_zero z).symm
 
 end TauCeti

@@ -8,11 +8,8 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.PrescribedAction
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.SobolevConvergence
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Rigid.Quadratic
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Exhaustion
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.FloerPairsOfPants
-import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Isolation.Quadratic
+import TauCeti.Analysis.Calculus.ContDiff.Prod
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Rigid.Family
 
 /-!
 # Isolation of rigid Floer pairs of pants in `W^{1,2}`
@@ -39,6 +36,9 @@ uniform convergence that this uses follows from convergence in `W^{1,3}` by Morr
 
 The operator `D_v` is bounded on `W^{1,2}` by
 `TauCeti.SymplecticForm.memLp_floerConformalJetCoeff_of_mem_floerPairsOfPants`.
+
+This is the case of a one-point space of parameters of the isolation theorem for families of data in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Rigid.Family`, from which it is deduced.
 
 ## Main results
 
@@ -121,31 +121,15 @@ theorem eventually_eqOn_of_mem_floerPairsOfPants_of_injective_floerConformalSobo
     (hdwv : TendstoLocallyUniformlyOn (fun k ↦ fderiv ℝ (w k)) (fderiv ℝ v) l
       thricePuncturedSphereReal) :
     ∀ᶠ k in l, EqOn (w k) v thricePuncturedSphereReal := by
-  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  have hs {f : ℝ × ℝ → V} (hf : f ∈ ω.floerPairsOfPants K J H B E a) :=
-    (contDiffOn_of_mem_floerPairsOfPants (hKs.of_le (by simp)) (hKt.of_le (by simp)) hJ hf).of_le
-      (hle (n := 2))
-  have hsob (p : ℝ≥0∞) [Fact (1 ≤ p)] (hpt : p ≠ ∞) :=
-    exists_forall_norm_le_and_tendsto_eLpNorm_orthonormalJet_sub_of_mem_floerPairsOfPants hKH hH hB
-      hJet hJeq hL hnd hKs hKt hJ hv hw hwv hdwv p hpt
-  obtain ⟨⟨C, hC⟩, hjet, -⟩ := hsob 2 ENNReal.ofNat_ne_top
-  -- Convergence in `W^{1,3}` is uniform convergence, by Morrey's estimate.
-  have : Fact ((1 : ℝ≥0∞) ≤ ((3 : ℝ≥0) : ℝ≥0∞)) := ⟨by norm_num⟩
-  have hunif : TendstoUniformlyOn w v l thricePuncturedSphereReal :=
-    hasBoundedGeometry_cylindricalWeight.tendstoUniformlyOn_of_tendsto_eLpNorm_orthonormalJet_sub
-      (p := 3) (by norm_num)
-      (.of_forall fun k ↦ ((hs (hw k)).sub (hs hv)).of_le one_le_two)
-      (hsob ((3 : ℝ≥0) : ℝ≥0∞) ENNReal.coe_ne_top).2.2
-  -- The error of the linearization at `v` is quadratic, uniformly on `S`.
-  obtain ⟨δ, hδ, A, hA⟩ := exists_pos_forall_mem_floerPairsOfPants_norm_floerLinearization_le hKH hH
-    hB hJeq (hKs.of_le (hle (n := 3))) (hKt.of_le (hle (n := 3))) (hJ.of_le (hle (n := 2))) hv hC
-  refine eventually_eqOn_of_injective_floerConformalSobolevOperator isWeight_cylindricalWeight
-    (fun _ ↦ toLp_orthonormalJet_mem_W1p_thricePuncturedSphereReal ENNReal.ofNat_ne_top) (hs hv)
-    (memLp_floerConformalJetCoeff_of_mem_floerPairsOfPants hKH hH hB hJet hJeq hL hnd hKs hKt hJ hv)
-    hinj hclosed (fun k ↦ hs (hw k)) hunif hjet (A := A) ?_
-  filter_upwards [Metric.tendstoUniformlyOn_iff.1 hunif δ hδ] with k hk z hz
-  refine hA E a (w k) (hw k) z hz ?_
-  rw [Pi.sub_apply, ← dist_eq_norm, dist_comm]
-  exact (hk z hz).le
+  -- This is the isolation of `((), v)` for the constant family of data over a point.
+  refine (eventually_eq_and_eqOn_of_injective_floerPairOfPantsExtendedOperator
+    (P := Unit) (K := fun _ ↦ K) (J := fun _ ↦ J) isOpen_univ (fun _ _ ↦ hKH) hH hB hJet
+    (fun _ _ ↦ hJeq) hL hnd (hKs.comp_prodMap_snd univ) (hKt.comp_prodMap_snd univ)
+    (hJ.comp_prodMap_snd univ) (mem_univ ()) hv ?_ ?_ (fun _ ↦ mem_univ _) tendsto_const_nhds hw hwv
+    hdwv).mono fun _ h ↦ h.2
+  · rw [floerPairOfPantsExtendedOperator_def]
+    exact ω.injective_coprod_floerParameterOperator_const _ _ _ v () hinj
+  · rw [floerPairOfPantsExtendedOperator_def, range_coprod_floerParameterOperator_const]
+    exact hclosed
 
 end TauCeti.SymplecticForm

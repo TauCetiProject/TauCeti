@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.AInfinity.Algebra.Hom.Strict
-public import TauCeti.CategoryTheory.AInfinity.Basic
 public import TauCeti.CategoryTheory.AInfinity.Stasheff
+public import TauCeti.CategoryTheory.AInfinity.Unit
 public import TauCeti.CategoryTheory.Graded.InducedQuiver
 
 /-!
@@ -435,6 +435,47 @@ theorem comp_induced (X Y Z : InducedQuiver C F) (g : homModule (R := R) Y Z)
   congr 1
   funext i
   fin_cases i <;> simp
+
+/-- Strict identities pull back along any object map, including maps with repeated objects. -/
+theorem StrictUnit.induced {D : Type*} {𝒞 : AInfinityCategory R C}
+    {e : ∀ X : C, homModule (R := R) X X} (h : 𝒞.StrictUnit e) (F : D → C) :
+    (𝒞.induced F).StrictUnit (fun X ↦ e (F X.obj)) where
+  degree_zero X := by
+    rw [InducedQuiver.grading_eq]
+    exact h.degree_zero (F X.obj)
+  binary_left X Y f := by rw [comp_induced, h.binary_left]
+  binary_right X Y f := by rw [comp_induced, h.binary_right]
+  higher n hn x hx := by
+    classical
+    obtain ⟨i, X, hi⟩ := hx
+    cases n with
+    | zero => exact Fin.elim0 i
+    | succ n =>
+      have he : x = fun j ↦ ∑ p ∈ (x j).support,
+          homInclusion p.1 p.2 (homProjection p.1 p.2 (x j)) :=
+        funext fun j ↦ eq_sum_support_homInclusion (x j)
+      rw [induced_m, he, MultilinearMap.map_sum_finset]
+      refine Finset.sum_eq_zero fun p _ ↦ ?_
+      let y := fun j ↦ homProjection (p j).1 (p j).2 (x j)
+      by_cases hp : IsChainFin F p
+      · rw [𝒞.inducedOperation_succ_of_isChainFin F (fun j ↦ (p j).1) (fun j ↦ (p j).2) y hp]
+        have hz : (𝒞.m (n + 1) fun j ↦
+            homInclusion (R := R) (F (p j).1.obj) (F (p j).2.obj) (y j)) = 0 := by
+          by_cases hpi : (X, X) = p i
+          · refine h.m_eq_zero_of_eq_unit hn _ (i := i) (X := F X.obj) ?_
+            dsimp only [y]
+            rw [← hpi, hi, homProjection_homInclusion]
+          · apply MultilinearMap.map_coord_zero _ i
+            simp [y, hi, homProjection_homInclusion_of_ne hpi]
+        rw [hz, map_zero, map_zero]
+      · exact 𝒞.inducedOperation_succ_of_not_isChainFin F
+          (fun j ↦ (p j).1) (fun j ↦ (p j).2) y hp
+
+/-- Inducing along any map of objects preserves strict unitality. -/
+theorem StrictlyUnital.induced {𝒞 : AInfinityCategory R C} (h : 𝒞.StrictlyUnital) (F : D → C) :
+    (𝒞.induced F).StrictlyUnital := by
+  obtain ⟨e, he⟩ := h
+  exact ⟨_, he.induced F⟩
 
 section Injective
 

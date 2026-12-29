@@ -12,7 +12,9 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.GroupLike
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.BaseChange
+import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.MatrixCoefficient
 import TauCeti.Algebra.Coalgebra.Comodule.PointSeparation
@@ -27,11 +29,14 @@ Let `l` be a cocharacter of an affine monoid over a commutative semiring. Its ge
 vector, taking the coefficient of `Tʲ` after applying `l(T)` to `a Tᵏ ⊗ v` gives
 `a ⊗ pⱼ₋ₖ(v)`, where `pⱼ₋ₖ` is the weight projection
 (`BialgHom.rTensor_coeff_endOfPoint_genericPoint_tmul`).
-If each weight space of `l` on a representation lies in the weight space of `l'` of the same weight,
-then the generic points of `l` and `l'` act in the same way on it
+If each weight space of `l` on a representation lies in the weight space of `l'` of the same
+weight, the two cocharacters act identically at every unit of every scalar extension
+(`BialgHom.endOfPoint_pointsHom_eq_of_cocharacterWeightSpace_le`). In particular their generic
+points act in the same way
 (`BialgHom.endOfPoint_genericPoint_eq_of_forall_cocharacterWeightSpace_le`). If this holds on every
 finite representation, and the coordinate ring is projective over the base, then `l = l'`
-(`BialgHom.eq_of_forall_cocharacterWeightSpace_le`).
+(`BialgHom.eq_of_forall_cocharacterWeightSpace_le`). In particular a cocharacter without nonzero
+weights is trivial (`BialgHom.eq_trivialCocharacter_of_forall_cocharacterWeightSpace_eq_bot`).
 
 The opposite cocharacter `l⁻¹` has the same weight spaces with the opposite weights
 (`BialgHom.cocharacterWeightSpace_oppositeCocharacter`).
@@ -100,6 +105,22 @@ theorem cocharacterWeightSpace_oppositeCocharacter {R H : Type*} [CommSemiring R
   refine le_antisymm ?_ (by simpa using hle l (-n))
   simpa using hle l.oppositeCocharacter n
 
+/-- Every vector has weight `0` for the trivial cocharacter. -/
+@[simp]
+theorem cocharacterWeightSpace_trivialCocharacter_zero {R H : Type*} [CommSemiring R] [Semiring H]
+    [Bialgebra R H] (V : Type*) [AddCommMonoid V] [Module R V] [Comodule R H V] :
+    (trivialCocharacter R H).cocharacterWeightSpace V 0 = ⊤ := by
+  classical
+  rw [cocharacterWeightSpace_def, trivialCocharacter_def, comp_unitBialgHom_comp_counitBialgHom,
+    DiagonalizableGroup.weightSpace_unitBialgHom_comp_counitBialgHom, ofAdd_zero, ite_eq_left rfl]
+
+/-- The trivial cocharacter has no nonzero weights. -/
+@[simp]
+theorem cocharacterWeightSpace_trivialCocharacter_of_ne_zero {R H : Type*} [CommSemiring R]
+    [Semiring H] [Bialgebra R H] (V : Type*) [AddCommMonoid V] [Module R V] [Comodule R H V] {n : ℤ}
+    (hn : n ≠ 0) : (trivialCocharacter R H).cocharacterWeightSpace V n = ⊥ :=
+  cocharacterWeightSpace_eq_bot_of_eq_top _ (cocharacterWeightSpace_trivialCocharacter_zero V) hn
+
 section GenericPoint
 
 variable {R H V : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
@@ -114,6 +135,19 @@ theorem endOfPoint_pointsHom_tmul_of_mem_cocharacterWeightSpace
       (a * ((s ^ m : Aˣ) : A)) ⊗ₜ[R] v := by
   rw [pointsHom_apply, BialgHom.mapDomain_apply, ofConv_toConv, ofConv_toConv,
     l.endOfPoint_tmul_of_mem_cocharacterWeightSpace _ a hv, laurentEval_T]
+
+/-- If every weight vector for `l` has the same weight for `l'`, the two cocharacters
+act identically on scalar extensions of the comodule, at every unit of the new algebra. -/
+theorem endOfPoint_pointsHom_eq_of_cocharacterWeightSpace_le
+    {l l' : H →ₐc[R] LaurentPolynomial R}
+    (h : l.cocharacterWeightSpace V ≤ l'.cocharacterWeightSpace V)
+    {A : Type*} [CommSemiring A] [Algebra R A] (u : Aˣ) :
+    Comodule.endOfPoint V (pointsHom A l u).ofConv =
+      Comodule.endOfPoint V (pointsHom A l' u).ofConv := by
+  refine TensorProduct.AlgebraTensorModule.curry_injective (LinearMap.ext_ring ?_)
+  refine Submodule.hom_ext_of_iSup_eq_top (l.iSup_cocharacterWeightSpace_eq_top V) fun m x hx ↦ ?_
+  exact (l.endOfPoint_pointsHom_tmul_of_mem_cocharacterWeightSpace u 1 hx).trans
+    (l'.endOfPoint_pointsHom_tmul_of_mem_cocharacterWeightSpace u 1 (h m hx)).symm
 
 /-- **The generic point of a cocharacter acts on a weight vector by a power of the parameter.**
 The point `l(T)` with values in `A[T, T⁻¹]` multiplies a vector of weight `n` by `Tⁿ`. -/
@@ -133,14 +167,8 @@ theorem endOfPoint_genericPoint_eq_of_forall_cocharacterWeightSpace_le
     (h : ∀ n, l.cocharacterWeightSpace V n ≤ l'.cocharacterWeightSpace V n) :
     Comodule.endOfPoint V (genericPoint A l).ofConv =
       Comodule.endOfPoint V (genericPoint A l').ofConv := by
-  refine LinearMap.ext_one_tmul fun v ↦ ?_
-  have hv : v ∈ ⨆ n, l.cocharacterWeightSpace V n := by simp
-  induction hv using Submodule.iSup_induction' with
-  | zero => simp
-  | add v w _ _ hv hw => simp only [TensorProduct.tmul_add, map_add, hv, hw]
-  | mem n v hv =>
-    rw [l.endOfPoint_genericPoint_tmul_of_mem_cocharacterWeightSpace 1 hv,
-      l'.endOfPoint_genericPoint_tmul_of_mem_cocharacterWeightSpace 1 (h n hv)]
+  rw [genericPoint_eq_pointsHom, genericPoint_eq_pointsHom]
+  exact endOfPoint_pointsHom_eq_of_cocharacterWeightSpace_le h _
 
 universe u v in
 /-- **A cocharacter is determined by its weight spaces in the finite representations.** Let `H` be
@@ -156,6 +184,20 @@ theorem eq_of_forall_cocharacterWeightSpace_le {R : Type u} {H : Type v} [CommSe
   exact Comodule.eqOn_matrixCoefficientSubalgebra_of_endOfPoint_eq _ _
     (endOfPoint_genericPoint_eq_of_forall_cocharacterWeightSpace_le R (h M))
     (Comodule.matrixCoefficient_mem_subalgebra φ m)
+
+universe u v in
+/-- **A cocharacter without nonzero weights is trivial.** Let `H` be projective over `R`, for
+example over a field. If `l` has no nonzero weights on the finite representations, then `l` is the
+trivial cocharacter. -/
+theorem eq_trivialCocharacter_of_forall_cocharacterWeightSpace_eq_bot {R : Type u} {H : Type v}
+    [CommSemiring R] [Semiring H] [Bialgebra R H] [Module.Projective R H]
+    {l : H →ₐc[R] LaurentPolynomial R}
+    (h : ∀ (M : FGComoduleCat.{u, v, v} R H) (n : ℤ), n ≠ 0 → l.cocharacterWeightSpace M n = ⊥) :
+    l = trivialCocharacter R H :=
+  eq_of_forall_cocharacterWeightSpace_le fun M n ↦ by
+    rcases eq_or_ne n 0 with rfl | hn
+    · simp
+    · simp [h M n hn]
 
 /-- **The coefficients of the action of the generic point.** For a vector `v`, the coefficient of
 `Tʲ` in `l(T) · (a Tᵏ ⊗ v)` is `a ⊗ p(v)`, with `p` the projection onto the weight space of weight

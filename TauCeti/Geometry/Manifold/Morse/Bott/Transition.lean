@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.Morse.Bott.Coordinates
-public import TauCeti.Geometry.Manifold.VectorBundle.VerticalLinearization
+public import TauCeti.Geometry.Manifold.VectorBundle.Vertical.Linearization
 
 /-!
 # The transition between two Morse–Bott normal forms

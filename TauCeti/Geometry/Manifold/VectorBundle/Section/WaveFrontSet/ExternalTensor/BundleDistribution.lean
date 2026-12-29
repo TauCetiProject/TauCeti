@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.Covector
+public import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.Map
 public import TauCeti.Geometry.Manifold.VectorBundle.ModelChange
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Gluing
@@ -29,6 +30,12 @@ section of the external tensor product bundle `V ⊠ W` (`TauCeti.ExternalTensor
 `(x, y)` is `V x ⊗ W y`. This is the tensor product of distributions (Hörmander I, Theorem 5.1.1
 and §6.3) for distributional sections of vector bundles; the scalar case is
 `TauCeti.BundleDistribution.tensorProduct`.
+
+The values of `S` and `T` may be real or complex, or more generally in a field `𝕜` between `ℝ` and
+`ℂ` (`TauCeti.BundleDistribution I M F V 𝕜`); the bundles `V` and `W` are real, and `V x ⊗ W y` is
+the tensor product over `ℝ`. The external tensor product does not depend on the choice of `𝕜`
+(`TauCeti.BundleDistribution.externalTensorProduct_algebraMap_postcomp`), and commutes with complex
+conjugation (`TauCeti.BundleDistribution.externalTensorProduct_conj_postcomp`).
 
 The external tensor product is characterized by contraction with external tensor products of
 covector fields. Smooth sections `α` of `V* = Hom(V, ℝ)` and `β` of `W*` give the covector field
@@ -91,6 +98,13 @@ contractions do not enlarge wave front sets.
   contraction of `S ⊠ T` with any smooth covector field `γ` of `V ⊠ W` is
   `∑ᵢⱼ γ(eᵢ ⊠ fⱼ) (⟨S, εⁱ⟩ ⊗ ⟨T, φʲ⟩)`, for the external tensor products `eᵢ ⊠ fⱼ` of cut-off
   frames (`TauCeti.FrameCutoff.externalTensorFrame`).
+* `TauCeti.BundleDistribution.externalTensorProduct_mapCLM_mapCLM`: the external tensor product is
+  natural in bundle maps, `(A S) ⊠ (B T) = (A ⊠ B) (S ⊠ T)`, with the one-sided forms
+  `TauCeti.BundleDistribution.externalTensorProduct_mapCLM_left` and
+  `TauCeti.BundleDistribution.externalTensorProduct_mapCLM_right`.
+* `TauCeti.BundleDistribution.externalTensorProduct_algebraMap_postcomp`,
+  `TauCeti.BundleDistribution.externalTensorProduct_conj_postcomp`: the external tensor product does
+  not depend on the field of values, and commutes with complex conjugation.
 * `TauCeti.BundleDistribution.waveFrontSet_externalTensorProduct_subset`,
   `TauCeti.BundleDistribution.waveFrontSet_externalTensorProduct_subset_tensorCone`: Hörmander's
   bound for the wave front set of `S ⊠ T`.
@@ -198,13 +212,15 @@ open BundleTest FrameCutoff
 
 variable [I.Boundaryless] [J.Boundaryless] [SigmaCompactSpace M] [SigmaCompactSpace N]
   [MeasurableSpace E] [BorelSpace E] [MeasurableSpace E'] [BorelSpace E']
-  (S : BundleDistribution I M F V) (T : BundleDistribution J N F' W)
+  {𝕜 : Type} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
+  (S : BundleDistribution I M F V 𝕜) (T : BundleDistribution J N F' W 𝕜)
 
 /-- The external tensor product over the domain of a pair `d` of cut-off frames of `V` and `W`:
 `∑ᵢⱼ (⟨S, εⁱ⟩ ⊗ ⟨T, φʲ⟩) eᵢ ⊠ fⱼ`, for the cut-off frames `eᵢ`, `fⱼ` and dual frames `εⁱ`,
 `φʲ`. -/
 private def localTensor (d : FrameCutoff I F V × FrameCutoff J F' W) :
-    BundleDistribution (I.prodWithLp J) (M × N) (ProjectiveTensor ℝ F F') (ExternalTensor ℝ V W) :=
+    BundleDistribution (I.prodWithLp J) (M × N) (ProjectiveTensor ℝ F F') (ExternalTensor ℝ V W)
+      𝕜 :=
   ∑ i, ∑ j, mapCLM (contMDiff_toSpanSingletonSection (externalTensorFrame d i j))
     ((mapCLM (d.1.contMDiff_dualFrame i) S).tensorProduct (mapCLM (d.2.contMDiff_dualFrame j) T))
 
@@ -293,7 +309,7 @@ contractions with `εⁱ ⊠ φʲ`, on the tests vanishing where `τ` does, are 
 `⟨S, εⁱ⟩ ⊗ ⟨T, φʲ⟩`, agrees with the local external tensor product of `d` on `τ`. -/
 private theorem apply_eq_localTensor (d : FrameCutoff I F V × FrameCutoff J F' W)
     {R : BundleDistribution (I.prodWithLp J) (M × N) (ProjectiveTensor ℝ F F')
-      (ExternalTensor ℝ V W)}
+      (ExternalTensor ℝ V W) 𝕜}
     {τ : DualDensityTest (I.prodWithLp J) (M × N) (ProjectiveTensor ℝ F F')
       (ExternalTensor ℝ V W)}
     (hτ : ∀ p, τ p ≠ 0 → d.1.cutoff p.1 = 1 ∧ d.2.cutoff p.2 = 1)
@@ -388,7 +404,8 @@ covector fields of `V` and `W` is the tensor product `⟨S, α⟩ ⊗ ⟨T, β�
 `∑ᵢⱼ (⟨S, εⁱ⟩ ⊗ ⟨T, φʲ⟩) eᵢ ⊠ fⱼ` for local frames `eᵢ` of `V` and `fⱼ` of `W` with dual frames
 `εⁱ` and `φʲ`. -/
 def externalTensorProduct :
-    BundleDistribution (I.prodWithLp J) (M × N) (ProjectiveTensor ℝ F F') (ExternalTensor ℝ V W) :=
+    BundleDistribution (I.prodWithLp J) (M × N) (ProjectiveTensor ℝ F F') (ExternalTensor ℝ V W)
+      𝕜 :=
   BundleTest.glue (iSup_frameSet I J F V F' W) (localTensor_compatible S T)
 
 variable {S T}
@@ -416,7 +433,7 @@ theorem mapCLM_externalTensorCovector_externalTensorProduct {α : ∀ x, V x →
 is `S ⊠ T` exactly when, for all smooth covector fields `α` of `V` and `β` of `W`, its contraction
 with `α ⊠ β` is the tensor product of the contractions `⟨S, α⟩` and `⟨T, β⟩`. -/
 theorem eq_externalTensorProduct_iff {R : BundleDistribution (I.prodWithLp J) (M × N)
-      (ProjectiveTensor ℝ F F') (ExternalTensor ℝ V W)} :
+      (ProjectiveTensor ℝ F F') (ExternalTensor ℝ V W) 𝕜} :
     R = S.externalTensorProduct T ↔ ∀ (α : ∀ x, V x →L[ℝ] Trivial M ℝ x)
       (β : ∀ y, W y →L[ℝ] Trivial N ℝ y)
       (hα : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
@@ -496,7 +513,7 @@ theorem smulLeftDualCLM_mapCLM_externalTensorProduct (d : FrameCutoff I F V × F
 
 /-- The external tensor product is additive in the first factor. -/
 @[simp]
-theorem add_externalTensorProduct (S' : BundleDistribution I M F V) :
+theorem add_externalTensorProduct (S' : BundleDistribution I M F V 𝕜) :
     (S + S').externalTensorProduct T = S.externalTensorProduct T + S'.externalTensorProduct T := by
   refine (eq_externalTensorProduct_iff.2 fun α β hα hβ ↦ ?_).symm
   rw [map_add, mapCLM_externalTensorCovector_externalTensorProduct,
@@ -504,7 +521,7 @@ theorem add_externalTensorProduct (S' : BundleDistribution I M F V) :
 
 /-- The external tensor product is additive in the second factor. -/
 @[simp]
-theorem externalTensorProduct_add (T' : BundleDistribution J N F' W) :
+theorem externalTensorProduct_add (T' : BundleDistribution J N F' W 𝕜) :
     S.externalTensorProduct (T + T') = S.externalTensorProduct T + S.externalTensorProduct T' := by
   refine (eq_externalTensorProduct_iff.2 fun α β hα hβ ↦ ?_).symm
   rw [map_add, mapCLM_externalTensorCovector_externalTensorProduct,
@@ -512,31 +529,124 @@ theorem externalTensorProduct_add (T' : BundleDistribution J N F' W) :
 
 /-- The external tensor product is homogeneous in the first factor. -/
 @[simp]
-theorem smul_externalTensorProduct (a : ℝ) :
+theorem smul_externalTensorProduct (a : 𝕜) :
     (a • S).externalTensorProduct T = a • S.externalTensorProduct T := by
   refine (eq_externalTensorProduct_iff.2 fun α β hα hβ ↦ ?_).symm
-  rw [map_smul, mapCLM_externalTensorCovector_externalTensorProduct, map_smul, smul_tensorProduct]
+  rw [mapCLM_smul, mapCLM_externalTensorCovector_externalTensorProduct, mapCLM_smul,
+    smul_tensorProduct]
 
 /-- The external tensor product is homogeneous in the second factor. -/
 @[simp]
-theorem externalTensorProduct_smul (a : ℝ) :
+theorem externalTensorProduct_smul (a : 𝕜) :
     S.externalTensorProduct (a • T) = a • S.externalTensorProduct T := by
   refine (eq_externalTensorProduct_iff.2 fun α β hα hβ ↦ ?_).symm
-  rw [map_smul, mapCLM_externalTensorCovector_externalTensorProduct, map_smul, tensorProduct_smul]
+  rw [mapCLM_smul, mapCLM_externalTensorCovector_externalTensorProduct, mapCLM_smul,
+    tensorProduct_smul]
 
 variable (S T)
 
 /-- The external tensor product with zero on the left vanishes. -/
 @[simp]
 theorem zero_externalTensorProduct :
-    (0 : BundleDistribution I M F V).externalTensorProduct T = 0 := by
-  simpa using smul_externalTensorProduct (S := (0 : BundleDistribution I M F V)) (T := T) 0
+    (0 : BundleDistribution I M F V 𝕜).externalTensorProduct T = 0 := by
+  simpa using add_externalTensorProduct (S := (0 : BundleDistribution I M F V 𝕜)) (T := T) 0
 
 /-- The external tensor product with zero on the right vanishes. -/
 @[simp]
 theorem externalTensorProduct_zero :
-    S.externalTensorProduct (0 : BundleDistribution J N F' W) = 0 := by
-  simpa using externalTensorProduct_smul (S := S) (T := (0 : BundleDistribution J N F' W)) 0
+    S.externalTensorProduct (0 : BundleDistribution J N F' W 𝕜) = 0 := by
+  simpa using externalTensorProduct_add (S := S) (T := (0 : BundleDistribution J N F' W 𝕜)) 0
+
+/-! ### Naturality in bundle maps -/
+
+variable {S T} in
+/-- **The external tensor product is natural in bundle maps**: for smooth bundle maps `A : V → V'`
+and `B : W → W'`, the external tensor product `(A S) ⊠ (B T)` is `(A ⊠ B) (S ⊠ T)`, where
+`(A ⊠ B) (v ⊗ w) = A v ⊗ B w`. -/
+theorem externalTensorProduct_mapCLM_mapCLM
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+    {V' : M → Type*} [TopologicalSpace (TotalSpace G V')]
+    [∀ x, AddCommGroup (V' x)] [∀ x, Module ℝ (V' x)] [∀ x, TopologicalSpace (V' x)]
+    [∀ x, IsTopologicalAddGroup (V' x)] [∀ x, ContinuousSMul ℝ (V' x)]
+    [FiberBundle G V'] [VectorBundle ℝ G V'] [ContMDiffVectorBundle ∞ G V' I]
+    {G' : Type*} [NormedAddCommGroup G'] [NormedSpace ℝ G'] [FiniteDimensional ℝ G']
+    {W' : N → Type*} [TopologicalSpace (TotalSpace G' W')]
+    [∀ y, AddCommGroup (W' y)] [∀ y, Module ℝ (W' y)] [∀ y, TopologicalSpace (W' y)]
+    [∀ y, IsTopologicalAddGroup (W' y)] [∀ y, ContinuousSMul ℝ (W' y)]
+    [FiberBundle G' W'] [VectorBundle ℝ G' W'] [ContMDiffVectorBundle ∞ G' W' J]
+    {A : ∀ x, V x →L[ℝ] V' x} {B : ∀ y, W y →L[ℝ] W' y}
+    (hA : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G)) ∞
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] V' x) x (A x)))
+    (hB : ContMDiff J (J.prod 𝓘(ℝ, F' →L[ℝ] G')) ∞
+      (fun y ↦ TotalSpace.mk' (F' →L[ℝ] G') (E := fun y ↦ W y →L[ℝ] W' y) y (B y))) :
+    (mapCLM hA S).externalTensorProduct (mapCLM hB T) =
+      mapCLM (ExternalTensor.contMDiff_mapL hA hB) (S.externalTensorProduct T) := by
+  refine (eq_externalTensorProduct_iff.2 fun α β hα hβ ↦ ?_).symm
+  -- Contracting `A ⊠ B` with `α ⊠ β` is contracting with `(α ∘ A) ⊠ (β ∘ B)`.
+  rw [mapCLM_comp, mapCLM_congr _
+    (contMDiff_externalTensorCovector (hα.clm_bundle_comp hA) (hβ.clm_bundle_comp hB))
+      (externalTensorCovector_comp_mapL α β A B),
+    mapCLM_externalTensorCovector_externalTensorProduct, mapCLM_comp, mapCLM_comp]
+
+variable {S} in
+/-- **Naturality in the first factor**: for a smooth bundle map `A : V → V'`, the external tensor
+product `(A S) ⊠ T` is `(A ⊠ id) (S ⊠ T)`. -/
+theorem externalTensorProduct_mapCLM_left
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+    {V' : M → Type*} [TopologicalSpace (TotalSpace G V')]
+    [∀ x, AddCommGroup (V' x)] [∀ x, Module ℝ (V' x)] [∀ x, TopologicalSpace (V' x)]
+    [∀ x, IsTopologicalAddGroup (V' x)] [∀ x, ContinuousSMul ℝ (V' x)]
+    [FiberBundle G V'] [VectorBundle ℝ G V'] [ContMDiffVectorBundle ∞ G V' I]
+    {A : ∀ x, V x →L[ℝ] V' x}
+    (hA : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G)) ∞
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] V' x) x (A x))) :
+    (mapCLM hA S).externalTensorProduct T =
+      mapCLM (ExternalTensor.contMDiff_mapL hA contMDiff_id_endomorphism)
+        (S.externalTensorProduct T) := by
+  rw [← externalTensorProduct_mapCLM_mapCLM hA contMDiff_id_endomorphism, mapCLM_id]
+
+variable {T} in
+/-- **Naturality in the second factor**: for a smooth bundle map `B : W → W'`, the external tensor
+product `S ⊠ (B T)` is `(id ⊠ B) (S ⊠ T)`. -/
+theorem externalTensorProduct_mapCLM_right
+    {G' : Type*} [NormedAddCommGroup G'] [NormedSpace ℝ G'] [FiniteDimensional ℝ G']
+    {W' : N → Type*} [TopologicalSpace (TotalSpace G' W')]
+    [∀ y, AddCommGroup (W' y)] [∀ y, Module ℝ (W' y)] [∀ y, TopologicalSpace (W' y)]
+    [∀ y, IsTopologicalAddGroup (W' y)] [∀ y, ContinuousSMul ℝ (W' y)]
+    [FiberBundle G' W'] [VectorBundle ℝ G' W'] [ContMDiffVectorBundle ∞ G' W' J]
+    {B : ∀ y, W y →L[ℝ] W' y}
+    (hB : ContMDiff J (J.prod 𝓘(ℝ, F' →L[ℝ] G')) ∞
+      (fun y ↦ TotalSpace.mk' (F' →L[ℝ] G') (E := fun y ↦ W y →L[ℝ] W' y) y (B y))) :
+    S.externalTensorProduct (mapCLM hB T) =
+      mapCLM (ExternalTensor.contMDiff_mapL contMDiff_id_endomorphism hB)
+        (S.externalTensorProduct T) := by
+  rw [← externalTensorProduct_mapCLM_mapCLM contMDiff_id_endomorphism hB, mapCLM_id]
+
+/-! ### Extension of the values and conjugation -/
+
+/-- **The external tensor product does not depend on the field of values**: the external tensor
+product of `S` and `T`, read as a complex-valued distributional section, is that of `S` and `T` read
+as complex-valued distributional sections. -/
+theorem externalTensorProduct_algebraMap_postcomp :
+    externalTensorProduct
+        (((algebraMapCLM 𝕜 ℂ).restrictScalars ℝ).postcompCompactConvergenceCLM _ S)
+        (((algebraMapCLM 𝕜 ℂ).restrictScalars ℝ).postcompCompactConvergenceCLM _ T) =
+      ((algebraMapCLM 𝕜 ℂ).restrictScalars ℝ).postcompCompactConvergenceCLM _
+        (S.externalTensorProduct T) := by
+  refine (eq_externalTensorProduct_iff.2 fun α β hα hβ ↦ ?_).symm
+  rw [mapCLM_postcomp, mapCLM_externalTensorCovector_externalTensorProduct, mapCLM_postcomp,
+    mapCLM_postcomp, tensorProduct_algebraMap_postcomp]
+
+/-- **The external tensor product commutes with complex conjugation.** -/
+theorem externalTensorProduct_conj_postcomp (S : BundleDistribution I M F V ℂ)
+    (T : BundleDistribution J N F' W ℂ) :
+    externalTensorProduct (Complex.conjCLE.toContinuousLinearMap.postcompCompactConvergenceCLM _ S)
+        (Complex.conjCLE.toContinuousLinearMap.postcompCompactConvergenceCLM _ T) =
+      Complex.conjCLE.toContinuousLinearMap.postcompCompactConvergenceCLM _
+        (S.externalTensorProduct T) := by
+  refine (eq_externalTensorProduct_iff.2 fun α β hα hβ ↦ ?_).symm
+  rw [mapCLM_postcomp, mapCLM_externalTensorCovector_externalTensorProduct, mapCLM_postcomp,
+    mapCLM_postcomp, tensorProduct_conj_postcomp]
 
 /-! ### The wave front set of the external tensor product -/
 

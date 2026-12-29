@@ -78,6 +78,8 @@ charts (`TauCeti.detLineOrientationTransport`), without forming the bundle or it
   fibrewise isomorphisms of bundles.
 * `TauCeti.VectorBundleOrientationCover.orientationTransport_eq_of_continuous`: transport along a
   path carries a continuous family of orientations over a set containing it to itself.
+* `TauCeti.VectorBundleOrientationCover.joined_or_joined_deck`: over a path-connected base, a point
+  of the cover is joined by a path to one of the two points of any other fibre.
 
 ## References
 
@@ -157,6 +159,17 @@ theorem orientationTransport_eq_of_continuous {S : Set B} (o : ∀ b : S, Orient
   have h₁' : (⟨Γ 1, by simp [Γ]⟩ : proj ⁻¹' {b₁}) = ⟨⟨b₁, o ⟨b₁, h₁⟩⟩, rfl⟩ :=
     Subtype.ext (key _ _ _ _ γ.target)
   rwa [h₀', h₁', fiberEquiv_mk, fiberEquiv_mk] at h
+
+/-- Over a path-connected base, every point `p` of the orientation double cover is joined by a path
+to one of the two points `q` and `deck q` of any other fibre. -/
+theorem joined_or_joined_deck [PathConnectedSpace B] (hι : Fintype.card ι = finrank ℝ F)
+    (p q : VectorBundleOrientationCover F E ι) : Joined p q ∨ Joined p (deck q) := by
+  obtain ⟨Γ, hΓ, hΓ₀⟩ := (isCoveringMap_proj hι).exists_path_lifts
+    (PathConnectedSpace.somePath p.proj q.proj).toContinuousMap p (Path.source _)
+  have h : Joined p (Γ 1) := ⟨⟨Γ, hΓ₀, rfl⟩⟩
+  rcases eq_or_eq_deck hι ((congrFun hΓ 1).trans (Path.target _)) with e | e
+  · exact .inl (e ▸ h)
+  · exact .inr (e ▸ h)
 
 /-- **Homotopy invariance.** Transport along homotopic paths, with fixed endpoints, agrees. -/
 theorem orientationTransport_eq_of_homotopic {γ γ' : Path b₀ b₁} (h : γ.Homotopic γ') :

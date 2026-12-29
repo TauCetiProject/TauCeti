@@ -47,7 +47,8 @@ same action of the generators.
   change the evaluation followed by the coevaluation.
 * `Module.Basis.finTwoPairing_coevaluation_comp_evaluation`,
   `Module.Basis.finTwoPairingNeg_coevaluation_comp_evaluation`: in the two examples, the
-  coevaluation followed by the evaluation is multiplication by `q + q⁻¹` and by `-A² - A⁻²`.
+  coevaluation followed by the evaluation is multiplication by `q + q⁻¹` and by `-A² - A⁻²`. At
+  `A = 1` the latter is `-2` (`Module.Basis.finTwoPairingNeg_one_circle`).
 * `Module.Basis.finTwoPairing_evaluation_comp_coevaluation_eq`: the comparison of the two examples
   at `q = -A²`.
 
@@ -286,6 +287,17 @@ theorem finTwoPairingNeg_coevaluation_comp_evaluation (A : Rˣ) :
   refine (matrixPairing_coevaluation_comp_evaluation b _).trans (congrArg (· • _) ?_)
   simp only [Fin.sum_univ_two, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
     Matrix.cons_val', Matrix.cons_val_fin_one]
+  ring
+
+/-- For `finTwoPairingNeg b 1`, given by the matrix `!![0, 1; -1, 0]`, the coevaluation followed by
+the evaluation is multiplication by `-2`. -/
+theorem finTwoPairingNeg_one_circle :
+    @ExactPairing.coevaluation _ _ _ _ _ (finTwoPairingNeg b 1) ≫
+        @ExactPairing.evaluation _ _ _ _ _ (finTwoPairingNeg b 1) =
+      (-2 : R) • 𝟙 (𝟙_ (ModuleCat.{u} R)) := by
+  rw [finTwoPairingNeg_coevaluation_comp_evaluation]
+  congr 1
+  rw [inv_one, Units.val_one]
   ring
 
 /-- At `q = -A²` the evaluation followed by the coevaluation is the same for the two self-dualities

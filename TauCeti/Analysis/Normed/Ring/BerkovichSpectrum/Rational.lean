@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum.Normalization
 public import Mathlib.RingTheory.Ideal.Operations
 
+import TauCeti.Algebra.Group.Units.Hom
 import TauCeti.Analysis.Normed.Algebra.Basic
 
 /-!
@@ -30,6 +31,10 @@ nontrivially normed field, and also for a ring without a base field that has a u
 powers, so the values of the scalars can be discrete.
 Over a nontrivially normed ultrametric field, rational subspaces descend along bounded maps with
 dense image. In particular completion preserves and reflects rationality.
+
+The loci of weak comparisons of an evaluation with a rational power of a unit value are
+rational subspaces (`Units.isRationalSubset_setOfPred_apply_le_rpow` and
+`Units.isRationalSubset_setOfPred_rpow_le_apply`). Their intersections give rational bands.
 
 ## References
 
@@ -276,6 +281,44 @@ theorem exists_finite_isRationalSubset_refinement_of_isCompact (hu : IsUnit u) (
   exact fun x hx ↦ ⟨(hU x (htK x hx)).1, hsub x (htK x hx)⟩
 
 end Unit
+
+/-- Clearing the denominator of a rational power of a unit value gives an integer power. -/
+private theorem unit_rpow_comparison (x : Spectrum A) (z : Aˣ) (m : ℤ)
+    {n : ℕ} (hn : n ≠ 0) :
+    0 < x z ^ ((m : ℝ) / n) ∧ x ↑(z ^ m) = (x z ^ ((m : ℝ) / n)) ^ n := by
+  have hc : 0 < x z := (apply_nonneg x _).lt_of_ne (z.isUnit.map x).ne_zero.symm
+  have hp := Real.rpow_pos_of_pos hc ((m : ℝ) / n)
+  have he : x ↑(z ^ m) = (x z ^ ((m : ℝ) / n)) ^ n := by
+    rw [map_units_zpow, ← Real.rpow_mul_natCast hc.le,
+      div_mul_cancel₀ _ (Nat.cast_ne_zero.mpr hn), Real.rpow_intCast]
+  exact ⟨hp, he⟩
+
+/-- The upper bound by a rational power of a unit value defines a rational subspace. -/
+theorem _root_.Units.isRationalSubset_setOfPred_apply_le_rpow (z : Aˣ) (a : A) (m : ℤ)
+    {n : ℕ} (hn : n ≠ 0) :
+    IsRationalSubset {x : Spectrum A | x a ≤ x z ^ ((m : ℝ) / n)} := by
+  have h : IsRationalSubset (rationalSubset {a ^ n} ↑(z ^ m)) :=
+    isRationalSubset_of_isUnit_mem (finite_singleton _) (mem_insert _ _) (z ^ m).isUnit
+  convert h using 1
+  ext x
+  obtain ⟨hp, he⟩ := unit_rpow_comparison x z m hn
+  rw [mem_rationalSubset_iff, forall_mem_singleton, map_pow, he,
+    and_iff_left (pow_ne_zero n hp.ne'), pow_le_pow_iff_left₀ (apply_nonneg x a) hp.le hn,
+    mem_ofPred_eq]
+
+/-- The lower bound by a rational power of a unit value defines a rational subspace. -/
+theorem _root_.Units.isRationalSubset_setOfPred_rpow_le_apply (z : Aˣ) (a : A) (m : ℤ)
+    {n : ℕ} (hn : n ≠ 0) :
+    IsRationalSubset {x : Spectrum A | x z ^ ((m : ℝ) / n) ≤ x a} := by
+  have h : IsRationalSubset (rationalSubset {↑(z ^ m)} (a ^ n)) :=
+    isRationalSubset_of_isUnit_mem (finite_singleton (↑(z ^ m) : A))
+      (mem_insert_of_mem _ (mem_singleton _)) (z ^ m).isUnit
+  convert h using 1
+  ext x
+  obtain ⟨hp, he⟩ := unit_rpow_comparison x z m hn
+  rw [mem_rationalSubset_iff, forall_mem_singleton, map_pow, he,
+    pow_le_pow_iff_left₀ hp.le (apply_nonneg x a) hn, mem_ofPred_eq]
+  exact (and_iff_left_iff_imp.mpr fun hx ↦ pow_ne_zero n (hp.trans_le hx).ne').symm
 
 variable (k : Type*) [NontriviallyNormedField k] [Algebra k A] [IsBoundedSMul k A]
 

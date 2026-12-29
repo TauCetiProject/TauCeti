@@ -29,13 +29,16 @@ allowed; in this case the statement says that `x` is primitive.
 
 ## Main results
 
-In all of them `p` is not a root of unity and `M.IsAdLocallyNilpotentOnKer` holds.
+In all of them `M.IsAdLocallyNilpotentOnKer` holds. The first three assume that `p` is not a root of
+unity, and the last two that `M` has Kashiwara's operators for the left strings.
 
 * `TauCeti.TwoSidedBoson.IsAdLocallyNilpotentOnKer.eq_zero_of_isPrimitive`: primitive vectors of
   negative weight vanish.
 * `TauCeti.TwoSidedBoson.IsAdLocallyNilpotentOnKer.adString_eq_zero`: `κ_(m+1) = 0` for a
   primitive vector of weight `m ≥ 0`.
 * `TauCeti.TwoSidedBoson.IsAdLocallyNilpotentOnKer.exists_eq_sum_adString`: the decomposition.
+* `TauCeti.TwoSidedBoson.IsStringOperators.eq_zero_of_isPrimitive`,
+  `TauCeti.TwoSidedBoson.IsStringOperators.adString_eq_zero`: the first two results for every `p`.
 
 ## References
 
@@ -95,6 +98,29 @@ theorem adString_eq_zero (h : M.IsAdLocallyNilpotentOnKer) (hp : ¬IsOfFinOrder 
   h.eq_zero_of_isPrimitive hp (by omega) hc.adString_succ
 
 end IsAdLocallyNilpotentOnKer
+
+namespace IsStringOperators
+
+variable {F E : Module.End K V}
+
+/-- If the left strings have operators `F` and `E`, then primitive vectors of negative weight
+vanish, for every `p`. -/
+theorem eq_zero_of_isPrimitive (hFE : M.IsStringOperators F E) (h : M.IsAdLocallyNilpotentOnKer)
+    {c : V} {w : ℤ} (hw : w < 0) (hc : M.IsPrimitive w c) : c = 0 := by
+  by_contra h0
+  exact h0 (h.eq_zero_of_isPrimitive (isGenericQuantumParameter_iff_ne_zero_and_not_isOfFinOrder.1
+    (hFE.isGenericQuantumParameter hc.removeLeft_eq_zero h0)).2 hw hc)
+
+/-- If the left strings have operators `F` and `E`, then the vector `κ_(m+1)` vanishes for a
+primitive vector of weight `m ≥ 0`, for every `p`. -/
+theorem adString_eq_zero (hFE : M.IsStringOperators F E) (h : M.IsAdLocallyNilpotentOnKer)
+    {c : V} {m : ℕ} (hc : M.IsPrimitive m c) : M.adString c (m + 1) = 0 := by
+  rcases eq_or_ne c 0 with rfl | h0
+  · exact M.adString_zero_left _
+  · exact h.adString_eq_zero (isGenericQuantumParameter_iff_ne_zero_and_not_isOfFinOrder.1
+      (hFE.isGenericQuantumParameter hc.removeLeft_eq_zero h0)).2 hc
+
+end IsStringOperators
 
 /-- The factor in `R κ_(s+1) = u κ_s` for a primitive vector of weight `w + 2(s + 1)`. -/
 private def removalFactor (p : K) (w : ℤ) (s : ℕ) : K :=

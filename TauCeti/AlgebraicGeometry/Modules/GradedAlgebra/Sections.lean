@@ -44,6 +44,8 @@ arguments here follow the proofs there.
   commutative `Γ(X, U)`-algebra structure on `n ↦ Γ(Aₙ, U)`, characterized by
   `sections_gMul_def`, `sections_gOne_def` and `gAlgebraSections_toFun`; the product is also
   the multiplication applied to a product of sections (`sections_gMul_eq_mul_app_tmulRight`);
+* `AlgebraicGeometry.Scheme.Modules.of_eqToHom_app`: changing the degree of a homogeneous section
+  along an equality does not change it as an element of `⨁ k, Γ(Yₖ, U)`;
 * `CategoryTheory.CommMon.finite_sections_zero_of_isIso_one`: when the unit `𝒪_X ⟶ A₀` is an
   isomorphism, the degree-zero sections are a finite module over the sections of `X`;
 * `CategoryTheory.CommMon.gradedSectionsGrading`: the grading of `⨁ n, Γ(Aₙ, U)` by its
@@ -76,6 +78,15 @@ universe u
 noncomputable section
 
 variable {X : Scheme.{u}} (A : CommMon (GradedObject ℕ X.Modules))
+
+/-- A homogeneous section does not change as an element of `⨁ k, Γ(Yₖ, U)` when its degree is
+changed along an equality. -/
+theorem AlgebraicGeometry.Scheme.Modules.of_eqToHom_app {Y : ℕ → X.Modules} {U : X.Opens}
+    {a b : ℕ} (h : a = b) (x : Γ(Y a, U)) :
+    DirectSum.of (fun k ↦ Γ(Y k, U)) b ((eqToHom (congrArg Y h)).app U x) =
+      DirectSum.of (fun k ↦ Γ(Y k, U)) a x := by
+  subst h
+  rfl
 
 section Sections
 
@@ -285,6 +296,14 @@ lemma restrictGradedSections_comp {W : X.Opens} (g : W ⟶ V) :
       (A.restrictGradedSections g).comp (A.restrictGradedSections f) :=
   DirectSum.ringHom_ext fun n x ↦ by simp
 
+/-- Restricting a section twice is restricting it along the composite inclusion of opens. -/
+@[simp]
+lemma restrictGradedSections_restrictGradedSections {W : X.Opens} (g : W ⟶ V)
+    (x : ⨁ n, Γ(A.X n, U)) :
+    A.restrictGradedSections g (A.restrictGradedSections f x) =
+      A.restrictGradedSections (g ≫ f) x := by
+  rw [restrictGradedSections_comp, RingHom.comp_apply]
+
 /-- Restriction of sections restricts each homogeneous component. -/
 @[simp]
 lemma restrictGradedSections_apply (x : ⨁ n, Γ(A.X n, U))
@@ -361,7 +380,7 @@ theorem restrictGradedSectionsGradedHom_comp {W : X.Opens}
     (i : V ⟶ U) (j : W ⟶ V) :
     A.restrictGradedSectionsGradedHom (j ≫ i) =
       (A.restrictGradedSectionsGradedHom j).comp (A.restrictGradedSectionsGradedHom i) :=
-  GradedRingHom.ext fun x ↦ by simp [restrictGradedSections_comp]
+  GradedRingHom.ext fun x ↦ by simp
 
 end GradedRestriction
 

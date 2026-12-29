@@ -182,6 +182,17 @@ theorem sum_smithCond_mul (p : D.SmithVertex) (f : D.SmithVertex → ℝ) :
   · simp_rw [and_comm (b := D.bottomOf _ = p), ← Finset.filter_filter]
     exact sum_sum_filter_mul_eq_sum_mul_comp (fun _ _ => Finset.mem_univ _) D.aspectRatio f
 
+/-- The conductance from `p` down to `q` times the drop of the level from `p` to `q` is the total
+width of the tiles from `p` down to `q`. -/
+theorem downwardCond_mul_level_sub (p q : D.SmithVertex) :
+    D.downwardCond p q * (D.level p - D.level q) =
+      ∑ i with D.topOf i = p ∧ D.bottomOf i = q, D.a i := by
+  rw [downwardCond_def, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun i hi => ?_
+  obtain ⟨-, rfl, rfl⟩ := Finset.mem_filter.1 hi
+  rw [aspectRatio_apply, level_topOf, level_bottomOf, add_sub_cancel_left,
+    div_mul_cancel₀ _ (D.b_pos i).ne']
+
 /-- With the level as potential, the current leaving a segment is the total width of the tiles
 below the segment minus the total width of the tiles above it. -/
 theorem sum_smithCond_mul_level_sub (p : D.SmithVertex) :

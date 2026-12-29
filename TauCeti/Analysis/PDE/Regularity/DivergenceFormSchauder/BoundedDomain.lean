@@ -9,12 +9,8 @@ public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.CurvedBound
 public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Scaled
 import TauCeti.Analysis.Holder.Localization
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
-import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Line.Primitive
 import TauCeti.Analysis.Sobolev.W1p.Extension
-import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.Gluing
-import TauCeti.MeasureTheory.Function.LpSeminorm.HolderOnWith
-import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
 # The global Schauder estimate for divergence-form equations on a bounded domain
@@ -53,10 +49,6 @@ The estimate is assembled from local estimates by a covering argument.
   (`energyFormH1_restrictL_extendByZeroL_ofTestFunctionₗ_eq_setIntegral_inner_add_setIntegral`),
   so the curved-boundary estimate `TauCeti.PDE.exists_holderOnWith_gradient_of_graph` gives a
   function, `β`-Hölder on `closure Ω` near `x`, which agrees with `∇u` almost everywhere there.
-  That estimate needs `q ≥ 2`, which follows from `β > 0` except in dimension one. There a datum
-  `f ∈ L^q(Ω)` is minus the divergence of a primitive that is `(1 - 1/q)`-Hölder on `closure Ω`
-  (`TauCeti.PDE.exists_holderOnWith_closure_and_setIntegral_mul_eq_neg_setIntegral_inner`), so `f`
-  is absorbed in the field, and the estimate applies with the exponent `β` in place of `α`.
 * **Gluing.** The pieces agree with `∇u` almost everywhere, so any two agree where both are
   defined, by continuity; compactness of `closure Ω` and a Lebesgue number of the cover by the
   balls of the pieces turn the local bounds into global ones
@@ -189,56 +181,6 @@ private theorem exists_graph_of_le {E : Type*} [NormedAddCommGroup E] [InnerProd
   exact ⟨γ', K, by rw [heq (mem_ball_self hr₀), hγ0], hγ', hK,
     fun h₀ z hz => heq (mem_ball_zero_iff.2 (mem_normalCylinder.1 hz).2.2)⟩
 
-/-- **Moving the datum into the field on the line.** On a bounded open set `Ω` of the line, for
-`β ≤ α` and `β ≤ 1 - 1/q`, there is a constant `A`, depending on `Ω`, `α`, `β` and `q`, such that
-a function that is `α`-Hölder on `closure Ω` with constant `K` is `β`-Hölder there with constant
-`A K`, and `f - div G`, with `G` `α`-Hölder on `closure Ω` with constant `K_G` and `f ∈ L^q(Ω)`,
-equals `-div G'` for a field `G'` that is `β`-Hölder there with constant
-`A (K_G + ‖f‖_{L^q(Ω)})`. -/
-private theorem exists_holderOnWith_closure_setIntegral_inner_eq {α β : ℝ≥0} (hβ : 0 < β)
-    (hβα : β ≤ α) {q : ℝ≥0∞} (hq : 1 ≤ q) (hβq : (β : ℝ) ≤ 1 - 1 / q.toReal)
-    {Ω : Opens (EuclideanSpace ℝ (Fin 1))}
-    (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin 1)))) :
-    ∃ A : ℝ≥0,
-      (∀ {F : Type} [PseudoEMetricSpace F] {g : EuclideanSpace ℝ (Fin 1) → F} {K : ℝ≥0},
-        HolderOnWith K α g (closure (Ω : Set _)) →
-          HolderOnWith (A * K) β g (closure (Ω : Set _))) ∧
-      ∀ {G : EuclideanSpace ℝ (Fin 1) → EuclideanSpace ℝ (Fin 1)}
-        {f : EuclideanSpace ℝ (Fin 1) → ℝ} {KG : ℝ≥0},
-        HolderOnWith KG α G (closure (Ω : Set _)) → MemLp f q (volume.restrict (Ω : Set _)) →
-        ∃ G' : EuclideanSpace ℝ (Fin 1) → EuclideanSpace ℝ (Fin 1),
-          HolderOnWith (A * (KG + (eLpNorm f q (volume.restrict (Ω : Set _))).toNNReal)) β G'
-            (closure (Ω : Set _)) ∧
-          ∀ φ : 𝓓(Ω, ℝ), (∫ x in Ω, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin 1) → ℝ) x⟫_ℝ) +
-              ∫ x in Ω, f x * φ x =
-            ∫ x in Ω, ⟪G' x, ∇ (φ : EuclideanSpace ℝ (Fin 1) → ℝ) x⟫_ℝ := by
-  -- `closure Ω` has finite diameter `D`, so Hölder exponents can be lowered to `β` there.
-  obtain ⟨D, hdiam⟩ : ∃ D : ℝ≥0, ∀ x ∈ closure (Ω : Set (EuclideanSpace ℝ (Fin 1))),
-      ∀ y ∈ closure (Ω : Set (EuclideanSpace ℝ (Fin 1))), edist x y ≤ D :=
-    ⟨_, fun x hx y hy => edist_le_diam_of_mem hΩ.closure hx hy⟩
-  have hγ : β ≤ (1 - 1 / q.toReal).toNNReal :=
-    (Real.le_toNNReal_iff_coe_le (ENNReal.one_sub_one_div_toReal_nonneg hq)).2 hβq
-  -- A Hölder field on `closure Ω` is bounded there, so it pairs integrably with `∇φ`.
-  have hint {F : EuclideanSpace ℝ (Fin 1) → EuclideanSpace ℝ (Fin 1)} {K δ : ℝ≥0} (hδ : 0 < δ)
-      (hF : HolderOnWith K δ F (closure (Ω : Set _))) (φ : 𝓓(Ω, ℝ)) :
-      Integrable (fun x => ⟪F x, ∇ (φ : EuclideanSpace ℝ (Fin 1) → ℝ) x⟫_ℝ)
-        (volume.restrict (Ω : Set _)) :=
-    integrable_inner_gradient_testFunction (p := ⊤)
-      (hF.memLp_top hδ hΩ.closure Ω.isOpen.measurableSet subset_closure) φ
-  refine ⟨D ^ ((α : ℝ) - β) + D ^ (((1 - 1 / q.toReal).toNNReal : ℝ) - β),
-    fun hg => (hg.of_le hdiam hβα).mono_const ?_, fun {G f KG} hG hf => ?_⟩
-  · rw [mul_comm]
-    gcongr
-    exact le_self_add
-  obtain ⟨Φ, hΦ, hΦf⟩ :=
-    exists_holderOnWith_closure_and_setIntegral_mul_eq_neg_setIntegral_inner hΩ hq hf
-  refine ⟨G - Φ, ((hG.of_le hdiam hβα).sub (hΦ.of_le hdiam hγ)).mono_const ?_, fun φ => ?_⟩
-  · rw [add_mul, mul_add, mul_add, mul_comm KG, mul_comm (ENNReal.toNNReal _)]
-    exact add_le_add le_self_add le_add_self
-  · rw [hΦf φ, ← sub_eq_add_neg,
-      ← integral_sub (hint (hβ.trans_le hβα) hG φ) (hint (hβ.trans_le hγ) hΦ φ)]
-    simp only [Pi.sub_apply, inner_sub_left]
-
 /-- The local estimate at a point `x`, for weak solutions `u ∈ H¹₀(Ω)` of
 `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G`: there are a ball `B(x, ρ)` and a constant `κ` such that, whenever `a` is
 uniformly elliptic on `closure Ω` with constants `λ, Λ` and `α`-Hölder there with constant
@@ -269,101 +211,11 @@ private abbrev LocalEstimate (Ω : Opens (EuclideanSpace ℝ (Fin (n + 1))))
       ∀ y ∈ ball x ρ ∩ closure (Ω : Set _),
         ‖g y‖ ≤ κ * (KG + (eLpNorm f q (volume.restrict (Ω : Set _))).toReal + ‖u‖)
 
-/-- The local estimate at a frontier point with a boundary chart, for a datum in `L^q(Ω)` with
-`q ≥ 2`: the curved-boundary estimate applied to the zero extension of `u`. -/
-private theorem localEstimate_of_graph_of_two_le {E : Type*}
-    [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : 2 ≤ q)
-    (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal) {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
-    (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
-    {x : EuclideanSpace ℝ (Fin (n + 1))}
-    {e : EuclideanSpace ℝ (Fin (n + 1)) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)}
-    {γ : E → ℝ} {h₀ r₀ : ℝ} {Kγ : ℝ≥0} (hex : e x = 0) (hh₀ : 0 < h₀) (hr₀ : 0 < r₀)
-    (hγ0 : γ 0 = 0) (hγ : ContDiff ℝ 1 γ) (hγK : HolderWith Kγ α (fderiv ℝ γ))
-    (hgraph : ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Ω ↔ γ z.snd < z.fst)) (lam Lam M : ℝ) :
-    LocalEstimate Ω x α β q lam Lam M := by
-  obtain ⟨ρ, ρ', C, -, hρ', hC, H⟩ :=
-    exists_holderOnWith_gradient_of_graph hβ hβ1 hβα hq hβq hh₀ hr₀ hγ0 hγ hγK hgraph lam Lam M
-  have hx : e.symm 0 = x := by rw [← hex, AffineIsometryEquiv.symm_apply_apply]
-  rw [hx] at H
-  refine ⟨ρ', hρ', C.toNNReal, fun {u a G f Ka KG} hell hKa hKaM hKG hf hu => ?_⟩
-  have hα : 0 < α := hβ.trans_le hβα
-  have : IsFiniteMeasure (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) :=
-    isFiniteMeasure_restrict.2 hΩ.measure_lt_top.ne
-  -- The data are integrable on `Ω`, as the equation for the zero extension needs.
-  obtain ⟨CG, hCG⟩ := hΩ.isCompact_closure.exists_bound_of_continuousOn (hKG.continuousOn hα)
-  obtain ⟨ha, hG⟩ :=
-    memLp_energyIntegrand_and_memLp_of_holderOnWith (mu := volume) hα subset_closure hell hKa hKG
-      hCG
-  have hsub : volume.restrict ((⊤ ⊓ Ω : Opens _) : Set (EuclideanSpace ℝ (Fin (n + 1)))) ≤
-      volume.restrict (Ω : Set _) :=
-    Measure.restrict_mono (SetLike.coe_subset_coe.mpr inf_le_right) le_rfl
-  set U₀ : W1p volume (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) 2 :=
-    (W1p0.extendByZeroL (Omega' := ⊤) le_top u).val
-  obtain ⟨g, hg, hghol, hgb⟩ := H (W := ⊤) (u := U₀)
-    (a := a) (G := G) (f := f) (Ka := Ka) (KG := KG) (fun _ _ => trivial)
-    (hell.mono_set inter_subset_left) (hKa.mono inter_subset_left) hKaM
-    (hKG.mono inter_subset_left) (hf.mono_measure (Measure.restrict_mono inter_subset_left le_rfl))
-    (ae_restrict_of_ae (W1p0.value_extendByZeroL_ae_eq_zero_compl u))
-    (energyFormH1_restrictL_extendByZeroL_ofTestFunctionₗ_eq_setIntegral_inner_add_setIntegral
-      le_top (ha.mono_measure hsub) (c := 0)
-      (by simp only [sub_zero]; exact hG.mono_measure hsub)
-      ((hf.mono_exponent hq).mono_measure hsub) hu)
-  -- The data of the local estimate are bounded by those of `Ω`.
-  have hQ : C * ((KG : ℝ) + (eLpNorm f q (volume.restrict ((Ω : Set _) ∩ ball x ρ))).toReal +
-      ‖U₀‖) ≤
-      C * ((KG : ℝ) + (eLpNorm f q (volume.restrict (Ω : Set _))).toReal + ‖u‖) := by
-    have h1 := ENNReal.toReal_mono hf.eLpNorm_ne_top
-      (eLpNorm_mono_measure f (Measure.restrict_mono (inter_subset_left (t := ball x ρ)) le_rfl))
-    have h2 : ‖U₀‖ = ‖u‖ :=
-      W1p0.norm_extendByZeroL le_top u
-    gcongr
-    exact h2.le
-  refine ⟨g, ?_, (hghol.mono_const ?_).mono (by rw [inter_comm]), fun y hy => ?_⟩
-  · filter_upwards [ae_restrict_of_ae (W1p0.gradient_extendByZeroL_top_ae u), hg,
-      ae_restrict_mem (Ω.isOpen.inter isOpen_ball).measurableSet] with y h1 h2 h3
-    rw [← h2, h1, indicator_of_mem h3.1]
-  · rw [← Real.toNNReal_coe (r := C.toNNReal), ← Real.toNNReal_mul (by positivity),
-      Real.coe_toNNReal _ hC]
-    exact Real.toNNReal_le_toNNReal hQ
-  · rw [Real.coe_toNNReal _ hC]
-    exact (hgb y (by rwa [inter_comm])).trans hQ
-
-/-- On the line, the local estimate for a datum in `L^q(Ω)`, `β ≤ 1 - 1/q`, follows from the local
-estimates for bounded data with Hölder exponent `β` for the coefficient and the field, by moving the
-datum into the field. -/
-private theorem localEstimate_of_forall_localEstimate_top {α β : ℝ≥0} (hβ : 0 < β) (hβα : β ≤ α)
-    {q : ℝ≥0∞} (hq : 1 ≤ q) (hβq : (β : ℝ) ≤ 1 - 1 / q.toReal)
-    {Ω : Opens (EuclideanSpace ℝ (Fin (0 + 1)))}
-    (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (0 + 1))))) {lam Lam M : ℝ}
-    {x : EuclideanSpace ℝ (Fin (0 + 1))} (h : ∀ M', LocalEstimate Ω x β β ⊤ lam Lam M') :
-    LocalEstimate Ω x α β q lam Lam M := by
-  obtain ⟨A, hA, hred⟩ := exists_holderOnWith_closure_setIntegral_inner_eq hβ hβα hq hβq hΩ
-  obtain ⟨ρ, hρ, κ, H⟩ := h (A * M)
-  refine ⟨ρ, hρ, κ * (A + 1), fun {u a G f Ka KG} hell hKa hKaM hKG hf hu => ?_⟩
-  obtain ⟨G', hG', hGG'⟩ := hred hKG hf
-  obtain ⟨g, hg, hghol, hgb⟩ := H (f := 0) hell (hA hKa)
-    (by push_cast; exact mul_le_mul_of_nonneg_left hKaM A.coe_nonneg) hG' MemLp.zero
-    (fun φ => by simpa using (hu φ).trans (hGG' φ))
-  have hQ : (κ : ℝ) * ((A * (KG + (eLpNorm f q (volume.restrict (Ω : Set _))).toNNReal) : ℝ≥0) +
-      (eLpNorm (0 : EuclideanSpace ℝ (Fin 1) → ℝ) ⊤ (volume.restrict (Ω : Set _))).toReal +
-      ‖u‖) ≤ (κ * (A + 1) : ℝ≥0) *
-        (KG + (eLpNorm f q (volume.restrict (Ω : Set _))).toReal + ‖u‖) := by
-    rw [eLpNorm_zero]
-    push_cast [ENNReal.coe_toNNReal_eq_toReal, ENNReal.toReal_zero]
-    rw [mul_assoc]
-    refine mul_le_mul_of_nonneg_left ?_ κ.coe_nonneg
-    nlinarith [KG.coe_nonneg, mul_nonneg A.coe_nonneg (norm_nonneg u),
-      ENNReal.toReal_nonneg (a := eLpNorm f q (volume.restrict (Ω : Set _)))]
-  refine ⟨g, hg, hghol.mono_const ?_, fun y hy => (hgb y hy).trans hQ⟩
-  simpa only [Real.toNNReal_mul NNReal.zero_le_coe, Real.toNNReal_coe] using
-    Real.toNNReal_le_toNNReal hQ
-
 /-- **The `C^{1,β}` estimate near a boundary point for zero boundary values.** Let `x` be a frontier
-point of a bounded open set `Ω`, near which `Ω` is, in rigid coordinates centred at `x`, the region
+point of an open set `Ω`, near which `Ω` is, in rigid coordinates centred at `x`, the region
 above the graph of a `C¹` function with `α`-Hölder derivative. Then there is a ball `B(x, ρ)` and a
-constant `κ`, depending on the chart, `n`, `α`, `β`, `q`, `λ`, `Λ` and `M`, and in dimension one
-with `q < 2` also on the diameter of `Ω`, with the following property. Let the coefficients `a` be
+constant `κ`, depending on the chart, `n`, `α`, `β`, `q`, `λ`, `Λ` and `M`, with the
+following property. Let the coefficients `a` be
 uniformly elliptic on `closure Ω` with constants `λ, Λ` and `α`-Hölder there with constant `Ka ≤ M`,
 and let `G` be `α`-Hölder on `closure Ω` with constant `K_G`. Then for every weak solution
 `u ∈ H¹₀(Ω)` of `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` in `Ω` the gradient `∇u` agrees almost everywhere on
@@ -373,7 +225,6 @@ theorem exists_holderOnWith_gradient_ball_inter_closure_of_graph {E : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : q ≠ 0)
     (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal) {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
-    (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
     {x : EuclideanSpace ℝ (Fin (n + 1))}
     {e : EuclideanSpace ℝ (Fin (n + 1)) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)}
     {γ : E → ℝ} {h₀ r₀ : ℝ} {Kγ : ℝ≥0} (hex : e x = 0) (hh₀ : 0 < h₀) (hr₀ : 0 < r₀)
@@ -398,33 +249,50 @@ theorem exists_holderOnWith_gradient_ball_inter_closure_of_graph {E : Type*}
           ‖u‖).toNNReal) β g (ball x ρ ∩ closure (Ω : Set _)) ∧
         ∀ y ∈ ball x ρ ∩ closure (Ω : Set _),
           ‖g y‖ ≤ κ * (KG + (eLpNorm f q (volume.restrict (Ω : Set _))).toReal + ‖u‖) := by
-  by_cases hq2 : 2 ≤ q
-  · exact localEstimate_of_graph_of_two_le hβ hβ1 hβα hq2 hβq hΩ hex hh₀ hr₀ hγ0 hγ hγK hgraph
-      lam Lam M
-  -- For `q < 2` the dimension is one, and the datum is moved into the field.
-  have hd := ENNReal.natCast_add_one_lt_of_le_one_sub_div n (NNReal.coe_pos.2 hβ) hq hβq
-  obtain rfl : n = 0 := by
-    by_contra hn
-    refine hq2 (le_trans ?_ hd.le)
-    norm_cast
-    omega
-  simp only [Nat.cast_zero, zero_add] at hβq
-  obtain ⟨γ', K, hγ'0, hγ', hγ'K, hγγ'⟩ := exists_graph_of_le e hβα hβ1.le hr₀ hγ0 hγ hγK
-  exact localEstimate_of_forall_localEstimate_top hβ hβα (le_add_self.trans hd.le) hβq hΩ fun M' =>
-    localEstimate_of_graph_of_two_le hβ hβ1 le_rfl le_top (by simpa using hβ1.le) hΩ hex hh₀ hr₀
-      hγ'0 hγ' hγ'K (fun z hz => by rw [hγγ' h₀ z hz]; exact hgraph z hz) lam Lam M'
+  obtain ⟨ρ, ρ', C, -, hρ', hC, H⟩ :=
+    exists_holderOnWith_gradient_of_graph hβ hβ1 hβα hq hβq hh₀ hr₀ hγ0 hγ hγK hgraph lam Lam M
+  have hx : e.symm 0 = x := by rw [← hex, AffineIsometryEquiv.symm_apply_apply]
+  rw [hx] at H
+  refine ⟨ρ', hρ', C.toNNReal, fun {u a G f Ka KG} hell hKa hKaM hKG hf hu => ?_⟩
+  set U₀ : W1p volume (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) 2 :=
+    (W1p0.extendByZeroL (Omega' := ⊤) le_top u).val
+  obtain ⟨g, hg, hghol, hgb⟩ := H (W := ⊤) (u := U₀)
+    (a := a) (G := G) (f := f) (Ka := Ka) (KG := KG) (fun _ _ => trivial)
+    (hell.mono_set inter_subset_left) (hKa.mono inter_subset_left) hKaM
+    (hKG.mono inter_subset_left) (hf.mono_measure (Measure.restrict_mono inter_subset_left le_rfl))
+    (ae_restrict_of_ae (W1p0.value_extendByZeroL_ae_eq_zero_compl u))
+    (energyFormH1_restrictL_extendByZeroL_ofTestFunctionₗ_eq_setIntegral_inner_add_setIntegral
+      le_top hu)
+  -- The data of the local estimate are bounded by those of `Ω`.
+  have hQ : C * ((KG : ℝ) + (eLpNorm f q (volume.restrict ((Ω : Set _) ∩ ball x ρ))).toReal +
+      ‖U₀‖) ≤
+      C * ((KG : ℝ) + (eLpNorm f q (volume.restrict (Ω : Set _))).toReal + ‖u‖) := by
+    have h1 := ENNReal.toReal_mono hf.eLpNorm_ne_top
+      (eLpNorm_mono_measure f (Measure.restrict_mono (inter_subset_left (t := ball x ρ)) le_rfl))
+    have h2 : ‖U₀‖ = ‖u‖ :=
+      W1p0.norm_extendByZeroL le_top u
+    gcongr
+    exact h2.le
+  refine ⟨g, ?_, (hghol.mono_const ?_).mono (by rw [inter_comm]), fun y hy => ?_⟩
+  · filter_upwards [ae_restrict_of_ae (W1p0.gradient_extendByZeroL_top_ae u), hg,
+      ae_restrict_mem (Ω.isOpen.inter isOpen_ball).measurableSet] with y h1 h2 h3
+    rw [← h2, h1, indicator_of_mem h3.1]
+  · rw [← Real.toNNReal_coe (r := C.toNNReal), ← Real.toNNReal_mul (by positivity),
+      Real.coe_toNNReal _ hC]
+    exact Real.toNNReal_le_toNNReal hQ
+  · rw [Real.coe_toNNReal _ hC]
+    exact (hgb y (by rwa [inter_comm])).trans hQ
 
 /-- **Local pieces.** Under the hypotheses of
-`TauCeti.PDE.exists_holderOnWith_gradient_closure_of_isBounded`, every point `x ∈ closure Ω` has
-a ball `B(x, ρ)` and a constant `κ` such that for every weak solution `u ∈ H¹₀(Ω)` the gradient
-`∇u` agrees almost everywhere on `Ω ∩ B(x, ρ)` with a function that is `β`-Hölder with constant
-`κ Q` and bounded by `κ Q` on `B(x, ρ) ∩ closure Ω`, where `Q = K_G + ‖f‖_{L^q(Ω)} + ‖u‖_{H¹(Ω)}`.
-At interior points this function is the precise representative of `∇u`, at frontier points the
-function of the curved-boundary estimate. -/
+`TauCeti.PDE.exists_holderOnWith_gradient_closure_of_isBounded` other than the boundedness of `Ω`,
+every point `x ∈ closure Ω` has a ball `B(x, ρ)` and a constant `κ` such that for every weak
+solution `u ∈ H¹₀(Ω)` the gradient `∇u` agrees almost everywhere on `Ω ∩ B(x, ρ)` with a function
+that is `β`-Hölder with constant `κ Q` and bounded by `κ Q` on `B(x, ρ) ∩ closure Ω`, where
+`Q = K_G + ‖f‖_{L^q(Ω)} + ‖u‖_{H¹(Ω)}`. At interior points this function is the precise
+representative of `∇u`, at frontier points the function of the curved-boundary estimate. -/
 private theorem exists_piece {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : q ≠ 0)
     (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal) {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
-    (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
     (hchart : ∀ x ∈ frontier (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
       ∃ (e : EuclideanSpace ℝ (Fin (n + 1)) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (γ : E → ℝ) (h₀ r₀ : ℝ)
         (Kγ : ℝ≥0), e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ γ 0 = 0 ∧ ContDiff ℝ 1 γ ∧
@@ -445,7 +313,7 @@ private theorem exists_piece {E : Type*} [NormedAddCommGroup E] [InnerProductSpa
   · have hfr : x ∈ frontier (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) :=
       ⟨hx, by rwa [Ω.isOpen.interior_eq]⟩
     obtain ⟨e, γ, h₀, r₀, Kγ, hex, hh₀, hr₀, hγ0, hγ, hγK, hgraph⟩ := hchart x hfr
-    exact exists_holderOnWith_gradient_ball_inter_closure_of_graph hβ hβ1 hβα hq hβq hΩ hex hh₀
+    exact exists_holderOnWith_gradient_ball_inter_closure_of_graph hβ hβ1 hβα hq hβq hex hh₀
       hr₀ hγ0 hγ hγK hgraph lam Lam M
 
 /-- **The global Schauder estimate for divergence-form equations.** Let `Ω ⊆ ℝ^{n+1}` be a bounded
@@ -491,7 +359,7 @@ theorem exists_holderOnWith_gradient_closure_of_isBounded {E : Type*} [NormedAdd
         ∀ y ∈ closure (Ω : Set _),
           ‖g y‖ ≤ C * (KG + (eLpNorm f q (volume.restrict (Ω : Set _))).toReal + ‖u‖) := by
   choose! ρ hρ κ H using fun x (hx : x ∈ closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) =>
-    exists_piece hβ hβ1 hβα hq hβq hΩ hchart lam Lam M hx
+    exists_piece hβ hβ1 hβα hq hβq hchart lam Lam M hx
   obtain ⟨A, hA⟩ := Ω.isOpen.exists_holderOnWith_closure_of_forall_ae_eq (μ := volume)
     (Y := EuclideanSpace ℝ (Fin (n + 1))) hΩ.isCompact_closure hβ hρ κ
   refine ⟨A, A.coe_nonneg, fun {u a G f Ka KG} hell hKa hKaM hKG hf hu => ?_⟩

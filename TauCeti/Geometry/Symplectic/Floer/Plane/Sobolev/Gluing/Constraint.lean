@@ -20,9 +20,10 @@ are then onto but not injective, and one scalar condition completes them.
 
 For a point `z₀` of the cylinder and a functional `l` on `V`, the **end constraint** of a section
 `ξ` is the number `l (ξ (φ(z₀ + (2R, 0))))` (`TauCeti.Floer.PSSPlane.endConstraint`): the point is
-where the glued cylinder has its point `z₀`. If `l` does not vanish at `z₀` on the kernel of `D_N`,
-then for `2 < p < ∞` the operator `(D', end constraint)` onto `Lᵖ(ℂ, W) × ℝ` has an inverse bounded
-independently of `R`
+where the glued cylinder has its point `z₀`. For `2 < p < ∞` it depends continuously on `R`
+(`TauCeti.Floer.PSSPlane.continuous_endConstraint`). If moreover `l` does not vanish at `z₀` on the
+kernel of `D_N`, then the operator `(D', end constraint)` onto `Lᵖ(ℂ, W) × ℝ` has an inverse
+bounded independently of `R`
 (`TauCeti.Floer.PSSPlane.exists_forall_ge_exists_inverse_jetOperator_prod_endConstraint`).
 
 This is the gluing theorem with one constraint of any conformal band chart
@@ -76,6 +77,13 @@ theorem endConstraint_apply (z₀ : ℝ × ℝ) (l : V →L[ℝ] ℝ) (R : ℝ)
       l (ConformalSobolev.continuousValue p hasBoundedGeometry_cylindricalWeight ξ
         (realChart positive.cylindricalEndLift (z₀ + (2 * R, 0)))) := by
   rw [endConstraint_def, ConformalBandChart.endConstraint_apply, endLiftBandChart_chart]
+
+/-- **The end constraint is continuous in the gluing parameter.** For `2 < p < ∞` the end
+constraints depend continuously on `R` in the operator norm. -/
+theorem continuous_endConstraint (hp : 2 < p) (hpt : p ≠ ∞) (z₀ : ℝ × ℝ) (l : V →L[ℝ] ℝ) :
+    Continuous (endConstraint p z₀ l) :=
+  continuousOn_univ.1 ((endLiftBandChart.continuousOn_endConstraint
+    hasBoundedGeometry_cylindricalWeight hp hpt z₀ l).mono fun _ _ ↦ mem_univ _)
 
 /-- **Gluing a cylinder operator with a one-dimensional kernel into the end of a PSS plane, with one
 constraint.** Let `2 < p < ∞`, and let the operators `D` on the plane, with coefficient field `M`,

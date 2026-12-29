@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
-import Mathlib.RingTheory.MvPolynomial.Ideal
 import Mathlib.RingTheory.Smooth.Flat
 import TauCeti.RingTheory.Trace.IntegralClosure
 
@@ -20,7 +19,9 @@ integrally closed, and the radical of `I S` into `I` for `I` radical.
 The hypotheses on `R` and `I` cannot be dropped: already for the trivial algebra, whose trace is the
 identity, the three conclusions say that `R` is integrally closed, that `I` is integrally closed and
 that `I` is radical. For example `x y` is integral over `(x², y²)` in `ℤ[x, y]` but does not lie in
-it.
+it, by `X_mul_X_mem_integralClosure_span_sq` and `X_mul_X_notMem_span_sq` in the namespace
+`TauCeti.IntegralClosureSquares.MvPolynomial`, from
+`TauCeti.Examples.RingTheory.Ideal.IntegralClosure`.
 -/
 
 open Algebra
@@ -82,38 +83,5 @@ example {I : Ideal R} (h : ∀ x ∈ I.integralClosure, trace R R x ∈ I) : I.i
 -- If the trace of the trivial algebra `R` maps the radical of `I` into `I`, then `I` is radical.
 example {I : Ideal R} (h : ∀ x ∈ I.radical, trace R R x ∈ I) : I.IsRadical :=
   fun x hx ↦ by simpa using h x hx
-
-open MvPolynomial in
--- `x y` is integral over `(x², y²)`, by the equation `T² - x² y² = 0`.
-example : (X 0 * X 1 : MvPolynomial (Fin 2) ℤ) ∈
-    (Ideal.span {X 0 ^ 2, X 1 ^ 2} : Ideal (MvPolynomial (Fin 2) ℤ)).integralClosure := by
-  refine Ideal.mem_integralClosure_iff.mpr (Ideal.isIntegralElem_iff.mpr
-    ⟨.X ^ 2 - .C (X 0 ^ 2 * X 1 ^ 2), Polynomial.monic_X_pow_sub_C _ two_ne_zero, fun i ↦ ?_,
-      by simp [mul_pow]⟩)
-  rw [Polynomial.natDegree_X_pow_sub_C]
-  match i with
-  | 0 =>
-    have h (j : Fin 2) : (X j ^ 2 : MvPolynomial (Fin 2) ℤ) ∈
-        Ideal.span {X 0 ^ 2, X 1 ^ 2} := Ideal.subset_span (by fin_cases j <;> simp)
-    simpa [pow_two (Ideal.span _), -map_mul, -map_pow] using neg_mem (Ideal.mul_mem_mul (h 0) (h 1))
-  | 1 => simp [Polynomial.coeff_X_pow, -map_mul, -map_pow]
-  | i + 2 => simp
-
-open MvPolynomial in
--- `x y` does not lie in `(x², y²)`, so this ideal is not integrally closed.
-example : (X 0 * X 1 : MvPolynomial (Fin 2) ℤ) ∉
-    (Ideal.span {X 0 ^ 2, X 1 ^ 2} : Ideal (MvPolynomial (Fin 2) ℤ)) := by
-  have h : ({X 0 ^ 2, X 1 ^ 2} : Set (MvPolynomial (Fin 2) ℤ)) =
-      (fun s ↦ monomial s 1) '' {Finsupp.single 0 2, Finsupp.single 1 2} := by
-    simp [X_pow_eq_monomial]
-  have hxy : (X 0 * X 1 : MvPolynomial (Fin 2) ℤ) =
-      monomial (Finsupp.single 0 1 + Finsupp.single 1 1) 1 := by
-    simp [X]
-  rw [h, hxy, mem_ideal_span_monomial_image]
-  intro H
-  obtain ⟨s, hs, hle⟩ := H (Finsupp.single 0 1 + Finsupp.single 1 1) (by simp [support_monomial])
-  rcases hs with rfl | rfl
-  · simpa using hle 0
-  · simpa using hle 1
 
 end Sharpness

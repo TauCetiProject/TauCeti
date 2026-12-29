@@ -90,38 +90,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M]
   {σ : SmoothTwoForm I M}
 
-/-! ### Trivialized families at the output -/
-
-section Loop
-
-variable {x : M} {γ : Path x x} {ρ : ∀ t, F ≃L[ℝ] TangentSpace I (γ t)}
-  {Φ : ∀ t, TangentSpace I (γ 0) ≃L[ℝ] TangentSpace I (γ t)} {S : ℝ → F →L[ℝ] F}
-
-variable (hρ : IsSymplecticFrame σ (imInnerSymplecticForm F) γ ρ)
-  (hΦ : Continuous fun p : 𝕀 × TangentSpace I (γ 0) ↦ (⟨γ p.1, Φ p.1 p.2⟩ : TangentBundle I M))
-  (hΦσ : ∀ t u v, σ.eval₂ (γ t) (Φ t u) (Φ t v) = σ.eval₂ (γ 0) u v)
-
-/-- At the output, where the positive end chart runs backwards along the loop, the propagator of `S`
-has minus the index of `Φ` in the frame. -/
-private theorem conleyZehnderIndex_propagatorPath_of_output (hSc : Continuous S)
-    (hSω : ∀ t v w, (⟪S t v, w⟫_ℂ).im + (⟪v, S t w⟫_ℂ).im = 0)
-    (hS : ∀ (t : 𝕀) v w, ρ 1 v = Φ 1 w →
-      ρ (unitInterval.symm t) (dysonSeriesLeft S t v) = Φ (unitInterval.symm t) w)
-    (hΦ₀ : ∀ v, Φ 0 v = v) :
-    (imInnerSymplecticForm F).conleyZehnderIndex (propagatorPath hSc)
-        (imInnerSymplecticForm_propagatorPath_apply hSc hSω) =
-      -frameConleyZehnderIndex (imInnerSymplecticForm F) hρ hΦ hΦσ := by
-  rw [frameConleyZehnderIndex_def]
-  refine (imInnerSymplecticForm F).conleyZehnderIndex_eq_neg_of_apply_apply_eq _ _ _ _ ?_
-    fun t v ↦ ?_
-  · ext v
-    simp [hΦ₀]
-  · rw [framePath_apply, propagatorPath_apply]
-    refine ((ρ (unitInterval.symm t)).symm_apply_eq.2 ?_).symm
-    exact (hS t _ (ρ 0 v) ((ρ 1).apply_symm_apply _)).symm
-
-end Loop
-
 /-! ### The index formula -/
 
 variable [I.Boundaryless] [T2Space M] [SigmaCompactSpace M]
@@ -204,8 +172,8 @@ theorem IsPairOfPantsFrame.isFredholm_and_index_eq_two_mul_chern_add_grading
       (hΦσ _) _ (hSω _) (hSi .zero (by decide)),
     conleyZehnderIndex_propagatorPath_eq_frameConleyZehnderIndex (hχ.isSymplecticFrame _) (hΦ _)
       (hΦσ _) _ (hSω _) (hSi .one (by decide)),
-    conleyZehnderIndex_propagatorPath_of_output (hχ.isSymplecticFrame _) (hΦ _) (hΦσ _) _ (hSω _)
-      hSo (hΦ₀ _)]
+    conleyZehnderIndex_propagatorPath_eq_neg_frameConleyZehnderIndex (hχ.isSymplecticFrame _)
+      (hΦ _) (hΦσ _) _ (hSω _) hSo (hΦ₀ _)]
   ring
 
 end TauCeti.Floer

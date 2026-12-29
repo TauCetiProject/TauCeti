@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Cohomology.Cap.CrossRel
+public import TauCeti.AlgebraicTopology.Cohomology.Cap.Cross.Rel
 public import TauCeti.Geometry.Manifold.PontryaginThom.Basic
 import Mathlib.Analysis.Convex.Contractible
 import TauCeti.AlgebraicTopology.Cohomology.Excision

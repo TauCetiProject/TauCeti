@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Action.Coherence
-public import TauCeti.CategoryTheory.Monoidal.Action.ModuleFunctor
+public import TauCeti.CategoryTheory.Monoidal.Action.ModuleFunctor.Basic
 public import TauCeti.CategoryTheory.Monoidal.Center.Basic
 
 /-!

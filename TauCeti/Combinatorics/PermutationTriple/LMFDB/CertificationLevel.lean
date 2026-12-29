@@ -12,11 +12,11 @@ public import TauCeti.Combinatorics.PermutationTriple.LMFDB.PassportRecord.Basic
 # Certification levels of the stored fields of LMFDB Belyi records
 
 A row of the LMFDB tables of Belyi passports or Belyi maps stores many fields, and they are not all
-certified in the same way. This file classifies every stored field of a passport row
-(`TauCeti.PermutationTriple.LMFDB.PassportRecord`) and of a map row
-(`TauCeti.PermutationTriple.LMFDB.BelyiRecord`) into exactly one
-`TauCeti.PermutationTriple.LMFDB.CertificationLevel`, so that no consumer reads more into a record
-than it asserts:
+certified in the same way. This file classifies every stored field of
+`TauCeti.PermutationTriple.LMFDB.PassportRecord` and of
+`TauCeti.PermutationTriple.LMFDB.BelyiRecord`, which reproduces selected columns of a map row, into
+exactly one `TauCeti.PermutationTriple.LMFDB.CertificationLevel`, so that no consumer reads more
+into a record than it asserts:
 
 * an *intrinsic theorem* is a value determined by the passport alone;
 * a *finite certificate* is checked against finite data supplied with the row;
@@ -31,6 +31,12 @@ and `TauCeti.PermutationTriple.LMFDB.BelyiRecord.StoredField`, each with the typ
 and its value in a row. The classification is backed by theorems: every valid row of one passport
 stores the same value in each intrinsic field, and validity of a row reads only its intrinsic and
 finite-certificate fields, together with the certificate data that no stored field carries.
+
+For a passport row, the stored fields are the columns of the table other than the row identifier
+`id` and the older label `BelyiDB_plabel`, with `a_s`, `b_s`, `c_s` taken together. The column
+`aut_group` is the field `autGroupGenerators`, a finite certificate: its generators are checked
+against the automorphism group of the reference triple, and they need not be the permutations
+stored by LMFDB. The primitivization block is certificate data that no stored field carries.
 
 The two aggregations of a passport row are certified against a list of map rows
 (`TauCeti.PermutationTriple.LMFDB.PassportRecord.IsAggregatedFrom`): `num_orbits` is the number of
@@ -114,8 +120,9 @@ inductive CertificationLevel : Type
 
 namespace PassportRecord
 
-/-- The stored fields of a row of the LMFDB table of Belyi passports. The stored search orders
-`a_s`, `b_s`, `c_s` form the single field `sortedAbc`. -/
+/-- The stored fields of a `PassportRecord`: the columns of the LMFDB table of Belyi passports,
+except the row identifier `id` and the older label `BelyiDB_plabel`. The stored search orders `a_s`,
+`b_s`, `c_s` form the single field `sortedAbc`. -/
 inductive StoredField : Type
   /-- `plabel`, the passport label. No value is certified; label semantics are separate. -/
   | plabel
@@ -156,9 +163,10 @@ inductive StoredField : Type
   Certificate data: the primitivization block, and a map row valid for the passport of the
   quotient. Theorem: `BelyiRecord.IsPrimitivizationOf`. -/
   | primitivization
-  /-- `aut_group`, the name of the automorphism group. No value is certified: the name is not
-  parsed into a group, so it is not related to the automorphism-group generators of the row. -/
-  | autGroup
+  /-- `aut_group`, a list of permutations generating the automorphism group, read on the sheets of
+  the reference triple. It need not be the list stored by LMFDB. Certificate data: the generators
+  themselves. Theorem: `IsValidAt.closure_autGroupGenerators`. -/
+  | autGroupGenerators
   /-- `triples`, triples in the passport. Certificate data: the stored triples themselves. Theorem:
   `IsValidAt.hasPassport_of_mem_triples`. -/
   | triples
@@ -170,12 +178,13 @@ variable {n : ℕ}
 
 /-- The type into which a stored field of a passport row of degree `n` is parsed. -/
 @[expose] def Carrier (n : ℕ) : StoredField → Type
-  | plabel | primitivization | autGroup => String
+  | plabel | primitivization => String
   | deg | group | g | passSize | numOrbits | maxdegbf => ℕ
   | abc | sortedAbc => ℕ × ℕ × ℕ
   | lambdas => Multiset ℕ × Multiset ℕ × Multiset ℕ
   | geomtype => GeometryType
   | isPrimitive => Bool
+  | autGroupGenerators => List (Perm (Fin n))
   | triples => List (PermutationTriple n)
 
 /-- The value of a stored field in a passport row. -/
@@ -193,18 +202,18 @@ variable {n : ℕ}
   | maxdegbf, r => r.maxdegbf
   | isPrimitive, r => r.isPrimitive
   | primitivization, r => r.primitivization
-  | autGroup, r => r.autGroup
+  | autGroupGenerators, r => r.autGroupGenerators
   | triples, r => r.triples
 
 /-- The certification level of each stored field of a passport row. The invariants of the passport
-are intrinsic theorems; the transitive-group number, the primitivization and the stored triples are
-finite certificates; the number of map rows and their largest orbit size are frozen-table
-aggregations; and the passport label and the name of the automorphism group are carrier only. -/
+are intrinsic theorems; the transitive-group number, the primitivization, the automorphism-group
+generators and the stored triples are finite certificates; the number of map rows and their largest
+orbit size are frozen-table aggregations; and the passport label is carrier only. -/
 @[expose] def certificationLevel : StoredField → CertificationLevel
   | deg | abc | sortedAbc | lambdas | g | geomtype | passSize | isPrimitive => .intrinsicTheorem
-  | group | primitivization | triples => .finiteCertificate
+  | group | primitivization | autGroupGenerators | triples => .finiteCertificate
   | numOrbits | maxdegbf => .frozenTableAggregation
-  | plabel | autGroup => .carrierOnly
+  | plabel => .carrierOnly
 
 /-- **Intrinsic fields are passport invariants.** Two rows valid at triples sharing a passport store
 the same value in every field whose certification level is an intrinsic theorem. -/
@@ -233,15 +242,14 @@ end StoredField
 variable {n : ℕ}
 
 /-- **Validity reads only certified fields.** Two passport rows that agree on every intrinsic and
-finite-certificate field other than the primitivization label, and on the primitivization block and
-the automorphism-group generators, are valid at the same triples: validity does not read the
-aggregations, the carrier-only passport label, the name of the automorphism group, or the
-primitivization label, which is certified separately by `BelyiRecord.IsPrimitivizationOf`. -/
+finite-certificate field other than the primitivization label, and on the primitivization block, are
+valid at the same triples: validity does not read the aggregations, the carrier-only passport label,
+or the primitivization label, which is certified separately by
+`BelyiRecord.IsPrimitivizationOf`. -/
 theorem isValidAt_congr {r r' : PassportRecord n}
     (h : ∀ f : StoredField, f ≠ .primitivization → f.certificationLevel = .intrinsicTheorem ∨
       f.certificationLevel = .finiteCertificate → f.get r = f.get r')
-    (hblock : r.primitivizationBlock = r'.primitivizationBlock)
-    (hgen : r.autGroupGenerators = r'.autGroupGenerators) {t : ConnectedTriple n} :
+    (hblock : r.primitivizationBlock = r'.primitivizationBlock) {t : ConnectedTriple n} :
     r.IsValidAt t ↔ r'.IsValidAt t := by
   have hdeg : r.deg = r'.deg := h .deg nofun (.inl rfl)
   have hgroup : r.group = r'.group := h .group nofun (.inr rfl)
@@ -253,6 +261,7 @@ theorem isValidAt_congr {r r' : PassportRecord n}
   have hpass : r.passSize = r'.passSize := h .passSize nofun (.inl rfl)
   have hprim : r.isPrimitive = r'.isPrimitive := h .isPrimitive nofun (.inl rfl)
   have htriples : r.triples = r'.triples := h .triples nofun (.inr rfl)
+  have hgen : r.autGroupGenerators = r'.autGroupGenerators := h .autGroupGenerators nofun (.inr rfl)
   cases r
   cases r'
   dsimp only at hdeg hgroup habc hsorted hlambdas hg hgeom hpass hprim htriples hblock hgen
@@ -413,7 +422,9 @@ end PassportRecord
 
 namespace BelyiRecord
 
-/-- The stored fields of a row of the LMFDB table of Belyi maps. -/
+/-- The stored fields of a `BelyiRecord`, which reproduces selected columns of a row of the LMFDB
+table of Belyi maps. The table has further columns, among them `group`, `abc` and
+`primitivization`. -/
 inductive StoredField : Type
   /-- `label`, the label of the Galois orbit. No value is certified: its trailing letter is an
   enumeration chosen by the database. -/

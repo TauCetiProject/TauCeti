@@ -8,6 +8,8 @@ module
 public import Mathlib.Data.Fin.VecNotation
 public import TauCeti.CategoryTheory.Bicategory.Functor.Pi
 public import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct
+public import TauCeti.CategoryTheory.Inserter.UniversalProperty
+import TauCeti.CategoryTheory.Functor.Basic
 
 /-!
 # Iso-inserters of pseudofunctors
@@ -31,6 +33,8 @@ isomorphisms `α x ≅ h` and `β x ≅ h`; this file provides the interface in 
   `α x ≅ β x`.
 * `TauCeti.Stack.isoInserter.exists_map_forget_eq_iff`: a morphism of `F` comes from a (unique)
   morphism of the iso-inserter if and only if it is compatible with the isomorphisms.
+* `TauCeti.Stack.isoInserter.objEquiv`: the category of objects of the iso-inserter over `X` is the
+  category of objects `x` of `F` over `X` with an isomorphism `α x ≅ β x`.
 * `TauCeti.Stack.isoInserter.lift`: the morphism into the iso-inserter given by `a : K ⟶ F` and
   `e : a ≫ α ≅ a ≫ β`.
 * `TauCeti.Stack.isoInserter.homMk`, `TauCeti.Stack.isoInserter.isoMk`,
@@ -248,6 +252,132 @@ lemma structureIso_hom_naturality {k l : (isoInserter.{u', v'} α β).obj X} (f 
       (structureIso k).hom ≫
         (β.app X).toFunctor.map (((forget.{u', v'} α β).app X).toFunctor.map f) :=
   (exists_map_forget_eq_iff _).mp ⟨f, rfl⟩
+
+section objEquiv
+
+variable (α β X)
+
+-- The body is exposed because the lemmas that `simps` generates hold by unfolding it.
+/-- The functor sending an object of the iso-inserter over `X` to the underlying object `x` of `F`
+with its structure isomorphism `α x ≅ β x`. It is an equivalence, see `objEquiv`. -/
+@[expose, simps! obj_obj_obj obj_obj_hom map_hom_hom]
+noncomputable def toIsoInserter : (isoInserter.{u', v'} α β).obj X ⥤
+    Inserter.IsoInserter (α.app X).toFunctor (β.app X).toFunctor :=
+  Inserter.IsoInserter.lift ((forget.{u', v'} α β).app X).toFunctor
+    (NatIso.ofComponents structureIso fun f ↦ structureIso_hom_naturality f)
+
+instance : (toIsoInserter.{u', v'} α β X).Faithful where
+  map_injective {k l f g} h := ((forget α β).app X).toFunctor.map_injective <| by
+    rw [← toIsoInserter_map_hom_hom, ← toIsoInserter_map_hom_hom, h]
+
+instance : (toIsoInserter.{u', v'} α β X).Full where
+  map_surjective {k l} g := by
+    have h := g.hom.comm
+    rw [toIsoInserter_obj_obj_hom, toIsoInserter_obj_obj_hom] at h
+    obtain ⟨f, hf⟩ := (exists_map_forget_eq_iff g.hom.hom).mpr h
+    exact ⟨f, Inserter.IsoInserter.hom_ext ((toIsoInserter_map_hom_hom α β X f).trans hf)⟩
+
+variable {α β X} in
+/-- The preimage of a morphism `g` under the fully faithful functor `toIsoInserter` has the same
+underlying morphism of `F` as `g`. -/
+@[simp]
+lemma forget_app_map_toIsoInserter_preimage {k l : (isoInserter.{u', v'} α β).obj X}
+    (g : (toIsoInserter α β X).obj k ⟶ (toIsoInserter α β X).obj l) :
+    ((forget.{u', v'} α β).app X).toFunctor.map ((toIsoInserter α β X).preimage g) = g.hom.hom :=
+  (toIsoInserter_map_hom_hom α β X _).symm.trans
+    (congrArg (fun q ↦ q.hom.hom) ((toIsoInserter α β X).map_preimage g))
+
+variable {α β X} in
+/-- The iso-inserter of categories contains the image of `mk x φ` as the pair `(x, φ)`. -/
+@[simp]
+lemma toIsoInserter_obj_mk (x : F.obj X)
+    (φ : (α.app X).toFunctor.obj x ≅ (β.app X).toFunctor.obj x) :
+    (toIsoInserter.{u', v'} α β X).obj (mk x φ) = Inserter.IsoInserter.mk x φ :=
+  -- The two objects of the inserter have the same underlying object `x`.
+  ObjectProperty.FullSubcategory.ext <|
+    congrArg (fun u : (α.app X).toFunctor.obj x ≅ (β.app X).toFunctor.obj x ↦
+      ({ obj := x, hom := u.hom } : Inserter (α.app X).toFunctor (β.app X).toFunctor))
+      (structureIso_mk x φ)
+
+variable {α β X} in
+-- The body is exposed because the lemmas that `simps` generates hold by unfolding it.
+/-- The image of `mk x φ` under `toIsoInserter`, for the pair `(x, φ)` underlying `E`, is `E`. The
+isomorphism is the identity on underlying objects. -/
+@[expose, simps! hom_hom_hom inv_hom_hom]
+noncomputable def toIsoInserterObjMkIso
+    (E : Inserter.IsoInserter (α.app X).toFunctor (β.app X).toFunctor) :
+    (toIsoInserter.{u', v'} α β X).obj (mk E.obj.obj (Inserter.IsoInserter.diagonal E).iso) ≅ E :=
+  Inserter.IsoInserter.isoMk (Iso.refl E.obj.obj) (by
+    rw [toIsoInserter_obj_obj_hom, structureIso_mk]
+    -- The object underlying `mk E.obj.obj _` is `E.obj.obj` by definition.
+    exact (Functor.comp_eq_map_comp_of_eq_id (α.app X).toFunctor E.obj.hom rfl
+      ((β.app X).toFunctor.map_id _)).symm)
+
+-- The body is exposed because the lemmas that `simps` generates hold by unfolding it.
+/-- The category of objects over `X` of the iso-inserter of `α β : F ⟶ H` is equivalent to the
+category of objects `x` of `F` over `X` with an isomorphism `α x ≅ β x`. Its inverse sends such a
+pair to `mk x φ`. -/
+@[expose, simps functor inverse_obj]
+noncomputable def objEquiv : (isoInserter.{u', v'} α β).obj X ≌
+    Inserter.IsoInserter (α.app X).toFunctor (β.app X).toFunctor where
+  functor := toIsoInserter α β X
+  inverse :=
+    { obj E := mk E.obj.obj (Inserter.IsoInserter.diagonal E).iso
+      map {E E'} f := (toIsoInserter α β X).preimage
+        ((toIsoInserterObjMkIso E).hom ≫ f ≫ (toIsoInserterObjMkIso E').inv)
+      map_id E := (toIsoInserter α β X).map_injective (by simp)
+      map_comp f g := (toIsoInserter α β X).map_injective (by simp) }
+  unitIso := NatIso.ofComponents
+    (fun k ↦ (toIsoInserter α β X).preimageIso (toIsoInserterObjMkIso _).symm)
+    fun f ↦ (toIsoInserter α β X).map_injective (by simp)
+  counitIso := NatIso.ofComponents toIsoInserterObjMkIso
+  functor_unitIso_comp k := by simp
+
+instance : (toIsoInserter.{u', v'} α β X).IsEquivalence :=
+  (objEquiv α β X).isEquivalence_functor
+
+variable {α β X}
+
+/-- The inverse of `objEquiv` keeps the underlying morphisms. -/
+@[simp]
+lemma forget_app_map_objEquiv_inverse_map
+    {E E' : Inserter.IsoInserter (α.app X).toFunctor (β.app X).toFunctor} (f : E ⟶ E') :
+    ((forget.{u', v'} α β).app X).toFunctor.map ((objEquiv α β X).inverse.map f) = f.hom.hom :=
+  -- The inverse sends `f` to the preimage of its composite with two isomorphisms, which are the
+  -- identity on underlying objects.
+  (forget_app_map_toIsoInserter_preimage
+    ((toIsoInserterObjMkIso E).hom ≫ f ≫ (toIsoInserterObjMkIso E').inv)).trans
+      ((Category.id_comp _).trans (Category.comp_id _))
+
+/-- The unit of `objEquiv` is the identity on underlying objects. -/
+@[simp]
+lemma forget_app_map_objEquiv_unitIso_hom_app (k : (isoInserter.{u', v'} α β).obj X) :
+    ((forget.{u', v'} α β).app X).toFunctor.map ((objEquiv α β X).unitIso.hom.app k) =
+      𝟙 (((forget.{u', v'} α β).app X).toFunctor.obj k) :=
+  -- The component is the preimage of an isomorphism that is the identity on underlying objects.
+  forget_app_map_toIsoInserter_preimage (toIsoInserterObjMkIso ((toIsoInserter α β X).obj k)).inv
+
+/-- The inverse of the unit of `objEquiv` is the identity on underlying objects. -/
+@[simp]
+lemma forget_app_map_objEquiv_unitIso_inv_app (k : (isoInserter.{u', v'} α β).obj X) :
+    ((forget.{u', v'} α β).app X).toFunctor.map ((objEquiv α β X).unitIso.inv.app k) =
+      𝟙 (((forget.{u', v'} α β).app X).toFunctor.obj k) :=
+  -- The component is the preimage of an isomorphism that is the identity on underlying objects.
+  forget_app_map_toIsoInserter_preimage (toIsoInserterObjMkIso ((toIsoInserter α β X).obj k)).hom
+
+/-- The counit of `objEquiv` is the identity on underlying objects. -/
+@[simp]
+lemma objEquiv_counitIso_hom_app_hom_hom
+    (E : Inserter.IsoInserter (α.app X).toFunctor (β.app X).toFunctor) :
+    ((objEquiv.{u', v'} α β X).counitIso.hom.app E).hom.hom = 𝟙 E.obj.obj := (rfl)
+
+/-- The inverse of the counit of `objEquiv` is the identity on underlying objects. -/
+@[simp]
+lemma objEquiv_counitIso_inv_app_hom_hom
+    (E : Inserter.IsoInserter (α.app X).toFunctor (β.app X).toFunctor) :
+    ((objEquiv.{u', v'} α β X).counitIso.inv.app E).hom.hom = 𝟙 E.obj.obj := (rfl)
+
+end objEquiv
 
 section lift
 

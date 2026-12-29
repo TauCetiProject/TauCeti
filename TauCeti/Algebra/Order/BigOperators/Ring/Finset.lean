@@ -92,8 +92,11 @@ weighted Hardy inequality uses this bound.
 `Finset.sum_div_card_mem_Icc` shows that the mean of finitely many numbers in `[0, 1]` lies in
 `[0, 1]`, even when there are none.
 
-`TauCeti.forall_pos_or_exists_eq_zero_of_prod_range_nonneg`: in a linearly ordered semiring, if
-every partial product `∏ k < n, f k` of a sequence is nonnegative, then either every term is
+`TauCeti.pos_of_prod_range_nonneg_of_forall_ne_zero`: if the partial products of a sequence are
+nonnegative up to length `m` and its first `m` terms do not vanish, then these terms are positive.
+
+`TauCeti.forall_pos_or_exists_eq_zero_of_prod_range_nonneg`: if every partial product
+`∏ k < n, f k` of a sequence is nonnegative, then either every term is
 positive or some term vanishes. The first nonpositive term cannot be negative, since the partial
 product before it is positive.
 
@@ -418,21 +421,28 @@ theorem eq_zero_of_sum_mul_self_le {ι R : Type*} [Fintype ι] [Ring R] [LinearO
   exact mul_self_eq_zero.mp ((sum_eq_zero_iff_of_nonneg hnn).mp
     (le_antisymm h (sum_nonneg hnn)) j (mem_erase.mpr ⟨hj, mem_univ j⟩))
 
-/-- If every partial product of a sequence in a linearly ordered semiring is nonnegative, then
-either every term is positive or some term vanishes. -/
-theorem forall_pos_or_exists_eq_zero_of_prod_range_nonneg {R : Type*} [CommSemiring R]
-    [LinearOrder R] [IsStrictOrderedRing R] {f : ℕ → R} (h : ∀ n, 0 ≤ ∏ k ∈ range n, f k) :
+/-- If the partial products of a sequence are nonnegative up to length `m` and no term
+of index less than `m` vanishes, then these terms are positive. -/
+theorem pos_of_prod_range_nonneg_of_forall_ne_zero {R : Type*} [CommMonoidWithZero R]
+    [PartialOrder R] [NoZeroDivisors R] [Nontrivial R] [PosMulReflectLE R]
+    {f : ℕ → R} {m : ℕ} (h : ∀ n ≤ m, 0 ≤ ∏ k ∈ range n, f k)
+    (h₀ : ∀ k < m, f k ≠ 0) {k : ℕ} (hk : k < m) : 0 < f k := by
+  have hp : 0 < ∏ i ∈ range k, f i :=
+    (h k hk.le).lt_of_ne' (prod_ne_zero_iff.2 fun i hi ↦ h₀ i ((mem_range.1 hi).trans hk))
+  have hnext := h (k + 1) hk
+  rw [prod_range_succ, ← mul_zero (∏ i ∈ range k, f i)] at hnext
+  exact (le_of_mul_le_mul_left hnext hp).lt_of_ne' (h₀ k hk)
+
+/-- If every partial product of a sequence is nonnegative, then either every term is positive
+or some term vanishes. -/
+theorem forall_pos_or_exists_eq_zero_of_prod_range_nonneg {R : Type*} [CommMonoidWithZero R]
+    [PartialOrder R] [NoZeroDivisors R] [Nontrivial R] [PosMulReflectLE R]
+    {f : ℕ → R} (h : ∀ n, 0 ≤ ∏ k ∈ range n, f k) :
     (∀ k, 0 < f k) ∨ ∃ k, f k = 0 := by
-  by_contra! H
-  obtain ⟨hex, hne⟩ := H
-  classical
-  let k₀ := Nat.find hex
-  have hk₀ : f k₀ < 0 := (Nat.find_spec hex).lt_of_ne (hne k₀)
-  have hlt : 0 < ∏ j ∈ range k₀, f j := prod_pos fun j hj ↦
-    not_le.1 (Nat.find_min hex (mem_range.1 hj))
-  have := h (k₀ + 1)
-  rw [prod_range_succ] at this
-  exact (mul_neg_of_pos_of_neg hlt hk₀).not_ge this
+  by_cases hex : ∃ k, f k = 0
+  · exact .inr hex
+  · exact .inl fun k ↦ pos_of_prod_range_nonneg_of_forall_ne_zero (fun n _ ↦ h n)
+      (fun j _ hj ↦ hex ⟨j, hj⟩) k.lt_succ_self
 
 /-- Along a sequence in a preordered, not necessarily associative ring with monotone addition
 satisfying `c * f k ≤ f (k + 1)` for `k ∈ Ico M m` (`M ≤ m`),
