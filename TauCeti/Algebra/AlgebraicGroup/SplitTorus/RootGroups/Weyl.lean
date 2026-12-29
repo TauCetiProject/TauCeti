@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Reflection
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
+import TauCeti.LinearAlgebra.RootSystem.Base.Integral
 import TauCeti.RingTheory.Localization.Away.Polynomial
 
 /-!
@@ -35,10 +37,8 @@ for every `a`, not only when `1 - a u⁻¹` is a unit: it is checked after the i
 
 Consequently, over a base with connected spectrum, every reflection of `P` is induced by a rational
 point of the normalizer of `T`, that is, it belongs to the Weyl group `BialgHom.weylGroup` of `T`.
-Over a field and for `G` smooth and connected, if moreover `P` has a base (in particular `P` is
-reduced) and the roots of `P` are the nontrivial weights of `T` on `Lie G`, then the Weyl group of
-`T` is the Weyl group of `P`. Neither the existence of a base nor that the roots of a system of root
-groups are these weights is proved here; both are kept as hypotheses.
+Over a field and for `G` smooth and connected, if moreover `P` is reduced, then the Weyl group of
+`T` is the Weyl group of `P`. It is not proved here that `P` is reduced.
 
 ## Main definitions
 
@@ -60,7 +60,7 @@ groups are these weights is proved here; both are kept as hypotheses.
 * `TauCeti.SplitMaximalTorus.RootGroups.reflection_mem_weylGroup`: the reflections of `P` lie in
   the Weyl group of `T`.
 * `TauCeti.SplitMaximalTorus.RootGroups.weylGroup_eq_map_weylGroup`: the Weyl group of `T` is the
-  Weyl group of `P`.
+  Weyl group of `P`, over a field, for `G` smooth and connected and `P` reduced.
 
 ## References
 
@@ -396,20 +396,21 @@ theorem reflection_mem_weylGroup [ConnectedSpace (PrimeSpectrum R)] (i : ι) :
     ⟨_, D.normalizerCharacterHom_weylElement i 1⟩
 
 /-- **The Weyl group of the torus is the Weyl group of the root datum.** Let `G` be a smooth
-connected affine group over a field with a system of root groups for `T` and `P`. If `P` has a base
-`b` (in particular `P` is reduced) and the roots of `P` are the nontrivial weights of `T` on
-`Lie G`, then the automorphisms of the characters of `T` induced by rational points normalizing `T`
+connected affine group over a field with a system of root groups for `T` and `P`. If `P` is
+reduced, then the automorphisms of the characters of `T` induced by rational points normalizing `T`
 are exactly the elements of the Weyl group of `P`. -/
 theorem weylGroup_eq_map_weylGroup {k : Type u} [Field k] {G : CommHopfAlgCat.{u} k}
     [Algebra.FiniteType k G] [Algebra.Smooth k G] [ConnectedSpace (PrimeSpectrum G)]
     {T : SplitMaximalTorus k G r} {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y}
-    (D : T.RootGroups P) (b : P.Base)
-    (hroots : Derivation.nontrivialAdjointWeights T.coordinateMap.hom =
-      Set.range fun i ↦ Multiplicative.ofAdd (P.root i)) :
+    [P.IsReduced] (D : T.RootGroups P) :
     BialgHom.weylGroup T.coordinateMap.hom T.surjective =
       P.weylGroup.map
-        (MulDistribMulAction.toMulAut P.Aut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))) :=
-  BialgHom.weylGroup_eq_map_weylGroup (M := ULift.{u} (Fin r) →₀ ℤ) b hroots
+        (MulDistribMulAction.toMulAut P.Aut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))) := by
+  have hroots := D.nontrivialAdjointWeights_eq_range_root
+  have := BialgHom.finite_index_of_range_root_subset_nontrivialAdjointWeights hroots.ge
+  have : Module.Finite ℤ Y := .equiv P.flip.toLinearMap.toPerfPair.symm
+  obtain ⟨b⟩ := P.nonempty_base_int
+  exact BialgHom.weylGroup_eq_map_weylGroup (M := ULift.{u} (Fin r) →₀ ℤ) b hroots
     D.reflection_mem_weylGroup
 
 end RootGroups
