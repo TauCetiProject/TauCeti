@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Sobolev.Conformal.Height
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Sobolev
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 
@@ -255,27 +254,6 @@ theorem isCompact_setOf_abs_movingEndsHeight_le (c : ι → ℂ) (r : ℝ) :
 
 /-! ### The area of the bands -/
 
-/-- A set on which `|w - b|² ≤ Q` and `ρ ≤ M` has area at most `π M Q` in the metric `ρ |dw|²`. -/
-private theorem areaMeasure_le_of_forall_norm_sub_sq_le {U S : Set (ℝ × ℝ)} {ρ : ℝ × ℝ → ℝ} {b : ℂ}
-    {Q M A : ℝ} (hQ : 0 ≤ Q) (hM : 0 ≤ M) (hA : M * Q ≤ A)
-    (hS : ∀ z ∈ S, ‖Complex.equivRealProdCLM.symm z - b‖ ^ 2 ≤ Q ∧ ρ z ≤ M) :
-    ConformalSobolev.areaMeasure U ρ S ≤ ENNReal.ofReal A * NNReal.pi := by
-  have hsub : S ⊆ Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall b √Q := fun z hz ↦ by
-    rw [mem_preimage, mem_closedBall_iff_norm]
-    exact Real.le_sqrt_of_sq_le (hS z hz).1
-  rw [ConformalSobolev.areaMeasure_def, withDensity_apply']
-  calc _ ≤ ∫⁻ _ in S, ENNReal.ofReal M ∂volume.restrict U :=
-        setLIntegral_mono measurable_const fun z hz ↦ ENNReal.ofReal_le_ofReal (hS z hz).2
-    _ ≤ ENNReal.ofReal M * volume (Metric.closedBall b √Q) := by
-      rw [setLIntegral_const, ← Complex.measurePreserving_equivRealProdCLM_symm.measure_preimage
-        measurableSet_closedBall.nullMeasurableSet]
-      gcongr
-      exact Measure.restrict_le_self
-    _ = ENNReal.ofReal (M * Q) * NNReal.pi := by
-      rw [Complex.volume_closedBall, ← mul_assoc, ← ENNReal.ofReal_pow (Real.sqrt_nonneg _),
-        ← ENNReal.ofReal_mul hM, Real.sq_sqrt hQ]
-    _ ≤ _ := by gcongr
-
 /-- If `D > 0` is at most `1 + |w|²` and at most every `|w - c i|²`, then the cylindrical weight of
 a sphere with moving input ends is at most `(|ι| + 1) / D`. -/
 private theorem movingEndsWeight_le_card_add_one_div {D : ℝ} (hD : 0 < D)
@@ -414,7 +392,7 @@ theorem areaMeasure_abs_movingEndsHeight_sub_le (c : ι → ℂ) (x : ℝ) :
     {z | ‖Complex.equivRealProdCLM.symm z - b‖ ^ 2 ≤ Q ∧ movingEndsWeight c z ≤ M}
   have hS (b : ℂ) {Q M : ℝ} (hQ : 0 ≤ Q) (hM : 0 ≤ M) (h : M * Q ≤ 256 * N ^ 2 * Real.exp 4) :
       ConformalSobolev.areaMeasure U (movingEndsWeight c) (S b Q M) ≤ A :=
-    areaMeasure_le_of_forall_norm_sub_sq_le hQ hM h fun _ hz ↦ hz
+    ConformalSobolev.areaMeasure_le_of_forall_norm_sub_sq_le hQ hM h fun _ hz ↦ hz
   calc _ ≤ ConformalSobolev.areaMeasure U (movingEndsWeight c)
         (S 0 (G * Y) (N ^ 2 * G / Y) ∪ ⋃ i, (S (c i) (G * Y) (16 * N ^ 2 * G / Y) ∪
           S (c i) (16 * N * G * (1 + ‖c i‖ ^ 2) ^ 2 / Y)

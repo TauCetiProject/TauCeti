@@ -32,6 +32,11 @@ On `W^{1,2}` this is
 index does not depend on the exponent
 (`isFredholm_floerConformalW1pOperator_and_index_eq_of_movingEnds`).
 
+With the complex structure `i`, the same index formula holds on `W^{1,p}` along maps whose loops
+only converge uniformly to the orbits, with slice defects tending uniformly to zero
+(`isFredholm_floerConformalW1pOperator_and_index_eq_sum_of_movingEnds_of_tendsto`), as it does on
+`W^{1,2}` (`isFredholm_floerConformalSobolevOperator_and_index_eq_sum_of_movingEnds_of_tendsto`).
+
 ## References
 
 * D. McDuff and D. Salamon, *J-holomorphic curves and symplectic topology*, 2nd ed., Section 3.1
@@ -181,6 +186,112 @@ theorem isFredholm_floerConformalW1pOperator_and_index_eq_sum_of_movingEnds_of_e
     isFredholm_and_index_eq_sum_orbitConleyZehnderIndex_of_movingEnds_of_endStructure_of_exp ha hsep
       hout hH hHs hX hy hnd hHout hHouts hXout hyout hndout hJ hJt hJe hJec hJout hJoutc hJeq hJoutq
       hJc hu hKs hKt hK hKout hF hFout hκ hux hdux hκout huxout hduxout
+  obtain ⟨hDp, hindp⟩ :=
+    (imInnerSymplecticForm F).isFredholm_floerConformalW1pOperator_and_index_eq_of_movingEnds hM hp
+      hpt hD
+  exact ⟨hDp, by rw [hindp, hind]⟩
+
+/-- **The index formula on spheres with moving input ends on `W^{1,p}`, for ends converging to
+the orbits.** Let `F`, the ends `(c, a)`, the Hamiltonians `H i` and `Hout`, their nondegenerate
+orbits `y i` and `y_∞`, the data `(K_s, K_t)` and the map `u` be as in
+`isFredholm_floerConformalSobolevOperator_and_index_eq_sum_of_movingEnds_of_tendsto`: beyond a
+height `R` of every end the data are cylindrical and `u` solves the Floer equation of
+`(i, K_s, K_t)` there, with loops converging uniformly to the orbits and slice defects tending
+uniformly to zero. Then for `2 ≤ p < ∞` the realization `D_u : W^{1,p}_0(U, F) → Lᵖ(U, F)` of the
+linearized Floer operator of `(K_s, K_t)` with the complex structure `i` along `u`, for the norms of
+the cylindrical metric of `movingEndsWeight c`, is Fredholm of index
+`∑ i, CZ(H i, y i) + CZ(-Hout(-·), y_∞) - (|ι| - 1) n`. -/
+theorem isFredholm_floerConformalW1pOperator_and_index_eq_sum_of_movingEnds_of_tendsto
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 ≤ p) (hpt : p ≠ ∞)
+    (ha : ∀ i, a i ≠ 0) (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
+    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) {H : ι → ℝ → F → ℝ}
+    (hH : ∀ i, Periodic (H i) 1) (hHs : ∀ i, ContDiff ℝ 3 (uncurry (H i))) {Λ : ι → ℝ≥0}
+    (hX : ∀ i, LipschitzWith (Λ i) ((imInnerSymplecticForm F).timeDependentHamiltonianSuspension
+      (H i)))
+    {y : ι → ℝ → F}
+    (hy : ∀ i t, HasDerivAt (y i) ((imInnerSymplecticForm F).hamiltonianVectorField (H i t)
+      (y i t)) t)
+    (hyp : ∀ i, Periodic (y i) 1)
+    (hnd : ∀ i, IsNondegenerateFixedPt 𝓘(ℝ, F)
+      ((imInnerSymplecticForm F).timeDependentHamiltonianFlow (H i) (hX i) 0 1) (y i 0))
+    {Hout : ℝ → F → ℝ} (hHout : Periodic Hout 1) (hHouts : ContDiff ℝ 3 (uncurry Hout))
+    {Λout : ℝ≥0}
+    (hXout : LipschitzWith Λout
+      ((imInnerSymplecticForm F).timeDependentHamiltonianSuspension fun t y ↦ -Hout (-t) y))
+    {yout : ℝ → F}
+    (hyout : ∀ t, HasDerivAt yout
+      ((imInnerSymplecticForm F).hamiltonianVectorField (fun y ↦ -Hout (-t) y) (yout t)) t)
+    (hyoutp : Periodic yout 1)
+    (hndout : IsNondegenerateFixedPt 𝓘(ℝ, F)
+      ((imInnerSymplecticForm F).timeDependentHamiltonianFlow (fun t y ↦ -Hout (-t) y) hXout 0 1)
+        (yout 0))
+    {u : ℝ × ℝ → F} (hu : ContDiffOn ℝ 1 u {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ c i})
+    {R : ℝ} {Ks Kt : ℝ × ℝ → F → ℝ}
+    (hKs : ∀ z : ℝ × ℝ, (∀ i, equivRealProdCLM.symm z ≠ c i) →
+      ContDiffAt ℝ 2 (uncurry Ks) (z, u z))
+    (hKt : ∀ z : ℝ × ℝ, (∀ i, equivRealProdCLM.symm z ≠ c i) →
+      ContDiffAt ℝ 2 (uncurry Kt) (z, u z))
+    (hK : ∀ i (ζ : ℝ × ℝ), R < ζ.1 →
+      Ks (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) = (fun y ↦
+          puncturedSpherePerturbation c a H Hout (equivRealProdCLM.symm
+            (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)) y 1) ∧
+        Kt (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) = fun y ↦
+          puncturedSpherePerturbation c a H Hout (equivRealProdCLM.symm
+            (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)) y I)
+    (hKout : ∀ ζ : ℝ × ℝ, R < ζ.1 →
+      Ks (positiveEndChart inf ζ) = (fun y ↦ puncturedSpherePerturbation c a H Hout
+          (equivRealProdCLM.symm (positiveEndChart inf ζ)) y 1) ∧
+        Kt (positiveEndChart inf ζ) = fun y ↦ puncturedSpherePerturbation c a H Hout
+          (equivRealProdCLM.symm (positiveEndChart inf ζ)) y I)
+    (hF : ∀ i (ζ : ℝ × ℝ), R < ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (AlmostComplexStructure.ofComplexModule F)
+      ((imInnerSymplecticForm F).perturbedFDeriv Ks Kt u
+        (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) : ℝ × ℝ →ₗ[ℝ] F))
+    (hFout : ∀ ζ : ℝ × ℝ, R < ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (AlmostComplexStructure.ofComplexModule F)
+      ((imInnerSymplecticForm F).perturbedFDeriv Ks Kt u (positiveEndChart inf ζ) :
+        ℝ × ℝ →ₗ[ℝ] F))
+    (hux : ∀ i, TendstoUniformlyOn
+      (fun s t ↦ u (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) (s, t))) (y i) atTop
+      (Icc 0 1))
+    (hδ : ∀ i, TendstoUniformlyOn (fun s t ↦ sliceDefect
+      (fun t ↦ (imInnerSymplecticForm F).hamiltonianVectorField (H i t))
+      (u ∘ realChart fun z ↦ c i + a i * zero.cylindricalEndLift z) (s, t)) 0
+      atTop (Icc 0 1))
+    (huxout : TendstoUniformlyOn (fun s t ↦ u (positiveEndChart inf (s, t))) yout atTop
+      (Icc 0 1))
+    (hδout : TendstoUniformlyOn (fun s t ↦ sliceDefect
+      (fun t ↦ (imInnerSymplecticForm F).hamiltonianVectorField fun y ↦ -Hout (-t) y)
+        (u ∘ positiveEndChart inf) (s, t)) 0 atTop (Icc 0 1)) :
+    ((imInnerSymplecticForm F).floerConformalW1pOperator
+      {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ c i} (movingEndsWeight c) p
+      (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+      Ks Kt u).IsFredholm ∧
+    (((imInnerSymplecticForm F).floerConformalW1pOperator
+      {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ c i} (movingEndsWeight c) p
+      (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+      Ks Kt u).index : ℝ) =
+      ∑ i, (imInnerSymplecticForm F).orbitConleyZehnderIndex ((hHs i).of_le (by norm_num))
+          (continuous_iff_continuousAt.2 fun t ↦ (hy i t).continuousAt) +
+        (imInnerSymplecticForm F).orbitConleyZehnderIndex (H := fun t y ↦ -Hout (-t) y)
+          (hHouts.uncurry_neg_comp_neg.of_le (by norm_num))
+          (continuous_iff_continuousAt.2 fun t ↦ (hyout t).continuousAt) -
+        (Fintype.card ι - 1 : ℝ) * Module.finrank ℂ F := by
+  have hyc (i : ι) : Continuous (y i) := continuous_iff_continuousAt.2 fun t ↦ (hy i t).continuousAt
+  have hyoutc : Continuous yout := continuous_iff_continuousAt.2 fun t ↦ (hyout t).continuousAt
+  -- The coefficient field of `D_u` is a Cauchy–Riemann field of the constant structure `i`.
+  have hM := (imInnerSymplecticForm F).isCauchyRiemannField_floerConformalJetCoeff_of_movingEnds hH
+    (fun i ↦ (hHs i).of_le (by norm_num)) hHout (hHouts.of_le (by norm_num)) ha hsep hout
+    (fun i ↦ (hyc i).continuousOn) (Je := fun _ _ _ ↦ AlmostComplexStructure.ofComplexModule F)
+    (fun _ ↦ contDiff_const) hyoutc.continuousOn
+    (Jout := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) contDiff_const (R₁ := R)
+    (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) (fun _ _ _ ↦ rfl) (fun _ _ ↦ rfl) hK
+    hKout (fun _ _ ↦ contDiffAt_const) hKs hKt
+    (fun _ hz ↦ hu.contDiffAt ((isOpen_movingEndsDomain c).mem_nhds hz)) hF hFout hux hδ huxout
+    hδout
+  obtain ⟨hD, hind⟩ :=
+    isFredholm_floerConformalSobolevOperator_and_index_eq_sum_of_movingEnds_of_tendsto ha hsep hout hH hHs hX hy hyp hnd hHout hHouts hXout hyout hyoutp hndout hu hKs hKt hK hKout hF
+    hFout hux hδ huxout hδout
   obtain ⟨hDp, hindp⟩ :=
     (imInnerSymplecticForm F).isFredholm_floerConformalW1pOperator_and_index_eq_of_movingEnds hM hp
       hpt hD

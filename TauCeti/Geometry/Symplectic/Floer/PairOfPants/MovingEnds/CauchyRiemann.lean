@@ -9,14 +9,12 @@ public import TauCeti.Analysis.Sobolev.Conformal.CauchyRiemann.LocalEstimate
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Section
 import TauCeti.Analysis.Calculus.ContDiff.Prod
-import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Sobolev.Conformal.CauchyRiemann.Fredholm
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Height
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Transfer
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.W1p
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 import TauCeti.MeasureTheory.Function.LpSeminorm.AbsolutelyContinuous
-import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
 
 /-!
 # The linearized operator on spheres with moving input ends is a Cauchy–Riemann operator
@@ -30,9 +28,10 @@ with the index of the first, for `2 ≤ p < ∞`.
 
 * **Gradients on the ends.** The conformal factor of the chart of every end, read against `ρ`, is at
   least `π`, so the gradient of a map in the metric is at most the derivative of its reading in the
-  chart (`TauCeti.Floer.norm_fderiv_movingEndChart_le_mul_sqrt_movingEndsWeight`). Hence a map which
-  is `C¹` off the centers and bounded in `C¹` in the charts far out on every end is bounded with
-  bounded gradient in the metric
+  chart
+  (`TauCeti.Floer.norm_fderiv_le_norm_fderiv_comp_movingEndChart_mul_sqrt_movingEndsWeight`).
+  Hence a map which is `C¹` off the centers and bounded in `C¹` in the charts far out on every end
+  is bounded with bounded gradient in the metric
   (`TauCeti.Floer.exists_forall_norm_le_and_norm_fderiv_le_mul_sqrt_movingEndsWeight`).
 * **The Cauchy–Riemann field.** Let the data `(J, K_s, K_t)` be cylindrical far out on the ends, and
   let `u` solve the Floer equation there, with loops converging uniformly and slice defects tending
@@ -70,9 +69,9 @@ variable {ι : Type*} [Fintype ι] {c a : ι → ℂ}
 /-- **The gradient in the metric of a sphere with moving input ends, read in an end chart.** At a
 point `ψ_e(ζ)` of the end `e`, beyond the height `0`, the gradient of a differentiable map `w` is at
 most `√ρ` times the derivative of `w ∘ ψ_e` at `ζ`, for the cylindrical weight `ρ`. -/
-theorem norm_fderiv_movingEndChart_le_mul_sqrt_movingEndsWeight {W : Type*}
-    [NormedAddCommGroup W] [NormedSpace ℝ W] (ha : ∀ i, a i ≠ 0) (e : Option ι) {w : ℝ × ℝ → W}
-    {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) (hw : DifferentiableAt ℝ w (movingEndChart c a e ζ)) :
+theorem norm_fderiv_le_norm_fderiv_comp_movingEndChart_mul_sqrt_movingEndsWeight
+    {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] (ha : ∀ i, a i ≠ 0) (e : Option ι)
+    {w : ℝ × ℝ → W} {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) (hw : DifferentiableAt ℝ w (movingEndChart c a e ζ)) :
     ‖fderiv ℝ w (movingEndChart c a e ζ)‖ ≤
       ‖fderiv ℝ (w ∘ movingEndChart c a e) ζ‖ * √(movingEndsWeight c (movingEndChart c a e ζ)) := by
   -- The chart is that of a conformal band chart whose conformal factor `r √ρ` is at least `π`.
@@ -125,9 +124,10 @@ theorem exists_forall_norm_le_and_norm_fderiv_le_mul_sqrt_movingEndsWeight {W : 
     subst hzζ
     obtain ⟨h₀, h₁⟩ := (hT ζ.1 hζ.1.le).1 e ζ.2 (Ico_subset_Icc_self hζ.2)
     have hBe : B e ≤ B' := hB' ⟨e, rfl⟩
-    refine ⟨h₀.trans hBe, (norm_fderiv_movingEndChart_le_mul_sqrt_movingEndsWeight ha e
-      ((hT T le_rfl).2.trans hζ.1.le) ((hw.contDiffAt (hρ.isOpen.mem_nhds hz)).differentiableAt
-        one_ne_zero)).trans ?_⟩
+    refine ⟨h₀.trans hBe,
+      (norm_fderiv_le_norm_fderiv_comp_movingEndChart_mul_sqrt_movingEndsWeight ha e
+        ((hT T le_rfl).2.trans hζ.1.le) ((hw.contDiffAt (hρ.isOpen.mem_nhds hz)).differentiableAt
+          one_ne_zero)).trans ?_⟩
     gcongr
     exact h₁.trans hBe
   have hmax (h : ‖w z‖ ≤ B' ∧ ‖fderiv ℝ w z‖ ≤ B' * √(movingEndsWeight c z)) :
@@ -153,96 +153,6 @@ namespace TauCeti.SymplecticForm
 open Floer ConformalSobolev
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-
-/-- **The structures along a cylindrical end are bounded in `C¹`.** Let `v` be a map which beyond a
-height `R` is differentiable and solves the Floer equation of `(J_t, 0, H_t)`, for a `C¹` family of
-structures and a jointly `C²` Hamiltonian, with loops converging uniformly on `[0, 1]` and slice
-defects tending uniformly to zero. If `w(s, t) = J_t(v(s, t))` beyond the height `R`, then far out,
-over the band `t ∈ [0, 1]`, `w` is bounded with bounded derivative. -/
-private theorem exists_eventually_norm_le_and_norm_fderiv_le_of_floerOperator_eq_zero
-    (ω : SymplecticForm V) {H : ℝ → V → ℝ} (hH : ContDiff ℝ 2 (uncurry H))
-    {J : ℝ → V → AlmostComplexStructure V}
-    (hJ : ContDiff ℝ 1 fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
-    {v : ℝ × ℝ → V} {x : ℝ → V} (hx : ContinuousOn x (Icc 0 1)) {R : ℝ}
-    (hv : ∀ ζ : ℝ × ℝ, R < ζ.1 → DifferentiableAt ℝ v ζ ∧
-      ω.floerOperator (fun p y ↦ (J p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun p ↦ H p.2) v ζ = 0)
-    (hvx : TendstoUniformlyOn (fun s t ↦ v (s, t)) x atTop (Icc 0 1))
-    (hδ : TendstoUniformlyOn (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (H t)) v
-      (s, t)) 0 atTop (Icc 0 1))
-    {w : ℝ × ℝ → V →L[ℝ] V}
-    (hw : ∀ ζ : ℝ × ℝ, R < ζ.1 → w ζ = (J ζ.2 (v ζ)).toLinearMap.toContinuousLinearMap) :
-    ∃ B, ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖w (s, t)‖ ≤ B ∧ ‖fderiv ℝ w (s, t)‖ ≤ B := by
-  set j : ℝ × V → V →L[ℝ] V := fun p ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap
-  have hX := (ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hH).continuous
-  -- Far out, everything that enters the chain rule is bounded.
-  obtain ⟨B₀, hB₀⟩ := isCompact_Icc.exists_eventually_forall_norm_le_of_tendstoUniformlyOn hx
-    hJ.continuous hvx
-  obtain ⟨B₁, hB₁⟩ := isCompact_Icc.exists_eventually_forall_norm_le_of_tendstoUniformlyOn hx
-    (hJ.continuous_fderiv one_ne_zero) hvx
-  obtain ⟨BX, hBX⟩ := isCompact_Icc.exists_eventually_forall_norm_le_of_tendstoUniformlyOn hx
-    hX hvx
-  obtain ⟨Bδ, hBδ⟩ := isCompact_Icc.exists_eventually_forall_norm_le_of_tendstoUniformlyOn
-    continuousOn_const (g := Prod.snd) continuous_snd hδ
-  refine ⟨max B₀ (B₁ * max 1 (B₀ * Bδ + (Bδ + BX))), ?_⟩
-  filter_upwards [hB₀, hB₁, hBX, hBδ, eventually_gt_atTop R] with s h₀ h₁ hX' hδ' hs t ht
-  obtain ⟨hvd, hfl⟩ := hv (s, t) hs
-  have hj : ‖j (t, v (s, t))‖ ≤ B₀ := h₀ t ht
-  have hδt := hδ' t ht
-  simp only [sliceDefect_def] at hδt
-  rw [hw (s, t) hs]
-  refine ⟨hj.trans (le_max_left _ _), le_trans ?_ (le_max_right _ _)⟩
-  -- `∂t v` is the slice defect plus the Hamiltonian vector field, and `∂s v` is `-J` applied to
-  -- the slice defect.
-  have hdt : ‖fderiv ℝ v (s, t) (0, 1)‖ ≤ Bδ + BX := by
-    rw [← sub_add_cancel (fderiv ℝ v (s, t) (0, 1)) (ω.hamiltonianVectorField (H t) (v (s, t)))]
-    exact norm_add_le_of_le hδt (hX' t ht)
-  have hds : ‖fderiv ℝ v (s, t) (1, 0)‖ ≤ B₀ * Bδ := by
-    rw [floerOperator_def, stdComplexLineReal_eq, stdComplexLineImag_eq,
-      hamiltonianVectorField_const, Pi.zero_apply, sub_zero] at hfl
-    rw [eq_neg_of_add_eq_zero_left hfl, norm_neg]
-    exact ((j (t, v (s, t))).le_opNorm _).trans
-      (mul_le_mul hj hδt (norm_nonneg _) ((norm_nonneg _).trans hj))
-  have hD : ‖fderiv ℝ v (s, t)‖ ≤ B₀ * Bδ + (Bδ + BX) :=
-    (ContinuousLinearMap.opNorm_le_norm_apply_one_zero_add_norm_apply_zero_one _).trans
-      (add_le_add hds hdt)
-  have hcomp : HasFDerivAt (j ∘ fun ζ : ℝ × ℝ ↦ (ζ.2, v ζ))
-      ((fderiv ℝ j (t, v (s, t))).comp ((ContinuousLinearMap.snd ℝ ℝ ℝ).prod (fderiv ℝ v (s, t))))
-      (s, t) :=
-    ((hJ.differentiable one_ne_zero) (t, v (s, t))).hasFDerivAt.comp (s, t)
-      (hasFDerivAt_snd.prodMk hvd.hasFDerivAt)
-  have hwj : w =ᶠ[𝓝 (s, t)] j ∘ fun ζ : ℝ × ℝ ↦ (ζ.2, v ζ) := by
-    filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds hs] with ζ hζ
-    exact hw ζ hζ
-  rw [hwj.fderiv_eq, hcomp.fderiv]
-  refine (ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_mul (h₁ t ht) ?_ (norm_nonneg _)
-    ((norm_nonneg _).trans (h₁ t ht)))
-  exact (ContinuousLinearMap.opNorm_prod _ _).trans_le
-    (max_le_max (ContinuousLinearMap.norm_snd_le ..) hD)
-
-/-- **A solution read in a holomorphic chart.** Let `ψ` be differentiable at `ζ` with
-complex-linear derivative, and let the perturbation, differentiable in the target point, pull back
-at `ζ` to the cylindrical datum `H(t) dt`, with structures `J_e(t)` at `ψ ζ`. If `u` solves the
-Floer equation at `ψ ζ`, then `u ∘ ψ` solves that of `(J_e, 0, H)` at `ζ`. -/
-private theorem floerOperator_comp_eq_zero_of_perturbationPullback (ω : SymplecticForm V)
-    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V}
-    {Ks Kt : ℝ × ℝ → V → ℝ} {H : ℝ → V → ℝ} {u : ℝ × ℝ → V} {ψ : ℝ × ℝ → ℝ × ℝ} {ζ : ℝ × ℝ}
-    (hψ : DifferentiableAt ℝ ψ ζ)
-    (hψJ : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (AlmostComplexStructure.product ℝ) (fderiv ℝ ψ ζ : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ))
-    (hJζ : J (ψ ζ) = Je ζ.2) (hKs : ContDiff ℝ 2 (Ks (ψ ζ))) (hKt : ContDiff ℝ 2 (Kt (ψ ζ)))
-    (hKs₀ : perturbationPullback ψ Ks Kt stdComplexLineReal ζ = 0)
-    (hKtH : perturbationPullback ψ Ks Kt stdComplexLineImag ζ = H ζ.2)
-    (hu : DifferentiableAt ℝ u (ψ ζ))
-    (hF : IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (ψ ζ) (u (ψ ζ)))
-      (ω.perturbedFDeriv Ks Kt u (ψ ζ) : ℝ × ℝ →ₗ[ℝ] V)) :
-    ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-      (fun p ↦ H p.2) (u ∘ ψ) ζ = 0 := by
-  have h := ω.isComplexLinearMap_perturbedFDeriv_perturbationPullback hψ hu
-    (hKs.differentiable two_ne_zero _) (hKt.differentiable two_ne_zero _) hψJ hF
-  rw [hJζ, ω.perturbedFDeriv_congr (Ks' := fun _ _ ↦ 0) (Kt' := fun p ↦ H p.2) (u ∘ ψ) hKs₀
-    hKtH] at h
-  exact (ω.floerOperator_eq_zero_iff (fun p ↦ Je p.2) _ _ _ _).2 h
 
 section MovingEnds
 
@@ -304,14 +214,9 @@ private theorem differentiableAt_and_floerOperator_comp_positiveEndChart_inf_eq_
   obtain ⟨r, -, hψ, hψJ, -, hK', hKs₀, hKtH, -⟩ :=
     exists_det_fderiv_eq_sq_and_perturbationPullback_positiveEndChart_inf (H := H) hHout hHouts
       hout hζ.le
-  have hud : DifferentiableAt ℝ u (positiveEndChart inf ζ) := by
-    refine (hu _ fun i h ↦ ?_).differentiableAt one_ne_zero
-    -- Beyond the height `2` the point lies outside the disc that contains the centers.
-    have h₁ := norm_equivRealProdCLM_symm_positiveEndChart_inf ζ.1 ζ.2
-    have h₂ : Real.exp (2 * π) < Real.exp (2 * π * ζ.1) :=
-      Real.exp_lt_exp.2 (by nlinarith [pi_pos])
-    rw [Prod.mk.eta, h] at h₁
-    linarith [hout i, norm_nonneg (a i)]
+  have hud := (hu _ (equivRealProdCLM_symm_positiveEndChart_inf_ne
+    (fun i ↦ (le_add_of_nonneg_right (by positivity)).trans (hout i))
+    (one_lt_two.trans hζ))).differentiableAt one_ne_zero
   rw [ω.perturbedFDeriv_congr
     (Ks' := fun z y ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) y 1)
     (Kt' := fun z y ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) y

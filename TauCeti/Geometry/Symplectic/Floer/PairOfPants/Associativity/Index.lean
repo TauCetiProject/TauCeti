@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Section
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.ODE.PeriodicOrbitLimit
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.CauchyRiemann
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.ConleyZehnder.W1p
 
 /-!
 # The index along the associativity family
@@ -64,8 +64,8 @@ solutions at nondegenerate orbits do
 The equations of transversality and gluing along the family are solved on `W^{1,p}` with `p > 2`,
 whose sections are continuous. There, for `2 ≤ p < ∞`, the operator is Fredholm with the same index
 (`isFredholm_floerConformalW1pOperator_associativityPerturbation_and_index_eq_sum_of_tendsto`),
-since the index does not depend on the exponent
-(`isFredholm_floerConformalW1pOperator_and_index_eq_of_movingEnds`).
+as a case of the index formula on spheres with moving input ends on `W^{1,p}`
+(`isFredholm_floerConformalW1pOperator_and_index_eq_sum_of_movingEnds_of_tendsto`).
 
 ## References
 
@@ -538,37 +538,21 @@ theorem isFredholm_floerConformalW1pOperator_associativityPerturbation_and_index
   obtain ⟨ha, hsep, hout⟩ :=
     associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L) (by linarith) τ
   have hHs₂ (i : Fin 3) : ContDiff ℝ 2 (uncurry (H i)) := (hHs i).of_le (by norm_num)
-  have hHouts₂ : ContDiff ℝ 2 (uncurry Hout) := hHouts.of_le (by norm_num)
-  have hyc (i : Fin 3) : Continuous (y i) :=
-    continuous_iff_continuousAt.2 fun t ↦ (hy i t).continuousAt
-  have hyoutc : Continuous yout := continuous_iff_continuousAt.2 fun t ↦ (hyout t).continuousAt
   have hK (v : ℂ) {z : ℝ × ℝ} (hz : ∀ i, equivRealProdCLM.symm z ≠
       associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i) :=
-    contDiffAt_uncurry_associativityPerturbation (n := 2) hH hHs₂ hHout hHouts₂ hG hGs hG' hG's hL
-      hz (u z) v
-  -- Beyond the height `max R 1` on every end the family is the datum of the moving input ends, so
-  -- the coefficient field is a Cauchy–Riemann field of the constant structure `i`.
-  have hM := (imInnerSymplecticForm F).isCauchyRiemannField_floerConformalJetCoeff_of_movingEnds hH
-    hHs₂ hHout hHouts₂ ha hsep hout (fun i ↦ (hyc i).continuousOn)
-    (Je := fun _ _ _ ↦ AlmostComplexStructure.ofComplexModule F) (fun _ ↦ contDiff_const)
-    hyoutc.continuousOn (Jout := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F)
-    contDiff_const (R₁ := max R 1) (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F)
-    (fun _ _ _ ↦ rfl) (fun _ _ ↦ rfl)
+    contDiffAt_uncurry_associativityPerturbation (n := 2) hH hHs₂ hHout (hHouts.of_le (by norm_num))
+      hG hGs hG' hG's hL hz (u z) v
+  -- Beyond the height `max R 1` on every end the family is the datum of the moving input ends.
+  have h := isFredholm_floerConformalW1pOperator_and_index_eq_sum_of_movingEnds_of_tendsto hp hpt
+    ha hsep hout hH hHs hX hy hyp hnd hHout hHouts hXout hyout hyoutp hndout hu (R := max R 1)
+    (fun _ hz ↦ hK 1 hz) (fun _ hz ↦ hK I hz)
     (fun i _ hζ ↦ associativityPerturbation_realChart_apply_one_eq_and_apply_I_eq (by linarith) hH
       i (by linarith [le_max_right R 1]))
     (fun _ hζ ↦ associativityPerturbation_positiveEndChart_inf_apply_one_eq_and_apply_I_eq
       (by linarith) hHout (by linarith [le_max_right R 1]))
-    (fun _ _ ↦ contDiffAt_const) (fun _ hz ↦ hK 1 hz) (fun _ hz ↦ hK I hz)
-    (fun _ hz ↦ hu.contDiffAt ((isOpen_movingEndsDomain _).mem_nhds hz))
     (fun i ζ hζ ↦ hF i ζ ((le_max_left R 1).trans_lt hζ))
     (fun ζ hζ ↦ hFout ζ ((le_max_left R 1).trans_lt hζ)) hux hδ huxout hδout
-  obtain ⟨hD, hind⟩ :=
-    isFredholm_floerConformalSobolevOperator_associativityPerturbation_and_index_eq_sum_of_tendsto
-      hH hHs hX hy hyp hnd hHout hHouts hXout hyout hyoutp hndout hG hGs hG' hG's hL τ hu hF hFout
-      hux hδ huxout hδout
-  obtain ⟨hDp, hindp⟩ :=
-    (imInnerSymplecticForm F).isFredholm_floerConformalW1pOperator_and_index_eq_of_movingEnds hM hp
-      hpt hD
-  exact ⟨hDp, by rw [hindp, hind]⟩
+  rw [Fintype.card_fin] at h
+  exact ⟨h.1, h.2.trans (by norm_num)⟩
 
 end TauCeti.SymplecticForm

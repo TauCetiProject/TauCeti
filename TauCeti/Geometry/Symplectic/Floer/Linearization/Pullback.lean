@@ -418,6 +418,29 @@ theorem floerOperator_perturbationPullback_eq_zero_iff (ω : SymplecticForm V)
   exact (J (φ w) (u (φ w))).smul_sub_smul_apply_eq_zero_iff
     (hφJ.sq_add_sq_ne_zero (ContinuousLinearMap.coe_injective.ne hφ₀))
 
+/-- **A solution read in a holomorphic chart.** Let `ψ` be differentiable at `ζ` with
+complex-linear derivative, and let the perturbation, differentiable in the target point, pull back
+at `ζ` to the cylindrical datum `H(t) dt`, with structures `J_e(t)` at `ψ ζ`. If `u` solves the
+Floer equation at `ψ ζ`, then `u ∘ ψ` solves that of `(J_e, 0, H)` at `ζ`. -/
+theorem floerOperator_comp_eq_zero_of_perturbationPullback (ω : SymplecticForm V)
+    {Je : ℝ → V → AlmostComplexStructure V} {H : ℝ → V → ℝ} {ψ : ℝ × ℝ → ℝ × ℝ} {ζ : ℝ × ℝ}
+    (hψ : DifferentiableAt ℝ ψ ζ)
+    (hψJ : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (AlmostComplexStructure.product ℝ) (fderiv ℝ ψ ζ : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ))
+    (hJζ : J (ψ ζ) = Je ζ.2) (hKs : ContDiff ℝ 2 (Ks (ψ ζ))) (hKt : ContDiff ℝ 2 (Kt (ψ ζ)))
+    (hKs₀ : perturbationPullback ψ Ks Kt stdComplexLineReal ζ = 0)
+    (hKtH : perturbationPullback ψ Ks Kt stdComplexLineImag ζ = H ζ.2)
+    (hu : DifferentiableAt ℝ u (ψ ζ))
+    (hF : IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (ψ ζ) (u (ψ ζ)))
+      (ω.perturbedFDeriv Ks Kt u (ψ ζ) : ℝ × ℝ →ₗ[ℝ] V)) :
+    ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+      (fun p ↦ H p.2) (u ∘ ψ) ζ = 0 := by
+  have h := ω.isComplexLinearMap_perturbedFDeriv_perturbationPullback hψ hu
+    (hKs.differentiable two_ne_zero _) (hKt.differentiable two_ne_zero _) hψJ hF
+  rw [hJζ, ω.perturbedFDeriv_congr (Ks' := fun _ _ ↦ 0) (Kt' := fun p ↦ H p.2) (u ∘ ψ) hKs₀
+    hKtH] at h
+  exact (ω.floerOperator_eq_zero_iff (fun p ↦ Je p.2) _ _ _ _).2 h
+
 /-- **Holomorphic changes of coordinates multiply the linearized Floer operator by `a - b J`.** Let
 `dφ_w` be complex linear, with `(a, b) = dφ_w (1, 0)`, and let `u` solve the Floer equation at
 `φ w`. The linearized Floer operator along `u ∘ φ` for the pulled-back datum `φ^*K` and the
