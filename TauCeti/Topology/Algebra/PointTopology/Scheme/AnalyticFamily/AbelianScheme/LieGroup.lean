@@ -151,13 +151,24 @@ noncomputable def analyticHomEquiv :
           LinearEquiv.symm_apply_apply,
           toAbelianVarietyTangentSpaceEquiv_mem_tangentPeriodLattice_iff]
 
+/-- The linear map `T₀A → T₀B` of a holomorphic homomorphism `γ` is its linear lift to the
+uniformising spaces, under the identifications of these spaces with `T₀A` and `T₀B`. -/
+theorem coe_analyticHomEquiv_apply (γ : AnalyticHom A B) (v : A.toAbelianVariety.TangentSpace) :
+    (analyticHomEquiv γ).val v =
+      toAbelianVarietyTangentSpaceEquiv B.isUniformization_uniformization
+        (A.isUniformization_uniformization.analyticLift B.isUniformization_uniformization γ
+          ((toAbelianVarietyTangentSpaceEquiv A.isUniformization_uniformization).symm v)) := by
+  simp only [analyticHomEquiv, Equiv.trans_apply, Equiv.subtypeEquiv_apply,
+    LinearEquiv.coe_toEquiv, LinearEquiv.arrowCongr_apply,
+    IsUniformization.coe_analyticHomEquiv_apply]
+
 /-- The linear map `F` of a holomorphic homomorphism `γ` satisfies `exp (F v) = γ (exp v)`. -/
 @[simp]
 theorem tangentExp_analyticHomEquiv (γ : AnalyticHom A B) (v : A.toAbelianVariety.TangentSpace) :
     B.tangentExp ((analyticHomEquiv γ).val v) = .ofMul (γ (A.tangentExp v).toMul) := by
   obtain ⟨v, rfl⟩ :=
     (toAbelianVarietyTangentSpaceEquiv A.isUniformization_uniformization).surjective v
-  simp [analyticHomEquiv]
+  simp [coe_analyticHomEquiv_apply]
 
 /-- The linear map of a holomorphic homomorphism `γ` is the only one with
 `exp (F v) = γ (exp v)`. -/
@@ -217,7 +228,7 @@ theorem analyticHomEquiv_manifoldTangentSpaceEquiv (γ : AnalyticHom A B)
   have hB := B.isUniformization_uniformization
   obtain ⟨v, rfl⟩ := (hA.tangentEquiv _).surjective w
   rw [← hA.tangentEquiv_analyticLift hB, manifoldTangentSpaceEquiv_tangentEquiv,
-    manifoldTangentSpaceEquiv_tangentEquiv]
-  simp [analyticHomEquiv]
+    manifoldTangentSpaceEquiv_tangentEquiv, coe_analyticHomEquiv_apply,
+    LinearEquiv.symm_apply_apply]
 
 end TauCeti.AlgebraicGeometry.AbelianScheme
