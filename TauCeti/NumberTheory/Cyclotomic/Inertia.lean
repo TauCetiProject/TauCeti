@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
 public import TauCeti.RingTheory.Valuation.Ramification.TameGenerator.Basic
 
 import TauCeti.Data.ZMod.Pow
-import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
+import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Inertia.Subgroup
 import TauCeti.RingTheory.Valuation.ResidueCharacteristic
 
 /-!

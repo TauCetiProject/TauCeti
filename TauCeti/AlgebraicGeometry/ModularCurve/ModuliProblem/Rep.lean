@@ -49,6 +49,8 @@ constructions below are compared through this description.
   induced by a morphism of moduli problems.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.homOfRep`: the morphism of moduli problems
   given by a compatible family of morphisms of representing schemes.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.classifyingPoint`: the point of a representing
+  scheme classifying a level structure, the morphism of bases of `classify`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.schemeAction`: the action on a representing
   scheme induced by an action on the moduli problem.
 
@@ -402,6 +404,93 @@ induces. -/
 theorem homOfRep_mapRep (φ : P ⟶ P') :
     homOfRep D D' (mapRep D D' φ) (fun _ _ f ↦ repBaseChange_mapRep_left φ f) = φ :=
   hom_ext_mapRep (D := D) (D' := D') fun X ↦ mapRep_homOfRep _ _ X
+
+/-! ### Classifying points -/
+
+/-- The **classifying point** of a `𝒫`-structure `α` on `Z` along an arrow `g : Z ⟶ X`: the point of
+the representing scheme `𝒫_{E/S}` over `X = (E/S)`, with values in the base of `Z`, which underlies
+the arrow `classify g α`. -/
+noncomputable def classifyingPoint (D : P.RelRepData) (g : Z ⟶ X) (α : P.obj (op Z)) :
+    Z.base ⟶ (D.rep X).left :=
+  (D.classify g α).base
+
+variable (D)
+
+/-- The classifying point is the morphism of bases of the classifying arrow. -/
+@[simp]
+theorem classify_base (g : Z ⟶ X) (α : P.obj (op Z)) :
+    (D.classify g α).base = D.classifyingPoint g α :=
+  (rfl)
+
+/-- The classifying point along `g` lies over the morphism of bases of `g`. -/
+@[reassoc (attr := simp)]
+theorem classifyingPoint_comp_hom (g : Z ⟶ X) (α : P.obj (op Z)) :
+    D.classifyingPoint g α ≫ (D.rep X).hom = g.base := by
+  have h := congrArg EllObj.Hom.base (D.classify_comp_baseChangeFunctorHom g α)
+  rw [EllObj.comp_base, EllObj.baseChangeFunctorHom_base] at h
+  -- the base of `X.baseChangeFunctor.obj T` is `T.left` by definition of `baseChangeFunctor`
+  exact h
+
+/-- Classifying points are natural in the curve: the pull-back of `α` along `k` is classified by the
+morphism of bases of `k` followed by the classifying point of `α`. -/
+@[simp]
+theorem classifyingPoint_comp {W : EllObj B} (k : W ⟶ Z) (g : Z ⟶ X) (α : P.obj (op Z)) :
+    D.classifyingPoint (k ≫ g) (P.map k.op α) = k.base ≫ D.classifyingPoint g α := by
+  rw [← classify_base, ← comp_classify, EllObj.comp_base, classify_base]
+  -- the base of `X.baseChangeFunctor.obj T` is `T.left` by definition of `baseChangeFunctor`
+  rfl
+
+/-- The classifying point along `g ≫ f` is the image of the classifying point along `g` under the
+morphism of representing schemes induced by `f`. -/
+@[reassoc (attr := simp)]
+theorem classifyingPoint_comp_repBaseChange (g : Z ⟶ X) (α : P.obj (op Z)) (f : X ⟶ Y) :
+    D.classifyingPoint g α ≫ D.repBaseChange f = D.classifyingPoint (g ≫ f) α := by
+  rw [← classify_base, ← classify_base, ← classify_comp_universalMap, EllObj.comp_base,
+    repBaseChange_eq_universalMap_base]
+  -- the base of `X.baseChangeFunctor.obj T` is `T.left` by definition of `baseChangeFunctor`
+  rfl
+
+/-- The universal structure is classified by the identity. -/
+@[simp]
+theorem classifyingPoint_universal (X : EllObj B) :
+    D.classifyingPoint (X.baseChangeFunctorHom (D.rep X)) (D.universal X) = 𝟙 (D.rep X).left := by
+  rw [← classify_base, show D.classify _ (D.universal X) = 𝟙 _ from
+    D.hom_ext_universal (by simp) (by simp)]
+  -- the base of `X.baseChangeFunctor.obj T` is `T.left` by definition of `baseChangeFunctor`
+  exact EllObj.id_base _
+
+/-- The point of `𝒫_{E/S}` corresponding to a structure under `representableBy` is its classifying
+point. -/
+@[simp]
+theorem classifyingPoint_homEquiv {T : Over X.base} (t : T ⟶ D.rep X) :
+    D.classifyingPoint (X.baseChangeFunctorHom T) ((D.representableBy X).homEquiv t) = t.left := by
+  rw [← map_baseChangeFunctor_map_universal, ← EllObj.baseChangeFunctor_map_baseChangeFunctorHom t,
+    classifyingPoint_comp, classifyingPoint_universal, EllObj.baseChangeFunctor_map_base]
+  -- the base of `X.baseChangeFunctor.obj T` is `T.left` by definition of `baseChangeFunctor`
+  exact Category.comp_id _
+
+/-- A structure is determined by its classifying point along an arrow. -/
+@[simp]
+theorem classifyingPoint_inj (g : Z ⟶ X) {α β : P.obj (op Z)} :
+    D.classifyingPoint g α = D.classifyingPoint g β ↔ α = β := by
+  refine ⟨fun h ↦ ?_, congrArg _⟩
+  have : D.classify g α = D.classify g β :=
+    EllObj.hom_ext_of_comp (X.baseChangeFunctorHom _) (by simp)
+      ((D.classify_base g α).trans (h.trans (D.classify_base g β).symm))
+  rw [← D.map_classify_universal g α, this, map_classify_universal]
+
+/-- The morphism of representing schemes induced by `φ` sends the classifying point of `α` to the
+classifying point of `φ α`. -/
+@[reassoc (attr := simp)]
+theorem classifyingPoint_comp_mapRep_left (D' : P'.RelRepData) (φ : P ⟶ P') (g : Z ⟶ X)
+    (α : P.obj (op Z)) :
+    D.classifyingPoint g α ≫ (mapRep D D' φ X).left = D'.classifyingPoint g (φ.app _ α) := by
+  rw [← classify_base, ← classify_base, ← classify_comp_baseChangeFunctor_map_mapRep (D := D),
+    EllObj.comp_base, EllObj.baseChangeFunctor_map_base]
+  -- the base of `X.baseChangeFunctor.obj T` is `T.left` by definition of `baseChangeFunctor`
+  rfl
+
+variable {D}
 
 /-! ### Actions -/
 

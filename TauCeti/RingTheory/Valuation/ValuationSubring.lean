@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.Algebra.Ring.Action.Invariant
 public import Mathlib.GroupTheory.Index
+public import Mathlib.RingTheory.EssentialFiniteness
 public import Mathlib.RingTheory.Invariant.Defs
 public import Mathlib.RingTheory.Valuation.Extension
 public import Mathlib.RingTheory.Valuation.ValuationSubring
@@ -132,6 +133,9 @@ The units of the value group are divisible as soon as, for every prime `ℓ`, ev
   element algebraic over it.
 * `ValuationSubring.eq_top_of_forall_algebraMap_mem`: for `L` algebraic over `k`, a valuation
   subring containing `k` is all of `L`.
+* `ValuationSubring.exists_fg_subalgebra_isFractionRing`: if `L` is finitely generated as a field
+  over `R`, then a valuation subring of `L` containing `R` contains a finitely generated
+  `R`-subalgebra with fraction field `L`, which can be chosen to contain a given finite subset.
 * `ValuationSubring.valuation_algebraMap_integralClosure_le_one`: the valuation of a
   valuation subring is at most `1` on the image of the integral closure of a ring integral
   over `ℤ`.
@@ -698,6 +702,44 @@ theorem eq_top_of_forall_algebraMap_mem {k : Type*} [Field k] [Algebra k L]
     [Algebra.IsAlgebraic k L] (A : ValuationSubring L) (hk : ∀ c : k, algebraMap k L c ∈ A) :
     A = ⊤ :=
   _root_.eq_top_iff.2 fun x _ ↦ A.mem_of_isAlgebraic hk (Algebra.IsAlgebraic.isAlgebraic x)
+
+/-- **A finitely generated model inside a valuation subring.** Let `L` be a field that is finitely
+generated as a field over `R`, let `V` be a valuation subring of `L` containing the image of `R`,
+and let `t` be a finite subset of `V`. There is a finitely generated `R`-subalgebra `T` of `L` that
+is contained in `V`, contains `t`, and has fraction field `L`. -/
+theorem exists_fg_subalgebra_isFractionRing {R : Type*} [CommRing R] [Algebra R L]
+    [Algebra.EssFiniteType R L] (V : ValuationSubring L) (hV : ∀ r, algebraMap R L r ∈ V)
+    (t : Finset L) (ht : ∀ z ∈ t, z ∈ V) :
+    ∃ T : Subalgebra R L, T.FG ∧ (∀ z ∈ T, z ∈ V) ∧ (t : Set L) ⊆ T ∧ IsFractionRing T L := by
+  obtain ⟨σ, hσ⟩ := (Algebra.essFiniteType_iff R L).mp ‹_›
+  classical
+  let g (s : L) : L := if s ∈ V then s else s⁻¹
+  let T := Algebra.adjoin R ((t ∪ σ.image g : Finset L) : Set L)
+  refine ⟨T, ⟨_, rfl⟩, fun z hz ↦ ?_, fun z hz ↦ Algebra.subset_adjoin (by simp_all), ?_⟩
+  · refine Algebra.adjoin_induction (p := fun z _ ↦ z ∈ V) (fun z hz ↦ ?_) hV
+      (fun _ _ _ _ ↦ V.add_mem _ _) (fun _ _ _ _ ↦ V.mul_mem _ _) hz
+    obtain hz | hz := Finset.mem_union.mp hz
+    · exact ht z hz
+    obtain ⟨s, -, rfl⟩ := Finset.mem_image.mp hz
+    by_cases hs : s ∈ V
+    · simp [g, hs]
+    · simpa [g, hs] using (V.mem_or_inv_mem s).resolve_left hs
+  -- The fractions of elements of `T` form a subfield containing `σ`, hence `R[σ]`, hence `L`.
+  let F := Subfield.closure (T : Set L)
+  have hF : ∀ z ∈ Algebra.adjoin R (σ : Set L), z ∈ F := fun z hz ↦ by
+    refine Algebra.adjoin_induction (p := fun z _ ↦ z ∈ F) (fun s hs ↦ ?_)
+      (fun r ↦ Subfield.subset_closure (T.algebraMap_mem r))
+      (fun _ _ _ _ ↦ F.add_mem) (fun _ _ _ _ ↦ F.mul_mem) hz
+    have hgs : g s ∈ F := Subfield.subset_closure
+      (Algebra.subset_adjoin (Finset.mem_union_right _ (Finset.mem_image_of_mem g hs)))
+    by_cases h : s ∈ V <;> simpa [g, h] using hgs
+  refine .of_field T L fun z ↦ ?_
+  obtain ⟨b, hb, hbu, hzb⟩ := hσ z
+  have hz : z ∈ F := by simpa [hbu.ne_zero] using F.div_mem (hF _ hzb) (hF _ hb)
+  have hT : Subring.closure (T : Set L) = T.toSubring := T.toSubring.closure_eq
+  obtain ⟨c, hc, d, hd, rfl⟩ := Subfield.mem_closure_iff.mp hz
+  rw [hT] at hc hd
+  exact ⟨⟨c, hc⟩, ⟨d, hd⟩, rfl⟩
 
 /-- The valuation of a valuation subring of `L` is at most `1` on the image of the integral
 closure in `L` of a ring `R` integral over `ℤ` (such as `ℤ` itself or the ring of integers of a

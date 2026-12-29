@@ -40,6 +40,9 @@ list, as happens to the coefficient ring of a grid complex when a grid diagram i
   singled-out variable goes to the polynomial variable, and the others are constants.
 * `MvPolynomial.finSuccEquiv'_symm_apply`: the inverse renames the coefficients along
   `p.succAbove` and evaluates the polynomial variable at `X p`.
+* `MvPolynomial.finSuccEquiv'_symm_monomial`, `MvPolynomial.optionEquivLeft_symm_monomial`: the
+  inverses take the monomial `c Xᵏ` to the renaming of `c` times the `k`-th power of the singled-out
+  variable.
 * `MvPolynomial.polynomial_eval_finSuccEquiv'`: evaluating the polynomial variable at `a`
   substitutes `a` for `X p`.
 * `MvPolynomial.finSuccEquiv'_zero`: for `p = 0` this is Mathlib's `MvPolynomial.finSuccEquiv`.
@@ -120,6 +123,12 @@ noncomputable def finSuccEquiv' (p : Fin (n + 1)) :
 
 variable {R}
 
+/-- `finSuccEquiv' R p` moves the variable `X p` to `X none` and then singles out `X none`. -/
+theorem finSuccEquiv'_def (p : Fin (n + 1)) :
+    finSuccEquiv' R p =
+      (renameEquiv R (_root_.finSuccEquiv' p)).trans (optionEquivLeft R (Fin n)) :=
+  (rfl)
+
 /-- The singled-out variable becomes the polynomial variable. -/
 @[simp]
 theorem finSuccEquiv'_X_self (p : Fin (n + 1)) : finSuccEquiv' R p (X p) = Polynomial.X := by
@@ -157,6 +166,14 @@ theorem finSuccEquiv'_symm_X (p : Fin (n + 1)) :
 theorem finSuccEquiv'_symm_C (p : Fin (n + 1)) (f : MvPolynomial (Fin n) R) :
     (finSuccEquiv' R p).symm (Polynomial.C f) = rename p.succAbove f :=
   (finSuccEquiv' R p).symm_apply_eq.mpr (finSuccEquiv'_rename_succAbove p f).symm
+
+/-- The monomial `c Xᵏ` comes from the product of `c`, a polynomial in the other variables, and the
+`k`-th power of the singled-out variable. -/
+@[simp]
+theorem finSuccEquiv'_symm_monomial (p : Fin (n + 1)) (k : ℕ) (c : MvPolynomial (Fin n) R) :
+    (finSuccEquiv' R p).symm (Polynomial.monomial k c) = rename p.succAbove c * X p ^ k := by
+  rw [← Polynomial.C_mul_X_pow_eq_monomial, map_mul, map_pow, finSuccEquiv'_symm_C,
+    finSuccEquiv'_symm_X]
 
 /-- The inverse of `finSuccEquiv' R p` renames the coefficients along `p.succAbove` and then
 evaluates the polynomial variable at `X p`. -/
@@ -199,9 +216,8 @@ theorem eq_sum_rename_succ_mul_X_zero_pow {m N : ℕ} (p : MvPolynomial (Fin (m 
   conv_lhs => rw [(finSuccEquiv R m p).as_sum_range' (N + 1)
     (by rw [natDegree_finSuccEquiv]; omega)]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  -- A polynomial in the variables `X_{j+1}` is a constant in `X₀`.
-  rw [map_mul, map_pow, ← finSuccEquiv'_zero, ← Fin.succAbove_zero, finSuccEquiv'_rename_succAbove,
-    finSuccEquiv'_zero, finSuccEquiv_X_zero, Polynomial.C_mul_X_pow_eq_monomial]
+  rw [← finSuccEquiv'_zero, ← Fin.succAbove_zero, ← finSuccEquiv'_symm_monomial,
+    AlgEquiv.apply_symm_apply]
 
 /-- Singling out a variable takes its partial derivative to the univariate derivative. -/
 @[simp]
@@ -376,6 +392,14 @@ theorem optionEquivLeft_rename_some {σ : Type*} (e : MvPolynomial σ R) :
   | C r => simp
   | add p q hp hq => simp [hp, hq]
   | mul_X p i hp => simp [hp]
+
+/-- The monomial `c Xᵏ` comes from the product of `c`, a polynomial in the variables `some j`, and
+the `k`-th power of `X none`. -/
+@[simp]
+theorem optionEquivLeft_symm_monomial {σ : Type*} (k : ℕ) (c : MvPolynomial σ R) :
+    (optionEquivLeft R σ).symm (Polynomial.monomial k c) = rename some c * X none ^ k := by
+  rw [AlgEquiv.symm_apply_eq, map_mul, map_pow, optionEquivLeft_rename_some,
+    optionEquivLeft_X_none, Polynomial.C_mul_X_pow_eq_monomial]
 
 /-- Singling out the variable `none`, the polynomial `X none ^ N - c` becomes `X ^ N - c`. -/
 theorem optionEquivLeft_X_none_pow_sub_C {R σ : Type*} [CommRing R] (N : ℕ) (c : R) :

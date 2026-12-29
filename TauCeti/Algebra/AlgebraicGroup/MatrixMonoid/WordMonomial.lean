@@ -31,6 +31,8 @@ which the Schur algebra acts on tensor space in the word basis.
   letter-pair counts exactly when they differ by a simultaneous place permutation.
 * `TauCeti.MatrixMonoid.homogeneousWordMonomial`: the word monomial in the degree-`n`
   coordinate coalgebra.
+* `TauCeti.MatrixMonoid.homogeneousWordMonomial_comp_perm`: it is unchanged by a simultaneous
+  place permutation of the two words.
 * `TauCeti.MatrixMonoid.comul_homogeneousWordMonomial` and
   `TauCeti.MatrixMonoid.counit_homogeneousWordMonomial`: its comultiplication and counit.
 * `TauCeti.SchurAlgebra.mul_apply_homogeneousWordMonomial`: convolution evaluated on word
@@ -92,8 +94,8 @@ theorem wordPairCount_eq_wordPairCount_iff {I J I' J' : Fin n → ι} :
     wordPairCount I J = wordPairCount I' J' ↔
       ∃ σ : Equiv.Perm (Fin n), I ∘ σ = I' ∧ J ∘ σ = J' := by
   rw [wordPairCount, wordPairCount,
-    Sym.sum_single_eq_sum_single_iff (f := fun t ↦ (I t, J t)) (g := fun t ↦ (I' t, J' t)),
-    Sym.ofFn_eq_ofFn_iff]
+    Sym.sum_single_eq_sum_single_iff_exists_perm (f := fun t ↦ (I t, J t))
+      (g := fun t ↦ (I' t, J' t))]
   simp only [funext_iff, Function.comp_apply, Prod.ext_iff, forall_and]
 
 end WordPairCount
@@ -128,6 +130,13 @@ theorem homogeneousWordMonomial_eq_of_wordPairCount_eq {I J I' J' : Fin n → ι
     (h : wordPairCount I J = wordPairCount I' J') :
     homogeneousWordMonomial R ι I J = homogeneousWordMonomial R ι I' J' := by
   simp only [homogeneousWordMonomial, h]
+
+/-- Permuting the places of both words simultaneously does not change the word monomial. -/
+@[simp]
+theorem homogeneousWordMonomial_comp_perm (I J : Fin n → ι) (σ : Equiv.Perm (Fin n)) :
+    homogeneousWordMonomial R ι (I ∘ σ) (J ∘ σ) = homogeneousWordMonomial R ι I J :=
+  homogeneousWordMonomial_eq_of_wordPairCount_eq R ι
+    (wordPairCount_eq_wordPairCount_iff.2 ⟨σ, rfl, rfl⟩).symm
 
 /-- Every monomial basis vector of the degree-`n` coordinate coalgebra is a word monomial. -/
 theorem exists_homogeneousWordMonomial_eq (s : {s : (ι × ι) →₀ ℕ // s.degree = n}) :

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.Two.Transversal
+import TauCeti.Data.Nat.Bit.Pack
 import TauCeti.Data.Nat.Bitwise
 import TauCeti.GroupTheory.GroupAction.Closure
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Chain
@@ -348,9 +349,7 @@ private noncomputable def aPos (k : ℕ) : ℕ :=
 /-- The row of `891` fields of width `13` whose entries are the images under `aPos` of the
 entries of the row `r` moved on by `i` positions. -/
 private noncomputable def hopRow (i r : ℕ) : ℕ :=
-  Nat.rec (motive := fun _ ↦ ℕ) 0
-    (fun j acc ↦
-      Nat.lor acc (Nat.shiftLeft (aPos (Nat.add (Nat.readField 13 r j) i)) (Nat.mul 13 j))) 891
+  Nat.packRow 13 (fun j ↦ aPos (Nat.add (Nat.readField 13 r j) i)) 891
 
 /-- The rows of the labels `0, 23, …, 2277`, as `100` fields of width `11583`: the row of the
 label `0` is `rowZero`, and the row of the label `23 * (c + 1)` is computed from the row of the
@@ -454,8 +453,7 @@ private noncomputable def labelCheck (x : ℕ) : Bool :=
 /-- The first positions of the labels, as a bit mask: the bits `46 * c + i` with `c < 100` and
 `i < 23`. -/
 private noncomputable def firstMask : ℕ :=
-  Nat.rec (motive := fun _ ↦ ℕ) 0
-    (fun c acc ↦ Nat.lor acc (Nat.shiftLeft 8388607 (Nat.mul 46 c))) 100
+  Nat.packRow 46 (fun _ ↦ 8388607) 100
 
 /-- The check that the entries of the row of the label `23 * c` are first positions of labels:
 bit `0` of the conjunction of `firstMask` shifted down by each of the entries is set. -/
@@ -589,13 +587,14 @@ private theorem sum_range_eq_sum_label (F : ℕ → ℕ) :
 /-- The bits of `firstMask` are first positions of labels. -/
 private theorem lt_of_testBit_firstMask {m : ℕ} (h : firstMask.testBit m = true) :
     m < 4600 ∧ m % 46 < 23 := by
-  rw [firstMask, Nat.testBit_rec_lor] at h
-  obtain h | ⟨c, hc, h⟩ := h
-  · simp at h
-  · rw [Nat.shiftLeft_eq', Nat.mul_eq, Nat.testBit_shiftLeft,
-      show (8388607 : ℕ) = 2 ^ 23 - 1 from rfl, Nat.testBit_two_pow_sub_one] at h
-    simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+  -- bit `m` is bit `m % 46` of field `m / 46`
+  have hm := Nat.testBit_bitField 46 firstMask (m / 46) (m % 46)
+  rw [Nat.div_add_mod, h, firstMask, Nat.bitField_packRow (fun _ _ ↦ by norm_num)] at hm
+  split_ifs at hm with hc
+  · rw [show (8388607 : ℕ) = 2 ^ 23 - 1 from rfl, Nat.testBit_two_pow_sub_one] at hm
+    simp only [Bool.and_true, decide_eq_decide] at hm
     omega
+  · simp [Nat.mod_lt] at hm
 
 /-- The entries of the rows are first positions of labels. -/
 private theorem readField_row_lt {c j : ℕ} (hc : c < 100) (hj : j < 891) :

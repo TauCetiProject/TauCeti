@@ -44,6 +44,9 @@ Bernstein coefficients exist and are unique.
 * `Polynomial.intervalSignVariations_eq_signVariations_of_eq_sum`: over an ordered field and for
   `a ≠ b`, the Descartes bound `Polynomial.intervalSignVariations f a b` is the number of sign
   variations of the Bernstein coefficients of `f` of degree `natDegree f` on `[a, b]`.
+* `TauCeti.Polynomial.countP_roots_sum_bernsteinBasis_le`: over an ordered field, a polynomial with
+  Bernstein coefficients `c₀, …, cₙ` of any degree `n` on `[a, b]` has at most as many roots in
+  `(a, b)`, counted with multiplicity in `Polynomial.roots`, as `c₀, …, cₙ` has sign variations.
 
 ## References
 
@@ -151,6 +154,8 @@ theorem homogSubst_sum_bernsteinBasis {ι : Type*} (s : Finset ι) (n : ℕ) {a 
       ∑ k ∈ s, C (c k * n.choose (e k)) * X ^ e k := by
   simp [homogSubst_bernsteinBasis n hab, mul_assoc]
 
+section CharZero
+
 variable [CharZero K]
 
 /-- **Bernstein coefficients.** In characteristic zero and for `a ≠ b`, every polynomial of degree
@@ -189,6 +194,43 @@ theorem existsUnique_eq_sum_bernsteinBasis {a b : K} (hab : a ≠ b) (n : ℕ) {
   · funext j
     rw [eq_div_iff (hchoose j), ← hcoeff c j, ← hc]
 
+end CharZero
+
+variable [LinearOrder K] [IsStrictOrderedRing K]
+
+/-- For `a ≠ b`, the substitution of degree `n` along `!![b, a; 1, 1]` sends `∑ᵢ cᵢ` times the
+Bernstein polynomial of degree `n` and index `i` for `[a, b]`, `i ≤ n`, to a polynomial with as many
+sign variations as `c₀, …, cₙ`. -/
+theorem signVariations_homogSubst_sum_bernsteinBasis (n : ℕ) {a b : K} (hab : a ≠ b) (c : ℕ → K) :
+    ((∑ i ∈ Finset.range (n + 1), C (c i) * bernsteinBasis n a b i).homogSubst n
+      !![b, a; 1, 1]).signVariations = ((List.range (n + 1)).map c).signVariations := by
+  rw [signVariations_eq_signVariations_map_coeff_range (natDegree_homogSubst_le _ n _),
+    homogSubst_sum_bernsteinBasis _ n hab c fun i => i]
+  refine List.signVariations_congr ?_
+  simp only [List.map_map]
+  refine List.map_congr_left fun i hi => ?_
+  have hi : i < n + 1 := List.mem_range.mp hi
+  have hchoose : (0 : K) < n.choose i := Nat.cast_pos.mpr (Nat.choose_pos (by omega))
+  simp only [Function.comp_apply, finsetSum_coeff, coeff_C_mul_X_pow,
+    Finset.sum_ite_eq, Finset.mem_range, hi, ite_true, sign_mul, sign_pos hchoose, mul_one]
+
+/-- **Bernstein coefficients bound the number of roots.** The number of roots in `(a, b)`, counted
+with multiplicity in `Polynomial.roots`, of `∑ᵢ cᵢ` times the Bernstein polynomial of degree `n` and
+index `i` for `[a, b]`, `i ≤ n`, is at most the number of sign variations of `c₀, …, cₙ`. Here `n`
+may exceed the degree of the polynomial, and the count is zero when the polynomial is zero. -/
+theorem countP_roots_sum_bernsteinBasis_le (n : ℕ) (a b : K) (c : ℕ → K) :
+    (∑ i ∈ Finset.range (n + 1), C (c i) * bernsteinBasis n a b i).roots.countP
+      (fun x => a < x ∧ x < b) ≤ ((List.range (n + 1)).map c).signVariations := by
+  rcases lt_or_ge a b with hab | hba
+  · have hdeg : (∑ i ∈ Finset.range (n + 1), C (c i) * bernsteinBasis n a b i).natDegree ≤ n :=
+      natDegree_sum_le_of_forall_le _ _ fun i _ =>
+        (natDegree_C_mul_le _ _).trans (natDegree_bernsteinBasis_le _ _ _ _)
+    rw [← countP_pos_roots_homogSubst hdeg hab.le,
+      ← signVariations_homogSubst_sum_bernsteinBasis n hab.ne c]
+    exact roots_countP_pos_le_signVariations _
+  · rw [Multiset.countP_eq_zero.mpr fun x _ h => (h.1.trans h.2).not_ge hba]
+    exact Nat.zero_le _
+
 end TauCeti.Polynomial
 
 namespace Polynomial
@@ -204,20 +246,6 @@ theorem intervalSignVariations_eq_signVariations_of_eq_sum (f : K[X]) {a b : K} 
     (c : ℕ → K)
     (hc : f = ∑ i ∈ Finset.range (f.natDegree + 1), C (c i) * bernsteinBasis f.natDegree a b i) :
     intervalSignVariations f a b = ((List.range (f.natDegree + 1)).map c).signVariations := by
-  set n := f.natDegree
-  have hT : f.homogSubst n !![b, a; 1, 1] =
-      ∑ i ∈ Finset.range (n + 1), C (c i * n.choose i) * X ^ i := by
-    conv_lhs => rw [hc]
-    exact homogSubst_sum_bernsteinBasis _ n hab c id
-  rw [intervalSignVariations_def,
-    signVariations_eq_signVariations_map_coeff_range (natDegree_homogSubst_le f n _)]
-  refine List.signVariations_congr ?_
-  simp only [List.map_map]
-  refine List.map_congr_left fun i hi => ?_
-  have hi : i < n + 1 := List.mem_range.mp hi
-  have hchoose : (0 : K) < n.choose i := Nat.cast_pos.mpr (Nat.choose_pos (by omega))
-  simp only [Function.comp_apply, hT, finsetSum_coeff, coeff_C_mul_X_pow,
-    Finset.sum_ite_eq, Finset.mem_range, hi, ite_true, sign_mul, sign_pos hchoose, mul_one]
-
+  rw [← signVariations_homogSubst_sum_bernsteinBasis _ hab c, ← hc, intervalSignVariations_def]
 
 end Polynomial
