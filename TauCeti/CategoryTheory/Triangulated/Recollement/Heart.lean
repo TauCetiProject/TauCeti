@@ -90,20 +90,16 @@ theorem isZero_heartFunctor_iL_obj_heartFunctor_jL_obj (B : tU.heart.FullSubcate
   have := r.adjI.adj₁.commShift_of_rightAdjoint ℤ
   let := r.adjJ.adj₁.leftAdjointCommShift ℤ
   have := r.adjJ.adj₁.commShift_of_rightAdjoint ℤ
-  exact (tZ.homologyZero.map_isZero (r.isZero_iL_obj_jL_obj B.obj)).of_iso
-    ((r.jL.heartFunctorCompIsoOfRightTExact r.iL tU (r.gluedTStructure tZ tU) tZ).app B).symm
+  exact (r.adjJ.adj₁.heartFunctor tU _).isZero_comp_left_obj (r.adjI.adj₁.heartFunctor _ tZ)
+    (r.isZero_heartFunctor_j_obj_heartFunctor_i_obj tZ tU) B
 
 /-- The composite `pi^! ∘ pj_*` of functors on hearts is zero. -/
 theorem isZero_heartFunctor_iR_obj_heartFunctor_jR_obj (B : tU.heart.FullSubcategory) :
     IsZero ((r.iR.heartFunctor (r.gluedTStructure tZ tU) tZ).obj
-      ((r.jR.heartFunctor tU (r.gluedTStructure tZ tU)).obj B)) := by
-  -- As right adjoints of triangulated functors, `iR` and `jR` are triangulated.
-  let := r.adjI.adj₂.rightAdjointCommShift ℤ
-  have := r.adjI.adj₂.commShift_of_leftAdjoint ℤ
-  let := r.adjJ.adj₂.rightAdjointCommShift ℤ
-  have := r.adjJ.adj₂.commShift_of_leftAdjoint ℤ
-  exact (tZ.homologyZero.map_isZero (r.isZero_iR_obj_jR_obj B.obj)).of_iso
-    ((r.jR.heartFunctorCompIsoOfLeftTExact r.iR tU (r.gluedTStructure tZ tU) tZ).app B)
+      ((r.jR.heartFunctor tU (r.gluedTStructure tZ tU)).obj B)) :=
+  (r.adjJ.adj₂.heartFunctor (r.gluedTStructure tZ tU) tU).isZero_comp_right_obj
+    (r.adjI.adj₂.heartFunctor tZ (r.gluedTStructure tZ tU))
+    (r.isZero_heartFunctor_j_obj_heartFunctor_i_obj tZ tU) B
 
 /-! ### The essential image of `pi_*` -/
 
@@ -153,70 +149,57 @@ noncomputable abbrev leftHeartShortComplex :
     ShortComplex (r.gluedTStructure tZ tU).heart.FullSubcategory :=
   ShortComplex.mk _ _ (r.heartFunctor_counit_app_comp_unit_app_jL_iL tZ tU A)
 
-/-- The image under `H⁰` of the triangle `j_! j^* A ⟶ A ⟶ i_* i^* A ⟶ (j_! j^* A)⟦1⟧`. -/
-private noncomputable abbrev leftHomologyZeroShortComplex :
-    ShortComplex (r.gluedTStructure tZ tU).heart.FullSubcategory :=
-  ShortComplex.mk ((r.gluedTStructure tZ tU).homologyZero.map (r.adjJ.adj₁.counit.app A.obj))
-    ((r.gluedTStructure tZ tU).homologyZero.map (r.adjI.adj₁.unit.app A.obj)) (by
-      -- The two morphisms are those of the distinguished triangle `r.leftTriangle.obj A.obj`.
-      have h : r.adjJ.adj₁.counit.app A.obj ≫ r.adjI.adj₁.unit.app A.obj = 0 :=
-        comp_distTriang_mor_zero₁₂ _ (r.leftTriangle_distinguished A.obj)
-      rw [← Functor.map_comp, h, Functor.map_zero])
-
-/-- `leftHomologyZeroShortComplex` is isomorphic to `leftHeartShortComplex`. -/
+/-- `H⁰` of the short complex of the triangle `j_! j^* A ⟶ A ⟶ i_* i^* A ⟶ (j_! j^* A)⟦1⟧` is
+isomorphic to `leftHeartShortComplex`. -/
 private noncomputable def leftHeartShortComplexIso :
-    r.leftHomologyZeroShortComplex tZ tU A ≅ r.leftHeartShortComplex tZ tU A := by
+    (shortComplexOfDistTriangle _ (r.leftTriangle_distinguished A.obj)).map
+        (r.gluedTStructure tZ tU).homologyZero ≅
+      r.leftHeartShortComplex tZ tU A := by
   have := j.isLE_obj (r.gluedTStructure tZ tU) tU A.obj 0
   have := j.isGE_obj (r.gluedTStructure tZ tU) tU A.obj 0
   have hL : tZ.IsLE (r.iL.obj A.obj) 0 :=
     r.adjI.adj₁.isLE_obj_of_leftTExact (r.gluedTStructure tZ tU) tZ A.obj 0
-  have := r.adjJ.adj₁.isLE_obj_of_leftTExact tU (r.gluedTStructure tZ tU) (j.obj A.obj) 0
-  have := r.adjJ.adj₁.isLE_obj_of_leftTExact tU (r.gluedTStructure tZ tU)
-    (tU.homologyZero.obj (j.obj A.obj)).obj 0
-  have := i.isLE_obj tZ (r.gluedTStructure tZ tU) (r.iL.obj A.obj) 0
-  have : (r.gluedTStructure tZ tU).IsLE ((r.iL ⋙ i).obj A.obj) 0 := this
-  have := i.isLE_obj tZ (r.gluedTStructure tZ tU) (tZ.homologyZero.obj (r.iL.obj A.obj)).obj 0
-  have := i.isGE_obj tZ (r.gluedTStructure tZ tU) (tZ.homologyZero.obj (r.iL.obj A.obj)).obj 0
+  -- In each square, `simp` rewrites the unit or counit on hearts by
+  -- `Adjunction.heartFunctor_unit_app` or `Adjunction.heartFunctor_counit_app`. The isomorphisms
+  -- left over then cancel, but `simp` cannot cancel them: the objects of the triangle and of the
+  -- unit and counit are written `(F ⋙ G).obj _` and `(𝟭 _).obj _`, so the remaining goal matches
+  -- `Iso.inv_hom_id_assoc` and its variants only up to unfolding `Functor.comp_obj` and
+  -- `Functor.id_obj`, which `exact` does.
   refine ShortComplex.isoMk
     ((r.gluedTStructure tZ tU).homologyZero.mapIso
-      (r.jL.mapIso (asIso (tU.toHomologyZero (j.obj A.obj)))))
+      (r.jL.mapIso (asIso (tU.fromHomologyZero (j.obj A.obj))))).symm
     ((r.gluedTStructure tZ tU).heartιCompHomologyZeroIso.app A)
     ((i.homologyZeroCompIsoOfRightTExact tZ (r.gluedTStructure tZ tU)).app
       ⟨r.iL.obj A.obj, hL.le⟩) ?_ ?_
-  · refine ((r.gluedTStructure tZ tU).homologyZeroHomEquivOfIsLE (r.jL.obj (j.obj A.obj))
-      A).injective ?_
-    simp only [TStructure.homologyZeroHomEquivOfIsLE_apply,
-      ObjectProperty.FullSubcategory.comp_hom, Functor.mapIso_hom, asIso_hom, Iso.app_hom,
-      TStructure.heartιCompHomologyZeroIso_hom_app_hom]
-    dsimp only [Functor.comp_obj, ObjectProperty.ι_obj]
-    rw [← TStructure.toHomologyZero_naturality_assoc,
-      Adjunction.toHomologyZero_heartFunctor_counit_app_hom, ← Functor.map_comp_assoc,
-      TStructure.toHomologyZero_fromHomologyZero, CategoryTheory.Functor.map_id, Category.id_comp,
-      TStructure.toHomologyZero_map_fromHomologyZero]
-  · refine ((r.gluedTStructure tZ tU).homologyZeroHomEquivOfIsLE A.obj _).injective ?_
-    simp only [TStructure.homologyZeroHomEquivOfIsLE_apply,
-      ObjectProperty.FullSubcategory.comp_hom, Iso.app_hom,
-      Functor.homologyZeroCompIsoOfRightTExact_hom_app,
-      TStructure.heartιCompHomologyZeroIso_hom_app_hom,
-      TStructure.toHomologyZero_fromHomologyZero_assoc]
-    rw [← TStructure.toHomologyZero_naturality_assoc, ← TStructure.toHomologyZero_naturality,
-      ← Adjunction.heartFunctor_unit_app_hom_fromHomologyZero_assoc,
-      TStructure.fromHomologyZero_toHomologyZero]
-    exact (Category.comp_id _).symm
+  · -- The counit of `pj_! ⊣ pj^*` is `H⁰` of `jL (H⁰ (j A)) ⟶ jL (j A) ⟶ A`, and
+    -- `j A ⟶ H⁰ (j A) ⟶ j A` is the identity since `j A` is in the heart.
+    simp only [ShortComplex.map_f, shortComplexOfDistTriangle_f, leftTriangle_obj_mor₁, Iso.app_hom,
+      Adjunction.heartFunctor_counit_app, Functor.map_comp, Category.assoc]
+    -- The isomorphisms cancel, up to unfolding `Functor.comp_obj` and `Functor.id_obj` (see above).
+    exact Iso.inv_hom_id_assoc ((r.gluedTStructure tZ tU).homologyZero.mapIso
+      (r.jL.mapIso (asIso (tU.fromHomologyZero (j.obj A.obj))))) _
+  · -- The unit of `pi^* ⊣ pi_*` is `H⁰` of `A ⟶ i (iL A) ⟶ i (H⁰ (iL A))`.
+    simp only [ShortComplex.map_g, shortComplexOfDistTriangle_g, leftTriangle_obj_mor₂, Iso.app_hom,
+      Functor.homologyZeroCompIsoOfRightTExact_hom_app, Adjunction.heartFunctor_unit_app,
+      Functor.map_comp]
+    -- The isomorphisms cancel, up to unfolding `Functor.comp_obj` and `Functor.id_obj` (see above).
+    exact Iso.hom_inv_id_app_assoc (r.gluedTStructure tZ tU).heartιCompHomologyZeroIso A _
 
 /-- **The sequence `pj_! pj^* A ⟶ A ⟶ pi_* pi^* A` is exact** ([BBD][bbd-1982], 1.4.17), for the
 counit of `pj_! ⊣ pj^*` and the unit of `pi^* ⊣ pi_*`. -/
 theorem leftHeartShortComplex_exact : (r.leftHeartShortComplex tZ tU A).Exact :=
-  -- By definition, the first two morphisms of `r.leftTriangle.obj A.obj` are the counit and the
-  -- unit, so `H⁰` of its short complex is `leftHomologyZeroShortComplex`.
   ShortComplex.exact_of_iso (r.leftHeartShortComplexIso tZ tU A)
     ((r.gluedTStructure tZ tU).homologyZero.map_distinguished_exact _
       (r.leftTriangle_distinguished A.obj))
 
+omit [r.jL.CommShift ℤ] [r.jL.IsTriangulated] in
 /-- **The unit `A ⟶ pi_* pi^* A` is an epimorphism** ([BBD][bbd-1982], 1.4.17): `pi^* A` is a
 quotient of `A`. -/
 instance epi_heartFunctor_unit_app_iL :
     Epi ((r.adjI.adj₁.heartFunctor (r.gluedTStructure tZ tU) tZ).unit.app A) := by
+  -- As the left adjoint of a triangulated functor, `jL` is triangulated.
+  let := r.adjJ.adj₁.leftAdjointCommShift ℤ
+  have := r.adjJ.adj₁.commShift_of_rightAdjoint ℤ
   have := j.isLE_obj (r.gluedTStructure tZ tU) tU A.obj 0
   have := r.adjJ.adj₁.isLE_obj_of_leftTExact tU (r.gluedTStructure tZ tU) (j.obj A.obj) 0
   have := (r.gluedTStructure tZ tU).epi_homologyZero_map_mor₂_of_isLE _
@@ -247,65 +230,45 @@ noncomputable abbrev rightHeartShortComplex :
     ShortComplex (r.gluedTStructure tZ tU).heart.FullSubcategory :=
   ShortComplex.mk _ _ (r.heartFunctor_counit_app_comp_unit_app_i_j tZ tU A)
 
-/-- The image under `H⁰` of the triangle `i_* i^! A ⟶ A ⟶ j_* j^* A ⟶ (i_* i^! A)⟦1⟧`. -/
-private noncomputable abbrev rightHomologyZeroShortComplex :
-    ShortComplex (r.gluedTStructure tZ tU).heart.FullSubcategory :=
-  ShortComplex.mk ((r.gluedTStructure tZ tU).homologyZero.map (r.adjI.adj₂.counit.app A.obj))
-    ((r.gluedTStructure tZ tU).homologyZero.map (r.adjJ.adj₂.unit.app A.obj)) (by
-      -- The two morphisms are those of the distinguished triangle `r.rightTriangle.obj A.obj`.
-      have h : r.adjI.adj₂.counit.app A.obj ≫ r.adjJ.adj₂.unit.app A.obj = 0 :=
-        comp_distTriang_mor_zero₁₂ _ (r.rightTriangle_distinguished A.obj)
-      rw [← Functor.map_comp, h, Functor.map_zero])
-
-/-- `rightHomologyZeroShortComplex` is isomorphic to `rightHeartShortComplex`. -/
+/-- `H⁰` of the short complex of the triangle `i_* i^! A ⟶ A ⟶ j_* j^* A ⟶ (i_* i^! A)⟦1⟧` is
+isomorphic to `rightHeartShortComplex`. -/
 private noncomputable def rightHeartShortComplexIso :
-    r.rightHomologyZeroShortComplex tZ tU A ≅ r.rightHeartShortComplex tZ tU A := by
+    (shortComplexOfDistTriangle _ (r.rightTriangle_distinguished A.obj)).map
+        (r.gluedTStructure tZ tU).homologyZero ≅
+      r.rightHeartShortComplex tZ tU A := by
   have := j.isLE_obj (r.gluedTStructure tZ tU) tU A.obj 0
   have := j.isGE_obj (r.gluedTStructure tZ tU) tU A.obj 0
   have hR : tZ.IsGE (r.iR.obj A.obj) 0 :=
     r.adjI.adj₂.isGE_obj_of_rightTExact tZ (r.gluedTStructure tZ tU) A.obj 0
-  have := i.isGE_obj tZ (r.gluedTStructure tZ tU) (r.iR.obj A.obj) 0
-  have : (r.gluedTStructure tZ tU).IsGE ((r.iR ⋙ i).obj A.obj) 0 := this
-  have := i.isLE_obj tZ (r.gluedTStructure tZ tU) (tZ.homologyZero.obj (r.iR.obj A.obj)).obj 0
-  have := i.isGE_obj tZ (r.gluedTStructure tZ tU) (tZ.homologyZero.obj (r.iR.obj A.obj)).obj 0
-  have := r.adjJ.adj₂.isGE_obj_of_rightTExact (r.gluedTStructure tZ tU) tU (j.obj A.obj) 0
-  have : (r.gluedTStructure tZ tU).IsGE ((j ⋙ r.jR).obj A.obj) 0 := this
-  have := r.adjJ.adj₂.isGE_obj_of_rightTExact (r.gluedTStructure tZ tU) tU
-    (tU.homologyZero.obj (j.obj A.obj)).obj 0
+  -- In each square, `simp` rewrites the unit or counit on hearts by
+  -- `Adjunction.heartFunctor_unit_app` or `Adjunction.heartFunctor_counit_app`. The isomorphisms
+  -- left over then cancel, but `simp` cannot cancel them: the objects of the triangle and of the
+  -- unit and counit are written `(F ⋙ G).obj _` and `(𝟭 _).obj _`, so the remaining goal matches
+  -- `Iso.inv_hom_id_assoc` and its variants only up to unfolding `Functor.comp_obj` and
+  -- `Functor.id_obj`, which `exact` does.
   refine ShortComplex.isoMk
     ((i.homologyZeroCompIsoOfLeftTExact tZ (r.gluedTStructure tZ tU)).app
       ⟨r.iR.obj A.obj, hR.ge⟩).symm
     ((r.gluedTStructure tZ tU).heartιCompHomologyZeroIso.app A)
     ((r.gluedTStructure tZ tU).homologyZero.mapIso
       (r.jR.mapIso (asIso (tU.toHomologyZero (j.obj A.obj))))) ?_ ?_
-  · rw [← Iso.eq_inv_comp]
-    refine ((r.gluedTStructure tZ tU).homologyZeroHomEquivOfIsLE
-      (i.obj (tZ.homologyZero.obj (r.iR.obj A.obj)).obj) A).injective ?_
-    simp only [TStructure.homologyZeroHomEquivOfIsLE_apply,
-      ObjectProperty.FullSubcategory.comp_hom, Iso.symm_inv, Iso.app_hom,
-      Functor.homologyZeroCompIsoOfLeftTExact_hom_app,
-      TStructure.heartιCompHomologyZeroIso_hom_app_hom]
-    rw [Adjunction.toHomologyZero_heartFunctor_counit_app_hom,
-      TStructure.fromHomologyZero_naturality]
-    exact ((r.gluedTStructure tZ tU).toHomologyZero_map_fromHomologyZero_assoc
-      (i.map (tZ.fromHomologyZero (r.iR.obj A.obj))) _).symm
-  · have : (r.gluedTStructure tZ tU).IsGE ((𝟭 D).obj A.obj) 0 :=
-      inferInstanceAs ((r.gluedTStructure tZ tU).IsGE A.obj 0)
-    refine ((r.gluedTStructure tZ tU).homologyZeroHomEquivOfIsGE _
-      (r.jR.obj (tU.homologyZero.obj (j.obj A.obj)).obj)).injective ?_
-    simp only [TStructure.homologyZeroHomEquivOfIsGE_apply,
-      ObjectProperty.FullSubcategory.comp_hom, Iso.app_hom, Functor.mapIso_hom, asIso_hom,
-      TStructure.heartιCompHomologyZeroIso_hom_app_hom, Category.assoc]
-    rw [Adjunction.heartFunctor_unit_app_hom_fromHomologyZero,
-      TStructure.fromHomologyZero_naturality, TStructure.fromHomologyZero_naturality_assoc]
-    -- The two sides differ only in writing `A.obj` as `(𝟭 D).obj A.obj`.
-    rfl
+  · -- The counit of `pi_* ⊣ pi^!` is `H⁰` of `i (H⁰ (iR A)) ⟶ i (iR A) ⟶ A`.
+    simp only [ShortComplex.map_f, shortComplexOfDistTriangle_f, rightTriangle_obj_mor₁,
+      Iso.app_hom, Iso.symm_hom, Iso.app_inv, Adjunction.heartFunctor_counit_app, Functor.map_comp,
+      Category.assoc]
+    rw [← Functor.homologyZeroCompIsoOfLeftTExact_hom_app _ _ _ ⟨r.iR.obj A.obj, hR.ge⟩]
+    -- The isomorphisms cancel, up to unfolding `Functor.comp_obj` and `Functor.id_obj` (see above).
+    exact Iso.inv_hom_id_app_assoc (i.homologyZeroCompIsoOfLeftTExact tZ (r.gluedTStructure tZ tU))
+      ⟨r.iR.obj A.obj, hR.ge⟩ _
+  · -- The unit of `pj^* ⊣ pj_*` is `H⁰` of `A ⟶ jR (j A) ⟶ jR (H⁰ (j A))`.
+    simp only [ShortComplex.map_g, shortComplexOfDistTriangle_g, rightTriangle_obj_mor₂,
+      Iso.app_hom, Adjunction.heartFunctor_unit_app, Functor.map_comp]
+    -- The isomorphisms cancel, up to unfolding `Functor.comp_obj` and `Functor.id_obj` (see above).
+    exact Iso.hom_inv_id_app_assoc (r.gluedTStructure tZ tU).heartιCompHomologyZeroIso A _
 
 /-- **The sequence `pi_* pi^! A ⟶ A ⟶ pj_* pj^* A` is exact** ([BBD][bbd-1982], 1.4.17), for the
 counit of `pi_* ⊣ pi^!` and the unit of `pj^* ⊣ pj_*`. -/
 theorem rightHeartShortComplex_exact : (r.rightHeartShortComplex tZ tU A).Exact :=
-  -- By definition, the first two morphisms of `r.rightTriangle.obj A.obj` are the counit and the
-  -- unit, so `H⁰` of its short complex is `rightHomologyZeroShortComplex`.
   ShortComplex.exact_of_iso (r.rightHeartShortComplexIso tZ tU A)
     ((r.gluedTStructure tZ tU).homologyZero.map_distinguished_exact _
       (r.rightTriangle_distinguished A.obj))
