@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.ConstantMultiplication.BaseChange
-public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BaseChange
-public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Conjugation
+public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Conjugation
 
 /-!
 # Base change of the projective general linear group
@@ -15,7 +14,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Conjugation
 For a morphism of commutative rings `R → K`, scalar extension of the coordinate Hopf algebra of
 `PGLₙ` is canonically the coordinate Hopf algebra constructed directly over `K`: the structure
 constants of the matrix algebra are defined over the base. The identification is compatible with
-the conjugation homomorphisms `GLₙ → PGLₙ` and `SLₙ → PGLₙ` over `R` and over `K`.
+the conjugation homomorphisms `GLₙ → PGLₙ` over `R` and over `K`.
 
 ## Main declarations
 
@@ -23,7 +22,6 @@ the conjugation homomorphisms `GLₙ → PGLₙ` and `SLₙ → PGLₙ` over `R`
   coordinate Hopf algebra of `PGLₙ`.
 * `TauCeti.ProjectiveGeneralLinear.baseChangeMap_conjugationMap_comp`: compatibility with
   `GLₙ → PGLₙ`.
-* `TauCeti.SpecialLinear.baseChangeMap_conjugationMap_comp`: compatibility with `SLₙ → PGLₙ`.
 
 ## References
 
@@ -106,16 +104,3 @@ theorem baseChangeMap_conjugationMap_comp :
     GeneralLinear.map_inv_genericMatrix, hψ]
 
 end TauCeti.ProjectiveGeneralLinear
-
-/-- **The homomorphism `SLₙ → PGLₙ` commutes with base change.** -/
-@[reassoc]
-theorem TauCeti.SpecialLinear.baseChangeMap_conjugationMap_comp (n : ℕ) (R : Type u) [CommRing R]
-    (K : Type (max u v)) [CommRing K] [Algebra R K] :
-    CommHopfAlgCat.baseChangeMap (K := K) (conjugationMap n R) ≫
-        (coordinateHopfAlgebraBaseChangeIso R K n).hom =
-      (ProjectiveGeneralLinear.coordinateHopfAlgebraBaseChangeIso n R K).hom ≫
-        conjugationMap n K := by
-  rw [conjugationMap_def, conjugationMap_def,
-    ← ProjectiveGeneralLinear.baseChangeMap_conjugationMap_comp_assoc,
-    ← baseChangeMap_coordinateMap_comp_coordinateHopfAlgebraBaseChangeIso_hom]
-  exact (CommHopfAlgCat.baseChangeFunctor (k := R) (K := K)).map_comp_assoc _ _ _

@@ -274,7 +274,8 @@ theorem kernelHopfIdeal_centerQuotientι_comp_le {H : _root_.CommHopfAlgCat.{u} 
   rw [← BialgHom.mapDomain_apply, _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp,
     MonoidHom.comp_apply, mapDomain_centerQuotientι_eq_one_iff]
   exact CommHopfAlgCat.isCentralPoint_mapDomain_of_faithfullyFlat_comp
-    K.isCentral_kernelHopfIdeal_centerQuotientι hf ((CommHopfAlgCat.mem_centerPointsSubgroup_iff _ _ _).mp hz)
+    K.isCentral_kernelHopfIdeal_centerQuotientι hf
+    ((CommHopfAlgCat.mem_centerPointsSubgroup_iff _ _ _).mp hz)
 
 /-- If `G → H → H/Z(H)` and `H → L → L/Z(L)` are quotient homomorphisms, then so is
 `G → L → L/Z(L)`. -/

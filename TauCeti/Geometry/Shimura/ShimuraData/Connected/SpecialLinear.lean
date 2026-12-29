@@ -12,7 +12,6 @@ public import TauCeti.Geometry.Shimura.ShimuraData.Cocharacter
 public import TauCeti.Geometry.Shimura.ShimuraData.Connected.Pure
 public import TauCeti.Geometry.Shimura.ShimuraData.GL2
 import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.SpecialLinear
-import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.BaseChange
 
 /-!
 # The connected Shimura datum of `SL₂`
@@ -32,6 +31,8 @@ homomorphisms to the adjoint group. The statement about cocharacters is proved i
 ## Main declarations
 
 * `TauCeti.Shimura.ConnectedDatum.sl2`: the connected Shimura datum on `SL₂`.
+* `TauCeti.Shimura.ConnectedDatum.map_sl2_X`: its class is that of the standard homomorphism
+  `S → GL₂ → PGL₂`.
 * `TauCeti.Shimura.ConnectedDatum.not_exists_cocharacter_lift_sl2`: the cocharacter of a member of
   its class does not lift to `SL₂`.
 * `TauCeti.Shimura.ConnectedDatum.not_exists_lift_sl2`: no member of its class lifts to `SL₂`.
@@ -108,6 +109,16 @@ private theorem baseChange_comp_standardHomRat_eq :
   exact (((Fℝ).map_comp_assoc _ _ _).trans
     (congrArg _ ((Fℝ).map_comp_assoc _ _ standardHomRat))).symm
 
+/-- **The class of the datum `sl2` in `PGL₂`**: under the isomorphism of the adjoint group of `SL₂`
+over `ℝ` with `PGL₂`, it is the class of the composite `S → GL₂ → PGL₂` of the standard homomorphism
+with the projection. -/
+theorem map_sl2_X :
+    sl2.X.map ((ProjectiveGeneralLinear.coordinateHopfAlgebraBaseChangeIso 2 ℚ ℝ).inv ≫
+        CommHopfAlgCat.baseChangeMap (K := ℝ) (specialLinearCenterQuotientIso 2 ℚ).hom) =
+      ShimuraData.ConnectedConjugacyClass.ofHom
+        (ProjectiveGeneralLinear.conjugationMap 2 ℝ ≫ DeligneTorus.standardHom) := by
+  rw [sl2_X, ShimuraData.ConnectedConjugacyClass.map_ofHom, baseChange_comp_standardHomRat_eq]
+
 /-- **The cocharacter of a member of the connected Shimura datum on `SL₂` does not lift to `SL₂`**:
 for `x` in the class, the cocharacter `μ_x(z) = x(z, 1)` of the adjoint group over `ℂ` is never the
 composite of a cocharacter of `SL₂` over `ℂ` with the projection to the adjoint group. -/
@@ -126,8 +137,9 @@ theorem not_exists_cocharacter_lift_sl2 (x : sl2.Point) :
   have hx := congrArg
     (fun X ↦ (ShimuraData.ConjugacyClass.map r X.toConjugacyClass).cocharacterClass)
     (ShimuraData.ConnectedConjugacyClass.mem_orbit_iff.mp x.property)
-  simp only [sl2_X, ShimuraData.ConnectedConjugacyClass.toConjugacyClass_ofHom,
-    ShimuraData.ConjugacyClass.map_ofHom, r, baseChange_comp_standardHomRat_eq,
+  simp only [← ShimuraData.ConnectedConjugacyClass.toConjugacyClass_map, r, map_sl2_X,
+    ShimuraData.ConjugacyClass.map_ofHom,
+    ShimuraData.ConnectedConjugacyClass.toConjugacyClass_ofHom,
     ShimuraData.ConjugacyClass.cocharacterClass_ofHom] at hx
   rw [DeligneTorus.cocharacter_comp, ← hν,
     ← (CommHopfAlgCat.baseChangeFunctor (K := ℂ)).map_comp_assoc,

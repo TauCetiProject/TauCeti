@@ -221,6 +221,8 @@ theorem isIso_adjointMap (f : D ⟶ E) (hf : Function.Injective f.comap.hom)
     (hker : (CommHopfAlgCat.kernelHopfIdeal f.comap).IsCentral) : IsIso (adjointMap f hf) := by
   have h := congrArg Hom.comap (toAdjoint_comp_adjointMap f hf)
   rw [comp_comap, comp_comap, toAdjoint_comap, toAdjoint_comap] at h
+  -- The groups of `D.adjoint` and `E.adjoint` are the center quotients by definition
+  -- (`adjoint_G`), so `h` is the equation which characterizes the isomorphism of center quotients.
   rw [isIso_iff_isIso_comap, D.G.property.centerQuotientIsoOfIsCentral_hom_unique f.comap hf hker h]
   exact Iso.isIso_hom _
 

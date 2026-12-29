@@ -139,8 +139,8 @@ theorem mapDomain_conjugationMap_two_eq_one_of_mul_self_eq_one {R : Type u} [Com
   · exact ⟨1, by rw [h, map_one]⟩
   · exact ⟨-1, by rw [h, map_neg, map_one]⟩
 
-/-- **A cocharacter of `SL₂`, composed with `SL₂ → PGL₂`, is trivial at `-1`**, on points with values
-in a ring without zero divisors: `-1` has square `1`, and `SL₂ → PGL₂` kills involutions. -/
+/-- **A cocharacter of `SL₂`, composed with `SL₂ → PGL₂`, is trivial at `-1`**, on points with
+values in a ring without zero divisors. The characteristic may be two, where `-1 = 1`. -/
 theorem pointsHom_conjugationMap_two_comp_neg_one {R : Type u} [CommRing R] {B : Type w}
     [CommRing B] [NoZeroDivisors B] [Algebra R B]
     (ν : coordinateHopfAlgebra R 2 ⟶ _root_.CommHopfAlgCat.of R (LaurentPolynomial R)) :
