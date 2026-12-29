@@ -101,8 +101,16 @@ theorem liFiltration_le_iff {p : ℤ} {P : Submodule R M} :
   rw [liFiltration_def, Submodule.span_le]
   exact ⟨fun h l x hl ↦ h ⟨l, x, hl, rfl⟩, fun h _ ⟨l, x, hl, hx⟩ ↦ hx ▸ h l x hl⟩
 
+/-- A vector lies in `E_p(M)` if and only if it lies in every submodule containing the words
+`u¹₍₋₁₋ₖ₁₎ ⋯ uʳ₍₋₁₋ₖᵣ₎ x` with `k₁ + ⋯ + kᵣ ≥ p`. -/
+theorem mem_liFiltration_iff {p : ℤ} {y : M} :
+    y ∈ B.liFiltration p ↔ ∀ P : Submodule R M, (∀ (l : List (V × ℕ)) (x : M),
+      p ≤ (l.map Prod.snd).sum → (l.map fun w ↦ (B.field w.1)[[-1 - w.2]]).prod x ∈ P) → y ∈ P :=
+  ⟨fun hy _ hP ↦ B.liFiltration_le_iff.2 hP hy,
+    fun h ↦ h _ fun l x hl ↦ B.list_prod_apply_mem_liFiltration l x hl⟩
+
 /-- The Li filtration is decreasing. -/
-theorem antitone_liFiltration : Antitone B.liFiltration := fun _ _ hpq ↦
+theorem liFiltration_antitone : Antitone B.liFiltration := fun _ _ hpq ↦
   B.liFiltration_le_iff.2 fun l x hl ↦ B.list_prod_apply_mem_liFiltration l x (hpq.trans hl)
 
 /-- `E_p(M) = M` for `p ≤ 0`. -/
@@ -149,35 +157,35 @@ theorem ncoeff_field_apply_mem_liFiltration_of_nonneg (u : V) {n : ℤ} (hn : 0 
     obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le hn
     exact (hmem.1 (h hx)).2 u n
   refine B.liFiltration_le_of_forall_mem (fun s t hst x hx ↦ hmem.2
-    ⟨B.antitone_liFiltration hst (hmem.1 hx).1, fun u n ↦
-      B.antitone_liFiltration (by omega) ((hmem.1 hx).2 u n)⟩)
+    ⟨B.liFiltration_antitone hst (hmem.1 hx).1, fun u n ↦
+      B.liFiltration_antitone (by omega) ((hmem.1 hx).2 u n)⟩)
     (eq_top_iff.2 fun x _ ↦ hmem.2 ⟨by simp, fun u n ↦ by simp⟩) (fun v k s x hx ↦ ?_) s
   obtain ⟨hx, hxn⟩ := hmem.1 hx
   refine hmem.2 ⟨B.ncoeff_neg_one_sub_field_apply_mem_liFiltration v k hx, fun u n ↦ ?_⟩
   -- `u₍ₙ₎ v₍₋₁₋ₖ₎ x = v₍₋₁₋ₖ₎ u₍ₙ₎ x + ∑ᵢ (n choose i) (u₍ᵢ₎ v)₍ₙ₋₁₋ₖ₋ᵢ₎ x`.
   rw [sub_eq_iff_eq_add.1 (B.ncoeff_field_comp_apply_sub_eq_finsum u v x n (-1 - k))]
   refine add_mem (finsum_induction (· ∈ B.liFiltration (s + k - n)) (zero_mem _)
-    (fun _ _ ↦ add_mem) fun i ↦ zsmul_mem ?_ _) (B.antitone_liFiltration (by omega)
+    (fun _ _ ↦ add_mem) fun i ↦ zsmul_mem ?_ _) (B.liFiltration_antitone (by omega)
       (B.ncoeff_neg_one_sub_field_apply_mem_liFiltration v k (hxn u n)))
   generalize ((A.field u)[[(i : ℤ)]]) v = w
   rcases le_or_gt 0 ((n : ℤ) + (-1 - k) - i) with hj | hj
   · obtain ⟨j, hj⟩ := Int.eq_ofNat_of_zero_le hj
     rw [hj]
-    exact B.antitone_liFiltration (by omega) (hxn w j)
+    exact B.liFiltration_antitone (by omega) (hxn w j)
   · obtain ⟨j, hj⟩ : ∃ j : ℕ, (n : ℤ) + (-1 - k) - i = -1 - j :=
       ⟨(-1 - ((n : ℤ) + (-1 - k) - i)).toNat, by omega⟩
     rw [hj]
-    exact B.antitone_liFiltration (by omega)
+    exact B.liFiltration_antitone (by omega)
       (B.ncoeff_neg_one_sub_field_apply_mem_liFiltration w j hx)
 
 /-- A mode `u₍ₙ₎` maps `E_s(M)` into `E_{s-n-1}(M)`, for every `n : ℤ`. -/
 theorem ncoeff_field_apply_mem_liFiltration (u : V) (n : ℤ) {s : ℤ} {x : M}
     (hx : x ∈ B.liFiltration s) : ((B.field u)[[n]]) x ∈ B.liFiltration (s - n - 1) := by
   rcases le_or_gt 0 n with hn | hn
-  · exact B.antitone_liFiltration (by omega)
+  · exact B.liFiltration_antitone (by omega)
       (B.ncoeff_field_apply_mem_liFiltration_of_nonneg u hn hx)
   · obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = -1 - k := ⟨(-1 - n).toNat, by omega⟩
-    exact B.antitone_liFiltration (by omega)
+    exact B.liFiltration_antitone (by omega)
       (B.ncoeff_neg_one_sub_field_apply_mem_liFiltration u k hx)
 
 /-! ### Generation by strictly negative modes -/
@@ -194,7 +202,7 @@ theorem liFiltration_eq_span {p : ℤ} (hp : 1 ≤ p) :
       (hn : n = -2 - i) : ((B.field u)[[n]]) x ∈ S p :=
     Submodule.subset_span ⟨u, i, x, hx, by rw [hn]⟩
   have hS_anti : Antitone S := fun p q hpq ↦ Submodule.span_mono fun _ ⟨u, i, x, hx, h⟩ ↦
-    ⟨u, i, x, B.antitone_liFiltration (by omega) hx, h⟩
+    ⟨u, i, x, B.liFiltration_antitone (by omega) hx, h⟩
   -- The modes `u₍₋₁₎` preserve `S p`.
   have hS_neg_one (p : ℤ) (u : V) : S p ≤ (S p).comap ((B.field u)[[-1]]) := by
     refine Submodule.span_le.2 ?_
@@ -202,7 +210,7 @@ theorem liFiltration_eq_span {p : ℤ} (hp : 1 ≤ p) :
     rw [SetLike.mem_coe, Submodule.mem_comap,
       sub_eq_iff_eq_add.1 (B.ncoeff_field_comp_apply_sub_eq_finsum u v x (-1) (-2 - i))]
     refine add_mem (finsum_induction (· ∈ S p) (zero_mem _) (fun _ _ ↦ add_mem) fun j ↦
-      zsmul_mem (hS _ (i + j + 1) (B.antitone_liFiltration (by omega) hx) (by push_cast; ring)) _)
+      zsmul_mem (hS _ (i + j + 1) (B.liFiltration_antitone (by omega) hx) (by push_cast; ring)) _)
       (hS v i ?_ rfl)
     simpa using B.ncoeff_field_apply_mem_liFiltration u (-1) hx
   refine le_antisymm ?_ (Submodule.span_le.2 ?_)
@@ -210,22 +218,24 @@ theorem liFiltration_eq_span {p : ℤ} (hp : 1 ≤ p) :
       simpa [hp] using h
     refine B.liFiltration_le_of_forall_mem
       (Q := fun p ↦ B.liFiltration p ⊓ (if 1 ≤ p then S p else ⊤)) (fun s t hst ↦
-        inf_le_inf (B.antitone_liFiltration hst) ?_) (by simp) (fun u k s x hx ↦ ⟨?_, ?_⟩) p
+        inf_le_inf (B.liFiltration_antitone hst) ?_) (by simp) (fun u k s x hx ↦ ?_) p
     · split_ifs with ht hs hs
       · exact hS_anti hst
       · exact le_top
       · omega
       · exact le_rfl
-    · exact B.ncoeff_neg_one_sub_field_apply_mem_liFiltration u k hx.1
+    obtain ⟨hx, hxS⟩ := Submodule.mem_inf.1 hx
+    refine Submodule.mem_inf.2 ⟨?_, ?_⟩
+    · exact B.ncoeff_neg_one_sub_field_apply_mem_liFiltration u k hx
     · split_ifs with hs
       · obtain _ | k := k
         · have hs' : 1 ≤ s := by simpa using hs
-          have hx' : x ∈ S s := by simpa [hs'] using hx.2
+          have hx' : x ∈ S s := by simpa [hs'] using hxS
           simpa using hS_neg_one s u hx'
-        · exact hS u k (B.antitone_liFiltration (by push_cast; omega) hx.1) (by push_cast; ring)
+        · exact hS u k (B.liFiltration_antitone (by push_cast; omega) hx) (by push_cast; ring)
       · exact Submodule.mem_top
   · rintro _ ⟨u, i, x, hx, rfl⟩
-    exact B.antitone_liFiltration (by omega) (B.ncoeff_field_apply_mem_liFiltration u _ hx)
+    exact B.liFiltration_antitone (by omega) (B.ncoeff_field_apply_mem_liFiltration u _ hx)
 
 /-- `C₂(M) ⊆ E₁(M)`, over any commutative ring. -/
 theorem cTwoSpan_le_liFiltration_one : B.cTwoSpan ≤ B.liFiltration 1 :=
@@ -251,7 +261,7 @@ theorem map_liFiltration_le (f : Hom B C) (p : ℤ) :
     (B.liFiltration p).map (f : M →ₗ[R] N) ≤ C.liFiltration p :=
   Submodule.map_le_iff_le_comap.2 <| B.liFiltration_le_of_forall_mem
     (Q := fun p ↦ (C.liFiltration p).comap (f : M →ₗ[R] N))
-    (fun _ _ h ↦ Submodule.comap_mono (C.antitone_liFiltration h)) (by simp)
+    (fun _ _ h ↦ Submodule.comap_mono (C.liFiltration_antitone h)) (by simp)
     (fun u k s x hx ↦ by
       simpa using C.ncoeff_neg_one_sub_field_apply_mem_liFiltration u k
         (Submodule.mem_comap.1 hx)) p
@@ -261,10 +271,11 @@ theorem map_liFiltration_of_surjective (f : Hom B C) (hf : Function.Surjective f
     (B.liFiltration p).map (f : M →ₗ[R] N) = C.liFiltration p := by
   refine (f.map_liFiltration_le p).antisymm <| C.liFiltration_le_of_forall_mem
     (Q := fun p ↦ (B.liFiltration p).map (f : M →ₗ[R] N))
-    (fun _ _ h ↦ Submodule.map_mono (B.antitone_liFiltration h))
+    (fun _ _ h ↦ Submodule.map_mono (B.liFiltration_antitone h))
     (by simpa [LinearMap.range_eq_top] using hf) ?_ p
-  rintro u k s _ ⟨x, hx, rfl⟩
-  exact ⟨_, B.ncoeff_neg_one_sub_field_apply_mem_liFiltration u k hx, by simp⟩
+  intro u k s y hy
+  obtain ⟨x, hx, rfl⟩ := Submodule.mem_map.1 hy
+  exact Submodule.mem_map.2 ⟨_, B.ncoeff_neg_one_sub_field_apply_mem_liFiltration u k hx, by simp⟩
 
 end Hom
 
@@ -275,7 +286,7 @@ variable {C : FormalVertexAxioms R W}
 /-- Restricting a weak module along a morphism of vertex algebras shrinks its Li filtration. -/
 theorem liFiltration_pullback_le (B : C.WeakModule M) (f : A.Hom C) (p : ℤ) :
     (B.pullback f).liFiltration p ≤ B.liFiltration p :=
-  (B.pullback f).liFiltration_le_of_forall_mem B.antitone_liFiltration (by simp)
+  (B.pullback f).liFiltration_le_of_forall_mem B.liFiltration_antitone (by simp)
     (fun u k s x hx ↦ by
       simpa using B.ncoeff_neg_one_sub_field_apply_mem_liFiltration (f u) k hx) p
 
@@ -285,7 +296,7 @@ theorem liFiltration_pullback_of_surjective (B : C.WeakModule M) (f : A.Hom C)
     (hf : Function.Surjective f) (p : ℤ) :
     (B.pullback f).liFiltration p = B.liFiltration p := by
   refine (B.liFiltration_pullback_le f p).antisymm <|
-    B.liFiltration_le_of_forall_mem (B.pullback f).antitone_liFiltration (by simp)
+    B.liFiltration_le_of_forall_mem (B.pullback f).liFiltration_antitone (by simp)
       (fun w k s x hx ↦ ?_) p
   obtain ⟨u, rfl⟩ := hf w
   simpa using (B.pullback f).ncoeff_neg_one_sub_field_apply_mem_liFiltration u k hx
@@ -316,16 +327,16 @@ private theorem ncoeff_field_apply_mem_liFiltration_add_and {r : ℤ} {u : V}
     simp [Q, e]
   suffices h : A.adjointWeakModule.liFiltration r ≤ Q r from hmem.1 (h hu) s x hx n
   refine A.adjointWeakModule.liFiltration_le_of_forall_mem (Q := Q) (fun r t hrt u hu ↦ hmem.2
-    fun s x hx n ↦ ⟨B.antitone_liFiltration (by omega) (hmem.1 hu s x hx n).1, fun hn ↦
-      B.antitone_liFiltration (by omega) ((hmem.1 hu s x hx n).2 hn)⟩)
+    fun s x hx n ↦ ⟨B.liFiltration_antitone (by omega) (hmem.1 hu s x hx n).1, fun hn ↦
+      B.liFiltration_antitone (by omega) ((hmem.1 hu s x hx n).2 hn)⟩)
     (eq_top_iff.2 fun u _ ↦ hmem.2 fun s x hx n ↦
       ⟨by simpa using B.ncoeff_field_apply_mem_liFiltration u n hx, fun hn ↦ by
         simpa using B.ncoeff_field_apply_mem_liFiltration_of_nonneg u hn hx⟩)
     (fun a k r b hb ↦ hmem.2 fun s x hx n ↦ ?_) r
   replace hb := hmem.1 hb
   rw [adjointWeakModule_field]
-  -- In `(a₍₋₁₋ₖ₎ b)₍ₙ₎ x = ∑ᵢ ± (a₍₋₁₋ₖ₋ᵢ₎ b₍ₙ₊ᵢ₎ x ± b₍ₙ₋₁₋ₖ₋ᵢ₎ a₍ᵢ₎ x)`, the second term always
-  -- satisfies the stronger bound.
+  -- In `(a₍₋₁₋ₖ₎ b)₍ₙ₎ x = ∑ᵢ cᵢ (a₍₋₁₋ₖ₋ᵢ₎ b₍ₙ₊ᵢ₎ x ± b₍ₙ₋₁₋ₖ₋ᵢ₎ a₍ᵢ₎ x)`, with integer
+  -- coefficients `cᵢ`, the second term always satisfies the stronger bound.
   have key (q : ℤ) (hq : q ≤ r + k + s - n)
       (h : ∀ i : ℕ, ((B.field b)[[n + i]]) x ∈ B.liFiltration (q - k - i)) :
       ((B.field (((A.field a)[[-1 - k]]) b))[[n]]) x ∈ B.liFiltration q := by
@@ -333,13 +344,13 @@ private theorem ncoeff_field_apply_mem_liFiltration_add_and {r : ℤ} {u : V}
     refine finsum_induction (· ∈ B.liFiltration q) (zero_mem _) (fun _ _ ↦ add_mem) fun i ↦
       zsmul_mem (sub_mem ?_ (zsmul_mem ?_ _)) _
     · rw [show (-1 - k - i : ℤ) = -1 - ((k + i : ℕ) : ℤ) by push_cast; ring]
-      exact B.antitone_liFiltration (by omega)
+      exact B.liFiltration_antitone (by omega)
         (B.ncoeff_neg_one_sub_field_apply_mem_liFiltration a (k + i) (h i))
-    · exact B.antitone_liFiltration (by omega)
+    · exact B.liFiltration_antitone (by omega)
         (hb _ _ (B.ncoeff_field_apply_mem_liFiltration_of_nonneg a (Int.natCast_nonneg i) hx) _).1
-  exact ⟨key _ (by omega) fun i ↦ B.antitone_liFiltration (by omega) (hb s x hx (n + i)).1,
+  exact ⟨key _ (by omega) fun i ↦ B.liFiltration_antitone (by omega) (hb s x hx (n + i)).1,
     fun hn ↦ key _ (by omega) fun i ↦
-      B.antitone_liFiltration (by omega) ((hb s x hx (n + i)).2 (by omega))⟩
+      B.liFiltration_antitone (by omega) ((hb s x hx (n + i)).2 (by omega))⟩
 
 /-- If `u ∈ E_r(V)` and `x ∈ E_s(M)`, then `u₍ₙ₎ x ∈ E_{r+s-n-1}(M)` for every `n : ℤ`. -/
 theorem ncoeff_field_apply_mem_liFiltration_add {r s : ℤ} {u : V} {x : M}
@@ -372,11 +383,11 @@ theorem ncoeff_neg_one_field_apply_assoc_mem_liFiltration {r s t : ℤ} {a b : V
   refine add_mem ?_ (sum_mem fun i hi ↦ zsmul_mem (sub_mem ?_ (zsmul_mem ?_ _)) _)
   · have h := B.ncoeff_field_apply_mem_liFiltration_add hb
       (B.ncoeff_field_apply_mem_liFiltration_add_of_nonneg ha hx le_rfl) (-2)
-    simpa using B.antitone_liFiltration (by omega) h
+    simpa using B.liFiltration_antitone (by omega) h
   · have hi : 1 ≤ i := Nat.one_le_iff_ne_zero.2 (Finset.ne_of_mem_erase hi)
-    exact B.antitone_liFiltration (by omega) (B.ncoeff_field_apply_mem_liFiltration_add ha
+    exact B.liFiltration_antitone (by omega) (B.ncoeff_field_apply_mem_liFiltration_add ha
       (B.ncoeff_field_apply_mem_liFiltration_add_of_nonneg hb hx (by omega)) _)
-  · exact B.antitone_liFiltration (by omega) (B.ncoeff_field_apply_mem_liFiltration_add hb
+  · exact B.liFiltration_antitone (by omega) (B.ncoeff_field_apply_mem_liFiltration_add hb
       (B.ncoeff_field_apply_mem_liFiltration_add_of_nonneg ha hx (Int.natCast_nonneg i)) _)
 
 /-- The commutator of two modes: if `a ∈ E_r(V)`, `b ∈ E_s(V)` and `x ∈ E_t(M)`, then
@@ -392,7 +403,7 @@ theorem lie_ncoeff_field_apply_mem_liFiltration {r s t : ℤ} {a b : V} {x : M}
   have h := A.adjointWeakModule.ncoeff_field_apply_mem_liFiltration_add_of_nonneg ha hb
     (Int.natCast_nonneg i)
   rw [adjointWeakModule_field] at h
-  exact zsmul_mem (B.antitone_liFiltration (by omega)
+  exact zsmul_mem (B.liFiltration_antitone (by omega)
     (B.ncoeff_field_apply_mem_liFiltration_add h hx _)) _
 
 end HasUniqueDiv
@@ -411,7 +422,7 @@ theorem translation_apply_mem_liFiltration {p : ℤ} {a : V}
   have h := A.adjointWeakModule.ncoeff_field_apply_mem_liFiltration_add ha
     (s := 0) (x := A.vacuum) (by simp) (-2)
   rw [adjointWeakModule_field] at h
-  exact A.adjointWeakModule.antitone_liFiltration (by omega) h
+  exact A.adjointWeakModule.liFiltration_antitone (by omega) h
 
 /-- The `(-1)`-product is commutative modulo the next step of the Li filtration: for `a ∈ E_r(V)`
 and `b ∈ E_s(V)`, the vectors `a₍₋₁₎ b` and `b₍₋₁₎ a` of `E_{r+s}(V)` agree modulo
