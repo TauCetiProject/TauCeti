@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Circle
 public import TauCeti.Geometry.Manifold.GroupAction.TangentRepresentation
 import TauCeti.Geometry.Manifold.GroupAction.IdentityPrinciple
-import TauCeti.Geometry.Symplectic.WeightDecomposition
+import TauCeti.LinearAlgebra.Basis.Rotation
 
 /-!
 # Stabilizer elements are determined by the characters of their tangent rotations

@@ -109,21 +109,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [CompactSpace M] [PreconnectedSpace M] [MulAction G M] [ContMDiffSMul I I' ∞ G M]
   {σ : SmoothTwoForm I' M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
 
-omit [T2Space G] [IsTopologicalGroup G] [CompactSpace G] [I'.Boundaryless] [T2Space M]
-  [CompactSpace M] [PreconnectedSpace M] in
-/-- The differentials `dg_x` of the stabilizer of `x` in the commutative group `G` fix the orbit
-tangent space `𝔤 · x` pointwise. -/
-private theorem tangentRepresentation_apply_of_mem_orbitTangent {x : M}
-    (hd : ∀ g ∈ MulAction.stabilizer G x, MDifferentiableAt I' I' (fun y : M ↦ g • y) x)
-    (g : MulAction.stabilizer G x) {w : E'}
-    (hw : w ∈ (InfinitesimalAction.fundamental I G I' M).orbitTangent x) :
-    (tangentRepresentation hd g : E' →L[ℝ] E') w = w := by
-  have : IsMulCommutative G := ⟨⟨mul_comm⟩⟩
-  have : CompleteSpace E' := FiniteDimensional.completeSpace ℝ E'
-  obtain ⟨ξ, rfl⟩ := (InfinitesimalAction.mem_orbitTangent_iff _ x).1 hw
-  simp only [InfinitesimalAction.fundamental_apply, tangentRepresentation_fundamentalVectorField,
-    Lie.adjointContinuousLinearMap_eq_id, ContinuousLinearMap.id_apply]
-
 omit [IsTopologicalGroup G] [CompactSpace G] [T2Space M] in
 /-- **At most `dim 𝔤_x` weights are nontrivial.** On a symplectic toric manifold, let the
 differentials `dg_x` of the stabilizer of `x` rotate every plane `span(qⱼ, pⱼ)` of a Darboux basis
@@ -149,7 +134,7 @@ theorem card_le_finrank_isotropy
     (h.momentCocycle_eq_zero_of_isLieAbelian hσ.isClosed x) (x := x)
   have hcard := hb.finrank_add_card_le (fun g ↦ (tangentRepresentation hd g : E' →L[ℝ] E'))
     (fun k g ↦ χ k g) hrot (W := a.orbitTangent x) hW
-    (fun g _ hw ↦ tangentRepresentation_apply_of_mem_orbitTangent hd g hw) hs
+    (fun g _ hw ↦ tangentRepresentation_apply_of_mem_orbitTangent_fundamental hd g hw) hs
   -- `dim W = dim G - dim 𝔤_x` and `dim M ≤ 2 dim G`.
   have hW' := a.finrank_orbitTangent_add_finrank_isotropy x
   rw [finrank_tangentSpace (I := I) (1 : G)] at hW'
@@ -207,7 +192,7 @@ theorem exists_mem_isotropy_mulInvariantExp_eq_of_mem_stabilizer [FaithfulSMul G
       (fun g u v ↦
         hσ.isNondegenerate.symplecticFormAt_tangentRepresentation (fun g _ ↦ hG g) hd g u v)
       (W := (InfinitesimalAction.fundamental I G I' M).orbitTangent x) hW
-      (fun g _ hw ↦ tangentRepresentation_apply_of_mem_orbitTangent hd g hw) (by
+      (fun g _ hw ↦ tangentRepresentation_apply_of_mem_orbitTangent_fundamental hd g hw) (by
         -- `rfl`: `𝔤 · x` is the same subspace whether read in `T_x M` or in the model space `E'`.
         rw [hF]; exact hdim.trans_eq (by rw [← hW']; rfl))
   have : ConnectedSpace (MulAction.stabilizer G x) :=

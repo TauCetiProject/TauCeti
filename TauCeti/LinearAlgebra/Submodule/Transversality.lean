@@ -41,6 +41,8 @@ operations on de Rham cohomology (Katz, Proposition 2.3.4.1.5 and Proposition 2.
   iff `Disjoint F G`, `Codisjoint F G`, or `IsCompl F G`.
 * `Submodule.eq_of_exists_mem_add`: for `Disjoint F G`, two elements of `G` which differ by an
   element of `F` are equal.
+* `Submodule.exists_mem_apply_eq_add_of_isCompl`: for `IsCompl F G`, a linear map preserving `F`
+  and fixing `G` pointwise moves every element by an element of `F`.
 * `Submodule.injective_subquotientProjection_iff`,
   `Submodule.surjective_subquotientProjection_iff`,
   `Submodule.bijective_subquotientProjection_iff`: for `F' ≤ F` and `G ≤ G'`,
@@ -89,6 +91,17 @@ theorem eq_of_exists_mem_add (h : Disjoint F G) {u v : G} (huv : ∃ w ∈ F, (u
   obtain ⟨w, hw, huv⟩ := huv
   exact (injective_mkQ_comp_subtype_iff F G).2 h <|
     (Quotient.eq F).2 (by simpa [huv] using hw)
+
+variable {F G} in
+/-- A linear map which preserves a submodule `F` and fixes a complement `G` of `F` pointwise acts
+trivially on `M ⧸ F`: it moves every element by an element of `F`. -/
+theorem exists_mem_apply_eq_add_of_isCompl {L : Type*} [FunLike L M M] [LinearMapClass L R M M]
+    (h : IsCompl F G) {f : L} (hF : ∀ w ∈ F, f w ∈ F) (hG : ∀ u ∈ G, f u = u) (v : M) :
+    ∃ w ∈ F, f v = v + w := by
+  obtain ⟨w, hw, u, hu, rfl⟩ := mem_sup.1 (h.sup_eq_top.symm ▸ mem_top : v ∈ F ⊔ G)
+  refine ⟨f w - w, sub_mem (hF w hw) hw, ?_⟩
+  rw [map_add, hG u hu]
+  abel
 
 end Basic
 

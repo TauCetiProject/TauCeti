@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.WeightDecomposition
 public import Mathlib.Geometry.Manifold.Algebra.LieGroup
 public import Mathlib.RepresentationTheory.Continuous.Basic
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Character
+import TauCeti.LinearAlgebra.Basis.Rotation
 
 /-!
 # Symplectic representations of complexity zero
@@ -18,8 +19,8 @@ preserving `ω` and fixing pointwise an isotropic subspace `W` with
 `dim V ≤ 2 (dim W + dim K)`. By the weight decomposition, `V` is a sum of planes which `K` rotates
 by characters `χ₁, …, χₙ`. The fixed isotropic subspace leaves at most `dim K` of them nontrivial,
 and a faithful representation needs at least `dim K`. So exactly `dim K` characters are nontrivial,
-and they are the coordinates of a bijection of `K` onto the torus `Circle^(dim K)`, which is a
-homeomorphism since `K` is compact. In particular `K` is connected.
+and they are the coordinates of a bijection of `K` onto the torus `Circle^(dim K)`. As `K` is
+compact, it follows that `K` is connected.
 
 This is the linear input for the isotropy groups of symplectic toric manifolds and orbifolds. There
 `K` is an isotropy group acting on the symplectic normal space, and `W` consists of the orbit

@@ -138,13 +138,10 @@ theorem exists_mem_orbitTangent_mfderiv_smul_eq_add {x : M} {V : Submodule ℝ E
   let _ := d.chartedSpace
   have := d.lieGroup
   have := d.contMDiffSMul (I'' := I') (M := M)
-  obtain ⟨w, hw, u, hu, rfl⟩ := Submodule.mem_sup.1 (hV.sup_eq_top.symm ▸ Submodule.mem_top :
-    v ∈ (InfinitesimalAction.fundamental 𝓘(ℝ, F) N I' M).orbitTangent x ⊔ V)
-  refine ⟨_, sub_mem (mfderiv_smul_mem_orbitTangent_of_normal d hg hw) hw, ?_⟩
-  rw [map_add]
   -- The tangent spaces at `x` and `g • x` are both the model space `E'`.
-  have habel (a b c : E') : a + b = c + b + (a - c) := by abel
-  exact (congrArg _ (hgV ⟨u, hu⟩)).trans (habel _ _ _)
+  exact Submodule.exists_mem_apply_eq_add_of_isCompl (f := (mfderiv I' I' (fun y : M ↦ g • y) x :
+    E' →L[ℝ] E')) hV (fun _ hw ↦ mfderiv_smul_mem_orbitTangent_of_normal d hg hw)
+    (fun u hu ↦ hgV ⟨u, hu⟩) v
 
 variable [I'.Boundaryless] [ProperSMul N M]
 

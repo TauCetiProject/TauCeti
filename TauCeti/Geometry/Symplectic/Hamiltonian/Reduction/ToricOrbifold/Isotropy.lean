@@ -62,8 +62,7 @@ Each statement is in the namespace `TauCeti.SmoothTwoForm.IsToricOrbifoldPresent
 * `isTorus_stabilizer`: the isotropy group `G_x` is a torus.
 * `exists_isDarbouxBasis_bijective_stabilizer`: `G_x` acts on the symplectic normal space at `x` by
   rotations of the planes of a Darboux basis, through characters of which `dim 𝔤_x` are the
-  coordinates of a bijection of `G_x` onto a torus (a homeomorphism, since `G_x` is compact), and
-  the others are trivial.
+  coordinates of a bijection of `G_x` onto a torus, and the others are trivial.
 * `stabilizer_eq_bot_of_isotropy_eq_bot`: `G_x` is trivial if its Lie algebra is.
 * `isMulCommutative_stabilizer_ker`: the orbifold isotropy groups are commutative.
 * `isCyclic_stabilizer_ker`: the orbifold isotropy groups are cyclic where `dim 𝔤_x = 1`.

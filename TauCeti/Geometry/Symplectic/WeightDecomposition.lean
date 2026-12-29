@@ -60,8 +60,6 @@ several times, and a trivial character marks a fixed direction.
   symplectic representation of a compact commutative group.
 * `TauCeti.SymplecticForm.IsDarbouxBasis.finrank_add_card_le`: an isotropic subspace fixed by the
   representation has dimension at most `½ dim V` minus the number of nontrivial weights.
-* `Module.Basis.ext_of_rotation`: a linear map is determined by the complex numbers by which it
-  rotates the planes of a basis.
 
 ## References
 
@@ -473,19 +471,6 @@ private theorem repr_apply_of_rotation (f : V →ₗ[ℝ] V) (z : Fin n → ℂ)
       fin_cases i <;> rcases eq_or_ne j k with rfl | hj <;>
         simp [(hf j).1, (hf j).2, *]
   exact ⟨by simpa using LinearMap.congr_fun h₀ v, by simpa using LinearMap.congr_fun h₁ v⟩
-
-variable (b) in
-/-- **A linear map is determined by its rotation numbers.** Two linear maps which rotate every
-plane `span(qⱼ, pⱼ)` of a basis by the same complex number `zⱼ` are equal. -/
-theorem _root_.Module.Basis.ext_of_rotation {f f' : V →ₗ[ℝ] V} (z : Fin n → ℂ)
-    (hf : ∀ k, f (b (k, 0)) = (z k).re • b (k, 0) + (z k).im • b (k, 1) ∧
-      f (b (k, 1)) = -(z k).im • b (k, 0) + (z k).re • b (k, 1))
-    (hf' : ∀ k, f' (b (k, 0)) = (z k).re • b (k, 0) + (z k).im • b (k, 1) ∧
-      f' (b (k, 1)) = -(z k).im • b (k, 0) + (z k).re • b (k, 1)) : f = f' :=
-  b.ext fun ⟨k, i⟩ ↦ by
-    rcases Fin.exists_fin_two.1 ⟨i, rfl⟩ with rfl | rfl
-    · exact (hf k).1.trans (hf' k).1.symm
-    · exact (hf k).2.trans (hf' k).2.symm
 
 /-- **Fixed isotropic subspaces bound the number of nontrivial weights.** Let a
 family `f` of linear maps rotate every plane `span(qⱼ, pⱼ)` of a Darboux basis of `(V, ω)` by
