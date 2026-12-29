@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
-public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.RingTheory.Idempotents
-public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.RingTheory.Pseudocharacter.Basic
 import TauCeti.RingTheory.Idempotents.Algebraic
 import TauCeti.RingTheory.PolynomialLaw.Determinant.Pseudocharacter
@@ -55,10 +53,13 @@ open Finset Polynomial
 
 namespace TauCeti.IsPseudocharacter
 
-variable {k R : Type*} [Field k] [Ring R] [Algebra k R] {T : R →ₗ[k] k} {d : ℕ}
+section CommRing
+
+variable {k R : Type*} [CommRing k] [Ring R] [Algebra k R] {T : R →ₗ[k] k} {d : ℕ}
 
 /-- Each element of the quotient by the radical of the trace pairing of a `d`-dimensional
-pseudocharacter is algebraic, by the Cayley–Hamilton identity. -/
+pseudocharacter is algebraic over the coefficient ring, if `d!` is not zero there. This follows from
+the Cayley–Hamilton identity. -/
 theorem isAlgebraic_quotient_traceRadical (hT : IsPseudocharacter T d)
     (hd : (d.factorial : k) ≠ 0) :
     Algebra.IsAlgebraic k (R ⧸ T.traceRadical hT.map_mul_comm) := by
@@ -75,22 +76,10 @@ theorem isAlgebraic_quotient_traceRadical (hT : IsPseudocharacter T d)
     simpa only [map_sum, map_smul, map_mul, map_pow, aeval_C, aeval_X, ← Algebra.smul_def,
       Ideal.Quotient.mkₐ_eq_mk] using this
 
-/-- The quotient by the radical of the trace pairing of a pseudocharacter with values in a field has
-zero Jacobson radical, if `d!` is not zero. -/
-theorem jacobson_quotient_traceRadical (hT : IsPseudocharacter T d) (hd : (d.factorial : k) ≠ 0) :
-    Ring.jacobson (R ⧸ T.traceRadical hT.map_mul_comm) = ⊥ := by
-  have := hT.isAlgebraic_quotient_traceRadical hd
-  refine (Submodule.eq_bot_iff _).mpr fun x hx ↦
-    T.quotientTrace_nondegenerate hT.map_mul_comm x fun y ↦ ?_
-  -- The multiples of `x` are in the radical, so they are nilpotent.
-  exact hT.quotientTrace.map_eq_zero_of_isNilpotent <|
-    (Algebra.IsAlgebraic.isAlgebraic (R := k) _).isNilpotent_of_mem_jacobson <|
-      Ideal.mul_mem_right y _ hx
-
 /-- In the quotient by the radical of the trace pairing of a `d`-dimensional pseudocharacter with
-values in a field, a family of nonzero orthogonal idempotents has at most `d` members, if `d!` is
-not zero. -/
-theorem card_le_of_orthogonalIdempotents (hT : IsPseudocharacter T d)
+values in a ring without zero divisors, a family of nonzero orthogonal idempotents has at most `d`
+members, if `d!` is not zero. -/
+theorem card_le_of_orthogonalIdempotents [NoZeroDivisors k] (hT : IsPseudocharacter T d)
     (hd : (d.factorial : k) ≠ 0) {n : ℕ} {e : Fin n → R ⧸ T.traceRadical hT.map_mul_comm}
     (he : OrthogonalIdempotents e) (he0 : ∀ i, e i ≠ 0) : n ≤ d := by
   set τ := T.quotientTrace hT.map_mul_comm
@@ -99,7 +88,7 @@ theorem card_le_of_orthogonalIdempotents (hT : IsPseudocharacter T d)
       f = 0 :=
     T.quotientTrace_nondegenerate hT.map_mul_comm f <|
       LinearMap.mem_traceRadical _ _ |>.mp <|
-        hτ.mem_traceRadical_of_isIdempotentElem hd.isUnit hf h
+        hτ.mem_traceRadical_of_isIdempotentElem (.of_ne_zero' hd) hf h
   -- The partial sums of the family are idempotents, so `τ` takes values in `{0, …, d}` on them.
   let s (i : Fin (n + 1)) : Finset (Fin n) := {l | l.castSucc < i}
   choose c hcd hc using fun i ↦
@@ -116,6 +105,24 @@ theorem card_le_of_orthogonalIdempotents (hT : IsPseudocharacter T d)
   have hcard := card_le_card_of_injOn (s := univ) (t := range (d + 1)) c
     (fun i _ ↦ mem_coe.mpr (mem_range_succ_iff.mpr (hcd i))) hinj.injOn
   simpa using hcard
+
+end CommRing
+
+section Field
+
+variable {k R : Type*} [Field k] [Ring R] [Algebra k R] {T : R →ₗ[k] k} {d : ℕ}
+
+/-- The quotient by the radical of the trace pairing of a pseudocharacter with values in a field has
+zero Jacobson radical, if `d!` is not zero. -/
+theorem jacobson_quotient_traceRadical (hT : IsPseudocharacter T d) (hd : (d.factorial : k) ≠ 0) :
+    Ring.jacobson (R ⧸ T.traceRadical hT.map_mul_comm) = ⊥ := by
+  have := hT.isAlgebraic_quotient_traceRadical hd
+  refine (Submodule.eq_bot_iff _).mpr fun x hx ↦
+    T.quotientTrace_nondegenerate hT.map_mul_comm x fun y ↦ ?_
+  -- The multiples of `x` are in the radical, so they are nilpotent.
+  exact hT.quotientTrace.map_eq_zero_of_isNilpotent <|
+    (Algebra.IsAlgebraic.isAlgebraic (R := k) _).isNilpotent_of_mem_jacobson <|
+      Ideal.mul_mem_right y _ hx
 
 /-- **The quotient by the radical of the trace pairing of a pseudocharacter is semisimple.** Here
 the pseudocharacter has dimension `d` and values in a field in which `d!` is not zero, and no
@@ -145,10 +152,11 @@ theorem exists_algHom_trace_eq (hT : IsPseudocharacter T (Fintype.card n)) :
     ∃ φ : R →ₐ[k] Matrix n n k, ∀ x, (φ x).trace = T x := by
   have := hT.finite_quotient_traceRadical (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _))
   refine T.exists_algHom_trace_eq_of_quotient_newton hT.map_mul_comm hT.map_one fun x ↦ ?_
-  rw [← cycleSum_const_eq_eval_integralNewtonPolynomial (T.quotientTrace_mul_comm hT.map_mul_comm),
-    hT.quotientTrace.cycleSum_eq_zero]
+  rw [← cycleSum_const_eq_eval_integralNewtonPolynomial, hT.quotientTrace.cycleSum_eq_zero]
 
 end Reconstruction
+
+end Field
 
 end TauCeti.IsPseudocharacter
 

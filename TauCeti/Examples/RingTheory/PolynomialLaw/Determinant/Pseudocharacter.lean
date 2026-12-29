@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.RingTheory.PolynomialLaw.Determinant.OfPseudocharacter
-import Mathlib.LinearAlgebra.Matrix.Trace
 
 /-!
 # Examples: the trace of a determinant is a pseudocharacter

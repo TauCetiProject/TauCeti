@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InvariantWord.Pseudocharacter
-import TauCeti.RingTheory.PolynomialLaw.Determinant.Pseudocharacter
-import Mathlib.Algebra.CharP.Two
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 
 /-!
@@ -79,7 +77,5 @@ example {L Γ : Type*} [Field L] [CharP L 2] [Group Γ] :
 -- In dimension zero the only pseudocharacter is zero, and its determinant has the value `1`.
 example {A R : Type*} [CommRing A] [Semiring R] [Algebra A R] {T : R →ₗ[A] A}
     (hT : IsPseudocharacter T 0) (x : R) :
-    T x = 0 ∧ hT.toDeterminant (by simp) x = 1 := by
-  refine ⟨?_, by simp⟩
-  simpa [cycleSum_def, cycleTerm_one, Subsingleton.elim default (1 : Equiv.Perm (Fin 1))] using
-    hT.cycleSum_eq_zero fun _ ↦ x
+    T = 0 ∧ hT.toDeterminant (by simp) x = 1 :=
+  ⟨(isPseudocharacter_zero_iff T).mp hT, by simp⟩

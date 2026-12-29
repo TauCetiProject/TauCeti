@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.GenericTuple
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InvariantWord.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InvariantWord.Points
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
+import TauCeti.Algebra.MonoidAlgebra.CyclicLinearForm
 import TauCeti.GroupTheory.FreeGroup.Basic
 import TauCeti.GroupTheory.SemidirectProduct
 import TauCeti.GroupTheory.SemidirectProduct.Coordinates
@@ -27,6 +28,9 @@ field of characteristic zero, these functions generate all invariant functions o
 the space of tuples. Hence the classes of the trace at the elements of `Γ` generate the
 invariant word algebra of `Γ` and `GL_d`, and they determine each homomorphism out of it.
 
+The values at these classes of a homomorphism `χ` from the invariant word algebra to a commutative
+`k`-algebra `B` define a linear map `B[Γ] → B`, the trace function of `χ`.
+
 The assumption on `k` is essential: in characteristic `p` the trace of each scalar matrix in `GL_p`
 is zero, so each polynomial in the traces of words is constant on the scalar matrices, but the
 determinant is not.
@@ -41,6 +45,10 @@ The group `Q` acts trivially on `GL_d` in all declarations.
   `TauCeti.GeneralLinear.evalInvariantWord_ι_wordTrace`: at a representation `ρ`, the class of the
   trace at `γ` takes the value `tr (ρ γ)`, and the class of the trace of a word `w` at a tuple `γ`
   takes the value `tr (ρ (w(γ)))`.
+* `TauCeti.GeneralLinear.excursionTrace`: the trace function of a homomorphism out of the invariant
+  word algebra.
+* `TauCeti.GeneralLinear.excursionTrace_evalInvariantWord`: the trace function of the evaluation at
+  `ρ` is the trace of the representation of the group algebra that `ρ` defines.
 
 If `k` is a `ℚ`-algebra:
 
@@ -52,6 +60,7 @@ If `k` is a `ℚ`-algebra:
   invariant word algebra.
 * `TauCeti.GeneralLinear.invariantWordAlgebra_algHom_ext`: homomorphisms out of the invariant word
   algebra that agree on the classes of the trace are equal.
+* `TauCeti.GeneralLinear.excursionTrace_injective`: they are determined by their trace functions.
 
 ## References
 
@@ -64,7 +73,7 @@ If `k` is a `ℚ`-algebra:
 
 public section
 
-open CategoryTheory TauCeti.HopfAlgebra WithConv
+open CategoryTheory TauCeti.HopfAlgebra WithConv MonoidAlgebra
 open scoped TensorProduct MatrixGroups
 
 universe u v w a b
@@ -136,7 +145,8 @@ theorem wordTrace_apply (w : FreeGroup (Fin n)) (R : CommAlgCat.{a} k)
 theorem wordTrace_one : wordTrace.{u, v, a} (k := k) (Q := Q) (d := d) (n := n) 1 = d :=
   Subtype.ext <| funext fun R ↦ funext fun x ↦ (wordTrace_apply 1 R x).trans <| by simp
 
-/-- The trace of a word does not change if two factors of the word are exchanged. -/
+/-- The trace of a word does not change under cyclic rotation: the words `w * w'` and `w' * w` have
+the same trace. -/
 theorem wordTrace_mul_comm (w w' : FreeGroup (Fin n)) :
     wordTrace.{u, v, a} (k := k) (Q := Q) (d := d) (w * w') = wordTrace (w' * w) :=
   Subtype.ext <| funext fun R ↦ funext fun x ↦ (wordTrace_apply _ R x).trans <|
@@ -182,6 +192,43 @@ private theorem map_pointsMulEquiv_eq_conj {R : CommAlgCat.{a} k} {θ : R ⟶ R}
   rw [← pointsMulEquiv_points_map_left θ y, h]
   -- `exact`, because `y` belongs to the semidirect product only after unfolding `obj R`.
   exact pointsMulEquiv_conj_inl_left p y
+
+section ExcursionTrace
+
+variable {Γ : Type w} [Group Γ] {q : Γ →* Q}
+
+variable {B : Type*} [CommRing B] [Algebra k B]
+
+/-- The trace function of a homomorphism `χ` from the invariant word algebra of `Γ` and `GL_d` to
+`B`, extended linearly to the group algebra: it sends `γ` to the value of `χ` at the class of the
+trace at `γ`. -/
+def excursionTrace
+    (χ : InvariantWordAlgebra (pointsFunctor (H := coordinateHopfAlgebra k d) :
+      CommAlgCat.{a} k ⥤ _) (fun _ ↦ (1 : Q →* MulAut _)) (map_one_apply _) q →ₐ[k] B) :
+    B[Γ] →ₗ[B] B :=
+  (basis Γ B).constr B fun γ ↦ χ (ι _ _ (map_one_apply _) q (fun _ ↦ γ) traceInvariant)
+
+@[simp]
+theorem excursionTrace_single
+    (χ : InvariantWordAlgebra (pointsFunctor (H := coordinateHopfAlgebra k d) :
+      CommAlgCat.{a} k ⥤ _) (fun _ ↦ (1 : Q →* MulAut _)) (map_one_apply _) q →ₐ[k] B)
+    (γ : Γ) (b : B) :
+    excursionTrace χ (single γ b) =
+      b * χ (ι _ _ (map_one_apply _) q (fun _ ↦ γ) traceInvariant) := by
+  rw [excursionTrace, basis_constr_single, smul_eq_mul]
+
+variable (k q) in
+/-- The trace function of the excursion character of a homomorphism `ρ` is the trace of the
+representation of the group algebra that `ρ` defines. -/
+theorem excursionTrace_evalInvariantWord {B : Type a} [CommRing B] [Algebra k B]
+    (ρ : Γ →* GL (Fin d) B) :
+    excursionTrace (evalInvariantWord k q ρ) = Matrix.traceLinearMap (Fin d) B B ∘ₗ
+      (lift B (Matrix (Fin d) (Fin d) B) Γ ((Units.coeHom _).comp ρ)).toLinearMap := by
+  rw [← basis_constr_trace]
+  refine (basis Γ B).ext fun γ ↦ ?_
+  simp [evalInvariantWord_ι_traceInvariant, -evalInvariantWord_ι]
+
+end ExcursionTrace
 
 end Trace
 
@@ -321,6 +368,14 @@ theorem invariantWordAlgebra_algHom_ext {B : Type*} [Semiring B] [Algebra k B]
         g (ι _ _ (map_one_apply _) q (fun _ ↦ γ)
           (traceInvariant.{u, v, a} (k := k) (Q := Q) (d := d)))) : f = g :=
   AlgHom.ext_of_adjoin_eq_top (adjoin_range_ι_traceInvariant q) (by rintro _ ⟨γ, rfl⟩; exact h γ)
+
+/-- Over a `ℚ`-algebra `k`, an excursion character is determined by its trace function. -/
+theorem excursionTrace_injective {B : Type*} [CommRing B] [Algebra k B] :
+    Function.Injective (excursionTrace (k := k) (Q := Q) (q := q) (d := d) (B := B) (Γ := Γ) :
+      (InvariantWordAlgebra (pointsFunctor (H := coordinateHopfAlgebra k d) :
+        CommAlgCat.{a} k ⥤ _) (fun _ ↦ (1 : Q →* MulAut _)) (map_one_apply _) q →ₐ[k] B) → _) :=
+  fun χ χ' h ↦ invariantWordAlgebra_algHom_ext fun γ ↦ by
+    simpa using LinearMap.congr_fun h (single γ 1)
 
 end GeneralLinear
 
