@@ -9,6 +9,7 @@ module
 -- `Matrix.GeneralLinearGroup.diagonal` and the characters `TauCeti.weightChar` of the diagonal
 -- torus.
 public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Basic
+public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Basis
 -- `TauCeti.IsRationalRep` and its basis-free coordinate-entry form.
 public import TauCeti.RepresentationTheory.ClassicalGroups.Rational
 -- The restriction of a rational function to the diagonal torus; this module also re-exports
@@ -67,6 +68,8 @@ and an unused hypothesis on the statement would be both weaker and flagged by th
 * `TauCeti.IsRationalRep.iSup_weightSpace_eq_top` and
   `TauCeti.IsRationalRep.isInternal_weightSpace`: **a rational representation of `GL n ℂ` is the
   internal direct sum of its weight spaces.**
+* `TauCeti.IsRationalRep.exists_basis_forall_mem_weightSpace`: a rational representation has a
+  basis of weight vectors.
 * `TauCeti.IsRationalRep.exists_weightSpace_ne_bot`: a nonzero rational representation has a
   weight.
 * `TauCeti.finite_setOf_weightSpace_ne_bot`: a finite-dimensional representation has only finitely
@@ -228,6 +231,13 @@ theorem IsRationalRep.iSup_weightSpace_eq_top (h : IsRationalRep ρ) :
   rw [hw]
   exact Submodule.sum_mem _ fun l hl ↦ Submodule.mem_iSup_of_mem l
     (apply_mem_weightSpace_of_forall_diagGL_eq_sum_smul hA hl w)
+
+/-- **A rational representation has a basis of weight vectors.** -/
+theorem IsRationalRep.exists_basis_forall_mem_weightSpace (h : IsRationalRep ρ) :
+    ∃ (b : Module.Basis (Fin (Module.finrank ℂ W)) ℂ W)
+      (a : Fin (Module.finrank ℂ W) → Fin n → ℤ), ∀ j, b j ∈ weightSpace ρ (a j) :=
+  have := h.finite
+  ρ.exists_basis_forall_mem_weightSpace h.iSup_weightSpace_eq_top
 
 /-- **A nonzero rational representation has a weight.** Its weight spaces span it, so they cannot
 all be zero. -/

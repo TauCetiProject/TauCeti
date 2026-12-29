@@ -14,6 +14,7 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.TateModule.Determinant
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Rational
 import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.NumberTheory.Padics.SpecialLinearGroup.Lifting
+import TauCeti.RepresentationTheory.AsGroupHom
 import TauCeti.Topology.Algebra.Module.AutomaticContinuity
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 
@@ -108,49 +109,37 @@ section Image
 
 variable (b : Module.Basis (Fin 2) ℤ_[ℓ] (TateModule ℓ (W⁄K).toAffine.Point))
 
-/-- The `ℓ`-adic Galois representation as a homomorphism to `GL₂(ℤ_ℓ)`, through a basis. -/
-private def toGL : (K ≃ₐ[F] K) →* GL (Fin 2) ℤ_[ℓ] :=
-  (Units.map (LinearMap.toMatrixAlgEquiv b : _ →* Matrix (Fin 2) (Fin 2) ℤ_[ℓ])).comp
-    (W.tateModuleGaloisRepresentation ℓ).asGroupHom
-
-private theorem coe_toGL (σ : K ≃ₐ[F] K) :
-    (W.toGL b σ : Matrix (Fin 2) (Fin 2) ℤ_[ℓ]) =
-      LinearMap.toMatrix b b (W.tateModuleGaloisRepresentation ℓ σ) := by
-  simp [toGL, Representation.asGroupHom_apply, LinearMap.toMatrixAlgEquiv_eq_toMatrix]
-
-variable [W.IsElliptic] [IsSepClosed K]
-
-variable [IsGalois F K]
+variable [W.IsElliptic] [IsSepClosed K] [IsGalois F K]
 
 /-- If the residual image contains `SL₂(𝔽_ℓ)` and the cyclotomic character is onto `ℤ_ℓˣ`, then
 the image of the representation in `GL₂(ℤ_ℓ)` is everything. -/
-private theorem range_toGL_eq_top (hℓ : 5 ≤ ℓ) (hℓK : (ℓ : K) ≠ 0)
+private theorem range_matrixHom_eq_top (hℓ : 5 ≤ ℓ) (hℓK : (ℓ : K) ≠ 0)
     (hsl : ∀ M : Matrix (Fin 2) (Fin 2) (ZMod ℓ), M.det = 1 → ∃ σ : K ≃ₐ[F] K,
       (LinearMap.toMatrix b b (W.tateModuleGaloisRepresentation ℓ σ)).map
         (PadicInt.toZMod (p := ℓ)) = M)
     (hχ : Function.Surjective fun σ : K ≃ₐ[F] K ↦ cyclotomicCharacter K ℓ σ.toRingEquiv) :
-    (W.toGL b).range = ⊤ := by
+    ((W.tateModuleGaloisRepresentation ℓ).matrixHom b).range = ⊤ := by
   refine eq_top_of_isClosed_of_map_det_eq_top hℓ ?_ ?_ ?_
   · -- The image is the preimage of the closed set of matrices of the representation.
-    have : ((W.toGL b).range : Set (GL (Fin 2) ℤ_[ℓ])) = Units.val ⁻¹'
-        Set.range fun σ : K ≃ₐ[F] K ↦
+    have : (((W.tateModuleGaloisRepresentation ℓ).matrixHom b).range : Set (GL (Fin 2) ℤ_[ℓ])) =
+        Units.val ⁻¹' Set.range fun σ : K ≃ₐ[F] K ↦
           LinearMap.toMatrix b b (W.tateModuleGaloisRepresentation ℓ σ) := by
       ext g
       simp only [MonoidHom.coe_range, Set.mem_range, Set.mem_preimage]
-      refine ⟨fun ⟨σ, hσ⟩ ↦ ⟨σ, by rw [← hσ, W.coe_toGL]⟩, fun ⟨σ, hσ⟩ ↦ ⟨σ, ?_⟩⟩
-      exact Units.ext (by rw [W.coe_toGL, hσ])
+      refine ⟨fun ⟨σ, hσ⟩ ↦ ⟨σ, by rw [← hσ, Representation.coe_matrixHom]⟩, fun ⟨σ, hσ⟩ ↦ ⟨σ, ?_⟩⟩
+      exact Units.ext (by rw [Representation.coe_matrixHom, hσ])
     rw [this]
     exact (W.isClosed_range_toMatrix_tateModuleGaloisRepresentation b).preimage
       Units.continuous_val
   · rintro _ ⟨s, rfl⟩
     obtain ⟨σ, hσ⟩ := hsl s s.property
-    refine ⟨W.toGL b σ, ⟨σ, rfl⟩, Units.ext ?_⟩
+    refine ⟨(W.tateModuleGaloisRepresentation ℓ).matrixHom b σ, ⟨σ, rfl⟩, Units.ext ?_⟩
     ext i j
-    simp [GeneralLinearGroup.map_apply, W.coe_toGL, ← hσ]
+    simp [GeneralLinearGroup.map_apply, Representation.coe_matrixHom, ← hσ]
   · refine eq_top_iff.mpr fun u _ ↦ ?_
     obtain ⟨σ, hσ⟩ := hχ u
-    refine ⟨W.toGL b σ, ⟨σ, rfl⟩, Units.ext ?_⟩
-    rw [GeneralLinearGroup.val_det_apply, W.coe_toGL, LinearMap.det_toMatrix,
+    refine ⟨(W.tateModuleGaloisRepresentation ℓ).matrixHom b σ, ⟨σ, rfl⟩, Units.ext ?_⟩
+    rw [GeneralLinearGroup.val_det_apply, Representation.coe_matrixHom, LinearMap.det_toMatrix,
       det_tateModuleGaloisRepresentation hℓK, ← hσ]
 
 /-- **Full residual image gives full `ℓ`-adic image.** Let `W` be an elliptic curve over `F`, let
@@ -165,9 +154,10 @@ theorem exists_toMatrix_tateModuleGaloisRepresentation_eq (hℓ : 5 ≤ ℓ) (h�
     (hχ : Function.Surjective fun σ : K ≃ₐ[F] K ↦ cyclotomicCharacter K ℓ σ.toRingEquiv)
     {M : Matrix (Fin 2) (Fin 2) ℤ_[ℓ]} (hM : IsUnit M.det) :
     ∃ σ : K ≃ₐ[F] K, LinearMap.toMatrix b b (W.tateModuleGaloisRepresentation ℓ σ) = M := by
-  obtain ⟨σ, hσ⟩ : ((M.isUnit_iff_isUnit_det.mpr hM).unit : GL (Fin 2) ℤ_[ℓ]) ∈ (W.toGL b).range :=
-    W.range_toGL_eq_top b hℓ hℓK hsl hχ ▸ Subgroup.mem_top _
-  exact ⟨σ, by rw [← W.coe_toGL, hσ, IsUnit.unit_spec]⟩
+  obtain ⟨σ, hσ⟩ : ((M.isUnit_iff_isUnit_det.mpr hM).unit : GL (Fin 2) ℤ_[ℓ]) ∈
+      ((W.tateModuleGaloisRepresentation ℓ).matrixHom b).range :=
+    W.range_matrixHom_eq_top b hℓ hℓK hsl hχ ▸ Subgroup.mem_top _
+  exact ⟨σ, by rw [← Representation.coe_matrixHom, hσ, IsUnit.unit_spec]⟩
 
 /-- **The cyclotomic kernel has image `SL₂(ℤ_ℓ)`.** Under the hypotheses of
 `WeierstrassCurve.exists_toMatrix_tateModuleGaloisRepresentation_eq`, every determinant-one matrix

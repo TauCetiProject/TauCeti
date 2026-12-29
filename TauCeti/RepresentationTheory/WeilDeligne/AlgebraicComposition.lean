@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Representation
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
+public import TauCeti.RepresentationTheory.AsGroupHom
 public import TauCeti.RepresentationTheory.WeilDeligne.Geometric.Basic
 public import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Adjoint.Basic
@@ -88,14 +89,13 @@ omit [SeparatelyContinuousMul W] in
 /-- The matrices of the Weil action in a basis, as a homomorphism to the invertible matrices. -/
 def matrixHom (D : WeilDeligneParameter E W V deg q) (b : Module.Basis (Fin n) E V) :
     W →* Matrix.GeneralLinearGroup (Fin n) E :=
-  (Units.map (LinearMap.toMatrixAlgEquiv b : Module.End E V →* Matrix (Fin n) (Fin n) E)).comp
-    D.r.toHomUnits
+  Representation.matrixHom D.r b
 
 omit [SeparatelyContinuousMul W] in
 @[simp]
 theorem coe_matrixHom (D : WeilDeligneParameter E W V deg q) (b : Module.Basis (Fin n) E V)
     (w : W) : (D.matrixHom b w : Matrix (Fin n) (Fin n) E) = LinearMap.toMatrix b b (D.r w) :=
-  LinearMap.coe_unitsMap_toMatrixAlgEquiv b _
+  Representation.coe_matrixHom D.r b w
 
 omit [SeparatelyContinuousMul W] in
 /-- The kernel of the Weil action acts trivially on coordinates. -/

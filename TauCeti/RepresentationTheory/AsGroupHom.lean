@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RepresentationTheory.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
+public import TauCeti.RepresentationTheory.OfGL
 
 /-!
 # A representation as a homomorphism to the invertible endomorphisms
@@ -14,13 +15,33 @@ A representation `ρ` of a group `G` on a module `V` over `k` is also a group ho
 `Representation.asGroupHom` from `G` to the group `(V →ₗ[k] V)ˣ` of invertible endomorphisms of
 `V`. This file collects basic facts about that homomorphism.
 
+A finite basis `b` of `V` identifies the invertible endomorphisms with the invertible matrices, so
+`ρ` becomes a homomorphism `Representation.matrixHom ρ b : G →* GL ι k`, its **matrix form**.
+Conversely `Representation.ofGL` makes a homomorphism to `GL ι k` act on `ι → k`, and the two
+constructions are inverse to each other up to equivalence. Composing the matrix form with a
+representation `ψ` of `GL ι k` gives a new representation `ψ.comp (ρ.matrixHom b)` of `G`, which up
+to equivalence depends only on the equivalence class of `ρ`, and not on `b`.
+
+## Main definitions
+
+* `Representation.matrixHom`: the matrix form of a representation in a basis.
+* `Representation.matrixHomEquiv`: the coordinates in `b` are an equivalence from `ρ` to the
+  action of its matrix form on `ι → k`.
+* `Representation.Equiv.compMatrixHom`: equivalent representations, in any bases with the same
+  index type, have equivalent composites with a representation of `GL ι k`.
+
 ## Main results
 
 * `Representation.asGroupHom_injective`: for a faithful representation the homomorphism to the
   invertible endomorphisms is injective.
+* `Representation.coe_matrixHom`: the matrix form is `g ↦ LinearMap.toMatrix b b (ρ g)`.
+* `Representation.Equiv.matrixHom_eq_conj_comp`: the matrix forms of equivalent representations
+  are conjugate.
 -/
 
 public section
+
+open scoped MatrixGroups
 
 namespace Representation
 
@@ -31,5 +52,80 @@ variable {k G V : Type*} [CommSemiring k] [Group G] [AddCommMonoid V] [Module k 
 endomorphisms. -/
 theorem asGroupHom_injective (hρ : Function.Injective ρ) : Function.Injective ρ.asGroupHom :=
   fun g h hgh ↦ hρ (by simpa only [asGroupHom_apply] using congrArg Units.val hgh)
+
+section MatrixHom
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Module.Basis ι k V)
+
+/-- **The matrix form of a representation** in a finite basis `b` of its space: the homomorphism
+to the invertible matrices sending `g` to the matrix of `ρ g` in the basis `b`. -/
+noncomputable def matrixHom : G →* GL ι k :=
+  (Units.map (LinearMap.toMatrixAlgEquiv b : Module.End k V →* Matrix ι ι k)).comp ρ.asGroupHom
+
+/-- The matrix form of `ρ` at `g` is the matrix of `ρ g`. -/
+@[simp]
+theorem coe_matrixHom (g : G) : (ρ.matrixHom b g : Matrix ι ι k) = LinearMap.toMatrix b b (ρ g) :=
+  (LinearMap.coe_unitsMap_toMatrixAlgEquiv b _).trans (by rw [asGroupHom_apply])
+
+/-- Taking the matrix form commutes with restriction along a group homomorphism. -/
+theorem matrixHom_comp {H : Type*} [Group H] (f : H →* G) :
+    matrixHom (ρ.comp f) b = (ρ.matrixHom b).comp f :=
+  MonoidHom.ext fun _ ↦ Units.ext <| by simp
+
+/-- The matrix form, in the standard basis, of the representation on `ι → k` of a homomorphism to
+`GL ι k` is that homomorphism. -/
+@[simp]
+theorem matrixHom_ofGL (f : G →* GL ι k) : (ofGL f).matrixHom (Pi.basisFun k ι) = f :=
+  MonoidHom.ext fun g ↦ Units.ext <| by
+    simp [LinearMap.toMatrix_eq_toMatrix', Matrix.toLin'_apply']
+
+/-- **A representation is equivalent to its matrix form** acting on `ι → k`, by the coordinates in
+the basis `b`. -/
+noncomputable def matrixHomEquiv : ρ.Equiv (ofGL (ρ.matrixHom b)) :=
+  .mk b.equivFun fun g ↦ LinearMap.ext fun v ↦ by
+    simpa [Matrix.toLin'_apply'] using (LinearMap.toMatrix_mulVec_repr b b (ρ g) v).symm
+
+@[simp]
+theorem matrixHomEquiv_apply (v : V) : ρ.matrixHomEquiv b v = b.equivFun v :=
+  (rfl)
+
+end MatrixHom
+
+namespace Equiv
+
+variable {ρ} {W : Type*} [AddCommMonoid W] [Module k W] {σ : Representation k G W}
+  {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- **The matrix forms of equivalent representations are conjugate**, by the matrix of the
+equivalence. For the identity equivalence this is the effect of a change of basis. -/
+theorem matrixHom_eq_conj_comp (e : ρ.Equiv σ) (b : Module.Basis ι k V)
+    (c : Module.Basis ι k W) :
+    σ.matrixHom c =
+      (MulAut.conj (e.toLinearEquiv.toMatrixGL b c)).toMonoidHom.comp (ρ.matrixHom b) := by
+  refine MonoidHom.ext fun g ↦ ?_
+  rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply, eq_mul_inv_iff_mul_eq]
+  refine Units.ext ?_
+  rw [Units.val_mul, Units.val_mul, coe_matrixHom, coe_matrixHom]
+  exact (e.toLinearEquiv.toMatrixGL_mul_toMatrix_of_comp_eq b c (e.isIntertwining' g)).symm
+
+/-- **Composites with equivalent representations are equivalent**: for `e : ρ ≃ σ`, any bases of
+the two spaces with the same index type `ι`, and a representation `ψ` of `GL ι k`, the matrix of
+`e` acts through `ψ` as an equivalence between the two composites. For the identity equivalence
+this says that a composite does not depend on the basis. -/
+noncomputable def compMatrixHom (e : ρ.Equiv σ) (b : Module.Basis ι k V)
+    (c : Module.Basis ι k W) {U : Type*} [AddCommMonoid U] [Module k U]
+    (ψ : Representation k (GL ι k) U) :
+    Representation.Equiv (ψ.comp (ρ.matrixHom b)) (ψ.comp (σ.matrixHom c)) :=
+  .mk (ψ.compConjEquiv (ρ.matrixHom b) (e.toLinearEquiv.toMatrixGL b c)).toLinearEquiv fun g ↦ by
+    rw [e.matrixHom_eq_conj_comp b c]
+    exact (ψ.compConjEquiv (ρ.matrixHom b) (e.toLinearEquiv.toMatrixGL b c)).isIntertwining' g
+
+@[simp]
+theorem compMatrixHom_apply (e : ρ.Equiv σ) (b : Module.Basis ι k V) (c : Module.Basis ι k W)
+    {U : Type*} [AddCommMonoid U] [Module k U] (ψ : Representation k (GL ι k) U) (u : U) :
+    e.compMatrixHom b c ψ u = ψ (e.toLinearEquiv.toMatrixGL b c) u :=
+  ψ.compConjEquiv_apply _ _ u
+
+end Equiv
 
 end Representation

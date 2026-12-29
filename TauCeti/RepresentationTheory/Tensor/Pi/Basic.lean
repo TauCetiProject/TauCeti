@@ -30,6 +30,8 @@ tensor products, applying `f i` in the `i`-th factor; this is functorial in the 
 * `Representation.piTensorProduct`: the factorwise representation on an indexed tensor product.
 * `Representation.IntertwiningMap.piTensorProduct`: the factorwise tensor product of a family of
   intertwining maps.
+* `Representation.Equiv.piTensorProduct`: the factorwise tensor product of a family of
+  equivalences.
 -/
 
 public section
@@ -104,5 +106,20 @@ theorem IntertwiningMap.piTensorProduct_comp (g : ∀ i, (τ i).IntertwiningMap 
     IntertwiningMap.piTensorProduct (fun i ↦ (g i).comp (f i)) =
       (IntertwiningMap.piTensorProduct g).comp (IntertwiningMap.piTensorProduct f) :=
   IntertwiningMap.ext (PiTensorProduct.map_comp _ _)
+
+/-- Applying an equivalence of representations in every tensor factor is an equivalence between
+the tensor products of the two families. -/
+noncomputable def Equiv.piTensorProduct (e : ∀ i, (ρ i).Equiv (τ i)) :
+    (Representation.piTensorProduct ρ).Equiv (Representation.piTensorProduct τ) :=
+  .mk (PiTensorProduct.congr fun i ↦ (e i).toLinearEquiv) fun g ↦ by
+    ext m
+    simp [piTensorProduct_apply_tprod, (e _).toIntertwiningMap.isIntertwining]
+
+/-- The tensor product of a family of equivalences acts factorwise on pure tensors. -/
+@[simp]
+theorem Equiv.piTensorProduct_apply_tprod (e : ∀ i, (ρ i).Equiv (τ i)) (m : ∀ i, M i) :
+    Equiv.piTensorProduct e (PiTensorProduct.tprod R m) =
+      PiTensorProduct.tprod R fun i ↦ e i (m i) :=
+  PiTensorProduct.congr_tprod _ m
 
 end Representation

@@ -32,6 +32,8 @@ the coefficient pairings along which cup products into tensor powers are taken.
 
 * `Representation.tensorPower` is the diagonal action on `⨂[R]^d M`.
 * `FDRep.tensorPower` is its bundled finite-dimensional form.
+* `Representation.Equiv.tensorPower` is the equivalence of `d`-th tensor powers induced by an
+  equivalence of representations.
 * `Representation.tensorPowerAddEquiv` identifies the tensor product of the `d`-th and `e`-th
   tensor-power representations with the `(d + e)`-th one.
 * `TauCeti.DiagonalTensorPower G M h`: the tensor power `M^{⊗h}` over `ℤ`, with the diagonal
@@ -104,6 +106,26 @@ noncomputable def tensorPower (ρ : Representation R G M) (d : ℕ) :
 theorem tensorPower_apply (ρ : Representation R G M) (d : ℕ) (g : G) :
     ρ.tensorPower d g = PiTensorProduct.map fun _ : Fin d => ρ g :=
   piTensorProduct_apply _ g
+
+/-- Tensor powers commute with restriction along a monoid homomorphism. -/
+@[simp]
+theorem tensorPower_comp {H : Type*} [Monoid H] (ρ : Representation R G M) (f : H →* G) (d : ℕ) :
+    tensorPower (ρ.comp f) d = (ρ.tensorPower d).comp f :=
+  MonoidHom.ext fun _ ↦ by simp
+
+/-- An equivalence of representations induces an equivalence of every tensor power. -/
+noncomputable def Equiv.tensorPower {N : Type*} [AddCommMonoid N] [Module R N]
+    {ρ : Representation R G M} {σ : Representation R G N} (e : ρ.Equiv σ) (d : ℕ) :
+    (ρ.tensorPower d).Equiv (σ.tensorPower d) :=
+  .piTensorProduct fun _ : Fin d ↦ e
+
+/-- The induced equivalence sends a pure tensor to the tensor of the images. -/
+@[simp]
+theorem Equiv.tensorPower_apply_tprod {N : Type*} [AddCommMonoid N] [Module R N]
+    {ρ : Representation R G M} {σ : Representation R G N} (e : ρ.Equiv σ) (d : ℕ)
+    (m : Fin d → M) :
+    e.tensorPower d (PiTensorProduct.tprod R m) = PiTensorProduct.tprod R fun i ↦ e (m i) :=
+  Equiv.piTensorProduct_apply_tprod _ m
 
 /-- The action on the zero-fold tensor power is the identity.
 
