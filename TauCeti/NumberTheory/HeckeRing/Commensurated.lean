@@ -29,6 +29,8 @@ orbits (`TauCeti.FiniteStabilizerOrbits.of_isHeckeTriple`), so the Hecke algebra
   covering the group imply commensurability.
 * `IsHeckeTriple.top_of_isCompact_of_isOpen`: a compact open subgroup of a topological group is
   commensurated by the whole group.
+* `IsHeckeTriple.of_le_normalizer`: a subgroup and a monoid containing it that normalizes it form a
+  Hecke pair.
 * `IsHeckeTriple.top_of_normal`: a normal subgroup is commensurated by the whole group.
 * `IsHeckeTriple.finite_decompQuotient_top`: for `U` commensurated by `G`, the decomposition
   quotient `DecompQuotient U U g` is finite at every `g : G`.
@@ -62,12 +64,20 @@ theorem IsHeckeTriple.top_of_isCompact_of_isOpen {G : Type*} [Group G] [Topologi
     rw [Subgroup.Commensurable.commensurator_eq_top_of_isCompact_of_isOpen hc ho,
       Subgroup.top_toSubmonoid])
 
+/-- **A subgroup and a monoid normalizing it form a Hecke pair**: if `Γ ≤ Δ` and every element of
+`Δ` normalizes `Γ`, then every element of `Δ` commensurates `Γ`. -/
+theorem IsHeckeTriple.of_le_normalizer {G : Type*} [Group G] {Δ : Submonoid G} {Γ : Subgroup G}
+    (hΓ : Γ.toSubmonoid ≤ Δ) (hΔ : Δ ≤ (Subgroup.normalizer (Γ : Set G)).toSubmonoid) :
+    IsHeckeTriple Δ Γ Γ :=
+  .of_diagonal hΓ fun _ hg ↦ by
+    rw [Subgroup.mem_toSubmonoid, Subgroup.Commensurable.commensurator_mem_iff,
+      ← Subgroup.toConjAct_smul_eq_mulAut_conj_smul,
+      Subgroup.conjAct_pointwise_smul_eq_self (hΔ hg)]
+
 /-- **A normal subgroup and the whole group form a Hecke pair.** -/
 instance IsHeckeTriple.top_of_normal {G : Type*} [Group G] {N : Subgroup G} [N.Normal] :
     IsHeckeTriple (⊤ : Submonoid G) N N :=
-  .of_diagonal le_top fun g _ ↦ by
-    rw [Subgroup.mem_toSubmonoid, Subgroup.Commensurable.commensurator_mem_iff,
-      Subgroup.Normal.conj_smul_eq_self]
+  .of_le_normalizer le_top fun g _ ↦ Subgroup.normalizer_eq_top (H := N) ▸ Subgroup.mem_top g
 
 /-- For `U` commensurated by `G`, the decomposition quotient `DecompQuotient U U g` is finite at
 every `g : G`. This restates the `IsHeckeTriple` instance, which is stated at `(x : G)` for
