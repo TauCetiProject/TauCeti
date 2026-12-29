@@ -9,8 +9,8 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Analysis.SpecificLimits.Basic
-import TauCeti.Topology.EMetricSpace.PartitionVariation
-import TauCeti.Topology.Order.Interval.Exhaustion
+import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Topology.Order.Interval.Grid
 
 /-!
 # Step functions on monotone grids
@@ -24,15 +24,10 @@ controlled by the increments of `f` along the grid, that is, by its variation.
 
 ## Main results
 
-* `Monotone.add_sum_ite_sub_eq`: along a monotone grid, the increments up to `ξ` add up to the value
-  at the last grid point before `ξ`.
 * `Monotone.gridStep_eq` and `Monotone.gridStep_of_notMem`: the values of the step function.
-* `Set.OrdConnected.exists_grids_mesh_le`: a nonempty interval, that is, an order-connected subset
-  of `ℝ`, contains a sequence of finite grids with prescribed mesh bounds, such that every point of
-  the interval lies between the endpoints of all but finitely many of them.
-* `Set.OrdConnected.exists_tendsto_gridStep`: along suitable grids in a nonempty interval `I`, the
-  step functions of every function `f` converge to `f` at each point of `I` where `f` is continuous
-  within `I`, and to zero outside `I`.
+* `Set.OrdConnected.exists_tendsto_gridStep`: along suitable grids in a nonempty interval `I`, that
+  is, an order-connected subset of `ℝ`, the step functions of every function `f` converge to `f` at
+  each point of `I` where `f` is continuous within `I`, and to zero outside `I`.
 
 Unlike the uniform sampling `MeasureTheory.intervalStep`, the grids may be arbitrary and the
 interval need not be bounded or closed.
@@ -53,19 +48,6 @@ section LinearOrder
 
 variable {α E : Type*} [LinearOrder α] [AddCommGroup E] {u : ℕ → α} {b ξ : α}
 
-/-- Along a monotone grid, the initial value plus the increments up to `ξ` is the value at the last
-of the points `u 0, …, u k` that is at most `ξ`, and the initial value if there is none. -/
-theorem _root_.Monotone.add_sum_ite_sub_eq (hu : Monotone u) (F : ℕ → E) (ξ : α) (k : ℕ) :
-    F 0 + ∑ i ∈ Finset.range k, (if u (i + 1) ≤ ξ then F (i + 1) - F i else 0) =
-      F (Nat.findGreatest (fun i ↦ u i ≤ ξ) k) := by
-  have hfilter : {i ∈ Finset.range k | u (i + 1) ≤ ξ} =
-      Finset.range (Nat.findGreatest (fun i ↦ u i ≤ ξ) k) := by
-    ext i
-    simp only [Finset.mem_filter, Finset.mem_range]
-    refine ⟨fun h ↦ Nat.le_findGreatest h.1 h.2, fun h ↦ ⟨h.trans_le (Nat.findGreatest_le k), ?_⟩⟩
-    exact (hu h).trans (Nat.findGreatest_of_ne_zero (P := fun i ↦ u i ≤ ξ) rfl (by omega))
-  rw [← Finset.sum_filter, hfilter, ← Finset.eq_sum_range_sub]
-
 /-- The step function on `[u 0, b]` with initial value `f (u 0)` and the increments of `f` along
 the grid `u 0, …, u k`, written as a sum over the nested tails `[u (i + 1), b]`. -/
 def gridStep (f : α → E) (u : ℕ → α) (k : ℕ) (b : α) : α → E :=
@@ -84,6 +66,7 @@ theorem _root_.Monotone.gridStep_eq (hu : Monotone u) (f : α → E) (k : ℕ) (
   simp [gridStep_def, indicator_apply, hξ.1, hξ.2]
 
 /-- Outside `[u 0, b]` the step function vanishes. -/
+@[simp]
 theorem _root_.Monotone.gridStep_of_notMem (hu : Monotone u) (f : α → E) (k : ℕ)
     (hξ : ξ ∉ Icc (u 0) b) : gridStep f u k b ξ = 0 := by
   have h (i : ℕ) : ξ ∉ Icc (u (i + 1)) b := fun h ↦ hξ ⟨(hu (Nat.zero_le _)).trans h.1, h.2⟩
@@ -104,32 +87,6 @@ end LinearOrder
 section Real
 
 variable {I : Set ℝ}
-
-/-- For every sequence of positive mesh bounds `δ n`, a nonempty order-connected set `I` contains
-grids `u n 0 ≤ ⋯ ≤ u n (k n)` with gaps at most `δ n`, such that every point of `I` lies in all but
-finitely many of the intervals `[u n 0, u n (k n)]`. -/
-theorem _root_.Set.OrdConnected.exists_grids_mesh_le (hI : I.OrdConnected) (hne : I.Nonempty)
-    {δ : ℕ → ℝ} (hδ : ∀ n, 0 < δ n) :
-    ∃ (k : ℕ → ℕ) (u : ℕ → ℕ → ℝ), (∀ n, Monotone (u n)) ∧ (∀ n i, u n i ∈ I) ∧
-      (∀ n, ∀ i < k n, u n (i + 1) - u n i ≤ δ n) ∧
-      ∀ ξ ∈ I, ∀ᶠ n in atTop, ξ ∈ Icc (u n 0) (u n (k n)) := by
-  obtain ⟨a, b, ha, hb, hab⟩ := hI.exists_iUnion_Icc_eq hne
-  obtain ⟨x, hx⟩ := hne
-  obtain ⟨N, hN⟩ := mem_iUnion.1 (hab.symm.subset hx)
-  -- From the index `N` on, the compact intervals contain `x`, so they are nonempty.
-  have hle (n : ℕ) : a (n + N) ≤ b (n + N) :=
-    (ha (Nat.le_add_left N n)).trans ((hN.1.trans hN.2).trans (hb (Nat.le_add_left N n)))
-  have hgrid (n : ℕ) : ∃ (k : ℕ) (u : ℕ → ℝ), Monotone u ∧ (u 0 = a (n + N) ∧ u k = b (n + N)) ∧
-      (∀ i, u i ∈ Icc (a (n + N)) (b (n + N))) ∧ ∀ i < k, u (i + 1) - u i ≤ δ n := by
-    obtain ⟨k, u, hu, -, hends, hmem, -, hmesh, -⟩ :=
-      exists_nested_grids_tendsto_sum_edist (fun _ ↦ (0 : ℝ)) (hle n) (fun _ ↦ δ n) fun _ ↦ hδ n
-    exact ⟨k 0, u 0, hu 0, hends 0, hmem 0, hmesh 0⟩
-  choose k u hu hends hmem hmesh using hgrid
-  refine ⟨k, u, hu, fun n i ↦ hab.subset (mem_iUnion.2 ⟨n + N, hmem n i⟩), hmesh, fun ξ hξ ↦ ?_⟩
-  obtain ⟨K, hK⟩ := mem_iUnion.1 (hab.symm.subset hξ)
-  filter_upwards [eventually_ge_atTop K] with n hn
-  rw [(hends n).1, (hends n).2]
-  exact ⟨(ha (by omega)).trans hK.1, hK.2.trans (hb (by omega))⟩
 
 /-- In a nonempty order-connected set `I` there is a sequence of grids along which the step
 functions of every function `f` converge to `f` at all points of `I` where `f` is continuous within

@@ -15,13 +15,14 @@ import TauCeti.Analysis.Convex.AbsConvex
 # The extended gauge of absolutely convex sets
 
 Mathlib's extended gauge `egauge 𝕜 s x` is the infimum of the extended norms of the scalars `c`
-with `x ∈ c • s`. It is infinite when no such scalar exists, so `s` need not be absorbent. Over
-`ℝ` or `ℂ` this file proves:
+with `x ∈ c • s`. It is infinite when no such scalar exists, so `s` need not be absorbent. This file
+proves:
 
-* `AbsConvex.egauge_add_le` and `AbsConvex.egauge_sum_le`: the extended gauge of an absolutely
-  convex set is subadditive. For finite sums, which may be empty, the set must be nonempty.
-* `TauCeti.egauge_unitClosedBall`: the extended gauge of the closed unit ball of a seminormed space
-  is the extended norm.
+* `AbsConvex.egauge_add_le` and `AbsConvex.egauge_sum_le`: over `ℝ` or `ℂ`, the extended gauge of an
+  absolutely convex set is subadditive. For finite sums, which may be empty, the set must be
+  nonempty.
+* `TauCeti.egauge_unitClosedBall`: over a densely normed field, such as `ℚ`, `ℝ` or `ℂ`, the
+  extended gauge of the closed unit ball of a seminormed space is the extended norm.
 
 ## References
 
@@ -34,11 +35,9 @@ public section
 open Metric Set
 open scoped ComplexOrder ENNReal Pointwise
 
-variable {𝕜 : Type*} [RCLike 𝕜]
-
 namespace AbsConvex
 
-variable {E : Type*} [AddCommGroup E] [Module 𝕜 E] {s : Set E}
+variable {𝕜 E : Type*} [RCLike 𝕜] [AddCommGroup E] [Module 𝕜 E] {s : Set E}
 
 /-- The extended gauge of an absolutely convex set is subadditive. -/
 theorem egauge_add_le (hs : AbsConvex 𝕜 s) (x y : E) :
@@ -60,20 +59,20 @@ end AbsConvex
 
 namespace TauCeti
 
-/-- Over `ℝ` or `ℂ`, the extended gauge of the closed unit ball of a seminormed space is the
-extended norm. -/
+/-- Over a densely normed field, the extended gauge of the closed unit ball of a seminormed space is
+the extended norm. -/
 @[simp]
-theorem egauge_unitClosedBall {E : Type*} [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] (x : E) :
-    egauge 𝕜 (closedBall 0 1) x = ‖x‖ₑ := by
+theorem egauge_unitClosedBall {𝕜 E : Type*} [DenselyNormedField 𝕜] [SeminormedAddCommGroup E]
+    [NormedSpace 𝕜 E] (x : E) : egauge 𝕜 (closedBall 0 1) x = ‖x‖ₑ := by
   refine le_antisymm (ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_)
     (le_egauge_unitClosedBall 𝕜 x)
-  -- The dilate by `‖x‖ + ε` contains `x`, also when `‖x‖ = 0`.
-  have h : 0 < ‖x‖ + ε := by positivity
-  refine (egauge_le_of_mem_smul (c := ((‖x‖ + ε : ℝ) : 𝕜)) ?_).trans_eq ?_
-  · rw [smul_closedBall' (RCLike.ofReal_ne_zero.2 h.ne'), smul_zero, mul_one,
-      mem_closedBall_zero_iff, RCLike.norm_ofReal, abs_of_pos h]
-    exact le_add_of_nonneg_right ε.coe_nonneg
-  · rw [← ofReal_norm, RCLike.norm_ofReal, abs_of_pos h,
-      ENNReal.ofReal_add (norm_nonneg x) ε.coe_nonneg, ofReal_norm, ENNReal.ofReal_coe_nnreal]
+  -- A dilate by a scalar of norm between `‖x‖` and `‖x‖ + ε` contains `x`, also when `‖x‖ = 0`.
+  obtain ⟨c, hxc, hc⟩ := NormedField.exists_lt_nnNorm_lt 𝕜 (lt_add_of_pos_right ‖x‖₊ hε)
+  have hc0 : c ≠ 0 := norm_pos_iff.1 ((norm_nonneg x).trans_lt hxc)
+  refine (egauge_le_of_mem_smul (c := c) ?_).trans ?_
+  · rw [smul_closedBall' hc0, smul_zero, mul_one, mem_closedBall_zero_iff]
+    exact hxc.le
+  · rw [eNorm_eq_nnNorm, eNorm_eq_nnNorm]
+    exact_mod_cast hc.le
 
 end TauCeti

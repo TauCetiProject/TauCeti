@@ -96,8 +96,7 @@ private theorem exists_hasFourierSymbol_egauge_le
   obtain ⟨S, hS⟩ := hex B
   -- By uniqueness of realizations, `T` is the multiple by `c` of the operator for `B ∈ D`.
   refine egauge_le_of_mem_smul ⟨S, mem_multiplierOperators.2 ⟨_, ⟨I, hI, B, hB, rfl⟩, hS⟩, ?_⟩
-  refine ((hS.smul c).congr (.of_forall fun ξ ↦ ?_)).unique hT hp
-  by_cases hξ : ξ ∈ I <;> simp [hξ]
+  exact ((hS.smul c).congr (.of_eq (indicator_const_smul I c _).symm)).unique hT hp
 
 /-- A step function along a grid is realized by an operator whose gauge is at most the variation
 norm. -/

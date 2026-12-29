@@ -99,6 +99,15 @@ theorem IsSymbolLimit.mono
   obtain ⟨m', hmeas, hreal, hlim⟩ := isSymbolLimit_iff.1 hm
   exact isSymbolLimit_iff.2 ⟨m', hmeas, fun n ↦ (hreal n).imp fun _ hT ↦ ⟨h hT.1, hT.2⟩, hlim⟩
 
+/-- Limits of symbols are unchanged by almost everywhere changes to the limit. -/
+theorem IsSymbolLimit.congr
+    {F : Set (Lp X p (volume : Measure V) →L[ℂ] Lp Y p (volume : Measure V))}
+    {m₂ : V → X →L[ℂ] Y} (hm : IsSymbolLimit F m) (he : m =ᵐ[volume] m₂) : IsSymbolLimit F m₂ := by
+  obtain ⟨m', hmeas, hreal, hlim⟩ := isSymbolLimit_iff.1 hm
+  refine isSymbolLimit_iff.2 ⟨m', hmeas, hreal, ?_⟩
+  filter_upwards [hlim, he] with ξ hξ h
+  simpa only [h] using hξ
+
 variable [CompleteSpace X] [CompleteSpace Y] {ν : Measure ℂ}
   {F : Set (Lp X p (volume : Measure V) →L[ℂ] Lp Y p (volume : Measure V))}
 
@@ -138,8 +147,8 @@ theorem familyBound_multiplierOperators_le [IsProbabilityMeasure ν] (hp : p ≠
   obtain ⟨m, hm, hG⟩ := mem_multiplierOperators.1 hG
   obtain ⟨m', hmeas, hreal, hlim⟩ := isSymbolLimit_iff.1 (hM m hm)
   choose T hTF hT using hreal
-  refine ⟨T, hTF, ?_⟩
   rintro _ ⟨a, rfl⟩
+  refine ⟨T, hTF, ?_⟩
   -- The bound of `F` is a common essential bound for the approximating symbols.
   have hB (n : ℕ) : ∀ᵐ ξ ∂volume, ‖m' n ξ‖ ≤ (RBounded.familyBound ν p p F).toNNReal :=
     ((hT n).fourierMultiplierBound_familyBound hν h0 hF (hTF n)).ae_norm_le

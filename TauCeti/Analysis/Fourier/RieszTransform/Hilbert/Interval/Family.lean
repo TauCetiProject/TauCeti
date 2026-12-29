@@ -139,15 +139,17 @@ theorem familyBound_multiplierOperators_indicator_const_le (hν : SymmetricLaw �
     obtain ⟨_, ⟨I, hI, A, hA, rfl⟩, hT⟩ := mem_multiplierOperators.1 hT
     obtain ⟨P, hP⟩ := (hX.indicator_ordConnected_id hp1 hI).exists_hasFourierSymbol hp
     refine ⟨_, ⟨A, hA, rfl⟩, P, mem_multiplierOperators.2 ⟨_, ⟨I, hI, rfl⟩, hP⟩, ?_⟩
-    refine ((A.hasFourierSymbol_compLpL.comp hP).congr (.of_forall fun ξ ↦ ?_)).unique hT hp
-    by_cases hξ : ξ ∈ I <;> simp [hξ]
+    refine ((A.hasFourierSymbol_compLpL.comp hP).congr (.of_eq ?_)).unique hT hp
+    simpa only [ContinuousLinearMap.comp_id] using
+      comp_indicator_const (s := I) (ContinuousLinearMap.id ℂ X) A.comp A.comp_zero
   · refine (familyBound_mono ?_).trans ((familyBound_comp_le hνp h0 _ _).trans
       (mul_le_mul' (familyBound_multiplierOperators_indicator_id_le hν hY hp) hE))
     intro T hT
     obtain ⟨_, ⟨I, hI, A, hA, rfl⟩, hT⟩ := mem_multiplierOperators.1 hT
     obtain ⟨P, hP⟩ := (hY.indicator_ordConnected_id hp1 hI).exists_hasFourierSymbol hp
     refine ⟨P, mem_multiplierOperators.2 ⟨_, ⟨I, hI, rfl⟩, hP⟩, _, ⟨A, hA, rfl⟩, ?_⟩
-    refine ((hP.comp A.hasFourierSymbol_compLpL).congr (.of_forall fun ξ ↦ ?_)).unique hT hp
-    by_cases hξ : ξ ∈ I <;> simp [hξ]
+    refine ((hP.comp A.hasFourierSymbol_compLpL).congr (.of_eq ?_)).unique hT hp
+    simpa only [ContinuousLinearMap.id_comp] using
+      comp_indicator_const (s := I) (ContinuousLinearMap.id ℂ Y) (·.comp A) A.zero_comp
 
 end TauCeti

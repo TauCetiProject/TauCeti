@@ -20,9 +20,9 @@ with a finite scalar moment of order `q ≥ 1`, and the output moment `p` is arb
 
 For operators with values in a Bochner space `Lᵖ(μ; Y)`, `1 ≤ p < ∞`, this gives a criterion
 that uses only almost everywhere convergence
-(`TauCeti.RBounded.familyBound_Lp_le_of_ae_tendsto`): suppose that every operator `G` of a family
-`T` is the limit of a sequence of operators `F n ∈ S` in the sense that `F n x → G x` almost
-everywhere for `x` in a dense set. Then `T` has bound at most that of `S`. No scalar moment of order
+(`TauCeti.RBounded.familyBound_Lp_le_of_ae_tendsto`): suppose that for every operator `G` of a
+family `T` and every `x` in a dense set there are operators `F n ∈ S`, which may depend on `x`, with
+`F n x → G x` almost everywhere. Then `T` has bound at most that of `S`. No scalar moment of order
 `p` is needed, and neither norm convergence nor weak convergence of `F n x` is assumed.
 
 ## References
@@ -65,19 +65,19 @@ theorem familyBound_le_of_dense (hν : MemLp id q ν) (hq : 1 ≤ q) {S : Set (X
     (fun x (hx : x ∈ univ.pi fun _ ↦ D) ↦ h k T hT x fun i ↦ hx i (mem_univ i)) (hDk x)
 
 /-- Let `S` and `T` be families of operators from `X` to `Lᵖ(μ; Y)`, `1 ≤ p < ∞`, and let `D` be
-dense in `X`. If for every `G ∈ T` there are operators `F n ∈ S` with `F n x → G x` almost
-everywhere for all `x ∈ D`, then the bound of `T` is at most that of `S`, for a probability law
-with a finite scalar moment of order `q ≥ 1`. -/
+dense in `X`. If for every `G ∈ T` and every `x ∈ D` there are operators `F n ∈ S`, which may depend
+on `x`, with `F n x → G x` almost everywhere, then the bound of `T` is at most that of `S`, for a
+probability law with a finite scalar moment of order `q ≥ 1`. -/
 theorem familyBound_Lp_le_of_ae_tendsto {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     [Fact (1 ≤ p)] (hp : p ≠ ∞) (hν : MemLp id q ν) (hq : 1 ≤ q)
     {S T : Set (X →L[𝕜] Lp Y p μ)} {D : Set X} (hD : Dense D)
-    (h : ∀ G ∈ T, ∃ F : ℕ → X →L[𝕜] Lp Y p μ, (∀ n, F n ∈ S) ∧
-      ∀ x ∈ D, ∀ᵐ t ∂μ, Tendsto (fun n ↦ F n x t) atTop (𝓝 (G x t))) :
+    (h : ∀ G ∈ T, ∀ x ∈ D, ∃ F : ℕ → X →L[𝕜] Lp Y p μ, (∀ n, F n ∈ S) ∧
+      ∀ᵐ t ∂μ, Tendsto (fun n ↦ F n x t) atTop (𝓝 (G x t))) :
     familyBound ν p q T ≤ familyBound ν p q S := by
   rcases eq_or_ne (familyBound ν p q S) ∞ with hS | hS
   · exact hS ▸ le_top
   refine familyBound_le_of_dense hν hq hD fun k G hG x hx ↦ ?_
-  choose F hF hlim using fun i ↦ h (G i) (hG i)
+  choose F hF hlim using fun i ↦ h (G i) (hG i) (x i) (hx i)
   have hmeas (H : Fin k → Lp Y p μ) : AEMeasurable (fun t ↦ lawNorm ν p fun i ↦ H i t) μ :=
     (measurable_lawNorm_apply fun i ↦ Lp.stronglyMeasurable _).aemeasurable
   -- Fatou's lemma in the spatial variable, applied to the random norms of the values, which are
@@ -86,7 +86,7 @@ theorem familyBound_Lp_le_of_ae_tendsto {Ω : Type*} [MeasurableSpace Ω] {μ : 
   refine (eLpNorm_le_liminf_of_ae_le_liminf (h := fun n t ↦ lawNorm ν p fun i ↦ F i n (x i) t)
     (fun n ↦ hmeas fun i ↦ F i n (x i)) (hmeas _) ?_).trans
       (liminf_le_of_frequently_le' (.of_forall fun n ↦ ?_))
-  · filter_upwards [ae_all_iff.2 fun i ↦ hlim i (x i) (hx i)] with t ht
+  · filter_upwards [ae_all_iff.2 hlim] with t ht
     exact ((lowerSemicontinuous_lawNorm ν p).lowerSemicontinuousAt _).le_liminf.trans
       (liminf_le_liminf_of_le (tendsto_pi_nhds.2 ht))
   · rw [← lawNorm_Lp_eq_eLpNorm_lawNorm hp]

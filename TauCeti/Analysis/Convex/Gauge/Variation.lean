@@ -25,8 +25,9 @@ gauge is then stronger than bounded variation in the operator norm.
 
 ## Main results
 
-* `TauCeti.gaugeVariationOn_unitClosedBall`: over `ℝ` or `ℂ` and for the closed unit ball of a
-  seminormed space, `gaugeVariationOn` is Mathlib's `eVariationOn`.
+* `TauCeti.gaugeVariationOn_unitClosedBall`: over a densely normed field, such as `ℚ`, `ℝ` or `ℂ`,
+  and for the closed unit ball of a seminormed space, `gaugeVariationOn` is Mathlib's
+  `eVariationOn`.
 * `Bornology.IsBounded.boundedVariationOn_of_gaugeVariationOn_ne_top`: if `D` is bounded, then
   finite gauge variation implies bounded variation in norm. In particular
   (`Bornology.IsBounded.countable_not_continuousWithinAt_of_gaugeVariationOn_ne_top`), for the order
@@ -149,7 +150,7 @@ end Definition
 
 section Constant
 
-variable {𝕜 E : Type*} [NormedField 𝕜] [AddCommGroup E] [Module 𝕜 E] {D : Set E} {s : Set α}
+variable {𝕜 E : Type*} [NormedDivisionRing 𝕜] [AddCommGroup E] [Module 𝕜 E] {D : Set E} {s : Set α}
 
 /-- A constant function has zero variation in the gauge of a nonempty set. -/
 @[simp]
@@ -204,31 +205,36 @@ theorem _root_.Bornology.IsBounded.countable_not_continuousWithinAt_of_gaugeVari
 
 end Seminormed
 
-section RCLike
+section DenselyNormedField
 
-variable {𝕜 E : Type*} [RCLike 𝕜] {s : Set α}
+variable {𝕜 E : Type*} [DenselyNormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
 
-/-- For the closed unit ball of a seminormed space over `ℝ` or `ℂ`, the gauge variation is the usual
-variation `eVariationOn`. -/
+/-- For the closed unit ball of a seminormed space over a densely normed field, the gauge variation
+is the usual variation `eVariationOn`. -/
 @[simp]
-theorem gaugeVariationOn_unitClosedBall [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
-    (f : α → E) (s : Set α) : gaugeVariationOn 𝕜 (closedBall 0 1) f s = eVariationOn f s := by
+theorem gaugeVariationOn_unitClosedBall (f : α → E) (s : Set α) :
+    gaugeVariationOn 𝕜 (closedBall 0 1) f s = eVariationOn f s := by
   refine eq_of_forall_ge_iff fun C ↦ ?_
   simp only [gaugeVariationOn_le_iff, egauge_unitClosedBall, ← eDist_eq_eNorm_sub, eVariationOn,
     iSup_le_iff, Prod.forall, Subtype.forall, and_imp]
 
-/-- For the closed unit ball of a seminormed space over `ℝ` or `ℂ`, the variation norm is the
-supremum norm plus the variation. -/
-theorem gaugeVariationNorm_unitClosedBall [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
-    (f : α → E) (s : Set α) :
+/-- For the closed unit ball of a seminormed space over a densely normed field, the variation norm
+is the supremum norm plus the variation. -/
+theorem gaugeVariationNorm_unitClosedBall (f : α → E) (s : Set α) :
     gaugeVariationNorm 𝕜 (closedBall 0 1) f s = (⨆ t ∈ s, ‖f t‖ₑ) + eVariationOn f s := by
   simp only [gaugeVariationNorm_def, egauge_unitClosedBall, gaugeVariationOn_unitClosedBall]
+
+end DenselyNormedField
+
+section RCLike
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [AddCommGroup E] [Module 𝕜 E] {D : Set E} {s : Set α}
 
 /-- **Product rule.** Over `ℝ` or `ℂ`, let `D` be nonempty and absolutely convex. Multiplying `f` by
 a scalar function `φ` multiplies its variation norm in the gauge of `D` by at most the variation
 norm of `φ`, that is, the supremum of `‖φ‖` plus the variation of `φ`. -/
-theorem _root_.AbsConvex.gaugeVariationNorm_smul_le [AddCommGroup E] [Module 𝕜 E] {D : Set E}
-    (hD : AbsConvex 𝕜 D) (hne : D.Nonempty) (φ : α → 𝕜) (f : α → E) :
+theorem _root_.AbsConvex.gaugeVariationNorm_smul_le (hD : AbsConvex 𝕜 D) (hne : D.Nonempty)
+    (φ : α → 𝕜) (f : α → E) :
     gaugeVariationNorm 𝕜 D (fun t ↦ φ t • f t) s ≤
       gaugeVariationNorm 𝕜 (closedBall 0 1) φ s * gaugeVariationNorm 𝕜 D f s := by
   have hsmul (c : 𝕜) (x : E) : egauge 𝕜 D (c • x) = ‖c‖ₑ * egauge 𝕜 D x :=
