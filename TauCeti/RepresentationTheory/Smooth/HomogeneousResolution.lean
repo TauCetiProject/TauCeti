@@ -77,8 +77,7 @@ noncomputable def homogeneousResolutionFunctor :
     (equivSmoothDiscreteTopRep A G).inverse.mapHomologicalComplex (.up ℕ)
 
 /-- The term in degree `n` of the homogeneous resolution of `V` is `C(G, -)` applied `n + 1` times
-to `V`. The proof is `rfl`, because each functor in the definition acts on complexes term by
-term. -/
+to `V`. -/
 theorem homogeneousResolutionFunctor_obj_X (V : SmoothRep.{max v w} A G) (n : ℕ) :
     ((homogeneousResolutionFunctor.{u, v, w} A G).obj V).X n =
       (equivSmoothDiscreteTopRep A G).inverse.obj
@@ -96,10 +95,9 @@ theorem homogeneousResolutionFunctor_obj_d_apply (V : SmoothRep.{max v w} A G) (
   -- the lift to smooth discrete objects and `equivSmoothDiscreteTopRep` keep the underlying map
   exact congrArg (fun f ↦ f.hom x) h
 
-/-- On elements, the morphism of homogeneous resolutions induced by `f` is
-`ContinuousCohomology.resolutionMap`, under the identification
-`homogeneousResolutionFunctor_obj_X`. This holds by `rfl`, because each functor in the definition
-keeps the underlying map of a morphism. -/
+/-- In degree `n`, the map induced by `f` is the `n + 1`-fold coinduction of `f` given by
+`ContinuousCohomology.resolutionMap`. The transport between smooth representations and
+smooth discrete topological representations leaves this map unchanged on elements. -/
 theorem homogeneousResolutionFunctor_map_f_apply {V W : SmoothRep.{max v w} A G} (f : V ⟶ W) (n : ℕ)
     (x : (TopRep.resolutionX (δ V).obj (n + 1)).V) :
     (((homogeneousResolutionFunctor.{u, v, w} A G).map f).f n).hom.hom x =
@@ -116,9 +114,8 @@ noncomputable def homogeneousResolutionι (V : SmoothRep.{max v w} A G) :
       (Y := ⟨TopRep.resolutionX (δ V).obj 1, (δ V).property.resolutionX 1⟩)
       (ObjectProperty.homMk (TopRep.d (δ V).obj 0))
 
-/-- The augmentation is the differential `TopRep.d` in degree `0` on elements. For its values see
-`homogeneousResolutionι_apply_apply`. This holds by `rfl`: the unit of `equivSmoothDiscreteTopRep`
-is the identity on elements, and its inverse keeps the underlying map of a morphism. -/
+/-- On elements, the augmentation agrees with `TopRep.d` in degree `0`. See
+`homogeneousResolutionι_apply_apply` for its values. -/
 theorem homogeneousResolutionι_apply (V : SmoothRep.{max v w} A G) (x : V.obj) :
     (homogeneousResolutionι.{u, v, w} V).hom.hom x = (TopRep.d (δ V).obj 0).hom x :=
   (rfl)
