@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.Derivation.Basic
 public import Mathlib.RingTheory.PowerSeries.Trunc
 public import Mathlib.RingTheory.TensorProduct.Basic
+import TauCeti.Algebra.Module.LinearMap.Descend
 import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.Polynomial.Truncated.Basic
 public import TauCeti.RingTheory.PowerSeries.Jet.Basic
@@ -1014,18 +1015,21 @@ theorem apply_eq_zero_of_mem_span (D : HasseSchmidtDerivation R A B n) {s : Set 
       exact Finset.sum_eq_zero fun p _ ↦ by rw [ha, mul_zero]
     · exact D.apply_apply_eq_zero_of_lt hk _
 
-variable {R A A' B : Type*} [CommRing R] [CommRing A] [CommRing A'] [CommRing B] [Algebra R A]
-  [Algebra R A'] [Algebra R B]
+variable {R A A' B : Type*} [CommSemiring R] [CommRing A] [CommSemiring A'] [CommRing B]
+  [Algebra R A] [Algebra R A'] [Algebra R B]
 
 /-- The components of `TauCeti.HasseSchmidtDerivation.liftOfSurjective`. -/
 private noncomputable def liftOfSurjectiveAux (D : HasseSchmidtDerivation R A B n) {φ : A →ₐ[R] A'}
     (hφ : Function.Surjective φ) (h : ∀ a, φ a = 0 → ∀ k, D k a = 0) (k : ℕ) : A' →ₗ[R] B :=
-  LinearMap.liftOfSurjective (f := φ.toLinearMap) hφ ⟨D k, fun a ha ↦ h a ha k⟩
+  φ.toLinearMap.descend hφ (D k) fun a b hab ↦ by
+    have hab' : φ a = φ b := hab
+    rw [← sub_eq_zero, ← map_sub]
+    exact h _ (by rw [sub_eq_add_neg, map_add, hab', ← map_add, add_neg_cancel, map_zero]) k
 
 private theorem liftOfSurjectiveAux_apply (D : HasseSchmidtDerivation R A B n) {φ : A →ₐ[R] A'}
     (hφ : Function.Surjective φ) (h : ∀ a, φ a = 0 → ∀ k, D k a = 0) (k : ℕ) (a : A) :
     D.liftOfSurjectiveAux hφ h k (φ a) = D k a :=
-  LinearMap.equivOfSurjective_apply (f := φ.toLinearMap) hφ _
+  φ.toLinearMap.descend_apply hφ (D k) _ a
 
 /-- **Descent along a surjection**: a Hasse–Schmidt derivation from `A` whose components vanish on
 the kernel of a surjective algebra map `φ : A → A'` induces a Hasse–Schmidt derivation from `A'`. On

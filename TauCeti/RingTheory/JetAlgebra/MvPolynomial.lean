@@ -118,9 +118,17 @@ theorem mvPolynomialEquiv_symm_X (p : σ × Fin (m + 1)) :
 coordinates of the variables. -/
 theorem mvPolynomialEquiv_symm_apply (P : MvPolynomial (σ × Fin (m + 1)) R) :
     (mvPolynomialEquiv R σ m).symm P =
-      aeval (fun p : σ × Fin (m + 1) ↦ jetCoord R m (X p.1) p.2) P :=
-  DFunLike.congr_fun (MvPolynomial.algHom_ext (f := (mvPolynomialEquiv R σ m).symm.toAlgHom)
-    (g := aeval fun p : σ × Fin (m + 1) ↦ jetCoord R m (X p.1) p.2) fun p ↦ by simp) P
+      aeval (fun p : σ × Fin (m + 1) ↦ jetCoord R m (X p.1) p.2) P := (rfl)
+
+/-- The truncation from jets of order `m` to jets of order `n ≥ m` or arcs evaluates polynomials in
+the coordinates of the jet at the jet coordinates of order `n` of the variables. -/
+theorem truncation_mvPolynomialEquiv_symm {n : ℕ∞} (h : (m : ℕ∞) ≤ n)
+    (P : MvPolynomial (σ × Fin (m + 1)) R) :
+    truncation h ((mvPolynomialEquiv R σ m).symm P) =
+      aeval (fun p : σ × Fin (m + 1) ↦ jetCoord R n (X p.1) p.2) P := by
+  rw [mvPolynomialEquiv_symm_apply, comp_aeval_apply]
+  congr! 3 with p
+  exact truncation_jetCoord_of_le h _ (Nat.cast_le.2 (Nat.le_of_lt_succ p.2.isLt))
 
 /-- **Truncations of jets of affine space are coordinate projections**: on coordinate rings, the
 truncation is the inclusion of the polynomials in the variables of order at most `m`. -/
@@ -129,14 +137,9 @@ theorem mvPolynomialEquiv_truncation {m' : ℕ} (h : m ≤ m')
     mvPolynomialEquiv R σ m' (truncation (Nat.cast_le.2 h) x) =
       rename (Prod.map id (Fin.castLE (Nat.succ_le_succ h))) (mvPolynomialEquiv R σ m x) := by
   obtain ⟨P, rfl⟩ := (mvPolynomialEquiv R σ m).symm.surjective x
-  rw [AlgEquiv.apply_symm_apply]
-  have key : ((mvPolynomialEquiv R σ m').toAlgHom.comp (truncation (Nat.cast_le.2 h))).comp
-      (mvPolynomialEquiv R σ m).symm.toAlgHom =
-        rename (Prod.map id (Fin.castLE (Nat.succ_le_succ h))) :=
-    MvPolynomial.algHom_ext fun ⟨i, k⟩ ↦ by
-      have hk : ((k : ℕ) : ℕ∞) ≤ m := Nat.cast_le.2 (Nat.le_of_lt_succ k.isLt)
-      simpa [hk] using mvPolynomialEquiv_jetCoord_X i (Fin.castLE (Nat.succ_le_succ h) k)
-  exact AlgHom.congr_fun key P
+  rw [AlgEquiv.apply_symm_apply, truncation_mvPolynomialEquiv_symm, ← AlgEquiv.eq_symm_apply,
+    mvPolynomialEquiv_symm_apply, aeval_rename]
+  rfl
 
 section Family
 
@@ -209,8 +212,7 @@ theorem mvPolynomialEquiv_symm_X (p : σ × ℕ) :
 coordinates of the variables. -/
 theorem mvPolynomialEquiv_symm_apply (P : MvPolynomial (σ × ℕ) R) :
     (mvPolynomialEquiv R σ).symm P = aeval (fun p : σ × ℕ ↦ jetCoord R ⊤ (X p.1) p.2) P :=
-  DFunLike.congr_fun (MvPolynomial.algHom_ext (f := (mvPolynomialEquiv R σ).symm.toAlgHom)
-    (g := aeval fun p : σ × ℕ ↦ jetCoord R ⊤ (X p.1) p.2) fun p ↦ by simp) P
+  (rfl)
 
 /-- **Truncations of arcs of affine space are coordinate projections**: on coordinate rings, the
 map from jets of order `m` to arcs is the inclusion of the polynomials in the variables of order at
@@ -219,13 +221,9 @@ theorem mvPolynomialEquiv_truncation {m : ℕ} (x : JetAlgebra R (MvPolynomial �
     mvPolynomialEquiv R σ (truncation le_top x) =
       rename (Prod.map id Fin.val) (JetAlgebra.mvPolynomialEquiv R σ m x) := by
   obtain ⟨P, rfl⟩ := (JetAlgebra.mvPolynomialEquiv R σ m).symm.surjective x
-  rw [AlgEquiv.apply_symm_apply]
-  have key : ((mvPolynomialEquiv R σ).toAlgHom.comp (truncation le_top)).comp
-      (JetAlgebra.mvPolynomialEquiv R σ m).symm.toAlgHom = rename (Prod.map id Fin.val) :=
-    MvPolynomial.algHom_ext fun ⟨i, k⟩ ↦ by
-      have hk : ((k : ℕ) : ℕ∞) ≤ m := Nat.cast_le.2 (Nat.le_of_lt_succ k.isLt)
-      simp [hk]
-  exact AlgHom.congr_fun key P
+  rw [AlgEquiv.apply_symm_apply, JetAlgebra.truncation_mvPolynomialEquiv_symm,
+    ← AlgEquiv.eq_symm_apply, mvPolynomialEquiv_symm_apply, aeval_rename]
+  rfl
 
 /-- For `k ≤ m`, the jet coordinate `f⁽ᵏ⁾` of a polynomial `f` in the arc algebra of affine space is
 the polynomial `f.polyJet m k`. -/

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Algebra.MvPolynomial.Rename
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 import Mathlib.Algebra.Polynomial.OfFn
@@ -70,7 +69,8 @@ where `xᵢ⁽ʲ⁾` is the variable `X (i, j)`. It is the `k`-th jet of `f` in 
 def polyJet (f : MvPolynomial σ R) (m k : ℕ) : MvPolynomial (σ × Fin (m + 1)) R :=
   (genericJet m f).coeff k
 
-@[simp]
+-- `simp↓` rewrites the coefficient before `genericJet_X` expands the substitution inside it.
+@[simp↓]
 theorem coeff_genericJet (f : MvPolynomial σ R) (m k : ℕ) :
     (genericJet m f).coeff k = f.polyJet m k := (rfl)
 
@@ -92,10 +92,8 @@ theorem polyJet_X_val {m : ℕ} (i : σ) (k : Fin (m + 1)) :
 
 @[simp]
 theorem polyJet_C (r : R) : (C r : MvPolynomial σ R).polyJet m k = if k = 0 then C r else 0 := by
-  rw [← coeff_genericJet, ← algebraMap_eq, AlgHom.commutes,
-    IsScalarTower.algebraMap_apply R (MvPolynomial (σ × Fin (m + 1)) R),
-    Polynomial.algebraMap_apply, Polynomial.coeff_C, Algebra.algebraMap_self, RingHom.id_apply,
-    algebraMap_eq]
+  simp only [← coeff_genericJet, algHom_C, Polynomial.algebraMap_apply, algebraMap_eq,
+    Polynomial.coeff_C]
 
 @[simp]
 theorem polyJet_zero : (0 : MvPolynomial σ R).polyJet m k = 0 := by
