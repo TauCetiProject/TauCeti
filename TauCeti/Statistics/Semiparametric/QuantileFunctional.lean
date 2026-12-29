@@ -115,22 +115,24 @@ theorem hasDerivAt_quantile_tiltPath_of_hasDerivAt_cdf [IsProbabilityMeasure P]
     rintro _ ⟨y, rfl⟩
     exact (norm_integral_le_integral_norm g).trans
       (setIntegral_le_integral hgi.norm (ae_of_all _ fun _ ↦ norm_nonneg _))⟩⟩
+  have hθ : ⇑θ = cdf P := by simp only [θ, lp.coe_mk]
+  have hv : ⇑v = G := by simp only [v, lp.coe_mk]
   have heq : ∀ᶠ t : ℝ in 𝓝 0, ⇑(θ + t • v) = cdf (tiltPath P g C t) := by
     filter_upwards [eventually_cdf_tiltPath hg hC hmean] with t ht
     funext y
     simpa only [FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply,
-      smul_eq_mul, θ, v, lp.coe_mk, G] using (ht.2 y).symm
-  have hD := hasHadamardDerivWithinAt_quantileFunctional P (θ := θ) rfl hFq hF hd
+      smul_eq_mul, hθ, hv, G] using (ht.2 y).symm
+  have hD := hasHadamardDerivWithinAt_quantileFunctional P hθ hFq hF hd
   have hneg : ContinuousAt ⇑(-v) q := by
-    simpa only [FunLike.coe_neg, v, lp.coe_mk] using hGc.neg
-  have hline := hD.hasDerivAt (v := v) hGc hneg (by
+    simpa only [FunLike.coe_neg, hv] using hGc.neg
+  have hline := hD.hasDerivAt (v := v) (by rwa [mem_ofPred_eq, hv]) hneg (by
     filter_upwards [heq] with t ht
-    exact show Monotone ⇑(θ + t • v) from ht.symm ▸ monotone_cdf _)
+    rw [ht]
+    exact monotone_cdf _)
   rw [hgi.integral_sub_indicator_div_mul_eq hmean measurableSet_Iic]
   refine HasDerivAt.congr_of_eventuallyEq ?_ (f := fun t ↦ quantileFunctional p (θ + t • v)) ?_
-  · have hv : v q = ∫ x in Iic q, g x ∂P := rfl
-    simpa only [smul_apply, lp.evalCLM_apply, smul_eq_mul, neg_mul,
-      div_eq_inv_mul, mul_neg, hv] using hline
+  · simpa only [smul_apply, lp.evalCLM_apply, smul_eq_mul, neg_mul,
+      div_eq_inv_mul, mul_neg, hv, G] using hline
   · filter_upwards [heq] with t ht
     rw [quantile_def, quantileFunctional_def, ht]
 

@@ -577,9 +577,8 @@ theorem Integrable.integral_sub_indicator_div_mul_eq {α : Type*} [MeasurableSpa
     simp_rw [← indicator_smul_apply_left, one_smul]
     exact hg.indicator hs
   simp_rw [div_mul_eq_mul_div₀, sub_mul, Pi.one_def, ← smul_eq_mul]
-  rw [integral_div, integral_sub (show Integrable (fun x ↦ p • g x) μ from hg.smul p) hi,
-    integral_smul, TauCeti.integral_indicator_one_smul hs, hmean, smul_zero, zero_sub]
-  exact hg
+  rw [integral_div, integral_sub (hg.fun_smul p) hi, MeasureTheory.integral_smul,
+    TauCeti.integral_indicator_one_smul hs, hmean, smul_zero, zero_sub]
 
 /-- If `a < b` and `μ [a, b]` is finite, the integral of half the difference of the shifted
 signs gives the mass of `(a, b)` plus half the mass of each endpoint. -/
