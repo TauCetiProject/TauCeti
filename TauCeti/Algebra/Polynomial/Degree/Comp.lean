@@ -53,6 +53,11 @@ compositional inverse.
   one is a translation followed by a scaling, `k (X + b)`.
 * `Polynomial.comp_right_cancel`: over a domain, `p.comp h = q.comp h` with `h` nonconstant
   implies `p = q`.
+* `Polynomial.natDegree_dvd_natDegree_comp`: over a semiring without zero divisors, the degree of
+  `p.comp q` is a multiple of the degree of `q`.
+* `Polynomial.exists_natDegree_comp_eq_leadingCoeff_comp_eq`: conversely, over a division ring every
+  multiple of the degree of a nonconstant `q`, with every nonzero leading coefficient, occurs for
+  some `p.comp q`.
 * `Polynomial.Monic.natDegree_comp`, `Polynomial.Monic.leadingCoeff_comp`,
   `Polynomial.Monic.comp_eq_zero_iff`: over any semiring, composition on the right with a monic
   polynomial multiplies degrees and, in positive degree, keeps the leading coefficient, so
@@ -124,6 +129,26 @@ theorem comp_left_injective [NoZeroDivisors R] {h : R[X]} (hh : 0 < h.natDegree)
 theorem comp_right_cancel [NoZeroDivisors R] {p q h : R[X]} (hpq : p.comp h = q.comp h)
     (hh : 0 < h.natDegree) : p = q :=
   comp_left_injective hh hpq
+
+/-- Over a semiring without zero divisors, the degree of a composite is a multiple of the degree of
+its inner factor. -/
+theorem natDegree_dvd_natDegree_comp {S : Type*} [Semiring S] [NoZeroDivisors S] (p q : S[X]) :
+    q.natDegree ∣ (p.comp q).natDegree := by
+  simp [natDegree_comp]
+
+/-- Over a division ring, every multiple `k` of the degree of a nonconstant polynomial `q` and every
+nonzero `a` are the degree and the leading coefficient of a composite `p.comp q`. Conversely, the
+degree of a composite is such a multiple, by `Polynomial.natDegree_dvd_natDegree_comp`. -/
+theorem exists_natDegree_comp_eq_leadingCoeff_comp_eq {K : Type*} [DivisionRing K] {q : K[X]}
+    (hq : q.natDegree ≠ 0) {k : ℕ} (hk : q.natDegree ∣ k) {a : K} (ha : a ≠ 0) :
+    ∃ p : K[X], (p.comp q).natDegree = k ∧ (p.comp q).leadingCoeff = a := by
+  obtain ⟨j, rfl⟩ := hk
+  have hlc : q.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr fun h ↦ hq (by simp [h])
+  have hc : a / q.leadingCoeff ^ j ≠ 0 := div_ne_zero ha (pow_ne_zero _ hlc)
+  refine ⟨C (a / q.leadingCoeff ^ j) * X ^ j, ?_, ?_⟩
+  · rw [natDegree_comp, natDegree_C_mul_X_pow _ _ hc, mul_comm]
+  · rw [leadingCoeff_comp hq, leadingCoeff_C_mul_X_pow, natDegree_C_mul_X_pow _ _ hc,
+      div_mul_cancel₀ _ (pow_ne_zero _ hlc)]
 
 /-- Composition with a monic polynomial multiplies degrees. Unlike `Polynomial.natDegree_comp`,
 no assumption on zero divisors of `S` is needed. -/
