@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.UniformSpace.CompactConvergence
 
 /-!
-# Totally bounded families for compact convergence
+# Families of maps for compact convergence
 
 For a topological space `X` and a uniform space `E`, the continuous maps `C(X, E)` carry the
 uniformity of compact convergence (`ContinuousMap.compactConvergenceUniformSpace`). This file
@@ -21,15 +21,21 @@ The proof adapts the finite-cover argument behind Mathlib's `TotallyBounded.isBo
 convergence: finitely many maps approximate the whole family uniformly on `K`, and each of them
 has a compact, hence totally bounded, image of `K`.
 
+In the other direction, a family of maps `X → E` that depends locally uniformly on its
+parameter on a set `s ⊆ X` gives a continuous family of restrictions in `C(s, E)`.
+
 ## Main results
 
 * `TotallyBounded.biUnion_image`: if `A ⊆ C(X, E)` is totally bounded and
   `K ⊆ X` is compact, then the set `⋃ g ∈ A, g '' K` of all values on `K` is totally bounded.
+* `ContinuousMap.continuous_of_forall_tendstoLocallyUniformlyOn`: a family of maps whose
+  restrictions to `s` are continuous, and which depends locally uniformly on its parameter on `s`,
+  is continuous as a family in `C(s, E)`.
 -/
 
 public section
 
-open Set Uniformity
+open Set Topology Uniformity
 
 namespace TotallyBounded
 
@@ -54,3 +60,15 @@ theorem biUnion_image {A : Set C(X, E)} (hA : TotallyBounded A) {K : Set X}
   exact mem_biUnion hy (hWV (SetRel.prodMk_mem_comp (hfg x hx) hgy))
 
 end TotallyBounded
+
+/-- **Locally uniform dependence on a parameter gives a continuous family of maps.** Let the maps
+`F a ∈ C(s, E)` be the restrictions to a set `s ⊆ X` of maps `g a : X → E`, for `a` in a topological
+space `A`. If `g a' → g a` locally uniformly on `s` as `a' → a`, for every `a`, then `F` is
+continuous for the topology of compact convergence. -/
+theorem ContinuousMap.continuous_of_forall_tendstoLocallyUniformlyOn {A X E : Type*}
+    [TopologicalSpace A] [TopologicalSpace X] [UniformSpace E] {s : Set X} {F : A → C(s, E)}
+    {g : A → X → E} (hF : ∀ a (x : s), F a x = g a x)
+    (hg : ∀ a, TendstoLocallyUniformlyOn g (g a) (𝓝 a) s) : Continuous F :=
+  continuous_iff_continuousAt.2 fun a ↦ tendsto_of_tendstoLocallyUniformly <|
+    ((tendstoLocallyUniformlyOn_iff_tendstoLocallyUniformly_comp_coe.1 (hg a)).congr
+      fun a' x ↦ (hF a' x).symm).congr_right fun x ↦ (hF a x).symm

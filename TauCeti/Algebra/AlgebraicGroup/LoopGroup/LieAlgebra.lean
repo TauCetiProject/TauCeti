@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.RingTheory.LaurentSeries.Basic
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Commutator
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Cotangent
@@ -70,6 +71,10 @@ arbitrary `R`-algebra, Laurent series need not commute with the tensor product i
 
 ## Main results
 
+* `Derivation.mem_range_mapValue_ofPowerSeriesAlg_iff`,
+  `Derivation.mapValue_mapAlgHom_mem_range_mapValue_ofPowerSeriesAlg_iff`: a tangent vector with
+  values in `R⸨t⸩` comes from `R⟦t⟧` exactly when its values have no polar part, and this can be
+  tested after an injective map of coefficients.
 * `TauCeti.HopfAlgebra.mem_loopTangentKer_iff`: a loop over `R[ε]` lies in the kernel exactly when
   its coefficientwise classical part is the identity loop.
 * `TauCeti.HopfAlgebra.coeff_derivationMulEquivLoopTangentKer_apply_ofConv`: the coefficients of
@@ -101,13 +106,52 @@ arbitrary `R`-algebra, Laurent series need not commute with the tensor product i
 
 public section
 
-open CategoryTheory WithConv TrivSqZeroExt
-open scoped LaurentSeries DualNumber TensorProduct commutatorElement
+open TauCeti CategoryTheory WithConv TrivSqZeroExt
+open scoped LaurentSeries PowerSeries DualNumber TensorProduct commutatorElement
 
 universe u v w
 
 -- The coefficientwise `k`-algebra structure on Laurent series, as in `CommAlgCat.laurentSeries`.
 attribute [local instance 1100] HahnSeries.instAlgebra
+
+namespace Derivation
+
+variable {k : Type u} [CommSemiring k] {H : Type v} [CommSemiring H] [Bialgebra k H]
+  {R : Type w} [Semiring R] [Algebra k R]
+
+/-- **Regularity of tangent vectors over Laurent series.** A tangent vector of `G` with values in
+`R⸨t⸩` comes from one with values in `R⟦t⟧` exactly when its values have no polar part. This is the
+infinitesimal version of `TauCeti.HopfAlgebra.mem_range_positiveLoopToLoop_app_iff`. -/
+theorem mem_range_mapValue_ofPowerSeriesAlg_iff
+    {x : Derivation k H (Bialgebra.CounitAlgebra k H R⸨X⸩)} :
+    x ∈ LinearMap.range (mapValue (HahnSeries.ofPowerSeriesAlg ℤ k)) ↔
+      ∀ h : H, ∀ n < 0, (Bialgebra.CounitAlgebra.algEquivSelf k H R⸨X⸩ (x h)).coeff n = 0 := by
+  rw [mem_range_mapValue_iff HahnSeries.ofPowerSeries_injective]
+  simp only [AlgHom.mem_range', HahnSeries.coe_ofPowerSeriesAlg,
+    TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff]
+
+/-- Restriction of tangent vectors from `R⟦t⟧` to `R⸨t⸩` commutes with change of coefficients along
+a `k`-algebra map `φ : R → S`. -/
+theorem mapValue_mapAlgHom_mapValue_ofPowerSeriesAlg {S : Type*} [Semiring S] [Algebra k S]
+    (φ : R →ₐ[k] S) (x : Derivation k H (Bialgebra.CounitAlgebra k H R⟦X⟧)) :
+    mapValue (HahnSeries.mapAlgHom φ) (mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) x) =
+      mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) (mapValue (PowerSeries.mapAlgHom φ) x) := by
+  rw [mapValue_mapValue, HahnSeries.mapAlgHom_comp_ofPowerSeriesAlg, mapValue_mapValue]
+
+/-- **Regularity of tangent vectors descends along injective maps** `f : R → S` of coefficients. -/
+theorem mapValue_mapAlgHom_mem_range_mapValue_ofPowerSeriesAlg_iff {S : Type*} [Semiring S]
+    [Algebra k S] {f : R →ₐ[k] S} (hf : Function.Injective f)
+    {x : Derivation k H (Bialgebra.CounitAlgebra k H R⸨X⸩)} :
+    mapValue (HahnSeries.mapAlgHom f) x ∈
+        LinearMap.range (mapValue (HahnSeries.ofPowerSeriesAlg ℤ k)) ↔
+      x ∈ LinearMap.range (mapValue (HahnSeries.ofPowerSeriesAlg ℤ k)) := by
+  rw [mem_range_mapValue_ofPowerSeriesAlg_iff, mem_range_mapValue_ofPowerSeriesAlg_iff]
+  refine forall₃_congr fun h n _ ↦ ?_
+  rw [mapValue_apply, Bialgebra.CounitAlgebra.algEquivSelf_map,
+    HahnSeries.mapAlgHom_apply, HahnSeries.map_coeff]
+  exact map_eq_zero_iff f hf
+
+end Derivation
 
 namespace TauCeti.HopfAlgebra
 
