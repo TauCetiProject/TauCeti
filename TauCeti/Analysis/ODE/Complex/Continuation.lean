@@ -39,10 +39,11 @@ linear isomorphism `LinearEquation.initialJetEquivOfIsSimplyConnected` from the 
 `Fin n → ℂ`, and the solution space has dimension `n`
 (`LinearEquation.finrank_solutionSpace_of_isSimplyConnected`).
 
-For an equation that is not monic, or has singular coefficients, suppose that near each point of a
-set `U` there is a full basis of solutions that become analytic at that point after multiplication
-by a function `Q`. Then for every local solution `g` such that `Q g` is analytic at the base point,
-`Q g` continues along every path in `U` (`ContinuesInside.of_solutionBasis`).
+For an equation that is not monic, or has singular coefficients, but whose coefficients do not all
+vanish at any point near a point of a set `U`, suppose that near each point of `U` there is a full
+basis of solutions that become analytic at that point after multiplication by a function `Q`. Then
+for every local solution `g` such that `Q g` is analytic at the base point, `Q g` continues along
+every path in `U` (`ContinuesInside.of_solutionBasis`).
 
 ## References
 

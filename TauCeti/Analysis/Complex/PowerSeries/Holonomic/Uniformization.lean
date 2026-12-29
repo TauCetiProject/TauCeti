@@ -21,14 +21,15 @@ import TauCeti.Topology.Algebra.Polynomial.Root.Isolated
 # Uniformization of holonomic power series after clearing poles
 
 Let `U ⊆ ℂ` contain `0`, and let `f` be a power series that is holonomic on `U`: it satisfies a
-linear differential equation with polynomial coefficients that has a full basis of meromorphic
-solutions at every point of `U`. Then `f` converges near `0`, and it continues along every path in
-`U` as a meromorphic function whose poles lie at the finitely many singular points of the equation
-in `U`. Let `p` be a rational function over `ℚ` without poles on `U`. If the equation has algebraic
-coefficients, then the poles are cleared by a factor `q(p)` with `q` a nonzero polynomial over `ℤ`:
-it suffices that `q` vanishes to high order at the algebraic numbers `p(α)`, for `α` a singular
-point in `U`. So if `φ` is a holomorphic map from a simply connected domain to `U` with `φ 0 = 0`,
-then `q(p) f` is uniformized along `φ` by a function holomorphic on the whole domain.
+linear differential equation with polynomial coefficients and nonzero leading coefficient that has a
+full basis of meromorphic solutions at every point of `U`. Then `f` converges near `0`, and it
+continues along every path in `U` as a meromorphic function whose poles lie at the finitely many
+singular points of the equation in `U`. Let `p` be a rational function over `ℚ` without poles on
+`U`. If the equation has algebraic coefficients, then the poles are cleared by a factor `q(p)` with
+`q` a nonzero polynomial over `ℤ`: it suffices that `q` vanishes to high order at the algebraic
+numbers `p(α)`, for `α` a singular point in `U`. So if `φ` is a holomorphic map from a simply
+connected domain to `U` with `φ 0 = 0`, then `q(p) f` is uniformized along `φ` by a function
+holomorphic on the whole domain.
 
 The factor has integer coefficients because it must preserve integrality: if `p ∘ χ` and `f ∘ χ`
 have integral coefficients, then so does the pullback of `q(p) f` along `χ`.
@@ -36,9 +37,11 @@ have integral coefficients, then so does the pullback of `q(p) f` along `χ`.
 ## Main results
 
 * `PowerSeries.IsHolonomicOn.exists_forall_uniformizes`: the pole-clearing polynomial `q` for one
-  holonomic series. It works for all maps `φ` at once, and so does each of its multiples.
-* `TauCeti.exists_forall_uniformizes_of_mem_integralHolonomicSeries`: a common polynomial `q` for a
-  finite family in the ring `H(U, χ, ℤ)`, with `q(p) fᵢ` again in this ring.
+  series that is holonomic on `U` over a field of algebraic numbers. It works for all maps
+  `φ` at once, and so does each of its multiples.
+* `TauCeti.exists_forall_uniformizes_of_mem_integralHolonomicSeries`: if `p ∘ χ` has integral
+  coefficients, a common polynomial `q` for a finite family in the ring `H(U, χ, ℤ)`, with `q(p) fᵢ`
+  again in this ring.
 
 ## References
 

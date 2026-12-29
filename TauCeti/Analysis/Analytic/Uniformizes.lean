@@ -48,8 +48,8 @@ of series with integral coefficients uniformized along a common map `φ` with `|
   `TauCeti.uniformizes_C`,
   `TauCeti.uniformizes_X`, `TauCeti.uniformizes_coe_polynomial`, `TauCeti.Uniformizes.aeval`:
   uniformizations along a fixed `φ` respect the ring operations.
-* `TauCeti.uniformizes_ratFunc_eval`: the expansion at `0` of a rational function `p` is uniformized
-  along `φ` by `p ∘ φ`.
+* `TauCeti.uniformizes_ratFunc_eval`: the expansion at `0` of a rational function `p` without a pole
+  at `0` is uniformized along `φ` by `p ∘ φ`.
 * `TauCeti.Uniformizes.comp`, `TauCeti.Uniformizes.comp_mul_left`: reparametrization of the
   source, for instance replacing `φ z` and `g z` by `φ (r * z)` and `g (r * z)`.
 * `TauCeti.Uniformizes.taylorSeries_eq`: the Taylor series of `g` at `0` is the formal

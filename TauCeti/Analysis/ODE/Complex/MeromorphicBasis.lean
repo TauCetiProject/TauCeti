@@ -47,11 +47,12 @@ subfield of `ℂ`, are the case `aᵢ = TauCeti.meromorphicGerms.ofPolynomial k 
   `TauCeti.hasMeromorphicSolutionBasisAt_ofPolynomial_of_aeval_ne_zero`,
   `TauCeti.HasMeromorphicSolutionBasisAt.meromorphicAt_of_ofPolynomial`: the same for polynomial
   coefficients.
-* `TauCeti.HasMeromorphicSolutionBasisAt.exists_laurentSeries_eq`: if there is a full meromorphic
-  solution basis, then every formal Laurent series solution is the expansion of a meromorphic one.
+* `TauCeti.HasMeromorphicSolutionBasisAt.exists_laurentSeries_eq`: if the coefficients are not
+  all zero and there is a full meromorphic solution basis, then every formal Laurent series solution
+  is the expansion of a meromorphic one.
 * `TauCeti.HasMeromorphicSolutionBasisAt.exists_taylorSeries_eq`: a formal power series solution of
-  an equation with polynomial coefficients and a full meromorphic solution basis at `0` is the
-  Taylor series of an analytic solution. The point `0` may be singular.
+  an equation with polynomial coefficients, not all zero, and a full meromorphic solution basis at
+  `0` is the Taylor series of an analytic solution. The point `0` may be singular.
 
 ## References
 

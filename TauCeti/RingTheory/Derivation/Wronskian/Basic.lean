@@ -29,11 +29,12 @@ This criterion supplies the nonvanishing required to define ramification divisor
 series by Wronskians. The differential-field argument follows the Wronskian method in
 D. M. Goldschmidt, *Algebraic Functions and Projective Curves*, GTM 215, Springer, 2003.
 
-The criterion also shows that, in a differential field, `n` linearly independent solutions of a
-linear differential equation of order at most `n`, not identically zero, span all its solutions
-(`Derivation.mem_span_range_of_sum_mul_iterate_eq_zero`). If the solutions already lie in a
-differential subfield, then so does every solution in the larger field
-(`Derivation.mem_range_of_sum_mul_iterate_eq_zero`).
+The criterion also shows that, in a differential field, `n` solutions of a linear differential
+equation of order at most `n`, whose coefficients are not all zero, span all its solutions over the
+constant field if they are linearly independent over it
+(`Derivation.mem_span_range_of_sum_mul_iterate_eq_zero`). If the equation and these `n` solutions
+are defined over a differential subfield that contains the constants, then every solution in the
+larger field lies in the subfield (`Derivation.mem_range_of_sum_mul_iterate_eq_zero`).
 -/
 
 public section
