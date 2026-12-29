@@ -9,7 +9,6 @@ public import TauCeti.Probability.Process.SkorokhodSpace.RandomWalk.DomainOfAttr
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.MeasureTheory.Measure.Tight.Basic
 import TauCeti.Probability.Distributions.Cauchy.Basic
-import TauCeti.Probability.Distributions.Stable.Operations
 import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.Process.SkorokhodSpace.Tight
 
@@ -22,8 +21,6 @@ The step paths of random walks converge in distribution to Lévy processes, by
 * the statement for a walk on its canonical space, with the hypothesis on the product spaces `ℝⁿ`;
 * the walk with standard Cauchy steps, whose paths converge to the Cauchy process with no
   centering;
-* the largest absolute value of `n` standard Cauchy steps, divided by `n`, which is at most `r > 0`
-  with probability tending to `exp (-2 / (π r))`;
 * a walk for which `0` is an exceptional level: the paths `t ↦ ⌊n t⌋ / (n (n + 1))` converge to the
   zero path, but they pass `0` at time `1 / n`, while the zero path never does;
 * the need to center the path at time `t` by `⌊n t⌋ b n / n`: if `a n = √n` and `b n = n m` with
@@ -32,7 +29,7 @@ The step paths of random walks converge in distribution to Lévy processes, by
   are not tight.
 -/
 
-open Filter Finset MeasureTheory ProbabilityTheory TauCeti.Cadlag TauCeti.Probability
+open Filter Finset MeasureTheory ProbabilityTheory TauCeti.Cadlag
 open scoped ENNReal NNReal Topology
 
 public section
@@ -68,23 +65,16 @@ example (hY : IsLevyProcessInLaw (fun t ω ↦ Y ω t) P')
     TendstoInDistribution (fun (n : ℕ) (ω : ℕ → ℝ) ↦ stepPath n fun j ↦ (∑ i ∈ range j, ω i) / n)
       atTop Y (fun _ ↦ Measure.infinitePi fun _ ↦ cauchyMeasure 0 1) P' := by
   have hiid := (cauchyMeasure 0 1).isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)
-  have h := hiid.iIndepFun.tendstoInDistribution_of_hasLaw_cauchyMeasure hiid.hasLaw
-  simpa using hiid.iIndepFun.tendstoInDistribution_stepPath_levy (hiid.identDistrib · 0) (b := 0)
-    (by simpa using h) hY hY1
-
-/-- **The largest absolute Cauchy step.** For independent standard Cauchy steps, the probability
-that `max {|ω j| / n : j < n}` is at most `r > 0` tends to `exp (-2 / (π r))`. -/
-example {r : ℝ} (hr : 0 < r) :
-    Tendsto (fun n : ℕ ↦ (Measure.infinitePi fun _ ↦ cauchyMeasure 0 1).real
-      {ω : ℕ → ℝ | (((range n).sup fun j ↦ ‖ω j / n‖₊ : ℝ≥0) : ℝ) ≤ r}) atTop
-      (𝓝 (Real.exp (-(2 / (Real.pi * r))))) := by
-  have hiid := (cauchyMeasure 0 1).isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)
-  have hstable : stableMeasure 1 0 1 0 = cauchyMeasure 0 1 := by simp
-  have : IsProbabilityMeasure (stableMeasure 1 0 1 0) := hstable ▸ inferInstance
-  have h := hiid.iIndepFun.tendstoInDistribution_of_hasLaw_cauchyMeasure hiid.hasLaw
-  have hlim := hiid.iIndepFun.tendsto_measureReal_sup_nnnorm_sub_div_le_of_stableMeasure
-    (hiid.identDistrib · 0) (b := 0) (α := 1) (β := 0) (s := 1) (m := 0) (by simpa using h) 1 hr
-  simpa [stableTailConstant_one, div_eq_mul_inv, mul_assoc, mul_comm r⁻¹] using hlim
+  have h : TendstoInDistribution (fun n (ω : ℕ → ℝ) ↦ (∑ i ∈ range n, ω i - 0) / n) atTop id
+      (fun _ ↦ Measure.infinitePi fun _ ↦ cauchyMeasure 0 1) (cauchyMeasure 0 1) := by
+    refine (tendstoInDistribution_const aemeasurable_id).congr_map (fun n ↦ by fun_prop)
+      aemeasurable_id ?_ rfl
+    filter_upwards [eventually_ne_atTop 0] with n hn
+    have := NeZero.mk hn
+    have havg := (hiid.iIndepFun.precomp Fin.val_injective).hasLaw_average_cauchyMeasure
+      fun i : Fin n ↦ hiid.hasLaw i
+    simpa [Finset.sum_range, div_eq_inv_mul] using havg.map_eq.symm
+  simpa using hiid.iIndepFun.tendstoInDistribution_stepPath_levy (hiid.identDistrib · 0) h hY hY1
 
 /-! ### An exceptional level for the first-passage times -/
 

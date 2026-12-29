@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
+public import TauCeti.Analysis.SpecialFunctions.Exp.Negative
 public import TauCeti.Probability.InfinitelyDivisible.Exponent
 public import TauCeti.Probability.LevyProcesses.Basic
 public import TauCeti.Probability.LevyProcesses.Jump.Measure
@@ -18,6 +19,7 @@ import TauCeti.Probability.LevyProcesses.Jump.Exponential
 import TauCeti.Probability.LevyProcesses.Jump.Poisson
 import TauCeti.Probability.PointProcess.Poisson.Dichotomy
 import TauCeti.Probability.Process.Indistinguishable
+import TauCeti.Topology.Order.LeftRightLim
 
 /-!
 # Lévy processes with summable jumps
@@ -40,7 +42,10 @@ jumps are not compensated.
 As a consequence, `X` is almost surely the sum of finitely many jumps on every bounded time interval
 if and only if `σ² = 0`, `ν` is finite and `d = 0`, that is, if and only if `X` is a compound
 Poisson process
-(`TauCeti.IsLevyProcess.ae_forall_levyJumpMeasure_lt_top_and_eq_setIntegral_iff`).
+(`TauCeti.IsLevyProcess.ae_forall_levyJumpMeasure_lt_top_and_eq_setIntegral_iff`). Such a process
+stays at `0` until its first jump, so it vanishes on `[0, t]` with probability `exp (-t ν(ℝ))`
+(`TauCeti.IsLevyProcess.measure_forall_eq_zero_eq_expNeg`), and the law of `X t` has an atom at `0`
+of at least this mass (`TauCeti.IsLevyProcess.expNeg_le_measure_eq_zero`).
 
 The law of `X t` without its jumps comes from the joint exponential formula for `X t` and its jumps
 (`TauCeti.IsLevyProcess.integral_cexp_add_finsum_mem_jump`), which gives the characteristic function
@@ -306,6 +311,57 @@ theorem ae_forall_levyJumpMeasure_lt_top_and_eq_setIntegral_iff (hX : IsLevyProc
       (levyJumpMeasure_singleton_zero_prod_univ X ω) (by simp) t univ
     rw [h, sdiff_empty, hXω]
     simpa using (integrableOn_const_iff (by simp)).1 (hNω t)
+
+/-- **A compound Poisson process stays at `0` until its first jump.** Let `X` be a Lévy process with
+triplet `(b, 0, ν)`, where `b = ∫ x 1_{|x| ≤ 1} dν`. Then `X` vanishes on `[0, t]` with probability
+`exp (-t ν(ℝ))`. If `ν` is infinite, this is `0` for `t > 0` and `1` for `t = 0`. -/
+theorem measure_forall_eq_zero_eq_expNeg (hX : IsLevyProcess X P)
+    (hT : HasLevyTriplet (P.map (X 1)) T) (hσ : T.gaussVar = 0)
+    (hb : T.drift = ∫ x, Real.truncate 1 x ∂T.levyMeasure) (t : ℝ≥0) :
+    P {ω | ∀ s ≤ t, X s ω = 0} = ENNReal.expNeg (t * T.levyMeasure univ) := by
+  have := hX.isProbabilityMeasure
+  have huniv : T.levyMeasure {0}ᶜ = T.levyMeasure univ :=
+    measure_congr (eventuallyEqSet_univ.2 (compl_mem_ae_iff.2 T.measure_zero))
+  -- A path which vanishes on `[0, t]` has no jump there.
+  have hsub (ω : Ω) (h : ∀ s ≤ t, X s ω = 0) (s : ℝ≥0) (hs : s ≤ t) :
+      X s ω - leftLim (X · ω) s ∉ ({0}ᶜ : Set ℝ) := by
+    have hl : leftLim (X · ω) s = leftLim (fun _ : ℝ≥0 ↦ (0 : ℝ)) s :=
+      leftLim_congr fun u hu ↦ h u (hu.trans hs)
+    simp [hl, h s hs, continuous_const.continuousWithinAt.leftLim_eq]
+  rw [← huniv, ← hX.measure_forall_sub_leftLim_notMem hT (measurableSet_singleton 0).compl
+    (by simp) t]
+  by_cases hfin : T.levyMeasure univ = ∞
+  · rcases eq_or_ne t 0 with rfl | ht
+    · refine measure_congr (eventuallyEqSet_iff.2 ?_)
+      filter_upwards [hX.ae_eval_zero] with ω h0
+      simp [h0, leftLim_eq_of_isBot isBot_zero]
+    · refine le_antisymm (measure_mono hsub) ?_
+      rw [hX.measure_forall_sub_leftLim_notMem hT (measurableSet_singleton 0).compl (by simp) t,
+        huniv, hfin, ENNReal.mul_top (by simpa using ht)]
+      simp
+  -- If `ν` is finite, then `X` is the sum of its jumps, so it vanishes until its first jump.
+  · refine measure_congr (eventuallyEqSet_iff.2 ?_)
+    filter_upwards [hX.ae_isCadlag, (hX.ae_forall_levyJumpMeasure_lt_top_and_eq_setIntegral_iff
+      hT).2 ⟨hσ, lt_top_iff_ne_top.2 hfin, hb⟩] with ω hc hω
+    refine ⟨hsub ω, fun h s hs ↦ ?_⟩
+    have h0 : levyJumpMeasure X ω (Ioc 0 s ×ˢ {0}ᶜ) = 0 :=
+      (hc.levyJumpMeasure_apply_eq_zero_iff (measurableSet_Ioc.prod
+        (measurableSet_singleton 0).compl) (by simp)).2 fun u hu ↦ h u (hu.1.2.trans hs) hu.2
+    rw [(hω s).2]
+    refine setIntegral_eq_zero_of_ae_eq_zero ?_
+    filter_upwards [measure_eq_zero_iff_ae_notMem.1 h0] with p hp hps
+    by_contra hne
+    exact hp ⟨hps.1, hne⟩
+
+/-- **A compound Poisson process has an atom at `0` at every time.** Let `X` be a Lévy process with
+triplet `(b, 0, ν)`, where `b = ∫ x 1_{|x| ≤ 1} dν`. Then `X t = 0` with probability at least
+`exp (-t ν(ℝ))`, which is positive if `ν` is finite. -/
+theorem expNeg_le_measure_eq_zero (hX : IsLevyProcess X P)
+    (hT : HasLevyTriplet (P.map (X 1)) T) (hσ : T.gaussVar = 0)
+    (hb : T.drift = ∫ x, Real.truncate 1 x ∂T.levyMeasure) (t : ℝ≥0) :
+    ENNReal.expNeg (t * T.levyMeasure univ) ≤ P {ω | X t ω = 0} :=
+  (hX.measure_forall_eq_zero_eq_expNeg hT hσ hb t).symm.trans_le
+    (measure_mono fun _ h ↦ h t le_rfl)
 
 end IsLevyProcess
 
