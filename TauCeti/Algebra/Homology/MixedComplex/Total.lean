@@ -146,6 +146,7 @@ lemma ιTotal_total_d (p q n p' q' n' : ℤ) (h : p + q = n) (hp : p' + 1 = p) (
 lemma ιTotal_total_B (p q n p' m : ℤ) (h : p + q = n) (hp : p + 1 = p') (hm : p' + q = m) :
     HomologicalComplex₂.ιTotal M.complex (ComplexShape.down ℤ) p q n h ≫ M.total.B n m =
       (M.B p p').f q ≫ HomologicalComplex₂.ιTotal M.complex (ComplexShape.down ℤ) p' q m hm :=
+  -- `totalB` is by definition the operator `B` of `total`.
   M.ιTotal_totalB p q n p' m h hp hm
 
 end Total
@@ -230,6 +231,10 @@ noncomputable def totalSingleIso :
 in row zero to that complex. -/
 lemma totalSingleIso_hom_hom : M.totalSingleIso.hom.hom = M.complex.singleRowTotalIso.hom := (rfl)
 
+/-- The chain map underlying the inverse of `totalSingleIso` is the isomorphism from a complex to
+the total complex of that complex in row zero. -/
+lemma totalSingleIso_inv_hom : M.totalSingleIso.inv.hom = M.complex.singleRowTotalIso.inv := (rfl)
+
 /-- On the only nonzero summand, `totalSingleIso` evaluates the stalk at zero. -/
 @[reassoc (attr := simp)]
 lemma ιTotal_totalSingleIso_hom (n : ℤ) :
@@ -243,6 +248,8 @@ lemma ιTotal_totalSingleIso_hom (n : ℤ) :
 lemma totalSingleIso_hom_naturality {N : MixedComplex C} (f : M ⟶ N) :
     totalMap ((single C (ComplexShape.down ℤ) 0).mapMixedComplex.map f) ≫ N.totalSingleIso.hom =
       M.totalSingleIso.hom ≫ f :=
+  -- The underlying chain maps are those of `singleRowTotalIso` by definition
+  -- (`totalSingleIso_hom_hom`).
   hom_ext (singleRowTotalIso_hom_naturality f.hom)
 
 end Single

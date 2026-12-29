@@ -73,9 +73,8 @@ lemma normalizedMooreComplexRetract_r (X : SimplicialObject A) :
 /-- The projection onto the normalized Moore complex vanishes on degeneracies. -/
 lemma degeneraciesVanish_normalizedMooreComplexRetract_r_f (X : SimplicialObject A) (n : ℕ) :
     DegeneraciesVanish (X := X) ((normalizedMooreComplexRetract X).r.f n) := by
-  have h : PInfty ≫ (normalizedMooreComplexRetract X).r = (normalizedMooreComplexRetract X).r :=
-    PInfty_comp_PInftyToNormalizedMooreComplex X
-  rw [← h, HomologicalComplex.comp_f]
+  rw [normalizedMooreComplexRetract_r, ← PInfty_comp_PInftyToNormalizedMooreComplex,
+    HomologicalComplex.comp_f]
   exact (degeneraciesVanishPInfty_f X n).comp _
 
 /-- A morphism out of `X _⦋n⦌` vanishes on degeneracies exactly when it factors through the
@@ -85,8 +84,10 @@ lemma normalizedMooreComplexRetract_r_f_i_f_comp_eq_self_iff
     (normalizedMooreComplexRetract X).r.f n ≫ (normalizedMooreComplexRetract X).i.f n ≫ f = f ↔
       DegeneraciesVanish (X := X) f := by
   have h := PInfty_f_add_QInfty_f (X := X) n =≫ f
-  have h' : (normalizedMooreComplexRetract X).r ≫ (normalizedMooreComplexRetract X).i = PInfty :=
-    PInftyToNormalizedMooreComplex_comp_inclusionOfMooreComplexMap X
+  have h' : (normalizedMooreComplexRetract X).r ≫ (normalizedMooreComplexRetract X).i = PInfty := by
+    rw [normalizedMooreComplexRetract_r, normalizedMooreComplexRetract_i]
+    -- the complexes in Mathlib's identity are by definition the values of the two functors on `X`
+    exact PInftyToNormalizedMooreComplex_comp_inclusionOfMooreComplexMap X
   rw [Preadditive.add_comp, Category.id_comp, ← h', HomologicalComplex.comp_f, Category.assoc] at h
   rw [degeneraciesVanish_iff_QInfty_f_comp]
   exact ⟨fun hf ↦ add_eq_left.1 (h.trans hf.symm), fun hf ↦ by rwa [hf, add_zero] at h⟩

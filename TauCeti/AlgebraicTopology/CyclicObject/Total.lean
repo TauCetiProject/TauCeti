@@ -31,7 +31,8 @@ homotopy equivalence of total complexes, with no boundedness assumption on `X`.
 * `TauCeti.CyclicObject.totalMixedComplex`: the total mixed complex, with the inclusions
   `TauCeti.CyclicObject.ιTotal` of the summands `(X_r)_q`.
 * `TauCeti.CyclicObject.totalMixedComplexFunctor`: its functoriality in `X`.
-* `TauCeti.CyclicObject.normalizedTotalMixedComplex`: its quotient by the degenerate chains.
+* `TauCeti.CyclicObject.normalizedTotalMixedComplex`: its quotient by the degenerate chains, with
+  the inclusions `TauCeti.CyclicObject.ιNormalizedTotal` of the summands `(N[X]_r)_q`.
 * `TauCeti.CyclicObject.totalMixedComplexSingleIso`: for a cyclic object placed in inner degree
   zero, the total mixed complex is the mixed complex.
 
@@ -39,6 +40,9 @@ homotopy equivalence of total complexes, with no boundedness assumption on `X`.
 
 * `TauCeti.CyclicObject.ιTotal_totalMixedComplex_d_succ`,
   `TauCeti.CyclicObject.ιTotal_totalMixedComplex_B`: the operators on a summand.
+* `TauCeti.CyclicObject.ιNormalizedTotal_normalizedTotalMixedComplex_d_succ`,
+  `TauCeti.CyclicObject.ιNormalizedTotal_normalizedTotalMixedComplex_B`: the operators on a summand
+  of the normalized quotient, where `B` is `s N`.
 * `TauCeti.CyclicObject.quasiIso_normalizedTotalMixedComplexπ`: the total mixed complex is
   quasi-isomorphic to its normalized quotient.
 
@@ -59,7 +63,86 @@ namespace TauCeti.CyclicObject
 
 section Preadditive
 
-variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C]
+variable {C : Type*} [Category* C] [Preadditive C]
+
+section Summands
+
+/-! ### Summands of a bicomplex whose columns are identified with other complexes
+
+The columns of the bicomplexes in this file are terms of extensions by zero, and are identified with
+terms of `X` or of its normalized Moore complex. The lemmas of this section carry the formulas on
+the summands of a total complex over such identifications. -/
+
+variable {K L : HomologicalComplex₂ C (ComplexShape.down ℤ) (ComplexShape.down ℤ)}
+  [K.HasTotal (ComplexShape.down ℤ)] [L.HasTotal (ComplexShape.down ℤ)]
+  {M : MixedComplex (ChainComplex C ℤ)}
+  [HomologicalComplex₂.HasTotal M.complex (ComplexShape.down ℤ)] {V W : ChainComplex C ℤ}
+
+private lemma inv_f_comp_f_comp_ιTotal {U : ChainComplex C ℤ} {p : ℤ} (α : U ≅ V) (β : L.X p ≅ W)
+    {φ : U ⟶ L.X p} {ψ : V ⟶ W} (h : φ = α.hom ≫ ψ ≫ β.inv) (q n : ℤ) (hn : p + q = n) :
+    α.inv.f q ≫ φ.f q ≫ L.ιTotal (ComplexShape.down ℤ) p q n hn =
+      ψ.f q ≫ β.inv.f q ≫ L.ιTotal (ComplexShape.down ℤ) p q n hn := by
+  rw [h, ← comp_f_assoc, Iso.inv_hom_id_assoc, comp_f, Category.assoc]
+
+private lemma total_hom_ext_of_iso (hK : ∀ p < 0, IsZero (K.X p)) {V : ℕ → ChainComplex C ℤ}
+    (α : ∀ r : ℕ, K.X r ≅ V r) {A : C} {n : ℤ} {f g : (K.total (ComplexShape.down ℤ)).X n ⟶ A}
+    (h : ∀ (r : ℕ) (q : ℤ) (hrq : r + q = n),
+      ((α r).inv.f q ≫ K.ιTotal (ComplexShape.down ℤ) r q n hrq) ≫ f =
+        ((α r).inv.f q ≫ K.ιTotal (ComplexShape.down ℤ) r q n hrq) ≫ g) : f = g := by
+  refine HomologicalComplex₂.total.hom_ext _ fun p q hpq ↦ ?_
+  obtain ⟨r, rfl⟩ | hp := (le_or_gt 0 p).imp_left Int.eq_ofNat_of_zero_le
+  · simpa only [Category.assoc, cancel_epi] using h r q hpq
+  · exact ((eval C _ q).map_isZero (hK p hp)).eq_of_src _ _
+
+private lemma inv_f_comp_ιTotal_map {φ : K ⟶ L} {p : ℤ} (α : K.X p ≅ V) (β : L.X p ≅ W)
+    {ψ : V ⟶ W} (h : φ.f p = α.hom ≫ ψ ≫ β.inv) (q n : ℤ) (hn : p + q = n) :
+    (α.inv.f q ≫ K.ιTotal (ComplexShape.down ℤ) p q n hn) ≫
+        (HomologicalComplex₂.total.map φ (ComplexShape.down ℤ)).f n =
+      ψ.f q ≫ β.inv.f q ≫ L.ιTotal (ComplexShape.down ℤ) p q n hn := by
+  rw [Category.assoc, HomologicalComplex₂.ιTotal_map, inv_f_comp_f_comp_ιTotal α β h]
+
+private lemma inv_f_comp_ιTotal_total_d_succ {r : ℕ} (α : M.complex.X (r + 1 : ℕ) ≅ V)
+    (β : M.complex.X r ≅ W) {b : V ⟶ W} (hb : M.complex.d (r + 1 : ℕ) r = α.hom ≫ b ≫ β.inv)
+    (q n q' n' : ℤ) (h : (r + 1 : ℕ) + q = n) (hq : q' + 1 = q) (hn : n' + 1 = n) :
+    (α.inv.f q ≫ HomologicalComplex₂.ιTotal M.complex (ComplexShape.down ℤ) (r + 1 : ℕ) q n h) ≫
+        M.total.complex.d n n' =
+      b.f q ≫ β.inv.f q ≫
+          HomologicalComplex₂.ιTotal M.complex (ComplexShape.down ℤ) r q n' (by simp; omega) +
+        (r + 1 : ℤ).negOnePow • (V.d q q' ≫ α.inv.f q' ≫
+          HomologicalComplex₂.ιTotal M.complex (ComplexShape.down ℤ) (r + 1 : ℕ) q' n'
+            (by simp; omega)) := by
+  rw [Category.assoc, M.ιTotal_total_d (r + 1 : ℕ) q n r q' n' h (by simp) hq hn,
+    Preadditive.comp_add, inv_f_comp_f_comp_ιTotal α β hb, Linear.comp_units_smul,
+    α.inv.comm_assoc]
+  simp
+
+private lemma inv_f_comp_ιTotal_total_d_zero (hM : IsZero (M.complex.X (-1)))
+    (α : M.complex.X (0 : ℕ) ≅ V) (q q' : ℤ) :
+    (α.inv.f q ≫ HomologicalComplex₂.ιTotal M.complex (ComplexShape.down ℤ) (0 : ℕ) q q
+        (by simp)) ≫ M.total.complex.d q q' =
+      V.d q q' ≫ α.inv.f q' ≫
+        HomologicalComplex₂.ιTotal M.complex (ComplexShape.down ℤ) (0 : ℕ) q' q' (by simp) := by
+  by_cases hq : q' + 1 = q
+  · have hd : (M.complex.d (0 : ℕ) (-1)).f q = 0 := ((eval C _ q).map_isZero hM).eq_of_tgt _ _
+    rw [Category.assoc, M.ιTotal_total_d (0 : ℕ) q q (-1) q' q' (by simp) (by simp) hq hq, hd,
+      zero_comp, zero_add, Linear.comp_units_smul, α.inv.comm_assoc]
+    simp
+  · rw [M.total.complex.shape _ _ hq, V.shape _ _ hq, comp_zero, zero_comp]
+
+private lemma inv_f_comp_ιTotal_total_B {r : ℕ} (α : M.complex.X r ≅ V)
+    (β : M.complex.X (r + 1 : ℕ) ≅ W) {b : V ⟶ W} (hb : M.B r (r + 1 : ℕ) = α.hom ≫ b ≫ β.inv)
+    (q n m : ℤ) (h : r + q = n) (hm : n + 1 = m) :
+    (α.inv.f q ≫ HomologicalComplex₂.ιTotal M.complex (ComplexShape.down ℤ) r q n h) ≫
+        M.total.B n m =
+      b.f q ≫ β.inv.f q ≫
+        HomologicalComplex₂.ιTotal M.complex (ComplexShape.down ℤ) (r + 1 : ℕ) q m
+          (by simp; omega) := by
+  rw [Category.assoc, M.ιTotal_total_B r q n (r + 1 : ℕ) m h (by simp) (by push_cast; omega),
+    inv_f_comp_f_comp_ιTotal α β hb]
+
+end Summands
+
+variable [HasZeroObject C]
 
 section Total
 
@@ -76,40 +159,21 @@ noncomputable def ιTotal (r : ℕ) (q n : ℤ) (h : r + q = n) :
   (X.toPrecyclic.hochschildComplex.extendXIso e (embeddingDownNatDownInt_f r)).inv.f q ≫
     HomologicalComplex₂.ιTotal X.mixedComplex.complex (ComplexShape.down ℤ) r q n h
 
-/-- A morphism between terms of `X`, read on the terms of the extended Hochschild complexes, acts on
-the summands of the total mixed complex by its components. -/
-@[reassoc]
-private lemma extendXIso_inv_f_comp_ιTotal {Y : CyclicObject (ChainComplex C ℤ)} {r r' : ℕ}
-    (φ : Y.toPrecyclic.obj r ⟶ X.toPrecyclic.obj r') (q n : ℤ) (h : r' + q = n) :
-    (Y.toPrecyclic.hochschildComplex.extendXIso e (embeddingDownNatDownInt_f r)).inv.f q ≫
-        ((Y.toPrecyclic.hochschildComplex.extendXIso e (embeddingDownNatDownInt_f r)).hom ≫ φ ≫
-          (X.toPrecyclic.hochschildComplex.extendXIso e (embeddingDownNatDownInt_f r')).inv).f q ≫
-            HomologicalComplex₂.ιTotal X.mixedComplex.complex (ComplexShape.down ℤ) r' q n h =
-      φ.f q ≫ X.ιTotal r' q n h := by
-  rw [ιTotal, ← comp_f_assoc, Iso.inv_hom_id_assoc, comp_f, Category.assoc]
-
-/-- The inclusions of the summands turn the inner differential of the bicomplex underlying the mixed
-complex into that of `X`. -/
-private lemma extendXIso_inv_f_comp_d_comp_ιTotal (r : ℕ) (q q' n : ℤ) (h : r + q' = n) :
+/-- The inclusion of a summand is that of the total complex of the bicomplex underlying the mixed
+complex, up to the identification of its column with a term of `X`. -/
+lemma ιTotal_def (r : ℕ) (q n : ℤ) (h : r + q = n) : X.ιTotal r q n h =
     (X.toPrecyclic.hochschildComplex.extendXIso e (embeddingDownNatDownInt_f r)).inv.f q ≫
-        (X.mixedComplex.complex.X r).d q q' ≫
-          HomologicalComplex₂.ιTotal X.mixedComplex.complex (ComplexShape.down ℤ) r q' n h =
-      (X.toPrecyclic.obj r).d q q' ≫ X.ιTotal r q' n h :=
-  (X.toPrecyclic.hochschildComplex.extendXIso e
-    (embeddingDownNatDownInt_f r)).inv.comm_assoc q q' _
+      HomologicalComplex₂.ιTotal X.mixedComplex.complex (ComplexShape.down ℤ) r q n h := (rfl)
 
 variable {X} in
 /-- Morphisms out of a term of the total mixed complex agree if they agree on all summands. -/
 @[ext high]
 lemma totalMixedComplex_hom_ext {A : C} {n : ℤ} {f g : X.totalMixedComplex.complex.X n ⟶ A}
     (h : ∀ (r : ℕ) (q : ℤ) (hrq : r + q = n), X.ιTotal r q n hrq ≫ f = X.ιTotal r q n hrq ≫ g) :
-    f = g := by
-  refine HomologicalComplex₂.total.hom_ext _ fun p q hpq ↦ ?_
-  obtain ⟨r, rfl⟩ | hp := (le_or_gt 0 p).imp_left Int.eq_ofNat_of_zero_le
-  · have h' := h r q hpq
-    simp only [ιTotal, Category.assoc] at h'
-    exact (cancel_epi _).1 h'
-  · exact ((eval C _ q).map_isZero (X.isZero_mixedComplex_X_of_neg hp)).eq_of_src _ _
+    f = g :=
+  total_hom_ext_of_iso (fun _ ↦ X.isZero_mixedComplex_X_of_neg)
+    (fun r ↦ X.toPrecyclic.hochschildComplex.extendXIso e (embeddingDownNatDownInt_f r))
+    fun r q hrq ↦ by simpa only [ιTotal_def] using h r q hrq
 
 /-- In simplicial degree `r + 1`, the differential of the total mixed complex is
 `b + (-1)^(r + 1) d`. -/
@@ -120,28 +184,16 @@ lemma ιTotal_totalMixedComplex_d_succ (r : ℕ) (q n q' n' : ℤ) (h : (r + 1 :
       (X.toPrecyclic.hochschildBoundary r).f q ≫ X.ιTotal r q n' (by omega) +
         (r + 1 : ℤ).negOnePow • ((X.toPrecyclic.obj (r + 1)).d q q' ≫
           X.ιTotal (r + 1) q' n' (by omega)) := by
-  have h' := X.mixedComplex.ιTotal_total_d (r + 1 : ℕ) q n r q' n' h (by simp) hq hn
-  have hd : X.mixedComplex.complex.d (r + 1 : ℕ) r =
-      (X.toPrecyclic.hochschildComplex.extendXIso e (embeddingDownNatDownInt_f (r + 1))).hom ≫
-        X.toPrecyclic.hochschildBoundary r ≫
-          (X.toPrecyclic.hochschildComplex.extendXIso e (embeddingDownNatDownInt_f r)).inv := by
-    rw [← PrecyclicObject.hochschildComplex_d]
-    exact extend_d_eq _ e _ _
-  rw [ιTotal, Category.assoc, h', hd, Preadditive.comp_add, extendXIso_inv_f_comp_ιTotal,
-    Linear.comp_units_smul, extendXIso_inv_f_comp_d_comp_ιTotal]
-  simp
+  simp only [ιTotal_def]
+  exact inv_f_comp_ιTotal_total_d_succ _ _ (X.mixedComplex_d r) q n q' n' h hq hn
 
 /-- In simplicial degree zero, the differential of the total mixed complex is the inner one. -/
 @[reassoc]
-lemma ιTotal_totalMixedComplex_d_zero (q q' : ℤ) (hq : q' + 1 = q) :
+lemma ιTotal_totalMixedComplex_d_zero (q q' : ℤ) :
     X.ιTotal 0 q q (by simp) ≫ X.totalMixedComplex.complex.d q q' =
       (X.toPrecyclic.obj 0).d q q' ≫ X.ιTotal 0 q' q' (by simp) := by
-  have h' := X.mixedComplex.ιTotal_total_d (0 : ℕ) q q (-1) q' q' (by simp) (by simp) hq hq
-  have hd : (X.mixedComplex.complex.d (0 : ℕ) (-1)).f q = 0 :=
-    ((eval C _ q).map_isZero (X.isZero_mixedComplex_X_of_neg (by simp))).eq_of_tgt _ _
-  rw [ιTotal, Category.assoc, h', hd]
-  rw [zero_comp, zero_add, Linear.comp_units_smul, extendXIso_inv_f_comp_d_comp_ιTotal]
-  simp
+  simp only [ιTotal_def]
+  exact inv_f_comp_ιTotal_total_d_zero (X.isZero_mixedComplex_X_of_neg (by simp)) _ q q'
 
 /-- On every summand, the operator `B` of the total mixed complex is Connes' operator
 `(1 - T) s N`. -/
@@ -151,9 +203,8 @@ lemma ιTotal_totalMixedComplex_B (r : ℕ) (q n m : ℤ) (h : r + q = n) (hm : 
       ((X.toPrecyclic.cyclicNorm r).asHom ≫ X.extraDegeneracy r ≫
         (1 - X.toPrecyclic.cyclicOperator (r + 1)).asHom).f q ≫
           X.ιTotal (r + 1) q m (by push_cast; omega) := by
-  have h' := X.mixedComplex.ιTotal_total_B r q n (r + 1 : ℕ) m h (by simp) (by push_cast; omega)
-  rw [ιTotal, Category.assoc, h', mixedComplex_B]
-  exact X.extendXIso_inv_f_comp_ιTotal _ q m _
+  simp only [ιTotal_def]
+  exact inv_f_comp_ιTotal_total_B _ _ (X.mixedComplex_B r) q n m h hm
 
 end Total
 
@@ -173,10 +224,8 @@ noncomputable def totalMixedComplexMap (f : X ⟶ Y) : X.totalMixedComplex ⟶ Y
 lemma ιTotal_totalMixedComplexMap (f : X ⟶ Y) (r : ℕ) (q n : ℤ) (h : r + q = n) :
     X.ιTotal r q n h ≫ (totalMixedComplexMap f).hom.f n =
       ((toPrecyclicMap f).app r).f q ≫ Y.ιTotal r q n h := by
-  rw [ιTotal, Category.assoc, totalMixedComplexMap, MixedComplex.totalMap_hom,
-    HomologicalComplex₂.ιTotal_map, mixedComplexMap_hom,
-    extendMap_f _ e (embeddingDownNatDownInt_f r), PrecyclicObject.hochschildComplexMap_f]
-  exact Y.extendXIso_inv_f_comp_ιTotal _ q n h
+  rw [totalMixedComplexMap, MixedComplex.totalMap_hom, ιTotal_def, ιTotal_def]
+  exact inv_f_comp_ιTotal_map _ _ (mixedComplexMap_hom_f f r) q n h
 
 @[simp]
 lemma totalMixedComplexMap_id : totalMixedComplexMap (𝟙 X) = 𝟙 X.totalMixedComplex := by
@@ -247,6 +296,21 @@ lemma ιTotal_totalMixedComplexSingleIso_hom (r : ℕ) :
     single_map_f_self (B := X.mixedComplex.complex.X r)]
   simp
 
+/-- In degree `r`, the inverse of `totalMixedComplexSingleIso` is the inclusion of the only nonzero
+summand, up to the evaluation of the stalk at zero. -/
+@[simp]
+lemma totalMixedComplexSingleIso_inv_hom_f (r : ℕ) : X.totalMixedComplexSingleIso.inv.hom.f r =
+    (X.toPrecyclic.hochschildComplex.extendXIso e (embeddingDownNatDownInt_f r)).hom ≫
+      (singleObjXSelf (ComplexShape.down ℤ) 0 (X.toPrecyclic.obj r)).inv ≫
+        (X.map (single C (ComplexShape.down ℤ) 0)).ιTotal r 0 r (add_zero _) := by
+  have h : X.totalMixedComplexSingleIso.hom.hom.f r ≫ X.totalMixedComplexSingleIso.inv.hom.f r =
+      𝟙 _ := by
+    rw [← comp_f, ← MixedComplex.comp_hom, Iso.hom_inv_id, MixedComplex.id_hom, id_f]
+  have h' := X.ιTotal_totalMixedComplexSingleIso_hom_assoc r
+    (X.totalMixedComplexSingleIso.inv.hom.f r)
+  rw [h, Category.comp_id] at h'
+  rw [h', Iso.inv_hom_id_assoc, Iso.hom_inv_id_assoc]
+
 /-- The identification of the mixed complex of `X` with a total mixed complex is natural. -/
 @[reassoc]
 lemma totalMixedComplexSingleIso_hom_naturality {Y : CyclicObject C} (f : X ⟶ Y) :
@@ -266,22 +330,110 @@ end Preadditive
 section Abelian
 
 variable {A : Type*} [Category* A] [Abelian A] (X : CyclicObject (ChainComplex A ℤ))
-  [HomologicalComplex₂.HasTotal X.mixedComplex.complex (ComplexShape.down ℤ)]
   [HomologicalComplex₂.HasTotal X.normalizedMixedComplex.complex (ComplexShape.down ℤ)]
 
 /-- The normalized total mixed complex of a cyclic object of chain complexes: the total mixed
 complex of the quotient by the degenerate chains. -/
 noncomputable abbrev normalizedTotalMixedComplex : MixedComplex A := X.normalizedMixedComplex.total
 
+/-- The inclusion of the summand `(N[X]_r)_q` in degree `n = r + q` of the normalized total mixed
+complex, where `N[X]` is the normalized Moore complex. -/
+noncomputable def ιNormalizedTotal (r : ℕ) (q n : ℤ) (h : r + q = n) :
+    (((AlgebraicTopology.normalizedMooreComplex _).obj X.toSimplicial).X r).X q ⟶
+      X.normalizedTotalMixedComplex.complex.X n :=
+  (X.normalizedMixedComplexXIso r).inv.f q ≫
+    HomologicalComplex₂.ιTotal X.normalizedMixedComplex.complex (ComplexShape.down ℤ) r q n h
+
+/-- The inclusion of a summand is that of the total complex of the bicomplex underlying the
+normalized mixed complex, up to `normalizedMixedComplexXIso`. -/
+lemma ιNormalizedTotal_def (r : ℕ) (q n : ℤ) (h : r + q = n) : X.ιNormalizedTotal r q n h =
+    (X.normalizedMixedComplexXIso r).inv.f q ≫
+      HomologicalComplex₂.ιTotal X.normalizedMixedComplex.complex (ComplexShape.down ℤ) r q n h :=
+  (rfl)
+
+variable {X} in
+/-- Morphisms out of a term of the normalized total mixed complex agree if they agree on all
+summands. -/
+@[ext high]
+lemma normalizedTotalMixedComplex_hom_ext {T : A} {n : ℤ}
+    {f g : X.normalizedTotalMixedComplex.complex.X n ⟶ T}
+    (h : ∀ (r : ℕ) (q : ℤ) (hrq : r + q = n),
+      X.ιNormalizedTotal r q n hrq ≫ f = X.ιNormalizedTotal r q n hrq ≫ g) : f = g :=
+  total_hom_ext_of_iso (fun _ ↦ X.isZero_normalizedMixedComplex_X_of_neg)
+    X.normalizedMixedComplexXIso fun r q hrq ↦ by
+      simpa only [ιNormalizedTotal_def] using h r q hrq
+
+/-- In simplicial degree `r + 1`, the differential of the normalized total mixed complex is
+`b + (-1)^(r + 1) d`, where `b` is the differential of the normalized Moore complex. -/
+@[reassoc]
+lemma ιNormalizedTotal_normalizedTotalMixedComplex_d_succ (r : ℕ) (q n q' n' : ℤ)
+    (h : (r + 1 : ℕ) + q = n) (hq : q' + 1 = q) (hn : n' + 1 = n) :
+    X.ιNormalizedTotal (r + 1) q n h ≫ X.normalizedTotalMixedComplex.complex.d n n' =
+      (((AlgebraicTopology.normalizedMooreComplex _).obj X.toSimplicial).d (r + 1) r).f q ≫
+          X.ιNormalizedTotal r q n' (by omega) +
+        (r + 1 : ℤ).negOnePow •
+          ((((AlgebraicTopology.normalizedMooreComplex _).obj X.toSimplicial).X (r + 1)).d q q' ≫
+            X.ιNormalizedTotal (r + 1) q' n' (by omega)) := by
+  simp only [ιNormalizedTotal_def]
+  exact inv_f_comp_ιTotal_total_d_succ _ _ (X.normalizedMixedComplex_d r) q n q' n' h hq hn
+
+/-- In simplicial degree zero, the differential of the normalized total mixed complex is the inner
+one. -/
+@[reassoc]
+lemma ιNormalizedTotal_normalizedTotalMixedComplex_d_zero (q q' : ℤ) :
+    X.ιNormalizedTotal 0 q q (by simp) ≫ X.normalizedTotalMixedComplex.complex.d q q' =
+      (((AlgebraicTopology.normalizedMooreComplex _).obj X.toSimplicial).X 0).d q q' ≫
+        X.ιNormalizedTotal 0 q' q' (by simp) := by
+  simp only [ιNormalizedTotal_def]
+  exact inv_f_comp_ιTotal_total_d_zero (X.isZero_normalizedMixedComplex_X_of_neg (by simp)) _ q q'
+
+/-- On every summand, the operator `B` of the normalized total mixed complex is `s N`, on
+representatives in the normalized Moore complex. -/
+@[reassoc]
+lemma ιNormalizedTotal_normalizedTotalMixedComplex_B (r : ℕ) (q n m : ℤ) (h : r + q = n)
+    (hm : n + 1 = m) :
+    X.ιNormalizedTotal r q n h ≫ X.normalizedTotalMixedComplex.B n m =
+      (X.normalizedRetract.i.f r ≫ (X.toPrecyclic.cyclicNorm r).asHom ≫ X.extraDegeneracy r ≫
+        X.normalizedRetract.r.f (r + 1)).f q ≫
+          X.ιNormalizedTotal (r + 1) q m (by push_cast; omega) := by
+  simp only [ιNormalizedTotal_def]
+  exact inv_f_comp_ιTotal_total_B _ _ (X.normalizedMixedComplex_B r) q n m h hm
+
+/-- On the summand `(N[X]_r)_q`, the morphism of normalized total mixed complexes induced by a
+morphism of cyclic objects is the component of the induced morphism of normalized Moore
+complexes. -/
+@[reassoc]
+lemma ιNormalizedTotal_totalMap {Y : CyclicObject (ChainComplex A ℤ)}
+    [HomologicalComplex₂.HasTotal Y.normalizedMixedComplex.complex (ComplexShape.down ℤ)]
+    (f : X ⟶ Y) (r : ℕ) (q n : ℤ) (h : r + q = n) :
+    X.ιNormalizedTotal r q n h ≫
+        (MixedComplex.totalMap (normalizedMixedComplexMap f)).hom.f n =
+      (((AlgebraicTopology.normalizedMooreComplex _).map f.toSimplicial).f r).f q ≫
+        Y.ιNormalizedTotal r q n h := by
+  rw [MixedComplex.totalMap_hom, ιNormalizedTotal_def, ιNormalizedTotal_def]
+  exact inv_f_comp_ιTotal_map _ _ (normalizedMixedComplexMap_hom_f f r) q n h
+
+variable [HomologicalComplex₂.HasTotal X.mixedComplex.complex (ComplexShape.down ℤ)]
+
 /-- The projection of the total mixed complex onto the normalized one. -/
 noncomputable def normalizedTotalMixedComplexπ :
     X.totalMixedComplex ⟶ X.normalizedTotalMixedComplex :=
   MixedComplex.totalMap X.normalizedMixedComplexπ
 
-@[simp]
+/-- The chain map underlying the projection is the map of total complexes induced by
+`normalizedMixedComplexπ`. -/
 lemma normalizedTotalMixedComplexπ_hom : X.normalizedTotalMixedComplexπ.hom =
     HomologicalComplex₂.total.map X.normalizedMixedComplexπ.hom (ComplexShape.down ℤ) :=
   MixedComplex.totalMap_hom _
+
+/-- On the summand `(X_r)_q`, the projection onto the normalized total mixed complex is that of
+`X_r` onto the term `N[X]_r` of the normalized Moore complex. -/
+@[reassoc (attr := simp)]
+lemma ιTotal_normalizedTotalMixedComplexπ (r : ℕ) (q n : ℤ) (h : r + q = n) :
+    X.ιTotal r q n h ≫ X.normalizedTotalMixedComplexπ.hom.f n =
+      (X.normalizedRetract.r.f r).f q ≫ X.ιNormalizedTotal r q n h := by
+  rw [normalizedTotalMixedComplexπ_hom, ιTotal_def, ιNormalizedTotal_def]
+  exact inv_f_comp_ιTotal_map _ _ (X.normalizedMixedComplexπ_hom_f r) q n h
 
 /-- The projection onto the normalized total mixed complex is natural. -/
 @[reassoc]
@@ -305,6 +457,34 @@ lemma normalizedTotalMixedComplexHomotopyEquiv_hom :
     X.normalizedTotalMixedComplexHomotopyEquiv.hom = X.normalizedTotalMixedComplexπ.hom := by
   rw [normalizedTotalMixedComplexπ_hom, ← normalizedMixedComplexHomotopyEquiv_hom]
   exact HomotopyEquiv.totalMap_hom ..
+
+/-- The inverse of `normalizedTotalMixedComplexHomotopyEquiv` is induced by that of
+`normalizedMixedComplexHomotopyEquiv`. -/
+lemma normalizedTotalMixedComplexHomotopyEquiv_inv :
+    X.normalizedTotalMixedComplexHomotopyEquiv.inv =
+      HomologicalComplex₂.total.map X.normalizedMixedComplexHomotopyEquiv.inv
+        (ComplexShape.down ℤ) :=
+  HomotopyEquiv.totalMap_inv ..
+
+/-- On the summand `(N[X]_r)_q`, the inverse of `normalizedTotalMixedComplexHomotopyEquiv` is the
+inclusion of the normalized Moore complex. -/
+@[reassoc (attr := simp)]
+lemma ιNormalizedTotal_normalizedTotalMixedComplexHomotopyEquiv_inv (r : ℕ) (q n : ℤ)
+    (h : r + q = n) :
+    X.ιNormalizedTotal r q n h ≫ X.normalizedTotalMixedComplexHomotopyEquiv.inv.f n =
+      (X.normalizedRetract.i.f r).f q ≫ X.ιTotal r q n h := by
+  rw [normalizedTotalMixedComplexHomotopyEquiv_inv, ιTotal_def, ιNormalizedTotal_def]
+  exact inv_f_comp_ιTotal_map _ _ (X.normalizedMixedComplexHomotopyEquiv_inv_f r) q n h
+
+/-- The inverse of `normalizedTotalMixedComplexHomotopyEquiv` is a section of the projection. -/
+@[reassoc (attr := simp)]
+lemma normalizedTotalMixedComplexHomotopyEquiv_inv_comp_π_hom :
+    X.normalizedTotalMixedComplexHomotopyEquiv.inv ≫ X.normalizedTotalMixedComplexπ.hom = 𝟙 _ := by
+  rw [normalizedTotalMixedComplexHomotopyEquiv_inv, normalizedTotalMixedComplexπ_hom,
+    ← HomologicalComplex₂.total.map_comp, normalizedMixedComplexHomotopyEquiv_inv_comp_π_hom]
+  -- The complex underlying `MixedComplex.total` is the total complex by definition
+  -- (`MixedComplex.total_complex`).
+  exact HomologicalComplex₂.total.map_id _ _
 
 /-- **The normalization theorem** for total mixed complexes: the projection onto the normalized
 total mixed complex is a quasi-isomorphism. -/
