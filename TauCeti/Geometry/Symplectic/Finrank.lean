@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Complex.Finrank
 public import TauCeti.LinearAlgebra.Eigenspace.Anticommute
 public import TauCeti.LinearAlgebra.TotallyReal.Finrank
 import TauCeti.Algebra.Order.Ring.Square
+import TauCeti.Geometry.Symplectic.Complex.Module.Hom
 import TauCeti.LinearAlgebra.Determinant.Basic
 
 /-!
@@ -47,9 +48,11 @@ assumption.
   the complex dimension of `ℂᵐ` for `m = finrank ℝ V / 2`.
 * `TauCeti.AlmostComplexStructure.even_finrank_of_forall_mem`: a `J`-invariant subspace has even
   real dimension.
-* `TauCeti.AlmostComplexStructure.not_isCompl_iff_le_of_finrank_eq_four`: in real dimension four, a
-  `J`-invariant plane and a `J`-invariant subspace of dimension at most two are complementary unless
-  the plane contains the subspace.
+* `TauCeti.AlmostComplexStructure.not_isCompl_iff_le`: a `J`-invariant subspace of real codimension
+  two and a `J`-invariant subspace of dimension at most two are complementary unless the first
+  contains the second.
+* `TauCeti.AlmostComplexStructure.comp_ne_zero_iff_isCompl_range`: in real dimension four, a normal
+  coordinate of a complex line detects whether a second complex line is complementary to it.
 * `TauCeti.AlmostComplexStructure.even_finrank_genEigenspace_zero_of_anticommute`: the generalized
   `0`-eigenspaces of an endomorphism anticommuting with `J` have even real dimension.
 * `TauCeti.AlmostComplexStructure.isEmpty_of_odd_finrank`: an odd-dimensional real module admits no
@@ -170,15 +173,16 @@ theorem even_finrank_of_forall_mem (J : AlmostComplexStructure V) {p : Submodule
     { toLinearMap := J.toLinearMap.restrict hp
       square_neg := by ext v; simp }
 
-/-- **Two complex lines in a complex plane are complementary or equal.** Let `P` and `Q` be
-real subspaces of a real four-dimensional space, invariant under an almost complex structure `J`,
-with `P` of dimension two and `Q` of dimension at most two: complex lines, except that `Q` may be
-zero. They are not complementary if and only if `Q` lies in `P`. -/
-theorem not_isCompl_iff_le_of_finrank_eq_four (J : AlmostComplexStructure V)
-    (hV : Module.finrank ℝ V = 4) {P Q : Submodule ℝ V} (hP : ∀ v ∈ P, J v ∈ P)
-    (hQ : ∀ v ∈ Q, J v ∈ Q) (hP2 : Module.finrank ℝ P = 2) (hQ2 : Module.finrank ℝ Q ≤ 2) :
+/-- **A complex hyperplane and a complex line are complementary unless the line lies in the
+hyperplane.** Let `P` and `Q` be real subspaces of a real vector space, invariant under an almost
+complex structure `J`, with `P` of real codimension two and `Q` of dimension at most two: a complex
+hyperplane and a complex line, except that `Q` may be zero. They are not complementary if and only
+if `Q` lies in `P`. -/
+theorem not_isCompl_iff_le (J : AlmostComplexStructure V) {P Q : Submodule ℝ V}
+    (hP : ∀ v ∈ P, J v ∈ P) (hQ : ∀ v ∈ Q, J v ∈ Q)
+    (hPV : Module.finrank ℝ P + 2 = Module.finrank ℝ V) (hQ2 : Module.finrank ℝ Q ≤ 2) :
     ¬ IsCompl P Q ↔ Q ≤ P := by
-  have : FiniteDimensional ℝ V := Module.finite_of_finrank_eq_succ hV
+  have : FiniteDimensional ℝ V := .of_finrank_pos (by omega)
   have hPQ : ∀ v ∈ P ⊓ Q, J v ∈ P ⊓ Q := fun v hv ↦ ⟨hP v hv.1, hQ v hv.2⟩
   obtain ⟨q, hq⟩ := J.even_finrank_of_forall_mem hQ
   obtain ⟨r, hr⟩ := J.even_finrank_of_forall_mem hPQ
@@ -200,6 +204,35 @@ theorem not_isCompl_iff_le_of_finrank_eq_four (J : AlmostComplexStructure V)
     have hQ0 : Q = ⊥ := (inf_eq_right.2 hle).symm.trans h.inf_eq_bot
     rw [hQ0, finrank_bot] at h4
     omega
+
+/-- **A normal coordinate of a complex line detects transversality to it.** Let `J` be an almost
+complex structure on a real four-dimensional space `V`, let `A ≠ 0` and `B` be complex-linear maps
+from `ℂ` to `(V, J)`, and let `L` be a real-linear map from `V` onto `ℂ` which vanishes on the range
+of `A`. Then `L ∘ B ≠ 0` if and only if the ranges of `A` and `B` are complementary. -/
+theorem comp_ne_zero_iff_isCompl_range (J : AlmostComplexStructure V)
+    (hV : Module.finrank ℝ V = 4) {A B : ℂ →ₗ[ℝ] V}
+    (hA : IsComplexLinearMap (ofComplexModule ℂ) J A)
+    (hB : IsComplexLinearMap (ofComplexModule ℂ) J B) (hA0 : A ≠ 0) {L : V →ₗ[ℝ] ℂ}
+    (hL : Function.Surjective L) (hLA : L ∘ₗ A = 0) :
+    L ∘ₗ B ≠ 0 ↔ IsCompl (LinearMap.range A) (LinearMap.range B) := by
+  have : FiniteDimensional ℝ V := Module.finite_of_finrank_eq_succ hV
+  have hle (T : ℂ →ₗ[ℝ] V) : Module.finrank ℝ (LinearMap.range T) ≤ 2 :=
+    (LinearMap.finrank_range_le T).trans_eq Complex.finrank_real_complex
+  -- The range of `A` is a nonzero complex subspace, so it is a plane.
+  have hA2 : Module.finrank ℝ (LinearMap.range A) = 2 := by
+    obtain ⟨k, hk⟩ := J.even_finrank_of_forall_mem fun _ ↦ hA.apply_mem_range
+    have h0 : Module.finrank ℝ (LinearMap.range A) ≠ 0 := fun h ↦
+      hA0 (LinearMap.range_eq_bot.1 (Submodule.finrank_eq_zero.1 h))
+    have := hle A
+    omega
+  -- `L` is onto, so its kernel is the range of `A`.
+  have hker : LinearMap.range A = LinearMap.ker L := by
+    refine Submodule.eq_of_le_of_finrank_eq (LinearMap.range_le_ker_iff.2 hLA) ?_
+    have h := L.finrank_range_add_finrank_ker
+    rw [LinearMap.range_eq_top.2 hL, finrank_top, Complex.finrank_real_complex, hV] at h
+    omega
+  rw [← not_iff_not, J.not_isCompl_iff_le (fun _ ↦ hA.apply_mem_range)
+    (fun _ ↦ hB.apply_mem_range) (by omega) (hle B), hker, not_not, LinearMap.range_le_ker_iff]
 
 /-- If an endomorphism `f` anticommutes with an almost complex structure `J`, then its
 generalized `0`-eigenspaces, in particular its kernel, are `J`-invariant and therefore have even

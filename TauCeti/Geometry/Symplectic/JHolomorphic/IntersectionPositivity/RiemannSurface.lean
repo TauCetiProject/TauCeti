@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.IntersectionPositivity
 public import TauCeti.Geometry.Symplectic.JHolomorphic.RiemannSurface
 public import TauCeti.Topology.VectorBundle.Thom.Tube.Intersection
 import TauCeti.Geometry.Manifold.ChartedSpace
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Regularity
 
@@ -28,8 +29,8 @@ orientations of `S` and of `ℂ` (`TauCeti.complexHomologicalOrientation`). It i
 `ν ∘ u` vanishes near `z₀`
 (`TauCeti.localIndex_complexHomologicalOrientation_pos_of_isPseudoholomorphic`), and `z₀` is then
 an isolated zero of `ν ∘ u` (`TauCeti.eventually_nhdsNE_ne_zero_of_isPseudoholomorphic`). It is `1`
-exactly when `u` is immersed at `z₀` and transverse to `u₀`, so a tangency or a critical point of
-`u` counts at least twice
+exactly when `u` is immersed at `z₀` and transverse to `u₀`, so at an isolated intersection a
+tangency or a critical point of `u` counts at least twice
 (`TauCeti.localIndex_complexHomologicalOrientation_eq_one_iff_of_isPseudoholomorphic`).
 
 This is the global form of the positivity of intersections of pseudoholomorphic discs in a
@@ -104,19 +105,6 @@ section Curve
 variable {N : Type*} [TopologicalSpace N] [ChartedSpace H N] [IsManifold I ∞ N]
   {J : SmoothAlmostComplexStructure I N}
 
-omit [IsManifold 𝓘(ℂ) ∞ S₀] [IsManifold I ∞ N] [I.Boundaryless] in
-/-- The range of the manifold derivative of `u` at `z` is that of the derivative of its expression
-in the preferred charts at `z` and at `y = u z`. -/
-private theorem range_mfderiv_eq_range_fderiv {u : S₀ → N} {z : S₀} {y : N}
-    (hu : MDifferentiableAt 𝓘(ℝ, ℂ) I u z) (hy : u z = y) :
-    ((mfderiv 𝓘(ℝ, ℂ) I u z).range : Submodule ℝ E) =
-      (fderiv ℝ (extChartAt I y ∘ u ∘ (extChartAt 𝓘(ℝ, ℂ) z).symm)
-        (extChartAt 𝓘(ℝ, ℂ) z z)).range := by
-  subst hy
-  rw [hu.mfderiv, ModelWithCorners.range_eq_univ, fderivWithin_univ]
-  -- The identifications of the tangent spaces with their models are the identity.
-  rfl
-
 omit [T2Space S] in
 /-- The core of `TauCeti.localIndex_complexHomologicalOrientation_pos_of_isPseudoholomorphic`, read
 in the charts `φ` of `S` at `z₀` and `ψ` of `N` at `u₀ a₀`: a continuous `G : ℂ → ℂ` agreeing near
@@ -172,8 +160,8 @@ private theorem localIndex_pos_and_eq_one_iff_of_eventually_eq_comp_extChartAt_s
   refine ⟨localIndex_pos_of_cauchyRiemann hE (complexHomologicalOrientation ℂ) hB₀o
     (isOpen_extChartAt_target (u₀ a₀)) ha₀B le_rfl hcd₀ hJψ hmaps₀ hsq hCR₀ hdw₀ hBo hz₀B hcd hCR
     huz₀' hνs hν₀' hLn hG, ?_⟩
-  rw [range_mfderiv_eq_range_fderiv (hu₀.mdifferentiable one_ne_zero a₀) rfl,
-    range_mfderiv_eq_range_fderiv (hu.mdifferentiable one_ne_zero z₀) huz₀]
+  rw [(hu₀.mdifferentiable one_ne_zero a₀).mfderiv_eq_fderiv_extChartAt_conj rfl,
+    (hu.mdifferentiable one_ne_zero z₀).mfderiv_eq_fderiv_extChartAt_conj huz₀]
   exact localIndex_eq_one_iff_of_cauchyRiemann hE (complexHomologicalOrientation ℂ) hB₀o
     (isOpen_extChartAt_target (u₀ a₀)) ha₀B le_rfl hcd₀ hJψ hmaps₀ hsq hCR₀ hdw₀ hBo hz₀B hcd hCR
     huz₀' hνs hν₀' hLn hG

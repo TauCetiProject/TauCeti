@@ -484,28 +484,6 @@ theorem localEval_normalTube_eq_one_iff (hE : finrank ℝ E = 4)
   fun hΦf ↦ (localEval_normalTube_pos_and_eq_one_iff hE C hn hdim hJ g hg hJg
     ⟨a, by rw [C.coe_toContinuousMap, hgz]⟩ hz hΦf).2 a hgz
 
-omit [I.Boundaryless] [FiniteDimensional ℝ E] [T2Space X] in
-/-- As `D` is injective, the points it maps into `C` are as many as the common points of the
-images. -/
-theorem ncard_preimage_range (C D : EmbeddedPseudoholomorphicCurve J) :
-    (D.toContinuousMap ⁻¹' range C.toFun).ncard = (range C.toFun ∩ range D.toFun).ncard := by
-  rw [coe_toContinuousMap, inter_comm, ← image_preimage_eq_range_inter,
-    ncard_image_of_injective _ D.injective]
-
-omit [I.Boundaryless] [FiniteDimensional ℝ E] [T2Space X] in
-/-- The parametrization of an embedded curve, as a continuous map, is of class `C¹`. -/
-theorem contMDiff_toContinuousMap (D : EmbeddedPseudoholomorphicCurve J) :
-    ContMDiff 𝓘(ℝ, ℂ) I 1 D.toContinuousMap := by
-  rw [coe_toContinuousMap]
-  exact D.isImmersion.contMDiff
-
-omit [I.Boundaryless] [FiniteDimensional ℝ E] [T2Space X] in
-/-- The parametrization of an embedded curve, as a continuous map, is pseudoholomorphic. -/
-theorem isPseudoholomorphic_toContinuousMap (D : EmbeddedPseudoholomorphicCurve J) :
-    IsPseudoholomorphic (ofComplexManifold ℂ D.carrier) J D.toContinuousMap := by
-  rw [coe_toContinuousMap]
-  exact D.isPseudoholomorphic
-
 /-- An embedded curve `D` with an image other than that of `C` is not contained in `C`. -/
 private theorem not_range_subset_range {C D : EmbeddedPseudoholomorphicCurve J}
     (hCD : range C.toFun ≠ range D.toFun) :

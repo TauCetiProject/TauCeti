@@ -7,10 +7,8 @@ module
 
 public import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Duality.IntersectionForm
 public import TauCeti.AlgebraicTopology.Cohomology.LocalEvaluation
-public import TauCeti.Analysis.Complex.RiemannSurface.HomologicalDegree
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Normal.ThomClass
 import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Coincidence
-import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Intersection
 import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Positivity
 import TauCeti.Topology.VectorBundle.Thom.IntersectionPairing
 
@@ -25,8 +23,10 @@ along `g` at `z` of the relative Thom class of `C`. It is `0` unless `z` is an i
 and it is `1` exactly when `g` is transverse to `C` there
 (`TauCeti.EmbeddedPseudoholomorphicCurve.intersectionMultiplicity_eq_one_iff`). So the points at
 which `g` meets `C` without being transverse to it, its **tangencies** with `C`
-(`TauCeti.EmbeddedPseudoholomorphicCurve.tangencySet`), have multiplicity at least `2`. The critical
-points of `g` lying on `C` are among them.
+(`TauCeti.EmbeddedPseudoholomorphicCurve.tangencySet`), have multiplicity at least `2` when they are
+isolated in `g⁻¹(C)`
+(`TauCeti.EmbeddedPseudoholomorphicCurve.two_le_intersectionMultiplicity_iff`). The critical points
+of `g` lying on `C` are among the tangencies.
 
 If `X` and `S` are compact and `g⁻¹(C)` is finite, the multiplicities add up to the intersection
 number `[C] · g_*[S]`, for the orientation of `X` by `J` (`TauCeti.EmbeddedPseudoholomorphicCurve.`
@@ -127,8 +127,9 @@ theorem tangencySet_subset_preimage_range (C : EmbeddedPseudoholomorphicCurve J)
     C.tangencySet g ⊆ g ⁻¹' range C.toFun :=
   fun _ ⟨a, ha, _⟩ ↦ ⟨a, ha⟩
 
-/-- In a four-manifold, a critical point of `g` lying on `C` is a tangency. -/
-theorem mem_tangencySet_of_mfderiv_eq_zero (hE : finrank ℝ E = 4)
+/-- In a manifold of dimension greater than two, a critical point of `g` lying on `C` is a
+tangency. -/
+theorem mem_tangencySet_of_mfderiv_eq_zero (hE : 2 < finrank ℝ E)
     {C : EmbeddedPseudoholomorphicCurve J} {g : S → X} {z : S} (hz : g z ∈ range C.toFun)
     (hd : mfderiv 𝓘(ℝ, ℂ) I g z = 0) : z ∈ C.tangencySet g := by
   obtain ⟨a, ha⟩ := hz
@@ -189,16 +190,14 @@ theorem intersectionMultiplicity_def (g : C(S, X)) (z : S) :
 theorem intersectionMultiplicity_eq_zero_of_notMem {g : C(S, X)} {z : S}
     (hz : g z ∉ range C.toFun) : C.intersectionMultiplicity hE g z = 0 := by
   rw [intersectionMultiplicity_def, HomologicalOrientation.localEval_of_mem _ _ _ _
-    (by rwa [mem_compl_iff, coe_toContinuousMap])]
-  rfl
+    (by rwa [mem_compl_iff, coe_toContinuousMap]), ULift.zero_down]
 
 /-- By convention, a map has multiplicity `0` with `C` at a point of `g⁻¹(C)` that is not
 isolated in it. -/
 theorem intersectionMultiplicity_eq_zero_of_frequently_mem {g : C(S, X)} {z : S}
     (hz : ∃ᶠ x in 𝓝[≠] z, g x ∈ range C.toFun) : C.intersectionMultiplicity hE g z = 0 := by
   rw [intersectionMultiplicity_def, HomologicalOrientation.localEval_of_frequently_notMem _ _ _ _
-    (by simpa using hz)]
-  rfl
+    (by simpa using hz), ULift.zero_down]
 
 variable {g : C(S, X)} (hg : ContMDiff 𝓘(ℝ, ℂ) I 1 g)
   (hJg : IsPseudoholomorphic (ofComplexManifold ℂ S) J g)
@@ -430,13 +429,6 @@ section Embedded
 
 variable [CompactSpace X] (o : HomologicalOrientation X E 4) (D : EmbeddedPseudoholomorphicCurve J)
   (hCD : range C.toFun ≠ range D.toFun)
-
-omit [CompactSpace X] in
-include hCD in
-/-- An embedded curve maps only finitely many points into another one with a different image. -/
-theorem finite_preimage_range_of_range_ne : (D.toContinuousMap ⁻¹' range C.toFun).Finite := by
-  rw [coe_toContinuousMap, ← preimage_inter_range]
-  exact ((C.finite_inter_range_or_range_eq D).resolve_right hCD).preimage D.injective.injOn
 
 include hCD
 

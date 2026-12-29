@@ -11,6 +11,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.FDeriv.PullbackEnd
 import TauCeti.Analysis.Complex.CauchyRiemann.NearlyHolomorphic
 import TauCeti.Geometry.Symplectic.Complex.Module.Conjugacy
+import TauCeti.Geometry.Symplectic.Complex.Module.Hom
 import TauCeti.Geometry.Symplectic.Finrank
 import TauCeti.LinearAlgebra.Complex.Determinant
 
@@ -62,8 +63,9 @@ disc meets this piece.
   (`TauCeti.HomologicalOrientation.localIndex_pos_of_isLittleO_of_norm_le`,
   `TauCeti.localIndex_pos_of_cauchyRiemann`). In particular the intersection point is isolated.
 * **Transversality.** The disc `u` may be tangent to `u₀` or singular at an intersection: such
-  intersections are not excluded, but they count more than once. The local index is the order to
-  which `ν ∘ u` vanishes, so it is `1` exactly when `L ∘ du ≠ 0` at the intersection. As `L`
+  intersections are not excluded, but they count more than once when they are isolated. The local
+  index is the order to which `ν ∘ u` vanishes (`0` if `ν ∘ u` vanishes identically near the
+  intersection), so it is `1` exactly when `L ∘ du ≠ 0` at the intersection. As `L`
   vanishes exactly on the tangent line of `u₀`, and the range of `du` is zero or a complex line,
   this says that `u` is immersed and transverse to `u₀` there
   (`TauCeti.localIndex_eq_one_iff_of_cauchyRiemann`).
@@ -228,63 +230,6 @@ theorem zeroCharge_pos_of_cauchyRiemann {e : OpenPartialHomeomorph (ℂ × ℂ) 
 
 /-! ### Positivity of local intersection numbers -/
 
-/-- **A normal coordinate of a complex line detects transversality to it.** Let `j` be a complex
-structure on a real four-dimensional space, let `A ≠ 0` and `B` be linear maps from `ℂ` solving
-`A 1 + j (A i) = 0` and `B 1 + j (B i) = 0`, and let `L` be a linear map to `ℂ` which vanishes on
-the range of `A` and carries `n` and `j n` to a positive basis of `ℂ`, for some `n`. Then
-`L ∘ B ≠ 0` if and only if the ranges of `A` and `B` are complementary. -/
-private theorem comp_ne_zero_iff_isCompl_range (hV : finrank ℝ V = 4) {j : V →L[ℝ] V}
-    (hj : ∀ v, j (j v) = -v) {A B : ℂ →L[ℝ] V} (hA : A 1 + j (A I) = 0) (hB : B 1 + j (B I) = 0)
-    (hA0 : A ≠ 0) {L : V →L[ℝ] ℂ} (hLA : L.comp A = 0) {n : V}
-    (hLn : 0 < (conj (L n) * L (j n)).im) : L.comp B ≠ 0 ↔ IsCompl A.range B.range := by
-  have : FiniteDimensional ℝ V := Module.finite_of_finrank_eq_succ hV
-  let J₀ : AlmostComplexStructure V :=
-    { toLinearMap := j, square_neg := LinearMap.ext fun v ↦ by simpa using hj v }
-  -- The ranges of `A` and `B` are complex subspaces of dimension at most two.
-  have hinv {T : ℂ →L[ℝ] V} (hT : T 1 + j (T I) = 0) : ∀ v ∈ T.range, J₀ v ∈ T.range := by
-    have hI : j (T 1) = T I := by rw [eq_neg_of_add_eq_zero_left hT, map_neg, hj, neg_neg]
-    rintro - ⟨c, rfl⟩
-    refine ⟨I * c, ?_⟩
-    have hc : T c = c.re • T 1 + c.im • T I := by
-      rw [← map_smul, ← map_smul, ← map_add]
-      congr 1
-      apply Complex.ext <;> simp
-    have hIc : T (I * c) = c.re • T I - c.im • T 1 := by
-      rw [← map_smul, ← map_smul, ← map_sub]
-      congr 1
-      apply Complex.ext <;> simp
-    have hjI : j (T I) = -T 1 := eq_neg_of_add_eq_zero_right hT
-    calc T (I * c) = j (c.re • T 1 + c.im • T I) := by
-          rw [hIc, map_add, map_smul, map_smul, hI, hjI, smul_neg, sub_eq_add_neg]
-      _ = J₀ (T c) := by rw [hc]; rfl
-  have hle (T : ℂ →L[ℝ] V) : finrank ℝ T.range ≤ 2 :=
-    (LinearMap.finrank_range_le (T : ℂ →ₗ[ℝ] V)).trans_eq Complex.finrank_real_complex
-  have hA2 : finrank ℝ A.range = 2 := by
-    obtain ⟨k, hk⟩ := J₀.even_finrank_of_forall_mem (hinv hA)
-    have h0 : finrank ℝ A.range ≠ 0 := fun h ↦ hA0 (ContinuousLinearMap.coe_injective
-      (LinearMap.range_eq_bot.1 (Submodule.finrank_eq_zero.1 h)))
-    have := hle A
-    omega
-  -- `L` is onto, so its kernel is the range of `A`.
-  have hker : A.range = LinearMap.ker (L : V →ₗ[ℝ] ℂ) := by
-    refine Submodule.eq_of_le_of_finrank_eq ?_ ?_
-    · rintro - ⟨c, rfl⟩
-      exact DFunLike.congr_fun hLA c
-    · have hli := linearIndependent_pair_iff_im_conj_mul_ne_zero.2 hLn.ne'
-      have hrange : LinearMap.range (L : V →ₗ[ℝ] ℂ) = ⊤ := by
-        rw [eq_top_iff, ← hli.span_eq_top_of_card_eq_finrank (by simp), Submodule.span_le]
-        rintro - ⟨i, rfl⟩
-        fin_cases i
-        exacts [⟨n, rfl⟩, ⟨j n, rfl⟩]
-      have h := (L : V →ₗ[ℝ] ℂ).finrank_range_add_finrank_ker
-      rw [hrange, finrank_top, Complex.finrank_real_complex, hV] at h
-      omega
-  rw [← not_iff_not, J₀.not_isCompl_iff_le_of_finrank_eq_four hV (hinv hA) (hinv hB) hA2 (hle B),
-    hker, not_not]
-  refine ⟨fun h ↦ ?_, fun h ↦ ContinuousLinearMap.ext fun c ↦ h ⟨c, rfl⟩⟩
-  rintro - ⟨c, rfl⟩
-  exact DFunLike.congr_fun h c
-
 /-- The comparison behind the two theorems on local intersection numbers below. In their setting,
 let `b` be the normal coordinate of `u` in a chart adapted to `u₀`. On a disc about `z₀` it
 satisfies a Cauchy–Riemann inequality, it vanishes at `z₀`, and `ν ∘ u` agrees with `A ∘ b` up to
@@ -416,6 +361,28 @@ theorem localIndex_eq_one_iff_of_cauchyRiemann (hV : finrank ℝ V = 4)
           (hν₀.mono fun a ha ↦ by rwa [Function.comp_apply]))
   rw [o.localIndex_eq_one_iff_of_isLittleO_of_norm_le isOpen_ball hb hM hle (mem_ball_self hr) hb₀
     hA hfo hfd]
-  exact comp_ne_zero_iff_isCompl_range hV (hsq a₀ ha₀) (hCR₀ a₀ ha₀) (huz₀ ▸ hCR z₀ hz₀) hdu₀ hL hLn
+  -- The differentials of `u₀` and `u` are complex linear for the structure `J (u₀ a₀)`.
+  let J₀ : AlmostComplexStructure V :=
+    { toLinearMap := J (u₀ a₀), square_neg := LinearMap.ext fun v ↦ by simpa using hsq a₀ ha₀ v }
+  have hlin {T : ℂ →L[ℝ] V} (hT : T 1 + J (u₀ a₀) (T I) = 0) :
+      IsComplexLinearMap (.ofComplexModule ℂ) J₀ (T : ℂ →ₗ[ℝ] V) := by
+    refine (LinearMap.isComplexLinearMap_iff_apply_I_eq_toLinearMap_apply_one _ J₀).2 ?_
+    change T I = J (u₀ a₀) (T 1)
+    rw [eq_neg_of_add_eq_zero_left hT, map_neg, hsq a₀ ha₀, neg_neg]
+  -- `L` is onto, because `L n` and `L (J n)` span `ℂ`.
+  have hsurj : Function.Surjective (L : V →ₗ[ℝ] ℂ) := by
+    have hli := linearIndependent_pair_iff_im_conj_mul_ne_zero.2 hLn.ne'
+    rw [← LinearMap.range_eq_top, eq_top_iff,
+      ← hli.span_eq_top_of_card_eq_finrank (by simp), Submodule.span_le]
+    rintro - ⟨i, rfl⟩
+    fin_cases i
+    exacts [⟨n, rfl⟩, ⟨J (u₀ a₀) n, rfl⟩]
+  have hcoe : L.comp (fderiv ℝ u z₀) ≠ 0 ↔
+      (L : V →ₗ[ℝ] ℂ) ∘ₗ (fderiv ℝ u z₀ : ℂ →ₗ[ℝ] V) ≠ 0 :=
+    not_congr ⟨congrArg ContinuousLinearMap.toLinearMap,
+      fun h ↦ ContinuousLinearMap.coe_injective h⟩
+  exact hcoe.trans (J₀.comp_ne_zero_iff_isCompl_range hV (hlin (hCR₀ a₀ ha₀))
+    (hlin (huz₀ ▸ hCR z₀ hz₀)) (fun h ↦ hdu₀ (ContinuousLinearMap.coe_injective h)) hsurj
+    (congrArg ContinuousLinearMap.toLinearMap hL))
 
 end TauCeti
