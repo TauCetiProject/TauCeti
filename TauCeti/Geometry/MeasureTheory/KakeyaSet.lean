@@ -183,10 +183,9 @@ theorem ofReal_one_div_one_add_mul_log_le_volume_thickening {K : Set (EuclideanS
   have hlog : 0 ≤ Real.log (4 * n / π) :=
     Real.log_nonneg ((one_le_div Real.pi_pos).2 (by linarith [Real.pi_le_four]))
   simp only [volume_tube, Finset.sum_const, Finset.card_range, nsmul_eq_mul] at hmoment
-  rw [← ENNReal.ofReal_toReal htop, ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (by positivity),
-    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_pow (by positivity),
-    ← ENNReal.ofReal_mul ENNReal.toReal_nonneg,
-    ENNReal.ofReal_le_ofReal_iff (by positivity)] at hmoment
+  replace hmoment := ENNReal.toReal_mono (ENNReal.mul_ne_top htop (by finiteness)) hmoment
+  simp (disch := positivity) only [ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_natCast,
+    ENNReal.toReal_ofReal] at hmoment
   -- Compare the logarithms, using `n ≤ 1 / ε`.
   have hlog' : Real.log (4 * n / π) ≤ Real.log (4 / (π * ε)) := by
     refine Real.log_le_log (by positivity) ?_
