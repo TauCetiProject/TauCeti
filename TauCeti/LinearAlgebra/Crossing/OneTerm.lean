@@ -65,25 +65,12 @@ namespace OneTerm
 and to `0` otherwise: it is a multiple of `2 ^ P` if `n > m`, and at most `2⁻ᴾ` if `n < m`. -/
 private theorem isPClose_ite_two_zpow {P n m : ℕ} :
     IsPClose P (if n = m then 1 else 0) ((2 : ℂ) ^ ((P : ℤ) * n - P * m)) := by
-  rcases lt_trichotomy n m with hnm | rfl | hnm
-  · -- The term is at most `2⁻ᴾ`.
-    simp only [hnm.ne, ↓reduceIte]
-    refine IsPClose.of_norm_sub_le ?_
-    rw [zero_sub, norm_neg, norm_zpow, Complex.norm_two, ← zpow_natCast, ← zpow_neg]
-    refine zpow_le_zpow_right₀ one_le_two ?_
-    have : (n : ℤ) + 1 ≤ m := by exact_mod_cast hnm
-    nlinarith
-  · simp
-  · -- The term is a multiple of `2 ^ P`.
-    simp only [hnm.ne', ↓reduceIte]
-    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt hnm
-    have h : (2 : ℂ) ^ ((P : ℤ) * (m + k + 1 : ℕ) - P * m) =
-        2 ^ P * ((2 ^ (P * k) : ℤ) : GaussianInt) := by
-      rw [show (P : ℤ) * (m + k + 1 : ℕ) - P * m = ((P + P * k : ℕ) : ℤ) by push_cast; ring,
-        zpow_natCast, pow_add]
-      simp [map_ofNat]
-    rw [h]
-    simpa using (IsPClose.refl (P := P) (0 : ℂ)).add_two_pow_mul (2 ^ (P * k) : ℤ) |>.symm
+  split_ifs with hnm
+  · simp [hnm]
+  · refine (isPClose_two_zpow_zero ?_).symm
+    rw [← mul_sub, abs_mul, Nat.abs_cast]
+    exact le_mul_of_one_le_right (Int.natCast_nonneg P)
+      (Int.one_le_abs (sub_ne_zero.2 (Nat.cast_injective.ne hnm)))
 
 /-- The coordinate of the term of `TauCeti.hasCloseCrossingResolution_one`: for `a₂, a₃ < n`, the
 product `2 ^ (-P (n ^ 2 - 1)) 2 ^ (P n a₀) 2 ^ (P a₁) 2 ^ (P n (n - 1 - a₂)) 2 ^ (P (n - 1 - a₃))`
@@ -93,8 +80,7 @@ private theorem two_zpow_mul_eq {P n a₀ a₁ a₂ a₃ : ℕ} (h₂ : a₂ < n
       2 ^ (P * (n * (n - 1 - a₂))) * 2 ^ (P * (n - 1 - a₃))) =
       2 ^ ((P : ℤ) * (n * a₀ + a₁ : ℕ) - P * (n * a₂ + a₃ : ℕ)) := by
   have hn : 1 ≤ n := by omega
-  rw [← zpow_natCast, ← zpow_natCast, ← zpow_natCast, ← zpow_natCast, ← zpow_add₀ two_ne_zero,
-    ← zpow_add₀ two_ne_zero, ← zpow_add₀ two_ne_zero, ← zpow_add₀ two_ne_zero]
+  simp only [← zpow_natCast, ← zpow_add₀ (two_ne_zero' ℂ)]
   congr 1
   push_cast [Nat.cast_sub hn, Nat.cast_sub (one_le_pow₀ hn), Nat.cast_sub (by omega : a₂ ≤ n - 1),
     Nat.cast_sub (by omega : a₃ ≤ n - 1)]
@@ -122,11 +108,7 @@ theorem hasCloseCrossingResolution_one [Fintype X] [DecidableEq X] (P : ℕ) :
     Fin.val_injective.comp <| finProdFinEquiv.injective.comp <|
       (Fintype.equivFin X).injective.prodMap (Fintype.equivFin X).injective
   have hR : n * (n - 1) + (n - 1) = n ^ 2 - 1 := by
-    rcases n with _ | n
-    · rfl
-    · have : (n + 1) ^ 2 = (n + 1) * n + n + 1 := by ring
-      simp only [Nat.add_sub_cancel]
-      omega
+    simpa [add_one_mul] using (Nat.sq_sub_sq n 1).symm
   have hpow {k : ℕ} (hk : k ≤ n ^ 2 - 1) : |(2 : ℤ) ^ (P * k)| ≤ 2 ^ (P * (n ^ 2 - 1)) := by
     rw [abs_of_nonneg (by positivity)]
     exact pow_le_pow_right₀ one_le_two (Nat.mul_le_mul_left P hk)
@@ -157,9 +139,11 @@ asked for by the two-error crossing rule exist with a single term, even of load 
 constant `C` may depend on `w`, here `C = A (4 ^ w - 1)`. -/
 theorem hasCloseCrossingResolution_one_fin (w A : ℕ) :
     HasCloseCrossingResolution (Fin w → Fin 2) (A * w) (A * (4 ^ w - 1) * w) 0 1 := by
-  have h := hasCloseCrossingResolution_one (X := Fin w → Fin 2) (A * w)
-  rwa [Fintype.card_fun, Fintype.card_fin, Fintype.card_fin, ← pow_mul, mul_comm w 2, pow_mul,
-    show (2 : ℕ) ^ 2 = 4 by norm_num, Nat.mul_right_comm] at h
+  have hcard : Fintype.card (Fin w → Fin 2) ^ 2 = 4 ^ w := by
+    simp [← pow_mul, pow_mul']
+  have hH : A * (4 ^ w - 1) * w = A * w * (Fintype.card (Fin w → Fin 2) ^ 2 - 1) := by
+    rw [hcard, Nat.mul_right_comm]
+  exact hH ▸ hasCloseCrossingResolution_one (A * w)
 
 /-! ### Doubled load -/
 
