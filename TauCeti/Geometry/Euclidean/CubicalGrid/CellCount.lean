@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Finset.Powerset
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Data.Nat.Choose.Sum
 
@@ -29,7 +28,7 @@ abbrev Cell (m n q : ℕ) :=
     (↥s.val → Fin n) × (↥(s.valᶜ) → Fin (n + 1))
 
 /-- Count cells by choosing the varying axes, their edges and the fixed vertices. -/
-theorem card_cell (m n q : ℕ) :
+@[simp] theorem card_cell (m n q : ℕ) :
     Fintype.card (Cell m n q) = m.choose q * n ^ q * (n + 1) ^ (m - q) := by
   rw [Fintype.card_sigma, mul_assoc]
   calc
