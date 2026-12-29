@@ -26,8 +26,8 @@ public section
 
 namespace TauCeti.DistributionScheme
 
-/-- If precisely the coalitions of size at least two are authorized, the parties inject
-into the random strings of positive probability. -/
+/-- With at least two secrets, if precisely the coalitions of size at least two are authorized,
+the parties inject into the random strings of positive probability. -/
 theorem Realizes.exists_injective_rand_of_two_le_card {P S : Type*} [Nontrivial S]
     {D : DistributionScheme P S}
     (hD : D.Realizes {B | 2 ≤ #B}) :
