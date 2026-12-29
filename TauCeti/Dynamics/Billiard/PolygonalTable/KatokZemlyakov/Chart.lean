@@ -44,8 +44,9 @@ translations. The reflection group may be infinite in this file.
 
 ## Main results
 
-* `TauCeti.PolygonalTable.exists_isSideNhd_ball`: small discs about a point of the relative interior
-  of a side are such sets.
+* `TauCeti.PolygonalTable.IsHalfDisc.isSideNhd`, `TauCeti.PolygonalTable.exists_isSideNhd_ball`: a
+  disc in which the table is a half-disc is such a set, so small discs about a point of the relative
+  interior of a side are.
 * `TauCeti.PolygonalTable.sideChart_point`, `TauCeti.PolygonalTable.sideChart_point_mul_reflection`:
   the values of the chart at a side on its two copies.
 * `TauCeti.PolygonalTable.sideChart_point_mul_reflection_eq_add_of_mem_side`: on the second copy the
@@ -242,35 +243,26 @@ structure IsSideNhd (s : T.Side) (W : Set ℂ) : Prop where
   mem_sideInterior : ∀ w ∈ W, w ∈ T.carrier → sideLineReflection s w ∈ T.carrier →
     w ∈ T.sideInterior s
 
+/-- If the table is a half-disc in a disc about a point of a side, this disc is a side neighbourhood
+for the side. -/
+theorem IsHalfDisc.isSideNhd {s : T.Side} {p : ℂ} {r ε : ℝ} (h : IsHalfDisc s p r ε)
+    (hp : p ∈ T.side s) : IsSideNhd s (ball p r) where
+  isOpen := isOpen_ball
+  mem_or_mem w hw := by
+    rw [h.mem_carrier_iff hw, h.mem_carrier_iff ((sideLineReflection_mem_ball_iff hp).2 hw),
+      sideHeight_sideLineReflection hp, mul_neg, neg_nonneg]
+    exact le_total _ _
+  mem_sideInterior w hw hwT hwT' := by
+    rw [h.mem_carrier_iff ((sideLineReflection_mem_ball_iff hp).2 hw),
+      sideHeight_sideLineReflection hp, mul_neg, neg_nonneg] at hwT'
+    exact h.mem_sideInterior hw (hwT'.antisymm ((h.mem_carrier_iff hw).1 hwT))
+
 /-- **Near a point of the relative interior of a side, the table and its reflection in the side form
 a disc**, and they meet in the side. -/
 theorem exists_isSideNhd_ball {s : T.Side} {p : ℂ} (hp : p ∈ T.sideInterior s) :
     ∃ r > 0, IsSideNhd s (ball p r) := by
-  have hps := T.sideInterior_subset_side s hp
-  obtain ⟨r₁, hr₁, hf⟩ := T.exists_ball_inter_frontier_subset_side hp
-  obtain ⟨r₂, hr₂, ε, -, hh⟩ := exists_halfDisc hp
-  have hv : T.vertexSetᶜ ∈ 𝓝 p := T.finite_vertexSet.isClosed.isOpen_compl.mem_nhds
-    fun h => Set.disjoint_left.1 (T.disjoint_sideInterior_vertexSet s) hp h
-  obtain ⟨r₃, hr₃, hv⟩ := Metric.mem_nhds_iff.1 hv
-  have hsub {r} (hr : min (min r₁ r₂) r₃ ≤ r) : ball p (min (min r₁ r₂) r₃) ⊆ ball p r :=
-    ball_subset_ball hr
-  have hρ {w} (hw : w ∈ ball p (min (min r₁ r₂) r₃)) :
-      sideLineReflection s w ∈ ball p (min (min r₁ r₂) r₃) := by
-    rw [mem_ball] at hw ⊢
-    rwa [← sideLineReflection_eq_self hps, AffineIsometryEquiv.dist_map]
-  have h₁ : min (min r₁ r₂) r₃ ≤ r₁ := (min_le_left _ _).trans (min_le_left _ _)
-  have h₂ : min (min r₁ r₂) r₃ ≤ r₂ := (min_le_left _ _).trans (min_le_right _ _)
-  refine ⟨min (min r₁ r₂) r₃, lt_min (lt_min hr₁ hr₂) hr₃, isOpen_ball, fun w hw => ?_,
-    fun w hw hwT hwT' => ?_⟩
-  · rw [(hh w (hsub h₂ hw)).2, (hh _ (hsub h₂ (hρ hw))).2, sideHeight_sideLineReflection hps,
-      mul_neg, neg_nonneg]
-    exact le_total _ _
-  · have h := (hh _ (hsub h₂ (hρ hw))).2.1 hwT'
-    rw [sideHeight_sideLineReflection hps, mul_neg, neg_nonneg] at h
-    have hwf : w ∈ frontier T.carrier :=
-      (mem_frontier_iff_notMem_interior hwT).2 fun hi => ((hh w (hsub h₂ hw)).1.1 hi).not_ge h
-    rw [sideInterior_eq_side_sdiff_vertexSet]
-    exact ⟨hf ⟨hsub h₁ hw, hwf⟩, hv (hsub (min_le_right _ _) hw)⟩
+  obtain ⟨r, hr, ε, -, h⟩ := exists_isHalfDisc hp
+  exact ⟨r, hr, h.isSideNhd (T.sideInterior_subset_side s hp)⟩
 
 namespace IsSideNhd
 

@@ -134,13 +134,6 @@ theorem sideLineReflection_eq_add_of_mem_side {s : T.Side} {x₀ : ℂ} (hx₀ :
   rw [sideLineReflection_apply, map_sub] at h ⊢
   linear_combination h
 
-/-- The reflection in the line through a side changes the sign of the signed distance. -/
-theorem sideHeight_sideLineReflection {s : T.Side} {p : ℂ} (hp : p ∈ T.side s) (z : ℂ) :
-    sideHeight s p (sideLineReflection s z) = -sideHeight s p z := by
-  rw [sideHeight_def, sideHeight_def, sideLineReflection_eq_add_of_mem_side hp,
-    show ∀ a b : ℂ, a + (p - b) - p = a - b from fun a b => by ring, ← map_sub,
-    Billiard.im_conj_mul_sideReflection]
-
 variable (T)
 
 /-- The **unfolding group** of a polygonal table: the group of affine isometries of the plane
