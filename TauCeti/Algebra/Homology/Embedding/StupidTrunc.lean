@@ -60,9 +60,9 @@ which is split in each degree (`CochainComplex.stupidTruncShortComplexSplitting`
 complexes, a double complex, it splits off the columns `> n`, which is how the total complex of a
 double complex is filtered by its columns. The inclusion `σ^{≥ n} K ⟶ K` is an
 isomorphism in every degree `≥ n` (`CochainComplex.isIso_ιStupidTrunc_embeddingUpIntGE_f`), so
-over any category with homology the inclusion `σ^{≥ n + 1} K ⟶ K` is an epimorphism on cohomology
-in degrees `> n` (`CochainComplex.epi_homologyMap_ιStupidTruncGE`) and an isomorphism in degrees
-`> n + 1` (`CochainComplex.isIso_homologyMap_ιStupidTruncGE`). In the lowest degree `n` of
+over any category with homology the inclusion `σ^{≥ n} K ⟶ K` is an epimorphism on cohomology
+in degrees `≥ n` (`CochainComplex.epi_homologyMap_ιStupidTruncGE`) and an isomorphism in degrees
+`> n` (`CochainComplex.isIso_homologyMap_ιStupidTruncGE`). In the lowest degree `n` of
 `σ^{≥ n} K` it is a monomorphism on cohomology exactly when the differential of `K` into `K.X n`
 vanishes (`CochainComplex.mono_homologyMap_ιStupidTruncGE_iff`).
 Dually the projection
@@ -557,13 +557,16 @@ lemma mono_homologyMap_ιStupidTruncGE_iff {m : ℤ} (hm : m + 1 = n) :
     rw [← cancel_mono (K.homologyπ n), K.toCycles_comp_homologyπ, zero_comp]
   rw [← K.toCycles_i, h, zero_comp]
 
-/-- The inclusion `σ^{≥ n + 1} K ⟶ K` of the brutal truncation in degrees `> n` is an
-epimorphism on cohomology in every degree `> n`: it is an isomorphism on cycles there. -/
-lemma epi_homologyMap_ιStupidTruncGE (i : ℤ) (hi : n < i) :
-    Epi (homologyMap (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE (n + 1))) i) := by
-  have := K.isIso_cyclesMap_ιStupidTruncGE (n + 1) i (by omega)
-  exact ShortComplex.epi_homologyMap_of_epi_cyclesMap' _
-    (inferInstanceAs (Epi (cyclesMap (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE (n + 1))) i)))
+/-- The inclusion of the brutal truncation `σ^{≥ n} K ⟶ K` induces an epimorphism on
+cohomology in every degree `≥ n`, since it is an isomorphism on cycles there. -/
+lemma epi_homologyMap_ιStupidTruncGE (i : ℤ) (hi : n ≤ i) :
+    Epi (homologyMap (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE n)) i) := by
+  have := K.isIso_cyclesMap_ιStupidTruncGE n i hi
+  have : Epi ((K.stupidTrunc (ComplexShape.embeddingUpIntGE n)).homologyπ i ≫
+      homologyMap (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE n)) i) := by
+    rw [homologyπ_naturality]
+    infer_instance
+  exact epi_of_epi ((K.stupidTrunc (ComplexShape.embeddingUpIntGE n)).homologyπ i) _
 
 /-- The inclusion `σ^{≥ n + 1} K ⟶ K` of the brutal truncation in degrees `> n` is an
 isomorphism on cohomology in every degree `> n + 1`. -/

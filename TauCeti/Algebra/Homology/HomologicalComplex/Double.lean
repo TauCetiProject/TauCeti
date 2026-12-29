@@ -137,6 +137,7 @@ theorem double_zero_d (i j : ι) : (double (0 : X₀ ⟶ X₁) hi₀₁).d i j =
 include h in
 /-- The differential of the two-term complex of `g` between the degrees `i₀ ≠ i₁` vanishes exactly
 when `g` does. -/
+@[simp]
 theorem double_d_eq_zero_iff : (double g hi₀₁).d i₀ i₁ = 0 ↔ g = 0 := by
   rw [double_d _ hi₀₁ h]
   refine ⟨fun hg ↦ ?_, fun hg ↦ by rw [hg, zero_comp, comp_zero]⟩

@@ -38,8 +38,16 @@ additive `G`, if the transformation is an isomorphism at an injective object `I`
 units of `R(F ⋙ G)` and `RF` are isomorphisms at `X` placed in degree `0`
 (`CategoryTheory.Functor.isRightAcyclic_obj_of_isIso_rightDerivedFunctorPlusCompTrans_app_single`).
 
+If `F` sends injectives to right acyclic objects for the left exact functor `G`, the classical
+derived functors of `F ⋙ G` at `X` are the cohomology of `RG(RF(X[0]))`
+(`CategoryTheory.Functor.rightDerivedCompPlusHomologyIso`).
+
 For unbounded complexes and `F` preserving K-injective complexes, see
 `CategoryTheory.Functor.rightDerivedFunctorCompIso`.
+
+The comparison on cohomology and its component formula are adapted from Richard Eager’s
+unpublished Lean formalization of Grassmannians. They follow the unbounded comparison
+`CategoryTheory.Functor.rightDerivedCompHomologyIso` by the Tau Ceti contributors.
 
 ## References
 
@@ -237,5 +245,29 @@ instance [PreservesFiniteLimits G] (hFG : ∀ I : C, Injective I → G.IsRightAc
     NatTrans.CommShift (F.rightDerivedFunctorPlusCompIso G hFG).hom ℤ := by
   rw [rightDerivedFunctorPlusCompIso_hom]
   infer_instance
+
+/-- If `F` sends injectives to right acyclic objects for the left exact functor `G`, then the
+classical right derived functors of `F ⋙ G` are the cohomology of `RG(RF(X[0]))`:
+`Rⁿ(F ⋙ G)(X) ≅ Hⁿ(RG(RF(X[0])))`, naturally in `X`. -/
+def rightDerivedCompPlusHomologyIso [PreservesFiniteLimits G]
+    (hFG : ∀ I : C, Injective I → G.IsRightAcyclic (F.obj I)) (n : ℕ) :
+    (F ⋙ G).rightDerived n ≅
+      Plus.singleFunctor C 0 ⋙ F.rightDerivedFunctorPlus ⋙ G.rightDerivedFunctorPlus ⋙
+        Plus.homologyFunctor E n :=
+  ((F ⋙ G).rightDerivedFunctorPlusHomologyIso n).symm ≪≫
+    isoWhiskerLeft (Plus.singleFunctor C 0)
+      (isoWhiskerRight (F.rightDerivedFunctorPlusCompIso G hFG) (Plus.homologyFunctor E n) ≪≫
+        associator _ _ _)
+
+/-- On an object `X`, the isomorphism `Rⁿ(F ⋙ G)(X) ≅ Hⁿ(RG(RF(X[0])))` is the inverse of the
+identification of `Hⁿ(R(F ⋙ G)(X[0]))` with `Rⁿ(F ⋙ G)(X)` followed by the cohomology of the
+composite isomorphism `R(F ⋙ G) ≅ RF ⋙ RG` at `X[0]`. -/
+lemma rightDerivedCompPlusHomologyIso_hom_app [PreservesFiniteLimits G]
+    (hFG : ∀ I : C, Injective I → G.IsRightAcyclic (F.obj I)) (n : ℕ) (X : C) :
+    (F.rightDerivedCompPlusHomologyIso G hFG n).hom.app X =
+      ((F ⋙ G).rightDerivedFunctorPlusHomologyIso n).inv.app X ≫
+        (Plus.homologyFunctor E n).map
+          ((F.rightDerivedFunctorPlusCompTrans G).app ((Plus.singleFunctor C 0).obj X)) := by
+  simp [rightDerivedCompPlusHomologyIso]
 
 end CategoryTheory.Functor

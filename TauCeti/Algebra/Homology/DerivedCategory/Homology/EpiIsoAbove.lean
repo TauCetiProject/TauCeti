@@ -124,7 +124,7 @@ lemma homologyEpiIsoAbove_Q_map_iff {m : ℤ} {K L : CochainComplex C ℤ} (f : 
 lemma homologyEpiIsoAbove_Q_map_ιStupidTrunc (K : CochainComplex C ℤ) (n : ℤ) :
     homologyEpiIsoAbove C (n + 1)
       (Q.map (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE (n + 1)))) :=
-  (homologyEpiIsoAbove_Q_map_iff _).2 ⟨K.epi_homologyMap_ιStupidTruncGE n (n + 1) (by omega),
+  (homologyEpiIsoAbove_Q_map_iff _).2 ⟨K.epi_homologyMap_ιStupidTruncGE (n + 1) (n + 1) le_rfl,
     fun i hi ↦ K.isIso_homologyMap_ιStupidTruncGE n i hi⟩
 
 /-- **Shifts and `DerivedCategory.homologyEpiIsoAbove`.** The shift `f⟦k⟧'` of a morphism `f` of

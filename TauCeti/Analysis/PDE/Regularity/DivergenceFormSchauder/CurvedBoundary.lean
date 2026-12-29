@@ -12,6 +12,9 @@ import TauCeti.Analysis.Calculus.GraphFlattening.Basic
 import TauCeti.Analysis.InnerProductSpace.HyperplaneReflection
 import TauCeti.Analysis.Normed.Affine.Isometry.Basic
 import TauCeti.Analysis.Normed.Operator.Holder
+import TauCeti.Analysis.PDE.EnergyForm.Restriction
+import TauCeti.Data.ENNReal.ExponentAboveDimension
+import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Flattening
@@ -121,7 +124,8 @@ variable {L : ℝ}
 inverse `Ψ`, both changes of variables with Jacobian determinant one. If `u` solves
 `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` weakly on `W ⊓ Ω`, tested against test functions, then the flattened
 function `u ∘ Φ` solves `-∂ᵢ(a'ⁱʲ ∂ⱼu') = f' - div G'` weakly on `B ⊓ H`, tested against test
-functions, with `a' = pullbackPrincipal Φ a`, `f' = pullbackDensity Φ f` and the transformed field
+functions, for a datum `f ∈ L^q(D)` with `q > n + 1`, where `D` has finite measure. Here
+`a' = pullbackPrincipal Φ a`, `f' = pullbackDensity Φ f` and the transformed field
 `G' = pullbackDrift Φ (G - c)` of `G` minus any constant `c`. -/
 private theorem energyFormH1_restrictL_w1pCompL_eq
     {W B V D H : Opens (EuclideanSpace ℝ (Fin (n + 1)))} (hVW : V ≤ W) (hDWΩ : D ≤ W ⊓ Ω)
@@ -137,7 +141,8 @@ private theorem energyFormH1_restrictL_w1pCompL_eq
         ∫ x in W ⊓ Ω, f x * φ x)
     (ha : MemLp (fun x => energyIntegrand (a x) 0 0) ⊤ (volume.restrict D))
     {c : EuclideanSpace ℝ (Fin (n + 1))} (hGc : MemLp (fun x => G x - c) 2 (volume.restrict D))
-    (hf : MemLp f 2 (volume.restrict D)) (φ : 𝓓(B ⊓ H, ℝ)) :
+    (hDfin : volume (D : Set (EuclideanSpace ℝ (Fin (n + 1)))) ≠ ⊤) {q : ℝ≥0∞}
+    (hq : (n : ℝ≥0∞) + 1 < q) (hf : MemLp f q (volume.restrict D)) (φ : 𝓓(B ⊓ H, ℝ)) :
     energyFormH1 (pullbackPrincipal Φ a) 0 0
         (W1p.restrictL inf_le_left (hΦB.w1pCompL ENNReal.ofNat_ne_top (W1p.restrictL hVW u)))
         (W1p.ofTestFunctionₗ volume (B ⊓ H) 2 φ) =
@@ -149,16 +154,11 @@ private theorem energyFormH1_restrictL_w1pCompL_eq
       (W1p.restrictL (hDWΩ.trans inf_le_left) u) (w : W1p volume D 2) =
       (∫ y in D, f y * W1p.value (w : W1p volume D 2) y) +
         ∫ y in D, ⟪G y - c, W1p.gradient (w : W1p volume D 2) y⟫_ℝ := by
-    have h := forall_energyFormH1_restrictL_eq_inner_add_inner hDWΩ ha hu hGc hf w
-    rw [W1p.restrictL_restrictL] at h
-    rw [h, L2.inner_def, L2.inner_def, add_comm]
-    congr 1
-    · refine integral_congr_ae ?_
-      filter_upwards [hf.coeFn_toLp] with y hy
-      rw [hy, RCLike.inner_apply, conj_trivial, mul_comm]
-    · refine integral_congr_ae ?_
-      filter_upwards [hGc.coeFn_toLp] with y hy
-      rw [hy]
+    have h := forall_energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_neg_inner_of_memLp hDWΩ
+      hDfin ha hu hGc (le_add_self.trans hq.le)
+      (ENNReal.two_mul_lt_mul_add_two_of_lt (by simpa using hq))
+      hf w
+    simpa only [W1p.restrictL_restrictL, inner_neg_left, integral_neg, sub_neg_eq_add] using h
   -- Transfer it to the flat side.
   have h := energyFormH1_compL_eq_setIntegral_add_setIntegral_inner hΦD.differentiableOn
     hΦD.injOn hΦD.mapsTo hΦD.norm_fderiv_le hΦD.pos hΦD.le_abs_det hΨD.differentiableOn
@@ -249,7 +249,7 @@ Lebesgue measure on `H` is `β`-Hölder on `closedBall y₀ (r / 2) ∩ closure 
 and bounded by `C Q` on `closedBall y₀ (r / 4) ∩ closure H`, where
 `Q = K_G + ‖f‖_{L^q(B ∩ H)} + ‖∇v‖_{L²(B)}`. -/
 private theorem exists_holderOnWith_preciseRepresentative_and_norm_le
-    {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : 2 ≤ q)
+    {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : q ≠ 0)
     (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal) {H B : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
     (hν : ν ≠ 0) (hH : ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) {y₀ : EuclideanSpace ℝ (Fin (n + 1))}
     {r : ℝ} (hr : 0 < r) (hB : (B : Set _) = ball y₀ r)
@@ -611,7 +611,7 @@ chart. Let `Φ : U' → U` and `Ψ : U → U'` be mutually inverse changes of va
 with Jacobian determinant one, with `DΨ` `α`-Hölder on `U`, such that `Φ` maps the part of `U'`
 in the half-space `{c₀ < ⟪y, ν⟫}` onto `Ω ∩ U`, and let `y₀ ∈ U'` lie on the boundary
 hyperplane, so that `x₀ = Φ y₀` is a boundary point of `Ω`. Let `0 < β < 1` with `β ≤ α`, let
-`2 ≤ q ≤ ∞` and `β ≤ 1 - (n + 1) / q`, and fix `λ`, `Λ` and `M`. There are radii `ρ, ρ' > 0` and
+`0 < q ≤ ∞` and `β ≤ 1 - (n + 1) / q`, and fix `λ`, `Λ` and `M`. There are radii `ρ, ρ' > 0` and
 a constant `C` such that the following holds for every open `W ⊇ B(x₀, ρ)` and every
 `u ∈ H¹(W)` vanishing on `W ∖ Ω` and solving
 
@@ -628,7 +628,7 @@ with constant `C Q` and bounded there by `C Q`, where
 So `u` is `C^{1,β}` up to the boundary near `x₀`. The constant does not depend on `u`, `a`, `G` or
 `f`, only on the chart, `n`, `α`, `β`, `q`, `λ`, `Λ` and `M`. -/
 theorem exists_holderOnWith_gradient_of_isChangeOfVariables
-    {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : 2 ≤ q)
+    {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : q ≠ 0)
     (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal)
     (hΦ : Wkp.IsChangeOfVariables 1 U' U Φ L 1) (hΨ : Wkp.IsChangeOfVariables 1 U U' Ψ L 1)
     (hΨΦ : LeftInvOn Ψ Φ U') (hΦΨ : RightInvOn Ψ Φ U) (hν : ν ≠ 0)
@@ -734,9 +734,10 @@ theorem exists_holderOnWith_gradient_of_isChangeOfVariables
     simp only [F, le_of_lt ((hH y).1 hy), ↓reduceIte]
   -- The flattened function `v = u ∘ Φ` on `B` and the hypotheses of the flat estimate.
   set v := hΦB.w1pCompL ENNReal.ofNat_ne_top (W1p.restrictL hVW u)
+  have hD'fin : volume (D' : Set (EuclideanSpace ℝ (Fin (n + 1)))) ≠ ⊤ :=
+    ((measure_mono (hD't.trans inter_subset_right)).trans_lt measure_ball_lt_top).ne
   have : IsFiniteMeasure (volume.restrict (D' : Set (EuclideanSpace ℝ (Fin (n + 1))))) :=
-    isFiniteMeasure_restrict.2
-      ((measure_mono (hD't.trans inter_subset_right)).trans_lt measure_ball_lt_top).ne
+    isFiniteMeasure_restrict.2 hD'fin
   have hfD : MemLp f q (volume.restrict D') := hf.mono_measure (Measure.restrict_mono hD't le_rfl)
   have hf' : MemLp (pullbackDensity Φ f) q
       (volume.restrict ((B : Set (EuclideanSpace ℝ (Fin (n + 1)))) ∩ H)) :=
@@ -749,7 +750,8 @@ theorem exists_holderOnWith_gradient_of_isChangeOfVariables
     (hβ.trans_le hβα) hD'cl hell hKa hGc hGD
   have hDWΩ : D' ≤ W ⊓ Ω := fun x hx => ⟨hVW (hDV hx), hDΩ hx⟩
   have hveq := energyFormH1_restrictL_w1pCompL_eq hVW hDWΩ hΦB hΦD hΨD
-    hΨΦB hΦΨD hu ha hGcD (hfD.mono_exponent hq)
+    hΨΦB hΦΨD hu ha hGcD hD'fin
+    (ENNReal.natCast_add_one_lt_of_le_one_sub_div n (NNReal.coe_pos.2 hβ) hq hβq) hfD
   -- On `B ∩ H` the folded coefficients are the flattened ones.
   have hBHm := (B ⊓ H).isOpen.measurableSet
   have hveqF : ∀ φ : 𝓓(B ⊓ H, ℝ), energyFormH1 (pullbackPrincipal Φ a ∘ F) 0 0
@@ -797,7 +799,7 @@ theorem exists_holderOnWith_gradient_of_isChangeOfVariables
 /-- **Schauder estimate near a `C^{1,α}` boundary for divergence-form equations.** Suppose that in
 rigid coordinates `e` centred at `x₀ = e⁻¹ 0`, inside the normal cylinder of half-height `h₀` and
 radius `r₀`, the open set `Ω` is the region above the graph of a `C¹` function `γ` with `γ 0 = 0`
-and `α`-Hölder derivative. Let `0 < β < 1` with `β ≤ α`, let `2 ≤ q ≤ ∞` and
+and `α`-Hölder derivative. Let `0 < β < 1` with `β ≤ α`, let `0 < q ≤ ∞` and
 `β ≤ 1 - (n + 1) / q`, and fix `λ`, `Λ` and `M`. There are radii `ρ, ρ' > 0` and a constant `C`
 such that for every open `W ⊇ B(x₀, ρ)` and every `u ∈ H¹(W)` vanishing on `W ∖ Ω` and solving
 `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` weakly on `W ∩ Ω`, where on `closure Ω ∩ B(x₀, ρ)` the coefficient `a`
@@ -808,7 +810,7 @@ constant `C Q` and bounded there by `C Q`, where
 `Q = K_G + ‖f‖_{L^q(Ω ∩ B(x₀, ρ))} + ‖u‖_{H¹(W)}`. -/
 theorem exists_holderOnWith_gradient_of_graph {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) (hβα : β ≤ α) {q : ℝ≥0∞}
-    (hq : 2 ≤ q) (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal)
+    (hq : q ≠ 0) (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal)
     {e : EuclideanSpace ℝ (Fin (n + 1)) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)} {γ : E → ℝ} {h₀ r₀ : ℝ}
     (hh₀ : 0 < h₀) (hr₀ : 0 < r₀) (hγ0 : γ 0 = 0) (hγ : ContDiff ℝ 1 γ) {Kγ : ℝ≥0}
     (hγK : HolderWith Kγ α (fderiv ℝ γ))

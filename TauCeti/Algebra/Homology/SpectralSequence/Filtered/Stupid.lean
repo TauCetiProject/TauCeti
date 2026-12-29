@@ -333,9 +333,9 @@ lemma stupidFiltration_arrow_f_stupidFiltrationSpectralSequenceFirstPageXIso_inv
 `q = 0`.** -/
 lemma isZero_stupidFiltrationSpectralSequence_page_X (r : ℤ) (hr : 1 ≤ r) (p q : ℤ)
     (hq : q ≠ 0) : IsZero ((K.stupidFiltrationSpectralSequence.page r).X (p, q)) :=
-  K.stupidFiltrationSpectralSequence.isZero_page_X_of_le le_rfl
-    ((ShortComplex.isZero_homology_of_isZero_X₂ _ (isZero_stupidGr_X (by omega))).of_iso
-      (homologicalFiltrationSpectralSequenceFirstPageXIso _ _ p q)) r hr
+  isZero_homologicalFiltrationSpectralSequence_page_X K.stupidFiltration
+    K.monotone_stupidFiltration hr
+    (ShortComplex.isZero_homology_of_isZero_X₂ _ (isZero_stupidGr_X (by omega)))
 
 /-- **The spectral sequence of the brutal filtration degenerates at the second page.** On every
 page `r ≥ 2` the differentials vanish, since they join the row `q = 0` to the rows `±(r - 1)`, on
@@ -486,11 +486,7 @@ of `K` in that degree is a cycle of `F_p`. -/
 private lemma epi_homologyMap_stupidFiltration_arrow {p n : ℤ} (hn : n = -p) :
     Epi (HomologicalComplex.homologyMap (K.stupidFiltration p).arrow n) := by
   subst hn
-  have := K.isIso_cyclesMap_ιStupidTruncGE (-p) (-p) le_rfl
-  have : Epi (HomologicalComplex.homologyMap
-      (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE (-p))) (-p)) :=
-    ShortComplex.epi_homologyMap_of_epi_cyclesMap' _ (inferInstanceAs (Epi
-      (HomologicalComplex.cyclesMap (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE (-p))) (-p))))
+  have := K.epi_homologyMap_ιStupidTruncGE (-p) (-p) le_rfl
   rw [stupidFiltration_eq, ← Subobject.underlyingIso_hom_comp_eq_mk,
     HomologicalComplex.homologyMap_comp]
   infer_instance

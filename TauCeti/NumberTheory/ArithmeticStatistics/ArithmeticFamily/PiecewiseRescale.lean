@@ -108,10 +108,7 @@ theorem hasDensity_iUnion_of_eqOn [Fintype J] {T : J → Set ι}
     (fun j ↦ (hGF j).mono Set.inter_subset_right) hAF
   have hden := F.tendsto_count_iUnion_div_rpow G hT hc hGF hF
   simp only [← mul_assoc, ← Set.inter_iUnion] at hnum
-  rw [hasDensity_iff_tendsto_ratio]
-  refine (hnum.div hden (F.sum_rpow_neg_mul_pos hc hF ha).ne').congr' ?_
-  filter_upwards [eventually_gt_atTop 0] with X hX
-  rw [Pi.div_apply, ratio_apply, div_div_div_cancel_right₀ (Real.rpow_pos_of_pos hX κ).ne']
+  exact hasDensity_of_tendsto_count_div hnum hden (F.sum_rpow_neg_mul_pos hc hF ha).ne'
 
 /-- Density one in every piece gives density one in the union of the pieces for the
 piecewise rescaled height. No hypothesis on the growth of the counts is needed, and the pieces

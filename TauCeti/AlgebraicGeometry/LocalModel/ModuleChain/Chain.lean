@@ -97,6 +97,12 @@ instance (Λ : D.Lattice) [Module.Projective O Λ.toSubmodule] :
     Module.Projective O (D.latticeSystem.obj Λ) :=
   inferInstanceAs (Module.Projective O Λ.toSubmodule)
 
+/-- The lattices of an EL datum are finitely generated over `O`. The modules `R ⊗ Λ` of the standard
+system are then finitely generated over `R`, by `PeriodicSystem.finite_baseChange_obj`. -/
+instance finite_latticeSystem_obj (Λ : D.Lattice) : Module.Finite O (D.latticeSystem.obj Λ) :=
+  -- The module of `D.latticeSystem` at `Λ` is `Λ.toSubmodule` by definition.
+  Submodule.IsLattice.finite K Λ.toSubmodule
+
 @[simp]
 theorem coe_latticeSystem_action (Λ : D.Lattice) (a : D.order) (v : Λ.toSubmodule) :
     (D.latticeSystem.action Λ a v : Λ.toSubmodule).val = (a : B) • (v : V) :=

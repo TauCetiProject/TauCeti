@@ -8,7 +8,11 @@ module
 public import TauCeti.Algebra.Homology.Embedding.DownNatDownInt
 public import TauCeti.Algebra.Homology.MixedComplex.Cofiber
 public import TauCeti.Algebra.Homology.MixedComplex.HomologyB
+public import TauCeti.Algebra.Homology.MixedComplex.Cyclic.Basic
 public import TauCeti.AlgebraicTopology.CyclicObject.Precyclic
+import TauCeti.Algebra.Homology.Embedding.MapExtend
+import TauCeti.AlgebraicTopology.AlternatingFaceMapComplex
+import TauCeti.AlgebraicTopology.CyclicObject.Connes
 public import Mathlib.Algebra.Homology.Embedding.ExtendHomology
 public import Mathlib.Algebra.Homology.Embedding.ExtendHomotopy
 
@@ -43,6 +47,9 @@ Everything is graded by `ℤ`, with zero terms in negative degrees.
 * `TauCeti.PrecyclicObject.mixedConeXSuccIso`: the term of degree `n + 1` is `Xₙ₊₁ ⊞ Xₙ`.
 * `TauCeti.CyclicObject.mixedComplex`, `TauCeti.CyclicObject.mixedComplexFunctor`: the mixed
   complex `(X, b, B)` of a cyclic object, as an object and as a functor.
+* `TauCeti.CyclicObject.mixedComplexFunctorCompForgetIso`: the complex underlying `(X, b, B)` is the
+  alternating face map complex, naturally in `X`. So it commutes with colimits, and so does the
+  cyclic complex of `(X, b, B)`.
 * `TauCeti.CyclicObject.mixedComplexHomologyIso`, `TauCeti.CyclicObject.homologyB`: the homology of
   the mixed complex of a cyclic object is that of its simplicial object, and Connes' operator on it.
   For modules, it sends the class of a cycle `c` to the class of `(1 - T) s N c`
@@ -459,6 +466,11 @@ lemma mixedComplexMap_comp {X Y Z : CyclicObject C} (f : X ⟶ Y) (g : Y ⟶ Z) 
     simp only [mixedComplexMap_hom, MixedComplex.comp_hom, toPrecyclicMap_comp,
       PrecyclicObject.hochschildComplexMap_comp, extendMap_comp])
 
+/-- The mixed complex of a cyclic object vanishes in negative degrees. -/
+lemma isZero_mixedComplex_X_of_neg {i : ℤ} (hi : i < 0) : IsZero (X.mixedComplex.complex.X i) :=
+  -- The complex underlying the mixed complex is an extension by zero by definition.
+  isZero_extend_embeddingDownNatDownInt_X _ hi
+
 variable (C) in
 /-- The mixed complex `(X, b, B)` as a functor from cyclic objects to mixed complexes. -/
 @[expose, simps]
@@ -466,6 +478,49 @@ noncomputable def mixedComplexFunctor : CyclicObject C ⥤ MixedComplex C where
   obj X := X.mixedComplex
   map f := mixedComplexMap f
   map_comp := mixedComplexMap_comp
+
+section Colimits
+
+variable (C) in
+/-- The complex underlying the mixed complex of a cyclic object is its alternating face map complex,
+extended by zero to negative degrees. -/
+noncomputable def mixedComplexFunctorCompForgetIso :
+    mixedComplexFunctor C ⋙ MixedComplex.forget C ≅
+      forget C ⋙ AlgebraicTopology.alternatingFaceMapComplex C ⋙
+        ComplexShape.embeddingDownNatDownInt.extendFunctor C :=
+  NatIso.ofComponents (fun X ↦ (ComplexShape.embeddingDownNatDownInt.extendFunctor C).mapIso
+    X.hochschildComplexIso) fun {X Y} f ↦ by
+      have h : (mixedComplexMap f).hom ≫ extendMap Y.hochschildComplexIso.hom _ =
+          extendMap X.hochschildComplexIso.hom _ ≫ extendMap
+            ((AlgebraicTopology.alternatingFaceMapComplex C).map f.toSimplicial)
+              ComplexShape.embeddingDownNatDownInt := by
+        rw [mixedComplexMap_hom, ← extendMap_comp, hochschildComplexIso_hom_naturality,
+          extendMap_comp]
+      -- The values of the composite functors are the maps in `h` by definition.
+      exact h
+
+@[simp]
+lemma mixedComplexFunctorCompForgetIso_hom_app (X : CyclicObject C) :
+    (mixedComplexFunctorCompForgetIso C).hom.app X =
+      extendMap X.hochschildComplexIso.hom ComplexShape.embeddingDownNatDownInt := (rfl)
+
+@[simp]
+lemma mixedComplexFunctorCompForgetIso_inv_app (X : CyclicObject C) :
+    (mixedComplexFunctorCompForgetIso C).inv.app X =
+      extendMap X.hochschildComplexIso.inv ComplexShape.embeddingDownNatDownInt := (rfl)
+
+variable {J : Type*} [Category* J] [HasColimitsOfShape J C]
+
+/-- The complex underlying the mixed complex of a cyclic object commutes with colimits. -/
+instance : PreservesColimitsOfShape J (mixedComplexFunctor C ⋙ MixedComplex.forget C) :=
+  preservesColimitsOfShape_of_natIso (mixedComplexFunctorCompForgetIso C).symm
+
+/-- The cyclic complex of the mixed complex of a cyclic object commutes with colimits. -/
+instance [HasCoproductsOfShape ℕ C] :
+    PreservesColimitsOfShape J (mixedComplexFunctor C ⋙ MixedComplex.cyclicFunctor C) :=
+  MixedComplex.preservesColimitsOfShape_comp_cyclicFunctor _
+
+end Colimits
 
 section Homology
 
@@ -527,6 +582,16 @@ lemma mixedComplexHomologyIso_hom_naturality {X Y : CyclicObject C} (f : X ⟶ Y
     Category.assoc, ← homologyMap_comp, ← hochschildComplexIso_hom_naturality, mixedComplexMap_hom]
   rw [homologyMap_comp]
   exact extendHomologyIso_hom_naturality_assoc _ _ _ _
+
+variable {X} in
+/-- The homology of the mixed complex of a cyclic object vanishes in a degree `i` if that of the
+underlying simplicial object does. -/
+lemma isZero_mixedComplex_homology {i : ℤ} (h : ∀ j : ℕ, j = i →
+    IsZero (((AlgebraicTopology.alternatingFaceMapComplex C).obj X.toSimplicial).homology j)) :
+    IsZero (X.mixedComplex.complex.homology i) := by
+  obtain ⟨j, rfl⟩ | hi := (le_or_gt 0 i).imp_left Int.eq_ofNat_of_zero_le
+  · exact (h j rfl).of_iso (X.mixedComplexHomologyIso j)
+  · exact ShortComplex.isZero_homology_of_isZero_X₂ _ (X.isZero_mixedComplex_X_of_neg hi)
 
 /-- Connes' operator on the homology of the simplicial object underlying a cyclic object. -/
 noncomputable def homologyB :
