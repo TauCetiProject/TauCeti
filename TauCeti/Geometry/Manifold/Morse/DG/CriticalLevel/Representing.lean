@@ -7,10 +7,12 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.DG.CriticalLevel.Basic
 public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Representing
+import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Additivity
 import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.FiberHomotopy.MoorePath
 import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Relative.Kunneth
-import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.CriticalLevel
-import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Homology
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
+import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.LowerPair
+import TauCeti.LinearAlgebra.Finsupp.Supported
 
 /-!
 # The fibration theorem for the DG Morse complex
@@ -48,7 +50,7 @@ Let `c₀` be a critical value, `ε > 0` small, and `A(x) ⊆ Ū(x)` the half-tr
   the value of `f`.
 * The relative homology of `(Ū(x), A(x))` is free of rank one, in the degree of the index of `x`, on
   the image of a fundamental class
-  (`eventually_isZero_homology_and_bijective_toSpanSingleton_morseLatourCell` in
+  (`eventually_isZero_homology_and_exists_isCubicalRepresentative_morseLatourCellLowerPair` in
   `TauCeti.IsAdaptedPseudoGradient`).
 * The projections from the pullbacks of `θ^*P_{y₀} Y` to the Latour cells exhibit its homology
   across the level as a coproduct
@@ -116,17 +118,11 @@ private theorem point_evaluation (x : criticalPoints 𝓘(ℝ, E) f) (w : hX.mor
   (hX.point_morsePathPullbackEvaluation h hf hc hdense hθ x w).trans
     (hX.morseLatourCellEndpoint_apply c x w).symm
 
-variable (c) in
-/-- The Latour cell of `x`, relative to its part ending in `{f ≤ a}`. -/
-private abbrev lowerPair (x : M) (a : ℝ) : TopPair.{u} :=
-  TopPair.ofSubset (X := TopCat.of (hX.morseLatourCell c x))
-    {w | f (hX.morseLatourCellEndpoint c x w) ≤ a}
-
 /-- The action map `(ω, w) ↦ ω • ev(w)` of the Latour cell of `x`, relative to its part ending in
 `{f ≤ a}`, into the pulled-back path fibration over `({f ≤ b}, {f ≤ a})`. -/
 private def morseActionPairMap (x : criticalPoints 𝓘(ℝ, E) f) {a b : ℝ} (hab : a ≤ b)
     (hxb : f x ≤ b) :
-    (hX.lowerPair c x a).prodLeft (TopCat.of (MooreLoopSpace Y y₀)) ⟶
+    (hX.morseLatourCellLowerPair c x a).prodLeft (TopCat.of (MooreLoopSpace Y y₀)) ⟶
       sublevelPair (f ∘ MoorePathPullback.proj θ y₀) hab :=
   MoorePathPullback.actionPairMap (e := hX.morseLatourCellEndpoint c x)
       (hX.morsePathPullbackEvaluation h hf hc hdense hθ x)
@@ -158,66 +154,19 @@ private theorem eventually_nonempty_isColimit_cofan_homologyMap_morseActionPairM
     hX.exists_nonempty_isColimit_cofan_singularHomologyMap_morseLatourCellPullbackPairMap c hf hc c₀
   filter_upwards [self_mem_nhdsWithin, eventually_nhdsWithin_of_eventually_nhds
     (eventually_le_nhds hε₀)] with ε hε hεε₀ hab hb k _ n
-  let g (x : ↥(criticalPoints 𝓘(ℝ, E) f ∩ f ⁻¹' {c₀})) :=
-    hX.morseLatourCellPullbackPairMap c (TopCat.ofHom (MoorePathPullback.proj θ y₀)) hab (hb x)
-  have hsing : IsIso (Sigma.desc fun x ↦
-      TopPair.singularHomologyMap (g x) (ModuleCat.of k k) n) :=
-    (Cofan.nonempty_isColimit_iff_isIso_sigmaDesc _).1 <|
-      H ε hε hεε₀ (TopCat.ofHom (MoorePathPullback.proj θ y₀))
-        (IsHurewiczFibration.mem_serreFibrations
-          (MoorePathPullback.isHurewiczFibration_proj.{0} θ y₀)) k n
-  let s (x : ↥(criticalPoints 𝓘(ℝ, E) f ∩ f ⁻¹' {c₀})) := MoorePathPullback.actionPairMap
-    (hX.morsePathPullbackEvaluation h hf hc hdense hθ (inclusion inter_subset_left x))
-    (hX.point_evaluation h hf hc hdense hθ _)
-    {w | f (hX.morseLatourCellEndpoint c x w) ≤ c₀ - ε}
-  have hs (x) : IsIso (HomologicalComplex.homologyMap (TopPair.cubicalChainComplexMap k (s x)) n) :=
-    MoorePathPullback.isIso_homologyMap_cubicalChainComplexMap_actionPairMap _ _ _ k n
-  suffices hiso : IsIso (Sigma.desc fun x ↦ HomologicalComplex.homologyMap
-      (TopPair.cubicalChainComplexMap k (hX.morseActionPairMap h hf hc hdense hθ
-        (inclusion inter_subset_left x) hab (hb x))) n) from
-    ⟨Cofan.isColimitOfIsIsoSigmaDesc (hc := hiso) _⟩
-  -- Each leg is the leg of the Latour cell, conjugated by isomorphisms.
-  rw [show (Sigma.desc fun x ↦ HomologicalComplex.homologyMap (TopPair.cubicalChainComplexMap k
-        (hX.morseActionPairMap h hf hc hdense hθ (inclusion inter_subset_left x) hab (hb x))) n) =
-      (Sigma.mapIso fun x ↦ @asIso _ _ _ _ _ (hs x) ≪≫
-        (TopPair.singularCubicalHomologyIso k _ n).symm).hom ≫
-          (Sigma.desc fun x ↦ TopPair.singularHomologyMap (g x) (ModuleCat.of k k) n) ≫
-            (TopPair.singularCubicalHomologyIso k _ n).hom by
-    refine Sigma.hom_ext _ _ fun x ↦ ?_
-    rw [Sigma.ι_comp_desc, morseActionPairMap, TopPair.cubicalChainComplexMap_comp,
-      HomologicalComplex.homologyMap_comp, TopPair.homologyMap_cubicalChainComplexMap_eq k (g x)]
-    simp [s]]
-  infer_instance
+  exact (H ε hε hεε₀ (TopCat.ofHom (MoorePathPullback.proj θ y₀))
+    (TopCat.mem_serreFibrations_restrictPreimage (IsHurewiczFibration.mem_serreFibrations
+      (MoorePathPullback.isHurewiczFibration_proj.{0} θ y₀)) _) k n).map <|
+    TopPair.isColimitCofanCubicalHomologyCompOfSingularHomology k fun x ↦
+      MoorePathPullback.isIso_homologyMap_cubicalChainComplexMap_actionPairMap
+        (hX.morsePathPullbackEvaluation h hf hc hdense hθ (inclusion inter_subset_left x))
+        (hX.point_evaluation h hf hc hdense hθ _) _ k n
 
 /-! ### The comparison modulo the lower levels -/
 
 variable {R : Type u} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f)]
   {ind : criticalPoints 𝓘(ℝ, E) f → ℤ}
   {S : TwistingChainSystem ind (hX.morseBrokenTrajectorySpaceComp hc) R}
-
-omit [CompactSpace M] [T2Space M] [IsManifold 𝓘(ℝ, E) ∞ M] [FiniteDimensional ℝ E]
-  [Fintype (criticalPoints 𝓘(ℝ, E) f)] in
-/-- A combination of critical points in `{f ≤ b}` is, modulo the critical points in `{f ≤ a}`, a
-combination of the critical points on the only critical level between `a` and `b`. -/
-private theorem sub_mapDomain_comapDomain_mem_supported {a b c₀ : ℝ} (hb : c₀ ≤ b)
-    (hcrit : ∀ y ∈ criticalPoints 𝓘(ℝ, E) f, f y ∈ Icc a b → f y = c₀)
-    {A : Type*} [AddCommGroup A] [Module R A] {u : criticalPoints 𝓘(ℝ, E) f →₀ A}
-    (hu : u ∈ Finsupp.supported A R {x : criticalPoints 𝓘(ℝ, E) f | f x ≤ b}) :
-    Finsupp.mapDomain (inclusion (inter_subset_left (t := f ⁻¹' {c₀})))
-        (u.comapDomain _ (inclusion_injective inter_subset_left).injOn) - u ∈
-      Finsupp.supported A R {x : criticalPoints 𝓘(ℝ, E) f | f x ≤ a} := by
-  refine (Finsupp.mem_supported' R _).2 fun y hy ↦ ?_
-  rw [sub_apply, sub_eq_zero]
-  by_cases hyb : f y ≤ b
-  · have hyc : f y = c₀ := hcrit y y.property ⟨(not_le.1 hy).le, hyb⟩
-    obtain ⟨z, rfl⟩ : ∃ z : ↥(criticalPoints 𝓘(ℝ, E) f ∩ f ⁻¹' {c₀}),
-        inclusion inter_subset_left z = y := ⟨⟨y, y.property, hyc⟩, rfl⟩
-    rw [Finsupp.mapDomain_apply_of_injective (inclusion_injective inter_subset_left),
-      Finsupp.comapDomain_apply]
-  · rw [(Finsupp.mem_supported' R u).1 hu y hyb]
-    refine Finsupp.mapDomain_of_notMem_range _ _ ?_
-    rintro ⟨z, rfl⟩
-    exact hyb ((show f z = c₀ from z.property.2).trans_le hb)
 
 omit [Countable ι] in
 /-- **Across one critical level the twisted differential is the differential of the coefficients**:
@@ -300,32 +249,23 @@ private theorem morsePathPullbackComparison_mapDomain {κ : Type*}
       cubicalChainModuleEquiv_lof]
     exact congrArg _ (he i).symm
 
-omit [CompactSpace M] [T2Space M] in
-/-- The part over `{f ≤ a}` of the pulled-back path fibration over `{f ≤ b}`. -/
-private theorem image_range_sublevelPair_map {a b : ℝ} (hab : a ≤ b) :
-    Subtype.val '' range (sublevelPair (f ∘ MoorePathPullback.proj θ y₀) hab).map =
-      MoorePathPullback.proj θ y₀ ⁻¹' {y | f y ≤ a} := by
-  rw [TopPair.range_ofInclusion_map]
-  exact (Subtype.image_preimage_coe _ _).trans
-    (inter_eq_right.2 fun z (hz : f _ ≤ a) ↦ hz.trans hab)
-
 /-- **The comparison is a quasi-isomorphism across a critical level** as soon as the action maps of
 its Latour cells exhibit the homology of the path fibration across it as a coproduct, and the chains
 of these cells represent generators of their homology relative to the part ending in `{f ≤ a}`. -/
 private theorem isMorseSublevelQuasiIso_of_isColimit {a b c₀ : ℝ} (hab : a ≤ b) (hac : a < c₀)
-    (hcb : c₀ ≤ b) (hcrit : ∀ y ∈ criticalPoints 𝓘(ℝ, E) f, f y ∈ Icc a b → f y = c₀)
+    (hcrit : ∀ y ∈ criticalPoints 𝓘(ℝ, E) f, f y ∈ Icc a b → f y = c₀)
     (hb : ∀ x : ↥(criticalPoints 𝓘(ℝ, E) f ∩ f ⁻¹' {c₀}), f x ≤ b)
     {m : ↥(criticalPoints 𝓘(ℝ, E) f ∩ f ⁻¹' {c₀}) → ℕ}
     (hP : ∀ x : ↥(criticalPoints 𝓘(ℝ, E) f ∩ f ⁻¹' {c₀}), ∀ q ≠ m x,
-      IsZero (((hX.lowerPair c x a).cubicalChainComplex R).homology q))
+      IsZero (((hX.morseLatourCellLowerPair c x a).cubicalChainComplex R).homology q))
     {ν : ∀ x : ↥(criticalPoints 𝓘(ℝ, E) f ∩ f ⁻¹' {c₀}),
-      ((hX.lowerPair c x a).cubicalChainComplex R).homology (m x)}
+      ((hX.morseLatourCellLowerPair c x a).cubicalChainComplex R).homology (m x)}
     (hν : ∀ x, Function.Bijective (LinearMap.toSpanSingleton R _ (ν x)))
     {e : ∀ x : ↥(criticalPoints 𝓘(ℝ, E) f ∩ f ⁻¹' {c₀}),
       NormalizedCubicalChain (hX.morseLatourCell c x) R (m x)}
     (he : ∀ x, cubicalChainLof _ R (m x) (e x) = Γ.chain (inclusion inter_subset_left x))
     (heν : ∀ x : ↥(criticalPoints 𝓘(ℝ, E) f ∩ f ⁻¹' {c₀}),
-      (hX.lowerPair c x a).IsCubicalRepresentative R (e x) (ν x))
+      (hX.morseLatourCellLowerPair c x a).IsCubicalRepresentative R (e x) (ν x))
     (hcol : ∀ n, Nonempty (IsColimit (Cofan.mk
       (((sublevelPair (f ∘ MoorePathPullback.proj θ y₀) hab).cubicalChainComplex R).homology n)
       fun x : ↥(criticalPoints 𝓘(ℝ, E) f ∩ f ⁻¹' {c₀}) ↦ HomologicalComplex.homologyMap
@@ -340,7 +280,8 @@ private theorem isMorseSublevelQuasiIso_of_isColimit {a b c₀ : ℝ} (hab : a �
   let u₀ := u.comapDomain j hj.injOn
   have hu₀ : Finsupp.mapDomain j u₀ - u ∈ Finsupp.supported (loopChainAlgebra Y y₀ R) R
       {x : criticalPoints 𝓘(ℝ, E) f | f x ≤ a} :=
-    sub_mapDomain_comapDomain_mem_supported (R := R) hcb hcrit hu
+    Finsupp.mapDomain_comapDomain_sub_mem_supported R hj (fun x hx ↦ or_iff_not_imp_right.2
+      fun hxa ↦ ⟨⟨x, x.property, hcrit x x.property ⟨(not_le.1 hxa).le, hx⟩⟩, rfl⟩) hu
   -- The coefficients of `u₀` are cycles, since `D u` vanishes at the critical points of the level.
   have hdu₀ (x) : cubicalChainDifferential (MooreLoopSpace Y y₀) R (u₀ x) = 0 :=
     hX.differential_apply_eq_zero hf hc hdense hθ hac hcrit hu hdu (x := j x) x.property.2
@@ -356,7 +297,8 @@ private theorem isMorseSublevelQuasiIso_of_isColimit {a b c₀ : ℝ} (hab : a �
   let ι' : C((sublevelPair (f ∘ MoorePathPullback.proj θ y₀) hab).fst, MoorePathPullback θ y₀) :=
     ContinuousMap.subtypeVal {z | (f ∘ MoorePathPullback.proj θ y₀) z ≤ b}
   have hι' : range ι' = MoorePathPullback.proj θ y₀ ⁻¹' {y | f y ≤ b} := Subtype.range_coe
-  have hιa := image_range_sublevelPair_map (f := f) (θ := θ) (y₀ := y₀) hab
+  have hιa : Subtype.val '' range (sublevelPair (f ∘ MoorePathPullback.proj θ y₀) hab).map =
+      MoorePathPullback.proj θ y₀ ⁻¹' {y | f y ≤ a} := image_val_range_sublevelPair_map _ hab
   obtain ⟨y', w', hw', hy', hyw'⟩ :=
     exists_differential_eq_and_sum_cubicalChainPairing_add_sub_mem K K hP hν heν hcol
       (ι := ι') IsEmbedding.subtypeVal
@@ -366,9 +308,8 @@ private theorem isMorseSublevelQuasiIso_of_isColimit {a b c₀ : ℝ} (hab : a �
         (hX.coe_morseActionPairMap_fst_apply h hf hc hdense hθ (j x) hab (hb x) z).symm)
       (y := y) (w := w) hdy (hι' ▸ hw) (hιa ▸ hyw)
   let u' := Finsupp.mapDomain j (Finsupp.mapRange.linearMap A.toLinearMap y')
-  have hu' : u' ∈ Finsupp.supported (loopChainAlgebra Y y₀ R) R
-      {x : criticalPoints 𝓘(ℝ, E) f | f x ≤ b} := (Finsupp.mem_supported' R _).2 fun x hx ↦
-    Finsupp.mapDomain_of_notMem_range _ _ fun ⟨z, hz⟩ ↦ hx (hz ▸ hb z)
+  have hu' : u' ∈ Finsupp.supported _ R {x : criticalPoints 𝓘(ℝ, E) f | f x ≤ b} :=
+    Finsupp.mapDomain_mem_supported R (s := univ) (subset_univ _) fun z _ ↦ hb z
   have hdu' : Finsupp.mapRange.linearMap (cubicalChainDifferential (MooreLoopSpace Y y₀) R) u' =
       Finsupp.mapDomain j u₀ := by
     rw [← hAy, ← hy', Finsupp.mapRange.linearMap_apply, ← Finsupp.mapDomain_mapRange _ _ _ _
@@ -381,39 +322,6 @@ private theorem isMorseSublevelQuasiIso_of_isColimit {a b c₀ : ℝ} (hab : a �
     rwa [hdu', sub_add_sub_cancel] at this
   · rw [hX.morsePathPullbackComparison_mapDomain h hf hc hdense hθ K Γ j he y', ← hιa]
     exact hyw'
-
-omit [Countable ι] [Fintype (criticalPoints 𝓘(ℝ, E) f)] in
-/-- A chain representing a class of the Latour cell relative to its boundary represents the image of
-the class relative to the part ending in `{f ≤ a}`. Vanishing and freeness of the homology are
-stated for this part read in `M`, and transferred to the end point map. -/
-private theorem exists_isCubicalRepresentative_lowerPair {x : M} {a : ℝ} {m : ℕ}
-    (hB : MapsTo (𝟙 (TopCat.of (hX.morseLatourCell c x))) (hX.morseLatourCellBoundary c x)
-      {w | f w.val.1 ≤ a})
-    (hz : ∀ q ≠ m, IsZero (((TopPair.ofSubset (X := TopCat.of (hX.morseLatourCell c x))
-      {w | f w.val.1 ≤ a}).cubicalChainComplex R).homology q))
-    {ν : ((TopPair.ofSubset (X := TopCat.of (hX.morseLatourCell c x))
-      (hX.morseLatourCellBoundary c x)).cubicalChainComplex R).homology m}
-    (hν : Function.Bijective (LinearMap.toSpanSingleton R _ ((HomologicalComplex.homologyMap
-      (TopPair.cubicalChainComplexMap R (TopPair.ofSubsetMap (𝟙 _) hB)) m).hom ν)))
-    {e : NormalizedCubicalChain (hX.morseLatourCell c x) R m}
-    (he : (TopPair.ofSubset (X := TopCat.of (hX.morseLatourCell c x))
-      (hX.morseLatourCellBoundary c x)).IsCubicalRepresentative R e ν) :
-    ∃ μ : ((hX.lowerPair c x a).cubicalChainComplex R).homology m,
-      (∀ q ≠ m, IsZero (((hX.lowerPair c x a).cubicalChainComplex R).homology q)) ∧
-        Function.Bijective (LinearMap.toSpanSingleton R _ μ) ∧
-          (hX.lowerPair c x a).IsCubicalRepresentative R e μ := by
-  have hS : {w | f (hX.morseLatourCellEndpoint c x w) ≤ a} =
-      {w : hX.morseLatourCell c x | f w.val.1 ≤ a} :=
-    Set.ext fun w ↦ by rw [mem_ofPred_eq, morseLatourCellEndpoint_apply, mem_ofPred_eq]
-  have hid : (TopPair.Hom.fst (TopPair.ofSubsetMap (𝟙 _) hB)).hom = .id _ :=
-    congrArg TopCat.Hom.hom (TopPair.ofSubsetMap_fst _ hB)
-  have heν := Eq.subst (motive := fun z ↦ TopPair.IsCubicalRepresentative R _ z _)
-    ((congrArg (NormalizedCubicalChain.map R · _ e) hid).trans
-      (LinearMap.congr_fun (NormalizedCubicalChain.map_id _ _) e))
-    (he.map (TopPair.ofSubsetMap (𝟙 _) hB))
-  unfold lowerPair
-  rw [hS]
-  exact ⟨_, hz, hν, heν⟩
 
 /-- **Fundamental chains of the Latour cells give a quasi-isomorphism at every critical level.** Let
 the chains of the cell chain system `Γ` on the Latour cells represent fundamental classes of the
@@ -435,37 +343,28 @@ theorem isMorseCriticalLevelQuasiIso_of_isRepresenting
   let j := inclusion (inter_subset_left (s := criticalPoints 𝓘(ℝ, E) f) (t := f ⁻¹' {f x}))
   have hfin := hf.finite_criticalPoints
   have : Finite ↥(criticalPoints 𝓘(ℝ, E) f ∩ f ⁻¹' {f x}) := (hfin.inter_of_left _).to_subtype
-  -- For small `ε`, the level of `x` is the only critical one in `[f x - ε, f x + ε]`.
-  have hgap : ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y ∈ criticalPoints 𝓘(ℝ, E) f, f y ≠ f x →
-      ε < |f y - f x| :=
-    (eventually_all_finite hfin).2 fun y _ ↦ eventually_imp_distrib_left.2 fun hy ↦
-      nhdsWithin_le_nhds (Iio_mem_nhds (abs_pos.2 (sub_ne_zero.2 hy)))
+  have hcont := hf.contMDiff.continuous
+  -- For small `ε`, the level of `x` is the only critical one in `[f x - ε, f x + ε]`, and the
+  -- chains of the Latour cells of the level represent generators relative to the lower level.
   have hcell := eventually_all.2 fun y : ↥(criticalPoints 𝓘(ℝ, E) f ∩ f ⁻¹' {f x}) ↦
-    eventually_isZero_homology_and_bijective_toSpanSingleton_morseLatourCell (hX := hX) (c := c)
-      hf y.property.1 (c₀ := f x) y.property.2 (m := (ind (j y)).toNat) (by simp [hind, j])
-  obtain ⟨ε, hgap, hcell, hcol, hε⟩ := (hgap.and (hcell.and
-    ((hX.eventually_nonempty_isColimit_cofan_homologyMap_morseActionPairMap h hf hc hdense hθ
-      (f x)).and self_mem_nhdsWithin))).exists
-  have hε : 0 < ε := hε
-  have hcrit : ∀ y ∈ criticalPoints 𝓘(ℝ, E) f, f y ∈ Icc (f x - ε) (f x + ε) → f y = f x :=
-    fun y hy hyε ↦ by
-      by_contra hne
-      exact (hgap y hy hne).not_ge (abs_le.2 ⟨by linarith [hyε.1], by linarith [hyε.2]⟩)
+    eventually_isZero_homology_and_exists_isCubicalRepresentative_morseLatourCellLowerPair
+      (hX := hX) hf hc y (m := (ind (j y)).toNat) (by simp [hind, j])
+  obtain ⟨ε, ⟨hε, -, -, hcrit⟩, hcell, hcol⟩ :=
+    ((hcont.continuousOn.eventually_criticalPoints_inter_preimage_Icc_subset (c := f x) one_pos
+      (isClosed_Icc.preimage hcont).isCompact ((hfin.inter_of_left _).image f)).and (hcell.and
+        (hX.eventually_nonempty_isColimit_cofan_homologyMap_morseActionPairMap h hf hc hdense hθ
+          (f x)))).exists
+  replace hcrit : ∀ y ∈ criticalPoints 𝓘(ℝ, E) f, f y ∈ Icc (f x - ε) (f x + ε) → f y = f x :=
+    fun y hy hyε ↦ hcrit ⟨hy, hyε⟩
   have hb (y : ↥(criticalPoints 𝓘(ℝ, E) f ∩ f ⁻¹' {f x})) : f y ≤ f x + ε :=
     (show f y = f x from y.property.2).trans_le (by linarith)
   refine (hX.isMorseCriticalLevelQuasiIso_iff h hf hc hdense hθ K Γ).2
     ⟨f x - ε, f x + ε, sub_lt_self _ hε, lt_add_of_pos_right _ hε, hcrit, ?_⟩
-  -- The chains of the Latour cells of the level represent generators relative to the lower level.
   choose e he heν using fun y ↦ (isRepresentingChain_iff _ _).1
     ((CellChainSystem.isRepresenting_iff _ _).1 hΓ (j y) (by simp [hind]))
-  have hB (y : ↥(criticalPoints 𝓘(ℝ, E) f ∩ f ⁻¹' {f x})) :
-      MapsTo (𝟙 (TopCat.of (hX.morseLatourCell c y))) (hX.morseLatourCellBoundary c y)
-        {w | f w.val.1 ≤ f x - ε} :=
-    forall_mem_morseLatourCellBoundary_apply_fst_le hc (by linarith) hcrit y
-  choose μ hz hbij heμ using fun y ↦ hX.exists_isCubicalRepresentative_lowerPair (hB y)
-    (hcell y (hB y) R).1 ((hcell y (hB y) R).2 _ (hν (j y))) (heν y)
+  choose μ hbij heμ using fun y ↦ (hcell y R).2 (hν (j y)) (heν y)
   exact hX.isMorseSublevelQuasiIso_of_isColimit h hf hc hdense hθ K Γ (by linarith) (by linarith)
-    (by linarith) hcrit hb hz hbij he heμ (hcol (by linarith) hb R)
+    hcrit hb (fun y ↦ (hcell y R).1) hbij he heμ (hcol (by linarith) hb R)
 
 /-- **The path-loop fibration has the homology of a point, on representing chain systems.** Let
 `θ : M → Y` be a weak homotopy equivalence, and let the chains of the cell chain system `Γ`
