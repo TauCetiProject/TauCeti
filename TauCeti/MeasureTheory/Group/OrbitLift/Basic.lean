@@ -16,10 +16,10 @@ import Mathlib.MeasureTheory.Constructions.Polish.Basic -- Measurable.tsum
 
 Count all the lifts of each point in the orbit. Integration of these
 counts gives a measure on the acting group. It is invariant
-under right multiplication by the stabilizer. Left invariance passes in
-both directions through this construction. These results assume that the
-stabilizer is countable and that multiplication by a fixed element of the
-group is measurable. The results that use the transversal of chosen
+under right multiplication by the stabilizer if right multiplication is measurable.
+For a countable stabilizer, left invariance passes in both directions through
+this construction when multiplication by a fixed element is measurable.
+The results that use the transversal of chosen
 representatives also assume that the diagonal of the group is measurable
 and that the group acts by measurable maps with measurable orbit maps.
 
@@ -86,6 +86,10 @@ theorem ae_mem_orbit : ∀ᵐ x ∂μ, x ∈ orbit G y :=
 noncomputable def measure : Measure G :=
   Measure.sum fun s : stabilizer G y ↦ μ.map (fun x ↦ a.repr x * s.val)
 
+/-- The lift is the sum of the translates of the section measure. -/
+theorem measure_def :
+    a.measure = Measure.sum fun s : stabilizer G y ↦ μ.map (fun x ↦ a.repr x * s.val) := by rfl
+
 /-- Sum a nonnegative function over all representatives of an orbit point. -/
 noncomputable def periodize (f : G → ℝ≥0∞) (x : X) : ℝ≥0∞ :=
   ∑' s : stabilizer G y, f (a.repr x * s.val)
@@ -103,6 +107,26 @@ theorem periodize_smul (f : G → ℝ≥0∞) (g : G) :
   rw [← (Equiv.mulLeft k).tsum_eq (fun s : stabilizer G y ↦ f (g * s.val))]
   simp [periodize_def, k, ← mul_assoc]
 
+/-- A nonzero measure gives a nonzero lift, even for an uncountable stabilizer. -/
+theorem neZero_measure [NeZero μ] : NeZero a.measure := by
+  constructor
+  intro h
+  rw [measure, Measure.sum_eq_zero] at h
+  have h₁ := h 1
+  simp only [Subgroup.coe_one, mul_one] at h₁
+  exact (Measure.map_ne_zero_iff a.measurable_repr.aemeasurable).mpr (NeZero.ne μ) h₁
+
+/-- The lift is invariant under right multiplication by each stabilizer element. -/
+theorem map_mul_right_eq_self [MeasurableMul G] (s : stabilizer G y) :
+    a.measure.map (· * s.val) = a.measure := by
+  have hm : Measurable (· * s.val) := measurable_id.mul_const _
+  rw [measure, Measure.map_sum hm.aemeasurable]
+  refine Eq.trans ?_ (Measure.sum_comp_equiv (Equiv.mulRight s) _)
+  congr 1
+  funext k
+  rw [Measure.map_map hm (a.measurable_repr.mul_const k.val)]
+  simp [Function.comp_def, mul_assoc]
+
 variable [Countable (stabilizer G y)] [MeasurableMul G]
 
 theorem measurable_periodize {f : G → ℝ≥0∞} (hf : Measurable f) :
@@ -117,20 +141,6 @@ theorem lintegral_measure {f : G → ℝ≥0∞} (hf : Measurable f) :
   rw [lintegral_tsum (f := fun (s : stabilizer G y) x ↦ f (a.repr x * s.val))
     (fun s ↦ (hf.comp (a.measurable_repr.mul_const s.val)).aemeasurable)]
   exact tsum_congr fun s ↦ lintegral_map hf (a.measurable_repr.mul_const s.val)
-
-/-- The lift is invariant under right multiplication by each stabilizer element. -/
-theorem map_mul_right_eq_self (s : stabilizer G y) :
-    a.measure.map (· * s.val) = a.measure := by
-  apply Measure.ext_of_lintegral
-  intro f hf
-  have hm : Measurable (· * s.val) := measurable_id.mul_const _
-  rw [lintegral_map hf hm, a.lintegral_measure (f := fun x ↦ f (x * s.val)) (hf.comp hm),
-    a.lintegral_measure hf]
-  apply lintegral_congr
-  intro x
-  simp_rw [periodize_def]
-  rw [← (Equiv.mulRight s).tsum_eq (fun k : stabilizer G y ↦ f (a.repr x * k.val))]
-  simp [mul_assoc]
 
 /-- A symmetry of the orbit measure lifts to a left translation symmetry. -/
 theorem map_mul_left_eq_self {g : G} (hg : MeasurePreserving (fun x ↦ g • x) μ μ) :
@@ -222,12 +232,6 @@ theorem measure_preimage_transversal (g : G) {W : Set X} (hW : MeasurableSet W) 
 
 theorem measure_transversal : a.measure a.transversal = μ univ := by
   simpa using a.measure_preimage_transversal 1 MeasurableSet.univ
-
-theorem neZero_measure [NeZero μ] : NeZero a.measure := by
-  constructor
-  intro h
-  exact (NeZero.ne μ) (Measure.measure_univ_eq_zero.mp
-    (a.measure_transversal.symm.trans (by simp [h])))
 
 /-- If a left translation scales the lift, it scales the orbit measure by
 the same factor. -/
