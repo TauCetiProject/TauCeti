@@ -10,6 +10,8 @@ public import Mathlib.GroupTheory.GroupExtension.Defs
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.GroupTheory.Subgroup.Centralizer
 import TauCeti.Algebra.Group.Conj
+import TauCeti.GroupTheory.GroupExtension.Basic
+import TauCeti.GroupTheory.Subgroup.Centralizer
 
 /-!
 # Conjugacy classes of the kernel of a group extension
@@ -39,21 +41,17 @@ theorem isConj_conjAct_iff (a : N) (g g' : E) :
   rw [isConj_iff, QuotientGroup.eq, Subgroup.mem_map]
   constructor
   · rintro ⟨n, hn⟩
-    refine ⟨g⁻¹ * (S.inl n)⁻¹ * g', ?_, by simp⟩
-    have key := congrArg (fun x ↦ g⁻¹ * (S.inl n)⁻¹ * S.inl x * g') hn
-    refine Subgroup.mem_centralizer_singleton_iff.2 ((commute_iff_eq _ _).2 ?_)
-    simpa [inl_conjAct_comm, mul_assoc] using key.symm
+    refine ⟨(S.inl n * g)⁻¹ * g', Subgroup.mul_mem_centralizer_singleton_iff.2 ?_, by simp⟩
+    simpa only [inv_inv, map_mul, map_inv, inl_conjAct_comm, mul_inv_rev, mul_assoc] using
+      congrArg S.inl hn
   · rintro ⟨z, hz, hzg⟩
-    rw [Subgroup.mem_centralizer_singleton_iff] at hz
-    obtain ⟨n, hn⟩ : g' * z⁻¹ * g⁻¹ ∈ S.inl.range := by
-      rw [S.range_inl_eq_ker_rightHom, MonoidHom.mem_ker]
-      simp [hzg, mul_assoc]
+    obtain ⟨n, rfl⟩ := S.exists_eq_inl_mul_of_rightHom_eq (e := g') (e' := g * z) (by
+      rw [map_mul, hzg, mul_inv_cancel_left])
     refine ⟨n, S.inl_injective ?_⟩
-    have hza : z⁻¹ * S.inl a * z = S.inl a := by rw [mul_assoc, ← hz, inv_mul_cancel_left]
-    calc S.inl (n * S.conjAct g a * n⁻¹) = g' * (z⁻¹ * S.inl a * z) * g'⁻¹ := by
-          rw [map_mul, map_mul, map_inv, hn, inl_conjAct_comm]
-          simp only [mul_inv_rev, inv_inv, mul_assoc, inv_mul_cancel_left]
-      _ = S.inl (S.conjAct g' a) := by rw [hza, inl_conjAct_comm]
+    rw [map_mul, map_mul, map_inv, inl_conjAct_comm, inl_conjAct_comm]
+    have hza := Subgroup.mem_centralizer_singleton_iff_mul_mul_inv_eq.mp hz
+    conv_lhs => rw [← hza]
+    simp only [mul_inv_rev, mul_assoc]
 
 /-- The class of `g a g⁻¹` in `N` lies over the class of `a` in `E`. -/
 theorem map_inl_mk_conjAct (a : N) (g : E) :
