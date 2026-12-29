@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import TauCeti.Algebra.Bialgebra.GeometricallyReductive
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.GeometricallyReductive.Basic
-import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Graded
+import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Grading.Equivariant
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Noetherian
 import TauCeti.RingTheory.FiniteType.AlgHom
@@ -131,7 +131,7 @@ private theorem finiteType_coinvariants_of_forall_quotient (𝒜 : ℕ → Submo
   let : Ring H := Algebra.semiringToRing k
   let := Subalgebra.gradedAlgebra (isHomogeneous_coinvariants h𝒜)
   -- It suffices that the irrelevant ideal of the invariants is finitely generated.
-  refine TauCeti.GradedAlgebra.finiteType_of_fg_irrelevant ((coinvariants k H A).grading 𝒜)
+  refine TauCeti.GradedAlgebra.finiteType_of_fg_irrelevant_of_mem_bot ((coinvariants k H A).grading 𝒜)
     (fun x hx ↦ ?_) ?_
   · obtain ⟨c, hc⟩ := Algebra.mem_bot.1 (h0 x ((Subalgebra.mem_grading_iff _ 𝒜).1 hx))
     exact Algebra.mem_bot.2 ⟨c, Subtype.ext hc⟩
@@ -230,10 +230,7 @@ theorem finiteType_coinvariants [Algebra.FiniteType k A] :
     rw [← AlgHom.range_eq_top, _root_.eq_top_iff, ← hs, Algebra.adjoin_le_iff]
     exact fun a ha ↦ ⟨SymmetricAlgebra.ι k V ⟨a, hsV (Set.mem_insert_of_mem _ ha)⟩, by simp [φ]⟩
   let 𝒮 := SymmetricAlgebra.homogeneousSubmodule k V
-  have h𝒮 (i : ℕ) (x) (hx : x ∈ 𝒮 i) :
-      Comodule.coact (R := k) (C := H) x ∈ decomposeTensor 𝒮 H i := by
-    rw [symmetricAlgebra_coact, AlgHom.toLinearMap_apply]
-    exact Comodule.symmetricAlgebraCoact_mem_decomposeTensor hx
+  have h𝒮 (i : ℕ) (x) (hx : x ∈ 𝒮 i) := symmetricAlgebra_coact_mem_decomposeTensor (H := H) hx
   -- The graded case applies to the quotient of `Sym V` by the homogeneous core `J` of `ker φ`.
   let J := ((RingHom.ker (φ : SymmetricAlgebra k V →+* A)).homogeneousCore 𝒮).toIdeal
   have hJ (x) (hx : x ∈ J) := φ.coact_mem_map_includeLeft_homogeneousCore_ker hφ h𝒮 hx

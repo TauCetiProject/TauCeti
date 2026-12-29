@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import Mathlib.RingTheory.Adjoin.Tower
 import Mathlib.RingTheory.FiniteStability
 import Mathlib.RingTheory.TensorProduct.IncludeLeftSubRight
+import TauCeti.RingTheory.Finiteness.Range
 
 /-!
 # Algebra homomorphisms and finite-type algebras
@@ -93,8 +94,7 @@ algebra of finite type over a Noetherian base ring is of finite type. -/
 theorem AlgHom.finiteType_range_of_isIntegral {k A B : Type*} [CommRing k] [IsNoetherianRing k]
     [CommRing A] [Algebra k A] [CommRing B] [Algebra k B] [Algebra.FiniteType k B] (f : A →ₐ[k] B)
     (hf : f.toRingHom.IsIntegral) : Algebra.FiniteType k f.range := by
-  have : Module.Finite f.range B := RingHom.finite_algebraMap.1 <|
-    RingHom.Finite.of_comp_finite (f := f.rangeRestrict.toRingHom) (f.finite_of_isIntegral hf)
+  have : Module.Finite f.range B := f.finite_iff_finite_range.1 (f.finite_of_isIntegral hf)
   exact ⟨fg_of_fg_of_fg k f.range B Algebra.FiniteType.out Module.Finite.fg_top
     Subtype.val_injective⟩
 

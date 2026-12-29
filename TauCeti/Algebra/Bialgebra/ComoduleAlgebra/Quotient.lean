@@ -175,8 +175,15 @@ theorem map_mem_coinvariants_iff_mul_mem_coinvariants {C : Type*} [Semiring C] [
     rw [(Module.Flat.rTensor_exact H (LinearMap.exact_subtype_ker_map _)).linearMap_ker_eq,
       (Module.Flat.rTensor_exact H (LinearMap.exact_subtype_ker_map _)).linearMap_ker_eq, h]
   have key := SetLike.ext_iff.1 hH (Comodule.coact (R := R) (C := H) a - a ⊗ₜ[R] 1)
-  simp only [LinearMap.mem_ker, map_sub, sub_eq_zero, LinearMap.rTensor_tmul] at key
-  simpa [m, hq, Algebra.TensorProduct.map_apply_eq_map, LinearMap.rTensor_def, coact_mul] using key
+  -- They send `coact a` to `coact (q a)` and to `coact (a * f)`, since both maps are equivariant.
+  have hqa : q.toLinearMap.rTensor H (Comodule.coact a) = Comodule.coact (q a) := by
+    rw [hq, Algebra.TensorProduct.map_apply_eq_map, AlgHom.toLinearMap_id, LinearMap.rTensor_def]
+  have hma : m.toLinearMap.rTensor H (Comodule.coact a) = Comodule.coact (a * f) := by
+    rw [LinearMap.rTensor_def, m.map_coact_apply, mulRightHom_apply]
+  rw [LinearMap.mem_ker, LinearMap.mem_ker, map_sub, map_sub, sub_eq_zero, sub_eq_zero, hqa, hma,
+    LinearMap.rTensor_tmul, LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply,
+    Comodule.Hom.coe_toLinearMap, mulRightHom_apply] at key
+  rw [mem_coinvariants, mem_coinvariants, key]
 
 end Kernel
 

@@ -21,7 +21,7 @@ sends `𝒜 i` into the image of `𝒜 i ⊗ H` in `A ⊗ H`, which is `DirectSu
 For the coordinate ring of an affine scheme with an action of an affine group, a grading by an
 abelian group is an action of a diagonalizable group that commutes with the given action. The
 example to keep in mind is the symmetric algebra of a comodule, with its grading by `ℕ`
-(`TauCeti.Comodule.symmetricAlgebraCoact_mem_decomposeTensor`).
+(`TauCeti.ComoduleAlgebra.symmetricAlgebra_coact_mem_decomposeTensor`).
 
 The homogeneous components of an invariant of `A` are then invariant, and the coaction of the
 quotient of `A` by a homogeneous stable ideal preserves the induced grading. For an equivariant

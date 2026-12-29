@@ -9,6 +9,7 @@ public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.RingTheory.Adjoin.Basic
 public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Maps
+import TauCeti.RingTheory.GradedAlgebra.Basic
 import TauCeti.RingTheory.GradedAlgebra.Generators
 
 /-!
@@ -43,8 +44,10 @@ element of degree `n > 0` is a combination of products of generators, none of th
   subalgebra containing the degree-zero part and such generators is everything.
 * `TauCeti.GradedAlgebra.adjoin_eq_top_of_irrelevant_le_of_mem_bot`: when the degree-zero part
   consists of scalars, such generators generate the graded algebra as an `R`-algebra.
-* `TauCeti.GradedAlgebra.finiteType_of_fg_irrelevant`: in that case, the graded algebra is finitely
-  generated if its irrelevant ideal is.
+* `TauCeti.GradedAlgebra.finiteType_of_fg_irrelevant` and
+  `TauCeti.GradedAlgebra.finiteType_of_fg_irrelevant_of_mem_bot`: if the irrelevant ideal is finitely
+  generated, the graded semiring is of finite type over its degree-zero part, and so over `R` when
+  the degree-zero part consists of scalars.
 * `TauCeti.GradedAlgebra.surjective_aeval_of_irrelevant_le`: in that case, evaluation of
   polynomials at such a family of generators is surjective.
 * `TauCeti.GradedAlgebra.irrelevant_le_span_range`: the irrelevant ideal is contained in the ideal
@@ -110,6 +113,18 @@ theorem adjoin_eq_top_of_irrelevant_le {s : Set A} (hs : ∀ x ∈ s, ∃ i, 0 <
   refine top_unique fun x _ ↦ ?_
   rw [← sum_support_decompose 𝒜 x]
   exact S.sum_mem fun n _ ↦ key n _ (SetLike.coe_mem _)
+
+/-- If the irrelevant ideal of an `ℕ`-graded commutative semiring is finitely generated, then the
+semiring is of finite type over its degree-zero part. -/
+theorem finiteType_of_fg_irrelevant (h : (HomogeneousIdeal.irrelevant 𝒜).toIdeal.FG) :
+    Algebra.FiniteType (𝒜 0) A := by
+  rw [HomogeneousIdeal.irrelevant_eq_span] at h
+  -- Finitely many homogeneous elements of positive degree generate the irrelevant ideal.
+  obtain ⟨t, ht, hspan⟩ := (Submodule.fg_span_iff_fg_span_finset_subset _).1 h
+  refine ⟨⟨t, adjoin_eq_top_of_irrelevant_le 𝒜 (fun x hx ↦ ?_) ?_⟩⟩
+  · simpa using ht hx
+  · rw [HomogeneousIdeal.irrelevant_eq_span]
+    exact le_sup_of_le_left hspan.le
 
 end GradedRing
 
@@ -177,15 +192,13 @@ theorem adjoin_eq_top_of_irrelevant_le_of_mem_bot (h𝒜 : ∀ x ∈ 𝒜 0, x �
 
 /-- If the degree-zero part of `A` consists of scalars and the irrelevant ideal of `A` is finitely
 generated, then `A` is a finitely generated `R`-algebra. -/
-theorem finiteType_of_fg_irrelevant (h𝒜 : ∀ x ∈ 𝒜 0, x ∈ (⊥ : Subalgebra R A))
+theorem finiteType_of_fg_irrelevant_of_mem_bot (h𝒜 : ∀ x ∈ 𝒜 0, x ∈ (⊥ : Subalgebra R A))
     (h : (irrelevant 𝒜).toIdeal.FG) : Algebra.FiniteType R A := by
-  rw [irrelevant_eq_span] at h
-  -- Finitely many homogeneous elements of positive degree generate the irrelevant ideal.
-  obtain ⟨t, ht, hspan⟩ := (Submodule.fg_span_iff_fg_span_finset_subset _).1 h
-  refine ⟨⟨t, adjoin_eq_top_of_irrelevant_le_of_mem_bot 𝒜 h𝒜 (fun x hx ↦ ?_) ?_⟩⟩
-  · simpa using ht hx
-  · rw [irrelevant_eq_span]
-    exact le_sup_of_le_left hspan.le
+  have := finiteType_of_fg_irrelevant 𝒜 h
+  have : Algebra.FiniteType R (𝒜 0) := .of_surjective (Algebra.ofId R (𝒜 0)) fun x ↦ by
+    obtain ⟨r, hr⟩ := Algebra.mem_bot.1 (h𝒜 x x.property)
+    exact ⟨r, Subtype.ext hr⟩
+  exact .trans (S := 𝒜 0) this inferInstance
 
 /-- If the degree-zero part of `A` consists of scalars, evaluation of polynomials at a family of
 homogeneous elements of positive degree which generate the irrelevant ideal modulo its square is
