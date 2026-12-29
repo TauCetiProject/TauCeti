@@ -306,6 +306,22 @@ theorem capacity_pos (hN : N.graph.Preconnected) (hAB : Disjoint A B) (hA : A.No
   let ⟨b, hb⟩ := hB
   capacity_pos_of_reachable hAB ha hb (hN a b)
 
+/-- If every component meets `B`, the weight-scaled Green entry is the probability of reaching
+the visited vertex before the boundary divided by the probability of escaping from it before
+returning. -/
+theorem dirichletGreen_mul_weight [DecidableEq V] (hB : ∀ v, ∃ b ∈ B, N.graph.Reachable v b)
+    (x y : {x // x ∉ B}) :
+    N.dirichletGreen B x y * N.weight y =
+      N.hitBefore {(y : V)} B x / N.escapeProb {(y : V)} B y := by
+  -- `g_B x y = P_x(τ_y < τ_B) / cap({y}, B)`, and `cap({y}, B) = c y * P_y(τ_B < τ_y⁺)`.
+  obtain ⟨b, hb, hyb⟩ := hB y
+  have hcap := capacity_pos_of_reachable (disjoint_singleton_left.2 y.property)
+    (mem_singleton_self (y : V)) hb hyb
+  rw [capacity_singleton_left] at hcap
+  rw [dirichletGreen_apply_comm, dirichletGreen_apply hB, capacity_singleton_left]
+  rw [div_mul_eq_mul_div, mul_comm (N.weight y),
+    mul_div_mul_right _ _ (left_ne_zero_of_mul hcap.ne')]
+
 /-! ### The renewal bound -/
 
 /-- On the component of `y ∉ A ∪ B`, for every `C ⊆ A ∪ B`,

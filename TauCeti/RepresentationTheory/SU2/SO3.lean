@@ -18,8 +18,10 @@ to a product of rotations about the third, second and third axes. In fixed coord
 all three angles acquire minus signs. The image of the north pole records this sign
 convention for applications to spherical harmonics. In spherical coordinates,
 `TauCeti.SU2.orbitPoint_euler` gives `orbitPoint (euler α β γ) = spherePoint β (π - α)`.
-By `TauCeti.SU2.norm_orbitPoint` and `TauCeti.SU2.exists_orbitPoint_eq`, the orbit of
-the north pole under `toSO3` is the entire unit sphere.
+By `TauCeti.SU2.range_orbitPoint`, the orbit of the north pole under `toSO3` is the entire
+unit sphere, and by `TauCeti.SU2.orbitPoint_eq_orbitPoint_iff` two elements of SU(2) have the
+same orbit point exactly when they differ by an element of the maximal torus `T` on the right,
+so the orbit map identifies `SU(2)/T` with the unit sphere.
 
 Every rotation has such a decomposition. Passing from SU(2) to SO(3) shortens the
 range of the last angle from a full spinor period of `4π` to `2π`. We include the
@@ -102,6 +104,17 @@ theorem orbitPoint_mul_of_mem_torus (g : SU2) {t : SU2} (ht : t ∈ torus) :
     orbitPoint (g * t) = orbitPoint g := by
   rw [orbitPoint_mul, orbitPoint_def t, toSO3_mulVec_single_two_eq_self_iff.mpr ht, orbitPoint_def]
 
+/-- Two elements of SU(2) move the north pole to the same point exactly when they differ by an
+element of the maximal torus on the right: the orbit of the north pole is `SU(2)/T`. -/
+theorem orbitPoint_eq_orbitPoint_iff {g h : SU2} :
+    orbitPoint g = orbitPoint h ↔ g⁻¹ * h ∈ torus := by
+  refine ⟨fun e ↦ ?_, fun hT ↦ ?_⟩
+  · have h1 : orbitPoint (g⁻¹ * h) = orbitPoint 1 := by
+      rw [orbitPoint_mul, ← e, ← orbitPoint_mul, inv_mul_cancel]
+    rw [orbitPoint_one, orbitPoint_def] at h1
+    exact toSO3_mulVec_single_two_eq_self_iff.mp (WithLp.toLp_injective 2 h1)
+  · rw [← orbitPoint_mul_of_mem_torus g hT, mul_inv_cancel_left]
+
 /-- Right multiplication by a torus exponential preserves the image of the north pole. -/
 @[simp] theorem orbitPoint_mul_torusExp (g : SU2) (t : ℝ) :
     orbitPoint (g * torusExp t) = orbitPoint g :=
@@ -125,6 +138,12 @@ theorem exists_orbitPoint_eq {x : EuclideanSpace ℝ (Fin 3)} (hx : ‖x‖ = 1)
     ∃ g : SU2, orbitPoint g = x := by
   obtain ⟨θ, -, φ, rfl⟩ := exists_spherePoint_eq hx
   exact ⟨euler (π - φ) θ 0, by rw [orbitPoint_euler, sub_sub_cancel]⟩
+
+/-- **The orbit of the north pole is the unit sphere.** -/
+theorem range_orbitPoint : range orbitPoint = Metric.sphere 0 1 := by
+  ext x
+  rw [mem_sphere_zero_iff_norm]
+  exact ⟨by rintro ⟨g, rfl⟩; exact norm_orbitPoint g, exists_orbitPoint_eq⟩
 
 end SU2
 

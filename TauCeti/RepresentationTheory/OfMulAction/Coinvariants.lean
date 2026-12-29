@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Coinvariants
 public import TauCeti.RepresentationTheory.IsPermutation
 import TauCeti.Algebra.MonoidAlgebra.Basic
+import TauCeti.Algebra.MonoidAlgebra.Basis
 import TauCeti.Algebra.MonoidAlgebra.MapDomain
 
 /-!
@@ -21,6 +22,8 @@ for the sign action of `ℤ/2` on `ℤ`, the coinvariants are `ℤ/2`.
 ## Main definitions
 
 * `Representation.ofMulActionCoinvariantsEquiv`: the isomorphism `k[X]_G ≃ k[X/G]`.
+* `Representation.ofMulActionCoinvariantsLift`: the linear map out of `k[X]_G` determined by a
+  function on `X` which is constant on the orbits.
 
 ## Main results
 
@@ -62,6 +65,27 @@ theorem ofMulActionCoinvariantsEquiv_symm_single (x : X) (r : k) :
     (ofMulActionCoinvariantsEquiv k G X).symm (single (Quotient.mk (orbitRel G X) x) r) =
       Coinvariants.mk _ (single x r) := by
   rw [LinearEquiv.symm_apply_eq, ofMulActionCoinvariantsEquiv_mk, mapDomainLinearMap_single]
+
+section Lift
+
+variable {k G X M : Type*} [CommRing k] [Monoid G] [MulAction G X] [AddCommGroup M] [Module k M]
+
+/-- The linear map out of the coinvariants of `k[X]` determined by a function on `X` which is
+constant on the orbits of `G`. -/
+noncomputable def ofMulActionCoinvariantsLift (f : X → M) (hf : ∀ (g : G) x, f (g • x) = f x) :
+    Coinvariants (ofMulAction k G X) →ₗ[k] M :=
+  Coinvariants.lift _ ((MonoidAlgebra.basis X k).constr k f) fun g ↦
+    (MonoidAlgebra.basis X k).ext fun x ↦ by simp [hf]
+
+/-- The map `Representation.ofMulActionCoinvariantsLift f hf` sends the class of `r x` to
+`r • f x`. -/
+@[simp]
+theorem ofMulActionCoinvariantsLift_mk_single (f : X → M) (hf : ∀ (g : G) x, f (g • x) = f x)
+    (x : X) (r : k) :
+    ofMulActionCoinvariantsLift f hf (Coinvariants.mk _ (single x r)) = r • f x := by
+  simp [ofMulActionCoinvariantsLift]
+
+end Lift
 
 /-- The coinvariants of `k[X]` are torsion-free if the coefficients are. -/
 instance [IsAddTorsionFree k] : IsAddTorsionFree (Coinvariants (ofMulAction k G X)) :=

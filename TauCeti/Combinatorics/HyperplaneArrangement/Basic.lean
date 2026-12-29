@@ -36,6 +36,7 @@ other indices, with the same equations; its flats are flats of `A`
 * `TauCeti.Arrangement`: a hyperplane arrangement, with `TauCeti.Arrangement.hyperplane` and
   `TauCeti.Arrangement.flat`.
 * `TauCeti.Arrangement.delete`: the deletion of one hyperplane.
+* `TauCeti.Arrangement.complement`: the set of points on no hyperplane.
 * `TauCeti.Arrangement.IntersectionPoset`: the intersection poset, with its least element
   `TauCeti.Arrangement.IntersectionPoset.space`, which is `⊥` for its `OrderBot` instance.
 * `TauCeti.Arrangement.charPoly`: the characteristic polynomial.
@@ -168,6 +169,32 @@ theorem hyperplane_ne_univ (i : ι) : A.hyperplane i ≠ Set.univ := by
   have hx (x : d → K) : A.normal i ⬝ᵥ x = A.offset i := mem_hyperplane.1 (h ▸ Set.mem_univ x)
   have h₀ : A.offset i = 0 := by simpa using (hx 0).symm
   exact A.normal_ne_zero i (dotProduct_eq_zero _ fun x ↦ (hx x).trans h₀)
+
+/-- The complement of the arrangement: the points that lie on none of its hyperplanes. -/
+def complement : Set (d → K) :=
+  {x | ∀ i, x ∉ A.hyperplane i}
+
+variable {A} in
+@[simp]
+theorem mem_complement {x : d → K} : x ∈ A.complement ↔ ∀ i, A.normal i ⬝ᵥ x ≠ A.offset i :=
+  Iff.rfl
+
+/-- The complement of the arrangement is the complement of the union of its hyperplanes. -/
+theorem complement_eq_compl_iUnion : A.complement = (⋃ i, A.hyperplane i)ᶜ := by
+  ext x
+  simp
+
+/-- The complement of `A` consists of the points of the complement of the deletion `A ∖ i₀` that do
+not lie on the hyperplane indexed by `i₀`. -/
+theorem complement_eq_complement_delete_inter (i₀ : ι) :
+    A.complement = (A.delete i₀).complement ∩ (A.hyperplane i₀)ᶜ := by
+  ext x
+  simp only [mem_complement, delete_normal, delete_offset, Subtype.forall, Set.mem_inter_iff,
+    Set.mem_compl_iff, mem_hyperplane]
+  exact ⟨fun h ↦ ⟨fun i _ ↦ h i, h i₀⟩, fun h i ↦ by
+    by_cases hi : i = i₀
+    · exact hi ▸ h.2
+    · exact h.1 i hi⟩
 
 /-- The intersection poset `L(A)`: the nonempty flats of `A`, ordered by reverse inclusion, so that
 the whole space is its least element. -/

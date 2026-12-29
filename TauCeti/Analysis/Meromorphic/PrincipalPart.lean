@@ -193,16 +193,12 @@ theorem inv_pow_sub_mul_eq_eval_inv_sub_add (h : 𝕜 → 𝕜) (N : ℕ) {z : �
     ((z - a) ^ N)⁻¹ * h z =
       (∑ j ∈ Finset.range N, C ((swap dslope a)^[j] h a) * X ^ (N - j)).eval (z - a)⁻¹ +
         (swap dslope a)^[N] h z := by
-  have hz' : z - a ≠ 0 := sub_ne_zero.2 hz
-  conv_lhs => rw [← sum_add_pow_sub_smul_iterate_dslope h a z N]
-  rw [mul_add, Finset.mul_sum, smul_eq_mul, inv_mul_cancel_left₀ (pow_ne_zero N hz'),
-    eval_finsetSum]
-  congr 1
-  refine Finset.sum_congr rfl fun j hj ↦ ?_
-  have hjN : (z - a) ^ N = (z - a) ^ j * (z - a) ^ (N - j) := by
-    rw [← pow_add, Nat.add_sub_cancel' (Finset.mem_range.1 hj).le]
-  rw [eval_mul, eval_C, eval_pow, eval_X, smul_eq_mul, hjN, inv_pow]
-  field_simp
+  rw [← smul_eq_mul, inv_pow_sub_smul_eq_iterate_dslope_add_sum h hz N, add_comm, eval_finsetSum,
+    ← Finset.sum_range_reflect]
+  refine congrArg (· + _) (Finset.sum_congr rfl fun j hj ↦ ?_)
+  have hj := Finset.mem_range.1 hj
+  rw [show N - 1 - j + 1 = N - j by omega, show N - 1 - (N - 1 - j) = j by omega, eval_mul, eval_C,
+    eval_pow, eval_X, inv_pow, smul_eq_mul, mul_comm]
 
 namespace meromorphicGerms
 

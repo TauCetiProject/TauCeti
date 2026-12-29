@@ -30,7 +30,7 @@ and in particular flat for the universal derivation of `A` over `R`, with covari
   `∇_D(a ⊗ n) = D a ⊗ n`.
 * `TauCeti.ModuleConnection.isFlat_canonical`: the canonical connection is flat.
 
-The universal property `TauCeti.ModuleConnection.existsUnique_horizontal_canonical_iff`
+The universal property `TauCeti.ModuleConnection.existsUnique_isHorizontal_canonical_iff`
 characterizes maps out of this connection by their values on the original module.
 
 ## References
@@ -84,7 +84,7 @@ variable {d} in
 /-- A map on the original module extends uniquely to a horizontal map from the canonical
 connection exactly when its values are horizontal. This is the extension property used
 in Cartier descent. -/
-theorem existsUnique_horizontal_canonical_iff {M : Type*} [AddCommMonoid M] [Module A M]
+theorem existsUnique_isHorizontal_canonical_iff {M : Type*} [AddCommMonoid M] [Module A M]
     [Module K M] [IsScalarTower K A M] (c : ModuleConnection d M)
     (hd : ∀ k : K, d (algebraMap K A k) = 0) (f : N →ₗ[K] M) :
     (∃! g : A ⊗[K] N →ₗ[A] M, (canonical d hd N).IsHorizontal c g ∧
