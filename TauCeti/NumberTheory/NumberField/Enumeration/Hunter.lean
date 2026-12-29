@@ -308,11 +308,9 @@ private theorem det_gram_starProjection_spanT2 {b : Basis (Fin (finrank ℚ F)) 
   have hfam : (fun i ↦ t2Vector K (e i : K)) =
       Sum.elim u fun j ↦ t2Vector K (e (.inr j) : K) := by
     funext i
-    -- `𝓞 F → 𝓞 K` is the restriction of `F → K`, so both goals hold by definition.
     rcases i with i | j
-    · simp only [u, Sum.elim_inl, he]
-      rfl
-    · rfl
+    · simp [u, he, ← IsScalarTower.algebraMap_apply]
+    · rw [Sum.elim_inr]
   have hdet := det_gram_t2Vector e
   rw [hfam, det_gram_sumElim_eq_mul_det_gram_starProjection _ _ hspan, hgu, det_smul,
     Fintype.card_fin, det_gram_t2Vector b] at hdet
@@ -439,7 +437,7 @@ theorem hunter {Γ : ℝ} (hΓ : ∀ A : Matrix (Fin (finrank ℚ K - 1)) (Fin (
     rw [one_div_mul_eq_div] at hsum
     exact hsum
   · -- Replace `θ` by `-θ`: this negates the trace and leaves `T₂` unchanged.
-    have hneg : ((-θ : 𝓞 K) : K) = -(θ : K) := rfl
+    have hneg : ((-θ : 𝓞 K) : K) = -(θ : K) := map_neg (algebraMap (𝓞 K) K) θ
     refine ⟨-θ, fun ⟨q, hq⟩ ↦ hθ ⟨-q, by rw [map_neg, hq, hneg, neg_neg]⟩, ?_, ?_, ?_⟩
     · rw [hneg, map_neg]
       linarith
