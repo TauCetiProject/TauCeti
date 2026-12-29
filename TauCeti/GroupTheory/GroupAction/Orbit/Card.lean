@@ -17,6 +17,8 @@ public import Mathlib.GroupTheory.Index
 public import Mathlib.Order.Filter.TendstoCofinite
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Algebra.Group.Pointwise.Set.Card
+import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.Data.ZMod.QuotientGroup
 import Mathlib.SetTheory.Cardinal.NatCard
 import TauCeti.Data.Multiset.Fintype
@@ -70,6 +72,11 @@ passes from a subgroup to any subgroup relative to which it has finite index.
   `MulAction.finite_orbit_subgroup_iff_of_le` and
   `MulAction.finite_orbit_subgroup_iff_of_finiteIndex` the resulting equivalences.
 * `MulAction.finiteIndex_stabilizer`: the stabilizer of a point with finite orbit has finite index.
+
+* `MulAction.ncard_orbit_stabilizer_comm`: in a transitive action on a finite set, the orbit of `y`
+  under the stabilizer of `x` is as long as the orbit of `x` under the stabilizer of `y`, with
+  `MulAction.ncard_setOf_exists_smul_eq_and_smul_eq` the version counting the first coordinates of
+  the pairs in the orbit of `(x, y)` with a given second coordinate.
 
 * `MulAction.orbitRel.Quotient.card_orbit_ne_zero`: a finite orbit has nonzero natural cardinality.
 * `MulAction.orbitRel.Quotient.card_filter_quotient_mk`: the fiber of the orbit quotient
@@ -292,6 +299,61 @@ instance finiteIndex_stabilizer (x : X) [Finite (orbit G x)] :
   (finite_orbit_iff_finiteIndex_stabilizer x).mp (Set.toFinite _)
 
 end OrbitFiniteness
+
+section PairedOrbits
+
+variable {G X : Type*} [Group G] [MulAction G X] [Finite X] [IsPretransitive G X]
+
+/-- **Paired suborbits have the same length.** If `G` acts transitively on a finite set, the orbit
+of `y` under the stabilizer of `x` has as many points as the orbit of `x` under the stabilizer
+of `y`. -/
+@[to_additive /-- **Paired suborbits have the same length.** If an additive group `G` acts
+transitively on a finite set, the orbit of `y` under the stabilizer of `x` has as many points as the
+orbit of `x` under the stabilizer of `y`. -/]
+theorem ncard_orbit_stabilizer_comm (x y : X) :
+    (orbit (stabilizer G x) y).ncard = (orbit (stabilizer G y) x).ncard := by
+  classical
+  have := Fintype.ofFinite X
+  -- Both count, divided by the number of points, the pairs in the orbit of `(x, y)`.
+  have h := Finset.card_mul_eq_card_mul (s := Finset.univ) (t := Finset.univ)
+    (fun a b : X ↦ ∃ g : G, g • x = a ∧ g • y = b)
+    (m := (orbit (stabilizer G x) y).ncard) (n := (orbit (stabilizer G y) x).ncard)
+    (fun a _ ↦ ?_) fun b _ ↦ ?_
+  · exact Nat.eq_of_mul_eq_mul_left (Fintype.card_pos_iff.2 ⟨x⟩) h
+  · obtain ⟨g, rfl⟩ := exists_smul_eq G x a
+    rw [← Set.ncard_smul_set g, ← Set.ncard_coe_finset]
+    congr 1
+    ext b
+    obtain ⟨c, rfl⟩ := MulAction.surjective g b
+    simp only [Finset.coe_bipartiteAbove, Finset.mem_univ, true_and, Set.mem_ofPred_eq,
+      exists_smul_eq_smul_and_smul_eq_smul, Set.smul_mem_smul_set_iff]
+    exact ⟨fun ⟨k, hk, hc⟩ ↦ ⟨⟨k, hk⟩, hc⟩, fun ⟨k, hc⟩ ↦ ⟨k, k.property, hc⟩⟩
+  · obtain ⟨g, rfl⟩ := exists_smul_eq G y b
+    rw [← Set.ncard_smul_set g, ← Set.ncard_coe_finset]
+    congr 1
+    ext a
+    obtain ⟨c, rfl⟩ := MulAction.surjective g a
+    simp only [Finset.coe_bipartiteBelow, Finset.mem_univ, true_and, Set.mem_ofPred_eq,
+      exists_smul_eq_smul_and_smul_eq_smul, Set.smul_mem_smul_set_iff]
+    exact ⟨fun ⟨k, hc, hk⟩ ↦ ⟨⟨k, hk⟩, hc⟩, fun ⟨k, hc⟩ ↦ ⟨k, hc, k.property⟩⟩
+
+/-- In a transitive action on a finite set, the points `a` for which `(a, b)` lies in the orbit of
+the pair `(x, y)` are as many as the points of the orbit of `y` under the stabilizer of `x`,
+whatever the point `b`. -/
+@[to_additive /-- In a transitive additive action on a finite set, the points `a` for which `(a, b)`
+lies in the orbit of the pair `(x, y)` are as many as the points of the orbit of `y` under the
+stabilizer of `x`, whatever the point `b`. -/]
+theorem ncard_setOf_exists_smul_eq_and_smul_eq (x y b : X) :
+    {a | ∃ g : G, g • x = a ∧ g • y = b}.ncard = (orbit (stabilizer G x) y).ncard := by
+  obtain ⟨g, rfl⟩ := exists_smul_eq G y b
+  rw [ncard_orbit_stabilizer_comm, ← Set.ncard_smul_set g (orbit _ x)]
+  congr 1
+  ext a
+  obtain ⟨c, rfl⟩ := MulAction.surjective g a
+  rw [Set.mem_ofPred_eq, exists_smul_eq_smul_and_smul_eq_smul, Set.smul_mem_smul_set_iff]
+  exact ⟨fun ⟨k, hc, hk⟩ ↦ ⟨⟨k, hk⟩, hc⟩, fun ⟨k, hc⟩ ↦ ⟨k, hc, k.property⟩⟩
+
+end PairedOrbits
 
 end MulAction
 
