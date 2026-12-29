@@ -72,6 +72,12 @@ noncomputable def evaluationFunctor :
   detTemperleyLiebFunctor (SpecialLinear.evaluationFunctorObjIso R)
     (SpecialLinear.evaluationFunctor_sendsSelfDuality R)
 
+/-- The evaluation functor is the lift `TauCeti.GeneralLinear.detTemperleyLiebFunctor` of the
+evaluation functor of `SL₂`. -/
+theorem evaluationFunctor_def :
+    evaluationFunctor R = detTemperleyLiebFunctor (SpecialLinear.evaluationFunctorObjIso R)
+      (SpecialLinear.evaluationFunctor_sendsSelfDuality R) := (rfl)
+
 -- `evaluationFunctor R` is `detTemperleyLiebFunctor _ _` by definition. The instances and the
 -- values below are those of `detTemperleyLiebFunctor`.
 
@@ -142,7 +148,7 @@ theorem evaluationFunctorObjMkIso_inv_comp_map_cup :
   detLiftDataMkIso_inv_comp_detTemperleyLiebFunctor_map_cup
     (SpecialLinear.evaluationFunctorObjIso R) (SpecialLinear.evaluationFunctor_sendsSelfDuality R)
 
-/-- **The value of a closed circle is `-2`**, in every degree. -/
+/-- **The value of a closed circle is `-2`**, for every determinant exponent `a`. -/
 @[reassoc (attr := simp)]
 theorem evaluationFunctor_map_cup_comp_map_cap (a : ℤ) :
     (evaluationFunctor R).map (TLDetCat.cup a) ≫ (evaluationFunctor R).map (TLDetCat.cap a) =
