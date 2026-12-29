@@ -59,18 +59,24 @@ theorem det_mapQ_of_isCompl {p q : Submodule R M} (hpq : IsCompl p q) (f : M →
 
 /-- An invertible endomorphism induces invertible maps on a stable submodule and its
 quotient whenever the quotient is finitely generated. -/
-theorem _root_.Submodule.isUnit_restrict_and_mapQ (p : Submodule R M) [Module.Finite R (M ⧸ p)]
+theorem _root_.Submodule.isUnit_restrict_and_mapQ {R M : Type*} [Ring R] [OrzechProperty R]
+    [AddCommGroup M] [Module R M] (p : Submodule R M) [Module.Finite R (M ⧸ p)]
     {f : M →ₗ[R] M} (hp : p ≤ p.comap f) (hf : IsUnit f) :
     IsUnit (f.restrict hp) ∧ IsUnit (p.mapQ p f hp) := by
   rw [Module.End.isUnit_iff] at hf ⊢
   have hq := OrzechProperty.bijective_of_surjective_endomorphism _
     (p.mapQ_surjective p f hp hf.surjective)
-  refine ⟨⟨fun _ _ h => Subtype.ext (hf.injective (congrArg Subtype.val h)), ?_⟩,
-    (Module.End.isUnit_iff _).mpr hq⟩
+  refine ⟨⟨?_, ?_⟩, (Module.End.isUnit_iff _).mpr hq⟩
+  · intro x y h
+    apply Subtype.ext
+    apply hf.injective
+    simpa only [LinearMap.coe_restrict_apply] using congrArg Subtype.val h
   intro y
   obtain ⟨x, hx⟩ := hf.surjective y
   have hpre := (p.mapQ_injective_iff p f hp).mp hq.injective
-  exact ⟨⟨x, hpre (show f x ∈ p from hx.symm ▸ y.property)⟩, Subtype.ext hx⟩
+  have hxp : x ∈ p := hpre (by rw [Submodule.mem_comap, hx]; exact y.property)
+  refine ⟨⟨x, hxp⟩, Subtype.ext ?_⟩
+  simpa only [LinearMap.coe_restrict_apply, Submodule.coe_mk] using hx
 
 section Exact
 
