@@ -13,10 +13,12 @@ public import TauCeti.RepresentationTheory.Langlands.FrobeniusSatake
 
 For the degree-one constituents in Mok, §2.3, (2.3.6), evaluate each Hecke character
 at the prime idele class and multiply by the weights of its twist string. When all the
-characters have finite order, the resulting
-spectra at almost all places recover the parameter, with multiplicities.
+characters have finite order, the resulting spectra at almost all places recover
+the parameter, with multiplicities.
 
-A pair `(μ, n)` denotes the block of dimension `n + 1` with unitary character `μ`.
+A pair `(μ, n)` denotes the block of dimension `n + 1` with Hecke character `μ`.
+The definition of `heckeSatake` allows arbitrary Hecke characters. In the recovery
+theorems, finite order ensures that each character is unitary.
 At a prime of norm `q` its twists have weights `(√q)^(n - 2j)` for `0 ≤ j ≤ n`.
 We use arithmetic Frobenius, so a uniformizer contributes the value of the Galois
 character on Frobenius itself. The comparison in `heckeSatake_map_ofArtin` transfers

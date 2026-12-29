@@ -105,9 +105,9 @@ theorem map_filter_characterSatake (g : G) {r : ℂ} (hr : r ≠ 0) (hu : ‖r�
   refine map_filter_evalIsobaricTwists hr hu ?_ k
   exact fun _ _ => Circle.norm_coe _
 
-/-- Equality of Satake classes at places covering the character quotient determines all
-blocks. Each element can use a different scale, so it suffices to have one unexceptional
-place above each element. -/
+/-- The spectra determine the multiset of character blocks, including multiplicities,
+if at each `g : G` they agree at some scale `r` with `r ≠ 0` and `‖r‖ ≠ 1`.
+The scale may depend on `g`. -/
 theorem eq_of_characterSatake_eq {s t : Multiset ((G →* Circle) × ℕ)}
     (h : ∀ g : G, ∃ r : ℂ, r ≠ 0 ∧ ‖r‖ ≠ 1 ∧ characterSatake g r s = characterSatake g r t) :
     s = t := by

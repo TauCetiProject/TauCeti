@@ -12,7 +12,10 @@ import Mathlib.Analysis.Normed.Ring.Finite
 /-!
 # Circle-valued homomorphisms from torsion monoids
 
-Every element of the image has finite order, hence complex norm one.
+For a torsion monoid `G`, each value of a homomorphism `G →* ℂˣ` has finite order
+and therefore norm one. `MonoidHom.restrictToCircle` uses this to give a circle-valued
+character. The multiplicative equivalence `MonoidHom.restrictToCircleMulEquiv` identifies
+these two character groups, in particular for the unit group of a finite ring.
 -/
 
 public noncomputable section
