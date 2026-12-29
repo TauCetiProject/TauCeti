@@ -40,6 +40,8 @@ The hypothesis on `k` is needed: if `k ≠ 0` has characteristic `p > 0`, then `
 
 * `TauCeti.normalizedHochschildChains.isIso_homologyMap_cyclicMap_ofId_polynomial`:
   `HC_n(k) → HC_n(k[X])` is an isomorphism for `n ≥ 1`.
+* `TauCeti.normalizedHochschildChains.homologyMap_cyclicMap_polynomial_eq_of_ne_zero`: in
+  degrees `n ≠ 0`, all homomorphisms `k[X] → A` induce the same map `HC_n(k[X]) → HC_n(A)`.
 * `TauCeti.normalizedHochschildChains.isZero_cyclic_homology_polynomial_of_odd`:
   `HC_n(k[X]) = 0` for odd `n`.
 
@@ -157,15 +159,28 @@ theorem isIso_homologyMap_cyclicMap_ofId_polynomial {i : ℤ} (hi : 1 ≤ i) :
     IsIso (HomologicalComplex.homologyMap
       (cyclicMap (mixedComplexMap (Algebra.ofId k k[X]))) i) := by
   have h : HomologicalComplex.homologyMap (cyclicMap (mixedComplexMap (Algebra.ofId k k[X]))) i ≫
-      HomologicalComplex.homologyMap (cyclicMap (mixedComplexMap (aeval (0 : k)))) i = 𝟙 _ := by
-    rw [← HomologicalComplex.homologyMap_comp, ← cyclicMap_comp, ← mixedComplexMap_comp,
-      Subsingleton.elim ((aeval (0 : k)).comp (Algebra.ofId k k[X])) (AlgHom.id k k),
-      mixedComplexMap_id, cyclicMap_id, HomologicalComplex.homologyMap_id]
+      HomologicalComplex.homologyMap (cyclicMap (mixedComplexMap (aeval (0 : k)))) i = 𝟙 _ :=
+    homologyMap_cyclicMap_ofId_comp_homologyMap_cyclicMap_eq_id _ i
   have : Mono (HomologicalComplex.homologyMap
       (cyclicMap (mixedComplexMap (Algebra.ofId k k[X]))) i) :=
     mono_of_mono_fac h
   have := epi_homologyMap_cyclicMap_ofId k (i - 1).toNat i (by omega)
   exact isIso_of_mono_of_epi _
+
+/-- If `k` contains `ℚ`, then in degrees `i ≠ 0` all homomorphisms from `k[X]` to an algebra induce
+the same map on cyclic homology: it is determined by its restriction to `k`. -/
+theorem homologyMap_cyclicMap_polynomial_eq_of_ne_zero {A : Type u} [Ring A] [Algebra k A]
+    (f g : k[X] →ₐ[k] A) {i : ℤ} (hi : i ≠ 0) :
+    HomologicalComplex.homologyMap (cyclicMap (mixedComplexMap f)) i =
+      HomologicalComplex.homologyMap (cyclicMap (mixedComplexMap g)) i := by
+  obtain hi | hi := hi.lt_or_gt
+  · exact (isZero_cyclic_homology_of_neg _ (fun _ ↦ isZero_mixedComplex_X_of_neg _ _) hi).eq_of_src
+      _ _
+  have := isIso_homologyMap_cyclicMap_ofId_polynomial k hi
+  rw [← cancel_epi (HomologicalComplex.homologyMap
+    (cyclicMap (mixedComplexMap (Algebra.ofId k k[X]))) i)]
+  rw [← homologyMap_cyclicMap_mixedComplexMap_comp, ← homologyMap_cyclicMap_mixedComplexMap_comp,
+    Subsingleton.elim (f.comp (Algebra.ofId k k[X])) (g.comp (Algebra.ofId k k[X]))]
 
 /-- If `k` contains `ℚ`, the cyclic homology of `k[X]` vanishes in odd degrees. -/
 theorem isZero_cyclic_homology_polynomial_of_odd {i : ℤ} (hi : Odd i) :
