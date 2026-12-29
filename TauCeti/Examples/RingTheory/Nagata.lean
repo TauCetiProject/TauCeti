@@ -10,6 +10,7 @@ import Mathlib.NumberTheory.Padics.PadicIntegers
 import Mathlib.RingTheory.DiscreteValuationRing.TFAE
 import Mathlib.RingTheory.Spectrum.Prime.Noetherian
 import TauCeti.FieldTheory.AlgebraicClosure
+import TauCeti.RingTheory.AdicCompletion.Principal
 import TauCeti.RingTheory.MvPowerSeries.Ideal.LocalOrder
 import TauCeti.RingTheory.Nagata
 import TauCeti.RingTheory.Nagata.CompleteLocal
@@ -78,10 +79,8 @@ example : FiniteDimensional ℚ (algebraicClosure ℚ (FractionRing (MvPolynomia
 -- Power series rings over a field, possibly imperfect, and over `ℤ_[p]` are Nagata, as complete
 -- Noetherian local rings, and so are their quotients.
 example (k : Type*) [Field k] : IsNagata (MvPowerSeries (Fin 2) k) :=
-  have : IsAdicComplete (IsLocalRing.maximalIdeal k) k := by
-    rw [IsLocalRing.maximalIdeal_eq_bot]
-    infer_instance
-  inferInstance
+  .of_isAdicComplete _
 example (p : ℕ) [Fact p.Prime] (I : Ideal (MvPowerSeries (Fin 2) ℤ_[p])) :
     IsNagata (MvPowerSeries (Fin 2) ℤ_[p] ⧸ I) :=
+  have := IsNagata.of_isAdicComplete (MvPowerSeries (Fin 2) ℤ_[p])
   inferInstance

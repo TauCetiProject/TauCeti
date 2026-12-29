@@ -9,7 +9,6 @@ public import TauCeti.RingTheory.Japanese
 public import TauCeti.RingTheory.MvPowerSeries.NonZeroDivisors
 
 import Mathlib.Analysis.Normed.Field.Ultra
-import Mathlib.Analysis.Normed.Field.WithAbs
 import TauCeti.Analysis.SpecificLimits.MonomialWeight
 import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Japanese
 

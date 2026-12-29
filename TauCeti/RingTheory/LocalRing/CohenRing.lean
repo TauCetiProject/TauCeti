@@ -12,8 +12,10 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 import Mathlib.Algebra.Algebra.ZMod
 import Mathlib.Algebra.CharP.Quotient
 import TauCeti.Algebra.CharP.LocalRing
+import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.DiscreteValuationRing
 import TauCeti.RingTheory.AdicCompletion.Finite
+import TauCeti.RingTheory.AdicCompletion.Pi
 import TauCeti.RingTheory.AdicCompletion.Principal
 import TauCeti.RingTheory.LocalRing.CoefficientField
 
@@ -89,18 +91,19 @@ private theorem IsCohenApprox.exists_section (hp : (p : R) ∈ maximalIdeal R) {
     intro x hx
     obtain ⟨y, rfl⟩ := mem_span_singleton.mp hx
     simpa using Or.inl ((residue_eq_zero_iff _).mpr hp)
+  have hg_mk (x : S) : g (Ideal.Quotient.mk I x) = residue R x := Ideal.Quotient.lift_mk ..
   have hg : Function.Surjective g := fun a ↦
     let ⟨x, hx, hxa⟩ := h.exists_residue_eq a
-    ⟨Ideal.Quotient.mk I ⟨x, hx⟩, hxa⟩
+    ⟨Ideal.Quotient.mk I ⟨x, hx⟩, (hg_mk _).trans hxa⟩
   have hker : IsNilpotent (RingHom.ker g) := by
     refine ⟨2, ?_⟩
     rw [Ideal.zero_eq_bot, sq (RingHom.ker g), eq_bot_iff, Ideal.mul_le]
     intro x hx y hy
     obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
     obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
+    rw [RingHom.mem_ker, hg_mk, residue_eq_zero_iff] at hx hy
     rw [← map_mul, mem_bot, Ideal.Quotient.eq_zero_iff_mem]
-    exact mem_span_singleton.mpr
-      (h.dvd_mul ((residue_eq_zero_iff _).mp hx) ((residue_eq_zero_iff _).mp hy))
+    exact mem_span_singleton.mpr (h.dvd_mul hx hy)
   have : CharP (ResidueField R) p := (charP_residueField_iff Fact.out).mpr hp
   have : CharP (S ⧸ I) p := CharP.quotient S p fun hu ↦ hp (by simpa using hu.map S.subtype)
   let : Algebra (ZMod p) (ResidueField R) := ZMod.algebra _ p
@@ -112,7 +115,7 @@ private theorem IsCohenApprox.exists_section (hp : (p : R) ∈ maximalIdeal R) {
   refine ⟨s.toRingHom, fun a x hx ↦ ?_⟩
   have hs : g (s a) = a :=
     Algebra.FormallySmooth.liftOfSurjective_apply (AlgHom.id _ _) g' hg hker a
-  exact (congrArg g hx).symm.trans hs
+  rw [← hg_mk, ← hx, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hs]
 
 /-- An approximation to a Cohen ring modulo `pⁿ⁺¹` contains one modulo `pⁿ⁺²`, with the same image
 in `R ⧸ pⁿ⁺¹ R`. -/
@@ -125,9 +128,10 @@ private theorem IsCohenApprox.exists_succ (hp : (p : R) ∈ maximalIdeal R) {n :
   -- `T` consists of the elements of `S` whose class modulo `p S` lies in the image of the section.
   let T : Subring R := (s.range.comap (Ideal.Quotient.mk I)).map S.subtype
   have mem_T {x : R} (hx : x ∈ S) : x ∈ T ↔ ∃ a, s a = Ideal.Quotient.mk I ⟨x, hx⟩ := by
-    change (⟨x, hx⟩ : S) ∈ T.comap S.subtype ↔ _
-    rw [Subring.comap_map_eq_self_of_injective S.subtype_injective]
-    rfl
+    have hxT : x ∈ T ↔ (⟨x, hx⟩ : S) ∈ T.comap S.subtype := by
+      rw [Subring.mem_comap, Subring.subtype_apply]
+    rw [hxT, Subring.comap_map_eq_self_of_injective S.subtype_injective, Subring.mem_comap,
+      RingHom.mem_range]
   have hTS : T ≤ S := by
     rintro _ ⟨y, -, rfl⟩
     exact y.property
@@ -262,20 +266,16 @@ private theorem isAdicComplete_iInf [IsAdicComplete (maximalIdeal R) R]
     (h : IsCohenTower p S) (hp : (p : R) ∈ maximalIdeal R) (hreg : IsRegular (p : R)) :
     IsAdicComplete (span {(p : (⨅ n, S n : Subring R))}) (⨅ n, S n : Subring R) := by
   have hcomp : IsAdicComplete (span {(p : R)}) R := .span_singleton_of_pow_mem (k := 1) (by simpa)
-  refine { haus' := fun x hx ↦ ?_, prec' := fun f hf ↦ ?_ }
-  · refine Subtype.ext (IsHausdorff.haus hcomp.toIsHausdorff (x : R) fun n ↦ ?_)
-    have h := hx n
-    rw [SModEq.zero, smul_eq_mul, Ideal.mul_top, span_singleton_pow, mem_span_singleton] at h ⊢
-    simpa using map_dvd (Subring.subtype _) h
-  · simp only [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top, span_singleton_pow,
-      mem_span_singleton] at hf ⊢
-    obtain ⟨L, hL⟩ := hcomp.toIsPrecomplete.prec (f := fun n ↦ (f n : R)) fun {m n} hmn ↦ by
-      rw [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top, span_singleton_pow, mem_span_singleton]
-      simpa using map_dvd (Subring.subtype _) (hf hmn)
-    simp only [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top, span_singleton_pow,
-      mem_span_singleton] at hL
-    exact ⟨⟨L, h.mem_iInf_of_forall_dvd_sub (fun n ↦ Subring.mem_iInf.mp (f n).property n) hL⟩,
-      fun n ↦ h.pow_dvd_of_pow_dvd_coe hp hreg n _ (hL n)⟩
+  refine { toIsHausdorff := ?_, prec' := fun f hf ↦ ?_ }
+  · exact IsHausdorff.span_singleton_iff_forall_pow_dvd.mpr fun x hx ↦ Subtype.ext <|
+      IsHausdorff.eq_zero_of_forall_pow_dvd (p : R) fun n ↦ by
+        simpa using map_dvd (Subring.subtype _) (hx n)
+  · simp only [sModEq_span_singleton_pow_iff] at hf ⊢
+    obtain ⟨L, hL⟩ := exists_forall_pow_dvd_sub (p : R) (fun n (_ : Unit) ↦ (f n : R)) fun n _ ↦ by
+      simpa using map_dvd (Subring.subtype _) (dvd_sub_comm.mp (hf n.le_succ))
+    have hL' (n : ℕ) : (p : R) ^ n ∣ f n - L () := dvd_sub_comm.mp (hL n ())
+    exact ⟨⟨L (), h.mem_iInf_of_forall_dvd_sub (fun n ↦ Subring.mem_iInf.mp (f n).property n) hL'⟩,
+      fun n ↦ h.pow_dvd_of_pow_dvd_coe hp hreg n _ (hL' n)⟩
 
 omit [Fact p.Prime] in
 /-- The intersection of the tower maps onto the residue field. -/
@@ -289,19 +289,17 @@ private theorem exists_residue_eq [IsAdicComplete (maximalIdeal R) R]
   let F (n : ℕ) : S n := Nat.rec ⟨x, hx⟩ (fun n y ↦ ⟨next n y y.property, hnext n y y.property⟩) n
   have hF (n : ℕ) : ∃ t : R, (F n).val = (F (n + 1)).val + (p : R) ^ (n + 1) * t :=
     ⟨r n _ (F n).property, hr n _ (F n).property⟩
-  have hcauchy : AdicCompletion.IsAdicCauchy (span {(p : R)}) R fun n ↦ (F n).val := by
-    rw [AdicCompletion.isAdicCauchy_iff]
-    intro n
+  obtain ⟨L, hL⟩ := exists_forall_pow_dvd_sub (p : R) (fun n (_ : Unit) ↦ (F n).val) fun n _ ↦ by
     obtain ⟨t, ht⟩ := hF n
-    rw [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top, span_singleton_pow, mem_span_singleton, ht]
-    exact ⟨p * t, by ring⟩
-  obtain ⟨L, hL⟩ := hcomp.toIsPrecomplete.prec hcauchy
-  simp only [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top, span_singleton_pow,
-    mem_span_singleton] at hL
-  refine ⟨⟨L, h.mem_iInf_of_forall_dvd_sub (fun n ↦ (F n).property) hL⟩, ?_⟩
-  obtain ⟨t, ht⟩ := hL 1
-  obtain ⟨u, hu⟩ : ∃ u, x = (F 1).val + (p : R) ^ (0 + 1) * u := hF 0
-  have hLx : L = x - p * (u + t) := by linear_combination -hu - ht
+    exact ⟨-(p * t), by rw [ht]; ring⟩
+  have hL' (n : ℕ) : (p : R) ^ n ∣ (F n).val - L () := dvd_sub_comm.mp (hL n ())
+  refine ⟨⟨L (), h.mem_iInf_of_forall_dvd_sub (fun n ↦ (F n).property) hL'⟩, ?_⟩
+  obtain ⟨t, ht⟩ := hL' 1
+  obtain ⟨u, hu⟩ := hF 0
+  -- The recursion defining `F` starts at `x`.
+  have hF0 : (F 0).val = x := rfl
+  rw [hF0] at hu
+  have hLx : L () = x - p * (u + t) := by linear_combination -hu - ht
   have hp0 : residue R (p * (u + t)) = 0 := (residue_eq_zero_iff _).mpr (mul_mem_right _ _ hp)
   simp only [hLx, map_sub, hp0, sub_zero]
 

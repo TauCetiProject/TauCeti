@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Nagata
 import Mathlib.Algebra.Algebra.ZMod
 import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.RingTheory.AdicCompletion.Finite
+import TauCeti.RingTheory.AdicCompletion.Principal
 import TauCeti.RingTheory.LocalRing.CoefficientField
 import TauCeti.RingTheory.LocalRing.CohenRing
 import TauCeti.RingTheory.LocalRing.SystemOfParameters.Basic
@@ -65,10 +66,8 @@ private theorem IsJapanese.of_isAdicComplete_of_field [IsDomain R] (k : Type*) [
     [Algebra k R] : IsJapanese R := by
   obtain ⟨s, hs⟩ := exists_residueFieldSection k R
   obtain ⟨xs, hxs⟩ := exists_isSystemOfParameters R
-  have : IsAdicComplete (maximalIdeal (ResidueField R)) (ResidueField R) := by
-    rw [maximalIdeal_eq_bot]
-    infer_instance
-  obtain ⟨φ, -, -, hinj, hfin⟩ := exists_injective_finite_mvPowerSeries s (fun a ↦ ⟨a, hs a⟩)
+  obtain ⟨φ, -, -, hinj, hfin⟩ := exists_injective_finite_mvPowerSeries s
+    (.of_surjective _ fun a ↦ ⟨a, hs a⟩)
     (fun i : Fin xs.length ↦ xs[i])
     (by rw [maximalIdeal_eq_bot, Ideal.map_bot, bot_sup_eq, ← ofList_eq_span_range_getElem,
       hxs.radical_ofList_eq])
@@ -92,7 +91,7 @@ private theorem IsJapanese.of_isAdicComplete_of_charZero [IsDomain R] [CharZero 
       (IsLocalRing.isRegular_iff_isWeaklyRegular_of_subset_maximalIdeal (by simpa using hp)).mpr <|
         (isWeaklyRegular_singleton_iff R _).mpr hreg.left.isSMulRegular
   obtain ⟨φ, -, -, hinj, hfin⟩ := exists_injective_finite_mvPowerSeries Λ.subtype
-    (fun a ↦ hres a) (fun i : Fin zs.length ↦ zs[i])
+    (.of_surjective _ hres) (fun i : Fin zs.length ↦ zs[i])
     (by
       rw [← ofList_eq_span_range_getElem, hmax, map_span, Set.image_singleton, map_natCast,
         ← hzs.radical_ofList_eq, List.singleton_append, ofList_cons])
@@ -127,8 +126,9 @@ instance IsJapanese.of_isAdicComplete [IsDomain R] : IsJapanese R := by
     exact .of_isAdicComplete_of_field ℚ
 
 variable (R) in
-/-- **A complete Noetherian local ring is Nagata.** Stacks, Lemma 10.162.8 (032W). -/
-instance IsNagata.of_isAdicComplete : IsNagata R where
+/-- **A complete Noetherian local ring is Nagata.** Stacks, Lemma 10.162.8 (032W). This is not an
+instance, since `IsNagata` extends `IsNoetherianRing`, which is a hypothesis here. -/
+theorem IsNagata.of_isAdicComplete : IsNagata R where
   isJapanese_quotient P _ := by
     have : IsLocalRing (R ⧸ P) := .of_surjective' _ Ideal.Quotient.mk_surjective
     have := IsAdicComplete.of_finite_of_isLocalRing R (R ⧸ P)

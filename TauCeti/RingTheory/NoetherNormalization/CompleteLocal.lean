@@ -20,11 +20,14 @@ import TauCeti.RingTheory.MvPowerSeries.NonZeroDivisors
 /-!
 # Noether normalization of complete local rings
 
-Let `R` be a complete Noetherian local ring and `s : Λ → R` a coefficient ring of `R`: a map from a
-complete Noetherian local domain `Λ`, in practice a field or a complete discrete valuation ring,
-which is surjective onto the residue field of `R`. If elements `x₁, …, xₙ` of `R` generate,
-together with the maximal ideal of `Λ`, an ideal whose radical is the maximal ideal of `R`, and if
-`dim Λ + n ≤ dim R`, then the map `Λ⟦X₁, …, Xₙ⟧ → R` sending `Xᵢ` to `xᵢ` is injective and finite.
+Let `R` be a complete Noetherian local ring and `s : Λ → R` a map from a complete Noetherian local
+domain `Λ`, in practice a field or a complete discrete valuation ring, such that the residue field
+of `R` is finite over `Λ`. For instance, `Λ` may be a coefficient ring of `R`, which maps onto the
+residue field, or `R` may be a `Λ`-algebra whose residue field is a finite extension of that of `Λ`.
+
+If elements `x₁, …, xₙ` of `R` generate, together with the maximal ideal of `Λ`, an ideal whose
+radical is the maximal ideal of `R`, and if `dim Λ + n ≤ dim R`, then the map `Λ⟦X₁, …, Xₙ⟧ → R`
+extending `s` and sending `Xᵢ` to `xᵢ` is injective and finite.
 This is the analogue for complete local rings of Noether normalization for algebras of finite type
 over a field. It reduces finiteness questions about `R` to the ring `Λ⟦X₁, …, Xₙ⟧`, which is regular
 when `Λ` is, for instance when `Λ` is a field or a discrete valuation ring.
@@ -49,14 +52,14 @@ variable {Λ R σ : Type*} [CommRing Λ] [IsLocalRing Λ] [IsAdicComplete (maxim
   [CommRing R] [IsLocalRing R] [IsNoetherianRing R] [Finite σ]
 
 /-- **Noether normalization of complete local rings.** Let `R` be a complete Noetherian local ring
-and `s : Λ → R` a map from a complete Noetherian local domain which is surjective onto the residue
-field of `R`. If the images of the maximal ideal of `Λ` and finitely many elements `x i` generate
-an ideal whose radical is the maximal ideal of `R`, and there are at most `dim R - dim Λ` of the
-`x i`, then the map `Λ⟦X i⟧ → R` extending `s` and sending `X i` to `x i` is injective and
-finite. -/
+and `s : Λ → R` a map from a complete Noetherian local domain over which the residue field of `R` is
+finite, for instance a map which is surjective onto the residue field. If the images of the maximal
+ideal of `Λ` and finitely many elements `x i` generate an ideal whose radical is the maximal ideal
+of `R`, and there are at most `dim R - dim Λ` of the `x i`, then the map `Λ⟦X i⟧ → R` extending `s`
+and sending `X i` to `x i` is injective and finite. -/
 theorem exists_injective_finite_mvPowerSeries [IsDomain Λ] [IsNoetherianRing Λ]
     [IsAdicComplete (maximalIdeal R) R] (s : Λ →+* R)
-    (hs : Function.Surjective ((residue R).comp s)) (x : σ → R)
+    (hs : ((residue R).comp s).Finite) (x : σ → R)
     (hrad : ((maximalIdeal Λ).map s ⊔ span (Set.range x)).radical = maximalIdeal R)
     (hdim : ringKrullDim Λ + Nat.card σ ≤ ringKrullDim R) :
     ∃ φ : MvPowerSeries σ Λ →+* R, φ.comp C = s ∧ (∀ i, φ (X i) = x i) ∧
@@ -64,8 +67,11 @@ theorem exists_injective_finite_mvPowerSeries [IsDomain Λ] [IsNoetherianRing Λ
   obtain ⟨φ, rfl, hφX⟩ := exists_ringHom_of_isAdicComplete (I := maximalIdeal R) s (x := x)
     fun i ↦ hrad ▸ le_radical (mem_sup_right (subset_span (Set.mem_range_self i)))
   let : Algebra (MvPowerSeries σ Λ) R := φ.toAlgebra
-  have : Module.Finite (MvPowerSeries σ Λ) (ResidueField R) :=
-    .of_surjective (Algebra.linearMap _ _) fun a ↦ (hs a).imp' C fun _ h ↦ h
+  have : Module.Finite (MvPowerSeries σ Λ) (ResidueField R) := by
+    rw [← RingHom.finite_algebraMap, IsScalarTower.algebraMap_eq _ R, ResidueField.algebraMap_eq,
+      RingHom.algebraMap_toAlgebra]
+    rw [← RingHom.comp_assoc] at hs
+    exact .of_comp_finite hs
   have hfin : φ.Finite := Module.Finite.of_radical_map_maximalIdeal_eq (MvPowerSeries σ Λ) R <| by
     rw [← hrad, maximalIdeal_eq_map_C_sup_span_range_X, Ideal.map_sup, Ideal.map_map,
       Ideal.map_span, ← Set.range_comp]
