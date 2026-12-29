@@ -97,6 +97,13 @@ Hilbert class field and in the narrow Hilbert class field.
 The abelian hypothesis cannot be dropped. By norm limitation, the norm group of `ℚ(∛2)/ℚ` is the
 whole idele class group, so the trivial modulus is admissible for it, although `2` and `3` ramify.
 
+The bounds on ramification show that certain elements of `K` are not `n`-th powers in `L`. If a real
+place of `K` is not in `𝔪`, it stays real in `L`, so `-1` is not a square in `L`
+(`IsAdmissibleModulus.sq_ne_neg_one`). If a prime `v` of `K` does not divide `𝔪`, it is unramified
+in `L`, so `L` contains no `n`-th root of an element `e ∈ 𝓞 K` for which such a root would make `v`
+ramify. For `n ≠ 1` this is the case if `e ≡ r ^ n` modulo `v` but not modulo `v²`, for some
+`r ∈ 𝓞 K` with `n r ∈ v` (`IsAdmissibleModulus.pow_ne_algebraMap`).
+
 ## Main results
 
 * `TauCeti.ClassFieldTheory.ofAdicCompletion_mem_range_ideleClassNormMap_iff`: the class of an

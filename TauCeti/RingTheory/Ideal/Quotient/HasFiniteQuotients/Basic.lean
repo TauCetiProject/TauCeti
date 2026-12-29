@@ -21,6 +21,7 @@ completed group algebra `𝔽_q[[ℤ_p]]`.
 
 It also passes to a localization `S = M⁻¹R`: a nonzero ideal `I` of `S` contracts to a nonzero
 ideal `J` of `R`, and the localization map `R ⧸ J → S ⧸ I` is surjective since `R ⧸ J` is finite.
+It follows that an ideal of `R` whose extension to `S` is coprime to `I` is coprime to `J`.
 
 ## Main results
 

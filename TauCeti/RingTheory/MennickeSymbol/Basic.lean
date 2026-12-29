@@ -24,7 +24,9 @@ symbol** on `W(A, I)` with values in a group `C` is a map `(a, b) ↦ [b/a]` sat
 * `[b₁ b₂ / a] = [b₁/a] [b₂/a]` whenever `(a, b₁)` and `(a, b₂)` lie in `W(A, I)`.
 
 The two moves are deliberately asymmetric: the first, which changes `b` by a multiple of `a`,
-only allows coefficients in `I`. The normalization `[0/1] = 1` follows from multiplicativity.
+only allows coefficients in `I`. This is no restriction between two pairs of `W(A, I)`: if `(a, b)`
+and `(a, b')` lie in `W(A, I)` and `b' - b = t a`, then `t ∈ I` because `a ≡ 1` modulo `I`, so
+`[b/a]` depends only on `b` modulo `a`. The normalization `[0/1] = 1` follows from multiplicativity.
 Mennicke symbols are the rank-two shadow of the relative elementary subgroups: Bass, Milnor and
 Serre show that for `n ≥ 3`, sending `(a, b) ∈ W(A, I)` to the class in `SLₙ(A, I) / Eₙ(A, I)` of
 the block sum `[[a, b], [c, d]] ⊕ 1ₙ₋₂`, for any `[[a, b], [c, d]] ∈ SL₂(A, I)` with first row

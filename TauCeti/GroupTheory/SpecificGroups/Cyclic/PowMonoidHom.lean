@@ -14,7 +14,7 @@ import TauCeti.GroupTheory.Coset.Fiber
 import TauCeti.GroupTheory.OrderOfElement.Basic
 
 /-!
-# The `d`-th power criterion in a finite cyclic group
+# The `d`-th powers in a cyclic group
 
 Let `G` be a finite cyclic commutative group of order `N` and let `d` be any natural number, not
 assumed to divide `N`. Write `g = gcd(N, d)`. The `d`-th powers of `G` are exactly the elements
@@ -28,6 +28,10 @@ of a finite field it decides which elements are `n`-th powers, and the kernel of
 map (of order `g`, Mathlib's `IsCyclic.card_powMonoidHom_ker`) counts their roots: `y ^ d = a`
 has `g` roots if `a ^ (N / g) = 1`, and no root otherwise. The count needs only a group structure,
 because a cyclic group is commutative (Mathlib's `IsCyclic.commGroup`).
+
+For a prime exponent `p` there is also a result that holds in every cyclic group, finite or not: if
+`e` is not a `p`-th power, then every coset of the subgroup of `p`-th powers is represented by one
+of `1, e, …, e ^ (p - 1)`.
 
 The inclusion of the image in the kernel holds in any group of order `N`, indeed for any `x` with
 `x ^ N = 1` in a monoid; it is `TauCeti.pow_pow_div_gcd_eq_one` in

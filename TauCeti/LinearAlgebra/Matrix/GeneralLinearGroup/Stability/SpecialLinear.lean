@@ -12,7 +12,7 @@ public import TauCeti.RingTheory.StableRange.Commutative
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Lift
 
 /-!
-# Elementary reduction over commutative rings of stable range one
+# Elementary reduction over commutative rings
 
 Let `R` be a commutative ring of Bass stable range at most `1`
 (`TauCeti.HasStableRangeLE R 1`), for instance a commutative semilocal or local ring. Surjective
@@ -25,6 +25,9 @@ stability then identifies the elementary subgroup in every size `n ≥ 2` with t
 
 for every finite index type. In sizes `0` and `1` both groups are trivial.
 
+The last step works in any stable range once `SK₁(R) = 1` is known: if `R` has stable range at most
+`s` and `SK₁(R) = 1`, then `Eₙ(R) = SLₙ(R)` for every `n ≥ s + 1`.
+
 ## Main results
 
 * `TauCeti.specialAlgebraicK1_eq_bot_of_hasStableRangeLE_one`: `SK₁(R) = 1` for a commutative
@@ -34,8 +37,9 @@ for every finite index type. In sizes `0` and `1` both groups are trivial.
 * `TauCeti.elementarySubgroup_eq_ker_det_of_specialAlgebraicK1_eq_bot`: over a commutative ring of
   stable range at most `s` with `SK₁(R) = 1`, an invertible matrix of size at least `s + 1` is a
   product of elementary matrices exactly when its determinant is one.
-* `TauCeti.elementarySubgroup_eq_ker_det_of_hasStableRangeLE_one`: over such a ring an invertible
-  matrix is a product of elementary matrices exactly when its determinant is one.
+* `TauCeti.elementarySubgroup_eq_ker_det_of_hasStableRangeLE_one`: over a commutative ring of stable
+  range at most `1`, an invertible matrix of any finite size is a product of elementary matrices
+  exactly when its determinant is one.
 * `RingHom.specialLinearGroup_map_surjective_of_hasStableRangeLE_one`: a surjection onto a ring
   of stable range at most one lifts all special linear matrices. Mathlib's
   `Matrix.SpecialLinearGroup.range_toGL_eq_ker_det` identifies determinant-one lifts, using

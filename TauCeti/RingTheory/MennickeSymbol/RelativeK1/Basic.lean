@@ -28,7 +28,8 @@ extends to a homomorphism `C_I →* SK₁(A, I)` from the universal Mennicke gro
 If `A` has Bass stable range at most two, surjective stability makes `SL₂(A, I) →* SK₁(A, I)`
 surjective, so **every element of `SK₁(A, I)` is a single symbol `[b/a]`** and `C_I →* SK₁(A, I)`
 is surjective. This applies to Dedekind domains, and to any commutative ring in which every nonzero
-prime ideal is maximal.
+prime ideal is maximal. Since `K₁(A, A) →* K₁(A)` is an isomorphism, it also follows, in stable
+range two, that the absolute group `SK₁(A)` is trivial if `C_A` is.
 
 ## Main definitions
 
