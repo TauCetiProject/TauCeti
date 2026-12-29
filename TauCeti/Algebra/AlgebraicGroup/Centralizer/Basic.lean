@@ -58,6 +58,8 @@ exactly when it commutes with every point of `L` after every extension of `A`.
   whole group exactly when the subgroup is central.
 * `BialgHom.centralizerHopfIdeal_le_ker_iff_comp_pointConjugationAlgHom_eq`: a rational point lies
   in the centralizer exactly when conjugation by it fixes `π`.
+* `TauCeti.HopfIdeal.IsCentral.centralizerHopfIdeal_le`: a central closed subgroup centralizes
+  every homomorphism.
 * `TauCeti.HopfIdeal.mem_centralizerPoints_iff_centralizerHopfIdeal_le_ker`: for a closed subgroup,
   the rational points of the centralizer are `TauCeti.HopfIdeal.centralizerPoints`.
 
@@ -486,6 +488,17 @@ namespace TauCeti.HopfIdeal
 open BialgHom
 
 variable {R H : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
+
+/-- **A central closed subgroup centralizes every homomorphism** to the ambient group. -/
+theorem IsCentral.centralizerHopfIdeal_le {I : HopfIdeal R H} (hI : I.IsCentral)
+    {C : Type*} [CommRing C] [Bialgebra R C] [Module.Projective R C] (π : H →ₐc[R] C) :
+    centralizerHopfIdeal π ≤ I := by
+  refine (HopfIdeal.le_iff_forall_quotientPointsSubgroup_le (H := CommHopfAlgCat.of R H) _ _).mpr
+    fun A g hg ↦ ?_
+  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker, AlgHom.toRingHom_eq_coe,
+    centralizerHopfIdeal_le_ker_iff]
+  exact fun B _ _ φ t ↦ (CommHopfAlgCat.isCentralPoint_of_mem_quotientPointsSubgroup
+    (CommHopfAlgCat.of R H) I hI A hg).commute_mapValue φ _
 
 /-- For a closed subgroup `L` of `G` with ideal `J`, the rational points of the centralizer of `L`
 are the rational points that centralize `L`. -/

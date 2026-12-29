@@ -37,6 +37,8 @@ vectors commuting with `T` that are semisimple in a faithful representation of `
 ## Main declarations
 
 * `TauCeti.SplitMaximalTorus.mem_adjointWeightSpace_one_iff`: the zero weight space is `Lie T`.
+* `TauCeti.SplitMaximalTorus.center_le_lieSubalgebra_definingIdeal`: `Lie T` contains the centre of
+  `Lie G`.
 * `TauCeti.SplitMaximalTorus.lieSubalgebra_definingIdeal_le_center_iff`: `Lie T` is central exactly
   when it is all of `Lie G`.
 * `TauCeti.SplitMaximalTorus.finrank_adjointWeightSpace_eq_one`: root spaces are one-dimensional.
@@ -193,6 +195,21 @@ theorem mem_adjointWeightSpace_one_iff
     refine he x ?_
     have ht := (T.mem_toral_iff _).mpr ⟨e, rfl⟩
     exact LieSubalgebra.lie_eq_zero_of_mem ht ((T.mem_toral x).mpr hx)
+
+omit [IsAlgClosed k] in
+/-- The centre of the Lie algebra of a reductive group over a field of characteristic zero is
+contained in the Lie algebra of every split maximal torus. -/
+theorem center_le_lieSubalgebra_definingIdeal
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    (T : SplitMaximalTorus k H r) :
+    (LieAlgebra.center k (Derivation k H (Bialgebra.CounitAlgebra k H k))).toLieSubalgebra ≤
+      T.definingIdeal.lieSubalgebra (B := k) := by
+  intro z hz
+  obtain ⟨e, he⟩ := T.exists_regular
+  have h := (T.mem_adjointWeightSpace_one_iff hH).mp (he (Derivation.cotangentDualLieEquiv.symm z)
+    (((LieModule.mem_maxTrivSubmodule k _ _ _).mp
+      ((LieEquiv.apply_mem_center_iff Derivation.cotangentDualLieEquiv.symm).mpr hz)) _))
+  rwa [← Derivation.cotangentDualLieEquiv_apply, LieEquiv.apply_symm_apply] at h
 
 omit [IsAlgClosed k] in
 /-- **The Lie algebra of a maximal torus of a reductive group is central only if it is the whole Lie
