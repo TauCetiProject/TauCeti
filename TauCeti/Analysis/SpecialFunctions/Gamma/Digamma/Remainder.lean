@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Real
 public import Mathlib.Topology.UniformSpace.UniformConvergence
-import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.GaussSeries
+import TauCeti.Analysis.SpecificLimits.ReciprocalSeries
 
 /-!
 # Explicit remainders of the digamma and trigamma series
@@ -37,10 +37,6 @@ The remainders are the tails of the two series. For `m ≥ 1` the terms are
 `‖z - 1‖ (1 / m - 1 / (m + 1))`, which telescopes from `m = N` to `‖z - 1‖ / N`, and
 `1 / (m + re z)²`. The tail `∑_{m ≥ N} 1 / (m + x)²` is the real trigamma value `ψ′(N + x)`, at
 most `1 / (N - 1 + x)` (`Real.deriv_digamma_add_one_le`).
-
-Finally, monotonicity of real digamma gives the signs of the logarithmic derivatives of the
-archimedean gamma factors on `(0, 2]`: `ψ(σ / 2) < log π` and `ψ(σ) < log (2π)` for
-`0 < σ ≤ 2` (`Real.digamma_half_lt_log_pi`, `Real.digamma_lt_log_two_mul_pi`).
 
 ## References
 
@@ -84,26 +80,6 @@ private theorem norm_one_div_add_sq_le {z : ℂ} (hz : 0 < z.re) (m : ℕ) :
   have := natCast_add_re_le_norm z m
   gcongr
 
-/-- The telescoping series `∑ₙ (1 / (n + N) - 1 / (n + N + 1))` sums to `1 / N`. -/
-private theorem hasSum_one_div_sub_one_div_add_one {N : ℕ} (hN : 1 ≤ N) :
-    HasSum (fun n : ℕ ↦ 1 / (((n + N : ℕ) : ℝ)) - 1 / (((n + N : ℕ) : ℝ) + 1)) (1 / N) := by
-  set f : ℕ → ℝ := fun n ↦ 1 / ((n + N : ℕ) : ℝ)
-  have hf : (fun n : ℕ ↦ 1 / (((n + N : ℕ) : ℝ)) - 1 / (((n + N : ℕ) : ℝ) + 1)) =
-      fun n ↦ f n - f (n + 1) := by
-    ext n
-    simp only [f]
-    push_cast
-    ring_nf
-  have hpos (n : ℕ) : (0 : ℝ) < ((n + N : ℕ) : ℝ) := by exact_mod_cast (by omega : 0 < n + N)
-  rw [hf, hasSum_iff_tendsto_nat_of_nonneg (fun n ↦ sub_nonneg.mpr
-    (one_div_le_one_div_of_le (hpos n) (by exact_mod_cast (by omega : n + N ≤ n + 1 + N))))]
-  simp only [sum_range_sub']
-  have hf0 : f 0 = 1 / N := by simp [f]
-  rw [← hf0, ← sub_zero (f 0)]
-  refine tendsto_const_nhds.sub ?_
-  simpa only [f, Nat.cast_add, one_div, Function.comp_def] using tendsto_inv_atTop_zero.comp
-    (tendsto_atTop_add_const_right atTop (N : ℝ) tendsto_natCast_atTop_atTop)
-
 /-- For `x > 0` and `N ≥ 1`, the series `∑ₙ 1 / ((n + N) + x)²` sums to `ψ′(N + x)`, which is at
 most `1 / (N - 1 + x)`. -/
 private theorem hasSum_one_div_nat_add_sq_le {x : ℝ} (hx : 0 < x) {N : ℕ} (hN : 1 ≤ N) :
@@ -130,10 +106,11 @@ theorem norm_digamma_sub_sum_range_le {z : ℂ} (hz : 0 < z.re) {N : ℕ} (hN : 
       ∑ n ∈ range N, (1 / ((n : ℂ) + 1) - 1 / (z + n))) =
       digamma z + Real.eulerMascheroniConstant -
         ∑ n ∈ range N, (1 / ((n : ℂ) + 1) - 1 / (z + n)) := by ring
-  rw [hrem, ← mul_one_div]
-  refine htail.norm_le_of_bounded ((hasSum_one_div_sub_one_div_add_one hN).mul_left _)
-    fun n ↦ ?_
-  simpa only [Nat.cast_add] using norm_gaussTerm_le_of_re_nonneg hz.le (by omega : 1 ≤ n + N)
+  rw [hrem, div_eq_mul_inv]
+  refine htail.norm_le_of_bounded
+    ((TauCeti.hasSum_inv_add_sub_inv_add_add_one (N : ℝ)).mul_left _) fun n ↦ ?_
+  simpa only [Nat.cast_add, one_div] using
+    norm_gaussTerm_le_of_re_nonneg hz.le (by omega : 1 ≤ n + N)
 
 /-- **The trigamma remainder.** For `0 < re z` and `N ≥ 1`, the partial sum
 `T_N(z) = ∑_{n<N} 1/(z+n)²` of Gauss' series for `ψ′` is within `1 / (N - 1 + re z)` of `ψ′(z)`.
@@ -185,33 +162,3 @@ theorem tendstoUniformlyOn_sum_range_deriv_digamma {a₀ : ℝ} (ha₀ : 0 < a�
   gcongr
 
 end Complex
-
-namespace Real
-
-/-- On `0 < σ ≤ 2`, `ψ(σ / 2) < log π`: the logarithmic derivative
-`ψ(s / 2) / 2 - (log π) / 2` of `Γ_ℝ` is negative on `(0, 2]`. -/
-theorem digamma_half_lt_log_pi {σ : ℝ} (hσ : 0 < σ) (hσ2 : σ ≤ 2) : digamma (σ / 2) < log π := by
-  -- `ψ(σ / 2) ≤ ψ(1) = -γ < 0 < log π`.
-  have hmono : digamma (σ / 2) ≤ digamma 1 :=
-    monotoneOn_digamma (mem_Ioi.mpr (by positivity)) (mem_Ioi.mpr one_pos) (by linarith)
-  have hγ : 0 < eulerMascheroniConstant := one_half_pos.trans one_half_lt_eulerMascheroniConstant
-  have hπ : 0 < log π := log_pos (by linarith [pi_gt_three])
-  linarith [digamma_one]
-
-/-- On `0 < σ ≤ 2`, `ψ(σ) < log (2π)`: the logarithmic derivative `ψ(s) - log (2π)` of `Γ_ℂ` is
-negative on `(0, 2]`. -/
-theorem digamma_lt_log_two_mul_pi {σ : ℝ} (hσ : 0 < σ) (hσ2 : σ ≤ 2) :
-    digamma σ < log (2 * π) := by
-  -- `ψ(σ) ≤ ψ(2) = 1 - γ < 1 < log (2π)`, as `e < 3 < 2π`.
-  have hmono : digamma σ ≤ digamma (1 + 1) :=
-    monotoneOn_digamma (mem_Ioi.mpr hσ) (mem_Ioi.mpr (by norm_num)) (by linarith)
-  have h2 : digamma (1 + 1) = 1 - eulerMascheroniConstant := by
-    rw [digamma_apply_add_one (ne_neg_natCast_of_pos one_pos), digamma_one]
-    ring
-  have hγ : 0 < eulerMascheroniConstant := one_half_pos.trans one_half_lt_eulerMascheroniConstant
-  have hlog : 1 < log (2 * π) := by
-    rw [lt_log_iff_exp_lt (by positivity)]
-    linarith [exp_one_lt_d9, pi_gt_three]
-  linarith
-
-end Real
