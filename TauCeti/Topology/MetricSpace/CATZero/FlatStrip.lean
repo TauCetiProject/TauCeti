@@ -13,13 +13,15 @@ public import TauCeti.Topology.MetricSpace.CATZero.Projection
 
 A geodesic line of a pseudometric space `X` is an isometry `c : ℝ → X`. In a CAT(0) space, let
 `c, c'` be two geodesic lines whose distance `t ↦ d(c t, c' t)` is bounded. The flat strip theorem
-says that the two lines bound a flat Euclidean strip: after a shift `a` of the parameter of `c'`
-there is a width `D ≥ 0` with
+says that the two lines bound a flat Euclidean strip. This file proves its distance form: after a
+shift `a` of the parameter of `c'` there is a width `D ≥ 0` with
 
 `d(c s, c' (t + a))² = D² + (s - t)²` for all `s, t`,
 
 which are the distances between the points `(s, 0)` and `(t, D)` of the plane. In particular the
-two lines are parallel lines of a Euclidean plane as far as their mutual distances go.
+two lines are parallel lines of a Euclidean plane as far as their mutual distances go. The theorems
+cited below say more: the convex hull of the two lines is isometric to a flat strip `ℝ × [0, D]`.
+That isometry is not formalised here.
 
 The distance between two geodesic lines is a convex function of the parameter
 (`Isometry.convexOn_dist_of_isCATZeroSpace`), and a convex function on `ℝ` bounded above is
@@ -36,7 +38,8 @@ two diagonals. No angles are used.
 
 * `Isometry.dist_eq_dist_of_bddAbove_of_isCATZeroSpace`: two geodesic lines at bounded distance
   in a CAT(0) space are at constant distance.
-* `Isometry.exists_dist_sq_eq_of_bddAbove_of_isCATZeroSpace`: the flat strip theorem.
+* `Isometry.exists_dist_sq_eq_of_bddAbove_of_isCATZeroSpace`: the flat strip theorem, in its
+  distance form.
 
 ## References
 
@@ -74,11 +77,13 @@ private theorem Isometry.dist_apply_add_eq_of_bddAbove_of_isCATZeroSpace (hc : I
     linarith [hB (mem_range_self t), dist_triangle (c t) (c' t) (c' (t + a))]
   simpa using hc.dist_eq_dist_of_bddAbove_of_isCATZeroSpace hca hba s 0
 
-/-- **The flat strip theorem.** In a CAT(0) space, let `c, c' : ℝ → X` be geodesic lines
-(isometries) with `t ↦ d(c t, c' t)` bounded above. Then there are a shift `a` and a width `D ≥ 0`
-with `d(c s, c' (t + a))² = D² + (s - t)²` for all `s, t`: the points of the two lines are at the
-distances of the points `(s, 0)` and `(t, D)` of the Euclidean plane (Bridson–Haefliger,
-Theorem II.2.13; Poulsen, Thm 3.4.7). The width may be `0`, for instance when `c' = c`. -/
+/-- **The flat strip theorem, distance form.** In a CAT(0) space, let `c, c' : ℝ → X` be geodesic
+lines (isometries) with `t ↦ d(c t, c' t)` bounded above. Then there are a shift `a` and a width
+`D ≥ 0` with `d(c s, c' (t + a))² = D² + (s - t)²` for all `s, t`: the points of the two lines are
+at the distances of the points `(s, 0)` and `(t, D)` of the Euclidean plane. The width may be `0`,
+for instance when `c' = c`. Bridson–Haefliger, Theorem II.2.13, and Poulsen, Thm 3.4.7, state that
+the convex hull of the two lines is isometric to a flat strip `ℝ × [0, D]`; that isometry is not
+formalised here. -/
 theorem Isometry.exists_dist_sq_eq_of_bddAbove_of_isCATZeroSpace (hc : Isometry c)
     (hc' : Isometry c') (hb : BddAbove (range fun t ↦ dist (c t) (c' t))) :
     ∃ a D, 0 ≤ D ∧ ∀ s t, dist (c s) (c' (t + a)) ^ 2 = D ^ 2 + (s - t) ^ 2 := by
