@@ -21,12 +21,12 @@ Read coefficients over the cell through its end point `χⱼ(-1)`: the map
 the centre of the cell and pushes it forward along the characteristic map. Then the cellular
 differential sends it to the difference of its classes at the two end points,
 
-`d (a ⊗ eⱼ) = [a at χⱼ(-1)] - [τⱼ a at χⱼ(1)]`
+`d (a ⊗ eⱼ) = [τⱼ a at χⱼ(1)] - [a at χⱼ(-1)]`
 
 (`TauCeti.twistedOneCellChain_comp_twistedCellularDifferential_zero`), where the class in
 `H₀(X⁰, X⁻¹; L)` of a coefficient over a point of the `0`-skeleton is
 `TauCeti.twistedZeroCellChain`. With constant coefficients this is the boundary
-`χⱼ(-1) - χⱼ(1)` of the cell. It restates
+`χⱼ(1) - χⱼ(-1)` of the cell. It restates
 `TauCeti.twistedHomologyMap_characteristicCellPairMap_comp_twistedCellularDifferential_zero`,
 whose transports are taken in the pulled-back system on the disk, in terms of `L` and the path of
 the cell in `C`.
@@ -34,7 +34,7 @@ the cell in `C`.
 The maps `TauCeti.twistedOneCellChain C L j` exhibit `H₁(X¹, X⁰; L)` as the direct sum of the
 fibres `L(χⱼ(-1))` over the `1`-cells (`TauCeti.isColimitCofanTwistedOneCellChain`). When the cell
 is a loop, `χⱼ(-1) = χⱼ(1)`, the transport `τⱼ` is the monodromy of `L` around it and the
-differential is `𝟙 - τⱼ`
+differential is `τⱼ - 𝟙`
 (`TauCeti.eqToHom_comp_twistedOneCellChain_comp_twistedCellularDifferential_zero`); this gives the
 cellular complex of the circle with local coefficients
 (`TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.WedgeCircles`).
@@ -51,7 +51,7 @@ cellular complex of the circle with local coefficients
 * `TauCeti.twistedOneCellChain_comp_twistedCellularDifferential_zero`: the cellular differential
   of a `1`-cell is the transport difference along the cell.
 * `TauCeti.eqToHom_comp_twistedOneCellChain_comp_twistedCellularDifferential_zero`: the cellular
-  differential of a loop is `𝟙` minus the monodromy around it.
+  differential of a loop is the monodromy around it minus `𝟙`.
 * `TauCeti.isIso_twistedZeroCellChain_zeroCellCenter`, `TauCeti.isIso_twistedOneCellChain`: with a
   single cell, the chain groups in degrees `0` and `1` are the fibres of `L`.
 
@@ -201,14 +201,15 @@ private lemma pullback_map_comp_twistedZeroCellChain_eq (j : cell C 1)
 
 /-- **The cellular differential of a `1`-cell with local coefficients is the transport difference
 along the cell.** A coefficient `a` over the end point `χⱼ(-1)` of the `1`-cell `j`, read as a
-cellular `1`-chain, has boundary the class of `a` at `χⱼ(-1)` minus the class at `χⱼ(1)` of its
-transport `τⱼ a` along the path of the cell. -/
+cellular `1`-chain, has boundary the class at `χⱼ(1)` of its transport `τⱼ a` along the path of
+the cell, minus the class of `a` at `χⱼ(-1)`. -/
 theorem twistedOneCellChain_comp_twistedCellularDifferential_zero (j : cell C 1) :
     twistedOneCellChain C L j ≫ twistedCellularDifferential C L 0 =
-      twistedZeroCellChain C L ⟨map 1 j fun _ ↦ -1, map_mem_skeletonLT_one C j (by norm_num)⟩ -
-        L.map (Path.Homotopic.Quotient.mk (cellPathIn C j)) ≫
+      L.map (Path.Homotopic.Quotient.mk (cellPathIn C j)) ≫
           twistedZeroCellChain C L
-            ⟨map 1 j fun _ ↦ 1, map_mem_skeletonLT_one C j (by norm_num)⟩ := by
+            ⟨map 1 j fun _ ↦ 1, map_mem_skeletonLT_one C j (by norm_num)⟩ -
+        twistedZeroCellChain C L
+          ⟨map 1 j fun _ ↦ -1, map_mem_skeletonLT_one C j (by norm_num)⟩ := by
   rw [twistedOneCellChain_def, Category.assoc, Category.assoc,
     twistedHomologyMap_characteristicCellPairMap_comp_twistedCellularDifferential_zero C L j
       (diskPathClass _) (diskPathClass _),
@@ -225,7 +226,7 @@ theorem twistedOneCellChain_comp_twistedCellularDifferential_zero (j : cell C 1)
 
 /-- **The cellular differential of a loop.** If both end points of a `1`-cell `j` are the point
 `y` of the `0`-skeleton, then a coefficient `a` over `y`, read as a cellular `1`-chain on `j`, has
-boundary the class at `y` of `a - T a`, where `T` is the monodromy of `L` around the loop
+boundary the class at `y` of `T a - a`, where `T` is the monodromy of `L` around the loop
 `TauCeti.cellPathIn C j`. -/
 theorem eqToHom_comp_twistedOneCellChain_comp_twistedCellularDifferential_zero (j : cell C 1)
     (y : skeletonObj C 1) (hm : map 1 j (fun _ ↦ -1) = (y : X))
@@ -235,11 +236,11 @@ theorem eqToHom_comp_twistedOneCellChain_comp_twistedCellularDifferential_zero (
           (Subtype.ext hm : (⟨_, map_mem_skeletonLT_one C j (by norm_num)⟩ : skeletonObj C 1) =
             y).symm) ≫
         twistedOneCellChain C L j ≫ twistedCellularDifferential C L 0 =
-      (𝟙 _ - L.map (Path.Homotopic.Quotient.mk ((cellPathIn C j).cast
+      (L.map (Path.Homotopic.Quotient.mk ((cellPathIn C j).cast
           (Subtype.ext hm.symm :
             (⟨y, (skeletonLT C ((1 : ℕ) : ℕ∞)).subset_complex y.property⟩ : C) = _)
           (Subtype.ext hp.symm :
-            (⟨y, (skeletonLT C ((1 : ℕ) : ℕ∞)).subset_complex y.property⟩ : C) = _)))) ≫
+            (⟨y, (skeletonLT C ((1 : ℕ) : ℕ∞)).subset_complex y.property⟩ : C) = _))) - 𝟙 _) ≫
         twistedZeroCellChain C L y := by
   rw [twistedOneCellChain_comp_twistedCellularDifferential_zero, Preadditive.comp_sub,
     Preadditive.sub_comp, eqToHom_comp_twistedZeroCellChain C L (Subtype.ext hm).symm,

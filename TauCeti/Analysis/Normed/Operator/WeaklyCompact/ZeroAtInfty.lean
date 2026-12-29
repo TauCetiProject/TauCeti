@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Normed.Operator.WeaklyCompact.Basic
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Discrete
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
 import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
-import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Dual
+import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Bidual
 
 /-!
 # Weakly compact operators into `c₀`
@@ -48,32 +48,10 @@ only if its coordinate functionals tend weakly to zero along the cofinite filter
 theorem ContinuousLinearMap.isWeaklyCompact_iff_tendsto_evalCLM_comp {T : E →L[𝕜] C₀(ι, 𝕜)} :
     T.IsWeaklyCompact ↔
       Tendsto (fun i ↦ toWeakSpace 𝕜 (StrongDual 𝕜 E) ((evalCLM 𝕜 i).comp T)) cofinite (𝓝 0) := by
-  classical
   rw [isWeaklyCompact_iff_range_subset, ← map_zero (toWeakSpace 𝕜 (StrongDual 𝕜 E)),
     TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto]
-  simp only [map_zero]
-  refine ⟨fun h Φ ↦ ?_, fun h ↦ ?_⟩
-  · obtain ⟨z, hz⟩ := h ⟨Φ, rfl⟩
-    have hΦ (i : ι) : Φ ((evalCLM 𝕜 i).comp T) = z i := by
-      simpa using (congrArg (fun Ψ ↦ Ψ (evalCLM 𝕜 i)) hz).symm
-    simpa only [hΦ] using z.tendsto_cofinite
-  · rintro _ ⟨Φ, rfl⟩
-    refine ⟨mkOfDiscrete _ (h Φ), ContinuousLinearMap.ext fun Λ ↦ ?_⟩
-    -- The functional `Λ ∘ T` is the norm-convergent series of the multiples `c i • (evalᵢ ∘ T)`.
-    let c (i : ι) : 𝕜 := Λ (ZeroAtInftyContinuousMap.single i 1)
-    have hs : Summable fun i ↦ c i • (evalCLM 𝕜 i).comp T :=
-      .of_norm_bounded ((summable_norm_apply_single_one Λ).mul_right ‖T‖) fun i ↦ by
-        rw [norm_smul]
-        gcongr
-        simpa [opNorm_evalCLM] using (evalCLM 𝕜 i).opNorm_comp_le T
-    have hsum : HasSum (fun i ↦ c i • (evalCLM 𝕜 i).comp T) (Λ.comp T) := by
-      convert hs.hasSum
-      refine ContinuousLinearMap.ext fun y ↦ (hasSum_apply_single_one_mul Λ (T y)).unique ?_
-      simpa using hs.hasSum.mapL (ContinuousLinearMap.apply 𝕜 𝕜 y)
-    have h₁ := hsum.mapL Φ
-    have h₂ := hasSum_apply_single_one_mul Λ (mkOfDiscrete _ (h Φ))
-    simp only [map_smul, smul_eq_mul, coe_mkOfDiscrete] at h₁ h₂
-    simpa using (h₁.unique h₂).symm
+  simp only [map_zero, Set.range_subset_iff, mem_range_inclusionInDoubleDual_iff,
+    precomp_apply, comp_apply]
 
 namespace TauCeti
 

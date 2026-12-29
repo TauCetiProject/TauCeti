@@ -100,11 +100,9 @@ private theorem bijective_charEigenspaceMap_unitsLog (χ : (L ≃ₐ[K] L) →* 
     rw [range_unitsLog]
     exact charEigenspace_ofMulAction_le_augmentationSubrepresentation χ hχ v.property
   rw [IntertwiningMap.toLinearMap_apply] at hx
-  -- the preimage `x` of `v` is an eigenvector, by injectivity and equivariance
-  refine ⟨⟨x, (mem_charEigenspace_iff _ χ).2 fun g ↦ unitsLog_injective (K := K) ?_⟩,
-    Subtype.ext ((IntertwiningMap.coe_charEigenspaceMap_apply _ _ _).trans hx)⟩
-  rw [(unitsLog K L k).isIntertwining, map_smul, hx]
-  exact (mem_charEigenspace_iff _ χ).1 v.property g
+  refine ⟨⟨x, ?_⟩, Subtype.ext ((IntertwiningMap.coe_charEigenspaceMap_apply _ _ _).trans hx)⟩
+  exact (IntertwiningMap.apply_mem_charEigenspace_iff χ unitsLog_injective).1
+    (by rw [hx]; exact v.property)
 
 /-- **The units and the infinite places have the same eigenspaces for a nontrivial character.**
 For a field `k` which is an `ℝ`-algebra and a nontrivial character `χ : Aut(L/K) →* kˣ`, the

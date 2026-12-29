@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Geometry.Manifold.Etale.Proper.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity
+import TauCeti.Analysis.Convex.DualHull
 import TauCeti.Analysis.Convex.LocalToGlobal.Operations
 import TauCeti.Geometry.Manifold.Etale.Proper.Coarse
+import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Critical
 import TauCeti.Topology.CategoryTheory.Etale
 
 /-!
