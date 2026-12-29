@@ -148,19 +148,13 @@ private theorem PartialElementary.exists_insert {G : Set (M × N)} (hG : Partial
     split_ifs with h
     · rfl
     · exact ((Set.mem_insert_iff.1 hp).resolve_right h).symm
-  have h₁ : (fun p : ↥(insert (x, y) G) => p.val.1) =
-      Sum.elim (fun p : G => p.val.1) (fun _ => x) ∘ g := by
+  have hcomp : ∀ {α : Type w} (π : M × N → α), (fun p : ↥(insert (x, y) G) => π p.val) =
+      Sum.elim (fun q : G => π q.val) (fun _ => π (x, y)) ∘ g := fun π => by
     funext p
     rw [Function.comp_apply, ← hg p]
     generalize g p = q
     cases q <;> rfl
-  have h₂ : (fun p : ↥(insert (x, y) G) => p.val.2) =
-      Sum.elim (fun p : G => p.val.2) (fun _ => y) ∘ g := by
-    funext p
-    rw [Function.comp_apply, ← hg p]
-    generalize g p = q
-    cases q <;> rfl
-  rw [h₁, h₂, ← Formula.realize_relabel, ← Formula.realize_relabel]
+  rw [hcomp Prod.fst, hcomp Prod.snd, ← Formula.realize_relabel, ← Formula.realize_relabel]
   exact hy _
 
 /-- Back: a partial elementary set of fewer than `κ` pairs out of a `κ`-saturated structure
