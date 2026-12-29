@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.Limits.Proper
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Modification.Centre
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Composition
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
@@ -202,11 +203,13 @@ include hU in
 /-- **Extending a modification from a local ring of the base.** Under the hypotheses of
 `AlgebraicGeometry.Scheme.Hom.exists_isPullback_fromSpecStalk`, if `g` is a modification, then it
 is the base change of a finitely presented modification `q : X ⟶ S` which is an isomorphism over
-`U`. If `U` is not dense, then `s` is an isolated point, `g` is an isomorphism and `q = 𝟙 S`. -/
+`U`. The open `U` is not assumed dense. -/
 theorem Scheme.Hom.exists_isModification_isPullback_fromSpecStalk
     [TauCeti.AlgebraicGeometry.IsModification g] :
     ∃ (X : Scheme.{u}) (q : X ⟶ S) (b : Y ⟶ X), TauCeti.AlgebraicGeometry.IsModification q ∧
       LocallyOfFinitePresentation q ∧ IsIso (q ∣_ U) ∧ IsPullback b g q (S.fromSpecStalk s) := by
+  -- If `U` is not dense, then `s` is an isolated point, `g` is an isomorphism and we take
+  -- `q = 𝟙 S`.
   by_cases hUd : Dense (U : Set S)
   swap
   · -- The point `s` has no proper generization, as such a point would lie in `U`.
@@ -219,17 +222,12 @@ theorem Scheme.Hom.exists_isModification_isPullback_fromSpecStalk
       · exact (hU hx : x = s) ▸ hy.mem_closed isClosed_closure (subset_closure hyU)
     -- So `Spec 𝒪_{S,s}` is a point, and the modification `g` is an isomorphism over all of it.
     have : IsIso g := by
-      obtain ⟨V, hVd, -, _⟩ :=
-        TauCeti.AlgebraicGeometry.IsModification.exists_isIso_morphismRestrict (f := g)
       have : Nonempty (Spec (S.presheaf.stalk s)) := ⟨IsLocalRing.closedPoint _⟩
-      obtain ⟨v, hv⟩ := hVd.nonempty
-      have hV : V = ⊤ := top_le_iff.mp fun x _ ↦ by
-        have hgen (z : Spec (S.presheaf.stalk s)) : S.fromSpecStalk s z = s :=
-          hs _ (Scheme.range_fromSpecStalk.subset (Set.mem_range_self z))
-        exact (S.fromSpecStalk s).isEmbedding.injective ((hgen x).trans (hgen v).symm) ▸ hv
-      subst hV
-      exact IsZariskiLocalAtTarget.of_iSup_eq_top (P := MorphismProperty.isomorphisms _)
-        (fun _ : Unit ↦ ⊤) (by simp) fun _ ↦ ‹IsIso (g ∣_ ⊤)›
+      have hgen (z : Spec (S.presheaf.stalk s)) : S.fromSpecStalk s z = s :=
+        hs _ (Scheme.range_fromSpecStalk.subset (Set.mem_range_self z))
+      obtain ⟨v, hv⟩ := (TauCeti.AlgebraicGeometry.IsModification.dense_isoLocus g).nonempty
+      exact g.isoLocus_eq_top_iff.mp (top_le_iff.mp fun x _ ↦
+        (S.fromSpecStalk s).isEmbedding.injective ((hgen x).trans (hgen v).symm) ▸ hv)
     exact ⟨S, 𝟙 S, g ≫ S.fromSpecStalk s, inferInstance, inferInstance, inferInstance,
       IsPullback.of_vert_isIso ⟨by simp⟩⟩
   obtain ⟨X, q, b, _, hfp, hqU, hq⟩ := g.exists_isProper_isPullback_fromSpecStalk hU
