@@ -63,10 +63,10 @@ then the codimension.
 * `RootPairing.Base.iwahoriWeylLength_ofIdx_mul` and
   `RootPairing.Base.iwahoriWeylLength_mul_ofIdx`: multiplication by a simple reflection of the
   finite Weyl group changes the length by `1`, with the sign given by a shift along the simple root.
-* `RootPairing.Base.ofIdx_mul_eq_mul_ofIdx_of_iwahoriWeylLength_eq`: the exchange property
-  `s f = f t` for two simple reflections `s` and `t` of the finite Weyl group.
-* `RootPairing.Base.iwahoriWeylLength_lt_or_lt_or_ofIdx_mul_eq_mul_ofIdx`: if `ℓ(s f t) = ℓ(f)`,
-  then `s` or `t` lowers the length of `f`, or `s f = f t`.
+* `RootPairing.Base.inclusion_simple_mul_eq_mul_inclusion_simple_of_iwahoriWeylLength_eq`: the
+  exchange property `s f = f t` for two simple reflections `s` and `t` of the affine Weyl group.
+* `iwahoriWeylLength_lt_or_lt_or_inclusion_simple_mul_eq_mul_inclusion_simple`: if
+  `ℓ(s f t) = ℓ(f)`, then `s` or `t` lowers the length of `f`, or `s f = f t`.
 * `RootPairing.Base.alcoveShift_twistedNorm`: the shift of a twisted norm.
 
 ## References
@@ -381,24 +381,22 @@ theorem iwahoriWeylLength_mul_ofIdx {i : ι} (hi : i ∈ b.support) (f : P.exten
   rw [← b.iwahoriWeylLength_inv (f * _), mul_inv_rev, ← map_inv, weylGroup.ofIdx_inv_eq,
     b.iwahoriWeylLength_ofIdx_mul hi, iwahoriWeylLength_inv]
 
-/-- **The exchange property.** Let `s` and `t` be the reflections in two simple roots. If
+/-- **The exchange property.** Let `s` and `t` be simple reflections of the affine Weyl group. If
 `ℓ(s f t) = ℓ(f)` and `ℓ(s f) = ℓ(f t)`, then `s f = f t`. -/
-theorem ofIdx_mul_eq_mul_ofIdx_of_iwahoriWeylLength_eq {i k : ι} (hi : i ∈ b.support)
-    (hk : k ∈ b.support) {f : P.extendedAffineWeylGroup}
-    (h₁ : b.iwahoriWeylLength (P.weylGroupToExtendedAffine (weylGroup.ofIdx P i) * f *
-      P.weylGroupToExtendedAffine (weylGroup.ofIdx P k)) = b.iwahoriWeylLength f)
-    (h₂ : b.iwahoriWeylLength (P.weylGroupToExtendedAffine (weylGroup.ofIdx P i) * f) =
-      b.iwahoriWeylLength (f * P.weylGroupToExtendedAffine (weylGroup.ofIdx P k))) :
-    P.weylGroupToExtendedAffine (weylGroup.ofIdx P i) * f =
-      f * P.weylGroupToExtendedAffine (weylGroup.ofIdx P k) := by
-  -- The simple reflections of the finite Weyl group are among those of the affine Weyl group.
-  have hsimple {i : ι} (hi : i ∈ b.support) : ∃ s, Subgroup.inclusion
-      P.affineWeylGroup_le_extendedAffineWeylGroup (b.componentAffineWeylCoxeterSystem.simple s) =
-        P.weylGroupToExtendedAffine (weylGroup.ofIdx P i) :=
-    ⟨⟨P.rationalRootSystem.componentOf i, some ⟨⟨i, rfl⟩, by simpa using hi⟩⟩,
-      Subtype.ext (by simp)⟩
-  obtain ⟨s, hs⟩ := hsimple hi
-  obtain ⟨t, ht⟩ := hsimple hk
+theorem inclusion_simple_mul_eq_mul_inclusion_simple_of_iwahoriWeylLength_eq
+    {s t : b.AffineDynkinNode} {f : P.extendedAffineWeylGroup}
+    (h₁ : b.iwahoriWeylLength (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+        (b.componentAffineWeylCoxeterSystem.simple s) * f *
+      Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+        (b.componentAffineWeylCoxeterSystem.simple t)) = b.iwahoriWeylLength f)
+    (h₂ : b.iwahoriWeylLength (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+        (b.componentAffineWeylCoxeterSystem.simple s) * f) =
+      b.iwahoriWeylLength (f * Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+        (b.componentAffineWeylCoxeterSystem.simple t))) :
+    Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+        (b.componentAffineWeylCoxeterSystem.simple s) * f =
+      f * Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+        (b.componentAffineWeylCoxeterSystem.simple t) := by
   obtain ⟨⟨x, ω⟩, rfl⟩ := (P.componentAlcoveStabilizerMulEquiv b).surjective f
   obtain ⟨e, he, h⟩ := b.exists_diagramAut_eq_conj 1 ω
   have hx : P.componentAlcoveStabilizerMulEquiv b ⟨x, ω⟩ =
@@ -415,35 +413,37 @@ theorem ofIdx_mul_eq_mul_ofIdx_of_iwahoriWeylLength_eq {i k : ι} (hi : i ∈ b.
     rw [CoxeterSystem.diagramAut_simple, eq_mul_inv_iff_mul_eq] at h
     rw [h]
     simp
-  rw [hx, ← hs, ← ht] at h₁ h₂ ⊢
+  rw [hx] at h₁ h₂ ⊢
   simp only [mul_assoc, hω] at h₁ h₂ ⊢
   simp only [← mul_assoc, ← map_mul, iwahoriWeylLength_mul_inclusion_componentAlcoveStabilizer,
     iwahoriWeylLength_inclusion_affineWeylGroup] at h₁ h₂ ⊢
   rw [b.componentAffineWeylCoxeterSystem.simple_mul_eq_mul_simple_of_length_eq h₁ h₂]
 
-/-- Let `s` and `t` be the reflections in two simple roots. If `ℓ(s f t) = ℓ(f)`, then `s` or `t`
-lowers the length of `f` from its side, or `s f = f t`. -/
-theorem iwahoriWeylLength_lt_or_lt_or_ofIdx_mul_eq_mul_ofIdx {i k : ι} (hi : i ∈ b.support)
-    (hk : k ∈ b.support) {f : P.extendedAffineWeylGroup}
-    (h : b.iwahoriWeylLength (P.weylGroupToExtendedAffine (weylGroup.ofIdx P i) * f *
-      P.weylGroupToExtendedAffine (weylGroup.ofIdx P k)) = b.iwahoriWeylLength f) :
-    b.iwahoriWeylLength (P.weylGroupToExtendedAffine (weylGroup.ofIdx P i) * f) <
-        b.iwahoriWeylLength f ∨
-      b.iwahoriWeylLength (f * P.weylGroupToExtendedAffine (weylGroup.ofIdx P k)) <
-        b.iwahoriWeylLength f ∨
-      P.weylGroupToExtendedAffine (weylGroup.ofIdx P i) * f =
-        f * P.weylGroupToExtendedAffine (weylGroup.ofIdx P k) := by
-  have hleft := b.iwahoriWeylLength_ofIdx_mul hi f
-  have hright := b.iwahoriWeylLength_mul_ofIdx hk f
-  by_cases hl : 0 ≤ b.alcoveShift f i
-  · by_cases hr : 0 ≤ b.alcoveShift f⁻¹ k
-    · rw [ite_eq_left hl] at hleft
-      rw [ite_eq_left hr] at hright
-      exact .inr (.inr (b.ofIdx_mul_eq_mul_ofIdx_of_iwahoriWeylLength_eq hi hk h (by omega)))
-    · rw [ite_eq_right hr] at hright
-      exact .inr (.inl (by omega))
-  · rw [ite_eq_right hl] at hleft
-    exact .inl (by omega)
+/-- Let `s` and `t` be simple reflections of the affine Weyl group. If `ℓ(s f t) = ℓ(f)`, then `s` or
+`t` lowers the length of `f` from its side, or `s f = f t`. -/
+theorem iwahoriWeylLength_lt_or_lt_or_inclusion_simple_mul_eq_mul_inclusion_simple
+    {s t : b.AffineDynkinNode} {f : P.extendedAffineWeylGroup}
+    (h : b.iwahoriWeylLength (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+        (b.componentAffineWeylCoxeterSystem.simple s) * f *
+      Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+        (b.componentAffineWeylCoxeterSystem.simple t)) = b.iwahoriWeylLength f) :
+    b.iwahoriWeylLength (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+        (b.componentAffineWeylCoxeterSystem.simple s) * f) < b.iwahoriWeylLength f ∨
+      b.iwahoriWeylLength (f * Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+        (b.componentAffineWeylCoxeterSystem.simple t)) < b.iwahoriWeylLength f ∨
+      Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+          (b.componentAffineWeylCoxeterSystem.simple s) * f =
+        f * Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+          (b.componentAffineWeylCoxeterSystem.simple t) := by
+  have hs := b.iwahoriWeylLength_inclusion_simple_mul s f
+  have ht := b.iwahoriWeylLength_mul_inclusion_simple f t
+  by_cases heq : b.iwahoriWeylLength (Subgroup.inclusion
+      P.affineWeylGroup_le_extendedAffineWeylGroup
+        (b.componentAffineWeylCoxeterSystem.simple s) * f) =
+      b.iwahoriWeylLength (f * Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+        (b.componentAffineWeylCoxeterSystem.simple t))
+  · exact .inr (.inr (b.inclusion_simple_mul_eq_mul_inclusion_simple_of_iwahoriWeylLength_eq h heq))
+  · omega
 
 end Length
 

@@ -15,8 +15,10 @@ public import TauCeti.RingTheory.WittVector.FractionRing
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.CoxeterReduction
 import TauCeti.GroupTheory.Perm.WreathProduct.CycleProduct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.DoubleCoset.SimpleReflection
+import TauCeti.NumberTheory.HeckeStacks.ADLV.KottwitzObstruction
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Lang
 import TauCeti.NumberTheory.HeckeStacks.ADLV.ReductionPath
+import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.IwahoriWeyl
 
 /-!
 # Nonemptiness for basic classes and Weyl group elements of full support, for `GL_n`
@@ -34,8 +36,8 @@ is nonempty if and only if the Kottwitz invariant of `b` is `-∑ λ i`. Here `�
 the dominant chamber, and in particular the alcove of `a t_λ` need not lie in a shrunken Weyl
 chamber.
 
-A nonempty `X_w(b)` determines the Kottwitz invariant of `b`, because it is trivial on `I`. For the
-converse, let `λ` be non-constant. The Deligne–Lusztig reduction method leads from `a t_λ` to
+A nonempty `X_w(b)` determines the Kottwitz invariant of `b`
+(`TauCeti.ADLV.kottwitzInvariant_eq_of_affineDeligneLusztigPoints_nonempty`). For the converse, let `λ` be non-constant. The Deligne–Lusztig reduction method leads from `a t_λ` to
 `t_λ c` for a Coxeter element `c` of `S_(n+1)`, which is a cycle of length `n + 1`. The power of
 `t_λ c` whose exponent is the order of `c` is a translation by a constant vector, because it
 commutes with `t_λ c`. So the class of the lift of `t_λ c` is basic, and it is the class of `b`
@@ -52,10 +54,6 @@ any characteristic.
 * `TauCeti.ADLV.affineDeligneLusztigPoints_iwahoriWeylLift_nonempty_of_hasReductionPath`:
   nonemptiness propagates backwards along the reduction paths in `ℤ ^ (n + 1) ⋊ S_(n+1)` that use
   adjacent transpositions.
-* `TauCeti.ADLV.isBasic_mk_iwahoriWeylLift`: if a power of `w` is the translation by a constant
-  vector, the class of the lift of `w` is basic.
-* `TauCeti.ADLV.kottwitzInvariant_eq_of_affineDeligneLusztigPoints_nonempty`: the Kottwitz
-  obstruction to nonemptiness.
 * `TauCeti.ADLV.affineDeligneLusztigPoints_nonempty_iff_kottwitzInvariant_eq_of_isBasic`: the
   criterion for basic `b` and `a t_λ`.
 * `TauCeti.ADLV.affineDeligneLusztigPoints_nonempty_iff_kottwitzInvariant_eq_wittVector_of_isBasic`
@@ -127,40 +125,18 @@ theorem affineDeligneLusztigPoints_iwahoriWeylLift_nonempty_of_hasReductionPath
       ⟨_, Subgroup.mem_map_of_mem _ hy, _, Subgroup.mem_map_of_mem _ hz, ?_⟩⟩
     simpa [hs, map_permutationGL] using congrArg (GeneralLinearGroup.map (algebraMap O L)) h
   · -- The exchange property for the reflection in the simple root `k`.
-    have hk := (mem_diagonalRootBase_support.{v} n _).2 ⟨k, rfl⟩
+    obtain ⟨s, hs⟩ :=
+      (diagonalRootBase.{v} n).exists_inclusion_simple_eq_weylGroupToExtendedAffine_ofIdx
+        ((mem_diagonalRootBase_support n _).2 ⟨k, rfl⟩)
     rw [MonoidHom.id_apply, ← map_inv, Equiv.swap_inv, map_mul, map_mul,
-      diagonalExtendedAffineWeylGroupMulEquiv_inr_swap_castSucc_succ] at hw
-    have h := RootPairing.Base.iwahoriWeylLength_lt_or_lt_or_ofIdx_mul_eq_mul_ofIdx _ hk hk hw
-    rwa [← diagonalExtendedAffineWeylGroupMulEquiv_inr_swap_castSucc_succ, ← map_mul, ← map_mul,
+      diagonalExtendedAffineWeylGroupMulEquiv_inr_swap_castSucc_succ, ← hs] at hw
+    have h :=
+      RootPairing.Base.iwahoriWeylLength_lt_or_lt_or_inclusion_simple_mul_eq_mul_inclusion_simple
+        _ hw
+    rwa [hs, ← diagonalExtendedAffineWeylGroupMulEquiv_inr_swap_castSucc_succ, ← map_mul, ← map_mul,
       EmbeddingLike.apply_eq_iff_eq] at h
 
 end ReductionPath
-
-section Basic
-
-variable {L : Type*} [Field L] {σ : L →+* L} {π : L} {u : Lˣ}
-
-/-- If a nonzero power of `w` is the translation by the constant vector `d`, the class of the lift
-of `w` for a unit `π` fixed by `σ` is basic: its Newton slopes are all equal to `-d / m`. -/
-theorem isBasic_mk_iwahoriWeylLift {ι : Type*} [Fintype ι] [DecidableEq ι] (hu : (u : L) = π)
-    (hπ : σ π = π) {w : PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι} {m : ℕ}
-    (hm : m ≠ 0) {d : ℤ} (h : w ^ m = inl fun _ ↦ .ofAdd d) :
-    (TwistedConjClasses.mk (GeneralLinearGroup.map σ) (iwahoriWeylLift u w)).IsBasic π := by
-  refine TwistedConjClasses.isBasic_iff.2
-    ⟨(-d : ℤ) / m, TwistedConjClasses.hasNewtonSlopes_mk.2 ?_⟩
-  refine LinearMap.hasNewtonSlopes_of_twistedNorm_toMatrix_eq_diagonal (Pi.basisFun L ι) hm
-    (a := fun _ ↦ -d) ?_
-  rw [toMatrix_basisFun_mulVecSemilinear]
-  have hσ : GeneralLinearGroup.map σ (iwahoriWeylLift u w) = iwahoriWeylLift u w := by
-    rw [map_iwahoriWeylLift]
-    exact congrArg (iwahoriWeylLift · w) (Units.ext (by simp [hu, hπ]))
-  have hnorm := map_twistedNorm (Units.coeHom (Matrix ι ι L)) (τ := GeneralLinearGroup.map σ)
-    (τ' := (σ.mapMatrix : Matrix ι ι L →+* Matrix ι ι L).toMonoidHom)
-    (fun x ↦ Matrix.ext fun i j ↦ GeneralLinearGroup.map_apply σ i j x) m (iwahoriWeylLift u w)
-  rw [twistedNorm_eq_pow_of_apply_eq_self _ hσ, ← map_pow, h, iwahoriWeylLift_inl] at hnorm
-  refine hnorm.symm.trans ?_
-  simp only [Units.coeHom_apply, GeneralLinearGroup.coe_diagonal_apply, toAdd_ofAdd,
-    Units.val_zpow_eq_zpow_val, hu]
 
 /-- For nonincreasing `λ` and `a` of full support there is a reduction path from `a t_λ` to an
 element `w` with a power which is a translation by a constant vector. The translation parts of `w`
@@ -196,34 +172,6 @@ private theorem exists_hasReductionPath_pow_eq_inl
       ext i
       simp [hne i 0]
     · simpa using Equiv.sum_comp a⁻¹ lam
-
-end Basic
-
-section Kottwitz
-
-variable {ι L : Type*} [Fintype ι] [DecidableEq ι] [CommRing L] {σ : L →+* L} {v : Valuation L ℤᵐ⁰}
-  {u : Lˣ} {b : GL ι L}
-
-/-- **The Kottwitz obstruction.** Let `I` be a subgroup of `GL_n(L)` which consists of images of
-invertible matrices over a ring `O` on which `v ≤ 1`. If `X_w(b)` is nonempty at level `I` for
-`w = (x, r)`, the Kottwitz invariant of `b` is `-∑ x i`. -/
-theorem kottwitzInvariant_eq_of_affineDeligneLusztigPoints_nonempty {O : Type*} [CommRing O]
-    [Algebra O L] (hv : ∀ x, v (σ x) = v x) (hvO : ∀ x, v (algebraMap O L x) ≤ 1)
-    (hvu : v u = WithZero.exp (-1)) {I : Subgroup (GL ι L)}
-    (hI : I ≤ (GeneralLinearGroup.map (algebraMap O L)).range)
-    {w : PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι}
-    (h : (affineDeligneLusztigPoints (GeneralLinearGroup.map σ) I b
-      (iwahoriWeylLift u w)).Nonempty) :
-    TwistedConjClasses.kottwitzInvariant hv (.mk _ b) = -∑ i, (w.left i).toAdd := by
-  obtain ⟨x, hx⟩ := exists_twistedConjugate_eq_of_nonempty (κ := GeneralLinearGroup.kottwitzHom v)
-    (τ := .id _) (MonoidHom.ext fun x ↦ GeneralLinearGroup.kottwitzHom_map hv x)
-    (hI.trans (GeneralLinearGroup.range_map_le_ker_kottwitzHom hvO)) h
-  rw [twistedConjugate_apply, MonoidHom.id_apply, mul_right_comm, inv_mul_cancel, one_mul] at hx
-  rw [TwistedConjClasses.kottwitzInvariant_mk, ← GeneralLinearGroup.toAdd_kottwitzHom_apply, hx,
-    GeneralLinearGroup.toAdd_kottwitzHom_apply, ord_det_iwahoriWeylLift, Valuation.ord_def, hvu]
-  simp
-
-end Kottwitz
 
 section FullSupport
 
@@ -270,7 +218,7 @@ theorem affineDeligneLusztigPoints_nonempty_iff_kottwitzInvariant_eq_of_isBasic
     have hone := Valuation.Integers.one_of_isUnit' h hvO
     exact (WithZero.exp_lt_one_iff.2 (by simp)).ne (hvπ.symm.trans hone)
   · refine hb.eq_of_kottwitzInvariant_eq hv hvπ hσπ hper
-      (isBasic_mk_iwahoriWeylLift hu hσπ hm hwm) ?_
+      (TwistedConjClasses.isBasic_mk_iwahoriWeylLift hu hσπ hm hwm) ?_
     rw [h, TwistedConjClasses.kottwitzInvariant_mk, ord_det_iwahoriWeylLift, hl,
       Valuation.ord_def, hu, hvπ]
     simp

@@ -190,16 +190,11 @@ theorem exists_pow_eq_inl_const {C : Type*} [CommGroup C] {w : WreathProduct C �
     have h := congrFun (congrArg SemidirectProduct.left hcomm) i
     simpa [hright, mul_comm] using h.symm
   have hfix' (i : ι) : y.left (w.right i) = y.left i := by simpa using (hfix (w.right i)).symm
-  have hzpow (z : ℤ) (i : ι) : y.left ((w.right ^ z) i) = y.left i := by
-    induction z generalizing i with
-    | zero => simp
-    | succ z ih => rw [zpow_add_one, Perm.mul_apply, ih, hfix']
-    | pred z ih => rw [zpow_sub_one, Perm.mul_apply, ih, hfix]
   obtain hι | ⟨⟨i₀⟩⟩ := isEmpty_or_nonempty ι
   · exact ⟨1, SemidirectProduct.ext (funext hι.elim) hright⟩
   refine ⟨y.left i₀, SemidirectProduct.ext (funext fun i ↦ ?_) hright⟩
-  obtain ⟨z, rfl⟩ := hw i₀ i
-  rw [SemidirectProduct.left_inl, hzpow]
+  rw [SemidirectProduct.left_inl]
+  exact ((hw i₀ i).apply_eq_of_apply_eq hfix').symm
 
 /-- **The sum over the base group.** Let `v` be a permutation of a finite set `ι` and let `D` be a
 finite group. For functions `F q` on `D` indexed by the cycles `q` of `v`, fixed points included,

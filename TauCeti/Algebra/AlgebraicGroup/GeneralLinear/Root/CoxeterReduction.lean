@@ -8,8 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.ExtendedAffine
 public import TauCeti.GroupTheory.Coxeter.TwistedCoxeterElement.Basic
 public import TauCeti.GroupTheory.TwistedReduction
-import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.TwistedCoxeter
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.TypeA.Presentation
+import TauCeti.GroupTheory.Perm.AdjacentSwap.Commute
+import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.TwistedCoxeter
 
 /-!
 # Reduction to a Coxeter element in the extended affine Weyl group of `GL_n`
@@ -75,29 +76,28 @@ private theorem exists_root'_ne_zero_of_isOrthogonal {lam : Fin (n + 1) → ℤ}
     (hne : ∃ i j, lam i ≠ lam j) {J : Set (diagonalRootBase.{u} n).support} (hJ : J.Nonempty)
     (h : ∀ i ∈ J, ∀ k ∉ J, (diagonalRootDatum.{u} (n + 1)).IsOrthogonal i k) :
     ∃ i ∈ J, (diagonalRootDatum.{u} (n + 1)).root' i (fun i ↦ lam i.down) ≠ 0 := by
-  set e := (diagonalSupportEquiv.{u} n).symm
-  have hadj (k l : Fin n) (hkl : (k : ℕ) + 1 = l ∨ (l : ℕ) + 1 = k) (hk : e k ∈ J) : e l ∈ J := by
-    by_contra hl
-    have h0 := (h _ hk _ hl).1
-    rw [coe_diagonalSupportEquiv_symm, coe_diagonalSupportEquiv_symm,
-      diagonalRootDatum_pairing_diagonalSimpleRootIndex] at h0
-    have : k ≠ l := by rintro rfl; omega
-    simp [CartanMatrix.A, this, hkl] at h0
-  have hzero (m : ℕ) (hm : m < n) : e ⟨m, hm⟩ ∈ J ↔ e ⟨0, by omega⟩ ∈ J := by
-    induction m with
-    | zero => rfl
-    | succ m ih => exact .trans ⟨hadj _ _ (.inr rfl), hadj _ _ (.inl rfl)⟩ (ih (by omega))
+  -- Orthogonal simple roots have commuting reflections, which are adjacent transpositions.
+  have huniv : diagonalSupportEquiv.{u} n '' J = Set.univ := by
+    refine (eq_empty_or_eq_univ_of_swap_castSucc_succ_mul_comm _ ?_).resolve_left
+      (hJ.image _).ne_empty
+    rintro _ ⟨i, hi, rfl⟩ j hj
+    obtain ⟨k, rfl⟩ := (diagonalSupportEquiv.{u} n).surjective j
+    simpa only [typeAWeylGroupEquiv_ofIdx] using
+      ((weylGroup.commute_ofIdx_of_isOrthogonal _
+        (h i hi k fun hk ↦ hj (Set.mem_image_of_mem _ hk))).map
+          ((diagonalRootDatum.{u} (n + 1)).typeAWeylGroupEquiv (diagonalRootBase n)
+            (diagonalSupportEquiv n) (cartanMatrix_diagonalRootBase n))).eq
   by_contra! hlam
-  obtain ⟨i, hi⟩ := hJ
-  obtain ⟨k, rfl⟩ := e.surjective i
   have hconst (j : Fin (n + 1)) : lam j = lam 0 := by
     induction j using Fin.induction with
     | zero => rfl
     | succ l ih =>
-      have hl := hlam _ ((hzero l l.isLt).2 ((hzero k k.isLt).1 hi))
-      rw [coe_diagonalSupportEquiv_symm, diagonalRootDatum_root'_apply] at hl
+      obtain ⟨i, hi, rfl⟩ := huniv.ge (Set.mem_univ l)
+      have hl := hlam _ hi
+      rw [← (diagonalSupportEquiv.{u} n).symm_apply_apply i, coe_diagonalSupportEquiv_symm,
+        diagonalRootDatum_root'_apply] at hl
       rw [← ih]
-      simpa [sub_eq_zero, eq_comm] using hl
+      simpa using (sub_eq_zero.1 hl).symm
   obtain ⟨i, j, hij⟩ := hne
   exact hij (by rw [hconst i, hconst j])
 

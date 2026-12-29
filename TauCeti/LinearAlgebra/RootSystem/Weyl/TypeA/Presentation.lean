@@ -169,19 +169,11 @@ theorem typeAWeylGroupEquiv_wordProd (l : List b.support) :
 
 /-- **The marked isomorphism matches standard parabolic subgroups**: the permutation of `w` lies in
 the standard parabolic subgroup of `e '' J` exactly when `w` lies in that of `J`. -/
+@[simp]
 theorem typeAWeylGroupEquiv_mem_parabolic_image_iff {J : Set b.support} {w : P.weylGroup} :
     P.typeAWeylGroupEquiv b e he w ∈ (permCoxeterSystem (n + 1)).parabolic (e '' J) ↔
       w ∈ (weylCoxeterSystem P b).parabolic J := by
-  have h : (permCoxeterSystem (n + 1)).parabolic (e '' J) =
-      ((weylCoxeterSystem P b).parabolic J).map (P.typeAWeylGroupEquiv b e he).toMonoidHom := by
-    refine le_antisymm ((CoxeterSystem.parabolic_le_iff _).2 ?_)
-      (Subgroup.map_le_iff_le_comap.2 ((CoxeterSystem.parabolic_le_iff _).2 fun i hi ↦ ?_))
-    · rintro _ ⟨i, hi, rfl⟩
-      exact ⟨_, CoxeterSystem.simple_mem_parabolic _ hi, P.typeAWeylGroupEquiv_simple b e he i⟩
-    · rw [Subgroup.mem_comap, MulEquiv.coe_toMonoidHom, typeAWeylGroupEquiv_simple]
-      exact CoxeterSystem.simple_mem_parabolic _ (Set.mem_image_of_mem e hi)
-  rw [h]
-  exact Subgroup.mem_map_iff_mem (P.typeAWeylGroupEquiv b e he).injective
+  rw [coe_typeAWeylGroupEquiv, CoxeterSystem.parabolicHom_mem_parabolic_image_iff]
 
 /-- **The marked isomorphism preserves length**: the length of a Weyl group element is the Coxeter
 length of its permutation. -/
