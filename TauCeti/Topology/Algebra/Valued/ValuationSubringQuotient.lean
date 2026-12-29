@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.Topology.Algebra.Valued.ValuedField
 
-import Mathlib.RingTheory.Valuation.Integral
+import TauCeti.RingTheory.Ideal.Quotient.EquivOfEqKer
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -82,8 +82,11 @@ theorem ker_mk_comp_valuationSubringToCompletion
   let f := UniformSpace.Completion.coeRingHom (α := K)
   have hcomap : (Valued.v : Valuation K Γ₀).valuationSubring = Ohat.comap f := by
     ext x
-    change Valued.v x ≤ 1 ↔ Valued.v (x : UniformSpace.Completion K) ≤ 1
-    rw [Valued.valuedCompletion_apply]
+    rw [ValuationSubring.mem_comap, Valuation.mem_valuationSubring_iff,
+      Valuation.mem_valuationSubring_iff]
+    -- `UniformSpace.Completion.coeRingHom` is defined as the completion coercion `((· : K) : K̂)`.
+    have hfx : f x = (x : UniformSpace.Completion K) := rfl
+    rw [hfx, Valued.valuedCompletion_apply]
   have hgen : ∀ (O : ValuationSubring K) (_ : O = Ohat.comap f) (h : ∀ x ∈ O, f x ∈ Ohat)
       (a : O), (Ideal.span {f.restrict O Ohat h a}).comap (f.restrict O Ohat h) =
         Ideal.span {a} := by
@@ -115,20 +118,13 @@ theorem surjective_mk_comp_valuationSubringToCompletion
     rw [← Valuation.restrict_lt_iff]
     exact hx
   have hxmem : x ∈ (Valued.v : Valuation K Γ₀).valuationSubring := by
-    rw [Valuation.mem_valuationSubring_iff, ← Valued.valuedCompletion_apply (K := K) x]
-    have hxy : (x : UniformSpace.Completion K) =
-        ((x : UniformSpace.Completion K) - (y : UniformSpace.Completion K)) +
-          (y : UniformSpace.Completion K) := by ring
-    calc
-      vhat (x : UniformSpace.Completion K)
-          = vhat (((x : UniformSpace.Completion K) - (y : UniformSpace.Completion K)) +
-              (y : UniformSpace.Completion K)) := congrArg vhat hxy
-      _ ≤ max (vhat ((x : UniformSpace.Completion K) - (y : UniformSpace.Completion K)))
-            (vhat (y : UniformSpace.Completion K)) := vhat.map_add _ _
-      _ ≤ 1 := max_le (hlt.le.trans (by
-            rw [Valued.valuedCompletion_apply]
-            exact (Valuation.mem_valuationSubring_iff _ _).mp ϖ.property))
-          ((Valuation.mem_valuationSubring_iff _ _).mp y.property)
+    rw [Valuation.mem_valuationSubring_iff, ← Valued.valuedCompletion_apply (K := K) x,
+      ← sub_add_cancel (x : UniformSpace.Completion K) (y : UniformSpace.Completion K)]
+    exact vhat.map_add_le
+      (hlt.le.trans (by
+        rw [Valued.valuedCompletion_apply]
+        exact (Valuation.mem_valuationSubring_iff _ _).mp ϖ.property))
+      ((Valuation.mem_valuationSubring_iff _ _).mp y.property)
   refine ⟨⟨x, hxmem⟩, ?_⟩
   rw [RingHom.comp_apply, Ideal.Quotient.eq, Ideal.mem_span_singleton]
   exact ((Valuation.valuationSubring.integers vhat).dvd_iff_le).mpr hlt.le
@@ -141,8 +137,8 @@ noncomputable def valuationSubringQuotientCompletionEquiv
     (Valued.v : Valuation K Γ₀).valuationSubring ⧸ Ideal.span {ϖ} ≃+*
       (Valued.v : Valuation (UniformSpace.Completion K) Γ₀).valuationSubring ⧸
         Ideal.span {valuationSubringToCompletion ϖ} :=
-  (Ideal.quotEquivOfEq (ker_mk_comp_valuationSubringToCompletion ϖ).symm).trans
-    (RingHom.quotientKerEquivOfSurjective (surjective_mk_comp_valuationSubringToCompletion hϖ))
+  RingHom.quotientEquivOfEqKer (surjective_mk_comp_valuationSubringToCompletion hϖ)
+    (ker_mk_comp_valuationSubringToCompletion ϖ).symm
 
 /-- `valuationSubringQuotientCompletionEquiv` sends the class of `x` to the class of its image in
 `O_{K̂}`. -/
@@ -152,6 +148,6 @@ theorem valuationSubringQuotientCompletionEquiv_mk
     (x : (Valued.v : Valuation K Γ₀).valuationSubring) :
     valuationSubringQuotientCompletionEquiv hϖ (Ideal.Quotient.mk _ x) =
       Ideal.Quotient.mk _ (valuationSubringToCompletion x) :=
-  (rfl)
+  RingHom.quotientEquivOfEqKer_mk _ _ x
 
 end Valued

@@ -293,6 +293,15 @@ theorem Hom.valuation_eq_comap (x : X) :
     Hom.residueFieldMap_comp_residue, ValuationSpectrum.comap_comp, Function.comp_apply,
     ← X.stalkValuation_def x, f.stalkValuation_eq_comap x]
 
+/-- The residue-field map of a morphism of pre-adic spaces pulls back the valuation at `x` to a
+valuation equivalent to the valuation at `f(x)`. -/
+theorem Hom.isEquiv_comap_residueFieldMap (x : X) :
+    ((X.valuation x).valuation.comap (f.residueFieldMap x)).IsEquiv
+      (Y.valuation (f.base x)).valuation := by
+  intro a b
+  rw [Valuation.comap_apply, Valuation.comap_apply,
+    ValuationSpectrum.valuation_map_le_iff (f.valuation_eq_comap x).symm]
+
 /-- The contraction of the valuation subring `k(x)⁺` of the valuation at `x` along the
 residue-field map at `x` is the valuation subring `k(f(x))⁺` of the valuation at the image of
 `x`. -/

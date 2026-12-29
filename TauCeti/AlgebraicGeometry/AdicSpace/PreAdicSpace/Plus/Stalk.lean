@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Adic
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Complete.Basic
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Hom.Basic
 
+import TauCeti.Topology.Sheaves.Stalks
+
 /-!
 # The integral stalks `𝒪⁺_{X,x}` of a pre-adic space
 
@@ -38,6 +40,7 @@ modulo `ϖⁿ` depend only on the valued residue field `(k(x), k(x)⁺)`.
 ## Main definitions
 
 * `TauCeti.PreAdicSpace.plusStalk`: the integral stalk `𝒪⁺_{X,x}`, a subring of `𝒪_{X,x}`.
+* `TauCeti.PreAdicSpace.plusStalkEquiv`: the isomorphism `(𝒪_X⁺)_x ≃+* 𝒪⁺_{X,x}`.
 * `TauCeti.PreAdicSpace.plusStalkResidue`: the residue map `𝒪⁺_{X,x} → k(x)⁺`.
 * `TauCeti.PreAdicSpace.plusStalkQuotientMaximalIdealEquiv`: `𝒪⁺_{X,x}/𝔪_x ≅ k(x)⁺`.
 * `TauCeti.PreAdicSpace.plusStalkQuotientEquiv`: `𝒪⁺_{X,x}/ϖⁿ ≅ k(x)⁺/ϖⁿ` for a unit `ϖ`.
@@ -46,6 +49,9 @@ modulo `ϖⁿ` depend only on the valued residue field `(k(x), k(x)⁺)`.
 
 * `TauCeti.PreAdicSpace.stalkFunctor_map_plusPresheafι_injective`: the stalk of `𝒪_X⁺` at `x`
   injects into `𝒪_{X,x}`, with image `plusStalk X x`.
+* `TauCeti.PreAdicSpace.coe_plusStalkEquiv` and
+  `TauCeti.PreAdicSpace.coe_plusStalkEquiv_stalkPushforward_plusPresheafMap`: compatibility of
+  `plusStalkEquiv` with the inclusion into `𝒪_{X,x}` and with morphisms.
 * `TauCeti.PreAdicSpace.mem_plusStalk_iff`: the elements of `𝒪⁺_{X,x}` are the germs of integral
   sections.
 * `TauCeti.PreAdicSpace.Hom.plusStalk_le_comap_stalkMap`: stalk maps of morphisms carry integral
@@ -98,6 +104,22 @@ theorem stalkFunctor_map_plusPresheafι_injective :
   TopCat.Presheaf.stalkFunctor_map_injective_of_app_injective
     (fun U ↦ X.plusPresheafι_app_injective (op U)) x
 
+/-- The canonical isomorphism between the stalk of the presheaf `𝒪_X⁺` at `x` and the subring
+`plusStalk X x` of `𝒪_{X,x}`. -/
+noncomputable def plusStalkEquiv : X.plusPresheaf.stalk x ≃+* X.plusStalk x :=
+  (RingEquiv.ofBijective
+    (((TopCat.Presheaf.stalkFunctor CommRingCat.{u} x).map X.plusPresheafι).hom.rangeRestrict)
+    ⟨fun _ _ h ↦ X.stalkFunctor_map_plusPresheafι_injective x (congrArg Subtype.val h),
+      RingHom.rangeRestrict_surjective _⟩).trans
+    (RingEquiv.subringCongr (X.plusStalk_def x).symm)
+
+/-- `plusStalkEquiv` sends a germ of `𝒪_X⁺` to its image in `𝒪_{X,x}`.
+Not `@[simp]`: `simp` rewrites the type of the stalk of `toRingPresheafedSpace`. -/
+theorem coe_plusStalkEquiv (a : X.plusPresheaf.stalk x) :
+    (X.plusStalkEquiv x a : X.toRingPresheafedSpace.presheaf.stalk x) =
+      (TopCat.Presheaf.stalkFunctor CommRingCat.{u} x).map X.plusPresheafι a := by
+  rfl
+
 variable {X x}
 
 /-- **The integral stalk consists of the germs of integral sections**: an element of `𝒪_{X,x}`
@@ -140,6 +162,28 @@ theorem Hom.plusStalk_le_comap_stalkMap {Y : PreAdicSpace.{u}} (f : X ⟶ Y) (x 
   rw [Subring.mem_comap, f.stalkMap_germ_apply]
   exact germ_mem_plusStalk (U := (Opens.map f.base).obj V) hx
     (Subring.mem_comap.mp (f.plusSubring_le_comap V hs))
+
+/-- Under `plusStalkEquiv`, the stalk map of `f.plusPresheafMap` is the restriction of the stalk
+map of `f` to `plusStalk`. -/
+theorem coe_plusStalkEquiv_stalkPushforward_plusPresheafMap
+    {Y : PreAdicSpace.{u}} (f : X ⟶ Y) (x : X) (a : Y.plusPresheaf.stalk (f.base x)) :
+    (X.plusStalkEquiv x
+        (((TopCat.Presheaf.stalkFunctor CommRingCat.{u} (f.base x)).map f.plusPresheafMap ≫
+          TopCat.Presheaf.stalkPushforward CommRingCat.{u} f.base X.plusPresheaf x) a) :
+        X.toRingPresheafedSpace.presheaf.stalk x) =
+      f.stalkMap x (Y.plusStalkEquiv (f.base x) a).val := by
+  rw [coe_plusStalkEquiv, coe_plusStalkEquiv, Hom.stalkMap_def]
+  have h := TopCat.Presheaf.stalkFunctor_map_comp_stalkPushforward_of_comm f.base
+    Y.plusPresheafι f.plusPresheafMap (toRingPresheafedSpaceHom f.toHom).c X.plusPresheafι
+    f.plusPresheafMap_comp_plusPresheafι.symm x
+  -- `PresheafedSpace.Hom.stalkMap` is `stalkFunctor.map α.c ≫ stalkPushforward` by definition.
+  have hst : (toRingPresheafedSpaceHom f.toHom).stalkMap x =
+      (TopCat.Presheaf.stalkFunctor CommRingCat.{u} (f.base x)).map
+        (toRingPresheafedSpaceHom f.toHom).c ≫
+      TopCat.Presheaf.stalkPushforward CommRingCat.{u} f.base
+        X.toRingPresheafedSpace.presheaf x := rfl
+  rw [hst]
+  exact (ConcreteCategory.congr_hom h a).symm
 
 /-! ### Sub-unit and super-unit loci of sections -/
 

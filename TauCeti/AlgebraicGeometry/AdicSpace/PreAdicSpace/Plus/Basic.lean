@@ -38,6 +38,7 @@ For the pre-adic space `Spa(A, A⁺)` of a Huber pair, `𝒪_X⁺(U)` is the plu
 * `TauCeti.PreAdicSpace.plusSubring`: the subring `𝒪_X⁺(U)` of `𝒪_X(U)`.
 * `TauCeti.PreAdicSpace.plusPresheaf`: `𝒪_X⁺` as a presheaf of commutative rings on `X`.
 * `TauCeti.PreAdicSpace.plusPresheafι`: the inclusion `𝒪_X⁺ ⟶ 𝒪_X`, a monomorphism.
+* `TauCeti.PreAdicSpace.Hom.plusPresheafMap`: the morphism `𝒪_Y⁺ ⟶ f_* 𝒪_X⁺`.
 
 ## Main results
 
@@ -48,6 +49,8 @@ For the pre-adic space `Spa(A, A⁺)` of a Huber pair, `𝒪_X⁺(U)` is the plu
   sections.
 * `TauCeti.PreAdicSpace.Hom.comap_plusSubring_of_subset_range`: over an open in the image of a
   morphism, a section is integral exactly when its pullback is.
+* `TauCeti.PreAdicSpace.Hom.plusPresheafMap_comp_plusPresheafι`: compatibility of
+  `Hom.plusPresheafMap` with the inclusions `𝒪⁺ ⟶ 𝒪`.
 
 ## References
 
@@ -212,6 +215,51 @@ theorem comap_plusSubring_of_subset_range {V : Opens Y} (hV : (V : Set Y) ⊆ Se
   refine le_antisymm (fun s hs ↦ mem_plusSubring_iff.mpr fun y hy ↦ ?_) (f.plusSubring_le_comap V)
   obtain ⟨x, rfl⟩ := hV hy
   exact (f.vle_germ_c_app_iff V x hy s).mp (mem_plusSubring_iff.mp (Subring.mem_comap.mp hs) x hy)
+
+/-- Component of `Hom.plusPresheafMap` on an open set `V`. -/
+private noncomputable def plusPresheafMapApp (V : (Opens Y)ᵒᵖ) :
+    Y.plusPresheaf.obj V ⟶
+      ((TopCat.Presheaf.pushforward CommRingCat.{u} f.base).obj X.plusPresheaf).obj V :=
+  eqToHom (Y.plusPresheaf_obj V) ≫
+    CommRingCat.ofHom (R := Y.plusSubring V.unop)
+      (S := X.plusSubring ((Opens.map f.base).obj V.unop))
+      (((toRingPresheafedSpaceHom f.toHom).c.app V).hom.restrict
+        (Y.plusSubring V.unop) (X.plusSubring ((Opens.map f.base).obj V.unop))
+        fun _ hs ↦ f.plusSubring_le_comap V.unop hs) ≫
+    eqToHom (X.plusPresheaf_obj (op ((Opens.map f.base).obj V.unop))).symm
+
+/-- Compatibility of `Hom.plusPresheafMapApp` with the inclusions `𝒪⁺ ⟶ 𝒪`. -/
+private theorem plusPresheafMapApp_comp_plusPresheafι (V : (Opens Y)ᵒᵖ) :
+    f.plusPresheafMapApp V ≫ X.plusPresheafι.app (op ((Opens.map f.base).obj V.unop)) =
+      Y.plusPresheafι.app V ≫ (toRingPresheafedSpaceHom f.toHom).c.app V := by
+  dsimp only [plusPresheafMapApp]
+  -- `X.toRingPresheafedSpace` and `X.toTopCat` are definitionally equal but not at `implicit`
+  -- transparency, so `rw` cannot reassociate after rewriting `plusPresheafι_app`.
+  rw [X.plusPresheafι_app, Y.plusPresheafι_app]
+  erw [Category.assoc, Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+
+/-- **Morphisms of pre-adic spaces induce maps on `𝒪⁺`.** For `f : X ⟶ Y`, pullback of sections
+restricts to a morphism of presheaves `𝒪_Y⁺ ⟶ f_* 𝒪_X⁺`. -/
+noncomputable def plusPresheafMap :
+    Y.plusPresheaf ⟶ (TopCat.Presheaf.pushforward CommRingCat.{u} f.base).obj X.plusPresheaf where
+  app V := f.plusPresheafMapApp V
+  naturality U V i := by
+    have : Mono (X.plusPresheafι.app (op ((Opens.map f.base).obj V.unop))) :=
+      ConcreteCategory.mono_of_injective _ (X.plusPresheafι_app_injective _)
+    rw [← cancel_mono (X.plusPresheafι.app (op ((Opens.map f.base).obj V.unop)))]
+    rw [Category.assoc, f.plusPresheafMapApp_comp_plusPresheafι V, Category.assoc,
+      TopCat.Presheaf.pushforward_obj_map,
+      X.plusPresheafι.naturality ((Opens.map f.base).map i.unop).op,
+      ← Category.assoc, f.plusPresheafMapApp_comp_plusPresheafι U]
+    erw [← Category.assoc, Y.plusPresheafι.naturality i, Category.assoc, Category.assoc]
+    congr 1
+    exact (toRingPresheafedSpaceHom f.toHom).c.naturality i
+
+/-- `plusPresheafMap` is compatible with the inclusions `𝒪⁺ ⟶ 𝒪`. -/
+theorem plusPresheafMap_comp_plusPresheafι :
+    f.plusPresheafMap ≫ (TopCat.Presheaf.pushforward CommRingCat.{u} f.base).map X.plusPresheafι =
+      Y.plusPresheafι ≫ (toRingPresheafedSpaceHom f.toHom).c :=
+  NatTrans.ext (funext fun V ↦ f.plusPresheafMapApp_comp_plusPresheafι V)
 
 end Hom
 

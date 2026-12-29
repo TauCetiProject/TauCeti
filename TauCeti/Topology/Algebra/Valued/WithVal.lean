@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Valuation.ValuationRing
+public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import Mathlib.Topology.Algebra.Valued.WithVal
 public import TauCeti.Algebra.GroupWithZero.Range
 public import TauCeti.RingTheory.Valuation.Integers
@@ -61,6 +62,9 @@ The uniform-continuity and completion-transport arguments are extracted and gene
   approximates every element to any precision `w r` with `r ≠ 0` has dense range.
 * `Valuation.isUniformInducing_withValMap`: a map of valued division rings with compatible
   valuations and coinitial values is uniformly inducing.
+* `Valuation.isUniformInducing_withValMap_of_isTopologicallyNilpotent`: a map of valued division
+  rings with compatible valuations is uniformly inducing if some nonzero element maps to a
+  topologically nilpotent element.
 * `Valuation.IsEquiv.isEquiv_comap_completionMapRingHom`: a continuous map of valued fields with
   compatible valuations induces a map of completions compatible with the extended valuations.
 * `Valuation.Completion.congr_refl`, `Valuation.Completion.congr_trans` and
@@ -218,6 +222,23 @@ theorem isUniformInducing_withValMap {K L Γ₀ Λ₀ : Type*} [DivisionRing K] 
     rw [Set.mem_ofPred_eq, WithVal.ofVal_toVal] at hx
     rw [Set.mem_preimage, Set.mem_ofPred_eq, WithVal.map_apply, WithVal.ofVal_toVal]
     exact (h.lt_iff_lt.mpr hx).trans_le har
+
+/-- A map of valued division rings with compatible valuations is uniformly inducing as soon as some
+nonzero element of `K` maps to a topologically nilpotent element of `WithVal w`. -/
+theorem isUniformInducing_withValMap_of_isTopologicallyNilpotent
+    {K L Γ₀ Λ₀ : Type*} [DivisionRing K] [DivisionRing L]
+    [LinearOrderedCommGroupWithZero Γ₀] [LinearOrderedCommGroupWithZero Λ₀]
+    (v : Valuation K Γ₀) (w : Valuation L Λ₀) (ι : K →+* L) (h : (w.comap ι).IsEquiv v)
+    {ϖ : K} (hϖ : ϖ ≠ 0) (hnil : IsTopologicallyNilpotent (WithVal.toVal w (ι ϖ))) :
+    IsUniformInducing (WithVal.map v w ι) := by
+  refine isUniformInducing_withValMap v w ι h fun r hr ↦ ?_
+  have hmem : {z : WithVal w | w z.ofVal < w r} ∈ 𝓝 0 :=
+    (hasBasis_nhds_zero_withVal w).mem_of_mem ((WithVal.toVal_eq_zero w r).not.mpr hr)
+  obtain ⟨k, hk⟩ := Filter.tendsto_atTop'.mp hnil _ hmem
+  exact ⟨ϖ ^ k, pow_ne_zero k hϖ, by
+    have hk' := hk k le_rfl
+    rw [Set.mem_ofPred_eq, WithVal.ofVal_pow, WithVal.ofVal_toVal, ← map_pow] at hk'
+    exact hk'.le⟩
 
 end Valuation
 

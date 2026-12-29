@@ -7,14 +7,14 @@ module
 
 public import Mathlib.Algebra.Category.Ring.FilteredColimits
 public import Mathlib.Algebra.Category.Ring.Limits
-public import Mathlib.CategoryTheory.Sites.Sheafification
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.Topology.Sheaves.Functors
-public import Mathlib.Topology.Sheaves.Sheafify
 public import Mathlib.Topology.Sheaves.Stalks
 public import TauCeti.RingTheory.Ideal.Maps
 
+import TauCeti.RingTheory.Ideal.Quotient.EquivOfEqKer
 import TauCeti.Topology.Sheaves.Stalks
+import TauCeti.Topology.Sheaves.Stalks.Support
 
 /-!
 # The quotient of a presheaf of commutative rings by a natural number
@@ -26,17 +26,19 @@ the quotient sheaf `TopCat.Presheaf.quotientNatSheaf F m`.
 Because stalks are filtered colimits and sheafification preserves stalks, the stalk of `F ⧸ m` at
 `x` is canonically isomorphic to `F_x ⧸ (m)` (`TopCat.Presheaf.quotientNatPresheafStalkEquiv`). A
 morphism `φ : F ⟶ f_* G` along a continuous map `f : X ⟶ Y` induces a morphism of quotient
-presheaves and sheaves; when `f` is a homeomorphism and the induced maps
+presheaves and sheaves; when `f` is a surjective inducing map and the induced maps
 `F_{f(x)} ⧸ (m) → G_x ⧸ (m)` are bijective for every `x`, the sheaf morphism is an isomorphism
-(`TopCat.Presheaf.isIso_quotientNatSheafMap_of_isHomeomorph`).
+(`TopCat.Presheaf.isIso_quotientNatSheafMap_of_isInducing_of_surjective`).
 
 ## Main definitions
 
 * `TopCat.Presheaf.quotientNatPresheaf`: the presheaf `U ↦ F(U) ⧸ (m)`.
 * `TopCat.Presheaf.toQuotientNatPresheaf`: the projection `F ⟶ quotientNatPresheaf F m`.
+* `TopCat.Presheaf.quotientNatPresheafLift`: universal property of `quotientNatPresheaf`.
 * `TopCat.Presheaf.quotientNatPresheafStalkEquiv`: `F_x ⧸ (m) ≃+* (quotientNatPresheaf F m)_x`.
 * `TopCat.Presheaf.quotientNatSheaf`: the sheafification of `quotientNatPresheaf F m`.
 * `TopCat.Presheaf.toQuotientNatSheaf`: the projection `F ⟶ (quotientNatSheaf F m).obj`.
+* `TopCat.Presheaf.quotientNatSheafLift`: universal property of `quotientNatSheaf`.
 * `TopCat.Presheaf.quotientNatPresheafMap` and `TopCat.Presheaf.quotientNatSheafMap`: functoriality
   along `φ : F ⟶ f_* G`.
 
@@ -46,8 +48,12 @@ presheaves and sheaves; when `f` is a homeomorphism and the induced maps
   on stalks.
 * `TopCat.Presheaf.ker_stalkFunctor_map_toQuotientNatPresheaf`: its kernel on the stalk at `x` is
   `(m)`.
-* `TopCat.Presheaf.isIso_quotientNatSheafMap_of_isHomeomorph`: stalkwise isomorphism criterion for
-  `quotientNatSheafMap` along a homeomorphism.
+* `TopCat.Presheaf.quotientNatPresheaf_hom_ext` and `TopCat.Presheaf.quotientNatSheaf_hom_ext`:
+  uniqueness of morphisms out of `quotientNatPresheaf` and `quotientNatSheaf`.
+* `TopCat.Presheaf.stalk_quotientNatPresheafMap_eq`: naturality of
+  `quotientNatPresheafStalkEquiv` with respect to `quotientNatPresheafMap`.
+* `TopCat.Presheaf.isIso_quotientNatSheafMap_of_isInducing_of_surjective`: stalkwise isomorphism
+  criterion for `quotientNatSheafMap` along a surjective inducing map.
 -/
 
 public section
@@ -113,22 +119,15 @@ theorem ker_stalkFunctor_map_toQuotientNatPresheaf
   refine le_antisymm (fun t ht ↦ ?_) (Ideal.span_le.mpr (Set.singleton_subset_iff.mpr ?_))
   · obtain ⟨U, hx, s, rfl⟩ := F.exists_germ_eq t
     have h0 : (quotientNatPresheaf F m).germ U x hx ((toQuotientNatPresheaf F m).app (op U) s) =
-        (quotientNatPresheaf F m).germ U x hx 0 := by
-      rw [map_zero, ← stalkFunctor_map_germ_apply U x hx (toQuotientNatPresheaf F m) s]
-      exact ht
-    obtain ⟨V, hxV, iU, iV, hEq⟩ := (quotientNatPresheaf F m).germ_eq x hx hx _ 0 h0
-    rw [Subsingleton.elim iV iU, map_zero] at hEq
-    have hmem : F.map iU.op s ∈ Ideal.span {(m : F.obj (op V))} := by
-      have h' : (toQuotientNatPresheaf F m).app (op V) (F.map iU.op s) = 0 := by
-        simpa only [NatTrans.naturality_apply] using hEq
-      exact Ideal.Quotient.eq_zero_iff_mem.mp h'
-    obtain ⟨r, hr⟩ := Ideal.mem_span_singleton'.mp hmem
-    refine Ideal.mem_span_singleton'.mpr ⟨F.germ V x hxV r, ?_⟩
-    calc
-      F.germ V x hxV r * (m : F.stalk x)
-          = F.germ V x hxV (r * (m : F.obj (op V))) := by rw [map_mul, map_natCast]
-      _ = F.germ V x hxV (F.map iU.op s) := by rw [hr]
-      _ = F.germ U x hx s := F.germ_res_apply iU x hxV s
+        0 := by
+      rwa [← stalkFunctor_map_germ_apply]
+    obtain ⟨V, i, hxV, hV⟩ := (TopCat.Presheaf.germ_eq_zero_iff _ hx).mp h0
+    have hmem : F.map i.op s ∈ Ideal.span {(m : F.obj (op V))} := by
+      apply Ideal.Quotient.eq_zero_iff_mem.mp
+      rw [← toQuotientNatPresheaf_app_apply, (toQuotientNatPresheaf F m).naturality_apply i.op s]
+      exact hV
+    rw [← F.germ_res_apply i x hxV s]
+    exact Ideal.span_natCast_le_comap (f := (F.germ V x hxV).hom) hmem
   · rw [SetLike.mem_coe, RingHom.mem_ker, ← map_natCast (F.germ ⊤ x (Opens.mem_top x)).hom]
     have h := stalkFunctor_map_germ_apply ⊤ x (Opens.mem_top x) (toQuotientNatPresheaf F m)
       (m : F.obj (op ⊤))
@@ -143,9 +142,10 @@ theorem ker_stalkFunctor_map_toQuotientNatPresheaf
 noncomputable def quotientNatPresheafStalkEquiv
     (F : X.Presheaf CommRingCat.{u}) (m : ℕ) (x : X) :
     F.stalk x ⧸ Ideal.span {(m : F.stalk x)} ≃+* (quotientNatPresheaf F m).stalk x :=
-  (Ideal.quotEquivOfEq (ker_stalkFunctor_map_toQuotientNatPresheaf F m x).symm).trans
-    (RingHom.quotientKerEquivOfSurjective
-      (stalkFunctor_map_toQuotientNatPresheaf_surjective F m x))
+  RingHom.quotientEquivOfEqKer
+    (f := ((stalkFunctor CommRingCat.{u} x).map (toQuotientNatPresheaf F m)).hom)
+    (stalkFunctor_map_toQuotientNatPresheaf_surjective F m x)
+    (ker_stalkFunctor_map_toQuotientNatPresheaf F m x).symm
 
 /-- `quotientNatPresheafStalkEquiv` sends the class of a stalk element to its image under the stalk
 map of `toQuotientNatPresheaf`. -/
@@ -154,7 +154,42 @@ theorem quotientNatPresheafStalkEquiv_mk
     (F : X.Presheaf CommRingCat.{u}) (m : ℕ) (x : X) (t : F.stalk x) :
     quotientNatPresheafStalkEquiv F m x (Ideal.Quotient.mk _ t) =
       (stalkFunctor CommRingCat.{u} x).map (toQuotientNatPresheaf F m) t :=
-  (rfl)
+  RingHom.quotientEquivOfEqKer_mk _ _ t
+
+/-- Universal property of `quotientNatPresheaf`: a morphism `ψ : F ⟶ G` killing `m` on every open
+factors through `toQuotientNatPresheaf F m`. -/
+noncomputable def quotientNatPresheafLift
+    {F G : X.Presheaf CommRingCat.{u}} {m : ℕ} (ψ : F ⟶ G)
+    (hψ : ∀ U, ψ.app U (m : F.obj U) = 0) :
+    quotientNatPresheaf F m ⟶ G where
+  app U := CommRingCat.ofHom
+    (Ideal.Quotient.lift (Ideal.span {(m : F.obj U)}) (ψ.app U).hom
+      ((Ideal.span_singleton_le_iff_mem (RingHom.ker (ψ.app U).hom)).mpr (hψ U)))
+  naturality _ _ i := by
+    apply CommRingCat.hom_ext
+    refine RingHom.ext fun x ↦ ?_
+    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+    exact ψ.naturality_apply i x
+
+/-- `quotientNatPresheafLift` factors the given morphism through `toQuotientNatPresheaf`. -/
+@[reassoc (attr := simp)]
+theorem toQuotientNatPresheaf_comp_quotientNatPresheafLift
+    {F G : X.Presheaf CommRingCat.{u}} {m : ℕ} (ψ : F ⟶ G)
+    (hψ : ∀ U, ψ.app U (m : F.obj U) = 0) :
+    toQuotientNatPresheaf F m ≫ quotientNatPresheafLift ψ hψ = ψ := by
+  ext U x
+  rfl
+
+/-- Morphisms out of `quotientNatPresheaf F m` are determined by precomposition with
+`toQuotientNatPresheaf F m`. -/
+theorem quotientNatPresheaf_hom_ext
+    {F G : X.Presheaf CommRingCat.{u}} {m : ℕ}
+    {α β : quotientNatPresheaf F m ⟶ G}
+    (h : toQuotientNatPresheaf F m ≫ α = toQuotientNatPresheaf F m ≫ β) :
+    α = β := by
+  refine NatTrans.ext (funext fun U ↦ CommRingCat.hom_ext (RingHom.ext fun q ↦ ?_))
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective q
+  exact ConcreteCategory.congr_hom (NatTrans.congr_app h U) x
 
 /-- The quotient sheaf `F ⧸ m`, defined as the sheafification of `U ↦ F(U) ⧸ (m)`. -/
 noncomputable abbrev quotientNatSheaf (F : X.Presheaf CommRingCat.{u}) (m : ℕ) :
@@ -173,6 +208,35 @@ theorem toQuotientNatSheaf_def (F : X.Presheaf CommRingCat.{u}) (m : ℕ) :
       toQuotientNatPresheaf F m ≫
         CategoryTheory.toSheafify (Opens.grothendieckTopology X) (quotientNatPresheaf F m) :=
   (rfl)
+
+/-- Universal property of `quotientNatSheaf`: a morphism `ψ : F ⟶ H.obj` into a sheaf killing `m`
+on every open factors through `toQuotientNatSheaf F m`. -/
+noncomputable def quotientNatSheafLift
+    {F : X.Presheaf CommRingCat.{u}} {H : TopCat.Sheaf CommRingCat.{u} X} {m : ℕ}
+    (ψ : F ⟶ H.obj) (hψ : ∀ U, ψ.app U (m : F.obj U) = 0) :
+    quotientNatSheaf F m ⟶ H :=
+  ⟨CategoryTheory.sheafifyLift (Opens.grothendieckTopology X)
+    (quotientNatPresheafLift ψ hψ) H.property⟩
+
+/-- `quotientNatSheafLift` factors the given morphism through `toQuotientNatSheaf`. -/
+@[reassoc (attr := simp)]
+theorem toQuotientNatSheaf_comp_quotientNatSheafLift_hom
+    {F : X.Presheaf CommRingCat.{u}} {H : TopCat.Sheaf CommRingCat.{u} X} {m : ℕ}
+    (ψ : F ⟶ H.obj) (hψ : ∀ U, ψ.app U (m : F.obj U) = 0) :
+    toQuotientNatSheaf F m ≫ (quotientNatSheafLift ψ hψ).hom = ψ := by
+  rw [toQuotientNatSheaf_def, Category.assoc, quotientNatSheafLift,
+    CategoryTheory.toSheafify_sheafifyLift, toQuotientNatPresheaf_comp_quotientNatPresheafLift]
+
+/-- Morphisms out of `quotientNatSheaf F m` into a sheaf are determined by precomposition with
+`toQuotientNatSheaf F m`. -/
+theorem quotientNatSheaf_hom_ext
+    {F : X.Presheaf CommRingCat.{u}} {H : TopCat.Sheaf CommRingCat.{u} X} {m : ℕ}
+    {α β : quotientNatSheaf F m ⟶ H}
+    (h : toQuotientNatSheaf F m ≫ α.hom = toQuotientNatSheaf F m ≫ β.hom) :
+    α = β := by
+  refine ObjectProperty.hom_ext _ (CategoryTheory.sheafify_hom_ext _ α.hom β.hom H.property ?_)
+  refine quotientNatPresheaf_hom_ext ?_
+  simpa only [toQuotientNatSheaf_def, Category.assoc] using h
 
 /-- The morphism of quotient presheaves induced by `φ : F ⟶ f_* G`. -/
 noncomputable def quotientNatPresheafMap {F : Y.Presheaf CommRingCat.{u}}
@@ -234,7 +298,10 @@ theorem toQuotientNatSheaf_comp_quotientNatSheafMap_hom
     toSheafify_comp_quotientNatSheafMap_hom, Functor.map_comp]
   exact ((Category.assoc _ _ _).symm.trans (congrArg (· ≫ _) h)).trans (Category.assoc _ _ _)
 
-private theorem stalk_quotientNatPresheafMap_eq
+/-- Naturality of `quotientNatPresheafStalkEquiv` with respect to `quotientNatPresheafMap`:
+under the stalk identifications, the induced stalk map of `quotientNatPresheafMap f φ m` is the
+quotient map induced by the stalk map of `φ`. -/
+theorem stalk_quotientNatPresheafMap_eq
     {F : Y.Presheaf CommRingCat.{u}} {G : X.Presheaf CommRingCat.{u}} (f : X ⟶ Y)
     (φ : F ⟶ (pushforward CommRingCat.{u} f).obj G) (m : ℕ) (x : X)
     (q : F.stalk (f x) ⧸ Ideal.span {(m : F.stalk (f x))}) :
@@ -248,15 +315,14 @@ private theorem stalk_quotientNatPresheafMap_eq
           Ideal.span_natCast_le_comap q) := by
   obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective q
   rw [quotientNatPresheafStalkEquiv_mk]
-  -- Unfold `quotientNatPresheafStalkEquiv` and `Ideal.quotientMap` on `mk a` on the right.
-  change _ = (stalkFunctor CommRingCat.{u} x).map (toQuotientNatPresheaf G m)
-    (((stalkFunctor CommRingCat.{u} (f x)).map φ ≫ G.stalkPushforward CommRingCat.{u} f x) a)
-  have h1 := congrArg (fun α ↦ (stalkFunctor CommRingCat.{u} (f x)).map α ≫
-      (quotientNatPresheaf G m).stalkPushforward CommRingCat.{u} f x)
-    (toQuotientNatPresheaf_comp_quotientNatPresheafMap f φ m)
-  simp only [Functor.map_comp, Category.assoc] at h1
-  rw [stalkPushforward_naturality f (toQuotientNatPresheaf G m) x] at h1
-  simpa only [CommRingCat.comp_apply] using ConcreteCategory.congr_hom h1 a
+  -- `(stalkFunctor _ _).obj` and `.stalk` agree definitionally, so `rw` at implicit
+  -- transparency cannot match `Ideal.quotientMap_mk` directly.
+  erw [Ideal.quotientMap_mk]
+  rw [quotientNatPresheafStalkEquiv_mk]
+  simpa only [CommRingCat.comp_apply] using ConcreteCategory.congr_hom
+    (stalkFunctor_map_comp_stalkPushforward_of_comm f (toQuotientNatPresheaf F m) φ
+      (quotientNatPresheafMap f φ m) (toQuotientNatPresheaf G m)
+      (toQuotientNatPresheaf_comp_quotientNatPresheafMap f φ m) x) a
 
 private theorem isIso_stalkFunctor_map_quotientNatPresheafMap
     {F : Y.Presheaf CommRingCat.{u}} {G : X.Presheaf CommRingCat.{u}}
@@ -288,11 +354,11 @@ private theorem isIso_stalkFunctor_map_quotientNatPresheafMap
     (quotientNatPresheafStalkEquiv F m (f x)).bijective).mp hbij
 
 /-- **Stalkwise isomorphism criterion for `F ⧸ m ⟶ f_* (G ⧸ m)`.** If `f : X ⟶ Y` is a
-homeomorphism and the stalk maps `F_{f(x)} ⧸ (m) → G_x ⧸ (m)` induced by `φ : F ⟶ f_* G` are
-bijective for every `x : X`, then `quotientNatSheafMap f φ m` is an isomorphism of sheaves. -/
-theorem isIso_quotientNatSheafMap_of_isHomeomorph
+surjective inducing map and the stalk maps `F_{f(x)} ⧸ (m) → G_x ⧸ (m)` induced by `φ : F ⟶ f_* G`
+are bijective for every `x : X`, then `quotientNatSheafMap f φ m` is an isomorphism of sheaves. -/
+theorem isIso_quotientNatSheafMap_of_isInducing_of_surjective
     {F : Y.Presheaf CommRingCat.{u}} {G : X.Presheaf CommRingCat.{u}}
-    {f : X ⟶ Y} (hf : IsHomeomorph f)
+    {f : X ⟶ Y} (hfi : Topology.IsInducing f) (hfs : Function.Surjective f)
     (φ : F ⟶ (pushforward CommRingCat.{u} f).obj G) (m : ℕ)
     (hstalk : ∀ x : X, Function.Bijective
       (Ideal.quotientMap (Ideal.span {(m : G.stalk x)})
@@ -301,7 +367,7 @@ theorem isIso_quotientNatSheafMap_of_isHomeomorph
         Ideal.span_natCast_le_comap)) :
     IsIso (quotientNatSheafMap f φ m) := by
   have (y : Y) : IsIso ((stalkFunctor CommRingCat.{u} y).map (quotientNatSheafMap f φ m).hom) := by
-    obtain ⟨x, rfl⟩ := hf.surjective y
+    obtain ⟨x, rfl⟩ := hfs y
     have hηY : IsIso ((stalkFunctor CommRingCat.{u} (f x)).map
         (CategoryTheory.toSheafify (Opens.grothendieckTopology Y) (quotientNatPresheaf F m))) :=
       isIso_stalkFunctor_map_toSheafify (f x) (quotientNatPresheaf F m)
@@ -309,36 +375,25 @@ theorem isIso_quotientNatSheafMap_of_isHomeomorph
         (CategoryTheory.toSheafify (Opens.grothendieckTopology X) (quotientNatPresheaf G m))) :=
       isIso_stalkFunctor_map_toSheafify x (quotientNatPresheaf G m)
     have hspQ : IsIso (stalkPushforward CommRingCat.{u} f (quotientNatSheaf G m).obj x) :=
-      stalkPushforward.stalkPushforward_iso_of_isInducing CommRingCat.{u} hf.isInducing _ x
+      stalkPushforward.stalkPushforward_iso_of_isInducing CommRingCat.{u} hfi _ x
     have hP := isIso_stalkFunctor_map_quotientNatPresheafMap f φ m x (hstalk x)
-    have hsq : (stalkFunctor CommRingCat.{u} (f x)).map
-          (CategoryTheory.toSheafify (Opens.grothendieckTopology Y) (quotientNatPresheaf F m)) ≫
-        (stalkFunctor CommRingCat.{u} (f x)).map (quotientNatSheafMap f φ m).hom ≫
-        stalkPushforward CommRingCat.{u} f (quotientNatSheaf G m).obj x =
-        ((stalkFunctor CommRingCat.{u} (f x)).map (quotientNatPresheafMap f φ m) ≫
-          stalkPushforward CommRingCat.{u} f (quotientNatPresheaf G m) x) ≫
-        (stalkFunctor CommRingCat.{u} x).map
-          (CategoryTheory.toSheafify (Opens.grothendieckTopology X) (quotientNatPresheaf G m)) := by
-      have h := congrArg (fun α ↦ (stalkFunctor CommRingCat.{u} (f x)).map α ≫
-          stalkPushforward CommRingCat.{u} f (quotientNatSheaf G m).obj x)
-        (toSheafify_comp_quotientNatSheafMap_hom f φ m)
-      have hL := congrArg (· ≫ stalkPushforward CommRingCat.{u} f (quotientNatSheaf G m).obj x)
-        ((stalkFunctor CommRingCat.{u} (f x)).map_comp
-          (CategoryTheory.toSheafify (Opens.grothendieckTopology Y) (quotientNatPresheaf F m))
-          (quotientNatSheafMap f φ m).hom)
-      rw [Functor.map_comp, Category.assoc,
-        stalkPushforward_naturality f
-          (CategoryTheory.toSheafify (Opens.grothendieckTopology X) (quotientNatPresheaf G m)) x]
-        at h
-      exact (Category.assoc _ _ _).symm.trans (hL.symm.trans (h.trans (Category.assoc _ _ _).symm))
+    have hsq := stalkFunctor_map_comp_stalkPushforward_of_comm f
+      (CategoryTheory.toSheafify (Opens.grothendieckTopology Y) (quotientNatPresheaf F m))
+      (quotientNatPresheafMap f φ m)
+      (quotientNatSheafMap f φ m).hom
+      (CategoryTheory.toSheafify (Opens.grothendieckTopology X) (quotientNatPresheaf G m))
+      (toSheafify_comp_quotientNatSheafMap_hom f φ m) x
     have hR : IsIso ((stalkFunctor CommRingCat.{u} (f x)).map
           (CategoryTheory.toSheafify (Opens.grothendieckTopology Y) (quotientNatPresheaf F m)) ≫
-        (stalkFunctor CommRingCat.{u} (f x)).map (quotientNatSheafMap f φ m).hom ≫
-        stalkPushforward CommRingCat.{u} f (quotientNatSheaf G m).obj x) := by
-      rw [hsq]
-      exact IsIso.comp_isIso
+        ((stalkFunctor CommRingCat.{u} (f x)).map (quotientNatSheafMap f φ m).hom ≫
+          stalkPushforward CommRingCat.{u} f
+            ((sheafToPresheaf (Opens.grothendieckTopology X) CommRingCat.{u}).obj
+              (quotientNatSheaf G m)) x)) :=
+      hsq ▸ (inferInstance : IsIso (_ ≫ _))
     have hM : IsIso ((stalkFunctor CommRingCat.{u} (f x)).map (quotientNatSheafMap f φ m).hom ≫
-        stalkPushforward CommRingCat.{u} f (quotientNatSheaf G m).obj x) :=
+        stalkPushforward CommRingCat.{u} f
+          ((sheafToPresheaf (Opens.grothendieckTopology X) CommRingCat.{u}).obj
+            (quotientNatSheaf G m)) x) :=
       IsIso.of_isIso_comp_left
         ((stalkFunctor CommRingCat.{u} (f x)).map
           (CategoryTheory.toSheafify (Opens.grothendieckTopology Y) (quotientNatPresheaf F m))) _

@@ -20,7 +20,9 @@ Compatible additive maps on sections of an additive-group-valued presheaf induce
 map from each stalk. Its value on a germ is the prescribed value of the section map.
 The canonical map `(f_* F)_{f(x)} ⟶ F_x` is natural in the presheaf
 (`TopCat.Presheaf.stalkPushforward_naturality`), permitting transport of complexes through the
-stalk comparison for an embedding.
+stalk comparison for an embedding, and carries commuting squares between presheaves and pushforwards
+to commuting squares on stalks
+(`TopCat.Presheaf.stalkFunctor_map_comp_stalkPushforward_of_comm`).
 
 For a presheaf valued in a concrete category whose forgetful functor preserves filtered
 colimits, the points at which two sections have the same germ form an open set
@@ -217,11 +219,11 @@ section Pushforward
 universe v
 
 variable {C : Type v} [Category.{u} C] [HasColimits C]
-  {X Y : TopCat.{u}} (f : X ⟶ Y) {F G : X.Presheaf C}
+  {X Y : TopCat.{u}} (f : X ⟶ Y)
 
 /-- The canonical pushforward map on stalks is natural in the presheaf. -/
 @[reassoc]
-theorem stalkPushforward_naturality (α : F ⟶ G) (x : X) :
+theorem stalkPushforward_naturality {F G : X.Presheaf C} (α : F ⟶ G) (x : X) :
     (stalkFunctor C (f x)).map ((pushforward C f).map α) ≫ G.stalkPushforward C f x =
       F.stalkPushforward C f x ≫ (stalkFunctor C x).map α := by
   refine stalk_hom_ext _ fun U hxU ↦ ?_
@@ -232,6 +234,20 @@ theorem stalkPushforward_naturality (α : F ⟶ G) (x : X) :
     ((congrArg (_ ≫ ·) (stalkPushforward_germ C f G U x hxU)).trans
       ((stalkFunctor_map_germ _ x hxU α).symm.trans
         (stalkPushforward_germ_assoc C f F U x hxU _).symm))
+
+/-- A commuting square `α ≫ φ₂ = φ₁ ≫ f_* β` between presheaves on `Y` and pushforwards from `X`
+induces a commuting square on stalks at every `x : X`. -/
+@[reassoc]
+theorem stalkFunctor_map_comp_stalkPushforward_of_comm
+    {F₁ F₂ : Y.Presheaf C} {G₁ G₂ : X.Presheaf C}
+    (α : F₁ ⟶ F₂) (φ₁ : F₁ ⟶ (pushforward C f).obj G₁) (φ₂ : F₂ ⟶ (pushforward C f).obj G₂)
+    (β : G₁ ⟶ G₂) (h : α ≫ φ₂ = φ₁ ≫ (pushforward C f).map β) (x : X) :
+    (stalkFunctor C (f x)).map α ≫
+        ((stalkFunctor C (f x)).map φ₂ ≫ G₂.stalkPushforward C f x) =
+      ((stalkFunctor C (f x)).map φ₁ ≫ G₁.stalkPushforward C f x) ≫
+        (stalkFunctor C x).map β :=
+  (((CommSq.mk h).map (stalkFunctor C (f x))).vert_comp
+    ⟨stalkPushforward_naturality f β x⟩).w
 
 end Pushforward
 
