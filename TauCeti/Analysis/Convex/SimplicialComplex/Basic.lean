@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convex.SimplicialComplex.Basic
 public import Mathlib.Analysis.Convex.Topology
 public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
+import TauCeti.Analysis.Convex.Hull
 
 /-!
 # Vertices and underlying spaces of geometric simplicial complexes
@@ -54,8 +55,7 @@ simplex of the complex is the simplex. -/
 theorem convexHull_inter_convexHull_eq {A : Set E} (hKA : K.vertices ⊆ A) {s : Finset E}
     (hs : s ∈ K.faces) :
     convexHull 𝕜 (A ∩ convexHull 𝕜 (s : Set E)) = convexHull 𝕜 (s : Set E) :=
-  (convexHull_min Set.inter_subset_right (convex_convexHull 𝕜 _)).antisymm <| convexHull_mono
-    fun _ hx => ⟨hKA (mem_vertices_of_mem_faces hs hx), subset_convexHull 𝕜 _ hx⟩
+  TauCeti.convexHull_inter_convexHull_of_subset fun _ hx => hKA (mem_vertices_of_mem_faces hs hx)
 
 /-- If every point of a set `A` in the underlying space of a complex is a vertex, then a face with
 vertices in `A` contains no points of `A` but its vertices. For a full lattice triangulation, `A`

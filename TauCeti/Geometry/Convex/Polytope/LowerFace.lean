@@ -53,9 +53,9 @@ affinely independent.
   set cover its convex hull, for any heights.
 * `Set.Finite.exists_pos_forall_isLowerFace_add_mul`: under a small perturbation of the heights,
   every lower face lies in an old one, and the affinely independent old lower faces remain.
-* `Set.Finite.exists_isGenericHeight`, `Set.IsGenericHeight.exists_pos_forall_add_mul`: every finite
-  set over an infinite field has generic heights, and adding a small multiple of generic heights
-  makes any heights generic.
+* `Set.Finite.exists_isGenericHeight`, `Set.IsGenericHeight.finite_setOf_not_add_mul`: every finite
+  set over an infinite field has generic heights, and adding a multiple of generic heights makes any
+  heights generic, for all but finitely many multiples.
 * `Set.Finite.exists_forall_isLowerFace_singleton_and_forall_affineIndependent`: some heights on a
   finite set make every point a lower face and every lower face affinely independent.
 
@@ -390,39 +390,29 @@ theorem Finite.exists_isGenericHeight (𝕜 : Type*) [Field 𝕜] [Infinite 𝕜
     (TauCeti.mem_affineInterpolationSubmodule.2 hg)⟩
   exact Finset.mem_powerset.2 (hA.subset_toFinset.2 hsA)
 
-/-- Adding a small positive multiple of generic heights to any heights on a finite set makes them
-generic. -/
-theorem IsGenericHeight.exists_pos_forall_add_mul (h : A.IsGenericHeight ω) (hA : A.Finite)
-    (ω₀ : E → 𝕜) : ∃ δ : 𝕜, 0 < δ ∧ ∀ ε, 0 < ε → ε < δ →
-      A.IsGenericHeight fun x => ω₀ x + ε * ω x := by
-  have := hA.toFinset.powerset.finite_toSet.to_subtype
-  obtain ⟨δ, hδ, hsmall⟩ := TauCeti.exists_pos_forall_of_forall_exists_pos
-    (ι := (hA.toFinset.powerset : Set (Finset E)))
-    (p := fun s ε => (fun x => ω₀ x + ε * ω x) ∈
-      TauCeti.affineInterpolationSubmodule 𝕜 𝕜 (s.val : Set E) →
-        AffineIndependent 𝕜 ((↑) : s.val → E)) fun ⟨s, hs⟩ => by
-      by_cases hind : AffineIndependent 𝕜 ((↑) : s → E)
-      · exact ⟨1, one_pos, fun _ _ _ _ => hind⟩
-      -- On a dependent subset at most one multiple is affine.
-      have huniq {ε η : 𝕜} (hε : (fun x => ω₀ x + ε * ω x) ∈
-          TauCeti.affineInterpolationSubmodule 𝕜 𝕜 (s : Set E)) (hη : (fun x => ω₀ x + η * ω x) ∈
-          TauCeti.affineInterpolationSubmodule 𝕜 𝕜 (s : Set E)) : ε = η := by
-        by_contra hne
-        refine hind (h s (hA.subset_toFinset.1 (Finset.mem_powerset.1 hs))
-          (TauCeti.mem_affineInterpolationSubmodule.1
-            ((Submodule.smul_mem_iff _ (sub_ne_zero.2 hne)).1 ?_)))
-        convert Submodule.sub_mem _ hε hη using 1
-        ext x
-        simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul]
-        ring
-      by_cases hbad : ∃ η, 0 < η ∧ (fun x => ω₀ x + η * ω x) ∈
-          TauCeti.affineInterpolationSubmodule 𝕜 𝕜 (s : Set E)
-      · obtain ⟨η, hη, hηs⟩ := hbad
-        exact ⟨η, hη, fun ε _ hεη hε => (hεη.ne (huniq hε hηs)).elim⟩
-      · exact ⟨1, one_pos, fun ε hε _ hεs => (hbad ⟨ε, hε, hεs⟩).elim⟩
-  refine ⟨δ, hδ, fun ε hε hεδ s hsA hg => hsmall ε hε hεδ ⟨s, ?_⟩
-    (TauCeti.mem_affineInterpolationSubmodule.2 hg)⟩
-  exact Finset.mem_powerset.2 (hA.subset_toFinset.2 hsA)
+/-- On a finite set, adding a multiple `ε * ω` of generic heights `ω` to any heights makes them
+generic, for all but finitely many `ε`. -/
+theorem IsGenericHeight.finite_setOf_not_add_mul {𝕜 : Type*} [Field 𝕜] [Module 𝕜 E] {ω : E → 𝕜}
+    (h : A.IsGenericHeight ω) (hA : A.Finite) (ω₀ : E → 𝕜) :
+    {ε : 𝕜 | ¬ A.IsGenericHeight fun x => ω₀ x + ε * ω x}.Finite := by
+  -- On each affinely dependent subset at most one multiple is affine.
+  refine (hA.toFinset.powerset.finite_toSet.biUnion (t := fun s => {ε : 𝕜 |
+    (fun x => ω₀ x + ε * ω x) ∈ TauCeti.affineInterpolationSubmodule 𝕜 𝕜 (s : Set E) ∧
+      ¬ AffineIndependent 𝕜 ((↑) : s → E)}) fun s hs => Set.Subsingleton.finite ?_).subset ?_
+  · rintro ε ⟨hε, hind⟩ η ⟨hη, -⟩
+    by_contra hne
+    refine hind (h s (hA.subset_toFinset.1 (Finset.mem_powerset.1 hs))
+      (TauCeti.mem_affineInterpolationSubmodule.1
+        ((Submodule.smul_mem_iff _ (sub_ne_zero.2 hne)).1 ?_)))
+    convert Submodule.sub_mem _ hε hη using 1
+    ext x
+    simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul]
+    ring
+  · intro ε hε
+    simp only [mem_ofPred_eq, isGenericHeight_iff, not_forall] at hε
+    obtain ⟨s, hsA, hg, hind⟩ := hε
+    exact Set.mem_biUnion (Finset.mem_powerset.2 (hA.subset_toFinset.2 hsA))
+      ⟨TauCeti.mem_affineInterpolationSubmodule.2 hg, hind⟩
 
 /-- **Generic refinement of heights.** Any heights `ω₀` on a finite set `A` can be replaced by
 generic heights that refine them: on every subset `B` of `A`, each lower face for the new heights
@@ -433,10 +423,10 @@ theorem Finite.exists_isGenericHeight_forall_isLowerFace (hA : A.Finite) (ω₀ 
       (B.IsLowerFace ω s → ∃ t, s ⊆ t ∧ B.IsLowerFace ω₀ t) ∧
       (AffineIndependent 𝕜 ((↑) : s → E) → B.IsLowerFace ω₀ s → B.IsLowerFace ω s) := by
   obtain ⟨τ, hτ⟩ := hA.exists_isGenericHeight 𝕜
-  obtain ⟨δ₁, hδ₁, h₁⟩ := hτ.exists_pos_forall_add_mul hA ω₀
-  obtain ⟨δ₂, hδ₂, h₂⟩ := hA.exists_pos_forall_isLowerFace_add_mul ω₀ τ
-  obtain ⟨ε, hε, hεδ⟩ := exists_between (lt_min hδ₁ hδ₂)
-  exact ⟨_, h₁ ε hε (hεδ.trans_le (min_le_left _ _)), h₂ ε hε (hεδ.trans_le (min_le_right _ _))⟩
+  obtain ⟨δ, hδ, h⟩ := hA.exists_pos_forall_isLowerFace_add_mul ω₀ τ
+  obtain ⟨ε, ⟨hε, hεδ⟩, hgen⟩ :=
+    (Set.Ioo_infinite hδ).exists_notMem_finite (hτ.finite_setOf_not_add_mul hA ω₀)
+  exact ⟨_, not_not.1 hgen, h ε hε hεδ⟩
 
 /-- **Generic heights.** Some heights on a finite set `A` make every point of `A` a lower face, and
 make every lower face of `A` affinely independent. -/
