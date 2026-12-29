@@ -12,7 +12,9 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.GroupLike
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.BaseChange
+import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.MatrixCoefficient
 import TauCeti.Algebra.Coalgebra.Comodule.PointSeparation
@@ -108,13 +110,9 @@ theorem cocharacterWeightSpace_oppositeCocharacter {R H : Type*} [CommSemiring R
 theorem cocharacterWeightSpace_trivialCocharacter_zero {R H : Type*} [CommSemiring R] [Semiring H]
     [Bialgebra R H] (V : Type*) [AddCommMonoid V] [Module R V] [Comodule R H V] :
     (trivialCocharacter R H).cocharacterWeightSpace V 0 = ⊤ := by
-  refine eq_top_iff.mpr fun v _ ↦ ?_
-  have h : (trivialCocharacter R H).toLinearMap =
-      Algebra.linearMap R (LaurentPolynomial R) ∘ₗ Coalgebra.counit := by
-    ext x : 1
-    simp
-  rw [mem_cocharacterWeightSpace, ← LinearMap.lTensor_def, h, LinearMap.lTensor_comp_apply]
-  simp
+  classical
+  rw [cocharacterWeightSpace_def, trivialCocharacter_def, comp_unitBialgHom_comp_counitBialgHom,
+    DiagonalizableGroup.weightSpace_unitBialgHom_comp_counitBialgHom, ofAdd_zero, ite_eq_left rfl]
 
 /-- The trivial cocharacter has no nonzero weights. -/
 @[simp]
