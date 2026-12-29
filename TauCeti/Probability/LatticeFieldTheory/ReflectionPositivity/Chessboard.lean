@@ -180,8 +180,7 @@ private theorem abs_pow_card_le_prod_of_pos [Finite X] (hG : G.Preconnected) {Z 
           exact div_le_div_of_nonneg_right (pow_le_pow_left₀ (sq_nonneg _) hCS' _)
             (sq_nonneg _)
         by_contra! hM
-        rw [hg] at hsq
-        rw [sq] at hsq
+        rw [hg, sq] at hsq
         have hpos : 0 < Φ g₀ := zero_lt_one.trans hM
         have h₁ : Φ g₁ = Φ g₀ := le_antisymm (hg₀ g₁) (le_of_mul_le_mul_right
           (hsq.trans (mul_le_mul_of_nonneg_left (hg₀ g₂) (hΦ0 g₁))) hpos)
