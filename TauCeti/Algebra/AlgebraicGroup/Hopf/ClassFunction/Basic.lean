@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
+import TauCeti.Algebra.AlgebraicGroup.CharacterValue
 
 /-!
 # Regular class functions
@@ -140,12 +141,10 @@ theorem mem_classFunctions_iff_forall {f : H} :
 theorem mem_classFunctions_of_isGroupLikeElem {f : H} (hf : IsGroupLikeElem k f) :
     f ∈ classFunctions k H := by
   refine mem_classFunctions_iff_forall.2 fun A _ _ g x ↦ ?_
-  have hmul (y z : WithConv (H →ₐ[k] A)) : (y * z).ofConv f = y.ofConv f * z.ofConv f := by
-    simp [AlgHom.convMul_apply, hf.comul_eq_tmul_self]
-  have hg : g.ofConv f * g⁻¹.ofConv f = 1 := by
-    rw [← hmul, mul_inv_cancel]
-    simp [AlgHom.convOne_def, hf.counit_eq_one]
-  rw [hmul, hmul, mul_right_comm, hg, one_mul]
+  let χ : GroupLike k H := ⟨f, hf⟩
+  have h : χ.characterValue A (g * x * g⁻¹) = χ.characterValue A x := by
+    rw [map_mul, map_mul, map_inv, mul_inv_cancel_comm]
+  rwa [← Units.val_inj, χ.val_characterValue, χ.val_characterValue] at h
 
 /-- **Class functions pull back to class functions under the power maps**: if `f` is a class
 function, then so is `x ↦ f(x ^ n)`. The coordinate map of `x ↦ x ^ n` is the `n`-th convolution

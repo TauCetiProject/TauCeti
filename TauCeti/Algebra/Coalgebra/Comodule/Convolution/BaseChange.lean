@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
 public import Mathlib.LinearAlgebra.Dual.BaseChange
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
+import TauCeti.Algebra.Coalgebra.Comodule.Weight.PointsAction
 import TauCeti.LinearAlgebra.Dual.BaseChange
 import Mathlib.LinearAlgebra.Dual.Lemmas
 
@@ -36,8 +37,7 @@ actions is then stable under the whole convolution algebra of `K ⊗[k] C`.
 * `TauCeti.Comodule.convolutionAction_mem_of_forall_baseChangeDual`: a subspace of `K ⊗[k] M`
   stable under these base-changed actions is stable under every functional on `K ⊗[k] C`.
 * `TauCeti.Comodule.endOfPoint_mem_of_forall_convolutionAction_mem`: it is in particular stable
-  under the `K`-valued points of `C`, which act through functionals on `K ⊗[k] C`
-  (`TauCeti.Comodule.convolutionAction_liftBaseChange`).
+  under the `K`-valued points of `C`, which act through functionals on `K ⊗[k] C`.
 -/
 
 public section
@@ -90,21 +90,6 @@ theorem convolutionAction_baseChangeDual (f : WithConv (C →ₗ[k] k)) :
   | tmul n c =>
     simp [LinearMap.tensorComponent_def, TensorProduct.smul_tmul']
 
-/-- A `K`-valued point of `C` acts on the base-changed comodule through its `K`-linear extension to
-a functional on `K ⊗[k] C`. -/
-theorem convolutionAction_liftBaseChange {C : Type*} [Semiring C] [Algebra k C] [Coalgebra k C]
-    [Comodule k C M] (g : C →ₐ[k] K) :
-    letI := Comodule.baseChange (R := k) (H := C) (M := M) K
-    convolutionAction (R := K) (C := K ⊗[k] C) (M := K ⊗[k] M)
-      (.toConv (g.toLinearMap.liftBaseChange K)) = endOfPoint M g := by
-  let _ := Comodule.baseChange (R := k) (H := C) (M := M) K
-  apply TensorProduct.AlgebraTensorModule.ext
-  intro a m
-  rw [convolutionAction_apply, baseChange_coact, baseChangeCoact_tmul, endOfPoint_tmul]
-  induction coact (R := k) (C := C) m with
-  | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, smul_add, hx, hy]
-  | tmul n c => simp [LinearMap.tensorComponent_def, TensorProduct.smul_tmul', mul_comm]
-
 end CommSemiring
 
 variable [CommRing k] [AddCommMonoid C] [Module k C] [Module.Projective k C] [Coalgebra k C]
@@ -142,7 +127,12 @@ theorem endOfPoint_mem_of_forall_convolutionAction_mem {C : Type*} [Semiring C] 
     (hP : ∀ f : WithConv (C →ₗ[k] k), ∀ v ∈ P,
       (convolutionAction (R := k) (C := C) (M := M) f).baseChange K v ∈ P)
     (g : C →ₐ[k] K) {v : K ⊗[k] M} (hv : v ∈ P) : endOfPoint M g v ∈ P := by
-  rw [← convolutionAction_liftBaseChange]
-  exact convolutionAction_mem_of_forall_baseChangeDual K P hP _ hv
+  let _ := Comodule.baseChange (R := k) (H := C) (M := M) K
+  -- the point acts through its `K`-linear extension to a functional on `K ⊗[k] C`
+  have := convolutionAction_mem_of_forall_baseChangeDual K P hP
+    (.toConv (AlgHom.liftEquiv k K C K g).toLinearMap) hv
+  rwa [convolutionAction_apply, baseChange_coact, LinearMap.tensorComponent_def,
+    LinearMap.comp_apply, ← LinearMap.comp_apply (LinearMap.lTensor _ _),
+    ← LinearMap.comp_apply, ← endOfPoint_eq_comp_baseChangeCoact] at this
 
 end TauCeti.Comodule

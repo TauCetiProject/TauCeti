@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Intertwiner
 import Mathlib.LinearAlgebra.Determinant
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction
 
 /-!
 # Change of basis for comodule coefficient matrices
@@ -44,17 +45,8 @@ theorem det_coefficientMatrix_eq {R C M ι κ : Type*} [CommRing R] [CommRing C]
     [Coalgebra R C] [AddCommGroup M] [Module R M] [Comodule R C M] [Fintype ι] [Fintype κ]
     [DecidableEq ι] [DecidableEq κ] (b : Basis ι R M) (c : Basis κ R M) :
     (coefficientMatrix (C := C) b).det = (coefficientMatrix (C := C) c).det := by
-  cases subsingleton_or_nontrivial C
-  · exact Subsingleton.elim _ _
-  have := (algebraMap R C).domain_nontrivial
-  let c' := c.reindex (b.indexEquiv c).symm
-  have hc : (coefficientMatrix (C := C) c').det = (coefficientMatrix (C := C) c).det := by
-    simp [c', coefficientMatrix_reindex]
-  have h := congrArg Matrix.det (b.coefficientMatrix_mul_toMatrix (C := C) c')
-  rw [Matrix.det_mul, Matrix.det_mul, mul_comm] at h
-  rw [← hc]
-  refine IsUnit.mul_left_cancel ?_ h
-  rw [← RingHom.mapMatrix_apply, ← RingHom.map_det]
-  exact (b.isUnit_det c').map _
+  -- both are determinants of the action of the universal point `id : C → C`
+  simpa using LinearMap.det_toMatrix_eq_det_toMatrix (b.baseChange C) (c.baseChange C)
+    (endOfPoint M (AlgHom.id R C))
 
 end Module.Basis

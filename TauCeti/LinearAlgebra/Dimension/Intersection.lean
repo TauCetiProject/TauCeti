@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Dimension.Constructions
-import TauCeti.LinearAlgebra.Dimension.RankNullity
+import TauCeti.LinearAlgebra.Dimension.Submodule
 
 /-!
 # Dimensions of intersections
@@ -69,12 +69,8 @@ theorem finrank_inf_comap_add_finrank_sup_map {K V V' : Type*} [DivisionRing K] 
     (Q : Submodule K V') [Module.Finite K P] [Module.Finite K Q] :
     Module.finrank K ↥(P ⊓ Q.comap f) + Module.finrank K ↥(Q ⊔ P.map f) =
       Module.finrank K P + Module.finrank K Q := by
-  have h₁ := LinearMap.finrank_map_add_finrank_inf_ker f P
-  have h₂ := LinearMap.finrank_map_add_finrank_inf_ker f (P ⊓ Q.comap f)
-  have h₃ := finrank_sup_add_finrank_inf_eq Q (P.map f)
-  -- `P` and `P ∩ f⁻¹(Q)` contain the same part of the kernel of `f`
-  rw [inf_right_comm, inf_eq_left.2 (inf_le_right.trans (LinearMap.ker_le_comap f)),
-    ← map_inf_eq_map_inf_comap, inf_comm] at h₂
-  omega
+  have h := (f ∘ₗ P.subtype).finrank_sup_range_add_finrank_comap Q
+  rwa [LinearMap.range_comp, range_subtype, comap_comp, finrank_comap_subtype, inf_comm, add_comm,
+    add_comm (Module.finrank K Q)] at h
 
 end Submodule

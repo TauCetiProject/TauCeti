@@ -167,13 +167,12 @@ private theorem isWeaklyAdmissible_of_forall_groupLike
   obtain ⟨N, rfl⟩ := exists_subcomodule_baseChange_eq hσ hW fun q x hx ↦ by
     rw [← hf]; exact hWS _ ⟨q, rfl⟩ hx
   -- the two numbers of `L ⊗ N` are those of the representation `N`
-  have hinj : Function.Injective N.subtype := fun x y h ↦ Subtype.ext (by simpa using h)
-  have hsub : N.subtype.toLinearMap = N.carrier.subtype := LinearMap.ext N.subtype_apply
-  let g : L ⊗[E] N ≃ₗ[L] N.carrier.baseChange L := LinearEquiv.ofInjective
-    (N.carrier.subtype.baseChange L)
-    (Module.Flat.lTensor_preserves_injective_linearMap _ N.carrier.injective_subtype)
+  let g : L ⊗[E] N ≃ₗ[L] N.carrier.baseChange L := Submodule.toBaseChange.toLinearEquiv L N.carrier
   have hg : N.subtype.toLinearMap.baseChange L =
-      (N.carrier.baseChange L).subtype ∘ₗ g.toLinearMap := by rw [hsub]; rfl
+      (N.carrier.baseChange L).subtype ∘ₗ g.toLinearMap :=
+    TensorProduct.AlgebraTensorModule.ext fun a x ↦ by
+      rw [LinearMap.baseChange_tmul, Comodule.Hom.coe_toLinearMap, N.subtype_apply]
+      exact (Submodule.coe_toBaseChange_tmul L N.carrier a x).symm
   have hnewton := LinearMap.newtonNumber_congr (σ := ((σ : L →ₐ[E] L) : L →+* L)) hv
     (N' := ↥(N.carrier.baseChange L)) g
     (Φ := Comodule.semilinearEndOfPoint N (σ : L →ₐ[E] L) b)
@@ -181,7 +180,7 @@ private theorem isWeaklyAdmissible_of_forall_groupLike
       have := Comodule.baseChange_semilinearEndOfPoint (σ : L →ₐ[E] L) N.subtype b x
       rwa [hg] at this
   rw [← hnewton, ← hodgeNumber_eq_newtonNumber_of_forall_groupLike hv h N,
-    funext (l.towerWeightFiltration_eq_comap_of_injective N.subtype hinj), hg,
+    funext (l.towerWeightFiltration_eq_comap_of_injective N.subtype N.subtype_injective), hg,
     LinearMap.baseChange_comp]
   exact (hodgeNumber_comap_linearEquiv (g.baseChange L K _ _) _).ge
 

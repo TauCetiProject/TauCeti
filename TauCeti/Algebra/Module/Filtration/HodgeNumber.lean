@@ -108,16 +108,10 @@ theorem hodgeNumber_comap_of_surjective {V' : Type*} [AddCommGroup V'] [Module K
   rw [hodgeNumber_def, hodgeNumber_def]
   refine finsum_congr fun i ↦ ?_
   have hbij : Function.Bijective (Submodule.Subquotient.map (p := (Fil i).comap g)
-      (q := (Fil (i + 1)).comap g) g le_rfl le_rfl) := by
-    constructor
-    · refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
-      obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-      rw [Submodule.Subquotient.map_mk, Submodule.Subquotient.mk_eq_zero_iff] at hx
-      exact (Submodule.Subquotient.mk_eq_zero_iff x).2 hx
-    · intro y
-      obtain ⟨⟨y, hy⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-      obtain ⟨x, rfl⟩ := hg y
-      exact ⟨Submodule.Quotient.mk ⟨x, hy⟩, Submodule.Subquotient.map_mk ..⟩
+      (q := (Fil (i + 1)).comap g) g le_rfl le_rfl) :=
+    ⟨(Submodule.Subquotient.map_injective_iff _ _ _).2 inf_le_right,
+      (Submodule.Subquotient.map_surjective_iff _ _ _).2
+        ((Submodule.map_comap_eq_of_surjective hg (Fil i)).ge.trans le_sup_left)⟩
   rw [(LinearEquiv.ofBijective _ hbij).finrank_eq]
 
 /-- The Hodge number is invariant under linear equivalences. -/
@@ -197,7 +191,7 @@ theorem hodgeNumber_comap_subtype_eq (hFil : Antitone Fil) {a b : ℤ} (hab : a 
     hodgeNumber (fun i ↦ (Fil i).comap W.subtype) = a * finrank K ↥(W ⊓ Fil a) +
       ∑ i ∈ Ioc a b, (finrank K ↥(W ⊓ Fil i) : ℤ) - b * finrank K ↥(W ⊓ Fil b) := by
   have h (i) : finrank K ((Fil i).comap W.subtype) = finrank K ↥(W ⊓ Fil i) := by
-    rw [← Submodule.map_comap_subtype, W.finrank_map_subtype_eq]
+    rw [Submodule.finrank_comap_subtype, inf_comm]
   rw [hodgeNumber_eq_mul_finrank_add_sum_sub (fun _ _ h ↦ Submodule.comap_mono (hFil h)) hab
     (fun i hi ↦ by rw [ha i hi]) (fun i hi ↦ by rw [hb i hi])]
   simp only [h]
@@ -239,7 +233,7 @@ theorem hodgeNumber_comap_add_le {V' : Type*} [AddCommGroup V'] [Module K V']
         hodgeNumber (fun i ↦ (Fil' i).comap (Q ⊔ P.map f).subtype) := by
   obtain ⟨a₀, ha₀⟩ := htop
   obtain ⟨b₀, hb₀⟩ := hbot
-  obtain ⟨b₁, hb₁⟩ := exists_forall_ge_eq_of_antitone hFil
+  obtain ⟨b₁, hb₁⟩ := Submodule.exists_forall_inf_eq_inf_iInf_of_antitone ⊤ Fil hFil
   obtain ⟨a₁, ha₁⟩ := exists_forall_le_eq_of_antitone hFil'
   -- common bounds `a ≤ b` for the jumps of the two filtrations
   obtain ⟨a, haa₀, haa₁⟩ : ∃ a, a ≤ a₀ ∧ a ≤ a₁ := ⟨_, min_le_left _ _, min_le_right _ _⟩
@@ -249,7 +243,8 @@ theorem hodgeNumber_comap_add_le {V' : Type*} [AddCommGroup V'] [Module K V']
   have hbot (i) (hi : b ≤ i) : Fil' i = ⊥ := le_bot_iff.1 ((hFil' (hb₀b.trans hi)).trans hb₀.le)
   have ha (i) (hi : i ≤ a) : Fil i = Fil a := by rw [htop i hi, htop a le_rfl]
   have ha' (i) (hi : i ≤ a) : Fil' i = Fil' a := by rw [ha₁ i (hi.trans haa₁), ha₁ a haa₁]
-  have hb (i) (hi : b ≤ i) : Fil i = Fil b := by rw [hb₁ i (hb₁b.trans hi), hb₁ b hb₁b]
+  have hb (i) (hi : b ≤ i) : Fil i = Fil b := by
+    simpa using (hb₁ i (hb₁b.trans hi)).trans (hb₁ b hb₁b).symm
   have hb' (i) (hi : b ≤ i) : Fil' i = Fil' b := by rw [hbot i hi, hbot b le_rfl]
   have hdim (i) := finrank_inf_add_finrank_inf_le (hf i) P Q
   have hdima := (hdim a).2 (.inl (htop a le_rfl))
