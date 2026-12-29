@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Fourier.Multiplier.Norm
 public import TauCeti.Analysis.Fourier.Multiplier.Periodic
 public import TauCeti.Analysis.Fourier.Multiplier.TorusRestriction
-import TauCeti.Analysis.Fourier.AddCircle.Rescaling
 import TauCeti.Analysis.Fourier.Torus.TrigonometricSeries
 
 /-!
@@ -82,6 +81,15 @@ theorem periodicMultiplierNorm_le_iff :
   rw [ENNReal.iInf_mul (by simp [hf])]
   exact le_iInf fun K ↦ K.property s c
 
+/-- A finite extended constant above the periodic multiplier norm bounds every
+trigonometric polynomial test. -/
+theorem eLpNorm_sum_mFourier_smul_le_of_periodicMultiplierNorm_le {K : ℝ≥0∞} (hK : K ≠ ∞)
+    (h : periodicMultiplierNorm p a ≤ K) (s : Finset (d → ℤ)) (c : (d → ℤ) → X) :
+    eLpNorm (fun t ↦ ∑ k ∈ s, mFourier k t • a k (c k)) p volume ≤
+      K * eLpNorm (fun t ↦ ∑ k ∈ s, mFourier k t • c k) p volume := by
+  lift K to ℝ≥0 using hK
+  exact periodicMultiplierNorm_le_iff.mp h s c
+
 /-- The zero symbol has periodic multiplier norm zero at every exponent. -/
 @[simp]
 theorem periodicMultiplierNorm_zero :
@@ -116,16 +124,7 @@ theorem exists_periodicMultiplier_of_norm_le [Fact (1 ≤ p)] (htop : p ≠ ∞)
         (∀ f n, AddCircle.fourierCoeff (B f) n = m n (AddCircle.fourierCoeff f n)) → B = A := by
   refine exists_periodicMultiplier_extension htop m C
     ((periodicMultiplier_polynomial_bound_iff _ _).mpr ?_)
-  intro s c
-  have hb := periodicMultiplierNorm_le_iff.mp h
-    (s.map (Equiv.funUnique (Fin 1) ℤ).symm.toEmbedding) (fun k ↦ c (k 0))
-  rw [UnitAddTorus.eLpNorm_sum_mFourier_smul_unique,
-    UnitAddTorus.eLpNorm_sum_mFourier_smul_unique] at hb
-  simp only [Finset.map_map, Function.Embedding.equiv_symm_toEmbedding_trans_toEmbedding,
-    Finset.map_refl, Equiv.funUnique_symm_apply, uniqueElim_const] at hb
-  have he := measurePreserving_equivAddCircle (T := P) (T' := 1)
-  rw [← eLpNorm_comp_measurePreserving (by fun_prop) he,
-    ← eLpNorm_comp_measurePreserving (by fun_prop) he] at hb
-  simpa only [Function.comp_def, fourier_equivAddCircle] using hb
+  exact UnitAddTorus.eLpNorm_sum_fourier_smul_le_of_unique (m := fun n ↦ m n)
+    (periodicMultiplierNorm_le_iff.mp h)
 
 end TauCeti
