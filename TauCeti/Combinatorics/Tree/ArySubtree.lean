@@ -15,14 +15,14 @@ import Mathlib.MeasureTheory.Measure.Continuity
 
 A locally finite plane tree has a *`d`-ary subtree at the root* when some set of its vertices
 contains the root and at least `d` children of each of its elements. For `d = 1` this says that the
-tree is infinite, and it holds for every tree when `d = 0`. The probability that a random tree has
-such a subtree refines the probability that it is infinite.
+tree is infinite, and for `d ≥ 1` it implies that the tree is infinite. For `d = 0` it holds for
+every tree, with the root alone as the set.
 
-The infinite condition is the conjunction of its finite approximations. The tree has a `d`-ary
+The condition is the conjunction of its approximations of finite height. The tree has a `d`-ary
 subtree *of height `n`* at the root when `n = 0`, or when at least `d` children of the root have in
-their subtree a `d`-ary subtree of height `n - 1`. By local finiteness a tree with `d`-ary subtrees
-of every height has an infinite one, and hence the property is itself recursive over the children
-of the root.
+their subtree a `d`-ary subtree of height `n - 1`. By local finiteness, for every `d`, a tree with
+`d`-ary subtrees of every height at the root has a `d`-ary subtree at the root, and hence the
+property is itself recursive over the children of the root.
 
 ## Main definitions
 
