@@ -490,11 +490,15 @@ theorem infinitePi_iInter_preimage_reindex_eq_prod_cylinder {ι κ S : Type*} [F
 /-- **A union bound over disjoint blocks of coordinates.** Under a product of probability measures
 `P i`, for pairwise disjoint finite sets of indices `E k`, the probability that every block `E k`
 has an index `i` with `x i ∈ s i` is at most `∏ k, ∑ i ∈ E k, P i (s i)`: the blocks are
-independent, and a union bound applies within each. The sets `s i` need not be measurable. -/
+independent, and a union bound applies within each. The sets `s i` need not be measurable, and the
+`P i` need not be probability measures: if one of them is not, the product measure is `0`. -/
 theorem infinitePi_setOf_forall_exists_mem_le {ι κ : Type*} [Fintype κ] {X : ι → Type*}
-    [∀ i, MeasurableSpace (X i)] (P : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (P i)]
+    [∀ i, MeasurableSpace (X i)] (P : ∀ i, Measure (X i))
     {E : κ → Finset ι} (hE : Pairwise (Function.onFun Disjoint E)) (s : ∀ i, Set (X i)) :
     Measure.infinitePi P {x | ∀ k, ∃ i ∈ E k, x i ∈ s i} ≤ ∏ k, ∑ i ∈ E k, P i (s i) := by
+  by_cases hP : ∀ i, IsProbabilityMeasure (P i)
+  swap
+  · simp [MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure hP]
   -- Enlarge the sets `s i` to measurable sets of the same measure.
   let t (i : ι) : Set (X i) := toMeasurable (P i) (s i)
   have ht (i : ι) : MeasurableSet (t i) := measurableSet_toMeasurable _ _

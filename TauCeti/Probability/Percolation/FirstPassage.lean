@@ -271,6 +271,18 @@ theorem stepEdge_injective (x : ι → ℤ) : Function.Injective (stepEdge x) :=
   cases b <;> cases b' <;> simp at hi ⊢
   omega
 
+/-- A step and the reversed step back from its endpoint cross the same edge. -/
+@[simp]
+theorem stepEdge_add_stepVec_not (x : ι → ℤ) (i : ι) (b : Bool) :
+    stepEdge (x + stepVec i b) (i, !b) = stepEdge x (i, b) := by
+  cases b <;> simp [sub_eq_add_neg]
+
+/-- Translating the starting site by `z` translates the edge crossed by `z`. -/
+theorem stepEdge_add (x z : ι → ℤ) (s : ι × Bool) :
+    stepEdge (x + z) s = ((stepEdge x s).1, (stepEdge x s).2 + z) := by
+  obtain ⟨i, b⟩ := s
+  cases b <;> simp [sub_add_eq_add_sub]
+
 /-- The edges crossed by the lattice path from `x` with the given steps, in order. -/
 def pathEdges : (ι → ℤ) → List (ι × Bool) → List (ι × (ι → ℤ))
   | _, [] => []
@@ -292,6 +304,13 @@ theorem pathEdges_append (x : ι → ℤ) (p q : List (ι × Bool)) :
   | nil => simp
   | cons s p ih => simp [ih]
 
+/-- Translating the starting site by `z` translates the edges crossed by `z`. -/
+theorem pathEdges_add (x z : ι → ℤ) (p : List (ι × Bool)) :
+    pathEdges (x + z) p = (pathEdges x p).map fun e ↦ (e.1, e.2 + z) := by
+  induction p generalizing x with
+  | nil => rfl
+  | cons s p ih => simp [stepEdge_add, ← ih, add_right_comm]
+
 /-- A path crosses one edge per step. -/
 @[simp]
 theorem length_pathEdges (x : ι → ℤ) (p : List (ι × Bool)) : (pathEdges x p).length = p.length := by
@@ -306,9 +325,7 @@ theorem pathEdges_reverse (x : ι → ℤ) (p : List (ι × Bool)) :
     pathEdges (pathEnd x p) (p.map fun s ↦ (s.1, !s.2)).reverse = (pathEdges x p).reverse := by
   induction p generalizing x with
   | nil => simp
-  | cons s p ih =>
-    obtain ⟨i, b⟩ := s
-    cases b <;> simp [ih, sub_eq_add_neg]
+  | cons s p ih => simp [ih]
 
 /-- The travel time of the lattice path from `x` with the given steps, for edge weights `τ`: the
 sum of the weights of the edges crossed. The edge `(i, z)` joins `z` and `z + eᵢ`. -/
@@ -360,11 +377,8 @@ theorem pathWeight_append (x : ι → ℤ) (p q : List (ι × Bool)) :
 translated path. -/
 theorem pathWeight_translate (z x : ι → ℤ) (p : List (ι × Bool)) :
     pathWeight (translateWeights z τ) x p = pathWeight τ (x + z) p := by
-  induction p generalizing x with
-  | nil => simp
-  | cons s p ih =>
-    obtain ⟨i, b⟩ := s
-    cases b <;> simp [ih, add_right_comm, sub_add_eq_add_sub]
+  simp only [pathWeight_eq_sum_pathEdges, pathEdges_add, List.map_map]
+  rfl
 
 /-- The reverse of a path, with every step reversed, has the same travel time. -/
 @[simp]
