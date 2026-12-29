@@ -14,28 +14,29 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Le
 /-!
 # Seesaws of diagonal turns
 
-Throughout this file, `Y^i_j` denotes `gridSpace W 0 false i j` (the ordinary grid `z = false`),
-while `Y'^i_j` denotes `gridSpace W 0 true j i` (the enlarged grid `z = true`).
+Throughout this file, `Y^a_b` denotes `gridSpace W 0 false a b` (the ordinary grid `z = false`),
+while `Y'^a_b` denotes `gridSpace W 0 true b a` (the enlarged grid `z = true`).
 
-A diagonal turn at `(j, j)` moves periods across the common subdiagonal space
-`S = Y'^(j+1)_j = Y^(j+1)_j` in three steps, of which this file proves the two seesaws:
+For a fixed diagonal position `k`, a diagonal turn at `(k, k)` moves periods across the common
+subdiagonal space `S = Y'^(k+1)_k = Y^(k+1)_k` in three steps, of which this file proves the two
+seesaws for a family indexed by `j : J`:
 
 * **First seesaw** (`exists_forall_sum_integral_mul_swap_lift_diagEmbed_eq`): using the
   orthogonal-sum factorisation `exists_norm_eq_one_modKernel_eq_columnLineKernel_mul` and the
   proportionality of periods
   (`IsEdgeFamily.exists_forall_sum_integral_mul_swap_lift_mul_ofInfinite_eq`),
-  proportionality (in `j`) of `u`-weighted sums of `columnLineKernel`-weighted integrals on `S`
-  implies proportionality of the corresponding `u`-weighted sums of diagonal periods along
-  `diagEmbed : G(Y^j_j) → G(Y'^j_j)`.
+  proportionality (in the family index `j : J`) of `u`-weighted sums of
+  `columnLineKernel`-weighted integrals on `S` implies proportionality (in `j : J`) of the
+  corresponding `u`-weighted sums of diagonal periods along `diagEmbed : G(Y^k_k) → G(Y'^k_k)`.
 * **Line-flip integration** (`exists_integral_columnLineKernel_eq`, in
   `TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Grid.Diagonal.Line`): integrating the
   pointwise line-flip identity `exists_columnLineKernel_eq` turns a `columnLineKernel`-weighted
   integral into a Fourier sum of `rowLineKernel`-weighted integrals.
 * **Second seesaw** (`exists_forall_sum_integral_rowLineKernel_mul_swap_lift_eq`): using
   `exists_norm_eq_one_modKernel_eq_rowLineKernel_mul` and the proportionality of periods again,
-  proportionality (in `j`) of `u`-weighted sums of diagonal periods along
-  `diagEmbed : G(Y^(j+1)_(j+1)) → G(Y'^(j+1)_(j+1))` implies proportionality of the corresponding
-  `u`-weighted sums of `rowLineKernel`-weighted integrals on `S`.
+  proportionality (in the family index `j : J`) of `u`-weighted sums of diagonal periods along
+  `diagEmbed : G(Y^(k+1)_(k+1)) → G(Y'^(k+1)_(k+1))` implies proportionality (in `j : J`) of the
+  corresponding `u`-weighted sums of `rowLineKernel`-weighted integrals on `S`.
 
 ## Main results
 
@@ -44,7 +45,7 @@ A diagonal turn at `(j, j)` moves periods across the common subdiagonal space
   `subdiagGroupEquiv` and `diagEmbed`.
 * `TauCeti.OneSidedBound.AdmissibleData.hasModerateGrowth_columnLineKernel`,
   `TauCeti.OneSidedBound.AdmissibleData.hasModerateGrowth_rowLineKernel`: moderate growth of the
-  two diagonal line kernels on `G(Y'^(j+1)_j)`.
+  two diagonal line kernels on `G(Y'^(k+1)_k)`.
 * `TauCeti.OneSidedBound.AdmissibleData.exists_forall_sum_integral_mul_swap_lift_diagEmbed_eq`:
   the first seesaw of a diagonal turn.
 * `TauCeti.OneSidedBound.AdmissibleData.exists_forall_sum_integral_rowLineKernel_mul_swap_lift_eq`:
