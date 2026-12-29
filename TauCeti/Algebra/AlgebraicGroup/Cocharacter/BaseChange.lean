@@ -32,8 +32,9 @@ Conversely, if `K → S` is injective and the Laurent polynomials `l (1 ⊗ h)` 
 `Spec (K ⊗[R] H)` (`BialgHom.exists_baseChangeCocharacter_comp_eq`), which is unique
 (`BialgHom.baseChangeCocharacter_tower_injective`). The base change from `K` to `S` is compatible
 with automorphisms of `K` that extend to `S`, for the action described next
-(`BialgHom.scalarConjCocharacter_baseChangeCocharacter_tower`). A cocharacter of a closed subgroup
-is a base change as soon as its composite with the inclusion is one
+(`BialgHom.scalarConjCocharacter_baseChangeCocharacter_tower`). For an injective scalar extension
+`R → S`, a cocharacter over `S` of a closed subgroup is the base change of one over `R` as soon as
+its composite with the inclusion is a base change
 (`BialgHom.exists_baseChangeCocharacter_eq_of_surjective`).
 
 An automorphism `σ` of `S` over `R` acts on the cocharacters of `Spec (S ⊗[R] H)` through the

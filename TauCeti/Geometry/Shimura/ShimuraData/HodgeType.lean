@@ -14,7 +14,8 @@ A pure Shimura datum `(G, X)` is of Hodge type if it embeds into a Siegel datum:
 immersion `G → GSp₂ₘ` over `ℚ`, for some `m ≠ 0`, carrying `X` into the class of the Siegel datum.
 In coordinates a closed immersion is a surjective homomorphism `O(GSp₂ₘ) → O(G)`.
 
-By the description of the points of the Siegel datum, this can be tested on one point `h` of `X`:
+By the description of the points of the Siegel datum, the compatibility of a given closed immersion
+with the two classes can be tested on one point `h` of `X`:
 the composite `S → G_ℝ → GSp₂ₘ,ℝ` has to be `a + b i ↦ (a + b A, a² + b²)` for a complex structure
 `A` on `ℝ²ᵐ` which preserves the standard symplectic form `ψ` and for which `ψ(x, A y)` is symmetric
 and positive or negative definite.
@@ -68,13 +69,14 @@ theorem isOfHodgeType_iff :
     D.IsOfHodgeType ↔ ∃ m : ℕ, m ≠ 0 ∧ ∃ f : D ⟶ siegel m, Function.Surjective f.comap.hom :=
   (Iff.rfl)
 
-/-- **A closed immersion can be tested on one point.** Given a point `h` of a datum, the datum is of
-Hodge type exactly when its group has a closed immersion into some `GSp₂ₘ` with `m ≠ 0`, for which
-the composite with `h` is `a + b i ↦ (a + b A, a² + b²)` for a definite complex structure `A`. -/
+/-- **The conjugacy class can be tested on one point.** Given a point `h` of a datum, the datum is
+of Hodge type exactly when its group has a closed immersion into some `GSp₂ₘ` with `m ≠ 0`, for which
+the composite with `h` is `a + b i ↦ (a + b A, a² + b²)` for a definite complex structure `A`. So the
+compatibility of a given closed immersion with the class of the Siegel datum can be tested on `h`. -/
 theorem isOfHodgeType_iff_exists_isDefiniteComplexStructure (x : D.Point) :
     D.IsOfHodgeType ↔ ∃ m : ℕ, m ≠ 0 ∧ ∃ f : (siegel m).G.obj.obj ⟶ D.G.obj.obj,
       Function.Surjective f.hom ∧
-        ∃ A : Matrix (Fin (m + m)) (Fin (m + m)) ℝ, IsDefiniteComplexStructure A ∧
+        ∃ A : Matrix (Fin (m + m)) (Fin (m + m)) ℝ, A.IsDefiniteComplexStructure ∧
           ∀ s : WithConv (S →ₐ[ℝ] ℝ),
             (siegel.similitude ((Fℝ).map f ≫ x.val) s).val.1.val =
               (realPointsMulEquiv s : ℂ).re • 1 + (realPointsMulEquiv s : ℂ).im • A ∧
@@ -122,17 +124,13 @@ theorem IsOfHodgeType.weightCocharacter_ne_trivialCocharacter (hD : D.IsOfHodgeT
     D.weightCocharacter ≠ CommHopfAlgCat.ofHom
       (trivialCocharacter ℝ (CommHopfAlgCat.baseChange (K := ℝ) D.G.obj.obj)) := by
   obtain ⟨m, _, f, _⟩ := hD
-  intro h
-  refine siegel.weightCocharacter_ne_trivialCocharacter m ?_
-  rw [← f.map_weightCocharacter, h]
-  apply CommHopfAlgCat.hom_ext
-  ext x
-  simp
+  exact siegel.weightCocharacter_ne_trivialCocharacter_of_hom f
 
 /-- The center of the group of a datum of Hodge type is not trivial. -/
 theorem IsOfHodgeType.centerDefiningIdeal_ne_augmentation (hD : D.IsOfHodgeType) :
-    CommHopfAlgCat.centerDefiningIdeal D.G.obj.obj ≠ HopfIdeal.augmentation ℚ D.G.obj.obj :=
-  fun h ↦ hD.weightCocharacter_ne_trivialCocharacter (D.weightCocharacter_eq_trivialCocharacter h)
+    CommHopfAlgCat.centerDefiningIdeal D.G.obj.obj ≠ HopfIdeal.augmentation ℚ D.G.obj.obj := by
+  obtain ⟨m, _, f, _⟩ := hD
+  exact siegel.centerDefiningIdeal_ne_augmentation_of_hom f
 
 /-- **An adjoint datum is not of Hodge type.** -/
 @[simp]
@@ -146,14 +144,7 @@ square `-1`. -/
 theorem IsOfHodgeType.mapDomain_imaginaryUnitPoint_ne_one (hD : D.IsOfHodgeType) (x : D.Point) :
     BialgHom.mapDomain x.val.hom imaginaryUnitPoint ≠ 1 := by
   obtain ⟨m, hm, f, _⟩ := hD
-  intro h
-  have h1 : siegel.complexStructure (f.mapPoint x) = 1 := by
-    rw [siegel.complexStructure_def, siegel.similitude_apply, Hom.coe_mapPoint,
-      CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply, h, map_one, map_one]
-    rfl
-  have h2 := (siegel.isDefiniteComplexStructure_complexStructure (f.mapPoint x)).mul_self
-  have := congrFun (congrFun (h1 ▸ h2) ⟨0, by omega⟩) ⟨0, by omega⟩
-  norm_num at this
+  exact siegel.mapDomain_imaginaryUnitPoint_ne_one_of_hom hm f x
 
 /-- **The Siegel datum of rank `m` is of Hodge type exactly when `m ≠ 0`.** For `m = 0` its group is
 the multiplier group `𝔾ₘ`, and `h(i) = 1`. -/

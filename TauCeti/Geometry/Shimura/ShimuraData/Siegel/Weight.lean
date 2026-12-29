@@ -7,24 +7,24 @@ module
 
 public import TauCeti.Geometry.Shimura.ShimuraData.Siegel.Points
 public import TauCeti.Geometry.Shimura.ShimuraData.Weight
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Points
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Points
+import TauCeti.Geometry.Shimura.ShimuraData.GL2.Weight
 
 /-!
 # The weight of the Siegel datum
 
-The weight of the datum `gl2` of the modular curves is the cocharacter `t ↦ t⁻¹ • 1` of `GL₂`, which
-is defined over `ℚ`. So the weight of the Siegel datum, its image under the block-scalar
-homomorphism `GL₂ → GSp₂ₘ`, is defined over `ℚ` too. It is not trivial, because the multiplier
-takes the value `t⁻²` on it.
+The weight of the datum `gl2` of the modular curves is defined over `ℚ`
+(`TauCeti.Shimura.PureDatum.gl2.hasRationalWeight`). So the weight of the Siegel datum, its image
+under the block-scalar homomorphism `GL₂ → GSp₂ₘ`, is defined over `ℚ` too. It is not trivial,
+because the multiplier takes the value `t⁻²` on it. Hence the weight of every datum with a morphism
+to a Siegel datum is not trivial.
 
 ## Main results
 
-* `TauCeti.Shimura.PureDatum.gl2.hasRationalWeight`: the datum of the modular curves has rational
-  weight.
 * `TauCeti.Shimura.PureDatum.siegel.hasRationalWeight`: the Siegel datum has rational weight.
 * `TauCeti.Shimura.PureDatum.siegel.weightCocharacter_ne_trivialCocharacter`: the weight of the
   Siegel datum is not trivial.
+* `TauCeti.Shimura.PureDatum.siegel.weightCocharacter_ne_trivialCocharacter_of_hom`: neither is the
+  weight of a datum with a morphism to a Siegel datum.
 
 ## References
 
@@ -35,43 +35,7 @@ public section
 
 open CategoryTheory WithConv TauCeti.DeligneTorus
 
-namespace TauCeti.Shimura.PureDatum
-
-/-- The real number `2` is a unit of infinite order, so it separates cocharacters. -/
-private theorem not_isOfFinOrder_two : ¬IsOfFinOrder (Units.mk0 (2 : ℝ) two_ne_zero) := by
-  rw [isOfFinOrder_iff_pow_eq_one]
-  rintro ⟨n, hn, h⟩
-  exact (one_lt_pow₀ (one_lt_two (α := ℝ)) hn.ne').ne' (by simpa using congrArg Units.val h)
-
-/-- **The datum of the modular curves has rational weight**: its weight is `t ↦ t⁻¹ • 1`. -/
-@[simp]
-theorem gl2.hasRationalWeight : gl2.HasRationalWeight := by
-  let w := GeneralLinear.weightCocharacter (R := ℚ) (N := 2) fun _ ↦ -1
-  let e := (AlgHom.baseChangePointsMulEquiv (k := ℚ) (K := ℝ)
-    (A := GeneralLinear.coordinateHopfAlgebra ℚ 2) (R := ℝ)).symm
-  refine (hasRationalWeight_iff gl2.point).2 ⟨w, ?_⟩
-  -- Both sides are `t⁻¹ • 1` at the real point `t = 2`.
-  let u : ℝˣ := Units.mk0 2 two_ne_zero
-  refine BialgHom.eq_of_pointsHom_eq (u := u) (algebraMap ℝ ℝ).injective not_isOfFinOrder_two <|
-    e.injective <| (GeneralLinear.pointsMulEquiv (R := ℚ) (A := ℝ) 2).injective ?_
-  have hw : e (Cocharacter.pointsHom ℝ (w.baseChangeCocharacter ℝ) u) =
-      Cocharacter.pointsHom ℝ w u := by
-    rw [← Cocharacter.baseChangePointsMulEquiv_pointsHom, MulEquiv.symm_apply_apply]
-  have hh : Cocharacter.pointsHom ℝ (DeligneTorus.weightCocharacter.comp gl2.point.val.hom) u =
-      BialgHom.mapDomain standardHomRat.hom (weight ℝ u) := by
-    rw [gl2.coe_point, Cocharacter.pointsHom_apply, BialgHom.mapDomain_comp, MonoidHom.comp_apply,
-      ← Cocharacter.pointsHom_apply, pointsHom_weightCocharacter]
-    -- The group of `gl2` is `GL₂` only by definition (`gl2_G`).
-    rfl
-  refine (congrArg _ hw).trans
-    (Eq.trans ?_ (congrArg (fun p ↦ GeneralLinear.pointsMulEquiv (R := ℚ) 2 (e p)) hh).symm)
-  rw [pointsMulEquiv_baseChangePointsMulEquiv_symm_standardHomRat]
-  ext i j
-  rw [GeneralLinear.pointsMulEquiv_pointsHom_weightCocharacter_const, coe_standardMatrix_real,
-    coe_realPointsMulEquiv_weight]
-  fin_cases i <;> fin_cases j <;> simp [← Complex.ofReal_inv]
-
-namespace siegel
+namespace TauCeti.Shimura.PureDatum.siegel
 
 variable (m : ℕ)
 
@@ -91,13 +55,28 @@ theorem weightCocharacter_ne_trivialCocharacter :
     have h' := congrArg (fun l ↦ Cocharacter.pointsHom ℝ l.hom u)
       ((comp_weightCocharacter (point m)).trans h)
     rwa [CommHopfAlgCat.hom_comp, CommHopfAlgCat.hom_ofHom, CommHopfAlgCat.hom_ofHom,
-      Cocharacter.pointsHom_trivialCocharacter, Cocharacter.pointsHom_apply,
-      BialgHom.mapDomain_comp, MonoidHom.comp_apply, ← Cocharacter.pointsHom_apply,
-      pointsHom_weightCocharacter] at h'
+      pointsHom_weightCocharacter_comp, Cocharacter.pointsHom_trivialCocharacter, one_apply] at h'
   have h2 := coe_similitude_snd (point m) (weight ℝ u)
   rw [similitude_apply, hu, map_one, coe_realPointsMulEquiv_weight] at h2
   norm_num [u] at h2
 
-end siegel
+variable {m} {D : PureDatum}
 
-end TauCeti.Shimura.PureDatum
+/-- **The weight of a datum with a morphism to a Siegel datum is not trivial.** -/
+theorem weightCocharacter_ne_trivialCocharacter_of_hom (f : D ⟶ siegel m) :
+    D.weightCocharacter ≠ CommHopfAlgCat.ofHom
+      (trivialCocharacter ℝ (CommHopfAlgCat.baseChange (K := ℝ) D.G.obj.obj)) := by
+  intro h
+  refine weightCocharacter_ne_trivialCocharacter m ?_
+  rw [← f.map_weightCocharacter, h]
+  apply CommHopfAlgCat.hom_ext
+  ext x
+  simp
+
+/-- The center of the group of a datum with a morphism to a Siegel datum is not trivial. -/
+theorem centerDefiningIdeal_ne_augmentation_of_hom (f : D ⟶ siegel m) :
+    CommHopfAlgCat.centerDefiningIdeal D.G.obj.obj ≠ HopfIdeal.augmentation ℚ D.G.obj.obj :=
+  fun h ↦ weightCocharacter_ne_trivialCocharacter_of_hom f
+    (D.weightCocharacter_eq_trivialCocharacter h)
+
+end TauCeti.Shimura.PureDatum.siegel

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Matrix.Polar
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Basic
 public import TauCeti.LinearAlgebra.SymplecticGroup
 
+import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Cartan
 
 /-!
@@ -201,13 +202,8 @@ theorem rpow_mem (hS : S.PosSemidef) (hSp : S ∈ symplecticGroup l ℝ) (s : �
 /-- **A positive semidefinite symplectic matrix is `g gᵀ` for a symplectic matrix `g`**, for example
 its positive square root. -/
 theorem exists_mul_transpose_eq (hS : S.PosSemidef) (hSp : S ∈ symplecticGroup l ℝ) :
-    ∃ g ∈ symplecticGroup l ℝ, g * gᵀ = S := by
-  refine ⟨S ^ (1 / 2 : ℝ), rpow_mem hS hSp _, ?_⟩
-  have hSym : (S ^ (1 / 2 : ℝ))ᵀ = S ^ (1 / 2 : ℝ) := by
-    simpa [IsHermitian, conjTranspose_eq_transpose_of_trivial] using
-      (nonneg_iff_posSemidef.1 (CFC.rpow_nonneg (a := S) (y := 1 / 2))).isHermitian
-  rw [hSym, ← CFC.rpow_add ((isUnit_iff_isUnit_det S).2 (symplectic_det hSp)), add_halves,
-    CFC.rpow_one S hS.nonneg]
+    ∃ g ∈ symplecticGroup l ℝ, g * gᵀ = S :=
+  ⟨CFC.sqrt S, by rw [CFC.sqrt_eq_rpow]; exact rpow_mem hS hSp _, hS.sqrt_mul_transpose_sqrt⟩
 
 /-- **Positive symplectic complex structures are conjugate.** A symplectic matrix `A` for which the
 form `(x, y) ↦ xᵀ J A y` is symmetric and positive semidefinite satisfies `A = g (-J) g⁻¹` for a
